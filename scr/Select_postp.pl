@@ -54,6 +54,7 @@ $NRFP3S =~ s/NRFP3S=//g;
 %namfpc = (
 
   GENERAL => {
+    NMAXFPHOLD => '5',
     LFPCAPEX =>'.TRUE.',
     LFPMOIS => '.FALSE.',
     NFPCLI => '1',
@@ -61,6 +62,7 @@ $NRFP3S =~ s/NRFP3S=//g;
     CFPFMT => "'LELAM'",
     CFPDOM  => "'$DOMAIN'",
     L_READ_MODEL_DATE => '.TRUE.',
+    LISOT_ABOVEG => '.TRUE.',
             },
 
   CFP2DF => ['SURFPRESSION','MSLPRESSURE'],
@@ -73,6 +75,7 @@ $NRFP3S =~ s/NRFP3S=//g;
 
   CFPXFU => ['CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSHUMI.SPECIFIQ','CLSVENT.ZONAL','CLSVENT.MERIDIEN',
              'CLSU.RAF.MOD.XFU','CLSV.RAF.MOD.XFU','CLSMAXI.TEMPERAT','CLSMINI.TEMPERAT',
+             'SURFNEBUL.CONVEC','SURFNEBUL.HAUTE','SURFNEBUL.MOYENN','SURFNEBUL.BASSE',
              'SURFNEBUL.TOTALE'],
 
   # Vertical level definitions
@@ -86,9 +89,9 @@ $NRFP3S =~ s/NRFP3S=//g;
 
 ) ;
 
-if ( $ENV{ENSMBR} < 0 ) {
+if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
-  # Settings for deterministic runs. All inclusive!
+  # Settings for deterministic/control runs. All inclusive!
 
   $namfpc{CFP2DF} = [@{ $namfpc{CFP2DF} },
                      'SURFTOT.WAT.VAPO','SURFISOTPW0.MALT','SURFCAPE.POS.F00',
@@ -104,8 +107,7 @@ if ( $ENV{ENSMBR} < 0 ) {
   CFPPHY => ['SURFTEMPERATURE','INTSURFGEOPOTENT','SURFRESERV.NEIGE'];
 
   $namfpc{CFPXFU} = [@{ $namfpc{CFPXFU} },
-                     'CLPMHAUT.MOD.XFU',
-                     'SURFNEBUL.CONVEC','SURFNEBUL.HAUTE','SURFNEBUL.MOYENN','SURFNEBUL.BASSE'];
+                     'CLPMHAUT.MOD.XFU'];
 
   $namfpc{CFPCFU} = ['SURFTENS.TURB.ZO','SURFTENS.TURB.ME',
              'SOMMFLU.RAY.SOLA','SURFFLU.RAY.SOLA','SOMMFLU.RAY.THER','SURFFLU.RAY.THER','SURFFLU.LAT.MEVA',
@@ -132,8 +134,10 @@ if ( $ENV{ENSMBR} < 0 ) {
 
   CLPHY => ['SURFTEMPERATURE','INTSURFGEOPOTENT','SURFRESERV.NEIGE'],
 
-  CLXFU =>['CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSHUMI.SPECIFIQ', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN', 'SURFNEBUL.TOTALE',
-           'CLSU.RAF.MOD.XFU','CLSV.RAF.MOD.XFU', 'CLSMAXI.TEMPERAT', 'CLSMINI.TEMPERAT']
+  CLXFU => ['CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSHUMI.SPECIFIQ','CLSVENT.ZONAL','CLSVENT.MERIDIEN',
+            'CLSU.RAF.MOD.XFU','CLSV.RAF.MOD.XFU','CLSMAXI.TEMPERAT','CLSMINI.TEMPERAT',
+            'SURFNEBUL.CONVEC','SURFNEBUL.HAUTE','SURFNEBUL.MOYENN','SURFNEBUL.BASSE',
+            'SURFNEBUL.TOTALE'],
 
 );
 
@@ -141,10 +145,9 @@ if ( $ENV{ENSMBR} < 0 ) {
   CL2DF => ['SURFPRESSION','MSLPRESSURE'],
 );
 
-if ( $ENV{ENSMBR} < 0 ) {
+if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
-  $namfpphy{CLXFU} = [@{ $namfpphy{CLXFU} }, 
-           'SURFNEBUL.CONVEC', 'SURFNEBUL.HAUTE', 'SURFNEBUL.MOYENN', 'SURFNEBUL.BASSE',
+  $namfpphy{CLXFU} = [@{ $namfpphy{CLXFU} },
            'CLPMHAUT.MOD.XFU'];
 
   $namfpphy{CLCFU} = ['SURFTENS.TURB.ZO', 'SURFTENS.TURB.ME', 
@@ -182,11 +185,11 @@ if  ( $ENV{PHYSICS} eq 'arome' ) {
 @namfpdyp_lev = (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16) ;
 
 
-if ( $ENV{ENSMBR} < 0 ) {
+if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
     %namfpdyp = (
 
-      # For deterministic run
+      # For deterministic run or control
       GEOPOTENTIEL   => [@namfpdyp_lev],
       TEMPERATURE    => [@namfpdyp_lev],
       'WIND.U.PHYS'  => [@namfpdyp_lev],
@@ -208,25 +211,12 @@ if ( $ENV{ENSMBR} < 0 ) {
 
     );
 
-} elsif ( $ENV{ENSMBR} == $ENV{ENSCTL} ) {
-
-    %namfpdyp = (
-
-      # Control member: Minimum for verification
-      GEOPOTENTIEL   => [@namfpdyp_lev],
-      TEMPERATURE    => [@namfpdyp_lev],
-      'WIND.U.PHYS'  => [@namfpdyp_lev],
-      'WIND.V.PHYS'  => [@namfpdyp_lev],
-      HUMI_RELATIVE  => [@namfpdyp_lev],
-      'HUMI.SPECIFI' => [@namfpdyp_lev],
-
-    );
-
 } else {
 
+    # EPS members
     %namfpdyp = (
 
-      # Perturbed members: Minimum for verification
+      # Minimum for verification
       GEOPOTENTIEL   => [@namfpdyp_lev],
       TEMPERATURE    => [@namfpdyp_lev],
       'WIND.U.PHYS'  => [@namfpdyp_lev],
@@ -237,7 +227,7 @@ if ( $ENV{ENSMBR} < 0 ) {
     );
 }
 
-if ( $ENV{ENSMBR} < 0 ) {
+if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
   # Height level fields
   # The numbers corresponds to the ones in RFP3H
@@ -301,8 +291,7 @@ if ( $ENV{PHYSICS} eq 'alaro' ) {
   $namfpc{CFPCFU}  = [@{ $namfpc{CFPCFU} },'SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL'];
   $namfpphy{CLCFU} = [@{ $namfpphy{CLCFU} },'SURFACCPLUIE','SURFACCNEIGE','SURFACCGRAUPEL'];
 
- 
-  if ( $ENV{ENSMBR} < 0 ) {
+  if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
 
     $namfpc{CFPXFU}  = [@{ $namfpc{CFPXFU} },'SURFDIAGHAIL','SURFINSPLUIE','SURFINSNEIGE','SURFINSGRAUPEL'];
     $namfpphy{CLXFU} = [@{ $namfpphy{CLXFU} },'SURFDIAGHAIL','SURFINSPLUIE','SURFINSNEIGE','SURFINSGRAUPEL'];
@@ -359,8 +348,22 @@ for $files ("select_p1","select_p0") {
 }
 
 #
-# Generate selection namelist for sub-hourly timesteps ( select_p2)
+# Generate selection namelist for sub-hourly timesteps (select_p2)
 #
+ 
+# Empty namelists
+%namsats  = ();
+%namfpc   = ();
+%namppc   = ();
+%namfpdy2 = ();
+%namfpdyf = ();
+%namfpdyh = ();
+%namfpdyt = ();
+%namfpdys = ();
+%namfpdyv = ();
+%namfpdyi = ();
+%namfpdyp = ();
+
 
 #
 # First the selection of the parameters
@@ -380,6 +383,10 @@ for $files ("select_p2") {
     LIQUID_WATER  => [$nrfp3s[-1]],
     TKE           => [$nrfp3s[-1]],
 
+  );
+
+  %namfpdy2 = (
+    CL2DF => ['SURFPRESSION','MSLPRESSURE'],
   );
 
   %namfpphy = (
@@ -404,14 +411,13 @@ for $files ("select_p2") {
   }
 
 #
-# Second the creation of the namelist. Note that for this a small subroutine write_few has been
-# added at the bottom of this script
+# Second the creation of the namelist. 
 #
 
   open OUT, "> $files" ;
 
-  for $namelist ( @slev ) { &write_few($namelist); }
-  for $namelist ( @mlev ) { &write_few($namelist); }
+  for $namelist ( @slev ) { &write_slev($namelist); }
+  for $namelist ( @mlev ) { &write_mlev($namelist); }
 
   close OUT;
 
@@ -498,47 +504,6 @@ for $key ( sort keys %${nam} ) {
 } ;
 print OUT "\/\n";
 
- 
-}
-############################################################
-############################################################
-############################################################
-sub write_few {
-
-$nam = shift ;
-
-$NAM= uc $nam;
-print OUT "\&$NAM\n";
-if ( $NAM eq 'NAMFPPHY' ) {
-     $i = 0;
-     for $key ( sort keys %${nam} ) {
-         for $role (  @{ ${$nam}{$key} } ) {
-            $i++ ;
-            print OUT " $key($i)=\'$role\',\n";
-            $dkey = $key ;
-            $dkey =~ s/CL/CLD/g;
-            print OUT " $dkey($i)=\'$DOMAIN\',\n";
-         }
-         $i = 0;
-     }
-} ;
-if ( $NAM eq 'NAMFPDYS' ) {
-     $i = 0;
-     for $key ( sort keys %${nam} ) {
-         $i++ ;
-         print OUT " CL3DF($i)=\'$key\',\n";
-         $nlist = scalar(@{${$nam}{$key}}) ;
-         $list = sprintf "@{${$nam}{$key}}";
-         $list =~ s/ /,/g ;
-         print OUT " IL3DF(1:$nlist,$i)=$list,\n";
-         $j = 0;
-         foreach (@{${$nam}{$key}}) {
-           $j++ ;
-           print OUT " CLD3DF($j,$i)=\'$DOMAIN\',\n";
-         }
-     }
-} ;
-print OUT "\/\n";
  
 }
 ############################################################

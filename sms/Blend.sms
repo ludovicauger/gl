@@ -25,6 +25,7 @@ default.sms:  the default SMS container
        date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
        echo "Not enough observations for assimilation. No files produced for Blend!" >>  $HM_DATA/severe_warnings.txt
        RUNTHIS=0
+
       else
 
         # However, do blending with CANARI result if surface assimilation was OK
@@ -37,16 +38,20 @@ default.sms:  the default SMS container
 
         FG_POINTER=$FILE3
         FC_POINTER=$FILE3
-    fi
+
+      fi
+
     else
 
-    FILE1=$ARCHIVE/MXMIN1999+0000
-    FILE2=$WRK/very_first_guess
-    FILE3=$ARCHIVE/ANAB1999+0000
+      FILE1=$ARCHIVE/MXMIN1999+0000
+      FILE2=$WRK/very_first_guess
+      FILE3=$ARCHIVE/ANAB1999+0000
 
-    FG_POINTER=$FILE3
-    FC_POINTER=$FILE3
+      FG_POINTER=$FILE3
+      FC_POINTER=$FILE3
+
     fi
+
  else
 
     exit "No handle for $ANAATMO" 

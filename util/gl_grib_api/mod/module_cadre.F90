@@ -5,7 +5,7 @@ MODULE cadre
  !
  ! FA/LFI file header definitions
  ! 
- ! Ulf Andrae, SMHI, 2005
+ ! Ulf Andrae, SMHI, 2005-2017
  !
 
  USE glkind, ONLY: jpib,jpim,jprb
@@ -18,9 +18,13 @@ MODULE cadre
  LOGICAL :: use_saved_cadre = .FALSE.
  LOGICAL :: do_clear_cadre  = .TRUE.
  LOGICAL :: lxundef_is_set  = .FALSE.
+ LOGICAL :: issurfex        = .FALSE.
 
- INTEGER(KIND=JPIB), ALLOCATABLE :: icad1(:),icad3(:),icad6(:),icad7(:),icad8(:)
-    REAL(KIND=JPRB), ALLOCATABLE :: zcad(:),zcad2(:),zcad4(:),zcad5(:)
+ INTEGER(KIND=JPIB), ALLOCATABLE :: icad1(:),icad3(:), &
+                                    icad6(:),icad7(:), &
+                                    icad8(:)
+    REAL(KIND=JPRB), ALLOCATABLE :: zcad2(:), &
+                                    zcad4(:),zcad5(:)
     REAL(KIND=JPRB), ALLOCATABLE :: saved_zcad4(:)
 
  REAL(KIND=jprb) :: xundef
@@ -37,15 +41,15 @@ MODULE cadre
  
   IMPLICIT NONE
 
-  IF ( ALLOCATED(zcad ) ) DEALLOCATE(zcad )
   IF ( ALLOCATED(icad1) ) DEALLOCATE(icad1)
-  IF ( ALLOCATED(zcad2) ) DEALLOCATE(zcad2)
   IF ( ALLOCATED(icad3) ) DEALLOCATE(icad3)
-  IF ( ALLOCATED(zcad4) ) DEALLOCATE(zcad4)
-  IF ( ALLOCATED(zcad5) ) DEALLOCATE(zcad5)
   IF ( ALLOCATED(icad6) ) DEALLOCATE(icad6)
   IF ( ALLOCATED(icad7) ) DEALLOCATE(icad7)
   IF ( ALLOCATED(icad8) ) DEALLOCATE(icad8)
+
+  IF ( ALLOCATED(zcad2) ) DEALLOCATE(zcad2)
+  IF ( ALLOCATED(zcad4) ) DEALLOCATE(zcad4)
+  IF ( ALLOCATED(zcad5) ) DEALLOCATE(zcad5)
 
   xundef      = 1.e20_jprb
   lfi_version = 5
@@ -68,8 +72,8 @@ MODULE cadre
   
   INTEGER :: ierr
 
-  CALL free_fa(fa_com_default,ierr)
-  CALL free_lfi(lficom_default,ierr)
+  IF ( fa_com_default_init ) CALL free_fa(fa_com_default,ierr)
+  IF ( lficom_default_init ) CALL free_lfi(lficom_default,ierr)
 
   fa_com_default_init = .FALSE.
   lficom_default_init = .FALSE.

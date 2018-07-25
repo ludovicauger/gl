@@ -17,7 +17,7 @@ MAKEUP_BUILD_DIR=${MAKEUP_BUILD_DIR-$ROOTDIR/$HARMONIE_CONFIG}
 #
 cd $MAKEUP_BUILD_DIR/src || exit
 if [ -f $HM_DATA/.makeup_changes -o -f .makeup_not_complete ]; then
-  ../util/makeup/configure -c $MAKEUP_BUILD_GRIB_API_FLAG -d config.$HARMONIE_CONFIG $SUBSHELL
+  ../util/makeup/configure -c $MAKEUP_BUILD_GRIB_API_FLAG -d config.$HARMONIE_CONFIG $SUBSHELL || exit 1 
 else
   echo "Configuration is skipped since there are no source code updates and previous make succeeded."
 fi

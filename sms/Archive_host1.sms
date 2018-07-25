@@ -6,16 +6,22 @@ Archive in three streams to make things faster. i
 For the details about each stream see the Archive_host1 script
 %end
 
-Archive_host1 postp &
+Archive_host1 postp &> $WRK/archive_postp.log &
 pid1=$!
-Archive_host1 converted &
+Archive_host1 converted &> $WRK/archive_converted.log &
 pid2=$!
-Archive_host1 main &
+Archive_host1 main &> $WRK/archive_main.log &
 pid3=$!
 
-wait $pid1 || { echo "$pid1 failed" ; exit 1 ; }
-wait $pid2 || { echo "$pid2 failed" ; exit 1 ; }
-wait $pid3 || { echo "$pid3 failed" ; exit 1 ; }
+FAILED=0
+wait $pid1 || { echo "Archive postp ID=$pid1 failed" ; FAILED=1 ; }
+cat $WRK/archive_postp.log
+wait $pid2 || { echo "Archive converted ID=$pid2 failed" ; FAILED=1 ; }
+cat $WRK/archive_converted.log
+wait $pid3 || { echo "Archive main ID=$pid3 failed" ; FAILED=1; }
+cat $WRK/archive_main.log
+
+[[ $FAILED -eq 1 ]] && exit 1
 
 %include <end.h>
 

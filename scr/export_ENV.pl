@@ -3,23 +3,38 @@
 # Dump environment (in shell syntax), but exclude some variables
 # Ole Vignes, 19.12.2011
 
-@exclude = ( 'LOGNAME','USER','TMPDIR','SCRATCHDIR','TRUESCRATCHDIR',
+use Getopt::Std;
+use strict;
+
+our($opt_p,$opt_s);
+
+sub Usage {
+   die "Usage: $0 [-p <perl_env_file>] [-s <shell_env_file>]\n";
+}
+
+my @exclude = ( 'LOGNAME','USER','TMPDIR','SCRATCHDIR','TRUESCRATCHDIR',
 	     'HISTFILE','TRUE_TMPDIR','DISPLAY','X11COOKIE','PS1','PWD',
          'BASH_FUNC__ecfs_cmd_internal',
          'BASH_FUNC_module','BASH_FUNC_ecd','BASH_FUNC_eumask', 
 	     'SHELL','SHLVL','HOST','HOSTNAME','HOSTPROMPT' );
 
-$out = shift or die "Usage: $0 outputfile\n";
-$env = "_mSMS_env" ;
-open(OUT,">$out") or die "Could not write: '$out'\n";
-open(ENV,">$env") or die "Could not write: '$env'\n";
-
-for $var ( sort keys %ENV ) {
-   next if ( grep /^$var$/, @exclude );
-   next if ( $var =~ /\(\)$/ );   # exclude functions
-   print OUT "export $var=\"".$ENV{$var}."\"\n";
-   print ENV "\$ENV{$var}='$ENV{$var}';\n";
+unless ( getopts('p:s:') ) {
+   &Usage;
 }
 
-close(OUT);
-close(ENV);
+if ($opt_p) {
+   open(PL,">$opt_p") or die "Could not write: '$opt_p'\n";
+}
+if ($opt_s) {
+   open(SH,">$opt_s") or die "Could not write: '$opt_s'\n";
+}
+
+for my $var ( sort keys %ENV ) {
+   next if ( grep /^$var$/, @exclude );
+   next if ( $var =~ /\(\)$/ );   # exclude functions
+   print PL "\$ENV{$var}='$ENV{$var}';\n" if ($opt_p);
+   print SH "export $var=\"".$ENV{$var}."\"\n" if ($opt_s);
+}
+
+close(SH) if ($opt_s);
+close(PL) if ($opt_p);

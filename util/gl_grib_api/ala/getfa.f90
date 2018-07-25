@@ -1,14 +1,17 @@
- SUBROUTINE GETFA(NLEV,NX,NY,fis,PS,T,Q,u,v,ts, &
-     &                 t2m,rh2m,u10m,v10m,gus6,accprt, &
-     &                 vis,tmin,tmax,mslp, &
-     &                 ntotal,mask,land_limit, &
-     &                 fip,tp,qp,rhp,up,vp, &
-     &                 pres_t,nlev_t, &
-     &                 key, &
-     &                 afull,bfull,ahalf,bhalf, &
-     &                 err_ind,found_lsm, &
-     &                 fid,larome, &
-     &                 found_any_plev,found_any_mlev,nfile)
+ SUBROUTINE GETFA(nlev,nx,ny,mp, &
+                  fis,PS,T,Q,u,v,ts, &
+     &            t2m,rh2m,u10m,v10m,gus6,accprt, &
+     &            vis,tmin,tmax,mslp, &
+     &            ntotal,mask,land_limit, &
+     &            lc,cb,n75, &
+     &            fip,tp,qp,rhp,up,vp, &
+     &            pres_t,nlev_t, &
+     &            key, &
+     &            afull,bfull, &
+     &            err_ind,found_lsm, &
+     &            fid,larome, &
+     &            found_any_plev,found_any_mlev, &
+     &            found_patch,nfile)
 
 
 !
@@ -21,32 +24,44 @@
       USE typez, ONLY : grib_api_key, geometry, trans
       USE grib_api_list
       USE spectral
-      USE namelist_control, ONLY: input_format
+      USE namelist_control, ONLY: input_format,rmisval
       USE fa_and_grib,      ONLY : fill_grib_info
       USE grib_api
+      USE konstants, ONLY : zz,pfull,lprep_helpers,clear_helpers
 
       IMPLICIT NONE
 !
 !-------------------------------------------------------------------
+      CHARACTER(LEN=12), PARAMETER :: &
+      patch_name(6) = (/'T2M_P   ', &
+                      & 'HU2M_P  ', &
+                      & 'ZON10M_P', &
+                      & 'MER10M_P', &
+                      & 'T2MMIN_P', &
+                      & 'T2MMAX_P'/)
 !
 !    0.1  INPUT AND OUTPUT PARAMETERS
 !
-      INTEGER(KIND=jpim) NLEV,NX,NY,nfile,nlev_t
-      LOGICAL LAROME,found_any_plev,found_any_mlev
+      INTEGER(KIND=jpim) nlev,nx,ny,mp,nfile,nlev_t,i,j,k
+      LOGICAL larome,found_any_plev,found_any_mlev,found_patch
       REAL(KIND=jprb) :: &
      &  accprt(nx,ny),     accprc(nx,ny), &
      &    gus6(nx,ny), &
      &     vis(nx,ny), &
+     &     cb(nx,ny), &
+     &    n75(nx,ny), &
      &  pf(nx,ny)
      REAL(KIND=jprb), TARGET :: &
      &      ts(nx,ny), ntotal(nx,ny),&
-     &   tmin(nx,ny),     tmax(nx,ny), &
-     &     fis(nx,ny),         PS(NX,NY), &
+     &     fis(nx,ny),         PS(nx,ny), &
      &    mslp(nx,ny), &
-     &       T(NX,NY,NLEV),     Q(NX,NY,NLEV), &
-     &       u(NX,NY,NLEV),     v(NX,NY,NLEV), &
-     &     t2m(nx,ny),        rh2m(nx,ny), &
-     &    u10m(nx,ny),       v10m(nx,ny), &
+     &     lc(nx,ny), &
+     &     tcc(nx,ny,NLEV), &
+     &       T(nx,ny,NLEV),     Q(nx,ny,NLEV), &
+     &       u(nx,ny,NLEV),     v(nx,ny,NLEV), &
+     &     t2m(nx,ny,0:mp),        rh2m(nx,ny,0:mp), &
+     &    u10m(nx,ny,0:mp),        v10m(nx,ny,0:mp), &
+     &    tmin(nx,ny,0:mp),        tmax(nx,ny,0:mp), &
      & fip(nx,ny,nlev_t), &
      & tp(nx,ny,nlev_t), &
      & qp(nx,ny,nlev_t), &
@@ -61,45 +76,50 @@
      REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
      REAL(KIND=jprb), ALLOCATABLE :: fldwrk1(:,:)
      REAL(KIND=jprb), POINTER :: fpoint(:,:) => NULL()
+     REAL(KIND=jprb), POINTER :: ppoint(:,:) => NULL()
 
       REAL(KIND=jprb)    afull(NLEV),bfull(NLEV), &
-     &        ahalf(nlev+1),bhalf(nlev+1),land_limit, &
+     &        land_limit, &
      &        err_ind
-      INTEGER(KIND=jpim) fid,gid,ipar
+      INTEGER(KIND=jpim) fid,gid,ipar,i1,i2, &
+     &                   ilev,ierr
 
       LOGICAL :: mask(nx,ny),found_lsm
 
-      INTEGER, SAVE :: ivisibility
+      INTEGER, SAVE :: ivisibility,icb,in75
+      LOGICAL, SAVE :: rotate_winds
 
-      TYPE(grib_api_key ) :: key
+      TYPE(grib_api_key ) :: key,windkey(2),orgkey
       TYPE(geometry), POINTER :: geo => NULL()
+      TYPE(geometry) :: cbgeo
 
       CHARACTER(LEN=12) :: &
       chydro(5) = (/'LIQUID_WATER','SOLID_WATER ','RAIN        ','SNOW        ','GRAUPEL     '/)
       CHARACTER(LEN=6) :: plev = ''
+      CHARACTER(LEN=3) :: cpatch
 
-!
-!-----------------------------------------------------------------------
-!
-!    0.3  LOCAL DECLARATIONS
-!
-      INTEGER(KIND=jpim) ILEV,IERR
 !
 !-------------------------------------------------------------------
 !
+
+      IF ( nfile == 1 ) rotate_winds=.TRUE.
+
+      tcc = err_ind
+
       key%tri = 0
+      orgkey = key
       geo => glist(fid)%geo
 
       ! Clone a GRIB1 message from a suitable example
       CALL grib_new_from_samples(gid,'GRIB1')
       CALL grib_set(gid,'centre',geo%center)
 
-
-!     Prepare the spectral reading
-      IF ( input_format == 'FA' .AND.do_spectral .AND. &
-    &      geo%nlon_e > 0 .AND. geo%nlat_e > 0 ) &
+      ! Prepare the spectral reading
+      IF ( input_format == 'FA' .AND. &
+    &      do_spectral          .AND. &
+    &      geo%nlon_e > 0       .AND. &
+           geo%nlat_e > 0 )           &
     &    CALL setup_spectral(geo)
-
 
 !
 !-----------------------------------------------------------------------
@@ -120,7 +140,7 @@
        key%faname = 'SPECSURFGEOPOTEN'
        fpoint => fis
       CASE(2)
-        key%faname = 'SURFPRESSION'
+       key%faname = 'SURFPRESSION'
        fpoint => ps
       CASE(3)
        key%faname = 'MSLPRESSURE'
@@ -128,17 +148,22 @@
      END SELECT
 
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
-      CALL fill_grib_info(gid,key)
-      CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
-      IF ( key%pos == -1 ) THEN
-         CALL print_grib_api_key('Not found:',key)
-         fpoint = err_ind
+      IF ( input_format == 'FA' ) THEN 
+        CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
       ELSE
-         CALL print_grib_api_key('Found:',key)
-         fpoint = fldwrk(1:nx,1:ny)
-         IF ( ipar == 2 ) THEN
-           IF (MAXVAL(fpoint) < 100._jprb ) fpoint = EXP(fpoint)
-         ENDIF
+        CALL fill_grib_info(gid,key)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+      ENDIF
+      IF ( key%pos == -1 ) THEN
+        CALL print_grib_api_key('Not found:',key)
+        fpoint = err_ind
+      ELSE
+        CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+        CALL print_grib_api_key('Found:',key)
+        fpoint = fldwrk(1:nx,1:ny)
+        IF ( ipar == 2 ) THEN
+          IF (MAXVAL(fpoint) < 100._jprb ) fpoint = EXP(fpoint)
+        ENDIF
       ENDIF
      ENDIF
 
@@ -149,7 +174,7 @@
      key%levtype = 'Pressure'
      DO ilev=1,nlev_t
 
-        key%level = pres_t(ilev)
+        key%level = NINT(pres_t(ilev))
         plev = 'P'
         SELECT CASE(key%level)
          CASE(:999)
@@ -184,12 +209,13 @@
        END SELECT
 
        CALL fill_grib_info(gid,key)
-       CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+       CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
        IF ( key%pos == -1 ) THEN
           fpoint = err_ind
        ELSE
+          CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+          CALL print_grib_api_key('Found:',key)
           fpoint = fldwrk(1:nx,1:ny)
-          CALL print_grib_api_key('Found',key)
        ENDIF
        found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
 
@@ -210,8 +236,9 @@
 
         key%level = ilev
         WRITE(plev(1:4),'(A1,I3.3)')'S',ilev
-        DO ipar=1,4
+        DO ipar=1,5
 
+         key%loptional = .FALSE.
          SELECT CASE(ipar)
           CASE(1)
            key%faname    = plev(1:4)//'TEMPERATURE'
@@ -225,19 +252,29 @@
           CASE(4)
            key%faname    = plev(1:4)//'WIND.V.PHYS'
            fpoint => v(:,:,ilev)
+          CASE(5)
+           key%faname    = plev(1:4)//'CLOUD_FRACTI'
+           key%loptional = .TRUE.
+           fpoint => tcc(:,:,ilev)
          END SELECT
 
          CALL fill_grib_info(gid,key)
-         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
-         IF ( key%pos == -1 ) THEN
+         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+
+         IF ( key%pos == -1 .AND. .NOT. key%loptional ) THEN
+
           WRITE(6,*)'No model level data found in getfa'
           found_any_mlev = .FALSE.
           EXIT LEV_LOOP
-         ENDIF
 
-         fpoint = fldwrk(1:nx,1:ny)
-         CALL print_grib_api_key('Found:',key)
-         found_any_mlev = .TRUE.
+         ELSEIF ( key%pos /= -1 )THEN
+
+          CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+          CALL print_grib_api_key('Found:',key)
+          fpoint = fldwrk(1:nx,1:ny)
+          found_any_mlev = .TRUE.
+
+         ENDIF
 
        ENDDO
       ENDDO LEV_LOOP
@@ -250,6 +287,8 @@
 
     IF ( nfile == 1 ) THEN
       ivisibility = -1
+      icb  = -1
+      in75 = -1
       ALLOCATE(hydro(nx,ny,5))
       hydro = err_ind
     ENDIF
@@ -262,9 +301,10 @@
       key%faname    = 'SNNNTEMPERATURE'
       WRITE(key%faname(2:4),'(I3.3)')nlev
       CALL fill_grib_info(gid,key)
-      CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+      CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
 
       IF ( key%pos /= -1 ) THEN
+        CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
         t(:,:,nlev) = fldwrk(1:nx,1:ny)
         CALL print_grib_api_key('Found:',key)
       ELSE
@@ -296,43 +336,82 @@
 
     IF ( ALLOCATED ( hydro ) ) THEN
       IF (ALL(hydro(:,:,1:4)-err_ind>1.e-6) .AND. &
-     &    ALL(ps(:,:)       -err_ind>1.e-6)      .AND. &
+     &    ALL(ps(:,:)       -err_ind>1.e-6) .AND. &
      &    ALL(t(:,:,nlev)   -err_ind>1.e-6)) &
      &    ivisibility = 0
+    ENDIF
+    IF (ALL( ps(:,:)  -err_ind>1.e-6) .AND. &
+     &  ALL(tcc(:,:,:)-err_ind>1.e-6) .AND. &
+     &  ALL(  t(:,:,:)-err_ind>1.e-6) .AND. &
+        key%endstep /= 0 ) THEN
+        icb = 0
+        in75 = 0
     ENDIF
 
     !
     ! Screen level parameters
     !
 
-    DO ipar=1,4
+    DO ipar=1,16
 
      SELECT CASE(ipar)
       CASE(1)
        key%faname = 'CLSTEMPERATURE'
-       fpoint => t2m
+       fpoint => t2m(:,:,0)
       CASE(2)
        key%faname = 'CLSHUMI.RELATIVE'
-       fpoint => rh2m
+       fpoint => rh2m(:,:,0)
       CASE(3)
        key%faname = 'CLSVENT.ZONAL'
-       fpoint => u10m
+       fpoint => u10m(:,:,0)
       CASE(4)
        key%faname = 'CLSVENT.MERIDIEN'
-       fpoint => v10m
+       fpoint => v10m(:,:,0)
+      CASE(5:16)
+       j=MOD((ipar-5),2)+1
+       k=INT((ipar-5)/2)+1
+       SELECT CASE(TRIM(patch_name(k)))
+        CASE('T2M_P')
+         fpoint => t2m(:,:,j)
+        CASE('HU2M_P')
+         fpoint => rh2m(:,:,j)
+        CASE('ZON10M_P')
+         fpoint => u10m(:,:,j)
+        CASE('MER10M_P')
+         fpoint => v10m(:,:,j)
+        CASE('T2MMIN_P')
+         fpoint => tmin(:,:,j)
+        CASE('T2MMAX_P')
+         fpoint => tmax(:,:,j)
+       END SELECT
+       key%faname = 'X000'//TRIM(patch_name(k))
+       WRITE(key%faname(2:4),'(I3.3)')j
      END SELECT
 
-     IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
-      CALL fill_grib_info(gid,key)
-      CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+     IF ( ALL ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
+      IF ( input_format == 'FA' ) THEN 
+       CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
+      ELSE
+       CALL fill_grib_info(gid,key)
+       CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+      ENDIF
+
       IF ( key%pos == -1 ) THEN
-         CALL print_grib_api_key('Not found:',key)
+         WRITE(6,*)'Not found:',TRIM(key%faname),' or similar'
          fpoint = err_ind
       ELSE
+         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
          CALL print_grib_api_key('Found:',key)
          fpoint = fldwrk(1:nx,1:ny)
+         found_patch = found_patch .OR. ( ipar > 4 )
       ENDIF
      ENDIF
+
+     ! Fix to handle MAX/MIN values from surfex
+     WHERE( ABS( fpoint-rmisval ) < 1.e-6_jprb ) &
+     fpoint = err_ind
+     WHERE( ABS( fpoint+rmisval ) < 1.e-6_jprb ) &
+     fpoint = err_ind
 
      IF ( ipar < 3 ) THEN
       IF ( ALL( ABS(fpoint-err_ind)>1.e-6 ).AND. &
@@ -345,17 +424,29 @@
 
     ENDDO
 !
-    AROME_CHECK : IF ( LAROME ) THEN
+    AROME_CHECK : IF ( larome ) THEN
 
 !*              5.8.1 accumulated rainfall
 !
-    IF ( ANY ( ABS (accprt(:,:) - err_ind) < 1.e-6_jprb)) THEN
+     IF ( ANY ( ABS (accprt(:,:) - err_ind) < 1.e-6_jprb)) THEN
       key%faname = 'SURFACCPLUIE'
+      key%tri = 4
       CALL fill_grib_info(gid,key)
+      CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
       IF ( key%pos == -1 ) THEN
-        CALL print_grib_api_key('Not found:',key)
-        accprt = err_ind
+        IF ( input_format == 'GRIB' ) THEN
+           key%shortname = 'tp'
+           CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+           CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+        ENDIF
+        IF ( key%pos == -1 ) THEN
+          CALL print_grib_api_key('Not found:',key)
+          accprt = err_ind
+        ELSE
+          CALL print_grib_api_key('Found:',key)
+          accprt = fldwrk(1:nx,1:ny)
+        ENDIF
       ELSE
         accprt = fldwrk(1:nx,1:ny)
 !
@@ -363,6 +454,7 @@
 !
         key%faname = 'SURFACCNEIGE'
         CALL fill_grib_info(gid,key)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
         accprt = accprt + fldwrk(1:nx,1:ny)
    
@@ -371,11 +463,12 @@
 !
         key%faname = 'SURFACCGRAUPEL'
         CALL fill_grib_info(gid,key)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
         accprt = accprt + fldwrk(1:nx,1:ny)
    
       ENDIF
-    ENDIF
+     ENDIF
 
     ELSE
 !
@@ -385,6 +478,7 @@
 
         key%faname = 'SURFPREC.EAU.GEC'
         CALL fill_grib_info(gid,key)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
         IF ( key%pos == -1 ) THEN
           accprt = err_ind
@@ -395,6 +489,7 @@
 !
           key%faname = 'SURFPREC.NEI.GEC'
           CALL fill_grib_info(gid,key)
+          CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
           CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
           IF ( key%pos == -1 ) THEN
             accprt = err_ind
@@ -405,6 +500,7 @@
 !
             key%faname = 'SURFPREC.EAU.CON'
             CALL fill_grib_info(gid,key)
+            CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
             CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
 
             IF ( key%pos == -1 ) THEN
@@ -416,6 +512,7 @@
 !
               key%faname = 'SURFPREC.NEI.CON'
               CALL fill_grib_info(gid,key)
+              CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
               CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
               IF ( key%pos == -1 ) THEN
                 accprc = err_ind
@@ -434,9 +531,11 @@
 !
     IF ( .NOT. found_lsm ) THEN
      key%faname = 'SURFIND.TERREMER'
+     key%tri = 0
      CALL fill_grib_info(gid,key)
-     CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+     CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
      IF (key%pos /= -1 ) THEN
+       CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
        ALLOCATE(frland(nx,ny))
        CALL print_grib_api_key('Found:',key)
        frland = fldwrk(1:nx,1:ny)
@@ -456,7 +555,7 @@
 
     ! Some surface fields
 
-    DO ipar=1,4
+    DO ipar=1,5
 
      SELECT CASE(ipar)
       CASE(1)
@@ -467,19 +566,27 @@
        fpoint => ntotal
       CASE(3)
        key%faname='CLSMINI.TEMPERAT'
-       fpoint => tmin
+       fpoint => tmin(:,:,0)
+       key%tri = 2
+       key%tri = 2
       CASE(4)
        key%faname='CLSMAXI.TEMPERAT'
-       fpoint => tmax
+       fpoint => tmax(:,:,0)
+       key%tri = 2
+       key%tri = 2
+      CASE(5)
+       key%faname='SURFNEBUL.BASSE'
+       fpoint => lc
+       key%tri = 0
      END SELECT
 
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
       CALL fill_grib_info(gid,key)
-      CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+      CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       IF ( key%pos == -1 ) THEN
-         CALL print_grib_api_key('Not found:',key)
          fpoint = err_ind
       ELSE
+         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
          CALL print_grib_api_key('Found:',key)
          fpoint = fldwrk(1:nx,1:ny)
       ENDIF
@@ -493,17 +600,20 @@
       IF ( ANY ( ABS (gus6(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
         key%faname = 'CLSU.RAF.MOD.XFU'
+        key%tri = 2
         CALL fill_grib_info(gid,key)
-        CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
         IF ( key%pos == -1 ) THEN
            gus6 = err_ind
         ELSE
+          CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
           key%faname = 'CLSV.RAF.MOD.XFU'
           CALL fill_grib_info(gid,key)
-          CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk1)
+          CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
           IF ( key%pos == -1 ) THEN
              gus6 = err_ind
           ELSE
+             CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk1)
              gus6(:,:) = sqrt(fldwrk(1:nx,1:ny)**2+fldwrk1(1:nx,1:ny)**2)
           ENDIF
         ENDIF
@@ -540,22 +650,107 @@
      &       hydro(:,:,3), &
      &       hydro(:,:,4), &
      &       hydro(:,:,5), &
-     &       t(:,:,nlev),t2m,rh2m,frland,pf,vis)
+     &       t(:,:,nlev),t2m(:,:,0),&
+     &       rh2m(:,:,0),frland,pf,vis)
 
         DEALLOCATE(hydro,frland)
         ivisibility = 1
 
       ENDIF
 
+
+     DO i=1,mp
+   
+      IF ( ANY ( ABS (u10m(:,:,i) - err_ind) > 1.e-6_jprb) .AND. &
+         & ANY ( ABS (v10m(:,:,i) - err_ind) > 1.e-6_jprb) .AND. &
+           rotate_winds ) THEN
+
+       !
+       ! rotate surfex winds to model coordinates
+       !
+       CALL init_grib_api_key(2,windkey)
+       WRITE(cpatch,'(I3.3)')i
+       windkey(1)%faname = 'X'//cpatch//'U10M_P'
+       windkey(2)%faname = 'X'//cpatch//'V10M_P'
+       CALL rotate_surfex_winds(2,0,geo,windkey, &
+            u10m(:,:,i),v10m(:,:,i))
+       rotate_winds=.FALSE.
+      ENDIF       
+
+     ENDDO
+
+!
+!*   Calculate cloud base if possible
+!
+     IF ( icb == 0 .AND. in75 == 0 .AND. .NOT. ALLOCATED(zz) ) THEN
+
+        cbgeo = geo
+        cbgeo%nlon = nx
+        cbgeo%nlat = ny
+        ALLOCATE(pfull(cbgeo%nlon,cbgeo%nlat,cbgeo%nlev))
+        DO i=1,cbgeo%nlev
+         pfull(:,:,i) = afull(i) + bfull(i) * ps(:,:)
+        ENDDO
+
+        ALLOCATE(zz(cbgeo%nlon,cbgeo%nlat,cbgeo%nlev))
+
+        i = cbgeo%nlev
+
+        CALL thicky(cbgeo%nlon,cbgeo%nlat, &
+         ps,t(:,:,i),   &
+         pfull(:,:,i),t(:,:,i), &
+         zz(:,:,i))
+
+        DO i = cbgeo%nlev-1,1,-1
+
+         CALL thicky(cbgeo%nlon,cbgeo%nlat, &
+            pfull(:,:,i+1),t(:,:,i+1),    &
+            pfull(:,:,i),t(:,:,i),zz(:,:,i))
+
+         zz(:,:,i) = zz(:,:,i) + zz(:,:,i+1) 
+          
+        ENDDO
+
+        lprep_helpers = .FALSE.
+
+     ENDIF
+
+     IF ( icb == 0 .AND. &
+     &     ANY ( ABS ( cb(:,:) - err_ind) < 1.e-6_jprb)) THEN
+
+        cbgeo = geo
+        cbgeo%nlon = nx
+        cbgeo%nlat = ny
+        CALL cloud_base_top(cbgeo,tcc,'cb',3,cb)
+        icb = 1
+
+      ENDIF
+      IF ( in75 == 0 .AND. &
+     &     ANY ( ABS ( n75(:,:) - err_ind) < 1.e-6_jprb)) THEN
+
+        cbgeo = geo
+        cbgeo%nlon = nx
+        cbgeo%nlat = ny
+        CALL cloud_base_top(cbgeo,tcc,'tcc',75,n75)
+
+     ENDIF
+
 !
 !-----------------------------------------------------------------------
 !
       DEALLOCATE(fldwrk)
       DEALLOCATE(fldwrk1)
+      IF ( icb == 0 .AND. in75 == 0 .AND. ALLOCATED(zz) ) THEN
+         DEALLOCATE(zz,pfull)
+      ENDIF
 
       fpoint => NULL()
+      ppoint => NULL()
       geo    => NULL()
       CALL grib_release(gid)
+      CALL clear_helpers
+
+      key = orgkey
 
  RETURN
  END

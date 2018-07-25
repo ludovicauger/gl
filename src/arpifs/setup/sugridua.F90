@@ -53,15 +53,16 @@ SUBROUTINE SUGRIDUA(KFILE)
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NPROMA
-USE YOMDIMV  , ONLY : NFLEVG
 USE YOMGEM, ONLY : NGPTOT
-USE YOM_YGFL, ONLY : YGFL, YGFLC
-USE YOMGFL, ONLY : GFL 
+USE YOM_YGFL, ONLY : YGFL 
+USE YOMCT0   , ONLY : LMSGINIT
+USE YOMGFL, ONLY : GFL_MSG 
 USE IOGRIDUA_MOD, ONLY : IOGRIDUA_COUNT,    &
-                       & IOGRIDUA_SELECTFD, &
+                       & IOGRIDUA_SELECTD,  &
                        & IOGRIDUA_SELECTF,  &
                        & NIOGRIDUACT_READ
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE ERLBC_MOD, ONLY : YSUGACTX
 
 !------------------------------------------------------------------------------
 
@@ -72,24 +73,34 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KFILE
 !------------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JGFL, JLEV, JKGLO, IBL, IST, IEND, JROF
+! EXTRA VARIABLES FOR CLOUD INITIALISATION (Sibbo van der Veen, 2012)
+INTEGER(KIND=JPIM) :: IBLMAX, KKFILE
+INTEGER(KIND=JPIM) :: IGGP,IOFF,IGFL
+INTEGER(KIND=JPIM), ALLOCATABLE :: ILEV(:)           ! fields levels
+CHARACTER(LEN=4),  ALLOCATABLE :: CLPREF(:) ! fields name prefix
+CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:) ! fields name suffix
 
+REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:),ZGPFIELDS3D(:,:,:) ! data fields to be read from file
 TYPE (IOFLDDESC), ALLOCATABLE :: YLFLDSC (:) 
 REAL (KIND=JPRB), ALLOCATABLE :: ZGPBUFL (:,:) ! data fields to be read from file
 
 INTEGER (KIND=JPIM) :: IFNUM
-LOGICAL             :: LLREAD
+INTEGER (KIND=JPIM) :: IREP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!------------------------------------------------------------------------------
-
 #include "rdfa2gp.intfb.h"
+#include "sugridua_fixup.intfb.h"
+#include "sugridua_map_part2.intfb.h"
 
-!------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
-!------------------------------------------------------------------------------
 
-! setup descriptors arrays
+CALL SUGRIDUA_MAP_PART2 (IREP, YSUGACTX)
+
+IF (IREP == 0) THEN
+  IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 IFNUM = 0
 CALL IOGRIDUA_COUNT (NIOGRIDUACT_READ, IFNUM, KFILE=KFILE)
@@ -98,7 +109,7 @@ IF (IFNUM > 0) THEN
 
   ALLOCATE (YLFLDSC (IFNUM), ZGPBUFL (NGPTOT, IFNUM))
 
-  CALL IOGRIDUA_SELECTFD (NIOGRIDUACT_READ, YLFLDSC, KFILE=KFILE)
+  CALL IOGRIDUA_SELECTD (NIOGRIDUACT_READ, YLFLDSC, KFILE=KFILE)
   
   CALL RDFA2GP (IFNUM, ZGPBUFL, YLFLDSC, KFILE=KFILE)
 
@@ -108,56 +119,81 @@ IF (IFNUM > 0) THEN
 
 ENDIF
 
-! Setup of missing fields
+IF (LMSGINIT) THEN 
+write (6,*) 'Reading MSGINIT file from sugridua.F90'
 
-DO JKGLO = 1, NGPTOT, NPROMA
+  IGGP=3
+  IBLMAX = (NGPTOT-1)/NPROMA + 1
+  ALLOCATE(ZGPFIELDS(NGPTOT,IGGP))
+  ALLOCATE(CLPREF(3),ILEV(3),CLSUFF(3))
+  IF(.NOT. ALLOCATED(GFL_MSG))  ALLOCATE(GFL_MSG(NPROMA,3,IBLMAX))
 
-  IBL=(JKGLO-1)/NPROMA+1
-  IST=1
-  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+  ILEV(1)=1
+  ILEV(2)=1
+  ILEV(3)=1
+  CLPREF(1)='CLOU'
+  CLPREF(2)='CLOU'
+  CLPREF(3)='CLOU'
+!  CLSUFF(1)='CLOUD_WATER ' ! cloud amount
+!  CLSUFF(2)='CLOUD_FRACTI' ! cloud top temperature
+!  CLSUFF(3)='HUMI.SPECIFI'  ! cloud base height
+   CLSUFF(1)='DMASK       ' ! cloud amount
+   CLSUFF(2)='DTOP        ' ! cloud top temperature
+   CLSUFF(3)='DBASE       ' ! cloud base height
+!  write(6,*) 'ii',CLPREF(1),CLSUFF(1),ILEV(1),IGGP,KKFILE
+  KKFILE=7 
+  CALL RDPXFA(ZGPFIELDS,CLPREF,ILEV,CLSUFF,IGGP,KKFILE)
+  DEALLOCATE(CLSUFF,CLPREF,ILEV)
 
-  DO JGFL=1,YGFL%NUMFLDS
+   
+!**************
+DO JKGLO=1,NGPTOT
+!if((ZGPFIELDS(JKGLO,1)>0.5_JPRB).AND. &
+if((ZGPFIELDS(JKGLO,1)>0.8_JPRB).AND. &
+ & (ABS(ZGPFIELDS(JKGLO,1)+999.0_JPRB)>0.1_JPRB).AND.&
+ & (ABS(ZGPFIELDS(JKGLO,2)+999.0_JPRB)>0.1_JPRB).AND.&
+ & (ABS(ZGPFIELDS(JKGLO,3)+999.0_JPRB)>0.1_JPRB)) THEN ! Cloud obs
+if (ZGPFIELDS(JKGLO,2)>=ZGPFIELDS(JKGLO,3)) then ! 'Cloud' obs
+ZGPFIELDS(JKGLO,1)=1.0_JPRB
+else
+ZGPFIELDS(JKGLO,1)=-999.0_JPRB
+ZGPFIELDS(JKGLO,2)=-999.0_JPRB
+ZGPFIELDS(JKGLO,3)=-999.0_JPRB
+endif
+!ELSE IF ((ZGPFIELDS(JKGLO,1)>=0.0_JPRB).AND.(ZGPFIELDS(JKGLO,1)<=0.5_JPRB)) THEN ! 'No Cloud' obs
+ELSE IF ((ZGPFIELDS(JKGLO,1)>=0.0_JPRB).AND.(ZGPFIELDS(JKGLO,1)<=0.8_JPRB)) THEN ! 'No Cloud' obs
+ZGPFIELDS(JKGLO,1)=0.0_JPRB
+ZGPFIELDS(JKGLO,2)=-999.0_JPRB
+ZGPFIELDS(JKGLO,3)=-999.0_JPRB
+ELSE ! Missing data
+ZGPFIELDS(JKGLO,1)=-999.0_JPRB
+ZGPFIELDS(JKGLO,2)=-999.0_JPRB
+ZGPFIELDS(JKGLO,3)=-999.0_JPRB
 
-    LLREAD = (YGFLC(JGFL)%NREQIN==1).AND.((YGFLC(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
-
-    IF (YGFLC(JGFL)%LGP) THEN
-
-      SELECT CASE (YGFLC(JGFL)%NREQIN)
-
-        CASE (1)
-
-          IF (.NOT. LLREAD) THEN
-            DO JLEV = 1, NFLEVG
-              DO JROF = IST, IEND
-                GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
-              ENDDO
-            ENDDO
-          ENDIF
-
-        CASE (-1)
-
-          DO JLEV = 1, NFLEVG
-            DO JROF = IST, IEND
-              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL) = YGFLC(JGFL)%REFVALI
-            ENDDO
-          ENDDO
-
-        CASE DEFAULT
-
-          DO JLEV = 1, NFLEVG
-            DO JROF = IST, IEND
-              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
-            ENDDO
-          ENDDO
-
-      END SELECT
-
-    ENDIF
-
-  ENDDO
-
+ENDIF
 ENDDO
 
-!------------------------------------------------------------------------------
+  DO JKGLO=1,NGPTOT,NPROMA
+    IBL=(JKGLO-1)/NPROMA+1
+    IST=1
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    IGFL=0
+    DO JGFL=1,3 ! YGFL%NUMFLDS
+      IGFL=IGFL+1
+      IOFF=IGFL-1
+      JLEV=1
+       DO JROF=IST,IEND
+         GFL_MSG(JROF,IGFL,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
+       ENDDO
+    ENDDO
+  ENDDO
+
+  DEALLOCATE(ZGPFIELDS)
+ENDIF  !  END READING CLOUD MASK AND SYNOP
+CALL SUGRIDUA_FIXUP (KFILE)
+
 IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
+
 END SUBROUTINE SUGRIDUA
+
+

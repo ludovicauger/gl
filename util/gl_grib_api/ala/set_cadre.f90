@@ -234,6 +234,12 @@ SUBROUTINE set_cadre(geo,key,gid)
   icad7=(/key%date/10000,MOD(key%date,10000)/100,  &
           MOD(key%date,100),key%time/100,MOD(key%time,100),1,key%endstep,0,10,key%endstep,0/)
 
+  IF (.NOT. ALLOCATED(icad8)) THEN
+    ALLOCATE(icad8(11))
+    icad8=0
+  ENDIF
+  icad8=0
+
   RETURN
 
 END SUBROUTINE set_cadre

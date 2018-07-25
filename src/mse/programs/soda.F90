@@ -127,7 +127,9 @@ LOGICAL                          :: GFOUND
 CHARACTER(LEN=28)                :: YATMFILE  ='                            '  ! name of the Atmospheric file
 CHARACTER(LEN=6)                 :: YATMFILETYPE ='      '                     ! type of the Atmospheric file
 CHARACTER(LEN=28)                :: YLUOUT    ='LISTING_SODA                '  ! name of listing
+#ifdef LFI
 CHARACTER(LEN=28)                :: CDSURFEX_FNAME_SAVE
+#endif
 INTEGER                          :: IRET, INB
 REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
 REAL                             :: ZTIMEC              ! current duration since start of the run (s)
@@ -280,7 +282,9 @@ ENDIF
 
 WRITE(*,*) "INITIALIZING SURFEX..."
 
+#ifdef LFI
 CDSURFEX_FNAME_SAVE=CFILEIN_LFI
+#endif
 DO IVAR_COUNT=1,NTIMES
 
   ! If we have more than one initialization to do

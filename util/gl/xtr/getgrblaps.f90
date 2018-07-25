@@ -18,7 +18,7 @@ SUBROUTINE getgrblaps(lunarc,nlon,nlat,               &
   USE glkind, ONLY: jpim,jprb
   USE typez
   USE griblist
-  USE konstants
+  USE konstants, ONLY : gravit
 
   IMPLICIT NONE
 

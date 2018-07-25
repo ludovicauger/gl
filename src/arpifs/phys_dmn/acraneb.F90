@@ -130,6 +130,7 @@ SUBROUTINE ACRANEB ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 !      2013-11, J. Masek: Changes connected to introduction of ACRANEB2.
 !                         ACRANEB remains frozen version of unmodularized
 !                         original radiation scheme.
+!      2016-12, J. Masek: Tunable bracketing in autoevaluation case.
 ! End Modifications
 !-----------------------------------------------------------------------
 
@@ -146,7 +147,7 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,VNP      , &
  &                    BSFSA    ,BSFTA    ,EARRT    ,EOASA    ,EOATA    , &
  &                    EODSA    ,EODTA    ,EORAY    ,GCD4     ,GCE4     , &
  &                    RII0     ,USAA     ,USBA     ,GOLCA    ,GOLCB    , &
- &                    GOLCC    ,RMIXP0   ,RDEBL0
+ &                    GOLCC    ,RMIXD    ,RMIXP0
 
 !-----------------------------------------------------------------------
 
@@ -2063,7 +2064,7 @@ IF (NRAUTOEV == 1) THEN
   DO JLEV=KTDIA-1,KLEV
     DO JLON=KIDIA,KFDIA
       ZDEBL=ZFLUXL(JLON,JLEV)-ZFLUXD(JLON,JLEV)
-      ZW   =RDEBL0*RDEBL0/(RDEBL0*RDEBL0+ZDEBL*ZDEBL)
+      ZW   =RMIXD*RMIXD/(RMIXD*RMIXD+ZDEBL*ZDEBL)
       ZMIXP(JLON,JLEV)=MAX(0._JPRB,MIN(1._JPRB,                    &
        & ((1._JPRB-ZW)*ZFLUXR(JLON,JLEV)+                          &
        & ZW*(ZFLUXD(JLON,JLEV)+RMIXP0*(ZFLUXL(JLON,JLEV)-          &

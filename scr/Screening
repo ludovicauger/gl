@@ -28,11 +28,16 @@
 . header.sh
 . functions.ksh
 
+My_trap_handler () {
+    Cat_logs NODE.*
+    [ "$RUNNING_MODE" = operational ] && { echo "Screening failed!" >> $WRK/var_oper.dat; }
+}
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
-trap "Trapbody $WDIR ; exit 1" 0
+trap "My_trap_handler; Trapbody $WDIR" 0
 
 d_SCREENING=$WRK/$WDIR
 
@@ -42,10 +47,9 @@ d_SCREENING=$WRK/$WDIR
 #--merge the ODB sub-bases i.e. create an
 #  ECMA virtual base
 # And declare local vars
-
 export d_DB=$WRK/odb
-export d_DBVAR=$WRK/odbvar
-d_DB_OUT=$WRK/odb_ccma
+export d_DBVAR=$WRK/odbvar  
+d_DB_OUT=$WRK/odb_ccma 
 
 RecreateDir $d_DB_OUT
 
@@ -59,12 +63,14 @@ cd ${d_SCREENING}  || exit 1
 #--- fetching consts
 ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
 ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
-
-
 ln -s ${HM_LIB}/const/bias_corr/correl.dat  correl.dat
 ln -s ${HM_LIB}/const/bias_corr/sigmab.dat  sigmab.dat
 ln -s ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt
-ln -s ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
+if [ $ANAATMO == "LETKF" ]; then
+  ln -s ${ARCHIVE}/errgrib .
+else
+  ln -s ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
+fi
 ln -s ${HM_LIB}/const/bias_corr/cstlim_noaa.dat  cstlim_noaa.dat
 ln -s ${HM_LIB}/const/bias_corr/var.amv* .
 
@@ -83,6 +89,8 @@ ln -sf ./rtcoef_metop_1_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_1_iasi.dat
 if [ $LVARBC = "T" ]; then
 
   BEG_DIFF=`mandtg $DTG - $DTGBEG`
+  [ "$RUNNING_MODE" = "operational" ] && BEG_DIFF=9999
+
   if [ "$VARBC_COLD_START" == "yes" -a $BEG_DIFF -gt 30 -o "$VARBC_COLD_START" == "no" ]; then
 
     if [ ! -s $WRK/VARBC.cycle ]; then
@@ -90,6 +98,7 @@ if [ $LVARBC = "T" ]; then
       exit 1
     fi
     cp $WRK/VARBC.cycle  ./VARBC.cycle
+
   fi 
 
 fi
@@ -130,9 +139,6 @@ if [ "$PERTATMO" != "ECMAOFF" ]; then
     { echo "MERGE_IOASSIGN failed" ; exit 1 ; } 
   cd -
 fi
-
-export ODB_SRCPATH_ECMA=${d_DBVAR}/ECMA
-export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
 
 #---  ODB settings for shuffle after screening
 
@@ -179,12 +185,20 @@ Get_namelist screening $NAMELIST
 LPERTURB=F
 [[ $PERTATMO == "ECMAIN" ]] && LPERTURB=T
 
-if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+is_coldstart=$( cat $WRK/is_coldstart )
+if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
    ICLOUDFRACTI="1"
    LCLOUDFRACTI=".TRUE."
 else
    ICLOUDFRACTI="-1"
    LCLOUDFRACTI=".FALSE."
+fi
+
+# To read errgrib in regular lat/lon in case of LETKF
+if [ $ANAATMO == "LETKF" ]; then
+  LENKF=.TRUE.
+else
+  LENKF=.FALSE.
 fi
 
 #--- prepare namelist
@@ -202,11 +216,11 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/LPERTURB=LPERTURB/LPERTURB=$LPERTURB/g" \
     -e "s/NAEMEMBER=NAEMEMBER/NAEMEMBER=$ENSMBR/g" \
+    -e "s/LENKF=LENKF/LENKF=$LENKF/g" \
     $NAMELIST > fort.4 || { echo "Sorry, no namelist!" ; exit 1 ; }
 
 #--- fetching the guess
 ln -sf $WRK/first_guess ICMSHMIN1INIT
-
 ln -sf ICMSHMIN1INIT ICMSHMIN1IMIN
 ln -sf ICMSHMIN1INIT ICMRFMIN10000
 ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC000
@@ -225,6 +239,15 @@ Cat_logs NODE.001_01
 
 if [ $LVARBC = "T" ]; then
   cp ./VARBC.cycle $WRK/VARBC.cycle
+fi
+
+if [ $ANAATMO == "LETKF" -a $ENSMBR -eq $ENSCTL ]; then
+  rc=0
+  ENKFNENS=$( expr $ENSSIZE - 1 )
+  [ $LETKF_LAG = "yes" ] && ENKFNENS=`expr $ENKFNENS \* 2` 
+  export ENKFNENS
+  $MPPGL $BINDIR/CREATE_ENKF
+  ls -lrt ${d_DB_OUT}/CCMA/*
 fi
 
 # Normal exit

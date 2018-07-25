@@ -21,14 +21,14 @@ SUBROUTINE print_vert(lunout,nexp,nlev,nparver,ntimver,     &
                   len_lab,period_freq,period_type,              &
                   output_type,output_mode,                      &
                   show_times,use_fclen,timdiff,time_shift,      &
-                  len_lab,err_ind,cini_hours
+                  len_lab,err_ind,cini_hours,exp_offset
 
 
  IMPLICIT NONE
 
  INTEGER,           INTENT(IN) :: lunout,nexp,nlev,nparver,     &
                                   ntimver,stnr,yymm,yymm2,      &
-                                  rar_active(nparver,ntimver)
+                                  rar_active(nparver,0:ntimver)
  TYPE (statistics), INTENT(IN) :: s(nexp,nparver,ntimver)
 
  LOGICAL,           INTENT(IN) :: uh(nparver,0:23),uf(nparver,0:maxfclenval)
@@ -63,7 +63,7 @@ SUBROUTINE print_vert(lunout,nexp,nlev,nparver,ntimver,     &
  CHARACTER(LEN=30 ) :: cform='   '
 
  LOGICAL, ALLOCATABLE :: ldum(:)
- LOGICAL :: luh(0:23)
+ LOGICAL :: luh(0:23),lluh
 
 !------------------------------------------
 
@@ -214,8 +214,8 @@ SUBROUTINE print_vert(lunout,nexp,nlev,nparver,ntimver,     &
        ELSEIF(yymm < 9999 .OR. ( period_type == 2 .AND. period_freq == 1)) THEN
        WRITE(wtext1,'(A8,I6)')'Period: ',yymm
     ELSEIF(yymm < 999999 ) THEN
-       WRITE(wtext1,'(A8,I6,A2,I6)')'Period: ',        &
-       yymm,' -',monincr(yymm,period_freq-1)
+       WRITE(wtext1,'(A8,I6,A1,I6)')'Period: ',        &
+       yymm,'-',monincr(yymm,period_freq-1)
     ELSE
        WRITE(wtext1,'(A8,I8,A1,I8)')'Period: ',        &
        yymm,'-',yymm2
@@ -239,13 +239,15 @@ SUBROUTINE print_vert(lunout,nexp,nlev,nparver,ntimver,     &
     ENDIF
 
     IF ( ntimver_out == 1 ) THEN
-       CALL fclen_header(.TRUE.,maxfclenval,luh,uf(jl,:),varprop(jl)%acc,wtext)
+       CALL fclen_header(.TRUE.,maxfclenval,luh,uf(jl,:),varprop(jl)%acc, &
+                         MAXVAL(exp_offset),wtext)
     ELSE
        IF (lfcver) THEN
           ALLOCATE(ldum(0:hour(kk)))
           ldum           = .FALSE.
           ldum(hour(kk)) = .TRUE.
-          CALL fclen_header(.TRUE.,hour(kk),luh,ldum,varprop(j)%acc,wtext)
+          CALL fclen_header(.TRUE.,hour(kk),luh,ldum,varprop(j)%acc, &
+                            MAXVAL(exp_offset),wtext)
           DEALLOCATE(ldum)
        ELSE
           ALLOCATE(ldum(0:maxfclenval))
@@ -253,16 +255,27 @@ SUBROUTINE print_vert(lunout,nexp,nlev,nparver,ntimver,     &
           luh  = .FALSE.
           WRITE(chour,'(I2.2,1X,A3)')hour(kk),'UTC'
           DO k=0,23
-            IF ( .NOT. uh(jl(1),k) ) CYCLE
+           lluh = .FALSE.
+           DO jj= 1,nlev
+              j_ind = (j/nlev-1)*nlev + jj
+              lluh = lluh .OR. uh(j_ind,k)
+           ENDDO
+            IF ( .NOT. lluh ) CYCLE
             DO l=0,maxfclenval
-              IF ( .NOT. uf(jl(1),l) ) CYCLE
+             lluh = .FALSE.
+             DO jj= 1,nlev
+              j_ind = (j/nlev-1)*nlev + jj
+              lluh = lluh .OR. uf(j_ind,l)
+             ENDDO
+              IF ( .NOT. lluh ) CYCLE
               IF( MOD(k + l,24) == hour(kk)) THEN 
                 luh(k) = .TRUE.
                 ldum(l) = .TRUE.
               ENDIF
             ENDDO
           ENDDO
-          CALL fclen_header(.TRUE.,maxfclenval,luh,ldum,varprop(j)%acc,wtext)
+          CALL fclen_header(.TRUE.,maxfclenval,luh,ldum,varprop(j)%acc, &
+                            MAXVAL(exp_offset),wtext)
           wtext = 'Statistics at '//TRIM(chour)//'  '//TRIM(wtext)
           DEALLOCATE(ldum)
        ENDIF
@@ -377,7 +390,7 @@ SUBROUTINE print_vert(lunout,nexp,nlev,nparver,ntimver,     &
     ENDDO
     DEALLOCATE(pdat)
 
- ENDDO
+  ENDDO
  ENDDO
 
  RETURN

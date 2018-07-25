@@ -268,7 +268,6 @@ DO JLEV = 1, KFLEV
   ENDDO
 ENDDO
 
-
 !  ------------------------------------------------------------
 !   1. CALCULATION OF EVOLUTION OF WIND, Q AND TEMPERATURE
 !  ------------------------------------------------------------

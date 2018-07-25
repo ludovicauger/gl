@@ -387,7 +387,7 @@ XLBDAS_MAX = 100000.0
 XLBDAG_MAX = 100000.0
 !
 ZCONC_MAX  = 1.E6 ! Maximal concentration for falling particules set to 1 per cc
-XLBDAS_MAX = ( ZCONC_MAX/XCCS )**(1./XCXS)
+IF(XCCS>0. .AND. XCXS>0. )XLBDAS_MAX = ( ZCONC_MAX/XCCS )**(1./XCXS)
 !
 IF (HCLOUD == 'ICE4') THEN
   ALLOCATE( XRTMIN(7) )
@@ -1022,6 +1022,19 @@ IF( (KDRYLBDAG/=NDRYLBDAG) .OR. (KDRYLBDAR/=NDRYLBDAR) .OR. (KND/=IND) .OR. &
                      PFDINFTY,XKER_RDRYG                                      )
   WRITE(UNIT=KLUOUT,FMT='(" Read XKER_RDRYG")')
 END IF
+         
+!          8.2.6 Constants for possible modifying some processes related to 
+!                graupeln in XFRMIN(1:8),  IN - concentration in XFRMIN(9) and Kogan 
+!                autoconversion in XFRMIN(10:11). May be used for e.g. ensemble spread
+  XFRMIN(1:6)=0.
+  XFRMIN(7:9)=1.
+  XFRMIN(10) =10.
+  XFRMIN(11) =1.
+  XFRMIN(12) =100.
+  XFRMIN(13) =1.0E-15
+  XFRMIN(14) =120.
+  XFRMIN(15) =1.0E-4
+  XFRMIN(16:20)=0. 
 !
 !
 !-------------------------------------------------------------------------------

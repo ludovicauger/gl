@@ -20,11 +20,10 @@ trap "Trapbody $WDIR ; exit 1" 0
 OUTFILE=$2
 
 # Link Ecoclimap cover files
-ln -sf "$HM_CLDATA"/PGD/*.bin .
+ln -sf $CLIMDIR/*.bin .
 
-# File for sea ice concentration
-CFILE_SIC=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
-ln -sf $CFILE_SIC CFILE_SIC
+# File for FLake cold start initial condition
+ln -sf $HM_CLDATA/PGD/LAKE_LTA_NEW.nc .
 
 if [ "$SURFEX_PREP" == yes ]; then
 
@@ -38,7 +37,7 @@ if [ "$SURFEX_PREP" == yes ]; then
     if [ "$SURFEX_INPUT_FORMAT" == fa ]; then
        cp "$INFILE" INFILE.fa
        INFILE=INFILE_converted.lfi
-       conv sfxfa2lfi INFILE.fa $INFILE
+       conv sfxfa2lfi INFILE.fa $INFILE || exit 1
     fi
 
     # Host model is a model having surfex output
@@ -73,12 +72,14 @@ if [ "$SURFEX_PREP" == yes ]; then
       -e "s/NYEAR=NYEAR/NYEAR=${NYEAR}/g" \
       -e "s/NDAY=NDAY/NDAY=${NDAY}/g" \
       -e "s/XTIME=XTIME/XTIME=${XTIME}/g" \
-      -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
+      -e "/CTYPE_SIC=/ c\ CTYPE_SIC=\"${CFILETYPE}\""\
       "$NAMELIST" > OPTIONS.nam 
 
   # Run PREP
 #  export DR_HOOK_NOT_MPI=1
   $MPPGL "$BINDIR"/PREP || exit
+
+  [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
 
   # Cat logs
   Cat_logs OPTIONS.nam LISTING_PREP.txt
@@ -191,7 +192,7 @@ else
   fi
 
   # Check if input field is NH
-  if [ "$( "$BINDIR"/domain_prop_grib_api -f -NHCHECK ICMSH"${CNMEXP}"INIT )" -eq 1 ] ; then
+  if [ "$( "$BINDIR"/domain_prop_grib_api -f -CHECK_FIELD S001VERTIC.DIVER ICMSH${CNMEXP}INIT )" -eq 1 ] ; then
      LNHDYN='.TRUE.'
   else
      LNHDYN='.FALSE.'
@@ -227,7 +228,7 @@ else
 
   Cat_logs NODE.001_01 OUTPUT_LISTING
 
-  [[ -s drhook.prof.1 ]] && { tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
+  [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
 
 fi
 
@@ -245,7 +246,7 @@ else
   [ -f "$ARCHIVE"/SURFXINI.fa ] && rm "$ARCHIVE"/SURFXINI.fa
   MM_MAIN=$(mandtg -month "$DTG")
   ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
-  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN"
+  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN" || exit 1
   mv SURFXINI.lfi "$ARCHIVE"/SURFXINI.lfi
   mv SURFXINI.fa  "$ARCHIVE"/SURFXINI.fa
   ln -sf "$ARCHIVE"/SURFXINI.fa "$OUTFILE"

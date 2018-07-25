@@ -310,14 +310,14 @@ MODULE griblist
           ! Find center 
 
           CALL reglambert2(geo%west,geo%south,  &
-               wx,wy,1,1,                                       &
+               wx,wy,1,1,                               &
                geo%projlon,                             &
                geo%projlat,                             &
                geo%projlat2,                            &
                1)
 
-          wx = wx + (geo%nlon + 1 ) * geo%dlon / 2._jprb
-          wy = wy + (geo%nlat + 1 ) * geo%dlat / 2._jprb
+          wx = wx + (geo%nlon - 1 ) * geo%dlon / 2._jprb
+          wy = wy + (geo%nlat - 1 ) * geo%dlat / 2._jprb
 
           CALL reglambert2(geo%lonc,geo%latc,           &
               wx,wy,1,1,                                &

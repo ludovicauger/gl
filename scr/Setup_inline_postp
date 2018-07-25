@@ -47,9 +47,9 @@ case $TFLAG in
      hh=`perl -e "printf('%2.2i', '$h' % 24)"`
      dd=`perl -e "printf('%4.4i', '$h' / 24)"`
      if [ $mm = 00 ] ; then
-       ln -sf select_p1 xxt${dd}${hh}${mm}
+       ln -sf select_p1 xxtddddhh${mm}
      elif [ ! $mm = 00 ] ; then
-       ln -sf select_p2 xxt${dd}${hh}${mm}
+       ln -sf select_p2 xxtddddhh${mm}
       fi
 
   done

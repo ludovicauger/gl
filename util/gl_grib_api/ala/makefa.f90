@@ -76,6 +76,7 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
  CALL lfiecr(iret,ounit,'CADRE-FOCOHYBRID',zcad5,SIZE(zcad5))
  CALL lfiecr(iret,ounit,'ALD             ',icad6,SIZE(icad6))
  CALL lfiecr(iret,ounit,'DATE-DES-DONNEES',icad7,SIZE(icad7))
+ CALL lfiecr(iret,ounit,'DATX-DES-DONNEES',icad8,SIZE(icad8))
 
  CALL lfifer(iret,ounit,' ')
  CALL faitou(iret,ounit,.true.,TRIM(outfile),'OLD',.true.,.true.,0,inrec,outrec,'ALD')

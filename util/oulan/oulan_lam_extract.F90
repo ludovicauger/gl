@@ -5,6 +5,7 @@
 !  Auteur        : Ph. Caille                                    11/94
 !  Modifications : R.  Randriamampianina                         02/02
 !                                        Use of local ATOVS
+!                  S.de Haan Mode-S EHS                          01/17
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
       PARAMETER ( JP_MAX_MES = 41 )
@@ -33,6 +34,7 @@
       INBAIREP      = 0
       INBAMDAR      = 0
       INBACAR       = 0
+      INBMODES      = 0
       INBSATOB      = 0
       INBSATGEO     = 0
       INBBUOY       = 0
@@ -402,6 +404,25 @@
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
               else
                 CALL OULANNOBUFR('EAMDAR','eamda')
+              end if
+           ENDIF
+
+!  Extraction of MODE-S EHS    
+           write(0,*) 'sdh ',LMODES,NBMODES
+           IF ( LMODES .AND. NBMODES.GT.0 ) THEN
+               IF ( NINIT.EQ.0 ) &
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED', &
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'MODES     '
+              lfile2=.FALSE.
+              INQUIRE(FILE='modes',EXIST=lfile2)
+              if (lfile2) then
+               CALL EXT_LAM_AIREP(NBMODES,INBMODES,CLTYPM,INBWAG,       &
+     &                        ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(8),'modes')
+               IF ( INBMODES.GT.0 ) INBOBS = INBOBS + INBMODES
+               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              else
+                CALL OULANNOBUFR('MODES','modes')
               end if
            ENDIF
 

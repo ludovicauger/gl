@@ -38,11 +38,11 @@ USE MODD_SURF_CONF,      ONLY : CPROGNAME
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_CSTS,           ONLY : XP00, XCPD, XRD, XAVOGADRO
 USE MODD_SURF_ATM_GRID_n,ONLY : XLON
-USE MODD_SURF_ATM_n,     ONLY : NDIM_SEA, NDIM_WATER, NDIM_TOWN, NDIM_NATURE, &
+USE MODD_SURF_ATM_n,     ONLY : NDIM_SEA,  NDIM_WATER,  NDIM_TOWN,  NDIM_NATURE, &
                                 NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
                                 NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
                                 XSEA,      XWATER,      XTOWN,      XNATURE,      &
-                                TTIME, NSIZE_FULL
+                                TTIME,     NSIZE_FULL
 USE MODD_SURF_ATM_SSO_n, ONLY : CROUGH
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
 USE MODD_SV_n,           ONLY : NBEQ,NSV_CHSBEG,NSV_CHSEND, &
@@ -87,8 +87,8 @@ INCLUDE 'mpif.h'
 !
 !*      0.1    declarations of arguments
 !
- CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
- CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
+CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
                                               ! 'E' : explicit
                                               ! 'I' : implicit
 REAL,                INTENT(IN)  :: PTIMEC    ! cumulated time since beginning of simulation
@@ -110,7 +110,7 @@ REAL, DIMENSION(KI), INTENT(IN)  :: PRHOA     ! air density                     
 REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
 !                                             ! chemistry:   first char. in HSV: '#'  (molecule/m3)
 !                                             !
- CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
+CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
 REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
 REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
 REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
@@ -120,15 +120,15 @@ REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on hori
 REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle at t  (radian from the vertical)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH2  ! zenithal angle at t+1(radian from the vertical)
-REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
+REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! solar azimuth angle  (radian from North, clockwise)
 REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
 !                                             !                                       (W/m2)
 REAL, DIMENSION(KI), INTENT(IN)  :: PPS       ! pressure at atmospheric model surface (Pa)
 REAL, DIMENSION(KI), INTENT(IN)  :: PPA       ! pressure at forcing level             (Pa)
 REAL, DIMENSION(KI), INTENT(IN)  :: PZS       ! atmospheric model orography           (m)
 REAL, DIMENSION(KI), INTENT(IN)  :: PCO2      ! CO2 concentration in the air          (kg/m3)
-REAL, DIMENSION(KI), INTENT(INOUT) :: PSNOW     ! snow precipitation                    (kg/m2/s)
-REAL, DIMENSION(KI), INTENT(INOUT) :: PRAIN     ! liquid precipitation                  (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PSNOW   ! snow precipitation                    (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PRAIN   ! liquid precipitation                  (kg/m2/s)
 !
 !
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
@@ -138,10 +138,10 @@ REAL, DIMENSION(KI), INTENT(OUT) :: PSFV      ! meridian momentum flux          
 REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2                           (kg/m2/s)
 REAL, DIMENSION(KI,KSV),INTENT(OUT):: PSFTS   ! flux of scalar var.                   (kg/m2/s)
 !
-REAL, DIMENSION(KI), INTENT(INOUT) :: PTRAD     ! radiative temperature                 (K)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PTRAD   ! radiative temperature                 (K)
 REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB! direct albedo for each spectral band  (-)
 REAL, DIMENSION(KI,KSW),INTENT(OUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
-REAL, DIMENSION(KI), INTENT(INOUT) :: PEMIS     ! emissivity                            (-)
+REAL, DIMENSION(KI), INTENT(INOUT) :: PEMIS   ! emissivity                            (-)
 !
 REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients
 REAL, DIMENSION(KI), INTENT(IN) :: PPEW_B_COEF! needed if HCOUPLING='I'
@@ -149,7 +149,7 @@ REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
 REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
- CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+CHARACTER(LEN=2),    INTENT(IN) :: HTEST      ! must be equal to 'OK'
 !
 !
 !*      0.2    declarations of local variables
@@ -188,7 +188,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_N',0,ZHOOK_HANDLE)
-CPROGNAME=HPROGRAM
+  CPROGNAME=HPROGRAM
 !
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_SURF_ATMN: FATAL ERROR DURING ARGUMENT TRANSFER')
@@ -352,11 +352,11 @@ XTIME_TOWN = XTIME_TOWN + (MPI_WTIME() - XTIME0)*100./MAX(1,NSIZE_TOWN)
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
  CALL AVERAGE_FLUX(ZFRAC_TILE,                              &
-                  ZSFTH_TILE, ZSFTQ_TILE,                  &
-                  ZSFTS_TILE, ZSFCO2_TILE,                 &
-                  ZSFU_TILE, ZSFV_TILE,                    &
-                  PSFTH, PSFTQ, PSFTS, PSFCO2,             &
-                  PSFU, PSFV                               )
+                   ZSFTH_TILE, ZSFTQ_TILE,                  &
+                   ZSFTS_TILE, ZSFCO2_TILE,                 &
+                   ZSFU_TILE, ZSFV_TILE,                    &
+                   PSFTH, PSFTQ, PSFTS, PSFCO2,             &
+                   PSFU, PSFV                               )
 !
 ! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! Chemical Emissions:                  
@@ -402,8 +402,8 @@ END DO
 ! Radiative fluxes
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
  CALL AVERAGE_RAD(ZFRAC_TILE,                                           &
-                 ZDIR_ALB_TILE, ZSCA_ALB_TILE, ZEMIS_TILE, ZTRAD_TILE, &
-                 PDIR_ALB,      PSCA_ALB,      PEMIS,      PTRAD       )
+                  ZDIR_ALB_TILE, ZSCA_ALB_TILE, ZEMIS_TILE, ZTRAD_TILE, &
+                  PDIR_ALB,      PSCA_ALB,      PEMIS,      PTRAD       )
 !
 ! - - - - -- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! Orographic friction
@@ -416,6 +416,8 @@ IF (CROUGH=="Z01D" .OR. CROUGH=="Z04D") THEN
   CALL SSO_Z0_FRICTION_n(XSEA,PUREF,PRHOA,PU,PV,ZPEW_A_COEF,ZPEW_B_COEF,PSFU,PSFV)
 ELSE IF (CROUGH=="BE04") THEN
   CALL SSO_BE04_FRICTION_n(PTSTEP,XSEA,PUREF,PRHOA,PU,PV,PSFU,PSFV)
+ELSE IF (CROUGH=="OROT") THEN
+   CALL HLOROTUR(PU,PV,PSFU,PSFV)  
 END IF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
@@ -432,8 +434,8 @@ SUBROUTINE TREAT_SURF(KTILE,KSIZE,KMASK)
 !
 IMPLICIT NONE
 !
-INTEGER, INTENT(IN)               :: KTILE
-INTEGER, INTENT(IN)               :: KSIZE
+INTEGER, INTENT(IN)                :: KTILE
+INTEGER, INTENT(IN)                :: KSIZE
 INTEGER, INTENT(IN), DIMENSION(KI) :: KMASK
 !
 REAL, DIMENSION(KSIZE) :: ZP_TSUN     ! solar time                    (s from midnight)
@@ -451,7 +453,7 @@ REAL, DIMENSION(KSIZE,ISWB) :: ZP_SCA_SW   ! diffuse solar radiation (on horizon
 !                                              !                                       (W/m2)
 REAL, DIMENSION(KSIZE) :: ZP_ZENITH   ! zenithal angle at t  (radian from the vertical)
 REAL, DIMENSION(KSIZE) :: ZP_ZENITH2  ! zenithal angle at t+1(radian from the vertical)
-REAL, DIMENSION(KSIZE) :: ZP_AZIM     ! azimuthal angle      (radian from North, clockwise)
+REAL, DIMENSION(KSIZE) :: ZP_AZIM     ! solar azimuthal angle(radian from North, clockwise)
 REAL, DIMENSION(KSIZE) :: ZP_LW       ! longwave radiation (on horizontal surf.)
 !                                              !                                       (W/m2)
 REAL, DIMENSION(KSIZE) :: ZP_PS       ! pressure at atmospheric model surface (Pa)
@@ -621,7 +623,7 @@ DO JI=1,SIZE(ZP_SFTS,2)
 !cdir nodep
 !cdir unroll=8
   DO JJ=1,KSIZE    
-    ZSFTS_TILE      (KMASK(JJ),JI,KTILE)= ZP_SFTS      (JJ,JI)
+     ZSFTS_TILE      (KMASK(JJ),JI,KTILE)= ZP_SFTS      (JJ,JI)
   ENDDO
 ENDDO
 !
@@ -629,8 +631,8 @@ DO JI=1,SIZE(ZP_DIR_ALB,2)
 !cdir nodep
 !cdir unroll=8
   DO JJ=1,KSIZE   
-    ZDIR_ALB_TILE   (KMASK(JJ),JI,KTILE)= ZP_DIR_ALB   (JJ,JI)
-    ZSCA_ALB_TILE   (KMASK(JJ),JI,KTILE)= ZP_SCA_ALB   (JJ,JI)
+     ZDIR_ALB_TILE   (KMASK(JJ),JI,KTILE)= ZP_DIR_ALB   (JJ,JI)
+     ZSCA_ALB_TILE   (KMASK(JJ),JI,KTILE)= ZP_SCA_ALB   (JJ,JI)
   ENDDO
 ENDDO
 !
@@ -640,4 +642,84 @@ IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_n:TREAT_SURF',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE TREAT_SURF
 !=======================================================================================
+
+SUBROUTINE HLOROTUR(PU,PV,PSFU,PSFV)
+!----------------------------------------------------------------------
+! HLOROTUR.F90 called by coupling_surf_atmn in SURFEX
+!
+! HLOROTUR calculates orographic stress, i.e. the influence
+! of the smallest scale orography on wind components, using the 
+! ideas of Wood et al., QJRMS, 20001, 172, 759-777. For the usage in
+! HARMONIE, the routine originating in HIRLAM has been extremally simplified.
+! The HIRLAM version of the scheme is described by Rontu, Tellus, 2006,
+! pp.69-81, see also HIRLAM Newsletters 50 and 51.
+!
+! Author:  Laura Rontu, 10.9.2003
+! Updated: Laura Rontu, 30.11.2004
+!          Laura Rontu, 1.10.2006 
+! Modified for HARMONIE Laura Rontu, 23.4.2016
+! ---------------------------------------------------------------------
+
+USE MODD_SURF_ATM_SSO_n, ONLY : XSSO_STDEV, XCOROT, XVOROT, XSOROT
+USE MODD_SURF_ATM_n,     ONLY : XSEA, XWATER
+
+!USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+!USE PARKIND1  ,ONLY : JPRB
+!USE YOMLSFORC, ONLY : LMUSCLFA, IMUSCLFA
+
+IMPLICIT NONE
+
+!IN - OUT VARIABLES
+
+REAL, DIMENSION(:), INTENT(IN)    :: PU        ! zonal wind                            (m/s)
+REAL, DIMENSION(:), INTENT(IN)    :: PV        ! meridian wind                         (m/s)
+REAL, DIMENSION(:), INTENT(INOUT) :: PSFU      ! zonal momentum flux                   (Pa)
+REAL, DIMENSION(:), INTENT(INOUT) :: PSFV      ! meridian momentum flux                (Pa)
+
+!LOCAL VARIABLES
+
+INTEGER			    :: JL                     ! loop variables
+REAL                        :: ZVAR                   ! work variables
+REAL                        :: TOROTXS, TOROTYS       ! work variables
+REAL      		    :: CSSO, VSSO2, CSSO1     ! tunable coefficients
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_n:HLOROTUR',0,ZHOOK_HANDLE)
+
+! CSSO depends on tunable coefficient XCOROT and XSOROT, which represents model
+! resolution in metres. XVOROT is used to approximate the influence of wind speed.
+! All three coefficients are defined in namelist nam_ssson. 
+
+  CSSO=XCOROT/(XSOROT*XSOROT)
+  VSSO2=XVOROT*XVOROT
+!  write(66,*) "Coupling_surf_atmn: CSSO VSSO2 XVOROT XSOROT", CSSO, VSSO2, XVOROT, XSOROT
+
+  DO JL=1,KI
+     
+!    only over land
+     IF (XSEA(JL) < 0.01 .AND. XWATER(JL) < 0.01) THEN
+
+!     redefine Csso to get maximum value for weak winds:
+        CSSO1=CSSO*VSSO2/(PU(JL)**2. + PV(JL)**2 + VSSO2)
+        ZVAR=XSSO_STDEV(JL)*XSSO_STDEV(JL)
+        
+!     momentum flux components updated
+        TOROTXS = CSSO1*ZVAR*PSFU(JL)
+        TOROTYS = CSSO1*ZVAR*PSFV(JL)
+
+        PSFU(JL)= PSFU(JL)+TOROTXS
+        PSFV(JL)= PSFV(JL)+TOROTYS
+     END IF
+
+ END DO
+
+IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_n:HLOROTUR',1,ZHOOK_HANDLE)
+!
+!------------------------------------------------------------------------------------
+!
+END SUBROUTINE HLOROTUR
+
+
+
 END SUBROUTINE COUPLING_SURF_ATM_n

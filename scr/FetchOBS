@@ -17,7 +17,7 @@
 . header.sh
 
 # We need to set the timewindow from observations
-if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF != none ] ; then
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANAATMO == LETKF ] || [ $ANASURF != none ] ; then
    . include.ass
 else
  SHUFFLE_LMARGIN=-180
@@ -60,7 +60,7 @@ do
    DATE=`mandtg -date $CDTG`
    [[ "$EXT_VOBS" != "" ]] && $EXT_ACCESS $EXT_VOBS/vobs$DATE.tar.gz $EXTRARCH/vobs$DATE.tar.gz
    [[ -s $EXTRARCH/vobs$DATE.tar.gz ]] && \
-   gzip -cd $EXTRARCH/vobs$DATE.tar.gz | tar xvf -
+   tar -zxvf $EXTRARCH/vobs$DATE.tar.gz
    CDTG=`mandtg $CDTG + 24`
 done
 
@@ -72,33 +72,36 @@ ODTG=${DTG}
 VERILIST=$( perl -S Output_freq.pl VERILIST )
 for FF in $VERILIST; do
   if [ "$FF" -le "$ZLL"  ]; then
-     # Need to convert time steps to hours
-     if [ "$TFLAG" == "min" ]; then
-       if [ "$TSTEP" -gt "0" ]; then
-         ZFF=$(( $FF * $TSTEP / 3600))
-       else
-         echo "TSTEP must be greater than 0: $TSTEP"
-         exit
-       fi
-     else
-       # FF is already in hours
-       ZFF=$FF
-     fi
-  
-     CDTG=`mandtg $DTG + ${ZFF}`
+    # Need to convert time steps to hours
+    if [ "$TFLAG" == "min" ]; then
+      if [ "$TSTEP" -gt "0" ]; then
+        ZFF=$(( $FF * $TSTEP / 3600))
+      else
+        echo "TSTEP must be greater than 0: $TSTEP"
+        exit
+      fi
+    else
+      # FF is already in hours
+      ZFF=$FF
+    fi
+
+    CDTG=`mandtg $DTG + ${ZFF}`
        
-     # Check if we need to update observation time
-     set +e
-     let " TIMEWINDOW = $SHUFFLE_RMARGIN / 60 "
-     MINUTE=$(expr $SHUFFLE_RMARGIN % 60 )
-     set -e
-     [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW + 1 )
-     RIGHT_DTG=`mandtg $ODTG + $TIMEWINDOW`
-     if mandtg $RIGHT_DTG -le $CDTG ; then
-        OSTEP=$( expr $SHUFFLE_RMARGIN - $SHUFFLE_LMARGIN )
-        OSTEP=$( expr $OSTEP / 60 )
-        ODTG=`mandtg $ODTG + $OSTEP`
-     fi
+    # Check if we need to update observation time
+    set +e
+    let " TIMEWINDOW = $SHUFFLE_RMARGIN / 60 "
+    MINUTE=$(expr $SHUFFLE_RMARGIN % 60 )
+    set -e
+    [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW + 1 )
+    RIGHT_DTG=`mandtg $ODTG + $TIMEWINDOW`
+    if mandtg $RIGHT_DTG -le $CDTG ; then
+       OSTEP=$( expr $SHUFFLE_RMARGIN - $SHUFFLE_LMARGIN )
+       OSTEP=$( expr $OSTEP / 60 )
+       ODTG=`mandtg $ODTG + $OSTEP`
+    fi
+
+    # Only create the vobs file if it is not available
+    if [ ! -s vobs${CDTG} ] ; then
 
      LOBDIR=$( Parse_dates.pl $OBDIR $ODTG )
      [[ -s $LOBDIR ]] || $MKDIR $LOBDIR
@@ -163,19 +166,18 @@ cat << EOF > oextr.dat
    day     =$DD
    hour    =$HH,
    luse_list = T,
-   nlev_t = 10,
-   PRES_T  =   925.,850.,700.,500.,400.,300.,200.,150.,100.,50.,
+   nlev_t = 11,
+   PRES_T  = 1000.,925.,850.,700.,500.,400.,300.,200.,150.,100.,50.,
 /
 EOF
 #
 
         $MPPGL $BINDIR/obsextr < oextr.dat || exit
-        LAST_FOUND_DTG=$CDTG
 
      else
         echo "Could not find observation file $LOBDIR/obver$ODTG for verification date obver$CDTG"
      fi
-
+   fi
   fi
 done 
 
@@ -183,11 +185,11 @@ done
 # with possible old data
 
 CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
+LAST_FOUND_DTG=$( ls -1 vobs?????????? | tail -1 | cut -c5-14 )
 while [ $CDTG -le $LAST_FOUND_DTG ]
 do
    DATE=`mandtg -date $CDTG`
-   tar cvf vobs${DATE}.tar vobs${DATE}??
-   gzip -f vobs${DATE}.tar
+   tar -zcvf vobs${DATE}.tar.gz vobs${DATE}??
    mv vobs${DATE}.tar.gz $EXTRARCH/.
    rm -f vobs${DATE}*
    CDTG=`mandtg $CDTG + 24`

@@ -30,6 +30,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! lecture des coefficients polynomiaux
 !
 IF (LHOOK) CALL DR_HOOK('OI_CAVEGI',0,ZHOOK_HANDLE)
+OPEN(61)
 DO J=1,24
   READ(61,'(6X,8F10.4)') VGAT1(J),VGAT2(J),VGAT3(J),&
       VGBT1(J),VGBT2(J),VGBT3(J),&
@@ -41,6 +42,7 @@ DO J=1,24
       VGBH1(J),VGBH2(J),VGBH3(J),&
       VGCH1(J),VGCH2(J)    
 ENDDO
+CLOSE(61)
 !
 DO J = 1,24   
   SIGT2MP(J)= MAX(.3 , 2.7*(1.0 - ((REAL(J)-15.)/9.)**2))   

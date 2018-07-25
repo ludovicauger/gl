@@ -54,7 +54,8 @@ USE YOMBOCTP , ONLY : NOBOBT   ,NOBOST   ,NBOTLSUR ,NBLSSTSY ,&
             &NBSSHTSQ ,NBSSMESQ ,NBSTLTSQ ,NBSTPWSQ ,NBSTHTSQ ,&
             &NBSTMESQ ,NBSRO3SQ ,NBSMST   ,NBOTAIRE ,NBAISTAI ,&
             &NBAISTCO ,NBAISTAM ,NBSSTDWL ,NBSDWLSQ ,NBADLS   ,&
-            &NBADLSSQ
+            &NBADLSSQ ,NBUSSHLT ,NBUSHLTSQ,NBUSSHST ,NBUSHSTSQ,&
+            &NBAISTES, NBAIESSQ
 
 USE YOMBOCTP , ONLY :&
             &NBAISTAC ,NBOTAISQ ,NBAIAISQ ,NBAICOSQ ,NBAIAMSQ ,&
@@ -252,7 +253,7 @@ NBPGPSSQ   =  15
 
 NBOTUPAS   =   2
 NBOTUPSQ   =   3
-NBUAST     =  10
+NBUAST     =  12
 
 !*          1.3.1  PILOT
 
@@ -303,6 +304,16 @@ NBUSRSSQ   =   9
 
 NBUSSTWPE  =  96
 NBUSWPESQ  =  10
+
+!*          1.3.11 High Res Land TEMP
+
+NBUSSHLT   = 109
+NBUSHLTSQ  =  11
+
+!*          1.3.12 High Res Ship TEMP
+
+NBUSSHST   = 111
+NBUSHSTSQ  =  12
 
 !*          1.4    SATELLITE SOUNDINGS
 
@@ -482,7 +493,7 @@ NBSO212SQ   =   22
 
 NBOTAIRE   =   4
 NBOTAISQ   =   5
-NBAIST     =   4
+NBAIST     =   5
 
 !*          1.5.1  AIREP
 
@@ -503,6 +514,11 @@ NBAIAMSQ   =   3
 
 NBAISTAC   = 145
 NBAIACSQ   =   4
+
+!*          1.5.5  MODE-S EHS
+
+NBAISTES   = 147
+NBAIESSQ   =   5
 
 !*          1.6    SATOBS
 

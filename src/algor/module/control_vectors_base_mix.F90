@@ -24,6 +24,7 @@ USE CONTROL_VECTORS_DATA_MIX, ONLY: CONTROL_VECTOR_DATA_STRUCT
 USE JB_CONTROL_VECTORS_BASE_MOD, ONLY: JB_CONTROL_VECTOR, &
                                 & ALLOCATE_JB_CTLVEC_NODATA, &
                                 & DEALLOCATE_JB_CTLVEC_NODATA
+USE YOMLUN, ONLY : NULOUT
 
 IMPLICIT NONE
 PRIVATE
@@ -33,9 +34,9 @@ PUBLIC control_vector, allocate_ctlvec, deallocate_ctlvec, &
 ! ------------------------------------------------------------------
 
 TYPE CONTROL_VECTOR
-  LOGICAL :: linitcv, ltovscv, lam1d, lwaveletjb, ltscv, lelam
+  LOGICAL :: linitcv, ltovscv, lam1d, lwaveletjb, ltscv, lelam, lalpha
   REAL(KIND=JPRB), POINTER :: data(:) => NULL()
-  INTEGER(KIND=JPIM) :: nsmax, nmsmax, nmoderr, nserr, npara
+  INTEGER(KIND=JPIM) :: nsmax, nmsmax, nmoderr, nserr, npara,nalpha,nca2d
   INTEGER(KIND=JPIM) :: ns3d, ns2d, ns1d, nve3d, nve2d
   INTEGER(KIND=JPIM) :: nsizel, nsizeg, nscales
   TYPE(JB_CONTROL_VECTOR), POINTER  :: initcv => NULL()
@@ -44,6 +45,7 @@ TYPE CONTROL_VECTOR
   REAL(KIND=JPRB), POINTER :: lamcv (:) => NULL()
   REAL(KIND=JPRB), POINTER :: params(:) => NULL()
   REAL(KIND=JPRB), POINTER :: tscv(:) => NULL()
+  REAL(KIND=JPRB), POINTER :: alpha(:) => NULL()
   LOGICAL :: lalloc = .false.
   TYPE(CONTROL_VECTOR_DATA_STRUCT), POINTER :: struct => NULL()
 END TYPE CONTROL_VECTOR
@@ -70,18 +72,25 @@ END INTERFACE
 CONTAINS
 ! ------------------------------------------------------------------
 
-SUBROUTINE allocate_cv(ydcv,ksmax,kmsmax,kmerr,kserr,kparam,ldinit,ldtovs, &
-                     & ldlam,ks3d,ks2d,ks1d,ke3d,ke2d,knscales,ldts)
+SUBROUTINE allocate_cv(ydcv,ksmax,kmsmax,kmerr,kserr,kparam,&
+                     & kalpha,& 
+                     & ldinit,ldtovs,&
+                     & ldlam,ldalpha, &
+                     & ks3d,ks2d,ks1d,ke3d,ke2d,ka2d,knscales,ldts)
 
 USE CONTROL_VECTORS_DATA_MIX, only : CTLVEC_STRUCT
 TYPE(control_vector), INTENT(OUT) :: ydcv
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ksmax,kmsmax,kmerr,kserr,kparam
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: kalpha
 LOGICAL, OPTIONAL, INTENT(IN) :: ldinit,ldtovs,ldlam, ldts
+LOGICAL, OPTIONAL, INTENT(IN) :: ldalpha
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ks3d,ks2d,ks1d,ke3d,ke2d,knscales
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ka2d
 
 INTEGER(KIND=JPIM) :: ibgn_ic,iend_ic,ibgn_me,iend_me,ibgn_tv,iend_tv, &
                     & ibgn_la,iend_la,ibgn_pa,iend_pa,ibgn,ilen,jj, &
-                    & ibgn_ts,iend_ts
+                    & ibgn_ts,iend_ts,&
+                    & ibgn_ac,iend_ac 
 TYPE(SPECTRAL_FIELD) :: ylsp
 
 ! Default values
@@ -92,13 +101,18 @@ IF (.NOT.ASSOCIATED(CTLVEC_STRUCT)) THEN
   CALL ABOR1('Trying to allocate a control_vector, but CTLVEC_STRUCT is not initialised')
 ENDIF
 
+
 ydcv%struct => CTLVEC_STRUCT
 
 ydcv%linitcv   = ydcv%struct%linitcv
 ydcv%lelam     = ydcv%struct%lelam
+ydcv%lalpha    = ydcv%struct%lalpha
+
 ydcv%nsmax     = ydcv%struct%nsmax
 ydcv%nmsmax    = ydcv%struct%nmsmax
 ydcv%nmoderr   = ydcv%struct%nmoderr
+ydcv%nalpha    = ydcv%struct%nalpha
+
 ydcv%nserr     = ydcv%struct%nserr
 ydcv%ltovscv   = ydcv%struct%ltovscv
 ydcv%lam1d     = ydcv%struct%lelam
@@ -107,6 +121,8 @@ ydcv%ns2d      = ydcv%struct%nctl2
 ydcv%ns1d      = ydcv%struct%nctl1
 ydcv%nve3d     = ydcv%struct%nve3d
 ydcv%nve2d     = ydcv%struct%nve2d
+ydcv%nca2d     = ydcv%struct%nca2d
+
 ydcv%ns1d      = ydcv%struct%nctl1
 ydcv%npara     = ydcv%struct%nparam
 ydcv%lwaveletjb= ydcv%struct%lwaveletjb
@@ -114,6 +130,7 @@ if (ydcv%struct%lwaveletjb) then
   ydcv%nscales = ydcv%struct%nscales
 endif
 ydcv%ltscv=ydcv%struct%ltscv
+
 
 ! Check for optional arguments
 IF (PRESENT(ldinit))   ydcv%linitcv = ldinit
@@ -131,6 +148,10 @@ IF (PRESENT(ke2d))     ydcv%nve2d   = ke2d
 IF (PRESENT(kparam))   ydcv%npara   = kparam
 IF (PRESENT(knscales)) ydcv%nscales = knscales
 IF (PRESENT(ldts)) ydcv%ltscv=ldts
+IF (PRESENT(ldalpha)) ydcv%lalpha=ldalpha
+IF (PRESENT(kalpha)) ydcv%nalpha=kalpha
+IF (PRESENT(ka2d)) ydcv%nca2d=ka2d
+
 
 !cf To avoid stupid array bound violation
 IF (ydcv%ns1d==0) ydcv%lam1d=.false.
@@ -161,6 +182,22 @@ IF (ydcv%nmoderr>0) THEN
   ydcv%nsizeg = ydcv%nsizeg + ilen
   CALL deallocate_spec(ylsp)
 ENDIF
+
+IF (ydcv%nalpha>0) THEN
+ write(NULOUT,*) 'allocate_cv:allocate alpha: nalpha', ydcv%nalpha
+ write(NULOUT,*) 'allocate_cv:allocate alpha: nca2d', ydcv%nca2d
+  CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,0,ydcv%nca2d,0)
+  ilen = ylsp%nspsizel
+  ibgn_ac = ydcv%nsizel + 1
+  iend_ac = ydcv%nsizel + ilen
+  ydcv%nsizel = ydcv%nsizel + ilen
+  ilen = ylsp%nspsizeg
+  ydcv%nsizeg = ydcv%nsizeg + ilen
+  
+  CALL deallocate_spec(ylsp)
+ENDIF
+
+
 
 IF (ydcv%ltovscv) THEN
   ilen = ydcv%struct%nlentovscv*ydcv%struct%nvatovv
@@ -200,12 +237,14 @@ IF (ydcv%linitcv  ) THEN
   ydcv%initcv%data => ydcv%data(ibgn_ic:iend_ic)
   ydcv%initcv%lalloc = .true.
 ENDIF
+IF (ydcv%nalpha>0) ydcv%alpha => ydcv%data(ibgn_ac:iend_ac)
+
 IF (ydcv%nmoderr>0) ydcv%moderr => ydcv%data(ibgn_me:iend_me)
 IF (ydcv%ltovscv  ) ydcv%tovscv => ydcv%data(ibgn_tv:iend_tv)
 IF (ydcv%ltscv    ) ydcv%tscv   => ydcv%data(ibgn_ts:iend_ts)
 IF (ydcv%lam1d    ) ydcv%lamcv  => ydcv%data(ibgn_la:iend_la)
 IF (ydcv%npara>0  ) ydcv%params => ydcv%data(ibgn_pa:iend_pa)
-
+call flush(NULOUT)
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE allocate_cv
@@ -215,7 +254,7 @@ END SUBROUTINE allocate_cv
 SUBROUTINE allocate_cv_cv(ydcv,ydin)
 TYPE(control_vector), INTENT(OUT) :: ydcv
 TYPE(control_vector), INTENT(IN)  :: ydin
-LOGICAL :: llinit,lltovs,lllam,llts
+LOGICAL :: llinit,lltovs,lllam,llts,llalpha
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV_CV',0,ZHOOK_HANDLE)
@@ -223,12 +262,17 @@ llinit=ydin%linitcv
 lltovs=ydin%ltovscv
 lllam =ydin%lam1d
 llts=ydin%ltscv
+llalpha=ydin%lalpha
 
 CALL allocate_cv(ydcv, ksmax=ydin%nsmax, kmsmax=ydin%nmsmax, &
                & kmerr=ydin%nmoderr, kserr=ydin%nserr,kparam=ydin%npara, &
+               & kalpha=ydin%nalpha,&
                & ldinit=llinit, ldtovs=lltovs, ldlam=lllam, &
+               & ldalpha=llalpha,&
                & ks3d=ydin%ns3d, ks2d=ydin%ns2d, ks1d=ydin%ns1d, &
-               & ke3d=ydin%nve3d, ke2d=ydin%nve2d, ldts=llts)
+               & ke3d=ydin%nve3d, ke2d=ydin%nve2d, &
+               & ka2d=ydin%nca2d,&
+               & ldts=llts)
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_BASE_MIX:ALLOCATE_CV_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE allocate_cv_cv
@@ -248,6 +292,7 @@ ENDIF
 IF (ASSOCIATED(ydcv%moderr)) NULLIFY(ydcv%moderr)
 IF (ASSOCIATED(ydcv%tovscv)) NULLIFY(ydcv%tovscv)
 IF (ASSOCIATED(ydcv%lamcv )) NULLIFY(ydcv%lamcv )
+IF (ASSOCIATED(ydcv%alpha )) NULLIFY(ydcv%alpha )
 IF (ASSOCIATED(ydcv%params)) NULLIFY(ydcv%params)
 IF (ASSOCIATED(ydcv%tscv))   NULLIFY(ydcv%tscv)
 IF (ASSOCIATED(ydcv%data)) DEALLOCATE(ydcv%data)
@@ -315,6 +360,11 @@ ll = .true.
 ll = ll .AND. (ydcv1%linitcv.EQV.ydcv2%linitcv)
 ll = ll .AND. (ydcv1%ltovscv.EQV.ydcv2%ltovscv)
 ll = ll .AND. (ydcv1%lam1d  .EQV.ydcv2%lam1d  )
+
+ll = ll .AND. (ydcv1%nalpha == ydcv2%nalpha)
+ll = ll .AND. (ydcv1%nca2d  == ydcv2%nca2d)
+ll = ll .AND. (ydcv1%lalpha .EQV. ydcv2%lalpha)
+
 
 ll = ll .AND. (ydcv1%nmoderr== ydcv2%nmoderr)
 ll = ll .AND. (ydcv1%ns3d   == ydcv2%ns3d)

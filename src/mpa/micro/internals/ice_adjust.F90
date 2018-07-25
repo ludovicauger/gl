@@ -3,7 +3,8 @@
                              HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,             &
                              PTSTEP, PSIGQSAT,                                 &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
-                             PCF_MF,PRC_MF,PRI_MF,                             &
+                             PCF_MF,PRC_MF,PRI_MF,PICLDFR, PWCLDFR,            &
+                             PSSIO, PSSIU, PIFR,                               &
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
                              PRRT, PRRS, PRIT, PRIS, PRST,PRSS, PRGT, PRGS,    &
                              PRHT, PRHS       )
@@ -83,7 +84,7 @@
 !!      J.Pergaud and S.Malardel Add EDKF case
 !!      S. Riette ice for EDKF
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-!!
+!!      2018-02 K.I.Ivarsson : More outputs for OCND2 option
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -161,6 +162,13 @@ REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRST ! Aggregate  m.r. at t
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRGT ! Graupel    m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHT ! Hail       m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHS ! Hail       m.r. at t+1
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PICLDFR ! ice cloud fraction
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PWCLDFR ! water or mixed-phase cloud fraction
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIO  ! Super-saturation with respect to ice in the  
+                                                      ! supersaturated fraction
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIU  ! Sub-saturation with respect to ice in the  
+                                                      ! subsaturated fraction 
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PIFR   ! ! Ratio cloud ice moist part to dry part 
 !
 !*       0.2   Declarations of local variables :
 !
@@ -287,14 +295,7 @@ END IF
  
        CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
             PPABST, PZZ, ZT, ZW3, ZW1, ZW2, ZW4, ZW5, PSIGS, PMFCONV, PCLDFR, PSRCS,      &
-            .TRUE., OSIGMAS, OCND2 ,PSIGQSAT)
-
-!    ELSE
-!       CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
-!            PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS, &
-!            OCND2 ,PSIGQSAT )
-!    ENDIF
-!
+            .TRUE., OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT )
 !*       3.2    compute the variation of mixing ratio
 !
                                                       !         Rc - Rc*

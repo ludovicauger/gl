@@ -800,6 +800,7 @@ SUBROUTINE bator_initloc
   WRITE(BATOUT,'("*** INFO - BATOR : NbTempMaxLevels = ", I5)') NbTempMaxLevels
   WRITE(BATOUT,'("*** INFO - BATOR : TempSondOrTraj  = ", L8)') TempSondOrTraj
   WRITE(BATOUT,'("*** INFO - BATOR : TempSondSplit   = ",L8)') TempSondSplit
+  WRITE(BATOUT,'("*** INFO - BATOR : NFREQVERT_TPHR  = ", I3)') NFREQVERT_TPHR
   WRITE(BATOUT,'("*** INFO - BATOR : NbMinLevelHr    = ",I3.3)') NbMinLevelHr
   WRITE(BATOUT,'("*** INFO - BATOR : LPacome         = ",L8)') LPacome
   WRITE(BATOUT,'("*** INFO - BATOR : Origine         = ",20(I3,1x))') Origine
@@ -965,8 +966,8 @@ SUBROUTINE bator_initdate
                                                               & CenterSlots(j+1,3)
   ENDDO
   CLOSE(55)
-  IDATDEB = IT_DATE_SLOT(0,1)*10000+IT_DATE_SLOT(0,2)/100
-  IDATFIN = IT_DATE_SLOT(INBSLOT,1)*10000+IT_DATE_SLOT(INBSLOT,2)/100
+  IDATDEB = IT_DATE_SLOT(0,1)*10000_JPIB+IT_DATE_SLOT(0,2)/100_JPIB
+  IDATFIN = IT_DATE_SLOT(INBSLOT,1)*10000_JPIB+IT_DATE_SLOT(INBSLOT,2)/100_JPIB
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_initdate
@@ -1108,7 +1109,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('drift')
         knbw = 4
         kilsup = 0
-      CASE ('temp','temptac')
+      CASE ('temp','temptac','tempstac')
         IF (TempSondOrTraj) THEN
           knbw = 6 * NbTempMaxLevels
           kilsup = 0

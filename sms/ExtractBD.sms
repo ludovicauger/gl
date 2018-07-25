@@ -17,7 +17,17 @@ default.sms:  the default SMS container
  if [ $MLL -le $BDLLMAX ] ; then
    ExtractBD $MLL $WRK/bdstrategy bd || exit
 
-   if [ "$SLAFLAG" -gt 0 ] ; then 
+   if [ $SLAFLAG -gt 48 -a $SLAFDIFF -lt 48 ] ; then
+
+    # Extract two extra boundary files in case of RFP
+
+    MLL=$(( $MLL + $SLAFDIFF ))
+    ExtractBD $MLL $WRK/bdstrategy_slaf slaf || exit
+
+    MLL=$(( $MLL - $SLAFDIFF ))
+    ExtractBD $MLL $WRK/bdstrategy_slaf_2 slaf || exit
+
+   elif [ "$SLAFLAG" -gt 0 ] ; then 
 
     # Extract two extra boundary files in case of SLAF
 

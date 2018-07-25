@@ -29,6 +29,7 @@
 
 . header.sh
 . functions.ksh
+ . include.ass
 
 cd $WRK
 WDIR=`hostname`$$
@@ -41,11 +42,6 @@ d_SCREENING=$WRK/$WDIR
 export ODB_CMA=ECMA
 #export ODB_REPRODUCIBLE_SEQNO=0
 export ODB_CCMA_TSLOTS=7
-
-# END OF ODB START
-
-#-- Get Environmental variables
- . include.ass
 
 #--merge the ODB sub-bases i.e. create an
 #  ECMA virtual base
@@ -63,8 +59,7 @@ InitDir $d_DB $d_DBVAR || exit 1
 #-- enter the working dir
 cd ${d_SCREENING}  || exit 1
 
-for old_file in ICMSHMIN1IMIN ICMRFMIN110000 ICMSHIMIN1INIT `ls ELS*` \
-    fort.4 bcor_noaa.dat; do
+for old_file in ICMSHMIN1IMIN ICMRFMIN110000 ICMSHIMIN1INIT `ls ELS*` fort.4 bcor_noaa.dat; do
         [[ -s ${old_file} ]] && rm -f ${old_file}
 done
 
@@ -72,7 +67,11 @@ done
 ln -s ${HM_LIB}/const/bias_corr/correl.dat  correl.dat
 ln -s ${HM_LIB}/const/bias_corr/sigmab.dat  sigmab.dat
 ln -s ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt
-ln -s ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
+if [ $ANAATMO == "LETKF" ] ; then
+   ln -s ${ARCHIVE}/errgrib errgrib
+else
+   ln -s ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
+fi
 ln -s ${HM_LIB}/const/bias_corr/cstlim_noaa.dat  cstlim_noaa.dat
 ln -s ${HM_LIB}/const/bias_corr/var.amv* .
 
@@ -176,10 +175,19 @@ WRITESLIST="0"
 NFPOS=0
 N1SFXHIS=0
 
+# To read errgrib in regular lat/lon in the case of LETKF
+if [ $ANAATMO == "LETKF" ]; then
+  LENKF=.TRUE.
+else
+  LENKF=.FALSE.
+fi
+
 #
 # ** Note that for in-line perturbation using the ECMAIN technique,
 # ** LPERTURB should be .true., which is set in config_exp.h
 #
+LPERTURB=F
+[[ $PERTATMO == "ECMAIN" ]] && LPERTURB=T
 
 #--- prepare namelist
 NAMELIST=$WRK/$WDIR/namelist_screen4d
@@ -222,6 +230,8 @@ sed \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
     -e "s/LPERTURB=LPERTURB/LPERTURB=$LPERTURB/g" \
     -e "s/NAEMEMBER=NAEMEMBER/NAEMEMBER=$ENSMBR/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./g" \
+    -e "s/LENKF=LENKF/LENKF=$LENKF/g" \
     $NAMELIST > fort.4 || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
@@ -229,8 +239,26 @@ sed \
 # Setup SURFEX files if applicable
 #
 if [ "$SURFACE" = surfex ] ; then
+
+  NSTEP_DUMP_STATES="-1"
+
+  lpertsurf=.FALSE.
+  if [ "$PERTSURF" = 'model' ]; then
+     [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
+  fi
+
   # Copy namelist
-  Get_namelist sfx_forecast $WRK/$WDIR/EXSEG1.nam
+  NAMELIST=$WRK/$WDIR/EXSEG1.nam
+  Get_namelist sfx_forecast $NAMELIST
+
+  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+  $NAMELIST > EXSEG1.nam.tmp || \
+    { echo "Sorry, no namelist!" ; exit 1 ; }
+
+  mv EXSEG1.nam.tmp $NAMELIST
+
 
   # Copy the surfex file
   if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
@@ -241,7 +269,7 @@ if [ "$SURFACE" = surfex ] ; then
     ln -sf $WRK/fc_start_sfx       ICMSHSCREINIT.sfx
   fi
 
-  ln -sf $HM_CLDATA/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 
 fi
 
@@ -255,8 +283,8 @@ INT_BDDIR=$( dirname $INT_BDFILE )
 II=1
 FF=0
 while [ $FF -le 1 ] ; do
-  FFF=$( perl -e "printf('%3.3i', '$FF')" )
-  III=$( perl -e "printf('%3.3i', '$II')" )
+   FFF=$( perl -e "printf('%3.3i', '$FF')" )
+   III=$( perl -e "printf('%3.3i', '$II')" )
    FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
    ln -sf $FILE ELSCFSCREALBC$III
    FF=$( expr $FF + 1 )
@@ -274,6 +302,13 @@ Cat_logs NODE.001_01
 
 if [ $LVARBC = "T" ]; then
   cp ./VARBC.cycle $WRK/VARBC.cycle
+fi
+
+if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL ]; then
+  rc=0
+  export ENKFNENS=$( expr $ENSSIZE - 1 )
+  $MPPGL $BINDIR/CREATE_ENKF
+  ls -lrt ${d_DB_OUT}/CCMA/*
 fi
 
 # Normal exit

@@ -43,7 +43,8 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PGD_GRID,       ONLY : CGRID, NL, XGRID_PAR, NGRID_PAR
 USE MODD_PGDWORK,        ONLY : XSUMCOVER, NSIZE
-USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NROCK, NSEA, NWATER, NPERMSNOW
+USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NROCK, NSEA, NWATER, NPERMSNOW, &
+                                NNSEA, NNWATER
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_SEA, XDATA_NATURE, XDATA_WATER
 USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CTOWN, CWATER,            &
                                   XNATURE, XSEA, XTOWN, XWATER,           &
@@ -263,7 +264,14 @@ ELSE
 !             ---------------------------------------------------------------------------------------
 !
   WRITE(YFIELD,FMT='(A)') 'covers'
+!Use nearest neighbour interpolation for water fraction
+  ALLOCATE(ZCOVER (NL,JPCOVER))
+  ZCOVER=XCOVER
   CALL INTERPOL_FIELD2D(HPROGRAM,ILUOUT,NSIZE,XCOVER(:,:),YFIELD)
+  CALL INTERPOL_FIELD2D(HPROGRAM,ILUOUT,NSIZE,ZCOVER(:,:),YFIELD, KNPTS=1)
+  XCOVER(:,2) = ZCOVER(:,2)
+  DEALLOCATE(ZCOVER)
+
 !
 !-------------------------------------------------------------------------------
 !
@@ -279,17 +287,19 @@ ELSE
 !
   CALL MAKE_MASK_COVER(IMASK_COVER,ICOVER)
 !
-  ALLOCATE(IMASK_SEA(SIZE(NSEA)))
+  ALLOCATE(IMASK_SEA(NNSEA))
   IMASK_SEA(:) = 0
-  DO JL=1,SIZE(NSEA)
+
+  DO JL=1,NNSEA
     DO JCOVER=1,ICOVER
       IF (IMASK_COVER(JCOVER)==NSEA(JL)) IMASK_SEA(JL) = JCOVER
     ENDDO
   ENDDO
   !
-  ALLOCATE(IMASK_WATER(SIZE(NWATER)))
+  ALLOCATE(IMASK_WATER(NNWATER))
   IMASK_WATER(:) = 0
-  DO JL=1,SIZE(NWATER)
+
+  DO JL=1,NNWATER
     DO JCOVER=1,ICOVER
       IF (IMASK_COVER(JCOVER)==NWATER(JL)) IMASK_WATER(JL) = JCOVER
     ENDDO
@@ -327,7 +337,7 @@ ELSE
   !
   ! * removes lake as the user want
   IF(XRM_LAKE>0.0)THEN
-     DO JL=1,SIZE(NWATER)
+     DO JL=1, NNWATER 
        IF (IMASK_WATER(JL)/=0) THEN
          WHERE(XCOVER(:,IMASK_WATER(JL))<=XRM_LAKE)
            XCOVER(:,IMASK_WATER(JL)) = 0.
@@ -338,7 +348,7 @@ ELSE
   !
   ! * removes sea as the user want
   IF(XRM_SEA>0.0)THEN
-     DO JL=1,SIZE(NSEA)
+     DO JL=1, NNSEA
        IF (IMASK_SEA(JL)/=0) THEN
          WHERE(XCOVER(:,IMASK_SEA(JL))<=XRM_SEA)
            XCOVER(:,IMASK_SEA(JL)) = 0.
@@ -351,7 +361,7 @@ ELSE
   ! * removes cover; replace by sea or inland water if sea or inland water > XRM_COAST
   DO JCOVER=1,ICOVER
     !
-    DO JL=1,SIZE(NSEA)
+    DO JL=1, NNSEA
       IF (IMASK_SEA(JL)/=0) THEN
         WHERE(XCOVER(:,IMASK_SEA(JL))>=XRM_COAST)
           XCOVER(:,JCOVER) = 0.
@@ -360,7 +370,7 @@ ELSE
       ENDIF
     ENDDO
     !
-    DO JL=1,SIZE(NWATER)
+    DO JL=1,NNWATER
       IF (IMASK_WATER(JL)/=0) THEN
         WHERE(XCOVER(:,IMASK_WATER(JL))>=XRM_COAST)
           XCOVER(:,JCOVER) = 0.
@@ -384,7 +394,7 @@ ELSE
     ALLOCATE(ZLAT(NL))
     CALL GET_GRIDTYPE_GAUSS(XGRID_PAR,PLAT=ZLAT)
 !
-      DO JL=1,SIZE(NSEA)
+      DO JL=1,NNSEA
         IF (IMASK_SEA(JL)/=0) THEN
           WHERE(ZLAT(:)<XLAT_ANT.AND.XCOVER(:,IMASK_SEA(JL))>0.0)
             XCOVER(:,IPERMSNOW) = 1.0
@@ -393,7 +403,7 @@ ELSE
         ENDIF
       ENDDO
 
-      DO JL=1,SIZE(NWATER)
+      DO JL=1, NNWATER
         IF (IMASK_WATER(JL)/=0) THEN
           WHERE(ZLAT(:)<XLAT_ANT.AND.XCOVER(:,IMASK_WATER(JL))>0.0)
             XCOVER(:,IPERMSNOW)  = 1.0

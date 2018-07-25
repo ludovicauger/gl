@@ -37,10 +37,11 @@ fi
 
 
 # AROME cloud variables
+is_coldstart=$( cat $WRK/is_coldstart )
 if [ "$PHYSICS" = arome ] ; then
    LAROME=T
    LOPEZ=F
-   if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
+   if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes ]; then
      L_CLOUD_FRACTI=T
    else
      L_CLOUD_FRACTI=F
@@ -51,19 +52,33 @@ else
    L_CLOUD_FRACTI=F
 fi
 
+if [ $ANAATMO == "LETKF" ] ; then
+   LHYDRO=T
+   LQ=T
+   L_TKE=F
+   L_SPEC_NH=F
+   LOPEZ=F
+   LAROME=F
+   L_CLOUD_FRACTI=F
+else
+   LHYDRO=F
+   LQ=F
+fi
+
 cat > fort.4 <<EOF
 &NAMBLEND
    Z_NSIGN=0.,
    CLFNAME(1)='FILE1',
    CLFNAME(2)='FILE2', 
    CLFNAME(3)='FILE3',
-   L_HYDRO=.FALSE., 
+   L_HYDRO=$LHYDRO, 
    L_LOPEZ=$LOPEZ,
    L_AROME=$LAROME,
    L_CLOUD_FRACTI=$L_CLOUD_FRACTI,
    L_TKE=$L_TKE,
-   L_Q=.FALSE.,
+   L_Q=$LQ,
    L_NH=$L_SPEC_NH,
+   L_SCREEN=.FALSE.,
 /
 &NAMDYNCORE
 / 

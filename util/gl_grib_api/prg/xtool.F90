@@ -6,11 +6,11 @@ PROGRAM xtool
  ! Read two files and perform operator on the fields
  ! 
  ! Output is a new field with the same meta information as 
- ! the first field
+ ! the first field or a summary on the screen
  !
  ! Fields may be interpolated or resampled
  !
- ! Ulf Andrae, SMHI, 2008-2014
+ ! Ulf Andrae, SMHI, 2008-2017
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -30,7 +30,7 @@ PROGRAM xtool
  INTEGER(KIND=jpim), PARAMETER :: nunit = 9   ! Namelist unit
  INTEGER(KIND=jpim), PARAMETER :: mid   = 3   ! Maximum number of different fields
 
- REAL(KIND=jprb), PARAMETER :: zeps = 1.e-20_jprb
+ REAL(KIND=jprb) :: zeps = 1.e-10_jprb
 
  ! External
  INTEGER(KIND=jpim) :: iargc
@@ -49,8 +49,9 @@ PROGRAM xtool
             tdate,ttime,       &
             ndate,ntime,       &
             nacc,nmiss,nid,    &
-            aid,               &
-            nin,nfa
+            aid,ito,           &
+            nin,nfa,           &
+            indsfx,indmin,indmax
 
  REAL(KIND=jprb)    :: insize,outsize,bias,rms,     &
                        mindiff,maxdiff,rescale_value
@@ -79,7 +80,7 @@ PROGRAM xtool
             bookkeeping,rescaling,         &
             found_any_file,                &
             lmisval_field,lsame,           &
-            demand_equal
+            demand_equal,lprint_summary
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:), &
                          luse(:)
@@ -153,6 +154,10 @@ PROGRAM xtool
     CALL getarg(i,arg)
 
     SELECT CASE(arg)
+
+    CASE('-igs')
+
+      lignore_shortname = .TRUE.
 
     CASE('-de')
 
@@ -304,6 +309,12 @@ PROGRAM xtool
     CASE('-op')
        i = i+1
        CALL getarg(i,operator)
+
+    CASE('-to')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')ito
+       zeps = 10.**(ito)
 
     CASE('-of')
        i = i+1
@@ -463,7 +474,7 @@ PROGRAM xtool
     IF ( outgeo%gridtype == '#' ) THEN
        outgeo = glist(aid)%geo
     ELSE
-       CALL same_geo(outgeo,glist(aid)%geo,do_interpol(1),rot_diff(1))
+       CALL same_geo(outgeo,glist(aid)%geo,1.e-6_jprb,do_interpol(1),rot_diff(1))
        IF ( do_interpol(1) .OR. rot_diff(1) ) THEN
           WRITE(6,*)'Accumulation and output geometry differ'
           CALL abort
@@ -642,13 +653,13 @@ PROGRAM xtool
  nfa = 0
  nin = 0
  DO id=1,nid
-    CALL same_geo(outgeo,glist(id)%geo,do_interpol(id),rot_diff(id))
+    CALL same_geo(outgeo,glist(id)%geo,1.e-6_jprb,do_interpol(id),rot_diff(id))
     IF ( TRIM(iform(id)) == 'FA' ) nfa = nfa + 1
     IF ( do_interpol(id)         ) nin = nin + 1
  ENDDO
 
  IF ( nfa >= 2 .AND. nin >= 1 ) THEN
-    CALL same_geo(glist(1)%geo,glist(2)%geo,ldum,ldum2)
+    CALL same_geo(glist(1)%geo,glist(2)%geo,1.e-6_jprb,ldum,ldum2)
     IF ( nfa == 2 .AND. nin == 2 .AND.  &
          .NOT. ( ldum .OR. ldum2 ) ) THEN
     ELSE
@@ -734,7 +745,7 @@ PROGRAM xtool
 #ifdef ALADIN
        CASE('FA')
          IF ( key%pos /= -1 ) THEN
-          CALL  fread(glist(id)%unit,      &
+          CALL  fread(id,                  &
                       glist(id)%geo%nlon,  &
                       glist(id)%geo%nlat,  &
                       key,tmp)
@@ -1119,8 +1130,13 @@ PROGRAM xtool
 
        CASE('DIFF')
 
-          WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
-          'FANAME','| ','SHORTNAME','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
+          IF ( lignore_shortname ) THEN 
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
+            'FANAME','| ','PID','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+          ELSE
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
+            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+          ENDIF
 
           DO i=1,nreadkey
         
@@ -1234,15 +1250,109 @@ PROGRAM xtool
         
        SELECT CASE(TRIM(output_format))
 
-         CASE('GRIB')
+         CASE('GRIB','GRIB1')
 
-           CALL output_2_grib(outkey,nreadkey,outfile,accfld)
+           CALL output_2_grib1(outkey,nreadkey,outfile,accfld)
+
+         CASE('GRIB2')
+
+           CALL output_2_grib2(outkey,nreadkey,outfile,accfld)
 
 #ifdef ALADIN
          CASE('FA')
 
            CALL output_2_fa(outkey,nreadkey,outfile,accfld,1)
 #endif
+         CASE('SCREEN')
+
+          SELECT CASE(TRIM(operator))
+
+          CASE('DIFF')
+
+           IF ( lignore_shortname ) THEN 
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
+            'FANAME','| ','PID','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+           ELSE
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
+            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+           ENDIF
+
+          lsame          = .TRUE.
+          lprint_summary = .TRUE.
+          DO i=1,nreadkey
+
+            IF ( luse(i) ) THEN
+        
+             bias = SUM(accfld(:,:,i)) /                     &
+                    FLOAT(outgeo%nlon*outgeo%nlat)
+             rms  = SQRT (SUM(accfld(:,:,i)*accfld(:,:,i)) / &
+                    FLOAT(outgeo%nlon*outgeo%nlat))
+
+             mindiff = MINVAL(accfld(:,:,i))
+             maxdiff = MAXVAL(accfld(:,:,i))
+             lprint_summary = ( .NOT. ( demand_equal .AND. &
+                                ( ABS(mindiff)< zeps .AND. &
+                                  ABS(maxdiff)< zeps ) ) )
+
+             indsfx = INDEX(readkey(i)%faname,'SFX')
+             indmin = INDEX(readkey(i)%faname,'MIN')
+             indmax = INDEX(readkey(i)%faname,'MAX')
+
+             IF (.NOT.((indsfx > 0 .AND. indmax > 0) .OR. &
+                       (indsfx > 0 .AND. indmin > 0))) THEN
+               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. &
+                                       ABS(maxdiff)< zeps ) )
+             ENDIF
+
+            ELSE
+
+               bias    = missing_data
+               rms     = missing_data
+               mindiff = missing_data
+               maxdiff = missing_data
+
+            ENDIF
+
+            IF ( lprint_summary ) THEN
+             CALL grib_text(readkey(i),arg,unit)
+             IF ( readkey(i)%gv == 1 .AND.  &
+                  readkey(i)%t2v == 0 .AND. &
+                  readkey(i)%faname /= '#' ) THEN
+              WRITE(6,'(A16,1X,A2,77X,4en14.3e3)')    &
+              readkey(i)%faname,'| ',bias,rms,mindiff,maxdiff
+             ELSE
+              IF ( lignore_shortname ) THEN 
+               WRITE(6,'(A16,1X,A2,I10,I6.3,1X,A20,A40,4en14.3e3)')&
+               readkey(i)%faname,'| ',                   &
+               readkey(i)%pid,                           &
+               readkey(i)%level,                         &
+               readkey(i)%levtype,                       &
+               TRIM(arg),bias,rms,mindiff,maxdiff
+              ELSE
+               WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
+               readkey(i)%faname,'| ',                   &
+               readkey(i)%shortname,                     &
+               readkey(i)%level,                         &
+               readkey(i)%levtype,                       &
+               TRIM(arg),bias,rms,mindiff,maxdiff
+              ENDIF
+             ENDIF
+            ENDIF
+
+          ENDDO
+
+          IF ( demand_equal .AND. .NOT. lsame ) THEN
+             WRITE(6,*)'Files are not equal'
+             CALL flush(6)
+             CALL abort
+          ENDIF
+
+          CASE DEFAULT
+  
+             WRITE(6,*)'NO SCREEN output defined for operator ',TRIM(operator)
+             CALL abort
+  
+          END SELECT
          CASE DEFAULT
 
              WRITE(6,*)'Cannot handle this output format',TRIM(output_format)
@@ -1261,12 +1371,19 @@ PROGRAM xtool
 
        SELECT CASE(TRIM(output_format))
  
-       CASE('GRIB')
+       CASE('GRIB','GRIB1')
 
           ahalf(1:glist(1)%geo%nlev+1) = glist(1)%ahalf
           bhalf(1:glist(1)%geo%nlev+1) = glist(1)%bhalf
 
-          CALL output_2_grib(outkey,nreadkey,outfile,allfld)
+          CALL output_2_grib1(outkey,nreadkey,outfile,allfld)
+
+       CASE('GRIB2')
+
+          ahalf(1:glist(1)%geo%nlev+1) = glist(1)%ahalf
+          bhalf(1:glist(1)%geo%nlev+1) = glist(1)%bhalf
+
+          CALL output_2_grib2(outkey,nreadkey,outfile,allfld)
 
 #ifdef ALADIN
        CASE('FA')
@@ -1279,13 +1396,19 @@ PROGRAM xtool
 
           CASE('DIFF')
 
-          WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
-          'FANAME','| ','SHORTNAME','LEV','TYP','DESC','BIAS','RMSE','MIN','MAX'
+           IF ( lignore_shortname ) THEN 
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
+            'FANAME','| ','PID','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+           ELSE
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
+            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+           ENDIF
 
-          lsame = .TRUE.
+          lsame          = .TRUE.
+          lprint_summary = .TRUE.
           DO i=1,nreadkey
 
-             IF ( luse(i) ) THEN
+            IF ( luse(i) ) THEN
         
              bias = SUM(allfld(:,:,i)) /                     &
                     FLOAT(outgeo%nlon*outgeo%nlat)
@@ -1294,30 +1417,60 @@ PROGRAM xtool
 
              mindiff = MINVAL(allfld(:,:,i))
              maxdiff = MAXVAL(allfld(:,:,i))
+             lprint_summary = ( .NOT. ( demand_equal .AND. &
+                                ( ABS(mindiff)< zeps .AND. &
+                                  ABS(maxdiff)< zeps ) ) )
 
-               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. ABS(maxdiff)< zeps ) )
+             indsfx = INDEX(readkey(i)%faname,'SFX')
+             indmin = INDEX(readkey(i)%faname,'MIN')
+             indmax = INDEX(readkey(i)%faname,'MAX')
 
-             ELSE
+             IF (.NOT.((indsfx > 0 .AND. indmax > 0) .OR. &
+                       (indsfx > 0 .AND. indmin > 0))) THEN
+               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. &
+                                       ABS(maxdiff)< zeps ) )
+             ENDIF
+
+            ELSE
 
                bias    = missing_data
                rms     = missing_data
                mindiff = missing_data
                maxdiff = missing_data
 
-             ENDIF
+            ENDIF
 
+            IF ( lprint_summary ) THEN
              CALL grib_text(readkey(i),arg,unit)
-             WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
-             readkey(i)%faname,'| ',                   &
-             readkey(i)%shortname,                     &
-             readkey(i)%level,                         &
-             readkey(i)%levtype,                       &
-             TRIM(arg),bias,rms,mindiff,maxdiff
+             IF ( readkey(i)%gv == 1 .AND.  &
+                  readkey(i)%t2v == 0 .AND. &
+                  readkey(i)%faname /= '#' ) THEN
+              WRITE(6,'(A16,1X,A2,77X,4en14.3e3)')    &
+              readkey(i)%faname,'| ',bias,rms,mindiff,maxdiff
+             ELSE
+              IF ( lignore_shortname ) THEN 
+               WRITE(6,'(A16,1X,A2,I10,I6.3,1X,A20,A40,4en14.3e3)')&
+               readkey(i)%faname,'| ',                   &
+               readkey(i)%pid,                           &
+               readkey(i)%level,                         &
+               readkey(i)%levtype,                       &
+               TRIM(arg),bias,rms,mindiff,maxdiff
+              ELSE
+               WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
+               readkey(i)%faname,'| ',                   &
+               readkey(i)%shortname,                     &
+               readkey(i)%level,                         &
+               readkey(i)%levtype,                       &
+               TRIM(arg),bias,rms,mindiff,maxdiff
+              ENDIF
+             ENDIF
+            ENDIF
 
           ENDDO
 
           IF ( demand_equal .AND. .NOT. lsame ) THEN
              WRITE(6,*)'Files are not equal'
+             CALL flush(6)
              CALL abort
           ENDIF
 
@@ -1329,7 +1482,7 @@ PROGRAM xtool
           END SELECT
        CASE DEFAULT
 
-             WRITE(6,*)'Cannot handle this output format',TRIM(output_format)
+             WRITE(6,*)'Cannot handle this output format ','#',TRIM(output_format),'#'
              CALL abort
 
        END SELECT
@@ -1377,7 +1530,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)'Simple usage:                                                  '
        WRITE(6,*)' xtool -f1 FILE1 [ -fN FILEN ] -op OPERATOR [ -o OFILE ]       '
        WRITE(6,*)' i.e. apply OPERATOR on FILEN and output to OFILE              '
-       WRITE(6,*)' operator is one of SUM/DIFF/AVE/STDV/RMS/MS                      '
+       WRITE(6,*)' operator is one of SUM/DIFF/AVE/STDV/RMS/MSE                  '
        WRITE(6,*)' 1 file : SUM/AVE/SQR                                          '
        WRITE(6,*)' 2 files: SUM/AVE/PROD/DIFF/RMSE/STDV/SAL                      '
        WRITE(6,*)' 3 files: DIFF/SAL                                             '
@@ -1417,14 +1570,18 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -p                : Use FA file without extension zone        '
 #ifdef ALADIN
        WRITE(6,*)' -f                : Global FA switch                          '
-       WRITE(6,*)' -l                : Global LFI switch                          '
+       WRITE(6,*)' -l                : Global LFI switch                         '
 #endif
        WRITE(6,*)' -a FILE           : Accumulation file to be read              '
        WRITE(6,*)' -n namelist       : Use namelist to set additional options    '
-       WRITE(6,*)' -igd              : Set lignore_duplicates=F                  '
+       WRITE(6,*)' -igd              : Set lignore_duplicates=T                  '
+       WRITE(6,*)' -igs              : Set lignore_shortname=T                   '
        WRITE(6,*)' -r VALUE          : Rescale the output with a constant VALUE  '
        WRITE(6,*)' -de               : Abort if the difference between two files '
-       WRITE(6,*)'                     is not zero for all fields.               '
+       WRITE(6,*)'                     is not within the tolerance level for all '
+       WRITE(6,*)'                     fields.                                   '
+       WRITE(6,*)' -to               : Tolerance level ( in order of magnitude ) '
+       WRITE(6,*)'                     fore the equality comparision             '
        WRITE(6,*)
 
        STOP

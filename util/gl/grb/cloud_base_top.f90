@@ -8,8 +8,9 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
- USE griblist,         ONLY : glist,soft_check_key
+ USE griblist,         ONLY : soft_check_key
  USE namelist_control, ONLY : rmisval
+ USE konstants,        ONLY : zz,lprep_helpers
 
  IMPLICIT NONE
 
@@ -20,15 +21,12 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,jx,jy,jk,n8
+ INTEGER(KIND=jpim) :: i,jx,jy,jk,n8,na
 
- REAL(KIND=jprb) :: afull, bfull, zdiff
+ REAL(KIND=jprb) :: zr, zcob
 
- REAL(KIND=jprb)    ::  ps(geo%nlon,geo%nlat),              &
-                         t(geo%nlon,geo%nlat,geo%nlev),     &
+ REAL(KIND=jprb)    :: &
                        cov(geo%nlon,geo%nlat,geo%nlev),     &
-                        pf(geo%nlon,geo%nlat,geo%nlev),     &
-                        zz(geo%nlon,geo%nlat,geo%nlev),     &
                       base(geo%nlon,geo%nlat),              &
                        top(geo%nlon,geo%nlat),              &
                       mask(geo%nlon,geo%nlat)
@@ -39,6 +37,7 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  ! ---------------------------------------------------------------------------
 
  !
+ IF (lprep_helpers) CALL prep_pressure(nreadkey,allfld)
 
  key%ttt = 109
  key%tri = 000
@@ -48,52 +47,21 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
     key%lll = i
 
-    key%ppp = 011
-    CALL soft_check_key(key,readkey,nreadkey)
-    t(:,:,i) = allfld(:,:,key%pos)
-
     key%ppp = 071
     CALL soft_check_key(key,readkey,nreadkey)
     cov(:,:,i) = allfld(:,:,key%pos)
 
  ENDDO
 
- !
- ! Copy surface pressure
- !
+ na = readkey(par_ind)%lll
+ zr = 0.6 ! correation of cloudiness between level
 
- key%ppp = 001
- key%lll = 000
- key%ttt = 105
-  
- CALL soft_check_key(key,readkey,nreadkey)
- ps = allfld(:,:,key%pos)
-
- do jk = 1,geo%nlev
-    afull = 0.5_jprb*(glist%ahalf(jk) + glist%ahalf(jk+1))
-    bfull = 0.5_jprb*(glist%bhalf(jk) + glist%bhalf(jk+1))
-    pf(:,:,jk) = afull+bfull*ps(:,:)
- enddo
- 
  do jy = 1,geo%nlat
 
     do jx = 1,geo%nlon
 
        base(jx,jy) = -9._jprb
        top(jx,jy) = -9._jprb
-
-       jk = geo%nlev
-
-       call thick(ps(jx,jy),t(jx,jy,jk),pf(jx,jy,jk),t(jx,jy,jk),pf(jx,jy,jk),zdiff)
-
-       zz(jx,jy,jk) = zdiff
-
-       do jk = geo%nlev-1,1,-1
-
-          call thick(pf(jx,jy,jk+1),t(jx,jy,jk+1),pf(jx,jy,jk),t(jx,jy,jk),pf(jx,jy,jk),zdiff)
-          zz(jx,jy,jk) = zz(jx,jy,jk+1) + zdiff
-          
-       enddo
 
        if(readkey(par_ind)%ppp == 186 .or. readkey(par_ind)%ppp == 133)then
 
@@ -102,7 +70,8 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
           do while(base(jx,jy) .lt. 0._jprb .and. jk .ge. 1)
              cov(jx,jy,jk) = max(cov(jx,jy,jk),0._jprb)
              n8 = nint(8._jprb*cov(jx,jy,jk))
-             if(n8 .ge. 5)base(jx,jy) = zz(jx,jy,jk)
+             if(na ==0 .and. n8 .ge. 5 )base(jx,jy) = zz(jx,jy,jk)
+             if(na >0 .and. n8 >= na ) base(jx,jy)  = zz(jx,jy,jk)
              jk = jk - 1
           enddo
 
@@ -124,49 +93,51 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
        endif
 
+       if(readkey(par_ind)%ppp == 71)then
+          jk = geo%nlev 
+          mask(jx,jy) = max(cov(jx,jy,jk),0._jprb)
+
+          jk = jk - 1
+
+          do while(zz(jx,jy,jk) < 7500. .and. jk > 2)
+             cov(jx,jy,jk) = max(cov(jx,jy,jk),0._jprb)
+             zcob = 1. - (1. -  mask(jx,jy))*(1. - cov(jx,jy,jk))
+             mask(jx,jy) = zcob + (max( mask(jx,jy), cov(jx,jy,jk)) -  zcob)*zr
+             jk = jk - 1
+          enddo
+
+       endif
     enddo
 
  enddo
+ 
+ if(na > 0)then
+   where ( base < 0._jprb )
+     base = 7500._jprb 
+   endwhere
+   where ( base > 7500._jprb )
+     base = 7500._jprb 
+   endwhere
 
- where ( base < 0._jprb )
-  base = rmisval
- endwhere
+ else
+   where ( base < 0._jprb )
+     base = rmisval
+   endwhere
+ endif
 
  where ( top < 0._jprb )
   top = rmisval
  endwhere
 
- if(readkey(par_ind)%ppp == 186)then
-    
+ select case(readkey(par_ind)%ppp)
+  case(186)
     allfld(:,:,par_ind) = base(:,:)
-
- endif
-
- if(readkey(par_ind)%ppp == 187)then
-    
+  case(187)
     allfld(:,:,par_ind) = top(:,:)
-
- endif
-
- if(readkey(par_ind)%ppp == 133)then
-    
+  case(71,133)
     allfld(:,:,par_ind) = mask(:,:)
+ end select
 
- endif
- 
  RETURN
 
 END SUBROUTINE cloud_base_top
-
-SUBROUTINE THICK(P1,T1,P2,T2,PB,DZ)
-
-  USE GLKIND
-
-  REAL(KIND=JPRB), INTENT(IN):: P1,P2,T1,T2,PB
-  REAL(KIND=JPRB), INTENT(OUT):: DZ
-
-  DZ = 0.5_JPRB*(LOG(PB)**2-LOG(P1)**2)-LOG(P1)*LOG(PB/P1)
-  DZ = DZ*(T2-T1)/LOG(P2/P1)+T1*LOG(PB/P1)
-  DZ = - DZ*29.259939_JPRB
-
-END SUBROUTINE THICK

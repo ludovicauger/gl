@@ -168,7 +168,7 @@ sub Harmonie_domains{
       'GSIZE'  => '11000.',
    },
    'TEST_8'=>{
-      'TSTEP'  => '200',
+      'TSTEP'  => '180',
       'NLON'   => '50',
       'NLAT'   => '50',
       'LONC'   => '14.0',
@@ -176,16 +176,6 @@ sub Harmonie_domains{
       'LON0'   => '-10.0',
       'LAT0'   => '59.2',
       'GSIZE'  => '8000.',
-   },
-   'IRELAND55'=>{
-      'TSTEP'  => '120',
-      'NLON'   => '300',
-      'NLAT'   => '300',
-      'LONC'   => '-8.5',
-      'LATC'   => '54.50',
-      'GSIZE'  => '5500.',
-      'LON0'   => '0.0',
-      'LAT0'   => '53.5',
    },
    'IRELAND150'=>{
       'TSTEP'   => '360',
@@ -198,10 +188,20 @@ sub Harmonie_domains{
       'LAT0'    => '53.5',
    },
    'IRELAND25'=>{
-      'TSTEP'  => '60',
+      'TSTEP'  => '75',
       'NLON'   => '540',
       'NLAT'   => '500',
       'LONC'   => '-7.5',
+      'LATC'   => '53.50',
+      'GSIZE'  => '2500.',
+      'LON0'   => '5.0',
+      'LAT0'   => '53.5',
+   },
+   'IRELAND25_090'=>{
+      'TSTEP'  => '75',
+      'NLON'   => '1000',
+      'NLAT'   => '900',
+      'LONC'   => '-14.5',
       'LATC'   => '53.50',
       'GSIZE'  => '2500.',
       'LON0'   => '5.0',
@@ -636,7 +636,7 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.', 
    },
    'NETHERLANDS'=>{
-      'TSTEP'  => '60',
+      'TSTEP'  => '75',
       'NLON'   => '800',
       'NLAT'   => '800',
       'LONC'   => '4.9',
@@ -644,16 +644,6 @@ sub Harmonie_domains{
       'LON0'   => '0.0',
       'LAT0'   => '52.5',
       'GSIZE'  => '2500.',
-   },
-   'METCOOP25'=>{
-      'TSTEP'  => '60',    
-      'NLON'   => '540',   
-      'NLAT'   => '900',   
-      'LONC'   => '15.7',  
-      'LATC'   => '64.0',  
-      'LON0'   => '-15.0', 
-      'LAT0'   => '64.0',  
-      'GSIZE'  => '2500.',  
    },
    'METCOOP25B'=>{
       'TSTEP'  => '75',  
@@ -663,6 +653,26 @@ sub Harmonie_domains{
       'LATC'   => '63.5', 
       'LON0'   => '15.0',  
       'LAT0'   => '63.0',   
+      'GSIZE'  => '2500.',  
+   },
+   'METCOOP25C'=>{
+      'TSTEP'  => '75',  
+      'NLON'   => '900', 
+      'NLAT'   => '960', 
+      'LONC'   => '16.763011639',
+      'LATC'   => '63.489212956',
+      'LON0'   => '15.0',  
+      'LAT0'   => '63.0',   
+      'GSIZE'  => '2500.',  
+   },
+   'METCOOP25S'=>{
+      'TSTEP'  => '90',  
+      'NLON'   => '100', 
+      'NLAT'   => '120', 
+      'LONC'   => '18.5',
+      'LATC'   => '60.0', 
+      'LON0'   => '18.5',  
+      'LAT0'   => '60.0',   
       'GSIZE'  => '2500.',  
    },
    'AROME_ARCTIC'=>{
@@ -686,14 +696,24 @@ sub Harmonie_domains{
       'GSIZE'  => '2500.',
    },
    'LITHUANIA'=>{
-      'TSTEP'  => '60',    
-      'NLON'   => '432',   
-      'NLAT'   => '432',   
-      'LONC'   => '23.54', 
-      'LATC'   => '55.19', 
-      'LON0'   => '14.0',  
-      'LAT0'   => '55.19', 
-      'GSIZE'  => '2500.', 
+      'TSTEP'  => '60',
+      'NLON'   => '800',
+      'NLAT'   => '648',
+      'LONC'   => '22.0',
+      'LATC'   => '55.0',
+      'LON0'   => '24.0',
+      'LAT0'   => '55.0',
+      'GSIZE'  => '2500.',
+   },
+   'TEST_OBS'=>{
+      'TSTEP'  => '300',
+      'NLON'   => '360',                                
+      'NLAT'   => '270',                                
+      'LONC'   => '-15.0',                              
+      'LATC'   => '55.0',                              
+      'LON0'   => '-15.0',                             
+      'LAT0'   => '55.0',                              
+      'GSIZE'  => '30000.',                            
    },
   );
 
@@ -747,6 +767,9 @@ sub Harmonie_domains{
      CUBIC => {
       trunc => 4 ,
      },
+     CUSTOM => {
+      trunc => 2.4 ,
+     }
   );
 
   my $tstep_type = 'TSTEP_'.$ENV{GRID_TYPE};

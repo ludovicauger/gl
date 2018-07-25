@@ -4,7 +4,6 @@ SUBROUTINE get_cadre(geo,key)
   USE typez 
   USE cadre 
   USE konstants
-  USE grib_api_list, ONLY : glist
   USE namelist_control, ONLY : printlev
 
   IMPLICIT NONE
@@ -155,18 +154,18 @@ SUBROUTINE get_cadre(geo,key)
      CASE('lambert')
 
 
-     CALL reglambert2(geo%west,geo%south,     &
-          wx,wy,1,1,         &
+       CALL reglambert2(geo%west,geo%south,   &
+          wx,wy,1,1,                          &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
           1)
     
-     wx = wx + (geo%nlon - 1 ) * geo%dlon
-     wy = wy + (geo%nlat - 1 ) * geo%dlat
+       wx = wx + (geo%nlon - 1 ) * geo%dlon
+       wy = wy + (geo%nlat - 1 ) * geo%dlat
 
-     CALL reglambert2(geo%east,geo%north,     &
-          wx,wy,1,1,         &
+       CALL reglambert2(geo%east,geo%north,   &
+          wx,wy,1,1,                          &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
@@ -174,10 +173,10 @@ SUBROUTINE get_cadre(geo,key)
 
      CASE('polar_stereographic')
 
-          wx = geo%nlon
-          wy = geo%nlat
+       wx = geo%nlon
+       wy = geo%nlat
 
-          CALL regpol(.TRUE.,geo%east,geo%north,   &
+       CALL regpol(.TRUE.,geo%east,geo%north,      &
                    wx,wy,1,1,                      &
                    geo%dlon,geo%south,geo%west,    &
                    geo%projlat,geo%projlon)
@@ -187,10 +186,10 @@ SUBROUTINE get_cadre(geo,key)
        IF ( geo%gridtype == 'rotated_mercator' ) THEN
          rtmlat = geo%latc
          rtmlon = geo%projlon
-        ELSE
+       ELSE
          rtmlat = 0.0_jprb
          rtmlon = 0.0_jprb
-        ENDIF
+       ENDIF
 
        CALL rtmercator(geo%west,geo%south,       &
           wx,wy,1,1,                             &
@@ -201,7 +200,6 @@ SUBROUTINE get_cadre(geo,key)
 
          wx = wx + (geo%nlon - 1 ) * geo%dlon
          wy = wy + (geo%nlat - 1 ) * geo%dlat
-
 
        CALL rtmercator(geo%east,geo%north,        &
          wx,wy,1,1,                               &
@@ -219,6 +217,9 @@ SUBROUTINE get_cadre(geo,key)
   ELSE
      WRITE(6,*)'Sinlatitude not set'
   ENDIF
+
+  ! HARMONIE runs arakawa A
+  geo%arakawa = 'A'
 
   ! Description
 
@@ -253,17 +254,14 @@ SUBROUTINE get_cadre(geo,key)
                       0,0,0,0,                  &
                       icad7(1)*10000+icad7(2)*100+icad7(3), &
                       icad7(4)*100,0,icad7(7),0,0,0,0,0,-1,0,    &
+                      -1,0, &
                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ELSE
    key = grib_api_key('#','#','#','#','#','#','#', &
-                       0,0,0,0,20130128,0,0,0,0,0,0,0,0,-1,0, &
-                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
+                      0,0,0,0,20130128,0,0,0,0,0,0,0,0,-1,0, &
+                      -1,0, &
+                      0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ENDIF
-
-  geo%arakawa    = 'A'
-  geo%center     = 233
-  geo%subcenter  = 255
-  geo%process    = 38
 
   RETURN
 

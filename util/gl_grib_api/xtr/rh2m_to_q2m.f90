@@ -1,7 +1,7 @@
       SUBROUTINE rh2m_to_q2m(t2m,q2m,ps,rh2m,nlon,nlat)
 
-      USE glkind, ONLY: jpim,jprb
-      USE konstants
+      USE glkind,    ONLY : jpim,jprb
+      USE konstants, ONLY : epsilo
 !
       IMPLICIT NONE
 !

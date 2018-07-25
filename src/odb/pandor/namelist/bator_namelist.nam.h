@@ -45,5 +45,6 @@
                      & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
                      & NbMaxLevels,NbTempMaxLevels,TempSondOrTraj, TempSondSplit,&
                      & LPERTOBS, NMEMBER, &
+                     & NbMinLevelHr, &
                      & ElimTemp0, ElimPilot0, LPacome, Origine, &
                      & LMFBUFR

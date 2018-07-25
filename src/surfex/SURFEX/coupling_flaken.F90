@@ -328,7 +328,7 @@ END DO
 !
 ZEMIS  = XEMIS
 !
- CALL FLAKE_ALBEDO(PDIR_SW,PSCA_SW,KSW,ZDIR_ALB,ZSCA_ALB,ZGLOBAL_SW,ZALB)
+ CALL FLAKE_ALBEDO(KI,PDIR_SW,PSCA_SW,KSW,ZDIR_ALB,ZSCA_ALB,ZGLOBAL_SW,ZALB)
 !
  CALL FLAKE_INTERFACE( KI, &
 ! Atmospheric forcing:
@@ -481,7 +481,7 @@ IF (CFLK_FLUX=='FLAKE') THEN  !compute some variables not present in FLake code
   ZQSAT(:) = QSAT(XTS(:),PPS(:))
 ENDIF
 !
- CALL DIAG_INLINE_FLAKE_n(PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
+ CALL DIAG_INLINE_FLAKE_n(PTSTEP, PTA, XTS, ZQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF,  &
                          ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0, ZZ0H, ZQSAT,            &
                          PSFTH, PSFTQ, PSFU, PSFV, PDIR_SW, PSCA_SW, PLW,       &
                          ZDIR_ALB, ZSCA_ALB, ZEMIS, ZTRAD                       )  

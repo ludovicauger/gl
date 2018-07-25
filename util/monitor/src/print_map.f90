@@ -9,6 +9,7 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
  ! Modules
  USE timing
  USE constants, ONLY : seasonal_name1,seasonal_name2
+ USE functions
  USE data,     ONLY : maxstn,lfcver,        &
                       nexp,tag,output_type, &
                       output_mode,len_lab,  &
@@ -28,7 +29,8 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
                       station_name,csi,     &
                       maxfclenval,          &
                       period_freq,          &
-                      cini_hours
+                      period_type,          &
+                      cini_hours,exp_offset
 
  IMPLICIT NONE
 
@@ -46,7 +48,8 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
             maxn,                       &
             numstn,period,              &
             nexp_plot,ntimver_out,      &
-            map_hour,kk6,kk18
+            map_hour,kk6,kk18,          &
+            map_hour_lag
 
  INTEGER, ALLOCATABLE :: stn(:)
 
@@ -155,6 +158,7 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
 
  PAR_LOOP : DO j=1,nparver
 
+    map_hour_lag = 0
     FC_LOOP  : DO kki=1,ntimver_out
 
        kk = 0
@@ -172,8 +176,14 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
             .NOT. lfcver                      &
           ) THEN
           IF (.NOT. ANY( show_times == hour(kki) )) CYCLE
-          IF ( hour(kki) == 0  ) kk = kk6
-          IF ( hour(kki) == 12 ) kk = kk18
+          IF ( hour(kki) == 0  ) THEN
+              kk = kk6
+              map_hour_lag = 6
+          ENDIF
+          IF ( hour(kki) == 12 ) THEN
+            kk = kk18
+            map_hour_lag = 6
+          ENDIF
           map_hour = hour(kki)
        ELSE
           IF ( ntimver_out /= 1 .AND. .NOT. ANY( show_times == hour(kki) )) CYCLE
@@ -398,18 +408,22 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
     wtext = ''
     IF (yymm == 0 ) THEN
     ELSEIF(yymm < 13) THEN
-     
-       SELECT CASE(period_freq) 
+
+       SELECT CASE(period_freq)
        CASE(1)
         WRITE(wtext,'(A8,A8)')'Period: ',seasonal_name2(yymm)
        CASE(3)
         WRITE(wtext,'(A8,A8)')'Period: ',seasonal_name1(yymm)
-       END SELECT 
-     
-    ELSEIF(yymm < 999999 ) THEN
+       END SELECT
+
+    ELSEIF(yymm < 9999 .OR. (period_type == 2 .AND. period_freq == 1)) THEN
        WRITE(wtext,'(A8,I8)')'Period: ',yymm
+    ELSEIF(yymm < 999999 ) THEN
+       WRITE(wtext,'(A8,I6,A1,I6)')'Period: ',        &
+       yymm,'-',monincr(yymm,period_freq-1)
     ELSE
-       WRITE(wtext,'(A8,I8,A1,I8)')'Period: ',yymm,'-',yymm2
+       WRITE(wtext,'(A8,I8,A1,I8)')'Period: ',        &
+       yymm,'-',yymm2
     ENDIF
 
     WRITE(lunout,'(A,X,A)')'#HEADING_2',TRIM(wtext)
@@ -434,7 +448,8 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
           CALL fclen_header(.TRUE.,maxfclenval,        &
                             used_hours(j,per_ind,:),   &
                             used_fclen(j,per_ind,:),   &
-                            varprop(j)%acc,wtext)
+                            varprop(j)%acc,            &
+                            MAXVAL(exp_offset),wtext)
        ENDIF
     ELSE
           luh = .FALSE.
@@ -442,7 +457,7 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
             IF ( .NOT. used_hours(j,per_ind,k) ) CYCLE
             DO l=0,maxfclenval
                 IF ( .NOT. used_fclen(j,per_ind,l) ) CYCLE
-                IF( MOD(k + l,24) == map_hour) luh(k) = .TRUE.
+                IF( MOD(k + l,24) == ( map_hour + map_hour_lag ) ) luh(k) = .TRUE.
             ENDDO
           ENDDO
           luf = .FALSE.
@@ -450,13 +465,13 @@ SUBROUTINE print_map(stnr,yymm,yymm2,ptype,per_ind,rar_active)
             IF ( .NOT. luh(k) ) CYCLE
             DO l=0,maxfclenval
                IF ( .NOT. used_fclen(j,per_ind,l) ) CYCLE
-               IF( MOD(k + l,24) == map_hour) luf(l) = .TRUE.
+               IF( MOD(k + l,24) == ( map_hour + map_hour_lag )) luf(l) = .TRUE.
             ENDDO
           ENDDO
-         
           CALL fclen_header(.NOT.lfcver,maxfclenval,   &
                             luh,luf,                   &
-                            varprop(j)%acc,wtext)
+                            varprop(j)%acc,            &
+                            MAXVAL(exp_offset),wtext)
     ENDIF
 
 

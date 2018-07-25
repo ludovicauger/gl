@@ -1,7 +1,8 @@
 SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
                     fis,ps,t,q,u,v,ts,                         &
                     t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,  &
-                    gust,gus6,sn,pmslp,ntotal,mask,land_limit, &
+                    gust,gust1h,sn,pmslp,ntotal,mask,land_limit, &
+                    lc,cb,vis,                                 &
                     fip,tp,qp,rhp,up,vp,                       &
                     pres_t,nlev_t,err_ind,                     &
                     found_any_plev,found_any_mlev)
@@ -11,6 +12,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       USE typez
       USE grib_api
       USE grib_api_list
+      USE namelist_control, ONLY : printlev
 
       IMPLICIT NONE
 !
@@ -30,11 +32,14 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
             up(nx*ny,nlev_t),  vp(nx*ny,nlev_t),             &
         pres_t(nlev_t),                                      &
             ts(nx*ny),                                       &
+            lc(nx*ny),                                       &
+            cb(nx*ny),                                       &
+           vis(nx*ny),                                       &
            t2m(nx,ny),  td2m(nx,ny),  rh2m(nx,ny),           &
           u10m(nx*ny),       v10m(nx*ny),                    &
         accprt(nx*ny),     accprc(nx*ny),                    &
           tmin(nx*ny),    tmax(nx*ny),                       &
-            sn(nx*ny),     gust(nx*ny),    gus6(nx*ny),      &
+            sn(nx*ny),     gust(nx*ny),    gust1h(nx*ny),      &
             pmslp(nx*ny),     ntotal(nx*ny),fmask(nx*ny)        
       REAL(KIND=jprb) land_limit,err_ind
 
@@ -117,9 +122,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
 ! First try to read pressure level data if not already done
 !
 
-      found_any_plev = .FALSE.
-
-      IF ( .not. found_any_mlev ) THEN  
+      IF ( .not. found_any_mlev .and. .not. found_any_plev ) THEN  
 
         key%levtype   = 'isobaricInhPa'
         DO ilev=1,nlev_t
@@ -131,6 +134,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
           !
 
           key%shortname = 't'
+          CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
           CALL gread(gid,nx,ny,key,tp(:,ilev))
           IF ( key%pos == -1 ) tp(:,ilev) = err_ind
           found_any_plev = ( found_any_plev .OR. ( key%pos /= -1 ) )
@@ -382,6 +386,37 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       CALL gread(gid,nx,ny,key,ntotal)
       IF ( key%pos == -1 ) ntotal = err_ind
     ENDIF
+!     Low cloud cover
+
+    IF ( ANY ( ABS (lc - err_ind) < 1.e-6_jprb)) THEN
+      key%levtype   = 'surface'
+      key%shortname = 'lcc'
+      key%level     = 0
+      CALL gread(gid,nx,ny,key,lc)
+      IF ( key%pos == -1 ) lc = err_ind
+    ENDIF
+
+!     Cloud base ( aka ceiling )
+
+    IF ( ALL ( ABS (cb - err_ind) < 1.e-6_jprb)) THEN
+      key%levtype   = 'surface'
+      key%shortname = 'ceil'
+      key%level     = 0
+      CALL gread(gid,nx,ny,key,cb)
+      IF ( key%pos == -1 ) cb = err_ind
+    ENDIF
+
+
+!     Visibility
+
+    IF ( ALL ( ABS (vis - err_ind) < 1.e-6_jprb)) THEN
+      key%levtype   = 'surface'
+      key%shortname = 'vis'
+      key%level     = 0
+      CALL gread(gid,nx,ny,key,vis)
+      IF ( key%pos == -1 ) vis = err_ind
+    ENDIF
+
 
 !     READ LSM
 !     LSM only at analysis time
@@ -404,9 +439,9 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
 
     IF ( ANY ( ABS (gust - err_ind) < 1.e-6_jprb)) THEN
       key%levtype   = 'surface'
-      key%shortname = '10fg'
+      key%shortname = 'i10fg'
       key%level     = 0
-      key%tri       = 2
+      key%tri       = 0
       CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
       IF ( key%pos /= -1 ) THEN
         key = glist(gid)%key(key%pos)
@@ -416,29 +451,35 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       ENDIF
     ENDIF
 
-!     Wind gust, last 6 hour
+!     Wind gust, last hour
 
-    IF ( ANY ( ABS (gus6 - err_ind) < 1.e-6_jprb)) THEN
+    IF ( ANY ( ABS (gust1h - err_ind) < 1.e-6_jprb)) THEN
       key%levtype   = 'surface'
-      key%shortname = '10fg6'
-      key%level     = 0
-      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
-      IF ( key%pos /= -1 ) THEN
-        key = glist(gid)%key(key%pos)
-        CALL gread(gid,nx,ny,key,gus6)
-      ELSE
-        gus6 = err_ind
-      ENDIF
-    ENDIF
-
-!     Minimum temperature at 2 metres since last 6 hours
-
-    IF ( ANY ( ABS (tmin - err_ind) < 1.e-6_jprb)) THEN
-      key%levtype   = 'surface'
-      key%shortname = 'mn2t6'
+      key%shortname = '10fg'
       key%level     = 0
       key%tri       = 2
       CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      IF ( key%pos /= -1 ) THEN
+        key = glist(gid)%key(key%pos)
+        CALL gread(gid,nx,ny,key,gust1h)
+      ELSE
+        gust1h = err_ind
+      ENDIF
+    ENDIF
+
+!     Minimum temperature at 2 metres since last 3 hours
+
+    IF ( ANY ( ABS (tmin - err_ind) < 1.e-6_jprb)) THEN
+      key%levtype   = 'surface'
+      key%shortname = 'mn2t3'
+      key%level     = 0
+      key%tri       = 2
+      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      IF ( key%pos == -1 ) THEN
+        key%shortname = 'mn2t'
+        CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      ENDIF
+      CALL gread(gid,nx,ny,key,tmax)
       IF ( key%pos /= -1 ) THEN
         key = glist(gid)%key(key%pos)
         CALL gread(gid,nx,ny,key,tmin)
@@ -447,14 +488,19 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       ENDIF
     ENDIF
 
-!     Maximum temperature at 2 metres since last 6 hours
+!     Maximum temperature at 2 metres since last 3 hours
 
     IF ( ANY ( ABS (tmax - err_ind) < 1.e-6_jprb)) THEN
       key%levtype   = 'surface'
-      key%shortname = 'mx2t6'
+      key%shortname = 'mx2t3'
       key%level     = 0
       key%tri       = 2
       CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      IF ( key%pos == -1 ) THEN
+        key%shortname = 'mx2t'
+        CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      ENDIF
+      CALL gread(gid,nx,ny,key,tmax)
       IF ( key%pos /= -1 ) THEN
         key = glist(gid)%key(key%pos)
         CALL gread(gid,nx,ny,key,tmax)

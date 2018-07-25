@@ -9,7 +9,8 @@ default.sms:  the default SMS container
  # Only prepare the surfex file if this is the first cycle
  # or if no cycling of any kind is done
 
- if [ $DTG -eq $DTGBEG -o $ANASURF = "none" ] ; then
+ is_coldstart=$( cat $WRK/is_coldstart )
+ if [ $is_coldstart = "yes" -o $ANASURF = "none" ] ; then
 
     SURFFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
  
@@ -20,6 +21,17 @@ default.sms:  the default SMS container
     else
       if [ "$SURFEX_PREP" == "yes" -a "$SURFACE" == "surfex" ]; then
         INFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+        if [ ! -s $INFILE ] ; then
+         if [[ $INFILE =~ ICMSHFULL ]] ; then
+          INFILE=$( echo $INFILE | sed "s/ICMSHFULL/ICMSH${CNMEXP}/" )
+         else
+          INFILE=$( echo $INFILE | sed "s/ICMSH${CNMEXP}/ICMSHFULL/" )
+         fi
+         if [ ! -s $INFILE ] ; then
+          echo "Could not find $INFILE"
+          exit 1
+         fi
+        fi
       else
         # Prepare initial surfex file
         case $HOST_MODEL in
@@ -40,7 +52,7 @@ default.sms:  the default SMS container
       SURFDIR=$( dirname $SURFFILE ) 
       [[ -s $SURFDIR ]] || $MKDIR $SURFDIR
 
-      %TASK% $INFILE $SURFFILE || exit
+      %ENVT% %TASK% $INFILE $SURFFILE || exit
 
     fi
  fi 

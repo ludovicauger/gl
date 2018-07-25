@@ -8,11 +8,14 @@ MODULE NN_EXTRAPOLATE
 ! MODIFICATIONS
 ! Original  08/2014
   USE YOMHOOK,    ONLY: LHOOK, DR_HOOK
-  USE PARKIND1,   ONLY: JPRB 
+  USE PARKIND1,   ONLY: JPRB
   IMPLICIT NONE
   PRIVATE
+    REAL, PARAMETER :: XINF = 1.E+21
 
-    PUBLIC :: NEAREST_NEIGHBOUR_EXTRAPOLATE
+    PUBLIC :: NEAREST_NEIGHBOUR_EXTRAPOLATE, &
+              NEAREST_NEIGHBOUR_QUERY, &
+              DISTANCE_QUERY
     ! This type must have 16-byte size.
     TYPE :: INDEXED
         SEQUENCE
@@ -21,16 +24,16 @@ MODULE NN_EXTRAPOLATE
     END TYPE
 
     TYPE :: T_SINCOS
+        SEQUENCE
         REAL :: SIN
         REAL :: COS
         REAL :: VAL
     END TYPE T_SINCOS
 
     TYPE :: KD_NODE
-        LOGICAL                :: G_IS_X_SECTION
-        REAL                   :: Z_X_VAL,          &
-                                  Z_Y_VAL,          &
-                                  Z_F_VAL
+        SEQUENCE
+        LOGICAL        :: G_IS_X_SECTION
+        INTEGER        :: I_VAL
         TYPE(T_SINCOS) :: LON, LAT
 
         TYPE(KD_NODE), POINTER :: LEFT   => NULL(), &
@@ -38,8 +41,20 @@ MODULE NN_EXTRAPOLATE
                                   PARENT => NULL()
     END TYPE
 
+    TYPE :: NN_BUFFER
+        SEQUENCE
+        INTEGER :: BUFFER_SIZE
+        REAL :: FURTHEST_DIST
+        TYPE(INDEXED), ALLOCATABLE :: BUFFER(:)
+    END TYPE
+
+    INTERFACE NEAREST_NEIGHBOUR_QUERY
+        MODULE PROCEDURE :: NEAREST_NEIGHBOUR_QUERY, &
+                            NEAREST_NEIGHBOUR_POINT_QUERY
+    END INTERFACE
+
   CONTAINS
-    FUNCTION SINCOS(P_X) RESULT(RES)
+    PURE FUNCTION SINCOS(P_X) RESULT(RES)
       IMPLICIT NONE
         REAL, INTENT(IN) :: P_X
         TYPE(T_SINCOS) :: RES
@@ -52,6 +67,222 @@ MODULE NN_EXTRAPOLATE
         RES%VAL = P_X
     END FUNCTION SINCOS
 
+    SUBROUTINE PUSH_TO_BUFFER(TP_BUFFER, TP_NODE, ZDIST)
+      IMPLICIT NONE
+        TYPE(NN_BUFFER), INTENT(IN OUT) :: TP_BUFFER
+        TYPE(KD_NODE), INTENT(IN), POINTER :: TP_NODE
+        REAL, INTENT(IN) :: ZDIST
+
+        IF(TP_BUFFER%BUFFER_SIZE == 1) THEN
+            TP_BUFFER%BUFFER(1) = INDEXED(VALUE=ZDIST, IDX=TP_NODE%I_VAL)
+            TP_BUFFER%FURTHEST_DIST = ZDIST
+        ELSE
+            TP_BUFFER%BUFFER(TP_BUFFER%BUFFER_SIZE + 1) = INDEXED(VALUE=ZDIST, IDX=TP_NODE%I_VAL)
+
+            CALL QSORT(TP_BUFFER%BUFFER)
+
+            IF(TP_BUFFER%BUFFER(TP_BUFFER%BUFFER_SIZE)%VALUE == XINF) THEN
+                TP_BUFFER%FURTHEST_DIST = XINF
+            ELSE
+                TP_BUFFER%FURTHEST_DIST = TP_BUFFER%BUFFER(TP_BUFFER%BUFFER_SIZE)%VALUE
+            ENDIF
+        ENDIF
+    END SUBROUTINE PUSH_TO_BUFFER
+
+    PURE FUNCTION DISTANCE_QUERY(PLON1, PLAT1, PLON2, PLAT2) RESULT(DIST)
+      IMPLICIT NONE
+        REAL, INTENT(IN) :: PLON1, PLAT1, PLON2, PLAT2
+        REAL :: DIST
+
+        DIST = DISTANCE(SINCOS(PLON1), SINCOS(PLAT1), SINCOS(PLON2), SINCOS(PLAT2))
+    END FUNCTION DISTANCE_QUERY
+
+    SUBROUTINE NEAREST_NEIGHBOUR_POINT_QUERY(P_LONS_IN, P_LATS_IN, &
+        P_LON_OUT, P_LAT_OUT, O_INPUT_MASK, K_NUMN, K_INDEX, P_DIST, O_CLEANUP, O_REINIT)
+      IMPLICIT NONE
+        REAL, INTENT(IN) :: P_LONS_IN(:)
+        REAL, INTENT(IN), DIMENSION(SIZE(P_LONS_IN)) :: &
+            P_LATS_IN
+        LOGICAL, INTENT(IN), DIMENSION(SIZE(P_LONS_IN)), OPTIONAL :: O_INPUT_MASK !< Use only .TRUE. points
+        REAL, INTENT(IN) :: P_LON_OUT
+        REAL, INTENT(IN) :: P_LAT_OUT
+        INTEGER, INTENT(IN) :: K_NUMN !< Lookup for N nearest points
+        REAL, INTENT(OUT), OPTIONAL, DIMENSION(K_NUMN) :: P_DIST
+        INTEGER, INTENT(OUT), OPTIONAL, DIMENSION(K_NUMN) :: K_INDEX
+        LOGICAL, INTENT(IN), OPTIONAL :: O_CLEANUP, O_REINIT
+
+        REAL, DIMENSION(K_NUMN) :: Z_DIST
+        INTEGER, DIMENSION(K_NUMN) :: I_INDEX
+
+        INTEGER, DIMENSION(SIZE(P_LONS_IN)) :: INPUT_INDICES
+
+        INTEGER, ALLOCATABLE :: INPUT_MASK(:)
+        LOGICAL :: GINPUT_MASK(SIZE(P_LONS_IN))
+
+        INTEGER :: JI_MASK, JI
+        TYPE(NN_BUFFER) :: BUFFER
+
+        LOGICAL, SAVE :: IS_FIRST_QUERY = .TRUE.
+        TYPE(KD_NODE), SAVE, POINTER :: TZ_ROOT
+        INTEGER, SAVE :: INPUT_SIZE
+
+        IF(PRESENT(O_CLEANUP)) THEN
+            IF(O_CLEANUP) CALL RELEASE_KD_TREE(TZ_ROOT)
+            RETURN
+        END IF
+
+        IF(PRESENT(O_REINIT)) IS_FIRST_QUERY = O_REINIT
+        IF(IS_FIRST_QUERY) THEN
+            IS_FIRST_QUERY = .FALSE.
+            NULLIFY(TZ_ROOT)
+
+            IF(PRESENT(O_INPUT_MASK)) THEN
+                GINPUT_MASK = O_INPUT_MASK
+            ELSE
+                GINPUT_MASK = .TRUE.
+            END IF
+
+            INPUT_SIZE = SIZE(P_LONS_IN)
+
+            ALLOCATE(INPUT_MASK(COUNT(GINPUT_MASK)))
+            JI_MASK = 1
+            DO JI=1,INPUT_SIZE
+                IF(GINPUT_MASK(JI)) THEN
+                    INPUT_MASK(JI_MASK) = JI
+                    JI_MASK = JI_MASK + 1
+                END IF
+            END DO
+            INPUT_INDICES(:) = [(JI,JI=1,INPUT_SIZE)]
+            CALL BUILD_KD_TREE(P_LONS_IN(INPUT_MASK), P_LATS_IN(INPUT_MASK), &
+                INPUT_INDICES(INPUT_MASK), .TRUE., NULL(TZ_ROOT), TZ_ROOT)
+
+            DEALLOCATE(INPUT_MASK)
+        END IF
+        IF(INPUT_SIZE == 0) THEN
+            WRITE(*,*) 'Nothing to extrapolate...'
+            K_INDEX = 0
+            P_DIST = -1.
+            RETURN
+        END IF
+
+        BUFFER%BUFFER_SIZE = K_NUMN
+        ALLOCATE(BUFFER%BUFFER(K_NUMN + 1))
+        BUFFER%FURTHEST_DIST = XINF
+
+        BUFFER%BUFFER(:)%IDX = 0
+        BUFFER%BUFFER(:)%VALUE = XINF
+
+        CALL NEAREST_NEIGHBOUR_N( TZ_ROOT, SINCOS(P_LON_OUT), SINCOS(P_LAT_OUT), BUFFER )
+        I_INDEX = BUFFER%BUFFER(:K_NUMN)%IDX
+        Z_DIST = BUFFER%BUFFER(:K_NUMN)%VALUE
+
+        WHERE(Z_DIST == XINF)
+          Z_DIST = 0.
+          I_INDEX = 0
+        ENDWHERE
+
+        DEALLOCATE(BUFFER%BUFFER)
+
+        IF(PRESENT(K_INDEX)) K_INDEX = I_INDEX
+        IF(PRESENT(P_DIST)) P_DIST = Z_DIST
+
+    END SUBROUTINE NEAREST_NEIGHBOUR_POINT_QUERY
+
+    SUBROUTINE NEAREST_NEIGHBOUR_QUERY(P_LONS_IN, P_LATS_IN, P_LONS_OUT, P_LATS_OUT, O_INPUT_MASK, K_INDEX, P_DIST)
+      IMPLICIT NONE
+        REAL, INTENT(IN) :: P_LONS_IN(:)
+        REAL, INTENT(IN), DIMENSION(SIZE(P_LONS_IN)) :: &
+            P_LATS_IN
+        LOGICAL, INTENT(IN), DIMENSION(SIZE(P_LONS_IN)), OPTIONAL :: O_INPUT_MASK !< Use only .TRUE. points
+        REAL, INTENT(IN) :: P_LONS_OUT(:)
+        REAL, INTENT(IN), DIMENSION(SIZE(P_LONS_OUT)) :: P_LATS_OUT
+        REAL, INTENT(OUT), OPTIONAL, DIMENSION(SIZE(P_LONS_OUT)) :: P_DIST
+        INTEGER, INTENT(OUT), OPTIONAL, DIMENSION(SIZE(P_LONS_OUT)) :: K_INDEX
+
+        REAL, DIMENSION(SIZE(P_LONS_OUT)) :: Z_DIST
+        INTEGER, DIMENSION(SIZE(P_LONS_OUT)) :: I_INDEX
+
+        INTEGER, DIMENSION(SIZE(P_LONS_IN)) :: INPUT_INDICES
+
+        INTEGER, ALLOCATABLE :: INPUT_MASK(:)
+        LOGICAL :: GINPUT_MASK(SIZE(P_LONS_IN))
+
+        TYPE(KD_NODE), POINTER :: TZ_ROOT, TZ_LEAF
+        INTEGER :: INPUT_SIZE, NUM_EXTR, JI_MASK, JI
+
+        REAL :: Z_LAT, Z_LON
+        TYPE(NN_BUFFER) :: BUFFER
+
+        INTEGER(KIND=8) :: JSTART, JRATE, JMAX, JTREE, JEXTR, JRELEASE
+        REAL :: ZRATE
+
+        NULLIFY(TZ_ROOT, TZ_LEAF)
+
+        CALL SYSTEM_CLOCK( COUNT=JSTART, COUNT_RATE=JRATE, COUNT_MAX=JMAX )
+        ZRATE = REAL( JRATE )
+
+        IF(PRESENT(O_INPUT_MASK)) THEN
+            GINPUT_MASK = O_INPUT_MASK
+        ELSE
+            GINPUT_MASK = .TRUE.
+        END IF
+
+        NUM_EXTR = SIZE(P_LONS_OUT)
+        INPUT_SIZE = SIZE(P_LONS_IN)
+
+        ALLOCATE(INPUT_MASK(COUNT(GINPUT_MASK)))
+        JI_MASK = 0
+        DO JI=1,INPUT_SIZE
+            IF(GINPUT_MASK(JI)) THEN
+                JI_MASK = JI_MASK + 1
+                INPUT_MASK(JI_MASK) = JI
+            END IF
+        END DO
+        IF(JI_MASK == 0 .OR. NUM_EXTR == 0) THEN
+            WRITE(*,*) 'Nothing to extrapolate...'
+            RETURN
+        ELSE
+            WRITE(*,*) 'Extrapolation of ', NUM_EXTR, ' points...'
+        END IF
+
+        INPUT_INDICES(:) = [(JI,JI=1,INPUT_SIZE)]
+        CALL BUILD_KD_TREE(P_LONS_IN(INPUT_MASK), P_LATS_IN(INPUT_MASK), INPUT_INDICES(INPUT_MASK), .TRUE., NULL(TZ_ROOT), TZ_ROOT)
+        CALL SYSTEM_CLOCK( COUNT=JTREE )
+
+        BUFFER%BUFFER_SIZE = 1
+        ALLOCATE(BUFFER%BUFFER(1))
+        BUFFER%FURTHEST_DIST = XINF
+
+        DO JI = 1, NUM_EXTR
+            BUFFER%BUFFER(:)%IDX = 0
+            BUFFER%BUFFER(:)%VALUE = XINF
+            BUFFER%FURTHEST_DIST = XINF
+
+            Z_LAT = P_LATS_OUT(JI)
+            Z_LON = P_LONS_OUT(JI)
+            CALL NEAREST_NEIGHBOUR_N( TZ_ROOT, SINCOS(Z_LON), SINCOS(Z_LAT), BUFFER )
+            I_INDEX(JI) = BUFFER%BUFFER(1)%IDX
+            Z_DIST(JI) = BUFFER%BUFFER(1)%VALUE
+        END DO
+        CALL SYSTEM_CLOCK( COUNT=JEXTR )
+        DEALLOCATE(INPUT_MASK, BUFFER%BUFFER)
+        CALL RELEASE_KD_TREE(TZ_ROOT)
+        CALL SYSTEM_CLOCK( COUNT=JRELEASE )
+
+        IF( JRATE /= 0 .AND. JMAX /= 0 ) THEN
+            WRITE(*,'(A6, F8.2, A, F8.2, A, F8.2, A, F8.2)') &
+                       'ETIME:', (JTREE    - JSTART)/ZRATE, '/', &
+                                 (JEXTR    - JTREE )/ZRATE, '/', &
+                                 (JRELEASE - JEXTR )/ZRATE, ':', &
+                                 (JRELEASE - JSTART)/ZRATE
+        ELSE
+            WRITE(*,*) 'Timer problem...'
+        END IF
+
+        IF(PRESENT(K_INDEX)) K_INDEX = I_INDEX
+        IF(PRESENT(P_DIST)) P_DIST = Z_DIST
+
+    END SUBROUTINE NEAREST_NEIGHBOUR_QUERY
 
     SUBROUTINE NEAREST_NEIGHBOUR_EXTRAPOLATE( P_FLD, P_LONS, P_LATS, O_MASK, O_EXT_MASK )
       IMPLICIT NONE
@@ -65,21 +296,25 @@ MODULE NN_EXTRAPOLATE
 
         LOGICAL :: G_EXT_MASK(SIZE(P_FLD))
 
-        TYPE(KD_NODE), POINTER :: TZ_ROOT, TZ_LEAF
-        INTEGER, ALLOCATABLE   :: I_MASK(:), I_EXT_MASK(:)
+        INTEGER, ALLOCATABLE   :: I_MASK(:), I_EXT_MASK(:), I_NN_IDX(:)
+        REAL, ALLOCATABLE   :: Z_MASKED_FLD(:)
 
         INTEGER :: JI, JI_MASK, JI_EXT_MASK
-        REAL    :: Z_LAT, Z_LON
+        INTEGER :: IDATA_SIZE, IEXT_SIZE 
 
         REAL( KIND = JPRB ) :: ZHOOK_HANDLE
-    
-        IF( LHOOK ) CALL DR_HOOK( 'NEAREST_NEIGHBOUR_EXTRAPOLATE', 0, ZHOOK_HANDLE )
 
-        NULLIFY(TZ_ROOT, TZ_LEAF)
+        IF( LHOOK ) CALL DR_HOOK( 'NEAREST_NEIGHBOUR_EXTRAPOLATE', 0, ZHOOK_HANDLE )
 
         G_EXT_MASK = .NOT. O_MASK
         IF(PRESENT(O_EXT_MASK)) G_EXT_MASK = O_EXT_MASK
-        ALLOCATE( I_MASK(COUNT(O_MASK)), I_EXT_MASK(COUNT(G_EXT_MASK)) )
+
+        IDATA_SIZE = COUNT(O_MASK)
+        IEXT_SIZE = COUNT(G_EXT_MASK)
+
+        ALLOCATE( I_MASK(IDATA_SIZE), I_EXT_MASK(IEXT_SIZE) )
+        ALLOCATE( Z_MASKED_FLD(IDATA_SIZE))
+        ALLOCATE( I_NN_IDX(IEXT_SIZE))
 
         ! Construct index vectors for data and extrapolation points.
         JI_MASK     = 1
@@ -95,159 +330,84 @@ MODULE NN_EXTRAPOLATE
             END IF
         END DO
 
-        IF(JI_EXT_MASK-1 == SIZE(P_FLD)) THEN
-            WRITE(*,*) 'Nothing to extrapolate...'
-            DEALLOCATE(I_MASK,I_EXT_MASK)
-            IF( LHOOK ) CALL DR_HOOK( 'NEAREST_NEIGHBOUR_EXTRAPOLATE', 1, ZHOOK_HANDLE )
-            RETURN
-        ELSE
-            WRITE(*,*) 'Extrapolation of ', JI_EXT_MASK-1, ' points...'
-        END IF
+        CALL NEAREST_NEIGHBOUR_QUERY(P_LONS(I_MASK), P_LATS(I_MASK), &
+            P_LONS(I_EXT_MASK), P_LATS(I_EXT_MASK), K_INDEX=I_NN_IDX)
+        Z_MASKED_FLD(:) = P_FLD(I_MASK)
+        P_FLD(I_EXT_MASK) = Z_MASKED_FLD(I_NN_IDX)
 
-        CALL BUILD_KD_TREE( P_LONS(I_MASK), P_LATS(I_MASK), P_FLD(I_MASK), .TRUE., NULL(TZ_ROOT), TZ_ROOT )
-
-        DO JI = 1, JI_EXT_MASK - 1
-            Z_LAT = P_LATS(I_EXT_MASK(JI))
-            Z_LON = P_LONS(I_EXT_MASK(JI))
-            CALL NEAREST_NEIGHBOUR( TZ_ROOT, SINCOS(Z_LON), SINCOS(Z_LAT), TZ_LEAF )
-            P_FLD(I_EXT_MASK(JI)) = TZ_LEAF%Z_F_VAL
-        END DO
-        DEALLOCATE(I_MASK,I_EXT_MASK)
-        CALL RELEASE_KD_TREE(TZ_ROOT)
+        DEALLOCATE(I_MASK, I_EXT_MASK, I_NN_IDX)
+        DEALLOCATE(Z_MASKED_FLD)
 
         IF( LHOOK ) CALL DR_HOOK( 'NEAREST_NEIGHBOUR_EXTRAPOLATE', 1, ZHOOK_HANDLE )
     END SUBROUTINE NEAREST_NEIGHBOUR_EXTRAPOLATE
 
-    RECURSIVE SUBROUTINE NEAREST_NEIGHBOUR( TP_TREE, P_LON, P_LAT, TP_NN_LEAF )
+    RECURSIVE SUBROUTINE NEAREST_NEIGHBOUR_N( TP_TREE, P_LON, P_LAT, TP_BUFFER )
       IMPLICIT NONE
         TYPE(KD_NODE), POINTER, INTENT(IN) :: TP_TREE
         TYPE(T_SINCOS),         INTENT(IN) :: P_LON, P_LAT
-        TYPE(KD_NODE), POINTER             :: TP_NN_LEAF
+        TYPE(NN_BUFFER) :: TP_BUFFER
 
-        TYPE(KD_NODE), POINTER :: TZ_N_LEAF, TZ_CURRENT, TZ_PARENT
+        TYPE(KD_NODE), POINTER :: TZ_CURRENT, TZ_LEAF, TZ_CHILD
         REAL    :: Z_DIST, Z_CURR_BEST
         LOGICAL :: G_CROSS
 
         REAL( KIND = JPRB ) :: ZHOOK_HANDLE
-    
-        IF( LHOOK ) CALL DR_HOOK( 'NEAREST_NEIGHBOUR', 0, ZHOOK_HANDLE )
 
-        IF(.NOT. ASSOCIATED(TP_TREE)) THEN
-            TP_NN_LEAF => NULL()
-        ELSE
-            ! For first guess we use leaf, which contains givent point
-            CALL FIND_NEAR_LEAF( TP_TREE, P_LON%VAL, P_LAT%VAL, TZ_N_LEAF )
+        IF(.NOT. ASSOCIATED(TP_TREE)) RETURN
 
-            Z_CURR_BEST = DISTANCE( P_LON, P_LAT, TZ_N_LEAF%LON, TZ_N_LEAF%LAT )
+        ! For first guess we use leaf, which contains givent point
+        CALL FIND_NEAR_LEAF( TP_TREE, P_LON%VAL, P_LAT%VAL, TZ_LEAF )
 
-            TZ_CURRENT => TZ_N_LEAF !%PARENT
-            TP_NN_LEAF => TZ_N_LEAF
+        TZ_CURRENT => TZ_LEAF
+        TZ_CHILD => TZ_LEAF
 
-            ! First estimate may be not the nearest point. Ex:
-            !
-            !              |
-            !              o
-            !    0       x |        o
-            !              |-----o--------
-            !              |
-            !              |
-            ! -----o--------
-            !              |     o
-            !              |
-            !         o    |
-            !              |
-            !
-            ! where 'o' is the data point in tree,
-            !       'x' is the given point,
-            !       '0' is the first estimate, data point stored int the nearer leaf,
-            !       lines -- splitting axes.
-            ! We should refine our first estimate. To do that we should traverse the
-            ! tree backwards from leaf to root and check, do we have intersection
-            ! between the splitting axis and circle with center in given point and
-            ! radius equals to the distance between given point and current nearest
-            ! neighbout best estimate. If we do, nearest point may be in another leaf.
-            DO WHILE( ASSOCIATED(TZ_CURRENT) )
-                Z_DIST = DISTANCE( P_LON, P_LAT, TZ_CURRENT%LON, TZ_CURRENT%LAT )
-                IF( Z_DIST < Z_CURR_BEST ) THEN
-                    Z_CURR_BEST = Z_DIST
-                    TP_NN_LEAF => TZ_CURRENT
-                END IF
-
-                ! Check intersection betweent best estimate circle and splitting axis.
-                IF( TZ_CURRENT%G_IS_X_SECTION ) THEN
-                    G_CROSS = DISTANCE( P_LON, P_LAT, TZ_CURRENT%LON, P_LAT) < Z_CURR_BEST
-                ELSE
-                    G_CROSS = DISTANCE( P_LON, P_LAT, P_LON, TZ_CURRENT%LAT) < Z_CURR_BEST
-                END IF
-
-                IF(G_CROSS) THEN
-                    IF( ASSOCIATED(TZ_CURRENT%LEFT, TARGET=TZ_N_LEAF) ) THEN !Previous node was the left branch of the current node
-                        TZ_N_LEAF => NULL()
-                        IF(ASSOCIATED(TZ_CURRENT%RIGHT)) THEN
-                            ! We have sub-tree as the right branch of the current node.
-                            ! Now we should invoke nearest_neighbour routine to
-                            ! find the nearest point in this subtree. To do this
-                            ! we should convert the sub-tree to the full tree.
-                            ! This can be done by removing the pointer to the parent
-                            ! node, since the root of the full tree should have
-                            ! no parents. So, we will store pointer to parent in
-                            ! temporary variable and nullify that pointer in the
-                            ! right branch of the current node.
-                            TZ_PARENT => TZ_CURRENT%RIGHT%PARENT
-                            NULLIFY(TZ_CURRENT%RIGHT%PARENT)
-
-                            CALL NEAREST_NEIGHBOUR( TZ_CURRENT%RIGHT, P_LON, P_LAT, TZ_N_LEAF )
-
-                            ! Now we can restore pointer to the parent of the
-                            ! right branch.
-                            TZ_CURRENT%RIGHT%PARENT => TZ_PARENT
-                        END IF
-                    ELSE ! Previous node was the right branch
-                        TZ_N_LEAF => NULL()
-                        IF(ASSOCIATED(TZ_CURRENT%LEFT )) THEN
-                            TZ_PARENT => TZ_CURRENT%LEFT%PARENT
-                            NULLIFY(TZ_CURRENT%LEFT%PARENT)
-
-                            CALL NEAREST_NEIGHBOUR( TZ_CURRENT%LEFT,  P_LON, P_LAT, TZ_N_LEAF )
-
-                            TZ_CURRENT%LEFT%PARENT => TZ_PARENT
-                        END IF
-                    END IF
-
-                    IF(ASSOCIATED(TZ_N_LEAF)) THEN
-                        Z_DIST = DISTANCE( P_LON, P_LAT, TZ_N_LEAF%LON, TZ_N_LEAF%LAT)
-                        IF( Z_DIST < Z_CURR_BEST ) THEN
-                            Z_CURR_BEST = Z_DIST
-                            TP_NN_LEAF => TZ_N_LEAF
-                        END IF
-                    END IF
-                END IF
-                TZ_N_LEAF  => TZ_CURRENT
-                TZ_CURRENT => TZ_CURRENT%PARENT
-            END DO
-        END IF
-
-      IF( LHOOK ) CALL DR_HOOK( 'NEAREST_NEIGHBOUR', 1, ZHOOK_HANDLE )
-
-      CONTAINS
-        FUNCTION DISTANCE( P_LON1, P_LAT1, P_LON2, P_LAT2 ) RESULT( DST )
-          IMPLICIT NONE
-            TYPE(T_SINCOS), INTENT( IN ) :: P_LON1, P_LAT1
-            TYPE(T_SINCOS), INTENT( IN ) :: P_LON2, P_LAT2
-            REAL :: DST
-
-            REAL :: Z_RATIO
-
-            Z_RATIO = P_LAT1%SIN*P_LAT2%SIN + P_LAT1%COS*P_LAT2%COS*(P_LON1%COS*P_LON2%COS + P_LON1%SIN*P_LON2%SIN)
-
-            IF(Z_RATIO > 1) THEN
-                DST = 0.
-            ELSE
-                DST = ACOS(Z_RATIO)*6.378137E+6
-                !DST = 1. - Z_RATIO
+        DO WHILE( ASSOCIATED(TZ_CURRENT) )
+            Z_DIST = DISTANCE( P_LON, P_LAT, TZ_CURRENT%LON, TZ_CURRENT%LAT )
+            IF( Z_DIST < TP_BUFFER%FURTHEST_DIST ) THEN
+               CALL PUSH_TO_BUFFER(TP_BUFFER, TZ_CURRENT, Z_DIST)
             END IF
-        END FUNCTION DISTANCE
-    END SUBROUTINE NEAREST_NEIGHBOUR
+
+            ! Check intersection betweent best estimate circle and splitting axis.
+            IF( TZ_CURRENT%G_IS_X_SECTION ) THEN
+                G_CROSS = DISTANCE( P_LON, P_LAT, TZ_CURRENT%LON, P_LAT) < TP_BUFFER%FURTHEST_DIST
+            ELSE
+                G_CROSS = DISTANCE( P_LON, P_LAT, P_LON, TZ_CURRENT%LAT) < TP_BUFFER%FURTHEST_DIST
+            END IF
+
+            IF(G_CROSS) THEN
+                IF( ASSOCIATED(TZ_CURRENT%LEFT, TARGET=TZ_CHILD) ) THEN !Previous node was the left branch of the current node
+                    IF(ASSOCIATED(TZ_CURRENT%RIGHT)) CALL NEAREST_NEIGHBOUR_N(TZ_CURRENT%RIGHT, P_LON, P_LAT, TP_BUFFER)
+                ELSE ! Previous node was the right branch
+                    IF(ASSOCIATED(TZ_CURRENT%LEFT )) CALL NEAREST_NEIGHBOUR_N(TZ_CURRENT%LEFT,  P_LON, P_LAT, TP_BUFFER)
+                END IF
+            END IF
+
+            TZ_CHILD => TZ_CURRENT
+            IF(ASSOCIATED(TZ_CURRENT, TARGET=TP_TREE)) THEN
+                TZ_CURRENT => NULL()
+            ELSE
+                TZ_CURRENT => TZ_CURRENT%PARENT
+            END IF
+        END DO
+    END SUBROUTINE NEAREST_NEIGHBOUR_N
+
+    PURE FUNCTION DISTANCE( P_LON1, P_LAT1, P_LON2, P_LAT2 ) RESULT( DST )
+      IMPLICIT NONE
+        TYPE(T_SINCOS), INTENT( IN ) :: P_LON1, P_LAT1
+        TYPE(T_SINCOS), INTENT( IN ) :: P_LON2, P_LAT2
+        REAL :: DST
+
+        REAL :: Z_RATIO
+
+        Z_RATIO = P_LAT1%SIN*P_LAT2%SIN + P_LAT1%COS*P_LAT2%COS*(P_LON1%COS*P_LON2%COS + P_LON1%SIN*P_LON2%SIN)
+
+        IF(Z_RATIO > 1) THEN
+            DST = 0.
+        ELSE
+            DST = ACOS(Z_RATIO)*6.378137E+6
+            !DST = 1. - Z_RATIO
+        END IF
+    END FUNCTION DISTANCE
 
     ! Find leaf of the tree, where given point lays, through recursive traversal.
     RECURSIVE SUBROUTINE FIND_NEAR_LEAF( TP_TREE, P_LON, P_LAT, TP_LEAF )
@@ -257,12 +417,12 @@ MODULE NN_EXTRAPOLATE
         TYPE(KD_NODE), POINTER      :: TP_LEAF
 
         REAL( KIND = JPRB ) :: ZHOOK_HANDLE
-    
-        IF( LHOOK ) CALL DR_HOOK( 'FIND_NEAR_LEAF', 0, ZHOOK_HANDLE )
+
+        !IF( LHOOK ) CALL DR_HOOK( 'FIND_NEAR_LEAF', 0, ZHOOK_HANDLE )
 
 
         IF( TP_TREE%G_IS_X_SECTION ) THEN
-            IF( P_LON < TP_TREE%Z_X_VAL ) THEN
+            IF( P_LON < TP_TREE%LON%VAL ) THEN
                 IF ( .NOT. ASSOCIATED( TP_TREE%LEFT  ) ) THEN
                     TP_LEAF => TP_TREE
                 ELSE
@@ -276,7 +436,7 @@ MODULE NN_EXTRAPOLATE
                 END IF
             END IF
         ELSE
-            IF( P_LAT < TP_TREE%Z_Y_VAL ) THEN
+            IF( P_LAT < TP_TREE%LAT%VAL ) THEN
                 IF ( .NOT. ASSOCIATED( TP_TREE%LEFT  ) ) THEN
                     TP_LEAF => TP_TREE
                 ELSE
@@ -291,14 +451,14 @@ MODULE NN_EXTRAPOLATE
             END IF
         END IF
 
-        IF( LHOOK ) CALL DR_HOOK( 'FIND_NEAR_LEAF', 1, ZHOOK_HANDLE )
+        !IF( LHOOK ) CALL DR_HOOK( 'FIND_NEAR_LEAF', 1, ZHOOK_HANDLE )
     END SUBROUTINE FIND_NEAR_LEAF
 
-    RECURSIVE SUBROUTINE BUILD_KD_TREE( P_LONS, P_LATS, P_FLD, O_SPLIT_X, TP_PARENT, TP_TREE )
+    RECURSIVE SUBROUTINE BUILD_KD_TREE( P_LONS, P_LATS, K_IND, O_SPLIT_X, TP_PARENT, TP_TREE )
       IMPLICIT NONE
         REAL, INTENT( IN ) :: P_LONS( :            ), &
-                              P_LATS( SIZE(P_LONS) ), &
-                              P_FLD ( SIZE(P_LONS) )
+                              P_LATS( SIZE(P_LONS) )
+        INTEGER, INTENT( IN ) ::   K_IND( SIZE(P_LONS) )
         LOGICAL, INTENT(IN):: O_SPLIT_X
         TYPE(KD_NODE), POINTER, INTENT(IN) :: TP_PARENT
         TYPE(KD_NODE), POINTER    :: TP_TREE
@@ -309,7 +469,7 @@ MODULE NN_EXTRAPOLATE
         INTEGER :: JI
 
         REAL( KIND = JPRB ) :: ZHOOK_HANDLE
-    
+
         IF( LHOOK ) CALL DR_HOOK( 'BUILD_KD_TREE', 0, ZHOOK_HANDLE )
 
         I_LEN = SIZE( P_LONS )
@@ -321,9 +481,9 @@ MODULE NN_EXTRAPOLATE
         TP_TREE%PARENT => TP_PARENT
 
         IF( I_LEN == 1 ) THEN
-            TP_TREE%Z_X_VAL = P_LONS(1)
-            TP_TREE%Z_Y_VAL = P_LATS(1)
-            TP_TREE%Z_F_VAL = P_FLD (1)
+            TP_TREE%LON = SINCOS(P_LONS(1))
+            TP_TREE%LAT = SINCOS(P_LATS(1))
+            TP_TREE%I_VAL   = K_IND (1)
         ELSE
             TZ_IDXS%IDX = [(JI,JI=1,I_LEN)]
             IF( O_SPLIT_X ) THEN
@@ -336,29 +496,27 @@ MODULE NN_EXTRAPOLATE
             I_MED     = (1 + I_LEN)/2
             I_MED_VAL = TZ_IDXS( I_MED  )%IDX ! Select index of the median value
 
-            TP_TREE%Z_X_VAL        = P_LONS( I_MED_VAL )
-            TP_TREE%Z_Y_VAL        = P_LATS( I_MED_VAL )
-            TP_TREE%Z_F_VAL        = P_FLD ( I_MED_VAL )
+            TP_TREE%LON        = SINCOS(P_LONS( I_MED_VAL ))
+            TP_TREE%LAT        = SINCOS(P_LATS( I_MED_VAL ))
+            TP_TREE%I_VAL      = K_IND ( I_MED_VAL )
 
             !print*, i_med, i_len
 
             IF( I_MED > 1 ) &
                 CALL BUILD_KD_TREE( P_LONS( TZ_IDXS( 1:I_MED - 1 )%IDX ),   &
                                     P_LATS( TZ_IDXS( 1:I_MED - 1 )%IDX ),   &
-                                    P_FLD ( TZ_IDXS( 1:I_MED - 1 )%IDX ),   &
+                                    K_IND ( TZ_IDXS( 1:I_MED - 1 )%IDX ),   &
                                     .NOT. O_SPLIT_X,                        &
                                     TP_TREE,                                &
                                     TP_TREE%LEFT )
             CALL BUILD_KD_TREE( P_LONS( TZ_IDXS( I_MED + 1:I_LEN )%IDX ),   &
                                 P_LATS( TZ_IDXS( I_MED + 1:I_LEN )%IDX ),   &
-                                P_FLD ( TZ_IDXS( I_MED + 1:I_LEN )%IDX ),   &
+                                K_IND ( TZ_IDXS( I_MED + 1:I_LEN )%IDX ),   &
                                 .NOT. O_SPLIT_X,                            &
                                 TP_TREE,                                    &
                                 TP_TREE%RIGHT )
         END IF
 
-        TP_TREE%LON = SINCOS(TP_TREE%Z_X_VAL)
-        TP_TREE%LAT = SINCOS(TP_TREE%Z_Y_VAL)
         IF( LHOOK ) CALL DR_HOOK( 'BUILD_KD_TREE', 1, ZHOOK_HANDLE )
     END SUBROUTINE BUILD_KD_TREE
 
@@ -367,7 +525,7 @@ MODULE NN_EXTRAPOLATE
         TYPE( KD_NODE ), POINTER :: TP_TREE
 
         REAL( KIND = JPRB ) :: ZHOOK_HANDLE
-    
+
         IF( LHOOK ) CALL DR_HOOK( 'RELEASE_KD_TREE', 0, ZHOOK_HANDLE )
 
         IF(ASSOCIATED(TP_TREE)) THEN
@@ -403,7 +561,7 @@ MODULE NN_EXTRAPOLATE
             TYPE   (C_FUNPTR), VALUE :: COMPARE !int(*compare)(const void *, const void *)
           END SUBROUTINE QSORT_C !standard C library qsort
         END INTERFACE
-    
+
         IF( LHOOK ) CALL DR_HOOK( 'QSORT', 0, ZHOOK_HANDLE )
 
         ELEM_COUNT = SIZE( IDXS )

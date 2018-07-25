@@ -1,0 +1,148 @@
+#!/bin/bash
+
+. header.sh
+. functions.ksh
+
+env | sort -u 
+
+cd $WRK
+[ -d $WRK/DatAss ] || mkdir -p $WRK/DatAss
+WDIR=DatAss
+cd $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+. $HM_LIB/scr/radarda_env
+
+dtgfg=`/usr/local/apps/sms/4.4.13/bin/newdate $DTG -3`
+yyfg=`echo $dtgfg | awk '{ printf("%s",substr($1,1,4)) }'`
+mmfg=`echo $dtgfg | awk '{ printf("%s",substr($1,5,2)) }'`
+ddfg=`echo $dtgfg | awk '{ printf("%s",substr($1,7,2)) }'`
+hhfg=`echo $dtgfg | awk '{ printf("%s",substr($1,9,2)) }'`
+
+FG=${EXPDIR}/archive/${yyfg}/${mmfg}/${ddfg}/${hhfg}/ICMSHHARM+0003
+FGS=${EXPDIR}/archive/${yyfg}/${mmfg}/${ddfg}/${hhfg}/ICMSHFULL+0003.sfx
+
+ln -sf $FG $WRK/first_guess
+ln -sf $FG $WRK/very_first_guess
+ln -sf $FG $WRK/first_guess_dfi
+ln -sf $FG $WRK/fc_start
+
+ln -sf $FGS $WRK/first_guess_sfx
+ln -sf $FGS $WRK/very_first_guess_sfx
+ln -sf $FGS $WRK/fc_start_sfx
+
+#############################################3
+##############################################3
+
+rddate=`/usr/local/apps/sms/4.4.13/bin/newdate $DTG -1`
+BUFRRADARDATA=${EXPDIR}/${YMD}_${HH}/Radardata4FA_${rddate}
+[[ -d $BUFRRADARDATA ]] || { echo "radarDA_env: Sorry, no radardata!"; }
+export BUFRRADARDATA
+
+if [ $RADARFA -eq 1 -a -d  $BUFRRADARDATA ]; then
+
+. $HM_LIB/scr/radar_fa  
+
+cd $WRK/DatAss
+WDIR=DatAss
+
+if [ -s $d_FA/fort.8 ]; then
+     FG=`ls -l $WRK/first_guess | awk '{ print $NF }'`
+     FFG=`basename $FG`
+     mv $d_FA/fort.8 $WRK/${FFG}_FAo || exit 
+
+     rm -f $WRK/very_first_guess $WRK/first_guess $WRK/first_guess_dfi $WRK/fc_start
+
+     ln -s $WRK/${FFG}_FAo $WRK/very_first_guess
+     ln -s $WRK/${FFG}_FAo $WRK/first_guess
+     ln -s $WRK/${FFG}_FAo $WRK/first_guess_dfi
+     ln -s $WRK/${FFG}_FAo $WRK/fc_start
+fi
+
+if [ $UPSCLFA -eq 1 -a -s $d_FA/CCMA/CCMA.flags ]; then
+
+. $HM_LIB/scr/upscl_fa 
+
+cd $WRK/DatAss
+WDIR=DatAss
+
+    FG=`ls -l $WRK/first_guess | awk '{ print $NF }'`
+    FFG=`basename $FG`
+    mv $d_UPSCL/fort.27 $WRK/${FFG}_u || exit
+
+    rm -f $WRK/first_guess $WRK/first_guess_dfi $WRK/fc_start
+
+    ln -s $WRK/${FFG}_u $WRK/first_guess
+    ln -s $WRK/${FFG}_u $WRK/first_guess_dfi
+    ln -s $WRK/${FFG}_u $WRK/fc_start
+
+fi
+
+fi
+ 
+#################################################3
+##################################################
+
+. $HM_LIB/scr/add_surf
+
+cd $WRK/DatAss
+WDIR=DatAss
+
+    rm -f $WRK/first_guess
+    ln -s $WRK/FG_ADDSURF $WRK/first_guess
+
+######################################################3
+#####################################################
+
+NPROC=12
+NPROCX=1
+NPROCY=$NPROC
+
+. $HM_LIB/scr/anasurf
+
+cd $WRK/DatAss
+WDIR=DatAss
+
+  rm -rf $WRK/first_guess $WRK/fc_start $WRK/first_guess_sfx $WRK/fc_start_sfx
+  rm -rf $WRK/CANARI $ARCHIVE/PREP.fa
+
+  ln -s $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx || exit 
+  ln -s $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx || exit 
+  ln -s $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa || exit
+
+  ln -s $ARCHIVE/ICMSHANAL+0000 $WRK/CANARI || exit
+# Redirect first_guess to CANARI output for upper air if LSMIXBC=yes
+  ln -s $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess || exit 
+  ln -s $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start  || exit 
+
+##########################################3
+###################################3
+
+NPROC=96
+NPROCX=1
+NPROCY=$NPROC
+
+. $HM_LIB/scr/screen
+
+cd $WRK/DatAss
+WDIR=DatAss
+
+####################################
+##################################33
+
+. $HM_LIB/scr/3dvar
+
+cd $WRK/DatAss
+WDIR=DatAss
+
+   rm -rf $WRK/first_guess $WRK/fc_start
+
+   ln -s $ARCHIVE/ANAB1999+0000 $WRK/first_guess || exit 
+   ln -s $ARCHIVE/ANAB1999+0000 $WRK/fc_start    || exit
+  
+# Normal exit
+cd ..
+# rm -fr $WDIR
+trap - 0
+exit

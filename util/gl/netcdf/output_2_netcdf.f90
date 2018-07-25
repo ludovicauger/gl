@@ -16,7 +16,7 @@ SUBROUTINE output_2_netcdf(inkey,         &
                                  rmisval,imisval,out_int,   &
                                  start_date,end_date,       &
                                  luse_full_name
- USE griblist,            ONLY  : do_set_ksec,print_gribkey,glist
+ USE griblist,            ONLY  : print_gribkey
  USE interpol,            ONLY  : lat,lon,setup_interpol,clear_interpol
  USE netcdf
  USE fa_and_grib
@@ -102,7 +102,6 @@ SUBROUTINE output_2_netcdf(inkey,         &
  CHARACTER(len = *), PARAMETER     :: Y_UNITS = "m"
  CHARACTER(len = *), PARAMETER     :: REC_UNITS = "YYYYMMDD.frac of day"
  CHARACTER(len = 20)               :: fld_units
- CHARACTER(len = 20)               :: fld_text
  CHARACTER(len =100)               :: fld_sname, fld_lname
  CHARACTER(len = 20)               :: fld_coord
  CHARACTER(len = 20)               :: fld_grid

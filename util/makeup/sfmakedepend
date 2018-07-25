@@ -141,7 +141,8 @@ sub find_includes {
 
     if (-f $file) {
        my $cpp = $ENV{CPP} || 'cpp';
-       open(FILE, "-|","$cpp $ENV{INCLDIRS} $ENV{FDEFS} $file") || warn "Can't open $file: $!\n";
+       if ( exists $ENV{CPPFLAGS} ) { $cpp .= ' ' . $ENV{CPPFLAGS}; }
+       open(FILE, "-|","$cpp $ENV{INCLDIRS} $ENV{FDEFS} $file 2>/dev/null") || warn "Can't open $file: $!\n";
     } elsif (-f "RCS/$file,v" || -f "$file,v" ) {
         system("co $file");
         open(FILE, $file) || warn "Can't open $file: $!\n";
@@ -371,7 +372,12 @@ package main;
 require 5;
 use File::Basename;
 use Getopt::Long;
-@suffixes = qw( .c .C .cc .cxx .cpp .f .F .fcm .FCM .f90 .F90);
+
+if ( $ENV{COMPILE_ENKF} = "yes" ) {
+	@suffixes = qw( .c .C .cc .cxx .cpp .f .F .fcm .FCM .f90 .F90 .F03);
+} else {
+	@suffixes = qw( .c .C .cc .cxx .cpp .f .F .fcm .FCM .f90 .F90);
+}
 
 GetOptions("s", "e=s", "f=s", "I=s@" => \@incdirs, "m=s", "c", "p","u", "X=s@" => \@extmods)
 		       || die "problem in GetOptions";
@@ -439,16 +445,19 @@ foreach $file (@ARGV) {
 
 # Create new Makefile with new dependencies.
 
-open(MFILE, $mf) || warn "can't read Makefile $mf: $!\n";
+###open(MFILE, $mf) || warn "can't read Makefile $mf: $!\n";
 open(NMFILE, "> Makefile.new") || die "can't write Makefile.new: $!\n";
 select(NMFILE);
 
-while (<MFILE>) {
-    if (!/$mystring/) {
-        print;
-    } else {
-        last;
+if (open(MFILE, $mf)) {
+    while (<MFILE>) {
+	if (!/$mystring/) {
+	    print;
+	} else {
+	    last;
+	}
     }
+    close(MFILE);
 }
 
 print $mystring, "\n";
@@ -473,7 +482,7 @@ if ( !( $sami || $cray || $parasoft) ) {
 
 # Sort out the Makefiles
 
-rename($mf, "$mf.old") || warn "can't overwrite $mf.old: $!\n";
+rename($mf, "$mf.old") || warn "can't overwrite $mf.old: $!\n" if (-s $mf);
 rename('Makefile.new', $mf) ||
      warn "can't move Makefile.new to $mf: $!\n";
 

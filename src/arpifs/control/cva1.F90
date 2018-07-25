@@ -38,13 +38,13 @@ SUBROUTINE CVA1
 !      F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
 !      Y.Tremolet  : 17-Feb-2009 - Call SUVAZX inside SU1YOM
 !      K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
-!        .Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
+!      O.Riviere (Feb 2011) settings of RHCRIT1/2 for simp. phys
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMV  , ONLY : NFLEVG
-USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS, LBGPERT
+USE YOMVAR   , ONLY : LAVCGL, L3DFGAT, LFCOBS, LBGPERT, LCHRESINCR
 USE YOMCT0   , ONLY : NCONF, NSTOP, LOBS, LOBSREF, LECMWF
 USE YOMCT1   , ONLY : N1POS    ,LRFILAF
 USE YOMLUN   , ONLY : NULOUT
@@ -83,6 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suswn.intfb.h"
 #include "cfcsens2obs.intfb.h"
 #include "bgpert.intfb.h"
+#include "wrchres.intfb.h"
 
 
 !     ------------------------------------------------------------------
@@ -137,7 +138,7 @@ IF(NCONF == 131) THEN
   IF(.NOT.LECMWF) CALL SUCOS
 
   LPRTTRAJ=.true.
-  CALL CNT2
+  IF( .NOT.LCHRESINCR ) CALL CNT2
   LPRTTRAJ=.false.
 
   LTRAJSAVE=.false.
@@ -244,6 +245,8 @@ ELSEIF (LFCOBS) THEN
   CALL CFCSENS2OBS
 ELSEIF (LBGPERT) THEN
   CALL BGPERT
+ELSEIF (LCHRESINCR) THEN
+  CALL WRCHRES
 ELSE
   CALL CVA2
 ENDIF

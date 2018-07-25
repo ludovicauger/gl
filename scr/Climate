@@ -26,34 +26,103 @@ LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
 LNSMAX=${4?"Give NSMAX in config_exp.h before running Climate"}
 LNMSMAX=${5?"Give NMSMAX in config_exp.h before running Climate"}
 
+echo "Climate: $LCLIMDIR, $LNLON, $LNLAT, $LNSMAX, $LNMSMAX"
+
+###############################################
+# Determine use of smoothing or not
+case $GRID_TYPE in
+     "LINEAR" )
+       LSPSMORO=.TRUE.
+       TRUNC=2
+   ;;
+     "QUADRATIC" )
+       LSPSMORO=.FALSE.
+       TRUNC=3
+   ;;
+     "CUBIC" )
+       LSPSMORO=.FALSE.
+       TRUNC=4
+   ;;
+     "CUSTOM" )
+       LSPSMORO=.FALSE.
+       TRUNC=2.4
+   ;;
+   *)
+     echo "Wrong grid type"$GRID_TYPE
+     exit 1
+   ;;
+esac
+
+# Redefining the spectral truncation and C+I zone
+# if not given by user
+if [ $LNMSMAX -eq 0 ] ; then
+  TMPVAR=`expr $LNLON - 2`
+  LNMSMAX=`perl -e "print int( $TMPVAR / $TRUNC )"`
+fi
+
+if [ $LNSMAX -eq 0 ] ; then
+  TMPVAR=`expr $LNLAT - 2`
+  LNSMAX=`perl -e "print int( $TMPVAR / $TRUNC )"`
+fi
+
+# C+I
+echo 'NNOEXTZX='$NNOEXTZX
+echo 'NNOEXTZY='$NNOEXTZY
+if [ $NNOEXTZX -ne 0 ]; then
+  NDLUXG=`expr $LNLON - $NNOEXTZX`
+else
+  NDLUXG=`expr $LNLON - $EZONE`
+fi
+if [ $NNOEXTZY -ne 0 ]; then
+  NDGUXG=`expr $LNLAT - $NNOEXTZY`
+else
+  NDGUXG=`expr $LNLAT - $EZONE`
+fi
+
+# Check rotated Mercator LLMRT flag
+LLMRT=${LLMRT-.FALSE.}
+###############################################
+
+
+
 ######################################
-# Set LCLIMDIR and HM_CLDATA
+# Set LCLIMDIR and E923_DATA_PATH
 ######################################
 
 [ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
 
-CLARCH=$HM_EXP/$( basename $LCLIMDIR )
-[ ${ENSMBR--1} -ge 0 ] && CLARCH=$CLARCH/mbr$ENSMBR
+CLARCH=$HM_EXP/$( echo $LCLIMDIR |  perl -pe "s/(.*)\/($EXP)\/(.*)/\$3/" )
+if [ ${ENSMBR--1} -ge 0 ]; then 
+  if [ $( basename $LCLIMDIR ) = "ext" ]; then
+    CLARCH=$HM_EXP/$( basename $( dirname $( dirname $LCLIMDIR )))/mbr$ENSMBR/ext
+  else
+    CLARCH=$HM_EXP/$( basename $( dirname $LCLIMDIR ))/mbr$ENSMBR
+  fi
+fi
 
 ##########################################
 # Check if the climate file(s) exist     #
 # We need past, present and future month #
 ##########################################
 
-M1=`mandtg -month $DTG`
-
-# Previous and next months are calculated with Perl; Perl interprets 08 as
-# an attempt to input an octal number, hence I add 100 to M1
-M2=`perl -e "printf('%2.2i',1$M1 == 101 ? 12: 1$M1-101)"`	# previous month
-M3=`perl -e "printf('%2.2i',1$M1 == 112 ? 1 : 1$M1- 99)"`	# next month
- 
 MONTHS=""
+if [ $PLAYFILE = "climate" ] ; then
+ for MM in "01 02 03 04 05 06 07 08 09 10 11 12"; do
+  [ -s $LCLIMDIR/m$MM ] || MONTHS=${MONTHS}" "${MM}
+ done
+ M1=01
+else
+ M1=`mandtg -month $DTG`
+ # Previous and next months are calculated with Perl; Perl interprets 08 as
+ # an attempt to input an octal number, hence I add 100 to M1
+ M2=`perl -e "printf('%2.2i',1$M1 == 101 ? 12: 1$M1-101)"`      # previous month
+ M3=`perl -e "printf('%2.2i',1$M1 == 112 ? 1 : 1$M1- 99)"`      # next month
+ [ -s $LCLIMDIR/m$M1 ] || MONTHS=${MONTHS}" "${M1}
+ [ -s $LCLIMDIR/m$M2 ] || MONTHS=${MONTHS}" "${M2}
+ [ -s $LCLIMDIR/m$M3 ] || MONTHS=${MONTHS}" "${M3}
+fi
 
-[ -s $LCLIMDIR/m$M1 ] || MONTHS=${MONTHS}" "${M1}
-[ -s $LCLIMDIR/m$M2 ] || MONTHS=${MONTHS}" "${M2}
-[ -s $LCLIMDIR/m$M3 ] || MONTHS=${MONTHS}" "${M3}
-
-echo $MONTHS
+echo "Create climate files for:$MONTHS"
 
 #############################################################
 
@@ -86,8 +155,9 @@ function fix_pgd_oro {
 
  #
  # Ensure consistency in orography between the atmosphere and surfex
- # Read gribpoint orography from the atmosphaeric file
+ # Read gridpoint orography from the atmospheric file
  # and insert it in the PGD.lfi file.
+ # Modify lakes to sea if requested (MODIFY_LAKES=T|F)
  #
 
  [ -s Const.Clim.$MM ] || ln -sf $LCLIMDIR/m$MM Const.Clim.$MM
@@ -104,6 +174,7 @@ cat > namgl << EOF
 /
 &naminterp
  OUTPUT_FORMAT='FIXZS',
+ MODIFY_LAKES=$MODIFY_LAKES,
  INPUT_FORMAT='lfi'
  INFILE='PGD_prel.lfi'
 /
@@ -114,12 +185,13 @@ cat > namgl << EOF
 /
 EOF
 
-env | grep GRIB
+ # Vänern/Vättern polygon
+ ln -sf $HM_LIB/const/vanern.dat  .
+ ln -sf $HM_LIB/const/vattern.dat .
 
  $MPPGL $BINDIR/gl_grib_api -n namgl || exit 1
 
  mv PGD.lfi $LCLIMDIR/PGD.lfi
-
 
  # Recreate  Const.Clim.sfx to be used in the forecast model
  if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
@@ -130,7 +202,7 @@ env | grep GRIB
 
 
 ######################################
-# No climate file found, check LCLIMDIR and HM_CLDATA
+# No climate file found, check LCLIMDIR and E923_DATA_PATH
 ######################################
 
 #
@@ -151,66 +223,31 @@ if [ "$MONTHS" = "" ] ; then
     fi
   fi
   echo "Climate file(s) found... exit Climate"
+ 
+  # Check that the climate file is correct
+cat > fort.10 << EOF
+$LNLON $LNLAT
+$LONC $LATC
+$LON0 $LAT0
+$LNMSMAX $LNSMAX
+$EZONE $EZONE
+$GSIZE $GSIZE
+EOF
+
+  $MPPGL $BINDIR/domain_prop_grib_api -DOMAIN_CHECK $LCLIMDIR/m$M1 -f || \
+  { echo "Domain definition differs between config and exististing climate files" ; exit 1 ; }
+
+  rm -f fort.10
+
   cd ..
   rm -fr $WDIR
   trap - 0
   exit
 fi
 
-[ -s $HM_CLDATA ] || { echo "Could not find climate database directory" ; exit 1 ; }
+echo E923_DATA_PATH=$E923_DATA_PATH
+[ -s $E923_DATA_PATH ] || { echo "Could not find climate database directory" ; exit 1 ; }
 
-###############################################
-###############################################
-# Determine use of smoothing or not
-case $GRID_TYPE in
-     "LINEAR" )
-       LSPSMORO=.TRUE.
-       TRUNC=2
-   ;;
-     "QUADRATIC" )
-       LSPSMORO=.FALSE.
-       TRUNC=3
-   ;;
-     "CUBIC" )
-       LSPSMORO=.FALSE.
-       TRUNC=4
-   ;;
-   *)
-     echo "Wrong grid type"$GRID_TYPE
-     exit 1
-   ;;
-esac
-
-# Redefining the spectral truncation and C+I zone
-# if not given by user
-if [ $LNMSMAX -eq 0 ] ; then
-  TMPVAR=`expr $LNLON - 2`
-  LNMSMAX=`expr ${TMPVAR} / $TRUNC `
-fi
-
-if [ $LNSMAX -eq 0 ] ; then
-  TMPVAR=`expr $LNLAT - 2`
-  LNSMAX=`expr ${TMPVAR} / $TRUNC `
-fi 
-
-
-# C+I
-echo 'NNOEXTZX='$NNOEXTZX
-echo 'NNOEXTZY='$NNOEXTZY
-if [ $NNOEXTZX -ne 0 ]; then
-  NDLUXG=`expr $LNLON - $NNOEXTZX`
-else
-  NDLUXG=`expr $LNLON - $EZONE`
-fi
-if [ $NNOEXTZY -ne 0 ]; then
-  NDGUXG=`expr $LNLAT - $NNOEXTZY`
-else
-  NDGUXG=`expr $LNLAT - $EZONE`
-fi
-
-# Check rotated Mercator LLMRT flag
-LLMRT=${LLMRT-.FALSE.}
-###############################################
 
 ###############################################
 
@@ -367,13 +404,13 @@ rm -f nam1
 #      * PATHS TO CLIMATE DATABASE * 
 #      *****************************
 
-cdb1=$HM_CLDATA"/GTOPT030"
-cdb2=$HM_CLDATA"/SURFACE_G"
-cdb3=$HM_CLDATA"/N108"
-cdb5=$HM_CLDATA"/SURFACE_L"
-cdb6=$HM_CLDATA"/CLIM_G/v2"
-cdb8=$HM_CLDATA"/abc_O3"
-cdb9=$HM_CLDATA"/aero_tegen"
+cdb1=$E923_DATA_PATH/GTOPT030
+cdb2=$E923_DATA_PATH/SURFACE_G
+cdb3=$E923_DATA_PATH/N108
+cdb5=$E923_DATA_PATH/SURFACE_L
+cdb6=$E923_DATA_PATH/CLIM_G/v2
+cdb8=$E923_DATA_PATH/abc_O3
+cdb9=$E923_DATA_PATH/aero_tegen
 
 #      ****************
 #      *  EXECUTABLE  *

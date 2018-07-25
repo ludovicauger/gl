@@ -47,22 +47,18 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELDOUT ! interpolated field
 !*      0.2    declarations of local variables
 !
 
-REAL,    DIMENSION(:), ALLOCATABLE :: ZLA       ! input "latitude"  coordinate
-REAL,    DIMENSION(:), ALLOCATABLE :: ZLO       ! input "longitude" coordinate
-INTEGER                            :: JIPOS     ! Input position
-INTEGER                            :: JLAT      ! latitude  loop counter
-INTEGER                            :: JLON      ! longitude loop counter
+INTEGER, ALLOCATABLE :: II(:),JJ(:)
 
- INTEGER, ALLOCATABLE :: ii(:),jj(:)
+REAL,    ALLOCATABLE :: XLAT_IND(:),XLON_IND(:),  &
+                        XRAT_OUT(:),XRON_OUT(:),  &
+                        W00(:),W01(:),            &
+                        W10(:),W11(:)  
 
- REAL,    ALLOCATABLE :: XLAT_IND(:),XLON_IND(:),  &
-                           XRAT_OUT(:),XRON_OUT(:),  &
-                           w00(:),w01(:),            &
-                           w10(:),w11(:)  
+REAL,    ALLOCATABLE :: PFIELDTMP(:)
 
- LOGICAL, ALLOCATABLE :: LMASK(:)
+LOGICAL, ALLOCATABLE :: LMASK(:)
 
-INTEGER :: I,J,K,L,IJ,IJ00,IJ01,IJ10,IJ11,INO,JL
+INTEGER :: K,L,IJ,IJ00,IJ01,IJ10,IJ11,INO,JL
 REAL    :: WX,WY,WSUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -76,30 +72,24 @@ INO = SIZE(XLAT_OUT)
 !*      1.    Allocations
 !
 ALLOCATE(XRAT_OUT(INO),       &
-           XRON_OUT(INO),       &
-           XLAT_IND(INO),       &
-           XLON_IND(INO),       &
-                 II(INO),       &
-                 JJ(INO),       &
-                W00(INO),       &
-                W01(INO),       &
-                W10(INO),       &
-                W11(INO))  
+         XRON_OUT(INO),       &
+         XLAT_IND(INO),       &
+         XLON_IND(INO),       &
+               II(INO),       &
+               JJ(INO),       &
+              W00(INO),       &
+              W01(INO),       &
+              W10(INO),       &
+              W11(INO))  
 
 ALLOCATE(LMASK(NNI))
 !
 !*  Transformation of latitudes/longitudes into rotated coordinates
 
-    WRITE(KLUOUT,*)'XLAT_OUT',XLAT_OUT(10:10)
-    WRITE(KLUOUT,*)'XLON_OUT',XLON_OUT(10:10)
-
     CALL REGROT(XLON_OUT,XLAT_OUT,   &
-                  XRON_OUT,XRAT_OUT,   &
-                  INO,1,INO,1,         &
-                  XRLOP,XRLAP,1)  
-
-    WRITE(KLUOUT,*)'XRAT_OUT',XRAT_OUT(10:10)
-    WRITE(KLUOUT,*)'XRON_OUT',XRON_OUT(10:10)
+                XRON_OUT,XRAT_OUT,   &
+                INO,1,INO,1,         &
+                XRLOP,XRLAP,1)  
 
     IF ( XRILA1 > XRILA2 .AND. XRILO1 < XRILO2 ) THEN  
       DO IJ=1,INO
@@ -127,10 +117,10 @@ ALLOCATE(LMASK(NNI))
 
     DO JL=1,SIZE(PFIELDIN,2)
 
-    LMASK= .TRUE.
-    WHERE ( ABS(PFIELDIN(:,JL)-XUNDEF) < 1.e-6 ) LMASK = .FALSE.
+      LMASK= .TRUE.
+      WHERE ( ABS(PFIELDIN(:,JL)-XUNDEF) < 1.e-6 ) LMASK = .FALSE.
 
-    DO IJ=1,INO
+      DO IJ=1,INO
 
          II(IJ)  = INT(XLON_IND(IJ))
          JJ(IJ)  = INT(XLAT_IND(IJ))
@@ -155,89 +145,81 @@ ALLOCATE(LMASK(NNI))
          IF (.NOT. LMASK(IJ10)) w10(IJ) = 0.
          IF (.NOT. LMASK(IJ11)) w11(IJ) = 0.
 
-            wsum = w00(IJ) + w01(IJ) + &
-                     w10(IJ) + w11(IJ)  
+            WSUM = W00(IJ) + W01(IJ) + &
+                   W10(IJ) + W11(IJ)  
 
-            IF ( ABS(wsum) < 1.e-6 ) CYCLE
+            IF ( ABS(WSUM) < 1.e-6 ) CYCLE
 
-            w00(IJ) = w00(IJ) / wsum
-            w01(IJ) = w01(IJ) / wsum
-            w10(IJ) = w10(IJ) / wsum
-            w11(IJ) = w11(IJ) / wsum
+            W00(IJ) = W00(IJ) / WSUM
+            W01(IJ) = W01(IJ) / WSUM
+            W10(IJ) = W10(IJ) / WSUM
+            W11(IJ) = W11(IJ) / WSUM
 
-    ENDDO
+      ENDDO
 
-    !
-    ! Bi linear
-    !
+      !
+      ! Bi linear
+      !
 
-    WRITE(KLUOUT,*)'NRX,NRY',NRX,NRY
+      DO IJ=1,INO
 
-       DO IJ=1,INO
+        K    = II(IJ)
+        L    = JJ(IJ)
+        IJ00 = k   + NRX*(l   -1)
+        IJ01 = k   + NRX*(l+1 -1)
+        IJ10 = k+1 + NRX*(l   -1)
+        IJ11 = k+1 + NRX*(l+1 -1)
 
-          K    = II(IJ)
-          L    = JJ(IJ)
-          IJ00 = k   + NRX*(l   -1)
-          IJ01 = k   + NRX*(l+1 -1)
-          IJ10 = k+1 + NRX*(l   -1)
-          IJ11 = k+1 + NRX*(l+1 -1)
-
-!          WRITE(KLUOUT,*)PFIELDIN(IJ00,JL)
-
-          wsum = w00(IJ) + w01(IJ) + &
-                   w10(IJ) + w11(IJ)
-          IF ( ABS(wsum) < 1.e-6 ) THEN
-            PFIELDOUT(IJ,JL) = XUNDEF
-          ELSE
-          PFIELDOUT(IJ,JL) = w00(IJ)*PFIELDIN(IJ00,JL) +       &
-                               w01(IJ)*PFIELDIN(IJ01,JL) +       &
-                               w10(IJ)*PFIELDIN(IJ10,JL) +       &
-                               w11(IJ)*PFIELDIN(IJ11,JL)  
-          ENDIF
+        WSUM = W00(IJ) + W01(IJ) + &
+               W10(IJ) + W11(IJ)
+        IF ( ABS(WSUM) < 1.e-6 ) THEN
+          PFIELDOUT(IJ,JL) = XUNDEF
+        ELSE
+          PFIELDOUT(IJ,JL) = W00(IJ)*PFIELDIN(IJ00,JL) +       &
+                             W01(IJ)*PFIELDIN(IJ01,JL) +       &
+                             W10(IJ)*PFIELDIN(IJ10,JL) +       &
+                             W11(IJ)*PFIELDIN(IJ11,JL)  
+        ENDIF
  
-       ENDDO
+      ENDDO
     ENDDO
 
 
 !
 !*      5.    Extrapolations if some points were not interpolated
 !
-ALLOCATE(ZLA(NRX * NRY))
-ALLOCATE(ZLO(NRX * NRY))
-DO JL=1,SIZE(PFIELDIN,2)
+
+WRITE(KLUOUT,*) ' Remaining horizontal extrapolations, if any'
+
+ALLOCATE(PFIELDTMP(INO))
+
+DO JL=1,SIZE(PFIELDOUT,2)
+
    !* no missing point
    IF (COUNT(PFIELDOUT(:,JL)==XUNDEF .AND. LINTERP(:))==0) CYCLE
 
    !* no data point
-   IF (COUNT(PFIELDIN(:,JL)/=XUNDEF)==0) CYCLE
+   IF (COUNT(PFIELDOUT(:,JL)/=XUNDEF)==0) CYCLE
 
-   WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
-   WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PFIELDIN(:,JL)/=XUNDEF)
-   WRITE(KLUOUT,*) ' Number of points to interpolate: ',COUNT(PFIELDOUT(:,JL)==XUNDEF .AND. LINTERP(:))
+   WRITE(KLUOUT,*) ' Total number of valid data     : ',COUNT(PFIELDOUT(:,JL)/=XUNDEF)
+   WRITE(KLUOUT,*) ' Number of points to extrapolate: ',COUNT(PFIELDOUT(:,JL)==XUNDEF .AND. LINTERP(:))
 
-   !* input grid coordinates
+   PFIELDTMP(:) = PFIELDOUT(:,JL)
 
-   JIPOS = 0
-   DO JLAT=1,NRY
-      DO JLON=1,NRX
-         JIPOS = JIPOS + 1
-         ZLA(JIPOS) = XRILA1 + (JLAT-1) * XRDY
-         ZLO(JIPOS) = XRILO1 + (JLON-1) * XRDX
-      END DO
-   END DO
-
-   CALL HOR_EXTRAPOL_SURF(KLUOUT,'LALO',ZLA,ZLO,PFIELDIN(:,JL),XLAT_OUT,XLON_OUT,PFIELDOUT(:,JL),LINTERP)
+   CALL HOR_EXTRAPOL_SURF(KLUOUT,'LALO',                     &
+                          XLAT_OUT,XLON_OUT,PFIELDTMP,       &
+                          XLAT_OUT,XLON_OUT,PFIELDOUT(:,JL),LINTERP)
 
 ENDDO
 !
 !*      6.    Deallocations
 !
 DEALLOCATE(XRAT_OUT,XRON_OUT,    &
-             XLAT_IND,XLON_IND,    &
-             II,JJ,                &
-             W00,W01,W10,W11,      &
-             LMASK,                &
-             ZLA,ZLO)  
+           XLAT_IND,XLON_IND,    &
+           II,JJ,                &
+           W00,W01,W10,W11,      &
+           LMASK,PFIELDTMP)
+
 !
 IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_ROTLATLON',1,ZHOOK_HANDLE)
 CONTAINS

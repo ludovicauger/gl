@@ -1,7 +1,7 @@
 !     #########
 SUBROUTINE DIAG_TEB_n(HPROGRAM,                                               &
                         PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE, PQS,          &
-                        PZ0, PZ0H, PT2M, PQ2M, PHU2M, PZON10M, PMER10M,         &
+                        PZ0, PZ0H, PT2M, PTS, PQ2M, PHU2M, PZON10M, PMER10M,    &
                         PSWD, PSWU, PLWD, PLWU, PSWBD, PSWBU, PFMU, PFMV        )  
 !     ###############################################################################
 !
@@ -32,7 +32,8 @@ USE MODD_TEB_n,      ONLY : TTIME
 USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,              &
                               XRN, XH, XLE, XGFLUX, XRI, XCD, XCH, XCE, XQS,   &
                               XZ0, XZ0H, XT2M, XQ2M, XHU2M, XZON10M, XMER10M,  &
-                              XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV  
+                              XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV, &
+                              XDIAG_TS
 ! 
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -55,6 +56,7 @@ REAL, DIMENSION(:), INTENT(OUT) :: PCE      ! transf. coef vapor  (W/s/K)
 REAL, DIMENSION(:), INTENT(OUT) :: PZ0      ! rough. length wind  (m)
 REAL, DIMENSION(:), INTENT(OUT) :: PQS
 REAL, DIMENSION(:), INTENT(OUT) :: PZ0H     ! rough. length heat  (m)
+REAL, DIMENSION(:), INTENT(OUT) :: PTS      ! surface temperature (K)
 REAL, DIMENSION(:), INTENT(OUT) :: PT2M     ! temperature at 2m   (K)
 REAL, DIMENSION(:), INTENT(OUT) :: PQ2M     ! humidity at 2m      (kg/kg)
 REAL, DIMENSION(:), INTENT(OUT) :: PHU2M    ! relative humidity at 2m (-)
@@ -90,6 +92,8 @@ IF (LSURF_BUDGET) THEN
   PFMU     = XFMU
   PFMV     = XFMV
 END IF
+!
+IF (N2M>=1 .OR. LSURF_BUDGET) PTS = XDIAG_TS
 !
 IF (N2M>=1) THEN
   PRI      = XRI

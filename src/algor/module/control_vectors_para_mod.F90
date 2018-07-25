@@ -19,6 +19,8 @@ MODULE CONTROL_VECTORS_PARA_MOD
 
 USE PARKIND1, ONLY: JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMLUN,  ONLY : NULOUT
+USE YOMMP0  , ONLY: MYPROC
 USE MPL_MODULE, ONLY: MPL_ALLREDUCE,MPL_MYRANK,MPL_NPROC,MPL_ABORT
 USE ORDER_INDEPENDENT_SUMMATION_MOD, ONLY  : ORDER_INDEP_DOT_PRODUCT
 USE CONTROL_VECTORS_BASE_MIX, ONLY: CONTROL_VECTOR, &
@@ -161,26 +163,38 @@ SUBROUTINE cv_sqnorm1(ydcv,pnorm)
 TYPE (control_vector), INTENT(IN) :: ydcv
 REAL(KIND=JPRB), INTENT(OUT) :: pnorm
 REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5,zz6
+REAL(KIND=JPRB) :: zza
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:CV_SQNORM1',0,ZHOOK_HANDLE)
 CALL check(ydcv)
-CALL dot_product_ctlvec(ydcv,ydcv,zz1,zz2,zz3,zz4,zz5,zz6,.true.)
-pnorm=zz1+zz2+zz3+zz4+zz5+zz6
+CALL dot_product_ctlvec(ydcv,ydcv,zz1,zz2,zz3,zz4,zz5,zz6,zza,.true.)
+IF (ydcv%nalpha>0) then
+pnorm=zz1+zz2+zz3+zz4+zz5+zz6+zza
+ELSE
+pnorm=zz1+zz2+zz3+zz4+zz5+zz6  
+ENDIF
+
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:CV_SQNORM1',1,ZHOOK_HANDLE)
 END SUBROUTINE cv_sqnorm1
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE cv_sqnorm4(ydcv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,pnorm6)
+SUBROUTINE cv_sqnorm4(ydcv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,pnorm6,&
+    & proda)
 TYPE (control_vector), INTENT(IN) :: ydcv
 REAL(KIND=JPRB), INTENT(OUT) :: pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,pnorm6
+REAL(KIND=JPRB), OPTIONAL, INTENT(OUT) :: proda
+REAL(KIND=JPRB) :: zza
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:CV_SQNORM4',0,ZHOOK_HANDLE)
 CALL check(ydcv)
-CALL dot_product_ctlvec(ydcv,ydcv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,pnorm6,.true.)
+CALL dot_product_ctlvec(ydcv,ydcv,&
+  & pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,pnorm6,zza,.true.)
+
+IF (PRESENT(proda))  proda=zza
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_PARA_MOD:CV_SQNORM4',1,ZHOOK_HANDLE)
 END SUBROUTINE cv_sqnorm4

@@ -295,6 +295,13 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
   IF ( input_source == 'ifs' .OR. input_source == 'racmo' ) THEN
     ! Do not require ice nor evapotranspration
     readkey(iie-2:iie)%loptional = (/.TRUE.,.TRUE.,.TRUE./)
+    !
+    ! Patrick Samuelsson: For SURFEX_PREP="yes" set unnecessary
+    ! varibales to TRUE: 
+    readkey(iis+4:iis+4)%loptional = (/.TRUE./) ! 5 SURFRESERV.INTER  src  Interception content
+    readkey(iis+5:iis+5)%loptional = (/.TRUE./) ! 6 SURFRESERV.NEIGE  sd   Snow depth
+    readkey(iis+6:iis+6)%loptional = (/.TRUE./) ! 7 SURFALBEDO NEIGE  asn  Snow albedo
+    readkey(iis+7:iis+7)%loptional = (/.TRUE./) ! 8 SURFDENSIT.NEIGE  rsn  Snow density
   ENDIF
 
  ENDIF ! lskip_surface

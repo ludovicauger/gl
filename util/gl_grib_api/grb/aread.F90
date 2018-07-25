@@ -28,7 +28,7 @@ SUBROUTINE aread(fid,nlon,nlat,key,fld)
        CALL gread(fid,nlon,nlat,key,fld)
 #ifdef ALADIN
     CASE('FA')
-       CALL fread(glist(fid)%unit,nlon,nlat,key,fld)
+       CALL fread(fid,nlon,nlat,key,fld)
     CASE('LFI')
        CALL lfiread(glist(fid)%unit,fid,nlon,nlat,key,fld)
 #endif

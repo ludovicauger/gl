@@ -57,16 +57,24 @@ if ( defined $ENSMBR and $ENSMBR >= 0 ) {
 } else {
   $ensmbr = -1;
 }
+# Get the ensmember, and its dtgbeg2
+my $dtgbeg2 = $ENV{DTGBEG2};
+if ( defined $ENSMBR and $ENSMBR >= 0 ) {
+  $dtgbeg2 = &Env('DTGBEG2',$ensmbr);
+}
 
 # No assimilation during first cycle
 my $dtg = sprintf("%08d%02d",$YMD,$HH);
-if ( $dtg eq $dtgbeg and
+if ( ( $dtg eq $dtgbeg and
      (&Env('ANAATMO',$ensmbr) eq '3DVAR' or
       &Env('ANAATMO',$ensmbr) eq '4DVAR' or
+      &Env('ANAATMO',$ensmbr) eq 'LETKF' or
       &Env('ANASURF',$ensmbr) eq 'CANARI' or
       &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or
       &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX')
-   ) {
+     ) or 
+   ( $dtg eq $dtgbeg2 and &Env('ANAATMO',$ensmbr) eq 'LETKF' and &Env('LETKF_LAG',$ensmbr) eq 'yes' ) )
+   { 
   $complete = 1 if ($SMSNAME =~ m~Analysis/AnUA~ && ! ($SMSNAME =~ m~Analysis/AnUA/Fetch_assim_data~));
   $complete = 1 if ($SMSNAME =~ m~Analysis/AnSFC~);
   $complete = 1 if ($SMSNAME =~ m~StartData/Bator~);
@@ -75,22 +83,31 @@ if ( $dtg eq $dtgbeg and
   $complete = 1 if ($SMSNAME =~ m~PostAnalysis~);
   $complete = 1 if ($SMSNAME =~ m~/odb2ascii~);
   $complete = 1 if ($SMSNAME =~ m~Perturbations/RunBgpert~);
+  $complete = 1 if ($SMSNAME =~ m~Perturbations/ListenMbr~);
   $complete = 1 if ($SMSNAME =~ m~Perturbations/BlendBgpert~);
-  $complete = 1 if ($SMSNAME =~ m~Perturbations/PertSFC~);
   $complete = 1 if ($SMSNAME =~ m~/plotstat~);
   $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);
+  $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Additive_inflation~);
   $complete = 1 if ($SMSNAME =~ m~Obsmonitor~);
 
-  # No dfi the first cycle if SURFEX and ASSIMILATION
-  if ( &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX' ) {
-    $complete = 1 if ($SMSNAME =~ m~Forecasting/Dfi~);
-  } ;
-
 } else {
-  $complete = 1 if ( &Env('ANASURF',$ensmbr) ne 'none' and ($SMSNAME =~ m~Boundaries/Prep_ini_surfex~ )) ;
-  $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
-}
+  $complete = 1 if (( &Env('ANASURF',$ensmbr) ne 'none' or 
+                     ( $ensmbr >= 0 and &Env('ANASURF',$ensmbr) eq 'none' 
+                       and &Env('ENSCTL',$ensmbr) != $ensmbr )
+                    ) and ($SMSNAME =~ m~Prep_ini_surfex~ )) ;
 
+  $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
+  $complete = 1 if ($SMSNAME =~ m~Forecasting/Dfi~);   # Turn off ALARO fdfi after cold start
+}
+# An ensemble experiment with a warmup period runs only control(s) during that period
+if ( exists $ENV{WARMUP_PERIOD} and $ensmbr >= 0 ) {
+  my $ensctl = &Env('ENSCTL',$ensmbr);
+  if ( $ensctl != $ensmbr ) {
+    my $warmup = $ENV{WARMUP_PERIOD} * 24;
+    my $dtgwarm = qx(mandtg $ENV{DTGBEG} + $warmup); chomp $dtgwarm;
+    $complete = 1 if ( $dtg < $dtgwarm );
+  }
+}
 # a sample algorithm (how to vary LL with time of day: long forecast at main hours only)
 # note that still LL may be overwritten by a command-line argument
 if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
@@ -98,7 +115,7 @@ if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
     $LL=`export DTG=$dtg ; Update_LL 2>&1`;
   }
 } else {
-  $LL = qx( HH2LL.pl $HH $ensmbr );
+  $LL = qx( DTG=$dtg; HH2LL.pl $HH $ensmbr );
 }
 chomp $LL;
 

@@ -6,12 +6,18 @@
 # Usage: verobs2gnuplot.pl *.txt, where *.txt is the textfiles produced by verobs
 #
 
+push @INC, "$ENV{SCR}";
+
 my $searchdir = "";
+my $vertype = "SURF";
 
 # Set colors for lines
 
-@col_def_lt  = (1,2,3,4,5,6,8,7,9);
-@col_def_lt  = (0,@col_def_lt);
+@col_def_lt  = (0,1,2,3,4,5,6,8,7,9);
+
+require $ENV{LOCALDEFS} if $ENV{LOCALDEFS} ;
+$xticmax = $xticmax or $xticmax=72 ;
+$xticinc = $xticinc or $xticinc= 3 ;
 
 # Line thickness
 $lw=2;
@@ -67,7 +73,7 @@ if ( $searchdir ne "" ) {
  @FILES = grep /\.txt$/, @FILES ;
  close MYDIR ;
 
-} else { @FILES = @ARGV } ;
+} else { @FILES = grep(!/\-t|\b$vertype\b/,@ARGV) ; } ;
 
 if ( $vertype eq "SURF" ) {
  $map_ps=1;
@@ -87,7 +93,7 @@ SCAN_INPUT: foreach $input_file (@FILES) {
     @sint      = ();
     @sintu     = ();
 
-    $col_count = 0 ;
+    $col_count = -1 ;
 
     if ( defined $minnum ) {
        undef $minnum ;
@@ -106,11 +112,13 @@ SCAN_INPUT: foreach $input_file (@FILES) {
     open FILE, "< $input_file";
 
     # Parameter dependent settings
-    # Set log scale for precipitation
-    # Set lager scatter point size for cloud cover
+    # Set log scale for various parameters
     $xscale  = "";
+    @logscales =('PE','PE12','PE1','PE3','PE6','CH','VI') ;
+    $xscale="set logscale x" if grep /\b$partag\b/, @logscales ;
+
+    # Set lager scatter point size for cloud cover
     $ps_scat = 1 ;
-    if ( $partag eq "PE" ) { $xscale="set logscale x" ; } ;
     if ( $partag eq "NN" ) { $ps_scat=2 ; } ;
 
     SCAN_FILE: while (<FILE>) {
@@ -177,9 +185,8 @@ SCAN_INPUT: foreach $input_file (@FILES) {
 
         if ( $_ =~ /#COLUMN/ ) {
             $col_count++ ;
-
-            if ( scalar(@col_def_lt) < $col_count ) {
-                $col_def_lt[$col_count] = $col_count ;
+            unless ( exists($col_def_lt[$col_count]) ) {
+                $col_def_lt[$col_count]=$col_count ;
             } ;
 
 
@@ -293,6 +300,10 @@ SCAN_INPUT: foreach $input_file (@FILES) {
 #################################################################
 #################################################################
 sub plot_sign {
+
+print GP <<EOF;
+set xtics 0,$xticinc,$xticmax
+EOF
   
   if ( defined $minnum ) {
     print GP <<EOF;
@@ -383,7 +394,7 @@ EOF
 
     print GP <<EOF;
 set xdata time
-set format x "%HZ %d/%m"
+set format x "%d/%m\\n %HZ"
 EOF
 
     &plot_command ;
@@ -393,6 +404,10 @@ EOF
 #################################################################
 #################################################################
 sub gen_stat {
+
+print GP <<EOF;
+set xtics 0,$xticinc,$xticmax
+EOF
 
   if ( defined $minnum ) {
     print GP <<EOF;
@@ -419,7 +434,7 @@ sub plot_vert {
 
   if ( defined $minnum ) {
     print GP <<EOF;
-set yrange [10:1000] reverse
+set yrange [1000:10]
 set x2range [$minnum:$maxnum]
 set x2label "No cases"
 set x2tics $minnum,$ticnum,$maxnum

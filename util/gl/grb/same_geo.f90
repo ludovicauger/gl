@@ -12,6 +12,8 @@ SUBROUTINE same_geo(g1,g2,geo_diff,rot_diff)
     TYPE(geometry), INTENT(IN ) :: g1,g2
     LOGICAL,        INTENT(OUT) :: geo_diff,rot_diff
 
+    REAL(KIND=JPRB) :: eps = 1.e-6_jprb
+
     geo_diff = .FALSE.
     rot_diff = .FALSE.
 
@@ -32,22 +34,22 @@ SUBROUTINE same_geo(g1,g2,geo_diff,rot_diff)
       geo_diff = .TRUE.
     ENDIF
 
-    IF( ABS( g1%south - g2%south ) > 1.e-6_jprb .OR. &
-        ABS( g1%west  - g2%west  ) > 1.e-6_jprb .OR. &
-        ABS( g1%north - g2%north ) > 1.e-6_jprb .OR. &
-        ABS( g1%east  - g2%east  ) > 1.e-6_jprb      )THEN
+    IF( ABS( g1%south - g2%south ) > eps .OR. &
+        ABS( g1%west  - g2%west  ) > eps .OR. &
+        ABS( g1%north - g2%north ) > eps .OR. &
+        ABS( g1%east  - g2%east  ) > eps )THEN
       geo_diff = .TRUE.
     ENDIF
 
-    IF( ABS( g1%polon - g2%polon ) > 1.e-6_jprb .OR. &
-        ABS( g1%polat - g2%polat ) > 1.e-6_jprb      ) THEN
+    IF( ABS( g1%polon - g2%polon ) > eps .OR. &
+        ABS( g1%polat - g2%polat ) > eps      ) THEN
       geo_diff = .TRUE.
       rot_diff = .TRUE.
     ENDIF
 
-    IF( ABS( g1%projlat  - g2%projlat  ) > 1.e-6_jprb .OR. &
-        ABS( g1%projlat2 - g2%projlat2 ) > 1.e-6_jprb .OR. &
-        ABS( g1%projlon  - g2%projlon  ) > 1.e-6_jprb      ) THEN
+    IF( ABS( g1%projlat  - g2%projlat  ) > eps .OR. &
+        ABS( g1%projlat2 - g2%projlat2 ) > eps .OR. &
+        ABS( g1%projlon  - g2%projlon  ) > eps      ) THEN
       geo_diff = .TRUE.
       rot_diff = .TRUE.
     ENDIF

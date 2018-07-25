@@ -105,6 +105,8 @@ RSCAWLI = 35._JPRB
 RSCAWLO = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 
 !*          3.1.2   LIMIT FOR ASCAT AVERAGE MLE
+! NASCAWVC = 42 for 25 km product NASCAWVC = 82 for 12.5 km product, 
+! value can be set by the namelist  
 NASCAWVC    = 42
 
 !        3.1.3      READ NAMELIST NAMTHLIM

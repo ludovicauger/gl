@@ -1,17 +1,17 @@
 MODULE fa_and_grib
 
- ! 
+ !
  ! Handle translations between FA/LFI and GRIB
  !
  ! Ulf Andrae, SMHI, over many years
- ! 
+ !
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : trans,gribkey,clen,full_name_len,nctrans
  USE namelist_control, ONLY : user_trans,maxekey
 
  IMPLICIT NONE
- 
+
  CHARACTER(LEN=clen), PARAMETER :: &
                        dbz     = '(dBz)', &
                        sec     = '(s)', &
@@ -199,15 +199,19 @@ MODULE fa_and_grib
   trans_i_loc = -1
   IF ( full_name(1:4) == 'SFX.' .or. & 
        full_name(1:4) == 'S1D_' .or. &
-       full_name(1:4) == 'S01_' .or. &
-       full_name(1:4) == 'X001' ) THEN
+       full_name(1:4) == 'S01_' ) THEN
      issurfex = .TRUE.
      full_name_local = TRIM(full_name(5:))
-  ELSE
+  ELSEIF ( full_name(1:4) == 'X001' ) THEN
+     issurfex = .TRUE.
+     full_name_local = TRIM(full_name(5:))
+  ELSEIF ( full_name(1:3) == 'X00' ) THEN
+     issurfex = .TRUE.
      full_name_local = TRIM(full_name)
+  ELSE
      issurfex = .FALSE.
+     full_name_local = TRIM(full_name)
   ENDIF
-
 
   DO i=1,2
 
@@ -367,6 +371,17 @@ MODULE fa_and_grib
             EXIT 
         ENDIF
      ENDDO
+     IF (ii == -1 .AND. k%ttt == 105 ) THEN
+      DO i=istart,iend,order
+        IF (trans_tab(i)%tab == k%ggg .AND. &
+            trans_tab(i)%par == k%ppp .AND. &
+            trans_tab(i)%tri == k%tri .AND. &
+            trans_tab(i)%typ == k%ttt ) THEN
+            t = trans_tab(i)
+            RETURN
+        ENDIF
+      ENDDO
+     ENDIF
   ENDIF
 
   IF (ii == -1 ) THEN

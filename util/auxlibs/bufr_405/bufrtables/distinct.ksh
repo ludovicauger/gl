@@ -3,7 +3,6 @@
 set -e
 
 ./clean.sh
-p4 edit -t xtext links.sh
 cp links.sh links.sh.new
 
 set +e
@@ -13,7 +12,6 @@ do
   if [ $? -ne 0 ]
   then
     echo deleting $f
-    p4 delete $f
   fi
 done
 set -e
@@ -31,8 +29,6 @@ do
 				then
           cp $f $df
           chmod +w $df
-          p4 add $df
-          p4 delete $f
         fi
 		fi
 done
@@ -49,7 +45,6 @@ do
 				if [ ! -f $df ]
 				then
 						cp $f $df
-            p4 add $df
 				fi
 		fi
 done
@@ -60,8 +55,8 @@ do
 		t=`echo $f | awk 'BEGIN{FS="";}{print $1;}'`
 		df=${t}_`md5sum $f | awk '{print $1;}' `.distinct
 		rm -f $f
-		ln -s $df $f
-		echo ln -s $df $f >> links.sh
+		ln -sf $df $f
+		echo ln -sf $df $f >> links.sh
 done
 
 chmod +x links.sh

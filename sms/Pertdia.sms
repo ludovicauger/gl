@@ -1,0 +1,18 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Pertdia.sms:  Do all Pertdia computations in one go, using the multi-tasker
+%end
+
+if [ $MULTITASK = "yes" ] ; then
+ %ENVT% perl -S multi_task.pl -f 0 -t $LL -s $PERTDIA_BDINT $HM_LIB/scr/Pertdia
+else
+ %ENVT% %TASK% %ARGS%
+fi
+
+%include <end.h>
+
+%comment
+$Id$
+%end

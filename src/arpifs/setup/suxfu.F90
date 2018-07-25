@@ -233,7 +233,7 @@ LXMWINDCLS=LXMWINDCLS.AND.LXFU
 IF(LXXGST)THEN ! If we compute max gusts
   NXGSTTS=0_JPIM ! by default, next time step is not included in computation
   IF(NXGSTPERIOD<0)THEN ! if we use the Tn, Tx mechanism
-    NXGSTTS=1_JPIM ! next time step is included
+    NXGSTTS=2_JPIM ! next time step is included
   ENDIF
 ENDIF
 

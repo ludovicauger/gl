@@ -36,6 +36,9 @@ cp $FILE2 FILE2
 [ -s $FILE3 ] || { echo "FILE3=$FILE3 not found, abort!"; exit 1; }
 cp $FILE3 FILE3
 
+echo "Perturbed boundary file: $FILE2"
+echo "Unperturbed reference boundary file: $FILE3"
+
 ## If we have performed analysis ourselves, we don't want to loose it
 if [ "$ANAATMO" != "none" -o "$PERTATMO" != "none" ]; then
    eee=$( perl -e 'printf("%03d",shift)' $ENSMBR )
@@ -57,7 +60,11 @@ cp FILE1 FILE4
 if [ $PHYSICS = alaro ] ; then
    L_TKE=F
 else
+ if [ $( $BINDIR/domain_prop_grib_api -f -CHECK_FIELD S001TKE FILE1 ) -eq 1 ] ; then
    L_TKE=T
+ else
+   L_TKE=F
+ fi
 fi
 
 # Copy NH fields 
@@ -97,25 +104,6 @@ EOF
 export DR_HOOK_NOT_MPI=1
 
 $BINDIR/ADDPERT || exit 1
-
-# Calculate some diagnostics of the perturbation size
-cat > naminterp << EOF
-&naminterp
-READKEY%NAME='SNNNTEMPERATURE','SNNNHUMI.SPECIFI',
-             'SNNNWIND.U.PHYS','SNNNWIND.V.PHYS',
-             'SURFPRESSION',
-ISTOP=-$EZONE
-JSTOP=-$EZONE
-/
-EOF
-
-echo "Start check pertana perturbations for member $ENSMBR"
-echo " SLAFLAG=$SLAFLAG"
-echo " SLAFDIFF=$SLAFDIFF"
-echo " SLAFK=$SLAFK"
-$MPPGL $BINDIR/xtool -f -f1 FILE4 -f2 FILE1 -of SCREEN -s -n naminterp
-echo "End check pertana perturbations for member $ENSMBR"
-echo
 
 rm FILE1 FILE2 FILE3  #symbolic links or temporary copies
 

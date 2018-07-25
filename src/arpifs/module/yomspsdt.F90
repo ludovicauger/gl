@@ -14,6 +14,7 @@ SAVE
 !*    scheme (SPPT; a.k.a. stochastic physics)
 
 !     LSPSDT              .T. when spectral SDT scheme is used
+!     LSPG_SDT            .T. when SPG is used for pattern generation
 !     LCLIP_SPEC_SDT      .T. when spherical harmonics  coefficients are clipped
 !     LCLIP_GRID_SDT      .T. when the grid point field is clipped
 !     LWRITE_ARP          .T. to write ARP to GRIB file
@@ -33,6 +34,14 @@ SAVE
 !     NWAVES_TESTSPEC_SDT number of wave numbers with nonzero power in test spectrum
 !     NWN_TESTSPEC_SDT    wavenumbers with nonzero power in test spectrum
 !     XCLIP_RATIO_SDT     Relative amplitude at which the clipping takes place
+!
+!     SPGMU_SDT           Temporal correlation parameter of SPG
+!     SPGLAMBDA_SDT       Spatial correaltion parameter of SPG
+!     SPGSIGMA_SDT        Standard deviation parameter of SPG
+!     SPADTMIN_SDT        Variable to reduce the number of nsubsteps (it should be btw 0.01 and 0.25)
+!                         The bigger the faster, the smaller the more accurate is
+!     SPADTMAX_SDT        Variable to reduce the number of nsubsteps (it should be btw 1 and 3)
+!                         The bigger the faster, the smaller the more accurate is
 !
 !     LRDPATINIT_SDT       .T. read initial state of pattern from a grib file
 !     LWRPATTRUN_SDT       .T. write state of pattern at truncation time to grib file
@@ -69,7 +78,15 @@ REAL(KIND=JPRB)    :: XCLIP_RATIO_SDT
 REAL(KIND=JPRB)    :: XMEANRED_THICKNESS_SDT
 REAL(KIND=JPRB)    :: SDEVTOT_SDT
 
-LOGICAL            :: LSPSDT 
+REAL(KIND=JPRB)    :: SPGMU_SDT
+REAL(KIND=JPRB)    :: SPGLAMBDA_SDT
+REAL(KIND=JPRB)    :: SPGSIGMA_SDT
+REAL(KIND=JPRB)    :: SPGQ_SDT
+REAL(KIND=JPRB)    :: SPGADTMAX_SDT
+REAL(KIND=JPRB)    :: SPGADTMIN_SDT
+
+LOGICAL            :: LSPSDT
+LOGICAL            :: LSPG_SDT
 LOGICAL            :: LCLIP_SPEC_SDT
 LOGICAL            :: LCLIP_GRID_SDT
 LOGICAL            :: LWRITE_ARP
@@ -98,6 +115,9 @@ REAL(KIND=JPRB)    :: XPRESSBOT_ST0
 !     ------------------------------------------------------
 
 TYPE (SPECTRAL_ARP)    :: YSPSDT_AR1
+TYPE (SPECTRAL_ARP)    :: YSPSDT_AR1P1
+TYPE (SPECTRAL_ARP)    :: YSPSDT_AR1P2
+TYPE (SPECTRAL_ARP)    :: YSPSDT_AR1P3
 TYPE (GRIDPOINT_FIELD) :: YGPSDT
 
 REAL(KIND=JPRB)        :: XTAPER3, XTAPER2, XTAPER1, XTAPER0

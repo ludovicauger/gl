@@ -2,7 +2,7 @@ SUBROUTINE ASSIM_NATURE_ISBA_OI(YPROGRAM, KI,                     &
                                 PRRCL,    PRRSL,  PRRCN,   PRRSN, &
                                 PATMNEB,  PITM,   PEVAPTR, PEVAP, &
                                 PSNC,     PTSC,                   &
-                                PTS_O,    PT2M_O, PHU2M_O, PSWE,  &
+                                PTS_O,    PT2M_O, PHU2M_O,        &
                                 HTEST )
 
 ! ------------------------------------------------------------------------------------------
@@ -30,7 +30,8 @@ SUBROUTINE ASSIM_NATURE_ISBA_OI(YPROGRAM, KI,                     &
 USE MODD_TYPE_DATE_SURF,  ONLY : DATE_TIME
 USE MODD_CSTS,            ONLY : XDAY, XPI, XG, XRHOLW, XLVTT, NDAYSEC
 USE MODD_SURF_PAR,        ONLY : XUNDEF 
-USE MODD_ISBA_n,          ONLY : XTG,XWG,XWGI,XSAND,XCLAY,XZS,TSNOW,XRSMIN,XDG,XLAI,XVEG,TTIME
+USE MODD_ISBA_n,          ONLY : XTG,XWG,XWGI,XSAND,XCLAY,XZS,TSNOW,XRSMIN,XDG,XLAI,XVEG,TTIME,NPATCH,LCANOPY
+USE MODD_DIAG_ISBA_n,     ONLY : XT2M,XHU2M,XAVG_T2M,XAVG_HU2M
 USE MODD_ASSIM,           ONLY : LOBSWG,ITRAD,NPRINTLEV,NECHGU,RD1,RSCALDW,&
                                  RTHR_QC,SIGWGB,SIGWGO,SIGWGO_MAX,XAT2M_ISBA,&
                                  XAHU2M_ISBA,XAZON10M_ISBA,XAMER10M_ISBA
@@ -38,6 +39,11 @@ USE MODD_SURF_ATM_n,      ONLY : NR_NATURE,XNATURE
 USE MODD_SURF_ATM_GRID_n, ONLY : XLAT, XLON
 USE YOMHOOK,              ONLY : LHOOK,   DR_HOOK
 USE PARKIND1,             ONLY : JPRB
+#ifdef ARO
+ USE MODD_IO_SURF_ARO,    ONLY : MYPROC
+#else
+ USE MODD_SURFEX_MPI,     ONLY : MYPROC
+#endif
 
 USE MODI_ABOR1_SFX
 USE MODI_TRANS_CHAINE
@@ -60,7 +66,6 @@ REAL, DIMENSION(KI), INTENT(IN) :: PTSC
 REAL, DIMENSION(KI), INTENT(IN) :: PTS_O
 REAL, DIMENSION(KI), INTENT(IN) :: PT2M_O
 REAL, DIMENSION(KI), INTENT(IN) :: PHU2M_O
-REAL, DIMENSION(KI), INTENT(OUT):: PSWE
 CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
 
 !    Declarations of local variables
@@ -70,24 +75,27 @@ INTEGER                                  :: IYEAR                      ! current
 INTEGER                                  :: IMONTH                     ! current month (UTC)
 INTEGER                                  :: IDAY                       ! current day (UTC)
 INTEGER                                  :: NSSSSS                     ! current time since start of the run (s)
-
+INTEGER                                  :: IOBS_T2M
+INTEGER                                  :: IOBS_RH2M
 !
 ! Arrays for soil OI analysis
 !
  
 REAL, DIMENSION (KI) :: PWS, PWP, PTS, PTP, PTL, PLAI, PVEG, PRSMIN, PD2, PSAB, PARG,        &
                         PTSUN, PZENITH, PAZIMSOL, PTCLS, PHCLS, PRAIN, PSNOW,                &
-                        PWIND, PSWD, PSWS, PUCLS, PVCLS, PSNS,                               &
+                        PWIND, PSWD, PSWS, PUCLS, PVCLS, ZSNS,                               &
                         ZT2INC, ZH2INC, ZWS, ZWP, ZTL, ZTS, ZTP, ZTCLS, ZHCLS, ZUCLS,        &
                         ZVCLS, PSSTC, PWPINC1, PWPINC2, PWPINC3, PT2MBIAS, PH2MBIAS,         &
                         PALBF, PEMISF, PZ0F, PIVEG, PZ0H,                                    &
                         PTPC, PWSC, PWPC, ZEVAP, ZEVAPTR, PGELAT, PGELAM, PGEMU,             &
-                        ZWSINC, ZWPINC, ZSNS, ZTSINC, ZTPINC, ZTLINC,                        &
-                        PSM_O,  PSIG_SMO, PLSM_O, PWS_O,  ZWGINC ,                           &
-                        ZALT  
- 
+                        ZWSINC, ZWPINC, ZTSINC, ZTPINC, ZTLINC,               &
+                        PSM_O,  PSIG_SMO, PLSM_O, PWS_O,  ZWGINC
+
+INTEGER              :: JMYPROC
+CHARACTER(LEN=7)     :: CMYPROC 
+CHARACTER(LEN=2)     :: CPATCH 
 REAL,DIMENSION(KI)   :: PLON,  PLAT
-INTEGER              :: I,J,NPATCH,NLAYER
+INTEGER              :: JI,JPATCH,NLAYER
 INTEGER              :: INOBS   ! number of observations
 REAL                 :: ZTHRES
 REAL(KIND=JPRB)      :: ZHOOK_HANDLE
@@ -117,30 +125,6 @@ RSCALDW = REAL(NECHGU)/6.0
 !  half assimilation window in sec
 ITRAD   = NECHGU*1800
 
-NPATCH=1
-NLAYER=1
-PSAB(:)=XSAND(:,NPATCH)
-PARG(:)=XCLAY(:,NPATCH)
-ZALT(:)=XZS(:)
-
-PWS(:)=XWG(:,1,NPATCH)
-PWP(:)=XWG(:,2,NPATCH)
-PTS(:)=XTG(:,1,NPATCH)
-PTP(:)=XTG(:,2,NPATCH)
-PTL(:)=XWGI(:,2,NPATCH)
-PSNS(:)=TSNOW%WSNOW(:,NLAYER,NPATCH)
-PTCLS(:)=XAT2M_ISBA(:,NPATCH)
-PHCLS(:)=XAHU2M_ISBA(:,NPATCH)
-PUCLS(:)=XAZON10M_ISBA(:,NPATCH)
-PVCLS(:)=XAMER10M_ISBA(:,NPATCH)
-PRSMIN(:)=XRSMIN(:,NPATCH)
-PD2(:)=XDG(:,2,NPATCH)
-PLAI(:)=XLAI(:,NPATCH)
-PVEG(:)=XVEG(:,NPATCH)
-
-! Set PIVEG (SURFIND.VEG.DOMI) since it is not available
-PIVEG = 0.0
-
 !   Time initializations 
 !
 IYEAR  = TTIME%TDATE%YEAR
@@ -152,37 +136,30 @@ CALL TRANS_CHAINE(CMONTH,IMONTH,2)
 IDAT = IYEAR*10000. + IMONTH*100. + IDAY
 
 !
-! PRINT 
-!
-IF ( NPRINTLEV > 1 ) THEN
-  WRITE(*,*) 'value in PREP file => WG1       ',SUM(PWS)/KI
-  WRITE(*,*) 'value in PREP file => WG2       ',SUM(PWP)/KI
-  WRITE(*,*) 'value in PREP file => TG1       ',SUM(PTS)/KI
-  WRITE(*,*) 'value in PREP file => TG2       ',SUM(PTP)/KI
-  WRITE(*,*) 'value in PREP file => WGI2      ',SUM(PTL)/KI
-  WRITE(*,*) 'value in PREP file => WSNOW_VEG1',SUM(PSNS)/KI
-  WRITE(*,*) 'value in PREP file => LAI       ',SUM(PLAI)/KI
-  WRITE(*,*) 'value in PREP file => VEG       ',SUM(PVEG)/KI
-  WRITE(*,*) 'value in PREP file => RSMIN     ',SUM(PRSMIN)/KI
-  WRITE(*,*) 'value in PREP file => DATA_DG2  ',SUM(PD2)/KI
-  WRITE(*,*) 'value in PREP file => SAND      ',SUM(PSAB)/KI
-  WRITE(*,*) 'value in PREP file => CLAY      ',SUM(PARG)/KI
-  WRITE(*,*) 'value in PREP file => ZS        ',SUM(ZALT)/KI
-ENDIF
-!
 !
 !  Read ASCAT SM observations (in percent)
+!  Is processor dependenr and should be moved out of this routine.
 !
 
-
 INOBS = 0
+#ifdef ARO
+IF ( MYPROC > 0 ) THEN
+  JMYPROC=MYPROC
+ELSE
+  JMYPROC=1
+ENDIF
+#else
+JMYPROC=1
+#endif
+WRITE(CMYPROC(1:7),'(I7.7)') JMYPROC
+
 IF (LOBSWG) THEN
-  OPEN(UNIT=111,FILE='ASCAT_SM.DAT')
-  DO I=1,KI
-    READ(111,*) PSM_O(I),PSIG_SMO(I),PLSM_O(I)
-    IF (PLSM_O(I) < 1.0)          PSM_O(I) = 999.0 ! data rejection if not on land
-    IF (PSIG_SMO(I) > SIGWGO_MAX) PSM_O(I) = 999.0 ! data rejection of error too large
-    IF (PSM_O(I) /= 999.0) INOBS = INOBS + 1
+  OPEN(UNIT=111,FILE='ASCAT_SM_'//CMYPROC//'.DAT')
+  DO JI=1,KI
+    READ(111,*) PSM_O(JI),PSIG_SMO(JI),PLSM_O(JI)
+    IF (PLSM_O(JI) < 1.0)          PSM_O(JI) = 999.0 ! data rejection if not on land
+    IF (PSIG_SMO(JI) > SIGWGO_MAX) PSM_O(JI) = 999.0 ! data rejection of error too large
+    IF (PSM_O(JI) /= 999.0) INOBS = INOBS + 1
   ENDDO
   CLOSE(UNIT=111)
   IF ( NPRINTLEV > 0 ) WRITE(*,*) 'READ ASCAT SM OK'
@@ -194,103 +171,202 @@ ENDIF
 IF ( NPRINTLEV > 0 ) WRITE(*,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER INITIAL CHECKS  :: ',INOBS
 INOBS = 0
 
-! Perform bias correction of SM observations
-
-CALL OI_BC_SOIL_MOISTURE(KI,PSM_O,PSAB,PWS_O)
-
 !Set longitudes/latitudes
-DO I=1,KI
-  PLON(I)=XLON(NR_NATURE(I))
-  PLAT(I)=XLAT(NR_NATURE(I))
+DO JI=1,KI
+  PLON(JI)=XLON(NR_NATURE(JI))
+  PLAT(JI)=XLAT(NR_NATURE(JI))
 ENDDO
 
+PGELAT(:)   = PLAT(:)  
+PGELAM(:)   = PLON(:)  
+PGEMU(:)    = SIN(PLAT(:)*XPI/180.)
 
-! Screen-level innovations
+! Number of snow layers
+NLAYER=TSNOW%NLAYER
 
-ZT2INC(:) = PT2M_O(:) - PTCLS(:)
-ZH2INC(:) = PHU2M_O(:) - PHCLS(:)
-
-! Threshold for background check
-
-ZTHRES=RTHR_QC*SQRT(SIGWGO**2 + SIGWGB**2)
-
-! Superficial soil moisture innovations in (m3/m3)
-
-DO I=1,KI
-  IF (PWS_O(I) /= 999.0) THEN
-    ZWGINC(I) = PWS_O(I) - PWS(I)
-    IF (ABS(ZWGINC(I)) > ZTHRES) THEN 
-      ZWGINC(I) = 0.0 ! background check
-    ELSE
-      INOBS = INOBS + 1
-    ENDIF
+! First guess
+IF ( LCANOPY) THEN
+  PTCLS(:)=XAT2M_ISBA(:,1)
+  PHCLS(:)=XAHU2M_ISBA(:,1)
+  PUCLS(:)=XAZON10M_ISBA(:,1)
+  PVCLS(:)=XAMER10M_ISBA(:,1)
+ELSE
+  IF ( NPATCH > 2 ) THEN
+    CALL ABOR1_SFX('ABORT: NPATCH > 2 NEED TO DEFINE WHICH PATCH(ES) ARE REPRESENTATIVE FOR OBSERVED T2M')
   ELSE
-    ZWGINC(I) = 0.0
+    PTCLS(:)=XAT2M_ISBA(:,1)
+    WHERE(PTCLS(:)==XUNDEF)
+      PTCLS(:)=XAT2M_ISBA(:,2)
+    ENDWHERE
+    PHCLS(:)=XAHU2M_ISBA(:,1)
+    WHERE(PHCLS(:)==XUNDEF)
+      PHCLS(:)=XAHU2M_ISBA(:,2)
+    ENDWHERE
+    PUCLS(:)=XAZON10M_ISBA(:,1)
+    WHERE(PUCLS(:)==XUNDEF)
+      PUCLS(:)=XAZON10M_ISBA(:,2)
+    ENDWHERE
+    PVCLS(:)=XAMER10M_ISBA(:,1)
+    WHERE(PVCLS(:)==XUNDEF)
+      PVCLS(:)=XAMER10M_ISBA(:,2)
+    ENDWHERE
   ENDIF
-ENDDO
-IF ( NPRINTLEV > 0 ) WRITE(*,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
-
-IF ( NPRINTLEV > 0 ) THEN
-  WRITE(*,*) 'Mean T2m increments  ',SUM(ZT2INC)/KI
-  WRITE(*,*) 'Mean HU2m increments ',SUM(ZH2INC)/KI
 ENDIF
 
-! Interface (define arrays and perform unit conversions)
+! Screen-level innovations
+IOBS_T2M=0
+ZT2INC=0.
+DO JI=1,KI
+  IF ( PT2M_O(JI) .NE. 999. ) THEN
+    ZT2INC(JI) = PT2M_O(JI) - PTCLS(JI)
+    IOBS_T2M=IOBS_T2M+1
+  ENDIF
+ENDDO
+ZH2INC=0.
+IOBS_RH2M=0
+DO JI=1,KI
+  IF ( PHU2M_O(JI) .NE. 999. ) THEN
+    ZH2INC(JI) = PHU2M_O(JI) - MAX(0.,MIN(1.0,PHCLS(JI)))
+    IOBS_RH2M=IOBS_RH2M+1
+  ENDIF
+ENDDO
+JPATCH=1
+IF ( NPRINTLEV > 0 ) THEN
+  IF ( IOBS_T2M > 0 ) THEN
+    WRITE(*,*) 'Mean T2m increments ',SUM(ZT2INC,MASK=(PT2M_O.NE.999.))/IOBS_T2M,' Obs: ',IOBS_T2M,' patch=',JPATCH
+  ELSE
+    WRITE(*,*) 'No T2M observations'
+  ENDIF
+  IF ( IOBS_RH2M > 0 ) THEN
+    WRITE(*,*) 'Mean HU2m increments',SUM(ZH2INC,MASK=(PHU2M_O.NE.999.))/IOBS_RH2M,' Obs: ',IOBS_RH2M,'patch=',JPATCH
+  ELSE
+    WRITE(*,*) 'No RH2M observations'
+  ENDIF
+ENDIF
 
-PARG(:)     = PARG(:)*100.0
-PSAB(:)     = PSAB(:)*100.0
+! Loop patches
+DO JPATCH=1,NPATCH
 
-ZWS(:)      = PWS(:)*RD1*XRHOLW     ! conversion of m3/m3 -> mm
-ZWP(:)      = PWP(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
-ZTL(:)      = PTL(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
-ZTCLS(:)    = PTCLS(:)
-ZHCLS(:)    = PHCLS(:)
-ZUCLS(:)    = PUCLS(:)
-ZVCLS(:)    = PVCLS(:)
+  WRITE(CPATCH(1:2),'(I2.2)') JPATCH
 
-! SST not used in cacsts
-PSSTC(:)    = 0.
+  ! Set patch depending variables
+  PSAB(:)=XSAND(:,JPATCH)
+  PARG(:)=XCLAY(:,JPATCH)
 
-PWPINC1(:)  = XUNDEF
-PWPINC2(:)  = XUNDEF
-PWPINC3(:)  = XUNDEF
-PT2MBIAS(:) = XUNDEF
-PH2MBIAS(:) = XUNDEF
+  PWS(:)=XWG(:,1,JPATCH)
+  PWP(:)=XWG(:,2,JPATCH)
+  PTS(:)=XTG(:,1,JPATCH)
+  PTP(:)=XTG(:,2,JPATCH)
+  PTL(:)=XWGI(:,2,JPATCH)
+  ZSNS(:)=TSNOW%WSNOW(:,1,JPATCH) ! Only possibly used for relaxation valid for one layer
+  PRSMIN(:)=XRSMIN(:,JPATCH)
+  PD2(:)=XDG(:,2,JPATCH)
+  PLAI(:)=XLAI(:,JPATCH)
+  PVEG(:)=XVEG(:,JPATCH)
+
+  ! Set PIVEG (SURFIND.VEG.DOMI) since it is not available
+  PIVEG = 0.0
+
+  !
+  ! PRINT 
+  !
+  IF ( NPRINTLEV > 1 ) THEN
+    WRITE(*,*) 'value in PREP file => WG1       ',JPATCH,SUM(PWS)/KI
+    WRITE(*,*) 'value in PREP file => WG2       ',JPATCH,SUM(PWP)/KI
+    WRITE(*,*) 'value in PREP file => TG1       ',JPATCH,SUM(PTS)/KI
+    WRITE(*,*) 'value in PREP file => TG2       ',JPATCH,SUM(PTP)/KI
+    WRITE(*,*) 'value in PREP file => WGI2      ',JPATCH,SUM(PTL)/KI
+    WRITE(*,*) 'value in PREP file => WSNOW_VEG1',JPATCH,SUM(ZSNS)/KI
+    WRITE(*,*) 'value in PREP file => LAI       ',JPATCH,SUM(PLAI)/KI
+    WRITE(*,*) 'value in PREP file => VEG       ',JPATCH,SUM(PVEG)/KI
+    WRITE(*,*) 'value in PREP file => RSMIN     ',JPATCH,SUM(PRSMIN)/KI
+    WRITE(*,*) 'value in PREP file => DATA_DG2  ',JPATCH,SUM(PD2)/KI
+    WRITE(*,*) 'value in PREP file => SAND      ',JPATCH,SUM(PSAB)/KI
+    WRITE(*,*) 'value in PREP file => CLAY      ',JPATCH,SUM(PARG)/KI
+  ENDIF
+
+  ! ============================================
+  !         ASCAT SOIL MOISTURE
+  ! ============================================
+  ! Perform bias correction of SM observations
+  CALL OI_BC_SOIL_MOISTURE(KI,PSM_O,PSAB,PWS_O)
+
+  ZTHRES=RTHR_QC*SQRT(SIGWGO**2 + SIGWGB**2)
+  ! Superficial soil moisture innovations in (m3/m3)
+  DO JI=1,KI
+    IF (PWS_O(JI) /= 999.0) THEN
+      ZWGINC(JI) = PWS_O(JI) - PWS(JI)
+      IF (ABS(ZWGINC(JI)) > ZTHRES) THEN
+        ZWGINC(JI) = 0.0 ! background check
+      ELSE
+        INOBS = INOBS + 1
+      ENDIF
+    ELSE
+      ZWGINC(JI) = 0.0
+    ENDIF
+  ENDDO
+  IF ( NPRINTLEV > 0 ) WRITE(*,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS,' patch:',JPATCH
+  !=============================================
+
+  ! Interface (define arrays and perform unit conversions)
+
+  PARG(:)     = PARG(:)*100.0
+  PSAB(:)     = PSAB(:)*100.0
+
+  
+  ZWS(:)      = XUNDEF
+  WHERE(PWS(:)/=XUNDEF)
+    ZWS(:)      = PWS(:)*RD1*XRHOLW     ! conversion of m3/m3 -> mm
+  ENDWHERE
+  ZWP(:)      = XUNDEF
+  WHERE(PWP(:)/=XUNDEF)
+    ZWP(:)      = PWP(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
+  ENDWHERE
+  ZTL(:)      = XUNDEF
+  WHERE(PTL(:)/=XUNDEF)
+    ZTL(:)      = PTL(:)*PD2(:)*XRHOLW  ! conversion of m3/m3 -> mm
+  ENDWHERE
+  ZTCLS(:)    = PTCLS(:)
+  ZHCLS(:)    = PHCLS(:)
+  ZUCLS(:)    = PUCLS(:)
+  ZVCLS(:)    = PVCLS(:)
+
+  ! SST not used in cacsts
+  PSSTC(:)    = 0.
+
+  PWPINC1(:)  = XUNDEF
+  PWPINC2(:)  = XUNDEF
+  PWPINC3(:)  = XUNDEF
+  PT2MBIAS(:) = XUNDEF
+  PH2MBIAS(:) = XUNDEF
 
 
-! Sea-ice surface properties
+  ! Sea-ice surface properties
 
-PALBF(:)    = XUNDEF
-PEMISF(:)   = XUNDEF
-PZ0F(:)     = XUNDEF
-PZ0H(:)     = XUNDEF
+  PALBF(:)    = XUNDEF
+  PEMISF(:)   = XUNDEF
+  PZ0F(:)     = XUNDEF
+  PZ0H(:)     = XUNDEF
 
-! Climatological arrays set to missing values
+  ! Climatological arrays set to missing values
 
-PWSC(:)     =  XUNDEF
-PWPC(:)     =  XUNDEF
-PTPC(:)     =  XUNDEF
+  PWSC(:)     =  XUNDEF
+  PWPC(:)     =  XUNDEF
+  PTPC(:)     =  XUNDEF
  
-DO I=1,KI
-  PGELAT(I)   = PLAT(I) 
-  PGELAM(I)   = PLON(I) 
-  PGEMU(I)    = SIN(PLAT(I)*XPI/180.)
-ENDDO
+  PGELAT(:)   = PLAT(:) 
+  PGELAM(:)   = PLON(:) 
+  PGEMU(:)    = SIN(PLAT(:)*XPI/180.)
 
-ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
-ZEVAPTR(:) =  PEVAPTR(:)*XDAY 
-ZSNS(:)    =  PSNS(:)
+  ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
+  ZEVAPTR(:) =  PEVAPTR(:)*XDAY 
 
-DO I=1,KI
-  ZTS(I) = PTS(I)
-  ZTP(I) = PTP(I)
-ENDDO
+  ZTS(:)=PTS(:)
+  ZTP(:)=PTP(:)
 
-
-!  Soil analysis based on optimal interpolation
-
-write(*,*) 'PERFORMING OI SOIL ANALYSIS'
-CALL OI_CACSTS(KI,ZT2INC,ZH2INC,ZWGINC,PWS_O,                         &
+  !  Soil analysis based on optimal interpolation
+  write(*,*) 'PERFORMING OI SOIL ANALYSIS FOR PATCH ',JPATCH
+  CALL OI_CACSTS(KI,ZT2INC,ZH2INC,ZWGINC,PWS_O,                       &
                IDAT,NSSSSS,                                           &
                ZTP,ZWP,ZTL,ZSNS,ZTS,ZWS,                              &
                ZTCLS,ZHCLS,ZUCLS,ZVCLS,PSSTC,PWPINC1,PWPINC2,PWPINC3, &
@@ -301,55 +377,65 @@ CALL OI_CACSTS(KI,ZT2INC,ZH2INC,ZWGINC,PWS_O,                         &
                PTSC,PTPC,PWSC,PWPC,PSNC,                              &
                PGELAT,PGELAM,PGEMU)  
 
-! Update snow
-PSWE=ZSNS
+  !  Perform soil moisture analyses
+  ZWSINC(:) = 0.0
+  ZWPINC(:) = 0.0
+  ZTLINC(:) = 0.0
+  WHERE(PWS(:)/=XUNDEF)
+     ZWSINC(:) = ZWS(:) - PWS(:)*(RD1*XRHOLW)    
+     PWS(:)    = ZWS(:)/(RD1*XRHOLW)
+  ENDWHERE
+  WHERE(PWP(:)/=XUNDEF)
+     ZWPINC(:) = ZWP(:) - PWP(:)*(PD2(:)*XRHOLW) 
+     PWP(:)    = ZWP(:)/(PD2(:)*XRHOLW)
+  ENDWHERE
+  WHERE(PTL(:)/=XUNDEF)
+     ZTLINC(:) = ZTL(:) - PTL(:)*(PD2(:)*XRHOLW) 
+     PTL(:)    = ZTL(:)/(PD2(:)*XRHOLW)
+  ENDWHERE
 
-
-!  Perform soil moiture analyses
-
-ZWSINC(:) = 0.0
-ZWPINC(:) = 0.0
-ZTLINC(:) = 0.0
-
-ZWSINC(:) = ZWS(:) - PWS(:)*(RD1*XRHOLW)    
-ZWPINC(:) = ZWP(:) - PWP(:)*(PD2(:)*XRHOLW) 
-ZTLINC(:) = ZTL(:) - PTL(:)*(PD2(:)*XRHOLW) 
-
-PWS(:)  = ZWS(:)/(RD1*XRHOLW)
-PWP(:)  = ZWP(:)/(PD2(:)*XRHOLW)
-PTL(:)  = ZTL(:)/(PD2(:)*XRHOLW)
-
-!  Perform temperature analyses
-
-
-ZTSINC(:) = 0.0
-ZTPINC(:) = 0.0
-
-ZTSINC(:) = ZTS(:) - PTS(:)
-ZTPINC(:) = ZTP(:) - PTP(:)
-
-PTS(:)    = ZTS(:)
-PTP(:)    = ZTP(:)
+  !  Perform temperature analyses
+  ZTSINC(:) = 0.0
+  ZTPINC(:) = 0.0
+  ZTSINC(:) = ZTS(:) - PTS(:)
+  ZTPINC(:) = ZTP(:) - PTP(:)
+  PTS(:)    = ZTS(:)
+  PTP(:)    = ZTP(:)
 
 
 
-! PRINT statistics of the soil analysis
+  ! PRINT statistics of the soil analysis
 
-WRITE(*,*) '---------------------------------------------------------------'
-WRITE(*,*) 'Mean WS increments over NATURE ',SUM(ZWSINC)/KI
-WRITE(*,*) 'Mean WP increments over NATURE ',SUM(ZWPINC)/KI
-WRITE(*,*) 'Mean TS increments over NATURE ',SUM(ZTSINC)/KI
-WRITE(*,*) 'Mean TP increments over NATURE ',SUM(ZTPINC)/KI
-WRITE(*,*) 'Mean TL increments over NATURE ',SUM(ZTLINC)/KI
-WRITE(*,*) '---------------------------------------------------------------'
+  WRITE(*,*) '---------------------------------------------------------------'
+  WRITE(*,*) 'Mean WS increments over NATURE ',JPATCH,SUM(ZWSINC)/KI
+  WRITE(*,*) 'Mean WP increments over NATURE ',JPATCH,SUM(ZWPINC)/KI
+  WRITE(*,*) 'Mean TS increments over NATURE ',JPATCH,SUM(ZTSINC)/KI
+  WRITE(*,*) 'Mean TP increments over NATURE ',JPATCH,SUM(ZTPINC)/KI
+  WRITE(*,*) 'Mean TL increments over NATURE ',JPATCH,SUM(ZTLINC)/KI
+  WRITE(*,*) '---------------------------------------------------------------'
 
-! Update modified variables
-XWG(:,1,NPATCH)=PWS(:)
-XWG(:,2,NPATCH)=PWP(:)
-XTG(:,1,NPATCH)=PTS(:)
-XTG(:,2,NPATCH)=PTP(:)
-XWGI(:,2,NPATCH)=PTL(:)
-
+  ! Update modified variables
+  XWG(:,1,JPATCH)=PWS(:)
+  XWG(:,2,JPATCH)=PWP(:)
+  XTG(:,1,JPATCH)=PTS(:)
+  XTG(:,2,JPATCH)=PTP(:)
+  XWGI(:,2,JPATCH)=PTL(:)
+  ! Add diagnostic variables
+  WHERE ( PT2M_O(:) .NE. 999. ) 
+    XT2M(:,JPATCH)  = PT2M_O(:)
+  ENDWHERE
+  WHERE ( PHU2M_O(:) .NE. 999. )
+    XHU2M(:,JPATCH) = PHU2M_O(:)
+  ENDWHERE
+  IF(JPATCH==1)THEN
+    WHERE ( PT2M_O(:) .NE. 999. )
+      XAVG_T2M(:)  = PT2M_O(:)
+    ENDWHERE
+    WHERE ( PHU2M_O(:) .NE. 999. )
+      XAVG_HU2M(:) = PHU2M_O(:)
+    ENDWHERE
+  ENDIF
+ENDDO
 !
 ! -------------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ASSIM_NATURE_ISBA_OI',1,ZHOOK_HANDLE)

@@ -109,7 +109,7 @@ FUNCTION VerifDate(kdate)
   IF (JulianDate(1) == 9999) THEN
     VerifDate = .FALSE.
   ELSE
-    idate = kdate(1)*100000000+kdate(2)*1000000+kdate(3)*10000+kdate(4)*100 + kdate(5)
+    idate = kdate(1)*100000000_JPIB+kdate(2)*1000000_JPIB+kdate(3)*10000_JPIB+kdate(4)*100_JPIB+kdate(5)
     IF ((idate < IDATDEB).OR.(idate > IDATFIN) .OR. ((idate == IDATFIN).AND.(kdate(6) > 0))) VerifDate = .FALSE.
   ENDIF
 
@@ -1186,6 +1186,10 @@ if ((satid ==  57) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8031
 end if
+if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8056
+end if
 if ((satid == 171) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8010
@@ -1346,6 +1350,11 @@ if ((sensor == 21) .and. (satid ==  57) .and. (obstype ==  7) .and. (codetype ==
   reportype = 4016
   satinst   =  207
 end if
+if ((sensor == 21) .and. (satid ==  70) .and. (obstype ==  7) .and. (codetype == 210)) then 
+  groupid   =    5
+  reportype = 4023
+  satinst   =  207
+end if
 if ((sensor == 22) .and. (satid == 257) .and. (obstype ==  7) .and. (codetype == 210)) then 
   groupid   =    5
   reportype = 4011
@@ -1392,6 +1401,26 @@ if ((obstype ==  1) .and. (codetype == 110)) then
   groupid   =    17
   reportype = 16012
 endif
+if ((obstype ==  1) .and. (codetype == 170)) then
+  groupid   =    17
+  reportype = 16076
+endif
+if ((obstype ==  1) .and. (codetype == 172)) then
+  groupid   =    17
+  reportype = 16076
+endif
+if ((obstype ==  1) .and. (codetype == 176)) then
+  groupid   =    17
+  reportype = 16076
+endif
+if ((obstype ==  1) .and. (codetype == 178)) then
+  groupid   =    17
+  reportype = 16076
+endif
+if ((obstype ==  1) .and. (codetype == 182)) then
+  groupid   =    17
+  reportype = 16074
+endif
 
 if ((obstype ==  2) .and. (codetype == 141)) then
   groupid   =    17
@@ -1405,6 +1434,22 @@ if ((obstype ==  2) .and. (codetype == 145)) then
   groupid   =    17
   reportype = 16030
 endif
+if ((obstype ==  2) .and. (codetype == 146)) then
+  groupid   =    17
+  reportype = 16082
+endif
+if ((obstype ==  2) .and. (codetype == 147)) then
+  groupid   =    17
+  reportype = 16082
+endif
+if ((obstype ==  2) .and. (codetype == 148)) then
+  groupid   =    17
+  reportype = 16066
+endif
+if ((obstype ==  2) .and. (codetype == 149)) then
+  groupid   =    17
+  reportype = 16067
+endif
 
 if ((obstype ==  4) .and. (codetype ==  63)) then
   groupid   =    17
@@ -1417,6 +1462,14 @@ endif
 if ((obstype ==  4) .and. (codetype == 165)) then
   groupid   =    17
   reportype = 16005
+endif
+if ((obstype ==  4) .and. (codetype == 188)) then
+  groupid   =    17
+  reportype = 16083
+endif
+if ((obstype ==  4) .and. (codetype == 189)) then
+  groupid   =    17
+  reportype = 16084
 endif
 
 if ((obstype ==  5) .and. (codetype ==  36)) then
@@ -1435,6 +1488,14 @@ if ((obstype ==  5) .and. (codetype ==  35)) then
   groupid   =    17
   reportype = 16022
 endif
+if ((obstype ==  5) .and. (codetype ==  109)) then
+  groupid   =    17
+  reportype = 16045
+endif
+if ((obstype ==  5) .and. (codetype ==  111)) then
+  groupid   =    17
+  reportype = 16046
+endif
 
 if ((obstype ==  6) .and. (codetype ==  32)) then
   groupid   =    17
@@ -1447,6 +1508,14 @@ endif
 if ((obstype ==  6) .and. (codetype ==  34)) then
   groupid   =    17
   reportype = 16016
+endif
+if ((obstype ==  6) .and. (codetype ==  112)) then
+  groupid   =    17
+  reportype = 16068
+endif
+if ((obstype ==  6) .and. (codetype ==  113)) then
+  groupid   =    17
+  reportype = 16069
 endif
 if ((obstype ==  6) .and. (codetype == 134)) then
   groupid   =    17

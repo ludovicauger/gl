@@ -59,7 +59,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIM   , ONLY : NPROMA, NGPBLKS 
 USE YOMDIMV  , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LSPRT, NSTOP
+USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TDT
 USE YOMGEM   , ONLY : NGPTOT   
 USE YOMGC    , ONLY : YRGSGEOM
 USE YOMGMV   , ONLY : GMV, GMVS, GMVT1, GMVT1S, YT0, YT1
@@ -85,7 +87,7 @@ LOGICAL         , INTENT(IN) :: LD_TST_GPGFL
 
 !    -------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IST
+INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IST,JL,JLEV
 INTEGER(KIND=JPIM) :: JGFL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -200,7 +202,6 @@ CALL GSTATS(1044,1)
 
 !    -------------------------------------------------------------------
 !*    7. NORM LOCALIZATION
-!    -------------------------------------------------------------------
 
 IF(CDCONF(5:5) == 'L')THEN
   ICSTA=1
@@ -210,6 +211,7 @@ IF(CDCONF(5:5) == 'L')THEN
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
+
     CALL LCNORGGAD (ICSTA,ICEND,&
      & YRGSGEOM(IBL)%GELAM,YRGSGEOM(IBL)%GELAT,YRGSGEOM(IBL)%GM,&
      & GMV(:,:,YT0%MU,IBL) ,GMV(:,:,YT0%MV,IBL) ,GMV(:,:,YT0%MT,IBL),&

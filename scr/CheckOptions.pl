@@ -26,18 +26,25 @@ foreach $var ( qw/ HM_LIB
                    ANAATMO ANASURF
                    FCINT BDINT
                    HOST_MODEL HOST_SURFEX
-                   NOUTERLOOP ILRES DOMAIN
+                   SURFEX_LAKES
+                   DOMAIN ILRES NOUTERLOOP
                    TFLAG SCHEDULER
                    f_JBCV f_JBBAL
                    VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSINIPERT
-                   TESTBED_LIST
-                   HWRITUPTIMES SWRITUPTIMES
+                   TESTBED_LIST HYBRID LETKF_3DSCREEN
+                   HWRITUPTIMES SWRITUPTIMES VERITIMES
                    SURFEX_SEA_ICE
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
-                   SURFEX_DUMP_STATE_STEPS
+                   SFXFULLTIMES
                    HH_LIST LL_LIST
+                   ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
+                   PGD_DATA_PATH E923_DATA_PATH LDB_VERSION
+                   ECOCLIMAP_PARAM_VERSION ECOCLIMAP_VERSION
+                   BDSTRATEGY
+                   FREQ_RESET_GUST
+                   ARCHIVE_FORMAT MAKEGRIB_VERSION CONVERTFA
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -131,11 +138,15 @@ $ENV{FCINT} = $FCINT;
 #
 # Check IFS LBCs
 #
-$dtg = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
+$dtg = $ENV{DTG};
 $playfile = $ENV{PLAYFILE} or $playfile="harmonie";
 if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs")  && ($dtg lt 2011111512) &&
 ($playfile eq "harmonie")) {
-  $error .= "ERROR: BDINT must >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
+  $error .= "ERROR: BDINT must be >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
+};
+
+if ( ($BDINT lt 3) && ($BDSTRATEGY eq "eps_ec") ) {
+  $error .= "ERROR: BDINT must be >= 3 for BDSTRATEGY=$BDSTRATEGY \n       Please change value of BDINT in sms/config_exp.h\n\n";
 };
 
 #
@@ -183,6 +194,14 @@ if ( $SURFEX_SEA_ICE eq "sice" && $HOST_MODEL ne "ifs" ) {
   $error .= " SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs!\n";
 };
 
+# Running with FLake has some caveats
+if ( $SURFEX_LAKES eq "FLAKE" &&
+     ( $ECOCLIMAP_VERSION ne "2.2.1"  || 
+       $ECOCLIMAP_PARAM_VERSION ne "40h1.2"  || 
+       $LDB_VERSION ne "1.1"  ) ) {
+  $error .= " SURFEX_LAKES=$SURFEX_LAKES requires ECOCLIMAP_VERSION=2.2.1, ECOCLIMAP_PARAM_VERSION=40h1.2 and LDB_VERSION=1.1 \n";
+};
+
 #
 # Check DFI
 #
@@ -211,7 +230,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
 
  $bdcycle = &get_bdcycle ;
 
- if ( $ANAATMO =~ /VAR/ ) {
+ if ( $ANAATMO =~ /VAR/ || $ANAATMO eq "LETKF" ) {
    if ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error .= " No JB statistics for this DOMAIN=$DOMAIN\n";
       $error .= " Please set f_JBCV and f_JBBAL\n";
@@ -231,7 +250,10 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
        $error .= " 4D-Var only works for FCINT>=1 at the moment\n";
    }
  }
-
+ 
+ if ( $HYBRID eq 'yes' && $LETKF_3DSCREEN eq "no" ) {
+   $error .= " 3DVAR/LETKF hybrid only works with LETKF_3DSCREEN = yes \n";
+ } 
 
  #
  # Check surface assimilation options
@@ -284,7 +306,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
   # Check HWRITUPTIMES
   my $found = 0;
   my $fac = $FCINT ;
-  if ( $TFLAG eq "min" ) { $fac = $FCINT * 3600 / $TSTEP ; }
+  if ( $TFLAG eq "min" ) { $fac = $FCINT * 60 ; }
   for my $ll ( split(':',&gen_list($HWRITUPTIMES)) ) {
     if ( $ll == $fac ) { $found = 1; last; }
   }
@@ -314,7 +336,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
 }# End check SIMULATION_TYPE
 
 #
-# Check verification options
+# Check verification (extraction) options
 #
 
 if ( $VERIFY eq yes ) {
@@ -327,6 +349,16 @@ if ( $VERIFY eq yes ) {
       $error .= " VOBSDIR should not be none when OBSEXTR is $OBSEXTR \n";
  }
 
+}
+
+if ( $TFLAG eq 'min' ) {
+  
+ for my $ll ( split(':',&gen_list($VERITIMES)) ) {
+   unless ( $ll % 60 == 0 ) {
+     $error .="Sub hourly verification extraction not implemented for VERITIMES=$VERITIMES\n";
+     last ;
+   } 
+ }
 }
 
 
@@ -392,6 +424,20 @@ if ( $ANAATMO eq "4DVAR" ){
 }
 
 #
+# Check ARCHIVE_FORMAT consistency
+#
+
+if ( $CONVERTFA eq "yes" ) {
+ if ( $ARCHIVE_FORMAT eq "GRIB2" && $MAKEGRIB_VERSION ne "grib_api" ){
+  $error .= "MAKEGRIB_VERSION=$MAKEGRIB_VERSION does not work with ARCHIVE_FORMAT=$ARCHIVE_FORMAT, use MAKEGRIB_VERSION=grib_api instead\n";
+ }
+
+ if ( $ARCHIVE_FORMAT eq "nc" && $SIMULATION_TYPE ne "climate" ){
+  $error .= "ARCHIVE_FORMAT=$ARCHIVE_FORMAT does not work with SIMULATION_TYPE=$SIMULATION_TYPE\n";
+ }
+}
+
+#
 # 9.Error exit
 # ------------
 
@@ -399,6 +445,14 @@ die "\n$error\n Check hirlam.org for further information. \n\n" if $error;
 
 
 if ( not $dry and $ensmbr < 0 ) {
+
+  # Define TASK_LIMIT if not set
+  $task_limit = $ENV{TASK_LIMIT} or $task_limit = -1 ;
+  print CU "export TASK_LIMIT=$task_limit\n";
+  # Let TASK_LIMIT replace SMSTASKMAX if not set and scheduler is mSMS
+  if ( $SCHEDULER eq MSMS and not $ENV{SMSTASKMAX} and $task_limit > 0 ) {
+   print CU "export SMSTASKMAX=$task_limit\n";
+  }
 
   # Put levels together with domain information
   $domain_props{'NLEV'}=$NLEV;
@@ -422,6 +476,14 @@ if ( not $dry and $ensmbr < 0 ) {
   # Check LMPOFF
   unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; }
 
+  # NXGUSTPERIOD
+  if ( $FREQ_RESET_GUST == -1 ) {
+   $nxgp = -1 ;
+  } else {
+   $nxgp = $FREQ_RESET_GUST * 3600 ;
+  }
+  print CU "export NXGSTPERIOD=$nxgp\n";
+
   # Model
   print CU "export MODEL=\${MODEL-MASTERODB}\n";
 
@@ -437,19 +499,6 @@ if ( not $dry and $ensmbr < 0 ) {
   }
   print CU "export LL\n";
 
-  #
-  # Overwrite LL if we are within the warmup period
-  #
-  $warmup = $ENV{WARMUP_PERIOD} or $warmup = 0 ; 
-  $dtg    = $ENV{DTGBEG} or $dtg = $ENV{DTG} ;
-  if ( $warmup > 0 ) {
-    $warmup *= 24;
-    chomp($dew = qx(mandtg $dtg + $warmup));
-    print CU "if [ \$DTG -lt $dew ]; then\n";   
-    print CU "   LL=\$FCINT\n";
-    print CU "fi\n";
-  }
-
   # Set number of testbed cases
   $TESTBED_LIST =~ s/( ){1,}/ /g ;
   @tmp = split(' ',$TESTBED_LIST)  ;
@@ -462,6 +511,14 @@ if ( not $dry and $ensmbr < 0 ) {
   print CU ". \$HM_LIB/sms/config_mbr\$ENSMBR.h\n";
   print CU "  fi\n";
   print CU "fi\n";
+
+  # Update progress meter name
+  if ( $TFLAG eq "min" ) { 
+   $METER_UNIT = "hhmm" ; 
+  } else { 
+   $METER_UNIT = "hh" ; 
+  }
+  print CU "export METER_UNIT=$METER_UNIT\n";
 
   close CU;
 

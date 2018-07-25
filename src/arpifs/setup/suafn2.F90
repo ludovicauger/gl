@@ -91,6 +91,7 @@ SUBROUTINE SUAFN2
 !      R. El Khatib 15-Mar-2013 Enable CUF post-processing in NFPOS=2
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !      R. El Khatib 09-Aug-2013 Bugfix
+!      M. Derkova 13-04-16 bugfix for FP on isothermic levs after REK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

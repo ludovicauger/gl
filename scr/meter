@@ -1,0 +1,88 @@
+#!/bin/sh
+set -e
+#|====================================================================|#
+#|                                                                    |#
+#|  script:                                                           |#
+#|           smsmeter                                                 |#
+#|  purpose:                                                          |#
+#|           send an sms-meter-event                                  |#
+#|  method:                                                           |#
+#|           echo the value of the meter to the file with             |#
+#|           name SMSNAME=METERNAME (where SMSNAME is in the          |#
+#|           environment; and in it, / is replaced by %)              |#
+#|           The file is saved in SMSHOME on SMSNODE, if              |#
+#|           necessary by rcp from the current host SMSHOST           |#
+#|           Require write permission in cwd                          |#
+#|  variables:                                                        |#
+#|           $1=meter name, $2=meter value                            |#
+#|           [$3=meter start, $4=meter end] (optional)                |#
+#|  environment variables:                                            |#
+#|           SMSNAME, SMSNODE, SMSHOST, SMSHOME                       |#
+#|  author:                                                           |#
+#|           Gerard Cats, KNMI, 1 November 2001                       |#
+#|  changes:                                                          |#
+#|           Ole Vignes, met.no, 30 September 2009                    |#
+#|           added optional arguments start,end                       |#
+#|                                                                    |#
+#|====================================================================|#
+
+# check environment
+if [ "$SCHEDULER" != "ECFLOW" ]; then 
+smsname=${SMSNAME?}
+smsnode=${SMSNODE?}
+smshost=${SMSHOST?}
+smshome=${SMSHOME?}
+smshome=${SMSFLAGDIRH1:-${SMSFLAGDIR:-$smshome}}
+fi
+
+# check command line arguments
+trap 'echo illegal command line arguments, usage: $0 name integer_value >&2; exit' 0
+[ $# -ge 2 ]
+meter=$1
+perl -e 'exit ("'$2'" !~ /^[+-]?[0-9]+$/)'
+value="$2 $3 $4"
+
+if [ "$SCHEDULER" = "ECFLOW" ]; then
+    value="$2"
+    ecflow_client --meter=$meter $value
+    trap - 0
+    exit
+elif [ "$mSMS_SIGNAL_TRANSPORT" = "http" ]; then
+    # http transport?
+    msms_client -p $SMSNAME -m $meter -v "$value" || exit
+    trap - 0
+    exit
+fi
+
+# file name
+file=`echo $SMSNAME | sed 's/\//%/g'`
+file="$file=$meter"
+
+trap 'echo could not create $file on $SMSNODE >&2; exit' 0
+# if on smsnode
+if [ "$SMSNODE" = "$SMSHOST" ]; then
+   echo $value > $smshome/$file
+elif [ -w ${smshome-/} ]; then
+# if using shared filesystem
+  trap 'echo could not create $file >&2; exit' 0
+  set -x
+  rm -f $smshome/$file || true
+  echo $value > $smshome/$file  
+# if on different host
+else
+   tmp=$file$$
+   echo $value > $tmp; ${RCP-rcp} $tmp $smsnode:$smshome/$file
+   rm $tmp
+fi
+trap 0
+# ----------------------------------------------------rcs stuff
+# $Revision: 3757 $, checked in by $Author: GerardCats $ at $Date: 2004-04-13 07:05:55 +0000 (Tue, 13 Apr 2004) $
+# $Log$
+# Revision 1.3  2004/04/13 07:05:55  GerardCats
+# (HIRLAM version 6.2.5)
+# echo -n echoes -n and still gives a "\n" on IBM
+#
+# Revision 1.2  2003/06/23 06:59:01  GerardCats
+# (HIRLAM version 6.1.2)
+# Swap SMSNODE and SMSHOST
+#

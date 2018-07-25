@@ -75,7 +75,8 @@ USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,           
                                 XAVG_SWDC, XAVG_SWUC, XAVG_LWDC, XAVG_LWUC,      &
                                 XAVG_FMUC, XAVG_FMVC, XAVG_TS, XAVG_TSRAD,       &
                                 XAVG_HU2M_MIN, XAVG_HU2M_MAX, XWIND10M,          &
-                                XAVG_WIND10M, XAVG_WIND10M_MAX, XAVG_SFCO2  
+                                XAVG_WIND10M, XAVG_WIND10M_MAX, XAVG_SFCO2,      &
+                                XT2M_MIN, XT2M_MAX
 !
 USE MODD_DIAG_EVAP_ISBA_n, ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC, LRESET_BUDGETC,&
                                   LWATER_BUDGET,                                   &
@@ -1200,6 +1201,8 @@ IF (N2M>=1) THEN
   ALLOCATE(XZON10M (KLU,NPATCH))
   ALLOCATE(XMER10M (KLU,NPATCH))
   ALLOCATE(XWIND10M(KLU,NPATCH))
+  ALLOCATE(XT2M_MIN(KLU,NPATCH))
+  ALLOCATE(XT2M_MAX(KLU,NPATCH))
   !
   XRI      = XUNDEF
   XT2M     = XUNDEF
@@ -1208,6 +1211,8 @@ IF (N2M>=1) THEN
   XZON10M  = XUNDEF
   XMER10M  = XUNDEF
   XWIND10M = XUNDEF
+  XT2M_MIN = XUNDEF
+  XT2M_MAX = 0.0
 ELSE
   ALLOCATE(XAVG_RI           (0))
   ALLOCATE(XAVG_T2M          (0))
@@ -1229,6 +1234,8 @@ ELSE
   ALLOCATE(XZON10M (0,0))
   ALLOCATE(XMER10M (0,0))
   ALLOCATE(XWIND10M(0,0))
+  ALLOCATE(XT2M_MIN(0,0))
+  ALLOCATE(XT2M_MAX(0,0))
 END IF
 !
 !* miscellaneous surface fields

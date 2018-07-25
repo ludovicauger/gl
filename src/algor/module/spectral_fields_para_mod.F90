@@ -45,7 +45,7 @@ END INTERFACE
 CONTAINS
 ! ------------------------------------------------------------------
 
-REAL(KIND=JPRB) FUNCTION dot_product_spec(ydsp1,ydsp2,ldweight)
+REAL(KIND=JPRB) FUNCTION dot_product_spec(ydsp1,ydsp2,ldweight,ldnorm)
 
 !   Purpose.
 !   --------
@@ -68,11 +68,14 @@ IMPLICIT NONE
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydsp1, ydsp2
 LOGICAL, OPTIONAL, INTENT(IN)    :: ldweight
+LOGICAL, OPTIONAL, INTENT(IN)    :: ldnorm
 
 INTEGER(KIND=JPIM) :: ii,jb,jl,il,ifldl,ifldg,inumlev(NPRTRV),jj
+
 REAL(KIND=JPRB), ALLOCATABLE :: zbufl(:),zbufg(:),zprod3(:)
 REAL(KIND=JPRB) :: zprod2, zzprod
 LOGICAL :: llweight
+LOGICAL :: llnorm
 
 ! ------------------------------------------------------------------
 
@@ -86,23 +89,53 @@ ELSE
   llweight=.FALSE.
 ENDIF
 
+IF (PRESENT(ldnorm)) THEN
+  llnorm=ldnorm
+ELSE
+  llnorm=.FALSE.
+ENDIF
+
 !yt IF (ydsp1.NEQV.ydsp2) CALL ABOR1('Spectral fields are not compatible')
 IF ((ydsp1%nsmax/=ydsp2%nsmax).OR.((ydsp1%nmsmax/=ydsp2%nmsmax).AND.LELAM)) &
     & CALL ABOR1('Scalar product requires fields at the same resolution')
 
-ifldl=ydsp1%nflevl
+ifldl=0
+if (ydsp1%ns3d>0) ifldl=ydsp1%nflevl
 IF (ydsp1%ns2d>0) ifldl=ifldl+1
+IF (ifldl==0) WRITE(NULOUT,*) & 
+ &'SPECTRAL_FIELDS_PARA_MOD:dot_product_spec:ifldl=0'
+IF (ifldl==0)  & 
+  CALL ABOR1('Wrong parallelization strategy, ifldl=0')
+WRITE(NULOUT,*) &
+ & 'SPECTRAL_FIELDS_PARA_MOD:dot_product_spec:ifldl', ifldl, &
+ & ydsp1%ns3d, ydsp1%ns2g, NPRTRV, llnorm
+
 ALLOCATE(zbufl(ifldl))
-ifldg=ydsp1%nflevg
+ifldg=0
+if (ydsp1%ns3d>0) ifldg=ydsp1%nflevg
 IF (ydsp1%ns2g>0) ifldg=ifldg+1
 ALLOCATE(zbufg(ifldg))
-ALLOCATE(zprod3(ydsp1%nflevg))
-inumlev(:)=ydsp1%numll(:)
+IF (ydsp1%ns3d>0) THEN
+ ALLOCATE(zprod3(ydsp1%nflevg))
+ELSE
+ ALLOCATE(zprod3(1))
+ENDIF
+inumlev(:)=0
+if (ydsp1%ns3d>0) inumlev(:)=ydsp1%numll(:)
 WHERE (ydsp1%ns2l(:)>0) inumlev(:)=inumlev(:)+1
 
 ! Scalar product by level
 ! -----------------------
-CALL dot_prod_waves(ydsp1,ydsp2,zbufl,llweight)
+CALL dot_prod_waves(ydsp1,ydsp2,zbufl,llweight,llnorm)
+
+DO ii = 1, ifldl
+  IF ((zbufl(ii)<0).AND.llnorm) &
+  & WRITE(NULOUT,*) 'DOT_PRODUCT_WAVES NEGATIVE', ii, zbufl(ii)
+ENDDO
+
+if(llnorm) WRITE(NULOUT,*) zbufl 
+
+ 
 
 ! Gather values for all levels
 ! ----------------------------
@@ -113,12 +146,17 @@ CALL MPL_ALLGATHERV(PSENDBUF=zbufl(1:ifldl),PRECVBUF=zbufg,&
 ! Reorder levels for reproducibility
 ! ----------------------------------
 ii=0
+zprod3(:)=0.
+zprod2=0.
 DO jb=1,NPRTRV
+  if (ydsp1%ns3d>0) THEN
   DO jl=1,ydsp1%numll(jb)
     il=ydsp1%nptrll(jb)+jl-1
     ii=ii+1
     zprod3(il)=zbufg(ii)
   ENDDO
+  ENDIF
+  
   IF (ydsp1%ns2l(jb)>0) THEN
     ii=ii+1
     zprod2=zbufg(ii)
@@ -128,9 +166,11 @@ ENDDO
 ! Sum all levels for 3D fields
 ! ----------------------------
 zzprod=0.0_JPRB
+IF (ydsp1%nflevg>0.and.ydsp1%ns3d>0) THEN
 DO jl=1,ydsp1%nflevg
   zzprod=zzprod+zprod3(jl)
 ENDDO
+ENDIF
 IF (ydsp1%ns2g>0) THEN
   zzprod=zzprod+zprod2
 ENDIF
@@ -147,11 +187,12 @@ END FUNCTION dot_product_spec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE dot_prod_waves(ydsp1,ydsp2,prodsp,ldweight)
+SUBROUTINE dot_prod_waves(ydsp1,ydsp2,prodsp,ldweight,ldnorm)
 
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydsp1, ydsp2
 REAL(KIND=JPRB), INTENT(OUT) :: prodsp(:)
 LOGICAL, INTENT(IN) :: ldweight
+LOGICAL, INTENT(IN) :: ldnorm
 
 INTEGER(KIND=JPIM) :: jf, jm, jn, jl, ja, js, iflds, im, ilen, ilens, ileng, jj, j3d
 INTEGER(KIND=JPIM) :: ilenr(NPRTRW), iiismax
@@ -162,7 +203,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: zallms(:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:DOT_PROD_WAVES',0,ZHOOK_HANDLE)
-iflds=ydsp1%nflevl
+iflds=0
+if (ydsp1%ns3d>0) iflds=ydsp1%nflevl
 IF (ydsp1%ns2d>0) iflds=iflds+1
 IF (SIZE(prodsp)/=iflds) CALL ABOR1('prodsp wrong size')
 
@@ -179,10 +221,12 @@ ENDIF
 ALLOCATE(zallms(iflds,0:iiismax))
 zbufs(:)=0.0_JPRB
 
+
 ! Partial products for local Ms in send buffer
 ! --------------------------------------------
 jl=ydsp1%nflevl
 IF (.not.LELAM) THEN
+ IF (ydsp1%ns3d>0) THEN
   DO jf=1,ydsp1%ns3d
     jj=0
     DO jm=1,ydsp1%NUMP
@@ -196,7 +240,9 @@ IF (.not.LELAM) THEN
       jj=jj+jl
     ENDDO
   ENDDO
+ ENDIF
 ELSE
+  IF (ydsp1%ns3d>0) THEN
   DO jf=1,ydsp1%ns3d
     jj=0
     DO jm=1,ydsp1%NUMP
@@ -210,10 +256,13 @@ ELSE
       jj=jj+jl
     ENDDO
   ENDDO
-ENDIF
 
-j3d=ydsp1%nflevl*ydsp1%NUMP
+ ENDIF
+ENDIF
+j3d=0
+IF (ydsp1%ns3d>0) j3d=ydsp1%nflevl*ydsp1%NUMP
 IF (.not.LELAM) THEN
+ IF(ydsp1%ns2d>0) THEN
   DO jf=1,ydsp1%ns2d
     DO jm=1,ydsp1%NUMP
       im=MYMS(jm)
@@ -225,7 +274,9 @@ IF (.not.LELAM) THEN
       ENDDO
     ENDDO
   ENDDO
+ ENDIF
 ELSE
+ IF(ydsp1%ns2d>0) THEN
   DO jf=1,ydsp1%ns2d
     DO jm=1,ydsp1%NUMP
       im=MYMS(jm)
@@ -235,8 +286,11 @@ ELSE
         zbufs(j3d+jm) = zbufs(j3d+jm) &
             & + ydsp1%sp2d(js+jn,jf) * ydsp2%sp2d(js+jn,jf)
       ENDDO
+     CALL FLUSH(NULOUT)
     ENDDO
   ENDDO
+ ENDIF
+
 ENDIF
 ! Communicate to get all the Ms
 ! -----------------------------
@@ -248,6 +302,8 @@ CALL MPL_ALLGATHERV(PSENDBUF=zbufs(1:ilens),PRECVBUF=zbufr,&
 ! ------------------------------
 jj=0
 DO ja=1,NPRTRW
+  jl = 0
+  if (ydsp1%ns3d>0) THEN
   DO jm=1,ydsp1%numpp(ja)
     im=ydsp1%ms_proc(jm,ja)
     DO jl=1,ydsp1%nflevl
@@ -255,12 +311,26 @@ DO ja=1,NPRTRW
       zallms(jl,im)=zbufr(jj)
     ENDDO
   ENDDO
+  jl=ydsp1%nflevl 
+  ENDIF
   IF (ydsp1%ns2d>0) THEN
-    jl=ydsp1%nflevl+1
+    jl=jl+1
     DO jm=1,ydsp1%numpp(ja)
       im=ydsp1%ms_proc(jm,ja)
       jj=jj+1
       zallms(jl,im)=zbufr(jj)
+     IF (ldnorm.and.(zallms(jl,im))<0.) &
+     WRITE(NULOUT,*) 'dot_prod_waves:NULOUT:ERROR', &
+    & jl,im, jm,ja,jj,zbufr(jj) 
+     CALL FLUSH(NULOUT)
+    ENDDO
+  ENDIF
+  if (jl==0) THEN
+     jl=1
+     DO jm=1,ydsp1%numpp(ja)
+      im=ydsp1%ms_proc(jm,ja)
+      jj=jj+1
+      zallms(1,im)=zbufr(jj)
     ENDDO
   ENDIF
 ENDDO
@@ -308,24 +378,31 @@ CHARACTER(LEN=32) :: clfmt
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_PRT',0,ZHOOK_HANDLE)
-ALLOCATE(znor3(ydspec%ns3d))
-ALLOCATE(znor2(ydspec%ns2g))
-
+if (ydspec%ns3d>0) THEN 
+  ALLOCATE(znor3(ydspec%ns3d))
+ELSE
+  ALLOCATE(znor3(1))
+ENDIF
+IF (ydspec%ns2g>0) THEN 
+  ALLOCATE(znor2(ydspec%ns2g))
+ELSE
+  ALLOCATE(znor2(1))
+ENDIF
 CALL SPECNORM(ydspec,znor3,znor2)
 
 clfmt='(2(X,A),5(X,ES18.12))'
 IF (ydspec%ns2g>0) WRITE(NULOUT,clfmt)cdgrep,'SP NORMS 2D:',znor2
 IF (ydspec%ns3d>0) WRITE(NULOUT,clfmt)cdgrep,'SP NORMS 3D:',znor3
 
-DEALLOCATE(znor2)
-DEALLOCATE(znor3)
+ DEALLOCATE(znor2)
+ DEALLOCATE(znor3)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_PRT',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM_PRT
 
 ! ------------------------------------------------------------------
 SUBROUTINE SPECNORM_ARRAY(ydspec,pnorms)
-! ------------------------------------------------------------------
+
 ! Computes norms of distributed spectral fields and returns
 ! one value per field (3D or 2D) in array pnorms.
 ! ------------------------------------------------------------------
@@ -334,13 +411,25 @@ IMPLICIT NONE
 TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
 REAL(KIND=JPRB), INTENT(OUT) :: pnorms(:)
 
+REAL(KIND=JPRB), ALLOCATABLE :: zznorm(:)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY',0,ZHOOK_HANDLE)
 IF (SIZE(pnorms)/=ydspec%ns3d+ydspec%ns2g) &
   & CALL ABOR1('SPECNORM_ARRAY: pnorms wrong size')
 
+IF (ydspec%ns3d>0) THEN
+
 CALL SPECNORM(ydspec,pnorms(1:ydspec%ns3d), &
                   & pnorms(ydspec%ns3d+1:ydspec%ns3d+ydspec%ns2g))
+ELSE
+ ALLOCATE(zznorm(1))
+ CALL SPECNORM(ydspec,zznorm, &
+                  & pnorms(ydspec%ns3d+1:ydspec%ns3d+ydspec%ns2g))
+ DEALLOCATE(zznorm)
+ENDIF
+
+
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM_ARRAY
@@ -357,6 +446,8 @@ TYPE(SPECTRAL_FIELD), INTENT(IN) :: ydspec
 CHARACTER(LEN=*), INTENT(IN) :: cdgrep
 REAL(KIND=JPRB), INTENT(OUT) :: pnorms(:)
 
+REAL(KIND=JPRB), ALLOCATABLE :: zznorm(:)
+
 CHARACTER(LEN=32) :: clfmt
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -364,8 +455,16 @@ IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRPRT',0,ZHOOK_HANDL
 IF (SIZE(pnorms)/=ydspec%ns3d+ydspec%ns2g) &
   & CALL ABOR1('SPECNORM_ARRPRT: pnorms wrong size')
 
+IF (ydspec%ns3d>0) then
+
 CALL SPECNORM(ydspec,pnorms(1:ydspec%ns3d), &
                   & pnorms(ydspec%ns3d+1:ydspec%ns3d+ydspec%ns2g))
+else
+ALLOCATE(zznorm(1))
+CALL SPECNORM(ydspec,zznorm, &
+                  & pnorms(ydspec%ns3d+1:ydspec%ns3d+ydspec%ns2g))
+DEALLOCATE(zznorm)
+ENDIF
 
 clfmt='(2(X,A),5(X,ES18.12))'
 IF (ydspec%ns2g>0) WRITE(NULOUT,clfmt)cdgrep,'SP NORMS 2D:', &
@@ -395,8 +494,16 @@ CHARACTER(LEN=32) :: clfmt
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_PRT_LEV',0,ZHOOK_HANDLE)
+IF (ydspec%ns3d>0) THEN
 ALLOCATE(znor3(ydspec%nflevg,ydspec%ns3d))
+ELSE
+ALLOCATE(znor3(1,1))
+ENDIF
+IF (ydspec%ns2g>0) THEN
 ALLOCATE(znor2(ydspec%ns2g))
+ELSE
+ALLOCATE(znor2(1))
+ENDIF
 
 CALL SPECNORM_ARRAY_LEV(ydspec,znor3,znor2)
 
@@ -437,15 +544,22 @@ REAL(KIND=JPRB) :: zlev
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM',0,ZHOOK_HANDLE)
-IF (SIZE(prod2)/=ydspec%ns2g) CALL ABOR1('SPECNORM: prod2 wrong size')
-IF (SIZE(prod3)/=ydspec%ns3d) CALL ABOR1('SPECNORM: prod3 wrong size')
+IF (SIZE(prod2)/=ydspec%ns2g.AND.(ydspec%ns2g>0)) & 
+  &CALL ABOR1('SPECNORM: prod2 wrong size')
+IF (SIZE(prod3)/=ydspec%ns3d.AND.(ydspec%ns3d>0)) & 
+  & CALL ABOR1('SPECNORM: prod3 wrong size')
 
+IF (ydspec%ns3d>0) THEN 
 ALLOCATE(zprod3(ydspec%nflevg,ydspec%ns3d))
+ELSE
+ALLOCATE(zprod3(1,1))
+ENDIF
 
 CALL SPECNORM_ARRAY_LEV(ydspec,zprod3,prod2)
 
 ! Average levels for 3D fields
 ! ----------------------------
+IF (ydspec%ns3d>0) then
 zlev=REAL(ydspec%nflevg,JPRB)
 DO jf=1,ydspec%ns3d
   prod3(jf)=0.0_JPRB
@@ -454,8 +568,12 @@ DO jf=1,ydspec%ns3d
   ENDDO
   prod3(jf)=prod3(jf)/zlev
 ENDDO
+ELSE
+ prod3(1)=0.0
+ENDIF
 
 DEALLOCATE(zprod3)
+
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM',1,ZHOOK_HANDLE)
 END SUBROUTINE SPECNORM
@@ -495,14 +613,14 @@ REAL(KIND=JPRB), ALLOCATABLE :: zallms(:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY_LEV',0,ZHOOK_HANDLE)
-IF (SIZE(prod2)/=ydspec%ns2g) &
+IF (SIZE(prod2)/=ydspec%ns2g.AND.(ydspec%ns2g>0)) &
  & CALL ABOR1('SPECNORM_ARRAY_LEV: prod2 wrong size')
 IF (SIZE(prod3,1)/=ydspec%nflevg) &
  & CALL ABOR1('SPECNORM_ARRAY_LEV: prod3 wrong size 1')
 IF (SIZE(prod3,2)/=ydspec%ns3d)   &
  & CALL ABOR1('SPECNORM_ARRAY_LEV: prod3 wrong size 2')
-
 ifldl=ydspec%nflevl*ydspec%ns3d+ydspec%ns2d
+
 
 inumlev(:)=ydspec%numll(:)*ydspec%ns3d+ydspec%ns2l(:)
 
@@ -530,6 +648,7 @@ IF (.not.LELAM) THEN
     im=MYMS(jm)
     js=ydspec%NASM0(im)-1
     ilen=2*(ydspec%NSMAX-im+1)
+    IF (ydspec%ns3d>0) THEN 
     DO jf=1,ydspec%ns3d
       DO jn=1,ilen
         DO jl=1,ydspec%nflevl
@@ -539,12 +658,14 @@ IF (.not.LELAM) THEN
       ENDDO
       jj=jj+ydspec%nflevl
     ENDDO
+   ENDIF
   ENDDO
 ELSE
   DO jm=1,ydspec%NUMP
     im=MYMS(jm)
     js=ydspec%NESM0(im)-1
     ilen=ydspec%NCPL4M(im)
+    IF (ydspec%ns3d>0) THEN
     DO jf=1,ydspec%ns3d
       DO jn=1,ilen 
         DO jl=1,ydspec%nflevl
@@ -554,6 +675,7 @@ ELSE
       ENDDO
       jj=jj+ydspec%nflevl
     ENDDO   
+   ENDIF
   ENDDO
 ENDIF
 
@@ -562,6 +684,7 @@ IF (.not.LELAM) THEN
     im=MYMS(jm)
     js=ydspec%NASM0(im)-1
     ilen=2*(ydspec%NSMAX-im+1)
+    IF (ydspec%ns2d>0) THEN
     DO jf=1,ydspec%ns2d
       jj=jj+1
       DO jn=1,ilen
@@ -569,12 +692,14 @@ IF (.not.LELAM) THEN
             & + ydspec%sp2d(js+jn,jf) * ydspec%sp2d(js+jn,jf)
       ENDDO
     ENDDO
+   ENDIF
   ENDDO
 ELSE
   DO jm=1,ydspec%NUMP
     im=MYMS(jm) 
     js=ydspec%NESM0(im)-1
     ilen=ydspec%NCPL4M(im)
+    IF (ydspec%ns2d>0) THEN
     DO jf=1,ydspec%ns2d
       jj=jj+1
       DO jn=1,ilen
@@ -582,8 +707,11 @@ ELSE
             & + ydspec%sp2d(js+jn,jf) * ydspec%sp2d(js+jn,jf)
       ENDDO
     ENDDO
+    ENDIF
   ENDDO 
 ENDIF
+
+IF (jj==0) CALL ABOR1('SPECNORM_ARRAY_LEV: bad parallelization')
 
 IF (jj/=ilens) CALL ABOR1('SPECNORM_ARRAY_LEV: wrong ilens')
 
@@ -599,6 +727,8 @@ ALLOCATE(zallms(ifldl,0:iiismax))
 ! ------------------------------
 jj=0
 DO ja=1,NPRTRW
+  jl=0
+  IF (ydspec%ns3d>0) THEN 
   DO jm=1,ydspec%numpp(ja)
     im=ydspec%ms_proc(jm,ja)
     DO jl=1,ydspec%ns3d*ydspec%nflevl
@@ -606,6 +736,8 @@ DO ja=1,NPRTRW
       zallms(jl,im)=zbufr(jj)
     ENDDO
   ENDDO
+  ENDIF
+  IF (ydspec%ns2d>0) THEN 
   DO jm=1,ydspec%numpp(ja)
     im=ydspec%ms_proc(jm,ja)
     DO jf=1,ydspec%ns2d
@@ -614,6 +746,7 @@ DO ja=1,NPRTRW
       zallms(jl,im)=zbufr(jj)
     ENDDO
   ENDDO
+  ENDIF
 ENDDO
 
 DEALLOCATE(zbufs)
@@ -642,6 +775,8 @@ DEALLOCATE(zallms)
 ! Gather values for all levels
 ! ----------------------------
 ifldg=ydspec%nflevg*ydspec%ns3d+ydspec%ns2g
+if (ifldg==0) WRITE(NULOUT,*) 'SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY_LEV: &
+   & WARNING! => IMPOSSIBLE CASE!' 
 ALLOCATE(zbufg(ifldg))
 
 CALL MPL_ALLGATHERV(PSENDBUF=zbufl,PRECVBUF=zbufg,&
@@ -651,7 +786,10 @@ CALL MPL_ALLGATHERV(PSENDBUF=zbufl,PRECVBUF=zbufg,&
 ! Reorder levels for reproducibility
 ! ----------------------------------
 ii=0
+prod3(:,:)=0.0
+prod2(:)=0.0
 DO jb=1,NPRTRV
+  IF (ydspec%ns3d>0) THEN
   DO jf=1,ydspec%ns3d
     DO jl=1,ydspec%numll(jb)
       il=ydspec%nptrll(jb)+jl-1
@@ -659,11 +797,16 @@ DO jb=1,NPRTRV
       prod3(il,jf)=zbufg(ii)
     ENDDO
   ENDDO
+  
+  ENDIF
+  IF (ydspec%ns2g>0) THEN
   DO jf=1,ydspec%ns2l(jb)
     ii=ii+1
     prod2(jf)=zbufg(ii)
   ENDDO
+  ENDIF
 ENDDO
+ 
 
 ! Finish
 ! ------
@@ -689,8 +832,16 @@ CHARACTER(LEN=32) :: clfmt
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_PRT_LEV',0,ZHOOK_HANDLE)
+IF (ydspec%ns3d>0) THEN
 ALLOCATE(znor3(ydspec%nflevg,ydspec%ns3d))
+ELSE
+ALLOCATE(znor3(1,1))
+ENDIF
+IF (ydspec%ns2g>0) THEN
 ALLOCATE(znor2(ydspec%ns2g))
+ELSE
+ALLOCATE(znor2(1))
+ENDIF
 
 CALL SPECMAX_ARRAY_LEV(ydspec,znor3,znor2)
 
@@ -755,10 +906,13 @@ IF (SIZE(prod3,2)/=ydspec%ns3d)   &
 ! Max level by level
 ! -----------------------------
 ifldl=ydspec%nflevl*ydspec%ns3d+ydspec%ns2d
+IF (ifldl==0) CALL ABOR1&
+ & ('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV: wrong parallelization') 
 ALLOCATE(zbufl(ifldl))
 zbufl(:)=0.0_JPRB
 
 jj=0
+IF (ydspec%ns3d>0) THEN
 DO jf=1,ydspec%ns3d
   DO js=1,ydspec%nspec2
     DO jl=1,ydspec%nflevl
@@ -767,6 +921,8 @@ DO jf=1,ydspec%ns3d
   ENDDO
   jj=jj+ydspec%nflevl
 ENDDO
+ENDIF
+IF (ydspec%ns2d>0) THEN
 
 DO jf=1,ydspec%ns2d
   jj=jj+1
@@ -774,6 +930,7 @@ DO jf=1,ydspec%ns2d
     zbufl(jj) = MAX(zbufl(jj), ABS(ydspec%sp2d(js,jf)))
   ENDDO
 ENDDO
+ENDIF
 
 ! Communicate to get global max
 ! -----------------------------
@@ -793,7 +950,10 @@ CALL MPL_ALLGATHERV(PSENDBUF=zbufl,PRECVBUF=zbufg,&
 ! Reorder levels
 ! --------------
 ii=0
+prod3(:,:)=0.0
+prod2(:)=0.0
 DO jb=1,NPRTRV
+  IF (ydspec%ns3d>0) THEN
   DO jf=1,ydspec%ns3d
     DO jl=1,ydspec%numll(jb)
       il=ydspec%nptrll(jb)+jl-1
@@ -801,10 +961,15 @@ DO jb=1,NPRTRV
       prod3(il,jf)=zbufg(ii)
     ENDDO
   ENDDO
+  ENDIF
+  IF (ydspec%ns2g>0) THEN
+
+
   DO jf=1,ydspec%ns2l(jb)
     ii=ii+1
     prod2(jf)=zbufg(ii)
   ENDDO
+  ENDIF
 ENDDO
 
 ! Finish

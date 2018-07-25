@@ -1,5 +1,5 @@
 !     #########
-       SUBROUTINE DIAG_INLINE_FLAKE_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA,   &
+       SUBROUTINE DIAG_INLINE_FLAKE_n (PTSTEP, PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA,   &
                                            PHT, PHW,                                     &
                                            PCD, PCDN, PCH, PRI, PHU,                     &
                                            PZ0, PZ0H,                                    &
@@ -43,12 +43,16 @@ USE MODD_DIAG_FLAKE_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,   &
                                   XRN, XH, XLE, XLEI, XGFLUX,            &
                                   XRI, XCD, XCH, XCE, XZ0, XZ0H,        &
                                   XQS, XSWD, XSWU, XLWD,                &
-                                  XLWU, XSWBD, XSWBU, XFMU, XFMV  
+                                  XLWU, XSWBD, XSWBU, XFMU, XFMV,       &
+                                  LSURF_BUDGETC, XT2M_MIN, XT2M_MAX,    &
+                                  XDIAG_TS, XHU2M_MIN, XHU2M_MAX,       &
+                                  XWIND10M, XWIND10M_MAX  
 !
 USE MODI_PARAM_CLS
 USE MODI_CLS_TQ
 USE MODI_CLS_WIND
 USE MODI_DIAG_SURF_BUDGET_WATER
+USE MODI_DIAG_SURF_BUDGETC_FLAKE
 ! 
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -58,6 +62,7 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
+REAL,               INTENT(IN) :: PTSTEP ! atmospheric time-step                 (s)
 REAL, DIMENSION(:), INTENT(IN) :: PTA    ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN) :: PTS    ! surface temperature
 REAL, DIMENSION(:), INTENT(IN) :: PQA    ! atmospheric specific humidity
@@ -97,6 +102,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_INLINE_FLAKE_N',0,ZHOOK_HANDLE)
+XDIAG_TS(:) = PTS(:)
+!
 IF (.NOT. LSBL) THEN
   !        
   IF (N2M==1) THEN
@@ -121,6 +128,22 @@ IF (.NOT. LSBL) THEN
                     XZON10M, XMER10M               )  
     XRI = PRI
   END IF
+
+  IF (N2M>=1) THEN
+    !
+    XT2M_MIN(:) = MIN(XT2M_MIN(:),XT2M(:))
+    XT2M_MAX(:) = MAX(XT2M_MAX(:),XT2M(:))
+    !
+    XHU2M_MIN(:) = MIN(XHU2M_MIN(:),XHU2M(:))
+    XHU2M_MAX(:) = MAX(XHU2M_MAX(:),XHU2M(:))
+    !
+    XWIND10M    (:) = SQRT(XZON10M**2+XMER10M**2)
+    XWIND10M_MAX(:) = MAX(XWIND10M_MAX(:),XWIND10M(:))
+    !
+    !* Richardson number
+    XRI = PRI
+    !
+  ENDIF
   !
 ELSE
   !
@@ -135,9 +158,9 @@ ELSE
   !
 ENDIF        
 !
-IF (LSURF_BUDGET) THEN
+IF (LSURF_BUDGET.OR.LSURF_BUDGETC) THEN
   !
-  CALL  DIAG_SURF_BUDGET_WATER (XTT, PRHOA, PSFTH, PSFTQ,             &
+  CALL DIAG_SURF_BUDGET_WATER (XTT, PRHOA, PSFTH, PSFTQ,             &
                                   PDIR_SW, PSCA_SW, PLW,                &
                                   PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
                                   PSFZON, PSFMER,                       &
@@ -146,6 +169,11 @@ IF (LSURF_BUDGET) THEN
                                   XFMU, XFMV )  
   !
 END IF
+!
+IF(LSURF_BUDGETC)THEN
+  CALL DIAG_SURF_BUDGETC_FLAKE(PTSTEP, XRN, XH, XLE, XLEI, XGFLUX, &
+                                 XSWD, XSWU, XLWD, XLWU, XFMU, XFMV  )  
+ENDIF
 !
 IF (LCOEF) THEN
   !

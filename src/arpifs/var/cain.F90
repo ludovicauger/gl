@@ -31,6 +31,7 @@ SUBROUTINE CAIN(YDVAZX)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN,    ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2, NPROMA
 USE YOMDIMV  , ONLY : NFLEVL
 USE YOMDIMF  , ONLY : NS3D, NS2D
@@ -47,6 +48,7 @@ USE YOMTS    , ONLY : TSCVX
 USE YOMMODERR, ONLY : NDIM_MODERR, SPMODERR, GPMODERR, SPCTLMODERR, SPGPMODERR
 USE YOMJG    , ONLY : JB_STRUCT
 USE VARBC_SETUP, ONLY : YVARBC, NOBGROUP, NOBPARAM
+USE YOMALPHA, ONLY    : ALPHA_CV 
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 
@@ -59,12 +61,14 @@ TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj, jghg, jgrg
+INTEGER(KIND=JPIM) :: jjs,jscale
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 
 !     ------------------------------------------------------------------
 
 #include "inv_trans.h"
+#include "einv_trans.h"
 
 #include "abor1.intfb.h"
 #include "spec2grid.intfb.h"
@@ -76,6 +80,7 @@ IF (LHOOK) CALL DR_HOOK('CAIN',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 CALL GSTATS(1838,0)
+
 
 IF (JB_STRUCT%WJBCONF%LJBWAVELET) CALL ABOR1 ('CAIN CANNOT BE USED WITH WAVELET JB')
 
@@ -118,8 +123,13 @@ IF (YDVAZX%linitcv) THEN
           ZSP(jl,js)=YDVAZX%initcv%data(ii)
         ENDDO
       ENDDO
+      IF (LELAM) THEN
+      CALL EINV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YQ%MP,:)) 
+      ELSE
       CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
+      ENDIF
     ENDIF
     IF (YO3%LGP) THEN
       DO js=1,NSPEC2
@@ -128,8 +138,14 @@ IF (YDVAZX%linitcv) THEN
           ZSP(jl,js)=YDVAZX%initcv%data(ii)
         ENDDO
       ENDDO
+      IF (LELAM) THEN
+      CALL EINV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YO3%MP,:))
+
+      ELSE 
       CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YO3%MP,:))
+      ENDIF
     ENDIF
     DO JGHG=1,NGHG
       IF (YGHG(JGHG)%LGP) THEN
@@ -139,8 +155,13 @@ IF (YDVAZX%linitcv) THEN
             ZSP(jl,js)=YDVAZX%initcv%data(ii)
           ENDDO
         ENDDO
+        IF (LELAM) THEN
+        CALL EINV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGHG(JGHG)%MP,:)) 
+        ELSE   
         CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+        ENDIF
       ENDIF
     ENDDO
     DO JGRG=1,NGRG
@@ -151,8 +172,14 @@ IF (YDVAZX%linitcv) THEN
             ZSP(jl,js)=YDVAZX%initcv%data(ii)
           ENDDO
         ENDDO
+        IF (LELAM) THEN
+        CALL EINV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
+
+        ELSE 
         CALL INV_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
+        ENDIF
       ENDIF
     ENDDO
     DEALLOCATE(ZSP)
@@ -175,6 +202,13 @@ IF (YDVAZX%nmoderr>0) THEN
     ii=ii+il
   ENDDO
   IF (ii/=SIZE(YDVAZX%MODERR)) CALL ABOR1('CAIN: moderr wrong length')
+ENDIF
+
+! ALPHA control variable 
+!--------------------------------------------------------------
+IF (YDVAZX%nalpha>0) THEN
+ il = ALPHA_CV%nspsizel
+ ALPHA_CV = YDVAZX%ALPHA(1:il)
 ENDIF
 
 ! TOVS control variable

@@ -33,6 +33,12 @@ case $DIR in
  ;;
  esac
 
+# Skip if no parameters selected
+if [ -z "$PARARG" ] ; then
+ echo "No verification done for $ENTRY"
+ exit 0
+fi
+
 cd $SCR || exit
 
 
@@ -44,12 +50,12 @@ if [ $ALL_AT_ONCE == "yes" ] ; then
    ./Build_namelist.pl -t ${DIR} -p "$PARARG" > $WRK/${DIR}_$$/fort.10 || exit
 else
 
-   NPAR=$( echo ${DIR}PAR | wc | awk '{print $2}' )
+   NPAR=$( echo ${PARARG} | wc | awk '{print $2}' )
    [[ $PAR_PER_BLOCK -gt $NPAR ]] && PAR_PER_BLOCK=$NPAR
 
    I=1
    FF=""
-   for F in ${DIR}PAR ; do
+   for F in ${PARARG} ; do
       II=$(( $I % $PAR_PER_BLOCK ))
       FF="$FF $F"
       if [ $II -eq 0 -o $I -eq $NPAR ] ; then 
@@ -96,13 +102,19 @@ ls c_*.html 1>/dev/null 2>/dev/null && {
 
 # Quality control information
 if [ -s fort.48 ] ; then
- echo '<pre>'   > quality.html
- cat fort.48   >> quality.html
- echo '</pre>' >> quality.html
+ if [ $PERIOD_TYPE -eq 1 ] ; then
+  TSTAMP=00000000
+ else
+  TSTAMP=00${SDATE:0:6}
+ fi
+ QFILE=quality_${TSTAMP}.html
+ echo '<pre>'   > $QFILE
+ cat fort.48   >> $QFILE
+ echo '</pre>' >> $QFILE
 fi
 
 # Clean work files
-rm -f *.txt* *.poly fort.* *.dat plot.gp
+rm -f *.txt* *.poly fort.* *.dat plot.gp *scores* || exit 1
 
 #
 # Generate browser friendly graphics and gather files

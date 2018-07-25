@@ -12,11 +12,12 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : gribkey
  USE namelist_control, ONLY : outgeo,readkey,printlev,mars_oro_param,&
-                              output_format,rmisval
+                              output_format,rmisval,letkf,outgeofile
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
       &espareord,sp_oro,spg,clear_spectral
  USE griblist,         ONLY : print_gribkey,glist,lmakemean
  USE fa_and_grib
+ USE lfi_header
 
  IMPLICIT NONE
 
@@ -30,7 +31,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,ounit
+ INTEGER(KIND=jpim) :: j,iret,ounit,ilen,ilenc,i,k,l
  INTEGER(KIND=jpim) :: IREP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
 
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
@@ -39,9 +40,18 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
 
  ! This kind should be the same as in the lfi libraries
  CHARACTER(LEN=40) :: prefix = ' '
+ CHARACTER(LEN=15) :: cdum
 
  TYPE(trans)   :: t
  TYPE(gribkey) :: key
+
+ REAL(KIND=8), ALLOCATABLE :: iwork(:)
+
+ INTEGER :: nr_pts_active
+
+ TYPE(gribkey) :: dummykey
+ INTEGER(KIND=jpim) :: dummyrec
+ INTEGER(KIND=jpim) :: outgeounit=21
 
  ! ----------------------------------------------------------------
 
@@ -64,6 +74,14 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
    CALL clear_spectral
  ELSE 
    lmusc = .FALSE.
+ ENDIF
+
+ IF ( TRIM(output_format) == 'FA' .AND. letkf ) THEN
+   outgeo%nlon_e = 11
+   outgeo%nlat_e = 11
+   outgeo%nlon_i = 8
+   outgeo%nlat_i = 8
+   call openfa(outgeounit,trim(outgeofile),outgeo,dummykey,dummyrec)
  ENDIF
 
  IF ( outgeo%truncx == 0 .AND. outgeo%truncy == 0 .AND. .NOT. lmusc ) THEN
@@ -133,8 +151,6 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
 
     IF ( readkey(j)%ppp == 254 .AND. readkey(j)%lll == 65535 ) CYCLE
 
-   
-
     IF (readkey(j)%name /= '#' ) THEN
        CALL find_fa(readkey(j)%name,t)
     ELSE
@@ -144,15 +160,13 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
           CALL abort
        ENDIF 
     ENDIF
+    prefix = t%full_name//'< '
 
     IF ( lmakemean ) THEN
       CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
            allfld(:,:,j),rmisval, &
-           key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
-      WRITE(6,*)'FIELD',key%name
-      WRITE(6,*)'MAX',key%fmax
-      WRITE(6,*)'MIN',key%fmin
-      WRITE(6,*)'AVE',key%fmen
+           readkey(j)%fmin,readkey(j)%fmen,readkey(j)%fmax,readkey(j)%fstd,.TRUE.)
+      CALL print_gribkey(prefix,readkey(j))
     ENDIF
 
     prefix = t%full_name//'< '
@@ -166,7 +180,8 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
        !
 
        ! Store logarithm of pressure
-       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION') allfld(:,:,j) = LOG(allfld(:,:,j))
+       IF ( TRIM(readkey(j)%name) == 'SURFPRESSION' .OR. readkey(j)%ppp == 001 )  &
+          allfld(:,:,j) = LOG(allfld(:,:,j))
 
        IF ( lmusc ) THEN
           gpout(1,1:outgeo%nlat) = allfld(1,1,j)
@@ -228,6 +243,109 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,allfld)
  DEALLOCATE(spout)
 
  IF(ALLOCATED(spfld)) DEALLOCATE(spfld)
+
+ IF ( lfih%nc > 0 ) THEN
+
+  !
+  ! Write surfex information if available
+  !
+
+  IF ( lmusc ) THEN
+
+   !
+   ! Modify the number of points information
+   !
+   CALL get_lfih_ind('DIM_FULL',i)
+   lfih%conf(i)%val=outgeo%nlon*outgeo%nlat
+   CALL get_lfih_ind('IMAX',i)
+   lfih%conf(i)%val=outgeo%nlon
+   CALL get_lfih_ind('JMAX',i)
+   lfih%conf(i)%val=outgeo%nlat
+
+   DO j=1,ntiles
+    cdum = 'DIM_'//TRIM(tiles(j))
+    CALL get_lfih_ind(cdum,i)
+    IF ( i > 0 ) THEN
+     cdum = 'FRAC_'//TRIM(tiles(j))
+     lfih%conf(i)%val = &
+     nr_pts_active(cdum,1,1,nreadkey,allfld,-1.0_jprb) * outgeo%nlat
+    ENDIF
+   ENDDO
+
+  ENDIF
+
+  DO i=1,lfih%nc
+
+   ! 
+   ! Write the non data fields
+   ! 
+
+   IF ( lfih%conf(i)%com == 'X1') CYCLE
+
+   ilen  = SIZE(lfih%conf(i)%val)
+   IF ( ilen == 0 ) CYCLE
+   prefix ='SFX.'//TRIM(lfih%conf(i)%txt)
+   CALL lfiecr(iret,ounit,TRIM(prefix),lfih%conf(i)%val,ilen)
+
+  ENDDO
+
+  IF( ALLOCATED(idim1) ) &
+  DEALLOCATE(idim1,idim2,ibuf_name,ibuf_type)
+  ibuf_size=lfih%nc
+
+  ALLOCATE(idim1(ibuf_size), &
+           idim2(ibuf_size), &
+           ibuf_name(32*ibuf_size), &
+           ibuf_type(2*ibuf_size))
+
+  ! Set the type and first dimension
+  l=1
+  idim1 = -1 
+  DO j = 1,lfih%nc
+   DO k = 1,2
+     ibuf_type(l)=ICHAR(lfih%conf(j)%com(k:k))
+     l=l+1
+   ENDDO
+   SELECT CASE(lfih%conf(j)%com)
+    CASE('L1')
+     idim1(j) = SIZE(lfih%conf(j)%val)
+    CASE('X1')
+     idim1(j) = outgeo%nlon*outgeo%nlat
+    CASE('X2')
+     idim1(j) = outgeo%nlon*outgeo%nlat
+   END SELECT
+  ENDDO
+
+  ! Set the second dimension properly
+  idim2 = 0
+  DO j=1,nreadkey
+    IF ( .NOT. readkey(j)%lwrite ) CYCLE
+    CALL get_lfih_ind(readkey(j)%name(5:),i)
+    IF ( i > 0 ) THEN
+      IF ( lfih%conf(i)%com == 'X2' ) &
+      idim2(i) = idim2(i) + 1
+    ENDIF 
+  ENDDO
+  WHERE( idim2 == 0 ) idim2 = -1
+
+  ! Set the names
+  l=1
+  DO j = 1,lfih%nc
+   DO k = 1,32
+     ibuf_name(l)=ICHAR(lfih%conf(j)%txt(k:k))
+     l=l+1
+   ENDDO
+  ENDDO
+
+  CALL lfiecr(iret,ounit,'SFX._FBUF_SIZE',ibuf_size,1)
+  CALL lfiecr(iret,ounit,'SFX._FBUF_DIM1',idim1,SIZE(idim1))
+  CALL lfiecr(iret,ounit,'SFX._FBUF_DIM2',idim2,SIZE(idim2))
+  CALL lfiecr(iret,ounit,'SFX._FBUF_NAME',ibuf_name,SIZE(ibuf_name))
+  CALL lfiecr(iret,ounit,'SFX._FBUF_TYPE',ibuf_type,SIZE(ibuf_type))
+
+  CALL clear_lfi_header
+
+ ENDIF
 
  ! Close fa file
  CALL lfifer(iret,ounit,'keep')

@@ -1,0 +1,142 @@
+#!/bin/bash
+
+. header.sh
+. functions.ksh
+
+env | sort -u 
+
+cd $WRK
+[ -d $WRK/DatAssGF ] || mkdir -p $WRK/DatAssGF
+WDIR=DatAssGF
+cd $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+APPL=RadarDAbyFAGF
+BINDIR=/scratch/ms/es/mdd/hm_home/RadarFAv40/bin/
+[ -s $BINDIR/$APPL ]  || { echo "DatAssGF: $BINDIR/$APPL Not found"; exit 1 ; }
+
+ARCHIVE=/scratch/ms/es/mdd/hm_home/aib_40h1b5_radar/archive/$YY/$MM/$DD/$HH/
+[ -d $ARCHIVE ] || { echo "DatAssGF: Sorry, no $ARCHIVE "; exit ; }
+
+dtgfg=`/usr/local/apps/sms/4.4.13/bin/newdate $DTG -1`
+yyfg=`echo $dtgfg | awk '{ printf("%s",substr($1,1,4)) }'`
+mmfg=`echo $dtgfg | awk '{ printf("%s",substr($1,5,2)) }'`
+ddfg=`echo $dtgfg | awk '{ printf("%s",substr($1,7,2)) }'`
+hhfg=`echo $dtgfg | awk '{ printf("%s",substr($1,9,2)) }'`
+
+FG=${EXPDIR}/archive/${yyfg}/${mmfg}/${ddfg}/${hhfg}/ICMSHHARM+0001
+FGS=${EXPDIR}/archive/${yyfg}/${mmfg}/${ddfg}/${hhfg}/ICMSHFULL+0001.sfx
+
+ln -sf $FG $WRK/first_guess
+ln -sf $FG $WRK/very_first_guess
+ln -sf $FG $WRK/first_guess_dfi
+ln -sf $FG $WRK/fc_start
+
+ln -sf $FGS $WRK/first_guess_sfx
+ln -sf $FGS $WRK/very_first_guess_sfx
+ln -sf $FGS $WRK/fc_start_sfx
+
+#############################################
+##############################################
+
+BUFRRADARDATA=/scratch/ms/es/mdd/hm_home/RadarFAv40/BogusRadarData/$DTG/BUFR/
+[[ -d $BUFRRADARDATA ]] || { echo "DatAssGF: Sorry, no $BUFRRADARDATA!"; exit; }
+export BUFRRADARDATA
+
+BUFTABDIR=/perm/ms/es/mdd/operabufr/AEMETdir/
+export OPERA_BUFR_TABDIR=$BUFTABDIR
+
+# =0 dumb
+# =1 shy
+# =2 talkative
+
+export OPERA_BUFR_DEC_VERBOSE=0
+
+##############
+###
+# Main loop
+#
+
+line=' '
+radars=' '
+nradars=0
+nscans=2
+
+for RadId in RD02
+do
+found=no
+        ls $BUFRRADARDATA/${RadId}*bufr.l2 || continue
+        nf=`ls $BUFRRADARDATA/${RadId}*bufr.l2 | wc | awk '{ print $1 }'`
+        [ $nf -eq $nscans ] || continue
+        files=`ls $BUFRRADARDATA/${RadId}*bufr.l2`
+        found=yes
+
+        for file in $files
+        do
+        line=$line' '$file
+        done
+
+        radars=$radars' '$RadId
+        nradars=`expr $nradars + 1`
+done
+[ $found == "no" ] && echo "DatAssGF: No data for $DTG"
+
+
+
+vdate=$YMD
+vtime=`echo $HH | awk '{ printf("%d",10000*$1 ) }'`
+npools=96
+verboselev=0
+# if initNH=1 then set=0 VD,PD and TKE in first_guess
+initNH=0
+# FA incrments upscaling method:
+#           FALSE (no upscl -> u,v,T,q fields corrected in FAo file )
+#           TRUE (rely on incremental 3Dvar formulation -> u,v,T,q fields not corrected in FAo file )
+lupsclFA=.FALSE.
+lINConModLevels=.TRUE.
+lRadarODB=.FALSE.
+lhydro=.FALSE.
+lDumpFAflds=.FALSE.
+lDumpGFflds=.FALSE.
+
+lnhBAL=.TRUE.
+lnoFCOMPRESS=.FALSE.
+sitref=350.0
+sitrefe=350.0
+sipref=90000.0
+sitstep=60.0
+vcweight=5.0
+
+/perm/ms/es/mdd/build_harmonie/RadarFAv40/lib/util/RadarDAbyFA/scr/RadarDAbyFAnml.pl $vdate $vtime \
+$npools $verboselev $initNH $lupsclFA $lINConModLevels $lRadarODB $lhydro $lDumpFAflds $lDumpGFflds \
+$lnhBAL $lnoFCOMPRESS $sitref $sitrefe $sipref $sitstep $vcweight \
+$nscans $nradars "$radars" $line > \
+RadarDAbyFAnml.dat || { echo "DataAssGF: Namelist error"; exit; }
+
+cat RadarDAbyFAnml.dat
+
+# let's go
+
+        rm -f fort.[78]
+        ln -s $WRK/very_first_guess fort.7 || \
+        { echo "DatAssGF: cannot ln fort.7 (FG)"; cd $WDIR/.. ; exit; }
+
+export DR_HOOK=0
+export DR_HOOK_NOT_MPI=1
+aprun -T -n30 -j1 $BINDIR/$APPL || { cd $WDIR/.. ; exit; } 
+
+[ -s ./fort.8 ] || { echo "DatAssGF: No fort.8"; cd $WDIR/.. ; exit; }
+
+mv ./fort.8 $ARCHIVE/ANAB1999+0000 || { echo "DatAssGF:cannot mv fort.8"; cd $WDIR/.. ; exit ; }
+
+rm -rf $WRK/first_guess $WRK/fc_start
+
+ln -s $ARCHIVE/ANAB1999+0000 $WRK/first_guess || { echo "DatAssGF:cannot ln2NAB1999+0000(1)"; cd $WDIR/.. ; exit; } 
+ln -s $ARCHIVE/ANAB1999+0000 $WRK/fc_start    || { echo "DatAssGF:cannot ln2NAB1999+0000(2)"; cd $WDIR/.. ; exit; }
+  
+# Normal exit
+cd ..
+# rm -fr $WDIR
+trap - 0
+exit

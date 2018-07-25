@@ -47,6 +47,7 @@ USE YOMCVA   , ONLY : CVA_DATA, SCALP_STRUCT
 USE YOMVAR   , ONLY : LVARBC
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMTS    , ONLY : TSCVX
+USE YOMALPHA , ONLY : ALPHA_CV
 USE YOMMODERR, ONLY : NDIM_MODERR, SPMODERR, GPMODERR, SPCTLMODERR, SPGPMODERR
 USE VARBC_SETUP,ONLY: YVARBC, NOBGROUP, NOBPARAM
 USE CONTROL_VECTORS
@@ -68,6 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "dir_transad.h"
+#include "edir_transad.h"
 
 #include "abor1.intfb.h"
 #include "grid2specad.intfb.h"
@@ -129,8 +131,13 @@ IF (YDVAZG%linitcv) THEN
           ZSP(jl,js) = YDVAZG%initcv%data(ii) * zmulm(js) * SCALP_STRUCT%YSCALP%initcv%data(ii)
         ENDDO
       ENDDO
+      IF (LELAM) THEN
+      CALL EDIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YQ%MP,:))
+      ELSE
       CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
+      ENDIF
     ENDIF
     IF (YO3%LGP) THEN
       DO js=1,NSPEC2
@@ -173,6 +180,22 @@ ELSE
   SPA2(:,:)  =0.0_JPRB
   SPA3(:,:,:)=0.0_JPRB
 ENDIF
+
+IF (YDVAZG%nalpha>0) THEN
+  ii = 0
+  IF (NPSP==1) THEN
+   DO jf=1,CVA_DATA%NCA2D
+      DO js=1,NSPEC2
+        ii=ii+1
+        ALPHA_CV%SP2D(js,jf) = YDVAZG%ALPHA(ii) * zmulm(js) *&
+    &  SCALP_STRUCT%YSCALP%ALPHA(ii)
+      ENDDO
+    ENDDO
+
+  ENDIF
+ 
+ENDIF
+
 
 ! Model error
 ! -----------

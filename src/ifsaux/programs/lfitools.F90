@@ -134,6 +134,7 @@ PRINT *, '  lfixxxx         Display the values af a record'
 PRINT *, ' '
 PRINT *, '  --help to print this help again'
 
+STOP 1
 END SUBROUTINE USAGE
 
 SUBROUTINE LC (CLSTR)

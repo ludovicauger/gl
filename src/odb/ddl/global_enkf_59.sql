@@ -1,0 +1,42 @@
+//
+//-- ODB/SQL file 'global_enkf_59.sql'
+//
+//   Last updated:  26/03/10
+//   By          :  Anne Fouilloux
+
+READONLY;
+
+CREATE VIEW global_enkf_59 AS
+  SELECT
+    lat,
+    lon,
+    date,
+    time,
+    obstype,
+    codetype,
+    reportype,
+    varno,
+    seqno,
+    vertco_reference_1,
+    vertco_reference_2,
+    stalt,
+    orography,
+    fg_depar,
+    an_depar  UPDATED,
+    biascorr_fg,
+    biascorr,
+    obs_error,
+    qc_a,
+    qc_l,
+    qc_pge  UPDATED,
+    datum_anflag   UPDATED,
+    datum_status   UPDATED,
+    datum_event1   UPDATED,
+    obsvalue,
+    jacobian_peak,
+    jacobian_hpeak,
+    hprior@enkf[1:min($NMXENKF,59)],
+   FROM hdr,body,errstat,modsurf,ensemble, enkf[1:min($NMXENKF,59)]
+   WHERE datum_status.passive = 0
+;
+

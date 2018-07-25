@@ -86,8 +86,10 @@ perform () {
 while [ $# -gt 0 ]; do
     cla=$1
     if echo $cla | grep '=' >/dev/null ; then
-        if echo $cla | grep '^DTG=' >/dev/null; then 	# skip DTG
-            : nothing
+        if echo $cla | grep '^DTG=' >/dev/null; then
+	    # Save also as DTG_CLA since DTG may be overridden by sourcing of progress.log
+	    cla2=$( echo $cla | sed 's/DTG=/DTG_CLA=/' )
+	    perform $cla2
 	elif echo $cla | grep '^LL=' >/dev/null; then     # LL -> LL_CLA
 	    cla=$( echo $cla | sed 's/LL=/LL_CLA=/' )
 	    HM_CLA="$HM_CLA $cla"
@@ -135,11 +137,15 @@ cd $HM_WD
 [ "$HM_REV" ] || {
    [ -s config-sh/hm_rev ] ||
    { timestamp 'cannot find config-sh/hm_rev - did you run "Harmonie setup" before?'; exit 1; }
-   HM_REV=`cat config-sh/hm_rev`
+   HM_REV=`cat config-sh/hm_rev | sed "s/\/$//"`
    timestamp this is  $HM_REV
 }
 [ "$HM_REV" ] || { timestamp "HM_REV must be a string, in config-sh/hm_rev"; exit 1; }
 export HM_REV
+
+if [ $HM_WD == $HM_REV ] ; then
+ rm -f $HM_WD/experiment_is_locked
+fi
 
 export SCHEDULER=${SCHEDULER-MSMS}
 SCHEDULER=`echo $SCHEDULER | tr '[a-z]' '[A-Z]'`

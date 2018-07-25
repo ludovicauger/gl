@@ -26,6 +26,8 @@ ln -s $HM_LIB/const/rrtm_const/* .
 
 # Surfex output format
 if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+  echo "Not supported"
+  exit 1
   LFMWRIT=.TRUE.
   LFMREAD=.TRUE.
   LFAPGD=.FALSE.
@@ -70,10 +72,11 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/ICLOUDFRACTI/-1/g" \
     -e "s/LCLOUDFRACTI/.FALSE./g" \
     -e "s/ITKE/1/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./g" \
     $NAMELIST > fort.4
 
 Cat_logs fort.4
-ln -sf $WRK/MUSC.fa   ICMSHMUSCINIT
+ln -sf $WRK/MUSC.atm.ascii.fa   ICMSHMUSCINIT
 
 if [ $SURFACE = "surfex" ] ; then
 
@@ -92,9 +95,9 @@ if [ $SURFACE = "surfex" ] ; then
   "$NAMELIST" > EXSEG1.nam
 
  Cat_logs EXSEG1.nam
- ln -sf $WRK/MUSC.lfi    TEST.lfi
- ln -sf $WRK/PGD.lfi     PGD.lfi
- ln -sf $HM_CLDATA/PGD/*.bin .
+ ln -sf $WRK/MUSC.sfx.ascii.fa            ICMSHMUSCINIT.sfx
+ ln -sf $WRK/MUSC_Const.Clim.sfx.ascii.fa Const.Clim.sfx
+ ln -sf $CLIMDIR/*.bin . || exit 1
 
 fi
 
@@ -103,10 +106,6 @@ $MPPEXEC $BINDIR/$MODEL || exit
 Cat_logs NODE* OUTPUT_LISTING
 
 mv ICMSH* *.lfa $ARCHIVE/.
-
-if [ $SURFACE = "surfex" ] ; then
-   mv AROM* $ARCHIVE/.
-fi
 
 # Normal exit
 cd ..

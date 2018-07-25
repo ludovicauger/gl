@@ -234,11 +234,10 @@ FCLEN_TEMP_VERT="$VERLIST"
 FCLEN_TEMP_TIME="24"
 
 # TEMP levels to be verified
-LEV_LST="925 850 700 500 300 200 150 100 50"
+LEV_LST="100 925 850 700 500 400 300 200 150 100 50"
 # TEMP levels for TD and RH are limited to lower ones
-LEV_LST_TD="925 850 700 500 300 "
-LEV_LST_RH="925 850 700 500 300 "
-
+LEV_LST_TD="1000 925 850 700 500 400 300 "
+LEV_LST_RH="1000 925 850 700 500 400 300 "
 
 # Selection for TEMP verification
 # Note that XML statistics will be defined for the
@@ -284,8 +283,8 @@ export SURFINI_HOURS TEMPINI_HOURS PAR_PER_BLOCK
 EOF
 
 # Run the verification
-./Run_verobs_surface $WRK/Env_exp || exit
-./Run_verobs_temp    $WRK/Env_exp || exit
+./Run_verobs $WRK/Env_exp SURF || exit
+./Run_verobs $WRK/Env_exp TEMP|| exit
 
 # Fix softlinks
 $HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit

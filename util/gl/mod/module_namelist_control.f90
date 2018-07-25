@@ -54,7 +54,7 @@ MODULE namelist_control
 
  INTEGER(KIND=jpim) :: nobits_default = 24 ! Default number of bits for encoding GRIB
  INTEGER(KIND=jpim) :: imisval             ! Missing value number for bitmap (en)coding
- REAL(KIND=jprb)    :: rmisval             ! Missing value number for bitmap (en)coding
+ REAL(KIND=jprb)    :: rmisval =-99999._jprb  ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: misval              ! Missing value number for SAL verification
  INTEGER(KIND=jpim) :: salff               ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
@@ -107,6 +107,11 @@ MODULE namelist_control
                                            ! looks like a wind field
                                            ! This is due to dirty SURFEX grib1 conventions
 
+ LOGICAL :: lclear_mem =.FALSE.            ! Release data stored in the mem buffer
+
+ LOGICAL :: letkf = .FALSE.
+ CHARACTER(LEN=20) :: outgeofile
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
@@ -147,7 +152,7 @@ MODULE namelist_control
            luse_any_sfc_time,                      &
            lskip_surface,                          &
            ldemand_all_levels,                     &
-           lresample,                              &
+           lresample,lclear_mem,                   &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
@@ -165,7 +170,8 @@ MODULE namelist_control
            change_keys,do_shp,sfis,                &
            user_trans,                             &
            mlevlist,iforce,fstart,maxfl,           &
-           infile,outfile,cape_version
+           infile,outfile,cape_version,            &
+           letkf,outgeofile
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -211,7 +217,7 @@ MODULE namelist_control
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
   exclkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, 0, &
        0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, 0, &
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,-1,0,0,-1, 0, &
         0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
    atmkey = shortkey(-1,-1,0,'#',.FALSE.)
   mlevkey = shortkey(-1,-1,0,'#',.FALSE.)
@@ -250,7 +256,6 @@ MODULE namelist_control
   lpgdfile      = .FALSE.
 
   ! SAL settings
-  rmisval   = -99999._jprb
   imisval   = -99999
   misval    = -99._jprb
   salff     = -1
@@ -274,7 +279,6 @@ MODULE namelist_control
   sfis   = rmisval
 
   iforce = -1
-  fstart = -1
   maxfl  =  0
 
   ! NETCDF output
@@ -284,6 +288,9 @@ MODULE namelist_control
 
   !Default CAPE version
   cape_version=0
+
+  letkf = .FALSE.
+  outgeofile = '#'
 
   RETURN
 

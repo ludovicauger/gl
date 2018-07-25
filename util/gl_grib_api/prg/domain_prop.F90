@@ -43,9 +43,9 @@ PROGRAM domain_prop
 
  REAL(KIND=jprb) :: hgt_low_mlev
 
- LOGICAL :: found_namelist
+ LOGICAL :: found_namelist,geo_diff,rot_diff
 
- CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', field_list = ' ',& 
+ CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', & 
                        value = ' '
  CHARACTER(LEN=20) :: field
 
@@ -96,7 +96,7 @@ PROGRAM domain_prop
 
     SELECT CASE(TRIM(flag))
 #ifdef ALADIN
-       CASE('-4JB')
+       CASE('-4JB','-DOMAIN_CHECK')
          config = TRIM(flag(2:))
          do_clear_cadre = .FALSE.
 #endif
@@ -134,15 +134,14 @@ PROGRAM domain_prop
        CASE('-MAX_EXT','-LOW_LEFT',            &
             '-DTG',                            &
             '-DATE','-LATLON','-LATLON2',      &
-            '-QCHECK','-NHCHECK',              &
-            '-EKF_OFFLINE')
+            '-QCHECK','-EKF_OFFLINE')
          config = TRIM(flag(2:))
        CASE('-NLEV')
          qgropen = .TRUE.
          config = TRIM(flag(2:))
-       CASE('-c')
-          config = 'CHECK_FIELD'
-          CALL getarg(i,field_list)
+       CASE('-CHECK_FIELD')
+         config = TRIM(flag(2:))
+         CALL getarg(i,field)
           i = i+1
        CASE('-f')
           input_format = 'FA'
@@ -184,20 +183,14 @@ PROGRAM domain_prop
  
  CASE('CHECK_FIELD')
 
- OPEN(nunit,FILE=field_list,IOSTAT=ierr)
- 
- READ_LOOP : DO
-    READ(nunit,*,IOSTAT=ierr)field
-    
-    IF ( ierr /= 0 ) EXIT READ_LOOP
-     
+    j = 0 
     DO i=1,glist(fid)%nkey
-      IF ( TRIM(glist(fid)%key(i)%faname) == TRIM(field) ) CYCLE READ_LOOP
+      IF ( TRIM(glist(fid)%key(i)%faname) == TRIM(field) ) THEN
+         j = 1
+         EXIT
+      ENDIF
     ENDDO
-    WRITE(6,*)TRIM(field)
- ENDDO READ_LOOP
-
- CLOSE(nunit)
+    WRITE(6,*) j
 
  CASE('QCHECK')
 
@@ -207,17 +200,6 @@ PROGRAM domain_prop
          EXIT
       ENDIF
     ENDDO
-    
- CASE('NHCHECK')
-
-    j = 0 
-    DO i=1,glist(fid)%nkey
-      IF ( TRIM(glist(fid)%key(i)%faname) == 'S001VERTIC.DIVER' ) THEN
-         j = 1
-         EXIT
-      ENDIF
-    ENDDO
-    WRITE(6,*) j
     
  CASE('MAX_EXT','MAX_EXTR')
 
@@ -329,7 +311,7 @@ PROGRAM domain_prop
     CALL clear_interpol
 
 #ifdef ALADIN
- CASE('4JB')
+ CASE('4JB','DOMAIN_CHECK')
 
     !
     ! Reextract and print domain information to be 
@@ -382,25 +364,42 @@ PROGRAM domain_prop
      IF (glist(nhead)%geo%projlon > 180._jprb ) glist(nhead)%geo%projlon = glist(nhead)%geo%projlon - 360._jprb
      IF (glist(nhead)%geo%lonc >    180._jprb ) glist(nhead)%geo%lonc    = glist(nhead)%geo%lonc    - 360._jprb
 
-    WRITE(6,*)'NDLON=' ,glist(nhead)%geo%nlon
-    WRITE(6,*)'NDGL='  ,glist(nhead)%geo%nlat
-    WRITE(6,*)'NDLUX=' ,glist(nhead)%geo%nlon-glist(nhead)%geo%nlon_e
-    WRITE(6,*)'NDGUX=' ,glist(nhead)%geo%nlat-glist(nhead)%geo%nlat_e
-    WRITE(6,*)'ELON1=' ,glist(nhead)%geo%west
-    WRITE(6,*)'ELAT1=' ,glist(nhead)%geo%south
-    WRITE(6,*)'ELON2=' ,glist(nhead)%geo%east
-    WRITE(6,*)'ELAT2=' ,glist(nhead)%geo%north
-    WRITE(6,*)'ELON0=' ,glist(nhead)%geo%projlon
-    WRITE(6,*)'ELAT0=' ,glist(nhead)%geo%projlat
-    WRITE(6,*)'ELONC=' ,glist(nhead)%geo%lonc
-    WRITE(6,*)'ELATC=' ,glist(nhead)%geo%latc
-    WRITE(6,*)'EDELX=' ,glist(nhead)%geo%dlon
-    WRITE(6,*)'EDELY=' ,glist(nhead)%geo%dlat
-    WRITE(6,*)'NFLEV=' ,glist(nhead)%geo%nlev
-    WRITE(6,*)'NSMAX=' ,glist(nhead)%geo%truncy
-    WRITE(6,*)'NMSMAX=',glist(nhead)%geo%truncx
-    WRITE(6,*)'AHALF=' ,glist(nhead)%ahalf
-    WRITE(6,*)'BHALF=' ,glist(nhead)%bhalf
+     IF ( TRIM(config) == '4JB' ) THEN
+      WRITE(6,*)'NDLON=' ,glist(nhead)%geo%nlon
+      WRITE(6,*)'NDGL='  ,glist(nhead)%geo%nlat
+      WRITE(6,*)'NDLUX=' ,glist(nhead)%geo%nlon-glist(nhead)%geo%nlon_e
+      WRITE(6,*)'NDGUX=' ,glist(nhead)%geo%nlat-glist(nhead)%geo%nlat_e
+      WRITE(6,*)'ELON1=' ,glist(nhead)%geo%west
+      WRITE(6,*)'ELAT1=' ,glist(nhead)%geo%south
+      WRITE(6,*)'ELON2=' ,glist(nhead)%geo%east
+      WRITE(6,*)'ELAT2=' ,glist(nhead)%geo%north
+      WRITE(6,*)'ELON0=' ,glist(nhead)%geo%projlon
+      WRITE(6,*)'ELAT0=' ,glist(nhead)%geo%projlat
+      WRITE(6,*)'ELONC=' ,glist(nhead)%geo%lonc
+      WRITE(6,*)'ELATC=' ,glist(nhead)%geo%latc
+      WRITE(6,*)'EDELX=' ,glist(nhead)%geo%dlon
+      WRITE(6,*)'EDELY=' ,glist(nhead)%geo%dlat
+      WRITE(6,*)'NFLEV=' ,glist(nhead)%geo%nlev
+      WRITE(6,*)'NSMAX=' ,glist(nhead)%geo%truncy
+      WRITE(6,*)'NMSMAX=',glist(nhead)%geo%truncx
+      WRITE(6,*)'AHALF=' ,glist(nhead)%ahalf
+      WRITE(6,*)'BHALF=' ,glist(nhead)%bhalf
+     ELSE
+      geo = glist(nhead)%geo
+      OPEN(10,STATUS='old')
+      READ(10,*)geo%nlon,geo%nlat
+      READ(10,*)geo%lonc,geo%latc
+      READ(10,*)geo%projlon,geo%projlat
+      READ(10,*)geo%truncx,geo%truncy
+      READ(10,*)geo%nlon_e,geo%nlat_e
+      READ(10,*)geo%dlon,geo%dlat
+      CLOSE(10)
+      geo%projlat2 = geo%projlat
+      CALL same_geo(geo,glist(nhead)%geo,1.e-5_jprb,geo_diff,rot_diff)
+
+      IF ( geo_diff .OR. rot_diff ) CALL abort
+      
+     ENDIF
 
     CALL clear_cadre 
 

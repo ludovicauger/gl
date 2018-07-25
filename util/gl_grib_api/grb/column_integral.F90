@@ -37,8 +37,6 @@ SUBROUTINE column_integral(gid,par_ind,nreadkey,readkey,geo,allfld)
  !
  ! ---------------------------------------------------------------------------
  !
- write(*,*)'in to column_integral, shortname= ',readkey(par_ind)%shortname
-
  col => allfld(:,:,par_ind)
 
  key%levtype = 'hybrid'

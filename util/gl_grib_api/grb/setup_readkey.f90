@@ -14,7 +14,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
                               lpp_2d,lwrite_pponly,                   &
                               lignore_duplicates,outkey,              &
                               nobits_default,input_format,            &
-                              mlevlist,maxl
+                              mlevlist,maxl,output_format
  USE grib_api_list,    ONLY : glist,soft_check_key,soft_check_key_name
  USE fa_and_grib,      ONLY : fill_grib_info,find_fa
  USE grib_api
@@ -85,7 +85,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
          ctmp(2:4) = 'NNN'
          DO k=1,maxekey
           IF ( TRIM(exclkey(k)%faname) == TRIM(glist(gid)%key(i)%faname) .OR. &
-               TRIM(exclkey(k)%faname) == TRIM(ctmp             ) ) THEN
+               TRIM(exclkey(k)%faname) == TRIM(ctmp                    ) .OR. &
+               TRIM(exclkey(k)%faname) == ctmp(1:4)                    ) THEN
             use_key = .FALSE.
             EXIT
           ENDIF
@@ -98,7 +99,12 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
           readkey(j)     = glist(gid)%key(i)
           readkey(j)%pos = j
           IF ( nobits /= -1 ) readkey(j)%nbit = nobits
-          IF (printlev > 1 ) CALL print_grib_api_key('Found:',readkey(j))
+          IF (printlev > 1 ) THEN
+           ctmp = 'Found:'
+           IF ( readkey(j)%faname /= '#' ) &
+           ctmp = TRIM(ctmp)//TRIM(readkey(j)%faname)//'>'
+           CALL print_grib_api_key(ctmp,readkey(j))
+          ENDIF
        ENDIF
     ENDDO
     nreadkey = j
@@ -156,7 +162,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
             IF (key%pos == -1 ) THEN
               CALL print_grib_api_key('Not found in file',tmpkey(i))
             ELSE
-              ctmp = 'Found name '//TRIM(key%faname)//' '
+              ctmp = 'Found name '//TRIM(key%faname)//':'
               IF (printlev > 0 ) CALL print_grib_api_key(ctmp,key)
               nreadkey = nreadkey + 1 
               readkey(nreadkey) = key
@@ -322,6 +328,10 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     readkey(:)%nbit = outkey%nbit
  ENDIF
 
+ ! Set ensemble member information
+ IF ( outkey%member /= -1 ) readkey(:)%member  = outkey%member
+ IF ( outkey%nmember /= -1 ) readkey(:)%nmember = outkey%nmember
+
 
  IF ( npppkey > 0 ) THEN
 
@@ -353,10 +363,35 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
 
  CALL get_pid(maxkey,nreadkey,npppkey,readkey,glist(gid)%geo)
 
+ !
+ ! Turn off reading if output is GRIB and we have no translation
+ ! and no postprocessing is done
+ !
+
+ IF ( npppkey == 0 .AND. output_format == 'GRIB' ) THEN
+   ! Copy the input to tmp array
+   j=0
+   DO i=1,nreadkey
+     IF ( readkey(i)%pid /= -1 ) THEN
+      j = j + 1
+      tmpkey(j) = readkey(i)
+     ELSE
+      IF ( printlev > 1 ) WRITE(6,*)'Skip:',readkey(i)%faname
+     ENDIF
+   ENDDO
+
+   nreadkey = j
+   DO i=1,nreadkey
+      readkey(i) = tmpkey(i)
+   ENDDO
+
+ ENDIF
+
  IF ( .NOT. lignore_duplicates ) CALL cross_check_readkey(nreadkey,readkey)
 
  IF (printlev > 0 ) WRITE(6,*)
- IF (printlev > 0 ) WRITE(6,*)'Done setup_readkey'
+ IF (printlev > 0 ) WRITE(6,*)'Done setup_readkey (nreadkey,npppkey)',&
+                    nreadkey,npppkey
  IF (printlev > 0 ) WRITE(6,*)
 
  CALL grib_release(tid)

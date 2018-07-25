@@ -1,5 +1,5 @@
 !     #########
-      SUBROUTINE DIAG_FLAKE_INIT_n(KLU,KSW)
+      SUBROUTINE DIAG_FLAKE_INIT_n(HPROGRAM,KLU,KSW)
 !     #####################
 !
 !!****  *DIAG_FLAKE_INIT_n* - routine to initialize FLAKE diagnostic variables
@@ -34,13 +34,20 @@
 !              ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+
+USE MODD_DIAG_SURF_ATM_n,ONLY : LREAD_BUDGETC
 USE MODD_DIAG_FLAKE_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,   &
+                                  LSURF_BUDGETC, LRESET_BUDGETC,        &
                                   XRN, XH, XLE, XLEI, XGFLUX, XRI,      &
                                   XCD, XCH, XCE, XZ0, XZ0H,             &
-                                  XT2M, XQ2M, XHU2M,                    &
+                                  XT2M, XQ2M, XHU2M, XT2M_MIN, XT2M_MAX,&
                                   XZON10M, XMER10M, XQS,                &
                                   XSWD, XSWU, XLWD, XLWU,               &
-                                  XSWBD, XSWBU, XFMU, XFMV  
+                                  XSWBD, XSWBU, XFMU, XFMV,             &
+                                  XRNC, XHC, XLEC, XLEIC, XGFLUXC,      &
+                                  XSWDC, XSWUC, XLWDC, XLWUC, XFMUC,    &
+                                  XFMVC, XDIAG_TS, XHU2M_MIN, XHU2M_MAX,&
+                                  XWIND10M, XWIND10M_MAX  
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -53,17 +60,24 @@ IMPLICIT NONE
 !
 INTEGER, INTENT(IN) :: KLU   ! size of arrays
 INTEGER, INTENT(IN) :: KSW   ! number of SW spectral bands
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ CHARACTER(LEN=6), INTENT(IN):: HPROGRAM  ! program calling
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
+!
+INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
+ CHARACTER(LEN=12) :: YREC           ! Name of the article to be read
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
 !
 !* surface energy budget
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_FLAKE_INIT_N',0,ZHOOK_HANDLE)
-IF (LSURF_BUDGET) THEN
+ALLOCATE(XDIAG_TS(KLU))
+XDIAG_TS = XUNDEF
+!
+IF (LSURF_BUDGET.OR.LSURF_BUDGETC) THEN
   ALLOCATE(XRN     (KLU))
   ALLOCATE(XH      (KLU))
   ALLOCATE(XLE     (KLU))
@@ -107,29 +121,125 @@ ELSE
   ALLOCATE(XFMV    (0))
 ENDIF
 !
+!* cumulative surface energy budget
+!
+IF (LSURF_BUDGETC) THEN
+!        
+  ALLOCATE(XRNC    (KLU))
+  ALLOCATE(XHC     (KLU))
+  ALLOCATE(XLEC    (KLU))
+  ALLOCATE(XLEIC   (KLU))
+  ALLOCATE(XGFLUXC (KLU))
+  ALLOCATE(XSWDC   (KLU))
+  ALLOCATE(XSWUC   (KLU))
+  ALLOCATE(XLWDC   (KLU))
+  ALLOCATE(XLWUC   (KLU))
+  ALLOCATE(XFMUC   (KLU))
+  ALLOCATE(XFMVC   (KLU))
+!
+  IF (.NOT. LREAD_BUDGETC) THEN        
+     XRNC    = 0.0
+     XHC     = 0.0
+     XLEC    = 0.0
+     XLEIC   = 0.0
+     XGFLUXC = 0.0
+     XSWDC   = 0.0
+     XSWUC   = 0.0
+     XLWDC   = 0.0
+     XLWUC   = 0.0
+     XFMUC   = 0.0
+     XFMVC   = 0.0
+  ELSEIF (LREAD_BUDGETC.AND.LRESET_BUDGETC) THEN
+     XRNC    = 0.0
+     XHC     = 0.0
+     XLEC    = 0.0
+     XLEIC   = 0.0
+     XGFLUXC = 0.0
+     XSWDC   = 0.0
+     XSWUC   = 0.0
+     XLWDC   = 0.0
+     XLWUC   = 0.0
+     XFMUC   = 0.0
+     XFMVC   = 0.0
+  ELSE
+     YREC='RNC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XRNC,IRESP)
+     YREC='HC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XHC ,IRESP)
+     YREC='LEC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XLEC,IRESP)
+     YREC='LEIC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XLEIC,IRESP)     
+     YREC='GFLUXC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XGFLUXC,IRESP)
+     YREC='SWDC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XSWDC,IRESP)
+     YREC='SWUC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XSWUC,IRESP)
+     YREC='LWDC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XLWDC,IRESP)
+     YREC='LWUC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XLWUC,IRESP)
+     YREC='FMUC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XFMUC,IRESP)
+     YREC='FMVC_WAT'
+     CALL READ_SURF(HPROGRAM,YREC,XFMVC,IRESP)
+  ENDIF   
+ELSE
+  ALLOCATE(XRNC    (0))
+  ALLOCATE(XHC     (0))
+  ALLOCATE(XLEC    (0))
+  ALLOCATE(XLEIC   (0))
+  ALLOCATE(XGFLUXC (0))
+  ALLOCATE(XSWDC   (0))
+  ALLOCATE(XSWUC   (0))
+  ALLOCATE(XLWDC   (0))
+  ALLOCATE(XLWUC   (0))
+  ALLOCATE(XFMUC   (0))
+  ALLOCATE(XFMVC   (0))  
+ENDIF
+!
 !* parameters at 2m
 !
 IF (N2M>=1) THEN
   ALLOCATE(XRI     (KLU))
   ALLOCATE(XT2M    (KLU))
+  ALLOCATE(XT2M_MIN(KLU))
+  ALLOCATE(XT2M_MAX(KLU))
   ALLOCATE(XQ2M    (KLU))
   ALLOCATE(XHU2M   (KLU))
+  ALLOCATE(XHU2M_MIN(KLU))
+  ALLOCATE(XHU2M_MAX(KLU))  
   ALLOCATE(XZON10M (KLU))
   ALLOCATE(XMER10M (KLU))
+  ALLOCATE(XWIND10M (KLU))
+  ALLOCATE(XWIND10M_MAX(KLU))  
   !
   XRI      = XUNDEF
   XT2M     = XUNDEF
+  XT2M_MIN = XUNDEF
+  XT2M_MAX = 0.0
   XQ2M     = XUNDEF
   XHU2M    = XUNDEF
+  XHU2M_MIN= XUNDEF
+  XHU2M_MAX=-XUNDEF  
   XZON10M  = XUNDEF
   XMER10M  = XUNDEF
+  XWIND10M = XUNDEF
+  XWIND10M_MAX = 0.0  
 ELSE
-  ALLOCATE(XRI     (0))
-  ALLOCATE(XT2M    (0))
-  ALLOCATE(XQ2M    (0))
-  ALLOCATE(XHU2M   (0))
-  ALLOCATE(XZON10M (0))
-  ALLOCATE(XMER10M (0))
+  ALLOCATE(XRI      (0))
+  ALLOCATE(XT2M     (0))
+  ALLOCATE(XT2M_MIN (0))
+  ALLOCATE(XT2M_MAX (0))
+  ALLOCATE(XQ2M     (0))
+  ALLOCATE(XHU2M    (0))
+  ALLOCATE(XHU2M_MIN(0))
+  ALLOCATE(XHU2M_MAX(0))
+  ALLOCATE(XZON10M  (0))
+  ALLOCATE(XMER10M  (0))
+  ALLOCATE(XWIND10M (0))
+  ALLOCATE(XWIND10M_MAX(0))
 END IF
 !
 !* transfer coefficients

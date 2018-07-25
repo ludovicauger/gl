@@ -10,6 +10,9 @@
  use maindefs ;
  use skilldefs ;
 
+ # Add local deviations 
+ require $ENV{LOCALDEFS} if $ENV{LOCALDEFS} ;
+
  $WEBCALL=$ENV{WEBCALL} ;
 
  #
@@ -40,14 +43,17 @@
  # Time handling
  $period_type = $ENV{PERIOD_TYPE}; 
  $period_freq = $ENV{PERIOD_FREQ} or $period_freq = 1 ;
+ $edate = $ENV{LDATE} or $edate = $ENV{EDATE} ;
+ $edate = substr $edate, 0 ,6;
+ $idate = substr $ENV{IDATE}, 0 ,6;
  @period_v = ('','\'00000000\'',
-              '\'gen_date\',\'00YYYYMM\',\'00'.$ENV{EDATE}.'\',\'00'.$ENV{IDATE}.'\'',
+              '\'gen_date\',\'00YYYYMM\',\'00'.$edate.'\',\'00'.$idate.'\','.$period_freq.'',
               '\'month_num\',1,'.12/$period_freq.',1,7') ;
  if ( $period_freq eq 3 ) {
-   @period_t = ('','\'00000000\'','\'gen_date\',\'YYYYMM\',\''.$ENV{EDATE}.'\',\''.$ENV{IDATE}.'\'',
+   @period_t = ('','\'00000000\'','\'gen_date\',\'YYYYMM\',\''.$edate.'\',\''.$idate.'\','.$period_freq.'',
               '\'season_txt\',1,'.12/$period_freq.',1') ;
  } else {
-   @period_t = ('','\'00000000\'','\'gen_date\',\'YYYYMM\',\''.$ENV{EDATE}.'\',\''.$ENV{IDATE}.'\'',
+   @period_t = ('','\'00000000\'','\'gen_date\',\'YYYYMM\',\''.$edate.'\',\''.$idate.'\','.$period_freq.'',
               '\'month_txt\',1,'.12/$period_freq.','.$period_freq) ;
  } 
 
@@ -298,7 +304,7 @@ t[9] = v[9] ;
 spec_name =[0,8,1,2,3,9,7,6,4,5]
 
 mname = ['Type','Period','Station','Selection','Parameter','Level','Exp',$map_hour_title,'Error','Initial time']
-loc =['l','l','t','l','t','l','l','t']
+loc =['l','l','t','t','t','l','l','l','l','l','l']
 $download
 pdir ='$pdir/'
 ext='$EXT'
@@ -368,7 +374,7 @@ t[7] = v[7] ;
 spec_name =[0,1,2,3,7,4,5,6]
 
 mname = ['Score','Period','Station','Selection','Parameter','Level','Type','Initial time']
-loc =['l','l','t','l','t','l','l','t','l']
+loc =['t','l','t','t','l','l','l','l']
 $download
 pdir ='$pdir/'
 ext='$EXT'
@@ -417,12 +423,12 @@ v[5] = v[5].reverse()
 t[5] = v[5]
 v[6] = [$ini_hours] ;
 t[6] = v[6] ;
-loc = ['l','t','t','t','l','t','t']
+mname = ['Type','Period','Station','Selection','Parameter','Level','Initial time']
+loc = ['l','l','t','t','t','l','l']
 spec_name =[0,1,2,3,6,4,5]
 
 $download ;
 
-mname = ['Type','Period','Station','Selection','Parameter','Level','Initial time']
 help = '$ENV{HELP}'; hide_help = false ;
 pdir ='$type/'
 ext='$EXT'
@@ -539,7 +545,7 @@ v[7] = [$ini_hours] ;
 t[7] = v[7] ;
 
 mname = ['Type','Period','Station','Selection','Parameter','Level','Exp','Initial time']
-loc = ['l','t','t','t','l','t','t','l']
+loc = ['l','l','t','t','l','l','t','l']
 spec_name =[0,1,2,3,7,6,4,5]
 $download
 pdir ='$type/'
@@ -625,15 +631,15 @@ sub finalize_plot {
  } ;
 
  if ( exists $plots{'GEN'} ) {
-    @xml     = ("$pdir/TABLE_LL_[3].html",@xml);
+    @xml     = ("$pdir/TABLE_LL_[1]_[3].html",@xml);
     @xml_txt = ("Stat".$_,@xml_txt);
  };
  if ( exists $plots{'SEAS'} ) {
-    @xml     = ("$pdir/TABL_SEAS_[3].html",@xml);
+    @xml     = ("$pdir/TABLE_SEAS_[3].html",@xml);
     @xml_txt = ("Seasonal".$_,@xml_txt);
  };
 
-@xml     = ("$pdir/quality.html",@xml) ;
+@xml     = ("$pdir/quality_[1].html",@xml) ;
 @xml_txt = ("Quality control",@xml_txt);
 
 if ( exists $plots{'CONT'} ) {

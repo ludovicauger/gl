@@ -79,12 +79,11 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   INTEGER(KIND=jpim)                :: noelev, vt_dbz, vt_vr, vf_dbz, vf_vr
   REAL(KIND=jprb)                   :: dist, cosDist
   REAL(KIND=jprb)                   :: reflmaxdist, radvmaxdist, maxrefl, radvmaxelev
-  REAL(KIND=jprb)                   :: alpha_dbz, beta_dbz, alpha_vr, beta_vr
+  REAL(KIND=jprb)                   :: gain_dbz, offset_dbz, gain_vr, offset_vr, gain_qc, offset_qc
   character(len=16)                 :: elevname, elevnamehow, elevnamewhat, elevnamewhere
   character(len=25)                 :: groupname, groupnamehow, groupnamewhat, groupnamewhere
   character(len=10)                 :: quantity
   character(len=100)                :: qualityargs
-  character(len=60)                 :: tmpsource
   character(len=8)                  :: scandate,startdatetmp,stopdatetmp
   character(len=6)                  :: scantime,starttimetmp,stoptimetmp
   integer(KIND=jpim)                :: wmoid
@@ -102,7 +101,7 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   real(KIND=jprb)                   :: wavelength, beamwidth, pulsewidth, power, antennagain, radomeloss
   real(KIND=jprb)                   :: pi, cspeed, polarisation
   real(KIND=jprb)                   :: anaprop, zthreshold
-  integer(KIND=jpim)                :: datasets, qualitysets, noquality, restorethresh
+  integer(KIND=HID_T)               :: datasets, qualitysets, noquality, restorethresh
   integer(KIND=jpim)                :: elevindex(TREF_FICOBS(kfic)%nbsubset)
   real(KIND=jprb)                   :: sortangle(TREF_FICOBS(kfic)%nbsubset), &
                                      & sortangle2(TREF_FICOBS(kfic)%nbsubset), sortangle_tmp
@@ -133,10 +132,14 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   nbw=TREF_FICOBS(kfic)%nbwag
 
   ! Initializing
-  dim         = 1
-  noelev      = 1
-  i_elev      = 0                  ! Elevation number
-  rae         = RA*4./3.
+  dim            = 1
+  noelev         = 1
+  i_elev         = 0                  ! Elevation number
+  rae            = RA*4./3.
+  obsdate        = 0
+  obstime        = 0
+  elevation_date = 0
+  elevation_time = 0
 
 write(batout,*) 'IN RADARBUFR, nb_obs  :',nb_obs,nbw
 write(batout,*) 'IN RADARBUFR, nb_elev :',nb_elev,ilw
@@ -176,7 +179,6 @@ call read_hdf5_attribute_real(filename,"where","height",  dim, stahgt)
 !  call read_hdf5_attribute_int (filename,"what","sets",     dim, sets)
 call read_hdf5_attribute_str (filename,"what","date",     dim, scandate)
 call read_hdf5_attribute_str (filename,"what","time",     dim, scantime)
-call read_hdf5_attribute_str (filename,"what","source",   dim, tmpsource)
 
 ! Date and time are defined as character
 read(scandate(1:4),1110) scanstartyear 
@@ -192,7 +194,12 @@ write(*,*) 'YEAR',scanstartyear
 obsdate  = scanstartyear*10000+scanstartmonth*100+scanstartday
 obstime  = scanstarthour*10000+scanstartminute*100+scanstartsecond
 
-!read(tmpsource(5:9),11111) wmoid
+IF (obsdate == 0) THEN
+   i_elev   = i_elev-1
+   write(BATOUT,*)'Date error'
+   return
+ENDIF
+
 read(filename(6:10),11111) wmoid
 
 write(BATOUT,*)'vlat0   : ',vlat0
@@ -341,10 +348,8 @@ do noelev=1,nb_elev
    write(*,*) 'SETS ',datasets,qualitysets
 
    call read_hdf5_attribute_real(filename,trim(elevnamewhere),"elangle", dim, zelev)
-   write(*,*) 'xsize 1: ',xsize, ysize, xsize1, ysize1
    call read_hdf5_attribute_int (filename,trim(elevnamewhere),"nbins", dim, xsize)
    call read_hdf5_attribute_int (filename,trim(elevnamewhere),"nrays", dim, ysize)
-   write(*,*) 'xsize 2: ',xsize, ysize, xsize1, ysize1
    call read_hdf5_attribute_real(filename,trim(elevnamewhere),"rscale", dim, xscale)
    call read_hdf5_attribute_real(filename,trim(elevnamewhere),"rstart", dim, ystart)
 
@@ -352,7 +357,7 @@ do noelev=1,nb_elev
    ! For calculation of the radar constant
    call read_hdf5_attribute_real(filename,trim(elevnamehow),"pulsewidth", dim, pulsewidth)
    call read_hdf5_attribute_real(filename,trim(elevnamehow),"wavelength", dim, wavelength)
-   call read_hdf5_attribute_real(filename,trim(elevnamehow),"antgain", dim, antennagain)
+   call read_hdf5_attribute_real(filename,trim(elevnamehow),"antgainH", dim, antennagain)
    call read_hdf5_attribute_real(filename,trim(elevnamehow),"sensitivity", dim, sensitivity)
 !   call read_hdf5_attribute_real(filename,trim(elevnamehow),"beamwidth", dim, beamwidth)
 
@@ -386,25 +391,6 @@ do noelev=1,nb_elev
 
    elevation_date  = startyear*10000+startmonth*100+startday
    elevation_time = starthour*10000+startminute*100+startsecond
-
-   ! The observation date and time can be given at different places in the HDF5 file
-!Ridal: Temporary removal of this if-statement
-!   if(obsdate == 0 .and. noelev == 1) then
-      obsdate  = elevation_date
-      obstime  = elevation_time
-      write(batout,*) 'OBSTIME :',obsdate,obstime
-!   endif
-
-! Now taken care of at the very start!!
-   ! Let the size of the lowest elevation define the grid
-!   if(noelev == 1) then
-!      xsize1  = xsize
-!      ysize1  = ysize
-!      xscale1 = xscale
-!      xsize1  = 40
-!      ysize1  = 120
-!      xscale1 = 6000
-!   endif
 
    WRITE(batout,*) '  '
    WRITE(batout,*) '**** ELEVATION :  ', zelev, xsize, ysize, xsize1, ysize1, xscale
@@ -446,8 +432,8 @@ do noelev=1,nb_elev
          write(*,*) 'Tmp quantity : ',quantity(1:4)
          write(*,*) 'Tmp angle : ',zelev
 
-         call read_hdf5_attribute_real(filename,trim(groupnamewhat),"gain",      dim, alpha_dbz)
-         call read_hdf5_attribute_real(filename,trim(groupnamewhat),"offset",    dim, beta_dbz)
+         call read_hdf5_attribute_real(filename,trim(groupnamewhat),"gain",      dim, gain_dbz)
+         call read_hdf5_attribute_real(filename,trim(groupnamewhat),"offset",    dim, offset_dbz)
 !         call read_hdf5_attribute_int(filename,"how","doppler",            dim, tmpdoppler)
          call read_hdf5_attribute_real(filename,trim(groupnamewhat),"nodata",    dim, nodata_dbz)
          call read_hdf5_attribute_real(filename,trim(groupnamewhat),"undetect",  dim, undetect_dbz)
@@ -465,19 +451,19 @@ do noelev=1,nb_elev
             enddo
          enddo
 
-      elseif(quantity(1:4) .eq. "VRAD") then
+      elseif(quantity(1:5) .eq. "VRADH") then
          if (allocated(tmpdata)) deallocate(tmpdata)
          allocate(tmpdata(xsize,ysize))
 
          zdoppler=1.
          
-         write(*,*) 'Tmp quantity : ',quantity(1:4)
+         write(*,*) 'Tmp quantity : ',quantity(1:5)
          write(*,*) 'Tmp angle : ',zelev
 
            
          ! Read the quantity specific parameters and data
-         call read_hdf5_attribute_real(filename,trim(groupnamewhat),"gain",      dim, alpha_vr)
-         call read_hdf5_attribute_real(filename,trim(groupnamewhat),"offset",    dim, beta_vr)
+         call read_hdf5_attribute_real(filename,trim(groupnamewhat),"gain",      dim, gain_vr)
+         call read_hdf5_attribute_real(filename,trim(groupnamewhat),"offset",    dim, offset_vr)
 !         call read_hdf5_attribute_int(filename,"how","doppler",            dim, tmpdoppler)
          call read_hdf5_attribute_real(filename,trim(groupnamewhat),"nodata",    dim, nodata_vr)
          call read_hdf5_attribute_real(filename,trim(groupnamewhat),"undetect",  dim, undetect_vr)
@@ -511,9 +497,11 @@ do noelev=1,nb_elev
          if(i_elev .lt. 10) then
             write(groupname,1135) i_elev,noquality
             write(groupnamehow,1136) i_elev,noquality
+            write(groupnamewhat,1137) i_elev,noquality
          else
             write(groupname,1145) i_elev,noquality
             write(groupnamehow,1146) i_elev,noquality
+            write(groupnamewhat,1147) i_elev,noquality
          endif
 
 
@@ -521,15 +509,19 @@ do noelev=1,nb_elev
         ! are collected in quality index 1
         if(noquality == 1) then
            call read_hdf5_2d_integer(filename,trim(groupname),"data",xsize,ysize,tmpdata)
+           call read_hdf5_attribute_real(filename,trim(groupnamewhat),"gain",dim, gain_qc)
+           call read_hdf5_attribute_real(filename,trim(groupnamewhat),"offset",dim, offset_qc)
+
            ! To get the restore threshold we need to read the how-group for the dataset
            !call read_hdf5_attribute_str (filename,trim(groupnamehow),"task_args",  dim, qualityargs)
-
-           restorethresh=108 ! Should be read from qualityargs
+	   
+	   ! Quality index between 0 and 1, where 1 is good quality
+           restorethresh=0.55
 
            ! Fill the quality array
            do jj=1,ysize
               do ii=1,xsize
-                if(tmpdata(ii,jj)<restorethresh) then
+                if(tmpdata(ii,jj)*gain_qc+offset_qc>restorethresh) then
                     if( bufferarray_dbz((jj-1)*xsize1+ii)>4) then
                        bufferarray_qc((jj-1)*xsize1+ii) = 8
                     else
@@ -558,9 +550,9 @@ do noelev=1,nb_elev
 
    IF ((wmoid==6194).or.(wmoid==6103).or.(wmoid==6173).or.(wmoid==6034).or.(wmoid==6096)) THEN
      call read_hdf5_attribute_real(filename,"how","unambiguousvelocity", dim, unambigvelo)
-     alpha_vr=real(unambigvelo/127.0,kind=jprb)
-     beta_vr=real((-128.0/127.0)*unambigvelo,kind=jprb)  
-     write(batout,*) 'alpha_vr = ',alpha_vr,' beta_vr = ',beta_vr
+     gain_vr=real(unambigvelo/127.0,kind=jprb)
+     offset_vr=real((-128.0/127.0)*unambigvelo,kind=jprb)  
+     write(batout,*) 'gain_vr = ',gain_vr,' offset_vr = ',offset_vr
    ENDIF 
 
    iobs=0 ; iw=0
@@ -608,9 +600,6 @@ do noelev=1,nb_elev
             ! For all other elevations, only the altitude changes.
 	    ! The data is set incase it is missing for the lowest elevation
 
-            ztent(iobs,NCIDAT)= obsdate       ! Observation date
-            ztent(iobs,NCIETM)= obstime       ! Observation time
-
             zalt = RA + sqrt(zdist(iobs)) * sin(zelev*RADIANS) + (zdist(iobs))/2./rae ! alt. du centre Terre
          ENDIF
      
@@ -628,16 +617,17 @@ do noelev=1,nb_elev
 
          if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. &
               &   (vt_dbz /= -1) .and.             &
+              &   (elevation_date /= 0) .and.             &
               &   (float(vt_dbz) /= nodata_dbz) .and.        &
               &   ((vf_dbz == 0).or.(vf_dbz == 8)))then
             inlv=inlv+1
-            ztwag(iw,4) = float(vt_dbz)*alpha_dbz + beta_dbz
+            ztwag(iw,4) = float(vt_dbz)*gain_dbz + offset_dbz
 !         endif
            ztwag(iw,8) = float(vf_dbz)
          ztwag(iw,1) = 192
          ztwag(iw,2) = zelev                                ! elevation du point
          ztwag(iw,3) = zalt - RA + stahgt                   ! Pixel height
-         ztwag(iw,12)= elevation_time
+         ztwag(iw,12)= obstime
 	 endif
 
 ! Add a relative humidity wagon for each reflectivity obs
@@ -645,6 +635,7 @@ do noelev=1,nb_elev
 
          if ((sqrt(zdist(iobs)) <= reflmaxdist) .and. &
               &   (vt_dbz /= -1) .and.             &
+              &   (elevation_date /= 0) .and.             &
               &   (float(vt_dbz) /= nodata_dbz) .and.        &
               &   ((vf_dbz == 0).or.(vf_dbz == 8)))then
             ztwag(iw,4) = 0.
@@ -654,7 +645,7 @@ do noelev=1,nb_elev
          ztwag(iw,2) = zelev                             ! elevation du point
          ztwag(iw,3) = 100000
          ztwag(iw,8) = float(vf_dbz)
-         ztwag(iw,12)= elevation_time
+         ztwag(iw,12)= obstime
 	 endif
 
 ! Radial wind
@@ -662,6 +653,7 @@ do noelev=1,nb_elev
 
          IF (nint(zdoppler) == 1 .and.                    &
               &  (vt_vr /= -1) .and.                      &
+              &  (elevation_date /= 0) .and.             &
               &  (float(vt_vr) /= nodata_vr) .and.               &
               &  (float(vt_vr) /= undetect_vr) .and.             &
               &  (vf_dbz == 8) .and.     &
@@ -669,8 +661,8 @@ do noelev=1,nb_elev
               &  (zelev <= radvmaxelev)) THEN
 
 
-            ztwag(iw,4) = -(float(vt_vr)*alpha_vr + beta_vr) 
-!           write(batout,*) 'ztwag(iw,4)= ',ztwag(iw,4), vt_vr, alpha_vr, beta_vr
+            ztwag(iw,4) = -(float(vt_vr)*gain_vr + offset_vr) 
+!           write(batout,*) 'ztwag(iw,4)= ',ztwag(iw,4), vt_vr, gain_vr, offset_vr
 !             if(iobs == 50) write(batout,*) 'WINDOBS : ',vt,vt*windgain + windoffset
             inlv=inlv+1
 !         ENDIF
@@ -678,7 +670,7 @@ do noelev=1,nb_elev
          ztwag(iw,1) = 195
          ztwag(iw,2) = zelev                                ! elevation du point
          ztwag(iw,3) = zalt - RA + stahgt                   ! Pixel height
-         ztwag(iw,12)= elevation_time
+         ztwag(iw,12)= obstime
 	 endif 
 
          ztent(iobs,NCINLV)=ztent(iobs,NCINLV)+inlv
@@ -766,9 +758,11 @@ RETURN
 
 1135 format('dataset',i1.0,'/quality',i1.0)
 1136 format('dataset',i1.0,'/quality',i1.0,'/how')
+1137 format('dataset',i1.0,'/quality',i1.0,'/what')
   
 1145 format('dataset',i2.0,'/quality',i1.0)
 1146 format('dataset',i2.0,'/quality',i1.0,'/how')
+1147 format('dataset',i2.0,'/quality',i1.0,'/what')
 
 11111 format(i5)
 11112 format(a)
@@ -1248,7 +1242,7 @@ subroutine read_hdf5_elevationinfo(filename,groupname,sets,qualitysets)
 
   character(len=20) :: objname
   character(len=4)  :: namecheck
-  integer(HID_T)    :: nmembers,idx, obj_type
+  integer           :: nmembers,idx, obj_type
   integer(HID_T)    :: sets, qualitysets, datano, qualityno
 
 

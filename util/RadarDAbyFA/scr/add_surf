@@ -1,0 +1,18 @@
+echo "script:$HM_LIB/scr/add_surf"
+
+d_ADS=$WRK/DatAss/add_surf/
+WDIR=$d_ADS
+[ -d $d_ADS ] || mkdir -p $d_ADS 
+cd $d_ADS || exit
+rm -f *
+
+ln -s $BDCLIM/m${MM} fort.12 || { cd $WDIR/.. ; exit; } 
+cp $WRK/first_guess  fort.11 || { cd $WDIR/.. ; exit; } 
+
+cp ${NMLDIR}/addsurf.nml fort.4 || { echo "add_surf: No namelist"; cd $WDIR/.. ; exit; } 
+
+# Addsurf is a non-mpi program
+export DR_HOOK_NOT_MPI=1
+aprun -n 1 ${BINDIR}/ADDSURF || { cd $WDIR/.. ; exit; } 
+
+mv fort.11 $WRK/FG_ADDSURF

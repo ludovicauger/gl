@@ -45,7 +45,9 @@ TYPE FLAKE_t
   REAL, POINTER, DIMENSION(:,:) :: XCOVER  ! fraction of each ecosystem    (-)
   LOGICAL, POINTER, DIMENSION(:):: LCOVER  ! GCOVER(i)=T --> ith cover field is not 0.
   LOGICAL                       :: LSBL    ! T: SBL scheme within the Surface Boundary Layer
-!                                          ! F: no atmospheric layers below forcing level  
+                                           ! F: no atmospheric layers below forcing level  
+  LOGICAL                  :: LKEEP_BAYS_A  ! Actual value, if we would like to keep bays 
+                                            ! (otherwise they are turned into lakes in ECOCLIMAP)
 !
 ! Inland water:
   REAL, POINTER, DIMENSION(:) :: XEMIS  ! water surface emissivity (NOT USED BY FLAKE)
@@ -180,6 +182,8 @@ REAL, POINTER :: XOUT_TSTEP=>NULL()
 !
 LOGICAL, POINTER            :: LSEDIMENTS=>NULL()  
 !$OMP THREADPRIVATE(LSEDIMENTS)
+LOGICAL, POINTER :: LKEEP_BAYS_A=>NULL()
+!$OMP THREADPRIVATE(LKEEP_BAYS_A)
  CHARACTER(LEN=3),POINTER    :: CSNOW_FLK=>NULL()
 !$OMP THREADPRIVATE(CSNOW_FLK)
  CHARACTER(LEN=4),POINTER    :: CFLK_ALB=>NULL()
@@ -273,6 +277,7 @@ XTSTEP=>FLAKE_MODEL(KTO)%XTSTEP
 XOUT_TSTEP=>FLAKE_MODEL(KTO)%XOUT_TSTEP
 !
 LSEDIMENTS=>FLAKE_MODEL(KTO)%LSEDIMENTS  
+LKEEP_BAYS_A=>FLAKE_MODEL(KTO)%LKEEP_BAYS_A
 CSNOW_FLK=>FLAKE_MODEL(KTO)%CSNOW_FLK
 CFLK_ALB=>FLAKE_MODEL(KTO)%CFLK_ALB
 CFLK_FLUX=>FLAKE_MODEL(KTO)%CFLK_FLUX
@@ -327,6 +332,7 @@ FLAKE_MODEL(:)%LSBL=.FALSE.
 FLAKE_MODEL(:)%XTSTEP=0.
 FLAKE_MODEL(:)%XOUT_TSTEP=0.
 FLAKE_MODEL(:)%LSEDIMENTS=.FALSE.
+FLAKE_MODEL(:)%LKEEP_BAYS_A=.TRUE.
 FLAKE_MODEL(:)%CSNOW_FLK='   '
 FLAKE_MODEL(:)%CFLK_ALB='    '
 FLAKE_MODEL(:)%CFLK_FLUX='     '

@@ -344,6 +344,12 @@ if ((sensor == 21) .and. (satid == 57) .and. &
   reportype = 4016
   satinst = 207
 end if
+if ((sensor == 21) .and. (satid == 70) .and. &
+(bufrtype == 5) .and. (subtype == 190) .and. (obstype == 7) .and. (codetype == 210)) then 
+  groupid = 5
+  reportype = 4023
+  satinst = 207
+end if
 if ((sensor == 20) .and. (satid == 52) .and. &
 (bufrtype == 5) .and. (subtype == 89) .and. (obstype == 7) .and. (codetype == 210)) then 
   groupid = 5
@@ -1487,6 +1493,11 @@ if ((satid == 57) .and. &
 (bufrtype == 5) .and. (subtype == 87) .and. (obstype == 3) .and. (codetype == 90)) then 
   groupid = 9
   reportype = 8031
+end if
+if ((satid == 70) .and. &
+(bufrtype == 5) .and. (subtype == 87) .and. (obstype == 3) .and. (codetype == 90)) then 
+  groupid = 9
+  reportype = 8056
 end if
 if ((satid == 60) .and. &
 (bufrtype == 12) .and. (subtype == 213) .and. (obstype == 12) .and. (codetype == 123)) then 

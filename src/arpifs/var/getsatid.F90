@@ -41,6 +41,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 ! Niels Bormann  (Mar 2011) Add ATMS
 ! Niels Bormann  (Jul 2011) Simplify: Remove RT-subtype and implicit output
 ! LF Meunier, P Chambon  (Nov 2013)  Add SAPHIR
+! J. Letertre-Danczak (Feb 2016) add MSG4
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -171,6 +172,7 @@ DO JS = 1, MXSERIES
        ISATIDS(10,1:2) = (/ 56, 9 /)   ! MSG-2 (operational status)
        ISATIDS(11,1:2) = (/ 73, 10 /)   ! MSG-3 (pre operational status)
        ISATIDS(12,1:2) = (/ 57, 10 /)   ! MSG-3 (operational status)
+       ISATIDS(13,1:2) = (/ 70, 11 /)   ! MSG-4 (operational status)
 
        ISERIES = MSERIES_METEOSAT
 

@@ -1,8 +1,9 @@
 #!/bin/bash
-
 #
 # Prepare GMTED2010 data to be used as input for PGD
 #
+
+. include.ass
 
 LOCKFILE=$HM_DATA/lock.gmted2010
 
@@ -16,22 +17,26 @@ trap "error_exit" INT TERM
 
 lockfile.sh $LOCKFILE
 
-tiflist=$(ls $GMTED2010_INPUT_PATH/*.tif | wc -l)
-[ $tiflist -gt 0 ] || error_exit "No geotiff files in $GMTED2010_INPUT_PATH"
+tiflist=$(ls $GMTED2010_DATA_PATH/*.tif | wc -l)
+[ $tiflist -gt 0 ] || error_exit "No geotiff files in $GMTED2010_DATA_PATH"
 
 $MKDIR $CLIMDIR || error_exit "Unable to create $CLIMDIR"
 
 # Find extension of the domain
+if [ $( basename $CLIMDIR ) = "ext" ]; then # For LETKF
+  NLON=`expr $NLON \* 2`
+  NLAT=`expr $NLAT \* 2`
+fi
 $BINDIR/domain_prop_grib_api -MAX_EXTR \
 -NLON $NLON -NLAT $NLAT \
 -LATC $LATC -LONC $LONC \
 -LAT0 $LAT0 -LON0 $LON0 \
--GSIZE $GSIZE 2>/dev/null | awk '{print int($1)}' > foo || error_exit "Program domain_prop_grib_api failed"
+-GSIZE $GSIZE 2> foo_error > foo || { ERRORMSG=$( cat foo_error ) ; error_exit "$ERRORMSG" ; }
 
- EAST=$( tail -1 foo | head -1 | sed 's/ //g' )
-NORTH=$( tail -2 foo | head -1 | sed 's/ //g' )
- WEST=$( tail -3 foo | head -1 | sed 's/ //g' )
-SOUTH=$( tail -4 foo | head -1 | sed 's/ //g' )
+ EAST=$( tail -1 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
+NORTH=$( tail -2 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
+ WEST=$( tail -3 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
+SOUTH=$( tail -4 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
 
 # Find the latitudes
 GMTED2010_INPUT_LATS=""
@@ -63,7 +68,7 @@ done
 GMTED2010_INPUT_FILES=""
 for LAT in $GMTED2010_INPUT_LATS; do
   for LON in $GMTED2010_INPUT_LONS; do
-    GMTEDFILE=${GMTED2010_INPUT_PATH}/${LAT}${LON}*mea075.tif
+    GMTEDFILE=${GMTED2010_DATA_PATH}/${LAT}${LON}*mea075.tif
     GMTED2010_INPUT_FILES="$GMTED2010_INPUT_FILES $GMTEDFILE "
   done
 done
@@ -83,6 +88,7 @@ tif2bin.py $CLIMDIR/gmted_mea075.tif $CLIMDIR/gmted2010.dir
 
 # Create the header file
 cat > ${CLIMDIR}/gmted2010.hdr << EOF
+PROCESSED GMTED2010, orography model, resolution 250m
 nodata: -9999
 north: ${HDR_NORTH}.
 south: ${HDR_SOUTH}.

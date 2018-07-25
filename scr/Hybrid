@@ -1,0 +1,82 @@
+#!/bin/sh
+
+#----------------------------------------------------------------------------
+# Upper air hybrid analysis - LETKF and 3DVAR
+#----------------------------------------------------------------------------
+# Inputs:
+#
+#   #-- From LETKF: analysis.mean and analysis.??? (analysis members)
+#   #-- From 3DVAR: MXMIN1999+0000 (analysis) 
+#   #-- KHYBRID --> [0-1]
+#
+# Output:
+#
+#   #-- Hybrid deterministic analyisis: AnHyb = K*AnLETKF + (1-K)*An3DVAR
+#   #-- Recentered LETKF ensemble around AnHyb 
+# 
+#----------------------------------------------------------------------------
+
+. header.sh
+. functions.ksh
+. include.ass
+
+#-- Hybrid work dir and LETKF static dir
+d_LETKF=$WRK/../letkf
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#-- Get LETKF files (GRIB format)
+cp -f $d_LETKF/analysis.mean LetkfAna
+cp -f $d_LETKF/analysis.0* .
+
+#-- Get 3DVAR files (FA format)
+cp -f $ARCHIVE/MXMIN1999+0000 .
+
+#-- Convert 3DVAR files to GRIB format. Keep only U,V,Q,T,SP
+cat > namfa2grb <<EOF         
+&naminterp
+  READKEY%NAME='SNNNTEMPERATURE','SNNNWIND.U.PHYS','SNNNWIND.V.PHYS','SNNNHUMI.SPECIFI','SURFPRESSION',
+/
+EOF
+${BINDIR}/gl -f MXMIN1999+0000 -o 3dvarAna -n namfa2grb
+grib_set -s indicatorOfTypeOfLevel=109 -w indicatorOfParameter=1 3dvarAna temp
+mv temp 3dvarAna
+
+#-- Compute hybrid analysis
+PHYBRID=`echo 1 - $KHYBRID | bc`
+cdo mulc,$KHYBRID LetkfAna KLetkfAna
+cdo mulc,$PHYBRID 3dvarAna P3dvarAna
+cdo add KLetkfAna P3dvarAna HybridAna
+
+#-- Recenter LETKF ensemble of analyses
+mem=1
+ENKFNENS=$( expr $ENSSIZE - 1 )
+while [ $mem -le $ENKFNENS ]; do
+  MEM=`perl -e "printf('%3.3i', '$mem')"`
+  cdo sub analysis.${MEM} LetkfAna danalysis.${MEM}
+  cdo add HybridAna danalysis.${MEM} canalysis.${MEM}
+  mv canalysis.${MEM} analysis.${MEM} 
+  mem=`expr $mem + 1`
+done
+mv HybridAna analysis.mean
+
+#-- It seems cdo changes some parameters in GRIB header that must be replaced to originals
+for file in `ls analysis.*`
+do
+  grib_set -s longitudeOfSouthernPole=0 $file $file.0
+  mv $file.0 $file
+done
+
+#-- Save output files in LETKF dir
+mv analysis.* $d_LETKF
+
+#-- Normal exit
+cd $WRK
+rm -fr $WDIR
+trap - 0
+exit
+

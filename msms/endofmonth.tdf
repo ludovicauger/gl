@@ -18,6 +18,7 @@ edit R_HOST ""		             # remote host (for file copies etc)
 edit SRC_DIR ""		             # directory on remote host (for file copies etc)
 edit PP ""		                 # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
 edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
 edit DTGBEG $ENV{DTGBEG}

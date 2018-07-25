@@ -12,6 +12,7 @@ SUBROUTINE get_column_integral(ppp,nreadkey,readkey,geo,allfld,col)
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key,maxkey
+ USE konstants, ONLY : gravit
 
  IMPLICIT NONE
 
@@ -39,7 +40,7 @@ SUBROUTINE get_column_integral(ppp,nreadkey,readkey,geo,allfld,col)
  !
 
  ! get model level hyrometeor
- key%ggg=253
+ key%ggg = 253
  key%ttt = 109
  key%tri = 000
 
@@ -68,7 +69,7 @@ SUBROUTINE get_column_integral(ppp,nreadkey,readkey,geo,allfld,col)
  do jk = 1,geo%nlev
     dafull = (glist%ahalf(jk+1) - glist%ahalf(jk))
     dbfull = (glist%bhalf(jk+1) - glist%bhalf(jk))
-    dp(:,:,jk) = (dafull+dbfull*ps(:,:))/9.81_jprb
+    dp(:,:,jk) = (dafull+dbfull*ps(:,:))/gravit
  enddo
  
  do jy = 1,geo%nlat

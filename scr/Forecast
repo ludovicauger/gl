@@ -21,10 +21,20 @@ trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; Trapbody 
 
 # Consistency check
 NPROC_IO=${NPROC_IO:-0}
-if [ "$IO_SERVER" = yes -a "$NPROC_IO" -eq 0 ] ; then
- echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
- exit 1
-fi
+
+if [ "$IO_SERVER" = yes ] ; then
+ if [ "$NPROC_IO" -eq 0 ] ; then
+    echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
+    exit 1
+ fi
+
+ if [ "$IO_SERVER_BD" = yes ] ; then
+  COUPDIR=$WRK/coupling
+  $MKDIR $COUPDIR
+  export CIFDIR=\"$COUPDIR\"
+ fi
+
+fi   
 
 ########################
 CFPATH="ICMSH"
@@ -41,6 +51,7 @@ ln -sf $FC_SIGNALS hiwif
 ln -sf $FP_SIGNALS ncf927
 [ -f $WRK/listener.txt ] && rm $WRK/listener.txt
 [ -f $WRK/listener_pp.txt ] && rm $WRK/listener_pp.txt
+[ -f $WRK/registry_makegrib ] && rm $WRK/registry_makegrib
 #
 #
 
@@ -48,10 +59,11 @@ NCONF=001	         	# IFS configuration
 LSLAG=".TRUE."          # SL Advection
 NFOST=0                 # Setings for Linear/Quadratic grid
 GRID_TYPE_LCQ=".FALSE." # Switch  to enable quadratic grid computations
+is_coldstart=$( cat $WRK/is_coldstart )
 
 case $GRID_TYPE in
   "LINEAR" )
-  [ $DTG -eq $DTGBEG ] && NFOST=6
+  [ $is_coldstart = "yes" ] && NFOST=6
 ;;
   "QUADRATIC" )
   NFOST=6
@@ -61,8 +73,12 @@ case $GRID_TYPE in
   NFOST=6
   GRID_TYPE_LCQ=".TRUE."
 ;;
+  "CUSTOM" )
+  NFOST=6
+  GRID_TYPE_LCQ=".TRUE."
+;;
 *)
-  echo "Wrong grid type"$GRID_TYPE
+  echo "Wrong grid type $GRID_TYPE"
   exit 1
 ;;
 esac
@@ -84,6 +100,7 @@ perl -S Output_freq.pl TEST || exit 1
 NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 HWRITELIST=$( perl -S Output_freq.pl NHISTS )
 SWRITELIST=$( perl -S Output_freq.pl NSHISTS )
+SFXFLIST=$( perl -S Output_freq.pl SFXFLIST )
 
 if [ "$IO_SERVER" == no ]; then
   # Create links for output files
@@ -136,13 +153,6 @@ if [ "$SURFACE" == surfex ] ; then
   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   [[ "$SFXLIST" =~ [0-9]{1,} ]] && N1SFXHIS=1
  
-  if [ $SURFEX_LSELECT = "yes" ] ; then
-   if [ $SIMULATION_TYPE = "climate" ] ;then
-    LLDUMP=$LL
-   else
-    LLDUMP=$FCINT
-   fi
-  fi
   if [ "$IO_SERVER" == no -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
@@ -151,11 +161,9 @@ if [ "$SURFACE" == surfex ] ; then
       else
         ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
         if [ $SURFEX_LSELECT = "yes" ] ; then
-          for F in $SURFEX_DUMP_STATE_STEPS $LLDUMP ; do
-           if [ $FF -eq $F ] ; then
-             ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII"
-           fi
-         done
+          III=$( perl -e "printf('%3.3i', '$FF')" )
+          check_match.pl $SFXFULLTIMES $III && \
+             { ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII" ; }
         fi
       fi
     done
@@ -185,26 +193,60 @@ if [ "$POSTP" = inline ]; then
 fi
 
 
-if [ "$DTG" != $DTGBEG -a "${INITTKE-yes}" = yes ]; then
+# 
+# Check if TKE is in the input field
+# Do not use TKE==0.0 from the IFS files since it may give negative values and ABORT 
+# when it is read in the model.
+# 
+ITKE="-1"
+if [ $HOST_MODEL = "ifs" ] ; then
+ if [ $is_coldstart != "yes" -a "${INITTKE-yes}" = yes ]; then
    ITKE="1"
+ fi
 else
-   ITKE="-1"
+ if [ $( $BINDIR/domain_prop_grib_api -f -CHECK_FIELD S001TKE $WRK/fc_start | tail -1 ) -eq 1 -a "${INITTKE-yes}" = yes ] ; then
+   ITKE="1"
+ fi
 fi
 
-
+# Check if Cloud fraction is in the input field
 LCLOUDFRACTI=".FALSE."
 ICLOUDFRACTI="-1"
 if [ $PHYSICS = "arome" ] ; then
  if [ "${INITCLOUDFRACTI-yes}" = yes ]; then
-  LCLOUDFRACTI=".TRUE."
+   LCLOUDFRACTI=".TRUE."
+   if [ $( $BINDIR/domain_prop_grib_api -f -CHECK_FIELD S001CLOUD_FRACTI $WRK/fc_start | tail -1 ) -eq 1 ] ; then
+    ICLOUDFRACTI="1"
+   fi
  else
-  LCLOUDFRACTI=".FALSE."
+   LCLOUDFRACTI=".FALSE."
  fi
- if [ "$DTG" != $DTGBEG -a "${INITCLOUDFRACTI-yes}" = yes ]; then
-   ICLOUDFRACTI="1"
- else
-   ICLOUDFRACTI="-1"
- fi
+fi
+
+#run fc with tendency increment but not in cold start
+
+if [ -f $WRK/fb_hr_begwin ]; then
+  LFORCENL=.TRUE.
+  cp $WRK/fb_hr_begwin  ICMSHHARMANIN
+else
+  LFORCENL=.FALSE.
+fi
+
+# Check evolution os SP tendency option (balancing)
+LLECHKEVO=.FALSE.
+LLECHKTND=.FALSE.
+LLECHKPS=.FALSE.
+if [ $CHKEVO = "yes" ]; then
+  LLECHKEVO=.TRUE.
+  LLECHKTND=.TRUE.
+  LLECHKPS=.TRUE.
+fi
+
+# Get resolution dependent SPPT settings in case of SPG
+spgparam=$CLIMDIR/SPG_param.sh
+if [ -s $spgparam ]; then
+    export SPGLAMBDA_SDT SPGMU_SDT SPGSIGMA_SDT
+. $spgparam
 fi
 
 #  Get namelist name
@@ -243,11 +285,16 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LSPBDC=.FALSE./LSPBDC=${lspbdc}/g" \
     -e "s/NFOST=0/NFOST=$NFOST/g" \
     -e "s/GRID_TYPE_LCQ=.FALSE./GRID_TYPE_LCQ=$GRID_TYPE_LCQ/g" \
+    -e "s/LMSGINIT=.FALSE./LMSGINIT=$LMSGINIT/g" \
+    -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
+    -e "s/LECHKEVO=.FALSE./LECHKEVO=$LLECHKEVO/g" \
+    -e "s/LECHKTND=.FALSE./LECHKTND=$LLECHKTND/g" \
+    -e "s/LECHKPS=.FALSE./LECHKPS=$LLECHKPS/g" \
     "$NAMELIST" > fort.4
 
 # Setup inline fullpos ( amendment to fort.4 )
 if [ "$POSTP" == inline ]; then  
-  Setup_inline_postp
+  Setup_inline_postp || exit
 fi
 
 #
@@ -259,22 +306,19 @@ if [ "$SURFACE" = surfex ] ; then
   if [ $SURFEX_LSELECT = "yes" ] ; then
     # Dump at for the first guess
     NSTEP_DUMP_STATES=""
-    for F in $SURFEX_DUMP_STATE_STEPS ; do
-     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $F * 3600 / $TSTEP ))"
+    for F in $SFXFLIST ; do
+     if [ $TFLAG == "min" ] ; then
+      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
+     else
+      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
+     fi
     done
-    if [ $SIMULATION_TYPE == "climate" ] ; then
-     # Always dump at the end of the forecast
-     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $LL * 3600 / $TSTEP ))"
-    else
-     # Always dump at $FCINT
-     NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( $FCINT * 3600 / $TSTEP ))"
-    fi
     NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
 
   fi
   lpertsurf=.FALSE.
   if [ "$PERTSURF" = 'model' ]; then
-      [ "$ENSMBR" != "$ENSCTL" -a $DTG -gt $DTGBEG ] && lpertsurf=.TRUE.
+      [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
   fi
 
   # Copy namelist
@@ -294,7 +338,7 @@ if [ "$SURFACE" = surfex ] ; then
     ln -sf "$WRK"/fc_start_sfx ICMSH"${CNMEXP}"INIT.sfx
   fi
 
-  ln -sf "$HM_CLDATA"/PGD/*.bin .
+  ln -sf $CLIMDIR/*.bin .
 
 fi
 
@@ -319,6 +363,17 @@ while [ $FF -le $BDLL ] ; do
   III=$( perl -e "printf('%3.3i', '$II')" )
   FILE=$( grep "${FFF}|" "$WRK"/bdstrategy | awk '{print substr($2,1)}' ) 
   ln -sf "$FILE" ELSCF"${CNMEXP}"ALBC"$III"
+  
+  if [ "$IO_SERVER_BD" = yes ] ; then
+    if [ $TFLAG == "min" ] ; then
+     IIII=$(( FF * 3600 / TSTEP ))
+     IIII=$( perl -e "printf('%4.4i', '$IIII')" )
+    else
+     IIII=$( perl -e "printf('%4.4i', '$FF')" )
+    fi
+    ln -sf "$FILE" "${COUPDIR}"/ICMSH"${CNMEXP}"+"$IIII" 
+  fi
+  
   if [ "$LSPBDC" = yes ]; then
     ln -sf "${FILE}"_2 ELSCF"${CNMEXP}"ALBC"${III}"_2
   fi
@@ -346,15 +401,14 @@ fi
 
 $MPPEXEC $BINDIR/$MODEL || exit
 
-Cat_logs NODE.* OUTPUT_LISTING
+Cat_logs NODE.*
 
-[[ -s drhook.prof.1 ]] && { tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
+[[ -s drhook.prof.1 ]] && { sleep 5 ; tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
 
-# Store data in $ARCHIVE
-
-for F in $( ls -1 DHFDL"${CNMEXP}"+* ) ; do
-  mv "$F" "$ARCHIVE"/.
-done
+# Keep Check Surface Pressure Tendency
+if [ $CHKEVO = "yes" ]; then
+  cp CHKEVO_SPTEND $ARCHIVE
+fi
 
 # Create a signal file for Listen
 echo COMPLETE > $WRK/fc_complete

@@ -22,12 +22,13 @@ program pertsfc
   implicit none
   integer(kind=jpim),parameter :: maxfld=100                ! maximum number of perturbed fields
   character(len=11), parameter :: cfdir = 'PERTSFC.dir'
-  character(len=200) :: cfsfc,cparname(maxfld),ctype,creq
-  real(kind=jprb) :: zpertstd(maxfld)
+  character(len=200) :: cfsfc,cparname(maxfld),ctype,creq,cnondef,cdum
+  real(kind=jprb) :: zpertstd(maxfld),zlow(maxfld),zhigh(maxfld),zclip_arr(maxfld)
   real(kind=jprb),allocatable :: zpat(:,:)
   integer(kind=jpib) :: icadim(5)
   integer(kind=jpim) :: iret,inrec,ilen,icomment,idummy
-  integer(kind=jpim) :: jpar,ii,inbpar,inx,iny,imb,iradius,inbiter
+  integer(kind=jpim) :: jpar,ii,inbpar,inx,iny,imb,ipatch,iradius,inbiter
+  integer(kind=jpim) :: iradius_arr(maxfld),inbiter_arr(maxfld)
   integer(kind=jpim) :: iseed,ios
   integer(kind=jpim),allocatable :: iseeds(:)
   real(kind=jprb) :: zclip
@@ -41,23 +42,44 @@ program pertsfc
      write(*,*) 'ERROR: failed to open directives file: ',trim(cfdir)
      call exit(1)
   endif
-  read(ilun,*),cfsfc          ; print*,'    surfexfile= ',trim(cfsfc)
-  read(ilun,*),iseed          ; print*,'    random seed=',iseed
-  read(ilun,*),imb            ; print*,'    memberindex=',imb
-  read(ilun,*),iradius        ; print*,'    filter radius=',iradius
-  read(ilun,*),inbiter        ; print*,'    filter nbiteration=',inbiter
-  read(ilun,*),zclip          ; print*,'    filter clipping value=',zclip
+  read(ilun,*) cfsfc          ; print*,'    surfexfile= ',trim(cfsfc)
+  read(ilun,*) iseed          ; print*,'    random seed=',iseed
+  read(ilun,*) imb            ; print*,'    memberindex=',imb
+  read(ilun,*) ipatch         ; print*,'    surfex patches=',ipatch
+  read(ilun,*) iradius        ; print*,'    filter default radius=',iradius
+  read(ilun,*) inbiter        ; print*,'    filter default iterations=',inbiter
+  read(ilun,*) zclip          ; print*,'    filter default clipping value=',zclip
   ii=1
   LOOPDIR : do
     if(ii>maxfld) call abor1('pertsfc error: too many directives, please increase maxfld.')
 !!OV    read(ilun,*,err=999,end=999) cparname(ii),zpertstd(ii)
     read(ilun,'(A)',err=999,end=999) creq
     if ( creq(1:1) == '#' ) cycle LOOPDIR
-    read(creq,*,err=999,end=999) cparname(ii),zpertstd(ii)
+    read(creq,*,err=999,end=999) cparname(ii),zpertstd(ii),zlow(ii),zhigh(ii), &
+         iradius_arr(ii),inbiter_arr(ii),zclip_arr(ii)
     ctype='multiplicative'
     if(zpertstd(ii)<0.) ctype='additive'
-    print'(''     we perturb '',a,'' with '',a,'' stdev= '',f15.5)', &
-          trim(cparname(ii)),trim(ctype),zpertstd(ii)
+    cnondef=' '
+    if(iradius_arr(ii)<=0) then
+       iradius_arr(ii)=iradius
+    else
+       write(cdum,'(a,i3)') ', radius=',iradius_arr(ii)
+       cnondef=trim(cnondef)//trim(cdum)
+    endif
+    if(inbiter_arr(ii)<=0) then
+       inbiter_arr(ii)=inbiter
+    else
+       write(cdum,'(a,i3)') ', iter=',inbiter_arr(ii)
+       cnondef=trim(cnondef)//trim(cdum)
+    endif
+    if(zclip_arr(ii)<=0.) then
+       zclip_arr(ii)=zclip
+    else
+       write(cdum,'(a,f10.5)') ', clip=',zclip_arr(ii)
+       cnondef=trim(cnondef)//trim(cdum)
+    endif
+    print'(''     we perturb '',a,'' with '',a,'' stdev= '',f10.5,'', interval=['',f10.5,'' -'',f10.5,'']'',a)', &
+          trim(cparname(ii)),trim(ctype),abs(zpertstd(ii)),zlow(ii),zhigh(ii),trim(cnondef)
     ii=ii+1
   enddo LOOPDIR
   999 continue
@@ -117,30 +139,31 @@ program pertsfc
     print*,'    processing param no.',jpar,' name=',trim(creq),' mb=',imb
     zpat(:,:)=0.                               ! security
 
-    ! WARNING we must call genpat for each parameter
-    call genpat(zpat,inx,iny,trim(creq),iradius,inbiter,zclip)        ! generate random pattern
+    ! WARNING we must call genpat (generate random pattern) for each parameter
+    call genpat(zpat,inx,iny,trim(creq),iradius_arr(jpar),inbiter_arr(jpar),zclip_arr(jpar))
 
     select case(trim(creq))
       case('VEG')
-        call applypert('VEG','',zpertstd(jpar),zpat,inx,iny,0.01_jprb,0.95_jprb)
+        call applypert('VEG','',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('LAI')
-        call applypert('LAI','',zpertstd(jpar),zpat,inx,iny,0.1_jprb,6.0_jprb)
+        call applypert('LAI','',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('CV')
-        call applypert('CV' ,'',zpertstd(jpar),zpat,inx,iny,0.5e-5_jprb,4.e-5_jprb)
+        call applypert('CV' ,'',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('Z0')
-        call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,0.05_jprb,4.0_jprb)
-        call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,0.05_jprb,4.0_jprb)
+        call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
+        call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('ALB')
-        call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,0.5_jprb,1.5_jprb)
+        call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
+      case('SST')
+        call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('TS')
-        call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,272.0_jprb,350.0_jprb)
-        call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,240.0_jprb,350.0_jprb)
-        call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,240.0_jprb,350.0_jprb)
+        call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
+        call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('WG')
-        call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,0.001_jprb,0.6_jprb)
-        call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,0.001_jprb,0.6_jprb)
+        call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
+        call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('SNOW')
-        call applypert('WSN_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,0.1_jprb,500.0_jprb)
+        call applypert('WSN_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case default ; call abor1('error, unsupported parameter name.')
     end select
 
@@ -161,7 +184,7 @@ program pertsfc
 end program pertsfc
 
 !-------------------------------------------------------------
-subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! Apply surface perturbation
+subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,kpatch,pclip1,pclip2)  ! Apply surface perturbation
   ! There are three options in this routine:
   !   * I/O is either of old surfex LFI files or on post-2013 Arome-sfx FAfiles
   !   * perturbations are either multiplicative or additive
@@ -174,9 +197,9 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
   character(len=*),intent(in) :: cdreq                    ! LFI fieldname to perturb
   character(len=*),intent(in) :: cdwrit                   ! or, LFI fieldname where to write perturb
   real(kind=jprb),intent(in) :: ppat(knx,kny),pstd                   ! random pattern and requested stdev of perturbation
-  integer(kind=jpim),intent(in) :: knx,kny
+  integer(kind=jpim),intent(in) :: knx,kny,kpatch
   real(kind=jprb),intent(in) :: pclip1,pclip2                        ! do not perturb values outside this clipping interval
-  integer(kind=jpim) :: iret,ilen,icomment,idummy,ifoo,ilev
+  integer(kind=jpim) :: iret,ilen,icomment,idummy,ifoo,ilev,ilev1,ilev2
   integer(kind=jpim) :: ingrib,inbits,istron,ipuila,ipuilam   ! grib coding options in FA software
   real(kind=jprb) :: zval,znew,zminold,zmaxold,zminnew,zmaxnew
   logical lwritepat               ! true means we only write the clipped perturbation pattern
@@ -196,15 +219,23 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
     endif
     ! Generate FA identifiers from Surfex fieldname
     ! Mais pourquoi n'utilise-t-on pas les memes noms en FA et LFI ?!?
-    cverco='SFX.' ; ilev=0
+    cverco='SFX.' ; ilev1=0 ; ilev2=0
     cbuf=trim(cdreq)//'                         '
     if( (cbuf(1:2)=='TG')   .or.(cbuf(1:2)=='WG')      .or.(cbuf(2:3)=='SN').or.  &
         (cbuf(1:3)=='ALB')  .or.(cbuf(1:2)=='Z0')      .or.                          &
         (trim(cbuf)=='VEG') .or.(trim(cbuf)=='LAI')    .or. &
         (trim(cbuf)=='CV')   .or.(trim(cbuf)=='RSMIN') )then
-      cverco='X' ; ilev=1
+      cverco='X' ; ilev1=1 ; ilev2=kpatch
     endif
-       
+  else
+     !OV: do as before
+     ilev1=0
+     ilev2=0
+  endif
+
+  do ilev=ilev1,ilev2
+
+   if(trim(cformat)=='fa') then
     ! read FA field into buffer array
     call fanion(iret,ilun,trim(cverco),ilev,trim(cdreq),lexist,lspectral, &
                 ingrib,inbits,idummy,idummy)
@@ -222,9 +253,7 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
     call fagote(iret,ilun,-1,0,0,0,0,0)               ! Deactivate FA compacting (which is on by default in FA)
     call faveur(iret,ilun,ingrib,inbits,idummy,idummy,idummy,idummy)
     print*,'  (faveur)newencodingGribPar:ngrib,nbit=',ingrib,inbits
-
-  else
-
+   else
     ! Read LFI field into buffer array
     call lfinfo(iret,ilun,trim(cdreq),ilen,idummy)  ! get record length
     if(.not.allocated(imnbuf))then
@@ -236,11 +265,10 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
     call lfilec(iret,ilun,trim(cdreq),imnbuf,ilen)     ! read field
     icomment=imnbuf(2)+2
     print*,'      comment length=',icomment
+   endif
 
-  endif
-
-  zminold=huge(zval) ; zminnew=zminold ; zmaxold=-zminold ; zmaxnew=-zminold
-  do jx=1,knx                                                ! apply random perturbation
+   zminold=huge(zval) ; zminnew=zminold ; zmaxold=-zminold ; zmaxnew=-zminold
+   do jx=1,knx                                                ! apply random perturbation
     do jy=1,kny
       if(trim(cformat)=='fa') then
         zval=zfabuf(jx,jy)
@@ -286,17 +314,17 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
         imnbuf(ii)=transfer(znew,ifoo)           ! convert reals to LFI ints
       endif
     enddo
-  enddo
-  print '(''     clip interval='',2f15.7)',pclip1,pclip2
-  if(lwritepat) then
+   enddo
+   print '(''     clip interval='',2f15.7)',pclip1,pclip2
+   if(lwritepat) then
     print '(''          min,max of perturbation pattern='',2f15.7)',zminnew,zmaxnew
-  else
+   else
     print '(''          min,max before perturb='',2f15.7)',zminold,zmaxold
     print '(''          min,max  after perturb='',2f15.7)',zminnew,zmaxnew
-  endif
+   endif
 
-  ! Write perturbations or perturbed fields to output file
-  if(lwritepat) then
+   ! Write perturbations or perturbed fields to output file
+   if(lwritepat) then
     print*,'Writing perturbation pattern to new file record: ',trim(cdwrit)
     if(trim(cformat)=='fa') then
       ! Record that this field must be created in SFX file index
@@ -307,14 +335,17 @@ subroutine applypert(cdreq,cdwrit,pstd,ppat,knx,kny,pclip1,pclip2)         ! App
     else
       call lfiecr(iret,ilun,trim(cdwrit),imnbuf,ilen)
     endif
-  else
+   else
     print*,'Overwriting field in file with perturbed values'
     if(trim(cformat)=='fa') then
       call faienc(iret,ilun,cverco,ilev,trim(cdreq),zfabuf,.false.)
     else
       call lfiecr(iret,ilun,trim(cdreq),imnbuf,ilen)
     endif
-  endif
+   endif
+
+  enddo
+
   return
 end subroutine applypert
 

@@ -1,0 +1,19 @@
+Here data and scripts for testing the FA app can be found.
+To avoid big files in repository, data has been moved to /perm/ms/es/mdd/VCtestDATA (perms ok)
+
+After installing the FA app, just run the .pbs under TEST/scr (first change a few parameters in .pbs like EXP name and log output location)
+
+qsub ./RadarDAbyFA.pbs
+
+It takes a pseudo radar image and uses it to align a HARMONIE-AROME wind field. 
+These data can be found under /perm/ms/es/mdd/VCtestDATA 
+
+For the TEST, the compilation of the app must be done for NETHERLANDS(800x800xL65) domain. See config/config.cca.gnu  
+At the moment, only a few domains are supported (see modules/mod_domain.F90), and Radar data must be in OPERA-BUFR.
+These limitations can be easily removed in the future.
+
+In the working directory (to be specified in the .pbs batch file), in GRADS_radimg, elements for plotting the results are to be found. 
+
+In case of doubts contact cgeijog@aemet.es
+
+Best wishes

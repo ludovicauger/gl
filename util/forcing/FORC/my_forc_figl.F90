@@ -806,7 +806,10 @@ CONTAINS
         CASE("PRAIN")
           ! Read namelist
           CALL READ_NAMELIST("NAM_PRAIN")
-          IF ( LSINGLE ) THEN
+          IF (( LSINGLE ).AND.(TRIM(NAM_CVARNAME) /= "precipitation_amount") &
+                         .AND.(TRIM(NAM_CVARNAME) /= "precipitation_amount_acc") &
+                         .AND.(TRIM(NAM_CVARNAME) /= "precipitation_amount_old") &
+                         .AND.(TRIM(NAM_CVARNAME) /= "precipitation_amount_acc_old")) THEN
             VAROBJ%LSINGLE=.TRUE.
             ALLOCATE(VAROBJ%VARNAME(1))
             ALLOCATE(VAROBJ%CUNIT(1))
@@ -823,15 +826,38 @@ CONTAINS
             ALLOCATE(VAROBJ%VARNAME(2))
             ALLOCATE(VAROBJ%CUNIT(2))
             VAROBJ%CUNIT(:)=""
-            IF ( LACC ) THEN
-              VAROBJ%LACC=.TRUE.
-              VAROBJ%VARNAME(1)="precipitation_amount_acc"
-              VAROBJ%VARNAME(2)="lwe_thickness_of_snowfall_amount_acc"
-              VAROBJ%TRI=4
+            ! Possible to set PRAIN=precipitation_amount[_acc]_old
+            IF ( NAM_CVARNAME /= "NA" ) THEN
+              IF ( LACC ) THEN
+                VAROBJ%LACC=.TRUE.
+                VAROBJ%VARNAME(1)="precipitation_amount_acc"
+                IF ( TRIM(NAM_CVARNAME) == "precipitation_amount_acc_old" ) THEN
+                  VAROBJ%VARNAME(2)="lwe_thickness_of_snowfall_amount_acc"
+                ELSE
+                  VAROBJ%VARNAME(2)="snowfall_amount_acc"
+                ENDIF
+                VAROBJ%TRI=4
+              ELSE
+                VAROBJ%VARNAME(1)="precipitation_amount"
+                IF ( TRIM(NAM_CVARNAME) == "precipitation_amount_old" ) THEN
+                  VAROBJ%VARNAME(2)="lwe_thickness_of_snowfall_amount"
+                ELSE
+                  VAROBJ%VARNAME(2)="snowfall_amount"
+                 ENDIF
+                VAROBJ%TRI=0
+              ENDIF
+              NAM_CVARNAME="NA"
             ELSE
-              VAROBJ%VARNAME(1)="precipitation_amount"
-              VAROBJ%VARNAME(2)="lwe_thickness_of_snowfall_amount"
-              VAROBJ%TRI=0
+              IF ( LACC ) THEN
+                VAROBJ%LACC=.TRUE.
+                VAROBJ%VARNAME(1)="precipitation_amount_acc"
+                VAROBJ%VARNAME(2)="snowfall_amount_acc"
+                VAROBJ%TRI=4
+              ELSE
+                VAROBJ%VARNAME(1)="precipitation_amount"
+                VAROBJ%VARNAME(2)="snowfall_amount"
+                VAROBJ%TRI=0
+              ENDIF
             ENDIF
             IF ( LUNIT ) VAROBJ%CUNIT(:)="kg/m2"
             IF ( LSNOWMM ) VAROBJ%CUNIT(2)="mm"
@@ -847,11 +873,11 @@ CONTAINS
           ALLOCATE(VAROBJ%CUNIT(1))
           VAROBJ%CUNIT(:)=""
           IF ( LACC ) THEN
-            VAROBJ%VARNAME(1)="lwe_thickness_of_snowfall_amount_acc"
+            VAROBJ%VARNAME(1)="snowfall_amount_acc"
             VAROBJ%LACC=.TRUE.
             VAROBJ%TRI=4
           ELSE
-            VAROBJ%VARNAME(1)="lwe_thickness_of_snowfall_amount"
+            VAROBJ%VARNAME(1)="snowfall_amount"
             VAROBJ%TRI=0
           ENDIF
           IF ( LUNIT ) VAROBJ%CUNIT(1)="kg/m2"
@@ -1217,7 +1243,10 @@ CONTAINS
                 CASE ("PLW","PDIR_SW")
                   VALS(:)=MAX(VALS(:),0.)
               END SELECT
-              VAROBJ%PREV_VALS(:)=VALS(:)+VAROBJ%PREV_VALS(:)
+              ! Previous value should only be used if we have more than one time step in file
+              IF ( VAROBJ%TSTEP > 1 ) THEN
+                VAROBJ%PREV_VALS(:)=VALS(:)+VAROBJ%PREV_VALS(:)
+              ENDIF
 
               ! Make instantanious values
               SELECT CASE (TRIM(VARTYPE))

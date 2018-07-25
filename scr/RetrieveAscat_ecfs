@@ -1,0 +1,264 @@
+#! /bin/sh
+#############################################
+#
+# Author: G.J. Marseille
+#
+# Description:
+#     The script is based on the RetrieveAscat script
+#         of J. de Vries. It is part of the
+#         ascat assimilation in HARMONIE package.
+#     It retrieves files with prefix $prefix from ECFS
+#     for the analysis window centered at $YYYYMMDD $HH
+#     which are provided on the command line
+#
+#     Command line synthax:
+#     RetrieveAscat_ecfs <YYYYMMDD> <HH>
+#
+#     Currently files <OBFILE> to be retrieved have to
+#     adhere to the format
+#
+#     ${prefix}_D<yyyymmdd>_S<HHMMSS>_*${postfix}
+#
+#     where D is date indication
+#           S is start time (of orbit)
+#           E is end time  is S + 3 minutes
+#           prefix is "ascat"
+#           postfix is "bufr"
+#
+#     Eg. ascat_20080125_085402_metopa_06573_eps_o_250_ovw.l2_bufr
+#               yyyymmdd_HHMMSS_metopa_orbno_eps_o_250_ovw.l2_bufr
+#       with orbno is orbitnumber
+#
+# Date:   17-07-2012
+#
+# History:
+#
+#
+#############################################
+
+# Check command line arguments
+if [ $#  != 3 ]
+then
+ echo "Usage: RetrieveAscat <YYYYMMDD> <HH> <OBFILE>"
+ exit
+fi
+
+# analysis cycle DTG (window center)
+an_day=$1
+an_hour=$2
+ob=$3
+
+ANTIME=${an_day}${an_hour}
+
+# archive of ASCAT KNMI level-2 coastal product in ECFS
+ASCAT_ARCH=${ASCAT_ARCH-ec:/nkn/harmonie/ascat/coa}
+
+# data file prefix
+prefix='ascat'
+postfix='bufr'
+
+# locations
+workdir=./WD_$$
+if [ ! -d $workdir ]
+then
+   mkdir -p $workdir
+fi
+
+# ASCAT files over the period ANALYSISTIME - $SHUFFLE_LMARGIN
+# and ANALYSISTIME + $SHUFFLE_RMARGIN (in minutes) are obtained
+# SHUFFLE_LMARGIN and SHUFFLE_RMARGIN where defined in script include.ass
+#
+# Note. Part of the code below is copied from 
+# /gpfs/scratch/ms/nl/nkq/hl_home/ASCAT_3DV/lib/scripts/MakeCMA
+
+if [ $ANAATMO = 3DVAR ]; then
+   intv=`expr $FCINT / 2`
+   if [ `expr $intv \* 2` -ne $FCINT ]
+   then
+      min=30
+      intf=`expr $intv + 1`
+   else
+      min=00
+      intf=$intv
+   fi
+else
+   echo 'RetrieveAscat_ecfs: Warning'
+   echo 'Not yet implemented: '$ANAATMO
+   echo 'only 3DVAR so far implemented'
+fi
+
+date=`mandtg -date $ANTIME`
+time=`mandtg -hour $ANTIME`
+
+#========================================== see if interval crosses midnight
+date2=$date
+time3=$time
+if [ $time3 -eq 0 ]
+then
+   time2=24
+   dtg1=`mandtg $ANTIME + -24`
+   date1=`mandtg -date $dtg1`
+else
+   time2=$time3
+   date1=$date2
+fi
+time1=`expr $time2 - $intf`
+[ $time1 -lt 10 ] && time1=0$time1
+if  [ $ANAATMO = 3DVAR ]; then
+   time4=`expr $time3 + $intf`
+else
+   time4=`expr $time3 + $intv`
+fi
+[ $time4 -lt 10 ] && time4=0$time4
+
+# ==============
+
+dtglo=${date1}$time1
+dtghi=${date2}$time4
+
+# Awk script to disect ascat filenames
+cat <<EOF > $workdir/disect.awk
+ {
+ n=split(\$0,x,"_")
+ yy=substr(x[2],1,4)
+ mm=substr(x[2],5,2)
+ dd=substr(x[2],7,2)
+ hhmm=substr(x[3],1,4)
+ print yy,mm,dd,hhmm
+ }
+EOF
+
+# Awk script to convert YYDDD to MMDD ACTUAL not required
+cat <<EOF > $workdir/doy2mmdd.awk
+{
+daytab[ 0] = 31
+daytab[ 1] = 28
+daytab[ 2] = 31
+daytab[ 3] = 30
+daytab[ 4] = 31
+daytab[ 5] = 30
+daytab[ 6] = 31
+daytab[ 7] = 31
+daytab[ 8] = 30
+daytab[ 9] = 31
+daytab[10] = 30
+daytab[11] = 31
+yyddd=\$0
+yy=int(yyddd/1000)
+doy=yyddd-yy*1000
+if (( yy % 4 ) == 0) daytab[1] = 29
+dd=doy
+for(i=0;i<12;i++) { if (dd > daytab[i]) { dd -= daytab[i] } else {break}}
+mm=i+1
+printf("%02d%02d",mm,dd)
+}
+EOF
+
+# Awk script to convert CCYYMMDD to YYDDDACTUAL not required
+cat <<EOF > $workdir/mmdd2doy.awk
+{
+daytab[ 0] = 31
+daytab[ 1] = 28
+daytab[ 2] = 31
+daytab[ 3] = 30
+daytab[ 4] = 31
+daytab[ 5] = 30
+daytab[ 6] = 31
+daytab[ 7] = 31
+daytab[ 8] = 30
+daytab[ 9] = 31
+daytab[10] = 30
+daytab[11] = 31
+ccyymmdd=\$0
+ccyy=int(ccyymmdd/10000)
+mmdd=ccyymmdd-ccyy*10000
+mm=int(mmdd/100)
+dd=mmdd-mm*100
+if (( ccyy % 4 ) == 0 && ccyy != 2000  ) daytab[1] = 29
+doy=dd
+for(i=0;i<mm-1;i++) { doy += daytab[i] }
+printf("%02d%03d",ccyy-2000,doy)
+}
+EOF
+
+yymmdd_lo=`echo $dtglo | awk '{print substr($0,1,8)}'`
+yymmdd_hi=`echo $dtghi | awk '{print substr($0,1,8)}'`
+
+hhmm_lo=`echo $dtglo | awk '{print substr($0,9,2)}'`00
+hhmm_hi=`echo $dtghi | awk '{print substr($0,9,2)}'`00
+
+echo $yymmdd_lo $yymmdd_hi $hhmm_lo $hhmm_hi
+
+if [ ! -f $ob ]; then
+   touch $ob
+fi
+
+getlist=$workdir/get.list
+rm -f $getlist
+
+echo "RetrieveAscat: attempt to create $ob from observations in $ASCAT_ARCH of ECFS"
+
+#  the observations at the same day
+if [ $yymmdd_lo = $yymmdd_hi ]; then
+
+   ASfiles=`els -l $ASCAT_ARCH/${prefix}_${yymmdd_hi}*${postfix} | awk '{print $9}'`
+   for f in $ASfiles
+   do
+     fname=`echo $f  | sed "s/.*${prefix}/${prefix}/"` # why is this required??
+     id=`echo $fname | awk -f $workdir/disect.awk`
+     hhmm1=`echo $id | awk '{print $4}'`
+     pass1=`echo $hhmm1 $hhmm_lo | awk '{if ($1 >= $2){print 1} else {print 0}}'`
+     pass2=`echo $hhmm1 $hhmm_hi | awk '{if ($1 < $2){print 1} else {print 0}}'`
+     if [ $pass1 = 1 -a $pass2 = 1 ]; then
+        echo $hhmm1 $hhmm_lo $hhmm_hi
+        echo $f >> $getlist
+     fi
+   done
+
+else
+#  the observations at different days
+
+   ASfiles1=`els -l $ASCAT_ARCH/${prefix}_${yymmdd_lo}*${postfix} | awk '{print $9}'`
+   for f in $ASfiles1
+   do
+     id=`echo $f | awk -f $workdir/disect.awk`
+     hhmm1=`echo $id | awk '{print $4}'`
+     pass1=`echo $hhmm1 $hhmm_lo | awk '{if ($1 >= $2){print 1} else {print 0}}'`
+     if [ $pass1 = 1 ]; then
+        echo $hhmm1 $hhmm_lo $hhmm_hi
+        echo $f >> $getlist
+     fi
+   done
+
+   ASfiles2=`els -l $ASCAT_ARCH/${prefix}_${yymmdd_hi}*${postfix} | awk '{print $9}'`
+   for f in $ASfiles2
+   do
+     id=`echo $f | awk -f $workdir/disect.awk`
+     hhmm1=`echo $id | awk '{print $4}'`
+     pass2=`echo $hhmm1 $hhmm_hi | awk '{if ($1 < $2){print 1} else {print 0}}'`
+     if [ $pass2 = 1 ]; then
+        echo $hhmm1 $hhmm_lo $hhmm_hi
+        echo $f >> $getlist
+     fi
+   done
+
+fi
+
+# Retrieve Ascat observations from ECFS
+if [ -s $getlist ]
+then
+   echo 'gjm - getlist ASCAT; (dir) '`pwd`/$workdir
+   echo $getlist
+   cat $getlist
+   for f in `cat $getlist`
+   do
+      ecp $ASCAT_ARCH/$f $workdir/$f
+   done
+
+   # create observation file
+   for f in `cat $getlist`
+   do
+      cat $workdir/$f >> $ob
+   done
+fi
+

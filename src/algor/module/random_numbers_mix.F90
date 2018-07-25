@@ -139,7 +139,7 @@ subroutine initialize_random_numbers (kseed, yd_stream)
   INTEGER(KIND=JPIM),                INTENT(in   ) :: kseed
   type(randomNumberStream), intent(inout) :: yd_stream
   
-  INTEGER, PARAMETER :: jpmask=123459876
+  INTEGER(KIND=JPIM), PARAMETER     :: jpmask=123459876
   INTEGER(KIND=JPIM), PARAMETER     :: jpwarmup_shft=64, jpwarmup_lfg=999
   INTEGER(KIND=JPIM)                :: idum,jk,jj,jbit
   REAL(KIND=JPRB), DIMENSION(jpwarmup_lfg)   :: zwarmup

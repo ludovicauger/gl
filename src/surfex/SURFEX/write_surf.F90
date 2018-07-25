@@ -13,7 +13,7 @@ INTEGER,           INTENT(OUT):: KRESP    ! KRESP  : return-code if a problem ap
 !
 END SUBROUTINE WRITE_SURFX0
 !
-     SUBROUTINE WRITE_SURFX1(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM)
+     SUBROUTINE WRITE_SURFX1(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM,PMISS)
  CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! calling program
  CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be written
 REAL, DIMENSION(:), INTENT(IN)  :: PFIELD   ! array containing the data field
@@ -24,9 +24,10 @@ INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem 
 !                                             !       horizontal spatial dim.
 !                                             ! '-' : no horizontal dim.
  CHARACTER(LEN=16), OPTIONAL,  INTENT(IN) :: HNAM_DIM
+REAL, OPTIONAL, INTENT(IN) :: PMISS ! If the user would like to change a missing value from the default
 END SUBROUTINE WRITE_SURFX1
 !
-     SUBROUTINE WRITE_SURFX2(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM)
+     SUBROUTINE WRITE_SURFX2(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM,PMISS)
  CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM ! calling program
  CHARACTER(LEN=*),     INTENT(IN)  :: HREC     ! name of the article to be written
 REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELD   ! array containing the data field
@@ -37,6 +38,7 @@ INTEGER,              INTENT(OUT) :: KRESP    ! KRESP  : return-code if a proble
 !                                             !       horizontal spatial dim.
 !                                             ! '-' : no horizontal dim.
  CHARACTER(LEN=16), OPTIONAL,  INTENT(IN) :: HNAM_DIM
+REAL, OPTIONAL, INTENT(IN) :: PMISS ! If the user would like to change a missing value from the default
 END SUBROUTINE WRITE_SURFX2
 !
       SUBROUTINE WRITE_SURFX2COV(HPROGRAM,HREC,PFIELD,OFLAG,KRESP,HCOMMENT,HDIR)
@@ -290,7 +292,7 @@ IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX0
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFX1(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM)
+      SUBROUTINE WRITE_SURFX1(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM,PMISS)
 !     #############################################################
 !
 !!****  *WRITEX1* - routine to fill a real 1D array for the externalised surface 
@@ -340,6 +342,7 @@ INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem 
 !                                             !       horizontal spatial dim.
 !                                             ! '-' : no horizontal dim.
  CHARACTER(LEN=16), OPTIONAL,  INTENT(IN) :: HNAM_DIM
+REAL, OPTIONAL, INTENT(IN) :: PMISS ! If the user would like to change a missing value from the default
 !*      0.2   Declarations of local variables
 !
  CHARACTER(LEN=16)  :: YREC
@@ -407,7 +410,11 @@ ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
 #ifdef ASC
+  IF (PRESENT(PMISS)) THEN
+    CALL WRITE_SURFN_ASC(YREC,PFIELD,KRESP,HCOMMENT,YDIR,PMISS)
+  ELSE
   CALL WRITE_SURFN_ASC(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+  END IF
 #endif
 ENDIF
 !
@@ -422,7 +429,7 @@ IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFX1',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFX1
 !
 !     #############################################################
-      SUBROUTINE WRITE_SURFX2(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM)
+      SUBROUTINE WRITE_SURFX2(HPROGRAM,HREC,PFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM,PMISS)
 !     #############################################################
 !
 !!****  *WRITEX2* - routine to fill a real 2D array for the externalised surface 
@@ -472,6 +479,7 @@ INTEGER,              INTENT(OUT) :: KRESP    ! KRESP  : return-code if a proble
 !                                             !       horizontal spatial dim.
 !                                             ! '-' : no horizontal dim.
  CHARACTER(LEN=16), OPTIONAL,  INTENT(IN) :: HNAM_DIM
+REAL, OPTIONAL, INTENT(IN) :: PMISS ! If the user would like to change a missing value from the default
 !*      0.2   Declarations of local variables
 !
  CHARACTER(LEN=16)  :: YREC
@@ -541,7 +549,11 @@ ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
 #ifdef ASC
+  IF (PRESENT(PMISS)) THEN
+    CALL WRITE_SURFN_ASC(YREC,PFIELD,KRESP,HCOMMENT,YDIR,PMISS)
+  ELSE
   CALL WRITE_SURFN_ASC(YREC,PFIELD,KRESP,HCOMMENT,YDIR)
+  END IF
 #endif
 ENDIF
 !
@@ -841,7 +853,7 @@ IF (LHOOK) CALL DR_HOOK('MODI_WRITE_SURF:WRITE_SURFN0',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_SURFN0
 
 !     #############################################################
-      SUBROUTINE WRITE_SURFN1(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM)
+      SUBROUTINE WRITE_SURFN1(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT,HDIR,HNAM_DIM,KMISS)
 !     #############################################################
 !
 !!****  *WRITEN0* - routine to write an integer
@@ -891,6 +903,7 @@ INTEGER,               INTENT(OUT) :: KRESP    ! KRESP  : return-code if a probl
 !                                             !       horizontal spatial dim.
 !                                             ! '-' : no horizontal dim.
  CHARACTER(LEN=16), OPTIONAL,  INTENT(IN) :: HNAM_DIM
+INTEGER, OPTIONAL, INTENT(IN) :: KMISS ! If the user would like to change a missing value from the default
 !*      0.2   Declarations of local variables
 !
  CHARACTER(LEN=16)  :: YREC
@@ -958,7 +971,11 @@ ENDIF
 !
 IF (HPROGRAM=='ASCII ') THEN
 #ifdef ASC
+  IF (PRESENT(KMISS)) THEN
+    CALL WRITE_SURFN_ASC(YREC,KFIELD,KRESP,HCOMMENT,YDIR,KMISS)
+  ELSE
   CALL WRITE_SURFN_ASC(YREC,KFIELD,KRESP,HCOMMENT,YDIR)
+  END IF
 #endif
 ENDIF
 !

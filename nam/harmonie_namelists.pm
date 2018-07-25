@@ -88,6 +88,16 @@
 # Oulan
 # Bator
 
+## Utility function to avoid some warnings about missing env. variables
+sub Env_or {
+    my($var,$default) = @_;
+    if (exists $ENV{$var}) {
+	return $ENV{$var} . ',';
+    } else {
+	$default = '0' unless $default;
+	return "$default" . ',';
+    }
+}
 
 ############################################
 # Namelist settings for all configurations #
@@ -100,6 +110,9 @@
  NAMARG=>{
   'LELAM' => '.TRUE.,',
   'LECMWF'=> '.FALSE.',
+ },
+ NAMGRIB=>{
+  'NENSFNB' => $ENV{ENSMBR},
  },
 );
 
@@ -129,10 +142,10 @@
   'NPROMA' => $ENV{NPROMA},
  },
  NAMFPSC2=>{
-  'NFPROMA' => '-30,',
+  'NFPROMA' => $ENV{NPROMA},
  },
  NAMFPSC2_DEP=>{
-  'NFPROMA_DEP'=> '-30,',
+  'NFPROMA_DEP'=> $ENV{NPROMA},
  },
  NAMJFH=>{
   'N_VMASS' => '0,',
@@ -173,6 +186,7 @@
   'LMSG_FLUSH_SERVER'    => '.FALSE.',
   'LMSG_FLUSH_CLIENT'    => '.FALSE.',
   'NPROCESS_LEVEL'       => '5',
+  'CIFDIR'               => "$ENV{CIFDIR}",   
  },
 );
 
@@ -321,7 +335,7 @@
   'NVDVAR' => '4,',
   'NDLNPR' => '1,',
   'LGRADSP' => 'LGRADSP,',
-  'NFOST'  => '0,',
+  'NFOST'  => '6,',
   'GRID_TYPE_LCQ'  => '.FALSE.,',
  },
  NAMDYN=>{
@@ -446,8 +460,14 @@
   'LRAYD' => '.TRUE.,',
   'LRAYS' => '.TRUE.,',
  },
+ NAMCHK=>{
+  'LECHKEVO' => '.FALSE.,',
+  'LECHKTND' => '.FALSE.,',
+  'LECHKPS' => '.FALSE.,',
+ },
  NAMCT0=>{
   'LAROME' => '.TRUE.,',
+  'LMSGINIT' => '.FALSE.',
   'LNHDYN' => '.TRUE.,',
   'LPC_FULL' => '.FALSE.,',
   'LPC_NESC' => '.FALSE.,',
@@ -490,7 +510,15 @@
   'ZSLHDP3' => '0.6,',
  },
  NAMDYNA=>{
-  'NDLNPR' => '1,',
+  'LCOMADH' => '.TRUE.,',
+  'LCOMADV' => '.FALSE.,',
+  'LCOMAD_W' => '.TRUE.,',
+  'LCOMAD_T' => '.TRUE.,',
+  'LCOMAD_SPD' => '.TRUE.,',
+  'LCOMAD_SVD' => '.TRUE.,',
+  'LCOMAD_SP' => '.TRUE.,',
+  'LCOMAD_GFL' => '.TRUE.,',
+  'LGRADSP' => 'LGRADSP,',
   'LGWADV' => '.FALSE.,',
   'LRDBBC' => '.TRUE.,',
   'LSLHD_OLD' => '.TRUE.,',
@@ -499,10 +527,10 @@
   'LSLHD_T' => '.FALSE.,',
   'LSLHD_W' => '.FALSE.,',
   'LSLHD_GFL' => '.TRUE.,',
+  'NDLNPR' => '1,',
   'NPDVAR' => '2,',
   'NVDVAR' => '4,',
   'SLHDEPSH' => '0.0025,',
-  'LGRADSP' => 'LGRADSP,',
  },
  NAMGFL=>{
   'NGFL_EZDIAG' => '3,',
@@ -533,6 +561,7 @@
   'YL_NL%NCOUPLING' => '-1,',
   'YL_NL%REFVALC' => '0.,',
   'YL_NL%NREQIN' => '1,',
+  'YQ_NL%LCOMAD'=> '.TRUE.,',
   'YQ_NL%LPT' => '.FALSE.,',
   'YQ_NL%LQM' => '.TRUE.,',
   'YQ_NL%LSLHD' => '.FALSE.,',
@@ -560,6 +589,7 @@
   'CMF_CLOUD'   => '\'STAT\'',
   'LMIXUV'      => '.TRUE.',
   'LLCRIT'      => '.TRUE.',
+  'LTOTPREC'    => '.FALSE.',
   'LOLSMC' => '.TRUE.,',
   'LOTOWNC' => '.TRUE.,',
   'LOSEDIC' => '.TRUE.',
@@ -569,6 +599,12 @@
   'NPTP' => '1,',
   'VSIGQSAT' => '0.02,',
   'LOCND2'   => '.TRUE.',
+  'RFRMIN(1)' => '1.0E-5',
+  'RFRMIN(2)' => '1.0E-8',
+  'RFRMIN(3)' => '3.0E-7',
+  'RFRMIN(4)' => '3.0E-7',
+  'RFRMIN(7)' => '0.',
+  'LKOGAN' => '.TRUE.',
   'RADSN' => '1.0',
   'RADGR' => '0.5',
   'LHARATU' => $ENV{LHARATU},
@@ -648,6 +684,30 @@
 'XMULAF' => '-1.85,',
 'LWMOCLOUD' => '.TRUE.,',
 },
+ NAMSPSDT=>{
+  'LSPSDT' => &Env_or('LSPSDT','.FALSE.'),
+  'NSCALES_SDT' => '1,',
+  'SDEV_SDT(1)' => &Env_or('SDEV_SDT','0.50'),
+  'TAU_SDT(1)' => &Env_or('TAU_SDT','28800'),
+  'XLCOR_SDT(1)' => &Env_or('XLCOR_SDT','500000'),
+  'XCLIP_RATIO_SDT' => &Env_or('XCLIP_RATIO_SDT','2.0'),
+  'CSPEC_SHAPE_SDT' => "'WeaverCourtier1',",
+  'LWRITE_ARP' => '.FALSE.',
+  'LSPG_SDT' => &Env_or('LSPG_SDT','.FALSE.'),
+  'SPGQ_SDT' => &Env_or('SPGQ_SDT','0.5'),
+  'SPGLAMBDA_SDT' => &Env_or('SPGLAMBDA_SDT','-999.0'),
+  'SPGMU_SDT' => &Env_or('SPGMU_SDT','-999.0'),
+  'SPGSIGMA_SDT' => &Env_or('SPGSIGMA_SDT','-999.0'),
+  'SPGADTMIN_SDT' => &Env_or('SPGADTMIN_SDT','0.1'),
+  'SPGADTMAX_SDT' => &Env_or('SPGADTMAX_SDT','3.0'),
+  'NSEED_SDT' => 100*abs($ENV{ENSMBR}) + $ENV{DTG} % 1000,
+ },
+ NAMSTOPH=>{
+ 'LFORCENL' => 'LFORCENL,',
+ 'NFORCESTART' => '0,',
+ 'NFORCEEND' => '1,',
+ 'AMAGSTOPH' => '1.0,',
+},
  NAMTOPH=>{
 'ETCVIM' => '5000.,',
 'ETNEBU' => '5000.,',
@@ -675,7 +735,8 @@
 'LXTRT' => '.TRUE.,',
 'LXXDIAGH' => '.TRUE.,',
 'LXTTCLS' => '.TRUE.,',
-'NXGSTPERIOD' => '-1,',
+'NXGSTPERIOD' => $ENV{NXGSTPERIOD},
+'LGUSTBYPOS' => '.TRUE.,',
 'NFRRAZ' => '1,',
 'NRAZTS' => 'NRAZTSLIST',
 },
@@ -690,6 +751,11 @@
   'SPNUDQ' => '0.0,',
   'SPNUDT' => '0.01,',
   'SPNUDVOR' => '0.01,',
+ },
+ NAMCHK=>{
+  'LECHKEVO' => '.FALSE.,',
+  'LECHKTND' => '.FALSE.,',
+  'LECHKPS' => '.FALSE.,',
  },
 );
 
@@ -930,9 +996,6 @@
   'YUOM_NL%LSLHD' => '.FALSE.,',
   'YUOM_NL%NREQIN' => '0,',
  },
- NAMGRIB=>{
-  'NENSFNB' => $ENV{ENSMBR},
- },
  NAMOPH=>{
   'LINC' => 'LLINC,',
  },
@@ -1106,7 +1169,7 @@
   'NRAZTS' => 'NRAZTSLIST',
  },
  NEMELBC0A=>{
-  'LQCPL' => '.TRUE.,',
+  'LQCPL' => '.FALSE.,',
   'NBICOP' => '2,',
   'NBICOT' => '2,',
   'NBICOU' => '2,',
@@ -2202,6 +2265,10 @@
 'LEVARGP' => '.FALSE.,',
 'LPERTRELAX' => '.FALSE.,',
 'NBZONVAR_EW' => 'NBZONVAR_EW,',
+'LMODEPS' => '.FALSE.,', 
+},
+ NAMENKF=>{
+  'LENKF' => 'LENKF,',
 },
 );
 
@@ -2295,12 +2362,20 @@
  },
 );
 
+# LETKF screening (to filter obs through NOTVAR)
+%letkf_screening=(
+ NAMCOSJO=>{
+  'NOTVAR(1:25,5)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
+ },
+);
+
 # Minimization
 %minimization=(
  NAMCT0=>{
 'LFDBOP' => '.FALSE.,',
 'NFPOS' => '0,',
-'LOBS' => '.TRUE.,',
+'LOBS' => 'LBOBS,',
+'LNHDYN'   => 'LBNHDYN,',
 'LSIMOB' => '.FALSE.,',
 'NCNTVAR' => '2,',
 'NFRGDI' => '10000,',
@@ -2394,6 +2469,9 @@
 'LRTTOV_INTERPOL' => ' .FALSE.,',
 'MEMIS_SW' => '1,',
 },
+ NAMLCZ=>{
+'LFORCE' => 'LFORCE,',
+},
  NAMVAR=>{
 'LANOBS' => '.FALSE.,',
 'LBGOBS' => '.FALSE.,',
@@ -2404,19 +2482,29 @@
 'LREADGPTRAJ' => '.FALSE.,',
 'LSTATMERR' => '.FALSE.,',
 'LTEST' => '.FALSE.,',
-'LTOVSCV' => '.TRUE.,',
+'LTOVSCV' => 'LTOVSCV,',
 'LBGPERT' => 'LBGPERT',
 'DELTA' => 'DELTA', 
-'NBGVECS' => 'NBGVECS', 
-'LVARBC' => 'LVARBC',
+'NBGVECS' => 'NBGVECS',
+'LQBAR' => 'LQBAR',
+'LCNTBAL' => 'LCNTBAL',
+'NWQBAR' => 'NWQBAR',
+'LCVALPHA' => 'LCVALPHA',
+'LJAZERO' => '.FALSE.',
+'LUNIHOM' => '.TRUE.',
+'NSPD_INDEX' => '1,', 
+'LVARBC' => 'LBVARBC',
 'L_CHECK_CONVERGENCE' => '.FALSE.,',
 'NFRANA' => '10000,',
 'NGRATS(0)' => '1,',
 'NGRATS(1)' => '1,',
 'NITER' => '50,',
 'NSIMU' => '60,',
-'NUPTRA' => '0,',
+'NUPTRA' => 'NBUPTRA,',
+'MUPTRA' => '3,', 
 'RCVGE' => '1.E-3,',
+'LSKIPMIN' => 'LBSKIPMIN,',
+'LCHRESINCR' => 'LBCHRESINCR,',
 },
  NAMVARBC=>{
  },
@@ -2445,6 +2533,13 @@
 'LEVARGP' => '.FALSE.,',
 'LPERTRELAX' => 'LPERTRELAX,',
 'NBZONVAR_EW' => 'NBZONVAR_EW,',
+'LMODEPS' => 'LMODEPS,',
+'LSTBALB' => '.TRUE.,',
+'LSTBALC' => '.TRUE.,',
+'LSTBALD' => '.TRUE.,',
+'LSTBALE' => '.TRUE.,',
+'LSTBALF' => '.TRUE.,',
+'LSTBALG' => '.TRUE.,',
 },
 );
 
@@ -2455,7 +2550,7 @@
   'TFP_L%LLGP' => '.TRUE.,',
  },
  NAMCT0=>{
-  'LSPRT'     =>'.TRUE.',
+  'LSPRT'     =>'.FALSE.',
  },
  NAMDYN=>{
   'SITR' => '270.,',
@@ -2472,8 +2567,8 @@
   'YL_NL%LGP' => '.FALSE.,',
   'YL_NL%LSP' => '.FALSE.,',
   'YL_NL%NREQIN' => '0,',
-  'YQ_NL%LGP' => '.TRUE.,',
-  'YQ_NL%LSP' => '.FALSE.,',
+  'YQ_NL%LGP' => '.FALSE.,',
+  'YQ_NL%LSP' => '.TRUE.,',
   'YQ_NL%NREQIN' => '1,',
   'YR_NL%LGP' => '.FALSE.,',
   'YR_NL%LSP' => '.FALSE.,',
@@ -2549,13 +2644,34 @@
  
 # 4DVAR minimization
 %minim4d=(
+NAMTESTVAR=>{
+  'NTESTVAR' => '2,',
+  'LADTEST' => '.TRUE.,',
+  'LTLTEST' => '.FALSE.,',
+  'LINTEST' => '.FALSE.,',
+  'LGRTEST' => '.FALSE.,',
+  'LCVTEST' => '.TRUE.,',
+ },
+ NAMARPHY=>{
+  'LKFBCONV' => '.FALSE.,',
+  'LKFBD' => '.FALSE.,',
+  'LKFBS' => '.FALSE.,',
+  'LMFSHAL' => '.TRUE.,',
+  'LMICRO' => '.TRUE.,',
+  'LMPA' => '.FALSE.,',
+  'LMSE' => '.FALSE.,',
+  'LTURB' => '.TRUE.,',
+ },
  NAMCFU=>{
   'LCUMFU' => '.FALSE.,',
+  'LRAYS' => '.FALSE.,',
  },
  NAMCT0=>{
+  'LAROME' => '.FALSE.,',
+  'LOBS' => '.TRUE.', 
   'NFRHIS' => '1000,',
   'NHISTS' => '0,',
-  'LNHDYN'   => '.FALSE.,',
+  'LNHDYN'   => 'LBNHDYN,',
   'NPRINTLEV'   => '1,',
   'NFRSDI'   => '1,',
   'NFRGDI'   => '1,',
@@ -2566,7 +2682,7 @@
   'N1POS' => '0,',
  },
  NAMDYN=>{
-  'TSTEP_TRAJ' => "$ENV{TSTEP_4D},",
+  'TSTEP_TRAJ' => "$ENV{TSTEPTRAJ},",
  },
  NAMDYNA=>{
   'LGRADSP'  => '.FALSE.,',
@@ -2586,8 +2702,8 @@
   'YL_NL%LSP' => '.FALSE.,',
   'YL_NL%LREQOUT' => '.FALSE.,',
   'YL_NL%NREQIN' => '0,',
-  'YQ_NL%LGP' => '.TRUE.,',
-  'YQ_NL%LSP' => '.FALSE.,',
+  'YQ_NL%LGP' => '.FALSE.,',
+  'YQ_NL%LSP' => '.TRUE.,',
   'YQ_NL%LGPINGP' => '.TRUE.,', 
   'YQ_NL%NREQIN' => '1,',
   'YR_NL%LGP' => '.TRUE.,',
@@ -2604,18 +2720,18 @@
   'YTKE_NL%REFVALI' => '0.000001,',
  },
  NAMCOSJO=>{
-  'LQSCATT' => '.TRUE.,',
-  'LTC' => '.FALSE.,',
-  'NOTVAR(1:25,1)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,10)' =>'-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,2)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,3)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,4)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,5)' => ' 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,6)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,7)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,8)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,9)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'LQSCATT' => '.TRUE.,',
+'LTC' => '.FALSE.,',
+'NOTVAR(1:27,1)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,',
+'NOTVAR(1:25,10)' =>'-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,2)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,3)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,4)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,5)' => ' 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,6)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,7)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,8)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,9)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
  },
  NAMPAR0=>{
   'NPRGPEW' => '1,',
@@ -2656,19 +2772,41 @@
  NAMRES=>{
   'NFRRES' => '10000,',
  },
+ NAMLCZ=>{
+  'LFORCE' => 'LFORCE,',
+ },
+ NAMSTOPH=>{
+  'LFORCENL' => 'LFORCENL,',
+  'NFORCESTART' => '0,',
+  'NFORCEEND' => '2,',
+  'AMAGSTOPH' => '1.0,',
+},
  NAMVAR=>{
-  'ALPHAG' => '0.000000000000005,',
+  'LTOVSCV' => '.FALSE.,',
+  'ALPHAG' => '1.0000000000,', 
   'L3DFGAT' => '.FALSE.,',
   'LANOBS' => '.FALSE.,',
   'LCONGRAD' => '.FALSE.,',
   'LJC' => '.FALSE.,',
   'LJCDFI' => '.FALSE.,',
   'LUSEJCDFI' => '.FALSE.,',
-  'NITER' => '20,',
-  'NSIMU' => '30,',
+  'NITER' => '12,',
+  'NSIMU' => '25,',
   'NUPTRA' => 'NBUPTRA,',
+  'MUPTRA' => '3,',
   'NGRATS(0)' => '1,',
   'NFRGRA'   => '1000,',
+  'LSKIPMIN' => '.FALSE.,',
+  'RCVGE' => '0.001,',
+ },
+ NAMDFI=>{
+  'TAUS' => '5400.,',
+  'TAUC' => '10800.,',
+  'QNORM_ADJUST_VOR' => '1.0,',
+  'QNORM_ADJUST_DIV' => '1.0,',
+  'QNORM_ADJUST_T' => '0.0,',
+  'QNORM_ADJUST_Q' => '0.0,',
+  'QNORM_ADJUST_LNSP' => '1.0,',
  },
  NAMVRTL=>{
   'LDRYTL' => '.TRUE.,',
@@ -2682,6 +2820,13 @@
  },
  NEMELBC0B=>{
   'TEFRCL' => 3600.*$ENV{BDINT} . ',',
+ },
+ NAMIOMI=>{
+  'LWARM_RD' => '.FALSE.,',
+  'LWARM_WR' => '.FALSE.,',
+ },
+ NAMOBS=>{
+ 'LCACHMT' => '.TRUE.,',
  },
 );
  
@@ -2724,13 +2869,19 @@
   'LXFU'      =>'.FALSE.,',
  },
  NAMVAR=>{
+  'LTOVSCV' => '.FALSE.,', 
   'NFRGRA'   => '1000,',
+  'NUPTRA' => '-1,',
+  'MUPTRA' => '3,',
  },
  NEMELBC0A=>{
   'NECRIPL' => '1,',
  },
  NEMELBC0B=>{
   'TEFRCL' => 3600.*$ENV{BDINT} . ',',
+ },
+ NAMENKF=>{
+  'LENKF' => 'LENKF,',
  },
 );
 
@@ -2747,65 +2898,29 @@
   'NFRPOS' => '1000,',
   'NFRSDI' => '10000,',
   'NGDITS' => '0,0',
-  'NHISTS' => '-1,-1,',
-  'NPOSTS' => '1,1',
+  'NHISTS' => '-3,-0,-1,-2',
+  'NPOSTS' => '3,0,1,2', 
   'NPRINTLEV' => '1,',
   'NSDITS' => '0,0',
-  'NSFXHISTS' => '-1,-1',
+  'NSFXHISTS' => '-3,-0,-1,-2',
  },
  NAMDFI=>{
   'NEDFI' => '0,',
- },
- NAMGFL=>{
-  'NGFL_EZDIAG' => '0,',
-  'YCPF_NL%LGP' => '.FALSE.,',
-  'YG_NL%LGP' => '.TRUE.,',
-  'YG_NL%LSP' => '.FALSE.,',
-  'YG_NL%NREQIN' => '0,',
-  'YI_NL%LGP' => '.TRUE.,',
-  'YI_NL%LSP' => '.FALSE.,',
-  'YI_NL%NREQIN' => '0,',
-  'YL_NL%LGP' => '.TRUE.,',
-  'YL_NL%LSP' => '.FALSE.,',
-  'YL_NL%NREQIN' => '0,',
-  'YQ_NL%LGP' => '.TRUE.,',
-  'YQ_NL%LSP' => '.FALSE.,',
-  'YQ_NL%LGPINGP' => '.TRUE.,', 
-  'YQ_NL%NREQIN' => '1,',
-  'YR_NL%LGP' => '.TRUE.,',
-  'YR_NL%LSP' => '.FALSE.,',
-  'YR_NL%NREQIN' => '0,',
-  'YS_NL%LGP' => '.TRUE.,',
-  'YS_NL%LSP' => '.FALSE.,',
-  'YS_NL%NREQIN' => '0,',
-  'YTKE_NL%LGP' => '.TRUE.,',
-  'YTKE_NL%NREQIN' => '-1,',
-  'YTKE_NL%REFVALI' => '0.000001,',
  },
  NAMINI=>{
   'LDFI' => '.FALSE.,',
  },
  NAMCOSJO=>{
-  'LTC' => '.FALSE.,',
-  'NOTVAR(1:27,1)' => ' 0, 0,-1,-1, 0, 0, 0, 0,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,',
-  'NOTVAR(1:25,10)' =>'-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,2)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,3)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,4)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,5)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,6)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,7)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,8)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,9)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'LTC' => '.FALSE.,',
  },
  NAMOBS=>{
-  'LSLREJ' => '.FALSE.,',
-  'LSLRW10' => '.FALSE.,',
-  'LMFSCRE' => '.FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE.,',
-  'LMKCMARPL' => '.FALSE.,',
-  'LSLREJ' => '.TRUE.,',
+  'LCACHMT' => '.TRUE.,',
+  'LCAPACH' => '.TRUE.,',
   'LSLRW10' => '.TRUE.,',
-  'NOBSHOR' => '203,',
+  'LSLRW10' => '.TRUE.,',
+  'L_F_SCR_WORK_TS' => '.FALSE.,',
+  'LMFSCRE' => '.FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE.,',
+  'NOBSHOR' => '201,',
  },
  NAMPAR0=>{
   'NPRGPEW' => '1,',
@@ -2822,13 +2937,20 @@
   'LRTTOV_INTERPOL' => '.FALSE.,',
   'MEMIS_SW' => '1,',
  },
+ NAMSTOPH=>{
+  'LFORCENL' => 'LFORCENL,',
+  'NFORCESTART' => '0,',
+  'NFORCEEND' => '2,',
+  'AMAGSTOPH' => '1.0,',
+},
  NAMXFU=>{
   'NRAZTS' => '-1',
  },
  NAMVAR=>{
   'NFRGRA' => '1000,',
-  'NUPTRA' => '0,',
-  'LODB_UPD_END_TRAJ' => '.FALSE.,',
+  'NUPTRA' => 'NBUPTRA,',
+  'MUPTRA' => '3,',  
+  'LODB_UPD_END_TRAJ' => '.TRUE.,',
  },
  NEMELBC0B=>{
   'TEFRCL' => 3600.*$ENV{BDINT} . ',',
@@ -2844,15 +2966,86 @@
   'LCORCOSU_HBAL' => '.FALSE.,',
   'LCORCOSU_STAT' => '.FALSE.,',
   'LEVARGP' => '.FALSE.,',
-  'NBZONVAR_EW' => 'NBZONVAR_EW,',
+  'LMODEPS' => '.FALSE.,', 
+  'NBZONVAR_EW' => '20,',
  },
  NAMLCZ=>{
   'LSPTRLC0' => '.FALSE.,',
   'NWTRMIN0' => '20,',
   'NWTRMAX0' => '1000,',
  },
+ NAMENKF=>{
+  'LENKF' => 'LENKF,',
+  'NSIZE_ENSEMBLE' => '-1,',
+  'MYMEMBER' => '-1,',
+ },
+ NAMGRIB=>{
+  'NENSFNB' => $ENV{ENSMBR},
+ },
 );
  
+#########
+# LETKF #
+#########
+
+# First guess error
+%fgerror=(
+ NAMCONTROL=>{
+  'YCONTROL%NENSSIZE' => 'LETKF_NENS,',
+  'YCONTROL%CXBFNAME' => '"fcerr_in",',
+  'YCONTROL%CXAFNAME' => '"stdev_vars",',
+  'YCONTROL%CREF_SP_FNAME' => '"fcerr_in",',
+  'YCONTROL%NPROC' => $ENV{NPROC},
+  'YCONTROL%N3DVARS' => '6,',
+  'YCONTROL%IGRIB3D' => '6,11,33,34,51,52,',
+  'YCONTROL%N2DVARS' => '1,',
+  'YCONTROL%IGRIB2D' => '1,',
+  'YCONTROL%NLEVS' => $ENV{NLEV},
+  'YCONTROL%IANTIME' => 'LETKF_IANTIME,',
+  'YCONTROL%LCONVLNPS2PS' => '.false.,',
+  'YCONTROL%INFL_METHOD' => '"obs_inc",',
+  'YCONTROL%LCYCLE_INFLATION' => '.false.,',
+  'YCONTROL%LELAM' => '.true.,',
+  'YCONTROL%LOPER_ENS' => '.true.,',
+  'YCONTROL%LRADIANCE_ERR' => '.false.,',
+ },
+);
+
+# LETKF 
+%letkf=(
+ NAMCONTROL=>{
+  'YCONTROL%NENSSIZE' => 'LETKF_NENS,',
+  'YCONTROL%CXBFNAME' => '"XB",',
+  'YCONTROL%CXAFNAME' => '"analysis",',
+  'YCONTROL%CREF_SP_FNAME' => '"XB",',
+  'YCONTROL%NPROC' => $ENV{NPROC},
+  'YCONTROL%N3DVARS' => '4,',
+  'YCONTROL%IGRIB3D' => '11,33,34,51,',
+  'YCONTROL%N2DVARS' => '1,',
+  'YCONTROL%IGRIB2D' => '1,',
+  'YCONTROL%NLEVS' => $ENV{NLEV},
+  'YCONTROL%CANAL_METHOD' => '"letkf",',
+  'YCONTROL%INFL_METHOD' => '"jeff",',
+  'YCONTROL%COVLOCALH' => 'LCOVLOCALH,',     
+  'YCONTROL%COVLOCALV' => 'LCOVLOCALV,',
+  'YCONTROL%INFLATION' => 'LINFLATION,',
+  'YCONTROL%POST_INFLATION' => '0.0,',
+  'YCONTROL%INFL_FG_VAR' => '0.1,',
+  'YCONTROL%ZREDLIM' => '0.99,',
+  'YCONTROL%IANTIME' => 'LETKF_IANTIME,',
+  'YCONTROL%LCYCLE_INFLATION' => '.false.,',
+  'YCONTROL%LADDITIVE_INFLATION' => 'ADD_INFL,',
+  'YCONTROL%ALPHA_ADDINFL' => '0.25,',
+  'YCONTROL%LVARQC' => '.false.,',
+  'YCONTROL%NITER_OBSAN' => '1,',
+  'YCONTROL%COV_LOC_METHOD' => '"standard",',
+  'YCONTROL%ALPHA_COV_LOC' => '0.50,',
+  'YCONTROL%CBALANCE' => '"none",',
+  'YCONTROL%LELAM' => '.true.,',
+  'YCONTROL%LSMIX' => 'LSMIXBC,',
+  'YCONTROL%HYBRID' => 'LHYBRID,',
+ },
+);
  
 ######################
 # Climate generation #
@@ -3005,6 +3198,7 @@ NADIRS=>{
    'LPILOT'      =>  '.TRUE.,',
    'LAMDAR'      =>  '.TRUE.,',
    'LAIREP'      =>  '.TRUE.,',
+   'LMODES'      =>  '.TRUE.,',
    'LACAR'       =>  '.FALSE.,',
    'LEUROPROFIL' =>  '.FALSE.,',
    'LRH2Q'       =>  '.TRUE.,',
@@ -3023,6 +3217,7 @@ NANBOB=>{
    'NBAMDAR'      => '750000,',
    'NBAIREP'      => '750000,',
    'NBACAR'       => '750000,',
+   'NBMODES'      => '750000,',
    'NBEUROPROFIL' => ' 15000,',
  },
 );
@@ -3130,6 +3325,9 @@ NANBOB=>{
  },
  NAMCT1=>{
   'N1SFXHIS' => '0,',
+ },
+ NAMSTOPH=>{
+ 'LFORCENL' => '.FALSE.,',
  },
  NAMXFU=>{
   'NRAZTS' => '-1,',

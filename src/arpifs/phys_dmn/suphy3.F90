@@ -90,7 +90,8 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
  & FGTT_DELTA0        ,FGTT_D   ,FGTT_P00 ,FGTT_P   ,&
  & FGTT_Q   ,FGTT_OA  ,FGTT_OB  ,FGTT_OC  ,FGTT_OD  ,&
  & FRS_K_SCAT0        ,FRS_P_CRIT         ,FRS_BETA ,&
- & RTL      ,RLAMB_SOLID        ,RLAMB_WATER
+ & RMIXD    ,RMIXP0   ,RTL      ,RLAMB_SOLID        ,&
+ & RLAMB_WATER
 
 IMPLICIT NONE
 
@@ -884,6 +885,10 @@ ELSE
   FCM_Q_GL(2,3)   = 0.000e+00_JPRB
 ENDIF
 
+! parameters for bracketing (old values for backward compatibility)
+RMIXD =2.0_JPRB  ! [W/m^2]
+RMIXP0=0.1_JPRB  ! [1]
+
 ! default values for NER statistical model
 IF ( LRPROX ) THEN
   
@@ -1173,6 +1178,9 @@ IF (LCLSATUR) THEN
   WRITE(KULOUT,'('' FCM_Q_GL (:,2) ='',2(1X,ES12.5))') FCM_Q_GL (:,2)
   WRITE(KULOUT,'('' FCM_Q_GL (:,3) ='',2(1X,ES12.5))') FCM_Q_GL (:,3)
 ENDIF
+
+WRITE(KULOUT,'('' RMIXD  ='',ES12.5)') RMIXD
+WRITE(KULOUT,'('' RMIXP0 ='',ES12.5)') RMIXP0
 
 IF ( NRAY == 1 ) THEN
   WRITE(KULOUT,'('' FSM_CC ='',ES12.5)') FSM_CC

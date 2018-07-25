@@ -8,10 +8,11 @@ INTERFACE
                              HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,             &
                              PTSTEP, PSIGQSAT,                                 &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
-                             PCF_MF,PRC_MF,PRI_MF,                             &
+                             PCF_MF,PRC_MF,PRI_MF,PICLDFR, PWCLDFR,            &
+                             PSSIO, PSSIU, PIFR,                               & 
                              PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
                              PRRT, PRRS, PRIT, PRIS, PRST,PRSS, PRGT, PRGS,    &
-                             PRHT, PRHS                                        )
+                             PRHT, PRHS)
 !
 INTEGER,                  INTENT(IN)    :: KKA   !near ground array index  
 INTEGER,                  INTENT(IN)    :: KKU   !uppest atmosphere array index
@@ -66,6 +67,14 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRRT ! Rain water m.r. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRIT ! Cloud ice  m.r. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRST ! Aggregate  m.r. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRGT ! Graupel    m.r. at t
+REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PICLDFR ! ice cloud fraction
+REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PWCLDFR ! water or mixed-phase cloud fraction
+REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PSSIO  ! Super-saturation with respect to ice in the  
+                                                 ! supersaturated fraction
+REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PSSIU  ! Sub-saturation with respect to ice in the  
+                                                 ! subsaturated fraction 
+REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PIFR   ! Ratio cloud ice moist part
+!REAL, DIMENSION(:,:), INTENT(IN)        :: PPBL  ! PBL top above ground
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHT ! Hail       m.r. at t
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHS ! Hail       m.r. at t+1
 !

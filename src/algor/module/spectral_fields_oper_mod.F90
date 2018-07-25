@@ -18,6 +18,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
+USE YOMLUN, ONLY : NULOUT
 USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD, &
                               & MYLEVS, MYMS, LELAM 
 
@@ -62,10 +63,11 @@ REAL(KIND=JPRB), INTENT(IN) :: pval
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SCALAR_SP',0,ZHOOK_HANDLE)
-ydsp%sp2d(:,:)  =pval
-ydsp%sp3d(:,:,:)=pval
-IF (LELAM) ydsp%sp1d(:,:)  =pval
-
+!jb
+if (ydsp%ns2d>0) ydsp%sp2d(:,:)  =pval
+if (ydsp%ns3d>0) ydsp%sp3d(:,:,:)=pval
+IF (LELAM.and.(ydsp%ns1d>0)) ydsp%sp1d(:,:)  =pval
+!jb_
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SCALAR_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_scalar_sp
 
@@ -123,6 +125,8 @@ ELSEIF ((ydsp1%nsmax>ydsp2%nsmax).AND.(.NOT.LELAM)) THEN  ! Pad with zeros in IF
 ELSEIF ((((ydsp1%nsmax<ydsp2%nsmax).AND.(ydsp1%nmsmax<=ydsp2%nmsmax)).OR. &
  &((ydsp1%nsmax<=ydsp2%nsmax).AND.(ydsp1%nmsmax<ydsp2%nmsmax))) &
  &.AND.(LELAM)) THEN      ! Truncate in Aladin
+!jb
+  if ((ydsp1%ns2d>0).and.(ydsp2%ns2d>0)) then
   DO jf=1,ydsp1%ns2d
     DO jm=1,ydsp1%NUMP
       im=MYMS(jm)   
@@ -132,6 +136,10 @@ ELSEIF ((((ydsp1%nsmax<ydsp2%nsmax).AND.(ydsp1%nmsmax<=ydsp2%nmsmax)).OR. &
       ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf)
     ENDDO
   ENDDO
+  endif
+!jb_
+!jb
+ if ((ydsp1%ns3d>0).and.(ydsp2%ns3d>0)) then
   DO jf=1,ydsp1%ns3d
     DO jm=1,ydsp1%NUMP
       im=MYMS(jm)   
@@ -141,9 +149,13 @@ ELSEIF ((((ydsp1%nsmax<ydsp2%nsmax).AND.(ydsp1%nmsmax<=ydsp2%nmsmax)).OR. &
       ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf)
     ENDDO
   ENDDO 
+  endif
+!jb_
 ELSEIF ((((ydsp1%nsmax>ydsp2%nsmax).AND.(ydsp1%nmsmax>=ydsp2%nmsmax)).OR. &
  &((ydsp1%nsmax>=ydsp2%nsmax).AND.(ydsp1%nmsmax>ydsp2%nmsmax))) &
  &.AND.(LELAM)) THEN  ! Pad with zeros in Aladin
+ !jb
+  if ((ydsp1%ns2d>0).and.(ydsp2%ns2d>0)) then
   ydsp1%sp2d(:,:) = 0.0_JPRB
   DO jf=1,ydsp2%ns2d
     DO jm=1,ydsp2%NUMP
@@ -154,6 +166,10 @@ ELSEIF ((((ydsp1%nsmax>ydsp2%nsmax).AND.(ydsp1%nmsmax>=ydsp2%nmsmax)).OR. &
       ydsp1%sp2d(js1:js1+ilen,jf) = ydsp2%sp2d(js2:js2+ilen,jf)
     ENDDO
   ENDDO
+  endif
+ !jb_
+ !jb
+  if ((ydsp1%ns3d>0).and.(ydsp2%ns3d>0)) then
   ydsp1%sp3d(:,:,:) = 0.0_JPRB
   DO jf=1,ydsp2%ns3d
     DO jm=1,ydsp2%NUMP
@@ -164,19 +180,27 @@ ELSEIF ((((ydsp1%nsmax>ydsp2%nsmax).AND.(ydsp1%nmsmax>=ydsp2%nmsmax)).OR. &
       ydsp1%sp3d(:,js1:js1+ilen,jf) = ydsp2%sp3d(:,js2:js2+ilen,jf)
     ENDDO
   ENDDO 
+ endif
+!jb_
 ELSEIF (((ydsp1%nsmax/=ydsp2%nsmax).OR.(ydsp1%nmsmax/=ydsp2%nmsmax)).AND. &
  & (LELAM)) THEN  ! Unfeasible cases left in Aladin
   CALL ABOR1('ASSIGN_SP_SP error: mismatch in Aladin spectral truncations')
-ELSE                                   ! Copy
-  ydsp1%sp2d(:,:)  =ydsp2%sp2d(:,:)
-  ydsp1%sp3d(:,:,:)=ydsp2%sp3d(:,:,:)
+ELSE 
+!jb_                                  
+                       ! Copy
+  if((ydsp1%ns2d>0).and.(ydsp2%ns2d>0)) ydsp1%sp2d(:,:)  =ydsp2%sp2d(:,:)
+  if((ydsp1%ns3d>0).and.(ydsp2%ns3d>0)) ydsp1%sp3d(:,:,:)=ydsp2%sp3d(:,:,:)
+!jb_
 ENDIF
 
 ! mean wind always copied if present in input
+!jb
+if ((ydsp1%ns1d>0).and.(ydsp2%ns1d>0)) then
 DO jf=1,ydsp2%ns1d
   ydsp1%sp1d(:,jf)=ydsp2%sp1d(:,jf)
 ENDDO
-
+endif
+!jb_
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_SP_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_sp_sp
 
@@ -199,8 +223,10 @@ IF (SIZE(pflat)==ydsp%nspsizel) THEN             ! local array (IFS and Aladin)
   ishape3d(1)=ydsp%nflevl
   ishape3d(2)=ydsp%nspec2
   ishape3d(3)=ydsp%ns3d
-  ydsp%sp2d(:,:)  =RESHAPE(pflat(    1:    i2d),ishape2d)
-  ydsp%sp3d(:,:,:)=RESHAPE(pflat(i2d+1:i2d+i3d),ishape3d)
+  !jb
+  if(ydsp%ns2d>0) ydsp%sp2d(:,:)  =RESHAPE(pflat(    1:    i2d),ishape2d)
+  if(ydsp%ns3d>0) ydsp%sp3d(:,:,:)=RESHAPE(pflat(i2d+1:i2d+i3d),ishape3d)
+  !jb_
 
 ELSEIF ((SIZE(pflat)==ydsp%nspsizeg).AND.(.NOT.LELAM)) THEN         ! global array in IFS
 
@@ -237,6 +263,9 @@ ELSEIF ((SIZE(pflat)==ydsp%nspsizeg).AND.(.NOT.LELAM)) THEN         ! global arr
 ELSEIF ((SIZE(pflat)==ydsp%nspsizeg).AND.(LELAM)) THEN         ! global array in Aladin
 
   ioff=0
+!jb
+  if (ydsp%ns2d>0) then
+!jb_
   DO jf=1,ydsp%ns2d
     DO jm=1,ydsp%NUMP
       im=MYMS(jm)
@@ -247,7 +276,11 @@ ELSEIF ((SIZE(pflat)==ydsp%nspsizeg).AND.(LELAM)) THEN         ! global array in
     ENDDO
     ioff=ioff+ydsp%nspec2g
   ENDDO
+ endif
   ioff=ydsp%ns2g*ydsp%nspec2g
+!jb_
+ if (ydsp%ns3d>0) then
+!jb_
   DO jf=1,ydsp%ns3d
     DO jm=1,ydsp%NUMP
       im=MYMS(jm)
@@ -263,7 +296,9 @@ ELSEIF ((SIZE(pflat)==ydsp%nspsizeg).AND.(LELAM)) THEN         ! global array in
     ENDDO
     ioff=ioff+ydsp%nspec2g*ydsp%nflevg
   ENDDO
-
+!jb
+endif
+!jb_
 ELSE
   CALL ABOR1('assign_ar_sp: cannot assign array to spectral field')
 ENDIF
@@ -271,7 +306,7 @@ ENDIF
 !cf mean wind must be copied apart, but for conversions from spectral_field
 !cf to control_vector and back, 0. seems to be the most appropriate value
 
-IF (LELAM) ydsp%sp1d(:,:)=0.0_JPRB
+IF (LELAM.and.(ydsp%ns1d>0.)) ydsp%sp1d(:,:)=0.0_JPRB
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:ASSIGN_AR_SP',1,ZHOOK_HANDLE)
 END SUBROUTINE assign_ar_sp
@@ -291,8 +326,8 @@ IF (SIZE(pflat)==ydsp%nspsizel) THEN         ! local array (IFS and Aladin)
   i3d=ydsp%nflevl*ydsp%ns3d*ydsp%nspec2
   ishape2d(1)=i2d
   ishape3d(1)=i3d
-  pflat(    1:    i2d)=RESHAPE(ydsp%sp2d(:,:)  ,ishape2d)
-  pflat(i2d+1:i2d+i3d)=RESHAPE(ydsp%sp3d(:,:,:),ishape3d)
+  if(ydsp%ns2d>0) pflat(    1:    i2d)=RESHAPE(ydsp%sp2d(:,:)  ,ishape2d)
+  if(ydsp%ns3d>0) pflat(i2d+1:i2d+i3d)=RESHAPE(ydsp%sp3d(:,:,:),ishape3d)
 
 ELSEIF (SIZE(pflat)==ydsp%nspsizeg) THEN     ! global array
   CALL ABOR1('Cannot assign spectral field to global array. '// &
@@ -358,14 +393,17 @@ IF (YDA%NSMAX/=YDB%NSMAX) CALL ABOR1('Incompatible spectral resolutions')
 IF ((YDA%NMSMAX/=YDB%NMSMAX).AND.LELAM) CALL ABOR1('Incompatible spectral resolutions LAM')
 
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js)
+if ((yda%ns2d>0).and.(ydb%ns2d>0)) then
 DO jf=1,YDA%NS2D
   DO js=1,YDA%NSPEC2
     YDA%SP2D(js,jf) = YDA%SP2D(js,jf) + YDB%SP2D(js,jf)
   ENDDO
 ENDDO
+endif
 !yt!$OMP END PARALLEL DO
 
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js,jl)
+if ((yda%ns3d>0).and.(ydb%ns3d>0)) then
 DO jf=1,YDA%NS3D
   DO js=1,YDA%NSPEC2
     DO jl=1,YDA%NFLEVL
@@ -373,9 +411,10 @@ DO jf=1,YDA%NS3D
     ENDDO
   ENDDO
 ENDDO
+endif
 !yt!$OMP END PARALLEL DO
 
-IF (LELAM) THEN
+IF (LELAM.and.(yda%ns1d>0).and.(ydb%ns1d>0)) THEN
   DO jf=1,YDA%NS1D
     DO jl=1,YDA%NFLEVL
       YDA%SP1D(jl,jf) = YDA%SP1D(jl,jf) + YDB%SP1D(jl,jf)
@@ -399,14 +438,17 @@ IF (YDA%NSMAX/=YDB%NSMAX) CALL ABOR1('Incompatible spectral resolutions')
 IF ((YDA%NMSMAX/=YDB%NMSMAX).AND.LELAM) CALL ABOR1('Incompatible spectral resolutions LAM')
 
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js)
+if ((yda%ns2d>0).and.(ydb%ns2d>0)) then
 DO jf=1,YDA%NS2D
   DO js=1,YDA%NSPEC2
     YDA%SP2D(js,jf) = YDA%SP2D(js,jf) - YDB%SP2D(js,jf)
   ENDDO
 ENDDO
+endif
 !yt!$OMP END PARALLEL DO
 
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js,jl)
+if ((yda%ns3d>0).and.(ydb%ns3d>0)) then
 DO jf=1,YDA%NS3D
   DO js=1,YDA%NSPEC2
     DO jl=1,YDA%NFLEVL
@@ -414,9 +456,10 @@ DO jf=1,YDA%NS3D
     ENDDO
   ENDDO
 ENDDO
+endif
 !yt!$OMP END PARALLEL DO
 
-IF (LELAM) THEN
+IF (LELAM.and.(yda%ns1d>0).and.(ydb%ns1d>0)) THEN
   DO jf=1,YDA%NS1D
     DO jl=1,YDA%NFLEVL
       YDA%SP1D(jl,jf) = YDA%SP1D(jl,jf) - YDB%SP1D(jl,jf)
@@ -440,14 +483,17 @@ IF (YDA%NSMAX/=YDB%NSMAX) CALL ABOR1('Incompatible spectral resolutions')
 IF ((YDA%NMSMAX/=YDB%NMSMAX).AND.LELAM) CALL ABOR1('Incompatible spectral resolutions LAM')
 
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js)
+if ((yda%ns2d>0).and.(ydb%ns2d>0)) then
 DO jf=1,YDA%NS2D
   DO js=1,YDA%NSPEC2
     YDA%SP2D(js,jf) = YDA%SP2D(js,jf) * YDB%SP2D(js,jf)
   ENDDO
 ENDDO
+endif
 !yt!$OMP END PARALLEL DO
 
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js,jl)
+if ((yda%ns3d>0).and.(ydb%ns3d>0)) then
 DO jf=1,YDA%NS3D
   DO js=1,YDA%NSPEC2
     DO jl=1,YDA%NFLEVL
@@ -455,9 +501,10 @@ DO jf=1,YDA%NS3D
     ENDDO
   ENDDO
 ENDDO
+endif
 !yt!$OMP END PARALLEL DO
 
-IF (LELAM) THEN
+IF (LELAM.and.(yda%ns1d>0).and.(ydb%ns1d>0)) THEN
   DO jf=1,YDA%NS1D
     DO jl=1,YDA%NFLEVL
       YDA%SP1D(jl,jf) = YDA%SP1D(jl,jf) * YDB%SP1D(jl,jf)
@@ -477,14 +524,17 @@ INTEGER(KIND=JPIM) :: js,jl,jf
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_FIELDS_OPER_MOD:SELF_MUL_SCAL',0,ZHOOK_HANDLE)
+if (yda%ns2d>0) then
 DO jf=1,YDA%NS2D
   DO js=1,YDA%NSPEC2
     YDA%SP2D(js,jf) = PB * YDA%SP2D(js,jf)
   ENDDO
 ENDDO
+endif
 !yt!$OMP END PARALLEL DO
 
 !yt!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jf,js,jl)
+if (yda%ns3d>0) then
 DO jf=1,YDA%NS3D
   DO js=1,YDA%NSPEC2
     DO jl=1,YDA%NFLEVL
@@ -492,9 +542,10 @@ DO jf=1,YDA%NS3D
     ENDDO
   ENDDO
 ENDDO
+endif
 !yt!$OMP END PARALLEL DO
 
-IF (LELAM) THEN
+IF (LELAM.and.(yda%ns1d>0)) THEN
   DO jf=1,YDA%NS1D
     DO jl=1,YDA%NFLEVL
       YDA%SP1D(jl,jf) = PB * YDA%SP1D(jl,jf)

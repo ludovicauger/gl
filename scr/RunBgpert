@@ -54,22 +54,46 @@ set -vx
 #--- background error stat
 ln -sf ${HM_LIB}/const/jb_data/$f_JBCV  stabal96.cv
 ln -sf ${HM_LIB}/const/jb_data/$f_JBBAL stabal96.bal
+LQSPIN=.TRUE.
+LQGPOUT=.TRUE.
  echo "ENSSIZE=$ENSSIZE"
 
  NBGVECS=`expr $ENSSIZE - 1`
  LBGPERT=.TRUE.
  LPERTRELAX=.TRUE.
  DELTA=1.
+ LQBAR=.FALSE.
+ NWQBAR=100
+ LCNTBAL=.FALSE.
+ LCVALPHA=.FALSE.
+ LMODEPS=.TRUE.
+ LBCHRESINCR=.FALSE.
+ LBSKIPMIN=.FALSE.
+ LTOVSCV=.FALSE.
+ NBUPTRA=0
+ LBOBS=.TRUE.
+ LBNHDYN=.FALSE.
  echo "NBGVECS=$NBGVECS"
  echo "LBGPERT=$LBGPERT"
 
 #--- fetching the guess
-cp ${WRK}/first_guess ./ICMSHMIN1INIT
+
+if [ $LQSPIN == ".TRUE." ] ; then
+  cp $WRK/first_guess $WRK/first_guess_gp
+  cp $WRK/first_guess $WRK/first_guess_mbr000
+
+  Qtrans -o $WRK/first_guess_mbr000
+fi
+
+cp ${WRK}/first_guess_mbr000 ./ICMSHMIN1INIT
+
 
 if [ ! -f ./ICMSHMIN1INIT ] ; then
   echo "Sorry, no first-guess!!!"
   exit 1
 fi
+
+
 
 ln -sf ICMSHMIN1INIT ICMSHMIN1IMIN
 ln -sf ICMSHMIN1INIT ICMRFMIN10000
@@ -80,9 +104,16 @@ ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
     if [ ${NBGVECS} -gt 0 ]; then
      while [ ${mbr} -le ${NBGVECS} ]; do
       mmm=`perl -e "printf \"%03d\",$mbr"`
-      cp ${WRK}/../mbr${mmm}/very_first_guess ./ICMSHMIN1I${mmm}
+      cp ${WRK}/../mbr${mmm}/very_first_guess $WRK/ens_member_mmm
+      if [ $LQSPIN == ".TRUE." ] ; then
+        cp $WRK/ens_member_mmm $WRK/ens_member_mmm_gp 
+        Qtrans -o  $WRK/ens_member_mmm
+      fi
+      cp $WRK/ens_member_mmm ./ICMSHMIN1I${mmm}
       ln -sf ICMSHMIN1I${mmm} ICMSHMIN1IBDP${mmm}
       ln -sf ICMSHMIN1I${mmm} ICMRFMIN10${mmm}
+      rm -rf ens_member_mmm
+      rm -rf ens_member_mmm_gp
       mbr=`expr $mbr + 1`
      done
 
@@ -117,18 +148,23 @@ if [ $LVARBC = "T" ]; then
 
 fi
 
+LBVARBC=$LVARBC
+
+is_coldstart=$( cat $WRK/is_coldstart )
+if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
+   ICLOUDFRACTI="1"
+   LCLOUDFRACTI=".TRUE."
+else
+   ICLOUDFRACTI="-1"
+   LCLOUDFRACTI=".FALSE."
+fi
+
 # RTTOV
 ln -sf ${HM_SAT_CONST}/* .
 ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 echo "DTG=$DTG"
 echo "DTGBEG=$DTGBEG"
 echo "d_DB_MINIM=${d_DB_MINIM}"
-
-if [[ ! -d ${d_DB_MINIM} ]]; then
-  echo "${d_DB_MINIM} does not exists !"
-  exit
-fi
-
 
 
 	#--- check odb
@@ -167,9 +203,24 @@ fi
         -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
         -e "s/NBGVECS=NBGVECS/NBGVECS=${NBGVECS}/g"  \
         -e "s/LBGPERT=LBGPERT/LBGPERT=${LBGPERT}/g"  \
+        -e "s/LCVALPHA=LCVALPHA/LCVALPHA=${LCVALPHA}/g"  \
+        -e "s/LCNTBAL=LCNTBAL/LCNTBAL=${LCNTBAL}/g"  \
+        -e "s/NWQBAR=NWQBAR/NWQBAR=$NWQBAR/g" \
+        -e "s/LTOVSCV=LTOVSCV/LTOVSCV=$LTOVSCV/g" \
+        -e "s/LBCHRESINCR/${LBCHRESINCR}/g" \
+        -e "s/LBSKIPMIN/${LBSKIPMIN}/g" \
+        -e "s/NBUPTRA/${NBUPTRA}/g" \
+        -e "s/LBOBS/${LBOBS}/g" \
+        -e "s/LBNHDYN/${LBNHDYN}/g" \
+        -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
+        -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
         -e "s/DELTA=DELTA/DELTA=${DELTA}/g"  \
+        -e "s/LQBAR=LQBAR/LQBAR=${LQBAR}/g"  \
+        -e "s/LMODEPS=LMODEPS/LMODEPS=${LMODEPS}/g"  \
         -e "s/LPERTRELAX=LPERTRELAX/LPERTRELAX=${LPERTRELAX}/g"  \
-        -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/"  \
+        -e "s/LFORCE=LFORCE/LFORCE=.FALSE./g"  \
+        -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./g"  \
+        -e "s/LVARBC=LBVARBC/LVARBC=$LBVARBC/"  \
 	    $NAMELIST > fort.4 || \
         { echo "Sorry, no namelist!" ; exit 1 ; }
 
@@ -183,12 +234,22 @@ fi
 
     [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
+
+#   if [ $LQSPIN = ".TRUE." -a $LQGPOUT = ".TRUE." ] ; then
+#     cp $WRK/first_guess_gp $WRK/first_guess
+#    fi
+
     mbr=1 
     if [ "${NBGVECS}" -gt "0" ]; then
      while [ "${mbr}" -le "${NBGVECS}" ]; do
        mmm=`perl -e "printf \"%03d\",$mbr"`
        echo "archive to $ARCHIVE/../mbr$mmm/MXMIN1999+0000"
-       mv MXMIN1${mmm}+0000 $ARCHIVE/../mbr$mmm/MXMIN1999+0000
+       if [ $LQSPIN = ".TRUE." -a $LQGPOUT = ".TRUE." ] ; then 
+        cp MXMIN1${mmm}+0000 $WRK/MXMIN1${mmm}+0000_sp
+        mv MXMIN1${mmm}+0000 $WRK/MXMIN1${mmm}+0000
+        Qtrans -r -o $WRK/MXMIN1${mmm}+0000
+       fi
+       mv $WRK/MXMIN1${mmm}+0000 $ARCHIVE/../mbr$mmm/MXMIN1999+0000
        echo "$WRK/../mbr$mmm/fc_start"
        ln -sf $ARCHIVE/../mbr$mmm/MXMIN1999+0000 $WRK/../mbr$mmm/fc_start
        mbr=`expr $mbr + 1`

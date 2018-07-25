@@ -10,7 +10,9 @@ use strict;
 #
 # Arguments : [ -c CONFIGURATION_NAME ] [ -g get_val ] [ -s ]
 # 
-# Each configuration defines the departure from the default sms/config_exp.h
+# Each configuration defines the departure from the default 
+# sms/config_exp.h and scr/include.ass
+#
 # A new experiment will be created and launched 
 #
 
@@ -40,8 +42,8 @@ if ( $config eq "undefined" ) {
 # Verification dates and settings are defined further down
 #
 
-my $dtg       = 2008093018;
-my $dtgend    = 2008100100;
+my $dtg       = 2017093018;
+my $dtgend    = 2017100100;
 my $ll        = 6;
 
 #
@@ -51,17 +53,10 @@ my $ll        = 6;
 my $host;
 $host=`hostname` or $host="default";
 chomp $host; 
-# Login nodes on fionn are ....
-if ( $host =~ /fionn/ ) { $host="fionn"; }
 # Met Éireann PCs
 if ( $host =~ /realin/ ) { $host="realin"; }
-if ( $host =~ /eddy/ ) { $host="realin"; }
-# Force ecgaNN hostname to ecgate
-if ( $host =~ /ecga/ ) { $host="ecgate"; }
-# Force ecgbNN hostname to ecgb
-if ( $host =~ /ecgb/ ) { $host="ecgb"; }
-# Force service1 and service2 hostname to vilje
-if ( $host =~ /service/ ) { $host="vilje"; }
+# Force ecg* hostname to ecgate
+if ( $host =~ /ecg[a|b]/ ) { $host="ecgate"; }
 
 # Set experiment name
 my $EXP; 
@@ -87,104 +82,53 @@ my $DECOMPOSITION = '2D';
 my %host_defs = (
 
   'default' => {
-   'LL_LIST'          => $ll,
+   'LL_LIST'         => $ll,
    'BINDIR'         => '$HM_DATA/../'.$EXP.'/bin',
    'BUILD'          => 'no',
    'BUILD_ROOTPACK' => 'no',
    'CONVERTFA'      => 'yes',
-   'POSTP'          => 'inline',
-   'ARCHIVE_ECMWF'  => 'no',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.$SURFEX_OUTPUT_FORMAT',
    'INT_BDFILE'     => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/ELSCF${CNMEXP}ALBC@NNN@',
-   'BDDIR'          => '$HM_REV/testbed_data/$BDLIB/',
-   'OBDIR'          => '$HM_REV/testbed_data/observations/',
+   'BDDIR'          => '$HM_DATA/../'.$EXP.'/$BDLIB/$DOMAIN',
+   'OBDIR'          => '$HM_DATA/../'.$EXP.'/observations/$DOMAIN',
    'CLIMDIR'        => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'JBDIR'          => '$HM_REV/testbed_data/jb_data',
-   'SMSTASKMAX'     => '-1',
-  },
-
-  'uv2' => {
-   'BDDIR'          => '/mestap/home/shthm/hm_home/testbed_data/$BDLIB/',
-   'OBDIR'          => '/mestap/home/shthm/hm_home/testbed_data/observations/',
-   'CLIMDIR'        => '/mestap/home/shthm/hm_home/testbed_data/climate/$DOMAIN/$PHYSICS',
-   'JBDIR'          => '/mestap/home/shthm/hm_home/testbed_data/jb_data',
-  }, 
-
-  'ecgate' => {
-   'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
-   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
-   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
-   'LARGE_EC_BD' => 'no',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-  },
-
-  'ecgb' => {
-   'BINDIR'     => '$HM_COMDAT/'.$EXP.'/bin',
-   'BDDIR'      => '$HM_DATA/../'.$EXP.'/$BDLIB',
-   'OBDIR'      => '$HM_DATA/../'.$EXP.'/observations/',
-   'LARGE_EC_BD' => 'no',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-  },
-
-  'blade12.met.hu' => {
-   'BDDIR'          => '/vol2/roger/HARMONIE/testbed_data/ECMWF',
-   'OBDIR'          => '/vol2/roger/HARMONIE/testbed_data/observations',
-   'CLIMDIR'        => '/vol2/roger/HARMONIE/testbed_data/climate/$DOMAIN/$PHYSICS',
+   'TASK_LIMIT'     => '-1',
+   'ARCHIVE_ECMWF'  => 'no',
   },
 
   'realin' => {
-   'BDDIR'      => '/opt/metdata/harmonie_testbed/40h1/$BDLIB',
-   'OBDIR'      => '/opt/metdata/harmonie_testbed/40h1/observations',
+   'BDDIR'      => '/opt/metdata/harmonie_testbed/40h1/$BDLIB/$DOMAIN',
+   'OBDIR'      => '/opt/metdata/harmonie_testbed/40h1/observations/$DOMAIN',
    'JBDIR'      => '/opt/metdata/harmonie_testbed/40h1/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
   'reaserve' => {
-   'BDDIR'      => '/data/nwp/harmonie_testbed/40h1/$BDLIB',
-   'OBDIR'      => '/data/nwp/harmonie_testbed/40h1/observations',
+   'BDDIR'      => '/data/nwp/harmonie_testbed/40h1/$BDLIB/$DOMAIN',
+   'OBDIR'      => '/data/nwp/harmonie_testbed/40h1/observations/$DOMAIN',
    'JBDIR'      => '/data/nwp/harmonie_testbed/40h1/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
   },
 
-  'fionn' => {
-   'BDDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/$BDLIB',
-   'OBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/observations',
-   'JBDIR'      => '/ichec/work/hirlam/ewhelan/data/harmonie_testbed/jb_data',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'OBSMONITOR' => 'no',
-  },
-
-  'vilje' => {
-   'BDDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/$BDLIB/',
-   'OBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
-   'JBDIR'      => '/prod/forecast/atmos/harmonie/testdata/testbed_data/38h1/jbdata',
-  },
   'godset' => {
    'BDDIR'      => '$HOME/testdata/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '$HOME/testdata/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '$HOME/testdata/testbed_data/38h1/jbdata',
   },
   'pc4384' => {
    'BDDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/HARMONIE/TESTBED_DATA/38h1/jbdata',
   },
   'pc4495' => {
    'BDDIR'      => '/disk1/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/testbed_data/38h1/jbdata',
-   'SMSTASKMAX'=> '2',
+   'TASK_LIMIT'=> '2',
   },
   'pc4161' => {
    'BDDIR'      => '/disk1/HM_const/testbed_data/38h1/$BDLIB/',
    'OBDIR'      => '/disk1/HM_const/testbed_data/38h1/observations/',
-   'CLIMDIR'    => '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/$PHYSICS',
    'JBDIR'      => '/disk1/HM_const/testbed_data/38h1/jbdata',
-   'SMSTASKMAX' => '2',
+   'TASK_LIMIT' => '2',
   },
  );
 
@@ -222,16 +166,92 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_CLIMSIM'}{'DTG'}     = '2012053100';
  $test_defs{'AROME_CLIMSIM'}{'DTGEND'}  = '2012060200';
 
+ # AROME 3DVAR
+ $test_defs{'AROME_3DVAR'}{'config'}  = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR'}{'DOMAIN'}  = 'IRELAND150';
+
+ # AROME 3DVAR using BATOR
+ $test_defs{'AROME_3DVAR_BATOR'}{'config'}      = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_BATOR'}{'DOMAIN'}      = 'SCANDINAVIA' ;
+ $test_defs{'AROME_3DVAR_BATOR'}{'VLEV'}        = 'HIRLAM_60' ;
+ $test_defs{'AROME_3DVAR_BATOR'}{'USEOBSOUL'}   = '0';
+ $test_defs{'AROME_3DVAR_BATOR'}{'CONV_SOURCE'} = 'mcp';
+ $test_defs{'AROME_3DVAR_BATOR'}{'DTG'}         = '2018020509';
+ $test_defs{'AROME_3DVAR_BATOR'}{'DTGEND'}      = '2018020512';
+ $test_defs{'AROME_3DVAR_BATOR'}{'LL_LIST'}     = '3' ;
+
+ # AROME 3DVAR using BATOR and non-conventional obs
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'config'}     = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'DOMAIN'}     = 'SCANDINAVIA' ;
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'VLEV'}       = 'HIRLAM_60' ;
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'USEOBSOUL'}  = '0';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'CONV_SOURCE'} = 'mcp';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'ATOVS_SOURCE'} = 'local';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'AMSUA_OBS'}  = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'AMSUB_OBS'}  = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'IASI_OBS'}   = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'SCATT_OBS'}  = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'RADAR_OBS'}  = '0';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'GNSS_OBS'}   = '0';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'DTG'}        = '2018020509';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'DTGEND'}     = '2018020512';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'LL_LIST'}    = '3' ;
+
+ # ALARO 3DVAR
+ $test_defs{'ALARO_3DVAR'}{'config'}  = 'ALARO_3DVAR' ;
+ $test_defs{'ALARO_3DVAR'}{'DOMAIN'}  = 'IRELAND150';
+
+ # AROME SURFEX 2 patches
+ $test_defs{'AROME_3DVAR_2P'}{'config'}       = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_2P'}{'NPATCH'}       = '2' ;
+ $test_defs{'AROME_3DVAR_2P'}{'LISBA_CANOPY'} = '.FALSE.' ;
+ $test_defs{'AROME_3DVAR_2P'}{'CLIMDIR'}      = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/2P';
+ $test_defs{'AROME_3DVAR_2P'}{'OBSMONITOR'}   = 'no' ;
+
+ # AROME -> AROME_BD_ARO
+ $test_defs{'AROME_BD_ARO_2P'}{'config'}     = 'AROME_3DVAR' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'NPATCH'}      = '2' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'LISBA_CANOPY'} = '.FALSE.' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/2P';
+ $test_defs{'AROME_BD_ARO_2P'}{'DOMAIN'}     = $NESTED_2WAY;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDLIB'}      = 'AROME_3DVAR_2P' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'HOST_MODEL'} = 'aro' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'HOST_SURFEX'}= 'yes' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'SURFEX_PREP'}= 'yes' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'SURFEX_INPUT_FORMAT'}= 'fa' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDINT'}      = '3' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDCYCLE'}    = '3' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDSTRATEGY'} = 'same_forecast' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'ANASURF'}    = 'none' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/2P/' ;
+ $test_defs{'AROME_BD_ARO_2P'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME_3DVAR_2P/@YYYY@/@MM@/@DD@/@HH@/';
+
  # AROME 4DVAR
- $test_defs{'AROME_4DVAR'}{'config'}         = 'AROME_3DVAR' ;
+ $test_defs{'AROME_4DVAR'}{'config'}         = 'AROME_4DVAR' ;
  $test_defs{'AROME_4DVAR'}{'ANAATMO'}        = '4DVAR' ;
- $test_defs{'AROME_4DVAR'}{'DOMAIN'}         = 'TEST_11_4DVAR' ;
- $test_defs{'AROME_4DVAR'}{'ANASURF_MODE'}   = 'after' ;
- $test_defs{'AROME_4DVAR'}{'JB_INTERPOL'}    = 'yes' ;
- $test_defs{'AROME_4DVAR'}{'SURFEX_LSELECT'} = 'no' ;
+ $test_defs{'AROME_4DVAR'}{'DOMAIN'}         = 'SCANDINAVIA' ;
+ $test_defs{'AROME_4DVAR'}{'VLEV'}           = 'HIRLAM_60' ;
  $test_defs{'AROME_4DVAR'}{'OBSMONITOR'}     = 'plotlog' ;
+ $test_defs{'AROME_4DVAR'}{'DTG'}            = '2017093021';
+ $test_defs{'AROME_4DVAR'}{'DTGEND'}         = '2017100100';
+ $test_defs{'AROME_4DVAR'}{'LL_LIST'}        = '3' ;
  $test_defs{'AROME_4DVAR'}{'HWRITUPTIMES'}   = '"00-06:1"' ;
  $test_defs{'AROME_4DVAR'}{'SWRITUPTIMES'}   = '"00-06:1"' ;
+
+ # AROME LETKF
+ $test_defs{'AROME_LETKF'}{'config'}         = 'AROME_LETKF' ;
+ $test_defs{'AROME_LETKF'}{'DOMAIN'}         = 'IRELAND150';
+ $test_defs{'AROME_LETKF'}{'VLEV'}           = 'HIRLAM_60' ;
+ $test_defs{'AROME_LETKF'}{'DTG'}            = '2017093021';
+ $test_defs{'AROME_LETKF'}{'DTGEND'}         = '2017100100';
+ # AROME HYBRID (3DVAR/LETKF)
+ $test_defs{'AROME_HYBRID'}{'config'}         = 'AROME_HYBRID' ;
+ $test_defs{'AROME_HYBRID'}{'DOMAIN'}         = 'IRELAND150';
+ $test_defs{'AROME_HYBRID'}{'VLEV'}           = 'HIRLAM_60' ;
+ $test_defs{'AROME_HYBRID'}{'DTG'}            = '2017093021';
+ $test_defs{'AROME_HYBRID'}{'DTGEND'}         = '2017100100';
+ $test_defs{'AROME_HYBRID'}{'HYBRID'}         = 'yes' ;
 
  # AROME MUSC
  $test_defs{'AROME_MUSC'}{'config'}     = 'AROME';
@@ -246,28 +266,28 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
  $test_defs{'AROME_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'AROME_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
- $test_defs{'AROME_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
  $test_defs{'AROME_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
  # HarmonEPS
- $test_defs{'HarmonEPS'}{'config'}     = 'AROME' ;
- $test_defs{'HarmonEPS'}{'description'}= 'Basic HARMONIE EPS forecast' ;
- $test_defs{'HarmonEPS'}{'ENSMSEL'}    = '0-3' ;
- $test_defs{'HarmonEPS'}{'ENSINIPERT'} = 'bnd' ;
- $test_defs{'HarmonEPS'}{'DFI'}        = 'none' ;
- $test_defs{'HarmonEPS'}{'LL_LIST'}      = '12' ;
- $test_defs{'HarmonEPS'}{'HH_LIST'}     = '0,12' ;
- $test_defs{'HarmonEPS'}{'OBSMONITOR'} = 'no' ;
- $test_defs{'HarmonEPS'}{'SWRITUPTIMES'} = '"06,12"' ;
- $test_defs{'HarmonEPS'}{'HWRITUPTIMES'} = '"06,12"' ;
- $test_defs{'HarmonEPS'}{'HOST_MODEL'} = 'ifs' ;
- $test_defs{'HarmonEPS'}{'BDSTRATEGY'} = 'simulate_operational' ;
- $test_defs{'HarmonEPS'}{'PLAYFILE'}   = 'harmonie' ;
- $test_defs{'HarmonEPS'}{'CLIMDIR'}    = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
- $test_defs{'HarmonEPS'}{'INT_SINI_FILE'} = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
- $test_defs{'HarmonEPS'}{'INT_BDFILE'}    = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
- $test_defs{'HarmonEPS'}{'USE_SMSTASKMAX'} =  $host_defs{$host}{'SMSTASKMAX'};
- $test_defs{'HarmonEPS'}{'ALARO_VERSION'} = '0' ;
+ $test_defs{'HarmonEPS'}{'config'}         = 'AROME' ;
+ $test_defs{'HarmonEPS'}{'description'}    = 'Basic HARMONIE EPS forecast' ;
+ $test_defs{'HarmonEPS'}{'IO_SERVER'}      = 'yes' ;
+ $test_defs{'HarmonEPS'}{'IO_SERVER_BD'}   = 'yes' ;
+ $test_defs{'HarmonEPS'}{'ENSMSEL'}        = '0-3' ;
+ $test_defs{'HarmonEPS'}{'ENSINIPERT'}     = 'bnd' ;
+ $test_defs{'HarmonEPS'}{'PERTSURF'}       = 'model' ;
+ $test_defs{'HarmonEPS'}{'DFI'}            = 'none' ;
+ $test_defs{'HarmonEPS'}{'LL_LIST'}        = '06' ;
+ $test_defs{'HarmonEPS'}{'OBSMONITOR'}     = 'no' ;
+ $test_defs{'HarmonEPS'}{'HOST_MODEL'}     = 'ifs' ;
+ $test_defs{'HarmonEPS'}{'BDSTRATEGY'}     = 'simulate_operational' ;
+ $test_defs{'HarmonEPS'}{'PLAYFILE'}       = 'harmonie' ;
+ $test_defs{'HarmonEPS'}{'CLIMDIR'}        = '$HM_DATA/../'.$EXP.'/climate/$DOMAIN/EPS';
+ $test_defs{'HarmonEPS'}{'INT_SINI_FILE'}  = '$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT';
+ $test_defs{'HarmonEPS'}{'INT_BDFILE'}     = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
+ $test_defs{'HarmonEPS'}{'USE_TASK_LIMIT'} =  $host_defs{$host}{'TASK_LIMIT'};
+ $test_defs{'HarmonEPS'}{'PFFULLWTIMES' }  = '00' ;
+ $test_defs{'HarmonEPS'}{'VERITIMES' }     = '00-60:1' ;
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
  my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
@@ -305,7 +325,19 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO'}{'ANAATMO'}    = 'none' ;
  $test_defs{'AROME_BD_ARO'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_BD_ARO'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/arome/' ;
- $test_defs{'AROME_BD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_AROME/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_BD_ARO'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_'. $test_defs{'AROME_BD_ARO'}{'config'}.'/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_BD_ARO'}{'TFLAG'}    = 'min' ;
+ $test_defs{'AROME_BD_ARO'}{'HWRITUPTIMES'}    = '0-360:30';
+ $test_defs{'AROME_BD_ARO'}{'FULLFAFTIMES'}    = '0-360:180';
+ $test_defs{'AROME_BD_ARO'}{'PWRITUPTIMES'}    = '0-360:15';
+ $test_defs{'AROME_BD_ARO'}{'PFFULLWFTIMES'}   = '0-360:60';
+ $test_defs{'AROME_BD_ARO'}{'SWRITUPTIMES'}    = '0-360:15';
+ $test_defs{'AROME_BD_ARO'}{'SFXWFTIMES'}      = '-1';
+ $test_defs{'AROME_BD_ARO'}{'VERITIMES'}       = '0-360:60';
+ $test_defs{'AROME_BD_ARO'}{'SFXFULLTIMES'}    = '0-360:180';
+ $test_defs{'AROME_BD_ARO'}{'FLDEXTR_TASKS'}   = '2';
+ $test_defs{'AROME_BD_ARO'}{'IO_SERVER'}       = 'yes' ;
+ $test_defs{'AROME_BD_ARO'}{'SURFEX_LSELECT'}  = 'yes' ;
 
  # ALARO_NONE -> AROME_NONE_BD_ALA_NONE
  $test_defs{'AROME_NONE_BD_ALA_NONE'}{'config'}     = 'AROME' ;
@@ -367,9 +399,13 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_EKF'}{'HWRITUPTIMES'}                          = '0-12:1' ;
  $test_defs{'AROME_EKF'}{'CONVERTFA'}                             = 'yes' ;
 
+ # AROME_JB
+ $test_defs{'AROME_JB'}{'INT_BDFILE'}     = '$WRK/ELSCF${CNMEXP}ALBC@NNN@';
+
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
  $test_defs{'AROME_1D'}{'IO_SERVER'}      = 'yes' ;
+ $test_defs{'AROME_1D'}{'IO_SERVER_BD'}   = 'yes' ;
 
  $test_defs{'AROME_2D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_2D'}{'DECOMPOSITION'}  = '2D' ;
@@ -398,7 +434,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
  $test_defs{'ALARO_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'ALARO_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
- $test_defs{'ALARO_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
  $test_defs{'ALARO_MUSC'}{'SURFEX_LSELECT'} = 'no' ;
 
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
@@ -434,7 +469,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
  $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
  $test_defs{'ALARO_OLD_MUSC'}{'SURFEX_INPUT_FORMAT'} = 'fa' ;
- $test_defs{'ALARO_OLD_MUSC'}{'SURFEX_OUTPUT_FORMAT'} = 'lfi' ;
 
  # ALARO_EKF
  $test_defs{'ALARO_EKF'}{'config'}        = 'ALARO' ;
@@ -503,90 +537,42 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  #
  # Get current revision
  #
+
  open HM, "< config-sh/hm_rev" or die "cannot open config-sh/hm_rev \n";
  my $hm_rev=<HM>;
  close HM;
  chomp $hm_rev;
 
- #
- # Copy the host experiment config_exp.h
- #
- my $HM_WD=$ENV{HM_WD} ;
+my $HM_WD=$ENV{HM_WD} ;
  if ( !defined($HM_WD)) {
    print "ERROR: HM_WD is not defined!\n";
    exit;
  }
- my $config_input=$HM_WD."/sms/config_exp.h";
- my $config_output="sms/config_exp.h";
+
+ #
+ # Update harmonie.pm if requested
+ #
+
+ my @exclude=("description","config","harmonie.pm",
+              "DTG","DTGEND","DECOMPOSITION", "TASK_LIMIT") ;
  
- open CI, "< $config_input" or die "cannot open $config_input \n";
- open CO, "> $config_output" or die "cannot open $config_output \n";
+ if ( exists($test_defs{$config}{'harmonie.pm'} )) {
+  @exclude = (@exclude,&update_harmonie_pm($HM_WD));
+ }
 
- print "\n";
- print " Input $config_input \n";
- print " Output $config_output \n\n";
 
  #
- # Read the input file and change requested variables
+ # Update include.ass and config_exp.h
  #
-
- my %changed_settings;
- while ( <CI> ) {
-   chomp ;
-   for my $role ( sort keys %{ $test_defs{$config} } ) {
-      if ( $_ =~ /^( ){0,}$role=/ ) {
-         my @tmp = split(' #',$_) ;
-         my @subcheck = split('=',$tmp[0]);
-         $subcheck[0] =~ s/^\s+//;
-         if ( $role eq $subcheck[0] ) {
-            print CO "#OLD: $_\n";
-            print " Change $tmp[0] to $role=$test_defs{$config}{$role} \n";
-            $changed_settings{$config}{$role}=$test_defs{$config}{$role};
-            $tmp[0]="$role=$test_defs{$config}{$role}";
-            $_=$tmp[0];
-         }
-      } ;
-   };
-   print CO "$_\n";
- };
-
- # Print extra settings
- for my $role ( sort keys %{ $test_defs{$config} } ) {
-   if (!defined($changed_settings{$config}{$role}) ) {
-     unless ( $role eq "DTG" || $role eq "DTGEND" || $role eq "DECOMPOSITION" || $role eq "description" || $role eq "SMSTASKMAX" ) {
-       print " Add new settings $role=$test_defs{$config}{$role} \n";
-       print CO "export $role=$test_defs{$config}{$role}\n";
-     } ;
-   } ;
- } ;
-
- close CI ;
- close CO ;
-
- #
- # Change the information in harmonie.pm
- #
- $config_input=$HM_WD."/msms/harmonie.pm";
- $config_output="msms/harmonie.pm";
  
- open CI, "< $config_input" or die "cannot open $config_input \n";
- open CO, "> $config_output" or die "cannot open $config_output \n";
+ my $add_missing = 0;
 
- print "\n";
- print " Input $config_input \n";
- print " Output $config_output \n\n";
+ for my $config_file ('scr/include.ass','sms/config_exp.h') {
 
- while ( <CI> ) {
-   chomp ;
-      if ( $_ =~ /TSTEP/ ) {
-         print CO "# $_\n";
-      } else {
-        print CO "$_\n";
-      }
+  @exclude = (@exclude,&update_settings($config_file,$HM_WD));
+  $add_missing = 1;
+
  } ;
-
- close CI ;
- close CO ;
 
  #
  # Copy the host job submission details in Env_submit if any information has been given and was well defined
@@ -614,6 +600,10 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
          @submit_not_defined="HOST=$host CONFIG=$config VAR=$var";
        }
    }
+
+   # Alter nproc_festat
+   $test_defs{$config}{'Env_submit'}{'nproc_festat'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nproc_festat');
+
      if ( @submit_not_defined > 0 ){
        print "Env_submit can not be altered because the following undefined values were found:\n";
        for my $undef_line ( @submit_not_defined  ){
@@ -622,7 +612,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
        exit 1;
      } else {
        my $submit_input=$HM_WD."/Env_submit";
-       my $submit_output="Env_submit";
+       my $submit_output="$ENV{PWD}/Env_submit";
 
        open SI, "< $submit_input" or die "cannot open $submit_input \n";
        open SO, "> $submit_output" or die "cannot open $submit_output \n";
@@ -675,19 +665,19 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # child experiment
  #
 
- my $starter = "unset EXP HM_CLA SMSMETER HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR CASE ; ";
+ my $starter = "unset EXP HM_CLA HM_LIB0 CDP Env_system HM_LIB1 f_JBBAL f_JBCV JBDIR CASE ; ";
  if ( -s "config-sh/Harmonie" ){
    $starter .= "config-sh/Harmonie start HM_REV=$HM_LIB ";
  }else{
    $starter .= "$HM_LIB/config-sh/Harmonie start HM_REV=$HM_LIB ";
  }
- $starter .= "DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
+ $starter .= "DTG=$test_defs{$config}{'DTG'} DTGBEG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
  $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
  $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER} CLEAN=true " ;
- # Set SMSTASKMAX if wanted
- if ( defined($test_defs{$config}{'USE_SMSTASKMAX'}) ){
-   if ( $test_defs{$config}{'USE_SMSTASKMAX'} > 0 ) {
-     $starter .= "SMSTASKMAX=$test_defs{$config}{'SMSTASKMAX'} ";
+ # Set TASK_LIMIT if wanted
+ if ( defined($test_defs{$config}{'USE_TASK_LIMIT'}) ){
+   if ( $test_defs{$config}{'USE_TASK_LIMIT'} > 0 ) {
+     $starter .= "TASK_LIMIT=$test_defs{$config}{'TASK_LIMIT'} ";
    }
  }
 
@@ -728,25 +718,13 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '4',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
            'nproc_io' =>  '2',
-         },
-       },
-    },
-    'ecgate' => {
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '4',
-           'nproc_io' =>  '2',
-         },
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-           'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
        },
        'BIG' => {
@@ -767,21 +745,27 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '2',
            'nproc_io' =>  '1',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
            'nproc_io' =>  '1',
+           'nproc_festat' =>  '1',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
+           'nproc_io' =>  '1',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
+           'nproc_io' =>  '1',
+           'nproc_festat' =>  '1',
          },
        },
     },
@@ -792,73 +776,27 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '4',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
            'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
        },
        'BIG' => {
          '1D' => {
            'nprocx' =>  '1',
-           'nprocy' =>  '24',
-           'nproc_io' =>  '4',
+           'nprocy' =>  '8',
+           'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
          '2D' => {
-           'nprocx' =>  '4',
-           'nprocy' =>  '6',
-           'nproc_io' =>  '4',
-         },
-       },
-    },
-    'fionn' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx' =>  '1',
+           'nprocx' =>  '2',
            'nprocy' =>  '4',
-         },  
-         '2D' => {
-           'nprocx' =>  '2',
-           'nprocy' =>  '2',
-         },  
-       },  
-       'BIG' => {
-         '1D' => {
-           'nprocx' =>  '1',
-           'nprocy' =>  '96',
-         },  
-         '2D' => {
-           'nprocx' =>  '8',
-           'nprocy' =>  '12',
-         },  
-       },  
-    },
-    'vilje' => {
-       # Set PEs depending on domain
-       'SMALL' => {
-         '1D' => {
-           'nprocx'   =>  '1',
-           'nprocy'   =>  '4',
            'nproc_io' =>  '2',
-         },
-         '2D' => {
-           'nprocx'   =>  '2',
-           'nprocy'   =>  '2',
-           'nproc_io' =>  '2',
-         },
-       },
-       'BIG' => {
-         '1D' => {
-           'nprocx'   =>  '1',
-           'nprocy'   =>  '64',
-           'nproc_io' =>  '2',
-         },
-         '2D' => {
-           'nprocx'   =>  '8',
-           'nprocy'   =>  '8',
-           'nproc_io' =>  '2',
+           'nproc_festat' =>  '1',
          },
        },
     },
@@ -959,3 +897,116 @@ sub submission_host_defs{
 
 }
 
+#############################################################################################
+#############################################################################################
+#############################################################################################
+
+sub update_harmonie_pm () {
+
+  my $ref = shift ;
+
+  my $config_file = 'harmonie.pm';
+  my $config_input="$ref/msms/$config_file";
+  my $config_output="$ENV{PWD}/msms/$config_file";
+ 
+  open CI, "< $config_input" or die "cannot open $config_input \n";
+  open CO, "> $config_output" or die "cannot open $config_output \n";
+
+  print "\n";
+  print " Input $config_input \n";
+  print " Output $config_output \n\n";
+
+  #
+  # Read the input file and change requested variables
+  #
+
+  my @exclude_add = ();
+  while ( <CI> ) {
+   chomp ;
+   for my $role ( %{ $test_defs{$config}{$config_file} } ) {
+ 
+     next unless ( $_ =~ /^(.*)\'$role\'( ){0,}=>/ ) ;
+     next if ( $_ =~ /^(\s+)#(.*)\'$role\'( ){0,}=>/ ) ;
+
+     $_ =~ s/((\{|\[)(.*)(\}|\]))/$test_defs{$config}{$config_file}{$role}/;
+
+     print " Change $role to $test_defs{$config}{$config_file}{$role}\n";
+   }
+   print CO "$_\n";
+
+  };
+
+  close CI ;
+  close CO ;
+
+  return @exclude_add ;
+
+}
+
+#############################################################################################
+#############################################################################################
+#############################################################################################
+
+sub update_settings () {
+
+  my $config_file = shift ;
+  my $ref         = shift ;
+
+  my $config_input="$ref/$config_file";
+  my $config_output="$ENV{PWD}/$config_file";
+ 
+  open CI, "< $config_input" or die "cannot open $config_input \n";
+  open CO, "> $config_output" or die "cannot open $config_output \n";
+
+  print "\n";
+  print " Input $config_input \n";
+  print " Output $config_output \n\n";
+
+  #
+  # Read the input file and change requested variables
+  #
+
+  my @exclude_add = ();
+  while ( <CI> ) {
+   chomp ;
+   for my $role ( sort keys %{ $test_defs{$config} } ) {
+
+     next if ( grep /^$role$/, (@exclude) );
+     next unless ( $_ =~ /^(.*)\b$role=/ ) ;
+     next if ( $_ =~ /^(.*)#(.*)$role=/ ) ;
+
+     my $tmp = $_ ;
+     $tmp =~ s/^(.*)($role=(.*))/$2/ ;
+     ($tmp) = split(' ',$tmp);
+
+     my ($key,$val) = split('=',$tmp);
+
+     my @count = $val =~ /"/g;
+     next if ( scalar @count eq 1 ) ; 
+     $val=~ s/\$/\\\$/g;
+
+     print " Change $tmp to $role=$test_defs{$config}{$role}\n";
+     $_=~ s/$key=$val/$role=\"$test_defs{$config}{$role}\"/;
+     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
+   }
+   print CO "$_\n";
+
+  };
+
+  # Print extra settings
+  if ( $add_missing ) {
+   print "\n";
+   for my $role ( sort keys %{ $test_defs{$config} } ) {
+    next if ( grep /^$role$/, (@exclude,@exclude_add) );
+    print " Add new settings $role=$test_defs{$config}{$role} \n";
+    print CO "export $role=$test_defs{$config}{$role}\n";
+   } ;
+  } ;
+
+
+  close CI ;
+  close CO ;
+
+  return @exclude_add ;
+
+}

@@ -163,7 +163,7 @@ if ( $@ ) {
 }
 
 # 3.1 parse template file
-PrepDef($msms)  if $prep;
+PrepDef($msms) if $prep;
 
 # 3.2 unless monitoring is explicitly disabled, check if it can be done
 unlink ".xmon.OK";
@@ -697,7 +697,7 @@ sub InitCKP{
    local @abt=();
 
    if ( -s $CKPFILE ) {
-      print LOGFILE "continue where an earlier MSMS left off, using $CKPFILE\n";
+      print LOGFILE "Continue where an earlier MSMS left off, using $CKPFILE\n";
       open(CKPFILE,"<$CKPFILE") || die "FATAL ERROR, couldn't open $CKPFILE: $!, stopped";
 # read
       while (<CKPFILE>) {
@@ -735,7 +735,9 @@ sub InitCKP{
 # in Srepeat, complete the missing part of Srepeat
          if ( $rep eq "%rep%" ) {       # this is a repeated path
             ($path, $rvar) = split (/:/,$var);
-            Srepeat($path,1);           # repeat without advancing
+#OV??            Srepeat($path,1);           # repeat without advancing
+	    print STDERR "When restarting from checkpoint file, skipping repeat without advance"
+		." for '$var', since the reason is not understood!\n";
          }
       }
       close(CKPFILE);
@@ -1283,7 +1285,7 @@ sub Ldefstatus{
    ErrMsg(3,"family $path cannot start $_; line nr $.\n")
           if ! /suspended/ && $VAR_T{$path} eq "S";
 # only allow suspended or complete
-   ErrMsg(3,"task $path cannot start $_; line nr $.\n")
+   ErrMsg(3,"$path cannot start $_; line nr $.\n")
           unless /suspended/ or /complete/;
 }
 # ------------------------------------------------------------------------------
@@ -1599,6 +1601,7 @@ sub MSMS{
    } elsif ( $VAR_V{"/"} == $STSGNF{"aborted"} ) {
       print "MSMS finished with status aborted\n";
       $DEBUG=2; DBstatus("current status of the tasks and variables:");
+      print LOGFILE "ABORTED\n";
       $exit=1;
    }
    unlink ".xmon.OK" if $xmonOK;
@@ -1870,6 +1873,7 @@ sub PrepDef{
    local (@ii,@ff);               # loop index properties
    local $pbuf = "";              # a print out buffer
    local $contline = '';          # continuation line buffer for if/elsif-statements
+   local %MY = ();                # for local "my" variables
 
 # find template in path
    $inp = findpath($ENV{PATH}, "$suite.tdf", 'rx' ) ||
@@ -2139,6 +2143,15 @@ sub PrepDef{
 	    die "FATAL ERROR, $inp line $LNr: $@\n" if ($@);
 	    $_ = $` . $result . $';   #'
          }
+         while (s/\$MY\{(\w+)\}/$MY{$1}/) {
+            die "FATAL ERROR, $inp line $LNr: $1 not a my variable; stopped" unless exists $MY{$1};
+         }
+      }
+
+# check for local "my" variables
+      if ( /^\s*my\s+(\w+)\s*=\s*(.+)$/ ) {
+	 $MY{$1} = $2;
+	 next LINE;
       }
 
 # treat conditional blocks (if constructs)
@@ -3017,7 +3030,8 @@ sub Stask{
                 $taskcounter--;
                 print DBFILE "Stask: number of running tasks decreased to $taskcounter\n";
               }
-              sleep 1;
+##OV ???              sleep 1;
+	      select(undef,undef,undef,0.1);    #sleep 0.1 seconds
             }
          }
       }

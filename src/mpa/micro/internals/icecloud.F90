@@ -7,6 +7,8 @@ SUBROUTINE ICECLOUD  &
   USE PARKIND1, ONLY : JPRB
   USE YOMHOOK , ONLY : LHOOK, DR_HOOK
   USE MODD_CST,ONLY : XCPD,XCPV,XLVTT,XLSTT,XG,XRD,XEPSILO
+  USE MODD_TIWMX
+  USE MODI_TIWMX
   IMPLICIT NONE
 !-----------------------------------------------------------------------
 !
@@ -66,7 +68,7 @@ REAL,  INTENT(OUT) ::      W2D(NP)
 REAL,  INTENT(OUT) ::      RSI(NP)
 
 !     Working variables:
-REAL :: ZSIGMAX,ZSIGMAY,ZSIGMAZ,ZFICE,ZXDIST,ZYDIST,&
+REAL :: ZSIGMAX,ZSIGMAY,ZSIGMAZ,ZXDIST,ZYDIST,&
      & ZRSW,ZRHW,ZRHIN,ZDRHDZ,ZZ,ZRHDIST,ZRHLIM, &
      & ZRHDIF,ZWCLD,ZI2W,ZRHLIMICE,ZRHLIMINV,ZA,ZRHI,ZR
 INTEGER :: JK
@@ -78,13 +80,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ICECLOUD',0,ZHOOK_HANDLE)
 
 ZSIGMAX=3.E-4         ! assumed rh variation in x axis direction
-ZFICE=0.                    ! fraction of ice
 ZSIGMAY=ZSIGMAX            ! assumed rh variation in y axis direction
-ZSIGMAZ=1.6E-2 ! t5
+ZSIGMAZ=1.E-2 
 
-!ZXDIST=MAX(0.10,DTHETA)*110000.
 !ZXDIST=DTHETA*110000.
-ZXDIST=0.025*110000.! 2500.
+ZXDIST=2500.
    ! gridsize in  x axis (m) Avoid too low
    ! since the model has a tendency to become
    ! drier at high horizontal resolution
@@ -92,20 +92,19 @@ ZXDIST=0.025*110000.! 2500.
 ZYDIST=ZXDIST          ! gridsize in  y axis (m)
 
 DO JK = 1, NP
-   ZR = PR(JK)*PTSTEP
+   ZR = MAX(0.,PR(JK)*PTSTEP)
    SIFRC(JK) = 0.
-   ZFICE = 0.
-   ZRSW = QSATMX_TAB(PP(JK),PT(JK),ZFICE)
-   ZRHW = ZR/ZRSW
-   ZFICE=1.
-   RSI(JK) = QSATMX_TAB(PP(JK),PT(JK),ZFICE)
-   ZRHI = ZR/RSI(JK)
-   ZI2W = ZRSW/RSI(JK)
-   SSIU(JK) = ZRHI
+   ZA = ZR*PP(JK)/(XEPSILO + ZR)
+   ZRHW = ZA/ESATW(PT(JK))  
+   RSI(JK) = QSATMX_TAB(PP(JK),PT(JK),1.)
+   ZRHI = ZA/ESATI(PT(JK))
+   ZI2W =  ESATW(PT(JK))/ESATI(PT(JK))
+
+   SSIU(JK) = MIN(ZI2W,ZRHI)
    SSIO(JK) = SSIU(JK)
    W2D(JK) = 1.
 
-   IF (PT(JK)>273.1 .OR. ZR<=0.) THEN
+   IF (PT(JK)>273.1 .OR. ZR<=0. .OR. ESATI(PT(JK)) >= PP(JK)*0.5) THEN
       SSIU(JK) = SSIU(JK) - 1.
       SSIO(JK) = SSIU(JK)
       IF(PWCLD(JK)>=0.) SIFRC(JK) = PWCLD(JK)
@@ -113,7 +112,7 @@ DO JK = 1, NP
    ENDIF
 
 
-   ZRHIN = MAX(0.05, MIN(1.,ZR/ZRSW))
+   ZRHIN = MAX(0.05, MIN(1.,ZRHW))
 
    ZDRHDZ=ZRHIN*XG /(PT(JK)*XRD)*  &
         &     ( XEPSILO*XLVTT/(XCPD*PT(JK)) - 1.) ! correct
@@ -190,7 +189,8 @@ DO JK = 1, NP
       ZA = MIN(0.,ZRHI-ZRHLIMICE)
       SSIU(JK) = MAX(0.,SIFRC(JK) + ZRHLIMICE*(1.-SIFRC(JK)) + 2.*ZA )
    ENDIF
-
+   SSIO(JK) = MIN(ZI2W,SSIO(JK))
+   SSIU(JK) = MAX(0.,SSIU(JK))
 
 ! Transform from relative humidity to degree of saturation:
    SSIU(JK) = SSIU(JK) - 1.

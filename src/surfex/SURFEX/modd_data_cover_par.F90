@@ -76,8 +76,10 @@ INTEGER                                :: NPERMSNOW
 !
 ! Free water bodies
 !
-INTEGER, DIMENSION(2)                  :: NSEA
-INTEGER, DIMENSION(3)                  :: NWATER
+INTEGER, DIMENSION(JPCOVER) :: NSEA, & ! For different versions of ECOCLOMAP 
+	 		       NWATER  ! the number of pure sea or inland water 
+				       ! covers may be different, so set the maximum value here 
+INTEGER :: NNSEA, NNWATER ! Actual number of pure sea or inland water covers
 !
 !---------------------------------------------------------------------------------
 !

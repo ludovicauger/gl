@@ -29,7 +29,7 @@ SUBROUTINE split_faname(full_name,t)
      IF ( is_numeric(full_name(2:6)) ) THEN
          READ(full_name(2:6),'(I5.5)')t%flev
          IF ( t%flev == 0 ) THEN
-            t%flev = 100000._jprb
+            t%flev = 100000
          ENDIF
          t%cpar = full_name(1:6)
          t%ctyp = full_name(7:)

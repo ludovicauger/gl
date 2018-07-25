@@ -42,7 +42,7 @@ USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
                               XT2M, XQ2M, XHU2M,                    &
                               XZON10M, XMER10M, XSFCO2, XQS,        &
                               XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
-                              XFMU, XFMV  
+                              XFMU, XFMV, XDIAG_TS
 !
 USE MODD_DIAG_UTCI_TEB_n,   ONLY : XUTCI_OUTSUN, XUTCI_OUTSHADE, XTRAD_SUN, &
                                    XTRAD_SHADE, XUTCI_IN, LUTCI
@@ -75,6 +75,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !* surface energy budget
 !
 IF (LHOOK) CALL DR_HOOK('DIAG_TEB_INIT_N',0,ZHOOK_HANDLE)
+!
+ALLOCATE(XDIAG_TS(KLU))
+XDIAG_TS = XUNDEF
+!
 IF (LSURF_BUDGET) THEN
   ALLOCATE(XRN     (KLU))
   ALLOCATE(XH      (KLU))

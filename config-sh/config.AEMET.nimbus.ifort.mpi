@@ -2,6 +2,7 @@
 # HARMONIE system configuration for Spain
 #
 
+#set -vx 
 
 # 1.  Identify and describe your system
 
@@ -19,6 +20,7 @@ export HOST_INSTALL=0
 SMSHOST=${SMSHOST-$HOST0}       # default is to run on HOST0
 
 # lvfs: large volatile file system, should be fast
+export TEMP=/lustre/utmp/pn3
 export lvfshost0=$TEMP
 
 # 1.1 Location of archive directory
@@ -28,10 +30,15 @@ export PARCH=/MASIVO/$USER/HARMONIE/archive/$EXP #Permanent archive
 
 # 2.  Set HARMONIE variables
 
-# 2.1 Climate data directory
+# 2.1 Climate and satellite coefficient data directories
 
-export HM_CLDATA=/lustre/utmp/harmonie/climate/40h1
-export GMTED2010_INPUT_PATH=/lustre/utmp/harmonie/climate/GMTED2010
+export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
+
+HM_CLDATA=/lustre/utmp/harmonie/climate/40h1
+E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
+PGD_DATA_PATH=$HM_CLDATA/PGD
+ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
+GMTED2010_DATA_PATH=/lustre/utmp/harmonie/climate/GMTED2010 # Hires DEM
 
 # 2.3 Experiment identifier and directories
 
@@ -51,6 +58,7 @@ export MAKE_OWN_PRECOMPILED=no
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 export HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 export HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
+export MAKEUP_BUILD_DIR=$HM_LIB
 
 # 3.  Path
 
@@ -82,27 +90,30 @@ FULLSMS=no
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
 PERLTKDIR=/usr/lib64/perl5/vendor_perl
 
-export SMSMETER CDP
-SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+export CDP
 CDP=${CDP-$HM_LIB/msms/sms_cdp}
+export SMSMETER 
+SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+
+# Load modules. Atencion! No cargar modulos cargados ya en $HOME/.bashrc
 
 # Intel Compiler in Bull
-
-. /etc/bashrc
-
-module load intelmpi
-module load intel
+module load impi/5.1
+module load mkl/11.3
 
 # GRIB API is build
-module load emos
-module load grib_api
+module load emos/000392
+module load grib_api/1.12.3
 #export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 
 # NETCDF
 module load netcdf
 module load hdf5
-export NETCDF_PREFIX=/opt/ctl/prod/netcdf/4.3.2
+export NETCDF_PREFIX=/software/netcdf/4.3.2/intel/2016
 export NETCDF_INC=$NETCDF_INCLUDE
+
+# CDO (for LETKF)
+module load cdo
 
 # 6.9 GRIBEX
 

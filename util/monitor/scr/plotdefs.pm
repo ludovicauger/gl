@@ -14,6 +14,8 @@
    'CONT_LIM'    => '1000.,5000.,10000.,20000.',
    'PRE_FCLA'    => '1000.,5000.,10000.,20000.',
    'MAP_BIAS_INTERVAL'=> '-20000.,-10000.,-1000.,0.,1000.,10000.,20000.',
+   'ULIM'              => '6000.',
+   'LLIM'              => '-1.',
  },
 
  'NN'=>{
@@ -28,26 +30,38 @@
    'TEXT'        => 'Mslp',
    'MAP_BIAS_INTERVAL'=> '-1.5,-1.0,-0.5,0.,0.5,1.0,1.5',
  },
+ 'SPS'=>{
+   'TEXT'              => 'Station pressure',
+   'MAP_BIAS_INTERVAL' => '-1.5,-1.0,-0.5,0.,0.5,1.0,1.5',
+   'UNIT'              => 'hPa',
+ },
 
  'TTHA'=>{
-   'TEXT'        => 'T2m, height adjusted',
+   'TEXT'        => 'T2m, height corr.',
    'TEXT_TEMP'   => 'Temperature' ,
-   'MAP_BIAS_INTERVAL'=> '-6.,-4.,-2.,0.,2.,4.,6.',
-   'UNIT',       => 'deg C',
+   'MAP_BIAS_INTERVAL'=> '-8.,-2.,-0.5,0.,0.5,2.,8.',
+   'CONT_CLASS'  => 12,
+   'CONT_LIM'    => '-30.,-20.,-15.,-10.,-5.,0.,5.,10.,15.,20.,25.,30.',
+   'PRE_FCLA'    => '-30.,-20.,-15.,-10.,-5.,0.,5.,10.,15.,20.,25.,30.',
+   'UNIT'       => 'deg C',
  },
 
  'TT'=>{
    'TEXT'        => 'T2m',
    'TEXT_TEMP'   => 'Temperature' ,
-   'MAP_BIAS_INTERVAL'=> '-6.,-4.,-2.,0.,2.,4.,6.',
+   'MAP_BIAS_INTERVAL'=> '-8.,-2.,-0.5,0.,0.5,2.,8.',
+   'CONT_CLASS'  => 12,
+   'CONT_LIM'    => '-30.,-20.,-15.,-10.,-5.,0.,5.,10.,15.,20.,25.,30.',
+   'PRE_FCLA'    => '-30.,-20.,-15.,-10.,-5.,0.,5.,10.,15.,20.,25.,30.',
  },
- 
+
  'TN'=>{
    'TWIND_SURF'  => 12,
    'TEXT'        => 'Min T2m',
    'MAP_BIAS_INTERVAL'=> '-6.,-4.,-2.,0.,2.,4.,6.',
    'ACC'         => 12,
    'ACCTYPE'     => 2,
+   'OBSTIME'     => '6,18',
  },
  
  'TX'=>{
@@ -56,6 +70,7 @@
    'MAP_BIAS_INTERVAL'=> '-6.,-4.,-2.,0.,2.,4.,6.',
    'ACC'         => 12,
    'ACCTYPE'     => 3,
+   'OBSTIME'     => '6,18',
  },
  
  'TD'=>{
@@ -100,7 +115,7 @@
  'GX'=>{
    'TEXT'        => 'Max Wind Gust',
    'MAP_BIAS_INTERVAL'=> '-10.,-5.,-2.5,0.,2.5,5.,10.',
-   'ACC'         => 6,
+   'ACC'         => 1,
    'ACCTYPE'     => 3,
  },
 
@@ -111,94 +126,100 @@
    'MAP_BIAS_INTERVAL'=> '-90.,-60.,-30.,0.,30.,60.,90.',
  },
 
- 'PE'=>{
-   'TEXT'        => '12h Precipitation',
-   'CONT_CLASS'  => 7,
-   'CONT_LIM'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'PRE_FCLA'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'MAP_BIAS_INTERVAL'=> '-20.,-10.,-5.,0.,5.,10.,15.',
-   'TWIND_SURF'       => 00,
-   'ACC'         => 12,
-   'UNIT'         => 'mm/12h',
-   'LLIM'         => '0.',
-   'ULIM'         => '500.',
- },
-
  'PE1'=>{
    'TEXT'        => '1h Precipitation',
-   'CONT_CLASS'  => 7,
-   'CONT_LIM'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'PRE_FCLA'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'MAP_BIAS_INTERVAL'=> '-20.,-10.,-5.,0.,5.,10.,15.',
-   'TWIND_SURF'       => 00,
+   'CONT_CLASS'  => 9,
+   'CONT_LIM'    =>'0.1,0.2,0.3,0.5,1.0,2.0,5.0,10.0,20.0',
+   'PRE_FCLA'    =>'0.1,0.2,0.3,0.5,1.0,2.0,5.0,10.0,20.0',
+   'TWIND_SURF'  => 00,
    'ACC'         => 1,
-   'UNIT'         => 'mm/1h',
-   'LLIM'         => '0.',
-   'ULIM'         => '500.',
+   'UNIT'        => 'mm/1h',
+   'LLIM'        => '0.',
+   'ULIM'        => '500.',
  },
 
  'PE3'=>{
    'TEXT'        => '3h Precipitation',
-   'CONT_CLASS'  => 7,
-   'CONT_LIM'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'PRE_FCLA'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'MAP_BIAS_INTERVAL'=> '-20.,-10.,-5.,0.,5.,10.,15.',
-   'TWIND_SURF'       => 00,
+   'CONT_CLASS'  => 9,
+   'CONT_LIM'    =>'0.1,0.2,0.5,1.0,2.0,5.0,10.0,15.0,20.0',
+   'PRE_FCLA'    =>'0.1,0.2,0.5,1.0,2.0,5.0,10.0,15.0,20.0',
+   'TWIND_SURF'  => 00,
    'ACC'         => 3,
-   'UNIT'         => 'mm/3h',
-   'LLIM'         => '0.',
-   'ULIM'         => '500.',
+   'LLIM'        => '0.',
+   'UNIT'        => 'mm/3h',
+   'LLIM'        => '0.',
+   'ULIM'        => '500.',
+   'OBSTIME'     => '3,9,15,21',
  },
 
  'PE6'=>{
    'TEXT'        => '6h Precipitation',
-   'CONT_CLASS'  => 7,
-   'CONT_LIM'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'PRE_FCLA'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'MAP_BIAS_INTERVAL'=> '-20.,-10.,-5.,0.,5.,10.,15.',
-   'TWIND_SURF'       => 00,
+   'CONT_CLASS'  => 9,
+   'CONT_LIM'    =>'0.1,0.2,0.5,1.0,2.0,5.0,10.0,20.0,35.0',
+   'PRE_FCLA'    =>'0.1,0.2,0.5,1.0,2.0,5.0,10.0,20.0,35.0',
+   'TWIND_SURF'  => 00,
    'ACC'         => 6,
-   'UNIT'         => 'mm/6h',
-   'LLIM'         => '0.',
-   'ULIM'         => '500.',
+   'UNIT'        => 'mm/6h',
+   'LLIM'        => '0.',
+   'ULIM'        => '500.',
+   'OBSTIME'     => '0,12',
  },
 
  'PE12'=>{
    'TEXT'        => '12h Precipitation',
-   'CONT_CLASS'  => 7,
-   'CONT_LIM'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'PRE_FCLA'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'MAP_BIAS_INTERVAL'=> '-20.,-10.,-5.,0.,5.,10.,15.',
-   'TWIND_SURF'       => 00,
+   'CONT_CLASS'  => 11,
+   'CONT_LIM'    =>'0.1,0.2,0.5,1.0,2.0,5.0,10.0,20.0,35.0,50.0,70.0',
+   'PRE_FCLA'    =>'0.1,0.2,0.5,1.0,2.0,5.0,10.0,20.0,35.0,50.0,70.0',
+   'TWIND_SURF'  => 00,
    'ACC'         => 12,
-   'UNIT'         => 'mm/12h',
-   'LLIM'         => '0.',
-   'ULIM'         => '500.',
+   'UNIT'        => 'mm/12h',
+   'LLIM'        => '0.',
+   'ULIM'        => '500.',
  },
+
+ 'PE' => $plotdefs{PE12},
 
  'PE24'=>{
    'TEXT'        => '24h Precipitation',
-   'CONT_CLASS'  => 7,
-   'CONT_LIM'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'PRE_FCLA'    =>'0.1,0.3,1.0,3.0,10.0,30.0,100.0',
-   'MAP_BIAS_INTERVAL'=> '-20.,-10.,-5.,0.,5.,10.,15.',
-   'TWIND_SURF'       => 00,
+   'CONT_CLASS'  => 12,
+   'CONT_LIM'    =>'0.1,0.2,0.5,1.0,2.0,5.0,10.0,20.0,35.0,50.0,70.0,100.0',
+   'PRE_FCLA'    =>'0.1,0.2,0.5,1.0,2.0,5.0,10.0,20.0,35.0,50.0,70.0,100.0',
+   'TWIND_SURF'  => 00,
    'ACC'         => 24,
-   'UNIT'         => 'mm/24h',
-   'LLIM'         => '0.',
-   'ULIM'         => '1000.',
+   'UNIT'        => 'mm/24h',
+   'LLIM'        => '0.',
+   'ULIM'        => '1000.',
+   'OBSTIME'     => '6',
  },
 
  'CH'=>{
    'TEXT'        => 'Cloud base',
    'UNIT'        => 'm',
    'LLIM'        => 0.,
+   'CONT_CLASS'  => 8,
+   'CONT_LIM'    => '70.,150.,300.,600.,1000.,1500.,2500.,5000.',
+   'PRE_FCLA'    => '70.,150.,300.,600.,1000.,1500.,2500.,5000.',
+   'MAP_BIAS_INTERVAL'=> '-1000.,-500.,-250.,0.,250.,500.,1000.',
+ }, 
+
+ 'N75'=>{
+   'TEXT'        => 'clouds <7500m',
+   'UNIT'        => 'octas',
+   'LLIM'        => 0.,
+   'CONT_CLASS'  => 7,
+   'CONT_LIM'    => '1.,2.,3.,4.,5.,6.,7.',
+   'PRE_FCLA'    => '1.,2.,3.,4.,5.,6.,7.',
+   'MAP_BIAS_INTERVAL'=> '-4.,-2.,-1.,0.,1.,2.,4.',
  }, 
 
  'LC'=>{
    'TEXT'        => 'Low clouds',
    'UNIT'        => 'octas',
    'LLIM'        => 0.,
+   'CONT_CLASS'  => 7,
+   'CONT_LIM'    => '1.,2.,3.,4.,5.,6.,7.',
+   'PRE_FCLA'    => '1.,2.,3.,4.,5.,6.,7.',
+   'MAP_BIAS_INTERVAL'=> '-4.,-2.,-1.,0.,1.,2.,4.',
  }, 
 
  'QQ'=>{
@@ -210,7 +231,10 @@
  'RH'=>{
    'TEXT'        => 'Rh2m',
    'TEXT_TEMP'   => 'Relative humidity' ,
-   'MAP_BIAS_INTERVAL'=> '-15.,-10.,-5.,0.,5.,10.,15.',
+   'CONT_CLASS'  => 7,
+   'CONT_LIM'    => '30.,50.,65.,75.,85.,95.,100.',
+   'PRE_FCLA'    => '30.,50.,65.,75.,85.,95.,100.',
+   'MAP_BIAS_INTERVAL'=> '-25.,-10.,-5.,0.,5.,10.,25.',
  },
 
  'GR'=>{ 'TEXT'        => 'Global radation',
@@ -245,3 +269,22 @@
  },
    
 );
+
+# Insert patch info
+ @patchvar = ('TT','TN','TX','DD','FF','RH','QQ','TD');
+ @npatch = (1,2);
+
+foreach $patch ( @patchvar ) { 
+  foreach $n ( @npatch ) { 
+    $lpar = $patch.'P'.$n;
+    unless ( exists $plotdefs{$lpar} ) { 
+      for $role ( sort keys %{ $plotdefs{$patch} } ) {
+          ${plotdefs}{$lpar}{$role}=${plotdefs}{$patch}{$role};
+      } ;
+      $plotdefs{$lpar}{'TEXT'} = $plotdefs{$lpar}{'TEXT'}.' '.$n.' patch';
+    } ;
+  } ;
+} ;
+
+1 ;
+

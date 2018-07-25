@@ -61,6 +61,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:), ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "inv_transad.h"
+#include "einv_transad.h"
 
 #include "abor1.intfb.h"
 #include "spec2gridad.intfb.h"
@@ -111,8 +112,13 @@ IF (YDVAZG%linitcv) THEN
     ALLOCATE(ZSP(NFLEVL,NSPEC2))
     ZSP(:,:)=0.0_JPRB
     IF (YQ%LGP) THEN
+      IF (LELAM) THEN
+      CALL EINV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YQ%MP,:))
+      ELSE
       CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YQ%MP,:))
+      ENDIF
       DO js=1,NSPEC2
         DO jl=1,NFLEVL
           ii=ii+1
@@ -123,8 +129,14 @@ IF (YDVAZG%linitcv) THEN
     ENDIF
     IF (YO3%LGP) THEN
       ZSP(:,:)=0.0_JPRB
+      IF (LELAM) THEN
+      CALL EINV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YO3%MP,:))
+
+      ELSE 
       CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YO3%MP,:))
+      ENDIF
       DO js=1,NSPEC2
         DO jl=1,NFLEVL
           ii=ii+1
@@ -135,8 +147,14 @@ IF (YDVAZG%linitcv) THEN
     ENDIF
     DO JGHG=1,NGHG
       IF (YGHG(JGHG)%LGP) THEN
+        IF (LELAM) THEN
+        CALL EINV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+
+        ELSE 
         CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+        ENDIF
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1
@@ -148,8 +166,14 @@ IF (YDVAZG%linitcv) THEN
     ENDDO
     DO JGRG=1,NGRG
       IF (YGRG(JGRG)%LGP) THEN
+        IF (LELAM) THEN
+        CALL EINV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+                  & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
+
+        ELSE
         CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
+        ENDIF
         DO js=1,NSPEC2
           DO jl=1,NFLEVL
             ii=ii+1

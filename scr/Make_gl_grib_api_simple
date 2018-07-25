@@ -1,9 +1,8 @@
 #!/bin/bash
 
 #
-# Build gl_grib_api without support for FA or LFI files
+# Build gl_grib_api
 #
-
 
 . header.sh
 
@@ -13,12 +12,10 @@ MYTASK=gl_grib_api
 
 cd $HM_LIB/util/$MYTASK/ || exit
 
-$MAKE ARCH=$HARMONIE_CONFIG ALADINFLAG=-DNOALADIN || exit 1
-
-[[ -s $BINDIR ]] || mkdir -p $BINDIR
+$MAKE ARCH=$HARMONIE_CONFIG || exit 1
 
 # Copy binaries to main bin directory
-[[ -s ./bin ]] && cp bin/* $BINDIR/.
+[[ -s $BINDIR ]] || mkdir -p $BINDIR
 [[ -s ./$HARMONIE_CONFIG/bin ]] && cp ./$HARMONIE_CONFIG/bin/* $BINDIR/.
 
 trap - 0

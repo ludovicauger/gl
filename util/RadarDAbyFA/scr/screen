@@ -1,0 +1,94 @@
+echo "script:$HM_LIB/scr/screen"
+
+d_SCREENING=$WRK/DatAss/screen_dir/
+WDIR=$d_SCREENING
+[ -d $d_SCREENING ] || mkdir -p $d_SCREENING 
+cd $d_SCREENING || { cd .. ; exit ; }
+rm -rf *
+
+#--- fetching consts
+ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
+ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
+ln -s ${HM_LIB}/const/bias_corr/correl.dat  correl.dat
+ln -s ${HM_LIB}/const/bias_corr/sigmab.dat  sigmab.dat
+ln -s ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt
+ln -s ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
+ln -s ${HM_LIB}/const/bias_corr/cstlim_noaa.dat  cstlim_noaa.dat
+ln -s ${HM_LIB}/const/bias_corr/var.amv* .
+#--- RADIOSONDE BIAS CORRECTION
+for tabfile in table1 table2 table3;do
+cp ${HM_LIB}/const/bias_corr/$tabfile .
+done
+# RTTOV const
+ln -s ${HM_SAT_CONST}/* .
+ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
+
+#---  ODB settings for screening
+#Bator
+d_DB=$WRK/odb/
+
+#merged
+d_DBVAR=$d_SCREENING/odbvar/
+mkdir -p $d_SCREENING/odbvar/ECMA/ || { cd $WDIR/.. ; exit ; } 
+
+#screen'd
+d_DB_OUT=$d_SCREENING/odb_ccma/
+mkdir -p $d_DB_OUT/CCMA/ || { cd $WDIR/.. ; exit ; }
+
+export ODB_CMA=ECMA
+export ODB_SRCPATH_ECMA=${d_DBVAR}/ECMA
+export ODB_DATAPATH_ECMA=${d_DBVAR}/ECMA
+export ODB_ANALYSIS_DATE=${YMD}
+export ODB_ANALYSIS_TIME=${HH}0000
+export ODB_MERGEODB_DIRECT=1
+export ODB_ECMA_CREATE_POOLMASK=1
+export ODB_ECMA_POOLMASK_FILE=${d_DBVAR}/ECMA/ECMA.poolmask
+
+#-- create merged ioassign file
+
+cd ${d_DBVAR}/ECMA
+liste=''
+types_BASE="conv radar_fa"
+for base in ${types_BASE}; do
+[ "$base" == "conv" ] && cp -rf $d_DB/ECMA.conv $d_SCREENING/odbvar/ 
+[ "$base" == "radar_fa" ] && cp -rf $d_FA/ECMA.radar_fa $d_SCREENING/odbvar/
+liste=${liste}" -t "${base}
+done
+echo "liste is $liste"
+$HM_LIB/scr/merge_ioassign -d ${d_DBVAR} ${liste} || { echo "screen: MERGE_IOASSIGN failed" ; cd $WDIR/.. ; exit; }
+
+#---  ODB settings for shuffle after screening
+
+export ODB_SRCPATH_CCMA=${d_DB_OUT}/CCMA
+export ODB_DATAPATH_CCMA=${d_DB_OUT}/CCMA
+export ODB_CCMA_POOLMASK_FILE=${d_DB_OUT}/CCMA/CCMA.poolmask
+export IOASSIGN=${d_DB_OUT}/CCMA/IOASSIGN
+export ODB_FEBINPATH=${EXPDIR}/bin/
+cd ${d_DB_OUT}/CCMA
+rm -f ${IOASSIGN}
+IOBUF=1m
+$ODBSCRIPTS/create_ioassign -l "CCMA" -b 8m -n ${NPROC}
+grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} 
+
+cd ${d_SCREENING} || { cd $WDIR/.. ; exit ; }  
+
+cp ${NMLDIR}/Screening.nml.0 Screening.nml || { echo "screen: Sorry, no namelist! (1)" ; cd $WDIR/.. ; exit ; }
+
+sed -e "s/NBPROC/${NPROC}/g"   \
+    -e "s/NPROCX/${NPROCX}/g"  \
+    -e "s/NPROCY/${NPROCY}/g"  \
+    Screening.nml > fort.4 || { echo "screen: Sorry, no namelist! (2)" ; cd $WDIR/.. ; exit ; }
+
+#--- fetching the guess
+
+cp     $WRK/first_guess ICMSHMIN1INIT
+[[ -s ./ICMSHMIN1INIT ]] || { echo "screen: Sorry, no first-guess!" ; cd $WDIR/.. ; exit ; }
+
+ln -sf ICMSHMIN1INIT ICMRFMIN10000
+ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC000
+ln -sf ICMSHMIN1INIT ELSCFMIN1ALBC
+
+export DR_HOOK=0
+export ODB_CCMA_CREATE_DIRECT=1
+export BASETIME=$DTG
+aprun -n$NPROC $BINDIR/MASTERODB -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 -asli -procs ${NPROC} || { cd $WDIR/.. ; exit ; } 

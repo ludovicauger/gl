@@ -14,7 +14,7 @@
 
 
 cd $WRK
-WDIR=oulan
+WDIR=splitObs
 Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
@@ -82,7 +82,7 @@ else
 fi
 
 cd $WRK
-WDIR=oulan
+WDIR=splitObs
 Workdir $WDIR
 
 # Create OBSOUL!

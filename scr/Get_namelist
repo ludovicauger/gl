@@ -28,6 +28,9 @@ GNSS_OBS=${GNSS_OBS-0}
 LVARBC_GNSS=${LVARBC_GNSS-F}
 LHARATU=${LHARATU-.FALSE.}
 TSTEP_4D=${TSTEP_4D-0}
+CIFDIR=${CIFDIR-''}
+NPROMA=${NPROMA--30}
+NXGSTPERIOD=${NXGSTPERIOD--1}
 
 # Check option
 
@@ -43,6 +46,8 @@ if [ $NAMELIST == ALL ] ; then
  minimization \
  minim4d \
  screen4d \
+ fgerror \
+ letkf \
  climate \
  femars \
  sfx_forecast sfx_dfi \
@@ -125,6 +130,12 @@ else
  SFX_OUTPUT_OPTIONS=""
 fi
 
+if [ -z "$H_TREE_FILE" ] ; then
+ SFX_TREE_OPTIONS=""
+else
+ SFX_TREE_OPTIONS="tree_height_pgd"
+fi
+
 CISBAL=$( echo $CISBA | sed "s/\-//" )
 
 # Extra physics options
@@ -200,7 +211,11 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  screening)
-    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM args"
+    if [ $ANAATMO == "LETKF" ]; then
+      NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening letkf_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM args"
+    else
+      NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM args"
+    fi
     ;;
 
  minimization)
@@ -212,8 +227,20 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  screen4d)
-    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+    if [ $ANAATMO == "LETKF" ]; then
+      NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening letkf_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+    else
+      NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+    fi
     ;;
+
+ fgerror)
+    NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm fgerror"
+    ;;
+
+ letkf)
+    NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm letkf"
+    ;; 
 
  climate)
     NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm global host_specific mpp climate"
@@ -224,7 +251,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_pgd)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $SFX_TREE_OPTIONS"
     ;;
 
   prolog_prep)

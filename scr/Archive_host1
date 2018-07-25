@@ -23,22 +23,25 @@ if [ $# -lt 1 ] ; then
 fi
 
 THIS_ARCH=$1
-
+ENSCTL=${ENSCTL:--1}
+ENSMBR=${ENSMBR:--1}
 
 LIST_OF_FILES=""
 
 # Create the directory for this hour
 EARK=${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
-[ ${ENSMBR--1} -ge 0 ] && EARK=$EARK/mbr$ENSMBR
+[ ${ENSMBR} -ge 0 ] && EARK=$EARK/mbr$ENSMBR
 Access_lpfs -mkdir $EARK
 
 cd $ARCHIVE
 
+is_coldstart=$( cat $WRK/is_coldstart )
 
 if [ $THIS_ARCH == "main" ] ; then
 
  # Archive surface analysis
- if [ $ANASURF != none -a $DTG -gt $DTGBEG ] ; then
+ if [ $ANASURF != none ] ; then
+  if [ $is_coldstart != "yes" ] ; then
    F=ICMSHANAL+0000
    Access_lpfs -to $F $EARK/$F
    if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
@@ -53,9 +56,17 @@ if [ $THIS_ARCH == "main" ] ; then
        F=PREP.lfi
      fi
      Access_lpfs -to $F $EARK/$F
-     F=ICMSHANAL+0000.sfx_before_PertSFC
+     F=ICMSHANAL+0000.sfx_perturbed
      [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
    fi
+  else
+   for F in SURFXINI.fa SURFXINI.fa_perturbed ; do
+     [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
+   done 
+  fi
+ else
+  F=CTLANASFX+0000.sfx_perturbed
+  [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
  fi 
 
 
@@ -63,7 +74,7 @@ if [ $THIS_ARCH == "main" ] ; then
 
    # Archive 3DVAR analysis 
 
-   [ $DTG -gt $DTGBEG ] && {
+   [ $is_coldstart != "yes" ] && {
 
       if [ "${ARSTRATEGY-medium}" != minimum ]; then
          for F in MXMIN1999+0000 ANAB1999+0000 ; do
@@ -75,6 +86,10 @@ if [ $THIS_ARCH == "main" ] ; then
          LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
       fi
 
+      if [ $CHKEVO = "yes" ]; then
+         LIST_OF_FILES="$LIST_OF_FILES CHKEVO_SPTEND"
+      fi      
+
    }
 
  fi 
@@ -84,7 +99,7 @@ if [ $THIS_ARCH == "main" ] ; then
 
    # Archive 4DVAR analysis
 
-   [ $DTG -gt $DTGBEG ] && {
+   [ $is_coldstart != "yes" ] && {
 
       for F in an_begwin an ; do
          Access_lpfs -to $F $EARK/$F
@@ -94,21 +109,52 @@ if [ $THIS_ARCH == "main" ] ; then
          LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
       fi
 
+      if [ $CHKEVO = "yes" ]; then
+         LIST_OF_FILES="$LIST_OF_FILES CHKEVO_SPTEND"
+      fi
+
    }
 
  fi
 
+ if [ $ANAATMO == "LETKF" ] ; then
 
- if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR ] ; then
+   # Archive LETKF upper air and surface analysis
+
+   [ $DTG -gt $DTGBEG ] && {
+
+      if [ $ENSMBR -eq $ENSCTL ]; then
+         LSLETKF=`ls LETKF* analysis.incr *mean *variance *sqewness checkobs_letkf INOVATIONSTATS`
+      else
+         LSLETKF=`ls LETKF*`
+      fi
+
+      if [ $CHKEVO = "yes" ]; then
+         LSLETKF="$LSLETKF CHKEVO_SPTEND"
+      fi
+
+      for F in $LSLETKF ; do
+         Access_lpfs -to $F $EARK/$F
+      done
+
+   }
+
+ fi
+
+ if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAATMO = LETKF ] ; then
 
    # Archive observations and feedback data
-   [ $DTG -gt $DTGBEG ] && {
-       for F in $( ls -1 | grep odb ) ; do
+   [ $is_coldstart != "yes" ] && {
+       for F in $( ls -1 | grep odb | grep -v stuff ) ; do
           LIST_OF_FILES="$LIST_OF_FILES bdstrategy $F"
        done
    }
 
  fi
+
+ # Archive perturbed upper air analysis if available
+ F=PERTANA1999+0000
+ [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
 
 
  # Archive forecasts
@@ -169,7 +215,7 @@ elif [ $THIS_ARCH == "converted" ] ; then
 
   fi
 
- elif [ "${ARSTRATEGY-medium}" = medium -a ${ENSMBR--1} -ge 0 ]; then
+ elif [ "${ARSTRATEGY-medium}" = medium -a ${ENSMBR} -ge 0 ]; then
    # For an EPS run we archive the grib files but not the FA files
    for F in $( find . -name "*grib*" ) ; do
      Access_lpfs -to $F $EARK/$F
@@ -196,15 +242,30 @@ elif [ $THIS_ARCH == "postp" ] ; then
    cp $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz $PARCH/.
  fi
 
+ cd $EXTRARCH || exit 
+
  CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
  LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
 
- while [ $CDTG -le $LDTG ]
- do
-  DATE=`mandtg -date $CDTG`
-  [[ -s $EXTRARCH/vobs${DATE}.tar.gz ]] && cp $EXTRARCH/vobs${DATE}.tar.gz $PARCH/.
-  CDTG=`mandtg $CDTG + 24`
- done
+ if [ ${ENSMBR} -lt 0 -o ${ENSMBR} -eq ${ENSCTL} ] ; then
+  while [ $CDTG -le $LDTG ]
+  do
+   DATE=`mandtg -date $CDTG`
+   if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
+    if [ -s $PARCH/vobs${DATE}.tar.gz ] ; then
+      mkdir tmp$$
+      cd tmp$$
+      tar -zxvf $PARCH/vobs${DATE}.tar.gz
+      tar -zxvf $EXTRARCH/vobs${DATE}.tar.gz
+      tar -zcvf $EXTRARCH/vobs${DATE}.tar.gz vobs${DATE}??
+      cd -
+      rm -rf tmp$$
+    fi
+    cp $EXTRARCH/vobs${DATE}.tar.gz $PARCH/.
+   fi
+   CDTG=`mandtg $CDTG + 24`
+  done
+ fi
 
  #
  # Archive vfld/vobs on ECFS if we are at the end of the month
@@ -227,16 +288,18 @@ elif [ $THIS_ARCH == "postp" ] ; then
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
      Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vfld/$FILE.tar
      rm -f $FILE.tar
-     [[ $NM -ne $MM ]] && rm -f ${FILE}*
+     [[ 10#$NM -ne 10#$MM ]] && rm -f ${FILE}*
    fi
 
    if [ $OBSEXTR = bufr ] ; then
+    if [ ${ENSMBR} -lt 0 -o ${ENSMBR} -eq ${ENSCTL} ] ; then
      FILE=vobs${YY}${MM}
      tar cvf $FILE.tar ${FILE}*
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
      Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vobs/$FILE.tar
      rm -f $FILE.tar
-     [[ $NM -ne $MM ]] && rm -f ${FILE}*
+     [[ 10#$NM -ne 10#$MM ]] && rm -f ${FILE}*
+    fi
    fi
 
  fi

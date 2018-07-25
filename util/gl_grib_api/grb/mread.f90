@@ -52,7 +52,7 @@ SUBROUTINE mread(nlon,nlat,inkey,fld)
  ENDIF
 
  IF (printlev > 0 ) THEN
-   txt = 'Fetch '
+   txt = 'FETCH:'
    IF ( inkey%faname /= '#' ) txt = txt(1:6) // inkey%faname // '>'
    CALL print_grib_api_key(txt,inkey)
  ENDIF

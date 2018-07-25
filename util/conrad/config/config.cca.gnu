@@ -36,11 +36,11 @@ MKDIR   := mkdir
 RMDIR   := rmdir
 
 # HDF5
-HDFINCLUDES := -I/opt/cray/hdf5/1.8.11/GNU/48/include/
-HDFLIBS     := -L/opt/cray/hdf5/1.8.11/GNU/48/lib -lhdf5 -lhdf5_fortran -lz -lsz
+HDFINCLUDES := -I$(HDF5_DIR)/include
+HDFLIBS     := -L$(HDF5_DIR)/lib -lhdf5 -lhdf5_fortran -lz
 
 #BUFR
-BUFR := -L/project/hirlam/harmonie/auxlibs/gnu/38h1.1 -lbufr
+BUFR := -L$(HM_LIB)/src -lbufr
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(HDFINCLUDES)

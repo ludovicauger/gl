@@ -15,7 +15,7 @@ SUBROUTINE output_2_musc_forcing( &
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key,trans
  USE namelist_control, ONLY : readkey,outgeo,printlev,gplat,gplon
- USE grib_api_list,    ONLY : do_set_ksec,glist,soft_check_key
+ USE grib_api_list,    ONLY : glist,soft_check_key
  USE fa_and_grib,      ONLY : find_grb
  USE interpol,         ONLY : lat,lon,clear_interpol,setup_interpol
 

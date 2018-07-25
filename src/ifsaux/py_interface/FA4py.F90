@@ -29,52 +29,42 @@ INTEGER(KIND=JPLIKB), PARAMETER :: JPMAXLOGICALUNITNUMBER=5000
 INTEGER(KIND=JPLIKB) :: IRETURNCODE
 INTEGER(KIND=JPLIKB) :: INUMER
 INTEGER(KIND=JPLIKB) :: ILEVEL
-LOGICAL :: LLEXISTS, LLOPEN
 INTEGER(KIND=JPLIKB) :: IRECORDNUMBER
 !
 ! III. File opening
 !
 ! III.a Search for an available logical unit
-INUMER=10_JPLIKB
-LLEXISTS=.FALSE.
-LLOPEN=.TRUE.
+!       (unit=0 since 14/12/2015, P.Marguinaud)
 IRETURNCODE=0_JPLIKB
-DO WHILE(INUMER.LT.JPMAXLOGICALUNITNUMBER .AND. (LLOPEN .OR. .NOT. LLEXISTS))
-  INUMER=INUMER+1_JPLIKB
-  INQUIRE(UNIT=INUMER, EXIST=LLEXISTS, OPENED=LLOPEN)
-ENDDO
-IF(LLOPEN .OR. .NOT. LLEXISTS) THEN
-  IRETURNCODE=-999
-ENDIF
-KNUMER=INT(INUMER, 8)
+INUMER=0_JPLIKB
 !
-#ifdef CONVERT_GFORTRAN
+#ifdef __GFORTRAN__
 ! III.b (Re)-init of libgfortran to enable big_endian file reading
 !**** *** ** * only gfortran will work with this * ** *** ****
 CALL INIT_GFORTRAN_BIG_ENDIAN()
 #endif
 !
 ! III.c FA file opening
-IF(IRETURNCODE==0)THEN
-  ILEVEL=2_JPLIKB
-  CALL FANERG64(ILEVEL) !Global level of fatal error
-  CALL FAITOU64(IRETURNCODE, INUMER, .TRUE., CDFILE, CDSTATE, .FALSE.,& 
-             &.FALSE., 0_JPLIKB, 1_JPLIKB, IRECORDNUMBER, CDNOMC)
-  IF(IRETURNCODE/=0)THEN
-    IF (IRETURNCODE > 0 .OR. IRETURNCODE < -50) THEN
-      ! not a LFI error, treated beyond
-      CALL FAIPAR64(INUMER,0_JPLIKB,IRETURNCODE,.FALSE.,'','FAITOU','',.FALSE.)
-    ENDIF
-    IF(IRETURNCODE==-60)THEN
-      ! Certainly a LFI file opened as a FA file
-      ! We must close it to be able to open it again as a LFI file
-      CALL FAIRME64(IRETURNCODE, INUMER, 'KEEP')
-    ENDIF
+ILEVEL=2_JPLIKB
+CALL FANERG64(ILEVEL) !Global level of fatal error
+CALL FAITOU64(IRETURNCODE, INUMER, .TRUE., CDFILE, CDSTATE, .FALSE.,& 
+              &.FALSE., 0_JPLIKB, 1_JPLIKB, IRECORDNUMBER, CDNOMC)
+IF(IRETURNCODE/=0)THEN
+  IF (IRETURNCODE > 0 .OR. IRETURNCODE < -50) THEN
+    ! not a LFI error, treated beyond
+    CALL FAIPAR64(INUMER,0_JPLIKB,IRETURNCODE,.FALSE.,'','FAITOU','',.FALSE.)
+  ENDIF
+  IF(IRETURNCODE==-60)THEN
+    ! Certainly a LFI file opened as a FA file
+    ! We must close it to be able to open it again as a LFI file
+    CALL LFIFER64(IRETURNCODE, INUMER, 'KEEP')
+    IRETURNCODE=-60
   ENDIF
 ENDIF
 KRETURNCODE=INT(IRETURNCODE,8)
+KNUMER=INT(INUMER, 8)
 !
-#ifdef CONVERT_GFORTRAN
+#ifdef __GFORTRAN__
 ! III.d (Re)-init of libgfortran to enable native endianess file reading
 !**** *** ** * only gfortran will work with this * ** *** ****
 CALL INIT_GFORTRAN_NATIVE_ENDIAN()
@@ -816,7 +806,7 @@ ENDIF
 KRETURNCODE=INT(IRETURNCODE,8)
 END SUBROUTINE WFAIENC
 
-!______________________________________________________________________
+!_________________________________________________________________________
 
 SUBROUTINE WFANDAR(KRETURNCODE, KNUMER, KDATEF)
 ! ** PURPOSE

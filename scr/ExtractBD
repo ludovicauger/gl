@@ -42,15 +42,23 @@ else
    if [ ! -s $FULLFILE ] ; then
 
       echo "Could not find $FULLFILE"
+      [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
+
+      LOCKFILE=${HM_DATA}/$( echo $FULLFILE | sed "s/\//#/g" ).lock
+      trap "rm -f $LOCKFILE" 0
+      lockfile.sh $LOCKFILE
 
       # Extract boundary file with the method given in boundary strategy
+      if [ "$ENS_BD_CLUSTER" = "yes" ] ;then
+       export ENSBDMBR=$( grep ENSBDMBR bdstrategy | perl -pe 's/(.*)(ENSBDMBR: )(.*)/$3/' )
+      fi
 
       EXT_ACCESS=$( grep "${LLL}|" $BDSFILE )
       EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; @_=split(/ /); shift @_ ; shift @_ ;shift @_ ; print "@_"'`
       $EXT_ACCESS $FILE || { echo "Could not fullfil $EXT_ACCESS $FILE" ; exit 1 ; }
-      [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
       mv $FILE $FULLFILE
 
+      rm -f $LOCKFILE
    fi
 
    echo "Extracted $FULLFILE"

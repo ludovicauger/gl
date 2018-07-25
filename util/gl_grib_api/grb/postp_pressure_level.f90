@@ -1,11 +1,10 @@
 SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
                                 ah,bh,af,bf,allfld)
-
  ! 
  ! Interpolate model level fields to
  ! pressure levels + mslp
  !
- ! Ulf Andrae, SMHI, 2007
+ ! Ulf Andrae, SMHI, 2007, 2017
  !
 
  USE glkind, ONLY: jpim,jprb
@@ -17,16 +16,16 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim),        INTENT(IN   ) :: nreadkey,npppkey
- TYPE(grib_api_key),  INTENT(IN   ) :: readkey(nreadkey)
- TYPE(geometry), INTENT(IN   ) :: geo
- REAL(KIND=jprb),           INTENT(IN   ) :: ah(geo%nlev+1),bh(geo%nlev+1),   &
-                                  af(geo%nlev  ),bf(geo%nlev  )
- REAL(KIND=jprb),TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
+ INTEGER(KIND=jpim),     INTENT(IN   ) :: nreadkey,npppkey
+ TYPE(grib_api_key),     INTENT(IN   ) :: readkey(nreadkey)
+ TYPE(geometry),         INTENT(IN   ) :: geo
+ REAL(KIND=jprb),        INTENT(IN   ) :: ah(geo%nlev+1),bh(geo%nlev+1),   &
+                                          af(geo%nlev  ),bf(geo%nlev  )
+ REAL(KIND=jprb),TARGET, INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
  INTEGER(KIND=jpim) :: i,j,ii,npar,     &
-            parpos(nreadkey),        &
+            parpos(nreadkey),           &
             mslp_ind,vd_ind,u_ind,v_ind,gp_ind
 
  INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
@@ -356,7 +355,6 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
          xx(:,:,i,ii) = allfld(:,:,key%pos)
        ENDIF
     ENDDO
-
  ENDDO
 
  !
@@ -444,7 +442,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     ! Correct pressure to station height
     !
 
-    CALL shpcom(geo%nlon*geo%nlat,geo%nlev,     &
+    CALL shpcom(geo%nlon*geo%nlat,geo%nlev,      &
                 sfis(1:geo%nlon),fis,t2m,ps,     &
                 fif,pf,shp)
 
@@ -642,6 +640,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
                   allfld(:,:,i),1.0_jprb,af,bf)
 
      CASE('tw')
+
        CALL xpint(ps,w,geo%nlon,geo%nlat,geo%nlev,1,   &
                   100._jprb*readkey(i)%level,          &
                   allfld(:,:,i),1.0_jprb,af,bf)
@@ -656,7 +655,13 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
        CALL xpint(ps,rh,geo%nlon,geo%nlat,geo%nlev,1,  &
                   100._jprb*readkey(i)%level,          &
                   allfld(:,:,i),1.0_jprb,af,bf)
- 
+
+    CASE('pres')
+
+       CALL xpint(ps,pf,geo%nlon,geo%nlat,geo%nlev,1,  &
+                  100._jprb*readkey(i)%level,          &
+                  allfld(:,:,i),1.0_jprb,af,bf)
+
     CASE DEFAULT
 
        ! All other variables

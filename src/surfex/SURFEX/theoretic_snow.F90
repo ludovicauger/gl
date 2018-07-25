@@ -168,8 +168,8 @@ MODULE THEORETIC_SNOW
                                XUTILGUST,       &
                                XRIMAX 
       
-      USE MODD_SNOW_PAR, ONLY: XZ0SN,   &
-                               XZ0HSN,  &
+      USE MODD_SNOW_PAR, ONLY: XZ0SN_ICE,   &
+                               XZ0HSN_ICE,  &
                                XWCRN
       
       USE MODE_SNOW3L,   ONLY: SNOW3LSCAP
@@ -310,8 +310,8 @@ MODULE THEORETIC_SNOW
         Z_RI(:) = MIN(Z_RI(:),XRIMAX)
         
         ! Z0 for  snow
-        Z_Z0HICE(:) = XZ0HSN
-        Z_Z0ICE (:) = XZ0SN
+        Z_Z0HICE(:) = XZ0HSN_ICE
+        Z_Z0ICE (:) = XZ0SN_ICE
 
         ! Drag coefficient
         ZVMOD = WIND_THRESHOLD( FORC%V, FORC%UREF )

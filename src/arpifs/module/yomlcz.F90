@@ -13,9 +13,9 @@ SAVE
 
 #ifdef RS6K
 ! xlf90 bug
-TYPE(control_vector),SAVE :: YVAZX0, YVAZG0, YSPFORCE
+TYPE(control_vector),SAVE :: YVAZX0, YVAZG0, YSPFORCE, YFORINC
 #else
-TYPE(control_vector) :: YVAZX0, YVAZG0, YSPFORCE
+TYPE(control_vector) :: YVAZX0, YVAZG0, YSPFORCE, YFORINC
 #endif
 REAL(KIND=JPRB),ALLOCATABLE:: RLANBUF(:,:), RLANBUF_OBSCOR(:,:)
 REAL(KIND=JPRB),POINTER    :: GPFORCEU(:,:,:,:),GPFORCEV(:,:,:,:)

@@ -1,8 +1,8 @@
 !option! -O nomove
 !****---------------------------------------------------------------------------
-!****   CACSTS : INITIALISE LES CHAMPS DE SURFACE
+!****   CACSTS : Initialization of soil fields for ISBA force-restore
 !****   ------
-!****  Auteurs :   CB 01/91, BU 05/92, VC 05/93, DG 03/94, PA 09/95, DG 05/96
+!****  Authors :   CB 01/91, BU 05/92, VC 05/93, DG 03/94, PA 09/95, DG 05/96
 !****      Mod : E. Bazile 01/97 Soustraction du biais moyen de temperature
 !****                            et/ou d'humidite pour les increments utilises
 !****                            pour l'analyse de l'eau du sol
@@ -28,33 +28,71 @@ SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,PWGINC,PWS_O,                        &
                        PTSC,PTPC,PWSC,PWPC,PSNC,PGELAT,PGELAM,PGEMU)  
 !
 !****---------------------------------------------------------------------------
-!**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
+!**  Purpose : Initialization of soil fields for ISBA force-restore
 !**  ---
-!**  SEQUENCE D'APPEL :
+!**  CALL :
 !**  ----------------
-!**        CALL CACSTS(....)
-
-!**  ARGUMENTS D'ENTREE :
+!**        CALL OI_CACSTS(....)
+!**
+!**  ARGUMENTS :
 !**  ------------------        
 !**                               
-!**        - EXPLICITE - 
-!**                      KNBPT  : nombre reel de points traites
-!**                      PT2INC : increment d'analyse de T2m
-!**                      PH2INC : increment d'analyse de Hu2m
-!**                      PSP_SB,PSP_SG,PSP_RR,PSD_VF,PSD_VV,PSD_VX,PSP_CI,PSP_X2    : 
-!**                      buffer des champs pdg de l'analyse
-!**                      PGELAM, PGELAT, PGEMU : coordonnees geographiques
-
-!**  ARGUMENTS DE SORTIE : 
+!**                      KNBPT  : dimension size
+!**                      PT2INC : T2m analysis increment
+!**                      PH2INC : RH2M analysis increment
+!**                      PWGINC : 
+!**                       PWS_O : 
+!**                        IDAT : 
+!**                      NSSSSS : 
+!**                         PTP : 
+!**                         PWP : 
+!**                         PTL : 
+!**                        PSNS : 
+!**                         PTS : 
+!**                         PWS : 
+!**                       PTCLS : 
+!**                       PHCLS : 
+!**                       PUCLS : 
+!**                       PVCLS : 
+!**                       PSSTC : 
+!**                     PWPINC1 : 
+!**                     PWPINC2 : 
+!**                     PWPINC3 : 
+!**                    PT2MBIAS : 
+!**                    PH2MBIAS : 
+!**                       PRRCL : 
+!**                       PRRSL : 
+!**                       PRRCN : 
+!**                       PRRSN : 
+!**                     PATMNEB : 
+!**                       PEVAP : 
+!**                     PEVAPTR : 
+!**                        PITM : 
+!**                        PVEG : 
+!**                       PALBF : 
+!**                      PEMISF : 
+!**                        PZ0F : 
+!**                       PIVEG : 
+!**                        PARG : 
+!**                         PD2 : 
+!**                        PSAB : 
+!**                        PLAI : 
+!**                      PRSMIN : 
+!**                        PZ0H : 
+!**                        PTSC : 
+!**                        PTPC : 
+!**                        PWSC : 
+!**                        PWPC : 
+!**                        PSNC : 
+!**                      PGELAM, PGELAT, PGEMU : geographic coordinates
+!**
 !**  -------------------
-!**  EXTERNES : CAVEGI (FCTVEG) - ACSOLW - TSL
+!**  EXTERNAL CALLS : OI_CAVEGI, OI_FCTVEG, OI_ACSOLW, OI_ TSL
 !**  --------
-
-!**  ALGORITHME : - INITIALISE LA TEMPERATURE DE SURFACE.
-!**  ----------   - INITIALISE LA TEMPERATURE PROFONDE.
-!**               - INITIALISE LE RESERVOIR DE SURFACE.
-!**               - INITIALISE LE RESERVOIR PROFOND.
-!**               - CORRIGE LA QUANTITE DE NEIGE.
+!**
+!**  ALGORITHM :  - Update soil temperature
+!**  ----------   - Update soil water and ice
+!**               - Possible climatological relaxation
 !***-----------------------------------------------------------------
 !
 USE MODD_CSTS,       ONLY : XG, XTT, XRHOLW, XDAY
@@ -82,7 +120,8 @@ REAL   ,INTENT(IN)    :: PWS_O(KNBPT)
 REAL   ,INTENT(INOUT) :: PTP(KNBPT)
 REAL   ,INTENT(INOUT) :: PWP(KNBPT)
 REAL   ,INTENT(INOUT) :: PTL(KNBPT)
-REAL   ,INTENT(INOUT) :: PSNS(KNBPT)
+!*mh REAL   ,INTENT(INOUT) :: PSNS(KNBPT)
+REAL   ,INTENT(IN)    :: PSNS(KNBPT)
 REAL   ,INTENT(INOUT) :: PTS(KNBPT)
 REAL   ,INTENT(INOUT) :: PWS(KNBPT)
 REAL   ,INTENT(INOUT) :: PTCLS(KNBPT) 
@@ -103,17 +142,17 @@ REAL   ,INTENT(IN)    :: PATMNEB(KNBPT)
 REAL   ,INTENT(IN)    :: PEVAP(KNBPT)
 REAL   ,INTENT(IN)    :: PEVAPTR(KNBPT)
 REAL   ,INTENT(IN)    :: PITM(KNBPT) 
-REAL   ,INTENT(INOUT) :: PVEG(KNBPT) 
-REAL   ,INTENT(INOUT) :: PALBF(KNBPT)
-REAL   ,INTENT(INOUT) :: PEMISF(KNBPT)
-REAL   ,INTENT(INOUT) :: PZ0F(KNBPT)
-REAL   ,INTENT(INOUT) :: PIVEG(KNBPT)
-REAL   ,INTENT(INOUT) :: PARG(KNBPT)
-REAL   ,INTENT(INOUT) :: PD2(KNBPT)
-REAL   ,INTENT(INOUT) :: PSAB(KNBPT) 
-REAL   ,INTENT(INOUT) :: PLAI(KNBPT)
-REAL   ,INTENT(INOUT) :: PRSMIN(KNBPT)
-REAL   ,INTENT(INOUT) :: PZ0H(KNBPT)
+REAL   ,INTENT(IN)    :: PVEG(KNBPT) 
+REAL   ,INTENT(IN)    :: PALBF(KNBPT)
+REAL   ,INTENT(IN)    :: PEMISF(KNBPT)
+REAL   ,INTENT(IN)    :: PZ0F(KNBPT)
+REAL   ,INTENT(IN)    :: PIVEG(KNBPT)
+REAL   ,INTENT(IN)    :: PARG(KNBPT)
+REAL   ,INTENT(IN)    :: PD2(KNBPT)
+REAL   ,INTENT(IN)    :: PSAB(KNBPT) 
+REAL   ,INTENT(IN)    :: PLAI(KNBPT)
+REAL   ,INTENT(IN)    :: PRSMIN(KNBPT)
+REAL   ,INTENT(IN)    :: PZ0H(KNBPT)
 REAL   ,INTENT(IN)    :: PTSC(KNBPT)
 REAL   ,INTENT(IN)    :: PTPC(KNBPT)
 REAL   ,INTENT(IN)    :: PWSC(KNBPT)
@@ -136,13 +175,14 @@ REAL  :: VGST,VGSH,VGPT1,VGPH1,VGPT2,VGPH2,G1,G2,G3,G4
 REAL :: ZITS(KNBPT), ZITP(KNBPT), ZIWS(KNBPT), ZIWP(KNBPT)
 REAL :: ZIVEG(KNBPT), ZWFC(KNBPT), ZWWILT(KNBPT)
 REAL :: ZWSMX(KNBPT), ZWPMX(KNBPT), ZWPI(KNBPT), ZWSAT(KNBPT)
-REAL :: ZISN(KNBPT)
+!*mh REAL :: ZISN(KNBPT)
 REAL :: ZDWG_DWG(KNBPT), ZDWG_DW2(KNBPT)
 !
 REAL    :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,     &
             ZCWST, ZDW, ZECHGU, ZEVAP, ZGEL,                &
             ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG,  &
-            ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D,    &
+!* mh            ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D,    &
+            ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZT2D,          &
             ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP,    &
             ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN,  &
             ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI,  &
@@ -157,7 +197,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',0,ZHOOK_HANDLE)
 ZECHGU = REAL(NECHGU) * 3600.
 !
-!**  1. Initialisation des polynomes bruts et des champs de reference.    
+!**  1. Initialization of raw polynomials and reference fields.
 !
  CALL OI_CAVEGI(VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,       &
                  VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,      &
@@ -168,7 +208,7 @@ ZECHGU = REAL(NECHGU) * 3600.
 
 ZEVAP  = -SEVAP / XDAY
 
-!*   1.2  Initialisation des variables intermediaires
+!*   1.2  Initialization of intermidiate variables
 !
 
 DO JROF = 1 , KNBPT
@@ -190,90 +230,83 @@ ENDDO
  CALL OI_JACOBIANS (KNBPT,PWS_O,PSAB,PARG,PD2,PWP,ZDWG_DWG,ZDWG_DW2) 
 !
 !**---------------------------------------------------------------------
-!**  - 2 - Calcul des champs analyses.
+!**  - 2 - Calculation of the analyzed fields
 
 DO JROF = 1 , KNBPT
 
-! stockage des champs prevus
+    ! Storage of the prognostic fields
 
     ZITS(JROF) = PTS(JROF)
     ZITP(JROF) = PTP(JROF)
     ZIWS(JROF) = PWS(JROF)
     ZIWP(JROF) = PWP(JROF)
     ZVEG       = PVEG(JROF)
-    ZISN(JROF) = PSNS(JROF)
+!*mh    ZISN(JROF) = PSNS(JROF)
     ZNEIG      = MAX(0.0,PSNS(JROF)/(PSNS(JROF)+WCRIN))
-!
-! analyse de surface ou rappel vers la climatologie, sur terre
 
-!    IF (PITM(JROF) > 0.5.AND.(RCLIMCA >= 0.0).AND.PWS(JROF)/=XUNDEF) THEN
+    ! Surface analysis or relaxation to climatology
+
     IF (PWS(JROF)/=XUNDEF) THEN
 
-! analyse de surface
+        !==============================================
+        !*   2.O  Initialization for surface analysis
+        !==============================================
 
-!*   2.O  Initialisations pour l'analyse de surface
-
-! conditions locales d'analyse effective des champs de surface
-! calcul du temps solaire local utile
-!
+        ! Wind speed and total precipitation
         ZV10M=SQRT(PUCLS(JROF)**2+PVCLS(JROF)**2)
         ZPRECIP = MAX(0.,PRRCL(JROF))+ MAX(0.,PRRSL(JROF)) &
                  + MAX(0.,PRRCN(JROF))+ MAX(0.,PRRSN(JROF))  
-!
-! Surface water forcing to the superficial reservoir 
-!
+ 
+        ! Surface water forcing to the superficial reservoir 
         ZPR_EVA = ZPRECIP + ABS(PEVAP(JROF))  
-!
+
+        ! Calculate solar zenith angles
         CALL OI_TSL(IDAT,NSSSSS,PGELAT(JROF),PGELAM(JROF),ZMU0,ZMU0M,IH)
         ZMU0 = ZMU0M
-!
+
         ZDACW = MIN(1.0,MAX(0.0,ABS(REAL(NINT(ZIVEG(JROF))-NTVGLA))))   &
                * MIN(1.0,MAX(0.0,REAL(IH)))                              &
                * MIN(1.0,MAX(0.0,REAL(IDJ)/REAL(MINDJ)))                 &
                * MIN(1.0,MAX(0.0,1.0-ZV10M/(V10MX+REPS3)))               &
                * MIN(1.0,MAX(0.0,1.0-ZPRECIP/(SPRECIP+REPS3)))           &
                * MIN(1.0,MAX(0.0,1.0-ZWPI(JROF)/SICE))  
-!
+
         ZDACW2 = MIN(1.0,MAX(0.0,1.0-ZPR_EVA/(SPRECIP2+REPS3)))         &
                 * MIN(1.0,MAX(0.0,1.0-ZWPI(JROF)/SICE))  
-!
-! coefficients : dependance par rapport a l'angle zenithal solaire
-!
+        
+        ! Correction coefficient: dependency on the local solar zenith angle
         IF ( SMU0 > REPS3 ) THEN
           ZPDM=0.5*(1.0+TANH(SMU0*(ZMU0-0.5)))
         ELSE
           ZPDM=1.0
         ENDIF
         ZDACW = ZDACW * ZPDM
-!
-! coefficients : dependance par rapport a l'evaporation de surface
-!
+
+        ! Correction coefficient: dependency on surface evaporation
         IF ( SEVAP > REPS3 ) THEN
           ZPDV=MIN(1.0,MAX(0.0,PEVAP(JROF)/ZEVAP))
         ELSE
           ZPDV=1.0
         ENDIF
         ZDACW = ZDACW * ZPDV
-!
-! coefficients : dependance par rapport a la nebulosite
-!
+
+        ! Correction coefficient: dependency on cloudiness
         IF ( ANEBUL > REPS3 ) THEN
           ZPDN=1.0-ANEBUL*(PATMNEB(JROF)/ZECHGU)**NNEBUL
         ELSE
           ZPDN=1.0
         ENDIF
         ZDACW = ZDACW * ZPDN
-!
-! increments de temperature et d'humidite relative a 2m utiles
-!
+
+        ! Screen level temperature and humidity increments
         ZT2D = PT2INC(JROF)
         ZH2D = PH2INC(JROF)
-!
-!*   2.1  Analyse de temperature
-!
-! report de l'increment de temperature a 2m sur Ts et Tp avec amortissement
-!
-!
+
+        !==============================================
+        !*   2.1  Temperature analysis
+        !==============================================
+
+        ! transfer of the temperature increment to 2m on Ts and Tp with damping
         ZTINER = SODELX(1)/SODELX(0)
         IF (NNEIGT <= 0.OR. ZNEIG < REPS2) THEN
           ZPDT= 1.0
@@ -286,34 +319,29 @@ DO JROF = 1 , KNBPT
         PTS(JROF) =  PTS(JROF)  + ZT2D*ZPDT
         PTP(JROF) =  PTP(JROF)  + ZT2D*ZPDT/ZTINER
 
-!*   2.2  Analyse d'humidite par interpolation optimale pour ISBA
+        !==============================================
+        !*   2.2  OI humidity analysis for ISBA
+        !==============================================
 
 
-! coefficients : dependance principale par rapport a la vegetation
-!
-!  fctveg.h 
-!****-------------------------------------------------------------------
-!
+        ! Correction coefficient: vegetation dependency
         CALL OI_FCTVEG(IH,ZVEG,                                               &
                         VGAT1,VGAT2,VGAT3,VGBT1,VGBT2,VGBT3,VGCT1,VGCT2,      &
                         VGAH1,VGAH2,VGAH3,VGBH1,VGBH2,VGBH3,VGCH1,VGCH2,      &
                         SIGT2MP,SIGHP2,                                       &
                         G1,G2,G3,G4,                                          &
                         VGST,VGSH,VGPT1,VGPH1,VGPT2,VGPH2)  
-!
+
         ZLAISRS = PLAI(JROF)/MAX(1.0,PRSMIN(JROF))
         ZCWST   = VGST
         ZCWSH   = VGSH
         ZCWPT   = VGPT1 + ZLAISRS*VGPT2
         ZCWPH   = VGPH1 + ZLAISRS*VGPH2
 
-! coefficients : dependance par rapport a la texture
-
+        ! Correction coefficient: dependency on texture
         ZDW = (ZWFC(JROF)-ZWWILT(JROF))/ADWR
 
-! coefficients : dependance par rapport aux erreurs d'observation
-! nb - in our case LSGOBS=.F.
-
+        ! Correction coefficient: dependency on observation errors
         IF ( LSGOBS ) THEN
           ZZT = G1 / G2
           ZZH = G3 / G4 
@@ -322,8 +350,7 @@ DO JROF = 1 , KNBPT
           ZZH = 1.0
         ENDIF
 
-! coefficients : dependance par rapport a la couverture neigeuse
-
+        ! Correction coefficient: dependency on snow cover
         IF (NNEIGW <= 0.OR. ZNEIG < REPS2) THEN
           ZPDS= 1.0
         ELSEIF (SNEIGW < REPS3) THEN
@@ -332,36 +359,29 @@ DO JROF = 1 , KNBPT
           ZPDS= (1.0- MIN(ZNEIG,SNEIGW)/SNEIGW)**NNEIGW
         ENDIF
         ZDACW = ZDACW * ZPDS
-!
+
         ZDACW2 = ZDACW2 * ZPDS
 
-! calcul des increments bruts pour ws=Ws/ds/ro, wp=Wp/dp/ro
-! coefficients finaux
- 
+        ! Calculate the gross increments for ws=Ws/ds/ro, wp=Wp/dp/ro
+        ! Final corrections
         ZCWST = ZCWST * ZDW * ZZT * ZDACW
         ZCWSH = ZCWSH * ZDW * ZZH * ZDACW
         ZCWPT = ZCWPT * ZDW * ZZT * ZDACW
         ZCWPH = ZCWPH * ZDW * ZZH * ZDACW
 
-! limitation eventuelle des increments de T2m et H2m
-! limitation de la valeur absolue des increments
-
+        ! Possible limitation of T2m and H2m
+        ! limitation of the absolute value of increments
         IF (SIGT2MO < 0.0) ZT2D=MAX(SIGT2MO,MIN(-SIGT2MO,ZT2D))
         IF (SIGH2MO < 0.0) ZH2D=MAX(SIGH2MO,MIN(-SIGH2MO,ZH2D))
 
-! retrait du biais moyen
-! soustraction du biais moyen si SCOEF(T/H) <> 1
-
+        ! Bias correction
+        ! subtraction of mean bias if SCOEF(T/H) <> 1
         PT2MBIAS(JROF)= PT2MBIAS(JROF)*(1.0-SCOEFT)+ZT2D*SCOEFT    
         PH2MBIAS(JROF)= PH2MBIAS(JROF)*(1.0-SCOEFH)+ZH2D*SCOEFH    
         ZTEFF = ZT2D - PT2MBIAS(JROF)
         ZHEFF = ZH2D - PH2MBIAS(JROF)
 
-! si le biais courant est inferieur au biais moyen on le met a zero
-!                IF (ABS(ZT2D).LT.ABS(PSP_CI(JROF,YSP_CI%YCI(12)%MP0)) ZTEFF = 0.
-!                IF (ABS(ZH2D).LT.ABS(PSP_CI(JROF,YSP_CI%YCI(13)%MP0)) ZHEFF = 0.
-! si le biais courant est inferieur au biais effectif on le garde
-
+        ! if the current bias is lower than the actual bias
         IF ( (SCOEFT /= 0.0) .OR. (SCOEFH /= 0.0) ) THEN
           IF (ABS(ZT2D) < ABS(ZTEFF)) ZTEFF = ZT2D
           IF (ABS(ZH2D) < ABS(ZHEFF)) ZHEFF = ZH2D
@@ -369,8 +389,7 @@ DO JROF = 1 , KNBPT
           ZH2D = ZHEFF
         ENDIF
 
-! increments bruts
-
+        ! Gross increments
         IF (LOBSWG) THEN
           CALL OI_KALMAN_GAIN(ZDWG_DWG(JROF),ZDWG_DW2(JROF),PD2(JROF),ZK1,ZK2)
           ZWSD = ZK1*ZDACW2*PWGINC(JROF)
@@ -389,22 +408,17 @@ DO JROF = 1 , KNBPT
           ZWPD = 0.0
         ENDIF
 
-! limitations sur les corrections
-! pas d'analyse de ws si pas d'evaporation sur sol nu
-
+        ! Limitations on correctons
+        ! no ws analysis if no evaporation on bare soil
         IF (PEVAP(JROF)-PEVAPTR(JROF) >= 0.0 .AND. .NOT.LOBSWG)THEN
           ZWSD = 0.0
         ENDIF
 
+        ! Lower limit for Wp set to  Wwilt instead of veg*Wwilt
         ZZVEG = ZVEG
-!===============================================================
-! Lower limit for Wp set to  Wwilt instead of veg*Wwilt
-!===============================================================
-!        ZZVEG = 1.0
-!===============================================================
 
-! analyse de wp limitee pour assurer veg*wwilt <= wp <= SWFC*wfc
 
+        ! Analysis of wp (WG2) limited to ensure veg*wwilt <= wp <= SWFC*wfc
         IF ( LIMVEG ) THEN
 
           ZWPR = ZIWP(JROF)/(PD2(JROF)*XRHOLW)
@@ -426,8 +440,7 @@ DO JROF = 1 , KNBPT
             ZWPD = MAX(ZWPD1,MIN(ZWPD2,ZWPD))
           ENDIF
 
-! analyse de ws limitee pour assurer veg*wwilt <= ws <= SWFC*wfc
-
+          ! Analysis of ws (WG1) limited to ensure veg*wwilt <= ws <= SWFC*wfc
           ZWSR = ZIWS(JROF)/(RD1*XRHOLW)
           IF ( ZWSR > ZWFC(JROF)*SWFC ) THEN
             IF ( LHUMID ) THEN
@@ -448,8 +461,7 @@ DO JROF = 1 , KNBPT
           ENDIF
         ENDIF
 
-! lissage des increments d'analyse de wp
-
+        ! Smoothing analysis increments of wp (WG2)
         IF ( LISSEW ) THEN
           ZWPDX = ZWPD
           IF ( NLISSEW >= 3 ) THEN
@@ -466,53 +478,52 @@ DO JROF = 1 , KNBPT
           PWPINC1(JROF)=ZWPDX
         ENDIF
 
-! report des increments sur Ws, Wp
-
+        ! Report of increments for Ws, Wp
         ZWSA = PWS(JROF) + ZWSD*RD1*XRHOLW
         ZWPA = PWP(JROF) + ZWPD*PD2(JROF)*XRHOLW
-        ZWSMIN = REPS1*RD1*XRHOLW      
-        PWS(JROF) = MAX(ZWSMIN,MIN(ZWSMX(JROF),ZWSA))        
+        ZWSMIN = REPS1*RD1*XRHOLW
+        PWS(JROF) = MAX(ZWSMIN,MIN(ZWSMX(JROF),ZWSA))
 
-! contenu en eau total minimum
-
+        ! Minimum total water content
         ZWPMIN = MAX(PWS(JROF),REPS1*PD2(JROF)*XRHOLW)
         PWP(JROF) = MAX(ZWPMIN,MIN(ZWPMX(JROF),ZWPA))
 
-!*   2.4  Rappel vers la climatologie
+        !=================================================
+        !*   2.3  Relaxation towards climatological values
+        !=================================================
 
-
-! mise a jour des champs climatologiques
-
+        ! Set the climatological fields
         IF ( .NOT. LCLIM ) THEN
           ZTSC = ZITS(JROF)
           ZTPC = ZITP(JROF)
           ZWSC = ZIWS(JROF)
           ZWPC = ZIWP(JROF)
-          ZSNC = PSNS(JROF)
+!* mh          ZSNC = PSNS(JROF)
         ELSE
           ZTSC = PTSC(JROF)
           ZTPC = PTPC(JROF)
           ZWSC = PWSC(JROF) * ZWSMX(JROF)
           ZWPC = PWPC(JROF) * ZWPMX(JROF)
-          ZSNC = PSNC(JROF)
+!* mh          ZSNC = PSNC(JROF)
         ENDIF
 
         ZCLIM = RCLIMCA /(1.0+RCLIMN*ZNEIG)
 
-! Rappel de Ts
+        ! Relaxation for Ts (TG1)
         ZCLIMCA = RCLIMTS * ZCLIM
         PTS(JROF) = (1.0-ZCLIMCA)*PTS(JROF)+    ZCLIMCA  *ZTSC
-! Rappel de Tp
+        ! Relaxation for Tp (TG2)
         ZCLIMCA = RCLIMTP * RCLIMCA
         PTP(JROF) = (1.0-ZCLIMCA)*PTP(JROF)+    ZCLIMCA  *ZTPC
-! Rappel de Ws
+        ! Relaxation for Ws (WG1)
         ZCLIMCA = RCLIMWS * ZCLIM
         ZCLIMCA = ZCLIMCA* ZVEG + MIN(1.0,RCLIMV*ZCLIMCA)* (1.0-ZVEG)
         PWS(JROF) = (1.0-ZCLIMCA)*PWS(JROF)+    ZCLIMCA  *ZWSC
-! Rappel de Wp
+        ! Relaxation for Wp (WG2)
         ZCLIMCA = RCLIMWP * ZCLIM
         ZCLIMCA = ZCLIMCA* ZVEG + MIN(1.0,RCLIMV*ZCLIMCA)* (1.0-ZVEG)
         IF ( LFGEL ) THEN
+          ! LFGEL: KEY FOR SOIL FREEZING WITH ISBA (LSOLV)
           ZWP = PWP(JROF)
           ZGEL = ZWPI(JROF) / MAX(ZWP+ZWPI(JROF),REPS3)
           ZWPC = ZWPC * (1.0 - MAX(0.0,MIN(1.0,ZGEL)))
@@ -520,46 +531,22 @@ DO JROF = 1 , KNBPT
         ENDIF
         PWP(JROF) = (1.0-ZCLIMCA)*PWP(JROF) + ZCLIMCA*ZWPC
 
-! rappel de Sn avec correction eventuelle pour fonte
-
-        ZSNA = (1.0-RCLIMCA)*PSNS(JROF) + RCLIMCA*ZSNC
-        ZCOEF= RSNSA/21600. * ZECHGU
-        ZMSN = MAX (0.0, ZCOEF*(PTCLS(JROF)-XTT))**RSNSB
-        PSNS(JROF) = MAX (ZSNA-ZMSN ,0.0)
+        ! Relaxation for snow
+!* mh        IF ( LRELCLIMSNOW ) THEN
+!* mh         ZSNA = (1.0-RCLIMCA)*PSNS(JROF) + RCLIMCA*ZSNC
+!* mh         ZCOEF= RSNSA/21600. * ZECHGU
+!* mh         ZMSN = MAX (0.0, ZCOEF*(PTCLS(JROF)-XTT))**RSNSB
+!* mh         PSNS(JROF) = MAX (ZSNA-ZMSN ,0.0)
+!* mh        ENDIF
 
         IF (LFGEL) THEN
+          ! LFGEL: KEY FOR SOIL FREEZING WITH ISBA (LSOLV)
           ZCOEF= RWPIA/21600. * ZECHGU
           ZMSN = MAX (0.0, ZCOEF*(PTCLS(JROF)-XTT))**RWPIB
           PTL(JROF)=MAX (ZWPI(JROF)-ZMSN ,0.0)
           PWP(JROF)=PWP(JROF)-PTL(JROF)+ZWPI(JROF)
         ENDIF
-
-!*   2.5  Rappel de SST, sur mer
-
-!  ELSEIF ( PITM(JROF) <= 0.5 .AND. RCLISST /= 0. .AND. LCLIM ) THEN  
-!    PTS(JROF) = (1.0-RCLISST)*PTS(JROF) + RCLISST *PSSTC(JROF)    
-!    PTP(JROF) = PTS(JROF)
-!   PWS(JROF) = XUNDEF
-!   PWP(JROF) = XUNDEF
-!   PTL(JROF) = 0.0
-  ENDIF
-
-
-!*   2.6  Mise a jour des constantes de surface sur mer,
-!*        en fonction de la banquise
-
-  IF ( PITM(JROF) <= 0.5 ) THEN
-    IF ( PTS(JROF) <= TMERGL ) THEN
-      PALBF(JROF)   = SALBB
-      PEMISF(JROF)  = SEMIB
-      PZ0F(JROF)    = SZZ0B*XG
-      PZ0H(JROF)    = RZHZ0G*SZZ0B*XG
-    ELSE
-      PALBF(JROF)   = SALBM
-      PEMISF(JROF)  = SEMIM
     ENDIF
-  ENDIF
-
 ENDDO
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',1,ZHOOK_HANDLE)
 !

@@ -14,15 +14,17 @@ SUBROUTINE read_vfld
                   stnlist,sdate,edate,nfclengths, &
                   nexp,err_ind,print_read,maxstn, &
                   fcint,lunin,nparver,qca,qclr,qcur, &
-                  allocate_mod
+                  allocate_mod,use_analysis
 
  USE constants, only : gravit,tzero,tlapse
+ USE functions
 
  IMPLICIT NONE
 
  REAL, PARAMETER :: mflag = -99.
 
  INTEGER :: i,ii,j,k,l,ll,m,mm,n,m2,    &
+            mmp,m2p,                    &
             ierr = 0,                   &
             cdate = 999999,             &
             ctime = 999999,             &
@@ -38,15 +40,16 @@ SUBROUTINE read_vfld
             stations(10000000),         &
             max_found_stat,             &
             aerr,version_flag,          &
-            old_version_flag,ifi
+            old_version_flag,ifi,hh
  
  INTEGER, ALLOCATABLE :: inacc(:)
  
- REAL :: lat,lon,hgt,rtmp,sca,sub
+ REAL :: lat,lon,hgt,rtmp,sca,sub,zdiff(1)
  REAL, ALLOCATABLE :: val(:)
 
  LOGICAL :: allocated_this_time(maxstn),&
-            found_any_time,use_stnlist,lfound
+            found_any_time,use_stnlist,lfound,&
+            check_lim
 
  CHARACTER(LEN=299) :: path,fname = ' '
  CHARACTER(LEN= 10) :: cwrk  ='yyyymmddhh',cwrko
@@ -54,7 +57,7 @@ SUBROUTINE read_vfld
  CHARACTER(LEN= 10), ALLOCATABLE :: invar(:) 
 
  ! Functions
- INTEGER :: find_var
+ INTEGER :: find_var,find_varprop
 
 !----------------------------------------------------------
 
@@ -65,6 +68,7 @@ SUBROUTINE read_vfld
      version_flag = 0
  old_ninvar       = -1
      ninvar       = 0
+ ifi = 1
 
  use_stnlist =( MAXVAL(stnlist) > 0 )
 
@@ -82,6 +86,7 @@ SUBROUTINE read_vfld
  !
 
  i = 0
+ hh = ctime/10000
 
  TIME_LOOP : DO
 
@@ -99,7 +104,7 @@ SUBROUTINE read_vfld
     ! If not, skip this forecast length
     !
 
-    WRITE(cwrk(1:10),'(I8,I2.2)')cdate,ctime/10000
+    WRITE(cwrk(1:10),'(I8,I2.2)')cdate,hh
     IF ( fclen(j) > 99 ) THEN
       WRITE(cfclen,'(I3.3)')fclen(j)
     ELSE
@@ -112,13 +117,15 @@ SUBROUTINE read_vfld
        path = modpath(ll)
        CALL check_path(cdate,path)
 
-       IF ( exp_offset(ll) /= 0 ) THEN
-         CALL adddtg(cdate,ctime,-exp_offset(ll)*3600,cdateo,ctimeo)
+       IF ( use_analysis(ll) .AND. fclen(j) == 0 ) THEN
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(ll))//cwrk
+       ELSEIF ( exp_offset(ll,hh) /= 0 ) THEN
+         CALL adddtg(cdate,ctime,-exp_offset(ll,hh)*3600,cdateo,ctimeo)
          WRITE(cwrko(1:10),'(I8,I2.2)')cdateo,ctimeo/10000
-         IF ( ( fclen(j) + exp_offset(ll) ) > 99 ) THEN
-           WRITE(cfcleno,'(I3.3)')fclen(j)+exp_offset(ll)
+         IF ( ( fclen(j) + exp_offset(ll,hh) ) > 99 ) THEN
+           WRITE(cfcleno,'(I3.3)')fclen(j)+exp_offset(ll,hh)
          ELSE
-           WRITE(cfcleno,'(I2.2,1X)')fclen(j)+exp_offset(ll)
+           WRITE(cfcleno,'(I2.2,1X)')fclen(j)+exp_offset(ll,hh)
          ENDIF
          fname = TRIM(path)//'vfld'//TRIM(fexpname(ll))//cwrko//TRIM(cfcleno)
        ELSE
@@ -137,13 +144,15 @@ SUBROUTINE read_vfld
 
        path = modpath(l)
        CALL check_path(cdate,path)
-       IF ( exp_offset(l) /= 0 ) THEN
-         CALL adddtg(cdate,ctime,-exp_offset(l)*3600,cdateo,ctimeo)
+       IF ( use_analysis(l) .AND. fclen(j) == 0 ) THEN
+         fname = TRIM(path)//'vfld'//TRIM(fexpname(l))//cwrk
+       ELSEIF ( exp_offset(l,hh) /= 0 ) THEN
+         CALL adddtg(cdate,ctime,-exp_offset(l,hh)*3600,cdateo,ctimeo)
          WRITE(cwrko(1:10),'(I8,I2.2)')cdateo,ctimeo/10000
-         IF ( ( fclen(j) + exp_offset(l) ) > 99 ) THEN
-           WRITE(cfcleno,'(I3.3)')fclen(j)+exp_offset(l)
+         IF ( ( fclen(j) + exp_offset(l,hh) ) > 99 ) THEN
+           WRITE(cfcleno,'(I3.3)')fclen(j)+exp_offset(l,hh)
          ELSE
-           WRITE(cfcleno,'(I2.2,1X)')fclen(j)+exp_offset(l)
+           WRITE(cfcleno,'(I2.2,1X)')fclen(j)+exp_offset(l,hh)
          ENDIF
          fname = TRIM(path)//'vfld'//TRIM(fexpname(l))//cwrko//TRIM(cfcleno)
        ELSE
@@ -342,13 +351,13 @@ SUBROUTINE read_vfld
              ENDIF
    
              hir(stat_i)%o(i)%date = cdate
-             hir(stat_i)%o(i)%time = ctime/10000
+             hir(stat_i)%o(i)%time = hh
              hir(stat_i)%o(i)%nal  = err_ind
  
              allocated_this_time(stat_i) = .TRUE.
              found_any_time = .TRUE.
 
-             IF (print_read > 1 ) WRITE(6,*)'ALLOCATED',istnr,stat_i,cdate,ctime/10000
+             IF (print_read > 1 ) WRITE(6,*)'ALLOCATED',istnr,stat_i,cdate,hh
   
           ENDIF
 
@@ -357,7 +366,7 @@ SUBROUTINE read_vfld
           !
           ! Add data
           !
-          !IF (print_read > 1 ) WRITE(6,*)'ADD',istnr,stat_i,cdate,ctime/10000,fclen(j)
+          !IF (print_read > 1 ) WRITE(6,*)'ADD',istnr,stat_i,cdate,hh,fclen(j)
           IF (print_read > 1 ) WRITE(6,*)'ADD',istnr,val
           !IF (print_read > 1 ) WRITE(6,*)'BOUND',istnr,UBOUND( hir(stat_i)%o(i)%nal )
           IF (print_read > 1 ) WRITE(6,*)'INVAR',invar
@@ -372,17 +381,22 @@ SUBROUTINE read_vfld
                 ! Special treatment of some variabels
                 sub = 0.0
                 sca = 1.0
+                check_lim = .FALSE.
                 SELECT CASE(invar(n))
  
-                CASE('TT','TN','TX','TD')
+                CASE('TT','TN','TX','TD','TTP1','TTP2', &
+                     'TDP1','TDP2')
                    sub = tzero
-                CASE('QQ')
+                CASE('QQ','QQP1','QQP2')
                    sca = 1.e3
+                CASE('VI')
+                   check_lim = .TRUE.
                 END SELECT
 
                 ! Check for missing data / gross error
-                 IF ( qclr(val(n),varprop(m)%llim) .AND. &
-                      qcur(val(n),varprop(m)%ulim) )     &
+                 IF ( (qclr(val(n),varprop(m)%llim)  .AND. &
+                       qcur(val(n),varprop(m)%ulim)) .OR.  &
+                       check_lim )     &
                 hir(stat_i)%o(i)%nal(l,j,m) = ( val(n) - sub ) * sca
 
               ENDIF
@@ -399,14 +413,16 @@ SUBROUTINE read_vfld
              SELECT CASE(TRIM(varprop(m)%id))
               CASE('PE1','PE3','PE6','PE12','PE24')
                mm=find_var(ninvar,invar,'PE')
-               IF ( qclr(val(mm),varprop(m)%llim) .AND. &
-                    qcur(val(mm),varprop(m)%ulim) )     &
-               hir(stat_i)%o(i)%nal(l,j,m) = val(mm)
+               IF ( mm > 0 ) THEN
+                IF ( qclr(val(mm),varprop(m)%llim) .AND. &
+                     qcur(val(mm),varprop(m)%ulim) )     &
+                hir(stat_i)%o(i)%nal(l,j,m) = val(mm)
+               ENDIF 
               CASE('LA')
                hir(stat_i)%o(i)%nal(l,j,m) = hir(stat_i)%lat
               CASE('HG')
                hir(stat_i)%o(i)%nal(l,j,m) = hgt
-              CASE('TTHA','TNHA','TXHA')
+              CASE('TTHA','TNHA','TXHA','TTP1HA')
                mm=find_var(ninvar,invar,varprop(m)%id(1:2))
                ! CALC hgt adjustment
                IF ( qclr(val(mm),varprop(m)%llim) .AND. &
@@ -415,16 +431,30 @@ SUBROUTINE read_vfld
                     qca(obs(stat_i)%hgt,err_ind) )     &
                hir(stat_i)%o(i)%nal(l,j,m) =           &
                val(mm) - tzero + ((hir(stat_i)%hgtmod(l)-obs(stat_i)%hgt)*tlapse)
+              CASE('SPS')
+               mm=find_var(ninvar,invar,'PSS')
+               m2=find_var(ninvar,invar,'TT')
+               ! CALC hgt adjustment
+               IF ( qca(hir(stat_i)%hgt,err_ind)   .AND. &
+                    qca(obs(stat_i)%hgt,err_ind) )       &
+                zdiff = (hir(stat_i)%hgtmod(l) - &
+                         obs(stat_i)%hgt) * gravit
+               hir(stat_i)%o(i)%nal(l,j,m) =           &
+               pmslcom(val(mm),zdiff,val(m2),1,1)
               CASE('TDD')
                mm=find_var(ninvar,invar,varprop(m)%id(1:2))
                m2=find_var(ninvar,invar,'TT')
-               ! CALC hgt adjustment
-               IF ( qclr(val(mm),varprop(m)%llim) .AND. &
-                    qcur(val(mm),varprop(m)%ulim) .AND. &
-                    qclr(val(m2),varprop(m)%llim) .AND. &
-                    qcur(val(m2),varprop(m)%ulim) )     &
-                 hir(stat_i)%o(i)%nal(l,j,m) =          &
-                 val(m2) - val(mm)
+               mmp=find_varprop(varprop(m)%id(1:2))
+               m2p=find_varprop('TT')
+               IF ( mm > 0 .AND. mmp > 0 .AND. &
+                    m2 > 0 .AND. m2p > 0 ) THEN
+                IF ( qclr(val(mm),varprop(mmp)%llim) .AND. &
+                     qcur(val(mm),varprop(mmp)%ulim) .AND. &
+                     qclr(val(m2),varprop(m2p)%llim) .AND. &
+                     qcur(val(m2),varprop(m2p)%ulim) )     &
+                  hir(stat_i)%o(i)%nal(l,j,m) =          &
+                  val(m2) - val(mm)
+               ENDIF
              END SELECT
 
             ENDIF
@@ -447,8 +477,9 @@ SUBROUTINE read_vfld
     wdate = cdate
     wtime = ctime
     CALL adddtg(wdate,wtime,fcint*3600,cdate,ctime)
+    hh = ctime/10000
     IF(cdate >  edate) EXIT TIME_LOOP
-    IF(cdate == edate .AND. ctime/10000 > etime) EXIT TIME_LOOP
+    IF(cdate == edate .AND. hh > etime) EXIT TIME_LOOP
 
  ENDDO TIME_LOOP
 
@@ -485,3 +516,22 @@ INTEGER function find_var(ninvar,invar,cvar)
  ENDDO
  
 END function find_var
+INTEGER function find_varprop(cvar)
+
+ USE data, ONLY : varprop,nparver
+
+ IMPLICIT NONE
+
+ CHARACTER(LEN=*), INTENT(IN) :: cvar
+ 
+ INTEGER :: i
+ 
+ find_varprop = 0
+ DO i=1,nparver
+    IF ( TRIM(cvar) == TRIM(varprop(i)%id) ) THEN
+       find_varprop = i
+       EXIT
+    ENDIF
+ ENDDO
+ 
+END function find_varprop

@@ -11,7 +11,7 @@ Verify_harmonie.sms: Run HARMONIE verification
     # Only run verification once every day or 
     # at the end of the experiment
 
-    %TASK%
+    %ENVT% %TASK%
  fi
 
 %include <end.h>

@@ -5,7 +5,8 @@
                                   PPABSM, PTHT, PRT, PSIGS,PCLDFR, &
                                   PTHS, PRS, PEVAP,  &
                                   PCIT, OWARM, PSEA, PTOWN,   &
-                                  OCND2, &
+                                  PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,  &
+                                  OCND2, LKOGAN, LMODICEDEP,&
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH,PFPR,     &
                                   CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF    )
@@ -74,7 +75,7 @@
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !!      2013-11, D. Degrauwe: Export upper-air precipitation fluxes PFPR.
 !!      2013-11 S. Riette, subgrid precipitation
-!!
+!!      2018-02 K.I: Ivarsson: More inputs to OCND2-option for saving computing time.
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -126,6 +127,16 @@ REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PTHT    ! Theta at time t
 REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT):: PRT   ! Moist variables at time t
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)   :: PCLDFR  ! Cloud fraction
+! input from aro_adjust / condensation with OCND2, dummy if OCND2 = F
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)  :: PICLDFR ! ice cloud fraction
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)  :: PWCLDFR ! water or mixed-phase cloud fraction
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)  :: PSSIO   ! Super-saturation with respect to ice in the  
+                                                       ! supersaturated fraction
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(IN)  :: PSSIU   ! Sub-saturation with respect to ice in the  
+                                                       ! subsaturated fraction 
+REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) :: PIFR  ! Ratio cloud ice moist part to dry part 
+!REAL, DIMENSION (KLON,1),       INTENT(IN)  :: PPBL    ! PBL top above ground (m)
+! input from aro_adjust / condensation with OCND2 END.
 !
 !
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(INOUT) :: PTHS    ! Theta source
@@ -140,6 +151,8 @@ LOGICAL,                  INTENT(IN)    :: OWARM ! Control of the rain formation
                                                  !  by slow warm microphysical
                                                  !         processes
 LOGICAL,                  INTENT(IN)    :: OCND2 ! Logical switch to separate liquid and ice
+LOGICAL,                  INTENT(IN)    :: LKOGAN ! Logical switch for using Kogan autoconversion of liquid
+LOGICAL,                  INTENT(IN)    :: LMODICEDEP ! Logical switch for alternative dep/evap of ice
 REAL, DIMENSION(KLON,1), INTENT(IN)        :: PSEA  ! Land sea mask
 REAL, DIMENSION(KLON,1), INTENT(IN)        :: PTOWN  ! Town mask
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRR! Rain instant precip
@@ -321,10 +334,11 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 !
 IF (KRR==7) THEN
-    CALL RAIN_ICE( OSEDIC=OSEDIC, OCND2=OCND2, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
+    CALL RAIN_ICE( OSEDIC=OSEDIC, OCND2=OCND2, LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
+                 &  HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
-                 &  KMI=KMI, KRR=KRR,                              &
+                 &  KMI=KMI, KRR=KRR,                            &
                  &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
                  &  PRAINFR=ZRAINFR, PHLC_HCF=ZHLC_HCF, PHLC_LCF=ZHLC_LCF, &
@@ -333,6 +347,8 @@ IF (KRR==7) THEN
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
                  &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
+                 &  PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
+                 &  PSSIO=PSSIO, PSSIU=PSSIU, PIFR=PIFR,   & 
                  &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
                  &  PRRS=PRS(:,:,:,3),&
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
@@ -343,14 +359,17 @@ IF (KRR==7) THEN
                  &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
                  &  HSUBG_RPR_PDF=CSUBG_RPR_PDF    )
 ELSE
-      CALL RAIN_ICE ( OSEDIC=OSEDIC, OCND2=OCND2, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
+      CALL RAIN_ICE ( OSEDIC=OSEDIC, OCND2=OCND2,  LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
+                 &  HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, &
-                 &  KMI=KMI, KRR=KRR,                              &
+                 &  KMI=KMI, KRR=KRR,                             &
                  &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
                  &  PRAINFR=ZRAINFR, PHLC_HCF=ZHLC_HCF, PHLC_LCF=ZHLC_LCF, &
                  &  PHLC_HRC=ZHLC_HRC, PHLC_LRC=ZHLC_LRC, &
+                 &  PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
+                 &  PSSIO=PSSIO, PSSIU=PSSIU, PIFR=PIFR,   & 
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &

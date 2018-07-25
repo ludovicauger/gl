@@ -1,0 +1,29 @@
+subroutine WRCHRES
+USE PARKIND1, ONLY : JPIM,   JPRB
+USE YOMHOOK,  ONLY : LHOOK,  DR_HOOK
+USE YOMVAR,   ONLY : LTWANA
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#include "stepo.intfb.h"
+#include "gpnorm_gfl.intfb.h"
+#include "spnorm.intfb.h"
+
+
+
+
+
+
+IF (LHOOK) CALL DR_HOOK('WRCHRES',0,ZHOOK_HANDLE)
+
+LTWANA=.TRUE.
+
+     CALL SPNORM(0)
+     CALL GPNORM_GFL
+
+    call STEPO("A00000000") 
+LTWANA=.FALSE.
+
+IF (LHOOK) CALL DR_HOOK('WRCHRES',1,ZHOOK_HANDLE)
+end subroutine wrchres

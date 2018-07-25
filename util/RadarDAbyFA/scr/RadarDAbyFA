@@ -1,0 +1,243 @@
+#!/bin/bash
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=odb_ccmaFA
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#-----------------------------------------------------
+# Aligns Fields with radar data
+#-----------------------------------------------------
+
+. include.ass
+
+APPL=RadarDAbyFA 
+APPBINDIR=$BINDIR
+[ -s $APPBINDIR/$APPL ]  || { echo "$APPBINDIR/$APPL Not found"; exit 1 ; }
+
+d_RADARFA=$WRK/$WDIR
+
+dtgradar=`/usr/local/apps/sms/4.4.13/bin/newdate $DTG -1`
+cycle=50
+
+yy=`echo $DTG | awk '{ printf("%s",substr($1,1,4)) }'`
+mm=`echo $DTG | awk '{ printf("%s",substr($1,5,2)) }'`
+dd=`echo $DTG | awk '{ printf("%s",substr($1,7,2)) }'`
+hh=`echo $DTG | awk '{ printf("%s",substr($1,9,2)) }'`
+vtime=`echo $hh | awk '{ printf("%d",10000*$1 ) }'`
+
+yym1h=`echo $dtgradar | awk '{ printf("%s",substr($1,1,4)) }'`
+mmm1h=`echo $dtgradar | awk '{ printf("%s",substr($1,5,2)) }'`
+ddm1h=`echo $dtgradar | awk '{ printf("%s",substr($1,7,2)) }'`
+hhm1h=`echo $dtgradar | awk '{ printf("%s",substr($1,9,2)) }'`
+
+#################
+###
+LOGSMS=$PERM/HARMONIE/${EXP}/Date/Hour/Cycle/StartData/
+rm -f $PERM/HARMONIE/${EXP}/Date/Hour/Cycle/StartData/RadarDAbyFA.1 
+
+LOGDIR=$SCRATCH/hm_home/FALOG/${EXP}
+[ -d $LOGDIR ] || mkdir -p $LOGDIR 
+
+BUFRRADARDATA=$WRK/Radardata4FA_${dtgradar}
+[ -d $BUFRRADARDATA ] || { echo "RadarDAbyFA no Radar Data for this cycle"; cd $WRK; rm -rf $WDIR; trap - 0 ; exit; }
+
+BUFTABDIR=$HM_LIB/util/conrad_aemet/operabufr/AEMETdir/
+export OPERA_BUFR_TABDIR=$BUFTABDIR
+
+# =0 dumb
+# =1 shy
+# =2 talkative
+
+export OPERA_BUFR_DEC_VERBOSE=0
+
+##############
+###
+# Radar data loop
+#
+
+line=' '
+radars=' '
+nradars=0
+nscans=2
+
+# for RadId in ALM BAD BAR COR LID MAD MAL MUR PMA SAN SEV SSE VAL ZAR
+for RadId in ALM BAD BAR LID MAD MAL MUR SAN SEV SSE ZAR
+do
+
+[ $RadId == "ALM" ] && radarname='ALMERIA'
+[ $RadId == "BAD" ] && radarname='BADAJOZ'
+[ $RadId == "BAR" ] && radarname='BARCELONA'
+[ $RadId == "COR" ] && radarname='CORUNA'
+[ $RadId == "LID" ] && radarname='VALLADOLID'
+[ $RadId == "MAD" ] && radarname='MADRID'
+[ $RadId == "MAL" ] && radarname='MALAGA'
+[ $RadId == "MUR" ] && radarname='MURCIA'
+[ $RadId == "SAN" ] && radarname='SANTANDER'
+[ $RadId == "SSE" ] && radarname='SANSEBASTIAN'
+[ $RadId == "SEV" ] && radarname='SEVILLA'
+[ $RadId == "PMA" ] && radarname='PALMAMALLORCA'
+[ $RadId == "VAL" ] && radarname='VALENCIA'
+[ $RadId == "ZAR" ] && radarname='ZARAGOZA'
+
+found=no
+
+        filelabel=`echo $dtgradar | awk '{ print substr($0,3,8) }'`
+        dmin=`echo $cycle | awk '{ print substr($1,1,1) }'`
+
+        ls $BUFRRADARDATA/${RadId}*${filelabel}${dmin}*RAW*tsk5.l2 || \
+        { echo "RadarDAbyFA: No radar data for ${RadId}, $fecha, $cycle "; continue; }
+
+        nf=`ls $BUFRRADARDATA/${RadId}*${filelabel}${dmin}*RAW*tsk5.l2 | wc | awk '{ print $1 }'`
+
+        [ $nf -eq $nscans ] || { echo "RadarDAbyFA: Not enough scans for for ${RadId}, $fecha, $cycle"; continue; }
+ 
+        files=`ls $BUFRRADARDATA/${RadId}*${filelabel}${dmin}*RAW*tsk5.l2`
+
+        found=yes
+
+        for file in $files
+        do
+        line=$line' '$file
+        done
+
+        radars=$radars' '$radarname
+
+        nradars=`expr $nradars + 1`
+
+done
+
+[ $found == "no" ] && echo "RadarDAbyFA: No data for $radarname at $DTG"
+
+###### Radar Data available. Let's do FA assimilation
+# ODB stuff
+
+cd $d_RADARFA || exit
+# make sure no ECMA/CCMA directory is there
+rm -rf fort.* ./CCMA ./ECMA.radar_fa
+
+vdate=${yy}${mm}${dd}
+vtime=`echo $hh | awk '{ printf("%d",10000*$1 ) }'`
+npools=$NPOOLS
+verboselev=1
+# if initNH=1 then set=0 VD,PD and TKE in first_guess
+initNH=0
+# FA incrments upscaling method:
+#           FALSE (no upscl -> u,v,T,q fields corrected in FAo file )
+#           TRUE (rely on incremental 3Dvar formulation -> u,v,T,q fields not corrected in FAo file )
+lupsclFA=.FALSE.
+[ $UPSCLFA -eq 1 ] && lupsclFA=.TRUE.
+lODBonModLevels=.FALSE.
+lRadarODB=.TRUE.
+lhydro=.TRUE.
+
+RadarDAbyFAnml.pl $vdate $vtime $npools $verboselev $initNH $lupsclFA $lODBonModLevels $lRadarODB $lhydro $nscans $nradars \
+"$radars" $line > \
+RadarDAbyFAnml.dat || { echo "Namelist error"; exit; }
+
+cat RadarDAbyFAnml.dat
+
+# let's go
+
+        ln -s $WRK/very_first_guess fort.7 || \
+        { echo "RadarDAbyFA: cannot ln fort.7 (FG)"; exit; }
+
+export DR_HOOK=0
+export DR_HOOK_NOT_MPI=1
+
+aprun -T -n$nradars -j1 $APPBINDIR/$APPL || exit
+
+[ -s $PERM/HARMONIE/${EXP}/Date/Hour/Cycle/StartData/RadarDAbyFA.1 ] && cp $LOGSMS/RadarDAbyFA.1 $LOGDIR/RadarDAbyFA_$DTG
+cat ./fort.1[01][0-9] >> $LOGDIR/RadarDAbyFA_$DTG
+
+     if [ -s fort.8 ]; then
+     FG=`ls -l $WRK/first_guess | awk '{ print $NF }'`
+     FFG=`basename $FG`
+     mv fort.8 $WRK/${FFG}_FAo
+     rm -f fort.* RadarDAbyFAnml.dat 
+
+     rm -f $WRK/very_first_guess $WRK/first_guess $WRK/first_guess_dfi $WRK/fc_start 
+
+     ln -s $WRK/${FFG}_FAo $WRK/very_first_guess
+     ln -s $WRK/${FFG}_FAo $WRK/first_guess
+     ln -s $WRK/${FFG}_FAo $WRK/first_guess_dfi
+     ln -s $WRK/${FFG}_FAo $WRK/fc_start
+
+     if [ -s ./CCMA.flags ]; then  
+        mv ./CCMA ./CCMA.dd || exit 
+        pooln=1
+        while test $pooln -le $NPOOLS
+        do
+        mkdir -p ./CCMA/$pooln || exit 
+        for table in desc timeslot_index index hdr modsurf sat conv conv_body body \
+        errstat update_1 update_2 update_3 radar radar_station radar_body
+        do 
+        [ -s ./CCMA.${table}.${pooln} ] ||  continue 
+        mv ./CCMA.${table}.${pooln} ./CCMA/${pooln}/${table} || exit 
+        done
+        pooln=`expr $pooln + 1`
+        done
+        mv ./CCMA.dd       ./CCMA/ || exit 
+        mv ./CCMA.flags    ./CCMA/ || exit 
+        mv ./CCMA.sch      ./CCMA/ || exit 
+
+        cd ./CCMA
+
+        export ODB_SRCPATH_CCMA=$d_RADARFA/CCMA/
+        export ODB_DATAPATH_CCMA=$d_RADARFA/CCMA/
+        export ODB_FEBINPATH=${BINDIR}
+        create_ioassign -l "CCMA" -n $NPOOLS || exit
+        ln -sf CCMA.IOASSIGN IOASSIGN        || exit
+        ln -sf CCMA.IOASSIGN IOASSIGN.CCMA   || exit 
+
+     else
+        echo "RadarDAbyFA: ./CCMA.flags not produced"
+     fi
+
+     cd $d_RADARFA || exit
+
+     if [ -s ./ECMA.flags ]; then
+        mv ./ECMA ./ECMA.dd || exit
+        pooln=1
+        while test $pooln -le $NPOOLS
+        do
+        mkdir -p ./ECMA.radar_fa/$pooln || exit 
+        for table in desc timeslot_index hdr modsurf sat body errstat radar radar_station radar_body
+        do
+        [ -s ./ECMA.${table}.${pooln} ] || continue
+        mv ./ECMA.${table}.${pooln} ./ECMA.radar_fa/${pooln}/${table} || exit 
+        done
+        pooln=`expr $pooln + 1`
+        done
+        mv ./ECMA.dd       ./ECMA.radar_fa/ || exit
+        mv ./ECMA.flags    ./ECMA.radar_fa/ || exit 
+        mv ./ECMA.sch      ./ECMA.radar_fa/ || exit 
+
+        cd ./ECMA.radar_fa/ || exit 
+
+        export ODB_SRCPATH_ECMA=$WRK/odb/ECMA.radar_fa/
+        export ODB_DATAPATH_ECMA=$WRK/odb/ECMA.radar_fa/
+        export ODB_FEBINPATH=${BINDIR}
+        create_ioassign -l "ECMA" -n $NPOOLS || exit 
+        ln -sf ECMA.IOASSIGN IOASSIGN        || exit
+        ln -sf ECMA.IOASSIGN IOASSIGN.ECMA   || exit
+
+       else
+        echo "RadarDAbyFA: ./ECMA.flags not produced"
+        types_BASE=$(echo ${types_BASE} | sed 's/ radar_fa//g')
+       fi
+
+     else
+        echo "RadarDAbyFA: WARNING no fort.8 produced"
+        types_BASE=$(echo ${types_BASE} | sed 's/ radar_fa//g')
+     fi
+
+##
+# Normal exit
+
+trap - 0
+exit

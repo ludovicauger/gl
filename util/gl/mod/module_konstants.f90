@@ -23,7 +23,7 @@
   REAL(KIND=jprb), PARAMETER :: rair      = 2.8704E2_jprb
   REAL(KIND=jprb), PARAMETER :: cpair     = 1.0046E3_jprb
   REAL(KIND=jprb), PARAMETER :: epsilo    = 0.622_jprb
-  REAL(KIND=jprb), PARAMETER :: tzero     = 273.15_jprb                 ! (K) Freezing point of water
+  REAL(KIND=jprb), PARAMETER :: tzero     = 273.16_jprb                 ! (K) Freezing point of water ( triple point )
   REAL(KIND=jprb), PARAMETER :: melt_heat = 3.34e5_jprb                 ! (J/Kg) latent heat of melting ice
 
   REAL(KIND=jprb)            :: pi        = 3.141593_jprb               ! PI
@@ -39,8 +39,15 @@
 
   REAL(KIND=jprb)            :: tlapse    = 0.0065_jprb                 ! Adiabatic lapse rate
 
+  REAL(KIND=jprb), ALLOCATABLE, &                                       ! Pressure and thickness information
+                   TARGET    :: phalf(:,:,:),pfull(:,:,:), &
+                                ps(:,:),zz(:,:,:),zt(:,:,:)
+
   REAL(KIND=jprb)            :: RATM      = 100000._jprb
   REAL(KIND=jprb)            :: RV, RD, RETV,RCPD, RKAPPA
+
+  LOGICAL :: lprep_helpers  = .TRUE.
+  LOGICAL :: input_is_ecmwf = .FALSE.
  
   CONTAINS
 
@@ -70,6 +77,25 @@
      RETURN
 
   END SUBROUTINE ini_constants
+
+  !
+  ! -----------------------------------------------------------------
+  !
+
+  SUBROUTINE clear_helpers
+
+     IMPLICIT NONE
+
+     IF ( ALLOCATED(phalf) ) DEALLOCATE(phalf)
+     IF ( ALLOCATED(pfull) ) DEALLOCATE(pfull)
+     IF ( ALLOCATED(ps) )    DEALLOCATE(ps)
+     IF ( ALLOCATED(zz) )    DEALLOCATE(zz)
+     IF ( ALLOCATED(zt) )    DEALLOCATE(zt)
+
+     lprep_helpers  = .TRUE.
+     input_is_ecmwf = .FALSE.
+
+  END SUBROUTINE clear_helpers
 
   !
   ! -----------------------------------------------------------------

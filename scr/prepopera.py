@@ -1,4 +1,4 @@
- #! /usr/bin/python 
+#!/usr/bin/env python 
 # A development of the old thinning script in order to do more proper thinning/superobbing
 # of the polar volume radar data from opera in hdf5 files.
 # 2. Changes the names of the files so they fit the existing script schaffolding
@@ -7,15 +7,23 @@
 # First version  on 2013-10-31 by mda@dmi.dk simple thinning on raw files 
 # Second version on 2014-10-20 by mda@dmi.dk simple thinning on qc files
 # Third version  on 2014-10-28 by mda@dmi.dk and martin.ridal@smhi.se SuperObbing and smarter thinning
+# Fourth version on 2015-03-10 by mda@dmi.dk Parallalisation of the script!
+# Fifth version on 2015-12-11 by mda@dmi.dk, ES,PT,IS included and many buggfixes and stability changes
+# to make script more robust!
+# Sixth version on 2016-01-27 by mda@dmi.dk, Added bias correctio possiblility and added VRAD if NI high enough!
+# Seventh version on 2016-10-02 by martin.ridal@smhi.se, Improved super observations for winds by taking quality for 
+# reflectivity into account
+# Eighth version on 2016-10-17 by martin.ridal@smhi.se, Changed from using quality fields (unscaled) to quality index
+# Nineth version on 2016-10-17 by martin.ridal@smhi.se, Added a selection of what country to process
+#
 # SuperObbing
 # usage: arg1 = Date exemple 201511140200
 # Thinning
 # usage: arg1 = New resolution (m) exemple 2000.0
 #        arg2 = Date exemple 201511140200
 # ToDo: 
-# Spain needs to be included as well as a few central european countries!
-# fix the lack of wmoid for the island radars!
 # Insert Max elevation angle!
+# Insert alternative "more expensive" superobbing for VRAD when dealiased!
 import os
 import sys,getopt,string
 import numpy as np
@@ -24,8 +32,7 @@ import h5py
 import glob
 import time
 import random
-from multiprocessing import Process, Queue, current_process, freeze_support
-
+from multiprocessing import Process, Queue, current_process, freeze_support, cpu_count
 
 # General Settings:
 filematch ='*.h5'
@@ -33,15 +40,19 @@ thinning=0
 # Some parameters that are needed as input
 newrscale     = 6000     #Bin size in metres
 newrayscale   = 3        #Azimuth angle in degrees
-restorethresh = 108      #Level of quality to accept
+restorethresh = 0.55     #Level of quality to accept
 clearsky_dbz  = 0        #Below this level, in dBz, is clear sky
 arclim        = 6000     #Maximum size in ray direction
 
+# Switch to allow use of VRAD fields that are  dealiased! 
+dealiasing= True  # None
+# Minimum Nyquist velocity that is allowed!
+NI_min=30.0
 
 #Individual Country Settings Change if Approppriate
 dkname=["dkbor","dkrom","dksin","dkste","dkvir"]
 dkid = ["06194","06096","06034","06173","06103"]
-sename=["seang","searl","sease","sehud","sekir","sekkr","selek","selul","seosu","seovi","sevar","sevil"]
+sename=["seang","searl","sehem","sehuv","sekir","sekkr","selek","selul","seosd","seovi","sevax","sevil"]
 seid=["02606","02451","02588","02334","02032","02666","02430","02092","02200","02262","02600","02570"]
 dename=["demem","deoft","deemd","deham","deros","dehan","debln","deess","defld","deumd","deneu","dedrs","denhb","detur","deeis","defbg","demuc","desna","depro","dehnr","deboo"]
 deid=["10950","10629","10204","10147","10169","10338","10384","10410","10440","10356","10557","10488","10605","10832","10780","10908","10871","10873","10392","10339","10132"]
@@ -56,13 +67,23 @@ plname=["plleg","plram","plpas","plrze","plpoz","plswi","plgda","plbrz"]
 fiid=["02975","02941","02954","02918","02933","02870","02840","02925","02995","02775"]
 finame=["fivan","fiika","fianj","fikuo","fikor","fiuta","filuo","fivim","fikes","fipet"]
 eeid=["26038","26232"]
-eename=["eehar","eesyr"]
+eename=["eehar","eesur"]
 frid=["07145","07005","07510","07255","07436","07129","07182","07658","07629","07167","07461","07223","07569","07745","07381","07671","07108","07774","07637","07083","07336","07274","07606","07291"]
-frname=["frtra","frabb","frbor","frbou","frgre","frcae","frnan","frnim","frtou","frtro","frlep","frtre","frbol","fropo","frniz","frcol","frpla","frale","frmcl","frave","frche","frbla","frmom","frmte"]
+frname=["frtra","frabb","frbor","frbou","frgre","frcae","frnan","frnim","frtou","frtro","frlep","frtre","frbol","fropo","frniz","frcol","frpla","frale","frmcl","frave","frche","frbla","frmom","frmtc"]
 ieid=["03962","03969"]
 iename=["iesha","iedub"]
 hrid=["14256","14280"]
 hrname=["hrbil","hrosi"]
+ukid=["03918","03675","03842","03601","03859","03086","03331","03142","03253","03375","03897","03018","03159","03813","03771","03523"]
+ukname=["ukcas","ukche","ukcob","ukcyg","ukdea","ukdud","ukham","ukhhd","ukhmy","uking","ukjer","uklew","ukmun","ukpre","ukthu","ukcle"]
+ltid=["26518","26730"]
+ltname=["ltlau","ltvil"]
+ptid=["08550","08553","08556"]
+ptname=["ptlis","ptfar","ptprt"]
+isid=["09999","09998"]
+isname=["iskef","istgb"]
+esid=["08479","08262","08179","08007","08072","60028","08228","08475","08364","08308","08019","08386","08081","08289","08162"]
+esname=["esalm","esbad","esbar","escor","eslid","eslpa","esmad","esmal","esmur","espma","essan","essev","essse","esval","eszar"]
 #------------------------
 #
 # Function run by worker processes
@@ -82,119 +103,282 @@ def calculate(func, args):
         (current_process().name, func.__name__, args)
 
 #------------------------
-def check_wmoid(fid):
-    table = fid['what']
-    for item in table.attrs.keys():
-        if (item == 'source'):
-           source = table.attrs['source']
-           if (source[4:6] == 'NL'):
-#              print "in the NL list",source[13:18]
-               if (source[13:18]=='nldbl'):
-                   wmoid="06260"
-               elif (source[13:18]=='nldhl'):   
-                   wmoid="06234"
-           else:
-               wmoid = source[4:9]
-    if wmoid in dkid:
-        how = fid['how']
-        antgain = how.attrs['antennagain']
-        pulsewidth = how.attrs['pulsewidth']
-        wavelength = 100.0 * float(how.attrs['wavelength'])
-        sensitivity = -108.0
-    if wmoid in seid:
-        how1 = fid['/how']
-#       wavelength = how1.attrs['wavelength']
-        for item in how1.attrs.keys():
-            if (item == 'antgain'):
-                antgain = how1.attrs['antgain']
-            if (item == 'wavelength'):
-                 wavelength = how1.attrs['wavelength']
-        how = fid['/dataset1/how']
-        for item in how.attrs.keys():
-            if (item == 'antgain'):
-                antgain = how.attrs['antgain']
-            if (item == 'wavelength'):
-                 wavelength = how.attrs['wavelength']
-        how = fid['/dataset1/how']
-#        antgain = how.attrs['antgain']
-        pulsewidth = how.attrs['pulsewidth']
-#        wavelength = how.attrs['wavelength']
-        sensitivity = -108.0
-    if wmoid in deid:
-        antgain = 45.0
-        pulsewidth = 0.79
-        wavelength = 5.33
-        sensitivity = -108.0
-    if wmoid in nlid:
-        antgain=45.3
-        pulsewidth=0.79
-        wavelength=5.33
-        sensitivity = -108.0
-    if wmoid in beid:
-        how = fid['how']
-        antgain = 45.3
-        pulsewidth = 0.79
-        wavelength = float(how.attrs['wavelength']) 
-#       wavelength = float(how.attrs['wavelength']) * 100.0
-        print wavelength
-        sensitivity = -108.0
-    if wmoid in noid:
-        antgain = 45.0
-        pulsewidth = 0.5
-        wavelength  = 5.35
-        sensitivity = -108.0
-    if wmoid in plid:
-        how = fid['how']
-       # This is wrong so get in contact with the polish people and get real numbers!
-        antgain=45.0 # Polish Radars lack this number at the moment! 
-        pulsewidth = 0.79 # Polish Radars lack this number at the moment! 
-        wavelength = how.attrs['wavelength']
-        sensitivity = -108.0
-    if wmoid in fiid:
-        how1 = fid['/how']
-#       wavelength = how1.attrs['wavelength']
-        for item in how1.attrs.keys():
-            if (item == 'antgain'):
-                antgain = how1.attrs['antgain']
-            if (item == 'wavelength'):
-                wavelength = how1.attrs['wavelength']
-        how = fid['/dataset1/how']
-        for item in how.attrs.keys():
-            if (item == 'antgain'):
-                antgain = how.attrs['antgain']
-            if (item == 'wavelength'):
-                wavelength = how.attrs['wavelength']
+def read_cal(filename):
+    calname=[]
+    calbias=[]
+    radarnames=['ekrn','ekxr','eksn','ekxs','ekxr']
+    dkname=["dkbor","dkrom","dksin","dkste","dkvir"]
+    name=filename[0:5]
+    bias=0.0
+    # check the order of that list!
+    fc = open('/data6/mda/radarscripts/biases.txt','r')
+    print 'in read_cal ',os.getcwd()
+#   fc = open('../../biases.txt.2','r')
+    for line in fc:
+        line = line.strip()
+        columns = line.split()
+        in_name = columns[0]
+        in_bias = float(columns[3])
+        print 'bias',in_bias,' name : ',in_name
+        calname.append(in_name)
+        calbias.append(in_bias)
+    for i in range(len(calname)):
+        if calname[i] == 'ekxv': calname[i]='dkvir'
+        if calname[i] == 'ekxs': calname[i]='dkste'
+        if calname[i] == 'eksn': calname[i]='dksin'
+        if calname[i] == 'ekxr': calname[i]='dkrom'
+        if calname[i] == 'ekrn': calname[i]='dkbor'
+        print 'name = ',name,' calname = ',calname[i]
+        if calname[i] == name: 
+            bias = calbias[i]
+    return bias
 
-        how = fid['/dataset1/how']
-        pulsewidth = how.attrs['pulsewidth']
+def find_attr(fid,attr_name):
+# find number of scans!
+     number_of_scans=scan_nr(fid)    
+     attr_group_list=["how","what","where"]
+     result=0
+     scan_list=[]
+     for scan_number in range(number_of_scans+1):
+         if (scan_number==0):
+             scan_list.append("") 
+         else:
+             scan_name="/dataset%d/" % (scan_number)
+             scan_list.append(scan_name)
+     for path_item in scan_list:
+         for group_item in attr_group_list:
+             pathname=path_item +  group_item 
+             if pathname in fid.keys():
+                 attr_local = fid[pathname]
+                 for item in attr_local.attrs.keys(): 
+                     if (item==attr_name):
+                         result = attr_local.attrs[attr_name]
+     return result
+#------------------------
+def check_wmoid(fid,fname):
+    if fname in dkname:
+        antgainH = find_attr(fid,'antennagain')
+        if (antgainH==0):
+            antgainH=45.0
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.8
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
         sensitivity = -108.0
-    if wmoid in eeid:
-        how = fid['how']
-        antgain = how.attrs['antgain']
-        wavelength = how.attrs['wavelength']
-        how2 = fid['/dataset1/how']
-        pulsewidth = how2.attrs['pulsewidth']
+    if fname in sename:
+        antgainH = find_attr(fid,'antgainH')
+        if (antgainH==0):
+            antgainH=44.9
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.58
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.35
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
         sensitivity = -108.0
-    if wmoid in frid:
-        antgain=45.3 # French Radar Data lacks these numbers, found them in an article
-        pulsewidth=0.79 
-        wavelength = 5.33
+    if fname in dename:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.0
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
         sensitivity = -108.0
-    if wmoid in ieid:
-        how = fid['how']
-        antgain = 45.0
-        wavelength = how.attrs['wavelength']
-        pulsewidth = 0.8
+    if fname in ukname:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.0
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.815
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.329
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
         sensitivity = -108.0
-    if wmoid in hrid:
-        how = fid['/dataset1/how']
-        pulsewidth = how.attrs['pulsewidth']
-        how = fid['how']
-        antgain = how.attrs['antgain']
-        wavelength = how.attrs['wavelength']
+    if fname in nlname:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.3
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+ #      print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
+        sensitivity = -108.0
+    if fname in bename:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.3
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
+        sensitivity = -108.0
+    if fname in noname:
+        antgainH = find_attr(fid,'antgainH')
+        if (antgainH==0):
+            antgainH=45.0
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.5
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.35
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgainH = ',antgainH
+        sensitivity = -108.0
+    if fname in plname:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.0 # Polish Radars lack this number at the moment! 
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79 # Polish Radars lack this number at the moment! 
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.35
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
+        sensitivity = -108.0
+    if fname in finame:
+        antgainH = find_attr(fid,'antgainH')
+        if (antgainH==0):
+            antgainH=45.6 
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79 
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgainH = ',antgainH
+        sensitivity = -108.0
+    if fname in eename:
+        antgainH = find_attr(fid,'antgainH')
+        if (antgainH==0):
+            antgainH=45.6
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgainH = ',antgainH
+        sensitivity = -108.0
+    if fname in frname: # French Radar Data lacks these numbers, found them in an article
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.3
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
+        sensitivity = -108.0
+    if fname in esname:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.3
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
+        sensitivity = -108.0
+    if fname in ptname:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.3
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.79
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
+        sensitivity = -108.0
+    if fname in iename:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.0
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.8
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.33
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
+        sensitivity = -108.0
+    if fname in isname:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.0 # missing number
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.58 # missing number
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.4375
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
+        sensitivity = -108.0
+    if fname in hrname:
+        antgain = find_attr(fid,'antgain')
+        if (antgain==0):
+            antgain=45.0 # missing number
+        pulsewidth = find_attr(fid,"pulsewidth")
+        if (pulsewidth==0):
+            pulsewidth=0.8 # missing number
+        wavelength = find_attr(fid,"wavelength")
+        if (wavelength==0):
+            wavelength=5.3
+        elif ((wavelength>0) and (wavelength < 0.1)):
+            wavelength=100.0*wavelength
+#       print 'wavelength = ',wavelength,' pulsewidth =',pulsewidth,' antgain = ',antgain
         sensitivity = -108.0
 
-    return antgain,pulsewidth,wavelength,sensitivity
+    return antgainH,pulsewidth,wavelength,sensitivity
     
 def copyattr(groupoid,name,groupood):
     global nbinsp,factorp,nrays,nbins
@@ -263,6 +447,13 @@ def scan_nr(fid):
 #   print "Number of datasets =",nscans
     return nscans
 
+def nr_quality(groupid):
+    quality_fields = 0
+    for item in groupid.keys():
+        if "quality" in item: quality_fields = quality_fields + 1
+
+    return quality_fields
+
 def nr_datas(groupid):
     datas = 0
     for item in groupid.keys():
@@ -282,18 +473,18 @@ def controlled(fid):
 
 def overlapping(fid):
    table = fid['how']
-   if ('nscans' in table.attrs.keys()):
-      nscans = table.attrs['nscans']
-   else:
-      nscans = scan_nr(fid)
-   
-   if ('beamwidth' in table.attrs.keys()):
-      beamwidth = table.attrs['beamwidth']
-   else:
-      beamwidth = 1.0
-   
+#  if ('nscans' in table.attrs.keys()):
+#     nscans = table.attrs['nscans']
+#  else:
+   nscans = scan_nr(fid)
+   beamwidth = find_attr(fid,'beamwidth')
+   if (beamwidth == 0):
+       beamwidth = 1.0
+#  if ('beamwidth' in table.attrs.keys()):
+#     beamwidth = table.attrs['beamwidth']
+#  else:
+#     beamwidth = 1.0
    print"There are ",nscans," scans in file with a beamwidth = ",beamwidth
-#  print"with a beamwidth ",beamwidth
    groupid=fid['/']
    lowest=90.0
    scanlist=[]
@@ -379,7 +570,7 @@ def createthin(data,quality,gain,offset,nbins,nrays,newnbins,newnrays,binfactor)
 
 # ------------------
 
-def createso(data,quality,gain,offset,nbins,nrays,newnbins,newnrays,binfactor,rayfactor,restorethresh,clearsky,rscale):
+def createso(data,quality,gain,offset,qgain,qoffset,nbins,nrays,newnbins,newnrays,binfactor,rayfactor,restorethresh,clearsky,rscale,bias):
   # All observations below xx dBz is regarded as clear sky
   # For radial wind this is set to zero
   clearlim = (clearsky - offset)/gain
@@ -389,7 +580,7 @@ def createso(data,quality,gain,offset,nbins,nrays,newnbins,newnrays,binfactor,ra
 # qualityso = zeros((newnrays1,newnbins1)) + 255
   dataso    = np.zeros((newnrays,newnbins)) + 255
   qualityso = np.zeros((newnrays,newnbins)) + 255
-
+  
   # Step through the rays in steps of rayfactor
   # and bins in steps of bin factor to craete a small tmp matrix
   raycount = -1
@@ -434,32 +625,45 @@ def createso(data,quality,gain,offset,nbins,nrays,newnbins,newnrays,binfactor,ra
           sotmp  = 0
           for raytmp in range (0,rayfactor1):
               for bintmp in range (0,binfactor):
-                  if (datatmp[raytmp,bintmp] > clearlim) and (qualtmp[raytmp,bintmp] < restorethresh): 
+                  if (datatmp[raytmp,bintmp] > clearlim) and ((qualtmp[raytmp,bintmp]*qgain+qoffset > restorethresh) or (qualtmp[raytmp,bintmp] == 255)): 
                       sotmp  = sotmp + datatmp[raytmp,bintmp]
                       count1 = count1 + 1
-                  elif (datatmp[raytmp,bintmp] <= clearlim) and (qualtmp[raytmp,bintmp] < restorethresh): 
+                  elif (datatmp[raytmp,bintmp] <= clearlim) and ((qualtmp[raytmp,bintmp]*qgain+qoffset > restorethresh) or (qualtmp[raytmp,bintmp] == 255)): 
                       count2 = count2 + 1
                   else:
                       count3 = count3 + 1
 
           if (count1>percentage):
               # Rainy pixels of good quality
-              dataso[raycount,bincount] = sotmp/count1
-              qualityso[raycount,bincount] = 1      # Arbitrary value below restorthresh
+              # need to know the filename and hence get the correct bias value
+              # if name is in list then add/subtract scaling value from list using alpha*bias+beta
+              if (bias !=0.0):
+                  temp1=((sotmp/count1)*gain+offset)+bias
+                  temp2=(temp1-offset)/gain
+#                 print sotmp/count1,((sotmp/count1)*gain+offset),bias,temp2
+                  if (temp2<0):
+                      temp2=0
+                  elif (temp2>254):
+                      temp2=254
+                  dataso[raycount,bincount] = temp2
+#                 dataso[raycount,bincount] = sotmp/count1-(bias+32.0)/0.5
+              else:
+                  dataso[raycount,bincount] = sotmp/count1
+              qualityso[raycount,bincount] = int((0.9-qoffset)/qgain)      # Arbitrary value above restorthresh
           elif(count2>0):
               # Clear pixels of good quality
               dataso[raycount,bincount] = 0
-              qualityso[raycount,bincount] = 1    # Arbitrary value below restorthresh
+              qualityso[raycount,bincount] = int((0.9-qoffset)/qgain)    # Arbitrary value above restorthresh
           else:
               # All pixels are of poor quality
               dataso[raycount,bincount] = 254     # Arbitrary value within observation range
-              qualityso[raycount,bincount] = 254  # Arbitrary value above restorthresh
+              qualityso[raycount,bincount] = int((0.1-qoffset)/qgain)  # Arbitrary value below restorthresh
            
   return dataso,qualityso
 
 # ------------------
 
-def createso_dow(data,quality,nbins,nrays,newnbins,newnrays,binfactor,rayfactor,rscale):
+def createso_dow(data,quality,qgain,qoffset,nbins,nrays,newnbins,newnrays,binfactor,rayfactor,restorethresh,rscale):
 
  # Create the new matrices initialized with "nodata"
 # dataso    = zeros((newnrays1,newnbins1)) + 255
@@ -510,7 +714,7 @@ def createso_dow(data,quality,nbins,nrays,newnbins,newnrays,binfactor,rayfactor,
           sotmp  = 0
           for raytmp in range (0,rayfactor1):
               for bintmp in range (0,binfactor):
-                  if (datatmp[raytmp,bintmp] < 255) and (datatmp[raytmp,bintmp] > 0): 
+                  if (datatmp[raytmp,bintmp] < 255) and (datatmp[raytmp,bintmp] > 0) and ((qualtmp[raytmp,bintmp]*qgain+qoffset > restorethresh) or (qualtmp[raytmp,bintmp] == 255)): 
                       count1 = count1 + 1
                       if (count1 == 1):
                           sotmp = np.array([datatmp[raytmp,bintmp]])
@@ -526,15 +730,15 @@ def createso_dow(data,quality,nbins,nrays,newnbins,newnrays,binfactor,rayfactor,
 #              print "STD = ",stdtmp, tmpmean, count1
               if (stdtmp < 10):
                   dataso[raycount,bincount] = tmpmean
-                  qualityso[raycount,bincount] = 1      # Arbitrary value below restorthresh, not really used
+                  qualityso[raycount,bincount] = int((0.9-qoffset)/qgain)      # Arbitrary value above restorethresh, not really used
               else:
                   # Too large std to be used
                   dataso[raycount,bincount] = 255     # No data
-                  qualityso[raycount,bincount] = 254  # Arbitrary value above restorthresh, not really used
+                  qualityso[raycount,bincount] = int((0.1-qoffset)/qgain)  # Arbitrary value below restorethresh, not really used
           else:
               # Too few observations in this subset to be used
               dataso[raycount,bincount] = 255     # No data
-              qualityso[raycount,bincount] = 254  # Arbitrary value above restorthresh, not really used
+              qualityso[raycount,bincount] = int((0.1-qoffset)/qgain)  # Arbitrary value below restorethresh, not really used
            
   return dataso,qualityso
 
@@ -542,9 +746,11 @@ def createso_dow(data,quality,nbins,nrays,newnbins,newnrays,binfactor,rayfactor,
 
 def convert(filename,dummy):
     fid = h5py.File(filename, mode = "r",libver='earliest')
+    fname=filename[0:5]
 # Check Variables like gain and offset!
 # rename unambiguousvelocity to VI etc in Version
     print "Now working on file = ",filename
+#   find_attr(fid,"wavelength")
     qc_checked = 0
     qc_checked=controlled(fid)
     if (qc_checked == 0):
@@ -562,40 +768,43 @@ def convert(filename,dummy):
         else:
             finallist=[1]
             print "Only one elevation => No elevation check made!!"
+# if existing read up bias config file
+#        print 'before calling read_cal ',os.getcwd()
+        if (os.path.isfile('/data6/mda/radarscripts/biases.txt')):
+            bias=read_cal(fname)
+        else:
+            bias=0.0
+
+#        print 'For the radar : ',filename[0:5],' there is a bias of ',bias,' reported!'
 #       print "inside convert we have ",finallist
 # Opening a new file for writing with a pre-index of 'r'
+#       pfilename='../' + proroot+'/'+'r'+filename
         pfilename=proroot+'/'+'r'+filename
         print 'Output file =',pfilename
-        with h5py.File(pfilename, mode = "w") as fod: 
-        #fod = h5py.File(pfilename, mode = "w",driver='stdio')
+#       with h5py.File(pfilename, mode = "w") as fod: 
+        fod = h5py.File(pfilename, mode = "w")
 # Reading and storing the root layer attributes
 # HOW
-#       table = fid['how']
-#       if ('nscans' in table.keys()):
-#          nscans = table.attrs['nscans']
-#       else:
-#          nscans = scan_nr(fid)
-
-#       print 'Numbers of elevations in ',filename,' =',nscans
-         copyattr(table,'how',fod)
+# 
+        copyattr(table,'how',fod)
 
 # WHERE
-         table = fid['where']
-         copyattr(table,'where',fod)
+        table = fid['where']
+        copyattr(table,'where',fod)
 
 # WHAT
-         table = fid['what']
-         copyattr(table,'what',fod)
+        table = fid['what']
+        copyattr(table,'what',fod)
 
-# loop through the data sets and break if elevation angle to steep!
-         setnr = 0
-         count = 0
+# loop through the datasets and break if elevation angle to steep!
+        setnr = 0
+        count = 0
 #       print "number of scans:",len(finallist)
-         table = fod['/how']
-         table.attrs['nscans']=len(finallist)
+        table = fod['/how']
+        table.attrs['nscans']=len(finallist)
 
 #       print len(finallist)
-         for i in range(len(finallist)):
+        for i in range(len(finallist)):
            varnr = 0
            setnr = setnr + 1
 # new datasetX to outfile
@@ -619,18 +828,18 @@ def convert(filename,dummy):
            if grpihh in grpi.keys():
               howi = fid[grpih]
               copyattr(howi,grpoh,grpo) 
-              antgain,pulsewidth,wavelength,sensitivity = check_wmoid(fid)
+              antgainH,pulsewidth,wavelength,sensitivity = check_wmoid(fid,fname)
               fod[grpoh].attrs['sensitivity']=sensitivity
-              if "antgain" not in grpo.attrs:
-                  fod[grpoh].attrs['antgain']=antgain
+              if "antgainH" not in grpo.attrs:
+                  fod[grpoh].attrs['antgainH']=antgainH
               if "pulsewidth" not in grpo.attrs:
                   fod[grpoh].attrs['pulsewidth']=pulsewidth
               if "wavelength" not in grpo.attrs:
                   fod[grpoh].attrs['wavelength']=wavelength
            else:
                grouphow = fod.create_group(grpoh)
-               antgain,pulsewidth,wavelength,sensitivity = check_wmoid(fid)
-               grouphow.attrs['antgain'] = antgain
+               antgainH,pulsewidth,wavelength,sensitivity = check_wmoid(fid,fname)
+               grouphow.attrs['antgainH'] = antgainH
                grouphow.attrs['pulsewidth']=pulsewidth
                grouphow.attrs['wavelength']=wavelength
                grouphow.attrs['sensitivity']=sensitivity
@@ -644,27 +853,72 @@ def convert(filename,dummy):
            nr_vars = nr_datas(grpi)
            qdata  = np.zeros((int(nrays),int(nbins)))
            pqdata = np.zeros((int(nraysp),int(nbinsp)))
-           dsetnq = "/dataset%d/quality1" % (finallist[setnr-1])
-#           if dsetnq in fid[dsetnq]:
-#               dsetnqh = "/dataset%d/quality3/how" % (finallist[setnr-1])
-#               qhow = fid[dsetnqh]
-#               if "qi_total" in qhow.attrs['task']:
-#                   dsetnq = "/dataset%d/quality3" % (finallist[setnr-1])
-#                   print "found qi_total in qualityset 3"
-#               else:
-#                   dsetnq = "/dataset%d/quality1" % (finallist[setnr-1])
-#           else:
-#               dsetnq = "/dataset%d/quality1" % (finallist[setnr-1])
-#          print "dsetnq = ",dsetnq
-#      if dsetnq in fid.keys(): Took this out, wasn't doing its job!
-           grpq=fid[dsetnq]
-           qdata = grpq['data'].value
+#        This is introduced for those that does not have the latest baltrad qc package!
+#        New version of Baltrad QC puts in a qi_total for the total quality index and
+#        that should be the default, otherwise it is going the old route with collective 
+#        quality index in quality1
+           datasetid="/dataset%d/" % (finallist[setnr-1])
+           datasetgrp=fid[datasetid]
+           quality_fields=nr_quality(datasetgrp)
+           for q_nr in range(1,quality_fields+1):
+               dsetnqh = "/dataset%d/quality%d/how" % (finallist[setnr-1],q_nr)
+#              print 'dsetnqh =',dsetnqh
+               qhow=fid[dsetnqh]
+               if "qi_total" in qhow.attrs['task']:
+                   dsetnq = "/dataset%d/quality%d" % (finallist[setnr-1],q_nr)
+#                  print "found qi_total in qualityset ",q_nr
+                   break
+               else:
+                   dsetnq = "/dataset%d/quality1" % (finallist[setnr-1])
+#                  print "No qi_total found, using ",dsetnq
+#          print "Path to quality index ",dsetnq
+           dsetnq  = "/dataset%d/quality1" % (finallist[setnr-1])
+           grpqno  = "/dataset%d/quality1" % (setnr)  #Will always be quality1
+           grpqo   = fod.create_group(grpqno)
+           grpqow  = grpqno + '/what'
+           grpqoh  = grpqno + '/how'
+           grpq    = fid[dsetnq]
+           qdata   = grpq['data'].value
+           dsetnqw = dsetnq+"/what"
+           dsetnqh = dsetnq+"/how"
+           qwhat   = fid[dsetnqw]
+           qhow    = fid[dsetnqh]
+           copyattr(qwhat,grpqow,grpqo)
+           copyattr(qhow,grpqoh,grpqo)
+           qoffset = qwhat.attrs['offset']
+           qgain   = qwhat.attrs['gain']
+
+           dbzh_found=0
+           vrad_found=0
+           do_both= None
+           for j in range(nr_vars):
+              dsetnm = "/dataset%d/data%d" % ((finallist[setnr-1]), (j+1))
+              anm = dsetnm+'/what'
+              grp = fid[anm]
+              if (grp.attrs['quantity'] == 'DBZH'): dbzh_found=1 
+#              if ((grp.attrs['quantity'] == 'VRAD') and (filename[0:2]=='dk')):
+#                  # Readup unambigousvelocity from /how/unambiguousvelocity to NI
+#                  grpni=fid['/how']
+#                  NI=grpni.attrs['unambiguousvelocity']
+#                  alpha_vr=(NI/127.0)
+#                  beta_vr=((-128.0/127.0)*NI)
+#                  grp.attrs['gain']=alpha_vr
+#                  grp.attrs['offset']=beta_vr
+              quantity_name=grp.attrs['quantity']
+#              print 'quantity name = ',quantity_name[0:4]
+              if ((quantity_name[0:4] == 'VRAD') and ((float(grp.attrs['gain'])*127.0)>NI_min) and (dealiasing)): 
+#             if ((grp.attrs['quantity'] == 'VRAD') and ((float(grp.attrs['gain'])*127.0)>30.0) and (dealiasing)): 
+                  vrad_found=1 
+#                  print 'NI=',float(grp.attrs['gain'])*127.0
+           if ((dbzh_found==1) and (vrad_found==1)): do_both=True
 
            for j in range(nr_vars):
               dsetnm = "/dataset%d/data%d" % ((finallist[setnr-1]), (j+1))
               anm = dsetnm+'/what'
               grp = fid[anm]
-              if (grp.attrs['quantity'] == 'DBZH') or (grp.attrs['quantity'] == 'VRAD'):
+              quantity_name=grp.attrs['quantity']
+              if ((quantity_name[0:4] == 'DBZH') or ((quantity_name[0:4] == 'VRAD') and (do_both))):
+#             if (grp.attrs['quantity'] == 'DBZH') or ((grp.attrs['quantity'] == 'VRAD') and (do_both)):
                  varnr = varnr + 1
                  data   = np.zeros((int(nrays),int(nbins)))
                  pdata  = np.zeros((int(nraysp),int(nbinsp)))
@@ -682,26 +936,30 @@ def convert(filename,dummy):
 # And now for the data 
                  grpd=fid[dsetnm]
                  data = grpd['data'].value
+                 quantity_name=grp.attrs['quantity']
              # Reflectivity
-                 if (grp.attrs['quantity'] == 'DBZH'):
+                 if (quantity_name[0:4] == 'DBZH'):
+#                if (grp.attrs['quantity'] == 'DBZH'):
                      clearsky = clearsky_dbz
                      if (thinning == 1):
                          pdata,pqdata = createthin(data,qdata,gain,offset,nbins,nrays,nbinsp,nraysp,binfactor)
                      else:
-                         pdata,pqdata = createso(data,qdata,gain,offset,nbins,nrays,nbinsp,nraysp,binfactor,rayfactor,restorethresh,clearsky,rscale)            
+                         pdata,pqdata = createso(data,qdata,gain,offset,qgain,qoffset,nbins,nrays,nbinsp,nraysp,binfactor,rayfactor,restorethresh,clearsky,rscale,bias)            
              # Doppler Wind
-                 if (grp.attrs['quantity'] == 'VRAD'):
+                 if ((quantity_name[0:4] == 'VRAD') and (do_both)):
+#                if ((grp.attrs['quantity'] == 'VRAD') and (do_both)):
                      clearsky = offset
                      if (thinning == 1):
-                         pdata,dummydata = createthin_dow(data,qdata,nbins,nrays,nbinsp,nraysp,binfactor)
+                         pdata,dummydata = createthin_dow(data,qdata,qgain,qoffset,nbins,nrays,nbinsp,nraysp,binfactor)
                      else:
-                         pdata,dummydata = createso_dow(data,qdata,nbins,nrays,nbinsp,nraysp,binfactor,rayfactor,rscale)            
+                         pdata,dummydata = createso_dow(data,qdata,qgain,qoffset,nbins,nrays,nbinsp,nraysp,binfactor,rayfactor,restorethresh,rscale)            
 
                  dataname="/dataset%d/data%d" % ((setnr), (varnr))+'/data'
                  fod.create_dataset(dataname,data=np.int_(pdata),chunks=(int(nraysp),int(nbinsp)),compression='gzip',compression_opts=6)
 
            qualityname="/dataset%d/quality1" % ((setnr))+'/data'
            fod.create_dataset(qualityname,data=np.int_(pqdata),chunks=(int(nraysp),int(nbinsp)),compression='gzip',compression_opts=6)
+    fod.close() # buggfix added by mbs@dmi.dk    
 
 if __name__ == "__main__":
     freeze_support()
@@ -736,7 +994,10 @@ if __name__ == "__main__":
 #    newroot = str(sys.argv[2])
 #    proroot = str(sys.argv[3])
 
-    NUMBER_OF_PROCESSES = 10
+    nocpu=cpu_count()
+    NUMBER_OF_PROCESSES = nocpu
+    print 'Number of available threads: '
+    print nocpu
 #    sdate=sys.argv[1]
     YY=sdate[:4] 
     MM=sdate[4:6]
@@ -750,29 +1011,37 @@ if __name__ == "__main__":
     os.chdir(newroot)
     newrscale_store = newrscale
 
-#    fnames='*_' + str(datum) + '*.h5'
-    fnames='*_qcvol_' + YY + MM + DD + "T" + HH + MI + '*Z.h5'
-    print fnames
+    # Specify which countries to process, e.g. [sename, dkname, finame]
+    countries=[sename,dkname,finame,eename]
+    #countries=[sename]
+    fcountries=[]
+    ffiles=[]
+    for co in countries:
+        fcountries.extend( co )
+
+    for cnames in fcountries:
+        fnames=cnames + '_qcvol_pn129_*' + YY + MM + DD + "T" + HH + MI + '*Z*.h5'
+        ffiles.extend( glob.glob(fnames) )
+        length = len(glob.glob(fnames))
+        if (length == 0):
+            print 'Radar ' + cnames + ' does not exist for this date.'
+
+    print ffiles
     print newroot
     inumb=1
-    length = len(glob.glob(fnames))
-    if (length == 0):
-        print "No files to process for this date!!"
-        exit()
-    else:
-        TASKS = [(convert, (vfile,0)) for vfile in glob.glob(fnames)]
-        print TASKS
+    TASKS = [(convert, (vfile,0)) for vfile in ffiles]
+#    print TASKS
     # Create queues
-        task_queue = Queue()
+    task_queue = Queue()
     # Submit tasks
-        for task in TASKS:
-            task_queue.put(task)
+    for task in TASKS:
+        task_queue.put(task)
     # Start worker processes
-        for i in range(NUMBER_OF_PROCESSES):
-            Process(target=worker, args=(task_queue,)).start()
-        # Tell child processes to stop
-        for i in range(NUMBER_OF_PROCESSES):
-            task_queue.put('STOP')
+    for i in range(NUMBER_OF_PROCESSES):
+        Process(target=worker, args=(task_queue,)).start()
+    # Tell child processes to stop
+    for i in range(NUMBER_OF_PROCESSES):
+        task_queue.put('STOP')
 
 
 
@@ -788,5 +1057,5 @@ if __name__ == "__main__":
     print "------------------------------------------"
     print "The preprocessing time of ",len(glob.glob(fnames))," took : ",(end-start)
     print "Meaning a total of ",((end-start)/60.0)," min "
-#   print "Meaning a total of ",((end-start)/60.0)," min or ",((end-start)/(len(glob.glob(fnames))))," sec/file"
+#    print "Meaning a total of ",((end-start)/60.0)," min or ",((end-start)/(len(glob.glob(fnames))))," sec/file"
  

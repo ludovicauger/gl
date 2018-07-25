@@ -1,5 +1,5 @@
 SUBROUTINE any2any(infile,outfile)
- 
+
 
  !
  ! This subroutine can:
@@ -10,7 +10,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Output as GRIB, FA, lfi or single ascii grindpoint file
  ! and much more...
  !
- ! Ulf Andrae, 2004-2013, SMHI
+ ! Ulf Andrae, 2004-2017, SMHI
  !
 
  ! Modules
@@ -23,7 +23,7 @@ SUBROUTINE any2any(infile,outfile)
 #endif
  USE typez,     ONLY : geometry,grib_api_key,trans
 
- USE konstants, ONLY : refpres,degm,radi,gravit
+ USE konstants, ONLY : degm,gravit
 
  USE grib_api_list, ONLY : glist,lgribprint,lgribinfo,                  &
                            soft_check_key,lmakemean,                    &
@@ -34,7 +34,7 @@ SUBROUTINE any2any(infile,outfile)
 
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
                        interpolate,resample, is_a_field,demand_inside,  &
-                       gp_lat,gp_lon,lat_ind,lon_ind,int_print,         &
+                       gp_lat,gp_lon,int_print,                         &
                        set_interpol_misval
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
@@ -45,10 +45,9 @@ SUBROUTINE any2any(infile,outfile)
                               input_format,output_format,               &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
-                              write_gmt,ldemand_inside,lresample,       &
-                              rmisval,lcheck_misval
-
- USE konstants, ONLY : gconv,rd1
+                              ldemand_inside,lresample,                 &
+                              rmisval,lcheck_misval,modify_lakes,       &
+                              lclear_mem,lpgdfile
 
  USE output_control, ONLY : setup_output
 
@@ -147,7 +146,12 @@ SUBROUTINE any2any(infile,outfile)
 
  lwrap = .FALSE.
  CALL adjust_area(fid,outgeo,lwrap)
- CALL same_geo(ingeo,outgeo,geo_diff,rot_diff)
+ CALL same_geo(ingeo,outgeo,1.e-6_jprb,geo_diff,rot_diff)
+
+ IF ( output_format == 'MUSC' ) THEN
+   geo_diff=.FALSE.
+   rot_diff=.FALSE.
+ ENDIF
 
  !
  ! We cannot yet write to rotated Mercator in GRIB
@@ -175,22 +179,26 @@ SUBROUTINE any2any(infile,outfile)
  ! and finally write the result
  !
 
- has_surfex_winds = .FALSE. 
- DO j=1,nreadkey 
-   IF ( readkey(j)%faname(5:10) == 'ZON10M' .OR. & 
-        readkey(j)%faname(5:10) == 'MER10M' .OR. & 
-        readkey(j)%faname(1:6 ) == 'ZON10M' .OR. & 
-        readkey(j)%faname(1:6 ) == 'MER10M' ) THEN 
-        has_surfex_winds = .TRUE. 
-        EXIT 
-   ENDIF 
- ENDDO 
+ has_surfex_winds = .FALSE.
+ DO j=1,nreadkey
+   IF ( ( readkey(j)%faname(5:10) == 'ZON10M'   .OR.  &
+          readkey(j)%faname(5:10) == 'MER10M'   .OR.  &
+          readkey(j)%faname(1:6 ) == 'ZON10M'   .OR.  &
+          readkey(j)%faname(1:6 ) == 'MER10M' ) .AND. &
+          output_format /= 'MEMORY'           .AND. &
+          output_format /= 'MUSC'             .AND. &
+          output_format /= 'MUSC_FORCING_FA'  .AND. &
+          output_format /= 'LFI' ) THEN
+        has_surfex_winds = .TRUE.
+        EXIT
+   ENDIF
+ ENDDO
 
  low_mem = (                                          &
              ( linterp_field ) .AND.                  &
              ( .NOT. do_plev ) .AND.                  &
              ( npppkey == 0  ) .AND.                  &
-             ( TRIM(output_format) == 'GRIB' ) .AND.  &
+             ( TRIM(output_format(1:4)) == 'GRIB' ) .AND.  &
              ( .NOT. has_surfex_winds )               &
            )
 
@@ -297,9 +305,10 @@ SUBROUTINE any2any(infile,outfile)
  ! and interpolate or copy them
  !
 
- 
  j=1
  READ_LOOP : DO 
+
+    IF ( j > nreadkey ) EXIT READ_LOOP
 
     ! Copy key information
     inkey     = readkey(j)
@@ -321,12 +330,13 @@ SUBROUTINE any2any(infile,outfile)
                                 inkey,infldp)
 #ifdef ALADIN
     CASE('FA')
-       CALL fread(glist(fid)%unit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
-
-       IF (TRIM(inkey%faname) == 'SURFPRESSION' ) THEN
+       CALL fread(fid,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
+       SELECT CASE(inkey%faname)
+       CASE ('SURFPRESSION')
          IF ( MAXVAL(infld) < 100._jprb ) infld = EXP(infld)
-       ENDIF
-
+       CASE('KT273ISOT_ALTIT','KB273ISOT_ALTIT')
+         WHERE(infld < -999._JPRB ) infld = rmisval
+       END SELECT
     CASE('LFI')
        CALL lfiread(glist(fid)%unit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
        ! Set missing field indicator
@@ -403,7 +413,6 @@ SUBROUTINE any2any(infile,outfile)
              CALL interpolate(order,                  &
                 ingeo%nlon, ingeo%nlat, infld,        &
                outgeo%nlon,outgeo%nlat,allfld(:,:,jj))
-
           ENDIF
        ELSE
           allfld(:,:,jj) = infld
@@ -425,11 +434,12 @@ SUBROUTINE any2any(infile,outfile)
        ENDIF
 
        j = j + 1
-       IF ( j > nreadkey ) EXIT READ_LOOP
 
  ENDDO READ_LOOP
 
- IF ( low_mem ) THEN
+ IF (lclear_mem .AND. memid /=-1) CALL clear_grib_api_head(glist(memid),memid)
+
+ LOW_MEM_CHECK : IF ( low_mem ) THEN
 
     !
     ! Close files and clear memory
@@ -462,7 +472,7 @@ SUBROUTINE any2any(infile,outfile)
    
     RETURN
 
- ENDIF
+ ENDIF LOW_MEM_CHECK
 
  !
  ! Do not deallocate interpolation data yet 
@@ -476,15 +486,14 @@ SUBROUTINE any2any(infile,outfile)
  !
  CALL aclose(fid,input_format,'READ',iret)
 
-
 #ifdef ALADIN
 
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
  IF ( has_surfex_winds .AND. OUTPUT_FORMAT /= 'LFI' ) THEN
- CALL rotate_surfex_winds(nreadkey,npppkey, &
-                          outgeo,readkey,allfld)
+    CALL rotate_surfex_winds(nreadkey,npppkey, &
+                             outgeo,readkey,allfld)
 
     keep_rotate=.FALSE.
  ENDIF
@@ -494,7 +503,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Find corresponding u and v and rotate them 
  !
 
- IF (rot_diff .AND. keep_rotate ) THEN
+ IF (rot_diff .AND. keep_rotate .AND. .NOT. lpgdfile) THEN
 
     
     !
@@ -555,9 +564,9 @@ SUBROUTINE any2any(infile,outfile)
        IF ( readkey(j)%shortname == 'u' ) THEN
             u_ind = j
             DO jj=1,nreadkey
-               IF ( readkey(jj)%shortname == 'v'             .AND.  &
-                    readkey(jj)%levtype == readkey(j)%levtype .AND.  &
-                    readkey(jj)%level == readkey(j)%level       ) THEN
+               IF ( readkey(jj)%shortname == 'v'                .AND. &
+                    readkey(jj)%levtype   == readkey(j)%levtype .AND. &
+                    readkey(jj)%level     == readkey(j)%level        ) THEN
 
                     v_ind = jj
                     uv_rot_cnt = uv_rot_cnt + 1
@@ -573,9 +582,9 @@ SUBROUTINE any2any(infile,outfile)
           IF ( readkey(j)%shortname == 'v' ) THEN
             v_ind = j
             DO jj=1,nreadkey
-               IF ( readkey(jj)%shortname == 'u'             .AND.  &
-                    readkey(jj)%levtype == readkey(j)%levtype .AND.  &
-                    readkey(jj)%level == readkey(j)%level       ) THEN
+               IF ( readkey(jj)%shortname == 'u'                .AND. &
+                    readkey(jj)%levtype   == readkey(j)%levtype .AND. &
+                    readkey(jj)%level     == readkey(j)%level        ) THEN
                     u_ind = jj
                     uv_rot_cnt = uv_rot_cnt + 1
                     uv_rot_lll(uv_rot_cnt) = readkey(jj)%level
@@ -618,7 +627,6 @@ SUBROUTINE any2any(infile,outfile)
     DEALLOCATE(uout,vout,uv_rot_lll,uv_rot_ttt)
 
  ENDIF
-
 
  !        
  ! Calculate derived quantities
@@ -684,10 +692,10 @@ SUBROUTINE any2any(infile,outfile)
     CASE('GRIB','GRIB1')
 
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.grib'
-       CALL  output_2_grib(inkey,         &
-                           nreadkey,      &
-                           outfile,       &
-                           allfld)
+       CALL  output_2_grib1(inkey,         &
+                            nreadkey,      &
+                            outfile,       &
+                            allfld)
  
     CASE('GRIB2')
 
@@ -727,6 +735,7 @@ SUBROUTINE any2any(infile,outfile)
                           nreadkey,     &
                           outfile,      &
                           allfld)
+
     CASE('MUSC_FORCING_LFI')
        outgeo%gridtype   = '#'
        outgeo%latc       = gplat(1)
@@ -798,7 +807,6 @@ SUBROUTINE any2any(infile,outfile)
 #endif
 #ifdef USE_NETCDF
     CASE('NETCDF')
-       write(6,*)'Before output2netcdf DEBUG'
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.nc'
        CALL output_2_netcdf(inkey,    &
                             nreadkey, &
@@ -815,9 +823,14 @@ SUBROUTINE any2any(infile,outfile)
          inkey%faname='ZS'
          CALL soft_check_key_name(inkey,readkey,nreadkey)
          allfld(:,:,inkey%pos) = glist(memid)%fld(:,:,1)/gravit
+
+         ! Convert Vänern/Vättern to open sea
+         IF ( modify_lakes ) &
+         CALL modify_sea2lake(nreadkey,outgeo,readkey(1:nreadkey),allfld) 
+
        ENDIF
 
-       CALL output_2_memory(fid,allfld,nreadkey,outgeo)
+       CALL output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
 
     CASE DEFAULT
 
@@ -834,7 +847,7 @@ SUBROUTINE any2any(infile,outfile)
 
  CALL clear_interpol
  IF (rot_diff) CALL clear_rotation
- IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
+ IF ( ALLOCATED(ltmp))   DEALLOCATE(ltmp)
  IF ( ALLOCATED(infld))  DEALLOCATE(infld)
  IF ( ALLOCATED(allfld)) DEALLOCATE(allfld)
  IF ( ALLOCATED(rp_lat)) DEALLOCATE(rp_lat,rp_lon)
@@ -843,11 +856,10 @@ SUBROUTINE any2any(infile,outfile)
  ! Cleanup
 #ifdef ALADIN
  CALL clear_cadre
-! CALL clear_falfi
  CALL clear_spectral
 #endif
  CALL clear_output
- CALL clear_grib_api_head(glist(fid))
+ CALL clear_grib_api_head(glist(fid),fid)
    
  RETURN
 

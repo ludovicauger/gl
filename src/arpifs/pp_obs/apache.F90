@@ -103,6 +103,7 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !      K. Yessad (Dec 2011): use GPHPRE.
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
+!      M. Derkova : 14-04-2016 : fix FP inconsistency for RH (after UAndrae)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB

@@ -21,7 +21,7 @@ SUBROUTINE aclose(fid,file_format,oper,ierr)
     SELECT CASE(TRIM(file_format))
  
     CASE('MEMORY')
-    CASE('GRIB')
+    CASE('GRIB','GRIB1','GRIB2')
         CALL grib_close_file(glist(fid)%unit,ierr)
 #ifdef ALADIN
     CASE('FA')
@@ -37,7 +37,7 @@ SUBROUTINE aclose(fid,file_format,oper,ierr)
     SELECT CASE(TRIM(file_format))
  
     CASE('MEMORY')
-    CASE('GRIB')
+    CASE('GRIB','GRIB1','GRIB2')
        CALL grib_close_file(glist(fid)%unit,ierr)
        CALL grib_index_release(glist(fid)%idx)
 #ifdef ALADIN
