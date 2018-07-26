@@ -560,7 +560,6 @@ export HM_SAT_CONST=${HM_SAT_CONST-$HM_LIB/const/sat_const}
 export LSTATIC_BIAS=F           # Switch for bias correction or not, (T|F)
 export LVARBC_GNSS=T            # Switch for GNSS varbc 
 #
-# Note: LETKF cannot apply VARBC. When possible apply STATICBC!
 #---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------
