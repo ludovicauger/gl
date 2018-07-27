@@ -28,7 +28,9 @@ FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO)
 FCFREE=-ffree-line-length-none
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
+
 AUTODBLSFX=$(AUTODBL)
+SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 
 LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
