@@ -63,9 +63,13 @@ ENDIF
 ! WRITE(*,*) "XPATCH(:,:):            ", XPATCH(:,:)
 ZSWEGP(:) = TSNOW%WSNOW(:,NLAYER,1)
 
-WHERE (TSNOW%WSNOW(:,NLAYER,2)/=XUNDEF)
-   ZSWEGP(:) = SUM(TSNOW%WSNOW(:,NLAYER,:)*XPATCH(:,:), DIM=2) 
-ENDWHERE
+IF ( NPATCH == 2 ) THEN
+  WHERE (TSNOW%WSNOW(:,NLAYER,2)/=XUNDEF)
+     ZSWEGP(:) = SUM(TSNOW%WSNOW(:,NLAYER,:)*XPATCH(:,:), DIM=2)
+  ENDWHERE
+ELSEIF ( NPATCH > 2 ) THEN
+  CALL ABOR1_SFX("Grid point guess of SWE not implemented for more than 2 patches")
+ENDIF
 
 ! Loop patches
 DO JPATCH=1,NPATCH
