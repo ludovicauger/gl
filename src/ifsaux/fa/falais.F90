@@ -175,7 +175,7 @@ INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
 CHARACTER (LEN=*)      CDNOMA                                 ! IN   
 INTEGER (KIND=JPLIKM)  KLONGD                                 ! IN   
-REAL (KIND=JPLIKB)     KDONNE     (KLONGD)                    ! IN   
+INTEGER (KIND=JPLIKB)  KDONNE     (KLONGD)                    ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
