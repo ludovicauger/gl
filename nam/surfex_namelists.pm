@@ -124,25 +124,19 @@
 ###########################################################
 
 %sice_prep=(
- NAM_SEAFLUXn=>{
-    LSIC_FROM_FILE         =>'.TRUE.,',
-    NICE_LAYER             =>'4,',
- },
  NAM_PREP_SEAFLUX=>{
-    CFILE_SIC           =>'"INFILE",',
-    CTYPE_SIC           =>'"GRIB  "',
+    CSEAICE_SCHEME      => '"SICE",',
+#    CFILE_SIC           => '"INFILE",',
+#    CTYPE_SIC           => '"GRIB  "',
  },
- NAM_SIMPLE_ICE=>{
-    XICE_THICKNESS      =>'.75,',
-    LICE_HAS_SNOW       =>'.FALSE.,',
-    CICE_SNOW           =>'"S-D",',
-    NICE_SNOW_NLAYERS   =>'4,',
-    XICE_SNOW_HEIGHT    =>'.3,',
-    LSIC_DRIVEN_THICKNESS=>'.FALSE.',
-    XSIC_DRIVEN_MAX_THICKNESS=>'1.',
+ NAM_SEAICE_SICE=>{
+    LICE_MASS_BALANCE   => '.TRUE.,',
+    LICE_HAS_SNOW       => '.FALSE.,',
+    XOCEAN_HEAT_FLUX    => '2.,',
  },
- NAM_PREP_SIMPLE_ICE=>{
-    LINIT_FROM_SST => '.TRUE.,',
+ NAM_PREP_SEAICE_SICE=>{
+    XICE_THICKNESS      => '.75,',
+    NUM_LAYERS          => '4,'
  },
 );
 
@@ -214,19 +208,14 @@
 ###########################################################
 
 %sice_forecast=(
- NAM_SEAFLUXn=>{
-    LHANDLE_SIC            =>'.TRUE.,',
-    LSIC_FROM_FILE         =>'.TRUE.,',
-    NICE_LAYER             =>'4,',
+ NAM_SEAICE_SICE=>{
+    LICE_MASS_BALANCE   => '.TRUE.,',
+    LICE_HAS_SNOW       => '.FALSE.,',
+    XOCEAN_HEAT_FLUX    => '2.,',
  },
- NAM_SIMPLE_ICE=>{
-    XICE_THICKNESS            => '.75,',
-    LICE_HAS_SNOW             => '.FALSE.,',
-    CICE_SNOW                 => '"S-D",',
-    NICE_SNOW_NLAYERS         => '4,',
-    XICE_SNOW_HEIGHT          => '.3,',
-    LSIC_DRIVEN_THICKNESS     => '.FALSE.',
-    XSIC_DRIVEN_MAX_THICKNESS => '1.',
+ NAM_PREP_SEAICE_SICE=>{
+    XICE_THICKNESS      => '.75,',
+    NUM_LAYERS          => '4,'
  },
  NAM_DIAG_SURFn=>{
    LCOEF             => '.TRUE.,',
@@ -303,23 +292,15 @@
 #     ASSIMILATION SETTINGS                                                          #
 ######################################################################################
 %sice_assim=(
- NAM_SEAFLUXn=>{
-    LHANDLE_SIC            =>'.TRUE.,',
-    LSIC_FROM_FILE         =>'.TRUE.,',
-    CSEA_ICE               =>'"SICE",',
-    NICE_LAYER             =>'4,',
-    LMISSING_ICE_VARIABLES =>'.FALSE.,',
+ NAM_SEAICE_SICE=>{
+    LICE_MASS_BALANCE   => '.TRUE.,',
+    LICE_HAS_SNOW       => '.FALSE.,',
+    XOCEAN_HEAT_FLUX    => '2.,',
  },
- NAM_SIMPLE_ICE=>{
-   LICE_HAS_SNOW       =>'.FALSE.,',
-   XICE_THICKNESS      =>'.75,',
-   CICE_SNOW           =>'"S-D",',
-   NICE_SNOW_NLAYERS   =>'4,',
-   XICE_SNOW_HEIGHT    =>'.3,',
-   LSIC_DRIVEN_THICKNESS      =>'.FALSE.',
-   XSIC_DRIVEN_MAX_THICKNESS  =>'1.',
- 
-},
+ NAM_PREP_SEAICE_SICE=>{
+    XICE_THICKNESS      => '.75,',
+    NUM_LAYERS          => '4,'
+ },
  NAM_PREP_SEAFLUX=>{
     LSEA_SBL           => '.FALSE.',
  },

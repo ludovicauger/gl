@@ -2007,6 +2007,8 @@ i = i + 1
 trans_tab( i ) = trans('SST      ',' ',' ',1,001,011,000,102,0,'SST','')
 i = i + 1
 trans_tab( i ) = trans('SIC      ',' ',' ',1,001,091,000,102,0,'Sea ice fraction','')
+i = i + 1
+trans_tab( i ) = trans('ICE_THK  ',' ',' ',1,001,092,000,102,0,'Sea ice thickness',hgt)
 
 !
 ! More SURFEX
