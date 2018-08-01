@@ -82,7 +82,7 @@ subset_loop: do while (b2o_next_subset(handle))
   hdr(iobs,i_numlev) = n_levels
   hdr(iobs,i_sensor) = b2o_get_real(handle, 002019)
 
-  number_of_ak_levels = b2o_get_real(handle, 015043)
+  number_of_ak_levels = b2o_get_int(handle, 015043)
 
   if (number_of_ak_levels .gt. MAX_AK_LEVELS) then
      write(s_ak_levels, "(i2.2)") number_of_ak_levels

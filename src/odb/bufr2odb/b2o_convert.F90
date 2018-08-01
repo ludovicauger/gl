@@ -56,7 +56,10 @@ subroutine b2o_convert_proc(handle, status)
 
     status = B2O_SUCCESS
 
-#ifdef WMONUMB ! or pseudo
+#ifdef WMONUMB 
+!
+! or pseudo
+!
     bufrtype = handle%ksec1(6)
     subtype1 = handle%subtype
     subtype2 = handle%ksec1(17)
