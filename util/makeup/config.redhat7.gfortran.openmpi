@@ -1,6 +1,6 @@
-# File: config.centos6.gfortran.openmpi
+# File: config.redhat7.gfortran.openmpi
 #
-# Redhat 7 Linux with GNU compilers with openmpi
+# Redhat 7 Linux with default GNU compilers with openmpi
 #
 #
 
@@ -82,3 +82,12 @@ BUFR_FCFLAGS=-DREAL_BIGGER_THAN_INTEGER $(AUTODBL) $(BYTESWAPIO) -DUSE_NO_POINTE
 BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\" -Dlinux -DFOPEN64
 
 AUXSOURCES=sources.linux
+
+# Less picky compilation
+# src
+bufr_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+bufr_obs_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+bufr_screen_synop_rain_gauges.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+spg.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+# util
+do_stat.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))

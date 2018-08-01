@@ -1,6 +1,7 @@
-# File: config.centos6.gfortran.openmpi
+# File: config.redhat7.gfortran-dev.openmpi
 #
-# Redhat 7 Linux with GNU compilers with openmpi
+# Redhat 7 Linux with devtoolset GNU compilers
+# Open MPI, GRIB-API, netCDF, HDF5, LAPACK compiled from source
 #
 #
 
@@ -38,7 +39,11 @@ LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
 # Assumes OpenMPI
-MPIDIR=/usr/lib64/openmpi
+MPIDIR=$(MPI_HOME)
+
+# LAPACK/BLAS
+LAPACK_LIB     := -L$(LAPACK)/lib64 -llapack
+BLAS_LIB     := -L$(LAPACK)/lib64 -lblas
 
 # GRIB_API
 GRIBAPI_INCLUDE := -I$(GRIBAPI)/include
@@ -57,13 +62,12 @@ SQLITE_LIB     := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/s
 SQLITE_INC     := -I$(ROOT)/../util/sqlite3/flibs/
 BUILD_SQLITE3=yes
 
-#INCLDIRS=-I/usr/lib64/gfortran/modules/ $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC) $(GRIB_API_INCLUDE)
 INCLDIRS=$(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC) $(GRIB_API_INCLUDE)
 
 # External modules ( grib_api,netcdf), here we use the internal grib_api
 EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1,grib_api
 
-SYSLIBS=-llapack -lblas $(GRIBAPI_LIB) $(NETCDF_LIB) $(HDF5_LIB) $(SQLITE_LIB) -lz -ldl -lm
+SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(GRIBAPI_LIB) $(NETCDF_LIB) $(HDF5_LIB) $(SQLITE_LIB) -lz -ldl -lm
 
 RANLIB=ranlib
 
@@ -129,10 +133,10 @@ epak3w.o:  FCFLAGS := $(subst -fbounds-check ,,$(FCFLAGS))
 elarmes.o:  FCFLAGS := $(subst -fbounds-check ,,$(FCFLAGS))
 
 # Less picky compilation
-bufr_filter.o:  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
-bufr_obs_filter.o:  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
-bufr_screen_synop_rain_gauges.o :  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
-do_stat.o :  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
-facilo.o :  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
-fareor.o :  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
-spg.o :  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
+# src
+bufr_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+bufr_obs_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+bufr_screen_synop_rain_gauges.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+spg.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+# util
+do_stat.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
