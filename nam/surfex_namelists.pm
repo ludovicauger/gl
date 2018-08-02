@@ -336,6 +336,7 @@
    LECSST              => 'LECSST,',
    LAROME              => 'LAROME,',
    NPRINTLEV           => '1,',
+   LRELCLIMSNOW        => '.FALSE.,',
  },
  NAM_DIAG_SURFn=>{
    N2M                 => '2,',
