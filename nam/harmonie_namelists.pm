@@ -754,9 +754,6 @@
   'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
   'TFP_V%CLNAME' => '\'WIND.V.PHYS\',',
  },
- NAMPARAR=>{
-  'NSWB_MNH' => '1,',
- },
  NAMARPHY=>{
   'CCOUPLING' => '\'V\',',
  },
@@ -968,6 +965,9 @@
  NAMOPH=>{
   'LINC' => 'LLINC,',
  },
+ NAMPARAR=>{
+  'NSWB_MNH' => '1,',
+ },
  NAMPHY=>{
   'CGMIXLEN' => '\'AY\',',
   'L3MT' => '.TRUE.,',
@@ -980,6 +980,7 @@
   'LARPMPS' => '.FALSE.,',
   'LCDDPRO' => '.TRUE.,',
   'LCLSATUR' => '.TRUE.,',
+  'LCOMOD' => '.FALSE.,',
   'LCONDWT' => '.TRUE.,',
   'LCVGQM' => '.TRUE.,',
   'LCVPPKF' => '.FALSE.,',
@@ -1032,7 +1033,6 @@
   'BEDIFV' => '0.1,',
   'EDD' => '1.,',
   'GCISMIN' => '5.5E-04,',
-  'GCOMOD' => '0.,',
   'GCVACHI' => '20.,',
   'GCVALFA' => '4.5E-05,',
   'GCVNU' => '1.E-05,',
