@@ -363,9 +363,6 @@ IF (NRANK==NPIO) THEN
 #endif
   !
 
-  write(*,*) "TRYGVE: I'm in MODE_WRITE_SURF_FA:WRITE_SURFX1_FA"
-  stop 2
-
   IF(LFANOCOMPACT)THEN
     CALL FAVEUR(KRESP,NUNIT_FA,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
     ! -- Pour ecrire sans compactage
