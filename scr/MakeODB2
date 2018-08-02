@@ -6,7 +6,7 @@
 
 . header.sh
 #
-set -x
+#DEBUG set -x
 #
 # $1: ANTYPE
 # $2: DBTYPE
