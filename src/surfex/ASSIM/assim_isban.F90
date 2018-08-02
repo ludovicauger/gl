@@ -116,17 +116,13 @@ END IF
 !
 ZSWE = PSWE
 !
-! General snow update
-IF ( CASSIM_ISBA /= 'OI   ' ) THEN
-  !
-  ! Snow analysis/update
-  IF (LAESNM) THEN
-    IF (NRANK==NPIO) WRITE(*,*) 'UPDATE SNOW FROM ANALYSED VALUES'
-    CALL ASSIM_ISBA_UPDATE_SNOW(IM%O, IM%NP, IM%NPE, HPROGRAM, KI, &
-                                ZSWE, ZSWE_ORIG, .TRUE., .TRUE., HTEST)
-  ELSE
-    IF (NRANK==NPIO) WRITE(*,*) 'SNOW IS NOT UPDATED FROM ANALYSED VALUES'
-  ENDIF
+! Snow analysis/update
+IF (LAESNM) THEN
+  IF (NRANK==NPIO) WRITE(*,*) 'UPDATE SNOW FROM ANALYSED VALUES'
+  CALL ASSIM_ISBA_UPDATE_SNOW(IM%O, IM%NP, IM%NPE, HPROGRAM, KI, &
+                              ZSWE, HTEST)
+ELSE
+  IF (NRANK==NPIO) WRITE(*,*) 'SNOW IS NOT UPDATED FROM ANALYSED VALUES'
 ENDIF
 !
 ! Soil assimilation
@@ -141,15 +137,6 @@ ELSEIF ( CASSIM_ISBA == 'ENKF ') THEN
   !  
 ELSEIF ( CASSIM_ISBA == 'OI   ' ) THEN
   !
-  ! Snow analysis/update. Store the original field in the surfex file
-  IF (LAESNM) THEN
-    IF (NRANK==NPIO) WRITE(*,*) 'UPDATE SNOW FROM ANALYSED VALUES'
-    CALL ASSIM_ISBA_UPDATE_SNOW(IM%O, IM%NP, IM%NPE, HPROGRAM, KI, &
-                                ZSWE, ZSWE_ORIG, .TRUE., .FALSE., HTEST)
-  ELSE
-    IF (NRANK==NPIO) WRITE(*,*) 'SNOW IS NOT UPDATED FROM ANALYSED VALUES'
-  ENDIF
-  !
   ! Run OI for soil
   CALL ASSIM_NATURE_ISBA_OI(IM%O, IM%S, IM%K, IM%NP, IM%NPE, HPROGRAM, KI, &
                             PCON_RAIN, PSTRAT_RAIN, PCON_SNOW, PSTRAT_SNOW,&
@@ -157,15 +144,6 @@ ELSEIF ( CASSIM_ISBA == 'OI   ' ) THEN
                             PSWEC,     PTSC,        PUCLS,     PVCLS,      &
                             PTS,       PT2M,        PHU2M,     ZSWE,       &
                             HTEST,     OD_MASKEXT,  PLON_IN,   PLAT_IN )
-  !
-  ! Snow analysis/update (changed in oi_cacsts). Get the full increment
-  IF (LAESNM) THEN
-    IF (NRANK==NPIO) WRITE(*,*) 'UPDATE SNOW FROM ANALYSED OI_CACSTS VALUES'
-    CALL ASSIM_ISBA_UPDATE_SNOW(IM%O, IM%NP, IM%NPE, HPROGRAM, KI, &
-                                ZSWE, ZSWE_ORIG, .FALSE., .TRUE., HTEST)
-  ELSE
-    IF (NRANK==NPIO) WRITE(*,*) 'SNOW IS NOT UPDATED FROM ANALYSED OI_CACSTS VALUES'
-  ENDIF
   !
 ELSE
   CALL ABOR1_SFX(CASSIM_ISBA//' is not a defined scheme for ASSIM_ISBA_N')

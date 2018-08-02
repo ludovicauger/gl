@@ -85,7 +85,12 @@ IF (HTEST/='OK') THEN
 END IF
 
 IF (NRANK==NPIO) WRITE(*,*) 'UPDATING LST FOR INLAND_WATER: ',TRIM(U%CWATER)
-IF (U%CWATER=="NONE") THEN
+IF (U%CWATER=="NONE" .OR. U%CWATER=="FLAKE") THEN
+
+  ! DA in vertical for lakes should be called from here.
+  ! At the moment, do nothing: FLake runs freely
+  IF(U%CWATER=='FLAKE ' .AND. NRANK==NPIO) WRITE(*,*) 'NO UPDATE: FLAKE RUNS FREELY'
+        
   IF (LHOOK) CALL DR_HOOK('ASSIM_INLAND_WATER_N',1,ZHOOK_HANDLE)
   RETURN
 ENDIF

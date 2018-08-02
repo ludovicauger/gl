@@ -449,11 +449,12 @@ DO JROF = 1,KNBPT
     ENDIF
     PWP(JROF) = (1.0-ZCLIMCA)*PWP(JROF) + ZCLIMCA*ZWPC
 
-! call back of Sn with a possible correction for melting
-!
-    ZSNA  = (1.0-XRCLIMCA)*PSNS(JROF) + XRCLIMCA*ZSNC
-    ZMSN  = MAX(0.0, XRSNSA/21600.*ZECHGU*(PTCLS(JROF)-XTT))**XRSNSB
-    PSNS(JROF) = MAX (ZSNA-ZMSN,0.0)
+    ! Relaxation for snow
+    IF ( LRELCLIMSNOW ) THEN
+      ZSNA  = (1.0-XRCLIMCA)*PSNS(JROF) + XRCLIMCA*ZSNC
+      ZMSN  = MAX(0.0, XRSNSA/21600.*ZECHGU*(PTCLS(JROF)-XTT))**XRSNSB
+      PSNS(JROF) = MAX (ZSNA-ZMSN,0.0)
+    ENDIF
 
     IF (LFGEL) THEN
       ZMSN = MAX(0.0, XRWPIA/21600. * ZECHGU*(PTCLS(JROF)-XTT))**XRWPIB
@@ -470,21 +471,6 @@ DO JROF = 1,KNBPT
 !   PWP(JROF) = XUNDEF
 !   PTL(JROF) = 0.0
   ENDIF
-
-!*   2.6  Update of surface constants on sea, functions of ice field
-
-  IF ( PITM(JROF) <= 0.5 ) THEN
-    IF ( PTS(JROF) <= XTMERGL ) THEN
-      PALBF (JROF) = XSALBB
-      PEMISF(JROF) = XSEMIB
-      PZ0F  (JROF) = XSZZ0B*XG
-      PZ0H  (JROF) = XRZHZ0G * XSZZ0B*XG
-    ELSE
-      PALBF (JROF) = XSALBM
-      PEMISF(JROF) = XSEMIM
-    ENDIF
-  ENDIF
-
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',1,ZHOOK_HANDLE)

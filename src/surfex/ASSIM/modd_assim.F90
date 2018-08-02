@@ -64,6 +64,7 @@ IMPLICIT NONE
  LOGICAL                               :: LBFIXED    
  LOGICAL                               :: LOBSHEADER
  LOGICAL                               :: LOBSNAT
+ LOGICAL                               :: LRELCLIMSNOW         ! Relaxation to climatological snow 
 
  INTEGER, PARAMETER                    :: NOBSMAX = 5          ! Maximum number of observations
  INTEGER, PARAMETER                    :: NVARMAX = 9          ! Maximum number of control variables
