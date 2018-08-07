@@ -13,7 +13,7 @@ MOD=mod
 #FOPT=-O0 -fbacktrace -fno-second-underscore -Wall -pedantic-errors -pedantic -finit-integer=-666 -finit-real=nan -finit-logical=false
 FOPT=-O2 -fbacktrace -fno-second-underscore -finit-integer=-666 -finit-real=nan -finit-logical=false -fno-range-check
 
-COPT=-O2 -rdynamic
+COPT=-O0 -rdynamic
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
@@ -38,28 +38,32 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 # Assumes OpenMPI
 MPIDIR=/usr/lib64/openmpi
 
+# LAPACK/BLAS
+LAPACK_LIB      := -L/usr/lib64 -llapack
+BLAS_LIB        := -L/usr/lib64 -lblas
+
 # GRIB_API
-GRIB_API_INCLUDE=-I${GRIB_API}/include
-GRIB_API_LIB=-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api
+GRIBAPI_INCLUDE := -I$(GRIBAPI)/include
+GRIBAPI_LIB     := -L$(GRIBAPI)/lib -lgrib_api_f90 -lgrib_api
 
-# NETCDF
-NETCDF_INCLUDE=-I/usr/include/
-NETCDF_LIB=-lnetcdff -lnetcdf
+# NETCDF (nc-config --flibs)
+NETCDF_INCLUDE  := -I/usr/include
+NETCDF_LIB      := -lnetcdff -lnetcdf
 
-#HDF
-HDF_INCLUDE := -I/usr/include
-HDFLIBS     := -lhdf5_fortran -lhdf5
+#HDF5 (h5fc -show)
+HDF5_INCLUDE    := -I/usr/include
+HDF5_LIB        := -lhdf5_fortran -lhdf5
 
 # SQLITE3
-SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
+SQLITE_LIB      := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_INC      := -I$(ROOT)/../util/sqlite3/flibs/
 
-INCLDIRS=-I/usr/lib64/gfortran/modules/ $(NETCDF_INCLUDE) $(HDF_INCLUDE) $(SQLITE_INC) $(GRIB_API_INCLUDE)
+INCLDIRS=-I/usr/lib64/gfortran/modules/ $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC) $(GRIB_API_INCLUDE)
 
 # External modules ( grib_api,netcdf), here we use the internal grib_api
 EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1,grib_api
 
-SYSLIBS=-llapack -lblas $(GRIB_API_LIB) $(NETCDF_LIB) $(HDFLIBS) $(SQLITE_LIB) -lz -ldl -lm
+SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(GRIBAPI_LIB) $(NETCDF_LIB) $(HDF5_LIB) $(SQLITE_LIB) -lz -ldl -lm
 
 RANLIB=ranlib
 

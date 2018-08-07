@@ -38,7 +38,7 @@ module purge
 
 # Load OpenMPI module
 module load mpi/openmpi-x86_64
-module load grib_api/gnu/1.16.0
+module load grib_api/gnu-4.8.5/1.27.0
 
 # Check modules
 module list
@@ -47,12 +47,12 @@ module list
 # BUFR
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/  # directory with BUFR tables
 
-# GRIB_API
-export GRIB_API=/opt/metapp/grib_api/1.16.0/gnu
-export GRIB_TEMPLATES_PATH=$GRIB_API/share/grib_api/samples
-export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
-#export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
-export GRIB_DEFINITION_PATH=$GRIB_API/share/grib_api/definitions
+# GRIB-API
+export GRIBAPI=/opt/metapp/grib_api/1.27.0/gnu/4.8.5
+export GRIB_TEMPLATES_PATH=$GRIBAPI/share/grib_api/samples
+export GRIB_SAMPLES_PATH=$GRIBAPI/share/grib_api/samples
+#export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIBAPI/share/grib_api/definitions
+export GRIB_DEFINITION_PATH=$GRIBAPI/share/grib_api/definitions
 
 # Climate data location
 export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
@@ -86,12 +86,9 @@ export GMKFILE=GFORTRAN.LINUX-MPI
 export GMKTMP=/tmp
 export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
 
-
-
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
 export PERLTKDIR=
-
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'

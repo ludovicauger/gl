@@ -34,7 +34,6 @@ AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
 AUTODBLSFX=$(AUTODBL)
 SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 
-
 LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
 
@@ -42,24 +41,24 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 MPIDIR=$(MPI_HOME)
 
 # LAPACK/BLAS
-LAPACK_LIB     := -L$(LAPACK)/lib64 -llapack
-BLAS_LIB     := -L$(LAPACK)/lib64 -lblas
+LAPACK_LIB      := -L$(LAPACK)/lib64 -llapack
+BLAS_LIB        := -L$(LAPACK)/lib64 -lblas
 
 # GRIB_API
 GRIBAPI_INCLUDE := -I$(GRIBAPI)/include
 GRIBAPI_LIB     := -L$(GRIBAPI)/lib -lgrib_api_f90 -lgrib_api
 
-# NETCDF
-NETCDF_INCLUDE :=-I$(NETCDF)/include
-NETCDF_LIB     :=-L$(NETCDF)/lib -lnetcdff -lnetcdf
+# NETCDF (nc-config --flibs)
+NETCDF_INCLUDE  :=-I$(NETCDF)/include
+NETCDF_LIB      :=-L$(NETCDF)/lib -lnetcdff -lnetcdf
 
-#HDF5
-HDF5_INCLUDE   := -I$(HDF5)/include
-HDF5_LIB       := -L$(HDF5)/lib -lhdf5_fortran -lhdf5
+#HDF5 (h5fc -show)
+HDF5_INCLUDE    := -I$(HDF5)/include
+HDF5_LIB        := -I$(HDF5_INCLUDE) -L$(HDF5)/lib $(HDF5)/lib/libhdf5hl_fortran.a $(HDF5)/lib/libhdf5_hl.a $(HDF5)/lib/libhdf5_fortran.a $(HDF5)/lib/libhdf5.a
 
 # SQLITE3
-SQLITE_LIB     := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
-SQLITE_INC     := -I$(ROOT)/../util/sqlite3/flibs/
+SQLITE_LIB      := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
+SQLITE_INC      := -I$(ROOT)/../util/sqlite3/flibs/
 BUILD_SQLITE3=yes
 
 INCLDIRS=$(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC) $(GRIB_API_INCLUDE)
@@ -134,9 +133,9 @@ elarmes.o:  FCFLAGS := $(subst -fbounds-check ,,$(FCFLAGS))
 
 # Less picky compilation
 # src
-bufr_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
-bufr_obs_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
-bufr_screen_synop_rain_gauges.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
-spg.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+bufr_filter.o:  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
+bufr_obs_filter.o:  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
+bufr_screen_synop_rain_gauges.o :  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
+spg.o :  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))
 # util
-do_stat.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+do_stat.o :  FCFLAGS := $(subst -Wall -pedantic,,$(FCFLAGS))

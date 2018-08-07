@@ -70,6 +70,8 @@ sub get_job
 
    # Job specific changes
 
+   $job_list{'Makeup'}{'ZNPROC'}   = 'export NPROC=16';
+
    $job_list{'Climate'}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=1' ;
    for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
                'Bator_sevb','Bator_amsua','Bator_amsub',

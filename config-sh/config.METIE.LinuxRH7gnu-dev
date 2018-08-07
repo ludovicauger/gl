@@ -39,8 +39,8 @@ echo "Compiler version:\n    gfortran ${CMPVER}"
 module purge
 
 # Load OpenMPI module
-module load mpi/openmpi-x86_64
 
+module load openmpi/gnu-${CMPVER}/3.1.1
 module load grib_api/gnu-${CMPVER}/1.27.0
 module load netcdf/gnu-${CMPVER}/4.1.2
 module load hdf5/gnu-${CMPVER}/1.10.2
@@ -57,7 +57,7 @@ export GRIBAPI=/opt/metapp/grib_api/1.27.0/gnu/${CMPVER}
 
 export GRIB_TEMPLATES_PATH=$GRIBAPI/share/grib_api/samples
 export GRIB_SAMPLES_PATH=$GRIBAPI/share/grib_api/samples
-#export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
+#export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIBAPI/share/grib_api/definitions
 export GRIB_DEFINITION_PATH=$GRIBAPI/share/grib_api/definitions
 
 # NetCDF
@@ -98,12 +98,9 @@ export GMKFILE=GFORTRAN.LINUX-MPI
 export GMKTMP=/tmp
 export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
 
-
-
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl
 export PERLTKDIR=
-
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'
