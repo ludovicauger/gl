@@ -110,7 +110,7 @@ $nnode_fc = ceil( ($nprocx*$nprocy + $nproc_io) / $tpn_fc);
 if ( $is_production ) {
   $nnode_min = 8;
 }else{
-  $nnode_min = 4;
+  $nnode_min = 8;
 }
 $npools = $nnode_min*$ntasks;
 
