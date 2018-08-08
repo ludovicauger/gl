@@ -576,4 +576,4 @@ export VARBC_COLD_START=yes # yes|no
 export BASETIME=$DTG
 
 # Set path to create_ioassign
-export PATH=$HM_LIB/src/odb/scripts:$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local/odb/scripts:$PATH
+export PATH=$HM_LIB/src/odb/scripts:$BINDIR:$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local/odb/scripts:$PATH
