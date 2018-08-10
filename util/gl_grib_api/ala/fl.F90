@@ -3,10 +3,10 @@ SUBROUTINE fl(fid)
  !
  ! Building a table of content for a FA file
  !
- ! Ulf Andrae, SMHI, 2005,2013
+ ! Ulf Andrae, SMHI, 2005-2018
  !
 
- USE glkind, ONLY: jpim,jpib,jprb
+ USE glkind, ONLY : jpim,jpib,jprb
  USE cadre,  ONLY : xundef,set_lfi_xundef,issurfex
  USE typez
  USE grib_api_list, ONLY : glist,lgribprint,lmakemean,lgribinfo
@@ -33,7 +33,7 @@ SUBROUTINE fl(fid)
 
  INTEGER,        POINTER :: klun
 
- CHARACTER(LEN=16) :: cname,startrec,cdum
+ CHARACTER(LEN=16) :: cname,startrec,startrec_fbuf,cdum
  CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry), POINTER :: geo
@@ -59,7 +59,6 @@ SUBROUTINE fl(fid)
  CALL grib_new_from_samples(gid,'GRIB1')
  CALL grib_set(gid,'centre',geo%center)
 
- has_surfex_info = .FALSE.
 
  IF ( .NOT. lgribprint ) trans_printlev = 0
 
@@ -86,15 +85,28 @@ SUBROUTINE fl(fid)
  ! Check if we have any special surfex records
  !
  !
- cname = 'SFX._FBUF_SIZE'
- CALL lfinfo(iret,klun,cname,ilen,ipos)
 
- IF ( ilen > 0 ) THEN
+ has_surfex_info = .FALSE.
+ SURFEX_SEARCH : DO
+
+   CALL lficas(iret,klun,startrec_fbuf,ilen,ipos,.TRUE.) 
+   IF ( ilen == 0 ) EXIT SURFEX_SEARCH
+   IF ( startrec_fbuf(1:10) == 'SFX._FBUF_' ) THEN
+     CALL lficap(iret,klun,startrec_fbuf,ilen,ipos,.FALSE.) 
+     has_surfex_info = .TRUE.
+     EXIT SURFEX_SEARCH
+   ENDIF
+
+ ENDDO SURFEX_SEARCH
+
+ IF ( has_surfex_info ) THEN
+
+  cname = 'SFX._FBUF_SIZE'
+  CALL lfinfo(iret,klun,cname,ilen,ipos)
 
   !
   ! Get the surfex descriptors and their type
   !
-  has_surfex_info = .TRUE.
   issurfex = .TRUE.
 
   CALL setup_lfi_header
@@ -109,11 +121,12 @@ SUBROUTINE fl(fid)
   DEALLOCATE(iwork)
 
   nfound = 0
+  CALL lfinfo(iret,klun,startrec_fbuf,ilen,ipos)
   CHECK_LOOP : DO 
 
     CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
 
-    SELECT CASE ( TRIM(cname))
+    SELECT CASE (TRIM(cname))
     CASE('SFX._FBUF_DIM1')
        IF ( ALLOCATED(idim1)) DEALLOCATE(idim1)
        ALLOCATE(idim1(ibuf_size))
