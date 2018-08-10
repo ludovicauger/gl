@@ -94,7 +94,13 @@ CONTAINS
 ! Fletchers IN concentration function:
   REAL FUNCTION AF3(TT)
     REAL,INTENT(IN) :: TT
-    AF3 = 0.01*EXP(0.6*(XTT-TT))    
+#ifdef PARKIND1_SINGLE
+    REAL :: ZEXP
+    ZEXP = MIN(MAX(-60.,0.6*(XTT-TT)),60.)
+    AF3 = 0.01*EXP(ZEXP)
+#else
+    AF3 = 0.01*EXP(0.6*(XTT-TT))
+#endif
   END FUNCTION AF3
 
 ! Function for IN concentration reduction between 0 and -20 C:

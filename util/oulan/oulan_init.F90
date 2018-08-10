@@ -16,9 +16,9 @@
 #include "oulan_yomcsts.h"
 #include "oulan_yomdirs.h"
 
-      REAL*8   ZUN
-
-      ZUN = 1.
+#ifdef PARKIND1_SINGLE
+      REAL*8   ZSIGMA
+#endif
 
 !--------------------------------------------------------------------
 
@@ -239,7 +239,12 @@
 !  2.5  constantes radiatives
 !       ---------------------
 
+#ifdef PARKIND1_SINGLE
+      ZSIGMA = 2. * RPI**5 * REAL(RKBOL,8)**4 / ( 15.* RCLUM**2 * REAL(RHPLA,8)**3 )
+      RSIGMA = REAL(ZSIGMA,4)
+#else
       RSIGMA = 2. * RPI**5 * RKBOL**4 / ( 15.* RCLUM**2 * RHPLA**3 )
+#endif
       RI0    = 1370.
 
 !  2.6  constantes thermodynamique, phase gazeuse
