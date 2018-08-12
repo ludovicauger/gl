@@ -74,8 +74,6 @@ if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
   module load subversion/1.8.9
   module load gdal/1.11.1
   module load netcdf4/4.4.1
-  module unload eccodes
-  module load grib_api/1.17.0
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
   HM_LIB=$HM_DATA/lib
@@ -180,9 +178,11 @@ export COLLECTLOG_SLEEP=10
 export LD_LIBRARY_PATH=/usr/local/apps/gdal/1.11.1/lib:$LD_LIBRARY_PATH
 export PYTHONPATH=/usr/local/apps/gdal/1.11.1/lib64/python2.6/site-packages:$PYTHONPATH
 
-# 6.6 GRIB API
+# 6.6 ECCODES
 
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API_DIR/share/grib_api/definitions
+export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES_DIR/share/eccodes/definitions
+export MAKEUP_BUILD_GRIB_API_FLAG=""
+
 
 
 # 6.8 GMKPACK
@@ -222,7 +222,6 @@ export QSUB=yes
 export MARS_MULTITARGET_STRICT_FORMAT=1
 
 #MPI
-
 #export MP_SHARED_MEMORY=no
 
 # DrHook stuff

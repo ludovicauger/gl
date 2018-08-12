@@ -45,7 +45,7 @@ AUTODBLSFX=$(AUTODBL)
 LD=$(FC)
 LDFLAGS=-dynamic -Wl,--as-needed -rdynamic -Wl,-M -Wl,-export-dynamic -fbacktrace -fconvert=big-endian -ffast-math -fopenmp
 
-SYSLIBS=$(GRIB_API_LIB) 
+SYSLIBS=$(ECCODES_LIB) 
 SYSLIBS += -L$(NETCDF_DIR)/lib -lnetcdff -lnetcdf
 SYSLIBS += -L$(HDF5_DIR)/lib -lhdf5
 SYSLIBS += -lhugetlbfs
@@ -72,7 +72,7 @@ RANLIB=ls -l
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(SQLITE_INC)
+INCLDIRS=$(ECCODES_INCLUDE) $(SQLITE_INC)
 
 MPIDIR=$(MPICH_DIR)
 
