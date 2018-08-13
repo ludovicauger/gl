@@ -161,10 +161,10 @@ BUFR ascat
 codage     1  312061
 /BUFR ascat
 
-HDF5 radarv
-1 0 0 0
-codage     1  321011
-/HDF5 radarv
+#EW HDF5 radarv
+#EW 1 0 0 0
+#EW codage     1  321011
+#EW /HDF5 radarv
 
 BUFR ssmis
 1 1 0 9
