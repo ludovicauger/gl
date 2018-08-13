@@ -1,4 +1,4 @@
-# Config file for gl using grib_api
+# Config file for gl using eccodes
 ARCH = bi
 MAKEUP ?= yes
 
@@ -15,7 +15,7 @@ CCFLAGS :=  -O0 -g $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -noauto -openmp -openmp-threadprivate=compat -O3 -align all \
+MYFCFLAGS := -noauto -qopenmp -qopenmp-threadprivate=compat -O3 -align all \
      -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0
 
 # Modules
@@ -24,7 +24,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -traceback -g -openmp
+LDFLAGS     := -traceback -g -qopenmp
 
 # AR
 AR      := ar
@@ -33,12 +33,6 @@ MV      := mv
 RM      := rm -f
 MKDIR   := mkdir
 RMDIR   := rmdir
-
-# GRIB API
-#GRIB_API=/software/apps/grib_api/1.17.0/i1501/
-GRIB_API=/home/sm_uandr/local/grib_api-1.23.0/
-GRIB_API_INCLUDE=-I$(GRIB_API)/include
-GRIB_API_LIB=-L$(GRIB_API)/lib -lgrib_api_f90 -lgrib_api
 
 #
 # ALADIN libraries 
@@ -113,10 +107,10 @@ endif
 endif
 
 # GRIBLIB
-GRIBLIB := $(GRIB_API_LIB) -Wl,-rpath=$(GRIB_API)/fortran/.libs:$(GRIB_API)/src/.libs $(EMOSLIB)
+GRIBLIB := $(ECCODES_LIB) -Wl,-rpath=$(ECCODES)/lib
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
 CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) 
 
 # depf90mod.x search extensions ( -f is default )

@@ -57,8 +57,7 @@ $nnode_min = 8;
 $npools = $nnode_min*$ntasks;
 
 # Canari pools, could be different
-$npools_canari= 128;
-$npools_canari = $nproc if ( $npools_canari > $nproc );
+$npools_canari= 64;
 $nodes_canari= ceil($npools_canari / $maxtasks );
 
 %backg_job= (
@@ -211,7 +210,7 @@ $job_list{'Listen2file'}{'WALLTIME'}     = $submit_type.'  -t 3:30:00';
 $job_list{'Listen'}{'WALLTIME'}          = $submit_type.'  -t 3:30:00';
 $job_list{'Forecast'}{'WALLTIME'}        = $submit_type.'  -t 3:30:00';
 $job_list{'Climate'}{'WALLTIME'}         = $submit_type.'  -t 2:00:00';
-$job_list{'Makeup'}{'WALLTIME'}          = $submit_type.'  -t 3:00:00';
+$job_list{'Makeup'}{'WALLTIME'}          = $submit_type.'  -t 5:00:00';
 $job_list{'Makeup_configure'}{'WALLTIME'}= $submit_type.'  -t 1:30:00';
 $job_list{'Prepare_pgd_fa'}{'WALLTIME'}  = $submit_type.'  -t 2:00:00';
 $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';

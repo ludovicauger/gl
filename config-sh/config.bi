@@ -12,7 +12,7 @@ export HARMONIE_CONFIG=bi
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
-export HM_DATA=/nobackup/smhid13/$USER/hm_home/$EXP	          # HM_DATA on main HARMONIE host
+export HM_DATA=/nobackup/smhid14/$USER/hm_home/$EXP	          # HM_DATA on main HARMONIE host
 export HM_LIB=$HM_DATA/lib		                  # Directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP
 
@@ -20,10 +20,10 @@ export HM_EXP=$HM_DATA/$EXP
 source /usr/share/Modules/init/sh
 module purge
 module load nsc-default
-module load buildenv-intel/2015-1  
-module load netcdf/4.3.2-i1501-hdf5-1.8.14
-module load hdf5/1.8.14-i1501
-module load grib_api/1.23.0-i1501-ecmwf
+module load buildenv-intel/2017
+module load netcdf/4.4.1.1-i170-hdf5-1.8.18
+module load hdf5/1.8.18-i170
+module load eccodes/2.7.3-i170
 module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load smhi-modules
@@ -46,14 +46,12 @@ if [ "$MAKEUP" = "yes" ]; then
   # GRIBEX
   export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
   export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
-  # GRIB_API
-  export GRIB_API=$( which grib_info | xargs dirname | xargs dirname )
-  export GRIB_TEMPLATES_PATH=$GRIB_API/share/grib_api/samples
-  export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
-  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
-  export GRIB_API_INCLUDE="-I${GRIB_API}/include"
-  export GRIB_API_LIB="-L${GRIB_API}/lib -lgrib_api_f90 -lgrib_api"
-  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/lib
+  # ECCODES
+  export ECCODES=$( which codes_info | xargs dirname | xargs dirname )
+  export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
+  export ECCODES_INCLUDE="-I${ECCODES}/include"
+  export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
   # ODB
   export ODB_SCRPATH=$HM_LIB/src/odb/scripts
 else
@@ -120,6 +118,8 @@ else
   export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 fi
 
+export RSH=ssh
+export RCP=scp
 
 # Add HARMONIE directories to the path
 export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$ODB_SCRPATH:$PATH

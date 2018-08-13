@@ -3,17 +3,16 @@
 
 MOD=mod
 
-FOPT= -noauto -openmp -openmp-threadprivate=compat -O3 -align all \
+FOPT= -noauto -qopenmp -qopenmp-threadprivate=compat -O3 -align all \
      -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0
 COPT=-O2 -fp-model precise -Nmpi -Nmkl
 
 FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT \
-      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES  -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc \
-      -DTXT=txt  -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DUSE_HDF5 -DOLDBUFR \
-      -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 
+      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DUSE_HDF5 -DOLDBUFR \
+      -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA=sfx_fa -DSFX_LFI -DUSE_SODA
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
       -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER \
-      -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DUSE_NETCDF
+      -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
 
 CC=icc -g -traceback -Nmpi
 CCFLAGS=$(COPT) $(CDEFS) -Dlinux -DFOPEN64 
@@ -45,8 +44,8 @@ BINSQLITE3=/home/harmonie/auxlibs/sqlite3_trunk/bin/sqlite3
 BUILD_SQLITE3 = no
 
 
-LD=ifort -O3 -g -traceback -openmp -openmp-threadprivate compat -fpe0 -ftz -fp-model precise -Nmpi
-LDFLAGS=-pc 64 -openmp
+LD=ifort -O3 -g -traceback -qopenmp -qopenmp-threadprivate compat -fpe0 -ftz -fp-model precise -Nmpi
+LDFLAGS=-pc 64 -qopenmp
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 LD_SYS01 = -lpthread
@@ -63,12 +62,11 @@ LD_MPI01 = -Nmpi -lmpi
 
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
-         $(GRIB_API_LIB) \
+         $(ECCODES_LIB) \
          $(NETCDF_LIB) $(HDFLIBS) \
-         $(SQLITE_LIB) \
-         -Wl,--defsym=__MetCoOp_revision_$(REVISION)=0
+         $(SQLITE_LIB)
 
-INCLDIRS=$(NETCDF_INC) $(HDFINCLUDES) $(SQLITE_INC) $(GRIB_API_INCLUDE)
+INCLDIRS=$(ECCODES_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) $(SQLITE_INC)
 
 RANLIB=ls -l
 
@@ -83,10 +81,12 @@ LDCC=icc -O2 -DLINUX  -w -lifcore -lifport -Nmpi -lmpi
 
 NPES=16
 
+SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
+
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1,ifcore,ifport,grib_api 
+EXTMODS=netcdf,hdf5,ifcore,ifport,sqlite,grib_api,iso_c_binding,odb_c_binding
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))
@@ -110,6 +110,9 @@ endif
 
 # Lower optimisation to avoid compiler crash
 mode_read_surf_lfi.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+write_surfx1_aro.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+##rrtm_rtrn1a_140gp.o:  FCFLAGS := $(subst -O3,-O0 -check bounds,$(FCFLAGS))
+rrtm_rtrn1a_140gp.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 
 # Remove check on INTENT 
 m7_coaset.o:  FCFLAGS := $(subst -warn errors,,$(FCFLAGS))
@@ -160,13 +163,14 @@ lapinea5.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 lapineaad.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 lapineatl.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 scan2m.o:   FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
+stepo.o:   FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 vpos.o:     FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 pos.o:      FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 maxmin.o:   FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 mf_phys.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 mpl_recv_mod.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 mpl_send_mod.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
-rrtm_rtrn1a_140gp.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
+#rrtm_rtrn1a_140gp.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 shuman_mf.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 extper_mod.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 prefpbipos.o :  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
