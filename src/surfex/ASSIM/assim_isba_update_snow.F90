@@ -92,7 +92,7 @@ DO JP=1,IO%NPATCH
   ! Only modified snow on patch if it is defined
   WHERE ( PEK%TSNOW%WSNOW(:,JL) /= XUNDEF )
     ZTS(:)=PEK%XTG(:,1)
-    ZSWE_ORIG(:)=PEK%TSNOW%WSNOW(:,JI)
+    ZSWE_ORIG(:)=PEK%TSNOW%WSNOW(:,JL)
 
     ! Analysed values weighted to keep the ratio of snow at different patches
     ! constant
