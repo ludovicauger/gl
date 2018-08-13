@@ -1,5 +1,5 @@
 #1
-BUFR synop_8
+BUFR synop_old
 10 1 0 20
 codage       1  307005
 codage       2  013020
@@ -32,10 +32,10 @@ values      21  020001  Horizontal visibility
 values      25  020010  Cloud cover (total)
 values      26  008002  Vertical significance (surface observations)
 values      49  013013  Total snow depth
-/BUFR synop_8
+/BUFR synop_old
 
 #2
-BUFR synop_8
+BUFR synop_old
 10 1 0 20
 codage       1  307005
 codage       2  013022
@@ -68,10 +68,10 @@ values      21  020001  Horizontal visibility
 values      25  020010  Cloud cover (total)
 values      26  008002  Vertical significance (surface observations)
 values      49  013013  Total snow depth
-/BUFR synop_8
+/BUFR synop_old
 
 #3
-BUFR synop_8
+BUFR synop_old
 10 1 0 20
 codage       1  307005
 codage       2  013021
@@ -104,10 +104,10 @@ values      21  020001  Horizontal visibility
 values      25  020010  Cloud cover (total)
 values      26  008002  Vertical significance (surface observations)
 values      49  013013  Total snow depth
-/BUFR synop_8
+/BUFR synop_old
 
 #4
-BUFR synop_8
+BUFR synop_old
 10 1 0 20
 codage       1  307005
 codage       2  013023
@@ -140,10 +140,10 @@ values      21  020001  Horizontal visibility
 values      25  020010  Cloud cover (total)
 values      26  008002  Vertical significance (surface observations)
 values      49  013013  Total snow depth
-/BUFR synop_8
+/BUFR synop_old
 
 #5
-BUFR synop_8
+BUFR synop_old
 10 1 0 22
 codage       1  307007
 codage       2  013022
@@ -178,10 +178,10 @@ values      27  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
 values      28  020011  CLOUD AMOUNT
 values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
-/BUFR synop_8
+/BUFR synop_old
 
 #6
-BUFR synop_8
+BUFR synop_old
 10 1 0 22
 codage       1  307007
 codage       2  013020
@@ -216,10 +216,10 @@ values      27  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
 values      28  020011  CLOUD AMOUNT
 values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
-/BUFR synop_8
+/BUFR synop_old
 
 #7
-BUFR synop_8
+BUFR synop_old
 10 1 0 22
 codage       1  307007
 codage       2  013021
@@ -254,10 +254,10 @@ values      27  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
 values      28  020011  CLOUD AMOUNT
 values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
-/BUFR synop_8
+/BUFR synop_old
 
 #8
-BUFR synop_8
+BUFR synop_old
 10 1 0 22
 codage       1  307007
 codage       2  013023
@@ -292,7 +292,7 @@ values      27  008002  VERTICAL SIGNIFICANCE (SURFACE OBSERVATIONS)
 values      28  020011  CLOUD AMOUNT
 values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
-/BUFR synop_8
+/BUFR synop_old
 
 #9
 BUFR synop_7
@@ -364,7 +364,7 @@ values      32  022042  SEA/WATER TEMPERATURE
 /BUFR buoytac
 
 #11
-BUFR amdar
+BUFR amdar_old
 8  0 0  12
 codage     1  311001
 codage     2  222000
@@ -386,10 +386,10 @@ values    12  012001  Temperature/dry-bulb temperature
 values    13  011001  Wind direction
 values    14  011002  Wind speed
 values    18  020041  Airframe icing
-/BUFR amdar
+/BUFR amdar_old
 
 #12
-BUFR airep
+BUFR amdar_old_old
 9 0 0 17
 codage       1  311001
 codage       2  007004
@@ -417,7 +417,7 @@ values      16  011032  HEIGHT OF BASE OF TURBULENCE
 values      17  011033  HEIGHT OF TOP OF TURBULENCE
 values      18  020041  AIRFRAME ICING
 values      19  007004  PRESSURE
-/BUFR airep
+/BUFR amdar_old_old
 
 #13
 BUFR acar
@@ -448,7 +448,7 @@ values      28  020041  AIRFRAME ICING
 /BUFR acar
 
 #14
-BUFR temptac
+BUFR temp_old
 10 0 1 22
 codage       1  309007
 codage       2  222000
@@ -483,10 +483,10 @@ values      24  012001  Temperature/dry-bulb temperature
 values      25  012003  Dew-point temperature
 values      26  011001  Wind direction
 values      27  011002  Wind speed
-/BUFR temptac
+/BUFR temp_old
 
 #15
-BUFR temptac
+BUFR temp_old
 19 0 1 22
 codage       1  309007
 codage       2  222000
@@ -530,10 +530,10 @@ values      24  012001  Temperature/dry-bulb temperature
 values      25  012003  Dew-point temperature
 values      26  011001  Wind direction
 values      27  011002  Wind speed
-/BUFR temptac
+/BUFR temp_old
 
 #16
-BUFR temptac
+BUFR temp_old
 16 0 1 22
 codage       1  309007
 codage       2  104000
@@ -574,10 +574,10 @@ values      24  012001  Temperature/dry-bulb temperature
 values      25  012003  Dew-point temperature
 values      26  011001  Wind direction
 values      27  011002  Wind speed
-/BUFR temptac
+/BUFR temp_old
 
 #17
-BUFR temptac
+BUFR temp_old
 25 0 1 22
 codage       1  309007
 codage       2  104000
@@ -627,10 +627,10 @@ values      24  012001  Temperature/dry-bulb temperature
 values      25  012003  Dew-point temperature
 values      26  011001  Wind direction
 values      27  011002  Wind speed
-/BUFR temptac
+/BUFR temp_old
 
 #18
-BUFR tempstac
+BUFR temps_old
 10 0 1 23
 codage       1  309196
 codage       2  222000
@@ -666,10 +666,10 @@ values      25  012001  TEMPERATURE/DRY-BULB TEMPERATURE
 values      26  012003  DEW-POINT TEMPERATURE
 values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
-/BUFR tempstac
+/BUFR temps_old
 
 #19
-BUFR tempstac
+BUFR temps_old
 16 0 1 23
 codage       1  309196
 codage       2  104000
@@ -711,7 +711,7 @@ values      25  012001  TEMPERATURE/DRY-BULB TEMPERATURE
 values      26  012003  DEW-POINT TEMPERATURE
 values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
-/BUFR tempstac
+/BUFR temps_old
 
 #20
 BUFR pilottac

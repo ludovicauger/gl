@@ -74,6 +74,12 @@ MODULE BATOR_DECODBUFR_MOD
 !              DriftBuoy
 !              Moored
 !              Mwri (TEST)
+#ifdef OLDBUFR
+!              Synop_old             --> WMO template 307005
+!              Amdar_old             --> WMO template 311001
+!              Temp_old              --> WMO template 309007
+!              Temps_old             --> WMO template 309196
+#endif
 !**************************************************************************************************
 
 USE PARKIND1, ONLY       : jpim , jprb, jpib
@@ -333,12 +339,17 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
               CALL Moored(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
             CASE ('acar')
               CALL acar(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+#ifdef OLDBUFR
+            CASE ('amdar_old')
+                CALL amdar_old(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+#else
             CASE ('amdar','airep')
               IF ( ksec1(6) == 4 .AND. ksec1(7) == 144) THEN
                 CALL amdar(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ELSE
                 CALL airep(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ENDIF
+#endif
             CASE ('amdaromm')
               IF ( ksec1(6) == 4 .AND. ksec1(7) == NMDEHS) THEN
                 CALL modes(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
@@ -369,6 +380,14 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
               CALL Metar(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
             CASE ('gmi')
               CALL Gmi(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+#ifdef OLDBUFR
+            CASE ('synop_old')
+              CALL synop_old(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+            CASE ('temp_old')
+              CALL temp_old(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+            CASE ('temps_old')
+              CALL temps_old(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+#endif
             CASE DEFAULT
               WRITE(batout,'("*** INFO - BATOR : decoding software not implemented for ",A16,".")')tconfig(NoConfig)%ssensor
             END SELECT
@@ -504,7 +523,11 @@ SUBROUTINE PrintMessages(sensor,kobstot,kobscurrent,kwtot,kwcurrent,iterr,kerrco
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Rejected surface type : ",I9)') iterr(10)
   CASE ('aeolus')
     IF (iterr(10) > 0) WRITE(BATOUT,'(a32,i8)') 'WARNING - Pb de base sur BUFR : ',iterr(10)
+#ifdef OLDBUFR
+  CASE ('synop_1','synop_2','synop_3','synop_4','synop_5','synop_6','synop_7','synop_old')
+#else
   CASE ('synop_1','synop_2','synop_3','synop_4','synop_5','synop_6','synop_7')
+#endif
     IF (iterr(10) > 0) WRITE(batout,'(5X,"WARNING - Pmer nulle : ",8X,I9)') iterr(10)
     IF (iterr(11) > 0) WRITE(batout,'(5X,"WARNING - durees RR douteuses : ",2X,I9)') iterr(11)
     IF (iterr(12) > 0) WRITE(batout,'(5X,"WARNING - Pb identifiant OMM : ",4X,I9)') iterr(12)
@@ -5599,7 +5622,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
 
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
       Hu = NINT(100._jprb * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = Varno%rh2m
@@ -8038,9 +8061,9 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       END SELECT
     ELSE
       SELECT CASE (Ksec1(7))
-      CASE (1,4)
+      CASE (1,4,91,101,109,112)
         Message%Head%STypeMessage = SousTypeMessage(1)
-      CASE (2,5)
+      CASE (2,5,92,102,111,113)
         Message%Head%STypeMessage = SousTypeMessage(2)
       CASE (3,6)
         Message%Head%STypeMessage = SousTypeMessage(3)
@@ -9687,5 +9710,307 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   IF (lhook) CALL Dr_Hook('AMDAROMM',1,zhook_handle)
 
 END SUBROUTINE amdaromm
+
+#ifdef OLDBUFR
+!**************************************************************************************************
+! Subroutine/Function | Synop_old
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 09/05/2016
+!--------------------------------------------------------------------------------------------------
+! Description : for synop template 307005
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+
+SUBROUTINE Synop_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
+  TYPE(TDate),DIMENSION(:),INTENT(IN)              :: TabSlots
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(INOUT)              :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: iobs0, j, iw0
+  INTEGER(KIND=jpim)                               :: iter_rr
+  INTEGER(KIND=jpim),DIMENSION(1,2)                :: jump
+  REAL(KIND=jprb)                                  :: zhook_handle
+  LOGICAL                                          :: l_ship, l_radome
+
+  IF (lhook) CALL Dr_Hook('SYNOP_OLD',0,zhook_handle)
+
+! - boucle sur les subsets
+  DO j=0, ksup(6)-1
+
+    iobs0  = kobs
+    iw0    = kw
+    l_ship = .FALSE.
+    l_radome  = .FALSE.
+    jump(:,:) = 0
+
+! - calcul des sauts
+    iter_rr   = tconfig%icheck(1)
+
+! - remapage des descripteurs
+    tconfig%iindice(007030) = tconfig%iindice(007001)
+    tconfig%iindice(012101) = tconfig%iindice(012004)
+    tconfig%iindice(012103) = tconfig%iindice(012006)
+    tconfig%iindice(022043) = tconfig%iindice(022042)
+    tconfig%iindice(011001) = tconfig%iindice(011011)
+    tconfig%iindice(011002) = tconfig%iindice(011012)
+
+! - appel de la subroutine de decodage principal
+    CALL Synop(kobs,kw,kel,tconfig,iterr,j,0,0,0,0,0,iter_rr,l_ship,l_radome,TabSlots)
+
+    ZENT(kobs,NCINLV) = kw - iw0
+    IF (iw0 == kw) THEN
+      iterr(7) = iterr(7) + 1
+      kobs = kobs - 1
+    ENDIF
+
+  ENDDO
+
+  IF (lhook) CALL DR_HOOK('SYNOP_OLD',1,zhook_handle)
+
+END SUBROUTINE Synop_old
+
+!**************************************************************************************************
+! Subroutine/Function | amdar_old
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 09/05/2017
+!--------------------------------------------------------------------------------------------------
+! Description : AMDAR data BUFR to bator for template 301001 
+!--------------------------------------------------------------------------------------------------
+! History :
+!           09/05/2017 E. Whelan copy original MF amdar subroutine
+!**************************************************************************************************
+SUBROUTINE amdar_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
+  TYPE(TDate),DIMENSION(:),INTENT(IN)              :: TabSlots
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: iobs0,j,i
+  INTEGER(KIND=jpib)                               :: iw0
+  INTEGER(KIND=jpim)                               :: inddate
+  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  INTEGER(KIND=jpim)                               :: i_phase_vol, i_navi_system, iden_len, iflag
+  INTEGER(KIND=jpim)                               :: i_ammend, Hu, ichar0
+  REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Td, Pres, dd, ff
+  REAL(KIND=jprb)                                  :: zhook_handle
+  CHARACTER(LEN=8)                                 :: s_ident
+
+  IF (lhook) CALL Dr_Hook('AMDAR_OLD',0,zhook_handle)
+
+  iobs0 = kobs
+  iw0   = kw
+
+! - boucle sur les subsets
+  DO j=0, ksup(6)-1
+
+! --- controle lat/lon
+    vlat = values(j*kel+tconfig%iindice(005001))
+    vlon = values(j*kel+tconfig%iindice(006001))
+    IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
+      iterr(5) = iterr(5) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation et controle de la date
+    t_date(:) = 0
+    inddate = tconfig%iindice(004001)
+    t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
+    IF (ANY(t_date(1:5) == rabsi) .OR. &
+        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+      iterr(3) = iterr(3) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation et controle de l'altitude
+    Pres = rabso
+    IF (values(j*kel+tconfig%iindice(007002)) /= rabsi) THEN
+      Pres = values(j*kel+tconfig%iindice(007002))
+      iflag = 4096
+    ELSE
+      iterr(10) = iterr(10) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation phase de vol
+    i_phase_vol = 7
+    IF (values(j*kel+tconfig%iindice(008004)) /= rabsi) THEN
+      SELECT CASE (NINT(values(j*kel+tconfig%iindice(008004))))
+      CASE (2:6)
+        i_phase_vol = NINT(values(j*kel+tconfig%iindice(008004)))
+      END SELECT
+    ENDIF
+
+! --- recuperation systeme de navigation
+    i_navi_system = 7
+    IF (values(j*kel+tconfig%iindice(002061)) /= rabsi) THEN
+      i_navi_system = NINT(values(j*kel+tconfig%iindice(002061)))
+    ENDIF
+
+! --- recuperation identifiant
+    s_ident = ""
+    IF (tconfig%iindice(001006) /= rabsi) THEN
+      iden_len = MOD(NINT(values(j*kel+tconfig%iindice(001006))),1000)
+      s_ident(1:MIN(iden_len,8)) = CVALS(NINT(values(j*kel+tconfig%iindice(001006)))/1000)(1:MIN(iden_len,8))
+    ENDIF
+    ichar0 = index(s_ident,ACHAR(0))
+    IF (ichar0 > 0) s_ident(ichar0:8) = REPEAT(" ",(8 - ichar0 + 1))
+
+! --- recuperation de l'ammendement
+    i_ammend = ksec1(4)
+
+    kobs = kobs + 1
+    iw0   = kw
+
+    zent(kobs,NCIOTP) = 2
+    IF (ksec1(7) == 142) THEN
+      zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + 141
+    ELSE
+      zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + ksec1(7)
+    ENDIF
+    zent(kobs,NCIRFL) = 11111
+    clsid(kobs)(1:8) = ADJUSTL(s_ident)
+    zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
+    zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
+    zent(kobs,NCILAT) = vlat
+    zent(kobs,NCILON) = vlon
+    zent(kobs,NCIALT) = Pres
+    zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
+    zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
+
+! --- recuperation et controle de T et TD
+    T2m = rabso
+    Td  = rabso
+    IF (values(j*kel+tconfig%iindice(012001))/=rabsi) THEN
+      T2m = values(j*kel+tconfig%iindice(012001))
+      kw = kw + 1
+      zwagon(kw,1) = 2
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = T2m
+      zwagon(kw,5) = iflag
+    ENDIF
+
+!FGFG
+!print *, "T : ",j*kel+tconfig%iindice(012001)," = ",T2m
+!FGFG
+
+! --- recuperation et controle de DD et FF
+    dd = nabso
+    ff = rabso
+    IF(values(j*kel+tconfig%iindice(011001)) /= rabsi .AND. &
+      & values(j*kel+tconfig%iindice(011002)) /= rabsi) THEN
+      dd = NINT(values(j*kel+tconfig%iindice(011001)))
+      ff = values(j*kel+tconfig%iindice(011002))
+      kw = kw + 1
+      zwagon(kw,1) = 3
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = ff
+      zwagon(kw,4) = dd
+      zwagon(kw,5) = iflag
+    ENDIF
+
+    ZENT(kobs,NCINLV) = kw - iw0
+    IF (iw0 == kw) THEN
+      iterr(7) = iterr(7) + 1
+      kobs = kobs - 1
+    ENDIF
+
+  ENDDO
+
+  IF (lhook) CALL Dr_Hook('AMDAR_OLD',1,zhook_handle)
+
+END SUBROUTINE amdar_old
+
+!**************************************************************************************************
+! Subroutine/Function | temptac
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 05/05/2016
+!--------------------------------------------------------------------------------------------------
+! Description : temp (309007)
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE Temp_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
+
+  TYPE(TDate),DIMENSION(:),INTENT(IN)              :: TabSlots
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(INOUT)              :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim), DIMENSION(3)                 :: SousTypeMessage
+  INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
+  INTEGER(KIND=jpib)                               :: iw0
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('TEMP_OLD',0,zhook_handle)
+
+  IdRadiosonde       = 255
+  TypeMessage        = NTEMP
+  SousTypeMessage    = (/NLDTCD,NSHTCD,NMBTMP/)
+  Vertical_Unit_Flag = 11
+
+! - remapage des descripteurs
+    tconfig%iindice(007030) = tconfig%iindice(007001)
+    tconfig%iindice(012101) = tconfig%iindice(012001)
+    tconfig%iindice(012103) = tconfig%iindice(012003)
+    tconfig%iindice(031002) = tconfig%iindice(031001)
+
+  CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag,TabSlots)
+
+  IF (lhook) CALL Dr_Hook('TEMP_OLD',1,zhook_handle)
+
+END SUBROUTINE Temp_old
+!**************************************************************************************************
+! Subroutine/Function | temps_old
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 05/05/2016
+!--------------------------------------------------------------------------------------------------
+! Description : temp (309196)
+!--------------------------------------------------------------------------------------------------
+! History :
+!**************************************************************************************************
+SUBROUTINE Temps_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
+
+  TYPE(TDate),DIMENSION(:),INTENT(IN)              :: TabSlots
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(INOUT)              :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim), DIMENSION(3)                 :: SousTypeMessage
+  INTEGER(KIND=jpim)                               :: iobs0, IdRadiosonde, Vertical_Unit_Flag, TypeMessage
+  INTEGER(KIND=jpib)                               :: iw0
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('TEMPS_OLD',0,zhook_handle)
+
+  IdRadiosonde       = 255
+  TypeMessage        = 5
+  SousTypeMessage    = (/35,36,37/)
+  Vertical_Unit_Flag = 11
+
+! - remapage des descripteurs
+    tconfig%iindice(005001) = tconfig%iindice(005002)
+    tconfig%iindice(006001) = tconfig%iindice(006002)
+    tconfig%iindice(007030) = tconfig%iindice(007001)
+    tconfig%iindice(012101) = tconfig%iindice(012001)
+    tconfig%iindice(012103) = tconfig%iindice(012003)
+    tconfig%iindice(031002) = tconfig%iindice(031001)
+
+  CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag,TabSlots)
+
+  IF (lhook) CALL Dr_Hook('TEMOS_OLD',1,zhook_handle)
+
+END SUBROUTINE Temps_old
+#endif
 
 END MODULE BATOR_DECODBUFR_MOD
