@@ -31,7 +31,8 @@ export ECFLOWUI=${ECFLOWUI-ecflowview}
 export HARMONIE_CONFIG=redhat7.gfortran-dev.openmpi
 
 CMPVER=`gfortran --version | head -1 | awk '{print $4}'`
-echo "Compiler version:\n    gfortran ${CMPVER}"
+echo "Compiler version:"
+echo "     gfortran ${CMPVER}"
 #Set up module environment for sh
 . /usr/share/Modules/init/sh
 
@@ -41,24 +42,21 @@ module purge
 # Load OpenMPI module
 
 module load openmpi/gnu-${CMPVER}/3.1.1
-module load grib_api/gnu-${CMPVER}/1.27.0
+module load eccodes/gnu-${CMPVER}/2.8.2
 module load netcdf/gnu-${CMPVER}/4.1.2
 module load hdf5/gnu-${CMPVER}/1.10.2
 
 # Check modules
 module list
 
-# Path to auxiliry libraries, GRIB/BUFR/dummies/...
+# Path to auxiliry libraries, BUFR/ecCodes/NetCDF/HDF5/dummies/...
 # BUFR
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/  # directory with BUFR tables
 
-# GRIB-API
-export GRIBAPI=/opt/metapp/grib_api/1.27.0/gnu/${CMPVER}
-
-export GRIB_TEMPLATES_PATH=$GRIBAPI/share/grib_api/samples
-export GRIB_SAMPLES_PATH=$GRIBAPI/share/grib_api/samples
-#export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIBAPI/share/grib_api/definitions
-export GRIB_DEFINITION_PATH=$GRIBAPI/share/grib_api/definitions
+# ECCODES
+export ECCODES=/opt/metapp/eccodes/2.8.2/gnu/${CMPVER}
+export ECCODES_SAMPLES_PATH=$ECCODES/share/eccodes/samples
+export ECCODES_DEFINITION_PATH=$ECCODES/share/eccodes/definitions
 
 # NetCDF
 export NETCDF=/opt/metapp/netcdf/4.1.2/gnu/${CMPVER}

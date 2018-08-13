@@ -1,7 +1,7 @@
 # File: config.redhat7.gfortran-dev.openmpi
 #
 # Redhat 7 Linux with devtoolset GNU compilers
-# Open MPI, GRIB-API, netCDF, HDF5, LAPACK compiled from source
+# Open MPI, ecCodes, netCDF, HDF5, LAPACK compiled from source
 #
 #
 
@@ -44,9 +44,9 @@ MPIDIR=$(MPI_HOME)
 LAPACK_LIB      := -L$(LAPACK)/lib64 -llapack
 BLAS_LIB        := -L$(LAPACK)/lib64 -lblas
 
-# GRIB_API
-GRIBAPI_INCLUDE := -I$(GRIBAPI)/include
-GRIBAPI_LIB     := -L$(GRIBAPI)/lib -lgrib_api_f90 -lgrib_api
+# ecCodes
+ECCODES_INCLUDE := -I$(ECCODES)/include
+ECCODES_LIB     := -L$(ECCODES)/lib -leccodes_f90 -leccodes
 
 # NETCDF (nc-config --flibs)
 NETCDF_INCLUDE  :=-I$(NETCDF)/include
@@ -61,12 +61,12 @@ SQLITE_LIB      := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/
 SQLITE_INC      := -I$(ROOT)/../util/sqlite3/flibs/
 BUILD_SQLITE3=yes
 
-INCLDIRS=$(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC) $(GRIB_API_INCLUDE)
+INCLDIRS=$(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC) $(ECCODES_INCLUDE)
 
-# External modules ( grib_api,netcdf), here we use the internal grib_api
-EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1,grib_api
+# External modules
+EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1
 
-SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(GRIBAPI_LIB) $(NETCDF_LIB) $(HDF5_LIB) $(SQLITE_LIB) -lz -ldl -lm
+SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB) $(SQLITE_LIB) -lz -ldl -lm
 
 RANLIB=ranlib
 
