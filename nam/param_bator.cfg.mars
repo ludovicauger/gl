@@ -1,44 +1,5 @@
-# This is a configuration file to decode bufr-files
 
-# STRUCTURE DESCRIPTION :
-# elements inside square brackets are optional,
-# comments lines always begin with # character,
-# keywords must be written from the first column.
-# BE CAREFUL : this file is case sensitive
-
-# BEGIN sensor
-# a b c d
-# [codage  n1  desc1]
-# ...
-# [codage  nn   descn]
-# [control n1   val1]
-# ...
-# [control nn   valn]
-# [offset  n1   inc1]
-# ...
-# [offset  nn1   incn]
-# [values  pos1 desc1]
-# ...
-# [values  posn descn]
-# END sensor
-
-# sensor must be in lowercase with name as defined bator_dedbufr_mod
-# a is the number of 'codage' parameter defined
-# b is the number of 'control' parameter defined
-# c is the number of 'offset' parameter defined
-# d is the number of 'values' parameter defined
-# n1... nn = indice (integer)
-# desc1... descn = BUFR descriptor FXY (must be unique)
-# val1... valn = integer value used as reference for control
-# inc1... incn = integer value used as a jump
-# pos1... posn = index in the VALUES array (libemos)
-
-# codage is used to check the BUFR file structure with ktdlst(),
-# control is used to perform tests like number of channels...
-# offset defines a value to perform jump
-# values are descriptors which will be used for decoding BUFR file
-
-BEGIN hirs
+BUFR hirs
 1 1 0 14
 codage     1  310008
 control    1      19  nb de canaux
@@ -56,9 +17,9 @@ values    27  007025  Solar zenith angle
 values    28  005022  Solar azimuth
 values    38  002150  Tovs Channel number
 values    43  012063  Brightness Temperature
-END hirs
+/BUFR hirs
 
-BEGIN amsub
+BUFR amsub
 1 1 0 14
 codage     1  310009
 control    1       5  nb de canaux
@@ -76,9 +37,9 @@ values    27  007025  Solar zenith angle
 values    28  005022  Solar azimuth
 values    38  002150  Tovs Channel number
 values    43  012063  Brightness Temperature
-END amsub
+/BUFR amsub
 
-BEGIN amsua
+BUFR amsua
 1 1 0 13
 codage     1  310009
 control    1      15  nb de canaux
@@ -95,9 +56,9 @@ values    27  007025  Solar zenith angle
 values    28  005022  Solar azimuth
 values    43  012063  Brightness Temperature
 values    38  002150  Tovs Channel number
-END amsua
+/BUFR amsua
 
-BEGIN airs
+BUFR airs
 1 1 0 20
 codage     1  310050
 control    1     324  nb de canaux
@@ -121,14 +82,14 @@ values    42  012163  Brightness temperature
 values    39  005042  Channel number
 values    40  025076  Log-10 of (Temperature-radiance central wavenumber) for ATOVS
 values    41  033032  Channel quality flags for ATOVS
-END airs
+/BUFR airs
 
-BEGIN airs-amsua
+BUFR airs-amsua
 1 0 0 0
 codage     1  310050
-END airs-amsua
+/BUFR airs-amsua
 
-BEGIN geowind
+BUFR geowind
 1 0 4 13
 codage     1  310195
 offset     1      24  offset for QI_3 (eumetsat & tokyo)
@@ -148,9 +109,9 @@ values   211  033007  % CONFIDENCE
 values    19  002153  Satellite channel centre frequency
 values    21  012071  Coldest cluster temperature
 values    25  007024  Satellite zenith angle
-END geowind
+/BUFR geowind
 
-BEGIN qscat
+BUFR qscat
 1 1 0 10
 codage     1  312211
 control    1       4  nb vents
@@ -164,14 +125,14 @@ values    22  021101  NUMBER OF VECTOR AMBIGUITIES
 values    25  011012  WIND SPEED AT 10 M
 values    27  011011  WIND DIRECTION AT 10 M
 values    29  021104  LIKELIHOOD COMPUTED FOR SOLUTION
-END qscat
+/BUFR qscat
 
-BEGIN gpsro
+BUFR gpsro
 1 0 0 0
 codage     1  310026
-END gpsro
+/BUFR gpsro
 
-BEGIN ssmi
+BUFR ssmi
 1 1 0 9
 codage     1  001007
 control    1       7  nb canaux
@@ -184,28 +145,28 @@ values     5  004001  YEAR
 values    13  013202  TYPE OF SURFACE
 values    15  012063  BRIGHTNESS TEMPERATURE
 values    14  008003  VERTICAL SIGNIFICANCE
-END ssmi
+/BUFR ssmi
 
-BEGIN ersuwi
+BUFR ersuwi
 5 0 0 0
 codage     1  312021
 codage     2  102002
 codage     3  011012
 codage     4  011011
 codage     5  021225
-END ersuwi
+/BUFR ersuwi
 
-BEGIN ascat
+BUFR ascat
 1 0 0 0
 codage     1  312061
-END ascat
+/BUFR ascat
 
-BEGIN radarv
+HDF5 radarv
 1 0 0 0
 codage     1  321011
-END radarv
+/HDF5 radarv
 
-BEGIN ssmis
+BUFR ssmis
 1 1 0 9
 codage     1  310025
 control    1      24  nb canaux
@@ -218,9 +179,9 @@ values     3  004001  Year
 values    13  013040  Surface flag
 values    15  005042  Channel number
 values    16  012163  Brightness temperature
-END ssmis
+/BUFR ssmis
 
-BEGIN iasi
+BUFR iasi
 1 1 2 23
 codage     1  340001
 control    1     366  nb de canaux
@@ -249,9 +210,9 @@ values    67  031002  replication factor
 values    58  005042  Channel number
 values    59  014046  Scaled IASI radiance
 values  1054  020081  Cloud amount in segment
-END iasi
+/BUFR iasi
 
-BEGIN sev
+BUFR sev
 1 1 0 10
 codage     1  310023
 control    1       8  nb de canaux
@@ -265,4 +226,4 @@ values    18  007025  Solar zenith angle
 values     1  001007  Satellite identifier
 values    38  020082  Amount segment cloud free
 values   117  002153  Satellite channel centre frequency
-END sev 
+/BUFR sev 

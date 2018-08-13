@@ -1,5 +1,5 @@
 # EUMETSAT AMV 
-BEGIN geowind
+BUFR geowind
 57 0 4 21
 codage       1  310014
 codage       2  222000
@@ -83,4 +83,4 @@ values      23  002164  TRACER CORRELATION METHOD
 values      24  008012  LAND/SEA QUALIFIER
 values      25  007024  SATELLITE ZENITH ANGLE
 values     211  033007  % CONFIDENCE
-END geowind
+/BUFR geowind

@@ -1,45 +1,6 @@
-# This is a configuration file to decode bufr-files
-
-# STRUCTURE DESCRIPTION :
-# elements inside square brackets are optional,
-# comments lines always begin with # character,
-# keywords must be written from the first column.
-# BE CAREFUL : this file is case sensitive
-
-# BEGIN sensor
-# a b c d
-# [codage  n1  desc1]
-# ...
-# [codage  nn   descn]
-# [control n1   val1]
-# ...
-# [control nn   valn]
-# [offset  n1   inc1]
-# ...
-# [offset  nn1   incn]
-# [values  pos1 desc1]
-# ...
-# [values  posn descn]
-# END sensor
-
-# sensor must be in lowercase with name as defined bator_dedbufr_mod
-# a is the number of 'codage' parameter defined
-# b is the number of 'control' parameter defined
-# c is the number of 'offset' parameter defined
-# d is the number of 'values' parameter defined
-# n1... nn = indice (integer)
-# desc1... descn = BUFR descriptor FXY (must be unique)
-# val1... valn = integer value used as reference for control
-# inc1... incn = integer value used as a jump
-# pos1... posn = index in the VALUES array (libemos)
-
-# codage is used to check the BUFR file structure with ktdlst(),
-# control is used to perform tests like number of channels...
-# offset defines a value to perform jump
-# values are descriptors which will be used for decoding BUFR file
 
 # ORIGINAL AMV TEMPLATE
-BEGIN geowind
+BUFR geowind
 1 0 4 19
 codage     1  310014
 offset     1      24  offset for QI_3 (eumetsat & tokyo)
@@ -65,10 +26,10 @@ values    14  002152  SATELLITE INSTRUMENT USED IN DATA PROCESSING(6)
 values    22  002163  HEIGHT ASSIGNMENT METHOD
 values    23  002164  TRACER CORRELATION MET
 values    24  008012  LAND_SEA
-END geowind
+/BUFR geowind
 
 # 
-BEGIN geowind
+BUFR geowind
 57 0 4 18
 codage       1  310195
 codage       2  222000
@@ -149,10 +110,10 @@ values      23  002232  TRACER CORRELATION METHOD
 values      24  008012  LAND/SEA QUALIFIER
 values      25  007024  SATELLITE ZENITH ANGLE
 values     211  033007  % CONFIDENCE
-END geowind
+/BUFR geowind
 
 # EUMETSAT AMV 
-BEGIN geowind
+BUFR geowind
 57 0 4 18
 codage       1  310014
 codage       2  222000
@@ -233,4 +194,4 @@ values      23  002232  TRACER CORRELATION METHOD
 values      24  008012  LAND/SEA QUALIFIER
 values      25  007024  SATELLITE ZENITH ANGLE
 values     211  033007  % CONFIDENCE
-END geowind
+/BUFR geowind

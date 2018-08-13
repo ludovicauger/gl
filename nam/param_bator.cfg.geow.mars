@@ -1,6 +1,6 @@
 
 #  MARS AMV 1
-BEGIN geowind
+BUFR geowind
 57 0 4 21
 codage       1  310195
 codage       2  222000
@@ -84,10 +84,10 @@ values      23  002232  TRACER CORRELATION METHOD
 values      24  008012  LAND/SEA QUALIFIER
 values      25  007024  SATELLITE ZENITH ANGLE
 values     211  033007  % CONFIDENCE
-END geowind
+/BUFR geowind
 
 #  MARS AMV 2
-BEGIN geowind
+BUFR geowind
 27 0 4 21
 codage       1  310195
 codage       2  222000
@@ -141,10 +141,10 @@ values      23  002232  TRACER CORRELATION METHOD
 values      24  008012  LAND/SEA QUALIFIER
 values      25  007024  SATELLITE ZENITH ANGLE
 values     211  033007  % CONFIDENCE
-END geowind
+/BUFR geowind
 
 #  MARS AMV 3
-BEGIN geowind
+BUFR geowind
 39 0 4 21
 codage       1  310195
 codage       2  222000
@@ -210,10 +210,10 @@ values      23  002232  TRACER CORRELATION METHOD
 values      24  008012  LAND/SEA QUALIFIER
 values      25  007024  SATELLITE ZENITH ANGLE
 values     211  033007  % CONFIDENCE
-END geowind
+/BUFR geowind
 
 #  MARS AMV 4
-BEGIN geowind
+BUFR geowind
 74 0 4 21
 codage       1  001007
 codage       2  001031
@@ -314,10 +314,10 @@ values      23  002164  TRACER CORRELATION METHOD
 values      24  008012  LAND/SEA QUALIFIER
 values      25  007024  SATELLITE ZENITH ANGLE
 values     211  033007  % CONFIDENCE
-END geowind
+/BUFR geowind
 
 #  MARS AMV 5
-BEGIN geowind
+BUFR geowind
 27 0 4 21
 codage       1  310014
 codage       2  222000
@@ -371,5 +371,5 @@ values      23  002164  TRACER CORRELATION METHOD
 values      24  008012  LAND/SEA QUALIFIER
 values      25  007024  SATELLITE ZENITH ANGLE
 values     211  033007  % CONFIDENCE
-END geowind
+/BUFR geowind
 
