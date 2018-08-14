@@ -351,12 +351,19 @@ export ODB_VERBOSE_OUT=0
 export ODB_CCMA_CREATE_POOLMASK=1
 export ODB_CCMA_CREATE_DIRECT=1
 export ODB_ECMA_CREATE_POOLMASK=1
+
 export ODB_IO_METHOD=1
+if [ $ODB_IO_METHOD -eq 1 ] ; then
+  export ODB_IO_GRPSIZE=1
+elif [ $ODB_IO_METHOD -eq 4 ] ; then
+  export ODB_IO_GRPSIZE=${NPROC}
+fi
+export ODB_LDA_METHOD=1
+
 export ODB_REPRODUCIBLE_SEQNO=2
 export ODB_STATIC_LINKING=1
 export ODB_TRACE_FILE=List_odb
 export ODB_TRACE_PROC=-1
-export ODB_IO_GRPSIZE=1
 export ODB_IO_LOCK=0
 
 export TO_ODB_ECMWF=0
