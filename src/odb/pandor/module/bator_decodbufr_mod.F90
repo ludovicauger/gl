@@ -88,9 +88,9 @@ USE PARERSCA, ONLY       : JPANT, JPACELL ,JPACELL_HR, JPOOCEANSAT2, JPOSCATSAT1
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
 USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ,&
                          & NSCAT6 ,NSCAT6SQ,&
-                         & NSYNOP, NSRSCD, NATSCD, NSYRCD, NRADOH, NPGPS,&
+                         & NSYNOP, NSRSCD, NATSCD, NSYRCD, NRADOH, NPGPS, NBLSCD, NBSSCD,&
                          & NAIREP, NMDEHS, NACARS, NAMDAR, NAIRCD,&
-                         & NDRIBU, NBATHY, NTESAC, NDRBCD,&
+                         & NDRIBU, NBUOYD, NBUOYM, NBATHY, NTESAC, NDRBCD,&
                          & NPILOT, NEWPPCD, NWPPCD, NLDPCD, NSHPCD, NMBPLT, NDWLPCD,&
                          & NTEMP, NLDTCD, NSHTCD, NMBTMP, NTDROP,&
                          & NSATEM, NGTHRB, NSATOB, NSTB87, NLIMB, NGPSRO, NRADAR, NRADA1
@@ -5496,7 +5496,11 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     IF (l_synor) i_cod  = NSYRCD
     IF (l_radome) i_cod = NRADOH
     IF (l_ship) i_cod   = i_cod + 10
-
+    IF (Ksec1(7) == 170) i_cod = NBLSCD
+    IF (Ksec1(7) == 172) i_cod = NBLSCD
+    IF (Ksec1(7) == 176) i_cod = NBLSCD
+    IF (Ksec1(7) == 178) i_cod = NBLSCD
+    IF (Ksec1(7) == 180) i_cod = NBSSCD
 ! --- recuperation de l'altitude (baro en priorite)
     valt = rabso
     IF (tconfig%iindice(007030) /= -1) THEN
@@ -5528,17 +5532,21 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     Pres = rabso
     Pmer = rabso
     i_Prescd = 5
-    IF (values(j*kel+tconfig%iindice(010051)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010051))) /= 0) THEN
-      Pmer = values(j*kel+tconfig%iindice(010051))
-      i_Prescd = 0
-    ELSE
-      iterr(10) = iterr(10) + 1
+    IF (tconfig%iindice(010051) /= -1) THEN
+      IF (values(j*kel+tconfig%iindice(010051)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010051))) /= 0) THEN
+        Pmer = values(j*kel+tconfig%iindice(010051))
+        i_Prescd = 0
+      ELSE
+        iterr(10) = iterr(10) + 1
+      ENDIF
     ENDIF
-    IF (values(j*kel+tconfig%iindice(010004)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010004))) /= 0) THEN
-      Pres = values(j*kel+tconfig%iindice(010004))
-      i_Prescd = 1
-    ELSE
-      iterr(13) = iterr(13) + 1
+    IF (tconfig%iindice(010004) /= -1) THEN
+      IF (values(j*kel+tconfig%iindice(010004)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010004))) /= 0) THEN
+        Pres = values(j*kel+tconfig%iindice(010004))
+        i_Prescd = 1
+      ELSE
+        iterr(13) = iterr(13) + 1
+      ENDIF
     ENDIF
     IF (tconfig%iindice(007004) /= -1) THEN
       IF (values(j*kel+tconfig%iindice(007004)) /= rabsi .AND. i_Prescd == 5) THEN
@@ -5586,14 +5594,14 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,3) = rabso
         zwagon(kw,4) = 0
         zwagon(kw,5) = 2048
-      ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
-             & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
-        kw = kw + 1
-        zwagon(kw,1) = Varno%z
-        zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))
-        zwagon(kw,3) = rabso
-        zwagon(kw,4) = values(j*kel+tconfig%iindice(010009)) * RG
-        zwagon(kw,5) = 2048
+!      ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
+!             & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
+!        kw = kw + 1
+!        zwagon(kw,1) = Varno%z
+!        zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))
+!        zwagon(kw,3) = rabso
+!        zwagon(kw,4) = values(j*kel+tconfig%iindice(010009)) * RG
+!        zwagon(kw,5) = 2048
       ENDIF
     END SELECT
 
@@ -9249,7 +9257,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     
     zent(kobs,NCIOTP) = NDRIBU
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = NDRBCD
+    zent(kobs,NCIOCH) = NBUOYD
     WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -9405,7 +9413,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     
     zent(kobs,NCIOTP) = NDRIBU
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = NDRBCD
+    zent(kobs,NCIOCH) = NBUOYM
     WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
@@ -9848,9 +9856,9 @@ SUBROUTINE Buoy_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     kobs = kobs + 1
     iw0  = kw
 
-    zent(kobs,NCIOTP) = 4
+    zent(kobs,NCIOTP) = NDRIBU
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 165
+    zent(kobs,NCIOCH) = NDRBCD
     WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
     zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
