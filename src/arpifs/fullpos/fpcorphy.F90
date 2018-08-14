@@ -80,6 +80,7 @@ SUBROUTINE FPCORPHY(YDSTA,KBLOC,KST,KEND,KFPROMA,KFIELDS,PROW,KAUX,PAUX,KCLI,PCL
 !      R. El Khatib 09-Sep-2016 use option 1 with the proper arguments instead of 7 for .not.LCRITSNOWTEMP
 !      R. El Khatib 30-Jan-2018 Bugfix on uninitialized variable on wind gust 2
 !      R. El Khatib 30-Jan-2018 Remove sursaturation of relative moisture even when computed without surface moisture
+!      R. El Khatib 15-Jun-2018 Fix Tcls and RHcls if .not.lfposhor and nfpcli >0
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -713,7 +714,7 @@ ENDIF
 IF (LLRHCLS.AND..NOT.LLDONE) THEN
   IF (LLRHS) THEN
     ! Anomaly HU2m-HUs => HU2m
-    IF (LFPOSHOR.AND.GFP_X2RH%IANO > 0) THEN
+    IF ((LFPOSHOR.OR.NFPCLI >0).AND.GFP_X2RH%IANO > 0) THEN
       ZRHCLS(KST:KEND)=ZRHCLS(KST:KEND)+ZRHS(KST:KEND)
     ENDIF
   ELSEIF (GFP_X2RH%IANO > 0) THEN 
@@ -1042,7 +1043,7 @@ ELSE
 ENDIF
 
 IF (LLTCLS.AND..NOT.LLDONE) THEN
-  IF (LFPOSHOR .AND. GFP_X2T%IANO > 0) THEN
+  IF ((LFPOSHOR.OR.NFPCLI >0).AND. GFP_X2T%IANO > 0) THEN
 !   Anomaly T2m-Ts => T2m
     IF (LLTS) THEN
       ZTCLS(KST:KEND)=ZTCLS(KST:KEND)+ZTS(KST:KEND)
