@@ -76,6 +76,7 @@ MODULE BATOR_DECODBUFR_MOD
 !              Mwri (TEST)
 #ifdef OLDBUFR
 !              Synop_old             --> WMO template 307005
+!              Buoy_old              --> WMO template 308003
 !              Amdar_old             --> WMO template 311001
 !              Temp_old              --> WMO template 309007
 !              Temps_old             --> WMO template 309196
@@ -383,6 +384,8 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
 #ifdef OLDBUFR
             CASE ('synop_old')
               CALL synop_old(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+            CASE ('buoy_old')
+              CALL buoy_old(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
             CASE ('temp_old')
               CALL temp_old(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
             CASE ('temps_old')
@@ -9772,6 +9775,198 @@ SUBROUTINE Synop_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   IF (lhook) CALL DR_HOOK('SYNOP_OLD',1,zhook_handle)
 
 END SUBROUTINE Synop_old
+
+!**************************************************************************************************
+! Subroutine/Function | buoy_old
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | E. Whelan (METIE)
+! Creation Date       | 11/05/2015
+!--------------------------------------------------------------------------------------------------
+! Description : TAC Buoy data (308003) Bufr to bator converter
+!--------------------------------------------------------------------------------------------------
+! History : 
+!**************************************************************************************************
+SUBROUTINE Buoy_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
+  TYPE(TDate),DIMENSION(:),INTENT(IN)              :: TabSlots
+  INTEGER(KIND=jpim), INTENT(INOUT)                :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)                :: kw
+  INTEGER(kind=jpim), INTENT(IN)                   :: kel, kfic
+  TYPE(bufrfileconfig), INTENT(IN)                 :: tconfig
+  INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
+  INTEGER(KIND=jpim)                               :: iobs0,j,i
+  INTEGER(KIND=jpib)                               :: iw0
+  INTEGER(KIND=jpim)                               :: inddate
+  INTEGER(KIND=jpim),DIMENSION(6)                  :: t_date
+  INTEGER(KIND=jpim)                               :: statid, i_TypeSta
+  INTEGER(KIND=jpim)                               :: i_ammend, Hu
+  REAL(KIND=jprb)                                  :: vlat, vlon, T2m, Td, Tmer, Pres, Pmer, dd, ff, Nebul
+  REAL(KIND=jprb)                                  :: zhook_handle
+
+  IF (lhook) CALL Dr_Hook('BUOY_OLD',0,zhook_handle)
+
+  iobs0     = kobs
+
+! - boucle sur les subsets
+  DO j=0, ksup(6)-1
+
+! --- recuperation identifiant
+    IF (values(j*kel+tconfig%iindice(001005)) /= rabsi) THEN
+      statid = NINT(values(j*kel+tconfig%iindice(001005)))
+    ELSE
+      iterr(1) = iterr(1) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation du type de station
+    i_TypeSta = 3
+
+! --- controle lat/lon
+    vlat = values(j*kel+tconfig%iindice(005002))
+    vlon = values(j*kel+tconfig%iindice(006002))
+    IF (ABS(vlat) > 90. .OR. ABS(vlon) > 180.) THEN
+      iterr(5) = iterr(5) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation et controle de la date
+    t_date(:) = 0
+    inddate = tconfig%iindice(004001)
+    t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4)
+    IF (ANY(t_date(1:5) == rabsi) .OR. &
+        & .NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
+      iterr(3) = iterr(3) + 1
+      CYCLE
+    ENDIF
+
+! --- recuperation de l'ammendement
+    i_ammend = ksec1(4)
+
+!FGFG impression
+!write(batout,'(A8,X,I2,X,F9.4,X,F9.4,X,I8,I6)') clsid(kobs),i_ammend,vlat,vlon,
+!nint(zent(kobs,NCIDAT)),nint(zent(kobs,NCIETM))
+!FGFG
+    kobs = kobs + 1
+    iw0  = kw
+
+    zent(kobs,NCIOTP) = 4
+    zent(kobs,NCIRFL) = 11111
+    zent(kobs,NCIOCH) = 165
+    WRITE(clsid(kobs),'(1x,i7.7)') statid ! identifiant bouee
+    zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
+    zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
+    zent(kobs,NCILAT) = vlat
+    zent(kobs,NCILON) = vlon
+    zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
+    zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
+
+! --- recuperation et controle de la pression et de la pmer
+    Pres = rabso
+    Pmer = rabso
+    IF (values(j*kel+tconfig%iindice(010004)) /= rabsi) THEN
+      Pres = values(j*kel+tconfig%iindice(010004))
+      kw = kw + 1
+      zwagon(kw,1) = 1
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = 0.
+      zwagon(kw,5) = 2048
+    ELSE IF (values(j*kel+tconfig%iindice(010051)) /= rabsi) THEN
+      Pmer = values(j*kel+tconfig%iindice(010051))
+      Pres = -Pmer
+      kw = kw + 1
+      zwagon(kw,1) = 1
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = 0.
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de Tmer
+    Tmer = rabso
+    IF (values(j*kel+tconfig%iindice(022042)) /= rabsi) THEN
+      Tmer = values(j*kel+tconfig%iindice(022042))
+      kw = kw + 1
+      zwagon(kw,1) = 11
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Tmer
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de T et TD
+    T2m = rabso
+    Td  = rabso
+    IF (values(j*kel+tconfig%iindice(012004)) /= rabsi) THEN
+      T2m = values(j*kel+tconfig%iindice(012004))
+      kw = kw + 1
+      zwagon(kw,1) = 39
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = T2m
+      zwagon(kw,5) = 2048
+    ENDIF
+    IF (values(j*kel+tconfig%iindice(012006)) /= rabsi) THEN
+      Td = values(j*kel+tconfig%iindice(012006))
+    ENDIF
+
+!FGFG
+!print *, "T : ",j*kel+tconfig%iindice(012001)," = ",T2m
+!print *, "Td : ",j*kel+tconfig%iindice(012194)," = ",Td
+!FGFG
+! --- calcul de l'humidite a 2m
+    Hu = nabso
+    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
+      Hu = NINT(100. * (EW(Td) / EW(T2m)))
+      kw = kw + 1
+      zwagon(kw,1) = 40
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Hu
+      zwagon(kw,5) = 2048
+    ENDIF
+
+! --- recuperation et controle de nebulosite totale
+    IF (tconfig%iindice(020010) /= -1) THEN
+      Nebul = nabso
+      IF (values(j*kel+tconfig%iindice(020010)) /=rabsi) THEN
+        Nebul = NINT(values(j*kel+tconfig%iindice(020010)))
+        kw = kw + 1
+        zwagon(kw,1) = 91
+        zwagon(kw,2) = Pres
+        zwagon(kw,3) = rabso
+        zwagon(kw,4) = Nebul
+        zwagon(kw,5) = 2048
+      ENDIF
+    ENDIF
+
+! --- recuperation et controle de DD et FF
+    dd = rabso
+    ff = rabso
+    IF (values(j*kel+tconfig%iindice(011011)) /= rabsi) THEN
+      dd = values(j*kel+tconfig%iindice(011011))
+      kw = kw + 1
+      zwagon(kw,1) = 41
+      zwagon(kw,2) = Pres
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = dd
+      zwagon(kw,5) = 2048
+    ENDIF
+    IF (values(j*kel+tconfig%iindice(011012)) /= rabsi) THEN
+      ff = values(j*kel+tconfig%iindice(011012))
+      zwagon(kw,3) = ff
+    ENDIF
+
+    ZENT(kobs,NCINLV) = kw - iw0
+    IF (iw0 == kw) THEN
+      iterr(7) = iterr(7) + 1
+      kobs = kobs - 1
+    ENDIF
+
+  ENDDO
+
+  IF (lhook) CALL Dr_Hook('BUOY_OLD',1,zhook_handle)
+
+END SUBROUTINE BUOY_OLD
 
 !**************************************************************************************************
 ! Subroutine/Function | amdar_old

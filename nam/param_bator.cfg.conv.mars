@@ -563,7 +563,7 @@ values    34  010197  Anemometer height
 /BUFR synop_7
 
 #15
-BUFR buoytac
+BUFR buoy_old
 9 0 0 18
 codage       1  308003
 codage       2  010197
@@ -592,7 +592,7 @@ values      19  012006  DEW-POINT TEMPERATURE AT 2 M
 values      20  013003  RELATIVE HUMIDITY
 values      25  020010  CLOUD COVER (TOTAL)
 values      32  022042  SEA/WATER TEMPERATURE
-/BUFR buoytac
+/BUFR buoy_old
 
 #16
 BUFR amdar_old
