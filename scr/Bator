@@ -223,6 +223,7 @@ cat ./NAM_lamflag
 #HIRLAM:   ELIMTEMP0=.FALSE.,
 #HIRLAM:   ELIMPILOT0=.FALSE.,
 
+#TEST:     LATMS_MANDATORY_AVG = .TRUE.,
 cat << EOF > ./NAMELIST
 &NADIRS
    InbTypeBufr = 200,
@@ -236,7 +237,7 @@ cat << EOF > ./NAMELIST
    SIGMAO_COEF(9) = 1.,
    ECTERO(9,6,125,3) = 1.24,
    ECTERO(9,6,124,3) = 1.34,
-   LATMS_MANDATORY_AVG = .TRUE.,
+   LATMS_MANDATORY_AVG = .FALSE.,
    LVARBC_APD = .FALSE.,
 /
 &BUFR
@@ -729,7 +730,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         if [ $ATMS_OBS -eq 1 ]; then
           echo "atms     atms     BUFR     atms     ">>batormap
           ln -sf $WRK/splitObs/atms ./BUFR.atms
-          cp ${HM_LIB}/nam/param_bator.cfg.atms ./param.cfg
+          cp ${HM_LIB}/nam/param_bator.cfg.atms."${ATMS_SOURCE}" ./param.cfg
         fi
       # IASI
       elif [ "$base" = iasi  ] ; then

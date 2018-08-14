@@ -1,3 +1,35 @@
+#1
+BUFR amsub
+10 1 0 15
+codage       1  310010
+codage       2  222000
+codage       3  236000
+codage       4  101067
+codage       5   31031
+codage       6    1031
+codage       7    1032
+codage       8  101005
+codage       9   33089
+codage      10   25060
+control    1       5  nb de canaux
+values     6  001034  Originating sub-centre
+values     7  001007  Satellite identifier
+values    11  005041  Scan line number
+values    12  005043  Field of view number
+values    22  005001  Latitude
+values    23  006001  Longitude
+values    16  004001  Year
+values     8  002048  Satellite sensor type
+values    24  007001  Height of station
+values    25  007024  Satellite zenith angle
+values    26  005021  Bearing or azimuth
+values    27  007025  Solar zenith angle
+values    28  005022  Solar azimuth
+values    38  002150  Tovs Channel number
+values    43  012063  Brightness Temperature
+/BUFR amsub
+
+#2
 BUFR amsub
 1 1 0 15
 codage     1  310008
@@ -18,34 +50,3 @@ values    28  005022  Solar azimuth
 values    38  002150  Tovs Channel number
 values    43  012063  Brightness Temperature
 /BUFR amsub
-
-BUFR airs
-1 1 0 20
-codage     1  310050
-control    1     324  nb de canaux
-values     1  001007  Satellite identifier
-values    38  031002  replication factor
-values    33  005001  Latitude
-values    34  006001  Longitude
-values    27  004001  Year
-values  1367  020010  Cloud cover (total)
-values    37  005043  Field of view number
-values     3  005041  Scan line number
-values     5  007001  Height of station
-values     2  005040  Orbit number
-values     4  025070  Major frame count
-values     6  007025  Solar zenith angle
-values     7  005022  Solar azimuth
-values    26  002019  Satellite instruments
-values    35  007024  Satellite zenith angle
-values    36  005021  Bearing or azimuth
-values    42  012163  Brightness temperature
-values    39  005042  Channel number
-values    40  025076  Log-10 of (Temperature-radiance central wavenumber) for ATOVS
-values    41  033032  Channel quality flags for ATOVS
-/BUFR airs
-
-BUFR airs-amsua
-1 0 0 0
-codage     1  310050
-/BUFR airs-amsua

@@ -1,4 +1,4 @@
-
+#1
 BUFR amsua
 10 1 0 14
 codage     1  310009
@@ -28,6 +28,7 @@ values    43  012063  Brightness Temperature
 values    38  002150  Tovs Channel number
 /BUFR amsua
 
+#2
 BUFR amsua
 1 1 0 14
 codage     1  310008

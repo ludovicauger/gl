@@ -501,18 +501,23 @@ export CONV_SOURCE=mars        # mars: data from mars
                                # knmi: Dutch conventional BUFR
                                # mcp: MetCoOp conventional BUFR
                                # metie: Irish conventional BUFR
+
 export AMV_OBS=0               # Satob geowind
 export AMV_SOURCE=mars         # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)
+
 export SEVIRI_OBS=0            # Seviri radiances
+
 export AMSUA_OBS=0             # AMSU-A
 export AMSUB_OBS=0             # AMSU-B, MHS
+export ATOVS_SOURCE=mars       # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)
+
 export ATMS_OBS=0              # ATMS
-export ATOVS_SOURCE=mars       # local: EUMETCast; 
-                               # mars: data from MARS
-                               # hirlam: hirlam radiance template 
+export ATMS_SOURCE=mars        # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)| hirlam:hirlam template
+
 export IASI_OBS=0              # IASI  
 export IASI_SOURCE=mars        # local: EUMETCast; mars: data from MARS
 export IASI_RT_COEF=lblrtm     # genln2|kcarta|lblrtm
+
 export PAOB_OBS=0              # PAOB not defined everywhere
 export SCATT_OBS=0             # Scatterometer data not defined everywhere
 export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
