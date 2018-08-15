@@ -24,7 +24,7 @@ function gather_logs {
   [ -d $LOGDIR ] || mkdir -p $LOGDIR
   for obtype in $obtypes; do
     echo "Gather all logfiles for $obtype"
-    ls -1 $WRK/obsmon/$basedir/${base}_${obtype}_*/monitor_stat.log | xargs tar -zcf $LOGDIR/logs_${obtype}.tar.gz
+    ls -1 $WRK/obsmon/logs/$basedir/${base}_${obtype}_*/monitor_stat.log | xargs tar -zcf $LOGDIR/logs_${obtype}.tar.gz
   done
 
 }
@@ -342,10 +342,11 @@ else
             fi
 
             # Make statistics
-            obsmon_stat_odb $DTG $DTG $base $obtype $baseroot ${base}_${obtype}_${part} $args1 $args2 1> $WRK/obsmon/$basedir/${base}_${obtype}_${part}/monitor_stat.log  2>&1 &
+            mkdir -p $WRK/obsmon/logs/$basedir/${base}_${obtype}_${part}/
+            obsmon_stat_odb $DTG $DTG $base $obtype $baseroot ${base}_${obtype}_${part} $args1 $args2 1> $WRK/obsmon/logs/$basedir/${base}_${obtype}_${part}/monitor_stat.log  2>&1 &
             pid=$!
             echo "Obsmon started in the background for ${base}_${obtype}_${part} as process $pid."
-            echo "Logfile: $WRK/obsmon/$basedir/${base}_${obtype}_${part}/monitor_stat.log"
+            echo "Logfile: $WRK/obsmon/logs/$basedir/${base}_${obtype}_${part}/monitor_stat.log"
             pids="$pids $pid"
             part=$(( $part + 1 ))
             part2=$(( $part2 + 1 ))
