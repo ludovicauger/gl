@@ -34,18 +34,28 @@ if [ "$SURFEX_PREP" == yes ]; then
     CFILETYPE="GRIB"
   elif [ "$HOST_SURFEX" == yes ]; then
 
-    if [ "$SURFEX_INPUT_FORMAT" == fa ]; then
-       cp "$INFILE" INFILE.fa
-       INFILE=INFILE_converted.lfi
-       conv sfxfa2lfi INFILE.fa $INFILE || exit 1
+    fmt="fa"
+    FMT="FA"
+    if [ "$SURFEX_INPUT_FORMAT" == "lfi" -o "$NATIVE_INPUT_LFI" == "yes" ]; then
+      fmt="lfi"
+      FMT="LFI"
+    fi
+
+    if [ "$SURFEX_INPUT_FORMAT" == "fa" ]; then
+      if [ "$NATIVE_INPUT_LFI" == "yes" ]; then
+
+        cp "$INFILE" INFILE.fa
+        INFILE=INFILE_converted.lfi
+        conv sfxfa2lfi INFILE.fa $INFILE || exit 1
+      fi
     fi
 
     # Host model is a model having surfex output
-    ln -sf $INFILE INFILE.lfi
-    CFILETYPE="LFI"
+    ln -sf $INFILE INFILE.$fmt
+    CFILETYPE="$FMT"
 
     # Link the host PGD file
-    ln -sf "$BDCLIM"/PGD.lfi PGD_host.lfi
+    ln -sf "$BDCLIM"/PGD.$fmt PGD_host.$fmt
 
   else
   
@@ -54,7 +64,9 @@ if [ "$SURFEX_PREP" == yes ]; then
     CFILETYPE="FA" 
   fi
 
-  ln -sf "$CLIMDIR"/PGD.lfi .
+  fmt="fa"
+  [ "$SURFEX_OUTPUT_FORMAT" == "lfi" -o "$NATIVE_LFI" == "yes" ] && fmt="lfi"
+  ln -sf "$CLIMDIR"/PGD.$fmt .
 
   # Get SURFEX namelist
   NAMELIST=$WRK/$WDIR/namelist_sfx_prep
@@ -242,12 +254,14 @@ if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
 
 else
     
-  # Convert lfi file to FA-file
-  [ -f "$ARCHIVE"/SURFXINI.fa ] && rm "$ARCHIVE"/SURFXINI.fa
-  MM_MAIN=$(mandtg -month "$DTG")
-  ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
-  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN" || exit 1
-  mv SURFXINI.lfi "$ARCHIVE"/SURFXINI.lfi
+  if [ "$NATIVE_LFI" == "yes" ]; then
+    # Convert lfi file to FA-file
+    [ -f "$ARCHIVE"/SURFXINI.fa ] && rm "$ARCHIVE"/SURFXINI.fa
+    MM_MAIN=$(mandtg -month "$DTG")
+    ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
+    conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN" || exit 1
+    mv SURFXINI.lfi "$ARCHIVE"/SURFXINI.lfi
+  fi
   mv SURFXINI.fa  "$ARCHIVE"/SURFXINI.fa
   ln -sf "$ARCHIVE"/SURFXINI.fa "$OUTFILE"
 

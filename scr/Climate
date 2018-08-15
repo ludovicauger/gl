@@ -160,6 +160,11 @@ function fix_pgd_oro {
 
  [ -s Const.Clim.$MM ] || ln -sf $LCLIMDIR/m$MM Const.Clim.$MM
  ln -sf $LCLIMDIR/PGD_prel.lfi .
+ ln -sf $LCLIMDIR/PGD_prel.fa .
+
+ fmt=$SURFEX_OUTPUT_FORMAT
+ outfile="PGD.$fmt"
+ [ "$NATIVE_LFI" == "yes" ] && fmt="lfi" && outfile="PGD"
 
 cat > namgl << EOF
 &naminterp
@@ -173,13 +178,13 @@ cat > namgl << EOF
 &naminterp
  OUTPUT_FORMAT='FIXZS',
  MODIFY_LAKES=$MODIFY_LAKES,
- INPUT_FORMAT='lfi'
- INFILE='PGD_prel.lfi'
+ INPUT_FORMAT='$fmt'
+ INFILE='PGD_prel.$fmt'
 /
 &naminterp
  INPUT_FORMAT='memory'
- OUTPUT_FORMAT='lfi',
- OUTFILE='PGD'
+ OUTPUT_FORMAT='$fmt',
+ OUTFILE='$outfile'
 /
 EOF
 
@@ -187,14 +192,26 @@ EOF
  ln -sf $HM_LIB/const/vanern.dat  .
  ln -sf $HM_LIB/const/vattern.dat .
 
+ cat namgl
  $MPPGL $BINDIR/gl_grib_api -n namgl || exit 1
 
- mv PGD.lfi $LCLIMDIR/PGD.lfi
+ [ ! -f PGD.$fmt ] && echo "File PGD.$fmt was not created" && exit 1
+ if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" ] ; then
+   mv PGD.lfi $LCLIMDIR/PGD.lfi
 
  # Recreate  Const.Clim.sfx to be used in the forecast model
- if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
+ elif [ "$SURFEX_OUTPUT_FORMAT" == "fa" ] ; then
    rm -f  $LCLIMDIR/Const.Clim.sfx
-   convert2fa
+   if [ "$NATIVE_LFI" == "yes" ]; then
+     mv PGD.lfi $LCLIMDIR/PGD.lfi
+     convert2fa
+   else
+      mv PGD.fa $LCLIMDIR/Const.Clim.sfx
+      [ -f $LCLIMDIR/PGD.fa ] && rm $LCLIMDIR/PGD.fa
+      ln -sf $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
+   fi
+ else
+   echo "Not implemented!"
  fi
 }
 
@@ -214,12 +231,21 @@ for MM in $NM ; do
 done
 
 if [ "$MONTHS" = "" ] ; then
+  set -x
   if [ "$SURFACE" == "surfex" ]; then
-    [ -f $LCLIMDIR/PGD.lfi ]  || fix_pgd_oro
-    if [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
-     [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
+    if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" ]; then
+      [ -f $LCLIMDIR/PGD.lfi ]  || fix_pgd_oro
+    elif [ $SURFEX_OUTPUT_FORMAT == "fa" ] ; then
+      if [ "$NATIVE_LFI" == "yes" ]; then
+        [ -f $LCLIMDIR/PGD.lfi ]  || fix_pgd_oro
+        [ -f $LCLIMDIR/Const.Clim.sfx ] || convert2fa
+      else
+        [ -f $LCLIMDIR/Const.Clim.sfx ]  || fix_pgd_oro
+        [ -f $LCLIMDIR/PGD.fa ] || ln -s $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
+      fi
     fi
   fi
+  set +x
   echo "Climate file(s) found... exit Climate"
  
   # Check that the climate file is correct
@@ -631,8 +657,14 @@ do
 done
 
 
-if [ $SURFACE == "surfex" -a ! -s $LCLIMDIR/PGD.lfi ] ; then
-  fix_pgd_oro || exit
+if [ $SURFACE == "surfex" ]; then
+ if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" -a ! -s $LCLIMDIR/PGD.lfi ] ; then
+   fix_pgd_oro || exit
+ elif [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
+   if [ ! -s $LCLIMDIR/PGD.fa -o ! -s $LCLIMDIR/Const.Clim.sfx ] ; then
+     fix_pgd_oro || exit
+   fi
+ fi
 fi
 
 # Archive climate data
@@ -642,7 +674,9 @@ if [ "$HM_EXP" ] ; then
     Access_lpfs -to $LCLIMDIR/m$MM $CLARCH/m$MM || exit
   done
   if [ $SURFACE == "surfex" ] ; then
-    Access_lpfs -to $LCLIMDIR/PGD.lfi $CLARCH/PGD.lfi || exit
+    ext="fa"
+    [ "$SURFEX_OUTPUT_FORMAT" == "lfi" -o "$NATIVE_LFI" == "yes" ] && ext="lfi"
+    Access_lpfs -to $LCLIMDIR/PGD.$ext $CLARCH/PGD.$ext || exit
   fi
 fi
 

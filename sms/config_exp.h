@@ -162,6 +162,7 @@ HOST_MODEL="ifs"                        # Host model (ifs|hir|ald|ala|aro)
 
 HOST_SURFEX="no"                        # yes if the host model is run with SURFEX
 SURFEX_INPUT_FORMAT=lfi                 # Input format for host model run with surfex (lfi|fa)
+NATIVE_INPUT_LFI="no"                   # yes if host PGD/PREP are lfi files converted to fa. Only relevant if SURFEX_INPUT_FORMAT=fa
 
 NBDMAX=12                               # Number of parallel interpolation tasks
 MULTITASK=no                            # Submit jobs through the multi task script
@@ -324,6 +325,7 @@ else
 fi
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
+NATIVE_LFI="yes"                        # yes if PGD/PREP are lfi files converted to fa. Only relevant if SURFEX_OUTPUT_FORMAT=fa
 SURFEX_LSELECT="no"                     # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
                                         # Not tested with lfi files.
@@ -402,9 +404,9 @@ export GRID_TYPE
 export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT MAKEGRIB_VERSION
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE SURFEX_LAKES
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
-export SURFEX_OUTPUT_FORMAT SURFEX_INPUT_FORMAT SURFEX_LSELECT
+export SURFEX_OUTPUT_FORMAT NATIVE_LFI SURFEX_INPUT_FORMAT SURFEX_LSELECT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
-export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX 
+export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX NATIVE_INPUT_LFI
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXFULLTIMES SFXWFTIMES SFXFWFTIMES
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS

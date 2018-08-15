@@ -187,9 +187,10 @@ ln -sf $FILE .
 
 # Create a namelist needed for PGD generation.
 NAMELIST=$WRK/$WDIR/namelist_sfx_pgd
-Get_namelist sfx_pgd $NAMELIST
-sed -e "s/CSURF_FILETYPE=CSURF_FILETYPE/CSURF_FILETYPE=\"$CSURF_FILETYPE\"/" \
-    -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
+opt=sfx_pgd
+[ "$TYPE" == "fa" ] && opt=sfx_pgd_fa
+Get_namelist $opt $NAMELIST
+sed -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
     -e "s/YCOVER=YCOVER/YCOVER=\"$YCOVER\"/" \
     -e "s/YSAND=YSAND/YSAND=\"$YSAND\"/" \
     -e "s/YCLAY=YCLAY/YCLAY=\"$YCLAY\"/" \

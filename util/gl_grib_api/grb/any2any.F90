@@ -820,7 +820,11 @@ SUBROUTINE any2any(infile,outfile)
     CASE('MEMORY','FIXZS')
 
        IF ( TRIM(output_format) == 'FIXZS' ) THEN
-         inkey%faname='ZS'
+         IF ( TRIM(input_format) == 'lfi' .OR. TRIM(input_format) == 'LFI' ) THEN
+           inkey%faname='ZS'
+         ELSE
+           inkey%faname='SFX.ZS'
+         ENDIF
          CALL soft_check_key_name(inkey,readkey,nreadkey)
          allfld(:,:,inkey%pos) = glist(memid)%fld(:,:,1)/gravit
 

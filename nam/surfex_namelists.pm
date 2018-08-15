@@ -10,6 +10,19 @@
 # Note that changes may be done to the namelists in the scripts
 #
 
+# General
+#
+%filetype_lfi=(
+NAM_IO_OFFLINE=>{
+      CSURF_FILETYPE       => '"LFI   ",',
+   },
+);
+
+%filetype_fa=(
+NAM_IO_OFFLINE=>{
+      CSURF_FILETYPE       => '"FA    ",',
+   },
+);   
 
 ###########################################################
 # PGD                                                     #
@@ -57,10 +70,9 @@
 
 %pgd=(
  NAM_IO_OFFLINE=>{
-  CSURF_FILETYPE => 'CSURF_FILETYPE,',
    CPGDFILE      => 'CPGDFILE,',
    NHALO         => 0,
-   #LFAGMAP       => '.TRUE.',
+   LFAGMAP       => '.TRUE.',
  },
  NAM_PGD_GRID=>{
    CGRID         => '"CONF PROJ",',
@@ -170,10 +182,9 @@
 
 %offline_prep=(
  NAM_IO_OFFLINE=>{
-   CSURF_FILETYPE       => '"LFI   ",',
    CPREPFILE            => '"SURFXINI",',
    CPGDFILE             => '"PGD",',
-   #LFAGMAP              => '.TRUE.',
+   LFAGMAP              => '.TRUE.',
  },
  NAM_PREP_SURF_ATM=>{
    CFILEPGD      =>'"PGD_host",',
@@ -232,15 +243,14 @@
 
 %forecast=(
  NAM_IO_OFFLINE=>{
-  'CSURF_FILETYPE'      => '"LFI    ",',
-  'CFORCING_FILETYPE'   => '"ASCII",',
-  'CTIMESERIES_FILETYPE'=> '"LFI",',
-  'XTSTEP_SURF'         => $ENV{TSTEP}.",",
-  'XTSTEP_OUTPUT'       => '3600.,',
-  'LRESTART'            => '.TRUE.,',
-  'CPREPFILE'           => '"PREP",',
-  'CPGDFILE'            => '"PGD",',
-  #'LFAGMAP'             => '.TRUE.',
+  CFORCING_FILETYPE   => '"ASCII",',
+  CTIMESERIES_FILETYPE=> '"LFI",',
+  XTSTEP_SURF         => $ENV{TSTEP}.",",
+  XTSTEP_OUTPUT       => '3600.,',
+  LRESTART            => '.TRUE.,',
+  CPREPFILE           => '"PREP",',
+  CPGDFILE            => '"PGD",',
+  LFAGMAP             => '.TRUE.',
  },
  NAM_SURF_ATM=>{
    XRIMAX=>'0.0,',
@@ -317,13 +327,12 @@
    LOBSWG      => '.FALSE.,',
  },
  NAM_IO_OFFLINE=>{
-   CSURF_FILETYPE       => 'CSURF_FILETYPE,',
    CTIMESERIES_FILETYPE => '"LFI ",',
    CFORCING_FILETYPE    => '"ASCII",',
    LRESTART             => '.TRUE.,',
    XTSTEP_SURF          => '3600.,',
    XTSTEP_OUTPUT        => '3600.,',
-   #LFAGMAP              => '.TRUE.',
+   LFAGMAP              => '.TRUE.',
  },
  NAM_ASSIM=>{
    LASSIM              => '.TRUE.,',
