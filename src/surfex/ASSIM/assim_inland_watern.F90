@@ -3,7 +3,7 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     ###############################################################################
-SUBROUTINE ASSIM_INLAND_WATER_n (NPE, W, U, HPROGRAM, KI, PTS_IN, PITM, HTEST, &
+SUBROUTINE ASSIM_INLAND_WATER_n (IM, W, U, HPROGRAM, KI, PTS_IN, PITM, HTEST, &
                                  OLKEEPEXTZONE, OD_MASKEXT, PLON_IN, PLAT_IN)
 
 !     ###############################################################################
@@ -31,7 +31,7 @@ SUBROUTINE ASSIM_INLAND_WATER_n (NPE, W, U, HPROGRAM, KI, PTS_IN, PITM, HTEST, &
 !!--------------------------------------------------------------------
 !
 !
-USE MODD_ISBA_n, ONLY : ISBA_NPE_t
+USE MODD_SURFEX_n, ONLY : ISBA_MODEL_t
 USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 USE MODD_WATFLUX_n, ONLY : WATFLUX_t
 !
@@ -50,7 +50,7 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 !
-TYPE(ISBA_NPE_t), INTENT(INOUT) :: NPE
+TYPE(ISBA_MODEL_t), INTENT(INOUT) :: IM
 TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 TYPE(WATFLUX_t), INTENT(INOUT) :: W
 !
@@ -85,6 +85,12 @@ IF (HTEST/='OK') THEN
 END IF
 
 IF (NRANK==NPIO) WRITE(*,*) 'UPDATING LST FOR INLAND_WATER: ',TRIM(U%CWATER)
+
+IF ( KI == 0 ) THEN
+  IF (LHOOK) CALL DR_HOOK('ASSIM_INLAND_WATER_N',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
 IF (U%CWATER=="NONE" .OR. U%CWATER=="FLAKE") THEN
 
   ! DA in vertical for lakes should be called from here.
@@ -108,10 +114,10 @@ ELSE
   ! Set TG2 from global array
   DO JI=1,KI
     IF ( PITM(JI)>0.5 ) THEN
-      !*     ZLST updated from LAND values of climatological TS
-      DO JJ=1,U%NSIZE_NATURE
+      !*     ZLST updated from LAND values of TG2 from patch 1
+      DO JJ=1,IM%NP%AL(1)%NSIZE_P
         IF ( U%NR_WATER(JI)==U%NR_NATURE(JJ) ) THEN
-          ZLST(JI) = NPE%AL(1)%XTG(JJ,2)
+          ZLST(JI) = IM%NPE%AL(1)%XTG(JJ,2)
           EXIT
         ENDIF
       ENDDO
@@ -188,13 +194,15 @@ IF ( NPRINTLEV > 2 ) THEN
 ENDIF
 !
 ! Sum the increments
-IF (ALL(ZLST(:)/=XUNDEF)) THEN
+ZLSTINC(:) = 0.
+WHERE ( ZLST(:)/=XUNDEF) 
   ZLSTINC(:) = ZLST(:) - W%XTS(:)
   ! Setting modified variables
   W%XTS(:) = ZLST(:)
-ELSE
+ELSEWHERE
   ZLSTINC(:) = 0.
-ENDIF
+ENDWHERE
+
 !
 WRITE(*,*) 'Mean LST increments over inland water   ',SUM(ZLSTINC)/KI
 !
