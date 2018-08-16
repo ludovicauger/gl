@@ -361,7 +361,7 @@ export ODB_CCMA_CREATE_DIRECT=1
 export ODB_ECMA_CREATE_POOLMASK=1
 
 export ODB_MAXCTX=800
-export ODB_IO_METHOD=4
+export ODB_IO_METHOD=1
 if [ $ODB_IO_METHOD -eq 1 ] ; then
   export ODB_IO_GRPSIZE=1
 elif [ $ODB_IO_METHOD -eq 4 ] ; then
