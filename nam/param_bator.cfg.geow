@@ -1,3 +1,42 @@
+# This is a configuration file to decode bufr-files
+
+# STRUCTURE DESCRIPTION :
+# elements inside square brackets are optional,
+# comments lines always begin with # character,
+# keywords must be written from the first column.
+# BE CAREFUL : this file is case sensitive
+
+# BEGIN sensor
+# a b c d
+# [codage  n1  desc1]
+# ...
+# [codage  nn   descn]
+# [control n1   val1]
+# ...
+# [control nn   valn]
+# [offset  n1   inc1]
+# ...
+# [offset  nn1   incn]
+# [values  pos1 desc1]
+# ...
+# [values  posn descn]
+# END sensor
+
+# sensor must be in lowercase with name as defined bator_dedbufr_mod
+# a is the number of 'codage' parameter defined
+# b is the number of 'control' parameter defined
+# c is the number of 'offset' parameter defined
+# d is the number of 'values' parameter defined
+# n1... nn = indice (integer)
+# desc1... descn = BUFR descriptor FXY (must be unique)
+# val1... valn = integer value used as reference for control
+# inc1... incn = integer value used as a jump
+# pos1... posn = index in the VALUES array (libemos)
+
+# codage is used to check the BUFR file structure with ktdlst(),
+# control is used to perform tests like number of channels...
+# offset defines a value to perform jump
+# values are descriptors which will be used for decoding BUFR file
 
 # ORIGINAL AMV TEMPLATE
 BUFR geowind
