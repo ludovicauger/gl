@@ -49,7 +49,7 @@ for SST_MODEL in $SST_SOURCES ; do
 
    ;;
   ROMS)
-   SST_FILE=$SST_DATA_PATH/ocean_avg_z.nc
+   SST_FILE=$ROMS_DATA_PATH/ocean_avg_z.nc
    ;;
   *)
    echo "Cannot handle model $SST_MODEL"
@@ -59,11 +59,17 @@ for SST_MODEL in $SST_SOURCES ; do
 
  if [ -s $SST_FILE ] ; then
   echo "Found $SST_MODEL file $SST_FILE"
+  ln -sf $SST_FILE .
+  SST_FILE=$( basename $SST_FILE )
   MERGE_OCEAN_MODELS="${MERGE_OCEAN_MODELS}'$SST_MODEL',"
   MERGE_OCEAN_FILES="${MERGE_OCEAN_FILES}'$SST_FILE',"
  else
   echo "Missing $SST_MODEL file $SST_FILE"
-  [[ $RUNNING_MODE = "operational" ]] && echo "$DTG:Missing $SST_MODEL file $SST_FILE" >> $HM_DATA/severe_warnings.txt
+  if [ $RUNNING_MODE = "operational" ] ; then
+   echo "$DTG:Missing $SST_MODEL file $SST_FILE" >> $HM_DATA/severe_warnings.txt
+  else
+   exit 1
+  fi
  fi
 
 done

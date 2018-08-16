@@ -26,7 +26,7 @@ if ( $ENV{MAKEUP} eq 'yes' )
            complete [ $ENV{USE_MSG} eq 'no' ]
            trigger ( ../Makeup == complete )
          task Make_forcing
-           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' and $ENV{PLAYFILE} ne 'testbed' ]
+           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' ]
            trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
@@ -58,7 +58,7 @@ else
            trigger ( ../Build_master == complete and Make_sqlite3 == complete )
          task Make_oulan
          task Make_forcing
-           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' and $ENV{PLAYFILE} ne 'testbed' ]
+           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' ]
            trigger ( ../Build_master == complete and Make_gl == complete )
   if( $ENV{HOST1} )
          task Make_monitor_no_obsmon
