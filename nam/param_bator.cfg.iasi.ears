@@ -1,0 +1,66 @@
+#1
+#EW BUFR iasi
+#EW 1 1 2 23
+#EW codage     1  340008
+#EW control    1     500  nb de canaux
+#EW offset     1     -15  22 - 37 = -15
+#EW offset     2       3  25 - 22 = 3
+#EW values     1  001007  Satellite identifier
+#EW values     2  001031  Identification of originating/generating centre
+#EW values     5  004001  Year
+#EW values    11  005001  Latitude
+#EW values    12  006001  Longitude
+#EW values    13  007024  Satellite zenith angle
+#EW values    14  005021  Bearing or azimuth
+#EW values    15  007025  Solar zenith angle
+#EW values    16  005022  Solar azimuth
+#EW values    17  005043  Field of view number
+#EW values    18  005040  Orbit number
+#EW values    19  005041  Scan line number
+#EW values    20  025070  Major frame count
+#EW values    21  007001  Height of station
+#EW values    24  033060  GQISFLAGQUAL
+#EW values    36  040020  GQisFlagQualDetailed
+#EW values    37  025140  Start channel
+#EW values    38  025141  End channel
+#EW values    39  025142  Channel scale factor
+#EW values    67  031002  replication factor
+#EW values    68  005042  Channel number
+#EW values    69  014046  Scaled IASI radiance
+#EW values  1322  020081  Cloud amount in segment
+#EW /BUFR iasi
+
+
+BEGIN iasi
+1 1 4 23
+codage     1  340008
+control    1     366  nb de canaux (pour info) doit evoluer a 500
+offset     1     -15  delta pour start channel band 1
+offset     2       3  delta de repetition GqisFlagQual
+offset     3     234  delta residual for cover position
+offset     4       6  delta de repetition pour cover
+values     1  001007  Satellite identifier
+values     2  001031  Identification of originating/generating centre
+values     5  004001  Year
+values    11  005001  Latitude
+values    12  006001  Longitude
+values    13  007024  Satellite zenith angle
+values    14  005021  Bearing or azimuth
+values    15  007025  Solar zenith angle
+values    16  005022  Solar azimuth
+values    17  005043  Field of view number
+values    18  005040  Orbit number
+values    19  005041  Scan line number
+values    20  025070  Major frame count
+values    21  007001  Height of station
+values    24  033060  GqisFlagQual - individual IASI- system quality flag
+values    36  040020  GQisFlagQualDetailed
+values    37  025140  Start channel
+values    38  025141  End channel
+values    39  025142  Channel scale factor
+values    67  031002  replication factor
+values    68  005042  Channel number
+values    69  014046  Scaled IASI radiance
+values  1054  020081  Cloud amount in segment (not used)
+END iasi
+

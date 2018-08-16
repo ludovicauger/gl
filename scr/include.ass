@@ -489,6 +489,7 @@ fi
 
 #---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
+# ODB base list updated accordingly
 #---------------------------------------------------
 export SYNOP_OBS=1             # All SYNOP including SHIP
 export AIRCRAFT_OBS=1          # AMDAR, AIREP, ACARS
@@ -496,70 +497,59 @@ export MODESEHS_OBS=0          # Mode-S EHS
 export BUOY_OBS=1              # BUOY
 export TEMP_OBS=1              # TEMP, TEMPSHIP
 export PILOT_OBS=1             # Pilot, Europrofiler
-export CONV_SOURCE=mars        # mars: data from mars
-                               # gts: "raw" GTS BUFR
-                               # knmi: Dutch conventional BUFR
-                               # mcp: MetCoOp conventional BUFR
-                               # metie: Irish conventional BUFR
-
-export AMV_OBS=0               # Satob geowind
-export AMV_SOURCE=mars         # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)
-
-export SEVIRI_OBS=0            # Seviri radiances
-
-export AMSUA_OBS=0             # AMSU-A
-export AMSUB_OBS=0             # AMSU-B, MHS
-export ATOVS_SOURCE=mars       # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)
-
-export ATMS_OBS=0              # ATMS
-export ATMS_SOURCE=mars        # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)| hirlam:hirlam template
-
-export IASI_OBS=0              # IASI  
-export IASI_SOURCE=mars        # local: EUMETCast; mars: data from MARS
-export IASI_RT_COEF=lblrtm     # genln2|kcarta|lblrtm
-
-export PAOB_OBS=0              # PAOB not defined everywhere
-export SCATT_OBS=0             # Scatterometer data not defined everywhere
-export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
-export RADAR_OBS=0             # Radar 
 export GNSS_OBS=0              # GNSS
 export SGNSS_OBS=0             # slant-GNSS
+export CONV_SOURCE=mars        # mars:MARS|gts:WMO/GTS|knmi:NL|mcp:SE/NO/FI|metie:IE
+export types_BASE="conv"
+export types_BASE_can="conv"
 
-# 
-#-- choice of ODB bases
-# 
-if  [[  $IASI_OBS -eq 1  ]]; then
-    # adding iasi
-    types_BASE="$types_BASE iasi"
-fi
-if  [[  $SEVIRI_OBS -eq 1  ]]; then
-    # adding seviri
-    types_BASE="$types_BASE sevb"
-fi
-if [[  $AMSUA_OBS -eq 1 ]]; then
-    # adding ATOVS amsua
-    types_BASE="$types_BASE amsua"
-fi
-if [[  $AMSUB_OBS -eq 1  ]]; then
-    # adding ATOVS amsub/mhs
-    types_BASE="$types_BASE amsub"
-fi
-if [[  $ATMS_OBS -eq 1  ]]; then
-    # adding ATMS
-        types_BASE="$types_BASE atms"
-fi
-if [[ ( $SCATT_OBS -eq 1 ) ]]; then
-    # adding ascat/qscat
-    types_BASE="$types_BASE ascat"
-fi
-if  [[  $RADAR_OBS -eq 1  ]]; then
-    # adding radar
-    types_BASE="$types_BASE radarv"
-fi
-if  [[  $LIMB_OBS -eq 1  ]]; then
-    # adding GPSro
-    types_BASE="$types_BASE gpsro"
-fi
+export AMV_OBS=0               # Satob geowind
+export AMV_SOURCE=mars         # ears:EUMETCast|mars:MARS|local:NWCSAF
+[[  $AMV_OBS -eq 1  ]] && types_BASE="$types_BASE amv"
+
+export AMSUA_OBS=0             # AMSU-A
+export AMSUA_SOURCE=mars       # ears:EUMETCast|mars:MARS|hirlam:needed?
+[[  $AMSUA_OBS -eq 1 ]] && types_BASE="$types_BASE amsua"
+
+export AMSUB_OBS=0             # AMSU-B/MHS
+export AMSUB_SOURCE=mars       # ears:EUMETCast|mars:MARS
+[[  $AMSUB_OBS -eq 1 ]] && types_BASE="$types_BASE amsub"
+
+export IASI_OBS=0              # IASI  
+export IASI_SOURCE=ears        # ears:EUMETCast|mars:MARS
+export IASI_RT_COEF=lblrtm     # genln2|kcarta|lblrtm
+[[  $IASI_OBS -eq 1  ]] && types_BASE="$types_BASE iasi"
+
+export SEV_OBS=1               # (BUFR) SEVIRI clear-sky radiances
+export SEV_SOURCE=ears         # ears:EUMETCast|mars:MARS
+[[  $SEV_OBS -eq 1  ]] && types_BASE="$types_BASE sev"
+
+export SEVIRI_OBS=0            # Seviri radiances
+[[  $SEVIRI_OBS -eq 1  ]] && types_BASE="$types_BASE sevb"
+
+export SCATT_OBS=0             # Scatterometer data not defined everywhere
+export SCATT_SOURCE=ears       # ears: EUMETCast; mars: data from MARS
+[[ ( $SCATT_OBS -eq 1 ) ]] && types_BASE="$types_BASE ascat"
+
+export ATMS_OBS=0              # ATMS
+export ATMS_SOURCE=ears        # ears:EUMETCast|mars:MARS
+[[  $ATMS_OBS -eq 1  ]] && types_BASE="$types_BASE atms"
+
+export CRIS_OBS=0              # CRIS
+export CRIS_SOURCE=ears        # ears:EUMETCast|mars:MARS
+[[  $CRIS_OBS -eq 1  ]] && types_BASE="$types_BASE cris"
+
+export HIRS_OBS=0              # HIRS
+export HIRS_SOURCE=ears        # ears:EUMETCast|mars:MARS
+[[  $HIRS_OBS -eq 1  ]] && types_BASE="$types_BASE hirs"
+
+export PAOB_OBS=0              # PAOB not defined everywhere
+
+export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
+[[  $LIMB_OBS -eq 1  ]] && types_BASE="$types_BASE gpsro"
+
+export RADAR_OBS=0             # Radar 
+[[  $RADAR_OBS -eq 1  ]] && types_BASE="$types_BASE radarv"
 
 #---------------------------------------------------
 # SATELLITE CONSTANTS

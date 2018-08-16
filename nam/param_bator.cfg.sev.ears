@@ -1,0 +1,68 @@
+#1
+BUFR sev
+51 0 2 11
+codage     1  310023
+codage     2  222000
+codage     3  236000
+codage     4  101185
+codage     5  031031
+codage     6  001031
+codage     7  001032
+codage     8  101036
+codage     9  033007
+codage    10  222000
+codage    11  237000
+codage    12  001031
+codage    13  001032
+codage    14  008033
+codage    15  101036
+codage    16  033007
+codage    17  222000
+codage    18  237000
+codage    19  001031
+codage    20  001032
+codage    21  008033
+codage    22  101036
+codage    23  033007
+codage    24  222000
+codage    25  237000
+codage    26  001031
+codage    27  001032
+codage    28  008033
+codage    29  101036
+codage    30  033007
+codage    31  222000
+codage    32  237000
+codage    33  001031
+codage    34  001032
+codage    35  008033
+codage    36  101036
+codage    37  033007
+codage    38  224000
+codage    39  237000
+codage    40  001031
+codage    41  001032
+codage    42  008023
+codage    43  101036
+codage    44  224255
+codage    45  224000
+codage    46  237000
+codage    47  001031
+codage    48  001032
+codage    49  008023
+codage    50  101036
+codage    51  224255
+offset     1       5  nb of replicated B descriptors for Cloud Free
+offset     2       8  nb of replicated B descriptors for Tb
+values     2  001031  Identification of originating/generating centre
+values    12  005001  Latitude
+values    13  006001  Longitude
+values     6  004001  Year
+values    17  007024  Satellite zenith angle
+values    97  012063  Brightness temperature
+values    19  010002  Height
+values    18  007025  Solar zenith angle
+values     1  001007  Satellite identifier
+values    23  020082  Amount segment cloud free
+values    93  002153  Satellite channel centre frequency
+/BUFR sev

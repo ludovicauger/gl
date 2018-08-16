@@ -1,0 +1,124 @@
+#1
+BUFR cris
+73 1 0 19
+codage       1    1007
+codage       2    1033
+codage       3    2019
+codage       4    2020
+codage       5  301011
+codage       6  301012
+codage       7  207003
+codage       8    4006
+codage       9  207000
+codage      10  304030
+codage      11  301021
+codage      12    7024
+codage      13    5021
+codage      14    7025
+codage      15    5022
+codage      16    8075
+codage      17  201133
+codage      18    5041
+codage      19  201000
+codage      20    5045
+codage      21    5043
+codage      22    5040
+codage      23   10001
+codage      24  201129
+codage      25    7002
+codage      26  201000
+codage      27  202127
+codage      28  201125
+codage      29   21166
+codage      30  201000
+codage      31  202000
+codage      32    8012
+codage      33   20010
+codage      34   20014
+codage      35    2165
+codage      36   33075
+codage      37  107003
+codage      38    8076
+codage      39    6029
+codage      40    6029
+codage      41   25140
+codage      42   25141
+codage      43   33076
+codage      44   33077
+codage      45    8076
+codage      46   33078
+codage      47   33003
+codage      48  104000
+codage      49   31002
+codage      50  201134
+codage      51    5042
+codage      52  201000
+codage      53   14044
+codage      54    2141
+codage      55    8076
+codage      56  104000
+codage      57   31001
+codage      58  201134
+codage      59    5042
+codage      60  201000
+codage      61   14044
+codage      62    8076
+codage      63    2019
+codage      64  109007
+codage      65    5060
+codage      66    5061
+codage      67   25085
+codage      68  105016
+codage      69    5042
+codage      70    8023
+codage      71   14043
+codage      72    8023
+codage      73   14043
+control    1     331  nb de canaux
+values     1  001007  Satellite identifier
+values    57  031002  Extended delayed descriptor replication factor
+values    21  005041  Scan line number
+values    23  005043  Field of view number
+values    22  005045  Field of regard number
+values    34  006029  Wave number
+values    39  033077  Field-of-view quality flag
+values    14  005001  Latitude (high accuracy)
+values    15  006001  Longitude (high accuracy)
+values     5  004001  Year
+values     2  001033  Identification of originating/generating centre
+values    26  007002  Height or altitude
+values    24  005040  Orbit number
+values    16  007024  Satellite zenith angle
+values    17  005021  Bearing or azimuth (degree true)
+values    18  007025  Solar zenith angle
+values    19  005022  Solar azimuth (degree true)
+values    58  005042  Channel number
+values    59  014044  Channel radiance
+/BUFR cris
+
+#2
+BUFR cris
+1 1 0 19
+codage     1  310060
+control    1     331  nb de canaux
+values     1  001007  Satellite identifier
+values    57  031002  Extended delayed descriptor replication factor
+values    21  005041  Scan line number
+values    23  005043  Field of view number
+values    22  005045  Field of regard number
+values    34  006029  Wave number
+values    39  033077  Field-of-view quality flag
+values    14  005001  Latitude (high accuracy)
+values    15  006001  Longitude (high accuracy)
+values     5  004001  Year
+values     2  001033  Identification of originating/generating centre
+values    26  007002  Height or altitude
+values    24  005040  Orbit number
+values    16  007024  Satellite zenith angle
+values    17  005021  Bearing or azimuth (degree true)
+values    18  007025  Solar zenith angle
+values    19  005022  Solar azimuth (degree true)
+values    58  005042  Channel number
+values    59  014044  Channel radiance
+/BUFR cris
+
