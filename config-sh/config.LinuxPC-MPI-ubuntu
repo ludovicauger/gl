@@ -67,13 +67,12 @@ export JBDIR=$HOME/harmonie_input/jb_data/40h1
 export HM_SAT_CONST=$HOME/harmonie_input/sat_const/cy38h1.2
 E923_DATA_PATH=$HM_CLDATA
 PGD_DATA_PATH=$HM_CLDATA/PGD
-ECOCLIMAP_DATA_PATH=$HM_CLDATA/PGD
 GMTED2010_DATA_PATH=$HOME/harmonie_input/clim_data/GMTED
 export GMTED2010_INPUT_PATH=$GMTED2010_DATA_PATH
 export HM_SAT_CONST=$HOME/harmonie_input/sat_const/cy38h1.2/
 export JBDIR=$HOME/harmonie_input/jb_data/40h1/
  
-export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
+export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH
 
 # Perl and location of Perl-Tk toolkit
 export PERL_TK=perl

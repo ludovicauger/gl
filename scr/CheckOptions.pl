@@ -39,9 +39,9 @@ foreach $var ( qw/ HM_LIB
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
                    SFXFULLTIMES
                    HH_LIST LL_LIST
-                   ECOCLIMAP_DATA_PATH GMTED2010_DATA_PATH
+                   GMTED2010_DATA_PATH
                    PGD_DATA_PATH E923_DATA_PATH LDB_VERSION
-                   ECOCLIMAP_PARAM_VERSION ECOCLIMAP_VERSION
+                   ECOCLIMAP_VERSION
                    BDSTRATEGY
                    FREQ_RESET_GUST
                    ARCHIVE_FORMAT MAKEGRIB_VERSION CONVERTFA
@@ -197,9 +197,8 @@ if ( $SURFEX_SEA_ICE eq "sice" && $HOST_MODEL ne "ifs" ) {
 # Running with FLake has some caveats
 if ( $SURFEX_LAKES eq "FLAKE" &&
      ( $ECOCLIMAP_VERSION ne "2.2.1"  || 
-       $ECOCLIMAP_PARAM_VERSION ne "40h1.2"  || 
        $LDB_VERSION ne "1.1"  ) ) {
-  $error .= " SURFEX_LAKES=$SURFEX_LAKES requires ECOCLIMAP_VERSION=2.2.1, ECOCLIMAP_PARAM_VERSION=40h1.2 and LDB_VERSION=1.1 \n";
+  $error .= " SURFEX_LAKES=$SURFEX_LAKES requires ECOCLIMAP_VERSION=2.2.1 and LDB_VERSION=1.1 \n";
 };
 
 #

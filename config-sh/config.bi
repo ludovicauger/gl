@@ -84,7 +84,6 @@ export HM_SAT_CONST=/nobackup/smhid13/sm_uandr/HARMONIE/data/sat_const/40h1
 export HM_CLDATA=/nobackup/smhid13/sm_uandr/HARMONIE/data/climate/
 export E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
 export PGD_DATA_PATH=$HM_CLDATA/PGD
-export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 
 

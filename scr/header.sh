@@ -78,6 +78,7 @@ function Create_param_bin {
 
  ECOFILES="ecoclimapI_covers_param ecoclimapII_af_covers_param ecoclimapII_eu_covers_param"
  ECODIR=${1-$CLIMDIR}
+ ECOCLIMAP_DATA_PATH=${ECOCLIMAP_DATA_PATH-$HM_LIB/src/surfex/ECOCLIMAP}
  
  $MKDIR $ECODIR
 
@@ -93,7 +94,7 @@ function Create_param_bin {
    lockfile.sh $LOCKFILE
 
    for F in $ECOFILES ; do
-     FILE=$ECOCLIMAP_DATA_PATH/$ECOCLIMAP_PARAM_VERSION/$F.dat
+     FILE=$ECOCLIMAP_DATA_PATH/$F.dat
      [[ -s $FILE ]] || { echo "Could not find $FILE" ; rm -f $LOCKFILE ; exit 1 ; }
      cp $FILE .
      cp $FILE $CLIMDIR/.
