@@ -12,6 +12,9 @@
 # The very first guess can be defined by the user through FIRST_FG/FIRST_FGS
 #
 
+ENSCTL=${ENSCTL--1}
+ENSMBR=${ENSMBR--1}
+
 . header.sh
 . functions.ksh
 
@@ -222,7 +225,7 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
       fi
 
       fail=0
-      if [ $ANASURF = none -a ${ENSMBR--1} -ne ${ENSCTL--1} ] ; then
+      if [ $ANASURF = none -a $ENSMBR -ne $ENSCTL ] ; then
          echo "Surfex first guess is copied from control"
       elif [ -s $FGS ] ; then
 
@@ -376,7 +379,7 @@ else
         fi
       fi
 
-      if [ $ANASURF = none -a ${ENSMBR--1} -ne ${ENSCTL--1} ] ; then
+      if [ $ANASURF = none -a $ENSMBR -ne $ENSCTL ] ; then
          echo "Surfex first guess is copied from control"
       else
         [[ -s $FGS ]] || Update_is_coldstart "yes"

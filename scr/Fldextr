@@ -65,7 +65,8 @@ fi
 # Do not try to extract analysis vfld files if no analysis
 is_coldstart=$( cat $WRK/is_coldstart )
 SHOULD_DO_AN=1
-if [ $ANAATMO == "none" -a $ANASURF == "none" ] ; then
+if [ "$ANAATMO" == "none" ] && \
+   [ "$ANASURF" == "none" -o "$ANASURF" == "fgcopy" ] ; then
   SHOULD_DO_AN=0
 else
   if [ $is_coldstart = "yes" -a $N -eq 0 ] ; then

@@ -205,7 +205,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
          family Mbr@EEE@
     endif
             edit ENSMBR @EEE@
-if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
+if( &Env('ANAATMO','@EEE@') =~ /\b(none|blending)\b/ and &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ )
             edit COMPLETE 1
 endif
 if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
@@ -310,14 +310,14 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
             family Bator 
                trigger ( FirstGuess == complete )
-    if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
+    if( &Env('ANAATMO','@EEE@') =~ /\b(none|blending)\b/ and &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ )
                task Bator
-                  complete [ ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' ]
+                  defstatus complete
     else
       ifeq($ENV{MULTITASK},yes)
                task Bator
       else
-        if ( &Env('ANASURF','@EEE@') ne "none" )
+        if ( &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ )
                task Bator_conv_sfc
                   edit ARGS 1 1 CAN conv
         endif
@@ -331,7 +331,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             task Prep_ini_surfex
 	       trigger ( FirstGuess == complete )
     endif
-         if ( ( &Env('PERTSURF','@EEE@')  eq 'ECMA' or &Env('PERTATMO','@EEE@') eq 'ECMAOFF' ) and ( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANASURF','@EEE@')  ne 'none' ) )
+         if ( ( &Env('PERTSURF','@EEE@')  eq 'ECMA' or &Env('PERTATMO','@EEE@') eq 'ECMAOFF' ) and ( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ ) )
             task Pertobs_ecma
                trigger ( Bator == complete )
          endif
@@ -341,9 +341,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             trigger ( StartData == complete )
 # This Addsurf should use surfex values instead of climate values!!!!
             task Addsurf
-               complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') eq 'none' and &Env('ANAATMO','@EEE@') eq 'none' ) ]
+               complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ and &Env('ANAATMO','@EEE@') eq 'none' ) ]
             family AnSFC
-               complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' or  &Env('ANASURF','@EEE@') eq 'none' ]
+               complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' or  &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ]
              if ( &Env('ANASURF','@EEE@') ne 'OI' and &Env('ANASURF','@EEE@') ne 'EKF' )
                trigger ( Addsurf == complete )
              endif
@@ -406,7 +406,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
       endloop
     elsif( &Env('ANAATMO','@EEE@') eq 'blending' )
                task Blend_surf
-      if ( &Env('ANASURF','@EEE@') ne 'none' )
+      if ( &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ )
                   trigger ( ../AnSFC == complete and  ../Addsurf == complete )
       endif
                task Blend
@@ -415,7 +415,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             endfamily # AnUA
     if( $ENV{ANASURF_MODE} eq "after" or $ENV{ANASURF_MODE} eq "both" )
             family AnSFC2
-               complete [ &Env('ANASURF','@EEE@') eq 'none' ]
+               complete [ &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ]
                trigger ( AnUA == complete )
                include AnSFC.inc
             endfamily # AnSFC2
@@ -427,7 +427,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             task Archive_odb
 if ( $ENV{MAKEODB2} eq 'yes' )
            family MakeODB2
-              if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ))
+              if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ ))
                  task makeodb2_conv_sfc
                      edit ARGS sfc ECMA conv
               endif
@@ -579,12 +579,13 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if ( &Env('OBSMONITOR','@EEE@') ne "no" ) 
             family Obsmonitor
       if ( ( &Env('OBSMONITOR','@EEE@') =~ /obstat/ ) and \
-           ((( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" )) or  \
-           ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ )) )
+           ( $ENV{SYNOP_OBS} == 1 or $ENV{BUOY_OBS} == 1 ) and \
+           ( &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ or &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) \
+         )
                family obsmon_statistics
 ifeq($ENV{MULTITASK},yes)
                    edit ODB_TYPE ECMA
-        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ) and ( &Env('ANASURF','@EEE@') ne "OI" ) and ( &Env('ANASURF','@EEE@') ne "EKF" ))
+        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy|OI|EKF)\b/ ))
                    task obsmon_stat_sfc
                      edit ODB_TYPE ECMA
                      edit ARGS sfc
@@ -601,7 +602,7 @@ ifeq($ENV{MULTITASK},yes)
 else
                  family ECMA
                    edit ODB_TYPE ECMA
-        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ) and ( &Env('ANASURF','@EEE@') ne "OI" ) and ( &Env('ANASURF','@EEE@') ne "EKF" ))
+        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and (&Env('ANASURF','@EEE@') !~ /\b(none|fgcopy|OI|EKF)\b/ ))
                    task obsmon_stat_synop_sfc
                      edit ODB_TYPE ECMA
                      edit ARGS sfc
@@ -627,6 +628,9 @@ endif
                task obsmon_sync_stat
                  trigger ( obsmon_link_stat == complete )
         endif
+      else
+               task obsmon_stat
+                  defstatus complete
       endif
       if ( ( &Env('OBSMONITOR','@EEE@') =~ /obtime/ ) or ( &Env('OBSMONITOR','@EEE@') =~ /plotlog/ ) ) 
                family obsmon_plot

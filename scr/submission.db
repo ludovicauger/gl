@@ -89,9 +89,9 @@ if ( $is_coldstart eq 'yes' and
   $complete = 1 if ($SMSNAME =~ m~Obsmonitor~);
 
 } else {
-  $complete = 1 if (( &Env('ANASURF',$ensmbr) ne 'none' or 
-                     ( $ensmbr >= 0 and &Env('ANASURF',$ensmbr) eq 'none' 
-                       and &Env('ENSCTL',$ensmbr) != $ensmbr )
+  $complete = 1 if ((( &Env('ANASURF',$ensmbr) !=~ /\b(none|fgcopy)\b/ and $is_coldstart eq 'no' ) or 
+                     ( $ensmbr >= 0 and &Env('ANASURF',$ensmbr) =~ /\b(none|fgcopy)\b/
+                       and &Env('ENSCTL',$ensmbr) != $ensmbr and $ist_coldstart eq 'no' )
                     ) and ($SMSNAME =~ m~Prep_ini_surfex~ )) ;
 
   $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
