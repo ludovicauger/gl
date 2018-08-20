@@ -101,6 +101,7 @@ ln -sf ${HM_SAT_CONST}/* .
 ln -sf ${HM_LIB}/nam/IASI_CLDDET.NL .
 ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
 ln -sf ./rtcoef_metop_1_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_1_iasi.dat
+export RTTOV_COEFDIR=`pwd`
 
 is_coldstart=$( cat $WRK/is_coldstart )
 if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
