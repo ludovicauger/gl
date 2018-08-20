@@ -18,6 +18,7 @@ USE MODD_ISBA_OPTIONS_n, ONLY : ISBA_OPTIONS_t
 USE MODD_ISBA_n, ONLY : ISBA_NPE_t, ISBA_NP_t, ISBA_PE_t, ISBA_P_t
 !
 USE MODD_CSTS,        ONLY : XTT
+USE MODD_ASSIM,       ONLY : LSWE
 USE MODD_SURF_PAR,    ONLY : XUNDEF
 USE MODD_SNOW_PAR,    ONLY : XANSMIN, XANSMAX, XRHOSMIN, XRHOSMAX
 !
@@ -47,6 +48,7 @@ REAL, DIMENSION(KI) :: ZSWE      ! Patch value of updated snow
 REAL, DIMENSION(KI) :: ZSWE_ORIG ! Patch value of 1. guess
 REAL, DIMENSION(KI) :: ZSWEGP    ! Grid point average of 1. guess 
 REAL, DIMENSION(KI) :: ZSWEINC
+REAL, DIMENSION(KI) :: ZSWE_IN
 REAL, DIMENSION(KI) :: ZTS
 !    Addtional snow fields with D95 snow scheme 
 REAL, DIMENSION(KI) :: ZSNR     ! Snow density 
@@ -68,6 +70,8 @@ IF ( NPE%AL(1)%TSNOW%SCHEME=='D95' ) THEN
 ELSE
   CALL ABOR1_SFX("Update of snow is only implemented for D95")
 ENDIF
+
+
 !
 ! 1. guess grid average of SWE
 
@@ -87,8 +91,20 @@ DO JP=1,IO%NPATCH
 
   PEK => NPE%AL(JP)
 
-  ZSWE=XUNDEF
+  ZSWE=0
   ZTS=XUNDEF
+
+  IF ( LSWE ) THEN
+     ZSWE_IN(:)=PSWE(:)
+  ELSE
+   ! Convert PSWE from meter to SWE
+    WHERE( PEK%TSNOW%RHO(:,JL) /= XUNDEF )
+      ZSWE_IN(:)=PSWE(:)*PEK%TSNOW%RHO(:,JL)
+    ELSEWHERE
+      ZSWE_IN(:)=PSWE(:) * ( 0.5 * ( XRHOSMIN + XRHOSMAX ))
+    ENDWHERE
+  ENDIF
+
   ! Only modified snow on patch if it is defined
   WHERE ( PEK%TSNOW%WSNOW(:,JL) /= XUNDEF )
     ZTS(:)=PEK%XTG(:,1)
@@ -97,9 +113,9 @@ DO JP=1,IO%NPATCH
     ! Analysed values weighted to keep the ratio of snow at different patches
     ! constant
     WHERE ( ZSWEGP(:) > 1.0E-10)
-       ZSWE(:) = PSWE(:)*ZSWE_ORIG(:)/ZSWEGP(:)
+       ZSWE(:) = ZSWE_IN(:)*ZSWE_ORIG(:)/ZSWEGP(:)
     ELSE WHERE
-       ZSWE(:) = PSWE(:)     ! If snow analysis gives initial snow, 
+       ZSWE(:) = ZSWE_IN(:)     ! If snow analysis gives initial snow, 
                                ! then same amount on all patches
     END WHERE
     ! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
@@ -127,17 +143,18 @@ DO JP=1,IO%NPATCH
   ZINCMIN = 10000.
   ZINCMAX = 0.
   ZINCMEAN = 0.
+  ZSWEINC  = 0.
   JI       = 0
   DO JII = 1,KI
     IF ( PEK%TSNOW%WSNOW(JII,JL) /= XUNDEF ) THEN
-     JI = JI + 1
-     IF ( ZSWE(JII) < ZSWEMIN  ) ZSWEMIN = ZSWE(JII)
-     IF ( ZSWE(JII) > ZSWEMAX  ) ZSWEMAX = ZSWE(JII)
-     ZSWEMEAN = ZSWEMEAN + ZSWE(JII)
-     ZSWEINC(JII) = ZSWE(JII) - ZSWE_ORIG(JII)
-     IF ( ZSWEINC(JII) < ZINCMIN  ) ZINCMIN = ZSWEINC(JII)
-     IF ( ZSWEINC(JII) > ZINCMAX  ) ZINCMAX = ZSWEINC(JII)
-     ZINCMEAN = ZINCMEAN + ZSWEINC(JII)
+      JI = JI + 1
+      IF ( PEK%TSNOW%WSNOW(JII,JL) < ZSWEMIN  ) ZSWEMIN = PEK%TSNOW%WSNOW(JII,JL)
+      IF ( PEK%TSNOW%WSNOW(JII,JL) > ZSWEMAX  ) ZSWEMAX = PEK%TSNOW%WSNOW(JII,JL)
+      ZSWEMEAN = ZSWEMEAN + PEK%TSNOW%WSNOW(JII,JL)
+      ZSWEINC(JII) = PEK%TSNOW%WSNOW(JII,JL) - ZSWE_ORIG(JII)
+      IF ( ZSWEINC(JII) < ZINCMIN  ) ZINCMIN = ZSWEINC(JII)
+      IF ( ZSWEINC(JII) > ZINCMAX  ) ZINCMAX = ZSWEINC(JII)
+      ZINCMEAN = ZINCMEAN + ZSWEINC(JII)
     ENDIF
   ENDDO
   IF ( JI > 0 ) THEN

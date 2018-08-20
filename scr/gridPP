@@ -1,0 +1,96 @@
+#!/bin/bash 
+#  
+# gridPP
+#
+# Surfex surface analysis
+#
+
+. header.sh
+. functions.ksh
+
+My_trap_handler () {
+    [ "$RUNNING_MODE" = operational ] && { echo "SODA for $ANASURF failed!" >> $WRK/gridpp_oper.dat; }
+}
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "My_trap_handler; Trapbody $WDIR" 0
+
+if [ "$#" -ne 1 ]; then
+  echo "Usage: $0 var"
+else
+  var=$1
+fi
+
+set -x
+
+case $var in
+  "t2m")
+     ncvar="air_temperature_2m"
+     d="d=35000"
+     h="h=200"
+     g=""
+     s="sigma=0.6"
+     e=""
+     landOnly=1
+  ;;
+  "rh2m")
+     ncvar="relative_humidity_2m"
+     d="d=35000"
+     h="h=200"
+     g="elevGradient=0"
+     s="sigma=0.18"
+     e=""
+     limits="-c qc min=0.00001 max=1"
+     landOnly=1
+  ;;
+  "sd")
+     ncvar="surface_snow_thickness"
+     d="d=60000"
+     h="h=300"
+     g="elevGradient=0"
+     s="sigma=0.2"
+     e="maxElevDiff=10000"
+     limits="-c qc min=0"
+     landOnly=1
+  ;;
+  *)
+    echo "Unexpected variable $var"
+    exit 1
+  ;;
+esac
+
+param=$ARCHIVE/obs_${var}.nc
+[ ! -f $param ] && echo "No parameter file with observations found!" && exit 1
+
+GRIDPP=$GRIDPP_BINDIR/gridpp
+if [ ! -f $GRIDPP_BINDIR/gridpp ]; then
+  type gridpp
+  [ $? -eq 1 ] && echo "gridpp not found in $gridpp or in PATH" && exit 1
+  GRIDPP="gridpp"
+fi
+
+raw=$WRK/raw_${var}.nc
+an=$ARCHIVE/an_${var}.nc
+diaFile=$ARCHIVE/diag_gridpp_${var}.txt
+
+cp $WRK/raw.nc $raw
+cp $raw $an
+$GRIDPP $raw $an -v $ncvar -c oi $d $h useEns=0 $s $g $e minObs=0 landOnly=$landOnly diaFile="$diaFile" -p $param type=netcdf dimName=coefficient varName=coefficients $limits --debug info  || exit 1
+
+module load nco/4.6.6-i1501-netcdf-4.4.1.1-hdf4-4.2.12-hdf5-1.8.14
+ncdiff -O $an $raw $WRK/aninc_${var}.nc
+
+#------------------------------- 
+# Tidy up and terminate 
+#------------------------------- 
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+
+exit 0
+

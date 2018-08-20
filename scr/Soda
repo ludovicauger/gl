@@ -1,0 +1,240 @@
+#!/bin/bash 
+#  
+# OI_MAIN
+#
+# Surfex surface analysis
+#
+
+. header.sh
+. functions.ksh
+
+My_trap_handler () {
+    Cat_logs LISTING*
+    [ "$RUNNING_MODE" = operational ] && { echo "SODA for $ANASURF failed!" >> $WRK/can_oper.dat; }
+}
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "My_trap_handler; Trapbody $WDIR" 0
+
+set -x
+# Link Ecoclimap cover files
+ln -sf $CLIMDIR/*.bin .
+
+# Fetch first_guess
+ln -s $WRK/first_guess          FG_OI_MAIN
+
+# Check OI file
+yyyy=$( mandtg -year $DTG )
+yy=`echo $yyyy | cut -c3-4`
+mm=$( mandtg -month $DTG )
+dd=$( mandtg -day $DTG )
+hh=$( mandtg -hour $DTG )
+
+# Preparing OI input
+input_from_oi=$WRK/OBSERVATIONS_${yy}${mm}${dd}H${hh}.DAT
+if [ -f $input_from_oi ]; then
+  echo "Found input from OI $input_from_oi"
+else
+  t2m=$ARCHIVE/an_t2m.nc
+  rh2m=$ARCHIVE/an_rh2m.nc
+  sd=$ARCHIVE/an_sd.nc
+  if [ ! -f $t2m -o ! -f $rh2m -o ! -f $sd ]; then
+    echo "Input files are missing..."
+    echo $t2m
+    echo $rh2m
+    echo $sd
+    exit 1
+  fi
+  echo "Creating $input_from_oi from $t2m $rh2m $sd"
+  oi2soda $t2m $rh2m $sd $yy $mm $dd $hh || exit 1
+fi
+
+#--- ECMWF SST and SIC interpolated to model domain
+if [ "$HOST_MODEL" == "ifs" ] ; then
+  LECSST=.TRUE.
+  ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
+  [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+else
+  LECSST=.FALSE.
+  ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
+fi
+
+# Copy first guess for surfex to PREP.
+# SURFEX need full file because it corrects with increments
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+  cp $WRK/first_guess_sfx PREP.lfi
+  if [ "$ANASURF" == "EKF" ]; then
+    cp $ARCHIVE/PREP_EKF_PERT?.lfi .
+  fi
+else
+  ls -l $WRK/first_guess_sfx
+  conv sfxfa2lfi $WRK/first_guess_sfx PREP.lfi
+fi
+
+# Climate file
+MM=$( mandtg -month $DTG )
+ln -s $CLIMDIR/m$MM clim_isba
+ln -s $CLIMDIR/PGD.lfi PGD.lfi
+
+# CANARI coefficients (fort.61)a
+if [ "$ANASURF" == "OI" ]; then
+  cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
+      { echo "No file with polynomials to run OI!" ; exit 1 ; }
+fi
+
+# Get namelist
+if [ $PHYSICS = "arome" ] ; then
+   LAROME=.TRUE.
+else
+   LAROME=.FALSE.
+fi
+
+# Snow analysis from CANARI updated in OI_MAIN 
+if [ "$HH" == "06" ]; then
+  LAESNM=.TRUE.
+else
+  LAESNM=.FALSE.
+fi
+
+
+# Copy first guess for surfex to PREP.
+# SURFEX need full file because it corrects with increments
+if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
+  cp $WRK/first_guess_sfx PREP.lfi
+  if [ "$ANASURF" == "EKF" ]; then
+    cp $ARCHIVE/PREP_EKF_PERT?.lfi .
+  fi
+else
+  conv sfxfa2lfi $WRK/first_guess_sfx PREP.lfi
+  if [ "$ANASURF" == "EKF" ]; then
+    for f in `ls - 1 $ARCHIVE/PREP_EKF_PERT*.fa`; do
+       f2=${f%".fa"}.lfi
+       conv sfxfa2lfi $f $f2
+    done
+  fi
+fi
+
+CSURF_FILETYPE="LFI   "
+if [ "$ANASURF" == "OI" ]; then
+
+    lpertsurf=.FALSE.
+    NAMELIST=$WRK/$WDIR/namelist_sfx_oi_soda
+    Get_namelist sfx_oi_soda $NAMELIST
+
+    sed -e "s/=LAROME/=$LAROME/" \
+      -e "s/=LECSST/=$LECSST/" \
+      -e "s/=LAESNM/=$LAESNM/" \
+      -e "s/=CSURF_FILETYPE/=\"$CSURF_FILETYPE\"/" \
+      -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+      $NAMELIST > OPTIONS.nam
+
+elif [ "$ANASURF" == "EKF" ]; then
+
+  lpertsurf=.FALSE.
+  # Find the number of control variables
+  INCVARS=`echo $INCV | sed -e 's/,/ /g'`
+  EKF_NPERT=0
+  for INCVAR in $INCVARS; do
+    [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
+  done
+
+  FGDTG=$( mandtg $DTG + -$FCINT )
+  FGYY=$( mandtg -year  $FGDTG )
+  FGMM=$( mandtg -month $FGDTG )
+  FGDD=$( mandtg -day   $FGDTG )
+  FGHH=$( mandtg -hour  $FGDTG )
+  FGHH=$(printf "%.2d" "$FGHH")
+
+  # Get and modify the namelist
+  NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_soda
+  Get_namelist sfx_ekf_soda $NAMELIST
+  # Hard code LPERTSURF to be .FALSE.
+  lpertsurf=.FALSE.
+  sed -e "s/IVAR=VV/IVAR=1/" \
+    -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
+    -e "s/LSIM=LSIM/LSIM=.FALSE./" \
+    -e "s/LPRT=LPRT/LPRT=.FALSE./" \
+    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
+    -e "s/LBEV=LBEV/LBEV=.TRUE./" \
+    -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+    -e "s/INCV=INCV/INCV=$INCV/" \
+    -e "s/INCO=INCO/INCO=$INCO/" \
+    -e "s/=LAROME/=$LAROME/" \
+    -e "s/=LECSST/=$LECSST/" \
+    -e "s/=LAESNM/=$LAESNM/" \
+    -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
+     $NAMELIST > OPTIONS.nam
+
+  for f in `ls -1 $ARCHIVE/BGROUNDout_ASSIM.*`; do
+    cpu=`echo $f | awk -F. '{ print $NF }'`
+    ln -sf $f BGROUNDin.${cpu}
+  done
+  for f in `ls -1 LTM_del*_del*`; do
+    [ -f $f ] && mv $f $WRK/${f}_$YY$MM$DD$HH.DAT
+  done
+fi
+
+# Show namelist
+Cat_logs OPTIONS.nam
+
+#
+# Run OI_MAIN
+#
+export DR_HOOK_NOT_MPI=1
+export DR_HOOK=1
+##export DR_HOOK_OPT=prof
+$MPPEXEC $BINDIR/SODA || exit 1
+
+Cat_logs $log
+
+nprof=$( ls -1 drhook.prof.* 2>/dev/null | wc -l )
+[[ $nprof -gt 0 ]] && { tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.* ; }
+
+# Archive result and redirect first guess
+
+mv PREP.lfi $ARCHIVE/PREP.lfi 
+if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+  ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
+else
+  conv sfxlfi2fa $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
+  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
+fi
+
+# EKF specific
+if [ "$ANASURF" == "EKF" ]; then
+  # Store data in $WRK directory 
+  mv ANAL_INCR*  $WRK/.
+  [ -f HO_WG2_v1 ] && mv HO_WG2_v1  $WRK/HO_WG2_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_WG2_v2 ] && mv HO_WG2_v2  $WRK/HO_WG2_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_WG2_v3 ] && mv HO_WG2_v3  $WRK/HO_WG2_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_WG1_v1 ] && mv HO_WG1_v1  $WRK/HO_WG1_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_WG1_v2 ] && mv HO_WG1_v2  $WRK/HO_WG1_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_WG1_v3 ] && mv HO_WG1_v3  $WRK/HO_WG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_TG2_v1 ] && mv HO_TG2_v1  $WRK/HO_TG2_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_TG2_v2 ] && mv HO_TG2_v2  $WRK/HO_TG2_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_TG2_v3 ] && mv HO_TG2_v3  $WRK/HO_TG2_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_TG1_v1 ] && mv HO_TG1_v1  $WRK/HO_TG1_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_TG1_v2 ] && mv HO_TG1_v2  $WRK/HO_TG1_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
+  [ -f HO_TG1_v3 ] && mv HO_TG1_v3  $WRK/HO_TG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
+  mv BGROUNDout_ASSIM.* $ARCHIVE
+fi
+
+#------------------------------- 
+# Tidy up and terminate 
+#------------------------------- 
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+ 
+exit 0

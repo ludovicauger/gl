@@ -1,0 +1,150 @@
+#!/bin/bash
+
+#!/bin/bash 
+#  
+# TITAN
+#
+# Observation quality control
+#
+
+. header.sh
+. functions.ksh
+
+#My_trap_handler () {
+#    [ "$RUNNING_MODE" = operational ] && { echo "TITAN for $ANASURF and var=$var failed!" >> $WRK/gridpp_oper.dat; }
+#}
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+#trap "My_trap_handler; Trapbody $WDIR" 0
+trap "Trapbody $WDIR" 0
+
+
+set -x
+if [ "$#" -ne 1 ]; then
+  echo "Usage: $0 var"
+else
+  var=$1
+fi
+
+
+# General TITAN settings
+isolDistance="--dr.isol 15000"
+isolNumber="--n.isol 5"
+fgTest=""
+case $var in
+  "t2m")
+    titargs="-v --variable T --spatconv  --thr.sct 16 --vmin 223.16 --vmax 333.16 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
+    obtypes="netatmo bufr"
+  ;;
+  "rh2m")
+    titargs="-v --variable RH  --spatconv  --thr.sct 16 --value.dig.out 2 --vmin 0.000001 --vmax 1 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
+    obtypes="netatmo bufr"
+  ;;
+  "sd")
+    titargs="-v --variable SD  --spatconv  --thr.sct 16 --value.dig.out 2 --vmin 0 --vmax 10 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
+    fgTest="--fg --fg.file $WRK/raw.nc --fg.type surfex_T --thrpos.fg 0.5 --thrneg.fg 0.5"
+    obtypes="bufr"
+  ;;
+  *)
+     echo "No specific Found input for $obtype but TITAN settings not set for $var"
+  ;;
+esac
+
+
+# Build provider specific settings for TITAN
+prid="--prid"
+isolTest="--doit.isol"
+sctTest="--doit.sct"
+buddyTest="--doit.buddy"
+climTest="--doit.clim"
+demTest="--doit.dem"
+offset="--input.offset"
+corrFactor="--input.cfact"
+
+
+first_input_file=
+other_input_files=
+
+# Loop obtypes/providers
+for obtype in $obtypes; do
+  inputfile=$WRK/${var}_${obtype}.txt
+  if [ -f $inputfile ]; then
+    [ "$first_input_file" == "" ] && first_input_file=$inputfile
+    [ "$first_input_file" != $inputfile ] && other_input_files="$other_input_files $inputfile"
+    case $obtype in
+      "netatmo")
+        prid="${prid} 3 "
+        isolTest="${isolTest} 1 "
+        case $var in
+          "t2m")
+            offset="$offset 273.16"
+            corrFactor="$corrFactor 1"
+          ;;
+          "rh2m")
+            offset="$offset 0"
+            corrFactor="$corrFactor 0.01"
+          ;;
+          *)
+            echo "Found input for $obtype but TITAN settings not set for $var"
+            exit 1
+          ;;
+        esac
+      ;;
+      "bufr")
+        prid="${prid} 5 "
+        isolTest="${isolTest} 2 "
+        case $var in
+          "t2m")
+            offset="$offset 0"
+            corrFactor="$corrFactor 1"
+          ;;
+          "rh2m")
+            offset="$offset 0"
+            corrFactor="$corrFactor 0.01"
+          ;;
+          "sd")
+            offset="$offset 0"
+            corrFactor="$corrFactor 1"
+          ;;
+          *)
+            echo "Found input for $obtype but TITAN settings not set for $var"
+            exit 1
+          ;;
+        esac
+      ;;
+      *)
+        echo "The obtype $obype is not defined for TITAN. Please define it!"
+        exit 1
+      ;;
+    esac
+  else
+    echo "$inputfile not found. Hopefully not used"
+  fi
+done
+
+
+if [ ! -f $TITANPATH/titan.R ]; then
+  echo "TITAN script not found $TITANPATH/titan.R. Please set a correct TITANPATH"
+  exit 1
+fi
+[ "$other_input_files" != "" ] && other_input_files="--input.files $other_input_files"
+Rscript $TITANPATH/titan.R $first_input_file $WRK/obs_${var}.txt  $other_input_files $titargs $isolDistance $isolNumber $prid $isolTest $offset $corrFactor $fgTest || exit 1
+
+# Create parameter file with only valid observations
+time create_gridpp_parameters $WRK/obs_${var}.txt -o $ARCHIVE/obs_${var}.nc -k 0 $add $multiply || exit 1
+
+#------------------------------- 
+# Tidy up and terminate 
+#------------------------------- 
+
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+
+exit 0
+

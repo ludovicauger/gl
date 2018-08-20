@@ -107,10 +107,12 @@ NPATCH=1                                # Number of patches over land in SURFEX 
 LISBA_CANOPY=".TRUE."                   # Activates surface boundary multi layer scheme over land in SURFEX (must be .FALSE. for NPATCH>1)
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
-ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|CANARI_EKF_SURFEX|fgcopy|none)
+ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|OI|CANARI_EKF_SURFEX|EKF|fgcopy|none)
                                         # CANARI            : Old style CANARI
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
+                                        # OI                : TITAN + gridPP + SODA
+                                        # EKF               : TITAN + gridPP + SODA
                                         # fgcopy            : Copy initial from previous cycle
                                         # none              : No surface assimilation, cold start each cycle
 ANASURF_MODE="before"                   # When ANASURF should be done

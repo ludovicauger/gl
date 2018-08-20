@@ -278,6 +278,12 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
   $error .= " Sorry CANARI does not work yet for an analysis having forecast length equal zero :-( \n";
  }
 
+ if ( $ANASURF eq 'OI' || $SURFACE eq 'EKF' ) {
+    if ( $CONVERTFA ne 'yes' && $ARCHIVE_FORMAT ne 'GRIB1' ){  
+      $error .= " ANASURF=OI or ANASURF=EKF need GRIB1 in the output\n";
+    };
+ };
+
 
  #
  # Check assimilation combinations options together with EPS options

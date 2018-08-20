@@ -361,6 +361,18 @@ NAM_IO_OFFLINE=>{
  },
 );
 
+%soda=(
+  NAM_OBS=>{
+    'CFILE_FORMAT_OBS'=>'"ASCII"',
+    'LSWE'=>'.FALSE.,',
+    'NOBSTYPE'=>'3',
+    'COBS_M(1)'=>'"T2M",',
+    'COBS_M(2)'=>'"HU2M",',
+    'COBS_M(3)'=>'"SWE",',
+    'NNCO'=>'1,1,0,0,1,',
+  },
+);
+
 %oi_main=(
  NAM_ASSIM=>{
    CASSIM_ISBA         => '"OI",',

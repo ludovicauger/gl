@@ -36,9 +36,14 @@ module load grib_api/1.17.0-i1501
 module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load tar/1.29-nsc
+module load eccodes/2.7.3-i1501
+export ORIGINAL_ECCODES_TABLES=/software/apps/eccodes/2.7.3/i1501/share/eccodes/definitions   # Needed for local bufr generation
 module load met-modules
 #module load fimex/0.63.1
 module load ecflow/4.5.0
+module load R/3.1.2-i1501-nomkl
+module load titan/0.1
+module load gridpp/0.3.0
 
 # Makeup settings
 export MAKEUP=${MAKEUP-yes}

@@ -139,11 +139,17 @@ function convert2fa {
     echo "Something went wrong when converting PGD.lfi to Const.Clim.sfx"
     exit
   fi
+  if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
+     $MPPGL $BINDIR/gl -p $LCLIMDIR/Const.Clim.sfx -o $LCLIMDIR/Const.Clim.sfx.grib || exit 1
+  fi
 
   # Archive climate data
   if [ "$HM_EXP" ] ; then
     Access_lpfs -mkdir $CLARCH
     Access_lpfs -to $LCLIMDIR/Const.Clim.sfx $CLARCH/Const.Clim.sfx || exit
+    if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
+      Access_lpfs -to $LCLIMDIR/Const.Clim.sfx.grib $CLARCH/Const.Clim.sfx.grib || exit
+    fi
   fi
 }
 
@@ -209,6 +215,9 @@ EOF
       mv PGD.fa $LCLIMDIR/Const.Clim.sfx
       [ -f $LCLIMDIR/PGD.fa ] && rm $LCLIMDIR/PGD.fa
       ln -sf $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
+      if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
+        $MPPGL $BINDIR/gl -p $LCLIMDIR/Const.Clim.sfx -o $LCLIMDIR/Const.Clim.sfx.grib || exit 1
+      fi
    fi
  else
    echo "Not implemented!"

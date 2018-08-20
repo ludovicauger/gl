@@ -9,7 +9,7 @@ SUBROUTINE READ_NAMELISTS_ASSIM(HPROGRAM)
 !---------------------------    
 !
 USE MODD_ASSIM,           ONLY : LASSIM,CASSIM,CASSIM_ISBA,NPRINTLEV,LAROME,LECSST,   &
-                                 LAESST,LAESNM,LALADSURF,LREAD_SST_FROM_FILE,         &
+                                 LAESST,LAESNM,LSWE,LALADSURF,LREAD_SST_FROM_FILE,    &
                                  CFILE_FORMAT_SST,LEXTRAP_SEA,LEXTRAP_WATER,          &
                                  LEXTRAP_NATURE,LWATERTG2,NBOUTPUT,NECHGU,XRCLIMCA,   &
                                  XRCLISST,XSIGH2MO,XSIGT2MO, XSIGWGO,XSIGWGB,XSIGW2B, &
@@ -40,7 +40,7 @@ IF (LHOOK) CALL DR_HOOK('READ_NAMELISTS_ASSIM',0,ZHOOK_HANDLE)
 
 ! Set default assimilation options/schemes
 CALL DEFAULT_ASSIM(LASSIM,CASSIM,CASSIM_ISBA,NPRINTLEV,      &
-                   LAROME,LECSST,LAESST,LAESNM,              &
+                   LAROME,LECSST,LAESST,LAESNM,LSWE,         &
                    LALADSURF,LREAD_SST_FROM_FILE,            &
                    CFILE_FORMAT_SST,LEXTRAP_SEA,             &
                    LEXTRAP_WATER,LEXTRAP_NATURE,LWATERTG2,   &

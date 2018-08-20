@@ -1,0 +1,14 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+TITAN.sms:  TITAN SMS container
+%end
+
+%ENVT% TITAN %ARGS%
+
+%include <end.h>
+
+%comment
+$Id$
+%end

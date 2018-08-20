@@ -198,8 +198,7 @@ endloop # ENSMBR
             complete [ $ENV{COMPCENTRE} ne 'ECMWF' ]
 
          family Observations
-            trigger ( Climate == complete and \
-                      Prepare_cycle == complete )
+            trigger ( Prepare_cycle == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
@@ -207,15 +206,48 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
             edit ENSMBR @EEE@
 if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
-            edit _mSMS_skip 1
+            edit COMPLETE 1
+endif
+if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
+!            !task FirstGuess4gridpp
+            family t2m
+              edit ARGS t2m
+              task netatmo2titan
+              task bufr2titan
+              task TITAN
+                 trigger ( netatmo2titan == complete and bufr2titan == complete )
+            endfamily
+            family rh2m
+              edit ARGS rh2m
+              task netatmo2titan
+              task bufr2titan
+              task TITAN
+                 trigger ( netatmo2titan == complete and bufr2titan == complete )
+            endfamily
+            family sd
+              edit ARGS sd
+              task bufr2titan
+!              task TITAN
+!                 trigger ( bufr2titan == complete and ../FirstGuess4gridpp == complete )
+            endfamily
 endif
             task Prepare_ob
             task Oulan 
                trigger ( Prepare_ob == complete )
             task Prepradar
+            if( '@EEE@' ne '-1' )
+                trigger ( ../../Climate == complete )
+            else
+               trigger ( ../Climate == complete )
+            endif
                complete [ ( &Env('ANAATMO','@EEE@') ne '3DVAR' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( $ENV{RADAR_OBS} eq '0' ) ]
 if ( &Env('USE_MSG','@EEE@') eq 'yes' )
             task GetCloudInfo
+            if( '@EEE@' ne '-1' )
+                trigger ( ../../Climate == complete )
+            else
+               trigger ( ../Climate == complete )
+            endif
 endif
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
@@ -270,6 +302,12 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             edit ENSMBR @EEE@
          family StartData
             task FirstGuess
+    if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
+       if ( &Env('LSMIXBC','@EEE@') eq "yes" )
+            task LSmixBC
+              trigger ( FirstGuess == complete )
+       endif
+    endif
             family Bator 
                trigger ( FirstGuess == complete )
     if( ( &Env('ANAATMO','@EEE@') eq 'none' or &Env('ANAATMO','@EEE@') eq 'blending' ) and &Env('ANASURF','@EEE@') eq 'none' )
@@ -306,7 +344,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') eq 'none' and &Env('ANAATMO','@EEE@') eq 'none' ) ]
             family AnSFC
                complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' or  &Env('ANASURF','@EEE@') eq 'none' ]
+             if ( &Env('ANASURF','@EEE@') ne 'OI' and &Env('ANASURF','@EEE@') ne 'EKF' )
                trigger ( Addsurf == complete )
+             endif
                include AnSFC.inc
             endfamily # AnSFC
 
@@ -544,7 +584,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                family obsmon_statistics
 ifeq($ENV{MULTITASK},yes)
                    edit ODB_TYPE ECMA
-        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ))
+        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ) and ( &Env('ANASURF','@EEE@') ne "OI" ) and ( &Env('ANASURF','@EEE@') ne "EKF" ))
                    task obsmon_stat_sfc
                      edit ODB_TYPE ECMA
                      edit ARGS sfc
@@ -561,7 +601,7 @@ ifeq($ENV{MULTITASK},yes)
 else
                  family ECMA
                    edit ODB_TYPE ECMA
-        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ))
+        if (( $ENV{SYNOP_OBS} == 1 || $ENV{BUOY_OBS} == 1 ) and ( &Env('ANASURF','@EEE@') ne "none" ) and ( &Env('ANASURF','@EEE@') ne "OI" ) and ( &Env('ANASURF','@EEE@') ne "EKF" ))
                    task obsmon_stat_synop_sfc
                      edit ODB_TYPE ECMA
                      edit ARGS sfc

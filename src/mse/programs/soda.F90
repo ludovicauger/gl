@@ -934,11 +934,11 @@ IF ( TRIM(CFILE_FORMAT_OBS) == "ASCII") THEN
     DO IOBS = 1,NOBSTYPE
       SELECT CASE (TRIM(COBS(IOBS)))
         CASE ("T2M")
-          ZT2M(:)=ZWORK(:,JJ)
+          ZT2M(:)=ZWORK(:,IOBS)
         CASE ("HU2M")
-          ZHU2M(:)=ZWORK(:,JJ)
+          ZHU2M(:)=ZWORK(:,IOBS)
         CASE ("SWE")
-          ZSWE(:)=ZWORK(:,JJ)
+          ZSWE(:)=ZWORK(:,IOBS)
        END SELECT
      ENDDO
   ENDIF

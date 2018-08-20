@@ -46,6 +46,7 @@ IMPLICIT NONE
  LOGICAL                               :: LAROME               ! If reading AROME fields
  LOGICAL                               :: LECSST               ! Use ECMWF SST
  LOGICAL                               :: LAESST               ! SST analysis performed
+ LOGICAL                               :: LSWE                 ! True if observation is SWE
  LOGICAL                               :: LAESNM               ! Update snow analysis
  LOGICAL                               :: LALADSURF            
  LOGICAL                               :: LREAD_SST_FROM_FILE  ! Read SST from file

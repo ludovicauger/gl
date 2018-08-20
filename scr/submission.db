@@ -70,11 +70,14 @@ if ( $is_coldstart eq 'yes' and
       &Env('ANAATMO',$ensmbr) eq '4DVAR' or
       &Env('ANASURF',$ensmbr) eq 'CANARI' or
       &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or
-      &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX')
+      &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX 'or 
+      &Env('ANASURF',$ensmbr) eq 'OI' or
+      &Env('ANASURF',$ensmbr) eq 'EKF' ) 
    ) {
   $complete = 1 if ($SMSNAME =~ m~Analysis/AnUA~ && ! ($SMSNAME =~ m~Analysis/AnUA/Fetch_assim_data~));
   $complete = 1 if ($SMSNAME =~ m~Analysis/AnSFC~);
   $complete = 1 if ($SMSNAME =~ m~StartData/Bator~);
+  $complete = 1 if ($SMSNAME =~ m~LSmixBC~);
   $complete = 1 if ($SMSNAME =~ m~StartData/Pertobs_ecma~);
   $complete = 1 if ($SMSNAME =~ m~Analysis/Addsurf~);
   $complete = 1 if ($SMSNAME =~ m~PostAnalysis~);

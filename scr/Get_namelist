@@ -262,8 +262,16 @@ for NAMELIST in $NAMELISTS ; do
     NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main ${SURFEX_SEA_ICE}_assim $CSURF_FILETYPE"
     ;;
 
+  sfx_oi_soda)
+    NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main soda ${SURFEX_SEA_ICE}_assim ${ASSIM_SFX} $CSURF_FILETYPE"
+    ;;
+
   sfx_ekf_main)
     NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main ${SURFEX_SEA_ICE}_assim $CSURF_FILETYPE"
+    ;;
+
+  sfx_ekf_soda)
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main soda ${SURFEX_SEA_ICE}_assim ${ASSIM_SFX} $CSURF_FILETYPE"
     ;;
 
   *)

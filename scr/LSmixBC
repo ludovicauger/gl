@@ -30,7 +30,7 @@ cp $FILE2 FILE2
 cp FILE2 FILE3
 
 # Mix Q?
-L_Q=T
+L_Q=F
 
 # Smoothen gridpoint fields after spectral mixing?
 L_GPSMO=T

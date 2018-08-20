@@ -1,0 +1,78 @@
+#!/bin/bash 
+#  
+# gridPP
+#
+# Surfex surface analysis
+#
+
+. header.sh
+. functions.ksh
+
+My_trap_handler () {
+    [ "$RUNNING_MODE" = operational ] && { echo "SODA for $ANASURF failed!" >> $WRK/gridpp_oper.dat; }
+}
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "My_trap_handler; Trapbody $WDIR" 0
+
+if [ "$#" -ne 1 ]; then
+  echo "Usage: $0 var"
+  exit 1
+else
+  var=$1
+  netatmo_name=$var
+  case $var in 
+    "t2m")
+      netatmo_name=Temperature
+    ;;
+    "rh2m")
+      netatmo_name=Humidity
+    ;;
+    "sd")
+      echo "No snow depth obervations from netatmo"
+      exit 1
+    ;;
+  esac
+
+  # Date/time manipulation
+  yyyy=$( mandtg -year $DTG )
+  yy=`echo $yyyy | cut -c3-4`
+  mm=$( mandtg -month $DTG )
+  dd=$( mandtg -day $DTG )
+  hh=$( mandtg -hour $DTG )
+  dtgtmp="${yyyy}-${mm}-${dd} ${hh}:00:00"
+  antime=`date -u --date "$dtgtmp" +%s`
+fi
+
+set -x
+
+OBDIR=$( Parse_dates.pl $OBDIR $DTG )
+netatmofiles=`ls -1 $OBDIR/$yyyy$mm${dd}T$hh*Z.json`
+
+result=$WRK/${var}_netatmo.txt
+if [ ! -f $result ]; then
+  if [ "$netatmofiles" == "" ]; then
+    echo "No NETATMO data found!"
+    exit 1
+  else
+    parse_netatmo -v $netatmo_name $multiply -o $result -t $antime $netatmofiles || exit 1
+  fi
+else
+  echo "$result already exists."
+fi
+
+
+#------------------------------- 
+# Tidy up and terminate 
+#------------------------------- 
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+
+exit 0
+

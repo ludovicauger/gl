@@ -1,0 +1,154 @@
+#!/usr/bin/env python
+import os
+import sys
+import numpy as np
+import argparse
+import json
+
+
+def main():
+   parser = argparse.ArgumentParser(description='Program for translating real-time Netatmo JSON files into text files for Titan. If multiple input files are provided, the observation with the latest timestamp will be used for each location.')
+   parser.add_argument('ifilenames', help='Input filenames', nargs="*")
+   parser.add_argument('-o', help='Output filename', dest="ofilename")
+   parser.add_argument('-v', default="Temperature", help='Variable', dest="variable")
+   parser.add_argument('--multiply',default=1,help='Multiply',dest="multiply")
+   parser.add_argument('-re', help='Remove stations with missing elevation?', action="store_true")
+   parser.add_argument('-t', type=float, help='Target unixtime. If multiple observations for a single station, use the one with a unixtime closest to this time. If not specified use the last one that it finds.', dest="target_time")
+   parser.add_argument('-dt', default=3600, type=float, help='Maximum number of seconds from target time allowed.', dest="dt")
+   parser.add_argument('--debug', help='Show debug information', action="store_true")
+
+   if len(sys.argv) == 1:
+      parser.print_help()
+      sys.exit(1)
+
+   args = parser.parse_args()
+
+   data = dict()
+   closest_time = dict()
+
+   """
+   Parse json data
+
+   The raw data is not valid JSON, since it is missing commas between lists
+   e.g. [...][...][...]. Instead format it like this: [..., ..., ...]
+   """
+   num_missing_metadata = 0
+   num_missing_obs = 0
+   num_missing_time = 0
+   num_missing_elev = 0
+   num_wrong_time = 0
+   for ifilename in args.ifilenames:
+      ifile = open(ifilename, 'r')
+      text = ifile.read()
+      ifile.close()
+
+      try:
+         if False:
+            text = text.replace('}][{', '},{')
+            raw = json.loads(text)
+         else:
+            # Older files had an additional bug. This code will work for both cases
+            if len(text) == 0:
+                # Sometimes netatmo files are empty
+                print("Empty file: %s" % ifilename)
+                continue
+
+            if text[0] == "{":
+               text = "[%s" % text
+
+            text = text.replace('}]{', '}{')
+            text = text.replace('}][{', '},{')
+            text = text.replace('}{', '},{')
+            text = '{"data": %s}' % text
+            raw = json.loads(text)
+            raw = raw["data"]
+         if args.debug:
+            print("Parsing %d stations in %s" % (len(raw), ifilename))
+      except Exception as e:
+         print(e)
+         print("Could not parse %s" % ifilename)
+         continue
+
+      for line in raw:
+         if "data" in line and "_id" in line and "location" in line:
+            id = line["_id"]
+            location = line["location"]
+            curr_data = line["data"]
+            if args.variable in curr_data:
+               if "time_utc" in curr_data:
+                  time_utc = curr_data["time_utc"]
+
+                  """
+                  Record this observation if it is closer to the target time than any other
+                  previously parsed observation for this location. Also, only record if the
+                  time difference is within acceptable limits.
+                  """
+                  found_new_best = True
+                  if args.target_time is not None:
+                      found_new_best = id not in closest_time or closest_time[id] > diff
+                      if args.dt is not None:
+                          diff = np.abs(time_utc - args.target_time)
+                          if found_new_best and diff > args.dt:
+                              num_wrong_time += 1
+                              found_new_best = False
+                          else:
+                              found_new_best = True
+
+                  if found_new_best:
+                     if "altitude" not in line:
+                        num_missing_elev += 1
+                     if not args.re or "altitude" in line:
+                        data[id] = line
+                        # Update the closest match
+                        if args.target_time is not None:
+                            closest_time[id] = np.abs(time_utc - args.target_time)
+               else:
+                  num_missing_time += 1
+            else:
+               num_missing_obs += 1
+         else:
+            num_missing_metadata += 1
+
+   num_stations = len(data)
+   if args.debug:
+      print("Writing %d valid observations:" % num_stations)
+      print("   %d missing obs" % num_missing_obs)
+      print("   %d missing metadata" % num_missing_metadata)
+      print("   %d missing timestamp" % num_missing_time)
+      print("   %d wrong timestamp" % num_wrong_time)
+      if not args.re:
+         extra = " (not removed)"
+      else:
+         extra = ""
+      print("   %d missing elev%s" % (num_missing_elev, extra))
+
+   if num_stations == 0:
+      print("Error: No observations written.")
+      sys.exit(1)
+
+   """
+   Write output
+   """
+   ofile = open(args.ofilename, 'w')
+
+   # Write header
+   ofile.write("lat;lon;elev;value\n")
+
+   # Write data
+   for id in data.keys():
+      curr_data = data[id]
+      if "data" in curr_data and "location" in curr_data:
+         measurements = curr_data["data"]
+         location = curr_data["location"]
+         lon = location[0]
+         lat = location[1]
+         elev = np.nan
+         if "altitude" in curr_data:
+            elev = curr_data["altitude"]
+         temperature = measurements[args.variable]*float(args.multiply)
+         ofile.write("%.6f;%.6f;%.1f;%.2f\n" % (lat, lon, elev, temperature))
+   ofile.close()
+
+
+if __name__ == "__main__":
+   main()

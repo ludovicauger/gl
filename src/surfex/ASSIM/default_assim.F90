@@ -4,7 +4,7 @@
 !SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE DEFAULT_ASSIM(OASSIM,HASSIM,HASSIM_ISBA,KPRINTLEV,         &
-                               OAROME,OECSST,OAESST,OAESNM,                 &
+                               OAROME,OECSST,OAESST,OAESNM,OSWE,            &
                                OALADSURF,OREAD_SST_FROM_FILE,               &
                                HFILE_FORMAT_SST,OEXTRAP_SEA,                &
                                OEXTRAP_WATER,OEXTRAP_NATURE,                &
@@ -76,6 +76,7 @@ LOGICAL,           INTENT(OUT) :: OAROME
 LOGICAL,           INTENT(OUT) :: OECSST
 LOGICAL,           INTENT(OUT) :: OAESST
 LOGICAL,           INTENT(OUT) :: OAESNM
+LOGICAL,           INTENT(OUT) :: OSWE
 LOGICAL,           INTENT(OUT) :: OALADSURF
 LOGICAL,           INTENT(OUT) :: OREAD_SST_FROM_FILE
 CHARACTER(LEN=6),  INTENT(OUT) :: HFILE_FORMAT_SST
@@ -163,6 +164,7 @@ OAROME    = .TRUE.
 OECSST    = .FALSE.
 OAESST    = .FALSE.
 OAESNM    = .FALSE.
+OSWE      = .TRUE.
 OALADSURF = .TRUE.
 OREAD_SST_FROM_FILE=.FALSE.
 HFILE_FORMAT_SST = "FA    "

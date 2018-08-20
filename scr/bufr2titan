@@ -1,0 +1,94 @@
+#!/bin/bash 
+#  
+# gridPP
+#
+# Surfex surface analysis
+#
+
+. header.sh
+. functions.ksh
+
+My_trap_handler () {
+    [ "$RUNNING_MODE" = operational ] && { echo "SODA for $ANASURF failed!" >> $WRK/gridpp_oper.dat; }
+}
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "My_trap_handler; Trapbody $WDIR" 0
+
+if [ "$#" -ne 1 ]; then
+  echo "Usage: $0 var"
+else
+  var=$1
+  bufr_name=$var
+  case $var in
+    "t2m")
+      bufr_name=airTemperatureAt2M
+    ;;
+    "rh2m")
+      bufr_name=relativeHumidity
+    ;;
+    "sd")
+      bufr_name=totalSnowDepth
+    ;;
+  esac
+fi
+
+set -x
+
+OBDIR=$( Parse_dates.pl $OBDIR $DTG )
+bufrfile=$OBDIR/ob$DTG
+
+if [ "$ORIGINAL_ECCODES_TABLES" == "" ]; then
+  echo "You must set the variable ORIGINAL_ECCODES_TABLES"
+  exit 1
+fi
+
+LOCAL_TABLES=$WRK/local_tables
+
+# Make local tables
+mkdir -p $LOCAL_TABLES/bufr/tables/0/local/0/82/0
+mkdir -p $LOCAL_TABLES/bufr/tables/0/local/0/98/0
+
+cp -r $ORIGINAL_ECCODES_TABLES/bufr/tables/0/wmo/latest/ $LOCAL_TABLES/bufr/tables/0/local/0/82/0/.
+cp -r $ORIGINAL_ECCODES_TABLES/bufr/tables/0/wmo/latest/ $LOCAL_TABLES/bufr/tables/0/local/0/98/0/.
+
+cat > extra <<EOF
+001201|generatingApplication|table|GENERATING APPLICATION|CODE TABLE|0|0|8|NA|0|0
+EOF
+
+# Add extra descriptor
+mv $LOCAL_TABLES/bufr/tables/0/local/0/82/0/element.table $LOCAL_TABLES/bufr/tables/0/local/0/82/0/element.table.tmp
+cat $LOCAL_TABLES/bufr/tables/0/local/0/82/0/element.table.tmp extra > $LOCAL_TABLES/bufr/tables/0/local/0/82/0/element.table 
+mv $LOCAL_TABLES/bufr/tables/0/local/0/98/0/element.table $LOCAL_TABLES/bufr/tables/0/local/0/98/0/element.table.tmp
+cat $LOCAL_TABLES/bufr/tables/0/local/0/98/0/element.table.tmp extra > $LOCAL_TABLES/bufr/tables/0/local/0/98/0/element.table
+
+# Copy sequence 1 to 0 for center 82 (needed for sondes from ships)
+cp $ORIGINAL_ECCODES_TABLES/bufr/tables/0/local/1/98/0/sequence.def $LOCAL_TABLES/bufr/tables/0/local/0/82/0/sequence.def
+
+export ECCODES_DEFINITION_PATH="$ORIGINAL_ECCODES_TABLES:$LOCAL_TABLES"
+
+# Find domain extension
+tmp=$WRK/foo${me}_$$
+$BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > $tmp || exit
+export LAT1=$( tail -4 $tmp | head -1 | sed 's/ //g' )
+export LON1=$( tail -3 $tmp | head -1 | sed 's/ //g' )
+export LAT2=$( tail -2 $tmp | head -1 | sed 's/ //g' )
+export LON2=$( tail -1 $tmp | head -1 | sed 's/ //g' )
+rm -f $tmp
+
+bufr2titan.py -f $bufrfile -v $bufr_name --lonrange " $LON1,$LON2" --latrange " $LAT1,$LAT2" -o $WRK/${var}_bufr.txt -d $DTG || exit 1
+
+#------------------------------- 
+# Tidy up and terminate 
+#------------------------------- 
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+
+exit 0
+
