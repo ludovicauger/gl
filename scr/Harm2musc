@@ -179,7 +179,8 @@ echo "/" >> naminterp_atm
 
 Cat_logs naminterp_atm
 
-$BINDIR/gl_grib_api -l -n naminterp_atm $INDIR/ICMSHHARM+0006 -o $MUSCATM || exit
+ln -sf $INDIR/ICMSHHARM+0006 INFILE 
+$BINDIR/gl_grib_api -l -n naminterp_atm INFILE -o $MUSCATM || exit
 
 
 MUSCLIST="$MUSCATM"
@@ -214,10 +215,12 @@ EOF
   Cat_logs naminterp_sfx
 
   # Create the initial surfex file
-  $BINDIR/gl_grib_api -l -n naminterp_sfx $INDIR/ICMSHHARM+0006.sfx -o $MUSCSFX || exit
+  ln -sf $INDIR/ICMSHHARM+0006.sfx INFILE.sfx
+  $BINDIR/gl_grib_api -l -n naminterp_sfx INFILE.sfx -o $MUSCSFX || exit
 
   # Create a 1D PGD file required for the forecast
-  $BINDIR/gl_grib_api -l -n naminterp_sfx $BDCLIM/Const.Clim.sfx -o $MUSCPGD || exit
+  ln -sf $BDCLIM/Const.Clim.sfx . 
+  $BINDIR/gl_grib_api -l -n naminterp_sfx ./Const.Clim.sfx -o $MUSCPGD || exit
 
  MUSCLIST="$MUSCLIST $MUSCSFX $MUSCPGD"
 
