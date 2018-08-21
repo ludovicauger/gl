@@ -869,7 +869,7 @@ else
   canBASES=${types_BASE_can}
 fi
 
-if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" && "$ANASURF" != "fgcopy" "$ANASURF" != "OI" && "$ANASURF" != "EKF" ) || $ODBTYPE = CAN ]]; then
+if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" && "$ANASURF" != "fgcopy" && "$ANASURF" != "OI" && "$ANASURF" != "EKF" ) || $ODBTYPE = CAN ]]; then
 
   if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
     echo "Exit Bator. Not needed for ANASURF=$ANASURF"
