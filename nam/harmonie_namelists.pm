@@ -217,6 +217,9 @@
   'YR_NL%CNAME' => '\'RAIN\',',
   'YS_NL%CNAME' => '\'SNOW\',',
  },
+ NAMSFXCMP=>{
+  'NVGRIBSFX' => '0,', # Turn off compression for SURFEX fields to keep undef values
+ },
 );
 
 ###############################
