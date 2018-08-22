@@ -9,8 +9,6 @@ Workdir "$WDIR"
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-set -x
-
 ## In case of shared workload
 me=${1-1}
 num=${2-1}
@@ -679,8 +677,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
           if [ "$SEV_SOURCE" = mars ] ; then
             ln -sf "$WRK"/splitObs/sev ./BUFR.sev
           else
-#            ln -sf $OBDIR/sev$DTG ./BUFR.sev
-            ln -sf /data/ewhelan/csr${DTG}.bufr ./BUFR.sev
+            ln -sf $OBDIR/sev$DTG ./BUFR.sev
           fi
           cat "${HM_LIB}"/nam/param_bator.cfg.sev.${SEV_SOURCE} >> ./param.cfg
         fi
@@ -760,7 +757,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         if [ $HIRS_OBS -eq 1 ]; then
           echo "hirs     hirs     BUFR     hirs     ">>batormap
           cp ${HM_LIB}/nam/param_bator.cfg.hirs."${HIRS_SOURCE}" ./param.cfg
-          if [ "$ATOVS_SOURCE" = mars ] ; then
+          if [ "$HIRS_SOURCE" = mars ] ; then
             ln -sf $WRK/splitObs/hirs ./BUFR.hirs
           else
             ln -sf $OBDIR/hirs$DTG ./BUFR.hirs
@@ -771,7 +768,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         if [ "$IASI_OBS" -eq 1 ]; then
           echo "iasi     iasi     BUFR     iasi     ">>batormap
           cp "${HM_LIB}"/nam/param_bator.cfg.iasi."${IASI_SOURCE}" ./param.cfg
-          ln -sf "${HM_SAT_CONST}"/iasichannels ./iasichannels
+          ln -sf "${HM_LIB}"/nam/iasichannels ./iasichannels
           if [ "$IASI_SOURCE" = mars ] ; then
             ln -sf "$WRK"/splitObs/iasi ./BUFR.iasi
           else

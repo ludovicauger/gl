@@ -232,6 +232,7 @@ $par_job{'ZKMP2'}    = 'export KMP_STACKSIZE=128m';
 @par_list    = ('Makeup','Dfi','Forecast','Postpp','Screening','Minim','Build_rootpack','4DVscreen','4DVminim','4DVtraj','Canari','Prep_ini_surfex','gl_bd','LBCn_all','Listen4Makegrib','Fldextr_all','PertAna',
                 'Bator','Bator_conv_sfc','Bator_conv',
                 'Bator_sevb','Bator_amsua','Bator_amsub',
+                'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
                 'Bator_atms','Bator_iasi','Bator_paob',
                 'Bator_ascat','Bator_radar','Bator_gpsro',
                 'obsmon_stat_sfc','obsmon_stat_ecma','obsmon_stat_ccma');
@@ -280,6 +281,7 @@ $job_list{'Make_sqlite3'}{'ZSQLITE3_CONF_ARG'} = 'export SQLITE3_CONF_ARG="CC=ic
 
 for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
             'Bator_sevb','Bator_amsua','Bator_amsub',
+            'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
             'Bator_atms','Bator_iasi','Bator_paob',
             'Bator_ascat','Bator_radar','Bator_gpsro' ){
     $job_list{$task}{'NODES'} = $submit_type.' -l select=6:ncpus='.$ncpus.':mpiprocs=1:ompthreads=1:mem='.$mem_node;

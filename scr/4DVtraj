@@ -92,9 +92,12 @@ ln -sf ${BDF3}          ELSCFTRAJALBC003
 cp ${HM_LIB}/const/bias_corr/rszcoef_fmt .
 cp ${HM_LIB}/const/bias_corr/cstlim_noaa.dat .
 
-#--- RTTOV coeffs
+#--- sat files
 ln -s ${HM_SAT_CONST}/* .
-ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
+
+#IASI namelists
+ln -sf ${HM_LIB}/nam/IASI_CLDDET.NL .
+ln -sf ${HM_LIB}/nam/iasichannels .
 
 #--- RADIOSONDE BIAS CORRECTION
 for tabfile in table1 table2 table3; do

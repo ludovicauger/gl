@@ -35,6 +35,7 @@ sub get_job
                    'Prepare_pgd_fa','Prepare_pgd_lfi','Postpp',
                    'Bator','Bator_conv_sfc','Bator_conv',
                    'Bator_sevb','Bator_amsua','Bator_amsub',
+                   'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
                    'Bator_atms','Bator_iasi','Bator_paob',
                    'Bator_ascat','Bator_radar','Bator_gpsro','Canari');
 
@@ -47,6 +48,7 @@ sub get_job
 # Bator/Canari
 for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
             'Bator_sevb','Bator_amsua','Bator_amsub',
+            'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
             'Bator_atms','Bator_iasi','Bator_paob',
             'Bator_ascat','Bator_radar','Bator_gpsro' ){
     $job_list{$task}{'ZNPOOLS'} = 'export NPOOLS=1' ;

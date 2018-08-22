@@ -446,7 +446,7 @@ SUBROUTINE bator_initloc
   ll_applyqc3       = .TRUE.    ! see SUBROUTINE Gpsro in bator_decodbufr_mod.F90
   NbGpsroMaxLevels  = 300       ! (gpsro max number of levels)
 
-  NbTempMaxLevels = 5000   ! tempomm max number of levels
+  NbTempMaxLevels = 8000   ! tempomm max number of levels
   TempSondOrTraj  = .TRUE. ! true = sondage vertical, false = trajectoire
   TempSondSplit   = .FALSE.! true = on coupe le radiosondage/timeslot, false = profil simple
                            ! si TempSondOrTraj = false, n'a aucun effet.
@@ -997,7 +997,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('drift')
         knbw = 4
         kilsup = 0
-      CASE ('temp')
+      CASE ('temp','temps','temp_old','temps_old')
         IF (TempSondOrTraj) THEN
           knbw = 6 * NbTempMaxLevels
           kilsup = 0

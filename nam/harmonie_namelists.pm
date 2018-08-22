@@ -2091,8 +2091,9 @@
 'NSDITS(1)' => '0,',
 },
  NAMEMIS_CONF=>{
-  'LDYN_AMSU' => '.FALSE.,',
- },
+'LDYN_AMSU' => '.FALSE.,',
+'LUSE_TELSEM' => '.FALSE.,',
+},
  NAMINI=>{
 'LBIAS' => '.FALSE.,',
 'LINCR' => '.FALSE.,',
@@ -2321,6 +2322,10 @@
  NAMDYN=>{
 'SIPR' => '100000.,',
 'SITR' => '350.,',
+},
+ NAMEMIS_CONF=>{
+'LDYN_AMSU' => '.FALSE.,',
+'LUSE_TELSEM' => '.FALSE.,',
 },
  NAMIOMI=>{
 'CFVATRA' => '\'VATRH\',',

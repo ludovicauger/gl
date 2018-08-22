@@ -117,9 +117,13 @@ if [ $LVARBC = "T" ]; then
 
 fi
 
-# RTTOV
+# sat files
 ln -sf ${HM_SAT_CONST}/* .
-ln -sf ./rtcoef_metop_2_iasi_${IASI_RT_COEF}.dat ./rtcoef_metop_2_iasi.dat
+
+#IASI namelists
+ln -sf ${HM_LIB}/nam/IASI_CLDDET.NL .
+ln -sf ${HM_LIB}/nam/iasichannels .
+
 echo "DTG=$DTG"
 echo "DTGBEG=$DTGBEG"
 echo "d_DB_MINIM=${d_DB_MINIM}"

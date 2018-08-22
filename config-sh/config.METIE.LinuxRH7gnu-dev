@@ -72,8 +72,9 @@ E923_DATA_PATH=$HM_CLDATA/E923_DATA
 PGD_DATA_PATH=$HM_CLDATA/PGD
 GMTED2010_DATA_PATH=$HM_CLDATA/GMTED # Hires DEM
 
-export HM_SAT_CONST
-HM_SAT_CONST=/data/nwp/harmonie_sat_const
+export HM_SAT_CONST RTTOV_COEFDIR
+HM_SAT_CONST=/data/nwp/harmonie_sat_const/cy43/sat
+RTTOV_COEFDIR=/data/nwp/harmonie_sat_const/cy43/rttov_coef
 
 # Jb statistic files
 export JBDIR=/data/nwp/harmonie_jbdata
