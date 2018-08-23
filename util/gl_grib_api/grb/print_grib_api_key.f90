@@ -115,7 +115,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ! Add min/mean/max information
  IF ( lmakemean ) THEN
     tmp = ''
-    WRITE(tmp,'(4en14.3e3,8I)')key%fmin,key%fmen,key%fmax,key%fstd,&
+    WRITE(tmp,'(4en14.3e3,I8)')key%fmin,key%fmen,key%fmax,key%fstd,&
                                key%nmiss
     wrk = TRIM(wrk)//' '//TRIM(tmp)
     header = TRIM(header)//' with min,mean,max,std,nmiss at the end'
