@@ -1,5 +1,5 @@
-SUBROUTINE calc_fld_stat(nx,ny,fld,misval, &
-                         fmin,fmen,fmax,fstd,lmask)
+SUBROUTINE calc_fld_stat(nx,ny,fld,misval,lmask, &
+                         fmin,fmen,fmax,fstd,nmiss)
 
  !
  ! Calculate min,max,mean, stdv for a masked field
@@ -16,8 +16,9 @@ SUBROUTINE calc_fld_stat(nx,ny,fld,misval, &
  ! Input
  INTEGER(KIND=jpim), INTENT( IN) :: nx,ny
  REAL(KIND=jprb),    INTENT( IN) :: fld(nx,ny),misval
- REAL(KIND=jprb),    INTENT(OUT) :: fmin,fmen,fmax,fstd 
  LOGICAL,            INTENT( IN) :: lmask
+ REAL(KIND=jprb),    INTENT(OUT) :: fmin,fmen,fmax,fstd 
+ INTEGER(KIND=jpim), INTENT(OUT) :: nmiss
 
  ! Local
 
@@ -36,7 +37,8 @@ SUBROUTINE calc_fld_stat(nx,ny,fld,misval, &
    mask = .TRUE.
  ENDIF 
 
- nval = COUNT(mask)
+ nval  = COUNT(mask)
+ nmiss = nx*ny - nval
 
  IF ( nval > 0 ) THEN
 

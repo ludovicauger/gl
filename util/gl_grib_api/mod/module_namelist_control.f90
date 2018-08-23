@@ -301,8 +301,6 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   ! Extra keys
   !
   change_keys = .FALSE.
-! xkey        = grib_api_key(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0,0,-1, &
-!      0._jprb,0._jprb,0._jprb,0._jprb,'#',.TRUE.,.FALSE.)
 
   !
   ! Station height correction

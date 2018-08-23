@@ -19,7 +19,7 @@ SUBROUTINE init_grib_api_key(n,key)
                         -1,-1,-1,-1,-1,      &
                         -1,-1,-1,-1,-1,      &
                         -1,-1,-1,-1, 0,      &
-                        -1,0,                &
+                        -1,0,0,              &
                         0._jprb,0._jprb,     &
                         0._jprb,0._jprb,     &
                         .TRUE.,.FALSE.)

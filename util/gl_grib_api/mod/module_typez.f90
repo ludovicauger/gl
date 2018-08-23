@@ -113,6 +113,7 @@ MODULE typez
     INTEGER(KIND=jpim) :: tri       ! Time range indicator
     INTEGER(KIND=jpim) :: member    ! Ensemble member
     INTEGER(KIND=jpim) :: nmember   ! Number of members in the ensemble
+    INTEGER(KIND=jpim) :: nmiss     ! Number of missing values in the field
 
     REAL(KIND=jprb)    :: fmin,fmen,fmax,fstd
 

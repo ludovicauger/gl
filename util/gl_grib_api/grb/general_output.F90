@@ -196,8 +196,8 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
     IF ( lmakemean )  THEN
       CALL calc_fld_stat(glist(oid)%geo%nlon*glist(oid)%geo%nlat,1, &
-           ofld,rmisval, &
-           key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
+           ofld,rmisval,.TRUE., &
+           key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
     ENDIF
     CALL print_grib_api_key('WRITE: ',key)
     lprint_info = .TRUE.

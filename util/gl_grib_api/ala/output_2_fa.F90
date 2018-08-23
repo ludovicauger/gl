@@ -207,8 +207,8 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
        IF ( lmakemean )  THEN
         CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
-              gpout,rmisval, &
-              key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
+              gpout,rmisval,.TRUE.,&
+              key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
          WRITE(6,*)'FIELD:',readkey(j)%faname
          WRITE(6,*)'MAX',key%fmax
          WRITE(6,*)'MIN',key%fmin

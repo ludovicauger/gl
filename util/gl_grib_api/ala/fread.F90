@@ -105,8 +105,8 @@ SUBROUTINE fread(fid,nlon,nlat,inkey,fld)
  ENDIF
 
  IF (lmakemean) &
- CALL calc_fld_stat(nlon,nlat,fld,rmisval, &
-      inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,.TRUE.)
+ CALL calc_fld_stat(nlon,nlat,fld,rmisval,.TRUE., &
+      inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss)
 
  IF ( printlev > 0 ) THEN
     IF ( inkey%shortname == '#' .AND. inkey%pid < 1 ) THEN

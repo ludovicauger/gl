@@ -320,8 +320,8 @@ SUBROUTINE fl(fid)
           CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,gpwrk,lspectral)
        ENDIF
 
-       CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,rmisval, &
-                          key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
+       CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,rmisval,.TRUE., &
+                          key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
     ENDIF
 
     ! Get the corresponding shortname

@@ -36,7 +36,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
             knrec,                   &
             ksst,kice,kts,klsm,      &
             mr,gid,hnrec,igrib,      &
-            fillpoint(2),marstype
+            fillpoint(2),marstype,   &
+            nmiss
 
  INTEGER(KIND=jpim) :: ibari,ibari2
  INTEGER(KIND=jpim) :: kngrib,knbits,kstron,puila
@@ -320,7 +321,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
                     allfld(intpgeo%nlon,intpgeo%nlat,ksst),&
-                    missing_data,fmin,fmean,fmax,fstd,.TRUE.)
+                    missing_data,.TRUE., &
+                    fmin,fmean,fmax,fstd,nmiss)
 
  WRITE(6,*)'After repl. with Ts over ice, ksst =', ksst
  WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX

@@ -34,7 +34,7 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
  ! Local
 
  INTEGER(KIND=jpim) :: i,j,k,iret,mr,gid,            &
-                       i0,i1,i2,i3,j1,j2,j3,nn
+                       i0,i1,i2,i3,j1,j2,j3,nn,nmiss
 
  REAL(KIND=jprb)   :: fmin, fmax, fmean, fstd, fmad, ww, &
                       ocean_lat(5),ocean_lon(5)
@@ -137,7 +137,8 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
 
    CALL calc_fld_stat(in2geo%nlon,in2geo%nlat, &
                       in2fld(:,:,ksst),&
-                      rmisval,fmin,fmean,fmax,fstd,.TRUE.)
+                      rmisval,.TRUE.,&
+                      fmin,fmean,fmax,fstd,nmiss)
    WRITE(6,*)' Field:',in2key(j)%shortname
    WRITE(6,*)' FMIN =', fmin, ' FMEAN =', fmean, ' FMAX =', fmax
 

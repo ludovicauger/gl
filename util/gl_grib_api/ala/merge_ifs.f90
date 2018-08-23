@@ -33,7 +33,8 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  INTEGER(KIND=jpim) :: i,j,jj,iret,  &
             ksst,kice,kts,klsm,      &
             mr,gid,igrib,            &
-            fillpoint(2),marstype
+            fillpoint(2),marstype,   &
+            nmiss
 
  REAL(KIND=jprb)   :: wx,wy,fmin,fmax,fmean,fstd
 
@@ -254,7 +255,8 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
 
  CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
                     ifsfld(intpgeo%nlon,intpgeo%nlat,ksst),&
-                    missing_data,fmin,fmean,fmax,fstd,.TRUE.)
+                    missing_data,.TRUE.,&
+                    fmin,fmean,fmax,fstd,nmiss)
 
  WRITE(6,*)'After repl. with Ts over ice, ksst =', ksst
  WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX

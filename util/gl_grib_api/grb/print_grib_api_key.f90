@@ -19,10 +19,14 @@ SUBROUTINE print_grib_api_key(prefix,key)
 
  ! Local
  CHARACTER(LEN=100) :: tmp = ' '
- CHARACTER(LEN=200) :: wrk = ' '
+ CHARACTER(LEN=200) :: wrk = ' ',header = ''
  INTEGER :: gv
 
+ LOGICAL, SAVE :: write_header = .TRUE.
+
  !----------------------------------------------------
+
+ header = ' Table of content '
 
  ! Write the basic information
  IF ( key%gv == 1 .AND. key%t2v == 0 .AND. key%faname /= '#' ) THEN
@@ -111,10 +115,16 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ! Add min/mean/max information
  IF ( lmakemean ) THEN
     tmp = ''
-    WRITE(tmp,'(4en14.3e3)')key%fmin,key%fmen,key%fmax,key%fstd
+    WRITE(tmp,'(4en14.3e3,8I)')key%fmin,key%fmen,key%fmax,key%fstd,&
+                               key%nmiss
     wrk = TRIM(wrk)//' '//TRIM(tmp)
+    header = TRIM(header)//' with min,mean,max,std,nmiss at the end'
  ENDIF
 
+ IF ( write_header ) THEN
+   WRITE(6,'(A)')TRIM(header)
+   write_header = .FALSE.
+ ENDIF
  WRITE(6,'(A)')TRIM(wrk)
 
  RETURN
