@@ -164,7 +164,6 @@ SUBROUTINE fl(fid)
          sfxtype(j)(k:k) = CHAR (ibuf_type(l))
          l=l+1
         ENDDO
-        IF (lgribinfo) WRITE(6,*)j,'#',sfxname(j),'|',sfxtype(j),'#',idim1(j),idim2(j)
        ENDDO
        nfound = nfound + 1
 
@@ -177,6 +176,12 @@ SUBROUTINE fl(fid)
     IF ( nfound == 4 ) EXIT
 
   ENDDO CHECK_LOOP
+
+  IF ( lgribinfo ) THEN
+   DO j = 1,ibuf_size
+    WRITE(6,*)j,'#',sfxname(j),'|',sfxtype(j),'#',idim1(j),idim2(j)
+   ENDDO
+  ENDIF
 
 
   !
