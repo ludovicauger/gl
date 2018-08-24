@@ -136,7 +136,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  CALL makefa(ounit,outfile,nreadkey,outgeo,key,gid)
 
- IF ( lmusc .OR. lfih%nc ) THEN
+ IF ( lmusc .OR. lfih%nc > 0 ) THEN
       INGRIG = 0
       CALL FAVEUR(IREP,ounit,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
       CALL FAGOTE(IREP,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
