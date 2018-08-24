@@ -299,7 +299,8 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
 
    CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
                       ifsfld(intpgeo%nlon,intpgeo%nlat,jj),&
-                      missing_data,fmin,fmean,fmax,fstd,.TRUE.)
+                      missing_data,.TRUE.,&
+                      fmin,fmean,fmax,fstd,nmiss)
 
    WRITE(6,*)'After filling missing data'
    WRITE(6,*)' FMIN =', fmin, ' FMEAN =', fmean, ' FMAX =', fmax
