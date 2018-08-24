@@ -180,10 +180,8 @@ FILE=$PGD_DATA_PATH/$FLAKE_INIT
 [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
 ln -sf $FILE .
 
-
- NIMAX=$NDLUXG
- NJMAX=$NDGUXG
-
+NIMAX=$NDLUXG
+NJMAX=$NDGUXG
 
 # Create a namelist needed for PGD generation.
 NAMELIST=$WRK/$WDIR/namelist_sfx_pgd
@@ -194,8 +192,8 @@ sed -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
     -e "s/YCOVER=YCOVER/YCOVER=\"$YCOVER\"/" \
     -e "s/YSAND=YSAND/YSAND=\"$YSAND\"/" \
     -e "s/YCLAY=YCLAY/YCLAY=\"$YCLAY\"/" \
-    -e "s/BNIMAX/$LNDLUXG/g" \
-    -e "s/BNJMAX/$LNDGUXG/g" \
+    -e "s/BNIMAX/$NIMAX/g" \
+    -e "s/BNJMAX/$NJMAX/g" \
     -e "s/BXDX/$LGSIZE/g" \
     -e "s/BXDY/$LGSIZE/g" \
     -e "s/YZS=YTOPO/YZS=\"$YTOPO\"/" \

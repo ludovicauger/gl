@@ -122,12 +122,14 @@ else
  PREP_SFX=fullpos_prep
 fi
 
+PDG_EXTENSION_ZONE=
 if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" ]; then
   CSURF_FILETYPE="filetype_lfi"
 else
   if [ "$NATIVE_LFI" == "yes" ]; then
     CSURF_FILETYPE="filetype_lfi"
   else
+    PDG_EXTENSION_ZONE="pgd_fa_only"
     CSURF_FILETYPE="filetype_fa"
   fi
 fi
@@ -247,7 +249,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_pgd_fa)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd filetype_fa $SFX_TREE_OPTIONS"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PDG_EXTENSION_ZONE filetype_fa $SFX_TREE_OPTIONS"
     ;;
 
   prolog_prep)

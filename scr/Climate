@@ -170,7 +170,9 @@ function fix_pgd_oro {
 
  fmt=$SURFEX_OUTPUT_FORMAT
  outfile="PGD.$fmt"
+ USE_SAVED_CADRE=".FALSE."
  [ "$NATIVE_LFI" == "yes" ] && fmt="lfi" && outfile="PGD"
+ [ "$SURFEX_OUTPUT_FORMAT" == "fa" -a "$NATIVE_LFI" != "yes" ] && USE_SAVED_CADRE=".TRUE."
 
 cat > namgl << EOF
 &naminterp
@@ -186,6 +188,7 @@ cat > namgl << EOF
  MODIFY_LAKES=$MODIFY_LAKES,
  INPUT_FORMAT='$fmt'
  INFILE='PGD_prel.$fmt'
+ USE_SAVED_CADRE=${USE_SAVED_CADRE},
 /
 &naminterp
  INPUT_FORMAT='memory'
@@ -216,7 +219,7 @@ EOF
       [ -f $LCLIMDIR/PGD.fa ] && rm $LCLIMDIR/PGD.fa
       ln -sf $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
       if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
-        $MPPGL $BINDIR/gl -p $LCLIMDIR/Const.Clim.sfx -o $LCLIMDIR/Const.Clim.sfx.grib || exit 1
+        $MPPGL $BINDIR/gl_grib_api -p $LCLIMDIR/Const.Clim.sfx -o $LCLIMDIR/Const.Clim.sfx.grib || exit 1
       fi
    fi
  else

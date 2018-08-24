@@ -66,7 +66,7 @@ if [ "$SURFEX_PREP" == yes ]; then
 
   fmt="fa"
   [ "$SURFEX_OUTPUT_FORMAT" == "lfi" -o "$NATIVE_LFI" == "yes" ] && fmt="lfi"
-  ln -sf "$CLIMDIR"/PGD.$fmt .
+  ln -sf $CLIMDIR/PGD.$fmt .
 
   # Get SURFEX namelist
   NAMELIST=$WRK/$WDIR/namelist_sfx_prep

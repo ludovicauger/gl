@@ -121,6 +121,13 @@ NAM_IO_OFFLINE=>{
  },
 );
 
+%pgd_fa_only=(
+ NAM_CONF_PROJ_GRID=>{
+   'ILONE'=>$ENV{EZONE},
+   'ILATE'=>$ENV{EZONE},
+ },
+);
+
 # ALARO SPECIFICS
 %alaro_pgd=(
  NAM_PGD_ARRANGE_COVER=>{
