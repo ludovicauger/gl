@@ -1,6 +1,6 @@
 SUBROUTINE gather4poolmask(LDswapout)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
@@ -559,7 +559,7 @@ contains
 
 !-- 14/10/2002 by SS: maxval on IBM RS6K didn't sometimes work with mask-vector and parr-length == 1
 FUNCTION my_maxval(parr,mask) RESULT(ival)
-REAL(KIND=JPRB), intent(in) :: parr(:)
+REAL(KIND=JPRD), intent(in) :: parr(:)
 logical, intent(in)   :: mask(:)
 INTEGER(KIND=JPIM) :: ival, jes
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

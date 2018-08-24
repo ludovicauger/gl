@@ -22,7 +22,7 @@ integer(kind=b2o_int) :: ppcode
 integer(kind=b2o_int) :: hyphen
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 

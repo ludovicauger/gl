@@ -15,7 +15,7 @@ PROGRAM ps_bias_compress
 !                                 23-Oct-2006 : Method#1
 !
 
-USE PARKIND1  ,ONLY : JPIM,JPRB
+USE PARKIND1  ,ONLY : JPIM,JPRB,JPRD
 USE odb_module
 USE mpl_module
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -27,8 +27,8 @@ INTEGER(KIND=JPIM) :: jp, j, numargs, nrows_total, itotal
 INTEGER(KIND=JPIM) :: istart, ichunk, max_row_chunk, i, icols
 INTEGER(KIND=JPIM) :: YYYYMMDDHH, no_of_days_ago
 INTEGER(KIND=JPIM) :: basedate, basetime, method
-REAL(KIND=JPRB), allocatable :: x(:,:)
-REAL(KIND=JPRB) :: NMDI, RMDI, value, gain
+REAL(KIND=JPRD), allocatable :: x(:,:)
+REAL(KIND=JPRD) :: NMDI, RMDI, value, gain
 character(len=12) :: c
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -236,8 +236,8 @@ character(len=maxvarlen) :: view_b
 INTEGER(KIND=JPIM) :: ilo, ihi, nkeep, ilen
 INTEGER(KIND=JPIM) :: nrows_x, ncols_x
 logical :: LLerror, LLsave
-REAL(KIND=JPRB), parameter :: threshold = 5.0_JPRB
-REAL(KIND=JPRB), allocatable :: links(:,:), body(:,:)
+REAL(KIND=JPRD), parameter :: threshold = 5.0_JPRD
+REAL(KIND=JPRD), allocatable :: links(:,:), body(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PS_BIAS_COMPRESS:METHOD_1',0,ZHOOK_HANDLE)
 write(0,*)'Begin method#1'

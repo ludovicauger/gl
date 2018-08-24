@@ -32,7 +32,7 @@ SUBROUTINE NGEREVE2(KREVEN2,KOBTYP,KCDTYP,KREPEV2)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXRE2

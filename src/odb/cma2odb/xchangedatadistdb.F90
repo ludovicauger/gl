@@ -5,7 +5,7 @@ SUBROUTINE xchangedatadistdb(cdwhat, cdtable, cdview,             &
                            & kpools, kpoolids,                    &
                            & kpes, khdr_min) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE context, only   : ctx
@@ -313,7 +313,7 @@ CONTAINS
 
 SUBROUTINE fillin(array)
 implicit none
-REAL(KIND=JPRB), intent(out) :: array(:,0:)
+REAL(KIND=JPRD), intent(out) :: array(:,0:)
 INTEGER(KIND=JPIM) :: idx_jcol
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FILLIN',0,ZHOOK_HANDLE)

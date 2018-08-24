@@ -1,6 +1,6 @@
 MODULE odbshared
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1, ONLY : JPIM, JPRB, JPRD
 
 USE odbmp ! The message passing module
 USE str, only : toupper, tolower, sadjustl, sadjustr
@@ -135,7 +135,7 @@ INTEGER(KIND=JPIM) :: naid  ! 0 or 5 for io_method=4
 INTEGER(KIND=JPIM) :: nfileblocks ! ... of nested iomap-files
 INTEGER(KIND=JPIM) :: CreationDT(0:1)
 INTEGER(KIND=JPIM) :: AnalysisDT(0:1)
-REAL(KIND=JPRB) :: Version_Major, Version_Minor
+REAL(KIND=JPRD) :: Version_Major, Version_Minor
 character(len=dbnamelen) :: name
 INTEGER(KIND=JPIM), pointer :: poolidx(:)
 INTEGER(KIND=JPIM), pointer :: ioaid(:,:,:) ! glbNpools x ntables x naid

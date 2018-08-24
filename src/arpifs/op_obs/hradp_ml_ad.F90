@@ -30,7 +30,7 @@ SUBROUTINE HRADP_ML_AD(YDGP5,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     A. Geer     27-Oct-2015   Remove global model variable access (YDDIMV, YGFL)
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE GOM_MOD  , ONLY : GOM_MISSING_VALUE
 USE YOMCT0   , ONLY : LECMWF

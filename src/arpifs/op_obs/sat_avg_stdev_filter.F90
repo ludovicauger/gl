@@ -40,7 +40,7 @@ SUBROUTINE SAT_AVG_STDEV_FILTER(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 ! End Modifications
 ! ----------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM,   JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK,  DR_HOOK
 
 USE YOMANCS  , ONLY : NMDI

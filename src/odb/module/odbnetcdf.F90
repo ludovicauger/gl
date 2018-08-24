@@ -1,5 +1,5 @@
 MODULE odbnetcdf
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 
 USE odbshared
 USE odbmp
@@ -53,7 +53,7 @@ END SUBROUTINE init_cdf
 
 SUBROUTINE modify_type(pd, mdi, itype, ipack, scale_factor, add_offset, pref_out, LDnopacking)
 implicit none
-REAL(KIND=JPRB), intent(in) :: pd(:)
+REAL(KIND=JPRD), intent(in) :: pd(:)
 REAL(KIND=JPRB), intent(in) :: mdi
 INTEGER(KIND=JPIM), intent(inout) :: itype
 INTEGER(KIND=JPIM), intent(out) :: ipack
@@ -155,7 +155,7 @@ SUBROUTINE to_netcdf(title, ncfile, namecfg, sql_query, &
 implicit none
 character(len=*), intent(in) :: title, ncfile, namecfg, sql_query
 character(len=*), intent(in) :: odb_type(:), odb_name(:), odb_nickname(:)
-REAL(KIND=JPRB), intent(in) :: d(:,:)
+REAL(KIND=JPRD), intent(in) :: d(:,:)
 INTEGER(KIND=JPIM), intent(inout) :: itype(:)
 REAL(KIND=JPRB), intent(in) :: mdi
 INTEGER(KIND=JPIM), intent(in) :: ipoolno
@@ -164,7 +164,7 @@ INTEGER(KIND=JPIM) i, j, nrows, ncols, iret, ncid, icnt, ios, ii_cnt
 INTEGER(KIND=JPIM) icolid(size(itype)), ipack(size(itype)), idx(size(itype))
 REAL(KIND=JPRB) :: scale_factor(size(itype)), add_offset(size(itype))
 REAL(KIND=JPRB) :: mdi_out(size(itype)), itype_orig(size(itype))
-REAL(KIND=JPRB), allocatable :: zbuf(:)
+REAL(KIND=JPRD), allocatable :: zbuf(:)
 character(len=256), allocatable, save :: refname(:), mapname(:), long_name(:), units(:)
 REAL(KIND=JPRB), allocatable, save :: a(:), b(:)  ! for linear conversions : A * x + B
 character(len=4096) cline
@@ -364,7 +364,7 @@ INTEGER(KIND=JPIM), intent(in), optional :: poolno
 ! setvars = list of $-variables to be altered when SQL is executed
 character(len=*), intent(in), optional :: setvars(:)
 ! values = changed values for each $-variable in setvars-list
-REAL(KIND=JPRB)            , intent(in), optional :: values(:)
+REAL(KIND=JPRD)            , intent(in), optional :: values(:)
 ! mdi = missing data indicator
 !       if not supplied, abs(ODB_NMDI) becomes the default
 REAL(KIND=JPRB), intent(in), optional :: mdi
@@ -373,7 +373,7 @@ INTEGER(KIND=JPIM) :: rc
 
 INTEGER(KIND=JPIM) :: nrows, ncols, nra
 INTEGER(KIND=JPIM) :: ipoolno, percent_d, iret, i, j
-REAL(KIND=JPRB), allocatable :: d(:,:)
+REAL(KIND=JPRD), allocatable :: d(:,:)
 INTEGER(KIND=JPIM), allocatable :: itype(:)
 character(len=maxvarlen), allocatable :: names(:), types(:), ftntypes(:)
 character(len=4096)  CL_file, CL_title, CL_namecfg

@@ -4,7 +4,7 @@ PROGRAM FBDECODE
 !     Adapted for creating FBTS (FeedBackTimeSeries) ODB-database by Sami Saarinen, ECMWF
 !
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MPL_MODULE, ONLY : MPL_GETARG, MPL_IARGC
 USE ODB_MODULE
@@ -46,12 +46,12 @@ INTEGER(KIND=JPIM) :: KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
 INTEGER(KIND=JPIM) :: KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
 INTEGER(KIND=JPIM) :: KEY  (JKEY),KREQ(2)
 !
-REAL(KIND=JPRB) :: VALUES(KVALS),VALUE(KVALS),RQV(KELEM)
+REAL(KIND=JPRD) :: VALUES(KVALS),VALUE(KVALS),RQV(KELEM)
 INTEGER(KIND=JPIM) :: KTDLST(JELEM),KTDEXP(JELEM)
 INTEGER(KIND=JPIM) :: KRQ(KELEM)
 INTEGER(KIND=JPIM) :: KBOXR(JELEM*4),VALS(KVALS)
 
-REAL(KIND=JPRB) pres(ISEC,MAXLEV),vss(ISEC,MAXLEV), geopot(ISEC,MAXLEV), &
+REAL(KIND=JPRD) pres(ISEC,MAXLEV),vss(ISEC,MAXLEV), geopot(ISEC,MAXLEV), &
   &      t(ISEC,MAXLEV),td(ISEC,MAXLEV),ws(ISEC,MAXLEV), wd(ISEC,MAXLEV), &
   &      u(ISEC,MAXLEV),v(ISEC,MAXLEV),rh(ISEC,MAXLEV),sh(ISEC,MAXLEV)
 
@@ -78,7 +78,7 @@ INTEGER(KIND=JPIM) :: IEXR, IL, IM, INC, IPLEVS2 &
 INTEGER(KIND=JPIM) :: npools, target_id, h, rc, jp, old_npools
 INTEGER(KIND=JPIM) :: target_poolno, nrows, ncols, nra
 INTEGER(KIND=JPIM) :: var_z, var_t, var_u, var_v, var_q, var_rh
-REAL(KIND=JPRB), allocatable :: x(:,:)
+REAL(KIND=JPRD), allocatable :: x(:,:)
 INTEGER(KIND=JPIM), allocatable :: poolsizes(:)
 
 INTEGER(KIND=JPIM) :: hdr_offset, body_offset
@@ -90,7 +90,7 @@ INTEGER(KIND=JPIM), PARAMETER :: jbinc_max = 6
 INTEGER(KIND=JPIM) :: ncols_desc, ncols_hdr, ncols_body
 INTEGER(KIND=JPIM) :: nrows_desc, nrows_hdr, nrows_body
 
-REAL(KIND=JPRB), allocatable :: desc(:,:), hdr(:,:), body(:,:)
+REAL(KIND=JPRD), allocatable :: desc(:,:), hdr(:,:), body(:,:)
 
 INTEGER(KIND=JPIM) :: i_poolno_desc, i_statid_desc, i_ident_desc, &
      & i_cksum_desc, i_fsize_desc, &
@@ -543,16 +543,16 @@ iplevs2=nint(values(k))
 ! 2) bias corrected T values !!!
 
 !-- Zeroing arrays
-pres(1:4,1:iplevs2) =-999._JPRB
-geopot(1:4,1:iplevs2) =-999._JPRB
-t(1:4,1:iplevs2) =-999._JPRB
-td(1:4,1:iplevs2) =-999._JPRB
-ws(1:4,1:iplevs2) =-999._JPRB
-wd(1:4,1:iplevs2) =-999._JPRB
-u(1:4,1:iplevs2) =-999._JPRB
-v(1:4,1:iplevs2) =-999._JPRB
-rh(1:4,1:iplevs2) =-999._JPRB
-sh(1:4,1:iplevs2) =-999._JPRB/10000
+pres(1:4,1:iplevs2) =-999._JPRD
+geopot(1:4,1:iplevs2) =-999._JPRD
+t(1:4,1:iplevs2) =-999._JPRD
+td(1:4,1:iplevs2) =-999._JPRD
+ws(1:4,1:iplevs2) =-999._JPRD
+wd(1:4,1:iplevs2) =-999._JPRD
+u(1:4,1:iplevs2) =-999._JPRD
+v(1:4,1:iplevs2) =-999._JPRD
+rh(1:4,1:iplevs2) =-999._JPRD
+sh(1:4,1:iplevs2) =-999._JPRD/10000
 !     Zeroing flags
 pres(5:11,1:iplevs2) =0
 geopot(5:11,1:iplevs2) =0
@@ -843,26 +843,26 @@ if(nint(values(5))< 1957 &
    goto 300
 endif
 if(values(12) <-999 .or. values(12)> 10000)  &
-  &      values(12)=-999._JPRB
+  &      values(12)=-999._JPRD
 do il=1,iplevs2
    LSTP=.false.
    do istp=1,ipmax
 !     TEMP on standard pl, PILOT  on all levels 
-      if(abs(pres(2,il)-mplevs(istp)) < 1.E-3_JPRB .or. &
+      if(abs(pres(2,il)-mplevs(istp)) < 1.E-3_JPRD .or. &
   &            subtype == 91) LSTP=.true.
    enddo ! do istp=1,ipmax
 !     write(0,*) pres(1,il),LSTP
    if(LSTP) then
       do im=1,4
-         call acheck(ws(im,il),rvind,-1._JPRB,-999._JPRB)
-         call acheck(u(im,il),rvind,-1._JPRB,-999._JPRB)
-         call acheck(v(im,il),rvind,-1._JPRB,-999._JPRB)
-         call acheck(geopot(im,il),rvind,-1._JPRB,-999._JPRB)
+         call acheck(ws(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
+         call acheck(u(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
+         call acheck(v(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
+         call acheck(geopot(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
          if(subtype /= 91) then 
-            call acheck(t(im,il),rvind,-1._JPRB,-999._JPRB)
-            call acheck(sh(im,il),1000._JPRB,-1._JPRB, &
-  &                  -999._JPRB/10000)
-            call acheck(rh(im,il),rvind,-1._JPRB,-999._JPRB)
+            call acheck(t(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
+            call acheck(sh(im,il),1000._JPRD,-1._JPRD, &
+  &                  -999._JPRD/10000)
+            call acheck(rh(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
          endif ! 
       enddo ! do im=1,4
 
@@ -870,7 +870,7 @@ do il=1,iplevs2
   &             nint(values(1)*1000+values(2)) < 1000) then
 !     write(0,*) 'Missing  station identifier',values(1),values(2)
             values(1)=0
-            values(2)=-999._JPRB
+            values(2)=-999._JPRD
          endif
 
       if (LODB) then
@@ -882,7 +882,7 @@ do il=1,iplevs2
                  & nint(values(5))*10000 + nint(values(6))*100  + nint(values(7))
             hdr(1,i_time_hdr) = nint(values(8)) * 10000 + 0 ! minutes & seconds == 0
             hdr(1,i_lat_hdr) = values(10)
-            if (values(11) > 180) values(11) = values(11) - 360_JPRB
+            if (values(11) > 180) values(11) = values(11) - 360_JPRD
             hdr(1,i_lon_hdr) = values(11)
             if (nint(values(12)) == -999) then
                hdr(1,i_stalt_hdr) = -abs(ODB_NMDI)
@@ -1099,8 +1099,8 @@ CONTAINS
 
 subroutine acheck(value,max,min,subs)
 implicit none
-REAL(KIND=JPRB), INTENT(INOUT) :: value
-REAL(KIND=JPRB), INTENT(IN)    :: max,min,subs
+REAL(KIND=JPRD), INTENT(INOUT) :: value
+REAL(KIND=JPRD), INTENT(IN)    :: max,min,subs
 if(abs(value) < max .and. abs(value) > min) then
    continue
 else
@@ -1113,8 +1113,8 @@ subroutine fillex(feld,values,sec,i,k)
 implicit none
 INTEGER(KIND=JPIM), INTENT(INOUT) :: k
 INTEGER(KIND=JPIM), INTENT(IN)    :: i,sec
-REAL(KIND=JPRB), INTENT(INOUT) :: feld(11,400)
-REAL(KIND=JPRB), INTENT(IN)    :: values(40000)
+REAL(KIND=JPRD), INTENT(INOUT) :: feld(11,400)
+REAL(KIND=JPRD), INTENT(IN)    :: values(40000)
 if(feld(5,i) == 0) then
   feld(sec,i)=values(k)
   k=k+1

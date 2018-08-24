@@ -23,7 +23,7 @@ integer(kind=b2o_int), parameter :: n_variables = 11
 integer(kind=b2o_int), parameter :: n_beams = 3
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 
@@ -108,7 +108,7 @@ subroutine convert(handle, descriptor, varno)
     integer(kind=b2o_int), intent(in) :: descriptor
     integer(kind=b2o_int), intent(in) :: varno
     real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_scat:convert", 0, hook_handle)
 

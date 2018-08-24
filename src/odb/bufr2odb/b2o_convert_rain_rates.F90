@@ -22,7 +22,7 @@ integer(kind=b2o_int) :: retrtype
 
 character(len=8) :: station_id, radar_composite_name
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 

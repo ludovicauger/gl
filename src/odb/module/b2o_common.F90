@@ -3,18 +3,20 @@
 module b2o_common
 
 #ifdef B2O_HAVE_IFSAUX
-use parkind1, only : JPIM, JPRB
+use parkind1, only : JPIM, JPRB, JPRD
 #endif
 
 implicit none
 
 #ifdef B2O_HAVE_IFSAUX
-private :: JPIM, JPRB
+private :: JPIM, JPRB, JPRD
 integer, parameter :: B2O_INT = JPIM
-integer, parameter :: B2O_DOUBLE = JPRB
+integer, parameter :: B2O_DOUBLE = JPRD
+integer, parameter :: B2O_HOOKT = JPRB
 #else
 integer, parameter :: B2O_INT = selected_int_kind(9)
 integer, parameter :: B2O_DOUBLE = selected_real_kind(13, 300)
+integer, parameter :: B2O_HOOKT = B2O_DOUBLE
 #endif
 
 integer(kind=b2o_int), parameter :: ODB_IGNORE = 0

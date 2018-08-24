@@ -37,7 +37,7 @@ character(len=8) :: s_max_ak_levels
 character(len=8) :: s_species
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 

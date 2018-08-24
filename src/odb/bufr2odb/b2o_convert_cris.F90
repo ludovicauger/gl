@@ -70,7 +70,7 @@ character(len=16) :: statid
 LOGICAL :: found, found_imager
 LOGICAL :: read_channels = .true.
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 SAVE I__channels, I__number_of_channels, read_channels
 

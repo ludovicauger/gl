@@ -37,7 +37,7 @@ SUBROUTINE HINTH(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     Erik Andersson  01/04/99 : Original
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCOCTP , ONLY : NTEMP, NPILOT, NDRIBU, NSYNOP
 USE YOMCST   , ONLY : RG

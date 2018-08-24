@@ -27,7 +27,7 @@ integer(kind=b2o_int) :: time_period
 
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 
@@ -126,7 +126,7 @@ subroutine set_variable(handle, descriptor, varno)
     integer(kind=b2o_int) :: rdbflag
     real(kind=b2o_double) :: press
     real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_metar:set_variable", 0, hook_handle)
 

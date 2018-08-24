@@ -26,7 +26,7 @@ integer(kind=b2o_int) :: n_entries
 character(len=128) :: message
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 LOGICAL :: lallsky
 

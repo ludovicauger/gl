@@ -40,7 +40,7 @@ SUBROUTINE PRE_THINN_RAD_REFLEC(KLEN,KBOXNO,PBOXSZ,KOBSTYPE)
 !     -------------
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR

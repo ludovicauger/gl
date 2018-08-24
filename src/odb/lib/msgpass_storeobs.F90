@@ -6,7 +6,7 @@ SUBROUTINE msgpass_storeobs(khandle, kret)
 ! P. Marguinaud : 10-10-2013 : Nullify pointers
 ! P. Lean       : 25-11-2014 : Code refactor to allow greater parallelism in io for improved scalability.
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod   ,only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
@@ -54,8 +54,8 @@ INTEGER(KIND=JPIM), allocatable :: jsendreq(:)
 INTEGER(KIND=JPIM), allocatable :: active_table_id(:)
 INTEGER(KIND=JPIM), save        :: hc32(0:1) = (/0,0/) ! "HC32" & its reverse/byteswap (to be filled) 
 INTEGER(KIND=JPIM), pointer     :: ioaid(:,:,:) ! A shorthand notation
-REAL(KIND=JPRB), allocatable    :: data_bytes(:) ! nactive_tables
-REAL(KIND=JPRB)                 :: datavolume(0:ODBMP_nproc), waltim(2)
+REAL(KIND=JPRD), allocatable    :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD)                 :: datavolume(0:ODBMP_nproc), waltim(2)
 INTEGER(KIND=JPIM)              :: nfiles
 INTEGER(KIND=JPIM), allocatable :: global_pool_offset(:)
 INTEGER(KIND=JPIM)              :: fast_physproc, xfast, n_messages_required

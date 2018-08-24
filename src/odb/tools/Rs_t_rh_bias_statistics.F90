@@ -1,12 +1,12 @@
 program Rs_t_bias_statistics
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 use odb_module
 IMPLICIT NONE
 
 INTEGER(4)              :: NMDI, iout, RUN_DATE, multiple
 INTEGER(4)              :: jarg, narg, iargc
 
-REAL(KIND=JPRB)                 :: RMDI
+REAL(KIND=JPRD)                 :: RMDI
 
 CHARACTER(LEN=8)        :: CL_ACTION
 CHARACTER(LEN=8)        :: CL_PARAM
@@ -98,7 +98,7 @@ END PROGRAM Rs_t_bias_statistics
 !
 !
 subroutine bias_statistics(iout,rmdi,nmdi,cexp,CPARAM,RUN_DATE,multiple)
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 use odb_module
 IMPLICIT NONE
 CHARACTER(LEN=30)       :: DBNAME, DBNAME_1, DBNAME_2
@@ -116,19 +116,19 @@ INTEGER(4)              :: NO_VIEW_7_ROWS    , NO_VIEW_7_COLS
 INTEGER(4)              :: NO_T_BIAS_LEVELS  , no_t_bias_corrs
 INTEGER(4)              :: NO_T_BIAS_SONDES
 
-REAL(KIND=JPRB), ALLOCATABLE    :: TABLE_HDR      (:,:), TABLE_BDY       (:,:)
-REAL(KIND=JPRB), ALLOCATABLE    :: TABLE_HDR_1    (:,:), TABLE_BDY_1     (:,:)
-REAL(KIND=JPRB), ALLOCATABLE    :: TABLE_HDR_2    (:,:)
-REAL(KIND=JPRB), ALLOCATABLE    :: RLEVBC(:,:)
-REAL(KIND=JPRB), ALLOCATABLE    :: RCORBC(:,:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: TABLE_HDR      (:,:), TABLE_BDY       (:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: TABLE_HDR_1    (:,:), TABLE_BDY_1     (:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: TABLE_HDR_2    (:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: RLEVBC(:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: RCORBC(:,:,:)
 CHARACTER(LEN=8  ),  ALLOCATABLE :: CSTIDBC        (:)
 CHARACTER(LEN=8  ),  ALLOCATABLE :: CSTYPBC        (:)
 
 INTEGER(4), ALLOCATABLE :: MSSTYBC(:)
 INTEGER(4), ALLOCATABLE :: MRSSQN (:)
-REAL(KIND=JPRB), ALLOCATABLE :: RRSLAT (:)
-REAL(KIND=JPRB), ALLOCATABLE :: RRSLON (:)
-REAL(KIND=JPRB), ALLOCATABLE :: RRSALT (:)
+REAL(KIND=JPRD), ALLOCATABLE :: RRSLAT (:)
+REAL(KIND=JPRD), ALLOCATABLE :: RRSLON (:)
+REAL(KIND=JPRD), ALLOCATABLE :: RRSALT (:)
 INTEGER(4), ALLOCATABLE :: MRSDTFR(:)
 INTEGER(4), ALLOCATABLE :: MRSTIFR(:)
 INTEGER(4), ALLOCATABLE :: MRSDTTO(:)
@@ -142,9 +142,9 @@ INTEGER(4)              :: RUN_DATE
 INTEGER(4)              :: JPOOL , Ipool, JROW, JBODY, IBODY
 INTEGER(4)              :: seqno_s_t, sonde_code_s_t, JPR
 
-REAL(KIND=JPRB)                 :: RMDI
-REAL(KIND=JPRB)                 :: zpi,zdg
-REAL(KIND=JPRB)                 :: lat,lon, stalt
+REAL(KIND=JPRD)                 :: RMDI
+REAL(KIND=JPRD)                 :: zpi,zdg
+REAL(KIND=JPRD)                 :: lat,lon, stalt
 
 CHARACTER(LEN= 8)       :: CLSTID
 CHARACTER(LEN=32)       :: CEXP
@@ -376,7 +376,7 @@ SUBROUTINE MAP_ODB(CDPARAM,l_eva_bias,&
                   &RRSLAT , RRSLON , RRSALT , MRSDTFR,&
                   &MRSTIFR, MRSDTTO, MRSTITO         ,&
                   &RLEVBC , RCORBC                     )
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 use odb_module
 IMPLICIT NONE
 
@@ -385,14 +385,14 @@ INTEGER(4)              :: NO_VIEW_2_ROWS    , NO_VIEW_2_COLS
 INTEGER(4)              :: NO_T_BIAS_LEVELS  , no_t_bias_corrs
 INTEGER(4)              :: NO_T_BIAS_SONDES
 
-REAL(KIND=JPRB)                 :: TABLE_HDR   (NO_VIEW_1_ROWS,  NO_VIEW_1_COLS)
-REAL(KIND=JPRB)                 :: TABLE_BDY   (NO_VIEW_2_ROWS,  NO_VIEW_2_COLS)
+REAL(KIND=JPRD)                 :: TABLE_HDR   (NO_VIEW_1_ROWS,  NO_VIEW_1_COLS)
+REAL(KIND=JPRD)                 :: TABLE_BDY   (NO_VIEW_2_ROWS,  NO_VIEW_2_COLS)
 
-REAL(KIND=JPRB)                 :: RRSLAT(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RRSLON(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RRSALT(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RLEVBC(NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RCORBC(NO_T_BIAS_CORRS,NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSLAT(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSLON(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSALT(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RLEVBC(NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RCORBC(NO_T_BIAS_CORRS,NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
 
 CHARACTER(LEN=8)        :: CSTIDBC(NO_T_BIAS_SONDES), CSTYPBC(NO_T_BIAS_SONDES)
 
@@ -421,15 +421,15 @@ INTEGER(4)              :: rsta, iactR, ipasR, irejR, iblkR
 INTEGER(4)              :: JEV, iev1D(32), iev2D(32), d_event1, d_event2
 
 
-REAL(KIND=JPRB)                 :: RMDI
-REAL(KIND=JPRB)                 :: press,obsvalue,fg_depar,an_depar,biascorr
-REAL(KIND=JPRB)                 :: zpi,zdg
-REAL(KIND=JPRB)                 :: lat,lon, stalt
+REAL(KIND=JPRD)                 :: RMDI
+REAL(KIND=JPRD)                 :: press,obsvalue,fg_depar,an_depar,biascorr
+REAL(KIND=JPRD)                 :: zpi,zdg
+REAL(KIND=JPRD)                 :: lat,lon, stalt
 
-REAL(KIND=JPRB)                 :: OLAT,OLON, ELEV
-REAL(KIND=JPRB)                 :: HGT(550),OBRP(20,550),OBQC(20,550)
-REAL(KIND=JPRB)                 :: DOFG(20,550),DOAN(20,550)
-REAL(KIND=JPRB)                 :: bias_amount
+REAL(KIND=JPRD)                 :: OLAT,OLON, ELEV
+REAL(KIND=JPRD)                 :: HGT(550),OBRP(20,550),OBQC(20,550)
+REAL(KIND=JPRD)                 :: DOFG(20,550),DOAN(20,550)
+REAL(KIND=JPRD)                 :: bias_amount
 
 CHARACTER(LEN=8)        :: CLSTID, CDPARAM
 
@@ -819,11 +819,11 @@ END SUBROUTINE View_SELECT
 !
 !
 SUBROUTINE View_get(H,VIew,ARRAY,NO_VIEW_ROWS,NO_VIEW_COLS,kpool)
-use parkind1, only : jprb
+use parkind1, only : jprd
 use odb_module
 IMPLICIT NONE
 INTEGER(4)   :: RC, h, NO_VIEW_ROWS, NO_VIEW_COLS, kpool
-real(kind=jprb)      :: ARRAY(NO_VIEW_ROWS,0:NO_VIEW_COLS)
+real(kind=jprd)      :: ARRAY(NO_VIEW_ROWS,0:NO_VIEW_COLS)
 character(*) :: VIew
 
 !*          1.1         VIEW get
@@ -849,12 +849,12 @@ END SUBROUTINE ADD_VIEW
 !
 !
 SUBROUTINE PUT_ODB(H,VIew,parray,krows,kcols,K_poolno)
-use parkind1, only : jprb
+use parkind1, only : jprd
 use odb_module
 IMPLICIT NONE
 INTEGER(4)   :: RC, h, krows, kcols, K_poolno
 character(*) :: VIew
-REAL(KIND=JPRB)      :: parray(krows,0:kcols)
+REAL(KIND=JPRD)      :: parray(krows,0:kcols)
 LOGICAL      :: colput(kcols)
 
 !*          1.1         UPDATE DB
@@ -894,10 +894,10 @@ SUBROUTINE VRTPRFL(CEXP,CPARAM,l_eva_bias                        ,&
 !---------------------------------------------------------------------
 
 
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 IMPLICIT NONE
 
-REAL(KIND=JPRB) , PARAMETER :: RMIS=-2147483647 ! MISSING VALUE FOR REAL*4
+REAL(KIND=JPRD) , PARAMETER :: RMIS=-2147483647 ! MISSING VALUE FOR REAL*4
 
 INTEGER(4), PARAMETER :: IMIS=2147483647  ! MISSING VALUE FOR INTEGER*4
 INTEGER(4), PARAMETER :: MMIS=-32768      ! MISSING VALUE FOR INTEGER*2
@@ -914,10 +914,10 @@ INTEGER(4), PARAMETER :: NXDG =  100      ! MAX. NUMBER OF COUNTRIES FOR ONE CAT
 
 ! --- ARRAYS FOR INTERMEDIATE FILE
 CHARACTER(LEN=8) CSN, CSNMON
-REAL(KIND=JPRB)    HGT(NXHT) 
+REAL(KIND=JPRD)    HGT(NXHT) 
 INTEGER(4) NEL(NXHT), IVHT(NXHT)
-REAL(KIND=JPRB)    OBRP(NXEL,NXHT), OBQC(NXEL,NXHT)
-REAL(KIND=JPRB)    DOFG(NXEL,NXHT), DOAN(NXEL,NXHT)
+REAL(KIND=JPRD)    OBRP(NXEL,NXHT), OBQC(NXEL,NXHT)
+REAL(KIND=JPRD)    DOFG(NXEL,NXHT), DOAN(NXEL,NXHT)
 INTEGER(4) IQCS(NXEL,NXHT)
 LOGICAL    LACT(NXEL,NXHT), LPAS(NXEL,NXHT),&
      &     LREJ(NXEL,NXHT), LBLK(NXEL,NXHT)
@@ -926,23 +926,23 @@ INTEGER(4) IFFL(NXEL,NXHT), IFFG(NXEL,NXHT), IFDP(NXEL,NXHT),&
 
 ! --- ARRAYS FOR STATISTICS FOR EACH CATEGORY 
 INTEGER(4) NMR  (NXLV,NXAG,NXCG) 
-REAL(KIND=JPRB)    BIR  (NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    BIC  (NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    RMR  (NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    STR  (NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    BIR  (NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    BIC  (NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    RMR  (NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    STR  (NXLV,NXAG,NXCG)
 INTEGER(4) NMR_1(NXLV,NXAG,NXCG) 
-REAL(KIND=JPRB)    BIR_1(NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    BIC_1(NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    RMR_1(NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    STR_1(NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    BIR_1(NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    BIC_1(NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    RMR_1(NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    STR_1(NXLV,NXAG,NXCG)
 INTEGER(4) NMR_2(NXLV,NXAG,NXCG) 
-REAL(KIND=JPRB)    BIR_2(NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    BIC_2(NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    RMR_2(NXLV,NXAG,NXCG)
-REAL(KIND=JPRB)    STR_2(NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    BIR_2(NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    BIC_2(NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    RMR_2(NXLV,NXAG,NXCG)
+REAL(KIND=JPRD)    STR_2(NXLV,NXAG,NXCG)
 
-REAL(KIND=JPRB)    SBIR (NXLV),SUM_SBIR
-REAL(KIND=JPRB)    SBIC (NXLV),SUM_SBIC
+REAL(KIND=JPRD)    SBIR (NXLV),SUM_SBIR
+REAL(KIND=JPRD)    SBIC (NXLV),SUM_SBIC
 INTEGER(4) CFLAG(NXCG),TTYPE
 CHARACTER  CQC*12
 CHARACTER(LEN=32)  CEXP
@@ -952,21 +952,21 @@ CHARACTER(LEN= 5)  CL_CIDENT
 INTEGER(4) NSMP(NXCG)
 
 ! --- ARRAYS FOR STATION GROUP
-REAL(KIND=JPRB)    DV,DVC,BUR,ANG
-REAL(KIND=JPRB)    OLAT,OLON,ELEV
-REAL(KIND=JPRB)    HR
+REAL(KIND=JPRD)    DV,DVC,BUR,ANG
+REAL(KIND=JPRD)    OLAT,OLON,ELEV
+REAL(KIND=JPRD)    HR
 INTEGER(4) YYYY,MM,DD,HH, sonde_code_s_t
 
 ! --- STANDARD LEVEL
-REAL(KIND=JPRB),DIMENSION(NXLV) :: HLV_UP = &
+REAL(KIND=JPRD),DIMENSION(NXLV) :: HLV_UP = &
      & (/ 962.50,887.50,775.00,600.00,450.00,350.00,275.00,225.00,175.00,125.00, 85.00, 60.00, 40.00, 25.00, 15.00, 0.00/)
-REAL(KIND=JPRB),DIMENSION(NXLV) :: HLV = &
+REAL(KIND=JPRD),DIMENSION(NXLV) :: HLV = &
      & (/1000.00,925.00,850.00,700.00,500.00,400.00,300.00,250.00,200.00,150.00,100.00, 70.00, 50.00, 30.00, 20.00,10.00/)
-REAL(KIND=JPRB),DIMENSION(NXLV) :: HLV_DOWN = &
+REAL(KIND=JPRD),DIMENSION(NXLV) :: HLV_DOWN = &
      & (/9999.00,962.49,887.49,774.99,599.99,449.99,349.99,274.99,224.99,174.99,124.99, 84.99, 59.99, 39.99, 24.99,14.99/)
 
 ! --- SOLAR ANGLE
-REAL(KIND=JPRB),DIMENSION(NXAG-2) :: ANGD = (/-7.5,7.5,22.5/)
+REAL(KIND=JPRD),DIMENSION(NXAG-2) :: ANGD = (/-7.5,7.5,22.5/)
 
 
 ! --- OTHERS
@@ -979,8 +979,8 @@ INTEGER(4) IERR,I,K,L,M,N,NN,NSMPMX,NACT,MLV,&
      &     IR,JDP,IDS,IDE,LAS,LAE,LOS,LOE,I1,I2,I3,I4,I5,&
      &     KUNIT,ICSN
 
-REAL(KIND=JPRB)    R1,R2
-REAL(KIND=JPRB)    RMDI
+REAL(KIND=JPRD)    R1,R2
+REAL(KIND=JPRD)    RMDI
 INTEGER(4) NMDI, iout, ino_breaks, jbreak, ibreak, ICOL, jlevel, ilevel, JBREAK_body
 INTEGER(4) NO_ERA_T_BIAS_LEVELS
 INTEGER(4) DATE, DATE_FROM, DATE_TO, idsta_aux, idend_aux
@@ -995,15 +995,15 @@ INTEGER(4)              :: NO_T_BIAS_CORRS
 INTEGER(4)              :: ILAT, ILON, JFIND, IFIND, ILAT_aux, ILON_aux, index_aux, index_aux_max
 INTEGER(4)              :: multiple
 
-REAL(KIND=JPRB)                 :: TABLE_HDR       (NO_VIEW_1_ROWS,  NO_VIEW_1_COLS)
-REAL(KIND=JPRB)                 :: TABLE_BDY       (NO_VIEW_2_ROWS,  NO_VIEW_2_COLS)
-REAL(KIND=JPRB)                 :: TABLE_HDR_2     (NO_VIEW_7_ROWS,  NO_VIEW_7_COLS)
+REAL(KIND=JPRD)                 :: TABLE_HDR       (NO_VIEW_1_ROWS,  NO_VIEW_1_COLS)
+REAL(KIND=JPRD)                 :: TABLE_BDY       (NO_VIEW_2_ROWS,  NO_VIEW_2_COLS)
+REAL(KIND=JPRD)                 :: TABLE_HDR_2     (NO_VIEW_7_ROWS,  NO_VIEW_7_COLS)
 
-REAL(KIND=JPRB)                 :: RRSLAT(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RRSLON(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RRSALT(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RLEVBC(NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RCORBC(NO_T_BIAS_CORRS,NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSLAT(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSLON(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSALT(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RLEVBC(NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RCORBC(NO_T_BIAS_CORRS,NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
 
 CHARACTER(LEN=8)        :: CSTIDBC(NO_T_BIAS_SONDES), CSTYPBC(NO_T_BIAS_SONDES)
 
@@ -1518,18 +1518,18 @@ END SUBROUTINE VRTPRFL
 
 !     I didn't change this subroutine (K.Onogi)
 
-      use parkind1, only : jprb
+      use parkind1, only : jprd
       IMPLICIT NONE
       integer mlen(12),mday(12)
       integer iyr, month, iday, ia, ic, m, mon, jday, ib
-      real(kind=jprb)  pai
-      real(kind=jprb)  pai2
-      real(kind=jprb)  pai12
-      real(kind=jprb)  pai32
-      real(kind=jprb)  rad
-      real(kind=jprb)  tsu, tsu2
-      real(kind=jprb)  el, el2, b1, b2, b3, eps, cose, sine
-      real(kind=jprb)  hour,flat,flon,z, tday, fl, p, g, e, flm, alpha, delta, h, sinz
+      real(kind=jprd)  pai
+      real(kind=jprd)  pai2
+      real(kind=jprd)  pai12
+      real(kind=jprd)  pai32
+      real(kind=jprd)  rad
+      real(kind=jprd)  tsu, tsu2
+      real(kind=jprd)  el, el2, b1, b2, b3, eps, cose, sine
+      real(kind=jprd)  hour,flat,flon,z, tday, fl, p, g, e, flm, alpha, delta, h, sinz
 
 
       data mlen /31,28,31,30,31,30,31,31,30,31,30,31/
@@ -1600,11 +1600,11 @@ END SUBROUTINE VRTPRFL
 !+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
       SUBROUTINE SETTBL (ANGLE,NTNUM, ANGD,NXAG )
 
-      use parkind1, only : jprb
+      use parkind1, only : jprd
       IMPLICIT NONE
       integer NTNUM,NXAG, N
-      REAL(KIND=JPRB) ANGD(NXAG-1)
-      REAL(KIND=JPRB) ANGLE
+      REAL(KIND=JPRD) ANGD(NXAG-1)
+      REAL(KIND=JPRD) ANGLE
 
       IF (ANGLE.LT.ANGD(1)) THEN
         NTNUM = 1 
@@ -1699,7 +1699,7 @@ SUBROUTINE BIAS_GROUPS(Ld_FILES_NOT_READ,LDGRP,ldlllim,&
 
 !-------------------------------------------------------------------
 
-use parkind1, only : jprb
+use parkind1, only : jprd
 use odb_module
 IMPLICIT NONE
 
@@ -1709,7 +1709,7 @@ IMPLICIT NONE
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CD_CIDENT 
 INTEGER(4)                       :: K_IMISS ! Argument NOT used
 INTEGER(4)                       :: kout, k_group_no, kdsta, kdend, klat, klon
-REAL(KIND=JPRB)           ,INTENT(IN)    :: P_RMISS 
+REAL(KIND=JPRD)           ,INTENT(IN)    :: P_RMISS 
 
 INTEGER(4) :: I_NXDG     , I_NXCT      
 PARAMETER (I_NXDG=100, I_NXCT=1000)
@@ -1750,14 +1750,14 @@ INTEGER(4)              :: NO_VIEWS_1_1, NO_VIEWS_1_2
 INTEGER(4)              :: NO_VIEW_1_1_1_ROWS    , NO_VIEW_1_1_1_COLS
 INTEGER(4)              :: NO_VIEW_1_2_1_ROWS    , NO_VIEW_1_2_1_COLS
 
-REAL(KIND=JPRB), ALLOCATABLE    :: TABLE_1_1_HDR   (:,:)
-REAL(KIND=JPRB), ALLOCATABLE    :: TABLE_1_2_HDR   (:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: TABLE_1_1_HDR   (:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: TABLE_1_2_HDR   (:,:)
 
 INTEGER(4)              :: NMDI
 INTEGER(4)              :: JROW_11, I_ACTIVE_LINE, id_from, ID_to
 
-REAL(KIND=JPRB)                 :: RMDI
-REAL(KIND=JPRB)                 :: z_id_from, z_id_to
+REAL(KIND=JPRD)                 :: RMDI
+REAL(KIND=JPRD)                 :: z_id_from, z_id_to
 
 LOGICAL                 :: ll_ERACOUNTRYTTABLE11, ll_ERACOUNTRYTTABLE12
 LOGICAL                 :: ll_DB_save
@@ -2102,33 +2102,33 @@ SUBROUTINE emulate_BIASCOR_ODB(PPRES                                            
 !-------------------------------------------------------------------
 
 
-use parkind1, only : jprb
+use parkind1, only : jprd
 IMPLICIT NONE
 
 !     DUMMY INTEGERs
-REAL(KIND=JPRB)                  :: PPRES
+REAL(KIND=JPRD)                  :: PPRES
 CHARACTER(LEN=*)        :: CDIDENT 
 INTEGER*4               :: KY 
 INTEGER*4               :: KM 
 INTEGER*4               :: KD 
 INTEGER*4               :: KH 
-REAL(KIND=JPRB)                  :: PLAT 
-REAL(KIND=JPRB)                  :: PLON 
-REAL(KIND=JPRB)                  :: PALT 
+REAL(KIND=JPRD)                  :: PLAT 
+REAL(KIND=JPRD)                  :: PLON 
+REAL(KIND=JPRD)                  :: PALT 
 INTEGER*4               :: KRSTYP 
 INTEGER*4               :: NMDI 
 INTEGER*4               :: NO_T_BIAS_LEVELS
 INTEGER*4               :: NO_T_BIAS_CORRS
 INTEGER*4               :: NO_T_BIAS_SONDES
-REAL(KIND=JPRB)                  :: RMDI 
+REAL(KIND=JPRD)                  :: RMDI 
 INTEGER*4               :: JBCSET, JSONDE, ICORBC, ILEVBC, ISONDE, JLEV, nulout
 INTEGER*4               :: I_YYYY_MM_DD , I_HH_MM_SS
 
-REAL(KIND=JPRB)                 :: RRSLAT(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RRSLON(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RRSALT(NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RLEVBC(NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
-REAL(KIND=JPRB)                 :: RCORBC(NO_T_BIAS_CORRS,NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSLAT(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSLON(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RRSALT(NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RLEVBC(NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
+REAL(KIND=JPRD)                 :: RCORBC(NO_T_BIAS_CORRS,NO_T_BIAS_LEVELS,NO_T_BIAS_SONDES)
 
 INTEGER(4)              :: MRSDTFR(NO_T_BIAS_SONDES)
 INTEGER(4)              :: MRSTIFR(NO_T_BIAS_SONDES)
@@ -2141,9 +2141,9 @@ CHARACTER(LEN=8)        :: CLSNAMCT
 CHARACTER(LEN=8)        :: CLPUNIT
 LOGICAL                 :: LLNAMFND, LLPRINT, LL_DO_VALIDITY, LL_VALID
 
-REAL(KIND=JPRB)                  :: ZP, ZPOS, ZADD, ZANGLEBC
-REAL(KIND=JPRB)                  :: ZLAT_in, ZLON_in, ZALT_in, Z_IN_DATE_TIME
-REAL(KIND=JPRB)                  :: ZLAT_db, ZLON_db, ZALT_db
+REAL(KIND=JPRD)                  :: ZP, ZPOS, ZADD, ZANGLEBC
+REAL(KIND=JPRD)                  :: ZLAT_in, ZLON_in, ZALT_in, Z_IN_DATE_TIME
+REAL(KIND=JPRD)                  :: ZLAT_db, ZLON_db, ZALT_db
 
 INTEGER*4               :: ILAT_in, ILON_in, IALT_in
 INTEGER*4               :: ILAT_db, ILON_db, IALT_db
@@ -2442,17 +2442,17 @@ SUBROUTINE EMULATE_GET_RS_T_BIAS(nulout,&
 !     MODIFICATIONS
 !     -------------
 
-use parkind1, only : jprb
+use parkind1, only : jprd
 IMPLICIT NONE
 
 INTEGER*4        :: INO_HEADER_ROWS       ,INO_HEADER_COLS
 INTEGER*4        :: INO_BODY_ROWS         ,INO_BODY_COLS
 INTEGER*4        :: NO_T_BIAS_LEVELS      ,no_t_bias_corrs
-REAL(KIND=JPRB)           :: ZRSTBIAS_HDR    (INO_HEADER_ROWS  ,  INO_HEADER_COLS)
-REAL(KIND=JPRB)           :: ZRSTBIAS_BODY   (INO_BODY_ROWS    ,  INO_BODY_COLS  )
-REAL(KIND=JPRB)           :: RRSLAT          (INO_HEADER_ROWS                    )
-REAL(KIND=JPRB)           :: RRSLON          (INO_HEADER_ROWS                    )
-REAL(KIND=JPRB)           :: RRSALT          (INO_HEADER_ROWS                    )
+REAL(KIND=JPRD)           :: ZRSTBIAS_HDR    (INO_HEADER_ROWS  ,  INO_HEADER_COLS)
+REAL(KIND=JPRD)           :: ZRSTBIAS_BODY   (INO_BODY_ROWS    ,  INO_BODY_COLS  )
+REAL(KIND=JPRD)           :: RRSLAT          (INO_HEADER_ROWS                    )
+REAL(KIND=JPRD)           :: RRSLON          (INO_HEADER_ROWS                    )
+REAL(KIND=JPRD)           :: RRSALT          (INO_HEADER_ROWS                    )
 INTEGER*4        :: ILNKBH2BB       (INO_HEADER_ROWS+1                  )
 INTEGER*4        :: MSSTYBC         (INO_HEADER_ROWS                    )
 INTEGER*4        :: MRSDTFR         (INO_HEADER_ROWS                    )
@@ -2461,8 +2461,8 @@ INTEGER*4        :: MRSDTTO         (INO_HEADER_ROWS                    )
 INTEGER*4        :: MRSTITO         (INO_HEADER_ROWS                    )
 INTEGER*4        :: mrssqn          (INO_HEADER_ROWS                    )
                                
-REAL(KIND=JPRB)           :: RLEVBC          (NO_T_BIAS_LEVELS,INO_HEADER_ROWS   )
-REAL(KIND=JPRB)           :: RCORBC          (no_t_bias_corrs,NO_T_BIAS_LEVELS,INO_HEADER_ROWS)
+REAL(KIND=JPRD)           :: RLEVBC          (NO_T_BIAS_LEVELS,INO_HEADER_ROWS   )
+REAL(KIND=JPRD)           :: RCORBC          (no_t_bias_corrs,NO_T_BIAS_LEVELS,INO_HEADER_ROWS)
 CHARACTER(LEN=8) :: CSTIDBC         (INO_HEADER_ROWS                    )
 CHARACTER(LEN=8) :: CSTYPBC         (INO_HEADER_ROWS                    )
 
@@ -2593,7 +2593,7 @@ SUBROUTINE EMULATE_RS_BIAS_VALIDITY(P_IN_DATE_TIME,KSONDE,LD_VALID,&
 
 !-------------------------------------------------------------------
 
-use parkind1, only : jprb
+use parkind1, only : jprd
 IMPLICIT NONE
 
 !     DUMMY INTEGERs
@@ -2613,9 +2613,9 @@ LOGICAL                :: LL_DATE_TIME_FROM, LL_DATE_FROM    , LL_TIME_FROM
 LOGICAL                :: LL_DATE_TIME_TO  , LL_DATE_TO      , LL_TIME_TO
 LOGICAL                :: LL_DATE_TIME_IN  , LL_DATE_TIME_OUT
 
-REAL(KIND=JPRB)   , INTENT(IN)  :: P_IN_DATE_TIME
-REAL(KIND=JPRB)   , INTENT(IN)  :: rmdi
-REAL(KIND=JPRB)                 :: Z_DATE_TIME_FROM, Z_DATE_TIME_TO
+REAL(KIND=JPRD)   , INTENT(IN)  :: P_IN_DATE_TIME
+REAL(KIND=JPRD)   , INTENT(IN)  :: rmdi
+REAL(KIND=JPRD)                 :: Z_DATE_TIME_FROM, Z_DATE_TIME_TO
 
 
 !  -------------------------------------------------------------------
@@ -2767,17 +2767,17 @@ SUBROUTINE emulate_DIURNAL(K_MM,K_DD,K_HH,P_DLAT,P_DLON,P_ANGLE)
 !         NONE
 
 
-use parkind1, only : jprb
+use parkind1, only : jprd
 IMPLICIT NONE
 INTEGER*4,INTENT(IN)    :: K_MM 
 INTEGER*4,INTENT(IN)    :: K_DD 
 INTEGER*4,INTENT(IN)    :: K_HH 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_DLAT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P_DLON 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ANGLE 
-REAL(KIND=JPRB)                  :: Z_PI, Z_TWOPI, Z_RADCON, Z_DAY, Z_SEASON,Z_COSSSN
-REAL(KIND=JPRB)                  :: Z_DECL, Z_RLAT, Z_SINLAT, Z_COSLAT, Z_RLON, Z_RLHH, Z_COSLHH, Z_SINE  
-REAL(KIND=JPRB)                  :: ZHOOK_HANDLE
+REAL(KIND=JPRD)   ,INTENT(IN)    :: P_DLAT 
+REAL(KIND=JPRD)   ,INTENT(IN)    :: P_DLON 
+REAL(KIND=JPRD)   ,INTENT(OUT)   :: P_ANGLE 
+REAL(KIND=JPRD)                  :: Z_PI, Z_TWOPI, Z_RADCON, Z_DAY, Z_SEASON,Z_COSSSN
+REAL(KIND=JPRD)                  :: Z_DECL, Z_RLAT, Z_SINLAT, Z_COSLAT, Z_RLON, Z_RLHH, Z_COSLHH, Z_SINE  
+REAL(KIND=JPRD)                  :: ZHOOK_HANDLE
 
 Z_PI    =2.0*ASIN(1.0)
 Z_TWOPI =2.0*Z_PI
@@ -2856,15 +2856,15 @@ SUBROUTINE emulate_PNTERP (KLEVLIST,KLEV,PP,POS,CDPUNIT)
 !         NONE
 
 
-use parkind1, only : jprb
+use parkind1, only : jprd
 IMPLICIT NONE
 
 INTEGER*4         ,INTENT(IN)    :: KLEV 
 INTEGER*4         ,INTENT(IN)    :: KLEVLIST(KLEV)
-REAL(KIND=JPRB)            ,INTENT(IN)    :: PP 
-REAL(KIND=JPRB)            ,INTENT(OUT)   :: POS 
+REAL(KIND=JPRD)            ,INTENT(IN)    :: PP 
+REAL(KIND=JPRD)            ,INTENT(OUT)   :: POS 
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPUNIT 
-REAL(KIND=JPRB)                           :: Z_EPS, ZP, ZPUNIT
+REAL(KIND=JPRD)                           :: Z_EPS, ZP, ZPUNIT
 
 INTEGER*4                        :: ILEV(KLEV)
 LOGICAL                          :: LLDOWN

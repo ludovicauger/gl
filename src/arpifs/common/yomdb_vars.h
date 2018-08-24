@@ -20,20 +20,20 @@ INTEGER(KIND=JPIM) :: ncols_robsu
 INTEGER(KIND=JPIM) :: nrows_robddr
 INTEGER(KIND=JPIM) :: ncols_robddr
 !***  observational arrays
-REAL(KIND=JPRB)   , pointer :: robhdr(:,:)
-REAL(KIND=JPRB)   , pointer :: satpred(:,:)
-REAL(KIND=JPRB)   , pointer :: satbody(:,:)
-REAL(KIND=JPRB)   , pointer :: sathdr(:,:) ! sometimes TARGET
-REAL(KIND=JPRB)   , pointer :: robody(:,:)
+REAL(KIND=JPRD)   , pointer :: robhdr(:,:)
+REAL(KIND=JPRD)   , pointer :: satpred(:,:)
+REAL(KIND=JPRD)   , pointer :: satbody(:,:)
+REAL(KIND=JPRD)   , pointer :: sathdr(:,:) ! sometimes TARGET
+REAL(KIND=JPRD)   , pointer :: robody(:,:)
 !***  for obs-setup retrievals obs_boxes, obatabs, mkglobstab, suobarea, ecset, smtov
-REAL(KIND=JPRB),    pointer :: robsu(:,:)
+REAL(KIND=JPRD),    pointer :: robsu(:,:)
 !***  link between header & body (the length is normally NROWS_ROBHDR + 1)
 INTEGER(KIND=JPIM), pointer :: mlnkh2b(:)
 !***  The "JOBS" of the given "JBODY" (the length is normally NROWS_ROBODY)
 INTEGER(KIND=JPIM), pointer :: mbodyjobs(:)
 
 !***  ddrs
-REAL(KIND=JPRB), pointer :: robddr(:,:)
+REAL(KIND=JPRD), pointer :: robddr(:,:)
 
 !*** auxiliary ROBAUX<n>, up to JPMAX_AUX_CASES
 INTEGER(KIND=JPIM) :: nrows_robaux(JPMAX_AUX_CASES)

@@ -35,7 +35,7 @@ SUBROUTINE ADDOER(KOBS,KBODY,PTFG,PMPS)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMCOCTP , ONLY : NSYNOP

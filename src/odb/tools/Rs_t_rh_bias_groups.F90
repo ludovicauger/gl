@@ -1,12 +1,12 @@
 program Rs_t_bias_stat_groups
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 use odb_module
 IMPLICIT NONE
 
 INTEGER(4)              :: NMDI, iout
 INTEGER(4)              :: jarg, narg, iargc
 
-REAL(KIND=JPRB)                 :: RMDI
+REAL(KIND=JPRD)                 :: RMDI
 
 CHARACTER(LEN=8)        :: CL_ACTION, CL_TYPE, CL_GROUP
 CHARACTER(LEN=32)       :: CL_EXP
@@ -71,7 +71,7 @@ subroutine revise_odb_groups(kout,cl_type,cl_group)
 ! Ulf Andrae, ECMWF, 2006
 !
 
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 use odb_module
 IMPLICIT NONE
 
@@ -116,7 +116,7 @@ INTEGER(4) ::                               &
 INTEGER(4) :: jcha_chk, ipass
 INTEGER(4) :: n_t_cdg(ncg)
 
-REAL(KIND=JPRB)    ::                               &
+REAL(KIND=JPRD)    ::                               &
               bur,                          &
               o_bic(nlv,nal,ncg),           &
               t_bic(nlv,nal,ncg),           &
@@ -447,7 +447,7 @@ SUBROUTINE read_country(kout,cl_type,&
                        &CNTRY,CDG,N_CDG,&
                        &NCCC)
 
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 use odb_module
 IMPLICIT NONE
 
@@ -481,7 +481,7 @@ INTEGER(4)              :: NO_VIEWS_1_1          , NO_VIEWS_1_2,         NO_VIEW
 INTEGER(4)              :: NO_VIEW_1_1_1_ROWS    , NO_VIEW_1_1_1_COLS
 INTEGER(4)              :: NO_VIEW_1_1_2_ROWS    , NO_VIEW_1_1_2_COLS
 INTEGER(4)              :: NO_VIEW_1_1_3_ROWS    , NO_VIEW_1_1_3_COLS
-REAL(KIND=JPRB), ALLOCATABLE    :: TABLE_1_1_HDR   (:,:) , TABLE_1_2_HDR   (:,:),TABLE_1_3_HDR   (:,:)
+REAL(KIND=JPRD), ALLOCATABLE    :: TABLE_1_1_HDR   (:,:) , TABLE_1_2_HDR   (:,:),TABLE_1_3_HDR   (:,:)
 
 
 
@@ -746,7 +746,7 @@ SUBROUTINE READ_ODB_OUTSTAT(kout,LUNIN,&
                            &ISLL,IOCR,IHOMO,&
                            &NSMP,NCCC,READ_STATUS)
 
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 IMPLICIT NONE
 
 !---------------------------------------------------------------------
@@ -756,10 +756,10 @@ INTEGER(4) :: NXCG,NXLV,NXAL,NXDG,LUNIN
 ! --- ARRAYS FOR STATISTICS FOR EACH CATEGORY
 INTEGER(4), DIMENSION (NXLV,NXAL,NXCG) :: NMR ! number of cases
 
-REAL(KIND=JPRB)   , DIMENSION (NXLV,NXAL,NXCG) :: BIC,BIR ! obs-fg departure (bias)
-REAL(KIND=JPRB)   , DIMENSION (NXLV,NXAL,NXCG) :: RMR ! RMS of obs-fg departure
-REAL(KIND=JPRB)   , DIMENSION (NXLV,NXAL,NXCG) :: STR ! STD of obs-fg departure
-REAL(KIND=JPRB)   , DIMENSION (NXLV) :: HLV        ! standard pressure levels
+REAL(KIND=JPRD)   , DIMENSION (NXLV,NXAL,NXCG) :: BIC,BIR ! obs-fg departure (bias)
+REAL(KIND=JPRD)   , DIMENSION (NXLV,NXAL,NXCG) :: RMR ! RMS of obs-fg departure
+REAL(KIND=JPRD)   , DIMENSION (NXLV,NXAL,NXCG) :: STR ! STD of obs-fg departure
+REAL(KIND=JPRD)   , DIMENSION (NXLV) :: HLV        ! standard pressure levels
 INTEGER(4), DIMENSION (NXDG,NXCG) :: IDSTA ! start of station group ID
 INTEGER(4), DIMENSION (NXDG,NXCG) :: IDEND ! end of station group ID
 INTEGER(4) :: CFLAG(NXCG)
@@ -918,11 +918,11 @@ RC    = ODB_SELECT(H,VIEW,NO_VIEW_ROWS,NO_VIEW_COLS,poolno=kpool)
 RETURN
 end SUBROUTINE View_SELECT
 SUBROUTINE View_get(H,VIew,ARRAY,NO_VIEW_ROWS,NO_VIEW_COLS,kpool)
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 use odb_module
 IMPLICIT NONE
 INTEGER(4)   :: RC, h, NO_VIEW_ROWS, NO_VIEW_COLS, kpool
-real(kind=jprb)      :: ARRAY(NO_VIEW_ROWS,0:NO_VIEW_COLS)
+real(kind=jprd)      :: ARRAY(NO_VIEW_ROWS,0:NO_VIEW_COLS)
 character(*) :: VIew
 
 !*          1.1         VIEW get
@@ -944,12 +944,12 @@ RC    = ODB_ADDVIEW(H, VIEW)
 RETURN
 end SUBROUTINE ADD_VIEW
 SUBROUTINE PUT_ODB(H,VIew,parray,krows,kcols,K_poolno)
-use parkind1, only : jprb
+use parkind1, only : jprb, jprd
 use odb_module
 IMPLICIT NONE
 INTEGER(4)   :: RC, h, krows, kcols, K_poolno
 character(*) :: VIew
-REAL(KIND=JPRB)      :: parray(krows,0:kcols)
+REAL(KIND=JPRD)      :: parray(krows,0:kcols)
 LOGICAL      :: colput(kcols)
 
 !*          1.1         UPDATE DB

@@ -27,7 +27,7 @@ integer(kind=b2o_int) :: levels
 character(len=16) :: statid
 character(len=128) :: message
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 

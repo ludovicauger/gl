@@ -38,7 +38,7 @@ SUBROUTINE EXHEIZ2P(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LCANARI

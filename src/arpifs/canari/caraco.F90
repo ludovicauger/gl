@@ -10,7 +10,7 @@ SUBROUTINE CARACO(YDGEM)
 !--------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARDIMO  , ONLY : JPNOTP
@@ -53,7 +53,7 @@ DO JO = 1 , NOBTOT
 !  - 2.1 -  calcul des numeros de boite pour chaque observation
 
   IABOX = 0
-  CALL CABOTU (ROBHDR(JO,MDBLAT),ROBHDR(JO,MDBLON),IABOX)
+  CALL CABOTU (REAL(ROBHDR(JO,MDBLAT),JPRB),REAL(ROBHDR(JO,MDBLON),JPRB),IABOX)
   ROBHDR(JO,MDBBOX) = IABOX
 
 !  - 2.2 -  alimentation tableau MNBOTP (nb obs par type - version locale)

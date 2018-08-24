@@ -5,7 +5,7 @@ SUBROUTINE merge_clusters_odb(&
  & nobs) 
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCONST , ONLY : TEN_THOUSAND
@@ -17,7 +17,7 @@ IMPLICIT NONE
 
 CHARACTER (LEN = *), intent(in) :: along_what
 INTEGER(KIND=JPIM), intent(in)       :: log_io, key, np, proc_pos
-REAL(KIND=JPRB), intent(inout)       :: obs(:,0:)
+REAL(KIND=JPRD), intent(inout)       :: obs(:,0:)
 INTEGER(KIND=JPIM), intent(inout)    :: break_even(np)
 INTEGER(KIND=JPIM), intent(inout)    :: nobs(np)
 

@@ -33,7 +33,7 @@ SUBROUTINE FLGDMX(KOBS,KMXVAL,KFLAGS)
 !        F. Taillefer   Oct 2007 : possible different use of this BL flag between MF and ECMWF
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LECMWF
 USE YOMCMBDY , ONLY : NCMAFFBP, NCMAFFOC, NCMAGFBP, NCMAGFOC, &

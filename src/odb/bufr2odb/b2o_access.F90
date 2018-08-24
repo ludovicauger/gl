@@ -13,7 +13,7 @@ function b2o_is_missing(handle, descriptor, offset, rank, group) result(missing)
     integer(kind=b2o_int) :: index
     integer(kind=b2o_int) :: f, g, r
     real(kind=b2o_double) :: value
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_is_missing"
 
     ! if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -76,7 +76,7 @@ function b2o_is_present(handle, descriptor, rank) result(is_present)
     logical :: is_present
 
     integer(kind=b2o_int) :: r
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_is_present"
 
     ! if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -129,7 +129,7 @@ function b2o_which_present(handle, descriptors, which, rank) result(found)
     logical :: found
     integer(kind=b2o_int) :: i, r
     character(len=128) :: message
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_which_present"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -172,7 +172,7 @@ function b2o_get_int(handle, descriptor, offset, rank, group) result(value)
     integer(kind=b2o_int) :: value
     integer(kind=b2o_int) :: index, r, f, g
     real(kind=b2o_double) :: v
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_get_int"
 
     ! if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -219,7 +219,7 @@ function b2o_get_real(handle, descriptor, offset, rank, group) result(value)
 
     integer(kind=b2o_int) :: index
     integer(kind=b2o_int) :: f, r, g
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_get_real"
 
     ! if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -362,7 +362,7 @@ function b2o_get_datetime(handle, date, time) result(success)
     integer(kind=b2o_int) :: year, month, day
     integer(kind=b2o_int) :: hour, minute, second
     real(kind=b2o_double) :: r_second
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_get_datetime"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -418,7 +418,7 @@ function b2o_get_location(handle, lat, lon, rdbflag, rank) result(success)
     logical :: success
     integer(kind=b2o_int) :: d_lat, d_lon, r
     character(len=128) :: message
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_get_location"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -490,7 +490,7 @@ subroutine b2o_get_rdbflag(handle, descriptor, skip, rdbflag, offset, rank)
     real(kind=b2o_double) :: confidence
     integer(kind=b2o_int) :: quality
     integer(kind=b2o_int) :: f, r, g
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=64) :: message
     character(len=*), parameter :: hook_label = "b2o_get_rdbflag"
 

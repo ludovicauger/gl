@@ -1,5 +1,5 @@
 SUBROUTINE create_averaged_values(myproc, kobs_averaged)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE mpl_module
@@ -47,7 +47,7 @@ INTEGER(KIND=JPIM)              :: npools
 INTEGER(KIND=JPIM)              :: j, jpool, isatid, ichannel, nmypools, ipoolno, jr, jf
 INTEGER(KIND=JPIM)              :: ncols, nra
 INTEGER(KIND=JPIM)              :: nb_maxvalues
-REAL(kind=JPRB)                 :: oldvalue, current_satid
+REAL(kind=JPRD)                 :: oldvalue, current_satid
 INTEGER(KIND=JPIM)              :: h   ! ODB handle
 INTEGER(KIND=JPIM)              :: info(2)
 REAL(KIND=JPRB)                 :: ZINFO(0)
@@ -56,15 +56,15 @@ integer(kind=jpim)              :: ios
 integer(kind=jpim)              :: pred_date, pred_time, pred_scanpos, j_time
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
 
-REAL(kind=JPRB), ALLOCATABLE    :: max_values(:,:) ! to get max(scanpos) and max(vertco_reference_1) i.e. channels
-REAL(kind=JPRB), ALLOCATABLE    :: satid(:,:)      ! contains satellite identifier per pool
+REAL(kind=JPRD), ALLOCATABLE    :: max_values(:,:) ! to get max(scanpos) and max(vertco_reference_1) i.e. channels
+REAL(kind=JPRD), ALLOCATABLE    :: satid(:,:)      ! contains satellite identifier per pool
 INTEGER(kind=JPIM), ALLOCATABLE :: averaging_method(:)     ! contains the list of averaging method to be used per channels
 ! 0 no averaging
 ! 1 simple mean
 LOGICAL                         :: mask_file_closed
-REAL(kind=JPRB), ALLOCATABLE    :: x(:,:)          
-REAL(KIND=JPRB)                 :: ref_tdiff       ! expected time difference between two scanlines (8 s for AMSUA)
-REAL(KIND=JPRB)                 :: tdiff           ! time difference between two rows
+REAL(kind=JPRD), ALLOCATABLE    :: x(:,:)          
+REAL(KIND=JPRD)                 :: ref_tdiff       ! expected time difference between two scanlines (8 s for AMSUA)
+REAL(KIND=JPRD)                 :: tdiff           ! time difference between two rows
 INTEGER(KIND=JPIM)              :: incr_diff       ! time increment for j_time
 INTEGER(KIND=JPIM)              :: incr_diff2      ! time increment for j_time : after gap remapping
 INTEGER(KIND=JPIM)              :: ich, iavg

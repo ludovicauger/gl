@@ -7,7 +7,7 @@ SUBROUTINE ctxputdb(khandle, kctxid, cdhook, kretcode)
 use f90_unix_io, only: flush
 #endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPIB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE yomdb
@@ -329,7 +329,7 @@ CONTAINS
 SUBROUTINE dput(dump_name, array, NROWS_array, NCOLS_array)
 implicit none
 character(len=*), intent(in) :: dump_name
-REAL(KIND=JPRB), intent(inout)     :: array(:,0:)
+REAL(KIND=JPRD), intent(inout)     :: array(:,0:)
 INTEGER(KIND=JPIM), intent(inout)  :: NROWS_array, NCOLS_array
 INTEGER(KIND=JPIM) :: jcol, flag(0), count_inf, count_tiny, count_nan
 logical :: LLabort

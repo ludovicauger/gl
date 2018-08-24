@@ -33,7 +33,7 @@ SUBROUTINE THIBOX(PLAT,PLON,PBSIZE,KBOX,LDMASK)
 !     Sami Saarinen               25/02/05  - Yeeh.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
 
@@ -41,8 +41,8 @@ USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(:) 
+REAL(KIND=JPRD)   ,INTENT(IN)    :: PLAT(:) 
+REAL(KIND=JPRD)   ,INTENT(IN)    :: PLON(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSIZE 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KBOX(:) 
 LOGICAL           ,INTENT(IN)    :: LDMASK(:) 

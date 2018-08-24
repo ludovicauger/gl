@@ -42,7 +42,7 @@ MODULE BATOR_MODULE
 !          15/02/2018 F. Guillaume : add TS_MWRI
 !**************************************************************************************************
 
-USE PARKIND1, ONLY : JPIM, JPRB, JPIB
+USE PARKIND1, ONLY : JPIM, JPRB, JPIB, JPRD
 USE PARDIMO,  ONLY : JPNOTP
 USE YOMLUN,   ONLY : NULOUT, NULNAM
 USE NETCDF
@@ -185,9 +185,9 @@ INTEGER(KIND=JPIM) :: NMEMBER
 ! tableaux de donnees
 INTEGER(KIND=JPIM) :: NDATE, NRESO
 LOGICAL            :: lexsup
-REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZENT, ZENTSUP, ZWAGON  ! donnes entrees
+REAL(KIND=JPRD),DIMENSION(:,:),ALLOCATABLE :: ZENT, ZENTSUP, ZWAGON  ! donnes entrees
 CHARACTER(LEN=8),DIMENSION(:),ALLOCATABLE  :: CLSID ! indicatif des obs
-REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZDATALOC, ZDATAWAG  ! tableaux de sauvegardes
+REAL(KIND=JPRD),DIMENSION(:,:),ALLOCATABLE :: ZDATALOC, ZDATAWAG  ! tableaux de sauvegardes
 
 ! pointeurs, compteurs de donnees
 INTEGER(KIND=JPIM) :: INBOBS, INBWAG, INBSLOT, INBPOOL, NUMPOOL

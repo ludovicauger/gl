@@ -24,7 +24,7 @@
 
 PROGRAM mandalay
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use yomcoctp
 
@@ -78,7 +78,7 @@ END PROGRAM mandalay
 SUBROUTINE mandalay_lecture(dbname,kdegre)
 
 USE ODB_MODULE
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
@@ -87,8 +87,8 @@ implicit none
 character :: dbname*20
 INTEGER(KIND=JPIM) :: kdegre, ihandle, nbpool, irc, nbval, nbvar
 INTEGER(KIND=JPIM) :: imyproc, inproc, ligne, ivar, idirect
-REAL(KIND=JPRB) :: raddeg
-REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
+REAL(KIND=JPRD) :: raddeg
+REAL(KIND=JPRD), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2)
 INTEGER(KIND=JPIM) :: indexvecteur(2), MDBLAT, MDBLON
 CHARACTER (LEN = 1) :: l_direct
@@ -155,7 +155,7 @@ SUBROUTINE mandalay_biglect(dbname,kdegre)
 !  D. Puech   CNRM/GMAP/OBS1    11/2001
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE ODB_MODULE, only : ODB_init, ODB_open, ODB_addview, ODB_select, &
@@ -167,8 +167,8 @@ implicit none
 character(len=20), INTENT(IN) :: dbname
 INTEGER(KIND=JPIM) :: ihandle, nbpool, irc, nbval, nbvar, ipool
 INTEGER(KIND=JPIM) :: imyproc, inproc, ligne, ivar, kdegre, idirect
-REAL(KIND=JPRB) :: raddeg
-REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
+REAL(KIND=JPRD) :: raddeg
+REAL(KIND=JPRD), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2)
 INTEGER(KIND=JPIM) :: indexvecteur(2), MDBLAT, MDBLON
 CHARACTER (LEN = 1) :: l_direct
@@ -236,7 +236,7 @@ SUBROUTINE mandalay_update(dbname,l_version)
 !-------------------------------------------------------------
 
 USE ODB_MODULE
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE ODB_MODULE, ONLY : ODB_ADDVIEW
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -245,7 +245,7 @@ implicit none
 character :: dbname*20, l_version*4 
 INTEGER(KIND=JPIM) :: ihandle, nbpool, irc, nbval, nbvar, inbv
 INTEGER(KIND=JPIM) :: imyproc, inproc, ivlue, iaction, ipos
-REAL(KIND=JPRB), allocatable :: ROBODY(:,:)
+REAL(KIND=JPRD), allocatable :: ROBODY(:,:)
 character(len=64) :: clvecteur(2), cformat(3), caction(2)
 INTEGER(KIND=JPIM) :: indexvecteur(2), MDB_update(2), j
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

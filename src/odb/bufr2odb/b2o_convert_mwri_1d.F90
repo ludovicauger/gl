@@ -29,7 +29,7 @@ integer(kind=4), parameter :: MWTS = 934
 integer(kind=4), parameter :: MWHS = 936
 integer(kind=4), parameter :: MWRI = 938
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 

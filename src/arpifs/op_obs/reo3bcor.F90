@@ -33,7 +33,7 @@ SUBROUTINE REO3BCOR(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !---------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOM_REO3_BCOR, ONLY : O3BC_INFO,NBC_INFO

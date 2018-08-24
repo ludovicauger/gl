@@ -46,7 +46,7 @@ SUBROUTINE PRE_PRSTA(KLEN)
 !        A.Geer        03-Jan-2012 New ALLSKY obstype
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXVAR

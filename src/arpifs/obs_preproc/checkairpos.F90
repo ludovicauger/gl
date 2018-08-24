@@ -40,7 +40,7 @@ SUBROUTINE CHECKAIRPOS(KPATH,KNOAIR,KIDAIR,KMAX,KIDPAI)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT

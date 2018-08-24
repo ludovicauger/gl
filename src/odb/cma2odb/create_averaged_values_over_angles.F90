@@ -1,5 +1,5 @@
 SUBROUTINE create_averaged_values_over_angles
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE mpl_module
@@ -21,7 +21,7 @@ integer(kind=jpim)                 :: isopendb
 integer(kind=jpim)                 :: ios
 INTEGER(KIND=JPIM), allocatable    :: mypools(:)
 
-REAL(kind=JPRB), ALLOCATABLE       :: x(:,:)          
+REAL(kind=JPRD), ALLOCATABLE       :: x(:,:)          
 
 integer(kind=jpim), allocatable    :: index_row(:,:)
 integer(kind=jpim)                 :: ii_lat=3, ii_lon=4, ii_date=5, ii_time=6
@@ -41,15 +41,15 @@ INTEGER(KIND=JPIM)                 :: IO_STATUS
 INTEGER(KIND=JPIM)                 :: rc
 INTEGER(KIND=JPIM)                 :: nmypools, ipoolno, jpool
 INTEGER(KIND=JPIM)                 :: nra, ncols
-REAL(KIND=JPRB)                    :: old_hdr_min, old_hdr_max, hdr_min,hdr_max
+REAL(KIND=JPRD)                    :: old_hdr_min, old_hdr_max, hdr_min,hdr_max
 REAL(KIND=JPRB)                    :: old_polarisation
 INTEGER(KIND=JPIM)                 :: jangle
 INTEGER(KIND=JPIM)                 :: nb_averaged
 integer(kind=jpim)                 :: jobs, start_jobs
 REAL(KIND=JPRB)                    :: lat_ref,lon_ref
 integer(kind=jpim)                 :: pred_date, pred_time
-REAL(KIND=JPRB)                    :: ref_tdiff=1200       ! expected time difference 
-REAL(KIND=JPRB)                    :: tdiff           ! time difference between two rows
+REAL(KIND=JPRD)                    :: ref_tdiff=1200       ! expected time difference 
+REAL(KIND=JPRD)                    :: tdiff           ! time difference between two rows
 REAL(KIND=JPRB)                    :: avg_obsvalue
 REAL(KIND=JPRB)                    :: new_obsvalue
 REAL(KIND=JPRB)                    :: avg_incidence_angle

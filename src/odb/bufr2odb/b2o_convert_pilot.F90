@@ -38,7 +38,7 @@ integer(kind=b2o_int) :: report_event1
 character(len=16) :: statid
 character(len=16) :: units
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 
@@ -232,7 +232,7 @@ subroutine convert(handle, descriptor, varno, scale_factor)
     real(kind=b2o_double), intent(in), optional :: scale_factor
     integer(kind=b2o_int) :: rdbflag
     real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_convert_pilot:convert"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

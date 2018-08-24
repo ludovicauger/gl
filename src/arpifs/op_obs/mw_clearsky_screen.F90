@@ -30,7 +30,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     C. Lupu       19-Nov-2014 Updates to sensors and platform lists from rttov_consts
 !
 !----------------------------------------------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMANCS  , ONLY : RMDI, RADIANS

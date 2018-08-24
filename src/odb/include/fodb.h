@@ -1,6 +1,6 @@
 #if REAL_VERSION == 8
 
-#define GEN_TYPE       REAL(KIND=JPRB)
+#define GEN_TYPE       REAL(KIND=JPRD)
 #define GEN_GET        ODB_dget
 #define GEN_PUT        ODB_dput
 #define GEN_GETNAME   'ODB:ODB_DGET'

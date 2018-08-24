@@ -3,13 +3,13 @@ SUBROUTINE codb2netcdf(title, ncfile, namecfg, sql_query, &
      & idtnum, ipoolno, &
      & odb_type_tag, odb_name_tag, odb_nickname_tag)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE ODBNETCDF, ONLY : to_netcdf, init_cdf 
 
 implicit none
 character(len=*), intent(in) :: title, ncfile, namecfg, sql_query
 INTEGER(KIND=JPIM), intent(in) :: nra, nrows, ncols
-REAL(KIND=JPRB), intent(in) :: d(nra, ncols)
+REAL(KIND=JPRD), intent(in) :: d(nra, ncols)
 INTEGER(KIND=JPIM), intent(in) :: idtnum(ncols), ipoolno
 character(len=*), intent(in) :: odb_type_tag, odb_name_tag, odb_nickname_tag
 

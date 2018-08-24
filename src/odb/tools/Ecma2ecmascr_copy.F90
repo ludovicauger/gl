@@ -16,7 +16,7 @@ PROGRAM ecma2ecmascr_copy
 ! Author: Sami Saarinen, ECMWF, 16-Jan-2001
 !
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 
 USE odb_module
 
@@ -25,7 +25,7 @@ implicit none
 INTEGER(KIND=JPIM) :: handle(2), npools(2), myproc, nrows, ncols, nra
 INTEGER(KIND=JPIM) :: rc, ntables, nmypools, jp, jt, poolno
 character(len=64), allocatable :: ctables(:)
-REAL(KIND=JPRB), allocatable :: x(:,:)
+REAL(KIND=JPRD), allocatable :: x(:,:)
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
 INTEGER(KIND=JPIM), external :: iargc
 INTEGER(KIND=JPIM) :: col(2), numargs, maxpools

@@ -93,7 +93,7 @@
 !      C. Payan 11 Jul 2017: SSCAT (ScatSat-1) added
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE PARERSCA , ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR

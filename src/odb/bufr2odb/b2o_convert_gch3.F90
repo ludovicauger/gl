@@ -24,7 +24,7 @@ integer(kind=b2o_int) :: species
 character(len=16) :: statid
 character(len=4) :: s_species
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 

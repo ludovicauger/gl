@@ -34,7 +34,7 @@ SUBROUTINE SUOBAREA(KTSLOTNO)
 !      C.Payan     24-Sep-2012 Backphasing dig_CY38R1_test_ascatb on 38t1_bf
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMSATS  , ONLY : NSATGRP, SATGRP_TABLE, NSATOBGRP, SATOBGRP_TABLE
 USE YOMLIMB  , ONLY : NLIMBGRP ,Y_LIMBGRP_TABLE

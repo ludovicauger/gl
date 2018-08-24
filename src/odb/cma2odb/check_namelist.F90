@@ -63,11 +63,13 @@ if (sizeof_int < 4) then
   ret_code = ret_code + 1
 endif
 
+#ifndef PARKIND1_SINGLE
 if (sizeof_real /= 8) then
   write(log_io,1) 'sizeof_real',sizeof_real,&
    &'Got a wrong value from the INQUIRE-statement. Must be == 8'
   ret_code = ret_code + 1
 endif
+#endif
 
 if (sizeof_dp < 8) then
   write(log_io,1) 'sizeof_dp',sizeof_dp,&

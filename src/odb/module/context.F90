@@ -1,6 +1,6 @@
 MODULE context
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1,  ONLY : JPIM, JPRB, JPRD
 USE YOMDB, ONLY     : JPMAX_AUX_CASES
 USE odbshared, only : dbnamelen, maxvarlen
 
@@ -73,7 +73,7 @@ TYPE context_t
   INTEGER(KIND=JPIM)       :: hdr_min         ! minimum hdr row (#hdr)
   INTEGER(KIND=JPIM)       :: hdr_max         ! maximum hdr row (#hdr)
   INTEGER(KIND=JPIM)       :: all             ! all = 1 : ECMASCR => ECMA ; all=0 : ECMA => CCMA
-  REAL(KIND=JPRB), POINTER :: mdbaddr(:)      ! Fixed addresses to the MDB-pointers
+  REAL(KIND=JPRD), POINTER :: mdbaddr(:)      ! Fixed addresses to the MDB-pointers
   logical, POINTER         :: colget(:)       ! get only the column (indices) that have value of .TRUE.
   logical, POINTER         :: colput(:)       ! put back only the column (indices) that have value of .TRUE.
   CHARACTER(len=maxvarlen), POINTER :: fetch_col(:)  ! Columns to be fetched; say 'seqno@hdr' (default=ALL)
@@ -97,7 +97,7 @@ TYPE ctx_t
   INTEGER(KIND=JPIM)       :: poolno         ! Pool number in concern (typically -1)
   INTEGER(KIND=JPIM)       :: replicate_PE   ! Data replication across PEs
   INTEGER(KIND=JPIM)       :: numview        ! No. of views in retrieval
-  REAL(KIND=JPRB)          :: addr(JPMAX_IN_VECTOR) ! for use by in_vector()-function (kset_v, ktslot_v, ...)
+  REAL(KIND=JPRD)          :: addr(JPMAX_IN_VECTOR) ! for use by in_vector()-function (kset_v, ktslot_v, ...)
   TYPE(context_t), POINTER :: view(:)        ! List of contexts
 END TYPE ctx_t
 

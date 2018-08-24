@@ -25,7 +25,7 @@ integer(kind=b2o_int), parameter :: n_solutions = 4
 
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 
@@ -97,7 +97,7 @@ subroutine convert(handle, descriptor, varno, k)
     integer(kind=b2o_int), intent(in) :: varno
     integer(kind=b2o_int), intent(in) :: k
     real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_iscat:convert", 0, hook_handle)
 

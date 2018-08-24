@@ -29,7 +29,7 @@ SUBROUTINE COMTC
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1

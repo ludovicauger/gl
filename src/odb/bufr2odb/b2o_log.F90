@@ -74,7 +74,7 @@ subroutine b2o_check(status)
     implicit none
     integer(kind=b2o_int), intent(in) :: status
     character(len=124) :: handle
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=128), parameter :: hook_label = &
         & "b2o_internal:b2o_check"
 

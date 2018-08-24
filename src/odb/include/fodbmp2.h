@@ -8,7 +8,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE          REAL(KIND=JPRB)
+#define GEN_TYPE          REAL(KIND=JPRD)
 #define GEN_MSGTYPE       8
 #define GEN_SIZEOF_DATA   8
 #define GEN_XCHANGE2       ODBMP_dexchange2

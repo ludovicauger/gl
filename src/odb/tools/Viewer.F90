@@ -1,5 +1,5 @@
 PROGRAM viewer
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -19,17 +19,17 @@ SUBROUTINE obsplot(h, dbname, pid, myproc, nproc, poolno, j1, j2, &
                     LLrad2deg, &
                     latitude, longitude, color, llc_idx, &
                     nickname3, value_min, value_max, scale)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
 implicit none
 INTEGER(KIND=JPIM),        intent(in) :: h, pid, myproc, nproc, poolno, j1, j2
 INTEGER(KIND=JPIM),        intent(in) :: numsetvar
 character(len=*), intent(in) :: setvar(numsetvar), dbname, nickname3
-REAL(KIND=JPRB),           intent(in) :: pvalues(numsetvar)
+REAL(KIND=JPRD),           intent(in) :: pvalues(numsetvar)
 logical,          intent(in) :: is_table, is_pipe, has_reporter
 character(len=*), intent(inout) :: plotview
 character(len=*), intent(in) :: cview, output
 logical, intent(in) :: LLopen_file, LLclose_file, LLappend, LLinform_progress, LLrad2deg
-REAL(KIND=JPRB), POINTER :: latitude(:), longitude(:), color(:)
+REAL(KIND=JPRD), POINTER :: latitude(:), longitude(:), color(:)
 INTEGER(KIND=JPIM), intent(in) :: llc_idx(3)
 REAL(KIND=JPRM), intent(in) :: value_min, value_max, scale(0:5)
 END SUBROUTINE obsplot
@@ -47,8 +47,8 @@ END INTERFACE
 
 !=================================================================================================
 
-REAL(KIND=JPRB), allocatable :: A_matrix(:,:)
-REAL(KIND=JPRB) :: A_buffer(10)
+REAL(KIND=JPRD), allocatable :: A_matrix(:,:)
+REAL(KIND=JPRD) :: A_buffer(10)
 
 INTEGER(KIND=JPIM), parameter :: kmaxstrlen = 32
 
@@ -72,7 +72,7 @@ character(len=256) viewfile, env, swapname, binary_file, poolmap
 character(len=64) names(3)
 character(len=80) nickname3
 INTEGER(KIND=JPIM) :: idx(size(names))
-REAL(KIND=JPRB), POINTER :: latitude(:), longitude(:), color(:), dummy(:)
+REAL(KIND=JPRD), POINTER :: latitude(:), longitude(:), color(:), dummy(:)
 REAL(KIND=JPRM)    :: value_min, value_max, scale(0:5)
 INTEGER(KIND=JPIM) :: llc_idx(3)
 
@@ -82,7 +82,7 @@ INTEGER(KIND=JPIM) :: chunksize
 INTEGER(KIND=JPIM), parameter :: maxsetvar = 100
 INTEGER(KIND=JPIM) :: numsetvar = 0
 character(len=40) setvar(maxsetvar), cthis
-REAL(KIND=JPRB) :: zvalues(maxsetvar)
+REAL(KIND=JPRD) :: zvalues(maxsetvar)
 
 logical file_exist, is_table, has_poolno, has_plotter, has_reporter
 logical sofile, is_pipe, will_pause
@@ -93,8 +93,8 @@ INTEGER(KIND=JPIM) :: myproc, nproc, pid
 INTEGER(KIND=JPIM) :: ntid, tid, nkey
 INTEGER(KIND=JPIM) :: pe, who, recv_count, recv_from, recv_tag
 INTEGER(KIND=JPIM) :: ista,iend
-REAL(KIND=JPRB) :: zwall(2)
-REAL(KIND=JPRB), external :: util_walltime  ! from ifsaux/support/drhook.c
+REAL(KIND=JPRD) :: zwall(2)
+REAL(KIND=JPRD), external :: util_walltime  ! from ifsaux/support/drhook.c
 
 character(len=4096) line
 character(len=50) cpid
@@ -1064,7 +1064,7 @@ SUBROUTINE obsplot(h, dbname, pid, myproc, nproc, poolno, j1, j2, &
                     LLrad2deg, &
                     latitude, longitude, color, llc_idx, &
                     nickname3, value_min,value_max, scale)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -1072,12 +1072,12 @@ implicit none
 INTEGER(KIND=JPIM),        intent(in) :: h, pid, myproc, nproc, poolno, j1, j2
 INTEGER(KIND=JPIM),        intent(in) :: numsetvar
 character(len=*), intent(in) :: setvar(numsetvar), dbname, nickname3
-REAL(KIND=JPRB),           intent(in) :: pvalues(numsetvar)
+REAL(KIND=JPRD),           intent(in) :: pvalues(numsetvar)
 logical,          intent(in) :: is_table, is_pipe, has_reporter
 character(len=*), intent(inout) :: plotview
 character(len=*), intent(in) :: cview, output
 logical, intent(in) :: LLopen_file, LLclose_file, LLappend, LLinform_progress, LLrad2deg
-REAL(KIND=JPRB), POINTER :: latitude(:), longitude(:), color(:)
+REAL(KIND=JPRD), POINTER :: latitude(:), longitude(:), color(:)
 INTEGER(KIND=JPIM), intent(in) :: llc_idx(3)
 REAL(KIND=JPRM), intent(in) :: value_min, value_max, scale(0:5)
 character(len=len(cview)+len(output) + 10) :: plotfile
@@ -1098,32 +1098,32 @@ INTEGER(KIND=JPIM) :: nrglb(nproc), nwrap(nproc), nextra, kk
 logical has_coord, has_obstype, has_varno, has_codetype
 logical dupl_removal, LLP, color_map
 logical, allocatable :: colget(:)
-REAL(KIND=JPRB) :: rvalue, tol(2)
-REAL(KIND=JPRB), allocatable :: d(:,:)
-REAL(KIND=JPRB), allocatable :: latlon(:,:)
+REAL(KIND=JPRD) :: rvalue, tol(2)
+REAL(KIND=JPRD), allocatable :: d(:,:)
+REAL(KIND=JPRD), allocatable :: latlon(:,:)
 REAL(KIND=JPRM), allocatable :: temp(:)
 INTEGER(KIND=JPIM), allocatable :: dupl_with(:), idxvec(:)
 INTEGER(KIND=JPIM) :: ista,iend,iscale,iret
 INTEGER(KIND=JPIM),save :: io1 = -1
 CHARACTER(len=1) :: CLmode
 INTEGER(KIND=JPIM), save :: nrows_accu = 0
-REAL(KIND=JPRB) :: zwall(2)
-REAL(KIND=JPRB), external :: util_walltime  ! from ifsaux/support/drhook.c
+REAL(KIND=JPRD) :: zwall(2)
+REAL(KIND=JPRD), external :: util_walltime  ! from ifsaux/support/drhook.c
 REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
 ! REAL_B rad2deg, deg2rad, x
 ! rad2deg(x) = 0.01745329251994329512_JPRB * x
 ! deg2rad(x) = 57.295779513082323_JPRB * x
-REAL(KIND=JPRB) :: RAD2DEG, x
+REAL(KIND=JPRD) :: RAD2DEG, x
 !RAD2DEG(x) = 57.295779513082323_JPRB * x
-REAL(KIND=JPRB) :: RPI, RADIANS, RDEGREE
+REAL(KIND=JPRD) :: RPI, RADIANS, RDEGREE
 RAD2DEG(x) = RDEGREE * x
 
 IF (LHOOK) CALL DR_HOOK('OBSPLOT',0,ZHOOK_HANDLE)
 
 !-- Consistent with obsproc/control/sunumc.F90
-RPI    =2.0_JPRB*ASIN(1.0_JPRB)
-RADIANS=RPI/180._JPRB
-RDEGREE=180._JPRB/RPI
+RPI    =2.0_JPRD*ASIN(1.0_JPRD)
+RADIANS=RPI/180._JPRD
+RDEGREE=180._JPRD/RPI
 
 LLP = ((myproc == 1) .and. (LLopen_file) .and. h > 0 .and. .not.LLinform_progress)
 

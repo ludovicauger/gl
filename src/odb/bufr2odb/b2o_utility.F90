@@ -116,7 +116,7 @@ function b2o_compute_pressure(h) result(p)
     real(kind=b2o_double), parameter :: c = 0.000157583169442d0
     real(kind=b2o_double), parameter :: ptro = 226.547172d0
     real(kind=b2o_double), parameter :: po = 1013.25d0
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook('b2o_compute_pressure', 0, hook_handle)
 
@@ -177,7 +177,7 @@ function b2o_f008001(pressure, flag)
     integer(kind=b2o_int) :: val
     integer(kind=b2o_int) :: b_surface, b_sign_t, b_sign_w, b_trop, b_maxw
     integer(kind=b2o_int) :: b_std
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook('b2o_f008001', 0, hook_handle)
 
@@ -242,7 +242,7 @@ function b2o_f008042(pressure, flag)
     integer(kind=b2o_int) :: val
     integer(kind=b2o_int) :: b_surface, b_sign_t, b_sign_w, b_trop, b_maxw
     integer(kind=b2o_int) :: b_std
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook('b2o_f008042', 0, hook_handle)
 
@@ -330,7 +330,7 @@ subroutine b2o_redirect_bufrex_standard_output(unit_)
     integer(kind=b2o_int), optional, intent(in) :: unit_
     integer(kind=b2o_int) :: unit
     character(len=8) :: f_unit
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=64), parameter :: hook_label = &
         & "b2o_redirect_bufrex_standard_output"
 

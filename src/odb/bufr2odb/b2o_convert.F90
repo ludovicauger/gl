@@ -6,7 +6,7 @@ subroutine b2o_convert_message(handle, status)
     type(b2o_handle_t), intent(inout), target :: handle
     integer(kind=b2o_int), intent(out) :: status
     character(len=64) :: message
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_convert_message"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -49,7 +49,7 @@ subroutine b2o_convert_proc(handle, status)
 #ifdef WMONUMB
     integer(kind=b2o_int) :: bufrtype, subtype1, subtype2
 #endif
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_convert_proc"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

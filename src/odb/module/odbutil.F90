@@ -3,7 +3,7 @@
 #endif
 MODULE odbutil
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE odbshared ! The shared (internal) stuff
@@ -493,10 +493,10 @@ END FUNCTION ODB_getprecision
 FUNCTION ODB_dsetval(handle, varname, newvalue, viewname, using)RESULT(oldvalue)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: varname
-REAL(KIND=JPRB), intent(in)              :: newvalue
+REAL(KIND=JPRD), intent(in)              :: newvalue
 character(len=*), intent(in), optional :: viewname
 INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
-REAL(KIND=JPRB) :: oldvalue
+REAL(KIND=JPRD) :: oldvalue
 INTEGER(KIND=JPIM) :: rc, using_it
 oldvalue = 0
 if (odbHcheck(handle, 'ODB_dsetval')) then
@@ -523,7 +523,7 @@ character(len=*), intent(in)     :: varname
 INTEGER(KIND=JPIM), intent(in)            :: newvalue_in
 character(len=*), intent(in), optional :: viewname
 INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
-REAL(KIND=JPRB) :: newvalue
+REAL(KIND=JPRD) :: newvalue
 INTEGER(KIND=JPIM) :: oldvalue
 oldvalue = 0
 if (odbHcheck(handle, 'ODB_isetval')) then
@@ -539,7 +539,7 @@ INTEGER(KIND=JPIM), intent(in)         :: handle
 character(len=*), intent(in)  :: varname
 character(len=*), intent(in), optional :: viewname
 INTEGER(KIND=JPIM), intent(in), OPTIONAL :: using
-REAL(KIND=JPRB) :: value
+REAL(KIND=JPRD) :: value
 INTEGER(KIND=JPIM) :: rc, using_it
 value = 0
 if (odbHcheck(handle, 'ODB_getval')) then
@@ -560,7 +560,7 @@ FUNCTION ODB_varexist(handle, varname, viewname) RESULT(exist)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: varname
 character(len=*), intent(in), optional :: viewname
-REAL(KIND=JPRB) :: oldvalue, tmpvalue, testvalue
+REAL(KIND=JPRD) :: oldvalue, tmpvalue, testvalue
 logical exist
 exist = .FALSE.
 if (odbHcheck(handle, 'ODB_varexist')) then
@@ -782,7 +782,7 @@ END FUNCTION ODB_has_aggrfuncs
 
 
 FUNCTION ODB_control_word_info_vector(v,nrows,poolnos,rownums,noffset) RESULT(rc)
-REAL(KIND=JPRB), intent(in)               :: v(:)
+REAL(KIND=JPRD), intent(in)               :: v(:)
 INTEGER(KIND=JPIM), intent(in), optional  :: nrows, noffset
 INTEGER(KIND=JPIM), intent(out), optional :: poolnos(:), rownums(:)
 INTEGER(KIND=JPIM) rc, nrows_out, j, noffset_out
@@ -809,7 +809,7 @@ END FUNCTION ODB_control_word_info_vector
 
 
 FUNCTION ODB_control_word_info_matrix(d,nrows,poolnos,rownums,noffset) RESULT(rc)
-REAL(KIND=JPRB), intent(in)               :: d(:,0:)
+REAL(KIND=JPRD), intent(in)               :: d(:,0:)
 INTEGER(KIND=JPIM), intent(in), optional  :: nrows, noffset
 INTEGER(KIND=JPIM), intent(out), optional :: poolnos(:), rownums(:)
 INTEGER(KIND=JPIM) rc

@@ -13,7 +13,7 @@ function b2o_table_new(context, tables, table_name, column_names, column_types) 
     type(b2o_table_t), pointer :: new_table
     type(b2o_table_t), pointer :: table
     integer(kind=b2o_int) :: i, n
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_table_new"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -83,7 +83,7 @@ subroutine b2o_table_init(table)
 
     implicit none
     type(b2o_table_t), intent(inout) :: table
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_table_init"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -110,7 +110,7 @@ subroutine b2o_table_finalize(table_list)
     implicit none
     type(b2o_table_t), pointer :: table_list
     type(b2o_table_t), pointer :: table, next_table
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_table_finalize"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -169,7 +169,7 @@ function b2o_table_lookup(tables, name, used_only) result(table)
     logical, intent(in), optional :: used_only
     type(b2o_table_t), pointer :: table
     logical :: found
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_table_lookup"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -206,7 +206,7 @@ subroutine b2o_table_resize(table, rows, init)
     integer(kind=b2o_int), intent(in) :: rows
     logical, intent(in), optional :: init
     logical :: init_
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_table_resize"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

@@ -21,7 +21,7 @@ integer(kind=b2o_int), parameter :: channels = 16
 integer(kind=b2o_int) :: iobs, jobs, k
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 

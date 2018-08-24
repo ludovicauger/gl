@@ -45,7 +45,7 @@ MODULE BATOR_POOL_BALANCE_MOD
 ! History :
 !**************************************************************************************************
 
-USE PARKIND1, ONLY            : JPIM, JPRB
+USE PARKIND1, ONLY            : JPIM, JPRB, JPRD
 USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE YOMCOCTP, ONLY            : NSATOB, NSATEM, NSCATT
 USE BATOR_MODULE, ONLY        : batout, inbobs, inbpool, inbslot, zent, zentsup, ncinlv, &
@@ -147,7 +147,7 @@ SUBROUTINE pool_balance_init(zdataloc1)
 !--------------------------------------------------------------------------------------------------
 ! History :
 !**************************************************************************************************
-  REAL(KIND=JPRB), INTENT(IN) :: zdataloc1(INBOBS)
+  REAL(KIND=JPRD), INTENT(IN) :: zdataloc1(INBOBS)
   INTEGER(KIND=JPIM)  :: jpool, jpool_shift, infull_packets, ilast_packet_size, jobs, iglob
   REAL(KIND=JPRB)     :: zhook_handle
   

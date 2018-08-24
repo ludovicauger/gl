@@ -49,7 +49,7 @@ SUBROUTINE NSCATIN(KSCATP,&
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARERSCA
 USE YOMDB

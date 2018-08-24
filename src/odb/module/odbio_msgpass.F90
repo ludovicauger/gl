@@ -1,7 +1,7 @@
 MODULE odbio_msgpass
 ! A module used by both msgpass_loaddata and msgpass_storedata 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -272,7 +272,7 @@ CHARACTER(len=*), intent(in)      :: CD_filename
 INTEGER(KIND=JPIM), intent(inout) :: kio, kupdval, knfiles
 INTEGER(KIND=JPIM), intent(out)   :: kret
 INTEGER(KIND=JPIM), intent(in)    :: kpool
-REAL(KIND=JPRB), intent(inout)    :: datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRD), intent(inout)    :: datavolume(0:ODBMP_nproc)
 LOGICAL, intent(in)               :: LLiotrace
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -467,7 +467,7 @@ SUBROUTINE output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,
 ! Output diagnostics: database info
 !***************************************************************
 IMPLICIT NONE
-REAL(KIND=JPRB), intent(inout)            :: waltim(2)
+REAL(KIND=JPRD), intent(inout)            :: waltim(2)
 CHARACTER(len=maxvarlen), intent(in)      :: dbname, CL_called_from
 CHARACTER(len=1),intent(in)               :: CLmode
 INTEGER(KIND=JPIM), intent(in)            :: khandle ! database handle
@@ -494,7 +494,7 @@ INTEGER(KIND=JPIM)                        :: imsgpass_time, imsgpass_date
 REAL(KIND=JPRB)                           :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM), parameter             :: maxsize_mb = 1000 ! Maximum filesize in megabytes for HC32-file
 INTEGER(KIND=JPIM), save                  :: io_backup_enable = 0 ! By default do *NOT* enable back ups (thanks Bob C.!!)
-REAL(KIND=JPRB), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
+REAL(KIND=JPRD), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
 
 IF (LHOOK) CALL DR_HOOK('OUTPUT_DB_DIAGNOSTICS',0,ZHOOK_HANDLE)
 
@@ -572,17 +572,17 @@ SUBROUTINE output_diagnostics_final(waltim,CL_called_from,datavolume,dbname,CLmo
 !***************************************************************
 
 IMPLICIT NONE
-REAL(KIND=JPRB), intent(in)               :: datavolume(0:ODBMP_nproc)
-REAL(KIND=JPRB), intent(inout)            :: waltim(2)
+REAL(KIND=JPRD), intent(in)               :: datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRD), intent(inout)            :: waltim(2)
 INTEGER(KIND=JPIM), intent(in)            :: it
 INTEGER(KIND=JPIM), intent(in)            :: nfiles
 CHARACTER(len=maxvarlen), intent(in)      :: dbname, CL_called_from
 CHARACTER(len=1), intent(in)              :: CLmode
 INTEGER(KIND=JPIM)                        :: imsgpass_time,imsgpass_date
-REAL(KIND=JPRB)                           :: sum_datavolume
+REAL(KIND=JPRD)                           :: sum_datavolume
 INTEGER(KIND=JPIM)                        :: itime(8)
 REAL(KIND=JPRB)                           :: ZHOOK_HANDLE
-REAL(KIND=JPRB), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
+REAL(KIND=JPRD), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
 
 IF (LHOOK) CALL DR_HOOK('OUTPUT_DIAGNOSTICS_FINAL',0,ZHOOK_HANDLE)
 
@@ -759,7 +759,7 @@ CHARACTER(len=maxvarlen), intent(in)               :: dbname, cltable(:)
 INTEGER(KIND=JPIM), intent(in)                     :: ioaid(:,:,:)
 INTEGER(KIND=JPIM), intent(in)                     :: istat(:,:,:)
 INTEGER(KIND=JPIM), intent(in)                     :: npools, ntables, active_table_id(:)
-REAL(KIND=JPRB), intent(inout)                     :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD), intent(inout)                     :: data_bytes(:) ! nactive_tables
 LOGICAL, intent(in)                                :: LL_include_tbl(:)
 LOGICAL, intent(in)                                :: LL_mypool(:)
 LOGICAL, intent(in)                                :: LLiotrace
@@ -954,7 +954,7 @@ INTEGER(KIND=JPIM), intent(inout)                  :: io
 CHARACTER(len=maxvarlen), intent(in)               :: dbname,CLtbl
 INTEGER(KIND=JPIM), intent(in)                     :: j,jt,jtact
 INTEGER(KIND=JPIM), intent(in)                     :: NHDR
-REAL(KIND=JPRB), intent(inout)                     :: datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRD), intent(inout)                     :: datavolume(0:ODBMP_nproc)
 INTEGER(KIND=JPIM), intent(inout)                  :: nw
 INTEGER(KIND=JPIM), intent(inout)                  :: nwrite
 INTEGER(KIND=JPIM), intent(inout)                  :: nfiles,nfileno
@@ -1033,7 +1033,7 @@ INTEGER(KIND=JPIM), intent(in)                     :: global_pool_offset(:)
 INTEGER(KIND=JPIM), intent(in)                     :: hc32(0:1),j,jt,jsta
 INTEGER(KIND=JPIM), intent(in)                     :: NHDR,npools
 INTEGER(KIND=JPIM), intent(inout)                  :: nw, nread,nfiles,io
-REAL(KIND=JPRB), intent(inout)                     :: datavolume(0:ODBMP_nproc)
+REAL(KIND=JPRD), intent(inout)                     :: datavolume(0:ODBMP_nproc)
 INTEGER(KIND=JPIM), intent(out)                    :: ipoolno,igrpsize,nbytes,nrows,ncols,npad
 INTEGER(KIND=JPIM), intent(inout)                  :: prev_fileno, prev_fblk
 LOGICAL, intent(in)                                :: LL_poolmask(:), LL_lastpool(:), LLiotrace
@@ -1248,7 +1248,7 @@ END SUBROUTINE define_filemask_for_this_table
 
 
 SUBROUTINE diagnostic_output_table(data_bytes,jtact,CLtbl,CL_called_from)
-REAL(KIND=JPRB), intent(in)                        :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD), intent(in)                        :: data_bytes(:) ! nactive_tables
 INTEGER(KIND=JPIM), intent(in)                     :: jtact
 CHARACTER(len=maxvarlen), intent(in)               :: CLtbl
 CHARACTER(len=maxvarlen), intent(in)               :: CL_called_from
@@ -1283,7 +1283,7 @@ INTEGER(KIND=JPIM), intent(in)              :: iope_map(:,:)
 INTEGER(KIND=JPIM), intent(in)              :: active_table_id(:)
 INTEGER(KIND=JPIM), intent(in)              :: this_io_grpsize
 INTEGER(KIND=JPIM), intent(in)              :: global_pool_offset(:)
-REAL(KIND=JPRB), intent(inout)              :: data_bytes(:) ! nactive_tables
+REAL(KIND=JPRD), intent(inout)              :: data_bytes(:) ! nactive_tables
 INTEGER(KIND=JPIM),intent(in)               :: ntables,npools,NHDR,iwrite_empty
 LOGICAL, intent(in)                         :: LL_write_empty
 

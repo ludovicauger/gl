@@ -24,7 +24,7 @@ SUBROUTINE SMOS_UPDATE(YDGEM,PSMOS_TB_BUF,KSMOS_BUF)
 !     ------------------------------------------------------------------
 
 USE YOMGEM     , ONLY : TGEM
- USE PARKIND1   ,ONLY : JPIM     ,JPRB
+ USE PARKIND1   ,ONLY : JPIM, JPRB, JPRD
  USE YOMHOOK    ,ONLY : LHOOK,   DR_HOOK
  USE YOMDB
  USE YOMCT3    , ONLY : NSTEP

@@ -632,7 +632,7 @@ function b2o_get_column_count(handle) result(count)
     type(b2o_handle_t), intent(in) :: handle
     integer(kind=b2o_int) :: count
     type(b2o_table_t), pointer :: table
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_get_column_count"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -675,7 +675,7 @@ subroutine b2o_get_column_name(handle, index, name)
     character(len=64), intent(out) :: name
     type(b2o_table_t), pointer :: table
     integer(kind=b2o_int) :: i
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_get_column_name"
 
     if (lhook) then
@@ -719,7 +719,7 @@ subroutine c_b2o_get_column_name(c_handle, c_index, c_name, c_length) &
 
     type(b2o_handle_t), pointer :: handle
     character(len=64) :: name
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "c_b2o_get_column_name"
 
     if (lhook) then
@@ -749,7 +749,7 @@ subroutine odb_put_message(odb_handle_, handle, pool_number)
     integer(kind=b2o_int) :: status
     type(b2o_table_t),  pointer :: table
     character(len=128) :: message
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "odb_put_message"
 
     if (lhook) then
@@ -798,7 +798,7 @@ subroutine b2o_load_schema(h, handle, pool_number)
     type(b2o_options_t), pointer :: options
     type(b2o_context_t), pointer :: context
     integer(kind=b2o_int) :: unit, count
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_load_schema"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -863,7 +863,7 @@ subroutine b2o_load_schema(h, handle, pool_number)
     character(len=64), dimension(:), allocatable :: table_names, column_names, column_types
     character(len=64) :: name, child_name, column_name
     integer(kind=b2o_int) :: i, j, n
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_load_schema"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -948,7 +948,7 @@ subroutine b2o_varindex(handle, h, table_name, column_names, column_indices)
     integer(kind=b2o_int) :: i, j, k, m, n, p, status
     character(len=64), dimension(size(column_names)) :: column_types
     character(len=64) :: row
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_varindex"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -1020,7 +1020,7 @@ subroutine b2o_varindex(h, handle, table_name, column_names, column_indices)
     integer(kind=b2o_int), dimension(:), intent(out) :: column_indices
     integer(kind=b2o_int) :: status
     character(len=128) :: message
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_varindex"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

@@ -39,7 +39,7 @@ character(len=16) :: statid
 character(len=24) :: units
 logical :: is_high_station
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 
@@ -379,7 +379,7 @@ subroutine set_variable(handle, descriptor, varno, obsvalue, vertco, press, ppco
     integer(kind=b2o_int) :: rdbflag
     real(kind=b2o_double) :: press_
     real(kind=b2o_double) :: obsvalue_
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_synop_land:set_variable", 0, hook_handle)
 

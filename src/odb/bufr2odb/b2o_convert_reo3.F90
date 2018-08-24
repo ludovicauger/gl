@@ -27,7 +27,7 @@ integer(kind=b2o_int) :: varno
 character(len=16) :: statid
 real(kind=b2o_double) :: press1, press2
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 integer, parameter :: GOMOS = 161
 integer, parameter :: MIPAS = 172

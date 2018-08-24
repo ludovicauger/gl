@@ -20,7 +20,7 @@ program merge_gmi_swaths
     !
     !******************************************************************************************************
 
-    use parkind1, only : jprb
+    use parkind1, only : jprb, jprd
     use odb_module
     use mpl_module
     use ecsort_mix, only : keysort
@@ -41,7 +41,7 @@ program merge_gmi_swaths
     integer             :: n_matches
     integer             :: nhdr_rows_s1,nbody_rows_s1, nhdr_rows_s2, nbody_rows_s2
     integer             :: mdb_lat,mdb_lon,mdb_obsvalue, mdb_time, mdb_vertco_reference_1
-    real(kind=jprb),allocatable :: hdr(:,:),body(:,:),sat(:,:),radiance(:,:),new_data(:,:)
+    real(kind=jprd),allocatable :: hdr(:,:),body(:,:),sat(:,:),radiance(:,:),new_data(:,:)
 
     real, allocatable   :: latlontime_s1(:,:), latlontime_s2(:,:)
     real, allocatable   :: ch1_obsvalues(:)

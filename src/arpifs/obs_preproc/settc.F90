@@ -30,7 +30,7 @@ SUBROUTINE SETTC
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMOBA   , ONLY : MOBDD1
@@ -297,12 +297,12 @@ CALL KEYSORT(IRET, ZGLARR, ISIZE, MULTIKEY=I_MKEY)
 
 ISHIFT=10000
 IC=1
-ZGLARR(1,IPVOI)=IC*ISHIFT+INTREA(ZGLARR(1,IPVOI))
+ZGLARR(1,IPVOI)=IC*ISHIFT+INTREA(REAL(ZGLARR(1,IPVOI),JPRD))
 DO J = 2, IDIMGL
   IF(ZGLARR(J,IPSTID) /= ZGLARR(J-1,IPSTID)) THEN
     IC=IC+1
   ENDIF
-  ZGLARR(J,IPVOI)=IC*ISHIFT+INTREA(ZGLARR(J,IPVOI))
+  ZGLARR(J,IPVOI)=IC*ISHIFT+INTREA(REAL(ZGLARR(J,IPVOI),JPRD))
 ENDDO
 WRITE(NULOUT,*) ' SETTC: THERE ARE ',IC,' DIFFERENT ST-ID'
 
@@ -340,8 +340,8 @@ DO J = 2, IDIMGL
       WRITE(CLSTID(1:8),'(A8)') ZGLARR(J,IPSTID)
       WRITE(NULOUT,*) ' SETTC WARNING: (ERIK will be interested) '&
        & ,IY,CLSTID(1:8),J &
-       & ,INTREA(ZGLARR(J,IPVOI))&
-       & ,INTREA(ZGLARR(J,IPRFT))-IREFAN  
+       & ,INTREA(REAL(ZGLARR(J,IPVOI),JPRD))&
+       & ,INTREA(REAL(ZGLARR(J,IPRFT),JPRD))-IREFAN  
 !          Reset to NACTIM rather than ABORT!
 !          There should never be more than NACTIM data of the same 
 !          type and station id. There have, however, been two cases that

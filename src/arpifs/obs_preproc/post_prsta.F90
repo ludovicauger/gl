@@ -40,7 +40,7 @@ SUBROUTINE POST_PRSTA
 !        A.Geer        12-Jan-2012 Added a new obstype and this broke due to hardcoding
 !     --------------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSCREE , ONLY : NRDBRR, NRDBRD, NREVTOT, NDEVTOT, NDOBVA, NDEPEX, NDEPNE

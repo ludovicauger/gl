@@ -6,7 +6,7 @@ function b2o_next_message(handle, status) result(has_next)
     type(b2o_handle_t), intent(inout) :: handle
     integer(kind=b2o_int), intent(out):: status
     logical :: has_next
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_next_message"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -58,7 +58,7 @@ subroutine b2o_read_message(handle, status)
     integer(kind=b2o_int), intent(out) :: status
 
     integer(kind=b2o_int) :: bytes
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=128) :: message
     character(len=*), parameter :: hook_label = "b2o_read_message"
 
@@ -103,7 +103,7 @@ subroutine b2o_expand_message(handle, status)
     type(b2o_options_t), pointer :: options
     integer(kind=b2o_int) :: i
     integer(kind=b2o_int) :: length
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=128) :: message
     character(len=*), parameter :: hook_label = "b2o_expand_message"
 
@@ -193,7 +193,7 @@ function b2o_next_subset(handle) result(has_next)
     type(b2o_handle_t), intent(inout) :: handle
     logical :: has_next
     integer(kind=b2o_int) :: status
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_next_subset"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -229,7 +229,7 @@ subroutine b2o_unbox_subset(handle, status)
     integer(kind=b2o_int), intent(out) :: status
     type(b2o_context_t), pointer :: context
     character(len=128) :: message
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_unbox_subset"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

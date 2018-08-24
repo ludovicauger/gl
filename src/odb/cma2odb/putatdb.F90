@@ -1,5 +1,5 @@
 SUBROUTINE putatdb(cdretr, kset, kinfo, kinfolen)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 use odb_module
@@ -716,7 +716,7 @@ USE odbgetput, ONLY : ODB_gethandle
 implicit none
 character(len=*), intent(in) :: clinktable
 INTEGER(KIND=JPIM),          intent(in) :: klink(:)
-REAL(KIND=JPRB),          intent(inout) :: parray(:,0:)
+REAL(KIND=JPRD),          intent(inout) :: parray(:,0:)
 logical,intent(in), optional :: ldskip
 INTEGER(KIND=JPIM) :: j, ioffset, idummy, itmp
 logical :: llskip

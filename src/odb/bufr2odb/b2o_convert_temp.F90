@@ -26,7 +26,7 @@ integer(kind=b2o_int) :: level_flags
 character(len=16) :: statid
 real(kind=b2o_double) :: v
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 
@@ -149,7 +149,7 @@ subroutine convert(handle, descriptor, varno, obsvalue)
     real(kind=b2o_double), intent(in), optional :: obsvalue
     integer(kind=b2o_int) :: rdbflag
     real(kind=b2o_double) :: obsvalue_
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_temp:convert", 0, hook_handle)
 

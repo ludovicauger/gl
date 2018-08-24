@@ -37,7 +37,7 @@ SUBROUTINE RTL_SCREEN(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     -------------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMANCS   ,ONLY : RMDI
 USE YOMLIMB   ,ONLY : MSENSOR_MIPAS,                              &  

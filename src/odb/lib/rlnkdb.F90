@@ -1,12 +1,12 @@
 SUBROUTINE rlnkdb(parent, kpa, pchild, kch, klink, kret)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 implicit none
 
 INTEGER(KIND=JPIM), intent(in)  :: kpa, kch
-REAL(KIND=JPRB),    intent(in)  :: parent(:), pchild(:)
+REAL(KIND=JPRD),    intent(in)  :: parent(:), pchild(:)
 INTEGER(KIND=JPIM), intent(out) :: klink(:), kret
 
 

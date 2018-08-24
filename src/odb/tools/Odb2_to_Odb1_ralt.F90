@@ -1,6 +1,6 @@
 PROGRAM odb2odb1_ralt
 #ifdef ODB_API_SUPPORT
- USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
  USE odb_module
  USE mpl_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -21,8 +21,8 @@ PROGRAM odb2odb1_ralt
   INTEGER(KIND=JPIM)                 :: idx_seqno, idx_entryno, idx_b
   INTEGER(KIND=JPIM)                 :: offset_hdr, nrows_hdr, ncols_hdr
   INTEGER(KIND=JPIM)                 :: nb_entryno, offset_body, nrows_body, ncols_body
-  REAL(KIND=JPRB), allocatable       :: hdr(:,:)
-  REAL(KIND=JPRB), allocatable       :: body(:,:)
+  REAL(KIND=JPRD), allocatable       :: hdr(:,:)
+  REAL(KIND=JPRD), allocatable       :: body(:,:)
 
 
 

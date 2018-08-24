@@ -53,7 +53,7 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     05-02-13 P.Marguinaud - Move allocation of ZFGERR in fgchk_setup.F90
 !     -------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMCOCTP , ONLY : NGTHRB, NSTRESAT, NSSMI, NTEMP, NPILOT

@@ -26,7 +26,7 @@ real(kind=b2o_double) :: level
 character(len=8) :: statid
 character(len=64) :: message
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_aircraft',0,zhook_handle)

@@ -13,7 +13,7 @@ SUBROUTINE OBSOP_CONV(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDGP5,VARNOS_TO_PROCESS
 ! C. Payan         03 Dec 2015 : TL/AD updates (calls to ppnew)
 ! P. Lean          19 Sep 2015 Make use of new odb interface features
   
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LECMWF, LCANARI, NCONF
 USE YOMCST   , ONLY : RG
@@ -61,7 +61,7 @@ REAL(KIND=JPRB), DIMENSION(YDGP5%NDLEN) :: ZES
 
 !   ZVERTP  : Vertical position of obs datum (Pressure/Height/Channel)
 !   ZVERTP_L: Vertical position of obs datum (Lower level)
-REAL(KIND=JPRB), DIMENSION(YDGP5%NDLEN,YDSET%MXBDY) :: ZVERTP,ZVERTP_L
+REAL(KIND=JPRD), DIMENSION(YDGP5%NDLEN,YDSET%MXBDY) :: ZVERTP,ZVERTP_L
 
 !   IPNLV   : Pointer to locations in PHOFX
 INTEGER(KIND=JPIM), DIMENSION(YDGP5%NDLEN,YDSET%MXBDY) :: IPNLV
@@ -162,8 +162,8 @@ IPNLV(:,1:IMXBDY)=0
 ZVERTP(:,1:IMXBDY)=RMDI
 ZVERTP_L(:,1:IMXBDY)=RMDI
 
-CALL ROBODY%FILL_2D_ARRAY(ZVERTP,"vertco_reference_1@body",RMDI=RMDI)
-CALL ROBODY%FILL_2D_ARRAY(ZVERTP_L,"vertco_reference_2@body",RMDI=RMDI)
+CALL ROBODY%FILL_2D_ARRAY(ZVERTP,"vertco_reference_1@body",RMDI=REAL(RMDI,JPRD))
+CALL ROBODY%FILL_2D_ARRAY(ZVERTP_L,"vertco_reference_2@body",RMDI=REAL(RMDI,JPRD))
 
 !* Some problematic observations are ignored by setting VARNOS_TO_PROCESS=0
 

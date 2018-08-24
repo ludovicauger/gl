@@ -130,7 +130,11 @@ ENDDO
 
 ! If the non-zero imaginary parts of the eigenvalues are negligible
 ! compared to their real counterparts, we reset them to zero.
+#ifdef PARKIND1_SINGLE
+ZEPS=1.E-7_JPRB
+#else
 ZEPS=1.E-13_JPRB
+#endif
 DO JL1=1,KDIM
   IF (ABS(ZFI(JL1)) < ZEPS*ABS(ZFR(JL1))) ZFI(JL1)=0.0_JPRB
 ENDDO

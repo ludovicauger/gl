@@ -1,6 +1,6 @@
 MODULE odb
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE MPL_MODULE, ONLY : MPL_GETARG
 USE OML_MOD    ,ONLY : OML_IN_PARALLEL, OML_NUM_THREADS
@@ -1006,7 +1006,7 @@ character(len=*), intent(in)  :: dtname
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, npes_override, using
 character(len=*), intent(in), optional :: PEvar
 character(len=*), intent(in), optional :: setvars(:)
-REAL(KIND=JPRB)            , intent(in), optional :: values(:)
+REAL(KIND=JPRD)            , intent(in), optional :: values(:)
 logical,   intent(in), optional :: sync, recursion, inform_progress
 logical has_PEvar, has_vars, is_table, LLcheck, is_replicate
 logical present_PEvar, present_replicate_PE
@@ -1017,9 +1017,9 @@ character(len=maxvarlen) CL_PEvar
 INTEGER(KIND=JPIM) :: nvars, ireplicate, vhandle, ipes, iaggrcols
 INTEGER(KIND=JPIM) :: ira, iphase_id, irows, icols, igrp
 INTEGER(KIND=JPIM) :: locNpools, npoolidx, ipoolno_save, iret, ngrp, irc
-REAL(KIND=JPRB) :: dummy
-REAL(KIND=JPRB), allocatable :: oldvalues(:)
-REAL(KIND=JPRB), allocatable :: dtmp(:,:)
+REAL(KIND=JPRD) :: dummy
+REAL(KIND=JPRD), allocatable :: oldvalues(:)
+REAL(KIND=JPRD), allocatable :: dtmp(:,:)
 INTEGER(KIND=JPIM) :: glbNpools, i_inform_progress
 INTEGER(KIND=JPIM) :: idummy, idummy_arr(0)
 character(len=256) clinfo
@@ -1517,7 +1517,7 @@ END FUNCTION ODB_swapout
 
 
 FUNCTION ODB_distribute_vecreal8(s, target) RESULT(rc)
-REAL(KIND=JPRB), intent(inout) :: s(:)
+REAL(KIND=JPRD), intent(inout) :: s(:)
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc, recip
 REAL(KIND=JPRB) ZHOOK_HANDLE
@@ -1543,10 +1543,10 @@ IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_VECREAL8',1,ZHOOK_HANDLE)
 END FUNCTION ODB_distribute_vecreal8
 
 FUNCTION ODB_distribute_real8(s, target) RESULT(rc)
-REAL(KIND=JPRB), intent(inout) :: s
+REAL(KIND=JPRD), intent(inout) :: s
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc
-REAL(KIND=JPRB) tmp(1)
+REAL(KIND=JPRD) tmp(1)
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_REAL8',0,ZHOOK_HANDLE)
 tmp(1) = s
@@ -1677,12 +1677,12 @@ INTEGER(KIND=JPIM) :: tmp(2), ichunk, iadd_vars
 INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
 INTEGER(KIND=JPIM) :: inumt, iprevious_numt
 INTEGER(KIND=JPIM) :: use_new_msgpass
-REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
-REAL(KIND=JPRB), allocatable :: zdv(:)
+REAL(KIND=JPRB) ZHOOK_HANDLE  !!, zwaltim(2), zsum_datavolume
+!!REAL(KIND=JPRB), allocatable :: zdv(:)
 INTEGER(KIND=JPIM), allocatable :: io_order(:)
 INTEGER(KIND=JPIM), allocatable :: iconsider(:)
 character(len=maxvarlen), allocatable :: CLtables(:)
-REAL(KIND=JPRB), external    :: util_walltime
+!!REAL(KIND=JPRB), external    :: util_walltime
 INTEGER(KIND=JPIM), external :: get_max_threads
 logical :: LLrewrite_flags
 INTEGER(KIND=JPIM) idummy

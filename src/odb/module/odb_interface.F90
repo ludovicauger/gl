@@ -2,7 +2,7 @@ module odb_interface
     use odb_module
     use oml_mod   ,only : oml_set_lock, oml_unset_lock
     use yomhook   ,only : lhook, dr_hook
-    use parkind1  ,only : jpim, jprb
+    use parkind1  ,only : jpim, jprb, jprd
 
     implicit none
     private
@@ -26,7 +26,7 @@ module odb_interface
     end type dbase
 
     type aview
-        real(kind=jprb), allocatable    :: data(:,:)
+        real(kind=jprd), allocatable    :: data(:,:)
         character(len=255)              :: view_name
         integer(kind=jpim)              :: handle
         integer(kind=jpim)              :: nrows
@@ -215,7 +215,7 @@ contains
         integer(kind=jpim), intent(in),OPTIONAL  :: codetype
         integer(kind=jpim), intent(in),OPTIONAL  :: sensor
         character(len=*), intent(in),OPTIONAL    :: setnames(:)
-        real(kind=jprb), intent(in),OPTIONAL        :: setvals(:)
+        real(kind=jprd), intent(in),OPTIONAL     :: setvals(:)
         type(where_condition),OPTIONAL           :: where_conditions
         integer(kind=jpim)                       :: nrows, ncols, jp, rc, i
         logical                                  :: view_found_in_db
@@ -353,7 +353,7 @@ contains
     function get_column_ptr(this,colname) result(col_array)
         class(aview), intent(inout),target      :: this
         character(len=*), intent(in)            :: colname
-        real(kind=jprb), pointer                :: col_array(:)
+        real(kind=jprd), pointer                :: col_array(:)
         integer(kind=jpim)                      :: i, ncols
         logical                                 :: found_column = .false.
 
@@ -380,7 +380,7 @@ contains
     function get_column_int(this,colname) result(col_array)
         class(aview), intent(inout)             :: this
         character(len=*), intent(in)            :: colname
-        real(kind=jprb), pointer                :: col_array_ptr(:)
+        real(kind=jprd), pointer                :: col_array_ptr(:)
         integer(kind=jpim)                      :: col_array(this%nrows)
 
         col_array_ptr => this%get_column_ptr(colname)
@@ -392,8 +392,8 @@ contains
     function get_column_real(this,colname) result(col_array)
         class(aview), intent(inout)             :: this
         character(len=*), intent(in)            :: colname
-        real(kind=jprb), pointer                :: col_array_ptr(:)
-        real(kind=jprb)                         :: col_array(this%nrows)
+        real(kind=jprd), pointer                :: col_array_ptr(:)
+        real(kind=jprd)                         :: col_array(this%nrows)
 
         col_array_ptr => this%get_column_ptr(colname)
         col_array = col_array_ptr(:)
@@ -409,7 +409,7 @@ contains
         ! Note: filled for all views although results only used for body level views in IFS
 
         class(aview), intent(inout)             :: this
-        real(kind=jprb), pointer                :: seqno_ptr(:)
+        real(kind=jprd), pointer                :: seqno_ptr(:)
         integer(kind=jpim)                      :: i_body
         integer(kind=jpim)                      :: i_hdr
         integer(kind=jpim)                      :: i
@@ -586,11 +586,11 @@ contains
         ! Assumed that usually will be called with body level views, although hdr level views will work fine too.
 
         class(aview),intent(in)                         :: this
-        real(kind=jprb),dimension(:,:),intent(inout)    :: rarray
+        real(kind=jprd),dimension(:,:),intent(inout)    :: rarray
         character(len=*),intent(in)                     :: required_col_name
-        real(kind=jprb),intent(in),OPTIONAL             :: rmdi
+        real(kind=jprd),intent(in),OPTIONAL             :: rmdi
         integer(kind=jpim)                              :: nhdr_rows,max_body_rows
-        real(kind=jprb)                                 :: mdi
+        real(kind=jprd)                                 :: mdi
         integer(kind=jpim)                              :: i_required_col
         integer(kind=jpim)                              :: i_seqno
         integer(kind=jpim)                              :: i, ihdr, ibody, nbody_rows
@@ -602,7 +602,7 @@ contains
         if(present(rmdi))then
             mdi = rmdi
         else
-            mdi = -2147483647.0_jprb
+            mdi = -2147483647.0_jprd
         endif
             
         i_required_col = this%get_column_index(required_col_name)
@@ -691,7 +691,7 @@ contains
     subroutine associate_column(this,colname,data_array,irow,icol)
         class(iterator),intent(inout)                      :: this
         character(len=*),intent(in)                       :: colname
-        real(kind=jprb),allocatable,target,intent(in)      :: data_array(:,:)
+        real(kind=jprd),allocatable,target,intent(in)      :: data_array(:,:)
         integer(kind=jpim),intent(in)                      :: irow,icol
 
         select case (trim(colname))

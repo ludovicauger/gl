@@ -37,7 +37,7 @@ SUBROUTINE HQSCATT(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !       error(u)=error(v)), base 37t1_bf.04 and 38_main
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCOCTP , ONLY : NSCATT

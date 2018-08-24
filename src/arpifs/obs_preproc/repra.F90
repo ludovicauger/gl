@@ -38,7 +38,7 @@ SUBROUTINE REPRA(KOBS,KPOS,KPOSM)
 !       P.Poli      25-May-2012  Fix bug for handling PMSL obs in altitude
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT

@@ -24,7 +24,7 @@ MODULE BATOR_RAD_POSTPROC_MOD
 !   LF Meunier    29-01-2015  V2 of averaging files (averaging can be performed on a rectangle)
 !**************************************************************************************************
 
-USE PARKIND1, ONLY            : JPIM, JPRB, JPIB
+USE PARKIND1, ONLY            : JPIM, JPRB, JPIB, JPRD
 USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY        : BATOUT, ZENT, ZENTSUP, ZWAGON, CLSID, &
                               & NCIOCH, NCIDAT, NCIETM, NCINLV, NCILON, NCILAT, &
@@ -880,8 +880,8 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
 
     FUNCTION FAST_DATE_TIMESTAMP(KDATE, KTIME)
       ! Calculate the EPOCH time (seconds since 01/01/1970)
-      REAL(KIND=JPRB), INTENT(IN) :: KDATE(:)
-      REAL(KIND=JPRB), INTENT(IN) :: KTIME(:)
+      REAL(KIND=JPRD), INTENT(IN) :: KDATE(:)
+      REAL(KIND=JPRD), INTENT(IN) :: KTIME(:)
       INTEGER(KIND=JPIB)          :: FAST_DATE_TIMESTAMP(SIZE(KDATE))
 
       INTEGER(KIND=JPIM)          :: JHDR
@@ -1034,7 +1034,7 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
       TYPE(AvgMaskDef), INTENT(IN)    :: AVGDEF
       REAL(KIND=JPRB), INTENT(IN)     :: PNEWLONS(AVGDEF%n_active)
       REAL(KIND=JPRB), INTENT(IN)     :: PNEWLATS(AVGDEF%n_active)
-      REAL(KIND=JPRB), INTENT(OUT)    :: PLON, PLAT
+      REAL(KIND=JPRD), INTENT(OUT)    :: PLON, PLAT
  
       REAL(KIND=JPRB)                 :: RADLONS(AVGDEF%n_active)
       REAL(KIND=JPRB)                 :: RADLATS(AVGDEF%n_active)

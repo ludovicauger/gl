@@ -5,7 +5,7 @@ SUBROUTINE apply_poolmasking(khandle, kversion, &
 
 !-- Please make sure that this routine is called under OpenMP CRITICAL-section
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE odb_module
@@ -24,7 +24,7 @@ INTEGER(KIND=JPIM), intent(in) :: ksubtype, kbufrtype, ksatinst
 INTEGER(KIND=JPIM), parameter :: OFF = 0
 INTEGER(KIND=JPIM) :: oldvalue, rc, poolno, nrows, ncols, nra, onoff, npools
 INTEGER(KIND=JPIM), allocatable :: pool_list(:,:)
-REAL(KIND=JPRB), allocatable :: zpool_list(:,:)
+REAL(KIND=JPRD), allocatable :: zpool_list(:,:)
 INTEGER(KIND=JPIM) :: j, j1, j2
 character(len=9), save :: cvar(7) = (/'$obstype ',  &! 1
  & '$codetype',  &! 2
@@ -33,7 +33,7 @@ character(len=9), save :: cvar(7) = (/'$obstype ',  &! 1
  & '$subtype ',  &! 5
  & '$bufrtype',  &! 6
  & '$satinst '/)  ! 7 
-REAL(KIND=JPRB) :: z(size(cvar))
+REAL(KIND=JPRD) :: z(size(cvar))
 INTEGER(KIND=JPIM), parameter :: min_version = 1
 INTEGER(KIND=JPIM), parameter :: max_version = 3
 logical, save :: view_added(min_version:max_version)

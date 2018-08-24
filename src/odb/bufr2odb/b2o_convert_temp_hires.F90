@@ -41,7 +41,7 @@ real(kind=b2o_double), allocatable :: values(:)
 
 type(b2o_table_t), pointer :: body_table, conv_body_table, errstat_table
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 
@@ -281,7 +281,7 @@ subroutine convert(handle, descriptor, varno)
     integer(kind=b2o_int), intent(in) :: varno
     real(kind=b2o_double) :: press
     real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_temp_hires:convert", 0, hook_handle)
 

@@ -7,7 +7,7 @@ PROGRAM revert_seqnos
 ! Author: Sami Saarinen, ECMWF, 1-Jun-2008
 !
 
-USE PARKIND1  ,ONLY : JPIM, JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE ODB_MODULE
 USE MPL_MODULE
 
@@ -18,7 +18,7 @@ INTEGER(KIND=JPIM) :: h, rc, npools, jp, j
 INTEGER(KIND=JPIM) :: nproc, myproc
 INTEGER(KIND=JPIM) :: nrows, ncols, nra
 character(len=255) :: CL_dbname, CL_view
-REAL(KIND=JPRB), ALLOCATABLE :: x(:,:)
+REAL(KIND=JPRD), ALLOCATABLE :: x(:,:)
 
 CALL MPL_init(LDINFO=.FALSE.)
 nproc  = MPL_NPROC()

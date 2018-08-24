@@ -10,7 +10,7 @@ subroutine b2o_open_without_context(handle, path, options, status)
     type(b2o_options_t), intent(in) :: options
     integer(kind=b2o_int), intent(out) :: status
     type(b2o_context_t), pointer :: context
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_open_without_context"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -35,7 +35,7 @@ subroutine b2o_open_with_context(context, handle, filename, options, status)
     integer(kind=b2o_int), intent(out) :: status
     integer(kind=b2o_int) :: unit, ios, npools
     logical :: has_subsets_file
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=256) :: message
     character(len=*), parameter :: hook_label = "b2o_open_with_context"
 
@@ -134,7 +134,7 @@ subroutine c_b2o_new_from_file(c_handle, c_path, c_options) &
     type(b2o_options_t), pointer :: options
     character(len=1024) :: path
     integer(kind=b2o_int) :: status
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "c_b2o_new_from_file"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -161,7 +161,7 @@ subroutine b2o_handle_init(handle, options)
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
     type(b2o_options_t), intent(in) :: options
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_handle_init"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -196,7 +196,7 @@ subroutine b2o_close(handle)
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
     integer(kind=b2o_int) :: status
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_close"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -218,7 +218,7 @@ subroutine b2o_handle_finalize(handle)
     type(b2o_handle_t), intent(inout) :: handle
     type(b2o_table_t), pointer :: table, next_table
     type(b2o_link_t), pointer :: link, next_link
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_handle_finalize"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -262,7 +262,7 @@ subroutine c_b2o_delete(c_handle) bind (c, name="b2o_delete")
     implicit none
     type(c_ptr) :: c_handle
     type(b2o_handle_t), pointer :: handle
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "c_b2o_delete"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -287,7 +287,7 @@ subroutine b2o_reserve(handle, entries, subsets)
     integer(kind=b2o_int), intent(in) :: entries
     integer(kind=b2o_int), intent(in), optional :: subsets
     type(b2o_table_t), pointer :: table
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_reserve"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -325,7 +325,7 @@ function b2o_use_table(handle, name, table_ptr) result(data)
     type(b2o_table_t), pointer :: table
     integer(kind=b2o_int) :: i, j, rows
     logical :: found
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_use_table"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -368,7 +368,7 @@ subroutine b2o_handle_add_table(handle, table_name, column_names, column_types)
     character(len=*), dimension(:), intent(in) :: column_names
     character(len=*), dimension(:), intent(in) :: column_types
     type(b2o_table_t), pointer :: table, new_table
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_handle_add_table"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

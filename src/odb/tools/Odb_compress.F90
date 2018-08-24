@@ -32,7 +32,7 @@ PROGRAM odb_compress
 ! 02-Dec-2005 : Initial version by Sami Saarinen
 !
 
-USE PARKIND1  ,ONLY : JPIM,JPRB
+USE PARKIND1  ,ONLY : JPIM,JPRB,JPRD
 USE odb_module
 USE mpl_module
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -45,8 +45,8 @@ INTEGER(KIND=JPIM) :: j, numargs, rc, nrows, old_npools_out, jp_out
 INTEGER(KIND=JPIM) :: h_in , ncols_in , npools_in , npools_more, poolmask_set
 INTEGER(KIND=JPIM) :: h_out, ncols_out, npools_out, jj, iloop, ilatlon_rad
 INTEGER(KIND=JPIM) :: istart, ilimit, igot, membytes, ncols_max, itotal, itmp
-REAL(KIND=JPRB), allocatable, TARGET :: x(:,:)
-REAL(KIND=JPRB), POINTER :: z(:,:)
+REAL(KIND=JPRD), allocatable, TARGET :: x(:,:)
+REAL(KIND=JPRD), POINTER :: z(:,:)
 character(len=8)   :: open_mode
 character(len=256) :: a_out, arg, input_db, output_db
 character(len=256), allocatable :: in_names(:), out_names(:), table(:), table_in(:)
@@ -54,16 +54,16 @@ character(len=256) :: ODB_LAT, ODB_LON, ODB_LATLON_RAD
 logical :: LLappend, LLkonvert, LLidentical, LLverbose
 logical, allocatable :: LLtaken(:), LL_poolmask(:), LLcommon(:)
 INTEGER(KIND=JPIM), allocatable :: take_this(:), pool_list(:)
-REAL(KIND=JPRB) :: RAD2DEG, xx
-REAL(KIND=JPRB) :: RPI, RADIANS, RDEGREE
+REAL(KIND=JPRD) :: RAD2DEG, xx
+REAL(KIND=JPRD) :: RPI, RADIANS, RDEGREE
 RAD2DEG(xx) = RDEGREE * xx
 
 IF (LHOOK) CALL DR_HOOK('ODB_COMPRESS',0,ZHOOK_HANDLE)
 
 !-- Consistent with odb/cma2odb/sunumc1.F90
-RPI    =2.0_JPRB*ASIN(1.0_JPRB)
-RADIANS=RPI/180._JPRB
-RDEGREE=180._JPRB/RPI
+RPI    =2.0_JPRD*ASIN(1.0_JPRD)
+RADIANS=RPI/180._JPRD
+RDEGREE=180._JPRD/RPI
 
 rc = ODB_init(myproc=myproc,nproc=nproc)
 

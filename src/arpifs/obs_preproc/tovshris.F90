@@ -48,7 +48,7 @@ SUBROUTINE TOVSHRIS(KCHAN,KDPT,&
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
  & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&

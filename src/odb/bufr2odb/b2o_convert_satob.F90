@@ -27,7 +27,7 @@ integer(kind=b2o_int) :: iobs, jobs
 character(len=16) :: statid
 integer(kind=b2o_int) :: ID_FREQ
 integer(kind=b2o_int) :: idataproc
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 real(kind=b2o_double) , parameter :: epsilon = 0.00001D+15 ! Hz
 
 ! External function
@@ -252,7 +252,7 @@ subroutine set_variable(handle, descriptor, varno, obsvalue)
     integer(kind=4) :: rdbflag
     real(kind=b2o_double) :: press
     real(kind=b2o_double) :: obsvalue_
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
 
     if (lhook) call dr_hook("b2o_convert_satob:set_variable", 0, hook_handle)
 

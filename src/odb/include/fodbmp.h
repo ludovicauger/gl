@@ -12,7 +12,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE          REAL(KIND=JPRB)
+#define GEN_TYPE          REAL(KIND=JPRD)
 #define GEN_MSGTYPE       8
 #define GEN_GLOPER_SC     ODBMP_dglobal_scalar
 #define GEN_GLOPER        ODBMP_dglobal

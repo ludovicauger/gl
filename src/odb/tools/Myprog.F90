@@ -1,10 +1,10 @@
 PROGRAM myprog
   !*** myprog.F90 ***
-  use parkind1, only : jprb
+  use parkind1, only : jprb, jprd
   USE odb_module
   
   implicit none
-  REAL(kind=jprb), ALLOCATABLE           :: x(:,:)
+  REAL(kind=jprd), ALLOCATABLE           :: x(:,:)
   INTEGER(4)                     :: myproc,nproc,npools,jp,h
   INTEGER(4)                     :: nrows, ncols, nra, rc, imember, nmxenkf
   character(len=20)              :: clenv

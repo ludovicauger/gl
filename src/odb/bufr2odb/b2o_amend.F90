@@ -25,7 +25,7 @@ subroutine b2o_amend_odb_codes(handle)
     logical :: opened
     logical :: has_sat_table
     real(kind=b2o_double), dimension(:,:), pointer :: hdr, sat
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_amend_odb_codes"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -182,7 +182,7 @@ subroutine b2o_amend_sequence_number(handle)
     type(b2o_context_t), pointer :: context
     type(b2o_table_t), pointer :: table
     integer(kind=b2o_int) :: i, seqno, seqno_offset
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_amend_sequence_number"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -227,7 +227,7 @@ subroutine b2o_amend_entry_number(handle)
     type(b2o_table_t), pointer :: table
     integer(kind=b2o_int) :: entryno
     integer(kind=b2o_int) :: i, j, k
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_amend_entry_number"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -261,7 +261,7 @@ subroutine b2o_amend_subset_number(handle)
     integer(kind=b2o_int) :: subsetno
     integer(kind=b2o_int) :: i
     logical :: already_set
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_amend_subset_number"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -294,7 +294,7 @@ subroutine b2o_amend_links(handle)
     type(b2o_table_t), pointer :: parent, child
     type(b2o_link_t), pointer :: link
     integer(kind=b2o_int) :: j, length, last_length
-    real(kind=b2o_double) :: hook_handle
+    real(kind=b2o_hookt) :: hook_handle
     character(len=*), parameter :: hook_label = "b2o_amend_links"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

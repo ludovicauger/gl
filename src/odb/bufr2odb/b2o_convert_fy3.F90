@@ -28,7 +28,7 @@ integer(kind=b2o_int) :: satinst, sensor
 character(len=8) :: s_satinst
 character(len=16) :: statid
 
-real(kind=b2o_double) :: ZHOOK_HANDLE
+real(kind=b2o_hookt) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------                                                                                         
 if (lhook) call dr_hook('b2o_convert_fy3',0,zhook_handle)

@@ -22,7 +22,7 @@ SUBROUTINE ctxgetdb(khandle, kctxid, cdhook, &
 use f90_unix_io, only: flush
 #endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPIB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE yomdb
@@ -55,7 +55,7 @@ INTEGER(KIND=JPIM) :: inumview, irows, icols,icase, ira, iret, ipa, istart_col
 INTEGER(KIND=JPIM), parameter :: jpnumvar = 8 + JPMAX_IN_VECTOR + 1 ! JPMAX_IN_VECTOR --> see module/context.F90
 INTEGER(KIND=JPIM) :: inumvar, ioff
 character(len=maxvarlen), save :: CL_setvars(jpnumvar)
-REAL(KIND=JPRB) :: zvalues(jpnumvar)
+REAL(KIND=JPRD) :: zvalues(jpnumvar)
 INTEGER(KIND=JPIM) :: idxvar(jpnumvar)
 logical :: LLempty, LLcreate_mbodyjobs
 character(len=32) ::  cldbname
@@ -711,7 +711,7 @@ CONTAINS
 SUBROUTINE dget(dump_name, array, NROWS_array, NCOLS_array)
 implicit none
 character(len=*), intent(in) :: dump_name
-REAL(KIND=JPRB), intent(inout)     :: array(:,0:)
+REAL(KIND=JPRD), intent(inout)     :: array(:,0:)
 INTEGER(KIND=JPIM), intent(out)    :: NROWS_array, NCOLS_array
 INTEGER(KIND=JPIM) :: jcol, flag(0), count_inf, count_tiny, count_nan
 logical :: LLabort

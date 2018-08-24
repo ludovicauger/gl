@@ -6,7 +6,7 @@
 !-----------------------------------------------------------------------------------------
 
 module odb1
-   use parkind1, only : jprb
+   use parkind1, only : jprb, jprd
 
 !! Contains information of an odb-1 database
    implicit none
@@ -22,7 +22,7 @@ module odb1
      integer                     :: nrow                 ! Number of rows
      character(len=128), pointer :: cname(: ) => NULL()  ! column names
      character(len=128), pointer :: ctype(:)  => NULL()  ! column data type
-     real(kind=jprb), pointer    :: data(:,:) => NULL()  ! data
+     real(kind=jprd), pointer    :: data(:,:) => NULL()  ! data
    end type odb1_table
 
    type todb1                     ! Contents of odb1 file for database dbname
@@ -129,7 +129,7 @@ subroutine odb1_add_block(tbl,data,irow,icol,nrow,ncol)
 
   type (odb1_table) :: tbl
   integer           :: irow,icol,ncol,nrow
-  real(kind=jprb)   :: data(nrow,ncol)
+  real(kind=jprd)   :: data(nrow,ncol)
 
   integer           :: irowe,icole
 
@@ -399,7 +399,7 @@ subroutine odb1_open(db1,dbname,npools,myproc,nproc)
   integer :: iret, ihandle, io_method, ntables, ncols,nrows,i 
   character(len=20)  :: copen
   character(len=64)  :: chviewname
-  real(kind=jprb),allocatable :: data(:,:)
+  real(kind=jprd),allocatable :: data(:,:)
 
   character(len=128), allocatable :: ctable(:)
 

@@ -50,7 +50,7 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !     2017-07 C.Payan : base 43t2, SSCAT added
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE PARERSCA , ONLY : JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 

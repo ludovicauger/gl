@@ -65,7 +65,7 @@ SUBROUTINE HJO(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     End Modifications
 !  -----------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE PARDIMO  , ONLY : JPXVAR
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1 ,LSCREEN

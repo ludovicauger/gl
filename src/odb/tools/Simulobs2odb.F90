@@ -2,7 +2,7 @@ PROGRAM Simulobs2odb
 !
 ! A program to create ODBs from tabulated text-file inputs
 !
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 use odb_module
 use odbmap_reportype
@@ -19,8 +19,8 @@ INTEGER(KIND=JPIM) :: ntables, io_method
 character(len=128), allocatable :: ctable(:), cvar(:), ctype(:)
 character(len=64) tblname, dbname
 INTEGER(KIND=JPIM), allocatable :: pool_number(:), colmap(:), is_string(:)
-REAL(KIND=JPRB), allocatable :: x(:,:), z(:)
-REAL(KIND=JPRB) :: rblank8, mdi
+REAL(KIND=JPRD), allocatable :: x(:,:), z(:)
+REAL(KIND=JPRD) :: rblank8, mdi
 character(len=8), parameter :: cblank8 = '        '
 character(len=maxstrlen) :: cvarall
 logical, allocatable :: LL_offset(:)

@@ -18,7 +18,7 @@
 
 #elif REAL_VERSION == 8
 
-#define GEN_TYPE             REAL(KIND=JPRB)
+#define GEN_TYPE             REAL(KIND=JPRD)
 #define GEN_TOLSEARCH        ODB_dtolsearch
 #define GEN_TOLSEARCH_NAME  'ODB_dtolsearch'
 #define GEN_BINSEARCH        ODB_dbinsearch
