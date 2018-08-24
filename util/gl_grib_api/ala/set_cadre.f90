@@ -1,6 +1,6 @@
 SUBROUTINE set_cadre(geo,key,gid)
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jpim,jprb,jprd
   USE typez,     ONLY : grib_api_key,geometry
   USE cadre
   USE konstants, ONLY : pi,refpres,radi
@@ -42,7 +42,7 @@ SUBROUTINE set_cadre(geo,key,gid)
   ! Frank Schmidt
 
   IF (.NOT. ALLOCATED(zcad2)) ALLOCATE(zcad2(4))
-  zcad2 = 0._jprb  
+  zcad2 = 0._jprd  
 
   ! Redpoinpol
 
@@ -82,15 +82,15 @@ SUBROUTINE set_cadre(geo,key,gid)
 
      IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(18))
 
-     zcad4 = 0._jprb
+     zcad4 = 0._jprd
 
      SELECT CASE(geo%gridtype)
 
      CASE('MUSC')
 
          icad3(1)  =  0
-         zcad4(01) = -1._jprb
-         zcad4(02) = 0._jprb
+         zcad4(01) = -1._jprd
+         zcad4(02) = 0._jprd
          zcad4(04) = geo%projlat * radi
          lonc = geo%lonc
          latc = geo%latc
@@ -129,7 +129,7 @@ SUBROUTINE set_cadre(geo,key,gid)
             geo%projlat2,                   &
             -1)
 
-         zcad4(01) = -1._jprb
+         zcad4(01) = -1._jprd
          zcad4(02) = SIN( geo%projlat * radi )
          zcad4(04) = geo%projlat * radi
 
@@ -164,12 +164,12 @@ SUBROUTINE set_cadre(geo,key,gid)
          latc = geo%latc
 
          IF ( geo%gridtype == 'rotated_mercator' ) THEN
-           zcad4(01) = -2._jprb
+           zcad4(01) = -2._jprd
          ELSE
-           zcad4(01) = -1._jprb
+           zcad4(01) = -1._jprd
          ENDIF
-         zcad4(02) = 0._jprb
-         zcad4(04) = 0._jprb
+         zcad4(02) = 0._jprd
+         zcad4(04) = 0._jprd
 
      CASE DEFAULT
 
@@ -186,8 +186,8 @@ SUBROUTINE set_cadre(geo,key,gid)
      zcad4(08) = geo%dlat
      zcad4(09) = geo%nlon * geo%dlon
      zcad4(10) = geo%nlat * geo%dlat
-     zcad4(11) = 2._jprb* pi / geo%dlon / REAL(geo%nlon)
-     zcad4(12) = 2._jprb* pi / geo%dlat / REAL(geo%nlat)
+     zcad4(11) = 2._jprd* pi / geo%dlon / REAL(geo%nlon)
+     zcad4(12) = 2._jprd* pi / geo%dlat / REAL(geo%nlat)
      zcad4(13) = geo%west  * radi
      zcad4(14) = geo%south * radi
      zcad4(15) = geo%east  * radi
@@ -222,7 +222,7 @@ SUBROUTINE set_cadre(geo,key,gid)
   ! Ensure all A and B are >= 0.
   !
 
-  WHERE ( zcad5 < 0._jprb ) zcad5 = 0._jprb
+  WHERE ( zcad5 < 0._jprd ) zcad5 = 0._jprd
 
   ! Description
   IF (.NOT. ALLOCATED(icad6)) ALLOCATE(icad6(1))

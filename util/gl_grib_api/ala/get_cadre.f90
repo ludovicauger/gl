@@ -1,6 +1,6 @@
 SUBROUTINE get_cadre(geo,key)
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jpim,jprb,jprd
   USE typez 
   USE cadre 
   USE konstants
@@ -73,8 +73,8 @@ SUBROUTINE get_cadre(geo,key)
         ENDDO
      ENDIF
 
-     IF ( ABS(zcad4(15)-zcad4(16)) < 1.e-3_jprb .AND.      &
-             (zcad4(15) > 0.0_jprb .OR. zcad4(16) > 0.0_jprb )) THEN
+     IF ( ABS(zcad4(15)-zcad4(16)) < 1.e-3_jprd .AND.      &
+             (zcad4(15) > 0.0_jprd .OR. zcad4(16) > 0.0_jprd )) THEN
 
         ! Old file format
 
@@ -105,18 +105,18 @@ SUBROUTINE get_cadre(geo,key)
  
         ENDIF
 
-        IF ( ABS(zcad4(10)) < 1.e-6_jprb )                   geo%gridtype = 'mercator'
-        IF ( zcad4(10) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%gridtype = 'lambert'
-        IF ( ABS(zcad4(10)-1._jprb) < 1.e-6_jprb )           geo%gridtype = 'polar_stereographic'
+        IF ( ABS(zcad4(10)) < 1.e-6_jprd )                   geo%gridtype = 'mercator'
+        IF ( zcad4(10) > 0._jprd .AND.  zcad4(2) < 1._jprd ) geo%gridtype = 'lambert'
+        IF ( ABS(zcad4(10)-1._jprd) < 1.e-6_jprd )           geo%gridtype = 'polar_stereographic'
 
 
-      ELSEIF ( ALL(ABS(zcad4(13:16)) < 1.e-3_jprb ) ) THEN
+      ELSEIF ( ALL(ABS(zcad4(13:16)) < 1.e-3_jprd ) ) THEN
         ! CY43T2 SURFEX FA file style
 
-        IF ( ABS(zcad4(2)) < 1.e-6_jprb )                   geo%gridtype = 'mercator'
-        IF ( zcad4(2) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%gridtype = 'lambert'
-        IF ( ABS(zcad4(2)-1._jprb) < 1.e-6_jprb )           geo%gridtype = 'polar_stereographic'
-        IF ( ABS(zcad4(1)+2._jprb) < 1.e-6_jprb)            geo%gridtype = 'rotated_mercator'
+        IF ( ABS(zcad4(2)) < 1.e-6_jprd )                   geo%gridtype = 'mercator'
+        IF ( zcad4(2) > 0._jprb .AND.  zcad4(2) < 1._jprd ) geo%gridtype = 'lambert'
+        IF ( ABS(zcad4(2)-1._jprb) < 1.e-6_jprd )           geo%gridtype = 'polar_stereographic'
+        IF ( ABS(zcad4(1)+2._jprb) < 1.e-6_jprd)            geo%gridtype = 'rotated_mercator'
 
         geo%projlon  = zcad4(03) / radi
         geo%projlat  = zcad4(04) / radi
@@ -128,14 +128,14 @@ SUBROUTINE get_cadre(geo,key)
 
         CALL check_geo(geo)
 
-      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2_jprb) THEN
+      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2_jprd) THEN
 
         ! New file format
 
-        IF ( ABS(zcad4(2)) < 1.e-6_jprb )                   geo%gridtype = 'mercator'
-        IF ( zcad4(2) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%gridtype = 'lambert'
-        IF ( ABS(zcad4(2)-1._jprb) < 1.e-6_jprb )           geo%gridtype = 'polar_stereographic'
-        IF ( ABS(zcad4(1)+2._jprb) < 1.e-6_jprb)            geo%gridtype = 'rotated_mercator'
+        IF ( ABS(zcad4(2)) < 1.e-6_jprd )                   geo%gridtype = 'mercator'
+        IF ( zcad4(2) > 0._jprd .AND.  zcad4(2) < 1._jprd ) geo%gridtype = 'lambert'
+        IF ( ABS(zcad4(2)-1._jprd) < 1.e-6_jprd )           geo%gridtype = 'polar_stereographic'
+        IF ( ABS(zcad4(1)+2._jprd) < 1.e-6_jprd)            geo%gridtype = 'rotated_mercator'
 
         geo%projlon  = zcad4(03) / radi
         geo%projlat  = zcad4(04) / radi

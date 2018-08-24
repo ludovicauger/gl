@@ -322,8 +322,8 @@ PROGRAM domain_prop
       WRITE(6,*)'Cannot extract this information from this input format:',input_format
       CALL abort
     ENDIF 
-     IF ( ABS(zcad4(15)-zcad4(16)) < 1.e-3_jprb .AND.      &
-             (zcad4(15) > 0.0_jprb .OR. zcad4(16) > 0.0_jprb )) THEN
+     IF ( ABS(zcad4(15)-zcad4(16)) < 1.e-3_jprd .AND.      &
+             (zcad4(15) > 0.0_jprd .OR. zcad4(16) > 0.0_jprd )) THEN
 
         ! Old file format
 
@@ -339,7 +339,7 @@ PROGRAM domain_prop
         glist(nhead)%geo%dlat     = zcad4(15)
         glist(nhead)%geo%dlon     = zcad4(16)
 
-      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2_jprb) THEN
+      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2_jprd) THEN
 
         ! New file format
 
