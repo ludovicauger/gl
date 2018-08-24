@@ -179,7 +179,7 @@ SUBROUTINE fl(fid)
 
   IF ( lgribinfo ) THEN
    DO j = 1,ibuf_size
-    WRITE(6,*)j,'#',sfxname(j),'|',sfxtype(j),'#',idim1(j),idim2(j)
+    WRITE(6,'(I3,5A,2I8)')j,' ',sfxname(j),'|',sfxtype(j),' ',idim1(j),idim2(j)
    ENDDO
   ENDIF
 

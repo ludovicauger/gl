@@ -17,8 +17,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        int_print,missing_data
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
-                              printlev,outkey,rmisval
- USE cadre,     ONLY : use_saved_cadre
+                              printlev,outkey,rmisval,use_saved_cadre
  USE konstants, ONLY : eps 
 
  IMPLICIT NONE

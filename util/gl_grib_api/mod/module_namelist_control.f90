@@ -135,6 +135,8 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
 
  LOGICAL :: modify_lakes = .FALSE.
 
+ LOGICAL :: use_saved_cadre = .FALSE.
+
  LOGICAL :: adjust_sst_under_ice
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
@@ -206,7 +208,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            force,iforce,                           &
            infile,outfile,                         &
            plev,nplev,lfind_plev,                  &
-           modify_lakes,                           &
+           modify_lakes,use_saved_cadre,           &
            merge_ocean_files, merge_ocean_models,  &
            adjust_sst_under_ice,cape_version
  
@@ -327,6 +329,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   lfind_plev = .FALSE.
 
   modify_lakes = .FALSE.
+  use_saved_cadre = .FALSE.
 
   adjust_sst_under_ice = .TRUE.
 

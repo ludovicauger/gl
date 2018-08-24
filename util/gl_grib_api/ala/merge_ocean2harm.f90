@@ -16,8 +16,7 @@ SUBROUTINE MERGE_OCEAN2HARM(outfile)
  USE interpol,         ONLY : missing_data
  USE namelist_control, ONLY : outgeo,readkey,climate_file,&
                               printlev,outkey,merge_ocean_files,&
-                              merge_ocean_models
- USE cadre,            ONLY : use_saved_cadre
+                              merge_ocean_models,use_saved_cadre
  USE konstants,        ONLY : tzero
 
  IMPLICIT NONE

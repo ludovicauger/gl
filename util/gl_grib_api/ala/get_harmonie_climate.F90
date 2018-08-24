@@ -15,11 +15,11 @@ SUBROUTINE get_harmonie_climate( &
  
  USE glkind, ONLY: jpim,jprb
  USE typez
- USE cadre
  USE grib_api_list
  USE spectral,  ONLY : sp_oro,nspec,do_spectral,setup_spectral,&
    & espareord,spg
  USE fa_and_grib
+ USE namelist_control, ONLY : use_saved_cadre
 
  IMPLICIT NONE
 

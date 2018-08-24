@@ -110,6 +110,24 @@ SUBROUTINE get_cadre(geo,key)
         IF ( ABS(zcad4(10)-1._jprb) < 1.e-6_jprb )           geo%gridtype = 'polar_stereographic'
 
 
+      ELSEIF ( ALL(ABS(zcad4(13:16)) < 1.e-3_jprb ) ) THEN
+        ! CY43T2 SURFEX FA file style
+
+        IF ( ABS(zcad4(2)) < 1.e-6_jprb )                   geo%gridtype = 'mercator'
+        IF ( zcad4(2) > 0._jprb .AND.  zcad4(2) < 1._jprb ) geo%gridtype = 'lambert'
+        IF ( ABS(zcad4(2)-1._jprb) < 1.e-6_jprb )           geo%gridtype = 'polar_stereographic'
+        IF ( ABS(zcad4(1)+2._jprb) < 1.e-6_jprb)            geo%gridtype = 'rotated_mercator'
+
+        geo%projlon  = zcad4(03) / radi
+        geo%projlat  = zcad4(04) / radi
+        geo%projlat2 = zcad4(04) / radi
+        geo%lonc     = zcad4(05) / radi
+        geo%latc     = zcad4(06) / radi
+        geo%dlat     = zcad4(07)
+        geo%dlon     = zcad4(08)
+
+        CALL check_geo(geo)
+
       ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2_jprb) THEN
 
         ! New file format

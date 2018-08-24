@@ -15,7 +15,6 @@ MODULE cadre
  SAVE
 
  LOGICAL :: lfainfo         = .FALSE.
- LOGICAL :: use_saved_cadre = .FALSE.
  LOGICAL :: do_clear_cadre  = .TRUE.
  LOGICAL :: lxundef_is_set  = .FALSE.
  LOGICAL :: issurfex        = .FALSE.

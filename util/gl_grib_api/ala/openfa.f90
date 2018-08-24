@@ -7,7 +7,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
  USE glkind, ONLY: jpim,jprb
  USE typez
  USE cadre
- USE namelist_control, ONLY : printlev 
+ USE namelist_control, ONLY : printlev,use_saved_cadre
 
  IMPLICIT NONE
 
