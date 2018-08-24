@@ -10,9 +10,10 @@ SUBROUTINE output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry, grib_api_head
- USE grib_api_list,    ONLY : glist,memid,clear_grib_api_head
+ USE grib_api_list,    ONLY : glist,memid,clear_grib_api_head,grib_api_key, &
+                              lmakemean
  USE namelist_control, ONLY : readkey,output_type,maxfl,maxkey, &
-                              printlev,lwrite_pponly
+                              printlev,lwrite_pponly,rmisval
 
  IMPLICIT NONE
 
@@ -24,10 +25,12 @@ SUBROUTINE output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
 
  ! Local
  INTEGER(KIND=jpim) :: i,j,k,nwrites,nwritee,nwritet
+ REAL(KIND=jprb), POINTER :: fld(:,:,:) => NULL()
  LOGICAL :: append
  CHARACTER(LEN=20) :: txt
 
  TYPE(grib_api_head), POINTER :: mem => NULL()
+ TYPE(grib_api_key), POINTER :: key => NULL()
  ! ----------------------------------------------------------------
 
  append = ( output_type == 'APPEND' )
@@ -71,15 +74,6 @@ SUBROUTINE output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
    mem%key(i)%pos = i
  ENDDO
 
- IF ( printlev > 0 .AND. nwritet > 0 ) THEN
-  WRITE(6,*)'Store data in memory for further processing'
-  DO i=j,k
-   txt = 'STORE '//mem%key(i)%faname//'>'
-   CALL print_grib_api_key(txt,mem%key(i))
-  ENDDO
- ENDIF
-
-
  IF ( append ) THEN
 
    ! In append mode we have to keep track in which
@@ -97,9 +91,25 @@ SUBROUTINE output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
    mem%fl(mem%nl)%ke = k
    mem%fl(mem%nl)%fld(:,:,:) = allfld (:,:,nwrites:nwritee)
    mem%kl(j:k) = mem%nl
+   fld => mem%fl(mem%nl)%fld
  ELSE
    ALLOCATE(mem%fld(mem%geo%nlon,mem%geo%nlat,mem%nkey))
    mem%fld(:,:,j:k) = allfld (:,:,nwrites:nwritee)
+   fld => mem%fld
+ ENDIF
+
+ IF ( printlev > 0 .AND. nwritet > 0 ) THEN
+  WRITE(6,*)'Store data in memory for further processing',rmisval
+  DO i=j,k
+   key => mem%key(i)
+   IF ( lmakemean ) THEN
+    CALL calc_fld_stat(mem%geo%nlon,mem%geo%nlat, &
+              fld(:,:,i),rmisval,.TRUE.,&
+              key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
+   ENDIF
+   txt = 'STORE '//mem%key(i)%faname//'>'
+   CALL print_grib_api_key(txt,key)
+  ENDDO
  ENDIF
  
  ! Store vertical level information

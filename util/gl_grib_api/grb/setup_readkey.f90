@@ -15,7 +15,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
                               lignore_duplicates,outkey,              &
                               nobits_default,input_format,            &
                               mlevlist,maxl,output_format
- USE grib_api_list,    ONLY : glist,soft_check_key,soft_check_key_name
+ USE grib_api_list,    ONLY : glist,soft_check_key,soft_check_key_name, &
+                              lmakemean
  USE fa_and_grib,      ONLY : fill_grib_info,find_fa
  USE grib_api
 
@@ -35,9 +36,12 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
 
  CHARACTER(LEN=30) :: ctmp = ' '
 
- LOGICAL :: use_key
+ LOGICAL :: use_key,llmakemean
 
  ! ----------------------------------------------------------
+
+ llmakemean=lmakemean
+ lmakemean=.FALSE.
 
 ! Clone a GRIB1 message from a suitable example
  CALL grib_new_from_samples(tid,'GRIB1')
@@ -395,6 +399,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  IF (printlev > 0 ) WRITE(6,*)
 
  CALL grib_release(tid)
+
+ lmakemean=llmakemean
 
  RETURN
 

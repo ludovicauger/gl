@@ -47,7 +47,7 @@ SUBROUTINE any2any(infile,outfile)
                               lphys_area,printlev,lpp_2d,               &
                               ldemand_inside,lresample,                 &
                               rmisval,lcheck_misval,modify_lakes,       &
-                              lclear_mem,lpgdfile
+                              lclear_mem,lpgdfile,lbiper
 
  USE output_control, ONLY : setup_output
 
@@ -758,7 +758,7 @@ SUBROUTINE any2any(infile,outfile)
        CALL  output_2_fa(inkey,         &
                          nreadkey,      &
                          outfile,       &
-                         .TRUE.,        &
+                         lbiper,        &
                          allfld,        &
                          outgeo%nlon,outgeo%nlat,fid)
 

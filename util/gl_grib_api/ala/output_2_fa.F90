@@ -39,7 +39,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  LOGICAL :: lmusc = .FALSE.
  LOGICAL :: fix_biper
  ! This kind should be the same as in the lfi libraries
- CHARACTER(LEN=40) :: prefix = ' '
+ CHARACTER(LEN=40) :: prefix = ' ',txt
  CHARACTER(LEN=15) :: cdum
 
  TYPE(trans)   :: t
@@ -136,7 +136,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  CALL makefa(ounit,outfile,nreadkey,outgeo,key,gid)
 
- IF ( lmusc ) THEN
+ IF ( lmusc .OR. lfih%nc ) THEN
       INGRIG = 0
       CALL FAVEUR(IREP,ounit,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
       CALL FAGOTE(IREP,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
@@ -145,6 +145,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  DO j=1,nreadkey
 
     IF ( .NOT. readkey(j)%lwrite ) CYCLE
+    key = readkey(j)
 
     IF ( ( readkey(j)%levtype == 'hybrid' .OR. & 
            readkey(j)%levtype == 'isobaricInhPa' ) &
@@ -209,10 +210,6 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
         CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
               gpout,rmisval,.TRUE.,&
               key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
-         WRITE(6,*)'FIELD:',readkey(j)%faname
-         WRITE(6,*)'MAX',key%fmax
-         WRITE(6,*)'MIN',key%fmin
-         WRITE(6,*)'AVE',key%fmen
        ENDIF
 
        CALL faienc(iret,ounit,TRIM(t%cpar),t%flev,TRIM(t%ctyp),    &
@@ -238,10 +235,6 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
         CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
               gpout,rmisval, &
               key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
-         WRITE(6,*)'FIELD:',readkey(j)%faname
-         WRITE(6,*)'MAX',key%fmax
-         WRITE(6,*)'MIN',key%fmin
-         WRITE(6,*)'AVE',key%fmen
        ENDIF
 
        CALL gps(spfld,nspec,gpout,outgeo%nlon,outgeo%nlat)
@@ -265,7 +258,10 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
     END SELECT
 
-!   IF (printlev > 0 ) WRITE(6,*)'Write: ',readkey(j)%faname
+    IF (printlev > 0 ) THEN
+      txt = 'WRITE '//key%faname//'>'
+      CALL print_grib_api_key(txt,key)
+    ENDIF
 
  ENDDO
 

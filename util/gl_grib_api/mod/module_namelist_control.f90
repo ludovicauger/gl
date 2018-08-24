@@ -75,6 +75,7 @@ MODULE namelist_control
  LOGICAL :: lmisval                        ! Use misval as missing value for basic 
                                            ! xtool operators 
                                            ! (statistics is not calculated in misval points)
+ LOGICAL :: lbiper                         ! perform biperiodization when writing FA files
 
  CHARACTER(LEN=20)  :: force(10) = '#'     ! Forcing mapping
  INTEGER            :: iforce(10) = -1     ! Forcing mapping
@@ -171,7 +172,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            clear_mem_buf,lclear_mem,               &
            skipsurfex,                             &
            linterp_field,                          &
-           lpp_2d,                                 &
+           lpp_2d,lbiper,                          &
            lwrite_pponly,                          &
            lphys_area,                             &
            ldemand_inside,                         &
@@ -267,6 +268,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   lnhdyn         = .FALSE.
   lqgp           = .FALSE.
   lpp_2d         = .FALSE.
+  lbiper         = .TRUE.
   lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
   ldemand_inside = .TRUE.
