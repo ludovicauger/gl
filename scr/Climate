@@ -178,8 +178,6 @@ cat > namgl << EOF
  OUTPUT_FORMAT='memory',
  INFILE='Const.Clim.${MM}'
  READKEY(1:1)%FANAME='SURFGEOPOTENTIEL',
- ISTOP=-$EZONE,
- JSTOP=-$EZONE,
 /
 &naminterp
  OUTPUT_FORMAT='FIXZS',
