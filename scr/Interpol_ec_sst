@@ -45,11 +45,10 @@ for SST_MODEL in $SST_SOURCES ; do
 
    BDTG=$( mandtg $DTG + -$HOFF )
 
-   SST_FILE=$NEMO_DATA_PATH/NS01_SURF_${BDTG}00+000H00M
-
+   SST_FILE=$( Parse_dates.pl $NEMO_DATA_PATH $BDTG )/NS01_SURF_${BDTG}00+000H00M
    ;;
   ROMS)
-   SST_FILE=$ROMS_DATA_PATH/ocean_avg_z.nc
+   SST_FILE=$( Parse_dates.pl $ROMS_DATA_PATH $DTG )/ocean_avg_z.nc
    ;;
   *)
    echo "Cannot handle model $SST_MODEL"

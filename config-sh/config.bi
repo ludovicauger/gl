@@ -16,6 +16,9 @@ export HM_DATA=/nobackup/smhid14/$USER/hm_home/$EXP	          # HM_DATA on main 
 export HM_LIB=$HM_DATA/lib		                  # Directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP
 
+# Remove possible user settings
+unset LD_LIBRARY_PATH
+
 # Load modules needed
 source /usr/share/Modules/init/sh
 module purge
@@ -28,6 +31,7 @@ module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load smhi-modules
 module load ecflow/4.5.0
+module load subversion/1.9.7
 
 # Makeup settings
 export MAKEUP=${MAKEUP-yes}
@@ -168,4 +172,4 @@ fi
 export EC_PROFILE_HEAP=0
 
 # NEMO data path
-export NEMO_DATA_PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/NEMO_KRILL
+export NEMO_DATA_PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/NEMO_KRILL/@YYYY@/@MM@/
