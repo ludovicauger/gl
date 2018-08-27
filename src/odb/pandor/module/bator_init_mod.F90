@@ -1083,6 +1083,11 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilw = 7
         knbw  = maxval(HMTVZA(:)%NbWagon)
         kilsup = maxval(HMTVZA(:)%NbSupp)
+      CASE ('baltrad')
+        knbw   =      3
+        kilw   =     12
+        kilsup =      0
+        kcoobs = 262144
       CASE DEFAULT
         WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))

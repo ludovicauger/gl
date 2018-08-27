@@ -133,7 +133,6 @@ JB_INTERPOL=no                          # Interpolation of structure functions f
 
 # **** Observations ****
 OBDIR=$HM_DATA/observations             # Observation file directory
-RADARDIR=$HM_DATA/radardata             # Radar observation file directory
 SINGLEOBS=no                            # Run single obs experiment with observation created by scr/Create_single_obs (no|yes)
 
 USE_MSG=no                              # Use MSG data for adjustment of inital profiles, EXPERIMENTAL! (no|yes)

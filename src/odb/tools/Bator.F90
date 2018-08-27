@@ -51,6 +51,7 @@ USE MPL_MODULE
 USE ODB_MODULE
 USE BUFR_MODULE
 USE BATOR_DATETIME_MOD, ONLY : TDate, NewDate, PrintDate
+USE BATOR_DECODHDF5_BALT
 
 IMPLICIT NONE
 
@@ -262,7 +263,9 @@ IMPLICIT NONE
      CALL Bator_LecGrib0(numfic)
    CASE('NETCDF')
      if (INbTypeNetcdf > 0) CALL PrefetchNetcdf(numfic)
-   CASE('HDF5')
+   CASE('HDF5BALT') 
+     CALL bator_lechdf50(numfic)
+  CASE('HDF5')
      if (INbTypeHdf5 > 0) CALL PrefetchHdf5(numfic)
    CASE DEFAULT
      WRITE (cl_error,FMT='("** ERROR - BATOR : ",A,".",A," has unknown type.")') TRIM(TREF_FICOBS(numfic)%format),&
@@ -336,6 +339,9 @@ IMPLICIT NONE
        WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
        CALL ExpandNetcdfFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
      ENDIF
+   CASE('HDF5BALT') 
+     WRITE(batout,'(/,"*** INFO - BATOR : reading baltrad data from ",A/)') nomfic     
+     CALL bator_lechdf5(numfic,jobs,jw)
    CASE('HDF5')
      IF (TREF_FICOBS(numfic)%Valide) THEN
        WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic

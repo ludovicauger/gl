@@ -822,17 +822,13 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
             fi
             echo "Checking for $H5VR" 
             if [ -e "$H5V" ]; then 
-              echo "radarv    ${R}vr    HDF5     radarv    ">>batormap
-              echo "EOIN: NEEDS TO BE TESTED ... EXITING"
-              exit 1
+              echo "radarv   ${R}vr   HDF5BALT     baltrad         ">>batormap
               cat batormap 
               ln -sf "$H5V" ./HDF5."${R}"vr
             fi 
             echo "Checking for $H5R" 
             if [ -e "$H5R" ]; then 
-              echo "radarv    ${R}zh    HDF5     radarv    ">>batormap
-              echo "EOIN: NEEDS TO BE TESTED ... EXITING"
-              exit 1
+              echo "radarv   ${R}zh   HDF5BALT     baltrad         ">>batormap
               cat batormap 
               ln -sf "$H5R" ./HDF5."${R}"zh
             fi 

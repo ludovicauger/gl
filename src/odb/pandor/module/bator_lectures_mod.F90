@@ -11,6 +11,9 @@ USE BATOR_SAISIES_MOD
 USE NETCDF
 USE BATOR_DATETIME_MOD
 
+USE HDF5
+USE BATOR_DECODHDF5_BALT
+
 IMPLICIT NONE
 
 !=============================================================
@@ -503,6 +506,123 @@ RETURN
 601 format(/,'fichier grib ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
 
 END SUBROUTINE bator_lecgrib0
+
+!===============================================================================
+SUBROUTINE bator_lechdf5(kfic,kobs,kw)
+
+!-------------------------------------------------------------
+!  M. Ridal    03/2012
+!          
+!-------------------------------------------------------------
+
+  INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
+  INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+  INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
+  CHARACTER(len=13)                 :: nomfic
+  REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF5',0,ZHOOK_HANDLE)
+ 
+! Decode HDF5 files
+!---------------------
+  WRITE(nomfic,'(''HDF5.'',a8)') TREF_FICOBS(kfic)%nomfic
+  write(batout, *) 'nomfic = ', nomfic,kobs,kw
+
+  SELECT CASE (TREF_FICOBS(kfic)%type)
+    CASE ('baltrad')
+      CALL bator_lhdf5_radar(trim(nomfic),kobs,kw,kfic)
+    CASE DEFAULT
+      WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
+      STOP 1
+  END SELECT
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF5',1,ZHOOK_HANDLE)
+  RETURN
+
+! formats
+!---------------------------------
+701 format(/,'ERR : type bufr inconnu   cf refdata : ',a8,/)
+
+END SUBROUTINE bator_lechdf5
+
+!===============================================================================
+SUBROUTINE bator_lechdf50(kfic)
+
+!-------------------------------------------------------------
+!  M. Ridal       03/2012
+!  Objet : lecture preliminaire 
+!-------------------------------------------------------------
+
+  INTEGER(KIND=JPIM), INTENT(IN) :: kfic
+  INTEGER(KIND=JPIM)             :: tmpxsize, tmpysize
+  INTEGER(KIND=JPIM)             :: datasets,qualitysets, elevnumber
+  INTEGER(KIND=JPIM)             :: tmpxsize_fin, tmpysize_fin
+  CHARACTER(LEN=13)              :: nomfic  
+  character(len=16)              :: elevnamewhere
+  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+
+  IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF50',0,ZHOOK_HANDLE)
+
+  IF (TREF_FICOBS(kfic)%nbwag < 0) THEN
+    WRITE(BATOUT,701) TREF_FICOBS(kfic)%type
+    STOP 1
+  ENDIF
+  SELECT CASE (TREF_FICOBS(kfic)%type)
+  CASE ('baltrad')
+     WRITE(nomfic,'(''HDF5.'',a8)') TREF_FICOBS(kfic)%nomfic
+
+     datasets     = 0
+     qualitysets  = 0
+     tmpxsize_fin = 0
+     tmpysize_fin = 0
+     tmpxsize     = 0
+     tmpysize     = 0
+
+     ! Get information about number of elevations in the file
+     call read_hdf5_elevationinfo(trim(nomfic),"/",datasets,qualitysets)
+
+! MDA added this in an effort to fix the problem with polish radar data! tmp fix
+!     if (datasets .ge. 10) then
+!      datasets=9
+!     end if     
+     
+     ! Get the largest number of bins and rays
+     do elevnumber=1,datasets
+        if(elevnumber .lt. 10) then
+           write(elevnamewhere,1114) elevnumber
+        else
+           write(elevnamewhere,1124) elevnumber
+        end if
+        
+        call read_hdf5_attribute_int(trim(nomfic),elevnamewhere,"nbins", 1, tmpxsize)
+        call read_hdf5_attribute_int(trim(nomfic),elevnamewhere,"nrays", 1, tmpysize)
+        
+        if(tmpxsize > tmpxsize_fin) tmpxsize_fin=tmpxsize
+        if(tmpysize > tmpysize_fin) tmpysize_fin=tmpysize
+     enddo
+!     TREF_FICOBS(kfic)%ilwag = datasets
+  END SELECT
+
+  TREF_FICOBS(kfic)%coobs = tmpxsize_fin*tmpysize_fin
+  TREF_FICOBS(kfic)%nbobs = tmpxsize_fin*tmpysize_fin
+  TREF_FICOBS(kfic)%nbsubset = datasets
+  TREF_FICOBS(kfic)%nbwag = tmpxsize_fin*tmpysize_fin*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
+
+  WRITE(BATOUT,601) nomfic,tmpxsize_fin*tmpysize_fin,TREF_FICOBS(kfic)%nbwag
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LECHDF50',1,ZHOOK_HANDLE)
+RETURN
+
+!  formats
+!---------------------------------
+601 format(/,'fichier hdf5 ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
+701 format(/,'ERR : type hdf5 inconnu   cf refdata : ',a8,/)
+1114 format('dataset',i1.0,'/where')
+1124 format('dataset',i2.0,'/where')
+
+END SUBROUTINE bator_lechdf50
+
+!===============================================================================
 
 SUBROUTINE bator_leclndiap
 

@@ -18,7 +18,9 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-RADARDIR=$( Parse_dates.pl ${RADARDIR:-$OBDIR} $DTG )
+OBDIR=$( Parse_dates.pl $OBDIR $DTG )
+
+RADARDIR=${RADARDIR:-$OBDIR}
 RADARTMP=$WRK/radardata
 RecreateDir $RADARTMP
 
@@ -45,7 +47,7 @@ for FORMAT in OPHDF5 ; do
       cd $WRK
 
       # Copy the thinned files to the workdirectory
-      for COUNTRY in FI DK NO SE ; do
+      for COUNTRY in FI DK NO SE EE ; do
         case $COUNTRY in
           BE)
             HDFID=(bejab bewid bezav)
@@ -120,7 +122,7 @@ for FORMAT in OPHDF5 ; do
         NUMRAD=${#HDFID[@]}
 
         while [ ${INCRAD} -lt ${NUMRAD} ] ; do
-          INFILE=$RADARDIR/r${HDFID[${INCRAD}]}_qcvol_${DATE}T${HH}0000Z_*.h5
+          INFILE=$RADARDIR/r${HDFID[${INCRAD}]}_qcvol*_${DATE}T${HH}0000Z_*.h5
           OUTFILE=$RADARTMP/${WMOID[${INCRAD}]}_zh.h5
           if [ -f $INFILE ] ; then
                cp $INFILE $OUTFILE

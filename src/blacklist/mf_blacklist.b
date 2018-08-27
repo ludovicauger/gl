@@ -1211,6 +1211,8 @@ if (OBSTYP = radar)  then
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
+
+       if (elevation < 1) then  fail(EXPERIMENTAL); endif;
     endif;
 
  ! remove humitity from radar
@@ -1227,6 +1229,8 @@ if (OBSTYP = radar)  then
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
+
+       if (elevation < 1) then  fail(EXPERIMENTAL); endif;
     endif;
 
  ! remove bad stations for doppler wind
@@ -1244,7 +1248,10 @@ if (OBSTYP = radar)  then
       if (statid ='   07606') and (elevation < 1.2) then  fail(CONSTANT); endif; ! Momuy
 !      if (statid ='   07471') then fail(CONSTANT); endif;
 !      if (statid ='   07572') then  fail(CONSTANT); endif;
-    endif;
+
+      ! All winds are in passive mode!
+      fail(EXPERIMENTAL);
+     endif;
 
 !  if ( NANDAT = 20071207 and NANTIM = 210000  )  then
 !   if ( VARIAB = rad_wind ) then
