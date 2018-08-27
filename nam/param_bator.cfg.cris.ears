@@ -1,4 +1,4 @@
-#1
+#1 NOAA 20
 BUFR cris
 73 1 0 19
 codage       1    1007
@@ -74,7 +74,7 @@ codage      70    8023
 codage      71   14043
 codage      72    8023
 codage      73   14043
-control    1     331  nb de canaux
+control    1     431  nb de canaux
 values     1  001007  Satellite identifier
 values    57  031002  Extended delayed descriptor replication factor
 values    21  005041  Scan line number
@@ -96,11 +96,11 @@ values    58  005042  Channel number
 values    59  014044  Channel radiance
 /BUFR cris
 
-#2
+#2 NPP
 BUFR cris
 1 1 0 19
 codage     1  310060
-control    1     331  nb de canaux
+control    1     399  nb de canaux
 values     1  001007  Satellite identifier
 values    57  031002  Extended delayed descriptor replication factor
 values    21  005041  Scan line number
