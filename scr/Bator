@@ -735,6 +735,8 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         # ATMS
         if [ $ATMS_OBS -eq 1 ]; then
           echo "atms     atms     BUFR     atms     ">>batormap
+          ln -s "${HM_LIB}"/nam/mask.atms .
+          cp "${HM_LIB}"/nam/param_bator.cfg.atms."${ATMS_SOURCE}" ./param.cfg
           if [ "$ATMS_SOURCE" = mars ] ; then
             ln -sf $WRK/splitObs/atms ./BUFR.atms
           else
