@@ -158,7 +158,7 @@ $obsmon_job{'ZMPPGL'}        = 'export MPPGL="mpirun -n 1' ;
                 'Bator_sevb','Bator_amsua','Bator_amsub',
                 'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
                 'Bator_atms','Bator_iasi','Bator_paob',
-                'Bator_ascat','Bator_radar','Bator_gpsro',
+                'Bator_scatt','Bator_radar','Bator_gpsro',
                 'Blend','Archive_mars','OI_main','Addsurf','Interpol_ec_sst',
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
@@ -242,7 +242,7 @@ for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
             'Bator_sevb','Bator_amsua','Bator_amsub',
             'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
             'Bator_atms','Bator_iasi','Bator_paob',
-            'Bator_ascat','Bator_radar','Bator_gpsro' ){
+            'Bator_scatt','Bator_radar','Bator_gpsro' ){
     $job_list{$task}{'ZNPOOLS'}          = 'export NPOOLS=1' ;
     $job_list{$task}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
 }

@@ -27,8 +27,8 @@
                       edit ARGS 1 1 VAR sevb
                    endif
                    if (( $ENV{SCATT_OBS} == 1))
-                   task Bator_ascat
-                      edit ARGS 1 1 VAR ascat
+                   task Bator_scatt
+                      edit ARGS 1 1 VAR scatt
                    endif
                    if (( $ENV{ATMS_OBS} == 1))
                    task Bator_atms

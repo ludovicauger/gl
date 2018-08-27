@@ -120,7 +120,7 @@ $par_job{ZENV9}           = 'export MPI_BUFS_PER_PROC=$((1024*4))' ;
                 'Bator_sevb','Bator_amsua','Bator_amsub',
                 'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
                 'Bator_atms','Bator_iasi','Bator_paob',
-                'Bator_ascat','Bator_radar','Bator_gpsro',
+                'Bator_scatt','Bator_radar','Bator_gpsro',
                 'Blend','Archive_mars','OI_main','Addsurf',
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
@@ -154,7 +154,7 @@ for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
             'Bator_sevb','Bator_amsua','Bator_amsub',
             'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
             'Bator_atms','Bator_iasi','Bator_paob',
-            'Bator_ascat','Bator_radar','Bator_gpsro' ){
+            'Bator_scatt','Bator_radar','Bator_gpsro' ){
     $job_list{$task}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
 }
 $job_list{'Canari'}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$npools_canari ;

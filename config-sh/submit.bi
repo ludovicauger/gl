@@ -147,7 +147,7 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
                 'Bator_sevb','Bator_amsua','Bator_amsub',
                 'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
                 'Bator_atms','Bator_iasi','Bator_paob',
-                'Bator_ascat','Bator_radar','Bator_gpsro',
+                'Bator_scatt','Bator_radar','Bator_gpsro',
                 'fph2l','fpl2h_fg','fpl2h_an','obsmon_stat_sfc','obsmon_stat_ecma','obsmon_stat_ccma');
 
 
@@ -234,7 +234,7 @@ for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
             'Bator_sevb','Bator_amsua','Bator_amsub',
             'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
             'Bator_atms','Bator_iasi','Bator_paob',
-            'Bator_ascat','Bator_radar','Bator_gpsro' ){
+            'Bator_scatt','Bator_radar','Bator_gpsro' ){
     $job_list{$task}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
     $job_list{$task}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
     $job_list{$task}{'NODES'}            = $submit_type.'  -N 6';

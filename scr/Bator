@@ -681,7 +681,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
           fi
           cat "${HM_LIB}"/nam/param_bator.cfg.sev.${SEV_SOURCE} >> ./param.cfg
         fi
-      elif [ "$base" = ascat ] ; then
+      elif [ "$base" = scatt ] ; then
         # Scatterometer
         if [ "$SCATT_OBS" -eq 1 ]; then
           echo "ascat    ascat    BUFR     ascat    ">>batormap

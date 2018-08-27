@@ -525,7 +525,7 @@ export SEVIRI_OBS=0            # Seviri radiances
 
 export SCATT_OBS=0             # Scatterometer data not defined everywhere
 export SCATT_SOURCE=ears       # ears: EUMETCast
-[[ ( $SCATT_OBS -eq 1 ) ]] && types_BASE="$types_BASE ascat"
+[[ ( $SCATT_OBS -eq 1 ) ]] && types_BASE="$types_BASE scatt"
 
 export ATMS_OBS=0              # ATMS
 export ATMS_SOURCE=mars        # ears:EUMETCast|mars:MARS

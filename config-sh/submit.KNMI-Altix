@@ -37,7 +37,7 @@ sub get_job
                    'Bator_sevb','Bator_amsua','Bator_amsub',
                    'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
                    'Bator_atms','Bator_iasi','Bator_paob',
-                   'Bator_ascat','Bator_radar','Bator_gpsro','Canari');
+                   'Bator_scatt','Bator_radar','Bator_gpsro','Canari');
 
    # Parallell jobs
    @par_list    = ('Dfi','Forecast');
@@ -50,7 +50,7 @@ for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
             'Bator_sevb','Bator_amsua','Bator_amsub',
             'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
             'Bator_atms','Bator_iasi','Bator_paob',
-            'Bator_ascat','Bator_radar','Bator_gpsro' ){
+            'Bator_scatt','Bator_radar','Bator_gpsro' ){
     $job_list{$task}{'ZNPOOLS'} = 'export NPOOLS=1' ;
 }
 $job_list{'Canari'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
