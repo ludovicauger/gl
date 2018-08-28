@@ -33,14 +33,19 @@ export HARMONIE_CONFIG=redhat7.gfortran-dev.openmpi
 CMPVER=`gfortran --version | head -1 | awk '{print $4}'`
 echo "Compiler version:"
 echo "     gfortran ${CMPVER}"
+
 #Set up module environment for sh
 . /usr/share/Modules/init/sh
 
-#Remove any module already loaded by the user
-module purge
+#Remove default modules
+module unload cdo/gnu
+module unload codes_ui
+module unload ecmwf
+module unload epygram
+module unload metscr
+module unload pygrib
 
-# Load OpenMPI module
-
+# Load required modules
 module load openmpi/gnu-${CMPVER}/3.1.1
 module load eccodes/gnu-${CMPVER}/2.8.2
 module load netcdf/gnu-${CMPVER}/4.1.2
@@ -66,7 +71,6 @@ export HDF5=/opt/metapp/hdf5/1.10.2/gnu/${CMPVER}
 
 # Climate data location
 export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH
-
 HM_CLDATA=/data/nwp/harmonie_climate
 E923_DATA_PATH=$HM_CLDATA/E923_DATA
 PGD_DATA_PATH=$HM_CLDATA/PGD

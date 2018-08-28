@@ -30,13 +30,22 @@ export ECFLOWUI=${ECFLOWUI-ecflowview}
 # Configuration identifier for makeup and gl_grib_api config files
 export HARMONIE_CONFIG=redhat7.gfortran.openmpi
 
+CMPVER=`gfortran --version | head -1 | awk '{print $4}'`
+echo "Compiler version:"
+echo "     gfortran ${CMPVER}"
+
 #Set up module environment for sh
 . /usr/share/Modules/init/sh
 
-#Remove any module already loaded by the user
-module purge
+#Remove default modules
+module unload cdo/gnu
+module unload codes_ui
+module unload ecmwf
+module unload epygram
+module unload metscr
+module unload pygrib
 
-# Load OpenMPI module
+# Load required modules
 module load mpi/openmpi-x86_64
 module load eccodes/gnu-4.8.5/2.8.2
 

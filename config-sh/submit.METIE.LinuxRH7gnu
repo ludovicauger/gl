@@ -74,6 +74,7 @@ sub get_job
    $job_list{'Makeup'}{'ZNPROC'}   = 'export NPROC=16';
 
    $job_list{'Climate'}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=1' ;
+
    for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
                'Bator_sevb','Bator_amsua','Bator_amsub',
                'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
@@ -89,6 +90,17 @@ sub get_job
      $job_list{$task}{'ZNPROCX'} = 'export NPROCX=1' ;
      $job_list{$task}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
    } 
+
+   for $task ('makeodb2_amsua','makeodb2_amsub','makeodb2_conv',
+              'makeodb2_amv','makeodb2_sev',
+              'makeodb2_iasi','makeodb2_limb','makeodb2_paob',
+              'makeodb2_hirs','makeodb2_atms','makeodb2_cris',
+              'makeodb2_radar','makeodb2_scatt','makeodb2_conv_sfc') {
+    $job_list{$task}{'ZZMODULE_LOAD'} = 'module load odb_api/gnu/0.17.4 ';
+    $job_list{$task}{'ZZMODULE_KKKK'} = 'module list ';
+    $job_list{$task}{'ZZMODULE_MMMM'} = 'module list ';
+    $job_list{$task}{'ZZTESTECHO'} = 'echo EOINEOIN';
+   }
 
    $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
    $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
