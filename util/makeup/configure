@@ -194,6 +194,8 @@ else
 fi
 
 if [[ $grib_api -eq 1 ]] ; then
+  echo "Building with internal grib_api is disabled, please check your settings"
+  exit 1
   # GRIB_API specifix
   found=1
   echo "X$extincdirs" | fgrep GRIB_API_INCLUDE >/dev/null 2>&1 || found=0
@@ -218,6 +220,8 @@ if [[ $grib_api -eq 1 ]] ; then
 fi
 
 if [[ $netcdf -eq 1 ]] ; then
+  echo "Building with internal netcdf is disabled, please check your settings"
+  exit 1
   # NETCDF specifix
   found=1
   echo "X$extincdirs" | fgrep NETCDF_INCLUDE >/dev/null 2>&1 || found=0

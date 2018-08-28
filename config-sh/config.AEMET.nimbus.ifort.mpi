@@ -95,7 +95,6 @@ module load intel
 # GRIB API is build
 module load emos
 module load grib_api
-#export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 
 # NETCDF
 module load netcdf

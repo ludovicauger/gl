@@ -22,7 +22,6 @@ export MAKEUP=yes
 export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no 
 export MAKEUP_BUILD_DIR=$HM_LIB
-export MAKEUP_BUILD_GRIB_API_FLAG="" # Use system library
 
 export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}

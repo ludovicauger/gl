@@ -20,7 +20,6 @@ export HM_LIB=$HM_DATA/lib
 export MAKEUP=yes
 export MAKE_OWN_PRECOMPILED=no
 export MAKEUP_BUILD_DIR=$HM_LIB
-export MAKEUP_BUILD_GRIB_API_FLAG="-A"
 
 # Configuration identifier for makeup and gl_grib_api config files
 export HARMONIE_CONFIG=redhat70.gfortran482.nompi

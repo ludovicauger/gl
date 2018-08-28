@@ -11,13 +11,18 @@
 ROOTDIR=$HM_LIB export ROOTDIR
 MAKEUP_BUILD_DIR=${MAKEUP_BUILD_DIR-$ROOTDIR/$HARMONIE_CONFIG}
 
+if [ ! -z $MAKEUP_BUILD_GRIB_API_FLAG ] ; then
+ [[ $MAKEUP_BUILD_GRIB_API_FLAG == "" ]] || \
+ { echo "Building with internal grib_api is disabled" ; exit 1 ; }
+fi
+
 
 #
 # Configure and make the executables
 #
 cd $MAKEUP_BUILD_DIR/src || exit
 if [ -f $HM_DATA/.makeup_changes -o -f .makeup_not_complete ]; then
-  ../util/makeup/configure -c $MAKEUP_BUILD_GRIB_API_FLAG -d config.$HARMONIE_CONFIG $SUBSHELL || exit 1 
+  ../util/makeup/configure -c -d config.$HARMONIE_CONFIG $SUBSHELL || exit 1 
 else
   echo "Configuration is skipped since there are no source code updates and previous make succeeded."
 fi

@@ -118,7 +118,6 @@ SCILIB= # /usr/lib/libveclib.a  # libs with BLAS/EISPACK, white space separated
 
 export AUXLIBS=/devhome/aldtst/dev/auxlibs/intel/lib
 export GRIB_DEFINITION_PATH=/devhome/aldtst/dev/grib_api/intel/share/grib_api/definitions
-export MAKEUP_BUILD_GRIB_API_FLAG="-G -E sources.crayxt -B -A"
 
 # DMICRAYLIB
 

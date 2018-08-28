@@ -72,7 +72,6 @@ hm_CMODS=$home/hm_common_mods	# user modifications to all experiments, in FPFS
 # built on top of PRECOMPILED's compiled binaries.
 export MAKEUP=${MAKEUP-yes}
 export MAKEUP_BUILD_DIR=$HM_LIB         # Directory for Makeup compilation
-export MAKEUP_BUILD_GRIB_API_FLAG=""
 export PRECOMPILED=""
 export MAKE_OWN_PRECOMPILED=no
 

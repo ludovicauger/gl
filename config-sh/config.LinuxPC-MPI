@@ -22,7 +22,6 @@ export MAKEUP=yes
 export MAKE_OWN_PRECOMPILED=no
 
 # Path to auxiliry libraries, GRIB/BUFR/dummies
-export MAKEUP_BUILD_GRIB_API_FLAG= # -A # Use system library
 export GRIB_API=/usr # $HM_LIB/util/grib_api
 export GRIB_TEMPLATES_PATH=$GRIB_API/share/grib_api/samples
 export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples

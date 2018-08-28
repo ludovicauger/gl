@@ -41,7 +41,6 @@ export MAKEUP=${MAKEUP-yes}
 # Derived environment variables depending on build options
 if [ "$MAKEUP" = "yes" ]; then
   export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
-  export MAKEUP_BUILD_GRIB_API_FLAG="-A"
   #export PRECOMPILED="not_used"
   #export MAKE_OWN_PRECOMPILED=no
   # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
