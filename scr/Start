@@ -105,23 +105,6 @@ fi  # end if-test on CLEAN
 # SMS/ecFlow runs in HM_DATA
 cd $HM_DATA
 
-# Check that another mSMS scheduler is not already running for this EXP
-if [ -s mSMS.pid ]; then
-  pid=`head -1 mSMS.pid`
-  psu=`ps -fu $USER | grep mSMS | grep " $pid "`
-  if [ "$psu" = "" -a "$QSUB" != yes ]; then
-    echo "Removing $HM_DATA/mSMS.pid as process $pid is no longer running."
-    rm mSMS.pid
-    rm -f .webserver
-    sleep 1
-  else
-    echo "Another mSMS scheduler with pid $pid is already running for this experiment."
-    echo "$psu"
-    echo "To connect the monitor (mXCdp) to the running scheduler, type: 'Harmonie mon'."
-    exit 1
-  fi
-fi
-
 # StartDate etc: in the environment for the .tdf -> .def preprocessor
 . $HM_WD/progress.log
 					export DTGBEG
@@ -230,6 +213,6 @@ elif [ "$SCHEDULER" = "MSMS" ]; then
    true
   fi
 else
-  echo "Unkown scheduler:$SCHEDULER"
+  echo "Unknown scheduler:$SCHEDULER"
   exit 1 
 fi

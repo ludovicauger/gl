@@ -351,11 +351,9 @@ sub Prod{
 # -c:	use the environment from $HM_DATA/_mSMS_env
 #	(this file was written by an earlier execution of Prod)
 # -db:	debug: just print the command to be executed, but do not submit it
-# -f:	force execution even if another run is seemingly active
 
    my $continue; 	# read and/or write a continuation schedule
    my $debug; 		# print the command to be executed, do not submit it
-   my $force; 		# force execution even if locks seem to exist
 # list of environment variables likely to be transfered from the schedule
    my @env = ( qw/ DEBUG DTG DTGEND LL PLAYFILE PROD DTGPP / );
 
@@ -377,7 +375,6 @@ sub Prod{
       last if /^-$/;
       $continue = 1 if /^c$/;
       $debug = 1 if /^db$/;
-      $force = 1 if /^f$/;
    }
    my $schedule = shift || "schedule";
    my $check_q  = shift || "check_q";
@@ -388,23 +385,7 @@ sub Prod{
       eval `cat $check_q`;	# cannot use 'do' to allow exchange of lexicals
       die "$check_q failed: $@" if $@;
    }
-# check no other mini-SMS active by the file $HM_DATA/mSMS.pid
-   chdir $HM_DATA or die "could not chdir to $HM_DATA";
-   if ( ! $force && -r "mSMS.pid" ) {
-      print STDERR "file mSMS.pid exists\n",
-                   "\tProd assumes there is a $PLAYFILE active\n",
-                   "\tremove $HM_DATA/mSMS.pid if you want to start anyhow\n";
-      exit;
-   }
 
-# inspect there is no PLAYFILE run active
-# this is done by checking the last-modify time of all .check files
-#   if ( ! $force && time - (stat( "$PLAYFILE.check" ))[9] < 300 ) {
-#      print STDERR "file $PLAYFILE.check has recently been modified\n",
-#                   "\tProd assumes there is a $PLAYFILE run active\n",
-#                   "\tremove $HM_DATA/$PLAYFILE.check if you want to start anyhow\n";
-#      exit;
-#   }
 # continuation? let the continuation file define the environment
    if ( $continue ) {
       if ( $ENV{SCHEDULER} ne "ECFLOW" and -s $cont_file ) {

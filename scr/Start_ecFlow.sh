@@ -8,15 +8,11 @@ if [ ! -s $ENV_SYSTEM ]; then
 fi
 . $ENV_SYSTEM
 
-## Start server and determine ECF_HOST and ECF_PORT
+## Start server and check ECF_HOST and ECF_PORT have been set
  
-usernumber=`id -u`
 username=`id -nu`
-
-## Default ECF_HOST and ECF_PORT
-
-export ECF_PORT=${ECF_PORT:-$((1500+usernumber))}
-export ECF_HOST=${ECF_HOST:-$(hostname)}
+ECF_PORT=${ECF_PORT?"FATAL ERROR: variable ECF_PORT must be set at this point, but it isn't"}
+ECF_HOST=${ECF_HOST?"FATAL ERROR: variable ECF_HOST must be set at this point, but it isn't"}
 
 ## Checking if the server is running if not start it 
 ecflow_client --port $ECF_PORT --host $ECF_HOST --ping  || \
@@ -24,7 +20,7 @@ ecflow_client --port $ECF_PORT --host $ECF_HOST --ping  || \
  
 ## The default values are recovered from ecflow_start.sh 
 
-cd $HM_DATA 
+cd $HM_DATA
 echo "ecflow_client --port "$ECF_PORT" --host "$ECF_HOST" --begin" $EXP
 
 ## Delete suite before we launch it
