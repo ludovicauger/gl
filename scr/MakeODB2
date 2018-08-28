@@ -5,8 +5,7 @@
 #
 
 . header.sh
-#
-set -x
+
 #
 # $1: ANTYPE
 # $2: DBTYPE
@@ -50,9 +49,11 @@ then
   ODBPREFIX=MFB
 fi
 
+which odb_migrator || exit 1
+
 ln -s ../odb${DIRSUFFIX} .
 cd odb${DIRSUFFIX}/${DBTYPE}.${OBTYPE}/
-$HM_LIB/src/odb/scripts/dcagen
+${HM_LIB}/src/odb/scripts/dcagen
 cd ../..
 odb_migrator odb${DIRSUFFIX}/${DBTYPE}.${OBTYPE} "${HM_LIB}"/nam/${OBSQL}.sql ${ODBPREFIX}_${EXPVER}_${STREAM}_${OBTYPE}_${YMD}_${HH}.odb 2>&1
 mv -f ${ODBPREFIX}_${EXPVER}_${STREAM}_${OBTYPE}_${YMD}_${HH}.odb $ARCHIVE/.
