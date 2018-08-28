@@ -37,6 +37,7 @@ REAL (KIND=JPRB)   , INTENT (IN)   ,  OPTIONAL :: PTDEC       ! Time increment r
 ! ------------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
+#include "faddate.h"
 
 ! ------------------------------------------------------------------------------
 
@@ -77,7 +78,7 @@ IF (LLSDAT) THEN
   ZTIME = REAL (NSTEP, JPRB) * ZTSTEP + ZTIME - ZTDEC
 
   IF (ZTDEC /= 0._JPRB) THEN
-    CALL DDATE (YLHDRS%IDATEF, ZTDEC)
+    CALL FADDATE (YLHDRS%IDATEF, ZTDEC)
   ENDIF
   
   SELECT CASE (YDIOS%MODELPAR%NTIMEFMT)
@@ -108,60 +109,5 @@ IF (PRESENT (YDHDRA)) YDHDRA = YLHDRS
 ! ------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR1_INIT',1,ZHOOK_HANDLE)
-
-CONTAINS
-
-SUBROUTINE DDATE (KDATE, PDIFF)
-
-USE FA_MOD, ONLY : JD_YEA, JD_MON, JD_DAY, JD_HOU, JD_MIN,&
-                 & JD_THO, JD_CU1, JD_CU2, JD_SEM, JD_SET,&
-                 & JD_CE1, JD_CE2
-
-USE YOMLUN, ONLY : NULOUT
-
-INTEGER (KIND=JPIM), INTENT (INOUT) :: KDATE (22)
-REAL (KIND=JPRB),    INTENT (IN)    :: PDIFF
-
-#include "updcal.intfb.h"
-
-INTEGER (KIND=JPIM) :: IDAY, ILMO (12), JDATE (22)
-
-REAL (KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR1_INIT:DDATE',0,ZHOOK_HANDLE)
-
-IF (LARPEGEF) THEN
-
-  KDATE (JD_SEM) = KDATE (JD_SEM) + INT (PDIFF)
-
-  KDATE (JD_MIN) = (60 * KDATE (JD_MIN) + INT (PDIFF)) / 60
-
-  KDATE (JD_HOU) = (60 * KDATE (JD_HOU) + KDATE (JD_MIN)) / 60
-  KDATE (JD_MIN) = MODULO (KDATE (JD_MIN), 60)
-
-  IDAY = KDATE (JD_HOU) / 24
-  KDATE (JD_HOU) = MODULO (KDATE (JD_HOU), 24)
-
-  CALL UPDCAL (KDATE (JD_DAY), KDATE (JD_MON), KDATE (JD_YEA), IDAY,&
-             & JDATE (JD_DAY), JDATE (JD_MON), JDATE (JD_YEA), ILMO,&
-             & NULOUT)
-
-  KDATE (JD_DAY) = JDATE (JD_DAY)
-  KDATE (JD_MON) = JDATE (JD_MON)
-  KDATE (JD_YEA) = JDATE (JD_YEA)
-
-  KDATE (JD_THO) = (3600 * KDATE (JD_THO) - INT (PDIFF)) / 3600
-  KDATE (JD_CU1) = MAX (0, (3600 * KDATE (JD_CU1) - INT (PDIFF)) / 3600)
-  KDATE (JD_CU2) = MAX (0, (3600 * KDATE (JD_CU2) - INT (PDIFF)) / 3600)
-
-  KDATE (JD_SET) = KDATE (JD_SET) - INT (PDIFF)
-  KDATE (JD_CE1) = MAX (0, KDATE (JD_CE1) - INT (PDIFF))
-  KDATE (JD_CE2) = MAX (0, KDATE (JD_CE2) - INT (PDIFF))
-
-ENDIF
-
-IF (LHOOK) CALL DR_HOOK ('IO_SERV_HDR1_INIT:DDATE',1,ZHOOK_HANDLE)
-
-END SUBROUTINE DDATE
 
 END SUBROUTINE IO_SERV_HDR1_INIT

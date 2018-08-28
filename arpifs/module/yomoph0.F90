@@ -71,6 +71,7 @@ SAVE
 ! CFPATH   : directory name (ending with a '/') of time-dependent output files
 ! NCADFORM:format of *FA* frames in new limited area files
 !          0=old format, 1=new format
+! LBCRESTART: True when reading LBC files on restart
 
 CHARACTER(LEN=210) :: CFNSH
 CHARACTER(LEN=210) :: CFNGG
@@ -117,6 +118,8 @@ CHARACTER(LEN=256) :: CFNCLIMIN
 CHARACTER(LEN=256) :: CFNCLIMOUT
 CHARACTER(LEN=8) :: CCLIMINC
 CHARACTER(LEN=8)   :: CFPEXTSFX
+
+LOGICAL :: LBCRESTART = .FALSE.
 
 LOGICAL :: LINC
 INTEGER(KIND=JPIM) :: NTIMEFMT = 0

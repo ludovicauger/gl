@@ -1,4 +1,4 @@
-SUBROUTINE WRGP2FA(YDGEOMETRY,YDXFU,YDRIP,KFIELDS,PBUF,YDFLDSC,YDFACTX,CDFIC,KTAG)
+SUBROUTINE WRGP2FA(YDGEOMETRY,YDRIP,KFIELDS,PBUF,YDFLDSC,YDFACTX,CDFIC,KTAG)
 !  ndistio     : if set to 1, then fields with be written in separate files
 !                (1 file/nstrout proc).
 
@@ -68,7 +68,6 @@ SUBROUTINE WRGP2FA(YDGEOMETRY,YDXFU,YDRIP,KFIELDS,PBUF,YDFLDSC,YDFACTX,CDFIC,KTA
 !     ------------------------------------------------------------------
 
 USE YOMRIP             , ONLY : TRIP
-USE YOMXFU             , ONLY : TXFU
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK ,DR_HOOK
@@ -90,7 +89,6 @@ IMPLICIT NONE
 
 TYPE (GEOMETRY),     INTENT (IN)           :: YDGEOMETRY
 TYPE (TRIP),         INTENT (IN)           :: YDRIP
-TYPE (TXFU),         INTENT (IN)           :: YDXFU
 INTEGER (KIND=JPIM), INTENT (IN)           :: KFIELDS
 REAL (KIND=JPRB),    INTENT (IN)           :: PBUF (YDGEOMETRY%YRGEM%NGPTOT,KFIELDS,1)
 TYPE (IOFLDDESC),    INTENT (IN)           :: YDFLDSC (:) 

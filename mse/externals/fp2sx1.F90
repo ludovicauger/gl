@@ -66,7 +66,6 @@ USE YOMAFN   , ONLY : TAFN
 
 USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_GET,                   &
                            & SURFEX_FIELD_X,                         &
-                           & SURFEX_FIELD_BUF_ADD,                   &
                            & SURFEX_FIELD_BUF_SET_RECORD,            &
                            & SURFEX_FIELD_BUF_WRITE_MISC,            &
                            & YSURFEX_CACHE_OUT,                      &
