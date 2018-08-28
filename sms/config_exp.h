@@ -325,7 +325,7 @@ else
 fi
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
-NATIVE_LFI="yes"                        # yes if PGD/PREP are lfi files converted to fa. Only relevant if SURFEX_OUTPUT_FORMAT=fa
+NATIVE_LFI="no"                         # yes if PGD/PREP are lfi files converted to fa. Only relevant if SURFEX_OUTPUT_FORMAT=fa
 SURFEX_LSELECT="no"                     # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
                                         # Not tested with lfi files.
