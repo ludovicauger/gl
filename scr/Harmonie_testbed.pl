@@ -180,7 +180,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR_BATOR'}{'DTGEND'}      = '2018081921';
  $test_defs{'AROME_3DVAR_BATOR'}{'LL_LIST'}     = '3' ;
 
- # AROME 3DVAR using BATOR and non-conventional obs
+ # AROME 3DVAR using BATOR and (EARS) non-conventional obs
  $test_defs{'AROME_3DVAR_ALLOBS'}{'config'}     = 'AROME_3DVAR' ;
  $test_defs{'AROME_3DVAR_ALLOBS'}{'DOMAIN'}     = 'IRELAND150' ;
  $test_defs{'AROME_3DVAR_ALLOBS'}{'VLEV'}       = 'HIRLAM_60' ;
@@ -198,12 +198,13 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR_ALLOBS'}{'HIRS_SOURCE'} = 'ears';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'ATMS_OBS'}   = '0';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'ATMS_SOURCE'} = 'ears';
- $test_defs{'AROME_3DVAR_ALLOBS'}{'CRIS_OBS'}   = '1';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'CRIS_OBS'}   = '0';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'CRIS_SOURCE'} = 'ears';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'SEV_OBS'}    = '1';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'SEV_SOURCE'} = 'ears';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'RADAR_OBS'}  = '0';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'GNSS_OBS'}   = '0';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'MAKEODB2'}   = 'yes';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'DTG'}        = '2018081818';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'DTGEND'}     = '2018081921';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'LL_LIST'}    = '3' ;
