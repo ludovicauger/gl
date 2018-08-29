@@ -71,7 +71,7 @@ void lfixxx##_mt64_ (LFIXXX##_ARGS_DECL)                      \
 {                                                             \
   lfi_hndl_t * lfi, * lfi_head = lfi_hndl_list (LFI);         \
   integer64 INIVAU, IULOUT;                                   \
-  lfi_head->cb->lfiomg (LFI, &INIVAU, &IULOUT);               \
+  lfi_head->cb->lfiomg (lfi_head->data, &INIVAU, &IULOUT);    \
   for (lfi = lfi_head; lfi; lfi = lfi->next)                  \
     {                                                         \
       void * LFI = lfi->data;                                 \
@@ -141,7 +141,7 @@ void lfiouv_mt64_ (LFIOUV_ARGS_DECL)
       case LFI_PURE:
         break;
       case LFI_ALTM:
-        unum = 2;
+        unum = 1;
         break;
       case LFI_NONE:
         if ((strcmp (cstto, "NEW") != 0) && (strcmp (cstto, "UNKNOWN") != 0))
@@ -365,4 +365,6 @@ void lfipro_mt64_ (LFIPRO_ARGS_DECL)
         }   
     }   
 }
+
+
 

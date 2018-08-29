@@ -150,7 +150,7 @@ int lfi_unum (integer64 * KNUMER)
   int unum = 1;
 
   if (str == NULL)
-    return unum;
+    return unum-1;
 
   while (1)
     {
@@ -192,7 +192,7 @@ int lfi_unum (integer64 * KNUMER)
 
     }
 
-  return unum;
+  return unum-1;
 
 error:
 

@@ -14,7 +14,6 @@
 #include <stdio.h>
 
 #include "lfi_type.h"
-#include "lfi_fort.h"
 #include "lfi_abor.h"
 #include "lfi_verb.h"
 #include "lfi_hndl.h"
