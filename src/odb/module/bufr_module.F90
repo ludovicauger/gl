@@ -1,5 +1,5 @@
 MODULE BUFR_MODULE
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 
        implicit none
 
@@ -14,9 +14,9 @@ public :: bufr_round
 !-- BUFR variable
 
 
-    REAL(KIND=JPRB)   , parameter      :: rvind=1.7E38_JPRB
-    REAL(KIND=JPRB)   , parameter      :: eps  =1.0E-3_JPRB
-    REAL(KIND=JPRB)   , parameter      :: xround = 100000. 
+    REAL(KIND=JPRD)   , parameter      :: rvind=1.7E38_JPRD
+    REAL(KIND=JPRD)   , parameter      :: eps  =1.0E-3_JPRD
+    REAL(KIND=JPRD)   , parameter      :: xround = 100000._JPRD
     INTEGER(KIND=JPIM), parameter      :: nvind=2147483647
 
     INTEGER(KIND=JPIM), parameter :: jsup =   9
@@ -42,7 +42,7 @@ public :: bufr_round
     INTEGER(KIND=JPIM), dimension(jsec3) :: ksec3
     INTEGER(KIND=JPIM), dimension(jsec4) :: ksec4
     INTEGER(KIND=JPIM), dimension(jkey)  :: key
-    REAL(KIND=JPRB), ALLOCATABLE         :: VALUES(:), VALS(:)
+    REAL(KIND=JPRD), ALLOCATABLE         :: VALUES(:), VALS(:)
     INTEGER(KIND=JPIM), ALLOCATABLE      :: ktdlst(:)
     INTEGER(KIND=JPIM), ALLOCATABLE      :: ktdexp(:)
     INTEGER(KIND=JPIM), ALLOCATABLE      :: kdata(:)
@@ -57,7 +57,7 @@ public :: bufr_round
     INTEGER(KIND=JPIM), ALLOCATABLE      :: krq(:)
     INTEGER(KIND=JPIM), ALLOCATABLE      :: kreq(:)
     INTEGER(KIND=JPIM)                   :: krql
-    REAL(KIND=JPRB),    ALLOCATABLE      :: rqv(:)
+    REAL(KIND=JPRD),    ALLOCATABLE      :: rqv(:)
 
 
     character(len= 64), ALLOCATABLE      :: cnames(:), cname(:)
@@ -81,12 +81,12 @@ public :: bufr_round
 ! 31-Oct-2013      A. Geer   Make it work for -ve numbers too
 !---------------------------------------------------------------------------
 
-      REAL(KIND=JPRB)    :: r
+      REAL(KIND=JPRD)    :: r
       INTEGER(KIND=JPIM) :: my_nint
 
-      if( r > float(nvind)) then
+      if( r > real(nvind,jprd)) then
           my_nint=nvind 
-      elseif ( r < -float(nvind)) then
+      elseif ( r < -real(nvind,jprd)) then
           my_nint=-nvind 
       else
           my_nint=nint(r)
@@ -97,10 +97,10 @@ public :: bufr_round
 !================================
 function bufr_round(x)
 
-REAL(KIND=JPRB) :: bufr_round
-REAL(KIND=JPRB) :: x
-if (abs(x) .lt. 10000000.) then 
-  bufr_round= (anint(xround*x))/xround
+REAL(KIND=JPRD) :: bufr_round
+REAL(KIND=JPRD) :: x
+if (abs(x) .lt. 10000000._JPRD) then 
+  bufr_round= real(nint(xround*x),jprd)/xround
 else
   bufr_round=x
 endif
@@ -126,7 +126,7 @@ end function bufr_round
 !----------------------------------------------------------------------------------------
 function bufr_missing_data_real(r)
 
-real(kind=jprb) :: r
+real(kind=jprd) :: r
 logical         :: bufr_missing_data_real
 
 bufr_missing_data_real = ((abs (r - rvind) / rvind) < eps)
@@ -151,7 +151,7 @@ end function bufr_missing_data_int
 !----------------------------------------------------------------------------------------
 function bufr_valid_data_real(r)
 
-real(kind=jprb) :: r
+real(kind=jprd) :: r
 logical         :: bufr_valid_data_real
 
 bufr_valid_data_real = ((abs (r - rvind) / rvind) >= eps)
@@ -178,7 +178,7 @@ end function bufr_valid_data_int
 !----------------------------------------------------------------------------------------
 subroutine b2o_missing_value(r)
 
-real(kind=jprb) :: r(:,:)
+real(kind=jprd) :: r(:,:)
 
 where ((abs (r - rvind) / rvind) < eps)
   r(:,:)=-nvind

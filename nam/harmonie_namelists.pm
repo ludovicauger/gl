@@ -2065,9 +2065,10 @@
 
 %varbc_gnss=(
  NAMVARBC_SFCOBS=>{
-  'LBC_PS' => '.TRUE.,',
-  'LBC_APD' => '.TRUE.,',
-  'LBC_SFCOBS110' => '.TRUE.,',
+## does not exist (??)
+#  'LBC_PS' => '.TRUE.,',
+#  'LBC_APD' => '.TRUE.,',
+#  'LBC_SFCOBS110' => '.TRUE.,',
  },
 );
 

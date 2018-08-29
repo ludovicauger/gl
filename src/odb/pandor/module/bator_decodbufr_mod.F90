@@ -83,7 +83,7 @@ MODULE BATOR_DECODBUFR_MOD
 #endif
 !**************************************************************************************************
 
-USE PARKIND1, ONLY       : jpim , jprb, jpib
+USE PARKIND1, ONLY       : jpim , jprb, jpib, jprd
 USE PARERSCA, ONLY       : JPANT, JPACELL ,JPACELL_HR, JPOOCEANSAT2, JPOSCATSAT1, JPHHY2A, JPRISS
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
 USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ,&
@@ -860,7 +860,7 @@ END FUNCTION SelSclAndFov
 !           04/05/2015 LF. Meunier        : Use the precompiler with Intel (to force inlining)
 !**************************************************************************************************
 
-#ifdef __INTEL_COMPILER
+#ifdef XX__INTEL_COMPILER
 
 #define SelChannels(Channel,Struct) ((Struct%ChannelsList(1) == -1) .OR. \
     (ANY(Struct%ChannelsList(1:Struct%NbChannels) .EQ. Channel)))

@@ -958,6 +958,14 @@ REAL(KIND=JPRB)    :: ZEIGNVAL(JPMXNPARAM)
 REAL(KIND=JPRB)    :: ZSUBDIAG(JPMXNPARAM-1), ZTAU(JPMXNPARAM-1) 
 REAL(KIND=JPRB)    :: ZWORK(JPMXNPARAM*JPMXNPARAM)
 
+#ifdef PARKIND1_SINGLE
+#define _LAPACK_SYTRD SSYTRD
+#define _LAPACK_STEQR SSTEQR
+#else
+#define _LAPACK_SYTRD DSYTRD
+#define _LAPACK_STEQR DSTEQR
+#endif
+
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (setup_min)'
 
 IF (LHOOK) CALL DR_HOOK('VarBCsetup:setup_min',0,ZHOOK_HANDLE)
@@ -1157,16 +1165,16 @@ DO IX = 1, KOBGROUP
 
     ELSE                      ! matrix case (more than one predictor)
                               ! -------------------------------------
-      CALL DSYTRD('U',INPARAM,ZHESSIAN,JPMXNPARAM,ZEIGNVAL,ZSUBDIAG,&
+      CALL _LAPACK_SYTRD('U',INPARAM,ZHESSIAN,JPMXNPARAM,ZEIGNVAL,ZSUBDIAG,&
                  &    ZTAU,ZWORK,JPMXNPARAM*JPMXNPARAM,INFO(1))
       IF (INFO(1)/=0) THEN
-        WRITE(NULERR,*) MYNAME//': info = ', INFO(1), ' on return from DSYTRD'
-        CALL ABOR1(MYNAME//': problem with DSYTRD')
+        WRITE(NULERR,*) MYNAME//': info = ', INFO(1), ' on return from [SD]SYTRD'
+        CALL ABOR1(MYNAME//': problem with [SD]SYTRD')
       ENDIF
-      CALL DSTEQR('I',INPARAM,ZEIGNVAL,ZSUBDIAG,ZEIGNVEC,JPMXNPARAM,ZWORK,INFO(1))
+      CALL _LAPACK_STEQR('I',INPARAM,ZEIGNVAL,ZSUBDIAG,ZEIGNVEC,JPMXNPARAM,ZWORK,INFO(1))
       IF (INFO(1)/=0) THEN
-        WRITE(NULERR,*) MYNAME//': info = ', INFO(1), ' on return from DSTEQR'
-        CALL ABOR1(MYNAME//': problem with DSTEQR')
+        WRITE(NULERR,*) MYNAME//': info = ', INFO(1), ' on return from [SD]STEQR'
+        CALL ABOR1(MYNAME//': problem with [SD]STEQR')
       ENDIF
       IF (ANY(ZEIGNVAL(1:INPARAM)<=0)) THEN
         WRITE(NULERR,*) MYNAME//': group ', IX, ' eigenvalues: ', &
