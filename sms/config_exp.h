@@ -267,9 +267,9 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
                                         # climate file in case of hir2aro,ifs2aro processes.
 
 # Physiography input for SURFEX
-ECOCLIMAP_VERSION=2.2                   # Version of ECOCLIMAP for surfex (1,2)
-                                        # Available versions are 1.1-1.5,2.0-2.2, and 2.2.1 if you use FLake
-LDB_VERSION=1.1                         # Lake database version. Highly recommended 1.1 if you use FLake (and not important if you don't use it)
+ECOCLIMAP_VERSION=2.5_plus              # Version of ECOCLIMAP for surfex (1,2)
+                                        # Available versions are 1.1-1.5,2.0-2.2.1 and 2.5_plus if you use FLake
+LDB_VERSION=3.0                         # Lake database version. Highly recommended 3.0 if you use FLake (and not important if you don't use it)
 SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2
 
 # **** Archiving settings ****

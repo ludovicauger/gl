@@ -230,6 +230,9 @@ IF (.NOT.LCLIM_LAKE) THEN
   GPROFILE = .FALSE.
  END IF
   !
+ELSE
+  ! Initialize
+  GUNIF_G=.FALSE.
 ENDIF
 !
 !

@@ -196,9 +196,9 @@ if ( $SURFEX_SEA_ICE eq "sice" && $HOST_MODEL ne "ifs" ) {
 
 # Running with FLake has some caveats
 if ( $SURFEX_LAKES eq "FLAKE" &&
-     ( $ECOCLIMAP_VERSION ne "2.2.1"  || 
-       $LDB_VERSION ne "1.1"  ) ) {
-  $error .= " SURFEX_LAKES=$SURFEX_LAKES requires ECOCLIMAP_VERSION=2.2.1 and LDB_VERSION=1.1 \n";
+     ( $ECOCLIMAP_VERSION ne "2.5_plus"  || 
+       $LDB_VERSION ne "3.0"  ) ) {
+  $error .= " SURFEX_LAKES=$SURFEX_LAKES requires ECOCLIMAP_VERSION=2.5_plus and LDB_VERSION=3.0 \n";
 };
 
 #

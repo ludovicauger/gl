@@ -121,7 +121,7 @@ case $SURFEX_LAKES in
       echo "With FLake, the only ECOCLIMAP_VERSION may be 2.2.1, but you use: ${ECOCLIMAP_VERSION}"
       exit 1
       ;;
-     2.2.1)
+     2.2.1|2.5_plus)
       ;; 
    esac
    ;;
@@ -138,7 +138,7 @@ case $ECOCLIMAP_VERSION in
    YCOVER="ECOCLIMAP_I_GLOBAL"
    YCOVER_VER="ECOCLIMAP_I_GLOBAL_V${ECOCLIMAP_VERSION}"
    ;;
- 2.0|2.1|2.2|2.2.1)
+ 2.0|2.1|2.2|2.2.1|2.5_plus)
    YCOVER="ECOCLIMAP_II_EUROP"
    YCOVER_VER="ECOCLIMAP_II_EUROP_V${ECOCLIMAP_VERSION}"
    ;;
