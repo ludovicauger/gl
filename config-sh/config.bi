@@ -23,10 +23,10 @@ unset LD_LIBRARY_PATH
 source /usr/share/Modules/init/sh
 module purge
 module load nsc-default
-module load buildenv-intel/2017
-module load netcdf/4.4.1.1-i170-hdf5-1.8.18
-module load hdf5/1.8.18-i170
-module load eccodes/2.7.3-i170
+module load buildenv-intel/2015-1  
+module load netcdf/4.3.2-i1501-hdf5-1.8.14
+module load hdf5/1.8.14-i1501
+module load eccodes/2.8.2-i1501
 module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load smhi-modules
