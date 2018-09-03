@@ -210,10 +210,11 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR_ALLOBS'}{'LL_LIST'}       = '3' ;
 
  # AROME 3DVAR using BATOR and (MARS) non-conventional obs
+ my $obdir=$host_defs{$host}{'OBDIR'}.'/mars';
  $test_defs{'AROME_3DVAR_MARSOBS'}{'config'}       = 'AROME_3DVAR' ;
  $test_defs{'AROME_3DVAR_MARSOBS'}{'DOMAIN'}       = 'IRELAND150' ;
  $test_defs{'AROME_3DVAR_MARSOBS'}{'VLEV'}         = 'HIRLAM_60' ;
- $test_defs{'AROME_3DVAR_MARSOBS'}{'OBDIR'}        = '${OBDIR}/mars' ;
+ $test_defs{'AROME_3DVAR_MARSOBS'}{'OBDIR'}        = $obdir ;
  $test_defs{'AROME_3DVAR_MARSOBS'}{'USEOBSOUL'}    = '0';
  $test_defs{'AROME_3DVAR_MARSOBS'}{'CONV_SOURCE'}  = 'mars';
  $test_defs{'AROME_3DVAR_MARSOBS'}{'AMSUA_OBS'}    = '1';
