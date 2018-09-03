@@ -3,10 +3,11 @@
 #
 #
 
+NPES=1
+
 BYTESWAPIO=-fconvert=big-endian
 
 MOD=mod
-NPES=4
 
 FOPT=-O0 -fbacktrace -fno-second-underscore -fbounds-check -Wall -pedantic-errors -pedantic \
      -finit-integer=-666 -finit-real=nan -finit-logical=false -fcheck-array-temporaries -ffree-line-length-none
@@ -15,20 +16,22 @@ COPT=-O0 -rdynamic
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
--Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 -DODB_MONITOR -DOLDBUFR
+-Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DSFX_NC -DGRIB_API_1 -DODB_MONITOR -DOLDBUFR -DUSE_SODA
 
 DALADIN=-DALADIN -DPREC32
 
-CC=gcc -g 
+CC=gcc -g -fpic
 CCFLAGS=$(COPT) $(CDEFS)
 
-FC=gfortran -g
+FC=gfortran -g -fpic
 FCFLAGS=$(FOPT) $(FDEFS) $(BYTESWAPIO)
 
-FCFREE=-ffree-form
+FCFREE=-ffree-line-length-none
 FCFIXED=-ffixed-form
 AUTODBL=-fdefault-real-8 -fdefault-double-8 -DREAL_8
+
 AUTODBLSFX=$(AUTODBL)
+SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 
 LD=$(FC)
 LDFLAGS=-Wl,-M -Wl,-export-dynamic
@@ -36,20 +39,29 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 # Assumes no MPI - uses dummy library in auxlibs
 MPIDIR_INCL=$(ROOT)/../util/auxlibs/dummies_006/mpidummy/
 
+# ECCODES
+ECCODES         := /home/a000864/local/eccodes-2.8.0
+ECCODES_INCLUDE := -I$(ECCODES)/include
+ECCODES_LIB     := -L$(ECCODES)/lib -leccodes_f90 -leccodes
+
 # NETCDF
 NETCDFINC=-I/usr/include
 NETCDFLIB=-L/usr/lib64 -lnetcdf
+
+#HDF5 (h5fc -show)
+HDF5_INCLUDE    := -I/usr/include
+HDF5_LIB        := -lhdf5_fortran -lhdf5
 
 # SQLITE3
 #SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
 #SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
 
-INCLDIRS=-I/usr/lib64/gfortran/modules/ $(SQLITE_INC) $(NETCDFINC)
+INCLDIRS=-I/usr/lib64/gfortran/modules/ $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(ECCODES_INCLUDE)
 
-# External modules ( grib_api,netcdf), here we use the internal grib_api
-EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1,grib_api
+# External modules
+EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1
 
-SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lmpi_serial -lhdf5_fortran -lhdf5 $(SQLITE_LIB)
+SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lmpi_serial -lhdf5_fortran -lhdf5 $(SQLITE_LIB) $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB)
 
 RANLIB=ranlib
 
@@ -118,6 +130,8 @@ elarmes.o:  FCFLAGS := $(subst -fbounds-check ,,$(FCFLAGS))
 bufr_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 bufr_obs_filter.o:  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 bufr_screen_synop_rain_gauges.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+spg.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
+# util
 do_stat.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 falais.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))
 fareor.o :  FCFLAGS := $(subst -Wall -pedantic-errors -pedantic,,$(FCFLAGS))

@@ -207,7 +207,7 @@ if [[ $config_only -eq 1 ]] ; then
   bg=$!
 
   rc=0
-  $CMDROOT/configure $intfb -A -p $wpdir -H -G -E $config -Y >$output 2>&1 || rc=$?
+  $CMDROOT/configure $intfb -p $wpdir -H -G -E $config -Y >$output 2>&1 || rc=$?
 
   sleep 2
   kill -9 $bg
