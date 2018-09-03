@@ -2035,52 +2035,52 @@ trans_tab( i ) = trans('ACPRG           ',' ',' ',1,001,201,t%lev,105,4,'Acc. Gr
  t%lev = 720 
 
 i = i + 1
-trans_tab( i ) = trans('ASNOW_ICE       ',' ',' ',1,001,190,t%lev,105,0,'Albedo of snow on sea ice','')
+trans_tab( i ) = trans('ASN_ICE         ',' ',' ',1,001,190,t%lev,105,0,'Albedo of snow on sea ice','')
 i = i + 1
-trans_tab( i ) = trans('TSNOW_ICE_01    ',' ',' ',1,001,011,t%lev+1,105,0,'Snow on sea ice temperature in layer 1','')
+trans_tab( i ) = trans('TSN_ICE_01      ',' ',' ',1,001,011,t%lev+1,105,0,'Snow on sea ice temperature in layer 1','')
 i = i + 1
-trans_tab( i ) = trans('TSNOW_ICE_02    ',' ',' ',1,001,011,t%lev+2,105,0,'Snow on sea ice temperature in layer 2','')
+trans_tab( i ) = trans('TSN_ICE_02      ',' ',' ',1,001,011,t%lev+2,105,0,'Snow on sea ice temperature in layer 2','')
 i = i + 1
-trans_tab( i ) = trans('TSNOW_ICE_03    ',' ',' ',1,001,011,t%lev+3,105,0,'Snow on sea ice temperature in layer 3','')
+trans_tab( i ) = trans('TSN_ICE_03      ',' ',' ',1,001,011,t%lev+3,105,0,'Snow on sea ice temperature in layer 3','')
 i = i + 1
-trans_tab( i ) = trans('TSNOW_ICE_04    ',' ',' ',1,001,011,t%lev+4,105,0,'Snow on sea ice temperature in layer 4','')
+trans_tab( i ) = trans('TSN_ICE_04      ',' ',' ',1,001,011,t%lev+4,105,0,'Snow on sea ice temperature in layer 4','')
 
 
 i = i + 1
-trans_tab( i ) = trans('WSNOW_ICE_01    ',' ',' ',1,001,013,t%lev+1,105,0,'Snow on sea ice water equivalent in layer 1','')
+trans_tab( i ) = trans('WSN_ICE_01      ',' ',' ',1,001,013,t%lev+1,105,0,'Snow on sea ice water equivalent in layer 1','')
 i = i + 1
-trans_tab( i ) = trans('WSNOW_ICE_02    ',' ',' ',1,001,013,t%lev+2,105,0,'Snow on sea ice water equivalent in layer 2','')
+trans_tab( i ) = trans('WSN_ICE_02      ',' ',' ',1,001,013,t%lev+2,105,0,'Snow on sea ice water equivalent in layer 2','')
 i = i + 1
-trans_tab( i ) = trans('WSNOW_ICE_03    ',' ',' ',1,001,013,t%lev+3,105,0,'Snow on sea ice water equivalent in layer 3','')
+trans_tab( i ) = trans('WSN_ICE_03      ',' ',' ',1,001,013,t%lev+3,105,0,'Snow on sea ice water equivalent in layer 3','')
 i = i + 1
-trans_tab( i ) = trans('WSNOW_ICE_04    ',' ',' ',1,001,013,t%lev+4,105,0,'Snow on sea ice water equivalent in layer 4','')
+trans_tab( i ) = trans('WSN_ICE_04      ',' ',' ',1,001,013,t%lev+4,105,0,'Snow on sea ice water equivalent in layer 4','')
 
 i = i + 1
-trans_tab( i ) = trans('DSNOW_ICE_01    ',' ',' ',1,001,014,t%lev+1,105,0,'Snow on sea ice depth in layer 1','m')
+trans_tab( i ) = trans('DSN_ICE_01      ',' ',' ',1,001,014,t%lev+1,105,0,'Snow on sea ice depth in layer 1','m')
 i = i + 1
-trans_tab( i ) = trans('DSNOW_ICE_02    ',' ',' ',1,001,014,t%lev+2,105,0,'Snow on sea ice depth in layer 2','m')
+trans_tab( i ) = trans('DSN_ICE_02      ',' ',' ',1,001,014,t%lev+2,105,0,'Snow on sea ice depth in layer 2','m')
 i = i + 1
-trans_tab( i ) = trans('DSNOW_ICE_03    ',' ',' ',1,001,014,t%lev+3,105,0,'Snow on sea ice depth in layer 3','m')
+trans_tab( i ) = trans('DSN_ICE_03      ',' ',' ',1,001,014,t%lev+3,105,0,'Snow on sea ice depth in layer 3','m')
 i = i + 1
-trans_tab( i ) = trans('DSNOW_ICE_04    ',' ',' ',1,001,014,t%lev+4,105,0,'Snow on sea ice depth in layer 4','m')
+trans_tab( i ) = trans('DSN_ICE_04      ',' ',' ',1,001,014,t%lev+4,105,0,'Snow on sea ice depth in layer 4','m')
 
 i = i + 1
-trans_tab( i ) = trans('HSNOW_ICE_01    ',' ',' ',1,001,015,t%lev+1,105,0,'Snow on sea ice heat content in layer 1','')
+trans_tab( i ) = trans('HSN_ICE_01      ',' ',' ',1,001,015,t%lev+1,105,0,'Snow on sea ice heat content in layer 1','')
 i = i + 1
-trans_tab( i ) = trans('HSNOW_ICE_02    ',' ',' ',1,001,015,t%lev+2,105,0,'Snow on sea ice heat content in layer 2','')
+trans_tab( i ) = trans('HSN_ICE_02      ',' ',' ',1,001,015,t%lev+2,105,0,'Snow on sea ice heat content in layer 2','')
 i = i + 1
-trans_tab( i ) = trans('HSNOW_ICE_03    ',' ',' ',1,001,015,t%lev+3,105,0,'Snow on sea ice heat content in layer 3','')
+trans_tab( i ) = trans('HSN_ICE_03      ',' ',' ',1,001,015,t%lev+3,105,0,'Snow on sea ice heat content in layer 3','')
 i = i + 1
-trans_tab( i ) = trans('HSNOW_ICE_04    ',' ',' ',1,001,015,t%lev+4,105,0,'Snow on sea ice heat content in layer 4','')
+trans_tab( i ) = trans('HSN_ICE_04      ',' ',' ',1,001,015,t%lev+4,105,0,'Snow on sea ice heat content in layer 4','')
 
 i = i + 1
-trans_tab( i ) = trans('RSNOW_ICE_01    ',' ',' ',1,001,191,t%lev+1,105,0,'Snow on sea ice density in layer 1','')
+trans_tab( i ) = trans('RSN_ICE_01      ',' ',' ',1,001,191,t%lev+1,105,0,'Snow on sea ice density in layer 1','')
 i = i + 1
-trans_tab( i ) = trans('RSNOW_ICE_02    ',' ',' ',1,001,191,t%lev+2,105,0,'Snow on sea ice density in layer 2','')
+trans_tab( i ) = trans('RSN_ICE_02      ',' ',' ',1,001,191,t%lev+2,105,0,'Snow on sea ice density in layer 2','')
 i = i + 1
-trans_tab( i ) = trans('RSNOW_ICE_03    ',' ',' ',1,001,191,t%lev+3,105,0,'Snow on sea ice density in layer 3','')
+trans_tab( i ) = trans('RSN_ICE_03      ',' ',' ',1,001,191,t%lev+3,105,0,'Snow on sea ice density in layer 3','')
 i = i + 1
-trans_tab( i ) = trans('RSNOW_ICE_04    ',' ',' ',1,001,191,t%lev+4,105,0,'Snow on sea ice density in layer 4','')
+trans_tab( i ) = trans('RSN_ICE_04      ',' ',' ',1,001,191,t%lev+4,105,0,'Snow on sea ice density in layer 4','')
 
 
  t%lev = 730
