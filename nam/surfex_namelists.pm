@@ -15,12 +15,14 @@
 %filetype_lfi=(
 NAM_IO_OFFLINE=>{
       CSURF_FILETYPE       => '"LFI   ",',
+      CTIMESERIES_FILETYPE => '"LFI",',
    },
 );
 
 %filetype_fa=(
 NAM_IO_OFFLINE=>{
       CSURF_FILETYPE       => '"FA    ",',
+      CTIMESERIES_FILETYPE => '"LFI",',
    },
 );   
 
@@ -123,8 +125,8 @@ NAM_IO_OFFLINE=>{
 
 %pgd_fa_only=(
  NAM_CONF_PROJ_GRID=>{
-   'ILONE'=>$ENV{EZONE},
-   'ILATE'=>$ENV{EZONE},
+   ILONE => $ENV{EZONE},
+   ILATE => $ENV{EZONE},
  },
 );
 
@@ -251,7 +253,6 @@ NAM_IO_OFFLINE=>{
 %forecast=(
  NAM_IO_OFFLINE=>{
   CFORCING_FILETYPE   => '"ASCII",',
-  CTIMESERIES_FILETYPE=> '"LFI",',
   XTSTEP_SURF         => $ENV{TSTEP}.",",
   XTSTEP_OUTPUT       => '3600.,',
   LRESTART            => '.TRUE.,',
@@ -334,7 +335,6 @@ NAM_IO_OFFLINE=>{
    LOBSWG      => '.FALSE.,',
  },
  NAM_IO_OFFLINE=>{
-   CTIMESERIES_FILETYPE => '"LFI ",',
    CFORCING_FILETYPE    => '"ASCII",',
    LRESTART             => '.TRUE.,',
    XTSTEP_SURF          => '3600.,',

@@ -71,13 +71,17 @@ if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
   fi
 else
   ls -l $WRK/first_guess_sfx
-  conv sfxfa2lfi $WRK/first_guess_sfx PREP.lfi
+  if [ "$NATIVE_LFI" == "yes" ]; then
+    conv sfxfa2lfi $WRK/first_guess_sfx PREP.lfi
+  else
+    cp $WRK/first_guess_sfx PREP.fa
+  fi
 fi
 
 # Climate file
 MM=$( mandtg -month $DTG )
 ln -s $CLIMDIR/m$MM clim_isba
-ln -s $CLIMDIR/PGD.lfi PGD.lfi
+ln -s $CLIMDIR/PGD.* .
 
 # CANARI coefficients (fort.61)a
 if [ "$ANASURF" == "OI" ]; then
@@ -108,16 +112,28 @@ if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
     cp $ARCHIVE/PREP_EKF_PERT?.lfi .
   fi
 else
-  conv sfxfa2lfi $WRK/first_guess_sfx PREP.lfi
+  if [ "$NATIVE_LFI" == "yes" ]; then
+    conv sfxfa2lfi $WRK/first_guess_sfx PREP.lfi
+  else
+    cp $WRK/first_guess_sfx PREP.fa
+  fi
   if [ "$ANASURF" == "EKF" ]; then
     for f in `ls - 1 $ARCHIVE/PREP_EKF_PERT*.fa`; do
        f2=${f%".fa"}.lfi
-       conv sfxfa2lfi $f $f2
+       if [ "$NATIVE_LFI" == "yes" ]; then
+         conv sfxfa2lfi $f $f2
+       else
+         cp $f . 
+       fi	
     done
   fi
 fi
 
-CSURF_FILETYPE="LFI   "
+if [ "$NATIVE_LFI" == "yes" ]; then
+  CSURF_FILETYPE="LFI   "
+else
+  CSURF_FILETYPE="FA    "
+fi
 if [ "$ANASURF" == "OI" ]; then
 
     lpertsurf=.FALSE.
@@ -198,12 +214,17 @@ nprof=$( ls -1 drhook.prof.* 2>/dev/null | wc -l )
 
 # Archive result and redirect first guess
 
-mv PREP.lfi $ARCHIVE/PREP.lfi 
 if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
+  mv PREP.lfi $ARCHIVE/PREP.lfi
   ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
   ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
 else
-  conv sfxlfi2fa $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+  if [ "$NATIVE_LFI" == "yes" ]; then
+    mv SURFOUT.lfi $ARCHIVE/PREP.lfi
+    conv sfxlfi2fa $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
+  else
+    mv SURFOUT.fa $ARCHIVE/ICMSHANAL+0000.sfx 
+  fi
   ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
   ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
   ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa

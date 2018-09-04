@@ -4,7 +4,7 @@
 SUBROUTINE FAITOU_MT64                                             &
 &                     (FA,  KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU,  &
 &                      LDERFA, LDIMST, KNIMES, KNBARP, KNBARI,     &
-&                      CDNOMC)
+&                      CDNOMC, KGARDE)
 USE FA_MOD, ONLY : FA_COM, NEW_FICHIER, JPNIIL, JNGEOM, JNEXPL
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -55,7 +55,7 @@ IMPLICIT NONE
 !
 !
 TYPE(FA_COM) :: FA
-INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIMES, KNBARP, KNBARI
+INTEGER (KIND=JPLIKB) KREP, KNUMER, KNIMES, KNBARP, KNBARI, KGARDE
 !
 INTEGER (KIND=JPLIKB) IRANG, IRANMS
 INTEGER (KIND=JPLIKB) IREPOU, ILNOMC, ILOMIN, IREP, J
@@ -358,7 +358,7 @@ INXLON=IDIMEN(3)
 INIVER=IDIMEN(4)
 ITYPTR=IDIMEN(5)
 IPHASE=1
-IGARDE=1
+IGARDE=KGARDE
 CALL FACADI_MT64                                                    &
 &              (FA, IREP,CDNOMC,ITYPTR,ZCHMID(1),ZCHMID(2),         &
 &               ZCHMID(3),ZCHMID(4),ITRONC,INLATI,INXLON,IRDPOL(1), &
@@ -725,12 +725,14 @@ INTEGER (KIND=JPLIKB)  KNIMES                                 ! IN
 INTEGER (KIND=JPLIKB)  KNBARP                                 ! IN   
 INTEGER (KIND=JPLIKB)  KNBARI                                 !   OUT
 CHARACTER (LEN=*)      CDNOMC                                 ! IN   
+INTEGER (KIND=JPLIKB)  IGARDE
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
+IGARDE=1
 CALL FAITOU_MT64                                             &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
-&           LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
+&           LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC, IGARDE)
 
 END SUBROUTINE FAITOU64
 
@@ -763,6 +765,35 @@ CALL FAITOU_MT                                                 &
 
 END SUBROUTINE FAITOU
 
+SUBROUTINE FAITOU_NO_CACDRE_CHECK                        &
+&           (KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+&           LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
+USE FA_MOD, ONLY : FA => FA_COM_DEFAULT, &
+&                   FA_COM_DEFAULT_INIT,  &
+&                   NEW_FA_DEFAULT
+USE LFI_PRECISION
+IMPLICIT NONE
+! Arguments
+INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
+INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
+LOGICAL                LDNOMM                                 ! IN   
+CHARACTER (LEN=*)      CDNOMF                                 ! IN   
+CHARACTER (LEN=*)      CDSTTU                                 ! IN   
+LOGICAL                LDERFA                                 ! IN   
+LOGICAL                LDIMST                                 ! IN   
+INTEGER (KIND=JPLIKM)  KNIMES                                 ! IN   
+INTEGER (KIND=JPLIKM)  KNBARP                                 ! IN   
+INTEGER (KIND=JPLIKM)  KNBARI                                 !   OUT
+CHARACTER (LEN=*)      CDNOMC                                 ! IN   
+
+IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
+
+CALL FAITOU_MT_NO_CACDRE_CHECK                                 &
+&           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+&            LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC )
+
+END SUBROUTINE FAITOU_NO_CACDRE_CHECK
+
 SUBROUTINE FAITOU_MT                                           &
 &           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
 &            LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
@@ -788,15 +819,17 @@ INTEGER (KIND=JPLIKB)  INUMER                                 ! IN
 INTEGER (KIND=JPLIKB)  INIMES                                 ! IN   
 INTEGER (KIND=JPLIKB)  INBARP                                 ! IN   
 INTEGER (KIND=JPLIKB)  INBARI                                 !   OUT
+INTEGER (KIND=JPLIKB)  IGARDE
 ! Convert arguments
 
 INUMER     = INT (    KNUMER, JPLIKB)
 INIMES     = INT (    KNIMES, JPLIKB)
 INBARP     = INT (    KNBARP, JPLIKB)
 
+IGARDE=1 
 CALL FAITOU_MT64                                              &
 &          (FA, IREP, INUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
-&           LDIMST, INIMES, INBARP, INBARI, CDNOMC)
+&           LDIMST, INIMES, INBARP, INBARI, CDNOMC, IGARDE)
 
 KREP       = INT (      IREP, JPLIKM)
 KNBARI     = INT (    INBARI, JPLIKM)
@@ -806,6 +839,52 @@ IF (KNUMER == 0) THEN
 ENDIF
 
 END SUBROUTINE FAITOU_MT
+
+SUBROUTINE FAITOU_MT_NO_CACDRE_CHECK                           &
+&           (FA, KREP, KNUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+&            LDIMST, KNIMES, KNBARP, KNBARI, CDNOMC)
+USE FA_MOD, ONLY : FA_COM
+USE LFI_PRECISION
+IMPLICIT NONE
+! Arguments
+TYPE (FA_COM)          FA                                     ! INOUT
+INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
+INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
+LOGICAL                LDNOMM                                 ! IN   
+CHARACTER (LEN=*)      CDNOMF                                 ! IN   
+CHARACTER (LEN=*)      CDSTTU                                 ! IN   
+LOGICAL                LDERFA                                 ! IN   
+LOGICAL                LDIMST                                 ! IN   
+INTEGER (KIND=JPLIKM)  KNIMES                                 ! IN   
+INTEGER (KIND=JPLIKM)  KNBARP                                 ! IN   
+INTEGER (KIND=JPLIKM)  KNBARI                                 !   OUT
+CHARACTER (LEN=*)      CDNOMC                                 ! IN   
+! Local integers
+INTEGER (KIND=JPLIKB)  IREP                                   !   OUT
+INTEGER (KIND=JPLIKB)  INUMER                                 ! IN   
+INTEGER (KIND=JPLIKB)  INIMES                                 ! IN   
+INTEGER (KIND=JPLIKB)  INBARP                                 ! IN   
+INTEGER (KIND=JPLIKB)  INBARI                                 !   OUT
+INTEGER (KIND=JPLIKB)  IGARDE
+! Convert arguments
+
+INUMER     = INT (    KNUMER, JPLIKB)
+INIMES     = INT (    KNIMES, JPLIKB)
+INBARP     = INT (    KNBARP, JPLIKB)
+
+IGARDE=0
+CALL FAITOU_MT64                                              &
+&          (FA, IREP, INUMER, LDNOMM, CDNOMF, CDSTTU, LDERFA, &
+&           LDIMST, INIMES, INBARP, INBARI, CDNOMC, IGARDE)
+
+KREP       = INT (      IREP, JPLIKM)
+KNBARI     = INT (    INBARI, JPLIKM)
+
+IF (KNUMER == 0) THEN
+  KNUMER = INT (    INUMER, JPLIKM)
+ENDIF
+
+END SUBROUTINE FAITOU_MT_NO_CACDRE_CHECK
 
 !INTF KREP            OUT 
 !INTF KNUMER        IN    
