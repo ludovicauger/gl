@@ -145,7 +145,18 @@ DO JLEVG=NFLEVG,1,-1
   IF (JLEVG  ==  KLEVIG+1) THEN
     ZTMIN = ZREET (:,1,:)
   ELSEIF (JLEVG  <=  KLEVIG) THEN
-    ZTMIN = MIN(ZTMIN, ZREET (:,1,:))
+    ! initialize ZTMIN at start. REK
+    IF (JLEVG  == NFLEVG) THEN
+      ZTMIN = ZREET (:,1,:)
+    ELSE
+      ! avoid uninitialized values. REK
+      DO IST=1,NGPTOT,NPROMA
+        IBL=(IST-1)/NPROMA+1
+        IEND=MIN(IST+NPROMA-1,NGPTOT)
+        IPROF=IEND-IST+1
+        ZTMIN(1:IPROF,IBL) = MIN(ZTMIN(1:IPROF,IBL), ZREET (1:IPROF,1,IBL))
+      ENDDO
+    ENDIF
   ENDIF
     
 !     ------------------------------------------------------------------

@@ -181,6 +181,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Wet bulb pot. temperature','TFP_THPW',TFP%THPW)
   CALL PRINT_TFP('Cloud fraction...........','TFP_CLF ',TFP%CLF )
   CALL PRINT_TFP('Ozone....................','TFP_O3MX',TFP%O3MX)
+  CALL PRINT_TFP('Convective precip. flux..','TFP_CPF ',TFP%CPF)
+  CALL PRINT_TFP('Stratiform precip. flux..','TFP_SPF ',TFP%SPF)
   CALL PRINT_TFP('Wind velocity............','TFP_WND ',TFP%WND )
   CALL PRINT_TFP('Equiv. pot. temperature..','TFP_ETH ',TFP%ETH )
   CALL PRINT_TFP('Isobaric equivalent tempe','TFP_IET ',TFP%IET )

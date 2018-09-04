@@ -4,7 +4,7 @@
 SUBROUTINE CPG(YDGEOMETRY,YDMODEL,YDFIELDS,&
  !---------------------------------------------------------------------
  ! - INPUT .
- & LDCONFX,LD_DFISTEP,LDFSTEP,LDRESET,LDDIAB,LDSLPHY,LDUSEPB1,&
+ & LDCONFX,LD_DFISTEP,LDFSTEP,LDDIAB,LDSLPHY,LDUSEPB1,&
  & KGPCOMP,KSTGLO,KIBL,&
  & PDT,PDTPHY,PTE,PBETADT,YDSL,PGFLSLP,PSAVTEND,PGMVTNDHD_DDH,PGFLTNDHD_DDH,PGPSDT2D,PSD_PF,&
  !---------------------------------------------------------------------
@@ -40,7 +40,6 @@ SUBROUTINE CPG(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !                       (LDCONFX=T <==> former CDCONF='X')
 !        LD_DFISTEP      : 'D' -> DFI computations
 !        LDFSTEP      : .T. if first step.
-!        LDRESET      : .T. if we reset Tn, Tx, HUn, HUx calculation (cpxfu)
 !        LDDIAB       : .T. if complete physics is activated.
 !        LDSLPHY      : .T. if ECMWF split physics.
 !        LDUSEPB1     : .T. if updating PB1
@@ -175,6 +174,7 @@ SUBROUTINE CPG(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   2017-09, J. Masek: Shifted dimensioning of PGMU0.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   R. El Khatib 05-Jun-2018 computation of periods moved from cnt4 (OOPS refactoring)
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -206,7 +206,6 @@ TYPE(FIELDS)      ,INTENT(INOUT) :: YDFIELDS
 LOGICAL           ,INTENT(IN)    :: LDCONFX
 LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
 LOGICAL           ,INTENT(IN)    :: LDFSTEP
-LOGICAL           ,INTENT(IN)    :: LDRESET
 LOGICAL           ,INTENT(IN)    :: LDDIAB
 LOGICAL           ,INTENT(IN)    :: LDSLPHY
 LOGICAL           ,INTENT(IN)    :: LDUSEPB1
@@ -564,8 +563,6 @@ ASSOCIATE(NDIM=>YGFL%NDIM, NDIM1=>YGFL%NDIM1, NDIMPC=>YGFL%NDIMPC, &
  & YSD_XAD=>YDFIELDS%YRSURF%YSD_XAD, YSP_RR=>YDFIELDS%YRSURF%YSP_RR, YSP_RRD=>YDFIELDS%YRSURF%YSP_RRD, &
  & YSP_CL=>YDFIELDS%YRSURF%YSP_CL, YSP_CLD=>YDFIELDS%YRSURF%YSP_CLD, &
  & YSP_SBD=>YDFIELDS%YRSURF%YSP_SBD, YSP_SGD=>YDFIELDS%YRSURF%YSP_SGD, &
- & NMEANSTEPS=>YDFIELDS%YRXFU%NMEANSTEPS,LRESET_GST=>YDFIELDS%YRXFU%LRESET_GST,&
- & LRESET_GST2=>YDFIELDS%YRXFU%LRESET_GST2, &
  & LSIMPH=>YDSIMPHL%LSIMPH, &
  & NSORAYFR=>YDPHY%NSORAYFR, LMPHYS=>YDPHY%LMPHYS)
 !     ------------------------------------------------------------------
@@ -763,7 +760,7 @@ ENDIF
 
 IF (NCURRENT_ITER == 0) THEN
   CALL CPG_DIA(YDGEOMETRY,YDFIELDS%YRGMV,YDFIELDS%YRSURF,YDFIELDS%YRCFU,YDFIELDS%YRXFU,YDMODEL,IST,IEND,ISTC,IENDC,KSTGLO,IDDHI,&
-   & LDCONFX,LDDIAB,LDFSTEP,LDRESET,NMEANSTEPS,LRESET_GST,LRESET_GST2,&
+   & LDCONFX,LDDIAB,LDFSTEP,LD_DFISTEP,&
    & KIBL,ZOROGL,ZOROGM,&
    & PGMV,PGFL,&
    & ZPRE0,ZPRE0F,ZXYB0,&

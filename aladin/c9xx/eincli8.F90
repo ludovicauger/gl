@@ -107,6 +107,7 @@ IARP=31
 IREP=0
 IARI=0
 CLNOMF='Const.Clim'
+CLNOMC='Const.Clim.Surfa'
 LLIMST=.TRUE.
 
 IINF=-1

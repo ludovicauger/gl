@@ -37,7 +37,7 @@ IMPLICIT NONE
 PRIVATE
 
 PUBLIC :: MODEL, MODEL_SET, MODEL_UNSET, MODEL_CREATE, MODEL_DELETE,&
- & MODEL_INIT,   MODEL_STEP,   MODEL_STEP_TRAJ,&
+ & MODEL_INIT,   MODEL_INI_PHYS, MODEL_STEP,   MODEL_STEP_TRAJ,&
  & MODEL_INITTL, MODEL_STEPTL, MODEL_STEPAD, MODEL_INITAD
 
 ! ------------------------------------------------------------------------------
@@ -288,7 +288,6 @@ USE YOMHOOK,      ONLY : LHOOK, DR_HOOK
 USE YOMLUN,       ONLY : NULNAM, NULOUT
 USE YOMMP0,       ONLY : MY_REGION_NS, MY_REGION_EW
 !!USE EINT_MOD,     ONLY : YROB
-!USE INTDYN_MOD,   ONLY : SUINTDYN
 USE YOE_CUCONVCA, ONLY : INI_CUCONVCA
 USE YOMTRAJ,      ONLY : LTRAJALLOC
 USE SPNG_MOD,     ONLY : SUSPNG
@@ -369,11 +368,6 @@ CALL SUMCC(SELF%YRML_AOC%YRMCC,SELF%YRML_PHY_EC%YREPHY,NULOUT)
 !*    Initialize control of physical parameterizations
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
 CALL SU0PHY(SELF,NULOUT)
-
-!*    Initialize some structures used in the adiabatic model or some GP.. routines
-! MODIF EA: Moved into geometry_setup
-! WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
-! CALL SUINTDYN
 
 !! ky: maybe that too (formerly in SUDYN)?
 !! !*    Initialize some dimensions for trajectory and background.
@@ -606,6 +600,120 @@ IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE MODEL_INIT
 ! ------------------------------------------------------------------------------
 
+SUBROUTINE MODEL_INI_PHYS(SELF, YDFIELDS, YDTIME)
+
+
+!**** *MODEL_INI_PHYS*  - Initialize physical diagnostics (OOPS interface to STEPX)
+
+!     Purpose.
+!     --------
+!        Initialize physical diagnostics
+
+!**   Interface.
+!     ----------
+!        *CALL* *MODEL_INI_PHYS*
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.    see includes below.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!      Ryad El Khatib *Meteo-FRance*
+!      Original : 09-Jul-2018 from CNT4
+
+! Modifications
+! -------------
+! End Modifications
+!------------------------------------------------------------------------------
+
+USE PARKIND1     , ONLY : JPRB,JPIM
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE GEOMETRY_MOD , ONLY : GEOMETRY, GEOMETRY_SAME
+USE FIELDS_MOD   , ONLY : FIELDS
+USE YOMGFL       , ONLY : COPY_YOMGFL
+USE YOMGMV       , ONLY : COPY_YOMGMV
+USE MTRAJ_MOD    , ONLY : MTRAJ
+USE DATETIME_TMP_MOD
+
+IMPLICIT NONE
+
+TYPE(MODEL)       , INTENT(INOUT) :: SELF
+TYPE(FIELDS)      , INTENT(INOUT) :: YDFIELDS
+TYPE(DATETIME_TMP), INTENT(IN)    :: YDTIME
+
+TYPE(MTRAJ) :: YLMTRAJ
+INTEGER(KIND=JPIM) :: JBL
+REAL(KIND=JPRB), ALLOCATABLE :: ZGFL(:,:,:,:), ZGMV(:,:,:,:), ZGMVS(:,:,:)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "stepx.intfb.h"
+
+!      -----------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_INI_PHYS',0,ZHOOK_HANDLE)
+ASSOCIATE(YDDIM=>YDFIELDS%GEOM%YRDIM,YDDIMV=>YDFIELDS%GEOM%YRDIMV,YGFL=>YDFIELDS%STATE_MODEL%YRML_GCONF%YGFL, &
+ & YDGMV=>YDFIELDS%YRGMV)
+ASSOCIATE(NDIM=>YGFL%NDIM, NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NFLEVG=>YDDIMV%NFLEVG, &
+ & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS)
+
+CALL MODEL_SET(SELF)
+
+IF (.NOT.GEOMETRY_SAME(SELF%YRML_GCONF%GEOM,YDFIELDS%GEOM)) THEN
+  CALL ABOR1('MODEL_MOD:MODEL_STEP - GEOMETRIES DIFFERENT')
+ENDIF
+
+IF (YDFIELDS%YRXFU%LXFU) THEN
+  CALL SETRIP0(YDTIME)
+ENDIF
+
+! Work on copies of GMV/GFL because they will be modified by gridpoint computation
+ALLOCATE(ZGMV(NPROMA,NFLEVG,NDIMGMV,NGPBLKS))
+ALLOCATE(ZGMVS(NPROMA,NDIMGMVS,NGPBLKS))
+ALLOCATE(ZGFL(NPROMA,NFLEVG,NDIM,NGPBLKS))
+!$OMP PARALLEL DO PRIVATE(JBL)
+  DO JBL = 1,NGPBLKS
+    ZGMV(:,:,:,JBL) = YDFIELDS%YRGMV%GMV(:,:,:,JBL)
+    ZGMVS (:,:,JBL) = YDFIELDS%YRGMV%GMVS (:,:,JBL)
+    ZGFL(:,:,:,JBL) = YDFIELDS%YRGFL%GFL(:,:,:,JBL)
+  ENDDO
+!$OMP END PARALLEL DO
+
+CALL STEPX(YDFIELDS%GEOM,YDFIELDS,YLMTRAJ,SELF)
+
+! Recover GMV/GFL
+!$OMP PARALLEL DO PRIVATE(JBL)
+  DO JBL = 1,NGPBLKS
+    YDFIELDS%YRGMV%GMV(:,:,:,JBL) = ZGMV(:,:,:,JBL)
+    YDFIELDS%YRGMV%GMVS (:,:,JBL) = ZGMVS (:,:,JBL)
+    YDFIELDS%YRGFL%GFL(:,:,:,JBL) = ZGFL(:,:,:,JBL)
+  ENDDO
+!$OMP END PARALLEL DO
+
+CALL MODEL_UNSET(SELF)
+
+END ASSOCIATE
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('MODEL_MOD:MODEL_INI_PHYS',1,ZHOOK_HANDLE)
+
+END SUBROUTINE MODEL_INI_PHYS
+! ------------------------------------------------------------------------------
+
 SUBROUTINE MODEL_STEP(SELF, YDFIELDS, YDTIME, KSECS)
 
 USE PARKIND1    , ONLY : JPIM, JPRB
@@ -625,6 +733,7 @@ USE DATETIME_TMP_MOD
 IMPLICIT NONE
 
 #include "updtim.intfb.h"
+#include "spmcuf.intfb.h"
 #include "stepo_oops.intfb.h"
 #include "abor1.intfb.h"
 
@@ -657,12 +766,14 @@ LTRAJSAVE=.FALSE.
 CALL SETRIPSTEP(SELF%YRML_GCONF%YRRIP%TSTEP, YDTIME, KSECS)
 CALL UPDTIM(YDFIELDS%GEOM,YDFIELDS%YRSURF,SELF,NSTEP,SELF%YRML_GCONF%YRRIP%TDT,SELF%YRML_GCONF%YRRIP%TSTEP,.TRUE.)
 
+
 !IF( MYPROC == 1 ) CALL SELF%PRINT('  configuration of model before STEPO_OOPS', 111)
 CALL STEPO_OOPS(YDFIELDS%GEOM,YDFIELDS,YLMTRAJ,SELF,YLOOPSTRAJ,CL)
 
 NSTEP=NSTEP+1
 CALL GETRIPSTEP(SELF%YRML_GCONF%YRRIP%TSTEP, YDTIME, KSECS)
 
+IF (YDFIELDS%YMCUF%LMCUF) CALL SPMCUF(YDFIELDS%GEOM,YDFIELDS%YRSPEC,YDFIELDS%YMCUF)
 
 CALL MODEL_UNSET(SELF)
 

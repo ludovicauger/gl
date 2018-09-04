@@ -41,6 +41,7 @@ SUBROUTINE SULUN
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      K. Yessad (Dec 2016): Prune obsolete options.
+!      R. El Khatib : 02-Aug-2018 argument sumpout
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,7 +86,7 @@ NULOUT = 20 ! Note: NULOUT was set to 6 in YOMLUN_IFSAUX. Reset here.
 ! KULOUT.XML => LUN=40, OPENS IN GSTAT !
 
 IF (.NOT. LSCMEC) THEN
-  CALL SUMPOUT
+  CALL SUMPOUT('NODE')
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -74,22 +74,9 @@ USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
-USE YOMLUN             , ONLY : NULOUT, NULNAM
-USE YOMRIP0            , ONLY : NINDAT, NSSSSS
-USE YOMCT0             , ONLY : LMINIM, LELAM, LOBS, LR2D, NCONF
-USE ENKF_MIX           , ONLY : SETUP_ENKF
-USE YOMMP0             , ONLY : NPRINTLEV, MYPROC, LOUTPUT
-USE SATS_MIX           , ONLY : SUSATS
+USE YOMLUN             , ONLY : NULOUT
+USE YOMCT0             , ONLY : LMINIM, LR2D, NCONF
 USE YOMCLMICST         , ONLY : SETUP_CLMICST
-USE MPL_MODULE         , ONLY : MPL_COMM
-USE YEMLBC_INIT         , ONLY : SUELBC_INIT
-USE INTDYN_MOD         , ONLY : SUINTDYN
-#ifdef WITH_FCKIT
-USE FCKIT_MODULE       , ONLY : FCKIT_LOG
-#endif
-#ifdef WITH_ATLAS
-USE ATLAS_MODULE       , ONLY : ATLAS_LIBRARY
-#endif
 
 !     ------------------------------------------------------------------
 
@@ -106,44 +93,22 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "su0phy.intfb.h"
 #include "suallo.intfb.h"
-#include "suarg.intfb.h"
 #include "suchet.intfb.h"
-#include "sucst.intfb.h"
-#include "suct0.intfb.h"
 #include "sudimf1.intfb.h"
 #include "sudimf2.intfb.h"
 #include "sudim_traj.intfb.h"
-#include "suacv.intfb.h"
-#include "sudyna.intfb.h"
 #include "suechk.intfb.h"
-#include "suect0.intfb.h"
-#include "suini.intfb.h"
 #include "sufa.intfb.h"
-#include "sufp_ctl.intfb.h"
 #include "sugeometry.intfb.h"
 #include "sugfl.intfb.h"
 #include "suiomi.intfb.h"
-#include "sulun.intfb.h"
 #include "sumcc.intfb.h"
-#include "sump0.intfb.h"
-#include "sumpini.intfb.h"
-#include "sumpini_prt.intfb.h"
-#include "sumsc.intfb.h"
 #include "sunud.intfb.h"
-#include "surip0.intfb.h"
 #include "surip.intfb.h"
 #include "susavtend.intfb.h"
-#include "sutim.intfb.h"
 #include "sutrajp.intfb.h"
-#include "suetrans0.intfb.h"
-#include "sutrans0.intfb.h"
-#include "suvar.intfb.h"
-#include "suvwrk.intfb.h"
-#include "sujfh.intfb.h"
-#include "su_surf_flds.intfb.h"
-#include "sucst_ifsaux.h"
 #include "suoph.intfb.h"
-#include "suetldiag.intfb.h"
+#include "su_surf_flds.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -153,115 +118,7 @@ IF (LHOOK) CALL DR_HOOK('SU0YOMA',0,ZHOOK_HANDLE)
 
 CLINE='----------------------------------'
 
-!     ------------------------------------------------------------------
-!*       2. ""INIT" PART SET-UP.
-!           --------------------
-
-!*    Determine if message passing or shared memory version is used
-CALL SUMPINI
-
-!*    Initialize YOMLUN and FCKIT_LOG
-CALL SULUN
-#ifdef WITH_FCKIT
-IF(LOUTPUT) THEN
-  CALL FCKIT_LOG%SET_FORTRAN_UNIT(UNIT=NULOUT,STYLE=FCKIT_LOG%PREFIX)
-  IF(MYPROC == 1) CALL FCKIT_LOG%ADD_STDOUT(STYLE=FCKIT_LOG%PREFIX)
-ELSE
-  CALL FCKIT_LOG%RESET()
-ENDIF
-CALL FCKIT_LOG%INFO("fcKit logging setup",FLUSH=.TRUE.)
-#endif
-WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
-
-!*    Initialize computer time
-WRITE(NULOUT,*) '------ Set up computer time ---------',CLINE
-CALL SUTIM(NULOUT)
-
-!*     Initialize Atlas
-#ifdef WITH_ATLAS
-CALL ATLAS_LIBRARY%INITIALISE( COMM=MPL_COMM )
-#endif
-
-!*    Prints quantities computed in SUMPINI (printings must be done after calling SULUN).
-CALL SUMPINI_PRT
-
-!*    Initialize machine-specific constants
-WRITE(NULOUT,*) '--- Set up machine-specific constants',CLINE
-CALL SUMSC(NULOUT)
-
-!*   (Start) Initialize Universal constants
-CALL SUCST_IFSAUX
-
-!*    Initialize control of different TL/AD diagnostics
-CALL SUETLDIAG
-
-!*    Get command line arguments
-WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
-CALL SUARG
-
 CALL GSTATS(1934,0)
-
-!*    Initialize level 0 control common
-WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
-CALL SUCT0(NULOUT)
-IF (LELAM)  CALL SUECT0(NULOUT)
-
-!*    Initialize Ensemble Kalman Filter options
-WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
-CALL SETUP_ENKF
-
-!*    Initialize Augmented control variable options
-WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
-CALL SUACV(NULOUT)
-
-!     Initialize MASS VF Option
-WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
-CALL SUJFH
-
-!*    Initialize dynamics: part A
-WRITE(NULOUT,*) '--- Set up dynamics part A ---------',CLINE
-CALL SUDYNA(NULOUT)
-
-!*    Initialize forcing by coarser model: part A
-WRITE(NULOUT,*) '--- Set up forcing by coarser model part A ---------',CLINE
-CALL SUELBC_INIT
-
-!*    Initialize message passing interface
-WRITE(NULOUT,*) '--- Set up message passing interface ',CLINE
-CALL SUMP0(NULOUT,NULNAM)
-
-!*    Initialize control of variational assimilation
-WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
-CALL SUVAR(NULOUT)
-
-!*    Initialize model time (YOMRIP0)
-WRITE(NULOUT,*) '------ Set up model time (YOMRIP0) --',CLINE
-CALL SURIP0(NULOUT)
-
-!*    Initialize control of DFI
-WRITE(NULOUT,*) '------ Set up DFI initialization ',CLINE
-CALL SUINI
-
-!*    Initialize constants
-WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
-CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
-
-!*    Initialize rwrk path names
-WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
-CALL SUVWRK(NULOUT)
-
-!*    Initialize transform package
-WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
-IF (LELAM) THEN
-  CALL SUETRANS0('SETUP')
-ELSE
-  CALL SUTRANS0('SETUP')
-ENDIF
-
-!*    Initialize some structures used in the adiabatic model or some GP.. routines
-!     Must be called before calling SUSTA and any routine calling GPHPRE.
-WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------',CLINE
-CALL SUINTDYN
 
 !     ------------------------------------------------------------------
 !*       3. GEOMETRY SET-UP.
@@ -301,10 +158,6 @@ CALL SUDIM_TRAJ(YDGEOMETRY%YRDIM)
 WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
 CALL SURIP(YDGEOMETRY%YRDIM,YDMODEL%YRML_GCONF%YRRIP)
 
-!* TEMPORARY HACK OLIVIER
-!*    Initialize remainder of suarg 
-!!call suarg_datestuff(ydmodel%yrml_gconf%yrrip)
-
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE
 CALL SUOPH(YDGEOMETRY)
@@ -312,10 +165,6 @@ CALL SUOPH(YDGEOMETRY)
 !*    Initialize Arpege field names and GRIB packing options
 WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
 CALL SUFA
-
-!*    Initialize full post processing module
-WRITE(NULOUT,*) '------ Set up F-post processing module ',CLINE
-CALL SUFP_CTL
 
 !*    Initialize number of fields dimensions (part 1)
 WRITE(NULOUT,*) '------ Set up number of fields dimensions, part 1  ------',CLINE
@@ -351,13 +200,6 @@ ENDIF
 !*    Initialize gridpoint evolution diagnostics
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
 CALL SUECHK(YDGEOMETRY,YDMODEL%YRML_GCONF%YRDIMF)
-
-!*    Initialize Satellites sensors
-IF (.NOT.LOBS) THEN
-  WRITE(NULOUT,*) '------ Set up satellites sensors -------',CLINE
-  CALL SUSATS 
-! For now, if (LOBS) SUSATS is still called in GETSATID
-ENDIF
 
 !*    Initialize diagnostics on physical tendencies
 WRITE(NULOUT,*) '------ Set up diagnostics on phys. tendencies -',CLINE

@@ -57,6 +57,8 @@ SUBROUTINE CNT0(LDCOUPACTIVE)
 !      R. El Khatib 10-Dec-2015 NSTEP  argument to opdis
 !      P. Lean      17-Aug-2016   ODB is now an object, for OOPS
 !      P. Lean      22-Mar-2017   Jo-table is now an object, for OOPS
+!      R. El Khatib  04-Jun-2018 refactor suct1 against monio
+!      R. El Khatib  03-Sep-2018 new configuration 904 which is a test program for change of resolution of an object FIELDS
 !     ------------------------------------------------------------------
 
 USE PARKIND1        , ONLY : JPRD, JPIM, JPRB, JPIB
@@ -86,7 +88,7 @@ USE FULLPOS         , ONLY : TFPOS
 
 IMPLICIT NONE
 
-LOGICAL, OPTIONAL :: LDCOUPACTIVE
+LOGICAL, OPTIONAL, INTENT(IN) :: LDCOUPACTIVE
 
 INTEGER(KIND=JPIM) ::  ICONFI
 INTEGER(KIND=JPIM) ::  ITER
@@ -110,6 +112,7 @@ LOGICAL :: LLCOUPACTIVE
 TYPE(TFPOS) :: YLFPOS
 !     ------------------------------------------------------------------
 
+#include "ifs_init.intfb.h"
 #include "abor1.intfb.h"
 #include "cad1.intfb.h"
 #include "can1.intfb.h"
@@ -118,6 +121,7 @@ TYPE(TFPOS) :: YLFPOS
 #include "csekf1.intfb.h"
 #include "cprep1.intfb.h"
 #include "cprep3.intfb.h"
+#include "cprep4.intfb.h"
 #include "cseaice.intfb.h"
 #include "ctl1.intfb.h"
 #include "cun1.intfb.h"
@@ -136,7 +140,7 @@ IF (LHOOK) CALL DR_HOOK('CNT0',0,ZHOOK_HANDLE)
 !              ---------------------------
 
 CALL MODEL_SET(YRMODEL)
-#if defined WITH_OASIS
+#if defined(WITH_OASIS)
 IF (PRESENT(LDCOUPACTIVE)) THEN
   LLCOUPACTIVE=LDCOUPACTIVE
 ELSE
@@ -151,20 +155,44 @@ IF(LLFIRSTCALL) THEN
   LLFIRSTCALL = .FALSE.
 ENDIF
 
-!*       1.2   Setups up to and including main array allocations
+!        1.1   Startup
 
-CALL SU0YOMA(YRGEOMETRY,YRFIELDS%YRSURF,YRMODEL)
-
-!! point the YGFL pointer in self%yrgfl to that in the model passed in
-YRFIELDS%YRGFL%YGFL => YRMODEL%YRML_GCONF%YGFL
-!! point the model pointer in self to the model passed in 
-YRFIELDS%STATE_MODEL => YRMODEL
-
-!*       1.3   Setups after main array allocations
-ALLOCATE(ODB1_DBASE :: YLODB)
-CALL SU0YOMB(YLFPOS,YRGEOMETRY,YRFIELDS,YRMTRAJ,YRMODEL,YLJOT,YVARBC,YLTCV,YLTCV_BGC,YLODB)
+CALL IFS_INIT
 
 !     ------------------------------------------------------------------
+
+IF (NCONF /= 903 .AND. NCONF /= 904) THEN
+
+  !*       1.2   Setups up to and including main array allocations
+
+  CALL SU0YOMA(YRGEOMETRY,YRFIELDS%YRSURF,YRMODEL)
+
+  !! point the YGFL pointer in self%yrgfl to that in the model passed in
+  YRFIELDS%YRGFL%YGFL => YRMODEL%YRML_GCONF%YGFL
+  !! point the model pointer in self to the model passed in 
+  YRFIELDS%STATE_MODEL => YRMODEL
+
+  !*       1.3   Setups after main array allocations
+  ALLOCATE(ODB1_DBASE :: YLODB)
+  CALL SU0YOMB(YLFPOS,YRGEOMETRY,YRFIELDS,YRMTRAJ,YRMODEL,YLJOT,YVARBC,YLTCV,YLTCV_BGC,YLODB)
+
+ELSE
+
+  ! conf 903/904 moves aways from su0yoma/su0yomb
+  WRITE(UNIT=NULOUT,FMT='('' POST-PROCESSING JOB'',2I6)') NCONF
+  IF (NCONF == 903) THEN
+    CALL CPREP3(ITER)
+    ! Use the model step to diagnose the computational cost at the end of the job
+    NSTEP=ITER
+  ELSEIF (NCONF == 904) THEN
+    ! test program for change of resolution of an object FIELDS
+    CALL CPREP4
+  ENDIF
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
 !*       2.    Decide on configuration of job.
 !              -------------------------------
 
@@ -226,34 +254,27 @@ ELSEIF(ICONFI == 8)THEN
 
 !*       2.9   Setting up the initial conditions.
 
-ELSEIF(ICONFI == 9)THEN
-  IF (NCONF < 950) THEN
-    IF (NCONF == 903) THEN
-      WRITE(UNIT=NULOUT,FMT='('' POST-PROCESSING JOB'',2I6)')ICONFI,NCONF
-      CALL CPREP3(YLFPOS,YRGEOMETRY,YRFIELDS,YRMODEL,ITER)
-!     Use the model step to diagnose the computational cost at the end of the job
-      NSTEP=ITER
-    ELSE
-      WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS''&
-       & ,2I6)')ICONFI,NCONF
-      IF (NCONF == 923) THEN
-        CALL INCLI0(YRGEOMETRY,YRFIELDS%YRSURF,YRMODEL%YRML_GCONF%YGFL,&
-         & YRMODEL%YRML_PHY_EC%YREPHY,YRMODEL%YRML_PHY_MF,YRMODEL%YRML_AOC%YRMCC)
-      ELSEIF (NCONF == 931) THEN
-        CALL CSSTBLD(YRGEOMETRY)
-      ELSEIF (NCONF == 932) THEN
-        CALL CSEAICE(YRGEOMETRY,YRMODEL%YRML_PHY_MF%YRPHY1)
-      ELSE
-        CALL CPREP1(YRGEOMETRY,YRFIELDS%YRSURF,YRMODEL%YRML_PHY_EC%YREPHY,YRMODEL%YRML_GCONF,YRMODEL%YRML_PHY_MF%YRPHY1, &
+ELSEIF (NCONF == 923) THEN
+  WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS'',2I6)')ICONFI,NCONF
+  CALL INCLI0(YRGEOMETRY,YRFIELDS%YRSURF,YRMODEL%YRML_GCONF%YGFL,&
+   & YRMODEL%YRML_PHY_EC%YREPHY,YRMODEL%YRML_PHY_MF,YRMODEL%YRML_AOC%YRMCC)
+ELSEIF (NCONF == 931) THEN
+  WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS'',2I6)')ICONFI,NCONF
+  CALL CSSTBLD(YRGEOMETRY)
+ELSEIF (NCONF == 932) THEN
+  WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS'',2I6)')ICONFI,NCONF
+  CALL CSEAICE(YRGEOMETRY,YRMODEL%YRML_PHY_MF%YRPHY1)
+ELSEIF (NCONF == 901) THEN
+  WRITE(UNIT=NULOUT,FMT='('' SETTING UP INITIAL CONDITIONS'',2I6)')ICONFI,NCONF
+  CALL CPREP1(YRGEOMETRY,YRFIELDS%YRSURF,YRMODEL%YRML_PHY_EC%YREPHY,YRMODEL%YRML_GCONF,YRMODEL%YRML_PHY_MF%YRPHY1, &
  &                  YRMODEL%YRML_LBC%TEFRCL)
-      ENDIF
-    ENDIF
-  ENDIF
-ELSE
+ELSEIF (NCONF /= 903 .AND. NCONF /= 904) THEN
   WRITE(UNIT=NULOUT,FMT='('' ERROR CNT0  JOB'',2I6)')ICONFI,NCONF
   CALL ABOR1('CALLED IN CNT0')
 ENDIF
+
 !     ------------------------------------------------------------------
+
 !*       3.    RUN DOWN
 !              --------
 
@@ -278,11 +299,13 @@ WRITE(NULOUT,*) ' *** END CNT0 *** '
 
 IF(.NOT.LMPOFF) THEN
 
-  CALL MTRAJ_DELETE(YRMTRAJ)
-  CALL FIELDS_DELETE(YRFIELDS)
-  CALL GEOMETRY_DELETE(YRGEOMETRY)
-  CALL MODEL_DELETE(YRMODEL)
-  IF(ALLOCATED(YLODB)) CALL YLODB%DESTROY()
+  IF (NCONF /= 903 .AND. NCONF /= 904) THEN
+    CALL MTRAJ_DELETE(YRMTRAJ)
+    IF (NCONF /= 901) CALL FIELDS_DELETE(YRFIELDS)
+    CALL GEOMETRY_DELETE(YRGEOMETRY)
+    CALL MODEL_DELETE(YRMODEL)
+    IF(ALLOCATED(YLODB)) CALL YLODB%DESTROY()
+  ENDIF
 
 !           gather memory usage statistics
   CALL GETMEMSTAT(NULOUT, 'CNT0')

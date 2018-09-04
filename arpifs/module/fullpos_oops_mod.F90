@@ -18,7 +18,6 @@ USE IOSTREAM_MIX, ONLY : YGBH
 USE YOMGMV             , ONLY : TGMV
 USE YOMGFL             , ONLY : TGFL
 USE YOMPPC       , ONLY : MFPPHY ,NFPPHY
-USE FIELDS_MOD      , ONLY : FIELDS
 
 IMPLICIT NONE
 
@@ -26,7 +25,7 @@ SAVE
 
 PRIVATE
 
-PUBLIC :: FP_SETUP, FP_PROCESS, FP_DELETE
+PUBLIC :: FP_SETUP, FP_PROCESS, FP_PROCESS_IOREPRO, FP_DELETE
 
 ! ------------------------------------------------------------------------------  
 
@@ -34,6 +33,8 @@ CONTAINS
 !-----------------------------------------------------------------------
 
 SUBROUTINE FP_SETUP(YDMODEL,YDFPOS,YDFIELDS,CDNAM)
+
+!**** *FP_SETUP*  - To construct a FULLPOS post-processor and the needed I/O support
 
 TYPE(MODEL)        ,INTENT(INOUT) :: YDMODEL
 TYPE(TFPOS)        ,INTENT(INOUT) :: YDFPOS
@@ -91,6 +92,8 @@ END SUBROUTINE FP_SETUP
 
 SUBROUTINE FP_PROCESS(YDMODEL,YDFPOS, YDFPDATA, YDFIELDS, KSTEP, KLAG)
 
+!**** *FP_PROCESS*  - To perform the post-processing from inside the forecasting model
+
 ! NB : model input data are exclusively gridpoints (GMV/GFL)
 ! In-line post-processing will not reproduce off-line post-processing.
 
@@ -127,6 +130,8 @@ IF (KLAG < 2) CALL SP2GPMCUF(YDFIELDS%GEOM,YDFIELDS%YMCUF,ZMCUFGP)
 ! Post-processing itself
 CALL FULLPOS_DRV(YDFPOS,YDFIELDS%GEOM,YDFIELDS%YRGMV,YDFIELDS%YRGFL,YDFIELDS%YRSURF,YDFIELDS%YRCFU,YDFIELDS%YRXFU, &
  & YDFIELDS%YRCFU%GFUBUF,YDFIELDS%YRXFU%XFUBUF,YDFIELDS%YMCUF%NCUFNR,ZMCUFGP,YDMODEL,TSTEP,KSTEP,NSTOP,KLAG,LLOCE,LLOCE,YDFPDATA,NFPPHY,MFPPHY)
+YDFPDATA%LFPUPDSUW=.FALSE. ! disabled after first call only in in-line pp
+YDFPDATA%LFPUPDCLI=.FALSE. ! disabled after first call only in in-line pp
 ! Signal events for completion of post_processing
 IF(IO_SERV_C001%NPROC_IO == 0) THEN
   IF (.NOT.LARPEGEF) THEN
@@ -155,6 +160,9 @@ END SUBROUTINE FP_PROCESS
 !-----------------------------------------------------------------------
 
 SUBROUTINE FP_PROCESS_IOREPRO(YDMODEL,YDFPOS, YDFPDATA, YDFIELDS, KSTEP, KLAG)
+
+!**** *FP_PROCESS_IOREPRO*  - To perform the post-processing from inside the forecasting model
+!                             with inline vs offline reproducibility
 
 ! NB : model input data are exclusively gridpoints (GMV/GFL)
 ! In-line post-processing can reproduce off-line post-processing.
@@ -209,6 +217,8 @@ ELSE
   CALL FULLPOS_DRV(YDFPOS,YDFIELDS%GEOM,YDFIELDS%YRGMV,YDFIELDS%YRGFL,YDFIELDS%YRSURF,YDFIELDS%YRCFU,YDFIELDS%YRXFU, &
    & YDFIELDS%YRCFU%GFUBUF,YDFIELDS%YRXFU%XFUBUF,YDFIELDS%YMCUF%NCUFNR,ZMCUFGP,YDMODEL,TSTEP,KSTEP,NSTOP,KLAG,LLOCE,LLOCE,YDFPDATA,NFPPHY,MFPPHY)
 ENDIF
+YDFPDATA%LFPUPDSUW=.FALSE. ! disabled after first call only in in-line pp
+YDFPDATA%LFPUPDCLI=.FALSE. ! disabled after first call only in in-line pp
 ! Signal events for completion of post_processing
 IF(IO_SERV_C001%NPROC_IO == 0) THEN
   IF (.NOT.LARPEGEF) THEN
@@ -236,9 +246,10 @@ END SUBROUTINE FP_PROCESS_IOREPRO
 
 !-----------------------------------------------------------------------
 
-SUBROUTINE FP_DELETE(SELF)
+SUBROUTINE FP_DELETE(YDFPOS,YDFPDATA)
 
-TYPE(TFPOS),      INTENT(INOUT) :: SELF
+TYPE(TFPOS),      INTENT(INOUT) :: YDFPOS
+TYPE(TFPDATA),    INTENT(INOUT) :: YDFPDATA
 
 REAL(KIND=JPRB)      :: ZHOOK_HANDLE
 

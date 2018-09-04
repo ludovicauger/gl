@@ -1,4 +1,4 @@
-SUBROUTINE SUFPC(CDPATH,LDNAMELIST,LDPRINT,LDMODULE,YDNAMFPOBJ,YDNAMFPL,YDNAMFPSCI,YDNAMFPINT)
+SUBROUTINE SUFPC(CDPATH,LDNAMELIST,LDPRINT,LDMODULE,YDNAMFPOBJ,YDNAMFPL,YDNAMFPSCI,YDNAMFPINT,KFPCONF)
 
 !**** *SUFPC*  - INITIALIZE FULL POST PROCESSING (scientif. and techn. options)
 
@@ -20,6 +20,7 @@ SUBROUTINE SUFPC(CDPATH,LDNAMELIST,LDPRINT,LDMODULE,YDNAMFPOBJ,YDNAMFPL,YDNAMFPS
 !           YDNAMFPSCI : scientific aspects
 !           YDNAMFPINT : parameters driving the horizontal interpolations
 !           YDNAMFPOBJ : parameters needed to control different objects simultaneously
+!           KFPCONF    : general configuration of the post-processor (object-dependent !)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -84,6 +85,8 @@ SUBROUTINE SUFPC(CDPATH,LDNAMELIST,LDPRINT,LDMODULE,YDNAMFPOBJ,YDNAMFPL,YDNAMFPS
 !      R. El Khatib 09-Aug-2016 Cleanings 
 !      R. El Khatib 09-Sep-2016 Interoperability options (incl. LCRITSNOWTEMP)
 !      R. El Khatib 13-Sep-2017 Interoperability Surfex -> ISBA (following Bouyssel, Fischer & Degrauwe, 2017)
+!      R. El Khatib 10-Jul-2018 bugfix against CDPATH being re-opened by another LUN than NULNAM (OOPS side effect)
+!      R. El Khatib 29-Aug-2018 KFPCONF (support of multiple post-processing objects of different configurations)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -110,24 +113,25 @@ TYPE(TNAMFPL)     , INTENT(OUT), OPTIONAL :: YDNAMFPL
 TYPE(TNAMFPSCI)   , INTENT(OUT), OPTIONAL :: YDNAMFPSCI
 TYPE(TNAMFPINT)   , INTENT(OUT), OPTIONAL :: YDNAMFPINT
 TYPE(TNAMFPOBJ)   , INTENT(OUT), OPTIONAL :: YDNAMFPOBJ
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KFPCONF
 
 !     ------------------------------------------------------------------
 
-CHARACTER(LEN=120) :: CLFILE
+CHARACTER(LEN=1024) :: CLFILE
 
 ! IFPFILMAX : maximum filter level (according to the configuration)
 !             1 : spectral fit only
 !             2 : gaussian filter in spectral space
 !             3 : low-pass filter in spectral space
 
-INTEGER(KIND=JPIM) :: IERR, IWARN, J, JJ, IRET, IFPFILMAX
+INTEGER(KIND=JPIM) :: IERR, IWARN, J, JJ, IRET, IFPFILMAX, ICONF
 INTEGER(KIND=JPIM), POINTER :: IFPSAT
 TYPE(TNAMFPL), TARGET :: YLNAMFPL
 TYPE(TNAMFPSCI), TARGET :: YLNAMFPSCI
 TYPE(TNAMFPINT), TARGET :: YLNAMFPINT
 TYPE(TNAMFPOBJ), TARGET :: YLNAMFPOBJ
 
-LOGICAL :: LLPPNAMELIST, LLPRINT, LMOCONVAR, LLMODULE
+LOGICAL :: LLPPNAMELIST, LLPRINT, LMOCONVAR, LLMODULE, LLOPENED
 
 
 ! namelist variables becoming pointers, targetting a structure
@@ -372,6 +376,13 @@ NFPOSTS(0:)=>YLNAMFPOBJ%NFPOSTS(0:)
 NFPOSTSMIN(0:)=>YLNAMFPOBJ%NFPOSTSMIN(0:)
 NFRFPOS=>YLNAMFPOBJ%NFRFPOS
 
+IF (PRESENT(KFPCONF)) THEN
+  ! object-dependent value
+  ICONF=KFPCONF
+ELSE
+  ! use the default global value
+  ICONF=NFPOS
+ENDIF
 
 !*       2. SET DEFAULT VALUES
 !           ------------------
@@ -400,7 +411,7 @@ LOCEDELAY=LECMWF
 
 ! Scientific choices :
 
-IF (NFPOS==1) THEN
+IF (ICONF==1) THEN
   NFITP=1
   NFITT=1
   NFITV=1
@@ -419,7 +430,7 @@ ELSE
 ENDIF
 NSPFILP=1
 NSPFILT=1
-IF (NFPOS==1) THEN
+IF (ICONF==1) THEN
   IF (.NOT.LECMWF) THEN
     NSPFILV=3 ! potential stretching for arpege - for now simpler than searching for a stretching factor
     NSPFIL2=3
@@ -484,9 +495,20 @@ ELSE
     WRITE(NULOUT,'(A)') CLFILE
     CALL ABOR1(CLFILE)
   ELSE
-    OPEN(NPPPSH,FILE=CDPATH)
-    READ(NPPPSH,NAMFPC)
-    CLOSE(NPPPSH)
+    ! CDPATH might be already opened by nulnam :
+    INQUIRE(UNIT=NULNAM,OPENED=LLOPENED,NAME=CLFILE)
+    IF (LEN(CLFILE) < LEN(CDPATH)) THEN
+      CALL ABOR1('SUFPC INTERNAL ERROR : LEN(CLFILE) TOO SMALL !')
+    ENDIF
+    IF (LLOPENED.AND.TRIM(CLFILE)==TRIM(CDPATH)) THEN
+      CALL POSNAM(NULNAM,'NAMFPC')
+      READ(NULNAM,NAMFPC)
+    ELSE
+      OPEN(NPPPSH,FILE=CDPATH)
+      CALL POSNAM(NPPPSH,'NAMFPC')
+      READ(NPPPSH,NAMFPC)
+      CLOSE(NPPPSH)
+    ENDIF
   ENDIF
   910 CONTINUE
 
@@ -563,6 +585,13 @@ IF (PRESENT(YDNAMFPOBJ)) THEN
   ENDIF
 
   IF (PRESENT(YDNAMFPSCI)) THEN
+    IF (CFPFMT == 'MODEL' .AND. ICONF /= 2) THEN
+      IF (PRESENT(KFPCONF)) THEN
+        CALL ABOR1('SUFPC : CFPFMT=MODEL REQUIRES NFPCONF=2')
+      ELSE
+        CALL ABOR1('SUFPC : CFPFMT=MODEL REQUIRES NFPOS=2')
+      ENDIF
+    ENDIF
     IF (CFPFMT == 'MODEL'.AND. NFPCLI /= 0) THEN
       CALL ABOR1('SUFPC : CFPFMT=MODEL NOT COMPATIBLE WITH NFPCLI /=0')
     ENDIF
@@ -587,7 +616,7 @@ IF (PRESENT(YDNAMFPSCI)) THEN
   ENDIF
 
   ! NFIT* validity
-  IF (NFPOS==1) THEN
+  IF (ICONF==1) THEN
   ! Spectral fit for terrain-following levels on model geometry is excluded ; => reset to 0 if not 2 :
     IF (NFITS==1) NFITS=0
     IF (NFITH==1) NFITH=0

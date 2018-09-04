@@ -1,4 +1,4 @@
-SUBROUTINE MONIO_T(YDRIP,K___TS,KN1___,KNFR___,KN___TS,KN___TSMIN,KSTART,LDCOND)
+SUBROUTINE MONIO_T(KSTART,YDRIP,K___TS,KN1___,KNFR___,KN___TS,KN___TSMIN,LDCOND,LDACTIVE)
 
 !   Purpose:
 !   --------
@@ -11,6 +11,7 @@ SUBROUTINE MONIO_T(YDRIP,K___TS,KN1___,KNFR___,KN___TS,KN___TSMIN,KSTART,LDCOND)
 !   Modifications:
 !   --------------
 !      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib  04-Jun-2018 refactor suct1 against monio
 !--------------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPRB, JPIM
@@ -21,38 +22,48 @@ USE YOMRIP  , ONLY : TRIP
 
 IMPLICIT NONE
 
+INTEGER (KIND=JPIM), INTENT (IN)           :: KSTART           ! lower bound of K___TS
 TYPE(TRIP)         , INTENT (IN)           :: YDRIP
-INTEGER (KIND=JPIM), INTENT (INOUT)        :: K___TS (0:)      !  KPOSTS
+INTEGER (KIND=JPIM), INTENT (INOUT)        :: K___TS (KSTART:) !  KPOSTS
 INTEGER (KIND=JPIM), INTENT (IN)           :: KN1___           !  N1POS
 INTEGER (KIND=JPIM), INTENT (IN)           :: KNFR___          !  NFRPOS
 INTEGER (KIND=JPIM), INTENT (IN)           :: KN___TS (0:)     !  NPOSTS
 INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KN___TSMIN (0:)  !  NPOSTSMIN
-INTEGER (KIND=JPIM), INTENT (IN), OPTIONAL :: KSTART
 LOGICAL,             INTENT (IN), OPTIONAL :: LDCOND
+LOGICAL,             INTENT (IN), OPTIONAL :: LDACTIVE
 
 !--------------------------------------------------------------------------------
 
 REAL (KIND=JPRB), PARAMETER :: ZUNIT = 3600._JPRB
 
-INTEGER (KIND=JPIM) :: JS, ISS
+INTEGER (KIND=JPIM) :: JS, ISS, I1, IEND
 INTEGER (KIND=JPIM) :: ILS
-INTEGER (KIND=JPIM) :: ISTART
 REAL (KIND=JPRB) :: ZISS, ZISSX, ZMIN
 REAL (KIND=JPRB) :: ZTSTEP, ZLS
-LOGICAL          :: LLCOND
+LOGICAL          :: LLCOND, LLACTIVE
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('MONIO_T',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP, TSTEP=>YDRIP%TSTEP)
+ASSOCIATE(NSTART=>YDRIP%NSTART,NSTOP=>YDRIP%NSTOP, TSTEP=>YDRIP%TSTEP)
 !--------------------------------------------------------------------------------
 
-ISTART = NSTART
-IF (PRESENT (KSTART)) ISTART = KSTART
+IEND=UBOUND(K___TS,1)
+
+K___TS(:)=0
 
 LLCOND = .TRUE.
 IF (PRESENT (LDCOND)) LLCOND = LDCOND
+
+LLACTIVE = .TRUE.
+IF (PRESENT (LDACTIVE)) LLACTIVE = LDACTIVE
+
+IF (LLACTIVE) THEN
+  I1=KN1___
+ELSE
+  I1=0
+ENDIF
 
 ZTSTEP = ABS (TSTEP)
 IF(ZTSTEP < TINY (ZLS))THEN
@@ -63,8 +74,8 @@ ZISSX = REAL (HUGE (ILS), JPRB)
 IF(KN___TS(0) >= 1)THEN
   DO JS=1,KN___TS(0)
     ISS=KN___TS(JS)*KNFR___
-    IF(ISS >= ISTART.AND.ISS <= NSTOP)THEN
-      K___TS(KN___TS(JS))=KN1___
+    IF(ISS >= NSTART.AND.ISS <= NSTOP .AND. KN___TS(JS) >= KSTART .AND. KN___TS(JS) <= IEND )THEN
+      K___TS(KN___TS(JS))=I1
     ENDIF
   ENDDO                  
 ELSEIF(KN___TS(0) <= -1)THEN
@@ -77,14 +88,14 @@ ELSEIF(KN___TS(0) <= -1)THEN
     ZISS=ZUNIT*REAL((-KN___TS(JS)+ZMIN/60._JPRB),JPRB)*REAL(KNFR___,JPRB)/ZTSTEP
     ZISS=MIN(ZISSX,ZISS)
     ISS=NINT(ZISS)
-    IF(ISS >= ISTART.AND.ISS <= NSTOP)THEN
-      K___TS(ISS/MAX(1,KNFR___))=KN1___
+    IF(ISS >= NSTART.AND.ISS <= NSTOP .AND. ISS/MAX(1,KNFR___) >= KSTART .AND. ISS/MAX(1,KNFR___) <= IEND )THEN
+      K___TS(ISS/MAX(1,KNFR___))=I1
     ENDIF
   ENDDO
 ELSEIF (LLCOND) THEN
-  DO JS=ISTART,NSTOP
-    IF(MOD(JS,MAX(KNFR___,1)) == 0)THEN
-      K___TS(JS/MAX(1,KNFR___))=KN1___
+  DO JS=NSTART,NSTOP
+    IF(MOD(JS,MAX(KNFR___,1)) == 0 .AND. JS/MAX(1,KNFR___) >= KSTART .AND. JS/MAX(1,KNFR___) <= IEND )THEN
+      K___TS(JS/MAX(1,KNFR___))=I1
     ENDIF
   ENDDO
 ENDIF

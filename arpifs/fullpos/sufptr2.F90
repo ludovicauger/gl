@@ -256,6 +256,13 @@ IF (LDPHYS) THEN
     ENDIF
   ENDIF
 
+! if no climatology and actual interpolations, Leaf area index is needed for Interception content
+  IF (NFPCLI <= 1 .AND. LDFPOSHOR) THEN
+    IF (IFPSEARCH(YDRQPHY,GFP%IC%ICOD) /= 0) THEN
+      CALL SET_NEXT(GFP%LAI%ICOD)
+    ENDIF
+  ENDIF
+
 !        2.2.1 Pronostic fields
 
 ! Interpolated surface temperature is needed for surface-dependent 
@@ -400,7 +407,12 @@ IF (LDPHYS) THEN
 ! Preparatory fields CAPE under certain conditions (no interpolations) :
   IF (LLCAPE.AND.KFPINPHY==0.AND.NFPCLI==0) THEN
     CALL SET_NEXT(GFP%IVEG%ICOD)
-    CALL SET_NEXT(GFP%VEG%ICOD)
+  ENDIF
+! if no climatology, vegetation is needed for Interception content
+  IF (NFPCLI <= 1 .AND. LDFPOSHOR) THEN
+    IF (IFPSEARCH(YDRQPHY,GFP%IC%ICOD) /= 0 .OR. (LLCAPE.AND.KFPINPHY==0)) THEN
+      CALL SET_NEXT(GFP%VEG%ICOD)
+    ENDIF
   ENDIF
 
 ! Other preparatory fields for Surfex or CAPE under certain conditions (no interpolations) :

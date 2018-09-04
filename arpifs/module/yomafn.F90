@@ -51,6 +51,8 @@ TYPE(FULLPOS_TYPE) :: TH    ! Potential temperature
 TYPE(FULLPOS_TYPE) :: THPW  ! Moist (irreversible) pseudo-adiabatic potential temperature (Theta'w).
 TYPE(FULLPOS_TYPE) :: CLF   ! Cloud fraction
 TYPE(FULLPOS_TYPE) :: O3MX  ! Ozone mixing ratio
+TYPE(FULLPOS_TYPE) :: CPF   ! Convective precipitation flux
+TYPE(FULLPOS_TYPE) :: SPF   ! Stratiform precipitation flux
 TYPE(FULLPOS_TYPE) :: WND   ! Wind velocity
 TYPE(FULLPOS_TYPE) :: ETH   ! Equivalent potential temperature (Theta_e).
 TYPE(FULLPOS_TYPE) :: ABS   ! Absolute Vorticity

@@ -1,4 +1,4 @@
-SUBROUTINE LOGDIS(KSTEP,PMODELTIME,PTIME1,PTIME2,LDTIMER,LDDATER)
+SUBROUTINE LOGDIS(KSTEP,PMODELTIME,PTIME1,PTIME2,LDTIMER,LDDATER,CDSTEP)
 
 !**** *LOGDIS*  - Display the current state of the model execution on stderr and the model listing
 
@@ -18,6 +18,7 @@ SUBROUTINE LOGDIS(KSTEP,PMODELTIME,PTIME1,PTIME2,LDTIMER,LDDATER)
 !        PTIME2 : cpu end time
 !        LDTIMER : .T. to display the time
 !        LDDATER : .T. to display the date
+!        CDSTEP : 'step' string
 
 !        Implicit arguments :
 !        --------------------
@@ -40,6 +41,7 @@ SUBROUTINE LOGDIS(KSTEP,PMODELTIME,PTIME1,PTIME2,LDTIMER,LDDATER)
 
 ! Modifications
 ! -------------
+!       R. El Khatib 28-Jun-2018 'step' string
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -58,9 +60,11 @@ REAL(KIND=JPRD), INTENT(IN) :: PTIME1
 REAL(KIND=JPRD), INTENT(IN) :: PTIME2
 LOGICAL, INTENT(IN) :: LDTIMER
 LOGICAL, INTENT(IN) :: LDDATER
+CHARACTER(LEN = *), INTENT(IN), OPTIONAL :: CDSTEP
 
-CHARACTER (LEN = 42) ::  CLDAYF
+CHARACTER (LEN = 46) ::  CLDAYF
 CHARACTER (LEN = 10) ::  CLTIMEOD,CLDAT(3)
+CHARACTER (LEN = 8)  ::  CLSTEP
 
 INTEGER(KIND=JPIM) :: IVALUES(8)
 INTEGER(KIND=JPIM) :: IHOUR, IMIN
@@ -80,9 +84,14 @@ ZSEC   = PMODELTIME
 IHOUR  = INT( ZSEC/3600._JPRB )
 IMIN   = INT( (ZSEC-REAL(IHOUR,JPRB)*3600._JPRB)/60._JPRB )
 ZDTIME=PTIME2-PTIME1
+IF (PRESENT(CDSTEP)) THEN
+  CLSTEP=CDSTEP
+ELSE
+  CLSTEP='STEP'
+ENDIF
 WRITE (UNIT=CLDAYF,&
- & FMT='(1X,A,'':'',A,'':'',A,'' STEP'',I5,'' H='',I4,'':'',I2.2,'' +CPU='',F7.3)')&
- & CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),KSTEP,IHOUR,IMIN,ZDTIME
+ & FMT='(1X,A,'':'',A,'':'',A,'' '',A,I5,'' H='',I4,'':'',I2.2,'' +CPU='',F7.3)')&
+ & CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),TRIM(CLSTEP),KSTEP,IHOUR,IMIN,ZDTIME
 IF (MYPROC == 1) THEN
   WRITE(NULERR,*) CLDAYF
   CALL MEMINFO(NULERR,KSTEP)
@@ -94,8 +103,8 @@ IF (.NOT.LDDATER) THEN
   CLTIMEOD(1:10)='0000000000'
 ENDIF
 WRITE (UNIT=CLDAYF,&
- & FMT='(1X,A,'':'',A,'':'',A,'' STEP'',I5,'' H='',I4,'':'',I2.2,'' +CPU='',F7.3)')&
- & CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),KSTEP,IHOUR,IMIN,ZDTIME
+ & FMT='(1X,A,'':'',A,'':'',A,'' '',A,I5,'' H='',I4,'':'',I2.2,'' +CPU='',F7.3)')&
+ & CLTIMEOD(1:2),CLTIMEOD(3:4),CLTIMEOD(5:6),TRIM(CLSTEP),KSTEP,IHOUR,IMIN,ZDTIME
 WRITE (UNIT=NULOUT, FMT='(A42)') CLDAYF
 
 !      ----------------------------------------------------------------

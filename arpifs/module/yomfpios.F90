@@ -9,7 +9,7 @@ SAVE
 ! General post-processing I/O parameters
 
 ! NFPGRIB   : level of GRIB encoding
-! NFPWRITE  : write (1) or not (0) output files
+! NFPWRITE  : write (1) or not (0) output files. If (-1) then even do not write output norms
 ! NFPXFLD   : maximum number of fields to be extracted from a pp buffer at a time
 ! NFPDIGITS : number of digits for time stamp extension
 !             If negative the NFPDIGITS is used as abs(NFPDIGITS) without

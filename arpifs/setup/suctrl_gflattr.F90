@@ -64,6 +64,7 @@ SUBROUTINE SUCTRL_GFLATTR(YDEPHY,YDML_GCONF,YDARPHY,YDPHY)
 !      R. El Khatib 10-Nov-2015 Bufix on LSPRT vs Q%LLGP checking
 !      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !      F. Vana  7-Nov-2016  Removed useless check of LINTLIN.
+!   R. El Khatib  03-Sep-2018 new configuration 904 which is a test program for change of resolution of an object FIELDS
 !     ----------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -2038,7 +2039,7 @@ ENDIF
 !    - NSTOP=0
 !    - no advected grid-point humidity
 IF (LSPRT.AND.(.NOT.LSLAG)) THEN
-  IF((.NOT.LSFORC).AND.(NCONF<900).AND.(NSTOP>0)&
+  IF((.NOT.LSFORC).AND.(NCONF<900 .OR.NCONF==904).AND.(NSTOP>0)&
    & .AND.(YQ_NL%LGP).AND.(YQ_NL%LADV)) THEN
     WRITE (NULERR,*)&
      & 'SUCTRL_GFLATTR: case where LSPRT=T cannot be used with an EUL scheme'
