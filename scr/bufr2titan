@@ -7,6 +7,7 @@
 
 . header.sh
 . functions.ksh
+. include.ass
 
 My_trap_handler () {
     [ "$RUNNING_MODE" = operational ] && { echo "SODA for $ANASURF failed!" >> $WRK/gridpp_oper.dat; }
@@ -26,12 +27,15 @@ else
   case $var in
     "t2m")
       bufr_name=airTemperatureAt2M
+      [ "$SYNOP_OBS_T2M" -eq 0 ] && echo "This task should never be run if \$SYNOP_OBS_T2M == 0" && exit 1
     ;;
     "rh2m")
       bufr_name=relativeHumidity
+      [ "$SYNOP_OBS_RH2M" -eq 0 ] && echo "This task should never be run if \$SYNOP_OBS_RH2M == 0" && exit 1
     ;;
     "sd")
       bufr_name=totalSnowDepth
+      [ "$SYNOP_OBS_SD" -eq 0 ] && echo "This task should never be run if \$SYNOP_OBS_SD == 0" && exit 1
     ;;
   esac
 fi

@@ -9,6 +9,7 @@
 
 . header.sh
 . functions.ksh
+. include.ass
 
 #My_trap_handler () {
 #    [ "$RUNNING_MODE" = operational ] && { echo "TITAN for $ANASURF and var=$var failed!" >> $WRK/gridpp_oper.dat; }
@@ -34,25 +35,36 @@ fi
 isolDistance="--dr.isol 15000"
 isolNumber="--n.isol 5"
 fgTest=""
+netatmo=""
+bufr=""
 case $var in
   "t2m")
+    [ "$SYNOP_OBS_T2M" -eq 1 ] && bufr="bufr"
+    [ "$NETATMO_OBS_T2M" -eq 1 ] && netatmo="netatmo"
     titargs="-v --variable T --spatconv  --thr.sct 16 --vmin 223.16 --vmax 333.16 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
-    obtypes="netatmo bufr"
+    obtypes="$netatmo $bufr"
   ;;
   "rh2m")
+    [ "$SYNOP_OBS_RH2M" -eq 1 ] && bufr="bufr"
+    [ "$NETATMO_OBS_RH2M" -eq 1 ] && netatmo="netatmo"
     titargs="-v --variable RH  --spatconv  --thr.sct 16 --value.dig.out 2 --vmin 0.000001 --vmax 1 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
-    obtypes="netatmo bufr"
+    obtypes="$netatmo $bufr"
   ;;
   "sd")
+    [ "$SYNOP_OBS_SD" -eq 1 ] && bufr="bufr"
     titargs="-v --variable SD  --spatconv  --thr.sct 16 --value.dig.out 2 --vmin 0 --vmax 10 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
     fgTest="--fg --fg.file $WRK/raw.nc --fg.type surfex_T --thrpos.fg 0.5 --thrneg.fg 0.5"
-    obtypes="bufr"
+    obtypes="$bufr"
   ;;
   *)
      echo "No specific Found input for $obtype but TITAN settings not set for $var"
   ;;
 esac
 
+if [ "$bufr" == "" -a "$netatmo" == "" ]; then
+  echo "No observation types are seleected for $var. Please select some!"
+  exit 1	
+fi	
 
 # Build provider specific settings for TITAN
 prid="--prid"

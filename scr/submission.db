@@ -97,6 +97,16 @@ if ( $is_coldstart eq 'yes' and
   $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
   $complete = 1 if ($SMSNAME =~ m~Forecasting/Dfi~);   # Turn off ALARO fdfi after cold start
 }
+
+# TITAN+ gridPP stuff
+if ( &Env('ANASURF',$ensmbr) eq 'OI' or &Env('ANASURF',$ensmbr) eq 'EKF' ){
+  $complete = 1 if ($SMSNAME =~ m~t2m/netatmo2titan~ && &Env('NETATMO_OBS_T2M',$ensmbr) == 0 ) ;
+  $complete = 1 if ($SMSNAME =~ m~t2m/bufr2titan~ && &Env('SYNOP_OBS_T2M',$ensmbr) == 0 ) ;
+  $complete = 1 if ($SMSNAME =~ m~rh2m/netatmo2titan~ && &Env('NETATMO_OBS_RH2M',$ensmbr) == 0 ) ; 
+  $complete = 1 if ($SMSNAME =~ m~rh2m/bufr2titan~ && &Env('SYNOP_OBS_RH2M',$ensmbr) == 0 ) ;
+  $complete = 1 if ($SMSNAME =~ m~sd/bufr2titan~ && &Env('SYNOP_OBS_SD',$ensmbr) == 0 ) ;
+}
+
 # An ensemble experiment with a warmup period runs only control(s) during that period
 if ( exists $ENV{WARMUP_PERIOD} and $ensmbr >= 0 ) {
   my $ensctl = &Env('ENSCTL',$ensmbr);

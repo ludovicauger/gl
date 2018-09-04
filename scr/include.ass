@@ -484,6 +484,15 @@ if  [[  $USEOBSOUL -eq 1  ]]; then
 fi
 
 #---------------------------------------------------
+#  TITAN observation settings
+#---------------------------------------------------
+export SYNOP_OBS_T2M=1             # SYNOP 2m air temperature from bufr files
+export SYNOP_OBS_RH2M=1            # SYNOP 2m relative humidity from bufr files 
+export SYNOP_OBS_SD=1              # SYNOP snow depth from bufr files
+export NETATMO_OBS_T2M=0           # 2m air temperature observations from Netatmo stations
+export NETATMO_OBS_RH2M=0          # 2m relative humidity observations from Netatmo stations
+
+#---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
 # ODB base list updated accordingly
 #---------------------------------------------------
