@@ -1192,44 +1192,44 @@ PROGRAM SHUFFLEBUFR
    WRITE(*,*) ' '
    WRITE(*,*) 'OTHER TYPES:', NOTHER, 'reports not extracted:'
   IF(.NOT.LRECORD) THEN
-   WRITE(*,*) '      SYNOP LAND RECORD       :',  NSYNREC
-   WRITE(*,*) '      SYNOP AUTO LAND RECORD  :',  NSYNAUREC
-   WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
-   WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
+   IF(NSYNREC.GT.0)     WRITE(*,*) '      SYNOP LAND RECORD       :',  NSYNREC
+   IF(NSYNAUREC.GT.0)   WRITE(*,*) '      SYNOP AUTO LAND RECORD  :',  NSYNAUREC
+   IF(NSR.GT.0)         WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
+   IF(NSAR.GT.0)        WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
   END IF
-   WRITE(*,*) '      SYNOP LAND BUFR HOURLY  :',  NSYNLANDB1H
-   WRITE(*,*) '      SOIL TEMPERATURE        :',  NSOILTEMP
-   WRITE(*,*) '      ECMWF METAR             :',  NMETAR
-   WRITE(*,*) '      ECMWF AUTO METAR        :',  NAMETAR
-   WRITE(*,*) '      US PROFILER             :',  NUSP
-   WRITE(*,*) '      ECMWF OSTIA             :',  NOSTIA 
-   WRITE(*,*) '      ECMWF DRIBU OCEAN       :',  NDOCEAN 
-   WRITE(*,*) '      ECMWF BATHY OCEAN       :',  NBOCEAN 
-   WRITE(*,*) '      GEOS CLEAR SKY RADIANCES:',  NGCSR
-   WRITE(*,*) '      GEOS ALLSKY RADIANCES   :',  NGASR
-   WRITE(*,*) '      TESAC OCEAN             :',  NTOCEAN 
-   WRITE(*,*) '      STORM                   :',  NSTORM
-   WRITE(*,*) '      TOPICAL CYCLONE         :',  NTROPC
-   WRITE(*,*) '      CODAR                   :',  NCODAR 
-   WRITE(*,*) '      AIREP COLBA             :',  NAIRC
-   WRITE(*,*) '      SSMIS                   :',  NSSMIS
-   WRITE(*,*) '      ECMWF ATOVS PRODUCTS    :',  NATOVP
-   WRITE(*,*) '      ECMWF ATOVS EUMETSAT    :',  NATOVE
-   WRITE(*,*) '      AIRS                    :',  NAIRS
-   WRITE(*,*) '      AMSR-2                  :',  NAMSR2
-   WRITE(*,*) '      MWRI                    :',  NMWRI
-   WRITE(*,*) '      ECMWF VASS              :',  NVASS
-   WRITE(*,*) '      ECMWF WINDSAT           :',  NWSAT
-   WRITE(*,*) '      RETRIEVED O3 LAYERS     :',  NRO3L
-   WRITE(*,*) '      SAPHIR                  :',  NSAPHIR
-   WRITE(*,*) '      JASON-2 RADAR ALTIMETER :',  NJASON2
-   WRITE(*,*) '      GPM                     :',  NGPM
-   WRITE(*,*) '      RADAR RAIN RATE         :',  NRRR
-   WRITE(*,*) '      SSMI                    :',  NSSMI
-   WRITE(*,*) '      SMOS                    :',  NSMOS
-   WRITE(*,*) '      SARAL RADAR ALTIMETER   :',  NSARAL
-   WRITE(*,*) '      ECMWF 1 184             :',  N1184
-   WRITE(*,*) '      UNKNOWN                 :',  NUOTHER
+   IF(NSYNLANDB1H.GT.0) WRITE(*,*) '      SYNOP LAND BUFR HOURLY  :',  NSYNLANDB1H
+   IF(NSOILTEMP.GT.0)   WRITE(*,*) '      SOIL TEMPERATURE        :',  NSOILTEMP
+   IF(NMETAR.GT.0)      WRITE(*,*) '      ECMWF METAR             :',  NMETAR
+   IF(NAMETAR.GT.0)     WRITE(*,*) '      ECMWF AUTO METAR        :',  NAMETAR
+   IF(NUSP.GT.0)        WRITE(*,*) '      US PROFILER             :',  NUSP
+   IF(NOSTIA.GT.0)      WRITE(*,*) '      ECMWF OSTIA             :',  NOSTIA 
+   IF(NDOCEAN.GT.0)     WRITE(*,*) '      ECMWF DRIBU OCEAN       :',  NDOCEAN 
+   IF(NBOCEAN.GT.0)     WRITE(*,*) '      ECMWF BATHY OCEAN       :',  NBOCEAN 
+   IF(NGCSR.GT.0)       WRITE(*,*) '      GEOS CLEAR SKY RADIANCES:',  NGCSR
+   IF(NGASR.GT.0)       WRITE(*,*) '      GEOS ALLSKY RADIANCES   :',  NGASR
+   IF(NTOCEAN.GT.0)     WRITE(*,*) '      TESAC OCEAN             :',  NTOCEAN 
+   IF(NSTORM.GT.0)      WRITE(*,*) '      STORM                   :',  NSTORM
+   IF(NTROPC.GT.0)      WRITE(*,*) '      TOPICAL CYCLONE         :',  NTROPC
+   IF(NCODAR.GT.0)      WRITE(*,*) '      CODAR                   :',  NCODAR 
+   IF(NAIRC.GT.0)       WRITE(*,*) '      AIREP COLBA             :',  NAIRC
+   IF(NSSMIS.GT.0)      WRITE(*,*) '      SSMIS                   :',  NSSMIS
+   IF(NATOVP.GT.0)      WRITE(*,*) '      ECMWF ATOVS PRODUCTS    :',  NATOVP
+   IF(NATOVE.GT.0)      WRITE(*,*) '      ECMWF ATOVS EUMETSAT    :',  NATOVE
+   IF(NAIRS.GT.0)       WRITE(*,*) '      AIRS                    :',  NAIRS
+   IF(NAMSR2.GT.0)      WRITE(*,*) '      AMSR-2                  :',  NAMSR2
+   IF(NMWRI.GT.0)       WRITE(*,*) '      MWRI                    :',  NMWRI
+   IF(NVASS.GT.0)       WRITE(*,*) '      ECMWF VASS              :',  NVASS
+   IF(NWSAT.GT.0)       WRITE(*,*) '      ECMWF WINDSAT           :',  NWSAT
+   IF(NRO3L.GT.0)       WRITE(*,*) '      RETRIEVED O3 LAYERS     :',  NRO3L
+   IF(NSAPHIR.GT.0)     WRITE(*,*) '      SAPHIR                  :',  NSAPHIR
+   IF(NJASON2.GT.0)     WRITE(*,*) '      JASON-2 RADAR ALTIMETER :',  NJASON2
+   IF(NGPM.GT.0)        WRITE(*,*) '      GPM                     :',  NGPM
+   IF(NRRR.GT.0)        WRITE(*,*) '      RADAR RAIN RATE         :',  NRRR
+   IF(NSSMI.GT.0)       WRITE(*,*) '      SSMI                    :',  NSSMI
+   IF(NSMOS.GT.0)       WRITE(*,*) '      SMOS                    :',  NSMOS
+   IF(NSARAL.GT.0)      WRITE(*,*) '      SARAL RADAR ALTIMETER   :',  NSARAL
+   IF(N1184.GT.0)       WRITE(*,*) '      ECMWF 1 184             :',  N1184
+   IF(NUOTHER.GT.0)     WRITE(*,*) '      UNKNOWN                 :',  NUOTHER
    WRITE(*,*) ' '
    WRITE(*,*) '=================================================='
    WRITE(*,*) ' '

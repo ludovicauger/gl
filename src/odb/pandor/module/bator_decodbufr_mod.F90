@@ -92,7 +92,8 @@ USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ 
                          & NAIREP, NMDEHS, NACARS, NAMDAR, NAIRCD,&
                          & NDRIBU, NBUOYD, NBUOYM, NBATHY, NTESAC, NDRBCD,&
                          & NPILOT, NEWPPCD, NWPPCD, NLDPCD, NSHPCD, NMBPLT, NDWLPCD,&
-                         & NTEMP, NLDTCD, NSHTCD, NMBTMP, NTDROP,&
+                         & NTEMP , NLDTCD, NSHTCD, NMBTMP, NTDROP,&
+                         & NLBTEM, NSBTEM, NDBTEM,&
                          & NSATEM, NGTHRB, NSATOB, NSTB87, NLIMB, NGPSRO, NRADAR, NRADA1
 USE VARNO_MODULE, ONLY   : Varno
 USE YOMOBS, ONLY         : LMKCMARPL
@@ -7827,7 +7828,7 @@ SUBROUTINE Temp(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
   IdRadiosonde       = 255
   TypeMessage        = NTEMP
-  SousTypeMessage    = (/NLDTCD,NSHTCD,NMBTMP/)
+  SousTypeMessage    = (/NLBTEM,NSBTEM,NDBTEM/)
   Vertical_Unit_Flag = 11
 
   CALL Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,SousTypeMessage,Vertical_Unit_Flag,TabSlots)
@@ -8192,6 +8193,37 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         ENDIF
       END SELECT
 
+#ifdef OLDBUFR
+      SELECT CASE (Message%Head%STypeMessage)
+      CASE (32,33,35,36)
+! Vertical sounding significance (OLD TEMP BUFR)
+        IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)) /= rabsi) THEN
+          iflag_omm = NINT(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008001)))
+          IF (iflag_omm /= 127) THEN !          iflag_odb = 0
+            IF (IBITS(iflag_omm,6,1) == 1) iflag_odb = IBSET(iflag_odb,9) !surface
+            IF (IBITS(iflag_omm,5,1) == 1) iflag_odb = IBSET(iflag_odb,8) !standard level
+            IF (IBITS(iflag_omm,4,1) == 1) iflag_odb = IBSET(iflag_odb,7) !tropopause
+            IF (IBITS(iflag_omm,3,1) == 1) iflag_odb = IBSET(iflag_odb,6) !max wind level
+            IF (IBITS(iflag_omm,2,1) == 1) iflag_odb = IBSET(iflag_odb,5) !significant tempe level
+            IF (IBITS(iflag_omm,1,1) == 1) iflag_odb = IBSET(iflag_odb,4) !significant wind level
+            iflag_odb = IBSET(iflag_odb,Vertical_Unit_Flag)                !  vertical coordinate in Pa or m.
+            IF (IBITS(iflag_odb,8,1) == 1 .AND. Message%bodies(i+1)%NivPress < ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,14) ! Part C 
+            ENDIF
+            IF (IBITS(iflag_odb,8,1) == 0 .AND. Message%bodies(i+1)%NivPress < ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,13) ! Part D
+              iflag_odb = IBSET(iflag_odb,14) ! Part D
+            ENDIF
+            IF (IBITS(iflag_odb,8,1) == 0 .AND. Message%bodies(i+1)%NivPress >= ZLimit) THEN
+              iflag_odb = IBSET(iflag_odb,13) ! Part B
+            ENDIF
+            IF (Vertical_Unit_Flag == 12) Message%bodies(i+1)%NivPress = ABS(Message%bodies(i+1)%NivPress)
+            Message%Bodies(i+1)%Flag = iflag_odb
+          ENDIF
+        ENDIF
+      CASE DEFAULT
+#endif
+! Extended vertical sounding significance
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008042)) /= rabsi) THEN
         iflag_omm = NINT(values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(008042)))
         IF (iflag_omm /= 262143) THEN
@@ -8217,6 +8249,9 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           Message%Bodies(i+1)%Flag = iflag_odb
         ENDIF
       ENDIF
+#ifdef OLDBUFR
+      END SELECT
+#endif
 
       SELECT CASE (Message%Head%TypeMessage)
       CASE (5)
@@ -8228,9 +8263,23 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
           & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012103)) > 0._jprb) THEN
           Message%bodies(i+1)%Td = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(012103))
         ENDIF
+#ifdef OLDBUFR
+        SELECT CASE (Message%Head%STypeMessage)
+        CASE (32,33,35,36)
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) /= rabsi .AND. &
+            & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) > 0._jprb ) THEN
+            Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003))
+          ENDIF
+        CASE DEFAULT
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) /= rabsi) THEN
+            Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) * RG
+          ENDIF
+        END SELECT
+#else
         IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) /= rabsi) THEN
           Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010009)) * RG
         ENDIF
+#endif
       END SELECT
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015)) /= rabsi) THEN
         Message%bodies(i+1)%DeltaLat = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015))
@@ -9638,6 +9687,11 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
       zent(kobs,NCIOTP) = NAIREP
       zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + NAMDAR
+      IF (ksec1(7) == 142) THEN
+        zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + 141
+      ELSE
+        zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + ksec1(7)
+      ENDIF
       zent(kobs,NCIRFL) = 11111
       clsid(kobs)(1:8) = ADJUSTL(s_ident)
       zent(kobs,NCIDAT) = t_date(1)*10000+t_date(2)*100+t_date(3)
@@ -10198,7 +10252,7 @@ SUBROUTINE Temps_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
   IdRadiosonde       = 255
   TypeMessage        = 5
-  SousTypeMessage    = (/35,36,37/)
+  SousTypeMessage    = (/NLDTCD,NSHTCD,NTDROP/)
   Vertical_Unit_Flag = 11
 
 ! - remapage des descripteurs

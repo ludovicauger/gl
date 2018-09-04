@@ -72,16 +72,20 @@ if [ ! -s $BUFRFILE ] ; then
   OBSLIST=""
   OBSLIST_SAT=""
 
-  if [ $BUOY_OBS -eq 1 ];then
-    if [ $LNEWBUOYBUFR -eq 1 ];then
-      OBSLIST="$OBSLIST/181/182"
-    else
-      OBSLIST="$OBSLIST/DSU"
-    fi
+  if [ $SYNOP_OBS -eq 1 ] || [ $BUOY_OBS -eq 1 ];then
+    OBSLIST="$OBSLIST/LSD/SSD"
+  fi
+  
+  if [ $GNSS_OBS -eq 1 ] || [ $PILOT_OBS -eq 1 ];then
+      OBSLIST="$OBSLIST/GBGPS"
   fi
 
   if [ $AIRCRAFT_OBS -eq 1 ];then
     OBSLIST="$OBSLIST/SLNS"
+  fi
+
+  if [ $TEMP_OBS -eq 1 ] || [ $PILOT_OBS -eq 1 ];then
+      OBSLIST="$OBSLIST/VSNS"
   fi
 
   if [ $AMV_OBS -eq 1 ];then
@@ -90,30 +94,6 @@ if [ ! -s $BUFRFILE ] ; then
 
   if [ $AMSUA_OBS -eq 1 ] || [ $AMSUB_OBS -eq 1 ] ;then
     OBSLIST_SAT="$OBSLIST_SAT/ATOV"
-  fi
-
-  if [ $PILOT_OBS -eq 1 ];then
-    OBSLIST="$OBSLIST/P/PS/WP/EWP/EWTP"
-  fi
-
-  if [ $SYNOP_OBS -eq 1 ];then
-    if [ $LNEWSYNOPBUFR -eq 1 -a $LNEWSHIPBUFR -eq 1 ];then
-      OBSLIST="$OBSLIST/170/172/180/183"
-    elif [ $LNEWSYNOPBUFR -eq 1 -a $LNEWSHIPBUFR -ne 1 ];then
-      OBSLIST="$OBSLIST/170/172/SS/SAS/SH"
-    elif [ $LNEWSYNOPBUFR -ne 1 -a $LNEWSHIPBUFR -eq 1 ];then
-      OBSLIST="$OBSLIST/S/SA/SAB/180/183"
-    else
-      OBSLIST="$OBSLIST/S/SA/SAB/SS/SAS/SH"
-    fi
-  fi
-
-  if [ $TEMP_OBS -eq 1 ];then
-    if [ $LNEWTEMPBUFR -eq 1 ];then
-      OBSLIST="$OBSLIST/109/111"
-    else
-      OBSLIST="$OBSLIST/T/TS/TD/TM"
-    fi
   fi
 
   OBSLIST=$( echo $OBSLIST | sed 's/\///' )

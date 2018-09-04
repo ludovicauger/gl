@@ -44,7 +44,7 @@ PUBLIC SUCOCTP
 !       05/08/2010   P. Lopez  New code types for ground-based RADAR rain rate
 !       05/08/2010   P. Lopez  New code types for ground-based RADAR rain rate
 !       16/05/2011   P. de Rosnay New code type for additional land data
-!       03/06/2011   M. Rennie New obs type for LIDAR, with DWL code type moved to 
+!       03/06/2011   M. Rennie New obs type for LIDAR, with DWL code type moved to
 !                    LIDAR
 !       08/06/2011   S. Abdalla             New code types for Radar Altimeter
 !       22/09/2011   Antje Inness New code type for in-situ atmospheric compositon data
@@ -277,7 +277,7 @@ PUBLIC SUCOCTP
 !     NBLDPCDSQ     I      BUFR LAND PILOT SQ. NO.
 !     NBSHPCD       I      BUFR SHIP PILOT
 !     NBSHPCDSQ     I      BUFR SHIP PILOT SQ. NO.
-!     NBLSCD        I      BUFR LAND SYNOP 
+!     NBLSCD        I      BUFR LAND SYNOP
 !     NBLSCDSQ      I      BUFR LAND SYNOP SQ. NO.
 !     NBSSCD        I      BUFR SHIP SYNOP
 !     NBSSCDSQ      I      BUFR SHIP SYNOP SQ. NO.
@@ -308,7 +308,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NMETARSQ =   9
 INTEGER(KIND=JPIM), PARAMETER :: NPGPS    = 110
 INTEGER(KIND=JPIM), PARAMETER :: NPGPSSQ  =  10
 INTEGER(KIND=JPIM), PARAMETER :: NADSCD   =  17
-INTEGER(KIND=JPIM), PARAMETER :: NADSCDSQ =  11 
+INTEGER(KIND=JPIM), PARAMETER :: NADSCDSQ =  11
 INTEGER(KIND=JPIM), PARAMETER :: NBLSCD   = 170
 INTEGER(KIND=JPIM), PARAMETER :: NBLSCDSQ =  12
 INTEGER(KIND=JPIM), PARAMETER :: NBSSCD   = 182
@@ -364,7 +364,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NBUOYD   = 189
 INTEGER(KIND=JPIM), PARAMETER :: NBUOYDSQ =   6
 INTEGER(KIND=JPIM), PARAMETER :: NTEMP    =   5
 INTEGER(KIND=JPIM), PARAMETER :: NTEMPSQ  =   5
-INTEGER(KIND=JPIM), PARAMETER :: NTEMCT   =   9
+INTEGER(KIND=JPIM), PARAMETER :: NTEMCT   =  11
 INTEGER(KIND=JPIM), PARAMETER :: NLDTCD   =  35
 INTEGER(KIND=JPIM), PARAMETER :: NLDTCDSQ =   1
 INTEGER(KIND=JPIM), PARAMETER :: NSHTCD   =  36
@@ -383,6 +383,10 @@ INTEGER(KIND=JPIM), PARAMETER :: NLBTEM   = 109
 INTEGER(KIND=JPIM), PARAMETER :: NLBTEMSQ =   8
 INTEGER(KIND=JPIM), PARAMETER :: NSBTEM   = 111
 INTEGER(KIND=JPIM), PARAMETER :: NSBTEMSQ =   9
+INTEGER(KIND=JPIM), PARAMETER :: NDBTEM   = 230
+INTEGER(KIND=JPIM), PARAMETER :: NDBTEMSQ =  10
+INTEGER(KIND=JPIM), PARAMETER :: NMBTEM   = 231
+INTEGER(KIND=JPIM), PARAMETER :: NMBTEMSQ =  11
 INTEGER(KIND=JPIM), PARAMETER :: NPILOT   =   6
 INTEGER(KIND=JPIM), PARAMETER :: NPILOTSQ =   6
 INTEGER(KIND=JPIM), PARAMETER :: NPILCT   =   7
@@ -440,7 +444,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NTYPHOSQ =   2
 INTEGER(KIND=JPIM), PARAMETER :: NSCATT   =   9
 INTEGER(KIND=JPIM), PARAMETER :: NSCATTSQ =   9
 INTEGER(KIND=JPIM), PARAMETER :: NSCACT   =   6
-INTEGER(KIND=JPIM), PARAMETER :: NSCAT1   =   8 
+INTEGER(KIND=JPIM), PARAMETER :: NSCAT1   =   8
 INTEGER(KIND=JPIM), PARAMETER :: NSCAT1SQ =   1
 INTEGER(KIND=JPIM), PARAMETER :: NSCAT2   = 122
 INTEGER(KIND=JPIM), PARAMETER :: NSCAT2SQ =   2
@@ -552,7 +556,7 @@ SUBROUTINE SUCOCTP(KOUT)
 !     27-04-2009 : J Muñoz Sabater: new obs and code types for SMOS data
 !     04-02-2009 : P. Lopez: new obstype and codetype for RADAR rain composites.
 !     31-03-2010 : A Fouilloux: new codetype for MERIS
-!     03/06/2011 : M. Rennie New obs type for LIDAR, with DWL code type moved to 
+!     03/06/2011 : M. Rennie New obs type for LIDAR, with DWL code type moved to
 !                  LIDAR
 !     28/01/2014 : T. Kral   New codetypes for TAMDAR, ACARS with mixing ratio,
 !                  BUFR PILOT and BUFR SYNOP
@@ -839,6 +843,16 @@ CCMOCTP(NLBTEM)='BUFR Land TEMP                  '
 MSQBYCTP(NSBTEM)=NSBTEMSQ
 CCMOCTP(NSBTEM)='BUFR Ship TEMP                  '
 
+!*          1.5.10 BUFR TEMP DROP
+
+MSQBYCTP(NDBTEM)=NDBTEMSQ
+CCMOCTP(NDBTEM)='BUFR TEMP DROP                  '
+
+!*          1.5.11 BUFR TEMP MOBILE
+
+MSQBYCTP(NMBTEM)=NMBTEMSQ
+CCMOCTP(NMBTEM)='BUFR TEMP MOBILE                '
+
 !*          1.6    PILOT
 
 MNOCTP(NPILOT)=NPILCT
@@ -950,7 +964,7 @@ CCMOCTP(NGTHR2)='TOVS Clear Radiances and Retr.  '
 MSQBYCTP(NSTRESAT)=NSTRESATSQ
 CCMOCTP(NSTRESAT)='Retrieved ozone layers report  '
 
-!*          1.7.13 SMOS L-band radiances 
+!*          1.7.13 SMOS L-band radiances
 
 MSQBYCTP(NSMOS)=NSMOSSQ
 CCMOCTP(NSMOS)='SMOS level 1C L-band radiances  '

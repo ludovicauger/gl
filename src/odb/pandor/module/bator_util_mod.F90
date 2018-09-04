@@ -1451,6 +1451,10 @@ if ((obstype ==  5) .and. (codetype ==  111)) then
   groupid   =    17
   reportype = 16046
 endif
+if ((obstype ==  5) .and. (codetype ==  230)) then
+  groupid   =    17
+  reportype = 16086
+endif
 
 if ((obstype ==  6) .and. (codetype ==  32)) then
   groupid   =    17

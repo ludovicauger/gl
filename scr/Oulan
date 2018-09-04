@@ -26,6 +26,23 @@ trap "Trapbody $WDIR ; exit 1" 0
 NAMELIST=$WRK/$WDIR/namelist_oulan
 Get_namelist oulan $NAMELIST
 
+#-----------------------------------------------------------------------
+#--- Verbose Output
+#-----------------------------------------------------------------------
+export LBUFRDEBUGBUOY=0
+export LBUFRDEBUGSYNOP=0
+export LBUFRDEBUGPILOT=0
+export LBUFRDEBUGTEMP=0
+export DEBUGMESS=36
+
+#-----------------------------------------------------------------------
+#--- Process new BUFR formats (1) or not (0)
+#-----------------------------------------------------------------------
+export LNEWSYNOPBUFR=0
+export LNEWSHIPBUFR=0
+export LNEWBUOYBUFR=0
+export LNEWTEMPBUFR=0
+
 ln -s $WRK/splitObs/* .
   
 SDATE=`echo ${DTG} | cut -c 1-8`

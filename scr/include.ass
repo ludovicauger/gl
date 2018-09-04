@@ -458,30 +458,7 @@ export NBZONVAR_EW
 #        1=> BATOR READS OBSOUL FILE
 #        0=> BATOR READS CONVENTIONAL BUFR DIRECTLY 
 #---------------------------------------------------
-export USEOBSOUL=1
-
-#---------------------------------------------------
-# Configure OULAN_BUFR
-#---------------------------------------------------
-
-if  [[  $USEOBSOUL -eq 1  ]]; then
-#---------------------------------------------------
-#--- Verbose Output
-#---------------------------------------------------
-    export LBUFRDEBUGBUOY=0
-    export LBUFRDEBUGSYNOP=0
-    export LBUFRDEBUGPILOT=0
-    export LBUFRDEBUGTEMP=0
-    export DEBUGMESS=36
-
-#---------------------------------------------------
-#--- Process new BUFR formats (1) or not (0)
-#---------------------------------------------------
-    export LNEWSYNOPBUFR=0
-    export LNEWSHIPBUFR=0
-    export LNEWBUOYBUFR=0
-    export LNEWTEMPBUFR=0
-fi
+export USEOBSOUL=0
 
 #---------------------------------------------------
 #  TITAN observation settings
