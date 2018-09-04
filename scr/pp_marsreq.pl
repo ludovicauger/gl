@@ -43,12 +43,14 @@ SCAN_FILE : while (<STDIN>) {
    next SCAN_FILE ;
  }
 
- ($key,$txt) = split('=',$line ) ;
- $txt =~ s/,//;
- $txt =~ s/( ){1,}$//;
- $txt =~ s/^( ){1,}//;
- $key =~ s/ //g;
- $ret{$i}{$key} = $txt ;
+ foreach $part (split(',',$line )) {
+  ($key,$txt) = split('=',$part ) ;
+  $txt =~ s/,//;
+  $txt =~ s/( ){1,}$//;
+  $txt =~ s/^( ){1,}//;
+  $key =~ s/ //g;
+  $ret{$i}{$key} = $txt ;
+ }
 
 } ;
 

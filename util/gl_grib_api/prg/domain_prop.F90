@@ -41,7 +41,7 @@ PROGRAM domain_prop
             imaxlat,imaxlon,      &
             i,j,fid
 
- REAL(KIND=jprb) :: hgt_low_mlev
+ REAL(KIND=jprb) :: hgt_low_mlev,scale
 
  LOGICAL :: found_namelist,geo_diff,rot_diff
 
@@ -53,7 +53,7 @@ PROGRAM domain_prop
 
  TYPE(grib_api_key) :: key
 
- TYPE(geometry) :: geo
+ TYPE(geometry) :: geo,rotgeo
 
  !------------------------------------------------------------
 #ifdef ALADIN
@@ -132,7 +132,7 @@ PROGRAM domain_prop
         CALL check_geo(geo)
          
        CASE('-MAX_EXT','-LOW_LEFT',            &
-            '-DTG',                            &
+            '-DTG','-MARS_DOMAIN',             &
             '-DATE','-LATLON','-LATLON2',      &
             '-QCHECK','-EKF_OFFLINE')
          config = TRIM(flag(2:))
@@ -224,6 +224,67 @@ PROGRAM domain_prop
 
     CALL clear_interpol
  
+ CASE('MARS_DOMAIN')
+
+    ! Setup interpolation to get lat/lon field
+    IF ( TRIM(file) /= '#' ) geo = glist(fid)%geo
+
+    SELECT CASE(TRIM(geo%gridtype))
+     CASE('lambert')
+
+      rotgeo%gridtype='rotated_ll'
+      rotgeo%polon=geo%projlon
+      rotgeo%polat=geo%projlat-90.0_jprb
+        
+      CALL regrot(geo%west,geo%south,       &
+                rotgeo%west,rotgeo%south, &
+                1,1,1,1,                  &
+                rotgeo%polon,rotgeo%polat,1)
+
+      CALL regrot(geo%east,geo%north,       &
+                rotgeo%east,rotgeo%north, &
+                1,1,1,1,                  &
+                rotgeo%polon,rotgeo%polat,1)
+
+      ! Make sure we have enough points outside 
+      scale = 5._jprb *0.1_jprb * geo%dlon / 11000._jprb
+
+      rotgeo%west  = rotgeo%west  + scale * SIGN(1._jprb,rotgeo%west)
+      rotgeo%south = rotgeo%south + scale * SIGN(1._jprb,rotgeo%south)
+      rotgeo%east  = rotgeo%east  + scale * SIGN(1._jprb,rotgeo%east)
+      rotgeo%north = rotgeo%north + scale * SIGN(1._jprb,rotgeo%north)
+
+      WRITE(6,'(A5,4(F5.1,A1),A9,2(F5.1,A1))') &
+                'AREA=',rotgeo%north,'/', &
+                        rotgeo%west,'/', &
+                        rotgeo%south,'/', &
+                        rotgeo%east,',', &
+            'ROTATION=',rotgeo%polat,'/',&
+                        rotgeo%polon,','
+
+     CASE DEFAULT
+
+       CALL setup_interpol(geo,geo)
+
+       iminlat = FLOOR(MINVAL(lat))   - 1
+       iminlon = FLOOR(MINVAL(lon))   - 1
+       imaxlat = CEILING(MAXVAL(lat)) + 1
+       imaxlon = CEILING(MAXVAL(lon)) + 1
+
+       iminlat = MAX(iminlat, -90)
+       iminlon = MAX(iminlon,-180)
+       imaxlat = MIN(imaxlat,  90)
+       imaxlon = MIN(imaxlon, 180)
+
+       WRITE(6,*)'AREA=',iminlat,'/', &
+                         iminlon,'/', &
+                         imaxlat,'/', &
+                         imaxlon,','
+
+       CALL clear_interpol
+
+    END SELECT
+    
  CASE('NLEV')
 
     WRITE(6,'(I3.3)')glist(fid)%geo%nlev

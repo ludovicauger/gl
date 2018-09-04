@@ -335,14 +335,23 @@ if [ "$COMMAND" == RETRIEVE -o "$COMMAND" == PREFETCH ] ; then
 
    #
    # Find proper boundary domain
+   # The default is to fetch rotated lat/lon fields but it
+   # is only tested for Lambert projection
    #
 
-   $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+   if [ ${ROTATED_MARS_FIELDS:-yes} = "yes" ] ; then
+    $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MARS_DOMAIN > $WRK/foo$$ || exit
 
-   EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
-   NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
-   WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
-   SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
+    AREA=$( grep AREA $WRK/foo$$ | sed "s/ //g" )
+   else
+    $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+
+    EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
+    NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
+    WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
+    SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
+    AREA="AREA=$NOR/$WES/$SOU/$EAS,"
+   fi
 
    rm -f $WRK/foo$$
 
@@ -439,7 +448,7 @@ EOF
  if [ "$COMMAND" == PREFETCH ] ; then
 
   cat >> $FILE <<EOF         
-    AREA       = $NOR/$WES/$SOU/$EAS,
+    $AREA
     GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
     TARGET     = "$TARGETSURFPAR",
@@ -449,7 +458,6 @@ EOF
  elif [ "$COMMAND" == RETRIEVE ] ; then
 
   cat >> $FILE <<EOF         
-    GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
     TARGET     = "$TARGET",
     PROCESS    = LOCAL,
@@ -465,7 +473,7 @@ EOF
 EOF
    else
     cat >> $FILE <<EOF         
-   AREA       = $NOR/$WES/$SOU/$EAS,
+   $AREA
 EOF
    fi
 
@@ -570,7 +578,7 @@ EOF
  if [ "$COMMAND" == PREFETCH ] ; then
 
 cat >> $FILE <<EOF         
-    AREA       = $NOR/$WES/$SOU/$EAS,
+    $AREA
     GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
     TARGET     = "$TARGET",
@@ -583,7 +591,6 @@ EOF
 
    cat >> $FILE <<EOF         
     SOURCE     = "$SOURCE",
-    GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
     TARGET     = "$TARGET",
     PROCESS    = LOCAL,
@@ -707,7 +714,7 @@ $MARS_COMMAND,
     DATABASE   = $DATABASE,
     DATE       = $DATE,
     TIME       = $HH,
-    AREA       = $NOR/$WES/$SOU/$EAS,
+    $AREA
     GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
     TARGET     = "$TARGET",
