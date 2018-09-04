@@ -133,10 +133,17 @@ cd $HM_WD
 . $ENV_SYSTEM
 
 #======================================== check the suite isn't running
-# Check that another mSMS/ecFlow scheduler is not already running for this EXP
 export SCHEDULER=${SCHEDULER-MSMS}
 SCHEDULER=`echo $SCHEDULER | tr '[a-z]' '[A-Z]'`
 
+# For following actions block request if suite is already active
+if echo $command | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod|mitraillette"; then
+  blockactive="yes"
+else
+  blockactive="no"
+fi
+
+# Check that another mSMS/ecFlow scheduler is not already running for this EXP
 if [ "$SCHEDULER" = "MSMS" ]; then
   if [ -s $HM_DATA/mSMS.pid ]; then
     pid=`head -1 $HM_DATA/mSMS.pid`
@@ -146,7 +153,7 @@ if [ "$SCHEDULER" = "MSMS" ]; then
       rm $HM_DATA/mSMS.pid
       rm -f $HM_DATA/.webserver
       sleep 1
-    else
+    elif [ "$blockactive" = "yes" ]; then
       echo "Another mSMS scheduler with pid $pid is already running for this experiment."
       echo "$psu"
       echo "To connect the monitor (mXCdp) to the running scheduler, type: 'Harmonie mon'."
@@ -158,9 +165,11 @@ elif [ "$SCHEDULER" = "ECFLOW" ]; then
   usernumber=$(id -u)
   export ECF_PORT=${ECF_PORT-$((1500+usernumber))}
   export ECF_HOST=${ECF_HOST-$(hostname)}
+  if [ "$blockactive" = "yes" ]; then
     suite_state=$(ecflow_client --get_state=/$EXP --host=$ECF_HOST --port=$ECF_PORT 2>&1 | grep "^suite $EXP")
     echo $suite_state | grep -q 'state:active' && \
       { timestamp "Suite $EXP is already active in ecFlow server ${ECF_HOST}:${ECF_PORT}"; echo $suite_state; exit 1; }
+  fi
 else
   timestamp "Unknown scheduler: $SCHEDULER"
   exit 1
