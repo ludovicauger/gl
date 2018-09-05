@@ -7,6 +7,10 @@
 # 3. Call MARS to retrieve/stage the missing files.
 #
 
+# Modify LL in case of climate simulation
+if [ $SIMULATION_TYPE == "climate" ] ; then
+  LL=$( Update_LL )
+fi
 function slaf_strat () {
 
  # Generate list for the SLAF boundary files

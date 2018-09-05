@@ -331,8 +331,10 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
 
 } else {
 
- if ( $SCHEDULER ne MSMS ) {
-   $error .= " SIMULATION_TYPE=$SIMULATION_TYPE does not yet work with SCHEDULER=$SCHEDULER \n";
+ if ( $SIMULATION_TYPE ne 'climate' ) {
+  if ( $SCHEDULER ne MSMS ) {
+    $error .= " SIMULATION_TYPE=$SIMULATION_TYPE does not yet work with SCHEDULER=$SCHEDULER \n";
+  }
  }
 
 }# End check SIMULATION_TYPE

@@ -2310,7 +2310,10 @@ sub PrepDef{
 
       if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
         s/SMSTRIES/ECF_TRIES/g  ;
-        s/complete( {1,})1/defstatus complete/g  ;
+        s/complete( {1,})1/defstatus complete/g;
+        if ( $ENV{PLAYFILE} eq 'climsim' ) {
+        s/repeat date YMD.*/repeat enumerated YMD $ENV{climsim_ym}/g;  # Converts "repeat date" only for climsim playfile
+        }
       }
       print OUT;
 

@@ -30,6 +30,8 @@ edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
 edit FORCE_BUILD ""
 edit LBCN 0
+edit StartDate $ENV{StartDate}
+edit StartHour $ENV{StartHour}
 
 if ( $ENV{SCHEDULER} eq 'ECFLOW' )
  edit ECF_HOME $ENV{JOBOUTDIR}
