@@ -10,7 +10,7 @@ BYTESWAPIO=-fconvert=big-endian
 MOD=mod
 
 FOPT=-O0 -fbacktrace -fno-second-underscore -fbounds-check -Wall -pedantic-errors -pedantic \
-     -finit-integer=-666 -finit-real=nan -finit-logical=false -fcheck-array-temporaries -ffree-line-length-none
+     -finit-integer=-666 -finit-real=snan -finit-logical=false
 
 COPT=-O0 -rdynamic
 
@@ -42,7 +42,7 @@ MPIDIR_INCL=$(ROOT)/../util/auxlibs/dummies_006/mpidummy/
 # ECCODES
 ECCODES         := /home/a000864/local/eccodes-2.8.0
 ECCODES_INCLUDE := -I$(ECCODES)/include
-ECCODES_LIB     := -L$(ECCODES)/lib -leccodes_f90 -leccodes
+ECCODES_LIB     := -L$(ECCODES)/lib -leccodes_f90 -leccodes -Wl,-rpath=$(ECCODES)/lib
 
 # NETCDF
 NETCDFINC=-I/usr/include
