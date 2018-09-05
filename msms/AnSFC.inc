@@ -24,23 +24,8 @@
     if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
                family AnSFC_titan
                  task FirstGuess4gridpp
-!                 !family t2m
-!                 !  edit ARGS t2m
-!                 !  task netatmo2titan
-!                 !  task bufr2titan
-!                 !  task TITAN
-!                 !     trigger ( netatmo2titan == complete and bufr2titan == complete )
-!                 !endfamily
-!                 !family rh2m
-!                 !  edit ARGS rh2m
-!                 !  task netatmo2titan
-!                 !  task bufr2titan
-!                 !  task TITAN
-!                 !     trigger ( netatmo2titan == complete and bufr2titan == complete )
-!                 !endfamily
                  family sd
                    edit ARGS sd
-!                   task bufr2titan
                    task TITAN
                       trigger ( ../FirstGuess4gridpp == complete )
                  endfamily

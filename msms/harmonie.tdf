@@ -208,9 +208,10 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 if( &Env('ANAATMO','@EEE@') =~ /\b(none|blending)\b/ and &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ )
             edit COMPLETE 1
 endif
+            task Prepare_ob
 if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
-!            !task FirstGuess4gridpp
             family t2m
+              trigger ( Prepare_ob == complete )
               edit ARGS t2m
               task netatmo2titan
               task bufr2titan
@@ -218,6 +219,7 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
                  trigger ( netatmo2titan == complete and bufr2titan == complete )
             endfamily
             family rh2m
+              trigger ( Prepare_ob == complete )
               edit ARGS rh2m
               task netatmo2titan
               task bufr2titan
@@ -225,13 +227,11 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
                  trigger ( netatmo2titan == complete and bufr2titan == complete )
             endfamily
             family sd
+              trigger ( Prepare_ob == complete )
               edit ARGS sd
               task bufr2titan
-!              task TITAN
-!                 trigger ( bufr2titan == complete and ../FirstGuess4gridpp == complete )
             endfamily
 endif
-            task Prepare_ob
             task Oulan 
                trigger ( Prepare_ob == complete )
             task Prepradar
