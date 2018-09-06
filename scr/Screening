@@ -239,6 +239,9 @@ Cat_logs NODE.001_01
 
 if [ $LVARBC = "T" ]; then
   cp ./VARBC.cycle $WRK/VARBC.cycle
+  if [ $ANAATMO == "LETKF" ]; then
+    cp ./VARBC.cycle $ARCHIVE
+  fi 
 fi
 
 if [ $ANAATMO == "LETKF" -a $ENSMBR -eq $ENSCTL ]; then

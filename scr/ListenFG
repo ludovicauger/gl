@@ -7,8 +7,6 @@
 . header.sh
 . functions.ksh
 
-set -vx
-
 #-- Listen 
 num_FG=$( expr $ENSSIZE - 1 )
 fou_count=0

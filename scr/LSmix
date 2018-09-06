@@ -17,23 +17,33 @@
 . header.sh
 . functions.ksh
 
-set -vx
-
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-# IFS boundary file valid at analysis time
+# IFS boundary file valid at analysis time. If 4DVscreen, background mixing also at the beggining of window
 
 INT_BDFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 cp -f $INT_BDFILE IFSBC000.fa
+if [ $LETKF_3DSCREEN = "no" ]; then
+  FGDTG=$( mandtg $DTG + -$FCINT )
+  FGYY=$( mandtg -year  $FGDTG )
+  FGMM=$( mandtg -month $FGDTG )
+  FGDD=$( mandtg -day   $FGDTG )
+  FGHH=$( mandtg -hour  $FGDTG )
+  ARCHIVE_FG=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
+  cp -f $ARCHIVE_FG/ELSCFHARMALBC002 ./IFSBC000_bw.fa
+fi
 
 # Transfom Q from IFSBC000.fa to spectral space to allow Q mixing (we are in AROME...). To be investigated...
 # According to Ole this Qtrans is not needed even if one want Q mixed! Q to spectral is transformed below...
 
 Qtrans -o $WRK/$WDIR/IFSBC000.fa
+if [ $LETKF_3DSCREEN = "no" ]; then
+  Qtrans -o $WRK/$WDIR/IFSBC000_bw.fa
+fi
 
 # Copy all LETKF background members (in GRIB format)
 
@@ -47,8 +57,11 @@ cdo ensmean XB.* background.mean
 
 if [ $LETKF_CONTROL = "yes" ]; then
 
-  cp -f $WRK/first_guess background.fa
-
+  if [ $LETKF_3DSCREEN = "no" ]; then
+    cp -f $WRK/first_guess_at_an_time background.fa
+  else
+    cp -f $WRK/first_guess background.fa
+  fi
   Qtrans -o $WRK/$WDIR/background.fa
 
 else
@@ -121,9 +134,20 @@ cp -f background.mix $WRK/../letkf
 cp -f background.mean $WRK/../letkf
 cp -f background.mean background.mix $ARCHIVE
 
+# If LETKF_3DSCREEN=no, it is also needed background.mix at the beggining of analysis window
+if [ $LETKF_3DSCREEN = "no" ]; then
+  cp -f $WRK/first_guess background.fa 
+  Qtrans -o $WRK/$WDIR/background.fa
+  cp IFSBC000_bw.fa FILE1
+  cp background.fa FILE2
+  cp background.fa FILE3
+  $BINDIR/LSMIX
+  cp -f FILE3 background.mix.fa
+fi
+
 # Prepare new first_guess with LSMIX for Screening (to have correct H(x) mean) for LETKF
 if [ $HYBRID = "no" ]; then
-  if [ $LETKF_CONTROL = "yes" ]; then
+  if [ $LETKF_CONTROL = "yes" -o $LETKF_3DSCREEN = "no" ]; then
     cp -f background.mix.fa $WRK/first_guess
   else
     rm FILE*

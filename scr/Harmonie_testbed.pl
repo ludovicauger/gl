@@ -245,6 +245,15 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_LETKF'}{'VLEV'}           = 'HIRLAM_60' ;
  $test_defs{'AROME_LETKF'}{'DTG'}            = '2017093021';
  $test_defs{'AROME_LETKF'}{'DTGEND'}         = '2017100100';
+ 
+ # AROME 4DLETKF
+ $test_defs{'AROME_4DLETKF'}{'config'}         = 'AROME_4DLETKF' ;
+ $test_defs{'AROME_4DLETKF'}{'DOMAIN'}         = 'IRELAND150';
+ $test_defs{'AROME_4DLETKF'}{'VLEV'}           = 'HIRLAM_60' ;
+ $test_defs{'AROME_4DLETKF'}{'DTG'}            = '2017093021';
+ $test_defs{'AROME_4DLETKF'}{'DTGEND'}         = '2017100100'; 
+ $test_defs{'AROME_4DLETKF'}{'LETKF_3DSCREEN'} = 'no' ;   
+ 
  # AROME HYBRID (3DVAR/LETKF)
  $test_defs{'AROME_HYBRID'}{'config'}         = 'AROME_HYBRID' ;
  $test_defs{'AROME_HYBRID'}{'DOMAIN'}         = 'IRELAND150';

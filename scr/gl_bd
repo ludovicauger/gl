@@ -201,6 +201,13 @@ ls -l $INFILE
 
 $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
 
+# IFS FC+02 is needed for LSMIX in the next cycle (See LSmix script) if 4DVAR or LETKF
+if [ $ANAATMO = "4DVAR" -o $ANAATMO = "LETKF" ]; then
+  if [ `basename $OUTFILE` = "ELSCFHARMALBC002" -a $LSMIXBC = "yes" -a $ENSMBR = $ENSCTL ]; then
+    cp -f tmpfile $ARCHIVE/ELSCFHARMALBC002
+  fi
+fi
+
 mv ./tmpfile $OUTFILE
 
 

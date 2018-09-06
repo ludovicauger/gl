@@ -23,6 +23,9 @@ function dlocvarbc () {
   DD=`mandtg -day $1`
   HH=`mandtg -hour $1`
   exit_on_error=${3-0}
+  
+  # In case of ANAATMO=LETKF one needs VARBC.cycle file from an existing 3DVAR experiment...
+  # dloc=$SCRATCH/hm_home/varbc_oper/$YY/$MM/$DD/$HH
 
   dloc=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH )
 

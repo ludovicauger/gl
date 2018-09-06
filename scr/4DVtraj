@@ -19,8 +19,6 @@
 . functions.ksh
 . include.ass
 
-set -vx
-
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -112,10 +110,18 @@ done
 
 #--- Get the VarBC coeffs
 if [ $LVARBC = "T" ]; then
-   [[ -s $WRK/VARBC.cycle ]] || \
+  if [ $ANAATMO == "LETKF" ] ; then
+    WRKCTL=$WRK/../mbr000
+    [[ -s $WRKCTL/VARBC.cycle ]] || \
+    { echo "You don t have VARBC table from the earlier run \
+    please check the content of your WORKDIR " ; exit 1 ; }
+    cp $WRKCTL/VARBC.cycle  ./VARBC.cycle  
+  else
+    [[ -s $WRK/VARBC.cycle ]] || \
     { echo "You don t have VARBC table from the earlier run \
     please check the content of your WORKDIR " ; exit 1 ; }
     cp $WRK/VARBC.cycle  ./VARBC.cycle
+  fi
 fi
 
 #--- Get all ODB stuff for writing out H(x) to the control CCMA for LETKF
@@ -132,10 +138,9 @@ if [ $ANAATMO == "LETKF" ] ; then
     ENSMBR=`echo $ENSMBR | cut -b 1-3`
   fi
 
-  # This below should be changes when new obs are assimilated and depending on ODB version... CAUTION!
-  # ODB_CONSIDER_TABLES="*"    #  Less elegant but it works always for sure
-  ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/conv/conv_body/modsurf/body/errstat/update_1/update_2/update_3/ensemble/enkf_${ENSMBR}/"
+  # This below should be changed when new obs (and new tables) are assimilated... CAUTION!
   #ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/sat/radiance/allsky/allsky_body/cloud_sink/surfemiss/surfemiss_body/iasi/co2_sink/reo3/reo3_body/satob/atovs/atovs_pred/radar_station/radar/limb/body/errstat/update_1/update_2/update_3/atovs_body/radar_body/enkf_${ENSMBR}/"
+  ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/sat/conv/conv_body/modsurf/body/errstat/update_1/update_2/update_3/ensemble/radiance/radiance_body/errstat/enkf_${ENSMBR}/"
   export ODB_CONSIDER_TABLES
   export ODB_WRITE_TABLES="/enkf_${ENSMBR}/"
   export ODB_FEBINPATH=${BINDIR}
