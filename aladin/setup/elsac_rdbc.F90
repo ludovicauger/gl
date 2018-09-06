@@ -43,7 +43,7 @@ IF (LHOOK) CALL DR_HOOK('ELSAC_RDBC',0,ZHOOK_HANDLE)
 !*    2. Compute the number of initial and boundary data files
 !        and initialize some logicals
 !    -----------------------------------------------------
-IFILE0 = KRSTEP/YDMODEL%YRML_LBC%NEFRCL 
+IFILE0 = KRSTEP/MAX (YDMODEL%YRML_LBC%NEFRCL, 1) ! NEFRCL=0 in the case of the 1D model
 
 ISTEP=1
 
