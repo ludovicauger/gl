@@ -65,7 +65,7 @@ ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP
 GMTED2010_DATA_PATH=$HM_CLDATA/GMTED # Hires DEM
 
 export HM_SAT_CONST
-HM_SAT_CONST=/data/nwp/harmonie_sat_const
+HM_SAT_CONST=/data/nwp/harmonie_sat_const/cy40
 
 # Jb statistic files
 export JBDIR=/data/nwp/harmonie_jbdata
