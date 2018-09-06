@@ -89,6 +89,7 @@ MODULE fa_and_grib
         trans_tab(i)%cpar = trans_tab(i)%full_name(1:4)
         trans_tab(i)%ctyp = trans_tab(i)%full_name(5:)
     ENDIF
+    WRITE(6,*)'Update:',TRIM(user_trans(j)%full_name)
   ENDDO
 
   k = i
@@ -112,7 +113,6 @@ MODULE fa_and_grib
        IF ( TRIM(user_trans(j)%full_name) ==  &
             TRIM( trans_tab(i)%full_name) ) THEN
           trans_tab(i)=  trans('','','',0,0,0,0,0,0,'Unknown','Unknown')
-          WRITE(6,*)'REMOVE',i,j,TRIM(user_trans(j)%full_name)
        ENDIF
     ENDDO
   ENDDO
@@ -200,9 +200,6 @@ MODULE fa_and_grib
   IF ( full_name(1:4) == 'SFX.' .or. & 
        full_name(1:4) == 'S1D_' .or. &
        full_name(1:4) == 'S01_' ) THEN
-     issurfex = .TRUE.
-     full_name_local = TRIM(full_name(5:))
-  ELSEIF ( full_name(1:4) == 'X001' ) THEN
      issurfex = .TRUE.
      full_name_local = TRIM(full_name(5:))
   ELSEIF ( full_name(1:3) == 'X00' ) THEN
