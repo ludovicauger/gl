@@ -47,7 +47,7 @@ fi
 
 cd $HM_LIB/util/gl_grib_api/ || exit
 
-$MAKE ARCH=$HARMONIE_CONFIG FAINC_PATH=$FAINC_PATH FALIB_PATH=$FALIB_PATH gl_grib_api || exit 1
+$MAKE ARCH=$HARMONIE_CONFIG FAINC_PATH=$FAINC_PATH FALIB_PATH=$FALIB_PATH || exit 1
 
 
 # Copy binaries to main bin directory
