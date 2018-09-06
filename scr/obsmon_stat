@@ -124,9 +124,6 @@ else
     exit 1
   fi
 
-  # Set the path to the OBSMON scripts
-  export OBSMON_SCR=$HM_LIB/util/monitor/scr/
-
   date
   pids=""
   [ -d $WRK ] || mkdir -p $WRK 

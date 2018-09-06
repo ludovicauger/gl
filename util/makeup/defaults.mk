@@ -39,7 +39,7 @@ ODB_C_EXES=$(LIBDISK)/ioassign $(LIBDISK)/dcagen
 
 GL_EXES ?= $(LIBDISK)/gl $(LIBDISK)/xtool
 
-MON_EXES=$(LIBDISK)/obsmon $(LIBDISK)/verobs $(LIBDISK)/jbconv
+MON_EXES=$(LIBDISK)/verobs $(LIBDISK)/jbconv
 
 OU_EXES=$(LIBDISK)/oulan $(LIBDISK)/ShuffleBufr
 

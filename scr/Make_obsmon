@@ -1,0 +1,42 @@
+#!/bin/bash
+
+#
+# Build obsmon
+#
+
+. header.sh
+
+# Check if you provide your own version of sqlite3
+BUILD_SQLITE3=$( grep BUILD_SQLITE3 $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
+BINSQLITE3=""
+if [ $BUILD_SQLITE3 == "no" ]  ; then
+   BINSQLITE3=$( grep BINSQLITE3 $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
+   [[ $BINSQLITE3 == "" ]] && { echo "BINSQLITE3 not set, abort " ; exit 1 ; }
+   SQLITE3_LIB=$( grep SQLITE3_LIB $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
+   [[ $SQLITE3_LIB == "" ]] && { echo "SQLITE3_LIB not set, abort " ; exit 1 ; }
+   SQLITE3_INC=$( grep SQLITE3_INC $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
+   [[ $SQLITE3_INC == "" ]] && { echo "SQLITE3_INC not set, abort " ; exit 1 ; }
+fi
+
+# Set paths to ODB
+if [ "$MAKEUP" == "yes" ]; then
+  ODBLIBS_PATH=${MAKEUP_BUILD_DIR-$ROOTDIR/$HARMONIE_CONFIG}
+  ODB_GLUE=$ODBLIBS_PATH/odb/scripts/
+else
+  ODBLIBS_PATH=$(HOMEPACK)/gmkpack_build/
+  ODB_GLUE=$(ODBLIBS_PATH)/src/main/odb/scripts/
+fi
+
+# Run make
+
+cd $HM_LIB/util/obsmon/ || exit
+
+$MAKE ARCH=$HARMONIE_CONFIG BINSQLITE3=$BINSQLITE3 SQLITE3_LIB=$SQLITE3_LIB SQLITE3_INC=$SQLITE3_INC ODBLIBS_PATH=$ODBLIBS_PATH ODB_GLUE=$ODB_GLUE || exit 1
+
+# Copy binaries to main bin directory
+[[ -s $BINDIR ]] || $MKDIR $BINDIR
+[[ -s ./$HARMONIE_CONFIG/bin ]] && cp ./$HARMONIE_CONFIG/bin/obsmon ./$HARMONIE_CONFIG/bin/sqlite3 $BINDIR/.
+
+trap - 0
+
+exit

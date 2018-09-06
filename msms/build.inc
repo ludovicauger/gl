@@ -7,11 +7,12 @@
 if ( $ENV{MAKEUP} eq 'yes' )
       task Makeup_sync
       task Makeup_configure
-         trigger ( Makeup_sync == complete and Utilities/Make_sqlite3 == complete ) 
+         trigger ( Makeup_sync == complete ) 
       task Makeup
-         trigger ( Makeup_configure == complete and Utilities/Make_sqlite3 == complete )
+         trigger ( Makeup_configure == complete )
       family Utilities
-         task Make_sqlite3
+         task Make_obsmon
+            trigger ( ../Makeup == complete )
   if ( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple
@@ -53,9 +54,10 @@ else
             trigger ( ../Build_master == complete )
          task Make_conrad
            complete [ $ENV{RADAR_OBS} eq '0' ]
-         task Make_sqlite3
+         task Make_obsmon
+           trigger ( ../Build_master == complete )
          task Make_monitor
-           trigger ( ../Build_master == complete and Make_sqlite3 == complete )
+           trigger ( ../Build_master == complete )
          task Make_oulan
          task Make_forcing
            complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' ]

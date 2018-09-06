@@ -1,0 +1,44 @@
+ARCH=linux.gfortran.mpi.ubuntu
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O3 -g  $(MACHINECPP) 
+
+# Fortran
+FC := gfortran
+ifeq "$(strip $(MAKEUP))" "yes"
+  MYFCFLAGS := -O3 -fdefault-real-8 -fbacktrace -g -Wall
+else
+  MYFCFLAGS := -O3 -fbacktrace -g -Wall
+endif
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+ODBLIBS_EXTRA := -lpthread
+LD_MPI_DUMMY    = $(AUXLIBS)/libmpidummy.a
+LD_NETCDF_DUMMY = $(AUXLIBS)/libnetcdfdummy.a
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -O3 -fbacktrace -g -Wall -Werror
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) 
+CPPFLAGS :=
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90 -E -f 

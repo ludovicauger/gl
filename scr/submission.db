@@ -107,6 +107,11 @@ if ( &Env('ANASURF',$ensmbr) eq 'OI' or &Env('ANASURF',$ensmbr) eq 'EKF' ){
   $complete = 1 if ($SMSNAME =~ m~sd/bufr2titan~ && &Env('SYNOP_OBS_SD',$ensmbr) == 0 ) ;
 }
 
+# Check on building obsmon
+if ( &Env('OBSMONITOR',$ensmbr) !=~ /\b(obstat)\b/ ){
+  $complete = 1 if ($SMSNAME =~ m~Make_obsmon~ ) ;
+}
+
 # An ensemble experiment with a warmup period runs only control(s) during that period
 if ( exists $ENV{WARMUP_PERIOD} and $ensmbr >= 0 ) {
   my $ensctl = &Env('ENSCTL',$ensmbr);
