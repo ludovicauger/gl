@@ -12,7 +12,7 @@ SQLITE3_FINC=-I$(ROOTDIR)/sqlite3/flibs/
 ifeq "$(strip $(BINSQLITE3))" ""
   SQLITE3 ?= sqlite3_install
   CLEAN_SQLITE3=clean_sqlite3
-  SQLITE3_LIB=-L$(ROOTDIR)/sqlite3/sqlite-autoconf-3080002/lib/ -lsqlite3
+  SQLITE3_LIB=$(ROOTDIR)/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a
   SQLITE3_INC=-I$(ROOTDIR)/sqlite3/sqlite-autoconf-3080002/include
 else
   SQLITE3=sqlite3_provided
@@ -37,9 +37,7 @@ bindir:
 clean_sqlite3:
 	cd $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/ && $(MAKE) clean
 	-$(RM) -rf $(ROOTDIR)/sqlite3/sqlite-autoconf-3080002
-	#-$(RM) -rf $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/.deps
 	-$(RM) -f $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/config.log
-	#-$(RM) -f $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/config.status
 	-$(RM) -f $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/libtool
 	-$(RM) -f $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/sqlite3.pc
 
@@ -66,7 +64,7 @@ sqlite3_provided: ./$(ARCH)/bin
 	cp $(BINSQLITE3) $(ROOTDIR)/$(ARCH)/bin/.
 
 flibs: $(SQLITE3)
-	cd $(ROOTDIR)/sqlite3/flibs && $(MAKE) ARCH=$(ARCH) SQLITE3_INC=$(SQLITE3_INC)
+	cd $(ROOTDIR)/sqlite3/flibs && $(MAKE) ARCH=$(ARCH) SQLITE3_INC=$(SQLITE3_INC) FC=$(FC) CC=$(CC)
 
 obsmon: bindir flibs
 	cd $(ROOTDIR)/src && $(MAKE) ARCH=$(ARCH) ODBLIBS_PATH=$(ODBLIBS_PATH) ODB_GLUE=$(ODB_GLUE) SQLITE3_FINC=$(SQLITE3_FINC) SQLITE3_LIB=$(SQLITE3_LIB)

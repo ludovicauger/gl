@@ -2,14 +2,14 @@ ARCH=linux.gfortran.mpi.ubuntu
 
 # CPP
 MACHINECPP :=
-CPP        := /lib/cpp -E -traditional
+CPP        := cpp 
 
 # C
 CC      := gcc 
 CCFLAGS := -O3 -g  $(MACHINECPP) 
 
 # Fortran
-FC := gfortran
+FC := mpif90 
 ifeq "$(strip $(MAKEUP))" "yes"
   MYFCFLAGS := -O3 -fdefault-real-8 -fbacktrace -g -Wall
 else
@@ -20,7 +20,7 @@ endif
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod
 
-ODBLIBS_EXTRA := -lpthread
+ODBLIBS_EXTRA := -lpthread -lnetcdf
 LD_MPI_DUMMY    = $(AUXLIBS)/libmpidummy.a
 LD_NETCDF_DUMMY = $(AUXLIBS)/libnetcdfdummy.a
 
