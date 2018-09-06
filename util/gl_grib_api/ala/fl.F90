@@ -59,6 +59,7 @@ SUBROUTINE fl(fid)
  CALL grib_new_from_samples(gid,'GRIB1')
  CALL grib_set(gid,'centre',geo%center)
 
+ has_surfex_info = .FALSE.
 
  IF ( .NOT. lgribprint ) trans_printlev = 0
 
@@ -107,6 +108,7 @@ SUBROUTINE fl(fid)
   !
   ! Get the surfex descriptors and their type
   !
+  has_surfex_info = .TRUE.
   issurfex = .TRUE.
 
   CALL setup_lfi_header

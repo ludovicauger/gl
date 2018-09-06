@@ -57,6 +57,7 @@ MODULE fa_and_grib
                        dbl     = 'depthBelowLandLayer', &
                        isot    = 'isothermal', &
                        isot0   = 'isothermZero', &
+                       isot0wb = 'isothermZeroWetBulb', &
                        th      = 'theta'
 
  INTEGER(KIND=jpim), PARAMETER :: maxtrans = 2000

@@ -24,7 +24,7 @@ SUBROUTINE aread(fid,nlon,nlat,key,fld)
  !-----------------------------------------------------
 
  SELECT CASE(TRIM(input_format))
-    CASE('GRIB')
+    CASE('GRIB','GRIB1','GRIB2')
        CALL gread(fid,nlon,nlat,key,fld)
 #ifdef ALADIN
     CASE('FA')

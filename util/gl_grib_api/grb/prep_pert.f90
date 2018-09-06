@@ -17,7 +17,7 @@ SUBROUTINE prep_pert(gid,pid)
                        
  USE grib_api
  USE namelist_control, ONLY : maxkey,readkey,mlevkey,slafk, &
-                              pert_smooth,printlev
+                              pert_smooth,printlev,lpert
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        clear_interpol,demand_inside
  USE rotations, ONLY : rotate_winds,clear_rotation
@@ -73,13 +73,20 @@ SUBROUTINE prep_pert(gid,pid)
  ingeo => glist(gid)%geo
  key = readkey(1)
  CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+
+ IF ( key%pos == -1 ) THEN
+  lpert = .FALSE.
+  CALL init_grib_api_key(maxkey,readkey)
+  RETURN
+ ENDIF
+
  CALL gread(gid,ingeo%nlon,ingeo%nlat,key,oro)
 
  !
  ! Loop over the two input files
  !
 
- DO i=1,2
+ FILE_LOOP : DO i=1,2
  
    fname = 'filex'
    WRITE(fname(5:5),'(I1.1)')i
@@ -101,7 +108,6 @@ SUBROUTINE prep_pert(gid,pid)
      WRITE(6,*)'Input file and perturbation file is different'
      CALL print_geo(ingeo)
      CALL print_geo(geo)
-!!!     CALL abort
      WRITE(6,*)'Perturbation file will be interpolated to input file grid'
      ALLOCATE(ltmp(geo%nlon,geo%nlat))
      ltmp = .TRUE.
@@ -151,6 +157,10 @@ SUBROUTINE prep_pert(gid,pid)
 
     IF ( readkey(j)%level <= geo%nlev ) THEN
        CALL gread(kid,geo%nlon,geo%nlat,readkey(j),ftmp)
+       IF ( readkey(j)%pos == -1 ) THEN
+         lpert = .FALSE.
+         EXIT FILE_LOOP
+       ENDIF
        IF ( geo_diff ) THEN
           CALL interpolate(iorder,geo%nlon,geo%nlat,ftmp, &
                ingeo%nlon,ingeo%nlat,field(:,:,j,i))
@@ -220,44 +230,47 @@ SUBROUTINE prep_pert(gid,pid)
  
    DEALLOCATE(ftmp)
 
- ENDDO
+ ENDDO FILE_LOOP
 
- !
- ! Allocate the difference array and its namespace
- !
+ IF ( lpert ) THEN
 
- pid = -1
- CALL allocate_grib_api_head(pid)
- ALLOCATE(glist(pid)%fld(ingeo%nlon,ingeo%nlat,1+npar*ingeo%nlev))
+  !
+  ! Allocate the difference array and its namespace
+  !
 
- !
- ! Calculate the difference
- !
+  pid = -1
+  CALL allocate_grib_api_head(pid)
+  ALLOCATE(glist(pid)%fld(ingeo%nlon,ingeo%nlat,1+npar*ingeo%nlev))
 
- IF ( printlev > 0 ) &
- WRITE(6,*)'Perturbation scaling factor:',slafk
+  !
+  ! Calculate the difference
+  !
 
- DO j=1,nreadkey-1
+  IF ( printlev > 0 ) &
+  WRITE(6,*)'Perturbation scaling factor:',slafk
+
+  DO j=1,nreadkey-1
    glist(pid)%fld(:,:,j) = &
    slafk * (field(:,:,j+1,1) - field(:,:,j+1,2))
    glist(pid)%key(j) = readkey(j+1)
    IF (printlev > 0 ) CALL print_grib_api_key('STORE:',readkey(j+1))
- ENDDO
+  ENDDO
 
- glist(pid)%nkey = nreadkey-1
+  glist(pid)%nkey = nreadkey-1
 
- !
- ! Smoothen the perturbations?
- !
- IF ( pert_smooth > 0.0 ) THEN
-    CALL smooth_field(ingeo%nlon,ingeo%nlat,nreadkey-1,pert_smooth,glist(pid)%fld)
- ENDIF
+  !
+  ! Smoothen the perturbations?
+  !
+  IF ( pert_smooth > 0.0 ) &
+  CALL smooth_field(ingeo%nlon,ingeo%nlat,nreadkey-1,pert_smooth,glist(pid)%fld)
+  
+ ENDIF ! lpert
 
  !
  ! Clear memory and arrays
  !
- DEALLOCATE(field)
- NULLIFY(ipfield)
+ IF ( ASSOCIATED(ipfield) ) NULLIFY(ipfield)
+ IF ( ALLOCATED(field) ) DEALLOCATE(field)
  IF ( ALLOCATED(urot) ) DEALLOCATE(urot)
  IF ( ALLOCATED(vrot) ) DEALLOCATE(vrot)
  IF ( geo_diff ) CALL clear_interpol

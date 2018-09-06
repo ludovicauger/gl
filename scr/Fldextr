@@ -26,7 +26,7 @@ EOF
 # Set the forecast range
 if [ "$TFLAG" == "min" ]; then
    if [ "$TSTEP" -gt "0" ]; then
-      MAXFCL=$(( $LL * 3600  / $TSTEP ))
+      MAXFCL=$(( 10#$LL * 3600  / TSTEP ))
    else
      echo "ERROR: $0: TSTEP is not > 0"
      exit 
@@ -34,6 +34,19 @@ if [ "$TFLAG" == "min" ]; then
 else
   MAXFCL=$LL
 fi
+
+# Set expected name convention for grib files
+
+case $ARCHIVE_FORMAT in 
+
+ GRIB|GRIB1)
+  EXT=grib
+  ;;
+ GRIB2)
+  EXT=grib2
+  ;;
+esac
+
 # Check whether fldver should be performed for this time step
 if [ "$1" ]; then
   N=$1
@@ -108,6 +121,17 @@ else
 
   II=`perl -e "printf('%4.4i', '$vv')"`
   I3=`perl -e "printf('%3.3i', '$vv')"`
+  if [ $TFLAG == "min" ] ; then
+   VH=$(( vv * TSTEP  ))
+   VH=$(( VH / 3600 ))
+   VM=$(( ( vv * TSTEP - ( VH * 3600 )) / 60 ))
+   VH=`perl -e "printf('%3.3i', '$VH')"`
+   VM=`perl -e "printf('%2.2i', '$VM')"`
+  else
+   VH=`perl -e "printf('%3.3i', '$vv')"`
+   VM=00
+  fi
+
   export IS_ANALYSIS=.FALSE.
   if [ $N -eq 0 ] ; then
 
@@ -174,25 +198,31 @@ else
        ln -sf $CLIMDIR/m${MM} fort.11
        [[ $NPATCH > 1 ]] && [[ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ]] && \
        ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II.sfx fort.12
-     elif [ -s $ARCHIVE/fc${DTG}+${I3}grib_fp ] ; then
-       ln -sf $ARCHIVE/fc${DTG}+${I3}grib_fp fort.10
+     elif [ -s $ARCHIVE/fc${DTG}+${VH}${EXT}_fp -o -s $ARCHIVE/fc${DTG}+${VH}h${VM}m${EXT}_fp ] ; then
+       if [ $TFLAG == "min" ] ; then
+        ln -sf $ARCHIVE/fc${DTG}+${VH}h${VM}m${EXT}_fp fort.10
+       else
+        ln -sf $ARCHIVE/fc${DTG}+${VH}${EXT}_fp fort.10
+       fi
        MM=$( mandtg -month $DTG )
-       if [ ! -s $CLIMDIR/m${MM}.grib ] ; then
-        echo "Create climate grib file" 
+       CLIMGRIB=$CLIMDIR/m${MM}.${EXT}
+       if [ ! -s $CLIMGRIB ] ; then
+        echo "Create climate $ARCHIVE_FORMAT file" 
 cat > namclimgl << EOF
 &naminterp
   READKEY%FANAME='SPECSURFGEOPOTEN','SURFIND.TERREMER',
 /
 EOF
-        $MPPGL $BINDIR/gl_grib_api -n namclimgl -p $CLIMDIR/m${MM} -o $CLIMDIR/m${MM}.grib -igd 
+        ln -sf $CLIMDIR/m${MM} climfa
+        $MPPGL $BINDIR/gl_grib_api -n namclimgl -p climfa -o climgrib -igd 
+        mv climgrib $CLIMGRIB
        fi
-       ln -sf $CLIMDIR/m${MM}.grib fort.11
+       ln -sf $CLIMGRIB fort.11
        INPUT_FORMAT="GRIB"
      else
        echo "Could not find any verification file for this forecast length: $II"
        exit 1
      fi
-
   fi
 
   create_namelist

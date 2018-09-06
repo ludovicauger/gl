@@ -14,6 +14,9 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
 
  IMPLICIT NONE
 
+ ! Parameter
+ CHARACTER(LEN=6), parameter :: cpat(2)=(/'ZON10M','MER10M'/)
+
  ! Input
 
  INTEGER(KIND=jpim), INTENT(IN   ) :: nkey,npkey
@@ -23,12 +26,14 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
 
  ! Local
  
- INTEGER(KIND=jpim) :: j,jj
+ INTEGER(KIND=jpim) :: j,jj,ind
  TYPE(geometry)     :: surfexgeo
  REAL(KIND=jprb)    :: uout(geo%nlon,geo%nlat),    &
                        vout(geo%nlon,geo%nlat)
  
  REAL(KIND=jprb), POINTER :: uin(:,:),vin(:,:)
+
+ CHARACTER(LEN=16) :: cmatch
  !--------------------------------------------------------------
 
  ! Set surfex projection ( for winds )
@@ -40,42 +45,42 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
 
  J_LOOP : DO j=1,nkey
 
-    IF ( key(j)%faname(1:6 ) == "ZON10M" .OR. &
-         key(j)%faname(5:10) == "ZON10M" ) THEN
+   IF ( key(j)%faname(1:6 ) == cpat(1) .OR. &
+        key(j)%faname(5:10) == cpat(1) ) THEN
 
-         DO jj=1,nkey
+      cmatch = TRIM(key(j)%faname)
+      ind = INDEX(cmatch,cpat(1))
+      cmatch = TRIM(cmatch(1:ind-1))//cpat(2)//TRIM(cmatch(ind+6:))
 
-            IF ((key(jj)%faname(1:6 ) == "MER10M"     .OR.   &
-                 key(jj)%faname(5:10) == "MER10M" )   .AND.  &
-                 key(jj)%levtype == key(j)%levtype   .AND.  &
-                 key(jj)%level == key(j)%level ) THEN
+      DO jj=1,nkey
+        IF (TRIM(key(jj)%faname) == TRIM(cmatch) ) THEN
 
-                 uin => fld(:,:, j)
-                 vin => fld(:,:,jj)
+          uin => fld(:,:, j)
+          vin => fld(:,:,jj)
 
-                 CALL rotate_winds(surfexgeo,geo,     &
-                      uin ,vin,                       &
-                      uout,vout)
+          CALL rotate_winds(surfexgeo,geo,     &
+               uin ,vin,                       &
+               uout,vout)
 
-                 IF ( printlev > 1 ) THEN
-                    WRITE(6,*)'SURFEX ROTATION'
-                    WRITE(6,*)' u:',key( j)%faname
-                    WRITE(6,*)' v:',key(jj)%faname
-                 ENDIF
+          IF ( printlev > 1 ) THEN
+            WRITE(6,*)'SURFEX ROTATION'
+            WRITE(6,*)' u:',key( j)%faname
+            WRITE(6,*)' v:',key(jj)%faname
+          ENDIF
                  
-                 fld(:,:,j ) = uout
-                 fld(:,:,jj) = vout
+          fld(:,:,j ) = uout
+          fld(:,:,jj) = vout
 
-                 CYCLE J_LOOP
+          CYCLE J_LOOP
 
-            ENDIF
+        ENDIF
 
-         ENDDO
+      ENDDO
 
-         CALL print_grib_api_key('Missing v:',key(j))
-         CALL abort
+      CALL print_grib_api_key('Missing v:',key(j))
+      CALL abort
 
-    ENDIF
+   ENDIF
 
  ENDDO J_LOOP
 

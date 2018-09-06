@@ -15,7 +15,7 @@ SUBROUTINE aopen(fid,filename)
  CHARACTER(LEN=*) :: filename
 
  SELECT CASE(TRIM(input_format))
- CASE('GRIB')
+ CASE('GRIB','GRIB1','GRIB2')
      CALL gropen(fid,filename)
 #ifdef ALADIN
  CASE('FA','LFI')

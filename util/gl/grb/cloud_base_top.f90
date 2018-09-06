@@ -33,7 +33,6 @@ SUBROUTINE cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
  TYPE(gribkey)  :: key
 
- 
  ! ---------------------------------------------------------------------------
 
  !

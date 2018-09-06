@@ -130,7 +130,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
        do_q  = .TRUE.
     CASE('t')
        do_t  = .TRUE.
-    CASE('tw')
+    CASE('w')
        do_w  = .TRUE.
     CASE('td')
        do_td  = .TRUE.
@@ -524,7 +524,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
           CALL zint(geo%nlon,geo%nlat,geo%nlev,      &
                     zweights,zindex,1,               &
                     td,allfld(:,:,i))
-       CASE('tw')
+       CASE('w')
           CALL zint(geo%nlon,geo%nlat,geo%nlev,      &
                     zweights,zindex,1,               &
                     w,allfld(:,:,i))
@@ -577,7 +577,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
                 IF ( ii == readkey(i)%level ) allfld(:,:,i) = td(:,:,ii)
              ENDDO
           ENDIF
-       CASE('tw')
+       CASE('w')
           IF (readkey(i)%pos == -1 ) THEN
              DO ii=1,geo%nlev
                 IF ( ii == readkey(i)%level ) allfld(:,:,i) = w(:,:,ii)
@@ -639,7 +639,8 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
                   100._jprb*readkey(i)%level,          &
                   allfld(:,:,i),1.0_jprb,af,bf)
 
-     CASE('tw')
+     CASE('w')
+
 
        CALL xpint(ps,w,geo%nlon,geo%nlat,geo%nlev,1,   &
                   100._jprb*readkey(i)%level,          &

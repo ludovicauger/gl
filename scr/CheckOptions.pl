@@ -476,6 +476,10 @@ if ( not $dry and $ensmbr < 0 ) {
   # Expand and set EPS variables
   $ENSMSELX = `Ens_util.pl ENSMSEL $ENSMSEL` ;
   print CU "export ENSMSELX=$ENSMSELX\n";
+  if ( $ENSMSELX eq "-1" ) {
+   print CU "export ENSMBR=-1\n";
+   print CU "export ENSCTL=-1\n";
+  }
 
   # Insert computation of forecast length
   if ( $ENV{SIMULATION_TYPE} eq "climate" ) {

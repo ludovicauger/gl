@@ -44,7 +44,7 @@ trans_tab( i ) = trans('PROFTEMPERATURE','PROF','TEMPERATURE'   ,1,253,085, 0,db
 i = i + 1
 trans_tab( i ) = trans('PROFRESERV.EAU' ,'PROF','RESERV.EAU'    ,1,253,086, 0,dbl,0,'Deep soil wetness',water) 
 i = i + 1
-trans_tab( i ) = trans('PROFRESERV.GLACE','PROF','RESERV.GLACE' ,1,253,193 ,0,dbl,0,'Deep soil ice',water) 
+trans_tab( i ) = trans('PROFRESERV.GLACE','PROF','RESERV.GLACE' ,1,253,193 ,0,dbl,0,'Deep soil ice',water)
 i = i + 1
 trans_tab( i ) = trans('PROFPROP.RMAX.EA','PROF','PROP.RMAX.EA' ,1,253,238 ,0,dbl,0,'Climate relaxed deep soil wetness',water) 
 
@@ -76,7 +76,7 @@ trans_tab( i ) = trans('SURFTEMPERATURE','SURF','TEMPERATURE',1,253,11,0,hag,0,'
 i = i + 1
 trans_tab( i ) = trans('SURFPRESSION','SURF','PRESSION',1,253,1,0,hag,0,'Surface pressure',pres) 
 i = i + 1
-trans_tab( i ) = trans('SURFISOTPW0.MALT','SURF','ISOTPW0.MALT',1,253,8,0,ac,0,'Altitude of iso-tprimw=0',hgt) 
+trans_tab( i ) = trans('SURFISOTPW0.MALT','SURF','ISOTPW0.MALT',1,253,8,0,isot0wb,0,'Altitude of iso-tprimw=0',hgt) 
 i = i + 1
 trans_tab( i ) = trans('SURFTOT.WAT.VAPO','SURF','TOT.WAT.VAPO',1,253,054,0,ea,0,'Total column water vapour',water) 
 i = i + 1
@@ -90,7 +90,7 @@ trans_tab( i ) = trans('SURFFL.COND.N.GE','SURF','FL.COND.N.GE',1,253,79,0,hag,0
 i = i + 1
 trans_tab( i ) = trans('SURFPREC.EAU.CON','SURF','PREC.EAU.CON',1,253,183,0,hag,4,'Accumulated convective rain',water) 
 i = i + 1
-trans_tab( i ) = trans('SURFPREC.NEI.CON','SURF','PREC.NEI.CON',1,253,78,0,hag,4,'Accumulated convective snow',water) 
+trans_tab( i ) = trans('SURFPREC.NEI.CON','SURF','PREC.NEI.CON',1,253,78,0,hag,4,'Accumulated convective snow',water)
 i = i + 1
 trans_tab( i ) = trans('SURFPREC.GRA.CON','SURF','PREC.GRA.CON',1,253,203,0,hag,4,'Accumulated convective graupel',water) 
 i = i + 1
@@ -126,7 +126,7 @@ trans_tab( i ) = trans('SURFPREC.GRE.GEC','SURF','PREC.GRE.GEC',1,253,205,0,hag,
 !!!i = i + 1
 !!!trans_tab( i ) = trans('ATMONEBUL.MOYENN','SURF','NEBUL.MOYENN',1,253,74,0,hag,4,'Accumulated Mid Cloud','') 
 !!!i = i + 1
-!!!trans_tab( i ) = trans('ATMONEBUL.HAUTE' ,'SURF','NEBUL.HAUTE',1,253,75,0,hag,4,'Accumulated High Cloud','') 
+!!!trans_tab( i ) = trans('ATMONEBUL.HAUTE' ,'SURF','NEBUL.HAUTE',1,253,75,0,hag,4,'Accumulated High Cloud','')
 i = i + 1
 trans_tab( i ) = trans('SURFNEBUL.TOTALE','SURF','NEBUL.TOTALE',1,253,71,0,hag,0,'Total Cloud',frac) 
 i = i + 1
@@ -471,7 +471,7 @@ trans_tab( i ) = trans('SNNNDD_OMEGA'    ,'S','DD_OMEGA'    ,1,253,215,1,hy,0,'D
 i = i + 1
 trans_tab( i ) = trans('SNNNUD_MESH_FRAC','S','UD_MESH_FRAC',1,253,216,1,hy,0,'Updraft frac',frac)
 i = i + 1
-trans_tab( i ) = trans('SNNNDD_MESH_FRAC','S','DD_MESH_FRAC',1,253,217,1,hy,0,'Updraft frac',frac)
+trans_tab( i ) = trans('SNNNDD_MESH_FRAC','S','DD_MESH_FRAC',1,253,217,1,hy,0,'Downdraft frac',frac)
 i = i + 1
 trans_tab( i ) = trans('SNNNPSHI_CONV_CL','S','PSHI_CONV_CL',1,253,218,1,hy,0,'PSHI_CONV_CL frac',frac)
 i = i + 1
@@ -495,7 +495,7 @@ trans_tab( i ) = trans('S001RAYT THER CL','S001','RAYT THER CL',1,253,131,0,nt,4
 !
 
 i = i + 1
-trans_tab( i ) = trans('ICAOTROP.PRESSUR','ICAO','TROP.PRESSUR',1,253,1,0,tp,0,'Pressure',pres) 
+trans_tab( i ) = trans('ICAOTROP.PRESSUR','ICAO','TROP.PRESSUR',1,253,1,0,tp,0,'Pressure',pres)
 i = i + 1
 trans_tab( i ) = trans('ICAOTROP.TEMPERA','ICAO','TROP.TEMPERA',1,253,11,0,tp,0,'Temperature   ',temp)
 
@@ -517,7 +517,7 @@ trans_tab( i ) = trans('JETVENT_MERIDIEN','JET','VENT_MERIDIEN',1,253,34,0,mw,0,
 !
 
 i = i + 1
-trans_tab( i ) = trans('TNNNGEOPOTENTIEL','T','GEOPOTENTIEL',1,253,6,1,th,0,'Geopotential',geop) 
+trans_tab( i ) = trans('TNNNGEOPOTENTIEL','T','GEOPOTENTIEL',1,253,6,1,th,0,'Geopotential',geop)
 i = i + 1
 trans_tab( i ) = trans('TNNNTEMPERATURE','T','TEMPERATURE',1,253,11,1,th,0,'Temperature   ',temp) 
 i = i + 1
@@ -652,7 +652,7 @@ trans_tab( i ) = trans('#',' ',' ',1,1,017,1,pl,0,'Dew point',temp)
 i = i + 1
 trans_tab( i ) = trans('PNNNNNPOT_VORTIC','P','POT_VORTIC',1,253,  4,1,pl,0,'Potential Vorticity',pers) 
 i = i + 1
-trans_tab( i ) = trans('PNNNNNGEOPOTENTI','P','GEOPOTENTI',1,253,  6,1,pl,0,'Geopotential',temp) 
+trans_tab( i ) = trans('PNNNNNGEOPOTENTI','P','GEOPOTENTI',1,253,  6,1,pl,0,'Geopotential',geop)
 i = i + 1
 trans_tab( i ) = trans('PNNNNNTEMPERATUR','P','TEMPERATUR',1,253, 11,1,pl,0,'Temperature',temp) 
 i = i + 1
@@ -758,7 +758,7 @@ trans_tab( i ) = trans('PNNNNNTKE','P','TKE',1,253, 200,1,pl,0,'TKE',geop)
 !
 
 i = i + 1
-trans_tab( i ) = trans('HNNNNNPRESSURE','H','PRESSURE',1,253,1,1,hag,0,'Pressure',pres) 
+trans_tab( i ) = trans('HNNNNNPRESSURE','H','PRESSURE',1,253,1,1,hag,0,'Pressure',pres)
 i = i + 1
 trans_tab( i ) = trans('HNNNNNTEMPERATUR','H','TEMPERATUR',1,253,11,1,hag,0,'Temperature   ',temp) 
 i = i + 1
@@ -862,7 +862,7 @@ trans_tab( i ) = trans('HNNNNNCH3COE','H','CH3COE',1,159, 20,1,hag,0,'','')
 !
 
 i = i + 1
-trans_tab( i ) = trans('VNNNGEOPOTENTIEL','V','GEOPOTENTIEL',1,253,6,1,pv,0,'Geopotential',geop) 
+trans_tab( i ) = trans('VNNNGEOPOTENTIEL','V','GEOPOTENTIEL',1,253,6,1,pv,0,'Geopotential',geop)
 i = i + 1
 trans_tab( i ) = trans('VNNNTEMPERATURE','V','TEMPERATURE',1,253,11,1,pv,0,'Temperature   ',temp) 
 i = i + 1
@@ -903,7 +903,7 @@ trans_tab( i ) = trans('VNNNWIND_VELOC','V','WIND_VELOC',1,253,32,1,pv,0,'WinSpe
 !
 
 i = i + 1
-trans_tab( i ) = trans('SPECSURFGEOPOTEN','SPEC','SURFGEOPOTEN',1,128,129,001,hy,0,'Geopotential height',geop) 
+trans_tab( i ) = trans('SPECSURFGEOPOTEN','SPEC','SURFGEOPOTEN',1,128,129,001,hy,0,'Geopotential height',geop)
 i = i + 1
 trans_tab( i ) = trans('SURFPRESSION','SURF','PRESSION'        ,1,128,152,001,hy,0,'Pressure',pres)
 i = i + 1
@@ -2576,6 +2576,7 @@ trans_tab( i ) = trans('DRAIN_ISBA      ',' ',' ',1,001,129,t%level+1,hag,0,'Dra
 i = i + 1
 trans_tab( i ) = trans('SNOMLT_ISBA     ',' ',' ',1,001,099,t%level,hag,0,'Snow melt','')
 
+
 !
 ! ISBA - PATCH 1 
 !
@@ -2583,35 +2584,178 @@ trans_tab( i ) = trans('SNOMLT_ISBA     ',' ',' ',1,001,099,t%level,hag,0,'Snow 
 t%level = 830
 
 i = i + 1
+trans_tab( i ) = trans('X001RI_P        ',' ',' ',1,001,001,t%level,hag,0,'Ri num patch','')
+i = i + 1
+trans_tab( i ) = trans('X001RN_P        ',' ',' ',1,001,002,t%level,hag,0,'Net radiation patch','')
+i = i + 1
+trans_tab( i ) = trans('X001H_P         ',' ',' ',1,001,122,t%level,hag,0,'Sens heat flux patch','')
+i = i + 1
+trans_tab( i ) = trans('X001LE_P        ',' ',' ',1,001,121,t%level,hag,0,'Latent heat flux patch','')
+i = i + 1
+trans_tab( i ) = trans('X001GFLUX_P     ',' ',' ',1,001,005,t%level,hag,0,'Conduct flux patch','')
+i = i + 1
+trans_tab( i ) = trans('X001T2M_P       ',' ',' ',1,001,011,t%level+2,hag,0,'T2m patch','')
+i = i + 1
+trans_tab( i ) = trans('X001HU2M_P      ',' ',' ',1,001,052,t%level+2,hag,0,'RH2m patch','')
+i = i + 1
+trans_tab( i ) = trans('X001Q2M_P       ',' ',' ',1,001,051,t%level+2,hag,0,'Q2m patch','')
+i = i + 1
+trans_tab( i ) = trans('X001MER10M_P    ',' ',' ',1,001,034,t%level,hag,0,'V10m patch','')
+i = i + 1
+trans_tab( i ) = trans('X001ZON10M_P    ',' ',' ',1,001,033,t%level,hag,0,'U10m patch','')
+i = i + 1
+trans_tab( i ) = trans('X001FMU_P       ',' ',' ',1,001,124,t%level,hag,0,'Momentum flux U-comp patch','') 
+i = i + 1
+trans_tab( i ) = trans('X001FMV_P       ',' ',' ',1,001,125,t%level,hag,0,'Momentum flux V-comp patch','') 
+i = i + 1
 trans_tab( i ) = trans('X001TG1         ',' ',' ',1,001,011,t%level,hag,0,'Surface temperature patch','')
 i = i + 1
 trans_tab( i ) = trans('X001TG2         ',' ',' ',1,001,011,t%level+1,hag,0,'Second soil temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X001TG3         ',' ',' ',1,001,011,t%level+3,hag,0,'Third layer temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X001TG4         ',' ',' ',1,001,011,t%level+4,hag,0,'Fourth layer temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X001TG5         ',' ',' ',1,001,011,t%level+5,hag,0,'Fifth layer temperature patch','')
 i = i + 1
 trans_tab( i ) = trans('X001WG1         ',' ',' ',1,001,086,t%level,hag,0,'Sfc liq. vol. wat. cont. patch','')
 i = i + 1
 trans_tab( i ) = trans('X001WG2         ',' ',' ',1,001,086,t%level+1,hag,0,'Root liq. vol. wat. cont. patch','')
 i = i + 1
+trans_tab( i ) = trans('X001WG3         ',' ',' ',1,001,086,t%level+2,hag,0,'Deep liq. vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WGI1        ',' ',' ',1,001,193,t%level,hag,0,'Sfc frozen vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WGI2        ',' ',' ',1,001,193,t%level+1,hag,0,'Root frozen vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WGI3        ',' ',' ',1,001,193,t%level+2,hag,0,'3rd layer frozen vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WR          ',' ',' ',1,001,012,t%level,hag,0,'Liq wat. retained by foliage patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WSN_VEG1    ',' ',' ',1,001,013,t%level,hag,0,'1st layer snow wat. eq. patch','')
+i = i + 1
+trans_tab( i ) = trans('X001RSN_VEG1    ',' ',' ',1,001,191,t%level,hag,0,'1st layer snow density patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WSN_VEG2    ',' ',' ',1,001,013,t%level+1,hag,0,'2nd layer snow water equivalent patch','')
+i = i + 1
+trans_tab( i ) = trans('X001RSN_VEG2    ',' ',' ',1,001,191,t%level+1,hag,0,'2nd layer snow density patch','')
+i = i + 1
+trans_tab( i ) = trans('X001WSN_VEG3    ',' ',' ',1,001,013,t%level+2,hag,0,'3rd layer snow water equivalent patch','')
+i = i + 1
+trans_tab( i ) = trans('X001RSN_VEG3    ',' ',' ',1,001,191,t%level+2,hag,0,'3rd layer snow density patch','')
+i = i + 1
+trans_tab( i ) = trans('X001ASN_VEG     ',' ',' ',1,001,190,t%level,hag,0,'Snow albedo patch','')
+i = i + 1
+trans_tab( i ) = trans('X001PSNG        ',' ',' ',1,001,055,t%level,hag,0,'Snow fraction over ground patch','')
+i = i + 1
+trans_tab( i ) = trans('X001PSNV        ',' ',' ',1,001,056,t%level,hag,0,'Snow fraction over veg patch','')
+i = i + 1
+trans_tab( i ) = trans('X001PSN         ',' ',' ',1,001,057,t%level,hag,0,'Snow fraction total patch','')
+i = i + 1
+trans_tab( i ) = trans('X001TALB        ',' ',' ',1,001,084,t%level,hag,0,'Total albedo patch','')
+i = i + 1
+trans_tab( i ) = trans('X001EMIS_ISBA   ',' ',' ',1,001,021,t%level,hag,0,'Surface emissivity patch','')
+i = i + 1
+trans_tab( i ) = trans('X001RESA        ',' ',' ',1,001,016,t%level,hag,0,'Aerodynamic resistence patch','')
+i = i + 1
+trans_tab( i ) = trans('X001LAI         ',' ',' ',1,001,201,t%level,hag,0,'Leaf area index patch','') 
+i = i + 1
+trans_tab( i ) = trans('X001VEG         ',' ',' ',1,001,202,t%level,hag,0,'Vegetation fraction patch',frac)
+i = i + 1
+trans_tab( i ) = trans('X001PATCH       ',' ',' ',1,001,203,t%level,hag,0,'Patch fraction',frac)
 
 !
 ! ISBA - PATCH 2 
 !
 
 t%level = 840
+
+i = i + 1
+trans_tab( i ) = trans('X002RI_P        ',' ',' ',1,001,001,t%level,hag,0,'Ri num patch','')
+i = i + 1
+trans_tab( i ) = trans('X002RN_P        ',' ',' ',1,001,002,t%level,hag,0,'Net radiation patch','')
+i = i + 1
+trans_tab( i ) = trans('X002H_P         ',' ',' ',1,001,122,t%level,hag,0,'Sens heat flux patch','')
+i = i + 1
+trans_tab( i ) = trans('X002LE_P        ',' ',' ',1,001,121,t%level,hag,0,'Latent heat flux patch','')
+i = i + 1
+trans_tab( i ) = trans('X002GFLUX_P     ',' ',' ',1,001,005,t%level,hag,0,'Conduct flux patch','')
+i = i + 1
+trans_tab( i ) = trans('X002T2M_P       ',' ',' ',1,001,011,t%level+2,hag,0,'T2m patch','')
+i = i + 1
+trans_tab( i ) = trans('X002HU2M_P      ',' ',' ',1,001,052,t%level+2,hag,0,'RH2m patch','')
+i = i + 1
+trans_tab( i ) = trans('X002Q2M_P       ',' ',' ',1,001,051,t%level+2,hag,0,'Q2m patch','')
+i = i + 1
+trans_tab( i ) = trans('X002MER10M_P    ',' ',' ',1,001,034,t%level,hag,0,'V10m patch','')
+i = i + 1
+trans_tab( i ) = trans('X002ZON10M_P    ',' ',' ',1,001,033,t%level,hag,0,'U10m patch','')
+i = i + 1
+trans_tab( i ) = trans('X002FMU_P       ',' ',' ',1,001,124,t%level,hag,0,'Momentum flux U-comp patch','') 
+i = i + 1
+trans_tab( i ) = trans('X002FMV_P       ',' ',' ',1,001,125,t%level,hag,0,'Momentum flux V-comp patch','') 
 i = i + 1
 trans_tab( i ) = trans('X002TG1         ',' ',' ',1,001,011,t%level,hag,0,'Surface temperature patch','')
 i = i + 1
 trans_tab( i ) = trans('X002TG2         ',' ',' ',1,001,011,t%level+1,hag,0,'Second soil temperature patch','')
 i = i + 1
+trans_tab( i ) = trans('X002TG3         ',' ',' ',1,001,011,t%level+3,hag,0,'Third layer temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X002TG4         ',' ',' ',1,001,011,t%level+4,hag,0,'Fourth layer temperature patch','')
+i = i + 1
+trans_tab( i ) = trans('X002TG5         ',' ',' ',1,001,011,t%level+5,hag,0,'Fifth layer temperature patch','')
+i = i + 1
 trans_tab( i ) = trans('X002WG1         ',' ',' ',1,001,086,t%level,hag,0,'Sfc liq. vol. wat. cont. patch','')
 i = i + 1
 trans_tab( i ) = trans('X002WG2         ',' ',' ',1,001,086,t%level+1,hag,0,'Root liq. vol. wat. cont. patch','')
-
+i = i + 1
+trans_tab( i ) = trans('X002WG3         ',' ',' ',1,001,086,t%level+2,hag,0,'Deep liq. vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WGI1        ',' ',' ',1,001,193,t%level,hag,0,'Sfc frozen vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WGI2        ',' ',' ',1,001,193,t%level+1,hag,0,'Root frozen vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WGI3        ',' ',' ',1,001,193,t%level+2,hag,0,'3rd layer frozen vol. wat. cont. patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WR          ',' ',' ',1,001,012,t%level,hag,0,'Liq wat. retained by foliage patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WSN_VEG1    ',' ',' ',1,001,013,t%level,hag,0,'1st layer snow wat. eq. patch','')
+i = i + 1
+trans_tab( i ) = trans('X002RSN_VEG1    ',' ',' ',1,001,191,t%level,hag,0,'1st layer snow density patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WSN_VEG2    ',' ',' ',1,001,013,t%level+1,hag,0,'2nd layer snow water equivalent patch','')
+i = i + 1
+trans_tab( i ) = trans('X002RSN_VEG2    ',' ',' ',1,001,191,t%level+1,hag,0,'2nd layer snow density patch','')
+i = i + 1
+trans_tab( i ) = trans('X002WSN_VEG3    ',' ',' ',1,001,013,t%level+2,hag,0,'3rd layer snow water equivalent patch','')
+i = i + 1
+trans_tab( i ) = trans('X002RSN_VEG3    ',' ',' ',1,001,191,t%level+2,hag,0,'3rd layer snow density patch','')
+i = i + 1
+trans_tab( i ) = trans('X002ASN_VEG     ',' ',' ',1,001,190,t%level,hag,0,'Snow albedo patch','')
+i = i + 1
+trans_tab( i ) = trans('X002PSNG        ',' ',' ',1,001,055,t%level,hag,0,'Snow fraction over ground patch','')
+i = i + 1
+trans_tab( i ) = trans('X002PSNV        ',' ',' ',1,001,056,t%level,hag,0,'Snow fraction over veg patch','')
+i = i + 1
+trans_tab( i ) = trans('X002PSN         ',' ',' ',1,001,057,t%level,hag,0,'Snow fraction total patch','')
+i = i + 1
+trans_tab( i ) = trans('X002TALB        ',' ',' ',1,001,084,t%level,hag,0,'Total albedo patch','')
+i = i + 1
+trans_tab( i ) = trans('X002EMIS_ISBA   ',' ',' ',1,001,021,t%level,hag,0,'Surface emissivity patch','')
+i = i + 1
+trans_tab( i ) = trans('X002RESA        ',' ',' ',1,001,016,t%level,hag,0,'Aerodynamic resistence patch','')
+i = i + 1
+trans_tab( i ) = trans('X002LAI         ',' ',' ',1,001,201,t%level,hag,0,'Leaf area index patch','') 
+i = i + 1
+trans_tab( i ) = trans('X002VEG         ',' ',' ',1,001,202,t%level,hag,0,'Vegetation fraction patch',frac)
+i = i + 1
+trans_tab( i ) = trans('X002PATCH       ',' ',' ',1,001,203,t%level,hag,0,'Patch fraction',frac)
 
 !
 ! Town Energy Balance model
 !
 
- t%level = 950 
+ t%level = 950
 i = i + 1
 trans_tab( i ) = trans('CD_TEB          ',' ',' ',1,001,006,t%level,hag,0,'Drag coefficient for momentum (teb)','')
 i = i + 1
@@ -3009,7 +3153,7 @@ trans_tab( i ) = trans('ISBA_CAN_P06      ',' ',' ',1,001,001,t%level+6,hag,0,'P
 
 ! Extra yet unknown SURFEX variables
 i = i + 1
-trans_tab( i ) = trans('LAI             ',' ',' ',1,001,001,300,hag,0,'Leaf area index','') 
+trans_tab( i ) = trans('LAI             ',' ',' ',1,001,001,300,hag,0,'Leaf area index','')
 i = i + 1
 trans_tab( i ) = trans('VEG             ',' ',' ',1,001,002,300,hag,0,'Vegetation fraction',frac)
 i = i + 1

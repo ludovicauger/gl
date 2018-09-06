@@ -6,7 +6,7 @@ SUBROUTINE output_2_grib2(inkey,     &
  !
  ! Output to GRIB2
  !
- ! Ulf Andrae, 2017, SMHI
+ ! Ulf Andrae, 2018, SMHI
  !
 
  ! Modules
@@ -14,9 +14,9 @@ SUBROUTINE output_2_grib2(inkey,     &
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api
+ USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
+                              outkey,outgeo,readkey,printlev
  USE grib_api_list,    ONLY : lmakemean
- USE namelist_control, ONLY : readkey,outgeo,printlev,  &
-                              rmisval,imisval,typeofgp
 
  IMPLICIT NONE
 
@@ -31,14 +31,13 @@ SUBROUTINE output_2_grib2(inkey,     &
  INTEGER(KIND=jpim) :: j,iret,oid,in_gribid, &
                        tri2pdtn(0:4),tri2pdtnm(0:4), &
                        out_gribid, &
-                       d,pc,pn,tosp
+                       d,pc,pn,tosp,uotr
 
  INTEGER(KIND=kindofsize_t) :: byte_size
 
  CHARACTER(LEN=200) :: infile
 
  CHARACTER(LEN=1), ALLOCATABLE :: message(:)
- CHARACTER(LEN=5) :: tri2steptype(0:4)
 
  LOGICAL :: lprint_info
  
@@ -52,10 +51,8 @@ SUBROUTINE output_2_grib2(inkey,     &
  tri2pdtnm(2) = 11
  tri2pdtnm(4) = 11
 
- tri2steptype(0) = 'instant'
 
-
- !        
+ !
  ! Create a new gribfile
  !
 
@@ -95,7 +92,6 @@ SUBROUTINE output_2_grib2(inkey,     &
         readkey(j)%pid       <= 0 ) .OR.       &
          .NOT. readkey(j)%lwrite        ) CYCLE
 
-
   inkey%faname    = readkey(j)%faname
   inkey%shortname = readkey(j)%shortname
   inkey%pid       = readkey(j)%pid
@@ -109,6 +105,12 @@ SUBROUTINE output_2_grib2(inkey,     &
   inkey%unit      = readkey(j)%unit
   inkey%startstep = readkey(j)%startstep
   inkey%endstep   = readkey(j)%endstep
+
+  ! Override with namelist settings
+  IF ( outkey%date    /= -1  ) inkey%date      = outkey%date
+  IF ( outkey%time    /= -1  ) inkey%time      = outkey%time
+  IF ( outkey%endstep /= -1  ) inkey%endstep   = outkey%endstep
+  IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
   !
   ! Set basic templates 
@@ -126,7 +128,6 @@ SUBROUTINE output_2_grib2(inkey,     &
                   tri2pdtnm(inkey%tri))
     CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
     CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
-
   ELSE
 
     ! Deterministic forecast or analysis
@@ -143,14 +144,33 @@ SUBROUTINE output_2_grib2(inkey,     &
        inkey%shortname /= '#'       ) THEN
      CALL grib_set(out_gribid,'shortName'  ,inkey%shortname)
   ELSE
-     WRITE(6,*)'WARNING: Cannot translate',readkey(j)%pid
+     WRITE(6,*)'WARNING: Cannot translate',inkey%pid
+     CALL abort
   ENDIF
 
-  ! Level type information
+  ! Level information
+  CALL find_grib2_tol(inkey%faname,inkey%shortname,inkey%levtype)
+
   CALL grib_set(out_gribid,'typeOfLevel'         ,inkey%levtype  )
   CALL grib_set(out_gribid,'level'               ,inkey%level    )
 
   ! Time information
+  CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
+  CALL grib_set(out_gribid,'dataTime'            ,inkey%time     )
+  CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepUnits)
+    SELECT CASE(TRIM(inkey%stepUnits))
+       CASE ('m')
+           uotr = 0
+       CASE ('15m')
+           uotr = 14
+       CASE ('h')
+           uotr = 1
+       CASE DEFAULT
+           WRITE(6,*)'Unknown stepUnits:',TRIM(inkey%stepUnits)
+           CALL abort
+    END SELECT
+    CALL grib_set(out_gribid,'indicatorOfUnitOfTimeRange',uotr     )
+
   CALL grib_set(out_gribid,'startStep'           ,inkey%startstep)
   CALL grib_set(out_gribid,'endStep'             ,inkey%endstep  )
 
@@ -168,18 +188,17 @@ SUBROUTINE output_2_grib2(inkey,     &
 
   IF ( lmakemean )  THEN
       CALL calc_fld_stat(outgeo%nlon*outgeo%nlat,1, &
-           allfld(:,j),rmisval,.TRUE., &
-           inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss)
+           allfld(:,j),rmisval, &
+           inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,.TRUE.)
   ENDIF
-
   CALL print_grib_api_key('WRITE: ',inkey)
   lprint_info = .TRUE.
   IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
   IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.
-  IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name',inkey%desc)
+    IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
   IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
   IF ( lprint_info ) &
-  WRITE(6,'(3(A1,1X,A20,1X),7(A1,1X,I6,1X),5(A,1X))') &
+  WRITE(6,'(3(A1,1X,A24,1X),7(A1,1X,I6,1X),5(A,1X))') &
    '|', inkey%faname,'|',inkey%shortname,'|',inkey%levtype, &
    '|', inkey%pid,'|',inkey%tri,'|',d,'|',pc,'|',pn,'|',tosp,'|', inkey%level, &
    '|',inkey%unit,'|',inkey%desc,'|'

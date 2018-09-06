@@ -57,7 +57,7 @@ while ( not -s $signalfile ) {
   sleep $sleeptime;
   my $elapsedtime = time - $starttime;
   if ( $elapsedtime > $patience ) {
-    if ( $cmd eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' ) {
+    if ( $cmd eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ 'GRIB' ) {
       &Append_file("$WRK/listener_pp.txt",'ABORTED');
     }
     die "!!! Ran out of patience, time elapsed: $elapsedtime\n";
@@ -139,7 +139,7 @@ while ( not $fc_complete ) {
 	  $link{$pid} = $link;
 	  $cmdline{$pid} = $cmdline;
 	  #$prereq{$pid} = $last_facat;
-      if ( $task eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' ) {
+      if ( $task eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ 'GRIB' ) {
 	    $to_pp{$pid} = "Makegrib $ll $filetype";
 	  }
 	  $numpids++;
@@ -155,7 +155,7 @@ while ( not $fc_complete ) {
       print "!!! $cmd ". lc($task) . "\n";
       ## Wait for all child procs to finish
       &Wait_for_children(0);
-      if ( $cmd eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' ) {
+      if ( $cmd eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ 'GRIB' ) {
 	&Append_file("$WRK/listener_pp.txt",$task);
       }
       if ($task eq 'COMPLETE') {
@@ -185,7 +185,7 @@ while ( not $fc_complete ) {
   sleep $sleeptime;
   my $elapsedtime = time - $starttime;
   if ( $elapsedtime > $patience ) {
-    if ( $cmd eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' ) {
+    if ( $cmd eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ 'GRIB' ) {
       &Append_file("$WRK/listener_pp.txt",'ABORTED');
     }
     die "!!! Ran out of patience, time elapsed: $elapsedtime\n";

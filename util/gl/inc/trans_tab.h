@@ -44,7 +44,7 @@ trans_tab( i ) = trans('PROFTEMPERATURE','PROF','TEMPERATURE'   ,1,253,085, 0,11
 i = i + 1
 trans_tab( i ) = trans('PROFRESERV.EAU' ,'PROF','RESERV.EAU'    ,1,253,086, 0,112,0,'Deep soil wetness',water) 
 i = i + 1
-trans_tab( i ) = trans('PROFRESERV.GLACE','PROF','RESERV.GLACE' ,1,253,193 ,0,112,0,'Deep soil ice',water) 
+trans_tab( i ) = trans('PROFRESERV.GLACE','PROF','RESERV.GLACE' ,1,253,193 ,0,112,0,'Deep soil ice',water)
 i = i + 1
 trans_tab( i ) = trans('PROFPROP.RMAX.EA','PROF','PROP.RMAX.EA' ,1,253,238 ,0,112,0,'Climate relaxed deep soil wetness',water) 
 
@@ -90,7 +90,7 @@ trans_tab( i ) = trans('SURFFL.COND.N.GE','SURF','FL.COND.N.GE',1,253,79,0,105,0
 i = i + 1
 trans_tab( i ) = trans('SURFPREC.EAU.CON','SURF','PREC.EAU.CON',1,253,183,0,105,4,'Accumulated convective rain',water) 
 i = i + 1
-trans_tab( i ) = trans('SURFPREC.NEI.CON','SURF','PREC.NEI.CON',1,253,78,0,105,4,'Accumulated convective snow',water) 
+trans_tab( i ) = trans('SURFPREC.NEI.CON','SURF','PREC.NEI.CON',1,253,78,0,105,4,'Accumulated convective snow',water)
 i = i + 1
 trans_tab( i ) = trans('SURFPREC.GRA.CON','SURF','PREC.GRA.CON',1,253,203,0,105,4,'Accumulated convective graupel',water) 
 i = i + 1
@@ -126,7 +126,7 @@ trans_tab( i ) = trans('SURFPREC.GRE.GEC','SURF','PREC.GRE.GEC',1,253,205,0,105,
 !!!i = i + 1
 !!!trans_tab( i ) = trans('ATMONEBUL.MOYENN','SURF','NEBUL.MOYENN',1,253,74,0,105,4,'Accumulated Mid Cloud','') 
 !!!i = i + 1
-!!!trans_tab( i ) = trans('ATMONEBUL.HAUTE' ,'SURF','NEBUL.HAUTE',1,253,75,0,105,4,'Accumulated High Cloud','') 
+!!!trans_tab( i ) = trans('ATMONEBUL.HAUTE' ,'SURF','NEBUL.HAUTE',1,253,75,0,105,4,'Accumulated High Cloud','')
 i = i + 1
 trans_tab( i ) = trans('SURFNEBUL.TOTALE','SURF','NEBUL.TOTALE',1,253,71,0,105,0,'Total Cloud',frac) 
 i = i + 1
@@ -517,7 +517,7 @@ trans_tab( i ) = trans('JETVENT_MERIDIEN','JET','VENT_MERIDIEN',1,253,34,0,6,0,'
 !
 
 i = i + 1
-trans_tab( i ) = trans('TNNNGEOPOTENTIEL','T','GEOPOTENTIEL',1,253,6,1,113,0,'Geopotential',geop) 
+trans_tab( i ) = trans('TNNNGEOPOTENTIEL','T','GEOPOTENTIEL',1,253,6,1,113,0,'Geopotential',geop)
 i = i + 1
 trans_tab( i ) = trans('TNNNTEMPERATURE','T','TEMPERATURE',1,253,11,1,113,0,'Temperature   ',temp) 
 i = i + 1
@@ -650,7 +650,7 @@ trans_tab( i ) = trans('#',' ',' ',1,1,017,1,100,0,'Dew point',temp)
 i = i + 1
 trans_tab( i ) = trans('PNNNNNPOT_VORTIC','P','POT_VORTIC',1,253,  4,1,100,0,'Potential Vorticity',pers) 
 i = i + 1
-trans_tab( i ) = trans('PNNNNNGEOPOTENTI','P','GEOPOTENTI',1,253,  6,1,100,0,'Geopotential',geop) 
+trans_tab( i ) = trans('PNNNNNGEOPOTENTI','P','GEOPOTENTI',1,253,  6,1,100,0,'Geopotential',geop)
 i = i + 1
 trans_tab( i ) = trans('PNNNNNTEMPERATUR','P','TEMPERATUR',1,253, 11,1,100,0,'Temperature',temp) 
 i = i + 1
@@ -756,7 +756,7 @@ trans_tab( i ) = trans('PNNNNNTKE','P','TKE',1,253, 200,1,100,0,'TKE',geop)
 !
 
 i = i + 1
-trans_tab( i ) = trans('HNNNNNPRESSURE','H','PRESSURE',1,253,1,1,105,0,'Pressure',pres) 
+trans_tab( i ) = trans('HNNNNNPRESSURE','H','PRESSURE',1,253,1,1,105,0,'Pressure',pres)
 i = i + 1
 trans_tab( i ) = trans('HNNNNNTEMPERATUR','H','TEMPERATUR',1,253,11,1,105,0,'Temperature   ',temp) 
 i = i + 1
@@ -860,7 +860,7 @@ trans_tab( i ) = trans('HNNNNNCH3COE','H','CH3COE',1,159, 20,1,105,0,'','')
 !
 
 i = i + 1
-trans_tab( i ) = trans('VNNNGEOPOTENTIEL','V','GEOPOTENTIEL',1,253,6,1,117,0,'Geopotential',geop) 
+trans_tab( i ) = trans('VNNNGEOPOTENTIEL','V','GEOPOTENTIEL',1,253,6,1,117,0,'Geopotential',geop)
 i = i + 1
 trans_tab( i ) = trans('VNNNTEMPERATURE','V','TEMPERATURE',1,253,11,1,117,0,'Temperature   ',temp) 
 i = i + 1
@@ -901,7 +901,7 @@ trans_tab( i ) = trans('VNNNWIND_VELOC','V','WIND_VELOC',1,253,32,1,117,0,'WinSp
 !
 
 i = i + 1
-trans_tab( i ) = trans('SPECSURFGEOPOTEN','SPEC','SURFGEOPOTEN',1,128,129,001,109,0,'Geopotential height',geop) 
+trans_tab( i ) = trans('SPECSURFGEOPOTEN','SPEC','SURFGEOPOTEN',1,128,129,001,109,0,'Geopotential height',geop)
 i = i + 1
 trans_tab( i ) = trans('SURFPRESSION','SURF','PRESSION'        ,1,128,152,001,109,0,'Pressure',pres)
 i = i + 1
@@ -2382,6 +2382,16 @@ t%lev = 800
 i = i + 1
 trans_tab( i ) = trans('DSNOW_T_ISBA    ',' ',' ',1,001,066,    0,105,0,'Snow depth',hgt)
 i = i + 1
+trans_tab( i ) = trans('WSNOW_T_ISBA    ',' ',' ',1,001,013,    0,105,0,'Total snow reservoir',water)
+i = i + 1
+trans_tab( i ) = trans('TSNOW_T_ISBA    ',' ',' ',1,001,111,    0,105,0,'Total snow temperature',temp)
+i = i + 1
+trans_tab( i ) = trans('DSN_T_ISBA      ',' ',' ',1,001,066,    0,105,0,'Snow depth',hgt)
+i = i + 1
+trans_tab( i ) = trans('WSN_T_ISBA      ',' ',' ',1,001,013,    0,105,0,'Total snow reservoir',water)
+i = i + 1
+trans_tab( i ) = trans('TSN_T_ISBA      ',' ',' ',1,001,111,    0,105,0,'Total snow temperature',temp)
+i = i + 1
 trans_tab( i ) = trans('RI_ISBA         ',' ',' ',1,001,001,t%lev,105,0,'Ri num isba','')
 i = i + 1
 trans_tab( i ) = trans('RNC_ISBA        ',' ',' ',1,001,002,t%lev,105,4,'Net radiation isba','')
@@ -2744,7 +2754,7 @@ trans_tab( i ) = trans('X002PATCH       ',' ',' ',1,001,203,t%lev,105,0,'Patch f
 ! Town Energy Balance model
 !
 
- t%lev = 950 
+ t%lev = 950
 i = i + 1
 trans_tab( i ) = trans('CD_TEB          ',' ',' ',1,001,006,t%lev,105,0,'Drag coefficient for momentum (teb)','')
 i = i + 1
@@ -3142,7 +3152,7 @@ trans_tab( i ) = trans('ISBA_CAN_P06      ',' ',' ',1,001,001,t%lev+6,105,0,'Pre
 
 ! Extra yet unknown SURFEX variables
 i = i + 1
-trans_tab( i ) = trans('LAI             ',' ',' ',1,001,001,300,105,0,'Leaf area index','') 
+trans_tab( i ) = trans('LAI             ',' ',' ',1,001,001,300,105,0,'Leaf area index','')
 i = i + 1
 trans_tab( i ) = trans('VEG             ',' ',' ',1,001,002,300,105,0,'Vegetation fraction',frac)
 i = i + 1

@@ -54,8 +54,6 @@ if ($var eq 'ENSSIZE') {
 	 printf "%03d", $value;
 	 exit 0;
       }
-   } elsif ( $value ne '' ) {
-      die "$0: ENSCTL=$value is invalid!\n";
    }
 } elsif ($var eq 'LLMAX') {
    my $llmax = 0;

@@ -22,9 +22,10 @@ Trapbody () {
     ls -l
     if [ "$1" ]; then
       cd $WRK
-      rm -rf Failed_${SMSPARENT}_$_this_
-      mv $1 Failed_${SMSPARENT}_$_this_
-      echo "$0: moved working directory to `pwd`/Failed_$_this_"
+      FAILNAME=Failed_${SMSPARENT}_${_this_}$$
+      rm -rf $FAILNAME
+      mv $1 $FAILNAME
+      echo "$0: moved working directory to `pwd`/$FAILNAME"
     fi
     exit 1
    fi

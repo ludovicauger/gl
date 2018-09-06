@@ -19,7 +19,7 @@ SUBROUTINE any2any(infile,outfile)
 #ifdef ALADIN
  USE spectral,  ONLY : clear_spectral
  USE cadre,     ONLY : clear_cadre,lxundef_is_set, &
-                       keep_rotate
+                       xundef
 #endif
  USE typez,     ONLY : geometry,gribkey,trans
 
@@ -53,10 +53,6 @@ SUBROUTINE any2any(infile,outfile)
  USE output_control, ONLY : setup_output
 
  USE uv_buffer
-
-#ifdef ALADIN
- USE cadre, ONLY : xundef
-#endif
 
  IMPLICIT NONE
 
@@ -97,7 +93,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Function
 
- LOGICAL :: geo_diff,rot_diff
+ LOGICAL :: geo_diff,rot_diff,keep_rotate
  
  LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem, &
             has_surfex_winds
@@ -107,6 +103,7 @@ SUBROUTINE any2any(infile,outfile)
  ounit = 31
 
  low_mem = .FALSE.
+ keep_rotate = .TRUE.
 
  !
  ! Open infile in order to get geometry and fill file index

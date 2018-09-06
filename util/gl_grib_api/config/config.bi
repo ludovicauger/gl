@@ -1,4 +1,4 @@
-# Config file for gl using eccodes
+# Config file for gl_grib_api using eccodes
 ARCH = bi
 MAKEUP ?= yes
 
@@ -16,7 +16,8 @@ CCFLAGS :=  -O0 -g $(MACHINECPP)
 # Fortran
 FC := ifort
 MYFCFLAGS := -noauto -qopenmp -qopenmp-threadprivate=compat -O3 -align all \
-     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0
+     -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0 \
+     -check bounds -check uninit -check pointers -check stack -init=snan
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")

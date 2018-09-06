@@ -175,7 +175,8 @@
      &     t2m_up_min(n_dim_s)
 !
 
-      INTEGER(KIND=jpim) j,jlev,k,kk,nlev_first,nfile,npatch
+      INTEGER(KIND=jpim) :: j,jlev,k,kk,nlev_first,nfile,npatch, &
+                            scale_time
 !
       CHARACTER(len=100) :: filnam
       CHARACTER(len=7) :: filex
@@ -1340,6 +1341,21 @@
 !
 ! output of extracted data
 !
+      IF ( input_format(1:4) == 'GRIB' ) THEN
+       SELECT CASE (key%stepunits)
+        CASE('m')
+         scale_time = 1
+        CASE('15m')
+         scale_time = 15
+        CASE('h')
+         scale_time = 60
+        CASE DEFAULT
+         WRITE(6,*)'Unknown stepUnits:',TRIM(key%stepUnits)
+         CALL abort
+       END SELECT
+       key%endstep = key%endstep*scale_time/60
+      ENDIF
+
       WRITE(cdate,'(i8,i2.2)')                                          &
      &               key%date,                                          &
      &               key%time/100

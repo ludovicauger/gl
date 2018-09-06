@@ -155,7 +155,7 @@ export SVN=svn
 
 
 # MAX PIDS for LISTENERS, etc.
-export LISTENER_MAXPIDS=${LISTENER_MAXPIDS:-2}
+export LISTENER_MAXPIDS=${LISTENER_MAXPIDS:-1}
 
 # DrHook stuff
 export DR_HOOK=${DR_HOOK-1}
@@ -172,3 +172,10 @@ export EC_PROFILE_HEAP=0
 
 # NEMO data path
 export NEMO_DATA_PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/NEMO_KRILL/@YYYY@/@MM@/
+
+# To help trap signals with SLURM
+export SCRIPT_RUNNER=BG_and_Wait
+
+# GRIB
+export generatingCentre=251
+export generatingProcess=41

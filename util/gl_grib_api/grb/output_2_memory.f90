@@ -94,6 +94,7 @@ SUBROUTINE output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
    fld => mem%fl(mem%nl)%fld
  ELSE
    ALLOCATE(mem%fld(mem%geo%nlon,mem%geo%nlat,mem%nkey))
+
    mem%fld(:,:,j:k) = allfld (:,:,nwrites:nwritee)
    fld => mem%fld
  ENDIF

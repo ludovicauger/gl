@@ -35,5 +35,6 @@
 'pressureFromGroundLayer' = {indicatorOfTypeOfLevel=116;}
 'potentialVorticity'      = {indicatorOfTypeOfLevel=117;}
 'depthBelowSea'           = {indicatorOfTypeOfLevel=160;}
+'isothermZeroWetBulb'     = {indicatorOfTypeOfLevel=192;}
 'entireAtmosphere'        = {indicatorOfTypeOfLevel=200;}
 'entireOcean'             = {indicatorOfTypeOfLevel=201;}

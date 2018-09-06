@@ -14,7 +14,8 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 #ifdef ALADIN
  USE cadre,            ONLY : issurfex
 #endif
- USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp
+ USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
+                              outkey
  USE output_control
  USE grib_api_list,    ONLY : lmakemean
 
@@ -32,9 +33,9 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
  INTEGER, SAVE :: gid
  INTEGER(KIND=kindofsize_t) :: byte_size
  INTEGER(KIND=jpim) :: out_gribid, &
-                       tri2pdtn(0:4),tri2pdtnm(0:4),iret,pid
+                       tri2pdtn(0:4),tri2pdtnm(0:4),iret,pid,uotr
  REAL(KIND=jprb)    :: tmp(glist(oid)%geo%nlon*glist(oid)%geo%nlat)
- TYPE(grib_api_key) :: key
+ TYPE(grib_api_key) :: inkey
  CHARACTER(LEN=1), ALLOCATABLE :: message(:)
  CHARACTER(LEN=35) :: levtype
 
@@ -47,16 +48,22 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 #endif 
 
  ! ----------------------------------------------------------------
- key = okey
+ inkey = okey
+
+ ! Override with namelist settings
+ IF ( outkey%date    /= -1  ) inkey%date      = outkey%date
+ IF ( outkey%time    /= -1  ) inkey%time      = outkey%time
+ IF ( outkey%endstep /= -1  ) inkey%endstep   = outkey%endstep
+ IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
  OUTPUT : SELECT CASE(TRIM(otype))
 
   CASE('GRIB','GRIB1')
 
-   IF (((okey%shortname /= '#'        .AND. &
-         okey%shortname /= 'unknown') .OR.  &
-         okey%pid        > 0 ) .AND. &
-         okey%lwrite                 ) THEN
+   IF (((inkey%shortname /= '#'         .AND. &
+         inkey%shortname /= 'unknown')  .OR.  &
+         inkey%pid        > 0         ) .AND. &
+         inkey%lwrite                  ) THEN
 
     IF ( call_prep ) THEN
 
@@ -64,30 +71,48 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
       ! Set all constant variables for this file
       !
 
-      key%t2v       = okey%t2v
+      inkey%t2v       = outkey%t2v
 
       CALL grib_new_from_samples(gid,'GRIB1')
-      CALL prep_grib1(gid,key,glist(oid)%geo)
+      CALL prep_grib1(gid,inkey,glist(oid)%geo)
       call_prep = .FALSE.
 
     ENDIF
 
-    IF ( key%shortname /= 'unknown' .AND. &
-         key%shortname /= '#'       .AND. &
+    IF ( inkey%shortname /= 'unknown' .AND. &
+         inkey%shortname /= '#'       .AND. &
          .NOT.issurfex    ) THEN
-     CALL grib_set(gid,'shortName'  ,key%shortname)
+     CALL grib_set(gid,'shortName'  ,inkey%shortname)
     ELSE
-     CALL grib_set(gid,'indicatorOfParameter',key%pid)
+     CALL grib_set(gid,'indicatorOfParameter',inkey%pid)
     ENDIF
 
-    CALL grib_set(gid,'typeOfLevel'         ,key%levtype  )
-    CALL grib_set(gid,'level'               ,key%level    )
+    CALL grib_set(gid,'typeOfLevel'         ,inkey%levtype  )
+    CALL grib_set(gid,'level'               ,inkey%level    )
 
-    CALL grib_set(gid,'timeRangeIndicator'  ,key%tri      )
-    CALL grib_set(gid,'stepUnits'           ,stepUnits    )
-    CALL grib_set(gid,'startStep'           ,key%startstep)
-    CALL grib_set(gid,'endStep'             ,key%endstep  )
-    CALL grib_set(gid,'bitsPerValue'        ,key%nbit     )
+    CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
+    SELECT CASE(TRIM(stepUnits))
+      CASE ('m')
+        uotr = 0
+      CASE ('h')
+        uotr = 1
+      CASE ('15m')
+        uotr = 13
+      CASE DEFAULT
+        WRITE(6,*)'Unknown stepUnits:',TRIM(stepUnits)
+        CALL abort
+    END SELECT
+
+    CALL grib_set(gid,'unitOfTimeRange'     ,uotr           )
+
+    IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
+      CALL grib_set(gid,'P1'     ,inkey%startstep)
+      CALL grib_set(gid,'P2'     ,inkey%endstep)
+    ELSE
+      CALL grib_set(gid,'P2'     ,inkey%startstep)
+      CALL grib_set(gid,'P1'     ,inkey%endstep)
+    ENDIF
+    CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
 
     ! Set bitmap on/off
     tmp(:) = ofld(:)
@@ -104,10 +129,10 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     CALL grib_set(gid,'values',tmp)
 
     ! Update description
-    CALL grib_get(gid,'units',key%unit)
-    CALL grib_get(gid,'name',key%desc)
+    CALL grib_get(gid,'units',inkey%unit)
+    CALL grib_get(gid,'name',inkey%desc)
 
-    CALL print_grib_api_key('WRITE: ',key)
+    CALL print_grib_api_key('WRITE: ',inkey)
     CALL grib_write(gid,glist(oid)%unit)
 
    ENDIF
@@ -122,13 +147,13 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
    tri2pdtnm(2) = 11
    tri2pdtnm(4) = 11
 
-   IF ( (okey%shortname /= '#'        .AND. &
-         okey%shortname /= 'unknown') .AND.  &
-         okey%lwrite                 ) THEN
+   IF ( (inkey%shortname /= '#'        .AND. &
+         inkey%shortname /= 'unknown') .AND.  &
+         inkey%lwrite                 ) THEN
 
     IF ( call_prep ) THEN
      CALL grib_new_from_samples(gid,'GRIB2')
-     CALL prep_grib2(gid,key,glist(oid)%geo)
+     CALL prep_grib2(gid,inkey,glist(oid)%geo)
     ENDIF
 
     CALL grib_get_message_size(gid, byte_size)
@@ -139,51 +164,67 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     !
     ! Set basic templates 
     !
-    IF ( key%member /= -1 .OR. key%nmember > 0 ) THEN
+    IF ( inkey%member /= -1 .OR. inkey%nmember > 0 ) THEN
 
      ! Ensemble forecast
 
-     IF ( key%member > 0 ) THEN
+     IF ( inkey%member > 0 ) THEN
       CALL grib_set(out_gribid,'typeOfProcessedData',4)
      ELSE
       CALL grib_set(out_gribid,'typeOfProcessedData',3)
      ENDIF
      CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                   tri2pdtnm(key%tri))
-     CALL grib_set(out_gribid,'perturbationNumber', key%member    )
-     CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', key%nmember    )
+                   tri2pdtnm(inkey%tri))
+     CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
+     CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
     ELSE
 
      ! Deterministic forecast or analysis
 
      CALL grib_set(out_gribid,'typeOfProcessedData',2)
      CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                   tri2pdtn(key%tri))
+                   tri2pdtn(inkey%tri))
     ENDIF
 
     CALL grib_set(out_gribid,'typeOfGeneratingProcess',typeofgp)
 
     ! Set shortname
-    IF ( key%shortname /= 'unknown' .AND. &
-         key%shortname /= '#'       ) THEN
-     CALL grib_set(out_gribid,'shortName'  ,key%shortname)
+    IF ( inkey%shortname /= 'unknown' .AND. &
+         inkey%shortname /= '#'       ) THEN
+     CALL grib_set(out_gribid,'shortName'  ,inkey%shortname)
     ELSE
-     WRITE(6,*)'WARNING: Cannot translate',key%pid
+     WRITE(6,*)'WARNING: Cannot translate',inkey%pid
      CALL abort
     ENDIF
 
-    ! Level type information
-    CALL grib_set(out_gribid,'typeOfLevel'         ,key%levtype  )
-    CALL grib_set(out_gribid,'level'               ,key%level    )
+    ! Level information
+    CALL find_grib2_tol(inkey%faname,inkey%shortname,inkey%levtype)
+
+    CALL grib_set(out_gribid,'typeOfLevel'         ,inkey%levtype  )
+    CALL grib_set(out_gribid,'level'               ,inkey%level    )
 
     ! Time information
-    CALL grib_set(out_gribid,'dataDate'            ,key%date     )
-    CALL grib_set(out_gribid,'dataTime'            ,key%time     )
-    CALL grib_set(out_gribid,'startStep'           ,key%startstep)
-    CALL grib_set(out_gribid,'endStep'             ,key%endstep  )
+    CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
+    CALL grib_set(out_gribid,'dataTime'            ,inkey%time     )
+    CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepUnits)
+    SELECT CASE(TRIM(stepUnits))
+       CASE ('m')
+           uotr = 0
+       CASE ('15m')
+           uotr = 14
+       CASE ('h')
+           uotr = 1
+       CASE DEFAULT
+           WRITE(6,*)'Unknown stepUnits:',TRIM(stepUnits)
+           CALL abort
+    END SELECT
+    CALL grib_set(out_gribid,'indicatorOfUnitOfTimeRange',uotr     )
+
+    CALL grib_set(out_gribid,'startStep'           ,inkey%startstep)
+    CALL grib_set(out_gribid,'endStep'             ,inkey%endstep  )
 
     ! Precision
-    CALL grib_set(out_gribid,'bitsPerValue'        ,key%nbit     )
+    CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
 
     ! Set the data
     CALL grib_set(out_gribid,'values',ofld)
@@ -196,20 +237,20 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
     IF ( lmakemean )  THEN
       CALL calc_fld_stat(glist(oid)%geo%nlon*glist(oid)%geo%nlat,1, &
-           ofld,rmisval,.TRUE., &
-           key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
+           ofld,rmisval, &
+           inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,.TRUE.)
     ENDIF
-    CALL print_grib_api_key('WRITE: ',key)
+    CALL print_grib_api_key('WRITE: ',inkey)
     lprint_info = .TRUE.
-    IF ( TRIM(key%levtype) == 'hybrid' .AND. key%level /= 1 ) lprint_info = .FALSE.
-    IF ( TRIM(key%levtype) == 'isobaricInhPa' .AND. key%level /= 500 ) lprint_info = .FALSE.
-    IF ( TRIM(key%desc) == '#' ) CALL grib_get(out_gribid,'name' ,key%desc)
-    IF ( TRIM(key%unit) == '#' ) CALL grib_get(out_gribid,'units',key%unit)
+    IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
+    IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.
+    IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
+    IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
     IF ( lprint_info ) &
-    WRITE(6,'(3(A1,1X,A20,1X),7(A1,1X,I6,1X),5(A,1X))') &
-     '|', key%faname,'|',key%shortname,'|',key%levtype, &
-     '|', key%pid,'|',key%tri,'|',d,'|',pc,'|',pn,'|',tosp,'|', key%level, &
-     '|',key%unit,'|',key%desc,'|'
+    WRITE(6,'(3(A1,1X,A24,1X),7(A1,1X,I6,1X),5(A,1X))') &
+     '|', inkey%faname,'|',inkey%shortname,'|',inkey%levtype, &
+     '|', inkey%pid,'|',inkey%tri,'|',d,'|',pc,'|',pn,'|',tosp,'|', inkey%level, &
+     '|',inkey%unit,'|',inkey%desc,'|'
 
     CALL grib_write(out_gribid,glist(oid)%unit)
     CALL grib_release(out_gribid)

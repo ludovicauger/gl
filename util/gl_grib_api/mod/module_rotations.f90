@@ -563,8 +563,8 @@ MODULE rotations
  IF ( ALLOCATED(lamb) ) DEALLOCATE(lamb,thet)
  DEALLOCATE(lat,lon,diff,wrk)
 
- WRITE(6,*)'Rotation prepared from ', ingeo%gridtype,  &
-                              ' to ',outgeo%gridtype
+ WRITE(6,*)'Rotation prepared from ',TRIM( ingeo%gridtype),  &
+                              ' to ',TRIM(outgeo%gridtype)
 
  do_prepare_rotation = .FALSE.
 

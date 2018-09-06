@@ -198,7 +198,7 @@ if [ "$TFLAG" == "min" ]; then
   if [ "$TSTEP" -gt "0" ]; then
     listenhour=$(( listenhour * 3600 / TSTEP ))
     hourtext="time step"
-    LLSET=$(( LL * 3600 / TSTEP ))
+    LLSET=$(( 10#$LL * 3600 / TSTEP ))
   else
     echo "TSTEP is not gt 0: $TSTEP"
     exit 1
@@ -278,8 +278,15 @@ while [ $listenhour -gt 0 ] ; do
 
       # Update meter
       if [ "$FC_STEP" -gt $FC_METER ] ; then
-       meter progress "$FC_STEP"
-       FC_METER=$FC_STEP
+    	meterval=$FC_STEP
+	    if [ "$TFLAG" = "min" ]; then
+	     totmin=$(( (FC_STEP * TSTEP) / 60 ))
+ 	     hh=$(( totmin / 60 ))
+   	     mm=$(( totmin - hh*60 ))
+ 	     meterval=$(( hh*100 + mm ))
+        fi
+        meter $METER_UNIT $meterval
+        FC_METER=$FC_STEP
       fi
 
       # Loop from last step found to this step in case some steps are in between
@@ -436,28 +443,28 @@ while [ $listenhour -gt 0 ] ; do
           for FILEIN in $FILEINS ; do
             wait_t=0
             while [ ! -s "$FILEIN" ] ; do
-              sleep 5
+              sleep 1
               wait_t=$(( wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file $FILEIN found on disk, exit" ; exit 1 ; }
             done
-            echo "File for $FILEIN $hourtext $FC_STEP found at $(date)"
+            echo "File $FILEIN $FC_STEP found at $(date)"
 
-            MD5SUM2=$( md5sum "$FILEIN" | cut -d" " -f1 )
-            MD5SUM1=0
+            stat2=$( stat --printf=%Y $FILEIN )
+            stat1=0
 
             #
             # Wait until the file status has settled
             #
 
             wait_t=0
-            while [ ! $MD5SUM1 == $MD5SUM2 ] ; do 
-              MD5SUM1=$MD5SUM2
-              sleep 5
+            while [ ! $stat1 == $stat2 ] ; do 
+              stat1=$stat2
+              sleep $sleeptime
               wait_t=$(( wait_t + 1 ))
               [ $wait_t -gt $maxwait ] && { echo "No file found on disk, exit" ; exit 1 ; }
-              MD5SUM2=$( md5sum "$FILEIN" | cut -d" " -f1 )
+              stat2=$( stat --printf=%Y $FILEIN )
             done
-            echo "md5sum for $FILEIN has stabilized at $(date)"
+            echo "stat for $FILEIN has stabilized at $(date)"
           done
          fi
 
@@ -579,7 +586,14 @@ while [ $listenhour -gt 0 ] ; do
   done
 
   if [[ ! "$LIST_HI $LIST_FP $LIST_SFX $LIST_SFXF" =~ [0-9]{1,} ]] && [ -s $WRK/fc_complete ] ; then
-    meter progress $LL
+    meterval=$listenhour
+    if [ "$TFLAG" = "min" ]; then
+      totmin=$(( (10#$listenhour * TSTEP) / 60 ))
+      hh=$(( totmin / 60 ))
+      mm=$(( totmin - hh*60 ))
+      meterval=$(( hh*100 + mm ))
+    fi
+    meter $METER_UNIT $meterval
     echo "COMPLETE" >> $listenfile
     echo "Last forecast $hourtext $listenhour found at $(date). Listener ends..."
     echo "Content of listener.txt"

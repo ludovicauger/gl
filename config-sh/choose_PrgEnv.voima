@@ -1,0 +1,70 @@
+if [[ $# -eq 1 ]] ; then
+    typeset newenv=$(echo "$1" |  tr '[:upper:]' '[:lower:]')
+    if [[ $newenv = "cce" ]] ; then
+        newenv=cray
+    fi
+    if [[ $newenv = "gcc" ]] ; then
+        newenv=gnu
+    fi
+    echo "source ${BASH_SOURCE:-/dev/null} $newenv"
+    typeset oldenv=$(echo "${PE_ENV:-CRAY}" |  tr '[:upper:]' '[:lower:]')
+    typeset module_cmd="$(which modulecmd) bash"
+    typeset f
+    for f in $($module_cmd -l avail 2>&1 | fgrep PrgEnv | awk -F/ '{print $1}' | awk -F- '{print $2}' | sort -u)
+    do
+        if [[ $f = $newenv ]] ; then
+            eval $($module_cmd swap PrgEnv-$oldenv PrgEnv-$newenv)
+            if [[ $newenv = cray ]] ; then
+                eval $($module_cmd swap cce cce/8.2.0)
+#-- For embedded GRIB API build from within Cray/CCE setup
+                eval $($module_cmd unload gcc)
+                eval $($module_cmd load gcc/4.8.1)
+            fi
+            if [[ $newenv = intel ]] ; then
+                eval $($module_cmd swap intel intel/13.1.3.192)
+            fi   
+            if [[ $newenv = gnu ]] ; then
+                eval $($module_cmd swap gcc gcc/6.3.0)
+            fi   
+#-          eval $($module_cmd load papi)
+            eval $($module_cmd unload atp)
+
+#-- NetCDF & HDF5 (must unload first -- otherwise next time load will fail
+            eval $($module_cmd unload netcdf)
+            eval $($module_cmd unload cray-hdf5)
+            eval $($module_cmd load cray-netcdf/4.4.1.1.3)
+            eval $($module_cmd load cray-hdf5/1.10.0.3)
+            eval $($module_cmd unload grib_api)
+            eval $($module_cmd unload eccodes)
+            eval $($module_cmd load eccodes/2.8.2-1)
+#            eval $($module_cmd load grib_api)
+#            eval $($module_cmd unload emos)
+#            eval $($module_cmd load emos)
+            eval $($module_cmd unload gdal)
+            eval $($module_cmd load gdal/2.1.0)
+            eval $($module_cmd unload Python)
+            eval $($module_cmd load Python/2.7.14)
+            eval $($module_cmd unload szip)
+            eval $($module_cmd load szip/2.1.1)
+#            eval $($module_cmd unload craype-hugepages8M)
+#            eval $($module_cmd load craype-hugepages8M)
+
+            $module_cmd -l list
+            if [[ $newenv = intel ]] ; then
+                if [[ ${LD_LIBRARY_PATH:+1} ]] ; then
+                    if [[ ${LD_RUN_PATH:+1} ]] ; then
+                        LD_RUN_PATH=${LD_RUN_PATH}:${LD_LIBRARY_PATH}
+                    else
+                        LD_RUN_PATH=${LD_LIBRARY_PATH}
+                    fi
+                    export LD_RUN_PATH
+                fi
+            fi
+            break
+        fi
+    done
+    unset f
+    unset module_cmd
+    unset oldenv
+    unset newenv
+fi

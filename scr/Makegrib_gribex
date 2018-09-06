@@ -61,7 +61,7 @@ HH=${DTG:8:2}
 FF=$MG
 
 if [ $TFLAG = "min" ] ; then
-  time_unit=${GRIB_TIME_UNIT:-0}
+  time_unit=${GRIB_TIME_UNIT:-13}
   case $time_unit in
    0)
      # 1 min
@@ -81,35 +81,36 @@ if [ $TFLAG = "min" ] ; then
      ;;
   esac
   set +e
-  FF=$(( $FF * $TSTEP / 60 / $TIME_SCALE ))
-  FR=$(( $FREQ_RESET_TEMP / 60 / $TIME_SCALE ))
-  fstart=$(( ( ( 10#$FF - 1 ) / $FR ) * $FR ))
+  FF=$(( FF * TSTEP / ( 60 * TIME_SCALE ) ))
+  FR=$(( FREQ_RESET_TEMP * 60 / TIME_SCALE ))
+  [[ $FR -eq 0 ]] && FR=1
+  fstart=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
   [[ $fstart -lt 0 ]] && fstart=0
 
-  if [ $FREQ_RESET_GUST eq -1 ] ; then
-    FR=$(( $FREQ_RESET_TEMP / 60 / $TIME_SCALE ))
-  elif [ $FREQ_RESET_GUST gt 0 ] ; then
+  if [ $FREQ_RESET_GUST -eq -1 ] ; then
+    FR=$(( FREQ_RESET_TEMP * 60 / TIME_SCALE ))
+  elif [ $FREQ_RESET_GUST -gt 0 ] ; then
     FR=$( perl -S Output_freq.pl GUSTPERIOD $FF )
-    [[ $FR -eq 0 ]] && FR=1
   else
     echo "Erroneous value for FREQ_RESET_GUST:$FREQ_RESET_GUST"
     exit 1
   fi
-  fstartg=$(( ( ( 10#$FF - 1 ) / $FR ) * $FR ))
+  [[ $FR -eq 0 ]] && FR=1
+  fstartg=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
   [[ $fstartg -lt 0 ]] && fstartg=0
 
   set -e 
 else
   # Hours
   time_unit=1
-  fstart=$(( ( ( 10#$FF - 1 ) / $FREQ_RESET_TEMP ) * $FREQ_RESET_TEMP ))
+  fstart=$(( ( ( 10#$FF - 1 ) / FREQ_RESET_TEMP ) * FREQ_RESET_TEMP ))
 
   if [ $FREQ_RESET_GUST -eq -1 ] ; then
-    fstartg=$(( ( ( 10#$FF - 1 ) / $FREQ_RESET_TEMP ) * $FREQ_RESET_TEMP ))
+    fstartg=$(( ( ( 10#$FF - 1 ) / FREQ_RESET_TEMP ) * FREQ_RESET_TEMP ))
   elif [ $FREQ_RESET_GUST -gt 0 ] ; then
     FR=$( perl -S Output_freq.pl GUSTPERIOD $FF )
     [[ $FR -eq 0 ]] && FR=1
-    fstartg=$(( ( ( 10#$FF - 1 ) / $FR ) * $FR ))
+    fstartg=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
   else
     echo "Erroneous value for FREQ_RESET_GUST:$FREQ_RESET_GUST"
     exit 1
@@ -290,12 +291,12 @@ fi
 
 cat >> foo << EOF
 &naminterp
- maxfl=$MAXFL
+ maxfl=$MAXFL,
  output_format='MEMORY',
  output_type = 'APPEND',
  input_format='FA',
  infile='$F',
- printlev=$PRINTLEV
+ printlev=$PRINTLEV,
  $FSTART
 /
 EOF
@@ -303,6 +304,7 @@ EOF
   J=$(( $J + 1 ))
  done
 
+# Add postprocessing part
 cat >> foo << EOF
 &naminterp
  input_format = 'MEMORY',
@@ -323,6 +325,11 @@ $MPPGL $BINARY -s -n foo || exit
 
 
 # Namelist for post-processed files
+
+if [ $(( ( $FF * TSTEP ) % 3600 )) -eq 0 ] ; then
+
+ # Output at even hours
+
 cat > namelist_makegrib${MG}_fp << EOF
 &naminterp
  outkey%yy=$YY,
@@ -344,6 +351,25 @@ cat > namelist_makegrib${MG}_fp << EOF
  lclear_mem = .FALSE.,
 /
 EOF
+
+else
+
+ # Sub hourly output
+
+cat > namelist_makegrib${MG}_fp << EOF
+&naminterp
+ outkey%yy=$YY,
+ outkey%mm=$MM,
+ outkey%dd=$DD,
+ outkey%hh=$HH,
+ outkey%mn=00,
+ outkey%ff=$FF,
+ time_unit=$time_unit
+ lclear_mem = .FALSE.,
+/
+EOF
+
+fi
 
 #
 # Start file conversion

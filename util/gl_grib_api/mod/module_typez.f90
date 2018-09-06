@@ -92,7 +92,7 @@ MODULE typez
     CHARACTER(LEN=30) :: shortname ! shortName
     CHARACTER(LEN=16) :: faname    ! FA/lfi name
     CHARACTER(LEN=30) :: unit      ! Parameter unit
-    CHARACTER(LEN=70) :: desc      ! Parameter description
+    CHARACTER(LEN=99) :: desc      ! Parameter description
     CHARACTER(LEN=70) :: steptype  ! Step type (inst,ave,...)
     CHARACTER(LEN=70) :: stepunits ! Unit of time step
 

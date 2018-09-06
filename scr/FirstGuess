@@ -140,7 +140,7 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
      Find_FG $FGDTG $FCINT "md" $HM_EXP
      if [ $? -eq 1 ]; then
 	 FG=$found_FG
-     elif [ ${ENSMBR--1} -ge 0 -a "$ENSMBR" != "$ENSCTL" ]; then
+     elif [ $ENSMBR -ge 0 -a "$ENSMBR" != "$ENSCTL" ]; then
 	 ## Must use the FCINT of ENSCTL here
 	 fcint=$( perl -S Ens_util.pl -v FCINT -m $ENSCTL ENVVAR )
 	 fgdtg=$( mandtg $DTG + -$fcint )
@@ -237,7 +237,7 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
 	 Find_FG $FGDTG $FCINT "sfx" $HM_EXP
          if [ $? -eq 1 ]; then
 	     FGS=$found_FG
-         elif [ ${ENSMBR--1} -ge 0 -a "$ENSMBR" != "$ENSCTL" ]; then
+         elif [ $ENSMBR -ge 0 -a "$ENSMBR" != "$ENSCTL" ]; then
 	     ## Must use the FCINT of ENSCTL here
 	     fcint=$( perl -S Ens_util.pl -v FCINT -m $ENSCTL ENVVAR )
 	     fgdtg=$( mandtg $DTG + -$fcint )

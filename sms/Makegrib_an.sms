@@ -9,6 +9,7 @@ default.sms:  the default SMS container
     date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
     echo "Not enough observations for assimilation. No files produced for Makegrib_an!" >>  $HM_DATA/severe_warnings.txt
  else
+    [ -f $WRK/registry_makegrib ] && rm $WRK/registry_makegrib
     Makegrib 0 ana
  fi
 

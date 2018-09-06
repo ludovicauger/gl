@@ -209,6 +209,7 @@ PROGRAM gl
           WRITE(6,naminterp)
           CALL abort
        ENDIF
+       WRITE(6,*)'Read namelist number',1
 
        IF ( printlev > 0 ) THEN
           WRITE(6,*)

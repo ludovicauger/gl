@@ -27,7 +27,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  REAL(KIND=jprb) :: wx,wy,west,south,rtmlat,rtmlon
  TYPE(geometry), POINTER :: ingeo
  
- INTEGER :: i
+ INTEGER :: i,center
 
  !-----------------------------------------------
 
@@ -88,16 +88,24 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  !
  ! Setup output geometry
  !
+
+ ! Fill parameters not set
+ IF ( newgeo%process == -1  ) newgeo%process = ingeo%process
+ IF ( newgeo%center  == -1  ) newgeo%center  = ingeo%center 
+ IF ( newgeo%nlev    == -1  ) newgeo%nlev    = ingeo%nlev 
+ IF ( newgeo%arakawa == '#' ) newgeo%arakawa = ingeo%arakawa 
  
  IF ( newgeo%gridtype == '#' ) THEN
 
     ! If projection is == -1 copy geometry
 
     arakawa = newgeo%arakawa
+    center  = newgeo%center
     newgeo = ingeo
 
-    ! Allow just arakawa to be changed, to stagger/destagger grids
-    if (arakawa /= '#')  newgeo%arakawa = arakawa
+    ! Restore some values
+    newgeo%arakawa = arakawa
+    newgeo%center  = center
 
     ! Check if a subarea is defined
 
@@ -291,11 +299,6 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
     END SELECT
 
  ELSE
-
-    IF ( newgeo%process == -1  ) newgeo%process = ingeo%process
-    IF ( newgeo%center  == -1  ) newgeo%center  = ingeo%center 
-    IF ( newgeo%nlev    == -1  ) newgeo%nlev    = ingeo%nlev 
-    IF ( newgeo%arakawa == '#' ) newgeo%arakawa = ingeo%arakawa 
 
     IF ( ABS(newgeo%dlon) < 1.e-6_jprb ) newgeo%dlon    = ingeo%dlon 
     IF ( ABS(newgeo%dlat) < 1.e-6_jprb ) newgeo%dlat    = ingeo%dlat 

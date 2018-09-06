@@ -8,33 +8,32 @@
 
   USE glkind, ONLY : jpim,jprb
   USE grib_api
-  USE grib_api_list
+  USE grib_api_list, ONLY : glist,grib_api_key,pertnum_in_index, &
+                            glist_maxkey,lmakemean,lgribinfo
   USE namelist_control, ONLY : nobits_default,lignore_shortname
 
   IMPLICIT NONE
 
   ! GRIB_API search settings
-  INTEGER, PARAMETER :: nie  = 10 ! Number of index entries
+  INTEGER, PARAMETER :: nie  = 8 ! Number of index entries
   INTEGER, PARAMETER :: clen = 100
 
   ! List of keys to index over
   CHARACTER(LEN=clen), TARGET ::      &
   cin(nie) = &
-             (/'editionNumber     ',     &
-               'dataDate          ',     &
-               'dataTime          ',     &
-               'startStep         ',     &
-               'endStep           ',     &
-               'typeOfLevel       ',     &
-               'timeRangeIndicator',     &
-               'level             ',     &
-               'shortName         ',     &
-               'perturbationNumber'/)
+             (/'editionNumber                  ',     &
+               'dataDate                       ',     &
+               'dataTime                       ',     &
+               'typeOfLevel                    ',     &
+               'productDefinitionTemplateNumber',     &
+               'level                          ',     &
+               'shortName                      ',     &
+               'perturbationNumber             '/)
  
   ! Type 
   ! 1 Integer
   ! 2 Character
-  INTEGER, TARGET :: tin(nie)  = (/1,1,1,1,1,2,1,1,2,1/)
+  INTEGER, TARGET :: tin(nie)  = (/1,1,1,2,1,1,2,1/)
 
 
   ! Input
@@ -51,7 +50,7 @@
 
   INTEGER(KIND=jpim), ALLOCATABLE :: nies(:),csvi(:)
   INTEGER(KIND=jpim) :: i,j,k,ierr,idx,igrib,k_last,kk, &
-                        nie_used,pdtn
+                        nie_used,pdtn,uotr
   CHARACTER(LEN=200)   :: ctmp
   CHARACTER(LEN=5  ), ALLOCATABLE   :: cies(:)
 
@@ -62,6 +61,8 @@
   TYPE(grib_api_key), POINTER :: key
 
   !-------------------------------------------------------------
+
+  IF ( lgribinfo ) WRITE(6,*)'Fill TOC'
 
   !
   ! Create index with or without shortname.
@@ -95,8 +96,10 @@
   !
   ! Create a list of keys to be used in the index
   !
+  IF ( lgribinfo ) WRITE(6,*)'Create index using:',TRIM(cin(1))
   ctmp = TRIM(cin(1))
   DO i=2,nie_used
+   IF ( lgribinfo ) WRITE(6,*)'Create index using:',TRIM(cin(i))
    ctmp = TRIM(ctmp)//','//TRIM(cin(i))
   ENDDO
 
@@ -172,21 +175,35 @@
 
         key%levtype = ""
 
-        key%stepUnits="#"
         CALL grib_get(igrib,'editionNumber'       ,key%gv       )
         IF ( lignore_shortname ) THEN
          CALL grib_get(igrib,'indicatorOfParameter',key%pid)
         ELSE
          CALL grib_get(igrib,'shortName'           ,key%shortname)
         ENDIF
-        CALL grib_get(igrib,'startStep'           ,key%startstep)
-        CALL grib_get(igrib,'endStep'             ,key%endstep  )
-        CALL grib_get(igrib,'stepUnits'           ,key%stepUnits)
+
         CALL grib_get(igrib,'dataDate'            ,key%date     )
         CALL grib_get(igrib,'dataTime'            ,key%time     )
+        CALL grib_get(igrib,'indicatorOfUnitOfTimeRange'    ,uotr     )
+        SELECT CASE(uotr)
+          CASE ( 0)
+           key%stepUnits='m'
+          CASE ( 1)
+           key%stepUnits='h'
+          CASE (13,14)
+           key%stepUnits='15m'
+           IF ( key%gv == 2 .AND. uotr == 13) &
+           key%stepUnits='s'
+          CASE DEFAULT
+           WRITE(6,*)'Unknown unitOfTimeRange:',uotr
+           CALL abort
+        END SELECT
+        CALL grib_set(igrib,'stepUnits'           ,key%stepUnits)
+        CALL grib_get(igrib,'endStep'             ,key%endstep  )
+        CALL grib_set(igrib,'stepUnits'           ,key%stepUnits)
+        CALL grib_get(igrib,'startStep'           ,key%startstep)
         CALL grib_get(igrib,'typeOfLevel'         ,key%levtype  )
         CALL grib_get(igrib,'level'               ,key%level    )
-        CALL grib_get(igrib,'timeRangeIndicator'  ,key%tri      )
         CALL grib_get(igrib,'units'               ,key%unit     )
         CALL grib_get(igrib,'productDefinitionTemplateNumber', &
                       pdtn)
@@ -217,6 +234,7 @@
 
 
         IF ( key%gv == 1 ) THEN
+           CALL grib_get(igrib,'timeRangeIndicator'  ,key%tri      )
            CALL grib_get(igrib,'table2Version'       ,key%t2v      )
            CALL grib_get(igrib,'indicatorOfParameter',key%pid      )
            CALL grib_get(igrib,'name'                ,key%desc     )
@@ -224,6 +242,7 @@
         ELSE
            key%t2v  = -1
            key%pid  = -1
+           key%tri  = pdtn
            CALL grib_get(igrib,'parameterUnits' ,key%unit     )
            CALL grib_get(igrib,'parameterName'  ,key%desc     )
         ENDIF

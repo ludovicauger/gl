@@ -9,12 +9,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 41 ;
         }
-#Convective precipitation (water)
+#Convective precipitation
 'acpcp' = {
          table2Version = 253 ;
          indicatorOfParameter = 63 ;
         }
-#Surface aerosol soot (carbon)
+#Surface carbon aerosol
 'aerc' = {
          table2Version = 253 ;
          indicatorOfParameter = 253 ;
@@ -178,6 +178,7 @@
 'cb38' = {
          table2Version = 253 ;
          indicatorOfParameter = 186 ;
+         level = 3 ;
         }
 #Convective cloud cover
 'ccc' = {
@@ -239,7 +240,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 76 ;
         }
-#Divergence
+#Relative divergence
 'd' = {
          table2Version = 253 ;
          indicatorOfParameter = 44 ;
@@ -469,11 +470,6 @@
          table2Version = 253 ;
          indicatorOfParameter = 132 ;
         }
-#Latent heat flux
-'lhf' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 121 ;
-        }
 #Latent Heat Sublimation
 'lhsub' = {
          table2Version = 253 ;
@@ -494,7 +490,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 169 ;
         }
-#Large-scale snowfall
+#Large scale snowfall
 'lsf' = {
          table2Version = 253 ;
          indicatorOfParameter = 79 ;
@@ -518,6 +514,16 @@
 'lwrad' = {
          table2Version = 253 ;
          indicatorOfParameter = 119 ;
+        }
+#Max U-component in column
+'maxucol' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 164 ;
+        }
+#Max V-component in column
+'maxvcol' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 177 ;
         }
 #Medium cloud cover
 'mcc' = {
@@ -589,25 +595,16 @@
          table2Version = 253 ;
          indicatorOfParameter = 69 ;
         }
-#Max icing growth index
+#Max icing growth
 'mxicegr' = {
          table2Version = 253 ;
          indicatorOfParameter = 141 ;
         }
-#Max U-component in column
-'mxucol' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 164 ;
-        }
-#Max V-component in column
-'mxvcol' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 177 ;
-        }
-#Net long-wave radiation flux (surface)
+#Net long wave radiation flux (surface)
 'nlwrs' = {
          table2Version = 253 ;
          indicatorOfParameter = 112 ;
+         level = 0 ;
         }
 #Net long-wave radiation flux(atmosph.top)
 'nlwrt' = {
@@ -618,11 +615,17 @@
 'nswrs' = {
          table2Version = 253 ;
          indicatorOfParameter = 111 ;
+         level = 0 ;
         }
 #Net short-wave radiationflux(atmosph.top)
 'nswrt' = {
          table2Version = 253 ;
          indicatorOfParameter = 113 ;
+        }
+#Pressure vertical velocity
+'omega' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 39 ;
         }
 #Pseudo-adiabatic potential temperature
 'papt' = {
@@ -769,12 +772,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 38 ;
         }
-#Sensible heat flux
-'shf' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 122 ;
-        }
-#Snow history
+#Surface albedo history
 'shis' = {
          table2Version = 253 ;
          indicatorOfParameter = 247 ;
@@ -799,7 +797,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 226 ;
         }
-#Soil Temperature
+#Surface latent heat flux
+'slhf' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 121 ;
+        }
+#Soil temperature
 'slt' = {
          table2Version = 253 ;
          indicatorOfParameter = 85 ;
@@ -809,7 +812,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 86 ;
         }
-#Stomatal minimum resistance
+#Stomata minimum resistance
 'smnr' = {
          table2Version = 253 ;
          indicatorOfParameter = 231 ;
@@ -824,7 +827,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 184 ;
         }
-#Snow Sublimation
+#Snow sublimation
 'snsub' = {
          table2Version = 253 ;
          indicatorOfParameter = 246 ;
@@ -848,6 +851,11 @@
 'srweq' = {
          table2Version = 253 ;
          indicatorOfParameter = 64 ;
+        }
+#Surface sensible heat flux
+'sshf' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 122 ;
         }
 #Standard deviation of orography * g
 'stdo' = {
@@ -909,7 +917,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 25 ;
         }
-#Total Cloud Cover
+#Total cloud cover
 'tcc' = {
          table2Version = 253 ;
          indicatorOfParameter = 71 ;
@@ -964,12 +972,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 68 ;
         }
-#Vertical velocity
-'tw' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 40 ;
-        }
-#U component of wind
+#U-component of wind
 'u' = {
          table2Version = 253 ;
          indicatorOfParameter = 33 ;
@@ -979,12 +982,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 49 ;
         }
-#Momentum flux, u-component
+#Momentum flux, U-component
 'uflx' = {
          table2Version = 253 ;
          indicatorOfParameter = 124 ;
         }
-#Gust, u-component
+#Gust, U-component
 'ugst' = {
          table2Version = 253 ;
          indicatorOfParameter = 162 ;
@@ -1004,7 +1007,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 214 ;
         }
-#V component of wind
+#V-component of wind
 'v' = {
          table2Version = 253 ;
          indicatorOfParameter = 34 ;
@@ -1029,12 +1032,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 227 ;
         }
-#Momentum flux, v-component
+#Momentum flux, V-component
 'vflx' = {
          table2Version = 253 ;
          indicatorOfParameter = 125 ;
         }
-#Gust, v-component
+#Gust, V-component
 'vgst' = {
          table2Version = 253 ;
          indicatorOfParameter = 163 ;
@@ -1049,35 +1052,35 @@
          table2Version = 253 ;
          indicatorOfParameter = 20 ;
         }
-#Vorticity (relative)
+#Relative vorticity
 'vo' = {
          table2Version = 253 ;
          indicatorOfParameter = 43 ;
         }
-#Vapour pressure
+#Velocity potential
 'vp' = {
          table2Version = 253 ;
-         indicatorOfParameter = 55 ;
+         indicatorOfParameter = 36 ;
         }
 #Virtual potential temperature
 'vpt' = {
          table2Version = 253 ;
          indicatorOfParameter = 176 ;
         }
-#Vertical u-component shear
+#Vertical U-component shear
 'vucsh' = {
          table2Version = 253 ;
          indicatorOfParameter = 45 ;
         }
-#Vertical v-component shear
+#Vertical V-component shear
 'vvcsh' = {
          table2Version = 253 ;
          indicatorOfParameter = 46 ;
         }
-#Vertical velocity
+#Geometrical vertical velocity
 'w' = {
          table2Version = 253 ;
-         indicatorOfParameter = 39 ;
+         indicatorOfParameter = 40 ;
         }
 #Water on canopy (Interception content)
 'w_i' = {
@@ -1143,860 +1146,4 @@
 'zt' = {
          table2Version = 253 ;
          indicatorOfParameter = 239 ;
-        }
-### HIRLAM tables ###
-#CAPE
-'CAPE' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 225 ;
-        }
-#Missing
-'Missing' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 255 ;
-        }
-#Shadow parameter RSHA
-'RSHA' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 162 ;
-        }
-#Shadow parameter RSHB
-'RSHB' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 163 ;
-        }
-#Turbulent Kinetic Energy
-'TKE' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 200 ;
-        }
-#Absolute divergence
-'absd' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 42 ;
-        }
-#Absolute vorticity
-'absv' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 41 ;
-        }
-#Convective precipitation
-'acpcp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 63 ;
-        }
-#Albedo with solar angle correction
-'al' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 169 ;
-        }
-#Anisotrophic mesoscale orography
-'amo' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 205 ;
-        }
-#X-angle of mesoscale orography
-'anmo' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 206 ;
-        }
-#Analysed 12-hour precipitation (-12h/0h)
-'anpr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 251 ;
-        }
-#Snow albedo
-'asn' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 190 ;
-        }
-#Boundary layer dissipation
-'bld' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 123 ;
-        }
-#Best lifted index (to 500 hPa)
-'bli' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 77 ;
-        }
-#Brightness temperature
-'btmp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 118 ;
-        }
-#Convective cloud cover
-'ccc' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 72 ;
-        }
-#Convective inhibation
-'ci' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 224 ;
-        }
-#Cloud Ice
-'cice' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 58 ;
-        }
-#Convective snow
-'csf' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 78 ;
-        }
-#Cloud top temperature, infrared
-'ctt' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 131 ;
-        }
-#Cloud water
-'cwat' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 76 ;
-        }
-#Cloud water reflectivity
-'cwref' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 134 ;
-        }
-#Relative divergence
-'d' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 44 ;
-        }
-#Density
-'den' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 89 ;
-        }
-#Direction of ice drift
-'diced' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 93 ;
-        }
-#Direction of current
-'dirc' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 47 ;
-        }
-#Secondary wave direction
-'dirsw' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 109 ;
-        }
-#Dew point temperature
-'dpt' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 17 ;
-        }
-#Dew point depression (or deficit)
-'dptd' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 18 ;
-        }
-#Dew point over land
-'dptland' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 143 ;
-        }
-#Deviation of sea level from mean
-'dslm' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 82 ;
-        }
-#Snow density
-'dsn' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 191 ;
-        }
-#Evaporation
-'e' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 57 ;
-        }
-#Fraction of forest
-'fof' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 197 ;
-        }
-#Fraction of lake
-'fol' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 196 ;
-        }
-#Fraction of open land
-'fool' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 198 ;
-        }
-#Fraction of aspect
-'frasp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 167 ;
-        }
-#Fraction of surface type
-'frst' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 194 ;
-        }
-#Geopotential height
-'gh' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 7 ;
-        }
-#Geopotential height anomaly
-'gpa' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 27 ;
-        }
-#Global radiation flux
-'grad' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 117 ;
-        }
-#Wind gust
-'gust' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 228 ;
-        }
-#Geometric height
-'h' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 8 ;
-        }
-#High cloud cover
-'hcc' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 75 ;
-        }
-#Heat roughness
-'hero' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 168 ;
-        }
-#Standard deviation of height
-'hstdv' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 9 ;
-        }
-#ICAO Standard Atmosphere reference height
-'icaht' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 5 ;
-        }
-#Integrated cloud condensate
-'icc' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 137 ;
-        }
-#Ice cover (ice=1 no ice=0)(see note)
-'icec' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 91 ;
-        }
-#Ice divergence
-'iced' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 98 ;
-        }
-#Ice existence
-'iceex' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 210 ;
-        }
-#Ice growth rate
-'iceg' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 97 ;
-        }
-#Ice thickness
-'icetk' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 92 ;
-        }
-#Image data
-'imgd' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 127 ;
-        }
-#Lapse rate
-'lapr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 19 ;
-        }
-#Low cloud cover
-'lcc' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 73 ;
-        }
-#Lifting condensation level
-'lcl' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 222 ;
-        }
-#Latent heat net flux
-'lhtfl' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 121 ;
-        }
-#Level of neutral buoyancy
-'lnb' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 223 ;
-        }
-#Large scale snow
-'lsf' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 79 ;
-        }
-#Land-sea mask (1=land 0=sea) (see note)
-'lsm' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 81 ;
-        }
-#Large scale precipitation
-'lsp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 62 ;
-        }
-#Long wave radiation flux
-'lwavr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 115 ;
-        }
-#Radiance (with respect to wave number)
-'lwrad' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 119 ;
-        }
-#Maximum wind
-'maxgust' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 135 ;
-        }
-#Medium cloud cover
-'mcc' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 74 ;
-        }
-#Direction of wind waves
-'mdww' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 101 ;
-        }
-#Minimum wind
-'mingust' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 136 ;
-        }
-#Humidity mixing ratio
-'mixr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 53 ;
-        }
-#Mixed layer depth
-'mld' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 67 ;
-        }
-#Montgomery stream function
-'mntsf' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 37 ;
-        }
-#Momentum flux
-'mofl' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 128 ;
-        }
-#Momentum vegetation roughness
-'movegro' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 164 ;
-        }
-#Mean period of wind waves
-'mpww' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 103 ;
-        }
-#Pressure reduced to MSL
-'msl' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 2 ;
-        }
-#Maximum slope of smallest scale orography
-'mssso' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 208 ;
-        }
-#Main thermocline anomaly
-'mtha' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 70 ;
-        }
-#Main thermocline depth
-'mthd' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 69 ;
-        }
-#Net long wave radiation flux (surface)
-'nlwrs' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 112 ;
-        }
-#Net long wave radiation flux (top of atmos.)
-'nlwrt' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 114 ;
-        }
-#Net short wave radiation flux (surface)
-'nswrs' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 111 ;
-        }
-#Net short wave radiation flux (top of atmos.)
-'nswrt' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 113 ;
-        }
-#Pressure Vertical velocity
-'omega' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 39 ;
-        }
-#Standard deviation of mesoscale orography
-'orostdv' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 204 ;
-        }
-#Pseudo-adiabatic potential temperature
-'papt' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 14 ;
-        }
-#Primary wave mean period
-'perpw' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 108 ;
-        }
-#Secondary wave mean period
-'persw' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 110 ;
-        }
-#Parcel lifted index (to 500 hPa)
-'pli' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 24 ;
-        }
-#Precipitation rate
-'prate' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 59 ;
-        }
-#Pressure
-'pres' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 1 ;
-        }
-#Pressure anomaly
-'presa' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 26 ;
-        }
-#Primary wave direction
-'prwd' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 107 ;
-        }
-#Potential temperature
-'pt' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 13 ;
-        }
-#Pressure tendency
-'ptend' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 3 ;
-        }
-#Precipitation type
-'ptype' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 226 ;
-        }
-#Potential vorticity
-'pv' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 4 ;
-        }
-#Precipitable water
-'pwat' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 54 ;
-        }
-#Specific humidity
-'q' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 51 ;
-        }
-#Specific humidity over land
-'qland' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 141 ;
-        }
-#Humidity tendencies
-'qten' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 129 ;
-        }
-#Relative humidity
-'r' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 52 ;
-        }
-#Radiation at top of atmosphere
-'radtop' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 130 ;
-        }
-#Radar Spectra (3)
-'rdsp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 23 ;
-        }
-#Relative humidity over land
-'rhland' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 142 ;
-        }
-#Salinity
-'s' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 88 ;
-        }
-#Saturation deficit
-'satd' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 56 ;
-        }
-#Open land snow depth
-'sd' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 139 ;
-        }
-#Standard deviation of smallest scale orography
-'sdsso' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 209 ;
-        }
-#Water equiv. of accum. snow depth
-'sdwe' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 65 ;
-        }
-#Sigma coord. vertical velocity
-'sgcvv' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 38 ;
-        }
-#Shadow fraction
-'shfr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 161 ;
-        }
-#Sensible heat net flux
-'shtfl' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 122 ;
-        }
-#Significant height of wind waves
-'shww' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 102 ;
-        }
-#Speed of ice drift
-'siced' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 94 ;
-        }
-#Sky wiew factor
-'skwf' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 166 ;
-        }
-#Slope fraction
-'slfr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 160 ;
-        }
-#Soil type
-'slt' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 195 ;
-        }
-#Snow melt
-'snom' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 99 ;
-        }
-#Speed of current
-'spc' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 48 ;
-        }
-#Surface roughness
-'sr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 83 ;
-        }
-#Snowfall rate water equivalent
-'srweq' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 64 ;
-        }
-#Surface soil ice
-'ssi' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 193 ;
-        }
-#Soil moisture content
-'ssw' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 86 ;
-        }
-#Soil temperature
-'st' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 85 ;
-        }
-#Stream function
-'strf' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 35 ;
-        }
-#Surface slope
-'susl' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 165 ;
-        }
-#Short wave radiation flux
-'swavr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 116 ;
-        }
-#Direction of swell waves
-'swdir' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 104 ;
-        }
-#Significant height of swell waves
-'swell' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 105 ;
-        }
-#Significant height of combined wind waves and swell
-'swh' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 100 ;
-        }
-#Soil wetness index
-'swi' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 189 ;
-        }
-#Mean period of swell waves
-'swper' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 106 ;
-        }
-#Radiance (with respect to wave length)
-'swrad' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 120 ;
-        }
-#Temperature
-'t' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 11 ;
-        }
-#Temperature anomaly
-'ta' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 25 ;
-        }
-#Total cloud cover
-'tcc' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 71 ;
-        }
-#Temperature over land
-'tland' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 140 ;
-        }
-#Maximum temperature
-'tmax' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 15 ;
-        }
-#Minimum temperature
-'tmin' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 16 ;
-        }
-#Total ozone
-'tozne' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 10 ;
-        }
-#Total precipitation
-'tp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 61 ;
-        }
-#Thunderstorm probability
-'tstm' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 60 ;
-        }
-#Transient thermocline depth
-'tthdp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 68 ;
-        }
-#u-component of wind
-'u' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 33 ;
-        }
-#u-component of current
-'ucurr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 49 ;
-        }
-#Momentum flux, u component
-'uflx' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 124 ;
-        }
-#u-component of ice drift
-'uice' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 95 ;
-        }
-#v-component of wind
-'v' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 34 ;
-        }
-#v-component of current
-'vcurr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 50 ;
-        }
-#Vegetation
-'veg' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 87 ;
-        }
-#Momentum flux, v component
-'vflx' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 125 ;
-        }
-#Friction velocity
-'vfr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 227 ;
-        }
-#Vegetation type (Olsson land use)
-'vgtyp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 199 ;
-        }
-#v-component of ice drift
-'vice' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 96 ;
-        }
-#Visibility
-'vis' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 20 ;
-        }
-#Relative vorticity
-'vo' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 43 ;
-        }
-#Vapour pressure
-'vp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 55 ;
-        }
-#Virtual temperature
-'vtmp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 12 ;
-        }
-#Vertical u-component shear
-'vusch' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 45 ;
-        }
-#Vertical v-component shear
-'vvsch' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 46 ;
-        }
-#Geometric Vertical velocity
-'w' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 40 ;
-        }
-#Water on canopy level
-'watcn' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 192 ;
-        }
-#Water run off
-'watr' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 90 ;
-        }
-#Wind direction
-'wdir' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 31 ;
-        }
-#Wind mixing energy
-'wmixe' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 126 ;
-        }
-#Wind speed
-'ws' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 32 ;
-        }
-#Water Temperature
-'wtmp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 80 ;
-        }
-#Water vapor brightness temperature, correction
-'wvbt' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 133 ;
-        }
-#Wave Spectra (3)
-'wvsp' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 30 ;
-        }
-#Geopotential
-'z' = {
-         table2Version = 1 ;
-         indicatorOfParameter = 6 ;
         }

@@ -128,7 +128,7 @@ if ($signalfile) {
     my $elapsedtime = time - $starttime;
     if ( $elapsedtime > $patience ) {
 ##NOT IMPLEMENTED: sublisteners
-##??      if ( $task eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} eq 'grib' ) {
+##??      if ( $task eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ 'GRIB' ) {
 ##??	&Append_file("$WRK/listener_pp.txt",'ABORTED');
 ##??      }
       die "!!! Ran out of patience, time elapsed: $elapsedtime\n";

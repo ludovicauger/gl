@@ -8,7 +8,7 @@ batch queueing system
 
 ## A SLAF perturbed "control" needs an extra boundary file at t=0
 from=$BDINT
-[ "$ENSMBR" = "$ENSCTL" -a $SLAFLAG -gt 0 ] && from=0
+[ "${ENSMBR--1}" = "${ENSCTL--1}" -a $SLAFLAG -gt 0 ] && from=0
 
 %ENVT% perl -S multi_task.pl -f $from -t $LL -s $BDINT $HM_LIB/scr/LBCn_one
 

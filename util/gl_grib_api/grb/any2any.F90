@@ -19,7 +19,8 @@ SUBROUTINE any2any(infile,outfile)
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
  USE spectral,  ONLY : clear_spectral
- USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set
+ USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set, &
+                       xundef
 #endif
  USE typez,     ONLY : geometry,grib_api_key,trans
 
@@ -43,19 +44,19 @@ SUBROUTINE any2any(infile,outfile)
  USE namelist_control, ONLY : outgeo,readkey,pppkey,                    &
                               order,                                    &
                               input_format,output_format,               &
+                              output_type,                              &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               ldemand_inside,lresample,                 &
                               rmisval,lcheck_misval,modify_lakes,       &
+#ifdef ALADIN
+                              climate_file,outgeo_from_file,            &
+#endif
                               lclear_mem,lpgdfile,lbiper
 
  USE output_control, ONLY : setup_output
 
  USE uv_buffer
-
-#ifdef ALADIN
- USE cadre, ONLY : xundef
-#endif
 
  IMPLICIT NONE
 
@@ -121,7 +122,7 @@ SUBROUTINE any2any(infile,outfile)
 
  CASE('MEMORY')
     CALL mopen(fid)
- CASE('GRIB','grib')
+ CASE('GRIB','grib','GRIB1','GRIB2')
     CALL gropen(fid,infile)
 #ifdef ALADIN
  CASE('MUSC_ATM_ASCII')
@@ -157,7 +158,7 @@ SUBROUTINE any2any(infile,outfile)
  ! We cannot yet write to rotated Mercator in GRIB
  !
 
- IF ( ingeo%gridtype == 'rotated_mercator' .AND. TRIM(output_format) == 'GRIB' ) THEN
+ IF ( ingeo%gridtype == 'rotated_mercator' .AND. output_format(1:4) == 'GRIB' ) THEN
     WRITE(6,*)
     WRITE(6,*)'GRIB output of rotated Mercator projection not yet implemented'
     WRITE(6,*)
@@ -198,7 +199,7 @@ SUBROUTINE any2any(infile,outfile)
              ( linterp_field ) .AND.                  &
              ( .NOT. do_plev ) .AND.                  &
              ( npppkey == 0  ) .AND.                  &
-             ( TRIM(output_format(1:4)) == 'GRIB' ) .AND.  &
+             ( output_format(1:4) == 'GRIB' ) .AND.   &
              ( .NOT. has_surfex_winds )               &
            )
 
@@ -238,7 +239,7 @@ SUBROUTINE any2any(infile,outfile)
        ! GRIB is not an option for geo point output (yet)
        !
 
-       IF ( TRIM(output_format) == 'GRIB' ) output_format = 'GP_ASCII'
+       IF ( output_format(1:4) == 'GRIB' ) output_format = 'GP_ASCII'
 
     ENDIF
 
@@ -323,7 +324,7 @@ SUBROUTINE any2any(infile,outfile)
 
     CASE('MEMORY')
        CALL mread(filegeo%nlon,filegeo%nlat,inkey,infldp)
-    CASE('GRIB')
+    CASE('GRIB','GRIB1','GRIB2')
        CALL gread(fid,filegeo%nlon,filegeo%nlat,inkey,infldp)
     CASE('MUSC_ATM_ASCII')
        CALL read_musc_atm_ascii(fid,filegeo%nlon,filegeo%nlat, &
@@ -491,10 +492,12 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
- IF ( has_surfex_winds .AND. OUTPUT_FORMAT /= 'LFI' ) THEN
+ IF ( keep_rotate  &
+      .AND. has_surfex_winds &
+      .AND. output_format /= 'LFI' &
+      .AND. output_type /= 'APPEND' ) THEN
     CALL rotate_surfex_winds(nreadkey,npppkey, &
                              outgeo,readkey,allfld)
-
     keep_rotate=.FALSE.
  ENDIF
 #endif

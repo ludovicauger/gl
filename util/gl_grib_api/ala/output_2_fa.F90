@@ -13,7 +13,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key
  USE namelist_control, ONLY : outgeo,readkey,printlev,output_format,&
-                              rmisval
+                              rmisval,letkf,outgeofile
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
                               espareord,sp_oro,spg,clear_spectral
  USE grib_api_list,    ONLY : glist,lmakemean
@@ -49,6 +49,10 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  INTEGER :: nr_pts_active
 
+ TYPE(grib_api_key) :: dumkey
+ INTEGER(KIND=jpim) :: dumnrec,dumhrec
+ INTEGER(KIND=jpim) :: outgeounit=21  
+
 #include "fpbipere.h"
 
 
@@ -73,6 +77,14 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
    CALL clear_spectral
  ELSE 
    lmusc = .FALSE.
+ ENDIF 
+
+ IF ( TRIM(output_format) == 'FA' .AND. letkf ) THEN
+   outgeo%nlon_e = 11
+   outgeo%nlat_e = 11
+   outgeo%nlon_i = 8
+   outgeo%nlat_i = 8
+   call openfa(outgeounit,trim(outgeofile),outgeo,dumkey,dumnrec,dumhrec)
  ENDIF
 
  ! Set truncation if not done already
@@ -178,7 +190,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  
     prefix = t%full_name//'< '
     SELECT CASE (readkey(j)%nnn) 
-    CASE(0) 
+    CASE(-1,0) 
 
        ! This is a gridpoint field
 
@@ -250,11 +262,6 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
           CALL faienc(iret,ounit,TRIM(t%cpar),t%flev,TRIM(t%ctyp),    &
                       spout,.TRUE.)
        ENDIF
-
-    CASE DEFAULT
-
-       WRITE(6,*)'Can not handle readkey%nnn = ', readkey(j)%nnn,readkey(j)%faname
-       CALL abort
 
     END SELECT
 

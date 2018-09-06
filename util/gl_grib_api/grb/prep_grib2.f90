@@ -31,6 +31,7 @@ SUBROUTINE prep_grib2(gid,key,geo)
 
   ! Set GRIB1 basic stuff
   CALL grib_set(gid,'editionNumber'                ,key%gv        )
+  CALL grib_set(gid,'tablesVersion'                ,21            )
   CALL grib_set(gid,'centre'                       ,geo%center    )
   CALL grib_set(gid,'subCentre'                    ,geo%subcenter )
   CALL grib_set(gid,'generatingProcessIdentifier'  ,geo%process   )

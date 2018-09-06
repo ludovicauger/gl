@@ -20,7 +20,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ! Local
  CHARACTER(LEN=100) :: tmp = ' '
  CHARACTER(LEN=200) :: wrk = ' ',header = ''
- INTEGER :: gv
+ INTEGER :: gv,sh,eh,sm,em
 
  LOGICAL, SAVE :: write_header = .TRUE.
 
@@ -30,14 +30,14 @@ SUBROUTINE print_grib_api_key(prefix,key)
 
  ! Write the basic information
  IF ( key%gv == 1 .AND. key%t2v == 0 .AND. key%faname /= '#' ) THEN
-    WRITE(wrk,'(A16,I8,A1,I4.4)') &
+    WRITE(wrk,'(A16,18X,I8,A1,I4.4)') &
     key%faname,          &
     key%date,      '@',  &
     key%time
  ELSEIF ( key%gv == 1 ) THEN
     IF ( lignore_shortname ) THEN
-     WRITE(wrk,'(I3.3,1X,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
-     key%t2v,             &
+     WRITE(wrk,'(I3.3,A1,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
+     key%t2v,       ':',  &
      key%pid,             &
      key%level,           &
      key%levtype,         &
@@ -57,7 +57,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ELSE
     gv = key%gv 
     IF (gv < 0 ) gv = 0
-    WRITE(wrk,'(I1,5X,A10,A1,4X,I5.5,1X,A20,I8,A1,I4.4)') &
+    WRITE(wrk,'(I1,5X,A10,A1,4X,I5.5,1X,A22,I8,A1,I4.4)') &
     gv,                  &
     key%shortname,  ':', &
     key%level,           &
@@ -68,20 +68,42 @@ SUBROUTINE print_grib_api_key(prefix,key)
 
  ! Add prefix
  IF ( TRIM(prefix) /= '' ) THEN
-   wrk = ' '//TRIM(prefix)//TRIM(wrk)
+   wrk = ' '//TRIM(prefix)//' '//TRIM(wrk)
  ENDIF
 
  ! Add forecast start interval
+ SELECT CASE(TRIM(key%stepUnits))
+       CASE ('m')
+           sh=INT(key%startstep/60)
+           eh=INT(key%endstep/60)
+           sm=MOD(key%startstep,60)
+           em=MOD(key%endstep,60)
+       CASE ('15m')
+           sh=INT(key%startstep*15/60)
+           eh=INT(key%endstep*15/60)
+           sm=MOD(key%startstep*15,60)
+           em=MOD(key%endstep*15,60)
+       CASE ('h','#')
+           sh=key%startstep
+           eh=key%endstep
+           sm=0
+           em=0
+       CASE DEFAULT
+           WRITE(6,*)'Unknown stepUnits:',TRIM(key%stepUnits)
+           CALL abort
+    END SELECT
+
  IF ( key%startstep /= key%endstep ) THEN
     tmp = ''
-    WRITE(tmp,'(2(1A,I4.4))')'+',key%startstep,'-',key%endstep
+    WRITE(tmp,'(2(1A,I3.3,1A,I2.2,1A))') \
+     '+',sh,'h',sm,'m','-',eh,'h',em,'m'
     wrk = TRIM(wrk)//TRIM(tmp)
  ELSE
     tmp = ''
-    WRITE(tmp,'(1A,I4.4)')'+',key%endstep
+    WRITE(tmp,'(1(1A,I3.3,1A,I2.2,1A))') \
+     '+',eh,'h',em,'m'
     wrk = TRIM(wrk)//TRIM(tmp)
  ENDIF
- IF ( key%stepunits /= '#' ) wrk = TRIM(wrk)//TRIM(key%stepunits)
 
  ! Ensemble information
  IF ( key%member /=-1 .AND. key%nmember > 0 ) THEN

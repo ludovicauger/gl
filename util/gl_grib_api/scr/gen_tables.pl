@@ -11,6 +11,13 @@ use File::Path ;;
  mcoop => '251' ,
 ) ;
 
+%ECMWF_ovveride = (
+ editionNumber => 2,
+ centre => 251 ,
+ subCentre => 255,
+ interpretationOfNumberOfPoints => 0 ,
+);
+
 die "Usage: ./gen_table.pl harmonie_grib1_2_grib2 [ hirlam_grib_2_grib2 other_translations... ]\n" if ( scalar(@ARGV) == 0 ) ;
 
 for $conf (@ARGV) {
@@ -71,6 +78,12 @@ for $conf (@ARGV) {
      units => $harmonie{$key}{units},
      paramId => $centres{$centre}.$harmonie{$key}{paramId},
     } ;
+    @test =('level');
+    foreach $test (@test) {
+     if ( exists($harmonie{$key}{$test}) ) {
+      $grib1{$key}{$test} = $harmonie{$key}{$test};
+     }
+    }
 
     $grib1_table{$harmonie{$key}{indicatorOfParameter}} = {
       table2Version => $harmonie{$key}{table2Version},
@@ -84,9 +97,12 @@ for $conf (@ARGV) {
     name => $harmonie{$key}{comment},
     paramId => $centres{$centre}.$harmonie{$key}{paramId},
    } ;
-   @test =('units','discipline','parameterCategory','parameterNumber','shortName','typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
+   @test =('units','discipline','parameterCategory','parameterNumber','shortName',
+           'typeOfLevel','level','stepType',
+           'typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
    foreach $test (@test) {
     if ( exists($harmonie{$key}{$test}) ) {
+      print "Add $key $test\n";
       $grib2{$key}{$test} = $harmonie{$key}{$test};
     }
    }
@@ -124,6 +140,12 @@ sub write_grib1() {
      print FILE "\'$grib1{$key}{$target}\' = {\n";
      print FILE "         table2Version = $grib1{$key}{table2Version} ;\n";
      print FILE "         indicatorOfParameter = $grib1{$key}{indicatorOfParameter} ;\n";
+     @test =('level') ;
+     foreach $test (@test) {
+      if ( exists($grib1{$key}{$test}) ) {
+        print FILE "         $test = $grib1{$key}{$test} ;\n";
+      }
+   }
      print FILE "        }\n";
  } ;
 
@@ -150,11 +172,16 @@ sub write_grib2() {
    print FILE "         discipline = $grib2{$key}{discipline} ;\n";
    print FILE "         parameterCategory = $grib2{$key}{parameterCategory} ;\n";
    print FILE "         parameterNumber = $grib2{$key}{parameterNumber} ;\n";
-   @test =('typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
+   @test =('typeOfLevel','level','stepType',
+           'typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
    foreach $test (@test) {
     if ( exists($grib2{$key}{$test}) ) {
       print FILE "         $test = $grib2{$key}{$test} ;\n";
      }
+   }
+   # Write some extra keys to make sure we win over ECMWF
+   foreach $key ( sort keys %ECMWF_ovveride) {
+    print FILE "         $key = $ECMWF_ovveride{$key} ;\n";
    }
      print FILE "        }\n";
  } ;

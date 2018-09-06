@@ -222,7 +222,7 @@ $job_list{'Canari'}{'WALLTIME'}          = $submit_type.'  -t 2:00:00';
 $job_list{'Canari'}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
 
 # Environment variables settings
-$job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=3';
+$job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=2';
 $job_list{'Listen2file'}{'ZMPPEXEC'}          = 'export MPPEXEC="mpprun -np 1"';
 $job_list{'Listen2file'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=10';
 $job_list{'Listen2file'}{'NTPC'}              = $submit_type.' --ntasks-per-core=2';

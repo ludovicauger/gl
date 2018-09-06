@@ -1,7 +1,7 @@
 SUBROUTINE select_grib_field(gid,i)
 
  !
- ! Select a grib message from an index retrieveal
+ ! Select a grib message from an index retreveal
  !
  ! Ulf Andrae, SMHI, 2011-2017
  ! 
@@ -15,15 +15,23 @@ SUBROUTINE select_grib_field(gid,i)
  IMPLICIT NONE
 
  INTEGER(KIND=jpim), INTENT(IN   ) :: gid,i
+ INTEGER(KIND=jpim) :: pdtn
 
  !------------------------------------------------
+
+ SELECT CASE(glist(gid)%key(i)%tri)
+  CASE(1)
+   pdtn = 1
+  CASE(2,4,8)
+   pdtn = 8
+  CASE DEFAULT
+   pdtn = 0
+ END SELECT
 
  CALL grib_index_select(glist(gid)%idx,'editionNumber',       glist(gid)%key(i)%gv       )
  CALL grib_index_select(glist(gid)%idx,'dataDate',            glist(gid)%key(i)%date     )
  CALL grib_index_select(glist(gid)%idx,'dataTime',            glist(gid)%key(i)%time     )
- CALL grib_index_select(glist(gid)%idx,'startStep',           glist(gid)%key(i)%startstep)
- CALL grib_index_select(glist(gid)%idx,'endStep',             glist(gid)%key(i)%endstep  )
- CALL grib_index_select(glist(gid)%idx,'timeRangeIndicator',  glist(gid)%key(i)%tri      )
+ CALL grib_index_select(glist(gid)%idx,'productDefinitionTemplateNumber',pdtn            )
  CALL grib_index_select(glist(gid)%idx,'typeOfLevel',         glist(gid)%key(i)%levtype  )
  CALL grib_index_select(glist(gid)%idx,'level',               glist(gid)%key(i)%level    )
  IF ( lignore_shortname ) THEN

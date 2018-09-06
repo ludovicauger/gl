@@ -21,7 +21,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
                        clear_interpol,missing_data,                     &
                        lon_ind,lat_ind
- USE grib_api_list,  ONLY : soft_check_key,glist,soft_check_key_name
+ USE grib_api_list,  ONLY : glist,soft_check_key,soft_check_key_name
  USE namelist_control, ONLY : rmisval, input_source, loldtessel,        &
                               printlev
 

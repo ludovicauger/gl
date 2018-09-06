@@ -2,8 +2,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  
  ! 
  ! Post process variables from a HARMONIE model state file
- ! or a HIRLAM grib file. The identificaion of paramters are
- ! done throught their GRIB1 paramID.
+ ! or a HIRLAM grib file. The identificaion of parameters are
+ ! done throught their shortName.
  ! 
  ! Ulf Andrae, SMHI, Jan 2012
  !
@@ -55,7 +55,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
    IF (readkey(j)%pos == -1 ) THEN
 
-     IF ( printlev > 0 ) WRITE(6,*)'Process:',&
+     IF ( printlev > 1 ) WRITE(6,*)'Process:',&
      TRIM(readkey(j)%shortname),readkey(j)%level,TRIM(readkey(j)%levtype)
 
      inkey%tri = 0
@@ -200,13 +200,13 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
         CALL prep_cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-     CASE('lhf')
+     CASE('slhf')
 
         !
         ! Calculate net latent heat flux
         !
 
-        inkey%shortname = 'lhf'
+        inkey%shortname = 'slhf'
         inkey%level     = 000
         inkey%levtype   = 'heightAboveGround'
         inkey%tri = 004 
@@ -221,7 +221,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            i = i + 1
         ENDIF
 
-        inkey%shortname = 'lhs'
+        inkey%shortname = 'lhsub'
         CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
@@ -557,7 +557,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
           CALL icing3(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-     CASE('lmxws','mxucol','mxvcol')
+     CASE('lmxws','maxucol','maxvcol')
 
           !
           ! Calculate height of max wind speed and also u- and v-components at

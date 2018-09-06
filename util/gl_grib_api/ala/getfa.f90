@@ -22,7 +22,7 @@
 
       USE glkind, ONLY: jpim,jprb
       USE typez, ONLY : grib_api_key, geometry, trans
-      USE grib_api_list
+      USE grib_api_list, ONLY : glist, soft_check_key, soft_check_key_name
       USE spectral
       USE namelist_control, ONLY: input_format,rmisval
       USE fa_and_grib,      ONLY : fill_grib_info
@@ -432,22 +432,20 @@
       key%faname = 'SURFACCPLUIE'
       key%tri = 4
       CALL fill_grib_info(gid,key)
-      CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
-      CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+      SELECT CASE(TRIM(input_format))
+       CASE('FA')
+        CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
+       CASE('GRIB','GRIB1')
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+       CASE('GRIB2')
+        key%tri = 8
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+      END SELECT 
       IF ( key%pos == -1 ) THEN
-        IF ( input_format == 'GRIB' ) THEN
-           key%shortname = 'tp'
-           CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
-           CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
-        ENDIF
-        IF ( key%pos == -1 ) THEN
           CALL print_grib_api_key('Not found:',key)
           accprt = err_ind
-        ELSE
-          CALL print_grib_api_key('Found:',key)
-          accprt = fldwrk(1:nx,1:ny)
-        ENDIF
       ELSE
+        CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
         accprt = fldwrk(1:nx,1:ny)
 !
 !*             5.8.2 accumulated snow
@@ -568,12 +566,12 @@
        key%faname='CLSMINI.TEMPERAT'
        fpoint => tmin(:,:,0)
        key%tri = 2
-       key%tri = 2
+       IF ( TRIM(input_format) == 'GRIB2' ) key%tri = 8
       CASE(4)
        key%faname='CLSMAXI.TEMPERAT'
        fpoint => tmax(:,:,0)
        key%tri = 2
-       key%tri = 2
+       IF ( TRIM(input_format) == 'GRIB2' ) key%tri = 8
       CASE(5)
        key%faname='SURFNEBUL.BASSE'
        fpoint => lc
@@ -601,6 +599,7 @@
 
         key%faname = 'CLSU.RAF.MOD.XFU'
         key%tri = 2
+        IF ( TRIM(input_format) == 'GRIB2' .AND. key%tri > 0 ) key%tri = 8
         CALL fill_grib_info(gid,key)
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
         IF ( key%pos == -1 ) THEN

@@ -48,7 +48,6 @@ SUBROUTINE cloud_base_top(geo,cov,shortname,level,fld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : soft_check_key
  USE namelist_control, ONLY : rmisval
  USE konstants,        ONLY : zz
 
@@ -86,6 +85,7 @@ SUBROUTINE cloud_base_top(geo,cov,shortname,level,fld)
 
    DO jy = 1,geo%nlat
     DO jx = 1,geo%nlon
+
           jk = geo%nlev
 
           DO WHILE(base(jx,jy) .lt. 0._jprb .and. jk .ge. 1)
@@ -168,7 +168,7 @@ SUBROUTINE cloud_base_top(geo,cov,shortname,level,fld)
  CASE default
     write(6,*)'Uknown option',shortname
     call abort
- end select
+ END SELECT
  
  RETURN
 

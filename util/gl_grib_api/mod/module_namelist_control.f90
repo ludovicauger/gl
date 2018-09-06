@@ -83,6 +83,10 @@ MODULE namelist_control
 
  INTEGER(jpim)     :: maxfl = 0            ! Maximum number of field lines
 
+ INTEGER(jpim)     :: npts_coast_ex        ! Number of points to exclude along
+                                           ! coastlines in case of ECMWF data and usage of LSM.
+                                           ! Check merge_ifs.f90 for details
+
  INTEGER(KIND=jpim) :: plev(maxplev),nplev ! Input pressure levels to be used for 
                                            ! interpolation to model levels
  LOGICAL :: lfind_plev                     ! Search for pressure levels in the input file
@@ -114,6 +118,8 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
  LOGICAL :: lskip_surface                  ! Skip surface fields in ECMWF boundary interpolation
  LOGICAL :: ldemand_all_levels             ! Allow missing top levels in ECMWF input file 
  LOGICAL :: lpert                          ! Prepare and add perturbation
+ LOGICAL :: lpert_fail                     ! Fail if something goes wrong in
+                                           ! pert calculations
 
  REAL(KIND=jprb)  :: slafk = 1.0           ! Weights for SLAF perturbations
  REAL(KIND=jprb)  :: pert_smooth = 0.0     ! Smoothing factor for SLAF perturbations
@@ -139,6 +145,12 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
  LOGICAL :: use_saved_cadre = .FALSE.
 
  LOGICAL :: adjust_sst_under_ice
+
+ LOGICAL :: letkf = .FALSE.                ! When true force a grib infile to have a 
+ CHARACTER(LEN=20) :: outgeofile           ! given output geometry 
+
+ LOGICAL :: outgeo_from_file               ! Set outgeo from climate_file,
+                                           ! override namelist settings
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
@@ -185,7 +197,8 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            luse_any_sfc_time,                      &
            lskip_surface,                          &
            ldemand_all_levels,                     &
-           lpert,slafk,pert_smooth,                &
+           lpert,lpert_fail,                       &
+           slafk,pert_smooth,                      &
            lresample,                              &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
@@ -206,12 +219,15 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            user_trans,input_source,                &
            mlevlist,forc_interv,forc_tstep,        &
            yforcing_filetype,fstart,maxfl,         &
+           npts_coast_ex,                          &
            force,iforce,                           &
            infile,outfile,                         &
            plev,nplev,lfind_plev,                  &
            modify_lakes,use_saved_cadre,           &
            merge_ocean_files, merge_ocean_models,  &
-           adjust_sst_under_ice,cape_version
+           outgeo_from_file,                       &
+           adjust_sst_under_ice,cape_version,      &
+           letkf,outgeofile
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -280,8 +296,10 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   lskip_surface      = .FALSE.
   ldemand_all_levels = .TRUE.
   lpert              = .FALSE.
+  lpert_fail         = .TRUE.
   lignore_duplicates = .FALSE.
   luse_full_name     = .FALSE.
+  outgeo_from_file   = .FALSE.
 
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
@@ -316,6 +334,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   force  = '#'
   iforce = -1
   maxfl  =  0
+  npts_coast_ex = 0
 
   ! NETCDF output
   start_date = -1
@@ -340,6 +359,9 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
 
   !Default CAPE version
   cape_version=0
+
+  letkf = .FALSE.
+  outgeofile = '#'  
 
   RETURN
 

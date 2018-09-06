@@ -277,12 +277,6 @@ TFLAG="h"                               # Time flag for model output. (h|min)
                                         # h   = hour based output
                                         # min = minute based output
 
-[ "$TFLAG" = "min" ] && GRIB_TIME_UNIT=13  # GRIB_TIME_UNIT=0 1 min time unit
-                                           # GRIB_TIME_UNIT=1 hourly time unit (default)
-                                           # GRIB_TIME_UNIT=13 15 min time unit
-                                           # GRIB_TIME_UNIT=14 30 min time unit
-                                           # see scr/Makegrib
-
 # **** Cycles to run, and their forecast length ****
 
 # The content of HWRITUPTIMES, VERITIMES, SWRITUPTIMES, PWRITUPTIMES should be: 
@@ -347,9 +341,9 @@ FREQ_RESET_GUST=1                       # Reset frequency of max/min gust values
                                         # See yomxfu.F90 for further information.
 
 # **** GRIB ****
-CONVERTFA=no                            # Conversion of FA file to GRIB/nc (yes|no)
-ARCHIVE_FORMAT=GRIB1                    # Format of archive files (GRIB1|GRIB2|nc). nc format yet only available in climate mode
-MAKEGRIB_VERSION=gribex                 # Use gl with (gribex|grib_api), grib_api required for GRIB2 to work
+CONVERTFA=yes                           # Conversion of FA file to GRIB/nc (yes|no)
+ARCHIVE_FORMAT=GRIB2                    # Format of archive files (GRIB1|GRIB2|nc). nc format yet only available in climate mode
+MAKEGRIB_VERSION=grib_api               # Use gl with (gribex|grib_api), grib_api required for GRIB2 to work
 NCNAMES=nwp                             # Nameing of NetCDF files follows (climate|nwp) convention.
 RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
                                         # Only applicable if ARCHIVE_FORMAT=grib
