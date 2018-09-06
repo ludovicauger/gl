@@ -36,7 +36,7 @@ COPT=-O1
 
 DEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DNO_CURSES -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt \
-     -DODB_MONITOR -DOLDBUFR
+     -DOLDBUFR
 
 DEFS += -DFMICCE
 DEFS += -DUSE_SAMIO
@@ -69,19 +69,12 @@ SYSLIBS += -L$(BINUTILS_ROOT)/bfd -lbfd
 SYSLIBS += -L$(BINUTILS_ROOT)/libiberty -liberty
 SYSLIBS += -lz
 
-#sqlite3
-SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
-          -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3 \
-          -Wl,-rpath=$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib
-
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-
 RANLIB=ls -l
 
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(SQLITE_INC)
+INCLDIRS=$(GRIB_API_INCLUDE) 
 
 MPIDIR=$(MPICH_DIR)
 
@@ -103,7 +96,7 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=grib_api,netcdf,hdf5
 
 NPES=12
 

@@ -28,13 +28,6 @@ AUTODBLSFX=$(AUTODBL)
 LD=ifort -g -traceback -openmp -openmp-threadprivate compat -fp-model precise -fpe0
 LDFLAGS=-fp-stack-check -openmp-lib compat
 
-# SQLITE3
-ifneq (,$(findstring obstat,$(OBSMONITOR)))
-FDEFS += -DODB_MONITOR
-SQLITE_LIB := $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a
-SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
-endif
-
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 LD_SYS01 = -lpthread
 
@@ -49,10 +42,9 @@ LD_MPI01 = -L$(MPI_ROOT)/lib -lmpi
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) $(LD_MPI01) \
          $(GRIB_API_LIB) \
-         $(NETCDF_LIB) $(HDF5_LIB) \
-         $(SQLITE_LIB)
+         $(NETCDF_LIB) $(HDF5_LIB) 
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDF5_INC) $(SQLITE_INC)
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDF5_INC) 
 
 RANLIB=ls -l
 
@@ -70,7 +62,7 @@ NPES=8
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite
+EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

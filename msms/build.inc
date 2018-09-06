@@ -26,9 +26,6 @@ if ( $ENV{MAKEUP} eq 'yes' )
          task Make_cloudinfo
            complete [ $ENV{USE_MSG} eq 'no' ]
            trigger ( ../Makeup == complete )
-         task Make_forcing
-           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' ]
-           trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
       family Rootpack_family
@@ -59,9 +56,6 @@ else
          task Make_monitor
            trigger ( ../Build_master == complete )
          task Make_oulan
-         task Make_forcing
-           complete [ $ENV{ANASURF} ne 'CANARI_EKF_SURFEX' ]
-           trigger ( ../Build_master == complete and Make_gl == complete )
   if( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple

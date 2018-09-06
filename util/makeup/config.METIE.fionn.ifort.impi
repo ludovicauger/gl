@@ -11,7 +11,7 @@ FOPT=-O2 -noauto -convert big_endian -assume byterecl -fp-model precise -fno-ali
 COPT=-O2 -fp-model precise -fno-alias -ip -g -w -traceback
 
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER
-FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DODB_MONITOR
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt
 
 CC=icc
 CCFLAGS=$(COPT) $(CDEFS) -Dlinux -DFOPEN64
@@ -45,18 +45,13 @@ NETCDF_LIB=-L/ichec/home/users/ewhelan/metapp/netcdf/4.1.3/intel-2013-sp1/lib/ -
 HDFINCLUDES := -I/ichec/home/users/ewhelan/metapp/hdf5/1.8.9/intel-2013-sp1/include
 HDFLIBS     := -L/ichec/home/users/ewhelan/metapp/hdf5/1.8.9/intel-2013-sp1/lib -lhdf5_fortran -lhdf5 -lz
 
-# SQLITE3
-SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) $(LD_MPI01) \
          $(GRIB_API_LIB) \
          $(NETCDF_LIB) \
-         $(HDFLIBS) \
-         $(SQLITE_LIB)
+         $(HDFLIBS)
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) $(SQLITE_INC)
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES)
 
 RANLIB=ls -l
 
@@ -74,7 +69,7 @@ NPES=8
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=grib_api,netcdf,hdf5
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

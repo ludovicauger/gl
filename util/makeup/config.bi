@@ -9,7 +9,7 @@ COPT=-O2 -fp-model precise -Nmpi -Nmkl
 
 FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT \
       -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DOLDBUFR \
-      -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA=sfx_fa -DSFX_LFI -DUSE_SODA -DODB_MONITOR
+      -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA=sfx_fa -DSFX_LFI -DUSE_SODA
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
       -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER \
       -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
@@ -30,20 +30,6 @@ NETCDF_LIB=$(NETCDF_DIR)/lib/libnetcdf.a $(NETCDF_DIR)/lib/libnetcdff.a $(NETCDF
 HDFINCLUDES := -I$(HDF5_DIR)/include
 HDFLIBS     := -L$(HDF5_DIR)/lib -lhdf5_fortran -lhdf5 -L/usr/lib64 -lz -Wl,-rpath=$(HDF5_DIR)/lib
 
-# SQLITE3
-ifneq (,$(findstring obstat,$(OBSMONITOR)))
-FDEFS += -DODB_MONITOR
-SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
-              /home/harmonie/auxlibs/sqlite3_trunk/lib/libsqlite3.a \
-              -Wl,-rpath=/home/harmonie/auxlibs/sqlite3_trunk/lib/
-
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-endif
-
-BINSQLITE3=/home/harmonie/auxlibs/sqlite3_trunk/bin/sqlite3
-BUILD_SQLITE3 = no
-
-
 LD=ifort -O3 -g -traceback -qopenmp -qopenmp-threadprivate compat -fpe0 -ftz -fp-model precise -Nmpi
 LDFLAGS=-pc 64 -qopenmp
 
@@ -63,10 +49,9 @@ LD_MPI01 = -Nmpi -lmpi
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
          $(ECCODES_LIB) \
-         $(NETCDF_LIB) $(HDFLIBS) \
-         $(SQLITE_LIB)
+         $(NETCDF_LIB) $(HDFLIBS)
 
-INCLDIRS=$(ECCODES_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) $(SQLITE_INC)
+INCLDIRS=$(ECCODES_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES)
 
 RANLIB=ls -l
 
@@ -86,7 +71,7 @@ SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=netcdf,hdf5,ifcore,ifport,sqlite,grib_api,iso_c_binding,odb_c_binding
+EXTMODS=netcdf,hdf5,ifcore,ifport,grib_api,iso_c_binding,odb_c_binding
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

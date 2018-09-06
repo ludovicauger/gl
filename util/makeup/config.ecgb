@@ -43,10 +43,6 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 #HDF_INCLUDE := -I/usr/local/apps/hdf5/1.8.10p1/LP64/include
 #HDF_LIB     := -L/usr/local/apps/hdf5/1.8.10p1/LP64/lib -lhdf5_fortran -lhdf5 -lz
 
-# SQLITE3
-#SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
-#SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-
 # Dummy routines
 MPIDIR_INCL=$(ROOT)/../util/auxlibs/dummies_006/mpidummy/
 

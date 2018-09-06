@@ -33,14 +33,6 @@ NETCDF_LIB=$(NETCDF_DIR)/lib/libnetcdf.a $(NETCDF_DIR)/lib/libnetcdff.a $(NETCDF
 HDFINCLUDES := -I$(HDF5_DIR)/include
 HDFLIBS     := $(HDF5_DIR)/lib/libhdf5_fortran.a $(HDF5_DIR)/lib/libhdf5.a $(HDF5_DIR)/lib/libhdf5_fortran.a -L/usr/lib64 -lz
 
-# SQLITE3
-ifneq (,$(findstring obstat,$(OBSMONITOR)))
-FDEFS += -DODB_MONITOR
-SQLITE_LIB := $(ROOT)/../util/sqlite3/flibs/libfsqlite.a $(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a 
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-BUILD_SQLITE3=yes
-endif
-
 LD=ifort -O3 -g -traceback -openmp -openmp-threadprivate compat -fpe0 -ftz -fp-model precise
 LDFLAGS=-pc 64 -openmp
 
@@ -64,10 +56,9 @@ LD_MPI01 = -L$(MPIDIR)/lib -lfmpich -lmpich
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
          $(GRIB_API_LIB) \
-         $(NETCDF_LIB) $(HDFLIBS) \
-         $(SQLITE_LIB)
+         $(NETCDF_LIB) $(HDFLIBS) 
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) $(SQLITE_INC) $(MPI_INCL)
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) $(MPI_INCL)
 
 RANLIB=ls -l
 
@@ -85,7 +76,7 @@ SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1,ifcore,ifport,sqlite,grib_api
+EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1,ifcore,ifport,grib_api
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

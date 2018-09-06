@@ -56,23 +56,12 @@ SYSLIBS += -L$(BINUTILS_ROOT)/bfd -lbfd
 SYSLIBS += -L$(BINUTILS_ROOT)/libiberty -liberty
 SYSLIBS += -lz -lgfortran /opt/cray/lib64/libmpich_gnu_51.so.3
 
-#sqlite3
-ifneq (,$(findstring obstat,$(OBSMONITOR)))
-FDEFS += -DODB_MONITOR
-SYSLIBS+= -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
-          /project/hirlam/harmonie/auxlibs/sqlite-autoconf-3080002/lib/libsqlite3.a
-
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-BINSQLITE3=/usr/bin/sqlite3
-BUILD_SQLITE3 = yes
-endif
-
 RANLIB=ls -l
 
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-INCLDIRS=$(ECCODES_INCLUDE) $(SQLITE_INC)
+INCLDIRS=$(ECCODES_INCLUDE)
 
 MPIDIR=$(MPICH_DIR)
 
@@ -96,7 +85,7 @@ SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,sqlite,iso_c_binding,globvar1
+EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,globvar1
 
 NPES=12
 

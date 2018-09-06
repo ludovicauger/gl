@@ -16,7 +16,7 @@ FOPT=-O2 -assume byterecl -fp-model precise -fno-alias -ip -g -w -traceback
 COPT=-O2 -fp-model precise -fno-alias -ip -g -w -traceback
 
 CDEFS=-DLINUX -DINTEL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
-FDEFS=-DLINUX -DINTEL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DOLDBUFR -DODB_MONITOR -DGRIB_API_1
+FDEFS=-DLINUX -DINTEL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DOLDBUFR -DGRIB_API_1
 
 CC=icc -g 
 CCFLAGS=$(COPT) $(CDEFS)
@@ -48,20 +48,15 @@ NETCDFLIB=-L/opt/metapp/netcdf/4.1.3/intel/15.0.2/lib -lnetcdff -lnetcdf
 HDF5INC=-I/opt/metapp/hdf5/1.8.16/intel/15.0.2/include
 HDF5LIB=-L/opt/metapp/hdf5/1.8.16/intel/15.0.2/lib -lhdf5_fortran -lhdf5
 
-# SQLITE3
-SQLITELIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
-SQLITEINC := -I$(ROOT)/../util/sqlite3/flibs/
-
-INCLDIRS=$(NETCDFINC) $(HDF5INC) $(SQLITEINC)
+INCLDIRS=$(NETCDFINC) $(HDF5INC) 
 
 # External modules ( grib_api,netcdf), here we use the internal grib_api
-EXTMODS=netcdf,hdf5,sqlite
+EXTMODS=netcdf,hdf5
 
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_LANG03) $(LD_LANG04) \
          $(NETCDFLIB) \
-         $(HDF5LIB) \
-         $(SQLITELIB)
+         $(HDF5LIB)
 
 RANLIB=ranlib
 

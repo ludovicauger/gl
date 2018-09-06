@@ -16,7 +16,7 @@ FOPT=-O0 -fbacktrace -fno-second-underscore -Wall -pedantic -finit-integer=-666 
 COPT=-O0 -rdynamic
 
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF 
-FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DOLDBUFR -DODB_MONITOR -DGRIB_API_1
+FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES -D_RTTOV_DO_DISTRIBCOEF -DLFI=lfi -DFA=fa -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DOLDBUFR -DGRIB_API_1
 
 CC=mpicc -g 
 CCFLAGS=$(COPT) $(CDEFS)
@@ -39,16 +39,12 @@ MPIDIR=/usr/lib64/openmpi
 NETCDFINC=/usr/include
 NETCDFLIB=-L/usr/lib64 -lnetcdf 
 
-# SQLITE3
-SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-
-INCLDIRS=-I/usr/lib64/gfortran/modules/ $(SQLITE_INC)
+INCLDIRS=-I/usr/lib64/gfortran/modules/
 
 # External modules ( grib_api,netcdf), here we use the internal grib_api
-EXTMODS=netcdf,hdf5,sqlite
+EXTMODS=netcdf,hdf5
 
-SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lhdf5_fortran -lhdf5 $(SQLITE_LIB)
+SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lhdf5_fortran -lhdf5
 
 RANLIB=ranlib
 

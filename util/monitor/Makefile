@@ -14,22 +14,7 @@ else
 endif
 CMALINK := cmastat
 
-ifeq "$(strip $(ODB_MONITOR))" "-DODB_MONITOR"
-  DEFS     = verobs jbconv obsmon
-  ifeq "$(strip $(MAKEUP))" "yes"
-    ODBLIBS_PATH   = $(HM_LIB)/$(ARCH)/src
-    ODB_GLUE       = $(HM_LIB)/src/odb/scripts/
-    # AUXLIBS not from makeup at the moment
-    ODBLIBS       := $(ODBLIBS_PATH)/libECMA.a $(ODBLIBS_PATH)/libCCMA.a $(ODBLIBS_PATH)/libodbmain.a  $(ODBLIBS_PATH)/libodbport.a $(ODBLIBS_PATH)/libodb.a $(ODBLIBS_PATH)/libodbdummy.a  $(ODBLIBS_PATH)/libifsaux.a $(AUXLIBS)/libmpidummyR64.a $(AUXLIBS)/libnetcdfdummyR64.a $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a -ldl $(ODBLIBS_EXTRA)
-  else
-    ODBLIBS_PATH   = $(HOMEPACK)/gmkpack_build/
-    ODB_GLUE       = $(ODBLIBS_PATH)/src/main/odb/scripts/
-    ODBLIBS       := $(ODBLIBS_PATH)/lib/libcma-odb.main.a $(ODBLIBS_PATH)/lib/libodb.main.a $(ODBLIBS_PATH)/lib/libcma-odb.main.a $(ODBLIBS_PATH)/lib/libifsaux.main.a $(LD_MPI_DUMMY) $(LD_NETCDF_DUMMY) $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a -ldl $(ODBLIBS_EXTRA)
-  endif
-else
-  DEFS     = verobs jbconv
-  ODBLIBS  =
-endif
+DEFS     = verobs jbconv
 
 LIBSGL  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
 LIBSCMA := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(CMALINK))
@@ -52,8 +37,6 @@ $(GLLIBS): depf90mod.x ./$(ARCH)/lib
 
 $(CMALIBS): depf90mod.x ./$(ARCH)/lib 
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
-	sh $(ODB_GLUE)/create_odbglue ecma ccma
-	cp -p _odb_glue.c $@/_odb_glue.c
 	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
 prg : depf90mod.x ./$(ARCH)/lib mod
@@ -69,7 +52,7 @@ jbconv: ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS= LD="$(LD)" DEPS="$+" $@
 
 obsmon: mod $(CMALIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSCMA) $(ODBLIBS) $(LIBSCMA) $(ODBLIBS)" LD="$(LD)" DEPS="$+" $@
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSCMA) $(LIBSCMA)" LD="$(LD)" DEPS="$+" $@
 
 # MISC tasks
 ./$(ARCH):

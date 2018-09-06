@@ -20,7 +20,7 @@ COPT=-Ofast -march=native -mtune=native # -flto=$(NPROC)
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
--Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 -DODB_MONITOR -DOLDBUFR
+-Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DGRIB_API_1 -DOLDBUFR
 
 DALADIN=-DALADIN -DPREC32
 
@@ -38,17 +38,13 @@ AUTODBLSFX=$(AUTODBL)
 LD=$(FC)
 LDFLAGS=$(FCFLAGS)
 
-# SQLITE3
-SQLITE_LIB := -L$(HM_LIB)/util/sqlite3/flibs/ -lfsqlite -L$(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
-SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
-
 # Assumes OpenMPI
 
 MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_mpifh -lmpi -lpthread -ldl $(SQLITE_LIB)
+SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_mpifh -lmpi -lpthread -ldl
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC)
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE)
 
 RANLIB=ranlib
 
@@ -73,4 +69,4 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references
-EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1,grib_api
+EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1,grib_api

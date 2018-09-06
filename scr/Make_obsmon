@@ -6,16 +6,14 @@
 
 . header.sh
 
-# Check if you provide your own version of sqlite3
-BUILD_SQLITE3=$( grep BUILD_SQLITE3 $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
-BINSQLITE3=""
-if [ $BUILD_SQLITE3 == "no" ]  ; then
-   BINSQLITE3=$( grep BINSQLITE3 $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
-   [[ $BINSQLITE3 == "" ]] && { echo "BINSQLITE3 not set, abort " ; exit 1 ; }
-   SQLITE3_LIB=$( grep SQLITE3_LIB $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
-   [[ $SQLITE3_LIB == "" ]] && { echo "SQLITE3_LIB not set, abort " ; exit 1 ; }
-   SQLITE3_INC=$( grep SQLITE3_INC $HM_LIB/util/makeup/config.$HARMONIE_CONFIG | cut -d "=" -f2 | sed "s/ //g" )
-   [[ $SQLITE3_INC == "" ]] && { echo "SQLITE3_INC not set, abort " ; exit 1 ; }
+# Check if you provide your own version of sqlite3. Set this in your Env_system
+if [ "$BUILD_SQLITE3" == "no" ]  ; then
+  [ "$BINSQLITE3" == "" ] && echo "BINSQLITE3= must be set if BUILD_SQLITE3==no" && exit 1
+  [ "$SQLITE3_INC" == "" ] && echo "SQLITE3_INC must be set if BUILD_SQLITE3==no" && exit 1 
+  [ "$SQLITE3_LIB" == "" ] && echo "SQLITE3_LIB must be set if BUILD_SQLITE3==no" && exit 1
+else
+  SQLITE3_INC=
+  SQLITE3_LIB=
 fi
 
 # Set paths to ODB

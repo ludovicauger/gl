@@ -26,7 +26,7 @@ COPT=-O2 -rdynamic
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
-      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR -DOLDBUFR
+      -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DOLDBUFR
 
 CC=cc -m64 -g -fopenmp
 CCFLAGS=$(COPT) $(CDEFS) -dynamic
@@ -57,21 +57,12 @@ BUILD_BINUTILS=no
 SYSLIBS += -lbfd -liberty
 SYSLIBS += -lz -ldl
 
-#sqlite3
-ifneq (,$(findstring obstat,$(OBSMONITOR)))
-FDEFS += -DODB_MONITOR
-SQLITE_LIB := $(ROOT)/../util/sqlite3/flibs/libfsqlite.a $(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a 
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-BUILD_SQLITE3=yes
-SYSLIBS += $(SQLITE_LIB)
-endif
-
 RANLIB=ls -l
 
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(SQLITE_INC)
+INCLDIRS=$(GRIB_API_INCLUDE) 
 
 MPIDIR=$(MPICH_DIR)
 
@@ -93,7 +84,7 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=grib_api,netcdf,hdf5
 
 NPES=1
 

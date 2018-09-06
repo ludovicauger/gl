@@ -19,7 +19,7 @@ COPT=-O0 -rdynamic
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
--Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DSFX_NC -DGRIB_API_1 -DODB_MONITOR -DOLDBUFR -DUSE_SODA
+-Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DSFX_NC -DGRIB_API_1 -DOLDBUFR -DUSE_SODA
 
 CC=mpicc -g -fpic
 CCFLAGS=$(COPT) $(CDEFS)
@@ -56,17 +56,12 @@ NETCDF_LIB      :=-L$(NETCDF)/lib -lnetcdff -lnetcdf
 HDF5_INCLUDE    := -I$(HDF5)/include
 HDF5_LIB        := -I$(HDF5_INCLUDE) -L$(HDF5)/lib $(HDF5)/lib/libhdf5hl_fortran.a $(HDF5)/lib/libhdf5_hl.a $(HDF5)/lib/libhdf5_fortran.a $(HDF5)/lib/libhdf5.a
 
-# SQLITE3
-SQLITE_LIB      := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite -L$(ROOT)/../util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3
-SQLITE_INC      := -I$(ROOT)/../util/sqlite3/flibs/
-BUILD_SQLITE3=yes
-
-INCLDIRS=$(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC) $(ECCODES_INCLUDE)
+INCLDIRS=$(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(ECCODES_INCLUDE)
 
 # External modules
-EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,sqlite,globvar1
+EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1
 
-SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB) $(SQLITE_LIB) -lz -ldl -lm
+SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB) -lz -ldl -lm
 
 RANLIB=ranlib
 

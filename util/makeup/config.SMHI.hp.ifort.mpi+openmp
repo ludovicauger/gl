@@ -33,13 +33,6 @@ HDFINCLUDES := -I/software/apps/hdf5/1.8.9/i1214/include
 HDFLIBS     := -L/software/apps/hdf5/1.8.9/i1214/lib -lhdf5_fortran -lhdf5 -lz \
                -Wl,-rpath=/software/apps/hdf5/1.8.9/i1214/lib
 
-# SQLITE3
-FDEFS +=  -DODB_MONITOR
-SQLITE_LIB := -L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
-              -L/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3 \
-              -Wl,-rpath=/home/harmonie/auxlibs/sqlite3/sqlite-autoconf-3080002/lib
-SQLITE_INC := -I$(ROOT)/../util/sqlite3/flibs/
-
 LD=ifort -g -traceback -openmp -openmp-threadprivate compat -mp1 -fpe0
 LDFLAGS=-fp-stack-check -openmp-lib compat
 
@@ -60,10 +53,9 @@ SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
          $(GRIB_API_LIB) \
          $(NETCDF_LIB) $(HDFLIBS) \
-         -Wl,-rpath=$(ROOT)/grib_api/fortran/.libs:$(ROOT)/grib_api/src/.libs \
-         $(SQLITE_LIB)
+         -Wl,-rpath=$(ROOT)/grib_api/fortran/.libs:$(ROOT)/grib_api/src/.libs 
 
-INCLDIRS=$(NETCDF_INC) $(HDFINCLUDES) $(SQLITE_INC)
+INCLDIRS=$(NETCDF_INC) $(HDFINCLUDES) 
 
 RANLIB=ls -l
 
@@ -81,7 +73,7 @@ NPES=16
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=netcdf,hdf5,ifcore,ifport,sqlite
+EXTMODS=netcdf,hdf5,ifcore,ifport
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

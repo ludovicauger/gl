@@ -33,9 +33,9 @@ CDEFS=$(MACROS) -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
 FDEFS=$(MACROS) -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
      -DSTATIC_LINKING -DINTEL -D_RTTOV_DO_DISTRIBCOEF -DINTEGER_IS_INT \
      -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES \
-     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR
+     -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 
 
-#    -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DODB_MONITOR -DOLDBUFR
+#    -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DGRIB_API_1 -DOLDBUFR
 
 CC=mpiicc $(BASIC) $(BULL)
 CCFLAGS=$(COPT) $(CDEFS) -Dlinux -DFOPEN64 
@@ -69,14 +69,7 @@ BUILD_BINUTILS=yes
 BINUTILS_ROOT=$(INSTALL_DIR)/gnu
 SYSLIBS += -L$(BINUTILS_ROOT)/bfd -lbfd -L$(BINUTILS_ROOT)/libiberty -liberty -lz
 
-#sqlite3
-SYSLIBS+= -L$(HM_LIB)/util/sqlite3/flibs/ -lfsqlite \
-          -L$(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib -lsqlite3 \
-                    -Wl,-rpath=$(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib
-
-SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
-
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(SQLITE_INC) ${HDF5_INCLUDE}
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) ${HDF5_INCLUDE}
 
 RANLIB=ranlib
 
@@ -95,7 +88,7 @@ NPES=1
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references 
-EXTMODS=grib_api,netcdf,hdf5,sqlite
+EXTMODS=grib_api,netcdf,hdf5
 
 ifeq ($(PROJ),utiloulan)
 FCFLAGS := $(subst -DLITTLE_ENDIAN,,$(FCFLAGS))

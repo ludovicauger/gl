@@ -20,17 +20,13 @@ COPT=-O2 -march=native -mtune=native # -flto=$(NPROC)
 
 FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT \
  -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES -DGRIB_API_1 -DINTEL_BUG_MPOBSEQ -DOLDBUFR \
- -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA=sfx_fa -DSFX_LFI -DUSE_SODA
+ -Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA=sfx_fa -DSFX_LFI -DSFX_NC -DUSE_SODA
 
 SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 
 CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS \
       -DSTATIC_LINKING -DINTEL -DINTEGER_IS_INT -DREAL_8 -DREAL_BIGGER_THAN_INTEGER \
       -D_RTTOV_DO_DISTRIBCOEF -DNO_CURSES
-
-#CDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DUSE_SAMIO -DNO_CURSES
-
-#FDEFS=-DLINUX -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DUSE_SAMIO -D_RTTOV_DO_DISTRIBCOEF -DFA=fa -DLFI=lfi -DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DODB_MONITOR -DOLDBUFR -DGRIB_API_1
 
 CC=mpicc -g
 CCFLAGS=$(COPT) $(CDEFS)
@@ -46,17 +42,13 @@ AUTODBLSFX=$(AUTODBL)
 LD=$(FC)
 LDFLAGS=$(FCFLAGS)
 
-# SQLITE3
-SQLITE_LIB := $(HM_LIB)/util/sqlite3/flibs/libfsqlite.a $(HM_LIB)/util/sqlite3/sqlite-autoconf-3080002/lib/libsqlite3.a
-SQLITE_INC := -I$(HM_LIB)/util/sqlite3/flibs/
-
 # Assumes OpenMPI
 
 MPIDIR=/usr/lib/openmpi
 
-SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lpthread -ldl $(SQLITE_LIB)
+SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lpthread -ldl 
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(SQLITE_INC)
+INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE)
 
 RANLIB=ranlib
 
@@ -89,4 +81,4 @@ mode_read_surf_lfi.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 #facgrm.o:  FCFLAGS := $(subst -ffpe-trap=invalid,zero,overflow,-ffpe-trap=invalid,zero,$(FCFLAGS))
 
 # comma-separated list of external module references
-EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1,ifcore,ifport,sqlite,grib_api
+EXTMODS=netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1,ifcore,ifport,grib_api

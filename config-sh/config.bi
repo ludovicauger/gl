@@ -179,3 +179,12 @@ export SCRIPT_RUNNER=BG_and_Wait
 # GRIB
 export generatingCentre=251
 export generatingProcess=41
+
+# SQLITE3
+export BUILD_SQLITE3=no
+export BINSQLITE3=/home/harmonie/auxlibs/sqlite3_trunk/bin/sqlite3
+export SQLITE3_LIB="-L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
+              /home/harmonie/auxlibs/sqlite3_trunk/lib/libsqlite3.a \
+              -Wl,-rpath=/home/harmonie/auxlibs/sqlite3_trunk/lib/"
+export SQLITE3_INC="-I$(ROOT)/../util/sqlite3/flibs/"
+
