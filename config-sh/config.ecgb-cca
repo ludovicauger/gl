@@ -41,8 +41,9 @@ E923_DATA_PATH=$HM_CLDATA/E923_DATA/43h2.1
 PGD_DATA_PATH=$HM_CLDATA/PGD
 GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010 # Hires DEM
 
-export HM_SAT_CONST
-HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy38h1.2  # Satellite const directory
+export HM_SAT_CONST RTTOV_COEFDIR
+HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy43h2_mf/sat          # Satellite const directory
+RTTOV_COEFDIR=/project/hirlam/harmonie/sat_const/cy43h2_mf/rttov_coef  # RTTOV coef directory
 
 
 # 2.3 Experiment identifier and directories
