@@ -1315,7 +1315,6 @@ IF(LLRAD1C) THEN
 
 !*          7.2.8 Estimation of Jacobian peak level
 
-    IF (LECMWF) THEN
     IF(                              & 
      &  ISENSOR == MSENSOR_AIRS  .OR. & 
      &  ISENSOR == MSENSOR_IASI  .OR. & 
@@ -1346,7 +1345,6 @@ IF(LLRAD1C) THEN
           ENDIF
         ENDIF
       ENDDO
-    ENDIF
     ENDIF
 
     IF (      LDYN_EMIS(ISENSOR) .OR. LDYN_TSKIN(ISENSOR) &
@@ -1815,7 +1813,6 @@ IF(LLRAD1C) THEN
 
 !*          7.2.8 Estimation of Jacobian peak level 
 
-    IF(LECMWF)THEN
     IF(                              & 
      &  ISENSOR == MSENSOR_AIRS  .OR. & 
      &  ISENSOR == MSENSOR_IASI  .OR. & 
@@ -1846,7 +1843,6 @@ IF(LLRAD1C) THEN
           ENDIF
         ENDIF
       ENDDO
-    ENDIF
     ENDIF
 
 
