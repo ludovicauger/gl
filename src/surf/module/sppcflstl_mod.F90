@@ -178,7 +178,14 @@ REAL(KIND=JPRB) :: Z10M, Z10UIV, Z10NIV , Z2B, Z2M, Z2QIV, Z2SIV, Z3B,&
  & ZLOGU , ZMU   , ZMUQ , ZPH  , ZPM  , ZPQ  , ZRS, ZRU, &
  & ZWST2 , Z1EXP , Z2EXP, Z3EXP, Z4EXP, Z5EXP, Z6EXP, &
  & Z1S   , Z2S   , Z3S  , Z4S  , Z5S  , Z6S  , Z7S  , Z8S  , &
- & Z9S   , Z9N   , Z1T   , Z2T  , ZEPS1 
+ & Z9S   , Z9N   , Z1T   , Z2T  , ZEPS1
+
+#ifdef PARKIND1_SINGLE
+REAL(KIND=JPRB),PARAMETER :: ZMXEXP = 60.0_JPRB
+#else
+REAL(KIND=JPRB),PARAMETER :: ZMXEXP = 200.0_JPRB
+#endif
+ 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -437,11 +444,11 @@ DO JL=KIDIA,KFDIA
       Z4EXP  = 0.0_JPRB
       Z4EXP5 = 1.0_JPRB
     ELSE
-      IF ((ZBN5-ZBD5) < 200.0_JPRB) THEN
+      IF ((ZBN5-ZBD5) < ZMXEXP) THEN
         Z4EXP5 = EXP(ZBN5-ZBD5)
         Z4EXP  = Z4EXP5*(ZBN -ZBD)
       ELSE
-        Z4EXP5 = EXP(200.0_JPRB)
+        Z4EXP5 = EXP(ZMXEXP)
         Z4EXP  = 0.0_JPRB
       ENDIF
     ENDIF
@@ -453,11 +460,11 @@ DO JL=KIDIA,KFDIA
       Z5EXP  = 0.0_JPRB
       Z5EXP5 = 1.0_JPRB
     ELSE
-      IF ((ZBNH5-ZBH5) < 200.0_JPRB) THEN
+      IF ((ZBNH5-ZBH5) < ZMXEXP) THEN
         Z5EXP5 = EXP(ZBNH5-ZBH5)
         Z5EXP  = Z5EXP5*(ZBNH -ZBH)
       ELSE
-        Z5EXP5 = EXP(200.0_JPRB)
+        Z5EXP5 = EXP(ZMXEXP)
         Z5EXP  = 0.0_JPRB
       ENDIF
     ENDIF
@@ -469,11 +476,11 @@ DO JL=KIDIA,KFDIA
       Z6EXP  = 0.0_JPRB
       Z6EXP5 = 1.0_JPRB
     ELSE
-      IF ((ZBNQ5-ZBQ5) < 200.0_JPRB) THEN
+      IF ((ZBNQ5-ZBQ5) < ZMXEXP) THEN
         Z6EXP5 = EXP(ZBNQ5-ZBQ5)
         Z6EXP  = Z6EXP5*(ZBNQ -ZBQ)
       ELSE
-        Z6EXP5 = EXP(200.0_JPRB)
+        Z6EXP5 = EXP(ZMXEXP)
         Z6EXP  = 0.0_JPRB
       ENDIF
     ENDIF

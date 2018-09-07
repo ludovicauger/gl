@@ -51,7 +51,7 @@ SUBROUTINE SURAND2(YDGEOMETRY,KSTEP)
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE STOPH_MIX, ONLY : YRSTOPH
 USE RANDOM_NUMBERS_MIX , ONLY : UNIFORM_DISTRIBUTION, GAUSSIAN_DISTRIBUTION
@@ -98,6 +98,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZRAND_UNI_T(:)
 REAL(KIND=JPRB)    :: ZPHI_T, ZABS_T, ZRT_T
 REAL(KIND=JPRB) :: ZMUL_T
 REAL(KIND=JPRB) :: ZRAND_NOS_RE_T, ZRAND_NOS_IM_T
+REAL(KIND=JPRB) :: ZTINY
 
 #include "updcelaut.intfb.h"
 
@@ -140,7 +141,11 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC2=>YDDIM%NSPEC2, NSPEC2G=>YDDIM%NSPEC2G, &
 
 ZCONV = 45._JPRB/ATAN(1.0_JPRB)
 ZEPS  = 1000._JPRB*TINY(Z)
-
+IF (JPRB==JPRD) THEN
+  ZTINY=1.0E-250_JPRB
+ELSE
+  ZTINY=ZEPS
+ENDIF
 
 
 IF (LSTOPH .AND. MOD(KSTEP,NFRSTOPH) == 0) THEN
@@ -338,7 +343,7 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
           ILEVGPTR=(JI-1)*NSPEC2G
           ZRT=ZRAND_UNI((ILEVGPTR+INDSP2G_IM_RAN)/2)
 
-          IF ( ZRT > 1.0E-250_JPRB ) THEN   !to avoid infinit LOG(0) -> there are for sure better ways to do that
+          IF ( ZRT > ZTINY ) THEN   !to avoid infinit LOG(0) -> there are for sure better ways to do that
              ZRT=ZRT-0.5
              ZRT=SIGN(1._JPRB,ZRT)*LOG(1-2*ABS(ZRT))
           ELSE
@@ -354,7 +359,7 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
           IF (LSTOPH_SPBS_T) THEN
             ZRT_T=ZRAND_UNI_T((ILEVGPTR+INDSP2G_IM_RAN)/2)
 
-            IF ( ZRT_T > 1.0E-250_JPRB ) THEN   !to avoid infinit LOG(0) -> there are for sure better ways to do that
+            IF ( ZRT_T > ZTINY ) THEN   !to avoid infinit LOG(0) -> there are for sure better ways to do that
               ZRT_T=ZRT_T-0.5
               ZRT_T=SIGN(1._JPRB,ZRT_T)*LOG(1-2*ABS(ZRT_T))
             ELSE

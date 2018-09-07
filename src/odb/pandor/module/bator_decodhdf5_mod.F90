@@ -39,7 +39,7 @@ MODULE BATOR_DECODHDF5_MOD
 !              maps                   : maps bins to get a profile
 !**************************************************************************************************
 
-USE PARKIND1, ONLY           : jpim, jpib, jprb
+USE PARKIND1, ONLY           : jpim, jpib, jprb, jprd
 USE YOMHOOK, ONLY            : lhook, Dr_Hook
 USE VARNO_MODULE, ONLY       : Varno
 USE YOMCOCTP, ONLY           : NRADAR, NRADA1, NSATEM, NGTHRB
@@ -60,9 +60,9 @@ PUBLIC :: InitHdf5, PrefetchHdf5, ExpandHdf5File
 
   character(len=LabelLength),dimension(:),pointer   :: String1Buf    => NULL()
   character(len=LabelLength),dimension(:,:),pointer :: String2Buf    => NULL()
-  real(kind=jprb),dimension(:),pointer              :: Real1Buf      => NULL()
-  real(kind=jprb),dimension(:,:),pointer            :: Real2Buf      => NULL()
-  real(kind=jprb),dimension(:,:,:),pointer          :: Real3Buf      => NULL()
+  real(kind=jprd),dimension(:),pointer              :: Real1Buf      => NULL()
+  real(kind=jprd),dimension(:,:),pointer            :: Real2Buf      => NULL()
+  real(kind=jprd),dimension(:,:,:),pointer          :: Real3Buf      => NULL()
   integer(kind=jpib),dimension(:),pointer           :: Inte1Buf      => NULL()
   integer(kind=jpib),dimension(:,:),pointer         :: Inte2Buf      => NULL()
   integer(kind=jpib),dimension(:,:,:),pointer       :: Inte3Buf      => NULL()
@@ -108,7 +108,7 @@ SUBROUTINE InitHdf5(Fct)
         write(batout,'("*** INFO - BATOR : HDF5 Fortran interface initialized")')
         write(batout, '("*** INFO - BATOR : HDF5 library V.",I1,".",I1,".",I2)') MajNum,MinNum,RelNum
         HdfIntKindType  = h5kind_to_type(jpib,H5_INTEGER_KIND)
-        HdfRealKindType = h5kind_to_type(jprb,H5_REAL_KIND)
+        HdfRealKindType = h5kind_to_type(jprd,H5_REAL_KIND)
         call h5eset_auto_f(0,Error)                                    ! automatic error printing off 
       else
         call Abor1('** ERROR -- BATOR : HDF5 library version must be >= 1.8.8.')
@@ -154,8 +154,8 @@ SUBROUTINE PrefetchHdf5(Kfic)
 
 ! for ODIM only
   integer(kind=jpim)                       :: MaxRays, NGrpData
-  real(kind=jprb),dimension(:),allocatable :: ElevationsList 
-  real(kind=jprb)                          :: MaxLength
+  real(kind=jprd),dimension(:),allocatable :: ElevationsList 
+  real(kind=jprd)                          :: MaxLength
 
   if (lhook) call dr_hook('PrefetchHdf5',0,zhook_handle)
 
@@ -253,7 +253,7 @@ SUBROUTINE PrefetchHdf5(Kfic)
         endif
         if (associated(String1Buf)) deallocate(String1Buf)
         MaxRays           =  0
-        MaxLength         =  0._jprb
+        MaxLength         =  0._jprd
         if (tref_ficobs(Kfic)%Valide) then
           allocate(ElevationsList(NMembers),STAT=Error)
           if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate ElevationsList(:)")
@@ -316,13 +316,13 @@ SUBROUTINE ValidOdim(IdIn,NomMembre,MaxRays,MaxLength,ElevationsList)
   integer(kind=HID_T),intent(in)             :: IdIn
   character(len=*),intent(in)                :: NomMembre
   integer(kind=jpim),intent(inout)           :: MaxRays 
-  real(kind=jprb),intent(inout)              :: MaxLength
-  real(kind=jprb),dimension(:),intent(inout) :: ElevationsList 
+  real(kind=jprd),intent(inout)              :: MaxLength
+  real(kind=jprd),dimension(:),intent(inout) :: ElevationsList 
   integer(kind=HID_T)                        :: GroupId
   integer(kind=jpim)                         :: Error, Iret
   integer(kind=jpim)                         :: WaitedAtomic, WaitedRank
   integer(kind=jpim)                         :: NBins
-  real(kind=jprb)                            :: RScale
+  real(kind=jprd)                            :: RScale
   real(kind=jprb)                            :: zhook_handle
 
   if (lhook) call dr_hook('ValidOdim',0,zhook_handle)
@@ -363,8 +363,8 @@ SUBROUTINE ValidOdim(IdIn,NomMembre,MaxRays,MaxLength,ElevationsList)
     WaitedAtomic = Hdf5Type(2)
     call GetAttribute(groupId,HODIM%RStartName,WaitedRank,WaitedAtomic,Iret)
     if (Iret == 0) then
-      if (Real1Buf(1) == 0._jprb) NBins = NBins + 1
-      MaxLength = max(Real1Buf(1)*1000._jprb + RScale * NBins, MaxLength)
+      if (Real1Buf(1) == 0._jprd) NBins = NBins + 1
+      MaxLength = max(Real1Buf(1)*1000._jprd + RScale * NBins, MaxLength)
       deallocate(Real1Buf)
     endif
     call h5gclose_f(GroupId,Error)
@@ -633,7 +633,7 @@ SUBROUTINE ReadDataInt1(IdIn,Inte1Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret
   if (WaitedAtomic == nabso) then
     allocate(Real1Buf(Dimensions(1)),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real1Buf(:)")
-    Real1Buf = real(Inte1Buf,jprb)
+    Real1Buf = real(Inte1Buf,jprd)
     deallocate(Inte1Buf)
   endif
   if (lhook) call dr_hook('ReadDataInt1',1,zhook_handle)
@@ -659,7 +659,7 @@ SUBROUTINE ReadDataInt2(IdIn,Inte2Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret
   if (WaitedAtomic == nabso) then
     allocate(Real2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real2Buf(:)")
-    Real2Buf = real(Inte2Buf,jprb)
+    Real2Buf = real(Inte2Buf,jprd)
     deallocate(Inte2Buf)
   endif
   if (lhook) call dr_hook('ReadDataInt2',1,zhook_handle)
@@ -685,7 +685,7 @@ SUBROUTINE ReadDataInt3(IdIn,Inte3Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret
   if (WaitedAtomic == nabso) then
     allocate(Real3Buf(Dimensions(1),Dimensions(2),Dimensions(3)),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real3Buf(:)")
-    Real3Buf = real(Inte3Buf,jprb)
+    Real3Buf = real(Inte3Buf,jprd)
     deallocate(Inte3Buf)
   endif
   if (lhook) call dr_hook('ReadDataInt3',1,zhook_handle)
@@ -709,7 +709,7 @@ SUBROUTINE ReadDataReal1(IdIn,Real1Buf,Dimensions,MaxDimensions,Iret)   ! scalar
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
-  real(kind=jprb),dimension(:),pointer          :: Real1Buf
+  real(kind=jprd),dimension(:),pointer          :: Real1Buf
   real(kind=jprb)                               :: zhook_handle
   type(C_PTR)                                   :: FortPtr
 
@@ -728,7 +728,7 @@ SUBROUTINE ReadDataReal2(IdIn,Real2Buf,Dimensions,MaxDimensions,Iret)   ! 2D
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
-  real(kind=jprb),dimension(:,:),pointer        :: Real2Buf
+  real(kind=jprd),dimension(:,:),pointer        :: Real2Buf
   real(kind=jprb)                               :: zhook_handle
   type(C_PTR)                                   :: FortPtr
 
@@ -747,7 +747,7 @@ SUBROUTINE ReadDataReal3(IdIn,Real3Buf,Dimensions,MaxDimensions,Iret)   ! 3D
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
-  real(kind=jprb),dimension(:,:,:),pointer      :: Real3Buf
+  real(kind=jprd),dimension(:,:,:),pointer      :: Real3Buf
   real(kind=jprb)                               :: zhook_handle
   type(C_PTR)                                   :: FortPtr
 
@@ -972,7 +972,7 @@ SUBROUTINE ReadAttributeReal1(IdIn,Real1Buf,Dimensions,MaxDimensions,Iret)   ! s
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
-  real(kind=jprb),dimension(:),pointer          :: Real1Buf
+  real(kind=jprd),dimension(:),pointer          :: Real1Buf
   real(kind=jprb)                               :: zhook_handle
   type(C_PTR)                                   :: FortPtr
 
@@ -992,7 +992,7 @@ SUBROUTINE ReadAttributeReal2(IdIn,Real2Buf,Dimensions,MaxDimensions,Iret)   ! 2
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
-  real(kind=jprb),dimension(:,:),pointer        :: Real2Buf
+  real(kind=jprd),dimension(:,:),pointer        :: Real2Buf
   real(kind=jprb)                               :: zhook_handle
   type(C_PTR)                                   :: FortPtr
 
@@ -1068,15 +1068,15 @@ SUBROUTINE Mtvza(FileId,TabSlots,Kobs,Kw,iterr,Conformity)
   integer(kind=jpim)                             :: SelectedSat = -1
   integer(kind=jpib),dimension(:,:),allocatable  :: TimeOfDay
   integer(kind=jpim),dimension(:,:),allocatable  :: Surface
-  real(kind=jprb),dimension(:,:),allocatable     :: Lat
-  real(kind=jprb),dimension(:,:),allocatable     :: Lon
-  real(kind=jprb),dimension(:,:),allocatable     :: SunAzimuth
-  real(kind=jprb),dimension(:,:),allocatable     :: SunZenith
-  real(kind=jprb)                                :: TbMin,TbMax
+  real(kind=jprd),dimension(:,:),allocatable     :: Lat
+  real(kind=jprd),dimension(:,:),allocatable     :: Lon
+  real(kind=jprd),dimension(:,:),allocatable     :: SunAzimuth
+  real(kind=jprd),dimension(:,:),allocatable     :: SunZenith
+  real(kind=jprd)                                :: TbMin,TbMax
   real(kind=jprb)                                :: zhook_handle
   type(TDate)                                    :: BeginDate
   type canal
-    real(kind=jprb),dimension(:,:),pointer       :: Values      => NULL()
+    real(kind=jprd),dimension(:,:),pointer       :: Values      => NULL()
   end type canal
   type(canal),dimension(NbMaxMtvzaChan)          :: Channels
 
@@ -1122,7 +1122,7 @@ SUBROUTINE Mtvza(FileId,TabSlots,Kobs,Kw,iterr,Conformity)
           if (trim(HMTVZA(SelectedSat)%Time) == NomMembre(1:len(trim(HMTVZA(SelectedSat)%Time)))) then
             allocate(TimeOfDay(size(real2buf,1),size(real2buf,2)),STAT=Error)
             if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate TimeOfDay(:,:)")
-            TimeOfDay = nint(real2buf/1000_jprb,jpib)
+            TimeOfDay = nint(real2buf/1000_jprd,jpib)
           elseif (trim(HMTVZA(SelectedSat)%Julien) == NomMembre(1:len(trim(HMTVZA(SelectedSat)%Julien)))) then
             DateRef(:)   = 0
             DateRef(2:3) = 1
@@ -1135,12 +1135,12 @@ SUBROUTINE Mtvza(FileId,TabSlots,Kobs,Kw,iterr,Conformity)
             Lat      = real2buf
             Scanline = size(real2buf,2)
             Fov      = size(real2buf,1)
-            where (abs(Lat) > 90._jprb) Lat(:,:) = rabsi
+            where (abs(Lat) > 90._jprd) Lat(:,:) = rabsi
           elseif (trim(HMTVZA(SelectedSat)%Lon) == NomMembre(1:len(trim(HMTVZA(SelectedSat)%Lon)))) then
             allocate(Lon(size(real2buf,1),size(real2buf,2)),STAT=Error)
             if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Lon(:,:)")
             Lon = real2buf
-            where (abs(Lon) > 180._jprb) Lon(:,:) = rabsi
+            where (abs(Lon) > 180._jprd) Lon(:,:) = rabsi
           elseif (trim(HMTVZA(SelectedSat)%Surf) == NomMembre(1:len(trim(HMTVZA(SelectedSat)%Surf)))) then
             allocate(Surface(size(real2buf,1),size(real2buf,2)),STAT=Error)
             if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Surface(:,:)")
@@ -1159,7 +1159,7 @@ SUBROUTINE Mtvza(FileId,TabSlots,Kobs,Kw,iterr,Conformity)
                 CurrentChannel = HMTVZA(SelectedSat)%Channels(j)
                 allocate(Channels(CurrentChannel)%Values(size(real2buf,1),size(real2buf,2)),STAT=Error)
                 if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Channels(SelectedSat)%Values(:,:)")
-                Channels(CurrentChannel)%Values = real2buf/100._jprb
+                Channels(CurrentChannel)%Values = real2buf/100._jprd
                 call h5dopen_f(FileId,NomMembre,DsetId,Error)
                 WaitedRank   = 0
                 WaitedAtomic = Hdf5Type(1)
@@ -1275,7 +1275,7 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   integer(kind=jpim)                             :: NDataset, NData, NQuality, ObjectType, NbNrays
   integer(kind=jpim)                             :: i, j, k, l
   integer(kind=jpib)                             :: DeltaTime
-  real(kind=jprb)                                :: MaxRayLength, RayLength
+  real(kind=jprd)                                :: MaxRayLength, RayLength
   character(len=LabelLength)                     :: NomMembre, NomMembre1
 
   integer(kind=jpim)                             :: ispindir, kobs0, ilw, nb_obs, inlv, iobs
@@ -1283,11 +1283,11 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   integer(kind=jpim)                             :: i0, i1
   integer(kind=jpib)                             :: zaz_offset, nbw, iw, kw0
   real(kind=jpib)                                :: zconst,zsensib
-  real(kind=jprb)                                :: zdimhpiy, RAE, zlat, zlon, zalt
-  real(kind=jprb)                                :: zalpha, zdx, zdy, zphi
-  real(kind=jprb)                                :: zthreshold
-  real(kind=jprb),dimension(:,:),allocatable     :: ztent, ztwag
-  real(kind=jprb),dimension(:),allocatable       :: zazim, zdist
+  real(kind=jprd)                                :: zdimhpiy, RAE, zlat, zlon, zalt
+  real(kind=jprd)                                :: zalpha, zdx, zdy, zphi
+  real(kind=jprd)                                :: zthreshold
+  real(kind=jprd),dimension(:,:),allocatable     :: ztent, ztwag
+  real(kind=jprd),dimension(:),allocatable       :: zazim, zdist
   logical,dimension(:,:),allocatable             :: zthmask
   logical                                        :: empty  ! .FALSE. = doppler radar --> wind available
  
@@ -1296,26 +1296,26 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
     character(len=6)                             :: StartTime = '?'
     character(len=8)                             :: StartDate = '?'
     character(len=LabelLength)                   :: Quantity  = '?'
-    real(kind=jprb)                              :: Gain      = rabsi
-    real(kind=jprb)                              :: Offset    = rabsi
-    real(kind=jprb)                              :: NoData    = rabsi
-    real(kind=jprb)                              :: NoDetect  = rabsi
-    real(kind=jprb)                              :: Elangle   = rabsi
+    real(kind=jprd)                              :: Gain      = rabsi
+    real(kind=jprd)                              :: Offset    = rabsi
+    real(kind=jprd)                              :: NoData    = rabsi
+    real(kind=jprd)                              :: NoDetect  = rabsi
+    real(kind=jprd)                              :: Elangle   = rabsi
     integer(kind=jpim)                           :: NBins     = nabsi
     integer(kind=jpim)                           :: NRays     = nabsi
-    real(kind=jprb)                              :: RScale    = rabsi
-    real(kind=jprb)                              :: Rstart    = rabsi
+    real(kind=jprd)                              :: RScale    = rabsi
+    real(kind=jprd)                              :: Rstart    = rabsi
     character(len=LabelLength)                   :: Task      = '?'
   END TYPE GAttributes
   TYPE GrpData
     character(len=LabelLength*2+1)               :: Label
     TYPE(GAttributes)                            :: Attrib
-    real(kind=jprb),dimension(:,:),pointer       :: Values => NULL()
+    real(kind=jprd),dimension(:,:),pointer       :: Values => NULL()
   END TYPE GrpData
   TYPE GrpQual
     character(len=LabelLength*2+1)               :: Label
     TYPE(GAttributes)                            :: Attrib
-    real(kind=jprb),dimension(:,:),pointer       :: Values => NULL()
+    real(kind=jprd),dimension(:,:),pointer       :: Values => NULL()
   END TYPE GrpQual
   TYPE GrpDataset
     character(len=LabelLength)                   :: Label
@@ -1326,7 +1326,7 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   TYPE(GrpDataset),dimension(:),allocatable      :: FullDatasetList
 
   TYPE FilteredElangle
-    real(kind=jprb)                              :: Elangle = rabsi
+    real(kind=jprd)                              :: Elangle = rabsi
     TYPE(GrpData),pointer                        :: DBZH => NULL()
     integer(kind=jpib)                           :: DbZHDeltaTime = 86400
     TYPE(GrpData),pointer                        :: TH   => NULL()
@@ -1340,10 +1340,10 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   TYPE Fichier
     character(len=5)                             :: Nod     = '?'
     integer(kind=jpim),dimension(6)              :: DateOpt = nabsi
-    real(kind=jprb)                              :: Lat     = rabsi
-    real(kind=jprb)                              :: Lon     = rabsi
-    real(kind=jprb)                              :: Alt     = rabsi
-    real(kind=jprb)                              :: BeamWidth = 1._jprb
+    real(kind=jprd)                              :: Lat     = rabsi
+    real(kind=jprd)                              :: Lon     = rabsi
+    real(kind=jprd)                              :: Alt     = rabsi
+    real(kind=jprd)                              :: BeamWidth = 1._jprd
     integer(kind=jpim)                           :: NPoints = nabsi
     integer(kind=jpim)                           :: NRayons = nabsi
     TYPE(GAttributes)                            :: Attrib
@@ -1692,14 +1692,14 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     do i=1, size(FullDatasetlist)
       do j=1, size(FullDatasetList(i)%GData)
         if (any(SelectedNRays == FullDatasetList(i)%GData(j)%Attrib%NRays)) then
-          if (FullDatasetList(i)%GData(j)%Attrib%RStart == 0._jprb)  FullDatasetList(i)%GData(j)%Attrib%NBins = &
+          if (FullDatasetList(i)%GData(j)%Attrib%RStart == 0._jprd)  FullDatasetList(i)%GData(j)%Attrib%NBins = &
                                                                   & FullDatasetList(i)%GData(j)%Attrib%NBins + 1
-          RayLength = FullDatasetList(i)%GData(j)%Attrib%RStart * 1000._jprb + &
+          RayLength = FullDatasetList(i)%GData(j)%Attrib%RStart * 1000._jprd + &
                     & FullDatasetList(i)%GData(j)%Attrib%RScale * FullDatasetList(i)%GData(j)%Attrib%NBins
           DeltaTime = abs(DiffDate(NewDate(FullDatasetList(i)%GData(j)%Attrib%StartDate, &
                                  & FullDatasetList(i)%GData(j)%Attrib%StartTime),AnalysisDate))
           if (.not.any(SelectedElangles%Elangle == FullDatasetList(i)%GData(j)%Attrib%Elangle) .and. &
-            & FullDatasetList(i)%GData(j)%Attrib%Elangle < 80._jprb ) then
+            & FullDatasetList(i)%GData(j)%Attrib%Elangle < 80._jprd ) then
             NbSelectedElangles = NbSelectedElangles + 1
             SelectedElangles(NbSelectedElangles)%Elangle = FullDatasetList(i)%GData(j)%Attrib%Elangle
           endif
@@ -1759,10 +1759,10 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
         if (Error /= 0) call Abor1("* ERROR - BATOR : cannot allocate Radar%FinalElev(i)%DBZH%Values(:,:)")
         Radar%FinalElev(i)%DBZH%Values = rabsi
         call h5gclose_f(GroupId,Error)
-        if (Radar%FinalElev(i)%DBZH%Attrib%RStart == 0._jprb) then
+        if (Radar%FinalElev(i)%DBZH%Attrib%RStart == 0._jprd) then
           Radar%FinalElev(i)%DBZH%Attrib%RStart = Radar%FinalElev(i)%DBZH%Attrib%RScale
         else
-          Radar%FinalElev(i)%DBZH%Attrib%RStart = Radar%FinalElev(i)%DBZH%Attrib%RStart * 1000._jprb
+          Radar%FinalElev(i)%DBZH%Attrib%RStart = Radar%FinalElev(i)%DBZH%Attrib%RStart * 1000._jprd
         endif
         write(Batout,'("*** INFO - BATOR : selected dbzh = ",A)') trim(Radar%FinalElev(i)%DBZH%Label)
         call maps(Radar%FinalElev(i)%DBZH%Attrib%RScale,Radar%FinalElev(i)%DBZH%Attrib%RStart,&
@@ -1785,10 +1785,10 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
         if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Radar%FinalElev(i)%TH%Values(:,:)")
         Radar%FinalElev(i)%TH%Values = rabsi
         call h5gclose_f(GroupId,Error)
-        if (Radar%FinalElev(i)%TH%Attrib%RStart == 0._jprb) then
+        if (Radar%FinalElev(i)%TH%Attrib%RStart == 0._jprd) then
           Radar%FinalElev(i)%TH%Attrib%RStart = Radar%FinalElev(i)%TH%Attrib%RScale
         else
-          Radar%FinalElev(i)%TH%Attrib%RStart = Radar%FinalElev(i)%TH%Attrib%RStart * 1000._jprb
+          Radar%FinalElev(i)%TH%Attrib%RStart = Radar%FinalElev(i)%TH%Attrib%RStart * 1000._jprd
         endif
         write(Batout,'("*** INFO - BATOR : selected th = ",A)') trim(Radar%FinalElev(i)%TH%Label)
         call maps(Radar%FinalElev(i)%TH%Attrib%RScale,Radar%FinalElev(i)%TH%Attrib%RStart,&
@@ -1811,10 +1811,10 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
         if (Error /= 0) call Abor1("* ERROR - BATOR : cannot allocate Radar%FinalElev(i)%VRAD%Values(:,:)")
         Radar%FinalElev(i)%VRAD%Values = rabsi
         call h5gclose_f(GroupId,Error)
-        if (Radar%FinalElev(i)%VRAD%Attrib%RStart == 0._jprb) then
+        if (Radar%FinalElev(i)%VRAD%Attrib%RStart == 0._jprd) then
           Radar%FinalElev(i)%VRAD%Attrib%RStart = Radar%FinalElev(i)%VRAD%Attrib%RScale
         else
-          Radar%FinalElev(i)%VRAD%Attrib%RStart = Radar%FinalElev(i)%VRAD%Attrib%RStart * 1000._jprb
+          Radar%FinalElev(i)%VRAD%Attrib%RStart = Radar%FinalElev(i)%VRAD%Attrib%RStart * 1000._jprd
         endif
         write(Batout,'("*** INFO - BATOR : selected vrad = ",A)') trim(Radar%FinalElev(i)%VRAD%Label)
         call maps(Radar%FinalElev(i)%VRAD%Attrib%RScale,Radar%FinalElev(i)%VRAD%Attrib%RStart,&
@@ -1862,7 +1862,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     TREF_RADAR(JPXRADS)%lat       = Radar%Lat
     TREF_RADAR(JPXRADS)%lon       = Radar%Lon
     TREF_RADAR(JPXRADS)%stalt     = Radar%Alt       ! Height of the antenna above sea level (zhsta + zhant)
-    TREF_RADAR(JPXRADS)%antenht   = 0._jprb         ! zhant
+    TREF_RADAR(JPXRADS)%antenht   = 0._jprd         ! zhant
     TREF_RADAR(JPXRADS)%beamwidth = Radar%BeamWidth ! half-3 dB aperture
 
 !    i_indic = TREF_RADAR(JPXRADS)%ident
@@ -2441,11 +2441,11 @@ END SUBROUTINE BuildAttributesList
 END SUBROUTINE Odim
 
 SUBROUTINE Maps(rscale,rstart,elangle,arrayin,elevation)
-  real(kind=jprb),intent(in)                :: rscale, rstart, elangle
-  real(kind=jprb),dimension(:,:),intent(in) :: arrayin
-  real(kind=jprb),dimension(:,:),pointer    :: elevation
+  real(kind=jprd),intent(in)                :: rscale, rstart, elangle
+  real(kind=jprd),dimension(:,:),intent(in) :: arrayin
+  real(kind=jprd),dimension(:,:),pointer    :: elevation
   integer(kind=jpim)                        :: nraysin, nraysout, nbinsin, ratio, i, j, x, y, indice
-  real(kind=jprb)                           :: distance, CurrentDist, LesserDist, RadElev
+  real(kind=jprd)                           :: distance, CurrentDist, LesserDist, RadElev
   real(kind=jprb)                           :: zhook_handle
 
   if (lhook) call dr_hook('Maps',0,zhook_handle)
@@ -2456,7 +2456,7 @@ SUBROUTINE Maps(rscale,rstart,elangle,arrayin,elevation)
   ratio       = nraysout / nraysin
   x           = 1
   y           = 0
-  LesserDist  = 9999._jprb
+  LesserDist  = 9999._jprd
 
 #ifdef DEBUG
   write(Batout,'("rscale=",F5.0," rstart=",F5.0," NraysIn=",I4," NraysOut=",I4," NbinsIn=",I4)') rscale, rstart, &
@@ -2466,14 +2466,14 @@ SUBROUTINE Maps(rscale,rstart,elangle,arrayin,elevation)
   do i=1, nraysin
     do j=1, nbinsin
       distance = (j-1) * rscale + rstart
-      RadElev = elangle*rpi/180._jprb
-      if (RadElev > 0.35_jprb) distance = cos(RadElev)*distance
+      RadElev = elangle*rpi/180._jprd
+      if (RadElev > 0.35_jprd) distance = cos(RadElev)*distance
       indice = nint(distance/HODIM%Resolution)
-      if (indice /= x) LesserDist = 9999._jprb
+      if (indice /= x) LesserDist = 9999._jprd
       CurrentDist = abs(HODIM%Resolution * indice - distance)
       x = indice
       y = 1+(i-1)*ratio
-      if (CurrentDist <= (HODIM%Resolution/2._jprb) .and. CurrentDist < LesserDist .and. indice > 0 ) then
+      if (CurrentDist <= (HODIM%Resolution/2._jprd) .and. CurrentDist < LesserDist .and. indice > 0 ) then
         LesserDist = CurrentDist
         elevation(x, y) = arrayin(j,i)
       endif

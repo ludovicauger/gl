@@ -118,7 +118,7 @@ INTEGER            :: IYEAR, IMONTH, IDAY
 REAL               :: ZTIME
 LOGICAL            :: GFOUND
 
-REAL, DIMENSION(0) :: ZZS
+!!OV REAL, DIMENSION(0) :: ZZS                                   ! not used
 CHARACTER(LEN=28)  :: YATMFILE  ='                            '  ! name of the Atmospheric file
 CHARACTER(LEN=6)   :: YATMFILETYPE ='      '                     ! type of the Atmospheric file
 CHARACTER(LEN=28)  :: YPGDFILE  ='                            '  ! name of the pgd file

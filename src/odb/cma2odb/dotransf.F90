@@ -3,7 +3,7 @@ SUBROUTINE dotransf(LDfwd, KPOOLNO)
 !-- LDfwd == .TRUE.  i.e. degrees to radians & right shift of statid
 !            .FALSE. i.e. reverse above
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
@@ -24,7 +24,7 @@ REAL(KIND=JPRB)    :: zinfo(0)
 character(len=8) :: CLstatid
 
 !**   From radians to degrees & degrees to radians
-REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD, ZARG
+REAL(KIND=JPRD) :: RAD2DEG, DEG2RAD, ZARG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 DEG2RAD(ZARG) = RADIANS * ZARG
 RAD2DEG(ZARG) = RDEGREE * ZARG

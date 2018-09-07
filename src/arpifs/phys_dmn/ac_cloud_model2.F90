@@ -243,7 +243,11 @@ ELSE
   ! depending on cloud layers above and below.
 
   ! auxiliary parameters
+#ifdef PARKIND1_SINGLE
+  ZTRLI=EXP(-50._JPRB)
+#else
   ZTRLI=EXP(-250._JPRB)
+#endif
   ZRRG =1._JPRB/RG
   ZAI2L=LOG(FCM_DEL_AI/FCM_DEL_AL)
   ZDI2L=LOG(FCM_DEL_DI/FCM_DEL_DL)

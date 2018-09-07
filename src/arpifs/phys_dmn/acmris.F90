@@ -147,6 +147,11 @@ REAL(KIND=JPRB) :: ZDELTH_C3
 REAL(KIND=JPRB) :: ZTY,ZCPDTY,ZTH,ZTHI,ZIT,ZLAMCP
 REAL(KIND=JPRB) :: ZSIG,Z_ETKE_RU,ZEPS8,Z_ETKE_PU
 REAL(KIND=JPRB) :: ZNEIGE
+#ifdef PARKIND1_SINGLE
+REAL(KIND=JPRB),PARAMETER :: ZBIG = 1.0E+35_JPRB
+#else
+REAL(KIND=JPRB),PARAMETER :: ZBIG = 1.0E+99_JPRB
+#endif
 
 #include "fcttrm.func.h"
 
@@ -450,7 +455,7 @@ IF (LLAFAD) THEN
         ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
         ZS_CDIS=ZS_CQ**2+ZS_CP
   
-        ZS_ZSOL = +1.E+99_JPRB
+        ZS_ZSOL = +ZBIG
         IF (ZS_CDIS < 0.0_JPRB) THEN
           !         three real solutions!
           !         Confine the argument of ACOS to the interval [-1;1]!
@@ -582,7 +587,7 @@ IF (LLAFAD) THEN
         ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
         ZS_CDIS=ZS_CQ**2+ZS_CP
   
-        ZS_ZSOL = +1.E+99_JPRB
+        ZS_ZSOL = +ZBIG
         IF (ZS_CDIS < 0.0_JPRB) THEN
           !         three real solutions!
           !         Confine the argument of ACOS to the interval [-1;1]!
@@ -710,7 +715,7 @@ IF (LLAFAD) THEN
       ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
       ZS_CDIS=ZS_CQ**2+ZS_CP
 
-      ZS_ZSOL = -1.E+99_JPRB
+      ZS_ZSOL = -ZBIG
       IF (ZS_CDIS < 0.0_JPRB) THEN
 !         three real solutions!
 !         Confine the argument of ACOS to the interval [-1;1]!

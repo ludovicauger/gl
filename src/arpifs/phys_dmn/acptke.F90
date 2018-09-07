@@ -218,6 +218,11 @@ REAL(KIND=JPRB) :: ZS_AA1, ZS_AA2, ZS_AA3, ZS_AA4,ZS_CW,&
  & ZS_CX2,ZS_CX3,Z2THIRD,Z2AZ0
 REAL(KIND=JPRB) :: ZEPS4,ZEPS8,ZSIG(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZGLU
+#ifdef PARKIND1_SINGLE
+REAL(KIND=JPRB),PARAMETER :: ZBIG = 1.0E+35_JPRB
+#else
+REAL(KIND=JPRB),PARAMETER :: ZBIG = 1.0E+99_JPRB
+#endif
 LOGICAL         :: LLM123
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -592,7 +597,7 @@ IF(LCOEFK_PTTE.AND.KSTEP>0) THEN
           ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
           ZS_CDIS=ZS_CQ**2+ZS_CP
 
-          ZS_ZSOL = -1.E+99_JPRB
+          ZS_ZSOL = -ZBIG
           IF (ZS_CDIS < 0.0_JPRB) THEN
            !         three real solutions!
            !         Confine the argument of ACOS to the interval [-1;1]!

@@ -25,7 +25,7 @@ MODULE BATOR_UTIL_MOD
 !           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
 !**************************************************************************************************
 
-USE PARKIND1, ONLY           : JPIM, JPRB, JPIB
+USE PARKIND1, ONLY           : JPIM, JPRB, JPIB, JPRD
 USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY       :  &
                              & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
@@ -77,8 +77,8 @@ END SUBROUTINE DDFF
 
 SUBROUTINE UVCOM(zdd,zff,zuu,zvv)
 
-  REAL(KIND=JPRB), INTENT(IN) :: zdd, zff
-  REAL(KIND=JPRB), INTENT(OUT) :: zuu, zvv
+  REAL(KIND=JPRD), INTENT(IN) :: zdd, zff
+  REAL(KIND=JPRD), INTENT(OUT) :: zuu, zvv
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('UVCOM',0,ZHOOK_HANDLE)
@@ -521,16 +521,16 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
   INTEGER(KIND=JPIM), INTENT(IN) :: klw, i_elev, nb_elev
   INTEGER(KIND=JPIB), INTENT(IN) :: kbw
   INTEGER(KIND=JPIM), INTENT(IN) :: NLIN, NCOL
-  REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
-  REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
+  REAL(KIND=JPRD), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
+  REAL(KIND=JPRD), INTENT(INOUT) :: ztwag(kbw,klw)
   CHARACTER(len=4), INTENT(IN)   :: cvar
 
-  REAL(KIND=JPRB), PARAMETER     :: ZVRMAX     = 60.
+  REAL(KIND=JPRD), PARAMETER     :: ZVRMAX     = 60.
   INTEGER(KIND=JPIM), PARAMETER  :: DX         = 2
   INTEGER(KIND=JPIM), PARAMETER  :: DY         = 2
   INTEGER(KIND=JPIM), PARAMETER  :: COEFMEDIAN = 50
-  REAL(KIND=JPRB), ALLOCATABLE   :: PTAB_FILTRE(:,:)
-  REAL(KIND=JPRB), ALLOCATABLE   :: PTAB_LOC(:), PSORT_TAB_LOC(:)
+  REAL(KIND=JPRD), ALLOCATABLE   :: PTAB_FILTRE(:,:)
+  REAL(KIND=JPRD), ALLOCATABLE   :: PTAB_LOC(:), PSORT_TAB_LOC(:)
   REAL(KIND=JPRB)                :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM),ALLOCATABLE :: NBWAG(:,:)
   INTEGER(KIND=JPIM)             :: NELT, II, JJ, KI, KJ, KK, IMIN, IMAX, JMIN, JMAX
@@ -677,8 +677,8 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   INTEGER(KIND=JPIM), INTENT(IN) :: klw,i_elev,nb_elev
   INTEGER(KIND=JPIB), INTENT(IN) :: kbw
   INTEGER(KIND=JPIM), INTENT(IN) :: NLIN,NCOL
-  REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
-  REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
+  REAL(KIND=JPRD), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
+  REAL(KIND=JPRD), INTENT(INOUT) :: ztwag(kbw,klw)
   INTEGER(KIND=JPIM)   :: DX, DY
   CHARACTER(len=4), INTENT(IN)   :: cvar
   LOGICAL :: filter        ! .TRUE. analyse des elevations  --> MEAN_VAL=5
@@ -686,8 +686,8 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   LOGICAL   :: EMPTY       ! .FALSE. = doppler radar ---> wind available
 
   INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=5
-  REAL(KIND=JPRB)   ,ALLOCATABLE  :: PTAB(:,:)
-  REAL(KIND=JPRB) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
+  REAL(KIND=JPRD)   ,ALLOCATABLE  :: PTAB(:,:)
+  REAL(KIND=JPRD) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM),ALLOCATABLE   :: NBWAG(:,:)
   INTEGER(KIND=JPIM) ::  II,JJ,KI,KJ,KK

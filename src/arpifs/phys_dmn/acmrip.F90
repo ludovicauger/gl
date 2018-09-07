@@ -286,6 +286,11 @@ REAL(KIND=JPRB) :: ZN2S_CP,ZTKE_LAM5T,Z2AZ0,Z2THIRD
 REAL(KIND=JPRB) :: ZDRRI,ZDPRI,ZEFB_UP
 REAL(KIND=JPRB) :: ZCN, ZCN_D,ZN2DM,ZN2DMDC,ZAUX,ZFQ,ZFQ1,ZFQ2
 REAL(KIND=JPRB) :: ZEPS4,ZEPS8,ZSIG,ZSIG1,ZSIG2
+#ifdef PARKIND1_SINGLE
+REAL(KIND=JPRB),PARAMETER :: ZBIG = 1.0E+35_JPRB
+#else
+REAL(KIND=JPRB),PARAMETER :: ZBIG = 1.0E+99_JPRB
+#endif
 
 #include "acscctr.intfb.h"
 #include "fcttrm.func.h"
@@ -594,7 +599,7 @@ IF (ITTYPE == 5) THEN
       ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
       ZS_CDIS=ZS_CQ**2+ZS_CP
 
-      ZS_ZSOL = +1.E+99_JPRB
+      ZS_ZSOL = +ZBIG
       IF (ZS_CDIS < 0.0_JPRB) THEN
         !         three real solutions!
         !         Confine the argument of ACOS to the interval [-1;1]!
@@ -654,7 +659,7 @@ IF (ITTYPE == 5) THEN
     ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
     ZS_CDIS=ZS_CQ**2+ZS_CP
 
-    ZS_ZSOL = +1.E+99_JPRB
+    ZS_ZSOL = +ZBIG
 
     IF (ZS_CDIS < 0.0_JPRB) THEN
     !         three real solutions!
@@ -1328,7 +1333,7 @@ IF(ITTYPE == 4) THEN
           ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
           ZS_CDIS=ZS_CQ**2+ZS_CP
 
-          ZS_ZSOL = -1.E+99_JPRB
+          ZS_ZSOL = -ZBIG
           IF (ZS_CDIS < 0.0_JPRB) THEN
             !         three real solutions!
             !         Confine the argument of ACOS to the interval [-1;1]!
@@ -1478,7 +1483,7 @@ IF(ITTYPE == 4) THEN
           ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
           ZS_CDIS=ZS_CQ**2+ZS_CP
 
-          ZS_ZSOL = -1.E+99_JPRB
+          ZS_ZSOL = -ZBIG
           IF (ZS_CDIS < 0.0_JPRB) THEN
             !         three real solutions!
             !         Confine the argument of ACOS to the interval [-1;1]!
@@ -1597,7 +1602,7 @@ IF(ITTYPE == 5) THEN
           ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
           ZS_CDIS=ZS_CQ**2+ZS_CP
 
-          ZS_ZSOL = +1.E+99_JPRB
+          ZS_ZSOL = +ZBIG
           IF (ZS_CDIS < 0.0_JPRB) THEN
             !         three real solutions!
             !         Confine the argument of ACOS to the interval [-1;1]!
@@ -1669,7 +1674,7 @@ IF(ITTYPE == 5) THEN
           ZS_CQ=-0.5_JPRB*(2.0_JPRB*ZS_CW**3-(ZS_AA2*ZS_CW-ZS_AA1)/ZS_AA4)
           ZS_CDIS=ZS_CQ**2+ZS_CP
 
-          ZS_ZSOL = +1.E+99_JPRB
+          ZS_ZSOL = +ZBIG
           IF (ZS_CDIS < 0.0_JPRB) THEN
             !         three real solutions!
             !         Confine the argument of ACOS to the interval [-1;1]!

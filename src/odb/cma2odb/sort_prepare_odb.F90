@@ -1,6 +1,6 @@
 SUBROUTINE sort_prepare_odb(log_io, LDtransform)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !== This routine assumes that ROBHDR & ROBSU (formerly mobhdr) are present
@@ -32,7 +32,7 @@ INTEGER(KIND=JPIM) :: i_reftime, init_ref_time, itmp1, itmp2
 REAL(KIND=JPRB)    :: rlat, rlon
 
 !**   From radians to degrees & degrees to radians
-REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD, ZARG
+REAL(KIND=JPRD) :: RAD2DEG, DEG2RAD, ZARG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 DEG2RAD(ZARG) = RADIANS * ZARG
 RAD2DEG(ZARG) = RDEGREE * ZARG

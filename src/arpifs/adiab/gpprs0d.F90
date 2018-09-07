@@ -107,7 +107,12 @@ ZREFL(:,:)=0._JPRB
 ! Threshold value
 IF (JPRB == JPRD) THEN
   ! Maintaining consistency with previous double prec. results
+#ifdef PARKIND1_SINGLE
+  ! avoid gfortran complaining, should never reach here
+  ZTRESH=1.0E37_JPRB
+#else
   ZTRESH=1.0E120_JPRB
+#endif
 ELSE
   ! General case
   ZTRESH=10._JPRB**(MAXEXPONENT(ZTRESH)/10)

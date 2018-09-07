@@ -207,7 +207,11 @@ ASSOCIATE(VKARMN=>YRPHY0%VKARMN, C3TKEFREE=>YRPHY0%C3TKEFREE, &
 
 ZCPVMD=RCPV-RCPD
 
+#ifdef PARKIND1_SINGLE
+ZEPS1=1.E-35_JPRB             ! protection against division by zero
+#else
 ZEPS1=1.E-80_JPRB             ! protection against division by zero
+#endif
 ZEPS2=SQRT(EPSILON(1._JPRB))  ! protection of LOG(1 + X)
 ZSECU=400._JPRB               ! maximum argument of EXP() function
 

@@ -31,7 +31,7 @@ SUBROUTINE GRID_NEAREST(YDGEOMETRY, LDTRANSFORM)
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-  USE PARKIND1 , ONLY : JPIM, JPRB
+  USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
   USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
   USE YOMDB
   USE YOMOBS
@@ -77,10 +77,10 @@ TYPE(GEOMETRY), INTENT(IN)     :: YDGEOMETRY
   LOGICAL                         :: LL_FOUND, LTOP, LBOT
   INTEGER(KIND=JPIM)              :: INFO(0)
   INTEGER(KIND=JPIM)              :: IRET
-  REAL(KIND=JPRB)                 :: ZARG
+  REAL(KIND=JPRD)                 :: ZARG
   
   !**   From radians to degrees & degrees to radians
-  REAL(KIND=JPRB) :: RAD2DEG, DEG2RAD
+  REAL(KIND=JPRD) :: RAD2DEG, DEG2RAD
 
   DEG2RAD(ZARG) = RADIANS * ZARG
   RAD2DEG(ZARG) = RDEGREE * ZARG

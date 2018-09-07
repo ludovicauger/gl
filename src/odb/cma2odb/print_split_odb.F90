@@ -4,7 +4,7 @@ SUBROUTINE print_split_odb(log_io,&
  & split_box, number_of_obs_per_box,&
  & box_weight) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,ONE_MILLION
@@ -37,7 +37,7 @@ character :: ch_i*4, ch_j*4, ch_w*11
 character :: ch_box_nobs*7, ch_timeslot*11
 INTEGER(KIND=JPIM) :: page, page_offset, last_page
 CHARACTER (LEN = 80) ::  headers(2 + vnprocA*vnprocB)
-REAL(KIND=JPRB) :: latswap, arg
+REAL(KIND=JPRD) :: latswap, arg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 latswap(arg) = 180._JPRB*one_million - arg
 
@@ -165,7 +165,7 @@ do page=1,2+vnprocA*vnprocB
     do j=1,number_of_obs
       write(ch_w,'(i11)') int(obs(j,jp_key_obstype))
       write(ps_iounit,9002,advance='no')&
-       & latswap(obs(j,jp_key_lat)), &
+       & latswap(real(obs(j,jp_key_lat),jprd)), &
        & obs(j,jp_key_lon),&
        & trim(adjustl(ch_w)) 
       if (mod(j,4) == 0.or. j == number_of_obs) write(ps_iounit,*)

@@ -1,6 +1,6 @@
 ! Routines from https://github.com/gayfulin/SPG packaged into a single (f90) file
 ! Quick and dirty, if ever phased to the common reference it should be done
-!  differently, poosibly put under utilities/spg with original file structure
+!  differently, possibly put under utilities/spg with original file structure
 ! Ole Vignes, 09.11.2017
 !
 !--------------------------------------------------------------------------------
@@ -1313,7 +1313,7 @@ SUBROUTINE MDNRIS (P,Y,IER)
 !C                                  SPECIFICATIONS FOR LOCAL VARIABLES
   REAL               EPS,G0,G1,G2,G3,H0,H1,H2,A,W,WI,SN,SD
   REAL               SIGMA,SQRT2,X,XINF
-  DATA               XINF/0.7237E+76/
+  DATA               XINF/0.7237E+36/
   DATA               SQRT2/1.414214/
   DATA               EPS/0.9537E-06/
   DATA               G0/.1851159E-3/,G1/-.2028152E-2/
@@ -1407,7 +1407,7 @@ SUBROUTINE MERFI (P,Y,IER)
       DATA               G2/-.1498384/,G3/.1078639E-1/
       DATA               H0/.9952975E-1/,H1/.5211733/
       DATA               H2/-.6888301E-1/
-      DATA               RINFM/0.7237E+76/
+      DATA               RINFM/0.7237E+36/
 !C                                  FIRST EXECUTABLE STATEMENT
       IER = 0
       X = P
