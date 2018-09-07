@@ -1,25 +1,25 @@
-ARCH=krypton
+ARCH=allvis
 
 # CPP
 MACHINECPP :=
-CPP        := /lib/cpp -E -traditional
+CPP        := cpp
 
 # C
-CC      := gcc 
+CC      := icc
 CCFLAGS := -O2 -g  $(MACHINECPP) 
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -traceback -g
+FCFLAGS := -O0 -traceback -g
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod
 
 # Link
+ODBLIBS_EXTRA := -Nmpi -lmpi -Nmkl -lmkl_lapack95_lp64 -openmp -openmp-threadprivate compat -L$(NETCDF_DIR)/lib -lnetcdf
 LD          := $(FC)
 LDFLAGS     := -O2 -traceback -g 
-#-Bstatic -static
 
 # AR
 AR      := ar
@@ -29,9 +29,3 @@ RM      := rm -f
 MKDIR   := mkdir
 RMDIR   := rmdir
 
-# Flags
-FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
-CPPFLAGS := -I$(ROOTDIR)/inc
-
-# depf90mod.x search extensions ( -f is default )
-MODEXTS=-E F90 -E F -E f90 -E -f 

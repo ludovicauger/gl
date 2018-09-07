@@ -49,10 +49,12 @@ clean_obsmon:
 	cd $(ROOTDIR)/src && $(MAKE) ARCH=$(ARCH) clean
 
 clean: $(CLEAN_SQLITE3) clean_fsqlite3 clean_obsmon
+	-$(RM) -f $(ROOTDIR)/src/dummies.c
+	-$(RM) -f $(ROOTDIR)/src/obsmon
 	-$(RM) -rf $(ROOTDIR)/bin
 
 sqlite3_configure:
-	cd $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/ && ./configure --prefix=$(ROOTDIR)/sqlite3/sqlite-autoconf-3080002/ $(SQLITE3_CONF_ARG)
+	cd $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/ && aclocal && libtoolize --force && autoreconf && ./configure --prefix=$(ROOTDIR)/sqlite3/sqlite-autoconf-3080002/ $(SQLITE3_CONF_ARG)
 
 sqlite3_bin: bindir $(SQLITE3_CONFIGURE)
 	cd $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/ && $(MAKE) install 
