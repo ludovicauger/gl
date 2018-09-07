@@ -1,0 +1,23 @@
+
+# Instructions to set up and monitor a MEPS run on elvis.nsc.liu.se
+
+svn co https://svn.hirlam.org/branches/harmonie-43h1.pre-alpha.1/util/obsmon obsmon
+cd obsmon
+make ARCH=allvis MAKEUP=yes ODBLIBS_PATH=/nobackup/prod1/cooper/harmonie/MEPS_prod/lib/src/ ODB_GLUE=/nobackup/prod1/cooper/harmonie/MEPS_prod/lib/src/odb/scripts/
+
+YYYY=2018
+MM=09
+DD=06
+HH=12
+
+export BINDIR=$PWD/bin
+export FCINT=03
+export WRK=/nobackup/prod1/cooper/harmonie/MEPS_prod/${YYYY}${MM}${DD}_${HH}/mbr000/
+
+# Monitor channel 38 after screening for IASI om METOP-II (srun starts a batch job)
+srun scr/obsmon_stat_run ${YYYY}${MM}${DD}${HH} ${YYYY}${MM}${DD}${HH} ECMA iasi odbvar "work" "IASI" "satelites=4" "IASI_METOP2" "38"
+
+# Results are found in
+ls -l ECMA/work/${YYYY}${MM}${DD}${HH}
+
+# The data should be created for all observation types and fetched and gathered to one big SQLite database
