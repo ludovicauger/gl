@@ -21,6 +21,11 @@ gl_with_msg() {
     local mbr=
     [ $ENSMBR -ge 0 ] && mbr=_mbr$ENSMBR
     local base=`basename $grb`
+    if [ -s ${nl}_pp ] ; then
+      cat $nl | grep -v '/' > foo
+      cat ${nl}_pp | grep -v '&' >> foo
+      mv foo $nl
+    fi
     cat $nl
     echo "$MPPGL $BINARY -p $fa -o $grb -s -n $nl"
     $MPPGL $BINARY -p $fa -o $grb -s -n $nl || return 1
@@ -28,9 +33,11 @@ gl_with_msg() {
 }
 
 Create_warning() {
+  if [ $IO_SERVER = "yes" ] ; then
     echo " Missing $1 in Makegrib_grib_api"
     echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
     echo " Missing $1 in Makegrib_grib_api" >> $HM_DATA/severe_warnings.txt
+  fi
 }
 
 # Input arguments
@@ -566,7 +573,7 @@ if [ $GTYPE = "ana" -a $MG -eq 0 ] ; then
 elif [ $GTYPE = "his" ] ; then
   A=ICMSH${CNMEXP}+$FFFF           # Atmospheric file
   G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
-  N=namelist_makegrib${MG}
+  N=namelist_makegrib${MG}_his
   TOC_FILE=$WRK/Makegrib_${FFFF}_his
   if [ -s $TOC_FILE ] ; then 
     Build_new_namelist $TOC_FILE $N $ARCHIVE/$G || exit 
