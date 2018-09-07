@@ -40,7 +40,7 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
  CALL clear_interpol
  CALL setup_interpol(geo,geo)
 
- MASK = .FALSE.
+ mask = .FALSE.
 
  DO k=1,SIZE(lakes)
 
@@ -85,7 +85,7 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
  n=0
  DO k=1,1
   DO j=1,geo%nlat
-   DO i=1,geo%nlat
+   DO i=1,geo%nlon
 
     IF ( mask(i,j) ) CYCLE
 
