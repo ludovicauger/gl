@@ -21,14 +21,53 @@ gl_with_msg() {
     local mbr=
     [ $ENSMBR -ge 0 ] && mbr=_mbr$ENSMBR
     local base=`basename $grb`
-    if [ -s ${nl}_pp ] ; then
-      cat $nl | grep -v '/' > foo
-      cat ${nl}_pp | grep -v '&' >> foo
+    cat $nl | grep -v '^/' > foo
+    [[ -s ${nl}_pp ]] && \
+      { cat ${nl}_pp | grep -v '&' | grep -v '^/' >> foo ; }
+    if [ $OUTPUT_FORMAT == GRIB2 -a $ENSMBR == $ENSCTL ] && [[ $GTYPE =~ his|fp ]] ; then
+
+      #
+      # Write output in both GRIB1 and GRIB2 for the control 
+      #
+
+      cat >> foo << EOF
+ output_format= 'MEMORY'
+/
+&naminterp
+ input_format = 'MEMORY',
+ output_format= 'GRIB1'
+ output_type  = 'NEW',
+ outfile      = '$grb',
+ outgeo%center=$centre
+ outgeo%process=$process
+/
+EOF
+
+      BG=$( basename $grb | sed "s/grib/grib2/" )
+      DG=$( dirname $grb )
+      G=$DG/$BG
+ 
+      cat >> foo << EOF
+&naminterp
+ input_format = 'MEMORY',
+ output_format= '$OUTPUT_FORMAT',
+ output_type  = 'NEW'
+ outfile      = '$G',
+ outgeo%center=$centre
+ outgeo%process=$process
+/
+EOF
+      sed -e "s/lclear_mem=.TRUE./lclear_mem=.FALSE./" foo > $nl
+    else
+      cat >> foo << EOF
+ outfile      = '$grb',
+/
+EOF
       mv foo $nl
     fi
     cat $nl
-    echo "$MPPGL $BINARY -p $fa -o $grb -s -n $nl"
-    $MPPGL $BINARY -p $fa -o $grb -s -n $nl || return 1
+    echo "$MPPGL $BINARY -p $fa -s -n $nl"
+    $MPPGL $BINARY -p $fa -s -n $nl || return 1
     return 0
 }
 
@@ -208,8 +247,10 @@ EOF
   # Upper air forecast
 cat > namelist_makegrib${MG}_his << EOF
 &naminterp
+ outgeo%center=$centre
+ outgeo%process=$process
  outkey%date=$DATE,
- outkey%time=${HH}0000,
+ outkey%time=${HH}00,
  outkey%endstep=$FF,
  outkey%member=$ENSMBR,
  outkey%nmember=$NUMMBR,
@@ -246,6 +287,8 @@ EOF
 for OF in 1 2 ; do
 cat > namelist_makegrib${MG}_an_$OF << EOF
 &naminterp
+ outgeo%center=$centre
+ outgeo%process=$process
  output_format = 'GRIB$OF',
  outkey%date=$DATE,
  outkey%time=${HH}00,
@@ -269,6 +312,8 @@ done
  # Namelist for surfex
 cat > namelist_makegrib${MG}_sfx_ana << EOF
 &naminterp
+ outgeo%center=$centre
+ outgeo%process=$process
  outkey%date=$DATE,
  outkey%time=${HH}00,
  outkey%endstep=$FF,
@@ -289,6 +334,8 @@ EOF
  fp)
 cat > namelist_makegrib${MG}_fp << EOF
 &naminterp
+ outgeo%center=$centre
+ outgeo%process=$process
  outkey%date=$DATE,
  outkey%time=${HH}00,
  outkey%endstep=$FF,
@@ -342,66 +389,6 @@ fi
  ;; 
 
 esac
-
-function rcr_gl {
-
- #
- # Write to output files
- # 1 Standard history file conversion
- # 2 RCR subset file, with the suffix _rcr
- # 
- # $1 = Input  file
- # $2 = Output file
- #
-
- if [ $RCR_POSTP = "yes" ] ; then
-
-cat > namelist_rcr << EOF
-&naminterp
- output_format='MEMORY'
-/
-EOF
-
-head -n -1 namelist_makegrib${MG} >> namelist_rcr
-cat >> namelist_rcr << EOF
- input_format='MEMORY'
- output_format='$OUTPUT_FORMAT'
- outfile='$2'
- typeofgp=$typeofgp,
- outgeo%center=$centre
- outgeo%process=$process
-/
-&naminterp
- input_format='MEMORY'
- output_format='$OUTPUT_FORMAT'
- outfile='${2}_rcr'
- outgeo%center=$centre
- outgeo%process=$process
- typeofgp=$typeofgp,
- pppkey%levtype   = 'heightAboveSea','heightAboveGround','heightAboveGround',
-                    'heightAboveGround','heightAboveGround','heightAboveGround',
- pppkey%shortname = 'pres','t','u','v','rh','tcc'
- pppkey%level     = 000,002,010,010,002,000,
- pppkey%tri       = 0,0,0,0,0,0
- lwrite_pponly =T,
- printlev=$PRINTLEV
-/
-EOF
-
-  $MPPGL $BINARY -p $1 -n namelist_rcr || exit
-
-else
-
-  #
-  # Standard conversion if rcr not requested. 
-  # Faster and less memory demanding
-  #
-
-  $MPPGL $BINARY -p $1 -o $2 -n namelist_makegrib${MG} || exit
-
-fi
-
-}
 
 function Build_new_namelist {
 
@@ -629,14 +616,10 @@ elif [ $GTYPE = "sfxf" ] ; then
     gl_with_msg $ARCHIVE/$S $ARCHIVE/$GSFX $N || exit
   fi
 
-# All other files assumed to be Fullpos post-processed files
 else
-  regfile="$WRK/registry_postpp_makegrib"
-  A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
-  G=fc${DTG}+${FG}grib_${GTYPE}    # Atmospheric GRIB file
-  gl_with_msg $ARCHIVE/$A $ARCHIVE/$G namelist_makegrib${MG}_fp || exit
+  echo "Why are we here?"
+  exit 1
 fi
-##rm -f namelist_makegrib${MG}
 
 echo "#Makegrib#${MG}#${GTYPE}#" >> $regfile
 
