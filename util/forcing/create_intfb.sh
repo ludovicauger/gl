@@ -28,7 +28,7 @@ for f in `ls -1 FORC/*`; do
 done
 
 if [ "$files" != "" ]; then
-  ./surfex_make_intfbl.pl $files
+  perl -I. ./surfex_make_intfbl.pl $files
 else
   echo "$files empty"
   exit 1
