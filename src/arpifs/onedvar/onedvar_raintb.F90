@@ -609,7 +609,8 @@ DO I_PROF = KSTART, KEND  ! loop over active profiles
 
     ! ESSL library: eigenvectors of a symmetric matrix 
     IOPT = 1
-    CALL DSPEV (IOPT, Z1D_B_PACKED, Z1D_B_EVAL, Z1D_B_EVEC, I1D_X, I1D_X, ZWORK, I_WORK)
+!RJ: symbol conflict between LAPACK and ESSL library, if LL_ESSL then recompile with -DDSPEV_ESSL=DSPEV
+    CALL DSPEV_ESSL (IOPT, Z1D_B_PACKED, Z1D_B_EVAL, Z1D_B_EVEC, I1D_X, I1D_X, ZWORK, I_WORK)
 
     DO IX = 1, I1D_X
       Z1D_B_EVAL (IX) = MAX (Z1D_B_EVAL (IX), 1.0E-12_JPRB)
