@@ -75,13 +75,13 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   REAL(KIND=jprb), DIMENSION(:,:),ALLOCATABLE :: ztent, ztwag
   REAL(KIND=jprb), DIMENSION(:),  ALLOCATABLE :: zazim, zdist
   INTEGER(KIND=jpim)                :: noelev, vt_dbz, vt_vr, vf_dbz, vf_vr
-  REAL(KIND=jprb)                   :: dist, cosDist
+!  REAL(KIND=jprb)                   :: dist, cosDist
   REAL(KIND=jprb)                   :: reflmaxdist, radvmaxdist, maxrefl, radvmaxelev
   REAL(KIND=jprb)                   :: gain_dbz, offset_dbz, gain_vr, offset_vr, gain_qc, offset_qc
   character(len=16)                 :: elevname, elevnamehow, elevnamewhat, elevnamewhere
   character(len=25)                 :: groupname, groupnamehow, groupnamewhat, groupnamewhere
   character(len=10)                 :: quantity
-  character(len=100)                :: qualityargs
+!  character(len=100)                :: qualityargs
   character(len=8)                  :: scandate,startdatetmp,stopdatetmp
   character(len=6)                  :: scantime,starttimetmp,stoptimetmp
   integer(KIND=jpim)                :: wmoid
@@ -92,7 +92,7 @@ SUBROUTINE  bator_lhdf5_radar(filename,kobs,kw,kfic)
   integer(KIND=jpim)                :: obsdate, obstime, elevation_date, elevation_time
   integer(KIND=jpim)                :: startyear,startmonth,startday,starthour,startminute,startsecond
   integer(KIND=jpim)                :: stopyear,stopmonth,stopday,stophour,stopminute,stopsecond
-  real(KIND=jprb)                   :: xscale, xscale1, ystart
+  real(KIND=jprb)                   :: xscale, ystart  !, xscale1
   real(KIND=jprb)                   :: nodata_dbz, undetect_dbz, nodata_vr, undetect_vr
   integer(KIND=jpim),allocatable    :: bufferarray_dbz(:), bufferarray_vr(:), bufferarray_qc(:)
   integer(KIND=jpim),allocatable    :: tmpdata(:,:)
@@ -1094,8 +1094,8 @@ subroutine read_hdf5_attribute_real(filename,groupname,attrname,dim,datafield)
 
   INTEGER(HID_T) :: file_id   ! File identifier 
   INTEGER(HID_T) :: group_id  ! Group identifier
-  INTEGER(HID_T) :: dset_id   ! Dataset identifier  
-  INTEGER(HID_T) :: dspace_id ! Dataspace identifier 
+!  INTEGER(HID_T) :: dset_id   ! Dataset identifier
+!  INTEGER(HID_T) :: dspace_id ! Dataspace identifier
   INTEGER(HID_T) :: attr_id   ! Attribute identifier 
   INTEGER(HID_T) :: type_id   ! Datatype identifier 
   INTEGER(HSIZE_T), DIMENSION(dim) :: ddims    ! Data dimension sizes 
@@ -1145,8 +1145,8 @@ subroutine read_hdf5_attribute_int(filename,groupname,attrname,dim,datafield)
 
   INTEGER(HID_T) :: file_id   ! File identifier 
   INTEGER(HID_T) :: group_id  ! Group identifier
-  INTEGER(HID_T) :: dset_id   ! Dataset identifier  
-  INTEGER(HID_T) :: dspace_id ! Dataspace identifier 
+!  INTEGER(HID_T) :: dset_id   ! Dataset identifier
+!  INTEGER(HID_T) :: dspace_id ! Dataspace identifier
   INTEGER(HID_T) :: attr_id   ! Attribute identifier 
   INTEGER(HID_T) :: type_id   ! Datatype identifier 
   INTEGER(HSIZE_T), DIMENSION(dim) :: ddims    ! Data dimension sizes
@@ -1191,7 +1191,7 @@ subroutine read_hdf5_attribute_str(filename,groupname,attrname,dim,datafield)
 
   INTEGER(HID_T) :: file_id   ! File identifier 
   INTEGER(HID_T) :: group_id  ! Group identifier
-  INTEGER(HID_T) :: dset_id   ! Dataset identifier  
+!  INTEGER(HID_T) :: dset_id   ! Dataset identifier
   INTEGER(HID_T) :: aspace_id ! Attribute space identifier 
   INTEGER(HID_T) :: attr_id   ! Attribute identifier 
   INTEGER(HID_T) :: type_id   ! Datatype identifier 
@@ -1234,14 +1234,14 @@ subroutine read_hdf5_elevationinfo(filename,groupname,sets,qualitysets)
   INTEGER(HID_T) :: file_id   ! File identifier 
   INTEGER(HID_T) :: group_id  ! Group identifier
 
-  INTEGER(HID_T) :: storage_type             ! Type of storage for links in group:
-  INTEGER(HID_T) :: nlinks                   ! Number of links in group
-  INTEGER(HID_T) :: max_corder               ! Current maximum creation order value for group
+!  INTEGER(KIND=jpim) :: storage_type             ! Type of storage for links in group:
+!  INTEGER(KIND=jpim) :: nlinks                   ! Number of links in group
+!  INTEGER(KIND=jpim) :: max_corder               ! Current maximum creation order value for group
 
   character(len=20) :: objname
   character(len=4)  :: namecheck
-  integer(HID_T)    :: nmembers,idx, obj_type
-  integer(HID_T)    :: sets, qualitysets, datano, qualityno
+  integer(KIND=jpim) :: nmembers,idx, obj_type
+  integer(KIND=jpim) :: sets, qualitysets  !, datano, qualityno
 
 
   ! Initialize FORTRAN predefined datatypes 
