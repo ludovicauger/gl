@@ -249,7 +249,7 @@ sub print_includes {
     my $self = shift;
     my($file, $ref);
 
-    foreach $file (keys %{$self->{'includes'}}) {
+    foreach $file (sort keys %{$self->{'includes'}}) {
 	next if (defined($prtdep{$file})); # stop potential infinite recursion
 	$ref = $inc_files{$file};
 	print " " . $ref->{'filepath'};
@@ -264,11 +264,11 @@ sub inc_mods {
     my($file, $ref, $mod, @sub_list);
     my @list = ();
 
-    foreach $mod (keys %{$self->{'uses'}}) {
+    foreach $mod (sort keys %{$self->{'uses'}}) {
 	push(@list, $mod);
     }
 
-    foreach $file (keys %{$self->{'includes'}}) {
+    foreach $file (sort keys %{$self->{'includes'}}) {
 	$ref = $inc_files{$file};
 	@sub_list = $ref->inc_mods();
 	@list = (@list, @sub_list);
@@ -298,7 +298,7 @@ sub find_mods {
     }
     
 # now find the filename that contains the module information
-    foreach $modname (keys %{$self->{'uses'}}) {
+    foreach $modname (sort keys %{$self->{'uses'}}) {
 	if ($main::cray || $main::parasoft) {
 	    if ($file = $main::mod_files{$modname}) {
                 $base = &main::basename($file, @main::suffixes);
@@ -350,14 +350,14 @@ sub print {
 	$target = $base . ".o";
 	@module_files = $self->find_mods();
 	print "$target:";
-	foreach $file (@module_files) {
+	foreach $file (sort @module_files) {
 	    print " " . $file;
 	}
 	print "\n";
 # extra Cray / Parasoft stuff
         if ($main::cray || $main::parasoft) {
 	    print $compile_string;
-	    foreach $file (@module_files) {
+	    foreach $file (sort @module_files) {
 		print $flag . $file;
 	    }
 	    print " " . $source . "\n";
@@ -432,7 +432,7 @@ $mystring = '# DO NOT DELETE THIS LINE - used by make depend';
 
 
 # Search for the includes in all the files
-foreach $file (@ARGV) {
+foreach $file (sort @ARGV) {
 #    warn "file = $file\n";
     $sources{$file} = new source_file($file, $file);
     $sources{$file}->find_includes();
