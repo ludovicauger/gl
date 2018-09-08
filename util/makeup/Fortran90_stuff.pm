@@ -712,6 +712,10 @@ CRACK:    {
           $content='END INTERFACE';
           $in_interface=0;
         }
+#RJ: catch FINAL stuff
+        elsif(/^FINAL\b\s*::/) {
+          $content='OOFINAL';
+        }
 #RJ: some more CLASS nonsense
         elsif(/^TYPE IS\b/i) {
           $content='type_check';
