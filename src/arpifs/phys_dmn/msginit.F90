@@ -85,7 +85,7 @@ write(6,*) 'magnus andringen tog'
       ENDDO
 !
       RETURN
-      END
+      END SUBROUTINE
       
       SUBROUTINE ESSS(X,RVS)
 
@@ -115,4 +115,4 @@ write(6,*) 'magnus andringen tog'
         RVS=A*EXP(-B/( X+RTT  ) )
       ENDIF
       RETURN
-      END
+      END SUBROUTINE
