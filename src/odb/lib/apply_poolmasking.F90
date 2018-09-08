@@ -65,7 +65,7 @@ INTEGER(KIND=JPIM), external :: get_max_threads, get_thread_id
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',0,ZHOOK_HANDLE)
-if (khandle < 0 .OR. khandle > maxhandle .AND. LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
+if ((khandle < 0 .OR. khandle > maxhandle) .AND. LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
 if (khandle < 0 .OR. khandle > maxhandle) return ! Security
 
 it = get_thread_id()
@@ -133,7 +133,7 @@ if (kversion < 0) then
   return
 endif
 
-if (kversion < min_version .or. kversion > max_version .AND. LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
+if ((kversion < min_version .or. kversion > max_version) .AND. LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
 if (kversion < min_version .or. kversion > max_version) return
 
 !-- Check if we can re-use anything from the most recent call(s) ?
