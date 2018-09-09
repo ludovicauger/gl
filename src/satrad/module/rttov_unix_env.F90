@@ -168,7 +168,7 @@ integer :: vlx(8)
 end subroutine
 
 subroutine rttov_cpu_time( t )
-  intent(out) :: t
+  real, intent(out) :: t
   call cpu_time( t )
 end subroutine
 
