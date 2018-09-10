@@ -37,13 +37,13 @@ USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMLUN       , ONLY : NULOUT
 USE YOMMP0       , ONLY : NPROC, MYPROC
+USE YOMCT0       , ONLY : LECMWF
 USE YOMTAG       , ONLY : MTAGFCE
 USE YOMJG        , ONLY : TYPE_JB_STRUCT
 USE YOM_GRIB_CODES      , ONLY : NGRBT, NGRBLNSP
 USE MPL_MODULE   , ONLY : MPL_BROADCAST
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET,&
  &                        CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, CLOSE_IOREQUEST
-! Parameters for volcano SO2 JB
 USE YOMVAR       , ONLY : LBACKGERENORM
 !     -----------------------------------------------------------------------------
 
@@ -569,13 +569,29 @@ DO JLEV=1,KLEVS
   PCOR(JLEV,0:NSMAX) = ZSPEC(JLEV,0:NSMAX)/ZVAR
 ENDDO
 
-!--- NB: the variance is calculated by summing over the entire spectrum,
-!--- not just up to the truncation limit. This ensures that mean gridpoint standard
-!--- deviations of background error are the same for all model resolutions
+! NB: according to the incremental approach, the total variance is
+! computed (as in the correlation normalisation just above)
+! over the spectrum up to NSMAX (increment truncation).
+! This ensures that the total (resolved) variance is computed consistently 
+! from contributions associated to spatial scales resolved by the minimisation.
+!
+! (Note also that this matters only if the minimisation has a resolution lower
+! than the wavelet file resolution, which is not the standard approach e.g. at MF.)
+!
+!--- Another previous possible approach has been temporarily kept for LECMWF=T : 
+!--- the variance is calculated by summing over the entire spectrum,
+!--- not just up to the truncation limit. This implies that mean gridpoint standard
+!--- deviations of background error are the same for all increment resolutions.
 
-DO JLEV=1,KLEVS
-  PSTDEV(JLEV) = SQRT(SUM(ZSPEC(JLEV,0:INMAX)))
-ENDDO
+IF (.NOT.LECMWF) THEN
+  DO JLEV=1,KLEVS
+    PSTDEV(JLEV) = SQRT(SUM(ZSPEC(JLEV,0:NSMAX)))
+  ENDDO
+ELSE
+  DO JLEV=1,KLEVS
+    PSTDEV(JLEV) = SQRT(SUM(ZSPEC(JLEV,0:INMAX)))
+  ENDDO
+ENDIF
 
 DEALLOCATE (ZSPEC)
 

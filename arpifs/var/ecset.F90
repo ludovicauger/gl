@@ -660,7 +660,9 @@ IF(.NOT.ASSOCIATED(KMAPOMM) .OR. .NOT.ASSOCIATED(PZENITH)) THEN
   
   DEALLOCATE(ISORTSEQNO)
 ELSE
-  CALL ABOR1('ECSET AJGDB: no worries, but this is not how things are supposed to work!')
+!  The abort below has to be commented/avoided e.g. in MF EDA (AEARP)
+!  (according to previous tests in cy43)
+!  CALL ABOR1('ECSET AJGDB: no worries, but this is not how things are supposed to work!')
 ENDIF
 
 IF(ALLOCATED(ROBSU%DATA))   IRET = YDODB%PUT(ROBSU)
