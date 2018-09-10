@@ -249,8 +249,16 @@ PROGRAM domain_prop
       ! Make sure we have enough points outside 
       scale = 5._jprb *0.1_jprb * geo%dlon / 11000._jprb
 
-      rotgeo%west  = rotgeo%west  + scale * SIGN(1._jprb,rotgeo%west)
-      rotgeo%south = rotgeo%south + scale * SIGN(1._jprb,rotgeo%south)
+      IF ( rotgeo%west > 0._jprb ) THEN
+        rotgeo%west  = rotgeo%west  - scale * SIGN(1._jprb,rotgeo%west)
+      ELSE
+        rotgeo%west  = rotgeo%west  + scale * SIGN(1._jprb,rotgeo%west)
+      ENDIF
+      IF ( rotgeo%west > 0._jprb ) THEN
+        rotgeo%south = rotgeo%south - scale * SIGN(1._jprb,rotgeo%south)
+      ELSE
+        rotgeo%south = rotgeo%south + scale * SIGN(1._jprb,rotgeo%south)
+      ENDIF
       rotgeo%east  = rotgeo%east  + scale * SIGN(1._jprb,rotgeo%east)
       rotgeo%north = rotgeo%north + scale * SIGN(1._jprb,rotgeo%north)
 
