@@ -1,15 +1,15 @@
-ARCH=centos6.gfortran.openmpi
+ARCH=centos7.gfortran.openmpi
 
 # CPP
 MACHINECPP :=
 CPP        := /lib/cpp -E -traditional
 
 # C
-CC      := gcc 
+CC      := mpicc
 CCFLAGS := -O3 -g  $(MACHINECPP) 
 
 # Fortran
-FC := gfortran
+FC := mpif90
 MYFCFLAGS := -O3 -fbacktrace -g -Wall
 
 # Modules
@@ -17,7 +17,7 @@ MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod
 
 ODB_MONITOR   := -DODB_MONITOR
-ODBLIBS_EXTRA := -lpthread
+ODBLIBS_EXTRA := -lpthread -lnetcdff -lnetcdf
 
 # Link
 LD          := $(FC)
