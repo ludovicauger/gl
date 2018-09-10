@@ -4,7 +4,7 @@ USE PARKIND1, ONLY     : JPIM, JPRD, JPIB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CRIS, &
                        & TS_AMSUB, TS_HIRS, TS_AIRS, TS_ATMS, TS_SEVIRI, SATOBSSEL,HRADARSEL, &
-                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, nmxsat, &
+                       & SATOBSSID, SATOBSSURF, SATOBSSENS, SATOBSWIND, nmxsat, TS_MWRI,&
                        & TS_GMI, NSeviri,NSevSel, HODIM, HMTVZA,HMTVZASEL,&
                        & inbobs, zdataloc, inbpool, nciotp, zsampl_radar, &
                        & abor1, NetConfig, INbTypeNetcdf, hdfconfig, INbTypeHdf5,&
@@ -446,7 +446,7 @@ SUBROUTINE bator_initloc
   TempSondSplit   = .FALSE.! true = on coupe le radiosondage/timeslot, false = profil simple
                            ! si TempSondOrTraj = false, n'a aucun effet.
   ElimTemp0       = .TRUE. ! suppression des TEMP sans delta lat/lon/time si .TRUE.
-  ElimPilot0      = .TRUE. ! suppression des PILOT sans delat lat/lon/time si .TRUE.
+  ElimPilot0      = .TRUE. ! suppression des PILOT sans delta lat/lon/time si .TRUE.
   NFREQVERT_TPHR  = 100
   NbMinLevelHr    = 200    ! nombre minimum de niveaux pour un temp HR
 
@@ -479,6 +479,8 @@ SUBROUTINE bator_initloc
     TS_SEVIRI(xx)%t_satsens = SATOBSSENS(-9,.TRUE.)
     TS_GMI(xx)%t_select     = SATOBSSEL(1,0,-9,-9,.FALSE.,9,-9,.TRUE.)
     TS_GMI(xx)%t_satsens    = SATOBSSENS(-9,.TRUE.)
+    TS_MWRI(xx)%t_select    = SATOBSSEL(1,0,-9,-9,.FALSE.,10,-9,.TRUE.)
+    TS_MWRI(xx)%t_satsens   = SATOBSSENS(-9,.TRUE.)
   ENDDO
 
   TS_GEOWIND(:)%t_select%QiTemplate(254) = 3
@@ -907,6 +909,10 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   =  5
         kilsup = 10
         kilw   =  7
+      CASE('mwri')
+        knbw   = TS_MWRI(-1)%t_select%nbchannels
+        kilsup = 10
+        kilw   =  7
       CASE ('atms')
         knbw   =  TS_ATMS(-1)%t_select%nbchannels
         kilsup =  10
@@ -939,7 +945,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
       CASE ('gpsro') ! Allow for a maximum of 'NbGpsroMaxLevels' levels per profile.
         knbw   =   1
         kilw   =   9
-        kilsup =   5
+        kilsup =   6
         kcoobs =   NbGpsroMaxLevels
       CASE ('ssmi')
         knbw   =  7
@@ -993,6 +999,9 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = 0
       CASE ('amdaromm') ! OK
         knbw = 4
+        kilsup = 0
+      CASE ('modes') 
+        knbw = 1
         kilsup = 0
       CASE ('airep') ! OK
         knbw = 3

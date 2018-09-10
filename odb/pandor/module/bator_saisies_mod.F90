@@ -64,7 +64,7 @@ SUBROUTINE bator_saisieloco
     itypspe = MOD( INT(ZENT(jobs,NCIOCH))/1000 , 1000 )
     idivers = INT(ZENT(jobs,NCIOCH))/1000000
 
-    IF (icodmes==NDWLPCD) THEN !LIDAR AEOLUS
+    IF (icodmes==NDWLPCD) THEN ! LIDAR AEOLUS
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,3) = itypspe             ! code producteur
       ZDATALOC(jobs,4) = ZENTSUP(jobs,5)     ! retrtype
@@ -107,6 +107,7 @@ SUBROUTINE bator_saisieloco
     ELSEIF ( iotp == NLIMB .AND. icodmes == NGPSRO) THEN ! (gpsro)
       ZDATALOC(jobs,2) = icodmes
       ZDATALOC(jobs,4) = ZENTSUP(jobs,4)     ! gpsro QC flag
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,6)     ! sensor
     ELSE
       ZDATALOC(jobs,2) = icodmes ! because use of ZDATALOC(jobs,2) in ecritures
     ENDIF
@@ -130,7 +131,7 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 #include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,12), INTENT(OUT) :: KTNBDATA
-  INTEGER(KIND=JPIM),DIMENSION(JPXSATS,2)                      :: itnbsat
+  INTEGER(KIND=JPIM),DIMENSION(JPXSATS,2)                     :: itnbsat
   INTEGER(KIND=JPIM),DIMENSION(JPNOTP,12)                      :: itnbtot
   INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, jsat, j, iindic, ipool, jotp
   REAL(KIND=JPRD)    :: ZHOOK_HANDLE
@@ -292,12 +293,10 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
       IF (icodmes == NGPSRO) THEN ! (gpsro)
         KTNBDATA(ipool,NLIMB,2) = KTNBDATA(ipool,NLIMB,2) + 1
       ENDIF
-
 ! - 1.12 - traitement des NLIDAR AEOLUS
 !.............................................................
     ELSEIF (iotp == NLIDAR) THEN
-       KTNBDATA(ipool,NLIDAR,1) = KTNBDATA(ipool,NLIDAR,1) + 1
-
+      KTNBDATA(ipool,NLIDAR,1) = KTNBDATA(ipool,NLIDAR,1) + 1
     ELSE
       WRITE(BATOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
 
