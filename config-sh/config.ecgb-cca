@@ -231,3 +231,7 @@ fi
 
 # Reduce amount of useless zeros at end
 export EC_PROFILE_HEAP=0
+
+# SQLITE3
+BUILD_SQLITE3=yes
+unset BINSQLITE3 SQLITE3_LIB SQLITE3_INC

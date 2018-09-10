@@ -66,10 +66,10 @@ sqlite3_provided: ./$(ARCH)/bin
 	cp $(BINSQLITE3) $(ROOTDIR)/$(ARCH)/bin/.
 
 flibs: $(SQLITE3)
-	cd $(ROOTDIR)/sqlite3/flibs && $(MAKE) ARCH=$(ARCH) SQLITE3_INC=$(SQLITE3_INC) FC=$(FC) CC=$(CC)
+	cd $(ROOTDIR)/sqlite3/flibs && $(MAKE) ARCH=$(ARCH) SQLITE3_INC=$(SQLITE3_INC) FC="$(FC)" CC="$(CC)"
 
 obsmon: bindir flibs
-	cd $(ROOTDIR)/src && $(MAKE) ARCH=$(ARCH) ODBLIBS_PATH=$(ODBLIBS_PATH) ODB_GLUE=$(ODB_GLUE) SQLITE3_FINC=$(SQLITE3_FINC) SQLITE3_LIB=$(SQLITE3_LIB)
+	cd $(ROOTDIR)/src && $(MAKE) ARCH=$(ARCH) ODBLIBS_PATH=$(ODBLIBS_PATH) ODB_GLUE=$(ODB_GLUE) SQLITE3_FINC=$(SQLITE3_FINC) SQLITE3_LIB="$(SQLITE3_LIB)"
 	cp $(ROOTDIR)/src/obsmon $(ROOTDIR)/bin
 
 
