@@ -155,7 +155,7 @@ export SVN=svn
 
 
 # MAX PIDS for LISTENERS, etc.
-export LISTENER_MAXPIDS=${LISTENER_MAXPIDS:-1}
+export LISTENER_MAXPIDS=${LISTENER_MAXPIDS:-2}
 
 # DrHook stuff
 export DR_HOOK=${DR_HOOK-1}
@@ -173,18 +173,10 @@ export EC_PROFILE_HEAP=0
 # NEMO data path
 export NEMO_DATA_PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/NEMO_KRILL/@YYYY@/@MM@/
 
-# To help trap signals with SLURM
-export SCRIPT_RUNNER=BG_and_Wait
-
 # GRIB
 export generatingCentre=251
 export generatingProcess=41
 
 # SQLITE3
-export BUILD_SQLITE3=no
-export BINSQLITE3=/home/harmonie/auxlibs/sqlite3_trunk/bin/sqlite3
-export SQLITE3_LIB="-L$(ROOT)/../util/sqlite3/flibs/ -lfsqlite \
-              /home/harmonie/auxlibs/sqlite3_trunk/lib/libsqlite3.a \
-              -Wl,-rpath=/home/harmonie/auxlibs/sqlite3_trunk/lib/"
-export SQLITE3_INC="-I$(ROOT)/../util/sqlite3/flibs/"
-
+BUILD_SQLITE3=yes
+unset BINSQLITE3 SQLITE3_LIB SQLITE3_INC

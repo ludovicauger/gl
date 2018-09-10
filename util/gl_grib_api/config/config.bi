@@ -17,7 +17,7 @@ CCFLAGS :=  -O0 -g $(MACHINECPP)
 FC := ifort
 MYFCFLAGS := -noauto -qopenmp -qopenmp-threadprivate=compat -O3 -align all \
      -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0 \
-     -check bounds -check uninit -check pointers -check stack -init=snan
+     -check bounds -check uninit -check pointers -check stack -init=snan -g 
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
