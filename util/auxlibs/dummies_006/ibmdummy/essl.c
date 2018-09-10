@@ -18,6 +18,13 @@ dgbs_()
   raise(SIGABRT);
 }
 
+void
+dspevx_essl_()
+{
+  fprintf(stderr,"dspev_essl_)@%s: You were not supposed to call this IBM ESSL library routine\n",__FILE__);
+  raise(SIGABRT);
+}
+
 isortx_()
 {
   fprintf(stderr,"isortx_()@%s: You were not supposed to call this IBM ESSL library routine\n",__FILE__);
