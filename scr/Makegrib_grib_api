@@ -544,7 +544,7 @@ if [ $GTYPE = "ana" -a $MG -eq 0 ] ; then
             gl_with_msg $ARCHIVE/an $ARCHIVE/an${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
             # Exclude the duplicated orography
             sed -e "s/\//exclkey%name = 'SPECSURFGEOPOTEN', \//" namelist_makegrib${MG}_an_$OF > foo
-            gl_with_msg $ARCHIVE/an_begwin $ARCHIVE/ba${DTG}+$FG}grib$GE foo || exit
+            gl_with_msg $ARCHIVE/an_begwin $ARCHIVE/ba${DTG}+${FG}grib$GE foo || exit
           else 
             gl_with_msg $ARCHIVE/MXMIN1999+0000 $ARCHIVE/an${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
             gl_with_msg $ARCHIVE/ANAB1999+0000 $ARCHIVE/ba${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
