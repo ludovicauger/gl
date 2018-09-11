@@ -58,7 +58,7 @@ export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/  # directory with B
 # ECCODES
 export ECCODES=/opt/metapp/eccodes/2.8.2/gnu/4.8.5
 export ECCODES_SAMPLES_PATH=$ECCODES/share/eccodes/samples
-export ECCODES_DEFINITION_PATH=$ECCODES/share/eccodes/definitions
+export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
 
 # Climate data location
 export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH
