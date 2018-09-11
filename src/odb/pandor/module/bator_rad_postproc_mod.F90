@@ -24,7 +24,7 @@ MODULE BATOR_RAD_POSTPROC_MOD
 !   LF Meunier    29-01-2015  V2 of averaging files (averaging can be performed on a rectangle)
 !**************************************************************************************************
 
-USE PARKIND1, ONLY            : JPIM, JPRB, JPIB, JPRD
+USE PARKIND1, ONLY            : JPIM, JPRB, JPIB
 USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY        : BATOUT, ZENT, ZENTSUP, ZWAGON, CLSID, &
                               & NCIOCH, NCIDAT, NCIETM, NCINLV, NCILON, NCILAT, &
@@ -38,7 +38,7 @@ TYPE AvgMaskDef
   ! Version of the mask file
   INTEGER(KIND=JPIM)          :: version
   ! Time difference between two scanlines
-  REAL(KIND=JPRD)             :: ref_tdiff
+  REAL(KIND=JPRB)             :: ref_tdiff
   ! Averaging mask (and its size)
   ! Example : 1 1 1 0
   !           1 1 1 0
@@ -62,7 +62,7 @@ END TYPE
 
 TYPE DataBundle
   ! Holds data that will eventually replace the current observation arrays
-  REAL(KIND=JPRD), POINTER    :: ZENT(:,:), ZENTSUP(:,:), ZWAGON(:,:)
+  REAL(KIND=JPRB), POINTER    :: ZENT(:,:), ZENTSUP(:,:), ZWAGON(:,:)
   CHARACTER(LEN=8), POINTER   :: CLSID(:)
   INTEGER(KIND=JPIM)          :: IOBS, IOBS_MAX
   INTEGER(KIND=JPIB)          :: IW, IW_MAX
@@ -627,9 +627,9 @@ SUBROUTINE RadSortHdr(KPREVOBS, KPREVW, KOBS, KW, KSCANLINEIDX, KSCANPOSIDX)
   INTEGER(KIND=JPIM)                              :: JHDR, JKW, JNEW
   INTEGER(KIND=JPIM)                              :: INEWOBS, ISAT, IOLD_IDX, IWAGON_LEN
   INTEGER(KIND=JPIB), ALLOCATABLE                 :: IWAGON_IDX(:)
-  REAL(KIND=JPRD), ALLOCATABLE                    :: ZENT_TMP(:,:)
-  REAL(KIND=JPRD), ALLOCATABLE                    :: ZENTSUP_TMP(:,:)
-  REAL(KIND=JPRD), ALLOCATABLE                    :: ZWAGON_TMP(:,:)
+  REAL(KIND=JPRB), ALLOCATABLE                    :: ZENT_TMP(:,:)
+  REAL(KIND=JPRB), ALLOCATABLE                    :: ZENTSUP_TMP(:,:)
+  REAL(KIND=JPRB), ALLOCATABLE                    :: ZWAGON_TMP(:,:)
   CHARACTER(LEN=8), ALLOCATABLE                   :: CLSID_TMP(:)
 
   IF (LHOOK) CALL DR_HOOK('RadSortHdr',0,ZHOOK_HANDLE)
@@ -762,7 +762,7 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
   INTEGER(KIND=JPIM), ALLOCATABLE       :: IMAP(:,:)
   INTEGER(KIND=JPIM)                    :: IPREDSAT, IPREDGEN, IPREDSCAN, ISAT
   INTEGER(KIND=JPIB), ALLOCATABLE       :: IWAGON_IDX(:), IDATE_TS(:)
-  REAL(KIND=JPRD)                       :: ZTDIFF
+  REAL(KIND=JPRB)                       :: ZTDIFF
   LOGICAL                               :: LLRESET
   TYPE(DataBundle)                      :: OUTDATA
 
@@ -880,8 +880,8 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
 
     FUNCTION FAST_DATE_TIMESTAMP(KDATE, KTIME)
       ! Calculate the EPOCH time (seconds since 01/01/1970)
-      REAL(KIND=JPRD), INTENT(IN) :: KDATE(:)
-      REAL(KIND=JPRD), INTENT(IN) :: KTIME(:)
+      REAL(KIND=JPRB), INTENT(IN) :: KDATE(:)
+      REAL(KIND=JPRB), INTENT(IN) :: KTIME(:)
       INTEGER(KIND=JPIB)          :: FAST_DATE_TIMESTAMP(SIZE(KDATE))
 
       INTEGER(KIND=JPIM)          :: JHDR
@@ -920,12 +920,12 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
       INTEGER(KIND=JPIM), INTENT(IN)  :: KSCANPOSIDX, KSATZENIDX, KSATAZIIDX
       INTEGER(KIND=JPIM), INTENT(IN)  :: KCHIDX, KTBIDX, KSTDEVIDX, KNAVGIDX
 
-      REAL(KIND=JPRD)                 :: ZNEWVALUE(AVGDEF%n_channels)
-      REAL(KIND=JPRD)                 :: ZNEWVALUE2(AVGDEF%n_channels)
-      REAL(KIND=JPRD)                 :: ZNEWZEN, ZNEWAZI, ZNEWSCAN
-      REAL(KIND=JPRD)                 :: ZNEWLAT(AVGDEF%n_active)
-      REAL(KIND=JPRD)                 :: ZNEWLON(AVGDEF%n_active)
-      REAL(KIND=JPRD)                 :: ZWAGONSTACK(AVGDEF%n_channels, SIZE(ZWAGON,2))
+      REAL(KIND=JPRB)                 :: ZNEWVALUE(AVGDEF%n_channels)
+      REAL(KIND=JPRB)                 :: ZNEWVALUE2(AVGDEF%n_channels)
+      REAL(KIND=JPRB)                 :: ZNEWZEN, ZNEWAZI, ZNEWSCAN
+      REAL(KIND=JPRB)                 :: ZNEWLAT(AVGDEF%n_active)
+      REAL(KIND=JPRB)                 :: ZNEWLON(AVGDEF%n_active)
+      REAL(KIND=JPRB)                 :: ZWAGONSTACK(AVGDEF%n_channels, SIZE(ZWAGON,2))
       INTEGER(KIND=JPIM)              :: JBLOCK, JX, JY, JCH, IIDX, ICENTER
       INTEGER(KIND=JPIB)              :: JBODY, IINDIR
       INTEGER(KIND=JPIM)              :: INEWBODIES_N
@@ -1032,16 +1032,16 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
     ! Uses spherical geometry.
     SUBROUTINE AVERAGE_LONLAT(AVGDEF, PNEWLONS, PNEWLATS, PLON, PLAT)
       TYPE(AvgMaskDef), INTENT(IN)    :: AVGDEF
-      REAL(KIND=JPRD), INTENT(IN)     :: PNEWLONS(AVGDEF%n_active)
-      REAL(KIND=JPRD), INTENT(IN)     :: PNEWLATS(AVGDEF%n_active)
-      REAL(KIND=JPRD), INTENT(OUT)    :: PLON, PLAT
+      REAL(KIND=JPRB), INTENT(IN)     :: PNEWLONS(AVGDEF%n_active)
+      REAL(KIND=JPRB), INTENT(IN)     :: PNEWLATS(AVGDEF%n_active)
+      REAL(KIND=JPRB), INTENT(OUT)    :: PLON, PLAT
  
-      REAL(KIND=JPRD)                 :: RADLONS(AVGDEF%n_active)
-      REAL(KIND=JPRD)                 :: RADLATS(AVGDEF%n_active)
-      REAL(KIND=JPRD)                 :: ZXS(AVGDEF%n_active)
-      REAL(KIND=JPRD)                 :: ZYS(AVGDEF%n_active)
-      REAL(KIND=JPRD)                 :: ZZS(AVGDEF%n_active)
-      REAL(KIND=JPRD)                 :: ZX, ZY, ZZ, ZNORM
+      REAL(KIND=JPRB)                 :: RADLONS(AVGDEF%n_active)
+      REAL(KIND=JPRB)                 :: RADLATS(AVGDEF%n_active)
+      REAL(KIND=JPRB)                 :: ZXS(AVGDEF%n_active)
+      REAL(KIND=JPRB)                 :: ZYS(AVGDEF%n_active)
+      REAL(KIND=JPRB)                 :: ZZS(AVGDEF%n_active)
+      REAL(KIND=JPRB)                 :: ZX, ZY, ZZ, ZNORM
 
       ! Please, no DrHook here: this routine is called quite a lot.
 
@@ -1112,8 +1112,8 @@ SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
   TYPE(TDate)                           :: YLDATE, TNEWYEAR, TNEWYEAREVE
   INTEGER(KIND=JPIM)                    :: JHDR
   INTEGER(KIND=JPIM)                    :: ICURYEAR, IYEARDURATION
-  REAL(KIND=JPRD)                       :: ZFRACYEAR(KOBS), ZDAYMIN(KOBS)
-  REAL(KIND=JPRD)                       :: ZTST(KOBS), ZDECLIN(KOBS)
+  REAL(KIND=JPRB)                       :: ZFRACYEAR(KOBS), ZDAYMIN(KOBS)
+  REAL(KIND=JPRB)                       :: ZTST(KOBS), ZDECLIN(KOBS)
 
   IF (LHOOK) CALL DR_HOOK('CalcSolarZenith',0,ZHOOK_HANDLE)
 
@@ -1137,34 +1137,34 @@ SUBROUTINE CalcSolarZenith(KOBS,KOUTIDX)
         IYEARDURATION = DiffDate(TNEWYEAREVE, TNEWYEAR)
       ENDIF
       ! Fractional year ?
-      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(DiffDate(YLDATE, TNEWYEAR), JPRD) & 
-                      & / REAL(IYEARDURATION, JPRD)
+      ZFRACYEAR(JHDR) = 2 * RPI *  REAL(DiffDate(YLDATE, TNEWYEAR), JPRB) & 
+                      & / REAL(IYEARDURATION, JPRB)
       ! Number of minutes since the day started ?
-      ZDAYMIN(JHDR) = REAL(IDATE(4), JPRD) * 60._JPRD + &
-                    & REAL(IDATE(5), JPRD) + &
-                    & REAL(IDATE(6), JPRD) / 60._JPRD
+      ZDAYMIN(JHDR) = REAL(IDATE(4), JPRB) * 60._JPRB + &
+                    & REAL(IDATE(5), JPRB) + &
+                    & REAL(IDATE(6), JPRB) / 60._JPRB
     ENDDO
 
     ! Compute the solar angle (probably more efficient)
     DO JHDR = 1, KOBS
       ! Equation of time (minutes)
-      ZTST(JHDR) = 229.18_JPRD * (0.0000075_JPRD + &
-                &                 0.001868_JPRD * COS(ZFRACYEAR(JHDR)) - &
-                &                 0.032077_JPRD * SIN(ZFRACYEAR(JHDR)) - &
-                &                 0.014615_JPRD * COS(2 * ZFRACYEAR(JHDR)) - &
-                &                 0.040849_JPRD * SIN(2 * ZFRACYEAR(JHDR)) &
+      ZTST(JHDR) = 229.18_JPRB * (0.0000075_JPRB + &
+                &                 0.001868_JPRB * COS(ZFRACYEAR(JHDR)) - &
+                &                 0.032077_JPRB * SIN(ZFRACYEAR(JHDR)) - &
+                &                 0.014615_JPRB * COS(2 * ZFRACYEAR(JHDR)) - &
+                &                 0.040849_JPRB * SIN(2 * ZFRACYEAR(JHDR)) &
                 &                )
       ! True solar time (minutes) (Note: here longitude is in degrees)
       ZTST(JHDR) = ZDAYMIN(JHDR) + ZTST(JHDR) + 4 * ZENT(JHDR, NCILON)
       ! True solar time (radians)
-      ZTST(JHDR) = 2 * RPI * ZTST(JHDR) / 1440._JPRD - RPI
+      ZTST(JHDR) = 2 * RPI * ZTST(JHDR) / 1440._JPRB - RPI
       ! Solar declination (radians)
-      ZDECLIN(JHDR) = 0.006918_JPRD - 0.399912_JPRD * COS(ZFRACYEAR(JHDR)) + &
-                    & 0.070257_JPRD * SIN(ZFRACYEAR(JHDR)) - &
-                    & 0.006758_JPRD * COS(2 * ZFRACYEAR(JHDR)) + &
-                    & 0.000907_JPRD * SIN(2 * ZFRACYEAR(JHDR)) - &
-                    & 0.002697_JPRD * COS(3 * ZFRACYEAR(JHDR)) + &
-                    & 0.001480_JPRD * SIN(3 * ZFRACYEAR(JHDR))
+      ZDECLIN(JHDR) = 0.006918_JPRB - 0.399912_JPRB * COS(ZFRACYEAR(JHDR)) + &
+                    & 0.070257_JPRB * SIN(ZFRACYEAR(JHDR)) - &
+                    & 0.006758_JPRB * COS(2 * ZFRACYEAR(JHDR)) + &
+                    & 0.000907_JPRB * SIN(2 * ZFRACYEAR(JHDR)) - &
+                    & 0.002697_JPRB * COS(3 * ZFRACYEAR(JHDR)) + &
+                    & 0.001480_JPRB * SIN(3 * ZFRACYEAR(JHDR))
       ! Solar zenith angle
       ZENTSUP(JHDR, KOUTIDX) = ACOS( &
         &   SIN(ZENT(JHDR, NCILAT) * RADIANS) * SIN(ZDECLIN(JHDR)) + &
