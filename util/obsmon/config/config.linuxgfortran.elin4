@@ -16,7 +16,6 @@ MYFCFLAGS := -O3 -fbacktrace -g -Wall
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod
 
-ODB_MONITOR   := 
 ODBLIBS_EXTRA := 
 
 # Link

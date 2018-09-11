@@ -129,9 +129,15 @@ if [ $run -eq 1 ]; then
   for obtype in $obtypes; do
     if [ -f $archive/${DTG}/${basedir}_$obtype.db ]; then
       $BINDIR/sqlite3 -vfs unix-none $archive/${DTG}/${basedir}_$obtype.db ".dump" |sed -e "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/" >> ${basedir}.sql
-      rm $archive/${DTG}/${basedir}_$obtype.db
+      #TODO: Should we keep these files....
+      #rm $archive/${DTG}/${basedir}_$obtype.db
     else
-      echo "WARNING: Missing $archive/${DTG}/${basedir}_$obtype.db which was expected!"
+      if [ -f "$oper_file" ]; then
+        echo "WARNING: Missing $archive/${DTG}/${basedir}_$obtype.db which was expected!"
+      else
+        echo "ERROR: Missing $archive/${DTG}/${basedir}_$obtype.db which was expected!"
+        exit 1
+      fi
     fi
   done
 

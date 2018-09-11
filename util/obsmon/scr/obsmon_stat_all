@@ -15,17 +15,25 @@
 
 
 function gather_logs {
-  [ "$#" -ne 3 ] && echo "gather_logs need 3 arguments!" && exit 1
+  [ "$#" -ne 4 ] && echo "gather_logs needs 4 arguments!" && exit 1
   LOGDIR=$1
   wdir=$2
   typ=$3
+  obts=$4
 
   # Gather all logfiles and store them in archive/LOGDIR 
   [ -d $LOGDIR ] || mkdir -p $LOGDIR
   echo "Gather all logfiles for $typ"
   tim=`date "+%Y%m%d_%H%M%S"`
-  [ -f $LOGDIR/logs_${typ}.tar.gz ] && mv $LOGDIR/logs_${typ}.tar.gz $LOGDIR/logs_${typ}.tar.gz_$tim
-  ls -1 $wdir/*/*/monitor_stat.log | xargs tar -zcf $LOGDIR/logs_${typ}.tar.gz
+  if [ "$obts" != "" ]; then
+    for obt in $obts; do
+      [ -f $LOGDIR/logs_${typ}.tar.gz ] && mv $LOGDIR/logs_${obt}_${typ}.tar.gz $LOGDIR/logs_${obt}_${typ}.tar.gz_$tim
+      ls -1 $wdir/$obt/*/monitor_stat.log | xargs tar -zcf $LOGDIR/logs_${obt}_${typ}.tar.gz
+    done
+  else
+    [ -f $LOGDIR/logs_${typ}.tar.gz ] && mv $LOGDIR/logs_${typ}.tar.gz $LOGDIR/logs_${typ}.tar.gz_$tim
+    ls -1 $wdir/*/*/monitor_stat.log | xargs tar -zcf $LOGDIR/logs_${typ}.tar.gz
+  fi
 }
 
 usage(){
@@ -44,6 +52,7 @@ archive="$PWD/archive"
 oper_file=
 maxPartsAtSameTime=5
 gather_logs=0
+log_obtypes=
 
 # Parse options
 
@@ -144,8 +153,9 @@ esac
 obtypes=
 if [ "$obtype" != "all" ]; then
   obtypes=$obtype
-  [ "$canari" -eq "1" ] && obtypes="synop ship dribu"
+  [ "$obtype" == "synop" ] && obtypes="synop ship dribu"
   [ "$obtype" == "amsub" ] && obtypes="amsub mhs"
+  log_obtypes=$obtypes
 fi
 
 # If not from command line set obtypes from all active obtypes
@@ -346,7 +356,7 @@ else
               if [ "$ret" -ne "0" ]; then
                 echo "ERROR:"
                 echo "PID $pid returned with error $ret"
-                [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir
+                [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
                 exit 1
               fi
             done
@@ -376,14 +386,14 @@ else
     if [ "$ret" -ne "0" ]; then
       echo "ERROR:"
       echo "PID $pid returned with error $ret"
-      [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir
+      [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
       exit 1
     fi
   done
   date
 
   # Gather all logfiles
-  [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir
+  [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
 fi
 date
 

@@ -5,7 +5,7 @@ ARCH=ve
 MAGICSFLAG :=
 
 # CPP
-MACHINECPP := -DODB_MONITOR
+MACHINECPP := 
 CPP        := /lib/cpp -E -traditional
 
 # C
