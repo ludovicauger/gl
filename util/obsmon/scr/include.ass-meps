@@ -1,0 +1,58 @@
+#
+# Assimilation configurations for HARMONIE
+#
+
+#---------------------------------------------------
+# ODB settings
+#---------------------------------------------------
+export ODB_CTX_DEBUG=0
+export ODB_DEBUG=0
+export ODB_VERBOSE_OUT=0
+
+export ODB_CCMA_CREATE_POOLMASK=1
+export ODB_CCMA_CREATE_DIRECT=1
+export ODB_ECMA_CREATE_POOLMASK=1
+export ODB_IO_METHOD=1
+export ODB_REPRODUCIBLE_SEQNO=2
+export ODB_STATIC_LINKING=1
+export ODB_TRACE_FILE=List_odb
+export ODB_TRACE_PROC=-1
+
+export TO_ODB_ECMWF=0
+export TO_ODB_DEBUG=1
+export TO_ODB_ECMWF=0
+export TO_ODB_SWAPOUT=0
+
+#---------------------------------------------------
+# LIST OBSERVATIONS TO USE (0: NO; 1: YES)
+#---------------------------------------------------
+export SYNOP_OBS=1             # All SYNOP including SHIP
+export AIRCRAFT_OBS=1          # AMDAR, AIREP, ACARS
+export MODESEHS_OBS=0          # Mode-S EHS 
+export BUOY_OBS=1              # BUOY
+export TEMP_OBS=1              # TEMP, TEMPSHIP
+export PILOT_OBS=1             # Pilot, Europrofiler
+export CONV_SOURCE=mcp         # mars: data from mars
+                               # gts: "raw" GTS BUFR
+                               # knmi: Dutch conventional BUFR
+                               # mcp: MetCoOp conventional BUFR
+                               # metie: Irish conventional BUFR
+export AMV_OBS=0               # Satob geowind
+export AMV_SOURCE=mars         # ears:EUMETCast|mars:MARS|local:NWCSAF (N/A)
+export SEVIRI_OBS=0            # Seviri radiances
+export AMSUA_OBS=1             # AMSU-A
+export AMSUB_OBS=1             # AMSU-B, MHS
+export ATMS_OBS=0              # ATMS
+export ATOVS_SOURCE=local      # local: EUMETCast; 
+                               # mars: data from MARS
+                               # hirlam: hirlam radiance template 
+export IASI_OBS=1              # IASI  
+export IASI_SOURCE=local       # local: EUMETCast; mars: data from MARS
+export IASI_RT_COEF=lblrtm     # genln2|kcarta|lblrtm
+export PAOB_OBS=0              # PAOB not defined everywhere
+export SCATT_OBS=1             # Scatterometer data not defined everywhere
+export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
+export RADAR_OBS=1             # Radar 
+export GNSS_OBS=1              # GNSS
+export SGNSS_OBS=0             # slant-GNSS
+
