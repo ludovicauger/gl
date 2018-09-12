@@ -5,6 +5,7 @@ import traceback
 import argparse
 import numpy as np
 from datetime import datetime,timedelta
+from math import exp
 
 CAN_PLOT=True
 try:
@@ -52,11 +53,11 @@ def readBufrFile(bufrFile,var,lonrange,latrange,validDTG,validRange):
         'minute',
         'heightOfStation'
     ]
-    #'airTemperatureAt2M',
-    #    'relativeHumidity',
-    #    'totalSnowDepth'
-    keys.append(var)
- 
+    if var == "relativeHumidityAt2M":
+        keys.append("airTemperatureAt2M")
+        keys.append("dewpointTemperatureAt2M")
+    else: keys.append(var)
+
     # The cloud information is stored in several blocks in the
     # SYNOP message and the same key means a different thing in different
     # parts of the message. In this example we will read the first
@@ -72,8 +73,12 @@ def readBufrFile(bufrFile,var,lonrange,latrange,validDTG,validRange):
     observations=list()
 
     # loop for the messages in the file
-    not_found = 0
+    nerror=0
+    ndomain=0
+    nundef=0
+    ntime=0
     not_decoded=0
+    removed=0
     while 1:
         # get handle for message
         bufr = codes_bufr_new_from_file(f)
@@ -104,6 +109,11 @@ def readBufrFile(bufrFile,var,lonrange,latrange,validDTG,validRange):
             day=-1
             hour=-1
             minute=-1
+            t2m=np.nan
+            td2m=np.nan
+            rh2m=np.nan
+            sd=np.nan
+            all_found=True
             for key in keys:
                 try:
                     val=codes_get(bufr, key)
@@ -118,25 +128,38 @@ def readBufrFile(bufrFile,var,lonrange,latrange,validDTG,validRange):
                     if key == "hour": hour=val
                     if key == "minute": minute=val
                     if key == "heightOfStation": elev=val
-                    if key == var:
-                        value = val
-                        #if var == "relativeHumidity":
-                        #    if value > 100: value = 100.
-                        #    value=value*0.01
-                        #elif var == "airTemperatureAt2M":
-                        #    value=value-273.15
-    
+                    if key == "airTemperatureAt2M": t2m=val
+                    if key == "dewpointTemperatureAt2M": td2m=val
+                    if key == "totalSnowDepth": sd=val
+
                 except CodesInternalError as err:
-                    if key == var:
-                        not_found=not_found+1
-                    #print('Error with key="%s" : %s' % (key, err.msg))
+                    all_found=False
+                    #print('Report does not contain key="%s" : %s' % (key, err.msg))
+
+            if not all_found: nerror+=1
+            # Assign value to var
+            if var == "relativeHumidityAt2M":
+                if not np.isnan(t2m) and not np.isnan(td2m): 
+                    value=td2rh(td2m,t2m)
+            elif var == "airTemperatureAt2M": value=t2m
+            elif var == "totalSnowDepth": value=sd
+            else:
+                print("Var "+var+" is not coded! Please do it!");
+                sys.exit(1)
 
             #print(lon,lonrange[0],lonrange[1],lat,latrange[0],latrange[1])
             if lat > latrange[0] and lat < latrange[1] and lon > lonrange[0] and lon < lonrange[1]:
                 obsDTG=datetime(year=year,month=month,day=day,hour=hour,minute=minute)
                 #print(value)
-                if not np.isnan(value) and insideWindow(obsDTG,validDTG,validRange):
-                    observations.append(observation(lon,lat,value,elev))
+                if not np.isnan(value):
+                    if insideWindow(obsDTG,validDTG,validRange):
+                        observations.append(observation(lon,lat,value,elev))
+                    else:
+                        ntime+=1                        
+                else: 
+                    nundef+=1
+            else:
+                ndomain+=1
 
             cnt += 1
 
@@ -147,13 +170,28 @@ def readBufrFile(bufrFile,var,lonrange,latrange,validDTG,validRange):
         # delete handle
         codes_release(bufr)
 
-    
-    print("\nFound "+str(len(observations))+"/"+str(cnt))
+    print("\nObservations for var="+var) 
+    print("Found "+str(len(observations))+"/"+str(cnt))
     print("Not decoded: "+str(not_decoded))
-    print("Messages not encoded for "+str(var)+": "+str(not_found))
+    print("Observations removed because of domain check: "+str(ndomain))
+    print("Observations removed because of not being defined/found: "+str(nundef))
+    print("Observations removed because of time window: "+str(ntime))
+    print("Messages not containing information on all keys: "+str(nerror))
     # close the file
     f.close()
     return observations
+
+
+def td2rh(td,t):
+    rh=100*(exp((17.625*td)/(243.04+td))/exp((17.625*t)/(243.04+t)))
+    if rh > 110 or rh < 1:
+        print("\nWARNING: Calculated rh to "+str(rh)+" from "+str(td)+" and "+str(t)+". Set it to missing")
+        rh=np.nan
+    elif rh > 100:
+        print("\nWARNING: Calculated rh to "+str(rh)+" from "+str(td)+" and "+str(t)+". Truncate to 100%")
+        rh=100
+    return rh
+
 
 def writeObs(fname,observations):
 
