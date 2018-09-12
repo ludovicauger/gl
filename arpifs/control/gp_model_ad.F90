@@ -1,4 +1,4 @@
-SUBROUTINE GP_MODEL_AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,PTRAJEC,PTRAJEC_OOPS)
+SUBROUTINE GP_MODEL_AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,YDSURF5,PTRAJEC,PTRAJEC_OOPS)
 
 ! GP_MODEL_AD - Model (adjoint)
 
@@ -57,6 +57,7 @@ SUBROUTINE GP_MODEL_AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,PTRAJEC,PTRAJE
 !   F. Vana  28-Nov-2013   : Redesigned trajectory handling
 !   P. Lopez  12-Aug-2016  : Reset of precip obs adjoint contributions to zero 
 !                            in the case of the online model adjoint test. 
+!   E. Arbogast 11-09-2018 : Pass meta data for trajectory surface fields
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -75,6 +76,7 @@ USE YOMTRAJ_OOPS , ONLY : TRAJ_TYPE_OOPS
 USE YOMVAR       , ONLY : LSLADREP
 USE YOMLUN       , ONLY : NULOUT
 USE TESTVAR_MIX  , ONLY : LTESTADJM
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 
 !    -------------------------------------------------------------------
 
@@ -85,6 +87,7 @@ TYPE(FIELDS)      , INTENT(INOUT) :: YDFIELDS
 TYPE(MTRAJ)       , INTENT(INOUT) :: YDMTRAJ
 TYPE(MODEL),TARGET, INTENT(INOUT) :: YDMODEL
 CHARACTER(LEN=9)  , INTENT(IN)    :: CDCONF 
+TYPE(TSURF)       , INTENT(IN)    :: YDSURF5
 TYPE(TRAJ_TYPE)     ,OPTIONAL,INTENT(IN) :: PTRAJEC
 TYPE(TRAJ_TYPE_OOPS),OPTIONAL,INTENT(IN) :: PTRAJEC_OOPS
 !    -------------------------------------------------------------------
@@ -526,7 +529,7 @@ CALL GSTATS(1016,0)
 
 IF(.NOT.LR2D) THEN
 
-  CALL CPG_DRV_AD(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,YDMODEL,&
+  CALL CPG_DRV_AD(YDGEOMETRY,YDGMV,YDGMV5,YDSURF5,YDMODEL,&
    & CDCONF(4:4),IGPCOMP,YLSL,&
    & GMV,GMVS,GFL,&
    & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,YDGFL%GFLT1,&

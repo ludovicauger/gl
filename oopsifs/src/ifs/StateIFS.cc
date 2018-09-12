@@ -109,13 +109,8 @@ void StateIFS::read(const eckit::Configuration & files) {
 // -----------------------------------------------------------------------------
 void StateIFS::write(const eckit::Configuration & files) const {
   util::Duration step(time_ - reftime_);
-  util::Duration step0(0);
-  util::Duration windowLength = util::Duration(files.getString("window_length"));
-  util::Duration anoffset(windowLength - step);
-  Log::info() << "StateIFS write: " << reftime_ << time_ << step << anoffset << std::endl ;
-  // Temporary hack /MH
-  // fields_->write(files, reftime_, step);
-  fields_->write(files, time_, step0, anoffset);
+  util::Duration anoffset(0);
+  fields_->write(files, reftime_, step, anoffset);
 }
 // -----------------------------------------------------------------------------
 void StateIFS::print(std::ostream & os) const {

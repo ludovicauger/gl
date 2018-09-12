@@ -100,7 +100,11 @@ IF(CDJBTYPE=='STABAL96')THEN
   IF (MYPROC==IOMASTER) THEN
     CALL GSTATS(1706,0)
     IULTMP = RESERVE_LUN()
+#ifdef LITTLE_ENDIAN
+    OPEN(IULTMP,FILE='stabal96.bal',FORM='unformatted',CONVERT='big_endian')
+#else
     OPEN(IULTMP,FILE='stabal96.bal',FORM='unformatted')
+#endif
     READ(IULTMP) CLID
     WRITE(NULOUT,*) 'GSA ID=',CLID
     IF (CDJBTYPE/=CLID) CALL ABOR1('Bad Jb ID in GSA bal file')

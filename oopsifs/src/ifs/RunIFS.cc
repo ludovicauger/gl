@@ -25,6 +25,7 @@ RunIFS::RunIFS(int argc, char ** argv) : oops::Run(argc, argv) {
 //  *** ifs_init_f90 should disappear ***
 //  *************************************
   Log::trace() << "Calling IFS_INIT" << std::endl;
+  mpi_init_f90();
   ifs_init_f90(&confptr);
   Log::trace() << "IFS_INIT done" << std::endl;
 //  *************************************

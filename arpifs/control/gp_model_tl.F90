@@ -1,7 +1,7 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE GP_MODEL_TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,LD_DFISTEP,PTRAJEC,PTRAJEC_OOPS)
+SUBROUTINE GP_MODEL_TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,LD_DFISTEP,YDSURF5,PTRAJEC,PTRAJEC_OOPS)
 
 ! GP_MODEL_TL - Model (Tangent Linear)
 
@@ -58,6 +58,7 @@ SUBROUTINE GP_MODEL_TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CDCONF,LD_DFISTEP,PTR
 !   10-Aug-2012 P. Lopez   : Added rain gauge assimilation
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   F. Vana  28-Nov-2013   : Redesigned trajectory handling
+!   E. Arbogast 11-09-2018 : Pass meta data for trajectory surface fields
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -76,6 +77,7 @@ USE YOMCT3       , ONLY : NSTEP
 USE YOMDYNA      , ONLY : LGRADSP
 USE YOMTRAJ      , ONLY : TRAJ_TYPE
 USE YOMTRAJ_OOPS , ONLY : TRAJ_TYPE_OOPS
+USE SURFACE_FIELDS_MIX , ONLY : TSURF
 
 !    -------------------------------------------------------------------
 
@@ -87,6 +89,7 @@ TYPE(MTRAJ)       ,INTENT(INOUT) :: YDMTRAJ
 TYPE(MODEL)       ,INTENT(INOUT) :: YDMODEL
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 LOGICAL           ,INTENT(IN)    :: LD_DFISTEP
+TYPE(TSURF)       ,INTENT(IN)    :: YDSURF5
 TYPE(TRAJ_TYPE)        ,OPTIONAL,INTENT(INOUT) :: PTRAJEC
 TYPE(TRAJ_TYPE_OOPS)   ,OPTIONAL,INTENT(INOUT) :: PTRAJEC_OOPS
 !    -------------------------------------------------------------------
@@ -240,7 +243,7 @@ CALL GSTATS(1006,0)
 
 IF(.NOT.LR2D) THEN
 
-  CALL CPG_DRV_TL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF,YDMODEL,&
+  CALL CPG_DRV_TL(YDGEOMETRY,YDGMV,YDGMV5,YDSURF5,YDMODEL,&
    & CDCONF(4:4),IGPCOMP,YDSL,&
    & GMV,GMVS,GFL,&
    & ZSLBUF1,ZSLBUF2,YDGMV%GMVT1,YDGMV%GMVT1S,YDGFL%GFLT1,&

@@ -79,7 +79,7 @@ SUBROUTINE RESET(YDJOT)
    INTEGER(KIND=JPIM)               :: J
 
    DO I = 1,SIZE(YDJOT%JOT,DIM=1)
-      DO J = 1,SIZE(YDJOT%JOT(I)%JOST,DIM=1)
+      DO J = 1,YDJOT%JOT(I)%SIZE
          YDJOT%JOT(I)%JOST(J)%COST(:,:)     = 0.0_JPRB
          YDJOT%JOT(I)%JOST(J)%OBSERR(:)     = 0.0_JPRB
          YDJOT%JOT(I)%JOST(J)%BGERR(:)      = 0.0_JPRB
@@ -341,10 +341,12 @@ SUBROUTINE UPDATE(THIS,ZJO_PER_DATUM,YDSET,ZVARNOS,ZFINAL_OBS_ERRORS,ZFG_ERRORS,
         ! Find nvar corresponding to this varno
         IIVNM = NINT(ZVARNOS(IBODY),JPIM)
         CALL MAP_VARNO_TO_NVAR(IIVNM,CLV,IIVAR)
+        IF (IIVAR<1 .OR. IIVAR>JPXVAR) CYCLE
         IF (IIVAR<1 .OR. IIVAR>JPXVAR) THEN
           WRITE(NULERR,*)'JO_TABLE % UPDATE: ibody,iivar,jpxvar,zvarno,obstype=',IBODY,IIVAR,JPXVAR,ZVARNOS(IBODY),&
                          &  YDSET%OBSTYPE, MAXVAL(ZCODETYPES),MINVAL(ZCODETYPES)
-          CALL ABOR1('JO_TABLE % UPDATE: Error IIVAR')
+          !CALL ABOR1('JO_TABLE % UPDATE: Error IIVAR')
+          CYCLE
         ENDIF
 
         ! Support combined u,v Jo values

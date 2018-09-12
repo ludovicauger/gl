@@ -42,6 +42,8 @@ typedef int F90modinc;
 typedef int F90modctlvec;
 /// field  key type
 typedef int F90field;
+/// fullpos  key type
+typedef int F90fullpos ;
 
 /// Interface to Fortran IFS model
  /*!
@@ -347,6 +349,16 @@ extern "C" {
   void ifs_modctlvec_axpy_f90(const F90modctlvec &, const double &, const F90modctlvec &);
   void ifs_modctlvec_dot_prod_f90(const F90modctlvec &, const F90modctlvec &, const F90bmat &, double &);
   void ifs_modctlvec_random_f90(const F90modctlvec &);
+
+// ---------------------------------------------------------------------------
+//  FullPos
+// ---------------------------------------------------------------------------
+  void ifs_fullpos_create_f90(F90fullpos &, const eckit::Configuration * const *);
+  void ifs_fullpos_setup_f90(const F90fullpos &, const F90field &);
+  void ifs_fullpos_delete_f90(const F90fullpos &);
+  void ifs_fullpos_process_f90(const F90fullpos &, const F90field &, const int &);
+
+
 // ---------------------------------------------------------------------------
 //  System and other libraries
 // ---------------------------------------------------------------------------

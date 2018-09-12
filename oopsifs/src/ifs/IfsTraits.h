@@ -23,6 +23,7 @@
 #include "ifs/ObsVector.h"
 #include "ifs/StateIFS.h"
 #include "ifs/VariablesIFS.h"
+#include "ifs/FullPosIFS.h"
 
 namespace ifs {
 
@@ -57,6 +58,8 @@ struct IfsTraits {
   typedef ifs::LocationsIFS           Locations;
 
   typedef ifs::LocalizationMatrixIFS  LocalizationMatrix;
+  typedef ifs::FullPosIFS             PostProcessor;
+
 };
 
 

@@ -1730,6 +1730,16 @@ gp%store_ppm=0.0_jprb
 gp%gems=0.0_jprb
 gp%pxyb=0.0_jprb
 
+! This is a bug in Gfortran 4.9.2 - so we provide a work-around for now
+#if defined(__GFORTRAN__)
+gp%presh=0.0_jprb
+gp%geoph=0.0_jprb
+gp%pxp=0.0_jprb
+gp%pxpd=0.0_jprb
+gp%pxz=0.0_jprb
+gp%pxzd=0.0_jprb
+#endif
+
 if (lhook) call dr_hook('gom_plus_zero',1,zhook_handle)
 end subroutine gom_plus_zero
 

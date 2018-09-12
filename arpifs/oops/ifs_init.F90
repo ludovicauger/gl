@@ -19,6 +19,7 @@ USE YOMINI,     ONLY : LDFI
 USE YOMOBS,     ONLY : LVDFTRAJ
 USE GRIB_HANDLES_MOD, ONLY : READ_GRIB_SAMPLES
 USE YOMARG,     ONLY : CNMEXP
+USE INTDYN_MOD,   ONLY : SUINTDYN
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
 #ifdef WITH_FCKIT
 USE FCKIT_LOG_MODULE, ONLY : LOG
@@ -33,6 +34,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suarg.intfb.h"
 #include "suct0.intfb.h"
+#include "suct1.intfb.h"
 #include "sucst.intfb.h"
 #include "sucst_ifsaux.h"
 #include "sujfh.intfb.h"
@@ -51,9 +53,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvwrk.intfb.h"
 #include "sufp_ctl.intfb.h"
 #include "suppvi.intfb.h"
+#include "suacv.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
-
 
 CLINE='----------------------------------'
 
@@ -96,6 +98,10 @@ CALL SUARG
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
 
+!*    Initialize level 1 control common
+WRITE(NULOUT,*) '--- Set up control common 1 ---------',CLINE
+CALL SUCT1
+
 !*    Initialize full post processing module (data shared by all objects)
 WRITE(NULOUT,*) '------ Set up F-post processing module ',CLINE
 CALL SUFP_CTL
@@ -109,6 +115,8 @@ NSTEP      = 0
 
 ! YOMOBS
 LVDFTRAJ = .FALSE.
+
+CALL SUACV(NULOUT)
 
 ! Initialize MASS VF Option
 WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
@@ -173,6 +181,10 @@ CALL SURINC
 IF(LGRIB_API) THEN
   CALL READ_GRIB_SAMPLES
 ENDIF
+
+!*    Initialize some structures used in the adiabatic model or some GP.. routines
+WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------'
+CALL SUINTDYN
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)
 
