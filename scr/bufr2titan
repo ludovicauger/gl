@@ -30,7 +30,7 @@ else
       [ "$SYNOP_OBS_T2M" -eq 0 ] && echo "This task should never be run if \$SYNOP_OBS_T2M == 0" && exit 1
     ;;
     "rh2m")
-      bufr_name=relativeHumidity
+      bufr_name=relativeHumidityAt2M
       [ "$SYNOP_OBS_RH2M" -eq 0 ] && echo "This task should never be run if \$SYNOP_OBS_RH2M == 0" && exit 1
     ;;
     "sd")
