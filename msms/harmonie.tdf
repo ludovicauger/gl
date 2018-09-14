@@ -234,6 +234,7 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
 endif
             task Oulan 
                trigger ( Prepare_ob == complete )
+               complete [ $ENV{USEOBSOUL} eq '0' ]
             task Prepradar
             if( '@EEE@' ne '-1' )
                 trigger ( ../../Climate == complete )

@@ -44,7 +44,7 @@ SUBROUTINE WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
   nrecords=0
   OPEN(unit=55,file=fic_obsoul_gpssol_out,action='WRITE',iostat=iostatus)
   IF (iostatus == 0) THEN
-!   WRITE(unit=55,fmt="(1X,I8,1X,I2)",ERR=901) dat0,tim0
+    WRITE(unit=55,fmt="(1X,I8,1X,I2)",ERR=901) dat0,tim0
     stationloop: DO i=1,ns
       timeloop: DO j=1,7
 !        IF ( (dts(i) >  5. .and. nobs(i,j) >  0) .or. &

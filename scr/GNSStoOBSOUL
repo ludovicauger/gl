@@ -7,7 +7,7 @@
 . header.sh
 
 cd $WRK
-WDIR=oulan
+WDIR=splitObs
 Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
@@ -22,13 +22,15 @@ trap "Trapbody $WDIR ; exit 1" 0
 ###########################################################################
 #Use of WHITE LIST for gbgps obs
 
-YYYY=`echo $DTG | awk '{print substr($1,1,4)}'`
-DD=`echo $DTG | awk '{print substr($1,7,2)}'`
-HH=`echo $DTG | awk '{print substr($1,9,2)}'`
+YYYY=${DTG:0:4}
+MM=${DTG:4:2}
+DD=${DTG:6:2}
+HH=${DTG:8:2}
 
+OBDIR=$( Parse_dates.pl $OBDIR $DTG )
 DATAPATH=${GNSSPATH:-$OBDIR}
 
-INFILE=GPS${YYYY}${MM}${DD}${HH}
+INFILE=GPS${DTG}
 OUTFILE=OBSOUL.gnss
 
 echo $DATAPATH/$INFILE
@@ -66,9 +68,23 @@ IOCH, ZLAT, ZLON, CLINDIC, DATE, TIME, ZALT, INLV, IRFL, ISTD, IVNM, ZDELT, DZTD
 }
       }' $INFILE >> $OUTFILE
        echo " $OUTFILE created  "
+fi
+
+ln -sf ${HM_LIB}/nam/list.gpssol list_gpssol
+
+cat > fort.4 <<EOF
+&namgpssol
+IMODEL=2,
+LSTATIC_BIAS=$LSTATIC_BIAS,
+ROBSERRS=0.012
+/
+EOF
+
+${MPPEXEC} ${BINDIR}/PREGPSSOL || exit 1
+if [ -s OBSOUL.gpssol ] ; then
+  echo 'OBSOUL.gpssol created'
 else
-    touch $OUTFILE
-    echo " empty  $OUTFILE created  "
+  echo 'No OBSOUL.gpssol, GNSS not used'
 fi
 
 
@@ -76,6 +92,5 @@ fi
 
 # Normal exit
 cd ..
-#rm -fr $WDIR
 trap - 0
 exit

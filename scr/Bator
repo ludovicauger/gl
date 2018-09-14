@@ -658,9 +658,6 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
             echo "conv     temps    BUFR     temp     ">> batormap
             echo "conv     tempd    BUFR     temp     ">> batormap
             echo "conv     pilo     BUFR     profil   ">> batormap
-            if [[ $GNSS_OBS -eq 1 ]]; then
-              echo "conv     gpssol   BUFR     gpssol   ">> batormap
-            fi
             ln -sf "$WRK"/splitObs/synop    ./BUFR.synop
             ln -sf "$WRK"/splitObs/ship     ./BUFR.ship
             ln -sf "$WRK"/splitObs/buoy     ./BUFR.buoy
@@ -671,8 +668,13 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
             ln -sf "$WRK"/splitObs/temps    ./BUFR.temps
             ln -sf "$WRK"/splitObs/tempd    ./BUFR.tempd
             ln -sf "$WRK"/splitObs/pilo     ./BUFR.pilo
-            if [[ $GNSS_OBS -eq 1 ]]; then
-              ln -sf "$WRK"/splitObs/gpsso    ./BUFR.gpsso
+            if [[ $GNSS_OBS -eq 1 ]] ; then
+              if [[ $GNSS_SOURCE == "bufr" ]]; then
+                echo "conv     gpssol   BUFR     gpssol   ">> batormap
+              elif [[ $GNSS_SOURCE == "obsoul" ]]; then
+                echo "conv     gpssol   OBSOUL   gpssol   ">> batormap
+                ln -sf "$WRK"/splitObs/OBSOUL.gpssol .
+	      fi
             fi
             cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
           fi 
