@@ -28,7 +28,7 @@ NETCDF_INC=-I$(NETCDF_DIR)/include/
 NETCDF_LIB=$(NETCDF_DIR)/lib/libnetcdf.a $(NETCDF_DIR)/lib/libnetcdff.a $(NETCDF_DIR)/lib/libnetcdf.a
 
 HDFINCLUDES := -I$(HDF5_DIR)/include
-HDFLIBS     := $(HDF5_DIR)/lib/libhdf5_fortran.a $(HDF5_DIR)/lib/libhdf5.a $(HDF5_DIR)/lib/libhdf5_fortran.a -L/usr/lib64 -lz
+HDFLIBS     := $(HDF5_DIR)/lib/libhdf5_fortran.a $(HDF5_DIR)/lib/libhdf5.a $(HDF5_DIR)/lib/libhdf5_fortran.a -L/usr/lib64 -lz -Wl,-rpath=$(HDF5_DIR)/lib
 
 LD=ifort -O3 -g -traceback -openmp -openmp-threadprivate compat -fpe0 -ftz -fp-model precise -Nmpi
 LDFLAGS=-pc 64 -openmp
@@ -48,10 +48,10 @@ LD_MPI01 = -Nmpi -lmpi
 
 SYSLIBS= $(LD_SYS01) \
          $(LD_LANG01) $(LD_LANG02) $(LD_MPI01) \
-         $(GRIB_API_LIB) \
+         $(ECCODES_LIB) \
          $(NETCDF_LIB) $(HDFLIBS) 
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) 
+INCLDIRS=$(ECCODES_INCLUDE) $(NETCDF_INC) $(HDFINCLUDES) 
 
 RANLIB=ls -l
 

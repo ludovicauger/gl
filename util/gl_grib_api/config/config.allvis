@@ -32,10 +32,6 @@ RM      := rm -f
 MKDIR   := mkdir
 RMDIR   := rmdir
 
-# GRIB API
-GRIB_API_INCLUDE  ?= -I/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/include
-GRIB_API_LIB  ?= -L/home/harmonie/auxlibs/grib_api-1.9.9_INTEL12_0_3_174/lib/lib/ -lgrib_api_f90 -lgrib_api -ljasper  
-
 
 #
 # ALADIN libraries 
@@ -111,10 +107,10 @@ endif
 endif
 
 # GRIBLIB
-GRIBLIB := $(GRIB_API_LIB) -Wl,-rpath=$(GRIB_API)/fortran/.libs:$(GRIB_API)/src/.libs $(EMOSLIB)
+GRIBLIB := $(ECCODES_LIB) -Wl,-rpath=$(ECCODES)/lib
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(GRIB_API_INCLUDE)
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
 CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) 
 
 # depf90mod.x search extensions ( -f is default )
