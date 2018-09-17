@@ -2,7 +2,7 @@
 !SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
-SUBROUTINE ASSIM_ISBA_UPDATE_SNOW (IO, NP, NPE, HPROGRAM, KI, PSWE, HTEST )
+SUBROUTINE ASSIM_ISBA_UPDATE_SNOW (IO, S, NPE, HPROGRAM, KI, PSWE, HTEST )
 
 ! ------------------------------------------------------------------------------------------
 !  *****************************************************************************************
@@ -15,7 +15,7 @@ SUBROUTINE ASSIM_ISBA_UPDATE_SNOW (IO, NP, NPE, HPROGRAM, KI, PSWE, HTEST )
 ! ------------------------------------------------------------------------------------------
 !
 USE MODD_ISBA_OPTIONS_n, ONLY : ISBA_OPTIONS_t
-USE MODD_ISBA_n, ONLY : ISBA_NPE_t, ISBA_NP_t, ISBA_PE_t, ISBA_P_t
+USE MODD_ISBA_n, ONLY : ISBA_NPE_t, ISBA_S_t, ISBA_PE_t, ISBA_P_t
 !
 USE MODD_CSTS,        ONLY : XTT
 USE MODD_ASSIM,       ONLY : LSWE
@@ -31,7 +31,7 @@ USE PARKIND1,         ONLY : JPRB
 IMPLICIT NONE
 !
 TYPE(ISBA_OPTIONS_t), INTENT(INOUT) :: IO
-TYPE(ISBA_NP_t), INTENT(INOUT) :: NP
+TYPE(ISBA_S_t), INTENT(INOUT) :: S
 TYPE(ISBA_NPE_t), INTENT(INOUT) :: NPE
 !
 CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
@@ -41,7 +41,6 @@ CHARACTER(LEN=2),    INTENT(IN)    :: HTEST     ! must be equal to 'OK'
 !
 !    Declarations of local variables
 !
-TYPE(ISBA_P_t), POINTER :: PK
 TYPE(ISBA_PE_t), POINTER :: PEK
 !
 REAL, DIMENSION(KI) :: ZSWE      ! Patch value of updated snow
@@ -75,16 +74,15 @@ ENDIF
 !
 ! 1. guess grid average of SWE
 
-ZSWEGP(:) = NPE%AL(1)%TSNOW%WSNOW(:,JL)
-
-IF ( IO%NPATCH == 2 ) THEN
-  WHERE (NPE%AL(2)%TSNOW%WSNOW(:,JL)/=XUNDEF)
-     ZSWEGP(:) = NPE%AL(1)%TSNOW%WSNOW(:,JL)*NP%AL(1)%XPATCH(:)+NPE%AL(2)%TSNOW%WSNOW(:,JL)*NP%AL(2)%XPATCH(:)
-     !ZSWEGP(:) = SUM(NPE%AL(:)%TSNOW%WSNOW(:,JL)*NP%AL(:)%XPATCH(:))
-  ENDWHERE
-ELSEIF ( IO%NPATCH > 2 ) THEN
-  CALL ABOR1_SFX("Grid point guess of SWE not implemented for more than 2 patches")
-ENDIF
+DO JI=1,KI
+  ZSWEGP(JI)=0
+  DO JP=1,IO%NPATCH
+    PEK => NPE%AL(JP)
+    IF ( PEK%TSNOW%WSNOW(JI,JL) /= XUNDEF ) THEN
+      ZSWEGP(JI)=ZSWEGP(JI)+(PEK%TSNOW%WSNOW(JI,JL)*S%XPATCH(JI,JP))
+    ENDIF
+  ENDDO
+ENDDO
 
 ! Loop patches
 DO JP=1,IO%NPATCH
