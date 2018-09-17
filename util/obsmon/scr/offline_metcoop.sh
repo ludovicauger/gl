@@ -13,7 +13,7 @@ else
   [ $# -eq 4 ] && member=$4
 
   bases="odbvar odb_can odb_ccma"
-  bases="odb_can"
+  #bases="odb_can"
   np=25
 fi
 
