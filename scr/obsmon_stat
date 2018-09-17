@@ -65,7 +65,7 @@ else
 
   config=$HM_LIB/scr/include.ass
   odbpath=$WRK/$odbdir/
-  archive="-a $EXTRARCH/$basedir"
+  archive="-a $EXTRARCH"
   workdir="-w $WRK/obsmon"
 
   # Call obsmon offline script

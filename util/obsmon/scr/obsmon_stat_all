@@ -408,8 +408,8 @@ for obtype in $obtypes; do
   [ -f $basedir/$obtyp/$DTG.sql ] && rm $basedir/$obtype/$DTG.sql
 
   # Move the larger SQLITE database to the archive
-  [ -d $archive/$DTG ] || mkdir -p $archive/$DTG
-  mv $basedir/$obtype/$DTG.db $archive/$DTG/${basedir}_$obtype.db
+  [ -d $archive/$DTG ] || mkdir -p $archive/$basedir/$DTG
+  mv $basedir/$obtype/$DTG.db $archive/$basedir/$DTG/${basedir}_$obtype.db
 
   # Clean up
   echo "Cleaning up $workdir/logs/$basedir/${obtype}/"

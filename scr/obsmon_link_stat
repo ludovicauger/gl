@@ -12,7 +12,7 @@ bases=""
 export PATH=$HM_LIB/util/obsmon/scr/:$PATH
 for basedir in $bases; do
   base=$basedir
-  archive="-a $EXTRARCH/$basedir"
+  archive="-a $EXTRARCH"
   canari=
   oper_file=
   [ "$RUNNING_MODE" == "operational" ] && oper_file="-f $WRK/var_oper.dat"
