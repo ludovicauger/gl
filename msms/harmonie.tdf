@@ -215,6 +215,11 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
               edit ARGS t2m
               task netatmo2titan
               task bufr2titan
+  if( '@EEE@' ne '-1' )
+                trigger ( ../../../Climate == complete )
+  else
+                trigger ( ../../Climate == complete )
+  endif
               task TITAN
                  trigger ( netatmo2titan == complete and bufr2titan == complete )
             endfamily
@@ -223,6 +228,11 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
               edit ARGS rh2m
               task netatmo2titan
               task bufr2titan
+  if( '@EEE@' ne '-1' )
+                trigger ( ../../../Climate == complete )   
+  else
+                trigger ( ../../Climate == complete )
+  endif
               task TITAN
                  trigger ( netatmo2titan == complete and bufr2titan == complete )
             endfamily
@@ -230,10 +240,20 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
               trigger ( Prepare_ob == complete )
               edit ARGS sd
               task bufr2titan
+  if( '@EEE@' ne '-1' )
+                trigger ( ../../../Climate == complete )   
+  else
+                trigger ( ../../Climate == complete )
+  endif
             endfamily
 endif
-            task Oulan 
-               trigger ( Prepare_ob == complete )
+            task Oulan
+  if( '@EEE@' ne '-1' )
+                trigger ( Prepare_ob == complete and ../../Climate == complete )
+  else
+                trigger ( Prepare_ob == complete and ../Climate == complete )
+  endif
+
                complete [ $ENV{USEOBSOUL} eq '0' ]
             task Prepradar
             if( '@EEE@' ne '-1' )
