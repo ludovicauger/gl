@@ -1,4 +1,4 @@
-#!/bin/bash_
+#!/bin/bash
 #fa-ascii-fa.sh 
 #set -x
 #-----------------------------------
@@ -9,7 +9,7 @@
 #$2 = MUSC input file [default: MUSCIN.atm]
 #$3 = MUSC output file [default: MUSCIN.atm.ascii]
 
-gl=${ownlib}/bin/gl # WE NEED gl WHO UNDERSTANDS MUSC SURFEX FA FORMAT!
+gl=${ownlib}/bin/gl_grib_api # WE NEED gl WHO UNDERSTANDS MUSC SURFEX FA FORMAT!
 
 condir=${1-F2A}
 muscin=${2-MUSCIN.atm}
@@ -24,7 +24,7 @@ cat > naminterp_fa2ascii << EOF
 &NAMINTERP
   OUTPUT_FORMAT     = 'MUSC_ATM_ASCII',
   INPUT_FORMAT      = 'FA',
-  OUTGEO%PROJECTION =  -1,
+  OUTGEO%GRIDTYPE   = '#',
 /
 EOF
 
@@ -38,7 +38,7 @@ cat > naminterp_ascii2fa << EOF
 &NAMINTERP
   OUTPUT_FORMAT     = 'MUSC_FORCING_FA',
   INPUT_FORMAT      = 'MUSC_ATM_ASCII',
-  OUTGEO%PROJECTION =  -1,
+  OUTGEO%GRIDTYPE   = '#',
 /
 EOF
 

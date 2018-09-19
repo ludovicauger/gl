@@ -56,15 +56,16 @@ else
     export newshell=no
 fi
 
-export refmusc=${hhome}/${versio}
-export refscr=${refmusc}/util/musc/scr
-export refbin=${refmusc}/util/musc/bin
-export testmusc=${refmusc}/util/musc/test
-export refuti=${refmusc}/util
+export reflib=${hhome}/${versio}
+export refuti=${reflib}/util
+export refmusc=${refuti}/musc
+export refscr=${refmusc}/scr
+export refbin=${refmusc}/bin
+export testmusc=${refmusc}/test
 export basemusc=${uhome}/musc-${cy}
 export wrkmusc=${scratch}/musc-${cy}
 
-export MUSC_CONSTANTS=${refmusc}/const
+export MUSC_CONSTANTS=${reflib}/const
 #export DDHI_LIST=${refuti}/ddhtoolbox/ddh_budget_lists/conversion_list
 #export DDHB_BPS=${refuti}/ddhtoolbox/ddh_budget_lists
 #export DDH_PLOT=dd2met
@@ -99,8 +100,8 @@ sleep 3
 compok=yes
 test -e ${MYOWNEXE} && rm ${MYOWNEXE}
 test -e ${ownlib}/bin/MASTER && rm ${ownlib}/bin/MASTER
-cp -r -u ${refmusc}/util ${ownlib}
-cp -r -u ${refmusc}/src ${ownlib}
+cp -r -u ${reflib}/util ${ownlib}
+cp -r -u ${reflib}/src ${ownlib}
 cp -r -p ${MU_WD}/src ${ownlib}
 cp -r -p ${MU_WD}/util ${ownlib}
 cd ${MU_WRK}
@@ -123,13 +124,16 @@ then
 elif  [ $action = envonly ]
 then
     test -e ${MYOWNEXE} || compok=no
+    export GRIB_API=${ownlib}/${makedir}/util/grib_api
 fi
 
 cd $MU_WD
 cp $HOME/.bashrc tool.path
 cat >> ./tool.path <<EOF
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
-PATH=.:${ownscr}:${refscr}:${ownlib}/bin:${refbin}:${refuti}:${refuti}/ddhtoolbox/tools/lfa:${refuti}/ddhtoolbox/tools:$PATH: ; export PATH
+export GRIB_DEFINITION_PATH=${reflib}/util/gl_grib_api/definitions:${GRIB_API}/definitions
+
+PATH=.:${ownscr}:${refscr}:${ownlib}/bin:${refbin}:${refuti}:${refmusc}/ddhtoolbox/tools/lfa:${refmusc}/ddhtoolbox/tools:$PATH: ; export PATH
 echo
 echo "Your PATH is now: \$PATH" 
 echo
