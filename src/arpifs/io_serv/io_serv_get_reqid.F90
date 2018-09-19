@@ -25,6 +25,7 @@ USE YOMTAG, ONLY : &
   &  MTAG_MFIO_WRGRIDALL,  &
   &  MTAG_MFIO_WRGRIDUA,   &
   &  MTAG_MFIO_WRSFX,      &
+  &  MTAG_MFIO_WRSFXS,     &
   &  MTAG_MFIO_WRSPECA_GP, &
   &  MTAG_MFIO_WRXFU,      &
   &  MTAG_MFIO_WRSPECA,    &
@@ -44,7 +45,7 @@ TYPE STAG
   CHARACTER (LEN=10)  :: CTAG
 END TYPE STAG
 
-TYPE (STAG) :: YLTAG (10)
+TYPE (STAG) :: YLTAG (11)
 
 INTEGER (KIND=JPIM) :: IREQID (NREQIDSIZE)
 INTEGER (KIND=JPIM) :: IID
@@ -62,6 +63,7 @@ YLTAG = &
         &    STAG (MTAG_MFIO_WRGRIDALL,  MTAG_MFIO_WRGRIDALL,  'gridall   '),    &
         &    STAG (MTAG_MFIO_WRGRIDUA,   MTAG_MFIO_WRGRIDUA,   'gridua    '),    &   
         &    STAG (MTAG_MFIO_WRSFX,      MTAG_MFIO_WRSFX,      'sfx       '),    &
+        &    STAG (MTAG_MFIO_WRSFXS,     MTAG_MFIO_WRSFXS,     'sfxs      '),    &
         &    STAG (MTAG_MFIO_WRSPECA_GP, MTAG_MFIO_WRSPECA_GP, 'speca_gp  '),    &   
         &    STAG (MTAG_MFIO_WRXFU,      MTAG_MFIO_WRXFU,      'xfu       '),    &
         &    STAG (MTAG_MFIO_WRSPECA,    MTAG_MFIO_WRSPECA,    'speca     '),    &   

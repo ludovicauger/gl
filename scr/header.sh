@@ -22,7 +22,7 @@ Trapbody () {
     ls -l
     if [ "$1" ]; then
       cd $WRK
-      FAILNAME=Failed_${SMSPARENT}_${_this_}$$
+      FAILNAME=Failed_${SMSPARENT}_${_this_}_$$
       rm -rf $FAILNAME
       mv $1 $FAILNAME
       echo "$0: moved working directory to `pwd`/$FAILNAME"
@@ -106,4 +106,114 @@ function Create_param_bin {
    rm -f $LOCKFILE
 
  fi
+}
+
+###########################################################################################################
+###########################################################################################################
+###########################################################################################################
+
+function waitfor () {
+    file=$1
+    now=$( date '+%s' )
+    mtime=$( stat --printf=%Y $file )
+    age=$(( now - mtime ))
+    while [ $age -lt $AGELIMIT ]; do
+	pause=$(( AGELIMIT + 1 - age ))
+	echo "$file too recent, sleeping $pause"
+	sleep $pause
+	now=$( date '+%s' )
+	mtime=$( stat --printf=%Y $file )
+	age=$(( now - mtime ))
+    done
+}
+
+###########################################################################################################
+###########################################################################################################
+###########################################################################################################
+
+function io_server_files () {
+
+   local FC_STEP4=`perl -e "printf('%4.4i', '$1')"`
+   local TYPE=$2
+
+   [[ -z $NPROC_IO ]] && { echo "NPROC_IO not set" ; exit 1 ; }
+
+   export AGELIMIT=${AGELIMIT-15}
+
+   case $TYPE in
+    "his")
+             for loop in 1 2 ; do
+               FILESIN=""
+               sleep $AGELIMIT
+               while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -lt $NPROC_IO ] ; do
+                IO_PROC=1
+                while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                 NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
+                 iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4"
+                 FILESPEC=$( ls -1 $iosfile.speca.* 2>/dev/null | tr '\n' ' ' ) || FILESPEC=""
+                 FILEGRID=$( ls -1 $iosfile.gridall 2>/dev/null ) || FILEGRID=""
+                 FILESIN="$FILESIN $FILEGRID $FILESPEC"
+                 IO_PROC=$(( IO_PROC + 1 ))
+                done
+               done
+               for FILE in $FILESIN ; do
+                 waitfor $FILE
+               done 
+             done
+               FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+          ;;
+     "sfx")
+                while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -le $NPROC_IO ] ; do
+                 FILESIN="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
+                 IO_PROC=1
+                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                  NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
+		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.$TYPE"
+                  if [ -s $iosfile ] ;then 
+		           waitfor $iosfile
+                   FILESIN="$FILESIN $iosfile"
+                  fi
+                  IO_PROC=$(( IO_PROC + 1 ))
+                 done
+                done
+                FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
+          ;;
+     "sfxs")
+                 while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -le $NPROC_IO ] ; do
+                  FILESIN="$WRK/forecast/ICMSHSELE+$FC_STEP4.sfx"
+                  IO_PROC=1
+                  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                   NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
+		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.$TYPE"
+                  if [ -s $iosfile ] ;then 
+		           waitfor $iosfile
+                   FILESIN="$FILESIN $iosfile"
+                  fi
+                   IO_PROC=$(( IO_PROC + 1 ))
+                  done
+                 done
+                 FILEOUT=$ARCHIVE/ICMSHSELE+$FC_STEP4.sfx
+          ;;
+     "fp")
+              while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -lt $NPROC_IO ] ; do
+               FILESIN=""
+               IO_PROC=1
+               while [ "$IO_PROC" -le "$NPROC_IO" ]; do
+                NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
+		        iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}.hfp"
+                if [ -s $iosfile ] ;then 
+		         waitfor $iosfile
+                 FILESIN="$FILESIN $iosfile"
+                fi
+                IO_PROC=$(( IO_PROC + 1 ))
+               done
+              done
+              FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+          ;;
+     *)
+            echo "File type $TYPE is not implemented"
+            exit 1
+          ;;
+    esac
+
 }

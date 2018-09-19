@@ -97,8 +97,12 @@ NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 HWRITELIST=$( perl -S Output_freq.pl NHISTS )
   D1=`echo $HWRITELIST|tr -cd ,|awk '{ print length}'`
 SWRITELIST=$( perl -S Output_freq.pl NSHISTS )
+  SFXSLIST=$( perl -S Output_freq.pl SFXSLIST )
+   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
+if [ $SURFEX_LSELECT = "yes" ] ; then
+ SWRITELIST=$SFXLIST
+fi
   D2=`echo $SWRITELIST|tr -cd ,|awk '{ print length}'`
-SFXFLIST=$( perl -S Output_freq.pl SFXFLIST )
 if [ "$IO_SERVER" == no ]; then
   # Create links for output files
   OUTLIST=$( perl -S Output_freq.pl OUTLIST )
@@ -133,43 +137,41 @@ if [ $SIMULATION_TYPE == "climate" ] ; then
   # Create pointer to the first guess of next month
   ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII $ARCHIVE/next_first_guess
 
-  if [ $SURFACE == "surfex" -a "$SURFEX_LSELECT" == "yes" ] ; then
-    # Create link for SURFEX restart file
-    ln -sf $ARCHIVE/${CFPATH}"FULL+"$IIII.sfx $ARCHIVE/next_first_guess_sfx
-  else
-    if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" ]; then
-      ln -sf $ARCHIVE/AROMOUT_.$IIII.lfi $ARCHIVE/next_first_guess_sfx
-    else
-      ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII.sfx $ARCHIVE/next_first_guess_sfx
-    fi
+  if [ $SURFACE == "surfex" ] ; then
+    ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII.sfx $ARCHIVE/next_first_guess_sfx
   fi
 fi
 
 N1SFXHIS=0
 if [ "$SURFACE" == surfex ] ; then
-  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   [[ "$SFXLIST" =~ [0-9]{1,} ]] && N1SFXHIS=1
  
   if [ "$IO_SERVER" == no -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
-      if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-        ln -sf "$ARCHIVE"/AROMOUT_."${IIII}".lfi AROMOUT_."${IIII}".lfi
-      else
-        ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
-        if [ $SURFEX_LSELECT = "yes" ] ; then
-          if [ $TFLAG == "min" ] ; then
-            III=$(( FF * TSTEP / 60 ))
-            III=$( perl -e "printf('%3.3i', '$III')" )
-          else
-            III=$( perl -e "printf('%3.3i', '$FF')" )
-          fi
-         
-          check_match.pl $SFXFULLTIMES $III && \
-             { ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII" ; }
-        fi
-      fi
+      ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx .
     done
+    if [ $SURFEX_LSELECT = "yes" ] ; then
+     for FF in $SFXSLIST; do
+      IIII=$( perl -e "printf('%4.4i', '$FF')" )
+      ln -sf "$ARCHIVE"/"${CFPATH}SELE"+"$IIII".sfx .
+     done
+    fi
+  fi
+
+  NSTEP_DUMP_STATES="-1"
+  if [ $SURFEX_LSELECT = "yes" ] ; then
+    # Dump at for the first guess
+    NSTEP_DUMP_STATES=""
+    for F in $SFXLIST ; do
+     if [ $TFLAG == "min" ] ; then
+      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
+     else
+      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
+     fi
+    done
+    NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
+
   fi
 
   # Surfex output format
@@ -280,6 +282,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LBOUND_D3=.FALSE./LBOUND_D3=$LBOUND_D3/g" \
     -e "s/LMSGINIT=.FALSE./LMSGINIT=$LMSGINIT/g" \
     -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
+    -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
     "$NAMELIST" > fort.4
 
 # Setup inline fullpos ( amendment to fort.4 )
@@ -292,20 +295,6 @@ fi
 #
 if [ "$SURFACE" = surfex ] ; then
 
-  NSTEP_DUMP_STATES="-1"
-  if [ $SURFEX_LSELECT = "yes" ] ; then
-    # Dump at for the first guess
-    NSTEP_DUMP_STATES=""
-    for F in $SFXFLIST ; do
-     if [ $TFLAG == "min" ] ; then
-      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
-     else
-      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
-     fi
-    done
-    NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
-
-  fi
   lpertsurf=.FALSE.
   if [ "$PERTSURF" = 'model' ]; then
       [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
@@ -314,8 +303,8 @@ if [ "$SURFACE" = surfex ] ; then
   # Copy namelist
   NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
   Get_namelist sfx_forecast 
-  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
-      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+
+  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
       -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
   "$NAMELIST" > EXSEG1.nam
 
@@ -387,14 +376,18 @@ if [ "$SURFACE" = surfex ] ; then
   Cat_logs EXSEG1.nam
 fi
 
+# Start the progress listener
+Listen &
+
 $MPPEXEC $BINDIR/$MODEL || exit
 
 Cat_logs NODE.*
 
 [[ -s drhook.prof.1 ]] && { sleep 5 ; tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
 
-# Create a signal file for Listen
+# Create a signal file for Listen and wait for it to complete
 echo COMPLETE > $WRK/fc_complete
+wait
 
 # Normal exit, but keep the directory so that 
 # the listener can finish

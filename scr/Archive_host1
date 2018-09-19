@@ -123,7 +123,7 @@ if [ $THIS_ARCH == "main" ] ; then
      PFFILES=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*` || true
    fi
    SFXFILES=`ls AROMOUT_.* 1>/dev/null 2>/dev/null && ls -1 AROMOUT_.*` || true
-   SFXFILESF=`ls ICMSHFULL+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHFULL+*.sfx`
+   SFXFILESF=`ls ICMSHSELE+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHSELE+*.sfx`
    FCFILES="$FCFILES $PFFILES $SFXFILES $SFXFILESF"
 
  else
@@ -133,7 +133,7 @@ if [ $THIS_ARCH == "main" ] ; then
       FCFILES=`ls -1 ICMSH${CNMEXP}+$FFFF AROMOUT_."$FFFF".lfi`
    else
       FCFILES=`ls -1 ICMSH${CNMEXP}+${FFFF}*`
-      SFXFILESF=`ls ICMSHFULL+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHFULL+*.sfx`
+      SFXFILESF=`ls ICMSHSELE+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHSELE+*.sfx`
       FCFILES="$FCFILES $SFXFILESF"
    fi 
  fi

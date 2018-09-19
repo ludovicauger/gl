@@ -202,7 +202,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                     'Boundary_strategy','Prepare_cycle','FirstGuess',
                     'Prefetch_boundaries','MARS_stage_bd');
 
-@serial_cca_aprun_list = ('Listen','Listen4Makegrib',
+@serial_cca_aprun_list = ('Listen2file',
                           'odb2ascii','Addsurf','gl_bd',
                           'Prep_ini_surfex','4DVprolog_surfex',
                           'Climate','ClimateLowres',
@@ -320,7 +320,7 @@ $job_list{'Forecast'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
 $job_list{'Forecast'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
 $job_list{'Forecast'}{'ZDR_HOOK_IGN'}  = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
 
-$job_list{'Listen'}{'ZNPROC_IO'}       = 'export NPROC_IO='.$nproc_io;
+$job_list{'Listen2file'}{'ZNPROC_IO'}  = 'export NPROC_IO='.$nproc_io;
 
 # Soda_oi_main/SODA
 $job_list{'Soda_oi_main'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=1' ;
@@ -385,7 +385,7 @@ for $task ( 'Prep_ini_surfex','4DVprolog_surfex'){
 }
 
 # gl_bd,Fldextr runs with OpenMP
-for $task ('Listen4Makegrib','gl_bd','Fldextr') {
+for $task ('Listen2file','gl_bd','Fldextr') {
   $job_list{$task}{'CLASS'}            = $submit_type.'-q nf';
   $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task=16000MB' ;
   $job_list{$task}{'ENV'}              = $submit_type.'-v OMP_NUM_THREADS='.$ompthr_gl;
@@ -395,7 +395,7 @@ for $task ('Listen4Makegrib','gl_bd','Fldextr') {
   $job_list{$task}{'ZZOMP'}            = 'export OMP_NUM_THREADS='.$ompthr_gl;
   $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
 }
-$job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'}   = 'export LISTENER_MAXPIDS=2';
+$job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'}   = 'export LISTENER_MAXPIDS=2';
 
 
 # PGD

@@ -135,7 +135,7 @@ cat > namelist_makegrib${MG}_sfx << EOF
 /
 EOF
 
-cp namelist_makegrib${MG}_sfx namelist_makegrib${MG}_sfxf
+cp namelist_makegrib${MG}_sfx namelist_makegrib${MG}_sfxs
 
 # Upper air forecast
 cat > namelist_makegrib${MG} << EOF
@@ -474,14 +474,14 @@ elif [ $GTYPE = "sfx" ] ; then
     gl_with_msg $ARCHIVE/$S $ARCHIVE/$GSFX $N || exit
   fi
 
-elif [ $GTYPE = "sfxf" ] ; then
+elif [ $GTYPE = "sfxs" ] ; then
   if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
     echo "Cannot handle this case"
     exit 1
   else
-    S=ICMSHFULL+$FFFF.sfx
+    S=ICMSHSELE+$FFFF.sfx
   fi
-  GSFX=fc${DTG}+${FG}grib_full_sfx  # Surfex model state GRIB file
+  GSFX=fc${DTG}+${FG}grib_sfxs  # Surfex model state GRIB file
   N=namelist_makegrib${MG}_$GTYPE
   TOC_FILE=$WRK/Makegrib_${FFFF}_${GTYPE}
   if [ -s $TOC_FILE ] ; then 

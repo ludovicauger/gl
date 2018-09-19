@@ -513,36 +513,32 @@ endif
                complete [ &Env('DFI','@EEE@') eq 'none' ]
             task Forecast
                trigger ( Dfi == complete )
-            family Listen2Forecast
-               trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
-!! this family should not respect SMSTASKMAX, thus:
-               edit _mSMS_nowait 1
-!! may need EnsListener
-               task Listen
-                  meter progress -1 $ENV{LLMAX_TS} $ENV{LLMAX_TS}
-
+               meter $ENV{METER_UNIT} -1 $ENV{LLMAX_TS} $ENV{LLMAX_TS}
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
+                  trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
     endif
     if( ($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ /GRIB/ ) or ( $ENV{IO_SERVER} eq 'yes' ) )
 ifeq($ENV{MULTITASK},yes)
 !! one listener does all, number of nodes set in Env_submit
                task Listen2file
+                  trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
                   edit SMSTRIES 2
 else
       loop(N,1,$ENV{MAKEGRIB_LISTENERS})
                family Process@N@
-	          edit ARGS @N@ $ENV{MAKEGRIB_LISTENERS}
-               task Listen2file
+	              edit ARGS @N@ $ENV{MAKEGRIB_LISTENERS}
+                  trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
+                  task Listen2file
                      edit SMSTRIES 2
       if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Makegrib_fp
+                  trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
       endif
                endfamily
       endloop
 endif
     endif
-            endfamily #Listen2Forecast
          endfamily # Forecasting
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@

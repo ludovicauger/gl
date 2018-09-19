@@ -37,7 +37,7 @@ foreach $var ( qw/ HM_LIB
                    HWRITUPTIMES SWRITUPTIMES
                    SURFEX_SEA_ICE
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
-                   SFXFULLTIMES
+                   SFXSELTIMES
                    HH_LIST LL_LIST
                    GMTED2010_DATA_PATH
                    PGD_DATA_PATH E923_DATA_PATH LDB_VERSION
@@ -501,6 +501,14 @@ if ( not $dry and $ensmbr < 0 ) {
   print CU ". \$HM_LIB/sms/config_mbr\$ENSMBR.h\n";
   print CU "  fi\n";
   print CU "fi\n";
+
+  # Update progress meter name
+  if ( $TFLAG eq "min" ) { 
+   $METER_UNIT = "hhmm" ; 
+  } else { 
+   $METER_UNIT = "hh" ; 
+  }
+  print CU "export METER_UNIT=$METER_UNIT\n";
 
   close CU;
 

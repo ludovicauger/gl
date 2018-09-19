@@ -113,7 +113,6 @@ else
   ln -sf $WRK/ELSCFHARMALBC000 ICMSHANALESST 
   LECSST=.F.
 fi
-set -x
 #--- fetching consts
 ln -sf ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt || \
                 { echo "No rszcoef_fmt to run CANARI!" ; exit 1 ; }

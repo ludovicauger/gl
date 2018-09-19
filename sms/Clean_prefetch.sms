@@ -33,9 +33,17 @@ elif [ $BDSTRATEGY = "eps_ec_oper" ] ; then
   fi
 
   rm -f mars_prefetch_*
+  rm -rf $WRK/PREFETCH_*
+  rm -rf $WRK/STAGE_*
+  rm -f $WRK/script.*
+  rm -f $WRK/mars.*
 
 else
   rm -f $WRK/mars_prefetch_*
+  rm -rf $WRK/PREFETCH_*
+  rm -rf $WRK/STAGE_*
+  rm -f $WRK/script.*
+  rm -f $WRK/mars.*
 fi
 
 %include <end.h>

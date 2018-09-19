@@ -47,8 +47,6 @@ function Find_FG {
     if [ $type = "sfx" ]; then
 	if [ "$SURFEX_OUTPUT_FORMAT" = "lfi" ] ; then
             file=$adir/AROMOUT_.${llll}.lfi
-	elif [ "$SURFEX_LSELECT" = "yes" ] ; then
-	    file=$adir/ICMSHFULL+$llll.sfx
 	else
 	    file=$adir/ICMSH${CNMEXP}+$llll.sfx
 	fi
@@ -356,11 +354,7 @@ else
          if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
           FGS=$adir/AROMOUT_.${FGLL}.lfi
          else
-          if [ $SURFEX_LSELECT = "yes" ] ; then
-           FGS=$adir/ICMSHFULL+$FGLL.sfx
-          else
-           FGS=$adir/ICMSH${CNMEXP}+$FGLL.sfx
-          fi
+          FGS=$adir/ICMSH${CNMEXP}+$FGLL.sfx
          fi
         fi
 

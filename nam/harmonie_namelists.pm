@@ -1242,6 +1242,7 @@
  NAMPHMSE=>{
   'LPGDFWR' => '.FALSE.,',
   'LHISFWR' => '.TRUE.,',
+   NSTEP_DUMP_STATE => 'NSTEP_DUMP_STATE,',
  },
 );
  

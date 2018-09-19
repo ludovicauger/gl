@@ -295,13 +295,13 @@ if [ -z "$ENSMSEL" ] ; then
   HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-60:3"                  # Postprocessing times 
-  PFFULLWFTIMES=$PWRITUPTIMES             # Postprocessing FA file IO server gathering times 
+  PFFULLWFTIMES=-1                        # Postprocessing FA file IO server gathering times 
   VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
-  SWRITUPTIMES=$HWRITUPTIMES              # Surfex output times
-  SFXWFTIMES=$SWRITUPTIMES                # SURFEX FA file IO server gathering times 
-  SFXFULLTIMES="00-06:3"                  # Surfex model state output times
+  SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times
                                           # Only meaningful if SURFEX_LSELECT=yes
-  SFXFWFTIMES=$SFXFULLTIMES               # SURFEX full FA file IO server gathering times 
+  SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times 
+  SWRITUPTIMES="00-06:3"                  # Surfex model state output times
+  SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
 else
   # EPS settings
   HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT
@@ -309,18 +309,18 @@ else
   HWRITUPTIMES="00-06:3"                  # History file output times
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-48:1"                  # Postprocessing times 
-  PFFULLWFTIMES=$PWRITUPTIMES              # Postprocessing FA file IO server gathering times 
+  PFFULLWFTIMES=-1                        # Postprocessing FA file IO server gathering times 
   VERITIMES="00-60:3"                     # Verification output times, may change PWRITUPTIMES
-  SWRITUPTIMES=$HWRITUPTIMES              # Surfex output times
-  SFXWFTIMES=$SWRITUPTIMES                 # SURFEX FA file IO server gathering times 
-  SFXFULLTIMES="00-06:3"                  # Surfex full model state output times
+  SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times
                                           # Only meaningful if SURFEX_LSELECT=yes
-  SFXFWFTIMES=$SFXFULLTIMES               # SURFEX full FA file IO server gathering times 
+  SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times 
+  SWRITUPTIMES="00-06:3"                  # Surfex model state output times
+  SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
 fi
 
 SURFEX_OUTPUT_FORMAT=fa                 # Output format for surfex (fa|lfi)
 NATIVE_LFI="no"                         # yes if PGD/PREP are lfi files converted to fa. Only relevant if SURFEX_OUTPUT_FORMAT=fa
-SURFEX_LSELECT="no"                     # Only write selected fields in surfex outpute files. (yes|no)
+SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
                                         # Not tested with lfi files.
 INT_SINI_FILE=$WRK/SURFXINI.$SURFEX_OUTPUT_FORMAT       # Surfex initial file name and location
@@ -402,7 +402,7 @@ export SURFEX_OUTPUT_FORMAT NATIVE_LFI SURFEX_INPUT_FORMAT SURFEX_LSELECT
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX NATIVE_INPUT_LFI
 export FULLFAFTIMES PFFULLWFTIMES
-export SFXFULLTIMES SFXWFTIMES SFXFWFTIMES
+export SFXSELTIMES SFXWFTIMES SFXSWFTIMES
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
 export NPATCH LISBA_CANOPY
 export FIELDMONITOR MAPBIN

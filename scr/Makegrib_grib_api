@@ -108,6 +108,7 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+is_coldstart=$( cat $WRK/is_coldstart )
 
 #
 # Set typeOfGeneratingProcess
@@ -214,7 +215,7 @@ fi
 
 case $GTYPE in
 
- sfx|sfxf)
+ sfx|sfxs)
  # Namelist for surfex
 cat > namelist_makegrib${MG}_sfx << EOF
 &naminterp
@@ -238,8 +239,8 @@ cat > namelist_makegrib${MG}_sfx_pp << EOF
 /
 EOF
 
-  cp namelist_makegrib${MG}_sfx    namelist_makegrib${MG}_sfxf
-  cp namelist_makegrib${MG}_sfx_pp namelist_makegrib${MG}_sfxf_pp
+  cp namelist_makegrib${MG}_sfx    namelist_makegrib${MG}_sfxs
+  cp namelist_makegrib${MG}_sfx_pp namelist_makegrib${MG}_sfxs_pp
 
  ;;
  his)
@@ -392,9 +393,11 @@ esac
 
 function Build_new_namelist {
 
- local I=$1
- local N=$2
- local G=$3
+ local N=$1
+ local G=$2
+
+ # Find the io-server files
+ io_server_files $MG $GTYPE
 
  FSTART="fstart(15) = $fstart, fstart(16) = $fstart, fstart(162) = $fstartg, fstart(163) = $fstartg, fstart(228) = $fstartg,"
  case $GTYPE in
@@ -413,11 +416,11 @@ function Build_new_namelist {
    ;;
  esac
 
- MAXFL=$( wc $I | awk '{print substr($2,1)}' )
+ MAXFL=$( echo $FILESIN | wc | awk '{print $2}' )
 
  rm -f foo
  J=1
- for F in $( cat $I ) ; do
+ for F in $FILESIN ; do
 
 cat >> foo << EOF
 &naminterp
@@ -561,11 +564,9 @@ elif [ $GTYPE = "his" ] ; then
   A=ICMSH${CNMEXP}+$FFFF           # Atmospheric file
   G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
   N=namelist_makegrib${MG}_his
-  TOC_FILE=$WRK/Makegrib_${FFFF}_his
-  if [ -s $TOC_FILE ] ; then 
-    Build_new_namelist $TOC_FILE $N $ARCHIVE/$G || exit 
+  if [ $IO_SERVER == "yes" ] ; then 
+    Build_new_namelist $N $ARCHIVE/$G || exit 
   else
-    Create_warning $TOC_FILE
     gl_with_msg $ARCHIVE/$A $ARCHIVE/$G $N || exit
   fi
 
@@ -574,11 +575,9 @@ elif [ $GTYPE = "fp" ] ; then
   A=PF${CNMEXP}${DOMAIN}+$FFFF      # Atmospheric file
   G=fc${DTG}+${FG}grib_fp           # Atmospheric GRIB file
   N=namelist_makegrib${MG}_fp
-  TOC_FILE=$WRK/Makegrib_${FFFF}_fp
-  if [ -s $TOC_FILE ] ; then 
-    Build_new_namelist $TOC_FILE $N $ARCHIVE/$G || exit 
+  if [ $IO_SERVER == "yes" ] ; then 
+    Build_new_namelist $N $ARCHIVE/$G || exit 
   else
-    Create_warning $TOC_FILE
     gl_with_msg $ARCHIVE/$A $ARCHIVE/$G $N || exit
   fi
 
@@ -591,28 +590,24 @@ elif [ $GTYPE = "sfx" ] ; then
   fi
   GSFX=fc${DTG}+${FG}grib_$GTYPE      # Surfex GRIB file
   N=namelist_makegrib${MG}_$GTYPE
-  TOC_FILE=$WRK/Makegrib_${FFFF}_${GTYPE}
-  if [ -s $TOC_FILE ] ; then 
-    Build_new_namelist $TOC_FILE $N $ARCHIVE/$GSFX || exit 
+  if [ $IO_SERVER == "yes" ] ; then 
+    Build_new_namelist $N $ARCHIVE/$GSFX || exit 
   else
-    Create_warning $TOC_FILE
     gl_with_msg $ARCHIVE/$S $ARCHIVE/$GSFX $N || exit
   fi
 
-elif [ $GTYPE = "sfxf" ] ; then
+elif [ $GTYPE = "sfxs" ] ; then
   if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
     echo "Cannot handle this case"
     exit 1
   else
-    S=ICMSHFULL+$FFFF.sfx
+    S=ICMSHSELE+$FFFF.sfx
   fi
-  GSFX=fc${DTG}+${FG}grib_full_sfx  # Surfex model state GRIB file
+  GSFX=fc${DTG}+${FG}grib_sfxs  # Surfex model state GRIB file
   N=namelist_makegrib${MG}_$GTYPE
-  TOC_FILE=$WRK/Makegrib_${FFFF}_${GTYPE}
-  if [ -s $TOC_FILE ] ; then 
-    Build_new_namelist $TOC_FILE $N $ARCHIVE/$GSFX || exit 
+  if [ $IO_SERVER == "yes" ] ; then 
+    Build_new_namelist $N $ARCHIVE/$GSFX || exit 
   else
-    Create_warning $TOC_FILE
     gl_with_msg $ARCHIVE/$S $ARCHIVE/$GSFX $N || exit
   fi
 

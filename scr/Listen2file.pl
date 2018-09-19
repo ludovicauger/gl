@@ -95,7 +95,6 @@ my %link = ();
 my %to_pp = ();
 my $numpids = 0;
 my $fc_complete = 0;
-my $last_facat = '';
 my $lineno = 0;
 my $last_lineno = 0;
 my $last_pos = 0;
@@ -117,10 +116,6 @@ while ( not $fc_complete ) {
 	my $cmdline = "$task $ll $filetype > $WRK/${task}_${ll}_${filetype}.log 2>&1";
 	## Avoid too many child processes active at the same time
 	&Wait_for_children($maxpids-1);
-	## Prevent FAcat from running too early
-	#&Check_files_ready($last_facat);
-	#$ENV{TYPE} = $filetype;   # necessary for FAcat
-	#$ENV{PREREQ_COMMAND} = $last_facat;   # for Makegrib/Postpp if io-server
 	## Ready to fork a child worker
 	my $pid = fork();
 	if ( not defined($pid) ) {
@@ -138,7 +133,6 @@ while ( not $fc_complete ) {
 	  $active{$pid} = 1;
 	  $link{$pid} = $link;
 	  $cmdline{$pid} = $cmdline;
-	  #$prereq{$pid} = $last_facat;
       if ( $task eq 'Postpp' and $ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ 'GRIB' ) {
 	    $to_pp{$pid} = "Makegrib $ll $filetype";
 	  }
@@ -163,10 +157,6 @@ while ( not $fc_complete ) {
       } else {
 	die "!!! Aborting since model aborted!\n";
       }
-#    } elsif ( $task eq 'FAcat' ) {
-#      $lineno--;
-#      print "<-- '$line'\n";
-#      $last_facat = $line;
     } else {
       $nbadlin++;
       if ( $nbadlin > 5 ) {
@@ -283,54 +273,4 @@ sub Wait_for_children {
       print "!!! WARNING: waitpid unexpectedly returned '$pid' after $wait_time seconds\n";
     }
   }
-}
-
-sub Check_files_ready {
-  my $facat = shift;
-  return 0 unless( $facat );
-  my @args = split(' ',$facat);
-  unless( $args[0] eq 'FAcat' ) {
-    print "!!! WARNING: bad command: '$facat', expect disaster!\n";
-    return 1;
-  }
-  shift(@args);   # remove first word 'FAcat'
-  my $outfile = pop(@args);   # remove output file name
-  my $ok = 0;
-  my $starttime = time;
-  while ( not $ok ) {
-    my $lok = 1;
-    my $now = time;
-    if ( $now - $starttime > $maxwait ) {
-      print "!!! WARNING: reached maxwait=$maxwait for '$facat', expect disaster!\n";
-      return 1;
-    }
-    my $minage = 999999;
-    for my $infile ( @args ) {
-      if ( -s $infile ) {
-	my $mtime = (stat(_))[9];
-	my $age = $now - $mtime;
-	if ($age < $min_mtime_age) {
-	  $lok = 0;
-	  print "... file '$infile' too recent (age=$age), waiting.\n";
-	}
-	if ($age < $minage) { $minage = $age; }
-      } else {
-	## Probably FAcat has already been run
-	if ( -s $outfile ) {
-	  print "... FAcat output file '$outfile' exists.\n";
-	  return 0;
-	}
-	$lok = 0;
-	print "... file '$infile' does not exist, waiting.\n";
-      }
-    }
-    $ok = $lok;
-    if ( not $lok ) {
-      my $pause = $min_mtime_age + 1 - $minage;
-      sleep $pause;
-    } else {
-      print "... Check_files_ready: minage = $minage seconds\n";
-    }
-  }
-  return 0;
 }
