@@ -93,13 +93,30 @@ case $SOIL_TEXTURE_VERSION in
    YSAND="SAND_HWSD_MOY_v2"
    YCLAY="CLAY_HWSD_MOY_v2"
    ;;
+ SOILGRID)
+   YSAND="SAND_SOILGRID"
+   YCLAY="CLAY_SOILGRID"
+   ;;
  *)
    echo "No such option for SOIL_TEXTURE_VERSION: ${SOIL_TEXTURE_VERSION}"
    exit 1
    ;;
 esac
 
-SOIL_FILES="$YSAND $YCLAY"
+if [ $YCLAY = "CLAY_SOILGRID" -a $YSAND = "SAND_SOILGRID" ] ; then
+  if [[ -s  $CLIMDIR/$YCLAY && -s $CLIMDIR/$YSAND ]] ; then
+    echo "Sand and clay files found"
+  else
+    Prepare_soil || error exit "Prepare_soil failed" 1 ;
+  fi
+  ln -sf $CLIMDIR/$YCLAY.dir .
+  ln -sf $CLIMDIR/$YCLAY.hdr .
+  ln -sf $CLIMDIR/$YSAND.dir .
+  ln -sf $CLIMDIR/$YSAND.hdr .
+  SOIL_FILES=""
+else
+  SOIL_FILES="${YSAND} ${YCLAY}"
+fi
 
 # Check and link the input data
 for SOIL_FILE in $SOIL_FILES ; do

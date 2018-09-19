@@ -88,7 +88,7 @@ export HM_CLDATA=/nobackup/smhid13/sm_uandr/HARMONIE/data/climate/
 export E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
 export PGD_DATA_PATH=$HM_CLDATA/PGD
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
-
+export SOILGRID_DATA_PATH=$HM_CLDATA/SOILGRID
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'

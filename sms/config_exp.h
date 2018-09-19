@@ -270,7 +270,7 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
 ECOCLIMAP_VERSION=2.5_plus              # Version of ECOCLIMAP for surfex (1,2)
                                         # Available versions are 1.1-1.5,2.0-2.2.1 and 2.5_plus if you use FLake
 LDB_VERSION=3.0                         # Lake database version. Highly recommended 3.0 if you use FLake (and not important if you don't use it)
-SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2
+SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2|SOILGRID
 
 # **** Archiving settings ****
 TFLAG="h"                               # Time flag for model output. (h|min)

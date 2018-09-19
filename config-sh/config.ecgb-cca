@@ -34,12 +34,13 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 
 # 2.1 Climate and satellite coefficient data directories
 
-export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH 
+export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH SOILGRID_DATA_PATH
 
 HM_CLDATA=/project/hirlam/harmonie/climate
 E923_DATA_PATH=$HM_CLDATA/E923_DATA/43h2.1
 PGD_DATA_PATH=$HM_CLDATA/PGD
 GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010 # Hires DEM
+SOILGRID_DATA_PATH=$HM_CLDATA/SOILGRID
 
 export HM_SAT_CONST RTTOV_COEFDIR
 HM_SAT_CONST=/project/hirlam/harmonie/sat_const/cy43h2_mf/sat          # Satellite const directory
