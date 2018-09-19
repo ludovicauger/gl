@@ -199,6 +199,8 @@ if [ ! -d $odbpath/$BASE ]; then
     exit 1
   fi
 else
+  # Make sure archive exists
+  [ -d $archive/$basedir/$DTG ] || mkdir -p $archive/$basedir/$DTG
   [ -d $workdir ] || mkdir -p $workdir
   cd $workdir || exit 1
 
@@ -356,7 +358,7 @@ else
               if [ "$ret" -ne "0" ]; then
                 echo "ERROR:"
                 echo "PID $pid returned with error $ret"
-                [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
+                [ $gather_logs -eq 1 ] && gather_logs $archive/$basedir/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
                 exit 1
               fi
             done
@@ -386,14 +388,14 @@ else
     if [ "$ret" -ne "0" ]; then
       echo "ERROR:"
       echo "PID $pid returned with error $ret"
-      [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
+      [ $gather_logs -eq 1 ] && gather_logs $archive/$basedir/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
       exit 1
     fi
   done
   date
 
   # Gather all logfiles
-  [ $gather_logs -eq 1 ] && gather_logs $archive/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
+  [ $gather_logs -eq 1 ] && gather_logs $archive/$basedir/$DTG $workdir/logs/$basedir $basedir "$log_obtypes"
 fi
 date
 
