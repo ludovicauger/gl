@@ -72,7 +72,6 @@ USE YOMMDDH                , ONLY : TMDDH
 USE YOMCT0                 , ONLY : LNHDYN
 USE YOMDYNA                , ONLY : LNHX, LGRADSP
 USE FSPGL_MOD              , ONLY : FSPGL_FILL
-USE YOMLUN                 , ONLY : NULOUT !JARON
 
 
 !     ------------------------------------------------------------------
@@ -161,7 +160,6 @@ LLUVDER  = LDUV .AND. LDERR
 LLSCDERS = LDERR
 LLDIVGP  = LDERR
 
-WRITE(UNIT=NULOUT,FMT='(''LLUVDER  ='',L2)') LLUVDER
 IVSETSC(1) = NBSETSP
 
 IF ( PRESENT(PSPVOR_FLT)) THEN
@@ -597,3 +595,5 @@ IF (LHOOK) CALL DR_HOOK('TRANSINV_MDL',1,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 END SUBROUTINE TRANSINV_MDL
+
+
