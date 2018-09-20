@@ -82,6 +82,11 @@ else
  ln -sf $PGD_DATA_PATH/$YTOPO.dir .
  ln -sf $PGD_DATA_PATH/$YTOPO.hdr .
 fi
+#Link top&subsoil carbon files for SURFEX LSOC option
+ ln -sf $PGD_DATA_PATH/soc_sub.dir .
+ ln -sf $PGD_DATA_PATH/soc_sub.hdr .
+ ln -sf $PGD_DATA_PATH/soc_top.dir .
+ ln -sf $PGD_DATA_PATH/soc_top.hdr .
 
 # Soil texture data
 case $SOIL_TEXTURE_VERSION in	
@@ -229,6 +234,7 @@ then
 fi 
 
 Cat_logs LISTING_PGD.txt
+Cat_logs OPTIONS.nam
 
 [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
 
