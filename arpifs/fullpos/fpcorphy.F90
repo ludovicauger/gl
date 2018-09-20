@@ -1903,13 +1903,20 @@ DO JF=1,KFIELDS
     ICOR=4
     ZMIN(KST:KEND)=0.0_JPRB
 
-!     4.35b Height of the PBL
+!     4.35b Top of deep convection
+
+   ELSEIF (ICOD == GFP%XCTOP%ICOD) THEN
+     ICOR=4
+     ZMIN(KST:KEND)=1.0_JPRB
+     ZMAX(KST:KEND)=1100.0_JPRB
+
+!     4.35c Height of the PBL
 
   ELSEIF (ICOD == GFP%XCLPH%ICOD) THEN
     ICOR=4
     ZMIN(KST:KEND)=0.0_JPRB
 
-!     4.35c Ventilation index in PBL
+!     4.35d Ventilation index in PBL
 
   ELSEIF (ICOD == GFP%XVEIN%ICOD) THEN
     ICOR=4

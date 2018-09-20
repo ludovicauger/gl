@@ -610,6 +610,7 @@ TYPE(FPDSPHY) :: XSTR    ! Surface Thermal radiation
 TYPE(FPDSPHY) :: XTSR    ! Top Solar radiation
 TYPE(FPDSPHY) :: XTTR    ! Top Thermal radiation
 TYPE(FPDSPHY) :: XCAPE   ! CAPE out of the model
+TYPE(FPDSPHY) :: XCTOP   ! Pressure of top of deep convection
 TYPE(FPDSPHY) :: XMOCO   ! MOCON out of the model
 TYPE(FPDSPHY) :: XCLPH   ! Height (in meters) of the PBL out of the model
 TYPE(FPDSPHY) :: XVEIN   ! Ventilation index in PBL
