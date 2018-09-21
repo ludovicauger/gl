@@ -1026,8 +1026,7 @@
       integer(kind=4)      ::  kntmp(0:nmsmax),kmtmp(0:nsmax)
       integer(kind=4)      ::  ncpl4m(0:nmsmax),nesm0(0:nmsmax)
 !
-      integer(kind=4)      ::  jm,jn,jkstar,in,inm
-      real(kind=8)         ::  zkstar,zmf
+      integer(kind=4)      ::  jm,jn,in,inm
 !
       real(kind=4)         ::   b_out(0:5,0:5)
 
@@ -1082,7 +1081,7 @@
       IF( KMSMAX.EQ.0 )THEN
          KNTMP(0)=KSMAX
       ELSE
-	 KNTMP(0)=KSMAX
+         KNTMP(0)=KSMAX
          KNTMP(KMSMAX)=0
       ENDIF
  200  CONTINUE
@@ -1093,9 +1092,9 @@
  210  CONTINUE
 
       IF( KSMAX.EQ.0 )THEN
-	 KMTMP(0)=KMSMAX
+         KMTMP(0)=KMSMAX
       ELSE
-	 KMTMP(0)=KMSMAX
+         KMTMP(0)=KMSMAX
          KMTMP(KSMAX)=0
       ENDIF
       RETURN

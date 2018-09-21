@@ -14,7 +14,6 @@ if ( $ENV{MAKEUP} eq 'yes' )
          task Make_obsmon
             trigger ( ../Makeup == complete )
   if ( $ENV{HOST1} )
-         task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple
   endif
          task Make_conrad
@@ -50,7 +49,6 @@ else
            trigger ( ../Build_master == complete )
          task Make_oulan
   if( $ENV{HOST1} )
-         task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple
   endif
       endfamily # Utilities
