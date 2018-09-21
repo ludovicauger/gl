@@ -50,6 +50,14 @@ ENSMFIRST=`perl -S Ens_util.pl ENSMFIRST`
 ENSMLAST=`perl -S Ens_util.pl ENSMLAST`
 ENSCTL=`perl -S Ens_util.pl ENSCTL $ENSCTL`
 
+if [ "$SIMULATION_TYPE" = "climate" ] ; then
+   HHCLIM=`echo $DTG | cut -c9-10`
+   if [ "$HHCLIM" -ne "00" ] ; then
+      echo "For climate simulations HH must be 00 e.g. DTG=2017103000"
+      exit 1
+   fi
+fi      
+
 # Find longest forecast and boundary file lengths
 # mSMS needs this for the PLAYFILE
 export LLMAX=0
