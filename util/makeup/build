@@ -252,8 +252,7 @@ if [[ $rc -eq 0 && $make_only -eq 1 ]] ; then
   $meik $npes $nosubshell $ignore_errors musc_exes >$output 2>&1 || rc=$?
 
   if [[ $rc -eq 0 ]] ; then
-    for x in PREP PGD MASTERODB ACADFA1D CONVERT_ECOCLIMAP_PARAM gl \
-             SFXTOOLS
+    for x in PREP PGD MASTERODB ACADFA1D CONVERT_ECOCLIMAP_PARAM gl_grib_api
     do
       (set -x; /bin/cp -f $x $bindir/ || :)
     done

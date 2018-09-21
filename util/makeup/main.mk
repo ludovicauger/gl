@@ -22,7 +22,6 @@ PRECOMPILED=.
 XARGS=xargs
 
 BUILD_UTILGL=no
-BUILD_MONITOR=no
 BUILD_OULAN=no
 
 BUILD_GRIB_API=no
@@ -75,8 +74,6 @@ odb_c_exes: $(ODB_C_EXES)
 
 gl_exes: $(GL_EXES)
 
-mon_exes: $(MON_EXES)
-
 ou_exes: $(OU_EXES)
 
 musc_exes: $(MUSC_EXES)
@@ -115,15 +112,6 @@ $(GL_EXES): $(EXE) $(LIBSFULL)
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutilgl.a $$x.o ; \
 	    $(LDSERIAL) $(LDFLAGS) $$x.o $(PRESEARCH) -lutilgl $(LIBS) $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
-	  done
-
-$(MON_EXES): $(EXE) $(ODBGLUE).o $(LIBSFULL)
-	set -ex; [[ $(BUILD_MONITOR) = no ]] || \
-	  for X in $(MON_EXES) ; do \
-	    x=`basename $$X` ; \
-	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutilmonitor.a $$x.o ; \
-	    $(LDSERIAL) $(LDFLAGS) $$x.o C_code.o $(ODBGLUE).o $(PRESEARCH) -lutilmonitor $(LIBS) $(POSTSEARCH) dummies.o \
-		-L$(LIBDISK) -lmpi_serial -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
 $(OU_EXES): $(EXE) $(LIBSFULL)
@@ -298,8 +286,6 @@ veryclean:  clean
 	-$(FIND) . -type f -name "$(MKFILE)*" -follow | $(XARGS) /bin/rm -f
 	-$(FIND) . -type f -name "*~" -follow | $(XARGS) /bin/rm -f
 	-$(FIND) . -type f -name "#*" -follow | $(XARGS) /bin/rm -f
-	-$(FIND) utilmonitor/prg -type l | $(XARGS) /bin/rm -f
-	-$(FIND) utilmonitor/mod -type l | $(XARGS) /bin/rm -f
 	-$(FIND) . -maxdepth 1 -type l | $(XARGS) /bin/rm -f
 	/bin/rm -f config.mk makefile Makefile
 

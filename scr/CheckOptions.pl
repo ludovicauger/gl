@@ -30,7 +30,6 @@ foreach $var ( qw/ HM_LIB
                    NOUTERLOOP ILRES DOMAIN
                    TFLAG SCHEDULER
                    f_JBCV f_JBBAL
-                   VERIFY OBSEXTR VOBSDIR
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSINIPERT
                    TESTBED_LIST
@@ -44,7 +43,7 @@ foreach $var ( qw/ HM_LIB
                    ECOCLIMAP_VERSION
                    BDSTRATEGY
                    FREQ_RESET_GUST
-                   ARCHIVE_FORMAT MAKEGRIB_VERSION CONVERTFA
+                   ARCHIVE_FORMAT CONVERTFA
                    / ) {
    if ( exists $ENV{$var} ) {
       $$var=$ENV{$var};
@@ -339,23 +338,6 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
 
 }# End check SIMULATION_TYPE
 
-#
-# Check verification options
-#
-
-if ( $VERIFY eq yes ) {
-
- if ( $OBSEXTR eq none ) { 
-      $error .= " OBSEXTR should not be none when VERIFY is $VERIFY \n";
- }
-
- if ( $OBSEXTR eq vobs and $VOBSDIR eq none) { 
-      $error .= " VOBSDIR should not be none when OBSEXTR is $OBSEXTR \n";
- }
-
-}
-
-
 # Check the vertical level definition
 
 $msg =`Vertical_levels.pl $VLEV TEST `;
@@ -422,10 +404,6 @@ if ( $ANAATMO eq "4DVAR" ){
 #
 
 if ( $CONVERTFA eq "yes" ) {
- if ( $ARCHIVE_FORMAT eq "GRIB2" && $MAKEGRIB_VERSION ne "grib_api" ){
-  $error .= "MAKEGRIB_VERSION=$MAKEGRIB_VERSION does not work with ARCHIVE_FORMAT=$ARCHIVE_FORMAT, use MAKEGRIB_VERSION=grib_api instead\n";
- }
-
  if ( $ARCHIVE_FORMAT eq "nc" && $SIMULATION_TYPE ne "climate" ){
   $error .= "ARCHIVE_FORMAT=$ARCHIVE_FORMAT does not work with SIMULATION_TYPE=$SIMULATION_TYPE\n";
  }

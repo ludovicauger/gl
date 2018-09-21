@@ -249,15 +249,13 @@ elif [ $THIS_ARCH == "postp" ] ; then
      [[ 10#$NM -ne 10#$MM ]] && rm -f ${FILE}*
    fi
 
-   if [ $OBSEXTR = bufr ] ; then
-    if [ ${ENSMBR} -lt 0 -o ${ENSMBR} -eq ${ENSCTL} ] ; then
+   if [ ${ENSMBR} -lt 0 -o ${ENSMBR} -eq ${ENSCTL} ] ; then
      FILE=vobs${YY}${MM}
      tar cvf $FILE.tar ${FILE}*
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
      Access_lpfs -to $PARCH/$FILE.tar ${ECFSLOC}:${HM_EXP}/vobs/$FILE.tar
      rm -f $FILE.tar
      [[ 10#$NM -ne 10#$MM ]] && rm -f ${FILE}*
-    fi
    fi
 
  fi

@@ -1,17 +1,7 @@
 #!/bin/bash
 
 # 
-# Depending on environment variable OBSEXTR
-#
-
-# OBSEXTR=bufr
-# Extract data in ASCII format for verification from a BUFR file
-# If BUFR file not available it will be extracted from MARS if 
-# we are at ECMWF
-#
-# OBSEXTR=vobs
-# Copy vobsYYYYMMDD.tar.gz from a local directory defined by VOBSDIR
-#
+# Extract observations from BUFR and create vobs files
 #
 
 . header.sh
@@ -29,8 +19,6 @@ WDIR=`hostname`$$
 Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
-
-if [ $OBSEXTR == bufr ] ; then
 
 # Check bufrtables
 Link_bufrtables
@@ -194,29 +182,6 @@ do
    rm -f vobs${DATE}*
    CDTG=`mandtg $CDTG + 24`
 done
-
-elif [ $OBSEXTR == vobs ] ; then
-
-   CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
-   LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
-
-   while [ $CDTG -le $LDTG ]
-   do
-      DATE=`mandtg -date $CDTG`
-      [[ -s $EXTRARCH/vobs${DATE}.tar.gz ]] || cp $VOBSDIR/vobs${DATE}.tar.gz $EXTRARCH
-      CDTG=`mandtg $CDTG + 24`
-   done
-
-elif [ $OBSEXTR == none ] ; then
-
- echo "No vobs data extracted"
-
-else
-
- echo "Unknown option in FetchOBS $OBSEXTR"
- exit 1
-
-fi
 
 # Normal exit
 cd ..

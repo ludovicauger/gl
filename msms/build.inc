@@ -16,10 +16,7 @@ if ( $ENV{MAKEUP} eq 'yes' )
   if ( $ENV{HOST1} )
          task Make_monitor_no_obsmon
          task Make_gl_grib_api_simple
-         task Make_gl_simple
   endif
-         task Make_gl_grib_api
-            trigger ( ../Makeup == complete )
          task Make_conrad
            complete [ $ENV{RADAR_OBS} eq '0' ]
           trigger ( ../Makeup == complete )
@@ -45,10 +42,6 @@ else
          trigger ( Build_master == complete )
 
       family Utilities
-         task Make_gl
-            trigger ( ../Build_master == complete )
-         task Make_gl_grib_api
-            trigger ( ../Build_master == complete )
          task Make_conrad
            complete [ $ENV{RADAR_OBS} eq '0' ]
          task Make_obsmon

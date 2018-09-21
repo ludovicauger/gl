@@ -27,11 +27,9 @@ if [ $FLDEXTR = yes ] && [ $FOUND_VFLD -eq 1 ] ; then
   mv vfld$VFLDEXP$YMD$HH.tar.gz $EXTRARCH/.
 fi 
 
-if [ $OBSEXTR = bufr ] ; then
-  for F in $( ls -1 vobs*.tar.gz ) ; do
-    mv $F $EXTRARCH/.
-  done
-fi
+for F in $( ls -1 vobs*.tar.gz ) ; do
+  mv $F $EXTRARCH/.
+done
 
 trap 0
 exit

@@ -98,7 +98,7 @@ sub Harmonie_configurations{
       'BDSTRATEGY'  => 'enda',
       'ENSMSEL'     => '1,2,3,4',
       'ENSINIPERT'  => 'bnd',
-      'OBSEXTR'     => 'none',
+      'OBSEXTR'     => 'no',
       'FLDEXTR'     => 'no',
       'OBSMONITOR'  => 'no',
       'harmonie.pm' => ['ENSBDMBR','ENSCTL','SLAFLAG'],

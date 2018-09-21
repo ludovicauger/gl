@@ -343,25 +343,18 @@ FREQ_RESET_GUST=1                       # Reset frequency of max/min gust values
 # **** GRIB ****
 CONVERTFA=yes                           # Conversion of FA file to GRIB/nc (yes|no)
 ARCHIVE_FORMAT=GRIB2                    # Format of archive files (GRIB1|GRIB2|nc). nc format yet only available in climate mode
-MAKEGRIB_VERSION=grib_api               # Use gl with (gribex|grib_api), grib_api required for GRIB2 to work
 NCNAMES=nwp                             # Nameing of NetCDF files follows (climate|nwp) convention.
 RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
-                                        # Only applicable if ARCHIVE_FORMAT=grib
+                                        # Only applicable if ARCHIVE_FORMAT=GRIB
 MAKEGRIB_LISTENERS=1                    # Number of parallel listeners for Makegrib
-                                        # Only applicable if ARCHIVE_FORMAT=grib
+                                        # Only applicable if ARCHIVE_FORMAT=GRIB
 
 
-# **** Obs verification ****
-VERIFY=no                               # Run verification in the experiment (yes|no)
-OBSEXTR=bufr                            # Extract observations from BUFR (bufr|vobs|none)
-                                        # bufr = create vobs file from BUFR files
-                                        # vobs = copy pre-extracted vobs file from VOBSDIR
-VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
+# **** Verification extraction ****
+OBSEXTR=yes                             # Extract observations from BUFR (yes|no)
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 FLDEXTR_TASKS=1                         # Number of parallel tasks for field extraction
-VFLDEXP=$EXP
-VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
-                                        # applicable if VERIFY=yes
+VFLDEXP=$EXP                            # Experiment name on vfld files
 
 
 # *** Field verification ***
@@ -395,11 +388,11 @@ MAIL_ON_ABORT=                          # you@work,you@home
 export ARCHIVE_ROOT EXTRARCH BINDIR HH_LIST LL_LIST WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
-export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT MAKEGRIB_VERSION
+export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE SURFEX_LAKES
-export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP VOBSDIR 
+export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP
 export SURFEX_OUTPUT_FORMAT NATIVE_LFI SURFEX_INPUT_FORMAT SURFEX_LSELECT
-export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
+export BUILD CREATE_CLIMATE REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX NATIVE_INPUT_LFI
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXSELTIMES SFXWFTIMES SFXSWFTIMES

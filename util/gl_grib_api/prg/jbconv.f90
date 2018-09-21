@@ -517,7 +517,7 @@
       allocate(isodor2_in(0:nmsmax_jb_in))
       isorel2_in(:)=0
       isodor2_in(:)=0
-      call ellips(nsmax_jb_in,nmsmax_jb_in,isodor2_in,isorel2_in)
+      call jbellips(nsmax_jb_in,nmsmax_jb_in,isodor2_in,isorel2_in)
       ispec2_in=0
       do iii=0,nmsmax_jb_in
          ispec2_in=ispec2_in+4*(isodor2_in(iii)+1)
@@ -675,7 +675,7 @@
       allocate(isodor2_out(0:nmsmax_jb_out))
       isorel2_out(:)=0
       isodor2_out(:)=0
-      call ellips(nsmax_jb_out,nmsmax_jb_out,isodor2_out,isorel2_out)
+      call jbellips(nsmax_jb_out,nmsmax_jb_out,isodor2_out,isorel2_out)
       ispec2_out=0
       do iii=0,nmsmax_jb_out
          ispec2_out=ispec2_out+4*(isodor2_out(iii)+1)
@@ -928,7 +928,7 @@
 !  Prepare look-up tables for elliptically truncated spectral fields
 !            (input geometry)
 !
-      call ellips(nsmax_in,nmsmax_in,kntmp_in,kmtmp_in)
+      call jbellips(nsmax_in,nmsmax_in,kntmp_in,kmtmp_in)
 !
       do jm=0,nmsmax_in
          ncpl4m_in(jm)=4*(kntmp_in(jm)+1)
@@ -975,7 +975,7 @@
 !  Prepare look-up tables for elliptically truncated spectral fields
 !            (input geometry)
 !
-      call ellips(nsmax_out,nmsmax_out,kntmp_out,kmtmp_out)
+      call jbellips(nsmax_out,nmsmax_out,kntmp_out,kmtmp_out)
 !
       do jm=0,nmsmax_out
         ncpl4m_out(jm)=4*(kntmp_out(jm)+1)
@@ -1031,7 +1031,7 @@
 !
       real(kind=4)         ::   b_out(0:5,0:5)
 
-      call ellips(nsmax,nmsmax,kntmp,kmtmp)
+      call jbellips(nsmax,nmsmax,kntmp,kmtmp)
 !
       do jm=0,nmsmax
         ncpl4m(jm)=4*(kntmp(jm)+1)
@@ -1064,7 +1064,7 @@
       return
 !
       end
-      SUBROUTINE ELLIPS(KSMAX,KMSMAX,KNTMP,KMTMP)
+      SUBROUTINE JBELLIPS(KSMAX,KMSMAX,KNTMP,KMTMP)
       INTEGER(KIND=4) :: KSMAX, KMSMAX
       INTEGER(KIND=4) :: KNTMP(0:KMSMAX),KMTMP(0:KSMAX)
       INTEGER(KIND=4) :: JM, JN

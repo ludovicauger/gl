@@ -133,10 +133,6 @@ ifeq ($(PROJ),utilgl)
 	find . -follow -name '.*.F'   -type f | $(XARGS) /bin/rm -f
 	find . -follow -name '.*.F90' -type f | $(XARGS) /bin/rm -f
 endif
-ifeq ($(PROJ),utilmonitor)
-	find . -follow -name '.*.F'   -type f | $(XARGS) /bin/rm -f
-	find . -follow -name '.*.F90' -type f | $(XARGS) /bin/rm -f
-endif
 ifeq ($(PROJ),utiloulan)
 	find . -follow -name '.*.F'   -type f | $(XARGS) /bin/rm -f
 	find . -follow -name '.*.F90' -type f | $(XARGS) /bin/rm -f

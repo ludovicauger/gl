@@ -25,8 +25,8 @@
 #                          The source files are picked from the "sources" or "sources.<emos-arch>" files, e.g. sources.crayxt
 #   -X number : invoke all xargs with xargs -n number
 #   -i p : add -p module_include_dir to INCL (the -I module_include_dir still remains)
-#   -b [monitor|oulan] : Build also monitor and/or oulan tools
-#   -B  : Build BOTH monitor and oulan tools. The same as -b monitor:oulan
+#   -b [oulan] : Build also and/or oulan tools
+#   -B  : Build oulan tools. The same as -b oulan
 #   -d sources.emos-arch : Default alias for '-H -G -B -E sources.emos-arch' in order to simplify typing (not: -P not anymore implied)
 #   -d config_file_name  : This will search for AUXSOURCES=sources.emos-arch from the config-file -- 
 #                          if AUXSOURCES not found then configure will now abort (changed 1-OCT-2010)
@@ -43,7 +43,7 @@ pids=$$
 trap 'echo "$0: Received signal, aborting ..."; kill -9 $pids 2>/dev/null || :; exit 1' 1 2 3 15
 
 Usage1="Usage : $0 [-c] [-g] [-L LIBDISK] [-H|-h mpa:mse:surfex] [-M MPIDIR] [-G]"
-Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b monitor:oulan]"
+Usage2="           [-E sources.emos-arch] [-s] [-X max_xargs] [-B|-b oulan]"
 Usage3="           [-p /working/path] [-P] [-i p] [-S] [-A] [-N]"
 Usage4="           [-d [sources.emos-arch|config_file_name]] [-f] config_file_name"
 
@@ -76,7 +76,6 @@ speed=0
 xn=""
 modincl=""
 monou=""
-monitor=0
 oulan=0
 wpdir=.
 wppp=0
@@ -91,9 +90,9 @@ do
   case $i in
       A) grib_api=1;; # will be config+built using latest version found under util/grib_api/
       b) monou="${monou}:$OPTARG";;
-      B) monou="${monou}:monitor:oulan";;
+      B) monou="${monou}:oulan";;
       c) check_intfb=1 ;;
-      d) dgiven=1; sources="$OPTARG" ; emosetc=1; monou="${monou}:monitor:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1; ;;
+      d) dgiven=1; sources="$OPTARG" ; emosetc=1; monou="${monou}:oulan"; hook="${hook}:mpa:mse:surfex"; utilgl=1; ;;
       E) sources="$OPTARG" ; emosetc=1 ; dgiven=1; ;; 
       f) config="$OPTARG" ;;
       g) gen_intfb=1 ;;
@@ -126,10 +125,8 @@ shift `expr $OPTIND - 1`
 
 hook=$(echo "$hook" | perl -pe 's/^\s*:/-hook=/; s/\s+//g')
 
-#-- Check whether monitor and/or oulan need to be built
+#-- Check whether oulan need to be built
 
-tmp=$(echo "$monou" | perl -pe 's/^.*:monitor.*$/1/')
-[[ "$tmp" != "1" ]] || monitor=1
 tmp=$(echo "$monou" | perl -pe 's/^.*:oulan.*$/1/')
 [[ "$tmp" != "1" ]] || oulan=1
 
@@ -168,7 +165,7 @@ fi
 
 
 if [[ $musc -eq 1 ]] ; then
- GL_EXES="\$(LIBDISK)/gl"
+ GL_EXES="\$(LIBDISK)/gl_grib_api"
  AUX_EXES="\$(LIBDISK)/PGD \$(LIBDISK)/PREP \$(LIBDISK)/ACADFA1D \$(LIBDISK)/CONVERT_ECOCLIMAP_PARAM \$(LIBDISK)/SFXTOOLS"
 fi
 
@@ -326,20 +323,23 @@ fi
 
 if [[ $rsync -eq 1 ]] ; then
   #-- Define rsync-options
-  rsync_opt="--filter='- util/gmkpack/'" # no need for GMKPACK here
-  rsync_opt="$rsync_opt --filter='- src/aeo/'" # exclude Aeolus for the moment
-  rsync_opt="$rsync_opt --filter='- src/surf/offline/'" # exclude surf/offline
+  rsync_opt="--filter='- util/gmkpack/'"
+  rsync_opt="$rsync_opt --filter='- src/surf/offline/'"
+  if [[ $musc -eq 1 ]] ; then
+    rsync_opt="$rsync_opt --filter='- src/aeolus/'" 
+    rsync_opt="$rsync_opt --filter='- src/odb/pandor/module/bator*'"
+    rsync_opt="$rsync_opt --filter='- src/odb/tools/Bator.F90'" 
+  fi
   for o in $ODBS
   do
     rsync_opt="$rsync_opt --filter='+ src/odb/ddl.$o/'"
   done
   rsync_opt="$rsync_opt --filter='- src/odb/ddl.*/'" # exclude all ddl.* ... except those in $ODBS
 
-  [[ $utilgl   -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/gl/'"
+  [[ $utilgl   -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/gl_grib_api/'"
   [[ $emosetc  -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/auxlibs/'"
   [[ $grib_api -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/grib_api/'"
   [[ $netcdf   -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/netcdf/'"
-  [[ $monitor  -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/monitor/'"
   [[ $oulan    -eq 1 ]] || rsync_opt="$rsync_opt --filter='- util/oulan/'"
 
   cf=$(basename $config)
@@ -464,7 +464,7 @@ chmod u+x $CMDROOT/*
 
 #-- Make pointer to util/gl (assume: GLROOT == $(CMDROOT)/../gl)
 [[ $utilgl -eq 0 ]] || {
-  GLROOT=$CMDROOT/../gl
+  GLROOT=$CMDROOT/../gl_grib_api
   GLROOT=$(\cd $GLROOT; pwd)
 }
 
@@ -472,12 +472,6 @@ chmod u+x $CMDROOT/*
 [[ $emosetc -eq 0 ]] || {
   AUXROOT=$CMDROOT/../auxlibs
   AUXROOT=$(\cd $AUXROOT; pwd)
-}
-
-#-- Make pointer to util/monitor (assume: MONROOT == $(CMDROOT)/../monitor)
-[[ $monitor -eq 0 ]] || {
-  MONROOT=$CMDROOT/../monitor
-  MONROOT=$(\cd $MONROOT; pwd)
 }
 
 #-- Make pointer to util/oulan (assume: OUROOT == $(CMDROOT)/../oulan)
@@ -537,12 +531,10 @@ PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin coupling blacklist mp
 
 [[ $emosetc -eq 0 ]] || PROJ="rgb gribex bufr $PROJ"
 [[ $utilgl -eq 0  ]] || PROJ="$PROJ utilgl"
-[[ $monitor -eq 0  ]] || PROJ="$PROJ utilmonitor"
 [[ $oulan -eq 0  ]] || PROJ="$PROJ utiloulan"
 INCLPROJ="$PROJ"
 INCL="module include interface common namelist function ddh lfi lfi_alt fa mt fi_pthread hack io_serv"
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
-[[ $monitor -eq 0 ]] || INCL="$INCL mod"
 
 surfex_moddirs="ASSIM GELATO OFFLIN  SURFEX TRIP TOPD internals"
 INCL="$INCL $surfex_moddirs"
@@ -560,10 +552,6 @@ do
     /bin/rm -f $d # Just a symbolic link to $GLROOT, if any
     REL_GLROOT=$(echo "$GLROOT" | sed "s|$BASEROOT|..|")
     ln -s $REL_GLROOT $d
-  elif [[ "$d" = "utilmonitor" ]] ; then
-    /bin/rm -f $d # Just a symbolic link to $MONROOT, if any
-    REL_MONROOT=$(echo "$MONROOT" | sed "s|$BASEROOT|..|")
-    ln -s $REL_MONROOT $d
   elif [[ "$d" = "utiloulan" ]] ; then
     /bin/rm -f $d # Just a symbolic link to $OUROOT, if any
     REL_OUROOT=$(echo "$OUROOT" | sed "s|$BASEROOT|..|")
@@ -744,7 +732,7 @@ if [[ ! -f $inclpath ]] ; then
   do
     if [[ -d $d ]] ; then
       follow=""
-      [[ "$d" != @(utilgl|utilmonitor|utiloulan|rgb|gribex|bufr|grib_api|netcdf) ]] || follow="-follow"
+      [[ "$d" != @(utilgl|utiloulan|rgb|gribex|bufr|grib_api|netcdf) ]] || follow="-follow"
       if [[ $d = arpifs ]] ; then
         INCL="$INCL interpol" 
       fi
@@ -837,7 +825,7 @@ ln -fs ../../utilities/pregpssol/pregpssol.F90  .programs/programs/pregpssol.F90
 for d in $PROJ
 do
   if [[ -d $d ]] ; then
-    if [[ "$d" != @(rgb|gribex|bufr|odbdummy|odbmain|mpi_serial|utilgl|utilmonitor|.programs|utiloulan) ]] ; then
+    if [[ "$d" != @(rgb|gribex|bufr|odbdummy|odbmain|mpi_serial|utilgl|.programs|utiloulan) ]] ; then
       LIBS="$LIBS -l$d"
     fi
     LIBSFULL="$LIBSFULL\$(LIBDISK)/lib$d.a "
@@ -867,8 +855,6 @@ do
       excl="tools|"
     elif [[ "$d" = "surf" ]] ; then
       excl="offline|phys_ec|driver|util|"
-    elif [[ "$d" = "utilmonitor" ]] ; then
-      excl="tools|WebgraF|"
     elif [[ "$d" = @(gribex|bufr) ]] ; then
       excl="tables|templates|"
     else
@@ -1106,13 +1092,12 @@ ln -s $REL_CMDROOT/unconfigure .
 ln -s $REL_CMDROOT/$config_file .
 ln -s $REL_CMDROOT/*.mk .
 
-[[ "$CMDROOT" != "$BASEROOT/util/makeup"   ]] || CMDROOT='$(BASEROOT)/util/makeup'
-[[ "$GLROOT"  != "$BASEROOT/util/gl"       ]] ||  GLROOT='$(BASEROOT)/util/gl'
-[[ "$AUXROOT" != "$BASEROOT/util/auxlibs"  ]] || AUXROOT='$(BASEROOT)/util/auxlibs'
-[[ "$MONROOT" != "$BASEROOT/util/monitor"  ]] || MONROOT='$(BASEROOT)/util/monitor'
-[[ "$OUROOT"  != "$BASEROOT/util/oulan"    ]] ||  OUROOT='$(BASEROOT)/util/oulan'
-[[ "$GAROOT"  != "$BASEROOT/util/grib_api" ]] ||  GAROOT='$(BASEROOT)/util/grib_api'
-[[ "$NCROOT"  != "$BASEROOT/util/netcdf"   ]] ||  NCROOT='$(BASEROOT)/util/netcdf'
+[[ "$CMDROOT" != "$BASEROOT/util/makeup"      ]] || CMDROOT='$(BASEROOT)/util/makeup'
+[[ "$GLROOT"  != "$BASEROOT/util/gl_gl_grib_api" ]] ||  GLROOT='$(BASEROOT)/util/gl_grib_api'
+[[ "$AUXROOT" != "$BASEROOT/util/auxlibs"     ]] || AUXROOT='$(BASEROOT)/util/auxlibs'
+[[ "$OUROOT"  != "$BASEROOT/util/oulan"       ]] ||  OUROOT='$(BASEROOT)/util/oulan'
+[[ "$GAROOT"  != "$BASEROOT/util/grib_api"    ]] ||  GAROOT='$(BASEROOT)/util/grib_api'
+[[ "$NCROOT"  != "$BASEROOT/util/netcdf"      ]] ||  NCROOT='$(BASEROOT)/util/netcdf'
 
 #-- Local master makefile
 
@@ -1207,13 +1192,6 @@ echo "AUXROOT=$AUXROOT"    >> $configmk
 echo ""                    >> $configmk
 echo 'MY_SYSLIBS=-L$(LIBDISK) -lrgb -lgribex -lbufr' >> $configmk
 echo ""                    >> $configmk
-}
-
-[[ $monitor -eq 0 ]] || {
-echo "MONROOT=$MONROOT"  >> $configmk
-echo ""                  >> $configmk
-echo "BUILD_MONITOR=yes" >> $configmk
-echo ""                  >> $configmk
 }
 
 [[ $oulan -eq 0 ]] || {
