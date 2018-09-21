@@ -138,13 +138,15 @@ function io_server_files () {
 
    [[ -z $NPROC_IO ]] && { echo "NPROC_IO not set" ; exit 1 ; }
 
+   local starttime=$( date '+%s' )
+
    export AGELIMIT=${AGELIMIT-15}
 
    case $TYPE in
     "his")
+             sleep $AGELIMIT
              for loop in 1 2 ; do
                FILESIN=""
-               sleep $AGELIMIT
                while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -lt $NPROC_IO ] ; do
                 IO_PROC=1
                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
@@ -160,60 +162,61 @@ function io_server_files () {
                  waitfor $FILE
                done 
              done
-               FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
+             FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4
           ;;
-     "sfx")
-                while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -le $NPROC_IO ] ; do
-                 FILESIN="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
+     "sfx"|"sfxs"|"fp")
+
+                local files_expected
+                while [ 1 ] ; do
+
+                 if [ $TYPE == "sfx" ] ; then
+                  FILESIN="$WRK/forecast/ICMSH${CNMEXP}+$FC_STEP4.sfx"
+                  FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
+                  FNAMEIO=ICMSH${CNMEXP}+$FC_STEP4.$TYPE
+                  files_expected=$(( NPROC_IO + 1 ))
+                  
+                 elif [ $TYPE == "sfxs" ] ; then
+                  FILESIN="$WRK/forecast/ICMSHSELE+$FC_STEP4.sfx"
+                  FILEOUT=$ARCHIVE/ICMSHSELE+$FC_STEP4.sfx
+                  FNAMEIO=ICMSH${CNMEXP}+$FC_STEP4.$TYPE
+                  files_expected=$(( NPROC_IO + 1 ))
+                 else
+                  FILESIN=""
+                  FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
+                  FNAMEIO=PF${CNMEXP}${DOMAIN}+${FC_STEP4}.hfp
+                  files_expected=$(( NPROC_IO ))
+                 fi
+
                  IO_PROC=1
                  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
                   NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.$TYPE"
+		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/${FNAMEIO}"
                   if [ -s $iosfile ] ;then 
 		           waitfor $iosfile
                    FILESIN="$FILESIN $iosfile"
                   fi
                   IO_PROC=$(( IO_PROC + 1 ))
                  done
+              
+                 [[ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -eq $files_expected ]] && break
+
                 done
-                FILEOUT=$ARCHIVE/ICMSH${CNMEXP}+$FC_STEP4.sfx
-          ;;
-     "sfxs")
-                 while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -le $NPROC_IO ] ; do
-                  FILESIN="$WRK/forecast/ICMSHSELE+$FC_STEP4.sfx"
-                  IO_PROC=1
-                  while [ "$IO_PROC" -le "$NPROC_IO" ]; do
-                   NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		          iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/ICMSH${CNMEXP}+$FC_STEP4.$TYPE"
-                  if [ -s $iosfile ] ;then 
-		           waitfor $iosfile
-                   FILESIN="$FILESIN $iosfile"
-                  fi
-                   IO_PROC=$(( IO_PROC + 1 ))
-                  done
-                 done
-                 FILEOUT=$ARCHIVE/ICMSHSELE+$FC_STEP4.sfx
-          ;;
-     "fp")
-              while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -lt $NPROC_IO ] ; do
-               FILESIN=""
-               IO_PROC=1
-               while [ "$IO_PROC" -le "$NPROC_IO" ]; do
-                NIO_PROC=$(perl -e "printf('%6.6i',$IO_PROC)")
-		        iosfile="$WRK/forecast/io_serv.${NIO_PROC}.d/PF${CNMEXP}${DOMAIN}+${FC_STEP4}.hfp"
-                if [ -s $iosfile ] ;then 
-		         waitfor $iosfile
-                 FILESIN="$FILESIN $iosfile"
-                fi
-                IO_PROC=$(( IO_PROC + 1 ))
-               done
-              done
-              FILEOUT=$ARCHIVE/PF${CNMEXP}${DOMAIN}+${FC_STEP4}
           ;;
      *)
             echo "File type $TYPE is not implemented"
             exit 1
           ;;
     esac
+
+    local endtime=$( date '+%s' )
+    local duration=$(( endtime - starttime ))
+    local N=$( echo $FILESIN | wc | awk '{print $2}' )
+
+    echo "io_server_files for $TYPE at +$FC_STEP4 found $N files after $duration seconds"
+
+    local F
+    for F in $FILESIN ; do
+     echo " $F"
+    done
 
 }
