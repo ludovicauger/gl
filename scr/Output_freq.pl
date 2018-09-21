@@ -92,7 +92,7 @@ foreach $var ( qw/ TFLAG TSTEP LL FCINT
                    SIMULATION_TYPE
                    HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES
                    SFXSELTIMES
-                   VERITIMES VERIFY POSTP
+                   VERITIMES POSTP
                    FREQ_RESET_TEMP FREQ_RESET_GUST
                    / ) {
    if ( exists $ENV{$var} ) {
