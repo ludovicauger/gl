@@ -12,6 +12,7 @@ SUBROUTINE PRT_CTLVEC_NORMS(YDGEOMETRY,YDCV,CDGREP)
 !     --------------
 !        Original : 23-Jul-2004
 !        M.Fisher : 15-Feb-2013 CVA_DATA
+!        Y. Michel, MF, June 2018 Extention of the control variable for sqrt EnVar
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -32,6 +33,7 @@ CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDGREP
 
 TYPE(SPECTRAL_FIELD) :: YLSP
 INTEGER(KIND=JPIM) :: JJ,II,IL
+INTEGER(KIND=JPIM), ALLOCATABLE :: IGRB(:) 
 REAL(KIND=JPRB) :: ZZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -63,6 +65,27 @@ IF (YDCV%LINITCV) THEN
   ENDIF
 ENDIF
 
+
+! Ensemble Initial condition
+! -----------------
+IF (YDCV%LENSCV) THEN
+   IF (YDCV%LWAVELETJB) THEN
+      WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: No norm yet for wavelet control vector'
+   ELSE
+      ALLOCATE(IGRB(2*YDCV%NENS))
+      DO II=1,2*YDCV%NENS
+         IGRB(II)=II
+      ENDDO
+      CALL ALLOCATE_SPEC(YLSP,NFLEVL,NFLEVG,NUMP,MYMS,YDCV%NSMAX,YDCV%NMSMAX, &
+           & NALLMS,NPTRMS,NUMLL,NPTRLL,NPSURF,YDCV%NENS,YDCV%NENS,IGRB)
+      YLSP=YDCV%ENSCV%DATA
+      WRITE(NULOUT,*)'PRT_CTLVEC_NORMS: Ensemble Initial Condition in Control Space'
+      CALL SPECTRAL_NORM_LEVS(YLSP,'Ens')
+      CALL DEALLOCATE_SPEC(YLSP)
+   ENDIF
+ENDIF
+
+  
 ! Model error
 ! -----------
 IF (YDCV%NMODERR>0) THEN

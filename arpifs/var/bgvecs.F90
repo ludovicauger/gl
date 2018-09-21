@@ -50,7 +50,7 @@ SUBROUTINE BGVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV5,YDTCV
 !    Y. Michel 10-Mar-2015 Local Correlation Tensor
 !    A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
 !    O. Marsden    August 2016 Removed use of SPA3
-
+!    Y. Michel, MF, June 2018 Extention of the control variable for sqrt EnVar
 !-----------------------------------------------------------------------
 
 USE TYPE_MODEL    , ONLY : MODEL
@@ -210,7 +210,7 @@ IF (NBGVECS > 0) THEN
 !--- generate random vector in control space (and update ISEED)
 
     CALL GSTATS(1958,0)
-    CALL RANDOM_CTLVEC(YDGEOMETRY,YL_ZCHI_DV,.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
+    CALL RANDOM_CTLVEC(YDGEOMETRY,YL_ZCHI_DV,.TRUE.,.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.,ISEED)
     CALL GSTATS(1958,1)
     CALL GSTATS(1444,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)
@@ -362,7 +362,7 @@ IF (LLDIAG_LCT) THEN
       MBGVEC = JN
 !--- generate random vector in control space (and update ISEED)
       CALL GSTATS(1958,0)
-      CALL RANDOM_CTLVEC(YDGEOMETRY,YL_ZCHI_DV,.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,ISEED)
+      CALL RANDOM_CTLVEC(YDGEOMETRY,YL_ZCHI_DV,.TRUE.,.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.,ISEED)
       CALL GSTATS(1958,1)
       CALL GSTATS(1444,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(J)

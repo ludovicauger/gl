@@ -15,6 +15,7 @@ SUBROUTINE SETIMZERO(YDLAP,YDMP,YDCV)
 !     C.Fischer   03-03-31 Aladin spectral treatment added.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher 15-Feb-2013 JB_CONTROL_VECTORS
+!        Y. Michel, MF, June 2018 Extention of the control variable for sqrt EnVar
 ! ----------------------------------------------
 
 USE YOMLAP   , ONLY : TLAP
@@ -65,7 +66,7 @@ IF ((MYSETW==NPROCM(0)).AND.(.NOT.LELAM)) THEN   ! IFS imaginary coeffs
     ENDDO
     CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
-
+      
   IF (YDCV%NMODERR>0) THEN
   CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG, &
         & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSERR,YDCV%NSERR,&
@@ -125,7 +126,35 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     ENDDO
     CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
-
+ 
+  IF (YDCV%LENSCV.AND..NOT.YDCV%LWAVELETJB) THEN
+     CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG, &
+          & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
+          & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
+          & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NENS,YDCV%NENS)
+     DO JF=1,YLSP%NS2D
+        II=(JF-1)*YLSP%NSPEC2
+        DO JN=0,YLSP%NSMAX
+           II=II+3  ! skip real part to coeff number 3
+           YDCV%ENSCV%DATA(II)=0.0_JPRB
+           II=II+1  ! skip real part to coeff number 4
+           YDCV%ENSCV%DATA(II)=0.0_JPRB
+        ENDDO
+     ENDDO
+     J3D=YLSP%NS2D*YLSP%NSPEC2
+     DO JF=1,YLSP%NS3D
+        IOFF=J3D+(JF-1)*YLSP%NSPEC2*YLSP%NFLEVL
+        DO JN=0,YLSP%NSMAX
+           JOFF=IOFF+(4*JN+2)*YLSP%NFLEVL  ! skip real part from coeffs 1 and 2
+           DO JL=1,YLSP%NFLEVL
+              YDCV%ENSCV%DATA(JOFF+JL)=0.0_JPRB              ! go to imaginary part of coeff number 3
+              YDCV%ENSCV%DATA(JOFF+JL+YLSP%NFLEVL)=0.0_JPRB ! go to imaginary part of coeff number 4
+           ENDDO
+        ENDDO
+     ENDDO
+     CALL DEALLOCATE_SPEC(YLSP)
+  ENDIF
+  
   IF (YDCV%NMODERR>0) THEN
   CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG, &
         & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSERR,YDCV%NSERR,&
