@@ -206,7 +206,7 @@
 230 alv ALV Albedo of vegetation -
 231 smnr SMNR Stomata minimum resistance s m**-1
 232 lai LAI Leaf area index m**2 m**-2
-234 dvi DVI Dominant vegetation index -
+234 ndvi NDVI Dominant vegetation index -
 235 se SE Surface emissivity 0-1
 237 sld SLD Soil depth m
 238 swv SWV Soil wetness kg m**-2

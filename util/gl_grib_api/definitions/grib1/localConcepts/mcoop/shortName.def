@@ -300,11 +300,6 @@
          table2Version = 253 ;
          indicatorOfParameter = 243 ;
         }
-#Dominant vegetation index
-'dvi' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 234 ;
-        }
 #Evaporation
 'e' = {
          table2Version = 253 ;
@@ -599,6 +594,11 @@
 'mxicegr' = {
          table2Version = 253 ;
          indicatorOfParameter = 141 ;
+        }
+#Dominant vegetation index
+'ndvi' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 234 ;
         }
 #Net long wave radiation flux (surface)
 'nlwrs' = {

@@ -2572,7 +2572,6 @@ trans_tab( i ) = trans('DRAIN_ISBA      ',' ',' ',1,001,129,t%level+1,hag,0,'Dra
 i = i + 1
 trans_tab( i ) = trans('SNOMLT_ISBA     ',' ',' ',1,001,099,t%level,hag,0,'Snow melt','')
 
-
 !
 ! ISBA - PATCH 1 
 !

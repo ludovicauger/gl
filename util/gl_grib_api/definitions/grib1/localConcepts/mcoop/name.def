@@ -300,11 +300,6 @@
          table2Version = 253 ;
          indicatorOfParameter = 243 ;
         }
-#Dominant vegetation index
-'Dominant vegetation index' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 234 ;
-        }
 #Evaporation
 'Evaporation' = {
          table2Version = 253 ;
@@ -599,6 +594,11 @@
 'Max icing growth' = {
          table2Version = 253 ;
          indicatorOfParameter = 141 ;
+        }
+#Dominant vegetation index
+'Dominant vegetation index' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 234 ;
         }
 #Net long wave radiation flux (surface)
 'Net long wave radiation flux (surface)' = {

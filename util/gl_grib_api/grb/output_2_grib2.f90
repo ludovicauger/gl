@@ -15,7 +15,8 @@ SUBROUTINE output_2_grib2(inkey,     &
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
-                              outkey,outgeo,readkey,printlev
+                              outkey,outgeo,readkey,printlev, &
+                              packingtype
  USE grib_api_list,    ONLY : lmakemean
 
  IMPLICIT NONE
@@ -177,8 +178,9 @@ SUBROUTINE output_2_grib2(inkey,     &
   ! Precision
   CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
 
-  ! Set the data
+  ! Set the data and packing
   CALL grib_set(out_gribid,'values',allfld(:,j))
+  CALL grib_set(out_gribid,'packingType',packingtype)
 
   CALL grib_get(out_gribid,'discipline',d)
   CALL grib_get(out_gribid,'parameterCategory',pc)

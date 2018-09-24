@@ -630,16 +630,6 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Dominant vegetation index
-'233253234' = {
-         discipline = 2 ;
-         parameterCategory = 0 ;
-         parameterNumber = 66 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Evaporation
 '233253057' = {
          discipline = 0 ;
@@ -1261,6 +1251,16 @@
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 195 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Dominant vegetation index
+'233253234' = {
+         discipline = 2 ;
+         parameterCategory = 0 ;
+         parameterNumber = 31 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;

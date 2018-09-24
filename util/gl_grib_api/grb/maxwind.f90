@@ -106,12 +106,12 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
     IF ( key%pos /= -1 ) &
     allfld(:,:,key%pos) = maxlev(:,:)
 
-    key%shortname = 'mxucol'
+    key%shortname = 'maxucol'
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos /= -1 ) &
     allfld(:,:,key%pos) = u(:,:,1)
 
-    key%shortname = 'mxvcol'
+    key%shortname = 'maxvcol'
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos /= -1 ) &
     allfld(:,:,key%pos) = v(:,:,1)

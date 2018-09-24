@@ -692,14 +692,14 @@ $model = "HARMONIE";
    table2Version=> '253',
    units=> 's',
  },
- dvi => {
+ ndvi => {
    comment=> 'Dominant vegetation index',
    discipline=> '2',
    indicatorOfParameter=> '234',
    paramId=> '253234',
    parameterCategory=> '0',
-   parameterNumber=> '66',
-   shortName=> 'dvi',
+   parameterNumber=> '31',
+   shortName=> 'ndvi',
    table2Version=> '253',
    units=> '-',
  },

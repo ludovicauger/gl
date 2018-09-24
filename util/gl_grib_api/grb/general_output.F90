@@ -15,7 +15,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
-                              outkey
+                              outkey,packingtype
  USE output_control
  USE grib_api_list,    ONLY : lmakemean
 
@@ -131,6 +131,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     ! Update description
     CALL grib_get(gid,'units',inkey%unit)
     CALL grib_get(gid,'name',inkey%desc)
+    CALL grib_get(gid,'shortName',inkey%shortname)
 
     CALL print_grib_api_key('WRITE: ',inkey)
     CALL grib_write(gid,glist(oid)%unit)
@@ -228,6 +229,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
     ! Set the data
     CALL grib_set(out_gribid,'values',ofld)
+    CALL grib_set(out_gribid,'packingType',packingtype)
 
     CALL grib_get(out_gribid,'discipline',d)
     CALL grib_get(out_gribid,'parameterCategory',pc)

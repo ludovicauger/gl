@@ -158,6 +158,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
  CHARACTER(LEN=20) :: output_type = 'NEW'                 ! Type of output, NEW or APPEND
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
  CHARACTER(LEN=20) :: input_source = '#'                  ! Data source for LBC generation ( ECMWF/HIRLAM )
+ CHARACTER(LEN=20) :: packingtype = 'grid_simple'
 
  CHARACTER(LEN=1024),DIMENSION(5)  :: merge_ocean_files   ! File names of the ocean models to merge
  CHARACTER(LEN=20),DIMENSION(5)    :: merge_ocean_models  ! Name of the ocean models to merge
@@ -212,7 +213,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            operator,                               &
            thres_scale,rvalue,                     &
            imisval,rmisval,                        &
-           nobits_default,typeofgp,                &
+           nobits_default,packingtype,typeofgp,    &
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &

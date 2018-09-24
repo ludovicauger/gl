@@ -300,11 +300,6 @@
          table2Version = 253 ;
          indicatorOfParameter = 243 ;
         }
-#Dominant vegetation index
-'251253234' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 234 ;
-        }
 #Evaporation
 '251253057' = {
          table2Version = 253 ;
@@ -599,6 +594,11 @@
 '251253141' = {
          table2Version = 253 ;
          indicatorOfParameter = 141 ;
+        }
+#Dominant vegetation index
+'251253234' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 234 ;
         }
 #Net long wave radiation flux (surface)
 '251253112' = {
