@@ -326,7 +326,6 @@ if [[ $rsync -eq 1 ]] ; then
   rsync_opt="--filter='- util/gmkpack/'"
   rsync_opt="$rsync_opt --filter='- src/surf/offline/'"
   if [[ $musc -eq 1 ]] ; then
-    rsync_opt="$rsync_opt --filter='- src/aeolus/'" 
     rsync_opt="$rsync_opt --filter='- src/odb/pandor/module/bator*'"
     rsync_opt="$rsync_opt --filter='- src/odb/tools/Bator.F90'" 
   fi
