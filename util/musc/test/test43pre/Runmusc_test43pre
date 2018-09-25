@@ -3,7 +3,7 @@ set -x
 #---------------------------------------------------------------------
 #This script is used to start and run a MUSC experiment using 
 #HARMONIE main executable MASTERODB and input picked from 3D HARMONIE
-#by using Har2musc_fa.sh
+#by using Har2musc_api.sh
 
 #Use this as template to modify for different experiments 
 #and save with different names.
@@ -17,7 +17,7 @@ set -x
 ed=_43ma
 tag=${1-lecmr}
 ID=${2-krapor43}
-CROU=${3-OROT} #NONE, Z01D, OROT, BE04
+CROU=${3-NONE} #NONE, Z01D, OROT, BE04
 CORO=${4-100}
 VORO=${5-8}
 SORO=${6-1500}
@@ -806,11 +806,6 @@ RDISTR_E=1.,
 EOF
 
 cat > $namsfx << EOF
-&NAM_ISBA
-   CISBA="3-L",
-   NGROUND_LAYER=3,
-   NPATCH=$NPATCH,
-/
 &NAM_DIAG_ISBAn
    LPATCH_BUDGET=.TRUE.,
    LPGD=.TRUE.,
@@ -820,64 +815,54 @@ cat > $namsfx << EOF
    LT2MMW=.TRUE.,
 /
 &NAM_DIAG_SURFn
-   LSURF_BUDGET=.TRUE.,
-   N2M=2,
    LCOEF=.TRUE.,
+   LRESET_BUDGETC=.TRUE.,
+   LSURF_BUDGET=.TRUE.,
+   LSURF_BUDGETC=.TRUE.,
    LSURF_VARS=.TRUE.,
+   N2M=2,
 /
 &NAM_IO_OFFLINE
+   CFORCING_FILETYPE="ASCII",
+   CPGDFILE="PGD",
+   CPREPFILE="PREP",
+   LFAGMAP=.TRUE.,
    LRESTART=.TRUE.,
    XTSTEP_OUTPUT=3600.,
    XTSTEP_SURF=$TSTEP,
-   LSET_FORC_ZS=.FALSE.
 /
-#   XDELTA_OROG=999.
 &NAM_ISBAn
    LCANOPY_DRAG=.FALSE.,
+   LPERTSURF=.FALSE.,
    XCDRAG=0.01,
 /
-&NAM_PREP_ISBA
-   LISBA_CANOPY=.FALSE.
-/   
 &NAM_SEAFLUXn
    CSEA_FLUX="ECUME",
+   LPERTFLUX=.FALSE.,
    LPRECIP=.FALSE.,
    LPWEBB=.FALSE.,
    LPWG=.FALSE.,
 /
-#    LHANDLE_SIC            =.TRUE.,
-#    LSIC_FROM_FILE         =.TRUE.,
-#    CSEA_ICE               ="SICE",
-#    NICE_LAYER             =4,
-#&NAM_SIMPLE_ICE
-#    XICE_THICKNESS            =.75,
-#    LICE_HAS_SNOW             =.FALSE.,
-#    CICE_SNOW                 ="S-D",
-#    NICE_SNOW_NLAYERS         =4,
-#    XICE_SNOW_HEIGHT          =.3,
-#    LSIC_DRIVEN_THICKNESS     =.FALSE.,
-#    XSIC_DRIVEN_MAX_THICKNESS =1.
-#/
 &NAM_SSOn
    CROUGH="${CROU}",
    XSOROT=${SORO}., XVOROT=${VORO}., XCOROT=${CORO}.,
 /
-#   LREADAB=${LREADAB},
-#   LDSL=${LDSL}, LDSH=${LDSH}, LDSV=${LDSV},
-#   XFRACZ0=15.,
 &NAM_SURF_ATM
-   XRIMAX=0.,
+   XRIMAX=0.0,
+/
+&NAM_WRITE_SURF_ATM
+   LSPLIT_PATCH=.FALSE.,
 /
 &NAM_SURF_ATMn
 	LNOSOF=.TRUE.,
-/
 &NAM_READ_DATA_COVER
         LREAD_DATA_COVER=.FALSE.
 /
 &NAM_TRIP
- NAM_TRIP="DEF"
+        NAM_TRIP="DEF"
 /
 EOF
+
 OUT_PATH=${MU_WRK}/OUTPUT
 WRK_PATH=${MU_WRK}/rundir$$
 test -d $OUT_PATH || mkdir -p  $OUT_PATH
@@ -951,26 +936,7 @@ echo ===================================================================
 
 exit
 
-#when making PDF, not here:
+#when making PGD, not here:
 &NAM_ZS_FILTER
-   NZSFILTER=0
-/
-#acraneb specifics
-&NAMPHY
-  LRAY=.T.,         ! ACRANEB SW/LW radiation on
-  LRAYFM=.F.,       ! FMR SW radiation off
-  LRNUMX=.T.,       ! maximum-random cloud overlap
-  LRPROX=.F.,       ! adjacent LW exchanges not treated separately
-  NRAY=2,           ! ACRANEB version 2
-  NSORAYFR=-1,      ! SW gaseous transmissions updated every hour
-  NTHRAYFR=-1,      ! LW gaseous transmissions updated every hour
-  NRAUTOEV=3,       ! bracketing weights updated 3 times less frequently than LW gaseous transmissions (i.e. every 3 hours)
-  [...]
-/
-&NAMPHY3
-  FCM_NU_DI=0.,     ! optical saturation of ice cloud scattering off
-  FCM_NU_DL=0.,     ! optical saturation of liquid cloud scattering off
-  RLAMB_SOLID=0.6,  ! proportion of Lambertian reflection for solid surfaces
-  RMIXD=56.,        ! smoothing strength for bracketing weight
-  RMIXP0=0.5,       ! value of bracketing weight when undetermined
+     NZSFILTER=0
 /

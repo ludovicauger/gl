@@ -1,9 +1,9 @@
-LR 19.9.2019
+LR 25.9.2019
 
 This experiment is for developers only. It compiles (with gfortran 8.2
 in a debian system) but does not yet run correctly today. The system
 complains about formulations in soil.F90. Possibly the surfex
-namelists within Runmusc_43h1 need updates,
+namelists within Runmusc_43h1 still need updates,
 
 Deviations from the reference include:
 
@@ -13,13 +13,5 @@ Deviations from the reference include:
 - possibility to calculate effective radiuses for radiation within
   OCND2 microphysics by Karl-Ivar
 
-- compilation of grib_api libraries and gl_grib_api in the old way
-  instead of the new eccodes-way
-
-- updates in src/odb may exclude usage of hdf libraries for
-  sompilation reasons within the specific setup applied - could
-  perhaps be renoved in other systems
-
 - files in sms and nam subdirectories are meant for 3D model, not
   needed in MUSC
-
