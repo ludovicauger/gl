@@ -87,6 +87,9 @@ test -d ${ownbin}  || mkdir -p ${ownbin}
 test -d ${ownlib}  || mkdir -p ${ownlib}
 test -d ${ownscr}  || { cp -r -p ${refscr} ${basemusc} ; echo  ; echo "Copied reference scripts to ${scrimusc} !!!" ; }
 
+export GRIB_APII=/usr/include/x86_64-linux-gnu/
+export GRIB_APIL=/usr/lib/x86_64-linux-gnu/
+export GRIB_APIS=/usr/share/grib_api/definitions
 
 compok=yes
 if [ $action = recompile ] ; then
@@ -109,7 +112,6 @@ pwd
 
 ${ownlib}/util/makeup/build ${opt} ${opt1} ${confile} 
 test -e ${ownlib}/bin/MASTERODB && ln -s ${ownlib}/bin/MASTERODB ${MYOWNEXE} || compok=no 
-export GRIB_API=${ownlib}/${makedir}/util/grib_api
 
 elif [ $action = linkref ] 
 then
@@ -120,18 +122,16 @@ elif [ $action = linkown ]
 then
     test -h ${MYOWNEXE} && rm ${MYOWNEXE}
     ln -s ${ownlib}/bin/MASTERODB ${MYOWNEXE} || compok=no
-    export GRIB_API=${ownlib}/${makedir}/util/grib_api
 elif  [ $action = envonly ]
 then
     test -e ${MYOWNEXE} || compok=no
-    export GRIB_API=${ownlib}/${makedir}/util/grib_api
 fi
 
 cd $MU_WD
 cp $HOME/.bashrc tool.path
 cat >> ./tool.path <<EOF
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
-export GRIB_DEFINITION_PATH=${reflib}/util/gl_grib_api/definitions:${GRIB_API}/definitions
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_APIL}:${GRIB_APII}
+export GRIB_DEFINITION_PATH=${reflib}/util/gl_grib_api/definitions:${GRIB_APIS}
 
 PATH=.:${ownscr}:${refscr}:${ownlib}/bin:${refbin}:${refuti}:${refmusc}/ddhtoolbox/tools/lfa:${refmusc}/ddhtoolbox/tools:$PATH: ; export PATH
 echo
