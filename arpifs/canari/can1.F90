@@ -35,6 +35,7 @@ SUBROUTINE CAN1(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDODB)
 !   P. Marguinaud : 11/12 Call CANAMI only when LOBS
 !   T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !   O. Marsden    : Sept 2016 Removed use of SPA3
+!   T. Montmerle : June 2018 : Switch SUOBS and SU1YOM to allocate YDJOT sooner
 !--------------------------------------------------------------------
 
 USE TYPE_MODEL   , ONLY : MODEL
@@ -98,19 +99,7 @@ ELSE
 ENDIF
 
 !-----------------------------------------------------------------------
-!  - 2 -  INITIALISATIONS DE COMMON ET AUTRES VARIABLES
-!         ---------------------------------------------
-
-!  - 2.1 -  initialisation des COMMON et var. de niveaux 1, 2 et 3
-
-CALL SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC)
-CALL SU2YOM(YDMODEL%YRML_GCONF%YRRIP)
-CALL SU3YOM
-
-NSTEP = 0
-
-!-----------------------------------------------------------------------
-!  - 3 -  CHARGEMENT DES OBSERVATIONS
+!  - 2 -  CHARGEMENT DES OBSERVATIONS
 !         ---------------------------
 
 IF (LOBS) THEN
@@ -119,6 +108,18 @@ IF (LOBS) THEN
    & YDMODEL%YRML_PHY_MF%YRPHY2, YDODB)
   CALL SUOBSB(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF%YRRIP,YDVARBC)
 ENDIF
+
+!-----------------------------------------------------------------------
+!  - 3 -  INITIALISATIONS DE COMMON ET AUTRES VARIABLES
+!         ---------------------------------------------
+
+!  - 3.1 -  initialisation des COMMON et var. de niveaux 1, 2 et 3
+
+CALL SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC)
+CALL SU2YOM(YDMODEL%YRML_GCONF%YRRIP)
+CALL SU3YOM
+
+NSTEP = 0
 
 !-----------------------------------------------------------------------
 !  - 4 -  LECTURE ET IMPRESSIONS DES NAMELISTS NECESSAIRES A CANARI

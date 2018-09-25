@@ -107,6 +107,7 @@ SUBROUTINE DEFRUN(YDSTA,YDDIMV,YDJOT)
 !     02-16 F Suzat : Add MWHS2
 !     04-16 H. Lawrence: Introduce a more relaxed FG check for MWHS-2 channels 2 - 7 
 !     09-16 B. Ingleby: Relax radiosonde multilevel check (9 to 25) 
+!     07-18 T. Montmerle : Call Sualcosjo to allocate YDJOT for Canari
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -2660,7 +2661,7 @@ ENDIF
 WRITE(NULOUT,'('' NPRTBINS='',I5)') YDJOT%NPRTBINS
 
 ! ALLOCATION OF OBS. COST FUNCTION
-IF (NCONF/100 == 1.OR.LOBSC1) THEN
+IF (NCONF/100 == 1.OR.NCONF/100 == 7.OR.LOBSC1) THEN
   CALL SUALCOSJO(YDJOT)
 ENDIF
 

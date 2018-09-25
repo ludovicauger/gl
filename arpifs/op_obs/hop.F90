@@ -100,6 +100,7 @@ SUBROUTINE HOP(YDGP5,YDODB,YDJOT,YDVARBC,YDTCV5,YDSET,PHOFX,PBIAS,PNDBIAS,YDPHY,
 !     A. Geer       11-Apr-2016 Improved results output for hop_driver offline test harness + its TL
 !     P. Lean       14 Apr 2016 Further updates to odb interface and argument list cleaning
 !     N. Bormann     1 Aug 2016 CVarBC
+!     F. Suzat       8 Apr 2018 report 43t2 modifs to make canari running again
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
@@ -177,7 +178,7 @@ LOGICAL               :: LL_ROBHDR,LL_ROBODY,LL_SATHDR,LL_SATBODY,LL_ROBSU
 LOGICAL               :: LLSCREEN
 CHARACTER(LEN=128)    :: CL_ROBHDR_SQL,CL_ROBODY_SQL,CL_SATHDR_SQL,CL_SATBODY_SQL,CL_ROBSU_SQL
 
-INTEGER(KIND=JPIM)    :: IRC, JVNM, IVARL
+INTEGER(KIND=JPIM)    :: IRC, JVNM, IVARL,IVARNO_INDEX
 CHARACTER (LEN = 10)  :: CLV
 
 LOGICAL :: LLTL, LLAD, LLDIRECT, LLFINAL_TRAJ
@@ -249,7 +250,7 @@ ELSE
 
     ! Different SQLs are called for different obstype and codetypes;
     !  -decide which SQLs need to be run here (code shared with hopad.F90 and hoptl.F90)
-    CALL HOP_DECIDE_REQUIRED_SQLS(IOBSTYPE, ICDTYP_TOVS, YDODB%FILENAME,&
+    CALL HOP_DECIDE_REQUIRED_SQLS(IOBSTYPE, ICDTYP_TOVS, ISENSOR_GETDB, YDODB%FILENAME,&
        & LL_ROBHDR, LL_ROBODY, LL_SATHDR, LL_SATBODY, LL_ROBSU,&
        & CL_ROBHDR_SQL, CL_ROBODY_SQL, CL_SATHDR_SQL, CL_SATBODY_SQL, CL_ROBSU_SQL)
 
@@ -318,7 +319,7 @@ WHERE(ZOBSVAL == RMDI) VARNOS_TO_PROCESS = 0
 IF (.NOT. LECMWF) THEN
   IF(PRESENT(NOTVAR))THEN
     DO JVNM=1,NVNUMAX
-      CALL MAP_VARNO_TO_NVAR(JVNM,CLV,IVARL)
+      CALL MAP_VARNO_TO_NVAR(JVNM,CLV,IVARL,IVARNO_INDEX)
       IF(IVARL/=NMDI)THEN
         IF(NOTVAR(IVARL,IOBSTYPE)==-1)THEN
           WHERE(VARNOS_TO_PROCESS==JVNM) VARNOS_TO_PROCESS=0
@@ -568,7 +569,7 @@ IF(.NOT.LLAD) THEN
     WHERE(PHOFX /= RMDI) PHOFX = PHOFX + PBIAS
   ENDIF
 
-  IF(LLDIRECT) THEN  
+  IF(LLDIRECT .AND. .NOT. LCANARI) THEN  
 
     ! Store bias correction
     DO JBODY=1,ROBODY%MAX_DATUM_PER_REPORT

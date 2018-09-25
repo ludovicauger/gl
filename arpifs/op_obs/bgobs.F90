@@ -40,8 +40,9 @@ SUBROUTINE BGOBS(YDGEOMETRY,YDMODEL,CDCONF,KLEN,KCH,KNRCH,&
 !        A. Geer       02-Nov-2015  Reinstate call to hradp_ml_tl
 !        A. Geer       30-Dec-2015  OOPS: convert to ppnew and remove gemsprofs
 !        N. Bormann     1-Feb-2016  Modifications for slant-path radiative transfer
+!        F.Suzat        1-jun-2018  Report cy43t2 bugfixes
 !     ------------------------------------------------------------------
-
+! FLO report 43t2_bf modif 
 USE TYPE_MODEL   , ONLY : MODEL
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -309,12 +310,11 @@ ZLON = PLON(1:KLEN) * RDEGREES
 
 ! Note that the 5-arrays above the model top normally are set by calling
 ! PPNEW. We save some cpu-time here by setting them equal to model top.
-YGP5%UF(:,0,IH) = YGP5%UF(:,1,IH)
-YGP5%VF(:,0,IH) = YGP5%VF(:,1,IH)
-YGP5%TF(:,0,IH) = YGP5%TF(:,1,IH)
-YGP5%QF(:,0,IH) = YGP5%QF(:,1,IH)
-IF(LLO3) YGP5%O3F(:,0,IH) = YGP5%O3F(:,1,IH)
-
+!YGP5%UF(:,0,IH) = YGP5%UF(:,1,IH)
+!YGP5%VF(:,0,IH) = YGP5%VF(:,1,IH)
+!YGP5%TF(:,0,IH) = YGP5%TF(:,1,IH)
+!YGP5%QF(:,0,IH) = YGP5%QF(:,1,IH)
+!IF(LLO3) YGP5%O3F(:,0,IH) = YGP5%O3F(:,1,IH)
 !     ------------------------------------------------------------------
 
 !*       3. OBSERVATION OPERATORS

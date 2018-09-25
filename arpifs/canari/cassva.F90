@@ -1,4 +1,4 @@
-SUBROUTINE CASSVA (KTASK, KANTY, KH, LDFLAJ, PDELTA, PDELPI, &
+SUBROUTINE CASSVA (ROBODY,KTASK, KANTY, KH, LDFLAJ, PDELTA, PDELPI, &
  & PRESS, KNBPV, KASELS, KOSELS, PDSELS, PDIFORO, PDIFLSM, KNSELS, KI)
 !----------------------------------------------------------------------------
 !  CASSVA : Selection statistique des predicteurs sur une verticale
@@ -72,11 +72,11 @@ USE QANADA   , ONLY : NINSELG  ,NIASELG
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMDB
-
+USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 !---------------------------------------------------------------------------
 
 IMPLICIT NONE
-
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT)  :: ROBODY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTASK
 INTEGER(KIND=JPIM),INTENT(IN)    :: KANTY
@@ -107,8 +107,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
 
 #include "caspia.intfb.h"
-
-#include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASSVA',0,ZHOOK_HANDLE)
@@ -147,7 +145,7 @@ DO JH = 1 , KH
   DO JTYP = 1 , JPNOTP
     DO JOB = 1 , NINSELG(JTYP,JH,KTASK)
       IADO = NIASELG(IDEC+JOB,JH,KTASK)
-      INWAG(JOB) = MLNKH2B(IADO+1)-MLNKH2B(IADO)
+      INWAG(JOB) = ROBODY%REPORT_END_ROW(IADO)+1-ROBODY%REPORT_START_ROW(IADO)
     ENDDO
     IALLWAG = MAX(IALLWAG,SUM(INWAG(1:NINSELG(JTYP,JH,KTASK))))
     IMXWAG = MAX(IMXWAG,MAXVAL(INWAG(1:NINSELG(JTYP,JH,KTASK))))
@@ -161,13 +159,11 @@ IF (MOD(IMXSELG,2)==0) IMXSELG=IMXSELG+1
 IF (MOD(IMXWAG,2)==0) IMXWAG=IMXWAG+1
 IF (MOD(IALLWAG,2)==0) IALLWAG=IALLWAG+1
 
-CALL CASPIA (KANTY, LDFLAJ, PDELTA, PDELPI, ZPRES, ZPHAUT, & 
+CALL CASPIA (ROBODY,KANTY, LDFLAJ, PDELTA, PDELPI, ZPRES, ZPHAUT, & 
  & ZPBAS, KH, KTASK, IMXSELG, IMXWAG, IALLWAG, KASELS, &
  & KOSELS, PDSELS, PDIFORO, PDIFLSM, KNSELS, KI)
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASSVA',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CASSVA

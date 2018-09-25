@@ -1555,8 +1555,8 @@ if(associated(gp%pxyb))      deallocate(gp%pxyb)
 
 if (associated(gp%vgeom) ) then
   call dealloc_vertical_geom(gp%vgeom)
-  deallocate(gp%vgeom)
-  nullify(gp%vgeom)
+!FLO  deallocate(gp%vgeom)
+!FLO  nullify(gp%vgeom)
 end if
 
 

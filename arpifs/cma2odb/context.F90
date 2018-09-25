@@ -101,7 +101,7 @@ TYPE ctx_t
   TYPE(context_t), POINTER :: view(:)        ! List of contexts
 END TYPE ctx_t
 
-INTEGER(KIND=JPIM) :: NMAXCTX     = 401 ! Overrideable via "ODB_MAXCTX" upon init (see ctxinitdb.F90)
+INTEGER(KIND=JPIM) :: NMAXCTX     = 501 ! Overrideable via "ODB_MAXCTX" upon init (see ctxinitdb.F90)
 INTEGER(KIND=JPIM) :: NMAXCTX_ALLOC = 0 ! Allocated size (1st dimension) of ctx(:,:) table below
 
 TYPE(ctx_t), allocatable :: ctx(:,:)

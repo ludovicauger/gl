@@ -45,6 +45,7 @@ SUBROUTINE PRE_PRSTA(YDOBSET,KLEN,YDJOT)
 !        A.Geer        11-Mar-2011 Screening summary now threadsafe
 !        A.Geer        03-Jan-2012 New ALLSKY obstype
 !        A.Geer        15-Mar-2016 New sets (remove THSAFE versions)
+!        F.Suzat       15-may-2018 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
@@ -77,7 +78,7 @@ CHARACTER(LEN=10) :: CLV
 
 INTEGER(KIND=JPIM) :: ICMVNM, ICOUNT,&
  & IEVENT, ILEV, IOBTYP, JNLV, JO, JOBS, & 
- & ICTPSQ, JVNM, IIVAR, JCDTYP
+ & ICTPSQ, JVNM, IIVAR, JCDTYP,IVARNOINDEX
 
 INTEGER(KIND=JPIM) :: JSET
 
@@ -214,7 +215,7 @@ OBS_LOOP: DO JOBS = 1, KLEN
       ICTPSQ = MSQBYCTP(JCDTYP)
     ENDIF
 
-    CALL MAP_VARNO_TO_NVAR(ICMVNM,CLV,IIVAR)
+    CALL MAP_VARNO_TO_NVAR(ICMVNM,CLV,IIVAR,IVARNOINDEX)
 
     IF ((IIVAR  >= 1) .AND. (IIVAR  <= JPXVAR)) THEN
 

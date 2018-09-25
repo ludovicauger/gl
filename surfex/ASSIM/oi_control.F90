@@ -38,6 +38,7 @@ SUBROUTINE OI_CONTROL (YSC, &
 !   (09/2010)  : More parameters to goto_surfex
 !   (03/2011)  : Initialization of ZEVAPTR (F.Bouyssel)
 !   (03/2013)  : Use 10m wind from upperair instead surfex one (F.Taillefer)
+!   (04/2018)  : Report 43t2modifs to make canari running again
 !
 ! ******************************************************************************************
 ! ------------------------------------------------------------------------------------------
@@ -172,12 +173,12 @@ PRINT *,'|                             ENTER OI_ASSIM                           
 PRINT *,'|                                                                        |'
 PRINT *,'--------------------------------------------------------------------------'
 
-CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
-CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
-IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
-CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
+!CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
+!CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
+!IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
+!CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
 
-CALL READ_ALL_NAMELISTS(YSC,CSURF_FILETYPE,'ALL',.FALSE.)
+!CALL READ_ALL_NAMELISTS(YSC,CSURF_FILETYPE,'ALL',.FALSE.)
 
 
 YPROGRAM = 'AROME'

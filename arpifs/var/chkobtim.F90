@@ -1,4 +1,4 @@
-SUBROUTINE CHKOBTIM(YDGEOMETRY,YDRIP,LDSLOT,KACTIM)
+SUBROUTINE CHKOBTIM(YDGEOMETRY,YDRIP,LDSLOT,KACTIM,YDODB)
 
 !**** *CHKOBTIM* - Controls if an observation time slot is available.
 !                  (3D/4D VAR)
@@ -53,7 +53,7 @@ USE YOMRIP   , ONLY : TRIP
 USE YOMECTAB , ONLY : YECVAR, NTSLVSTST, MTSLOTNO
 USE YOMVAR   , ONLY : NITER4D
 USE YOMLUN   , ONLY : NULOUT
-
+USE DBASE_MOD, ONLY : DBASE
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -62,6 +62,7 @@ TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
 LOGICAL           ,INTENT(INOUT) :: LDSLOT 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KACTIM 
+CLASS(DBASE),INTENT(INOUT) :: YDODB
 
 !     ------------------------------------------------------------------
 
@@ -101,7 +102,7 @@ IF(LOBS)THEN
        & ,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
        & MTSLOTNO,NSTEP,ZSTATI  
     ENDIF
-    CALL OBSPREP(YDGEOMETRY,MTSLOTNO)
+    CALL OBSPREP(YDGEOMETRY,MTSLOTNO,YDODB)
     IF(NOBTOTG > 0) THEN
       LDSLOT=.TRUE.
     ENDIF

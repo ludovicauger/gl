@@ -29,6 +29,7 @@ SUBROUTINE READ_GRIDTYPE_GAUSS (&
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      F. Suzat    08/2018 report 43t2 bf to make canari running again 
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -128,17 +129,17 @@ IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
  CALL READ_SURF(HPROGRAM,'LON_G_XY',ZLON_XY(:),KRESP,HDIR=HDIR)                
  CALL READ_SURF(HPROGRAM,'MESHGAUSS',ZMESH_SIZE(:),KRESP,HDIR=HDIR)
                                                
- IF (IVERSION>=8) THEN
-   CALL READ_SURF(HPROGRAM,'LONINF',ZLONINF(:),KRESP,HDIR=HDIR)                
-   CALL READ_SURF(HPROGRAM,'LATINF',ZLATINF(:),KRESP,HDIR=HDIR)                
-   CALL READ_SURF(HPROGRAM,'LONSUP',ZLONSUP(:),KRESP,HDIR=HDIR)                
-   CALL READ_SURF(HPROGRAM,'LATSUP',ZLATSUP(:),KRESP,HDIR=HDIR)
- ELSE
+! IF (IVERSION>=8) THEN
+!   CALL READ_SURF(HPROGRAM,'LONINF',ZLONINF(:),KRESP,HDIR=HDIR)                
+!   CALL READ_SURF(HPROGRAM,'LATINF',ZLATINF(:),KRESP,HDIR=HDIR)                
+!   CALL READ_SURF(HPROGRAM,'LONSUP',ZLONSUP(:),KRESP,HDIR=HDIR)                
+!   CALL READ_SURF(HPROGRAM,'LATSUP',ZLATSUP(:),KRESP,HDIR=HDIR)
+! ELSE
    ZLONINF(:) = XUNDEF
    ZLATINF(:) = XUNDEF
    ZLONSUP(:) = XUNDEF
    ZLATSUP(:) = XUNDEF
- ENDIF
+! ENDIF
 
                
 !---------------------------------------------------------------------------

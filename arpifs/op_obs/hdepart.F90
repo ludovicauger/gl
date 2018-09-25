@@ -1,6 +1,6 @@
 SUBROUTINE HDEPART(ROBHDR,ROBODY,SATBODY, & 
  & KDOBS,KDBDY,KMXBDY,KTYPE,KCMBDY,KVNM,PHOFX)  
-
+! FLO dbg because segfault in l 216 
 !**** *HDEPART* - Compute and save departures
 
 !     E. ANDERSSON            ECMWF          01/04/99
@@ -221,6 +221,18 @@ DO IBODY=1,ROBODY%REPORT_END_ROW(KDOBS)
 
 !* Special treatment for non-VarBC bias corrections
 !    -copy original bias correction back into biascorr@body
+!FLO MERGE CONFLICT.... I LET ECMWF SOLUTION BUT IN OUR 45T1 4DVAR, SEGFAULT HERE
+! MAYBE HAVE TO PUT THIS ON AN LECMWF SWITCH
+!----MY 45T1
+! F.Suzat, at MF we don't want this (cause segfault)
+!    IF(LECMWF .AND. ( (ROBODY%DATA(IBODY,ROBODY%VARNO_AT_BODY) == VARNO%PS).OR. &
+!     & (ROBHDR%DATA(JOBS, ROBHDR%OBSTYPE_AT_HDR) == NTEMP)))THEN
+!       WRITE(*,*) ROBODY%DATA(IBODY,ROBODY%BIASCORR_AT_BODY) , ROBODY%DATA(IBODY,ROBODY%BIASCORR_FG_AT_BODY)
+!       ROBODY%DATA(IBODY,ROBODY%BIASCORR_AT_BODY) = ROBODY%DATA(IBODY,ROBODY%BIASCORR_FG_AT_BODY)
+!    ENDIF
+!-----
+
+
 ! In LMONITOR_OBSTATFC overwrting of bias word is ussually disallowed,
 ! here it is an exception because of the hack that temporarily replaces biases with zero
     IF(ASSOCIATED(ROBODY%BODY%BIASCORR).AND.ASSOCIATED(ROBODY%BODY%BIASCORR_FG))THEN

@@ -1,4 +1,4 @@
-SUBROUTINE CASGVA (KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,PMORO,PMLSM,KH,KTSK)
+SUBROUTINE CASGVA (ROBHDR,KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,PMORO,PMLSM,KH,KTSK)
 !****------------------------------------------------------------------
 !****  CASGVA :  selection geographique des observations autour d'une
 !****  ------    verticale
@@ -30,6 +30,7 @@ SUBROUTINE CASGVA (KTYPA,PDISTR,KMXGSL,KMXGQ,PLAT,PLON,PMORO,PMLSM,KH,KTSK)
 !  -------------
 !    R. El Khatib 16-Aug-2011 Optimization (loop pusing => less overhead)
 !    C. Soci      28-Feb-2012 Model orog + lsm for Mesan corr fct.
+!    F.Suzat       8-Apr-2018 ROBHDR by argument.
 !**
 !****------------------------------------------------------------------
 
@@ -39,9 +40,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMOBA   , ONLY : MNBOTPG
 USE QANADA   , ONLY : NINSELG
+USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 
 IMPLICIT NONE
-
+TYPE(IFS_DBASE_VIEW)  ,INTENT(INOUT) :: ROBHDR
 INTEGER(KIND=JPIM),INTENT(IN) :: KTYPA
 INTEGER(KIND=JPIM),INTENT(IN) :: KH
 REAL(KIND=JPRB)   ,INTENT(IN) :: PDISTR(JPNOTP)
@@ -77,9 +79,9 @@ NINSELG(:,:,KTSK)=0
 
 DO JJ = 1 , JPSEPT
   IF ( MNBOTPG(JJ) /= 0 .AND. KMXGSL(JJ) /= 0 ) THEN
-    CALL CASGRA(KTYPA,JJ,KH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR(JJ),IMXGSL)
+    CALL CASGRA(ROBHDR,KTYPA,JJ,KH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR(JJ),IMXGSL)
     IF ( KMXGQ(JJ) > 0 ) THEN
-      CALL CASGQA(KMXGQ(JJ),IMXGSL,PLAT,PLON,JJ,KH,KTSK)
+      CALL CASGQA(ROBHDR,KMXGQ(JJ),IMXGSL,PLAT,PLON,JJ,KH,KTSK)
     ENDIF
   ENDIF
 ENDDO

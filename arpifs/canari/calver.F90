@@ -1,4 +1,4 @@
-SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
+SUBROUTINE CALVER(ROBHDR,ROBODY,YDGP5,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMXXX)
 !-----------------------------------------------------------------------
 ! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
@@ -16,9 +16,9 @@ SUBROUTINE CALVER(YDDIMV,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUNT,PRESF5,KCMX
 !     A. Geer         26-Mar-2012 : GOM modernisation
 !     A. Geer         12-Oct-2015   Temporarily broken during OOPS obsop refactoring
 !     A. Geer         08-Mar-2016   GOM_GETs commented out - expecting use of gom_plus now.
+!     F. Suzat        05-Mar-2018   reporting 43t2bf + gom_plus
 !-----------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -31,12 +31,16 @@ USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : TYPE_QACOST
 USE VARNO_MODULE, ONLY : VARNO
 USE GOM_MOD  , ONLY : GID
+USE GOM_PLUS           , ONLY : TYPE_GOM_PLUS, IH
+USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
+TYPE(TYPE_GOM_PLUS)       ,INTENT(IN)    :: YDGP5
+TYPE(IFS_DBASE_VIEW)     , INTENT(INOUT) :: ROBHDR,ROBODY
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
@@ -44,19 +48,19 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPNLV(KDLEN,KDBDY) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDGP5%NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
-
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPHI(0:YDDIMV%NFLEVG,1) , ZHUM(0:YDDIMV%NFLEVG,1) , ZSTRET(2)
+REAL(KIND=JPRB) :: ZPHI(0:YDGP5%NFLEVG,1) , ZHUM(0:YDGP5%NFLEVG,1) , ZSTRET(2)
 
 INTEGER(KIND=JPIM) :: IPOSM, IBODY, ICMXXX, IGPTSK, IPOS,&
  & INUMB, IPB, JJPB, JOBS, JWAG
 
 TYPE(TYPE_QACOST)  :: YLCOST
 
-LOGICAL :: LLGOT
+
+
 
 REAL(KIND=JPRB) :: Z_PRESLOG(1), ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI(1)
 REAL(KIND=JPRB) :: ZSST(1), ZT2(1), ZSN(1), ZH2(1), ZV1(1)
@@ -68,17 +72,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cainsu.intfb.h"
 
 #include "qavari.func.h"
-#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CALVER',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
+ASSOCIATE(NFLEVG=>YDGP5%NFLEVG)
 !-----------------------------------------------------------------------
 
 IGPTSK = 1
 ZQVAL  = RMDI
 ICMXXX = KCMXXX
-
 !-----------------------------------------------------------------------
 !  - 1 -  Interpolation verticale du guess aux points d'obs.
 !         --------------------------------------------------
@@ -90,12 +92,10 @@ IF ( .NOT. LRESCPL ) RETURN
 
 ! AJGDB: Previously accessed via a use statement from the now-vanished YOMOBSET , ONLY : MLNSET
 ! When refactored for OOPS, this should probably just be YDGP5%NDLEN (see hop):
-DO JOBS = 1 , 0
-! AJGDB DO JOBS = 1 , MLNSET(KSET)
-  IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
-  !LLGOT     = GOM_GET(YDGOM, IPOSM, GID%CORI, ZRCORI)
+DO JOBS = 1 , KDLEN
+  IPOSM     = ROBHDR%INDEX%MAPOMM(JOBS)
   ZRCORI(1) = MAX( ZRCORI(1), ROMEGA )
-  ZLAT      = ROBHDR(JOBS,MDBLAT)
+  ZLAT      = ROBHDR%HDR%LAT(JOBS)
   IPOS      = QCAOBSET(KSET,JOBS)
   ZSTRET(1) = QCAOBS(1,IPOS)
   ZSTRET(2) = QCAOBS(2,IPOS)
@@ -103,7 +103,7 @@ DO JOBS = 1 , 0
 !  - 1.2 -  boucle sur les wagons
 
   DO JWAG = 1 , KCOUNT(JOBS)
-    IBODY = MLNKH2B(JOBS)+KPNLV(JOBS,JWAG)-1
+    IBODY = ROBODY%REPORT_START_ROW(JOBS)+KPNLV(JOBS,JWAG)-1
     Z_PRESLOG(1) = LOG(PRES(JOBS,JWAG))
     CALL CAINSU(ZLAT,Z_PRESLOG,ZSTRET,1,YLCOST)
     ZKZ  = YLCOST%PPOVZ(1)
@@ -136,8 +136,8 @@ DO JOBS = 1 , 0
     !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH2, ZH2(:))
     !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EV1, ZV1(:))
 
-    INUMB = ROBODY(IBODY,MDBVNM)
 
+    INUMB = ROBODY%BODY%VARNO(IBODY)
 !   on ne veut pas de Q et de pwc pour le moment
 
     IF ( INUMB == VARNO%PWC   .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
@@ -190,29 +190,29 @@ DO JOBS = 1 , 0
 !  calcul et saisie de la valeur finale dans ROBODY
 !  ------------------------------------------------
     IF ( INUMB == VARNO%RH ) THEN
-      ROBODY(IBODY,ICMXXX) = ZQVAL
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = ZQVAL
     ELSEIF ( INUMB == VARNO%U) THEN
-      ROBODY(IBODY,ICMXXX) = FSIGU(ZQVAL/ZRCORI(1),ZA2,ZNU2)
-      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = FSIGU(ZQVAL/ZRCORI(1),ZA2,ZNU2)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY+1) = ROBODY%ERRSTAT%FG_ERROR(IBODY)
     ELSEIF ( INUMB == VARNO%Z .OR. INUMB == VARNO%DZ  ) THEN
-      ROBODY(IBODY,ICMXXX) = ZQVAL
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = ZQVAL
     ELSEIF ( INUMB == VARNO%T) THEN
-      ROBODY(IBODY,ICMXXX) = FSIGT(ZQVAL/RD,ZKZ)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = FSIGT(ZQVAL/RD,ZKZ)
     ELSEIF ( INUMB == VARNO%TS) THEN
-      ROBODY(IBODY,ICMXXX) = ZSST(1)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = ZSST(1)
     ELSEIF ( INUMB == VARNO%SDEPTH .OR. INUMB == VARNO%RR .OR.&
        & INUMB == VARNO%SFALL                          ) THEN
-      ROBODY(IBODY,ICMXXX) = ZSN(1)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = ZSN(1)
     ELSEIF ( INUMB == VARNO%RH2M) THEN
-      ROBODY(IBODY,ICMXXX) = ZH2(1)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = ZH2(1)
     ELSEIF ( INUMB == VARNO%T2M) THEN
-      ROBODY(IBODY,ICMXXX) = ZT2(1)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = ZT2(1)
     ELSEIF ( INUMB == VARNO%U10M) THEN
-      ROBODY(IBODY,ICMXXX) = ZV1(1)
-      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = ZV1(1)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY+1) = ROBODY%ERRSTAT%FG_ERROR(IBODY)
     ELSEIF ( INUMB == VARNO%SCATU) THEN
-      ROBODY(IBODY,ICMXXX) = ZV1(1)
-      ROBODY(IBODY+1,ICMXXX) = ROBODY(IBODY,ICMXXX)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY) = ZV1(1)
+      ROBODY%ERRSTAT%FG_ERROR(IBODY+1) = ROBODY%ERRSTAT%FG_ERROR(IBODY)
     ELSE
       WRITE(NULOUT,FMT='('' Erreur dans CALVER '')')
       CALL ABOR1('CALVER')
@@ -229,7 +229,5 @@ ENDDO
 !-----------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CALVER

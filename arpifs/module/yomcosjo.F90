@@ -34,7 +34,7 @@ SAVE
 !        C. Lupu       19-Nov-2014  Updates to sensors and platform lists from rttov_consts
 !        C.Payan       27-Apr-2015 Hscat and Rscat handling
 !        N. Bormann     1-Aug-2916 CVarBC
-
+!        F.Suzat       4/4/18 add Td2m for canari
 !*
 
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_U  = 1
@@ -85,6 +85,18 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_SMN=46 !normalised soil moisture
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_SFR=47 !L-band brightness temperature
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LRR=48 !log transform of precipitation
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LBS=49 !aerosol lidar backscatter
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_TD2=50 !2m td
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_N  =51 !n 
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_PMSL=52 !Mean sea-level pressure (Pa) 
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_PTEND=53 !Pressure tendency 
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_DU=54 !wind shear (du)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_DV=55 !wind shear (dv)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_VT=56 !virtual temperature (vt)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_TD=57 !upper air dew point (td)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_W =58 !past weather  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_WW =59 !present weather  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_VSP=66 !verticalspeed (vsp)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_TSTS=73 !sea water temperature (tsts)  
 
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  &  NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
@@ -96,7 +108,8 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_LRA,NVAR_CHEM,NVAR_GHG,NVAR_COD&
  & ,NVAR_RAO,NVAR_RFA,NVAR_ODA&
  & ,NVAR_DOW&
- & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS /)
+ & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS&
+ & ,NVAR_TD2,NVAR_N,NVAR_PMSL /)
 
 CHARACTER(LEN=10), PARAMETER  :: &
  & CVAR_CHEM(JPCHEM_ASSIM)=(/'NO2       ',    'SO2       ',    'CO        ',    'CH2O      ',    'O3        '  /)
@@ -113,7 +126,8 @@ CHARACTER(LEN=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  & ,    'RFL       ',    'APD       ',    'RO        ',    'HLS       ',    'AOD       '&
  & ,    'LRA       ',CVAR_CHEM       ,CVAR_GHG        ,    'COD       ',    'RAO       '&
  & ,    'RFA       ',    'ODA       ',    'DOW       ',    'SM        ',    'SMN       '&
- & ,    'SFR       ',    'LRR       ',    'LBS       ' /)
+ & ,    'SFR       ',    'LRR       ',    'LBS       ',    'TD2       ',    'N         '&
+ & ,    'PMSL      '/)
 
 INTEGER(KIND=JPIM) , DIMENSION(NVNUMAX  ,JPNOTP  ) :: NOTVAR
 

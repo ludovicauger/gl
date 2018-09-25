@@ -142,7 +142,7 @@ ELSE
 
     ! Different SQLs are called for different obstype and codetypes;
     !  -decide which SQLs need to be run here (code shared with hopad.F90 and hoptl.F90)
-    CALL HOP_DECIDE_REQUIRED_SQLS(IOBSTYPE, ICDTYP_TOVS, YDODB%FILENAME,&
+    CALL HOP_DECIDE_REQUIRED_SQLS(IOBSTYPE, ICDTYP_TOVS, ISENSOR_GETDB, YDODB%FILENAME,&
                                   & LL_ROBHDR, LL_ROBODY, LL_SATHDR, LL_SATBODY, LL_ROBSU,&
                                   & CL_ROBHDR_SQL, CL_ROBODY_SQL, CL_SATHDR_SQL, CL_SATBODY_SQL, CL_ROBSU_SQL)
 

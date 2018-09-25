@@ -119,8 +119,13 @@ LLRAD1C = ICDTYP_TOVS == NGTHRB
 IDX_SKINTEMP_1 = SATHDR%GET_COLUMN_INDEX("skintemp_1@radiance")
 IDX_CLDNE_2    = SATHDR%GET_COLUMN_INDEX("cldne_2@radiance")
 IDX_CLDPTOP_2  = SATHDR%GET_COLUMN_INDEX("cldptop_2@radiance")
-IDX_CTOP_1     = ROBSU%GET_COLUMN_INDEX("ctop_1@cloud_sink")
-IDX_CAMT_1     = ROBSU%GET_COLUMN_INDEX("camt_1@cloud_sink")
+IF (LCLDSINK) THEN
+  IDX_CTOP_1   = ROBSU%GET_COLUMN_INDEX("ctop_1@cloud_sink")
+  IDX_CAMT_1   = ROBSU%GET_COLUMN_INDEX("camt_1@cloud_sink")
+ELSE
+  IDX_CTOP_1   = -1
+  IDX_CAMT_1   = -1
+ENDIF
 
 !Check for MACC O3
 LLGO3=.FALSE.

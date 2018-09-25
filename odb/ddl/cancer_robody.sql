@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'cancer_robody.sql'
 //
-//   Last updated:  10-Oct-2001
+//   Last updated:  8-Apr-2018 (F.Suzat, add obsvalue)
 //
 
 READONLY;
@@ -13,6 +13,7 @@ CREATE VIEW cancer_robody AS
          vertco_reference_1,
          vertco_reference_2,
          mf_log_p,
+         obsvalue,
          an_depar,
          fg_depar,
          mf_stddev,

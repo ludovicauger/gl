@@ -8,7 +8,7 @@ SUBROUTINE CAIFC1
 !  modifications :
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
-
+ ! FLO THIS ROUTINE IS NEVER CALLED SO NOT PHASED: TO CHECK AND CLEANUP!!!
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

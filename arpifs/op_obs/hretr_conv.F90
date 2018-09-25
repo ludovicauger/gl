@@ -377,7 +377,8 @@ IF (LL_TCWV .AND. ISENSOR == NSENSOR_MERIS) THEN
     JOBS  = ROBODY%REPORT_NUMBER (IBODY)
 
     ZOBSV = ROBODY%BODY%OBSVALUE(IBODY)
-    ZSZA  = ROBHDR%SAT%ZENITH(JOBS)
+    !!ZSZA  = ROBHDR%SAT%ZENITH(JOBS)
+    CALL ABOR1('Use of sat%zenith in robhdr (see previous line) cannot work for conventional observations! ')
 
     LL_TCWV_OK  = IVNM == VARNO%PWC .AND. ZOBSV /= RMDI .AND.&
      & ZTCWV (JOBS,1,1) /= RMDI

@@ -41,7 +41,7 @@ SUBROUTINE CANARI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB)
 !        Y. Michel        Feb 2016 Introduce optional call to einflation_pert (LAM inflation)
 !        O. Marsden   August 2016  Removed use of SPA3
 !---------------------------------------------------------------------------
-
+!FLO commented openmp_obs
 USE TYPE_MODEL   , ONLY : MODEL
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
@@ -49,7 +49,7 @@ USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDIMO  , ONLY : NOBTOTG
+USE YOMDIMO  , ONLY : NOBTOTG, NOBTOT, NACTIM, NOBPROF, NOBPROFG
 USE YOMDB
 USE JO_TABLE_MOD , ONLY : JO_TABLE
 USE YOMCT0   , ONLY : NTASKS_CANARI   ,LOBS ,LINFLAT, LELAM
@@ -73,6 +73,9 @@ USE QALORI   , ONLY : LMESCAN
 USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE DBASE_MOD, ONLY : DBASE
 USE YOMJG              , ONLY : JB_STRUCT
+USE YOMLOCS, ONLY : TOBSLOCS,OBSLOCS_CREATE,OBSLOCS_DESTROY
+USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
+
 !---------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -84,6 +87,7 @@ TYPE(MODEL)      ,INTENT(INOUT) :: YDMODEL
 TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
 CLASS(DBASE)     ,INTENT(INOUT) :: YDODB
 
+TYPE(CLASS_SUPERGOM) :: YGOM5
 REAL(KIND=JPRB),ALLOCATABLE :: ZLON(:),ZLAT(:)
 
 REAL(KIND=JPRB) :: ZTLON, ZDLON
@@ -93,6 +97,7 @@ LOGICAL :: LLANA, LLPR
 CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
 CHARACTER(LEN=20) :: CL_DBNAME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(TOBSLOCS)                  :: YOBSLOCS
 #ifdef __INTEL_COMPILER
 INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
 #endif
@@ -122,7 +127,7 @@ INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape f
 #include "casmswi.intfb.h"
 #include "cavegi.intfb.h"
 #include "caviso.intfb.h"
-#include "cavodk.intfb.h"
+!#include "cavodk.intfb.h"
 #include "rdfpinc.intfb.h"
 #include "inflation_pert.intfb.h"
 #include "einflation_pert.intfb.h"
@@ -131,7 +136,6 @@ INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape f
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
 
-#include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
@@ -210,9 +214,9 @@ IF (LOBS) THEN
    & ':',CLTIM(5:6),'         Initialisations sur obs.'
 
   CALL CASINO
-  CALL CAMELO(YDGEM)
+  CALL CAMELO(YDGEM,YDODB)
   CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA', CL_DBNAME)
-  IF (CL_DBNAME == 'ECMA') CALL CAREDO
+  IF (CL_DBNAME == 'ECMA') CALL CAREDO(YDODB)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',&
@@ -289,7 +293,11 @@ IF ( LAEOMF ) THEN
   
   LRESCPL = .TRUE.
 
-  CALL CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB,LDCASIG=.TRUE.)
+! GOM init moved here cause we need it after in stepo
+  CALL OBSLOCS_CREATE(YOBSLOCS,YDGEOMETRY,NACTIM,NOBPROF,NOBPROFG,NOBTOT)
+  CALL YGOM5%CREATE(YDGEOMETRY,YDMODEL,YOBSLOCS,.FALSE.,LDCASIG=.TRUE.)
+
+  CALL CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB,YGOM5)
 
   IF ( NAEINC == 1 ) CALL CAIFC1
 
@@ -345,7 +353,8 @@ IF ( LAECHK ) THEN
    & ':',CLTIM(5:6),'         Debut controle qualite '
 
   WRITE (NULOUT,602)
-  CALL CAVODK
+  CALL ABOR1('Should not append F.Suzat') 
+!F.SUZAT --> commented this call, not used any more  CALL CAVODK
   WRITE (NULOUT,603)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -359,7 +368,7 @@ ENDIF
 
 !  - 6.2 -  Synthese des codes qualite
 
-IF (.NOT.LVERAL .AND. LOBS) CALL CANTIK
+IF (.NOT.LVERAL .AND. LOBS) CALL CANTIK(YDODB)
 
 !  - 6.3 -  Impressions
 
@@ -399,14 +408,14 @@ IF ( LLANA ) THEN
   WRITE(NULOUT,9990) 'RCASIG    ', SIZE(RCASIG ), SHAPE(RCASIG )
   WRITE(NULOUT,*) '   '
 
-  CALL CANACO(1)
+  CALL CANACO(1,YDODB)
 
-  CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,'0M1101AA0',YDVARBC=YDVARBC)
+  CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,'0M1101AA0',YDVARBC=YDVARBC,YDGOM5=YGOM5,YDODB=YDODB)
 
   WRITE(NULOUT,*) '     '
   CALL CAIDGU(YDDIMV)
 
-  CALL CANACO(2)
+  CALL CANACO(2,YDODB)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':',&
@@ -485,7 +494,7 @@ IF ( LAEOMN ) THEN
   NRESECR = 2
   LRESCPL = .NOT.LAEOMF
 
-  CALL CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB,LDCASIG=.NOT.LAEOMF)
+  CALL CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB,YGOM5)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':',&
@@ -510,6 +519,7 @@ ENDIF
 IF ( LAERFO ) CALL CARCFO(YDODB,YDGEOMETRY)
 CALL FLUSH(NULOUT)
 
+CALL OBSLOCS_DESTROY(YOBSLOCS)
 !---------------------------------------------------------------------------
 !  - 15-   Mise a jour des champs de surface par SURFEX
 !          --------------------------------------------
@@ -532,7 +542,6 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CANARI
 

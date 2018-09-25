@@ -563,15 +563,15 @@ IF(IOBTYP == NSCATT) THEN
   IF(ICDTYP == NSCAT6) THEN
     ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
     ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
-    ISATID = ROBHDR(KCURRPO,MDB_SATID_AT_SAT)
+    ISATID = ROBHDR(KCURRPO,MDB_REPORTYPE_AT_HDR)
     SELECT CASE(ISATID)
-      CASE(JPOOCEANSAT2)
+      CASE(9006)          ! OceanSat-2
         ZSCAWL = RSCAWLO 
-      CASE(JPHHY2A)
+      CASE(9009)          ! HY-2a
         ZSCAWL = RSCAWLH 
-      CASE(JPRISS)
+      CASE(9008)          ! RapidScat ISS
         ZSCAWL = RSCAWLR 
-      CASE(JPOSCATSAT1)
+      CASE(9010)          ! ScatSat-1
         ZSCAWL = RSCAWLS 
       CASE DEFAULT
         ZSCAWL = -1._JPRB !force to define value else all is rejected

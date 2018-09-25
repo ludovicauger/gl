@@ -105,14 +105,21 @@ IF(.NOT.LLFIRST) NULOUT = 89
 SELF%GEOM => GEOM
 CALL VARIABLES_CLONE(SELF%VARS, VARS)
 
+!FLO 
+IF (.NOT. SELF%VARS%LINEAR) THEN
 
 !IF (HAS_MODEL_FIELDS(SELF%VARS)) THEN
+  !* Initialize full post processing (scientif. and techn. options)
+  !* NEEDED because it drives a bit of the physics diagnostics. REK
+!WARNING THESE LINES HAVE BEEN REMOVED
+!  WRITE(NULOUT,*) '------ Set up F-post processing options --------------'
+!  CALL SUFPC(SELF%GEOM)
   !*    Set up for surface grid-point fields, from suyoma:288
   !*    (needs to be executed every time for 3dvar)
   WRITE(NULOUT,*) '---- Set up for surface grid-point fields --------------'
   CALL SU_SURF_FLDS(SELF%GEOM%YRDIMV,SELF%YRSURF,YDMODEL)
 !ENDIF
-
+ENDIF
 !*    Initialize buffers for gridpoint scanning, part 3, from suyomb:634
 !*    (needs to be executed every time for 3dvar)
 WRITE(NULOUT,*) '---- Set up gridpoint scanning, part C -----------------'
@@ -204,11 +211,14 @@ IF(ALLOCATED(SELF%YRGMV%GMVT1))  DEALLOCATE(SELF%YRGMV%GMVT1)
 NULLIFY(SELF%YRGFL%YGFL)
 CALL DEALXMO(SELF%YRGFL,SELF%YRGMV)
 CALL SELF%FIELD_T1%FIELD_DESTROY()
-CALL SELF%FIELD_T0%FIELD_DESTROY()
+!FLO TEST ASSOCIATION BEFORE ELSE SEGFAULT SOMETIMES FOR MF
+IF (ASSOCIATED(SELF%FIELD_T0)) THEN
+    CALL SELF%FIELD_T0%FIELD_DESTROY()
+    DEALLOCATE(SELF%FIELD_T0)
+ENDIF
 CALL SELF%FIELD_T9%FIELD_DESTROY()
 CALL SELF%FIELD_PC%FIELD_DESTROY()
 CALL SELF%FIELD_PT%FIELD_DESTROY()
-DEALLOCATE(SELF%FIELD_T0)
 NULLIFY(SELF%GEOM)
 NULLIFY(SELF%STATE_MODEL)
 IF (LHOOK) CALL DR_HOOK('FIELDS_MOD:FIELDS_DELETE',1,ZHOOK_HANDLE)

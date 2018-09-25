@@ -2,6 +2,7 @@
 //-- ODB/SQL file 'robody.sql'
 //
 //   Last updated:  08/04/2010 A. Fouilloux Remove tcwv_fg
+//   Last updated:  08/2018 F.Suzat report 43t2bf
 //
 // Yannick: hardcoded 3 in obs_diags_*
 
@@ -35,6 +36,9 @@ CREATE VIEW robody AS
          obs_corr_ev[1:$NUMEV],          // r/o
          obs_corr_mask@errstat,          // r/o
          an_sens_obs UPDATED,            // r/o
+         mf_log_p UPDATED,
+         mf_stddev UPDATED,
+         mf_vertco_type UPDATED,
          vertco_reference_1,
          vertco_reference_2,
          varbc_ix READONLY,                     // r/o

@@ -13,8 +13,8 @@ USE str, only : tolower, toupper
 USE odbshared , only : maxvarlen
 USE YOMCOCTP, only   : NGTHRB, NSTRESAT, NSATEM, NALLSKY, NSSMI, NSCATT ,&
  & NSATOB, NRADAR, NLIMB, NRADA1, NSMOS, NGBRAD, NRADRR, NGPSRO, NRAINGG
-USE yomct0, only     : LSCREEN, NCONF, LECMWF
-USE yomvar, only     : NUPTRA, LTOVSCV, LENDA
+USE yomct0, only     : LSCREEN, NCONF, LECMWF, L_OOPS
+USE yomvar, only     : NUPTRA, LTOVSCV, LENDA, LCLDSINK
 USE yomcma, only     : NRESUPD
 USE yomgrib, only    : NENSFNB
 USE ENKF_MIX, only   : LENKF,NSIZE_ENSEMBLE
@@ -293,17 +293,33 @@ endif
 !== Retrieval "SETUP_TOVSCV"
 
 if (LLdbifs) then
-  CALL next_context('SETUP_TOVSCV', nviews=3)
-  do it=1,inumt_actual
-! This mkglobstab is only for alignment, should be removed later /AF,MH
-    ctx(idctx,it)%view(1)%name = 'mkglobstab'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    ctx(idctx,it)%view(2)%name = 'setup_tovscv'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_SATPRED
-    ctx(idctx,it)%view(3)%name = 'setup_tovscv_cloud_sink'
-    ctx(idctx,it)%view(3)%ncase = JPCASE_SATHDR
-    ctx(idctx,it)%view(1:3)%putdb = .FALSE.
-  enddo
+  if (lcldsink) then
+    if (l_oops) call abortdb('CTXINITDB','LCLDSINK=true not working for OOPS for >CY46',0)
+    CALL next_context('SETUP_TOVSCV', nviews=3)
+    do it=1,inumt_actual
+  ! This mkglobstab is only for alignment, should be removed later /AF,MH
+      ctx(idctx,it)%view(1)%name = 'mkglobstab'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+      ctx(idctx,it)%view(2)%name = 'setup_tovscv'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_SATPRED
+      ctx(idctx,it)%view(3)%name = 'setup_tovscv_cloud_sink'
+      ctx(idctx,it)%view(3)%ncase = JPCASE_SATHDR
+      ctx(idctx,it)%view(1:3)%putdb = .FALSE.
+    enddo
+  else
+    CALL next_context('SETUP_TOVSCV', nviews=2)
+    do it=1,inumt_actual
+!   This mkglobstab is only for alignment, should be removed later /AF,MH
+      ctx(idctx,it)%view(1)%name = 'mkglobstab'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+      ctx(idctx,it)%view(2)%name = 'setup_tovscv'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_SATPRED
+      !!ctx(idctx,it)%view(3)%name = 'setup_tovscv_cloud_sink'    !! not working at CY46 for OOPS
+      !!ctx(idctx,it)%view(3)%ncase = JPCASE_SATHDR
+      !!ctx(idctx,it)%view(1:3)%putdb = .FALSE.
+      ctx(idctx,it)%view(1:2)%putdb = .FALSE.
+    enddo
+  endif
 endif
 
 

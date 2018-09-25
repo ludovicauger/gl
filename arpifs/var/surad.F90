@@ -66,6 +66,7 @@ SUBROUTINE SURAD(YDJOT)
 !     H. Lawrence    : 11-Feb-2015 Added a section to read clearsky amsua observation errors from files 
 !     S Migliorini   : 04-11-13 Add IASI all-sky channel mask
 !     A Geer           05-Oct-2015 "Safe" SENSOR number moved from hop/tl/ad to here.
+!     F Suzat           4-Apr-2018 report 43t2bf
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,7 +109,7 @@ INTEGER(KIND=JPIM) :: I,ILEN,ISATID,IU,ISRCHEQ,IX,J,IS,ISATGRP_DIM
 INTEGER(KIND=JPIM), PARAMETER :: JPNWMO=18
 INTEGER(KIND=JPIM) :: ISATWMO(JPNWMO,2)
 INTEGER(KIND=JPIM), PARAMETER :: JPNBGE_GRPS=6
-INTEGER(KIND=JPIM), PARAMETER :: JPBGISATID(JPNBGE_GRPS)=(/ 206,205,206,209,206,246/)
+INTEGER(KIND=JPIM), PARAMETER :: JPBGISATID(JPNBGE_GRPS)=(/ 206,206,206,209,209,246/)
 INTEGER(KIND=JPIM) :: JPBGSENSOR(JPNBGE_GRPS)
 
 ! variables for amsu-a observation error initialisation

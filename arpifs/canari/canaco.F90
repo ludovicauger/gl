@@ -1,4 +1,4 @@
-SUBROUTINE CANACO ( KOPT )
+SUBROUTINE CANACO ( KOPT, YDODB )
 
 !****-----------------------------------------------------------------------
 !****   CANACO : Chargement des observations pour le coeur de l'analyse
@@ -32,7 +32,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMMP0   , ONLY : NPRINTLEV, MYPROC   ,NPROC
 USE QABOIT   , ONLY : MNBOBO   ,MPROBO
 USE QACTEX   , ONLY : LAECHK   ,LAEUPFLG
-
+USE DBASE_MOD, ONLY : DBASE
+USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 !---------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -46,18 +47,18 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: IBUFR(:)
 INTEGER(KIND=JPIM) :: IBOX, IND, ITYPO, IRET, INFO(1), IVERS, JOBS, JWAG, INUM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+CLASS(DBASE)     ,INTENT(INOUT) :: YDODB
+TYPE(IFS_DBASE_VIEW)      :: ROBHDR,ROBODY
 !---------------------------------------------------------------------------
 
-#include "getdb.intfb.h"
-#include "putdb.intfb.h"
+!#include "getdb.intfb.h"
+!#include "putdb.intfb.h"
 #include "abortdb.intfb.h"
 #include "caapar.intfb.h"
 #include "casnd1.intfb.h"
 #include "caupflg.intfb.h"
 #include "caviar.intfb.h"
 
-#include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANACO',0,ZHOOK_HANDLE)
@@ -74,16 +75,19 @@ ENDIF
 !---------------------------------------------------------------------------
 !  - 1 -  Avant les differentes analyses
 !         ------------------------------
+!F.S moved this block here
+WRITE(NULOUT,'(/,'' CANACO --> chargement global des observations '',/)')
+IRET = YDODB%SELECT('canaco_robhdr', ROBHDR)
+IRET = YDODB%SELECT('canaco_robody', ROBODY)
+CALL ROBHDR%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_REPORT_INDICES()
 
 IF (ABS(KOPT) == 1) THEN
 
 !  - 1.1 -  chargement en memoire des observations
-
-  WRITE(NULOUT,'(/,'' CANACO --> chargement global des observations '',/)')
-
-  CALL GETDB('CANACO', IVERS, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
   
-  IF (IRET /= NOBTOTG) THEN
+  IF (ROBHDR%NROWS /= NOBTOTG) THEN
     WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
     WRITE(NULERR,*)' Expecting ',NOBTOTG,', but got =',IRET
     CALL ABORTDB('CANACO', 'INCONSISTENCIES FROM GETDB', IRET)
@@ -95,8 +99,8 @@ IF (ABS(KOPT) == 1) THEN
 
   IF (.NOT.LAECHK .OR. (LAECHK.AND.KOPT<0)) THEN
     DO JOBS = 1,NOBTOTG
-      IBOX=ROBHDR(JOBS,MDBBOX)
-      ITYPO=ROBHDR(JOBS,MDBOTP)
+      IBOX=ROBHDR%HDR%SORTBOX(JOBS)
+      ITYPO=ROBHDR%HDR%OBSTYPE(JOBS)
       IF (MNBOBO(IBOX,ITYPO) == 0) MPROBO(IBOX,ITYPO)=JOBS
       MNBOBO(IBOX,ITYPO)=MNBOBO(IBOX,ITYPO)+1
     ENDDO
@@ -112,19 +116,19 @@ IF (ABS(KOPT) == 1) THEN
 !  - 1.2.2 -  MUTILW
 
     IF ( IRET > 0 ) THEN
-      INUM=SIZE(ROBODY,1)
+      INUM=ROBODY%NROWS
     ELSE
       INUM=0
     ENDIF
     ALLOCATE(MUTILW(INUM))
     MUTILW(:)=0
 
-!  - 1.2.3 -  MDBESQN
+!  - 1.2.3 -  ROBODY%ENTRYNO_AT_BODY
 
     IND=0
     DO JWAG = 1,INUM
       IND=IND+1
-      ROBODY(JWAG,MDBESQN)=IND
+      ROBODY%BODY%ENTRYNO(JWAG)=IND
     ENDDO
 
   ENDIF
@@ -139,7 +143,7 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
 
 !  - 2.1 -  mise a jour valeurs globales
 
-    IRET=SIZE(ROBODY,1)
+    IRET=ROBODY%NROWS
     ALLOCATE(IBUFR(IRET))
 
 !  - 2.1.1 -  MUTILW
@@ -147,18 +151,18 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
     CALL CASND1(MUTILW,IBUFR,IRET,15)
     IF (MYPROC == 1) MUTILW(:)=IBUFR(:)
 
-!  - 2.1.2 -  flag d'utilsation des observations MDBFLG
+!  - 2.1.2 -  flag d'utilsation des observations ROBODY%DATUM_ANFLAG_AT_BODY
 
     IF (LAEUPFLG) THEN
       WRITE(NULOUT,'(/,'' CANACO --> pas de mise a jour du flag utilisation'')')
     ELSE
       IF (NPROC > 1) THEN
         DO JWAG = 1,IRET
-          IBUFR(JWAG)=ROBODY(JWAG,MDBFLG)
+          IBUFR(JWAG)=ROBODY%BODY%DATUM_ANFLAG(JWAG)
         ENDDO
         CALL CAUPFLG(IBUFR,IRET)
         DO JWAG = 1,IRET
-          ROBODY(JWAG,MDBFLG)=IBUFR(JWAG)
+          ROBODY%BODY%DATUM_ANFLAG(JWAG)=IBUFR(JWAG)
         ENDDO
       ENDIF
     ENDIF
@@ -171,7 +175,7 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
 
 !  - 2.2.1 -  visualisation tableaux d'observations
 
-      CALL CAVIAR
+      CALL CAVIAR(ROBHDR,ROBODY)
 
 !  - 2.2.2 -  statistiques d'utilisation des observations
 
@@ -183,7 +187,9 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
 
 !  - 2.3 -  mise a jour base de donnees
 
-  CALL PUTDB('CANACO', IVERS, IRET, INFO, 0)
+!  CALL PUTDB('CANACO', IVERS, IRET, INFO, 0)
+  IRET = YDODB%PUT(ROBHDR)
+  IRET = YDODB%PUT(ROBODY)
 
   IF (IVERS == 1) THEN
     WRITE(NULOUT,'(/,'' CANACO --> mise a jour base des observations '')')
@@ -197,6 +203,5 @@ ENDIF
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANACO',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CANACO

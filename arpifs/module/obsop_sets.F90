@@ -22,6 +22,7 @@ module obsop_sets
 
 !   Niels Bormann    01-Feb-2016 Include zenith angle when available
 !   A. Geer          04-Apr-2016 Use type-bound procedures for a tidier object
+!   F. Suzat         08-Apr-2018 Report 43t2bf to make canari running
 !   P. Lean          23-Mar-2017 Added set boundaries for OOPS Jo-table
 !------------------------------------------------------------------------
 
@@ -84,7 +85,6 @@ type, public :: class_obsop_sets
 
 end type
 
-#include "castor.intfb.h"
 #include "ecset.intfb.h"
 
 contains
@@ -114,13 +114,11 @@ subroutine make_sets(this,ydodb,ktslotno,kobtot,kofftot,ldthsafe_replication)
   allocate(ilnset(nmxset))
   allocate(itslset(nmxset))
 
-  if(lcanari)then
-    call castor(itypob,ilnset,this%ntotal_sets,imxbdy)
-  else
-    call ecset(ydodb,ktslotno,kobtot,kofftot,this%ntotal_sets,& 
+
+  call ecset(ydodb,ktslotno,kobtot,kofftot,this%ntotal_sets,& 
       itypob,ilnset,imxbdy,isumbdy,itslset,this%mmapomm,this%zenith,&
       ldthsafe_replication=ldthsafe_replication)
-  endif
+
 
   allocate(this%yset_info(this%ntotal_sets))
 

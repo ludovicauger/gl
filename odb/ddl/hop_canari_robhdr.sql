@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'hop_canari_robhdr.sql'
 //
-//   Last updated:  09-Oct-2001
+//   Last updated:  08-May-2008 (F.Suzat added lon)
 //
 
 READONLY;
@@ -12,8 +12,10 @@ CREATE VIEW hop_canari_robhdr AS
   SELECT seqno,
          body.len,
          abnob, mapomm,
+         obstype,
          codetype,
          lat,
+         lon,
          stalt,
   FROM   index, hdr
   WHERE  kset = $kset

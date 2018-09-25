@@ -1,4 +1,4 @@
-SUBROUTINE CASGRA (KTYPA,KTYPO,KNBPH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR,KMXGSL)
+SUBROUTINE CASGRA (ROBHDR,KTYPA,KTYPO,KNBPH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR,KMXGSL)
 !-------------------------------------------------------------------
 !    CASGRA : Extraction des observations dans le rayon PDISTR
 !    ------   (sur la sphere reelle) autour du point (PLAT,PLON)
@@ -32,8 +32,9 @@ SUBROUTINE CASGRA (KTYPA,KTYPO,KNBPH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR,KMXGSL)
 !  -------------
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   R. El Khatib  16-Aug-2011 Optimizations
-!   F. Taillefer  21-Feb-2012 Blacklisted obs no use (MDBRBLE)
+!   F. Taillefer  21-Feb-2012 Blacklisted obs no use (ROBHDR%REPORT_BLACKLIST_AT_HDR)
 !   C. Soci       28-Feb-2012 Orog + lsm diff for Mesan corr fct
+!   F.Suzat       08-Apr-2018 ROBHDR by argument
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,9 +47,9 @@ USE YOMCOCTP , ONLY : NTEMP    ,NSATEM
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG  ,RZDOROG  , RZDLSMG
 USE QALORI   , ONLY : LMESCAN
-
+USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 IMPLICIT NONE
-
+TYPE(IFS_DBASE_VIEW)  ,INTENT(IN)    :: ROBHDR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPO
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPH
@@ -81,7 +82,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cachbu.intfb.h"
 
 #include "qadits.func.h"
-#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASGRA',0,ZHOOK_HANDLE)
@@ -129,17 +129,17 @@ DO JH = 1 , KNBPH
     DO JOB = 1 , INBOBS
       IAD = MPROBO(IBOITE,KTYPO)+JOB-1
       IF (ZLNR > 0._JPRB) THEN
-        ZLN = ROBHDR(IAD,MDBRBLE)
+        ZLN = ROBHDR%HDR%REPORT_BLACKLIST(IAD)
       ELSE
         ZLN = 0._JPRB
       ENDIF
       IF ( ZLN < 0.5_JPRB ) THEN
-        ZLAT = ROBHDR(IAD,MDBLAT)
-        ZLON = ROBHDR(IAD,MDBLON)
+        ZLAT = ROBHDR%HDR%LAT(IAD)
+        ZLON = ROBHDR%HDR%LON(IAD) 
         ZD = CADIT2(ZLAT,ZLON,PLAT(JH),PLON(JH))
 
-        ZMORO = ROBHDR(IAD,MDB_OROGRAPHY)
-        ZMLSM = ROBHDR(IAD,MDB_LSM)
+        ZMORO = ROBHDR%MODSURF%OROGRAPHY(IAD)
+        ZMLSM = ROBHDR%MODSURF%LSM(IAD)
         ZDORO = ABS(PMORO(JH)-ZMORO)
         ZDLSM = ABS(PMLSM(JH)-ZMLSM)
         IF ( (LLTYP.OR.ZD > 0.0_JPRB) .AND. ZD <= ZDISTR2 ) THEN
@@ -164,6 +164,5 @@ KMXGSL=MAXVAL(NINSELG(KTYPO,1:KNBPH,KTSK))
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASGRA',1,ZHOOK_HANDLE)
 
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CASGRA
