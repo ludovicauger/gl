@@ -104,6 +104,7 @@ SUBROUTINE CPG_GP_HYD(YDGEOMETRY,YDMODEL,YDGMV,&
 ! Modifications
 ! -------------
 !      K. Yessad (Feb 2018): remove deep-layer formulations.
+!      K. Yessad (Apr 2018): introduce key L_RDRY_VD (ensure consistent definition of "dver" everywhere).
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -115,7 +116,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LTWOTL, LSPRT, LSFORC
 USE YOMCST   , ONLY : RD, RV
-USE YOMDYNA  , ONLY : LGRADSP, LRUBC
+USE YOMDYNA  , ONLY : LGRADSP, LRUBC, L_RDRY_VD
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLSFORC, ONLY : LSW_FRC, LSOMEGA_FRC
@@ -282,7 +283,13 @@ ELSE
    & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
    & ZRT0,PRT0L,PRT0M)
 ENDIF
-ZRDT0(KST:KEND,1:NFLEVG)=RD*PGMV(KST:KEND,1:NFLEVG,YT0%MT)
+
+! ZRDT0 is the (RT) at "t" used in definition of "dver".
+IF (L_RDRY_VD) THEN
+  ZRDT0(KST:KEND,1:NFLEVG)=RD*PGMV(KST:KEND,1:NFLEVG,YT0%MT)
+ELSE
+  ZRDT0(KST:KEND,1:NFLEVG)=ZRT0(KST:KEND,1:NFLEVG)
+ENDIF
 
 !*     3.1.7c COMPUTATION OF SOME VERTICAL VELOCITIES.
 !*           Solve continuity equation
@@ -378,19 +385,29 @@ ENDIF
 
 !*     3.1.14 COMPUTES dver.
 
-! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
 IF (LDGW) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KEND
-      ZDVER0(JROF,JLEV)=-(PRCP0(JROF,JLEV,YYTRCP0%M_R)/RD)*(PGMV(JROF,JLEV,YT0%MDIV)&
-       & +PNHXT0(JROF,JLEV)+(1.0_JPRB-PRCP0(JROF,JLEV,YYTRCP0%M_KAP))*PCTY0(JROF,JLEV,YYTCTY0%M_VVEL))
+  IF (L_RDRY_VD) THEN
+    ! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KEND
+        ZDVER0(JROF,JLEV)=-(PRCP0(JROF,JLEV,YYTRCP0%M_R)/RD)*(PGMV(JROF,JLEV,YT0%MDIV)&
+         & +PNHXT0(JROF,JLEV)+(1.0_JPRB-PRCP0(JROF,JLEV,YYTRCP0%M_KAP))*PCTY0(JROF,JLEV,YYTCTY0%M_VVEL))
+      ENDDO
     ENDDO
-  ENDDO
+  ELSE
+    ! dver_hyd=-(D+X+(cv/cp)(omega/prehyd))
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KEND
+        ZDVER0(JROF,JLEV)=-(PGMV(JROF,JLEV,YT0%MDIV)&
+         & +PNHXT0(JROF,JLEV)+(1.0_JPRB-PRCP0(JROF,JLEV,YYTRCP0%M_KAP))*PCTY0(JROF,JLEV,YYTCTY0%M_VVEL))
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 
 !*     3.1.16 COMPUTES term [gw].
 
-! Caution: must use Rd*T because dver_hyd is defined with Rd.
+! Caution: must use consistent definitions of RT in ZRDT0 and ZDVER0.
 IF (LDGW) THEN
   LLGWF0=.TRUE.
   LLGDWI=.FALSE.
@@ -435,8 +452,20 @@ IF (.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
 !*     3.2.4 COMPUTE "RT".
 
+  ! ZR0T9 is used in calculation of NHX(t-dt).
   ZR0T9(KST:KEND,1:NFLEVG)=PGMV(KST:KEND,1:NFLEVG,YT9%MT)*PRCP0(KST:KEND,1:NFLEVG,YYTRCP0%M_R)
-  ZRDT9(KST:KEND,1:NFLEVG)=RD*PGMV(KST:KEND,1:NFLEVG,YT9%MT)
+
+  ! ZRDT9 is the (RT) at "t-dt" used in the definition of "dver":
+  IF (L_RDRY_VD) THEN
+    ZRDT9(KST:KEND,1:NFLEVG)=RD*PGMV(KST:KEND,1:NFLEVG,YT9%MT)
+  ELSE
+    ! use of R_moist at time t to be consistent with ZR0T9 and ZDVER9.
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KEND
+        ZRDT9(JROF,JLEV)=PRCP0(JROF,JLEV,YYTRCP0%M_R)*PGMV(JROF,JLEV,YT9%MT)
+      ENDDO
+    ENDDO
+  ENDIF
 
 !*     3.2.8 COMPUTES THE GEOPOTENTIAL HEIGHT "gz" AND ITS GRADIENT.
 
@@ -472,19 +501,30 @@ IF (.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 !*     3.2.14 COMPUTES dver.
 
   IF (LDGW) THEN
-    ! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
-    !  Caution: must use R, Kap and (omega/prehyd) at time t.
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KEND
-        ZDVER9(JROF,JLEV)=-(PRCP0(JROF,JLEV,YYTRCP0%M_R)/RD)*(PGMV(JROF,JLEV,YT9%MDIV)&
-         & +PNHXT9(JROF,JLEV)+(1.0_JPRB-PRCP0(JROF,JLEV,YYTRCP0%M_KAP))*PCTY0(JROF,JLEV,YYTCTY0%M_VVEL))
+    IF (L_RDRY_VD) THEN
+      ! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
+      !  Caution: must use R, Kap and (omega/prehyd) at time t.
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KEND
+          ZDVER9(JROF,JLEV)=-(PRCP0(JROF,JLEV,YYTRCP0%M_R)/RD)*(PGMV(JROF,JLEV,YT9%MDIV)&
+           & +PNHXT9(JROF,JLEV)+(1.0_JPRB-PRCP0(JROF,JLEV,YYTRCP0%M_KAP))*PCTY0(JROF,JLEV,YYTCTY0%M_VVEL))
+        ENDDO
       ENDDO
-    ENDDO
+    ELSE
+      ! dver_hyd=-(D+X+(cv/cp)(omega/prehyd))
+      !  Caution: must use R, Kap and (omega/prehyd) at time t.
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KEND
+          ZDVER9(JROF,JLEV)=-(PGMV(JROF,JLEV,YT9%MDIV)&
+           & +PNHXT9(JROF,JLEV)+(1.0_JPRB-PRCP0(JROF,JLEV,YYTRCP0%M_KAP))*PCTY0(JROF,JLEV,YYTCTY0%M_VVEL))
+        ENDDO
+      ENDDO
+    ENDIF
   ENDIF
 
 !*     3.2.16 COMPUTES term [gw].
 
-  ! Caution: must use Rd*T because dver_hyd is defined with Rd.
+  ! Caution: must use consistent definitions of RT in ZRDT9 and ZDVER9.
   LLGWF9=(.NOT.LTWOTL).AND.LDMPA
   LLGDWI=.FALSE.
   IF (LDGW) THEN

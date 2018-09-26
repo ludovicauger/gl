@@ -45,7 +45,6 @@ SUBROUTINE DFI3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,LDIAB,KDIGLST,KDFI,L
 
 ! Modifications
 ! -------------
-!   Y.Tremolet    27-Nov-2008 Jc-DFI for long windows
 !   F. Vana  13-Jan-2009 : Dummy update for SUHDU
 !   A.Bogatchev&C.Fischer : 09-06-2009 restore accumulation in DF
 !   K. Essaouini & R. El Khatib 23-Jul-2009 Fix restored accumulation in DF
@@ -56,6 +55,7 @@ SUBROUTINE DFI3(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,LDIAB,KDIGLST,KDFI,L
 !   A. Geer   27-Jul-2015  VarBC is now an object passed by argument, for OOPS
 !   O. Marsden   Aug 2016  Removed use of SPA3
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -79,7 +79,7 @@ USE VARBC_CLASS        , ONLY : CLASS_VARBC
 USE TOVSCV_MOD         , ONLY : TOVSCV
 USE SUPERGOM_CLASS     , ONLY : CLASS_SUPERGOM
 USE DBASE_MOD          , ONLY : DBASE
-USE YOMDYNA            , ONLY : LNHQE_SIHYD
+USE YOMDYNA            , ONLY : LNHQE_SIHYD, LSI_NHEE
 
 !     ------------------------------------------------------------------
 
@@ -135,6 +135,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
+#include "sunheesi.intfb.h"
 #include "sunhqesi.intfb.h"
 #include "updobs.intfb.h"
 #include "updtim.intfb.h"
@@ -367,8 +368,10 @@ DO JSTEP=ISTART,ISTOP
 
   IF (LELAM) THEN
     ! * SI scheme
-    IF (LNHEE) THEN
+    IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
       CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+    ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+      CALL SUNHEESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
     ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
       CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
     ELSE
@@ -376,8 +379,10 @@ DO JSTEP=ISTART,ISTOP
     ENDIF
   ELSE
     ! * SI scheme
-    IF (LNHEE) THEN
+    IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
       CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+    ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+      CALL SUNHEESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
     ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
       CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
     ELSE

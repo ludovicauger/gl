@@ -15,7 +15,7 @@ SUBROUTINE GNHPREH(&
 !    * the total pressure depth "Delta pre" at full levels.
 !   The assumptions currently done are:
 !    1/ LVERTFE=F: 
-!       For NVDVAR=2: the pressure departure prognostic variable at half
+!       the pressure departure prognostic variable at half
 !        levels is the average of those at full levels.
 !    2/ LVERTFE=T: 
 !       the total pressure "pre" at half levels is computed from the full

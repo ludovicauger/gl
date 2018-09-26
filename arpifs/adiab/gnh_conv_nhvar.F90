@@ -71,19 +71,19 @@ SUBROUTINE GNH_CONV_NHVAR(&
 
 ! Modifications
 ! -------------
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Dec 2009): Finalise NH-deep layer model + bug corrections.
 !   K. Yessad (Dec 2011): Use GPHPRE.
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   K. Yessad (Apr 2018): introduce key L_RDRY_VD (ensure consistent definition of "dver" everywhere).
 !------------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCST       , ONLY : RD
-USE YOMDYNA      , ONLY : NVDVAR, NPDVAR
+USE YOMDYNA      , ONLY : NVDVAR, NPDVAR, L_RDRY_VD
 USE YOM_YGFL     , ONLY : TYPE_GFLD
 USE INTDYN_MOD   , ONLY : YYTXYB
 
@@ -132,6 +132,8 @@ REAL(KIND=JPRB) :: ZXYB  (YDGEOMETRY%YRDIM%NPROMA,  YDGEOMETRY%YRDIMV%NFLEVG,YYT
 REAL(KIND=JPRB) :: ZPREH (YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZPREF (YDGEOMETRY%YRDIM%NPROMA,  YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZX    (YDGEOMETRY%YRDIM%NPROMA,  YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZRT   (YDGEOMETRY%YRDIM%NPROMA,  YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZR    (YDGEOMETRY%YRDIM%NPROMA,  YDGEOMETRY%YRDIMV%NFLEVG)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -139,6 +141,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gnhx.intfb.h"
 #include "gphpre.intfb.h"
+#include "gprcp.intfb.h"
 
 !------------------------------------------------------------------------------
 
@@ -240,6 +243,22 @@ IF ( LDMODEL_TO_FILE ) THEN
 
     ENDIF
 
+    !* 1.1.3 COMPUTE "R Tt".
+
+    IF (L_RDRY_VD) THEN
+      DO JLEV=1,NFLEVG
+        ZRT(1:IPROMA,JLEV)=RD*PT(IST:IEND,JLEV)
+      ENDDO
+    ELSE
+      CALL GPRCP(IPROMA,1,IPROMA,NFLEVG,&
+       & PQ=PQ(IST:IEND,:),PQI=PI(IST:IEND,:),PQL=PL(IST:IEND,:),&
+       & PQR=PR(IST:IEND,:),PQS=PS(IST:IEND,:),PQG=PG(IST:IEND,:),&
+       & PR=ZR(1:IPROMA,:))
+      DO JLEV=1,NFLEVG
+        ZRT(1:IPROMA,JLEV)=ZR(1:IPROMA,JLEV)*PT(IST:IEND,JLEV)
+      ENDDO
+    ENDIF
+
     !* 1.1.5 TRANSFORM PD
 
     DO JLEV=1,NFLEVG
@@ -256,13 +275,13 @@ IF ( LDMODEL_TO_FILE ) THEN
 
       IF ( NVDVAR == 3 ) THEN
         ! dver -> -G(dw)
-        PSVD(IST:IEND,JLEV) = RD*PT(IST:IEND,JLEV)*&
+        PSVD(IST:IEND,JLEV) = ZRT(1:IPROMA,JLEV)*&
          & ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR)*PSVD(IST:IEND,JLEV)/&
          & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
       ELSEIF ( NVDVAR == 4 ) THEN
         ! d4 -> -G(dw)
         PSVD(IST:IEND,JLEV) = (PSVD(IST:IEND,JLEV)-ZX(1:IPROMA,JLEV))*&
-         & RD*PT(IST:IEND,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR)/&
+         & ZRT(1:IPROMA,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR)/&
          & ( PSPD(IST:IEND,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB)  
       ENDIF
 
@@ -315,12 +334,28 @@ ELSE
 
     ENDDO ! JLEV
 
+    !* 1.2.3 COMPUTE "R Tt".
+    
+    IF (L_RDRY_VD) THEN
+      DO JLEV=1,NFLEVG
+        ZRT(1:IPROMA,JLEV)=RD*PT(IST:IEND,JLEV)
+      ENDDO
+    ELSE
+      CALL GPRCP(IPROMA,1,IPROMA,NFLEVG,&
+       & PQ=PQ(IST:IEND,:),PQI=PI(IST:IEND,:),PQL=PL(IST:IEND,:),&
+       & PQR=PR(IST:IEND,:),PQS=PS(IST:IEND,:),PQG=PG(IST:IEND,:),&
+       & PR=ZR(1:IPROMA,:))
+      DO JLEV=1,NFLEVG
+        ZRT(1:IPROMA,JLEV)=ZR(1:IPROMA,JLEV)*PT(IST:IEND,JLEV)
+      ENDDO
+    ENDIF
+
     !* 1.2.4 Transform VD (first part without X-term (NVDVAR=4))
 
     ! Provides "dver".
     DO JLEV=1,NFLEVG
       PSVD(IST:IEND,JLEV) = PSVD(IST:IEND,JLEV)/&
-       & ( RD*PT(IST:IEND,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR) )*&
+       & ( ZRT(1:IPROMA,JLEV)*ZXYB(1:IPROMA,JLEV,YYTXYB%M_LNPR) )*&
        & ( ZPDEP(1:IPROMA,JLEV)/ZPREF(1:IPROMA,JLEV)+1.0_JPRB )  
     ENDDO
 

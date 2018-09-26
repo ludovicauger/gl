@@ -50,14 +50,15 @@ SUBROUTINE GNHD3( &
 
 ! Modifications
 ! -------------
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   M. Hortal (May 2015): Limit for increased stability
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   K. Yessad (Apr 2018): introduce key L_RDRY_VD (ensure consistent definition of "dver" everywhere).
 ! End Modifications
 !---------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD
+USE YOMDYNA  , ONLY : L_RDRY_VD
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -88,13 +89,20 @@ IF (LHOOK) CALL DR_HOOK('GNHD3',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
 
-! Ratio RD/PR is due to current definition of PDVER (with RD)
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KEND
-    P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV) &
-     & +PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
+IF (L_RDRY_VD) THEN
+  ! Ratio RD/PR is due to current definition of PDVER (with RD)
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KEND
+      P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV)+PNHX(JROF,JLEV)+PDVER(JROF,JLEV)*(RD/PR(JROF,JLEV))
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KEND
+      P3DIVG(JROF,JLEV)=PDIV(JROF,JLEV)+PNHX(JROF,JLEV)+PDVER(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
 
 IF (LDBOUND_D3) THEN
   DO JLEV=1,KFLEV

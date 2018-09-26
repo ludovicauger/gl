@@ -30,8 +30,6 @@ SUBROUTINE SPCM(YDGEOMETRY,YDMODEL,CDCONF,YDSP,YDGMV)
 
 ! Modifications
 ! -------------
-!   08-Feb-2008 N.Wedi        call to SPCMASCOR changed
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   T.Wilhelmsson 09-09-25: Remove LFULLM requirement for LIMPF
 !   K. Yessad (Feb 2012): simplifications for tests and CDCONF.
 !   01-Nov-2011 N. Wedi :     introduce LGRADSP
@@ -44,6 +42,7 @@ SUBROUTINE SPCM(YDGEOMETRY,YDMODEL,CDCONF,YDSP,YDGMV)
 !   O. Marsden       May-2016 Removed redundant geometry arguments
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
 !------------------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
@@ -52,7 +51,7 @@ USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMLUN             , ONLY : NULOUT
 USE YOMCT0             , ONLY : LR3D, LNHDYN, LNHEE, LNHQE
-USE YOMDYNA            , ONLY : LGRADSP, LNHQE_SIHYD
+USE YOMDYNA            , ONLY : LGRADSP, LNHQE_SIHYD, LSI_NHEE
 USE YOMMP0             , ONLY : MYSETN, MYSETW
 USE YOMSP              , ONLY : SPVOR_FLT, SPDIV_FLT
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
@@ -107,6 +106,7 @@ REAL(KIND=JPRB) ::  ZHOOK_HANDLE
 #include "spchor.intfb.h"
 #include "spcmascor.intfb.h"
 #include "spnhsi.intfb.h"
+#include "spnheesi.intfb.h"
 #include "spnhqesi.intfb.h"
 #include "spnhqesi_prodskap.intfb.h"
 #include "trmtos.intfb.h"
@@ -138,9 +138,7 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
 ALLOCATE(ZZPS(NSPEC2))
 IF(YDMP%NPSP==1)ZZPS=YDSP%SP
 
-! LNHEE is provisionally excluded because, for LNHEE, Helmholtz equation currently uses 'd4' as unknown.
-! That may change in the future.
-LL_CALL_SPCIMPF=LIMPF.AND.(.NOT.LNHEE)
+LL_CALL_SPCIMPF=LIMPF.AND.(.NOT.(LNHEE.AND.(.NOT.LSI_NHEE)))
 
 IF (LSIDG) THEN
   ! (lsidg,limpf)=(T,F)
@@ -274,7 +272,7 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
 
       CALL GSTATS(1023,0)
 
-      IF (LNHEE) THEN
+      IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
 
         DO JMLOC=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
           IM=YDLAP%MYMS(JMLOC)
@@ -284,6 +282,28 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
            & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
            & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
         ENDDO
+
+      ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+
+        IF (LIMPF) THEN
+          DO JMLOC=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
+            IM=YDLAP%MYMS(JMLOC)
+            ISTA=NSPSTAF(IM)
+            IEND=ISTA+2*(NSMAX+1-IM)-1
+            CALL SPNHEESI(YDGEOMETRY,YDLDDH,YDMODEL%YRML_GCONF%YRRIP,YDDYN,IM,JMLOC,ISTA,IEND,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
+             & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG,PSPAUXG=ZSPAUXG)
+          ENDDO
+        ELSE
+          DO JMLOC=NPTRMF(MYSETN),NPTRMF(MYSETN+1)-1
+            IM=YDLAP%MYMS(JMLOC)
+            ISTA=NSPSTAF(IM)
+            IEND=ISTA+2*(NSMAX+1-IM)-1
+            CALL SPNHEESI(YDGEOMETRY,YDLDDH,YDMODEL%YRML_GCONF%YRRIP,YDDYN,IM,JMLOC,ISTA,IEND,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
+             & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
+          ENDDO
+        ENDIF
 
       ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
 
@@ -353,11 +373,23 @@ IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
         IM=-999
         IMLOC=-999
 
-        IF (LNHEE) THEN
+        IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
 
           CALL SPNHSI(YDGEOMETRY,YDLDDH,YDMODEL%YRML_GCONF%YRRIP,YDDYN,IM,IMLOC,1,NSPEC2V,LLONEM,&
            & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
            & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
+
+        ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+
+          IF (LIMPF) THEN
+            CALL SPNHEESI(YDGEOMETRY,YDLDDH,YDMODEL%YRML_GCONF%YRRIP,YDDYN,IM,IMLOC,1,NSPEC2V,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
+             & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG,PSPAUXG=ZSPAUXG)
+          ELSE
+            CALL SPNHEESI(YDGEOMETRY,YDLDDH,YDMODEL%YRML_GCONF%YRRIP,YDDYN,IM,IMLOC,1,NSPEC2V,LLONEM,&
+             & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,&
+             & ZSPTNDSI_VORG,ZSPTNDSI_DIVG,ZSPTNDSI_TG,ZSPTNDSI_SPDG,ZSPTNDSI_SVDG)
+          ENDIF
 
         ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
 

@@ -33,12 +33,11 @@ SUBROUTINE SUALDYNB(YDGEOMETRY,YDML_GCONF,YDDYN)
 
 !     Modifications.
 !     --------------
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   F. Vana 13-Jan-2009 : Recognized special case LSLHD_STATIC
 !   K. Yessad (July 2014): Move some variables.
 !   F. Vana and M. Diamantakis (Aug 2016): Simplified LSETTLSVF scheme
 !   K. Yessad (June 2017): Introduce NHQE model.
-
+!   K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -48,7 +47,7 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
 USE YOMCT0   , ONLY : LNHDYN, LALLOPR, LNHEE
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNHX
+USE YOMDYNA  , ONLY : LSLHD_STATIC, LSLHD_W, LSLHD_SVD, LNHX, LSI_NHEE
 USE YOMDYN   , ONLY : TDYN
 
 !     ------------------------------------------------------------------
@@ -92,7 +91,7 @@ IF (LSIDG) THEN
   IF(LLP)WRITE(IU,9) 'SIHEG    ',SIZE(YDDYN%SIHEG),SHAPE(YDDYN%SIHEG)
   ALLOCATE(YDDYN%SIHEG2(NFLEVG,NSMAX+1,2:3))
   IF(LLP)WRITE(IU,9) 'SIHEG2   ',SIZE(YDDYN%SIHEG2),SHAPE(YDDYN%SIHEG2)
-  IF (LNHEE) THEN
+  IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
     ALLOCATE(YDDYN%SIHEGB(NFLEVG,NSPEC,3))
     IF(LLP)WRITE(IU,9) 'SIHEGB   ',SIZE(YDDYN%SIHEGB),SHAPE(YDDYN%SIHEGB)
     ALLOCATE(YDDYN%SIHEGB2(NFLEVG,NSMAX+1,2:3))

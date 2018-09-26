@@ -50,8 +50,13 @@ SAVE
 ! LRDBBC: .T. if S.-L. diagnostic BBC active for NH (if LSLAG=.T. only)
 !         .F. if eulerian development of NH  BBC in LSLAG.
 
+! LSI_NHEE : Helmholtz eqn with DIV as unknown in the NHEE model.
+
 ! LNHQE_C2: T/F: constraint C2 is ensured/not ensured in NHQE model.
 ! LNHQE_SIHYD: T: use HYD SI system in NHQE model for validation, Qcha is kept unchanged from one timestep to the following one.
+! LNHEE_SVDLAPL_FIRST: controls order of calculations in RHS of (gw) and vertical divergence equation in NHEE model.
+!  T: first compute "LAPL [(pre-prehyd)/prehyd]", then compute RHS of (gw) equation.
+!  F: first compute RHS of (gw) equation, then compute "LAPL [(pre-prehyd)/prehyd]".
 
 INTEGER(KIND=JPIM) :: NPDVAR
 INTEGER(KIND=JPIM) :: NVDVAR
@@ -61,8 +66,10 @@ LOGICAL :: LNHXDER
 LOGICAL :: LGWADV
 INTEGER(KIND=JPIM) :: NGWADVSI
 LOGICAL :: LRDBBC
+LOGICAL :: LSI_NHEE
 LOGICAL :: LNHQE_C2
 LOGICAL :: LNHQE_SIHYD
+LOGICAL :: LNHEE_SVDLAPL_FIRST
 
 ! ------ SLHD diffusion ------------------------------------------------
 
@@ -214,6 +221,11 @@ LOGICAL :: LPC_CHEAP2
 ! LDRY_ECMWF     : .FALSE. = COMPUTE Cp, R AND R/Cp WITH    Q REALTED TERMS
 
 LOGICAL :: LDRY_ECMWF
+
+!     ------------------------------------------------------------------
+! L_RDRY_VD      : .T.: define vertical divergence with R_dry
+!                  .F.: define vertical divergence with R_moist
+LOGICAL :: L_RDRY_VD
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

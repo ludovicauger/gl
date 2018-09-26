@@ -37,11 +37,6 @@ SUBROUTINE CNT4(YDFPOS,YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV,Y
 
 ! Modifications
 ! -------------
-!   M. Drusch     17-Jan-2007 introduce nconf = 302
-!   A. Alias     : Mar-2007 Mass Correction in ALADIN : CORMASS3B (M.Deque)
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   Y. Seity     : 11-Jan-2008 add CDCONF(1:1)='S' for surfex output files 
-!   Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
 !   F. Vana   13-Jan-2009 removed special set up of specHD when SLHD
 !   S. Riette     18-May-2009 mean cls wind added
 !   A. Alias     : Aug-2009 Arguments added/modified to MONIO for surfex output files 
@@ -81,6 +76,7 @@ SUBROUTINE CNT4(YDFPOS,YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV,Y
 !   P. Lean       22 Mar 2017 OOPS cleaning: Jo-table by argument
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   Y. Seity  (Sept 2017): add LRESET_GST* and remove LGUST_BYPOS
+!   K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -99,7 +95,7 @@ USE YOMCT0        , ONLY : NCONF, &
  &                         LSMSSIG  , LTWOTL   ,NFPOS    ,LIFSMIN  ,&
  &                         LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,LR2D     ,&
  &                         LSLAG    ,LOBS    ,NFRCORM, LCALLSFX, L_OOPS, LNHEE, LNHQE
-USE YOMDYNA       , ONLY : LPC_FULL ,LNHQE_SIHYD
+USE YOMDYNA       , ONLY : LPC_FULL ,LNHQE_SIHYD, LSI_NHEE
 USE YOMCT2        , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3        , ONLY : NSTEP
 USE YOMVAR        , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
@@ -264,6 +260,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
+#include "sunheesi.intfb.h"
 #include "sunhqesi.intfb.h"
 #include "surand2.intfb.h"
 #include "updobs.intfb.h"
@@ -632,8 +629,10 @@ DO
     IF (.NOT.LELAM) THEN
 
       ! * SI scheme:
-      IF (LNHEE) THEN
+      IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
         CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+      ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+        CALL SUNHEESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
       ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
         CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
       ELSE
@@ -654,8 +653,10 @@ DO
 
       ! * SI scheme:
       IF (NSTOP > 0) THEN
-        IF (LNHEE) THEN
+        IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
           CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+        ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+          CALL SUNHEESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
         ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
           CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
         ELSE

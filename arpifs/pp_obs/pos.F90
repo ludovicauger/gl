@@ -84,10 +84,6 @@ SUBROUTINE POS(YDQTYPE,YDNAMFPSCI,YDTFP,LDHPOS,YDFPVAB,YDGEOMETRY,YDSURF,&
 
 ! Modifications
 ! -------------
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme + etadot
-!   S. Serrar   02-05-2008 test on LERA40 removed
-!   K. Yessad (Feb 2008): paragraph renumbering, specific paragraphes for GFL 
-!   K. Yessad (Aug 2008): (partial) more concise rewriting.
 !   JJMorcrette : 20090217 PP of aerosol and UV processor outputs
 !   K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !   Y. Bouteloup  : 14-07-2009 Add radiative cloud water and ice (YIRAD and YLRAD)
@@ -104,6 +100,7 @@ SUBROUTINE POS(YDQTYPE,YDNAMFPSCI,YDTFP,LDHPOS,YDFPVAB,YDGEOMETRY,YDSURF,&
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   K. Yessad (Apr 2018): introduce key L_RDRY_VD (ensure consistent definition of "dver" everywhere).
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -115,7 +112,7 @@ USE PARKIND1               , ONLY : JPIM, JPRB
 USE YOMHOOK                , ONLY : LHOOK, DR_HOOK
 USE PARFPOS                , ONLY : JPOSFSU, JPOSVX2
 USE YOMCT0                 , ONLY : LNHDYN, LSPRT
-USE YOMDYNA                , ONLY : NVDVAR, LNHX
+USE YOMDYNA                , ONLY : NVDVAR, LNHX, L_RDRY_VD
 USE YOMCST                 , ONLY : RG, RATM, RD, RV, RCPD, RKAPPA, RTT  
 USE YOMSTA                 , ONLY : NLEXTRAP,RDTDZ1
 USE YOMCVER                , ONLY : LVERTFE
@@ -843,7 +840,11 @@ ENDIF
 IF (LLDYN(1)) THEN
   CALL GPRT(LSPRT,KPROMA,KST,KND,KFLEVG,RD,RV,&
    & ZR,ZTT0(1,1),ZTT0L,ZTT0M,ZQT0L,ZQT0M,ZRT,ZRTL,ZRTM)
-  ZRDT(KST:KND,1:KFLEVG)=RD*ZTT0(KST:KND,1:KFLEVG)
+  IF (L_RDRY_VD) THEN
+    ZRDT(KST:KND,1:KFLEVG)=RD*ZTT0(KST:KND,1:KFLEVG)
+  ELSE
+    ZRDT(KST:KND,1:KFLEVG)=ZRT(KST:KND,1:KFLEVG)
+  ENDIF
 ENDIF
 
 !*      2.1.4   NH PRESSURE DEPARTURE
@@ -947,13 +948,23 @@ IF (LLDYN(4)) THEN
       ENDDO
     ENDIF
   ELSE
-    ! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
-    DO JLEV=1,KFLEVG
-      DO JROF=KST,KND
-        ZDVER(JROF,JLEV)=(-ZR(JROF,JLEV)/RD)*(ZDIVT0(JROF,JLEV)&
-         & +ZNHX(JROF,JLEV)+(1._JPRB-ZKAP(JROF,JLEV))*ZCTY(JROF,JLEV,YYTCTYPP%M_VVEL))
+    IF (L_RDRY_VD) THEN
+      ! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
+      DO JLEV=1,KFLEVG
+        DO JROF=KST,KND
+          ZDVER(JROF,JLEV)=(-ZR(JROF,JLEV)/RD)*(ZDIVT0(JROF,JLEV)&
+           & +ZNHX(JROF,JLEV)+(1._JPRB-ZKAP(JROF,JLEV))*ZCTY(JROF,JLEV,YYTCTYPP%M_VVEL))
+        ENDDO
       ENDDO
-    ENDDO
+    ELSE
+      ! dver_hyd=-(D+X+(cv/cp)(omega/prehyd))
+      DO JLEV=1,KFLEVG
+        DO JROF=KST,KND
+          ZDVER(JROF,JLEV)=-(ZDIVT0(JROF,JLEV)&
+           & +ZNHX(JROF,JLEV)+(1._JPRB-ZKAP(JROF,JLEV))*ZCTY(JROF,JLEV,YYTCTYPP%M_VVEL))
+        ENDDO
+      ENDDO
+    ENDIF
   ENDIF
 
   ! Vertical velocity "w", and -G*(Delta w):
@@ -967,7 +978,7 @@ IF (LLDYN(4)) THEN
   ! Input ZDVER contains "dver"
   LLGWF=.FALSE.
   LLGDWI=.FALSE.
-  ! ky: use Rd*T there to be consistent with HYD and NHEE definition of "dver"
+  ! ky: use array ZRDT there to be consistent with definition of "dver"
   CALL GPGW(YDGEOMETRY,KFLEVG,KPROMA,KST,KND,LLGWF,LLGDWI,&
    & ZOROGL,ZOROGM,ZXYB(1,1,YYTXYBPP%M_LNPR),ZXYB(1,1,YYTXYBPP%M_ALPH),ZUS,ZVS,ZRDT,ZDVER,ZGW,ZGWF,&
    & LDVFE=LLVFE,PRNHPPI=ZRNHPPI,PGDW=ZGDW)
