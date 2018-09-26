@@ -687,7 +687,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
           else
             ln -sf $OBDIR/amv$DTG ./BUFR.geow
           fi
-          cat "${HM_LIB}"/nam/param_bator.cfg.geow.${AMV_SOURCE} >> ./param.cfg
+          ln -sf "${HM_LIB}"/nam/param_bator.cfg.geow.${AMV_SOURCE} ./param.cfg
         fi
       elif [ "$base" = sev ] ; then
         # SEVIRI
@@ -698,7 +698,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
           else
             ln -sf $OBDIR/sev$DTG ./BUFR.sev
           fi
-          cat "${HM_LIB}"/nam/param_bator.cfg.sev.${SEV_SOURCE} >> ./param.cfg
+          ln -sf "${HM_LIB}"/nam/param_bator.cfg.sev param.cfg
         fi
       elif [ "$base" = scatt ] ; then
         # Scatterometer
@@ -709,9 +709,9 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
             echo "MARS ASCAT BUFR not supported"
             exit 1
           else
-            cp "${HM_LIB}"/nam/param_bator.cfg.scatt."${SCATT_SOURCE}" ./param.cfg
             ln -sf $OBDIR/ascat$DTG ./BUFR.ascat
           fi
+          ln -sf "${HM_LIB}"/nam/param_bator.cfg.scatt param.cfg
         fi
       elif [ "$base" = sevb ] ; then
        # Seviri                                                                                                                     
@@ -726,7 +726,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         if [ "$LIMB_OBS" -eq 1 ]; then
           echo "gpsro    gpsro    BUFR     gpsro    ">>batormap
           ln -sf "$WRK"/splitObs/gpsro ./BUFR.gpsro
-          cp "${HM_LIB}"/nam/param_bator.cfg.gpsro ./param.cfg
+          ln -sf "${HM_LIB}"/nam/param_bator.cfg.gpsro param.cfg
         fi
       elif [ "$base" = amsua ] ; then
         # AMSU-A
@@ -755,7 +755,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         if [ $ATMS_OBS -eq 1 ]; then
           echo "atms     atms     BUFR     atms     ">>batormap
           ln -s "${HM_LIB}"/nam/mask.atms .
-          cp "${HM_LIB}"/nam/param_bator.cfg.atms param.cfg
+          ln -sf "${HM_LIB}"/nam/param_bator.cfg.atms param.cfg
           if [ "$ATMS_SOURCE" = mars ] ; then
             ln -sf $WRK/splitObs/atms ./BUFR.atms
           else
@@ -766,7 +766,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         # CRIS
         if [ $CRIS_OBS -eq 1 ]; then
           echo "cris     cris     BUFR     cris     ">>batormap
-          cp ${HM_LIB}/nam/param_bator.cfg.cris param.cfg
+          ln -sf ${HM_LIB}/nam/param_bator.cfg.cris param.cfg
           if [ "$CRIS_SOURCE" = mars ] ; then
             ln -sf $WRK/splitObs/cris ./BUFR.cris
           else
@@ -777,7 +777,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         # HIRS
         if [ $HIRS_OBS -eq 1 ]; then
           echo "hirs     hirs     BUFR     hirs     ">>batormap
-          cp ${HM_LIB}/nam/param_bator.cfg.hirs."${HIRS_SOURCE}" ./param.cfg
+          ln -sf ${HM_LIB}/nam/param_bator.cfg.hirs param.cfg
           if [ "$HIRS_SOURCE" = mars ] ; then
             ln -sf $WRK/splitObs/hirs ./BUFR.hirs
           else
@@ -788,7 +788,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
       # IASI
         if [ "$IASI_OBS" -eq 1 ]; then
           echo "iasi     iasi     BUFR     iasi     ">>batormap
-          cp "${HM_LIB}"/nam/param_bator.cfg.iasi."${IASI_SOURCE}" ./param.cfg
+          ln -sf "${HM_LIB}"/nam/param_bator.cfg.iasi param.cfg
           ln -sf "${HM_LIB}"/nam/iasichannels ./iasichannels
           if [ "$IASI_SOURCE" = mars ] ; then
             ln -sf "$WRK"/splitObs/iasi ./BUFR.iasi
