@@ -170,12 +170,20 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR'}{'config'}  = 'AROME_3DVAR' ;
  $test_defs{'AROME_3DVAR'}{'DOMAIN'}  = 'IRELAND150';
 
+ # AROME 3DVAR using OULAN
+ $test_defs{'AROME_3DVAR_OULAN'}{'config'}      = 'AROME_3DVAR' ;
+ $test_defs{'AROME_3DVAR_OULAN'}{'DOMAIN'}      = 'IRELAND150' ;
+ $test_defs{'AROME_3DVAR_OULAN'}{'VLEV'}        = 'HIRLAM_60' ;
+ $test_defs{'AROME_3DVAR_OULAN'}{'USEOBSOUL'}   = '1';
+ $test_defs{'AROME_3DVAR_OULAN'}{'DTG'}         = '2018081818';
+ $test_defs{'AROME_3DVAR_OULAN'}{'DTGEND'}      = '2018081921';
+ $test_defs{'AROME_3DVAR_OULAN'}{'LL_LIST'}     = '3' ;
+
  # AROME 3DVAR using BATOR
  $test_defs{'AROME_3DVAR_BATOR'}{'config'}      = 'AROME_3DVAR' ;
  $test_defs{'AROME_3DVAR_BATOR'}{'DOMAIN'}      = 'IRELAND150' ;
  $test_defs{'AROME_3DVAR_BATOR'}{'VLEV'}        = 'HIRLAM_60' ;
  $test_defs{'AROME_3DVAR_BATOR'}{'USEOBSOUL'}   = '0';
- $test_defs{'AROME_3DVAR_BATOR'}{'CONV_SOURCE'} = 'mars';
  $test_defs{'AROME_3DVAR_BATOR'}{'DTG'}         = '2018081818';
  $test_defs{'AROME_3DVAR_BATOR'}{'DTGEND'}      = '2018081921';
  $test_defs{'AROME_3DVAR_BATOR'}{'LL_LIST'}     = '3' ;
@@ -185,7 +193,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR_ALLOBS'}{'DOMAIN'}        = 'IRELAND150' ;
  $test_defs{'AROME_3DVAR_ALLOBS'}{'VLEV'}          = 'HIRLAM_60' ;
  $test_defs{'AROME_3DVAR_ALLOBS'}{'USEOBSOUL'}     = '0';
- $test_defs{'AROME_3DVAR_ALLOBS'}{'CONV_SOURCE'}   = 'mars';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'AMSUA_OBS'}     = '1';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'AMSUA_SOURCE'}  = 'ears';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'AMSUB_OBS'}     = '1';
@@ -216,7 +223,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR_MARSOBS'}{'VLEV'}         = 'HIRLAM_60' ;
  $test_defs{'AROME_3DVAR_MARSOBS'}{'OBDIR'}        = $obdir ;
  $test_defs{'AROME_3DVAR_MARSOBS'}{'USEOBSOUL'}    = '0';
- $test_defs{'AROME_3DVAR_MARSOBS'}{'CONV_SOURCE'}  = 'mars';
  $test_defs{'AROME_3DVAR_MARSOBS'}{'AMSUA_OBS'}    = '1';
  $test_defs{'AROME_3DVAR_MARSOBS'}{'AMSUA_SOURCE'} = 'mars';
  $test_defs{'AROME_3DVAR_MARSOBS'}{'AMSUB_OBS'}    = '1';

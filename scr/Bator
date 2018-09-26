@@ -622,7 +622,6 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
 
     #-- enter the working dir again
     cd "${d_BATOR}"
-    #-- rename OBSOUL/BUFR file 
 
     if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ||  $OFORMAT = "OPLACE"  ]]; then
       if [[ $USEOBSOUL -eq 1 ]]; then
@@ -633,18 +632,17 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         echo "OBSOUL DATE: $d1 $d2" 
       fi 
       [[ ! -s batormap ]] || rm -f batormap
+      [[ ! -s param.cfg ]] || rm -f param.cfg
 
-      #--- Get the BUFR mapping file
-      cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
-  
       # Conventional observations
       if [ "$base" = conv ] ; then
-        # SYNOPS
+        # CONV
         if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
                $BUOY_OBS -eq 1 || $TEMP_OBS -eq 1     || $PILOT_OBS -eq 1 ]]; then
           if [[ $USEOBSOUL -eq 1 ]]; then
             echo "conv     conv     OBSOUL   conv     ">> batormap
             ln -sf "$OBSOUL" ./OBSOUL.conv
+            touch param.cfg
           else
             echo "conv     synop    BUFR     synop    ">> batormap
             echo "conv     ship     BUFR     synop    ">> batormap
@@ -676,7 +674,8 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
                 ln -sf "$WRK"/splitObs/OBSOUL.gpssol .
 	      fi
             fi
-            cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
+            # Construct param.cfg using all conv param files
+            cat "${HM_LIB}"/nam/param_bator.cfg.conv.* | awk 'BEGIN {count = 0 } /^#NNN/ { count++; print "#", count} !/^#NNN/ { print $0 }' >>  param.cfg
           fi 
         fi
       elif [ "$base" = amv ] ; then
@@ -987,12 +986,11 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" && "$ANASURF" != "fgcopy" && "$
         if [[ $USEOBSOUL -eq 1 ]]; then
           echo "conv     conv     OBSOUL   conv     ">> batormap
           ln -sf "$OBSOUL" ./OBSOUL.conv
-          #--- Get the BUFR mapping file
-          cp "${HM_LIB}"/nam/param_bator.cfg ./param.cfg
+          touch param.cfg
         else
           echo "conv     synop    BUFR     synop    ">> batormap
           ln -sf "$WRK"/splitObs/synop ./BUFR.synop
-          cp "${HM_LIB}"/nam/param_bator.cfg.conv.${CONV_SOURCE} ./param.cfg
+          cat "${HM_LIB}"/nam/param_bator.cfg.conv.* | awk 'BEGIN {count = 0 } /^#NNN/ { count++; print "#", count} !/^#NNN/ { print $0 }' >>  ./param.cfg
         fi
         fi
       else

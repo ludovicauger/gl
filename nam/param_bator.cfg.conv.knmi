@@ -1,4 +1,5 @@
-#1
+#BEGIN nam/param_bator.cfg.conv.knmi
+#NNN
 BUFR synop_7
 10 1 0 21
 codage       1  307005
@@ -35,7 +36,7 @@ values      48  013020  Total precipitation past 24 hours
 values      49  013013  Total snow depth
 /BUFR synop_7
 
-#2
+#NNN
 BUFR synop_old
 10 1 0 21
 codage       1  307005
@@ -72,7 +73,7 @@ values      48  013021  Total precipitation past 24 hours
 values      49  013013  Total snow depth
 /BUFR synop_old
 
-#3
+#NNN
 BUFR synop_old
 10 1 0 21
 codage       1  307005
@@ -109,7 +110,7 @@ values      48  013021  Total precipitation past 24 hours
 values      49  013013  Total snow depth
 /BUFR synop_old
 
-#4
+#NNN
 BUFR synop_old
 10 1 0 21
 codage       1  307005
@@ -146,7 +147,7 @@ values      48  013023  Total precipitation past 24 hours
 values      49  013013  Total snow depth
 /BUFR synop_old
 
-#5
+#NNN
 BUFR synop_old
 10 1 0 22
 codage       1  307007
@@ -184,7 +185,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 /BUFR synop_old
 
-#6
+#NNN
 BUFR synop_old
 10 1 0 22
 codage       1  307007
@@ -222,7 +223,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 /BUFR synop_old
 
-#7
+#NNN
 BUFR synop_old
 10 1 0 22
 codage       1  307007
@@ -260,7 +261,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 /BUFR synop_old
 
-#8
+#NNN
 BUFR synop_old
 10 1 0 22
 codage       1  307007
@@ -298,7 +299,7 @@ values      29  020013  HEIGHT OF BASE OF CLOUD
 values      34  013013  TOTAL SNOW DEPTH
 /BUFR synop_old
 
-#9
+#NNN
 BUFR synop_7
 9 1 0 23
 codage     1  308004
@@ -336,7 +337,7 @@ values    33  012005  Wet-bulb temperature at 2 m
 values    34  010197  Anemometer height
 /BUFR synop_7
 
-#10
+#NNN
 BUFR buoy_old
 8 0 0 18
 codage       1  308003
@@ -367,7 +368,7 @@ values      25  020010  CLOUD COVER (TOTAL)
 values      32  022042  SEA/WATER TEMPERATURE
 /BUFR buoy_old
 
-#11
+#NNN
 BUFR amdar_old
 8  0 0  12
 codage     1  311001
@@ -392,7 +393,7 @@ values    14  011002  Wind speed
 values    18  020041  Airframe icing
 /BUFR amdar_old
 
-#12
+#NNN
 BUFR acar
 1 0 0 22
 codage     1  311193
@@ -420,7 +421,7 @@ values      27  013003  RELATIVE HUMIDITY
 values      28  020041  AIRFRAME ICING
 /BUFR acar
 
-#13
+#NNN
 BUFR temp_old
 10 0 1 22
 codage       1  309007
@@ -458,7 +459,7 @@ values      26  011001  Wind direction
 values      27  011002  Wind speed
 /BUFR temp_old
 
-#14
+#NNN
 BUFR temp_old
 16 0 1 22
 codage       1  309007
@@ -502,7 +503,7 @@ values      26  011001  Wind direction
 values      27  011002  Wind speed
 /BUFR temp_old
 
-#15
+#NNN
 BUFR temps_old
 10 0 1 21
 codage       1  309196
@@ -538,3 +539,4 @@ values      26  012003  DEW-POINT TEMPERATURE
 values      27  011001  WIND DIRECTION
 values      28  011002  WIND SPEED
 /BUFR temps_old
+#END nam/param_bator.cfg.conv.knmi
