@@ -68,12 +68,6 @@ endif
 
          task Gather_extract
             trigger ( Extract4ver == complete )
-         task Verify_harmonie
-ifeq($ENV{VERIFY},no)
-            complete 1
-endif
-            trigger ( Gather_extract == complete )
-
          task Cleancycle
             trigger ( Gather_extract == complete and \
                           obsmonitor == complete )

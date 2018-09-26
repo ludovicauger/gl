@@ -678,12 +678,9 @@ else
     endloop
                endfamily # Fldextr_all
 endif
-           task Tar_vfld
+               task Tar_vfld
                   complete [ $ENV{FLDEXTR} eq 'no' ]
-          trigger ( Fldextr_all == complete )
-               task Verify_harmonie
-                  complete [ $ENV{VERIFY} eq 'no' ]
-                  trigger ( FetchOBS == complete and Tar_vfld == complete )
+                  trigger ( Fldextr_all == complete )
             endfamily # Extract4ver
 
             family Fldver_family
