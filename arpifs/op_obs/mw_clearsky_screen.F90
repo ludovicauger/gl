@@ -28,7 +28,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     LF. Meunier   21-Nov-2013 Use of mwave_lwp & new scattering module
 !     LF. Meunier   23-Jul-2014 Allow to flag data without rejecting it
 !     C. Lupu       19-Nov-2014 Updates to sensors and platform lists from rttov_consts
-!
+!     F. Suzat      25-Sep-2018 Add MWRI and AMSR2
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
@@ -39,7 +39,7 @@ USE YOMCT0   , ONLY : LECMWF
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMSATS  , ONLY : MSENSOR_CHANCOUNT
 USE RTTOV_CONST, ONLY : INST_ID_AMSUA, INST_ID_ATMS, INST_ID_AMSUB, INST_ID_MHS,&
-                         & INST_ID_SSMIS
+                         & INST_ID_SSMIS, INST_ID_AMSR2, INST_ID_MWRI
 USE VARNO_MODULE, ONLY : VARNO
 USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 USE GET_SCATTIDXCOEFF_MIX, ONLY : YSCATTCOEFF, GET_SCATTIDXCOEFF
@@ -172,7 +172,7 @@ SELECT CASE (KSENSOR)
   ! SSMIS
   !================================================
 
-  CASE (INST_ID_SSMIS)
+  CASE (INST_ID_SSMIS,INST_ID_AMSR2,INST_ID_MWRI)
 
     ! Calculate liquid water path over open sea
     CALL CALC_LWP(SATHDR, & 
