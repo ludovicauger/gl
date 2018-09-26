@@ -732,7 +732,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         # AMSU-A
         if [ "$AMSUA_OBS" -eq 1 ]; then
           echo "amsua    amsua    BUFR     amsua    ">>batormap
-          cp "${HM_LIB}"/nam/param_bator.cfg.amsua."${AMSUA_SOURCE}" ./param.cfg
+          ln -sf "${HM_LIB}"/nam/param_bator.cfg.amsua param.cfg
           if [ "$AMSUA_SOURCE" = mars ] ; then
             ln -sf "$WRK"/splitObs/amsua ./BUFR.amsua
           else
@@ -743,7 +743,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         # AMSU-B
         if [ "$AMSUB_OBS" -eq 1 ]; then
           echo "amsub    amsub    BUFR     amsub    ">>batormap
-          cp "${HM_LIB}"/nam/param_bator.cfg.amsub."${AMSUB_SOURCE}" ./param.cfg
+          ln -sf "${HM_LIB}"/nam/param_bator.cfg.amsub param.cfg
           if [ "$AMSUB_SOURCE" = mars ] ; then
             ln -sf "$WRK"/splitObs/amsub ./BUFR.amsub
           else

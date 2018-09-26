@@ -486,43 +486,43 @@ export types_BASE="conv"
 export types_BASE_can="conv"
 
 export AMV_OBS=0               # Satob geowind
-export AMV_SOURCE=mars         # ears:EUMETCast|mars:MARS|local:NWCSAF
+export AMV_SOURCE=mars         # mars:MARS | else: file in $OBDIR
 [[  $AMV_OBS -eq 1  ]] && types_BASE="$types_BASE amv"
 
 export AMSUA_OBS=0             # AMSU-A
-export AMSUA_SOURCE=mars       # ears:EUMETCast|mars:MARS|hirlam:needed?
+export AMSUA_SOURCE=mars       # mars:MARS | else: file in $OBDIR
 [[  $AMSUA_OBS -eq 1 ]] && types_BASE="$types_BASE amsua"
 
 export AMSUB_OBS=0             # AMSU-B/MHS
-export AMSUB_SOURCE=mars       # ears:EUMETCast|mars:MARS
+export AMSUB_SOURCE=mars       # mars:MARS | else: file in $OBDIR
 [[  $AMSUB_OBS -eq 1 ]] && types_BASE="$types_BASE amsub"
 
 export IASI_OBS=0              # IASI  
-export IASI_SOURCE=mars        # ears:EUMETCast|mars:MARS
+export IASI_SOURCE=mars        # mars:MARS | else: file in $OBDIR
 export IASI_RT_COEF=lblrtm     # genln2|kcarta|lblrtm
 [[  $IASI_OBS -eq 1  ]] && types_BASE="$types_BASE iasi"
 
 export SEV_OBS=0               # (BUFR) SEVIRI clear-sky radiances
-export SEV_SOURCE=mars         # ears:EUMETCast|mars:MARS
+export SEV_SOURCE=mars         # mars:MARS | else: file in $OBDIR
 [[  $SEV_OBS -eq 1  ]] && types_BASE="$types_BASE sev"
 
 export SEVIRI_OBS=0            # Seviri radiances
 [[  $SEVIRI_OBS -eq 1  ]] && types_BASE="$types_BASE sevb"
 
 export SCATT_OBS=0             # Scatterometer data not defined everywhere
-export SCATT_SOURCE=ears       # ears: EUMETCast
+export SCATT_SOURCE=ears       # mars:MARS | else: file in $OBDIR
 [[ ( $SCATT_OBS -eq 1 ) ]] && types_BASE="$types_BASE scatt"
 
 export ATMS_OBS=0              # ATMS
-export ATMS_SOURCE=mars        # ears:EUMETCast|mars:MARS
+export ATMS_SOURCE=mars        # mars:MARS | else: file in $OBDIR
 [[  $ATMS_OBS -eq 1  ]] && types_BASE="$types_BASE atms"
 
 export CRIS_OBS=0              # CRIS
-export CRIS_SOURCE=mars        # ears:EUMETCast|mars:MARS
+export CRIS_SOURCE=mars        # mars:MARS | else: file in $OBDIR
 [[  $CRIS_OBS -eq 1  ]] && types_BASE="$types_BASE cris"
 
 export HIRS_OBS=0              # HIRS
-export HIRS_SOURCE=mars        # ears:EUMETCast|mars:MARS
+export HIRS_SOURCE=mars        # mars:MARS | else: file in $OBDIR
 [[  $HIRS_OBS -eq 1  ]] && types_BASE="$types_BASE hirs"
 
 export PAOB_OBS=0              # PAOB not defined everywhere
