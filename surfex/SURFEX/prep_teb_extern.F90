@@ -1,6 +1,6 @@
 !     #########
 SUBROUTINE PREP_TEB_EXTERN (DTCO, &
-                            HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,KPATCH,PFIELD)
+                            HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,KPATCH,PFIELD,PD)
 !     #################################################################################
 !
 !
@@ -20,8 +20,7 @@ USE MODI_TOWN_PRESENCE
 USE MODI_READ_TEB_PATCH
 !
 USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
-USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF, &
-                            XGRID_FLOOR, XWS_ROOF, XWS_ROAD, &
+USE MODD_PREP_TEB,   ONLY : XWS_ROOF, XWS_ROAD, &
                             XTI_BLD_DEF, XWS_ROOF_DEF, XWS_ROAD_DEF, XHUI_BLD_DEF
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_SURF_PAR, ONLY: XUNDEF
@@ -45,14 +44,12 @@ TYPE(DATA_COVER_t), INTENT(INOUT) :: DTCO
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 INTEGER,            INTENT(IN)  :: KPATCH
 REAL,DIMENSION(:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
+REAL,DIMENSION(:,:), POINTER    :: PD
 !
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZFIELD         ! field read
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZDEPTH         ! depth of each layer
 REAL, DIMENSION(:),   ALLOCATABLE :: ZDEPTH_TOT     ! total depth of surface
-!
-REAL, DIMENSION(:,:),   ALLOCATABLE :: ZD  ! intermediate array
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZMASK
 !
@@ -86,15 +83,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_EXTERN',0,ZHOOK_HANDLE)
 !
+NULLIFY(PFIELD)
+NULLIFY(PD)
 !
 !* reading of version of the file being read
-CALL OPEN_AUX_IO_SURF(&
+ CALL OPEN_AUX_IO_SURF(&
                       HFILEPGD,HFILEPGDTYPE,'FULL  ')
-CALL READ_SURF(&
+ CALL READ_SURF(&
                HFILEPGDTYPE,'VERSION',IVERSION,IRESP)
-CALL READ_SURF(&
+ CALL READ_SURF(&
                HFILEPGDTYPE,'BUG',IBUGFIX,IRESP)
-CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
+ CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
 GOLD_NAME=(IVERSION<7 .OR. (IVERSION==7 .AND. IBUGFIX<3))
 !
 !-------------------------------------------------------------------------------------
@@ -102,27 +101,28 @@ GOLD_NAME=(IVERSION<7 .OR. (IVERSION==7 .AND. IBUGFIX<3))
 !*      2.     Reading of grid
 !              ---------------
 !
-CALL OPEN_AUX_IO_SURF(&
+ CALL OPEN_AUX_IO_SURF(&
                       HFILEPGD,HFILEPGDTYPE,'FULL  ')
 !* reads the grid
-CALL PREP_GRID_EXTERN(&
+ CALL PREP_GRID_EXTERN(&
                       HFILEPGDTYPE,KLUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
 !
 YRECFM='VERSION'
  CALL READ_SURF(HFILEPGDTYPE,YRECFM,IVERSION,IRESP)
 !
+!* reads if TEB fields exist in the input file
+ CALL TOWN_PRESENCE(&
+                   HFILEPGDTYPE,GTEB)
+!
 ALLOCATE(ZMASK(INI))
-IF (IVERSION>=7) THEN 
+IF (IVERSION>=7.AND.GTEB) THEN 
   YRECFM='FRAC_TOWN'
   CALL READ_SURF(HFILEPGDTYPE,YRECFM,ZMASK,IRESP,HDIR='A')
 ELSE
   ZMASK(:) = 1.
 ENDIF  
 !
-!* reads if TEB fields exist in the input file
-CALL TOWN_PRESENCE(&
-                   HFILEPGDTYPE,GTEB)
-CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
+ CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
 !
 IF (.NOT.GOLD_NAME.AND.GTEB) THEN
    YRECFM='BEM'
@@ -194,29 +194,33 @@ ELSE
                HFILEPGDTYPE,YRECFM,ILAYER,IRESP)
       CALL CLOSE_AUX_IO_SURF(HFILEPGD,HFILEPGDTYPE)
       !
-      ALLOCATE(ZD(INI,ILAYER))
+      ALLOCATE(PD(INI,ILAYER))
       IF (YSURF=='T_ROAD') CALL GET_TEB_DEPTHS(&
                                                DTCO, &
-                                               HFILEPGD,HFILEPGDTYPE,PD_ROAD=ZD)
+                                               HFILEPGD,HFILEPGDTYPE,PD_ROAD=PD)
       IF (YSURF=='T_ROOF') CALL GET_TEB_DEPTHS(&
                                                DTCO, &
-                                               HFILEPGD,HFILEPGDTYPE,PD_ROOF=ZD)
+                                               HFILEPGD,HFILEPGDTYPE,PD_ROOF=PD)
       IF (YSURF=='T_WALL') CALL GET_TEB_DEPTHS(&
                                                DTCO, &
-                                               HFILEPGD,HFILEPGDTYPE,PD_WALL=ZD)
+                                               HFILEPGD,HFILEPGDTYPE,PD_WALL=PD)
       IF (YSURF=='T_WALLA') CALL GET_TEB_DEPTHS(&
                                                DTCO, &
-                                               HFILEPGD,HFILEPGDTYPE,PD_WALL=ZD)
+                                               HFILEPGD,HFILEPGDTYPE,PD_WALL=PD)
       IF (YSURF=='T_WALLB') CALL GET_TEB_DEPTHS(&
                                                DTCO, &
-                                               HFILEPGD,HFILEPGDTYPE,PD_WALL=ZD)
+                                               HFILEPGD,HFILEPGDTYPE,PD_WALL=PD)
       IF (YSURF=='T_MASS') CALL GET_TEB_DEPTHS(&
                                                DTCO, &
-                                               HFILEPGD,HFILEPGDTYPE,PD_FLOOR=ZD)
+                                               HFILEPGD,HFILEPGDTYPE,PD_FLOOR=PD)
       IF (YSURF=='T_FLOO') CALL GET_TEB_DEPTHS(&
                                                DTCO, &
-                                               HFILEPGD,HFILEPGDTYPE,PD_FLOOR=ZD)
+                                               HFILEPGD,HFILEPGDTYPE,PD_FLOOR=PD)
       !
+      DO JLAYER=1,SIZE(PFIELD,2)
+        WHERE (ZMASK(:)==0.) PD(:,JLAYER) = XUNDEF
+      ENDDO
+
       CALL OPEN_AUX_IO_SURF(&
                       HFILE,HFILETYPE,'TOWN  ')
       !
@@ -236,7 +240,7 @@ ELSE
       END IF
       !
       !* reading of the profile
-      ALLOCATE(ZFIELD(INI,ILAYER))
+      ALLOCATE(PFIELD(INI,ILAYER))
       DO JLAYER=1,ILAYER
         IF (GOLD_NAME) THEN
           WRITE(YRECFM,'(A6,I1.1)') HSURF(1:6),JLAYER
@@ -259,57 +263,16 @@ ELSE
         YRECFM=YPATCH//YRECFM
         YRECFM=ADJUSTL(YRECFM)
         CALL READ_SURF(&
-               HFILETYPE,YRECFM,ZFIELD(:,JLAYER),IRESP,HDIR='A')
+               HFILETYPE,YRECFM,PFIELD(:,JLAYER),IRESP,HDIR='A')
       END DO
       CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
-      DO JLAYER=1,SIZE(ZFIELD,2)
-        WHERE (ZMASK(:)==0.) ZFIELD(:,JLAYER) = XUNDEF
+      DO JLAYER=1,SIZE(PFIELD,2)
+        WHERE (ZMASK(:)==0.) PFIELD(:,JLAYER) = XUNDEF
       ENDDO
       !
-      !* recovers middle layer depth (from the surface)
-      ALLOCATE(ZDEPTH    (INI,ILAYER))
-      ALLOCATE(ZDEPTH_TOT(INI))
-      ZDEPTH    (:,1)=ZD(:,1)/2.
-      ZDEPTH_TOT(:)  =ZD(:,1)
-      DO JLAYER=2,ILAYER
-        ZDEPTH    (:,JLAYER) = ZDEPTH_TOT(:) + ZD(:,JLAYER)/2.
-        ZDEPTH_TOT(:) = ZDEPTH_TOT(:) + ZD(:,JLAYER)
-      END DO
       !
-      !* in case of wall or roof, normalizes by total wall or roof thickness
-      IF (YSURF=='T_ROOF' .OR. YSURF=='T_WALL' .OR. HSURF == 'T_FLOOR' &
-       &.OR. HSURF == 'T_MASS'.OR. YSURF=='T_WALLA' .OR. HSURF == 'T_WALLB') THEN
-        DO JLAYER=1,ILAYER
-          ZDEPTH(:,JLAYER) = ZDEPTH(:,JLAYER) / ZDEPTH_TOT(:)
-        END DO
-      END IF
-      !
-      !* interpolation on the fine vertical grid
-      IF (YSURF=='T_ROAD') THEN
-        ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_ROAD)))
-        CALL INTERP_GRID(ZDEPTH,ZFIELD,XGRID_ROAD,PFIELD)
-      ELSEIF (YSURF=='T_ROOF') THEN
-        ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_ROOF)))
-        CALL INTERP_GRID(ZDEPTH,ZFIELD,XGRID_ROOF,PFIELD)
-      ELSEIF (YSURF=='T_WALL') THEN
-        ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_WALL)))
-        CALL INTERP_GRID(ZDEPTH,ZFIELD,XGRID_WALL,PFIELD)
-      ELSEIF (YSURF=='T_WALLA') THEN
-        ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_WALL)))
-        CALL INTERP_GRID(ZDEPTH,ZFIELD,XGRID_WALL,PFIELD)
-      ELSEIF (YSURF=='T_WALLB') THEN
-        ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_WALL)))
-        CALL INTERP_GRID(ZDEPTH,ZFIELD,XGRID_WALL,PFIELD)
-      ELSEIF (YSURF=='T_FLOO' .OR. YSURF=='T_MASS') THEN
-        ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_FLOOR)))
-        CALL INTERP_GRID(ZDEPTH,ZFIELD,XGRID_FLOOR,PFIELD)
-      END IF
       !
       !* end
-      DEALLOCATE(ZD)
-      DEALLOCATE(ZFIELD)
-      DEALLOCATE(ZDEPTH)
-      DEALLOCATE(ZDEPTH_TOT)
 !---------------------------------------------------------------------------------------
 !
 !*      4.2    Internal moisture
@@ -398,46 +361,51 @@ ELSE
         WHERE (ZMASK(:)==0.) ZFIELD(:,JLAYER) = XUNDEF
       ENDDO      
       !* fills the whole temperature profile by this soil temperature
-      IF (YSURF=='T_ROAD') ILAYER=SIZE(XGRID_ROAD)
-      IF (YSURF=='T_ROOF') ILAYER=SIZE(XGRID_ROOF)
-      IF (YSURF=='T_WALL') ILAYER=SIZE(XGRID_WALL)
-      IF (YSURF=='T_WALLA') ILAYER=SIZE(XGRID_WALL)
-      IF (YSURF=='T_WALLB') ILAYER=SIZE(XGRID_WALL)
-      IF (YSURF=='T_FLOO') ILAYER=SIZE(XGRID_FLOOR)
+      IF (YSURF=='T_ROAD') ILAYER=1
+      IF (YSURF=='T_ROOF') ILAYER=1
+      IF (YSURF=='T_WALL') ILAYER=1
+      IF (YSURF=='T_WALLA') ILAYER=1
+      IF (YSURF=='T_WALLB') ILAYER=1
+      IF (YSURF=='T_FLOO') ILAYER=1
       IF (YSURF=='T_WIN1' .OR. YSURF=='T_CAN ' .OR. YSURF=='TI_ROA') ILAYER=1
       ALLOCATE(PFIELD(INI,ILAYER))
+      ALLOCATE(PD(INI,ILAYER))
       IF (YSURF=='T_FLOO') THEN
         !* sets the temperature equal to this deep soil temperature
         PFIELD(:,1) = XTI_BLD_DEF
+        PFIELD(:,2) = ZFIELD(:,1)
+        PD(:,1) = 0.01
+        PD(:,2) = 1.
       ELSE
         PFIELD(:,1) = ZFIELD(:,1)
+        PD(:,1) = 1.
       ENDIF
-      DO JLAYER=2,ILAYER
-        PFIELD(:,JLAYER) = ZFIELD(:,1)
-      END DO
       DEALLOCATE(ZFIELD)
 
     CASE('T_MASS','TI_BLD','T_WIN2')
       YSURF=HSURF(1:6)
-      IF (YSURF=='T_MASS') ILAYER = SIZE(XGRID_FLOOR)
-      IF (YSURF=='TI_BLD'.OR.YSURF=='T_WIN2') ILAYER=1
-      ALLOCATE(PFIELD(INI, ILAYER))
+      ILAYER = 1
+      ALLOCATE(PFIELD(1,1))
       PFIELD(:,:) = XTI_BLD_DEF
+      IF (YSURF=='T_MASS') THEN
+        ALLOCATE(PD(1,1))
+        PD = 1.
+      ENDIF
  
     !* building moisture
     CASE('QI_BLD ')
-      ALLOCATE(PFIELD(INI,1))
+      ALLOCATE(PFIELD(1,1))
       PFIELD(:,1) = XUNDEF
 
     !* water reservoirs
     CASE('WS_ROOF','WS_ROAD')
-      ALLOCATE(PFIELD(INI,1))
+      ALLOCATE(PFIELD(1,1))
       IF (HSURF=='WS_ROOF') PFIELD = XWS_ROOF_DEF
       IF (HSURF=='WS_ROAD') PFIELD = XWS_ROAD_DEF
 
    !* other fields
     CASE DEFAULT
-      ALLOCATE(PFIELD(INI,1))
+      ALLOCATE(PFIELD(1,1))
       PFIELD = 0.
 
     END SELECT

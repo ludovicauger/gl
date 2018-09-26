@@ -45,7 +45,6 @@ USE MODI_ABOR1_SFX
 !
 USE MODD_PREP,           ONLY : CINTERP_TYPE
 USE MODD_PREP_ISBA,      ONLY : LEXTRAP_SN
-USE MODD_PREP_SNOW,      ONLY : XGRID_SNOW
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_GRID_BUFFER,    ONLY : NNI
@@ -64,8 +63,8 @@ IMPLICIT NONE
 TYPE(ISBA_GRID_t), INTENT(INOUT) :: IG
 TYPE(SURF_ATM_t), INTENT(INOUT) :: U
 !
-CHARACTER(LEN=6),   INTENT(IN)   :: HPROGRAM  ! program calling surf. schemes
-CHARACTER(LEN=10),  INTENT(IN)   :: HSURF     ! type of field
+ CHARACTER(LEN=6),   INTENT(IN)   :: HPROGRAM  ! program calling surf. schemes
+ CHARACTER(LEN=10),  INTENT(IN)   :: HSURF     ! type of field
 INTEGER,            INTENT(IN)   :: KLUOUT    ! logical unit of output listing
 INTEGER,            INTENT(IN)  :: KLAYER        ! Number of layer of output snow scheme
 REAL,DIMENSION(:,:,:), POINTER   :: PFIELD    ! field to interpolate horizontally
@@ -73,7 +72,7 @@ REAL,DIMENSION(:,:,:), POINTER   :: PFIELD    ! field to interpolate horizontall
 !*      0.2    declarations of local variables
 !
 TYPE (DATE_TIME)                 :: TZTIME_BUFFER    ! current date and time
-CHARACTER(LEN=6)                 :: YINMODEL       ! model from which GRIB file originates
+ CHARACTER(LEN=6)                 :: YINMODEL       ! model from which GRIB file originates
 REAL, DIMENSION(:),   POINTER    :: ZFIELD1D       ! field read
 REAL, DIMENSION(:),   POINTER    :: ZHEAT          ! heat in snow
 REAL, DIMENSION(:),   POINTER    :: ZRHO           ! density of snow
@@ -94,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ---------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_SNOW_BUFFER',0,ZHOOK_HANDLE)
-CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUFFER)
+ CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUFFER)
 !
 !-------------------------------------------------------------------------------------
 !
@@ -105,11 +104,11 @@ IF (HSURF(7:8)=='RO') THEN
   ! 
   SELECT CASE(HSURF(1:3))
     CASE('DEP')
-      ALLOCATE(PFIELD(NNI,KLAYER,1))
+      ALLOCATE(PFIELD(1,1,1))
     CASE('ALB','WWW')
-      ALLOCATE(PFIELD(NNI,1,1))
+      ALLOCATE(PFIELD(1,1,1))
     CASE('HEA','RHO')
-      ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),1))
+      ALLOCATE(PFIELD(1,1,1))
   END SELECT
   !
   PFIELD(:,:,:) = 0.
@@ -231,11 +230,7 @@ ELSE
      !
      ALLOCATE(PFIELD(NNI,KLAYER,NVEGTYPE))
      DO JVEGTYPE=1,NVEGTYPE
-       IF (KLAYER > 1) THEN
-         CALL SNOW3LGRID(PFIELD(:,:,JVEGTYPE),ZFIELD1D(:))
-       ELSE
-         PFIELD(:,1,JVEGTYPE)=ZFIELD1D(:)
-       ENDIF
+       CALL SNOW3LGRID(PFIELD(:,:,JVEGTYPE),ZFIELD1D(:))
      END DO
      DEALLOCATE(ZFIELD1D)
 !
@@ -253,11 +248,9 @@ ELSE
      !
      CALL SNOW_T_WLIQ_TO_HEAT(ZHEAT,ZRHO,ZFIELD1D)
      !
-     ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),NVEGTYPE))
+     ALLOCATE(PFIELD(NNI,1,NVEGTYPE))
      DO JVEGTYPE=1,NVEGTYPE
-       DO JLAYER=1,SIZE(XGRID_SNOW)
-         PFIELD(:,JLAYER,JVEGTYPE)=ZHEAT(:)
-       END DO
+         PFIELD(:,1,JVEGTYPE)=ZHEAT(:)
      END DO
      DEALLOCATE(ZFIELD1D)
      DEALLOCATE(ZHEAT   )
@@ -266,13 +259,13 @@ ELSE
 !*      3.4    Albedo
 !
   CASE('ALB')    
-    ALLOCATE(PFIELD(NNI,1,NVEGTYPE))
+    ALLOCATE(PFIELD(1,1,1))
     PFIELD = 0.5 * ( XANSMIN + XANSMAX )
 !
 !*      3.5    Density
 !
   CASE('RHO')    
-    ALLOCATE(PFIELD(NNI,SIZE(XGRID_SNOW),NVEGTYPE))
+    ALLOCATE(PFIELD(1,1,1))
     PFIELD = XRHOSMAX
 
   END SELECT
@@ -284,10 +277,8 @@ END IF
 !*      4.     Interpolation method
 !              --------------------
 !
-CINTERP_TYPE='BUFFER'
+ CINTERP_TYPE='BUFFER'
 IF (LHOOK) CALL DR_HOOK('PREP_SNOW_BUFFER',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_SNOW_BUFFER
-
-

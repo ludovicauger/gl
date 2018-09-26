@@ -23,6 +23,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original       01/2004
+!!      Modified       04/2018 S. Faroux bf
 !
 !*       0.   DECLARATIONS
 !             ------------
@@ -41,6 +42,8 @@ LOGICAL                             :: LROTPOLE! .TRUE. if pole is rotated
 REAL                                :: XLAP    ! Latitude of stretching pole
 REAL                                :: XLOP    ! Longitude of stretching pole
 REAL                                :: XCOEF   ! Stretching coefficient
+!
+REAL, DIMENSION(:), ALLOCATABLE    :: XILATARRAY! latitudes values array
 !
 END MODULE MODD_GRID_GAUSS
 

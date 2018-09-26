@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
 SUBROUTINE HOR_INTERPOL_GAUSS(KLUOUT,PFIELDIN,PFIELDOUT)
 !     #################################################################################
@@ -25,10 +29,11 @@ SUBROUTINE HOR_INTERPOL_GAUSS(KLUOUT,PFIELDIN,PFIELDOUT)
 !
 USE MODD_PREP,       ONLY : XLAT_OUT, XLON_OUT, LINTERP
 USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, &
-                              XLAP, XLOP, XCOEF  
+                              XLAP, XLOP, XCOEF, XILATARRAY
 USE MODD_GRID_GRIB,  ONLY : NNI
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
+USE MODI_ADAPT_HORIBL_SURF
 USE MODI_HORIBL_SURF
 !
 !
@@ -88,8 +93,14 @@ WHERE(PFIELDIN(:,JL)==XUNDEF) IMASKIN = 0.
 !
 !*      4.    Interpolation with horibl
 !
+IF (ALLOCATED(XILATARRAY)) THEN
+   CALL ADAPT_HORIBL_SURF(XILATARRAY,XILA1,XILO1,XILA2,XILO2,NINLA,NINLO,NNI, &
+                            PFIELDIN(:,JL),INO,ZLON,ZLAT,PFIELDOUT(:,JL),.FALSE.,  &
+                            KLUOUT,LINTERP,.TRUE.,IMASKIN,IMASKOUT)
+ELSE
   CALL HORIBL_SURF(XILA1,XILO1,XILA2,XILO2,NINLA,NINLO,NNI,PFIELDIN(:,JL),INO,ZLON,ZLAT,PFIELDOUT(:,JL), &
                 .FALSE.,KLUOUT,LINTERP,IMASKIN,IMASKOUT)  
+ENDIF
 END DO
 !
 !
@@ -103,7 +114,7 @@ DEALLOCATE(IMASKOUT)
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('HOR_INTERPOL_GAUSS',1,ZHOOK_HANDLE)
-CONTAINS
+ CONTAINS
 !
 !     ##########################################################################
 SUBROUTINE ARPEGE_STRETCH_A(KN,PLAP,PLOP,PCOEF,PLAR,PLOR,PLAC,PLOC)
