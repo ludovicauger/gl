@@ -755,7 +755,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         if [ $ATMS_OBS -eq 1 ]; then
           echo "atms     atms     BUFR     atms     ">>batormap
           ln -s "${HM_LIB}"/nam/mask.atms .
-          cp "${HM_LIB}"/nam/param_bator.cfg.atms."${ATMS_SOURCE}" ./param.cfg
+          cp "${HM_LIB}"/nam/param_bator.cfg.atms param.cfg
           if [ "$ATMS_SOURCE" = mars ] ; then
             ln -sf $WRK/splitObs/atms ./BUFR.atms
           else
@@ -766,7 +766,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR )) || $ODBTYP
         # CRIS
         if [ $CRIS_OBS -eq 1 ]; then
           echo "cris     cris     BUFR     cris     ">>batormap
-          cp ${HM_LIB}/nam/param_bator.cfg.cris."${CRIS_SOURCE}" ./param.cfg
+          cp ${HM_LIB}/nam/param_bator.cfg.cris param.cfg
           if [ "$CRIS_SOURCE" = mars ] ; then
             ln -sf $WRK/splitObs/cris ./BUFR.cris
           else
