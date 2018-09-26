@@ -104,6 +104,7 @@
 !        ORIGINAL   : 2009-07-22
 !        S. MASSART : 2015-12-30 add KGPLAT as an input for the linear carbon monoxide chemical scheme
 !        A. AGUSTI-PANAREDA: 2016-11-25  add carbon tracers
+!        18-09, M. Michou, call to ARPEGE-Climat 6.3 chemistry implemented (scheme arpclim_repro)
 
 
 USE TYPE_MODEL , ONLY : MODEL
@@ -204,7 +205,12 @@ REAL(KIND=JPRB)    :: ZBUDX(KLON,KLEV,NBUD_EXTRA)
 REAL(KIND=JPRB)    :: ZOUT(KLON,KLEV,5)
 REAL(KIND=JPRB)    :: ZNGFLX(KLON,0:KLEV) 
 REAL(KIND=JPRB)    :: ZCONIN(KLON,KLEV), ZTENCIN(KLON,KLEV), ZTENCOUT(KLON,KLEV), ZEXTR(KLON,KLEVX)   
-REAL(KIND=JPRB)    :: ZPTROP(KLON),ZCH4_CLIM 
+REAL(KIND=JPRB)    :: ZPTROP(KLON),ZCH4_CLIM
+
+REAL(KIND=JPRB)    :: ZGAW(KLON), ZFCHQ(KLON,0:KLEV), ZTO3(KLON,KLEV)
+REAL(KIND=JPRB)    :: ZCOTRA(KLON,KLEV,3) ! 3 traceurs contrails, parametrisation à implementer
+REAL(KIND=JPRB)    :: ZEMIS(KLON,KLEV,3) ! 3 especes emises par l'aviation, parametrisation à implementer
+REAL(KIND=JPRB)    :: ZAREAD_NAT(KLON,KLEV),ZAREAD_ICE(KLON,KLEV),ZAREAD_SUL(KLON,KLEV)
 INTEGER(KIND=JPIM) :: IKLEVTROP(KLON)
 LOGICAL :: LLCHECK_METEO, LLTENDUPDT
 !-----------------------------------------------------------------------
@@ -225,6 +231,7 @@ LOGICAL :: LLCHECK_METEO, LLTENDUPDT
 #include "chem_emi3d.intfb.h"
 #include "chem_inext.intfb.h"
 #include "troplev.intfb.h"
+#include "acchem.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('CHEM_MAIN',0,ZHOOK_HANDLE)
 ASSOCIATE(YGFL=>YDMODEL%YRML_GCONF%YGFL,YDCHEM=>YDMODEL%YRML_CHEM%YRCHEM,YDCOMPO=>YDMODEL%YRML_CHEM%YRCOMPO)
@@ -236,7 +243,8 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NCHEM=>YGFL%NCHEM, NCHEM_DV=>YGFL%NCHEM_DV, &
  & LCHEM_DDFLX=>YDCOMPO%LCHEM_DDFLX, LCOMPO_DDFLX_DIR=>YDCOMPO%LCOMPO_DDFLX_DIR,LCHEM_DIA=>YDCOMPO%LCHEM_DIA, &
  & LCHEM_DIAC=>YDCHEM%LCHEM_DIAC, LCHEM_HTAP=>YDCHEM%LCHEM_HTAP, &
  & LCHEM_JOUT=>YDCHEM%LCHEM_JOUT, LCHEM_LIGHT=>YDCHEM%LCHEM_LIGHT, &
- & LCHEM_TROPO=>YDCOMPO%LCHEM_TROPO, RCH4CONST=>YDCHEM%RCH4CONST)
+ & LCHEM_TROPO=>YDCOMPO%LCHEM_TROPO, RCH4CONST=>YDCHEM%RCH4CONST, &
+ & LCHEM_ARPCLIM=>YDCHEM%LCHEM_ARPCLIM)
 ! 
 LLTENDUPDT=.TRUE.
 
@@ -633,7 +641,20 @@ SELECT CASE (TRIM(CHEM_SCHEME))
       CALL CHEM_INEXT( KIDIA , KFDIA  , KLON , KLEV , NCHEM, &     
  &     KLEVX,ZDELP,PTSTEP,ZTENC1,ZTENC0,PEXTRA(:,:, IEXTR_CH))
     ENDIF
-        
+
+ CASE ("arpclim_repro")
+    ! in acchem currently species concentration in mol/mol - in arpifs tracer concentrations in kg/kg
+    ! to be modified later 
+    ! initialisations below need refinement, to be modified later 
+    ZGAW(:)=1.0_JPRB
+    ZFCHQ(:,:)=0.0_JPRB ! a faire remonter de chem_main dans aplpar et plus haut
+    ZTO3(:,:)=0.0_JPRB
+    ZEMIS(:,:,:)=0.0_JPRB
+    ZCOTRA(:,:,:)=0.0_JPRB
+    CALL ACCHEM(YDMODEL,KIDIA,KFDIA,KLON,KLEV,PTSTEP,PALB,PGEMU,PGELAM,ZGAW,PRS1,PRSF1,PDELP,PTP,PQP,PLP,PAP,ZFCHQ,ZCON,&
+ &     ZTO3, ZEMIS, ZCOTRA, .FALSE., &
+ &     ZAREAD_NAT,ZAREAD_ICE,ZAREAD_SUL)
+    
   CASE DEFAULT
       
     CALL ABOR1(" NO CHEMISTRY SCHEME "//TRIM(CHEM_SCHEME) )   
@@ -663,11 +684,14 @@ ENDIF
 ! CHEM_SCAV updates tendency 
 !* convective precip 
 
-CALL  CHEM_SCAV&
+  ! No scavenging when ARPEGE-Climat chemistry scheme is active -  NCHEM_SCV=0 but not used in CHEM_SCAV at this stage
+IF (.NOT.LCHEM_ARPCLIM) THEN 
+   CALL  CHEM_SCAV&
   & ( YDCHEM, YDMODEL%YRML_PHY_EC%YRECLDP, YDMODEL%YRML_PHY_AER%YREDBUG, YGFL, &
   & KIDIA , KFDIA  , KLON , KLEV , NCHEM ,NCHEM_SCV,  NSTEP, PTSTEP,&
   & PRSF1, ZDELP, PTP, ZFPLCL, ZFPLCN, ZAP, ZLP, ZIP, ZRP, ZSP,  ZCON, ZTENC0,&
   &   ZTENC1, ZWLOSS )
+END IF
 
 ! write to extra fields for diagnostic  
 IF (LCHEM_DIA) THEN
@@ -678,12 +702,13 @@ ENDIF
 
 ZTENC0(KIDIA:KFDIA,1:KLEV,1:NCHEM)=ZTENC1(KIDIA:KFDIA,1:KLEV,1:NCHEM) 
 ! * Grid-scale precip 
-CALL  CHEM_SCAV&
+IF (.NOT.LCHEM_ARPCLIM) THEN
+   CALL  CHEM_SCAV&
   & ( YDCHEM, YDMODEL%YRML_PHY_EC%YRECLDP, YDMODEL%YRML_PHY_AER%YREDBUG, YGFL, &
   & KIDIA , KFDIA  , KLON , KLEV , NCHEM ,NCHEM_SCV , NSTEP, PTSTEP,&
   & PRSF1, ZDELP, PTP, ZFPLSL, ZFPLSN, ZAP, ZLP, ZIP, ZRP, ZSP,  ZCON, ZTENC0,&
   &   ZTENC1, ZWLOSS,  PPRCOV = ZCOVPTOT )
-
+END IF
 
 ! write flux to extra fields for diagnostic of wet deposition  
 IF (LCHEM_DIA) THEN

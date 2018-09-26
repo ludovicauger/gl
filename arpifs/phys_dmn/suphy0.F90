@@ -106,6 +106,7 @@ SUBROUTINE SUPHY0(YDGEM,YDML_PHY_MF,KULOUT)
 !        L. Gerard: 2016-03 NS-downdraft, CSD+triggering setup
 !        J. Masek    : 2016-04 Exponential-random overlap and true direct
 !                      flux for ACRANEB2 radiation.
+!        R. Roehrig : 2018-09 GCVTURB value of minimum turbulence (from JF Guérémy)
 ! ------------------------------------------------------------------------
 
 USE MODEL_PHYSICS_MF_MOD , ONLY : MODEL_PHYSICS_MF_TYPE
@@ -338,6 +339,7 @@ REAL(KIND=JPRB)    , POINTER ::  VVX
 REAL(KIND=JPRB) , POINTER ::  SCLESPS
 REAL(KIND=JPRB)   , POINTER ::  GCVPNH
 REAL(KIND=JPRB)   , POINTER ::  RFRAC_ENTR_X
+REAL(KIND=JPRB)   , POINTER ::  GCVTURB
 REAL(KIND=JPRB) , POINTER ::  RSMDTX
 REAL(KIND=JPRB)    , POINTER ::  GAMAP1
 REAL(KIND=JPRB) , POINTER ::  RHCRIT1
@@ -756,6 +758,7 @@ UPRETMIN => YDPHY0%UPRETMIN
 ACBRPHIM => YDPHY0%ACBRPHIM
 LCVCONTAU => YDPHY0%LCVCONTAU
 RFRAC_ENTR_N => YDPHY0%RFRAC_ENTR_N
+GCVTURB => YDPHY0%GCVTURB
 GCVTRMIN => YDPHY0%GCVTRMIN
 QSNEBC => YDPHY0%QSNEBC
 GCVTEXC => YDPHY0%GCVTEXC
@@ -1239,6 +1242,7 @@ LCVUVM=.FALSE.
 ADOE=1.0_JPRB
 RFRAC_ENTR_N=1.E-5_JPRB
 RFRAC_ENTR_X=1.1E-3_JPRB
+GCVTURB=5.0E-5_JPRB
 
 !--------------------
 ! For CA-scheme
