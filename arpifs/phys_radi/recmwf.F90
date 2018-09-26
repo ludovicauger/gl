@@ -12,9 +12,9 @@ SUBROUTINE RECMWF(YDDIMV,YDMODEL,KST, KEND, KPROMA , KLEV,&
 
 !**** *RECMWF* - METEO-FRANCE RADIATION INTERFACE TO ECMWF RADIATION SCHEME
 
-!     PURPOSE.
-!     --------
-!           SIMPLE INTERFACE TO RADLSW (NO INTERPOLATION)
+!**** PURPOSE :
+!     ---------
+!           SIMPLE INTERFACE TO RADLSW - RADLSWR - RADIATION_SCHEME
 
 !**   INTERFACE.
 !     ----------
@@ -95,14 +95,15 @@ SUBROUTINE RECMWF(YDDIMV,YDMODEL,KST, KEND, KPROMA , KLEV,&
 !     2011-06: M. Jerczynski - some cleaning to meet norms
 !     2014-05-27: J.M. Piriou - force qv used by radiation to be larger to some factor of qsat.
 !     2014-11: M. Menamara + Y. Bouteloup - Call to RADLSWR if LSRTM
+!     2018-09: M.  Bouzghaia  + Y.  Bouteloup : Call to radiation-scheme 
 !-----------------------------------------------------------------------
 
 USE TYPE_MODEL , ONLY : MODEL
 USE YOMDIMV    , ONLY : TDIMV
 USE PARKIND1   , ONLY : JPIM     ,JPRB
+USE YOMCST     , ONLY : RMD , RMCH4 , RMNO2 , RMN2O  ! RMO3 , RMCO2 , RMCH4 , RMCO, RMHCHO , RMSO2, RMSO4
 USE YOMHOOK    , ONLY : LHOOK,   DR_HOOK
 
-!! USE YOMCST   , ONLY : RMD      ,RMO3
 
 !-----------------------------------------------------------------------
 
@@ -170,7 +171,6 @@ REAL(KIND=JPRB) :: ZRAER  (KPROMA,6,KLEV)
 REAL(KIND=JPRB) :: ZRCLC  (KPROMA,KLEV)
 REAL(KIND=JPRB) :: ZRMU0  (KPROMA)
 REAL(KIND=JPRB) :: ZRPR   (KPROMA,KLEV)
-REAL(KIND=JPRB) :: ZRTI   (KPROMA,KLEV)
 REAL(KIND=JPRB) :: ZQLWP (KPROMA,KLEV ) , ZQIWP (KPROMA,KLEV )
 
 REAL(KIND=JPRB) :: ZPQO3 (KPROMA,KLEV)
@@ -183,8 +183,6 @@ REAL(KIND=JPRB) :: ZEMTC  (KPROMA,2)
 
 REAL(KIND=JPRB) :: ZNBAS  (KPROMA)
 REAL(KIND=JPRB) :: ZNTOP  (KPROMA)
-REAL(KIND=JPRB) :: ZQRAIN (KPROMA,KLEV)
-REAL(KIND=JPRB) :: ZQRAINT(KPROMA,KLEV)
 REAL(KIND=JPRB) :: ZCCNL  (KPROMA)
 REAL(KIND=JPRB) :: ZCCNO  (KPROMA)
 
@@ -230,18 +228,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "radlsw.intfb.h"
 #include "radlswr.intfb.h"
+#include "radiation_scheme.intfb.h"
+
+! ================================================================================
+
 
 IF (LHOOK) CALL DR_HOOK('RECMWF',0,ZHOOK_HANDLE)
 ASSOCIATE(YDARPHY=>YDMODEL%YRML_PHY_MF%YRARPHY,YDERAD=>YDMODEL%YRML_PHY_RAD%YRERAD,YDPHY3=>YDMODEL%YRML_PHY_MF%YRPHY3, &
  & YDERDI=>YDMODEL%YRML_PHY_RAD%YRERDI, &
  & YDEAERD=>YDMODEL%YRML_PHY_RAD%YREAERD,YDPARAR=>YDMODEL%YRML_PHY_MF%YRPARAR)
-ASSOCIATE(RCAEROS=>YDEAERD%RCAEROS, &
+ 
+ASSOCIATE(RCAEROS=>YDEAERD%RCAEROS, LUSEPRE2017RAD=>YDERAD%LUSEPRE2017RAD ,&
  & NAER=>YDERAD%NAER, NSW=>YDERAD%NSW, RCCNLND=>YDERAD%RCCNLND, &
  & RCCNSEA=>YDERAD%RCCNSEA, &
  & REPCLC=>YDERDI%REPCLC, REPH2O=>YDERDI%REPH2O, RRAE=>YDERDI%RRAE, &
  & LRDUST=>YDARPHY%LRDUST, GQVPLIM=>YDPARAR%GQVPLIM, &
  & GQVTOP=>YDPARAR%GQVTOP, LQVTOP=>YDPARAR%LQVTOP, &
- & XCQVR=>YDPARAR%XCQVR, RII0=>YDPHY3%RII0, LSRTM=>YDERAD%LSRTM, &
+ & XCQVR=>YDPARAR%XCQVR, RII0=>YDPHY3%RII0, LSRTM=>YDERAD%LSRTM, LRRTM=>YDERAD%LRRTM, &
  & RCCH4=>YDERDI%RCCH4, RCN2O=>YDERDI%RCN2O, RCNO2=>YDERDI%RCNO2, &
  & RCCFC11=>YDERDI%RCCFC11, RCCFC12=>YDERDI%RCCFC12, &
  & RCCFC22=>YDERDI%RCCFC22, RCCCL4=>YDERDI%RCCCL4)
@@ -254,15 +257,21 @@ IEND=KEND
 !*       1.1    LOCAL CONSTANTS
 !                ---------------
 
-IF (LSRTM) THEN
-   ZRCH4(:,:)=RCCH4   *16.043_JPRB/28.970_JPRB
-   ZRN2O(:,:)=RCN2O   *44.013_JPRB/28.970_JPRB
-   ZRNO2(:,:)=RCNO2   *46.006_JPRB/28.970_JPRB
-   ZRC11(:,:)=RCCFC11 *137.3686_JPRB/28.970_JPRB
-   ZRC12(:,:)=RCCFC12 *120.9140_JPRB/28.970_JPRB
-   ZRC22(:,:)=RCCFC22 *86.4690_JPRB/28.970_JPRB
-   ZRCL4(:,:)=RCCCL4  *153.8230_JPRB/28.970_JPRB
-ENDIF
+ZRCH4(:,:)=RCCH4   * RMCH4  / RMD ! 16.043_JPRB/28.970_JPRB
+ZRN2O(:,:)=RCN2O   * RMN2O  / RMD ! 44.013_JPRB/28.970_JPRB
+ZRNO2(:,:)=RCNO2   * RMNO2  / RMD ! 46.006_JPRB/28.970_JPRB
+ZRC11(:,:)=RCCFC11 * 137.3686_JPRB/28.970_JPRB ! *
+ZRC12(:,:)=RCCFC12 * 120.9140_JPRB/28.970_JPRB ! *
+ZRC22(:,:)=RCCFC22 * 86.4690_JPRB/28.970_JPRB  ! *
+ZRCL4(:,:)=RCCCL4  * 153.8230_JPRB/28.970_JPRB ! *
+
+ZRCO2(:,:)=PCCO2
+ZPAERO(:,:,:)=0.0_JPRB
+IAERO        = 0._JPIM
+ZNBAS(:)=1. 
+ZNTOP(:)=1.
+ZCCNL(:)=RCCNLND
+ZCCNO(:)=RCCNSEA
 
 ZRII0=RII0
 ZCRAE=RRAE*(RRAE+2.0_JPRB)
@@ -273,7 +282,6 @@ ZRPR =PAPRSF
 
 DO JK=1,KLEV
   DO JL=IBEG,IEND
-!    ZPQO3(JL,JK)=PQO3(JL,JK)*PDP(JL,JK)*RMD/RMO3
     ZPQO3(JL,JK)=PQO3(JL,JK)*PDP(JL,JK)
     ZRCLC(JL,JK)=MAX( 0.0_JPRB ,MIN( 1.0_JPRB ,PCLFR(JL,JK)))
     IF (ZRCLC(JL,JK) > REPCLC) THEN
@@ -283,9 +291,6 @@ DO JK=1,KLEV
       ZQLWP(JL,JK)=REPH2O*ZRCLC(JL,JK)
       ZQIWP(JL,JK)=REPH2O*ZRCLC(JL,JK)
     ENDIF
-    ZQRAIN(JL,JK)=0.
-    ZQRAINT(JL,JK)=0.
-    ZRTI(JL,JK) =PT(JL,JK)
     ZQS (JL,JK)=MAX(2.0_JPRB*REPH2O,PQS(JL,JK))
     ZQ  (JL,JK)=MAX(REPH2O,MIN(PQ(JL,JK),ZQS(JL,JK)*(1.0_JPRB-REPH2O)))
     ZEMIW(JL)=PEMIS(JL)
@@ -333,10 +338,6 @@ DO JL=IBEG,IEND
   PTH(JL,KLEV+1)=PTS(JL)
   PTH(JL,1)=PT(JL,1)-PAPRSF(JL,1)*(PT(JL,1)-PTH(JL,2))&
    & /(PAPRSF(JL,1)-PAPRS(JL,2))  
-  ZNBAS(JL)=1. 
-  ZNTOP(JL)=1.
-  ZCCNL(JL)=RCCNLND
-  ZCCNO(JL)=RCCNSEA
 ENDDO
 
 !*       3.1     SOLAR ZENITH ANGLE IS EARTH'S CURVATURE
@@ -350,57 +351,74 @@ DO JL=IBEG,IEND
   ENDIF   
 ENDDO   
 
+!*       2.    CALL TO THE RADIATION SCHEME
+!              ----------------------------
 
+IF (LSRTM .and. LUSEPRE2017RAD) THEN
+!**** 2.a/ CALL TO RADIATION SCHEME WITH RRTM LW+SW  (SRTM)
 
-IF (LSRTM) THEN
-
-!  CO2 VECTOR TRANSFORMATION for radlswr
-  DO JK=1,KLEV
-     DO JL=IBEG,IEND
-        ZRCO2 (JL,JK)  =PCCO2 
-     ENDDO
-  ENDDO
-
-! No prognostic aerosol yet in Arpege 
-  ZPAERO(:,:,:)=0.0_JPRB
-  IAERO = 0._JPIM
-
-!*         4.1     CALL TO RADIATION SCHEME WITH SRTM.
-  CALL RADLSWR&
-   &(YDDIMV, YDMODEL, IBEG, IEND , KPROMA , KLEV , IAERO,&
-   &ZRII0,&
-   &ZRAER , ZPAERO , PALBD, PALBP, PAPRS , PAPRSF ,&
-   &ZCCNL, ZCCNO , PGELAM,PGEMU,&
-   &ZRCO2 , ZRCH4  , ZRN2O , ZRNO2 , ZRC11  , ZRC12 , ZRC22 , ZRCL4 ,&
-   &PCLFR, PDP   , PEMIS, ZEMIW, PSLM  , ZRMU0 , ZPQO3,&
-   &ZQ   , ZQIWP , PS , ZQLWP, PRR ,&
-   &PTH  , PT    , PTS  ,&
- ! FLUX OUTPUTS
- ! ------------
+  CALL RADLSWR(                                                              &
+! ---- INPUTS ----------------------------------------------------------------
+   & YDDIMV  , YDMODEL , IBEG    , IEND   , KPROMA , KLEV   , IAERO  , ZRII0  ,        &
+   & ZRAER    , ZPAERO  , PALBD   , PALBP  , PAPRS  , PAPRSF ,                &
+   & ZCCNL   , ZCCNO   , PGELAM  , PGEMU  ,                                  &
+   & ZRCO2   , ZRCH4   , ZRN2O   , ZRNO2  , ZRC11  , ZRC12  , ZRC22 , ZRCL4 ,&
+   & PCLFR   , PDP     , PEMIS   , ZEMIW  , PSLM   , ZRMU0  , ZPQO3 ,        &
+   & ZQ      , ZQIWP   , PS   , ZQLWP  , PRR  ,                         &
+   & PTH     , PT     , PTS     ,                                           &
+! ---- OUTPUTS ---------------------------------------------------------------
+!   &  ZEMIT, ZFCT  , PLWFT , ZFCS , PSWFT  , ZFRSOD, &
    &  ZEMIT, ZFCT  , ZFLT , ZFCS , ZFLS  , ZFRSOD, &
    &  ZFRTED, ZPFRSODC, ZPFRTEDC ,&
    &  ZSUDU, ZUVDF , ZPARF, ZPARCF, ZTINCF, &
    &  ZPFDIR, ZPFDIF, ZPCDIR, &
    &  ZLWDERIVATIVE, ZSWDIFFUSEBAND, ZSWDIRECTBAND )
 
-ELSE
+ELSEIF (LRRTM .and. .not. LSRTM .and. LUSEPRE2017RAD) THEN
+!**** 2.b/ CALL TO RADIATION SCHEME WITH RRTM LW ONLY
 
-
-!*         4.1     CALL TO ACTUAL RADIATION SCHEME
-  CALL RADLSW(YDDIMV,YDMODEL%YRML_PHY_RAD,YDMODEL%YRML_PHY_SLIN%YREPHLI,YDMODEL%YRML_PHY_SLIN%YRPHNC,YDMODEL%YRML_PHY_EC%YRECLD, &
-   & IBEG  , IEND   , KPROMA  , KLEV  , KMODE , NAER,&
-   & ZRII0,&
-   & ZRAER , PALBD  , PALBP   , PAPRS , ZRPR,&
-   & ZCCNL , ZCCNO,&
-   & PCCO2 , ZRCLC  , PDP     , PEMIS , ZEMIW  ,PSLM   , ZRMU0 , ZPQO3,&
-   & ZQ    , ZQIWP  , ZQLWP   , ZQS   ,&
-   & PTH   , ZRTI   , PTS     , ZNBAS , ZNTOP,&
- ! FLUX OUTPUTS
- ! ------------
-   & ZEMIT , ZFCT   , ZFLT    , ZFCS    , ZFLS,&
+  CALL RADLSW(                                                                 &
+! ---- INPUTS ------------------------------------------------------------------
+   & YDDIMV,YDMODEL%YRML_PHY_RAD,YDMODEL%YRML_PHY_SLIN%YREPHLI,YDMODEL%YRML_PHY_SLIN%YRPHNC,YDMODEL%YRML_PHY_EC%YRECLD, &
+   & IBEG    , IEND     , KPROMA  , KLEV    , KMODE  , NAER ,                  &
+   & ZRII0    ,                                                                 &
+   & ZRAER    , PALBD    , PALBP   , PAPRS   , PAPRSF ,                         &
+   & ZCCNL   , ZCCNO    ,                                                      &
+   & PCCO2   , ZRCLC    , PDP     , PEMIS   , ZEMIW  , PSLM  , ZRMU0 , ZPQO3,  &
+   & ZQ      , ZQIWP    , ZQLWP   , ZQS     ,                                  &
+   & PTH     , PT      , PTS     , ZNBAS   , ZNTOP  ,                         &
+! ---- OUTPUTS -----------------------------------------------------------------
+    & ZEMIT , ZFCT   , ZFLT    , ZFCS    , ZFLS,&
    & ZFRSOD, ZSUDU  , ZPARF   , ZUVDF   , ZPARCF, ZTINCF, PSFSWDIR,&
    & PSFSWDIF,PFSDNN,PFSDNV   ,&
    & LRDUST,PPIZA_DST,PCGA_DST,PTAUREL_DST,PAERINDS)
+
+
+
+ELSEIF ( .not. LUSEPRE2017RAD ) THEN
+!**** 2.c/ CALL TO MODULAR RADIATION SCHEME ECRAD
+  
+  CALL RADIATION_SCHEME(YDMODEL                                , &
+! ---- INPUTS -------------------------------------------------------
+  & IBEG     , IEND     , KPROMA     , KLEV       , IAERO      , &
+  & RII0     , ZRMU0    , PTS        , PALBD      , PALBP      , &
+  & PEMIS    , ZEMIW    ,                                        &
+  & ZCCNL    , ZCCNO    ,                                        &
+  & PGELAM   , PGEMU    , PSLM       ,                           &
+  & PAPRSF   , PT       ,                                        &
+  & PAPRS    , PTH      ,                                        &
+  & PQ       , ZRCO2    , ZRCH4      , ZRN2O      , ZRNO2      , &
+  & ZRC11    , ZRC12    , ZRC22      , ZRCL4      , ZPQO3      , &
+  & ZRCLC    , ZQLWP    , ZQIWP      , PRR        , PS         , &
+  & ZRAER    , ZPAERO   ,                                        &
+! ---- OUTPUTS ------------------------------------------------------
+  & ZFLS     , ZFLT    , ZFCS       , ZFCT        ,              &
+  & ZFRSOD   , ZFRTED   , ZPFRSODC   , ZPFRTEDC   ,              &
+  & ZPFDIR   , ZPCDIR   , ZSUDU      ,                           &
+  & ZUVDF    , ZPARF    , ZPARCF     ,                           &
+  & ZTINCF   , ZEMIT    ,                                        &
+  & ZLWDERIVATIVE       ,                                        &
+  & ZSWDIFFUSEBAND      ,  ZSWDIRECTBAND                         )
 
 ENDIF
 
