@@ -670,20 +670,20 @@
 !
             CALL VINT(JSTART,JSTOP,NLEVEC,SCAEC(:,:,JSCA),KDIM1,   0,   &
      &                                 PEC,        JPHOR,    JSUB,      &
-     &                         SCA(1,JLEV,JSCA),KDIM1,       0,         &
-     &                        PETA(1,JLEV),        JPHOR,    JSUB)
+     &                         SCA(:,JLEV,JSCA),KDIM1,       0,         &
+     &                        PETA(:,JLEV),        JPHOR,    JSUB)
 !
          ENDDO
 !
          CALL VINT(JSTART,JSTOP,NLEVEC,UEC,KDIM1,      0,               &
      &                                PUEC,        JPHOR,    JSUB,      &
-     &                           U(1,JLEV),KDIM1,      0,               &
-     &                       PUETA(1,JLEV),        JPHOR,    JSUB)
+     &                           U(:,JLEV),KDIM1,      0,               &
+     &                       PUETA(:,JLEV),        JPHOR,    JSUB)
 !
          CALL VINT(JSTART,JSTOP,NLEVEC,VEC,KDIM1,      0,               &
      &                                PVEC,        JPHOR,    JSUB,      &
-     &                           V(1,JLEV),KDIM1,      0,               &
-     &                       PVETA(1,JLEV),        JPHOR,    JSUB)
+     &                           V(:,JLEV),KDIM1,      0,               &
+     &                       PVETA(:,JLEV),        JPHOR,    JSUB)
 !
       ENDDO
 !
