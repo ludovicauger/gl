@@ -13,13 +13,15 @@
 !-----------------------------------------------------------------------
 
 FUNCTION fstd(n,x)
-
+IMPLICIT NONE
 
 INTEGER, INTENT(IN)                      :: n
 REAL, INTENT(IN OUT)                     :: x(n)
+REAL    :: fstd
 
 INTEGER :: i
-REAL    :: fstd
+REAL    :: xavg
+REAL,external :: favg
 
 xavg=favg(n,x)
 fstd=(x(1)-xavg)**2

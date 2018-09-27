@@ -1,5 +1,6 @@
 SUBROUTINE RAYMOND (F,NLON,NLAT,NLEV,EPS)
   USE glkind, ONLY: jpim,jprb
+  IMPLICIT NONE
   INTEGER(KIND=jpim) :: NLON,NLAT,NLEV
   REAL(KIND=jprb) :: F(NLON,NLAT,NLEV)
   REAL(KIND=jprb) :: EPS
@@ -10,10 +11,13 @@ END SUBROUTINE RAYMOND
 
 SUBROUTINE IMPFILA(F,NLON,NLAT,NLEV,EPS,NX,NSTEP)
   USE glkind, ONLY: jpim,jprb
+  IMPLICIT NONE
   INTEGER(KIND=jpim) :: NLON,NLAT,NLEV,NX,NSTEP
   REAL(KIND=jprb) :: F(NLON,NLAT,NLEV)
   REAL(KIND=jprb) :: EPS
   REAL(KIND=jprb),ALLOCATABLE,SAVE :: WRK(:,:)
+
+  INTEGER :: K
 !$omp threadprivate (wrk)
 
 !$omp parallel 
@@ -70,10 +74,14 @@ SUBROUTINE FILSUB(NLON,NLAT,NSTEP,XY,EPS,WRK,NX)
 !---------------------------------------------------------------
 !
   USE glkind, ONLY: jpim,jprb
+  IMPLICIT NONE
+  INTEGER(KIND=jpim) :: NLON, NLAT, NSTEP, NX
   REAL(KIND=jprb) :: EPS
   REAL(KIND=jprb) :: XY(NLON,NLAT)
   REAL(KIND=jprb) :: RHS(NLON*NLAT),XDASH(NLON*NLAT),H(NLON*NLAT)
   REAL(KIND=jprb) :: WRK(NX,*)
+
+  INTEGER :: I, J, JSF, JSV, JSX, JSY, K, NF, NV
 !
 !---------------------------------------------------------------
 !
@@ -143,15 +151,17 @@ SUBROUTINE INVLOW_V(NP,N,BB,XANS,H,EP,INIT, &
 ! (REF: WILLIAM H RAYMOND, MWR, 116, 2132-2124)
 !
   USE glkind, ONLY: jpim,jprb
+  IMPLICIT NONE
   LOGICAL INIT
+  INTEGER(KIND=jpim) :: NP, N
   REAL(KIND=jprb) :: A(N),B(N),C(N),D(N),E(N), &
        &            DELTA(N),BETA(N),W(N),GAM(N), &
        &            AP(N),F(N),Z(N),PI(N)
   REAL(KIND=jprb) :: H(NP,N),XANS(NP,N),BB(NP,N)
   REAL(KIND=jprb) :: EP
-  SAVE NSAVE
+  INTEGER, SAVE :: NSAVE = 0
 !     SAVE A,B,C,D,E,DELTA,BETA,W,GAM,PI,AP,F,Z,NSAVE
-  DATA NSAVE /0/
+  INTEGER :: I, JL
 !
 !---------------------------------------------------------------
 !
@@ -294,7 +304,12 @@ END SUBROUTINE INVLOW_V
 
 SUBROUTINE RHSINI(NHOR,N,ISTEP,XY,RHS,ZEPS)
   USE glkind, ONLY: jpim,jprb
+  IMPLICIT NONE
+  INTEGER(KIND=jpim) :: NHOR, N, ISTEP
   REAL(KIND=jprb) :: RHS(NHOR,N),XY(*),ZEPS
+
+  INTEGER :: I, IL, JL, JS
+  INTEGER :: N1, N2, N3, N4, N5, NM0, NM1, NM2, NM3, NM4, NR1, NR2, NR3
 !
 ! RELATIVE POINTS
 !
