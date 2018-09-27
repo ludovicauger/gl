@@ -27,4 +27,4 @@ SUBROUTINE cross_check_station_id(n,id)
 
  IF ( ierr /= 0 ) CALL abort
 
-END SUBROUTINE
+END SUBROUTINE cross_check_station_id

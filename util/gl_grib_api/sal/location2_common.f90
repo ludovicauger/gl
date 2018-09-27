@@ -57,4 +57,4 @@
       dmom=dmom/sumrr
 
       return
-      end
+      end subroutine location2_common

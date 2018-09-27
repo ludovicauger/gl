@@ -41,4 +41,3 @@ IF(xstd > 0.)THEN
 END IF
 RETURN
 END FUNCTION fcor
-

@@ -1,3 +1,4 @@
+PROGRAM jbconv
 !
 !     Program to convert background error statistics files for Harmonie
 !     from one geometry to another - the only requirement is that wave
@@ -896,7 +897,8 @@
       deallocate(bfact_out)
 !
       stop
-      end
+      END PROGRAM
+
       subroutine bfact_conv(nsmax_in,nmsmax_in,ispec2_in,lxy_in,bfact_in,&
          &      nsmax_out,nmsmax_out,ispec2_out,lxy_out,bfact_out,&
          &      ppdjkstar)
@@ -1014,7 +1016,8 @@
 !
       return
 !
-      end
+      end subroutine bfact_conv
+
       subroutine bfact_print(nulout,nsmax,nmsmax,ispec2,bfact)
 !
       implicit none
@@ -1062,7 +1065,8 @@
   100 format('jm=',i4,'bfact=',6f10.0)
       return
 !
-      end
+      end subroutine bfact_print
+
       SUBROUTINE JBELLIPS(KSMAX,KMSMAX,KNTMP,KMTMP)
       INTEGER(KIND=4) :: KSMAX, KMSMAX
       INTEGER(KIND=4) :: KNTMP(0:KMSMAX),KMTMP(0:KSMAX)
@@ -1098,4 +1102,4 @@
          KMTMP(KSMAX)=0
       ENDIF
       RETURN
-      END      
+      END SUBROUTINE JBELLIPS

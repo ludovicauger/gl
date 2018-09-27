@@ -62,4 +62,4 @@
       vol=sumab/sumbe
 
       return
-      end
+      end subroutine structure_common

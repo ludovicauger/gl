@@ -10,7 +10,7 @@
 ! Date: 2012-10-02  Time: 15:00:36
 
 
-PROGRAM main
+PROGRAM cluster
 
 use grib_api
 
@@ -490,4 +490,4 @@ STOP
 
 9100 WRITE(6,*)'ERROR: Forecast has a different grib length'
 STOP
-END PROGRAM main
+END PROGRAM cluster

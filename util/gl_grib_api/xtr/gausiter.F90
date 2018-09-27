@@ -31,7 +31,7 @@
       enddo
 
       return
-      end
+      end subroutine gausiter1d
 
 
       subroutine gausiter2d(nlon,nlat,del_f,f)
@@ -54,4 +54,4 @@
       enddo
 
       return
-      end
+      end subroutine gausiter2d

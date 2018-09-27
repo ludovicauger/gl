@@ -55,4 +55,4 @@
   500 continue
 !
       return
-      end
+      end subroutine vint

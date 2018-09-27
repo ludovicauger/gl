@@ -28,4 +28,4 @@
       close(unit)
 
       return
-      end
+      end subroutine rdsynoplist

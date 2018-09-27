@@ -71,4 +71,4 @@
 !
       RETURN
 !
-      END
+      END SUBROUTINE GPOCOM

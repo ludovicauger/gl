@@ -145,6 +145,6 @@ END SUBROUTINE modify_sea2lake
 
       insidep = (mod(nle,2).ne.0) .and.(mod(nge,2).ne.0)
 
-      End
+      End Function Insidep
 
 

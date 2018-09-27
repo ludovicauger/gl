@@ -383,5 +383,5 @@ END SUBROUTINE merge_nemo_or_hiromb
 
       inside=  (mod(nle,2).ne.0) .and.(mod(nge,2).ne.0)
 
-      End
+      End Function Inside
 

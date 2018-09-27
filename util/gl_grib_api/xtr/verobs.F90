@@ -641,4 +641,4 @@
 
       stop
 
-      end
+      end subroutine verobs

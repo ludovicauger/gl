@@ -73,4 +73,4 @@
       enddo
 !
       return
-      end
+      end subroutine grweight

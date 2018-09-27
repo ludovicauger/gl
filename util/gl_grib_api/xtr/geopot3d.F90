@@ -43,4 +43,4 @@
       enddo
 
       return
-      end
+      end subroutine geopot3d

@@ -22,4 +22,3 @@ FUNCTION ic2dat(kd)
   iy = 100 * ( n- 49 ) + iy + l
   ic2dat=10000*iy+im*100+id
 END FUNCTION ic2dat
-

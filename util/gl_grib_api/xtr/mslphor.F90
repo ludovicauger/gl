@@ -69,4 +69,4 @@
       pmsl(nhor-nlon+1)=0.5_jprb*(pmsl(nhor-nlon+2)+pmsl(nhor-2*nlon+1))
 
       return
-      end
+      end subroutine mslphor

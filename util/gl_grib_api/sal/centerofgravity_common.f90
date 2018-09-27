@@ -38,4 +38,4 @@
       enddo
 
       return
-      end
+      end subroutine centerofgravity_common

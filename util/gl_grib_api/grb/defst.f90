@@ -48,12 +48,3 @@ SUBROUTINE defst(u,v,geo,st)
 
   RETURN
 END SUBROUTINE defst
-
-
-
-
-
-
-
-
-

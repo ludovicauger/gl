@@ -38,4 +38,4 @@
       close(unit)
 
       return
-      end
+      end subroutine rdtemplist

@@ -124,7 +124,7 @@
       endif
 
       return
-      end
+      end subroutine amplitude_common
 
 !     -------------------------------------------------------------------
       SUBROUTINE sort(n,arr)
@@ -208,4 +208,4 @@
       endif
       goto 1
 
-      END
+      END SUBROUTINE sort

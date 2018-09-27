@@ -127,4 +127,4 @@
       endif
 
       return
-      end
+      end subroutine location_common

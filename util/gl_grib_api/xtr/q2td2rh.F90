@@ -184,4 +184,4 @@
 !$OMP END PARALLEL DO
       ENDIF
 
-      end
+      end subroutine q2td2rh

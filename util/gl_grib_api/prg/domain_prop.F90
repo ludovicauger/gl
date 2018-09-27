@@ -481,4 +481,4 @@ PROGRAM domain_prop
 
  END SELECT
 
-END
+END PROGRAM
