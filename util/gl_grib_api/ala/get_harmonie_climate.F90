@@ -67,7 +67,7 @@ SUBROUTINE get_harmonie_climate( &
 
  CALL faitou(iret,klun,.true.,climfil,'OLD',.true.,.true.,0,ibari,ibari2,'CLIMATE')
  CALL lfinim(iret,klun,0)         ! lower print level
- CALL lfimst(iret,klun,0)         ! do not print stats
+ CALL lfimst(iret,klun,.false.)   ! do not print stats
 
  !
  ! Read spectral orography to be written later.

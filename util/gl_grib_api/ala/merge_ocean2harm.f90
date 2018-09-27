@@ -78,7 +78,7 @@ SUBROUTINE MERGE_OCEAN2HARM(outfile)
  CALL faitou(iret,faunit,.true.,climate_file,'OLD', &
              .true.,.true.,0,ibari,ibari2,'CLIMATE')
  CALL lfinim(iret,faunit,0)         ! lower print level
- CALL lfimst(iret,faunit,0)         ! do not print stats
+ CALL lfimst(iret,faunit,.false.)   ! do not print stats
 
  CALL fanion(iret,faunit,'SFX.',0,'FRAC_SEA',&
              lexist,lspectral,       &

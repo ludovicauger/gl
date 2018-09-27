@@ -77,7 +77,7 @@ SUBROUTINE fl(fid)
 
  CALL faitou(iret,klun,.TRUE.,glist(fid)%fname,'OLD',.TRUE.,.TRUE.,0,ibari,ibari2,glist(fid)%framework)
  CALL lfinim(iret,klun,0)         ! lower print level
- CALL lfimst(iret,klun,0)         ! do not print stats
+ CALL lfimst(iret,klun,.false.)   ! do not print stats
 
  IF (glist(fid)%allocated) DEALLOCATE(glist(fid)%key)
  ALLOCATE(glist(fid)%key(knrec-hnrec))
