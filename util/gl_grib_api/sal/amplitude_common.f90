@@ -1,4 +1,4 @@
-      subroutine amplitude_common(nx,ny,pmod,pobs,cmod,cobs,amp,summod, &
+      SUBROUTINE amplitude_common(nx,ny,pmod,pobs,cmod,cobs,amp,summod, &
      &     sumobs,threshmod,threshobs,thresh_scale,rvalue,A,B,C,D)
 
 !     -------------------------------------------------------------------
@@ -124,7 +124,8 @@
       endif
 
       return
-      end subroutine amplitude_common
+
+CONTAINS
 
 !     -------------------------------------------------------------------
       SUBROUTINE sort(n,arr)
@@ -209,3 +210,5 @@
       goto 1
 
       END SUBROUTINE sort
+
+END SUBROUTINE amplitude_common
