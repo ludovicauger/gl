@@ -554,7 +554,6 @@
      &                   gust,                                          &
      &                   gus1,wmax,                                     &
      &                   mask,land_limit,                               &
-     &                   lc,cb,n75,                                     &
      &                   t,q,u,v,                                       &
      &                   fip,ttp,qqp,rhp,uup,vvp,                       &
      &                   pres_t(1:nlev_t),nlev_t,                       &
@@ -1152,8 +1151,7 @@
      &              inside_t,                                           &
      &              fi_t,tt_t,rh_t,uu_t,vv_t,qq_t,                      &
      &              fis_t,td_t,                                         &
-     &              modgeo,temgeo,iexclude,                             &
-     &              err_ind)
+     &              modgeo,temgeo,iexclude)
 
       DEALLOCATE(fip,ttp,tdp,rhp,uup,vvp,qqp)
 

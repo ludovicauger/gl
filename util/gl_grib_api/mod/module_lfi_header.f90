@@ -18,7 +18,6 @@ MODULE lfi_header
  CHARACTER(LEN=10), PARAMETER :: tiles(ntiles) = (/'SEA   ','WATER ','TOWN  ','NATURE'/)
  
 
- INTEGER(KIND=8) :: ibuf_size = 0
  INTEGER(KIND=8), ALLOCATABLE :: ibuf_name(:),ibuf_type(:)
  INTEGER(KIND=8), ALLOCATABLE :: idim1(:),idim2(:)
 

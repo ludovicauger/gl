@@ -1,4 +1,4 @@
-SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
+SUBROUTINE rotate_surfex_winds(nkey,npkey,maxkey,geo,key,fld)
 
  !
  ! SURFEX winds are written in greographical components
@@ -11,7 +11,7 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : print_grib_api_key
  USE rotations,        ONLY : rotate_winds,clear_rotation
- USE namelist_control, ONLY : maxkey,printlev
+ USE namelist_control, ONLY : printlev
 
  IMPLICIT NONE
 
@@ -20,7 +20,7 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
 
  ! Input
 
- INTEGER(KIND=jpim), INTENT(IN   ) :: nkey,npkey
+ INTEGER(KIND=jpim), INTENT(IN   ) :: nkey,npkey,maxkey
  TYPE(geometry),     INTENT(IN   ) :: geo
  TYPE(grib_api_key),      INTENT(IN   ) :: key(maxkey)
  REAL(KIND=jprb), TARGET, INTENT(INOUT) :: fld(geo%nlon,geo%nlat,nkey+npkey)

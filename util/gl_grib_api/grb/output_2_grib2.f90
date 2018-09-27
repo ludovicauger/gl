@@ -191,8 +191,8 @@ SUBROUTINE output_2_grib2(inkey,     &
 
   IF ( lmakemean )  THEN
       CALL calc_fld_stat(outgeo%nlon*outgeo%nlat,1, &
-           allfld(:,j),rmisval, &
-           inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,.TRUE.)
+           allfld(:,j),rmisval,.TRUE., &
+           inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss)
   ENDIF
   CALL print_grib_api_key('WRITE: ',inkey)
   lprint_info = .TRUE.

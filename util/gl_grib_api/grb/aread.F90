@@ -30,7 +30,7 @@ SUBROUTINE aread(fid,nlon,nlat,key,fld)
     CASE('FA')
        CALL fread(fid,nlon,nlat,key,fld)
     CASE('LFI')
-       CALL lfiread(glist(fid)%unit,fid,nlon,nlat,key,fld)
+       CALL lfiread(glist(fid)%unit,nlon,nlat,key,fld)
 #endif
     CASE DEFAULT
        WRITE(6,*)'This should not happen when reading in aread'

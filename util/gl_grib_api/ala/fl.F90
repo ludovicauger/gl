@@ -16,7 +16,7 @@ SUBROUTINE fl(fid)
  USE fa_and_grib,      ONLY : find_fa, trans_printlev
  USE namelist_control, ONLY : rmisval,skipsurfex,fstart, &
                               lignore_shortname,lpgdfile
- USE lfi_header,       ONLY : ibuf_size, ibuf_name, ibuf_type, idim1, idim2, &
+ USE lfi_header,       ONLY : ibuf_name, ibuf_type, idim1, idim2, &
                               setup_lfi_header
  USE grib_api, ONLY : grib_new_from_samples, grib_set, grib_release
 
@@ -30,7 +30,8 @@ SUBROUTINE fl(fid)
  INTEGER(KIND=jpim) ilen,ipos,iret,ii, &
          kngrib,knbits,kstron, &
          puila,ibari,ibari2,knrec, &
-         gid,n,j,k,l,nfound,jj,hnrec
+         gid,n,j,k,l,nfound,jj,hnrec, &
+         ibuf_size
 
  INTEGER(KIND=8), ALLOCATABLE :: iwork(:)
 

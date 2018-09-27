@@ -34,7 +34,7 @@ LIBSCLU := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(CLULINK))
 #default: gl fldextr obsextr domain_prop xtool
 default: gl_grib_api domain_prop_grib_api fldextr_grib_api xtool_grib_api obsextr cluster tot_energy
 
-all: default htbextr
+all: default
 
 
 clean:
@@ -81,9 +81,6 @@ gl_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 
 fldextr_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(LIBSXTR) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
-
-htbextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 obsextr: $(OBSXLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@

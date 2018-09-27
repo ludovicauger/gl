@@ -19,7 +19,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  USE grib_api_list,    ONLY : glist,lmakemean,print_grib_api_key
  USE fa_and_grib,      ONLY : find_grb
  USE lfi_header,       ONLY : lfih,idim1,idim2,ibuf_name,ibuf_type, &
-                              ibuf_size,ntiles,tiles, clear_lfi_header
+                              ntiles,tiles, clear_lfi_header
 
  IMPLICIT NONE
 
@@ -32,7 +32,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2,ilen,i,k,l
+ INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2,ilen,i,k,l,ibuf_size
  INTEGER(KIND=jpim) :: IREP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
  REAL(KIND=jprb) :: zmax,zmin
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
@@ -244,8 +244,8 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
        IF ( lmakemean )  THEN
         CALL calc_fld_stat(outgeo%nlon,outgeo%nlat, &
-              gpout,rmisval, &
-              key%fmin,key%fmen,key%fmax,key%fstd,.TRUE.)
+              gpout,rmisval,.TRUE., &
+              key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
        ENDIF
 
        CALL gps(spfld,nspec,gpout,outgeo%nlon,outgeo%nlat)

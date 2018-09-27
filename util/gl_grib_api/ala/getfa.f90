@@ -76,6 +76,7 @@
 
      REAL(KIND=jprb), ALLOCATABLE :: fldwrk(:,:)
      REAL(KIND=jprb), ALLOCATABLE :: fldwrk1(:,:)
+     REAL(KIND=jprb), ALLOCATABLE :: winds(:,:,:)
      REAL(KIND=jprb), POINTER :: fpoint(:,:) => NULL()
      REAL(KIND=jprb), POINTER :: ppoint(:,:) => NULL()
 
@@ -85,7 +86,8 @@
       INTEGER(KIND=jpim) fid,gid,ipar, &
      &                   ilev,ierr
 
-      LOGICAL :: mask(nx,ny),found_lsm
+      LOGICAL :: mask(nx,ny),found_lsm, &
+                 rotate_winds_patch
 
       INTEGER, SAVE :: ivisibility,icb,in75
       LOGICAL, SAVE :: rotate_winds
@@ -659,10 +661,12 @@
       ENDIF
 
 
+     rotate_winds_patch=rotate_winds
+     ALLOCATE(winds(geo%nlon,geo%nlat,2))
      DO i=1,mp
    
       IF ( ANY ( ABS (u10m(:,:,i) - err_ind) > 1.e-6_jprb) .AND. &
-         & ANY ( ABS (v10m(:,:,i) - err_ind) > 1.e-6_jprb) .AND. &
+           ANY ( ABS (v10m(:,:,i) - err_ind) > 1.e-6_jprb) .AND. &
            rotate_winds ) THEN
 
        !
@@ -672,12 +676,16 @@
        WRITE(cpatch,'(I3.3)')i
        windkey(1)%faname = 'X'//cpatch//'U10M_P'
        windkey(2)%faname = 'X'//cpatch//'V10M_P'
-       CALL rotate_surfex_winds(2,0,geo,windkey, &
-            u10m(:,:,i),v10m(:,:,i))
-       rotate_winds=.FALSE.
+       winds(:,:,1) = u10m(:,:,i)
+       winds(:,:,2) = v10m(:,:,i)
+       CALL rotate_surfex_winds(2,0,2,geo, &
+            windkey,winds)
+       rotate_winds_patch=.FALSE.
       ENDIF       
 
      ENDDO
+     DEALLOCATE(winds)
+     rotate_winds=rotate_winds_patch
 
 !
 !*   Calculate cloud base if possible

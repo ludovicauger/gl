@@ -385,7 +385,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
    CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
                       allfld(intpgeo%nlon,intpgeo%nlat,jj),&
-                      missing_data,fmin,fmean,fmax,fstd,.TRUE.)
+                      missing_data,.TRUE.,fmin,fmean,fmax,fstd,nmiss)
    WRITE(6,*)'After filling missing data',jj
    WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
 

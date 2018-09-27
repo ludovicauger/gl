@@ -52,7 +52,7 @@ SUBROUTINE any2any(infile,outfile)
 #ifdef ALADIN
                               climate_file,outgeo_from_file,            &
 #endif
-                              lclear_mem,lpgdfile,lbiper
+                              lclear_mem,lpgdfile,lbiper,maxkey
 
  USE output_control, ONLY : setup_output
 
@@ -496,7 +496,7 @@ SUBROUTINE any2any(infile,outfile)
       .AND. has_surfex_winds &
       .AND. output_format /= 'LFI' &
       .AND. output_type /= 'APPEND' ) THEN
-    CALL rotate_surfex_winds(nreadkey,npppkey, &
+    CALL rotate_surfex_winds(nreadkey,npppkey,maxkey, &
                              outgeo,readkey,allfld)
     keep_rotate=.FALSE.
  ENDIF

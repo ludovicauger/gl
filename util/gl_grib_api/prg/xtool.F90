@@ -16,7 +16,7 @@ PROGRAM xtool
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key
  USE namelist_control, ONLY : ahalf,bhalf,change_keys,input_format, &
-                              lignore_duplicates, &
+                              lbiper,lignore_duplicates, &
                               lignore_shortname,lmisval,lphys_area, &
                               lresample,misval,naminterp,operator, &
                               order,outgeo,outfile,outkey,output_format,&
@@ -142,9 +142,10 @@ PROGRAM xtool
  do_interpol = .FALSE.
  rot_diff    = .FALSE.
 
- CALL allocate_grib_api_head(1)
- CALL allocate_grib_api_head(2)
- CALL allocate_grib_api_head(3)
+ DO i=1,3
+  j=i
+  CALL allocate_grib_api_head(j)
+ ENDDO
 
  !
  ! Get number of arguments
@@ -608,7 +609,8 @@ PROGRAM xtool
     SELECT CASE(TRIM(iform(id)))
 
     CASE('GRIB')
-       CALL gropen(id,glist(id)%fname)
+       i = id
+       CALL gropen(i,glist(id)%fname)
 
 #ifdef ALADIN
     CASE('FA')
@@ -617,7 +619,8 @@ PROGRAM xtool
        CALL fl(id)
     CASE('LFI')
        glist(id)%unit = 30 + id 
-       CALL openlfi(id)
+       i = id
+       CALL openlfi(i)
 #endif
     CASE DEFAULT
 
@@ -1271,7 +1274,8 @@ PROGRAM xtool
 #ifdef ALADIN
          CASE('FA')
 
-           CALL output_2_fa(outkey,nreadkey,outfile,accfld,1)
+           CALL output_2_fa(outkey,nreadkey,outfile,lbiper,accfld, &
+                            outgeo%nlon,outgeo%nlat, glist(1)%unit)
 #endif
          CASE('SCREEN')
 
@@ -1398,7 +1402,8 @@ PROGRAM xtool
 #ifdef ALADIN
        CASE('FA')
 
-          CALL output_2_fa(outkey,nreadkey,outfile,allfld)
+          CALL output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
+                           outgeo%nlon,outgeo%nlat, glist(1)%unit)
 #endif
        CASE('SCREEN')
 

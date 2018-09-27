@@ -304,7 +304,7 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
 
    CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
                       addfld(:,:,j), &
-                      missing_data,fmin,fmean,fmax,fstd,.TRUE.)
+                      missing_data,.TRUE.,fmin,fmean,fmax,fstd,nmiss)
 
    WRITE(6,*)'After filling missing data'
    WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
