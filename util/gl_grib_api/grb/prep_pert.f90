@@ -13,7 +13,8 @@ SUBROUTINE prep_pert(gid,pid)
  USE typez,            ONLY : geometry,grib_api_key,levels
  USE grib_api_list,    ONLY : glist,                   &
                               clear_grib_api_head,     &
-                              soft_check_key
+                              soft_check_key, &
+                              init_grib_api_key,print_grib_api_key
  USE namelist_control, ONLY : maxkey,readkey,mlevkey,slafk, &
                               pert_smooth,printlev,lpert
  USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &

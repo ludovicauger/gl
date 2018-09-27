@@ -12,7 +12,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  USE typez,            ONLY: grib_api_key,geometry
  USE konstants,        ONLY: radi,gconv,clear_helpers, &
                              lprep_helpers
- USE grib_api_list,    ONLY: glist,soft_check_key
+ USE grib_api_list,    ONLY: glist,soft_check_key,init_grib_api_key,print_grib_api_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
                              printlev,iforce,cape_version
  USE rotations,        ONLY: do_prepare_rotation, clear_rotation, &
@@ -41,8 +41,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  ! Init
  !
 
- CALL init_grib_api_key(1,inkey)
- CALL init_grib_api_key(1,climkey)
+ CALL init_grib_api_key(inkey)
+ CALL init_grib_api_key(climkey)
 
  !        
  ! Loop over all postprocessing variables.

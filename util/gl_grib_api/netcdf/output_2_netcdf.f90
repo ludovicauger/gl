@@ -16,7 +16,7 @@ SUBROUTINE output_2_netcdf(inkey,         &
                               rmisval,imisval,out_int,   &
                               start_date,end_date,       &
                               luse_full_name
- !USE grib_api_list,       I#ONLY  : print_gribkey
+ USE grib_api_list,    ONLY : print_grib_api_key
  USE interpol,         ONLY : lat,lon,setup_interpol,clear_interpol
  USE fa_and_grib,      ONLY : find_grb,find_nc
  USE netcdf, ONLY : nf90_char,nf90_clobber,nf90_double, &

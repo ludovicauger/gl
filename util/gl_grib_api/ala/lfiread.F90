@@ -8,6 +8,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
 
  USE glkind,           ONLY : jpim,jpib,jprb,jprd
  USE typez,            ONLY : trans,grib_api_key
+ USE grib_api_list,    ONLY : print_grib_api_key
  USE fa_and_grib,      ONLY : find_grb
  USE namelist_control, ONLY : printlev
 

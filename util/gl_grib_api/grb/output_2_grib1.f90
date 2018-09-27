@@ -13,6 +13,7 @@ SUBROUTINE output_2_grib1(inkey,     &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
+ USE grib_api_list,    ONLY : print_grib_api_key
 #ifdef ALADIN
  USE cadre,            ONLY : issurfex
 #endif

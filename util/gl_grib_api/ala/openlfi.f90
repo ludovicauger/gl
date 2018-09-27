@@ -10,7 +10,8 @@ SUBROUTINE openlfi(fid)
  USE glkind,           ONLY : jpim,jprb,jpib,jprd
  USE typez,            ONLY : grib_api_key,geometry,trans, init_geo
  USE lfi_header,       ONLY : setup_lfi_header
- USE grib_api_list,    ONLY : glist,lgribinfo,lgribprint,lmakemean
+ USE grib_api_list,    ONLY : glist,lgribinfo,lgribprint,lmakemean, &
+                              init_grib_api_key,print_grib_api_key
  USE fa_and_grib,      ONLY : find_fa
  USE cadre,            ONLY : lfi_version, set_lfi_xundef,xundef
  USE namelist_control, ONLY : outkey, &
@@ -55,7 +56,7 @@ SUBROUTINE openlfi(fid)
  ! Init types
 
  IF ( store_lfi_header ) CALL setup_lfi_header
- CALL init_grib_api_key(1,k)
+ CALL init_grib_api_key(k)
  CALL init_geo(geo)
 
  ! Clone a GRIB1 message from a suitable example

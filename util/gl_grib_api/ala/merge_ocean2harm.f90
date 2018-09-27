@@ -12,7 +12,7 @@ SUBROUTINE MERGE_OCEAN2HARM(outfile)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : glist
+ USE grib_api_list,    ONLY : glist,print_grib_api_key
  USE interpol,         ONLY : missing_data
  USE namelist_control, ONLY : outgeo,readkey,climate_file,&
                               printlev,outkey,merge_ocean_files,&

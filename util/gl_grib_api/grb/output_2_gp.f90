@@ -9,6 +9,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
  ! Modules
 
  USE glkind,           ONLY : jpim,jprb
+ USE grib_api_list,    ONLY : print_grib_api_key
  USE namelist_control, ONLY : outgeo,readkey,gplat,gplon,order
  USE interpol,         ONLY : ii_0,jj_0
 

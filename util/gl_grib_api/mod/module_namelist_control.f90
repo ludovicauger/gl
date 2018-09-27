@@ -242,6 +242,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
 
  SUBROUTINE init_naminterp
   USE typez,            ONLY : init_geo
+  USE grib_api_list,    ONLY : init_grib_api_key
 
   IMPLICIT NONE
 
@@ -270,7 +271,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   ahalf = 0._jprb
   bhalf = 0._jprb
 
-  CALL init_grib_api_key(1,outkey)
+  CALL init_grib_api_key(outkey)
   CALL init_grib_api_key(maxkey,readkey)
   CALL init_grib_api_key(maxkey,pppkey)
   CALL init_grib_api_key(maxekey,exclkey)

@@ -1,7 +1,7 @@
  SUBROUTINE print_toc(gid)
 
  USE glkind,           ONLY : jpim
- USE grib_api_list,    ONLY : glist
+ USE grib_api_list,    ONLY : glist,print_grib_api_key
 
  IMPLICIT NONE
 

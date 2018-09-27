@@ -16,7 +16,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
                               rmisval,letkf,outgeofile
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
                               espareord,sp_oro,spg,clear_spectral
- USE grib_api_list,    ONLY : glist,lmakemean
+ USE grib_api_list,    ONLY : glist,lmakemean,print_grib_api_key
  USE fa_and_grib,      ONLY : find_grb
  USE lfi_header,       ONLY : lfih,idim1,idim2,ibuf_name,ibuf_type, &
                               ibuf_size,ntiles,tiles, clear_lfi_header

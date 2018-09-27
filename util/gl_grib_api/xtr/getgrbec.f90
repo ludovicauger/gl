@@ -10,7 +10,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
 
       USE glkind,           ONLY : jpim,jprb
       USE typez,            ONLY : grib_api_key
-      USE grib_api_list,    ONLY : glist, soft_check_key
+      USE grib_api_list,    ONLY : glist, init_grib_api_key,soft_check_key
       USE namelist_control, ONLY : printlev
       USE grib_api, ONLY : grib_close_file,grib_index_release
 
@@ -59,7 +59,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
 !
 !-----------------------------------------------------------------------
 
-      CALL init_grib_api_key(1,key)
+      CALL init_grib_api_key(key)
 
 !
 !

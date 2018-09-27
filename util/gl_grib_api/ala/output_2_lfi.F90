@@ -13,7 +13,7 @@ SUBROUTINE output_2_lfi(fid,outkey,nreadkey,outfile,allfld)
  USE typez,            ONLY : grib_api_key
  USE namelist_control, ONLY : outgeo,readkey,printlev,&
                               output_format,rmisval
- USE grib_api_list,    ONLY : glist
+ USE grib_api_list,    ONLY : glist,print_grib_api_key
  USE fa_and_grib,      ONLY : find_grb,trans
  USE lfi_header,       ONLY : lfilog,lfih,clear_lfi_header
  USE cadre,            ONLY : xundef

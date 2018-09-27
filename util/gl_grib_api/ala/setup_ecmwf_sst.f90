@@ -13,7 +13,7 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  USE typez,            ONLY : geometry
  USE namelist_control, ONLY : input_source,order,outgeo,output_format, &
                               printlev,readkey
- USE grib_api_list,    ONLY : glist,nhead,soft_check_key
+ USE grib_api_list,    ONLY : glist,nhead,soft_check_key,print_allkeys
 
  IMPLICIT NONE
 
@@ -106,7 +106,7 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  ENDDO
 
  ! Print a list 
- IF (printlev > 1 ) CALL print_allkeys(readkey,nreadkey)
+ IF (printlev > 1 ) CALL print_allkeys(nreadkey, readkey)
 
  RETURN
 

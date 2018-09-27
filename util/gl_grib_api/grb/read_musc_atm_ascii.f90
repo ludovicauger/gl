@@ -8,7 +8,7 @@ SUBROUTINE read_musc_atm_ascii(fid,nlon,nlat,inkey,fld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key
- USE grib_api_list,    ONLY : glist,soft_check_key_name
+ USE grib_api_list,    ONLY : glist,soft_check_key_name,print_grib_api_key
  USE namelist_control, ONLY : printlev
 
  IMPLICIT NONE

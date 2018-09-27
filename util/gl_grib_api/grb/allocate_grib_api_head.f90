@@ -7,7 +7,8 @@
     !
 
     USE typez,            ONLY : grib_api_key,init_geo
-    USE grib_api_list,    ONLY : glist,nhead,glist_maxkey
+    USE grib_api_list,    ONLY : glist,nhead,glist_maxkey, &
+                                 init_grib_api_key
     USE namelist_control, ONLY : maxkey
 
     IMPLICIT NONE

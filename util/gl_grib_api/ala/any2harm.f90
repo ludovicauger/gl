@@ -14,7 +14,7 @@ SUBROUTINE any2harm(infile,outfile)
  USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo,               &
                               clear_grib_api_head,                      &
                               soft_check_key_name,                      &
-                              soft_check_key
+                              soft_check_key,print_grib_api_key
  USE spectral,         ONLY : truncx,do_spectral
  USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &
                        int_print,clear_interpol,demand_inside

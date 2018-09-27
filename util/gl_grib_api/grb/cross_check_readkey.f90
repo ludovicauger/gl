@@ -10,6 +10,7 @@
 
   USE glkind,           ONLY : jpim
   USE typez,            ONLY : grib_api_key
+  USE grib_api_list,    ONLY : print_grib_api_key
 
   IMPLICIT NONE
 

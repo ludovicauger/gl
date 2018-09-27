@@ -24,7 +24,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
                               ldemand_all_levels,      &
                               outkey,nplev
 
- USE grib_api_list,    ONLY : glist,soft_check_key
+ USE grib_api_list,    ONLY : glist,soft_check_key,print_grib_api_key
  USE fa_and_grib,      ONLY : find_grb
 
  IMPLICIT NONE

@@ -12,7 +12,8 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo,soft_check_key
+ USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo,soft_check_key, &
+                              init_grib_api_key,print_grib_api_key
  USE interpol,         ONLY : lat,lon,demand_inside,missing_data, &
                               clear_interpol,interpolate,setup_interpol, &
                               setup_weights
@@ -236,7 +237,7 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
     CALL setup_weights(order,intpgeo,in2geo,ltmp)
    ENDIF
 
-   IF (printlev > 1 .AND. j < 3 ) CALL print_grib_api_key('Interpolate:',in2key)
+   IF (printlev > 1 .AND. j < 3 ) CALL print_grib_api_key('Interpolate:',in2key(j))
    addfld(:,:,j) = missing_data
    CALL interpolate(order, in2geo%nlon, in2geo%nlat,in2fld(:,:,j), &                     
                     intpgeo%nlon,intpgeo%nlat,             &

@@ -32,6 +32,21 @@ MODULE grib_api_list
  INTEGER(KIND=jpim) :: &
  unit_of_time(0:15) = (/ 1,60,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,15,30,-1/)
 
+ INTERFACE init_grib_api_key
+   MODULE PROCEDURE init_ga_key
+   MODULE PROCEDURE init_ga_keys
+ END INTERFACE init_grib_api_key
+
+ ! Keep external for reduced inter-module-deps
+ INTERFACE print_grib_api_key
+ SUBROUTINE print_grib_api_key(prefix,key)
+  USE typez, ONLY : grib_api_key
+  IMPLICIT NONE
+  CHARACTER(LEN=*),   INTENT(IN) :: prefix
+  TYPE(grib_api_key), INTENT(IN) :: key
+ END SUBROUTINE print_grib_api_key
+ END INTERFACE print_grib_api_key
+
  CONTAINS
 
  !
@@ -315,6 +330,80 @@ MODULE grib_api_list
     RETURN
 
  END SUBROUTINE full_check_key
+
+ !
+ !------------------------------------------------
+ !
+
+ SUBROUTINE init_ga_key(key)
+    USE glkind, ONLY: jprb
+    USE typez, ONLY : grib_api_key
+
+    IMPLICIT NONE
+
+    TYPE(grib_api_key), INTENT(INOUT) :: key
+
+ !--------------------------------------------------
+
+    key =  grib_api_key('#','#','#','#','#', &
+                        '#','#',             &
+                        -1,-1,-1,-1,-1,      &
+                        -1,-1,-1,-1,-1,      &
+                        -1,-1,-1,-1, 0,      &
+                        -1,0,0,              &
+                        0._jprb,0._jprb,     &
+                        0._jprb,0._jprb,     &
+                        .TRUE.,.FALSE.)
+
+ END SUBROUTINE init_ga_key
+
+ !
+ !------------------------------------------------
+ !
+
+SUBROUTINE init_ga_keys(n,key)
+    USE glkind, ONLY: jpim
+    USE typez, ONLY : grib_api_key
+
+    IMPLICIT NONE
+
+    INTEGER(KIND=jpim), INTENT(IN   ) :: n
+    TYPE(grib_api_key), INTENT(INOUT) :: key(n)
+
+    INTEGER :: i
+
+ !--------------------------------------------------
+
+    DO i=1,n
+        CALL init_ga_key(key(i))
+    ENDDO
+
+END SUBROUTINE init_ga_keys
+
+ !
+ !------------------------------------------------
+ !
+
+ SUBROUTINE print_allkeys(n,key)
+    USE glkind, ONLY : jpim
+    USE typez, ONLY : grib_api_key
+
+    IMPLICIT NONE
+
+    INTEGER(KIND=jpim), INTENT(IN   ) :: n
+    TYPE(grib_api_key), INTENT(INOUT) :: key(n)
+
+    INTEGER :: k
+
+ !-------------------------------------------------------------
+
+    DO k=1,n
+        CALL print_grib_api_key('',key(k))
+    ENDDO
+
+    WRITE(6,*)
+
+ END SUBROUTINE print_allkeys
 
  !
  !------------------------------------------------

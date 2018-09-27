@@ -23,7 +23,7 @@ PROGRAM xtool
                               printlev,readkey,rvalue,salff,salmaxobj, &
                               thres_scale,xkey, init_naminterp
  USE grib_api_list,    ONLY : glist,lgribinfo,lgribprint,lmakemean, &
-                              clear_grib_api_head, &
+                              clear_grib_api_head,print_grib_api_key, &
                               soft_check_key, soft_check_key_name
  USE interpol,         ONLY : demand_inside,missing_data, clear_interpol, &
                               interpolate,resample,setup_interpol,setup_weights

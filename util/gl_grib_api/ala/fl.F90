@@ -9,7 +9,8 @@ SUBROUTINE fl(fid)
  USE glkind,           ONLY : jpim,jpib,jprb
  USE cadre,            ONLY : xundef,set_lfi_xundef,issurfex
  USE typez,            ONLY : geometry, grib_api_key, trans, init_geo
- USE grib_api_list,    ONLY : glist,lgribprint,lmakemean,lgribinfo
+ USE grib_api_list,    ONLY : glist,lgribprint,lmakemean,lgribinfo, &
+                              init_grib_api_key,print_grib_api_key
  USE spectral,         ONLY : do_spectral,setup_spectral,spg,nspec,&
                               espareord
  USE fa_and_grib,      ONLY : find_fa, trans_printlev
@@ -54,7 +55,7 @@ SUBROUTINE fl(fid)
  !---------------------------------------------------------------
  klun => glist(fid)%unit
  geo  => glist(fid)%geo
- CALL init_grib_api_key(1,key)
+ CALL init_grib_api_key(key)
  CALL init_geo(geo)
 
  ! Clone a GRIB1 message from a suitable example

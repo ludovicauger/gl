@@ -16,7 +16,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,packingtype
  USE output_control,   ONLY : call_prep
- USE grib_api_list,    ONLY : glist,lmakemean
+ USE grib_api_list,    ONLY : glist,lmakemean, print_grib_api_key
  USE grib_api,         ONLY : kindofsize_t, grib_copy_message, &
                               grib_get, grib_get_message_size, &
                               grib_new_from_message, &
