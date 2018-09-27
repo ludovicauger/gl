@@ -33,6 +33,7 @@ SUBROUTINE SUFGLIM
 !                     Tuning by namelist NAMTHLIM added
 !      C.Payan 2014-12 : base 40_op2, HSCAT and RSCAT added
 !      C.Payan / G. De Chiara Sep 2017 : SSCAT added, based on 43R3
+!      G. De Chiara Apr 2018 : HY-2B, CFOSAT, FY-3E scatterometers added 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -41,11 +42,12 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP500    ,RP700    ,RP850    ,RP1000  
-USE YOMTHLIM , ONLY : RSCAWLI  ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS ,RREDTSL,&
- & RSHIDIS  ,RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
+USE YOMTHLIM , ONLY : RSCAWLI  ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS,RSCAWLF,RSCAWLW, &
+ & RREDTSL  ,RSHIDIS  ,&
+ & RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
  & RSCATDIS ,RASCADIS ,NNSCAWVC ,RNSCADIS ,NQSCAWVC ,RQSCADIS ,NOSCAWVC ,ROSCADIS ,&
- & NHSCAWVC ,RHSCADIS ,NRSCAWVC ,RRSCADIS ,NSSCAWVC, RSSCADIS 
-
+ & NHSCAWVC ,RHSCADIS ,NRSCAWVC ,RRSCADIS ,NSSCAWVC ,RSSCADIS , &
+ & NFSCAWVC ,RFSCADIS ,NWSCAWVC ,RWSCADIS
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -57,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 ! Namelist
 !     ------------------------------------------------------------------
-NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS
+NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS, RSCAWLF ,RSCAWLW
 
 #include "posnam.intfb.h"
 
@@ -122,6 +124,8 @@ RSCAWLO = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLH = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLR = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLS = 25._JPRB !may also be changed by namelist (NAMTHLIM)
+RSCAWLF = 25._JPRB !may also be changed by namelist (NAMTHLIM)
+RSCAWLW = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 
 !*          4.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
@@ -227,6 +231,22 @@ WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RSSCADIS ),SHAPE(RSSCADIS )
 
 RSSCADIS(:) = 50.0_JPRB
 
+!*          4.11   LIMIT FOR RFSCAT (CFOSAT) AVERAGE MLE
+
+NFSCAWVC    = 38
+ALLOCATE(RFSCADIS(NFSCAWVC))
+WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RFSCADIS ),SHAPE(RFSCADIS )
+
+RFSCADIS(:) = 50.0_JPRB
+ 
+!*          4.12   LIMIT FOR WindRAD (FY-3E) AVERAGE MLE
+
+NWSCAWVC    = 38
+ALLOCATE(RWSCADIS(NWSCAWVC))
+WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RWSCADIS ),SHAPE(RWSCADIS )
+
+RWSCADIS(:) = 50.0_JPRB
+
 !     ------------------------------------------------------------------
 
 !        5.       READ NAMELIST NAMTHLIM
@@ -238,8 +258,9 @@ READ(NULNAM,NAMTHLIM)
 WRITE(NULOUT,'('' NAMELIST NAMTHLIM READ'')')
 CALL FLUSH(NULOUT)
 WRITE(NULOUT,&
- & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2,'' RSCAWLS ='',F6.2)')&
- & RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS
+ & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2,'' RSCAWLS ='',F6.2,&
+ &  '' RSCAWLF ='',F6.2,'' RSCAWLW ='',F6.2)')&
+ &  RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS,RSCAWLF ,RSCAWLW
 !     ------------------------------------------------------------------
 
 !        5.       RETURN

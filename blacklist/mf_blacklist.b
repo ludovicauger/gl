@@ -41,6 +41,7 @@
 !    12/02/2016  F. Suzat: Add MWHS2, SSMIS F19
 !    12/07/2016  C.Payan: SATZA used for satob (instead of lat/lon masks), GOES-16(R) added
 !    11/07/2017  C.Payan: ScatSat-1 added, base 43t2
+!    27/09/2018  C.Payan: METOP-C, CFOSAT, OceanSat-3, HY-2B, scatt section, added
 
 ! FAILCODE :
 const monthly = 1;
@@ -453,15 +454,19 @@ endif;
 
 if (OBSTYP = scatt) then
 !  002 - ERS-2
-!  004 - METOP 2(A), 003 - METOP 1(B)
+!  004 - METOP 2(A), 003 - METOP 1(B), 005 - METOP 3(C),
 !  281 - QUIKSCAT
-!  421 - OCEANSAT-2, 422 - SCATSAT-1
-!  502 - HY-2A
-!  801 - ISS
+!  421 - OCEANSAT-2, 422 - SCATSAT-1, 423 - OCEANSAT-3
+!  502 - HY-2A, 503 -  HY-2B, !to confirm 524 - FY-3E
+!  801 - ISS, 802 - CFOSAT 
 
     !if STATID notin ("     002","     004","     003" !CP TORM after testing
     !                ,"     281","     421","     502","     801") then fail (CONSTANT); endif;
-    if (SATELLITE_IDENTIFIER) notin (2,4,3,281,421,422,502,801) then fail (CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER) notin (2,4,3,5
+                                    ,281
+                                    ,421,422,423
+                                    ,502,503
+                                    ,801,802) then fail (CONSTANT); endif;
 
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
 

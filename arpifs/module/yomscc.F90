@@ -45,6 +45,9 @@ SAVE
 !            base 43t2, LSSCAT_OUTERSWATH_REJ added for ScatSAT-1
 !        CHRIS PAYAN       MF         11/07/2017
 !            base 43t2, updates for ScatSat-1 Scat sensor
+!        GIOVANNA DE CHIARA           04/2018
+!            base 45r1, LFSCAT_OUTERSWATH_REJ and LWSCAT_OUTERSWATH_REJ added for CFOSAT and WindRAD
+!                       HY-2A changed to HY-2B   
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -85,14 +88,18 @@ SAVE
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
 !     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
 !     LQSCATAZI   - if T, perform QC on azimuth diversity for QuikSCAT
-!     LOSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
-!     LHSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
-!     LRSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
-!     LSSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
+!     LOSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2/3
+!     LHSCATAZI   - if T, perform QC on azimuth diversity for HY-2B Scatterometer
+!     LRSCATAZI   - if T, perform QC on azimuth diversity for RapidSCAT
+!     LSSCATAZI   - if T, perform QC on azimuth diversity for ScatSAT
+!     LFSCATAZI   - if T, perform QC on azimuth diversity for RFSCAT
+!     LWSCATAZI   - if T, perform QC on azimuth diversity for WindRAD
 !     LOSCAT_OUTERSWATH_REJ - if T, OSCAT wvc 1,2,3,4 and 33,34,35,36 rejected
 !     LHSCAT_OUTERSWATH_REJ - if T, HSCAT wvc 1,2,3,4 and 35,36,37,38 rejected
 !     LRSCAT_OUTERSWATH_REJ - if T, RSCAT wvc 1,2 and 20,21 rejected
 !     LSSCAT_OUTERSWATH_REJ - if T, SSCAT wvc 1,2,3,4 and 35,36,37,38 rejected
+!     LFSCAT_OUTERSWATH_REJ - if T, FSCAT wvc 1,2,3,4 and 35,36,37,38 rejected !GDC for testing purposes
+!     LWSCAT_OUTERSWATH_REJ - if T, WSCAT wvc 1,2,3,4 and 35,36,37,38 rejected !GDC for testing purposes
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
@@ -124,10 +131,14 @@ LOGICAL :: LOSCATAZI
 LOGICAL :: LHSCATAZI
 LOGICAL :: LRSCATAZI
 LOGICAL :: LSSCATAZI
+LOGICAL :: LFSCATAZI
+LOGICAL :: LWSCATAZI
 LOGICAL :: LOSCAT_OUTERSWATH_REJ
 LOGICAL :: LHSCAT_OUTERSWATH_REJ
 LOGICAL :: LRSCAT_OUTERSWATH_REJ
 LOGICAL :: LSSCAT_OUTERSWATH_REJ
+LOGICAL :: LFSCAT_OUTERSWATH_REJ
+LOGICAL :: LWSCAT_OUTERSWATH_REJ
 
 REAL(KIND=JPRB) :: RMIND_TOV
 REAL(KIND=JPRB) :: RFIND_TOV

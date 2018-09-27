@@ -978,6 +978,31 @@ if ((sensor == 288) .and. (satid == 422 ) .and. (obstype == 9) .and. (codetype =
   reportype = 9010
   satinst = sensor
 endif
+if ((sensor == 190) .and. (satid == 5 ) .and. (obstype == 9) .and. (codetype == 139)) then
+  groupid = 10
+  reportype = 9011
+  satinst = sensor
+endif
+if ((sensor == 288) .and. (satid == 423 ) .and. (obstype == 9) .and. (codetype == 302)) then
+  groupid = 10
+  reportype = 9012
+  satinst = sensor
+endif
+if ((sensor == 686) .and. (satid == 503 ) .and. (obstype == 9) .and. (codetype == 302)) then
+  groupid = 10
+  reportype = 9013
+  satinst = sensor
+endif
+if ((sensor == 953) .and. (satid == 802 ) .and. (obstype == 9) .and. (codetype == 303)) then
+  groupid = 10
+  reportype = 9014
+  satinst = sensor
+endif
+!if ((sensor == ) .and. (satid == 998 (EC temp id) ) .and. (obstype == 9) .and. (codetype == 304)) then !CP for fy-3e sensor/satid TBD
+!  groupid = 10
+!  reportype = 9015
+!  satinst = sensor
+!endif
 
 ! AMSUB & MHS
 if ((sensor == 15) .and. (satid == 223) .and. (obstype ==  7) .and. (codetype == 210)) then 
