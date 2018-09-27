@@ -18,7 +18,7 @@ INTEGER FUNCTION nr_pts_active(cfld,nx,ny,nreadkey,allfld,refval)
 
  CHARACTER(LEN=*),   INTENT(IN   ) :: cfld
  INTEGER(KIND=jpim), INTENT(IN   ) :: nx,ny
- INTEGER(KIND=jpim), INTENT(INOUT) :: nreadkey
+ INTEGER(KIND=jpim), INTENT(IN   ) :: nreadkey
  REAL(KIND=jprb),    INTENT(IN   ) :: allfld(nx,ny,nreadkey),refval
 
  ! Local
