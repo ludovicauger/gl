@@ -59,7 +59,7 @@ SUBROUTINE get_zweights(nlon,nlat,nlev,     &
                zweights(i,j,l) = ( zh - fi(i,j,k+1) ) /  &
                                  ( fi(i,j,k) - fi(i,j,k+1) )
 
-               ! In case of nearest level, rescale the weigths
+               ! In case of nearest level, rescale the weights
 
                IF ( order ==  0 ) THEN
 

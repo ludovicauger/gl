@@ -25,7 +25,7 @@ SUBROUTINE wrap_field(geo1,geo2,n,m,fld)
  i = ( geo2%nlon - geo1%nlon ) / 2
 
  IF ( i < 0 ) THEN
-  WRITE(6,*)'Erroneous call to warp_field'
+  WRITE(6,*)'Erroneous call to wrap_field'
   CALL abort
  ENDIF
 
