@@ -578,7 +578,8 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
       IF ( readkey(i)%shortname /= '#' ) THEN
        CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.FALSE.)
        IF ( readkey(i)%pos == -1 ) THEN
-         readkey(ii_geo)%tri = ( readkey(ii_geo)%tri == 0 )
+!         readkey(ii_geo)%tri = ( readkey(ii_geo)%tri == 0 )
+         if (readkey(ii_geo)%tri == 0) readkey(ii_geo)%tri = 1
          CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.TRUE.)
        ENDIF
        CALL print_grib_api_key('Copy timestap for:',readkey(i))

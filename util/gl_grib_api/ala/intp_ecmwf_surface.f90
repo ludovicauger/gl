@@ -140,7 +140,8 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
 
      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
      IF (key%pos == -1 ) THEN
-       key%tri = ( key%tri == 0 )
+!       key%tri = ( key%tri == 0 )
+       IF (key%tri == 0) key%tri = 1
        CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
      ENDIF
      CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
