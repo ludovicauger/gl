@@ -33,7 +33,7 @@ INTEGER, INTENT(IN)                      :: n
 INTEGER, INTENT(IN)                      :: m
 REAL, INTENT(IN)                         :: x(n,m)
 REAL, INTENT(IN)                         :: w(m)
-INTEGER, INTENT(IN OUT)                  :: ixc(n,n)
+INTEGER, INTENT(INOUT)                   :: ixc(n,n)
 INTEGER, INTENT(IN)                      :: nxc(n)
 INTEGER, INTENT(IN)                      :: nc
 REAL, INTENT(OUT)                        :: var(nc+1)

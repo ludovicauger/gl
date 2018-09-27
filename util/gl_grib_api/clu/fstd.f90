@@ -16,7 +16,7 @@ FUNCTION fstd(n,x)
 IMPLICIT NONE
 
 INTEGER, INTENT(IN)                      :: n
-REAL, INTENT(IN OUT)                     :: x(n)
+REAL, INTENT(INOUT)                      :: x(n)
 REAL    :: fstd
 
 INTEGER :: i

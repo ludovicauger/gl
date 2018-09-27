@@ -17,7 +17,7 @@ SUBROUTINE stdv(n,x,z)
 implicit none
 
 INTEGER, INTENT(IN)                      :: n
-REAL, INTENT(IN OUT)                     :: x(n)
+REAL, INTENT(INOUT)                      :: x(n)
 REAL, INTENT(OUT)                        :: z(n)
 
 INTEGER :: i

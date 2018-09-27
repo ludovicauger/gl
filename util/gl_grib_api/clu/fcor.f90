@@ -17,8 +17,8 @@ FUNCTION fcor(n,x,y)
 implicit none
 
 INTEGER, INTENT(IN)                      :: n
-REAL*4, INTENT(IN OUT)                   :: x(n)
-REAL*4, INTENT(IN OUT)                   :: y(n)
+REAL*4, INTENT(INOUT)                    :: x(n)
+REAL*4, INTENT(INOUT)                    :: y(n)
 
 INTEGER :: i
 REAL    :: fcor, xstd, ystd, xavg, yavg

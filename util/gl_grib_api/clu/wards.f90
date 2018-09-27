@@ -34,12 +34,12 @@ implicit none
 
 INTEGER, INTENT(IN)                      :: n
 INTEGER, INTENT(IN)                      :: m
-REAL, INTENT(IN OUT)                     :: x(n,m)
+REAL, INTENT(INOUT)                      :: x(n,m)
 REAL, INTENT(IN)                         :: w(m)
 REAL, INTENT(OUT)                        :: dx(n,m)
 INTEGER, INTENT(OUT)                     :: ixc(n,n)
 INTEGER, INTENT(OUT)                     :: nxc(n)
-INTEGER, INTENT(IN OUT)                  :: nc
+INTEGER, INTENT(INOUT)                   :: nc
 
 INTEGER :: i,j,k,ic,jc,kc,icmin,jcmin
 REAL    :: dsup,var,varmin

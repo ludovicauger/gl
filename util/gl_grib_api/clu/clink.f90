@@ -38,7 +38,7 @@ REAL, INTENT(IN)                         :: w(m)
 REAL, INTENT(OUT)                        :: dx(n,n)
 INTEGER, INTENT(OUT)                     :: ixc(n,n)
 INTEGER, INTENT(OUT)                     :: nxc(n)
-INTEGER, INTENT(IN OUT)                  :: nc
+INTEGER, INTENT(INOUT)                   :: nc
 
 INTEGER :: kc,i,ic,k,jc,j,icmin,jcmin
 REAL    :: dsup, dmax, dmin

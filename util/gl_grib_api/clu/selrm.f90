@@ -24,14 +24,14 @@ implicit none
 
 INTEGER, INTENT(IN)                      :: n
 INTEGER, INTENT(IN)                      :: m
-REAL*4, INTENT(IN OUT)                   :: x(n,m)
-REAL*4, INTENT(IN OUT)                   :: w(m)
+REAL*4, INTENT(INOUT)                    :: x(n,m)
+REAL*4, INTENT(INOUT)                    :: w(m)
 REAL*4, INTENT(IN)                       :: dx(n,n)
 INTEGER, INTENT(IN)                      :: nc
 INTEGER, INTENT(IN)                      :: ixc(n,nc)
 INTEGER, INTENT(IN)                      :: nxc(nc)
 INTEGER, INTENT(OUT)                     :: irc(nc)
-INTEGER, INTENT(IN OUT)                  :: mode
+INTEGER, INTENT(INOUT)                   :: mode
 
 INTEGER :: i,j,k,ic,jc
 REAL    :: dsup, dinf, dmax, dmin, dint, dext, rmin,ratio

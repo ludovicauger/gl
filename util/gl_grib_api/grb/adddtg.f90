@@ -7,7 +7,7 @@ SUBROUTINE adddtg(kdi,kti,kfp,kd,kt)
 
   IMPLICIT NONE
 
-  INTEGER(KIND=jpim), INTENT(IN OUT)                  :: kdi
+  INTEGER(KIND=jpim), INTENT(INOUT)                   :: kdi
   INTEGER(KIND=jpim), INTENT(IN)                      :: kti
   INTEGER(KIND=jpim), INTENT(IN)                      :: kfp
   INTEGER(KIND=jpim), INTENT(OUT)                     :: kd
