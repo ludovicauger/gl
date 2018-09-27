@@ -21,7 +21,8 @@ REAL, INTENT(IN OUT)                     :: x(n)
 REAL, INTENT(OUT)                        :: z(n)
 
 INTEGER :: i
-REAL    :: xstd, xavg, fstd, favg
+REAL    :: xstd, xavg
+REAL,external :: fstd, favg
 
 xstd=fstd(n,x)
 IF(xstd > 0.)THEN

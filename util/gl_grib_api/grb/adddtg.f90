@@ -20,7 +20,7 @@ SUBROUTINE adddtg(kdi,kti,kfp,kd,kt)
 
   ! Functions
 
-  INTEGER(KIND=jpim) :: idat2c,ic2dat
+  INTEGER(KIND=jpim),external :: idat2c,ic2dat
 
   !     convert to century date
   ic=idat2c(kdi)

@@ -109,7 +109,7 @@
 
       logical lsynop,ltemp,found_any,skipthis,is_an_update
 
-      integer(kind=jpim) difdtg
+      integer(kind=jpim),external :: difdtg
 
 !-------------------------------------------------------------------------------
 

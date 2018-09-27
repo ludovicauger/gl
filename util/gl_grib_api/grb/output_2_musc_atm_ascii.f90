@@ -33,7 +33,7 @@ SUBROUTINE output_2_musc_atm_ascii( &
  CHARACTER(LEN=40) :: cdesc
  CHARACTER(LEN=2) :: cc = 'ZZ'
 
- INTEGER :: nr_pts_active
+ INTEGER,external :: nr_pts_active
  
  ! ----------------------------------------------------------------
 

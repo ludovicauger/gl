@@ -37,7 +37,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
 
  LOGICAL :: lmusc = .FALSE.
- LOGICAL :: fix_biper
+ LOGICAL,external :: fix_biper
  ! This kind should be the same as in the lfi libraries
  CHARACTER(LEN=40) :: prefix = ' ',txt
  CHARACTER(LEN=15) :: cdum
@@ -47,7 +47,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  REAL(KIND=8), ALLOCATABLE :: iwork(:)
 
- INTEGER :: nr_pts_active
+ INTEGER,external :: nr_pts_active
 
  TYPE(grib_api_key) :: dumkey
  INTEGER(KIND=jpim) :: dumnrec,dumhrec

@@ -38,7 +38,8 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
  REAL(KIND=JPRB),DIMENSION(geo%nlev+1,geo%nlon,geo%nlat):: ph
  REAL(KIND=JPRB), DIMENSION(geo%nlev)                   :: psta
  REAL(KIND=JPRB)                                        :: ZRPAP,ZQS,ZTHETES,ZDP,ZTEMP
- REAL(KIND=JPRB)                                        :: ZDZ,FOELDCP,FOEEWM 
+ REAL(KIND=JPRB)                                        :: ZDZ
+ REAL(KIND=JPRB),external                               :: FOELDCP,FOEEWM
  LOGICAL,DIMENSION(geo%nlev,geo%nlon,geo%nlat)          :: LLPAP
  LOGICAL,DIMENSION(geo%nlon,geo%nlat)                   :: LLZ
  TYPE(grib_api_key)                                     :: key
@@ -210,9 +211,10 @@ FUNCTION FOEDELTA(t)
    USE konstants, ONLY : RCPD
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN)      :: t
+   REAL(KIND=JPRB) :: FOELDCP
    REAL(KIND=JPRB) :: RALVDCP,RALSDCP,RLSTT,RLVTT
    REAL(KIND=JPRB) :: R, RMV, RMD
-   REAL(KIND=JPRB) :: FOELDCP, FOEDELTA
+   REAL(KIND=JPRB),external :: FOEDELTA
    R = 6.0221367E+23_JPRB * 1.380658E-23_JPRB
    RMV=18.0153_JPRB
    RMD=28.9644_JPRB
@@ -239,7 +241,8 @@ FUNCTION FOEDELTA(t)
  USE konstants, ONLY : RTT => TZERO
  IMPLICIT NONE
  REAL(KIND=JPRB),INTENT(IN)      :: t
- REAL(KIND=JPRB) :: FOEALFA, RTICE, RTWAT, RTWAT_RTICE_R
+ REAL(KIND=JPRB) :: FOEALFA
+ REAL(KIND=JPRB) :: RTICE, RTWAT, RTWAT_RTICE_R
 
  RTICE=RTT-23._JPRB
  RTWAT=RTT
@@ -256,8 +259,10 @@ FUNCTION FOEDELTA(t)
  USE konstants,        ONLY : gravit,rair, R, RMV, RV, RMD, &
                               & RD, RTT=>TZERO
  IMPLICIT NONE
- REAL(KIND=JPRB) :: FOEEWM,FOEALFA,R2ES, R3LES, R4LES, R3IES, R4IES
- REAL(KIND=JPRB), INTENT(IN)      :: t  
+ REAL(KIND=JPRB), INTENT(IN)      :: t
+ REAL(KIND=JPRB) :: FOEEWM
+ REAL(KIND=JPRB) :: R2ES, R3LES, R4LES, R3IES, R4IES
+ REAL(KIND=JPRB),external :: FOEALFA
 
  R2ES=611.21_JPRB*RD/RV
  R3LES=17.502_JPRB

@@ -14,7 +14,8 @@ SUBROUTINE split_faname(full_name,t)
   TYPE(trans)        , INTENT(OUT) :: t
 
   ! Local
-  LOGICAL :: is_numeric,slev
+  LOGICAL :: slev
+  LOGICAL,external :: is_numeric
 
   !----------------------------------------------
 

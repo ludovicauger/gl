@@ -48,7 +48,7 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
  TYPE (grib_api_key)  :: in2key(3)
  TYPE (geometry)      :: in2geo
 
- LOGICAL :: inside
+ LOGICAL,external :: inside
 
 
  ! ----------------------------------------------------------------

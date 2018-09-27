@@ -29,7 +29,7 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
  REAL(KIND=jprb), ALLOCATABLE :: poly(:,:)
 
  LOGICAL :: mask(geo%nlon,geo%nlat)
- LOGICAL :: insidep
+ LOGICAL,external :: insidep
  TYPE(grib_api_key)  :: key
 
  CHARACTER(LEN=20),DIMENSION(2) :: lakes

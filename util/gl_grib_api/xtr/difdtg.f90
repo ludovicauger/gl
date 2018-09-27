@@ -9,7 +9,7 @@ INTEGER FUNCTION difdtg(kd1,kt1,kd2,kt2)
   integer :: kd1,kt1,kd2,kt2
 
   integer(kind=jpim) ih1,ir,ih2,im1,is1,im2,is2
-  integer(kind=jpim) idat2c
+  integer(kind=jpim),external :: idat2c
 
   ih1=kt1/10000
   ir =kt1-ih1*10000

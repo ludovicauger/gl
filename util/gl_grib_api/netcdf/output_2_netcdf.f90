@@ -41,8 +41,8 @@ SUBROUTINE output_2_netcdf(inkey,         &
  INTEGER(KIND=jpim)                :: start_time
  INTEGER(KIND=jpim)                :: end_time
  INTEGER(KIND=jpim)                :: difftime
- INTEGER(KIND=jpim)                :: difdtg
  CHARACTER(len=6)                  :: strtmp
+ INTEGER(KIND=jpim),external       :: difdtg
 
  TYPE(nctrans) :: t
  TYPE(trans)   :: tt

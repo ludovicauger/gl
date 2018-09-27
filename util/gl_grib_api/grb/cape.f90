@@ -25,10 +25,12 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
  INTEGER(KIND=JPIM)                                     :: i,ii,jj,ts_ind,qs_ind
  REAL(KIND=JPRB), DIMENSION(geo%nlon,geo%nlat)          :: tpc,t,q,ps,qpc
  REAL(KIND=JPRB)                                        :: deltap,p1,p2
- REAL(KIND=JPRB)                                        :: tp,tair,tparcel,tv
- REAL(KIND=JPRB)                                        :: qsat,qair,qp
+ REAL(KIND=JPRB)                                        :: tp,tair
+ REAL(KIND=JPRB)                                        :: qair,qp
  LOGICAL,DIMENSION(geo%nlon,geo%nlat)                   :: lsat
  TYPE(grib_api_key)                                          :: key
+
+ REAL(KIND=JPRB),external :: tparcel,tv,qsat
 
  ! First set lower boundary conditions for surface temperature and humidity
  ts_ind=-1
@@ -186,8 +188,8 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
    IMPLICIT NONE
    REAL(KIND=JPRB), INTENT(IN) :: temp  ! K
    REAL(KIND=JPRB), INTENT(IN) :: press ! Pa
-   REAL(KIND=JPRB)             :: esatRY
    REAL(KIND=JPRB)             :: qsat
+   REAL(KIND=JPRB),external    :: esatRY
 
    qsat=epsilo*(esatRY(temp))/(press-esatRY(temp))
    !qsat=epsilo*(esat(temp))/(press-esat(temp))
@@ -231,9 +233,9 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
    REAL(KIND=JPRB), INTENT(IN)  :: deltap  ! Pa
    REAL(KIND=JPRB), INTENT(IN)  :: p       ! Pa 
    REAL(KIND=JPRB), INTENT(IN)  :: t       ! K
-   REAL(KIND=JPRB)              :: psi,psi1,psi2,LvrRT,eLvrCpaT,qsat
-   REAL(KIND=JPRB)              :: dry_adiabat_p
-   REAL(KIND=JPRB)              :: moist_adiabat_temp 
+   REAL(KIND=JPRB)              :: moist_adiabat_temp
+   REAL(KIND=JPRB)              :: psi,psi1,psi2,LvrRT,eLvrCpaT
+   REAL(KIND=JPRB),external     :: dry_adiabat_p,qsat
 
    ! Set terms
    LvrRT=levap/(rair*t)
@@ -269,8 +271,8 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
    REAL(KIND=JPRB), INTENT(IN)  :: deltap ! Pa
    REAL(KIND=JPRB), INTENT(IN)  :: p      ! Pa
    REAL(KIND=JPRB), INTENT(IN)  :: t      ! K
-   REAL(KIND=JPRB)              :: dry_adiabat_p
    REAL(KIND=JPRB)              :: dry_adiabat_temp
+   REAL(KIND=JPRB),external     :: dry_adiabat_p
 
    ! Dry adiabat new temperature
    dry_adiabat_temp=t+(dry_adiabat_p(p,t)*(-deltap))
@@ -284,8 +286,9 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
    REAL(KIND=JPRB), INTENT(IN)      :: p      ! Pa
    REAL(KIND=JPRB), INTENT(IN)      :: deltap ! Pa
    LOGICAL,INTENT(INOUT)            :: lcl
-   REAL(KIND=JPRB)                  :: qs,qsat,dry_adiabat_temp,moist_adiabat_temp
-   REAL(KIND=JPRB)                   :: tparcel
+   REAL(KIND=JPRB)                  :: tparcel
+   REAL(KIND=JPRB)                  :: qs
+   REAL(KIND=JPRB),external         :: qsat,dry_adiabat_temp,moist_adiabat_temp
  
    ! Saturation water content for parcel temperature at this pressure
    qs=qsat(tpold,p)

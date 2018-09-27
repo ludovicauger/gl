@@ -40,7 +40,7 @@ SUBROUTINE output_2_lfi(fid,outkey,nreadkey,outfile,allfld)
  TYPE(trans)        :: t
  TYPE(grib_api_key) :: key
  
- INTEGER :: nr_pts_active
+ INTEGER,external :: nr_pts_active
 
  ! ----------------------------------------------------------------
 
