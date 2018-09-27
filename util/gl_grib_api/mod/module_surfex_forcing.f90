@@ -542,7 +542,7 @@ subroutine adddtg(kdi,kti,kfp,kd,kt)
   integer(kind=jpim),intent(in)  :: kdi,kti,kfp
   integer(kind=jpim),intent(out) :: kd,kt
   integer(kind=jpim),parameter   :: ispd=86400
-  integer(kind=jpim)             :: ic,id,ih,ir,im,is,ic2dat
+  integer(kind=jpim)             :: ic,id,ih,ir,im,is
   ! convert to century date
   ic=idat2c(kdi)
 
@@ -577,7 +577,8 @@ end subroutine
 function idat2c(kd)
   implicit none
   integer(kind=jpim) :: kd
-  integer(kind=jpim) :: iy,ir,im,id,idat2c
+  integer(kind=jpim) :: idat2c
+  integer(kind=jpim) :: iy,ir,im,id
   ! for given kd(yyyymmdd) return day number since 19000101
 
   iy=kd/10000
