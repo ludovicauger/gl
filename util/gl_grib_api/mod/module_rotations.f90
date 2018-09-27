@@ -15,8 +15,8 @@ MODULE rotations
  ! Load modules
 
  USE glkind,           ONLY : jpim,jprb
- USE typez
- USE konstants
+ USE typez,            ONLY : geometry
+ USE konstants,        ONLY : radi
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE

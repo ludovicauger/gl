@@ -12,7 +12,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  !
 
  USE glkind,           ONLY : jpim,jprb
- USE typez
+ USE typez,            ONLY : geometry,grib_api_key
  USE namelist_control, ONLY : readkey,mlevkey,         &
                               atmkey,max_atmkey,       &
                               afull,bfull,ahalf,bhalf, &

@@ -16,15 +16,17 @@ PROGRAM domain_prop
  ! Ulf Andrae, SMHI, 2009
  !
 
- USE glkind,           ONLY : jpim,jprb
- USE typez
- USE fa_and_grib
- USE grib_api_list
- USE namelist_control
- USE interpol
+ USE glkind,           ONLY : jpim,jprb,jprd
+ USE typez,            ONLY : geometry,grib_api_key
+ USE fa_and_grib,      ONLY : trans_printlev, init_trans
+ USE grib_api_list,    ONLY : glist,lgribprint,nhead
+ USE namelist_control, ONLY : ahalf,bhalf,input_format,naminterp, &
+                              outgeo,outkey,printlev,qgropen,rvalue, &
+                              init_naminterp
+ USE interpol,         ONLY : lat,lon, clear_interpol,setup_interpol
  USE konstants,        ONLY : gravit,refpres,rho,radi
 #ifdef ALADIN
- USE cadre
+ USE cadre,            ONLY : do_clear_cadre,zcad4, clear_cadre
 #endif
 
  IMPLICIT NONE

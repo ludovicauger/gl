@@ -16,10 +16,15 @@ PROGRAM gl
  !
 
  USE glkind,           ONLY : jpim
- USE typez
- USE grib_api_list
- USE namelist_control
- USE konstants
+ USE grib_api_list,    ONLY : do_set_ksec,glist,lgribinfo,lgribprint, &
+                              lmakemean, clear_grib_api_head
+ USE namelist_control, ONLY : infile,input_format,input_source, &
+                              lignore_duplicates,lignore_shortname, &
+                              lnhdyn,lphys_area,luse_full_name, &
+                              naminterp,outfile,output_format, &
+                              polster_projlat,printlev, &
+                              check_namelist,init_naminterp
+ USE konstants,        ONLY : ini_constants
  USE fa_and_grib,      ONLY : print_trans_tab,print_param_list
 #ifdef ALADIN
  USE cadre,            ONLY : clear_cadre,lfainfo,clear_falfi

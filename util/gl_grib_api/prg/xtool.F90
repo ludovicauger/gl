@@ -14,10 +14,20 @@ PROGRAM xtool
  !
 
  USE glkind,           ONLY : jpim,jprb
- USE namelist_control
- USE grib_api_list
- USE interpol
- USE fa_and_grib
+ USE typez,            ONLY : grib_api_key
+ USE namelist_control, ONLY : ahalf,bhalf,change_keys,input_format, &
+                              lignore_duplicates, &
+                              lignore_shortname,lmisval,lphys_area, &
+                              lresample,misval,naminterp,operator, &
+                              order,outgeo,outfile,outkey,output_format,&
+                              printlev,readkey,rvalue,salff,salmaxobj, &
+                              thres_scale,xkey, init_naminterp
+ USE grib_api_list,    ONLY : glist,lgribinfo,lgribprint,lmakemean, &
+                              clear_grib_api_head, &
+                              soft_check_key, soft_check_key_name
+ USE interpol,         ONLY : demand_inside,missing_data, clear_interpol, &
+                              interpolate,resample,setup_interpol,setup_weights
+ USE fa_and_grib,      ONLY : grib_text
 #ifdef ALADIN
  USE cadre,            ONLY : clear_cadre
  USE spectral,         ONLY : clear_spectral

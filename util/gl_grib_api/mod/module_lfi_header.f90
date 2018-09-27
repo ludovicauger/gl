@@ -6,8 +6,7 @@ MODULE lfi_header
  ! Ulf Andrae, SMHI, 2011
  !
 
- USE glkind
- USE typez
+ USE typez, ONLY : lfi_header_type
 
  IMPLICIT NONE
 
@@ -32,6 +31,8 @@ MODULE lfi_header
  !-------------------------------------------------------
 
  SUBROUTINE setup_lfi_header(nconf)
+
+   USE glkind, ONLY: jpim
 
    IMPLICIT NONE
 

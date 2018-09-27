@@ -15,7 +15,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  USE grib_api_list,    ONLY: glist,soft_check_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
                              printlev,iforce,cape_version
- USE rotations
+ USE rotations,        ONLY: do_prepare_rotation, clear_rotation, &
+                             rotate_a_field,rotate_winds
 
  IMPLICIT NONE
 

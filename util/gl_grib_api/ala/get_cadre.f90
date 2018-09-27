@@ -1,9 +1,9 @@
 SUBROUTINE get_cadre(geo,key)
 
   USE glkind,           ONLY : jpim,jprb,jprd
-  USE typez 
-  USE cadre 
-  USE konstants
+  USE typez,            ONLY : geometry,grib_api_key
+  USE cadre,            ONLY : lfainfo,icad1,icad3,icad7,icad8,zcad4
+  USE konstants,        ONLY : radi
   USE namelist_control, ONLY : printlev
 
   IMPLICIT NONE

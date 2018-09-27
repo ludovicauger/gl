@@ -10,7 +10,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  ! Modules
 
  USE glkind,           ONLY : jprb
- USE typez
+ USE typez,            ONLY : geometry
  USE namelist_control, ONLY : istart,istop,jstart,jstop,   &
                               lphys_area,input_format,     &
                               linterp_field,printlev,      &

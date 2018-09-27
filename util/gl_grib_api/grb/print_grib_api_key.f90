@@ -7,7 +7,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
  !
 
  USE typez,            ONLY : geometry,grib_api_key
- USE mars
+ USE mars,             ONLY : do_ini_mars, check_type,ini_mars
  USE grib_api_list,    ONLY : lmakemean
  USE namelist_control, ONLY : lignore_shortname
 

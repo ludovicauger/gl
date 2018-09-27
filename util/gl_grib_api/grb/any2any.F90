@@ -56,7 +56,7 @@ SUBROUTINE any2any(infile,outfile)
 
  USE output_control, ONLY : setup_output
 
- USE uv_buffer
+ USE uv_buffer, ONLY : nuvkey,uvkey, clear_uv_buffer,setup_uv_buffer
 
  IMPLICIT NONE
 

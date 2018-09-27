@@ -10,8 +10,9 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  !
 
  USE glkind,           ONLY : jpim
- USE typez
- USE namelist_control
+ USE typez,            ONLY : geometry
+ USE namelist_control, ONLY : input_source,order,outgeo,output_format, &
+                              printlev,readkey
  USE grib_api_list,    ONLY : glist,nhead,soft_check_key
 
  IMPLICIT NONE

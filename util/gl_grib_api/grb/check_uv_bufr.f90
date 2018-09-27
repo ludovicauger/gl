@@ -9,9 +9,9 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
  !
 
  USE glkind,           ONLY : jpim,jprb
- USE typez 
- USE uv_buffer 
- USE rotations
+ USE typez,            ONLY : geometry,grib_api_key
+ USE uv_buffer,        ONLY : do_setup_uv_buffer,nuvkey,uvkey,uvfld
+ USE rotations,        ONLY : rotate_winds
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE

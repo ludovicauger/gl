@@ -12,7 +12,7 @@
   !
 
   USE glkind,           ONLY : jpim
-  USE fa_and_grib
+  USE fa_and_grib,      ONLY : numtrans,trans_tab,set_trans_tab, init_trans
 
   IMPLICIT NONE
  

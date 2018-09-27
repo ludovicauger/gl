@@ -7,8 +7,8 @@ SUBROUTINE fill_vlev(gid)
  ! Ulf Andrae, SMHI, 2011
  !
 
- USE glkind
- USE grib_api_list
+ USE glkind,           ONLY : jpim,jprb
+ USE grib_api_list,    ONLY : glist
  USE grib_api
 
  IMPLICIT NONE

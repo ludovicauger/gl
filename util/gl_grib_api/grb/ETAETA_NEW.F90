@@ -9,7 +9,7 @@
 !
       USE glkind,           ONLY : jpim,jprb
       USE konstants,        ONLY : gravit,rair,cpair,epsilo
-      USE INTEGRATION
+      USE integration,      ONLY : clear_vintgr,prep_vintgr,vintgr
 
       IMPLICIT NONE
 !

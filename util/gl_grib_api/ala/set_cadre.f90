@@ -2,7 +2,8 @@ SUBROUTINE set_cadre(geo,key,gid)
 
   USE glkind,           ONLY : jpim,jprb,jprd
   USE typez,            ONLY : grib_api_key,geometry
-  USE cadre
+  USE cadre,            ONLY : icad1,icad3,icad6,icad7,icad8, &
+                               zcad2,zcad4,zcad5,saved_zcad4
   USE konstants,        ONLY : pi,refpres,radi
   USE grib_api_list,    ONLY : glist
   USE spectral,         ONLY : do_spectral,setup_spectral,fspecini, &

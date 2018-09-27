@@ -12,7 +12,9 @@
 !
       use glkind, only: jpim,jprb
       use typez, only : geometry
-      use interpol
+      use interpol, only : gp_lat,gp_lon,iex,is_a_field,inside, &
+                           clear_interpol,interpolate, &
+                           setup_interpol,setup_weights
 
       implicit none
 !

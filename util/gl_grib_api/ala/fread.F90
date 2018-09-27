@@ -18,12 +18,10 @@ SUBROUTINE fread(fid,nlon,nlat,inkey,fld)
  !
 
  USE glkind,           ONLY : jpim,jprb
- USE cadre
- USE typez
- USE konstants
- USE spectral
+ USE typez,            ONLY : grib_api_key,trans
+ USE spectral,         ONLY : do_spectral,nspec, setup_spectral,spg,espareord
  USE grib_api_list,    ONLY : glist,lmakemean
- USE fa_and_grib
+ USE fa_and_grib,      ONLY : find_fa,find_grb
  USE namelist_control, ONLY : printlev,rmisval
 
  IMPLICIT NONE 

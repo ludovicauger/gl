@@ -1,7 +1,7 @@
       SUBROUTINE rhtoq(t,q,p,rh,nlon,nlat)
 
       USE glkind,           ONLY : jpim,jprb
-      USE konstants
+      USE konstants,        ONLY : epsilo
 !
       IMPLICIT NONE
 

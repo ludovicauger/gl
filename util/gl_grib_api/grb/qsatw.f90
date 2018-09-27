@@ -1,6 +1,6 @@
 SUBROUTINE QSATW(P,T,QS)
   
-  USE glkind
+  USE glkind,           ONLY : jprb
   USE konstants,        ONLY : epsilo
 
   IMPLICIT NONE

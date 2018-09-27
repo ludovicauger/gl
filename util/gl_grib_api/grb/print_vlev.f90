@@ -1,6 +1,6 @@
 SUBROUTINE print_vlev(nlev,a,b)
 
- USE glkind
+ USE glkind,           ONLY : jpim,jprb
 
  IMPLICIT NONE
 

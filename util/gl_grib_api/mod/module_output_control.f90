@@ -3,11 +3,6 @@ MODULE output_control
  !
  ! 
  !
-
- USE glkind,        ONLY : jpim,jprb
- USE typez,         ONLY : grib_api_head,geometry
- USE grib_api_list, ONLY : clear_grib_api_head,glist
-
  IMPLICIT NONE
 
  SAVE
@@ -36,6 +31,9 @@ MODULE output_control
  SUBROUTINE setup_output(ofile,ifile,otype,oid, &
                          ogeo)
 
+  USE glkind,           ONLY : jpim
+  USE typez,            ONLY : geometry
+  USE grib_api_list,    ONLY : glist
   USE grib_api
 
   IMPLICIT NONE

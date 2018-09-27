@@ -6,8 +6,8 @@ MODULE grib_api_list
  ! Ulf Andrae, SMHI, 2010
  !
 
- USE glkind,           ONLY : jpim,jprb
- USE typez,            ONLY : grib_api_key,grib_api_head
+ USE glkind,           ONLY : jpim
+ USE typez,            ONLY : grib_api_head
 
  IMPLICIT NONE
 
@@ -41,6 +41,8 @@ MODULE grib_api_list
  !
 
  SUBROUTINE clear_grib_api_head(g,i)
+    USE glkind, ONLY: jpim,jprb
+    USE typez, ONLY : grib_api_key
 
     IMPLICIT NONE
 
@@ -103,6 +105,8 @@ MODULE grib_api_list
  !
 
  SUBROUTINE soft_check_key_name(k,g,n,f)
+    USE glkind, ONLY: jpim
+    USE typez, ONLY : grib_api_key
 
     IMPLICIT NONE
 
@@ -164,6 +168,8 @@ MODULE grib_api_list
  !------------------------------------------------
  !
  SUBROUTINE soft_check_key(k,g,n,f)
+    USE glkind, ONLY: jpim
+    USE typez, ONLY : grib_api_key
 
     IMPLICIT NONE
 
@@ -260,6 +266,8 @@ MODULE grib_api_list
  !
 
  SUBROUTINE full_check_key(k,g,n)
+    USE glkind, ONLY: jpim
+    USE typez, ONLY : grib_api_key
 
     IMPLICIT NONE
 

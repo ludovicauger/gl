@@ -15,7 +15,7 @@ SUBROUTINE shpcom(nhor,nlev,          &
  !  shp  : pressure at station height
  !
 
- USE glkind
+ USE glkind,           ONLY : jpim,jprb
  USE konstants,        ONLY : gravit,rair,tlapse
 
  IMPLICIT NONE

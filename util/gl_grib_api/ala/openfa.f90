@@ -5,8 +5,9 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
  !
 
  USE glkind,           ONLY : jpim
- USE typez
- USE cadre
+ USE typez,            ONLY : geometry,grib_api_key,init_geo
+ USE cadre,            ONLY : icad1,icad3,icad6,icad7,icad8, &
+                              zcad2,zcad4,zcad5,saved_zcad4
  USE namelist_control, ONLY : printlev,use_saved_cadre
 
  IMPLICIT NONE

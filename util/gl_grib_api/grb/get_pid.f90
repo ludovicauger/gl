@@ -6,7 +6,7 @@ SUBROUTINE get_pid(maxkey,nrkey,npkey,key,geo)
  !
 
  USE glkind,           ONLY : jpim
- USE typez
+ USE typez,            ONLY : geometry,grib_api_key
  USE grib_api
 
  IMPLICIT NONE 

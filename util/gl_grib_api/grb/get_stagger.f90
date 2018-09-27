@@ -5,7 +5,7 @@ SUBROUTINE get_stagger(gid)
  !
 
  USE glkind,           ONLY : jpim,jprb
- USE grib_api_list
+ USE grib_api_list,    ONLY : glist
 
  IMPLICIT NONE
 

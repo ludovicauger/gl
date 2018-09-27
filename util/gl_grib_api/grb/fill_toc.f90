@@ -7,8 +7,9 @@
   !
 
   USE glkind,           ONLY : jpim,jprb
-  USE grib_api_list,    ONLY : glist,grib_api_key,pertnum_in_index, &
-                            glist_maxkey,lmakemean,lgribinfo
+  USE typez,            ONLY : grib_api_key
+  USE grib_api_list,    ONLY : glist,glist_maxkey,pertnum_in_index, &
+                               lmakemean,lgribinfo
   USE namelist_control, ONLY : nobits_default,lignore_shortname
   USE grib_api
 

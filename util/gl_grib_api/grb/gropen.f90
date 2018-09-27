@@ -1,7 +1,7 @@
 SUBROUTINE gropen(handle,gribfile)
 
  USE glkind,           ONLY : jpim,jprb
- USE grib_api_list
+ USE grib_api_list,    ONLY : glist,lgribprint
  USE namelist_control, ONLY : qgropen
  USE grib_api
  !

@@ -35,8 +35,11 @@
 !
       use glkind, only: jpim,jprb
       use typez, only : geometry
-      use interpol
-      use grib_api_list
+      use interpol, only : gp_lat,gp_lon,inside_0,inside_1,iex, &
+                           int_print,is_a_field,ltrunk_search, &
+                           search_type,sr, clear_interpol,find_mrgp, &
+                           interpolate,set_interpol_misval, &
+                           setup_interpol,setup_weights
       use konstants, only : gravit
 
       implicit none

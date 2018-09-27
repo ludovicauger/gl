@@ -1,7 +1,7 @@
 MODULE namelist_control
 
  USE glkind,           ONLY : jpim,jprb
- USE typez
+ USE typez,            ONLY : geometry,grib_api_key,shortkey,trans
 
  IMPLICIT NONE
 
@@ -241,7 +241,8 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
  ! --------------------------------------------------------
 
  SUBROUTINE init_naminterp
-  
+  USE typez,            ONLY : init_geo
+
   IMPLICIT NONE
 
   CALL init_geo(outgeo)

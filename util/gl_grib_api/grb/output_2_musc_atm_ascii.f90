@@ -16,7 +16,7 @@ SUBROUTINE output_2_musc_atm_ascii( &
  USE namelist_control, ONLY : readkey,outgeo,printlev,gplat,gplon
  USE grib_api_list,    ONLY : glist
  USE fa_and_grib,      ONLY : find_grb
- USE lfi_header
+ USE lfi_header,       ONLY : lfih,ntiles,tiles, clear_lfi_header
 
  IMPLICIT NONE
 

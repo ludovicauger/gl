@@ -14,11 +14,9 @@ SUBROUTINE get_harmonie_climate( &
  !
  
  USE glkind,           ONLY : jpim,jprb
- USE typez
- USE grib_api_list
+ USE typez,            ONLY : geometry,grib_api_key,trans
  USE spectral,         ONLY : sp_oro,nspec,do_spectral,setup_spectral,&
                               espareord,spg
- USE fa_and_grib
  USE namelist_control, ONLY : use_saved_cadre
 
  IMPLICIT NONE

@@ -46,7 +46,13 @@ subroutine suhlcond(kulout)
 use glkind, only: jpim,jprb
 use konstants  ,only : levap,    rair,     cpair,    epsilo,   &
       &                gravit,   melt_heat
-use yhlcond 
+use yhlcond, only : aecon,asnow,bfeff,bsnow, &
+                    cbfeff,cfreez,coalcu,coales,coalst,conae, &
+                    dttabl,elotci,hccu,hcst,hcunrm,hdewi,hdl,hdldcp, &
+                    he273,hecdr,heldr,hkap,hkevap,hkmelt,hldcp, &
+                    hmrcu,hmrst,hmroft,hp0,ht273,htaucu,hu00, &
+                    hvsnow,hvterm,pmoist,prbice, &
+                    snoref,sqvsno,stpevp,tanvil,tcir,tvirtc,u00max
 
 implicit none
 

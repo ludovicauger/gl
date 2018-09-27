@@ -12,7 +12,9 @@ SUBROUTINE output_2_surfex_forcing( nreadkey,      &
  USE glkind,           ONLY : jpim,jprb
  USE namelist_control, ONLY : readkey,printlev,pppkey,outgeo
  USE grib_api_list,    ONLY : glist,nhead
- USE surfex_forcing 
+ USE surfex_forcing,   ONLY : forcing_key,sfx_t_ind,sfxdim,sfxvar, &
+                              set_surfex_const_forc, &
+                              make_surfex_compatible,set_surfex_forc_z0
 
  IMPLICIT NONE
 

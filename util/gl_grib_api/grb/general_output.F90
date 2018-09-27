@@ -15,8 +15,8 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 #endif
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,packingtype
- USE output_control
- USE grib_api_list,    ONLY : lmakemean
+ USE output_control,   ONLY : call_prep
+ USE grib_api_list,    ONLY : glist,lmakemean
  USE grib_api
 
  IMPLICIT NONE

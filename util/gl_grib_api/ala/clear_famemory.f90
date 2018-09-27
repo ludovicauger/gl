@@ -2,7 +2,7 @@ SUBROUTINE clear_famemory
 
  ! Deallocate FA module data
 
- USE fa_mod
+ !USE fa_mod
 
  IMPLICIT NONE
 

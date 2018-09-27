@@ -6,7 +6,7 @@ SUBROUTINE get_lfih_ind(txt,i)
  ! Ulf Andrae, SMHI, 2011
  !
 
- USE lfi_header
+ USE lfi_header, ONLY : lfih
 
  IMPLICIT NONE
  

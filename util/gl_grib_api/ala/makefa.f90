@@ -8,9 +8,9 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
  !
 
  USE glkind,           ONLY : jpim,jprb
- USE typez
- USE cadre
- USE grib_api_list
+ USE typez,            ONLY : geometry,grib_api_key
+ USE cadre,            ONLY : icad1,icad3,icad6,icad7,icad8,zcad2,zcad4,zcad5
+ USE grib_api_list,    ONLY : glist
 
  IMPLICIT NONE
 

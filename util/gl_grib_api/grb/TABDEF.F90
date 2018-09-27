@@ -16,7 +16,7 @@
 !<A NAME="header">
       subroutine tabdef
 
-      use glkind
+      use glkind, only: jpim,jprb
 #ifndef ESATSFUN
 !
 !     give values to table for saturation pressure and for d(es)/dt

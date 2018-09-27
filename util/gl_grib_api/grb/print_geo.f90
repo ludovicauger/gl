@@ -1,6 +1,6 @@
 SUBROUTINE print_geo(geo)
 
-    USE glkind
+    USE glkind,           ONLY : jprb
     USE typez,            ONLY : geometry
 
     IMPLICIT NONE 

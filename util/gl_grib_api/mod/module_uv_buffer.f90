@@ -5,7 +5,7 @@ MODULE uv_buffer
  !
 
  USE glkind,           ONLY : jpim,jprb
- USE typez
+ USE typez,            ONLY : grib_api_key
 
  IMPLICIT NONE
 

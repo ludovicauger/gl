@@ -64,8 +64,8 @@ MODULE cadre
 
  SUBROUTINE clear_falfi
 
-  USE fa_mod
-  USE lfimod
+  USE fa_mod, ONLY: fa_com_default, fa_com_default_init, free_fa
+  USE lfimod, ONLY: lficom_default, lficom_default_init, free_lfi
 
   IMPLICIT NONE
   

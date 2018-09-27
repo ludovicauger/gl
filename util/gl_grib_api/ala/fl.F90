@@ -8,14 +8,15 @@ SUBROUTINE fl(fid)
 
  USE glkind,           ONLY : jpim,jpib,jprb
  USE cadre,            ONLY : xundef,set_lfi_xundef,issurfex
- USE typez
+ USE typez,            ONLY : geometry, grib_api_key, trans, init_geo
  USE grib_api_list,    ONLY : glist,lgribprint,lmakemean,lgribinfo
  USE spectral,         ONLY : do_spectral,setup_spectral,spg,nspec,&
                               espareord
- USE fa_and_grib
+ USE fa_and_grib,      ONLY : find_fa, trans_printlev
  USE namelist_control, ONLY : rmisval,skipsurfex,fstart, &
-                              lpgdfile
- USE lfi_header
+                              lignore_shortname,lpgdfile
+ USE lfi_header,       ONLY : ibuf_size, ibuf_name, ibuf_type, idim1, idim2, &
+                              setup_lfi_header
  USE grib_api
 
  IMPLICIT NONE 
