@@ -24,9 +24,9 @@ implicit none
 
 INTEGER, INTENT(IN)                      :: n
 INTEGER, INTENT(IN)                      :: m
-REAL*4, INTENT(INOUT)                    :: x(n,m)
-REAL*4, INTENT(INOUT)                    :: w(m)
-REAL*4, INTENT(IN)                       :: dx(n,n)
+REAL, INTENT(INOUT)                      :: x(n,m)
+REAL, INTENT(INOUT)                      :: w(m)
+REAL, INTENT(IN)                         :: dx(n,n)
 INTEGER, INTENT(IN)                      :: nc
 INTEGER, INTENT(IN)                      :: ixc(n,nc)
 INTEGER, INTENT(IN)                      :: nxc(nc)
