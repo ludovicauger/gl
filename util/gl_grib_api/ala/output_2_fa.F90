@@ -53,7 +53,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  INTEGER(KIND=jpim) :: outgeounit=21  
 
 #include "fpbipere.h"
-
+#include "etibihie.h"
 
  ! ----------------------------------------------------------------
 
