@@ -171,6 +171,7 @@ MODULE interpol
  !
 
  SUBROUTINE setup_interpol(ingeo,outgeo)
+ USE rotations, ONLY : regpol, regrot, reglambert2, rtmercator
 
  !
  ! Find positions of source points in target geometry via their lat,lon
@@ -221,7 +222,7 @@ MODULE interpol
     !
 
     CALL reglambert2(outgeo%west,outgeo%south,           &
-                     x0,y0,1,1,                          &
+                     x0,y0,                              &
                      outgeo%projlon,outgeo%projlat,      &
                      outgeo%projlat2,1)
 
@@ -284,7 +285,7 @@ MODULE interpol
     ENDIF
 
     CALL rtmercator(outgeo%west,outgeo%south,   &
-                    x0,y0,1,1,                  &
+                    x0,y0,                      &
                     outgeo%lonc,                &
                     rtmlat,rtmlon,              &
                     1)
@@ -369,7 +370,7 @@ MODULE interpol
     WHERE ( ABS( lat + 90.0_jprb ) < 1.e-3_jprb ) lat = lat + 1.e-3_jprb
 
     CALL reglambert2(ingeo%west,ingeo%south,             &
-                     x0,y0,1,1,                          &
+                     x0,y0,                              &
                      ingeo%projlon,ingeo%projlat,        &
                      ingeo%projlat2,1)
 
@@ -434,7 +435,7 @@ MODULE interpol
     ENDIF
 
     CALL rtmercator(ingeo%west,ingeo%south,    &
-                    x0,y0,1,1,                 &
+                    x0,y0,                     &
                     ingeo%lonc,                &
                     rtmlat,rtmlon,             &
                     1)

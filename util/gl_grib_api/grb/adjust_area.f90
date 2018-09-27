@@ -16,6 +16,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
                               linterp_field,printlev,      &
                               ahalf,bhalf
  USE grib_api_list,    ONLY : glist
+ USE rotations,        ONLY : regpol, reglambert2, rtmercator
 
  IMPLICIT NONE
 
@@ -164,7 +165,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
     IF ( istart > 1 .OR. jstart > 1 ) THEN
 
        CALL reglambert2(newgeo%west,newgeo%south, &
-            wx,wy,1,1,                            &
+            wx,wy,                                &
             newgeo%projlon,                       &
             newgeo%projlat,                       &
             newgeo%projlat2,                      &
@@ -174,7 +175,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
        wy = wy + newgeo%dlat*(jstart-1)
      
        CALL reglambert2(newgeo%west,newgeo%south, &
-            wx,wy,1,1,                            &
+            wx,wy,                                &
             newgeo%projlon,                       &
             newgeo%projlat,                       &
             newgeo%projlat2,                      &
@@ -185,7 +186,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
     ! Adjust upper right corner
 
     CALL reglambert2(newgeo%west,newgeo%south, &
-         wx,wy,1,1,                            &
+         wx,wy,                                &
          newgeo%projlon,                       &
          newgeo%projlat,                       &
          newgeo%projlat2,                      &
@@ -195,7 +196,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
     wy = wy + (newgeo%nlat - 1 ) * newgeo%dlat
 
     CALL reglambert2(newgeo%east,newgeo%north, &
-         wx,wy,1,1,                            &
+         wx,wy,                                &
          newgeo%projlon,                       &
          newgeo%projlat,                       &
          newgeo%projlat2,                      &
@@ -210,7 +211,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
           wx = istart
           wy = jstart
 
-          CALL regpol(.TRUE.,west,south,wx,wy,1,1,             &
+          CALL regpol(.TRUE.,west,south,wx,wy,                 &
                       newgeo%dlon,newgeo%south,newgeo%west,    &
                       newgeo%projlat,newgeo%projlon)
    
@@ -225,7 +226,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
        wy = newgeo%nlat
 
        CALL regpol(.TRUE.,newgeo%east,newgeo%north,         &
-                   wx,wy,1,1,                               &
+                   wx,wy,                                   &
                    newgeo%dlon,newgeo%south,newgeo%west,    &
                    newgeo%projlat,newgeo%projlon)
 
@@ -255,7 +256,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
       IF ( istart > 1 .OR. jstart > 1 ) THEN
 
         CALL rtmercator(newgeo%west,newgeo%south,       &
-            wx,wy,1,1,                                  &
+            wx,wy,                                      &
             newgeo%lonc,                                &
             rtmlat,                                     &
             rtmlon,                                     &
@@ -265,7 +266,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
         wy = wy + newgeo%dlat*(jstart-1)
 
         CALL rtmercator(newgeo%west,newgeo%south,       &
-            wx,wy,1,1,                                  &
+            wx,wy,                                      &
             newgeo%lonc,                                &
             rtmlat,                                     &
             rtmlon,                                     &
@@ -276,7 +277,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
       ! Adjust upper right corner
 
       CALL rtmercator(newgeo%west,newgeo%south,  &
-         wx,wy,1,1,                              &
+         wx,wy,                                  &
          newgeo%lonc,                            &
          rtmlat,                                 &
          rtmlon,                                 &
@@ -286,7 +287,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
       wy = wy + (newgeo%nlat - 1 ) * newgeo%dlat
  
       CALL rtmercator(newgeo%east,newgeo%north,  &
-         wx,wy,1,1,                              &
+         wx,wy,                                  &
          newgeo%lonc,                            &
          rtmlat,                                 &
          rtmlon,                                 &

@@ -8,6 +8,7 @@
 
     USE glkind,           ONLY : jprb
     USE typez,            ONLY : geometry
+    USE rotations,        ONLY : regpol, reglambert2, rtmercator
 
     IMPLICIT NONE
 
@@ -42,7 +43,7 @@
           ) THEN
 
           CALL reglambert2(geo%lonc,geo%latc,           &
-              wx,wy,1,1,                                &
+              wx,wy,                                    &
               geo%projlon,                              &
               geo%projlat,                              &
               geo%projlat2,                             &
@@ -52,7 +53,7 @@
           wy = wy - (geo%nlat - geo%nlon_e - 1 ) * geo%dlat / 2._jprb
 
           CALL reglambert2(geo%west,geo%south,          &
-               wx,wy,1,1,                               &
+               wx,wy,                                   &
                geo%projlon,                             &
                geo%projlat,                             &
                geo%projlat2,                            &
@@ -67,7 +68,7 @@
           ! Find lower left corner
       
           CALL reglambert2(geo%east,geo%north, &
-               wx,wy,1,1,                      &
+               wx,wy,                          &
                geo%projlon,                    &
                geo%projlat,                    &
                geo%projlat2,                   &
@@ -77,7 +78,7 @@
           wy = wy - (geo%nlat - 1 ) * geo%dlat
 
           CALL reglambert2(geo%west,geo%south, &
-               wx,wy,1,1,                      &
+               wx,wy,                          &
                geo%projlon,                    &
                geo%projlat,                    &
                geo%projlat2,                   &
@@ -89,7 +90,7 @@
           ! Find upper right corner
 
           CALL reglambert2(geo%west,geo%south, &
-               wx,wy,1,1,                      &
+               wx,wy,                          &
                geo%projlon,                    &
                geo%projlat,                    &
                geo%projlat2,                   &
@@ -99,7 +100,7 @@
           wy = wy + (geo%nlat - 1 ) * geo%dlat
       
           CALL reglambert2(geo%east,geo%north,         &
-               wx,wy,1,1,                              &
+               wx,wy,                                  &
                geo%projlon,                            &
                geo%projlat,                            &
                geo%projlat2,                           &
@@ -111,7 +112,7 @@
           ! Find lower left corner
       
           CALL reglambert2(geo%west,geo%north, &
-               wx,wy,1,1,                      &
+               wx,wy,                          &
                geo%projlon,                    &
                geo%projlat,                    &
                geo%projlat2,                   &
@@ -120,7 +121,7 @@
           wy = wy - (geo%nlat - 1 ) * geo%dlat
 
           CALL reglambert2(geo%west,geo%south, &
-               wx,wy,1,1,                      &
+               wx,wy,                          &
                geo%projlon,                    &
                geo%projlat,                    &
                geo%projlat2,                   &
@@ -129,7 +130,7 @@
           ! Find upper right corner
 
           CALL reglambert2(geo%west,geo%south, &
-               wx,wy,1,1,                      &
+               wx,wy,                          &
                geo%projlon,                    &
                geo%projlat,                    &
                geo%projlat2,                   &
@@ -139,7 +140,7 @@
           wy = wy + (geo%nlat - 1 ) * geo%dlat
       
           CALL reglambert2(geo%east,geo%north,         &
-               wx,wy,1,1,                              &
+               wx,wy,                                  &
                geo%projlon,                            &
                geo%projlat,                            &
                geo%projlat2,                           &
@@ -156,7 +157,7 @@
           ! Find center 
 
           CALL reglambert2(geo%west,geo%south,  &
-               wx,wy,1,1,                       &
+               wx,wy,                           &
                geo%projlon,                     &
                geo%projlat,                     &
                geo%projlat2,                    &
@@ -166,7 +167,7 @@
           wy = wy + (geo%nlat + 1 ) * geo%dlat / 2._jprb
 
           CALL reglambert2(geo%lonc,geo%latc, &
-              wx,wy,1,1,                      &
+              wx,wy,                          &
               geo%projlon,                    &
               geo%projlat,                    &
               geo%projlat2,                   &
@@ -184,7 +185,7 @@
           wy = geo%nlat
 
           CALL regpol(.TRUE.,geo%east,geo%north,&
-               wx,wy,1,1,                   &
+               wx,wy,                       &
                geo%dlon,geo%south,geo%west, &
                geo%projlat,geo%projlon)
               
@@ -207,7 +208,7 @@
           ! Find lower left corner
 
           CALL rtmercator(geo%east,geo%north,  &
-               wx,wy,1,1,    &
+               wx,wy,        &
                geo%lonc,     &
                rtmlat,       &
                rtmlon,       &
@@ -217,7 +218,7 @@
           wy = wy - (geo%nlat - 1 ) * geo%dlat
 
           CALL rtmercator(geo%west,geo%south,  &
-               wx,wy,1,1,    &
+               wx,wy,        &
                geo%lonc,     &
                rtmlat,       &
                rtmlon,       &
@@ -229,7 +230,7 @@
           ! Find upper right corner
 
           CALL rtmercator(geo%west,geo%south,  &
-               wx,wy,1,1,    &
+               wx,wy,        &
                geo%lonc,     &
                rtmlat,       &
                rtmlon,       &
@@ -239,7 +240,7 @@
           wy = wy + (geo%nlat - 1 ) * geo%dlat
 
           CALL rtmercator(geo%east,geo%north,  &
-               wx,wy,1,1,    &
+               wx,wy,        &
                geo%lonc,     &
                rtmlat,       &
                rtmlon,       &

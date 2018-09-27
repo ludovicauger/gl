@@ -25,6 +25,7 @@ PROGRAM domain_prop
                               init_naminterp
  USE interpol,         ONLY : lat,lon, clear_interpol,setup_interpol
  USE konstants,        ONLY : gravit,refpres,rho,radi
+ USE rotations,        ONLY : regrot
 #ifdef ALADIN
  USE cadre,            ONLY : do_clear_cadre,zcad4, clear_cadre
 #endif
@@ -240,12 +241,10 @@ PROGRAM domain_prop
         
       CALL regrot(geo%west,geo%south,       &
                 rotgeo%west,rotgeo%south, &
-                1,1,1,1,                  &
                 rotgeo%polon,rotgeo%polat,1)
 
       CALL regrot(geo%east,geo%north,       &
                 rotgeo%east,rotgeo%north, &
-                1,1,1,1,                  &
                 rotgeo%polon,rotgeo%polat,1)
 
       ! Make sure we have enough points outside 

@@ -8,6 +8,7 @@ SUBROUTINE set_cadre(geo,key,gid)
   USE grib_api_list,    ONLY : glist
   USE spectral,         ONLY : do_spectral,setup_spectral,fspecini, &
                                fspecfin,reorder_spectral
+  USE rotations,        ONLY : reglambert2, rtmercator
 
   IMPLICIT NONE
 
@@ -102,7 +103,7 @@ SUBROUTINE set_cadre(geo,key,gid)
          ! Find upper right corner
 
          CALL reglambert2(geo%west,geo%south,       &
-            wx,wy,1,1,                              &
+            wx,wy,                                  &
             geo%projlon,                            &
             geo%projlat,                            &
             geo%projlat2,                           &
@@ -112,7 +113,7 @@ SUBROUTINE set_cadre(geo,key,gid)
          wyi = wy + (geo%nlat - geo%nlat_e -1) * geo%dlat
       
          CALL reglambert2(geo%east,geo%north,       &
-            wxi,wyi,1,1,                            &
+            wxi,wyi,                                &
             geo%projlon,                            &
             geo%projlat,                            &
             geo%projlat2,                           &
@@ -125,7 +126,7 @@ SUBROUTINE set_cadre(geo,key,gid)
          wyi = wy + (jj-1) * geo%dlat
 
          CALL reglambert2(lonc,latc,        &
-            wxi,wyi,1,1,                    &
+            wxi,wyi,                        &
             geo%projlon,                    &
             geo%projlat,                    &
             geo%projlat2,                   &
@@ -146,7 +147,7 @@ SUBROUTINE set_cadre(geo,key,gid)
          ENDIF
 
          CALL rtmercator(geo%west,geo%south,        &
-            wx,wy,1,1,                              &
+            wx,wy,                                  &
             geo%lonc,                               &
             rtmlat,                                 &
             rtmlon,                                 &
@@ -156,7 +157,7 @@ SUBROUTINE set_cadre(geo,key,gid)
          wyi = wy + (geo%nlat - geo%nlat_e -1) * geo%dlat
 
          CALL rtmercator(geo%east,geo%north,        &
-            wxi,wyi,1,1,                            &
+            wxi,wyi,                                &
             geo%lonc,                               &
             rtmlat,                                 &
             rtmlon,                                 &

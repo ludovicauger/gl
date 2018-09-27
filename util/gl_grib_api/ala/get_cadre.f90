@@ -5,6 +5,7 @@ SUBROUTINE get_cadre(geo,key)
   USE cadre,            ONLY : lfainfo,icad1,icad3,icad7,icad8,zcad4
   USE konstants,        ONLY : radi
   USE namelist_control, ONLY : printlev
+  USE rotations,        ONLY : regpol, reglambert2, rtmercator
 
   IMPLICIT NONE
 
@@ -173,7 +174,7 @@ SUBROUTINE get_cadre(geo,key)
 
 
        CALL reglambert2(geo%west,geo%south,   &
-          wx,wy,1,1,                          &
+          wx,wy,                              &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
@@ -183,7 +184,7 @@ SUBROUTINE get_cadre(geo,key)
        wy = wy + (geo%nlat - 1 ) * geo%dlat
 
        CALL reglambert2(geo%east,geo%north,   &
-          wx,wy,1,1,                          &
+          wx,wy,                              &
           geo%projlon,                        &
           geo%projlat,                        &
           geo%projlat2,                       &
@@ -195,7 +196,7 @@ SUBROUTINE get_cadre(geo,key)
        wy = geo%nlat
 
        CALL regpol(.TRUE.,geo%east,geo%north,      &
-                   wx,wy,1,1,                      &
+                   wx,wy,                          &
                    geo%dlon,geo%south,geo%west,    &
                    geo%projlat,geo%projlon)
 
@@ -210,7 +211,7 @@ SUBROUTINE get_cadre(geo,key)
        ENDIF
 
        CALL rtmercator(geo%west,geo%south,       &
-          wx,wy,1,1,                             &
+          wx,wy,                                 &
           geo%lonc,                              &
           rtmlat,                                &
           rtmlon,                                &
@@ -220,7 +221,7 @@ SUBROUTINE get_cadre(geo,key)
          wy = wy + (geo%nlat - 1 ) * geo%dlat
 
        CALL rtmercator(geo%east,geo%north,        &
-         wx,wy,1,1,                               &
+         wx,wy,                                   &
          geo%lonc,                                &
          rtmlat,                                  &
          rtmlon,                                  &

@@ -11,6 +11,7 @@ SUBROUTINE bounds(outgeo,lon_bnds,lat_bnds)
  ! Modules
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry
+ USE rotations,        ONLY : reglambert2
 
  IMPLICIT NONE
 
@@ -35,7 +36,7 @@ y0=0
 
  ! First grid point southwest
  CALL reglambert2(outgeo%west,outgeo%south,           &
-                  x0,y0,1,1,                          &
+                  x0,y0,                              &
                   outgeo%projlon,outgeo%projlat,      &
                   outgeo%projlat2,1)
 

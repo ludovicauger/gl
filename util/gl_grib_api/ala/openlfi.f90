@@ -15,6 +15,7 @@ SUBROUTINE openlfi(fid)
  USE cadre,            ONLY : lfi_version, set_lfi_xundef,xundef
  USE namelist_control, ONLY : outkey, &
                               printlev,nobits_default
+ USE rotations,        ONLY : reglambert2
  USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
 
  IMPLICIT NONE
@@ -282,7 +283,7 @@ SUBROUTINE openlfi(fid)
  !
 
  CALL reglambert2(geo%west,geo%south, &
-     wx,wy,1,1,                       &
+     wx,wy,                           &
      geo%projlon,                     &
      geo%projlat,                     &
      geo%projlat2,                    &
@@ -292,7 +293,7 @@ SUBROUTINE openlfi(fid)
  wyi = wy + geo%dlat
       
  CALL reglambert2(geo%west,geo%south, &
-     wxi,wyi,1,1,                     &
+     wxi,wyi,                         &
      geo%projlon,                     &
      geo%projlat,                     &
      geo%projlat2,                    &
@@ -302,7 +303,7 @@ SUBROUTINE openlfi(fid)
  ! Find upper right corner
 
  CALL reglambert2(geo%west,geo%south, &
-     wx,wy,1,1,                       &
+     wx,wy,                           &
      geo%projlon,                     &
      geo%projlat,                     &
      geo%projlat2,                    &
@@ -312,7 +313,7 @@ SUBROUTINE openlfi(fid)
  wyi = wy + (geo%nlat -1) * geo%dlat
       
  CALL reglambert2(geo%east,geo%north, &
-     wxi,wyi,1,1,                     &
+     wxi,wyi,                         &
      geo%projlon,                     &
      geo%projlat,                     &
      geo%projlat2,                    &

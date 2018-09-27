@@ -11,6 +11,7 @@ SUBROUTINE makelfi(outfile,outgeo,  &
  USE typez,      ONLY : geometry,grib_api_key
  USE lfi_header, ONLY : lfih,lfilog
  USE konstants,  ONLY : radi
+ USE rotations,  ONLY : reglambert2
 
  IMPLICIT NONE
 
@@ -40,7 +41,7 @@ SUBROUTINE makelfi(outfile,outgeo,  &
 
    CALL reglambert2(            &
      outgeo%west,outgeo%south,  &
-     wx,wy,1,1,                 &
+     wx,wy,                     &
      outgeo%projlon,            &
      outgeo%projlat,            &
      outgeo%projlat2,           &
@@ -50,7 +51,7 @@ SUBROUTINE makelfi(outfile,outgeo,  &
    wyi = wy - outgeo%dlat
       
    CALL reglambert2(west,south, &
-     wxi,wyi,1,1,               &
+     wxi,wyi,                   &
      outgeo%projlon,            &
      outgeo%projlat,            &
      outgeo%projlat2,           &

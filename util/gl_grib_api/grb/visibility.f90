@@ -139,6 +139,7 @@ SUBROUTINE visibility(gridtype,nlon,nlat,west,south,projlon,projlat,projlat2,pol
  USE glkind, ONLY: jpim,jprb
  USE konstants, ONLY : rair
  USE namelist_control, ONLY : rmisval
+ USE rotations, ONLY: regrot, reglambert2
 
  IMPLICIT NONE
 
@@ -210,7 +211,7 @@ SUBROUTINE visibility(gridtype,nlon,nlat,west,south,projlon,projlat,projlat2,pol
        ENDDO
     CASE('lambert')
 
-       CALL reglambert2(west,south,x0,y0,1,1,projlon,projlat,projlat2,1)
+       CALL reglambert2(west,south,x0,y0,projlon,projlat,projlat2,1)
        DO jy = 1,nlat
          DO jx = 1,nlon
            rat(jx,jy) = y0 + (jy-1)*dlat
