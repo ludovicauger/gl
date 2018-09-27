@@ -19,7 +19,7 @@ SUBROUTINE CLIM(mm,hh,typ,climt)
      bb = (1._jprb + SIN((hh+24._jprb/4._jprb-6._jprb)*3.14_jprb*2._jprb/24._jprb))*0.2_jprb ! max i tid 6z
 
      climt = aa + bb + 0.1_jprb
-     climt = MAX(0.,climt)
+     climt = MAX(0.0_jprb,climt)
         
   ELSE
 

@@ -67,7 +67,7 @@ SUBROUTINE probfz(par_ind,nreadkey,readkey,geo,allfld)
  ihh = MOD(ihh,24)
  imm = MOD(key%date/100,100)
 
- climfact = SQRT(24._jprb/MAX(24._jprb,FLOAT(key%endstep)))
+ climfact = SQRT(24._jprb/MAX(24._jprb,REAL(key%endstep,jprb)))
 
  CALL clim(imm,ihh,1,climt)
 
