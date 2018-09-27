@@ -1529,7 +1529,8 @@ PROGRAM xtool
  CALL clear_spectral
 #endif
 
-END PROGRAM xtool
+CONTAINS
+
 SUBROUTINE xtool_help
 
  IMPLICIT NONE
@@ -1597,3 +1598,5 @@ SUBROUTINE xtool_help
        STOP
 
 END SUBROUTINE xtool_help
+
+END PROGRAM xtool
