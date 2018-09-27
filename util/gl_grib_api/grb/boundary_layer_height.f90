@@ -114,7 +114,7 @@ SUBROUTINE boundary_layer_height(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  RETURN
 
-END SUBROUTINE boundary_layer_height
+CONTAINS
 
 SUBROUTINE THICKPBL(P1,T1,P2,T2,PB,DZ)
 
@@ -128,3 +128,5 @@ SUBROUTINE THICKPBL(P1,T1,P2,T2,PB,DZ)
   DZ = - DZ*29.259939_JPRB
 
 END SUBROUTINE THICKPBL
+
+END SUBROUTINE boundary_layer_height

@@ -29,7 +29,7 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
  REAL(KIND=jprb), ALLOCATABLE :: poly(:,:)
 
  LOGICAL :: mask(geo%nlon,geo%nlat)
- LOGICAL,external :: insidep
+! LOGICAL,external :: insidep
  TYPE(grib_api_key)  :: key
 
  CHARACTER(LEN=20),DIMENSION(2) :: lakes
@@ -108,7 +108,7 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
   ENDDO
  ENDDO
 
-END SUBROUTINE modify_sea2lake
+CONTAINS
 ! -----------------------------------------------
 ! -----------------------------------------------
 ! -----------------------------------------------
@@ -147,4 +147,4 @@ END SUBROUTINE modify_sea2lake
 
       End Function Insidep
 
-
+END SUBROUTINE modify_sea2lake

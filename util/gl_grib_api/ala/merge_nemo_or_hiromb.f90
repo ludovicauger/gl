@@ -49,7 +49,7 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
  TYPE (grib_api_key)  :: in2key(3)
  TYPE (geometry)      :: in2geo
 
- LOGICAL,external :: inside
+! LOGICAL,external :: inside
 
 
  ! ----------------------------------------------------------------
@@ -347,7 +347,7 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
 
  RETURN
 
-END SUBROUTINE merge_nemo_or_hiromb
+CONTAINS
 ! -----------------------------------------------
 ! -----------------------------------------------
 ! -----------------------------------------------
@@ -386,3 +386,4 @@ END SUBROUTINE merge_nemo_or_hiromb
 
       End Function Inside
 
+END SUBROUTINE merge_nemo_or_hiromb

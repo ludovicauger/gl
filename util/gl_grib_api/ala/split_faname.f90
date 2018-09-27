@@ -14,7 +14,7 @@ SUBROUTINE split_faname(full_name,t)
 
   ! Local
   LOGICAL :: slev
-  LOGICAL,external :: is_numeric
+! LOGICAL,external :: is_numeric
 
   !----------------------------------------------
 
@@ -52,9 +52,9 @@ SUBROUTINE split_faname(full_name,t)
 
   RETURN
 
-END SUBROUTINE split_faname
+CONTAINS
 
-FUNCTION is_numeric(string)
+ FUNCTION is_numeric(string)
   IMPLICIT NONE
   CHARACTER(len=*), INTENT(IN) :: string
   LOGICAL :: is_numeric
@@ -62,4 +62,6 @@ FUNCTION is_numeric(string)
   INTEGER :: e
   READ(string,*,IOSTAT=e) x
   is_numeric = e == 0
-END FUNCTION is_numeric
+ END FUNCTION is_numeric
+
+END SUBROUTINE split_faname

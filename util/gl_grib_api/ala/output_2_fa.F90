@@ -38,7 +38,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
 
  LOGICAL :: lmusc = .FALSE.
- LOGICAL,external :: fix_biper
+! LOGICAL,external :: fix_biper
  ! This kind should be the same as in the lfi libraries
  CHARACTER(LEN=40) :: prefix = ' ',txt
  CHARACTER(LEN=15) :: cdum
@@ -384,7 +384,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  RETURN
 
-END SUBROUTINE output_2_fa
+CONTAINS
 !-------------------------------------------
 LOGICAL FUNCTION fix_biper(faname)
 
@@ -438,3 +438,5 @@ LOGICAL FUNCTION fix_biper(faname)
   fix_biper = ANY(fix_list == faname )
 
 END FUNCTION fix_biper
+
+END SUBROUTINE output_2_fa
