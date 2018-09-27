@@ -897,7 +897,8 @@ PROGRAM jbconv
       deallocate(bfact_out)
 !
       stop
-      END PROGRAM
+
+CONTAINS
 
       subroutine bfact_conv(nsmax_in,nmsmax_in,ispec2_in,lxy_in,bfact_in,&
          &      nsmax_out,nmsmax_out,ispec2_out,lxy_out,bfact_out,&
@@ -1103,3 +1104,5 @@ PROGRAM jbconv
       ENDIF
       RETURN
       END SUBROUTINE JBELLIPS
+
+END PROGRAM
