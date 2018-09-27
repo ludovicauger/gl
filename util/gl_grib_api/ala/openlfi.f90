@@ -7,13 +7,12 @@ SUBROUTINE openlfi(fid)
  ! Ulf Andrae, SMHI, 2005,2013
  !
 
- USE glkind, ONLY: jpim,jprb,jprd
- USE typez, ONLY : grib_api_key,geometry
+ USE glkind,           ONLY : jpim,jprb,jprd
+ USE typez,            ONLY : grib_api_key,geometry
  USE lfi_header
- USE grib_api_list, ONLY : glist,lgribinfo,lgribprint,&
-                           lmakemean
+ USE grib_api_list,    ONLY : glist,lgribinfo,lgribprint,lmakemean
  USE fa_and_grib
- USE cadre, ONLY : lfi_version, set_lfi_xundef,xundef
+ USE cadre,            ONLY : lfi_version, set_lfi_xundef,xundef
  USE namelist_control, ONLY : outkey, &
                               printlev,nobits_default
 

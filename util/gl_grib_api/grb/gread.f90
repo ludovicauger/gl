@@ -11,12 +11,12 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
  ! Ulf Andrae, SMHI, 2011
  ! 
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez
- USE konstants, ONLY : eps
- USE grib_api
+ USE konstants,        ONLY : eps
  USE grib_api_list
  USE namelist_control, ONLY : printlev,rmisval
+ USE grib_api
 
  IMPLICIT NONE
 

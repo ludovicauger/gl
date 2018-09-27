@@ -20,7 +20,7 @@ MODULE interpol
  ! Ulf Andrae, 2005-2008, SMHI
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez
 
  IMPLICIT NONE

@@ -16,13 +16,13 @@ PROGRAM domain_prop
  ! Ulf Andrae, SMHI, 2009
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez
  USE fa_and_grib
  USE grib_api_list
  USE namelist_control
  USE interpol
- USE konstants, ONLY : gravit,refpres,rho,radi
+ USE konstants,        ONLY : gravit,refpres,rho,radi
 #ifdef ALADIN
  USE cadre
 #endif

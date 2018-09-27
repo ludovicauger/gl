@@ -6,9 +6,10 @@ SUBROUTINE aclose(fid,file_format,oper,ierr)
  ! Ulf Andrae, SMHI 2006
  !
 
- USE glkind, ONLY: jpim
+ USE glkind,           ONLY : jpim
+ USE grib_api_list,    ONLY : glist,clear_grib_api_head
  USE grib_api
- USE grib_api_list, ONLY : glist,clear_grib_api_head
+
  IMPLICIT NONE
 
  INTEGER(KIND=jpim), INTENT(INOUT) :: fid,ierr

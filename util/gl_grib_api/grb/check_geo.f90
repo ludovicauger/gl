@@ -6,8 +6,8 @@
     ! Ulf Andrae, SMHI 2011
     !
 
-    USE glkind, ONLY : jprb
-    USE typez, ONLY : geometry
+    USE glkind,           ONLY : jprb
+    USE typez,            ONLY : geometry
 
     IMPLICIT NONE
 

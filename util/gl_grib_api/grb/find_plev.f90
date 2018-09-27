@@ -8,8 +8,8 @@ SUBROUTINE find_plev(gid)
  ! Ulf Andrae, SMHI, 2015
  !
 
- USE glkind, ONLY : jpim
- USE grib_api_list, ONLY : glist
+ USE glkind,           ONLY : jpim
+ USE grib_api_list,    ONLY : glist
  USE namelist_control, ONLY : plev,nplev
 
  IMPLICIT NONE

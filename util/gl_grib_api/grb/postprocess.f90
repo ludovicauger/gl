@@ -8,10 +8,10 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  ! Ulf Andrae, SMHI, Jan 2012
  !
 
+ USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY: grib_api_key,geometry
  USE konstants,        ONLY: radi,gconv,clear_helpers, &
                              lprep_helpers
- USE glkind,           ONLY: jpim,jprb
  USE grib_api_list,    ONLY: glist,soft_check_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
                              printlev,iforce,cape_version

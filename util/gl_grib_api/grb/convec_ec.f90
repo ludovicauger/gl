@@ -7,7 +7,7 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
  ! ECMWF method, June 10 2016
  !
 
- USE glkind,           ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key
  USE konstants,        ONLY : RD, RETV, RATM, RKAPPA, ps

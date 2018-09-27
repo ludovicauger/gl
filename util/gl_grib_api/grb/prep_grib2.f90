@@ -7,10 +7,10 @@ SUBROUTINE prep_grib2(gid,key,geo)
   ! Ulf Andrae, SMHI, 2013
   !
 
-  USE glkind, ONLY : jpim,jprb
-  USE grib_api
-  USE typez, ONLY : geometry,grib_api_key
+  USE glkind,           ONLY : jprb
+  USE typez,            ONLY : geometry,grib_api_key
   USE namelist_control, ONLY : ahalf,bhalf
+  USE grib_api
 
   IMPLICIT NONE
 

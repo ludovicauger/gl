@@ -6,8 +6,8 @@ MODULE grib_api_list
  ! Ulf Andrae, SMHI, 2010
  !
 
- USE glkind, ONLY: jpim,jprb
- USE typez,  ONLY: grib_api_key,grib_api_head
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : grib_api_key,grib_api_head
 
  IMPLICIT NONE
 

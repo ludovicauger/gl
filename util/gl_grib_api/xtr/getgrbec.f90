@@ -8,11 +8,11 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
                     found_any_plev,found_any_mlev)
 !
 
-      USE glkind, ONLY: jpim,jprb
+      USE glkind,           ONLY : jpim,jprb
       USE typez
-      USE grib_api
       USE grib_api_list
       USE namelist_control, ONLY : printlev
+      USE grib_api
 
       IMPLICIT NONE
 !

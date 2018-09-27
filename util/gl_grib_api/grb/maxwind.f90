@@ -6,7 +6,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
  !
  ! Esbjörn Olsson SMHI, jan 2016
 
- USE glkind,           ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key
  USE konstants,        ONLY : rair,gravit,tlapse,refpres, &

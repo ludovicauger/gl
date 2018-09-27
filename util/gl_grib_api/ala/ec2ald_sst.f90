@@ -10,16 +10,16 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
- USE typez,     ONLY : geometry,grib_api_key
- USE grib_api
- USE grib_api_list,  ONLY : glist,lgribprint,lgribinfo
- USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
-                       int_print,missing_data
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key
+ USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo
+ USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &
+                              int_print,missing_data
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               printlev,outkey,rmisval,                  &
                               npts_coast_ex,use_saved_cadre
- USE konstants, ONLY : eps 
+ USE konstants,        ONLY : eps
+ USE grib_api
 
  IMPLICIT NONE
 

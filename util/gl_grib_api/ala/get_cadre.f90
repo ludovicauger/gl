@@ -1,6 +1,6 @@
 SUBROUTINE get_cadre(geo,key)
 
-  USE glkind, ONLY: jpim,jprb,jprd
+  USE glkind,           ONLY : jpim,jprb,jprd
   USE typez 
   USE cadre 
   USE konstants

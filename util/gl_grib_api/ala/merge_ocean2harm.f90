@@ -480,7 +480,8 @@ SUBROUTINE MERGE_ROMS(mergefile,nreadkey,intpgeo,outgeo,allfld,seamap,ksst,kice)
   SUBROUTINE READ_ROMS_PROJ(ncid,varname,ROMSgeo)
     USE glkind,           ONLY : jpim,jprb
     USE typez,            ONLY : geometry
-    USE netcdf,           ONLY : nf90_inquire_variable,nf90_inq_varid,nf90_inq_attname,nf90_get_att,nf90_get_var
+    USE netcdf,           ONLY : nf90_inquire_variable,nf90_inq_varid, &
+                                 nf90_inq_attname,nf90_get_att,nf90_get_var
     IMPLICIT NONE
     INTEGER(KIND=jpim), INTENT(IN)                 :: ncid
     CHARACTER(LEN=*),   INTENT(IN)                 :: varname

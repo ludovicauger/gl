@@ -9,8 +9,8 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE glkind, ONLY: jpim,jprb
- USE typez, ONLY : grib_api_key,geometry
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : grib_api_key,geometry
  USE namelist_control, ONLY : mlevkey,printlev,nplev,plev,lpert
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
  USE konstants,        ONLY : refpres

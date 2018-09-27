@@ -14,10 +14,10 @@ MODULE rotations
 
  ! Load modules
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez
  USE konstants
- USE namelist_control, ONLY: rmisval
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 

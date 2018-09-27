@@ -10,9 +10,7 @@ SUBROUTINE output_2_surfex_forcing( nreadkey,      &
  ! Modules
 
  USE glkind,           ONLY : jpim,jprb
- USE namelist_control, ONLY : readkey,printlev,   &
-                              pppkey,&
-                              outgeo
+ USE namelist_control, ONLY : readkey,printlev,pppkey,outgeo
  USE grib_api_list,    ONLY : glist,nhead
  USE surfex_forcing 
 

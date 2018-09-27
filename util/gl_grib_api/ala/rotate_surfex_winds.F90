@@ -7,9 +7,9 @@ SUBROUTINE rotate_surfex_winds(nkey,npkey,geo,key,fld)
  ! components.
  !
 
- USE glkind, ONLY : jpim,jprb
- USE typez, ONLY : geometry,grib_api_key
- USE rotations, ONLY : rotate_winds,clear_rotation
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key
+ USE rotations,        ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : maxkey,printlev
 
  IMPLICIT NONE

@@ -2,9 +2,9 @@ SUBROUTINE TWET(P,T,Q,EPS,TIW)
 
 ! Routine to calculate wet bulb temperature
 ! Esbjörn Olsson SMHI 2013
-  
-  USE glkind, ONLY: jprb
-  USE konstants, ONLY : levap, cp
+
+  USE glkind,           ONLY : jprb
+  USE konstants,        ONLY : levap, cp
 
   IMPLICIT NONE
 

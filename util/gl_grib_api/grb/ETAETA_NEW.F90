@@ -7,8 +7,8 @@
      &                  PSPREL,FI500,LPRINT,IPRINT,JPRINT,LUNPRN,       &
      &                  INTPM)
 !
-      USE glkind,    ONLY : jpim,jprb
-      USE konstants, ONLY : gravit,rair,cpair,epsilo
+      USE glkind,           ONLY : jpim,jprb
+      USE konstants,        ONLY : gravit,rair,cpair,epsilo
       USE INTEGRATION
 
       IMPLICIT NONE

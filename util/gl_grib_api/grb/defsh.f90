@@ -2,7 +2,7 @@ SUBROUTINE defsh(u,v,geo,sh)
 
 ! Calculates deformation due to shear
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind,           ONLY : jpim,jprb
   USE typez,            ONLY : geometry
 
   IMPLICIT NONE

@@ -11,7 +11,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  !                          to 'unknown' and pid to corresponding RACMO fields
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez
  USE namelist_control, ONLY : readkey,mlevkey,         &
                               atmkey,max_atmkey,       &
@@ -24,8 +24,8 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
                               ldemand_all_levels,      &
                               outkey,nplev
 
- USE grib_api_list, ONLY : glist,soft_check_key
- USE fa_and_grib, ONLY : find_grb
+ USE grib_api_list,    ONLY : glist,soft_check_key
+ USE fa_and_grib,      ONLY : find_grb
 
  IMPLICIT NONE
 

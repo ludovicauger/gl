@@ -7,9 +7,9 @@ SUBROUTINE pre_pseudo_sat(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! Karl-Ivar Ivarsson, SMHI, 2007 add surface temperature
  ! Lisa Bengtsson, SMHI dec 2007 add snow 
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,         ONLY : glist,soft_check_key
+ USE grib_api_list,    ONLY : glist,soft_check_key
 
  IMPLICIT NONE
 

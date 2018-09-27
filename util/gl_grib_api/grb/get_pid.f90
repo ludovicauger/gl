@@ -5,9 +5,9 @@ SUBROUTINE get_pid(maxkey,nrkey,npkey,key,geo)
  ! Ulf Andrae, SMHI, 2013
  !
 
- USE grib_api
+ USE glkind,           ONLY : jpim
  USE typez
- USE glkind, ONLY : jpim
+ USE grib_api
 
  IMPLICIT NONE 
 

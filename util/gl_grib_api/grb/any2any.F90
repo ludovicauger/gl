@@ -15,7 +15,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,    ONLY : jpim,jprb
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
  USE spectral,  ONLY : clear_spectral

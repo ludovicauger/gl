@@ -4,7 +4,7 @@ MODULE uv_buffer
  ! Store u/v components for future rotation
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez
 
  IMPLICIT NONE

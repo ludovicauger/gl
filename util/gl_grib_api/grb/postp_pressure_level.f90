@@ -7,7 +7,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  ! Ulf Andrae, SMHI, 2007, 2017
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key
  USE konstants,        ONLY : gravit

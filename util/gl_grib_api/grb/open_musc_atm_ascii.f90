@@ -1,13 +1,13 @@
 SUBROUTINE open_musc_atm_ascii (fid,fname)
 
- USE glkind, ONLY: jpim
- USE typez, ONLY : grib_api_head, geometry,init_geo
- USE grib_api
+ USE glkind,           ONLY : jpim
+ USE typez,            ONLY : grib_api_head, geometry,init_geo
  USE grib_api_list
- USE fa_and_grib, ONLY : fill_grib_info
+ USE fa_and_grib,      ONLY : fill_grib_info
  USE namelist_control, ONLY : imisval,rmisval,nobits_default, &
                               maxkey,time_unit
  USE lfi_header               
+ USE grib_api
 
  !
  ! Open file and fill table of content

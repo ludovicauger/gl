@@ -17,12 +17,12 @@ SUBROUTINE fread(fid,nlon,nlat,inkey,fld)
  ! Ulf Andrae, SMHI, 2005-2013
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE cadre
  USE typez
  USE konstants
  USE spectral
- USE grib_api_list, ONLY : glist,lmakemean
+ USE grib_api_list,    ONLY : glist,lmakemean
  USE fa_and_grib
  USE namelist_control, ONLY : printlev,rmisval
 

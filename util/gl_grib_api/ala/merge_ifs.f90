@@ -8,14 +8,14 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
 
  ! Modules
 
- USE glkind,         ONLY : jpim,jprb
- USE typez,          ONLY : geometry,grib_api_key
- USE grib_api,       ONLY : grib_close_file,grib_new_from_index,grib_get
- USE grib_api_list,  ONLY : glist,lgribprint,lgribinfo,soft_check_key
- USE interpol,       ONLY : setup_interpol,setup_weights,interpolate,        &
-                            int_print,missing_data
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key
+ USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo,soft_check_key
+ USE interpol,         ONLY : setup_interpol,setup_weights,interpolate,  &
+                              int_print,missing_data
  USE namelist_control, ONLY : order,printlev,rmisval,adjust_sst_under_ice
- USE konstants, ONLY : eps
+ USE konstants,        ONLY : eps
+ USE grib_api,         ONLY : grib_close_file,grib_new_from_index,grib_get
 
  IMPLICIT NONE
 

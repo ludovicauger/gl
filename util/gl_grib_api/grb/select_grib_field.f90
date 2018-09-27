@@ -6,11 +6,11 @@ SUBROUTINE select_grib_field(gid,i)
  ! Ulf Andrae, SMHI, 2011-2017
  ! 
 
- USE glkind, ONLY : jpim
- USE typez, ONLY : grib_api_key
- USE grib_api, ONLY : grib_index_select
- USE grib_api_list, ONLY : glist,pertnum_in_index
+ USE glkind,           ONLY : jpim
+ USE typez,            ONLY : grib_api_key
+ USE grib_api_list,    ONLY : glist,pertnum_in_index
  USE namelist_control, ONLY : lignore_shortname
+ USE grib_api, ONLY : grib_index_select
 
  IMPLICIT NONE
 

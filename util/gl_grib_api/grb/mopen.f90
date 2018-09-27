@@ -1,7 +1,7 @@
 SUBROUTINE mopen(fid)
 
- USE glkind,        ONLY : jpim
- USE grib_api_list, ONLY : glist,memid
+ USE glkind,           ONLY : jpim
+ USE grib_api_list,    ONLY : glist,memid
  USE namelist_control, ONLY : fstart
                
  !

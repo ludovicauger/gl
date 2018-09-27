@@ -13,11 +13,11 @@ SUBROUTINE output_2_grib2(inkey,     &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,outgeo,readkey,printlev, &
                               packingtype
  USE grib_api_list,    ONLY : lmakemean
+ USE grib_api
 
  IMPLICIT NONE
 

@@ -18,10 +18,10 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
   ! Ulf Andrae, SMHI, 2007-2016
   !
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind,           ONLY : jpim,jprb
   USE typez
+  USE grib_api_list,    ONLY : glist,soft_check_key
   USE grib_api
-  USE grib_api_list, ONLY : glist,soft_check_key
 
   IMPLICIT NONE
 

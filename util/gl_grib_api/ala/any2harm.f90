@@ -9,24 +9,23 @@ SUBROUTINE any2harm(infile,outfile)
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
- USE typez,     ONLY : geometry,grib_api_key,levels
- USE grib_api_list,  ONLY : glist,lgribprint,lgribinfo,                 &
-                            clear_grib_api_head,                        &
-                            soft_check_key_name,                        &
-                            soft_check_key
-                       
- USE grib_api
- USE spectral , ONLY : truncx,do_spectral
- USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key,levels
+ USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo,               &
+                              clear_grib_api_head,                      &
+                              soft_check_key_name,                      &
+                              soft_check_key
+ USE spectral,         ONLY : truncx,do_spectral
+ USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &
                        int_print,clear_interpol,demand_inside
- USE rotations, ONLY : rotate_winds,clear_rotation
+ USE rotations,        ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
                               max_atmkey,atmkey,mlevkey,outkey,         &
                               maxkey,                                   &
                               lswiconv,lskip_surface,ldemand_inside,    &
                               input_source,lpert,nplev,plev,lfind_plev
+ USE grib_api
 
  IMPLICIT NONE
 

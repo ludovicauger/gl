@@ -16,7 +16,7 @@ SUBROUTINE shpcom(nhor,nlev,          &
  !
 
  USE glkind
- USE konstants, ONLY : gravit,rair,tlapse
+ USE konstants,        ONLY : gravit,rair,tlapse
 
  IMPLICIT NONE
 

@@ -2,7 +2,7 @@ SUBROUTINE defst(u,v,geo,st)
 
   !     Calculates deformation due to stretching
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind,           ONLY : jpim,jprb
   USE typez,            ONLY : geometry
 
   IMPLICIT NONE

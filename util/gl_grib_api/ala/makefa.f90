@@ -7,7 +7,7 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez
  USE cadre
  USE grib_api_list

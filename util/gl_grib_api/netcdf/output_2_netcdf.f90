@@ -10,16 +10,16 @@ SUBROUTINE output_2_netcdf(inkey,         &
  !
 
  ! Modules
- USE glkind, ONLY: jpim,jprb
- USE typez,               ONLY  : geometry,grib_api_key,nctrans
- USE namelist_control,    ONLY  : readkey,outgeo,printlev,   &
-                                 rmisval,imisval,out_int,   &
-                                 start_date,end_date,       &
-                                 luse_full_name
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key,nctrans
+ USE namelist_control, ONLY : readkey,outgeo,printlev,   &
+                              rmisval,imisval,out_int,   &
+                              start_date,end_date,       &
+                              luse_full_name
  !USE grib_api_list,       I#ONLY  : print_gribkey
- USE interpol,            ONLY  : lat,lon,setup_interpol,clear_interpol
- USE netcdf
+ USE interpol,         ONLY : lat,lon,setup_interpol,clear_interpol
  USE fa_and_grib
+ USE netcdf
 
  IMPLICIT NONE
 

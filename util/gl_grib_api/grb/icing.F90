@@ -10,7 +10,7 @@ SUBROUTINE icing(gid,par_ind,nreadkey,readkey,geo,allfld)
  !
  ! Sander Tijm, KNMI, April 2012
 
- USE glkind,           ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : glist,soft_check_key
  USE namelist_control, ONLY : rmisval

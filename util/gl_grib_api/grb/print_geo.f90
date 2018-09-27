@@ -1,7 +1,7 @@
 SUBROUTINE print_geo(geo)
 
     USE glkind
-    USE typez, ONLY : geometry
+    USE typez,            ONLY : geometry
 
     IMPLICIT NONE 
 

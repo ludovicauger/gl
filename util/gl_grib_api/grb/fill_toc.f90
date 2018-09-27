@@ -6,11 +6,11 @@
   ! Ulf Andrae, SMHI, 2010
   !
 
-  USE glkind, ONLY : jpim,jprb
-  USE grib_api
-  USE grib_api_list, ONLY : glist,grib_api_key,pertnum_in_index, &
+  USE glkind,           ONLY : jpim,jprb
+  USE grib_api_list,    ONLY : glist,grib_api_key,pertnum_in_index, &
                             glist_maxkey,lmakemean,lgribinfo
   USE namelist_control, ONLY : nobits_default,lignore_shortname
+  USE grib_api
 
   IMPLICIT NONE
 

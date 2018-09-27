@@ -9,13 +9,13 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  
  ! Modules
 
- USE glkind, ONLY: jprb
+ USE glkind,           ONLY : jprb
  USE typez
  USE namelist_control, ONLY : istart,istop,jstart,jstop,   &
                               lphys_area,input_format,     &
                               linterp_field,printlev,      &
                               ahalf,bhalf
- USE grib_api_list, ONLY : glist
+ USE grib_api_list,    ONLY : glist
 
  IMPLICIT NONE
 

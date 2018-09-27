@@ -8,8 +8,8 @@ SUBROUTINE fill_vlev(gid)
  !
 
  USE glkind
- USE grib_api
  USE grib_api_list
+ USE grib_api
 
  IMPLICIT NONE
 

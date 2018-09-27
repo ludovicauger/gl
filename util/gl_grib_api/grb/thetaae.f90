@@ -1,7 +1,7 @@
 SUBROUTINE THETAAE(t,td,p,tae)
 
   USE glkind
-  USE konstants, ONLY : gravit, rair, cp, epsilo
+  USE konstants,        ONLY : gravit, rair, cp, epsilo
 
   IMPLICIT none
 

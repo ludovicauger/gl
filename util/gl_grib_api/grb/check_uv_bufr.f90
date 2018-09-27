@@ -8,11 +8,11 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
  ! Ulf Andrae, SMHI 2008
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez 
  USE uv_buffer 
  USE rotations
- USE namelist_control, ONLY: rmisval
+ USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 

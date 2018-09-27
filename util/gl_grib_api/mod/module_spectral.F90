@@ -11,9 +11,9 @@ MODULE spectral
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE glkind, ONLY: jpim,jprb
- USE typez,     ONLY : geometry
- USE yomgstats, ONLY : lbarrier_stats
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry
+ USE yomgstats,        ONLY : lbarrier_stats
 
 
  IMPLICIT NONE

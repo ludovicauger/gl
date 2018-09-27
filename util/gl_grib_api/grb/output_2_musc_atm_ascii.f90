@@ -11,7 +11,7 @@ SUBROUTINE output_2_musc_atm_ascii( &
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key,trans
  USE namelist_control, ONLY : readkey,outgeo,printlev,gplat,gplon
  USE grib_api_list,    ONLY : glist

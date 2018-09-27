@@ -8,7 +8,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE namelist_control, ONLY : outgeo,readkey,gplat,gplon,order
  USE interpol,         ONLY : ii_0,jj_0
 

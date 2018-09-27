@@ -2,7 +2,7 @@ SUBROUTINE conv(u,v,geo,co)
 
 !     Calculates convergence
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind,           ONLY : jpim,jprb
   USE typez,            ONLY : geometry
 
   IMPLICIT NONE

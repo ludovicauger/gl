@@ -8,7 +8,7 @@ SUBROUTINE column_integral(gid,par_ind,nreadkey,readkey,geo,allfld)
  !
  ! Sander Tijm, KNMI, March 2012
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : glist,soft_check_key
  USE konstants,        ONLY : gravit

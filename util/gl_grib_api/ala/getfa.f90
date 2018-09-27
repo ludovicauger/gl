@@ -20,14 +20,14 @@
 !     To make sure this works the GRIB parameters has to be used
 !
 
-      USE glkind, ONLY: jpim,jprb
-      USE typez, ONLY : grib_api_key, geometry, trans
-      USE grib_api_list, ONLY : glist, soft_check_key, soft_check_key_name
+      USE glkind,           ONLY : jpim,jprb
+      USE typez,            ONLY : grib_api_key, geometry, trans
+      USE grib_api_list,    ONLY : glist, soft_check_key, soft_check_key_name
       USE spectral
-      USE namelist_control, ONLY: input_format,rmisval
+      USE namelist_control, ONLY : input_format,rmisval
       USE fa_and_grib,      ONLY : fill_grib_info
+      USE konstants,        ONLY : zz,pfull,lprep_helpers,clear_helpers
       USE grib_api
-      USE konstants, ONLY : zz,pfull,lprep_helpers,clear_helpers
 
       IMPLICIT NONE
 !

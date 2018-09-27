@@ -6,8 +6,8 @@ SUBROUTINE wrap_field(geo1,geo2,n,m,fld)
  ! Ulf Andrae, SMHI, 2014
  !
 
- USE typez, ONLY : geometry
- USE glkind, ONLY : jprb
+ USE glkind,           ONLY : jprb
+ USE typez,            ONLY : geometry
 
  IMPLICIT NONE
 

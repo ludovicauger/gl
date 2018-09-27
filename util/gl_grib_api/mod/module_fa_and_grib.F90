@@ -6,11 +6,11 @@ MODULE fa_and_grib
  ! Ulf Andrae, SMHI, over many years
  !
 
- USE glkind, ONLY: jpim,jprb
- USE grib_api
- USE typez, ONLY : trans,grib_api_key,clen,full_name_len, &
-                   nctrans,geometry,init_geo
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : trans,grib_api_key,clen,full_name_len, &
+                              nctrans,geometry,init_geo
  USE namelist_control, ONLY : user_trans,maxekey,lignore_shortname
+ USE grib_api
 
  IMPLICIT NONE
 

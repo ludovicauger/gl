@@ -9,10 +9,10 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  ! Jisk Attema, KNMI, 2012 Add RACMO as possible host model
  !
 
- USE glkind, ONLY: jpim
+ USE glkind,           ONLY : jpim
  USE typez
  USE namelist_control
- USE grib_api_list, ONLY : glist,nhead,soft_check_key
+ USE grib_api_list,    ONLY : glist,nhead,soft_check_key
 
  IMPLICIT NONE
 

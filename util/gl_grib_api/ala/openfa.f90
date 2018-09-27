@@ -4,7 +4,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
  ! Ulf Andrae, SMHI, 2006-2017
  !
 
- USE glkind, ONLY: jpim
+ USE glkind,           ONLY : jpim
  USE typez
  USE cadre
  USE namelist_control, ONLY : printlev,use_saved_cadre

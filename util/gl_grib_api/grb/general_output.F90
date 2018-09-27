@@ -10,7 +10,6 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api
 #ifdef ALADIN
  USE cadre,            ONLY : issurfex
 #endif
@@ -18,6 +17,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
                               outkey,packingtype
  USE output_control
  USE grib_api_list,    ONLY : lmakemean
+ USE grib_api
 
  IMPLICIT NONE
 

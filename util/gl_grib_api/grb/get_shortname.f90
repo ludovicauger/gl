@@ -5,9 +5,9 @@ SUBROUTINE get_shortname(gid,key)
  ! Ulf Andrae, SMHI, 2013
  !
 
- USE glkind, ONLY : jpim
- USE grib_api
+ USE glkind,           ONLY : jpim
  USE typez
+ USE grib_api
 
  IMPLICIT NONE 
 

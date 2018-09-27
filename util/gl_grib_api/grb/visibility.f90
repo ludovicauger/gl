@@ -4,9 +4,9 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! Extract data for visibility calculations
  !
 
- USE glkind, ONLY: jpim,jprb
- USE typez,         ONLY : geometry,grib_api_key
- USE grib_api_list, ONLY : glist,soft_check_key
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key
+ USE grib_api_list,    ONLY : glist,soft_check_key
 
  IMPLICIT NONE
 

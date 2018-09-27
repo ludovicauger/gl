@@ -15,17 +15,17 @@ PROGRAM gl
  ! Ulf Andrae, 2004-2017, SMHI
  !
 
- USE glkind, ONLY: jpim
+ USE glkind,           ONLY : jpim
  USE typez
- USE grib_api
  USE grib_api_list
  USE namelist_control
  USE konstants
- USE fa_and_grib, ONLY : print_trans_tab,print_param_list
+ USE fa_and_grib,      ONLY : print_trans_tab,print_param_list
 #ifdef ALADIN
- USE cadre,       ONLY : clear_cadre,lfainfo,clear_falfi
- USE spectral,    ONLY : clear_spectral
+ USE cadre,            ONLY : clear_cadre,lfainfo,clear_falfi
+ USE spectral,         ONLY : clear_spectral
 #endif
+ USE grib_api
 
  IMPLICIT NONE
 

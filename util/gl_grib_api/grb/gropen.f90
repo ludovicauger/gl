@@ -1,10 +1,9 @@
 SUBROUTINE gropen(handle,gribfile)
 
- USE glkind, ONLY: jpim,jprb
- USE grib_api
+ USE glkind,           ONLY : jpim,jprb
  USE grib_api_list
  USE namelist_control, ONLY : qgropen
-               
+ USE grib_api
  !
  ! Open gribfile using grib_api and fill table of content
  ! 

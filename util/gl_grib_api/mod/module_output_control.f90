@@ -36,7 +36,7 @@ MODULE output_control
  SUBROUTINE setup_output(ofile,ifile,otype,oid, &
                          ogeo)
 
-  USE grib_api 
+  USE grib_api
 
   IMPLICIT NONE
 

@@ -1,6 +1,6 @@
 MODULE namelist_control
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez
 
  IMPLICIT NONE

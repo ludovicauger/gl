@@ -11,7 +11,7 @@
   ! Ulf Andrae, SMHI, 2007
   !
 
-  USE glkind, ONLY: jpim
+  USE glkind,           ONLY : jpim
   USE fa_and_grib
 
   IMPLICIT NONE

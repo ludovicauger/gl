@@ -10,15 +10,16 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
 
  ! Modules
 
- USE glkind,         ONLY : jpim,jprb
- USE typez,          ONLY : geometry,grib_api_key
- USE grib_api,       ONLY : grib_close_file
- USE grib_api_list,  ONLY : glist,lgribprint,lgribinfo,soft_check_key
- USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
-                       clear_interpol,missing_data,lat,lon,demand_inside
- USE namelist_control, ONLY : readkey,order,climate_file,        &
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry,grib_api_key
+ USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo,soft_check_key
+ USE interpol,         ONLY : lat,lon,demand_inside,missing_data, &
+                              clear_interpol,interpolate,setup_interpol, &
+                              setup_weights
+ USE namelist_control, ONLY : readkey,order,climate_file, &
                               printlev,outkey,rmisval
- USE konstants, ONLY : tzero 
+ USE konstants,        ONLY : tzero
+ USE grib_api,         ONLY : grib_close_file
 
  IMPLICIT NONE
 

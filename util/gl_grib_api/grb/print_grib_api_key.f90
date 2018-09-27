@@ -6,9 +6,9 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ! Ulf Andrae, SMHI, 2010
  !
 
- USE typez, ONLY : geometry,grib_api_key
+ USE typez,            ONLY : geometry,grib_api_key
  USE mars
- USE grib_api_list, ONLY : lmakemean
+ USE grib_api_list,    ONLY : lmakemean
  USE namelist_control, ONLY : lignore_shortname
 
  IMPLICIT NONE

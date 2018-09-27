@@ -4,7 +4,7 @@ SUBROUTINE get_stagger(gid)
  ! information from the U/V fields
  !
 
- USE glkind, ONLY : jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE grib_api_list
 
  IMPLICIT NONE

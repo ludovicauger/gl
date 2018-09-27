@@ -6,16 +6,17 @@ SUBROUTINE fl(fid)
  ! Ulf Andrae, SMHI, 2005-2018
  !
 
- USE glkind, ONLY : jpim,jpib,jprb
- USE cadre,  ONLY : xundef,set_lfi_xundef,issurfex
+ USE glkind,           ONLY : jpim,jpib,jprb
+ USE cadre,            ONLY : xundef,set_lfi_xundef,issurfex
  USE typez
- USE grib_api_list, ONLY : glist,lgribprint,lmakemean,lgribinfo
- USE spectral, ONLY : do_spectral,setup_spectral,spg,nspec,&
-                      espareord
+ USE grib_api_list,    ONLY : glist,lgribprint,lmakemean,lgribinfo
+ USE spectral,         ONLY : do_spectral,setup_spectral,spg,nspec,&
+                              espareord
  USE fa_and_grib
- USE namelist_control, ONLY : rmisval,skipsurfex,fstart,lpgdfile
- USE grib_api
+ USE namelist_control, ONLY : rmisval,skipsurfex,fstart, &
+                              lpgdfile
  USE lfi_header
+ USE grib_api
 
  IMPLICIT NONE 
 

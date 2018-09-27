@@ -8,10 +8,10 @@ SUBROUTINE aread(fid,nlon,nlat,key,fld)
 
  ! Modules
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key
  USE namelist_control, ONLY : input_format
- USE grib_api_list, ONLY : glist
+ USE grib_api_list,    ONLY : glist
 
  IMPLICIT NONE
 

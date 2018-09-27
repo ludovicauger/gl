@@ -7,10 +7,10 @@ INTEGER FUNCTION nr_pts_active(cfld,nx,ny,nreadkey,allfld,refval)
  ! Ulf Andrae, SMHI, 2011-2017
  !
 
- USE glkind, ONLY : jpim,jprb
- USE typez, ONLY : grib_api_key
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : grib_api_key
  USE namelist_control, ONLY : readkey
- USE grib_api_list, ONLY : soft_check_key_name
+ USE grib_api_list,    ONLY : soft_check_key_name
 
  IMPLICIT NONE
 

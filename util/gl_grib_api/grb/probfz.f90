@@ -6,7 +6,7 @@ SUBROUTINE probfz(par_ind,nreadkey,readkey,geo,allfld)
  ! Esbjörn Olsson SMHI 2013, based on algorithm from Karl-Ivar Ivarsson SMHI
  ! 
 
- USE glkind,        ONLY: jpim,jprb
+ USE glkind,        ONLY : jpim,jprb
  USE typez,         ONLY : geometry,grib_api_key
  USE grib_api_list, ONLY : soft_check_key
 

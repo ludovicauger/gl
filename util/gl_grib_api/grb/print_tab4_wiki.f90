@@ -1,6 +1,6 @@
 SUBROUTINE print_tab4wiki
 
-  USE typez, ONLY : grib_api_key,geometry,init_geo
+  USE typez,            ONLY : grib_api_key,geometry,init_geo
   USE fa_and_grib
 
   IMPLICIT NONE

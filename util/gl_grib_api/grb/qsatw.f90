@@ -1,7 +1,7 @@
 SUBROUTINE QSATW(P,T,QS)
   
   USE glkind
-  USE konstants, ONLY : epsilo
+  USE konstants,        ONLY : epsilo
 
   IMPLICIT NONE
 

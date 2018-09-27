@@ -13,16 +13,16 @@ PROGRAM xtool
  ! Ulf Andrae, SMHI, 2008-2017
  !
 
- USE glkind, ONLY: jpim,jprb
- USE grib_api
+ USE glkind,           ONLY : jpim,jprb
  USE namelist_control
  USE grib_api_list
  USE interpol
  USE fa_and_grib
 #ifdef ALADIN
- USE cadre,       ONLY : clear_cadre
- USE spectral,    ONLY : clear_spectral
+ USE cadre,            ONLY : clear_cadre
+ USE spectral,         ONLY : clear_spectral
 #endif
+ USE grib_api
 
  IMPLICIT NONE
 
