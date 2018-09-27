@@ -39,6 +39,22 @@ SUBROUTINE MERGE_OCEAN2HARM(outfile)
  TYPE (grib_api_key)  :: climkey
  TYPE (geometry) :: climgeo,intpgeo
 
+#ifdef USE_NETCDF
+INTERFACE merge_roms
+SUBROUTINE MERGE_ROMS(mergefile,nreadkey,intpgeo,outgeo,allfld,seamap,ksst,kice)
+ USE glkind,           ONLY : jpim,jprb
+ USE typez,            ONLY : geometry
+ IMPLICIT NONE
+ CHARACTER(LEN=*),   INTENT(IN)    :: mergefile
+ INTEGER(KIND=jpim), INTENT(IN)    :: nreadkey
+ TYPE (geometry),    INTENT(IN)    :: intpgeo,outgeo
+ REAL(KIND=jprb),    INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ LOGICAL,            INTENT(IN)    :: seamap(intpgeo%nlon,intpgeo%nlat)
+ INTEGER(KIND=jpim), INTENT(IN)    :: ksst,kice
+END SUBROUTINE MERGE_ROMS
+END INTERFACE merge_roms
+#endif
+
  ! ----------------------------------------------------------------
 
  ! Define output FA fields and position in alldfld array
