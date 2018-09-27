@@ -1,6 +1,6 @@
 SUBROUTINE open_musc_atm_ascii (fid,fname)
 
- USE glkind,           ONLY : jpim
+ USE glkind,           ONLY : jpim,jpib
  USE typez,            ONLY : grib_api_head, geometry,init_geo,lfi_conf_type
  USE grib_api_list,    ONLY : glist
  USE fa_and_grib,      ONLY : fill_grib_info
@@ -22,9 +22,9 @@ SUBROUTINE open_musc_atm_ascii (fid,fname)
  CHARACTER(LEN=*),  INTENT(IN   ) :: fname
 
  ! Local
- INTEGER(KIND=jpim) :: i,j,n,ierr,ival,nconf, &
-                       gid
- 
+ INTEGER(KIND=jpim) :: i,j,n,ierr,ival,nconf, gid
+ INTEGER(KIND=jpib) :: izz1(1)
+
  CHARACTER(LEN=02) :: cc
  CHARACTER(LEN=16) :: cid
  CHARACTER(LEN=40) :: cdesc,cname
@@ -155,7 +155,8 @@ SUBROUTINE open_musc_atm_ascii (fid,fname)
      IF ( cc /= 'ZZ' ) THEN
        IF ( .NOT. ASSOCIATED(lfih%conf) ) &
        CALL setup_lfi_header
-       CALL store_conf(cid,cc,1,0,-1)
+       izz1(1) = -1_jpib
+       CALL store_conf(cid,cc,1,0,izz1)
      ENDIF
 
    END SELECT
