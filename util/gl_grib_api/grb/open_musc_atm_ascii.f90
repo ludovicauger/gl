@@ -1,6 +1,6 @@
 SUBROUTINE open_musc_atm_ascii (fid,fname)
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim
  USE typez, ONLY : grib_api_head, geometry,init_geo
  USE grib_api
  USE grib_api_list

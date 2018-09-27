@@ -81,7 +81,7 @@
       REAL(KIND=jprb)    afull(NLEV),bfull(NLEV), &
      &        land_limit, &
      &        err_ind
-      INTEGER(KIND=jpim) fid,gid,ipar,i1,i2, &
+      INTEGER(KIND=jpim) fid,gid,ipar, &
      &                   ilev,ierr
 
       LOGICAL :: mask(nx,ny),found_lsm

@@ -13,10 +13,8 @@
 !
 !-----------------------------------------------------------------
 !
-      real(kind=jprb) xndegr
-      integer(kind=jpim) nstart,nstop
-!
-      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
+      integer(kind=jpim),parameter :: nstart=1316
+      integer(kind=jpim),parameter :: nstop=37316
 !
       real(kind=jprb) estab,destab,estab_water
 !

@@ -8,7 +8,7 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
  USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key
- USE konstants,        ONLY : gravit,rair
+ USE konstants,        ONLY : rair
  USE namelist_control, ONLY : printlev
  IMPLICIT NONE
 

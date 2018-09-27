@@ -10,7 +10,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  USE glkind, ONLY: jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key
- USE konstants,        ONLY : tzero,gravit
+ USE konstants,        ONLY : gravit
  USE namelist_control, ONLY : vint_z_order,misval,do_shp,sfis,printlev
 
  IMPLICIT NONE

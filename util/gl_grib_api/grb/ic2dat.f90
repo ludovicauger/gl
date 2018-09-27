@@ -2,7 +2,7 @@ FUNCTION ic2dat(kd)
 
   ! converts julian daynumber since 19000101 into gregorian yyyymmdd
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jpim
 
   IMPLICIT NONE
 

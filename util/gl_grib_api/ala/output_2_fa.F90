@@ -31,7 +31,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2,ilen,ilenc,i,k,l
+ INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2,ilen,i,k,l
  INTEGER(KIND=jpim) :: IREP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
  REAL(KIND=jprb) :: zmax,zmin
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
@@ -44,8 +44,6 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  TYPE(trans)   :: t
  TYPE(grib_api_key) :: key
-
- REAL(KIND=8), ALLOCATABLE :: iwork(:)
 
  INTEGER,external :: nr_pts_active
 

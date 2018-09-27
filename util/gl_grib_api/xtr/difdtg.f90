@@ -3,7 +3,7 @@ INTEGER FUNCTION difdtg(kd1,kt1,kd2,kt2)
   !     RETURNS 'DISTANCE' IN seconds
   !     FROM START date/time (yyyymmdd, hhmmss, resp.) to final
 
-  use glkind, only: jpim,jprb
+  use glkind, only: jpim
   implicit none
 
   integer :: kd1,kt1,kd2,kt2

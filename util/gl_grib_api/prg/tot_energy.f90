@@ -268,7 +268,7 @@ do ilev=1,levelsize
  endif
 enddo
 
-10 format('nlon =',i4,'   nlat =',i4,'   nlev =',i3)
+!10 format('nlon =',i4,'   nlat =',i4,'   nlev =',i3)
 20 format('First lat =',f6.2,'   Last lat =',f6.2,'   dlat =',f6.3)
 30 format('ilev         a_half             b_half')
 31 format(i3,2f18.10)

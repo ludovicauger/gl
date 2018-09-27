@@ -3,7 +3,7 @@ SUBROUTINE adddtg(kdi,kti,kfp,kd,kt)
   !     returns new date yyyymmdd and time hhmmss by adding kfp (seconds,
   !     may be negative) to old values
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jpim
 
   IMPLICIT NONE
 

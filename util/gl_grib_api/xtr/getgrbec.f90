@@ -21,8 +21,6 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
 !    0.1  INPUT AND OUTPUT PARAMETERS
 !
       INTEGER(KIND=jpim), INTENT(INOUT) ::  gid
-      INTEGER(KIND=jpim) ntyp
-      PARAMETER(ntyp=5)
       INTEGER(KIND=jpim) nlev,nx,ny,nlev_t,toplev
       REAL(KIND=jprb) fis(nx*ny),         ps(nx*ny),         &
              t(nx*ny,toplev:nlev),     q(nx*ny,toplev:nlev), &

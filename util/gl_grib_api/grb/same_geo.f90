@@ -4,7 +4,7 @@ SUBROUTINE same_geo(g1,g2,zeps,geo_diff,rot_diff)
     ! Check how geometry g1 and g2 differ
     !
 
-    USE glkind, ONLY: jpim,jprb
+    USE glkind, ONLY: jprb
     USE typez
 
     IMPLICIT NONE

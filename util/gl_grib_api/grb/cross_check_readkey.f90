@@ -8,7 +8,7 @@
   ! Ulf Andrae, SMHI, 2009
   !
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jpim
   USE grib_api_list
 
   IMPLICIT NONE

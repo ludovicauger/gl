@@ -599,7 +599,6 @@ end function
 
 subroutine convert2dto1d(nx,ny,field_in,field)
   use namelist_control, only : printlev
-  use konstants,only : gravit
 
   implicit none
   integer(KIND=jpim),INTENT(IN)                :: nx,ny

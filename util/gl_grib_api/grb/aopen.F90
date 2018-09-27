@@ -6,7 +6,7 @@ SUBROUTINE aopen(fid,filename)
  ! Ulf Andrae, SMHI 2006
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim
  USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE

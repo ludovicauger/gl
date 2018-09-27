@@ -9,7 +9,7 @@ SUBROUTINE lightning(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,    ONLY : jpim,jprb
  USE typez,     ONLY : geometry,grib_api_key
- USE konstants, ONLY : pi, radi
+ USE konstants, ONLY : radi
 
  IMPLICIT NONE
 

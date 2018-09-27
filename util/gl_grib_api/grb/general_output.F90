@@ -33,11 +33,10 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
  INTEGER, SAVE :: gid
  INTEGER(KIND=kindofsize_t) :: byte_size
  INTEGER(KIND=jpim) :: out_gribid, &
-                       tri2pdtn(0:4),tri2pdtnm(0:4),iret,pid,uotr
+                       tri2pdtn(0:4),tri2pdtnm(0:4),iret,uotr
  REAL(KIND=jprb)    :: tmp(glist(oid)%geo%nlon*glist(oid)%geo%nlat)
  TYPE(grib_api_key) :: inkey
  CHARACTER(LEN=1), ALLOCATABLE :: message(:)
- CHARACTER(LEN=35) :: levtype
 
  INTEGER(KIND=jpim) :: d,pc,pn,tosp
 

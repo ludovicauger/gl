@@ -7,7 +7,7 @@ SUBROUTINE fill_geo(gid)
  ! Ulf Andrae, SMHI, 2010
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jprb
  USE typez
  USE grib_api
  USE grib_api_list

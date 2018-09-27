@@ -652,7 +652,7 @@ SUBROUTINE MERGE_ROMS(mergefile,nreadkey,intpgeo,outgeo,allfld,seamap,ksst,kice)
   END SUBROUTINE UNWIND_PROJ4
 
   SUBROUTINE GET_ROMS_VAR_DIMENSION(ncid,varname,nx,ny,nz,nt)
-    USE glkind,           ONLY : jpim,jprb
+    USE glkind,           ONLY : jpim
     USE netcdf,           ONLY : nf90_inquire_variable,nf90_inquire_dimension,nf90_inq_varid
     IMPLICIT NONE
     INTEGER(KIND=jpim), INTENT(IN)    :: ncid

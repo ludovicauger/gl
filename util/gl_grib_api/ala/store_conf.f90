@@ -10,7 +10,6 @@ SUBROUTINE store_conf(cname,com,ilen,ii,zz)
 
  USE glkind,     ONLY : jpim,jpib
  USE lfi_header, ONLY : lfih,maxconf
- USE grib_api_list,   ONLY : lgribinfo
  USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE

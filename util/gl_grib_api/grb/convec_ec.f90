@@ -10,10 +10,7 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
  USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key
- USE konstants,        ONLY : gravit,rair, R, RMV, RMD, &
-                              & RD, RETV, RATM, RKAPPA, &
-                              ps
-
+ USE konstants,        ONLY : RD, RETV, RATM, RKAPPA, ps
  USE namelist_control, ONLY : printlev
 
  IMPLICIT NONE
@@ -256,8 +253,7 @@ FUNCTION FOEDELTA(t)
  FUNCTION FOEEWM(t)
 !     Pressure of water vapour at saturation
  USE glkind, ONLY : jprb
- USE konstants,        ONLY : gravit,rair, R, RMV, RV, RMD, &
-                              & RD, RTT=>TZERO
+ USE konstants,        ONLY : RV, RD, RTT=>TZERO
  IMPLICIT NONE
  REAL(KIND=JPRB), INTENT(IN)      :: t
  REAL(KIND=JPRB) :: FOEEWM

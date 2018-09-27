@@ -4,14 +4,13 @@ SUBROUTINE split_faname(full_name,t)
   ! Find grib parameters from a given FA-name
   !
 
-  USE glkind, ONLY : jpim,jprb
   USE typez, ONLY : trans
 
   IMPLICIT NONE
 
   ! Input
   CHARACTER(LEN=*), INTENT( IN) :: full_name
-  TYPE(trans)        , INTENT(OUT) :: t
+  TYPE(trans)     , INTENT(OUT) :: t
 
   ! Local
   LOGICAL :: slev

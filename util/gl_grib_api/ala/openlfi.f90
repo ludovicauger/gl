@@ -15,7 +15,7 @@ SUBROUTINE openlfi(fid)
  USE fa_and_grib
  USE cadre, ONLY : lfi_version, set_lfi_xundef,xundef
  USE namelist_control, ONLY : outkey, &
-                              printlev,nobits_default,maxkey
+                              printlev,nobits_default
 
  IMPLICIT NONE
 

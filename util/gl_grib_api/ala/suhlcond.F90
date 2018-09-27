@@ -44,20 +44,14 @@ subroutine suhlcond(kulout)
 !     ----------------------------------------------------------------
 
 use glkind, only: jpim,jprb
-!     use yomhook   ,only : lhook,   dr_hook
-!use yhloption ,only : hlprt
-!use yhlconst  ,only : levap,    rair,     cpair,    epsilo,   & 
-!     &                gravit,    tzero,    melt_heat 
-use konstants  ,only : levap,    rair,     cpair,    epsilo,   & 
-      &                gravit,    tzero,    melt_heat 
+use konstants  ,only : levap,    rair,     cpair,    epsilo,   &
+      &                gravit,   melt_heat
 use yhlcond 
 
 implicit none
 
  integer(kind=jpim),intent(in)    :: kulout 
 
-!     real(kind=jprb)                   :: zhook_handle
-!
 !     Declaration of local variables.
 
  integer(kind=jpim) :: i10,it,i  

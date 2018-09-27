@@ -68,7 +68,7 @@
      &     wmax(nx,ny),                                                 &
      &   height_s(nobs)
 
-      logical mask(nx,ny),lmrgp,found_patch
+      logical mask(nx,ny),lmrgp
       integer(kind=jpim) maxobs,ii,jj
       logical inside_obs(maxobs)
       real(kind=jprb) llat(maxobs),llon(maxobs)

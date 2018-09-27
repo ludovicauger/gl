@@ -36,8 +36,6 @@ SUBROUTINE output_2_grib2(inkey,     &
 
  INTEGER(KIND=kindofsize_t) :: byte_size
 
- CHARACTER(LEN=200) :: infile
-
  CHARACTER(LEN=1), ALLOCATABLE :: message(:)
 
  LOGICAL :: lprint_info

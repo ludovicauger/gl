@@ -10,7 +10,6 @@ SUBROUTINE prep_grib1(gid,key,geo)
   USE glkind, ONLY : jpim,jprb
   USE grib_api
   USE typez, ONLY : geometry,grib_api_key
-  !USE grib_api_list,
   USE namelist_control, ONLY : ahalf,bhalf,outkey
 
   IMPLICIT NONE
@@ -22,8 +21,6 @@ SUBROUTINE prep_grib1(gid,key,geo)
 
   ! Local
   REAL(KIND=jprb), ALLOCATABLE :: pv(:)
-  INTEGER(KIND=jpim) :: t2v
-  
 
   !-------------------------------------------------------------
 

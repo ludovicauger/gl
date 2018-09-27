@@ -19,20 +19,22 @@ implicit none
 ! Imported Array Variables with intent (in):
 
 
-INTEGER :: ngp, nvar, nlev, nstep, nstepmax, nem, nens, ngrib, ndim, nclmax, method, mode
-INTEGER :: ncl, iens, igp, mlev
+INTEGER :: ngp, nlev, nstep, ndim
+INTEGER :: ncl, iens, igp
 INTEGER :: ilev, jlev, klev, istep, jstep, kstep, ivar, jvar, kvar
 INTEGER :: iug, igrib1, iret1, mgrib, numberOfValues, lag, iem, i, j, ic, igrib, iswp, indt, ind
 INTEGER :: oparamId, ostep, olevel, omember, ipoints, jpoints, delta_j
 INTEGER :: ipippo, iiimax, iline,iadd
 
 ! Local parameters:
-PARAMETER    ( nvar   =    4  &
-    , mlev   =    3 &
-    , nstepmax  =    3 , nem    =   51  &
-    , nens   =    1 &
-    , nclmax =    51 , method =    2  &
-    , mode   =    3 )
+INTEGER, PARAMETER :: nvar = 4
+INTEGER, PARAMETER :: mlev = 3
+INTEGER, PARAMETER :: nstepmax = 3
+INTEGER, PARAMETER :: nem = 51
+INTEGER, PARAMETER :: nens = 1
+INTEGER, PARAMETER :: nclmax = 51
+INTEGER, PARAMETER :: method = 2
+INTEGER, PARAMETER :: mode = 3
 
 ! Local scalars:
 CHARACTER (LEN=90) :: ctrlfile
@@ -488,6 +490,6 @@ END DO
 500 CONTINUE
 STOP
 
-9100 WRITE(6,*)'ERROR: Forecast has a different grib length'
-STOP
+!9100 WRITE(6,*)'ERROR: Forecast has a different grib length'
+!STOP
 END PROGRAM cluster

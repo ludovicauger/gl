@@ -7,7 +7,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  ! Ulf Andrae, SMHI, 2007 - 2011
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim
  USE typez,            ONLY : grib_api_key,trans
  USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
                               exclkey,maxekey,                        &

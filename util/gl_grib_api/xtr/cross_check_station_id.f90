@@ -1,6 +1,6 @@
 SUBROUTINE cross_check_station_id(n,id)
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim
  IMPLICIT NONE
  
  INTEGER(KIND=jpim), INTENT(IN) :: n

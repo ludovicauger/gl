@@ -33,7 +33,7 @@ SUBROUTINE fl(fid)
 
  INTEGER,        POINTER :: klun
 
- CHARACTER(LEN=16) :: cname,startrec,startrec_fbuf,cdum
+ CHARACTER(LEN=16) :: cname,startrec,startrec_fbuf
  CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry), POINTER :: geo

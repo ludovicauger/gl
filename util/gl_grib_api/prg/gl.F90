@@ -15,7 +15,7 @@ PROGRAM gl
  ! Ulf Andrae, 2004-2017, SMHI
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim
  USE typez
  USE grib_api
  USE grib_api_list
@@ -43,7 +43,6 @@ PROGRAM gl
  CHARACTER(LEN= 10) :: action = 'DEFAULT'
 
  INTEGER(KIND=jpim), PARAMETER :: nunit = 09
- INTEGER(KIND=jpim), PARAMETER :: npar  = 1
 
  INTEGER(KIND=jpim) :: i,n,iret,numarg,ierr,id
 

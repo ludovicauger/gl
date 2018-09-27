@@ -14,13 +14,13 @@
 !
 !<A NAME="header">
 !
-      real(kind=jprb) zc5p,zc6e
+!RJ      real(kind=jprb) zc5p,zc6e
 !     real(kind=jprb) pp,pecor
 !-------------------------------------------------------------------
-      parameter (                                                       &
-     &    zc5p=10000._jprb                                              &
-     &   ,zc6e=0.378_jprb                                               &
-     &)
+!RJ      parameter (                                                       &
+!RJ     &    zc5p=10000._jprb                                              &
+!RJ     &   ,zc6e=0.378_jprb                                               &
+!RJ     &)
       real(kind=jprb) esat,tt
       real(kind=jprb) esatw,desdtw,esati,desdti,desdt
 !

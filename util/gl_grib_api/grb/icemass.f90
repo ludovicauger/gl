@@ -186,7 +186,7 @@ END SUBROUTINE icemass
 
 SUBROUTINE MVDCALC(lwc,Nt_c,mvd)
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jprb
 
   IMPLICIT NONE
 
@@ -223,7 +223,7 @@ END SUBROUTINE MVDCALC
 
 SUBROUTINE WGAMMA(y,gamma)
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jprb
   IMPLICIT NONE
   REAL(KIND=jprb), INTENT(IN) :: y
   REAL(KIND=jprb), INTENT(INOUT) :: gamma
@@ -272,7 +272,7 @@ END SUBROUTINE GAMMLN
 
 SUBROUTINE MOMG(ZALPHA,ZNU,ZP,MOM) 
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jprb
 
   IMPLICIT NONE
   REAL(KIND=jprb), INTENT(IN) :: ZALPHA,ZNU,ZP
@@ -291,7 +291,7 @@ END SUBROUTINE MOMG
 
 SUBROUTINE LAMDA_R(RAIN,RHO,LAMDA)
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jprb
 
   IMPLICIT NONE
   REAL(KIND=jprb), INTENT(INOUT) :: LAMDA
@@ -320,7 +320,7 @@ END SUBROUTINE LAMDA_R
 
 SUBROUTINE LAMDA_S(SNOW,RHO,LAMDA)
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jprb
 
   IMPLICIT NONE
   REAL(KIND=jprb), INTENT(INOUT) :: LAMDA
@@ -347,7 +347,7 @@ END SUBROUTINE LAMDA_S
 
 SUBROUTINE LAMDA_G(GRAUPEL,RHO,LAMDA)
 
-  USE glkind, ONLY: jpim,jprb
+  USE glkind, ONLY: jprb
 
   IMPLICIT NONE
   REAL(KIND=jprb), INTENT(INOUT) :: LAMDA

@@ -4,7 +4,7 @@ SUBROUTINE fa_or_lfi(fid,infile)
  ! Examine if a file is a fa or lfi file
  !
 
- USE glkind, ONLY: jpim,jprb
+ USE glkind, ONLY: jpim
  USE namelist_control, ONLY : input_format
  USE grib_api_list, ONLY : glist
 
