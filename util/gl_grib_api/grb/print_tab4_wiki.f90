@@ -3,7 +3,7 @@ SUBROUTINE print_tab4wiki
   USE glkind,           ONLY : jpim
   USE typez,            ONLY : grib_api_key,geometry,init_geo
   USE fa_and_grib,      ONLY : numtrans,set_trans_tab,trans_tab, init_trans
-  USE grib_api
+  USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
 
   IMPLICIT NONE
 

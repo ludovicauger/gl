@@ -11,7 +11,11 @@
   USE grib_api_list,    ONLY : glist,glist_maxkey,pertnum_in_index, &
                                lmakemean,lgribinfo
   USE namelist_control, ONLY : nobits_default,lignore_shortname
-  USE grib_api
+  USE grib_api, ONLY : grib_end_of_index,grib_get,grib_index_create, &
+                       grib_index_select,grib_index_get, &
+                       grib_index_get_size,grib_index_release, &
+                       grib_new_from_index,grib_set,grib_success, &
+                       grib_release
 
   IMPLICIT NONE
 

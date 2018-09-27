@@ -15,7 +15,7 @@ SUBROUTINE openlfi(fid)
  USE cadre,            ONLY : lfi_version, set_lfi_xundef,xundef
  USE namelist_control, ONLY : outkey, &
                               printlev,nobits_default
- USE grib_api
+ USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
 
  IMPLICIT NONE
 

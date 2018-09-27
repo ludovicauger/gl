@@ -16,7 +16,8 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
  USE konstants,        ONLY : eps
  USE grib_api_list,    ONLY : glist,lmakemean
  USE namelist_control, ONLY : printlev,rmisval
- USE grib_api
+ USE grib_api, ONLY : grib_end_of_index,grib_get,grib_new_from_index, &
+                      grib_release
 
  IMPLICIT NONE
 

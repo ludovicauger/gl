@@ -25,7 +25,7 @@ SUBROUTINE any2harm(infile,outfile)
                               maxkey,                                   &
                               lswiconv,lskip_surface,ldemand_inside,    &
                               input_source,lpert,nplev,plev,lfind_plev
- USE grib_api
+ USE grib_api, ONLY : grib_index_release, grib_close_file
 
  IMPLICIT NONE
 

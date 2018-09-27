@@ -18,7 +18,8 @@ SUBROUTINE output_2_grib1(inkey,     &
 #endif
  USE namelist_control, ONLY : readkey,outgeo,printlev,stepUnits,&
                               rmisval
- USE grib_api
+ USE grib_api, ONLY : grib_close_file,grib_get,grib_new_from_samples, &
+                      grib_open_file,grib_release,grib_set,grib_write
 
  IMPLICIT NONE
 

@@ -18,7 +18,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  USE grib_api_list,    ONLY : glist,soft_check_key,soft_check_key_name, &
                               lmakemean
  USE fa_and_grib,      ONLY : fill_grib_info,find_fa
- USE grib_api
+ USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
 
 
  IMPLICIT NONE

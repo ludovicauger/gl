@@ -19,7 +19,11 @@ SUBROUTINE output_2_netcdf(inkey,         &
  !USE grib_api_list,       I#ONLY  : print_gribkey
  USE interpol,         ONLY : lat,lon,setup_interpol,clear_interpol
  USE fa_and_grib,      ONLY : find_grb,find_nc
- USE netcdf
+ USE netcdf, ONLY : nf90_char,nf90_clobber,nf90_double, &
+     nf90_max_var_dims,nf90_real,nf90_unlimited, &
+     nf90_close,nf90_create,nf90_def_dim,nf90_def_var,nf90_enddef, &
+     nf90_inq_varid,nf90_inquire_dimension,nf90_inquire_variable, &
+     nf90_open,nf90_put_att,nf90_put_var,nf90_write
 
  IMPLICIT NONE
 
@@ -402,7 +406,7 @@ END SUBROUTINE output_2_netcdf
 
 
 SUBROUTINE check(status)
-  use netcdf
+  use netcdf, only : nf90_noerr,nf90_strerror
   implicit none
 
   integer, intent ( in) :: status

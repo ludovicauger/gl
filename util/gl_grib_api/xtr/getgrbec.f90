@@ -12,7 +12,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       USE typez,            ONLY : grib_api_key
       USE grib_api_list,    ONLY : glist, soft_check_key
       USE namelist_control, ONLY : printlev
-      USE grib_api
+      USE grib_api, ONLY : grib_close_file,grib_index_release
 
       IMPLICIT NONE
 !

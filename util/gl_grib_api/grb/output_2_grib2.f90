@@ -17,7 +17,10 @@ SUBROUTINE output_2_grib2(inkey,     &
                               outkey,outgeo,readkey,printlev, &
                               packingtype
  USE grib_api_list,    ONLY : lmakemean
- USE grib_api
+ USE grib_api, ONLY : kindofsize_t, grib_close_file,grib_copy_message, &
+                      grib_get_message_size,grib_get, grib_new_from_message, &
+                      grib_new_from_samples, grib_write,grib_open_file, &
+                      grib_release,grib_set
 
  IMPLICIT NONE
 

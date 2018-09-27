@@ -358,7 +358,7 @@ SUBROUTINE MERGE_ROMS(mergefile,nreadkey,intpgeo,outgeo,allfld,seamap,ksst,kice)
   CONTAINS
 
   SUBROUTINE check(status)
-    USE netcdf, ONLY: nf90_noerr, nf90_strerror
+    USE netcdf, ONLY : nf90_noerr, nf90_strerror
     IMPLICIT NONE
     INTEGER, INTENT (IN) :: status
 

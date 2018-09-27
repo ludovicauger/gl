@@ -5,7 +5,9 @@
 !Henrik Feddersen, 17 Nov 2014; revised 28 Feb 2017.
 
 program tot_energy
-use grib_api
+use grib_api, only : grib_get,grib_get_size,grib_index_create, &
+                     grib_index_get,grib_index_get_size, &
+                     grib_index_select,grib_new_from_index,grib_release
 
 implicit none
 

@@ -19,7 +19,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
                               printlev,outkey,rmisval,                  &
                               npts_coast_ex,use_saved_cadre
  USE konstants,        ONLY : eps
- USE grib_api
+ USE grib_api, ONLY : grib_close_file, grib_get, grib_new_from_index
 
  IMPLICIT NONE
 

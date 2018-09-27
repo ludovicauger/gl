@@ -17,7 +17,7 @@ SUBROUTINE fl(fid)
                               lignore_shortname,lpgdfile
  USE lfi_header,       ONLY : ibuf_size, ibuf_name, ibuf_type, idim1, idim2, &
                               setup_lfi_header
- USE grib_api
+ USE grib_api, ONLY : grib_new_from_samples, grib_set, grib_release
 
  IMPLICIT NONE 
 

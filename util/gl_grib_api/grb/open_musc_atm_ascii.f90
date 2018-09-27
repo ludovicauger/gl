@@ -7,7 +7,7 @@ SUBROUTINE open_musc_atm_ascii (fid,fname)
  USE namelist_control, ONLY : imisval,rmisval,nobits_default, &
                               maxkey,time_unit
  USE lfi_header,       ONLY : lfih, setup_lfi_header
- USE grib_api
+ USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
 
  !
  ! Open file and fill table of content

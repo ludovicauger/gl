@@ -27,7 +27,7 @@
       USE namelist_control, ONLY : input_format,rmisval
       USE fa_and_grib,      ONLY : fill_grib_info
       USE konstants,        ONLY : zz,pfull,lprep_helpers,clear_helpers
-      USE grib_api
+      USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
 
       IMPLICIT NONE
 !

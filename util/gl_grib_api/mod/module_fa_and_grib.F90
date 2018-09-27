@@ -10,7 +10,7 @@ MODULE fa_and_grib
  USE typez,            ONLY : trans,grib_api_key,clen,full_name_len, &
                               nctrans,geometry,init_geo
  USE namelist_control, ONLY : user_trans,maxekey,lignore_shortname
- USE grib_api
+ USE grib_api, ONLY : grib_new_from_samples, grib_set, grib_release
 
  IMPLICIT NONE
 

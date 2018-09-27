@@ -12,7 +12,9 @@
 
 PROGRAM cluster
 
-use grib_api
+USE grib_api, ONLY : grib_close_file,grib_get,grib_get_size, &
+                     grib_new_from_file,grib_new_from_samples, &
+                     grib_open_file,grib_release
 
 implicit none
 

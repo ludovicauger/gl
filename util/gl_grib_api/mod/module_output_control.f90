@@ -34,7 +34,7 @@ MODULE output_control
   USE glkind,           ONLY : jpim
   USE typez,            ONLY : geometry
   USE grib_api_list,    ONLY : glist
-  USE grib_api
+  USE grib_api, ONLY : grib_open_file
 
   IMPLICIT NONE
 

@@ -32,7 +32,7 @@ PROGRAM xtool
  USE cadre,            ONLY : clear_cadre
  USE spectral,         ONLY : clear_spectral
 #endif
- USE grib_api
+ USE grib_api, ONLY : grib_close_file
 
  IMPLICIT NONE
 

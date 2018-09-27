@@ -9,7 +9,8 @@ SUBROUTINE fill_vlev(gid)
 
  USE glkind,           ONLY : jpim,jprb
  USE grib_api_list,    ONLY : glist
- USE grib_api
+ USE grib_api, ONLY : grib_get,grib_get_size,grib_new_from_file, &
+                      grib_release
 
  IMPLICIT NONE
 

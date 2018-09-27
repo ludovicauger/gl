@@ -8,7 +8,7 @@ SUBROUTINE aclose(fid,file_format,oper,ierr)
 
  USE glkind,           ONLY : jpim
  USE grib_api_list,    ONLY : glist,clear_grib_api_head
- USE grib_api
+ USE grib_api, ONLY : grib_close_file,grib_index_release
 
  IMPLICIT NONE
 

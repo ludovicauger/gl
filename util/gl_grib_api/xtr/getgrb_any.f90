@@ -21,7 +21,7 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
   USE glkind,           ONLY : jpim,jprb
   USE typez,            ONLY : grib_api_key
   USE grib_api_list,    ONLY : glist,soft_check_key
-  USE grib_api
+  USE grib_api, ONLY : grib_close_file,grib_index_release
 
   IMPLICIT NONE
 

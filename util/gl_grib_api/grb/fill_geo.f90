@@ -10,7 +10,7 @@ SUBROUTINE fill_geo(gid)
  USE glkind,           ONLY : jprb
  USE typez,            ONLY : geometry, init_geo
  USE grib_api_list,    ONLY : glist
- USE grib_api
+ USE grib_api, ONLY : grib_new_from_index,grib_get,grib_release
 
  IMPLICIT NONE
 

@@ -19,7 +19,7 @@ SUBROUTINE prep_pert(gid,pid)
  USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &
                               clear_interpol,demand_inside
  USE rotations,        ONLY : rotate_winds,clear_rotation
- USE grib_api
+ USE grib_api, ONLY : grib_close_file,grib_index_release
 
  IMPLICIT NONE
 
