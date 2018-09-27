@@ -428,9 +428,9 @@ SUBROUTINE any2any(infile,outfile)
                 rot_diff  )                                    &
          CALL check_uv_buffer(ounit,output_format,             &
                               ingeo,outgeo,                    &
-                              readkey(j),allfld)
+                              readkey(j),allfld(:,:,1))
 
-         CALL general_output(ounit,readkey(j),allfld,output_format)
+         CALL general_output(ounit,readkey(j),allfld(:,:,1),output_format)
 
        ENDIF
 
