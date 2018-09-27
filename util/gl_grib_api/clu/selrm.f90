@@ -31,7 +31,7 @@ INTEGER, INTENT(IN)                      :: nc
 INTEGER, INTENT(IN)                      :: ixc(n,nc)
 INTEGER, INTENT(IN)                      :: nxc(nc)
 INTEGER, INTENT(OUT)                     :: irc(nc)
-INTEGER, INTENT(INOUT)                   :: mode
+INTEGER, INTENT(IN)                      :: mode
 
 INTEGER :: i,j,k,ic,jc
 REAL    :: dsup, dinf, dmax, dmin, dint, dext, rmin,ratio
