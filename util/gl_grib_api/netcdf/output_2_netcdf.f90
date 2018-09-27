@@ -104,7 +104,7 @@ SUBROUTINE output_2_netcdf(inkey,         &
  CHARACTER(len = *), PARAMETER     :: LON_UNITS = "degrees_east"
  CHARACTER(len = *), PARAMETER     :: X_UNITS = "m"
  CHARACTER(len = *), PARAMETER     :: Y_UNITS = "m"
- CHARACTER(len = *), PARAMETER     :: REC_UNITS = "YYYYMMDD.frac of day"
+! CHARACTER(len = *), PARAMETER     :: REC_UNITS = "YYYYMMDD.frac of day"
  CHARACTER(len = 20)               :: fld_units
  CHARACTER(len =100)               :: fld_sname, fld_lname
  CHARACTER(len = 20)               :: fld_coord
@@ -116,7 +116,7 @@ SUBROUTINE output_2_netcdf(inkey,         &
  CHARACTER(len = *), PARAMETER     :: PAR1 = "standard_parallel"
  CHARACTER(len = *), PARAMETER     :: LONC = "longitude_of_central_meridian"
  CHARACTER(len = *), PARAMETER     :: LATC = "latitude_of_projection_origin"
- CHARACTER(len = *), PARAMETER     :: DESCR = "description"
+! CHARACTER(len = *), PARAMETER     :: DESCR = "description"
  CHARACTER(len = *), PARAMETER     :: COORD = "coordinates"
  CHARACTER(len = *), PARAMETER     :: SNAME = "standard_name"
  CHARACTER(len = *), PARAMETER     :: LNAME = "long_name"
@@ -402,10 +402,9 @@ ENDDO
  CALL clear_interpol()
  DEALLOCATE(fld_out)
 
-END SUBROUTINE output_2_netcdf
+CONTAINS
 
-
-SUBROUTINE check(status)
+ SUBROUTINE check(status)
   use netcdf, only : nf90_noerr,nf90_strerror
   implicit none
 
@@ -416,4 +415,6 @@ SUBROUTINE check(status)
      CALL FLUSH(6)
      call abort 
   end if
-END SUBROUTINE check
+ END SUBROUTINE check
+
+END SUBROUTINE output_2_netcdf
