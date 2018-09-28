@@ -3,6 +3,8 @@
 //
 //   Last updated:  08/04/2010 A. Fouilloux Remove tcwv_fg
 //
+// F. Duruisseau 26-sep-2018 :  add variable for Bayrad
+//
 // Yannick: hardcoded 3 in obs_diags_*
 
 UPDATED;
@@ -49,6 +51,8 @@ CREATE VIEW robody AS
          biascorr_fg,                     // possibly updated
          jacobian_peak              UPDATED, // MDB_JACOBIAN_PEAK
          jacobian_hpeak             UPDATED, // MDB_JACOBIAN_HPEAK
+         tbcorr@body,                  // possibly updated
+         wdeff_bcorr@body,             // possibly updated
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))

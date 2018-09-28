@@ -41,6 +41,7 @@
 !    12/02/2016  F. Suzat: Add MWHS2, SSMIS F19
 !    12/07/2016  C.Payan: SATZA used for satob (instead of lat/lon masks), GOES-16(R) added
 !    11/07/2017  C.Payan: ScatSat-1 added, base 43t2
+!    26/09/2018  F. Duruisseau: add bayrad data selection
 
 ! FAILCODE :
 const monthly = 1;
@@ -1308,6 +1309,19 @@ if (OBSTYP = radar)  then
 !  endif;
 
 endif;  ! RADAR
+
+!-------------------- BAYRAD DATA SELECTION ------------------------
+! diseable data exp
+if (OBSTYP = satem) then
+  if ( VARIAB > 500   ) then fail(CONSTANT); endif; 
+endif;  ! BAYRAD
+
+! only on sea
+if (OBSTYP = satem) and (SENSOR = saphir) and ((VARIAB = 2) or (VARIAB = 7) or (VARIAB = 29)) then
+  if (RLSMASK >= 0.01) then ! land
+    fail(CONSTANT);
+  endif;
+endif;
 
 !===========================================================================
 

@@ -1,6 +1,7 @@
 //
 //-- ODB/SQL file 'mkglobstab.sql'
 //
+// F. Duruisseau 26-sep-2018 add sensor
 
 CREATE VIEW mkglobstab AS
   SELECT seqno READONLY,
@@ -16,6 +17,7 @@ CREATE VIEW mkglobstab AS
          lon READONLY, 
          trlat READONLY,
          trlon READONLY,
+         sensor@hdr,
     FROM index, hdr
  ORDERBY timeslot, seqno
 ;

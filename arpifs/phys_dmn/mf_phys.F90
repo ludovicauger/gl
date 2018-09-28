@@ -317,6 +317,7 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !       K. Yessad (June 2017): Introduce NHQE model.
 !       2017-09, J. Masek: Shifted dimensioning of PGMU0.
 !       K. Yessad (Feb 2018): remove deep-layer formulations.
+!       2018-09, F. Duruisseau: add rconv and sconv in gfl for bayrad
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -711,6 +712,10 @@ REAL(KIND=JPRB) :: ZPBLH(YDGEOMETRY%YRDIM%NPROMM)
 REAL(KIND=JPRB) :: ZFHPS(YDGEOMETRY%YRDIM%NPROMM)
 REAL(KIND=JPRB) :: ZQSH (YDGEOMETRY%YRDIM%NPROMM)
 REAL(KIND=JPRB) :: ZUDGRO(YDGEOMETRY%YRDIM%NPROMM)
+
+!     --- FOR BAYRAD ALLSKY FRAMEWORK ---
+REAL(KIND=JPRB) :: PQRCONV(YDGEOMETRY%YRDIM%NPROMM,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: PQSCONV(YDGEOMETRY%YRDIM%NPROMM,YDGEOMETRY%YRDIMV%NFLEVG)
 
 !  Horizontal exchange coefficients for 3D turbulence
 REAL(KIND=JPRB) :: ZKUROV_H(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG),&
@@ -1126,6 +1131,7 @@ IF (LLDIAB.AND.(.NOT.LMPA)) THEN
        & ZCPS   , ZLHS   ,&
        & ZRS    , ZLH    , ZLSCPE , PNEB   , PQICE  , PQLI   ,&
        & PGFLT1(1,1,YA%MP1),PGFLT1(1,1,YLRAD%MP1),PGFLT1(1,1,YIRAD%MP1),&
+       & PQRCONV, PQSCONV,&
        & ZQSAT  ,&
        & ZQW    , PRH    , ZTW    , PALBDG   , ZCD    , ZCDN   ,&
        & ZCH    ,&
@@ -1239,6 +1245,7 @@ IF (LLDIAB.AND.(.NOT.LMPA)) THEN
        & ZCPS   , ZLHS   ,&
        & ZRS    , ZLH    , ZLSCPE , PNEB   , PQICE  , PQLI   ,&
        & PGFLT1(1,1,YA%MP1),PGFLT1(1,1,YLRAD%MP1),PGFLT1(1,1,YIRAD%MP1),&
+       & PQRCONV, PQSCONV,&
        & ZQSAT  ,&
        & ZQW    , PRH    , ZTW    , PALBDG   , ZCD    , ZCDN   ,&
        & ZCH    ,&
@@ -2294,6 +2301,17 @@ IF (L3DTURB) THEN
     PB2(KST:KEND,MSLB2KAPPAH+JLEV-1)=ZKTROV_H(KST:KEND,JLEV)
   ENDDO
 ENDIF
+
+!--------------------------------------------------------------------
+! BAYRAD
+! Fill convective hydrometeors mixing ratio in GFL
+!--------------------------------------------------------------------
+IF((.NOT.LGPCMT).AND.(.NOT.LAROME)) THEN
+   PGFLT1(:,:,YRCONV%MP1) = PQRCONV(:,:)
+   PGFLT1(:,:,YSCONV%MP1) = PQSCONV(:,:)
+ENDIF
+
+
 
 !-------------------------------------------------
 ! Extract Single Column Model profiles from 3D run or 

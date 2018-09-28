@@ -107,6 +107,7 @@ SUBROUTINE DEFRUN(YDSTA,YDDIMV,YDJOT)
 !     02-16 F Suzat : Add MWHS2
 !     04-16 H. Lawrence: Introduce a more relaxed FG check for MWHS-2 channels 2 - 7 
 !     09-16 B. Ingleby: Relax radiosonde multilevel check (9 to 25) 
+!     24-09-18 F. Duruisseau: add T,Q,RH init for SATEM (BAYRAD)
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -201,7 +202,7 @@ USE MPL_MODULE
 USE ENKF_MIX , ONLY : LENKF
 USE PARERSCA , ONLY : JPQCELL,JPICELL,JPHCELL,JPRCELL,JPSCELL
 USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, MEMIS_CHAN
-USE SATS_MIX , ONLY : LCLD_RTCALC_ASSIM, SUSATS
+USE SATS_MIX , ONLY : LCLD_RTCALC_ASSIM, SUSATS, BAYRAD_TABLE
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -2316,6 +2317,31 @@ IF ( LCLD_RTCALC_ASSIM(INST_ID_AIRS) ) THEN
       RBGQC_RAD1C(INST_ID_AIRS,ICHAN,1:3) = (/10000.00_JPRB,10000.00_JPRB,10000.00_JPRB/)
   ENDDO
 ENDIF
+
+
+!*          2.8 BAYRAD
+
+IF ((.NOT.LECMWF) .AND. ANY(BAYRAD_TABLE(:)%LBAY)) THEN
+  !  !* Temperature
+  LVARQC(NVAR_T,NSATEM) = LVARQC(NVAR_T,NTEMP) ! .TRUE.
+  RAQC  (NVAR_T,NSATEM) = RAQC  (NVAR_T,NTEMP) ! 0.004_JPRB
+  RLQC  (NVAR_T,NSATEM) = RLQC  (NVAR_T,NTEMP) ! 5.0_JPRB
+  RBGQC (NVAR_T,NSATEM,1:3) = RBGQC (NVAR_T,NTEMP,1:3) !(/12.25_JPRB,25.0_JPRB,36.0_JPRB/)
+  
+  !  !* Specific Humidity
+  LVARQC(NVAR_Q,NSATEM) = LVARQC(NVAR_Q,NTEMP) ! .TRUE.
+  RAQC  (NVAR_Q,NSATEM) = RAQC  (NVAR_Q,NTEMP) ! 0.01_JPRB
+  RLQC  (NVAR_Q,NSATEM) = RLQC  (NVAR_Q,NTEMP) ! 5.0_JPRB
+  RBGQC (NVAR_Q,NSATEM,1:3) = RBGQC (NVAR_Q,NTEMP,1:3) !(/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
+
+  !  !* Relative Humidity
+  LVARQC(NVAR_H,NSATEM) = LVARQC(NVAR_H,NTEMP) !
+  RAQC  (NVAR_H,NSATEM) = RAQC  (NVAR_H,NTEMP) !
+  RLQC  (NVAR_H,NSATEM) = RLQC  (NVAR_H,NTEMP) !
+  RBGQC (NVAR_H,NSATEM,1:3) = RBGQC (NVAR_H,NTEMP,1:3) !(/9.0_JPRB,16.0_JPRB,25.0_JPRB/)
+ENDIF
+
+
 
 !     ------------------------------------------------------------------
 !*       3.       CHECK VALUES FOR CONSISTENCY

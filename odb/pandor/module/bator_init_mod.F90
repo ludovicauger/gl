@@ -893,10 +893,18 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilw   =  7
       CASE ('mwhsx')
         knbw   = 15
+        ! for BAYRAD MWHS2
+        IF (TS_AMSUB(522)%t_select%BAYRAD) THEN
+          knbw = knbw + COUNT(TS_AMSUB(522)%t_select%BAYRADPRES(:)>0) * COUNT(TS_AMSUB(522)%t_select%VARNOLIST(:)>0)
+        ENDIF
         kilsup = 10
         kilw   =  7
       CASE ('saphir')
         knbw   =  6
+        ! for BAYRAD
+        IF (TS_AMSUB(440)%t_select%BAYRAD) THEN
+          knbw = knbw + COUNT(TS_AMSUB(440)%t_select%BAYRADPRES(:)>0) * COUNT(TS_AMSUB(440)%t_select%VARNOLIST(:)>0)
+        ENDIF
         kilsup = 10
         kilw   =  7
       CASE ('amsr')
@@ -905,10 +913,18 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilw   =  7
       CASE ('amsub')
         knbw   =  5
+        ! for BAYRAD MHS
+        IF (TS_AMSUB(223)%t_select%BAYRAD .OR. TS_AMSUB(3)%t_select%BAYRAD .OR. TS_AMSUB(4)%t_select%BAYRAD ) THEN
+          knbw = knbw + COUNT(TS_AMSUB(223)%t_select%BAYRADPRES(:)>0) * COUNT(TS_AMSUB(223)%t_select%VARNOLIST(:)>0)
+        ENDIF
         kilsup = 10
         kilw   =  7
       CASE ('atms')
         knbw   =  TS_ATMS(-1)%t_select%nbchannels
+        ! for BAYRAD
+        IF (TS_ATMS(224)%t_select%BAYRAD) THEN
+          knbw = knbw + COUNT(TS_ATMS(224)%t_select%BAYRADPRES(:)>0) * COUNT(TS_ATMS(224)%t_select%VARNOLIST(:)>0)
+        ENDIF
         kilsup =  10
         kilw   =  7
       CASE ('ascat') ! Scatts together because same writtings
@@ -947,6 +963,10 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilw   =  7
       CASE ('ssmis')
         knbw   = 24
+        ! for BAYRAD
+        IF (TS_SSMIS(249)%t_select%BAYRAD .OR. TS_SSMIS(285)%t_select%BAYRAD .OR. TS_SSMIS(286)%t_select%BAYRAD) THEN
+          knbw = knbw + COUNT(TS_SSMIS(249)%t_select%BAYRADPRES(:)>0) * COUNT(TS_SSMIS(249)%t_select%VARNOLIST(:)>0)
+        ENDIF
         kilsup = 10
         kilw   =  7
       CASE ('radarv')
@@ -1017,6 +1037,10 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = 0
       CASE ('gmi')
         knbw = 9
+        ! for BAYRAD
+        IF (TS_GMI(288)%t_select%BAYRAD) THEN
+          knbw = knbw + COUNT(TS_GMI(288)%t_select%BAYRADPRES(:)>0) * COUNT(TS_GMI(288)%t_select%VARNOLIST(:)>0)
+        ENDIF
         kilw = 7
         kilsup = 10
       CASE DEFAULT

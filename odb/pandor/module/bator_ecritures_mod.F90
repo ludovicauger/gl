@@ -712,6 +712,7 @@ SUBROUTINE bator_ecrbody(kpool)
 !                            sous-centre producteur
 !  F. Guillaume 18/12/2014 : appel de bator_saisielndiap avec
 !                            format du message
+! F. Duruisseau 26/09/2018 ! Q,T,RH error for BAYRAD
 !-------------------------------------------------------------
 
 #include "bator_fonction.func.h"
@@ -1524,7 +1525,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
 ! saisie de l'ecart-type d'erreur d'obs. final
 !......................................................................
       ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER) ! valeur par defaut
-      IF (iovnm == VARNO%Q) THEN    ! humidite relative  synop/temp
+      IF ((iovnm == VARNO%Q) .AND. (iotp /= NSATEM)) THEN    ! humidite relative  synop/temp ! not satem for BAYRAD
         ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)   ! pk9real:obs_error@errstat
         ROBODY(iwagon,MDBFOE) = ZDATAWAG(iwagon,3)   ! pk9real:final_obs_error@errstat
 ! Modification sigmao par le coefficient SIGMAO_COEF
@@ -1623,6 +1624,12 @@ SUBROUTINE bator_ecrerrstat(kpool)
       ELSEIF ((iotp == NRADAR).AND.(iovnm == VARNO%RH)) THEN
 !      ROBODY(iwagon,MDBOER) = 0.2_JPRD
         ROBODY(iwagon,MDBOER) = 0.25_JPRD*ZDATAWAG(iwagon,4)/160000._JPRD + 0.15_JPRD
+! BAYRAD
+      ELSEIF (iotp == NSATEM) THEN ! BAYRAD
+        IF (iovnm == VARNO%T)   ROBODY(iwagon,MDBOER) = 1.0_JPRB  ! T
+        IF (iovnm == VARNO%Q)   ROBODY(iwagon,MDBOER) = 0.01_JPRB ! Q
+        IF (iovnm == VARNO%RH)  ROBODY(iwagon,MDBOER) = 0.1_JPRB  ! RH
+        ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)
 ! autres cas
       ELSE
         ROBODY(iwagon,MDBOER) = ECTERO(iotp,istp,iovnm,1)
