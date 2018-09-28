@@ -92,7 +92,8 @@ LGRADSP=yes                             # Apply Wedi/Hortal vorticity dealiasing
 LUNBC=yes                               # Apply upper nested boundary condition
 
 # Highlighted physics switches
-CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L" and "2-L"
+CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L"|"2-L"|"DIF"
+CSNOW="D95"                             # Type of snow scheme in SURFEX. Options: "D95" and "3-L"
 CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"
 SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
 MODIFY_LAKES=F                          # Use Vanern/VAttern as Sea, requires new climate files
@@ -389,7 +390,7 @@ export ARCHIVE_ROOT EXTRARCH BINDIR HH_LIST LL_LIST WRK CLIMDIR MODEL
 export BDLIB BDDIR BDINT BDSTRATEGY NBDMAX MARS_EXPVER HOST_MODEL
 export GRID_TYPE
 export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TIME_UNIT
-export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE SURFEX_LAKES
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA CSNOW INCV INCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE SURFEX_LAKES
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP
 export SURFEX_OUTPUT_FORMAT NATIVE_LFI SURFEX_INPUT_FORMAT SURFEX_LSELECT
 export BUILD CREATE_CLIMATE REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION

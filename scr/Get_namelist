@@ -141,9 +141,11 @@ else
 fi
 
 if [ -z "$H_TREE_FILE" ] ; then
- SFX_TREE_OPTIONS=""
+ SFX_TREE_HEIGHT_OPTIONS=""
+ SFX_TREE_DRAG_OPTIONS=""
 else
- SFX_TREE_OPTIONS="tree_height_pgd"
+ SFX_TREE_HEIGHT_OPTIONS="tree_height_pgd"
+ SFX_TREE_DRAG_OPTIONS="tree_drag"
 fi
 
 CISBAL=$( echo $CISBA | sed "s/\-//" )
@@ -241,15 +243,15 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_forecast|sfx_dfi)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${SURFEX_SEA_ICE}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS}"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${SURFEX_SEA_ICE}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS} $SFX_TREE_DRAG_OPTIONS"
     ;;
 
   sfx_pgd)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $CSURF_FILETYPE $SFX_TREE_OPTIONS"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $CSURF_FILETYPE $SFX_TREE_HEIGHT_OPTIONS $SFX_TREE_DRAG_OPTIONS"
     ;;
 
   sfx_pgd_fa)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PDG_EXTENSION_ZONE filetype_fa $SFX_TREE_OPTIONS"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PDG_EXTENSION_ZONE filetype_fa $SFX_TREE_HEIGHT_OPTIONS $SFX_TREE_DRAG_OPTIONS"
     ;;
 
   prolog_prep)
@@ -269,11 +271,11 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_ekf_main)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main ${SURFEX_SEA_ICE}_assim $CSURF_FILETYPE"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main ${SURFEX_SEA_ICE}_assim $CSURF_FILETYPE $SFX_TREE_DRAG_OPTIONS"
     ;;
 
   sfx_ekf_soda)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main soda ${SURFEX_SEA_ICE}_assim ${ASSIM_SFX} $CSURF_FILETYPE"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main soda ${SURFEX_SEA_ICE}_assim ${ASSIM_SFX} $CSURF_FILETYPE $SFX_TREE_DRAG_OPTIONS"
     ;;
 
   *)

@@ -141,9 +141,6 @@ NAM_IO_OFFLINE=>{
 );
 
 %tree_height_pgd=(
- NAM_TREEDRAG=>{
-   XZ0_LIMIT=>'1.6,',
- },
  NAM_DATA_ISBA=>{
     'CFNAM_H_TREE(4)'  => "'".$ENV{H_TREE_FILE}."'",
     'CFTYP_H_TREE(4)'  => '"ASCLLV",',
@@ -151,6 +148,11 @@ NAM_IO_OFFLINE=>{
     'CFTYP_H_TREE(5)'  => '"ASCLLV",',
     'CFNAM_H_TREE(6)'  => "'".$ENV{H_TREE_FILE}."'",
     'CFTYP_H_TREE(6)'  => '"ASCLLV",',
+ },
+);
+%tree_drag=(
+ NAM_TREEDRAG=>{
+   XZ0_LIMIT=>'1.6,',
  },
 );
 
@@ -184,8 +186,7 @@ NAM_IO_OFFLINE=>{
    LEXTRAP_SN    => '.TRUE.,',
  },
  NAM_PREP_ISBA_SNOW=>{
-   CSNOW        => '"D95",',
-   #NSNOW_LAYER  => '12,',
+   CSNOW        => "'".$ENV{CSNOW}."'",
    LSWEMAX      => '.TRUE.,',
  },
  NAM_DIAG_ISBAn=>{
