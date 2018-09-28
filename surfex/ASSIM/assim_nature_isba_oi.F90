@@ -35,7 +35,7 @@ USE MODD_ISBA_n, ONLY : ISBA_t
 USE MODD_CSTS,            ONLY : XDAY, XPI, XRHOLW, XLVTT, NDAYSEC
 USE MODD_SURF_PAR,        ONLY : XUNDEF 
 !
-USE MODD_ASSIM,           ONLY : LOBSWG, NITRAD, NPRINTLEV, NECHGU, XRD1, XRSCALDW,   &
+USE MODD_ASSIM,           ONLY : LOBSWG, NITRAD, NPRINTLEV, NECHGU,NECHGXFU, XRD1, XRSCALDW,   &
                                  XRTHR_QC, XSIGWGB, XSIGWGO, XSIGWGO_MAX, XAT2M_ISBA, &
                                  XAHU2M_ISBA, XAZON10M_ISBA, XAMER10M_ISBA
 !
@@ -213,7 +213,7 @@ WHERE ( ZWS0(:)/=XUNDEF )
   ZTL(:) = ZTL0(:) * ZD2(:) * XRHOLW  ! conversion of m3/m3 -> mm
 ENDWHERE
 !
-ZEVAP  (:) =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
+ZEVAP  (:) =  (PEVAP(:)/XLVTT*XDAY)/(NECHGXFU*3600.) ! conversion W/m2 -> mm/day
 ZEVAPTR(:) =  PEVAPTR(:)*XDAY 
 !
 ! Set PIVEG (SURFIND.VEG.DOMI) since it is not available

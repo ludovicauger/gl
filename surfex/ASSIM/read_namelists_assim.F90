@@ -7,7 +7,7 @@ SUBROUTINE READ_NAMELISTS_ASSIM(HPROGRAM)
 USE MODD_ASSIM,           ONLY : LASSIM,CASSIM,CASSIM_ISBA,NPRINTLEV,LAROME,LECSST,   &
                                  LAESST,LAESNM,LALADSURF,LREAD_SST_FROM_FILE,         &
                                  CFILE_FORMAT_SST,LEXTRAP_SEA,LEXTRAP_WATER,          &
-                                 LEXTRAP_NATURE,LWATERTG2,NBOUTPUT,NECHGU,XRCLIMCA,   &
+                                 LEXTRAP_NATURE,LWATERTG2,NBOUTPUT,NECHGU,NECHGXFU, XRCLIMCA,   &
                                  XRCLISST,XSIGH2MO,XSIGT2MO, XSIGWGO,XSIGWGB,XSIGW2B, &
                                  LOBSWG,LOBS2M,LIMVEG,XSPRECIP2,XRTHR_QC,XSIGWGO_MAX, &
                                  XRSCAL_JAC,LPRT,LSIM,LBEV,LBFIXED,NOBSTYPE,          &
@@ -40,7 +40,7 @@ CALL DEFAULT_ASSIM(LASSIM,CASSIM,CASSIM_ISBA,NPRINTLEV,      &
                    LALADSURF,LREAD_SST_FROM_FILE,            &
                    CFILE_FORMAT_SST,LEXTRAP_SEA,             &
                    LEXTRAP_WATER,LEXTRAP_NATURE,LWATERTG2,   &
-                   NBOUTPUT,NECHGU,XRCLIMCA,XRCLISST,        &
+                   NBOUTPUT,NECHGU,NECHGXFU,XRCLIMCA,XRCLISST,        &
                    XSIGH2MO,XSIGT2MO,XSIGWGO,XSIGWGB,        &
                    XSIGW2B,LOBSWG,LOBS2M,LIMVEG,XSPRECIP2,   &
                    XRTHR_QC,XSIGWGO_MAX,XRSCAL_JAC,LPRT,     &
