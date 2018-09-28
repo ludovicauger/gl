@@ -940,7 +940,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilw   =  7
       CASE ('geowind')
         knbw   = 2
-        kilsup = 14
+        kilsup = 15
       CASE ('sev')
         knbw   = TS_SEVIRI(-1)%t_select%nbchannels
         kilsup = 9

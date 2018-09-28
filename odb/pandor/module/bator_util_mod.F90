@@ -1145,6 +1145,10 @@ if ((satid ==   4) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8027
 end if
+if ((satid ==   5) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  !reportype = TBC !probably 8060 (or 59)
+end if
 if ((satid ==  54) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8006
@@ -1161,6 +1165,10 @@ if ((satid ==  57) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8031
 end if
+if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8056
+end if
 if ((satid == 171) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8010
@@ -1168,6 +1176,14 @@ end if
 if ((satid == 172) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8026
+end if
+if ((satid == 173) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8053
+end if
+if ((satid == 174) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8058
 end if
 if ((satid == 206) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
@@ -1189,6 +1205,10 @@ if ((satid == 223) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8019
 end if
+if ((satid == 224) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8050
+end if
 if ((satid == 255) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8013
@@ -1208,6 +1228,14 @@ end if
 if ((satid == 259) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8029
+end if
+if ((satid == 270) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8057
+end if
+if ((satid == 271) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  !reportype = TBC !8059 (else 8060)
 end if
 if ((satid == 783) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
