@@ -81,6 +81,7 @@ SUBROUTINE FPCORPHY(YDRQCLI,YDNAMFPSCI,YDAFN,YDEPHY,YDPHY,YDPHY1,KST,KEND,KFPROM
 !      R. El Khatib 09-Sep-2016 use option 1 with the proper arguments instead of 7 for .not.LCRITSNOWTEMP
 !      R. El Khatib 30-Jan-2018 Remove sursaturation of relative moisture even when computed without surface moisture
 !      R. El Khatib 12-Mar-2018 total albedo
+!      R. Brozkova Sep-2018 Added mean radiant temperature
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -1877,6 +1878,12 @@ DO JF=1,KFIELDS
     ICOR=6
     ZMIN(KST:KEND)=0.0_JPRB
     ZMAX(KST:KEND)=1.0_JPRB
+
+!     4.33  Mean radiant temperature
+
+  ELSEIF (ICOD == GFP%XMRT%ICOD) THEN
+    ICOR=4
+    ZMIN(KST:KEND)=0.0_JPRB
 
 !     4.34 Cloudiness
 

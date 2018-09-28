@@ -68,6 +68,9 @@ SUBROUTINE ACNPART(YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !   2016-09, J. Masek
 !   Introduction of radiative cloud cover PCLCT_RAD, needed for consistent
 !   calculation of sunshine duration.
+!
+!   2018-09, J. Masek
+!   Fix of convective cloud cover when WMXOV or RDECRDRED differ from 1.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -135,6 +138,11 @@ ENDIF
 ! total cloud cover
 CALL CLOUD_COVER(KTDIA,KLEV,PNEB,PAPRSF,PCLCT)
 
+! convective cloud cover
+IF ( PRESENT(PCLCC) ) THEN
+  CALL CLOUD_COVER(KTDIA,KLEV,PNEBC,PAPRSF,PCLCC)
+ENDIF
+
 ! total cloud cover for radiation
 IF ( LRNUMX.AND.(LACPANMX.OR.LRNUEXP) ) THEN
   ZDECRDRED=1._JPRB  ! do not reduce decorrelation depth
@@ -142,11 +150,6 @@ IF ( LRNUMX.AND.(LACPANMX.OR.LRNUEXP) ) THEN
   CALL CLOUD_COVER(KTDIA,KLEV,PNEB ,PAPRSF,PCLCT_RAD)
 ELSE
   PCLCT_RAD(:)=PCLCT(:)
-ENDIF
-
-! convective cloud cover
-IF ( PRESENT(PCLCC) ) THEN
-  CALL CLOUD_COVER(KTDIA,KLEV,PNEBC,PAPRSF,PCLCC)
 ENDIF
 
 END ASSOCIATE

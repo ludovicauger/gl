@@ -157,6 +157,8 @@ SUBROUTINE CPPHDDH( &
 !   R. El Khatib 02-May-2016 Optimizations (make use of memcpy)
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
 !   R. El Khatib 05-Feb-2018 Fix uninitialized variables
+!   R. Brozkova (Sep 2018): fix of swapped convective and resolved
+!                           precipitation enthalpy
 !-------------------------------------------------------------------------------
 
 USE MODEL_DIAGNOSTICS_MOD , ONLY : MODEL_DIAGNOSTICS_TYPE
@@ -417,14 +419,14 @@ IF ( LHDHKS ) THEN
       ENDDO
     ENDIF
     DO JLEV = 0, KFLEV
-!     FCTPRECCSCOL
-      PDHCV(KSTART:KPROF,JLEV,IDH+23) = PFHPCL(KSTART:KPROF,JLEV)
-!     FCTPRECCSCON
-      PDHCV(KSTART:KPROF,JLEV,IDH+24) = PFHPCN(KSTART:KPROF,JLEV)
 !     FCTPRECCSSTL
-      PDHCV(KSTART:KPROF,JLEV,IDH+25) = PFHPSL(KSTART:KPROF,JLEV)
+      PDHCV(KSTART:KPROF,JLEV,IDH+23) = PFHPSL(KSTART:KPROF,JLEV)
 !     FCTPRECCSSTN
-      PDHCV(KSTART:KPROF,JLEV,IDH+26) = PFHPSN(KSTART:KPROF,JLEV)
+      PDHCV(KSTART:KPROF,JLEV,IDH+24) = PFHPSN(KSTART:KPROF,JLEV)
+!     FCTPRECCSCOL
+      PDHCV(KSTART:KPROF,JLEV,IDH+25) = PFHPCL(KSTART:KPROF,JLEV)
+!     FCTPRECCSCON
+      PDHCV(KSTART:KPROF,JLEV,IDH+26) = PFHPCN(KSTART:KPROF,JLEV)
     ENDDO
   ELSE
     DO JLEV = 0, KFLEV

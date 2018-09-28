@@ -190,6 +190,7 @@ TYPE(FULLPOS_TYPE) :: MTSAT1C4 ! MTSAT-1R Imager channels 1 to 4
 TYPE(FULLPOS_TYPE) :: LCL  ! Lifting Condensation level
 TYPE(FULLPOS_TYPE) :: FCL  ! Free convection level
 TYPE(FULLPOS_TYPE) :: EL   ! Equilibrium level
+TYPE(FULLPOS_TYPE) :: TCVS ! Temperature of convection
 
 TYPE(FULLPOS_TYPE) :: NOGW(JPOSNOGW)     ! Diagnostic fields for NORO GWD scheme
 TYPE(FULLPOS_TYPE) :: AEROUT(JPOSAEROUT) ! Aerosol output fields
@@ -562,6 +563,7 @@ TYPE(FPDSPHY) :: CTOP    ! Top parallel solar flux
 TYPE(FPDSPHY) :: CSOD    ! Surface down solar flux
 TYPE(FPDSPHY) :: CTHD    ! Surface down thermic flux
 TYPE(FPDSPHY) :: CDNI    ! Surface direct normal irradiance
+TYPE(FPDSPHY) :: CGNI    ! Surface global normal irradiance
 TYPE(FPDSPHY) :: CFON    ! Melt snow
 TYPE(FPDSPHY) :: CCHS    ! Heat flux in soil
 TYPE(FPDSPHY) :: CEAS    ! Water flux in soil
@@ -579,6 +581,7 @@ TYPE(FPDSPHY) :: X10U    ! 10 meters U-component of wind
 TYPE(FPDSPHY) :: X10V    ! 10 meters V-component of wind
 TYPE(FPDSPHY) :: X10FF   ! 10 meters wind
 TYPE(FPDSPHY) :: X2T     ! 2 meters Temerature
+TYPE(FPDSPHY) :: XMRT    ! Mean Radiant Temperature
 TYPE(FPDSPHY) :: X2SH    ! 2 meters Specific Humidity
 TYPE(FPDSPHY) :: X2RH    ! 2 meters Relative Humidity
 TYPE(FPDSPHY) :: XCCC    ! Convective Cloud Cover

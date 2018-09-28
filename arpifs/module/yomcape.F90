@@ -23,6 +23,8 @@ SAVE
 !                   USED JUST FOR TYPE 2 OF CAPE. Default value is 30000.
 !                   (CAPE Pressure Search Depth)
 
+!        NCAPEPSD : DEPTH of GCAPEPSD recalculated homogeneously
+
 !        GCAPERET: FRACTION OF THE CONDENSATES WHICH IS RETAINED, 
 !                  I.E. WHICH DOES NOT PRECIPITATE.
 !            IF GCAPERET=1. ==> REVERSIBLE MOIST ASCENT.
@@ -38,6 +40,7 @@ SAVE
 
 INTEGER(KIND=JPIM) :: NCAPEITER
 INTEGER(KIND=JPIM) :: NETAPES
+INTEGER(KIND=JPIM) :: NCAPEPSD
 
 REAL(KIND=JPRB) :: GCAPERET
 REAL(KIND=JPRB) :: GCAPEPSD

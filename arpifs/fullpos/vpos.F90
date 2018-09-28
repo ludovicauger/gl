@@ -66,6 +66,7 @@ SUBROUTINE VPOS(YDQTYPE,YDNAMFPSCI,YDAFN,LDHPOS,YDFPVAB,YDGEOMETRY,YDSURF,YDXFU,
 !      K. Yessad (June 2017): Introduce NHQE model.
 !      R. El Khatib 11-Oct-2017 Optimization (use pointers rather than copies)
 !      K. Yessad (Feb 2018): remove deep-layer formulations.
+!      09-2018 R. Brozkova, A. Bucanek: MOCON diagnostics in offline fullpos
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -309,6 +310,7 @@ ENDIF
 CALL PHYMFPOS(YDQTYPE,YDNAMFPSCI,YDAFN,LDHPOS,YDGEOMETRY,YDSURF,YDML_GCONF%YRRIP,YDML_PHY_MF,NPROMA,KST,KEND,KAUX, &
  & KGT1,KGFL,YDIN_GFL,YDGFL,&
  & ZOROG,ZGM,ZGEMU,ZGELAM,PGMV(1,1,YDIN_GMV%MU),PGMV(1,1,YDIN_GMV%MV),&
+ & PGMV(1,1,YDIN_GMV%MDIV),&
  & ZT,PGMV(1,1,YDIN_GMV%MSPD),ZGRHL,PGFL,PGMVS(1,YDIN_GMV%MSP),&
  & SP_RR(:,:,IBL),SP_SG(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),&
  & ZXTCLS,ZXRHCLS,ZXQCLS,ZXUCLS,ZXVCLS,ZXNUCLS,ZXNVCLS,PAUX,PGPP)

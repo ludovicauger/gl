@@ -75,6 +75,7 @@ LOGICAL :: LXXGST2                           ! activates extreme gusts2 as U and
 LOGICAL :: LXQCLS                            ! activates specific moisture at 2 meters
 LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
 LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
+LOGICAL :: LXMRT                             ! activates mean radiant temperature
 
 TYPE(TXFUPTR) :: YXFUPT
 

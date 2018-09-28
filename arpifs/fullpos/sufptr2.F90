@@ -67,6 +67,7 @@ SUBROUTINE SUFPTR2(YDRQPHY,YDRQAUX,KFPINPHY,YDNAMFPSCI,YDAFN,LDPHYS,LDHPOS,LDFPO
 !      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !      R. El Khatib 17-Aug-2016 Better interoperability GRIB2 vs FA
 !      R. El Khatib 09-Sep-2016 Allow NFPCLI=2 again for interoperability
+!      R. Brozkova Jul-2018 Added convective temperature
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -128,7 +129,9 @@ ASSOCIATE(NFPLAKE=>YDNAMFPSCI%NFPLAKE, NFPCLI=>YDNAMFPSCI%NFPCLI, NFPSURFEX=>YDN
 LLCAPE=.FALSE.
 IF (PRESENT(YDRQDYN)) THEN
   DO JFLD=1,YDRQDYN%Y2D%NPPFIELDG
-    IF (YDRQDYN%Y2D%ICOD(JFLD)==TFP%CAPE%ICOD.OR.YDRQDYN%Y2D%ICOD(JFLD)==TFP%CIEN%ICOD) THEN
+    IF (YDRQDYN%Y2D%ICOD(JFLD)==TFP%CAPE%ICOD.OR. &
+     &  YDRQDYN%Y2D%ICOD(JFLD)==TFP%CIEN%ICOD.OR. &
+     &  YDRQDYN%Y2D%ICOD(JFLD)==TFP%TCVS%ICOD) THEN
       LLCAPE=.TRUE.
       EXIT
     ENDIF
