@@ -5634,7 +5634,8 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
 
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m > 100._jprd ) .AND. & 
+       & (Td  /= rabso .AND. Td  > 100._jprd ) .AND. Td <= T2m) THEN 
       Hu = NINT(100._jprd * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = Varno%rh2m
@@ -6197,7 +6198,8 @@ SUBROUTINE amdar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- calcul de l'humidite relative
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m > 100._jprd ) .AND. & 
+       & (Td  /= rabso .AND. Td  > 100._jprd ) .AND. Td <= T2m) THEN 
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = Varno%rh
@@ -6359,7 +6361,8 @@ SUBROUTINE airep(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- calcul de l'humidite relative
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m > 100._jprd ) .AND. & 
+       & (Td  /= rabso .AND. Td  > 100._jprd ) .AND. Td <= T2m) THEN 
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = Varno%rh
@@ -7603,7 +7606,8 @@ SUBROUTINE BuoyOmm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m > 100._jprd ) .AND. & 
+       & (Td  /= rabso .AND. Td  > 100._jprd ) .AND. Td <= T2m) THEN 
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = Varno%td2m
@@ -8268,7 +8272,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         SELECT CASE (Message%Head%STypeMessage)
         CASE (32,33,35,36)
           IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) /= rabsi .AND. &
-            & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) > 0._jprb ) THEN
+            & values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003)) > 0._jprd ) THEN
             Message%bodies(i+1)%Geopo = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(010003))
           ENDIF
         CASE DEFAULT
@@ -8490,7 +8494,8 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,TabSlots,iterr)
       ENDIF
 
 ! --- recuperation et controle de T et TD
-      IF (Message%Bodies(i)%T2m /= rabso) THEN
+      IF (Message%Bodies(i)%T2m /= rabso.AND. & 
+        & Message%Bodies(i)%T2m > 100._jprd ) THEN
         kw             = kw + 1
         IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
           zwagon(kw,1) = Varno%t2m
@@ -8503,7 +8508,9 @@ SUBROUTINE Post_Radiosondage1(kobs,kw,Message,t_date,TabSlots,iterr)
         zwagon(kw,5)   = Message%Bodies(i)%Flag
 
 ! --- calcul de l'humidite a 2m
-        IF (Message%Bodies(i)%Td /= rabso .AND. Message%Bodies(i)%Td <= Message%Bodies(i)%T2m) THEN
+        IF (Message%Bodies(i)%Td /= rabso     .AND. & 
+          & Message%Bodies(i)%Td >  100._jprd .AND. & 
+          & Message%Bodies(i)%Td <= Message%Bodies(i)%T2m) THEN 
           kw             = kw + 1
           IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
             zwagon(kw,1) = Varno%rh2m
@@ -8654,7 +8661,8 @@ SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,TabSlots,iterr)
         ENDIF
 
 ! --- recuperation et controle de T et TD
-        IF (Message%Bodies(PreviousLevel)%T2m /= rabso) THEN
+        IF (Message%Bodies(PreviousLevel)%T2m /= rabso .AND. & 
+          & Message%Bodies(PreviousLevel)%T2m > 100._jprd ) THEN
           kw             = kw + 1
           IF (IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
             zwagon(kw,1) = Varno%t2m
@@ -8667,7 +8675,8 @@ SUBROUTINE Post_Radiosondage2(kobs,kw,Message,t_date,TabSlots,iterr)
           zwagon(kw,5)   = Message%Bodies(PreviousLevel)%Flag
         
 ! --- calcul de l'humidite a 2m
-          IF (Message%Bodies(PreviousLevel)%Td /= rabso .AND. &
+          IF (Message%Bodies(PreviousLevel)%Td /= rabso .AND. & 
+            & Message%Bodies(PreviousLevel)%Td >  100._jprd .AND. & 
             & Message%Bodies(PreviousLevel)%Td <= Message%Bodies(PreviousLevel)%T2m) THEN
             kw             = kw + 1
             IF (IBITS(NINT(Message%Bodies(PreviousLevel)%Flag),9,1) == 1) THEN
@@ -8817,7 +8826,8 @@ SUBROUTINE Post_Radiosondage3(kobs,kw,Message,t_date,TabSlots,iterr)
       ENDIF
 
 ! --- recuperation et controle de T et TD
-      IF (Message%Bodies(i)%T2m /= rabso) THEN
+      IF (Message%Bodies(i)%T2m /= rabso .AND. & 
+        & Message%Bodies(i)%T2m >  100._jprd ) THEN
         kw             = kw + 1
         IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
           zwagon(kw,1) = Varno%t2m
@@ -8830,7 +8840,9 @@ SUBROUTINE Post_Radiosondage3(kobs,kw,Message,t_date,TabSlots,iterr)
         zwagon(kw,5)   = Message%Bodies(i)%Flag
 
 ! --- calcul de l'humidite a 2m
-        IF (Message%Bodies(i)%Td /= rabso .AND. Message%Bodies(i)%Td <= Message%Bodies(i)%T2m) THEN
+        IF (Message%Bodies(i)%Td /= rabso   .AND. & 
+          & Message%Bodies(i)%Td >  100._jprd .AND. & 
+          & Message%Bodies(i)%Td <= Message%Bodies(i)%T2m) THEN 
           kw             = kw + 1
           IF (IBITS(NINT(Message%Bodies(i)%Flag),9,1) == 1) THEN
             zwagon(kw,1) = Varno%rh2m
@@ -8995,7 +9007,8 @@ SUBROUTINE Metar(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m > 100._jprd ) .AND. & 
+       & (Td  /= rabso .AND. Td  > 100._jprd ) .AND. Td <= T2m) THEN 
       Hu = NINT(100._jprd * (EW(Td) / EW(T2m)))
 !      kw = kw + 1
 !      zwagon(kw,1) = 58
@@ -9524,7 +9537,8 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( T2m /= rabso .AND. Td /= rabso .AND. Td <= T2m) THEN
+    IF ( (T2m /= rabso .AND. T2m > 100._jprd ) .AND. & 
+       & (Td  /= rabso .AND. Td  > 100._jprd ) .AND. Td <= T2m) THEN 
       Hu = NINT(100. * (EW(Td) / EW(T2m)))
       kw = kw + 1
       zwagon(kw,1) = Varno%td2m
@@ -9727,7 +9741,8 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- calcul de l'humidite relative
       Hu = nabso
-      IF ( T /= rabso .AND. Td /= rabso .AND. Td <= T) THEN
+      IF ( (T /= rabso .AND. T > 100._jprd ) .AND. & 
+         & (Td  /= rabso .AND. Td  > 100._jprd ) .AND. Td <= T) THEN 
         Hu = NINT(100. * (EW(Td) / EW(T)))
         kw = kw + 1
         zwagon(kw,1) = Varno%rh
@@ -9978,10 +9993,11 @@ SUBROUTINE Buoy_old(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 !FGFG
 ! --- calcul de l'humidite a 2m
     Hu = nabso
-    IF ( (T2m /= rabso .AND. T2m /= 0. ) .AND. (Td /= rabso .AND. Td /= 0. ) .AND. Td <= T2m) THEN
-      Hu = NINT(100. * (EW(Td) / EW(T2m)))
+    IF ( (T2m /= rabso .AND. T2m > 100._jprd ) .AND. & 
+       & (Td  /= rabso .AND. Td  > 100._jprd ) .AND. Td <= T2m) THEN 
+      Hu = NINT(100._jprd * (EW(Td) / EW(T2m)))
       kw = kw + 1
-      zwagon(kw,1) = 40
+      zwagon(kw,1) = Varno%rh2m
       zwagon(kw,2) = Pres
       zwagon(kw,3) = rabso
       zwagon(kw,4) = Hu
