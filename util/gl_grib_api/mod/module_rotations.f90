@@ -758,6 +758,11 @@ MODULE rotations
 
  CALL regpol2d(lfindll,zlon,zlat,zx,zy,1,1,dsm,lato,lono,latm,lonm)
 
+ lon = zlon(1,1)
+ lat = zlat(1,1)
+ x = zx(1,1)
+ y = zy(1,1)
+
  END SUBROUTINE regpol0d
 
  SUBROUTINE regpol2d(lfindll,lon,lat,x,y,nx,ny,dsm,lato,lono,latm,lonm)
@@ -903,6 +908,11 @@ MODULE rotations
  ZYROT(1,1) = PYROT
 
  CALL regrot2d(ZXREG,ZYREG,ZXROT,ZYROT, 1,1,1,1,PXCEN,PYCEN,KCALL)
+
+ PXREG = ZXREG(1,1)
+ PYREG = ZYREG(1,1)
+ PXROT = ZXROT(1,1)
+ PYROT = ZYROT(1,1)
 !
  END SUBROUTINE regrot0d
 
@@ -1038,7 +1048,13 @@ MODULE rotations
  zlat(1,1) = lat
  zalon(1,1) = alon
  zalat(1,1) = alat
+
  CALL reglambert2(zlon,zlat,zalon,zalat,1,1,lov,lat1,lat2,kcall)
+
+ lon = zlon(1,1)
+ lat = zlat(1,1)
+ alon = zalon(1,1)
+ alat = zalat(1,1)
 !
  END SUBROUTINE reglambert20d
 
@@ -1142,7 +1158,13 @@ MODULE rotations
  zlat(1,1) = lat
  zplon(1,1) = plon
  zplat(1,1) = plat
+
  CALL rtmercator2d(zlon,zlat,zplon,zplat,1,1,lon0,lat0,Beta,kcall)
+
+ lon = zlon(1,1)
+ lat = zlat(1,1)
+ plon = zplon(1,1)
+ plat = zplat(1,1)
 
  END SUBROUTINE rtmercator0d
 
