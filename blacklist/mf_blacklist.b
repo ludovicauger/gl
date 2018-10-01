@@ -105,6 +105,7 @@ const cris = 27;
 const envisat  = 60;
 const msg = 21;
 const msg_hr = 29;
+const abi = 44;
 const ahi = 56;
 const mwhs2 = 73;
 const mtvzagy = 76;
@@ -997,7 +998,7 @@ if (OBSTYP = satem) then
            if (MODTS < 271.45) and PRESS in (4,5,6,7,8) then fail(CONSTANT); endif;
         endif;
 
-        if PRESS in (5) then fail(EXPERIMENTAL); endif;
+        if PRESS in (5,7) then fail(EXPERIMENTAL); endif;
 
     endif;
 
@@ -1011,7 +1012,21 @@ if (OBSTYP = satem) then
           if (MODTS < 271.45) and PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
         endif;
 
-        if PRESS in (5,6,7,8,9,10) then fail(EXPERIMENTAL); endif;
+        if PRESS in (5,6,7,9) then fail(EXPERIMENTAL); endif;
+
+    endif;
+
+    if (SENSOR = abi) then
+
+        if PRESS in (1,11,12) then fail(CONSTANT); endif;
+
+        if (RLSMASK >= 0.1) then  ! terre
+          if PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
+        else
+          if (MODTS < 271.45) and PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
+        endif;
+
+        if PRESS in (5,6,7,9) then fail(EXPERIMENTAL); endif;
 
     endif;
 
@@ -1025,8 +1040,6 @@ if (OBSTYP = satem) then
            if (MODTS < 271.45) and PRESS in (3,4) then fail(CONSTANT); endif;
         endif;
  
-        if PRESS in (3,4) then fail(EXPERIMENTAL); endif;
-
     endif;
 
 endif;
@@ -1175,7 +1188,9 @@ if (SENSOR = iasi) then
       ! channels assimilated whatever the surface type
       if (PRESS notin (2701,2910,2991,2993,3002,3008,3014,3027)) then
          if (RLSMASK >= 0.1) then ! land
-            fail(CONSTANT);
+            if PRESS notin (327,345,350,356,375,383,386,398,401,404,407,410,414,426,428,432,434,439,445,457,515,1191,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
+               fail(CONSTANT);
+            endif;
          else ! sea
             if (MODTS < 271.45) then ! seaice
                fail(CONSTANT);
@@ -1193,7 +1208,9 @@ if (SENSOR = iasi) then
       ! channels assimilated whatever the surface type
        if (PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,109,111,113,116,122,125,128,131,133,135,138,141,144,146,148,151,154,157,159,161,163,167,170,173,176,179,180,185,187,193,199,205,207,210,212,214,217,219,222,224,226,230,232,239,242,246,254,260,265,267,269,275,280,282,294,296,299,306,2701,2910,2991,2993,3002,3008,3014,3027)) then
           if (RLSMASK >= 0.1) then ! land
-             fail(CONSTANT);
+             if PRESS notin (323, 327,329, 345,347, 350,354, 356,360, 366, 373, 375,383,386, 398,401,404,407,410,414, 426, 428,432,434,439,445,457,515, 1191,1271,2951,2958,3049,3058,3105,3577,5368,5383,5397,5401,5403,5405,5483,1479,1587,1626,1643,1652) then ! not assimilated
+                fail(CONSTANT);
+             endif;
           else ! sea
              if (MODTS < 271.45) then ! seaice
                 fail(CONSTANT);

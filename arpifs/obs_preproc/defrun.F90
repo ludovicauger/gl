@@ -107,6 +107,7 @@ SUBROUTINE DEFRUN(YDSTA,YDDIMV,YDJOT)
 !     02-16 F Suzat : Add MWHS2
 !     04-16 H. Lawrence: Introduce a more relaxed FG check for MWHS-2 channels 2 - 7 
 !     09-16 B. Ingleby: Relax radiosonde multilevel check (9 to 25) 
+!     09-18 V Guidard: Introduce MF IR interchannel obs error correlations + Add ABI
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -179,7 +180,8 @@ USE RTTOV_CONST, ONLY : INST_ID_MVIRI, INST_ID_HIRS, INST_ID_MSU,&
  & INST_ID_AIRS,INST_ID_IASI,INST_ID_CRIS,&
  & INST_ID_SEVIRI,INST_ID_MTSATIM, INST_ID_VISSR,&
  & INST_ID_WINDSAT, INST_ID_ATMS, INST_ID_SAPHIR,&
- & INST_ID_MWTS2, INST_ID_MWHS2, INST_ID_AHI, NINST, INST_NAME
+ & INST_ID_MWTS2, INST_ID_MWHS2, INST_ID_AHI, INST_ID_ABI,&
+ & NINST, INST_NAME
 USE YOMCOCTP , ONLY :  NSYNOP   ,NSRSCD   ,NATSCD   ,&
  & NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS   ,NAIREP   ,&
  & NAIRCD   ,NSATOB   ,NDRIBU   ,NDRICT   ,NDRBCD   ,&
@@ -347,7 +349,7 @@ ROERR_RAD1C(:,:) = RMDI
 ! are switched off later.
 LIC_OBSERR_COR_RAD1C(:)   = .FALSE.
 NIC_OERRCOR_CHANS = -1
-LIC_OBSERR_COR_RAD1C(INST_ID_AIRS)=.TRUE. ! Allow error correlations
+IF (LECMWF) LIC_OBSERR_COR_RAD1C(INST_ID_AIRS)=.TRUE. ! Allow error correlations
 LIC_OBSERR_COR_RAD1C(INST_ID_IASI)=.TRUE.
 LIC_OBSERR_COR_RAD1C(INST_ID_CRIS)=.TRUE.
 
@@ -1334,8 +1336,8 @@ IF (.NOT.LCANARI) THEN
    & (/0.50_JPRB,0.50_JPRB,0.50_JPRB,0.50_JPRB,&
    & 0.50_JPRB,0.50_JPRB,0.50_JPRB,0.50_JPRB           /)  
   ROERR_RAD1C(INST_ID_SEVIRI,1:8)=&
-   & (/2.00_JPRB,2.00_JPRB,2.00_JPRB,2.00_JPRB,&
-   & 2.00_JPRB,2.00_JPRB,2.00_JPRB,2.00_JPRB           /)  
+   & (/2.00_JPRB,2.00_JPRB,2.00_JPRB,1.20_JPRB,&
+   & 2.00_JPRB,1.40_JPRB,2.00_JPRB,1.20_JPRB           /)  
 
   LVARQC_RAD1C(INST_ID_MTSATIM)=.TRUE.
   RAQC_RAD1C(INST_ID_MTSATIM,1:4)=&
@@ -1353,7 +1355,7 @@ IF (.NOT.LCANARI) THEN
   RAQC_RAD1C(INST_ID_GOESIM,1:4)=&
    & (/0.50_JPRB,0.50_JPRB,0.50_JPRB,0.50_JPRB           /)  
   ROERR_RAD1C(INST_ID_GOESIM,1:4)=&
-   & (/2.00_JPRB,2.00_JPRB,1.00_JPRB,1.00_JPRB           /)  
+   & (/2.00_JPRB,2.00_JPRB,1.40_JPRB,1.20_JPRB           /)  
 
   LVARQC_RAD1C(INST_ID_AHI)=.TRUE.
   RAQC_RAD1C(INST_ID_AHI,1:10)=&
@@ -1362,8 +1364,18 @@ IF (.NOT.LCANARI) THEN
    & 0.50_JPRB,0.50_JPRB                               /)  
   ROERR_RAD1C(INST_ID_AHI,1:10)=&
    & (/2.00_JPRB,2.00_JPRB,2.00_JPRB,2.00_JPRB,&
-   & 2.00_JPRB,2.00_JPRB,2.00_JPRB,2.00_JPRB,&
-   & 2.00_JPRB,2.00_JPRB                               /)  
+   & 1.20_JPRB,2.00_JPRB,2.00_JPRB,1.40_JPRB,&
+   & 2.00_JPRB,1.20_JPRB                               /)  
+
+  LVARQC_RAD1C(INST_ID_ABI)=.TRUE.
+  RAQC_RAD1C(INST_ID_ABI,1:10)=&
+   & (/0.50_JPRB,0.50_JPRB,0.50_JPRB,0.50_JPRB,&
+   & 0.50_JPRB,0.50_JPRB,0.50_JPRB,0.50_JPRB,&
+   & 0.50_JPRB,0.50_JPRB                               /)
+  ROERR_RAD1C(INST_ID_ABI,1:10)=&
+   & (/2.00_JPRB,2.00_JPRB,2.00_JPRB,2.00_JPRB,&
+   & 1.20_JPRB,2.00_JPRB,2.00_JPRB,1.40_JPRB,&
+   & 2.00_JPRB,1.20_JPRB
 
   LVARQC_RAD1C(INST_ID_IASI)=.TRUE. ! it is possible to change this in ifsmi/ifstraj by setting LVARQC_RAD1C(16)=.FALSE., in NAMCOSJO
   RAQC_RAD1C(INST_ID_IASI,1:JPMXTOCH)=0.0_JPRB  ! no VarQC unless prior probability of gross error is set to a positive (< 1) value 
@@ -1458,6 +1470,39 @@ IF (.NOT.LCANARI) THEN
 
 ! Read observation error files for AIRS and IASI or for any
 ! instrument with inter-channel observation error correlations
+
+!MF code
+  IF ((.NOT.LECMWF).AND.LIC_OBSERR_COR_RAD1C(INST_ID_CRIS)) THEN
+    INIU1=NULUSR3
+    OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE='cris_correlation.dat')
+    READ(INIU1,*) INCORCHANS
+    ALLOCATE(ICHAN_NUMS(INCORCHANS))
+    READ(INIU1,*) ICHAN_NUMS
+    DO JLEV = 1, INCORCHANS
+      NIC_OERRCOR_CHANS(INST_ID_CRIS,ICHAN_NUMS(JLEV)) = JLEV
+    ENDDO
+    READ(INIU1,*) RIC_OERRCOR_RAD1C(1:INCORCHANS,1:INCORCHANS,INST_ID_CRIS)
+    DEALLOCATE(ICHAN_NUMS)
+    WRITE(NULOUT,*) 'DEFRUN: cris_correlation.dat READ FOR CHANNELS',&
+     & NIC_OERRCOR_CHANS(INST_ID_CRIS,1:INCORCHANS)
+  ENDIF
+
+  IF ((.NOT.LECMWF).AND.LIC_OBSERR_COR_RAD1C(INST_ID_IASI)) THEN
+    INIU1=NULUSR3
+    OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE='iasi_correlation.dat')
+    READ(INIU1,*) INCORCHANS
+    ALLOCATE(ICHAN_NUMS(INCORCHANS))
+    READ(INIU1,*) ICHAN_NUMS
+    DO JLEV = 1, INCORCHANS
+      NIC_OERRCOR_CHANS(INST_ID_IASI,ICHAN_NUMS(JLEV)) = JLEV
+    ENDDO
+    READ(INIU1,*) RIC_OERRCOR_RAD1C(1:INCORCHANS,1:INCORCHANS,INST_ID_IASI)
+    DEALLOCATE(ICHAN_NUMS)
+    WRITE(NULOUT,*) 'DEFRUN: iasi_correlation.dat READ FOR CHANNELS',&
+     & NIC_OERRCOR_CHANS(INST_ID_IASI,1:INCORCHANS)
+  ENDIF
+
+!ECMWF code
   IF(LECMWF)THEN
     DO ISENSOR = 0, NINST-1
       IF(LIC_OBSERR_COR_RAD1C(ISENSOR)&
@@ -1531,6 +1576,7 @@ IF (.NOT.LCANARI) THEN
   ! If no observation error correlation information was found
   ! for any instrument there is no need to have the space available.
   IF(ALL(.NOT.LIC_OBSERR_COR_RAD1C))THEN
+    WRITE(NULOUT,*) 'DEFRUN: finally decides that there is no obs chan correlation'
     DEALLOCATE(RIC_OERRCOR_RAD1C)
   ENDIF
 
@@ -1544,6 +1590,7 @@ IF (.NOT.LCANARI) THEN
   IF(.NOT. LECMWF) THEN
     RBGQC_RAD1C(INST_ID_SEVIRI,:,3)=3.5_JPRB
     RBGQC_RAD1C(INST_ID_AHI,:,3)=3.5_JPRB
+    RBGQC_RAD1C(INST_ID_ABI,:,3)=3.5_JPRB
   ENDIF
 ! More relaxed FG-check for AMSUA, and some ATMS, AMSUB/MHS, MWHS2 and HIRS channels
   IF(LECMWF) THEN

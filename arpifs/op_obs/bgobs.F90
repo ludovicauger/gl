@@ -40,6 +40,7 @@ SUBROUTINE BGOBS(YDGEOMETRY,YDMODEL,CDCONF,KLEN,KCH,KNRCH,&
 !        A. Geer       02-Nov-2015  Reinstate call to hradp_ml_tl
 !        A. Geer       30-Dec-2015  OOPS: convert to ppnew and remove gemsprofs
 !        N. Bormann     1-Feb-2016  Modifications for slant-path radiative transfer
+!        V. Guidard    28-Sep-2018  Set Ozone to missing if not present
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL   , ONLY : MODEL
@@ -62,6 +63,7 @@ USE TOVSCV_MOD         , ONLY : TOVSCV
 USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
 USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, GOM_PLUS_DIM_ALLOC, GOM_PLUS_BGOBS, GOM_PLUS_DESTROY,&
   & GEMS_TYPE_GHG, GEMS_TYPE_CHEM, GEMS_TYPE_AERO, IH
+USE GOM_MOD  , ONLY : GOM_MISSING_VALUE
 USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 
 IMPLICIT NONE
@@ -228,6 +230,9 @@ YGP %QF(:,1:NFLEVG,IH) = PQF(1:KLEN,:)
 IF(LLO3) THEN
   YGP5%O3F(:,1:NFLEVG,IH) = PO3F5(1:KLEN,:)
   YGP %O3F(:,1:NFLEVG,IH) = PO3F(1:KLEN,:)
+ELSE
+  YGP5%O3F(:,1:NFLEVG,IH) = GOM_MISSING_VALUE
+  YGP %O3F(:,1:NFLEVG,IH) = GOM_MISSING_VALUE
 ENDIF
 YGP5%CLWF(:,1:NFLEVG,IH) = 0.0
 YGP5%CIWF(:,1:NFLEVG,IH) = 0.0

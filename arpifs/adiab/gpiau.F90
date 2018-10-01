@@ -31,6 +31,7 @@ SUBROUTINE GPIAU(YGFL,KPROMA,KFLEVG,KST,KND,PGFL,PIAUGFL)
 
 ! Modifications
 ! -------------
+!   Sept. 2018  P. Brousseau   Take care of negative humidity
 ! End Modifications
 ! -----------------------------------------------------------------------------
 
@@ -68,7 +69,8 @@ DO JGFL=1,YGFL%NUMFLDS
     IF (LLDO) THEN
       DO JLEV=1,KFLEVG
         DO JROF=KST,KND
-          PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP)=PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP) + PIAUGFL(JROF,JLEV,1)
+          PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP)=MAX(0._JPRB, &
+           & PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP) + PIAUGFL(JROF,JLEV,1))
         ENDDO
       ENDDO
     ENDIF

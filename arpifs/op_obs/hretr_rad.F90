@@ -12,6 +12,7 @@ SUBROUTINE HRETR_RAD(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDSET,YDGP5,YDTCV5,YDJOT
 !     A. Geer     05-Aug-2016     Separate hsatang and hradp
 !     V. Guidard  10-Oct-2016     Separate CO2slicing from surface retrievals + IASI Ts
 !     P. Weston   25-Oct-2016     Set dummy emissivity over sea ice when dynamic emissivity retrieval fails
+!     V. Guidard  28-Sep-2018     New cloud screening for CSR
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -152,6 +153,8 @@ INTEGER(KIND=JPIM) :: IEMIS_CHAN, ITSKIN_CHAN
 REAL(KIND=JPRB) :: ZSWATH_WIDTH_AMSUA, ZFOV_SPACING_AMSUA, ZANG_SCAN_AMSUA,ZANG_ZENI_AMSUA
 REAL(KIND=JPRB), PARAMETER :: ZHSAT_AQUA=705000.0_JPRB  ! Nominal satellite altitude aqua
 REAL    (KIND=JPRB), POINTER :: ZBODYPRED(:,:,:)=>NULL()
+
+REAL(KIND=JPRB) :: ZLIMITE,ZSEUIL1,ZSEUIL2 ! for CSR
 
 ! ODB array column indices
 INTEGER(KIND=JPIM)    :: IDX_SKINTEMP
@@ -384,23 +387,61 @@ OBS_LOOP_1C_B: DO JOBS= 1, YDGP5%NDLEN
 
         ROBODY%BODY%DATUM_STATUS(JBODY) = ZCHSTAT_REJECT( ROBODY%BODY%DATUM_STATUS(JBODY))
         ROBODY%BODY%DATUM_EVENT1(JBODY) = &
-          & ZCHEV1( ROBODY%BODY%DATUM_EVENT1(JBODY),ND1EVENT%DATUM_REDUNDANT)
+          & ZCHEV1( ROBODY%BODY%DATUM_EVENT1(JBODY),ND1EVENT%CONTAM_CLD_FLAG)
       ENDIF
 
     ENDDO
   ENDIF
 
-!*          5.4.10 REJECT SEVIRI CSR DATA CONSIDERING PERCENTAGE OF CLEAR AIR
+  IF ((ISENSOR == INST_ID_ABI).AND.(.NOT.LECMWF)) THEN
 
-  IF( LMFSCREEN .AND. (ISENSOR == INST_ID_SEVIRI) ) THEN
+    ICLDTYPE   = INT(SATHDR%DATA(JOBS,IDX_CLDNE_1))   ! Cld type as computed by CMS
+    ICLDTYPEQF = INT(SATHDR%DATA(JOBS,IDX_CLDNE_2))
+    ICLDTYPEQF = IBITS(ICLDTYPEQF,7,2)                   ! Quality of the processing
+
+    DO JBODY = ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
+      IF(ROBODY%BODY%VARNO(JBODY) /= VARNO%RAWBT) CYCLE
+      ICHAN=NINT(ROBODY%BODY%VERTCO_REFERENCE_1(JBODY))
+
+      IF( (ICLDTYPEQF /= 1) .OR.&
+        & ((ICLDTYPE == 1) .AND. ((ICHAN>=4).OR.(ICHAN==1))) .OR.&
+        & ((ICLDTYPE == 2) .AND. (ICHAN==1)) .OR.&
+        & (ICLDTYPE >= 3) ) THEN
+
+       ROBODY%BODY%DATUM_STATUS(JBODY) = ZCHSTAT_REJECT(ROBODY%BODY%DATUM_STATUS(JBODY))
+        ROBODY%BODY%DATUM_EVENT1(JBODY) = &
+          & ZCHEV1( ROBODY%BODY%DATUM_EVENT1(JBODY),ND1EVENT%CONTAM_CLD_FLAG)
+      ENDIF
+
+    ENDDO
+  ENDIF
+
+!*          5.4.10 REJECT GEO CSR DATA CONSIDERING PERCENTAGE OF CLEAR AIR
+
+  IF( LMFSCREEN .AND. ((ISENSOR == INST_ID_SEVIRI).OR.(ISENSOR == INST_ID_AHI).OR.&
+                       &(ISENSOR == INST_ID_GOESIM)) ) THEN
+
+    ZSEUIL1=70.
+    ZSEUIL2=100.
+
+    SELECT CASE(ISENSOR)
+      CASE(INST_ID_GOESIM)
+        ZLIMITE=2
+      CASE(INST_ID_SEVIRI)
+        ZLIMITE=3
+      CASE(INST_ID_AHI)
+        ZLIMITE=4          
+    END SELECT
 
     DO JBODY = ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
       IF(ROBODY%BODY%VARNO(JBODY) /= VARNO%RAWBT) CYCLE
       ZCLEAR   = ROBODY%BODY%VERTCO_REFERENCE_2(JBODY)
-      IF (ZCLEAR < 70.) THEN
+      ICHAN  = NINT(ROBODY%BODY%VERTCO_REFERENCE_1(JBODY))
+      IF (((ICHAN <= ZLIMITE).AND.(ZCLEAR < ZSEUIL1)).OR.&
+        & ((ICHAN >  ZLIMITE).AND.(ZCLEAR < ZSEUIL2))) THEN
         ROBODY%BODY%DATUM_STATUS(JBODY) = ZCHSTAT_REJECT( ROBODY%BODY%DATUM_STATUS(JBODY))
         ROBODY%BODY%DATUM_EVENT1(JBODY) = ZCHEV1( ROBODY%BODY%DATUM_EVENT1(JBODY),&
-& ND1EVENT%DATUM_REDUNDANT)
+         & ND1EVENT%CONTAM_CLD_FLAG)
       ENDIF
     ENDDO
   ENDIF
@@ -1455,21 +1496,27 @@ IF (LRTCALC_HRETR(ISENSOR)) THEN
             ENDIF                
 
               IF ((ISENSOR == INST_ID_AIRS).AND.LCO2_DIAG_AIRS) THEN
-                IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR. (YDGP5%LS(JOBS,IH) >= 0.1_JPRB) .OR.&
-                  & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB)) THEN
+                IF((ZEFF_NE(JOBS,3)<1._JPRB) .OR. &
+                  & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB) .OR.&
+                  & (YDGP5%LS(JOBS,IH) >= 0.1_JPRB) .OR.&! land
+                  & ((YDGP5%LS(JOBS,IH) < 0.1_JPRB).AND.(ZTS5_UPDATED(JOBS)<275.))) THEN
                     ! Nothing, we are in the case we do not want to modify anything
                   SATHDR%DATA(JOBS,IDX_CLDPTOP_2)= 500._JPRB
                   SATHDR%DATA(JOBS,IDX_CLDNE_2)= 0._JPRB
                 ELSE
                   SATHDR%DATA(JOBS,IDX_CLDPTOP_2)=ZEFF_PTOP(JOBS,3)
                   SATHDR%DATA(JOBS,IDX_CLDNE_2)=ZEFF_NE(JOBS,3)
-                  IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
-                    ! White-list activation of cloud-affected radiance
-                    ROBODY%BODY%DATUM_EVENT1(IBODY) = &
-                      & ZCHEV1(ROBODY%BODY%DATUM_EVENT1(IBODY),&
-& ND1EVENT%ASSIM_CLD_FLAG)
-                    ROBODY%BODY%DATUM_STATUS(IBODY)&
-&  = ZCHSTAT_UNREJECT(ROBODY%BODY%DATUM_STATUS(IBODY))
+                  IF (ICHAN>251) THEN
+                      ! Nothing, we are in the case we do not want to modify
+                      ! anything
+                  ELSE
+                    IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
+                      ! White-list activation of cloud-affected radiance
+                      ROBODY%BODY%DATUM_EVENT1(IBODY) = &
+                        & ZCHEV1(ROBODY%BODY%DATUM_EVENT1(IBODY),&
+                        & ND1EVENT%ASSIM_CLD_FLAG)
+                      ROBODY%BODY%DATUM_STATUS(IBODY) = ZCHSTAT_UNREJECT(ROBODY%BODY%DATUM_STATUS(IBODY))
+                    ENDIF
                   ENDIF
                 ENDIF
               ENDIF
