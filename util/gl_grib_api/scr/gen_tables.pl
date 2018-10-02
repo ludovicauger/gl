@@ -58,6 +58,8 @@ for $conf (@ARGV) {
  # Write the full stuff
  for $centre (keys %centres) { 
 
+  $ECMWF_ovveride{centre} = $centres{$centre};
+
   $pgrib1 = "grib1/localConcepts/$centre";
   $pgrib2 = "grib2/localConcepts/$centre";
   mkpath $pgrib1 or print "Could not create $pgrib1 \n";
