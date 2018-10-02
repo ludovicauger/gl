@@ -61,6 +61,7 @@ INTEGER(KIND=JPIM) :: MXFEVV  ! pointer for "evapotranspiration" flux
 INTEGER(KIND=JPIM) :: MXFTR   ! pointer for "transpiration" flux
 INTEGER(KIND=JPIM) :: MXRUISL ! pointer for "interception soil layer runoff" flux
 INTEGER(KIND=JPIM) :: MXCAPE  ! pointer for "CAPE (convective available potential energy)" flux
+INTEGER(KIND=JPIM) :: MXCTOP  ! pointer for "pressure of top of deep convection" flux
 INTEGER(KIND=JPIM) :: MXMOCON ! pointer for "moisture convergence" flux
 INTEGER(KIND=JPIM) :: MXCLPH  ! pointer for "height of the PBL out of the model" flux
 INTEGER(KIND=JPIM) :: MXVEIN  ! pointer for "ventilation index in PBL" flux

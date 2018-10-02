@@ -829,6 +829,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Top Thermal radiation.............','GFP_XTTR ',GFP%XTTR )
   CALL PRINT_GFP('wind intensity at PBL height......','GFP_X10FF',GFP%X10FF)
   CALL PRINT_GFP('CAPE from the model...............','GFP_XCAPE',GFP%XCAPE)
+  CALL PRINT_GFP('Pressure of top of convection.....','GFP_XCTOP',GFP%XCTOP)
   CALL PRINT_GFP('MOCON from the model..............','GFP_XMOCO',GFP%XMOCO)
   CALL PRINT_GFP('Height of the PBL.................','GFP_XCLPH',GFP%XCLPH)
   CALL PRINT_GFP('Ventilation Index.................','GFP_XVEIN',GFP%XVEIN)
