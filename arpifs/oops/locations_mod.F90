@@ -77,6 +77,12 @@ do jslot = 1, odb%nactim
   if (tend == tnow) iend = jslot
 enddo
 
+! EA: Use the unique available timeslot
+if (odb%nactim == 1) then
+  ibgn = 0
+  iend = 1
+endif
+
 self%obslocs%ntslotnos = ibgn + 1
 self%obslocs%ntslotnoe = iend
 

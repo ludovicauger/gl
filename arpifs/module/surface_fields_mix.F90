@@ -861,6 +861,11 @@ REAL(KIND=JPRB), ALLOCATABLE :: SD_OC (:,:,:)
 TYPE(TYPE_SURF_GEN)          :: YSD_OCD 
 TYPE(TYPE_SFL_OCE)           :: YSD_OC
 
+! Number of fields to be put in TRAJEC%SRFC
+INTEGER(KIND=JPIM) :: NGP5_oops
+! Number of fields to be put in TRAJEC%CST
+INTEGER(KIND=JPIM) :: NTRAJ_CST_oops
+
 END TYPE TSURF
 
 !-------------------------------------------------------------------------

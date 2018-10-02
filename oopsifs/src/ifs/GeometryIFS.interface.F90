@@ -13,6 +13,7 @@ contains
 ! ------------------------------------------------------------------------------
 
 subroutine ifs_geo_setup_c(c_self, c_conf) bind(c,name='ifs_geo_setup_f90')
+use parkind1, only : jpim
 use geometry_setup_mod, only : geometry_setup
 use fckit_log_module, only : log
 use fckit_configuration_module
@@ -25,7 +26,7 @@ type(geometry) :: template
 type(geometry), pointer :: self
 character(len=:),allocatable :: clnamelist, clorofile
 type(fckit_configuration) :: yconfig
-
+logical :: ll_alternative
 
 yconfig = fckit_configuration(c_conf)
 if(.not.yconfig%get("namelist",clnamelist)) call abor1('ifs_geo_setup_c : namelist name missing')
@@ -35,7 +36,12 @@ call log%info('ifs_geo_setup: namelists will be read from '//clnamelist//' orog 
 
 call geometry_list%add(c_self,template)
 self=>get_geometry(c_self)
-call geometry_setup(self, clnamelist, clorofile)
+ll_alternative=yconfig%has("is_alternative")
+if(.not.ll_alternative) then
+  call geometry_setup(self, clnamelist, clorofile)
+else
+  call geometry_setup(self, clnamelist, clorofile, ksupersede=0)
+endif
 
 end subroutine ifs_geo_setup_c
 

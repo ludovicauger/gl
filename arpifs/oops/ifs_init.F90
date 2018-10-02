@@ -66,7 +66,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
-
 CLINE='----------------------------------'
 
 IF (PRESENT(CDEXPV)) CNMEXP = CDEXPV
@@ -126,6 +125,8 @@ NSTEP      = 0
 
 ! YOMOBS
 LVDFTRAJ = .FALSE.
+
+CALL SUACV(NULOUT)
 
 ! Initialize MASS VF Option
 WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
@@ -224,7 +225,6 @@ IF (.NOT.LOBS) THEN
   WRITE(NULOUT,*) '------ Set up satellites sensors -------',CLINE
   CALL SUSATS 
 ! For now, if (LOBS) SUSATS is still called in GETSATID
-ENDIF
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)
 

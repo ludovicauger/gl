@@ -265,8 +265,6 @@ call fields_list%get(c_xx,this_xx)
 select type(xx => this_xx)
 type is (fields_base)  !! incoming argument should be an increment
   call self%randomize(xx)
-  clfname = 'oops_incr_random'
-  call xx%fields_write(cdfname=trim(clfname), kfids=xx%vars%fieldids)
 class default
   call abor1('ifs_error_covariance_3d_randomize_c : unexpected type ')
 end select

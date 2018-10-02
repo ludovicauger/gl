@@ -48,10 +48,12 @@ void LinearModelIFS::initializeTL(IncrementIFS & dx) const {
   //dx.getFields_nonconst().setModel(*this); // model_ is an int; we want to pass the modelIfs reference itself
 
   trajICst itra = traj_.find(dx.validTime());
-  if (itra == traj_.end()) {
-    Log::error() << "IFS Model Trajectory not available at time " << dx.validTime() << std::endl;
-    ABORT("IFS Model Trajectory not available");
-  }
+  
+// EA: In 3Dvar, a LinearModel object is used and necessary in order to turn fields_base object into fields
+// if (itra == traj_.end()) {
+//    Log::error() << "IFS Model Trajectory not available at time " << dx.validTime() << std::endl;
+//    ABORT("IFS Model Trajectory not available");
+//  }
   const util::DateTime * pt = &dx.refTime();
   ifs_prepare_integration_tl_f90(tlm_, dx.toFortran(), itra->second, &pt);
 }

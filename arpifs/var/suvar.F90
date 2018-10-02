@@ -173,6 +173,10 @@ IF (LECMWF) THEN
   ELSE
     LTRAJGP_oops=.FALSE.
   ENDIF
+ELSE
+  IF (NCONF==131) THEN
+    LTRAJGP_oops=.TRUE.
+  ENDIF
 ENDIF
 !!LTRAJGP_oops=.TRUE.  !! temporary blanket hack
 

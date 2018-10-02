@@ -93,6 +93,7 @@ end subroutine obsbias_tcv_write_c
 ! ------------------------------------------------------------------------------
 subroutine obsbias_tcv_read_c(c_self, c_conf) bind(c,name='obsbias_tcv_read_f90')
 use fckit_configuration_module
+use yomvar,only : ltovscv
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
 type(c_ptr), intent(in)    :: c_conf
@@ -100,7 +101,9 @@ type(tovscv), pointer :: self
 character(len=64) :: clfname
 
 self=>get_obsbias_tcv(c_self)
-call self%read_tovscv
+if(ltovscv) then
+  call self%read_tovscv
+endif
 
 end subroutine obsbias_tcv_read_c
 ! ------------------------------------------------------------------------------

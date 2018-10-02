@@ -160,7 +160,13 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
    CALL GSTATS(1705,0)
    WRITE(NULOUT,*) '  Opening input file ',CLFILE
    IULTMP = RESERVE_LUN()
+
+#ifdef LITTLE_ENDIAN
+   OPEN(IULTMP,FILE=CLFILE,FORM='unformatted',CONVERT='big_endian')
+#else
    OPEN(IULTMP,FILE=CLFILE,FORM='unformatted')
+#endif
+
    READ(IULTMP) CLID
    WRITE(NULOUT,*) 'GSA ID=',CLID
    IF (CDJBTYPE/=CLID) CALL ABOR1('Bad Jb ID in GSA file')
@@ -222,7 +228,11 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
  !         1.1.1. Open & read GSA file header
    IF (CDJBTYPE=='STABAL96') THEN
      IULTMP = RESERVE_LUN()
+#ifdef LITTLE_ENDIAN
+     OPEN(IULTMP,FILE=CLFILE,FORM='unformatted',CONVERT='big_endian')
+#else
      OPEN(IULTMP,FILE=CLFILE,FORM='unformatted')
+#endif
      READ(IULTMP) CLID
      WRITE(NULOUT,*) 'GSA ID=',CLID
      IF(CLID/=CDJBTYPE) CALL ABOR1('Bad ID in GSA file')

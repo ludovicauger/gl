@@ -133,6 +133,11 @@ void FieldsIFS::read(const eckit::Configuration & config,
   util::DateTime * pt = &time;
   ifs_field_read_file_f90(flds_, &conf, &pt, secs);
   step = util::Duration(secs);
+
+  if (config.has("date")) {
+    time = util::DateTime(config.getString("date"));
+    step=util::Duration(0);
+  }
 }
 // -----------------------------------------------------------------------------
 //void FieldsIFS::setModel(const int mod ) const {

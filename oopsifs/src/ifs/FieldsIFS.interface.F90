@@ -349,7 +349,7 @@ zz = c_zz
 select type(self => this)
 type is (fields_base)
   select type(rhs => this_rhs)
-  type is (fields_base)
+  class is (fields_base)
     call self%fields_axpy(zz,rhs)
   class default
     call abor1('ifs_field_axpy_c : unexpected type 1')
@@ -358,6 +358,8 @@ type is (fields)
   select type(rhs => this_rhs)
   type is (fields)
     call fields_axpy(self,zz,rhs)
+  type is (fields_base)
+    call self%fields_axpy(zz,rhs)
   class default
     call abor1('ifs_field_axpy_c : unexpected type 2')
   end select
@@ -468,13 +470,6 @@ class(*),pointer :: this=>null()
 class(*),pointer :: this_rhs=>null()
 TYPE(FIELDS) :: rhs_tmp
 
-!!$INTERFACE
-!!$SUBROUTINE FIELDS_WRITE(FLD)
-!!$USE FIELDS_MOD, ONLY : FIELDS
-!!$TYPE(FIELDS), INTENT(INOUT) :: FLD
-!!$END SUBROUTINE FIELDS_WRITE
-!!$END INTERFACE
-
 call fields_list%get(c_self,this)
 call fields_list%get(c_rhs ,this_rhs)
 
@@ -482,16 +477,7 @@ select type(self => this)
 class is (fields_base)
   select type(rhs => this_rhs)
   class is (fields_base)
-    write(clfname,'(a,i2.2)') 'oops_state_before_addincr_',invocation
-    call self%fields_write(cdfname=trim(clfname), &
-     & kfids=rhs%vars%fieldids)
-    write(clfname,'(a,i2.2)') 'oops_increment_',invocation
-    call rhs%fields_write(cdfname=trim(clfname))
-!    call fields_write(rhs_tmp)
     call self%fields_add_incr(rhs)
-    write(clfname,'(a,i2.2)') 'oops_state_after_addincr_',invocation
-    call self%fields_write(cdfname=trim(clfname), &
-     & kfids=rhs%vars%fieldids)
     invocation=invocation+1
   class default
     call abor1(' ifs_field_add_incr_c: unexpected type rhs')
@@ -543,6 +529,8 @@ end subroutine ifs_field_diff_incr_c
 subroutine ifs_field_change_resol_c(c_fld,c_rhs) bind(c,name='ifs_field_change_resol_f90')
 use iso_c_binding
 use fields_mod
+use fields_fp_mod, only: fields_fp_chge_resol
+use yomct0, only: lecmwf
 implicit none
 integer(kind=c_int), intent(in) :: c_fld
 integer(kind=c_int), intent(in) :: c_rhs
@@ -556,7 +544,11 @@ select type(fld => this_fld)
 type is (fields)
   select type(rhs => this_rhs)
   type is (fields)
-    call fields_change_resol(fld,rhs)
+    if (lecmwf) then
+      call fields_change_resol(fld,rhs)
+    else
+      call fields_fp_chge_resol(fld,rhs)
+    endif
   class default
     call abor1(' ifs_field_change_resol_c: unexpected type 1')
   end select
@@ -664,8 +656,13 @@ select type(fld => this_fld)
 type is (fields)
   istep = cstep
   i_anoffset = anoffset
-  if(.not.yconfig%get("namelist",clnamelist)) call abor1('ifs_field_write_file_c : namelist name missing')
-  call write_fields_fp(fld, dtime, istep,clnamelist,i_anoffset)
+  if (yconfig%get("namel_pp",clnamelist)) then
+    call write_fields_fp(fld, dtime, istep,clnamelist,i_anoffset)
+  else if (yconfig%get( "namelist" , clnamelist )) then
+    call write_fields(fld, dtime, istep, clnamelist)
+  else
+    call abor1('ifs_field_write_file_c : namel_pp/namelist missing in config')
+  endif
 type is (fields_base)
   write(clfname,'(a,i2.2)') 'OOPS_increment_',invocation
   call fld%fields_write(cdfname=trim(clfname))

@@ -1,6 +1,5 @@
 module trajectory_list_mod
 use iso_c_binding
-use yomtraj_oops
 use pm_linked_list_mod
 implicit none
 save
@@ -15,6 +14,7 @@ contains
 ! ------------------------------------------------------------------------------
 
 function  get_traj(c_self)
+use yomtraj_oops
 integer(kind=c_int), intent(in) :: c_self
 type(traj_type_oops),pointer ::  get_traj
 class(*),pointer :: this=>null()

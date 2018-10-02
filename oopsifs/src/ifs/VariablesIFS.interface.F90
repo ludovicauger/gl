@@ -22,6 +22,7 @@ contains
 subroutine ifs_variables_create_c(c_self, c_conf) bind(c,name='ifs_variables_create_f90')
 use fckit_configuration_module
 use field_definitions, only : fid
+use yomct0, only : lecmwf
 use parkind1, only : jpim
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
@@ -29,7 +30,8 @@ type(c_ptr), intent(in)    :: c_conf
 
 class(variables), pointer :: self
 type(variables) :: template
-integer(kind=jpim) :: ivar, ids(6)
+integer(kind=jpim) :: ivar
+integer(kind=jpim), allocatable :: ids(:)
 type(fckit_configuration) :: yconfig
 
 yconfig = fckit_configuration(c_conf)
@@ -40,7 +42,13 @@ if (ivar<0 .or. ivar>3) call abor1_ftn("ifs_variables_create: variables invalid"
 call vars_list%add(c_self,template)
 self=>get_vars(c_self)
 if (ivar > 0) then
-  ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%o3, fid%sp /)
+  if (lecmwf) then
+    allocate(ids(6))
+    ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%o3, fid%sp /)
+  else
+    allocate(ids(5))
+    ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%sp /)
+  endif
   call variables_create(self, ids)
 else
   call variables_create(self, .false.)
@@ -53,6 +61,7 @@ end subroutine ifs_variables_create_c
 subroutine ifs_variables_setup_c(c_self, c_ctl, c_lin) bind(c,name='ifs_variables_setup_f90')
 use field_definitions, only : fid
 use parkind1, only : jpim
+use yomct0, only : lecmwf
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
 integer(kind=c_int), intent(in) :: c_ctl
@@ -60,7 +69,7 @@ integer(kind=c_int), intent(in) :: c_lin
 class(variables), pointer :: self
 type(variables) :: template
 logical :: llinc, llctl
-integer(kind=jpim) :: ids(6)
+integer(kind=jpim), allocatable :: ids(:)
 
 llinc = (c_lin/=0)
 llctl = (c_ctl/=0)
@@ -69,7 +78,14 @@ call vars_list%add(c_self,template)
 self=>get_vars(c_self)
 
 if (llctl) then
-  ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%o3, fid%sp /)
+  if (lecmwf) then
+    allocate(ids(6))
+    ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%o3, fid%sp /)
+  else
+    allocate(ids(5))
+    ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%sp /)
+  endif
+
   call variables_create(self, ids)
 else
   call variables_create(self, llctl, llinc)
