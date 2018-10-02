@@ -4,7 +4,8 @@ USE PARKIND1, ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK, ONLY  : LHOOK, DR_HOOK
 USE PARDIMO, ONLY  : JPNOTP
 USE PARERSCA, ONLY : JPAMETOPA,JPAMETOPB,JPAMETOPC, &
-                   & JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1
+                   & JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1,JPOOCEANSAT3, &
+                   & JPFCFOSAT,JPHHY2B,JPWFY3E
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
@@ -1568,32 +1569,38 @@ SUBROUTINE bator_ecrerrstat(kpool)
         IF (inumsat==JPHHY2A) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,2)
         IF (inumsat==JPRISS) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,3)
         IF (inumsat==JPOSCATSAT1) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,4)
+        IF (inumsat==JPOOCEANSAT3) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,5)
+        IF (inumsat==JPHHY2B) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,6)
+        IF (inumsat==JPFCFOSAT) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1)
+        IF (inumsat==JPWFY3E) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1)
         ! ASCAT and KUSCAT cases: cellno dependency
         llscat_uvbycell=LSCAT_UVBYCELL(MSQBYCTP(icodmes)) 
-        IF (llscat_uvbycell) icell=NINT(ZENTSUP(jobs,3))
-        IF (llscat_uvbycell .AND. icodmes == NSCAT3) THEN
-          IF (ASCAT_XYGRID==25000._JPRD) &
-            & ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-                & ECTERR_ASCAT25_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)), &
-                                            & UBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)),iovnm)
-        ELSEIF (llscat_uvbycell .AND. icodmes == NSCAT6) THEN
-          !IF ((/OSCAT_XGRID,OSCAT_YGRID/)==(/50000._JPRD,50000._JPRD/)) & !to activate if several resolutions later
-          IF (inumsat==JPOOCEANSAT2) &
-          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-            & ECTERR_OSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)), &
-                                        & UBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)),iovnm)
-          IF (inumsat==JPHHY2A) &
-          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-            & ECTERR_HSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_HSCAT50_UVBYCELL,DIM=1)), &
-                                        & UBOUND(ECTERR_HSCAT50_UVBYCELL,DIM=1)),iovnm)
-          IF (inumsat==JPRISS) &
-          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-            & ECTERR_RSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)), &
-                                        & UBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)),iovnm)
-          IF (inumsat==JPOSCATSAT1) &
-          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-            & ECTERR_SSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)), &
-                                        & UBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)),iovnm)
+        IF (llscat_uvbycell) THEN
+          icell=NINT(ZENTSUP(jobs,3))
+          IF (icodmes == NSCAT3) THEN
+            IF (ASCAT_XYGRID==25000._JPRD) &
+              & ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+                  & ECTERR_ASCAT25_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)), &
+                                              & UBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)),iovnm)
+          ELSEIF (icodmes == NSCAT6) THEN
+            !IF ((/OSCAT_XGRID,OSCAT_YGRID/)==(/50000._JPRD,50000._JPRD/)) & !to activate if several resolutions later
+            IF (ANY(inumsat==(/JPOOCEANSAT2,JPOOCEANSAT3/))) &
+            ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+              & ECTERR_OSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)), &
+                                          & UBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)),iovnm)
+            IF (ANY(inumsat==(/JPHHY2A,JPHHY2B/))) &
+            ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+              & ECTERR_HSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_HSCAT50_UVBYCELL,DIM=1)), &
+                                          & UBOUND(ECTERR_HSCAT50_UVBYCELL,DIM=1)),iovnm)
+            IF (inumsat==JPRISS) &
+            ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+              & ECTERR_RSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)), &
+                                          & UBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)),iovnm)
+            IF (inumsat==JPOSCATSAT1) &
+            ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
+              & ECTERR_SSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)), &
+                                          & UBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)),iovnm)
+          ENDIF
         ENDIF
         ROBODY(iwagon,MDBOER)=ANINT(ROBODY(iwagon,MDBOER)*PPSCAT_ECTERO_PRECIS)/PPSCAT_ECTERO_PRECIS
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)

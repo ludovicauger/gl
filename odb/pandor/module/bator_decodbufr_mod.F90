@@ -87,7 +87,8 @@ MODULE BATOR_DECODBUFR_MOD
 !**************************************************************************************************
 
 USE PARKIND1, ONLY       : jpim , jprd, jpib
-USE PARERSCA, ONLY       : JPANT, JPACELL ,JPACELL_HR, JPOOCEANSAT2, JPOSCATSAT1, JPHHY2A, JPRISS
+USE PARERSCA, ONLY       : JPANT, JPACELL ,JPACELL_HR, JPOOCEANSAT2, JPOSCATSAT1, JPHHY2A, JPRISS,&
+                         & JPOOCEANSAT3, JPHHY2B
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
 USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ,&
                          & NSCAT6 ,NSCAT6SQ,&
@@ -1562,7 +1563,7 @@ SUBROUTINE Mwri(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
       kw0     = 0
 
-      DO jc=0, values(j*kel+tconfig%iindice(031001)) - 1
+      DO jc=0, nint(values(j*kel+tconfig%iindice(031001))) - 1
         Tb = values(j*kel+tconfig%iindice(012063)+(jc*tconfig%ioffset(1)))
         IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),struct(num_sat)%t_select)) THEN
           IF (Tb > 50. .AND. Tb < 350.) THEN
@@ -2433,7 +2434,7 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   iflag      = 15   ! body quality flag (3 in 1) and (3 in 3)
   iobs0      = kobs
 ! note: Kuscat is supposed currently to decode only one Code Type (NSCAT6 for Oscat data)
-!   if a new platform (as hy2a) has an other codetype, llmkcmarpl and llreorder must be defined in
+!   if a new platform has an other codetype, llmkcmarpl and llreorder must be defined in
 !   subset loop, from LMKCMARPL/LSCAT_REORDER values and a-priori from satid value from BUFR file (see Ascat routine)
   llmkcmarpl = LMKCMARPL(NSCAT6SQ,NSCATTSQ) !Oscat
   llreorder  = LSCAT_REORDER(NSCAT6SQ) !tune the call to SortScatIdx
@@ -2465,8 +2466,6 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     iprod = ksec1(3)
     zent(kobs,NCIOCH) = ksec1(4)*100000+iprod*1000+NSCAT6   ! iprodsec+iprod+codetype !TOCH
     isatid= NINT( MIN( MAX(0._jprd,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprd) ) ) ! ident
-    if(isatid==990) isatid=JPHHY2A !990 temporary dummy KNMI satid for HY2A !CP to remove later
-    if(isatid==991) isatid=JPRISS  !991 temporary dummy KNMI satid for ISS (until 31/03/2015) !CP to remove later
     WRITE(clsid(kobs),'(5x,i3.3)') isatid ! ident
     idate = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIDAT) = idate
@@ -2475,8 +2474,8 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     zent(kobs,NCILON) = vlon
     zent(kobs,NCIRLN) = ktdlst(1) ! bufr type code
     zentsup(kobs,1)   = -9        ! undefined value for sensor
-    if(ANY(isatid==(/JPOOCEANSAT2,JPOSCATSAT1/))) zentsup(kobs,1) = 288 !OSCAT sensor
-    if(isatid==JPHHY2A) zentsup(kobs,1) = 686 !HSCAT sensor
+    if(ANY(isatid==(/JPOOCEANSAT2,JPOSCATSAT1,JPOOCEANSAT3/))) zentsup(kobs,1) = 288 !OSCAT sensor
+    if(ANY(isatid==(/JPHHY2A,JPHHY2B/))) zentsup(kobs,1) = 686 !HSCAT sensor
     if(isatid==JPRISS)  zentsup(kobs,1) = 314 !RSCAT sensor
     zentsup(kobs,2)   = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
     zentsup(kobs,3)   = values(j*kel+tconfig%iindice(006034))  ! cell number

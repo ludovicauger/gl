@@ -359,26 +359,13 @@ SUBROUTINE bator_initloc
     &   1.03_JPRD,1.03_JPRD,1.02_JPRD,1.01_JPRD,1.01_JPRD,1.00_JPRD,  &
     &   0.99_JPRD,0.99_JPRD,0.98_JPRD,0.98_JPRD,0.98_JPRD,0.98_JPRD,  &
     &   0.98_JPRD,0.98_JPRD,0.98_JPRD,0.98_JPRD,0.98_JPRD,0.98_JPRD/)  
- !OSCAT wind errors, NSCAT6, 1st idx of last dim of ECTERO
-  !mean errors depending on u/v components (ARPEGE frame)
-  ECTERO(NSCATT,NSCAT6SQ,125,1) = 1.45_JPRD !u (o-g)
-  ECTERO(NSCATT,NSCAT6SQ,124,1) = 1.45_JPRD !v
-  !ratio(error(u)) = f(cellno), cellno=1,36,1
-  ECTERR_OSCAT50_UVBYCELL(:,125) = &
-    & (/1.03_JPRD,1.03_JPRD,1.02_JPRD,1.00_JPRD,0.98_JPRD,0.96_JPRD,  &
-    &   0.94_JPRD,0.93_JPRD,0.93_JPRD,0.94_JPRD,0.96_JPRD,0.98_JPRD,  &
-    &   1.00_JPRD,1.02_JPRD,1.04_JPRD,1.07_JPRD,1.08_JPRD,1.08_JPRD,  &
-    &   1.08_JPRD,1.08_JPRD,1.07_JPRD,1.04_JPRD,1.02_JPRD,1.00_JPRD,  &
-    &   0.98_JPRD,0.96_JPRD,0.94_JPRD,0.93_JPRD,0.93_JPRD,0.94_JPRD,  &
-    &   0.96_JPRD,0.98_JPRD,1.00_JPRD,1.02_JPRD,1.03_JPRD,1.03_JPRD/) 
-  !ratio(error(v)) = f(cellno), cellno=1,36,1
-  ECTERR_OSCAT50_UVBYCELL(:,124) = &
-    & (/1.02_JPRD,1.02_JPRD,1.02_JPRD,1.01_JPRD,0.99_JPRD,0.97_JPRD,  &
-    &   0.96_JPRD,0.95_JPRD,0.95_JPRD,0.96_JPRD,0.97_JPRD,0.98_JPRD,  &
-    &   1.00_JPRD,1.01_JPRD,1.03_JPRD,1.04_JPRD,1.05_JPRD,1.06_JPRD,  &
-    &   1.06_JPRD,1.05_JPRD,1.04_JPRD,1.03_JPRD,1.01_JPRD,1.00_JPRD,  &
-    &   0.98_JPRD,0.97_JPRD,0.96_JPRD,0.95_JPRD,0.95_JPRD,0.96_JPRD,  &
-    &   0.97_JPRD,0.99_JPRD,1.01_JPRD,1.02_JPRD,1.02_JPRD,1.02_JPRD/)
+ !OSCAT1 (OceanSat-2) wind errors, NSCAT6, 1st idx of last dim of ECTERO
+  !mean errors depending on u/v components
+  !ECTERO(NSCATT,NSCAT6SQ,125,1) = TBD by namelist, depending on the application !u
+  !ECTERO(NSCATT,NSCAT6SQ,124,1) = idem !v
+  !ratio(error(u/v)) = f(cellno), cellno=1,36,1
+  !ECTERR_OSCAT50_UVBYCELL(:,125) = 1.00_JPRD !default values: !46t1 onwards, used for OSCAT3 (OceanSat-3)
+  !ECTERR_OSCAT50_UVBYCELL(:,124) = 1.00_JPRD !  no cross-track modulation
  !HSCAT wind errors, NSCAT6, 2nd idx of last dim of ECTERO
   !mean errors depending on u/v components
   !ECTERO(NSCATT,NSCAT6SQ,125,2) = TBD by namelist, depending on the application !u
@@ -393,13 +380,29 @@ SUBROUTINE bator_initloc
   !ratio(error(u)) = f(cellno), cellno=1,21,1
   ECTERR_RSCAT50_UVBYCELL(:,125) = 1.00_JPRD !default values:
   ECTERR_RSCAT50_UVBYCELL(:,124) = 1.00_JPRD !  no cross-track modulation
- !SSCAT wind errors, NSCAT6, 4th idx of last dim of ECTERO
+ !OSCAT2 (ScatSat-1) wind errors, NSCAT6, 4th idx of last dim of ECTERO
   !mean errors depending on u/v components
   !ECTERO(NSCATT,NSCAT6SQ,125,4) = TBD by namelist, depending on the application !u
   !ECTERO(NSCATT,NSCAT6SQ,124,4) = idem !v
   !ratio(error(u)) = f(cellno), cellno=1,38,1
   ECTERR_SSCAT50_UVBYCELL(:,125) = 1.00_JPRD !default values:
   ECTERR_SSCAT50_UVBYCELL(:,124) = 1.00_JPRD !  no cross-track modulation
+ !OSCAT3 (OceanSat-3) wind errors, NSCAT6, 5th idx of last dim of ECTERO
+  !mean errors depending on u/v components
+  !ECTERO(NSCATT,NSCAT6SQ,125,5) = TBD by namelist, depending on the application !u
+  !ECTERO(NSCATT,NSCAT6SQ,124,5) = idem !v
+  !ratio(error(u)) = f(cellno), cellno=1,38,1
+  ECTERR_OSCAT50_UVBYCELL(:,125) = 1.00_JPRD !default values:
+  ECTERR_OSCAT50_UVBYCELL(:,124) = 1.00_JPRD !  no cross-track modulation
+ !RFSCAT (CFOSAT) wind errors, NSCAT7, 1st idx of last dim of ECTERO
+  !mean errors depending on u/v components
+  !ECTERO(NSCATT,NSCAT7SQ,125,1) = TBD by namelist, depending on the application !u
+  !ECTERO(NSCATT,NSCAT7SQ,124,1) = idem !v
+ !WindRad (FY-3E) wind errors, NSCAT8, 1st idx of last dim of ECTERO
+  !mean errors depending on u/v components
+  !ECTERO(NSCATT,NSCAT8SQ,125,1) = TBD by namelist, depending on the application !u
+  !ECTERO(NSCATT,NSCAT8SQ,124,1) = idem !v
+! RADAR : 
 ! RADAR : 
   ECTERO(NRADAR,1,192,:) = 1.5_JPRD
   ECTERO(NRADAR,1,195,:) = 1.5_JPRD

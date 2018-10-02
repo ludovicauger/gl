@@ -957,7 +957,7 @@ SUBROUTINE RadAvgBodies(KPREVOBS, KPREVW, KOBS, KW, AVGDEF, KSCANLINEIDX, KSCANP
                 ZNEWLAT(IACTIVEHDR) = ZENT(IIDX, NCILAT)
                 ZNEWLON(IACTIVEHDR) = ZENT(IIDX, NCILON)
                 ! Loop over the bodies (wagons)
-                DO JBODY=KWAGON_IDX(IIDX), KWAGON_IDX(IIDX) + ZENT(IIDX, NCINLV) -1
+                DO JBODY=KWAGON_IDX(IIDX), KWAGON_IDX(IIDX) + NINT(ZENT(IIDX, NCINLV)) -1
                   ! Find the corresponding index in the AVGDEF%avg_method array
                   IINDIR = 1
                   DO WHILE (AVGDEF%avg_method(1, IINDIR) /= ZWAGON(JBODY, KCHIDX) &
