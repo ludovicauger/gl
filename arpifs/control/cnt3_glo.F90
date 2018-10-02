@@ -44,7 +44,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "pertsekf_v2.intfb.h"
 #include "csta.intfb.h"
 #include "dfi.intfb.h"
-#include "reresf.intfb.h"
+#include "reresf_part1.intfb.h"
+#include "reresf_part2.intfb.h"
 #include "spnorm.intfb.h"
 #include "suforce.intfb.h"
 #include "updo3ch.intfb.h"
@@ -59,7 +60,8 @@ IF (LHOOK) CALL DR_HOOK('CNT3_GLO',0,ZHOOK_HANDLE)
   
 ! * restart and some other operations:
 IF (NCONF == 1.OR.NCONF == 302) THEN
-  CALL RERESF(YDGEOMETRY,YDFIELDS,YDMODEL)
+  CALL RERESF_PART1 (YDGEOMETRY, YDFIELDS, YDMODEL)
+  CALL RERESF_PART2 (YDGEOMETRY, YDFIELDS, YDMODEL)
 ! SETUP OZONE CHEMISTRY IN CASE OF RESTART
   IF(.NOT.LNF.AND.YDMODEL%YRML_PHY_EC%YREPHY%LEO3CH) THEN
     CALL UPDO3CH(YDGEOMETRY,YDMODEL%YRML_CHEM%YROZO,YDMODEL%YRML_PHY_EC%YREPHY,YDMODEL%YRML_PHY_G%YRDPHY,YDMODEL%YRML_GCONF%YRRIP)

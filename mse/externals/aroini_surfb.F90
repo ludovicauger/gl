@@ -2,8 +2,7 @@ SUBROUTINE AROINI_SURFB (KYEAR, KMONTH, KDAY, KSSSSS)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
-USE MODD_IO_SURF_ARO, ONLY :       NLUOUT,                        &
-                           &           XLON0,XRPK,XBETA,          &
+USE MODD_IO_SURF_ARO, ONLY : NLUOUT, XLON0,XRPK,XBETA,            &
                            & SURFEX_FIELD_TIME,                   &
                            & SURFEX_FIELD_BUF_GET,                &
                            & YSURFEX_CACHE_IN,                    &
@@ -12,19 +11,21 @@ USE MODD_IO_SURF_ARO, ONLY :       NLUOUT,                        &
 USE YOMCT0, ONLY : LELAM
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KYEAR      ! Current Year
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KMONTH     ! Current Month
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KDAY       ! Current Day
-INTEGER(KIND=JPIM),  INTENT(IN), OPTIONAL :: KSSSSS     ! Number of seconds since 0 TU
+INTEGER (KIND=JPIM),  INTENT (IN), OPTIONAL :: KYEAR      ! Current Year
+INTEGER (KIND=JPIM),  INTENT (IN), OPTIONAL :: KMONTH     ! Current Month
+INTEGER (KIND=JPIM),  INTENT (IN), OPTIONAL :: KDAY       ! Current Day
+INTEGER (KIND=JPIM),  INTENT (IN), OPTIONAL :: KSSSSS     ! Number of seconds since 0 TU
 
 #include "abor1.intfb.h"
 
 INTEGER            :: IRESP          
 CHARACTER (LEN=16) :: YRECFM        
+LOGICAL            :: LLCHECKDATE
 
 TYPE(SURFEX_FIELD_TIME) :: YLT
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFB',0,ZHOOK_HANDLE)
 
 !    Lecture de parametres de projection

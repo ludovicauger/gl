@@ -37,6 +37,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM   ,NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LELAM
+USE YOMCT2   , ONLY : NSTAR2
 USE YOMDYNA  , ONLY : LNHX
 
 
@@ -114,6 +115,7 @@ LOGICAL :: LRFIRST   ! Force reading of first coupling file (usually, it is the
 !   LRDLSG  : switch for using boundary data perturbation in conf 1
 !             for sensitivity forecast run.
 !   JPALFNM : Dimension for reading alpha function parameters
+!   NSTAR2CPL : First step for coupling; usually 0 (regular forecast, can be > 0 on restart)
 
 INTEGER(KIND=JPIM) :: NBICOU
 INTEGER(KIND=JPIM) :: NBICOT
@@ -134,6 +136,7 @@ INTEGER(KIND=JPIM) :: NFRLSG
 INTEGER(KIND=JPIM) :: NLSGTS(0:JPLSGT)
 LOGICAL :: LRDLSG
 INTEGER(KIND=JPIM), PARAMETER :: JPALFNM=10
+INTEGER(KIND=JPIM) :: NSTAR2CPL
 
 !      2.3   Spectral nudging
 
@@ -187,6 +190,7 @@ LRFIRST=.TRUE.
 
 ! * Lateral forcing
 IF (LELAM) THEN
+  NSTAR2CPL=NSTAR2
   NBICOU=1
   NBICOT=1
   IF (LNHDYN) THEN
@@ -285,6 +289,7 @@ ENDIF
 
 IF (LELAM) THEN
   WRITE(NULOUT,*) ' --- PRINTINGS IN SUELBC_INIT --- '
+  WRITE(NULOUT,*) ' NSTAR2CPL = ',NSTAR2CPL
   WRITE(NULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC
   WRITE(NULOUT,*) ' LSPTENC = ',LSPTENC
   WRITE(NULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,' NBICOP = ',NBICOP

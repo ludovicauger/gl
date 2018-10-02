@@ -9,6 +9,9 @@ SUBROUTINE CPWTS (YDSURF, YDMCC,YDPHY,YDPHY1,KPROMA, KSTART, KPROF, KCSS, PDT,&
  ! - IN/OUT 1D
  & PTS1, PTP1, PWS1, PWSI1, PWP1, PWPI1, PWL1, PSNS1,&
  & PALBNS1, PRHONS1 )  
+
+!DEC$ NOOPTIMIZE
+
 !****
 !     ------------------------------------------------------------------
 

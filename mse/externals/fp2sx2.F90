@@ -26,7 +26,6 @@ USE MODD_IO_SURF_ARO, ONLY : SURFEX_FIELD_BUF_READ_MISC,            &
                            & SURFEX_FIELD_BUF_GET2DF,               &
                            & SURFEX_FIELD_BUF,                      &
                            & SURFEX_FIELD_BUF_GET,                  &
-                           & SURFEX_FIELD_BUF_ADD,                  &
                            & SURFEX_FIELD_BUF_DEALLOC,              &
                            & YSCCA => YSURFEX_CACHE_IN_AUX_IO_SURF, &
                            & YSCCI => YSURFEX_CACHE_IN_IO_SURF,     &
