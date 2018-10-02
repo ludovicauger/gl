@@ -225,6 +225,7 @@ IF (.NOT.LOBS) THEN
   WRITE(NULOUT,*) '------ Set up satellites sensors -------',CLINE
   CALL SUSATS 
 ! For now, if (LOBS) SUSATS is still called in GETSATID
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)
 

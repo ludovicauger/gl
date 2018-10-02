@@ -1376,7 +1376,7 @@ IF (.NOT.LCANARI) THEN
   ROERR_RAD1C(INST_ID_ABI,1:10)=&
    & (/2.00_JPRB,2.00_JPRB,2.00_JPRB,2.00_JPRB,&
    & 1.20_JPRB,2.00_JPRB,2.00_JPRB,1.40_JPRB,&
-   & 2.00_JPRB,1.20_JPRB
+   & 2.00_JPRB,1.20_JPRB                               /)
 
   LVARQC_RAD1C(INST_ID_IASI)=.TRUE. ! it is possible to change this in ifsmi/ifstraj by setting LVARQC_RAD1C(16)=.FALSE., in NAMCOSJO
   RAQC_RAD1C(INST_ID_IASI,1:JPMXTOCH)=0.0_JPRB  ! no VarQC unless prior probability of gross error is set to a positive (< 1) value 
