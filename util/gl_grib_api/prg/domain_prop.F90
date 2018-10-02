@@ -248,20 +248,13 @@ PROGRAM domain_prop
                 rotgeo%polon,rotgeo%polat,1)
 
       ! Make sure we have enough points outside 
-      scale = 5._jprb *0.1_jprb * geo%dlon / 11000._jprb
+      ! Make sure we have enough points outside
+      scale = geo%dlon / 11000._jprb
 
-      IF ( rotgeo%west > 0._jprb ) THEN
-        rotgeo%west  = rotgeo%west  - scale * SIGN(1._jprb,rotgeo%west)
-      ELSE
-        rotgeo%west  = rotgeo%west  + scale * SIGN(1._jprb,rotgeo%west)
-      ENDIF
-      IF ( rotgeo%west > 0._jprb ) THEN
-        rotgeo%south = rotgeo%south - scale * SIGN(1._jprb,rotgeo%south)
-      ELSE
-        rotgeo%south = rotgeo%south + scale * SIGN(1._jprb,rotgeo%south)
-      ENDIF
-      rotgeo%east  = rotgeo%east  + scale * SIGN(1._jprb,rotgeo%east)
-      rotgeo%north = rotgeo%north + scale * SIGN(1._jprb,rotgeo%north)
+      rotgeo%west  = rotgeo%west  - scale
+      rotgeo%south = rotgeo%south - scale
+      rotgeo%east  = rotgeo%east  + scale
+      rotgeo%north = rotgeo%north + scale
 
       WRITE(6,'(A5,4(F5.1,A1),A9,2(F5.1,A1))') &
                 'AREA=',rotgeo%north,'/', &
