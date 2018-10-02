@@ -97,6 +97,7 @@ SUBROUTINE SU0YOMB(YDFPOS,YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTC
 !        K. Yessad (Dec 2016): Prune obsolete options.
 !        B.Bochenek(Feb 2017): Fix for 601 - CALL SUSPSDT before SUSCAL/SUESCAL
 !        B.Bochenek(Feb 2017): Temporary fix for AROME in ALLOCATE_SPEC
+!        Y. Michel, MF, June 2018 Extention of the control variable for sqrt EnVar
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL      , ONLY : MODEL
@@ -112,7 +113,7 @@ USE YOMCT0          , ONLY : LR2D ,NCONF, LBACKG, LSPBSBAL, LELAM,LARPEGEF,&
  &                           LOBS, LOBSC1, LSCREEN, LIFSTRAJ, LIFSMIN, NFPOS,&
  &                           NFRCO, LGRIB_API, LFDBOP
 USE YOMARG          , ONLY : NGRIBFILE
-USE YOMVAR          , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC,LBACKGERENORM,NUPTRA
+USE YOMVAR          , ONLY : LMODERR , LVARBC, LJCDFI, LMONITOR_OBSTATFC,LBACKGERENORM,NUPTRA,LENSCV 
 USE YOMJG           , ONLY : JB_STRUCT
 USE YOMJQ           , ONLY : LSTATMERR
 USE YOMLCZ          , ONLY : L_SUBSPACE_SVS, LFORCEWR
@@ -215,6 +216,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suejk.intfb.h"
 #include "suejknorm.intfb.h"
 #include "suelges.intfb.h"
+#include "suecvtest.intfb.h"
 #include "suelljk.intfb.h"
 #include "suemodjk.intfb.h"
 #include "suescal.intfb.h"
@@ -225,6 +227,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suiau.intfb.h"
 #include "suinfce.intfb.h"
 #include "sueinfce.intfb.h"
+#include "suensdim.intfb.h"
+#include "suenscov.intfb.h"
 #include "sufw.intfb.h"
 #include "suios.intfb.h"
 #include "sujb.intfb.h"
@@ -689,6 +693,8 @@ IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201 .AND. 
     WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
     ALLOCATE(CTLVEC_STRUCT)
     IF (.NOT.ASSOCIATED(CVA_DATA)) CALL ABOR1('Call SUALCTV, but CVA_DATA is not set up')
+    !* SUALCTV needs to know about ens. size in envar scheme
+    IF (LENSCV) CALL SUENSDIM
     CALL SUALCTV(YDGEOMETRY,CTLVEC_STRUCT, CVA_DATA, JB_STRUCT)
   ELSE
     CALL ABOR1(' SU0YOMB: case where JB_STRUCT is used, but is not yet set up')
@@ -817,8 +823,9 @@ IF (LBACKG) THEN
       WRITE(NULOUT,*) 'Wavelet Jb in Aladin: good luck!'
       CALL SUEJBWAVELET_BMATRIX(YDDIMV)
     ELSE
-      ! CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YL_TRAJ,YDVARBC,JB_STRUCT)
-      CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT)
+       CALL SUEJBCOV(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT)
+       !* Envar : ens. data and localization setup
+       IF (LENSCV) CALL SUENSCOV(YDGEOMETRY,YDFIELDS,YDMODEL)
     ENDIF
   ELSE
     IF (JB_STRUCT%WJBCONF%LJBWAVELET) THEN
@@ -944,6 +951,9 @@ IF(.NOT.(NCONF == 1.OR.NCONF == 302.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 ))
   IF (LELAM) THEN
     ALLOCATE (SCALP_STRUCT)
     CALL SUESCAL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SCALP_STRUCT,YDVARBC,JB_STRUCT,YDTCV)
+    !     Test the correctness of Jb code
+    IF (LBACKG .AND. JB_STRUCT%CONFIG%LJBTEST) &
+         & CALL SUECVTEST(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV_BGC)
   ELSE
     ALLOCATE (SCALP_STRUCT)
     CALL SUSCAL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SCALP_STRUCT,YDVARBC,JB_STRUCT)

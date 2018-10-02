@@ -21,7 +21,7 @@ SAVE
 ! LJTZERO : Runs 4D-Var without background term for TOVS cv
 ! LJLZERO : Runs 4D-Var without background term for LELAM cv
 
-REAL(KIND=JPRB) :: FJBCOST
+REAL(KIND=JPRB) :: FJBCOST, FJECOST
 LOGICAL :: LJBZERO, LJPZERO, LJLZERO, LJTZERO
 
 !     ------------------------------------------------------------------

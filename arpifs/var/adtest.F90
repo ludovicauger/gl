@@ -15,7 +15,7 @@ SUBROUTINE ADTEST(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV_BGC)
 !       M. Fisher 15-Feb-2013 CVA_DATA and SCLAP_STRUCT
 !      A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
 !      A. Geer       05 Apr 2016 Use LTESTADJM to prevent use of GOMs in scan2mtl/ad
-
+!      Y. Michel, MF, June 2018 Extention of the control variable for sqrt EnVar
 ! ------------------------------------------------------------------
 
 USE TYPE_MODEL   , ONLY : MODEL
@@ -126,10 +126,10 @@ ENDIF
 ! For a true full adjoint test, ZB should be in the space of
 ! departures from observations (like ZHOFX in HOPTL).
 ISEED=1000000
-CALL RANDOM_CTLVEC(YDGEOMETRY,YLCV_A,LL1,LL1,LL0,LL0,LL0,LL0,ISEED)
+CALL RANDOM_CTLVEC(YDGEOMETRY,YLCV_A,LL1,LL1,LL1,LL0,LL0,LL0,ISEED)
 ISEED=2000000
 IF (LMODERR) THEN
-  CALL RANDOM_CTLVEC(YDGEOMETRY,YLCV_B,LL1,LL1,LL0,LL0,LL0,LL0,ISEED)
+  CALL RANDOM_CTLVEC(YDGEOMETRY,YLCV_B,LL1,LL1,LL1,LL0,LL0,LL0,ISEED)
 ELSE
   CALL RANDOM_SPECTRAL_FIELD(YLSP_B,ISEED)
   CALL SPEC_IMZERO(YLSP_B)

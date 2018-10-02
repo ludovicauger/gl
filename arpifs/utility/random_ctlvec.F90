@@ -1,4 +1,4 @@
-SUBROUTINE RANDOM_CTLVEC(YDGEOMETRY,YDCV,LDINIT,LDMERR,LDTOVS,LDLAM,LDPARA,LDTS,KSEED,DELTA)
+SUBROUTINE RANDOM_CTLVEC(YDGEOMETRY,YDCV,LDINIT,LDENS,LDMERR,LDTOVS,LDLAM,LDPARA,KSEED,DELTA)
 
 !     Purpose.
 !     --------
@@ -8,11 +8,11 @@ SUBROUTINE RANDOM_CTLVEC(YDGEOMETRY,YDCV,LDINIT,LDMERR,LDTOVS,LDLAM,LDPARA,LDTS,
 !     Inputs.
 !     -------
 !               LDINIT  :  Generate random values for initial state
+!               LDENS   :  Generate random values for ensemble part of initial state
 !               LDMERR  :  Generate random values for model error components
 !               LDTOVS  :  Generate random values for TOVS control vector
 !               LDLAM   :  Generate random values for LAM
 !               LDPARA  :  Generate random values for parameters
-!               LDTS    :  Generate random values for Ts control vector
 !               KSEED   :  Random number seed
 !               DELTA   :  OPTIONAL amplitude of perturbation          
 
@@ -38,6 +38,7 @@ SUBROUTINE RANDOM_CTLVEC(YDGEOMETRY,YDCV,LDINIT,LDMERR,LDTOVS,LDLAM,LDPARA,LDTS,
 !        C.Fischer: 30-May-2005 Add Ts control vector
 !        M.Fisher : 15-Feb-2013 CVA_DATA
 !        T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!        Y. Michel, MF, June 2018 Extention of the control variable for sqrt EnVar
 ! ------------------------------------------------------------------
 
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
@@ -58,12 +59,13 @@ IMPLICIT NONE
 
 TYPE(GEOMETRY)      , INTENT(IN)    :: YDGEOMETRY
 TYPE(CONTROL_VECTOR), INTENT(INOUT) :: YDCV 
-LOGICAL, INTENT(IN) :: LDINIT 
+LOGICAL, INTENT(IN) :: LDINIT
+LOGICAL, INTENT(IN) :: LDENS 
 LOGICAL, INTENT(IN) :: LDMERR 
 LOGICAL, INTENT(IN) :: LDTOVS 
 LOGICAL, INTENT(IN) :: LDLAM 
 LOGICAL, INTENT(IN) :: LDPARA 
-LOGICAL, INTENT(IN) :: LDTS 
+ 
 INTEGER (KIND=JPIM),  INTENT(INOUT) :: KSEED
 REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: DELTA
 REAL(KIND=JPRB) :: ZDELTA
@@ -78,6 +80,7 @@ INTEGER (KIND=JPIM) :: ILENCOL, JSCALE, IL, IGPTOTG, II, JC,&
                      & IBGN, IOFFL, JF,JL,JJ, ISEED, ICEND, JKGLO, IBL, JFLD,&
                      & JGLAT, IOFF, ILAT, JLON, INDLON, ISTLON, INDLAT, IFSTLAT
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILSEED(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IGRB(:) 
 
 #include "setimzero.intfb.h"
 #include "spec_imzero.intfb.h"
@@ -95,8 +98,8 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, NSMAX=>YDDIM%NSMAX, NUMP=>YDDIM%NUMP, &
  & NPTRLL=>YDMP%NPTRLL, NPTRMS=>YDMP%NPTRMS, NPROCM=>YDMP%NPROCM, &
  & NUMLL=>YDMP%NUMLL)
 
-zdelta = 1.
-IF (PRESENT(DELTA)) zdelta=DELTA
+ZDELTA = 1.
+IF (PRESENT(DELTA)) ZDELTA=DELTA
 
 !--- Generate random numbers for model error, tovscv, etc.
 
@@ -152,7 +155,7 @@ IF (YDCV%LAM1D) THEN
         IL=MYLEVS(JL)
         JJ=JJ+1
         YDCV%LAMCV(JJ)=ZTMP(IL+NFLEVG*(JF-1))
-        YDCV%LAMCV(JJ)=YDCV%LAMCV(JJ)*zdelta 
+        YDCV%LAMCV(JJ)=YDCV%LAMCV(JJ)*ZDELTA 
       ENDDO
     ENDDO
     DEALLOCATE(ZTMP)
@@ -175,6 +178,25 @@ IF (YDCV%NPARA>0) THEN
 ENDIF
 KSEED=KSEED+1
 
+
+!--- Generate random numbers for enscv
+IF (YDCV%LENSCV) THEN
+   IF (LDENS) THEN
+      ALLOCATE(IGRB(2*YDCV%NENS))
+      DO II=1,2*YDCV%NENS
+         IGRB(II)=II
+      ENDDO
+      CALL ALLOCATE_SPEC(YLSP,NFLEVL,NFLEVG,NUMP,MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
+           & NALLMS,NPTRMS,NUMLL,NPTRLL,NPSURF,YDCV%NENS,YDCV%NENS,IGRB)
+      CALL RANDOM_SPECTRAL_FIELD(YLSP,KSEED)
+      CALL SPEC_IMZERO(YLSP)
+      YDCV%ENSCV%DATA(:)=YLSP
+      YDCV%ENSCV%DATA(:)=YDCV%ENSCV%DATA(:)*ZDELTA
+      CALL DEALLOCATE_SPEC(YLSP)
+   ENDIF
+ENDIF
+
+
 !--- Generate random numbers for initcv
 
 IF (YDCV%LINITCV) THEN
@@ -185,7 +207,7 @@ IF (YDCV%LINITCV) THEN
       CALL RANDOM_SPECTRAL_FIELD (YLSP,KSEED)
       CALL SPEC_IMZERO(YLSP)
       YDCV%INITCV%DATA(:)=YLSP
-      YDCV%INITCV%DATA(:) = YDCV%INITCV%DATA(:)*zdelta
+      YDCV%INITCV%DATA(:) = YDCV%INITCV%DATA(:)*ZDELTA
       CALL DEALLOCATE_SPEC(YLSP)
     ELSE
       DO JSCALE=1,YDCV%NSCALES

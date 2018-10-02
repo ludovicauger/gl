@@ -13,7 +13,7 @@ SUBROUTINE ADJOTEST(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV5,YDT
 !        Original : 12-Feb-2009
 !        M.Fisher : 15-Feb-2013 Introduce SCALP_STRUCT
 !        A. Geer       27 Jul 2015 More OOPS cleaning: VARBC encapsulated in an object
-
+!        Y. Michel, MF, June 2018 Extention of the control variable for sqrt EnVar
 ! ------------------------------------------------------------------
 
 USE TYPE_MODEL    , ONLY : MODEL

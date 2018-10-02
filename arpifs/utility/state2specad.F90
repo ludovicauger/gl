@@ -12,6 +12,7 @@ SUBROUTINE STATE2SPECAD(YDGEOMETRY,YDGFL,YDFIELDS_SPEC,YDML_GCONF,YDSPEC)
 !    --------------
 !      Original:  09-Dec-2005
 !      O. Marsden August 2016 Removed use of SPA3, replaced by explicit YDFIELDS_SPEC argument
+!      Y. Michel Sept 2018 : LAM case  
 !---------------------------------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -22,6 +23,7 @@ USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMLUN       , ONLY : NULOUT
 USE YOMACV       , ONLY : LJB_ACV
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
+USE YOMCT0      , ONLY : LELAM
 
 IMPLICIT NONE
 TYPE(GEOMETRY)      , INTENT(IN)    :: YDGEOMETRY
@@ -31,12 +33,11 @@ TYPE(MODEL_GENERAL_CONF_TYPE),INTENT(INOUT):: YDML_GCONF
 TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 INTEGER(KIND=JPIM) :: JF, JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "dir_transad.h"
-#include "abor1.intfb.h"
-
 !-----------------------------------------------------------------------
-
+#include "dir_transad.h"
+#include "edir_transad.h"
+#include "abor1.intfb.h"
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('STATE2SPECAD',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDDIMF=>YDML_GCONF%YRDIMF, &
@@ -45,6 +46,7 @@ ASSOCIATE(NS3D=>YDDIMF%NS3D, NFD2D=>YDDIMF%NFD2D, &
  & NPROMA=>YDDIM%NPROMA, NSMAX=>YDDIM%NSMAX, NRESOL=>YDDIM%NRESOL, &
  & NPSP=>YDMP%NPSP, NBSETLEV=>YDMP%NBSETLEV, &
  & GFL=>YDGFL%GFL)
+!-----------------------------------------------------------------------
 IF (YDSPEC%NSMAX/=NSMAX) CALL ABOR1('STATE2SPECAD: Error resolution')
 
 YDFIELDS_SPEC%SP3D(:,:,:)=YDFIELDS_SPEC%SP3D(:,:,:)+YDSPEC%SP3D(:,:,1:NS3D)
@@ -62,13 +64,19 @@ DO JF=1,YDSPEC%NS3D
     WRITE (NULOUT,*) 'STATE2SPEC - JF, JGFL, YDSPEC%NGRIB3, YCOMP%IGRBCODE:',JF, JGFL,&
     & YDSPEC%NGRIB3(JF), YGFL%YCOMP(JGFL)%IGRBCODE
     IF(YDSPEC%NGRIB3(JF)==YGFL%YCOMP(JGFL)%IGRBCODE .AND. YGFL%YCOMP(JGFL)%LGP) THEN
-      CALL DIR_TRANSAD(PGP=GFL(:,:,YGFL%YCOMP(JGFL)%MP,:),PSPSCALAR=YDSPEC%SP3D(:,:,JF),&
-                     & KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA)
+       IF (LELAM) THEN
+          CALL EDIR_TRANSAD(PGP=GFL(:,:,YGFL%YCOMP(JGFL)%MP,:),PSPSCALAR=YDSPEC%SP3D(:,:,JF),&
+               & KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA)
+       ELSE
+          CALL DIR_TRANSAD(PGP=GFL(:,:,YGFL%YCOMP(JGFL)%MP,:),PSPSCALAR=YDSPEC%SP3D(:,:,JF),&
+               & KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA)
+       ENDIF
     ENDIF
   ENDDO
 ENDDO
-
+!-----------------------------------------------------------------------
 END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('STATE2SPECAD',1,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 END SUBROUTINE STATE2SPECAD

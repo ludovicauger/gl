@@ -30,10 +30,10 @@ program pertsurf
   real(kind=JPRB) :: zpertstd(maxfld)
   real(kind=JPRB),allocatable :: zpat(:,:)
   real(kind=JPRB) :: zclip
-
+  logical :: laearo=.false.
   !#include "abor1.intfb.h"
 
-  NAMELIST/NAMSFC/ISEED,IRADIUS,INBITER,ZCLIP,NPAR,CPARNAME,ZPERTSTD
+  NAMELIST/NAMSFC/ISEED,IRADIUS,INBITER,ZCLIP,NPAR,CPARNAME,ZPERTSTD,LAEARO
  
   OPEN(4,FILE='nampert')
   REWIND(4)
@@ -114,31 +114,34 @@ program pertsurf
 
     ! WARNING we must call genpat for each parameter
     call genpat(zpat,inx,iny,trim(creq),iradius,inbiter,zclip)        ! generate random pattern
-
-    select case(trim(creq))
-      case('VEG')
-        call applypert('VEG','',zpertstd(jpar),zpat,inx,iny,0.01_JPRB,0.95_JPRB)
-      case('LAI')
-        call applypert('LAI','',zpertstd(jpar),zpat,inx,iny,0.1_JPRB,6.0_JPRB)
-      case('CV')
-        call applypert('CV' ,'',zpertstd(jpar),zpat,inx,iny,0.5e-5_JPRB,4.e-5_JPRB)
-      case('Z0')
-        call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,0.05_JPRB,4.0_JPRB)
-        call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,0.05_JPRB,4.0_JPRB)
-      case('ALB')
-        call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,0.5_JPRB,1.5_JPRB)
-      case('TS')
-        call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,272._JPRB,350._JPRB)
-        call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,240._JPRB,350._JPRB)
-        call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,240._JPRB,350._JPRB)
-      case('WG')
-        call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,0.001_JPRB,0.6_JPRB)
-        call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,0.001_JPRB,0.6_JPRB)
-      case('SNOW')
-        call applypert('WSN_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,0.1_JPRB,500._JPRB)
-      case default ; call abor1('error, unsupported parameter name.')
-    end select
-
+    
+    if (laearo .and. trim(creq).eq.'SST') then
+       call applypert('SST.CLIM.','' ,zpertstd(jpar),zpat,inx,iny,272._JPRB,350._JPRB)
+    else
+       select case(trim(creq))
+       case('VEG')
+          call applypert('VEG','',zpertstd(jpar),zpat,inx,iny,0.01_JPRB,0.95_JPRB)
+       case('LAI')
+          call applypert('LAI','',zpertstd(jpar),zpat,inx,iny,0.1_JPRB,6.0_JPRB)
+       case('CV')
+          call applypert('CV' ,'',zpertstd(jpar),zpat,inx,iny,0.5e-5_JPRB,4.e-5_JPRB)
+       case('Z0')
+          call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,0.05_JPRB,4.0_JPRB)
+          call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,0.05_JPRB,4.0_JPRB)
+       case('ALB')
+          call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,0.5_JPRB,1.5_JPRB)
+       case('TS')
+          call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,272._JPRB,350._JPRB)
+          call applypert('TG1','' ,zpertstd(jpar),zpat,inx,iny,240._JPRB,350._JPRB)
+          call applypert('TG2','' ,zpertstd(jpar),zpat,inx,iny,240._JPRB,350._JPRB)
+       case('WG')
+          call applypert('WG1','' ,zpertstd(jpar),zpat,inx,iny,0.001_JPRB,0.6_JPRB)
+          call applypert('WG2','' ,zpertstd(jpar),zpat,inx,iny,0.001_JPRB,0.6_JPRB)
+       case('SNOW')
+          call applypert('WSN_VEG1',''  ,zpertstd(jpar),zpat,inx,iny,0.1_JPRB,500._JPRB)
+       case default ; call abor1('error, unsupported parameter name.')
+       end select
+    endif
     WRITE(NULOUT,*) 'finishing processing param ',trim(creq)
     WRITE(NULOUT,*) '    -----------------------------------------------------'
   enddo
