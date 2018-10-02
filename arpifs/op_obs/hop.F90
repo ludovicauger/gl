@@ -101,6 +101,7 @@ SUBROUTINE HOP(YDGP5,YDODB,YDJOT,YDVARBC,YDTCV5,YDSET,PHOFX,PBIAS,PNDBIAS,YDPHY,
 !     P. Lean       14 Apr 2016 Further updates to odb interface and argument list cleaning
 !     N. Bormann     1 Aug 2016 CVarBC
 !     F. Suzat       8 Apr 2018 report 43t2 modifs to make canari running again
+!     F. Duruisseau 26-sep-2018 Add test with no SATEM for conventional obs (BAYRAD)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
@@ -109,7 +110,7 @@ USE YOMVAR   , ONLY : NUPTRA, LVARBC, MUPTRA, LMONITOR_OBSTATFC
 USE YOMCT0   , ONLY : LCANARI, LSCREEN, L_OOPS, LECMWF
 USE YOMCST   , ONLY : RG
 USE JO_TABLE_MOD , ONLY : JO_TABLE
-USE YOMCOCTP , ONLY : NTEMP, NSSMI, NAIREP, NGBRAD
+USE YOMCOCTP , ONLY : NTEMP, NSSMI, NAIREP, NGBRAD, NSATEM
 USE YOMDB
 USE YOMLUN   , ONLY : NULERR 
 USE YOMANCS  , ONLY : NMDI, RMDI 
@@ -441,7 +442,7 @@ IF( ANY(VARNOS_TO_PROCESS(:,:) == VARNO%REFL) .OR.&
 
 ENDIF
 
-IF( ANY(VARNOS_TO_PROCESS(:,:) == VARNO%U)      .OR.&
+IF( (ANY(VARNOS_TO_PROCESS(:,:) == VARNO%U)      .OR.&
   & ANY(VARNOS_TO_PROCESS(:,:) == VARNO%LOS)    .OR.&
   & ANY(VARNOS_TO_PROCESS(:,:) == VARNO%T)      .OR.&
   & ANY(VARNOS_TO_PROCESS(:,:) == VARNO%RH)     .OR.&
@@ -462,7 +463,8 @@ IF( ANY(VARNOS_TO_PROCESS(:,:) == VARNO%U)      .OR.&
   & ANY(VARNOS_TO_PROCESS(:,:) == VARNO%TS)     .OR.&
   & ANY(VARNOS_TO_PROCESS(:,:) == VARNO%SFALL)  .OR.&
   & ANY(VARNOS_TO_PROCESS(:,:) == VARNO%SOILM)  .OR.&
-  & ANY(VARNOS_TO_PROCESS(:,:) == VARNO%PS) ) THEN
+  & ANY(VARNOS_TO_PROCESS(:,:) == VARNO%PS) )   .AND. &
+  & ( IOBSTYPE/=NSATEM ) ) THEN
 
   ! Conventional observations and satellite retrievals
   CALL OBSOP_CONV(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDGP5,VARNOS_TO_PROCESS,LLSCREEN,&

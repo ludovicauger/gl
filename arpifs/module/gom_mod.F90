@@ -54,6 +54,7 @@ MODULE GOM_MOD
 ! 07-Apr-2016  Alan Geer         Self-checksum using SHA256 - defence against OOPS
 !                                passing us a duff pointer
 ! 24-May-2017  Philippe Lopez    Moved accumulated precipitation from model to GOM.
+! 24-Sep-2018  F. Duruisseau     Add hydrometeors conv for bayrad
 
 !----------------------------------------------------------------------------
 
@@ -137,7 +138,7 @@ TYPE TYPE_GOM_INTERP
 END TYPE
 
 !LLL INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 67 ! Number of GOM variables (GOM**1)
-INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 74 ! Number of GOM variables (GOM**1)
+INTEGER(KIND=JPIM), PARAMETER :: NGOMVAR = 78 ! Number of GOM variables (GOM**1)
 
 TYPE TYPE_GVAR
   CHARACTER(LEN=10)  :: VAR_NAME
@@ -243,7 +244,7 @@ TYPE TYPE_GOM_ID
     & VF_CVH, VF_TVL, VF_TVH, VF_CI, VF_UCUR, VF_VCUR, VF_SDFOR, VV_ARG, VV_SAB, VV_HV, VV_Z0H, &
 !LLL    & WS_CHAR, VD_10NU, VD_10NV, VD_UPD, VD_Z0F, VX_ORO, VX_TSC, VX_SNO, EST, ESN, ET2, EH2, &
     & WS_CHAR, VD_10NU, VD_10NV, VD_UPD, VD_Z0F, VD_2T, VX_ORO, VX_TSC, VX_SNO, EST, ESN, ET2, EH2, &
-    & EV1, EZ, EH, RR_T_OCEAN, CHEM_ASSIM
+    & EV1, EZ, EH, RR_T_OCEAN, CHEM_ASSIM, L_SUM, I_SUM, R_SUM, S_SUM
 END TYPE
 
 ! (GOM**3) ID pointers for the GOM variables (F95 allows default initialisations
@@ -251,7 +252,7 @@ END TYPE
 TYPE(TYPE_GOM_ID), PARAMETER :: GID=TYPE_GOM_ID(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
   & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,&
-  & 70,71,72,73,74)
+  & 70,71,72,73,74,75,76,77,78)
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
@@ -356,7 +357,12 @@ TYPE(TYPE_GVAR), PARAMETER :: GVAR(NGOMVAR) = (/&
   & TYPE_GVAR('eh        ',2),&! 3D model errors statistics
   ! Special canari ocean-only skin temperature
   & TYPE_GVAR('rr_t_ocean',1) ,&
-  & TYPE_GVAR('chem_assim',3) /) ! Chemistry fields
+  & type_gvar('chem_assim',3) ,& ! Chemistry fields
+  ! Sum of Convective and Resolved content
+  & type_gvar('l_sum     ',2), & ! Conv + Res cloud liquid water content
+  & type_gvar('i_sum     ',2), & ! Conv + Res cloud ice content
+  & type_gvar('r_sum     ',2), & ! Conv + Res rain water content
+  & type_gvar('s_sum     ',2) /) ! Conv + Res snow water content
 
 CHARACTER(LEN=100) :: SERR ! Used to construct informative error messages
 

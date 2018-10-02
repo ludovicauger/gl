@@ -40,6 +40,7 @@ MODULE BATOR_MODULE
 !          28/07/2017 F. Guillaume : changing INbTypeObs in INbtypeBufr
 !          20/12/2017 V. Pourret   : adding aeolus tables
 !          15/02/2018 F. Guillaume : add TS_MWRI
+!          26/09/2018 F. Duruisseau : Add BAYRAD namelist in SATOBSSEL
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRD, JPIB
@@ -392,6 +393,11 @@ TYPE SATOBSSEL
   INTEGER(KIND=JPIM)                      :: NbChannels        ! nombre de canaux dans le fichier
   INTEGER(KIND=JPIM),DIMENSION(1:NMxChan) :: ChannelsList      ! liste des canaux a recuperer
   LOGICAL                                 :: LPrint            ! impression de la structure
+  LOGICAL                                 :: BAYRAD=.FALSE.    ! create extended base (with T and Q)
+  INTEGER(KIND=JPIM),DIMENSION(90)        :: VARNOLIST=-1      ! list of varno to consider (2 for T, 29 for RH, 7 for Q)
+  REAL(KIND=JPRD),DIMENSION(90)           :: BAYRADPRES=-1.0   ! pressure levels (pseudo obs.)
+  LOGICAL                                 :: BAYRADEXP=.FALSE. ! create experimental extended base
+  INTEGER(KIND=JPIM)                      :: NLEVEXP=90        ! number of levels used in exp data
 END TYPE SATOBSSEL
 
 TYPE SATOBSSID

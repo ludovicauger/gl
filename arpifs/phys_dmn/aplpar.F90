@@ -53,6 +53,7 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, YDXFU, YDMODEL,KIDIA , KFDIA  , KLON      ,
  & PFCHOZ , PCPS   , PLHS   ,&
  & PRS    , PLH    , PLSCPE , PNEB   , PQICE  , PQLI   ,&
  & PCLF1  , PQLI1  , PQICE1 ,&
+ & PQRCONV1, PQSCONV1,&
  & PQSAT  ,&
  & PQW    , PRH    , PTW    , PALB   , PCD    , PCDN   , PCH    ,&
  & PC1    , PC2    , PCT    , PEMIS  , PFCHSP , PFCLL  , PFCLN  ,&
@@ -785,6 +786,7 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, YDXFU, YDMODEL,KIDIA , KFDIA  , KLON      ,
 !     2017-09, J. Masek: Fix for protected convective cloudiness,
 !                        shifted dimensioning of PGMU0.
 !     R. El Khatib 05-Feb-2018 fix bounds violations
+!     2018-09, F. Duruisseau: Add PQRCONV1 and PQSCONV1 out (BAYRAD)
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -1075,6 +1077,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLF1(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQRCONV1(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSCONV1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQSAT(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQW(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRH(KLON,KLEV)
@@ -1333,7 +1337,14 @@ REAL(KIND=JPRB) :: ZDQV, ZDQI, ZDQL, ZDQR, ZDQS, ZDQC, ZGDT, ZGDTI,&
                  & ZQV0, ZQX0, ZQX1,&
                  & ZCONVC, ZTOTC,ZDTURDIFF
 REAL(KIND=JPRB) :: ZTMPAF(KLON,KLEV)    ! temporary array for Add_Field_3d.
-REAL(KIND=JPRB) :: ZTMPAS(KLON)         ! temporary array for Add_Field_2d.
+REAL(KIND=JPRB) :: ZTMPAS(KLON)         ! temporary array for Add_Field_2d..
+
+!!for BAYRAD
+REAL(KIND=JPRB) :: ZDE2MR(KLON,KLEV) ! temporary array for conversion of density to mixing ratio
+REAL(KIND=JPRB) :: ZCOEFRAIN(2) ! RTTOVSCATT coefficients to convert flux to density for rain
+REAL(KIND=JPRB) :: ZCOEFSNOW(2) ! RTTOVSCATT coefficients to convert flux to density for snow
+REAL(KIND=JPRB) :: ZRHORAIN ! RTTOVSCATT fixed density for rain
+REAL(KIND=JPRB) :: ZRHOSNOW ! RTTOVSCATT fixed density of snow
 !-----------------------------------------------------------------
 
 ! - 2D (0:KLEV) .
@@ -5209,6 +5220,50 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+! BAYRAD
+! Compute convective hydrometeors mixing ratio from diagnistic fluxes
+!--------------------------------------------------------------------
+IF ( (.NOT. LGPCMT) ) THEN
+
+   ! Convert from flux [kg/m2/s] to density [kg/m3] using old RTTOV-SCATT
+   !  a    b         ! RR = a * LWC^b, [RR]=mm/h, [LWC]=g/m^3
+   ! 20.89 1.15      ! rain
+   ! 29.51 1.10      ! snow
+   ZRHORAIN     = 1.0_JPRB
+   ZRHOSNOW     = 0.1_JPRB
+
+   ZCOEFRAIN(1) = ((1.0_JPRB / 20.89_JPRB) * 3600.0_JPRB) / ZRHORAIN
+   ZCOEFRAIN(2) = (1.0_JPRB / 1.15_JPRB)
+   ZCOEFSNOW(1) = ((1.0_JPRB / 29.51_JPRB) * 3600.0_JPRB) / ZRHOSNOW
+   ZCOEFSNOW(2) = (1.0_JPRB / 1.10_JPRB)
+
+   PQRCONV1(KIDIA:KFDIA,:) =  0.0_JPRB
+   PQSCONV1(KIDIA:KFDIA,:) =  0.0_JPRB
+
+
+   DO JLEV=1,KLEV
+     DO JLON= KIDIA, KFDIA
+       IF(PFPLCL(JLON, JLEV) > 0.0_JPRB) THEN
+          PQRCONV1(JLON,JLEV)  = 0.001_JPRB * ( (PFPLCL(JLON,JLEV) * ZCOEFRAIN(1)) ** ZCOEFRAIN(2) )
+       ENDIF
+       IF(PFPLCN(JLON, JLEV) > 0.0_JPRB) THEN
+          PQSCONV1(JLON,JLEV)  = 0.001_JPRB * ( (PFPLCN(JLON,JLEV) * ZCOEFSNOW(1)) ** ZCOEFSNOW(2) )
+       ENDIF     
+     ENDDO
+   ENDDO
+
+
+   ! Convert density [kg/m3] to mixing ratio [kg/kg]
+   ! R_dry (dry air constant)
+
+   ZDE2MR(KIDIA:KFDIA,:)  = RD * PT(KIDIA:KFDIA,:) / PAPRSF(KIDIA:KFDIA,:)
+   PQRCONV1(KIDIA:KFDIA,:) = PQRCONV1(KIDIA:KFDIA,:) * ZDE2MR(KIDIA:KFDIA,:)
+   PQSCONV1(KIDIA:KFDIA,:) = PQSCONV1(KIDIA:KFDIA,:) * ZDE2MR(KIDIA:KFDIA,:)
+
+ENDIF
+!----------------------------------------------------------------------
+
+
 ! Deallocate SURFEX Variables
 DEALLOCATE(ZSVM )
 DEALLOCATE(ZSFSV)
@@ -5219,6 +5274,8 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('APLPAR',1,ZHOOK_HANDLE)
 END SUBROUTINE APLPAR
+
+
 
 
 

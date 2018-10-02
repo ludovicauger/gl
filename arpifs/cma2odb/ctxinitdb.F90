@@ -1694,6 +1694,8 @@ SUBROUTINE delayed_init()
 !-- We need this routine to handle retrievals that depend on NUPTRA or LSCREEN etc.
 !   variables that were NOT initially set
 !
+! F. Duruisseau 26-sep-2018 : add BAY_THINN
+!
 implicit none
 INTEGER(KIND=JPIM), parameter :: screen_nviews(3) = (/2,2,2/)
 INTEGER(KIND=JPIM), parameter :: decis_nviews(4) = (/3,3,2,2/)
@@ -2149,6 +2151,61 @@ else if (cdretr == 'POST_THINN') then
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt_actual
     enddo
+  endif
+
+else if (cdretr == 'BAY_THINN') then
+
+!== Retrievals for BAYRAD
+
+  if (LSCREEN .and. LLECMA) then
+      CALL next_context('BAY_THINN', version=0, nviews=2)
+      do it=1,inumt_actual
+        ctx(idctx,it)%needs_poolmask = .TRUE.
+        !ctx(idctx,it)%replicate_PE = -1
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'bay_thinn_robhdr'
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+        ctx(idctx,it)%view(1)%mlnkh2b = 2
+        !
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'bay_thinn_robody'
+        ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+      enddo
+  endif
+
+
+else if (cdretr == 'BAY_THINN1') then
+
+!== Retrievals for BAYRAD
+
+  if (LSCREEN .and. LLECMA) then
+      CALL next_context('BAY_THINN1', version=0, nviews=1)
+      do it=1,inumt_actual
+        ctx(idctx,it)%needs_poolmask = .TRUE.
+        ctx(idctx,it)%replicate_PE = -1
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'bay_thinn1_robhdr'
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+        !ctx(idctx,it)%view(1)%mlnkh2b = 2
+        !
+        !write(ctx(idctx,it)%view(2)%name,'(a,a)') 'bay_thinn1_robody'
+        !ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+      enddo
+  endif
+
+else if (cdretr == 'BAY_THINN2') then
+
+!== Retrievals for BAYRAD
+
+  if (LSCREEN .and. LLECMA) then
+      CALL next_context('BAY_THINN2', version=0, nviews=1)
+      do it=1,inumt_actual
+        ctx(idctx,it)%needs_poolmask = .TRUE.
+        ctx(idctx,it)%replicate_PE = -1
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'bay_thinn2_robhdr'
+        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+        !ctx(idctx,it)%view(1)%mlnkh2b = 2
+        !
+        !write(ctx(idctx,it)%view(2)%name,'(a,a)') 'bay_thinn2_robody'
+        !ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+      enddo
   endif
 
 else if (cdretr == 'REINI') then

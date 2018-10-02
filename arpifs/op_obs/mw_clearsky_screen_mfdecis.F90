@@ -1,6 +1,6 @@
 SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
                                     & KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
-                                    & PFGDEP, PBIAS, POBS, KREJECT)
+                                    & PFGDEP, PGSCAT, PBIAS, POBS, KREJECT)
 
 !**** * - MW_CLEARSKY_SCREEN_ECDECIS: 
 !              Performs the QC of AMSU-A, -B, MHS, and ATMS (window channel
@@ -37,6 +37,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     P. Chambon 17-Sept-2015 Add GMI
 !     F. Suzat   12-Fev-2016 Add MWHS2
 !     F. Suzat   25-Sep-2018 Add MWRI and AMSR2
+!     F. Duruisseau 26-sep-2018 Improve clearsky test with first guess scatt use in BAYRAD
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
@@ -48,6 +49,7 @@ USE RTTOV_CONST, ONLY: INST_ID_ATMS, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, 
                     & INST_ID_AMSR2, INST_ID_MTVZAGY,INST_ID_MWRI
 USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 USE YOMSCC   , ONLY : BC_QCSAPHIR,BC_QCMTVZAGY,BC_QCAMSR2
+USE SATS_MIX , ONLY : BAYRAD_TABLE
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -62,6 +64,7 @@ REAL(KIND=JPRB), INTENT(IN)    :: PLS5     ! Land/sea mask
 REAL(KIND=JPRB), INTENT(IN)    :: PCI5     ! Sea-ice mask
 REAL(KIND=JPRB), INTENT(IN)    :: PTS5     ! Surface temperature
 REAL(KIND=JPRB), INTENT(IN)    :: PFGDEP(:)! First guess departures
+REAL(KIND=JPRB), INTENT(IN)    :: PGSCAT(:)! First guess scatt
 REAL(KIND=JPRB), INTENT(IN)    :: PBIAS(:) ! Bias correction
 REAL(KIND=JPRB), INTENT(IN)    :: POBS(:)  ! Observation value
 INTEGER(KIND=JPIM), INTENT(OUT):: KREJECT(:)  ! Rejection flag (output)
@@ -76,6 +79,7 @@ REAL(KIND=JPRB)     :: ZSCATT_SEA, ZSCATT_LAND
 INTEGER(KIND=JPIM)  :: IWIN1_CH, IWIN2_CH
 INTEGER(KIND=JPIM)  :: IREJECT(SIZE(KREJECT)), ISOFT(SIZE(KREJECT))
 INTEGER(KIND=JPIM)  :: IDX_SCATTERINDEX_89_157
+LOGICAL             :: LLSCATSCREEN
  
 #define OPENSEA(LSM, SIM, TS) ((LSM < RLSTH_EMIS) .AND. (SIM < RISTH) .AND. (TS > RTSTH_ICE))
 #define LAND(LSM) (LSM >= RLSTH_EMIS)
@@ -103,6 +107,11 @@ INTEGER(KIND=JPIM)  :: IDX_SCATTERINDEX_89_157
 IF (LHOOK) CALL DR_HOOK('MW_CLEARSKY_SCREEN_MFDECIS',0,ZHOOK_HANDLE)
 
 IREJECT = 0
+
+LLSCATSCREEN = .FALSE.
+IF (BAYRAD_TABLE(KSENSOR)%LSCATTQC) THEN
+  IF ((ALL(PGSCAT(:) > 1._JPRB)) .AND. (PLS5 < 0.01_JPRB)) LLSCATSCREEN = .TRUE.
+ENDIF
 
 SELECT CASE (KSENSOR)
 
@@ -158,6 +167,12 @@ SELECT CASE (KSENSOR)
     ! Reject if window channel first guess dep is too big
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5 /))
 
+    !Reject if TB_clear-TB_scatt is too big
+    IF (LLSCATSCREEN) THEN
+      CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN1_CH, ZWIN1_T, &
+                      & (/ 1, 2, 3, 4, 5 /))
+    ENDIF
+
   ! SAPHIR -----------------------------------
   !================================================
 
@@ -170,6 +185,11 @@ SELECT CASE (KSENSOR)
 
     ! Reject if window channel first guess dep is too big
     CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS-BC_QCSAPHIR, IWIN1_CH, ZWIN1_T, &
+                    & (/ 1, 2, 3, 4, 5, 6 /))
+
+    !Reject if TB_clear-TB_scatt is too big
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH_B(IREJECT, POBS-PFGDEP-PGSCAT-PBIAS, PBIAS, IWIN1_CH, ZWIN1_T, &
                     & (/ 1, 2, 3, 4, 5, 6 /))
 
   ! ATMS--------------------------------------
@@ -192,11 +212,23 @@ SELECT CASE (KSENSOR)
     ! Reject if window channel first guess dep is too big
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, &
                   & (/ 1, 2, 3, 4, 5, 6, 7 /), KSOFT=(/ 1, 2, 3, 4, 5 /))
+
+    !Reject if TB_clear-TB_scatt is too big
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN1_CH, ZWIN1_T, &
+                  & (/ 1, 2, 3, 4, 5, 6, 7 /), KSOFT=(/ 1, 2, 3, 4, 5 /))
+
     ! For ch 8, only in the Tropics
     IF (ABS(PLAT) <= 30.) THEN
       CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 8 /))
+      IF (LLSCATSCREEN) &
+        & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN1_CH, ZWIN1_T, (/ 8 /))
     ENDIF
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, &
+                  & (/ 16, 17, 18, 19, 20, 21, 22 /), KSOFT=(/ 16, 17 /))
+
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN2_CH, ZWIN2_T, & 
                   & (/ 16, 17, 18, 19, 20, 21, 22 /), KSOFT=(/ 16, 17 /))
 
     ! Reject if LWP is too large (over open sea)
@@ -245,18 +277,34 @@ SELECT CASE (KSENSOR)
     ! Reject if window channel first guess dep is too big
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5 /), &
                   & KSOFT=(/ 1, 2 /))
+
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5 /), &
+                  & KSOFT=(/ 1, 2 /))
+
     ! Over land/sea-ice use Ch8 for HU sounding
     IF(OPENSEA(PLS5, PCI5, PTS5)) THEN
       CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 8, 9, 10, 11/), &
                     & KSOFT=(/ 8 /))
+      IF (LLSCATSCREEN) &
+        & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN1_CH, ZWIN1_T, (/ 8, 9, 10, 11/), &
+                    & KSOFT=(/ 8 /))
     ELSE
       CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/ 8, 9, 10, 11/), &
+                    & KSOFT=(/ 8 /))
+      IF (LLSCATSCREEN) &
+        & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN2_CH, ZWIN2_T, (/ 8, 9, 10, 11/), &
                     & KSOFT=(/ 8 /))
     ENDIF
 
     ! Apply threshold without any bias correction for the 2 QC channels
     CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS, IWIN1_CH, ZWIN1_TQC, (/ 2 /))
     CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS, IWIN2_CH, ZWIN2_TQC, (/ 8 /))
+
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH_B(IREJECT, POBS-PFGDEP-PGSCAT-PBIAS, PBIAS, IWIN1_CH, ZWIN1_TQC, (/ 2 /))
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH_B(IREJECT, POBS-PFGDEP-PGSCAT-PBIAS, PBIAS, IWIN2_CH, ZWIN2_TQC, (/ 8 /))
 
     ! Reject if LWP is too large (over open sea)
     CALL FLAG_LWP(SATHDR, & 
@@ -299,6 +347,13 @@ SELECT CASE (KSENSOR)
     
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/ 10, 11, 12, 13/))
 
+    !Reject if TB_clear-TB_scatt is too big
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9/))
+    
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN2_CH, ZWIN2_T, (/ 10, 11, 12, 13/))
+
   ! MWHS2 ------------------------------------
   !================================================
 
@@ -314,6 +369,12 @@ SELECT CASE (KSENSOR)
     ! Reject if window channel first guess dep is too big
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/))
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/))
+
+    !Reject if TB_clear-TB_scatt is too big
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN1_CH, ZWIN1_T, (/2,3,4,5,6,7,8,9,11,12,13,14,15/))
+    IF (LLSCATSCREEN) &
+      & CALL FLAG_WINCH(IREJECT, POBS-PFGDEP-PGSCAT, IWIN2_CH, ZWIN2_T, (/2,3,4,5,6,7,8,9,11,12,13,14,15/))
 
   ! MTVZAGY ------------------------------------
   !================================================

@@ -123,7 +123,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & SATMINALTI,NFREQVERT_TPHR, NbMinLevelHr, ElimTemp0, ElimPilot0, LPacome, &
                          & Origine, ts_gmi, &
                          & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
-                         & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG
+                         & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG, NMxSat
 
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, &
                          & UVCOM
@@ -213,6 +213,7 @@ CONTAINS
 !           14/10/2013 LF. Meunier        : add ATMS, AMSUB and SSMIS averaging
 !           02/12/2013 F. Guillaume       : change AMDAR & AIREP subroutine call
 !           29/01/2015 LF. Meunier        : add SAPHIR averaging
+!           26/09/2018 F. Duruisseau      ! add POST_BAY call to extend data storage for BAYRAD
 !**************************************************************************************************
 SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
 
@@ -230,6 +231,7 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
   INTEGER(KIND=jpim)               :: kpreviousobs,FicNumber
   INTEGER(KIND=jpib)               :: kpreviousw
   INTEGER(KIND=jpim)               :: iret, iword, nulbufr, kel, kerrcount, kerrtype, NoConfig
+  INTEGER(KIND=jpim)               :: inum_sat, j
   REAL(KIND=jprd)                  :: zhook_handle
 
   err          = 0
@@ -428,6 +430,57 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
 !---------------------------------------------
   CALL PrintMessages(tconfig(NoConfig)%ssensor,kobs,(kobs-kpreviousobs),kw,(kw-kpreviousw),iterr(:),kerrcount,kerrtype)
   IF (.NOT.tconfig(NoConfig)%ssensor == 'radarv') CALL pbclose(nulbufr,iret)
+
+! 05 Append space storage for retrieved observations (BAYRAD)
+!---------------------------------------------
+  inum_sat = -9999
+  DO j=0, ksup(6)-1
+    IF (values(j*kel+tconfig(NoConfig)%iindice(001007)) /= rabsi) THEN
+      inum_sat = NINT(values(j*kel+tconfig(NoConfig)%iindice(001007)))
+      EXIT
+    ELSE
+      CYCLE
+    ENDIF
+  ENDDO
+  
+  IF (inum_sat > 0) THEN
+    !WRITE(batout, *) 'num_sat ', num_sat
+    SELECT CASE (tconfig(NoConfig)%ssensor)
+    CASE ('amsub')
+      ! for MHS
+      IF (ANY(TS_AMSUB(:)%t_select%BAYRAD)) THEN
+        CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+      ENDIF
+    CASE ('mwhsx')
+      ! for MWHS2
+      IF (TS_AMSUB(inum_sat)%t_select%BAYRAD) THEN
+        CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+      ENDIF
+    CASE ('saphir')
+      ! for SAPHIR
+      IF (TS_AMSUB(inum_sat)%t_select%BAYRAD) THEN
+        CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+      ENDIF
+    CASE ('atms')
+      ! for ATMS
+      IF (TS_ATMS(inum_sat)%t_select%BAYRAD) THEN
+        CALL POST_BAY(TS_ATMS(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+      ENDIF
+    CASE ('ssmis')
+      ! for SSMIS
+      IF (ANY(TS_SSMIS(:)%t_select%BAYRAD)) THEN
+        CALL POST_BAY(TS_SSMIS(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+      ENDIF
+    CASE ('gmi')
+      ! for GMI
+      IF (TS_GMI(inum_sat)%t_select%BAYRAD) THEN
+        CALL POST_BAY(TS_GMI(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+      ENDIF
+    CASE DEFAULT
+      ! bah rien du tout...
+    END SELECT
+  ENDIF
+!---------------------------------------------
 
   IF (lhook) CALL dr_hook('ExpandBufrFile',1,zhook_handle)
 
@@ -11025,5 +11078,239 @@ SUBROUTINE SynopTac(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,it
 
 END SUBROUTINE SynopTac
 #endif
+
+
+!**************************************************************************************************
+! Subroutine/Function | POST_BAY
+! Source Filename     | bator_decodbufr_mod.F90
+! Author              | f.Duruisseau (CNRM/GMAP/OBS)
+! Creation Date       | 18/07/2017
+!--------------------------------------------------------------------------------------------------
+! Description : Append space storage for retrieved observations (BAYRAD)
+!--------------------------------------------------------------------------------------------------
+! History : 
+!**************************************************************************************************
+SUBROUTINE POST_BAY(t_select,kprevobs,kprevw,kobs,kw)
+  TYPE(SATOBSSEL),DIMENSION(-1:NMxSat), INTENT(IN) :: t_select
+  INTEGER(KIND=jpim), INTENT(IN)      :: kprevobs
+  INTEGER(KIND=jpib), INTENT(IN)      :: kprevw
+  INTEGER(KIND=jpim), INTENT(INOUT)   :: kobs
+  INTEGER(KIND=jpib), INTENT(INOUT)   :: kw
+  !
+  INTEGER(KIND=jpib)                  :: NWOLD, NbPl, Nmod_lev, NBW0, NsatBay,NVarno
+  INTEGER(KIND=jpib)                  :: kw0, IPl, ji, js, jc, jo, kwold, kobs0, jind(1), ISAT, jvarno
+  INTEGER(KIND=jpib),allocatable      :: VarnoL(:)
+  REAL(KIND=jprb),allocatable         :: PresLev(:), ZWAGOLD(:,:), ZWAPPEND(:,:,:), NNEWAG(:), ZSAT_IND(:), ZINDICE(:)
+  REAL(KIND=jprb)                     :: zhook_handle
+  
+  IF (lhook) CALL Dr_Hook('POST_BAY',0,zhook_handle)
+  
+  !WRITE(batout,*) ' in POST_BAY'
+  
+  !
+  NWOLD = kw - kprevw ! nb wagons
+  
+  NsatBay = COUNT(t_select(:)%BAYRAD==.TRUE.) ! nb de sats
+  
+  !WRITE(batout,*) 'NsatBay ', NsatBay
+  
+  IF ((NsatBay >0) .AND. (NWOLD >0)) THEN
+    
+    ALLOCATE(ZWAPPEND(NsatBay, 5000, SIZE(ZWAGON, 2)))
+    ALLOCATE(NNEWAG(NsatBay))
+    ALLOCATE(ZSAT_IND(NsatBay))
+    ALLOCATE(ZINDICE(NsatBay))
+    
+    ji = 0
+    DO js=-1,NMxSat
+      IF (t_select(js)%BAYRAD) THEN
+        ji = ji + 1
+        ZSAT_IND(ji) = js
+        !ZINDICE(ji)  = ji
+      ENDIF
+    ENDDO
+    !WRITE(batout,*) 'ZSAT_IND ', ZSAT_IND
+    !WRITE(batout,*) 'ZINDICE ', ZINDICE
+    DO js=1,NsatBay
+    
+      NbPl = COUNT(t_select(ZSAT_IND(js))%BAYRADPRES(:)>0)
+      ALLOCATE(PresLev(NbPl))
+      Nmod_lev = t_select(ZSAT_IND(js))%NLEVEXP
+      
+      WHERE(t_select(ZSAT_IND(js))%BAYRADPRES(:)>0)
+        PresLev(:) = t_select(ZSAT_IND(js))%BAYRADPRES
+      ENDWHERE
+      
+      NVarno = COUNT(t_select(ZSAT_IND(js))%VARNOLIST(:)>0)
+      ALLOCATE(VarnoL(Nvarno))
+      
+      WHERE(t_select(ZSAT_IND(js))%VARNOLIST(:)>0)
+        VarnoL(:) = t_select(ZSAT_IND(js))%VARNOLIST
+      ENDWHERE
+      
+      ! create data to append
+      NNEWAG(js) = 2*NbPl
+      IF (t_select(ZSAT_IND(js))%BAYRADEXP) NNEWAG(js) = NNEWAG(js) + 9*Nmod_lev + 51
+      
+      !ALLOCATE(ZWAPPEND(NNEWAG, SIZE(ZWAGON, 2)))
+      
+      kw0 = 0
+      
+      DO jvarno=1,NVarno ! varno loop
+        
+        IPl = 0
+        DO jc=1,NbPl
+          kw0                = kw0 + 1
+          IPl                = IPl + 1
+          ZWAPPEND(js,kw0,1) = VarnoL(jvarno)  ! T, Q, RH... (2, 7, 29...)
+          ZWAPPEND(js,kw0,2) = PresLev(IPl)    ! Pressure levels
+          ZWAPPEND(js,kw0,4) = -999.0_jprb
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+      ENDDO
+      DEALLOCATE(PresLev)
+      DEALLOCATE(VarnoL)
+      
+      ! ------------------ For experimental data  
+      IF (t_select(ZSAT_IND(js))%BAYRADEXP) THEN
+        
+        DO jc=kw0+1,kw0+Nmod_lev
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 901
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! temperatures
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+        DO jc=kw0+1,kw0+Nmod_lev
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 902
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! humidite specifique
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+        DO jc=kw0+1,kw0+Nmod_lev !187,276
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 903
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! CL bay
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+        DO jc=kw0+1,kw0+Nmod_lev !277,366
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 904
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! CI bay
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+        DO jc=kw0+1,kw0+Nmod_lev !367,456
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 905
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! CC bay
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+        DO jc=kw0+1,kw0+Nmod_lev !457,546
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 906
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! CR bay
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+        DO jc=kw0+1,kw0+Nmod_lev !547,636
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 907
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! CS bay
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+        DO jc=kw0+1,kw0+Nmod_lev
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 908
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! CG bay
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        
+        DO jc=kw0+1,kw0+Nmod_lev+1
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 909
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! half level pressure
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+        !!
+        DO jc=kw0+1,kw0+50 !1267,1284
+          kw0                = kw0 + 1
+          ZWAPPEND(js,kw0,1) = 950
+          ZWAPPEND(js,kw0,2) = jc    ! numero de canal
+          ZWAPPEND(js,kw0,4) = -999.0_jprb                                                  ! Tb bay+surf param...
+          ZWAPPEND(js,kw0,5) = zwagon(kprevw+1,5)
+        ENDDO
+  
+      ENDIF !---end exp data
+      
+    ENDDO
+    
+    ! Append new data
+    
+    ALLOCATE(ZWAGOLD(NWOLD, SIZE(ZWAGON, 2)))
+    
+    ZWAGOLD(:, :) = ZWAGON(kprevw+1:kw, :)
+    
+    kw0   = 0
+    kwold = 0
+    kobs0 = 0
+    DO jo=kprevobs+1, kobs
+      
+      NBW0 = ZENT(jo,NCINLV)
+      
+      IF (NBW0 >0) THEN
+        
+        kobs0 = kobs0 + 1
+        
+        zwagon(kprevw+kw0+1:kprevw+kw0+NBW0, :)   = ZWAGOLD(kwold+1:kwold+NBW0, :)
+        
+        kw0   = kw0   + NBW0
+        kwold = kwold + NBW0
+        
+        ZENT(jo,NCINLV) = NBW0
+        
+        READ(clsid(jo), '(I8)') ISAT
+        !WRITE(batout,*) 'ISAT ', ISAT
+        IF (t_select(ISAT)%BAYRAD) THEN
+          jind(:) = 1000
+          jind=MINLOC(ABS(ZSAT_IND(:) - ISAT))
+          
+          zwagon(kprevw+kw0+1:kprevw+kw0+NNEWAG(jind(1)), :) = ZWAPPEND(jind(1),1:NNEWAG(jind(1)), :)
+          
+          kw0   = kw0   + NNEWAG(jind(1))
+          
+          ZENT(jo,NCINLV) = ZENT(jo,NCINLV) + NNEWAG(jind(1))
+        ENDIF
+        
+      ENDIF
+      !WRITE(batout,*) 'FAB8 jo clsid nw ', jo, ISAT, ZENT(jo,NCINLV)
+    ENDDO
+    
+    DEALLOCATE(ZWAGOLD, ZWAPPEND, NNEWAG, ZSAT_IND)
+    
+    !WRITE(batout,*) 'FAB8 end POST_BAY, kobs, kobs0, NBW0, kw0, kprevw, kw av', kobs, kobs0, NBW0, kw0, kprevw, kw
+    
+    kw = kprevw + kw0
+    
+  ENDIF
+  
+  
+  IF (lhook) CALL Dr_Hook('POST_BAY',1,zhook_handle)
+
+END SUBROUTINE POST_BAY
 
 END MODULE BATOR_DECODBUFR_MOD

@@ -98,6 +98,7 @@ MODULE GOM_PLUS
 !     A.Geer      06-Apr-2016   Copy, dot-product for test harness/hop_driver
 !     A.Geer      01-Jul-2016   Last of 3 supergom/slant-path/vgeom merge bugs
 !     P.Lopez     24-May-2017   Moved accumulated precipitation from model to GOM.
+!     F.Duruisseau 24-Sep-2018  Add hydrometeors sum (resol + conv) for BAYRAD
 !----------------------------------------------------------------------------
 
 use parkind1  , only : jpim, jprb
@@ -199,6 +200,10 @@ type type_gom_plus
   real(kind=jprb), pointer :: cswf  (:,:,:)  => null()
   real(kind=jprb), pointer :: crwf  (:,:,:)  => null()
   real(kind=jprb), pointer :: cgwf  (:,:,:)  => null()
+  real(kind=jprb), pointer :: clw_sum  (:,:,:)  => null()
+  real(kind=jprb), pointer :: ciw_sum  (:,:,:)  => null()
+  real(kind=jprb), pointer :: crw_sum  (:,:,:)  => null()
+  real(kind=jprb), pointer :: csw_sum  (:,:,:)  => null()
   real(kind=jprb), pointer :: clwd  (:,:,:)  => null()
   real(kind=jprb), pointer :: ciwd  (:,:,:)  => null()
   real(kind=jprb), pointer :: ccd   (:,:,:)  => null()
@@ -437,9 +442,13 @@ if(gom_is_interpolated(g, gid%ghg,  kobtype))       gp%ngems=gp%ngems+gom_subvar
 if(gom_is_interpolated(g, gid%aero, kobtype))       gp%ngems=gp%ngems+gom_subvar_number(g, gid%aero)
 if(gom_is_interpolated(g, gid%chem_assim, kobtype)) gp%ngems=gp%ngems+gom_subvar_number(g, gid%chem_assim)
 
-gp%lsrg = ( gom_is_interpolated(g, gid%s, kobtype)&
-  & .or. gom_is_interpolated(g, gid%r, kobtype)&
-  & .or. gom_is_interpolated(g, gid%g, kobtype))
+gp%lsrg = ( gom_is_interpolated(g, gid%s, kobtype) &
+     & .or. gom_is_interpolated(g, gid%r, kobtype) &
+     & .or. gom_is_interpolated(g, gid%g, kobtype) &
+     & .or. gom_is_interpolated(g, gid%l_sum, kobtype) &
+     & .or. gom_is_interpolated(g, gid%i_sum, kobtype) &
+     & .or. gom_is_interpolated(g, gid%r_sum, kobtype) &
+     & .or. gom_is_interpolated(g, gid%s_sum, kobtype))
 gp%lphys = gom_is_interpolated(g, gid%phys, kobtype)
 
 call gom_plus_alloc(gp, kdlen, gp%nflevg, gp%nhoriz, gp%nppm, gp%nxyb, gp%lsrg, gp%lphys, gp%ngems)
@@ -673,6 +682,21 @@ do jobs = 1,gp%ndlen
 
   if (gom_is_interpolated(g, gid%g, kobtype))&
     & llgot = gom_get(g, kposm(jobs), gid%g, gp%cgwf(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+
+  ! conv and resol for bayrad
+
+  if (gom_is_interpolated(g, gid%l_sum, kobtype)) &
+    & llgot = gom_get(g, kposm(jobs), gid%l_sum, gp%clw_sum(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+  
+  if (gom_is_interpolated(g, gid%i_sum, kobtype)) &
+    & llgot = gom_get(g, kposm(jobs), gid%i_sum, gp%ciw_sum(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+
+  if (gom_is_interpolated(g, gid%r_sum, kobtype)) &
+    & llgot = gom_get(g, kposm(jobs), gid%r_sum, gp%crw_sum(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+
+  if (gom_is_interpolated(g, gid%s_sum, kobtype)) &
+    & llgot = gom_get(g, kposm(jobs), gid%s_sum, gp%csw_sum(jobs,1:gp%nflevg,:), pset_missing=0.0_jprb)
+
 
   ! AJGDB we should consider unifying some of these all-sky microwave variables with the above
   if (gom_is_interpolated(g, gid%phys, kobtype)) then
@@ -1446,7 +1470,7 @@ allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))
 
 inua1 = 16
 if(ldphys .and. ldsrg) call abor1('gom_plus: gom should not simultaneously contain PHYS and S, R or G')
-if(ldsrg) inua1=inua1+3
+if(ldsrg) inua1=inua1+7
 if(ldphys) inua1=inua1+8
 allocate(gp%store_ua1(kdlen, kflevg, khoriz, inua1))
 
@@ -1471,6 +1495,10 @@ if (ldsrg) then
   gp%cswf=> gp%store_ua1(:,:,:,17)
   gp%crwf=> gp%store_ua1(:,:,:,18)
   gp%cgwf=> gp%store_ua1(:,:,:,19)
+  gp%clw_sum=> gp%store_ua1(:,:,:,20)
+  gp%ciw_sum=> gp%store_ua1(:,:,:,21)
+  gp%crw_sum=> gp%store_ua1(:,:,:,22)
+  gp%csw_sum=> gp%store_ua1(:,:,:,23)
 endif
 if (ldphys) then
   gp%clwd=> gp%store_ua1(:,:,:,17)
@@ -1623,6 +1651,10 @@ nullify(gp%hgt  )
 nullify(gp%cswf )
 nullify(gp%crwf )
 nullify(gp%cgwf )
+nullify(gp%clw_sum )
+nullify(gp%ciw_sum )
+nullify(gp%crw_sum )
+nullify(gp%csw_sum )
 nullify(gp%clwd )
 nullify(gp%ciwd )
 nullify(gp%ccd  )

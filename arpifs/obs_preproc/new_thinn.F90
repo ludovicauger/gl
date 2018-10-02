@@ -65,6 +65,7 @@
 !     V. GUidard  230915   Add AHI
 !     J. Letertre-Danczak 121015 : add AHI
 !     F Suzat     120216   Add MWHS2
+!     F. Duruisseau 27-sep-2018 : Add BAYRAD Thinning part
 !     V. Guidard  280918   Add ABI
 !     ------------------------------------------------------------------
 
@@ -97,6 +98,7 @@ USE YOMOBS   , ONLY : LMFSCREEN,&
 USE YOM_REO3_THIN, ONLY : O3THIN_INFO, N_REO3_THIN_INFO
 USE OML_MOD, ONLY : OML_MY_THREAD
 USE YOMDB
+USE SATS_MIX , ONLY : BAYRAD_TABLE
 
 IMPLICIT NONE
 
@@ -168,6 +170,10 @@ LOGICAL :: LL_GPSRO_THINNING_THIN
 LOGICAL :: LL_GPSRO_THINNING_POST
 LOGICAL :: LL_RADAR_THINNING
 
+LOGICAL :: LL_BAYRAD_THINNING
+
+INTEGER(KIND=JPIM),ALLOCATABLE  :: ILISTBAY_SENSOR(:)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -185,6 +191,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "new_thinn_radar.intfb.h"
 #include "pre_thinn_rad_reflec.intfb.h"
 #include "new_thinn_rad_reflec.intfb.h"
+#include "bayrad_thinn.intfb.h"
+#include "bayrad_pre_thin.intfb.h"
+#include "bayrad_new_thin.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -255,6 +264,8 @@ LL_GPSRO_THINNING_THIN        = .TRUE.
 LL_GPSRO_THINNING_POST        = .TRUE.
 
 LL_RADAR_THINNING            = .TRUE.
+
+LL_BAYRAD_THINNING            = .TRUE.
 
 !*
 !     ------------------------------------------------------------------
@@ -1676,6 +1687,89 @@ ENDDO TWO_RADREFLEC_THINNING_BOXES
 
 !                 ------
 14 CONTINUE
+
+!     ------------------------------------------------------------------
+!
+!          14      THINNING OF PSEUDO-OBS (BAYRAD)
+
+
+IF (LMFSCREEN .AND. LL_BAYRAD_THINNING) THEN
+  
+  IF (ANY(BAYRAD_TABLE(:)%LBAY)) THEN
+    !WRITE(NULOUT,*)'THINNING 14 BAYRAD'
+    
+    IL = COUNT(BAYRAD_TABLE(:)%LBAY == .TRUE.)
+    ALLOCATE(ILISTBAY_SENSOR(IL))
+    
+    IL = 0
+    DO J=1,SIZE(BAYRAD_TABLE(:))
+      
+      IF (BAYRAD_TABLE(J)%LBAY) THEN
+        IL = IL + 1
+        ILISTBAY_SENSOR(IL) = J
+      ENDIF
+      
+    ENDDO
+    WRITE(NULOUT,*)'Nb sensors for BAYRAD thinning: ', IL
+    WRITE(NULOUT,*)'sensors BAYRAD: ', ILISTBAY_SENSOR
+    DO J=1,IL
+      ISENSOR = ILISTBAY_SENSOR(J)
+      
+      CALL GETDB('BAY_THINN',0,ILEN,INFO,0,&
+                 & -1, KTSLOT, -1, NSATEM, NGTHRB, KSENSOR=ISENSOR)
+      
+      IF(ILEN /= 0) THEN
+        CALL BAYRAD_THINN(ILEN,1,ILISTBAY_SENSOR(J))
+      ENDIF
+      
+      CALL PUTDB('BAY_THINN',0,ILEN,INFO,0)
+      
+      !!!!
+      TWO_BAYRAD_THINNING_BOXES: DO JBOX = 1 , 2
+        IBOX  = JBOX
+        IF(IBOX == 1) THEN
+          ZBOX = BAYRAD_TABLE(ISENSOR)%RMIND
+        ELSE
+          ZBOX = BAYRAD_TABLE(ISENSOR)%RFIND
+        ENDIF
+        !WRITE(NULOUT,*)'SENSOR ZBOX', ISENSOR, ZBOX
+        
+        IF (ZBOX < 1._JPRB) CYCLE TWO_BAYRAD_THINNING_BOXES
+        
+        ! Pre thinning
+        ILEN = 0
+        CALL GETDB('BAY_THINN1',0,ILEN,INFO,0,&
+           & -1, KTSLOT, -1, NSATEM, NGTHRB, KSENSOR=ISENSOR)
+        !
+        IF(ILEN /= 0) THEN
+          IF(ZBOX > 0.0_JPRB) THEN
+            CALL BAYRAD_PRE_THIN(ILEN,IBOX,ZBOX,ISENSOR)
+          ENDIF
+        
+          CALL PUTDB('BAY_THINN1',0,ILEN,INFO,0)
+        ENDIF
+        
+        ! Thinning
+        ILEN = 0
+        CALL GETDB('BAY_THINN2',0,ILEN,INFO,0,&
+          & -1, KTSLOT, -1, NSATEM, NGTHRB, KSENSOR=ISENSOR)
+        
+        IF(ILEN /= 0) THEN
+          IF(ZBOX > 0.0_JPRB) THEN
+            CALL BAYRAD_NEW_THIN(ILEN,IBOX,ISENSOR)
+          ENDIF
+          
+          CALL PUTDB('BAY_THINN2',0,ILEN,INFO,0)
+        ENDIF
+        
+      ENDDO TWO_BAYRAD_THINNING_BOXES
+    ENDDO
+    
+    !
+    DEALLOCATE(ILISTBAY_SENSOR)
+  ENDIF
+  
+ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('NEW_THINN',1,ZHOOK_HANDLE)

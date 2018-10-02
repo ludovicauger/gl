@@ -53,13 +53,14 @@ SUBROUTINE FGCHK(KNCHEM_ASSIM,KOBS,KBODY,KGRP)
 !     05-02-13 P.Marguinaud - Move allocation of ZFGERR in fgchk_setup.F90
 !     15-09-16 S. Healy - tighten the GPS-RO FG-CHECK
 !     29-Dec-2016  Alan Geer      Obs cleaning: Use varnos 
+!     25-09-18 F. Duruisseau - allow to manage pseudo-RH or Q or T within SATEM obs
 !     -------------------------------------------------------------------------
 
 USE YOM_YGFL    , ONLY : JPCHEM_ASSIM
 USE PARKIND1    , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
 USE YOMLUN      , ONLY : NULOUT, NULERR
-USE YOMCOCTP    , ONLY : NGTHRB, NSTRESAT, NSSMI, NTEMP, NPILOT
+USE YOMCOCTP    , ONLY : NGTHRB, NSTRESAT, NSSMI, NTEMP, NPILOT, NSATEM
 USE YOMCT0      , ONLY : LECMWF
 USE YOMANCS     , ONLY : RMDI, NMDI, RDEGREES
 USE YOMNMEV     , ONLY : ND1EVENT
@@ -77,6 +78,7 @@ USE YOMSCREE    , ONLY : NDFLMX, NDFLMN, NFLLIM
 USE YOMMKODB    , ONLY : NTBMAR, NTFMAR
 USE VARNO_MODULE, ONLY : VARNO
 USE YOMFGCHK    , ONLY : ZFGERR
+USE SATS_MIX , ONLY : BAYRAD_TABLE
  
 !     -------------------------------------------------------------------------
 
@@ -99,6 +101,7 @@ INTEGER(KIND=JPIM) :: IOBDATE, IOBTIME
 REAL(KIND=JPRB) :: ZFOELIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZLAT
+LOGICAL :: LLBAY_RADIF
 
 !     -------------------------------------------------------------------------
 
@@ -139,6 +142,10 @@ IOBTYP = ROBHDR(KOBS,MDBOTP)
 
 ISENSOR = NMDI
 IF(ICDTYP == NGTHRB .OR. ICDTYP == NSSMI) ISENSOR = ROBHDR(KOBS,MDBSSIA)
+
+LLBAY_RADIF = .FALSE.
+IF (IOBTYP==NSATEM) LLBAY_RADIF = ((.NOT.LECMWF).AND. BAYRAD_TABLE(ISENSOR)%LBAY)
+
 !*
 !              2.2.2   OBSERVATION
 
@@ -438,7 +445,8 @@ FLAG_LOOP: DO JFLAG = 1, 3
 !*
 !           3.3   MODIFY FLAG LIMITS
 
-  IF(ICDTYP == NGTHRB .OR. ICDTYP == NSSMI) THEN
+  IF(((ICDTYP == NGTHRB .OR. ICDTYP == NSSMI).AND.(.NOT.LLBAY_RADIF)).OR. &
+     &(LLBAY_RADIF.AND.(ICMVNM == VARNO%RAWBT))) THEN
     ICHAN = NINT(ZPPP)
     ZRHSIDE = ZRIGHT*RBGQC_RAD1C(ISENSOR,ICHAN,JFLAG)
   ELSE 

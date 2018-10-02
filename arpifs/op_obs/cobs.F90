@@ -72,6 +72,7 @@ SUBROUTINE COBS(YDGEOMETRY,YDGMV,YDSURF,YGFL,YDPHY,KSTART,KPROF,KDIMGMV,YDSL,KST
 !     T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !     A.Geer        06-Aug-2013 Called only once now, after GP_MODEL
 !     Ph. Lopez     24-May-2017 Moved accumulated precipitation from model to GOM.
+!     F. Duruisseau 26-sep-2018 Add variable for BAYRAD
 !    -------------------------------------------------------------------
 
 USE YOM_YGFL           , ONLY : TYPE_GFLD, JPPHYS
@@ -158,7 +159,8 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & YSD_WS=>YDSURF%YSD_WS, YSD_VVD=>YDSURF%YSD_VVD, YSD_VN=>YDSURF%YSD_VN, &
 !LLL
  & NFLEVG=>YDDIMV%NFLEVG, &
- & LFGEL=>YDPHY%LFGEL, NDIM=>YGFL%NDIM, NDIMGMVS=>YDGMV%NDIMGMVS)
+ & LFGEL=>YDPHY%LFGEL, NDIM=>YGFL%NDIM, NDIMGMVS=>YDGMV%NDIMGMVS, &
+ & YLCONV=>YGFL%YLCONV, YICONV=>YGFL%YICONV,YRCONV=>YGFL%YRCONV,YSCONV=>YGFL%YSCONV)
 !    -------------------------------------------------------------------
 
 !*       1.    SET-UP.
@@ -402,6 +404,12 @@ DO JROF=IST,IEND
       IF (GOM_PRE_ON(YDGOM,GID%EH2)) CALL GOM_MODEL_SET(YDGOM, IROF, GID%EH2, PESIG(2*NFLEVG+4,JROF))
       IF (GOM_PRE_ON(YDGOM,GID%EV1)) CALL GOM_MODEL_SET(YDGOM, IROF, GID%EV1, PESIG(2*NFLEVG+5,JROF))
     ENDIF
+    
+    !* Sum conv and resol part for bayrad
+    IF (GOM_PRE_ON(YDGOM,GID%L_SUM))  CALL GOM_MODEL_SET(YDGOM, IROF, GID%L_SUM, PGFL(JROF,:,YL%MP))
+    IF (GOM_PRE_ON(YDGOM,GID%I_SUM))  CALL GOM_MODEL_SET(YDGOM, IROF, GID%I_SUM, PGFL(JROF,:,YI%MP))
+    IF (GOM_PRE_ON(YDGOM,GID%R_SUM))  CALL GOM_MODEL_SET(YDGOM, IROF, GID%R_SUM, PGFL(JROF,:,YR%MP) + PGFL(JROF,:,YRCONV%MP))
+    IF (GOM_PRE_ON(YDGOM,GID%S_SUM))  CALL GOM_MODEL_SET(YDGOM, IROF, GID%S_SUM, PGFL(JROF,:,YS%MP) + PGFL(JROF,:,YSCONV%MP))
 
     ! Get diagnostic fields (only possible AFTER the grid point model has run)
     IF (GOM_PRE_ON(YDGOM,GID%PHYS)) THEN
