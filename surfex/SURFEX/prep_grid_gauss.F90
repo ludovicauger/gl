@@ -1,3 +1,7 @@
+!SFX_LIC Copyright 1994-2014 CNRS, Meteo-France and Universite Paul Sabatier
+!SFX_LIC This is part of the SURFEX software governed by the CeCILL-C licence
+!SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
+!SFX_LIC for details. version 1.
 !     #########
       SUBROUTINE PREP_GRID_GAUSS (&
                                   HFILETYPE,HINTERP_TYPE,KNI)
@@ -42,7 +46,8 @@
 !
 USE MODI_READ_SURF
 !
-USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, XCOEF, XLAP, XLOP
+USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, XCOEF, XLAP, XLOP, &
+        XILATARRAY
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -67,7 +72,9 @@ INTEGER           :: IRESP
 !
 INTEGER           :: JL        ! loop counter
 REAL, DIMENSION(:), ALLOCATABLE :: ZW ! work array
+REAL, DIMENSION(:), ALLOCATABLE :: ZLAT
 !
+INTEGER :: ICPT
 INTEGER :: INLATI  ! number of pseudo-latitudes
 INTEGER :: INLATI2 ! number of half pseudo-latitudes
 REAL    :: ZLAPO   ! latitude of the rotated pole  (deg)
@@ -113,6 +120,24 @@ YRECFM = 'NLOPA'
 !
 KNI = SUM(INLOPA)
 !
+ALLOCATE(ZLAT(KNI))
+! CALL READ_SURF(HFILETYPE,'LATGAUSS',ZLAT(:),IRESP,HDIR='-')
+ CALL READ_SURF(HFILETYPE,'LAT_G_XY',ZLAT(:),IRESP,HDIR='-')
+!
+IF (ALLOCATED(XILATARRAY)) DEALLOCATE(XILATARRAY)
+ALLOCATE(XILATARRAY(INLATI+1))
+XILATARRAY(1) = ZLAT(1)
+ICPT = 1
+DO JL = 2,KNI
+  IF (ZLAT(JL)/=ZLAT(JL-1)) THEN
+    ICPT = ICPT + 1
+    XILATARRAY(ICPT) = ZLAT(JL)
+  ENDIF
+ENDDO
+XILATARRAY(INLATI+1) = XILATARRAY(INLATI) + XILATARRAY(INLATI)-XILATARRAY(INLATI-1)
+!
+DEALLOCATE(ZLAT)
+!
 !-----------------------------------------------------------------------
 !
 !*   3 Computes additional quantities used in interpolation
@@ -127,6 +152,7 @@ XCOEF    = ZCODIL
 !
 NINLO(:) = INLOPA(:)
 !
+!
 !* type of transform
 IF (ZLAPO>89.99 .AND. ABS(ZLOPO)<0.00001) THEN
   LROTPOLE = .FALSE.
@@ -134,9 +160,12 @@ ELSE
   LROTPOLE = .TRUE.
 ENDIF
 !
-XILA1=90.0*(1.0-0.5/REAL(INLATI))
+!XILA1=90.0*(1.0-0.5/REAL(INLATI))
+!XILO1=0.0
+!XILA2=-90.0*(1.0-0.5/REAL(INLATI))
+XILA1 = XILATARRAY(1)
+XILA2 = XILATARRAY(INLATI)
 XILO1=0.0
-XILA2=-90.0*(1.0-0.5/REAL(INLATI))
 XILO2=360.0*(REAL(INLOPA(INLATI2))-1.0)/REAL(INLOPA(INLATI2))
 !
 HINTERP_TYPE = 'HORIBL'

@@ -1,5 +1,5 @@
 !     #########
-SUBROUTINE PREP_TEB_UNIF(KLUOUT,HSURF,PFIELD)
+SUBROUTINE PREP_TEB_UNIF(KLUOUT,HSURF,PFIELD,PD)
 !     #################################################################################
 !
 !!****  *PREP_TEB_UNIF* - prepares TEB field from prescribed values
@@ -26,8 +26,7 @@ SUBROUTINE PREP_TEB_UNIF(KLUOUT,HSURF,PFIELD)
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_PREP,       ONLY : CINTERP_TYPE, XZS_LS
-USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF, XGRID_FLOOR,    &
-                              XWS_ROOF, XWS_ROAD, XTS_ROAD, XTS_ROOF, XTS_WALL, &
+USE MODD_PREP_TEB,   ONLY : XWS_ROOF, XWS_ROAD, XTS_ROAD, XTS_ROOF, XTS_WALL, &
                               XTI_BLD, XTI_ROAD, XT_CAN, XQ_CAN, XHUI_BLD
 USE MODD_CSTS, ONLY : XG, XP00
 !
@@ -45,6 +44,7 @@ IMPLICIT NONE
 INTEGER,            INTENT(IN)  :: KLUOUT    ! output listing logical unit
  CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 REAL, POINTER, DIMENSION(:,:)   :: PFIELD    ! field to interpolate horizontally
+REAL, POINTER, DIMENSION(:,:)   :: PD
 !
 !*      0.2    declarations of local variables
 REAL, DIMENSION(:), ALLOCATABLE :: ZPS       ! surface pressure
@@ -56,6 +56,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_UNIF',0,ZHOOK_HANDLE)
+!
+NULLIFY(PFIELD)
+NULLIFY(PD)
+!
 SELECT CASE(HSURF)
 !
 !*      3.0    Orography
@@ -67,30 +71,35 @@ SELECT CASE(HSURF)
 !*      3.1    Profile of temperatures in roads
 !
   CASE('T_ROAD ')
-    ALLOCATE(PFIELD(1,SIZE(XGRID_ROAD)))
-    CALL PUT_UNIF_ON_REF_GRID('ROAD',XGRID_ROAD)
+    ALLOCATE(PFIELD(1,2))
+    ALLOCATE(PD(1,2))
+    CALL PUT_UNIF_ON_REF_GRID('ROAD')
 
 !*      3.2    Profile of temperatures in walls
 
   CASE('T_WALLA','T_WALLB')
-    ALLOCATE(PFIELD(1,SIZE(XGRID_WALL)))
-    CALL PUT_UNIF_ON_REF_GRID('WALL',XGRID_WALL)
+    ALLOCATE(PFIELD(1,2))
+    ALLOCATE(PD(1,2))
+    CALL PUT_UNIF_ON_REF_GRID('WALL')
 
 !*      3.3    Profile of temperatures in roofs
 
   CASE('T_ROOF ')
-    ALLOCATE(PFIELD(1,SIZE(XGRID_ROOF)))
-    CALL PUT_UNIF_ON_REF_GRID('ROOF',XGRID_ROOF)
+    ALLOCATE(PFIELD(1,2))
+    ALLOCATE(PD    (1,2))
+    CALL PUT_UNIF_ON_REF_GRID('ROOF')
 
 !*      3.4bis Profile of temperatures in floors
 
   CASE('T_FLOOR')
-    ALLOCATE(PFIELD(1,SIZE(XGRID_FLOOR)))
-    CALL PUT_UNIF_ON_REF_GRID('FLOO',XGRID_FLOOR)
+    ALLOCATE(PFIELD(1,2))
+    ALLOCATE(PD    (1,2))
+    CALL PUT_UNIF_ON_REF_GRID('FLOO')
 
   CASE('T_MASS')
-    ALLOCATE(PFIELD(1,SIZE(XGRID_FLOOR)))
-    CALL PUT_UNIF_ON_REF_GRID('MASS',XGRID_FLOOR)
+    ALLOCATE(PFIELD(1,2))
+    ALLOCATE(PD    (1,2))
+    CALL PUT_UNIF_ON_REF_GRID('MASS')
 
 !*      3.4    Other quantities
 
@@ -141,24 +150,22 @@ END SELECT
 !*      4.     Interpolation method
 !              --------------------
 !
-CINTERP_TYPE='UNIF  '
+ CINTERP_TYPE='UNIF  '
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_UNIF',1,ZHOOK_HANDLE)
-CONTAINS
+ CONTAINS
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
-SUBROUTINE PUT_UNIF_ON_REF_GRID(HSURFTYPE,PGRID)
+SUBROUTINE PUT_UNIF_ON_REF_GRID(HSURFTYPE)
 !-------------------------------------------------------------------------------------
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODI_INTERP_GRID
 !
  CHARACTER(LEN=4),   INTENT(IN) :: HSURFTYPE ! surface type
-REAL, DIMENSION(:), INTENT(IN) :: PGRID     ! reference grid
 !
 REAL               :: ZTS! surface temperature
 REAL               :: ZTI! internal temperature
@@ -202,15 +209,14 @@ END SELECT
 
 !* group all this information in one profile
 
-ZT(1,1) = ZTS
-ZT(1,2) = ZTI
+PFIELD(1,1) = ZTS
+PFIELD(1,2) = ZTI
 
-ZD(1,1) = 0.
-ZD(1,2) = 1.
+PD(1,1) = 0.5
+PD(1,2) = 1.
 
 !* interpolate this field on the required grid
 !
- CALL INTERP_GRID(ZD,ZT,PGRID,PFIELD)
 IF (LHOOK) CALL DR_HOOK('PUT_UNIF_ON_REF_GRID',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

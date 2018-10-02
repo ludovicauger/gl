@@ -88,6 +88,7 @@
 !!                  17/03/2010 (P. LeMoigne) bug in weights computations
 !!                  16/06/2010 (G. Tanguy) bug in 'grib north pole"
 !!                              extrapolation (tabular ZARIN not totaly filled)
+!!                  04/04/2018 (S. Faroux) bf
 !!
 !------------------------------------------------------------------------------
 !
@@ -186,6 +187,7 @@ INTEGER                            :: JLOOP2    ! Dummy counter
 INTEGER,    DIMENSION(12)          :: IP        ! Array for IPn 
 INTEGER                            :: JLAT      ! latitude  loop counter
 INTEGER                            :: JLON      ! longitude loop counter
+INTEGER :: ID1, ID2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 !
@@ -293,17 +295,19 @@ JOPOS = 1
 IF (GGLOBS) JOPOS=JOPOS+(4+KINLO(1))+(4+KINLO(2))
 IF (GGLOBLON) THEN
   DO JLOOP1 = 1, KINLA
-    ZARIN(JOPOS  ) = PARIN(JIPOS+KINLO(JLOOP1)-2)
-    ZARIN(JOPOS+1) = PARIN(JIPOS+KINLO(JLOOP1)-1)
-    ZARIN(JOPOS+2:JOPOS+2+KINLO(JLOOP1)-1) = PARIN(JIPOS:JIPOS+KINLO(JLOOP1)-1)
-    ZARIN(JOPOS+2+KINLO(JLOOP1)  ) = PARIN(JIPOS  )
-    ZARIN(JOPOS+2+KINLO(JLOOP1)+1) = PARIN(JIPOS+1)
+    ID1 = JIPOS + KINLO(JLOOP1)
+    ID2 = JOPOS + 2 + KINLO(JLOOP1)
+    ZARIN(JOPOS  ) = PARIN(ID1-2)
+    ZARIN(JOPOS+1) = PARIN(ID1-1)
+    ZARIN(JOPOS+2:ID2-1) = PARIN(JIPOS:ID1-1)
+    ZARIN(ID2  ) = PARIN(JIPOS  )
+    ZARIN(ID2+1) = PARIN(JIPOS+1)
     IF (LDLSM) THEN
-      ILSMIN(JOPOS  ) = KLSMIN(JIPOS+KINLO(JLOOP1)-2)
-      ILSMIN(JOPOS+1) = KLSMIN(JIPOS+KINLO(JLOOP1)-1)
-      ILSMIN(JOPOS+2:JOPOS+2+KINLO(JLOOP1)-1) = KLSMIN(JIPOS:JIPOS+KINLO(JLOOP1)-1)
-      ILSMIN(JOPOS+2+KINLO(JLOOP1)  ) = KLSMIN(JIPOS  )
-      ILSMIN(JOPOS+2+KINLO(JLOOP1)+1) = KLSMIN(JIPOS+1)
+      ILSMIN(JOPOS  ) = KLSMIN(ID1-2)
+      ILSMIN(JOPOS+1) = KLSMIN(ID1-1)
+      ILSMIN(JOPOS+2:ID2-1) = KLSMIN(JIPOS:ID1-1)
+      ILSMIN(ID2  ) = KLSMIN(JIPOS  )
+      ILSMIN(ID2+1) = KLSMIN(JIPOS+1)
     END IF
     JIPOS = JIPOS + KINLO(JLOOP1)
     JOPOS = JOPOS + KINLO(JLOOP1) + 4
@@ -340,13 +344,13 @@ IF (GGLOBS) THEN ! South pole (south meaning begining of the grib)
     ILSMIN(IOFFSET1+IMIDDLE+1:IOFFSET1+KINLO(1)+4) = &
         ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(1)+4-IMIDDLE+2)  
   END IF
-  IOFFSET2 = IOFFSET2 + 4 + KINLO(1)
+  IOFFSET2 = IOFFSET2 + 4 + KINLO(2)
   IMIDDLE = (KINLO(2)+4) / 2
   ZARIN(1:IMIDDLE) = ZVECT*ZARIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)
   ZARIN(IMIDDLE+1:KINLO(2)+4) = &
       ZVECT*ZARIN(IOFFSET2+1+2:IOFFSET2+KINLO(2)+4-IMIDDLE+2)  
   IF (LDLSM) THEN
-    ILSMIN(1:IMIDDLE) = ILSMIN(IOFFSET2+1+IMIDDLE:IOFFSET2+2*IMIDDLE)
+    ILSMIN(1:IMIDDLE) = ILSMIN(IOFFSET2+1+IMIDDLE-2:IOFFSET2+2*IMIDDLE-2)
     ILSMIN(IMIDDLE+1:KINLO(2)+4) = ILSMIN(IOFFSET2+1+2:IOFFSET2+KINLO(2)+4-IMIDDLE+2)
   END IF
 END IF
@@ -451,20 +455,24 @@ DO JLOOP1 = 1, KOLEN
   END IF
   ZLAS = PILA1 + IOS * ZIDLA
   IOS  = IOS + 1
-  IF (GGLOBS) THEN 
-    IOS  = IOS + 2
-    IOSS = IOS - 1
-    ION  = IOS + 1
-    IONN = ION + 1
-  ELSE
-    IOSS = MAX(IOS - 1,1)
-    ION  = MIN(IOS + 1,IINLA)
-    IONN = MIN(ION + 1,IINLA)
-    IOS  = MAX(IOS, 1)
-  ENDIF
-  ZLASS = ZLAS - ZIDLA
+
+  ZLANN = ZLAS + 2*ZIDLA
   ZLAN  = ZLAS + ZIDLA
-  ZLANN = ZLAN + ZIDLA
+  ZLASS = ZLAS - ZIDLA
+
+  IF (GGLOBS) IOS = IOS + 2
+
+  IONN = IOS + 2
+  ION  = IOS + 1
+  IOSS = IOS - 1
+
+  IF (.NOT.GGLOBS) THEN
+    IONN = MIN(IONN,IINLA)
+    ION  = MIN(ION, IINLA)
+    IOS  = MAX(IOS, 1)
+    IOSS = MAX(IOSS,1)
+  ENDIF
+
       !
       ! extra latitudes are computed symetrically compared to the poles
       !
@@ -491,73 +499,71 @@ DO JLOOP1 = 1, KOLEN
       ! 3.1.2. northern
   ZIDLO = (ZILO2 - ZILO1) / (IINLO(IONN))
   IP1   = INT((ZOLO - ZILO1) / ZIDLO)
-  IF (GGLOBLON) THEN
-    IP2 = IP1 + 1
-  ELSE
-    IP2   = MIN(IINLO(IONN)-1, IP1+1)
-  ENDIF
+  IP2   = IP1  + 1
+  IF (.NOT.GGLOBLON) IP2 = MIN(IINLO(IONN)-1,IP2)
   ZLOP1 = ZILO1 + IP1 * ZIDLO
   ZLOP2 = ZLOP1 + ZIDLO
 !
       ! 3.1.3. north
   ZIDLO = (ZILO2 - ZILO1) / (IINLO(ION ))
   IP4   = INT((ZOLO - ZILO1) / ZIDLO)
-  IF (GGLOBLON) THEN
-    IP3   = IP4 - 1
-    IP5   = IP4 + 1
-    IP6   = IP5 + 1
-  ELSE
-    IP3   = MAX(0,IP4-1)
-    IP5   = MIN(IINLO(ION)-1,IP4+1)
-    IP6   = MIN(IINLO(ION)-1,IP5+1)
+  IP3   = IP4  - 1
+  IP5   = IP4  + 1
+  IP6   = IP4  + 2
+  IF (.NOT.GGLOBLON) THEN
+    IP3 = MAX(0,IP3)
+    IP5 = MIN(IINLO(ION)-1,IP5)
+    IP6 = MIN(IINLO(ION)-1,IP6)
   ENDIF
   ZLOP4 = ZILO1 + IP4 * ZIDLO
   ZLOP3 = ZLOP4 - ZIDLO
   ZLOP5 = ZLOP4 + ZIDLO
-  ZLOP6 = ZLOP5 + ZIDLO
+  ZLOP6 = ZLOP4 + 2*ZIDLO
 !
       ! 3.1.4. south
   ZIDLO = (ZILO2 - ZILO1) / (IINLO(IOS ))
   IP8   = INT((ZOLO - ZILO1) / ZIDLO)
-  IF (GGLOBLON) THEN
-    IP7   = IP8 - 1
-    IP9   = IP8 + 1
-    IP10  = IP9 + 1
-  ELSE  
-    IP7   = MAX(0,IP8-1)
-    IP9   = MIN(IINLO(IOS)-1,IP8+1)
-    IP10  = MIN(IINLO(IOS)-1,IP9+1)
+  IP7   = IP8  - 1
+  IP9   = IP8  + 1
+  IP10  = IP8  + 2
+  IF (.NOT.GGLOBLON) THEN
+    IP7 = MAX(0,IP7)
+    IP9 = MIN(IINLO(IOS)-1,IP9)
+    IP10 = MIN(IINLO(IOS)-1,IP10)
   ENDIF
   ZLOP8 = ZILO1 + IP8 * ZIDLO
   ZLOP7 = ZLOP8 - ZIDLO
   ZLOP9 = ZLOP8 + ZIDLO
-  ZLOP10= ZLOP9 + ZIDLO
+  ZLOP10= ZLOP8 + 2*ZIDLO
 !
       ! 3.1.5. southern
   ZIDLO = (ZILO2 - ZILO1) / (IINLO(IOSS))
-  IP11  = INT((ZOLO - ZILO1) / ZIDLO)  
-  IF (GGLOBLON) THEN
-    IP12  = IP11 + 1
-  ELSE
-    IP12  = MIN(IINLO(IOSS)-1,IP11+1)
-  ENDIF
+  IP11  = INT((ZOLO - ZILO1) / ZIDLO)
+  IP12  = IP11 + 1
+  IF (.NOT.GGLOBLON) IP12 = MIN(IINLO(IOSS)-1,IP12)
   ZLOP11= ZILO1 + IP11* ZIDLO
   ZLOP12= ZLOP11+ ZIDLO
 !
       ! 3.1.6. check position of points
-  IF (GGLOBLON ) THEN
+  IF (GGLOBLON) THEN
     IF ((IP1 <-2) .OR. (IP2 >IINLO(IONN)+1) .OR. &
-        (IP3 <-2) .OR. (IP6 >IINLO(ION )+1) .OR. &
-        (IP7 <-2) .OR. (IP10>IINLO(IOS )+1) .OR. &
+          (IP3 <-2) .OR. (IP6 >IINLO(ION )+1) .OR. &
+          (IP7 <-2) .OR. (IP10>IINLO(IOS )+1) .OR. &
         (IP11<-2) .OR. (IP12>IINLO(IOSS)+1)) THEN  
-      CALL ABOR1_SFX('HORIBLE_SURF: INPUT DOMAIN SMALLER THAN OUTPUT ONE - LONGITUDE GLOBAL')
+      WRITE (KLUOUT,'(A,A)')                                         &
+           ' -> [HORIBL_SURF.F90] Input domain is smaller than output one ', &
+           '- longitude global, abort'  
+      CALL ABOR1_SFX('ADAPT_HORIBLE_SURF: INPUT DOMAIN TOO SMALL - LONGITUDE GLOBAL')
     END IF
   ELSE
     IF ((IP1 <0) .OR. (IP2 >IINLO(IONN)-1) .OR. &
-        (IP3 <0) .OR. (IP6 >IINLO(ION )-1) .OR. &
-        (IP7 <0) .OR. (IP10>IINLO(IOS )-1) .OR. &
-        (IP11<0) .OR. (IP12>IINLO(IOSS)-1)) THEN  
-      CALL ABOR1_SFX('HORIBLE_SURF: INPUT DOMAIN SMALLER THAN OUTPUT ONE - LONGITUDE LOCAL')
+          (IP3 <0) .OR. (IP6 >IINLO(ION )-1) .OR. &
+          (IP7 <0) .OR. (IP10>IINLO(IOS )-1) .OR. &
+          (IP11<0) .OR. (IP12>IINLO(IOSS)-1)) THEN  
+      WRITE (KLUOUT,'(A,A)')                                        &
+          ' -> [HORIBL_SURF.F90] Input domain is smaller than output one ', &
+          '- longitude local, abort'  
+      CALL ABOR1_SFX('ADAPT_HORIBLE_SURF: INPUT DOMAIN TOO SMALL - LONGITUDE LOCAL')
     END IF
   END IF
 !
@@ -645,55 +651,52 @@ DO JLOOP1 = 1, KOLEN
   ZW1  = ZLSM1 * (1.+ZLSM2 *(ZOLO -ZLOP1 )/(ZLOP1 -ZLOP2 ))
   ZW2  = 1. - ZW1
   ZWNN = ZLSMNN* (1.+ZLSMN *(ZOLA -ZLANN)/(ZLANN-ZLAN )) &
-               * (1.+ZLSMS *(ZOLA -ZLANN)/(ZLANN-ZLAS )) &
-               * (1.+ZLSMSS*(ZOLA -ZLANN)/(ZLANN-ZLASS))  
+                 * (1.+ZLSMS *(ZOLA -ZLANN)/(ZLANN-ZLAS )) &
+                 * (1.+ZLSMSS*(ZOLA -ZLANN)/(ZLANN-ZLASS))  
 !
       ! 3.3.2. north
   ZW3  = ZLSM3 * (1.+ZLSM4 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP4 )) &
-               * (1.+ZLSM5 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP5 )) &
-               * (1.+ZLSM6 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP6 ))  
+                 * (1.+ZLSM5 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP5 )) &
+                 * (1.+ZLSM6 *(ZOLO -ZLOP3 )/(ZLOP3 -ZLOP6 ))  
   ZW4  = ZLSM4 * (1.+ZLSM3 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP3 )) &
-               * (1.+ZLSM5 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP5 )) &
-               * (1.+ZLSM6 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP6 ))  
+                 * (1.+ZLSM5 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP5 )) &
+                 * (1.+ZLSM6 *(ZOLO -ZLOP4 )/(ZLOP4 -ZLOP6 ))  
   ZW5  = ZLSM5 * (1.+ZLSM3 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP3 )) &
-               * (1.+ZLSM4 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP4 )) &
-               * (1.+ZLSM6 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP6 ))  
+                 * (1.+ZLSM4 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP4 )) &
+                 * (1.+ZLSM6 *(ZOLO -ZLOP5 )/(ZLOP5 -ZLOP6 ))  
   ZW6 = 1. - ZW3 - ZW4 - ZW5
   ZWN  = ZLSMN * (1.+ZLSMNN*(ZOLA -ZLAN )/(ZLAN -ZLANN)) &
-               * (1.+ZLSMS *(ZOLA -ZLAN )/(ZLAN -ZLAS )) &
-               * (1.+ZLSMSS*(ZOLA -ZLAN )/(ZLAN -ZLASS))  
+                 * (1.+ZLSMS *(ZOLA -ZLAN )/(ZLAN -ZLAS )) &
+                 * (1.+ZLSMSS*(ZOLA -ZLAN )/(ZLAN -ZLASS))  
 !
       ! 3.3.3. south
   ZW7  = ZLSM7 * (1.+ZLSM8 *(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP8 )) &
-               * (1.+ZLSM9 *(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP9 )) &
-               * (1.+ZLSM10*(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP10))  
+                 * (1.+ZLSM9 *(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP9 )) &
+                 * (1.+ZLSM10*(ZOLO -ZLOP7 )/(ZLOP7 -ZLOP10))  
   ZW8  = ZLSM8 * (1.+ZLSM7 *(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP7 )) &
-               * (1.+ZLSM9 *(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP9 )) &
-               * (1.+ZLSM10*(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP10))  
+                 * (1.+ZLSM9 *(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP9 )) &
+                 * (1.+ZLSM10*(ZOLO -ZLOP8 )/(ZLOP8 -ZLOP10))  
   ZW9  = ZLSM9 * (1.+ZLSM7 *(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP7 )) &
-               * (1.+ZLSM8 *(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP8 )) &
-               * (1.+ZLSM10*(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP10))  
+                 * (1.+ZLSM8 *(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP8 )) &
+                 * (1.+ZLSM10*(ZOLO -ZLOP9 )/(ZLOP9 -ZLOP10))  
   ZW10 = 1. - ZW7 - ZW8 - ZW9
   ZWS  = ZLSMS * (1.+ZLSMNN*(ZOLA -ZLAS )/(ZLAS -ZLANN)) &
-               * (1.+ZLSMN *(ZOLA -ZLAS )/(ZLAS -ZLAN )) &
-               * (1.+ZLSMSS*(ZOLA -ZLAS )/(ZLAS -ZLASS))  
+                 * (1.+ZLSMN *(ZOLA -ZLAS )/(ZLAS -ZLAN )) &
+                 * (1.+ZLSMSS*(ZOLA -ZLAS )/(ZLAS -ZLASS))  
 !
       ! 3.3.4. southern
   ZW11 = ZLSM11* (1.+ZLSM12*(ZOLO -ZLOP11)/(ZLOP11-ZLOP12))
   ZW12 = 1. - ZW11
   ZWSS = 1. - ZWNN - ZWN - ZWS
 !
-! In order to exclude undef values from computation of PAROUT, 
-! weights w2, w6, w10, w12 and wss which can be numerically very low
-! because they are residual, are set to 0
-!
-IF (ABS(ZW2 ) < 1.E-10) ZW2=0.
-IF (ABS(ZW6 ) < 1.E-10) ZW6=0.
-IF (ABS(ZW10) < 1.E-10) ZW10=0.
-IF (ABS(ZW12) < 1.E-10) ZW12=0.
-IF (ABS(ZWSS) < 1.E-10) ZWSS=0.
-!
-      ! 3.3.5. longitude weight x latitude weight
+      
+  IF (ABS(ZW2) < 1.E-10) ZW2 =0.
+  IF (ABS(ZW6) < 1.E-10) ZW6 =0.
+  IF (ABS(ZW10)< 1.E-10) ZW10=0.
+  IF (ABS(ZW12)< 1.E-10) ZW12=0.
+  IF (ABS(ZWSS) < 1.E-10) ZWSS =0.
+
+        ! 3.3.5. longitude weight x latitude weight
   ZW1  = ZW1  * ZWNN
   ZW2  = ZW2  * ZWNN
   ZW3  = ZW3  * ZWN
@@ -706,6 +709,30 @@ IF (ABS(ZWSS) < 1.E-10) ZWSS=0.
   ZW10 = ZW10 * ZWS
   ZW11 = ZW11 * ZWSS
   ZW12 = ZW12 * ZWSS
+  IF (ZW1<1.E-4) ZW1 = 0.
+  IF (ZW2<1.E-4) ZW2 = 0.
+  IF (ZW3<1.E-4) ZW3 = 0.
+  IF (ZW4<1.E-4) ZW4 = 0.
+  IF (ZW5<1.E-4) ZW5 = 0.
+  IF (ZW6<1.E-4) ZW6 = 0.
+  IF (ZW7<1.E-4) ZW7 = 0.
+  IF (ZW8<1.E-4) ZW8 = 0.
+  IF (ZW9<1.E-4) ZW9 = 0.
+  IF (ZW10<1.E-4) ZW10 = 0.
+  IF (ZW11<1.E-4) ZW11 = 0.
+  IF (ZW12<1.E-4) ZW12 = 0.
+  ZW1 = ZW1 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW2 = ZW2 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW3 = ZW3 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW4 = ZW4 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW5 = ZW5 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW6 = ZW6 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW7 = ZW7 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW8 = ZW8 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW9 = ZW9 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW10 = ZW10 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW11 = ZW11 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
+  ZW12 = ZW12 / (ZW1+ZW2+ZW3+ZW4+ZW5+ZW6+ZW7+ZW8+ZW9+ZW10+ZW11+ZW12)
 !
   PAROUT (JOPOS) = ZW1  * ZARIN(IP1 ) + &
                      ZW2  * ZARIN(IP2 ) + &
@@ -810,3 +837,5 @@ IF (LHOOK) CALL DR_HOOK('HORIBL_SURF',1,ZHOOK_HANDLE)
 !
 !
 END SUBROUTINE HORIBL_SURF
+
+

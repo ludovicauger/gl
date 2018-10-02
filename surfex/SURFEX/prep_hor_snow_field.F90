@@ -12,7 +12,7 @@ SUBROUTINE PREP_HOR_SNOW_FIELD (DTCO, &
                                 PUNIF_ASNOW, OSNOW_IDEAL,       &
                                 PUNIF_SG1SNOW, PUNIF_SG2SNOW,   &
                                 PUNIF_HISTSNOW,PUNIF_AGESNOW,   &                                
-                                PF,PDEPTH,PVEGTYPE,             &
+                                PF,PDEPTH_IN, PDEPTH_OUT,PVEGTYPE,             &
                                 PVEGTYPE_PATCH,PPATCH           )
 !     #######################################################
 !
@@ -40,6 +40,7 @@ SUBROUTINE PREP_HOR_SNOW_FIELD (DTCO, &
 !!      M. Lafaysse 11/2012, snow liquid water content
 !!      B. Decharme  04/2014, external init with FA files
 !!                            new init for ES
+!!      S. Faroux   04/2018   bf
 !!------------------------------------------------------------------
 !
 !
@@ -56,10 +57,9 @@ USE MODD_TYPE_SNOW
 USE MODD_TYPE_DATE_SURF, ONLY : DATE_TIME
 !
 USE MODD_CSTS,           ONLY : XTT
-USE MODD_PREP_SNOW,      ONLY : XGRID_SNOW
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, NVT_SNOW
-USE MODD_PREP,           ONLY : LINTERP
+USE MODD_PREP,           ONLY : LINTERP, CINTERP_TYPE
 !
 USE MODD_SNOW_PAR, ONLY : XANSMAX
 !
@@ -73,6 +73,8 @@ USE MODI_SNOW_HEAT_TO_T_WLIQ
 USE MODI_VEGTYPE_TO_PATCH
 !
 USE MODI_ABOR1_SFX
+!
+USE MODE_SNOW3L
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -113,7 +115,10 @@ REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_HISTSNOW !
 REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_AGESNOW ! 
 
 REAL,DIMENSION(:,:,:),  INTENT(OUT),OPTIONAL :: PF     ! output field (x,kpatch)
-REAL,DIMENSION(:,:,:),INTENT(IN), OPTIONAL :: PDEPTH ! thickness of each snow layer
+!
+REAL,DIMENSION(:,:,:), INTENT(IN), OPTIONAL :: PDEPTH_OUT
+REAL,DIMENSION(:,:,:), POINTER, OPTIONAL :: PDEPTH_IN ! thickness
+!
 REAL,DIMENSION(:,:),  INTENT(IN), OPTIONAL :: PVEGTYPE ! fraction of each vegtype
 REAL,DIMENSION(:,:,:),  INTENT(IN), OPTIONAL :: PVEGTYPE_PATCH ! fraction of each vegtype per patch
 REAL,DIMENSION(:,:),  INTENT(IN), OPTIONAL :: PPATCH ! fraction of each patch
@@ -127,12 +132,11 @@ REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUT ! field interpolated   horizont
 REAL, ALLOCATABLE, DIMENSION(:,:)   :: ZD        ! snow depth (x, kpatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZW        ! work array (x, fine   snow grid, kpatch)
 REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZHEAT     ! work array (x, output snow grid, kpatch)
-REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZGRID     ! grid array (x, output snow grid, kpatch)
 !
 LOGICAL                       :: GSNOW_IDEAL
 INTEGER                       :: JPATCH    ! loop on patches
 INTEGER                       :: JVEGTYPE  ! loop on vegtypes
-INTEGER                       :: JLAYER    ! loop on layers
+INTEGER                       :: JLAYER, ISIZE    ! loop on layers
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
@@ -168,6 +172,8 @@ ELSE
   CALL ABOR1_SFX('PREP_HOR_SNOW_FIELD: data file type not supported : '//HFILETYPE)
 END IF
 !
+IF (SIZE(ZFIELDIN,1)==1) CINTERP_TYPE = "UNIF"
+!
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 !*      3.     Horizontal interpolation
@@ -179,10 +185,10 @@ DO JVEGTYPE = 1, SIZE(ZFIELDIN,3)
   !* horizontal interpolation
   ZFIELD=ZFIELDIN(:,:,JVEGTYPE)
   IF(PRESENT(PVEGTYPE).AND.SIZE(ZFIELDIN,3)==NVEGTYPE) LINTERP(:) = (PVEGTYPE(:,JVEGTYPE) > 0.)
-  IF(PRESENT(PDEPTH)) THEN
+  IF(PRESENT(PDEPTH_OUT)) THEN
      JPATCH = 1
      IF (KPATCH>1) JPATCH = VEGTYPE_TO_PATCH(JVEGTYPE,KPATCH)
-     LINTERP(:) = (LINTERP(:).AND.PDEPTH(:,1,JPATCH)>0..AND.PDEPTH(:,1,JPATCH)<XUNDEF)
+     LINTERP(:) = (LINTERP(:).AND.PDEPTH_OUT(:,1,JPATCH)>0..AND.PDEPTH_OUT(:,1,JPATCH)<XUNDEF)
   ENDIF
   !
   CALL HOR_INTERPOL(DTCO, U, &
@@ -212,49 +218,15 @@ END IF
 !
 !*      5.     Defines normalized output grid, if depths of snow layers are present
 !
-IF (PRESENT(PDEPTH) .AND. .NOT.GSNOW_IDEAL) THEN
+IF (.NOT.PRESENT(PDEPTH_OUT) .AND. .NOT.GSNOW_IDEAL) THEN
 !
-!* total snow depth
-!
-  ALLOCATE(ZD(SIZE(TPSNOW%WSNOW,1),KPATCH))
-  ZD(:,:)=0.
-  DO JPATCH=1,KPATCH
-    DO JLAYER=1,TPSNOW%NLAYER
-      WHERE (PDEPTH(:,JLAYER,JPATCH)/=XUNDEF) ZD(:,JPATCH) = ZD(:,JPATCH) + PDEPTH(:,JLAYER,JPATCH)
-    END DO
-  END DO
-!
-!* grid at center of layers
-!
-  ALLOCATE(ZGRID(SIZE(ZW,1),TPSNOW%NLAYER,KPATCH))
-  ZGRID(:,1,:) = PDEPTH(:,1,:)
-  IF(TPSNOW%NLAYER>1)THEN
-    DO JPATCH=1,KPATCH
-      DO JLAYER=2,TPSNOW%NLAYER
-        ZGRID(:,JLAYER,JPATCH) = ZGRID(:,JLAYER-1,JPATCH) + PDEPTH(:,JLAYER,JPATCH)
-      ENDDO
-    ENDDO
-  ENDIF
-!
-!* normalized grid
-!
-  DO JPATCH=1,KPATCH
-    DO JLAYER=1,TPSNOW%NLAYER
-      WHERE (ZD(:,JPATCH)/=0.)
-        ZGRID(:,JLAYER,JPATCH) = ZGRID(:,JLAYER,JPATCH) / ZD(:,JPATCH)
-      ELSEWHERE
-        ZGRID(:,JLAYER,JPATCH) = 1.0
-      END WHERE
-    END DO
-  END DO
-!
-  DEALLOCATE(ZD)
-!
-ELSEIF (.NOT.GSNOW_IDEAL) THEN
-  IF (HSNSURF(1:3)=='RHO' .OR. HSNSURF(1:3)=='HEA') THEN
+    IF (HSNSURF(1:3)=='RHO'.OR.HSNSURF(1:3)=='HEA'.OR.HSNSURF(1:3)=='AGE'.OR.HSNSURF(1:3)=='HIS'.OR.&
+        HSNSURF(1:3)=='SG1'.OR.HSNSURF(1:3)=='SG2' ) THEN
+
     WRITE(KLUOUT,*) 'when interpolation profiles of snow pack quantities,'
     WRITE(KLUOUT,*) 'depth of snow layers must be given'
     CALL ABOR1_SFX('PREP_HOR_SNOW_FIELD: DEPTH OF SNOW LAYERS NEEDED')
+    
   END IF
 END IF
 !
@@ -284,13 +256,42 @@ SELECT CASE (HSNSURF(1:3))
   !
   CASE('DEP')  ! snow thickness
     !
+    ALLOCATE(PDEPTH_IN(SIZE(ZFIELDOUT,1),SIZE(ZW,2),KPATCH))
+    PDEPTH_IN(:,:,:) = ZW(:,:,:)
+    !
+    ALLOCATE(ZD(SIZE(ZFIELDOUT,1),KPATCH))
+    !
+    !* total snow depth
+    ZD(:,:)=0.
+    DO JLAYER = 1,SIZE(PDEPTH_IN,2)
+      WHERE (PDEPTH_IN(:,JLAYER,:)/=XUNDEF) ZD(:,:) = ZD(:,:) + PDEPTH_IN(:,JLAYER,:)
+    END DO
+    !
+    !* cumulate depths
+    IF(SIZE(PDEPTH_IN,2)>1) THEN
+      DO JLAYER = 2,SIZE(PDEPTH_IN,2)
+        PDEPTH_IN(:,JLAYER,:) = PDEPTH_IN(:,JLAYER-1,:) + PDEPTH_IN(:,JLAYER,:)
+      ENDDO
+    ENDIF
+    !
+    ! * normalized grid
+    DO JLAYER=1,SIZE(PDEPTH_IN,2)
+      WHERE (ZD(:,:)/=0.)
+        PDEPTH_IN(:,JLAYER,:) = PDEPTH_IN(:,JLAYER,:) / ZD(:,:)
+      ELSEWHERE
+        PDEPTH_IN(:,JLAYER,:) = 0.0  !1.0
+      END WHERE
+    END DO
+    !
     IF (GSNOW_IDEAL) THEN
       PF(:,:,:) = ZW(:,:,:)
     ELSE
-      DO JLAYER=1,SIZE(PF,2)
-        PF(:,JLAYER,:) = ZW(:,JLAYER,:)
+      DO JPATCH = 1,KPATCH
+        CALL SNOW3LGRID(PF(:,:,JPATCH),ZD(:,JPATCH))
       ENDDO
     ENDIF
+    !
+    DEALLOCATE(ZD)
     !
     IF (PRESENT(PPATCH)) THEN
       DO JLAYER = 1,TPSNOW%NLAYER
@@ -310,13 +311,13 @@ SELECT CASE (HSNSURF(1:3))
       TPSNOW%RHO(:,:,:) = ZW(:,:,:)      
     ELSE
       !* interpolation on snow levels
-      CALL INIT_FROM_REF_GRID(XGRID_SNOW,ZW,ZGRID,TPSNOW%RHO)
+      CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%RHO)
     ENDIF
     !
     !* mask for areas where there is no snow
     DO JPATCH=1,KPATCH
       DO JLAYER=1,TPSNOW%NLAYER
-        WHERE(PDEPTH(:,JLAYER,JPATCH)==0. .OR. PDEPTH(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%RHO(:,JLAYER,JPATCH) = XUNDEF
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%RHO(:,JLAYER,JPATCH) = XUNDEF
       END DO
     END DO
   !
@@ -330,7 +331,7 @@ SELECT CASE (HSNSURF(1:3))
     !
     !* mask for areas where there is no snow
     DO JPATCH=1,KPATCH
-      WHERE(PDEPTH(:,1,JPATCH)==0. .OR. PDEPTH(:,1,JPATCH)==XUNDEF)  TPSNOW%ALB(:,JPATCH) = XUNDEF
+      WHERE(PDEPTH_OUT(:,1,JPATCH)==0. .OR. PDEPTH_OUT(:,1,JPATCH)==XUNDEF)  TPSNOW%ALB(:,JPATCH) = XUNDEF
     END DO
   !
   !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -345,13 +346,13 @@ SELECT CASE (HSNSURF(1:3))
         TPSNOW%HEAT(:,:,:) = ZW(:,:,:)
       ELSE
         !* interpolation of heat on snow levels
-        CALL INIT_FROM_REF_GRID(XGRID_SNOW,ZW,ZGRID,TPSNOW%HEAT)
+        CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%HEAT)
       ENDIF
       !
       !* mask for areas where there is no snow
       DO JPATCH=1,KPATCH
         DO JLAYER=1,TPSNOW%NLAYER
-          WHERE(PDEPTH(:,JLAYER,JPATCH)==0. .OR. PDEPTH(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%HEAT(:,JLAYER,JPATCH) = XUNDEF
+          WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%HEAT(:,JLAYER,JPATCH) = XUNDEF
         END DO
       END DO
       !
@@ -364,7 +365,7 @@ SELECT CASE (HSNSURF(1:3))
       ELSEIF(SIZE(ZW,2)==TPSNOW%NLAYER)THEN
         ZHEAT(:,:,:) = ZW(:,:,:)
       ELSE
-        CALL INIT_FROM_REF_GRID(XGRID_SNOW,ZW,ZGRID,ZHEAT)
+        CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,ZHEAT)
       ENDIF
       !
       !* transformation from heat to temperature
@@ -375,7 +376,7 @@ SELECT CASE (HSNSURF(1:3))
       !* mask for areas where there is no snow
       DO JPATCH=1,KPATCH
         DO JLAYER=1,TPSNOW%NLAYER
-          WHERE(PDEPTH(:,JLAYER,JPATCH)==0. .OR. PDEPTH(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%T(:,JLAYER,JPATCH) = XUNDEF
+          WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%T(:,JLAYER,JPATCH) = XUNDEF
         END DO
       END DO
       !
@@ -390,13 +391,13 @@ SELECT CASE (HSNSURF(1:3))
       TPSNOW%GRAN1(:,:,:) = ZW(:,:,:)
     ELSE
       !* interpolation of heat on snow levels
-      CALL INIT_FROM_REF_GRID(XGRID_SNOW,ZW,ZGRID,TPSNOW%GRAN1)
+      CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%GRAN1)
     ENDIF
     !
     !* mask for areas where there is no snow
     DO JPATCH=1,KPATCH
       DO JLAYER=1,TPSNOW%NLAYER
-        WHERE(PDEPTH(:,JLAYER,JPATCH)==0. .OR. PDEPTH(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%GRAN1(:,JLAYER,JPATCH) = XUNDEF
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%GRAN1(:,JLAYER,JPATCH) = XUNDEF
       END DO
     END DO
     !
@@ -408,13 +409,13 @@ SELECT CASE (HSNSURF(1:3))
       TPSNOW%GRAN2(:,:,:) = ZW(:,:,:)
     ELSE
       !* interpolation of heat on snow levels
-      CALL INIT_FROM_REF_GRID(XGRID_SNOW,ZW,ZGRID,TPSNOW%GRAN2)
+      CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%GRAN2)
     ENDIF
     !
     !* mask for areas where there is no snow
     DO JPATCH=1,KPATCH
       DO JLAYER=1,TPSNOW%NLAYER
-        WHERE(PDEPTH(:,JLAYER,JPATCH)==0. .OR. PDEPTH(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%GRAN2(:,JLAYER,JPATCH) = XUNDEF
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%GRAN2(:,JLAYER,JPATCH) = XUNDEF
       END DO
     END DO
     !
@@ -426,13 +427,13 @@ SELECT CASE (HSNSURF(1:3))
       TPSNOW%HIST(:,:,:) = ZW(:,:,:)
     ELSE
       !* interpolation of heat on snow levels
-      CALL INIT_FROM_REF_GRID(XGRID_SNOW,ZW,ZGRID,TPSNOW%HIST)
+      CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%HIST)
     ENDIF
     !
     !* mask for areas where there is no snow
     DO JPATCH=1,KPATCH
       DO JLAYER=1,TPSNOW%NLAYER
-        WHERE(PDEPTH(:,JLAYER,JPATCH)==0. .OR. PDEPTH(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%HIST(:,JLAYER,JPATCH) = XUNDEF
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%HIST(:,JLAYER,JPATCH) = XUNDEF
       END DO
     END DO
     !
@@ -447,14 +448,14 @@ SELECT CASE (HSNSURF(1:3))
         TPSNOW%AGE(:,:,:) = ZW(:,:,:)
       ELSE
         !* interpolation of heat on snow levels
-        CALL INIT_FROM_REF_GRID(XGRID_SNOW,ZW,ZGRID,TPSNOW%AGE)
+        CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%AGE)
       ENDIF
     ENDIF
     !
     !* mask for areas where there is no snow
     DO JPATCH=1,KPATCH
       DO JLAYER=1,TPSNOW%NLAYER
-        WHERE(PDEPTH(:,JLAYER,JPATCH)==0. .OR. PDEPTH(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%AGE(:,JLAYER,JPATCH) = XUNDEF
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%AGE(:,JLAYER,JPATCH) = XUNDEF
       END DO
     END DO
     !
@@ -466,27 +467,26 @@ END SELECT
 !
 DEALLOCATE(ZFIELDIN )
 DEALLOCATE(ZFIELDOUT)
-IF (PRESENT(PDEPTH) .AND. .NOT.GSNOW_IDEAL) DEALLOCATE(ZGRID    )
 DEALLOCATE(ZW       )
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-CONTAINS
+ CONTAINS
 !
 !-------------------------------------------------------------------------------------
 !
-SUBROUTINE INIT_FROM_REF_GRID(PGRID1,PT1,PD2,PT2)
+SUBROUTINE INIT_FROM_REF_GRID(PD1,PT1,PD2,PT2)
 !
 USE MODI_INTERP_GRID_NAT
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PT1    ! variable profile
-REAL, DIMENSION(:),     INTENT(IN)  :: PGRID1 ! normalized grid
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PD1    ! normalized grid
 REAL, DIMENSION(:,:,:), INTENT(IN)  :: PD2    ! output layer thickness
 REAL, DIMENSION(:,:,:), INTENT(OUT) :: PT2    ! variable profile
 !
 INTEGER                                  :: JL  ! loop counter
-REAL, DIMENSION(SIZE(PT1,1),SIZE(PT1,2)) :: ZD1 ! input grid
+REAL, DIMENSION(SIZE(PD1,1),SIZE(PD1,2)) :: ZD1 ! input grid
 REAL, DIMENSION(SIZE(PD2,1),SIZE(PD2,2)) :: ZD2 ! output grid
 INTEGER                       :: JPATCH    ! loop on patches
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -494,17 +494,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
+
+
+
 DO JPATCH=1,KPATCH
-  ZD2(:,:) = 0.
-  DO JL=1,SIZE(ZD2,2)
-    ZD2(:,JL) = PD2(:,JL,JPATCH)
-  END DO
   !
-  DO JL=1,SIZE(PT1,2)
-    ZD1(:,JL) = PGRID1(JL)
-  END DO
-  !
-  CALL INTERP_GRID_NAT(ZD1,PT1(:,:,JPATCH),ZD2,PT2(:,:,JPATCH))
+  ZD1(:,:) = NINT(PD1(:,:,JPATCH)*1.0E+8)/1.0E+8
+  ZD2(:,:) = NINT(PD2(:,:,JPATCH)*1.0E+8)/1.0E+8
+  CALL INTERP_GRID_NAT(ZD1(:,:),PT1(:,:,JPATCH),ZD2(:,:),PT2(:,:,JPATCH))
 END DO
 IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',1,ZHOOK_HANDLE)
 !

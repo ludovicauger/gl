@@ -37,7 +37,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!      C. Lebeaupin  *Météo-France* (adapted from S. Belamari's code)
+!!      C. Lebeaupin  *Mï¿½tï¿½o-France* (adapted from S. Belamari's code)
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -48,6 +48,7 @@
 !!      Modified        09/2012  B. Decharme: CD correction
 !!      Modified        09/2012  B. Decharme: limitation of Ri in surface_ri.F90
 !!      Modified        10/2012  P. Le Moigne: extra inputs for FLake use
+!!      Modified        04/2018  Y. Bouteloup: back to v7.3 version
 !!!
 !-------------------------------------------------------------------------------
 
