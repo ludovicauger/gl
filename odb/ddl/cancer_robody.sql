@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'cancer_robody.sql'
 //
-//   Last updated:  8-Apr-2018 (F.Suzat, add obsvalue)
+//   Last updated:  8-Apr-2018 (F.Suzat, added obsvalue)
 //
 
 READONLY;

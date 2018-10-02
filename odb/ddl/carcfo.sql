@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'carcfo.sql'
 //
-//   Last updated:  10-May-2018 (F.Suzat add seqno)
+//   Last updated:  10-May-2018 F.Suzat add seqno
 //
 
 UPDATED;
