@@ -38,6 +38,10 @@ MODULE BATOR_DECODHDF5_MOD
 !              Mtvza                  : decode hdf5 mtvza files
 !              maps                   : maps bins to get a profile
 !**************************************************************************************************
+! History: 
+!            2018/07/02 E.Wattrelot   : build ODB bases from ODIM files reading
+!
+!
 
 USE PARKIND1, ONLY           : jpim, jpib, jprd
 USE YOMHOOK, ONLY            : lhook, Dr_Hook
@@ -104,7 +108,7 @@ SUBROUTINE InitHdf5(Fct)
     call h5open_f(Error)
     if (Error == 0) then
       call h5get_libversion_f(MajNum,MinNum,RelNum,Error)
-      if (Error == 0 .and. MajNum >=1 .and. MinNum > 7 .and. RelNum > 7) then
+      if (Error == 0 .and. MajNum >=1 .and. ((MinNum == 8 .and. RelNum > 7) .or. MinNum >8)) then
         write(batout,'("*** INFO - BATOR : HDF5 Fortran interface initialized")')
         write(batout, '("*** INFO - BATOR : HDF5 library V.",I1,".",I1,".",I2)') MajNum,MinNum,RelNum
         HdfIntKindType  = h5kind_to_type(jpib,H5_INTEGER_KIND)
@@ -1258,6 +1262,7 @@ END SUBROUTINE Mtvza
 ! Global Variables : 
 !--------------------------------------------------------------------------------------------------
 ! History : prototype - en cours de reecriture
+!           E. Wattrelot : build ODB bases from ODIM radar files reading
 !**************************************************************************************************
 SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   TYPE(TDate),intent(in)                         :: AnalysisDate
@@ -1281,13 +1286,14 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   integer(kind=jpim)                             :: ispindir, kobs0, ilw, nb_obs, inlv, iobs
   integer(kind=jpim)                            ::  ifreq, icol, irow, iobs1
   integer(kind=jpim)                             :: i0, i1
-  integer(kind=jpib)                             :: zaz_offset, nbw, iw, kw0
+  integer(kind=jpib)                             :: zaz_offset, nbw, iw, kw0,i_indic
   real(kind=jpib)                                :: zconst,zsensib
   real(kind=jprd)                                :: zdimhpiy, RAE, zlat, zlon, zalt
   real(kind=jprd)                                :: zalpha, zdx, zdy, zphi
   real(kind=jprd)                                :: zthreshold
-  real(kind=jprd),dimension(:,:),allocatable     :: ztent, ztwag
-  real(kind=jprd),dimension(:),allocatable       :: zazim, zdist
+  real(kind=jprd),dimension(:,:),allocatable     :: ztent, ztwag, distcrit,zunkm
+  real(kind=jprd),dimension(:,:,:),allocatable   :: dbzh_inter  
+  real(kind=jprd),dimension(:),allocatable       :: zazim, zdist, distcritmin,zunkmparelev
   logical,dimension(:,:),allocatable             :: zthmask
   logical                                        :: empty  ! .FALSE. = doppler radar --> wind available
  
@@ -1544,9 +1550,10 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
         else
           allocate(FullDatasetList(NumGDataset)%GData(NData),STAT=Error)
           if (error /= 0)  call Abor1("** ERROR - BATOR : cannot allocate GData(:)")
-          allocate(FullDatasetList(NumGDataset)%GQuality(NQuality),STAT=Error)
-          if (error /= 0)  call Abor1("** ERROR - BATOR : cannot allocate GQuality(:)")
-
+          if (NQuality > 0) then
+            allocate(FullDatasetList(NumGDataset)%GQuality(NQuality),STAT=Error)
+            if (error /= 0)  call Abor1("** ERROR - BATOR : cannot allocate GQuality(:)")
+          endif
           do j=0, NMembers1 - 1
             call h5gget_obj_info_idx_f(FileId,NomMembre,j,NomMembre1,ObjectType,Error)
             if (ObjectType == H5G_GROUP_F .and. NomMembre1(1:len(trim(HODIM%GrpParamName))) == trim(HODIM%GrpParamName)) then
@@ -1867,6 +1874,17 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 !    i_indic = TREF_RADAR(JPXRADS)%ident
 !    write(batout,*),"i_indic vaut",i_indic
 
+    if (.not.allocated(dbzh_inter)) allocate(dbzh_inter(NbSelectedElangles,Radar%NPoints,Radar%NRayons),STAT=Error)
+    if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate dbzh_inter(:,:,:)")
+    if (.not.allocated(distcrit)) allocate(distcrit(NbSelectedElangles,Radar%NPoints),STAT=Error)
+    if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate distcrit(:,:)")
+    if (.not.allocated(zunkm)) allocate(zunkm(NbSelectedElangles,Radar%NPoints),STAT=Error)
+    if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate zunkm(:,:)")
+    if (.not.allocated(zunkmparelev)) allocate(zunkmparelev(Radar%NPoints),STAT=Error)
+    if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate zunkmparelev(:)")
+   if (.not.allocated(distcritmin)) allocate(distcritmin(NbSelectedElangles),STAT=Error)
+   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate distcritmin(:)")
+
     if (.not.allocated(ztent)) allocate(ztent(nb_obs,ncilet),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate ztent(:,:)")
     if (.not.allocated(ztwag)) allocate(ztwag(nbw,ilw),STAT=Error)
@@ -1879,6 +1897,36 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     ztent(:,ncinlv) = 0
     ztwag(:,:)      =rabso
     zazim(:)        =rabso
+!! statistic computation of threshold of radar detection !!
+    do i= 1, Radar%NRayons 
+        do j= 1, Radar%NPoints
+             do l=1, NbSelectedElangles 
+              if (associated(Radar%FinalElev(l)%DBZH)) then
+               if (Radar%FinalElev(l)%DBZH%Values(j,i) /= -rabsi) then
+                 dbzh_inter(l,j,i) = Radar%FinalElev(l)%DBZH%Values(j,i)
+               else
+                 dbzh_inter(l,j,i) = rabsi
+               endif ! -rabsi
+              endif ! associated
+             enddo
+        enddo
+    enddo 
+!! above initialization of dbzh_inter for computing minimum
+    do l=1, NbSelectedElangles
+      if (associated(Radar%FinalElev(l)%DBZH)) then
+       do j= 1, Radar%NPoints
+               distcrit(l,j) = j/10.0**(minval(dbzh_inter(l,j,:))/20.)
+               zunkm(l,j) = 20.0*LOG10(1/distcrit(l,j))   
+       enddo !! NPoints
+       do j = 1, Radar%NPoints
+                zunkmparelev(j) = zunkm(l,j)
+       enddo
+       write(*,'("minloc de zunkmparelev vaut",I5.5)'),minloc(zunkmparelev,DIM=1)
+       distcritmin(l) = distcrit(l,minloc(zunkmparelev,DIM=1))
+       write(*,'("Distance ou le bruit s annule",F8.3)'),distcritmin(l)
+      endif ! associated
+    enddo ! Elangles
+!! end of defining distcritmin(l) for threshold
 
     do i= 1, Radar%NRayons
       do j= 1, Radar%NPoints
@@ -1914,19 +1962,30 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 ! Detection threshold
           zsensib    = -110
           zconst     =  -71
-          zthreshold = zsensib - zconst + 40 +20.0*log10(sqrt(zdist(iobs))/100000.)
-          if (associated(Radar%FinalElev(l)%DBZH) .and. associated(Radar%FinalElev(l)%TH) .and. &
-            & Radar%FinalElev(l)%DBZH%Values(j,i) /= rabso .and. Radar%FinalElev(l)%TH%Values(j,i) /= rabso) then ! rabsi ou rabso
-            if ((sqrt(zdist(iobs))<160000.) .and. (Radar%FinalElev(l)%DBZH%Values(j,i) <= 100.)) then
+          if ( distcritmin(l) >= 10.) then
+             zthreshold = 20.0*log10(sqrt(zdist(iobs))/distcritmin(l))
+          else
+             zthreshold = zsensib - zconst + 40 +20.0*log10(sqrt(zdist(iobs))/100000.)
+          endif
+          IF (associated(Radar%FinalElev(l)%DBZH) .and. associated(Radar%FinalElev(l)%TH)) THEN
+           IF  (Radar%FinalElev(l)%DBZH%Values(j,i) /= rabso .and. Radar%FinalElev(l)%TH%Values(j,i) /= rabso) then ! rabsi ou rabso
+            IF ((sqrt(zdist(iobs))<160000.) .and. (Radar%FinalElev(l)%DBZH%Values(j,i) <= 100.)) then
               iw          = 3*((l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1))+1
               ztwag(iw,1) = Varno%refl
               ztwag(iw,2) = Radar%FinalElev(l)%Elangle
               ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
               ztwag(iw,5) = zazim(iobs) 
               ztwag(iw,9) = sqrt(zdist(iobs))
-              if (associated(Radar%FinalElev(l)%FLAG) .and. Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso ) then
+              if (associated(Radar%FinalElev(l)%FLAG)) then
+               if (Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso ) then
                 inlv        = inlv + 1
                 ztwag(iw,4) = Radar%FinalElev(l)%DBZH%Values(j,i)
+! RH if Z valid
+                inlv        = inlv + 1
+                ztwag(iw+1,4) = 0.
+                ztwag(iw+1,1) = Varno%rh
+                ztwag(iw+1,2) = Radar%FinalElev(l)%Elangle
+                ztwag(iw+1,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
                 if (Radar%FinalElev(l)%FLAG%Values(j,i) >= 0.7) then 
                   if (Radar%FinalElev(l)%DBZH%Values(j,i) == -rabsi .and. Radar%FinalElev(l)%TH%Values(j,i) == -rabsi) then
 !                  IF  (radar%Elevations(l)%dbzh1(j,i) == -rabsi) THEN 
@@ -1936,70 +1995,74 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
                   elseif (Radar%FinalElev(l)%DBZH%Values(j,i) > (Radar%FinalElev(l)%TH%Values(j,i) - 3.))  then 
                     ztwag(iw,8)   = 8.
                     ztwag(iw+1,8) = 8.
+                  else
+                    inlv = inlv - 1
+                    ztwag(iw,4) = rabso
+                    inlv = inlv - 1
+                    ztwag(iw+1,4) = rabso
                   endif
                 elseif (Radar%FinalElev(l)%FLAG%Values(j,i) < 0.7) then ! flag < 0.7
                   ztwag(iw,8)   = 1.
                   ztwag(iw+1,8) = 1.
+                  ztwag(iw,4)   = rabso ! do not this if you want to keep
+!...only dbzh at -rabsi see below...
+                  inlv = inlv - 1 ! to keep if satellite algorithm for clear sky
+! removing has to be used : test in screening if flag == 1 and
+! ztwag(iw,4)=-rabsi then ztwag can be used as no rain detection
+                  ztwag(iw+1,4) = rabso
+                  inlv = inlv - 1
                 endif
-!           IF  (radar%Elevations(l)%dbzh1(j,i) /= & 
-!&              radar%Elevations(l)%th1(j,i)) THEN
-!               zwagon(kw,8)=1.
-!           ENDIF
-        ! RH if Z valid   
-                inlv        = inlv + 1
-                iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+2
-                ztwag(iw,1) = Varno%rh
-                ztwag(iw,2) = Radar%FinalElev(l)%Elangle
-                ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
-                ztwag(iw,4) = 0.
-              endif
+               ENDIF ! FLAG RABSO
+              ENDIF ! associated FLAG
 !           IF (radar%Elevations(l)%flag1(j,i) /= rabsi) THEN
 !           zwagon(kw,8) = radar%Elevations(l)%flag1(j,i)
 !           ELSE 
 !           zwagon(kw,8) = 0.
 !           ENDIF
-            endif ! if dist < 160 km and dbzh1<=100
-
+            ENDIF ! if dist < 160 km and dbzh1<=100
+           ENDIF ! if DBZH and TH different from rabso
+          ENDIF ! if dbzh1 and Th1 associated
     ! associated dbzh and not th -- qu'est-ce que le i_indic ????
-          elseif (associated(Radar%FinalElev(l)%DBZH) .and. Radar%FinalElev(l)%DBZH%Values(j,i) /= rabso) then
+!          elseif (associated(Radar%FinalElev(l)%DBZH) .and. Radar%FinalElev(l)%DBZH%Values(j,i) /= rabso) then
 !&                  .not.(associated(radar%Elevations(l)%Th1)) .AND. &
 !          write(*,'("- station indicateur            : ",I5.5)') i_indic
-            if ((sqrt(zdist(iobs)) < 160000.) .and. (Radar%FinalElev(l)%DBZH%Values(j,i) <= 100.)) then
-              iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+1
-              ztwag(iw,1) = Varno%refl
-              ztwag(iw,2) = Radar%FinalElev(l)%Elangle
-              ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
-              ztwag(iw,5) = zazim(iobs)
-              ztwag(iw,9) = sqrt(zdist(iobs))
-              if  (associated(Radar%FinalElev(l)%FLAG) .and. Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso ) then !flag exist
-                inlv        = inlv + 1
-                ztwag(iw,4) = Radar%FinalElev(l)%DBZH%Values(j,i)
-                if (Radar%FinalElev(l)%FLAG%Values(j,i) >= 0.7) then
-                  if (Radar%FinalElev(l)%DBZH%Values(j,i) == -rabsi ) then ! rain..
-                    ztwag(iw,8) = 0.
-                    ztwag(iw,4) = zthreshold
-                  else
-                    ztwag(iw,8)=8.
-                    ztwag(iw+1,8)=8.
-                  endif ! rain or no rain
-                elseif (Radar%FinalElev(l)%FLAG%Values(j,i) < 0.7) then ! flag < 0.7
-                  ztwag(iw,8)   = 3.
-                  ztwag(iw+1,8) = 3.
-                endif
-       ! RH if Z valid
-                inlv        = inlv + 1
-                iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+2
-                ztwag(iw,1) = Varno%rh
-                ztwag(iw,2) = Radar%FinalElev(l)%Elangle
-                ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
-                ztwag(iw,4) = 0.
-              endif ! flag exist
-            endif ! if dist < 160 km and dbzh1 <=100
-          endif ! if associated dbzh1 and not th1
+!           write(*,'("- station indicateur            : ",A5)') Radar%Nod
+!            if ((sqrt(zdist(iobs)) < 160000.) .and. (Radar%FinalElev(l)%DBZH%Values(j,i) <= 100.)) then
+!              iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+1
+!              ztwag(iw,1) = Varno%refl
+!              ztwag(iw,2) = Radar%FinalElev(l)%Elangle
+!              ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
+!              ztwag(iw,5) = zazim(iobs)
+!              ztwag(iw,9) = sqrt(zdist(iobs))
+!              if  (associated(Radar%FinalElev(l)%FLAG) .and. Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso ) then !flag exist
+!                inlv        = inlv + 1
+!                ztwag(iw,4) = Radar%FinalElev(l)%DBZH%Values(j,i)
+!                if (Radar%FinalElev(l)%FLAG%Values(j,i) >= 0.7) then
+!                  if (Radar%FinalElev(l)%DBZH%Values(j,i) == -rabsi ) then ! rain..
+!                    ztwag(iw,8) = 0.
+!                    ztwag(iw,4) = zthreshold
+!                  else
+!                    ztwag(iw,8)=8.
+!                    ztwag(iw+1,8)=8.
+!                  endif ! rain or no rain
+!                elseif (Radar%FinalElev(l)%FLAG%Values(j,i) < 0.7) then ! flag < 0.7
+!                  ztwag(iw,8)   = 3. ! (dbzh at -rabsi or value) but bad quality...
+!                  ztwag(iw+1,8) = 3.
+!                  ztwag(iw,4)=rabso
+!                  inlv = inlv - 1 
+!                endif
+!       ! RH if Z valid
+!                inlv        = inlv + 1
+!                iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+2
+!                ztwag(iw,1) = Varno%rh
+!                ztwag(iw,2) = Radar%FinalElev(l)%Elangle
+!                ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
+!                ztwag(iw,4) = 0.
+!              endif ! flag exist
+!            endif ! if dist < 160 km and dbzh1 <=100
+!          endif ! if associated dbzh1 and not th1
 
           if (associated(Radar%FinalElev(l)%VRAD)) then
-!        IF ( associated(radar%Elevations(l)%vrad1) .and. &
-!& radar%Elevations(l)%vrad1(j,i) /= rabso ) THEN
             iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+3
             ztwag(iw,1) = Varno%dopp
             ztwag(iw,2) = Radar%FinalElev(l)%Elangle
@@ -2010,12 +2073,13 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 !           ztwag(iw,2) = radar%Elevations(l)%elangle
               ztwag(iw,4) = -Radar%FinalElev(l)%VRAD%Values(j,i)
               inlv        = inlv + 1
-              if (associated(Radar%FinalElev(l)%FLAG) .and. &
-                & Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso .and. Radar%FinalElev(l)%FLAG%Values(j,i) >= 0.7) then
+              if (associated(Radar%FinalElev(l)%FLAG)) then
+               if (Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso .and. Radar%FinalElev(l)%FLAG%Values(j,i) >= 0.7) then
                 ztwag(iw,8) = 8
-              else       
+               else       
                 ztwag(iw,8) = 2
-              endif ! associated flag1 for radial wind
+               endif ! flag above 0.7 for radial wind
+              endif ! associated flag
             endif ! condition on value and range from the radar
           else ! associated radial wind: nothing
           endif ! associated radial wind         
@@ -2155,7 +2219,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     if (associated(SelectedElangles(i)%VRAD)) nullify(SelectedElangles(i)%VRAD)
     if (associated(SelectedElangles(i)%FLAG)) nullify(SelectedElangles(i)%FLAG)
   enddo
-  do i=1,NbSelectedElangles
+  do i=1,size(Radar%FinalElev)
     if (associated(Radar%FinalElev(i)%DBZH)) deallocate(Radar%FinalElev(i)%DBZH%Values)
     nullify(Radar%FinalElev(i)%DBZH)
     if (associated(Radar%FinalElev(i)%TH))   deallocate(Radar%FinalElev(i)%TH%Values)

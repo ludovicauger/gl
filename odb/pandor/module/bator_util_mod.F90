@@ -161,6 +161,7 @@ SUBROUTINE bator_lamflag
 !     C. Fischer 2005-04-29  Add new obstypes to cope with Arome
 !     D. Puech               bator adaptation
 !     F. Taillefer  12-2015  Force redzone to 0 in canari
+!     P. Brousseau  04-2018  cancels forcing redzone to 0 in canari
 !**************************************************************************************************
 
 !  Declaration of variables
@@ -263,7 +264,7 @@ SUBROUTINE bator_lamflag
   ZEXTX = 1000.0_JPRD*Z_CANZONE/EFDELX
   ZEXTY = 1000.0_JPRD*Z_CANZONE/EFDELY 
 
-  IF (.NOT.LVAR) REDZONE = 0.0_JPRD
+!  IF (.NOT.LVAR) REDZONE = 0.0_JPRD
  
 ! Either actual values were read from namelist, or we reset defaults to redzone
 !--------------------------------------------
@@ -934,7 +935,7 @@ satinst   = NABSO
 if ((obstype ==  15) .and. (codetype == 187)) then
   groupid   =   46
   reportype = 45001
-  satinst   =  130
+  satinst   =  sensor
 endif
 ! SCAT & ERS
 if ((sensor == 150) .and. (satid ==   2) .and. (obstype ==  9) .and. (codetype == 122)) then

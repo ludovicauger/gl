@@ -60,23 +60,26 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 !
 !  arguments
 !   KTNBDATA : nb de donnees
+!  modif F. GUILLAUME : trancodage du node en int (ODIM) pour
+!                       tables RADAR_STATION et SAT
 !-------------------------------------------------------------
 
 #include "bator_fonction.func.h"
 
-  INTEGER(KIND=JPIM),INTENT(IN)                              :: KPOOL
+  INTEGER(KIND=JPIM),INTENT(IN)                             :: KPOOL
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,12),INTENT(IN) :: KTNBDATA
-  INTEGER(KIND=JPIM)                                         :: jobs, j, josat, joconv, icodmes, iotp,&
-                                                              & isat, ident, iprod, iprodsec
-  INTEGER(KIND=JPIM)                                         :: igroupid, isensor, ireportype, isatinst
-  INTEGER(KIND=JPIM)                                         :: irfl, jcq, id, istd, iamend,&
-                                                              & itypcol, inbosat, inlv, iret, &
-                                                              & inboconv
-  INTEGER(KIND=JPIM)                                         :: jobsaeo ,jrow !aeolus cooking
-  INTEGER(KIND=JPIM),DIMENSION(5)                            :: icq, ihandle
-  INTEGER(KIND=JPIM),DIMENSION(3)                            :: info
-  INTEGER(KIND=JPIM)                                         :: jb
-  INTEGER(KIND=JPIM),ALLOCATABLE                             :: iobs_glob(:)
+  INTEGER(KIND=JPIM)                                        :: jobs, j, josat, joconv, icodmes, iotp,&
+                                                             & isat, ident, iprod, iprodsec
+  INTEGER(KIND=JPIM)                                        :: igroupid, isensor, ireportype, isatinst
+  INTEGER(KIND=JPIM)                                        :: irfl, jcq, id, istd, iamend,&
+                                                             & itypcol, inbosat, inlv, iret, &
+                                                             & inboconv
+  INTEGER(KIND=JPIM)                                        :: OdimConvert,tampon    ! trancodage node en int (ODIM)
+  INTEGER(KIND=JPIM)                                        :: jobsaeo ,jrow !aeolus cooking
+  INTEGER(KIND=JPIM),DIMENSION(5)                           :: icq, ihandle
+  INTEGER(KIND=JPIM),DIMENSION(3)                           :: info
+  INTEGER(KIND=JPIM)                                        :: jb
+  INTEGER(KIND=JPIM),ALLOCATABLE                            :: iobs_glob(:)
   REAL(KIND=JPRD)                                            :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
@@ -128,13 +131,15 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))       ! sensor@hdr
     ELSEIF (icodmes == NSSMI) THEN
       ROBHDR(j,MDBSSIA) = 6
-    ENDIF
-    IF ((iotp == NSYNOP).and.((icodmes >= NSHSCD).AND.(icodmes <= NATSHS))) then !ship  !*DP*
-      IF (ZENT(jobs,NCIALT) > 0) ROBHDR(j,MDBALT) = RABSO
+    ELSEIF (iotp == NLIMB .and. icodmes == NGPSRO) then
+      ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))       ! sensor@hdr
     ENDIF
     IF (icodmes==NDWLPCD) THEN 
       ROBHDR(j,MDBRST)              =  ZENTSUP(jobs,7)     ! STATUS_t:report_status@hdr
       ROBHDR(j,MDBREV1)             =  ZENTSUP(jobs,8)     ! report_event1@hdr     
+    ENDIF
+    IF ((iotp == NSYNOP).and.((icodmes >= NSHSCD).AND.(icodmes <= NATSHS))) then !ship  !*DP*
+      IF (ZENT(jobs,NCIALT) > 0) ROBHDR(j,MDBALT) = RABSO
     ENDIF
 
     select case (iotp)
@@ -142,7 +147,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       isat = NABSO
       isensor = NABSO
       CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst)
-    case (3,7,9,10)        ! satellite data
+    case (3,7,9,10,15)        ! satellite data
       isensor = INT(ZDATALOC(jobs,8))
       read(CLSID(jobs),'(i8)')  isat
       CALL map_mfids(igroupid, isat, iotp, icodmes, isensor, ireportype, isatinst)
@@ -316,9 +321,17 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 !*DP*    josat       = 0
 !x    SATHDR(:,:) = 0
     boucle_ref_radar : DO j=1,info(1)
-      SATHDR(j,MDB_IDENT_AT_RADAR_STATION) = TREF_RADAR(j)%ident
-      SATHDR(j,MDB_TYPE_AT_RADAR_STATION) = &
-                                          & TRANSFER(TREF_RADAR(j)%type,SATHDR(j,MDB_TYPE_AT_RADAR_STATION))
+
+      if (TREF_RADAR(j)%ident /= nabso) then
+        SATHDR(j,MDB_IDENT_AT_RADAR_STATION) = TREF_RADAR(j)%ident
+      else
+        tampon = 0
+        do OdimConvert=0,4
+          call mvbits(iachar(TREF_RADAR(j)%type(4+OdimConvert:4+OdimConvert))-96,0,5,tampon,5*OdimConvert)
+        enddo
+        SATHDR(j,MDB_IDENT_AT_RADAR_STATION) = tampon
+      endif
+      SATHDR(j,MDB_TYPE_AT_RADAR_STATION) = TRANSFER(TREF_RADAR(j)%type,SATHDR(j,MDB_TYPE_AT_RADAR_STATION))
       SATHDR(j,MDB_LAT_AT_RADAR_STATION) = TREF_RADAR(j)%lat
       SATHDR(j,MDB_LON_AT_RADAR_STATION) = TREF_RADAR(j)%lon
       SATHDR(j,MDB_STALT_AT_RADAR_STATION) = TREF_RADAR(j)%stalt
@@ -577,11 +590,13 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       iotp = INT(ZENT(jobs,NCIOTP))
       IF (iotp /= NRADAR) CYCLE boucle_obs_radar
       josat = josat + 1
-!      READ(CLSID(jobs),'(i8)') ident
       DO jb=1,JPXRADS
-!FGFG
         if (Tref_radar(jb)%ident == nabso) then
           if (Tref_radar(jb)%type == CLSID(jobs)) then
+            ident = 0
+            do OdimConvert=0,4
+              call mvbits(iachar(TREF_RADAR(jb)%type(4+OdimConvert:4+OdimConvert))-96,0,5,ident,5*Odimconvert)
+            enddo
             ROBHDR(josat,MLNK_SAT2RADAR_STATION(1)) = jb-1
             CYCLE
           endif
@@ -592,11 +607,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
             CYCLE
           ENDIF
         endif
-!FGFG
-!        IF (TREF_RADAR(jb)%ident == ident) THEN
-!          ROBHDR(josat,MLNK_SAT2RADAR_STATION(1)) = jb-1
-!          CYCLE
-!        ENDIF
       ENDDO
       ROBHDR(josat,MLNK_SAT2RADAR_STATION(2))     = 1
       ROBHDR(josat,MLNK_RADAR2RADAR_BODY(1))      = inlv
@@ -638,7 +648,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     CALL putdb('BATOR_HDR',6,iret,info,0)
   ENDIF
 
-! - III.7 - AEOLUS  (tables sat, aeolus_hdr)
+! - III.7 - AEOLUS  (tables sat, ,aeolus_auxmet, aeolus_l2c)  obstype=NLIDAR  codetype=NDWLPCD
 !.........................................................
   IF (KTNBDATA(kpool,NLIDAR,1) > 0) THEN
     ! table sat
@@ -799,6 +809,7 @@ SUBROUTINE bator_ecrbody(kpool)
 ! partie fixe du wagon
       ROBODY(iwagon,MDBVNM) = iovnm                 ! pk5int:varno@body
       SELECT CASE (iovnm)    ! pk5int:vertco_type@body /1,2,3,4/=/p,h,rad,scat/
+    !VOIR : nvnumb, nscatt,... devrait etre parameter mais on ne va pas refaire le code
     !VOIR : sinon faire avec des elseif
       CASE (41,42,111,112,122,124,125)                ! scatt data
         SELECT CASE (iotp)

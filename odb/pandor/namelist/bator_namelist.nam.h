@@ -39,6 +39,7 @@
 !   10/08/2017 : F.Guillaume  : adding HODIM,HMTVZA
 !   22/09/2017 : C. Payan     : adding ECTERR_SSCAT50_UVBYCELL
 !   02/10/2017 : F. Guillaume : change NTFS_SEVIRI in NSEVIRI, split NADIR in BUFR,NETCDF,BUFR
+!   15/02/2018 : F. Guillaume : add TS_MWRI
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, ECTERO, &
@@ -55,7 +56,7 @@
    NAMELIST / HDF5 / HODIM, HMTVZA
 
    NAMELIST / BUFR / TS_AMSUA, TS_AMSUB, TS_HIRS, TS_GEOWIND, TS_SEVIRI, TS_ATMS, TS_SSMIS,&
-                   & TS_SSMI, TS_IASI, TS_CRIS, TS_AIRS, TS_GMI, &
+                   & TS_SSMI, TS_IASI, TS_CRIS, TS_AIRS, TS_GMI, TS_MWRI,&
                    & NbTempMaxLevels, TempSondOrTraj, TempSondSplit, ElimTemp0, ElimPilot0, NFREQVERT_TPHR,&
                    & GpssolMethod, &
                    & NbGpsroMaxLevels, llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, &
