@@ -100,9 +100,6 @@ SUBROUTINE LAPINEB(YDGEOMETRY,YDGMV,&
 
 ! Modifications
 ! -------------
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators
-!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad Nov 2009: use ZGMV9 and ZGMV9_SI.
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
@@ -119,6 +116,7 @@ SUBROUTINE LAPINEB(YDGEOMETRY,YDGMV,&
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   K. Yessad (Apr 2018): introduce key L_RDRY_VD (ensure consistent definition of "dver" everywhere).
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -128,10 +126,10 @@ USE YOMGMV       , ONLY : TGMV
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMCST       , ONLY : RPI, ROMEGA, RA, RD
 USE YOMSTA       , ONLY : RTSUR
-USE YOMCT0       , ONLY : LNHDYN, LRPLANE, LNHEE, LNHQE
+USE YOMCT0       , ONLY : LNHDYN, LRPLANE, LNHEE
 USE YOMCVER      , ONLY : LVERTFE, LVFE_GW
 USE YOMDYNA      , ONLY : LGWADV, NGWADVSI, LRDBBC, NVDVAR, LNHX,&
- &                        ND4SYS, LSLDIA, LPC_CHEAP, LSLINL, LSLINLC2
+ &                        ND4SYS, LSLDIA, LPC_CHEAP, LSLINL, LSLINLC2, L_RDRY_VD
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMGPPCB     , ONLY : GPPCBUF
 USE EINT_MOD     , ONLY : SL_STRUCT
@@ -754,20 +752,16 @@ ENDIF
 
 !        2.3.1d COMPUTE "moist R" and appropriate (RT) at t+dt.
 
-IF (LNHQE) THEN
-  ! This is required for all cases where both:
-  ! - we need to compute "dver" from "gw".
-  ! - "dver" is defined with moist R.
-  ! This is currently the case for NHQE model.
+! ZRT1 contains appropriate value of (RT), consistent with definition of "dver".
+IF (L_RDRY_VD) THEN
+  ZRT1(KST:KPROF,1:NFLEVG)=RD*PGMVT1(KST:KPROF,1:NFLEVG,YT1%MT)
+ELSE
   CALL GPRCP(NPROMA,KST,KPROF,NFLEVG,PGFL=PGFLT1,PR=ZR1,KGFLTYP=1)
   DO JLEV=1,NFLEVG
     DO JROF=KST,KPROF
       ZRT1(JROF,JLEV)=ZR1(JROF,JLEV)*PGMVT1(JROF,JLEV,YT1%MT)
     ENDDO
   ENDDO
-ELSE
-  ! For other cases we make useful Rd*T (t+dt) when useful.
-  ZRT1(KST:KPROF,1:NFLEVG)=RD*PGMVT1(KST:KPROF,1:NFLEVG,YT1%MT)
 ENDIF
 
 !        2.3.2 SPECIAL TREATMENT OF CORIOLIS TERM:

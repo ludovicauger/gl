@@ -4,9 +4,9 @@ SUBROUTINE GNHQE_PREH(&
  ! --- OUTPUT ------------------------------------------
  & PNHPREH,&
  ! --- OPTIONAL INPUT ----------------------------------
- & PREF,PLNPR,PALPH,PEQCHAF,PKAPH,&
+ & PREF,PEQCHAF,PKAPH,&
  ! --- OPTIONAL OUTPUT ---------------------------------
- & PDEL_QCHAF,PEQCHAH)
+ & PEQCHAH,PDEL_QCHAF)
 
 ! GNHQE_PREH - Computation of quantities linked to the total pressure "pre" at half levels,
 !              from the "pressure departure" prognostic variable Qcha=log(pre/prehyd).
@@ -24,7 +24,7 @@ SUBROUTINE GNHQE_PREH(&
 !   VFD and VFE discretisations must be taken into consideration.
 !   The assumptions currently done are:
 !    1/ VFD discretisation: 
-!       For NVDVAR=2: the pressure departure prognostic variable at half
+!       the pressure departure prognostic variable at half
 !        levels is the average of those at full levels.
 !    2/ VFE discretisation: 
 !       To be studied later; a "draft" code has been proposed.
@@ -44,16 +44,12 @@ SUBROUTINE GNHQE_PREH(&
 
 !   OPTIONAL INPUT:
 !    PREF           : hydrostatic pressure "prehyd" at full levels.
-!    PLNPR          : "delta" at full levels
-!    PALPH          : "alpha" at full levels
 !    PEQCHAF        : full level exp((R/Cp) Qcha).
 !    PKAPH          : half level (R/Cp).
 
 !   OPTIONAL OUTPUT:
+!    PEQCHAH        : half level exp((R/Cp) Qcha) for horizontal pressure gradient term.
 !    PDEL_QCHAF     : full level [Delta Qcha].
-!    PEQCHAH        : half level exp((R/Cp) Qcha).
-!                     PEQCHAH(.,.,1): discretisation used in the RHS of (gw) equation.
-!                     PEQCHAH(.,.,2): discretisation used in the horizontal pressure gradient term.
 
 ! Externals
 ! ---------
@@ -71,6 +67,7 @@ SUBROUTINE GNHQE_PREH(&
 
 ! Modifications
 ! -------------
+!      K. Yessad (March 2018): rewrite Laplacian term in NHQE model.
 ! -----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -90,12 +87,10 @@ REAL(KIND=JPRB)         ,INTENT(IN)    :: PREH(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOME
 REAL(KIND=JPRB)         ,INTENT(IN)    :: PQCHAF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)         ,INTENT(OUT)   :: PNHPREH(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PREF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PLNPR(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PALPH(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PEQCHAF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PKAPH(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PEQCHAH(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PDEL_QCHAF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PEQCHAH(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG,2)
 
 ! -----------------------------------------------------------------------------
 
@@ -177,59 +172,25 @@ ENDIF
 !*     3. HALF LEVEL exp((R/Cp) Qcha).
 !      -------------------------------
 
-! For RHS of (gw) equation:
-
-IF (PRESENT(PEQCHAH).AND.PRESENT(PREF).AND.PRESENT(PLNPR).AND.PRESENT(PALPH).AND.PRESENT(PEQCHAF)) THEN
-
-  ! * Top:
-  DO JROF=KST,KEND
-    ZDELPREHYDH=PREF(JROF,2)/PLNPR(JROF,1)-PREF(JROF,1)*(PALPH(JROF,2)-PLNPR(JROF,2))
-    ZE=(PREF(JROF,2)/PLNPR(JROF,1)-PALPH(JROF,1)*PREF(JROF,2))/ZDELPREHYDH
-    PEQCHAH(JROF,0,1)=ZE*PEQCHAF(JROF,2)+(1.0_JPRB-ZE)*PEQCHAF(JROF,1)
-  ENDDO
-
-  ! * Half level 1:
-  DO JROF=KST,KEND
-    ZDELPREHYDH=PREF(JROF,2)/PLNPR(JROF,1)-PREF(JROF,1)*(PALPH(JROF,2)-PLNPR(JROF,2))
-    ZE=PREF(JROF,2)/(PLNPR(JROF,1)*ZDELPREHYDH)
-    PEQCHAH(JROF,1,1)=ZE*PEQCHAF(JROF,2)+(1.0_JPRB-ZE)*PEQCHAF(JROF,1)
-  ENDDO
-
-  ! * Half levels 2 to NFLEVG-1:
-  DO JLEV=2,NFLEVG-1
-    DO JROF=KST,KEND
-      ZDELPREHYDH=PREF(JROF,JLEV+1)*PALPH(JROF,JLEV)-(PALPH(JROF,JLEV+1)-PLNPR(JROF,JLEV+1))*PREF(JROF,JLEV)
-      ZE=PALPH(JROF,JLEV)*PREF(JROF,JLEV+1)/ZDELPREHYDH
-      PEQCHAH(JROF,JLEV,1)=ZE*PEQCHAF(JROF,JLEV+1)+(1.0_JPRB-ZE)*PEQCHAF(JROF,JLEV) 
-    ENDDO
-  ENDDO
-
-  ! * Surface: Qcha is assumed to be constant under the full level l=nflevg.
-  DO JROF=KST,KEND
-    PEQCHAH(JROF,NFLEVG,1)=PEQCHAF(JROF,NFLEVG)
-  ENDDO
-
-ENDIF
-
 ! For horizontal pressure gradient term:
 
 IF (PRESENT(PEQCHAH).AND.PRESENT(PKAPH).AND.PRESENT(PEQCHAF)) THEN
 
   ! * Top (the pressure departure "pre - prehyd" is assumed to be zero):
   DO JROF=KST,KEND
-    PEQCHAH(JROF,0,2)=1.0_JPRB
+    PEQCHAH(JROF,0)=1.0_JPRB
   ENDDO
 
   ! * Half levels 1 to NFLEVG-1:
   DO JLEV=1,NFLEVG-1
     DO JROF=KST,KEND
-      PEQCHAH(JROF,JLEV,2)=EXP(PKAPH(JROF,JLEV)*ZQCHAH(JROF,JLEV))
+      PEQCHAH(JROF,JLEV)=EXP(PKAPH(JROF,JLEV)*ZQCHAH(JROF,JLEV))
     ENDDO
   ENDDO
 
   ! * Surface: Qcha is assumed to be constant under the full level l=nflevg.
   DO JROF=KST,KEND
-    PEQCHAH(JROF,NFLEVG,2)=PEQCHAF(JROF,NFLEVG)
+    PEQCHAH(JROF,NFLEVG)=PEQCHAF(JROF,NFLEVG)
   ENDDO
 
 ENDIF

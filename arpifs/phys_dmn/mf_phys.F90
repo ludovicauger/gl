@@ -262,12 +262,6 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 
 !     Modifications.
 !     --------------
-!       N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!       2007-12-18 Y.Seity : Add Hail for AROME (YH)  
-!       4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat pictures
-!                            (replaced by Fullpos Calculations)
-!       22-Oct-2008 R. Brozkova: Protection of arrays PUNEBH, PENTCH
-!       K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !       04-Mar-2009 A.Alias : call CPTEND/INITAPLPAR modified to add
 !                         Humidity Mesopheric flux (ZFRMQ).
 !                     and IVCLIA removed and call to CPNUDG modified as
@@ -318,6 +312,7 @@ SUBROUTINE MF_PHYS(YDGEOMETRY,YDGMV,YDSURF,YDCFU,YDXFU,YDMODEL,&
 !       K. Yessad (June 2017): Introduce NHQE model.
 !       2017-09, J. Masek: Shifted dimensioning of PGMU0.
 !       K. Yessad (Feb 2018): remove deep-layer formulations.
+!       K. Yessad (Apr 2018): introduce key L_RDRY_VD (ensure consistent definition of "dver" everywhere).
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -330,10 +325,10 @@ USE TYPE_MODEL         , ONLY : MODEL
 USE PARKIND1           , ONLY : JPIM     ,JPRB
 USE YOMHOOK            , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0             , ONLY : LSLAG, LTWOTL, LNHDYN, LAROME, LSFORCS, LNHEE, LNHQE
+USE YOMCT0             , ONLY : LSLAG, LTWOTL, LNHDYN, LAROME, LSFORCS, LNHQE
 USE YOMCT3             , ONLY : NSTEP 
 USE YOMCVER            , ONLY : LVERTFE  ,LVFE_GWMPA 
-USE YOMDYNA            , ONLY : LGWADV   ,L3DTURB
+USE YOMDYNA            , ONLY : LGWADV, L3DTURB, L_RDRY_VD
 USE YOMNUD             , ONLY : NFNUDG   ,LNUDG 
 USE YOMSNU             , ONLY : XPNUDG
 USE MODULE_RADTC_MIX   , ONLY : YM_RADTC
@@ -873,7 +868,7 @@ LLDIAB=(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 ! But calculations of MF_PHYS must use T and grad(T).
 ! So we do a conversion Tt -> T.
 IF (LNHQE) THEN
-  ! Valid for NVDVAR=2 only.
+  ! Valid for NPDVAR=2 only.
   ! At instant t (with the derivatives):
   DO JLEV=1,NFLEVG
     DO JROF=KST,KEND
@@ -2176,10 +2171,10 @@ IF (LMPA) THEN
     ELSE
 
       ! * Provide the appropriate version of (RT) at t+dt for GNHGW2SVDAROME:
-      IF (LNHEE) THEN
+      IF (L_RDRY_VD) THEN
         ! Use Rd because "dver" is currently defined with Rd.
         ZRTT1(KST:KEND,1:NFLEVG)=RD*ZTT1(KST:KEND,1:NFLEVG)
-      ELSEIF (LNHQE) THEN
+      ELSE
         ! Use "moist R" because "dver" is defined with "moist R".
         ! Unfortunately, R(t+dt) is not yet available there, use R(t) instead.
         ! "Moist R" tendency is neglected in the below call to GNHGW2SVDAROME.

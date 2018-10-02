@@ -74,6 +74,8 @@ REAL(KIND=JPRB) :: REPSP1
 ! SLEVDH3  : third threshold for the pressure dependency scaled by VP00 used in function g(l)
 !            (used to bound the vertical increase of diffusion in the upper stratosphere).
 ! NSREFDH  : threshold for the truncation dependency used in function N(l).
+! RATIO_HDI_TOP: coefficient of additional diffusion near the top, used in function N(l) (used instead of NSREFDH)
+!            When both NSREFDH and RATIO_HDI_TOP are given in NAMDYN, RATIO_HDI_TOP has more priority
 
 ! NPROFILEHD : type of vertical profile (function g(l)) used in the horizontal diffusion.
 !              1: ECMWF-type profile.
@@ -148,6 +150,7 @@ REAL(KIND=JPRB) :: SLEVDH1
 REAL(KIND=JPRB) :: SLEVDH2
 REAL(KIND=JPRB) :: SLEVDH3
 INTEGER(KIND=JPIM) :: NSREFDH
+REAL(KIND=JPRB) :: RATIO_HDI_TOP
 INTEGER(KIND=JPIM) :: NPROFILEHD
 REAL(KIND=JPRB) :: RPROFHDBT
 REAL(KIND=JPRB) :: RPROFHDTP

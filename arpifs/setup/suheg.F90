@@ -37,17 +37,18 @@ SUBROUTINE SUHEG(YDGEOMETRY,YDRIP,YDDYN)
 
 !     Modifications.
 !     --------------
-!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
 !      K. Yessad (July 2014): Move some variables.
 !      K. Yessad (Dec 2016): Prune obsolete options.
 !      K. Yessad (June 2017): Introduce NHQE model.
+!      K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LNHDYN, LNHEE, LNHQE
+USE YOMDYNA  , ONLY : LSI_NHEE
 USE YOMDYN   , ONLY : TDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMRIP   , ONLY : TRIP
@@ -103,11 +104,18 @@ IF (.NOT.LNHDYN) THEN
   ELSE
     LLCOMPSIHEG=.FALSE.
   ENDIF
-ELSEIF (LNHEE) THEN
+ELSEIF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
   ! Contrary to the hydrostatic case, the test on SITIME
   ! and the resetting of SITIME is already done in SUNHSI, so it has not to be redone there.
   ! For the time being, SUHEG should not be called in this case, but that may change in the future.
   LLCOMPSIHEG=.FALSE.
+ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+  ! Contrary to the hydrostatic case, the test on SITIME
+  ! and the resetting of SITIME is already done in SUNHEESI, so it has not to be redone there.
+  LLCOMPSIHEG=.TRUE.
+  WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+   & ,' REDUCED DIVERGENCE (LSIDG=.T.): NHEE MODEL'
 ELSEIF (LNHQE) THEN
   ! Contrary to the hydrostatic case, the test on SITIME
   ! and the resetting of SITIME is already done in SUNHQESI, so it has not to be redone there.

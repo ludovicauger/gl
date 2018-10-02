@@ -37,11 +37,6 @@ SUBROUTINE CNT4(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV,YDGOM5,Y
 
 ! Modifications
 ! -------------
-!   M. Drusch     17-Jan-2007 introduce nconf = 302
-!   A. Alias     : Mar-2007 Mass Correction in ALADIN : CORMASS3B (M.Deque)
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   Y. Seity     : 11-Jan-2008 add CDCONF(1:1)='S' for surfex output files 
-!   Y.Tremolet    17-Nov-2008 Jc-DFI diagnostics in outer loop
 !   F. Vana   13-Jan-2009 removed special set up of specHD when SLHD
 !   S. Riette     18-May-2009 mean cls wind added
 !   A. Alias     : Aug-2009 Arguments added/modified to MONIO for surfex output files 
@@ -82,6 +77,7 @@ SUBROUTINE CNT4(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV,YDGOM5,Y
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   Y. Seity  (Sept 2017): add LRESET_GST* and remove LGUST_BYPOS
 !   R. El Khatib  04-Jun-2018 refactor suct1 against monio
+!   K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
 !   R. El Khatib 05-Jun-2018 computation of xfu periods moved to cpxfu (OOPS refactoring)
 !   R. El Khatib 09-Jul-2018 Initialize physical diag. by call to stepo(inv trans, lsprt conv.) and stepx.F90
 ! End Modifications
@@ -103,7 +99,7 @@ USE YOMCT0        , ONLY : NCONF, &
  &                         NSFXHISTSMIN, LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,LR2D     ,&
  &                         LSLAG    ,LOBS    ,NFRCORM, L_OOPS, LNHEE, LNHQE
 USE YOMCT1        , ONLY : N1POS    ,N1HIS    ,N1GDI    ,N1SDI    ,N1MASSCON, N1RES    ,N1SFXHIS
-USE YOMDYNA       , ONLY : LPC_FULL ,LNHQE_SIHYD
+USE YOMDYNA       , ONLY : LPC_FULL ,LNHQE_SIHYD, LSI_NHEE
 USE YOMCT2        , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3        , ONLY : NSTEP
 USE YOMVAR        , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
@@ -258,6 +254,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
+#include "sunheesi.intfb.h"
 #include "sunhqesi.intfb.h"
 #include "surand2.intfb.h"
 #include "updobs.intfb.h"
@@ -613,8 +610,10 @@ DO
     IF (.NOT.LELAM) THEN
 
       ! * SI scheme:
-      IF (LNHEE) THEN
+      IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
         CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+      ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+        CALL SUNHEESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
       ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
         CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
       ELSE
@@ -635,8 +634,10 @@ DO
 
       ! * SI scheme:
       IF (NSTOP > 0) THEN
-        IF (LNHEE) THEN
+        IF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
           CALL SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,NULOUT,.FALSE.)
+        ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+          CALL SUNHEESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
         ELSEIF (LNHQE.AND.(.NOT.LNHQE_SIHYD)) THEN
           CALL SUNHQESI(YDGEOMETRY,YDRIP,YDDYN,NULOUT,.FALSE.)
         ELSE

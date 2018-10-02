@@ -42,8 +42,6 @@ SUBROUTINE SUDYNA(KULOUT)
 
 ! Modifications
 ! -------------
-!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   30-Jun-2008 J. Masek   New SLHD interpolators.
 !   K. Yessad (Nov 2009): prune lpc_old.
 !   K. Yessad (Dec 2009): LRWSDLW,LRWSDLR,LRWSDLG=T,T,T in NH model for LGWADV=F.
 !   F. Vana  22-Feb-2011: option L3DTURB
@@ -57,6 +55,9 @@ SUBROUTINE SUDYNA(KULOUT)
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   K. Yessad (Apr 2018): introduce key L_RDRY_VD (ensure consistent definition of "dver" everywhere).
+!   K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
+!   K. Yessad (July 2018): Add LNHEE_SVDLAPL_FIRST=T option.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -76,7 +77,8 @@ USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  &                    LCOMAD,LCOMADH,LCOMADV,&
  &                    LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL,&
  &                    LPC_FULL, LPC_CHEAP, LNESC, LNESCT, LNESCV, LSETTLST, LSETTLSV, LSETTLS, LELTRA, &
- &                    LSLINL, LSLINLC2,LDRY_ECMWF, LPC_CHEAP2, LNHQE_C2, LNHQE_SIHYD
+ &                    LSLINL, LSLINLC2,LDRY_ECMWF,L_RDRY_VD, LPC_CHEAP2, LNHQE_C2, LNHQE_SIHYD, LSI_NHEE, &
+ &                    LNHEE_SVDLAPL_FIRST
 
 !------------------------------------------------------------------
 
@@ -191,8 +193,11 @@ IF (LECMWF) THEN
 ELSE
   LDRY_ECMWF=.FALSE.
 ENDIF
+L_RDRY_VD=.NOT.LNHQE
 
 LNHQE_SIHYD=.FALSE.
+LSI_NHEE=.FALSE.
+LNHEE_SVDLAPL_FIRST=.FALSE.
 
 !     ------------------------------------------------------------------
 
@@ -206,8 +211,7 @@ READ(NULNAM,NAMDYNA)
 
 !*       2.2   Reset variables and test.
 
-! * If relevant, is the NH model a pressure departure + vertical
-!   divergence one or a Phi-gw one?
+! * NPDVAR, NVDVAR.
 IERR=0
 IF (LNHEE) THEN
   IF (.NOT.(NPDVAR == 2 .AND. (NVDVAR==3 .OR. NVDVAR==4))) THEN
@@ -239,6 +243,9 @@ IF (.NOT.LNHDYN) THEN
   LSLHD_SPD = .FALSE.
   LSLHD_SVD = .FALSE.
 ENDIF
+
+! L_RDRY_VD=T not coded in NHQE model (dver always defined with R_moist).
+IF (LNHQE) L_RDRY_VD=.FALSE.
 
 !*       2.3   Final set up of model internal keys LSLHD and COMAD
 
@@ -675,7 +682,10 @@ WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
 WRITE(UNIT=KULOUT,FMT='('' LSLINLC2 = '',L2)') LSLINLC2
 WRITE(UNIT=KULOUT,FMT='('' LSLINL = '',L2)') LSLINL
 WRITE(UNIT=KULOUT,FMT='('' LDRY_ECMWF= '',L2)') LDRY_ECMWF
+WRITE(UNIT=KULOUT,FMT='('' L_RDRY_VD= '',L2)') L_RDRY_VD
 WRITE(UNIT=KULOUT,FMT='('' LNHQE_SIHYD = '',L2)') LNHQE_SIHYD
+WRITE(UNIT=KULOUT,FMT='('' LSI_NHEE = '',L2)') LSI_NHEE
+WRITE(UNIT=KULOUT,FMT='('' LNHEE_SVDLAPL_FIRST = '',L2)') LNHEE_SVDLAPL_FIRST
 
 CALL PRT_CVER
 
