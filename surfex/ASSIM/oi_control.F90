@@ -39,7 +39,7 @@ SUBROUTINE OI_CONTROL (YSC, &
 !   (03/2011)  : Initialization of ZEVAPTR (F.Bouyssel)
 !   (03/2013)  : Use 10m wind from upperair instead surfex one (F.Taillefer)
 !   (04/2018)  : Report 43t2modifs to make canari running again
-!
+!   (09/2018)  : use NECHGXFU for ZEVAP (Y. Seity)
 ! ******************************************************************************************
 ! ------------------------------------------------------------------------------------------
 !
@@ -642,7 +642,7 @@ DO JJ = 1, ISIZE
   PGEMU(JJ)    = SIN(PLAT(JJ)*ZPIS180)
 ENDDO
 
-ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
+ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGXFU*3600.) ! conversion W/m2 -> mm/day
 ZEVAPTR(:) =  PEVAPTR(:)*XDAY
 ZSNS(:)    =  PSNS(:,1)
 
