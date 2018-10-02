@@ -136,6 +136,7 @@ MODULE mars
   class_list(8) = mars_list('el','ELDAS ') 
   class_list(11) = mars_list('en','ENSEMBLES ') 
   class_list(14) = mars_list('ei','ERA Interim ') 
+  class_list(23) = mars_list('ea','ERA5 ') 
   class_list(104) = mars_list('fi','Finland ') 
   class_list(105) = mars_list('fr','France ') 
   class_list(106) = mars_list('de','Germany ') 
