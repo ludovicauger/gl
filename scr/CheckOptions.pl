@@ -139,7 +139,7 @@ $ENV{FCINT} = $FCINT;
 #
 $dtg = $ENV{DTG};
 $playfile = $ENV{PLAYFILE} or $playfile="harmonie";
-if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs")  && ($dtg lt 2011111512) &&
+if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs") && ($BDSTRATEGY ne "era5") && ($dtg lt 2011111512) &&
 ($playfile eq "harmonie")) {
   $error .= "ERROR: BDINT must be >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
 };

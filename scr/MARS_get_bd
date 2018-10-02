@@ -127,6 +127,21 @@ function set_MARS_param {
    DATABASE_ML=marser
    ;;
 
+  era5)
+
+   #
+   # ERA interim data
+   #
+
+   CLASS=EA
+   EXPVER=1
+   TYPE=$TYPE
+   STREAM=OPER
+   DLON=0.30
+   DLAT=0.30
+   DATABASE=marser
+   DATABASE_ML=marser
+   ;;
   e40)
 
    #
@@ -251,6 +266,10 @@ case $CLASS in
     MARS_NLEV=60
  ;;
 
+ EA)
+   # ERA5
+    MARS_NLEV=137
+ ;;
  *)
   echo "Cannot handle NLEV settings for CLASS=$CLASS"
   exit 1
@@ -485,13 +504,14 @@ EOF
 
  #
  # SST and SIC, should always be analysis
- # Only extract soiltype (43) from the operational suite
+ # Only extract soiltype (43) from the operational suite and era5
  #
 
  SURFPARAM="31/34"
  [ $DTG -gt 2007060500 -a \
   $BDSTRATEGY != "eps_ec" -a \
-  $BDSTRATEGY != "era" ] && SURFPARAM="${SURFPARAM}/43"
+  $BDSTRATEGY != "era" -o \
+   $BDSTRATEGY == "era5" ] && SURFPARAM="${SURFPARAM}/43"
 
  cat >> $FILE <<EOF         
 $MARS_COMMAND,

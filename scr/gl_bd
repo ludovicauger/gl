@@ -108,7 +108,7 @@ if [ $BDSTRATEGY = "eps_ec" ]; then
   LDEMAND_ALL_LEVELS=F
 elif [ $BDSTRATEGY = "eps_ec_oper" ] ; then
   LDEMAND_ALL_LEVELS=F
-elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -o $BDSTRATEGY = "era" ] ; then
+elif [ $DTG -lt 2007060500 -a $HOST_MODEL = "ifs" -a "$BDSTRATEGY" != "era5" -o $BDSTRATEGY = "era" ] ; then
   LOLDTESSEL=T
 fi
 echo LOLDTESSEL=$LOLDTESSEL >> naminterp

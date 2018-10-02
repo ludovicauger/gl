@@ -28,7 +28,7 @@ $bdstrategy = "";
 @ensbdmbr = ();
 $ensctrl = -1;
 
-@non_scda_strategies = ('enda','eps_ec','era','eps_ec_oper');
+@non_scda_strategies = ('enda','eps_ec','era','era5','eps_ec_oper');
 @non_eps_strategies = ('simulate_operational');
 
 $do_scda     = 1;

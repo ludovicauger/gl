@@ -188,6 +188,7 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 # analysis_only        : Use only analysises as boundaries
                                 # era                  : As for analysis_only but using ERA interim data
                                 # e40                  : As for analysis_only but using ERA40 data
+                                # era5                 : As for analysis_only but using ERA5 data
                                 # latest               : Use the latest possible boundary with the shortest forecast length
                                 # RCR_operational      : Mimic the behaviour of the RCR runs, ie
                                 #                        12h old boundaries at 00 and 12 and

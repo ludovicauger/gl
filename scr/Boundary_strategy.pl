@@ -18,6 +18,8 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 # eps_ec       : Like enda but from the GLAMEPS archive of ECMWF ENS data
 # eps_ec_oper  : Like enda but from ECMWF operational ENS runs
 # analysis_only: Use only analysises as boundaries
+# era5         : As for analysis_only but using ERA5 data
+# era          : As for analysis_only but using ERA-Interim data
 # latest       : Use the latest possible boundary with the shortest forecast length
 # RCR_operational : Mimic the behaviour of the RCR runs, ie
 #                   12h old boundaries at 00 and 12 and
@@ -300,7 +302,7 @@ LL_LOOP : for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
        last SWITCH;
     }
 
-    if ( $strategy eq 'analysis_only' || $strategy eq 'era' ) { 
+    if ( $strategy eq 'analysis_only' || $strategy eq 'era5' || $strategy eq 'era' ) { 
        $ii   = 0;
        $n    = int ($i/$bdcycle) * $bdcycle - $hh_offset ;
        $mdtg = $dtg;
@@ -331,7 +333,7 @@ LL_LOOP : for ($i=0; $i <= $ll + $bdint - 1; $i += $bdint) {
 
     }
 
-    if ( ( $strategy eq 'analysis_only' || $strategy eq 'era' ) && $bdint < $bdcycle ) { 
+    if ( ( $strategy eq 'analysis_only' || $strategy eq 'era5' || $strategy eq 'era' ) && $bdint < $bdcycle ) { 
       die "ERROR: BDCYCLE($bdcycle) must not be greater than BDINT($bdint) \n\n"; 
     } ;
 

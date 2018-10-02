@@ -12,6 +12,8 @@ sub get_bdcycle {
     } else {
       $bdcycle = 24 ;
     } ;
+   }elsif ( $ENV{BDSTRATEGY} eq 'era5') {
+    $bdcycle  = 01 ;
    } else {
     # Default case
     $bdcycle  = 06 ;
