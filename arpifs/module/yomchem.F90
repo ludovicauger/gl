@@ -20,7 +20,9 @@
 !     2012-12-01   M. Diamantakis  Move LTRCMFIX_PS to YOM_YGFL to allow use by other GFL fields 
 !     2014-12-01   M. Diamantakis  Move all mass fixers to YOM_YGFL to allow use by other 
 !                                  GFL fields
-!     2015-12-22   S. Massart     Add the linear carbon monoxide (CO) scheme
+!     2015-12-22   S. Massart      Add the linear carbon monoxide (CO) scheme
+!     2018-09      M. Michou       Add key to ARPEGE-Climat 6.3 chemistry scheme  
+
 MODULE YOMCHEM
 
 USE PARKIND1  ,ONLY : JPIM, JPRB
@@ -112,6 +114,9 @@ TYPE :: TCHEM
     !REAL(KIND=JPRB),ALLOCATABLE:: TCO3DBG(:,:,:)
     REAL(KIND=JPRB),ALLOCATABLE:: TCOTOP(:)
 
+!   apply ARPEGE-Climat chemistry specificities    
+    LOGICAL             :: LCHEM_ARPCLIM
+    
 END TYPE TCHEM
 
 !!TYPE(TCHEM), POINTER :: YRCHEM => NULL()

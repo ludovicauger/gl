@@ -60,6 +60,7 @@ SAVE
 ! LQV_NUDG          : switch for QV nudging
 ! LUV_NUDG          : switch for UV nudging
 ! RELAX_TAU(T,Q,U)         : relaxation time (s). for T, Q, and Wind
+! LSPS_FRC      : switch to read and impose the (time-evolving) surface pressure
 
 LOGICAL            :: LGEOST_UV_FRC      
 REAL(KIND=JPRB)    :: RCORIO_FORC, RZ0_FORC, RALB_FORC, REMIS_FORC
@@ -130,6 +131,8 @@ INTEGER(KIND=JPIM) :: NMUSCLFA
 INTEGER(KIND=JPIM) :: NT_NUDG_FREQ, NQV_NUDG_FREQ, NUV_NUDG_FREQ
 INTEGER(KIND=JPIM) :: NT_NUDG_DEB, NQV_NUDG_DEB, NU_NUDG_DEB, NV_NUDG_DEB
 INTEGER(KIND=JPIM) :: NT_NUDG_NUM, NQV_NUDG_NUM, NUV_NUDG_NUM
+
+LOGICAL            :: LSPS_FRC
 
 ! Namelist array
 INTEGER(KIND=JPIM) ::NL_GEOST_UV_TIME(250), NL_UV_ADV_TIME(250), &

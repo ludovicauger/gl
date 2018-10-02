@@ -38,6 +38,7 @@ SUBROUTINE SULSFORC(YDML_GCONF,KULOUT)
 !        E. Bazile and I. Beau : 2011-01-18 Nudging options.
 !        K. Yessad (July 2014): Move some variables.
 !        E. Bazile (March 2016): variable nudging
+!        R. Roehrig (Sept 2018): add LSPS_FRC (imposing surface pressure evolution in MUSC)
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -158,6 +159,9 @@ NL_US_ADV_TIME(:) = 999
 
 LMUSCLFA=.FALSE.
 NMUSCLFA=86
+
+! Surface pressure
+LSPS_FRC=.FALSE.
 
 !         2. Read namelist for forcing
 
@@ -374,6 +378,8 @@ WRITE(UNIT=KULOUT,FMT='(''  RZ0_FORC  '', E14.7,&
  & '' RALB_FORC = '',E14.7,'' REMIS_FORC  = '',E14.7)')&
  & RZ0_FORC, RALB_FORC, REMIS_FORC
 
+WRITE(UNIT=KULOUT,FMT='(''  LSPS_FRC = '',L5)')&
+ & LSPS_FRC
 ! -----------------------------------------------------------------------
 
 END ASSOCIATE

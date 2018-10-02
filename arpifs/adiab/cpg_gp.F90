@@ -182,6 +182,8 @@ SUBROUTINE CPG_GP(YDGEOMETRY,YDMODEL,YDFIELDS,&
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   R. Roehrig (Sept 2018): add argument to CP_FORCING + add possibility to
+!                           impose (time-evolving) surface pressure in MUSC
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -195,6 +197,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDYNA  , ONLY : NVDVAR, ND4SYS, LPC_FULL, LNHX
 USE YOMGPPB  , ONLY : GPARBUF
 USE YOMNUD   , ONLY : NFNUDG, LNUDG
+USE YOMLSFORC, ONLY : LSPS_FRC
 USE YOMSNU   , ONLY : XPNUDG
 USE INTDYN_MOD,ONLY : YYTTND, YYTHW0, YYTHW9,&
  & YYTCTY0, YYTXYBDER0, YYTRCP0, YYTRCP9, YYTXYB0, YYTXYB9
@@ -312,6 +315,7 @@ REAL(KIND=JPRB) :: ZATND_Q(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)    
 
 #include "abor1.intfb.h"
 #include "cp_forcing.intfb.h"
+#include "cp_forcing_ps.intfb.h"
 #include "etenc.intfb.h"
 #include "gpinislb.intfb.h"
 #include "gpinozst.intfb.h"
@@ -421,6 +425,10 @@ CALL GP_SPV(YDGEOMETRY,YDDYN,YDSIMPHL,.FALSE.,KST,KEND,&
  & PGMVS(1,YT9%MSP),PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
  & PRE0,PRE0L,PRE0M,&
  & PRE9,ZPRE9L,ZPRE9M)
+
+IF (LSFORC .AND. LSPS_FRC) THEN
+  CALL CP_FORCING_PS(YDGEOMETRY,KST,KEND,PRE0)
+ENDIF
 
 IF (NCURRENT_ITER == 0) THEN 
 
@@ -571,7 +579,7 @@ IF (LSFORC) THEN
     CALL ABOR1('CPG_GP: part 5')
   ENDIF
 
-  CALL CP_FORCING(YDGEOMETRY,YDMODEL,KST,KEND,PDT,PRE0,PGFL(1,1,YFORC(1)%MP),&
+  CALL CP_FORCING(YDGEOMETRY,YDMODEL,KST,KEND,PDT,PRE0,PRE0F,PGFL(1,1,YFORC(1)%MP),&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
    & PGMV(1,1,YT0%MT),PGFL(1,1,YQ%MP),&
    & PATND,ZATND_Q,PGFLT1(1,1,YQ%MP),YDDDH)

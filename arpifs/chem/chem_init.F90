@@ -26,9 +26,7 @@
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2009-09-11
-
-
-
+!        18-09, M. Michou, call to ARPEGE-Climat 6.3 chemistry implemented (scheme arpclim_repro)
 
 USE MODEL_CHEM_MOD , ONLY : MODEL_CHEM_TYPE
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -58,6 +56,7 @@ INTEGER(KIND=JPIM)    :: ICC1, ICC2, ICC3, ICHEM
 #include "suvolc.intfb.h"
 #include "linco_chem_ini.intfb.h"
 !#include "abor1.intfb.h"
+#include "arpclim_chem_ini.intfb.h"
 
 
 IF (LHOOK) CALL DR_HOOK('CHEM_INIT',0,ZHOOK_HANDLE)
@@ -107,6 +106,10 @@ ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM, &
       CASE ("carbontracers") 
 
       CALL LINCO_CHEM_INI(YDGEOMETRY,YDML_GCONF,YDCHEM)
+
+      CASE ("arpclim_repro")
+
+      CALL ARPCLIM_CHEM_INI(YDGEOMETRY,YGFL,YDCHEM)
 
       CASE DEFAULT
 
