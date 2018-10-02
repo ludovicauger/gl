@@ -44,6 +44,7 @@
 !    05/07/2018  D.Raspaud: blacklisting of FY-3C GPSRO data in the lower troposphere + prepare METOP-C 
 !    25/09/2018  F. Suzat, P. Chambon: add AMSR2, NOAA20/ATMS, METOP-C/AMUA and MHS
 !    27/09/2018  C.Payan: METOP-C, CFOSAT, OceanSat-3, HY-2B, scatt section, added
+!    28/09/2018  C.Payan: GOES-17, METOP-3(C), section satob, added
 
 ! FAILCODE :
 const monthly = 1;
@@ -1079,12 +1080,12 @@ endif;
 if (OBSTYP = satob) then
     if VARIAB notin (u,v) then fail(CONSTANT); endif;
 
-!  004 - METOP 2(A), 003 - METOP 1(B), 852 - dualMETOP
+!  004 - METOP 2(A), 003 - METOP 1(B), 005 - METOP 3(C), 852 - dualMETOP
 !  052 - MET 5,      053 - MET 6,      054 - MET 7
 !  055 - MET 8,      056 - MET 9,      057 - MET 10,    070 - MET 11
 !  171 - MTSAT 1R    172 - MTSAT 2,    173 - Himawari 8 174 - Himawari 9
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
-!  258 - GOES 14,    259 - GOES 15,    270 - GOES 16(R)
+!  258 - GOES 14,    259 - GOES 15,    270 - GOES 16(R),    271 - GOES 17(S)
 !  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19,  224 - NPP
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
@@ -1105,6 +1106,7 @@ if (OBSTYP = satob) then
 !  Blacklist channels by satellites
     if (SATELLITE_IDENTIFIER =   4) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER =   3) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =   5) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 852) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER =  53) and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER =  54) and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
@@ -1122,6 +1124,7 @@ if (OBSTYP = satob) then
     if (SATELLITE_IDENTIFIER = 258) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 259) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 270) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 271) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 783) and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 784) and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 206) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
@@ -1147,7 +1150,7 @@ if (OBSTYP = satob) then
 
             if (CODTYP = 90) then ! winds in BUFR: QI-blacklist
 
-                if (SATELLITE_IDENTIFIER) in (224,270) then
+                if (SATELLITE_IDENTIFIER) in (224,270,271) then
                   if (QI_NOFC>100) then fail(MONTHLY); endif;
                   qi = QI_NOFC - 5;
                 else

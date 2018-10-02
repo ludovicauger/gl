@@ -367,9 +367,10 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       josat                                               = josat + 1
       ROBHDR(josat,MDBSBCMM)                              = NABSO  ! comp_method@satob
       ROBHDR(josat,MDBSBIUP)                              = NABSO  ! instdata@satob
-      ROBHDR(josat,MDB_QI_FC_AT_SATOB)                    = NABSO
-      ROBHDR(josat,MDB_RFF_AT_SATOB)                      = NABSO
-      ROBHDR(josat,MDB_QI_NOFC_AT_SATOB)                  = NABSO
+      ROBHDR(josat,MDB_QI_FC_AT_SATOB)                    = RABSO
+      ROBHDR(josat,MDB_RFF_AT_SATOB)                      = RABSO
+      ROBHDR(josat,MDB_QI_NOFC_AT_SATOB)                  = RABSO
+      ROBHDR(josat,MDB_EE_AT_SATOB)                       = RABSO
       ROBHDR(josat,MDBSBDPT)                              = NABSO
       ROBHDR(josat,MDB_CHAN_FREQ_AT_SATOB)                = RABSO
       ROBHDR(josat,MDB_TB_AT_SATOB)                       = RABSO
@@ -394,17 +395,18 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_QI_FC_AT_SATOB) = ZENTSUP(jobs,1)   ! mdb_qi_fc_at_satob   - qi_fc@satob
         ROBHDR(josat,MDB_RFF_AT_SATOB) = ZENTSUP(jobs,2)     ! mdb_rff_at_satob     - rff@satob
         ROBHDR(josat,MDB_QI_NOFC_AT_SATOB) = ZENTSUP(jobs,3) ! mdb_qi_nofc_at_satob - qi_nofc@satob
-        ROBHDR(josat,MDBSBDPT) = ZENTSUP(jobs,4)     ! mdbsbdpt - dataproc@satob
-          ROBHDR(josat,MDBSBCMM)                              = ZENTSUP(jobs, 5)    ! comp_method@satob - bufr
-          ROBHDR(josat,MDB_CHAN_FREQ_AT_SATOB)                = ZENTSUP(jobs, 6)    ! chan_freq@satob
-          ROBHDR(josat,MDB_TB_AT_SATOB)                       = ZENTSUP(jobs, 7)    ! tb@satob
-          ROBHDR(josat,MDB_ZENITH_AT_SAT)                     = ZENTSUP(jobs, 8)    ! zenith@sat
-          ROBHDR(josat,MDB_SEGMENT_SIZE_X_AT_SATOB)           = ZENTSUP(jobs, 9)    ! segment_size_x@satob
-          ROBHDR(josat,MDB_SEGMENT_SIZE_Y_AT_SATOB)           = ZENTSUP(jobs,10)    ! segment_size_y@satob
-          ROBHDR(josat,MDBSBIUP)                              = ZENTSUP(jobs,11)    ! instdata@satob
-          ROBHDR(josat,MDB_HEIGHT_ASSIGNMENT_METHOD_AT_SATOB) = ZENTSUP(jobs,12)
-          ROBHDR(josat,MDB_TRACER_CORRELATION_METHOD_AT_SATOB) = ZENTSUP(jobs,13)   ! tracer_correlation@satob
-          ROBHDR(josat,MDB_LAND_SEA_AT_SATOB)                 = ZENTSUP(jobs,14)    ! land_sea@satob a/c 36r3
+        ROBHDR(josat,MDB_EE_AT_SATOB) = ZENTSUP(jobs,4) ! mdb_ee_at_satob - ee@satob
+        ROBHDR(josat,MDBSBDPT) = ZENTSUP(jobs,5)     ! mdbsbdpt - dataproc@satob
+          ROBHDR(josat,MDBSBCMM)                              = ZENTSUP(jobs, 6)    ! comp_method@satob - bufr
+          ROBHDR(josat,MDB_CHAN_FREQ_AT_SATOB)                = ZENTSUP(jobs, 7)    ! chan_freq@satob
+          ROBHDR(josat,MDB_TB_AT_SATOB)                       = ZENTSUP(jobs, 8)    ! tb@satob
+          ROBHDR(josat,MDB_ZENITH_AT_SAT)                     = ZENTSUP(jobs, 9)    ! zenith@sat
+          ROBHDR(josat,MDB_SEGMENT_SIZE_X_AT_SATOB)           = ZENTSUP(jobs,10)    ! segment_size_x@satob
+          ROBHDR(josat,MDB_SEGMENT_SIZE_Y_AT_SATOB)           = ZENTSUP(jobs,11)    ! segment_size_y@satob
+          ROBHDR(josat,MDBSBIUP)                              = ZENTSUP(jobs,12)    ! instdata@satob
+          ROBHDR(josat,MDB_HEIGHT_ASSIGNMENT_METHOD_AT_SATOB) = ZENTSUP(jobs,13)
+          ROBHDR(josat,MDB_TRACER_CORRELATION_METHOD_AT_SATOB) = ZENTSUP(jobs,14)   ! tracer_correlation@satob
+          ROBHDR(josat,MDB_LAND_SEA_AT_SATOB)                 = ZENTSUP(jobs,15)    ! land_sea@satob a/c 36r3
       ENDIF
     ENDDO boucle_obs_satob
     CALL putdb('BATOR_HDR',1,iret,info,0)

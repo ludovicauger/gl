@@ -1933,7 +1933,7 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   INTEGER(KIND=jpim) :: j, jc, iobs0, inddate
   INTEGER(KIND=jpim) :: nbwagons
   INTEGER(KIND=jpim) :: isatid, iprod, iprodsec, icanal, icanalcep, id_freq, ibufrtyp
-  REAL(KIND=jprd)    :: zlat, zlon, qi1, qi2, qi3
+  REAL(KIND=jprd)    :: zlat, zlon, qi_fc, rff, qi_nofc, ee
   REAL(KIND=jprd)    :: zhook_handle
 
   IF (lhook) CALL Dr_Hook('GEOWIND',0,zhook_handle)
@@ -1983,22 +1983,30 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ibufrtyp = ts_geowind(isatid)%t_select%qitemplate(iprod)
 
 ! - for each centre the order of QI values is different, but should be harmonized here to put the following
-! - QI_1: MPEF FG-QI
-! - QI_2: rff
-! - QI_3: MPEF noFG-QI
+! - QI_fc: MPEF FC-QI
+! - QI_rff: rff
+! - QI_nofc: MPEF noFC-QI
+! default values
+    qi_fc = rabsi
+    rff   = rabsi
+    qi_nofc = rabsi
+    ee = rabsi
     SELECT CASE (ibufrtyp)
     CASE (1_JPIM)                 !for Eumetsat's before MSG (satid<55)
-      qi1 = values(j*kel+tconfig%iindice(033007))
-      qi2 = rabso
-      qi3 = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(1))
+      qi_fc = values(j*kel+tconfig%iindice(033007))
+      qi_nofc = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(1))
     CASE (2_JPIM)                 !"NOAA" bufr type
-      qi1 = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(2))
-      qi2 = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(3))
-      qi3 = values(j*kel+tconfig%iindice(033007))
+      qi_fc = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(2))
+      rff = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(3))
+      qi_nofc = values(j*kel+tconfig%iindice(033007))
+      ! ee concerns NESDIS only (iprod=160) or another case to create?
+      IF ( SIZE(tconfig%ioffset) > 4_JPIM ) & 
+       & ee = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(5))
+      IF ( ee /= rabsi ) ee = 10._jprd - ee * 0.1_jprd 
     CASE (3_JPIM)                 !Tokyo and Eumetsat (from MSG(55))
-      qi1 = values(j*kel+tconfig%iindice(033007))
-      qi2 = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(4))
-      qi3 = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(1))
+      qi_fc = values(j*kel+tconfig%iindice(033007))
+      rff = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(4))
+      qi_nofc = values(j*kel+tconfig%iindice(033007)+tconfig%ioffset(1))
     CASE DEFAULT
       iterr(13) = iterr(13)+1
       CYCLE
@@ -2017,10 +2025,11 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     zent(kobs,NCINLV) = nbwagons
     zent(kobs,NCIRLN) = ktdlst(1)
 
-    zentsup(kobs,1) = qi1                          ! QIs
-    zentsup(kobs,2) = qi2
-    zentsup(kobs,3) = qi3
-    zentsup(kobs,4) = iprod                        ! centre origine (from iprod)
+    zentsup(kobs,1) = qi_fc                        ! QIs
+    zentsup(kobs,2) = rff
+    zentsup(kobs,3) = qi_nofc
+    zentsup(kobs,4) = ee                           ! expected error
+    zentsup(kobs,5) = iprod                        ! centre origine (from iprod)
 
 ! - Computational Method as CEP
 !   IF (icanal == 1 ) icanalcep = 1
@@ -2032,16 +2041,16 @@ SUBROUTINE Geowind(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 ! - update of the computational Method for satellites with more than one channel per band (computational Method)
     CALL SATOBFREQ_BYNAM(NReadMode_SatobFreq,ts_geowind(isatid)%t_select%cseries, &
    &                      values(j*kel+tconfig%iindice(002153)),id_freq) ! satid, channel freq, cep id_freq
-    zentsup(kobs,5) = icanalcep + 100 * id_freq                          ! comp_method@satob !have to be duplicated in sensor@hdr
-    zentsup(kobs, 6) = values(j*kel+tconfig%iindice(002153))             ! chan_freq@satob
-    zentsup(kobs, 7) = values(j*kel+tconfig%iindice(012071))             ! tb@satob
-    zentsup(kobs, 8) = values(j*kel+tconfig%iindice(007024))             ! zenith@satob
-    zentsup(kobs, 9) = values(j*kel+tconfig%iindice(002028))             ! segment_size_x@satob
-    zentsup(kobs,10) = values(j*kel+tconfig%iindice(002029))             ! segment_size_y@satob
-    zentsup(kobs,11) = values(j*kel+tconfig%iindice(002152))             ! instdata@satob
-    zentsup(kobs,12) = values(j*kel+tconfig%iindice(002163))             ! height_assignment_method@satob
-    zentsup(kobs,13) = values(j*kel+tconfig%iindice(002164))             ! tracer_correlation_method@satob a/c cy36r3
-    zentsup(kobs,14) = values(j*kel+tconfig%iindice(008012))             ! land_sea@satob a/c cy36r3
+    zentsup(kobs,6) = icanalcep + 100 * id_freq                          ! comp_method@satob !have to be duplicated in sensor@hdr
+    zentsup(kobs, 7) = values(j*kel+tconfig%iindice(002153))             ! chan_freq@satob
+    zentsup(kobs, 8) = values(j*kel+tconfig%iindice(012071))             ! tb@satob
+    zentsup(kobs, 9) = values(j*kel+tconfig%iindice(007024))             ! zenith@satob
+    zentsup(kobs,10) = values(j*kel+tconfig%iindice(002028))             ! segment_size_x@satob
+    zentsup(kobs,11) = values(j*kel+tconfig%iindice(002029))             ! segment_size_y@satob
+    zentsup(kobs,12) = values(j*kel+tconfig%iindice(002152))             ! instdata@satob
+    zentsup(kobs,13) = values(j*kel+tconfig%iindice(002163))             ! height_assignment_method@satob
+    zentsup(kobs,14) = values(j*kel+tconfig%iindice(002164))             ! tracer_correlation_method@satob a/c cy36r3
+    zentsup(kobs,15) = values(j*kel+tconfig%iindice(008012))             ! land_sea@satob a/c cy36r3
 
     DO jc=1,nbwagons
       kw = kw + 1

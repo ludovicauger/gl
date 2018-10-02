@@ -88,7 +88,7 @@ SUBROUTINE bator_saisieloco
         ZDATALOC(jobs,4) = INT(icodmes/100)  ! methode de calcul des vents OMM < 10
       ENDIF
       ZDATALOC(jobs,3) = itypspe             ! code producteur
-      ZDATALOC(jobs,8) = ZENTSUP(jobs,5)     ! sensor
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,6)     ! sensor
       ZDATALOC(jobs,9) = idivers             ! code sous-producteur
     ELSEIF (iotp == NSATEM ) THEN
       ZDATALOC(jobs,2) = icodmes

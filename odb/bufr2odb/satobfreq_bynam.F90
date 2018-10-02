@@ -44,6 +44,8 @@ USE YOMHOOK   ,ONLY : LHOOK  ,DR_HOOK
 !       'MSG'      :    MET8,9          SATIDS:  55, 56
 !       'GOES-M'   :    GOES10,11,12,13,14    SATIDS: 254,255,256,257,258
 !       'GOES-P'   :    GOES15          SATID:  259
+!       'HTG'      :    HIMAWARI8,9     SATIDS: 173, 174
+!       'GOES-R'   :    GOES16,17,18,19 SATID:  270, 271, 272, 273
 !
 !*    EXTERNALS
 !     ---------
@@ -52,6 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK  ,DR_HOOK
 !     -------------
 !     17/11/2011  C. Payan MF: GOES-M and GOES-N grouped in GOES-M, same characteristics
 !                   and for saving one rank, GOES-P added, base 37t1_bf.03 and 38_main
+!     27/11/2018  C. Payan MF: GOES-P, HTG, GOES-R added, base 46_main 
 
 IMPLICIT NONE
 
@@ -111,15 +114,25 @@ IF (ANY(KREADMODE==(/1,2/))) THEN
   TS_SERIES(1)%CLABEL(1:8)=(/'VIS1','VIS3','VIS2',' WV1',' WV2',' IR1',' IR2',' IR3'/)
 
   TS_SERIES(2)%CLSERIES_MAP='GOES-M'
-  TS_SERIES(2)%ZFREQ_MAP(1:6)=(/0.461538D15,0.405405D14,0.428571D14,0.441176D14,0.280374D14,0.768699D14/)
-  TS_SERIES(2)%IFREQ_MAP(1:6)=(/1,1,2,3,1,2/)
-  TS_SERIES(2)%CLABEL(1:6)=(/'VIS1',' WV1',' WV2',' WV3',' IR1',' IR2'/)
+  TS_SERIES(2)%ZFREQ_MAP(1:7)=(/0.461538D15,0.405405D14,0.428571D14,0.441176D14,0.280374D14,0.768699D14,0.461219D14/)
+  TS_SERIES(2)%IFREQ_MAP(1:7)=(/1,1,2,3,1,2,3/)
+  TS_SERIES(2)%CLABEL(1:7)=(/'VIS1',' WV1',' WV2',' WV3',' IR1',' IR2',' WV3'/)
 
   TS_SERIES(3)%CLSERIES_MAP='GOES-P'
   TS_SERIES(3)%ZFREQ_MAP(1:6)=(/0.461538D15,0.405405D14,0.428571D14,0.461219D14,0.280374D14,0.768699D14/)
   TS_SERIES(3)%IFREQ_MAP(1:6)=(/1,1,2,3,1,2/)
   TS_SERIES(3)%CLABEL(1:6)=(/'VIS1',' WV1',' WV2',' WV3',' IR1',' IR2'/)
   
+  TS_SERIES(4)%CLSERIES_MAP='HTG'
+  TS_SERIES(4)%ZFREQ_MAP(1:5)=(/0.46842570D15,0.41067400D14,0.43448100D14,0.48353600D14,0.28826100D14/)
+  TS_SERIES(4)%IFREQ_MAP(1:5)=(/1,1,2,3,1/)
+  TS_SERIES(4)%CLABEL(1:5)=(/'VIS1','WV1','WV2','WV3','IR1'/)
+
+  TS_SERIES(5)%CLSERIES_MAP='GOES-R'
+  TS_SERIES(5)%ZFREQ_MAP(1:6)=(/0.4684257D+15,0.408437D+14,0.431356D+14,0.484317D+14,0.267672D+14,0.768699D+14/)
+  TS_SERIES(5)%IFREQ_MAP(1:6)=(/1,1,2,3,1,2/)
+  TS_SERIES(5)%CLABEL(1:6)=(/'VIS1','WV1','WV2','WV3','IR1','IR2'/)
+
   KREADMODE=KREADMODE-1
 
   ! If allowed, update by namelist
@@ -152,7 +165,7 @@ IF (ANY(KREADMODE==(/1,2/))) THEN
                   &    ,1X,''LabelFreqId:'',',I2,'(A18   ,'','')   )')") &
                   & MAX(1,JXFREQ(xx)),MAX(1,JXFREQ(xx)),MAX(1,JXFREQ(xx)),MAX(1,JXFREQ(xx))
     WRITE(IOUT,FMT=CLFMT)TS_SERIES(xx)%ZFREQ_MAP(1:JXFREQ(xx))       &
-                      & ,NINT(ZCLUM/TS_SERIES(xx)%ZFREQ_MAP(1:JXFREQ(xx))*1e7)/10._jprd &
+                      & ,NINT(ZCLUM/TS_SERIES(xx)%ZFREQ_MAP(1:JXFREQ(xx))*1e7)/10._JPRD &
                       & ,TS_SERIES(xx)%IFREQ_MAP(1:JXFREQ(xx))       &
                       & ,(trim(TS_SERIES(xx)%CLABEL(jx)),jx=1,jxfreq(xx))
   ENDDO
