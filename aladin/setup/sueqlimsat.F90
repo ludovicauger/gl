@@ -158,8 +158,7 @@ LSPRT=.FALSE.
 !*    2.    Adjust Grid-Point specific humidity if LGPQ
 !*          otherwise spectral Q.
 !           -------------------------------------------
-IF(ASSOCIATED(JB_STRUCT)) THEN
- IF (.NOT. JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM) THEN
+IF((ASSOCIATED(JB_STRUCT).AND.(.NOT.JB_STRUCT%CONFIG%LJB_NONLINEAR_CVHUM)).OR.NCONF==1) THEN
 
    DO JST=1,NGPTOT,NPROMA
  
@@ -204,8 +203,6 @@ IF(ASSOCIATED(JB_STRUCT)) THEN
      ENDDO
 
    ENDDO
-
- ENDIF
 ENDIF 
 
 
