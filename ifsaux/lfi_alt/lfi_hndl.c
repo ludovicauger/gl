@@ -24,14 +24,12 @@ lfi_hndl_t * lfi_hndl_list (void * data)
 
   if (lficom->lfihl == NULL)
     {
-      lfi_hndl_t * lfi_fort = lfi_get_fort_hndl (data);
       lfi_hndl_t * lfi_alts = lfi_get_alts_hndl (data);
       lfi_hndl_t * lfi_altm = lfi_get_altm_hndl (data);
       
-      lfi_fort->next = lfi_alts;
       lfi_alts->next = lfi_altm;
 
-      lficom->lfihl = lfi_fort;
+      lficom->lfihl = lfi_alts;
     }
 
   return lficom->lfihl;
