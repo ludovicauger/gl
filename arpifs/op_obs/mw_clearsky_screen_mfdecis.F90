@@ -36,6 +36,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     LF. Meunier   30-Apr-2015 Update for SSMI/S
 !     P. Chambon 17-Sept-2015 Add GMI
 !     F. Suzat   12-Fev-2016 Add MWHS2
+!     F. Suzat   25-Sep-2018 Add MWRI and AMSR2
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
@@ -44,7 +45,7 @@ USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
 USE RTTOV_CONST, ONLY: INST_ID_ATMS, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_MHS, &
                     & INST_ID_SSMIS, INST_ID_SAPHIR, INST_ID_GMI, INST_ID_MWHS2,&
-                    & INST_ID_AMSR2, INST_ID_MTVZAGY
+                    & INST_ID_AMSR2, INST_ID_MTVZAGY,INST_ID_MWRI
 USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 USE YOMSCC   , ONLY : BC_QCSAPHIR,BC_QCMTVZAGY,BC_QCAMSR2
 !----------------------------------------------------------------------
@@ -334,16 +335,38 @@ SELECT CASE (KSENSOR)
 
   CASE (INST_ID_AMSR2)
 
-    ! Quality control: cloud/rain
+    ! Low Freq channels is used to remove some pixels along coastlines of the Mediterraneans 
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 1, 5.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14/))
+    ! Other filters are on the 36 and 89 GHz channels as well as on the 22GHz channel
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 9, 5.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 11, 5.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 12, 5.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 13, 5.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 14, 5.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14/))
 
-    IWIN1_CH = 12        ! Window channel number 
-    ZWIN1_T = 5.0_JPRB    ! Window channel first guess threshold
-    BC_QCAMSR2(1:14) = 0 
-    BC_QCAMSR2(12) = 5.00_JPRB 
+    ! Reject if 37v - 37h scatter index is too small (over open sea)
+    IF(OPENSEA(PLS5, PCI5, PTS5)) THEN
+      IF((POBS(12) /= RMDI) .AND. (POBS(11) /= RMDI))THEN
+        IF(POBS(11) - POBS(12) < 65.0_JPRB)THEN
+          CALL FLAG_BASIC(IREJECT, MF_RAIN, &
+                        & (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 /))
+        ENDIF
+      ELSE
+        CALL FLAG_BASIC(IREJECT, MF_BAD, &
+                        & (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 /))
+      ENDIF
+    ENDIF
 
-!    CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/ 1, 2, 3, 4, 5, 6, 7,8, 9, 10, 11, 12, 13, 14/))
-    ! Reject if window channel first guess dep is too big
-    CALL FLAG_WINCH_B(IREJECT, PFGDEP, PBIAS-BC_QCAMSR2,IWIN1_CH, ZWIN1_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14/))
+  ! MWRI ------------------------------------
+  !================================================
+
+  CASE (INST_ID_MWRI)
+
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 2, 20.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 4, 15.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 6, 15.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 8, 5.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10/))
+    CALL FLAG_WINCH(IREJECT, PFGDEP, 10,20.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10/))
 
 END SELECT
 

@@ -41,7 +41,7 @@
 !    12/02/2016  F. Suzat: Add MWHS2, SSMIS F19
 !    12/07/2016  C.Payan: SATZA used for satob (instead of lat/lon masks), GOES-16(R) added
 !    11/07/2017  C.Payan: ScatSat-1 added, base 43t2
-
+!    25/09/2018  F. Suzat, P. Chambon: add AMSR2, NOAA20/ATMS, METOP-C/AMUA and MHS
 ! FAILCODE :
 const monthly = 1;
 const constant = 2;
@@ -109,6 +109,7 @@ const ahi = 56;
 const mwhs2 = 73;
 const mtvzagy = 76;
 const amsr2 = 63;
+const mwri = 43;
 
 ! INSTRM :
 const gome = 170;
@@ -485,7 +486,7 @@ if (OBSTYP = satem) then
      else
 !F Suzat: in low frequency channel there is some time very low value on ocean
        if (OBS_VALUE < 50) or (OBS_VALUE > 350) then fail(CONSTANT); endif;
-       if (OBS_VALUE-FG_DEPARTURE < 150) or (OBS_VALUE-FG_DEPARTURE > 350) then 
+       if (OBS_VALUE-FG_DEPARTURE < 50) or (OBS_VALUE-FG_DEPARTURE > 350) then 
                fail(CONSTANT); endif;
      endif;
      if (abs(FG_DEPARTURE) > 20) then fail(CONSTANT); endif;
@@ -494,6 +495,8 @@ if (OBSTYP = satem) then
 !    AMSU-B selection -------------------------------------------------
 
     if (SENSOR = amsub) or (SENSOR = mhs) then
+        !Monitor Metop-C/MHS
+        if (STATID = "     005") then fail(EXPERIMENTAL); endif;
 
         if (STATID = "     207") then fail(CONSTANT); endif;
         if (STATID = "     208") then fail(CONSTANT); endif;
@@ -612,18 +615,34 @@ if (OBSTYP = satem) then
 !    AMSR2 selection -------------------------------------------------
 
     if (SENSOR = amsr2) then
-      if (PRESS in (1,2,3,4,5,6)) then fail(EXPERIMENTAL); endif;
+
       if RLSMASK > 0.01 then ! Land
-	fail(CONSTANT);  ! 
+	     fail(CONSTANT);
       else ! Sea and Sea Ice
         ! Avoid sea-ice and cold sea for SSMI like surface channels
-        if ((MODTS < 278.) or (abs(LAT) > 55.) ) 
-           then fail(CONSTANT); endif;
+        if ((MODTS < 278.) or (abs(LAT) > 55.) ) then 
+            fail(CONSTANT);
+        else
+            fail(EXPERIMENTAL);
+        endif;
       endif;
-    !flo disable amsr2 
-      if (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14)) then fail(EXPERIMENTAL); endif;
     endif;     ! SENSOR amsr2
 
+!    MWRI selection -------------------------------------------------
+
+    if (SENSOR = mwri) then
+
+      if RLSMASK > 0.01 then ! Land
+             fail(CONSTANT);
+      else ! Sea and Sea Ice
+        ! Avoid sea-ice and cold sea for SSMI like surface channels
+        if ((MODTS < 278.) or (abs(LAT) > 55.) ) then
+            fail(CONSTANT);
+        else
+            fail(EXPERIMENTAL);
+        endif;
+      endif;
+    endif;     ! SENSOR mwri
 
 !      SSMI selection ----------------------------------------------------
 
@@ -846,6 +865,8 @@ if (OBSTYP = satem) then
 
     if (SENSOR = amsua) then
 
+        !Monitor Metop-C/AMSUA
+        if (STATID = "     005") then fail(EXPERIMENTAL); endif;
         if (STATID = "     004") and (PRESS in (7))               then fail(CONSTANT); endif;
         if (STATID = "     206") and (PRESS in (6,11))            then fail(CONSTANT); endif;
         if (STATID = "     207") and (PRESS in (5,6,7,8,9,10,12)) then fail(CONSTANT); endif;
@@ -874,6 +895,8 @@ if (OBSTYP = satem) then
 !      ATMS selection -----------------------------------------------------------
  
     if (SENSOR = atms) then
+        !Monitor NOAA-20/ATMS
+        if (STATID = "     225") then fail(EXPERIMENTAL); endif;
 
         ! Remove unused window channels
         if PRESS in (1,2,3,4,16) then fail(CONSTANT); endif;

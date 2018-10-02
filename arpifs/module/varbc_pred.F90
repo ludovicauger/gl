@@ -21,6 +21,7 @@ MODULE VARBC_PRED
 !   LF. Meunier  09-Jan-2014 Add predictor's #30 (for SSMIS sounding channels)
 !   A. Geer      27-Jul-2015 Pre-OOPS: encapsulate VarBC object, use GOM_PLUS,
 !                               and standardise predictor computation
+!   P.Chambon    25/09/2018 !bf nullify predictors XX-YYhPa thickness if they are above the model top
 !------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB, JPRD
@@ -564,6 +565,9 @@ DO I = 1, JPMXNPRED
       ELSEIF (I==27) THEN
         !we want this predictor to be 0 over land/sea ice after normalization
         PRED(I,IPF) = ((PRED(I,IPF)-PPREDNORM(1,I))/PPREDNORM(2,I))*(1._JPRB-MAX(YDGP%LS(IPF,IH),YDGP%CI(IPF,IH)))
+      ELSEIF (I>=5 .AND. I<=6 .AND. ZP(1) > ZPLEV(1)) THEN
+        !we want these predictors to be 0 if they are above the model top
+        PRED(I,IPF) = 0.0_JPRB
       ELSE
         PRED(I,IPF) = (PRED(I,IPF)-PPREDNORM(1,I))/PPREDNORM(2,I)
       ENDIF
