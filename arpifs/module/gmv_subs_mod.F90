@@ -15,6 +15,7 @@ MODULE GMV_SUBS_MOD
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   O. Jaron (Sep 2018): remove LUVDER condition for MUL/MUV pointers.
 !-------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB
@@ -180,12 +181,10 @@ IPT = IPT+1
 YDT0%MU = IPT
 IPT = IPT+1
 YDT0%MV = IPT
-IF(LUVDER) THEN
-  IPT = IPT+1
-  YDT0%MUL = IPT
-  IPT = IPT+1
-  YDT0%MVL = IPT
-ENDIF
+IPT = IPT+1
+YDT0%MUL = IPT
+IPT = IPT+1
+YDT0%MVL = IPT
 YDT0%NDIMUV=IPT
 
 IF (.NOT.LRSHW) THEN
