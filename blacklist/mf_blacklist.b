@@ -41,6 +41,7 @@
 !    12/02/2016  F. Suzat: Add MWHS2, SSMIS F19
 !    12/07/2016  C.Payan: SATZA used for satob (instead of lat/lon masks), GOES-16(R) added
 !    11/07/2017  C.Payan: ScatSat-1 added, base 43t2
+!    05/07/2018  D.Raspaud: blacklisting of FY-3C GPSRO data in the lower troposphere + prepare METOP-C 
 !    25/09/2018  F. Suzat, P. Chambon: add AMSR2, NOAA20/ATMS, METOP-C/AMUA and MHS
 ! FAILCODE :
 const monthly = 1;
@@ -1193,11 +1194,20 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
    ! blacklist very high measurements
    if (PRESS_RL >= 50000.) then fail(CONSTANT); endif;
 
-   ! blacklist METOP/GRAS measurements, METOP-A and METOP-B
-   if STATID in ("     004","     003") then
+   ! blacklist METOP/GRAS measurements, METOP-A and METOP-B, METOP-C 
+   if STATID in ("     004","     003","     005") then
       ! remove all data below 8 km
       if (PRESS_RL < 8000.) then fail(CONSTANT); endif;
    endif;
+
+   ! blacklist FY3-C/GNOS measurements 
+   if STATID in ("     522") then
+      ! in tropics remove data below 10 km
+      if (abs(LAT) <= 20.) and (PRESS_RL < 10000.) then fail(CONSTANT); endif;
+      ! in extra-tropical regions remove data below 8 km
+      if (abs(LAT) > 20.) and (PRESS_RL < 8000.) then fail(CONSTANT); endif;
+   endif;
+
 
 endif;  ! GPSRO
 
