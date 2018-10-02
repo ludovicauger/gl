@@ -603,6 +603,12 @@ SUBROUTINE ControlBufrType(NoConfig,iret)
     iret = 0
     IF (tconfig(NoConfig)%LPrint) THEN
       WRITE(batout,'("*** INFO - BATOR : Selected template ",I3," -> ",A16)') NoConfig,tconfig(NoConfig)%ssensor
+      IF (tconfig(NoConfig)%iindice(010051) == -1) THEN
+        WRITE(batout,'(">>>>>  INFO : On request, not using PMSL")')
+      ENDIF
+      IF (tconfig(NoConfig)%iindice(010004) == -1) THEN
+        WRITE(batout,'(">>>>>  INFO : On request, not using Ps")')
+      ENDIF
       tconfig(NoConfig)%LPrint = .FALSE.
     ENDIF
   CASE DEFAULT
@@ -619,6 +625,12 @@ SUBROUTINE ControlBufrType(NoConfig,iret)
         iret     = 0
         IF (tconfig(NoConfig)%LPrint) THEN
           WRITE(batout,'("*** INFO - BATOR : Selected template ",I3," -> ",A16)') NoConfig,tconfig(NoConfig)%ssensor
+          IF (tconfig(NoConfig)%iindice(010051) == -1) THEN
+            WRITE(batout,'(">>>>>  INFO : On request, not using PMSL")')
+          ENDIF
+          IF (tconfig(NoConfig)%iindice(010004) == -1) THEN
+            WRITE(batout,'(">>>>>  INFO : On request, not using Ps")')
+          ENDIF
           tconfig(NoConfig)%LPrint = .FALSE.
         ENDIF
         EXIT
