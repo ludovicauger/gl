@@ -203,8 +203,9 @@ $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o ./tmpfile $GLFLAG -s -n n
 
 mv ./tmpfile $OUTFILE
 
-
-if [ "$SIMULATION_TYPE" == "climate" ];then
+#Next block is useless now as no update of SST during the Forecast in done climate mode yet. 
+#This will be uncommented when that feature is ported to cy43 from HCLIM38 branch
+#if [ "$SIMULATION_TYPE" == "climate" ];then
 
  #Interpolation of SST and SIC with land-sea mask
  #out: SURFSEA.TEMPERA
@@ -218,13 +219,13 @@ if [ "$SIMULATION_TYPE" == "climate" ];then
  AAA=`perl -e "printf('%3.3i', '$AAA')"`
 
 
- $MPPGL $BINDIR/gl_grib_api -sst $HOST_MODEL $INFILE -o $WRK/ECMWF_SST_SIC$AAA || exit
+# $MPPGL $BINDIR/gl_grib_api -sst $HOST_MODEL $INFILE -o $WRK/ECMWF_SST_SIC$AAA || exit
 
- if [ ! -f $WRK/ECMWF_SST_SIC$AAA ];then
-  echo " gl_grib_api -sst FAILED"
- fi
+# if [ ! -f $WRK/ECMWF_SST_SIC$AAA ];then
+#  echo " gl_grib_api -sst FAILED"
+# fi
 
-fi
+#fi
 
 # Normal exit
 cd ..
