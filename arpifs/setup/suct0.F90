@@ -73,6 +73,7 @@ SUBROUTINE SUCT0(KULOUT)
 !   O. Marsden   :    Oct 2016 added L_OOPS(YOMCT0) setup
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   R. El Khatib  03-Sep-2018 new configuration 904 which is a test program for change of resolution of an object FIELDS
 ! End Modifications
 !      ----------------------------------------------------------------
 
@@ -638,6 +639,7 @@ LL_CONF_EXISTS=(NCONF == 1) &
  & .OR.(NCONF == 801) &
  & .OR.(NCONF == 901) &
  & .OR.(NCONF == 903) &
+ & .OR.(NCONF == 904) &
  & .OR.(NCONF == 923) &
  & .OR.(NCONF == 931).OR.(NCONF == 932)
 IF (.NOT.LL_CONF_EXISTS) THEN

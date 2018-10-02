@@ -56,7 +56,7 @@ LOGICAL :: LFRRC                              ! activates clear sky radiation ca
 
 TYPE(TCFUPTR) :: YCFUPT
 
-REAL (KIND=JPRB), POINTER :: GFUBUF (:,:,:)   ! Buffer for cumulative diagnostics
+REAL (KIND=JPRB), ALLOCATABLE :: GFUBUF (:,:,:)   ! Buffer for cumulative diagnostics
 
 END TYPE TCFU
 

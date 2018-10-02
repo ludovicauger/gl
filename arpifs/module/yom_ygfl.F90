@@ -273,6 +273,8 @@ REAL(KIND=JPRB)    :: ZMFIXEPS     ! Threshold for mass fixing scheme
 
 TYPE(TYPE_GFL_COMP) :: YCOMP(JPGFL)    ! General descriptor of all components
 
+TYPE(TYPE_GFL_COMP),POINTER  :: YLASTCOMP   => NULL() ! General descriptor of last component
+
 TYPE(TYPE_GFL_COMP),POINTER  :: YQ          => NULL() ! Specific humidity
 TYPE(TYPE_GFL_COMP),POINTER  :: YI          => NULL() ! Ice water
 TYPE(TYPE_GFL_COMP),POINTER  :: YL          => NULL() ! Liquid water

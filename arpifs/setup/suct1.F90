@@ -1,4 +1,4 @@
-SUBROUTINE SUCT1(YDLDDH,YDARPHY)
+SUBROUTINE SUCT1
 
 !**** *SUCT1*  - Initialize module yomct1
 
@@ -37,24 +37,21 @@ SUBROUTINE SUCT1(YDLDDH,YDARPHY)
 !     --------------
 !        R. El Khatib 07-Mar-2016 Pruning of ISP
 !      R. El Khatib  15-Sep-2016 Setup of LRFILAF
+!      R. El Khatib  04-Jun-2018 refactor suct1 against monio
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULNAM
-USE YOMARPHY , ONLY : TARPHY
 USE YOMARG   , ONLY : NGRIBFILE
 USE YOMCT0   , ONLY : LARPEGEF
 USE YOMCT1   , ONLY : N1POS, N1HIS, N1GDI, N1SDI, N1DHP, N1RES, N1XFU, &
- & N1DHFG, N1DHFZ, N1DHFD, N1CFU, LRFILAF, N1SFXHIS, LWRSPEC
-USE YOMLDDH  , ONLY : TLDDH
+ & N1DHFG, N1DHFZ, N1DHFD, N1CFU, LRFILAF, N1SFXHIS, N1MASSCON, LWRSPEC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TARPHY),INTENT(INOUT):: YDARPHY
-TYPE(TLDDH),INTENT(INOUT):: YDLDDH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -66,8 +63,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUCT1',0,ZHOOK_HANDLE)
-ASSOCIATE(LHDEFD=>YDLDDH%LHDEFD, LHDEFG=>YDLDDH%LHDEFG, LHDEFZ=>YDLDDH%LHDEFZ, &
- & LHDPR=>YDLDDH%LHDPR, LSDDH=>YDLDDH%LSDDH)
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize YOMCT1.
@@ -83,37 +78,20 @@ N1SFXHIS=0
 LWRSPEC=.TRUE.
 LRFILAF=(NGRIBFILE==0)
 N1GDI=1
-N1DHP=0
-N1DHFG=0
-N1DHFZ=0
-N1DHFD=0
+N1DHP=1
+N1DHFG=1
+N1DHFZ=1
+N1DHFD=1
 N1CFU=1
 N1XFU=1
+N1MASSCON=1
 
 !*       2.3   READ NAMELIST.
 
 CALL POSNAM(NULNAM,'NAMCT1')
 READ(NULNAM,NAMCT1)
 
-!*       2.4.1    CONTROLE SORTIES DDH
-
-IF ( LSDDH ) THEN
-  IF ( LHDPR ) N1DHP = 1
-  IF (LHDEFG) N1DHFG=1
-  IF (LHDEFZ) N1DHFZ=1
-  IF (LHDEFD) N1DHFD=1
-ELSE
-  N1DHP = 0
-  N1DHFG=0
-  N1DHFZ=0
-  N1DHFD=0
-ENDIF
-
 LRFILAF=LRFILAF.AND.LARPEGEF
-
-!*       2.4.2    CONTROLE SORTIES SURFEX
-
-IF ( .NOT.YDARPHY%LMSE) N1SFXHIS=0
 
 !*       2.5   PRINT VALUES
 
@@ -121,13 +99,12 @@ WRITE(UNIT=NULOUT,FMT='('' N1POS = '',I1,'' N1HIS = '',I1,&
  & '' N1GDI = '',I1,'' N1SDI = '',I1,'' N1DHP = '',I1,&
  & '' N1DHFG= '',I1,'' N1DHFZ= '',I1,'' N1DHFD= '',I1,&
  & '' N1CFU = '',I1,'' N1XFU = '',I1,&
- & '' N1RES = '',I1,'' N1SFXHIS = '',I1)')&
+ & '' N1RES = '',I1,'' N1SFXHIS = '',I1,'' N1MASSCON = '',I1)')&
  & N1POS,N1HIS,N1GDI,N1SDI,N1DHP,N1DHFG,N1DHFZ,N1DHFD,N1CFU,N1XFU,&
- & N1RES,N1SFXHIS  
+ & N1RES,N1SFXHIS,N1MASSCON 
 WRITE(UNIT=NULOUT,FMT='('' LRFILAF = '',L2,'' LWRSPEC = '',L2)')&
  & LRFILAF, LWRSPEC
 
 !     ------------------------------------------------------------------
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUCT1',1,ZHOOK_HANDLE)
 END SUBROUTINE SUCT1

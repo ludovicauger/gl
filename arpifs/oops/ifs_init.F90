@@ -9,19 +9,25 @@ SUBROUTINE IFS_INIT(CDEXPV)
 
 USE PARKIND1,   ONLY : JPRB, JPIM
 USE YOMHOOK,    ONLY : LHOOK, DR_HOOK
-USE YOMCT0,     ONLY : LELAM, LGRIB_API
+USE YOMCT0,     ONLY : LELAM, LGRIB_API, LOBS
 USE YOMCT3,     ONLY : NSTEP
 USE YOMLUN,     ONLY : NULNAM, NULOUT
 USE YOMMP0,     ONLY : MYPROC, NPROC, NPRINTLEV,LOUTPUT
 USE YOMNUD,     ONLY : LNUDG
 USE YOMRIP0,    ONLY : NINDAT, NSSSSS
-USE YOMINI,     ONLY : LDFI
 USE YOMOBS,     ONLY : LVDFTRAJ
 USE GRIB_HANDLES_MOD, ONLY : READ_GRIB_SAMPLES
 USE YOMARG,     ONLY : CNMEXP
+USE INTDYN_MOD, ONLY : SUINTDYN
+USE ENKF_MIX  , ONLY : SETUP_ENKF
+USE YEMLBC_INIT,ONLY : SUELBC_INIT
+USE SATS_MIX  , ONLY : SUSATS
 USE MPL_MODULE, ONLY : MPL_NPROC, MPL_MYRANK
 #ifdef WITH_FCKIT
 USE FCKIT_LOG_MODULE, ONLY : LOG
+#endif
+#ifdef WITH_ATLAS
+USE ATLAS_MODULE       , ONLY : ATLAS_LIBRARY
 #endif
 
 IMPLICIT NONE
@@ -33,6 +39,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suarg.intfb.h"
 #include "suct0.intfb.h"
+#include "suect0.intfb.h"
+#include "suct1.intfb.h"
 #include "sucst.intfb.h"
 #include "sucst_ifsaux.h"
 #include "sujfh.intfb.h"
@@ -51,6 +59,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suvwrk.intfb.h"
 #include "sufp_ctl.intfb.h"
 #include "suppvi.intfb.h"
+#include "sutim.intfb.h"
+#include "suetldiag.intfb.h"
+#include "suini.intfb.h"
+#include "suacv.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',0,ZHOOK_HANDLE)
 
@@ -95,6 +107,11 @@ CALL SUARG
 !*    Initialize level 0 control common
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
+IF (LELAM)  CALL SUECT0(NULOUT)
+
+!*    Initialize level 1 control common
+WRITE(NULOUT,*) '--- Set up control common 1 ---------',CLINE
+CALL SUCT1
 
 !*    Initialize full post processing module (data shared by all objects)
 WRITE(NULOUT,*) '------ Set up F-post processing module ',CLINE
@@ -139,10 +156,9 @@ LNUDG = .FALSE.
 WRITE(NULOUT,*) '------ Set up model time (YOMRIP0) --',CLINE
 CALL SURIP0(NULOUT)  ! all but LASTRF will be over-written
 
-!*    DISABLED: Initialize control of DFI
-LDFI = .FALSE.
-!WRITE(NULOUT,*) '------ Set up DFI initialization ',CLINE
-!CALL SUDFI
+!*    Initialize control of DFI
+WRITE(NULOUT,*) '------ Set up DFI initialization ',CLINE
+CALL SUINI
 
 !*    Initialize constants
 WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
@@ -153,8 +169,9 @@ CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)  ! Should not have anything time-rela
 WRITE(NULOUT,*) '---- Set up files : names, FA --',CLINE
 IF (PRESENT(CDEXPV)) THEN
   CALL SUOPH0(CDEXPV)
-ELSE
-  CALL SUOPH0(CNMEXP)
+!ELSE
+! already called by suarg with cnmexp
+!  CALL SUOPH0(CNMEXP)
 ENDIF
 
 !*    Initialize transform package
@@ -172,6 +189,41 @@ CALL SURINC
 
 IF(LGRIB_API) THEN
   CALL READ_GRIB_SAMPLES
+ENDIF
+
+!*    Initialize some structures used in the adiabatic model or some GP.. routines
+WRITE(NULOUT,*) '---- Set up some structures used in the adiabatic model -------'
+CALL SUINTDYN
+
+!*    Initialize computer time
+WRITE(NULOUT,*) '------ Set up computer time ---------',CLINE
+CALL SUTIM(NULOUT)
+
+!*    Initialize control of different TL/AD diagnostics
+CALL SUETLDIAG
+
+!*     Initialize Atlas
+#ifdef WITH_ATLAS
+CALL ATLAS_LIBRARY%INITIALISE( COMM=MPL_COMM )
+#endif
+
+!*    Initialize Ensemble Kalman Filter options
+WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
+CALL SETUP_ENKF
+
+!*    Initialize Augmented control variable options
+WRITE(NULOUT,*) '--- Set up ENKF options ---------',CLINE
+CALL SUACV(NULOUT)
+
+!*    Initialize forcing by coarser model: part A
+WRITE(NULOUT,*) '--- Set up forcing by coarser model part A ---------',CLINE
+CALL SUELBC_INIT
+
+!*    Initialize Satellites sensors
+IF (.NOT.LOBS) THEN
+  WRITE(NULOUT,*) '------ Set up satellites sensors -------',CLINE
+  CALL SUSATS 
+! For now, if (LOBS) SUSATS is still called in GETSATID
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('IFS_INIT',1,ZHOOK_HANDLE)

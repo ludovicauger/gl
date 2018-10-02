@@ -61,12 +61,14 @@ END TYPE TFPOS
 TYPE TFPDATA
 
 ! Surface-dependent interpolation weights : logical key to re-initialize and data structure
-LOGICAL :: LFPUPDSUW
+LOGICAL :: LFPUPDSUW = .TRUE. ! always true at first call
 TYPE(TFPSUW) :: YFPSUW
 
 ! Output climatology : logical key to re-initialize and data structure
-LOGICAL :: LFPUPDCLI
+LOGICAL :: LFPUPDCLI = .TRUE. ! always true at first call
 TYPE(FPOSBUF) :: YFPCLIMO
+
+TYPE(TFPOS), POINTER :: YFPOS => NULL()
 
 END TYPE TFPDATA
 

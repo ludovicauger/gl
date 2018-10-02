@@ -122,6 +122,7 @@ SUBROUTINE HPOS(YDRQPHY,YDRQCLI,YDNAMFPSCI,YDAFN,LDFPOSHOR,YDGEOMETRY,YDSURF,YDM
 !    R. Forbes    10-Apr-2017 Added total precip rate
 !    R. El Khatib 13-Sep-2017 Interoperability Surfex -> ISBA (following Bouyssel, Fischer & Degrauwe, 2017)
 !    R. El Khatib 12-Mar-2018 total albedo
+!    R. El Khatib 14-May-2018 fix uninitialized variable
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL         , ONLY : MODEL
@@ -587,7 +588,14 @@ DO JFLD=1,NFIELDG
           ENDDO
         ELSE
           ! Soil Wetness Index
-          PFPBUF1(IST:KEND,IFLD)=PSP_SB(IST:KEND,1,YSP_SB%YQ%MP0)*ZPSOL/ZECWCAP(IST:KEND)
+          DO JI=IST,KEND
+            ISOILTYPE=NINT(PSD_VF(JI,YSD_VF%YSOTY%MP))
+            IF (ISOILTYPE==0) THEN
+              PFPBUF1(JI,IFLD)=ZPSOL
+            ELSE
+              PFPBUF1(JI,IFLD)=PSP_SB(JI,1,YSP_SB%YQ%MP0)*ZPSOL/ZECWCAP(JI)
+            ENDIF
+          ENDDO
         ENDIF
       ENDIF
     ELSEIF (IC == GFP%DSW%ICOD) THEN
@@ -807,7 +815,14 @@ DO JFLD=1,NFIELDG
           ENDDO
         ELSE
           ! Soil Wetness Index
-          PFPBUF1(IST:KEND,IFLD)=PSP_SB(IST:KEND,1,YSP_SB%YQ%MP0)*ZPSOL/ZECWCAP(IST:KEND)
+          DO JI=IST,KEND
+            ISOILTYPE=NINT(PSD_VF(JI,YSD_VF%YSOTY%MP))
+            IF (ISOILTYPE==0) THEN
+              PFPBUF1(JI,IFLD)=ZPSOL
+            ELSE
+              PFPBUF1(JI,IFLD)=PSP_SB(JI,1,YSP_SB%YQ%MP0)*ZPSOL/ZECWCAP(JI)
+            ENDIF
+          ENDDO
         ENDIF
       ELSE
         ! No surface frost

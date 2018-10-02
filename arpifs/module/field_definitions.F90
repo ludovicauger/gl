@@ -525,7 +525,7 @@ end type
 
 ! We will always work internally with lists of generic fields, identified 
 ! by their field ID. 
-integer(kind=jpim),parameter :: jpnumfids=3600
+integer(kind=jpim),parameter :: jpnumfids=4200
 ! (F2)
 type type_field_id
 !!$  integer(kind=jpim) :: u, v, div,vor,t, pd, vd, nhx, edot,vcasrs,rdlasr,&
@@ -671,8 +671,8 @@ integer(kind=jpim) :: vvel=166
 ! ky: sorry, I don't know the rule of numbering this
 integer(kind=jpim) :: prehyds=999
 ! * Dynamically-assigned COMPO 3D fields
-integer(kind=jpim) :: compo_3d_first = 1001
-integer(kind=jpim) :: compo_3d_last = 1100
+integer(kind=jpim) :: compo_3d_first = 4001
+integer(kind=jpim) :: compo_3d_last = 4200
 
   ! Surface (see surface_fields_mix.F90)
   ! Group SB

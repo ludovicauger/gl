@@ -129,7 +129,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "namswe.nam.h"
 
-#include "inv_trans.h"
 #include "dir_trans.h"
 #include "chien.h"
 #include "facilo.h"

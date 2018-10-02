@@ -146,7 +146,6 @@ USE DBASE_MOD       , ONLY : DBASE
 
 USE FULLPOS         , ONLY : TFPOS
 USE YOMFP_SERV, ONLY : FP_SERV_C001
-USE GRIB_HANDLES_MOD, ONLY : READ_GRIB_SAMPLES
 USE CONTROL_VECTORS_MOD
 USE SPECTRAL_FIELDS_MOD
 
@@ -169,9 +168,9 @@ CHARACTER (LEN = 35) ::  CLINE
 CHARACTER(LEN=40) :: CLFILE
 CHARACTER (LEN=3)  :: CLMAX
 
-INTEGER(KIND=JPIM) :: ICONF, IFACTD, INIMES
+INTEGER(KIND=JPIM) :: ICONF
 
-LOGICAL :: LLIMST, LLDIMO, LL_ALLOC_RLANBUF
+LOGICAL :: LLDIMO, LL_ALLOC_RLANBUF
 
 INTEGER(KIND=JPIM) :: JGFL, ISTEP, JSTGLO, ICEND, IBL, ISIZEG, IWINLEN, JI, ISAT, IMSAT(YDFIELDS%YRSURF%YSD_SMD%NUMFLDS)
 INTEGER(KIND=JPIM) :: IGRIB(YDMODEL%YRML_GCONF%YRDIMF%NS3D+YDMODEL%YRML_GCONF%YRDIMF%NS2D)
@@ -244,7 +243,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sujq.intfb.h"
 #include "sujbchvar.intfb.h"
 #include "sulcz.intfb.h"
-#include "sulfi.intfb.h"
 #include "sulsforc.intfb.h"
 #include "sumcclag.intfb.h"
 #include "sumddh.intfb.h"
@@ -252,10 +250,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sunddh.intfb.h"
 #include "suphy.intfb.h"
 #include "supp.intfb.h"
-#include "suppvi.intfb.h"
 #include "surand1.intfb.h"
 #include "sures.intfb.h"
-#include "surinc.intfb.h"
 #include "surlx.intfb.h"
 #include "susatsim.intfb.h"
 #include "susc2b.intfb.h"
@@ -312,10 +308,6 @@ CLINE='----------------------------------'
 
 ICONF=NCONF/100
 
-!*    Initialize vertical interpolator
-WRITE(NULOUT,*) '---- Set up vertical interpolator ---',CLINE
-CALL SUPPVI
-
 !*    Initialize post-processing
 WRITE(NULOUT,*) '---- Set up post-processing ---------',CLINE
 CALL SUPP(YGFL,YDMODEL%YRML_PHY_MF%YRPHY)
@@ -337,10 +329,6 @@ IF (ISAT >= 1) THEN
   ENDDO
   CALL SUSATSIM(ISAT,IMSAT)
 ENDIF
-
-!*    Initialize LFI files parameters
-WRITE(NULOUT,*) '---- Set up lfi files ----',CLINE
-CALL SULFI(NULOUT,NSMAX,NCMAX,RSTRET,LLIMST,INIMES,IFACTD)
 
 !*    Initialize Aladin Jk handling
 IF (LELAM.AND.(ICONF == 1)) THEN
@@ -637,7 +625,6 @@ IF (NFPOS /= 0) THEN
   IF (NGRIBFILE==1 .OR..NOT.LARPEGEF) THEN
     IF (LGRIB_API) THEN
       WRITE(NULOUT,'('' == Full-Pos constructor : setup GRIB API templates == '')')
-      CALL READ_GRIB_SAMPLES
       CALL SU_GRIB_API(YDGEOMETRY,YDFPOS%YFPVAB,YDMODEL%YRML_AOC%YRMCC%LMCC04,YGBH, &
                      & YDFPUSERGEO=YDFPOS%YFPGEOMETRY%YFPUSERGEO(1))
     ELSE
@@ -663,7 +650,6 @@ ELSE
   !*    GRIB API
   IF (LGRIB_API) THEN
     WRITE(NULOUT,*) '- Set up GRIB API usage',CLINE
-    CALL READ_GRIB_SAMPLES
     CALL SU_GRIB_API(YDGEOMETRY,YDGEOMETRY%YRVAB,YDMODEL%YRML_AOC%YRMCC%LMCC04,YGBH)
   ELSE
     WRITE(NULOUT,*) 'Call to SU_GRIB_API switched off',CLINE
@@ -699,12 +685,6 @@ IF (NCONF/100 /= 9 .AND. NCONF /= 1 .AND. NCONF /= 302 .AND. NCONF /= 201 .AND. 
   ELSE
     CALL ABOR1(' SU0YOMB: case where JB_STRUCT is used, but is not yet set up')
   ENDIF
-ENDIF
-
-!*    Initialize incremental 3D/4D-var
-IF(.NOT.(ICONF == 7.OR.ICONF == 9)) THEN
-  WRITE(NULOUT,*) '--- Set up incremental assimilation',CLINE
-  CALL SURINC
 ENDIF
 
 !*    Initialize control of the Lanczos algorithm

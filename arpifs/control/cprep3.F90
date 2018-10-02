@@ -1,4 +1,4 @@
-SUBROUTINE CPREP3(YDFPOS,YDGEOMETRY,YDFIELDS,YDMODEL,KITER)
+SUBROUTINE CPREP3(KITER)
 
 !**** *CPREP3*  - Controls post-processing job at highest level
 
@@ -41,35 +41,33 @@ SUBROUTINE CPREP3(YDFPOS,YDGEOMETRY,YDFIELDS,YDMODEL,KITER)
 !      R. El Khatib : 23-Aug-2016 Interoperability ; date passed in argument.
 !      R. El Khatib 09-Sep-2016 fix call to monitoring file
 !      R. El Khatib 13-Sep-2016 CFNIUA name of Upper air gp GRIB data for conf 903
+!      R. El Khatib  04-Jun-2018 refactor suct1 against monio
+!      R. El Khatib 28-Aug-2018 reorganize to support multiple fullpos objects
 !     ------------------------------------------------------------------
 
-USE GEOMETRY_MOD  , ONLY : GEOMETRY
-USE TYPE_MODEL    , ONLY : MODEL
 USE PARKIND1      , ONLY : JPIM,    JPRB, JPRD
 USE YOMHOOK       , ONLY : LHOOK,   DR_HOOK
-USE YOMLUN        , ONLY : NULOUT, NINISH
-USE YOMCT0        , ONLY : LSMSSIG, LARPEGEF, N3DINI, CSCRIPT_PPSERVER
-USE YOMMP0        , ONLY : MYPROC,  NPRINTLEV
+USE YOMLUN        , ONLY : NULOUT, NINISH, NULNAM
+USE YOMCT0        , ONLY : LSMSSIG, LARPEGEF, N3DINI, CSCRIPT_PPSERVER, NFRPOS, NPOSTS, LGRIB_API
+USE YOMMP0        , ONLY : MYPROC,  NPRINTLEV, LMPOFF
 USE YOMIO_SERV    , ONLY : IO_SERV_C001
 USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDR_TYPE_CLO
 USE YOMRIP0       , ONLY : NINDAT, NSSSSS
 USE YOMOPH0       , ONLY : CFNISH, CFNIGG, CFNIUA
-USE FIELDS_MOD    , ONLY : FIELDS
 USE YOMFPC        , ONLY : LFPMOIS, L_READ_MODEL_DATE
-USE FULLPOS       , ONLY : TFPOS, TFPDATA
 USE YOMARG        , ONLY : NGRIBFILE, NFPSERVER, NUDATE
 USE FA_MOD        , ONLY : JD_YEA, JD_MON, JD_DAY, JD_HOU, JD_MIN, JD_IAN, JD_FMT, JD_SEM, JD_TUN
-USE TYPE_FPFIELDS , ONLY : TFPFIELDS, DEALLOC_FPFIELDS
-USE YOMFP4L , ONLY : TRQFP
-USE YOM4FPOS, ONLY : TRQFPDYN
+USE GEOMETRY_MOD  , ONLY : GEOMETRY, GEOMETRY_DELETE
+USE MODEL_MOD     , ONLY : MODEL, MODEL_CREATE, MODEL_DELETE
+USE FIELDS_MOD    , ONLY : FIELDS, FIELDS_CREATE, FIELDS_DELETE
+USE VARIABLES_MOD , ONLY : VARIABLES, VARIABLES_CREATE, VARIABLES_DELETE
+USE FULLPOS       , ONLY : TFPOS, TFPDATA
+USE YOMFPOBJ      , ONLY : NFPOBJ, NFPCONF, CNAMELIST
+USE IOSTREAM_MIX  , ONLY : YGBH
 USE MPL_MODULE    , ONLY : MPL_BARRIER
 
 IMPLICIT NONE
 
-TYPE(TFPOS)       ,INTENT(IN)    :: YDFPOS
-TYPE(GEOMETRY)    ,INTENT(INOUT) :: YDGEOMETRY !! INOUT because orography is filled in by su(e)orog called by suspec
-TYPE(FIELDS)      ,INTENT(INOUT) :: YDFIELDS
-TYPE(MODEL)       ,INTENT(INOUT) :: YDMODEL
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KITER
 
 ! NFPSERVER : configuration of post-processing server.
@@ -81,76 +79,114 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KITER
 !                   input files and output files have the same suffix (stamped
 !                   by the post-processing iteration) but different prefix.
 !                   The list of files is determined by the post-processing iterations
-!                   (NFRFPOS, NFPOSTS for the number and values of iterations.
+!                   (NFRPOS, NPOSTS for the number and values of iterations.
 !                   NTIMEFMT is not used because it would need a time step (or another
 !                   convention should be defined).
 !                   The initial file (...INIT) is excluded.
 !             =-1 : same as NFPSERVER=1, but the initial file (...INIT) is included. 
 
-! abs(NFPOSTS(0)) if /= 0 : number of files to be transformed, ignoring the initial one.
-!                     abs(NFPOSTS(i)) for i from 1 to n are the value of each iteration 
-!                     If NFPOSTS contains negative values then iterations are expressed in hours
-! NFPOSTS(0) if == 0 : abs(NFRFPOS+1) is the number of files to be transformed, ignoring the initial one.
-!                     The value of each iteration is equal to the iteration index minus 1.
-!                     If NFRFPOS is negative then then iterations are expressed in hours
+! abs(NPOSTS(0)) if /= 0 : number of files to be transformed, ignoring the initial one (INIT).
+!                     abs(NPOSTS(i)) for i from 1 to abs(NPOSTS(0)) are the value of each iteration 
+!                     If NPOSTS contains negative values then iterations are expressed in hours (????)
+! NPOSTS(0) if == 0 : abs(NFRPOS) is the number of files to be transformed, ignoring the initial one (INIT).
+!                     The value of each iteration is equal to the iteration index minus 1 (ex : NFRPOS=2 => i= 0 to 1).
+!                     If NFRPOS is negative then then iterations are expressed in hours (????)
 
-LOGICAL :: LLTIMER, LLDATER, LLRQCFU, LLRQXFU, LLEXIST, LLUPDCLIA, LLRESET, LLFPLAG, LLPHYS, LLUPDCLI
+LOGICAL :: LLTIMER, LLDATER, LLEXIST, LLUPDCLIA, LLRESET, LLINEAR, LL
 
-INTEGER (KIND=JPIM) :: ITER, IFILETIME, INEW_MONTH, IOLD_MONTH, IPPSTEP, ILOGSTEP, IPPCLI, IMMCLI, JI, IDIGITS, IFPDOM
+INTEGER (KIND=JPIM) :: ITER, IFILETIME, INEW_MONTH, IOLD_MONTH, IPPSTEP, IMMCLI, JI, IDIGITS, ISTEP, JO
 INTEGER (KIND=JPIM) :: IDATEF(22)
 INTEGER (KIND=JPIM), ALLOCATABLE :: IPOSTS(:)
 
 CHARACTER (LEN = 5) ::  CLABEL
 CHARACTER (LEN = 1) ::  CLENV
+CHARACTER (LEN = 16) :: CLNAM
+CHARACTER (LEN = 8) ::  CLNUL
 
-TYPE(TFPFIELDS)   :: YLFPFIELDS
-TYPE(TFPDATA) :: YLFPDATA
-TYPE(TRQFP) :: YLRQPHY
-TYPE(TRQFPDYN) :: YLRQDYN
+TYPE(GEOMETRY)  :: YRGEOMETRY
+TYPE(MODEL)     :: YRMODEL
+TYPE(VARIABLES) :: YNLVARS
+TYPE(FIELDS)    :: YRFIELDS
 
-REAL(KIND=JPRB) :: ZMCUFGP(YDGEOMETRY%YRDIM%NPROMA,YDFIELDS%YMCUF%NCUFNR,YDGEOMETRY%YRDIM%NGPBLKS)
+TYPE(TFPOS), ALLOCATABLE :: YLFPOS(:)
+TYPE(TFPDATA), ALLOCATABLE :: YLFPDATA(:)
+
+REAL(KIND=JPRB), ALLOCATABLE :: ZMCUFGP(:,:,:)
+REAL(KIND=JPRB) :: ZT ! apparently dummy from model_create
 REAL(KIND=JPRD) :: ZT1, ZT2 ! jprd because of user_clock
 REAL(KIND=JPRB) :: ZFILETIME, ZLOGTIME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "user_clock.h"
 #include "cnt3_wait.intfb.h"
-#include "allfpos.intfb.h"
 #include "io_serv_sync.intfb.h"
 #include "sigpost.intfb.h"
 #include "logdis.intfb.h"
 #include "gribioflush.intfb.h"
-#include "suct1.intfb.h"
 #include "filedate.intfb.h"
 #include "sucst.intfb.h"
 #include "sufpinif.intfb.h"
 #include "sp2gpmcuf.intfb.h"
-#include "sufpdata.intfb.h"
 #include "suofname.intfb.h"
-#include "fpwrncf.intfb.h"
-#include "su4fpos.intfb.h"
+#include "fpserver.intfb.h"
+#include "sugeometry.intfb.h"
+#include "subfpos.intfb.h"
+#include "su_grib_api.intfb.h"
+#include "io_serv_suiosctmpl.intfb.h"
+#include "sufpobj.intfb.h"
 
 #include "fcttim.func.h"
 
 !      -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPREP3',0,ZHOOK_HANDLE)
-ASSOCIATE(YDAFN=>YDFPOS%YAFN, YDFPGEOMETRY=>YDFPOS%YFPGEOMETRY, YDFPOFN=>YDFPOS%YFPIOH%YFPOFN(:), YDFPVAB=>YDFPOS%YFPVAB, &
- & YDFPSTRUCT=>YDFPOS%YFPSTRUCT, YDFPWSTD=>YDFPOS%YFPWSTD, YDFPCNT=>YDFPOS%YFPCNT, YDNAMFPIOS=>YDFPOS%YFPIOH%YNAMFPIOS, &
- & YDNAMFPSCI=>YDFPOS%YNAMFPSCI, YDNAMFPINT=>YDFPOS%YNAMFPINT)
-ASSOCIATE(NFPSURFEX=>YDNAMFPSCI%NFPSURFEX, YDFPGEO_DEP=>YDFPGEOMETRY%YFPGEO_DEP, YDFPGEO=>YDFPGEOMETRY%YFPGEO, &
- & YDFPUSERGEO=>YDFPGEOMETRY%YFPUSERGEO, NFPCLI=>YDNAMFPSCI%NFPCLI, NFRFPOS=>YDFPCNT%NFRFPOS, NFPOSTS=>YDFPCNT%NFPOSTS, & 
- & LFPOSHOR=>YDFPGEOMETRY%LFPOSHOR, NFPXFLD=>YDNAMFPIOS%NFPXFLD, NFPWRITE=>YDNAMFPIOS%NFPWRITE, CFPNCF=>YDFPCNT%CFPNCF)
 
 !*       0.    Setup starts
 !              ------------
 
-IFPDOM=SIZE(YDFPGEOMETRY%YFPUSERGEO)
+!*    Setup model geometry
+WRITE(NULOUT,*) '------ Set up model geometry  ----------------'
+CALL SUGEOMETRY(YRGEOMETRY)
 
-!*       1.    Initialize YOMCT1.
-!              ------------------
+!*    Setup model
+WRITE(NULOUT,*) '------ Set up model  ----------------'
+LLINEAR=.FALSE.
+WRITE(UNIT=CLNUL,FMT='(I8)') NULNAM
+CLNAM=TRIM('fort.'//ADJUSTL(CLNUL))
+CALL MODEL_CREATE(YRMODEL,YRGEOMETRY,ZT,CLNAM,LLINEAR,KGFLCONF=1)
 
-CALL SUCT1(YDMODEL%YRML_DIAG%YRLDDH,YDMODEL%YRML_PHY_MF%YRARPHY)
+!*    Setup model fields
+WRITE(NULOUT,*) '------ Set up model fields  ----------------'
+CALL VARIABLES_CREATE(YNLVARS, .FALSE.)
+CALL FIELDS_CREATE(YRFIELDS,YRGEOMETRY,YRMODEL,YNLVARS)
+
+ALLOCATE(ZMCUFGP(YRGEOMETRY%YRDIM%NPROMA,YRFIELDS%YMCUF%NCUFNR,YRGEOMETRY%YRDIM%NGPBLKS))
+
+!*    Setup post-processor
+CALL SUFPOBJ
+WRITE(NULOUT,*) '------ Set up post-processing ----------------'
+ALLOCATE(YLFPOS(NFPOBJ))
+ALLOCATE(YLFPDATA(NFPOBJ))
+DO JO=1, NFPOBJ
+  CALL SUBFPOS(YLFPOS(JO),YRGEOMETRY,YRMODEL,NFPCONF(JO),CDNAM=CNAMELIST(JO))
+  IF (NFPOBJ == 1) THEN
+    !* Compute GRIB API templates with Fullpos geometry
+    IF (NGRIBFILE==1 .OR..NOT.LARPEGEF) THEN
+      IF (LGRIB_API) THEN
+        WRITE(NULOUT,'('' == Full-Pos server : update GRIB API templates == '')')
+        CALL SU_GRIB_API(YRGEOMETRY,YLFPOS(JO)%YFPVAB,YRMODEL%YRML_AOC%YRMCC%LMCC04,YGBH, &
+         & YDFPUSERGEO=YLFPOS(JO)%YFPGEOMETRY%YFPUSERGEO(1))
+      ELSE
+        WRITE(NULOUT,'('' Full-Pos server Call to SU_GRIB_API switched off'')')
+      ENDIF
+    ENDIF
+  ENDIF
+ENDDO
+!* Initialize the I/O server for Fullpos
+! not ready for multi-objects
+WRITE(NULOUT,'('' == Full-Pos constructor : setup io server file templates == '')')
+CALL IO_SERV_SUIOSCTMPL(IO_SERV_C001,YRGEOMETRY,YDRIP=YRMODEL%YRML_GCONF%YRRIP, &
+ & YDFPGEOMETRY=YLFPOS(1)%YFPGEOMETRY,YDFPOPH=YLFPOS(1)%YFPIOH%YFPOPH,KFPSAT=YRFIELDS%YRSURF%YSD_SMD%NUMFLDS)
 
 !*       2.    Initialize monitoring
 !              ---------------------
@@ -173,32 +209,11 @@ CALL GSTATS(1845,1)
 !*       3.    Lauch post-processing server
 !              ----------------------------
 
-IF(NFPSERVER /= 0) THEN
-! IO monitoring +/- like in the model :
-  IF (NFPOSTS(0) == 0) THEN
-    IPPSTEP=ABS(NFRFPOS)+1
-    ALLOCATE(IPOSTS(0:IPPSTEP))
-    IPOSTS(0)=IPPSTEP
-    DO JI=1,IPPSTEP
-      IPOSTS(JI)=JI-1
-    ENDDO
-  ELSE
-    IPPSTEP=ABS(NFPOSTS(0))
-    ALLOCATE(IPOSTS(0:IPPSTEP))
-    IPOSTS(0)=IPPSTEP
-    DO JI=1,IPPSTEP
-      IPOSTS(JI)=ABS(NFPOSTS(JI))
-    ENDDO
-  ENDIF
-ENDIF
-
-! - ITER =  0 : regular case : single iteration 
-! - ITER =  N : N-th iteration 
-! - ITER = -1 : stop now 
-
+! - ITER : iteration value
+! - ITER = -1 : stop now (if NFPSERVER=0)
 IF(NFPSERVER==-1) THEN
   ! Treat initial file (first iteration is 0)
-  ITER =-1
+  ITER =0
 ELSEIF(NFPSERVER==1) THEN
   ! Skip initial file (first iteration is 1)
   ITER =1
@@ -210,40 +225,57 @@ ENDIF
 DO
 
   WRITE(NULOUT,*) ' '
-  IF (NFPSERVER==-1) THEN
-    KITER=ITER+1
-  ELSEIF (NFPSERVER==1) THEN
-    KITER=ITER-1
-  ELSE
-    KITER=ITER
-  ENDIF
-
-  ! Global Statistics (start)
-  CALL GSTATS(1,0)
-
-  ! Timing (start)
-  CALL USER_CLOCK(PTOTAL_CP=ZT1)
-
   ! Synchronize before a new iteration :
-  IF (ITER > 0) CALL MPL_BARRIER (CDSTRING='CPREP3:')
   IF(NFPSERVER==0) THEN
+    KITER=ITER+1
+    IF (KITER > 1) CALL MPL_BARRIER (CDSTRING='CPREP3:')
     ! Wait for next file; ITER is updated :
     CALL CNT3_WAIT (ITER)
     IF (ITER < 0) EXIT
   ELSE
-    ITER=ITER+1
-    IF (ITER > IPOSTS(0)) EXIT
+    ! IO monitoring +/- like in the model :
+    !NPOSTS and NFRPOS to be replaced by the envelope of all NFRFPOS and NFPOSTS
+    IF (NPOSTS(0) == 0) THEN
+      IPPSTEP=ABS(NFRPOS)
+      ALLOCATE(IPOSTS(0:IPPSTEP))
+      IPOSTS(0)=IPPSTEP
+      DO JI=1,IPPSTEP
+        IPOSTS(JI)=JI-1
+      ENDDO
+    ELSE
+      IPPSTEP=ABS(NPOSTS(0))
+      ALLOCATE(IPOSTS(0:IPPSTEP))
+      IPOSTS(0)=IPPSTEP
+      DO JI=1,IPPSTEP
+        IPOSTS(JI)=ABS(NPOSTS(JI))
+      ENDDO
+    ENDIF
+    IF (NFPSERVER==-1) THEN
+      KITER=ITER+1
+      ! total number of output files = IPOSTS(0)+1
+      IF (KITER > IPOSTS(0)+1) EXIT
+    ELSEIF (NFPSERVER==1) THEN
+      KITER=ITER
+      IF (KITER > IPOSTS(0)) EXIT
+    ENDIF
+    IF (KITER > 1) CALL MPL_BARRIER (CDSTRING='CPREP3:')
   ENDIF
+
+  ! Global Statistics (start)
+  CALL GSTATS(1,0)
+  ! Timing (start)
+  CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
   IF (NFPSERVER == 0) THEN
     IPPSTEP=0
-  ELSEIF (NFPSERVER == 1 .OR. ITER >= 1) THEN
-    ! Recompute the input files names with the step stamp
+  ELSEIF (ITER > 0) THEN
+    ! Recompute the input files names with the step stamp :
     IF(NFPSERVER==1) THEN
-      IPPSTEP=IPOSTS(ITER-1)
+      IPPSTEP=IPOSTS(KITER)
     ELSEIF(NFPSERVER==-1) THEN
-      IPPSTEP=IPOSTS(ITER)
+      IPPSTEP=IPOSTS(KITER-1)
     ENDIF
+    DEALLOCATE(IPOSTS)
     IF (NGRIBFILE==1) THEN
       IDIGITS=6
     ELSE
@@ -258,19 +290,19 @@ DO
       CALL SUOFNAME(KSTEP=IPPSTEP,KDIGITS=IDIGITS,CDLABEL=CLABEL,CDOFNAME=CFNIUA)
     ENDIF
 !   Synchronize with the outside system
-    IF (MYPROC == 1) THEN
-      IF (CSCRIPT_PPSERVER /= ' ') THEN
+    IF (CSCRIPT_PPSERVER /= ' ') THEN
+      IF (MYPROC == 1) THEN
         INQUIRE(FILE=TRIM(CSCRIPT_PPSERVER),EXIST=LLEXIST)
         IF (LLEXIST) THEN
           CALL SYSTEM(TRIM(CSCRIPT_PPSERVER))
         ENDIF
       ENDIF
+      CALL MPL_BARRIER(CDSTRING='CPREP3:')
     ENDIF
-    CALL MPL_BARRIER(CDSTRING='CPREP3:')
   ELSE ! (=> NFPSERVER==-1 and ITER==0)
     IPPSTEP=HUGE(1)
+    DEALLOCATE(IPOSTS)
   ENDIF
-
   ! Time update
   IOLD_MONTH=NMM(NINDAT) 
   IF (N3DINI == 0) THEN 
@@ -301,18 +333,6 @@ DO
     WRITE(NULOUT,'(''POST-PROCESSING DATE ARRAY = '',I4,10(I3),100(I6))') IDATEF
   ENDIF
 
-  ! Update source/target climatology data under certain conditions
-  IF (INEW_MONTH == IOLD_MONTH .OR. LFPMOIS) THEN
-    ! Keep the monthly climatology of the current (starting) date :
-    ! For the first iteration, the input climatology may be read, anyway
-    LLUPDCLI  = (KITER==0)
-    LLUPDCLIA = (KITER==0)
-    LLRESET   = (KITER==0)
-  ELSE
-    LLUPDCLI  = (NFPCLI > 1)
-    LLUPDCLIA = .TRUE.
-    LLRESET   = .FALSE.
-  ENDIF
   IF (LFPMOIS) THEN
   ! Date of the starting file (no need to change the climatology file)
     IMMCLI=NMM(NUDATE)
@@ -321,62 +341,101 @@ DO
     IMMCLI=NMM(NINDAT)
   ENDIF
 
+  ! Update source/target climatology data under certain conditions
+  IF (INEW_MONTH == IOLD_MONTH .OR. LFPMOIS) THEN
+    ! Keep the monthly climatology of the current (starting) date :
+    ! For the first iteration, the input climatology may be read, anyway
+    LLUPDCLIA = (KITER==1)
+    LLRESET   = (KITER==1)
+  ELSE
+    LLUPDCLIA = .TRUE.
+    LLRESET   = .FALSE.
+  ENDIF
+
+  ! Read (and possibly preprocess) input data
+  IF (LFPMOIS) THEN
+    CALL SUFPINIF(YRGEOMETRY,YRMODEL,LLUPDCLIA,LLRESET,YRFIELDS,KINITMONTH=IMMCLI)
+  ELSE
+    CALL SUFPINIF(YRGEOMETRY,YRMODEL,LLUPDCLIA,LLRESET,YRFIELDS)
+  ENDIF
+  ! monitoring of coupling-update frequency stays in spectral => convert to gridpoint 
+  CALL SP2GPMCUF(YRGEOMETRY,YRFIELDS%YMCUF,ZMCUFGP)
+
   ! Fine-tuned request per input file, with a selection file
-  IF (NFPOSTS(0) < 0 .OR. (NFPOSTS(0) == 0 .AND. NFRFPOS < 0)) THEN
+  IF (NPOSTS(0) < 0 .OR. (NPOSTS(0) == 0 .AND. NFRPOS < 0)) THEN
     ZFILETIME=REAL(IPPSTEP*3600,JPRB) ! in hours
   ELSE
     ZFILETIME=REAL(IPPSTEP,JPRB) ! in step
   ENDIF
   IFILETIME=INT(ZFILETIME)
 
-  LLFPLAG=.FALSE.
 
-  LLPHYS=YDMODEL%YRML_PHY_EC%YREPHY%LEPHYS.OR.YDMODEL%YRML_PHY_MF%YRPHY%LMPHYS
+  DO JO=1, NFPOBJ
 
-  CALL SU4FPOS(YDNAMFPSCI,YDAFN,YDFPCNT,YDGEOMETRY%YRDIMV%NFLEVG,LLPHYS, &
-   & IFILETIME,IFPDOM,YDFPUSERGEO(:)%CFPDOM,YDFPVAB,YDMODEL%YRML_GCONF%YGFL,LLFPLAG,LLFPLAG,LLFPLAG,YLFPFIELDS,YLRQPHY,YLRQDYN)
-
-  ! Read (and possibly preprocess) input data
-  IF (LFPMOIS) THEN
-    CALL SUFPINIF(YDGEOMETRY,YDMODEL,LLUPDCLIA,LLRESET,YDFIELDS,KINITMONTH=IMMCLI)
-  ELSE
-    CALL SUFPINIF(YDGEOMETRY,YDMODEL,LLUPDCLIA,LLRESET,YDFIELDS)
-  ENDIF
-  ! monitoring of coupling-update frequency stays in spectral => convert to gridpoint 
-  CALL SP2GPMCUF(YDGEOMETRY,YDFIELDS%YMCUF,ZMCUFGP)
+    ! Find if the object is active for this step : 
 
 
-  ! Initialize auxilary data needed for surface post-processing
-  IF (LLUPDCLI) THEN
-    IPPCLI=IMMCLI
-  ELSE
-    IPPCLI=0 
-  ENDIF
-  CALL SUFPDATA(YDFPOS,YDGEOMETRY,YDFIELDS%YRSURF,YDMODEL,IPPCLI,KITER,YLFPDATA)
-
-
-  LLRQCFU=YDFIELDS%YRCFU%LCUMFU
-  LLRQXFU=YDFIELDS%YRXFU%LXFU
-
-  ! Post-processing itself
-  IF (NFPSERVER == -1 .AND. ITER == 0) THEN
-    CALL ALLFPOS(YLRQDYN,YDFPOS,YLFPDATA,YLRQPHY,LLFPLAG,LLFPLAG,LLRQCFU,LLRQXFU,YDGEOMETRY, &
-     & YDFIELDS%YRGMV,YDFIELDS%YRGFL,YDFIELDS%YRSURF,YDFIELDS%YRCFU,YDFIELDS%YRXFU, &
-     & YDMODEL,YDFIELDS%YRCFU%GFUBUF,YDFIELDS%YRXFU%XFUBUF,YDFIELDS%YMCUF%NCUFNR,ZMCUFGP,IDATEF,ITER)
-    IF (NFPWRITE==1) THEN
-      IF (LARPEGEF) CALL FPWRNCF(CFPNCF)
+    IF (NFPSERVER==-1 .AND. ITER==0) THEN
+      ! 'init' file is not accounted in the frequency array
+      LL=.TRUE.
+    ELSEIF (YLFPOS(JO)%YFPCNT%NFPOSTS(0) == 0) THEN
+      ! regular action
+      LL=.TRUE.
+    ELSEIF (NFPSERVER == 0) THEN
+      ISTEP=ABS(YLFPOS(JO)%YFPCNT%NFPOSTS(0))
+      ALLOCATE(IPOSTS(0:ISTEP))
+      IPOSTS(0)=ISTEP
+      DO JI=1,ISTEP
+        IPOSTS(JI)=ABS(YLFPOS(JO)%YFPCNT%NFPOSTS(JI))
+      ENDDO
+      LL=ANY(IPOSTS(:)==ITER)
+      DEALLOCATE(IPOSTS)
+    ELSE
+      ! match the step value
+      ISTEP=ABS(YLFPOS(JO)%YFPCNT%NFPOSTS(0))
+      ALLOCATE(IPOSTS(0:ISTEP))
+      IPOSTS(0)=ISTEP
+      DO JI=1,ISTEP
+        IPOSTS(JI)=ABS(YLFPOS(JO)%YFPCNT%NFPOSTS(JI))
+      ENDDO
+      LL=ANY(IPOSTS(:)==IPPSTEP)
+      DEALLOCATE(IPOSTS)
     ENDIF
-  ELSE
-    CALL ALLFPOS(YLRQDYN,YDFPOS,YLFPDATA,YLRQPHY,LLFPLAG,LLFPLAG,LLRQCFU,LLRQXFU,YDGEOMETRY, &
-     & YDFIELDS%YRGMV,YDFIELDS%YRGFL,YDFIELDS%YRSURF,YDFIELDS%YRCFU,YDFIELDS%YRXFU, &
-     & YDMODEL,YDFIELDS%YRCFU%GFUBUF,YDFIELDS%YRXFU%XFUBUF,YDFIELDS%YMCUF%NCUFNR,ZMCUFGP,IDATEF,ITER,KPPSTEP=IPPSTEP)
-    IF (NFPWRITE==1) THEN
-      IF (LARPEGEF) CALL FPWRNCF(CFPNCF,KSTEP=IPPSTEP)
-    ENDIF
-  ENDIF
 
-  ! Release file-dependent request
-  CALL DEALLOC_FPFIELDS(YLFPFIELDS)
+    IF (LL) THEN
+
+      IF (NFPOBJ > 1) THEN
+        ! Then, update GRIB API templates with Fullpos geometry
+        IF (NGRIBFILE==1 .OR..NOT.LARPEGEF) THEN
+          IF (LGRIB_API) THEN
+            WRITE(NULOUT,'('' == Full-Pos server : update GRIB API templates == '')')
+            CALL SU_GRIB_API(YRGEOMETRY,YLFPOS(JO)%YFPVAB,YRMODEL%YRML_AOC%YRMCC%LMCC04,YGBH, &
+             & YDFPUSERGEO=YLFPOS(JO)%YFPGEOMETRY%YFPUSERGEO(1))
+          ELSE
+            WRITE(NULOUT,'('' Full-Pos server Call to SU_GRIB_API switched off'')')
+          ENDIF
+        ENDIF
+      ENDIF
+
+      ! Update source/target climatology data under certain conditions
+      IF (INEW_MONTH == IOLD_MONTH .OR. LFPMOIS) THEN
+        ! Keep the monthly climatology of the current (starting) date :
+        ! For the first iteration, the input climatology may be read, anyway
+        YLFPDATA(JO)%LFPUPDCLI  = (KITER==1)
+      ELSE
+        YLFPDATA(JO)%LFPUPDCLI  = (YLFPOS(JO)%YNAMFPSCI%NFPCLI > 1)
+      ENDIF
+
+      ! Post-processing itself
+      IF (NFPSERVER == -1 .AND. ITER == 0) THEN
+        CALL FPSERVER(YRFIELDS,ZMCUFGP,YLFPOS(JO),YLFPDATA(JO),IFILETIME,IDATEF,IMMCLI,KITER)
+      ELSE
+        CALL FPSERVER(YRFIELDS,ZMCUFGP,YLFPOS(JO),YLFPDATA(JO),IFILETIME,IDATEF,IMMCLI,KITER,KPPSTEP=IPPSTEP)
+      ENDIF
+
+    ENDIF
+
+  ENDDO 
 
   ! Flush Grib I/Os
   IF (.NOT.LARPEGEF) THEN
@@ -395,19 +454,12 @@ DO
   CALL USER_CLOCK(PTOTAL_CP=ZT2)
 
   ! Display log of this step
-  IF (NFPSERVER == 1) THEN
-    ILOGSTEP=ITER-1
-  ELSEIF (NFPSERVER == -1) THEN
-    ILOGSTEP=ITER+1
-  ELSE
-    ILOGSTEP=ITER
-  ENDIF
   IF (NFPSERVER == 0) THEN
     ZLOGTIME=0._JPRB
   ELSE
     ZLOGTIME=REAL(NSSSSS,JPRB)
   ENDIF
-  CALL LOGDIS(ILOGSTEP,ZLOGTIME,ZT1,ZT2,LLTIMER,LLDATER)
+  CALL LOGDIS(KITER,ZLOGTIME,ZT1,ZT2,LLTIMER,LLDATER)
 
   ! Global statistics (end)
   CALL GSTATS(1,1)
@@ -420,14 +472,20 @@ DO
     WRITE(UNIT=NULOUT,FMT='('' RESTARTING IN CPREP3'')')
   ENDIF
 
+  IF (NFPSERVER /= 0) THEN
+    ITER=ITER+1
+  ENDIF
+
 ENDDO
 
+IF (.NOT.LMPOFF) THEN
+  CALL VARIABLES_DELETE(YNLVARS)
+  CALL FIELDS_DELETE(YRFIELDS)
+  CALL GEOMETRY_DELETE(YRGEOMETRY)
+  CALL MODEL_DELETE(YRMODEL)
+ENDIF
 
-END ASSOCIATE
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CPREP3',1,ZHOOK_HANDLE)
-
-9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 !      -----------------------------------------------------------------
 
 END SUBROUTINE CPREP3

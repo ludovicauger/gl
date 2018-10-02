@@ -55,6 +55,7 @@ SUBROUTINE SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC,YDTCV,YDTCV_
 !      R. El Khatib  02-Apr-2015 SUCT1
 !      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
 !      O. Marsden   Aug 2016  Removed use of SPA3
+!      R. El Khatib  04-Jun-2018 refactor suct1 against monio
 !     ------------------------------------------------------------------
 
 USE TYPE_MODEL   , ONLY : MODEL
@@ -95,7 +96,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "suct1.intfb.h"
 #include "sucos.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
@@ -175,13 +175,6 @@ IF (ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
     ENDIF
   ENDIF
 ENDIF
-!     ------------------------------------------------------------------
-
-!*       2.    Initialize YOMCT1.
-!              ------------------
-
-CALL SUCT1(YDMODEL%YRML_DIAG%YRLDDH,YDMODEL%YRML_PHY_MF%YRARPHY)
-
 !     ------------------------------------------------------------------
 
 !*       3.    Initialize cost-function.

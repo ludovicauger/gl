@@ -26,6 +26,8 @@ SAVE
 !             : = 2 : advanced transposition for compatibility with spectral transforms
 ! NFPFFTW     : = 0 if FFT992 should be used for the corresponding subdomain
 !               = 1 if FFTW   should be used for the corresponding subdomain
+! NFPFLT      : = 0 if traditional Legendre Transforms should be used for the corresponding subdomain
+!               = 1 if Fast Legendre Transforms should be used for the corresponding subdomain
 
 !========== FOR GAUSSIAN GRID AS OUTPUT ONLY =============
 
@@ -54,6 +56,7 @@ TYPE TNAMFPG
 
 INTEGER(KIND=JPIM) :: NFPMAX(JPOSDOM)
 INTEGER(KIND=JPIM) :: NFPFFTW(JPOSDOM)
+INTEGER(KIND=JPIM) :: NFPFLT(JPOSDOM)
 INTEGER(KIND=JPIM) :: NFPRGRI(JPOSGL)
 INTEGER(KIND=JPIM) :: NFPHTYP
 INTEGER(KIND=JPIM) :: NFPTTYP

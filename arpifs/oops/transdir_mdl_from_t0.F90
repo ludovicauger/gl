@@ -29,14 +29,14 @@ SUBROUTINE TRANSDIR_MDL_FROM_T0(YDGEOMETRY,YDGFL,YDGMV,CDCONF,KNFTHER,YDSP)
 !        Modified : 03-08-01 M.Hamrud - GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Temperton 04-01-29: Fix for SWE (is there a cleaner way?)
+!        R. El Khatib 13-Apr-2018 : fix and replace hard-coded dimensions by soft ones for GMV
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1           , ONLY : JPIM
+USE PARKIND1           , ONLY : JPIM, JPRB
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE YOMGFL             , ONLY : TGFL
 USE YOMGMV             , ONLY : TGMV
-USE PARKIND1           , ONLY : JPIM, JPRB
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE YOMMP0             , ONLY : MYSETV
 USE YOMSP              , ONLY : SPVOR_FLT, SPDIV_FLT
@@ -61,7 +61,7 @@ INTEGER(KIND=JPIM) :: IST,IOFF,IDIM3
 LOGICAL :: LLOK, LLG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: ISTUV,IENUV,ISTGMV,IENGMV,IDIMGMVS
+INTEGER(KIND=JPIM) :: ISTUV,IENUV,ISTGMV,IENGMV
 !     ------------------------------------------------------------------
 
 #include "dir_trans.h"
@@ -100,15 +100,9 @@ ENDIF
 
 !! new defs taken from transinv_mdl
 ISTGMV = YT0%NDIMUV+1
-IENGMV = YT0%NDIM
-IDIMGMVS = YT0%NDIMS
-!IF( LDVOR ) THEN
-  ISTUV = 1
-!ELSE
-!  ISTUV = 2
-!ENDIF
-IENUV = YT0%NDIMUV
-
+IENGMV = YT0%NDIMUV+KNFTHER
+ISTUV = YT0%MU
+IENUV = YT0%MV
 
 IF(LLG) THEN
 ! Configuration where grid-point VOR,DIV transformed to spectral (for Jb calc.)
@@ -140,7 +134,7 @@ ELSEIF (YT0%NDIM>2) THEN
      & PSPSC3B=YDSP%GFL,&
      & KRESOL=NRESOL,KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3A=NBSETLEV,KVSETSC3B=NBSETLEV,&
-     & PGPUV=GMV(:,:,ISTUV:IENUV,:),PGP2=GMVS(:,1:IDIMGMVS,:),&
+     & PGPUV=GMV(:,:,ISTUV:IENUV,:),PGP2=GMVS(:,1:YT1%NDIMS,:),&
      & PGP3A=GMV(:,:,ISTGMV:IENGMV,:),PGP3B=GFL(:,:,IOFF+1:IOFF+IDIM3,:))  
   ELSE
     WRITE(NULOUT,*) 'think I want to be calling this dir_trans ...'
@@ -148,8 +142,8 @@ ELSEIF (YT0%NDIM>2) THEN
      & PSPSC2=ZSP(1:IST,:),PSPSC3A=YDSP%HV,&
      & KRESOL=NRESOL,KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3A=NBSETLEV,&
-     & PGPUV=GMV(:,:,3:4,:),PGP2=GMVS(:,1:YT1%NDIMS,:),&
-     & PGP3A=GMV(:,:,5:5,:))  
+     & PGPUV=GMV(:,:,ISTUV:IENUV,:),PGP2=GMVS(:,1:YT1%NDIMS,:),&
+     & PGP3A=GMV(:,:,ISTGMV:IENGMV,:))  
   ENDIF
 ELSE
 ! Normal configuration (u,v grid-point to vor,div spectral)
@@ -158,12 +152,12 @@ ELSE
      & PSPSC3B=YDSP%GFL,&
      & KRESOL=NRESOL,KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
      & KVSETSC3B=NBSETLEV,&
-     & PGPUV=GMV(:,:,1:2,:),PGP2=GMVS(:,1:YT1%NDIMS,:),&
-     & PGP3A=GMV(:,:,3:YT1%NDIM,:),PGP3B=GFL(:,:,IOFF+1:IOFF+IDIM3,:))  
+     & PGPUV=GMV(:,:,ISTUV:IENUV,:),PGP2=GMVS(:,1:YT1%NDIMS,:),&
+     & PGP3A=GMV(:,:,ISTGMV:IENGMV,:),PGP3B=GFL(:,:,IOFF+1:IOFF+IDIM3,:))  
   ELSE
     CALL DIR_TRANS(PSPVOR=YDSP%VOR,PSPDIV=YDSP%DIV,PSPSC2=ZSP(1:IST,:),&
      & KRESOL=NRESOL,KPROMA=NPROMA,KVSETUV=NBSETLEV,KVSETSC2=IVSETSC(1:1),&
-     & PGPUV=GMV(:,:,1:2,:),PGP2=GMVS(:,1:YT1%NDIMS,:))
+     & PGPUV=GMV(:,:,ISTUV:IENUV,:),PGP2=GMVS(:,1:YT1%NDIMS,:))
   ENDIF
 ENDIF
 

@@ -180,7 +180,7 @@ ASSOCIATE(NACTAERO=>YGFL%NACTAERO, NDIM=>YGFL%NDIM, NDIM0=>YGFL%NDIM0, &
  & YLCONV=>YGFL%YLCONV, YO3=>YGFL%YO3, YQ=>YGFL%YQ, YR=>YGFL%YR, &
  & YRCONV=>YGFL%YRCONV, YS=>YGFL%YS, YSCONV=>YGFL%YSCONV, YTKE=>YGFL%YTKE, &
  & YUAL=>YGFL%YUAL, YUOM=>YGFL%YUOM, &
- & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NSPEC2=>YDDIM%NSPEC2, &
+ & NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NRESOL=>YDDIM%NRESOL, NSPEC2=>YDDIM%NSPEC2, &
  & NS2D=>YDDIMF%NS2D, NS3D=>YDDIMF%NS3D, &
  & NSMAX=>YDDIM%NSMAX,NMSMAX=>YDDIM%NMSMAX, &
  & NFLEVG=>YDDIMV%NFLEVG, NFLEVL=>YDDIMV%NFLEVL, NFLSUR=>YDDIMV%NFLSUR, &
@@ -574,7 +574,7 @@ ENDIF !On aerosols
        ! Transform q from gp to spectral space                                                                                                                                  
        ALLOCATE (ZSPQ(NFLEVL,NSPEC2))
        CALL EDIR_TRANS(PSPSCALAR=ZSPQ,&
-       & KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GFL(:,:,YQ%MP,:))
+       & KPROMA=NPROMA,KRESOL=NRESOL,KVSETSC=NBSETLEV,PGP=GFL(:,:,YQ%MP,:))
 
        ! Spectral smoothenINg of q IN spectral space                                                                                                                            
 
@@ -589,7 +589,7 @@ ENDIF !On aerosols
 
        ! Transform truncated field back to gridpoINt space                                                                                                                      
 
-       CALL EINV_TRANS(PSPSCALAR=ZSPQ,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       CALL EINV_TRANS(PSPSCALAR=ZSPQ,KVSETSC=NBSETLEV,KPROMA=NPROMA,KRESOL=NRESOL,&
        & PGP=GFL(:,:,YQ%MP,:))
 
       ENDIF

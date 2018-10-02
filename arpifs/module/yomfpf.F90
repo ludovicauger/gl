@@ -14,12 +14,12 @@ SAVE
 ! NFMAX    : maximum truncation of the output subdomains.
 !            If negative : means no filter at all.
 
-! LFPBED   : .TRUE. to use the "THX" filter on the homogenous resolution
-!            space (arpege only); otherwise the gaussian filter is used.
+! LFPBED   : .TRUE. to use the low-pass filter ("THX" filter) on the homogenous resolution
+!            space (arpege only); otherwise a gaussian filter is used.
 ! RFPBED   : coefficient of the exponential function in the "THX" filter.
 ! RFPLTF   : coefficient of the exponential function in the gaussian filter
-!            Also used for the current exponential function in aladin when fields
-!            are post-processed on a surface to be filtered.
+! NOTICE : that parameters applies only if all fields should be smoothed (%ISF=3)
+
 ! RFPSEL   : controls the selectivity of the THX filter; always > 0.
 !            increasing (resp. decreasing) RFPSEL: less (resp. more) selective THX filter.
 ! RFPMAXDEV: maximum deviation against identity of dilatation/contraction matrixes composition

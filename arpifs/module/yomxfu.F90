@@ -78,7 +78,7 @@ LOGICAL :: LXXDIAGH                          ! activates extreme value of hail d
 
 TYPE(TXFUPTR) :: YXFUPT
 
-REAL (KIND=JPRB), POINTER :: XFUBUF (:,:,:) => NULL () ! Buffer for instantaneous diagnostics
+REAL (KIND=JPRB), ALLOCATABLE :: XFUBUF(:,:,:)  ! Buffer for instantaneous diagnostics
 
 END TYPE TXFU
 

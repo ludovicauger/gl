@@ -76,6 +76,7 @@ SUBROUTINE SUDYN(YDGEOMETRY,YDMODEL,KULOUT)
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   2017-09, J. Masek: Safety for SW/LW intermittency with DFI.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   R. El Khatib  03-Sep-2018 new configuration 904 which is a test program for change of resolution of an object FIELDS
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -681,11 +682,11 @@ ENDIF
 !*       1.08  Semi-Lagrangian interpolators for GMV and GMVS variables.
 !              - Quasi-monotonic interpolations: LQM[X], LQMH[X].
 
-IF (LSLAG.AND.(NCONF == 1.OR.NCONF == 302)) THEN
+IF (LSLAG.AND.(NCONF == 1.OR.NCONF == 302 .OR. NCONF == 904)) THEN
   LQMHW = .TRUE.
   LQMHT = .TRUE.
   LQMP  = .TRUE.
-ELSEIF ((.NOT.LECMWF).AND.LSLAG.AND.NCONF == 131) THEN
+ELSEIF ((.NOT.LECMWF).AND.LSLAG.AND.(NCONF == 131 .OR. NCONF == 904)) THEN
   LQMHW = .TRUE.
   LQMHT = .TRUE.
   LQMP  = .TRUE.
@@ -822,8 +823,8 @@ VETAOX=MAX(ZEPS,MIN(1._JPRB,VETAOX))
 
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 LLSTRSG=(.NOT.LELAM).AND.(ABS(RSTRET-1.0_JPRB)>ZEPS)
-LSTRHD=LLSTRSG.AND.(NCONF<900)
-LSIDG=LLSTRSG.AND.(NCONF<900).AND.(NSTOP > 0.OR.LDFI)
+LSTRHD=LLSTRSG.AND.(NCONF<900.OR.NCONF==904)
+LSIDG=LLSTRSG.AND.(NCONF<900.OR.NCONF==904).AND.(NSTOP > 0.OR.LDFI)
 
 !*       3.04  Semi-implicit scheme reference profiles.
 

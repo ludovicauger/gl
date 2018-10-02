@@ -38,7 +38,7 @@ PRIVATE
 TYPE, PUBLIC :: GEOMETRY
   TYPE(TVERTICAL_GEOM) :: YRVERT_GEOM
 
-  TYPE(TVAB),POINTER     :: YRVAB
+  TYPE(TVAB),POINTER     :: YRVAB  ! Geometry restricted vertical hybrid coordinates 0->NFLEVG
   TYPE(TVETA),POINTER    :: YRVETA
   TYPE(TVFE),POINTER     :: YRVFE
   TYPE(TSTA)    :: YRSTA
@@ -67,13 +67,15 @@ TYPE, PUBLIC :: GEOMETRY
   TYPE(TGSGEOM)              :: YRGSGEOMAD_NB
 
 
-  TYPE(TOROG),   POINTER :: YROROG(:) => NULL()
+  TYPE(TOROG),   ALLOCATABLE :: YROROG(:)
 
   TYPE(TSPGEOM) :: YSPGEOM
 
 #ifdef WITH_ATLAS
   TYPE(TATLAS) :: YRATLAS 
 #endif
+
+  TYPE(TVAB)    :: YVABIO ! I/O full vertical hybrid coordinates 0->NIOLEVG (NIOLEVG >=NFLEVG)
 
   ! LAM specific objects
   TYPE(TEDIM) :: YREDIM
