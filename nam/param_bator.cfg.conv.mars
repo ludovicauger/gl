@@ -211,7 +211,7 @@ values    10  005002 Latitude
 values    11  006002 Longitude
 values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
-values    14  010004 Pressure
+values    -1  010004 Pressure
 values    15  010051 Pressure reduced to mean sea level
 values    20  012101 Temperature/dry-bulb temperature
 values    23  012103 Dew_point temperature
@@ -249,7 +249,7 @@ values    10  005002 Latitude
 values    11  006002 Longitude
 values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
-values    14  010004 Pressure
+values    -1  010004 Pressure
 values    15  010051 Pressure reduced to mean sea level
 values    20  012101 Temperature/dry-bulb temperature
 values    23  012103 Dew_point temperature
@@ -1251,7 +1251,7 @@ values     4  002001  Type of station
 values     5  004001  Year
 values    10  005002  Latitude (coarse accuracy)
 values    11  006002  Longitude (coarse accuracy)
-values    12  010004  Pressure
+values    -1  010004  Pressure
 values    13  010051  Pressure reduced to mean sea level
 values    14  010061  3-hour pressure change
 values    15  010063  Characteristic of pressure tendency
@@ -1290,7 +1290,7 @@ values     4  002001  Type of station
 values     5  004001  Year
 values    10  005002  Latitude (coarse accuracy)
 values    11  006002  Longitude (coarse accuracy)
-values    12  010004  Pressure
+values    -1  010004  Pressure
 values    13  010051  Pressure reduced to mean sea level
 values    14  010061  3-hour pressure change
 values    15  010063  Characteristic of pressure tendency

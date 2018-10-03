@@ -319,7 +319,7 @@ values     4  002001  Type of station
 values     5  004001  Year
 values    10  005002  Latitude (coarse accuracy)
 values    11  006002  Longitude (coarse accuracy)
-values    12  010004  Pressure
+values    -1  010004  Pressure
 values    13  010051  Pressure reduced to mean sea level
 values    14  010061  3-hour pressure change
 values    15  010063  Characteristic of pressure tendency
