@@ -662,7 +662,7 @@
 
 
      rotate_winds_patch=rotate_winds
-     ALLOCATE(winds(geo%nlon,geo%nlat,2))
+     ALLOCATE(winds(nx,ny,2))
      DO i=1,mp
    
       IF ( ANY ( ABS (u10m(:,:,i) - err_ind) > 1.e-6_jprb) .AND. &
