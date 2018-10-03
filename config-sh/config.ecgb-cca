@@ -238,4 +238,4 @@ BUILD_SQLITE3=yes
 unset BINSQLITE3 SQLITE3_LIB SQLITE3_INC
 
 # IO-server gathering patience time
-export AGELIMIT=45
+export AGELIMIT=180

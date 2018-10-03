@@ -144,9 +144,9 @@ function io_server_files () {
 
    case $TYPE in
     "his")
-             sleep $AGELIMIT
-             for loop in 1 2 ; do
+             for loop in 1 2 3 ; do
                FILESIN=""
+               sync
                while [ $( echo $FILESIN | wc | awk '{print substr($2,1)}' ) -lt $NPROC_IO ] ; do
                 IO_PROC=1
                 while [ "$IO_PROC" -le "$NPROC_IO" ]; do
