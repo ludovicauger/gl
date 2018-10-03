@@ -106,6 +106,10 @@ SUBROUTINE ACSCCTR ( YDPHY,YDPHY0,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
+!      R. Brozkova, May-2018: corrections to compute net condensation and 
+!                             cleaner return to blue point following the 
+!                             proposal of L. Gerard. Removal of TKE/TTE based
+!                             limit to abort the cloud.
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -161,10 +165,10 @@ REAL(KIND=JPRB) :: ZCP(KLON)&
 
 INTEGER(KIND=JPIM) :: JIT, JLEV, JLON
 
-REAL(KIND=JPRB) :: ZBLUE, ZBU, ZSIG, &
+REAL(KIND=JPRB) :: ZBLUE, ZSIG, &
   &ZCPSMD, ZCPVMD, ZCPVMS, ZCPVMW, ZCPWMD, ZRVMD, &
-  &ZDCP, ZDELQ, ZDELT, ZDELTA, ZDQW, &
-  &ZENTR, ZMIX, ZTUREN, &
+  &ZDCP, ZDELQ, ZDELT, ZDELTA, ZDQW, ZNBLU, &
+  &ZENTR, ZMIX, ZQT, ZQTU, &
   &ZESP, ZEW, ZQW, &
   &ZLWE, ZQWE, ZTWE
 
@@ -176,7 +180,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACCVUD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ACSCCTR',0,ZHOOK_HANDLE)
 ASSOCIATE(NBITER=>YDPHY%NBITER, ETKE_ENTRX=>YDPHY0%ETKE_ENTRX, RDTFAC=>YDPHY0%RDTFAC)
 !-----------------------------------------------------------------------
 
@@ -214,8 +218,8 @@ DO JLON=KIDIA,KFDIA
 
 !     THERMODYNAMIC CHARACTERISTICS OF THE CLOUD.
 
-! ZTDN       : TEMPERATURE OF THE CLOUDY ASCENT.
-! ZQDN       : WATER VAPOUR SPECIFIC HUMIDITY OF THE CLOUDY ASCENT.
+! ZTU        : TEMPERATURE OF THE CLOUDY ASCENT.
+! ZQU        : WATER VAPOUR SPECIFIC HUMIDITY OF THE CLOUDY ASCENT.
 ! ZLDN       : CONDENSED SPECIFIC HUMIDITY OF THE CLOUDY ASCENT.
 
   ZTU(JLON,KLEV)=PTW(JLON,KLEV)
@@ -232,6 +236,7 @@ DO JLON=KIDIA,KFDIA
 ! Other additions at KLEV:
 
   ZRMIX(JLON,KLEV)=0.0_JPRB
+  ZTB(JLON)=0.0_JPRB
 
 ENDDO
 
@@ -345,46 +350,70 @@ DO JLEV=KLEV-1,KTDIA,-1
   DO JLON=KIDIA,KFDIA
 
 !   no detrainment
-    ZLDN(JLON,JLEV)=MAX(0.0_JPRB,ZLB(JLON)&
-      & -ZQU(JLON,JLEV)+ZQB(JLON) )
+
+!   net condensate - could be negative if started from unsaturated state
+    ZLDN(JLON,JLEV)=ZLB(JLON)+ZQB(JLON)-ZQU(JLON,JLEV)
+
+!   before negative values of ZLDN were clipped to zero. Now we return to zero
+!   buoyancy
+
+    ZBLUE=MAX(0._JPRB, SIGN(1._JPRB, -ZLDN(JLON,JLEV) &
+         &))
+    ZNBLU=1._JPRB-ZBLUE
+
+    ZLDN(JLON,JLEV)=ZNBLU*ZLDN(JLON,JLEV)+ZBLUE*ZQC(JLON,JLEV)
+    ZQU(JLON,JLEV)=ZNBLU*ZQU(JLON,JLEV)+ZBLUE*PQW(JLON,JLEV)
+    ZTU(JLON,JLEV)=ZNBLU*ZTU(JLON,JLEV)+ZBLUE*PTW(JLON,JLEV)
 
 !   ZLCL is diagnosed Before "cold cloud" adaptation 
-    ZLCL(JLON)=MIN(ZLCL(JLON),PQSAT(JLON,JLEV)-ZQU(JLON,JLEV))
+
+    ZLCL(JLON)=MIN(ZLCL(JLON),PQSAT(JLON,JLEV)&
+              & -ZQU(JLON,JLEV)-ZLDN(JLON,JLEV))
+
     ZSIG=MAX(0._JPRB,SIGN(1._JPRB,-ZLCL(JLON)))
 
-    ZLDN(JLON,JLEV)=ZLDN(JLON,JLEV)*ZSIG
-
-  ENDDO
-
-!     STABILITY TEST, OCCASIONAL CORRECTION OF THE BOTTOM LAYER,
-!     COMPUTATION OF THE MASS FLUX PROFILE PARAMETER AND OF THE TWO
-!     INTEGRALS CONNECTED WITH THE "KUO-TYPE" CLOSURE.
-
-  DO JLON=KIDIA,KFDIA
-
 ! ZBLUE=1 if back to blue point
-! Then q_u -> q_we and q_c -> q_ce simply
 
     ZBLUE=MAX(0.0_JPRB,SIGN(1.0_JPRB,(PTW(JLON,JLEV)-ZTU(JLON,JLEV))))
 
-    ZTUREN=MAX(PTKE(JLON,JLEV),PTTE(JLON,JLEV))
-    ZBU=MAX(0.0_JPRB,SIGN(1.0_JPRB,(1.E-04_JPRB-ZTUREN)))
+!---------------------------------
+! if ZBLUE=1 then back to environment conditions
+! This also implies zero buoyancy and would prevent detecting the inversion
+! Then q_u -> q_we and q_c -> q_ce simply
 
-    ZBLUE=MAX(ZBLUE,ZBU) 
+    ZLDN(JLON,JLEV)=ZLDN(JLON,JLEV)*ZSIG
+! First store activity indicator in pqudef
+    ZNBLU=1._JPRB-ZBLUE
+    PQUDEF(JLON,JLEV)=ZNBLU
+    ZLDN(JLON,JLEV)=ZBLUE*ZQC(JLON,JLEV)+ZNBLU*ZLDN(JLON,JLEV)
+    ZQU(JLON,JLEV)=ZNBLU*ZQU(JLON,JLEV)+ZBLUE*PQW(JLON,JLEV)
+    ZTU(JLON,JLEV)=ZNBLU*ZTU(JLON,JLEV)+ZBLUE*PTW(JLON,JLEV)
 
-    ZLDN(JLON,JLEV)=ZBLUE* ZQC(JLON,JLEV)&
-               & + (1.0_JPRB-ZBLUE)*ZLDN(JLON,JLEV)
     PQLDN(JLON,JLEV)=ZLDN(JLON,JLEV)
 
-    ZQU(JLON,JLEV) = ZQU(JLON,JLEV)* (1.0_JPRB-ZBLUE) + PQ(JLON,JLEV)*ZBLUE
-    ZTU(JLON,JLEV)=ZTU(JLON,JLEV)*(1.0_JPRB-ZBLUE)&
-         & + ZBLUE* PT(JLON,JLEV)
+!---------------------
 
-    ZSIG=MAX(0._JPRB,SIGN(1._JPRB,-ZLCL(JLON)))
-
-    PQUDEF(JLON,JLEV)=PQLDN(JLON,JLEV)
   ENDDO
 
+ENDDO
+
+DO JLON=KIDIA,KFDIA
+   PQUDEF(JLON,KLEV)=0._JPRB
+ENDDO
+DO JLEV=KLEV-1,KTDIA,-1
+  DO JLON=KIDIA,KFDIA
+! Output total Water difference at half level
+    ZQT=PQ(JLON,JLEV)+ZQC(JLON,JLEV)
+    ZQTU=ZLDN(JLON,JLEV)+ZQU(JLON,JLEV)
+! Saturation deficit/excess at full level
+    ZDELTA=FONICE(ZTU(JLON,JLEV),YDPHY0%RDTFAC)
+    ZEW= FOEW (ZTU(JLON,JLEV),ZDELTA)
+    ZESP=ZEW/PAPRSF(JLON,JLEV)
+    ZQW= FOQS (ZESP)
+! ABOVE CLOUD TOP SET PQUDEF=ZQBOXDEF to get Rhat=0
+    PQUDEF(JLON,JLEV)=PQUDEF(JLON,JLEV)*(ZQTU-ZQW)&
+      &+(1._JPRB-PQUDEF(JLON,JLEV))*(ZQT-PQSAT(JLON,JLEV))
+  ENDDO
 ENDDO
 
 END ASSOCIATE

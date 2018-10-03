@@ -45,6 +45,7 @@ INTEGER(KIND=JPIM) :: MXQCLS  ! pointer for "specific humidity at 2 meters (pbl)
 INTEGER(KIND=JPIM) :: MXRHCLS ! pointer for "relative humidity at 2 meters (pbl)"
 INTEGER(KIND=JPIM) :: MXTN    ! pointer for "minimum temperature at 2 meters"
 INTEGER(KIND=JPIM) :: MXTX    ! pointer for "maximum temperature at 2 meters"
+INTEGER(KIND=JPIM) :: MXMRT   ! pointer for "mean radiant temperature at 2 meters"
 INTEGER(KIND=JPIM) :: MXHUX   ! pointer for "maximum relative humidity at 2 meters (pbl)"
 INTEGER(KIND=JPIM) :: MXHUN   ! pointer for "minimum relative humidity at 2 meters (pbl)"
 INTEGER(KIND=JPIM) :: MXNBCON ! pointer for "convective cloud cover"

@@ -1,0 +1,225 @@
+ALARO-1 modset for cy46t1
+-------------------------
+
+Date: 28-Sep-2018
+-----
+
+GIT branch: masekj_CY46_alaro
+-----------
+
+Base cycle: cy46_main
+-----------
+
+Target cycle: cy46t1
+-------------
+
+Contributors: R. Brozkova, A. Trojakova, E. Gleeson, A. Bucanek, J. Masek
+-------------
+
+Description:
+------------
+
+Modset contains ALARO-1 fixes from cy43t2_bf.08 and from planned
+cy43t2_bf.10 that were not transferred to cy44 and higher. It also
+contains 3 new diagnostic fields implemented on APLPAR side:
+
+  'SURFTCVS.POS.F00'  - temperature of convection (TFP_TCVS; CFP2DF)
+  'CLSMEAN.RAD.TEMP'  - mean radiant temperature  (GFP_XMRT; CFPXFU)
+  'SURFGLB NORM IRR'  - global normal irradiance  (GFP_CGNI; CFPCFU)
+
+Temperature of convection can be diagnosed in offline fullpos. Mean
+radiant temperature and global normal irradiance must be written to
+historical files during integration, then they can be postprocessed
+by offline fullpos. Output to historical files is activated by namelist
+keys LXMRT (NAMXFU) and LRAYS (NAMCFU).
+
+ALARO-1 fixes from cy43t2_bf.08:
+--------------------------------
+
+These fixes affect only ALARO-1 configuration:
+
+1) corrected roughness treatment for LZ0HSREL=T with TOUCANS,
+related mostly to snow scheme LVGSN=T (J. Masek):
+
+  arpifs/phys_dmn/acsol.F90
+  arpifs/phys_dmn/actkecls.F90
+  arpifs/phys_dmn/actkehmt.F90
+  arpifs/phys_dmn/aplpar.F90
+
+2) corrections in shallow convection (R. Brozkova):
+
+  arpifs/phys_dmn/acmrip.F90
+  arpifs/phys_dmn/acscctr.F90
+
+3) fixes in thermodynamic adjustment - deep convective condensates
+protection (R. Brozkova):
+
+  arpifs/phys_dmn/acnebcond.F90
+  arpifs/phys_dmn/aplpar.F90
+
+4) fix to pass correctly the dummy argument of hail diagnostic field
+(R. Brozkova):
+
+  arpifs/phys_dmn/aplpar.F90
+  arpifs/phys_dmn/initaplpar.F90
+  arpifs/phys_dmn/mf_phys.F90
+
+5) fix to pass correctly convective and resolved precipitation enthalpy
+diagnostics in DDH, which was swapped wrongly (R. Brozkova):
+
+  arpifs/dia/cpphddh.F90
+
+6) fix of using spectral Q background in 3DVAR minimisation (A. Trojakova):
+
+  arpifs/module/traj_main_mod.F90
+
+No impact expected for ARPEGE or AROME data assimilation, as it is
+active under LTRAJGP=T, LREADGPTRAJ=F, LELAM=T.
+
+7) fix of misplaced arguments of ACRANEB2 call in APL_AROME (E. Gleeson):
+
+  arpifs/phys_dmn/apl_arome.F90
+
+Without this fix, ACRANEB2 radiation does not work in AROME
+(it either crashes or gives meaningless output). The bug was
+introduced by J. Masek in cy43t2_main and it reentered also
+cy40t1_bf.06.
+
+ALARO-1 fixes from planned cy43t2_bf.10:
+----------------------------------------
+
+Vectorization fix of ACCVUD with Intel compiler was omitted since
+it is not needed any longer in cy46. Remaining fixes affect only
+diagnostics, not the integration itself:
+
+8) fixed convective cloud cover in subroutine ACNPART when WMXOV or RDECRDRED
+differ from 1 (J. Masek):
+
+  arpifs/phys_dmn/acnpart.F90
+
+9) fixed CIN/CAPE calculated from most unstable layer, independent on NPROC
+(R. Brozkova):
+
+  arpifs/fullpos/fpcica.F90
+  arpifs/module/yomcape.F90
+  arpifs/phys_dmn/suphmf.F90
+  arpifs/setup/sucape.F90
+
+10) added calculation of moisture convergence CLPMOCON.POS in an off-line
+fullpos (R. Brozkova, A. Bucanek):
+
+  arpifs/fullpos/endpos.F90
+  arpifs/fullpos/fpachmt.F90
+  arpifs/fullpos/phymfpos.F90
+  arpifs/fullpos/vpos.F90
+
+Without this fix, zero field CLPMOCON.POS would be produced.
+
+New diagnostic fields:
+----------------------
+
+These fields are available on APLPAR side:
+
+11) added temperature of convection, mean radiant temperature, and global
+normal irradiance (R. Brozkova, J. Masek):
+
+  arpifs/adiab/cpg.F90
+  arpifs/adiab/cpg_dia.F90
+  arpifs/dia/cpcfu.F90
+  arpifs/dia/cpxfu.F90
+  arpifs/fullpos/endpos.F90
+  arpifs/fullpos/fpcica.F90
+  arpifs/fullpos/fpcorphy.F90
+  arpifs/fullpos/hpos_cfu.F90
+  arpifs/fullpos/hpos_xfu.F90
+  arpifs/fullpos/phymfpos.F90
+  arpifs/fullpos/sufpcfu.F90
+  arpifs/fullpos/sufptr2.F90
+  arpifs/fullpos/sufpxfu.F90
+  arpifs/module/parfpos.F90
+  arpifs/module/ptrgfu.F90
+  arpifs/module/ptrxfu.F90
+  arpifs/module/yomafn.F90
+  arpifs/module/yomfa.F90
+  arpifs/module/yomxfu.F90
+  arpifs/namelist/namafn.nam.h
+  arpifs/namelist/namxfu.nam.h
+  arpifs/phys_dmn/aplpar.F90
+  arpifs/phys_dmn/initaplpar.F90
+  arpifs/phys_dmn/mean_rad_temp.F90
+  arpifs/phys_dmn/mf_phys.F90
+  arpifs/setup/suafn1.F90
+  arpifs/setup/suafn2.F90
+  arpifs/setup/suafn3.F90
+  arpifs/setup/sucfu.F90
+  arpifs/setup/sufa.F90
+  arpifs/setup/suxfu.F90
+
+Security of direct normal irradiance for ACRANEB2 radiation was refined
+as well.
+
+Full list of modified files (47):
+---------------------------------
+
+arpifs/adiab/cpg.F90
+arpifs/adiab/cpg_dia.F90
+arpifs/dia/cpphddh.F90
+arpifs/dia/cpxfu.F90
+arpifs/dia/cpcfu.F90
+arpifs/fullpos/endpos.F90
+arpifs/fullpos/fpachmt.F90
+arpifs/fullpos/fpcica.F90
+arpifs/fullpos/phymfpos.F90
+arpifs/fullpos/vpos.F90
+arpifs/fullpos/fpcorphy.F90
+arpifs/fullpos/hpos_cfu.F90
+arpifs/fullpos/hpos_xfu.F90
+arpifs/fullpos/sufpcfu.F90
+arpifs/fullpos/sufptr2.F90
+arpifs/fullpos/sufpxfu.F90
+arpifs/module/traj_main_mod.F90
+arpifs/module/yomcape.F90
+arpifs/module/parfpos.F90
+arpifs/module/ptrgfu.F90
+arpifs/module/ptrxfu.F90
+arpifs/module/yomafn.F90
+arpifs/module/yomxfu.F90
+arpifs/module/yomfa.F90
+arpifs/namelist/namafn.nam.h
+arpifs/namelist/namxfu.nam.h
+arpifs/phys_dmn/acmrip.F90
+arpifs/phys_dmn/acnebcond.F90
+arpifs/phys_dmn/acscctr.F90
+arpifs/phys_dmn/acsol.F90
+arpifs/phys_dmn/actkecls.F90
+arpifs/phys_dmn/actkehmt.F90
+arpifs/phys_dmn/apl_arome.F90
+arpifs/phys_dmn/aplpar.F90
+arpifs/phys_dmn/initaplpar.F90
+arpifs/phys_dmn/mf_phys.F90
+arpifs/phys_dmn/mean_rad_temp.F90  - new subroutine
+arpifs/phys_dmn/acnpart.F90
+arpifs/phys_dmn/suphmf.F90
+arpifs/phys_dmn/acclph.F90
+arpifs/setup/sucape.F90
+arpifs/setup/suafn1.F90
+arpifs/setup/suafn2.F90
+arpifs/setup/suafn3.F90
+arpifs/setup/sucfu.F90
+arpifs/setup/suxfu.F90
+arpifs/setup/sufa.F90
+
+Validation:
+-----------
+
+Modset does not affect ARPEGE and AROME integrations. It preserves bit
+identical spectral norms for ALARO-0 with respect to cy46_main reference.
+For ALARO-1, validation must be done against modset cy43t2_bf.09_alaro,
+containing all necessary modifications. Here the meteorological
+reproducibility is achieved - spectral norms after 2 hour integration
+on CHMI domain (dx = 4.7km, 87 levels, dt = 180s) match on at least
+3 digits. Meteorological reproducibility is confirmed also by visual
+comparison of cloudiness (with RDECRDRED=1) and precipitation fields
+after 12 hour integration. For recommended ALARO-0 and ALARO-1 settings,
+fix 8) increases diagnostic convective cloud cover.
+

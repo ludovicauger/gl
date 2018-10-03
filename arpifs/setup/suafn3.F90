@@ -103,6 +103,8 @@ SUBROUTINE SUAFN3(YDAFN)
 !      S. Rémy, 25/4/2017, add fraction of calcite over dust 1 and 2
 !      R. El Khatib 17-Aug-2016 Better interoperability GRIB2 vs FA
 !      R. El Khatib 12-Mar-2018 total albedo
+!      R. Brozkova Sep-2018 Added convective temperature, global normal
+!                           irradiance and mean radiant temperature
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -322,6 +324,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Maxi. simu. reflectivity.','TFP_SREX',TFP%SREX)
   CALL PRINT_TFP('CAPE.....................','TFP_CAPE',TFP%CAPE)
   CALL PRINT_TFP('CIEN.....................','TFP_CIEN',TFP%CIEN)
+  CALL PRINT_TFP('Temperature of convection','TFP_TCVS',TFP%TCVS)
   CALL PRINT_TFP('MOCON....................','TFP_MOCO',TFP%MOCO)
   CALL PRINT_TFP('Total water vapour.......','TFP_TWV ',TFP%TWV )
   CALL PRINT_TFP('U gusts..................','TFP_UGST',TFP%UGST)
@@ -768,6 +771,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Clear sky shortwave radiation.....','GFP_CSOC ',GFP%CSOC )
   CALL PRINT_GFP('Clear sky longwave radiation......','GFP_CTHC ',GFP%CTHC )
   CALL PRINT_GFP('Surface direct normal iradiance...','GFP_CDNI ',GFP%CDNI )
+  CALL PRINT_GFP('Surface global normal iradiance...','GFP_CGNI ',GFP%CGNI )
   CALL PRINT_GFP('Surface parallel solar flux.......','GFP_CSOP ',GFP%CSOP )
   CALL PRINT_GFP('Top parallel solar flux...........','GFP_CTOP ',GFP%CTOP )
   CALL PRINT_GFP('Surface down solar flux...........','GFP_CSOD ',GFP%CSOD )
@@ -849,6 +853,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Thetaprimwprim surface flux.......','GFP_XTHW',GFP%XTHW)
   CALL PRINT_GFP('Hail Diagnostic (AROME)...........','GFP_XXDIAGH',GFP%XXDIAGH)
   CALL PRINT_GFP('Dummy hail field (AROME)..........','GFP_ACCGREL',GFP%ACCGREL)
+  CALL PRINT_GFP('Mean radiant temperature..........','GFP_XMRT',GFP%XMRT)
   CALL PRINT_GFP('Min. Refractivity Gradient in TPL.','GFP_DNDZN',GFP%DNDZN)
   CALL PRINT_GFP('Mean Refractivity Gradient in TPL.','GFP_DNDZA',GFP%DNDZA)
   CALL PRINT_GFP('Duct Base Height..................','GFP_DCTB ',GFP%DCTB )

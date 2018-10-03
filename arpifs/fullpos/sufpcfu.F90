@@ -42,6 +42,7 @@ SUBROUTINE SUFPCFU(YDCFU,YDRIP,YDPHY)
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (July 2014): Move some variables.
+!      R. Brozkova (Sep 2018): Added global normal irradiance.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,7 @@ USE YOMFA    , ONLY : YFA_CLSP  ,YFA_CCP  ,YFA_CLSG , YFA_CCSG  ,&
  & YFA_CCVV ,YFA_CCVQ ,YFA_CCVS ,YFA_CTUQ ,YFA_CTUS ,YFA_CSRU , &
  & YFA_CSOC ,YFA_CTHC ,YFA_CSOP ,YFA_CTOP ,YFA_CSOD ,YFA_CEAS , &
  & YFA_CTHD ,YFA_CFON ,YFA_CCHS ,YFA_CLHT ,YFA_CT   ,YFA_CUTO , &
- & YFA_CVTO ,YFA_CDNI
+ & YFA_CVTO ,YFA_CDNI ,YFA_CGNI
 USE YOMCFU   , ONLY : TCFU
 USE YOMPHY   , ONLY : TPHY
 USE YOMFPC   , ONLY : TNAMFPL
@@ -226,6 +227,8 @@ DO JFLD=1,SIZE(CFPCFU)
   ELSEIF (CFPCFU(JFLD) == YFA_CTTHC%CLNAME) THEN
     LFRRC=.TRUE.
   ELSEIF (CFPCFU(JFLD) == YFA_CDNI%CLNAME) THEN
+    LRAYS=.TRUE.
+  ELSEIF (CFPCFU(JFLD) == YFA_CGNI%CLNAME) THEN
     LRAYS=.TRUE.
   ELSEIF (CFPCFU(JFLD) == YFA_CSOP%CLNAME) THEN
     LRAYS=.TRUE.
