@@ -44,7 +44,7 @@ PROGRAM domain_prop
             imaxlat,imaxlon,      &
             i,j,fid
 
- REAL(KIND=jprb) :: hgt_low_mlev,scale
+ REAL(KIND=jprb) :: hgt_low_mlev,scale,resol
 
  LOGICAL :: found_namelist,geo_diff,rot_diff
 
@@ -145,6 +145,10 @@ PROGRAM domain_prop
        CASE('-CHECK_FIELD')
          config = TRIM(flag(2:))
          CALL getarg(i,field)
+          i = i+1
+       CASE('-d')
+         CALL getarg(i,flag)
+         READ(flag,'(F4.1)')resol
           i = i+1
        CASE('-f')
           input_format = 'FA'
@@ -248,8 +252,8 @@ PROGRAM domain_prop
                 rotgeo%polon,rotgeo%polat,1)
 
       ! Make sure we have enough points outside 
-      ! Make sure we have enough points outside
-      scale = geo%dlon / 11000._jprb
+      ! for the interpolation
+      scale = 3._jprb * resol
 
       rotgeo%west  = rotgeo%west  - scale
       rotgeo%south = rotgeo%south - scale

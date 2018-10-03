@@ -359,7 +359,8 @@ if [ "$COMMAND" == RETRIEVE -o "$COMMAND" == PREFETCH ] ; then
    #
 
    if [ ${ROTATED_MARS_FIELDS:-yes} = "yes" ] ; then
-    $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MARS_DOMAIN > $WRK/foo$$ || exit
+    set_MARS_param
+    $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -MARS_DOMAIN -d $DLON > $WRK/foo$$ || exit
 
     AREA=$( grep AREA $WRK/foo$$ | sed "s/ //g" )
    else
