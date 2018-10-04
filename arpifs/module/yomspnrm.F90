@@ -10,8 +10,10 @@ SAVE
 
 ! * AVNRM[X]: Spectral norms computed under SPNORM
 !   [X]=DIV for divergence
+!   [X]=PD pressure departure
+!   [X]=VD vertical divergence
 
-REAL(KIND=JPRB) :: AVNRMDIV
+REAL(KIND=JPRB) :: AVNRMDIV, AVNRMPD, AVNRMVD
 
 ! ----------------------------------------------------------------------
 

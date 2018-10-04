@@ -1,6 +1,7 @@
-SUBROUTINE LATTEX_DNT(YDGEOMETRY,YDLDDH,YDRIP,YDDYN,KST,KPROF,LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,&
+SUBROUTINE LATTEX_DNT(YDGEOMETRY,YDLDDH,YDRIP,YDDYN,KST,KPROF,&
+ & LDSETTLS,KXLAG,PESGP,PESGM,PXT0,PXT9,PMOY1X,PMIXNL,&
  & PXSI,PXNLT9,PXT1,PXL0,PXL9,PXLF9,PCXNLT9,&
- & PSIDDHXT1,PSIDDHXT9,PSIDDHXL0,LDNESC)
+ & PSIDDHXT1,PSIDDHXT9,PSIDDHXL0,PXLF0,LDNESC)
 
 !------------------------------------------------------------------------------
 ! LATTEX_DNT - Semi-Lagrangian scheme.
@@ -30,6 +31,7 @@ SUBROUTINE LATTEX_DNT(YDGEOMETRY,YDLDDH,YDRIP,YDDYN,KST,KPROF,LDSETTLS,KXLAG,PES
 !        PXT9      - prognostic variable time t (corrector),
 !                    not used for predictor or SI
 !        PMOY1X    - full nonlinear model at time t [(Delta t/2) "cursive" A]
+!        PMIXNL    - extrapolation control variable for mixed NESC/SETTLS scheme
 
 ! * INPUT/OUTPUT:
 !        PXSI      - semi-implicit linear model at time t
@@ -37,6 +39,7 @@ SUBROUTINE LATTEX_DNT(YDGEOMETRY,YDLDDH,YDRIP,YDDYN,KST,KPROF,LDSETTLS,KXLAG,PES
 !        PXNLT9    - buffer used during predictor resp. SI time step
 !        PXT1      - t+dt term and other final point terms 
 !        PXL0      - second SL quantity to be interpolated (linearly) at O if KXLAG>3
+!        PXLF0     - third SL quantity to be interpolated (linearly) at O if KXLAG==3
 !        PXL9      - SL quantity to be interpolated at O 
 !                    (if NSPLTHOI=1 with diffusive interpolation)
 !        PXLF9     - SL quantity to be interpolated at O with high order
@@ -76,6 +79,7 @@ SUBROUTINE LATTEX_DNT(YDGEOMETRY,YDLDDH,YDRIP,YDDYN,KST,KPROF,LDSETTLS,KXLAG,PES
 !   F. Vana  22-Feb-2011: option K[X]LAG=4
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !   K. Yessad (July 2014): Move some variables, rename some variables.
+!   J. Vivoda (July 2018): mixed NESC/SETTLS scheme.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -105,6 +109,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXT9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMOY1X(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMIXNL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSI(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXNLT9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
@@ -115,6 +120,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCXNLT9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%Y
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXT1(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXT9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIDDHXL0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLSA:YDGEOMETRY%YRDIMV%NFLEN)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXLF0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLSA:YDGEOMETRY%YRDIMV%NFLEN)
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDNESC
 
 !     ------------------------------------------------------------------
@@ -125,15 +131,13 @@ INTEGER(KIND=JPIM) :: JLEV,JROF
 REAL(KIND=JPRB) :: ZXNLT1(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZXNLT0(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB) :: ZXIDT0,ZXIDT9,ZXIGP
+REAL(KIND=JPRB) :: ZNESC, ZSETTLS, ZMIXNL
 
 LOGICAL :: LLCT,LLNESC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LATTEX_DNT',0,ZHOOK_HANDLE)
@@ -173,14 +177,6 @@ IF( .NOT.LLCT )THEN
   !     or case NSITER=0.
   !############################################
 
-  IF (LPC_CHEAP.AND.(.NOT.LLNESC)) THEN
-    ! LPC_CHEAP=T is currently coded for LNESC only
-    !  (for LNESC=F interpolated quantities are not the same ones
-    !  at the predictor and corrector steps, and the LPC_CHEAP code
-    !  currently assumes that they are identical). 
-    CALL ABOR1('LATTEX_DNT: If LPC_CHEAP=T, LNESC should be T')
-  ENDIF
-
   DO JLEV=1,NFLEVG
 
     ! nonlinear residual time t
@@ -199,8 +195,10 @@ IF( .NOT.LLCT )THEN
       ELSEIF (LDSETTLS) THEN
         DO JROF=KST,KPROF
           PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)
-          PXLF9(JROF,JLEV)=PXLF9(JROF,JLEV)&
-           & +PESGM*PMOY1X(JROF,JLEV)+(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
+          ZNESC   = PESGM*PMOY1X(JROF,JLEV)
+          ZSETTLS = PESGM*PMOY1X(JROF,JLEV)+(ZXNLT0(JROF)-PXNLT9(JROF,JLEV)) 
+          ZMIXNL  = PMIXNL(JROF,JLEV)
+          PXLF9(JROF,JLEV)=PXLF9(JROF,JLEV)+ZMIXNL*ZSETTLS+(1.0_JPRB-ZMIXNL)*ZNESC
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
         ENDDO
       ELSE
@@ -222,8 +220,10 @@ IF( .NOT.LLCT )THEN
         ENDDO
       ELSEIF (LDSETTLS) THEN
         DO JROF=KST,KPROF
-          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+PXT0(JROF,JLEV)&
-           & +PESGM*PMOY1X(JROF,JLEV)+(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
+          ZNESC   = PXT0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)
+          ZSETTLS = PXT0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)+(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
+          ZMIXNL  = PMIXNL(JROF,JLEV)
+          PXL9(JROF,JLEV)=PXL9(JROF,JLEV)+ZMIXNL*ZSETTLS+(1.0_JPRB-ZMIXNL)*ZNESC
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
         ENDDO
       ELSE
@@ -243,11 +243,24 @@ IF( .NOT.LLCT )THEN
           PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
         ENDDO
       ELSEIF (LDSETTLS) THEN
-        DO JROF=KST,KPROF
-          PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+PESGM*PMOY1X(JROF,JLEV)&
-           & +(ZXNLT0(JROF)-PXNLT9(JROF,JLEV))
-          PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
-        ENDDO
+        IF (LPC_CHEAP) THEN
+          DO JROF=KST,KPROF
+            ZNESC    = PESGM*PMOY1X(JROF,JLEV)
+            ZSETTLS  = ZXNLT0(JROF)-PXNLT9(JROF,JLEV)
+            ZMIXNL   = PMIXNL(JROF,JLEV)
+            PXL0 (JROF,JLEV)=PXL0(JROF,JLEV)+ZNESC
+            PXLF0(JROF,JLEV)=ZMIXNL*ZSETTLS
+            PXT1 (JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
+          ENDDO
+        ELSE
+          DO JROF=KST,KPROF
+            ZNESC   = PESGM*PMOY1X(JROF,JLEV)
+            ZSETTLS = ZXNLT0(JROF)-PXNLT9(JROF,JLEV)
+            ZMIXNL  = PMIXNL(JROF,JLEV)
+            PXL0(JROF,JLEV)=PXL0(JROF,JLEV)+ZNESC+ZMIXNL*ZSETTLS
+            PXT1(JROF,JLEV)=PXT1(JROF,JLEV)+PESGP*ZXNLT0(JROF)
+          ENDDO
+        ENDIF
       ELSE
         ! * remaining case: ldsettls=false, lnesc=false.
         DO JROF=KST,KPROF

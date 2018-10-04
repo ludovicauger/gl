@@ -204,10 +204,17 @@ LOGICAL :: LRUBC
 !             - for GMV and 3D interpolations (LAITRE_GMV), linear interpolations if ncurrent_iter < nsiter
 !             - for GMV and 3D interpolations (LAITRE_GMV), high-order interpolations only for ncurrent_iter = nsiter
 !             - high order interpolations are kept for any "ncurrent_iter" for GFL and calls to LAIDDI.
+! LMIXETTLS : MIXed Extrapolation for Two Time Level Scheme,
+!             for the mixed NESC/SETTLS scheme depending on the weights calc.in LATTE_NL.
+! LMIXETTLS_PRINT : print mixed NESC/SETTLS statistics in all levels to listing
+! RMIXNL_TRH: treshold for mixed NESC/SETTLS scheme
 
 LOGICAL :: LPC_FULL
 LOGICAL :: LPC_CHEAP
 LOGICAL :: LPC_CHEAP2
+LOGICAL :: LMIXETTLS
+LOGICAL :: LMIXETTLS_PRINT
+REAL(KIND=JPRB) :: RMIXNL_TRH
 
 !     ------------------------------------------------------------------
 ! LDRY_ECMWF     : .TRUE.  = COMPUTE Cp, R AND R/Cp WITHOUT Q REALTED TERMS
