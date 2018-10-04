@@ -603,12 +603,15 @@ SUBROUTINE ControlBufrType(NoConfig,iret)
     iret = 0
     IF (tconfig(NoConfig)%LPrint) THEN
       WRITE(batout,'("*** INFO - BATOR : Selected template ",I3," -> ",A16)') NoConfig,tconfig(NoConfig)%ssensor
-      IF (tconfig(NoConfig)%iindice(010051) == -1) THEN
-        WRITE(batout,'(">>>>>  INFO : On request, not using PMSL")')
-      ENDIF
-      IF (tconfig(NoConfig)%iindice(010004) == -1) THEN
-        WRITE(batout,'(">>>>>  INFO : On request, not using Ps")')
-      ENDIF
+      SELECT CASE (tconfig(NoConfig)%ssensor)
+      CASE ('synop_1','synop_2','synop_3','synop_4','synop_5','synop_6','synop_7','synop_old')
+        IF (tconfig(NoConfig)%iindice(010051) == -1) THEN
+          WRITE(batout,'(">>>>>  INFO : On request, not using PMSL")')
+        ENDIF
+        IF (tconfig(NoConfig)%iindice(010004) == -1) THEN
+          WRITE(batout,'(">>>>>  INFO : On request, not using Ps")')
+        ENDIF
+      END SELECT
       tconfig(NoConfig)%LPrint = .FALSE.
     ENDIF
   CASE DEFAULT
@@ -625,12 +628,15 @@ SUBROUTINE ControlBufrType(NoConfig,iret)
         iret     = 0
         IF (tconfig(NoConfig)%LPrint) THEN
           WRITE(batout,'("*** INFO - BATOR : Selected template ",I3," -> ",A16)') NoConfig,tconfig(NoConfig)%ssensor
-          IF (tconfig(NoConfig)%iindice(010051) == -1) THEN
-            WRITE(batout,'(">>>>>  INFO : On request, not using PMSL")')
-          ENDIF
-          IF (tconfig(NoConfig)%iindice(010004) == -1) THEN
-            WRITE(batout,'(">>>>>  INFO : On request, not using Ps")')
-          ENDIF
+          SELECT CASE (tconfig(NoConfig)%ssensor)
+          CASE ('synop_1','synop_2','synop_3','synop_4','synop_5','synop_6','synop_7','synop_old')
+            IF (tconfig(NoConfig)%iindice(010051) == -1) THEN
+              WRITE(batout,'(">>>>>  INFO : On request, not using PMSL")')
+            ENDIF
+            IF (tconfig(NoConfig)%iindice(010004) == -1) THEN
+              WRITE(batout,'(">>>>>  INFO : On request, not using Ps")')
+            ENDIF
+          END SELECT
           tconfig(NoConfig)%LPrint = .FALSE.
         ENDIF
         EXIT
