@@ -1,6 +1,6 @@
 SUBROUTINE LATTES(YDGEOMETRY,YDGMV,YDRIP,YDML_DYN,KST,KPROF,PDTS2,PBDT,PESGP,PESGM,&
  & KIBL,POROGL,POROGM,&
- & PSDIV0,PSDIV9,PSDVBC,PRES0,PGMVS,&
+ & PSDIV0,PSDIV9,PSDVBC,PRES0,PGMVS,PMIXNL,&
  & PGMV,PGMVT1S,PB1,PB2)
 
 !**** *LATTES*   Semi-Lagrangian scheme.
@@ -63,6 +63,7 @@ SUBROUTINE LATTES(YDGEOMETRY,YDGMV,YDRIP,YDML_DYN,KST,KPROF,PDTS2,PBDT,PESGP,PES
 !                        of (etadot d prehyd/d eta).
 !          PRES0       - hydrostatic pressure at half levels at t.
 !          PGMVS       - GMVS variables at t-dt and t.
+!          PMIXNL      - extrapolation control variable for mixed NESC/SETTLS scheme.
 
 !        INPUT/OUTPUT:
 !          PGMV        - GMV variables at t-dt and t.
@@ -103,6 +104,7 @@ SUBROUTINE LATTES(YDGEOMETRY,YDGMV,YDRIP,YDML_DYN,KST,KPROF,PDTS2,PBDT,PESGP,PES
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   J. Vivoda (July 2018): mixed NESC/SETTLS scheme.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -141,6 +143,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV9(YDGEOMETRY%YRDIM%NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDVBC(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMIXNL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(YDGEOMETRY%YRDIM%NPROMA,YDGMV%YT1%NDIMS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(YDGEOMETRY%YRDIM%NPROMA,YDML_DYN%YRPTRSLB1%NFLDSLB1)
@@ -159,13 +162,13 @@ INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZCMSLP, ZXIGP
 REAL(KIND=JPRB) :: ZXIDT0, ZXIDT9
+REAL(KIND=JPRB) :: ZNESC, ZSETTLS, ZMIXNL
 
 LOGICAL :: LLCT, LLCTC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "verdisint.intfb.h"
 
 !------------------------------------------------------------------------------
@@ -184,6 +187,7 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT0=>YDGMV%YT0, &
  & YT1=>YDGMV%YT1, YT9=>YDGMV%YT9, &
  & MSLB1C9=>YDPTRSLB1%MSLB1C9, &
+ & MSLB1C9_NL=>YDPTRSLB1%MSLB1C9_NL, &
  & MSLB1SP9=>YDPTRSLB1%MSLB1SP9, NFLDSLB1=>YDPTRSLB1%NFLDSLB1, &
  & MSLB2SPSI=>YDPTRSLB2%MSLB2SPSI, &
  & NFLDSLB2=>YDPTRSLB2%NFLDSLB2)
@@ -247,14 +251,6 @@ IF (LTWOTL) THEN
     ! or case nsiter=0.
     !############################################
 
-    IF (LPC_CHEAP.AND.(.NOT.LNESC)) THEN
-      ! LPC_CHEAP=T is currently coded for LNESC only
-      !  (for LNESC=F interpolated quantities are not the same ones
-      !  at the predictor and corrector steps, and the LPC_CHEAP code
-      !  currently assumes that they are identical).
-      CALL ABOR1('LATTES: If LPC_CHEAP=T, LNESC should be T')
-    ENDIF
-
     !---------------------------------------------------------------
     ! 3D buffers 
     !---------------------------------------------------------------
@@ -288,11 +284,23 @@ IF (LTWOTL) THEN
  
         ELSEIF (LSETTLS) THEN
 
-          DO JROF=KST,KPROF
-            PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA)&
-             & +PESGM*ZMOY1SP(JROF,JLEV)&
-             & +(ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL))
-          ENDDO
+          IF (LPC_CHEAP) THEN
+            DO JROF=KST,KPROF
+              ZNESC  =PESGM*ZMOY1SP(JROF,JLEV)
+              ZSETTLS=ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL)
+              ZMIXNL =PMIXNL(JROF,JLEV)
+              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA)+ZNESC
+              PB1(JROF,MSLB1C9_NL+JLEV-NFLSA)=ZMIXNL*ZSETTLS
+            ENDDO
+          ELSE
+            DO JROF=KST,KPROF
+              ZNESC  =PESGM*ZMOY1SP(JROF,JLEV)
+              ZSETTLS=ZSPNLT0(JROF)-PGMV(JROF,JLEV,YT9%MSPNL)
+              ZMIXNL =PMIXNL(JROF,JLEV)
+              PB1(JROF,MSLB1C9+JLEV-NFLSA)=PB1(JROF,MSLB1C9+JLEV-NFLSA)&
+               & +ZNESC+ZMIXNL*ZSETTLS
+            ENDDO
+          ENDIF
           IF( LVERTFE )THEN
             DO JROF=KST,KPROF
               ZSPNLT_FE(JROF,JLEV)=&

@@ -58,6 +58,7 @@ SUBROUTINE SUDYNA(KULOUT)
 !   K. Yessad (Apr 2018): introduce key L_RDRY_VD (ensure consistent definition of "dver" everywhere).
 !   K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
 !   K. Yessad (July 2018): Add LNHEE_SVDLAPL_FIRST=T option.
+!   J. Vivoda (July 2018): mixed NESC/SETTLS scheme.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -78,7 +79,8 @@ USE YOMDYNA  , ONLY : LGWADV, LRDBBC, NPDVAR, NVDVAR, &
  &                    LCOMAD_W,LCOMAD_T,LCOMAD_SPD,LCOMAD_SVD,LCOMAD_SP,LCOMAD_GFL,&
  &                    LPC_FULL, LPC_CHEAP, LNESC, LNESCT, LNESCV, LSETTLST, LSETTLSV, LSETTLS, LELTRA, &
  &                    LSLINL, LSLINLC2,LDRY_ECMWF,L_RDRY_VD, LPC_CHEAP2, LNHQE_C2, LNHQE_SIHYD, LSI_NHEE, &
- &                    LNHEE_SVDLAPL_FIRST
+ &                    LNHEE_SVDLAPL_FIRST, LMIXETTLS, LMIXETTLS_PRINT, RMIXNL_TRH
+
 
 !------------------------------------------------------------------
 
@@ -187,6 +189,10 @@ LELTRA=.FALSE.
 LSETTLST=LTWOTL
 LSETTLSV=LTWOTL
 LSETTLS=LTWOTL
+
+LMIXETTLS =.FALSE.
+LMIXETTLS_PRINT =.FALSE.
+RMIXNL_TRH = 0.5
 
 IF (LECMWF) THEN
   LDRY_ECMWF=.TRUE.
@@ -520,18 +526,6 @@ IF ( (LPC_CHEAP.OR.LPC_CHEAP2).AND..NOT.LSLAG ) THEN
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,*) ' LPC_CHEAP IS CODED ONLY IN THE SL SCHEME'
 ENDIF
-IF ( LPC_CHEAP.AND..NOT.LNESC ) THEN
-  ! LPC_CHEAP is not coded for extrapolating schemes in the eqns RHS
-  !  (for LNESC=F interpolated quantities are not the same ones
-  !  at the predictor and corrector steps, and the LPC_CHEAP code
-  !  currently assumes that they are identical; changes are to be expected
-  !  at least in lattex.F90, lattex_dnt.F90, lattes.F90, lavabo.F90,
-  !  lapineb.F90, larcinb.F90, suslb.F90, ptrslb1.F90 due to additional
-  !  SL interpolations to code in the predictor step).
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LPC_CHEAP WITH .NOT.LNESC not yet coded'
-ENDIF
 IF ( LPC_CHEAP.AND.LPC_CHEAP2 ) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
@@ -610,12 +604,32 @@ LSLINLC2=LNHDYN.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
 ! Separate linear from other terms in other equations
 LSLINL=LNHDYN.AND.(LTWOTL.AND.LGWADV.AND.LSETTLS)
 
-!*      2.10   LNHQE_C2
+!*      2.10   LMIXETTLS for restricted choices
+
+IF (LMIXETTLS) THEN
+  IF (.NOT.LELAM) THEN
+    CALL ABOR1(' SUDYNA: LMIXETTLS CODED ONLY FOR LELAM = .TRUE.')
+  ENDIF
+  IF (.NOT.LNHEE) THEN
+    CALL ABOR1(' SUDYNA: LMIXETTLS CODED ONLY FOR LNHEE = .TRUE.')
+  ENDIF
+  IF (ND4SYS /= 2) THEN
+    CALL ABOR1(' SUDYNA: LMIXETTLS CODED ONLY FOR ND4SYS = 2')
+  ENDIF
+  IF (.NOT.LGWADV) THEN
+    CALL ABOR1(' SUDYNA: LMIXETTLS CODED ONLY FOR LGWADV = .TRUE.')
+  ENDIF
+  IF (.NOT.LSETTLS) THEN
+    CALL ABOR1(' SUDYNA: LMIXETTLS REQUIRES LSETTLS = .TRUE.')
+  ENDIF
+ENDIF
+
+!*      2.11   LNHQE_C2
 
 ! Is constraint C2 matched for NHQE model?
 LNHQE_C2=LNHQE.AND.(.NOT.LVERTFE).AND.(NDLNPR==2)
 
-!*      2.11   LNHQE_SIHYD
+!*      2.12   LNHQE_SIHYD
 
 IF (.NOT.LNHQE) LNHQE_SIHYD=.FALSE.
 
@@ -686,6 +700,9 @@ WRITE(UNIT=KULOUT,FMT='('' L_RDRY_VD= '',L2)') L_RDRY_VD
 WRITE(UNIT=KULOUT,FMT='('' LNHQE_SIHYD = '',L2)') LNHQE_SIHYD
 WRITE(UNIT=KULOUT,FMT='('' LSI_NHEE = '',L2)') LSI_NHEE
 WRITE(UNIT=KULOUT,FMT='('' LNHEE_SVDLAPL_FIRST = '',L2)') LNHEE_SVDLAPL_FIRST
+WRITE(UNIT=KULOUT,FMT='('' LMIXETTLS    = '',L2)') LMIXETTLS
+WRITE(UNIT=KULOUT,FMT='('' LMIXETTLS_PRINT   = '',L2)') LMIXETTLS_PRINT
+WRITE(UNIT=KULOUT,FMT='('' RMIXNL_TRH  = '',E10.4)') RMIXNL_TRH
 
 CALL PRT_CVER
 

@@ -63,6 +63,8 @@ SAVE
 !     * MSLB1[X]F9: pointers (applicable only when NSPLTHOI /= 0) for
 !                   second part of the quantity to be interpolated at O
 !                   by high order interpolation. ([X]=U,V,T,GFL,VD,GFLSP)
+!     * MSLB1[X]9_NL: cf. MSLB1[X]9_NL ([X]=U,V,T,PD,VD,C) for cases where 
+!                   nonlinear tendency must be separated if LSETTLS and LPC_CHEAP
 
 TYPE :: TPTRSLB1
 INTEGER(KIND=JPIM) :: NFLDSLB1
@@ -112,6 +114,12 @@ INTEGER(KIND=JPIM) :: MSLB1TF9
 INTEGER(KIND=JPIM) :: MSLB1GFLF9
 INTEGER(KIND=JPIM) :: MSLB1VDF9
 INTEGER(KIND=JPIM) :: MSLB1GFLSPF9
+INTEGER(KIND=JPIM) :: MSLB1U9_NL
+INTEGER(KIND=JPIM) :: MSLB1V9_NL
+INTEGER(KIND=JPIM) :: MSLB1T9_NL
+INTEGER(KIND=JPIM) :: MSLB1PD9_NL
+INTEGER(KIND=JPIM) :: MSLB1VD9_NL
+INTEGER(KIND=JPIM) :: MSLB1C9_NL
 !--------------------------------------------------------------
 CONTAINS
   

@@ -68,7 +68,8 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !          PGFL        - unified_treatment grid-point fields
 
 !        INPUT/OUTPUT:
-!          KSETTLOFF   - counter for SETTLSTF=T (# of points new scheme activated at each lev)
+!          KSETTLOFF   - counter for SETTLSTF=T (# of points new scheme activated at each lev);
+!                        counter for LMIXETTLS (only for LSETTLSTF=F)
 !          PGMV        - GMV variables at t-dt and t.
 !          PGMVS       - GMVS variables at t-dt and t.
 !          PB1         - "SLBUF1" buffer for interpolations.
@@ -117,6 +118,7 @@ SUBROUTINE LACDYN(YDGEOMETRY,YDGMV,&
 !   K. Yessad (Dec 2016): Prune obsolete options.
 !   K. Yessad (June 2017): Introduce NHQE model.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   J. Vivoda (July 2018): mixed NESC/SETTLS scheme.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -126,7 +128,7 @@ USE YOMGMV       , ONLY : TGMV
 USE PARKIND1     , ONLY : JPIM, JPRB
 USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 USE YOMCT0       , ONLY : LNHDYN, LNHEE, LNHQE
-USE YOMDYNA      , ONLY : LGWADV, LRDBBC, LSLHD, &
+USE YOMDYNA      , ONLY : LGWADV, LRDBBC, LSLHD, LMIXETTLS, &
                         & LCOMAD, LCOMADH, LCOMADV, LPC_FULL, LPC_CHEAP
 USE INTDYN_MOD   , ONLY : YYTTND, YYTHW0, YYTCTY0
 
@@ -185,6 +187,7 @@ REAL(KIND=JPRB) :: ZSPDS0 (YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG),&
  & ZSPDS9(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZTOD0(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG),&
  & ZTOD9(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZMIXNL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 
 LOGICAL :: LL2TLFF1, LLGWADV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -198,6 +201,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lasure.intfb.h"
 #include "latte_bbc.intfb.h"
 #include "latte_kappa.intfb.h"
+#include "latte_nl.intfb.h"
 #include "latte_stddis.intfb.h"
 #include "lattes.intfb.h"
 #include "lattex.intfb.h"
@@ -268,7 +272,18 @@ ENDIF
 !*       4.    COMPUTATION OF THE 3D-EQUATIONS RIGHT-HAND SIDE TERMS.
 !              ------------------------------------------------------
 
-!        4.1:  general case:
+!        4.1:  compute what kind of extrapolation will be used in each grid
+!              point and level for LMIXETTLS=T:
+
+IF (LMIXETTLS) THEN
+  CALL LATTE_NL(YDGEOMETRY,YDGMV,YDMODEL%YRML_DYN,YDMODEL%YRML_GCONF%YRRIP,&
+   & KST,KPROF,ZDTS2,ZBDT,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PCTY0(1,0,YYTCTY0%M_EVEL),&
+   & PRDELP0,ZMIXNL,KSETTLOFF)
+ELSE
+  ZMIXNL(:,:) = 1.0_JPRB
+ENDIF
+
+!        4.2:  general case:
 
 CALL LATTEX(YDGEOMETRY,YDGMV,YDMODEL%YRML_DIAG%YRLDDH,YDMDDH,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN,KST,KPROF,ZDTS2,ZBT,ZBDT, &
  & ZESGP,ZESGM,&
@@ -276,10 +291,10 @@ CALL LATTEX(YDGEOMETRY,YDGMV,YDMODEL%YRML_DIAG%YRLDDH,YDMDDH,YDMODEL%YRML_GCONF,
  & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,&
  & ZGAGT9L,ZGAGT9M,ZTOD9,ZSPDS9,ZLPD9,&
  & PRDELP0,PCTY0(1,0,YYTCTY0%M_EVEL),PATND,&
- & PNHXT0,PGWT0,PNHXT9,PGWT9,PGFL,&
+ & PNHXT0,PGWT0,PNHXT9,PGWT9,PGFL,ZMIXNL,&
  & PGMV,PGMVT1,PGMVTNDSI,PB1,PB2)
 
-!        4.2:  Additional quantities required in the NH model
+!        4.3:  Additional quantities required in the NH model
 !              for option LRDBBC=T:
 
 IF (LNHDYN.AND.LRDBBC.AND.(.NOT.LGWADV)) THEN
@@ -288,7 +303,7 @@ IF (LNHDYN.AND.LRDBBC.AND.(.NOT.LGWADV)) THEN
   !     in this case [Gw]_surf(t+dt) is computed by a diagnostic relationship
   !     in routine LAPINEB.
   CALL LATTE_BBC(YDGEOMETRY,YDGMV,YDMODEL%YRML_DYN,KST,KPROF,ZDTS2,ZESGP,ZESGM,PDBBC,PRDPHI,&
-   & PGWS,PGMVS,PGMV,PB1,PB2)
+   & ZMIXNL,PGWS,PGMVS,PGMV,PB1,PB2)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -298,7 +313,7 @@ ENDIF
 
 CALL LATTES(YDGEOMETRY,YDGMV,YDMODEL%YRML_GCONF%YRRIP,YDMODEL%YRML_DYN,KST,KPROF,ZDTS2,ZBDT,ZESGP,ZESGM,&
  & KIBL,POROGL,POROGM,&
- & ZSDIV0,ZSDIV9,PCTY0(1,0,YYTCTY0%M_PSDVBC),PRES0,PGMVS,&
+ & ZSDIV0,ZSDIV9,PCTY0(1,0,YYTCTY0%M_PSDVBC),PRES0,PGMVS,ZMIXNL,&
  & PGMV,PGMVT1S,PB1,PB2)
 
 !     ------------------------------------------------------------------
@@ -352,7 +367,7 @@ IF (LGWADV) THEN
   ENDIF
 
   CALL LANHSIB(YDGEOMETRY,YDGMV,YDMODEL%YRML_DYN,KST,KPROF,ZBT,ZBDT,ZESGP,&
-   & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,ZSDIV0,PNHXT0,&
+   & ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0,ZSDIV0,PNHXT0,ZMIXNL,&
    & PGMV,PB1,PB2)
 
 ENDIF

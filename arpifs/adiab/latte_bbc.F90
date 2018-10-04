@@ -1,6 +1,6 @@
 SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
  ! --- INPUT --------------------------------------------------
- & YDML_DYN,KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,&
+ & YDML_DYN,KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,PMIXNL,&
  ! --- INPUT/OUTPUT -------------------------------------------
  & PGWS,PGMVS,PGMV,&
  ! --- OUTPUT -------------------------------------------------
@@ -37,6 +37,7 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 !     PRDPHI      - NHEE: contains pre/(R T prehyd [Delta log(prehyd)]) at t.
 !                   NHQE: contains 1/(R Tt [Delta log(prehyd)]) at t.
 !                   "R" is the version of R (may be Rdry or Rmoist) used in the definition of vertical divergence "dver".
+!     PMIXNL      - extrapolation control variable for mixed NESC/SETTLS scheme.
 
 !   INPUT/OUTPUT:
 !     PGWS        - [Gw]_surf at t (LRDBBC only).
@@ -72,6 +73,7 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !   K. Yessad (July 2014): Move some variables, rename some variables.
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   J. Vivoda (July 2018): mixed NESC/SETTLS scheme.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -98,6 +100,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(YDGEOMETRY%YRDIM%NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMIXNL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(YDGEOMETRY%YRDIM%NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV)
@@ -108,12 +111,9 @@ INTEGER(KIND=JPIM) :: JLEV,JROF
 
 LOGICAL :: LLCT,LLCTC
 REAL(KIND=JPRB) :: ZRDPHI(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB) :: ZMIXNL, ZSETTLS, ZNESC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -154,14 +154,6 @@ IF (LTWOTL) THEN
     !     or case NSITER=0.
     !############################################
 
-    IF (LPC_CHEAP.AND.(.NOT.LNESC)) THEN
-      ! LPC_CHEAP=T is currently coded for LNESC only
-      !  (for LNESC=F interpolated quantities are not the same ones
-      !  at the predictor and corrector steps, and the LPC_CHEAP code
-      !  currently assumes that they are identical).
-      CALL ABOR1('LATTE_BBC: If LPC_CHEAP=T, LNESC should be T')
-    ENDIF
-
     ! * Save PGWS in PGMVS(.,YT9%MGWS):
     IF (LPC_FULL) PGMVS(KST:KPROF,YT9%MGWS)=PGWS(KST:KPROF)
 
@@ -194,11 +186,15 @@ IF (LTWOTL) THEN
     ELSEIF (LSETTLS) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
-          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=(1.0_JPRB+PESGM)*ZRDPHI(JROF,JLEV)&
-           & -PGMV(JROF,JLEV,YT9%MDPHI)
-          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=&
-           & (1.0_JPRB+PESGM)*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV)&
-           & -PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI)
+          ZMIXNL  = PMIXNL(JROF,JLEV)
+          ZNESC   = PESGM*ZRDPHI(JROF,JLEV)
+          ZSETTLS = (1.0_JPRB+PESGM)*ZRDPHI(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MDPHI)
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=ZMIXNL*ZSETTLS+(1.0_JPRB-ZMIXNL)*ZNESC
+
+          ZNESC   = PESGM*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV)
+          ZSETTLS = (1.0_JPRB+PESGM)*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV)&
+                   & -PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI) 
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=ZMIXNL*ZSETTLS+(1.0_JPRB-ZMIXNL)*ZNESC 
         ENDDO
       ENDDO
     ELSE
