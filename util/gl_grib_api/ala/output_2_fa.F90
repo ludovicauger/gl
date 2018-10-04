@@ -14,7 +14,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  USE typez,            ONLY : grib_api_key,trans
  USE namelist_control, ONLY : outgeo,readkey,printlev,output_format,&
                               rmisval,letkf,outgeofile
- USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,&
+ USE glspectral,       ONLY : setup_spectral,gps,do_spectral,nspec,&
                               espareord,sp_oro,spg,clear_spectral
  USE grib_api_list,    ONLY : glist,lmakemean,print_grib_api_key
  USE fa_and_grib,      ONLY : find_grb

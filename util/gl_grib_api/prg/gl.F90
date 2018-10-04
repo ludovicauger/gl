@@ -28,7 +28,7 @@ PROGRAM gl
  USE fa_and_grib,      ONLY : print_trans_tab,print_param_list
 #ifdef ALADIN
  USE cadre,            ONLY : clear_cadre,lfainfo,clear_falfi
- USE spectral,         ONLY : clear_spectral
+ USE glspectral,       ONLY : clear_spectral
 #endif
  USE grib_api, ONLY : grib_close_file,grib_index_release
 

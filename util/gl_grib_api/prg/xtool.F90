@@ -30,7 +30,7 @@ PROGRAM xtool
  USE fa_and_grib,      ONLY : grib_text
 #ifdef ALADIN
  USE cadre,            ONLY : clear_cadre
- USE spectral,         ONLY : clear_spectral
+ USE glspectral,       ONLY : clear_spectral
 #endif
  USE grib_api, ONLY : grib_close_file
 

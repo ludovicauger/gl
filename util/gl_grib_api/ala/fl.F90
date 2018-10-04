@@ -11,7 +11,7 @@ SUBROUTINE fl(fid)
  USE typez,            ONLY : geometry, grib_api_key, trans, init_geo
  USE grib_api_list,    ONLY : glist,lgribprint,lmakemean,lgribinfo, &
                               init_grib_api_key,print_grib_api_key
- USE spectral,         ONLY : do_spectral,setup_spectral,spg,nspec,&
+ USE glspectral,       ONLY : do_spectral,setup_spectral,spg,nspec,&
                               espareord
  USE fa_and_grib,      ONLY : find_fa, trans_printlev
  USE namelist_control, ONLY : rmisval,skipsurfex,fstart, &

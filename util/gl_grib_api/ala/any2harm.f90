@@ -15,7 +15,7 @@ SUBROUTINE any2harm(infile,outfile)
                               clear_grib_api_head,                      &
                               soft_check_key_name,                      &
                               soft_check_key,print_grib_api_key
- USE spectral,         ONLY : truncx,do_spectral
+ USE glspectral,       ONLY : truncx,do_spectral
  USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &
                        int_print,clear_interpol,demand_inside
  USE rotations,        ONLY : rotate_winds,clear_rotation

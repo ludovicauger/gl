@@ -6,7 +6,7 @@ SUBROUTINE set_cadre(geo,key,gid)
                                zcad2,zcad4,zcad5,saved_zcad4
   USE konstants,        ONLY : pi,refpres,radi
   USE grib_api_list,    ONLY : glist
-  USE spectral,         ONLY : do_spectral,setup_spectral,fspecini, &
+  USE glspectral,       ONLY : do_spectral,setup_spectral,fspecini, &
                                fspecfin,reorder_spectral
   USE rotations,        ONLY : reglambert2, rtmercator
 

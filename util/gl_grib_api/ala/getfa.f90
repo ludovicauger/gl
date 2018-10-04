@@ -24,7 +24,7 @@
       USE typez,            ONLY : grib_api_key, geometry, trans
       USE grib_api_list,    ONLY : glist, soft_check_key, soft_check_key_name, &
                                    init_grib_api_key, print_grib_api_key
-      USE spectral,         ONLY : do_spectral, setup_spectral
+      USE glspectral,       ONLY : do_spectral, setup_spectral
       USE namelist_control, ONLY : input_format,rmisval
       USE fa_and_grib,      ONLY : fill_grib_info
       USE konstants,        ONLY : zz,pfull,lprep_helpers,clear_helpers

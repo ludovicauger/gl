@@ -29,7 +29,7 @@
      &                             input_format,                        &
      &                             rmisval
 #ifdef ALADIN
-      USE spectral,         ONLY : clear_spectral
+      USE glspectral,       ONLY : clear_spectral
 #endif
 
       IMPLICIT NONE

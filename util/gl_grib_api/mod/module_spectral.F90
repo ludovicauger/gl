@@ -1,4 +1,4 @@
-MODULE spectral
+MODULE glspectral
 
 #ifdef ALADIN
 
@@ -329,4 +329,4 @@ END SUBROUTINE reorder_spectral
 
 #endif
 
-END MODULE spectral
+END MODULE glspectral
