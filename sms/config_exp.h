@@ -304,6 +304,15 @@ if [ -z "$ENSMSEL" ] ; then
   SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times 
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
   SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
+  if [ "$SIMULATION_TYPE" == climate ]; then  #Speciffic settings for climate simulations
+    HWRITUPTIMES="00-760:6"                 # History file output times
+    FULLFAFTIMES="00-760:24"                # History FA file IO server gather times
+    PWRITUPTIMES=$HWRITUPTIMES              # Postprocessing times 
+    VERITIMES=$HWRITUPTIMES                 # Verification output times, may change PWRITUPTIMES
+    SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times - Only meaningful if SURFEX_LSELECT=yes
+    SWRITUPTIMES="00-760:12"                # Surfex model state output times
+    SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
+  fi
 else
   # EPS settings
   HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT

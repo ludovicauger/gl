@@ -44,12 +44,12 @@ if [ "$POSTP" != "none" ] ; then
         FFFF=`perl -e "printf('%4.4i', '$MLL')"`
         if [ "$ARCHIVE_FORMAT" = 'nc' ] ; then
           if [ "$NCNAMES" = 'climate' ] ; then
-            ${BINDIR}/gl -nc $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
+            ${BINDIR}/gl_grib_api -nc $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
           else
-            ${BINDIR}/gl -ufn -nc $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
+            ${BINDIR}/gl_grib_api -ufn -nc $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
           fi
         else
-            ${BINDIR}/gl -p $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
+            ${BINDIR}/gl_grib_api -p $ARCHIVE/PF${CNMEXP}${DOMAIN}+$FFFF -n def_nam -igd || exit 1
         fi
     done
 else
@@ -58,12 +58,12 @@ else
         FFFF=`perl -e "printf('%4.4i', '$MLL')"`
         if [ "$ARCHIVE_FORMAT" = 'nc' ] ; then
           if [ "$NCNAMES" = 'climate' ] ; then
-            ${BINDIR}/gl -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
+            ${BINDIR}/gl_grib_api -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
           else
-            ${BINDIR}/gl -ufn -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
+            ${BINDIR}/gl_grib_api -ufn -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
           fi
         else
-            ${BINDIR}/gl -p $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
+            ${BINDIR}/gl_grib_api -p $ARCHIVE/ICMSH${CNMEXP}+$FFFF -n def_nam -igd || exit 1
         fi
     done
 fi
@@ -84,12 +84,12 @@ EOF
         FFFF=`perl -e "printf('%4.4i', '$MLL')"`
         if [ "$ARCHIVE_FORMAT" = 'nc' ] ; then
           if [ "$NCNAMES" = 'climate' ] ; then
-            ${BINDIR}/gl -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
+            ${BINDIR}/gl_grib_api -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
           else
-            ${BINDIR}/gl -ufn -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
+            ${BINDIR}/gl_grib_api -ufn -nc $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
           fi
         else
-            ${BINDIR}/gl -p $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
+            ${BINDIR}/gl_grib_api -p $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx -n def_nam_sfx -igd || exit 1
         fi
     done
 fi
@@ -113,9 +113,9 @@ end_date = 20100102,
 EOF
     
     if [ "$NCNAMES" = 'climate' ] ; then
-      ${BINDIR}/gl -nc $WRK/fc_start_sfx -n nam_patch || exit 1
+      ${BINDIR}/gl_grib_api -nc $WRK/fc_start_sfx -n nam_patch || exit 1
     else
-      ${BINDIR}/gl -ufn -nc $WRK/fc_start_sfx -n nam_patch || exit 1
+      ${BINDIR}/gl_grib_api -ufn -nc $WRK/fc_start_sfx -n nam_patch || exit 1
     fi
     
     rmin=-1e+20
