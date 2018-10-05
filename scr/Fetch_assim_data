@@ -175,6 +175,8 @@ if [ $LVARBC = "T" ]; then
      [ -s $VARBC_dir0/VARBC.cycle.$HH ] && VARBC_dir0_file=$VARBC_dir0/VARBC.cycle.$HH
      [ -s $VARBC_dir0/VARBC.cycle ] && VARBC_dir0_file=$VARBC_dir0/VARBC.cycle
 
+     grep -q version005 $VARBC_dir0_file && VARBC_v52v6.pl $VARBC_dir0_file
+
      if [ $GNSS_OBS -eq 1 -a $LVARBC_GNSS = "T" ] ; then
 
        #
@@ -203,6 +205,11 @@ if [ $LVARBC = "T" ]; then
             { echo "You don't have a VARBC table in $VARBC_dir1_file from an earlier run" ; exit 1 ; }
        [[ -s $VARBC_dir2_file ]] || \
             { echo "You don't have a VARBC table in $VARBC_dir2_file from an earlier run" ; exit 1 ; }
+
+       # Convert from v5 to v6 if required
+       grep -q version005 $VARBC_dir0_file && VARBC_v52v6.pl $VARBC_dir0_file
+       grep -q version005 $VARBC_dir1_file && VARBC_v52v6.pl $VARBC_dir1_file
+       grep -q version005 $VARBC_dir2_file && VARBC_v52v6.pl $VARBC_dir2_file
 
        echo "Merging the following VARBC files for $DTG"
        echo " As 24h old file $VARBC_dir0_file"
