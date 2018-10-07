@@ -138,8 +138,8 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
    ENDIF
 
    CALL calc_fld_stat(in2geo%nlon,in2geo%nlat, &
-                      in2fld(:,:,ksst),&
-                      rmisval,.TRUE.,&
+                      in2fld(:,:,ksst), &
+                      rmisval,.TRUE., &
                       fmin,fmean,fmax,fstd,nmiss)
    WRITE(6,*)' Field:',in2key(j)%shortname
    WRITE(6,*)' FMIN =', fmin, ' FMEAN =', fmean, ' FMAX =', fmax

@@ -349,7 +349,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  END WHERE
 
  CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
-                    allfld(intpgeo%nlon,intpgeo%nlat,ksst),&
+                    allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst),&
                     missing_data,.TRUE., &
                     fmin,fmean,fmax,fstd,nmiss)
 

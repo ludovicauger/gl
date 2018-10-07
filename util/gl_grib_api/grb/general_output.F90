@@ -190,6 +190,9 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
                    tri2pdtn(inkey%tri))
     ENDIF
 
+    IF ( inkey%tri == 4 ) &
+    CALL grib_set(out_gribid,'typeOfStatisticalProcessing',1)
+
     CALL grib_set(out_gribid,'typeOfGeneratingProcess',typeofgp)
 
     ! Set shortname

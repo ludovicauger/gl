@@ -525,7 +525,7 @@ $model = "HARMONIE";
    parameterNumber=> '6',
    shortName=> 'cslw',
    table2Version=> '253',
-   units=> 'W m**-2',
+   units=> 'J m**-2',
  },
  cssw => {
    comment=> 'SW net clear sky rad',
@@ -536,7 +536,7 @@ $model = "HARMONIE";
    parameterNumber=> '11',
    shortName=> 'cssw',
    table2Version=> '253',
-   units=> 'W m**-2',
+   units=> 'J m**-2',
  },
  ct => {
    comment=> 'Cloud top',
@@ -723,6 +723,7 @@ $model = "HARMONIE";
    parameterNumber=> '22',
    shortName=> 'fg',
    table2Version=> '253',
+   typeOfStatisticalProcessing=> '4',
    units=> 'm s**-1',
  },
  frmsp => {

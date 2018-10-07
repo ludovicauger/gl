@@ -255,7 +255,7 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  ENDIF
 
  CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
-                    ifsfld(intpgeo%nlon,intpgeo%nlat,ksst),&
+                    ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst),&
                     missing_data,.TRUE.,&
                     fmin,fmean,fmax,fstd,nmiss)
 
@@ -299,7 +299,7 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
    ENDWHERE
 
    CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
-                      ifsfld(intpgeo%nlon,intpgeo%nlat,jj),&
+                      ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,jj),&
                       missing_data,.TRUE.,&
                       fmin,fmean,fmax,fstd,nmiss)
 

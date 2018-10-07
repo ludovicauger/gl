@@ -45,6 +45,10 @@ SUBROUTINE output_2_grib2(inkey,     &
  
  ! ----------------------------------------------------------------
 
+ ! Mapping of GRIB1 timeRangeIndicator to
+ ! the GRIB2 equivalence. We might have to abandon
+ ! this at some point 
+
  tri2pdtn(0) = 0
  tri2pdtn(2) = 8
  tri2pdtn(4) = 8
@@ -69,7 +73,6 @@ SUBROUTINE output_2_grib2(inkey,     &
  ! Set all constant variables for this file
  CALL prep_grib2(in_gribid,inkey,outgeo)
 
-
  CALL grib_open_file(oid,outfile,'w',iret)
  IF (iret /= 0 ) THEN
     WRITE(6,*)'Could not open ',TRIM(outfile),iret
@@ -87,12 +90,12 @@ SUBROUTINE output_2_grib2(inkey,     &
 
  DO j=1,nreadkey
 
-  CALL grib_copy_message(in_gribid,message)
-  CALL grib_new_from_message(out_gribid, message)
-
   IF ( (readkey(j)%shortname == '#' .AND.      &
         readkey(j)%pid       <= 0 ) .OR.       &
          .NOT. readkey(j)%lwrite        ) CYCLE
+
+  CALL grib_copy_message(in_gribid,message)
+  CALL grib_new_from_message(out_gribid, message)
 
   inkey%faname    = readkey(j)%faname
   inkey%shortname = readkey(j)%shortname
@@ -139,6 +142,9 @@ SUBROUTINE output_2_grib2(inkey,     &
                   tri2pdtn(inkey%tri))
   ENDIF
 
+  IF ( inkey%tri == 4 ) &
+  CALL grib_set(out_gribid,'typeOfStatisticalProcessing',1)
+
   CALL grib_set(out_gribid,'typeOfGeneratingProcess',typeofgp)
 
   ! Set shortname
@@ -160,29 +166,27 @@ SUBROUTINE output_2_grib2(inkey,     &
   CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
   CALL grib_set(out_gribid,'dataTime'            ,inkey%time     )
   CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepUnits)
-    SELECT CASE(TRIM(inkey%stepUnits))
-       CASE ('m')
-           uotr = 0
-       CASE ('15m')
-           uotr = 14
-       CASE ('h')
-           uotr = 1
-       CASE DEFAULT
-           WRITE(6,*)'Unknown stepUnits:',TRIM(inkey%stepUnits)
-           CALL abort
-    END SELECT
-    CALL grib_set(out_gribid,'indicatorOfUnitOfTimeRange',uotr     )
-
+  SELECT CASE(TRIM(inkey%stepUnits))
+   CASE ('m')
+     uotr = 0
+   CASE ('15m')
+     uotr = 14
+   CASE ('h')
+     uotr = 1
+   CASE DEFAULT
+     WRITE(6,*)'Unknown stepUnits:',TRIM(inkey%stepUnits)
+     CALL abort
+  END SELECT
+  CALL grib_set(out_gribid,'indicatorOfUnitOfTimeRange',uotr     )
   CALL grib_set(out_gribid,'startStep'           ,inkey%startstep)
   CALL grib_set(out_gribid,'endStep'             ,inkey%endstep  )
 
-  ! Precision
+  ! Set the precision, data and packing
   CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
-
-  ! Set the data and packing
   CALL grib_set(out_gribid,'values',allfld(:,j))
   CALL grib_set(out_gribid,'packingType',packingtype)
 
+  ! Retrieve some diagnostics for cross checking
   CALL grib_get(out_gribid,'discipline',d)
   CALL grib_get(out_gribid,'parameterCategory',pc)
   CALL grib_get(out_gribid,'parameterNumber',pn)
@@ -206,6 +210,7 @@ SUBROUTINE output_2_grib2(inkey,     &
    '|', inkey%pid,'|',inkey%tri,'|',d,'|',pc,'|',pn,'|',tosp,'|', inkey%level, &
    '|',inkey%unit,'|',inkey%desc,'|'
 
+  ! Write and release
   CALL grib_write(out_gribid,oid)
   CALL grib_release(out_gribid)
 

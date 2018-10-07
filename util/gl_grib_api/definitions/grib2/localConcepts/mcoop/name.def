@@ -645,6 +645,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 22 ;
+         typeOfStatisticalProcessing = 4 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
