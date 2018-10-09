@@ -140,6 +140,8 @@
  /
  &NAMENKF
  /
+ &NAMENSCOV
+ /
  &NAMFA
  /
  &NAMFAINIT
@@ -171,6 +173,8 @@
  &NAMFPIOS
  /
  &NAMFPMOVE
+ /
+ &NAMFPOBJ
  /
  &NAMFPPHY
  /
@@ -235,6 +239,8 @@
  &NAMMTS
  /
  &NAMMWAVE
+ /
+ &NAMNORGWD
  /
  &NAMNPROF
  /

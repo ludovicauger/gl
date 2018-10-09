@@ -38,6 +38,8 @@
  /
  &NALORI
  /
+ &NAMACV
+ /
  &NAMAERDET
  /
  &NAMAFN
@@ -119,8 +121,6 @@
    NCONF=1,
    LELAM=.FALSE.,
    LECMWF=.FALSE.,
-   CUSTOP='t1',
-   UTSTEP=600.,
    LSLAG=.TRUE.,
    NSUPERSEDE=1,
  /
@@ -562,6 +562,9 @@
    CFPXFU(9)='CLSU.RAF.MOD.XFU',
    CFPXFU(10)='CLSV.RAF.MOD.XFU',
    NFITV=1,
+   LCLIMAEROSOL=.FALSE.,
+   LCLIMALBEDOS=.FALSE.,
+   LCLIMOZONE=.FALSE.,
    LFPMOIS=.TRUE.,
    NFPCLI=3,
    NFPGRIB=1,
@@ -913,6 +916,8 @@
  &NAMRINC
  /
  &NAMRIP
+   CSTOP='t1',
+   TSTEP=600.,
  /
  &NAMRIP0
  /
@@ -967,8 +972,6 @@
    LKEEPRPNM=.TRUE.,
  /
  &NAMTRANS0
- /
- &NAMTS
  /
  &NAMVAR
  /

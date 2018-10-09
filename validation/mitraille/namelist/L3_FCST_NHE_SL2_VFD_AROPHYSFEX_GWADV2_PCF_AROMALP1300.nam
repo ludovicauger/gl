@@ -319,6 +319,8 @@
  /
  &NAMENKF
  /
+ &NAMENSCOV
+ /
  &NAMFA
    NBITCS=-1,
    NSTRON=-1,
@@ -477,6 +479,8 @@
  /
  &NAMFPMOVE
  /
+ &NAMFPOBJ
+ /
  &NAMFPPHY
  /
  &NAMFPSC2
@@ -580,6 +584,8 @@
    LUBIQUITAIRE=.TRUE.,
  /
  &NAMMWAVE
+ /
+ &NAMNORGWD
  /
  &NAMNPROF
  /

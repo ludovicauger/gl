@@ -35,6 +35,8 @@
  /
  &NALORI
  /
+ &NAMACV
+ /
  &NAMAERDET
  /
  &NAMAFN
@@ -44,8 +46,6 @@
    NCONF=1,
    LELAM=.TRUE.,
    LECMWF=.FALSE.,
-   CUSTOP='t30',
-   UTSTEP=10.,
    LSLAG=.FALSE.,
    NSUPERSEDE=1,
  /
@@ -318,6 +318,8 @@
  &NAMRINC
  /
  &NAMRIP
+   CSTOP='t30',
+   TSTEP=10.,
  /
  &NAMRIP0
  /
@@ -360,8 +362,6 @@
  &NAMTRANS
  /
  &NAMTRANS0
- /
- &NAMTS
  /
  &NAMVAR
  /

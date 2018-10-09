@@ -174,6 +174,8 @@
  /
  &NAMENKF
  /
+ &NAMENSCOV
+ /
  &NAMFA
    NBITCS=-1,
    NSTRON=-1,
@@ -562,6 +564,8 @@
  /
  &NAMFPMOVE
  /
+ &NAMFPOBJ
+ /
  &NAMFPPHY
    CLPHY(1)='SURFTEMPERATURE',
    CLDPHY(1)='FRANX01',
@@ -745,6 +749,8 @@
  &NAMMTS
  /
  &NAMMWAVE
+ /
+ &NAMNORGWD
  /
  &NAMNPROF
  /

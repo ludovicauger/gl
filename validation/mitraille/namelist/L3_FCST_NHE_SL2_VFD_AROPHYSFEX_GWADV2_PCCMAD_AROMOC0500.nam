@@ -352,6 +352,8 @@
  /
  &NAMENKF
  /
+ &NAMENSCOV
+ /
  &NAMFA
    LSUPPDATE=.FALSE.,
    NBITCS=-1,
@@ -538,6 +540,8 @@
  /
  &NAMFPMOVE
  /
+ &NAMFPOBJ
+ /
  &NAMFPPHY
  /
  &NAMFPSC2
@@ -640,6 +644,8 @@
  &NAMMTS
  /
  &NAMMWAVE
+ /
+ &NAMNORGWD
  /
  &NAMNPROF
  /

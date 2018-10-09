@@ -252,6 +252,8 @@
  /
  &NAMENKF
  /
+ &NAMENSCOV
+ /
  &NAMFA
    NVGRIB=2,
    NBITCS=-1,
@@ -310,6 +312,8 @@
    NFPXFLD=200,
  /
  &NAMFPMOVE
+ /
+ &NAMFPOBJ
  /
  &NAMFPPHY
  /
@@ -469,6 +473,8 @@
  &NAMMTS
  /
  &NAMMWAVE
+ /
+ &NAMNORGWD
  /
  &NAMNPROF
  /
