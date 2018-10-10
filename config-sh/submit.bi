@@ -130,7 +130,7 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 # Jobs deviating from default has to be defined as well
 #
 
-@backg_list = ('FirstGuess','Listen','Prepare_cycle','Boundary_strategy','ExtractBD',
+@backg_list = ('FirstGuess','Prepare_cycle','Boundary_strategy','ExtractBD',
 	      'Fetch_assim_data','Archive_odb','Archive_mars','CollectLogs','Tar_vfld',
 	      'Field_monitor','SaniDisk','LogProgress','Wrapup') ;
 
@@ -176,8 +176,6 @@ for my $task ( 'Forecast', 'Dfi' ) {
   }
 }
 
-$job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
-$job_list{'Listen'}{'ZMPPGL'}   = 'export MPPGL="mpprun -np 1"';
 
 $job_list{'Build_rootpack'}{'WALLTIME'}        = $submit_type.'  -t 5:00:00';
 $job_list{'Build_rootpack'}{'NODES'}           = $submit_type.'  -N 1';
@@ -208,7 +206,6 @@ $job_list{'Makeup'}{'ZNPROC'}            = 'export NPROC='.$maxtasks;
 # Change timing
 $job_list{'Listen4Postpp'}{'WALLTIME'}   = $submit_type.'  -t 3:30:00';
 $job_list{'Listen2file'}{'WALLTIME'}     = $submit_type.'  -t 3:30:00';
-$job_list{'Listen'}{'WALLTIME'}          = $submit_type.'  -t 3:30:00';
 $job_list{'Forecast'}{'WALLTIME'}        = $submit_type.'  -t 3:30:00';
 $job_list{'Climate'}{'WALLTIME'}         = $submit_type.'  -t 2:00:00';
 $job_list{'Makeup'}{'WALLTIME'}          = $submit_type.'  -t 5:00:00';
@@ -226,6 +223,7 @@ $job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=2';
 $job_list{'Listen2file'}{'ZMPPEXEC'}          = 'export MPPEXEC="mpprun -np 1"';
 $job_list{'Listen2file'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=10';
 $job_list{'Listen2file'}{'NTPC'}              = $submit_type.' --ntasks-per-core=2';
+$job_list{'Listen2file'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
 
 
 # Set NPOOLS correctly

@@ -180,3 +180,7 @@ export generatingProcess=41
 # SQLITE3
 BUILD_SQLITE3=yes
 unset BINSQLITE3 SQLITE3_LIB SQLITE3_INC
+
+# Clean environment
+unset RADARDIR MAKEGRIB_VERSION
+export AGELIMIT=10
