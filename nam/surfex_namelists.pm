@@ -24,7 +24,7 @@ NAM_IO_OFFLINE=>{
       CSURF_FILETYPE       => '"FA    ",',
       CTIMESERIES_FILETYPE => '"LFI",',
    },
-);   
+);
 
 ###########################################################
 # PGD                                                     #
