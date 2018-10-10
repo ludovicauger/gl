@@ -81,10 +81,10 @@ INTEGER(KIND=JPIM) :: I2D,I3D,JGFL,JK
 #include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUSPECG2',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIMV=>YDGEOMETRY%YRDIMV, &
+ASSOCIATE(YDDIMV=>YDGEOMETRY%YRDIMV, YDMP=>YDGEOMETRY%YRMP, &
   & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDVAB=>YDGEOMETRY%YRVAB, YDDIMF=>YDML_GCONF%YRDIMF)
 ASSOCIATE(NFTHER=>YDDIMF%NFTHER, NGRBSP3=>YDDIMF%NGRBSP3,NGRBSP2=>YDDIMF%NGRBSP2,&
- & NFLEVL=>YDDIMV%NFLEVL)
+ & NFLEVL=>YDDIMV%NFLEVL, NPSP=>YDMP%NPSP)
 !     ------------------------------------------------------------------
 
 CALL GSTATS(18,0)
@@ -126,16 +126,17 @@ IGRIB2D(I2D) = NGRBLNSP
 I2D = I2D+1
 IGRIB2D(I2D) = NGRBZ
 
-DO JGFL=1,I2D
-  IF( IGRIB2D(JGFL) == NGRBLNSP ) THEN
-    PSPA2(:,JGFL) = ZLNSP(:)
-  ENDIF
+IF (NPSP == 1) THEN
+  DO JGFL=1,I2D
+    IF( IGRIB2D(JGFL) == NGRBLNSP ) THEN
+      PSPA2(:,JGFL) = ZLNSP(:)
+    ENDIF
     
-  IF( IGRIB2D(JGFL) == NGRBZ ) THEN
-    PSPA2(:,JGFL) = ZOROG(:)
-  ENDIF
-ENDDO
-
+    IF( IGRIB2D(JGFL) == NGRBZ ) THEN
+      PSPA2(:,JGFL) = ZOROG(:)
+    ENDIF
+  ENDDO
+ENDIF
 !==================================================================
 ! initialize 3D spectral fields from values computed above
 !==================================================================
