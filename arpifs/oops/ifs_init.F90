@@ -126,8 +126,6 @@ NSTEP      = 0
 ! YOMOBS
 LVDFTRAJ = .FALSE.
 
-CALL SUACV(NULOUT)
-
 ! Initialize MASS VF Option
 WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
 CALL SUJFH
