@@ -16,12 +16,6 @@ if ( $ENV{MAKEUP} eq 'yes' )
   if ( $ENV{HOST1} )
          task Make_gl_grib_api_simple
   endif
-         task Make_conrad
-           complete [ $ENV{RADAR_OBS} eq '0' ]
-          trigger ( ../Makeup == complete )
-         task Make_cloudinfo
-           complete [ $ENV{USE_MSG} eq 'no' ]
-           trigger ( ../Makeup == complete )
       endfamily # Utilities
 else
       family Rootpack_family
@@ -41,8 +35,6 @@ else
          trigger ( Build_master == complete )
 
       family Utilities
-         task Make_conrad
-           complete [ $ENV{RADAR_OBS} eq '0' ]
          task Make_obsmon
            trigger ( ../Build_master == complete )
          task Make_monitor

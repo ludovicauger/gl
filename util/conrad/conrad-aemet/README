@@ -1,3 +1,0 @@
-Quick HOW-TO:
-./autogen.sh
-./configure --prefix=$HOME/usr/local   --with-conrad-lib=$HOME/usr/local/lib   --with-bufr-path=$HOME/usr/local/lib   --with-bufr-name=bufrR64 --with-opera-path=../operabufr
