@@ -2320,7 +2320,6 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
   IF (lhook) CALL Dr_Hook('QSCAT',0,zhook_handle)
 
-! iprod      = 85   ! producer LFPW !CP old hard-coded value, now (39t1 onwards) deduced from ksec1(3)
   inbwbodies = tconfig%icheck(1)    ! max nb of wind bodies per obs
   iflag      = 15   ! body quality flag (3 in 1) and (3 in 3)
   iobs0      = kobs
@@ -2332,7 +2331,7 @@ SUBROUTINE Qscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   DO j=0,ksup(6)-1
 
 ! some initializations before to read the subset
-    idxord(:)   = (/(j,j=0,jpmxwbodies-1)/) !by default, idxord(j)=j
+    idxord(:)   = (/(jc,jc=0,jpmxwbodies-1)/) !by default, idxord(jc)=jc
 
 ! - lat/lon checking
     vlat = values(j*kel+tconfig%iindice(005002))
@@ -2504,7 +2503,7 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   DO j=0,ksup(6)-1
 
 ! some initializations before to read the subset
-    idxord(:)   = (/(j,j=0,jpmxwbodies-1)/) !by default, idxord(j)=j
+    idxord(:)   = (/(jc,jc=0,jpmxwbodies-1)/) !by default, idxord(jc)=jc
 
 ! - lat/lon checking
     vlat = values(j*kel+tconfig%iindice(005002))
@@ -3321,7 +3320,7 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 ! some initializations before to read the subset
     nbwsol      = 0 ! min value of wind solutions by default, updated by NScaWSolMax_DcdAscat versus bufr
     inbwbodies  = 0 ! idem, init nb of wind bodies in bufr (couple of (dd,ff))
-    idxord(:)   = (/(j,j=0,jpmxwbodies-1)/) !by default, idxord(j)=j
+    idxord(:)   = (/(jc,jc=0,jpmxwbodies-1)/) !by default, idxord(jc)=jc
 
 ! lat/lon checking
     vlat = values(j*kel+tconfig%iindice(005001))
@@ -3378,7 +3377,8 @@ SUBROUTINE Ascat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       llreorder  = LSCAT_REORDER(NSCAT3SQ) !tune the call to SortScatIdx
     ENDIF
     IF (iprod == 254) llmkcmarpl = .TRUE.   !producer Eumetsat (wind inversion to do in screening)
-    IF (llmkcmarpl .AND. iprod == 99) iprod = -iprod !OSI-SAF L2B wind product ignored, replaced by wind product in screening
+    IF (llmkcmarpl .AND. iprod == 99) iprod = 255 !set to missing value (according to WMO306_vI2_CommonTable_en.pdf)
+      !iprod/=99 => OSI-SAF L2B wind product will be ignored, replaced by wind product in screening
     zent(kobs,NCIOCH) = iprodsec*1000000+iprod*1000+icodmes  !ASCAT on Metop
     idate = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIDAT) = idate
