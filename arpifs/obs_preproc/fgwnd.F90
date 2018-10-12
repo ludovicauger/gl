@@ -550,10 +550,10 @@ IF(IOBTYP == NSCATT) THEN
 !              4.9.1   REJECT WINDS IF OBS/FG EXCEEDS ZSCAWL DEFINED IN SELECT CASE
 
   IF(ANY(ICDTYP == (/NSCAT1,NSCAT2,NSCAT3,NSCAT6,NSCAT7,NSCAT8/))) THEN
-  ! actually only NSCAT5 (QuikScat is not concerned)
+  ! actually only NSCAT5 (QuikScat) is not concerned
     ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
     ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
-    ISATID = ROBHDR(KCURRPO,MDB_REPORTYPE_AT_HDR)
+    ISATID = ROBHDR(KCURRPO,MDB_SATID_AT_SAT)
     SELECT CASE(ISATID)
       CASE(JPAMETOPB:JPAMETOPC) !3:5 including metopA
         ZSCAWL = RSCAWLI 
@@ -581,8 +581,6 @@ IF(IOBTYP == NSCATT) THEN
     ENDIF
   ENDIF
 !*  
-
-!CP rk: QSCAT was never limited in speed range?
  
 ENDIF
 !*
