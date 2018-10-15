@@ -158,6 +158,8 @@
  /
  &NAMENKF
  /
+ &NAMENSCOV
+ /
  &NAMFA
    NBITCS=-1,
    NSTRON=-1,
@@ -192,6 +194,8 @@
  &NAMFPIOS
  /
  &NAMFPMOVE
+ /
+ &NAMFPOBJ
  /
  &NAMFPPHY
  /
@@ -251,6 +255,8 @@
  &NAMMTS
  /
  &NAMMWAVE
+ /
+ &NAMNORGWD
  /
  &NAMNPROF
  /

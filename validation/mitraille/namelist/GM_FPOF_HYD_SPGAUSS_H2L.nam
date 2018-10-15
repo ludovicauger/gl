@@ -129,6 +129,8 @@
  /
  &NAMENKF
  /
+ &NAMENSCOV
+ /
  &NAMFA
    NBITCS=30,
    NBITPG=30,
@@ -286,6 +288,8 @@
  /
  &NAMFPMOVE
  /
+ &NAMFPOBJ
+ /
  &NAMFPPHY
  /
  &NAMFPSC2
@@ -384,6 +388,8 @@
  &NAMMTS
  /
  &NAMMWAVE
+ /
+ &NAMNORGWD
  /
  &NAMNPROF
  /

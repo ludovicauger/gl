@@ -47,8 +47,8 @@ ECP="ln -s"   # 'ln -s' is allowed for this command
 
 # io_serv tools
 # LFITOOLS
-EXEC_IFSAUX_LFITOOLS=${GCOHOME}/tampon/bin/xrd/xr45/xr45t1_lfitools-main.01.IMPI512IFC1601.2y.exe
-#EXEC_IFSAUX_LFITOOLS=$IO_SERV_TOOLS_DIR/xr45t1_lfitools-main.01.IMPI512IFC1601.2y.exe
+EXEC_IFSAUX_LFITOOLS=${GCOHOME}/tampon/bin/xrd/xr46/xr46_lfitools-main.01.IMPI512IFC1601.2y.exe
+#EXEC_IFSAUX_LFITOOLS=$IO_SERV_TOOLS_DIR/xr46_lfitools-main.01.IMPI512IFC1601.2y.exe
 # the following two need to export var LFITOOLS (done below)
 # IO POLL, recombining fields after io_serv
 IOPOLL="$IO_SERV_TOOLS_DIR/io_poll"
