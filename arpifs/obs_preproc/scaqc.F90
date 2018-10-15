@@ -274,7 +274,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
   ENDIF
 
 
-!*          1.2   QuikScat/Oceansat-2-3/HY-2B/RapidSCAT/ScatSat-1 section
+!*          1.2   QuikScat/Oceansat-2-3/HY-2A-B/RapidSCAT/ScatSat-1 section
   IF(LLQSCAT.OR.LLOSCAT.OR.LLHSCAT.OR.LLRSCAT.OR.LLSSCAT) THEN
 
 !*          1.2.1 Blacklist Scat data at the swath edges

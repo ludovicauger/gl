@@ -107,7 +107,7 @@ SUBROUTINE DEFRUN(YDSTA,YDDIMV,YDJOT)
 !     02-16 F Suzat : Add MWHS2
 !     04-16 H. Lawrence: Introduce a more relaxed FG check for MWHS-2 channels 2 - 7 
 !     09-16 B. Ingleby: Relax radiosonde multilevel check (9 to 25) 
-!     04-18 G. De Chiara  Updates for RFSCAT and WindRAD scatterometer data; HY-2A changed to HY-2B
+!     04-18 G. De Chiara  Updates for RFSCAT and WindRAD scatterometer data; HY-2B with HY-2A; 10-18 CP update
 !     07-18 T. Montmerle : Call Sualcosjo to allocate YDJOT for Canari
 !     09-18 V Guidard: Introduce MF IR interchannel obs error correlations + Add ABI
 !     24-09-18 F. Duruisseau: add T,Q,RH init for SATEM (BAYRAD)
@@ -1848,7 +1848,7 @@ LTARGDROP = .FALSE.     ! RELAX FG-CHECK FOR TARGETED DROPSONDES
 NSCAWSOLMAX(:) = 4_JPIM ! default value, from double-well cost function legacy
 LQSCATAZI = .TRUE.      ! perform QC on azimuth diversity for QuikSCAT
 LOSCATAZI = .TRUE.      ! perform QC on azimuth diversity for OCEANSAT-2/3
-LHSCATAZI = .TRUE.      ! perform QC on azimuth diversity for HY-2B scat
+LHSCATAZI = .TRUE.      ! perform QC on azimuth diversity for HY-2A/B scat
 LRSCATAZI = .TRUE.      ! perform QC on azimuth diversity for RapidSCAT
 LSSCATAZI = .TRUE.      ! perform QC on azimuth diversity for ScatSAT-1
 LFSCATAZI = .TRUE.      ! perform QC on azimuth diversity for RFSCAT
@@ -1993,7 +1993,7 @@ ROERR_OSCAT(1:36) = 1.5_JPRB*&
 &0.92_JPRB, 0.91_JPRB, 0.92_JPRB, 0.93_JPRB, 0.99_JPRB,&
 &  1.01_JPRB, 1.09_JPRB                                  /)
 
-!*          1.11.8 Preset HY-2B scat (HSCAT) obs error,
+!*          1.11.8 Preset HY-2A/B scat (HSCAT) obs error,
 !                  Will be reset later to 2.0_JPRB in case LHSCATAZI=.T.
 
 IF(JPHCELL /= 38 ) THEN
@@ -2325,7 +2325,7 @@ IF (LPERTURB) THEN
   ROERR_RAD1C(INST_ID_MHS,1:2) = 2.0_JPRB
 ENDIF
 
-!*          2.5   Reset obs errors for QuikSCAT, OCEANSAT-2/3, HY-2B, RapidSCAT, ScatSat-1
+!*          2.5   Reset obs errors for QuikSCAT, OCEANSAT-2/3, HY-2A/B, RapidSCAT, ScatSat-1
 !CP: reset used only if LMKCMARPL(,) is true (under SCAT_OB routine)
 
 IF (LQSCATAZI) ROERR_QSCAT(:)=4.0_JPRB

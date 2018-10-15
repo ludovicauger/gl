@@ -47,7 +47,7 @@ SAVE
 !            base 43t2, updates for ScatSat-1 Scat sensor
 !        GIOVANNA DE CHIARA           04/2018
 !            base 45r1, LFSCAT_OUTERSWATH_REJ and LWSCAT_OUTERSWATH_REJ added for CFOSAT and WindRAD
-!                       HY-2A changed to HY-2B   
+!                       HY-2B with HY-2A !CP update 10/18   
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -89,7 +89,7 @@ SAVE
 !     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
 !     LQSCATAZI   - if T, perform QC on azimuth diversity for QuikSCAT
 !     LOSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2/3
-!     LHSCATAZI   - if T, perform QC on azimuth diversity for HY-2B Scatterometer
+!     LHSCATAZI   - if T, perform QC on azimuth diversity for HY-2A/B Scatterometer
 !     LRSCATAZI   - if T, perform QC on azimuth diversity for RapidSCAT
 !     LSSCATAZI   - if T, perform QC on azimuth diversity for ScatSAT
 !     LFSCATAZI   - if T, perform QC on azimuth diversity for RFSCAT
