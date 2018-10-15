@@ -865,12 +865,12 @@ DO JLEV=KTDIAN,KLEV-1
     ZDT    = PT    (JLON,JLEV)-PT    (JLON,JLEV+1)
 
     IF (LDISTUR) THEN
-!   Ancien calcul avec bug ?
+!   Ancien calcul
       ZDQLST = ZQCF1*ZLSCPEF1/ZTF1-ZQCF2*ZLSCPEF2/ZTF2
       ZDSTA  = ZDT+ZDPHI*RKAPPA/ZRH
       ZDTL   = ZDSTA*(1.0_JPRB-ZLSCPEH*ZQLH/ZTH)-ZTH*ZDQLST
     ELSE
-!   En fait il faut ? 
+!    
       ZDTL   = (ZTHETALF(JLON,JLEV)-ZTHETALF(JLON,JLEV+1))*ZTH /&
             & (ZTHETALF(JLON,JLEV)+ZTHETALF(JLON,JLEV+1)) * 2._JPRB
     ENDIF

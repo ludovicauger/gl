@@ -37,7 +37,7 @@ SUBROUTINE ACTKE ( YDLDDH,YDMDDH,YDML_PHY_MF,KIDIA, KFDIA, KLON, KTDIAT, KTDIAN,
 !      2014-10-14 E. Bazile : EDR : Output similar to TKE dissipation (>0)
 !      2015-03-11 J.M Piriou: fix bug in case of LFLEXDIA=T: introduce ZDIAG array.
 !      2016-10-04 P. Marguinaud: Port to single precision
-!      2018-09-19 R. Roehrig: Add convection index LLCONV, PKQROV/PKQLROV and LNSMLIS (from JF Guérémy)
+!      2018-09-19 R. Roehrig: Add convection index LLCONV and PKQROV/PKQLROV (from JF Guérémy)
 !-----------------------------------------------------------------------
 
 
@@ -236,7 +236,6 @@ IF (LHOOK) CALL DR_HOOK('ACTKE',0,ZHOOK_HANDLE)
 ASSOCIATE(RPRTH=>YDML_PHY_MF%YRPHY0%RPRTH, NLEND=>YDML_PHY_MF%YRPHY%NLEND, ECTMIN=>YDML_PHY_MF%YRPHY0%ECTMIN, &
  & TSPHY=>YDML_PHY_MF%YRPHY2%TSPHY, &
  & LECTFL=>YDML_PHY_MF%YRPHY%LECTFL, &
- & LNSMLIS=>YDML_PHY_MF%YRPHY%LNSMLIS, &
  & LFLEXDIA=>YDLDDH%LFLEXDIA,LDDH_OMP=>YDLDDH%LDDH_OMP)
 !-----------------------------------------------------------------------
 ZEPSQ   = 1.E-10_JPRB 
@@ -343,22 +342,6 @@ CALL ACTURB   ( YDML_PHY_MF%YRPHY,YDML_PHY_MF%YRPHY0, KIDIA, KFDIA, KLON, KTDIAT
 
 PNEBS0(:,:)=PNEBS(:,:)
 PQCS0(:,:)=PQCS(:,:)
-
-IF (LNSMLIS) THEN
-   DO JLEV=KTDIAT+1,KLEV-1
-   DO JLON=KIDIA,KFDIA
-   IF (PNEBS(JLON,JLEV)<MIN(PNEBS(JLON,JLEV-1),PNEBS(JLON,JLEV+1))) THEN
-      IF (PNEBS(JLON,JLEV-1)<PNEBS(JLON,JLEV+1)) THEN
-         PQCS0 (JLON,JLEV) = PQCS (JLON,JLEV-1)
-         PNEBS0(JLON,JLEV) = PNEBS(JLON,JLEV-1)
-      ELSE
-         PQCS0 (JLON,JLEV) = PQCS (JLON,JLEV+1)
-         PNEBS0(JLON,JLEV) = PNEBS(JLON,JLEV+1)
-      ENDIF
-   ENDIF
-   ENDDO
-   ENDDO
-ENDIF
 
 PXTROV(:,:)=1.0_JPRB
 PXUROV(:,:)=1.0_JPRB
