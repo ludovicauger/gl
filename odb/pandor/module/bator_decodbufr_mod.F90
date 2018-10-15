@@ -11110,7 +11110,7 @@ SUBROUTINE POST_BAY(t_select,kprevobs,kprevw,kobs,kw)
   !
   NWOLD = kw - kprevw ! nb wagons
   
-  NsatBay = COUNT(t_select(:)%BAYRAD==.TRUE.) ! nb de sats
+  NsatBay = COUNT(t_select(:)%BAYRAD .EQV. .TRUE.) ! nb de sats
   
   !WRITE(batout,*) 'NsatBay ', NsatBay
   
