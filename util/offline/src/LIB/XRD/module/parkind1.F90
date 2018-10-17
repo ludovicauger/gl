@@ -1,0 +1,1 @@
+../../../../../../src/ifsaux/module/parkind1.F90
