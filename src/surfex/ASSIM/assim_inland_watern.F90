@@ -4,7 +4,7 @@
 !SFX_LIC for details. version 1.
 !     ###############################################################################
 SUBROUTINE ASSIM_INLAND_WATER_n (IM, W, U, HPROGRAM, KI, PTS_IN, PITM, HTEST, &
-                                 OLKEEPEXTZONE, OD_MASKEXT, PLON_IN, PLAT_IN)
+                                 OLKEEPEXTZONE, OD_MASKEXT, PLON_IN, PLAT_IN  )
 
 !     ###############################################################################
 !
@@ -28,6 +28,7 @@ SUBROUTINE ASSIM_INLAND_WATER_n (IM, W, U, HPROGRAM, KI, PTS_IN, PITM, HTEST, &
 !!    -------------
 !!      Original    04/2012
 !!      Trygve Aspelien, Separating IO  06/2013
+!!      HIRLAM (P. Samuelsson), include dependence on PATCH, 04/2018
 !!--------------------------------------------------------------------
 !
 !
@@ -111,13 +112,23 @@ IF (.NOT.LWATERTG2 ) THEN
   ENDDO
   !
 ELSE
+  ! We do not allow this option if you have more than two patches
+  IF (IM%O%NPATCH > 2) CALL ABOR1_SFX('ASSIM_INLAND_WATER_n: LWATERTG2 AND NPATCH > 2 IS NOT VALID!')
   ! Set TG2 from global array
   DO JI=1,KI
     IF ( PITM(JI)>0.5 ) THEN
       !*     ZLST updated from LAND values of TG2 from patch 1
       DO JJ=1,IM%NP%AL(1)%NSIZE_P
         IF ( U%NR_WATER(JI)==U%NR_NATURE(JJ) ) THEN
-          ZLST(JI) = IM%NPE%AL(1)%XTG(JJ,2)
+          ! Set ZLST to patch 1 for TG2 if defined, otherwise from patch 2
+          IF (IM%NPE%AL(1)%XTG(JJ,2) /=XUNDEF) THEN
+            ZLST(JI) = IM%NPE%AL(1)%XTG(JJ,2)
+          ELSEIF ( IM%O%NPATCH == 2 .AND. (IM%NPE%AL(2)%XTG(JJ,2) /=XUNDEF)) THEN
+            ZLST(JI)=IM%NPE%AL(2)%XTG(JJ,2)
+          ELSE
+            WRITE(*,*) 'ERROR IN INLAND_WATER XTG: ',IM%NPE%AL(1)%XTG(JJ,2),IM%NPE%AL(2)%XTG(JJ,2)
+            CALL ABOR1_SFX('ASSIM_INLAND_WATER_n: THIS SHOULD NEVER HAPPEN:-(')
+          ENDIF
           EXIT
         ENDIF
       ENDDO
