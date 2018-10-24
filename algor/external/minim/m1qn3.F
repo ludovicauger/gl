@@ -1,5 +1,5 @@
-      SUBROUTINE M1QN3 (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,CTONB, &
-     &                  CTCAB,N,X,F,G,DXMIN,DF1,                        &
+      SUBROUTINE M1QN3 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SIMUL,      &
+     &                  PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,           &
      &                  EPSG,IMPRES,IO,MODE,NITER,NSIM,IZ,M,MMEMO,      &
      &                  RZDIAG,YBAR,SBAR,YDJOT,                         &
      &                  YDVARBC,YDTCV5,YDGOM,                           &
@@ -78,6 +78,7 @@
       USE FIELDS_MOD , ONLY : FIELDS
       USE MTRAJ_MOD  , ONLY : MTRAJ
       USE VARBC_CLASS,ONLY: CLASS_VARBC
+      USE TYPE_MODEL         , ONLY : MODEL
       USE TOVSCV_MOD         , ONLY : TOVSCV
       USE TOVSCV_BGC_MOD     , ONLY : TOVSCV_BGC
       USE JO_TABLE_MOD       , ONLY : JO_TABLE
@@ -106,6 +107,7 @@
       TYPE(GEOMETRY),   INTENT(INOUT) :: YDGEOMETRY
       TYPE(FIELDS),     INTENT(INOUT) :: YDFIELDS
       TYPE(MTRAJ),      INTENT(INOUT) :: YDMTRAJ
+      TYPE(MODEL)      ,INTENT(INOUT) :: YDMODEL
       TYPE(JO_TABLE)   ,INTENT(INOUT) :: YDJOT
       TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
       TYPE(CLASS_SUPERGOM),INTENT(INOUT) :: YDGOM, YDGOM5
@@ -132,6 +134,10 @@
 !---- impressions initiales et controle des arguments
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+      #include "m1qn3a.intfb.h"
+
+
       IF (LHOOK) CALL DR_HOOK('M1QN3',0,ZHOOK_HANDLE)
       IF (IMPRES.GE.1)                                                  &
      &    WRITE (IO,900) N,M,DXMIN,DF1,EPSG,NITER,NSIM,IMPRES
@@ -265,8 +271,8 @@
 !
 !---- call the optimization code
 !
-      CALL M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,CTONB,      &
-     &             CTCAB,N,X,F,G,DXMIN,DF1,EPSG,                        &
+      CALL M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SIMUL,PROSCA,    &
+     &             CTONB,CTCAB,N,X,F,G,DXMIN,DF1,EPSG,                  &
      &             IMPRES,IO,MODE,NITER,NSIM,INMEMO,IZ(3),IZ(4),IZ(5),  &
      &             RZD,RZGG,RZDIAG,RZAUX,ALPHA,                         &
      &             YBAR,SBAR,YDJOT,YDVARBC,YDTCV5,YDGOM,YDTCV,YDTCV_BGC,&

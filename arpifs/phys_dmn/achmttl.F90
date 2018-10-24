@@ -462,14 +462,14 @@ DO JLON=KIDIA,KFDIA
 ! ZDELT     : UN POUR CALCULS DE SATURATION SUR GLACE, ZERO SINON.
 !            : ONE FOR SATURATION CALCULATION FOR ICE, ZERO OTHERWISE.
 
-! Avoid negative snow layer from the interpolated traj 
-  ZSNS5 = MAX(0.0_JPRB,PSNS5(JLON))
 ! Avoid percentage values outside [0,1] from the interpolated traj 
   ZLSM = MAX(0.0_JPRB,MIN(1.0_JPRB,PLSM(JLON)))
-  ZNEIJV5 = MAX(0.0_JPRB,MIN(1.0_JPRB,PNEIJV5(JLON)))
 
   IF (LNEIGE) THEN
+    ! Avoid negative snow layer from the interpolated traj
+    ZSNS5 = MAX(0.0_JPRB,PSNS5(JLON))
     IF (LSNV) THEN
+      ZNEIJV5 = MAX(0.0_JPRB,MIN(1.0_JPRB,PNEIJV5(JLON)))
       PNEIJ(JLON)=ZLSM *&
        & ( (1.0_JPRB-PVEG0(JLON))*PNEIJG(JLON)+PVEG0(JLON)*PNEIJV(JLON) )  
       PNEIJ5(JLON)=ZLSM *&

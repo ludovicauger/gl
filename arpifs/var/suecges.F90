@@ -64,8 +64,9 @@ SUBROUTINE SUECGES(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YD_BG,YD_JB_STRUCT)
 !      M. Fisher     June 2015 removed broken code for LSPRT=.TRUE.
 !      M. Fisher     June 2015 pass background by argument
 !      O. Marsden    Aug  2016 removed use of SPA3
+!      T. Montmerle  Oct 2018 Manage broken LELAM stuffs
 !     ------------------------------------------------------------------
-! FLO try to repair arpege minim
+
 USE TYPE_MODEL         , ONLY : MODEL
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE FIELDS_MOD         , ONLY : FIELDS,FIELDS_CREATE,FIELDS_DELETE
@@ -87,6 +88,7 @@ USE YOMACV             , ONLY : LJB_ACV
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
 USE VARBC_CLASS        , ONLY : CLASS_VARBC
 USE VARIABLES_MOD      , ONLY : VARIABLES, VARIABLES_CREATE, VARIABLES_DELETE
+USE TRAJ_MAIN_MOD
 
 !     ------------------------------------------------------------------
 
@@ -119,7 +121,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspec.intfb.h"
 #include "suinif.intfb.h"
 #include "transinvh.intfb.h"
-!#include "especrt.intfb.h"
+#include "etransinvh.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECGES',0,ZHOOK_HANDLE)
@@ -172,130 +174,75 @@ ENDIF
 
 CALL DEALLOCATE_SPEC(ZSPEC)
 
-IF (NCONF==131 .AND. LTRAJHR  ) THEN
+IF (NCONF==131) THEN
 
-  ! ky: this piece of code acts on both upper air and surface fields.
-  !     => called when LTRAJHR=T
-  LPRTTRAJ=.TRUE.
-  ISTEP    = 0
-  LLASTRAJ = .FALSE.
+  IF (LSPRT.AND..NOT.LECMWF) CALL ABOR1(' SUECGES: LSPRT IS DEAD FOR MINIM, FORGET IT!')
 
-  ! Read Background
-  ! For MF applications, this call must read the same "background" file
-  !  as a call to suspec(kfile=2).
-  CALL READ_BACKGROUND(YDGEOMETRY,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YDML_LBC,YD_BG,YDFIELDS,YDMTRAJ, &
+  IF (LTRAJHR) THEN
+    ! ky: this piece of code acts on both upper air and surface fields.
+    !     => called when LTRAJHR=T
+    LPRTTRAJ=.TRUE.
+    ISTEP    = 0
+    LLASTRAJ = .FALSE.
+
+    ! Read Background
+    ! For MF applications, this call must read the same "background" file
+    !  as a call to suspec(kfile=2).
+    CALL READ_BACKGROUND(YDGEOMETRY,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YDML_LBC,YD_BG,YDFIELDS,YDMTRAJ, &
  &                     ISTEP,LLASTRAJ,LREADGPTRAJ)
 
-  ! Read trajectory step 0 (needed for linearization in change of variable)
-  ! For MF applications, this call must read the "initial" file defined
-  ! by (CFNGSH,NINMSH) (cf. call suspec(kfile=1)),
-  ! so values of (CFNTRAJHR,NULTRAJHR) are provisionally
-  ! modified, then restored after the call of READ_TRAJECTORY.
-  IF (LARPEGEF_TRAJHR) THEN
-    CL_FNTRAJHR=CFNTRAJHR
-    IULTRAJHR=NULTRAJHR
-    CFNTRAJHR=CFNGSH
-    NULTRAJHR=NINMSH
-  ENDIF
-  CALL READ_TRAJECTORY(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,ISTEP,LLASTRAJ,LREADGPTRAJ)
-  IF (LARPEGEF_TRAJHR) THEN
-    CFNTRAJHR=CL_FNTRAJHR
-    NULTRAJHR=IULTRAJHR
-  ENDIF
-!FLO WARNING LELAM CODE MAY BE DESTROYED... GOOD LUCK!!
-!  IF (LELAM) THEN
-!    CALL COPY_TRAJECGFL_TO_BACKGROUND(YDGEOMETRY,YD_BG,0) ! 27/02/17 moved
-!  !outside LSPRT for thibaut
-!  ENDIF
-!
-!  IF (LSPRT) THEN
-!    ALLOCATE(ZSP7Q(1,1))
-!    ALLOCATE(ZSP7I(1,1))
-!    ALLOCATE(ZSP7L(1,1))
-!    ALLOCATE(ZGP7Q(1,1,1))
-!    ALLOCATE(ZGP7I(1,1,1))
-!    ALLOCATE(ZGP7L(1,1,1))
-!    DO JFIELD=1,YGFL%NUMFLDS
-!      IF (YCOMP(JFIELD)%LSP) THEN
-!        IPT=2+NFTHER+YCOMP(JFIELD)%MPSP
-!        IF (YCOMP(JFIELD)%IGRBCODE == NGRBQ) THEN
-!          DEALLOCATE(ZSP7Q)
-!          ALLOCATE(ZSP7Q(NFLSUR,NSPEC2))
-!          ZSP7Q(:,:)=ZSPEC%SP3D(:,:,IPT)
-!        ELSEIF (YCOMP(JFIELD)%IGRBCODE == NGRBCLWC) THEN
-!          DEALLOCATE(ZSP7L)
-!          ALLOCATE(ZSP7L(NFLSUR,NSPEC2))
-!          ZSP7L(:,:)=ZSPEC%SP3D(:,:,IPT)
-!        ELSEIF (YCOMP(JFIELD)%IGRBCODE == NGRBCIWC) THEN
-!          DEALLOCATE(ZSP7I)
-!          ALLOCATE(ZSP7I(NFLSUR,NSPEC2))
-!          ZSP7I(:,:)=ZSPEC%SP3D(:,:,IPT)
-!        ENDIF
-!      ENDIF
-!      IF (YCOMP(JFIELD)%LGP) THEN
-!        IPT=YCOMP(JFIELD)%MP
-!        IF (YCOMP(JFIELD)%IGRBCODE == NGRBQ) THEN
-!          DEALLOCATE(ZGP7Q)
-!          ALLOCATE(ZGP7Q(NPROMA,NFLEVG,NGPBLKS))
-!          ZGP7Q(:,:,:)=GFL(:,:,IPT,:)
-!        ELSEIF (YCOMP(JFIELD)%IGRBCODE == NGRBCLWC) THEN
-!          DEALLOCATE(ZGP7L)
-!          ALLOCATE(ZGP7L(NPROMA,NFLEVG,NGPBLKS))
-!          ZGP7L(:,:,:)=GFL(:,:,IPT,:)
-!        ELSEIF (YCOMP(JFIELD)%IGRBCODE == NGRBCIWC) THEN
-!          DEALLOCATE(ZGP7I)
-!          ALLOCATE(ZGP7I(NPROMA,NFLEVG,NGPBLKS))
-!          ZGP7I(:,:,:)=GFL(:,:,IPT,:)
-!        ENDIF
-!      ENDIF
-!    ENDDO
-!    IF (LELAM) THEN
-!        CALL ESPECRT(YDGEOMETRY,YDGFL,YGFL,0,YDSP=YD_BG%SPEC(NUPTRA),YDGFL5=YDGFL5,LDBCKGR=.TRUE.,PSP7Q=ZSP7Q,&
-!         & PSP7I=ZSP7I,PSP7L=ZSP7L,PGP7Q=GFL(:,:,IPT,:),PGP7I=ZGP7I, &
-!         & PGP7L=ZGP7L )
-!    ELSE
-!        !CALL
-!        !SPECRTGES(YDGEOMETRY,YDGFL,YDGFL5,0,ZSP7Q,ZSP7I,ZSP7L,ZGP7Q,ZGP7I,ZGP7L)
-!    ENDIF
-!     DEALLOCATE(ZSP7Q)
-!     DEALLOCATE(ZSP7I)
-!     DEALLOCATE(ZSP7L)
-!     DEALLOCATE(ZGP7Q)
-!     DEALLOCATE(ZGP7I)
-!     DEALLOCATE(ZGP7L)
-!  ENDIF
-
-
-ELSEIF(NCONF==131) THEN ! If Not High Resolution Trajectory
-  CALL VARIABLES_CREATE(YL_VARS, .TRUE.)
-  CALL FIELDS_CREATE(YL_BG,  YDGEOMETRY, YDMODEL, YL_VARS)
-  LLREASUR = YDPHY%LREASUR
-  YDPHY%LREASUR = .FALSE.
-  CALL SUINIF(YL_BG%GEOM,YL_BG%YRGFL,YL_BG%YRSURF,YD_BG%SPEC(NUPTRA),YL_BG%YRCFU,YL_BG%YRXFU,YDMODEL,1)
-  YDPHY%LREASUR = LLREASUR
-  IF (LTRAJGP) THEN
-  !    CALL SUALSPA(YL_BG%GEOM)
-    CLCONF(1:9)='0AAX00000'
-    CALL TRANSINVH(YL_BG%GEOM,YL_BG%YRGFL,YL_BG%YRGMV,YDMODEL%YRML_DIAG,YDMODEL%YRML_GCONF, &
- &                 YDMODEL%YRML_DYN%YRDYN%LRFRIC,YDMODEL%YRML_DYN%YRDYN%RKRF,CLCONF,YD_BG%SPEC(NUPTRA))
-    J1=1
-    DO JKGLO=1,NGPTOT,NPROMA
-      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      IBL=(JKGLO-1)/NPROMA+1
-      DO JFLD=1,YGFL%NDIM5
-        YD_BG%MAIN(IBL)%GFL(1:ICEND,:,JFLD) = YL_BG%YRGFL%GFL(1:ICEND,:,JFLD,IBL)
+    ! Read trajectory step 0 (needed for linearization in change of variable)
+    ! For MF applications, this call must read the "initial" file defined
+    ! by (CFNGSH,NINMSH) (cf. call suspec(kfile=1)),
+    ! so values of (CFNTRAJHR,NULTRAJHR) are provisionally
+    ! modified, then restored after the call of READ_TRAJECTORY.
+    IF (LARPEGEF_TRAJHR) THEN
+      CL_FNTRAJHR=CFNTRAJHR
+      IULTRAJHR=NULTRAJHR
+      CFNTRAJHR=CFNGSH
+      NULTRAJHR=NINMSH
+    ENDIF
+    CALL READ_TRAJECTORY(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,ISTEP,LLASTRAJ,LREADGPTRAJ)
+    IF (LARPEGEF_TRAJHR) THEN
+      CFNTRAJHR=CL_FNTRAJHR
+      NULTRAJHR=IULTRAJHR
+    ENDIF
+    
+  ELSE
+    CALL VARIABLES_CREATE(YL_VARS, .TRUE.)
+    CALL FIELDS_CREATE(YL_BG,  YDGEOMETRY, YDMODEL, YL_VARS)
+    LLREASUR = YDPHY%LREASUR
+    YDPHY%LREASUR = .FALSE.
+    CALL SUINIF(YL_BG%GEOM,YL_BG%YRGFL,YL_BG%YRSURF,YD_BG%SPEC(NUPTRA),YL_BG%YRCFU,YL_BG%YRXFU,YDMODEL,1)
+    YDPHY%LREASUR = LLREASUR
+    IF (LTRAJGP) THEN
+       !    CALL SUALSPA(YL_BG%GEOM)
+      CLCONF(1:9)='0AAX00000'
+      IF(.NOT.LELAM) THEN
+         CALL TRANSINVH(YL_BG%GEOM,YL_BG%YRGFL,YL_BG%YRGMV,YDMODEL%YRML_DIAG,YDMODEL%YRML_GCONF, &
+ &           YDMODEL%YRML_DYN%YRDYN%LRFRIC,YDMODEL%YRML_DYN%YRDYN%RKRF,CLCONF,YD_BG%SPEC(NUPTRA))
+      ELSE
+         CALL ETRANSINVH(YL_BG%GEOM,YDMTRAJ,YDGFL,YDGMV,YDMODEL%YRML_DIAG,YDMODEL%YRML_GCONF,CLCONF, &
+           &  YD_BG%SPEC(NUPTRA))
+      ENDIF
+      J1=1
+      DO JKGLO=1,NGPTOT,NPROMA
+        ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+        IBL=(JKGLO-1)/NPROMA+1
+        DO JFLD=1,YGFL%NDIM5
+          YD_BG%MAIN(IBL)%GFL(1:ICEND,:,JFLD) = YL_BG%YRGFL%GFL(1:ICEND,:,JFLD,IBL)
+        ENDDO
+        DO JFLD=1,YT5%NDIM
+          YD_BG%MAIN(IBL)%GMV(1:ICEND,:,JFLD) = YL_BG%YRGMV%GMV(1:ICEND,:,JFLD,IBL)
+        ENDDO
+        DO JFLD=1,YT5%NDIMS
+          YD_BG%MAIN(IBL)%GMVS(1:ICEND,JFLD)  = YL_BG%YRGMV%GMVS(1:ICEND,JFLD,IBL)
+        ENDDO
       ENDDO
-      DO JFLD=1,YT5%NDIM
-        YD_BG%MAIN(IBL)%GMV(1:ICEND,:,JFLD) = YL_BG%YRGMV%GMV(1:ICEND,:,JFLD,IBL)
-      ENDDO
-      DO JFLD=1,YT5%NDIMS
-        YD_BG%MAIN(IBL)%GMVS(1:ICEND,JFLD)  = YL_BG%YRGMV%GMVS(1:ICEND,JFLD,IBL)
-      ENDDO
-    ENDDO
-  ENDIF
-  CALL VARIABLES_DELETE(YL_VARS)
-  CALL FIELDS_DELETE(YL_BG)
-
+   ENDIF
+   CALL VARIABLES_DELETE(YL_VARS)
+   CALL FIELDS_DELETE(YL_BG)
+   ENDIF
 ENDIF
 
 !*    2.2   Initialise surface fields and calculate pressure on Jb vertical

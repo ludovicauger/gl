@@ -1,5 +1,5 @@
-      SUBROUTINE M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,SIMUL,PROSCA,      &
-     &                   CTONB,CTCAB,N,X,F,G,DXMIN,DF1,                 &
+      SUBROUTINE M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SIMUL,     &
+     &                   PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,          &
      &                   EPSG,IMPRES,IO,MODE,NITER,NSIM,INMEMO,M,JMIN,  &
      &                   JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR,YDJOT,      &
      &                   YDVARBC,YDTCV5,YDGOM,                          &
@@ -16,6 +16,7 @@
       USE FIELDS_MOD , ONLY : FIELDS
       USE MTRAJ_MOD  , ONLY : MTRAJ
       USE VARBC_CLASS,ONLY: CLASS_VARBC
+      USE TYPE_MODEL         , ONLY : MODEL
       USE TOVSCV_MOD         , ONLY : TOVSCV
       USE TOVSCV_BGC_MOD     , ONLY : TOVSCV_BGC
       USE JO_TABLE_MOD       , ONLY : JO_TABLE
@@ -47,6 +48,7 @@
       TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
       TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
       TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
+      TYPE(MODEL)       ,INTENT(INOUT) :: YDMODEL
       TYPE(JO_TABLE)    ,INTENT(INOUT) :: YDJOT
       TYPE(CLASS_VARBC), INTENT(INOUT) :: YDVARBC
       TYPE(CLASS_SUPERGOM),INTENT(INOUT) :: YDGOM, YDGOM5
@@ -82,6 +84,9 @@
 !---- initialisation
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+      #include "mlis0.intfb.h"
+
       IF (LHOOK) CALL DR_HOOK('M1QN3A',0,ZHOOK_HANDLE)
 !
       CALL ALLOCATE_CTLVEC(ZTEMP,X)
@@ -206,7 +211,7 @@
       IF (IMPRES.LT.0) THEN
           IF (MOD(NITER,-IMPRES).EQ.0) THEN
               INDIC=1
-              CALL SIMUL (YDGEOMETRY,YDFIELDS,YDMTRAJ,INDIC,            &
+              CALL SIMUL (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,INDIC,    &
      &                    N,X,F,G,NITER,YDJOT,YDVARBC,YDTCV5,YDGOM,     &
      &                    YDTCV,YDTCV_BGC,YDGOM5,YDODB)
               CYCLE
@@ -234,7 +239,7 @@
       T=1.
       R1=HP0
 !
-      CALL MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,N,SIMUL,PROSCA,           &
+      CALL MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,N,SIMUL,PROSCA,   &
      &            X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1,                       &
      &            IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER,ZTEMP,           &
      &            YDJOT,YDVARBC,YDTCV5,YDGOM,                           &
