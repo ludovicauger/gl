@@ -431,15 +431,14 @@ DO JLON=KIDIA,KFDIA
 
 ! Avoid percentage values outside [0,1] from the interpolated traj 
   ZLSM = MAX(0.0_JPRB,MIN(1.0_JPRB,PLSM(JLON)))
+  ZNEIJV = MAX(0.0_JPRB,MIN(1.0_JPRB,PNEIJV(JLON)))
 
   IF (LNEIGE) THEN
     ! Avoid negative snow layer from the interpolated traj 
+  ! Avoid negative snow layer from the interpolated traj
     ZSNS = MAX(0.001_JPRB,PSNS(JLON))
     IF (LSNV) THEN
-      ! Avoid percentage values outside [0,1] from the interpolated traj 
-      ZNEIJV = MAX(0.0_JPRB,MIN(1.0_JPRB,PNEIJV(JLON)))
-      PNEIJ(JLON)=ZLSM *&
-       & ((1.0_JPRB-PVEG0(JLON))*PNEIJG(JLON) + PVEG0(JLON)*ZNEIJV)  
+      PNEIJ(JLON)=ZLSM*((1.0_JPRB-PVEG0(JLON))*PNEIJG(JLON) + PVEG0(JLON)*ZNEIJV)  
       PVEG(JLON)=(1.0_JPRB-ZNEIJV)*PVEG0(JLON)
       PGZ0(JLON)=SQRT(MAX(0.0_JPRB,(1.0_JPRB-ZNEIJV)*PGZ0F(JLON)**2+&
        & ZNEIJV*(Z0CR**2+PGZ0RLF(JLON)**2)))  
@@ -460,7 +459,6 @@ DO JLON=KIDIA,KFDIA
   ! Avoid negative roughness length
   PGZ0(JLON) = MAX(0.001_JPRB,PGZ0(JLON))
 
-
 !     CAS DE DEUX LONGUEURS DE RUGOSITE (SUR CONTINENT NON TOTALEMENT
 !     COUVERT DE NEIGE).
 !     CASE OF TWO ROUGHNESS LENGTHS (ON PARTIALLY SNOW-FREE LAND ONLY).
@@ -470,12 +468,11 @@ DO JLON=KIDIA,KFDIA
     IF (LNEIGE) THEN
       IF (LSNV) THEN
         IF (LZ0HSREL) THEN
-          PGZ0H(JLON)=SQRT(MAX(0.0_JPRB,(1.0_JPRB-ZNEIJV)*PGZ0HF(JLON)**2 &
-           &+ZNEIJV*Z0CR**2))
+          PGZ0H(JLON)=SQRT((1.0_JPRB-ZNEIJV)*PGZ0HF(JLON)**2 &
+           &+ZNEIJV*Z0CR**2)
         ELSE
-          PGZ0H(JLON)=SQRT(MAX(0.0_JPRB,(1.0_JPRB-ZNEIJV)*PGZ0HF(JLON)**2+&
-           & ZNEIJV   *&
-           & (Z0CR**2+(PGZ0RLF(JLON)*PGZ0HF(JLON)/PGZ0F(JLON))**2)))
+          PGZ0H(JLON)=SQRT((1.0_JPRB-ZNEIJV)*PGZ0HF(JLON)**2 + ZNEIJV &
+           & *(Z0CR**2+(PGZ0RLF(JLON)*PGZ0HF(JLON)/PGZ0F(JLON))**2))
         ENDIF
       ELSE
         IF (LZ0HSREL) THEN
