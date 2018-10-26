@@ -265,7 +265,7 @@ REAL(KIND=JPRB) ::    ZFRACMAX , ZFACMAXEXC , ZFRACTEST , ZFACTESTEXC , &
 LOGICAL ::            LLDONE(KLON,KDRAFT)
 
 
-INTEGER(KIND=JPIM) :: IS, JK, JL, JD, JKM
+INTEGER(KIND=JPIM) :: IS, JK, JL, JD, JKM, ITOP, IBASE
 
 INTEGER(KIND=JPIM) :: IKSTAR(KLON)
 
@@ -280,7 +280,7 @@ REAL(KIND=JPRB) ::    ZTAUEPS(KLON) , ZCLDDEPTH  , &
                     & ZCLDDEPTHDP       , ZDZCLOUD(KLON), &
                     & ZREPUST, ZGHM1
     
-REAL(KIND=JPRB) ::    ZZI(KLON),ZB1(KLON),ZCOUNT(KLON),KTOP,KBASE
+REAL(KIND=JPRB) ::    ZZI(KLON),ZB1(KLON),ZCOUNT(KLON)
 
 !cstep 30082007: introduce two parcel time scales, one for the test parcel (ZTAUEPS_TEST) and one
 !              : for the actual parcels (ZTAUEPS)
@@ -931,10 +931,10 @@ DO JD = 3,KDRAFT  !moist updrafts only
       DO JL=KIDIA,KFDIA
          ZB1(JL)=0.0_JPRB
          ZCOUNT(JL)=0.0_JPRB
-         KTOP=KPTOP(JL,3)
-         KBASE=KPLCL(JL,3)
-         IF(KTOP > 0._JPRB .AND. KBASE > 0._JPRB)THEN
-            DO JK=KTOP,KBASE
+         ITOP=KPTOP(JL,3)
+         IBASE=KPLCL(JL,3)
+         IF(ITOP > 0 .AND. IBASE > 0)THEN
+            DO JK=ITOP,IBASE
                ZB1(JL)=ZB1(JL)+PAM1(JL,JK)
                ZCOUNT(JL)=ZCOUNT(JL)+1._JPRB  
             ENDDO

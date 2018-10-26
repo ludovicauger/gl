@@ -4,12 +4,19 @@ SUBROUTINE get_stagger(gid)
  ! information from the U/V fields
  !
 
- USE glkind,           ONLY : jpim,jprb
- USE grib_api_list,    ONLY : glist
+ USE glkind, ONLY : jpim,jprb,jprd
+ USE grib_api_list
 
  IMPLICIT NONE
 
  INTEGER(KIND=jpim), INTENT(IN) :: gid
+ REAL(KIND=jprb) :: zeps
+
+ IF (jprb == jprd) then
+    zeps = 1.e-6_jprb
+ ELSE
+    zeps = 1.e-4_jprb
+ ENDIF
 
  IF (glist(gid)%geo_u%do_geo .AND. &
      glist(gid)%geo_v%do_geo       ) THEN
@@ -21,13 +28,13 @@ SUBROUTINE get_stagger(gid)
 
  ELSE
 
-   IF ( ABS(glist(gid)%geo%west  - glist(gid)%geo_u%west  ) > 1.e-5_jprb .AND. &
-        ABS(glist(gid)%geo%south - glist(gid)%geo_v%south ) > 1.e-5_jprb ) THEN
+   IF ( ABS(glist(gid)%geo%west  - glist(gid)%geo_u%west  ) > zeps .AND. &
+        ABS(glist(gid)%geo%south - glist(gid)%geo_v%south ) > zeps ) THEN
 
      glist(gid)%geo%arakawa = 'C'
 
-   ELSEIF ( ABS(glist(gid)%geo%west  - glist(gid)%geo_u%west  ) < 1.e-5_jprb .AND.  &
-            ABS(glist(gid)%geo%south - glist(gid)%geo_v%south ) < 1.e-5_jprb ) THEN
+   ELSEIF ( ABS(glist(gid)%geo%west  - glist(gid)%geo_u%west  ) < zeps .AND.  &
+            ABS(glist(gid)%geo%south - glist(gid)%geo_v%south ) < zeps ) THEN
 
      glist(gid)%geo%arakawa = 'A'
  
