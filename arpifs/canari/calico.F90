@@ -1,4 +1,4 @@
-SUBROUTINE CALICO(ROBHDR,ROBODY)
+SUBROUTINE CALICO
 !--------------------------------------------------------------------
 !   CALICO : Initialisation des ecart-types d'erreur d'observation
 !   ------   et des ecart-types d'erreur de representativite
@@ -29,9 +29,10 @@ SUBROUTINE CALICO(ROBHDR,ROBODY)
 !  modifications :
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !--------------------------------------------------------------------
-!   F.Suzat       08-Apr-2018 ROBHDR & ROBODY by argument
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
 USE YOMCT0   , ONLY : LELAM
 USE QAPASS   , ONLY : JPNVS
 USE YOMDIMO  , ONLY : NOBTOT
@@ -50,11 +51,8 @@ USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
  & NCURR    ,NCUSN    ,NCUSST  
 USE VARNO_MODULE, ONLY : VARNO
 USE QACTEX   , ONLY : LVERAL
-USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 
 IMPLICIT NONE
-
-TYPE(IFS_DBASE_VIEW), INTENT(INOUT)     :: ROBHDR,ROBODY
 
 REAL(KIND=JPRB) :: ZOUAVE(JPNVS-1), ZLOGP(JPNVS)
 LOGICAL :: LLSATEM
@@ -71,6 +69,7 @@ DATA  ZSNDENS  /2.22, 2.33, 2.40, 2.78, 3.12, 3.12, &
 
 #include "fcttim.func.h"
 #include "qabitu.func.h"
+#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 !  - 1 - Initialisations
@@ -91,10 +90,10 @@ LLSATEM=.FALSE.
 !         -------------------------------
 
 DO JO = 1 , NOBTOT
-  IOBTYP = ROBHDR%HDR%OBSTYPE(JO)
-  ICDT   = ROBHDR%HDR%CODETYPE(JO)
+  IOBTYP = ROBHDR(JO,MDBOTP)
+  ICDT   = ROBHDR(JO,MDB_CODETYPE_AT_HDR)
 
-  IDAT   = ROBHDR%HDR%DATE(JO)
+  IDAT   = ROBHDR(JO,MDBDAT)
   IM     = NMM(IDAT)
 !--------------------------------------------------------------------
 !  - 3 -  Recherche du sous-type d'observation
@@ -112,7 +111,7 @@ DO JO = 1 , NOBTOT
       IOSTYP = 2
     ENDIF
   ELSEIF ( IOBTYP == NSATOB ) THEN
-    ITPSB = ROBHDR%HDR%INSTRUMENT_TYPE(JO)
+    ITPSB = ROBHDR(JO,MDB_INSTTYPE_AT_HDR)
     IF ( ITPSB == 60 ) THEN
       IOSTYP = 2
     ELSEIF ( ITPSB == 62 ) THEN
@@ -136,7 +135,7 @@ DO JO = 1 , NOBTOT
 !  - 4 -  Pour chaque parametre (wagon) de l'observation
 !         ----------------------------------------------
 
-  INBWAG = ROBODY%REPORT_END_ROW(JO)+1-ROBODY%REPORT_START_ROW(JO)
+  INBWAG = MLNKH2B(JO+1)-MLNKH2B(JO)
 
   DO J1 = 1 , INBWAG
     INIVO  = 0
@@ -144,8 +143,8 @@ DO JO = 1 , NOBTOT
 
 !  - 4.1 -  recherche de l'indice correspondant au parametre traite
 
-    IWAG = ROBODY%REPORT_START_ROW(JO)+(J1-1)
-    INOVAR = ROBODY%BODY%VARNO(IWAG)
+    IWAG = MLNKH2B(JO)+(J1-1)
+    INOVAR = ROBODY(IWAG,MDBVNM)
     IF ( INOVAR == VARNO%Z ) THEN
       IOPARO = 1
     ELSEIF ( INOVAR == VARNO%T .OR.INOVAR == VARNO%T2M      ) THEN
@@ -175,7 +174,7 @@ DO JO = 1 , NOBTOT
 
     IF ( IOBTYP == NAIREP .OR. IOBTYP == NSATOB .OR.&
        & IOBTYP == NTEMP  .OR. IOBTYP == NPILOT      ) THEN  
-      ZPRESS = ROBODY%BODY%VERTCO_REFERENCE_1(IWAG)
+      ZPRESS = ROBODY(IWAG,MDBPPP)
       INIVO  = 0
 
       DO JA = JPNVS-1 , 1 , -1
@@ -187,8 +186,8 @@ DO JO = 1 , NOBTOT
 !  - 4.3 -  saisie de l'ecart-type d'erreur d'observation
 
     IF ( LLSATEM ) THEN
-      Z_PRESB  = ROBODY%BODY%VERTCO_REFERENCE_2(IWAG)
-      Z_PRESH  = ROBODY%BODY%VERTCO_REFERENCE_1(IWAG)
+      Z_PRESB  = ROBODY(IWAG,MDBPRL)
+      Z_PRESH  = ROBODY(IWAG,MDBPPP)
       INDCOU = 0
       ZEPS   = 1.E-5_JPRB
 
@@ -199,7 +198,7 @@ DO JO = 1 , NOBTOT
 
           IF ( ABS(Z_PRESB-REF_STAT(JB,1)) < ZECT .AND.&
              & ABS(Z_PRESH-REF_STAT(JH,1)) < ZEPS       ) THEN  
-            ROBODY%ERRSTAT%OBS_ERROR(IWAG) = ETEOST(INDCOU)
+            ROBODY(IWAG,MDBOER) = ETEOST(INDCOU)
             GOTO 433
           ENDIF
 
@@ -207,38 +206,38 @@ DO JO = 1 , NOBTOT
       ENDDO
 
 ! Pb sur les bornes de la couche
-      ROBODY%ERRSTAT%OBS_ERROR(IWAG) = 9999.99_JPRB
+      ROBODY(IWAG,MDBOER) = 9999.99_JPRB
       WRITE (NULOUT,*) ' SATEM bizarre  P bas ',Z_PRESB,'   P haut ',Z_PRESH
 
       433 CONTINUE
 
-      Z_PRESH  = ROBODY%BODY%VERTCO_REFERENCE_1(IWAG)
+      Z_PRESH  = ROBODY(IWAG,MDBPPP)
       IF ( ABS(Z_PRESH-70000._JPRB)  <  1.E-5_JPRB ) THEN
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG) = ETEOST(7)
+        ROBODY(IWAG,MDBOER) = ETEOST(7)
       ELSEIF ( ABS(Z_PRESH-50000._JPRB)  <  1.E-5_JPRB ) THEN
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG) = ETEOST(6)
+        ROBODY(IWAG,MDBOER) = ETEOST(6)
       ELSEIF ( ABS(Z_PRESH-30000._JPRB)  <  1.E-5_JPRB ) THEN
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG) = ETEOST(5)
+        ROBODY(IWAG,MDBOER) = ETEOST(5)
       ELSEIF ( ABS(Z_PRESH-10000._JPRB)  <  1.E-5_JPRB ) THEN
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG) = ETEOST(4)
+        ROBODY(IWAG,MDBOER) = ETEOST(4)
       ELSEIF ( ABS(Z_PRESH- 5000._JPRB)  <  1.E-5_JPRB ) THEN
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG) = ETEOST(3)
+        ROBODY(IWAG,MDBOER) = ETEOST(3)
       ELSEIF ( ABS(Z_PRESH- 3000._JPRB)  <  1.E-5_JPRB ) THEN
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG) = ETEOST(2)
+        ROBODY(IWAG,MDBOER) = ETEOST(2)
       ELSEIF ( ABS(Z_PRESH- 1000._JPRB)  <  1.E-5_JPRB ) THEN
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG) = ETEOST(1)
+        ROBODY(IWAG,MDBOER) = ETEOST(1)
       ELSE
         WRITE (NULOUT,*) ' SATEM bizarre  P bas ',&
-         & ROBODY%BODY%VERTCO_REFERENCE_2(IWAG),' P haut ', Z_PRESH  
+         & ROBODY(IWAG,MDBPRL),' P haut ', Z_PRESH  
       ENDIF
 
     ELSEIF ( IOBTYP == NAIREP .OR. IOBTYP == NSATOB .OR.&
        & IOBTYP == NTEMP  .OR. IOBTYP == NPILOT      ) THEN  
 
       IF ( INIVO == 0 ) THEN
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG)=ECTERO(IOBTYP,IOSTYP,IOPARO,JPNVS)
+        ROBODY(IWAG,MDBOER)=ECTERO(IOBTYP,IOSTYP,IOPARO,JPNVS)
       ELSE
-        ROBODY%ERRSTAT%OBS_ERROR(IWAG)=ZOUAVE(INIVO) *&
+        ROBODY(IWAG,MDBOER)=ZOUAVE(INIVO) *&
          & ( (ZLOGP(INIVO)-LOG(ZPRESS))&
          & * ECTERO(IOBTYP,IOSTYP,IOPARO,INIVO+1)&
          & + (LOG(ZPRESS)-ZLOGP(INIVO+1))&
@@ -246,7 +245,7 @@ DO JO = 1 , NOBTOT
       ENDIF
 
     ELSE
-      ROBODY%ERRSTAT%OBS_ERROR(IWAG)=ECTERO(IOBTYP,IOSTYP,IOPARO,1)
+      ROBODY(IWAG,MDBOER)=ECTERO(IOBTYP,IOSTYP,IOPARO,1)
     ENDIF
 
 !  - 4.4 -  saisie des ecarts-type d'erreur de representativite
@@ -254,17 +253,17 @@ DO JO = 1 , NOBTOT
 
     440 CONTINUE
 
-    ROBODY%ERRSTAT%REPRES_ERROR(IWAG) = 0.0_JPRB
-    ROBODY%ERRSTAT%PERS_ERROR(IWAG) = 0.0_JPRB
+    ROBODY(IWAG,MDBRER) = 0.0_JPRB
+    ROBODY(IWAG,MDBPER) = 0.0_JPRB
 
 !  - 4.5 -  saisie de l'ecart-type d'erreur d'obs. finale
 
-    ROBODY%ERRSTAT%FINAL_OBS_ERROR(IWAG) = ROBODY%ERRSTAT%OBS_ERROR(IWAG)
+    ROBODY(IWAG,MDBFOE) = ROBODY(IWAG,MDBOER)
 
 !  - 4.6 -  reinitialisation des codes qualite pour CANARI/ALADIN (via LELAM)
 
     IF ( LELAM .AND. .NOT. LVERAL ) THEN
-      IFLG = ROBODY%BODY%DATUM_ANFLAG(IWAG)
+      IFLG = ROBODY(IWAG,MDBFLG)
       IVAL = 0
       IFLG = KBIT1OU0(IFLG,IVAL,NCQFCO)
       IFLG = KBIT1OU0(IFLG,IVAL,NCQFPC)
@@ -287,57 +286,57 @@ DO JO = 1 , NOBTOT
       IFLG = KBIT1OU0(IFLG,IVAL,NCURR)
       IFLG = KBIT1OU0(IFLG,IVAL,NCUSN)
       IFLG = KBIT1OU0(IFLG,IVAL,NCUSST)
-      ROBODY%BODY%DATUM_ANFLAG(IWAG) = IFLG
+      ROBODY(IWAG,MDBFLG) = IFLG
     ENDIF
 
 !  - 4.7 -  modification PPP pour eviter explosion (valeur manquante --> 1.)
 
-    IF ( ROBODY%BODY%VERTCO_REFERENCE_1(IWAG) > 110000._JPRB .OR.&
-       & ROBODY%BODY%VERTCO_REFERENCE_1(IWAG) <= 0.0_JPRB      .OR.&
-       & ROBODY%BODY%VERTCO_REFERENCE_1(IWAG) == RMDI       ) THEN  
-      ROBODY%BODY%VERTCO_REFERENCE_1(IWAG) = 1.0_JPRB
-      IRDFL = ROBODY%BODY%DATUM_RDBFLAG(IWAG)
+    IF ( ROBODY(IWAG,MDBPPP) > 110000._JPRB .OR.&
+       & ROBODY(IWAG,MDBPPP) <= 0.0_JPRB      .OR.&
+       & ROBODY(IWAG,MDBPPP) == RMDI       ) THEN  
+      ROBODY(IWAG,MDBPPP) = 1.0_JPRB
+      IRDFL = ROBODY(IWAG,MDBRDFL)
       IFLG = 1
       IRDFL = KBIT1OU0(IRDFL,IFLG,NDBCVF)
-      ROBODY%BODY%DATUM_RDBFLAG(IWAG) = IRDFL
+      ROBODY(IWAG,MDBRDFL) = IRDFL
     ENDIF
 
 ! id pour PRL pour les donnees de couches
 
     IF ( INOVAR == VARNO%DZ .OR. INOVAR == VARNO%RHLAY .OR. &
        & INOVAR == VARNO%PWC                                 ) THEN  
-      IF ( ROBODY%BODY%VERTCO_REFERENCE_2(IWAG) > 110000._JPRB .OR.&
-         & ROBODY%BODY%VERTCO_REFERENCE_2(IWAG) <= 0.0_JPRB      .OR.&
-         & ROBODY%BODY%VERTCO_REFERENCE_2(IWAG) == RMDI       ) THEN  
-        ROBODY%BODY%VERTCO_REFERENCE_2(IWAG) = 1.0_JPRB
-        IRDFL = ROBODY%BODY%DATUM_RDBFLAG(IWAG)
+      IF ( ROBODY(IWAG,MDBPRL) > 110000._JPRB .OR.&
+         & ROBODY(IWAG,MDBPRL) <= 0.0_JPRB      .OR.&
+         & ROBODY(IWAG,MDBPRL) == RMDI       ) THEN  
+        ROBODY(IWAG,MDBPRL) = 1.0_JPRB
+        IRDFL = ROBODY(IWAG,MDBRDFL)
         IFLG = 1
         IRDFL = KBIT1OU0(IRDFL,IFLG,NDBCVF)
-        ROBODY%BODY%DATUM_RDBFLAG(IWAG) = IRDFL
+        ROBODY(IWAG,MDBRDFL) = IRDFL
       ENDIF
     ENDIF
 
-!  - 4.8 -  initialisation ROBODY%MF_LOG_P_AT_BODY (modifie ulterieurement par HRETR en surface)
+!  - 4.8 -  initialisation MDBRBPIO (modifie ulterieurement par HRETR en surface)
 
     IF ( INOVAR == VARNO%RHLAY ) THEN
-      ROBODY%BODY%MF_LOG_P(IWAG) = &
-       & LOG( (ROBODY%BODY%VERTCO_REFERENCE_1(IWAG)+ROBODY%BODY%VERTCO_REFERENCE_2(IWAG) * 0.5_JPRB ) )  
+      ROBODY(IWAG,MDBRBPIO) = &
+       & LOG( (ROBODY(IWAG,MDBPPP)+ROBODY(IWAG,MDBPRL) * 0.5_JPRB ) )  
     ELSEIF ( INOVAR == VARNO%RAWBT) THEN
-      ROBODY%BODY%MF_LOG_P(IWAG) = RMDI
+      ROBODY(IWAG,MDBRBPIO) = RMDI
     ELSE
-      ROBODY%BODY%MF_LOG_P(IWAG) = LOG(ROBODY%BODY%VERTCO_REFERENCE_1(IWAG))
+      ROBODY(IWAG,MDBRBPIO) = LOG(ROBODY(IWAG,MDBPPP))
     ENDIF
 
 !  - 4.9 -  passage de PRL en Log P pour les SATEM
 
     IF ( INOVAR == VARNO%DZ .OR. INOVAR ==VARNO%PWC ) THEN
-      ROBODY%BODY%VERTCO_REFERENCE_2(IWAG) = LOG(ROBODY%BODY%VERTCO_REFERENCE_2(IWAG))
+      ROBODY(IWAG,MDBPRL) = LOG(ROBODY(IWAG,MDBPRL))
     ENDIF
 
 !  - 4.10 - transformation of snow depth in cm to kg/m2
 
     IF ( INOVAR == VARNO%SFALL ) THEN
-      ROBODY%BODY%OBSVALUE(IWAG) = ROBODY%BODY%OBSVALUE(IWAG) * ZSNDENS(IM)
+      ROBODY(IWAG,MDBVAR) = ROBODY(IWAG,MDBVAR) * ZSNDENS(IM)
     ENDIF
 
 !  - 4.11 - fin de la boucle sur les wagons, puis sur les obs.
@@ -349,5 +348,6 @@ ENDDO
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CALICO',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE CALICO

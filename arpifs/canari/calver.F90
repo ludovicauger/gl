@@ -16,9 +16,9 @@ SUBROUTINE CALVER(ROBHDR,ROBODY,YDGP5,KDLEN,KDBDY,KSET,KMXCOUNT,KPNLV,PRES,KCOUN
 !     A. Geer         26-Mar-2012 : GOM modernisation
 !     A. Geer         12-Oct-2015   Temporarily broken during OOPS obsop refactoring
 !     A. Geer         08-Mar-2016   GOM_GETs commented out - expecting use of gom_plus now.
-!     F. Suzat        05-Mar-2018   reporting 43t2bf + gom_plus
 !-----------------------------------------------------------------------
 
+USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -31,7 +31,7 @@ USE QALORI   , ONLY : QCAOBS   ,QCAOBSET
 USE QACOST   , ONLY : TYPE_QACOST
 USE VARNO_MODULE, ONLY : VARNO
 USE GOM_MOD  , ONLY : GID
-USE GOM_PLUS           , ONLY : TYPE_GOM_PLUS, IH
+USE GOM_PLUS           , ONLY : TYPE_GOM_PLUS
 USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 
 !-----------------------------------------------------------------------
@@ -40,7 +40,6 @@ IMPLICIT NONE
 
 TYPE(TYPE_GOM_PLUS)       ,INTENT(IN)    :: YDGP5
 TYPE(IFS_DBASE_VIEW)     , INTENT(INOUT) :: ROBHDR,ROBODY
-
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
@@ -50,6 +49,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KDLEN,KMXCOUNT)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOUNT(KDLEN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF5(KDLEN,YDGP5%NFLEVG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMXXX 
+
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZPHI(0:YDGP5%NFLEVG,1) , ZHUM(0:YDGP5%NFLEVG,1) , ZSTRET(2)
@@ -58,7 +58,6 @@ INTEGER(KIND=JPIM) :: IPOSM, IBODY, ICMXXX, IGPTSK, IPOS,&
  & INUMB, IPB, JJPB, JOBS, JWAG
 
 TYPE(TYPE_QACOST)  :: YLCOST
-
 
 
 
@@ -92,8 +91,11 @@ IF ( .NOT. LRESCPL ) RETURN
 
 ! AJGDB: Previously accessed via a use statement from the now-vanished YOMOBSET , ONLY : MLNSET
 ! When refactored for OOPS, this should probably just be YDGP5%NDLEN (see hop):
+
 DO JOBS = 1 , KDLEN
+! AJGDB DO JOBS = 1 , MLNSET(KSET)
   IPOSM     = ROBHDR%INDEX%MAPOMM(JOBS)
+  ZRCORI(1)    = YDGP5%CORI(JOBS,1)
   ZRCORI(1) = MAX( ZRCORI(1), ROMEGA )
   ZLAT      = ROBHDR%HDR%LAT(JOBS)
   IPOS      = QCAOBSET(KSET,JOBS)
@@ -128,16 +130,16 @@ DO JOBS = 1 , KDLEN
 !  et des champs de surface
 !  --------------------------------------------------
 
-    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH,  ZHUM(1:NFLEVG,:))
-    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EZ,  ZPHI(1:NFLEVG,:))
-    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EST, ZSST(:))
-    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%ESN, ZSN(:))
-    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%ET2, ZT2(:))
-    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EH2, ZH2(:))
-    !LLGOT = GOM_GET(YDGOM, IPOSM, GID%EV1, ZV1(:))
-
+    ZHUM(1:NFLEVG,1) = YDGP5%EH(JOBS,1:NFLEVG,1)
+    ZPHI(1:NFLEVG,1) = YDGP5%EZ(JOBS,1:NFLEVG,1)
+    ZSST(1) = YDGP5%EST(JOBS,1)
+    ZSN(1) = YDGP5%ESN(JOBS,1)
+    ZT2(1) = YDGP5%ET2(JOBS,1)
+    ZH2(1) = YDGP5%EH2(JOBS,1)
+    ZV1(1) = YDGP5%EV1(JOBS,1)
 
     INUMB = ROBODY%BODY%VARNO(IBODY)
+
 !   on ne veut pas de Q et de pwc pour le moment
 
     IF ( INUMB == VARNO%PWC   .AND. LHOOK) CALL DR_HOOK('CALVER',1,ZHOOK_HANDLE)

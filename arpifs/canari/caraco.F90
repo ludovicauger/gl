@@ -1,4 +1,4 @@
-SUBROUTINE CARACO(ROBHDR,YDGEM)
+SUBROUTINE CARACO(YDGEM)
 !--------------------------------------------------------------------
 !   CARACO : mise a jour donnees sur observations
 !   ------
@@ -7,7 +7,6 @@ SUBROUTINE CARACO(ROBHDR,YDGEM)
 !   Modifications:
 !   --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
-!      F Suzat ROBHDR by argument.
 !--------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM
@@ -22,10 +21,9 @@ USE YOMOBA   , ONLY : MNBOTP   ,MNBOTPG
 USE YOMDB
 USE MPL_MODULE
 USE QALORI   , ONLY : QCAOBS   ,RCALPH
-USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 
 IMPLICIT NONE
-TYPE(IFS_DBASE_VIEW), INTENT(INOUT)      :: ROBHDR
+
 TYPE(TGEM) , INTENT(IN) :: YDGEM
 
 INTEGER(KIND=JPIM) :: IABOX, IOTP, JO
@@ -35,6 +33,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cabotu.intfb.h"
 
+#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisations
@@ -55,18 +54,18 @@ DO JO = 1 , NOBTOT
 !  - 2.1 -  calcul des numeros de boite pour chaque observation
 
   IABOX = 0
-  CALL CABOTU (REAL(ROBHDR%HDR%LAT(JO),JPRB),REAL(ROBHDR%HDR%LON(JO),JPRB),IABOX)
-  ROBHDR%HDR%SORTBOX(JO) = IABOX
+  CALL CABOTU (REAL(ROBHDR(JO,MDBLAT),JPRB),REAL(ROBHDR(JO,MDBLON),JPRB),IABOX)
+  ROBHDR(JO,MDBBOX) = IABOX
 
 !  - 2.2 -  alimentation tableau MNBOTP (nb obs par type - version locale)
 
-  IOTP = ROBHDR%HDR%OBSTYPE(JO)
+  IOTP = ROBHDR(JO,MDBOTP)
   MNBOTP(IOTP) = MNBOTP(IOTP) + 1
 
 !  - 2.3 -  remplissage QCAOBS
 
   IF ( .NOT. LELAM ) THEN
-    ZRMU   = SIN(ROBHDR%HDR%TRLAT(JO))
+    ZRMU   = SIN(ROBHDR(JO,MDBTLA))
     ZMUDEN = RC2P1 + ZRMU * RC2M1
     ZGM    = ZMUDEN * ZUS2C
   ENDIF
@@ -87,5 +86,6 @@ ENDIF
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CARACO',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE CARACO

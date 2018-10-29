@@ -112,7 +112,6 @@ SUBROUTINE SCAN2M(YDGEOMETRY,YDFIELDS,YDGMV5,YDMODEL,CDCONF,LD_TST_GPGFL,LD_DFIS
 !   R. El Khatib 02-Oct-2014 gp_model allocating large arrays on heap or stack
 !   K. Yessad (July 2014): Move some variables.
 !   R. El Khatib 12-Aug-2016 cleaning
-!   F. Suzat may-2018 add YDODB to CAPOTX
 !-----------------------------------------------------------------------------
 
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
@@ -769,7 +768,7 @@ IF (CDCONF(6:6) == '1') THEN
        & ITASK,INBPT,ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZRT,ZST,ZGT,ZPS,&
        & ZSP_SB,ZSP_SG,ZSP_RR,ZSP_CI,ZSP_X2,ZSD_VF,ZSD_VV,ZSD_VX,&
        & ZGM,ZGELAT,ZGELAM,ZMORO,ZMLSM,ZGNORDL,ZGNORDM,ZRCORI,&
-       & ZGEMU,ZCAGUE,ZESIG,ZSGPHI,ZSGHUM,YDODB)  
+       & ZGEMU,ZCAGUE,ZESIG,ZSGPHI,ZSGHUM)
 ! results saving
       IOFF=JKGLO-1
       INDEX=0

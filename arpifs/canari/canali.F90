@@ -17,7 +17,6 @@ SUBROUTINE CANALI(YDDIMV,YDSURF,YDEGEO)
 !   E. Bazile    : 01-2007 Initialisation of RSNSA, RSNSB, RWPIA, RWPIB
 !   C. Soci      : 27-02-2012 Initialization for MESAN correlation fct.
 !   Y. Michel    : 03-20-2016 Fix for inflation in LAM
-!   F.Suzat      : 05-04-2018 Report 43t2 bf
 !-----------------------------------------------------------------------
 
 USE YOMDIMV            , ONLY : TDIMV
