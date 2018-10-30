@@ -13,19 +13,20 @@
 !-----------------------------------------------------------------------
 
 FUNCTION favg(n,x)
+USE glkind,           ONLY : jpim,jprb
 
 implicit none
 
-INTEGER, INTENT(IN)                      :: n
-REAL, INTENT(IN)                         :: x(n)
+INTEGER(KIND=jpim), INTENT(IN)           :: n
+REAL(KIND=jprb), INTENT(IN)              :: x(n)
 
-INTEGER :: i
-REAL    :: favg
+INTEGER(KIND=jpim) :: i
+REAL(KIND=jprb)    :: favg
 
 favg=x(1)
 DO i=2,n
   favg=favg+x(i)
 END DO
-favg=favg/REAL(MAX(1,n))
+favg=favg/REAL(MAX(1,n), jprb)
 RETURN
 END FUNCTION favg

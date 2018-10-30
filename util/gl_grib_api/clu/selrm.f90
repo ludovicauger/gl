@@ -19,28 +19,29 @@
 !omend
 
 SUBROUTINE selrm(n,m,x,w,dx,nc,ixc,nxc,irc,mode) !!! added dx
+USE glkind,           ONLY : jpim,jprb
 
 implicit none
 
-INTEGER, INTENT(IN)                      :: n
-INTEGER, INTENT(IN)                      :: m
-REAL, INTENT(INOUT)                      :: x(n,m)
-REAL, INTENT(INOUT)                      :: w(m)
-REAL, INTENT(IN)                         :: dx(n,n)
-INTEGER, INTENT(IN)                      :: nc
-INTEGER, INTENT(IN)                      :: ixc(n,nc)
-INTEGER, INTENT(IN)                      :: nxc(nc)
-INTEGER, INTENT(OUT)                     :: irc(nc)
-INTEGER, INTENT(IN)                      :: mode
+INTEGER(KIND=jpim), INTENT(IN)           :: n
+INTEGER(KIND=jpim), INTENT(IN)           :: m
+REAL(KIND=jprb), INTENT(INOUT)           :: x(n,m)
+REAL(KIND=jprb), INTENT(INOUT)           :: w(m)
+REAL(KIND=jprb), INTENT(IN)              :: dx(n,n)
+INTEGER(KIND=jpim), INTENT(IN)           :: nc
+INTEGER(KIND=jpim), INTENT(IN)           :: ixc(n,nc)
+INTEGER(KIND=jpim), INTENT(IN)           :: nxc(nc)
+INTEGER(KIND=jpim), INTENT(OUT)          :: irc(nc)
+INTEGER(KIND=jpim), INTENT(IN)           :: mode
 
-INTEGER :: i,j,k,ic,jc
-REAL    :: dsup, dinf, dmax, dmin, dint, dext, rmin,ratio
+INTEGER(KIND=jpim) :: i,j,k,ic,jc
+REAL(KIND=jprb)    :: dsup, dinf, dmax, dmin, dint, dext, rmin,ratio
 
 ! compute distances between ensemble members
 DO i=1,n
-!         dx(i,i)=0.
+!         dx(i,i)=0.0_jprb
   DO j=i+1,n
-!            dx(i,j)=0.
+!            dx(i,j)=0.0_jprb
     DO k=1,m
 !               dx(i,j)=dx(i,j)+w(k)*(x(i,k)-x(j,k))**2
     END DO
@@ -65,11 +66,11 @@ IF(mode == 1)THEN
   DO ic=1,nc
     dmin=dsup
     DO i=1,nxc(ic)
-      DINT=0.
+      DINT=0.0_jprb
       DO j=1,nxc(ic)
         DINT=DINT+dx(ixc(i,ic),ixc(j,ic))
       END DO
-      DINT=DINT/REAL(MAX(1,nxc(ic)))
+      DINT=DINT/REAL(MAX(1,nxc(ic)), jprb)
       IF(DINT < dmin)THEN
         irc(ic)=ixc(i,ic)
         dmin=DINT
@@ -81,7 +82,7 @@ ELSE IF(mode == 2)THEN
   DO ic=1,nc
     dmax=dinf
     DO i=1,nxc(ic)
-      dext=0.
+      dext=0.0_jprb
       DO jc=1,nc
         IF(jc /= ic)THEN
           DO j=1,nxc(jc)
@@ -89,7 +90,7 @@ ELSE IF(mode == 2)THEN
           END DO
         END IF
       END DO
-      dext=dext/REAL(n-nxc(ic))
+      dext=dext/REAL(n-nxc(ic), jprb)
       IF(dext > dmax)THEN
         irc(ic)=ixc(i,ic)
         dmax=dext
@@ -101,12 +102,12 @@ ELSE IF(mode == 3)THEN
   DO ic=1,nc
     rmin=dsup/dinf
     DO i=1,nxc(ic)
-      DINT=0.
+      DINT=0.0_jprb
       DO j=1,nxc(ic)
         DINT=DINT+dx(ixc(i,ic),ixc(j,ic))
       END DO
-      DINT=DINT/REAL(MAX(1,nxc(ic)))
-      dext=0.
+      DINT=DINT/REAL(MAX(1,nxc(ic)), jprb)
+      dext=0.0_jprb
       DO jc=1,nc
         IF(jc /= ic)THEN
           DO j=1,nxc(jc)
@@ -114,8 +115,8 @@ ELSE IF(mode == 3)THEN
           END DO
         END IF
       END DO
-      dext=dext/REAL(MAX(1,(n-nxc(ic))))
-      IF(dext > 0.)THEN
+      dext=dext/REAL(MAX(1,(n-nxc(ic))), jprb)
+      IF(dext > 0.0_jprb)THEN
         ratio=DINT/dext
       ELSE
         ratio=DINT

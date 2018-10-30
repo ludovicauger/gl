@@ -6,7 +6,8 @@
 !vedi    ward-s-algorithm   cluster-statistics   cluster-representative-member   esempio
 
 SUBROUTINE clink(n,m,x,w,dx,ixc,nxc,nc)
-!!!!!implicit none
+USE glkind,           ONLY : jpim,jprb
+
 ! Description:
 !     Complete linkage hierarchical scheme for clustering
 
@@ -30,18 +31,19 @@ SUBROUTINE clink(n,m,x,w,dx,ixc,nxc,nc)
 
 ! Array  arguments with intent(in):
 
+implicit none
 
-INTEGER, INTENT(IN)                      :: n
-INTEGER, INTENT(IN)                      :: m
-REAL, INTENT(IN)                         :: x(m,n)
-REAL, INTENT(IN)                         :: w(m)
-REAL, INTENT(OUT)                        :: dx(n,n)
-INTEGER, INTENT(OUT)                     :: ixc(n,n)
-INTEGER, INTENT(OUT)                     :: nxc(n)
-INTEGER, INTENT(INOUT)                   :: nc
+INTEGER(KIND=jpim), INTENT(IN)           :: n
+INTEGER(KIND=jpim), INTENT(IN)           :: m
+REAL(KIND=jprb), INTENT(IN)              :: x(m,n)
+REAL(KIND=jprb), INTENT(IN)              :: w(m)
+REAL(KIND=jprb), INTENT(OUT)             :: dx(n,n)
+INTEGER(KIND=jpim), INTENT(OUT)          :: ixc(n,n)
+INTEGER(KIND=jpim), INTENT(OUT)          :: nxc(n)
+INTEGER(KIND=jpim), INTENT(INOUT)        :: nc
 
-INTEGER :: kc,i,ic,k,jc,j,icmin,jcmin
-REAL    :: dsup, dmax, dmin
+INTEGER(KIND=jpim) :: kc,i,ic,k,jc,j,icmin,jcmin
+REAL(KIND=jprb)    :: dsup, dmax, dmin
 ! Array  arguments with intent(inout):
 
 
@@ -68,9 +70,9 @@ END DO
 
 ! calculate distances between members
 DO i=1,n
-  dx(i,i)=0.
+  dx(i,i)=0.0_jprb
   DO j=i+1,n
-    dx(i,j)=0.
+    dx(i,j)=0.0_jprb
     DO k=1,m
 !ccc               dx(i,j)=dx(i,j)+w(k)*(x(i,k)-x(j,k))**2
       dx(i,j)=dx(i,j)+w(k)*(x(k,i)-x(k,j))**2
@@ -101,7 +103,7 @@ DO WHILE(kc > nc)
   dmin=dsup
   DO ic=1,kc-1
     DO jc=ic+1,kc
-      dmax=0.
+      dmax=0.0_jprb
       DO i=1,nxc(ic)
         DO j=1,nxc(jc)
           IF(dx(ixc(i,ic),ixc(j,jc)) > dmax)THEN

@@ -13,21 +13,22 @@
 !-----------------------------------------------------------------------
 
 FUNCTION fstd(n,x)
+USE glkind,           ONLY : jpim,jprb
 IMPLICIT NONE
 
-INTEGER, INTENT(IN)                      :: n
-REAL, INTENT(INOUT)                      :: x(n)
-REAL    :: fstd
+INTEGER(KIND=jpim), INTENT(IN)           :: n
+REAL(KIND=jprb), INTENT(INOUT)           :: x(n)
+REAL(KIND=jprb)    :: fstd
 
-INTEGER :: i
-REAL    :: xavg
-REAL,external :: favg
+INTEGER(KIND=jpim) :: i
+REAL(KIND=jprb)    :: xavg
+REAL(KIND=jprb),external :: favg
 
 xavg=favg(n,x)
 fstd=(x(1)-xavg)**2
 DO i=2,n
   fstd=fstd+(x(i)-xavg)**2
 END DO
-fstd=SQRT(fstd/REAL(MAX(1,n-1)))
+fstd=SQRT(fstd/REAL(MAX(1,n-1), jprb))
 RETURN
 END FUNCTION fstd

@@ -6,6 +6,7 @@
 !vedi    complete-linkage-algorithm   cluster-statistics   cluster-representative-member   esempio
 
 SUBROUTINE wards(n,m,x,w,dx,ixc,nxc,nc)
+USE glkind,           ONLY : jpim,jprb
 
 ! Description:
 !     Ward's hierarchical scheme for clustering
@@ -32,17 +33,17 @@ SUBROUTINE wards(n,m,x,w,dx,ixc,nxc,nc)
 
 implicit none
 
-INTEGER, INTENT(IN)                      :: n
-INTEGER, INTENT(IN)                      :: m
-REAL, INTENT(INOUT)                      :: x(n,m)
-REAL, INTENT(IN)                         :: w(m)
-REAL, INTENT(OUT)                        :: dx(n,m)
-INTEGER, INTENT(OUT)                     :: ixc(n,n)
-INTEGER, INTENT(OUT)                     :: nxc(n)
-INTEGER, INTENT(INOUT)                   :: nc
+INTEGER(KIND=jpim), INTENT(IN)           :: n
+INTEGER(KIND=jpim), INTENT(IN)           :: m
+REAL(KIND=jprb), INTENT(INOUT)           :: x(n,m)
+REAL(KIND=jprb), INTENT(IN)              :: w(m)
+REAL(KIND=jprb), INTENT(OUT)             :: dx(n,m)
+INTEGER(KIND=jpim), INTENT(OUT)          :: ixc(n,n)
+INTEGER(KIND=jpim), INTENT(OUT)          :: nxc(n)
+INTEGER(KIND=jpim), INTENT(INOUT)        :: nc
 
-INTEGER :: i,j,k,ic,jc,kc,icmin,jcmin
-REAL    :: dsup,var,varmin
+INTEGER(KIND=jpim) :: i,j,k,ic,jc,kc,icmin,jcmin
+REAL(KIND=jprb)    :: dsup,var,varmin
 ! Array  arguments with intent(inout):
 
 
@@ -70,9 +71,9 @@ END DO
 
 ! calculate distances between members
 DO i=1,n
-  dx(i,i)=0.
+  dx(i,i)=0.0_jprb
   DO j=i+1,n
-    dx(i,j)=0.
+    dx(i,j)=0.0_jprb
     DO k=1,m
       dx(i,j)=dx(i,j)+w(k)*(x(i,k)-x(j,k))**2
     END DO
@@ -102,7 +103,7 @@ DO WHILE(kc > nc)
   varmin=dsup**2
   DO ic=1,kc-1
     DO jc=ic+1,kc
-      var=REAL(nxc(ic)*nxc(jc))/REAL(nxc(ic)+nxc(jc)) *dx(ic,jc)**2
+      var=REAL(nxc(ic)*nxc(jc), jprb)/REAL(nxc(ic)+nxc(jc), jprb) *dx(ic,jc)**2
       IF(var < varmin)THEN
         icmin=ic
         jcmin=jc
@@ -134,7 +135,7 @@ DO WHILE(kc > nc)
   
 ! recompute distances
   DO jc=1,kc-1
-    dx(icmin,jc)=0.
+    dx(icmin,jc)=0.0_jprb
     DO k=1,m
       dx(icmin,jc)=dx(icmin,jc)+w(k)*(x(icmin,k)-x(jc,k))**2
     END DO
