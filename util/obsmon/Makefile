@@ -54,7 +54,7 @@ clean: $(CLEAN_SQLITE3) clean_fsqlite3 clean_obsmon
 	-$(RM) -rf $(ROOTDIR)/bin
 
 sqlite3_configure:
-	cd $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/ && automake --add-missing && ./configure --prefix=$(ROOTDIR)/sqlite3/sqlite-autoconf-3080002/ $(SQLITE3_CONF_ARG)
+	cd $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/ && aclocal && libtoolize --force && automake --add-missing && autoreconf && automake --add-missing && ./configure --prefix=$(ROOTDIR)/sqlite3/sqlite-autoconf-3080002/ $(SQLITE3_CONF_ARG)
 
 sqlite3_bin: bindir $(SQLITE3_CONFIGURE)
 	cd $(ROOTDIR)/sqlite3/src/sqlite-autoconf-3080002/ && $(MAKE) install 
