@@ -691,7 +691,7 @@ SUBROUTINE RadSortHdr(KPREVOBS, KPREVW, KOBS, KW, KSCANLINEIDX, KSCANPOSIDX)
         IOLD_IDX = IHDRVECTOR(1, JNEW)
         IWAGON_LEN = IWAGON_IDX(IOLD_IDX+1) - IWAGON_IDX(IOLD_IDX)
         ZWAGON(JKW:(JKW + IWAGON_LEN - 1), :) =  ZWAGON_TMP(IWAGON_IDX(IOLD_IDX): &
-                                                          & IWAGON_IDX(IOLD_IDX+1), :)
+                                                          & IWAGON_IDX(IOLD_IDX+1)-1, :)
         JKW = JKW + IWAGON_LEN
       ENDDO
       DEALLOCATE(ZWAGON_TMP)
