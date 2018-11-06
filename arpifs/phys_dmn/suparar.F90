@@ -613,6 +613,7 @@ WRITE(UNIT=KULOUT,FMT='('' LOCND2 = '',L5)') LOCND2
 WRITE(UNIT=KULOUT,FMT='('' LGRSN = '',L5)') LGRSN
 WRITE(UNIT=KULOUT,FMT='('' RADSN = '',f6.2)') RADSN
 WRITE(UNIT=KULOUT,FMT='('' RADGR = '',f6.2)') RADGR
+WRITE(UNIT=KULOUT,FMT='('' LHARATU = '',L2)') LHARATU
 
 
 ! -----------------------------------------------------------------------
