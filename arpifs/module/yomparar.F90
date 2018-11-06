@@ -71,6 +71,9 @@ LOGICAL            :: LMIXUV    ! True if mixing of momentum
 
 LOGICAL            :: LLCRIT    ! True if temperature dependent 
                                 ! critical condensation in EDMFm 
+LOGICAL            :: LTOTPREC  ! True if precipitation tendencies
+                                ! from the sub-grid scheme are
+                                ! added to the total precip tendencies.
 
 ! Tuning variables for MF scheme 
 
