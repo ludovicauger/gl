@@ -1,4 +1,4 @@
-SUBROUTINE CASGQA (ROBHDR , KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KNBPH, KTSK)
+SUBROUTINE CASGQA (KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KNBPH, KTSK)
 !****-------------------------------------------------------------------
 !****    CASGQA : SELECTION D'AU PLUS KMXGQ OBSERVATIONS
 !****    ------   PAR QUADRANT (OU SECTEUR)
@@ -44,7 +44,6 @@ SUBROUTINE CASGQA (ROBHDR , KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KNBPH, KTSK)
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   R. El Khatib  16-Aug-2011 Bugfix + optimization
 !   C. Soci       28-Feb-2012 Orog + lsm diff for Mesan corr fct.
-!   F.Suzat       08-Apr-2018 Robhdr by argument.
 !****------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,11 +52,11 @@ USE QALORI   , ONLY : LMESCAN
 USE QAPCAD   , ONLY : JPQUAD
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG, RZDOROG, RZDLSMG
 USE YOMDB
-USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
+
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
-TYPE(IFS_DBASE_VIEW),INTENT(INOUT)   :: ROBHDR
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXGQ
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXGSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPH
@@ -80,6 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
+#include "openmp_obs.h"
 
 !----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASGQA',0,ZHOOK_HANDLE)
@@ -108,8 +108,8 @@ DO JH = 1 , KNBPH
 !cdir on_adb(ZDSEL)
   DO JOB = 1 , NINSELG(KTYPO,JH,KTSK)
     IAD = NIASELG(IDEC+JOB,JH,KTSK)
-    ZLA2 = ROBHDR%HDR%LAT(IAD)
-    ZLO2 = ROBHDR%HDR%LON(IAD)
+    ZLA2 = ROBHDR(IAD,MDBLAT)
+    ZLO2 = ROBHDR(IAD,MDBLON)
     IF (ZLA2 >= ZLA1) THEN
       IFTQA1=1
       IFTQA2=2
@@ -168,5 +168,6 @@ ENDDO
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASGQA',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE CASGQA

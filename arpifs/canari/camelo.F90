@@ -1,4 +1,4 @@
-SUBROUTINE CAMELO(YDGEM,YDODB)
+SUBROUTINE CAMELO(YDGEM)
 !--------------------------------------------------------------------
 !    CAMELO : Preparation des observations
 !    ------
@@ -25,7 +25,6 @@ SUBROUTINE CAMELO(YDGEM,YDODB)
 !  -------------
 !   M.Hamrud     10/03  CY28 Cleaning
 !                  S.Saarinen   06/11  Fixed deadlock (in CARACO), when some empty pools
-!   F.Suzat      08/04/18  YODB by argument
 !------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM
@@ -34,16 +33,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE DBASE_MOD, ONLY : DBASE
-USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
+
 IMPLICIT NONE
-TYPE(IFS_DBASE_VIEW)      :: ROBHDR,ROBODY
-CLASS(DBASE)     ,INTENT(INOUT) :: YDODB
+
 TYPE(TGEM) , INTENT(IN) :: YDGEM
 
 INTEGER(KIND=JPIM) :: INFO(1), IRET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abortdb.intfb.h"
 #include "cabiyo.intfb.h"
 #include "calico.intfb.h"
@@ -64,34 +63,29 @@ CALL CABIYO
 !         -----------------------------------
 
 !  - 2.1 -  recuperation des observations en memoire
-IRET = YDODB%SELECT('camelo_robhdr', ROBHDR)
-IRET = YDODB%SELECT('camelo_robody', ROBODY)
-CALL ROBHDR%SETUP_COL_POINTERS()
-CALL ROBODY%SETUP_COL_POINTERS()
-CALL ROBODY%SETUP_REPORT_INDICES()
-!CALL GETDB('CAMELO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
+
+CALL GETDB('CAMELO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
 !ssIF (IRET==0) THEN
 !ss  IF (LHOOK) CALL DR_HOOK('CAMELO',1,ZHOOK_HANDLE)
 !ss  RETURN
 !ssENDIF
-IF (ROBHDR%NROWS/=NOBTOT) THEN
+IF (IRET/=NOBTOT) THEN
   WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
-  WRITE(NULERR,*)'  Expecting IOBTOT=',NOBTOT,', but got =',ROBHDR%NROWS
-  CALL ABORTDB('CAMELO','INCONSISTENCIES FROM GETDB',ROBHDR%NROWS)
+  WRITE(NULERR,*)'  Expecting IOBTOT=',NOBTOT,', but got =',IRET
+  CALL ABORTDB('CAMELO','INCONSISTENCIES FROM GETDB',IRET)
 ENDIF
 
 !  - 2.2 -  mise a jour donnees sur observations
 
-CALL CARACO(ROBHDR,YDGEM)
+CALL CARACO(YDGEM)
 
 !  - 2.3 -  saisie ecart-types d'erreur d'obs (+ autres donnees parametres)
 
-CALL CALICO(ROBHDR,ROBODY)
+CALL CALICO
 
 !  - 2.4 -  mise a jour base de donnees
 
-IRET = YDODB%PUT(ROBHDR)
-IRET = YDODB%PUT(ROBODY)
+CALL PUTDB('CAMELO',0,IRET,INFO,0)
 
 !--------------------------------------------------------------------
 !  - 3 -  Impressions recapitulatives

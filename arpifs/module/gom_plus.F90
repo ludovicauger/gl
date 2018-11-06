@@ -111,7 +111,7 @@ use yomobs    , only : lcachmt, lvdftraj, lvdfmin
 use yomancs   , only : rmdi
 use intdyn_mod, only : yytxyb
 use yomsta    , only : nlextrap
-use yomct0    , only : lecmwf, l_oops
+use yomct0    , only : lecmwf, l_oops, lcanari
 !use yoephy    , only : yrephy
 !use yomgem    , only : tgem
 use yomcst    , only : rg, rpi
@@ -180,6 +180,16 @@ type type_gom_plus
   real(kind=jprb), pointer :: sdfor (:,:)    => null()
   real(kind=jprb), pointer :: t2m   (:,:)    => null()
 !LLL
+!canari
+  real(kind=jprb), pointer :: cori  (:,:)    => null()
+  real(kind=jprb), pointer :: eh    (:,:,:)    => null()
+  real(kind=jprb), pointer :: ez    (:,:,:)    => null()
+  real(kind=jprb), pointer :: est   (:,:)    => null()
+  real(kind=jprb), pointer :: esn   (:,:)    => null()
+  real(kind=jprb), pointer :: et2   (:,:)    => null()
+  real(kind=jprb), pointer :: eh2   (:,:)    => null()
+  real(kind=jprb), pointer :: ev1   (:,:)    => null()
+!canari
   real(kind=jprb), pointer :: presh (:,:,:)  => null()
   real(kind=jprb), pointer :: presf (:,:,:)  => null()
   real(kind=jprb), pointer :: geoph (:,:,:)  => null()
@@ -745,6 +755,17 @@ do jobs = 1,gp%ndlen
       gp%gems_type(igems) = gems_type_chem  
     enddo
     call gom_subvar_codes_get(g, gid%chem_assim, gp%gems_igrib(igems_start:igems)) 
+  endif
+
+  if (lcanari) then
+    llgot = gom_get(g, kposm(jobs), gid%cori, gp%cori(jobs,:))
+    llgot = gom_get(g, kposm(jobs), gid%eh, gp%eh(jobs,1:gp%nflevg,:))
+    llgot = gom_get(g, kposm(jobs), gid%ez, gp%ez(jobs,1:gp%nflevg,:))
+    llgot = gom_get(g, kposm(jobs), gid%est, gp%est(jobs,:))
+    llgot = gom_get(g, kposm(jobs), gid%esn, gp%esn(jobs,:))
+    llgot = gom_get(g, kposm(jobs), gid%et2, gp%et2(jobs,:))
+    llgot = gom_get(g, kposm(jobs), gid%eh2, gp%eh2(jobs,:))
+    llgot = gom_get(g, kposm(jobs), gid%ev1, gp%ev1(jobs,:))
   endif
 
 enddo
@@ -1414,7 +1435,7 @@ call gom_plus_destroy(gp)
 ! fields to the gom_plus: (AJGDB - all this could be done more elegantly 
 ! and safely in future using "fields" code to manage these pointers)
 !LLL insfc = 38
-insfc = 45
+insfc = 51!(canari)45
 allocate(gp%store_sfc(kdlen, khoriz, insfc))
 
 gp%orog       => gp%store_sfc(:,:,1)
@@ -1464,14 +1485,24 @@ gp%prec_accum => gp%store_sfc(:,:,43)
 gp%sdfor      => gp%store_sfc(:,:,44) 
 gp%t2m        => gp%store_sfc(:,:,45) 
 !LLL
+!canari
+gp%cori       => gp%store_sfc(:,:,46) 
+gp%est        => gp%store_sfc(:,:,47) 
+gp%esn        => gp%store_sfc(:,:,48) 
+gp%et2        => gp%store_sfc(:,:,49) 
+gp%eh2        => gp%store_sfc(:,:,50) 
+gp%ev1        => gp%store_sfc(:,:,51) 
+!canari
 
 inua0 = 2
 allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))
 
 inua1 = 16
 if(ldphys .and. ldsrg) call abor1('gom_plus: gom should not simultaneously contain PHYS and S, R or G')
+if(ldphys .and. lcanari) call abor1('gom_plus: gom should not simultaneously contain PHYS and S, R or G')
 if(ldsrg) inua1=inua1+7
 if(ldphys) inua1=inua1+8
+if(lcanari) inua1=inua1+2
 allocate(gp%store_ua1(kdlen, kflevg, khoriz, inua1))
 
 gp%presf => gp%store_ua1(:,:,:,1)
@@ -1509,6 +1540,10 @@ if (ldphys) then
   gp%crfl=> gp%store_ua1(:,:,:,22)
   gp%csfl=> gp%store_ua1(:,:,:,23)
   gp%pfrc=> gp%store_ua1(:,:,:,24)
+endif
+if (lcanari) then
+  gp%eh  => gp%store_ua1(:,:,:,17) 
+  gp%ez  => gp%store_ua1(:,:,:,18) 
 endif
 
 ! AJGDB p296 of Metcalf et al. suggests that pointer assignment should preserve the

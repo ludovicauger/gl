@@ -1,4 +1,4 @@
-SUBROUTINE CANCER(ROBHDR,ROBODY,YDGOM5)
+SUBROUTINE CANCER(YDGOM5)
 !-----------------------------------------------------------------------
 !   CANCER : Verification des residus et ecriture des flags
 !   ------
@@ -13,7 +13,6 @@ SUBROUTINE CANCER(ROBHDR,ROBODY,YDGOM5)
 !   J.Hague      21-Mar-2011 YGOM Derived type added
 !   C. Soci      28-Feb-2012 Orog+lsm to be used for Mesan corr fct
 !   A.Geer        27-Jul-2012 New GOMs
-!   F.Suzat       5 -Apr-2018 Report 43t2bf + QAVARA replaced by map_varno_to_nvar
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -35,17 +34,15 @@ USE QACOBS   , ONLY : OROLIM   ,ORODIF
 USE QAMCOK   , ONLY : RCOEFK
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,&
  & NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,NCLNIN
-USE QAVARA   , ONLY : NVXINV,NVMXINV
+USE QAVARA   , ONLY : NVXINV   ,NVMXINV
 USE QACTEX   , ONLY : LVERAL
 USE VARNO_MODULE, ONLY : VARNO
 USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
 USE GOM_MOD, ONLY : GID
-USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
 
 IMPLICIT NONE
 
 TYPE(CLASS_SUPERGOM), INTENT(IN) :: YDGOM5
-TYPE(IFS_DBASE_VIEW)     , INTENT(INOUT) :: ROBHDR,ROBODY
 
 INTEGER(KIND=JPIM) :: INBCLL(JPMXVAR,JPNOTP,0:25), ICUMCL(JPMXVAR,JPNOTP,0:22)
 INTEGER(KIND=JPIM) :: INBCLG(JPMXVAR,JPNOTP,0:25)
@@ -71,18 +68,19 @@ TYPE(TYPE_QACOST)  :: YLCOST
 REAL(KIND=JPRB) :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
  & ZPRESB, ZPRH, ZPRM(1), ZRES, ZRG, ZSIGG, ZSIGO, ZALTDIF, ZOROG(1), ZLSM(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-CHARACTER(LEN=10) :: CLV
+
 #include "qastat.func.h"
 #include "qabitu.func.h"
-#include "abortdb.intfb.h"
+
 #include "getdb.intfb.h"
 #include "putdb.intfb.h"
-
+#include "abortdb.intfb.h"
 #include "abor1.intfb.h"
 #include "cainsu.intfb.h"
 #include "casnd1.intfb.h"
 #include "casndr1.intfb.h"
-#include "map_varno_to_nvar.intfb.h"
+
+#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 ! - 1 - Initialisations diverses.
@@ -136,11 +134,16 @@ IF (IRET /= NOBTOT) THEN
   CALL ABORTDB('CANCER', 'INCONSISTENCIES FROM GETDB', IRET)
 ENDIF
 
+IF (NRESECR == 1) THEN
+  IRESECR=MDBOMF
+ELSE
+  IRESECR=MDBOMN
+ENDIF
 
 ! dimensionnement de ICODW
 DO JOBS = 1 , NOBTOT
-  INLV(JOBS) = ROBODY%REPORT_END_ROW(JOBS)+1-ROBODY%REPORT_START_ROW(JOBS)
-  ITY(JOBS) = ROBHDR%HDR%OBSTYPE(JOBS)
+  INLV(JOBS) = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
+  ITY(JOBS) = ROBHDR(JOBS,MDBOTP)
 ENDDO
 IXNLV = MAXVAL(INLV(1:NOBTOT))
 
@@ -157,25 +160,25 @@ ICODW(:,:) = 0
 ! is not encouraged and should ideally be removed.
 DO JOBS = 1 , NOBTOT
 
-  IF ( LELAM .AND. ROBHDR%HDR%TRLAT(JOBS) == RMDI ) CYCLE
+  IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
 
-  ZALT      = ROBHDR%HDR%STALT(JOBS)
-  ZLAT      = ROBHDR%HDR%LAT(JOBS)
+  ZALT      = ROBHDR(JOBS,MDBALT)
+  ZLAT      = ROBHDR(JOBS,MDBLAT)
   ZSTRET(1) = QCAOBS(1,JOBS)
   ZSTRET(2) = QCAOBS(2,JOBS)
-  IOT       = ROBHDR%HDR%CODETYPE(JOBS)
+  IOT       = ROBHDR(JOBS,MDB_CODETYPE_AT_HDR)
   INOW      = 0
-  IPOSM     = ROBHDR%INDEX%MAPOMM(JOBS)
+  IPOSM     = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
   LLGOT_OROG = YDGOM5%SINGLE_MODEL_PROFILE_1D(IPOSM, GID%OROG, ZOROG(:))
   IF (ZALT /= RMDI) THEN
     ZALTDIF = ABS(ZALT-ZOROG(1)/RG)
   ELSE
     ZALTDIF = 0.0_JPRB
   ENDIF
-  ROBHDR%MODSURF%OROGRAPHY(JOBS) = ZOROG(1)/RG
+  ROBHDR(JOBS,MDB_OROGRAPHY) = ZOROG(1)/RG
 
   LLGOT_LSM = YDGOM5%SINGLE_MODEL_PROFILE_1D(IPOSM, GID%VF_LSM, ZLSM(:))
-  ROBHDR%MODSURF%LSM(JOBS) = ZLSM(1)
+  ROBHDR(JOBS,MDB_LSM) = ZLSM(1)
 
   LLAND= ITY(JOBS)==NSYNOP .AND. (IOT==NSRSCD.OR.IOT==NATSCD.OR.IOT==NSYRCD.OR.IOT==NRADOH)
 
@@ -197,30 +200,21 @@ DO JOBS = 1 , NOBTOT
 
 !  - 2.2 -  Boucle sur les wagons
 
-  INBODY = ROBODY%REPORT_END_ROW(JOBS)+1-ROBODY%REPORT_START_ROW(JOBS)
+  INBODY = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
   DO JW = 1 , INBODY
 
-    IBODY = ROBODY%REPORT_START_ROW(JOBS)+(JW-1)
+    IBODY = MLNKH2B(JOBS)+(JW-1)
     IWAG  = IWAG + 1
     INOW  = INOW + 1
-    ZSIGG = ROBODY%ERRSTAT%FG_ERROR(IBODY)
-    ZPRH  = ROBODY%BODY%VERTCO_REFERENCE_1(IBODY)
+    ZSIGG = ROBODY(IBODY,MDBFGE)
+    ZPRH  = ROBODY(IBODY,MDBPPP)
     ZPRM(1) = ZPRH
 
-!  recuperation du residu (ROBODY%FG_DEPAR_AT_BODY ou ROBODY%AN_DEPAR_AT_BODY)
+!  recuperation du residu (MDBOMF ou MDBOMN)
 !  -----------------------------------------
-!FLO MOVED FOR NEW ODB INTERFACE COMPATIBILITY
-	IF (NRESECR == 1) THEN
-      ZRES  = ROBODY%BODY%FG_DEPAR(IBODY)
-	ELSE
-      ZRES  = ROBODY%BODY%AN_DEPAR(IBODY)
-	ENDIF
-
-    
-    IVNM  = ROBODY%BODY%VARNO(IBODY)
-
-!FLOTODO
-    CALL MAP_VARNO_TO_NVAR(IVNM,CLV,INMS,INM)    
+    ZRES  = ROBODY(IBODY,IRESECR)
+    IVNM  = ROBODY(IBODY,MDBVNM)
+    INM   = NVMXINV(IVNM)
     IF ( INM < 0.OR. INM > JPMXVAR ) CALL ABOR1('CANCER')
     INMS  = NVXINV(IVNM)
     IBAD  = 0
@@ -237,11 +231,11 @@ DO JOBS = 1 , NOBTOT
     IF ( IVNM == VARNO%DZ .OR. IVNM == VARNO%RHLAY ) THEN
 
       IF ( IVNM == VARNO%DZ ) THEN
-        ZPRB = EXP( ROBODY%BODY%VERTCO_REFERENCE_2(IBODY) )
+        ZPRB = EXP( ROBODY(IBODY,MDBPRL) )
         ZPRM(1) = LOG( (ZPRB+ZPRH)*0.5_JPRB )
       ELSEIF ( IVNM == VARNO%RHLAY ) THEN
-        ZPRB = ROBODY%BODY%VERTCO_REFERENCE_2(IBODY)
-        ZPRM(1) = ROBODY%BODY%MF_LOG_P(IBODY)
+        ZPRB = ROBODY(IBODY,MDBPRL)
+        ZPRM(1) = ROBODY(IBODY,MDBRBPIO)
       ENDIF
 
       CALL CAINSU(ZLAT,ZPRM,ZSTRET,1,YLCOST)
@@ -254,18 +248,18 @@ DO JOBS = 1 , NOBTOT
         ZCORVE = 1.0_JPRB/(1.0_JPRB+ZKZ*LOG(ZPRB/ZPRH)**2)
 
         IF ( IVNM == VARNO%DZ ) THEN
-          ZSIGG = SQRT(ROBODY%ERRSTAT%FG_ERROR(IBODY)**2 + &
-           & ROBODY%BODY%MF_STDDEV(IBODY)**2 - &
-           & 2.0_JPRB*ROBODY%ERRSTAT%FG_ERROR(IBODY)* &
-           & ROBODY%BODY%MF_STDDEV(IBODY)*ZCORVE)  
+          ZSIGG = SQRT(ROBODY(IBODY,MDBFGE)**2 + &
+           & ROBODY(IBODY,MDBRBOE)**2 - &
+           & 2.0_JPRB*ROBODY(IBODY,MDBFGE)* &
+           & ROBODY(IBODY,MDBRBOE)*ZCORVE)  
         ELSEIF ( IVNM == VARNO%RHLAY ) THEN
           IF ( LRESCPL ) THEN
-            ROBODY%ERRSTAT%FG_ERROR(IBODY) = 0.5_JPRB *&
-             & SQRT(ROBODY%ERRSTAT%FG_ERROR(IBODY)**2 + &
-             & ROBODY%BODY%MF_STDDEV(IBODY)**2 + &
-             & 2.0_JPRB*ROBODY%ERRSTAT%FG_ERROR(IBODY)* &
-             & ROBODY%BODY%MF_STDDEV(IBODY)*ZCORVE)  
-            ZSIGG = ROBODY%ERRSTAT%FG_ERROR(IBODY)
+            ROBODY(IBODY,MDBFGE) = 0.5_JPRB *&
+             & SQRT(ROBODY(IBODY,MDBFGE)**2 + &
+             & ROBODY(IBODY,MDBRBOE)**2 + &
+             & 2.0_JPRB*ROBODY(IBODY,MDBFGE)* &
+             & ROBODY(IBODY,MDBRBOE)*ZCORVE)  
+            ZSIGG = ROBODY(IBODY,MDBFGE)
           ENDIF
         ENDIF
       ENDIF
@@ -274,7 +268,7 @@ DO JOBS = 1 , NOBTOT
 
 !  recherche des parametres sur liste noire
 !  ----------------------------------------
-    IFLG = ROBODY%BODY%DATUM_ANFLAG(IBODY) 
+    IFLG = ROBODY(IBODY,MDBFLG)
     IFLGLNB = KBITLU(IFLG,NCLNIN,ILEN)
 
 !  elimination des parametres des SYNOP trop eleves
@@ -292,7 +286,7 @@ DO JOBS = 1 , NOBTOT
 !  repartition des observations par classe
 !  ---------------------------------------
     IF ( IBAD == 0 ) THEN
-      ZSIGO = ROBODY%ERRSTAT%FINAL_OBS_ERROR(IBODY)
+      ZSIGO = ROBODY(IBODY,MDBFOE)
       ZDEN2 = ZSIGO**2 + ZSIGG**2
       ZRG = ABS(ZRES) / SQRT(ZDEN2)
       IF ( IFLGLNB == 1 ) THEN
@@ -354,9 +348,9 @@ DO JOBS = 1 , NOBTOT
       IFLG  = KBIT1OU0(IFLG,IFLAG,IBPCEBA)
       IFLG  = KBIT1OU0(IFLG,IFLAG,IBPFINA)
 
-      ROBODY%BODY%DATUM_ANFLAG(IBODY)   = IFLG
-      ROBODY%BODY%QC_A(IBODY) = ZRG
-      ROBODY%BODY%QC_PGE(IBODY) = ZRG
+      ROBODY(IBODY,MDBFLG)  = IFLG
+      ROBODY(IBODY,MDB_QC_A) = ZRG
+      ROBODY(IBODY,MDB_QC_PGE) = ZRG
     ENDIF
 
   ENDDO
@@ -390,23 +384,23 @@ IF ( .NOT.LRESCPL .AND. .NOT. LVERAL ) GOTO 400
 !       -------------------------------------------------
 
 DO JOBS = 1 , NOBTOT
-  IF ( LELAM .AND. ROBHDR%HDR%TRLAT(JOBS) == RMDI ) CYCLE
+  IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
 
   DO JW = 1 , INLV(JOBS)-1
     IF ( ICODW(JOBS,JW) == 0 ) CYCLE
-    IADW  = ROBODY%REPORT_START_ROW(JOBS)+(JW-1)
-    IFLG  = ROBODY%BODY%DATUM_ANFLAG(IADW)
+    IADW  = MLNKH2B(JOBS)+(JW-1)
+    IFLG  = ROBODY(IADW,MDBFLG)
     ICQF  = KBITLU(IFLG,1,ILENF)
-    ZPRES = ROBODY%BODY%VERTCO_REFERENCE_1(IADW)
+    ZPRES = ROBODY(IADW,MDBPPP)
 
     DO JWB = JW+1 , INLV(JOBS)
       IF ( ICODW(JOBS,JWB) == 0 ) CYCLE
-      IADWB  = ROBODY%REPORT_START_ROW(JOBS)+(JWB-1)
-      ZPRESB = ROBODY%BODY%VERTCO_REFERENCE_1(IADWB)
+      IADWB  = MLNKH2B(JOBS)+(JWB-1)
+      ZPRESB = ROBODY(IADWB,MDBPPP)
 
       IF ( ZPRES == ZPRESB ) THEN
-        IVNMB = ROBODY%BODY%VARNO(IADWB)
-        IFLGB = ROBODY%BODY%DATUM_ANFLAG(IADWB)
+        IVNMB = ROBODY(IADWB,MDBVNM)
+        IFLGB = ROBODY(IADWB,MDBFLG)
         ICQFB = KBITLU(IFLGB,1,ILENF)
         IF ( ICQF == ICQFB ) THEN
           CYCLE
@@ -431,11 +425,10 @@ DO JOBS = 1 , NOBTOT
         IFLGEC = KBIT1OU0(IFLGEC,ICQF2,2)
         IFLGEC = KBIT1OU0(IFLGEC,ICQF3,3)
         IFLGEC = KBIT1OU0(IFLGEC,ICQF4,4)
-        ROBODY%BODY%DATUM_ANFLAG(IADWEC) = IFLGEC
+        ROBODY(IADWEC,MDBFLG) = IFLGEC
         IF ( ICQF1O+ICQF2O == 0 ) THEN
           IFLGLNB = KBITLU(IFLGB,NCLNIN,ILEN)
-!FLO          INMB    = NVMXINV(IVNMEC)
-          CALL MAP_VARNO_TO_NVAR(IVNMEC,CLV,INMB,INM)
+          INMB    = NVMXINV(IVNMEC)
           IREJL(INMB,ITY(JOBS),IFLGLNB) = IREJL(INMB,ITY(JOBS),IFLGLNB) + 1
         ENDIF
       ENDIF
@@ -456,7 +449,7 @@ CALL CASND1(IREJL,IREJG,IDIM,13)
 
 IF (MYPROC == 1) THEN
 
-  WRITE (NULOUT,411) IWAG,MYPROC
+  WRITE (NULOUT,411) IWAG
 
   DO JTY = 1 , JPNOTP
     IF ( .NOT.LLTYP(JTY) ) CYCLE
@@ -526,8 +519,8 @@ CALL PUTDB('CANCER', 0, IRET, INFO, 0)
 411 FORMAT(/,'   ******************************************',/,&
  & '   * Impression des diagnostics des residus *',/,&
  & '   ******************************************',//,&
- & ' nombre total de wagons : ',I8,' MYPROC = ',I3/)  
-412 FORMAT(/,12X,'Type d''observations numero ',I2,/)
+ & ' nombre total de wagons : ',I8,/)  
+412 FORMAT(/,12X,'Type d''observations numero ',I2,' MYPROC = ',I3/)
 413 FORMAT(1X)
 414 FORMAT(/,' Elimination des SYNOP sur relief:',/,&
  & '    altitude station trop haute: ',I5,/,&
@@ -543,5 +536,6 @@ CALL PUTDB('CANCER', 0, IRET, INFO, 0)
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANCER',1,ZHOOK_HANDLE)
 
+#include "openmp_obs_undef.h"
 
 END SUBROUTINE CANCER
