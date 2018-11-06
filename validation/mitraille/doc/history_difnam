@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY46T1    |
  |----------------------------------------------------------|
- | Last update of this file: 04 Oct 2018                    |
+ | Last update of this file: 15 Oct 2018                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1562,7 +1562,7 @@
 
   NAMPHY0             : addvar: GCVTURB
 
-  NAMPHY              : addvar: LNSMLIS, LNORGWD, LPTOPC, LDIFQL, LDISTUR, LCVTURB, LNEBRIC
+  NAMPHY              : addvar: LNORGWD, LPTOPC, LDIFQL, LDISTUR, LCVTURB, LNEBRIC
 
   NAMSATS             : addvar: BAYRAD_TABLE
 
@@ -1570,7 +1570,7 @@
 
   NAMVAR              : addvar: LWRIBVEC_FULL, LENSCV
 
-  NAMXFU              : addvar: LXMRT
+  NAMXFU              : addvar: LXMRT, LXCTOP
 
  *** Elements ajoutes/added elements:
 
