@@ -11,6 +11,7 @@ SUBROUTINE ALLOCATE_EMPTY_TRAJECTORY(YDDIM,YDRIP)
 !    Modifications:
 !    --------------
 !      K. Yessad (July 2014): Move some variables.
+!      R. El Khatib 25-Oct-2018 workaround for DFI
 ! ----------------------------------------------------------------------------
 
 USE YOMDIM  , ONLY : TDIM
@@ -20,6 +21,9 @@ USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
 USE YOMRIP,   ONLY : TRIP
 USE YOMTRAJ,  ONLY : TRAJEC, MSTEPTRAJW, MSTEPTRAJR
 
+USE YOMINI, ONLY : LDFI
+USE YOMVAR, ONLY : LJCDFI
+USE YOMDFI, ONLY : NSTDFI, NSTDFIA
 ! ----------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -27,7 +31,7 @@ IMPLICIT NONE
 TYPE(TDIM) , INTENT(IN) :: YDDIM
 TYPE(TRIP)  ,INTENT(INOUT):: YDRIP
 
-INTEGER(KIND=JPIM) :: JT
+INTEGER(KIND=JPIM) :: JT, ISTOP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
@@ -36,19 +40,25 @@ ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
  & NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP)
 ! ----------------------------------------------------------------------------
 
+IF (LDFI .OR. LJCDFI) THEN
+  ISTOP=MAX(NSTOP,2*MAX(NSTDFI,NSTDFIA))
+ELSE
+  ISTOP=NSTOP
+ENDIF
+
 ! Allocate trajectory timers and initialize them
 IF (.NOT. ALLOCATED(MSTEPTRAJW)) THEN
-  ALLOCATE(MSTEPTRAJW(NSTART:NSTOP))
+  ALLOCATE(MSTEPTRAJW(NSTART:ISTOP))
   MSTEPTRAJW(:)=-99
 ENDIF
 IF (.NOT. ALLOCATED(MSTEPTRAJR)) THEN
-  ALLOCATE(MSTEPTRAJR(NSTART:NSTOP))
+  ALLOCATE(MSTEPTRAJR(NSTART:ISTOP))
   MSTEPTRAJR(:)=-99
 ENDIF
 
 ! Allocate trajectory
 ! -------------------
-  ALLOCATE (TRAJEC(0:NSTOP))
+  ALLOCATE (TRAJEC(0:ISTOP))
 
   ! Allocation only done for zero time-step
   ALLOCATE(TRAJEC(0)%CST(NGPBLKS))
@@ -57,7 +67,7 @@ ENDIF
 
   ! Now make the other time levels pointing to the 0 one.
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JT)
-  DO JT=1,NSTOP
+  DO JT=1,ISTOP
     TRAJEC(JT)%CST  => TRAJEC(0)%CST(:)
     TRAJEC(JT)%SLAG => TRAJEC(0)%SLAG(:)
     TRAJEC(JT)%PHYS => TRAJEC(0)%PHYS(:)
