@@ -181,9 +181,8 @@ END SUBROUTINE PREP
 
 SUBROUTINE ASSIM(THIS, HPROGRAM, PSIC_IN, PLON_IN, PLAT_IN)
 USE MODD_CSTS, ONLY: XTTSI
-#if(!defined(ARO) || defined(SODA_OFFLINE))
 USE MODI_OL_PROPAGATE_ICE
-#endif
+USE MODI_ABOR1_SFX
 IMPLICIT NONE
   CLASS(SICE_t) :: THIS
   CHARACTER(LEN=6),   INTENT(IN) :: HPROGRAM
@@ -205,33 +204,37 @@ IMPLICIT NONE
   ZW = 0.
   ZICE_THICKNESS(:) = THIS%THICKNESS(:)
 
-#if(defined(ARO) && !defined(SODA_OFFLINE))
-  CALL ARO_PROPAGATE_ICE( &
-    THIS%NUM_POINTS,      &
-    THIS%NUM_LAYERS,      &
-    PLON_IN,              &
-    PLAT_IN,              &
-    THIS%XSIC,            &
-    PSIC_IN,              &
-    THIS%T,               &
-    ZICE_THICKNESS,       &
-    ZSDF,                 &
-    GMISSING_OLD_ICE,     &
-    ZEDGE_THK)
+  IF(HPROGRAM == 'AROME ') THEN
+#ifdef SFX_ARO
+    CALL ARO_PROPAGATE_ICE( &
+      THIS%NUM_POINTS,      &
+      THIS%NUM_LAYERS,      &
+      PLON_IN,              &
+      PLAT_IN,              &
+      THIS%XSIC,            &
+      PSIC_IN,              &
+      THIS%T,               &
+      ZICE_THICKNESS,       &
+      ZSDF,                 &
+      GMISSING_OLD_ICE,     &
+      ZEDGE_THK)
 #else
-  CALL OL_PROPAGATE_ICE(  &
-    THIS%NUM_POINTS,      &
-    THIS%NUM_LAYERS,      &
-    PLON_IN,              &
-    PLAT_IN,              &
-    THIS%XSIC,            &
-    PSIC_IN,              &
-    THIS%T,               &
-    ZICE_THICKNESS,       &
-    ZSDF,                 &
-    GMISSING_OLD_ICE,     &
-    ZEDGE_THK)
+    CALL ABOR1_SFX('SFX_ARO should be defined while calling SURFEX from AROME')
 #endif
+  ELSE
+    CALL OL_PROPAGATE_ICE(  &
+      THIS%NUM_POINTS,      &
+      THIS%NUM_LAYERS,      &
+      PLON_IN,              &
+      PLAT_IN,              &
+      THIS%XSIC,            &
+      PSIC_IN,              &
+      THIS%T,               &
+      ZICE_THICKNESS,       &
+      ZSDF,                 &
+      GMISSING_OLD_ICE,     &
+      ZEDGE_THK)
+  END IF
 
   IF(GMISSING_OLD_ICE) THEN
     DO JI = 1, THIS%NUM_POINTS
