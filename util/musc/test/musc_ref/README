@@ -1,0 +1,24 @@
+# MUSC set-up by Emily Gleeson and Eoin Whelan Met Eireann
+# This set-up does not use the mur script method from Laura Rontu's experiments
+# It is set-up to mimic the style of 3D HARMONIE experiments
+
+# 1. Get the CY43 branch
+mkdir -p $HOME/harmonie_releases/git
+cd $HOME/harmonie_releases/git
+git clone https://git.hirlam.org/Harmonie -b CY43 CY43
+cd CY43
+git branch
+
+# 2. Create a MUSC experiment. In this example the METIE.LinuxRH7gnu system 
+#    config file is used and the MUSC experiment name is musc_ref
+mkdir -p $HOME/hm_musc/test_0001
+cd $HOME/hm_musc/test_0001
+$HOME/harmonie_releases/git/CY43/util/musc/scr/setup_musc.sh -h
+$HOME/harmonie_releases/git/CY43/util/musc/scr/setup_musc.sh -r $HOME/harmonie_releases/git/CY43 -c METIE.LinuxRH7gnu -t musc_ref
+
+# 3. Compile and run your experiment (still in $HOME/hm_musc/test_0001)
+./compile_musc.sh -n 2   # n is the number of parallel make processors 
+                         # -- pick a sensible number for your laptop/PC/HPC
+./run_musc.sh            # You may wish to edit the namelists etc in this script before running
+
+
