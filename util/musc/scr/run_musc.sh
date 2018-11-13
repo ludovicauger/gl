@@ -14,12 +14,18 @@ ${bold}NAME${normal}
         ${PROGNAME} - Run MUSC, the AHNS Single Column Model.
 
 ${bold}USAGE${normal}
-        ${PROGNAME} [ -m ] [ -h ]
+        ${PROGNAME} -d <musc-data-dir> [ -t <time-step> ] [ -m ] [ -h ]
 
 ${bold}DESCRIPTION${normal}
         MUSC experiments are contained within the MUSC test folder in util/musc/test/<test-name>. MUSC builds are contained in build/<build-name>. 
 
 ${bold}OPTIONS${normal}
+
+        -d ${unline}musc-data-dir${normal}
+           Specify PATH to MUSC data directory (downloaded created from https://hirlam.org/trac/raw-attachment/wiki/HarmonieSystemDocumentation/MUSC/muscCY43InputData.tar.gz
+
+        -t ${unline}time-step${normal}
+           Specify MUSC time-step in seconds. Default is 30 s.
 
         -m ${unline}mppexec-string${normal}
            Specify string to prepend the execution of the MUSC executable. e.g. "mpirun -n 1"
@@ -31,11 +37,19 @@ USAGE
 
 #DEBUG set -x
 MPPEXEC=DUMMY
+DATADIR=DUMMY
+TSTEP=30
 USAGE=0
 
-while getopts c:b:t:CBTm:h option
+while getopts d:t:m:h option
 do
   case $option in
+    d)
+       DATADIR=$OPTARG
+       ;;
+    t)
+       TSTEP=$OPTARG
+       ;;
     m)
        MPPEXEC=$OPTARG
        ;;
@@ -95,6 +109,12 @@ if [ ! -f Env_submit  ]; then
   exit 1
 fi
 
+if [ "${DATADIR}" == "DUMMY" ]; then
+  echo "Please specify ${unline}musc-data-dir${normal} using the -d option"
+  echo "Exiting ..."
+  exit 1
+fi
+
 MUSCHOME=${PWD}
 export EXP=`basename ${PWD}`
 
@@ -107,7 +127,7 @@ export EXP=`basename ${PWD}`
 # 1-6 can be done from the command line when you run the script
 # The Remainder are namelist options
 
-tag=${tag-lecmr}
+tag=${tag-ref}
 CROU=${CROU-NONE} #NONE, Z01D, OROT, BE04
 
 nud=.TRUE.
@@ -134,22 +154,29 @@ NAER=0
 NAERHS=1
 
 exp=AROM
-TSTEP=30
 NSTOP=h6
 ADVEC=sli
 
 # Point to where your input files are 
 # An atmopsheric, surface and PDG file are required
 # Also give the names of the output and namelist files
-TESTDIR=${MUSCWORK}/lib/util/musc/test/${MUSCTEST}
-INFILE_PATH=${TESTDIR}/input
+if [  ! -d ${DATADIR} ]; then
+  echo "${DATADIR} does not exist. Please check your -d PATH"
+  echo "Exiting ..."
+  exit 1
+fi
+
+
+INFILE_PATH=${DATADIR}/${MUSCTEST}
 iniatm=${INFILE_PATH}/MUSCIN_cy43.atm
 inisfx=${INFILE_PATH}/MUSCIN_cy43.sfx
 pgdsfx=${INFILE_PATH}/MUSCIN_cy43.pgd
-OUTNAME=MUSC_${tag}
+
+TESTDIR=${MUSCWORK}/lib/util/musc/test/${MUSCTEST}
 namatm=${TESTDIR}/namelist_atm
 namsfx=${TESTDIR}/namelist_sfx
 
+OUTNAME=MUSC_${tag}_${TSTEP}s_${NSTOP}
 # Create Atmospheric namelist
 
 cat > $namatm << EOF
