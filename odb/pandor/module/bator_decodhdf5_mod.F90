@@ -1263,6 +1263,7 @@ END SUBROUTINE Mtvza
 !--------------------------------------------------------------------------------------------------
 ! History : prototype - en cours de reecriture
 !           E. Wattrelot : build ODB bases from ODIM radar files reading
+!         - 11/2018 Martet M. : modification of the threshold calculation
 !**************************************************************************************************
 SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   TYPE(TDate),intent(in)                         :: AnalysisDate
@@ -1915,8 +1916,13 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     do l=1, NbSelectedElangles
       if (associated(Radar%FinalElev(l)%DBZH)) then
        do j= 1, Radar%NPoints
+          if (minval(dbzh_inter(l,j,:)) /= rabsi .and. minval(dbzh_inter(l,j,:)) /= rabso ) then
                distcrit(l,j) = j/10.0**(minval(dbzh_inter(l,j,:))/20.)
                zunkm(l,j) = 20.0*LOG10(1/distcrit(l,j))   
+          else 
+               distcrit(l,j) = rabso
+               zunkm(l,j) = -rabso
+          endif
        enddo !! NPoints
        do j = 1, Radar%NPoints
                 zunkmparelev(j) = zunkm(l,j)
@@ -1962,8 +1968,8 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 ! Detection threshold
           zsensib    = -110
           zconst     =  -71
-          if ( distcritmin(l) >= 10.) then
-             zthreshold = 20.0*log10(sqrt(zdist(iobs))/distcritmin(l))
+          if (distcritmin(l) /= rabso .and. distcritmin(l) >= 10.) then
+             zthreshold = 20.0*log10(sqrt(zdist(iobs))/(distcritmin(l)*1000.0)) ! distcritmin in km
           else
              zthreshold = zsensib - zconst + 40 +20.0*log10(sqrt(zdist(iobs))/100000.)
           endif

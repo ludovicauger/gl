@@ -81,6 +81,7 @@ SUBROUTINE BLACK(YDGP5,YDSETINFO,KLEN)
 !  12-Oct-2015  J. Letertre-Danczak : add AHI
 !  29-Mar-2016  A. Geer     Use Gom plus to access model data
 !  28-Sep-2018  V. Guidard: Add ABI
+!  14-Nov-2018  M. Martet: Add radar azimuth
 ! -----------------------------------------------------------------------------------
 
 USE YOMSTA   , ONLY : TSTA
@@ -757,6 +758,7 @@ REPORT_LOOP: DO JOBS = 1,KLEN
 
     IF(IOBTYP == NRADAR) THEN
         ZDATA(NBHEAD+12) = ROBODY(JBODY,MDB_ELEVATION_AT_RADAR_BODY)
+        ZDATA(NBHEAD+16) = ROBODY(JBODY,MDB_AZIMUTH_AT_RADAR_BODY)
     ENDIF
 
 !           5.13  TRIP LEVEL FOR AIRS CHANNEL SENSITIVITY TO SURFACE

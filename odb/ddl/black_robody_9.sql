@@ -24,6 +24,7 @@ CREATE VIEW black_robody_9 AS
          final_obs_error,
          fg_error, // BLACKLIST CORE BODY END
          elevation@radar_body,
+	 azimuth@radar_body,
   FROM   timeslot_index, index, hdr, body, errstat, radar_body
   WHERE	 (obstype = $radar)
     AND  (kset = $kset)
