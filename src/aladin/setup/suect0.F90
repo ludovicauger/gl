@@ -54,7 +54,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0   , ONLY : NCONF
-USE YEMCT0   , ONLY : LEQLIMSAT, LSMIXBC  ,ERESBC   ,VEXPLSMIX
+USE YEMCT0   , ONLY : LEQLIMSAT
 
 !      ----------------------------------------------------------------
 
@@ -83,11 +83,6 @@ IF (LHOOK) CALL DR_HOOK('SUECT0',0,ZHOOK_HANDLE)
 
 LEQLIMSAT = .FALSE.
 
-! Large scale mixing of boundary fields (in Canari)
-LSMIXBC=.FALSE.
-ERESBC=0.15
-VEXPLSMIX=2.0
-
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
@@ -95,7 +90,6 @@ VEXPLSMIX=2.0
 
 CALL POSNAM(NULNAM,'NEMCT0')
 READ(NULNAM,NEMCT0)
-LSMIXBC = LSMIXBC.AND.NCONF==701
 !      -----------------------------------------------------------
 
 !*       3.    Print final values.
@@ -103,11 +97,6 @@ LSMIXBC = LSMIXBC.AND.NCONF==701
 
 WRITE(UNIT=KULOUT,FMT='('' MODULE YEMCT0 '')')
 WRITE(UNIT=KULOUT,FMT='('' LEQLIMSAT = '',L2)') LEQLIMSAT
-WRITE(KULOUT,*) 'LSMIXBC = ',LSMIXBC
-IF (LSMIXBC) THEN
-  WRITE(KULOUT,*) 'ERESBC = ',ERESBC
-  WRITE(KULOUT,*) 'VEXPLSMIX = ',VEXPLSMIX
-ENDIF
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECT0',1,ZHOOK_HANDLE)

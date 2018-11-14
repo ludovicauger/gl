@@ -1829,8 +1829,6 @@ sub Env_or {
 },
  NEMCT0=>{
   'LEQLIMSAT' => '.TRUE.',
-  'LSMIXBC' => 'LSMIXBC,',
-  'ERESBC' => '0.9,',
  },
  NEMELBC0A=>{
   'NBICOP' => '2,',

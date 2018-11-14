@@ -198,10 +198,6 @@ else
   LAESNM=.FALSE.
 fi
 
-# Large scale mixing of first boundary file
-lsmixbc=.FALSE.
-[ "$LSMIXBC" = yes ] && lsmixbc=.TRUE.
-
 # Activate call to SODA from CANARI
 if [ "$ANASURF" != "CANARI" ]; then
   LAEICS_SX=.TRUE.
@@ -243,7 +239,6 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
     -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
     -e "s/=LAESNM/=$LAESNM/" \
-    -e "s/=LSMIXBC/=$lsmixbc/" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/=LFMWRIT/=${LFMWRIT}/g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
@@ -436,11 +431,6 @@ if [ "$ANASURF" != "CANARI" ]; then
     ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
   fi
  
-  # Redirect first_guess to CANARI output for upper air if LSMIXBC=yes
-  if [ "$LSMIXBC" = "yes" ]; then
-    ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess
-    ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start
-  fi
 fi
 
 # Normal exit
