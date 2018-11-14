@@ -323,11 +323,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             edit ENSMBR @EEE@
          family StartData
             task FirstGuess
-    if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
-       if ( &Env('LSMIXBC','@EEE@') eq "yes" )
+    if ( &Env('LSMIXBC','@EEE@') eq "yes" )
             task LSmixBC
               trigger ( FirstGuess == complete )
-       endif
     endif
             family Bator 
                trigger ( FirstGuess == complete )
