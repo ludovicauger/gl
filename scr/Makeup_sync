@@ -52,7 +52,7 @@ if [[ -s $HM_LIB/src ]] ; then
    done
 fi
 if [[ -s $HM_LIB/util ]] ; then
-   ${RSYNC-rsync} -aui $RSYNC_EXCLUDE --exclude=gmkpack --exclude=sqlite3 --exclude=gl_grib_api --exclude=monitor/bin --exclude=monitor/scr/Env_exp $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
+   ${RSYNC-rsync} -aui $RSYNC_EXCLUDE --exclude=gmkpack --exclude=sqlite3 --exclude=monitor/scr/Env_exp $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
 fi
 
 if [ "$HM_LIB" = "$MAKEUP_BUILD_DIR" ] ; then
