@@ -1355,7 +1355,7 @@ sub Env_or {
 %e927_nh=(
  NAMDYNA=>{
   'NDLNPR' => '1,',
-  'NVDVAR' => '3,',
+  'NVDVAR' => '4,',
  },
 );
  

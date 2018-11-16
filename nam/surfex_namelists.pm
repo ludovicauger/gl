@@ -212,7 +212,7 @@ NAM_IO_OFFLINE=>{
  },
  NAM_PREP_SURF_ATM=>{
    CFILEPGD      =>'"PGD_host",',
-   CFILEPGDTYPE  =>'"LFI",',
+   CFILEPGDTYPE  =>'"FA",',
    CFILE      =>'"INFILE",',
    CFILETYPE  =>'CFILETYPE,',
    NYEAR      =>'NYEAR,',
