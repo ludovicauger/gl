@@ -2719,15 +2719,14 @@ ENDWHERE
     IF(LTOTPREC)THEN
      !Add rain and snow tendencies from the sub-grid scheme to tendencies and sources,
      !at all vertical levels, instead of diagnosing only surface precip. 
-     !Scale by 2D cloud-fraction from the cloud layer.
 
      DO JLON = KIDIA, KFDIA
         ZSURFPREP(JLON)=0.0_JPRB
         ZSURFSNOW(JLON)=0.0_JPRB
       DO JLEV= 1, KLEV
       !Add rain and snow to sources:
-       ZZI_RS(JLON,1,JLEV,3)=ZZI_RSAVE(JLON,1,JLEV,3)+ZUPGENL(JLON,JLEV)*ZCLFR(JLON)
-       ZZI_RS(JLON,1,JLEV,5)=ZZI_RSAVE(JLON,1,JLEV,5)+ZUPGENN(JLON,JLEV)*ZCLFR(JLON)
+       ZZI_RS(JLON,1,JLEV,3)=ZZI_RSAVE(JLON,1,JLEV,3)+ZUPGENL(JLON,JLEV)
+       ZZI_RS(JLON,1,JLEV,5)=ZZI_RSAVE(JLON,1,JLEV,5)+ZUPGENN(JLON,JLEV)
        ZZI_THS(JLON,1,JLEV)=ZZI_THSAVE(JLON,1,JLEV)+ZTENDTUP(JLON,JLEV)*(RATM/&
        & PAPRSFM(JLON,JLEV))**(RD/RCPD)
       ENDDO
