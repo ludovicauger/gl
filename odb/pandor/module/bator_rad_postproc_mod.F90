@@ -160,7 +160,7 @@ FUNCTION ReadAvgMask(CDBASE)
     ! Attempt to read the version of the averaging file
     READ(UNIT=NULOBI, FMT='(A)') CLTMP
     IF (CLTMP(1:8) == 'VERSION ') THEN
-      READ(CLTMP, FMT='("VERSION ",I2)') ReadAvgMask%version
+      READ(CLTMP(9:), FMT='(I2)') ReadAvgMask%version
       READ(UNIT=NULOBI, FMT=* ) ReadAvgMask%ref_tdiff
     ELSE
       ReadAvgMask%version = 1 
