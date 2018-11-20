@@ -511,7 +511,7 @@ endif
                complete [ &Env('DFI','@EEE@') eq 'none' ]
             task Forecast
                trigger ( Dfi == complete )
-               meter $ENV{METER_UNIT} -1 $ENV{LLMAX_MAX} $ENV{LLMAX_MAX}
+               meter $ENV{METER_UNIT} -1 $ENV{LLMAX} $ENV{LLMAX}
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
                   trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
