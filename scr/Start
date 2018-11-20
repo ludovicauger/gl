@@ -74,19 +74,13 @@ fi
 export BDLLMAX=0
 bdllmax=$(( $LLMAX + $BDINT - 1 ))
 BDLLMAX=$(( $bdllmax - $bdllmax % $BDINT ))
-# If minute output we need a time step derived LLMAX
-if [ "$TFLAG" == "min" ]; then
-  if [ "$TSTEP" -gt 0 ]; then
-    export LLMAX_TS=$(( $LLMAX * 3600 / $TSTEP ))
-  else
-    echo "TSTEP is not > 0. Probably not set"
-    exit 1
-  fi
-else
-   export LLMAX_TS=$LLMAX
-fi
-
 export BDSTEP=$(( $BDINT * $NBDMAX ))
+
+# Set max value for the progress bar
+export METER_MAX=$LLMAX
+if [ "$TFLAG" == "min" ]; then
+    METER_MAX=$(( 10#$METER_MAX * 100 ))
+fi
 
 #===== preparatory actions
 

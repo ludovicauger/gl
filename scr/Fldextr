@@ -120,7 +120,6 @@ else
   INPUT_FORMAT="FA"
 
   II=`perl -e "printf('%4.4i', '$vv')"`
-  I3=`perl -e "printf('%3.3i', '$vv')"`
   if [ $TFLAG == "min" ] ; then
    VH=$(( vv * TSTEP  ))
    VH=$(( VH / 3600 ))
@@ -198,11 +197,11 @@ else
        ln -sf $CLIMDIR/m${MM} fort.11
        [[ $NPATCH > 1 ]] && [[ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ]] && \
        ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II.sfx fort.12
-     elif [ -s $ARCHIVE/fc${DTG}+${VH}${EXT}_fp -o -s $ARCHIVE/fc${DTG}+${VH}h${VM}m${EXT}_fp ] ; then
+     elif [ -s $ARCHIVE/fc${DTG}+${VH}grib_fp -o -s $ARCHIVE/fc${DTG}+${VH}h${VM}mgrib_fp ] ; then
        if [ $TFLAG == "min" ] ; then
-        ln -sf $ARCHIVE/fc${DTG}+${VH}h${VM}m${EXT}_fp fort.10
+        ln -sf $ARCHIVE/fc${DTG}+${VH}h${VM}mgrib_fp fort.10
        else
-        ln -sf $ARCHIVE/fc${DTG}+${VH}${EXT}_fp fort.10
+        ln -sf $ARCHIVE/fc${DTG}+${VH}grib_fp fort.10
        fi
        MM=$( mandtg -month $DTG )
        CLIMGRIB=$CLIMDIR/m${MM}.${EXT}

@@ -33,7 +33,7 @@ foreach $var ( qw/ HM_LIB
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSINIPERT
                    TESTBED_LIST
-                   HWRITUPTIMES SWRITUPTIMES
+                   HWRITUPTIMES SWRITUPTIMES VERITIMES
                    SURFEX_SEA_ICE
                    SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
                    SFXSELTIMES
@@ -337,6 +337,16 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
  }
 
 }# End check SIMULATION_TYPE
+
+if ( $TFLAG eq 'min' ) {
+  
+ for my $ll ( split(':',&gen_list($VERITIMES)) ) {
+   unless ( $ll % 60 == 0 ) {
+     $error .="Sub hourly verification extraction not implemented for VERITIMES=$VERITIMES\n";
+     last ;
+   } 
+ }
+}
 
 # Check the vertical level definition
 

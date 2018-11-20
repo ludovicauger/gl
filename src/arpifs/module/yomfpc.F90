@@ -98,6 +98,10 @@ SAVE
 !     LFPLOSP : .TRUE. = Fill Ps array with Log(Ps)
 !     LFPRH100 : .TRUE. to convert relative humidity in percent
 
+!     NMAXFPHOLD : Max dimension for FPHOLD cache, should correspond to the
+!     number of different data streams. > 0 avoids readind the namelists over
+!     and over again
+
 ! === SCIENTIFIC VARIABLES ===
 
 !     NFIT*  : keys for spectral fit of post-processed fields
@@ -372,6 +376,7 @@ INTEGER(KIND=JPIM) :: NFPCHKDAT
 INTEGER(KIND=JPIM) :: NITERPV
 INTEGER(KIND=JPIM) :: NFPSFXINT = 0
 INTEGER(KIND=JPIM) :: NFPSFXWRT = 0
+INTEGER(KIND=JPIM) :: NMAXFPHOLD
 LOGICAL            :: LFPPACKING
 
 

@@ -72,13 +72,14 @@ function check_sig_file () {
   fi
 
   #echo "Signalfile $signalfile found"
-  FC_STEP_LONG=$( cat "$signalfile" )
+  signalline=$( cat "$signalfile" )
+  FC_STEP_LONG=$(( 10#$signalline ))
   # Set minimum first time
   if [ $FC_STEP_MIN -eq -1 ]; then
     FC_STEP_MIN=$FC_STEP_LONG
   fi
   # Adjust minimum if this length is less than previous value
-  [[ 10#$FC_STEP_LONG -lt 10#$FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
+  [[ $FC_STEP_LONG -lt $FC_STEP_MIN ]] && FC_STEP_MIN=$FC_STEP_LONG
 
  done
 

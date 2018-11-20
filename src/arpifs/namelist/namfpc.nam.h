@@ -14,7 +14,7 @@ NAMELIST/NAMFPC/CFPDIR   ,CFPFMT   ,CFPDOM   ,CFP3DF   ,CFP2DF   ,CFPPHY   ,&
      &RWPITPN  ,RWPITPX  ,RSNSTPN  ,RSNSTPX  ,RSNSMOD                      ,&
      &TSRESERV1,TSRESERV2,TDELTA1  ,TDELTA2  ,NFPSWI                       ,&
      &LFPPACKING         ,LWIDER_DOM         ,RWIDOM                       ,&
-     &LFITBETWEEN        ,LSATURCAP,FPRHMAX
+     &LFITBETWEEN        ,LSATURCAP,FPRHMAX  ,NMAXFPHOLD
 !     ------------------------------------------------------------------
 
 
