@@ -23,7 +23,7 @@ set -e
 M2=`perl -e "printf('%2.2i', '$M2')"`
 M3=`perl -e "printf('%2.2i', '$M3')"`
 
-for F in m$M1 m$M2 m$M3 PGD.lfi Const.Clim.sfx ; do
+for F in m$M1 m$M2 m$M3 Const.Clim.sfx ; do
  if [ ! -s $BDCLIM/$F ] ; then
   Access_lpfs -from $EXT_BDCLIM/$F . || exit
   echo "Extracted BDclim-file $F to $BDCLIM"

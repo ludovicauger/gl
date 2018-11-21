@@ -443,16 +443,7 @@ export H_TREE_FILE
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
-                     AROME_3DVAR_2P AROME_BD_ARO_2P \
-                     ALARO_3DVAR ALARO_1D ALARO ALARO_MUSC \
-                     AROME_BD_ARO AROME_BD_ALA \
-                     AROME_EKF AROME_JB \
-                     AROME_4DVAR \
-                     ALARO_3DVAR_OLD ALARO_OLD_MUSC \
-                     ALARO1_3DVAR_OLD \
-                     HarmonEPS \
-                     AROME_EPS_COMP" 
-#                    AROME_CLIMSIM \
+                     AROME_BD_ARO"
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0

@@ -209,6 +209,11 @@ if( &Env('ANAATMO','@EEE@') =~ /\b(none|blending)\b/ and &Env('ANASURF','@EEE@')
             edit COMPLETE 1
 endif
             task Prepare_ob
+  if( '@EEE@' ne '-1' )
+              trigger ( ../../Climate/Mbr@EEE@ == complete )
+  else
+              trigger ( ../Climate == complete )
+  endif
 if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
             family t2m
               trigger ( Prepare_ob == complete )
@@ -216,7 +221,7 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
               task netatmo2titan
               task bufr2titan
   if( '@EEE@' ne '-1' )
-                trigger ( ../../../Climate == complete )
+                trigger ( ../../../Climate/Mbr@EEE@ == complete )
   else
                 trigger ( ../../Climate == complete )
   endif
@@ -229,7 +234,7 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
               task netatmo2titan
               task bufr2titan
   if( '@EEE@' ne '-1' )
-                trigger ( ../../../Climate == complete )   
+                trigger ( ../../../Climate/Mbr@EEE@ == complete )   
   else
                 trigger ( ../../Climate == complete )
   endif
@@ -241,7 +246,7 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
               edit ARGS sd
               task bufr2titan
   if( '@EEE@' ne '-1' )
-                trigger ( ../../../Climate == complete )   
+                trigger ( ../../../Climate/Mbr@EEE@ == complete )   
   else
                 trigger ( ../../Climate == complete )
   endif
@@ -249,7 +254,7 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
 endif
             task Oulan
   if( '@EEE@' ne '-1' )
-                trigger ( Prepare_ob == complete and ../../Climate == complete )
+                trigger ( Prepare_ob == complete and ../../Climate/Mbr@EEE@ == complete )
   else
                 trigger ( Prepare_ob == complete and ../Climate == complete )
   endif
@@ -257,7 +262,7 @@ endif
                complete [ $ENV{USEOBSOUL} eq '0' ]
             task Prepradar
             if( '@EEE@' ne '-1' )
-                trigger ( ../../Climate == complete )
+                trigger ( ../../Climate/Mbr@EEE@ == complete )
             else
                trigger ( ../Climate == complete )
             endif
@@ -265,7 +270,7 @@ endif
 if ( &Env('USE_MSG','@EEE@') eq 'yes' )
             task GetCloudInfo
             if( '@EEE@' ne '-1' )
-                trigger ( ../../Climate == complete )
+                trigger ( ../../Climate/Mbr@EEE@ == complete )
             else
                trigger ( ../Climate == complete )
             endif

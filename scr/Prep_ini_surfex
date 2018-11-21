@@ -55,7 +55,7 @@ if [ "$SURFEX_PREP" == yes ]; then
     CFILETYPE="$FMT"
 
     # Link the host PGD file
-    ln -sf "$BDCLIM"/PGD.$fmt PGD_host.$fmt
+    ln -sf "$BDCLIM"/Const.Clim.sfx PGD_host.$fmt
 
   else
   
