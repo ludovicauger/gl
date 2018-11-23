@@ -83,6 +83,7 @@ if ( $is_coldstart eq 'yes' and
   $complete = 1 if ($SMSNAME =~ m~PostAnalysis~);
   $complete = 1 if ($SMSNAME =~ m~/odb2ascii~);
   $complete = 1 if ($SMSNAME =~ m~Perturbations/RunBgpert~);
+  $complete = 1 if ($SMSNAME =~ m~Perturbations/ListenMbr~);
   $complete = 1 if ($SMSNAME =~ m~Perturbations/BlendBgpert~);
   $complete = 1 if ($SMSNAME =~ m~/plotstat~);
   $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);

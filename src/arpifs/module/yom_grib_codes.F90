@@ -764,5 +764,9 @@ INTEGER(KIND=JPIM), PARAMETER :: NGRBFASRECCOEF = 228079
 INTEGER(KIND=JPIM), PARAMETER :: NGRBNOXLOG = 210121    ! use NO2 for C-IFS
 !INTEGER(KIND=JPIM), PARAMETER :: NGRBNOXLOG = 210129    ! use NOX for coupled system
 
+!
+INTEGER(KIND=JPIM), PARAMETER :: NGRBSCWGT = 222222 
+
+
 !     ------------------------------------------------------------------
 END MODULE YOM_GRIB_CODES

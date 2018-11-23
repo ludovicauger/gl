@@ -174,6 +174,13 @@ DO JDATE=1,JB_STRUCT%WJBCONF%N_BGDATES
     NSPPR=1
     CALL SPNORM(YDGEOMETRY,SPA3)
 
+!--- generate random vector in control space (and update ISEED)
+
+    CALL GSTATS(1958,0)
+    CALL RANDOM_CTLVEC (YDGEOMETRY,YL_ZCHI_DV,.TRUE.,.FALSE.,.TRUE.,.TRUE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,ISEED)
+    YL_ZCHI_DV%data = YL_ZCHI_DV%data * SCALP_STRUCT%YRSCALPSQRT%data
+    CALL GSTATS(1958,1)
+
 !--- save current background state and update the ensemble mean calculation
     ZSP3MEM(:,:,:,JMEMBER)     = SPA3%SP3D(:,:,:)
     ZSP2MEM(:,1:NFD2D,JMEMBER) = SPA3%SP2D(:,1:NFD2D)

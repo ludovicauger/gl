@@ -224,6 +224,10 @@ SAVE
 ! LCHRESINCR : .F. : Read control vector, change resolution in control vector
 !                  space, transform to analysis incremnt, add to background
 !                  and write out (HIRLAM)
+! LCNTBAL  : .T. = CONTROL STAT BALANCE CONSTRAINT
+! LQBAR : restricted minimization
+! NWQBAR : threshold wavenumber
+! LCVALPHA : .T. = ALPHA control variable
 INTEGER(KIND=JPIM), PARAMETER :: JPNRFT=40
 INTEGER(KIND=JPIM) :: NREFTS(0:JPNRFT)
 INTEGER(KIND=JPIM) :: NANATS(0:JPNRFT)
@@ -360,7 +364,10 @@ LOGICAL :: LJBIMPACT = .FALSE.
 LOGICAL :: LJCIMPACT = .FALSE.
 LOGICAL :: LMONITOR_OBSTATFC = .FALSE.
 LOGICAL :: LENDA = .FALSE.
-LOGICAL :: LBGPERT = .false.
+LOGICAL :: LBGPERT = .FALSE.
+LOGICAL :: LQBAR = .FALSE. 
+LOGICAL :: LCNTBAL = .FALSE.
+LOGICAL :: LCVALPHA = .FALSE.
 LOGICAL :: LCHRESINCR
 INTEGER(KIND=JPIM) :: NUPTRA_RANGE = 0
 INTEGER(KIND=JPIM) :: N_INFO_CONTENT_METHOD
@@ -372,5 +379,6 @@ INTEGER(KIND=JPIM) :: NSELECT
 INTEGER(KIND=JPIM) :: NITER_GUESS_RUNTIME
 INTEGER(KIND=JPIM) :: NFREQ_GUESS_RUNTIME
 INTEGER(KIND=JPIM) :: NMEM_GUESS_RUNTIME
+INTEGER(KIND=JPIM) :: NWQBAR
 !     ------------------------------------------------------------------
 END MODULE YOMVAR

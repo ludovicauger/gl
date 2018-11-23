@@ -65,6 +65,7 @@ cat > fort.4 <<EOF
    L_TKE=$L_TKE,
    L_Q=.FALSE.,
    L_NH=$L_SPEC_NH,
+   L_SCREEN=.FALSE.,
 /
 &NAMDYNCORE
 / 

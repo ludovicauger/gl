@@ -141,8 +141,13 @@ IF (YDVAZG%LINITCV) THEN
     ENDIF
     IF (YO3%LGP) THEN
       ZSP(:,:)=0.0_JPRB
-      CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+      IF(.NOT.LELAM) THEN
+        CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
        & PGP=GFL(:,:,YO3%MP,:))
+      ELSE                                                                                                      
+        CALL EINV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YO3%MP,:))
+      ENDIF
       DO JS=1,NSPEC2
         DO JL=1,NFLEVL
           II=II+1
@@ -153,8 +158,13 @@ IF (YDVAZG%LINITCV) THEN
     ENDIF
     DO JGHG=1,NGHG
       IF (YGHG(JGHG)%LGP) THEN
+      IF(.NOT.LELAM) THEN
         CALL INV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+      ELSE                                                                                                      
+        CALL EINV_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+      ENDIF
         DO JS=1,NSPEC2
           DO JL=1,NFLEVL
             II=II+1

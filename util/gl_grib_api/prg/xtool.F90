@@ -1497,7 +1497,7 @@ PROGRAM xtool
           END SELECT
        CASE DEFAULT
 
-             WRITE(6,*)'Cannot handle this output format',TRIM(output_format)
+             WRITE(6,*)'Cannot handle this output format ','#',TRIM(output_format),'#'
              CALL abort
 
        END SELECT

@@ -337,6 +337,7 @@ sub Env_or {
   'LGRADSP' => 'LGRADSP,',
   'LNESC' => '.FALSE.,',
   'LPC_FULL' => '.FALSE.,',
+  'NFOST'  => '0,',
  },
  NAMDYN=>{
   'XIDT' => '0.0,',
@@ -702,12 +703,12 @@ sub Env_or {
   'SPGADTMAX_SDT' => &Env_or('SPGADTMAX_SDT','3.0'),
   'NSEED_SDT' => 100*abs($ENV{ENSMBR}) + $ENV{DTG} % 1000,
  },
- NAMSTOPH=>{
-'LFORCENL' => 'LFORCENL,',
-'NFORCESTART' => '0,',
-'NFORCEEND' => '1,',
-'AMAGSTOPH' => '1.0,',
-},
+NAMSTOPH=>{
+  'LFORCENL' => 'LFORCENL,',
+  'NFORCESTART' => '0,',
+  'NFORCEEND' => '1,',
+  'AMAGSTOPH' => '1.0,',
+ },
  NAMTOPH=>{
 'ETCVIM' => '5000.,',
 'ETNEBU' => '5000.,',
@@ -2217,6 +2218,7 @@ sub Env_or {
 'LEVARGP' => '.FALSE.,',
 'LPERTRELAX' => '.FALSE.,',
 'NBZONVAR_EW' => 'NBZONVAR_EW,',
+'LMODEPS' => '.FALSE.,', 
 },
 );
 
@@ -2418,7 +2420,6 @@ sub Env_or {
  NAMLCZ=>{
 'LFORCE' => 'LFORCE,',
 },
-
  NAMVAR=>{
 'LANOBS' => '.FALSE.,',
 'LBGOBS' => '.FALSE.,',
@@ -2431,8 +2432,15 @@ sub Env_or {
 'LTEST' => '.FALSE.,',
 'LTOVSCV' => 'LTOVSCV,',
 'LBGPERT' => 'LBGPERT',
-'DELTA' => 'DELTA', 
-'NBGVECS' => 'NBGVECS', 
+'DELTA' => 'DELTA',
+'NBGVECS' => 'NBGVECS',
+'LQBAR' => 'LQBAR',
+'LCNTBAL' => 'LCNTBAL',
+'NWQBAR' => 'NWQBAR',
+'LCVALPHA' => 'LCVALPHA',
+'LJAZERO' => '.FALSE.',
+'LUNIHOM' => '.TRUE.',
+'NSPD_INDEX' => '1,', 
 'LVARBC' => 'LBVARBC',
 'L_CHECK_CONVERGENCE' => '.FALSE.,',
 'NFRANA' => '10000,',
@@ -2474,6 +2482,13 @@ sub Env_or {
 'LEVARGP' => '.FALSE.,',
 'LPERTRELAX' => 'LPERTRELAX,',
 'NBZONVAR_EW' => 'NBZONVAR_EW,',
+'LMODEPS' => 'LMODEPS,',
+'LSTBALB' => '.TRUE.,',
+'LSTBALC' => '.TRUE.,',
+'LSTBALD' => '.TRUE.,',
+'LSTBALE' => '.TRUE.,',
+'LSTBALF' => '.TRUE.,',
+'LSTBALG' => '.TRUE.,',
 },
 );
 
@@ -2501,8 +2516,8 @@ sub Env_or {
   'YL_NL%LGP' => '.FALSE.,',
   'YL_NL%LSP' => '.FALSE.,',
   'YL_NL%NREQIN' => '0,',
-  'YQ_NL%LGP' => '.TRUE.,',
-  'YQ_NL%LSP' => '.FALSE.,',
+  'YQ_NL%LGP' => '.FALSE.,',
+  'YQ_NL%LSP' => '.TRUE.,',
   'YQ_NL%NREQIN' => '1,',
   'YR_NL%LGP' => '.FALSE.,',
   'YR_NL%LSP' => '.FALSE.,',
@@ -2904,12 +2919,12 @@ NAMTESTVAR=>{
   'LCO2_DIAG_AIRS' => '.FALSE.,',
   'MEMIS_SW' => '1,',
  },
-NAMSTOPH=>{
-'LFORCENL' => 'LFORCENL,',
-'NFORCESTART' => '0,',
-'NFORCEEND' => '2,',
-'AMAGSTOPH' => '1.0,',
-},
+ NAMSTOPH=>{
+  'LFORCENL' => 'LFORCENL,',
+  'NFORCESTART' => '0,',
+  'NFORCEEND' => '2,',
+  'AMAGSTOPH' => '1.0,',
+ },
  NAMXFU=>{
   'NRAZTS' => '-1',
  },
@@ -2932,6 +2947,7 @@ NAMSTOPH=>{
   'LCORCOSU_HBAL' => '.FALSE.,',
   'LCORCOSU_STAT' => '.FALSE.,',
   'LEVARGP' => '.FALSE.,',
+  'LMODEPS' => '.FALSE.,', 
   'NBZONVAR_EW' => '20,',
  },
  NAMLCZ=>{

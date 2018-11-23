@@ -43,7 +43,9 @@ LOGICAL :: LCORCOSU_AUTO           ! key to switch on compact support on all hor
 LOGICAL :: LCORCOSU_STAT           ! key to switch on compact support on all statistical regressions
 LOGICAL :: LCORCOSU_HBAL           ! key to switch on compact support on the linear horizontal balance
 LOGICAL :: LSTREAM                 ! key to use streamfunction instead of vorticity in the linear hor. balance
-LOGICAL :: LPERTRELAX 
+LOGICAL :: LPERTRELAX              ! key to use boundary relaxation for perturbations
+LOGICAL :: LSTBALB, LSTBALC,LSTBALD,LSTBALF,LSTBALE,LSTBALG ! keys to control balance components 
+LOGICAL :: LMODEPS                 ! key for perturbation generation mode
 
 REAL(KIND=JPRB) :: ENIL1, ENIL2, ENILHBAL1, ENILHBAL2
 ! radii for the gripoint masking functions to ensure compactly supported

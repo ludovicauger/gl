@@ -126,6 +126,20 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 
+  IF (ydcv%nalpha>0) THEN
+   CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,0,ydcv%nca2d,0)
+   DO jf=1,ylsp%ns2d
+      ii=(jf-1)*ylsp%nspec2
+      DO jn=0,ylsp%nsmax
+        ii=ii+3  ! skip real part to coeff number 3
+        ydcv%alpha(ii)=0.0_JPRB
+        ii=ii+1  ! skip real part to coeff number 4
+        ydcv%alpha(ii)=0.0_JPRB
+      ENDDO
+    ENDDO
+   CALL deallocate_spec(ylsp)
+  ENDIF 
+
   IF (YDCV%NMODERR>0) THEN
   CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG, &
         & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
@@ -186,6 +200,21 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
       ENDDO
     ENDDO
     CALL DEALLOCATE_SPEC(YLSP)
+  ENDIF
+
+  IF (ydcv%nalpha>0) THEN
+   CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,0,ydcv%nca2d,0)
+    DO jf=1,ylsp%ns2d
+      ii=(jf-1)*ylsp%nspec2
+      DO jm=1,ylsp%nump
+        im=yrlap%myms(jm)
+        ii=ii+ylsp%nesm0(im)+1  ! go to imaginary part of coeff number 2
+        ydcv%alpha(ii)=0.0_JPRB
+        ii=ii+2                  ! go to imaginary part of coeff number 4
+        ydcv%alpha(ii)=0.0_JPRB
+      ENDDO
+    ENDDO
+   CALL DEALLOCATE_SPEC(ylsp)   
   ENDIF
 
   IF (YDCV%NMODERR>0) THEN

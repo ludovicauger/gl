@@ -216,7 +216,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                           'Pertobs_ecma','Pertobs_ccma',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
                           'Build_rootpack','Femars',
-                          'Blend_surf','BlendBgpert',
+                          'Blend_surf','BlendBgpert','ListenMbr',
                           'Prepare_ob','Oulan','Bator','Bator_conv_sfc','Bator_conv',
                           'Bator_sevb','Bator_amsua','Bator_amsub',
                           'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
@@ -267,6 +267,7 @@ for $task ('Minim','Screening','4DVtraj','4DVscreen'){
  $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
  $job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$nproc_high ;
  $job_list{$task}{'ZNPROC'}        = 'export NPROC='.$nproc_high ;
+ $job_list{$task}{'ZENSSIZE'}      = 'export ENSSIZE='.$ENV{ENSSIZE} ; 
 }
 
 $job_list{'RunBgpert'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high ;
@@ -415,6 +416,9 @@ for $task ('makeodb2_amsua','makeodb2_amsub','makeodb2_conv',
            'makeodb2_radar','makeodb2_scatt','makeodb2_conv_sfc') {
  $job_list{$task}{'ZZMODULE_LOAD'} = 'module load odb_api/0.16.2 ';
 }
+
+$job_list{'BlendBgpert'}{'ZENSSIZE'}      = 'export ENSSIZE='.$ENV{ENSSIZE} ;
+$job_list{'ListenMbr'}{'ZENSSIZE'}      = 'export ENSSIZE='.$ENV{ENSSIZE} ;
 
 # Festat, the number of nproc required depends on your sample
 $nproc_festat=240;

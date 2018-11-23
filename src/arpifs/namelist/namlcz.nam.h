@@ -1,4 +1,3 @@
-
 !     ----------------------------------------------------------------
 NAMELIST /NAMLCZ/ LANCZOS, LEVOLC, LSCALC, LOCNORM,&
                  &LSPTRLC0, LSPTRLC1,LNEWNORMT0, LJACDAV,&
