@@ -46,8 +46,8 @@ MAKEUP ?= no
 ifeq ($(ALADINFLAG),-DALADIN)
 
 ifeq ($(MAKEUP),yes)
-FAINC_PATH ?= /nobackup/smhid13/sm_uandr/hm_home/mcp40h1_oper_ref/lib/src
-FALIB_PATH ?= /nobackup/smhid13/sm_uandr/hm_home/mcp40h1_oper_ref/lib/src
+FAINC_PATH ?= /nobackup/smhid14/sm_uandr/hm_home/43h1a1_mcp/lib/src/
+FALIB_PATH ?= /nobackup/smhid14/sm_uandr/hm_home/43h1a1_mcp/lib/src/
 EMOSLIB := -L$(FALIB_PATH) -lgribex -lbufr -lmpi_serial $(NETCDF_LIB)
 
 

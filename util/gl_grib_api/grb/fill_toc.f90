@@ -3,7 +3,7 @@
   !
   ! Create a type for iterating the grib_api index
   !
-  ! Ulf Andrae, SMHI, 2010
+  ! Ulf Andrae, SMHI, 2010-2018
   !
 
   USE glkind,           ONLY : jpim,jprb
@@ -20,7 +20,7 @@
   IMPLICIT NONE
 
   ! GRIB_API search settings
-  INTEGER, PARAMETER :: nie  = 8 ! Number of index entries
+  INTEGER, PARAMETER :: nie  = 7 ! Number of index entries
   INTEGER, PARAMETER :: clen = 100
 
   ! List of keys to index over
@@ -30,7 +30,6 @@
                'dataDate                       ',     &
                'dataTime                       ',     &
                'typeOfLevel                    ',     &
-               'productDefinitionTemplateNumber',     &
                'level                          ',     &
                'shortName                      ',     &
                'perturbationNumber             '/)
@@ -38,7 +37,7 @@
   ! Type 
   ! 1 Integer
   ! 2 Character
-  INTEGER, TARGET :: tin(nie)  = (/1,1,1,2,1,1,2,1/)
+  INTEGER, TARGET :: tin(nie)  = (/1,1,1,2,1,2,1/)
 
 
   ! Input
@@ -54,7 +53,7 @@
   TYPE(gt), ALLOCATABLE :: gi(:)
 
   INTEGER(KIND=jpim), ALLOCATABLE :: nies(:),csvi(:)
-  INTEGER(KIND=jpim) :: i,j,k,ierr,idx,igrib,k_last,kk, &
+  INTEGER(KIND=jpim) :: i,j,k,ierr,idx,igrib, &
                         nie_used,pdtn,uotr
   CHARACTER(LEN=200)   :: ctmp
   CHARACTER(LEN=5  ), ALLOCATABLE   :: cies(:)
@@ -88,9 +87,10 @@
    ALLOCATE(cies(i))
    CALL grib_index_get(idx,'perturbationNumber',cies)
    CALL grib_index_release(idx) 
-   IF ( ANY(cies == 'undef' ) .OR. ierr /= grib_success ) THEN
+   IF ( ANY(cies == 'undef' ) ) THEN
     nie_used=nie-1
     pertnum_in_index = .FALSE.
+    IF ( lgribinfo ) WRITE(6,*)'Exclude perturbationNumber from index'
    ENDIF
    DEALLOCATE(cies)
 
@@ -110,6 +110,8 @@
 
   CALL grib_index_create(idx,glist(gid)%fname,TRIM(ctmp),ierr)
 
+  IF (lgribinfo) WRITE(6,*)'grib_index created'
+
   IF ( ierr /= 0 ) CALL abort 
 
   glist(gid)%idx = idx
@@ -121,6 +123,7 @@
     !
 
     CALL grib_index_get_size(idx,cin(i),nies(i))
+    IF ( lgribinfo ) WRITE(6,*)cin(i),':',nies(i)
 
     gi(i)%t = tin(i)
 
@@ -159,16 +162,9 @@
 
      CALL grib_new_from_index(idx,igrib,ierr)
 
-     kk = 0
-
-     ldebug = .FALSE.
      DO WHILE (ierr /= grib_end_of_index)
 
         k = k + 1
-        IF ( kk > 0 .AND. .NOT. ldebug )  THEN
-          k_last=k-1
-          ldebug = .TRUE.
-        ENDIF
 
         IF ( k > glist_maxkey ) THEN
            WRITE(6,*)'Increase glist_maxkey in module_grib_api_head',k
@@ -211,9 +207,9 @@
         CALL grib_get(igrib,'level'               ,key%level    )
         CALL grib_get(igrib,'units'               ,key%unit     )
         CALL grib_get(igrib,'productDefinitionTemplateNumber', &
-                      pdtn)
+                      key%pdtn)
 
-        SELECT CASE(pdtn)
+        SELECT CASE(key%pdtn)
         CASE(1,11)
           CALL grib_get(igrib,'perturbationNumber'  ,key%member   ,ierr)
           IF ( ierr /= 0 ) THEN
@@ -247,7 +243,7 @@
         ELSE
            key%t2v  = -1
            key%pid  = -1
-           key%tri  = pdtn
+           key%tri  = -1
            CALL grib_get(igrib,'parameterUnits' ,key%unit     )
            CALL grib_get(igrib,'parameterName'  ,key%desc     )
         ENDIF
@@ -300,17 +296,8 @@
         CALL grib_release(igrib)
         CALL grib_new_from_index(idx,igrib,ierr)
 
-        kk = kk + 1
-
      ENDDO 
      CALL grib_release(igrib)
-
-     IF  (ldebug) THEN
-       DO kk=k_last,k
-         CALL print_grib_api_key('Duplicate:',glist(gid)%key(kk))
-       ENDDO
-     ENDIF
-
 
      DO i=nie_used,1,-1
 

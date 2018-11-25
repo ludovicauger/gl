@@ -443,7 +443,7 @@ export H_TREE_FILE
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
-                     AROME_BD_ARO"
+                     AROME_BD_ARO AROME_JB"
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0

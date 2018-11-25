@@ -2285,7 +2285,7 @@ $model = "HARMONIE";
    parameterNumber=> '23',
    shortName=> 'ugst',
    table2Version=> '253',
-   typeOfStatisticalProcessing=> '4',
+   typeOfStatisticalProcessing=> '2',
    units=> 'm s**-1',
  },
  uice => {
@@ -2399,7 +2399,7 @@ $model = "HARMONIE";
    parameterNumber=> '24',
    shortName=> 'vgst',
    table2Version=> '253',
-   typeOfStatisticalProcessing=> '4',
+   typeOfStatisticalProcessing=> '2',
    units=> 'm s**-1',
  },
  vice => {

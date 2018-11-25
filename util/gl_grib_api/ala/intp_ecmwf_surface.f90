@@ -130,6 +130,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
          key%level      = 0
          key%levtype    = 'surface'
          key%tri        = 1
+         key%endstep    = -1
        CASE('racmo')
          key%faname     = '#'
          key%shortname  = 'unknown'
@@ -182,6 +183,7 @@ ENDIF
     key%level     = 0
     key%tri       = 1
     key%levtype   = 'surface'
+    key%endstep   = -1
   CASE('racmo')
     key%faname    = '#'
     key%shortname = 'unknown'
@@ -276,6 +278,7 @@ ENDIF
        key%level     = 0
        key%tri       = 1
        key%levtype   = 'surface'
+       key%endstep   = -1
      CASE ('racmo')
        key%faname    = '#'
        key%shortname = 'unknown'

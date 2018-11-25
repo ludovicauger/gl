@@ -20,7 +20,6 @@ SUBROUTINE mopen(fid)
  INTEGER(KIND=jpim) :: i
 
  ! -----------------------------------------------------------------
-
  ! Allocate space for grib header information
  CALL allocate_grib_api_head(fid)
 

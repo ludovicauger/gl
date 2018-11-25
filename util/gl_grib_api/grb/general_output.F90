@@ -74,7 +74,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
       ! Set all constant variables for this file
       !
 
-      inkey%t2v       = outkey%t2v
+      IF ( outkey%t2v /= -1  ) inkey%t2v = outkey%t2v
 
       CALL grib_new_from_samples(gid,'GRIB1')
       CALL prep_grib1(gid,inkey,glist(oid)%geo)

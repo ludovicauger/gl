@@ -61,8 +61,8 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  gid = -1
 
  WRITE(6,*)
- WRITE(6,*)'This is the ECMWF SST converter'
- WRITE(6,*)'Open:',TRIM(infile)
+ WRITE(6,'(A)')'This is the ECMWF SST converter'
+ WRITE(6,'(2A)')'Open:',TRIM(infile)
 
  CALL gropen(gid,infile)
 
@@ -139,6 +139,7 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  ifskey(1:4)%level     = 0
  ifskey(1:4)%nnn       = 0
  ifskey(1:4)%tri       = 1
+ ifskey(1:4)%endstep   = (/-1,-1,-1,0/)
 
  kice=1
  ksst=2

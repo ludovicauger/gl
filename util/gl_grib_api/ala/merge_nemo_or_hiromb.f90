@@ -62,7 +62,7 @@ SUBROUTINE merge_nemo_or_hiromb(infile,inmodel, &
 
  WRITE(6,*)
  WRITE(6,*)
- WRITE(6,*)'Read  ', inmodel, 'from  ', infile
+ WRITE(6,'(4A)')'Read  ', inmodel, 'from  ', infile
  WRITE(6,*)
 
  ! Open infile in order to get geometry and fill file index
