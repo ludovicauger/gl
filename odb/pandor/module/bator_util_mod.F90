@@ -1165,7 +1165,11 @@ if ((satid ==  57) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8031
 end if
+<<<<<<< HEAD
 if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+=======
+if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then
+>>>>>>> moene_CY46_hirlam_G
   groupid   =    9
   reportype = 8056
 end if
@@ -1352,6 +1356,11 @@ end if
 if ((sensor == 21) .and. (satid ==  57) .and. (obstype ==  7) .and. (codetype == 210)) then 
   groupid   =    5
   reportype = 4016
+  satinst   =  207
+end if
+if ((sensor == 21) .and. (satid ==  70) .and. (obstype ==  7) .and. (codetype == 210)) then
+  groupid   =    5
+  reportype = 4023
   satinst   =  207
 end if
 if ((sensor == 22) .and. (satid == 257) .and. (obstype ==  7) .and. (codetype == 210)) then 
