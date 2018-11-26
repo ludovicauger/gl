@@ -1165,11 +1165,7 @@ if ((satid ==  57) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8031
 end if
-<<<<<<< HEAD
-if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then 
-=======
 if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then
->>>>>>> moene_CY46_hirlam_G
   groupid   =    9
   reportype = 8056
 end if
