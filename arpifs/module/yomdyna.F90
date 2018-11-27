@@ -5,9 +5,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 IMPLICIT NONE
 
 SAVE
-!FLO TOSOLVE  DBG putting this variable in debug mode solved the bug that was in
-! suorog where lgradgp was modified on some procs by a memory fault... TO
-! INVESTIGATE
 ! ----------------------------------------------------------------------
 
 !=========== VARIABLES FOR DYNAMICS: FIRST PART ===============================

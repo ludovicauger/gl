@@ -16,7 +16,6 @@ SUBROUTINE OBSOP_RAD(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDGP5,YDTCV5,VARNOS_TO_P
 ! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 ! A. Geer      08 Oct 2015  Move old "hretr" work underneath the relative obsops; new sets
 ! A. Geer      27 Oct 2015  Add TL and adjoint capability
-! FLO DBG NAN in GOM
 ! F. Duruisseau 26-sep-2018 Add BAYRAD operator
 ! -------------------------------------------------------------------------
 

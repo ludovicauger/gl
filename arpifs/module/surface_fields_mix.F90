@@ -1,5 +1,5 @@
 MODULE SURFACE_FIELDS_MIX
-! FLODBG
+
 !     Purpose.
 !     --------
 
@@ -2190,9 +2190,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SURFACE_FIELDS_MIX:COPY_SURF',0,ZHOOK_HANDLE)
-
-
-! FLO TO CHECK!!!!!!!
  
 ! A straight copy of the whole structure is not possible
 ! because of the existence of pointers inside. REK
