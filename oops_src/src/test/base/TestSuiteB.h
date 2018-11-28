@@ -26,15 +26,21 @@ namespace test {
 // -----------------------------------------------------------------------------
 BOOST_AUTO_TEST_CASE(test_b_randomize) {
   BOOST_TEST_MESSAGE(
-      "[MSG] Test B randomize ");
+      "Test B randomize ");
+  std::ostringstream oss;
   State_ xx(state());
   Increment_ dx(increment());
 
   B().randomize(dx);
   xx += dx;
-
   const eckit::LocalConfiguration member(getConfig(), "member");
   xx.write(member);
+
+  // Report result
+  double dxdx = dot_product(dx, dx);
+  oss << std::setprecision(20) << "||dx|| = " << dxdx;
+  BOOST_TEST_MESSAGE(oss.str());
+  checkResult(dxdx, "expected_norm");
 }
 
 }

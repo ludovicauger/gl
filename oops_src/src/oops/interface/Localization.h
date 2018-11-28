@@ -101,7 +101,7 @@ template<typename MODEL>
 void Localization<MODEL>::multiplySqrt(const IncrEnsCtlVec_ & dv, Increment_ & dx) const {
   Log::trace() << "Localization<MODEL>::multSqrt starting" << std::endl;
   util::Timer timer(classname(), "multSqrt");
-  local_->multiplySqrt(dv.ctlVec(), dx.increment());
+  //local_->multiplySqrt(dv.ctlVec(), dx.increment());
   Log::trace() << "Localization<MODEL>::multSqrt done" << std::endl;
 }
 
@@ -111,7 +111,7 @@ template<typename MODEL>
 void Localization<MODEL>::multiplySqrtTrans(const Increment_ & dx, IncrEnsCtlVec_ & dv) const {
   Log::trace() << "Localization<MODEL>::multSqrtTrans starting" << std::endl;
   util::Timer timer(classname(), "multSqrtTrans");
-  local_->multiplySqrtTrans(dx.increment(), dv.ctlVec());
+  //local_->multiplySqrtTrans(dx.increment(), dv.ctlVec());
   Log::trace() << "Localization<MODEL>::multSqrtTrans done" << std::endl;
 }
 

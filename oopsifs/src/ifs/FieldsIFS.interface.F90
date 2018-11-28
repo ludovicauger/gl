@@ -571,6 +571,7 @@ subroutine ifs_field_read_file_c(c_fld,c_conf,c_dt,cstep) bind(c,name='ifs_field
 use iso_c_binding
 use parkind1, only : jpim
 use fields_mod
+use fields_base_mod
 use fields_io_mod
 use datetime_mod
 use datetime_tmp_mod
@@ -591,6 +592,7 @@ integer(kind=jpim) :: ifile, istep
 character(len=:),allocatable :: sexp
 character(len=21) :: cldate
 type(fckit_configuration) :: yconfig
+character(len=:),allocatable :: filename
 
 yconfig = fckit_configuration(c_conf)
 call fields_list%get(c_fld,this_fld)
@@ -602,17 +604,27 @@ if(.not.yconfig%get("expver",sexp)) call abor1('ifs_field_read_file_c : experime
 !call datetime_to_ifs(fdate, dtime%ndate, dtime%nsecs)
 dtime%ndate = 0
 dtime%nsecs = 0
+cstep = 0
 
 select type(fld => this_fld)
 type is (fields)
   call read_fields(fld, ifile, dtime, istep, sexp)
+  call c_f_datetime(c_dt, fdate)
+  call datetime_from_ifs(fdate, dtime%ndate, dtime%nsecs)
+  cstep = istep
+
+type is (fields_base)
+  if(.not.yconfig%get("filename",filename)) call abor1('ifs_field_read_file_c : filename name missing')
+  call read_ensemble_fields(fld, filename)
+  if ( yconfig%has("check_last_file") ) then
+    call read_ensemble_fields(fld, "check_last_file")
+  endif
+
 class default
   call abor1(' ifs_field_read_file_c: unexpected type ')
 end select
 
-call c_f_datetime(c_dt, fdate)
-call datetime_from_ifs(fdate, dtime%ndate, dtime%nsecs)
-cstep = istep
+
 
 end subroutine ifs_field_read_file_c
 
@@ -760,6 +772,7 @@ integer(kind=c_int), intent(in) :: c_gom
 class(locations), pointer :: locs
 class(class_supergom), pointer :: gom
 class(*),pointer :: this_fld=>null()
+class(fields), pointer :: fld_tmp
 
 call fields_list%get(c_fld,this_fld)
 locs=>get_locs(c_locs)
@@ -767,7 +780,12 @@ gom=>get_gom(c_gom)
 
 select type(fld => this_fld)
 type is (fields_base)
-  call abor1('ifs_field_interp_tl_c: unexpected fields_base')
+  ! In the case of EnVar, there is no forecast that has
+  ! turned the field_base into a fields.
+  allocate(fld_tmp)
+  call swap_type(fld,fld_tmp)
+  call fields_interp_tl(fld_tmp, locs, gom)
+  call swap_type(fld_tmp,fld)
 type is (fields)
   call fields_gpnorm(fld,"field:interp tl in")
   call fields_interp_tl(fld, locs, gom)
@@ -798,6 +816,7 @@ integer(kind=c_int), intent(in) :: c_gom
 class(locations), pointer :: locs
 class(class_supergom), pointer :: gom
 class(*),pointer :: this_fld=>null()
+class(fields), pointer :: fld_tmp
 
 call fields_list%get(c_fld,this_fld)
 locs=>get_locs(c_locs)
@@ -808,7 +827,12 @@ gom=>get_gom(c_gom)
 
 select type(fld => this_fld)
 type is (fields_base)
-  call abor1('ifs_field_interp_ad_c: unexpected fields_base')
+  ! In the case of EnVar, there is no forecast that has
+  ! turned the field_base into a fields.
+  allocate(fld_tmp)
+  call swap_type(fld,fld_tmp)
+  call fields_interp_ad(fld_tmp, locs, gom)
+  call swap_type(fld_tmp,fld)
 type is (fields)
   call fields_interp_ad(fld, locs, gom)
   call fields_gpnorm(fld,"field_interp_ad out")
@@ -847,10 +871,10 @@ type is (fields)
     write(nulout,*) 'SWAP_TYPE - FIELD TO FIELD_BASE'
     call xo%fields_zeros()
     call xo%fields_add(xi)
-!    call fields_delete(xi)
+    call fields_delete(xi)
   type is (fields)
     call fields_copy(xo,xi)
-!    call fields_delete(xi)
+    call fields_delete(xi)
   class default
     call abor1(' fields_swap: unexpected type 2')
   end select

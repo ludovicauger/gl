@@ -25,7 +25,6 @@ LocalizationMatrixIFS::~LocalizationMatrixIFS() {
 // -----------------------------------------------------------------------------
 
 void LocalizationMatrixIFS::multiply(IncrementIFS & dx) const {
-  dx.zero();
   ifs_localization_mult_f90(ftnSelf_, dx.toFortran());
 }
 

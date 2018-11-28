@@ -97,7 +97,7 @@ class IncrCtlVec : public util::Printable,
 
 template<typename MODEL>
 IncrCtlVec<MODEL>::IncrCtlVec(const JbState_ & jb, const util::DateTime & time) 
-  : time_(time), ensSize_(EnsemblesCollection_::getInstance().size()), 
+  : time_(time), ensSize_(EnsemblesCollection_::getInstance().size(time)),
     incrModCtlVec_(0), incrEnsCtlVecCollection_(0)
 {
   Log::trace() << "IncrCtlVec<MODEL>::IncrCtlVec starting" << std::endl;
@@ -406,7 +406,7 @@ IncrModCtlVec<MODEL> * IncrCtlVec<MODEL>::newIncrModCtlVec(const JbState_ & jb) 
 
 template<typename MODEL>
 boost::ptr_vector<IncrEnsCtlVec<MODEL> > IncrCtlVec<MODEL>::newIncrEnsCtlVecCollection(const JbState_ & jb) const {
-  unsigned int ensSize = EnsemblesCollection_::getInstance().size();
+  unsigned int ensSize = EnsemblesCollection_::getInstance().size(time_);
   boost::ptr_vector<IncrEnsCtlVec<MODEL> > incrEnsCtlVecCollection;
   for (unsigned int jj = 0; jj < ensSize; ++jj) {
     incrEnsCtlVecCollection.push_back(jb.covar().newIncrEnsCtlVec());

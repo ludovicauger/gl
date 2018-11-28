@@ -74,6 +74,8 @@ class StateIFS : private util::ObjectCounter<StateIFS> {
     return (fields_->model());
   }
 
+  void zero();
+  void accumul(const double &, const StateIFS &);
     
  private:
   void print(std::ostream &) const;
