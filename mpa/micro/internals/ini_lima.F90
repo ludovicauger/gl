@@ -3,8 +3,9 @@
 !      ####################
 !
 INTERFACE
-      SUBROUTINE INI_LIMA (PTSTEP, PDZMIN, KSPLITR, KSPLITG)
+      SUBROUTINE INI_LIMA (KULOUT, PTSTEP, PDZMIN, KSPLITR, KSPLITG)
 !
+INTEGER,                 INTENT(IN) :: KULOUT    ! output logical unit number
 INTEGER,                 INTENT(OUT):: KSPLITR   ! Number of small time step
                                                  ! integration for  rain
                                                  ! sedimendation
@@ -20,7 +21,7 @@ END INTERFACE
 !
 END MODULE MODI_INI_LIMA
 !     ######################################################
-      SUBROUTINE INI_LIMA (PTSTEP, PDZMIN, KSPLITR, KSPLITG)
+      SUBROUTINE INI_LIMA (KULOUT, PTSTEP, PDZMIN, KSPLITR, KSPLITG)
 !     ######################################################
 !
 !!    PURPOSE
@@ -55,6 +56,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of dummy arguments :
 !
 !
+INTEGER,                 INTENT(IN) :: KULOUT    ! output logical unit number
 INTEGER,                 INTENT(OUT):: KSPLITR   ! Number of small time step
                                                  ! integration for  rain
                                                  ! sedimendation
@@ -145,9 +147,9 @@ XCEXVT = 0.4
 !   	        ------------------------------------------------------
 !
 !
-CALL INI_LIMA_WARM(PTSTEP, PDZMIN)
+CALL INI_LIMA_WARM(KULOUT, PTSTEP, PDZMIN)
 !
-CALL INI_LIMA_COLD_MIXED(PTSTEP, PDZMIN)
+CALL INI_LIMA_COLD_MIXED(KULOUT, PTSTEP, PDZMIN)
 !
 !------------------------------------------------------------------------------
 !

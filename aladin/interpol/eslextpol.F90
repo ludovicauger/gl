@@ -74,6 +74,7 @@ SUBROUTINE ESLEXTPOL(YDGEOMETRY,YDSL,KFLDSLB,KFIXFLD,KTYP,PB1A,KMASK2)
 !        R. El Khatib 27-Jul-2016 periodic extension along Y in the case of Fullpos
 !        R. El Khatib 25-Jan-2017 bugfix for extreme NS distribution:
 !                     extra rows should not be sent from the halo of a task : they should be actual rows.
+!        R. El Khatib 21-Nov-2018 portability fix : reduce the maximum number of tag used
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -101,11 +102,11 @@ INTEGER(KIND=JPIM),OPTIONAL,INTENT(OUT)   :: KMASK2(YDSL%NASLB1+YDGEOMETRY%YRDIM
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IEND, ILFB, ILSB, IST, JFLD, JGLLOC, IENDE, JEXT, IRCV, ISND, ITAG
-INTEGER(KIND=JPIM), ALLOCATABLE :: IREQRCV(:), IREQSND(:), ISLONL(:,:), ISLSTA(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IREQRCV(:), IREQSND(:), ISLONL(:,:), ISLSTA(:,:), IGLTAG(:)
 INTEGER(KIND=JPIM) :: IGLGLO, ICOUNT, JA, IGLCOMM, IPE, JB, IOFFB, ILENB
 LOGICAL :: LL_NEEDS_NORTH, LL_NEEDS_SOUTH, LL_HAS_NORTH, LL_HAS_SOUTH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: IGPLOC1, IGPLOC2, IGPCOM1, IGPCOM2
+INTEGER(KIND=JPIM) :: IGPLOC1, IGPLOC2, IGPCOM1, IGPCOM2, JGLG
 
 !     ------------------------------------------------------------------
 
@@ -135,7 +136,17 @@ IF (YDSL%CVER=='FP') THEN
   ! First part : find how many gridpoints on each B-set
 
   ALLOCATE(ISLONL(-YDSL%NSLWIDEN:YDSL%NDGLG+YDSL%NSLWIDES,N_REGIONS_EW))
+  ALLOCATE(IGLTAG(-YDSL%NSLWIDEN:YDSL%NDGLG+YDSL%NSLWIDES))
   ISLONL(:,:)=0
+  ! Officially the maximum number of tags is limited. To reduce its value here, increment a global latitude tag
+  ! only for global latitudes actually exchanged.
+  IGLTAG(:)=HUGE(1_JPIM)
+  DO JGLG=1,YDSL%NSLWIDEN
+    IGLTAG(JGLG)=JGLG
+  ENDDO
+  DO JGLG=YDSL%NDGLG+1-YDSL%NSLWIDES,YDSL%NDGLG
+    IGLTAG(JGLG)=JGLG-YDSL%NDGLG+YDSL%NSLWIDES+YDSL%NSLWIDEN
+  ENDDO
 
   ALLOCATE(IREQRCV(NPROC*(YDSL%NDGLG+YDSL%NSLWIDES+YDSL%NSLWIDEN)))
   ALLOCATE(IREQSND(NPROC*(YDSL%NDGLG+YDSL%NSLWIDES+YDSL%NSLWIDEN)))
@@ -342,7 +353,7 @@ IF (YDSL%CVER=='FP') THEN
               ILENB=MIN(IGPLOC2,IGPCOM2)-MAX(IGPLOC1,IGPCOM1)+1
               !write(0,*) 'rek ', MYPROC, ' needs lat ',IGLCOMM, ' for row ', IGLGLO, 'from (',JA,',',JB,') offset=',IOFFB, ' nb=',ILENB, ' total(',myproc,')',YDSL%NSLONL(JGLLOC)
               DO JFLD=1,KFLDSLB
-                ITAG=KFLDSLB*IGLCOMM+JFLD
+                ITAG=KFLDSLB*IGLTAG(IGLCOMM)+JFLD
                 IRCV=IRCV+1
                 CALL MPL_RECV(PB1A(YDSL%NSLOFF(JGLLOC)+IOFFB+1:YDSL%NSLOFF(JGLLOC)+IOFFB+ILENB,JFLD,1), &
                  & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQRCV(IRCV), &
@@ -373,7 +384,7 @@ IF (YDSL%CVER=='FP') THEN
           ILENB=MIN(IGPLOC2,IGPCOM2)-MAX(IGPLOC1,IGPCOM1)+1
           !write(0,*) 'rek ', MYPROC, ' sends lat ',IGLGLO, ' for row ', IGLCOMM, ' to (',JA,',',JB,') offset=',IOFFB, ' nb=',ILENB, ' over(',myproc,')',  YDSL%NSLONL(JGLLOC)
           DO JFLD=1,KFLDSLB
-            ITAG=KFLDSLB*IGLGLO+JFLD
+            ITAG=KFLDSLB*IGLTAG(IGLGLO)+JFLD
             ISND=ISND+1
             CALL MPL_SEND(PB1A(YDSL%NSLOFF(JGLLOC)+IOFFB+1:YDSL%NSLOFF(JGLLOC)+IOFFB+ILENB,JFLD,1), &
              & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &
@@ -402,7 +413,7 @@ IF (YDSL%CVER=='FP') THEN
           ILENB=MIN(IGPLOC2,IGPCOM2)-MAX(IGPLOC1,IGPCOM1)+1
           !write(0,*) 'rek ', MYPROC, ' sends lat ',IGLGLO, ' for row ', IGLCOMM, ' to (',JA,',',JB,') offset=',IOFFB, ' nb=',ILENB, ' over(',myproc,')', YDSL%NSLONL(JGLLOC)
           DO JFLD=1,KFLDSLB
-            ITAG=KFLDSLB*IGLGLO+JFLD
+            ITAG=KFLDSLB*IGLTAG(IGLGLO)+JFLD
             ISND=ISND+1
             CALL MPL_SEND(PB1A(YDSL%NSLOFF(JGLLOC)+IOFFB+1:YDSL%NSLOFF(JGLLOC)+IOFFB+ILENB,JFLD,1), &
              & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IREQSND(ISND), &

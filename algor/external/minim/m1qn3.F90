@@ -135,7 +135,7 @@
 !
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-      #include "m1qn3a.intfb.h"
+#include "m1qn3a.h"
 
 
       IF (LHOOK) CALL DR_HOOK('M1QN3',0,ZHOOK_HANDLE)

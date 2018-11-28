@@ -3,8 +3,9 @@
 !      ###############################
 !
 INTERFACE
-      SUBROUTINE INI_LIMA_COLD_MIXED (PTSTEP, PDZMIN)
+      SUBROUTINE INI_LIMA_COLD_MIXED (KULOUT, PTSTEP, PDZMIN)
 !
+INTEGER,                 INTENT(IN) :: KULOUT    ! output logical unit number
 REAL,                    INTENT(IN) :: PTSTEP    ! Effective Time step 
 REAL,                    INTENT(IN) :: PDZMIN    ! minimun vertical mesh size
 !
@@ -14,7 +15,7 @@ END INTERFACE
 !
 END MODULE MODI_INI_LIMA_COLD_MIXED
 !     ###############################################
-      SUBROUTINE INI_LIMA_COLD_MIXED (PTSTEP, PDZMIN)
+      SUBROUTINE INI_LIMA_COLD_MIXED (KULOUT, PTSTEP, PDZMIN)
 !     ###############################################
 !
 !!    PURPOSE
@@ -65,6 +66,7 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of dummy arguments :
 !
+INTEGER,                 INTENT(IN) :: KULOUT    ! output logical unit number
 REAL,                    INTENT(IN) :: PTSTEP    ! Effective Time step 
 REAL,                    INTENT(IN) :: PDZMIN    ! minimun vertical mesh size
 !
@@ -91,8 +93,6 @@ REAL :: ZESR                  ! Mean efficiency of rain-aggregate collection
 REAL :: ZFDINFTY              ! Factor used to define the "infinite" diameter
 !
 !
-INTEGER  :: ILUOUT0 ! Logical unit number for output-listing
-INTEGER  :: IRESP   ! Return code of FM-routines
 LOGICAL  :: GFLAG   ! Logical flag for printing the constatnts on the output
                     ! listing
 REAL     :: ZCONC_MAX ! Maximal concentration for snow
@@ -117,10 +117,6 @@ INTEGER  :: KWETLBDAS,KWETLBDAG,KWETLBDAH
 REAL     :: ZFAC_ZRNIC ! Zrnic factor used to decrease Long Kernels
 !  
 !-------------------------------------------------------------------------------
-!
-!
-! Initialize output listing
-CALL FMLOOK_ll(CLUOUT0,CLUOUT0,ILUOUT0,IRESP)
 !
 !
 !*       1.     CHARACTERISTICS OF THE SPECIES
@@ -251,11 +247,11 @@ XLBH   = ( XAH*XCCH*MOMG(XALPHAH,XNUH,XBH) )**(-XLBEXH)
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      Shape Parameters")')
-  WRITE(UNIT=ILUOUT0,FMT='(" XLBEXI =",E13.6," XLBI =",E13.6)') XLBEXI,XLBI
-  WRITE(UNIT=ILUOUT0,FMT='(" XLBEXS =",E13.6," XLBS =",E13.6)') XLBEXS,XLBS
-  WRITE(UNIT=ILUOUT0,FMT='(" XLBEXG =",E13.6," XLBG =",E13.6)') XLBEXG,XLBG
-  WRITE(UNIT=ILUOUT0,FMT='(" XLBEXH =",E13.6," XLBH =",E13.6)') XLBEXH,XLBH
+  WRITE(UNIT=KULOUT,FMT='("      Shape Parameters")')
+  WRITE(UNIT=KULOUT,FMT='(" XLBEXI =",E13.6," XLBI =",E13.6)') XLBEXI,XLBI
+  WRITE(UNIT=KULOUT,FMT='(" XLBEXS =",E13.6," XLBS =",E13.6)') XLBEXS,XLBS
+  WRITE(UNIT=KULOUT,FMT='(" XLBEXG =",E13.6," XLBG =",E13.6)') XLBEXG,XLBG
+  WRITE(UNIT=KULOUT,FMT='(" XLBEXH =",E13.6," XLBH =",E13.6)') XLBEXH,XLBH
 END IF
 !
 XLBDAS_MAX = 100000.0
@@ -294,7 +290,7 @@ ZRHO00 = 1.2041 ! at P=1013.25hPa and T=20°C
 !! XFSEDI   = 3.89745E11*MOMG(XALPHAI,XNUI,3.285)*                          &
 !!                       MOMG(XALPHAI,XNUI,1.7)**(-XEXRSEDI)*(ZRHO00)**XCEXVT
 !! XEXCSEDI =-0.9324*3.0
-!! WRITE (ILUOUT0,FMT=*)' PRISTINE ICE SEDIMENTATION for columns XFSEDI=',XFSEDI
+!! WRITE (KULOUT,FMT=*)' PRISTINE ICE SEDIMENTATION for columns XFSEDI=',XFSEDI
 !
 !
 XFSEDRI  = XC_I*GAMMA_X0D(XNUI+(XDI+XBI)/XALPHAI)/GAMMA_X0D(XNUI+XBI/XALPHAI)*     &
@@ -446,12 +442,12 @@ XEX_CON    = -2.8
 XMNU0 = 6.88E-13
 !
 IF (LMEYERS_LIMA) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      Heterogeneous nucleation")')
-  WRITE(UNIT=ILUOUT0,FMT='(" XNUC_DEP=",E13.6," XEXSI=",E13.6," XEX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("      Heterogeneous nucleation")')
+  WRITE(UNIT=KULOUT,FMT='(" XNUC_DEP=",E13.6," XEXSI=",E13.6," XEX=",E13.6)') &
                                                       XNUC_DEP,XEXSI_DEP,XEX_DEP
-  WRITE(UNIT=ILUOUT0,FMT='(" XNUC_CON=",E13.6," XEXTT=",E13.6," XEX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='(" XNUC_CON=",E13.6," XEXTT=",E13.6," XEX=",E13.6)') &
                                                       XNUC_CON,XEXTT_CON,XEX_CON
-  WRITE(UNIT=ILUOUT0,FMT='(" mass of embryo XMNU0=",E13.6)') XMNU0
+  WRITE(UNIT=KULOUT,FMT='(" mass of embryo XMNU0=",E13.6)') XMNU0
 END IF
 !  
 !-------------------------------------------------------------------------------
@@ -489,21 +485,21 @@ IF (XALPHAC == 3.0) THEN
   XC_HONC   = XPI/6.0
   XR_HONC   = XPI/6.0
 ELSE
-  WRITE(UNIT=ILUOUT0,FMT='("      Homogeneous nucleation")')
-  WRITE(UNIT=ILUOUT0,FMT='(" XALPHAC=",E13.6," IS NOT 3.0")') XALPHAC
-  WRITE(UNIT=ILUOUT0,FMT='(" No algorithm yet developped in this case !")')
+  WRITE(UNIT=KULOUT,FMT='("      Homogeneous nucleation")')
+  WRITE(UNIT=KULOUT,FMT='(" XALPHAC=",E13.6," IS NOT 3.0")') XALPHAC
+  WRITE(UNIT=KULOUT,FMT='(" No algorithm yet developped in this case !")')
   STOP
 END IF
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      Homogeneous nucleation")')
-  WRITE(UNIT=ILUOUT0,FMT='(" XTEXP1_HONC=",E13.6)') XTEXP1_HONC
-  WRITE(UNIT=ILUOUT0,FMT='(" XTEXP2_HONC=",E13.6)') XTEXP2_HONC
-  WRITE(UNIT=ILUOUT0,FMT='(" XTEXP3_HONC=",E13.6)') XTEXP3_HONC
-  WRITE(UNIT=ILUOUT0,FMT='(" XTEXP4_HONC=",E13.6)') XTEXP4_HONC
-  WRITE(UNIT=ILUOUT0,FMT='(" XTEXP5_HONC=",E13.6)') XTEXP5_HONC
-  WRITE(UNIT=ILUOUT0,FMT='("XC_HONC=",E13.6," XR_HONC=",E13.6)') XC_HONC,XR_HONC
+  WRITE(UNIT=KULOUT,FMT='("      Homogeneous nucleation")')
+  WRITE(UNIT=KULOUT,FMT='(" XTEXP1_HONC=",E13.6)') XTEXP1_HONC
+  WRITE(UNIT=KULOUT,FMT='(" XTEXP2_HONC=",E13.6)') XTEXP2_HONC
+  WRITE(UNIT=KULOUT,FMT='(" XTEXP3_HONC=",E13.6)') XTEXP3_HONC
+  WRITE(UNIT=KULOUT,FMT='(" XTEXP4_HONC=",E13.6)') XTEXP4_HONC
+  WRITE(UNIT=KULOUT,FMT='(" XTEXP5_HONC=",E13.6)') XTEXP5_HONC
+  WRITE(UNIT=KULOUT,FMT='("XC_HONC=",E13.6," XR_HONC=",E13.6)') XC_HONC,XR_HONC
 END IF
 !
 !
@@ -598,8 +594,8 @@ XTEXAUTI = 0.025   !  Temperature factor of the I+I collection efficiency
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      pristine ice autoconversion")')
-  WRITE(UNIT=ILUOUT0,FMT='(" Temp. factor    XTEXAUTI=",E13.6)') XTEXAUTI
+  WRITE(UNIT=KULOUT,FMT='("      pristine ice autoconversion")')
+  WRITE(UNIT=KULOUT,FMT='(" Temp. factor    XTEXAUTI=",E13.6)') XTEXAUTI
 END IF
 !
 XAUTO3 = 6.25E18*(ZGAMI(2))**(1./3.)*SQRT(ZGAMI(4))
@@ -620,8 +616,8 @@ XAGGS_RLARGE2 = XKER_ZRNIC_A2*ZGAMI(7)*ZGAMS(2)*XAI
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      snow aggregation")')
-  WRITE(UNIT=ILUOUT0,FMT='(" Temp. factor     XCOLEXIS=",E13.6)') XCOLEXIS
+  WRITE(UNIT=KULOUT,FMT='("      snow aggregation")')
+  WRITE(UNIT=KULOUT,FMT='(" Temp. factor     XCOLEXIS=",E13.6)') XCOLEXIS
 END IF
 !  
 !-------------------------------------------------------------------------------
@@ -644,9 +640,9 @@ XEXSRIMCG= XCXS-XBS
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      riming of the aggregates")')
-  WRITE(UNIT=ILUOUT0,FMT='(" D_cs^lim (Farley et al.) XDCSLIM=",E13.6)') XDCSLIM
-  WRITE(UNIT=ILUOUT0,FMT='(" Coll. efficiency          XCOLCS=",E13.6)') XCOLCS
+  WRITE(UNIT=KULOUT,FMT='("      riming of the aggregates")')
+  WRITE(UNIT=KULOUT,FMT='(" D_cs^lim (Farley et al.) XDCSLIM=",E13.6)') XDCSLIM
+  WRITE(UNIT=KULOUT,FMT='(" Coll. efficiency          XCOLCS=",E13.6)') XCOLCS
 END IF
 !
 NGAMINC = 80
@@ -762,70 +758,70 @@ IF( (KACCLBDAS/=NACCLBDAS) .OR. (KACCLBDAR/=NACCLBDAR) .OR. (KND/=IND) .OR. &
                  ZESR, XBS, XCS, XDS, XCR, XDR,                              &
                  XACCLBDAS_MAX, XACCLBDAR_MAX, XACCLBDAS_MIN, XACCLBDAR_MIN, &
                  ZFDINFTY, XKER_SACCRG,XAG, XBS, XAS                         )
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("**** UPDATE NEW SET OF RACSS KERNELS ****")')
-  WRITE(UNIT=ILUOUT0,FMT='("**** UPDATE NEW SET OF RACS  KERNELS ****")')
-  WRITE(UNIT=ILUOUT0,FMT='("**** UPDATE NEW SET OF SACRG KERNELS ****")')
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("KND=",I3)') IND
-  WRITE(UNIT=ILUOUT0,FMT='("KACCLBDAS=",I3)') NACCLBDAS
-  WRITE(UNIT=ILUOUT0,FMT='("KACCLBDAR=",I3)') NACCLBDAR
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAS=",E13.6)') XALPHAS
-  WRITE(UNIT=ILUOUT0,FMT='("PNUS=",E13.6)') XNUS
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAR=",E13.6)') XALPHAR
-  WRITE(UNIT=ILUOUT0,FMT='("PNUR=",E13.6)') XNUR
-  WRITE(UNIT=ILUOUT0,FMT='("PESR=",E13.6)') ZESR
-  WRITE(UNIT=ILUOUT0,FMT='("PBS=",E13.6)') XBS
-  WRITE(UNIT=ILUOUT0,FMT='("PBR=",E13.6)') XBR
-  WRITE(UNIT=ILUOUT0,FMT='("PCS=",E13.6)') XCS
-  WRITE(UNIT=ILUOUT0,FMT='("PDS=",E13.6)') XDS
-  WRITE(UNIT=ILUOUT0,FMT='("PCR=",E13.6)') XCR
-  WRITE(UNIT=ILUOUT0,FMT='("PDR=",E13.6)') XDR
-  WRITE(UNIT=ILUOUT0,FMT='("PACCLBDAS_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("**** UPDATE NEW SET OF RACSS KERNELS ****")')
+  WRITE(UNIT=KULOUT,FMT='("**** UPDATE NEW SET OF RACS  KERNELS ****")')
+  WRITE(UNIT=KULOUT,FMT='("**** UPDATE NEW SET OF SACRG KERNELS ****")')
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("KND=",I3)') IND
+  WRITE(UNIT=KULOUT,FMT='("KACCLBDAS=",I3)') NACCLBDAS
+  WRITE(UNIT=KULOUT,FMT='("KACCLBDAR=",I3)') NACCLBDAR
+  WRITE(UNIT=KULOUT,FMT='("PALPHAS=",E13.6)') XALPHAS
+  WRITE(UNIT=KULOUT,FMT='("PNUS=",E13.6)') XNUS
+  WRITE(UNIT=KULOUT,FMT='("PALPHAR=",E13.6)') XALPHAR
+  WRITE(UNIT=KULOUT,FMT='("PNUR=",E13.6)') XNUR
+  WRITE(UNIT=KULOUT,FMT='("PESR=",E13.6)') ZESR
+  WRITE(UNIT=KULOUT,FMT='("PBS=",E13.6)') XBS
+  WRITE(UNIT=KULOUT,FMT='("PBR=",E13.6)') XBR
+  WRITE(UNIT=KULOUT,FMT='("PCS=",E13.6)') XCS
+  WRITE(UNIT=KULOUT,FMT='("PDS=",E13.6)') XDS
+  WRITE(UNIT=KULOUT,FMT='("PCR=",E13.6)') XCR
+  WRITE(UNIT=KULOUT,FMT='("PDR=",E13.6)') XDR
+  WRITE(UNIT=KULOUT,FMT='("PACCLBDAS_MAX=",E13.6)') &
                                                     XACCLBDAS_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PACCLBDAR_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PACCLBDAR_MAX=",E13.6)') &
                                                     XACCLBDAR_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PACCLBDAS_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PACCLBDAS_MIN=",E13.6)') &
                                                     XACCLBDAS_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PACCLBDAR_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PACCLBDAR_MIN=",E13.6)') &
                                                     XACCLBDAR_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("IF( PRESENT(PKER_RACCSS) ) THEN")')
+  WRITE(UNIT=KULOUT,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("IF( PRESENT(PKER_RACCSS) ) THEN")')
   DO J1 = 1 , NACCLBDAS
     DO J2 = 1 , NACCLBDAR
-    WRITE(UNIT=ILUOUT0,FMT='("  PKER_RACCSS(",I3,",",I3,") = ",E13.6)') &
+    WRITE(UNIT=KULOUT,FMT='("  PKER_RACCSS(",I3,",",I3,") = ",E13.6)') &
                         J1,J2,XKER_RACCSS(J1,J2)
     END DO
   END DO
-  WRITE(UNIT=ILUOUT0,FMT='("END IF")')
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("IF( PRESENT(PKER_RACCS ) ) THEN")')
+  WRITE(UNIT=KULOUT,FMT='("END IF")')
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("IF( PRESENT(PKER_RACCS ) ) THEN")')
   DO J1 = 1 , NACCLBDAS
     DO J2 = 1 , NACCLBDAR
-    WRITE(UNIT=ILUOUT0,FMT='("  PKER_RACCS (",I3,",",I3,") = ",E13.6)') &
+    WRITE(UNIT=KULOUT,FMT='("  PKER_RACCS (",I3,",",I3,") = ",E13.6)') &
                         J1,J2,XKER_RACCS (J1,J2)
     END DO
   END DO
-  WRITE(UNIT=ILUOUT0,FMT='("END IF")')
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("IF( PRESENT(PKER_SACCRG) ) THEN")')
+  WRITE(UNIT=KULOUT,FMT='("END IF")')
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("IF( PRESENT(PKER_SACCRG) ) THEN")')
   DO J1 = 1 , NACCLBDAR
     DO J2 = 1 , NACCLBDAS
-    WRITE(UNIT=ILUOUT0,FMT='("  PKER_SACCRG(",I3,",",I3,") = ",E13.6)') &
+    WRITE(UNIT=KULOUT,FMT='("  PKER_SACCRG(",I3,",",I3,") = ",E13.6)') &
                         J1,J2,XKER_SACCRG(J1,J2)
     END DO
   END DO
-  WRITE(UNIT=ILUOUT0,FMT='("END IF")')
+  WRITE(UNIT=KULOUT,FMT='("END IF")')
   ELSE
   CALL READ_XKER_RACCS (KACCLBDAS,KACCLBDAR,KND,                               &
                        PALPHAS,PNUS,PALPHAR,PNUR,PESR,PBS,PBR,PCS,PDS,PCR,PDR, &
                        PACCLBDAS_MAX,PACCLBDAR_MAX,PACCLBDAS_MIN,PACCLBDAR_MIN,&
                        PFDINFTY,XKER_RACCSS,XKER_RACCS,XKER_SACCRG             )
-  WRITE(UNIT=ILUOUT0,FMT='(" Read XKER_RACCSS")')
-  WRITE(UNIT=ILUOUT0,FMT='(" Read XKER_RACCS ")')
-  WRITE(UNIT=ILUOUT0,FMT='(" Read XKER_SACCRG")')
+  WRITE(UNIT=KULOUT,FMT='(" Read XKER_RACCSS")')
+  WRITE(UNIT=KULOUT,FMT='(" Read XKER_RACCS ")')
+  WRITE(UNIT=KULOUT,FMT='(" Read XKER_SACCRG")')
 END IF
 !
 !
@@ -835,8 +831,8 @@ XFSCVMG = 2.0
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      conversion-melting of the aggregates")')
-  WRITE(UNIT=ILUOUT0,FMT='(" Conv. factor XFSCVMG=",E13.6)') XFSCVMG
+  WRITE(UNIT=KULOUT,FMT='("      conversion-melting of the aggregates")')
+  WRITE(UNIT=KULOUT,FMT='(" Conv. factor XFSCVMG=",E13.6)') XFSCVMG
 END IF
 !  
 !-------------------------------------------------------------------------------
@@ -861,8 +857,8 @@ XICFRR    = (XPI/4.0)*XCOLIR*XCR*(ZRHO00**XCEXVT)                  &
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      rain contact freezing")')
-  WRITE(UNIT=ILUOUT0,FMT='(" Coll. efficiency          XCOLIR=",E13.6)') XCOLIR
+  WRITE(UNIT=KULOUT,FMT='("      rain contact freezing")')
+  WRITE(UNIT=KULOUT,FMT='(" Coll. efficiency          XCOLIR=",E13.6)') XCOLIR
 END IF
 !
 !
@@ -883,15 +879,15 @@ XCOLIG    = 0.25 ! Collection efficiency of I+G
 XCOLEXIG  = 0.05 ! Temperature factor of the I+G collection efficiency
 XCOLIG   = 0.01 ! Collection efficiency of I+G
 XCOLEXIG = 0.1  ! Temperature factor of the I+G collection efficiency
-WRITE (ILUOUT0, FMT=*) ' NEW Constants for the cloud ice collection by the graupeln'
-WRITE (ILUOUT0, FMT=*) ' XCOLIG, XCOLEXIG  = ',XCOLIG,XCOLEXIG
+WRITE (KULOUT, FMT=*) ' NEW Constants for the cloud ice collection by the graupeln'
+WRITE (KULOUT, FMT=*) ' XCOLIG, XCOLEXIG  = ',XCOLIG,XCOLEXIG
 XFIDRYG = (XPI/4.0)*XCOLIG*XCCG*XCG*(ZRHO00**XCEXVT)*MOMG(XALPHAG,XNUG,XDG+2.0)
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      cloud ice collection by the graupeln")')
-  WRITE(UNIT=ILUOUT0,FMT='(" Coll. efficiency XCOLIG=",E13.6)') XCOLIG
-  WRITE(UNIT=ILUOUT0,FMT='(" Temp. factor     XCOLEXIG=",E13.6)') XCOLEXIG
+  WRITE(UNIT=KULOUT,FMT='("      cloud ice collection by the graupeln")')
+  WRITE(UNIT=KULOUT,FMT='(" Coll. efficiency XCOLIG=",E13.6)') XCOLIG
+  WRITE(UNIT=KULOUT,FMT='(" Temp. factor     XCOLEXIG=",E13.6)') XCOLEXIG
 END IF
 !
 !*       8.2.3  Constants for the aggregate collection by the graupeln
@@ -900,8 +896,8 @@ XCOLSG    = 0.25 ! Collection efficiency of S+G
 XCOLEXSG  = 0.05 ! Temperature factor of the S+G collection efficiency
 XCOLSG   = 0.01 ! Collection efficiency of S+G
 XCOLEXSG = 0.1  ! Temperature factor of the S+G collection efficiency
-WRITE (ILUOUT0, FMT=*) ' NEW Constants for the aggregate collection by the graupeln'
-WRITE (ILUOUT0, FMT=*) ' XCOLSG, XCOLEXSG  = ',XCOLSG,XCOLEXSG
+WRITE (KULOUT, FMT=*) ' NEW Constants for the aggregate collection by the graupeln'
+WRITE (KULOUT, FMT=*) ' XCOLSG, XCOLEXSG  = ',XCOLSG,XCOLEXSG
 XFSDRYG = (XPI/4.0)*XCOLSG*XCCG*XCCS*XAS*(ZRHO00**XCEXVT)
 !
 XLBSDRYG1   =    MOMG(XALPHAG,XNUG,2.)*MOMG(XALPHAS,XNUS,XBS)
@@ -910,9 +906,9 @@ XLBSDRYG3   =                          MOMG(XALPHAS,XNUS,XBS+2.)
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='("      aggregate collection by the graupeln")')
-  WRITE(UNIT=ILUOUT0,FMT='(" Coll. efficiency XCOLSG=",E13.6)') XCOLSG
-  WRITE(UNIT=ILUOUT0,FMT='(" Temp. factor     XCOLEXSG=",E13.6)') XCOLEXSG
+  WRITE(UNIT=KULOUT,FMT='("      aggregate collection by the graupeln")')
+  WRITE(UNIT=KULOUT,FMT='(" Coll. efficiency XCOLSG=",E13.6)') XCOLSG
+  WRITE(UNIT=KULOUT,FMT='(" Temp. factor     XCOLEXSG=",E13.6)') XCOLEXSG
 END IF
 !
 !*       8.2.4  Constants for the raindrop collection by the graupeln
@@ -968,47 +964,47 @@ IF( (KDRYLBDAG/=NDRYLBDAG) .OR. (KDRYLBDAS/=NDRYLBDAS) .OR. (KND/=IND) .OR. &
                 ZEGS, XBS, XCG, XDG, XCS, XDS,                              &
                 XDRYLBDAG_MAX, XDRYLBDAS_MAX, XDRYLBDAG_MIN, XDRYLBDAS_MIN, &
                 ZFDINFTY, XKER_SDRYG                                        )
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("**** UPDATE NEW SET OF SDRYG KERNELS ****")')
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("KND=",I3)') IND
-  WRITE(UNIT=ILUOUT0,FMT='("KDRYLBDAG=",I3)') NDRYLBDAG
-  WRITE(UNIT=ILUOUT0,FMT='("KDRYLBDAS=",I3)') NDRYLBDAS
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAG=",E13.6)') XALPHAG
-  WRITE(UNIT=ILUOUT0,FMT='("PNUG=",E13.6)') XNUG
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAS=",E13.6)') XALPHAS
-  WRITE(UNIT=ILUOUT0,FMT='("PNUS=",E13.6)') XNUS
-  WRITE(UNIT=ILUOUT0,FMT='("PEGS=",E13.6)') ZEGS
-  WRITE(UNIT=ILUOUT0,FMT='("PBS=",E13.6)') XBS
-  WRITE(UNIT=ILUOUT0,FMT='("PCG=",E13.6)') XCG
-  WRITE(UNIT=ILUOUT0,FMT='("PDG=",E13.6)') XDG
-  WRITE(UNIT=ILUOUT0,FMT='("PCS=",E13.6)') XCS
-  WRITE(UNIT=ILUOUT0,FMT='("PDS=",E13.6)') XDS
-  WRITE(UNIT=ILUOUT0,FMT='("PDRYLBDAG_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("**** UPDATE NEW SET OF SDRYG KERNELS ****")')
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("KND=",I3)') IND
+  WRITE(UNIT=KULOUT,FMT='("KDRYLBDAG=",I3)') NDRYLBDAG
+  WRITE(UNIT=KULOUT,FMT='("KDRYLBDAS=",I3)') NDRYLBDAS
+  WRITE(UNIT=KULOUT,FMT='("PALPHAG=",E13.6)') XALPHAG
+  WRITE(UNIT=KULOUT,FMT='("PNUG=",E13.6)') XNUG
+  WRITE(UNIT=KULOUT,FMT='("PALPHAS=",E13.6)') XALPHAS
+  WRITE(UNIT=KULOUT,FMT='("PNUS=",E13.6)') XNUS
+  WRITE(UNIT=KULOUT,FMT='("PEGS=",E13.6)') ZEGS
+  WRITE(UNIT=KULOUT,FMT='("PBS=",E13.6)') XBS
+  WRITE(UNIT=KULOUT,FMT='("PCG=",E13.6)') XCG
+  WRITE(UNIT=KULOUT,FMT='("PDG=",E13.6)') XDG
+  WRITE(UNIT=KULOUT,FMT='("PCS=",E13.6)') XCS
+  WRITE(UNIT=KULOUT,FMT='("PDS=",E13.6)') XDS
+  WRITE(UNIT=KULOUT,FMT='("PDRYLBDAG_MAX=",E13.6)') &
                                                     XDRYLBDAG_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PDRYLBDAS_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PDRYLBDAS_MAX=",E13.6)') &
                                                     XDRYLBDAS_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PDRYLBDAG_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PDRYLBDAG_MIN=",E13.6)') &
                                                     XDRYLBDAG_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PDRYLBDAS_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PDRYLBDAS_MIN=",E13.6)') &
                                                     XDRYLBDAS_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("IF( PRESENT(PKER_SDRYG) ) THEN")')
+  WRITE(UNIT=KULOUT,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("IF( PRESENT(PKER_SDRYG) ) THEN")')
   DO J1 = 1 , NDRYLBDAG
     DO J2 = 1 , NDRYLBDAS
-    WRITE(UNIT=ILUOUT0,FMT='("PKER_SDRYG(",I3,",",I3,") = ",E13.6)') &
+    WRITE(UNIT=KULOUT,FMT='("PKER_SDRYG(",I3,",",I3,") = ",E13.6)') &
                         J1,J2,XKER_SDRYG(J1,J2)
     END DO
   END DO
-  WRITE(UNIT=ILUOUT0,FMT='("END IF")')
+  WRITE(UNIT=KULOUT,FMT='("END IF")')
   ELSE
   CALL READ_XKER_SDRYG (KDRYLBDAG,KDRYLBDAS,KND,                              &
                      PALPHAG,PNUG,PALPHAS,PNUS,PEGS,PBS,PCG,PDG,PCS,PDS,      &
                      PDRYLBDAG_MAX,PDRYLBDAS_MAX,PDRYLBDAG_MIN,PDRYLBDAS_MIN, &
                      PFDINFTY,XKER_SDRYG                                      )
-  WRITE(UNIT=ILUOUT0,FMT='(" Read XKER_SDRYG")')
+  WRITE(UNIT=KULOUT,FMT='(" Read XKER_SDRYG")')
 END IF
 !
 !
@@ -1034,47 +1030,47 @@ IF( (KDRYLBDAG/=NDRYLBDAG) .OR. (KDRYLBDAR/=NDRYLBDAR) .OR. (KND/=IND) .OR. &
                 ZEGR, XBR, XCG, XDG, XCR, XDR,                              &
                 XDRYLBDAG_MAX, XDRYLBDAR_MAX, XDRYLBDAG_MIN, XDRYLBDAR_MIN, &
                 ZFDINFTY, XKER_RDRYG                                        )
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("**** UPDATE NEW SET OF RDRYG KERNELS ****")')
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("KND=",I3)') IND
-  WRITE(UNIT=ILUOUT0,FMT='("KDRYLBDAG=",I3)') NDRYLBDAG
-  WRITE(UNIT=ILUOUT0,FMT='("KDRYLBDAR=",I3)') NDRYLBDAR
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAG=",E13.6)') XALPHAG
-  WRITE(UNIT=ILUOUT0,FMT='("PNUG=",E13.6)') XNUG
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAR=",E13.6)') XALPHAR
-  WRITE(UNIT=ILUOUT0,FMT='("PNUR=",E13.6)') XNUR
-  WRITE(UNIT=ILUOUT0,FMT='("PEGR=",E13.6)') ZEGR
-  WRITE(UNIT=ILUOUT0,FMT='("PBR=",E13.6)') XBR
-  WRITE(UNIT=ILUOUT0,FMT='("PCG=",E13.6)') XCG
-  WRITE(UNIT=ILUOUT0,FMT='("PDG=",E13.6)') XDG
-  WRITE(UNIT=ILUOUT0,FMT='("PCR=",E13.6)') XCR
-  WRITE(UNIT=ILUOUT0,FMT='("PDR=",E13.6)') XDR
-  WRITE(UNIT=ILUOUT0,FMT='("PDRYLBDAG_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("**** UPDATE NEW SET OF RDRYG KERNELS ****")')
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("KND=",I3)') IND
+  WRITE(UNIT=KULOUT,FMT='("KDRYLBDAG=",I3)') NDRYLBDAG
+  WRITE(UNIT=KULOUT,FMT='("KDRYLBDAR=",I3)') NDRYLBDAR
+  WRITE(UNIT=KULOUT,FMT='("PALPHAG=",E13.6)') XALPHAG
+  WRITE(UNIT=KULOUT,FMT='("PNUG=",E13.6)') XNUG
+  WRITE(UNIT=KULOUT,FMT='("PALPHAR=",E13.6)') XALPHAR
+  WRITE(UNIT=KULOUT,FMT='("PNUR=",E13.6)') XNUR
+  WRITE(UNIT=KULOUT,FMT='("PEGR=",E13.6)') ZEGR
+  WRITE(UNIT=KULOUT,FMT='("PBR=",E13.6)') XBR
+  WRITE(UNIT=KULOUT,FMT='("PCG=",E13.6)') XCG
+  WRITE(UNIT=KULOUT,FMT='("PDG=",E13.6)') XDG
+  WRITE(UNIT=KULOUT,FMT='("PCR=",E13.6)') XCR
+  WRITE(UNIT=KULOUT,FMT='("PDR=",E13.6)') XDR
+  WRITE(UNIT=KULOUT,FMT='("PDRYLBDAG_MAX=",E13.6)') &
                                                     XDRYLBDAG_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PDRYLBDAR_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PDRYLBDAR_MAX=",E13.6)') &
                                                     XDRYLBDAR_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PDRYLBDAG_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PDRYLBDAG_MIN=",E13.6)') &
                                                     XDRYLBDAG_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PDRYLBDAR_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PDRYLBDAR_MIN=",E13.6)') &
                                                     XDRYLBDAR_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("IF( PRESENT(PKER_RDRYG) ) THEN")')
+  WRITE(UNIT=KULOUT,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("IF( PRESENT(PKER_RDRYG) ) THEN")')
   DO J1 = 1 , NDRYLBDAG
     DO J2 = 1 , NDRYLBDAR
-    WRITE(UNIT=ILUOUT0,FMT='("PKER_RDRYG(",I3,",",I3,") = ",E13.6)') &
+    WRITE(UNIT=KULOUT,FMT='("PKER_RDRYG(",I3,",",I3,") = ",E13.6)') &
                         J1,J2,XKER_RDRYG(J1,J2)
     END DO
   END DO
-  WRITE(UNIT=ILUOUT0,FMT='("END IF")')
+  WRITE(UNIT=KULOUT,FMT='("END IF")')
   ELSE
   CALL READ_XKER_RDRYG (KDRYLBDAG,KDRYLBDAR,KND,                              &
                      PALPHAG,PNUG,PALPHAR,PNUR,PEGR,PBR,PCG,PDG,PCR,PDR,      &
                      PDRYLBDAG_MAX,PDRYLBDAR_MAX,PDRYLBDAG_MIN,PDRYLBDAR_MIN, &
                      PFDINFTY,XKER_RDRYG                                      )
-  WRITE(UNIT=ILUOUT0,FMT='(" Read XKER_RDRYG")')
+  WRITE(UNIT=KULOUT,FMT='(" Read XKER_RDRYG")')
 END IF
 !  
 !-------------------------------------------------------------------------------
@@ -1151,47 +1147,47 @@ IF( (KWETLBDAH/=NWETLBDAH) .OR. (KWETLBDAS/=NWETLBDAS) .OR. (KND/=IND) .OR. &
                 ZEHS, XBS, XCH, XDH, XCS, XDS,                              &
                 XWETLBDAH_MAX, XWETLBDAS_MAX, XWETLBDAH_MIN, XWETLBDAS_MIN, &
                 ZFDINFTY, XKER_SWETH                                        )
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("**** UPDATE NEW SET OF SWETH KERNELS ****")')
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("KND=",I3)') IND
-  WRITE(UNIT=ILUOUT0,FMT='("KWETLBDAH=",I3)') NWETLBDAH
-  WRITE(UNIT=ILUOUT0,FMT='("KWETLBDAS=",I3)') NWETLBDAS
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAH=",E13.6)') XALPHAH
-  WRITE(UNIT=ILUOUT0,FMT='("PNUH=",E13.6)') XNUH
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAS=",E13.6)') XALPHAS
-  WRITE(UNIT=ILUOUT0,FMT='("PNUS=",E13.6)') XNUS
-  WRITE(UNIT=ILUOUT0,FMT='("PEHS=",E13.6)') ZEHS
-  WRITE(UNIT=ILUOUT0,FMT='("PBS=",E13.6)') XBS
-  WRITE(UNIT=ILUOUT0,FMT='("PCH=",E13.6)') XCH
-  WRITE(UNIT=ILUOUT0,FMT='("PDH=",E13.6)') XDH
-  WRITE(UNIT=ILUOUT0,FMT='("PCS=",E13.6)') XCS
-  WRITE(UNIT=ILUOUT0,FMT='("PDS=",E13.6)') XDS
-  WRITE(UNIT=ILUOUT0,FMT='("PWETLBDAH_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("**** UPDATE NEW SET OF SWETH KERNELS ****")')
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("KND=",I3)') IND
+  WRITE(UNIT=KULOUT,FMT='("KWETLBDAH=",I3)') NWETLBDAH
+  WRITE(UNIT=KULOUT,FMT='("KWETLBDAS=",I3)') NWETLBDAS
+  WRITE(UNIT=KULOUT,FMT='("PALPHAH=",E13.6)') XALPHAH
+  WRITE(UNIT=KULOUT,FMT='("PNUH=",E13.6)') XNUH
+  WRITE(UNIT=KULOUT,FMT='("PALPHAS=",E13.6)') XALPHAS
+  WRITE(UNIT=KULOUT,FMT='("PNUS=",E13.6)') XNUS
+  WRITE(UNIT=KULOUT,FMT='("PEHS=",E13.6)') ZEHS
+  WRITE(UNIT=KULOUT,FMT='("PBS=",E13.6)') XBS
+  WRITE(UNIT=KULOUT,FMT='("PCH=",E13.6)') XCH
+  WRITE(UNIT=KULOUT,FMT='("PDH=",E13.6)') XDH
+  WRITE(UNIT=KULOUT,FMT='("PCS=",E13.6)') XCS
+  WRITE(UNIT=KULOUT,FMT='("PDS=",E13.6)') XDS
+  WRITE(UNIT=KULOUT,FMT='("PWETLBDAH_MAX=",E13.6)') &
                                                     XWETLBDAH_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PWETLBDAS_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PWETLBDAS_MAX=",E13.6)') &
                                                     XWETLBDAS_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PWETLBDAH_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PWETLBDAH_MIN=",E13.6)') &
                                                     XWETLBDAH_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PWETLBDAS_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PWETLBDAS_MIN=",E13.6)') &
                                                     XWETLBDAS_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("IF( PRESENT(PKER_SWETH) ) THEN")')
+  WRITE(UNIT=KULOUT,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("IF( PRESENT(PKER_SWETH) ) THEN")')
   DO J1 = 1 , NWETLBDAH
     DO J2 = 1 , NWETLBDAS
-    WRITE(UNIT=ILUOUT0,FMT='("PKER_SWETH(",I3,",",I3,") = ",E13.6)') &
+    WRITE(UNIT=KULOUT,FMT='("PKER_SWETH(",I3,",",I3,") = ",E13.6)') &
                         J1,J2,XKER_SWETH(J1,J2)
     END DO
   END DO
-  WRITE(UNIT=ILUOUT0,FMT='("END IF")')
+  WRITE(UNIT=KULOUT,FMT='("END IF")')
   ELSE
   CALL READ_XKER_SWETH (KWETLBDAH,KWETLBDAS,KND,                              &
                      PALPHAH,PNUH,PALPHAS,PNUS,PEHS,PBS,PCH,PDH,PCS,PDS,      &
                      PWETLBDAH_MAX,PWETLBDAS_MAX,PWETLBDAH_MIN,PWETLBDAS_MIN, &
                      PFDINFTY,XKER_SWETH                                      )
-  WRITE(UNIT=ILUOUT0,FMT='(" Read XKER_SWETH")')
+  WRITE(UNIT=KULOUT,FMT='(" Read XKER_SWETH")')
 END IF
 !
 !
@@ -1217,47 +1213,47 @@ IF( (KWETLBDAH/=NWETLBDAH) .OR. (KWETLBDAG/=NWETLBDAG) .OR. (KND/=IND) .OR. &
                 ZEHG, XBG, XCH, XDH, XCG, XDG,                              &
                 XWETLBDAH_MAX, XWETLBDAG_MAX, XWETLBDAH_MIN, XWETLBDAG_MIN, &
                 ZFDINFTY, XKER_GWETH                                        )
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("**** UPDATE NEW SET OF GWETH KERNELS ****")')
-  WRITE(UNIT=ILUOUT0,FMT='("*****************************************")')
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("KND=",I3)') IND
-  WRITE(UNIT=ILUOUT0,FMT='("KWETLBDAH=",I3)') NWETLBDAH
-  WRITE(UNIT=ILUOUT0,FMT='("KWETLBDAG=",I3)') NWETLBDAG
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAH=",E13.6)') XALPHAH
-  WRITE(UNIT=ILUOUT0,FMT='("PNUH=",E13.6)') XNUH
-  WRITE(UNIT=ILUOUT0,FMT='("PALPHAG=",E13.6)') XALPHAG
-  WRITE(UNIT=ILUOUT0,FMT='("PNUG=",E13.6)') XNUG
-  WRITE(UNIT=ILUOUT0,FMT='("PEHG=",E13.6)') ZEHG
-  WRITE(UNIT=ILUOUT0,FMT='("PBG=",E13.6)') XBG
-  WRITE(UNIT=ILUOUT0,FMT='("PCH=",E13.6)') XCH
-  WRITE(UNIT=ILUOUT0,FMT='("PDH=",E13.6)') XDH
-  WRITE(UNIT=ILUOUT0,FMT='("PCG=",E13.6)') XCG
-  WRITE(UNIT=ILUOUT0,FMT='("PDG=",E13.6)') XDG
-  WRITE(UNIT=ILUOUT0,FMT='("PWETLBDAH_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("**** UPDATE NEW SET OF GWETH KERNELS ****")')
+  WRITE(UNIT=KULOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("KND=",I3)') IND
+  WRITE(UNIT=KULOUT,FMT='("KWETLBDAH=",I3)') NWETLBDAH
+  WRITE(UNIT=KULOUT,FMT='("KWETLBDAG=",I3)') NWETLBDAG
+  WRITE(UNIT=KULOUT,FMT='("PALPHAH=",E13.6)') XALPHAH
+  WRITE(UNIT=KULOUT,FMT='("PNUH=",E13.6)') XNUH
+  WRITE(UNIT=KULOUT,FMT='("PALPHAG=",E13.6)') XALPHAG
+  WRITE(UNIT=KULOUT,FMT='("PNUG=",E13.6)') XNUG
+  WRITE(UNIT=KULOUT,FMT='("PEHG=",E13.6)') ZEHG
+  WRITE(UNIT=KULOUT,FMT='("PBG=",E13.6)') XBG
+  WRITE(UNIT=KULOUT,FMT='("PCH=",E13.6)') XCH
+  WRITE(UNIT=KULOUT,FMT='("PDH=",E13.6)') XDH
+  WRITE(UNIT=KULOUT,FMT='("PCG=",E13.6)') XCG
+  WRITE(UNIT=KULOUT,FMT='("PDG=",E13.6)') XDG
+  WRITE(UNIT=KULOUT,FMT='("PWETLBDAH_MAX=",E13.6)') &
                                                     XWETLBDAH_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PWETLBDAG_MAX=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PWETLBDAG_MAX=",E13.6)') &
                                                     XWETLBDAG_MAX
-  WRITE(UNIT=ILUOUT0,FMT='("PWETLBDAH_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PWETLBDAH_MIN=",E13.6)') &
                                                     XWETLBDAH_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PWETLBDAG_MIN=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("PWETLBDAG_MIN=",E13.6)') &
                                                     XWETLBDAG_MIN
-  WRITE(UNIT=ILUOUT0,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
-  WRITE(UNIT=ILUOUT0,FMT='("!")')
-  WRITE(UNIT=ILUOUT0,FMT='("IF( PRESENT(PKER_GWETH) ) THEN")')
+  WRITE(UNIT=KULOUT,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
+  WRITE(UNIT=KULOUT,FMT='("!")')
+  WRITE(UNIT=KULOUT,FMT='("IF( PRESENT(PKER_GWETH) ) THEN")')
   DO J1 = 1 , NWETLBDAH
     DO J2 = 1 , NWETLBDAG
-    WRITE(UNIT=ILUOUT0,FMT='("PKER_GWETH(",I3,",",I3,") = ",E13.6)') &
+    WRITE(UNIT=KULOUT,FMT='("PKER_GWETH(",I3,",",I3,") = ",E13.6)') &
                         J1,J2,XKER_GWETH(J1,J2)
     END DO
   END DO
-  WRITE(UNIT=ILUOUT0,FMT='("END IF")')
+  WRITE(UNIT=KULOUT,FMT='("END IF")')
   ELSE
   CALL READ_XKER_GWETH (KWETLBDAH,KWETLBDAG,KND,                              &
                      PALPHAH,PNUH,PALPHAG,PNUG,PEHG,PBG,PCH,PDH,PCG,PDG,      &
                      PWETLBDAH_MAX,PWETLBDAG_MAX,PWETLBDAH_MIN,PWETLBDAG_MIN, &
                      PFDINFTY,XKER_GWETH                                      )
-  WRITE(UNIT=ILUOUT0,FMT='(" Read XKER_GWETH")')
+  WRITE(UNIT=KULOUT,FMT='(" Read XKER_GWETH")')
 END IF
 !
 !
@@ -1281,31 +1277,31 @@ XFREFFI = 0.5 * ZGAMI(8) * (1.0/XLBI)**XLBEXI
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  WRITE(UNIT=ILUOUT0,FMT='(" Summary of the ice particule characteristics")')
-  WRITE(UNIT=ILUOUT0,FMT='("      PRISTINE ICE")')
-  WRITE(UNIT=ILUOUT0,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='(" Summary of the ice particule characteristics")')
+  WRITE(UNIT=KULOUT,FMT='("      PRISTINE ICE")')
+  WRITE(UNIT=KULOUT,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
                                                       XAI,XBI
-  WRITE(UNIT=ILUOUT0,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
                                                       XC_I,XDI
-  WRITE(UNIT=ILUOUT0,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
                                                       XALPHAI,XNUI
-  WRITE(UNIT=ILUOUT0,FMT='("              SNOW")')
-  WRITE(UNIT=ILUOUT0,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("              SNOW")')
+  WRITE(UNIT=KULOUT,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
                                                       XAS,XBS
-  WRITE(UNIT=ILUOUT0,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
                                                       XCS,XDS
-  WRITE(UNIT=ILUOUT0,FMT='("           concentration:CC=",E13.6," x=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("           concentration:CC=",E13.6," x=",E13.6)') &
                                                       XCCS,XCXS
-  WRITE(UNIT=ILUOUT0,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
                                                       XALPHAS,XNUS
-  WRITE(UNIT=ILUOUT0,FMT='("            GRAUPEL")')
-  WRITE(UNIT=ILUOUT0,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("            GRAUPEL")')
+  WRITE(UNIT=KULOUT,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
                                                       XAG,XBG
-  WRITE(UNIT=ILUOUT0,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
                                                       XCG,XDG
-  WRITE(UNIT=ILUOUT0,FMT='("           concentration:CC=",E13.6," x=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("           concentration:CC=",E13.6," x=",E13.6)') &
                                                       XCCG,XCXG
-  WRITE(UNIT=ILUOUT0,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
                                                       XALPHAG,XNUG
 END IF
 !
