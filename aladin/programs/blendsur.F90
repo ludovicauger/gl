@@ -263,12 +263,12 @@ DO JVARA = 1,I_NVARB
     WRITE(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file1',IREP
     STOP
   ENDIF
- ! CALL FACILE(IREP,12,CL_CPREF,1,CL_CVARA,ZSUR2,.FALSE.)
- ! IF (IREP /= 0) THEN
- !   WRITE(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',IREP
- !   STOP
- ! ENDIF
-  ZSUR3(:)=ZSUR1(:)  !+ZSIGN(:)*ZSUR2(:)
+  CALL FACILE(IREP,12,CL_CPREF,1,CL_CVARA,ZSUR2,.FALSE.)
+  IF (IREP /= 0) THEN
+    WRITE(*,*) 'pb in reading variable', CL_CPREF,CL_CVARA,' in file2',IREP
+    STOP
+  ENDIF
+  ZSUR3(:)=ZSUR1(:)+ZSIGN(:)*ZSUR2(:)
   CALL FAIENC(IREP,13,CL_CPREF,1,CL_CVARA,ZSUR3,.FALSE.)
   IF (IREP /= 0) THEN
     WRITE(*,*) 'pb in writing variable', CL_CPREF,CL_CVARA,' in file3',IREP
