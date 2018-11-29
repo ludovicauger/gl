@@ -3544,6 +3544,7 @@ END SUBROUTINE Ascat
 !           01/03/2012 E. Wattrelot : reading of the signal attenuation
 !           27/03/2012 T. MONTMERLE and C. GEIJO (AEMET): Cleaning and handling of polar data
 !           29/05/2012 F. Guillaume : support for grids containing up to 262144 observations (512x512).
+!           14/11/2018 M. Martet    : modification of attenuation correction
 !**************************************************************************************************
 SUBROUTINE  bator_lbufr_radar(nomfic,kobs,kw,kfic,TabSlots)
 
@@ -3905,12 +3906,12 @@ ilw     = TREF_FICOBS(kfic)%ilwag
        iflagatt = ibits(ivf,4,4)
        vf = real(iflag,KIND(vf))
        zatt = real(iflagatt,KIND(vf))
-       IF (i_indic == 7572) THEN
-          IF ((zatt < 6.) .AND.(zatt > 0.))  zatt = zatt - 0.5
-          IF ((zatt < 11.).AND.(zatt > 6.))  zatt = zatt + 1. + (zatt-7)
-          IF ((zatt < 15.).AND.(zatt > 10.)) zatt = zatt + 5.5 + 2*(zatt - 11)
-          IF (zatt>14.) zatt=27
-       ENDIF
+       !IF (i_indic == 7572) THEN
+          IF ((zatt <= 6.) .AND.(zatt > 0.))  zatt = zatt - 0.5
+          IF ((zatt <= 10.).AND.(zatt > 6.))  zatt = zatt + 1. + (zatt-7)
+          IF ((zatt <= 14.).AND.(zatt > 10.)) zatt = zatt + 5.5 + 2*(zatt - 11)
+          IF (zatt >14.) zatt=27
+       !ENDIF
 
 ! Detection threshold
        zthreshold = zsensib - zconst + 40 +20.0*log10(sqrt(zdist(iobs))/100000.)

@@ -42,6 +42,7 @@ SUBROUTINE BLINIT
 !     22/03/11  C. Lupu    : Add csr_pclear for GEOS
 !     23/11/11  C. Lupu    : Add percentage of cloudy and clear scenes for ASR from MET-9
 !     25/06/12  P. Poli    : Add source@hdr and collection_identifier@conv
+!     14/11/18  M. Martet  : Add radar azimuth
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
 NBHEAD = 52
-NBBODY = 15
+NBBODY = 16
 NBDATA = NBHEAD + NBBODY
 
 !*          1.2   ALLOCATE INPUT ARRAY FOR THE INTERFACE
@@ -161,6 +162,7 @@ CLDATA_NAME(NBHEAD+12) = 'ELEVATION'      ! antenna elevation for radar
 CLDATA_NAME(NBHEAD+13) = 'WINCHAN_DEP2'   ! alternative window channel dep
 CLDATA_NAME(NBHEAD+14) = 'TAUSFC'         ! channel surface transmittance
 CLDATA_NAME(NBHEAD+15) = 'CSR_PCLEAR'     ! percentage of clear pixel (used by GEOS)
+CLDATA_NAME(NBHEAD+16) = 'AZIMUTH'        ! azimuth for radar
 
 
 !*          1.4   INITIALIZE

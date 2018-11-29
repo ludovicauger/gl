@@ -46,6 +46,7 @@
 !    26/09/2018  F. Duruisseau: add bayrad data selectio
 !    27/09/2018  C.Payan: METOP-C, CFOSAT, OceanSat-3, HY-2B, scatt section, added
 !    28/09/2018  C.Payan: GOES-17, METOP-3(C), section satob, added
+!    14/11/2018  M. Martet: add Ajaccio radar (07760)
 
 ! FAILCODE :
 const monthly = 1;
@@ -340,6 +341,7 @@ external elevation is SPECIAL;     !12) = 'ELEVATION'    ! antenna elevation for
 external winchan_dep2 is SPECIAL;  !13) = 'WINCHAN_DEP2' ! alternative window channel dep
 external tausfc is SPECIAL;        !14) = 'TAUSFC'       ! channel surface transmittance
 external csr_pclear is SPECIAL;    !15) = 'CSR_PCLEAR'   !
+external azimuth is SPECIAL;       !16) = 'AZIMUTH'      ! azimuth for radar
 
 !===========================================================================
 !
@@ -1320,6 +1322,14 @@ if (OBSTYP = radar)  then
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
+       if (statid ='   07760') then 
+         ! pour elevation 0.4
+         if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
+         ! pour elevation 0.8
+         if (elevation>0.6) and (elevation<=1.1) and (azimuth>=14) and (azimuth<=113) then fail(CONSTANT); endif;
+         ! pour elevation 1.4
+         if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
+       endif; ! fin Ajaccio
     endif;
 
  ! remove humitity from radar
@@ -1336,6 +1346,14 @@ if (OBSTYP = radar)  then
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
+       if (statid ='   07760') then 
+         ! pour elevation 0.4
+         if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
+         ! pour elevation 0.8
+         if (elevation>0.6) and (elevation<=1.1) and (azimuth>=14) and (azimuth<=113) then fail(CONSTANT); endif;
+         ! pour elevation 1.4
+         if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
+       endif; ! fin Ajaccio
     endif;
 
  ! remove bad stations for doppler wind
@@ -1353,6 +1371,14 @@ if (OBSTYP = radar)  then
       if (statid ='   07606') and (elevation < 1.2) then  fail(CONSTANT); endif; ! Momuy
 !      if (statid ='   07471') then fail(CONSTANT); endif;
 !      if (statid ='   07572') then  fail(CONSTANT); endif;
+       if (statid ='   07760') then 
+         ! pour elevation 0.4
+         if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
+         ! pour elevation 0.8
+         if (elevation>0.6) and (elevation<=1.1) and (azimuth>=14) and (azimuth<=113) then fail(CONSTANT); endif;
+         ! pour elevation 1.4
+         if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
+       endif; ! fin Ajaccio
     endif;
 
 !  if ( NANDAT = 20071207 and NANTIM = 210000  )  then
