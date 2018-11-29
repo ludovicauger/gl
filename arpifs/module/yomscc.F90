@@ -101,6 +101,7 @@ SAVE
 !     LFSCAT_OUTERSWATH_REJ - if T, FSCAT wvc 1,2,3,4 and 35,36,37,38 rejected !GDC for testing purposes
 !     LWSCAT_OUTERSWATH_REJ - if T, WSCAT wvc 1,2,3,4 and 35,36,37,38 rejected !GDC for testing purposes
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
+!     LDFS - if T, perturbation of all observations (active + passive) in order to perturbate also radar reflecivity data for AROME analysis
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
 !     SELAIREPPRE - Pressure levels used for aircraft thinning
@@ -139,6 +140,7 @@ LOGICAL :: LRSCAT_OUTERSWATH_REJ
 LOGICAL :: LSSCAT_OUTERSWATH_REJ
 LOGICAL :: LFSCAT_OUTERSWATH_REJ
 LOGICAL :: LWSCAT_OUTERSWATH_REJ
+LOGICAL :: LDFS
 
 REAL(KIND=JPRB) :: RMIND_TOV
 REAL(KIND=JPRB) :: RFIND_TOV
