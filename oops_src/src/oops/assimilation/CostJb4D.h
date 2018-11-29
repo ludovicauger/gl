@@ -13,16 +13,15 @@
 
 #include <memory>
 #include <vector>
-#include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/scoped_ptr.hpp>
+#include <boost/shared_ptr.hpp>
 
 #include "eckit/config/LocalConfiguration.h"
 #include "oops/assimilation/CostJbState.h"
 #include "oops/assimilation/Increment4D.h"
 #include "oops/assimilation/IncrCtlVec4D.h"
 #include "oops/assimilation/State4D.h"
-#include "oops/base/EnsemblesCollection.h"
-#include "oops/base/ModelSpaceCovarianceBase.h"
+#include "oops/base/ModelSpaceCovariance4DBase.h"
 #include "oops/interface/Geometry.h"
 #include "oops/interface/Increment.h"
 #include "oops/interface/Variables.h"
@@ -92,20 +91,20 @@ template<typename MODEL> class CostJb4D : public CostJbState<MODEL> {
   void BmultSqrtTrans(const Increment4D_ &, IncrCtlVec4D_ &) const override;
 
 /// Access to B
-  const ModelSpaceCovarianceBase<MODEL> & covar() const {return B_[0];}
+  const ModelSpaceCovarianceBase<MODEL> & covar() const {return B4D_->covar();}
 
 /// Randomize
   void randomize(Increment4D_ &) const override;
 
 /// Create new increment (set to 0).
-  unsigned int nstates() const override {return B_.size();}
+  unsigned int nstates() const override {return times_.size();}
   Increment_ * newStateIncrement(const unsigned int) const override;
 
 /// Create new control vector 
   IncrCtlVec_ * newIncrCtlVec(const unsigned int) const override;
 
  private:
-  boost::ptr_vector< ModelSpaceCovarianceBase<MODEL> > B_;
+  boost::shared_ptr< ModelSpaceCovariance4DBase<MODEL> > B4D_;
   const Variables_ controlvars_;
   boost::scoped_ptr<const Geometry_> resol_;
   std::vector<util::DateTime> times_;
@@ -119,34 +118,23 @@ template<typename MODEL> class CostJb4D : public CostJbState<MODEL> {
 template<typename MODEL>
 CostJb4D<MODEL>::CostJb4D(const eckit::Configuration & config, const Geometry_ & resolouter,
                           const Variables_ & ctlvars, const util::Duration &, const State4D_ & xb)
-  : B_(), controlvars_(ctlvars), resol_(), times_()
+  : B4D_(), controlvars_(ctlvars), resol_(), times_()
 {
-// Create one row of blocks of the whole BMatrix, one object for each
-// subwindow. Each object stands for all blocks in the same column of the B Matrix.
-// It can be from any concrete class of ModelSpaceCovarianceBase,
-// according to the configuration file.
   const eckit::LocalConfiguration covar(config, "Covariance");
-  std::vector<eckit::LocalConfiguration> confs;
-  covar.get("covariance_time", confs);
-
-  for (size_t jsub = 0; jsub < confs.size(); ++jsub) {
-    B_.push_back(CovarianceFactory<MODEL>::create(confs[jsub], resolouter, ctlvars, xb[jsub]));
+  B4D_.reset(Covariance4DFactory<MODEL>::create(covar, resolouter, controlvars_, xb));
+  times_.clear();
+  for (unsigned jsub = 0; jsub < xb.statesNumber(); ++jsub) {
+    times_.push_back(xb[jsub].validTime());
   }
-
-  Log::trace() << "CostJb4D contructed." << std::endl;
+  Log::trace() << "CostJb4D contructed.";
 }
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
 void CostJb4D<MODEL>::linearize(const State4D_ & fg, const Geometry_ & resolinner) {
-  ASSERT(fg.checkStatesNumber(B_.size()));
   resol_.reset(new Geometry_(resolinner));
-  times_.clear();
-  for (unsigned jsub = 0; jsub < B_.size(); ++jsub) {
-    times_.push_back(fg[jsub].validTime());
-    B_[jsub].linearize(fg[jsub], *resol_);
-  }
+  B4D_->linearize(fg, *resol_);
 }
 
 // -----------------------------------------------------------------------------
@@ -169,30 +157,14 @@ void CostJb4D<MODEL>::addGradient(const Increment4D_ & dxFG, Increment4D_ & grad
 
 template<typename MODEL>
 void CostJb4D<MODEL>::Bmult(const Increment4D_ & dxin, Increment4D_ & dxout) const {
-  for (unsigned k1 = 0; k1 < B_.size(); ++k1) {
-    // Apply the line k1 of the whole B matrix to the StateIncrement dxin
-    // Result is the part of dxout at time k1
-    dxout[k1].zero();
-    Increment_ dout(dxout[k1]);
-    for (unsigned k2 = 0; k2 < B_.size(); ++k2) {
-      // Apply to increment at time k2 the block B_k1k2 of the whole B matrix.
-      // We need an object B which is also at time k2
-      // Result "dout" is an increment at time k1
-      B_[k2].multiply(dxin[k2], dout);
-      dxout[k1] += dout;
-    }
-  }
+  B4D_->multiply(dxin, dxout);
 }
 
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
 void CostJb4D<MODEL>::Bminv(const Increment4D_ & dxin, Increment4D_ & dxout) const {
-  Log::warning() << "*** B inverse might not always exist ***" << std::endl;
-  for (unsigned jsub = 0; jsub < B_.size(); ++jsub) {
-    B_[jsub].inverseMultiply(dxin[jsub], dxout[jsub]);
-  }
-  Log::warning() << "*** B inverse might not always exist ***" << std::endl;
+  B4D_->inverseMultiply(dxin, dxout);
 }
 
 
@@ -201,9 +173,9 @@ void CostJb4D<MODEL>::Bminv(const Increment4D_ & dxin, Increment4D_ & dxout) con
 template<typename MODEL>
 void CostJb4D<MODEL>::BmultSqrt(const IncrCtlVec4D_ & dv, Increment4D_ & dxout) const {
   // MC - neglect time cross-correlations
-  for (unsigned k1 = 0; k1 < B_.size(); ++k1) {
-    B_[k1].multiplySqrt(dv[k1], dxout[k1]);
-  }
+  /* TODO:
+    B4D_[k1].multiplySqrt(dv[k1], dxout[k1]);
+  */
 }
 
 // -----------------------------------------------------------------------------
@@ -211,9 +183,9 @@ void CostJb4D<MODEL>::BmultSqrt(const IncrCtlVec4D_ & dv, Increment4D_ & dxout) 
 template<typename MODEL>
 void CostJb4D<MODEL>::BmultSqrtTrans(const Increment4D_ & dxin, IncrCtlVec4D_ & dvout) const {
   // MC - neglect time cross-correlations
-  for (unsigned k1 = 0; k1 < B_.size(); ++k1) {
-    B_[k1].multiplySqrtTrans(dxin[k1], dvout[k1]);
-  }
+  /* TODO:
+    B4D_[k1].multiplySqrtTrans(dxin[k1], dvout[k1]);
+  */
 }
    
 // -----------------------------------------------------------------------------
@@ -221,9 +193,9 @@ void CostJb4D<MODEL>::BmultSqrtTrans(const Increment4D_ & dxin, IncrCtlVec4D_ & 
 
 template<typename MODEL>
 void CostJb4D<MODEL>::randomize(Increment4D_ & dx) const {
-  for (unsigned jsub = 0; jsub < B_.size(); ++jsub) {
-    B_[jsub].randomize(dx[jsub]);
-  }
+  /* TODO:
+    B4D_[jsub].randomize(dx[jsub]);
+  */
 }
 
 // -----------------------------------------------------------------------------

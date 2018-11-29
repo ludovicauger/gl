@@ -16,12 +16,20 @@
 #include "oops/base/ModelSpaceCovarianceBase.h"
 #include "oops/interface/ErrorCovariance.h"
 
+#include "oops/base/HybridCovariance4D.h"
+#include "oops/base/StaticCovariance4D.h"
+#include "oops/base/EnsembleCovariance4D.h"
+
 namespace oops {
 
 template <typename MODEL> void instantiateCovarFactory() {
   static CovarMaker<MODEL, HybridCovariance<MODEL> >   makerHybrid_("hybrid");
   static CovarMaker<MODEL, EnsembleCovariance<MODEL> > makerEnsemble_("ensemble");
   static CovarMaker<MODEL, ErrorCovariance<MODEL> >    makerModel_("static");
+
+  static Covar4DMaker<MODEL, StaticCovariance4D<MODEL> >   makerStatic4D_("static4D");
+  static Covar4DMaker<MODEL, HybridCovariance4D<MODEL> >   makerHybrid4D_("hybrid");
+  static Covar4DMaker<MODEL, EnsembleCovariance4D<MODEL> > makerEnsemble4D_("ensemble");
 }
 
 }  // namespace oops

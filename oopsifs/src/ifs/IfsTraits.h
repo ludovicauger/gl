@@ -24,6 +24,7 @@
 #include "ifs/StateIFS.h"
 #include "ifs/VariablesIFS.h"
 #include "ifs/FullPosIFS.h"
+#include "ifs/InterpolatorIFS.h"
 
 namespace ifs {
 
@@ -59,6 +60,7 @@ struct IfsTraits {
 
   typedef ifs::LocalizationMatrixIFS  LocalizationMatrix;
   typedef ifs::FullPosIFS             PostProcessor;
+  typedef ifs::InterpolatorIFS        Interpolator;
 
 };
 

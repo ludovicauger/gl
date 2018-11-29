@@ -79,37 +79,32 @@ BOOST_GLOBAL_FIXTURE (TestEnv_);
  */
 
 // -----------------------------------------------------------------------------
-BOOST_FIXTURE_TEST_SUITE(h_nl, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteOpObs.h"
+BOOST_FIXTURE_TEST_SUITE(op_obs_model, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
+#include "test/base/TestSuiteOpObsTrajModel.h"
 BOOST_AUTO_TEST_SUITE_END()
 // -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
-BOOST_FIXTURE_TEST_SUITE(b_rnd, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
+BOOST_FIXTURE_TEST_SUITE(op_obs_file, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
+#include "test/base/TestSuiteOpObsTrajFile.h"
+BOOST_AUTO_TEST_SUITE_END()
+// -----------------------------------------------------------------------------
+
+// -----------------------------------------------------------------------------
+BOOST_FIXTURE_TEST_SUITE(mix, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
+#include "test/base/TestSuiteModel.h"
+#include "test/base/TestSuiteChangeResolution.h"
+BOOST_AUTO_TEST_SUITE_END()
+// -----------------------------------------------------------------------------
+
+// -----------------------------------------------------------------------------
+BOOST_FIXTURE_TEST_SUITE(b, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
 #include "test/base/TestSuiteB.h"
 BOOST_AUTO_TEST_SUITE_END()
 // -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
-BOOST_FIXTURE_TEST_SUITE(tl_ad, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteOpObsTLAD.h"
-BOOST_AUTO_TEST_SUITE_END()
-// -----------------------------------------------------------------------------
-
-// -----------------------------------------------------------------------------
-BOOST_FIXTURE_TEST_SUITE(h_tl, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteOpObsTL.h"
-BOOST_AUTO_TEST_SUITE_END()
-// -----------------------------------------------------------------------------
-
-// -----------------------------------------------------------------------------
-BOOST_FIXTURE_TEST_SUITE(model, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteModelTLAD.h"
-BOOST_AUTO_TEST_SUITE_END()
-// -----------------------------------------------------------------------------
-
-// -----------------------------------------------------------------------------
-BOOST_FIXTURE_TEST_SUITE(change_resol, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteChangeResolution.h"
+BOOST_FIXTURE_TEST_SUITE(ensemble, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
+#include "test/base/TestSuiteEnsemble.h"
 BOOST_AUTO_TEST_SUITE_END()
 // -----------------------------------------------------------------------------

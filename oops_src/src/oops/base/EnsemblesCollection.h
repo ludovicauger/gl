@@ -26,9 +26,9 @@ namespace oops {
 /// DateTime
 
 template<typename MODEL> class EnsemblesCollection {
-  typedef boost::unordered_map<util::DateTime,
-                               boost::shared_ptr<Ensemble<MODEL> > > EnsemblesMap;
-
+  typedef std::pair<util::DateTime, int> Key_;
+  typedef boost::unordered_map< Key_,
+                               boost::shared_ptr<Ensemble<MODEL> > > EnsemblesMap_;
  public:
 /// Constructor
 
@@ -37,18 +37,27 @@ template<typename MODEL> class EnsemblesCollection {
   }
 
 /// Accessors
-  boost::shared_ptr<Ensemble<MODEL> > operator[](const util::DateTime& d) const {
-    return ensMap_.at(d);
+  boost::shared_ptr<Ensemble<MODEL> > operator[](const Key_ k) const {
+    return ensMap_.at(k);
   }
 
-  void put(const util::DateTime& d, boost::shared_ptr<Ensemble<MODEL> > e) {
-    ensMap_[d] = e;
-    validTime_ = d;
+  void put(const Key_& k, boost::shared_ptr<Ensemble<MODEL> > e) {
+    ensMap_[k] = e;
   }
 
-  const unsigned int size() const {
+  boost::shared_ptr<Ensemble<MODEL> > operator[](const util::DateTime d) const {
+    Key_ k = std::make_pair(d,0);
+    return ensMap_.at(k);
+  }
+
+  void put(const util::DateTime d, boost::shared_ptr<Ensemble<MODEL> > e) {
+    Key_ k = std::make_pair(d,0);
+    ensMap_[k] = e;
+  }
+
+  const unsigned int size(const util::DateTime d) const {
     if(ensMap_.size() != 0) {
-      return ensMap_.at(validTime_)->size();
+      return ensMap_.at(std::make_pair(d,0))->size();
     } else {
       return 0;
     }
@@ -61,12 +70,25 @@ template<typename MODEL> class EnsemblesCollection {
     return *instance_;
   }
 
+  bool isEmpty() {
+    return ensMap_.empty();
+  }
+
+  bool has(const Key_ k) {
+    bool have = false;
+    if (ensMap_.count(k)) have = true;
+    return have;
+  }
+
+  bool has(const util::DateTime d) {
+    return has(std::make_pair(d,0));
+  }
+
  private:
   EnsemblesCollection() {
   }
 
-  EnsemblesMap ensMap_;
-  util::DateTime validTime_;
+  EnsemblesMap_ ensMap_;
 };
 
 // -----------------------------------------------------------------------------

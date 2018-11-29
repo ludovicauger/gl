@@ -13,13 +13,17 @@
 #ifndef OOPS_TEST_SUITE_VARIATIONAL_FIXTURE_H_
 #define OOPS_TEST_SUITE_VARIATIONAL_FIXTURE_H_
 
+#include <sstream>
 #include <boost/shared_ptr.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <boost/pointer_cast.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
 #include <boost/test/unit_test.hpp>
 
+#include "eckit/exception/Exceptions.h"
 #include "eckit/config/LocalConfiguration.h"
+#include "eckit/config/JSONConfiguration.h"
+
 #include "util/Logger.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
@@ -61,7 +65,9 @@
 #include "oops/interface/ObservationSpace.h"
 #include "oops/interface/ObsOperator.h"
 #include "oops/interface/ObsVector.h"
-#include "oops/assimilation/CostJo.h"
+#include "oops/interface/Localization.h"
+#include "oops/base/Accumulator.h"
+#include "oops/base/WeightedMean.h"
 
 #include "oops/assimilation/instantiateCostFactory.h"
 #include "oops/assimilation/instantiateMinFactory.h"
@@ -105,7 +111,6 @@ public:
   typedef oops::HMatrix<MODEL> HMatrix_;
   typedef oops::HtMatrix<MODEL> HtMatrix_;
   typedef oops::CostFunction<MODEL> CostFunction_;
-  typedef oops::CostJo<MODEL> CostJo_;
   typedef oops::CostFactory<MODEL> CostFactory_;
   typedef oops::TrajectorySaver<MODEL> TrajectorySaver_;
 
@@ -117,6 +122,9 @@ public:
   typedef boost::shared_ptr<ObserverAD_> PtrObserverAD_;
   typedef oops::PostProcessor<State_> PostProcessor_;
   typedef oops::Observer<MODEL, State_> Observer_;
+  typedef oops::Localization<MODEL> Localization_;
+  typedef oops::Accumulator<MODEL, Increment_, State_> Accumulator_;
+  typedef oops::WeightedMean<MODEL, State_> WeightedMean_;
 
   // -----------------------------------------------------------------------------
   TestSuiteVariationalFixture() {
@@ -189,6 +197,11 @@ public:
   }
 
   // -----------------------------------------------------------------------------
+  const Variables_ & getLinearVariables() {
+    return *getInstance().linvar_;
+  }
+
+  // -----------------------------------------------------------------------------
   const ObservationSpace_ & obspace() {
     return *getInstance().obspace_;
   }
@@ -209,23 +222,29 @@ public:
   }
 
   // -----------------------------------------------------------------------------
-  const ObsErrorCovariance_ & R() {
-    return *getInstance().R_;
-  }
-
-  // -----------------------------------------------------------------------------
   const ObsAuxCtrl_ & obias() {
     return *getInstance().obsbias_;
   }
 
   // -----------------------------------------------------------------------------
-  const CostJo_ & Jo() {
-    return *getInstance().Jo_;
+  void checkResult(double result, const char result_key []) {
+    const char * expected_config_env = ::getenv("EXPECTED_CONFIG");
+    ASSERT(expected_config_env != 0);
+    std::istringstream expected_config (expected_config_env) ;
+    const eckit::JSONConfiguration config(expected_config);
+
+    double expected_result = config.getDouble(result_key);
+    double tolerance = 1.0e-3;
+    if (config.has("tolerance")) tolerance = config.getDouble("tolerance");
+
+    BOOST_CHECK_SMALL( std::abs(result-expected_result), tolerance );
   }
 
   // -----------------------------------------------------------------------------
   void randomize(Departures_ & dy) {
-    R().randomize(dy);
+    const Config_ rConfig(Config_(getConfig(), "Jo"), "Covariance");
+    ObsErrorCovariance_ R(obspace(), rConfig);
+    R.randomize(dy);
   }
 
   // -----------------------------------------------------------------------------
@@ -238,14 +257,14 @@ public:
       const bool with_traj = false) {
     oops::PostProcessor<State_> post;
 
-    util::Duration tstep("PT6H");
+    util::Duration tslot("PT1H");
     boost::shared_ptr<Observer_> pp;
     if (with_traj) {
       pp.reset(
-          new Observer_(obspace(), hop(), yobs(), obias(), tstep, false,
+          new Observer_(obspace(), hop(), yobs(), obias(), tslot, false,
               hoptlad()));
     } else {
-      pp.reset(new Observer_(obspace(), hop(), yobs(), obias(), tstep));
+      pp.reset(new Observer_(obspace(), hop(), yobs(), obias(), tslot));
     }
     post.enrollProcessor(pp);
 
@@ -257,7 +276,7 @@ public:
               TLM()));
     }
 
-    post.initialize(xx, end(), tstep);
+    post.initialize(xx, end(), tslot);
     post.process(xx);
     post.finalize(xx);
 
@@ -272,14 +291,14 @@ public:
     oops::PostProcessor<State_> post;
     State_ xstart(xx);
 
-    util::Duration tstep("PT1H");
+    util::Duration tslot(getConfig().getString("timeslot"));
     boost::shared_ptr<Observer_> pp;
     if (with_traj) {
       pp.reset(
-          new Observer_(obspace(), hop(), yobs(), obias(), tstep, false,
+          new Observer_(obspace(), hop(), yobs(), obias(), tslot, false,
               hoptlad()));
     } else {
-      pp.reset(new Observer_(obspace(), hop(), yobs(), obias(), tstep));
+      pp.reset(new Observer_(obspace(), hop(), yobs(), obias(), tslot));
     }
     post.enrollProcessor(pp);
 
@@ -304,7 +323,7 @@ public:
     ModelAuxIncrement_ modaux(getResolution(), getConfig());
     const Config_ biasConfig(getConfig(), "ObsBias");
     ObsAuxIncr_ obsaux(biasConfig);
-    util::Duration tslot("PT1H");
+    util::Duration tslot(getConfig().getString("timeslot"));
     Increment_ dx0(dx);
 
     PtrObserverTL_ obstl(
@@ -320,18 +339,20 @@ public:
   // -----------------------------------------------------------------------------
   boost::shared_ptr<Departures_> Hmult3D(const Increment_ & dx) {
     oops::PostProcessor<Increment_> post;
-    PostProcessorTL_ cost;
+    PostProcessorTL_ cost, no_cost;
     ModelAuxIncrement_ modaux(getResolution(), getConfig());
     const Config_ biasConfig(getConfig(), "ObsBias");
     ObsAuxIncr_ obsaux(biasConfig);
-    util::Duration tslot("PT6H");
+    util::Duration tslot("PT1H");
     Increment_ dx0(dx);
 
     PtrObserverTL_ obstl(
         new ObserverTL_(obspace(), *hoptlad(), yobs(), obsaux, tslot, false));
     cost.enrollProcessor(obstl);
 
-    getTLM().forecastTL(dx0, modaux, util::Duration(0), post, cost, true);
+    getTLM().forecastTL(dx0, modaux, util::Duration(0), post, no_cost, true);
+    cost.initializeTL(dx0, dx.validTime(), util::Duration(0));
+    cost.finalizeTL(dx0);
 
     boost::shared_ptr<Departures_> dy(obstl->releaseOutputFromTL());
 
@@ -341,17 +362,19 @@ public:
   // -----------------------------------------------------------------------------
   void Htmult3D(boost::shared_ptr<Departures_> dy, Increment_ & dx) {
     oops::PostProcessor<Increment_> post;
-    PostProcessorAD_ cost;
+    PostProcessorAD_ cost, no_cost;
     ModelAuxIncrement_ modaux(getResolution(), getConfig());
     const Config_ biasConfig(getConfig(), "ObsBias");
     ObsAuxIncr_ obsaux(biasConfig);
-    util::Duration tslot("PT6H");
+    util::Duration tslot("PT1H");
 
     PtrObserverAD_ obsad(
         new ObserverAD_(obspace(), *hoptlad(), dy, obsaux, tslot, false));
     cost.enrollProcessor(obsad);
 
-    getTLM().forecastAD(dx, modaux, util::Duration(0), post, cost);
+    getTLM().forecastAD(dx, modaux, util::Duration(0), post, no_cost, true);
+    cost.initializeAD(dx, dx.validTime(), util::Duration(0));
+    cost.finalizeAD(dx);
   }
 
   // -----------------------------------------------------------------------------
@@ -361,7 +384,7 @@ public:
     ModelAuxIncrement_ modaux(getResolution(), getConfig());
     const Config_ biasConfig(getConfig(), "ObsBias");
     ObsAuxIncr_ obsaux(biasConfig);
-    util::Duration tslot("PT1H");
+    util::Duration tslot(getConfig().getString("timeslot"));
     dx.updateTime(length());
 
     PtrObserverAD_ obsad(
@@ -439,11 +462,6 @@ public:
     // Setup Observations
     if (fullConfig.has("Jo")) {
       const Config_ joConf(fullConfig, "Jo");
-      Jo_.reset(new CostJo_(joConf, *start_, *end_, util::Duration(0)));
-
-      const Config_ biasConfig(fullConfig, "ObsBias");
-      obsbias_.reset(new ObsAuxCtrl_(biasConfig));
-
       const Config_ obsConfig(joConf, "Observation");
       obspace_.reset(new ObservationSpace_(obsConfig, *start_, *end_));
       hop_.reset(new ObsOperator_(*obspace_, obsConfig));
@@ -451,9 +469,9 @@ public:
 
       obs_.reset(new Observations_(*obspace_));
       obs_->read(obsConfig);
-      const Config_ rConfig(joConf, "Covariance");
-      R_.reset(new ObsErrorCovariance_(*obspace_, rConfig));
-      R_->linearize(*obs_);
+
+      const Config_ biasConfig(fullConfig, "ObsBias");
+      obsbias_.reset(new ObsAuxCtrl_(biasConfig));
     }
 
     // Setup Bmat
@@ -465,10 +483,10 @@ public:
       B_->linearize(*state_, *resol_);
     }
 
-//  Setup variables
+    //  Setup variables
     const Config_ linearVariablesConfig(fullConfig, "linear_variables");
-    const Variables_ linvar(linearVariablesConfig);
-    increment_.reset(new Increment_(*resol_, linvar, *start_));
+    linvar_.reset(new Variables_(linearVariablesConfig));
+    increment_.reset(new Increment_(*resol_, *linvar_, *start_));
     increment_->zero();
 
   }
@@ -484,7 +502,9 @@ private:
   boost::scoped_ptr<util::DateTime> start_;
   boost::scoped_ptr<util::DateTime> end_;
   boost::scoped_ptr<Config_> config_;
+  boost::scoped_ptr<Config_> expectedResults_;
   boost::scoped_ptr<Geometry_> resol_;
+  boost::scoped_ptr<Variables_> linvar_;
   boost::scoped_ptr<Model_> model_;
 
   boost::ptr_vector<LinearModel_> tlm_;
@@ -497,9 +517,7 @@ private:
   boost::scoped_ptr<ObservationSpace_> obspace_;
   boost::scoped_ptr<Observations_> obs_;
   boost::scoped_ptr<ObsOperator_> hop_;
-  boost::scoped_ptr<ObsErrorCovariance_> R_;
   boost::scoped_ptr<ObsAuxCtrl_> obsbias_;
-  boost::scoped_ptr<CostJo_> Jo_;
   boost::shared_ptr<LinearObsOperator_> hoptlad_;
 
 };

@@ -26,7 +26,7 @@ namespace test {
 // -----------------------------------------------------------------------------
 BOOST_AUTO_TEST_CASE(test_fields_change_resolution) {
   BOOST_TEST_MESSAGE(
-      "[MSG] Test fields change of resolution  ");
+      "Test fields change of resolution  ");
   std::ostringstream oss;
   State_ x0(state());
 
@@ -35,19 +35,18 @@ BOOST_AUTO_TEST_CASE(test_fields_change_resolution) {
   Geometry_ resol_test(resolConfig);
 
   // Change to second resolution and then back to the first
-  State_ x1(resol_test, state());
+  State_ x1(resol_test, x0);
   State_ x2(getResolution(), x1);
-  const eckit::LocalConfiguration member(getConfig(), "round_trip");
-  x2.write(member);
 
   Increment_ dx(increment());
   dx.diff(x0,x2);
   double dxdx = dot_product(dx, dx);
+  oss << dxdx;
 
   // Report result
-  oss << std::setprecision(20) << "[MSG] ||x0-x2|| = " << dxdx;
+  oss << std::setprecision(20) << "||x0-x2|| = " << dxdx;
   BOOST_TEST_MESSAGE(oss.str());
-  BOOST_CHECK_SMALL( std::abs(dxdx), 1.0e-10 );
+  checkResult(dxdx, "expected_diff");
 }
 
 }

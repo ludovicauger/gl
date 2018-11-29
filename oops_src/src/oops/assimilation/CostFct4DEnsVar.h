@@ -135,13 +135,20 @@ CostTermBase<MODEL> * CostFct4DEnsVar<MODEL>::newJc(const eckit::Configuration &
 template <typename MODEL>
 void CostFct4DEnsVar<MODEL>::runNL(CtrlVar_ & xx,
                                    PostProcessor<State_> & post) const {
-  for (unsigned int jsub = 0; jsub <= ncontrol_; ++jsub) {
+  PostProcessor<State_> no_post;
+  post.initialize(xx.state()[0], xx.state()[ncontrol_].validTime(), util::Duration(0));
+
+  for (int jsub = 0; jsub <= ncontrol_; ++jsub) {
     util::DateTime now(windowBegin_ + jsub*windowSub_);
 
-    ASSERT(xx.state()[jsub].validTime() == now);
-    CostFct_::getModel().forecast(xx.state()[jsub], xx.modVar(), util::Duration(0), post);
-    ASSERT(xx.state()[jsub].validTime() == now);
+    State_ zz(xx.state()[jsub]);
+    ASSERT(zz.validTime() == now);
+    CostFct_::getModel().forecast(zz, xx.modVar(), util::Duration(0), no_post);
+    ASSERT(zz.validTime() == now);
+    post.process(zz);
   }
+  post.finalize(xx.state()[0]);
+
 }
 
 // -----------------------------------------------------------------------------
@@ -151,13 +158,25 @@ void CostFct4DEnsVar<MODEL>::runTLM(CtrlInc_ & dx,
                                     PostProcessorTL<Increment_> & cost,
                                     PostProcessor<Increment_> post,
                                     const bool idModel) const {
-  for (unsigned int jsub = 0; jsub <= ncontrol_; ++jsub) {
-    util::DateTime now(windowBegin_ + jsub*windowSub_);
+  PostProcessorTL<Increment_> no_cost;
+  PostProcessor<Increment_> no_post;
 
+  /* In the IFS, cost.finalizeTL has to be called once after all horizontal
+   * interpolations ( cost.processTL ). But a forecast is called at each timeslot in
+   * order to connect dx with the model object. */
+
+  CostFct_::getTLM().forecastTL(dx.state()[0], dx.modVar(), util::Duration(0),
+      no_post, no_cost, true);
+  cost.initializeTL(dx.state()[0], dx.state()[ncontrol_].validTime(), util::Duration(0));
+
+  for (int jsub = 1; jsub <= ncontrol_; ++jsub) {
+    util::DateTime now(windowBegin_ + jsub*windowSub_);
     ASSERT(dx.state()[jsub].validTime() == now);
-    CostFct_::getTLM(jsub).forecastTL(dx.state()[jsub], dx.modVar(), util::Duration(0), post, cost);
-    ASSERT(dx.state()[jsub].validTime() == now);
+    CostFct_::getTLM().forecastTL(dx.state()[jsub], dx.modVar(), util::Duration(0),
+          no_post, no_cost, true);
+    cost.processTL(dx.state()[jsub]);
   }
+  cost.finalizeTL(dx.state()[0]);
 }
 
 // -----------------------------------------------------------------------------
@@ -180,13 +199,28 @@ void CostFct4DEnsVar<MODEL>::runADJ(CtrlInc_ & dx,
                                     PostProcessorAD<Increment_> & cost,
                                     PostProcessor<Increment_> post,
                                     const bool idModel) const {
-  for (int jsub = ncontrol_; jsub >= 0; --jsub) {
-    util::DateTime now(windowBegin_ + jsub*windowSub_);
+  PostProcessorAD<Increment_> no_cost;
+  PostProcessor<Increment_> no_post;
 
+  /* In the IFS, cost.finalizeTL has to be called once after all horizontal
+   * interpolations ( cost.processTL ). But a forecast is called at each timeslot in
+   * order to connect dx with the model object. */
+
+  CostFct_::getTLM().forecastAD(dx.state()[ncontrol_], dx.modVar(), util::Duration(0),
+      no_post, no_cost, true);
+  cost.initializeAD(dx.state()[ncontrol_], dx.state()[0].validTime(), util::Duration(0));
+
+  for (int jsub = ncontrol_; jsub >= 1; --jsub) {
+    util::DateTime now(windowBegin_ + jsub*windowSub_);
     ASSERT(dx.state()[jsub].validTime() == now);
-    CostFct_::getTLM(jsub).forecastAD(dx.state()[jsub], dx.modVar(), util::Duration(0), post, cost);
-    ASSERT(dx.state()[jsub].validTime() == now);
+    CostFct_::getTLM().forecastAD(dx.state()[jsub], dx.modVar(), util::Duration(0),
+          no_post, no_cost, true);
+    cost.processAD(dx.state()[jsub]);        
   }
+  CostFct_::getTLM().forecastAD(dx.state()[0], dx.modVar(), util::Duration(0),
+      no_post, no_cost, true);
+  cost.finalizeAD(dx.state()[0]);
+
 }
 
 // -----------------------------------------------------------------------------

@@ -147,6 +147,7 @@ double PLanczos(VECTOR & xx, const VECTOR & bb,
 
     if (normReduction < tolerance) {
       Log::info() << "PLanczos: Achieved required reduction in residual norm." << std::endl;
+      jiter++;
       break;
     }
   }
