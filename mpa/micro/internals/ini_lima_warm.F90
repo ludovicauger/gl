@@ -3,8 +3,9 @@
 !      #########################
 !
 INTERFACE
-      SUBROUTINE INI_LIMA_WARM (PTSTEP, PDZMIN)
+      SUBROUTINE INI_LIMA_WARM (KULOUT, PTSTEP, PDZMIN)
 !
+INTEGER,                 INTENT(IN) :: KULOUT    ! output logical unit number
 REAL,                    INTENT(IN) :: PTSTEP    ! Effective Time step 
 REAL,                    INTENT(IN) :: PDZMIN    ! minimun vertical mesh size
 !
@@ -14,7 +15,7 @@ END INTERFACE
 !
 END MODULE MODI_INI_LIMA_WARM
 !     #########################################
-      SUBROUTINE INI_LIMA_WARM (PTSTEP, PDZMIN)
+      SUBROUTINE INI_LIMA_WARM (KULOUT, PTSTEP, PDZMIN)
 !     #########################################
 !
 !!    PURPOSE
@@ -53,6 +54,7 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of dummy arguments :
 !
+INTEGER,                 INTENT(IN) :: KULOUT    ! output logical unit number
 REAL,                    INTENT(IN) :: PTSTEP    ! Effective Time step 
 REAL,                    INTENT(IN) :: PDZMIN    ! minimun vertical mesh size
 !
@@ -78,7 +80,6 @@ REAL :: ZSMIN, ZSMAX          ! Minimal and maximal supersaturation used to
                               ! discretize the HYP functions
 !
 !
-INTEGER  :: ILUOUT0 ! Logical unit number for output-listing
 INTEGER  :: IRESP   ! Return code of FM-routines
 LOGICAL  :: GFLAG   ! Logical flag for printing the constatnts on the output
                     ! listing
@@ -412,26 +413,25 @@ XCRER = 1.0/ (ZGAMR(6) * XAR**(2.0/3.0))
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
-  CALL FMLOOK_ll(CLUOUT0,CLUOUT0,ILUOUT0,IRESP)
-  WRITE(UNIT=ILUOUT0,FMT='(" Summary of the cloud particule characteristics")')
-  WRITE(UNIT=ILUOUT0,FMT='("             CLOUD")')
-  WRITE(UNIT=ILUOUT0,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='(" Summary of the cloud particule characteristics")')
+  WRITE(UNIT=KULOUT,FMT='("             CLOUD")')
+  WRITE(UNIT=KULOUT,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
                                                       XAR,XBR
-  WRITE(UNIT=ILUOUT0,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
                                                       XCC,XDC
-  WRITE(UNIT=ILUOUT0,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
                                                       XALPHAC,XNUC
-  WRITE(UNIT=ILUOUT0,FMT='("               RAIN")')
-  WRITE(UNIT=ILUOUT0,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("               RAIN")')
+  WRITE(UNIT=KULOUT,FMT='("                   masse: A=",E13.6," B=",E13.6)') &
                                                       XAR,XBR
-  WRITE(UNIT=ILUOUT0,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
+  WRITE(UNIT=KULOUT,FMT='("                 vitesse: C=",E13.6," D=",E13.6)') &
                                                       XCR,XDR
-!!$  WRITE(UNIT=ILUOUT0,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
+!!$  WRITE(UNIT=KULOUT,FMT='("            distribution:AL=",E13.6,"NU=",E13.6)') &
 !!$                                                      XALPHAR,XNUR
-!!$  WRITE(UNIT=ILUOUT0,FMT='(" Description of the nucleation spectrum")')
-!!$  WRITE(UNIT=ILUOUT0,FMT='("         C=",E13.6,"  k=",E13.6)') XCHEN, XKHEN
-!!$  WRITE(UNIT=ILUOUT0,FMT='("      Beta=",E13.6," MU=",E13.6)') XBETAHEN, XMUHEN
-!!$  WRITE(UNIT=ILUOUT0,FMT='("      CCN max=",E13.6)') XCONC_CCN
+!!$  WRITE(UNIT=KULOUT,FMT='(" Description of the nucleation spectrum")')
+!!$  WRITE(UNIT=KULOUT,FMT='("         C=",E13.6,"  k=",E13.6)') XCHEN, XKHEN
+!!$  WRITE(UNIT=KULOUT,FMT='("      Beta=",E13.6," MU=",E13.6)') XBETAHEN, XMUHEN
+!!$  WRITE(UNIT=KULOUT,FMT='("      CCN max=",E13.6)') XCONC_CCN
 END IF
 !
 !------------------------------------------------------------------------------
