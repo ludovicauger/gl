@@ -157,7 +157,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "write_ctlvec_grib.intfb.h"
 #include "adjotest.intfb.h"
 #include "djbdy.intfb.h"
-#include "m1qn3.intfb.h"
+
+#include "m1qn3.h"
 
 
 !     ------------------------------------------------------------------
