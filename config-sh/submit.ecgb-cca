@@ -46,7 +46,7 @@ $submit_type ='#PBS ' ;
 'NAME'      	   => $submit_type.'-N '.substr($job,0,15),
 'CLASS'            => $submit_type.'-q ns',
 'TOTAL_TASKS'      => $submit_type.'-l EC_total_tasks=1',
-'RESOURCES'        => $submit_type.'-l EC_memory_per_task=12000MB',
+'RESOURCES'        => $submit_type.'-l EC_memory_per_task=10000MB',
 'TASK_PER_NODE'    => $submit_type.'-l EC_tasks_per_node=1',
 'THREADS_PER_TASK' => $submit_type.'-l EC_threads_per_task=1',
 'NOTIFICATION'     => $submit_type.'-m n',
@@ -108,10 +108,10 @@ if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
 # Number of processors, OpenMP threads and pools
 if ( $job eq 'Forecast' or $job eq 'Dfi' ) {
  $nprocx=16;
- $nprocy=18;
+ $nprocy=16;
 } else {
- $nprocx=12;
- $nprocy=18;
+ $nprocx=8;
+ $nprocy=10;
 }
 
 if ( $ENV{IO_SERVER} eq "yes" ){
@@ -137,7 +137,7 @@ $memory_high = int(128000/$tasks_high)-50 ;
 $npools= $nproc_high ;
 
 # Canari pools, could be different
-$npools_canari= 4;
+$npools_canari= 16;
 
 # OpenMP thread settings
 $ompthr_oim = 12;    # OI_main/SODA
@@ -205,17 +205,17 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 @serial_cca_aprun_list = ('Listen2file',
                           'odb2ascii','Addsurf','gl_bd',
                           'Prep_ini_surfex','4DVprolog_surfex',
-                          'Climate','ClimateLowres',
+                          'Climate','ClimateLowres','Climate_ext',
                           'Fldextr','Interpol_ec_sst','Blend',
                           'Prepare_pgd', 'Prepare_pgd_Lowres',
-                          'FetchOBS',
+                          'FetchOBS','Prepare_pgd_fa_ext',
                           'Interpol_ec_sst','Blend',
-                          'Makegrib_an',
+                          'Makegrib_an','Blendhr','PertAna',
                           'PertAna',
-                          'Pertobs_ecma','Pertobs_ccma',
+                          'Pertobs_ecma','Pertobs_ccma','Get_AI','Prepare_AI',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
-                          'Build_rootpack','Femars',
-                          'Blend_surf','BlendBgpert','ListenMbr',
+                          'Build_rootpack','Femars','Hybrid','LSmix',
+                          'Blend_surf','BlendBgpert','ListenMbr','PostLETKF',
                           'Prepare_ob','Oulan','Bator','Bator_conv_sfc','Bator_conv',
                           'Bator_sevb','Bator_amsua','Bator_amsub',
                           'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
@@ -227,17 +227,15 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                           'AccuFldver','Harm2musc','Forecast_musc') ;
 
 # Parallel batch jobs on cca
-@par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd',
-             'Makeup',
+@par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd','Makeup',
              'Screening','Minim','Canari','Festat','RunBgpert',
-	         '4DVprolog','4DVtraj','4DVminim','4DVscreen',
-             'obsmon_stat_ecma', 'obsmon_stat_ccma',
+	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','LETKF','FGerror',
+             'obsmon_stat_ecma', 'obsmon_stat_ccma','ComputeHx',
              'obsmon_stat_sfc','obsmon_stat_synop_sfc','obsmon_stat_synop', 
              'obsmon_stat_aircraft', 'obsmon_stat_temp', 'obsmon_stat_pilot',
-             'obsmon_stat_amv',
+             'obsmon_stat_amv','obsmon_stat_radar','obsmon_stat_limb',
              'obsmon_stat_amsua','obsmon_stat_amsub', 'obsmon_stat_atms',
              'obsmon_stat_iasi','obsmon_stat_paob', 'obsmon_stat_scatt',
-             'obsmon_stat_radar','obsmon_stat_limb',
              'fph2l','fpl2h_fg','fpl2h_an');
 
 
@@ -258,7 +256,7 @@ $job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.' --workdir='.$ENV{HM_DATA};
 $job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
 
 # Screening/Minim/4D-Var
-for $task ('Minim','Screening','4DVtraj','4DVscreen'){
+for $task ('Minim','Screening','4DVtraj','4DVscreen','LETKF','FGerror','ComputeHx'){
  $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$tasks_high ;
  $job_list{$task}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc_high ;
  $job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task='.$memory_high.'MB' ;
@@ -290,8 +288,14 @@ $job_list{'4DVminim'}{'ZMPPEXEC'}      = 'export MPPEXEC="aprun -n '.$nproc4.'"'
 $job_list{'4DVminim'}{'ZMTM'}          = 'export MPI_TYPE_MAX=250000' ;
 $job_list{'4DVminim'}{'ZZOMP'}         = 'export OMP_NUM_THREADS=1' ;
 
+# in LETKF OMP_NUM_THREADS=4,8,12... saves memory and can avoid OOM killing, if happens
+$job_list{'LETKF'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS=1' ;
+$job_list{'LETKF'}{'ZZOMP'}         = 'export OMP_NUM_THREADS=1';
 
-
+# in FGerror OMP_NUM_THREADS=4,8,12... Caution! OMP_NUM_THREADS=8 can give memory problems..
+$job_list{'FGerror'}{'ENV'}           = $submit_type.'-v OMP_NUM_THREADS=1' ;
+$job_list{'FGerror'}{'ZZOMP'}         = 'export OMP_NUM_THREADS=1';
+ 
 # Forecast/Dfi
 $job_list{'Dfi'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$taskspn ;
 $job_list{'Dfi'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$nproc_fc ;
@@ -325,7 +329,7 @@ $job_list{'Listen2file'}{'ZNPROC_IO'}  = 'export NPROC_IO='.$nproc_io;
 # Soda_oi_main/SODA
 $job_list{'Soda_oi_main'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=1' ;
 $job_list{'Soda_oi_main'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=1' ;
-$job_list{'Soda_oi_main'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_oim.') ConsumableMemory(12000 MB)' ;
+$job_list{'Soda_oi_main'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_oim.') ConsumableMemory(10000 MB)' ;
 $job_list{'Soda_oi_main'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_oim";
 $job_list{'Soda_oi_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_oim;
 
@@ -397,7 +401,6 @@ for $task ('Listen2file','gl_bd','Fldextr') {
 }
 $job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'}   = 'export LISTENER_MAXPIDS=2';
 
-
 # PGD
 for $task ( 'Prepare_pgd','Prepare_pgd_Lowres',
             'Femars'  ) {
@@ -407,6 +410,12 @@ for $task ( 'Prepare_pgd','Prepare_pgd_Lowres',
 
 for $task ('Prepare_pgd','Prepare_pgd_Lowres') {
  $job_list{$task}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
+}
+
+for $task ( 'Prepare_pgd_fa_ext','Prepare_pgd_lfi_ext','Climate_ext' ) { 
+ $job_list{$task}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=15000MB' ;
+ $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=0' ;
+ $job_list{$task}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 '; 
 }
 
 for $task ('makeodb2_amsua','makeodb2_amsub','makeodb2_conv',
@@ -431,7 +440,7 @@ $job_list{'Festat'}{'ZMPPEXEC'}         = 'export MPPEXEC="aprun -n '.$nproc_fes
 for $task ( 'Listen4Postpp','fph2l' ) {
     $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=4' ;
     $job_list{$task}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=1' ;
-    $job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=12000MB' ;
+    $job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=10000MB' ;
     $job_list{$task}{'ZNPROC'}        = 'export NPROC=4' ;
     $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
     $job_list{$task}{'ZNPROCY'}       = 'export NPROCY=4' ;
@@ -456,13 +465,13 @@ for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
             'Bator_scatt','Bator_radar','Bator_gpsro' ){
     $job_list{$task}{'ZNPOOLS'}          = 'export NPOOLS='.$npools ;
     $job_list{$task}{'ZNPOOLS_CANARI'}   = 'export NPOOLS_CANARI='.$npools_canari ;
-    $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task=16000MB' ;
+    $job_list{$task}{'RESOURCES'}        = $submit_type.'-l EC_memory_per_task=10000MB' ;
 }
 
 $task = 'Canari' ;
 $job_list{$task}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node='.$npools_canari ;
 $job_list{$task}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks='.$npools_canari ;
-$job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=8000MB' ;
+$job_list{$task}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=6000MB' ;
 $job_list{$task}{'ZNPROC'}        = 'export NPROC='.$npools_canari ;
 $job_list{$task}{'ZNPROCX'}       = 'export NPROCX=1' ;
 $job_list{$task}{'ZNPROCY'}       = 'export NPROCY='.$npools_canari ;

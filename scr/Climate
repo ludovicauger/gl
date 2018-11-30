@@ -92,6 +92,13 @@ LLMRT=${LLMRT-.FALSE.}
 [ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
 
 CLARCH=$HM_EXP/$( echo $LCLIMDIR |  perl -pe "s/(.*)\/($EXP)\/(.*)/\$3/" )
+if [ ${ENSMBR--1} -ge 0 ]; then 
+  if [ $( basename $LCLIMDIR ) = "ext" ]; then
+    CLARCH=$HM_EXP/$( basename $( dirname $( dirname $LCLIMDIR )))/mbr$ENSMBR/ext
+  else
+    CLARCH=$HM_EXP/$( basename $( dirname $LCLIMDIR ))/mbr$ENSMBR
+  fi
+fi
 
 ##########################################
 # Check if the climate file(s) exist     #
@@ -100,24 +107,19 @@ CLARCH=$HM_EXP/$( echo $LCLIMDIR |  perl -pe "s/(.*)\/($EXP)\/(.*)/\$3/" )
 
 MONTHS=""
 if [ $PLAYFILE = "climate" ] ; then
-
- for MM in 01 02 03 04 05 06 07 08 09 10 11 12 ; do
+ for MM in "01 02 03 04 05 06 07 08 09 10 11 12"; do
   [ -s $LCLIMDIR/m$MM ] || MONTHS=${MONTHS}" "${MM}
  done
  M1=01
 else
-
  M1=`mandtg -month $DTG`
-
  # Previous and next months are calculated with Perl; Perl interprets 08 as
  # an attempt to input an octal number, hence I add 100 to M1
- M2=`perl -e "printf('%2.2i',1$M1 == 101 ? 12: 1$M1-101)"`	# previous month
- M3=`perl -e "printf('%2.2i',1$M1 == 112 ? 1 : 1$M1- 99)"`	# next month
- 
+ M2=`perl -e "printf('%2.2i',1$M1 == 101 ? 12: 1$M1-101)"`      # previous month
+ M3=`perl -e "printf('%2.2i',1$M1 == 112 ? 1 : 1$M1- 99)"`      # next month
  [ -s $LCLIMDIR/m$M1 ] || MONTHS=${MONTHS}" "${M1}
  [ -s $LCLIMDIR/m$M2 ] || MONTHS=${MONTHS}" "${M2}
  [ -s $LCLIMDIR/m$M3 ] || MONTHS=${MONTHS}" "${M3}
-
 fi
 
 echo "Create climate files for:$MONTHS"

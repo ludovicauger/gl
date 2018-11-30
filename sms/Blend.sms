@@ -18,13 +18,14 @@ default.sms:  the default SMS container
 
  elif [ $ANAATMO = "3DVAR" -o $ANAATMO = "4DVAR" ] ; then
 
-    # In operational runs, skip blending if no observations were found or Screening/Minim failed
+    # In operational runs, skip blending if no observations were found
     if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
 
       if [ -s $WRK/can_oper.dat ]; then
-        date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
-        echo "Not enough observations for assimilation. No files produced for Blend!" >>  $HM_DATA/severe_warnings.txt
-        RUNTHIS=0
+       date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
+       echo "Not enough observations for assimilation. No files produced for Blend!" >>  $HM_DATA/severe_warnings.txt
+       RUNTHIS=0
+
       else
 
         # However, do blending with CANARI result if surface assimilation was OK
@@ -37,7 +38,9 @@ default.sms:  the default SMS container
 
         FG_POINTER=$FILE3
         FC_POINTER=$FILE3
+
       fi
+
     else
 
       FILE1=$ARCHIVE/MXMIN1999+0000
@@ -46,7 +49,9 @@ default.sms:  the default SMS container
 
       FG_POINTER=$FILE3
       FC_POINTER=$FILE3
+
     fi
+
  else
 
     exit "No handle for $ANAATMO" 

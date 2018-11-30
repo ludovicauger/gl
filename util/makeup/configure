@@ -526,11 +526,19 @@ grep_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("|%s",$i)}')"
 case_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("%s%s",(i > 1) ? "|" : "", $i)}')"
 
 #PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin blacklist mpa mse surfex biper satrad utilities odb aeo"}
-PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin coupling blacklist mpa mse surfex biper satrad utilities odb odbport odbdummy odbmain mpi_serial .programs $ODBS"}
+PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin coupling blacklist mpa mse surfex biper satrad utilities odb odbport odbdummy odbmain mpi_serial $ODBS"}
 
 [[ $emosetc -eq 0 ]] || PROJ="rgb gribex bufr $PROJ"
 [[ $utilgl -eq 0  ]] || PROJ="$PROJ utilgl"
 [[ $oulan -eq 0  ]] || PROJ="$PROJ utiloulan"
+
+# enkf needs utilgl
+if [ $COMPILE_ENKF = "yes" ]; then
+  PROJ="$PROJ enkf .programs"
+else
+  PROJ="$PROJ .programs"
+fi
+
 INCLPROJ="$PROJ"
 INCL="module include interface common namelist function ddh lfi lfi_alt fa mt fi_pthread hack io_serv"
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
@@ -676,11 +684,11 @@ if [[ ! -f $modmap ]] ; then
           hasdir=$(echo "$dd" | egrep "/$wa/" 2>/dev/null || :)
         fi
         if [[ X"$hasdir" = X ]] ; then
-          $FIND $dd -maxdepth 2 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' \) -print 2>/dev/null |\
+            $FIND $dd -maxdepth 1 -type f \( -name '*.F90' -o -name '*.F' -o -name '*.f' -o -name '*.f90' -o -name '*.F03' \) -print 2>/dev/null |\
             fgrep -v '/.' |\
             $xargs $mgrep -i '^\s*module\s+\S+' |\
             fgrep -iv procedure |\
-            perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
+            perl -pe 's/:\s*module\s+/ /i; s#^\s*(.*)/##; $x=$1; s/\.(F90|F|f90|f|F03)\b/.o/; s/^(\S+)\s+(\S+)/\L\2\E.o \1 $x/x;' |\
             awk '{if ($1 != $2) { print; } else { printf("%s %s %s OK\n",$1,$2,$3); }}' |\
             sed "s#${ROOT}/##" >> $modmap.$d # now in sync with link2modpath 
         fi
@@ -757,7 +765,11 @@ if [[ ! -f $inclpath ]] ; then
     INCLPACK="$INCLPACK$(echo "@@@$INCLPACK" | perl -pe 's/-I/###/g')"
     INCLPACK=$(echo "$INCLPACK" | perl -pe 's/[@][@][@]/ /; s/[#][#][#]/-'"$modincl"'/g')
   fi
-  VPATH="\$(VPATH_INCL) \$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" 2>/dev/null | sed 's|-I||g')"
+  if [[ -z $NETCDF ]]; then
+    VPATH="\$(VPATH_INCL) \$(MPIDIR_INCL) \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" 2>/dev/null | sed 's|-I||g')"
+  else
+    VPATH="\$(VPATH_INCL) \$(MPIDIR_INCL) \$(NETCDF)/include \$(ROOT)/.intfb$(echo "$ALLACC" | sed 's|[@]| \$\(ROOT\)|g') $(eval echo "$extincdirs" 2>/dev/null | sed 's|-I||g')"
+  fi
 
   cat /dev/null > $inclpath
   echo "incldirs=$INCLDIRS" >> $inclpath
@@ -811,10 +823,18 @@ LIBS="-L\$(LIBDISK)"
 LIBSFULL=""
 
 #-- Prepare sources for lib.programs.a 
+
 mkdir -p .programs/programs 2>/dev/null || :
-$FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
+
+if [ $COMPILE_ENKF = "yes" ]; then
+  $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
+   \( -name '*.F' -o -name '*.F90' -o -name '*.f90' -o -name '*.F03' \) \
+   -type f -o -type l | $xargs_plain -n1 -I XX ln -fs ../.XX .programs/programs/ 2>/dev/null || : 
+else
+  $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
    -type f -o -type l | $xargs_plain -n1 --replace=XX ln -fs ../.XX .programs/programs/ 2>/dev/null || :
+fi
 
 # Create soft links for main programs in unexpected locations
 ln -fs ../../utilities/addsurf/proajout.F       .programs/programs/addsurf.F     2>/dev/null || :
@@ -930,12 +950,13 @@ do
 		bufr)   [[ "$i" != @(pbio|bufrdc) ]] || files=$($CMDROOT/get_auxlibs_sources $sources $d) ;;
 	    esac
 	  else
-	    files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f 2>/dev/null | fgrep -v '.vpp.')
+	    files=$(\ls -C1 *.F90 *.F *.c *.f90 *.f *.F03 2>/dev/null | fgrep -v '.vpp.')
 	  fi
 
 	  #-- Make dependencies
           if [[ "$files" != "" ]] ; then
             export INCLDIRS
+	    export COMPILE_ENKF
             $mkdepend -f $mkfile2.$d -- $files || exit 
           fi
 
@@ -1098,6 +1119,25 @@ ln -s $REL_CMDROOT/*.mk .
 [[ "$GAROOT"  != "$BASEROOT/util/grib_api"    ]] ||  GAROOT='$(BASEROOT)/util/grib_api'
 [[ "$NCROOT"  != "$BASEROOT/util/netcdf"      ]] ||  NCROOT='$(BASEROOT)/util/netcdf'
 
+#-- Change defaults.mk and main.mk if COMPILE_ENKF=ye. Only if they are not changed before
+
+if [ $COMPILE_ENKF = "yes" ]; then
+  if [ `grep "CREATE_ENKF=" defaults.mk | wc -m` == "13" ]; then 
+    sed -e "s/CREATE_ENKF=/CREATE_ENKF=$\(LIBDISK)\/CREATE_ENKF/g" \
+        -e "s/ENKF_EXES=/ENKF_EXES=\$(LIBDISK)\/\OPER_ENS \$(LIBDISK)\/MASTER_ENKF/g" \
+        $ROOTDIR/util/makeup/defaults.mk > temp
+    mv temp $ROOTDIR/util/makeup/defaults.mk
+  
+    ENKF_LIBS="-lifsaux -lalgor -ltrans -letrans -lsurf -lenkf -lutilgl -larpifs -laladin -lblacklist -lmpa -lmse -lsurfex -lbiper -lsatrad -lutilities -lodb -lodbport -lCCMA -lECMA"
+    sed -e "s/enkf_proj=/enkf_proj=enkf/g" \
+        -e "s/enkf_lib=/enkf_lib=-lenkf/g" \
+        -e "s/enkf_exess=/enkf_exess=enkf_exes/g" \
+        -e "s/ENKF_LIBS=/ENKF_LIBS=-L\$(LIBDISK) $ENKF_LIBS/g" \
+        $ROOTDIR/util/makeup/main.mk > temp 
+    mv temp $ROOTDIR/util/makeup/main.mk
+  fi  
+fi
+
 #-- Local master makefile
 
 meik=$MAKE
@@ -1140,6 +1180,8 @@ echo ""                  >> $configmk
 echo "CMDROOT=$CMDROOT"  >> $configmk
 echo ""                  >> $configmk
 echo "LIBDISK=$LIBDISK"  >> $configmk
+echo ""                  >> $configmk
+echo "COMPILE_ENKF=$COMPILE_ENKF" >> $configmk
 echo ""                  >> $configmk
 echo "CONFIGMK=$CONFIGMK">> $configmk
 echo ""                  >> $configmk

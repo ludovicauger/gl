@@ -230,6 +230,16 @@ else
   LFORCENL=.FALSE.
 fi
 
+# Check evolution os SP tendency option (balancing)
+LLECHKEVO=.FALSE.
+LLECHKTND=.FALSE.
+LLECHKPS=.FALSE.
+if [ $CHKEVO = "yes" ]; then
+  LLECHKEVO=.TRUE.
+  LLECHKTND=.TRUE.
+  LLECHKPS=.TRUE.
+fi
+
 # Get resolution dependent SPPT settings in case of SPG
 spgparam=$CLIMDIR/SPG_param.sh
 if [ -s $spgparam ]; then
@@ -276,6 +286,9 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/LMSGINIT=.FALSE./LMSGINIT=$LMSGINIT/g" \
     -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
     -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+    -e "s/LECHKEVO=.FALSE./LECHKEVO=$LLECHKEVO/g" \
+    -e "s/LECHKTND=.FALSE./LECHKTND=$LLECHKTND/g" \
+    -e "s/LECHKPS=.FALSE./LECHKPS=$LLECHKPS/g" \
     "$NAMELIST" > fort.4
 
 # Setup inline fullpos ( amendment to fort.4 )
@@ -373,7 +386,12 @@ Cat_logs NODE.*
 
 [[ -s drhook.prof.1 ]] && { sleep 5 ; tar cvf "${TASK}"_prof.tar drhook.prof.* ; mv "${TASK}"_prof.tar "$ARCHIVE" ; }
 
-# Create a signal file for Listen and wait for it to complete
+# Keep Check Surface Pressure Tendency
+if [ $CHKEVO = "yes" ]; then
+  cp CHKEVO_SPTEND $ARCHIVE
+fi
+
+# Create a signal file for Listen
 echo COMPLETE > $WRK/fc_complete
 wait
 

@@ -188,6 +188,32 @@ cat > namelist_makegrib${MG}_an << EOF
 /
 EOF
 
+if [ $ANAATMO == "LETKF" ]; then
+# LETKF analysis
+cat > namelist_makegrib_letkf << EOF
+&naminterp
+ outkey%yy=$YY,
+ outkey%mm=$MM,
+ outkey%dd=$DD,
+ outkey%hh=$HH,
+ outkey%mn=00,
+ outkey%ff=$FF,
+ time_unit=$time_unit,
+ pppkey%ppp = 1,11,33,34,51,52,61,184,011,011,011,011,011,011,011,011,011,011,011,033,033,033,033,033,033,033,033,033,033,033,034,034,034,034,034,034,034,034,034,034,034,051,051,051,051,051,051,051,051,051,051,051,
+ pppkey%ttt = 103,105,105,105,105,105,105,105,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,
+ pppkey%lll = 0,2,10,10,2,2,0,0,50,100,150,200,300,400,500,700,850,925,1000,50,100,150,200,300,400,500,700,850,925,1000,50,100,150,200,300,400,500,700,850,925,1000,50,100,150,200,300,400,500,700,850,925,1000,
+ pppkey%tri = 0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+ skipsurfex = .TRUE.,
+ fstart(15) = $fstart,
+ fstart(16) = $fstart,
+ fstart(162) = $fstart,
+ fstart(163) = $fstart,
+ vint_z_order=1,
+ lwrite_pponly = .TRUE.,
+/
+EOF
+fi
+
 cp namelist_makegrib${MG} namelist_makegrib${MG}_his
 
 function rcr_gl {
@@ -424,6 +450,8 @@ if [ $GTYPE = "ana" ] ; then
             gl_with_msg $ARCHIVE/MXMIN1999+0000 $ARCHIVE/an${DTG}+${FG}grib namelist_makegrib${MG}_an || exit
             gl_with_msg $ARCHIVE/ANAB1999+0000 $ARCHIVE/ba${DTG}+${FG}grib namelist_makegrib${MG}_an || exit
           fi
+        elif [ $ANAATMO == "LETKF" ]; then
+          $MPPGL $BINDIR/gl -p $ARCHIVE/LETKFANAL+0000 -o $ARCHIVE/letkf${DTG}+${FG}grib -s -n namelist_makegrib_letkf || exit        
         elif [ $ANAATMO = "blending" ]; then
           gl_with_msg $ARCHIVE/blended_first_guess $ARCHIVE/ba${DTG}+${FG}grib namelist_makegrib${MG}_an || exit
         fi

@@ -23,6 +23,7 @@ edit Env_system $ENV{ENV_SYSTEM}     # default
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
 edit PP ""		             # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
 edit HM_WD $ENV{HM_WD}
 edit HM_DATA "$ENV{HM_DATA}"
 edit HM_LIB "$ENV{HM_LIB}"

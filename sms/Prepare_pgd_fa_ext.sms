@@ -1,0 +1,35 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+LNDLUXG=$NDLUXG
+LNDGUXG=$NDGUXG
+LGSIZE=$GSIZE
+LCLIMDIR=$CLIMDIR/ext
+LNLON=$NLON
+LNLAT=$NLAT
+LLONC=$LONC
+LLATC=$LATC
+LLON0=$LON0
+LLAT0=$LAT0
+
+# Avoid race conditions between fa/lfi generation
+sleep 20
+
+Makdo $LNLON $LNLAT $LLONC $LLATC $LLON0 $LLAT0 $LGSIZE $LCLIMDIR fa
+
+NLONEXT_CI=`cat $LCLIMDIR/NLONEXT_CI_fa`
+NLATEXT_CI=`cat $LCLIMDIR/NLATEXT_CI_fa` 
+
+rm -f $LCLIMDIR/NLONEXT_CI_fa $LCLIMDIR/NLATEXT_CI_fa
+
+Prepare_pgd fa $NLONEXT_CI $NLATEXT_CI $LGSIZE $LCLIMDIR  || exit
+
+%include <end.h>
+
+%comment
+$Id$
+%end

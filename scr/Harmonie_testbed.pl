@@ -287,6 +287,16 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_4DVAR'}{'HWRITUPTIMES'}   = '"00-06:1"' ;
  $test_defs{'AROME_4DVAR'}{'SWRITUPTIMES'}   = '"00-06:1"' ;
 
+ # AROME LETKF
+ $test_defs{'AROME_LETKF'}{'config'}         = 'AROME_LETKF' ;
+ $test_defs{'ALARO_LETKF'}{'DOMAIN'}         = 'IRELAND150';
+ $test_defs{'AROME_LETKF'}{'VLEV'}           = 'HIRLAM_60' ;
+ $test_defs{'AROME_LETKF'}{'DTG'}            = '2017093021';
+ $test_defs{'AROME_LETKF'}{'DTGEND'}         = '2017100100';
+ $test_defs{'AROME_LETKF'}{'ANAATMO'}        = 'LETKF' ;
+ $test_defs{'AROME_LETKF'}{'LETKF_LAG'}      = 'no' ;
+ $test_defs{'AROME_LETKF'}{'ENSMSEL'}        = '0-3' ;
+
  # AROME MUSC
  $test_defs{'AROME_MUSC'}{'config'}     = 'AROME';
  $test_defs{'AROME_MUSC'}{'ANAATMO'}    = 'none' ;

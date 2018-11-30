@@ -32,6 +32,7 @@ edit Env_system $ENV{ENV_SYSTEM}     # default
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
 edit PP ""		             # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
 edit HM_WD $ENV{HM_WD}
 edit HM_DATA "$ENV{HM_DATA}"
 edit HM_LIB "$ENV{HM_LIB}"
@@ -61,6 +62,9 @@ endif
    include build.inc 
 
    family MakeCycleInput
+
+      limit MCI $ENV{JOB_LIMIT}
+      inlimit MCI
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       complete [ $ENV{COMPLETE_FAMILY} =~ /:MakeCycleInput:/ ]
       trigger ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 ) and InitRun == complete)
@@ -88,6 +92,23 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   endif
 endloop
          endfamily # Prepare_cycle
+if( $ENV{ANAATMO} eq 'LETKF' and $ENV{ADDITIVE_INFLATION} eq 'TRUE' )
+         family Additive_inflation
+            task Get_AI
+               trigger ( ../Prepare_cycle == complete )            
+  loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
+    if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
+      if( '@EEE@' ne '000' )
+            family Mbr@EEE@
+               edit ENSMBR @EEE@
+               task Prepare_AI
+                  trigger ( ../Get_AI == complete )
+            endfamily
+      endif
+    endif
+  endloop
+         endfamily # Additive_inflation
+endif
          family Climate
             complete [ $ENV{CREATE_CLIMATE} eq 'no' ]
             trigger ( Prepare_cycle == complete )
@@ -101,16 +122,28 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   complete [ &Env('SURFACE','@EEE@') ne 'surfex' ]
                   task Prepare_pgd
 ifeq($ENV{ANAATMO},4DVAR)
-            task Prepare_pgd_Lowres
+                  task Prepare_pgd_Lowres
+endif
+ifeq($ENV{ANAATMO},LETKF)
+                  if( '@EEE@' eq '000' )
+                     task Prepare_pgd_lfi_ext
+                     task Prepare_pgd_fa_ext
+                  endif
 endif
                endfamily # PGD
                task Climate
                   trigger ( PGD == complete )
+    ifeq($ENV{ANAATMO},LETKF)
+      if( '@EEE@' eq '000' )
+               task Climate_ext
+                  trigger ( PGD == complete )
+      endif
+    endif
                task ExtractBDclim
                   complete [ $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' or $ENV{COMPCENTRE} ne 'ECMWF' ]
     if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task ClimateLowres
-               trigger ( PGD == complete )
+                  trigger ( PGD == complete )
     endif
                task Prepare_spg
                   trigger ( PGD == complete )
@@ -162,14 +195,16 @@ ifeq($ENV{MULTITASK},yes)
     else
                  trigger ( Boundary_strategy == complete )
     endif
+      
 else
                family LBCn
-      if( $ENV{ENSMSEL} ne '' )
+    if( $ENV{ENSMSEL} ne '' )
                  trigger ( Boundary_strategy == complete and \
                            LBC0/gl_bd == complete )
-      else
+    else
                  trigger ( Boundary_strategy == complete )
-      endif
+    endif
+
                  repeat integer LBCN 0 $ENV{LLMAX} $ENV{BDSTEP}
     loop(N,1,$ENV{NBDMAX},1)
                  family LBC@N@
@@ -291,6 +326,9 @@ endloop # ENSMBR
    endfamily # MakeCycleInput
 
    family Date	
+
+      limit DATE $ENV{JOB_LIMIT}
+      inlimit DATE       
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Date:/ ]
       trigger ( Build == complete )
@@ -343,7 +381,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                task Bator_conv_sfc
                   edit ARGS 1 1 CAN conv
         endif
-        if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) 
+        if ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ or &Env('ANAATMO','@EEE@') eq 'LETKF' ) 
                include bator.inc
         endif
       endif
@@ -356,26 +394,34 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if ( ( &Env('PERTSURF','@EEE@')  eq 'ECMA' or &Env('PERTATMO','@EEE@') eq 'ECMAOFF' ) and ( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ ) )
             task Pertobs_ecma
                trigger ( Bator == complete )
+           endif
     endif
          endfamily
 
          family Analysis
             trigger ( StartData == complete )
-# This Addsurf should use surfex values instead of climate values!!!!
+            # This Addsurf should use surfex values instead of climate values!!!!
             task Addsurf
                complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ and &Env('ANAATMO','@EEE@') eq 'none' ) ]
+    if( $ENV{ANAATMO} ne 'LETKF' or ( $ENV{ANAATMO} eq 'LETKF' and $ENV{HYBRID} eq 'yes' and '@EEE@' eq '000' ) ) 
             family AnSFC
-               complete [ &Env('ANASURF_MODE','@EEE@') eq 'after' or  &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ]
+               complete [ ( &Env('ANASURF_MODE','@EEE@') eq 'after' and $ENV{HYBRID} eq 'no' ) or  &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ]
              if ( &Env('ANASURF','@EEE@') ne 'OI' and &Env('ANASURF','@EEE@') ne 'EKF' )
                trigger ( Addsurf == complete )
              endif
                include AnSFC.inc
             endfamily # AnSFC
-
+    endif    
             family AnUA
                complete [ &Env('ANAATMO','@EEE@') eq 'none' ]
-    if( &Env('ANAATMO','@EEE@') =~ /VAR/ )
+    if( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANAATMO','@EEE@') eq 'LETKF' )
+      if ( $ENV{LSMIXBC} eq "yes" or ( $ENV{HYBRID} eq 'yes' and '@EEE@' eq '000' ) )
                trigger ( AnSFC == complete and Addsurf == complete )
+      else
+               trigger ( Addsurf == complete )
+      endif
+    endif
+    if( &Env('ANAATMO','@EEE@') =~ /VAR/ )
                task Fetch_assim_data
       if ( '@EEE@' ne '-1' )
         if ( $ENV{ENSINIPERT} eq 'randb' and $ENV{EPERT_MODE} eq 'before')
@@ -424,15 +470,97 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                       task 4DVtraj
                          trigger ( Blendhr == complete )
                   else      
-                   task fpl2h_fg
-                     trigger ( 4DVminim == complete )
-                   task fpl2h_an
-                     trigger ( 4DVminim == complete )
-                   task 4DVtraj
-                     trigger ( fpl2h_an == complete and fpl2h_fg == complete )
+                      task fpl2h_fg
+                         trigger ( 4DVminim == complete )
+                      task fpl2h_an
+                         trigger ( 4DVminim == complete )
+                      task 4DVtraj
+                         trigger ( fpl2h_an == complete and fpl2h_fg == complete )
                   endif
                endfamily
       endloop
+    elsif( &Env('ANAATMO','@EEE@') eq 'LETKF' )
+      if( '@EEE@' eq '000' )        
+               task ListenFG 
+               task FGerror
+                  trigger ( ListenFG == complete )      
+        if ( &Env('LSMIXBC','@EEE@') eq 'yes' )
+              task LSmix
+	          trigger ( ListenFG == complete ) 
+        endif 
+        if ( $ENV{LETKF_3DSCREEN} eq 'no' )
+               task 4DVscreen
+                  trigger ( FGerror == complete )       
+               task ListenTraj
+                  trigger ( 4DVscreen == complete )    
+	else
+	       task Screening
+	  if ( &Env('LSMIXBC','@EEE@') eq 'yes' )     
+	          trigger ( FGerror == complete and LSmix == complete )
+	  else   
+	       	  trigger ( FGerror == complete )
+	  endif
+	  if ( $ENV{HYBRID} eq 'yes' )
+	       task Fetch_assim_data
+	          trigger ( Screening == complete )  
+               task Minim
+                  trigger ( Fetch_assim_data == complete )
+	       task ListenCHx
+                  trigger ( Minim == complete )
+	  else
+               task ListenCHx
+                  trigger ( Screening == complete )
+	  endif	       
+	endif             		  
+      else
+        if ( $ENV{LETKF_3DSCREEN} eq 'no' )
+               task 4DVtraj
+                  trigger ( ../../../Mbr&Env('ENSCTL','@EEE@')/Analysis/AnUA/4DVscreen == complete ) 
+	else
+	       task ComputeHx 
+	  if ( $ENV{HYBRID} eq 'yes' ) 
+	          trigger ( ../../../Mbr&Env('ENSCTL','@EEE@')/Analysis/AnUA/Minim == complete )
+	  else  
+	       	  trigger ( ../../../Mbr&Env('ENSCTL','@EEE@')/Analysis/AnUA/Screening == complete )
+	  endif
+	endif                   
+      endif
+      if( '@EEE@' eq '000' )
+               task LETKF
+	if ( $ENV{LETKF_3DSCREEN} eq 'no' )
+          if( $ENV{ADDITIVE_INFLATION} eq 'TRUE' )
+                  trigger ( ( ListenTraj == complete ) and \ 
+                          ( ( ../../../../../../MakeCycleInput/Hour/Cycle/Additive_inflation == complete ) or \
+                            ( ../../../../../../MakeCycleInput:YMD > ../../../../../../Date:YMD) or \
+                            ( ( ../../../../../../MakeCycleInput:YMD == ../../../../../../Date:YMD) and \ 
+                            ( ../../../../../../MakeCycleInput/Hour:HH > ../../../../../Hour:HH ) ) ) )
+          else
+                  trigger ( ListenTraj == complete )
+          endif
+	else
+	  if( $ENV{ADDITIVE_INFLATION} eq 'TRUE' ) 
+	          trigger ( ( ListenCHx == complete ) and \
+                          ( ( ../../../../../../MakeCycleInput/Hour/Cycle/Additive_inflation == complete ) or \
+                            ( ../../../../../../MakeCycleInput:YMD > ../../../../../../Date:YMD) or \
+                            ( ( ../../../../../../MakeCycleInput:YMD == ../../../../../../Date:YMD) and \ 
+                            ( ../../../../../../MakeCycleInput/Hour:HH > ../../../../../Hour:HH ) ) ) )
+          else
+	          trigger ( ListenCHx == complete )
+          endif	  
+	endif  
+        if ( $ENV{HYBRID} eq 'yes' )
+               task Hybrid
+                  trigger ( LETKF == complete )
+               task PostLETKF
+                  trigger ( Hybrid == complete )
+        else  
+               task PostLETKF
+                  trigger ( LETKF == complete )
+        endif
+      else
+               task PostLETKF
+                  trigger ( ../../../Mbr&Env('ENSCTL','@EEE@')/Analysis/AnUA/LETKF == complete )
+      endif   
     elsif( &Env('ANAATMO','@EEE@') eq 'blending' )
                task Blend_surf
       if ( &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ )
@@ -470,6 +598,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
          endfamily # PostAnalysis
 
+if( $ENV{ANAATMO} ne 'LETKF' )  # LETKF should also use PertSFC. This must be tested
     if ( '@EEE@' ne '-1' )
          family Perturbations
       if ( $ENV{ENSINIPERT} eq 'randb' )
@@ -506,11 +635,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
       endif
          endfamily # Perturbations
     endif
+endif # Must be revised for LETKF!!
 
          family Forecasting
     if ( '@EEE@' ne '-1' )
+      if ( $ENV{ANAATMO} ne 'LETKF' )  # This must be revised, see above
                trigger ( ( StartData == complete and Analysis == complete and Perturbations == complete ) and \
          ( ../Mbr&Env('ENSCTL','@EEE@')/Perturbations == complete ) and \
+      else
+               trigger ( ( StartData == complete and Analysis == complete ) and \
+      endif
                        ( ( ../../../../MakeCycleInput == complete ) or \
                          ( ../../../../MakeCycleInput:YMD >  ../../../../Date:YMD or \
                          ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD and \
@@ -579,6 +713,9 @@ endif
    endfamily # Date
 
    family Postprocessing
+
+      limit PP $ENV{JOB_LIMIT}
+      inlimit PP      
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Postprocessing:/ ]
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
@@ -604,9 +741,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             trigger  ( ../../../Date == complete or \
                      ( ../../../Date:YMD >  ../../../Postprocessing:YMD or \
                      ( ../../../Date:YMD == ../../../Postprocessing:YMD and \
-                     ( ../../../Date/Hour:HH >  ../../Hour:HH or \
-                     ( ../../../Date/Hour:HH == ../../Hour:HH and \
-                       ../../../Date/Hour/Cycle/Mbr@EEE@ == complete )))))
+                     ( ../../../Date/Hour:HH >  ../../Hour:HH ))))
     endif
             edit ENSMBR @EEE@
 

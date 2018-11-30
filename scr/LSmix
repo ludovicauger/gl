@@ -1,0 +1,143 @@
+#!/bin/bash
+
+#----------------------------------------------------------------------------
+# Upper air Large Scale Mixing for LETKF 
+#----------------------------------------------------------------------------
+# Inputs:
+#
+#   #-- From LETKF: all background members
+#   #-- From IFS: ELSCFHARMALBCXXX where XXX is valid at analysis time
+#
+# Output:
+#
+#   #-- Background mean and Background mean spectrally mixed with IFS 
+# 
+#----------------------------------------------------------------------------
+
+. header.sh
+. functions.ksh
+
+set -vx
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+# IFS boundary file valid at analysis time
+
+INT_BDFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+cp -f $INT_BDFILE IFSBC000.fa
+
+# Transfom Q from IFSBC000.fa to spectral space to allow Q mixing (we are in AROME...). To be investigated...
+# According to Ole this Qtrans is not needed even if one want Q mixed! Q to spectral is transformed below...
+
+Qtrans -o $WRK/$WDIR/IFSBC000.fa
+
+# Copy all LETKF background members (in GRIB format)
+
+cp $WRK/../letkf/XB.* .
+
+# Compute LETKF background mean with cdo
+
+cdo ensmean XB.* background.mean
+
+# Use control member in LETKF determinisitc analysis (plus IFS mixed!) or background mean.a
+
+if [ $LETKF_CONTROL = "yes" ]; then
+
+  cp -f $WRK/first_guess background.fa
+
+  Qtrans -o $WRK/$WDIR/background.fa
+
+else
+
+  # Background.mean to FA
+
+  cp -f $CLIMDIR/geometry.fa .
+
+  #NNNQ=0    # Grid Point
+  NNNQ=1    # Spectral, to allow LSMIX
+  if [ $PHYSICS = "alaro" ]; then
+    NNNQ=1
+  fi
+  
+cat > namgrb2fa <<EOF         
+&naminterp
+ LETKF=.TRUE.,
+ READKEY%PPP=001,011,033,034,051,
+ READKEY%LLL=0,-01,-01,-01,-01,
+ READKEY%TTT=105,109,109,109,109,
+ READKEY%TRI=0,0,0,0,0,
+ READKEY%NNN=1,1,1,1,${NNNQ},
+ OUTPUT_FORMAT='FA',
+ OUTGEOFILE='geometry.fa',
+/
+EOF
+
+  $BINDIR/gl background.mean -n namgrb2fa -o background.fa -s
+
+fi
+
+# Prepare namelist for LSMIX
+
+cat > fort.4 <<EOF
+&NAMLSMIX
+   L_MIX=T,
+   L_Q=T,
+   L_PS=F,
+   CLFNAME(1)='FILE1',
+   CLFNAME(2)='FILE2',
+   CLFNAME(3)='FILE3',
+/
+EOF
+
+cp IFSBC000.fa FILE1
+cp background.fa FILE2
+cp background.fa FILE3
+
+# Run LSMIX
+
+export DR_HOOK_NOT_MPI=1
+
+$BINDIR/LSMIX 
+
+cp -f FILE3 background.mix.fa
+
+# Background mixed to GRIB (all in grid space)
+
+cat > namfa2grb <<EOF         
+&naminterp
+  READKEY%NAME='SNNNTEMPERATURE','SNNNWIND.U.PHYS','SNNNWIND.V.PHYS','SNNNHUMI.SPECIFI','SURFPRESSION',
+/
+EOF
+
+$BINDIR/gl -f background.mix.fa -o background.mix -s -n namfa2grb
+
+# Save files
+
+cp -f background.mix $WRK/../letkf
+cp -f background.mean $WRK/../letkf
+cp -f background.mean background.mix $ARCHIVE
+
+# Prepare new first_guess with LSMIX for Screening (to have correct H(x) mean) for LETKF
+if [ $HYBRID = "no" ]; then
+  if [ $LETKF_CONTROL = "yes" ]; then
+    cp -f background.mix.fa $WRK/first_guess
+  else
+    rm FILE*
+    FILE1=$WRK/first_guess_at_an_time
+    FILE2=$WRK/$WDIR/background.mix.fa
+    FILE3=$WRK/$WDIR/first_guess_mixed
+    Blend $FILE1 $FILE2 $FILE3
+    Addsurfcan $FILE3
+    cp -f first_guess_mixed $WRK/first_guess
+  fi 
+fi
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit
