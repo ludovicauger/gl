@@ -79,6 +79,8 @@ NAM_IO_OFFLINE=>{
    XBETA         => 0.0,
  },
  NAM_CONF_PROJ_GRID=>{
+   ILONE         => $ENV{EZONE},
+   ILATE         => $ENV{EZONE},
    XLATCEN       => $ENV{LATC},
    XLONCEN       => $ENV{LONC},
    NIMAX         => 'BNIMAX,',
@@ -113,13 +115,6 @@ NAM_IO_OFFLINE=>{
  },
  NAM_WRITE_SURF_ATM=>{
    LSPLIT_PATCH=>'.FALSE.',
- },
-);
-
-%pgd_fa_only=(
- NAM_CONF_PROJ_GRID=>{
-   ILONE => $ENV{EZONE},
-   ILATE => $ENV{EZONE},
  },
 );
 
