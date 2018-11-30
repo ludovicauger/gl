@@ -23,6 +23,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : MYSETW
+USE YOMCVA   , ONLY : CVA_DATA
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD , DEALLOCATE_SPEC, INQ_SPEC
 USE CONTROL_VECTORS
 
@@ -126,8 +127,13 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
 
-  IF (ydcv%nalpha>0) THEN
-   CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,0,ydcv%nca2d,0)
+#ifdef HYBRID_MERGE
+  IF (CVA_DATA%NALPHA>0) THEN
+  CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
+        & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
+        & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
+        & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NS3D,CVA_DATA%NCA2D)
+!  CALL INQ_SPEC(YLSP,YDCV%NSMAX,YDCV%NMSMAX,0,CVA_DATA%NCA2D,0)
    DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jn=0,ylsp%nsmax
@@ -139,7 +145,7 @@ ELSEIF ((MYSETW==NPROCM(0)).AND.(LELAM)) THEN   ! Aladin imaginary coeffs m=0
     ENDDO
    CALL deallocate_spec(ylsp)
   ENDIF 
-
+#endif
   IF (YDCV%NMODERR>0) THEN
   CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG, &
         & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
@@ -201,13 +207,17 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     ENDDO
     CALL DEALLOCATE_SPEC(YLSP)
   ENDIF
-
-  IF (ydcv%nalpha>0) THEN
-   CALL inq_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,0,ydcv%nca2d,0)
+#ifdef HYBRID_MERGE
+  IF (CVA_DATA%NALPHA>0) THEN
+  CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG,&
+        & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&
+        & YDCV%STRUCT%NALLMS,YDCV%STRUCT%NPTRMS,YDCV%STRUCT%NUMLL,&
+        & YDCV%STRUCT%NPTRLL,YDCV%STRUCT%NPSURF,YDCV%NS3D,CVA_DATA%NCA2D)
+!  CALL INQ_SPEC(YLSP,YDCV%NSMAX,YDCV%NMSMAX,0,CVA_DATA%NCA2D,0)
     DO jf=1,ylsp%ns2d
       ii=(jf-1)*ylsp%nspec2
       DO jm=1,ylsp%nump
-        im=yrlap%myms(jm)
+        im=ydlap%myms(jm)
         ii=ii+ylsp%nesm0(im)+1  ! go to imaginary part of coeff number 2
         ydcv%alpha(ii)=0.0_JPRB
         ii=ii+2                  ! go to imaginary part of coeff number 4
@@ -216,7 +226,7 @@ IF (LELAM) THEN   ! Aladin imaginary coeffs n=0
     ENDDO
    CALL DEALLOCATE_SPEC(ylsp)   
   ENDIF
-
+#endif
   IF (YDCV%NMODERR>0) THEN
   CALL INQ_SPEC(YLSP,YDCV%STRUCT%NFLEVL,YDCV%STRUCT%NFLEVG, &
         & YDCV%STRUCT%NUMP,YDCV%STRUCT%MYMS,YDCV%NSMAX,YDCV%NMSMAX,&

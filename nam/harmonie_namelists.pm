@@ -337,7 +337,6 @@ sub Env_or {
   'LGRADSP' => 'LGRADSP,',
   'LNESC' => '.FALSE.,',
   'LPC_FULL' => '.FALSE.,',
-  'NFOST'  => '0,',
  },
  NAMDYN=>{
   'XIDT' => '0.0,',
@@ -2516,8 +2515,8 @@ NAMSTOPH=>{
   'YL_NL%LGP' => '.FALSE.,',
   'YL_NL%LSP' => '.FALSE.,',
   'YL_NL%NREQIN' => '0,',
-  'YQ_NL%LGP' => '.FALSE.,',
-  'YQ_NL%LSP' => '.TRUE.,',
+  'YQ_NL%LGP' => '.TRUE.,',
+  'YQ_NL%LSP' => '.FALSE.,',
   'YQ_NL%NREQIN' => '1,',
   'YR_NL%LGP' => '.FALSE.,',
   'YR_NL%LSP' => '.FALSE.,',

@@ -585,7 +585,6 @@ CALL DEALLOCATE_SPEC(SPAINI)
 IF (LCVALPHA) THEN 
      CALL DEALLOCATE_SPDS
 ENDIF 
-
 !     ------------------------------------------------------------------
 
 !      4.  Save results of variational job.

@@ -180,7 +180,7 @@ ELSE
   SPA3%SP3D(:,:,:)=0.0_JPRB
 ENDIF
 
-IF (YDVAZG%nalpha>0) THEN
+IF (CVA_DATA%nalpha>0) THEN
   ii = 0
   IF (NPSP==1) THEN
    DO jf=1,CVA_DATA%NCA2D

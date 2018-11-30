@@ -379,6 +379,7 @@ while [ $listenhour -gt 0 ] ; do
                     [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; sync ; }
                   fi  
                   echo "Makegrib $FC_STEP_LOOP $TYPE" >> $listenfile
+                 fi
                 fi
               fi
               # Files that should be post-processed from the historic files
@@ -413,6 +414,7 @@ while [ $listenhour -gt 0 ] ; do
                     [[ $FILEINS == "" ]] || { echo "$FILEINS" > $WRK/Makegrib_${FC_STEP4}_${TYPE} ; sync ; }
                   fi  
                   echo "Makegrib $FC_STEP_LOOP $TYPE" >> $listenfile
+                 fi
                 fi
               fi
             ;;
