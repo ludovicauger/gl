@@ -43,12 +43,20 @@ if [ "$SURFEX_PREP" == yes ]; then
     CFILETYPE="GRIB"
   elif [ "$HOST_SURFEX" == yes ]; then
 
+    if [ "$SURFEX_INPUT_FORMAT" == "" ]; then
+      ifmt="fa"
+      IFMT="FA"
+    else
+      ifmt=`echo "$SURFEX_INPUT_FORMAT" | awk '{print tolower($0)}'`
+      IFMT=`echo "$SURFEX_INPUT_FORMAT" | awk '{print toupper($0)}'`
+    fi
+
     # Host model is a model having surfex output
-    ln -sf $INFILE INFILE.fa
-    CFILETYPE="FA"
+    ln -sf $INFILE INFILE.$ifmt
+    CFILETYPE="$IFMT"
 
     # Link the host PGD file
-    ln -sf $BDCLIM/PGD.fa PGD_host.fa
+    ln -sf $BDCLIM/PGD.$ifmt PGD_host.$ifmt
 
   else
   
