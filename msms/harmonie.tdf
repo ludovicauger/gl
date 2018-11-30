@@ -99,13 +99,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                edit ENSMBR @EEE@
                family PGD
                   complete [ &Env('SURFACE','@EEE@') ne 'surfex' ]
-       if (( &Env('SURFEX_OUTPUT_FORMAT','@EEE@') eq 'lfi') or (&Env('NATIVE_LFI','@EEE@') eq 'yes' ))
-                  task Prepare_pgd_lfi
-       endif
-                  task Prepare_pgd_fa
+                  task Prepare_pgd
 ifeq($ENV{ANAATMO},4DVAR)
-            task Prepare_pgd_lfi_Lowres
-            task Prepare_pgd_fa_Lowres
+            task Prepare_pgd_Lowres
 endif
                endfamily # PGD
                task Climate

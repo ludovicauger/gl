@@ -124,7 +124,7 @@ $par_job{ZENV9}           = 'export MPI_BUFS_PER_PROC=$((1024*4))' ;
                 'Blend','Archive_mars','OI_main','Addsurf',
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
-                'Prepare_pgd_fa','Prepare_pgd_lfi',
+                'Prepare_pgd',
                 'Prepare_ob','Oulan','odb2ascii');
 
 # Parallell jobs

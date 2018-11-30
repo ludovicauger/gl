@@ -13,29 +13,22 @@ trap "Trapbody $WDIR $1 ; exit 1" 0
 #  the requested domain
 #
 
-# Check input arguments
-case $1 in
- lfi)
-  TYPE=lfi
-  CSURF_FILETYPE='LFI'
-  CPGDFILE='PGD_prel' 
-  ;;
- fa)
-  CSURF_FILETYPE='FA'
-  CPGDFILE='PGD_prel'
-  TYPE=fa
-  ;;
- *)
-  echo "Unknown option in Prepare_pgd $1"
-  exit 1
- ;; 
-esac
+# Define file format
+if [ "$CSURF_FILETYPE" == "" ]; then
+  export CSURF_FILETYPE="FA"
+  fmt="fa"
+else
+  fmt=$CSURF_FILETYPE
+  fmt=`echo "$fmt" | awk '{print tolower($0)}'`
+fi
+CPGDFILE="PGD"
+[ "$CSURF_FILETYPE" == "FA" ] && CPGDFILE='PGD_prel'
 
 # Get Prepare_pgd parameters from input                                                                    
-LNDLUXG=${2?"Give NDLUXG in config_exp.h before running Prepare_pgd"}
-LNDGUXG=${3?"Give NDGUXG in config_exp.h before running Prepare_pgd"}
-LGSIZE=${4?"Give GSIZE in config_exp.h before running Prepare_pgd"}
-LCLIMDIR=${5?"Give CLIMDIR in config_exp.h before running Prepare_pgd"}
+LNDLUXG=${1?"Give NDLUXG in config_exp.h before running Prepare_pgd"}
+LNDGUXG=${2?"Give NDGUXG in config_exp.h before running Prepare_pgd"}
+LGSIZE=${3?"Give GSIZE in config_exp.h before running Prepare_pgd"}
+LCLIMDIR=${4?"Give CLIMDIR in config_exp.h before running Prepare_pgd"}
 
 ###################################
 # Check if the climate file exist #
@@ -43,21 +36,17 @@ LCLIMDIR=${5?"Give CLIMDIR in config_exp.h before running Prepare_pgd"}
 
 CLARCH=$HM_EXP/$( echo $LCLIMDIR |  perl -pe "s/(.*)\/($EXP)\/(.*)/\$3/" )
 
-if [[ -s ${LCLIMDIR}/${CPGDFILE}.$TYPE ]]
-then
+if [ -s ${LCLIMDIR}/${CPGDFILE}.$fmt ]; then
  echo "Surfex climate file found... exit Prepare_pgd"
  trap - 0
  exit
 else
- if [[ ! -s $LCLIMDIR ]] ; then
+ if [ ! -s $LCLIMDIR ]; then
    $MKDIR $LCLIMDIR || { 
      sleep 1 ; [[ -s $LCLIMDIR ]] || $MKDIR $LCLIMDIR || exit
    }
  fi
- if [ "$TYPE" == "lfi" ]; then
-    Access_lpfs -from $CLARCH/Const.Clim.sfx $LCLIMDIR/Const.Clim.sfx || echo "Const.Clim.sfx not found in archive"
- fi
- Access_lpfs -from $CLARCH/${CPGDFILE}.$TYPE $LCLIMDIR/${CPGDFILE}.$TYPE && \
+ Access_lpfs -from $CLARCH/${CPGDFILE}.$fmt $LCLIMDIR/${CPGDFILE}.$fmt && \
  { echo "Surfex climate file found... exit Prepare_pgd" ; trap - 0 ; exit ; }
 
  echo "No climate file found, let's create it" ;
@@ -208,7 +197,6 @@ NJMAX=$NDGUXG
 # Create a namelist needed for PGD generation.
 NAMELIST=$WRK/$WDIR/namelist_sfx_pgd
 opt=sfx_pgd
-[ "$TYPE" == "fa" ] && opt=sfx_pgd_fa
 Get_namelist $opt $NAMELIST
 sed -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
     -e "s/YCOVER=YCOVER/YCOVER=\"$YCOVER\"/" \
@@ -227,9 +215,9 @@ Cat_logs OPTIONS.nam
 
 $MPPGL $BINDIR/PGD || exit
 
-if [[ ! -s $CPGDFILE.$TYPE ]]
+if [[ ! -s $CPGDFILE.$fmt ]]
 then
- echo "Surfex climate file ($CPGDFILE.$TYPE) generation failed... exit Prepare_pgd"
+ echo "Surfex climate file ($CPGDFILE.$fmt) generation failed... exit Prepare_pgd"
  exit 1
 fi 
 
@@ -241,10 +229,10 @@ Cat_logs OPTIONS.nam
 # Archive
 if [ "$HM_EXP" ] ; then
  Access_lpfs -mkdir $CLARCH
- Access_lpfs -to ${CPGDFILE}.$TYPE $CLARCH/${CPGDFILE}.$TYPE || exit
+ Access_lpfs -to ${CPGDFILE}.$fmt $CLARCH/${CPGDFILE}.$fmt || exit
 fi
 
-mv ${CPGDFILE}.$TYPE ${LCLIMDIR}/. 
+mv ${CPGDFILE}.$fmt ${LCLIMDIR}/. 
 
 # Normal exit
 

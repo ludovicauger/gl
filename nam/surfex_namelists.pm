@@ -12,17 +12,10 @@
 
 # General
 #
-%filetype_lfi=(
+%filetype=(
 NAM_IO_OFFLINE=>{
-      CSURF_FILETYPE       => '"LFI   ",',
-      CTIMESERIES_FILETYPE => '"LFI",',
-   },
-);
-
-%filetype_fa=(
-NAM_IO_OFFLINE=>{
-      CSURF_FILETYPE       => '"FA    ",',
-      CTIMESERIES_FILETYPE => '"LFI",',
+      CSURF_FILETYPE       => "'".$ENV{CSURF_FILETYPE}."'",
+      CTIMESERIES_FILETYPE => "'".$ENV{CTIMESERIES_FILETYPE}."'",
    },
 );
 
@@ -163,8 +156,6 @@ NAM_IO_OFFLINE=>{
 %sice_prep=(
  NAM_PREP_SEAFLUX=>{
     CSEAICE_SCHEME      => '"SICE",',
-#    CFILE_SIC           => '"INFILE",',
-#    CTYPE_SIC           => '"GRIB  "',
  },
  NAM_SEAICE_SICE=>{
     LICE_MASS_BALANCE   => '.TRUE.,',
@@ -267,7 +258,7 @@ NAM_IO_OFFLINE=>{
 
 %forecast=(
  NAM_IO_OFFLINE=>{
-  CFORCING_FILETYPE   => '"ASCII",',
+  CFORCING_FILETYPE   => '"NETCDF",',
   XTSTEP_SURF         => $ENV{TSTEP}.",",
   XTSTEP_OUTPUT       => '3600.,',
   LRESTART            => '.TRUE.,',
@@ -350,7 +341,9 @@ NAM_IO_OFFLINE=>{
    LOBSWG      => '.FALSE.,',
  },
  NAM_IO_OFFLINE=>{
-   CFORCING_FILETYPE    => '"ASCII",',
+   LSET_FORC_ZS         => $ENV{LSET_FORC_ZS},
+   LRESTART_2M          => '.TRUE.',
+   CFORCING_FILETYPE    => '"NETCDF",',
    LRESTART             => '.TRUE.,',
    XTSTEP_SURF          => '3600.,',
    XTSTEP_OUTPUT        => '3600.,',
@@ -391,9 +384,27 @@ NAM_IO_OFFLINE=>{
     'COBS_M(1)'=>'"T2M",',
     'COBS_M(2)'=>'"HU2M",',
     'COBS_M(3)'=>'"SWE",',
-    'NNCO'=>'1,1,0,0,1,',
+    NNCO => $ENV{NNCO},
+  },
+  NAM_ASSIM=>{
+    'CFILE_FORMAT_FG'=> '"'.$ENV{CFILE_FORMAT_FG}.'",',
+    'CFILE_FORMAT_LSM'=>'"'.$ENV{CFILE_FORMAT_LSM}.'",',
+    'CFILE_FORMAT_CLIM'=>'"'.$ENV{CFILE_FORMAT_CLIM}.'",',
+    'CFILE_FORMAT_SST'=>'"'.$ENV{CFILE_FORMAT_SST}.'",',
+
+  },
+  # Needed here also for SODA + OI
+  NAM_OBS=>{
+    'CFILE_FORMAT_OBS'=>'"ASCII"',
+    'LSWE'=>'.FALSE.,',
+    'NOBSTYPE'=>'3',
+    'COBS_M(1)'=>'"T2M",',
+    'COBS_M(2)'=>'"HU2M",',
+    'COBS_M(3)'=>'"SWE",',
+    NNCO => $ENV{NNCO},
   },
 );
+
 
 %oi_main=(
  NAM_ASSIM=>{
@@ -414,18 +425,21 @@ NAM_IO_OFFLINE=>{
    LBEV         =>  'LBEV',
    LBFIXED      =>  'LBFIXED',
  },
- NAM_OBS=>{
-   NOBSTYPE     => '2,', 
-   YERROBS      => '1.0,0.1,0.4,',
-   INCO         => 'INCO',
- },
  NAM_VAR=>{
-   IVAR         => 'VV,',
+   NIVAR        => 'VV,',
    NVAR         => 'NV,',
-   XVAR_M       => '"WG2","WG1","TG2","TG1",',
+   CVAR_M       => '"WG2","WG1","TG2","TG1",',
    XSIGMA_M     => '0.15,0.1,2.0,2.0,',
-   TPRT_M       => '0.0001,0.0001,0.00001,0.00001,',
-   INCV         => 'INCV',
-   SCALE_Q      => '0.125,',
+   XTPRT_M      => '0.0001,0.0001,0.00001,0.00001,',
+   NNCV         => 'NNCV',
+   XSCALE_Q     => '0.125,',
  },
+ NAM_OBS=>{
+    'NOBSTYPE'=>'3',
+    'COBS_M(1)'=>'"T2M",',
+    'COBS_M(2)'=>'"HU2M",',
+    'COBS_M(3)'=>'"SWE",',
+    NNCO => $ENV{NNCO},
+  },
+
 );

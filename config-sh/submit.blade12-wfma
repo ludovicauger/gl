@@ -121,7 +121,7 @@ $par_host1_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
                 'RunInit','Listen4Postpp','Listen4Makegrib','Listen4Makegrib_fp',
 		'OI_main','gl_bd','Testbed_comp','FirstGuess','FetchOBS',
                 'Run_fldver_all','Fldver','AccuFldver','Blend',
-		'Prepare_pgd_fa','Prepare_pgd_lfi');
+		'Prepare_pgd');
 
 # Parallel batch jobs on host1
 @par_host1_list = ('Dfi','Forecast','Postpp','Postpp_all','e927_bd','Screening','Minim',

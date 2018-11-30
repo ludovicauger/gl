@@ -61,7 +61,7 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 
  %rules = (
    'hir' => {
-      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.'.$ENV{SURFEX_OUTPUT_FORMAT},
+      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.fa',
       INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN => 'an@YYYY@@MM@@DD@_@HH@+@LLL@',
@@ -71,7 +71,7 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
       AN_SFX    => 'an@YYYY@@MM@@DD@_@HH@+@LLL@',
    },
    'ifs' => {
-      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.'.$ENV{SURFEX_OUTPUT_FORMAT},
+      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.fa',
       INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
@@ -81,7 +81,7 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
       AN_SFX    => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
    },
    'ald' => {
-      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.'.$ENV{SURFEX_OUTPUT_FORMAT},
+      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.fa',
       INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'ICMSH'.$ENV{CNMEXP}.'+0@LLL@',
       AN => 'ANAB1999+0@LLL@',
@@ -96,13 +96,8 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 
 # Set if the initial value input file for surfex should come from surfex or not
 if ( $ENV{HOST_SURFEX} eq "yes" ) {
-  if ( $ENV{SURFEX_INPUT_FORMAT} eq "lfi" ) {
-    $rules{'ald'}{'FC_SFX'}='AROMOUT_.0@LLL@.lfi';
-    $rules{'ald'}{'AN_SFX'}='PREP.lfi';
-  }else{
-    $rules{'ald'}{'FC_SFX'}='ICMSH'.$ENV{CNMEXP}.'+0@LLL@.sfx';
-    $rules{'ald'}{'AN_SFX'}='ICMSH'.$ENV{CNMEXP}.'INIT.sfx';
-  }
+  $rules{'ald'}{'FC_SFX'}='ICMSH'.$ENV{CNMEXP}.'+0@LLL@.sfx';
+  $rules{'ald'}{'AN_SFX'}='ICMSH'.$ENV{CNMEXP}.'INIT.sfx';
 }else{
   $rules{'ald'}{'FC_SFX'}=$rules{'ald'}{'FC'};
   $rules{'ald'}{'AN_SFX'}=$rules{'ald'}{'AN'};

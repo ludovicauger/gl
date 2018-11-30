@@ -5,7 +5,6 @@
 ! *****************************************************************************************
 PROGRAM SODA
 
-#ifdef USE_SODA
 !
 ! ------------------------------------------------------------------------------------------
 !!
@@ -699,7 +698,7 @@ IF (CASSIM_ISBA=="OI   ") THEN
   !
   IF ( TRIM(CFILE_FORMAT_FG) == "ASCII" ) THEN
 
-    ALLOCATE(ZWORK(YSC%U%NDIM_FULL,8))
+    ALLOCATE(ZWORK(YSC%U%NDIM_FULL,9))
 
     IF (NRANK==NPIO) THEN
 
@@ -714,7 +713,7 @@ IF (CASSIM_ISBA=="OI   ") THEN
 
       ! Read first guess
       DO JI = 1,YSC%U%NDIM_FULL
-        READ (55,*,IOSTAT=ISTAT)  (ZWORK(JI,JJ),JJ=1,8)
+        READ (55,*,IOSTAT=ISTAT)  (ZWORK(JI,JJ),JJ=1,9)
         IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Error reading file "//TRIM(YMFILE))
       ENDDO
       CLOSE(55)
@@ -723,23 +722,27 @@ IF (CASSIM_ISBA=="OI   ") THEN
     ! Distribute values on processors
     IF (NPROC>1) THEN
       CALL READ_AND_SEND_MPI(ZWORK(:,1),ZCON_RAIN(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,2),ZSTRAT_SNOW(:))
+      CALL READ_AND_SEND_MPI(ZWORK(:,2),ZSTRAT_RAIN(:))
       CALL READ_AND_SEND_MPI(ZWORK(:,3),ZCON_SNOW(:))
       CALL READ_AND_SEND_MPI(ZWORK(:,4),ZSTRAT_SNOW(:))
       CALL READ_AND_SEND_MPI(ZWORK(:,5),ZCLOUDS(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,6),ZLSM(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,7),ZEVAP(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,8),ZEVAPTR(:))
+      !CALL READ_AND_SEND_MPI(ZWORK(:,6),ZLSM(:))
+      CALL READ_AND_SEND_MPI(ZWORK(:,6),ZEVAP(:))
+      CALL READ_AND_SEND_MPI(ZWORK(:,7),ZEVAPTR(:))
+      CALL READ_AND_SEND_MPI(ZWORK(:,8),ZUCLS(:))
+      CALL READ_AND_SEND_MPI(ZWORK(:,9),ZVCLS(:))
     ELSE
       ! Set First-Guess variables
       ZCON_RAIN  (:) = ZWORK(:,1)
-      ZSTRAT_SNOW(:) = ZWORK(:,2)
+      ZSTRAT_RAIN(:) = ZWORK(:,2)
       ZCON_SNOW  (:) = ZWORK(:,3)
       ZSTRAT_SNOW(:) = ZWORK(:,4)
       ZCLOUDS    (:) = ZWORK(:,5)
-      ZLSM       (:) = ZWORK(:,6)
-      ZEVAP      (:) = ZWORK(:,7)
-      ZEVAPTR    (:) = ZWORK(:,8)
+      !ZLSM       (:) = ZWORK(:,6)
+      ZEVAP      (:) = ZWORK(:,6)
+      ZEVAPTR    (:) = ZWORK(:,7)
+      ZUCLS      (:) = ZWORK(:,8)
+      ZVCLS      (:) = ZWORK(:,9)
     ENDIF
 
     DEALLOCATE(ZWORK)
@@ -1452,5 +1455,4 @@ IF (LHOOK) CALL DR_HOOK('SODA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------
 !
-#endif
 END PROGRAM SODA

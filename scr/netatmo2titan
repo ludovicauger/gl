@@ -19,19 +19,23 @@ Workdir $WDIR
 
 trap "My_trap_handler; Trapbody $WDIR" 0
 
-if [ "$#" -ne 1 ]; then
-  echo "Usage: $0 var"
+if [ "$#" -ne 1 -a "$#" -ne 2 ]; then
+  echo "Usage: $0 var [sdf]"
   exit 1
 else
   var=$1
+  sdf=""
+  [ "$#" -eq 2 ] && sdf="--sdf $2"
   netatmo_name=$var
   case $var in 
     "t2m")
       netatmo_name=Temperature
+      [ "$sdf" != "" ] && NETATMO_OBS_T2M=1
       [ "$NETATMO_OBS_T2M" -eq 0 ] && echo "This task should never be run if \$NETATMO_OBS_T2M == 0" && exit 1
     ;;
     "rh2m")
       netatmo_name=Humidity
+      [ "$sdf" != "" ] && NETATMO_OBS_RH2M=1
       [ "$NETATMO_OBS_RH2M" -eq 0 ] && echo "This task should never be run if \$NETATMO_OBS_RH2M == 0" && exit 1
     ;;
     "sd")
@@ -61,7 +65,15 @@ if [ ! -f $result ]; then
     echo "No NETATMO data found!"
     exit 1
   else
-    parse_netatmo -v $netatmo_name $multiply -o $result -t $antime $netatmofiles || exit 1
+    tmp=$WRK/foo${me}_$$
+    domain_extension.py $CLIMDIR/Const.Clim.sfx.grib 32 -l 300 $sdf > $tmp
+    LAT1=$( tail -4 $tmp | head -1 | sed 's/ //g' )
+    LON1=$( tail -3 $tmp | head -1 | sed 's/ //g' )
+    LAT2=$( tail -2 $tmp | head -1 | sed 's/ //g' )
+    LON2=$( tail -1 $tmp | head -1 | sed 's/ //g' )
+    rm -f $tmp
+
+    parse_netatmo -v $netatmo_name $multiply -o $result -t $antime --lonrange " $LON1,$LON2" --latrange " $LAT1,$LAT2" $netatmofiles || exit 1
   fi
 else
   echo "$result already exists."

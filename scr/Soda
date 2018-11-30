@@ -19,12 +19,11 @@ Workdir $WDIR
 
 trap "My_trap_handler; Trapbody $WDIR" 0
 
-set -x
+sdf=
+[ "$#" -eq "2" ] && sdf="--sdf $2"
+
 # Link Ecoclimap cover files
 ln -sf $CLIMDIR/*.bin .
-
-# Fetch first_guess
-ln -s $WRK/first_guess          FG_OI_MAIN
 
 # Check OI file
 yyyy=$( mandtg -year $DTG )
@@ -32,62 +31,6 @@ yy=`echo $yyyy | cut -c3-4`
 mm=$( mandtg -month $DTG )
 dd=$( mandtg -day $DTG )
 hh=$( mandtg -hour $DTG )
-
-# Preparing OI input
-input_from_oi=$WRK/OBSERVATIONS_${yy}${mm}${dd}H${hh}.DAT
-if [ -f $input_from_oi ]; then
-  echo "Found input from OI $input_from_oi"
-else
-  t2m=$ARCHIVE/an_t2m.nc
-  rh2m=$ARCHIVE/an_rh2m.nc
-  sd=$ARCHIVE/an_sd.nc
-  if [ ! -f $t2m -o ! -f $rh2m -o ! -f $sd ]; then
-    echo "Input files are missing..."
-    echo $t2m
-    echo $rh2m
-    echo $sd
-    exit 1
-  fi
-  echo "Creating $input_from_oi from $t2m $rh2m $sd"
-  oi2soda $t2m $rh2m $sd $yy $mm $dd $hh || exit 1
-fi
-
-#--- ECMWF SST and SIC interpolated to model domain
-if [ "$HOST_MODEL" == "ifs" ] ; then
-  LECSST=.TRUE.
-  ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
-  [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
-else
-  LECSST=.FALSE.
-  ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
-fi
-
-# Copy first guess for surfex to PREP.
-# SURFEX need full file because it corrects with increments
-if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-  cp $WRK/first_guess_sfx PREP.lfi
-  if [ "$ANASURF" == "EKF" ]; then
-    cp $ARCHIVE/PREP_EKF_PERT?.lfi .
-  fi
-else
-  ls -l $WRK/first_guess_sfx
-  if [ "$NATIVE_LFI" == "yes" ]; then
-    conv sfxfa2lfi $WRK/first_guess_sfx PREP.lfi
-  else
-    cp $WRK/first_guess_sfx PREP.fa
-  fi
-fi
-
-# Climate file
-MM=$( mandtg -month $DTG )
-ln -s $CLIMDIR/m$MM clim_isba
-ln -s $CLIMDIR/PGD.* .
-
-# CANARI coefficients (fort.61)a
-if [ "$ANASURF" == "OI" ]; then
-  cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
-      { echo "No file with polynomials to run OI!" ; exit 1 ; }
-fi
 
 # Get namelist
 if [ $PHYSICS = "arome" ] ; then
@@ -103,38 +46,103 @@ else
   LAESNM=.FALSE.
 fi
 
+if [ "$CISBA" == "ISBA-DIF" ]; then
+  echo "At the moment always turn off snow update with ISBA-DIF"
+  LAESNM=.FALSE.
+fi
 
-# Copy first guess for surfex to PREP.
-# SURFEX need full file because it corrects with increments
-if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-  cp $WRK/first_guess_sfx PREP.lfi
-  if [ "$ANASURF" == "EKF" ]; then
-    cp $ARCHIVE/PREP_EKF_PERT?.lfi .
-  fi
-else
-  if [ "$NATIVE_LFI" == "yes" ]; then
-    conv sfxfa2lfi $WRK/first_guess_sfx PREP.lfi
+# Find file format
+if [ "$CSURF_FILETYPE" == "" ]; then
+  export CSURF_FILETYPE="FA"
+fi
+fmt=`echo "$CSURF_FILETYPE" | awk '{print tolower($0)}'`
+
+# Link PGD file
+ln -s $CLIMDIR/PGD.$fmt .
+
+# Find file formats
+[ "$CFILE_FORMAT_FG"   == "" ] && export CFILE_FORMAT_FG=FA
+[ "$CFILE_FORMAT_LSM"  == "" ] && export CFILE_FORMAT_LSM=FA
+[ "$CFILE_FORMAT_OBS"  == "" ] && export CFILE_FORMAT_OBS=FA
+[ "$CFILE_FORMAT_CLIM" == "" ] && export CFILE_FORMAT_CLIM=FA
+[ "$CFILE_FORMAT_SST"  == "" ] && export CFILE_FORMAT_SST=FA
+
+# LSM (needed if extrapolations)
+[ "$CFILE_FORMAT_LSM"  == "ASCII" ] && ln -sf $CLIMDIR/LSM.DAT 
+
+# Observations
+if [ "$CFILE_FORMAT_OBS"  == "ASCII" ]; then
+  # Preparing OI input
+  input_from_oi=$WRK/OBSERVATIONS_${yy}${mm}${dd}H${hh}.DAT
+  if [ -f $input_from_oi ]; then
+    echo "Found input from OI $input_from_oi"
   else
-    cp $WRK/first_guess_sfx PREP.fa
+    t2m=$ARCHIVE/an_t2m.nc
+    rh2m=$ARCHIVE/an_rh2m.nc
+    sd=$ARCHIVE/an_sd.nc
+    if [ ! -f $t2m -o ! -f $rh2m -o ! -f $sd ]; then
+      echo "Input files are missing..."
+      echo $t2m
+      echo $rh2m
+      echo $sd
+      exit 1
+    fi
+    echo "Creating $input_from_oi from $t2m $rh2m $sd"
+    oi2soda $t2m $rh2m $sd $yy $mm $dd $hh || exit 1
   fi
-  if [ "$ANASURF" == "EKF" ]; then
-    for f in `ls - 1 $ARCHIVE/PREP_EKF_PERT*.fa`; do
-       f2=${f%".fa"}.lfi
-       if [ "$NATIVE_LFI" == "yes" ]; then
-         conv sfxfa2lfi $f $f2
-       else
-         cp $f . 
-       fi	
-    done
+
+else
+  ln -sf $WRK/CANARI .
+fi
+
+# SST/SIC
+if [ "$CFILE_FORMAT_SST"  == "ASCII" ]; then
+  if [ ! -f $ARCHIVE/SST_SIC.DAT ]; then
+    SST_FILE=$ARCHIVE/ECMWF_SST_SIC.grib
+    grib2soda.py $SST_FILE --type sst $sdf || exit 1
+    mv SST_SIC.DAT $ARCHIVE/SST_SIC.DAT
+  fi
+  ln -s $ARCHIVE/SST_SIC.DAT SST_SIC.DAT
+else
+  #--- ECMWF SST and SIC interpolated to model domain
+  if [ "$HOST_MODEL" == "ifs" ] ; then
+    LECSST=.TRUE.
+    ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
+    [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+  else
+    LECSST=.FALSE.
+    ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
   fi
 fi
 
-if [ "$NATIVE_LFI" == "yes" ]; then
-  CSURF_FILETYPE="LFI   "
-else
-  CSURF_FILETYPE="FA    "
-fi
 if [ "$ANASURF" == "OI" ]; then
+
+    # Atmospheric first Guess information
+    if [ "$CFILE_FORMAT_FG" == "ASCII" ]; then
+      if [ ! -f $WRK/FIRST_GUESS_$yy$mm${dd}H${hh}.DAT ]; then
+        grib2soda.py $WRK/first_guess_grib --type fg -dtg $DTG || exit 1
+        mv FIRST_GUESS_$yy$mm${dd}H${hh}.DAT $WRK/.
+      fi
+      ln -sf $WRK/FIRST_GUESS_$yy$mm${dd}H${hh}.DAT .
+    else
+      # Fetch first_guess
+      ln -sf $WRK/first_guess          FG_OI_MAIN
+    fi
+
+    # Climate
+    MM=$( mandtg -month $DTG )
+    if [ "$CFILE_FORMAT_CLIM" == "ASCII" ]; then
+      ln -s $CLIMDIR/CLIMATE$MM.DAT CLIMATE.DAT
+    else
+      ln -s $CLIMDIR/m$MM clim_isba
+    fi
+
+    # First guess for SURFEX
+    cp $WRK/first_guess_sfx PREP.$fmt
+
+    # OI coefficients
+    cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
+      { echo "No file with polynomials to run OI!" ; exit 1 ; }
 
     lpertsurf=.FALSE.
     NAMELIST=$WRK/$WDIR/namelist_sfx_oi_soda
@@ -151,9 +159,17 @@ if [ "$ANASURF" == "OI" ]; then
 
 elif [ "$ANASURF" == "EKF" ]; then
 
+  cp $ARCHIVE/PREP_EKF_PERT?.$fmt .
+  for f in `ls -1 PREP_EKF_PERT*`; do
+    ln -s $f ${f/"PREP_EKF"/"PREP_${yy}${mm}${dd}H${hh}_EKF"}
+  done
+
+  ln -s PREP_EKF_PERT0.$fmt PREP_INIT.$fmt
+  ln -s PREP_INIT.$fmt PREP.$fmt
+
   lpertsurf=.FALSE.
   # Find the number of control variables
-  INCVARS=`echo $INCV | sed -e 's/,/ /g'`
+  INCVARS=`echo $NNCV | sed -e 's/,/ /g'`
   EKF_NPERT=0
   for INCVAR in $INCVARS; do
     [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
@@ -171,16 +187,17 @@ elif [ "$ANASURF" == "EKF" ]; then
   Get_namelist sfx_ekf_soda $NAMELIST
   # Hard code LPERTSURF to be .FALSE.
   lpertsurf=.FALSE.
-  sed -e "s/IVAR=VV/IVAR=1/" \
+  sed -e "s/NIVAR=VV/NIVAR=1/" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
     -e "s/LSIM=LSIM/LSIM=.FALSE./" \
     -e "s/LPRT=LPRT/LPRT=.FALSE./" \
-    -e "s/LBFIXED=LBFIXED/LBFIXED=.FALSE./" \
-    -e "s/LBEV=LBEV/LBEV=.TRUE./" \
+    -e "s/LBFIXED=LBFIXED/LBFIXED=.TRUE./" \
+    -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
     -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-    -e "s/INCV=INCV/INCV=$INCV/" \
-    -e "s/INCO=INCO/INCO=$INCO/" \
+    -e "s/NNCV=NNCV/NNCV=$NNCV/" \
+    -e "s/NNCO=NNCO/NNCO=$NNCO/" \
+    -e "s/CVAR_M=CVAR_M/CVAR_M=$CVAR_M/" \
     -e "s/=LAROME/=$LAROME/" \
     -e "s/=LECSST/=$LECSST/" \
     -e "s/=LAESNM/=$LAESNM/" \
@@ -214,26 +231,18 @@ nprof=$( ls -1 drhook.prof.* 2>/dev/null | wc -l )
 
 # Archive result and redirect first guess
 
-if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-  mv PREP.lfi $ARCHIVE/PREP.lfi
-  ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
-  ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
-else
-  if [ "$NATIVE_LFI" == "yes" ]; then
-    mv SURFOUT.lfi $ARCHIVE/PREP.lfi
-    conv sfxlfi2fa $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
-  else
-    mv SURFOUT.fa $ARCHIVE/ICMSHANAL+0000.sfx 
-  fi
-  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
-  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
-  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
-fi
+mv SURFOUT.$fmt $ARCHIVE/ICMSHANAL+0000.sfx
+ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
+ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
+ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.$fmt
 
 # EKF specific
 if [ "$ANASURF" == "EKF" ]; then
   # Store data in $WRK directory 
   mv ANAL_INCR*  $WRK/.
+  mv INNOV* $WRK/.
+  mv OBSout* $WRK/.
+  mv OBSERRORout* $WRK/.
   [ -f HO_WG2_v1 ] && mv HO_WG2_v1  $WRK/HO_WG2_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
   [ -f HO_WG2_v2 ] && mv HO_WG2_v2  $WRK/HO_WG2_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
   [ -f HO_WG2_v3 ] && mv HO_WG2_v3  $WRK/HO_WG2_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
@@ -255,7 +264,7 @@ fi
 
 # Normal exit
 cd ..
-rm -fr $WDIR
+#rm -fr $WDIR
 trap - 0
  
 exit 0

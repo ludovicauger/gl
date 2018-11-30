@@ -25,17 +25,9 @@ N1SFXHIS=1
 ln -s $HM_LIB/const/rrtm_const/* .
 
 # Surfex output format
-if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-  echo "Not supported"
-  exit 1
-  LFMWRIT=.TRUE.
-  LFMREAD=.TRUE.
-  LFAPGD=.FALSE.
-else
-  LFMWRIT=.FALSE.
-  LFMREAD=.FALSE.
-  LFAPGD=.TRUE.
-fi
+LFMWRIT=.FALSE.
+LFMREAD=.FALSE.
+LFAPGD=.TRUE.
 
 #  Get namelist name
 POSTP="none"

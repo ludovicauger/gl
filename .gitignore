@@ -566,3 +566,11 @@
 # /src/utilities/sst_nesdis/
 /src/utilities/sst_nesdis/*.ok
 /src/utilities/sst_nesdis/*.mod
+
+# Offline SURFEX thingys
+util/offline/conf/profile_surfex-*
+util/offline/src/dir_obj-LXgfortran*
+util/offline/exe/*
+util/offline/MY_RUN/ECOCLIMAP/a.out
+util/offline/MY_RUN/ECOCLIMAP/*.bin
+util/offline/MY_RUN/KTEST/

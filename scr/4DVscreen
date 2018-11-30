@@ -162,15 +162,9 @@ fi
 if [ "$SURFACE" == surfex ] ; then
 
   # Surfex output format
-  if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
-    LFMWRIT=.TRUE.
-    LFMREAD=.TRUE.
-    LFAPGD=.FALSE.
-  else
-    LFMWRIT=.FALSE.
-    LFMREAD=.FALSE.
-    LFAPGD=.TRUE.
-  fi
+  LFMWRIT=.FALSE.
+  LFMREAD=.FALSE.
+  LFAPGD=.TRUE.
 fi
 
 NRAZTSLIST="0"
@@ -255,13 +249,8 @@ if [ "$SURFACE" = surfex ] ; then
 
 
   # Copy the surfex file
-  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-    ln -sf $WRK/fc_start_sfx TEST.lfi
-    ln -sf $CLIMDIR/PGD.lfi  .
-  else
-    ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
-    ln -sf $WRK/fc_start_sfx       ICMSHSCREINIT.sfx
-  fi
+  ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+  ln -sf $WRK/fc_start_sfx       ICMSHSCREINIT.sfx
 
   ln -sf $CLIMDIR/*.bin .
 

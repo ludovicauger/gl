@@ -3212,9 +3212,6 @@ NANBOB=>{
   'LFEMARSD' => '.TRUE.,',
   'LFEMARSD_WRITERAW' => '.FALSE.,',
  },
- NEMCT0=>{
-  'L_GPQ_BDIFF'=> '.TRUE.,',
- },
  NAMCT0=>{
   'LSPRT'     =>'.FALSE.',
   'NFPOS' => '0,',
@@ -3226,6 +3223,10 @@ NANBOB=>{
   'LMSE' => '.FALSE.,',
  },
  NEMELBC0B=>{
+  'NEK0' => '0,',
+  'NEK1' => '0,',
+  'NEN1' => '0,',
+  'NEN2' => '0,',
   'TEFRCL' => 0.,
  },
  NAMOPH=>{
@@ -3239,12 +3240,6 @@ NANBOB=>{
  },
  NAMXFU=>{
   'NRAZTS' => '-1,',
- },
- NEMELBC0A=>{
-  'NEK0' => '0,',
-  'NEK1' => '0,',
-  'NEN1' => '0,',
-  'NEN2' => '0,',
  },
  NAERAD=>{
   'NRADFR' => '0,',

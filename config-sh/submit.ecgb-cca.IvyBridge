@@ -220,8 +220,7 @@ $par_job{'ZMPPGL'}        = 'export MPPGL="aprun -q -n 1"' ;
                           'Prep_ini_surfex','4DVprolog_surfex',
                           'Climate','ClimateLowres',
                           'Fldextr','Interpol_ec_sst','Blend',
-                          'Prepare_pgd_fa','Prepare_pgd_lfi',
-                          'Prepare_pgd_fa_Lowres','Prepare_pgd_lfi_Lowres',
+                          'Prepare_pgd','Prepare_pgd_Lowres',
                           'FetchOBS',
                           'Interpol_ec_sst','Blend',
                           'Makegrib_an',
@@ -386,13 +385,11 @@ for $task ( 'gl_bd','Fldextr') {
 
 
 # PGD
-for $task ( 'Prepare_pgd_lfi','Prepare_pgd_fa', 
-            'Prepare_pgd_lfi_Lowres','Prepare_pgd_fa_Lowres',
+for $task ( 'Prepare_pgd','Prepare_pgd_Lowres',
             'Femars'  ) {
   $job_list{$task}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
 }
-$job_list{'Prepare_pgd_lfi'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
-$job_list{'Prepare_pgd_fa'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 '; 
+$job_list{'Prepare_pgd'}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
 
 # Festat, the number of nproc required depends on your sample
 $nproc_festat=240;

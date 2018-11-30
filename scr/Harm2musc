@@ -190,11 +190,6 @@ MUSCLIST="$MUSCATM"
 
 if [ $SURFACE == "surfex" ] ; then
 
- if [ $SURFEX_INPUT_FORMAT != fa ] ; then
-  echo "SURFEX input in LFI is not supported "
-  exit 1
- fi
-
 cat > naminterp_sfx <<EOF
 &NAMINTERP
   OUTPUT_FORMAT     = 'MUSC_FORCING_FA',

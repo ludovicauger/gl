@@ -20,7 +20,7 @@ while [ $loop -le $NOUTERLOOP ]; do
 
 # Avoid race conditions between fa/lfi generation
 sleep 5
-Prepare_pgd fa $LNDLUXG $LNDGUXG $LGSIZE $LCLIMDIR  || exit
+Prepare_pgd $LNDLUXG $LNDGUXG $LGSIZE $LCLIMDIR  || exit
 
   loop=$(( $loop + 1 ))
 done

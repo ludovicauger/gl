@@ -30,11 +30,7 @@ if [ $SURFACE = "surfex" ] ; then
 
   if [ $SIMULATION_TYPE == "climate" ] ; then
      # Create pointers for the next climate cycle 
-     if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" ]; then
-     ln -sf $ARCHIVE/AROMOUT_.$FFFF.lfi $ARCHIVE/next_first_guess_sfx
-     else
-       ln -sf $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx $ARCHIVE/next_first_guess_sfx
-     fi
+     ln -sf $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx $ARCHIVE/next_first_guess_sfx
   fi
 
 fi

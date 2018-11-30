@@ -51,6 +51,7 @@ def readBufrFile(bufrFile,var,lonrange,latrange,validDTG,validRange):
         'day',
         'hour',
         'minute',
+        'heightOfStationGroundAboveMeanSeaLevel',
         'heightOfStation'
     ]
     if var == "relativeHumidityAt2M":
@@ -128,15 +129,15 @@ def readBufrFile(bufrFile,var,lonrange,latrange,validDTG,validRange):
                     if key == "hour": hour=val
                     if key == "minute": minute=val
                     if key == "heightOfStation": elev=val
+                    if key == "heightOfStationGroundAboveMeanSeaLevel": elev=val
                     if key == "airTemperatureAt2M": t2m=val
                     if key == "dewpointTemperatureAt2M": td2m=val
-                    if key == "totalSnowDepth": sd=val
+                    if key == "totalSnowDepthAt2M": sd=val
 
                 except CodesInternalError as err:
                     all_found=False
                     #print('Report does not contain key="%s" : %s' % (key, err.msg))
 
-            if not all_found: nerror+=1
             # Assign value to var
             if var == "relativeHumidityAt2M":
                 if not np.isnan(t2m) and not np.isnan(td2m): 
@@ -146,6 +147,29 @@ def readBufrFile(bufrFile,var,lonrange,latrange,validDTG,validRange):
             else:
                 print("Var "+var+" is not coded! Please do it!");
                 sys.exit(1)
+
+            all_found=True
+            if np.isnan(lat): all_found=False
+            if np.isnan(lon): all_found=False
+            if year == -1: all_found=False
+            if month == -1: all_found=False
+            if day == -1: all_found=False
+            if hour == -1: all_found=False
+            if minute == -1: all_found=False
+            if np.isnan(elev): all_found=False
+            if np.isnan(value): all_found=False
+
+            #if np.isnan(lat): print("lat missing")
+            #if np.isnan(lon): print("lon missing")
+            #if year == -1: print("year missing")
+            #if month == -1: print("month missing")
+            #if day == -1: print("day missing")
+            #if hour == -1: print("hour missing")
+            #if minute == -1: print("minute missing")
+            #if np.isnan(elev): print("elev mising")
+            #if np.isnan(value): print("value misisng")
+
+            if not all_found: nerror+=1
 
             #print(lon,lonrange[0],lonrange[1],lat,latrange[0],latrange[1])
             if lat > latrange[0] and lat < latrange[1] and lon > lonrange[0] and lon < lonrange[1]:
@@ -196,10 +220,11 @@ def td2rh(td,t):
 def writeObs(fname,observations):
 
     fh=open(fname,"w")
-    fh.write("lon;lat;elev;value\n")
-    for obs in observations:
-        fh.write(str(obs.lon)+";"+str(obs.lat)+";"+str(obs.elevation)+";"+str(obs.value)+"\n")
-    fh.close()
+    if ( len(observations)>0):
+        fh.write("lon;lat;elev;value\n")
+        for obs in observations:
+           fh.write(str(obs.lon)+";"+str(obs.lat)+";"+str(obs.elevation)+";"+str(obs.value)+"\n")
+        fh.close()
 
 
 def two_floats(value):
@@ -212,7 +237,7 @@ def two_floats(value):
 
 def main(argv):
 
-    parser = argparse.ArgumentParser(description='Parse airTemperatureAt2M,relativeHumidity or totalSnowDepth from bufr file')
+    parser = argparse.ArgumentParser(description='Parse airTemperature,relativeHumidity or totalSnowDepth from bufr file')
     parser.add_argument('-f',dest="input",help='Inputfile file', required=True)
     parser.add_argument('-o', dest="output", help='Output file', required=True)
     parser.add_argument('-v',dest="var",help='variabel',required=True)

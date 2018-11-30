@@ -78,8 +78,7 @@ endif
 
             family PGD
                complete [ $ENV{SURFACE} ne 'surfex' ]
-               task Prepare_pgd_lfi
-               task Prepare_pgd_fa
+               task Prepare_pgd
             endfamily # PGD
 
             task Climate

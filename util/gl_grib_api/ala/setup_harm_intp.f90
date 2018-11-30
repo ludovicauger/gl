@@ -1,4 +1,4 @@
-SUBROUTINE setup_harm_intp(gid,nreadkey,   &
+SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
  npar_surf_clim,npar_surf,npar_mlev,       &
  climgeo)
 
@@ -22,7 +22,8 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
                               luse_any_sfc_time,       &
                               printlev, input_source,  &
                               ldemand_all_levels,      &
-                              outkey,nplev
+                              outkey,nplev,ext_bd_oro, &
+                              bdmember
 
  USE grib_api_list,    ONLY : glist,soft_check_key,print_grib_api_key
  USE fa_and_grib,      ONLY : find_grb
@@ -31,7 +32,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
 
  ! Input 
 
- INTEGER(KIND=jpim),        INTENT(IN   ) :: gid
+ INTEGER(KIND=jpim),        INTENT(IN   ) :: gid,oid
  INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_surf_clim
  INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_surf
  INTEGER(KIND=jpim),        INTENT(INOUT) :: npar_mlev
@@ -42,7 +43,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  ! Local
 
  INTEGER(KIND=jpim) :: i,j,iis,iie,nlev,             &
-                       ii_geo,ii_ps,nnnq
+                       ii_geo,ii_ps,nnnq,uid
 
  CHARACTER(LEN=03) :: ci = ''
  CHARACTER(LEN=20) :: clevtype = ''
@@ -304,6 +305,8 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
     readkey(iis+7:iis+7)%loptional = (/.TRUE./) ! 8 SURFDENSIT.NEIGE  rsn  Snow density
   ENDIF
 
+  readkey(iis:iie)%member = bdmember
+
  ENDIF ! lskip_surface
 
  !
@@ -337,6 +340,8 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  readkey(iis:iie)%faname    = (/ &
   'SURFPRESSION    ', &
   'SPECSURFGEOPOTEN'/)
+
+ readkey(iis:iie)%member = bdmember
 
  !
  ! Save postions of Surface orography and surface pressure
@@ -494,6 +499,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
        readkey(iis)%levtype   = TRIM(clevtype)
        readkey(iis)%loptional = mlevkey(j)%loptional
        readkey(iis)%tri       = readkey(ii_ps)%tri
+       readkey(iis)%member    = readkey(ii_ps)%member
 
        ! Set name if given by user
        IF (mlevkey(j)%faname /= '#') THEN
@@ -507,7 +513,6 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  nreadkey = iie
 
  output_format    = 'FA'
-!OV order            = 1
  outgeo%center    = 96
  outgeo%subcenter = 99
  outgeo%process   = 01
@@ -545,9 +550,16 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
  ! copy the time information from the file
  !
 
+ uid = gid
+ IF ( ext_bd_oro ) THEN
+   uid = oid
+   IF ( bdmember /= -1 ) readkey(ii_geo)%member = 0
+ ENDIF
+
+ readkey(ii_geo)%endstep = -1
  DO i=1,4
 
-  CALL soft_check_key(readkey(ii_geo),glist(gid)%key,glist(gid)%nkey)
+  CALL soft_check_key(readkey(ii_geo),glist(uid)%key,glist(uid)%nkey)
   IF ( readkey(ii_geo)%pos /= -1 ) EXIT
 
   SELECT CASE(i)
@@ -578,7 +590,7 @@ SUBROUTINE setup_harm_intp(gid,nreadkey,   &
       IF ( readkey(i)%shortname /= '#' ) THEN
        CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.FALSE.)
        IF ( readkey(i)%pos == -1 ) THEN
-         readkey(ii_geo)%tri = ( readkey(ii_geo)%tri == 0 )
+         readkey(i)%tri = ( readkey(i)%tri == 0 )
          CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.TRUE.)
        ENDIF
        CALL print_grib_api_key('Copy timestap for:',readkey(i))

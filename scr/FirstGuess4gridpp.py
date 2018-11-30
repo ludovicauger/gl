@@ -10,6 +10,13 @@ import os
 from argparse import ArgumentParser
 from datetime import datetime,timedelta
 import calendar
+try:
+    from scipy.interpolate import NearestNDInterpolator
+    import cartopy.crs as ccrs
+    import matplotlib.pyplot as plt
+    CAN_INTERPOLATE = True
+except:
+    CAN_INTERPOLATE = False
 
 class converter():
     def __init__(self,name,var,config,ua_name,sfx_name,laf_fname):
@@ -23,7 +30,7 @@ class converter():
 
     def get_grib_definitions(self,var=None):
         fname = self.ua_name
-        print fname
+        #print fname
         if var == None:
             dict=self.config[self.var]["converter"][self.name]
         else:
@@ -41,33 +48,33 @@ class converter():
             print("The file "+fname+" does not exist!")
             sys.exit(1)
 
-        print dict
+        #print dict
         par = dict["par"]
         lev = dict["lev"]
         typ = dict["typ"]
         tri = dict["tri"]
         return fname,par,lev,typ,tri
 
-    def read_field(self,readTime=True):
+    def read_field(self,sdf,readTime=True):
         if self.name == "none":
             fname,par,lev,typ,tri=self.get_grib_definitions()
             var=variable(fname,par,lev,typ,tri)
-            lons, lats, X, Y,dt,field=var.read_field(readTime)
+            lons, lats, X, Y,dt,field=var.read_field(sdf,readTime)
             return lons,lats,X,Y,dt,field
         elif self.name == "swe2sd":
             fname, par, lev, typ, tri = self.get_grib_definitions("swe")
-            print fname,par,lev,typ,tri
+            #print fname,par,lev,typ,tri
             var = variable(fname, par, lev, typ, tri)
-            lons, lats, X, Y,dt,swe = var.read_field(readTime)
+            lons, lats, X, Y,dt,swe = var.read_field(sdf,readTime)
             fname, par, lev, typ, tri = self.get_grib_definitions("rho")
             var = variable(fname, par, lev, typ, tri)
-            lons, lats, X, Y,dt,rho = var.read_field(readTime)
+            lons, lats, X, Y,dt,rho = var.read_field(sdf,readTime)
             field=np.divide(swe,rho)
             return lons,lats,X,Y,dt,field
         elif self.name == "sweclim":
             fname, par, lev, typ, tri = self.get_grib_definitions()
             var = variable(fname, par, lev, typ, tri)
-            lons, lats, X, Y, dt,field = var.read_field(readTime)
+            lons, lats, X, Y, dt,field = var.read_field(sdf,readTime)
             rhoclim={"01":222.,"02":233.,"03":240.,"04":278.,"05":212.,"06":312.,"07":312.,"08":143.,"09":143.,"10":161.,"11":182.,"12":213.}
             month=dt.strftime("%m")
             if month in rhoclim:
@@ -80,13 +87,13 @@ class converter():
         elif self.name == "phi2m":
             fname, par, lev, typ, tri = self.get_grib_definitions()
             var = variable(fname, par, lev, typ, tri)
-            lons, lats, X, Y, dt,field = var.read_field(readTime)
+            lons, lats, X, Y, dt,field = var.read_field(sdf,readTime)
             field=np.divide(field,9.81)
             return lons, lats, X, Y, dt,field
         elif self.name == "sea2land":
             fname, par, lev, typ, tri = self.get_grib_definitions()
             var = variable(fname, par, lev, typ, tri)
-            lons, lats, X, Y, dt,field = var.read_field(readTime)
+            lons, lats, X, Y, dt,field = var.read_field(sdf,readTime)
             field=np.subtract(1,field)
             return lons, lats, X, Y, dt,field
         else:
@@ -104,9 +111,7 @@ class variable():
         self.tri=tri
         #print("Constructed variable")
 
-
-    def read_field(self,readTime):
-
+    def read_field(self,sdf,readTime):
         geography = ["bitmapPresent",
                      "Nx",
                      "Ny",
@@ -183,8 +188,7 @@ class variable():
                 try:
                     mv=ec.codes_get(gid,"missingValue")
                 except:
-                    print("Field does not contanin missing values")
-
+                    print("Field does not contain missing values")
                 if geo["gridType"].lower() == "lambert":
                     values = ec.codes_get_values(gid)
                     nx = geo["Nx"]
@@ -211,23 +215,141 @@ class variable():
                     X = np.arange(x0, x0 + (nx * dx), dx)
                     Y = np.arange(y0, y0 + (ny * dy), dy)
                     ii = 0
-                    for i in range(0, nx):
-                        for j in range(0, ny):
+                    for j in range(0, ny):
+                        for i in range(0, nx):
                             field[i, j] = values[ii]
                             lons[i, j], lats[i, j] = proj4(X[i], Y[j], inverse=True)
-                            # print i,j,lons[i, j], lats[i, j]
+                            #print i,j,lons[i, j], lats[i, j],field[i,j]
                             ii = ii + 1
 
                     if mv is not None:
                         field[field==mv]=np.nan
                     ec.codes_release(gid)
                     f.close()
+
+                    # Do interpolation
+                    if sdf != None:
+                        if CAN_INTERPOLATE:
+                            lons, lats, X, Y, field = sdf.interpolateField(lons,lats,field)
+                        else:
+                            print("Can not interpolate!")
+                            exit(1)
+
                     return(lons, lats, X,Y,dt,field)
                 else:
                     print(geo["gridType"] + " not implemented yet!")
 
             ec.codes_release(gid)
         f.close()
+
+
+class subDomain():
+
+    def __init__(self,file):
+        self.file=file
+        sdf = nc.Dataset(self.file, "r")
+        proj=''.join(sdf.variables["GRID_TYPE"][:])
+        proj=proj.rstrip()
+        self.interpolated=False
+        self.grid_points=None
+        #print ":"+proj+":"
+        if proj == "CONF PROJ":
+            xx=sdf.variables["XX"][:,:]
+            yy=sdf.variables["YY"][:,:]
+            lat0=sdf.variables["LAT0"][:]
+            lon0=sdf.variables["LON0"][:]
+            rpk=sdf.variables["RPK"][:]
+            beta=sdf.variables["BETA"][:]
+            latori=sdf.variables["LATORI"][:]
+            lonori=sdf.variables["LONORI"][:]
+            imax=int(sdf.variables["IMAX"][:])
+            jmax=int(sdf.variables["JMAX"][:])
+
+            # Set longitudes and latitudes based on this information
+            self.X=np.empty([imax])
+            self.Y=np.empty([jmax])
+            for i in range(0,imax):
+                self.X[i]=xx[0][i]
+            for j in range(0,jmax):
+                self.Y[j]=yy[j][0]
+
+            self.nx=imax
+            self.ny=jmax
+             
+            self.proj=ccrs.LambertConformal(central_longitude=lonori, central_latitude=latori,standard_parallels=[lat0])
+            g0 = ccrs.Geodetic()
+            self.lons=np.empty([self.nx,self.ny])
+            self.lats=np.empty([self.nx,self.ny])
+            for i in range(0,imax):
+                for j in range(0,jmax):
+                    lon, lat = g0.transform_point(self.X[i],self.Y[j], self.proj)
+                    self.lons[i,j]=lon
+                    self.lats[i,j]=lat
+                    #print(i, j, self.X[i], self.Y[j], self.lons[i,j], self.lats[i,j])
+        else:
+            print("Projection "+proj+" not implemented yet")
+            exit(3)
+
+
+    def interpolateField(self, lons, lats, fieldIn):
+
+        dim_x = lons.shape[0]
+        dim_y = lats.shape[1]
+
+        if not self.interpolated:
+            self.interpolated=True
+            lons_vec = np.reshape(lons, dim_x * dim_y)
+            lats_vec = np.reshape(lats, dim_x * dim_y)
+
+            #values_vec = np.reshape(fieldIn, dim_x * dim_y)
+            values_vec = np.arange(dim_x * dim_y)
+
+            print("Interpolating..." + str(dim_x * dim_y) + " points")
+            points = (lons_vec, lats_vec)
+            interpolator = NearestNDInterpolator(points, values_vec)
+
+            self.grid_points = np.empty([self.nx, self.ny])
+            for i in range(0, self.nx):
+                for j in range(0, self.ny):
+                    ii=int(interpolator(self.lons[i][j], self.lats[i][j]))
+                    #print("",i,j,self.X[i],self.Y[j],self.lons[i,j],self.lats[i,j],ii)
+
+                    max_distance=4000.
+                    dist = self.distance(self.lons[i][j],self.lats[i][j], lons_vec[ii], lats_vec[ii])
+                    if dist.max() > max_distance:
+                        print("Point is too far away from nearest point: " + str(dist.max()) + " Max distance=" + str(max_distance))
+                        exit(3)
+                    self.grid_points[i][j]=ii
+
+        # Setting values
+        print("Setting interpolated values")
+        field=np.empty([self.nx, self.ny])
+        fieldIn = np.reshape(fieldIn,(dim_x * dim_y))
+        for i in range(0, self.nx):
+            for j in range(0, self.ny):
+                ii=int(self.grid_points[i][j])
+                #print(i,j,ii)
+                field[i][j]=fieldIn[ii]
+
+        return self.lons, self.lats, self.X, self.Y, field
+
+    def distance(self,lon1, lat1, lon2, lat2):
+        """
+        Computes the great circle distance between two points using the
+        haversine formula. Values can be vectors.
+        """
+        # Convert from degrees to radians
+        pi = 3.14159265
+        lon1 = lon1 * 2 * pi / 360
+        lat1 = lat1 * 2 * pi / 360
+        lon2 = lon2 * 2 * pi / 360
+        lat2 = lat2 * 2 * pi / 360
+        dlon = lon2 - lon1
+        dlat = lat2 - lat1
+        a = np.sin(dlat / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2) ** 2
+        c = 2 * np.arcsin(np.sqrt(a))
+        distance = 6.367e6 * c
+        return distance
 
 def create_template(vars,nx,ny,fname="raw.nc"):
 
@@ -298,6 +420,7 @@ parser.add_argument('-laf', type=str, default=None, help="Land area fraction gri
 parser.add_argument('--sd_converter', type=str, default="none", help="",nargs="?",choices=["sweclim","swe2sd"])
 parser.add_argument('--laf_converter',type=str, default="sea2land", help="",nargs="?",choices=["none","sea2land"])
 parser.add_argument('--altitude_converter', type=str, default="phi2m", help="",nargs="?",choices=["none","phi2m"])
+parser.add_argument('--sdf', type=str, default=None, help="NetCDF offline file defining the sub-domain to interpolate to",nargs="?")
 parser.add_argument('--config','-c', type=str, help="YAML config file", default="grib_codes.yaml", nargs="?")
 args = parser.parse_args(sys.argv[1:])
 
@@ -309,6 +432,15 @@ vars=["air_temperature_2m","relative_humidity_2m","surface_snow_thickness","alti
 #vars=["air_temperature_2m"]
 if args.laf is not None: vars.append("land_area_fraction")
 
+if args.sdf != None:
+    if CAN_INTERPOLATE:
+        subdomain = subDomain(args.sdf)
+    else:
+        print("You can not interpolate!")
+        exit(1)
+else:
+    subdomain = None
+
 first=True
 for var in vars:
     ua_name = args.ua_gribfile
@@ -319,16 +451,17 @@ for var in vars:
     if var == "land_area_fraction": convertName = args.laf_converter
 
     if var == "land_area_fraction":
-      lons,lats,X,Y,dt,field=converter(convertName,var,grib_codes,ua_name,sfx_name,args.laf).read_field(readTime=False)
+        lons,lats,X,Y,dt,field=converter(convertName,var,grib_codes,ua_name,sfx_name,args.laf).read_field(subdomain,readTime=False)
     else:
-      lons,lats,X,Y,dt,field=converter(convertName,var,grib_codes,ua_name,sfx_name,args.laf).read_field()
+        lons,lats,X,Y,dt,field=converter(convertName,var,grib_codes,ua_name,sfx_name,args.laf).read_field(subdomain)
 
     # Create file
     if first: fg=create_template(vars,X.shape[0],Y.shape[0],args.output)
     if var == "altitude":
         field[field<0]=0
 
-    fg.variables[var][:]=field
+    #print(var,field.shape)
+    fg.variables[var][:]=np.transpose(field)
     if first:
         epoch=calendar.timegm(dt.timetuple())
         fg.variables["time"][:]=epoch

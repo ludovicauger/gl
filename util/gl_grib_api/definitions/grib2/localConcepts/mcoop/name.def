@@ -2070,7 +2070,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 23 ;
-         typeOfStatisticalProcessing = 4 ;
+         typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2171,7 +2171,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 24 ;
-         typeOfStatisticalProcessing = 4 ;
+         typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;

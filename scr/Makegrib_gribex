@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Convert FA/lfi files to GRIB
+# Convert FA files to GRIB
 #
 
 . header.sh
@@ -407,7 +407,7 @@ if [ $GTYPE = "ana" ] ; then
 	      gl_with_msg $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib namelist_makegrib${MG}_an || exit
           fi
           if [ "$ANASURF" != "CANARI" ]; then
-            gl_with_msg $ARCHIVE/PREP.$SURFEX_OUTPUT_FORMAT $ARCHIVE/sa${DTG}+${FG}grib_sfx namelist_makegrib${MG}_sfx || exit
+            gl_with_msg $ARCHIVE/PREP.fa $ARCHIVE/sa${DTG}+${FG}grib_sfx namelist_makegrib${MG}_sfx || exit
           fi
         fi
       fi
@@ -460,11 +460,7 @@ elif [ $GTYPE = "fp" ] ; then
 
 # Historic SURFEX files
 elif [ $GTYPE = "sfx" ] ; then
-  if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-    S=AROMOUT_.$FFFF.lfi
-  else
-    S=ICMSH${CNMEXP}+$FFFF.$GTYPE
-  fi
+  S=ICMSH${CNMEXP}+$FFFF.$GTYPE
   GSFX=fc${DTG}+${FG}grib_$GTYPE      # Surfex GRIB file
   N=namelist_makegrib${MG}_$GTYPE
   TOC_FILE=$WRK/Makegrib_${FFFF}_${GTYPE}
@@ -476,12 +472,7 @@ elif [ $GTYPE = "sfx" ] ; then
   fi
 
 elif [ $GTYPE = "sfxs" ] ; then
-  if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-    echo "Cannot handle this case"
-    exit 1
-  else
-    S=ICMSHSELE+$FFFF.sfx
-  fi
+  S=ICMSHSELE+$FFFF.sfx
   GSFX=fc${DTG}+${FG}grib_sfxs  # Surfex model state GRIB file
   N=namelist_makegrib${MG}_$GTYPE
   TOC_FILE=$WRK/Makegrib_${FFFF}_${GTYPE}

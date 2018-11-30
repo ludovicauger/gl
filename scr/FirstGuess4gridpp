@@ -87,10 +87,8 @@ export ECCODES_DEFINITION_PATH="$ORIGINAL_ECCODES_TABLES:$LOCAL_TABLES"
 
 # Find first guess
 Look4FG md
-#fg_ua=/nobackup/forsk/sm_tryas/harmonie/SODA_40h1_2/archive/2018/05/04/03/mbr000/fc2018050403+003grib
 fg_ua=$FG
 Look4FG sfx
-#fg_sfx=/nobackup/forsk/sm_tryas/harmonie/SODA_40h1_2/archive/2018/05/04/03/mbr000/fc2018050403+003grib_full_sfx
 fg_sfx=$FG
 
 climfile=$CLIMDIR/Const.Clim.sfx.grib
@@ -104,7 +102,13 @@ if [ ! -f $fg_ua -o ! -f $fg_sfx -o ! -f $climfile -o ! -f $HM_LIB/nam/grib_code
   exit 1
 fi
 
-FirstGuess4gridpp.py $fg_ua -c $HM_LIB/nam/grib_codes.yaml -o $raw -sfx $fg_sfx --sd_converter sweclim -laf $CLIMDIR/Const.Clim.sfx.grib || exit 1
+subdomain=
+if [ $# -eq 1 ]; then
+  [ ! -f $1 ] && echo "$1 is missing!" && exit 1
+  subdomain="--sdf $1"
+fi
+  
+FirstGuess4gridpp.py $fg_ua -c $HM_LIB/nam/grib_codes.yaml -o $raw -sfx $fg_sfx --sd_converter sweclim -laf $CLIMDIR/Const.Clim.sfx.grib $subdomain  || exit 1
 
 #------------------------------- 
 # Tidy up and terminate 

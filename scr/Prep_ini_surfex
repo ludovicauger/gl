@@ -5,7 +5,7 @@
 # - ECMWF GRIB file
 # - HIRLAM GRIB file
 # - AROME/ALADIN/ALARO/ARPEGE input FA file
-# - SURFEX state FA/LFI file
+# - SURFEX state file
 #
 
 . header.sh
@@ -25,6 +25,15 @@ ln -sf $CLIMDIR/*.bin .
 # File for FLake cold start initial condition
 ln -sf $HM_CLDATA/PGD/LAKE_LTA_NEW.nc .
 
+# Define file format
+if [ "$CSURF_FILETYPE" == "" ]; then
+  export CSURF_FILETYPE="FA"
+  fmt="fa"
+else
+  fmt=$CSURF_FILETYPE
+  fmt=`echo "$fmt" | awk '{print tolower($0)}'`
+fi
+
 if [ "$SURFEX_PREP" == yes ]; then
 
   if [ "$HOST_MODEL" = ifs ] || [ "$HOST_MODEL" = hir ]; then
@@ -34,39 +43,27 @@ if [ "$SURFEX_PREP" == yes ]; then
     CFILETYPE="GRIB"
   elif [ "$HOST_SURFEX" == yes ]; then
 
-    fmt="fa"
-    FMT="FA"
-    if [ "$SURFEX_INPUT_FORMAT" == "lfi" -o "$NATIVE_INPUT_LFI" == "yes" ]; then
-      fmt="lfi"
-      FMT="LFI"
-    fi
-
-    if [ "$SURFEX_INPUT_FORMAT" == "fa" ]; then
-      if [ "$NATIVE_INPUT_LFI" == "yes" ]; then
-
-        cp "$INFILE" INFILE.fa
-        INFILE=INFILE_converted.lfi
-        conv sfxfa2lfi INFILE.fa $INFILE || exit 1
-      fi
+    if [ "$SURFEX_INPUT_FORMAT" == "" ]; then
+      ifmt="fa"
+      IFMT="FA"
+    else
+      ifmt=`echo "$SURFEX_INPUT_FORMAT" | awk '{print tolower($0)}'`
+      IFMT=`echo "$SURFEX_INPUT_FORMAT" | awk '{print toupper($0)}'`
     fi
 
     # Host model is a model having surfex output
-    ln -sf $INFILE INFILE.$fmt
-    CFILETYPE="$FMT"
+    ln -sf $INFILE INFILE.$ifmt
+    CFILETYPE="$IFMT"
 
     # Link the host PGD file
-    ln -sf "$BDCLIM"/Const.Clim.sfx PGD_host.$fmt
+    ln -sf $BDCLIM/PGD.$ifmt PGD_host.$ifmt
 
   else
   
     # Handle all others as models having FA files as output
     ln -sf $INFILE INFILE.fa
-    CFILETYPE="FA" 
+    CFILETYPE="FA"
   fi
-
-  fmt="fa"
-  [ "$SURFEX_OUTPUT_FORMAT" == "lfi" -o "$NATIVE_LFI" == "yes" ] && fmt="lfi"
-  ln -sf $CLIMDIR/PGD.$fmt .
 
   # Get SURFEX namelist
   NAMELIST=$WRK/$WDIR/namelist_sfx_prep
@@ -79,17 +76,19 @@ if [ "$SURFEX_PREP" == yes ]; then
   XTIME=$(( 10#$XTIME * 3600 ))
 
   # Substitute namelist
-  sed -e "s/CFILETYPE=CFILETYPE/CFILETYPE=\"${CFILETYPE}\"/g" \
-      -e "s/NMONTH=NMONTH/NMONTH=${NMONTH}/g" \
+  sed -e "s/NMONTH=NMONTH/NMONTH=${NMONTH}/g" \
       -e "s/NYEAR=NYEAR/NYEAR=${NYEAR}/g" \
       -e "s/NDAY=NDAY/NDAY=${NDAY}/g" \
       -e "s/XTIME=XTIME/XTIME=${XTIME}/g" \
-      -e "/CTYPE_SIC=/ c\ CTYPE_SIC=\"${CFILETYPE}\""\
+      -e "s/CFILETYPE=CFILETYPE/CFILETYPE=\"${CFILETYPE}\"/g" \
       "$NAMELIST" > OPTIONS.nam 
 
+  # Link PGD file
+  ln -sf $CLIMDIR/PGD.$fmt PGD.$fmt
+
   # Run PREP
-#  export DR_HOOK_NOT_MPI=1
-  $MPPGL "$BINDIR"/PREP || exit
+  # export DR_HOOK_NOT_MPI=1
+  $MPPGL $BINDIR/PREP || exit
 
   [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
 
@@ -100,7 +99,7 @@ else
   #
   # Prepare initial surfex file by the following method:
   #
-  # GRIB ------> ALADIN/FA ------> SURFEX/LFI
+  # GRIB ------> ALADIN/FA ------> SURFEX
   #        gl              fullpos
   #
   #
@@ -183,7 +182,6 @@ else
   # Output geometry
   #
   ln -sf  "$CLIMDIR"/m"$CM" const.clim.000
-  ln -sf  "$CLIMDIR"/PGD.lfi PGDFILE.lfi
 
   # SURFEX namelist
   Get_namelist sfx_prep "$WRK"/"$WDIR"/PRE_REAL1.nam
@@ -244,36 +242,17 @@ else
 
 fi
 
+mv SURFXINI.$fmt  $ARCHIVE/SURFXINI.$fmt
+ln -sf $ARCHIVE/SURFXINI.$fmt $OUTFILE
 
-if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-  mv SURFXINI.lfi "$ARCHIVE"/SURFXINI.lfi
-  ln -sf "$ARCHIVE"/SURFXINI.lfi "$OUTFILE"
-
-  # Set the initial file for EKF to the initial SURFEX file
-  ln -sf "$ARCHIVE"/AROMOUT_.0000.lfi "$ARCHIVE"/PREP_init.lfi
-
-else
-    
-  if [ "$NATIVE_LFI" == "yes" ]; then
-    # Convert lfi file to FA-file
-    [ -f "$ARCHIVE"/SURFXINI.fa ] && rm "$ARCHIVE"/SURFXINI.fa
-    MM_MAIN=$(mandtg -month "$DTG")
-    ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
-    conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN" || exit 1
-    mv SURFXINI.lfi "$ARCHIVE"/SURFXINI.lfi
-  fi
-  mv SURFXINI.fa  "$ARCHIVE"/SURFXINI.fa
-  ln -sf "$ARCHIVE"/SURFXINI.fa "$OUTFILE"
-
-  # Set the initial file for EKF to the initial SURFEX file
-  ln -sf "$ARCHIVE"/ICMSHHARM+0000.sfx "$ARCHIVE"/PREP_init.fa
-fi
+# Set the initial file for EKF to the initial SURFEX file
+ln -sf $ARCHIVE/ICMSHHARM+0000.sfx $ARCHIVE/PREP_init.$fmt
 
 #
 # normal exit
 #
 
 cd ..
-rm -fr "$WDIR"
+rm -fr $WDIR
 trap - 0
 exit

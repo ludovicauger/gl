@@ -28,11 +28,7 @@ NMSMAX=$(( ($NLON - 2) / 2 ))
 LLL=$( perl -e "printf('%%3.3i', $FCINT - 1 )" )
 
 INFILE=$WRK/first_guess_sfx
-if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
- OUTFILE=AROMOUT_${res}x.${LLL}.lfi
-else
- OUTFILE=ELSCF${CNMEXP}_${res}x+0${LLL}.sfx
-fi
+OUTFILE=ELSCF${CNMEXP}_${res}x+0${LLL}.sfx
 
 4DVprolog_surfex $INFILE $OUTFILE || exit
 

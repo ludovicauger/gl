@@ -54,7 +54,7 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 8"' ;
                 'Bator_atms','Bator_iasi','Bator_paob',
                 'Bator_scatt','Bator_radar','Bator_gpsro',
                 'Interpol_ec_sst',
-                'Prepare_pgd_fa','Prepare_pgd_lfi','OI_main');
+                'Prepare_pgd','OI_main');
 
 # Parallell jobs
 @par_list    = ('Dfi','Forecast','Addsurf','Postpp','Minim',

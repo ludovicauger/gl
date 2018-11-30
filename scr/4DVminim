@@ -173,15 +173,9 @@ fi
 if [ "$SURFACE" == surfex ] ; then
 
   # Surfex output format
-  if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
-    LFMWRIT=.TRUE.
-    LFMREAD=.TRUE.
-    LFAPGD=.FALSE.
-  else
-    LFMWRIT=.FALSE.
-    LFMREAD=.FALSE.
-    LFAPGD=.TRUE.
-  fi
+  LFMWRIT=.FALSE.
+  LFMREAD=.FALSE.
+  LFAPGD=.TRUE.
 fi
 
 LBGPERT=.FALSE.
@@ -320,14 +314,8 @@ if [ "$SURFACE" = surfex ] ; then
 
 
   # Copy the surfex file
-  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-    LLL3=$( perl -e "printf('%3.3i', $LLL)" )
-    ln -sf $WRK/AROMOUT_${res}x.${LLL3}.lfi TEST.lfi
-    ln -sf ${CLIMDIR}_2x/PGD.lfi   .
-  else
-    ln -sf ${CLIMDIR}_2x/Const.Clim.sfx  Const.Clim.sfx
-    ln -sf $WRK/ELSCF${CNMEXP}_${res}x+${LLL}.sfx ICMSHMINIINIT.sfx
-  fi
+  ln -sf ${CLIMDIR}_2x/Const.Clim.sfx  Const.Clim.sfx
+  ln -sf $WRK/ELSCF${CNMEXP}_${res}x+${LLL}.sfx ICMSHMINIINIT.sfx
 
   ln -sf $CLIMDIR/*.bin .
 

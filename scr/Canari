@@ -206,16 +206,10 @@ else
 fi
 
 # Surfex output format if surfex is used
-if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-  LFMREAD=.TRUE.
-  LFMWRIT=.TRUE.
-  LFAPGD=.FALSE.
-else
-  # Only relevant for inline
-  LFMREAD=.FALSE.
-  LFMWRIT=.FALSE.
-  LFAPGD=.TRUE.
-fi
+# Only relevant for inline
+LFMREAD=.FALSE.
+LFMWRIT=.FALSE.
+LFAPGD=.TRUE.
 
 is_coldstart=$( cat $WRK/is_coldstart )
 if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
@@ -278,26 +272,18 @@ if [ "$ANASURF" != "CANARI" ]; then
 
   # Copy first guess for surfex to PREP.
   # SURFEX need full file because it corrects with increments
-  if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-    cp $WRK/first_guess_sfx PREP.lfi
-    if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
-      cp $ARCHIVE/PREP_EKF_PERT?.lfi .
-    fi
-  else
-    cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
-    if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
-      cp $ARCHIVE/PREP_EKF_PERT0.fa ICMSHANALPRT0.sfx
-      cp $ARCHIVE/PREP_EKF_PERT1.fa ICMSHANALPRT1.sfx
-      cp $ARCHIVE/PREP_EKF_PERT2.fa ICMSHANALPRT2.sfx
-      cp $ARCHIVE/PREP_EKF_PERT3.fa ICMSHANALPRT3.sfx
-      cp $ARCHIVE/PREP_EKF_PERT4.fa ICMSHANALPRT4.sfx
-    fi
+  cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
+  if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
+    cp $ARCHIVE/PREP_EKF_PERT0.fa ICMSHANALPRT0.sfx
+    cp $ARCHIVE/PREP_EKF_PERT1.fa ICMSHANALPRT1.sfx
+    cp $ARCHIVE/PREP_EKF_PERT2.fa ICMSHANALPRT2.sfx
+    cp $ARCHIVE/PREP_EKF_PERT3.fa ICMSHANALPRT3.sfx
+    cp $ARCHIVE/PREP_EKF_PERT4.fa ICMSHANALPRT4.sfx
   fi
 
   # Climate file
   MM=$( mandtg -month $DTG )
   ln -s $CLIMDIR/m$MM Const.Clim
-  ln -s $CLIMDIR/PGD.lfi PGD.lfi
   ln -s $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
 
   # Get namelist
@@ -419,17 +405,10 @@ if [ "$ANASURF" != "CANARI" ]; then
     [ -f HO_TG1_v3 ] && mv HO_TG1_v3  $WRK/HO_TG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
     mv BGROUNDout_ASSIM.* $ARCHIVE
   fi
-  if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
-    mv ICMSHANAL+0000.sfx $ARCHIVE/ICMSHANAL+0000.sfx
-    ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
-    ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
-    ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
-  else
-    mv AROMOUT_.0000.lfi $ARCHIVE/PREP.lfi # store LFI file
-    # Update the pointer to the first guess / fc start
-    ln -sf $ARCHIVE/PREP.lfi $WRK/first_guess_sfx
-    ln -sf $ARCHIVE/PREP.lfi $WRK/fc_start_sfx
-  fi
+  mv ICMSHANAL+0000.sfx $ARCHIVE/ICMSHANAL+0000.sfx
+  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
+  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
+  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
  
 fi
 

@@ -441,7 +441,7 @@
        CASE('GRIB','GRIB1')
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
        CASE('GRIB2')
-        key%tri = 8
+        key%pdtn = 8
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       END SELECT 
       IF ( key%pos == -1 ) THEN
@@ -569,12 +569,12 @@
        key%faname='CLSMINI.TEMPERAT'
        fpoint => tmin(:,:,0)
        key%tri = 2
-       IF ( TRIM(input_format) == 'GRIB2' ) key%tri = 8
+       IF ( TRIM(input_format) == 'GRIB2' ) key%pdtn = 8
       CASE(4)
        key%faname='CLSMAXI.TEMPERAT'
        fpoint => tmax(:,:,0)
        key%tri = 2
-       IF ( TRIM(input_format) == 'GRIB2' ) key%tri = 8
+       IF ( TRIM(input_format) == 'GRIB2' ) key%pdtn = 8
       CASE(5)
        key%faname='SURFNEBUL.BASSE'
        fpoint => lc
@@ -602,7 +602,7 @@
 
         key%faname = 'CLSU.RAF.MOD.XFU'
         key%tri = 2
-        IF ( TRIM(input_format) == 'GRIB2' .AND. key%tri > 0 ) key%tri = 8
+        IF ( TRIM(input_format) == 'GRIB2' .AND. key%tri > 0 ) key%pdtn = 8
         CALL fill_grib_info(gid,key)
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
         IF ( key%pos == -1 ) THEN

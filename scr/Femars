@@ -72,7 +72,7 @@ sed -e "s/NBPROC/$NPROC/g" \
     -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CCEXP\"/g" \
     -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL1\"/g" \
-    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+    -e "s/UTSTEP=UTSTEP/UTSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
     -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
     -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \

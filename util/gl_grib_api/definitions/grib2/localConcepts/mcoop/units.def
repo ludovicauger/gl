@@ -471,7 +471,7 @@
          subCentre = 255 ;
         }
 #LW net clear sky rad
-'W m**-2' = {
+'J m**-2' = {
          discipline = 0 ;
          parameterCategory = 5 ;
          parameterNumber = 6 ;
@@ -481,7 +481,7 @@
          subCentre = 255 ;
         }
 #SW net clear sky rad
-'W m**-2' = {
+'J m**-2' = {
          discipline = 0 ;
          parameterCategory = 4 ;
          parameterNumber = 11 ;
@@ -645,6 +645,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 22 ;
+         typeOfStatisticalProcessing = 4 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2069,7 +2070,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 23 ;
-         typeOfStatisticalProcessing = 4 ;
+         typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2170,7 +2171,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 24 ;
-         typeOfStatisticalProcessing = 4 ;
+         typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;

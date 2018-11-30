@@ -35,7 +35,7 @@ foreach $var ( qw/ HM_LIB
                    TESTBED_LIST
                    HWRITUPTIMES SWRITUPTIMES VERITIMES
                    SURFEX_SEA_ICE
-                   SURFEX_OUTPUT_FORMAT SURFEX_LSELECT
+                   SURFEX_LSELECT
                    SFXSELTIMES
                    HH_LIST LL_LIST
                    GMTED2010_DATA_PATH
@@ -181,11 +181,6 @@ if ( $HOST_SURFEX eq "yes"  && ( $HOST_MODEL eq "ifs"  ||  $HOST_MODEL eq "hir" 
 # Some host models must have SURFEX as surface
 if ( $HOST_SURFEX ne "yes"  && $HOST_MODEL eq "aro" ) {
   $error .= " HOST_MODEL=$HOST_MODEL does not have meaning without having SURFEX as surface model!\n";
-};
-
-# SURFEX_LSELECT=yes has not been tested with SURFEX_OUTPUT_FORMAT=lfi
-if ( $SURFACE eq "surfex" && $SURFEX_LSELECT eq "yes"  && $SURFEX_OUTPUT_FORMAT eq "lfi" ) {
-  $error .= " SURFEX_LSELECT=yes has not been tested with SURFEX_OUTPUT_FORMAT=lfi!\n";
 };
 
 # SURFEX_SEA_ICE=sice has only been tested with HOST_MODEL=ifs

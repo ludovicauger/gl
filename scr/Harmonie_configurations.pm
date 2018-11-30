@@ -68,7 +68,6 @@ sub Harmonie_configurations{
       'ANASURF'     => 'CANARI_OI_MAIN',
       'ANASURF_MODE' => 'after',
       'HOST_MODEL'  => 'ifs',
-      'SURFEX_INPUT_FORMAT'  => 'fa',
       'BDINT'       => '1',
       'HH_LIST'      => '0-21:3',
       'HWRITUPTIMES' => '"00-21:1,24-60:6"',

@@ -28,9 +28,11 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
  REAL(KIND=jprb),    INTENT(OUT  ) :: fld(nlon*nlat)    ! Output field
 
  ! Local
- INTEGER(KIND=jpim) :: i,j,iret,idx,igrib,ibitmap,pid
+ INTEGER(KIND=jpim) :: i,j,iret,idx,igrib,ibitmap,pid, &
+                       tri,pdtn,endstep
 
  REAL(KIND=jprb)    :: tmp(nlon*nlat),gmisval
+ LOGICAL :: found 
 
  !-------------------------------------
 
@@ -50,44 +52,47 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
     CALL select_grib_field(gid,inkey%pos)
     CALL grib_new_from_index(idx,igrib,iret)
 
-    IF ( inkey%shortname == 'unknown' ) THEN
-     !
-     ! For GRIB1 data ( like HIRLAM ) without shortname 
-     ! we have to search for the the right pid since we 
-     ! do not include it in the index.
-     !
-
-     PID_LOOP : DO WHILE (iret /= grib_end_of_index ) 
-
+    i = 0
+    found = .FALSE.
+    LOOP : DO WHILE (iret /= grib_end_of_index ) 
 
       IF ( glist(gid)%key(inkey%pos)%gv == 1 ) THEN
-         CALL grib_get(igrib,'indicatorOfParameter',pid)
-         IF ( pid == inkey%pid ) EXIT
+         CALL grib_get(igrib,'timeRangeIndicator',tri)
+         found =  ( tri == inkey%tri .OR. inkey%tri == -1 ) 
+      ELSE
+         CALL grib_get(igrib,'productDefinitionTemplateNumber',pdtn)
+         found = ( pdtn == inkey%pdtn .OR. inkey%pdtn == -1  )
+      ENDIF
+
+      IF ( found ) THEN
+       CALL grib_get(igrib,'endStep',endstep)
+       IF ( endstep == inkey%endstep .OR. inkey%endstep == -1 ) i = i + 1
+      ENDIF
+
+      IF ( i == 1 ) THEN
+       CALL grib_get(igrib,'values',fld)
+       CALL grib_get(igrib,'bitmapPresent',ibitmap)
+
+       ! Check for a bitmap
+       IF ( ibitmap == 1 ) THEN
+          CALL grib_get(igrib,'missingValue',gmisval)
+          WHERE( ABS(fld-gmisval)<eps ) fld = rmisval
+       ENDIF
+      ELSEIF( i > 1 ) THEN
+       WRITE(6,*)'Second identical field found'
+       CALL abort
       ENDIF
 
       CALL grib_release(igrib)
       CALL grib_new_from_index(idx,igrib,iret)
       
-     ENDDO PID_LOOP
+    ENDDO LOOP
 
-    ENDIF
-
-    IF ( iret == grib_end_of_index ) THEN
+    IF ( iret == grib_end_of_index .AND. i == 0 ) THEN
        CALL print_grib_api_key('No such field found in file',inkey)
        CALL abort
     ENDIF
 
-    CALL grib_get(igrib,'values',fld)
-    CALL grib_get(igrib,'bitmapPresent',ibitmap)
-
-    ! Check for a bitmap
-    IF ( ibitmap == 1 ) THEN
-       CALL grib_get(igrib,'missingValue',gmisval)
-       WHERE( ABS(fld-gmisval)<eps ) fld = rmisval
-    ENDIF
-
-    CALL grib_release(igrib)
-     
     !
     ! Swap the field if necessary to match the internal convention where
     ! (   1,   1) is SW corner

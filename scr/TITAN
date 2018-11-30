@@ -24,10 +24,11 @@ trap "Trapbody $WDIR" 0
 
 
 set -x
-if [ "$#" -ne 1 ]; then
-  echo "Usage: $0 var"
+if [ "$#" -ne 1 -a "$#" -ne 3 ]; then
+  echo "Usage: $0 var [forc]"
 else
   var=$1
+  [ $# -eq 3 ] && SYNOP_OBS=$2 && NETATMO_OBS=$3  
 fi
 
 
@@ -39,12 +40,16 @@ netatmo=""
 bufr=""
 case $var in
   "t2m")
+    [ "$SYNOP_OBS" -eq 1 ] && SYNOP_OBS_T2M=1
+    [ "$NETATMO_OBS" -eq 1 ] && NETATMO_OBS_T2M=1
     [ "$SYNOP_OBS_T2M" -eq 1 ] && bufr="bufr"
     [ "$NETATMO_OBS_T2M" -eq 1 ] && netatmo="netatmo"
     titargs="-v --variable T --spatconv  --thr.sct 16 --vmin 223.16 --vmax 333.16 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
     obtypes="$netatmo $bufr"
   ;;
   "rh2m")
+    [ "$SYNOP_OBS" -eq 1 ] && SYNOP_OBS_RH2M=1
+    [ "$NETATMO_OBS" -eq 1 ] && NETATMO_OBS_RH2M=1
     [ "$SYNOP_OBS_RH2M" -eq 1 ] && bufr="bufr"
     [ "$NETATMO_OBS_RH2M" -eq 1 ] && netatmo="netatmo"
     titargs="-v --variable RH  --spatconv  --thr.sct 16 --value.dig.out 2 --vmin 0.000001 --vmax 1 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
@@ -83,7 +88,7 @@ other_input_files=
 # Loop obtypes/providers
 for obtype in $obtypes; do
   inputfile=$WRK/${var}_${obtype}.txt
-  if [ -f $inputfile ]; then
+  if [ -s $inputfile ]; then
     [ "$first_input_file" == "" ] && first_input_file=$inputfile
     [ "$first_input_file" != $inputfile ] && other_input_files="$other_input_files $inputfile"
     case $obtype in
@@ -143,10 +148,14 @@ if [ ! -f $TITANPATH/titan.R ]; then
   exit 1
 fi
 [ "$other_input_files" != "" ] && other_input_files="--input.files $other_input_files"
-Rscript $TITANPATH/titan.R $first_input_file $WRK/obs_${var}.txt  $other_input_files $titargs $isolDistance $isolNumber $prid $isolTest $offset $corrFactor $fgTest || exit 1
 
-# Create parameter file with only valid observations
-time create_gridpp_parameters $WRK/obs_${var}.txt -o $ARCHIVE/obs_${var}.nc -k 0 $add $multiply || exit 1
+# For now skip TITAN if no observations were found. Should probably abort on this...
+if [ "$first_input_file" != "" ]; then
+  Rscript $TITANPATH/titan.R $first_input_file $WRK/obs_${var}.txt  $other_input_files $titargs $isolDistance $isolNumber $prid $isolTest $offset $corrFactor $fgTest || exit 1
+
+  # Create parameter file with only valid observations
+  time create_gridpp_parameters $WRK/obs_${var}.txt -o $ARCHIVE/obs_${var}.nc -k 0 $add $multiply || exit 1
+fi
 
 #------------------------------- 
 # Tidy up and terminate 

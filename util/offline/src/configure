@@ -451,7 +451,7 @@ fi
 "${LOCAL}/bin/eval_dollar"  profile_surfex.ihm > profile_surfex
 chmod +x profile_surfex
 XYZ=${ARCH}${MNH_INT}-${VERSION_XYZ}${VER_USER:+-${VER_USER}}${VER_MPI:+-${VER_MPI}}${VER_OMP:+-${VER_OMP}}-${OPTLEVEL}-X${VER_XIOS}
-cp profile_surfex "profile_surfex-${XYZ}"
+mv profile_surfex "profile_surfex-${XYZ}"
 #
 #  Do some post-install stuff
 #

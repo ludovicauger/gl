@@ -207,8 +207,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                           'Prep_ini_surfex','4DVprolog_surfex',
                           'Climate','ClimateLowres',
                           'Fldextr','Interpol_ec_sst','Blend',
-                          'Prepare_pgd_fa','Prepare_pgd_lfi',
-                          'Prepare_pgd_fa_Lowres','Prepare_pgd_lfi_Lowres',
+                          'Prepare_pgd', 'Prepare_pgd_Lowres',
                           'FetchOBS',
                           'Interpol_ec_sst','Blend',
                           'Makegrib_an',
@@ -400,14 +399,13 @@ $job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'}   = 'export LISTENER_MAXPIDS=2';
 
 
 # PGD
-for $task ( 'Prepare_pgd_lfi','Prepare_pgd_fa', 
-            'Prepare_pgd_lfi_Lowres','Prepare_pgd_fa_Lowres',
+for $task ( 'Prepare_pgd','Prepare_pgd_Lowres',
             'Femars'  ) {
   $job_list{$task}{'RESOURCES'} = $submit_type.'-l EC_memory_per_task=16000MB' ;
   $job_list{$task}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=0' ;
 }
 
-for $task ('Prepare_pgd_lfi','Prepare_pgd_lfi_Lowres','Prepare_pgd_fa','Prepare_pgd_fa_Lowres') {
+for $task ('Prepare_pgd','Prepare_pgd_Lowres') {
  $job_list{$task}{'ZZMODULE_LOAD'} = 'module load gdal/1.11.1 ';
 }
 
