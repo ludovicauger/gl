@@ -45,7 +45,6 @@ CFPATH="ICMSH"
 rm -f $WRK/fc_aborted
 rm -f $ARCHIVE/${CFPATH}${CNMEXP}+*
 rm -f $ARCHIVE/PF${CNMEXP}${DOMAIN}+*
-rm -f $ARCHIVE/AROMOUT_.*.lfi
 rm -f $FC_SIGNALS $FP_SIGNALS
 ln -sf $FC_SIGNALS hiwif
 ln -sf $FP_SIGNALS ncf927
@@ -146,7 +145,7 @@ N1SFXHIS=0
 if [ "$SURFACE" == surfex ] ; then
   [[ "$SFXLIST" =~ [0-9]{1,} ]] && N1SFXHIS=1
  
-  if [ "$IO_SERVER" == no -o "$SURFEX_OUTPUT_FORMAT" = lfi ]; then
+  if [ "$IO_SERVER" == no ]; then
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
       ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx .
@@ -175,15 +174,9 @@ if [ "$SURFACE" == surfex ] ; then
   fi
 
   # Surfex output format
-  if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
-    LFMWRIT=.TRUE.
-    LFMREAD=.TRUE.
-    LFAPGD=.FALSE.
-  else
-    LFMWRIT=.FALSE.
-    LFMREAD=.FALSE.
-    LFAPGD=.TRUE.
-  fi
+  LFMWRIT=.FALSE.
+  LFMREAD=.FALSE.
+  LFAPGD=.TRUE.
 fi
 
 # Forecast settings shared between Forecast and 4DV[screen|minim|traj]
@@ -309,20 +302,15 @@ if [ "$SURFACE" = surfex ] ; then
   "$NAMELIST" > EXSEG1.nam
 
   # Copy the surfex file
-  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-    ln -sf $WRK/fc_start_sfx  TEST.lfi
-    ln -sf "$CLIMDIR"/PGD.lfi .
-  else
-    ln -sf "$CLIMDIR"/Const.Clim.sfx Const.Clim.sfx
-    ln -sf "$WRK"/fc_start_sfx ICMSH"${CNMEXP}"INIT.sfx
-  fi
+  ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+  ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
 
   ln -sf $CLIMDIR/*.bin .
 
 fi
 
 # Link RRTM files
-ln -sf "$HM_LIB"/const/rrtm_const/* .
+ln -sf $HM_LIB/const/rrtm_const/* .
 
 #
 #
@@ -331,8 +319,8 @@ ln -sf "$HM_LIB"/const/rrtm_const/* .
 #
 
 echo "fc_start is :"
-ls  -l "$WRK"/fc_start
-ln -sf "$WRK"/fc_start ICMSH"${CNMEXP}"INIT
+ls  -l $WRK/fc_start
+ln -sf $WRK/fc_start ICMSH${CNMEXP}INIT
 
 II=0
 FF=0

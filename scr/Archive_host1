@@ -7,7 +7,7 @@
 # vfld/vobs files are gathered by month
 #
 # The script should be called with one argument 
-# main : Archive the main model (FA/LFI) files
+# main : Archive the main model (FA) files
 # converted : Archive files converted to netcdf/grib
 # postp : Postprocessing output
 #
@@ -51,11 +51,7 @@ if [ $THIS_ARCH == "main" ] ; then
    fi
 
    if [ $SURFACE == "surfex" ] ; then
-     if [ $SURFEX_OUTPUT_FORMAT = fa ] ; then
-       F=ICMSHANAL+0000.sfx
-     else
-       F=PREP.lfi
-     fi
+     F=ICMSHANAL+0000.sfx
      Access_lpfs -to $F $EARK/$F
      F=ICMSHANAL+0000.sfx_before_PertSFC
      [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
@@ -129,13 +125,9 @@ if [ $THIS_ARCH == "main" ] ; then
  else
    # Archive only what's required as a first guess
    FFFF=`perl -e "printf('%4.4i', '${FCINT}')"`
-   if [ $SURFACE = "surfex" -a $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-      FCFILES=`ls -1 ICMSH${CNMEXP}+$FFFF AROMOUT_."$FFFF".lfi`
-   else
-      FCFILES=`ls -1 ICMSH${CNMEXP}+${FFFF}*`
-      SFXFILESF=`ls ICMSHSELE+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHSELE+*.sfx`
-      FCFILES="$FCFILES $SFXFILESF"
-   fi 
+   FCFILES=`ls -1 ICMSH${CNMEXP}+${FFFF}*`
+   SFXFILESF=`ls ICMSHSELE+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHSELE+*.sfx`
+   FCFILES="$FCFILES $SFXFILESF"
  fi
 
  for F in $FCFILES ; do

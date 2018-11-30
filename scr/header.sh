@@ -31,46 +31,6 @@ Trapbody () {
    fi
 }
 
-function conv {
-  if [ "$#" -ne "3" -a "$#" -ne "4" ]; then
-    echo "USAGE: $0 CONV_MODE FA-file LFI-file [FA-file to create from]"
-    exit 1
-  fi
-  CONV_MODE=$1
-  FA=$2
-  LFI=$3
-
-  DR_HOOK_NOT_MPI=${DR_HOOK_NOT_MPI:-1}
-  export DR_HOOK_NOT_MPI=$DR_HOOK_NOT_MPI
-  MPPEXEC_CONV=${MPPEXEC_CONV-$MPPEXEC}
-
-  case $CONV_MODE in
-    "sfxlfi2fa")
-      if [ "$#" -ne "4" ]; then
-        echo "sfxlfi2fa must have a pattern FA-file"
-        exit 1
-      else
-        [ -f $FA ] && rm $FA
-        FA_PARENT=$4
-        # Create empty FA file first
-        $MPPEXEC_CONV $BINDIR/lfitools faempty $FA_PARENT $FA
-      fi
-    ;;
-    "sfxfa2lfi")
-      [ -f $LFI ] && rm $LFI
-    ;;
-    *)
-      echo "$CONV_MODE not implemented!"
-      exit 1
-    ;;
-  esac
-
-  $MPPEXEC_CONV $BINDIR/SFXTOOLS $CONV_MODE --sfx-fa--file $FA --sfx-lfi-file $LFI
-
-  # Diagnostics
-  #$BINDIR/lfitools lfidiff --lfi-file-1 $FA --lfi-file-2 $LFI
-}
-
 function Create_param_bin {
 
  #

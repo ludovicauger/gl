@@ -22,15 +22,9 @@ res=$( echo $ILRES | cut -d, -f$loop )
 # Link Ecoclimap cover files
 ln -sf $BDCLIM/*.bin .
 
-ln -sf ${CLIMDIR}/PGD.lfi .
-ln -sf $BDCLIM/PGD.lfi PGD_host.lfi
-
-if [ "$SURFEX_OUTPUT_FORMAT" == fa ]; then
-  ln -sf "$INFILE" INFILE.fa
-  conv sfxfa2lfi INFILE.fa INFILE.lfi || exit 1
-else
-  ln -sf $INFILE INFILE.lfi
-fi
+ln -sf ${CLIMDIR}/PGD.fa .
+ln -sf $BDCLIM/PGD.fa PGD_host.fa
+ln -sf $INFILE INFILE.fa
 
 # Get SURFEX namelist
 NAMELIST=$WRK/$WDIR/namelist_prolog_prep
@@ -44,7 +38,7 @@ XTIME=$(mandtg -hour "$NDTG")
 XTIME=$(( 10#$XTIME * 3600 ))
 
 # Substitute namelist
-sed -e "s/CFILETYPE=CFILETYPE/CFILETYPE=\"LFI\"/g" \
+sed -e "s/CFILETYPE=CFILETYPE/CFILETYPE=\"FA\"/g" \
     -e "s/NMONTH=NMONTH/NMONTH=${NMONTH}/g" \
     -e "s/NYEAR=NYEAR/NYEAR=${NYEAR}/g" \
     -e "s/NDAY=NDAY/NDAY=${NDAY}/g" \
@@ -58,14 +52,7 @@ $MPPGL "$BINDIR"/PREP || exit
 # Cat logs
 Cat_logs OPTIONS.nam LISTING_PREP.txt
 
-if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-  mv SURFXINI.lfi  $WRK/${OUTFILE}
-else
-  MM_MAIN=$(mandtg -month "$DTG")
-  ln -sf $CLIMDIR/m$MM_MAIN m$MM_MAIN
-  conv sfxlfi2fa SURFXINI.fa SURFXINI.lfi m"$MM_MAIN" || exit 1
-  mv SURFXINI.fa  "$WRK"/${OUTFILE}
-fi
+mv SURFXINI.fa  $WRK/${OUTFILE}
    
 #
 # normal exit

@@ -136,7 +136,7 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 
 # Scalar jobs
 @scalar_list = ('default','Build_rootpack','Listen4Postpp','Fldextr',
-	        'Climate','Prepare_pgd_fa','Prepare_pgd_lfi','Addsurf',
+	        'Climate','Prepare_pgd','Addsurf',
 	        'OI_main','gl_bd','LBCn_all','Makeup_configure','Fldextr_all','PertAna','Pertdia');
 
 # Parallell jobs
@@ -210,8 +210,7 @@ $job_list{'Forecast'}{'WALLTIME'}        = $submit_type.'  -t 3:30:00';
 $job_list{'Climate'}{'WALLTIME'}         = $submit_type.'  -t 2:00:00';
 $job_list{'Makeup'}{'WALLTIME'}          = $submit_type.'  -t 5:00:00';
 $job_list{'Makeup_configure'}{'WALLTIME'}= $submit_type.'  -t 1:30:00';
-$job_list{'Prepare_pgd_fa'}{'WALLTIME'}  = $submit_type.'  -t 2:00:00';
-$job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
+$job_list{'Prepare_pgd'}{'WALLTIME'}     = $submit_type.'  -t 2:00:00';
 $job_list{'Prep_ini_surfex'}{'WALLTIME'} = $submit_type.'  -t 2:00:00';
 $job_list{'Archive_mars'}{'WALLTIME'}    = $submit_type.'  -t 1:00:00';
 $job_list{'Canari'}{'WALLTIME'}          = $submit_type.'  -t 2:00:00';

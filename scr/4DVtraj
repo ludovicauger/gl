@@ -141,17 +141,10 @@ if [ "$SURFACE" == surfex ] ; then
 
   N1SFXHIS=1
  
- # Surfex output format
-  if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
-    LFMWRIT=.TRUE.
-    LFMREAD=.TRUE.
-    LFAPGD=.FALSE.
-  else
-    # Note that we read and write an LFI file
-     LFMWRIT=.TRUE.
-     LFMREAD=.FALSE.
-     LFAPGD=.TRUE.
-  fi
+  # Surfex output format
+  LFMWRIT=.TRUE.
+  LFMREAD=.FALSE.
+  LFAPGD=.TRUE.
 fi
 
 if [ "$FORCE1" = yes ] || [ $loop = 2 -a "$FORCE2" = yes ]; then
@@ -212,16 +205,10 @@ if [ "$SURFACE" = surfex ] ; then
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
   # Copy the surfex file
-  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-    ln -sf $WRK/fc_start_sfx  TEST.lfi
-    ln -sf "$CLIMDIR"/PGD.lfi .
-  else
-    # Note that we convert to lfi first!
-    ln -sf "$CLIMDIR"/Const.Clim.sfx Const.Clim.sfx
-    ln -sf "$WRK"/fc_start_sfx ICMSHTRAJINIT.sfx
-    ls -l ICMSHTRAJINIT.sfx 
-    ls -l "$WRK"/fc_start_sfx
-  fi
+  ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+  ln -sf $WRK/fc_start_sfx ICMSHTRAJINIT.sfx
+  ls -l ICMSHTRAJINIT.sfx 
+  ls -l $WRK/fc_start_sfx
 
   ln -sf $CLIMDIR/*.bin .
 
@@ -247,15 +234,7 @@ fi
 if [ $loop = $NOUTERLOOP ]; then
 # Store data and update fg and fc_start links
 # SURFEX
-if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-  FILE=AROMOUT_.0001.lfi
-else
-  # Note that we write have written an LFI file
-  FILE=ICMSHTRAJ+0001.sfx
-  MM_MAIN=$(mandtg -month "$DTG")
-  ln -s "$CLIMDIR"/m"$MM_MAIN" m"$MM_MAIN"
-  conv sfxlfi2fa $FILE AROMOUT_.0001.lfi m"$MM_MAIN" || exit 1
-fi
+FILE=ICMSHTRAJ+0001.sfx
 mv $FILE $WRK/.
 ln -sf $WRK/$FILE $WRK/first_guess_sfx
 ln -sf $WRK/$FILE $WRK/fc_start_sfx

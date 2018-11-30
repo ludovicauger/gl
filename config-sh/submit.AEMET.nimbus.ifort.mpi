@@ -163,7 +163,7 @@ $obsmon_job{'ZMPPGL'}        = 'export MPPGL="mpirun -n 1' ;
                 'gl_bd','e927_bd',
                 'Fldver','AccuFldver','PlotFldver',
                 'Makegrib_all',
-                'Prepare_pgd_fa','Prepare_pgd_lfi',
+                'Prepare_pgd',
                 'Prepare_ob','Oulan','odb2ascii');
 
 # Parallell jobs
@@ -327,10 +327,8 @@ $job_list{'Fldextr'}{'MEMORY'}           = $submit_type.' --mem=6000';
 # Climate
 $job_list{'Climate'}{'MEMORY'}    = $submit_type.' --mem=60000';
 $job_list{'Climate'}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
-$job_list{'Prepare_pgd_fa'}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
-$job_list{'Prepare_pgd_fa'}{'MEMORY'}    = $submit_type.' --mem=30000';
-$job_list{'Prepare_pgd_lfi'}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
-$job_list{'Prepare_pgd_lfi'}{'MEMORY'}    = $submit_type.' --mem=30000';
+$job_list{'Prepare_pgd'}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
+$job_list{'Prepare_pgd'}{'MEMORY'}    = $submit_type.' --mem=30000';
 
 $job_list{'Prep_ini_surfex'}{'MEMORY'}    = $submit_type.' --mem=30000';
 

@@ -65,10 +65,7 @@ endif
 
             family PGD
                complete [ $ENV{SURFACE} ne 'surfex' ]
-            if ( $ENV{NATIVE_LFI} eq 'yes' || $ENV{SURFEX_OUTPUT_FORMAT} eq 'lfi' )
-                           task Prepare_pgd_lfi
-            endif
-                           task Prepare_pgd_fa
+                           task Prepare_pgd
             endfamily # PGD
 
             task Climate

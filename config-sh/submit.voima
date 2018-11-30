@@ -235,7 +235,7 @@ $par_job{'ZKMP2'}    = 'export KMP_STACKSIZE=128m';
                 'LogProgress','Gather_extract','Verify_harmonie','Cleancycle','Wrapup','Make_gl_grib_api','Boundary_strategy',
                 'plot_bias_stat','plot_usage_maps','plot_stat_maps','plot_bias_timeseries','obs_usage_timeseries','MARS_stage_obs','pre_obsmon','obsmon_link_stat',
                 'MARS_stage_obs','MARS_prefetch_bd','Oulan','Finalize_test_case','Boundary_strategy','Archive_odb','FirstGuess','Blend','Tar_vfld','SaniDisk','Testbed_comp');
-@scalar_list = ('FetchOBS','odb2ascii','Prepare_pgd_lfi','Prepare_pgd_fa','Climate','Pertdia',
+@scalar_list = ('FetchOBS','odb2ascii','Prepare_pgd','Climate','Pertdia',
 		'Makegrib_an','Listen4Makegrib_fp','OI_main','Makeup_configure','default');
 @par_list    = ('Makeup','Dfi','Forecast','Postpp','Screening','Minim','Build_rootpack','4DVscreen','4DVminim','4DVtraj','Canari','Prep_ini_surfex','gl_bd','Listen2file','LBCn_all','Listen4Makegrib','Fldextr_all','PertAna','Bator','obsmon_stat_sfc','obsmon_stat_ecma','obsmon_stat_ccma');
 
@@ -263,10 +263,8 @@ if ( $is_priuser ) {
   $job_list{'Listen4Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=01:25:00';
   $job_list{'Listen4Makegrib'}{'WALLTIME'} = $submit_type.' -l walltime=01:25:00';
   $job_list{'Listen4Makegrib_fp'}{'WALLTIME'} = $submit_type.' -l walltime=01:25:00';
-  $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.' -l walltime=01:15:00';
-  $job_list{'Prepare_pgd_lfi'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
-  $job_list{'Prepare_pgd_fa'}{'WALLTIME'} = $submit_type.' -l walltime=01:15:00';
-  $job_list{'Prepare_pgd_fa'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
+  $job_list{'Prepare_pgd'}{'WALLTIME'} = $submit_type.' -l walltime=01:15:00';
+  $job_list{'Prepare_pgd'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
 ##  $job_list{'Listen'}{'WALLTIME'} = $submit_type.' -l walltime=01:25:00';
 } else {
   $job_list{'Climate'}{'WALLTIME'} = $submit_type.' -l walltime=02:00:00';
@@ -274,10 +272,8 @@ if ( $is_priuser ) {
   $job_list{'Listen4Postpp'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
   $job_list{'Listen4Makegrib'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
   $job_list{'Listen4Makegrib_fp'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
-  $job_list{'Prepare_pgd_lfi'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
-  $job_list{'Prepare_pgd_lfi'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
-  $job_list{'Prepare_pgd_fa'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
-  $job_list{'Prepare_pgd_fa'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
+  $job_list{'Prepare_pgd'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
+  $job_list{'Prepare_pgd'}{'ZMPPGL'} = "export MPPGL='$omplace_gl'";
   $job_list{'Listen'}{'WALLTIME'} = $submit_type.' -l walltime=03:00:00';
 }
 $job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;

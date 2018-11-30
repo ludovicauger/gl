@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Interface to convert FA/lfi files to GRIB
+# Interface to convert FA files to GRIB
 # 
 # Since grib_api doesn't deliver what's promised we
 # have to stick with the old gribex verion. 

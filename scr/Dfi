@@ -49,7 +49,6 @@ export DR_HOOK=1
 rm -f $WRK/fc_aborted
 rm -f $ARCHIVE/${CFPATH}${CNMEXP}+*
 rm -f $ARCHIVE/PF${CNMEXP}${DOMAIN}+*
-rm -f $ARCHIVE/AROMOUT_.*.lfi
 
 NCONF=001	         	# IFS configuration
 LSLAG=".TRUE."          # SL Advection
@@ -95,13 +94,8 @@ if [ $SURFACE = "surfex" ] ; then
   "$NAMELIST" > EXSEG1.nam
 
   # Copy the surfex file
-  if [ "$SURFEX_OUTPUT_FORMAT" = lfi ] ; then
-    cp $WRK/fc_start_sfx TEST.lfi
-    cp $CLIMDIR/PGD.lfi .
-  else
-    ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
-    ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
-  fi
+  ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+  ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
 
   ln -sf $CLIMDIR/*.bin .
 fi
@@ -129,15 +123,9 @@ N1SFXHIS=0
 . forecast_model_settings.sh
 
 # Surfex output format
-if [ $SURFEX_OUTPUT_FORMAT == "lfi" ] ; then
-  LFMWRIT=.TRUE.
-  LFMREAD=.TRUE.
-  LFAPGD=.FALSE.
-else
-  LFMWRIT=.FALSE.
-  LFMREAD=.FALSE.
-  LFAPGD=.TRUE.
-fi
+LFMWRIT=.FALSE.
+LFMREAD=.FALSE.
+LFAPGD=.TRUE.
 
 #  Get namelist name
 NAMELIST=$WRK/$WDIR/namelist_dfi

@@ -13,6 +13,15 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+# Define SURFEX file format
+if [ "$CSURF_FILETYPE" == "" ]; then
+  export CSURF_FILETYPE="FA"
+  fmt="fa"
+else
+  fmt=$CSURF_FILETYPE
+  fmt=`echo "$fmt" | awk '{print tolower($0)}'`
+fi
+
 
 #
 # Define forcing files 
@@ -28,14 +37,13 @@ YY=$( mandtg -year  $DTG )
 MM=$( mandtg -month $DTG )
 DD=$( mandtg -day   $DTG )
 HH=$( mandtg -hour  $DTG )
-HH=$(printf "%.2d" "$HH")
+yy=`echo $YY | cut -c3-4`
 
 FGDTG=$( mandtg $DTG + -$FCINT )
 FGYY=$( mandtg -year  $FGDTG )
 FGMM=$( mandtg -month $FGDTG )
 FGDD=$( mandtg -day   $FGDTG )
 FGHH=$( mandtg -hour  $FGDTG )
-FGHH=$(printf "%.2d" "$FGHH")
 
 log="LISTING_SODA.txt"
 
@@ -43,7 +51,7 @@ log="LISTING_SODA.txt"
 ln -sf $CLIMDIR/*.bin .
 
 # Find the number of control variables
-INCVARS=`echo $INCV | sed -e 's/,/ /g'`
+INCVARS=`echo $NNCV | sed -e 's/,/ /g'`
 EKF_NPERT=0
 for INCVAR in $INCVARS; do
   [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
@@ -55,12 +63,12 @@ done
 
 adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH )
 if [ "${FGYY}${FGMM}${FGDD}${FGHH}" == "$DTGBEG" ]; then
-  IVS=$adir/PREP_init.$SURFEX_OUTPUT_FORMAT
+  IVS=$adir/PREP_init.$fmt
 else
-  IVS=$adir/PREP.$SURFEX_OUTPUT_FORMAT
+  IVS=$adir/PREP.$fmt
 fi
 if [ -s $IVS ]; then
-  cp $IVS $WRK/PREP_REF.$SURFEX_OUTPUT_FORMAT
+  cp $IVS $WRK/PREP_REF.$fmt
 else
   echo "No initial values $IVS for offline surfex found!"
   exit 1
@@ -70,13 +78,15 @@ fi
 # Get atmospheric forcing data 
 #
 for forc_file in $offline_forc_files; do
-  cp -f $WRK/forcing_${FGDTG}_${FCINT}/$forc_file $forc_file
+  cp -f $WRK/forcing_${FGDTG}/$forc_file $forc_file
+#  cp -f $adir/$forc_file $forc_file
 done
+cp -f $WRK/forcing_${FGDTG}/FORCING.nc .
 
 # Climate file
 MM=$( mandtg -month $DTG )
 ln -s $CLIMDIR/m$MM clim_isba
-ln -s $CLIMDIR/PGD.lfi PGD.lfi
+ln -s $CLIMDIR/PGD.* .
 ln -s $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
 
 # Turn off MPI initialization in Dr.Hook
@@ -85,12 +95,7 @@ export DR_HOOK_NOT_MPI=1
 #
 # SURFEX run with reference initial conditions
 #
-
-if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
-  conv sfxfa2lfi $WRK/PREP_REF.fa PREP.lfi
-else
-  cp -f $WRK/PREP_REF.lfi PREP.lfi
-fi
+cp -f $WRK/PREP_REF.$fmt PREP.$fmt
 
 # Get and modify the namelist. This is a normal offline reference SURFEX run.
 NAMELIST=$WRK/$WDIR/namelist_sfx_ekf_main
@@ -98,8 +103,12 @@ Get_namelist sfx_ekf_main $NAMELIST
 # Hard code LPERSURF to be .FALSE.
 lpertsurf=.FALSE.
 
-CSURF_FILETYPE="LFI   "
+if [ "$CSURF_FILETYPE" == "" ]; then
+  export CSURF_FILETYPE="FA"
+fi
+
 sed -e "s/IVAR=VV/IVAR=1/" \
+    -e "s/LASSIM=.TRUE./LASSIM=.FALSE./" \
     -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
     -e "s/LSIM=LSIM/LSIM=.FALSE./" \
     -e "s/LPRT=LPRT/LPRT=.FALSE./" \
@@ -107,12 +116,13 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
     -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-    -e "s/INCV=INCV/INCV=$INCV/" \
-    -e "s/INCO=INCO/INCO=$INCO/" \
+    -e "s/NNCV=NNCV/NNCV=$NNCV/" \
+    -e "s/NNCO=NNCO/NNCO=$NNCO/" \
+    -e "s/CVAR_M=CVAR_M/CVAR_M=$CVAR_M/" \
     -e "s/=LAROME/=.FALSE./" \
     -e "s/=LECSST/=.FALSE./" \
     -e "s/=LAESNM/=.FALSE./" \
-    -e "s/=CSURF_FILETYPE/=\"$CSURF_FILETYPE\"/" \
+    -e "s/LSPLIT_PATCH=.TRUE./LSPLIT_PATCH=.FALSE./" \
 $NAMELIST > OPTIONS.nam
 
 Cat_logs OPTIONS.nam
@@ -121,15 +131,9 @@ echo 'SURFEX run with reference vars...'
 $MPPEXEC $BINDIR/SURFEX || exit
 CDATE=$(mandtg -date $DTG )
 CHOUR=$(mandtg -hour $DTG )
-cp SURFOUT.${CDATE}_${CHOUR}h00.lfi PREP.lfi
 
-# Convert to FA if needed
-if [ "$SURFEX_OUTPUT_FORMAT" == "fa" ]; then
-  MM_MAIN=`mandtg -month $DTG`
-  conv sfxlfi2fa PREP.fa PREP.lfi $CLIMDIR/m$MM_MAIN
-  mv PREP.fa $ARCHIVE/PREP_EKF_PERT0.fa
-fi
-mv PREP.lfi $ARCHIVE/PREP_EKF_PERT0.lfi
+# Save output to archive
+mv SURFOUT.$fmt $ARCHIVE/PREP_EKF_PERT0.$fmt
 
 Cat_logs LISTING_OUTPUT
 

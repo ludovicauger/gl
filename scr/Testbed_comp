@@ -228,9 +228,8 @@ for CONF in ecmwf_bd climate $TESTBED_LIST ; do
     climate)
      cl=$( find $SEARCHDIR -name "m??" )
      clsfx=$( find $SEARCHDIR -name "Const.Clim.sfx" )
-     pgd=$( find $SEARCHDIR -name "PGD*.lfi" )
 
-     CHECKLIST="$cl $clsfx $pgd"
+     CHECKLIST="$cl $clsfx"
      filetype="internal"
 
     ;;
@@ -277,7 +276,6 @@ for CONF in ecmwf_bd climate $TESTBED_LIST ; do
       echo "       vs $F2" >> $LOGFILE_DETAILS
       FAIL=0
       FLAG="-f"
-      [[ $F1 =~ '.lfi' ]] && FLAG="-l"
       [[ $F1 =~ '.sfx' ]] && FLAG="-f -igs"
       [[ $F1 =~ '_sfx' ]] && FLAG="-igs"
 

@@ -41,8 +41,7 @@ sub get_job
    );
 
    # Scalar jobs
-   @scalar_list = ('Climate','Prep_ini_surfex','Prepare_pgd_fa',
-                   'Prepare_pgd_lfi','Postpp',
+   @scalar_list = ('Climate','Prep_ini_surfex','Prepare_pgd','Postpp',
                    'Bator','Bator_conv_sfc','Bator_conv',
                    'Bator_sevb','Bator_amsua','Bator_amsub',
                    'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',

@@ -122,18 +122,16 @@ else
  PREP_SFX=fullpos_prep
 fi
 
-PDG_EXTENSION_ZONE=
-if [ "$SURFEX_OUTPUT_FORMAT" == "lfi" ]; then
-  CSURF_FILETYPE="filetype_lfi"
-else
-  if [ "$NATIVE_LFI" == "yes" ]; then
-    CSURF_FILETYPE="filetype_lfi"
-  else
-    PDG_EXTENSION_ZONE="pgd_fa_only"
-    CSURF_FILETYPE="filetype_fa"
-  fi
+PGD_EXTENSION_ZONE=
+if [ "$CSURF_FILETYPE" == "" ]; then
+   export CSURF_FILETYPE="FA"
 fi
-
+if [ "$CTIMESERIES_FILETYPE" == "" ]; then
+   export CTIMESERIES_FILETYPE="FA"
+fi
+if [ "$LSET_FORC_ZS" == "" ]; then
+  export LSET_FORC_ZS=.FALSE.
+fi
 if [ $SURFEX_LSELECT == "yes" ]; then
  SFX_OUTPUT_OPTIONS="-n surfex_selected_output.pm surfex_output"
 else
@@ -148,7 +146,11 @@ else
  SFX_TREE_DRAG_OPTIONS="tree_drag"
 fi
 
-CISBAL=$( echo $CISBA | sed "s/\-//" )
+if [ "$CISBA" == "ISBA-DIF" ]; then
+  CISBAL=DIF
+else
+  CISBAL=$( echo $CISBA | sed "s/\-//" )
+fi
 
 # Extra physics options
 PHYSICS_OPTIONS="$PHYSICS"
@@ -246,36 +248,40 @@ for NAMELIST in $NAMELISTS ; do
     NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${SURFEX_SEA_ICE}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS} $SFX_TREE_DRAG_OPTIONS"
     ;;
 
-  sfx_pgd)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $CSURF_FILETYPE $SFX_TREE_HEIGHT_OPTIONS $SFX_TREE_DRAG_OPTIONS"
+  sfx_offline_forecast)
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${SURFEX_SEA_ICE}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS} $SFX_TREE_DRAG_OPTIONS filetype"
     ;;
 
-  sfx_pgd_fa)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PDG_EXTENSION_ZONE filetype_fa $SFX_TREE_HEIGHT_OPTIONS $SFX_TREE_DRAG_OPTIONS"
+  sfx_pgd)
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PGD_EXTENSION_ZONE filetype $SFX_TREE_HEIGHT_OPTIONS $SFX_TREE_DRAG_OPTIONS"
     ;;
 
   prolog_prep)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep offline_prep ${PHYSICS}_prep $CSURF_FILETYPE"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep offline_prep ${PHYSICS}_prep filetype"
     ;;
 
   sfx_prep)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep $PREP_SFX ${PHYSICS}_prep ${SURFEX_SEA_ICE}_prep $CSURF_FILETYPE"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep $PREP_SFX ${PHYSICS}_prep ${SURFEX_SEA_ICE}_prep filetype"
     ;;
 
+  # OI from CANARI
   sfx_oi_main)
-    NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main ${SURFEX_SEA_ICE}_assim $CSURF_FILETYPE"
+    NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main ${SURFEX_SEA_ICE}_assim filetype"
     ;;
 
+  # OI from SODA
   sfx_oi_soda)
-    NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main soda ${SURFEX_SEA_ICE}_assim ${ASSIM_SFX} $CSURF_FILETYPE"
+    NAMELIST_CONFIG="-n surfex_namelists.pm assim_surfex oi_main soda ${SURFEX_SEA_ICE}_assim ${ASSIM_SFX} filetype"
     ;;
 
+  # EKF from CANARI
   sfx_ekf_main)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main ${SURFEX_SEA_ICE}_assim $CSURF_FILETYPE $SFX_TREE_DRAG_OPTIONS"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main ${SURFEX_SEA_ICE}_assim filetype $SFX_TREE_DRAG_OPTIONS"
     ;;
 
+  # EKF from SODA
   sfx_ekf_soda)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main soda ${SURFEX_SEA_ICE}_assim ${ASSIM_SFX} $CSURF_FILETYPE $SFX_TREE_DRAG_OPTIONS"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba isba_$CISBAL isba_forecast forecast assim_surfex ekf_main soda ${SURFEX_SEA_ICE}_assim ${ASSIM_SFX} filetype $SFX_TREE_DRAG_OPTIONS"
     ;;
 
   *)

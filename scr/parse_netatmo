@@ -5,6 +5,13 @@ import numpy as np
 import argparse
 import json
 
+def two_floats(value):
+    values = value.split(",")
+    #print(values)
+    if len(values) != 2:
+        raise argparse.ArgumentError
+    values = map(float, values)
+    return values
 
 def main():
    parser = argparse.ArgumentParser(description='Program for translating real-time Netatmo JSON files into text files for Titan. If multiple input files are provided, the observation with the latest timestamp will be used for each location.')
@@ -15,8 +22,10 @@ def main():
    parser.add_argument('-re', help='Remove stations with missing elevation?', action="store_true")
    parser.add_argument('-t', type=float, help='Target unixtime. If multiple observations for a single station, use the one with a unixtime closest to this time. If not specified use the last one that it finds.', dest="target_time")
    parser.add_argument('-dt', default=3600, type=float, help='Maximum number of seconds from target time allowed.', dest="dt")
+   parser.add_argument('--latrange', help='Only keep stations within these latitudes (min,max)', dest="latrange", action = 'store', type=two_floats,default=[-90,90])
+   parser.add_argument('--lonrange', help='Only keep stations within these longitudes (min,max)',dest="lonrange", action = 'store', type=two_floats,default=[-180,180])
    parser.add_argument('--debug', help='Show debug information', action="store_true")
-
+   
    if len(sys.argv) == 1:
       parser.print_help()
       sys.exit(1)
@@ -145,8 +154,11 @@ def main():
          elev = np.nan
          if "altitude" in curr_data:
             elev = curr_data["altitude"]
-         temperature = measurements[args.variable]*float(args.multiply)
-         ofile.write("%.6f;%.6f;%.1f;%.2f\n" % (lat, lon, elev, temperature))
+         if lat > args.latrange[0] and lat < args.latrange[1] and lon > args.lonrange[0] and lon < args.lonrange[1]:
+             temperature = measurements[args.variable]*float(args.multiply)
+             ofile.write("%.6f;%.6f;%.1f;%.2f\n" % (lat, lon, elev, temperature))
+         else:
+             print("Longitude "+str(lon)+" and latitude "+str(lat)+" is outside domain. Skipping.")
    ofile.close()
 
 

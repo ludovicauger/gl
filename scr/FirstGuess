@@ -45,11 +45,7 @@ function Find_FG {
     local llll=$( perl -e "printf '%04d',$ll" )
     local file=$adir/ICMSH${CNMEXP}+$llll
     if [ $type = "sfx" ]; then
-	if [ "$SURFEX_OUTPUT_FORMAT" = "lfi" ] ; then
-            file=$adir/AROMOUT_.${llll}.lfi
-	else
-	    file=$adir/ICMSH${CNMEXP}+$llll.sfx
-	fi
+      file=$adir/ICMSH${CNMEXP}+$llll.sfx
     fi
     if [ "$aroot" = "$HM_EXP" ]; then
         # Copy from ECFS
@@ -351,11 +347,7 @@ else
         FGS=$adir/next_first_guess_sfx
 
         if [ ! -s $FGS ] ; then
-         if [ $SURFEX_OUTPUT_FORMAT = "lfi" ] ; then
-          FGS=$adir/AROMOUT_.${FGLL}.lfi
-         else
           FGS=$adir/ICMSH${CNMEXP}+$FGLL.sfx
-         fi
         fi
 
         if [ ! -s $FGS ] ; then
