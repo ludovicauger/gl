@@ -63,11 +63,11 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
  ENDDO
 
  key%faname = 'SFX.FRAC_SEA'
- CALL soft_check_key_name(key,readkey,nreadkey)
+ CALL soft_check_key_name(key,readkey,nreadkey,.TRUE.)
  psea = key%pos
 
  key%faname = 'SFX.FRAC_WATER'
- CALL soft_check_key_name(key,readkey,nreadkey)
+ CALL soft_check_key_name(key,readkey,nreadkey,.TRUE.)
  plake = key%pos
 
  lake = allfld(:,:,plake)

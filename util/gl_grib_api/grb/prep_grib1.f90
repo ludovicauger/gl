@@ -81,11 +81,13 @@ SUBROUTINE prep_grib1(gid,key,geo)
       CALL grib_set(gid,'DyInMetres',geo%dlat )
     CASE('lambert')
 
-      CALL grib_set(gid,'LoVInDegrees',geo%projlon )
-      CALL grib_set(gid,'Latin1InDegrees',geo%projlat )
-      CALL grib_set(gid,'DxInMetres',geo%dlon )
-      CALL grib_set(gid,'DyInMetres',geo%dlat )
-      CALL grib_set(gid,'Latin2InDegrees',geo%projlat2 )
+      CALL grib_set(gid,'LoVInDegrees',    geo%projlon )
+      CALL grib_set(gid,'Latin1InDegrees', geo%projlat )
+      CALL grib_set(gid,'Latin2InDegrees', geo%projlat2 )
+      CALL grib_set(gid,'DxInMetres',      geo%dlon )
+      CALL grib_set(gid,'DyInMetres',      geo%dlat )
+      CALL grib_set(gid,'latitudeOfSouthernPoleInDegrees',-90._jprb)
+      CALL grib_set(gid,'longitudeOfSouthernPoleInDegrees',0.0_jprb)
 
     CASE DEFAULT
 

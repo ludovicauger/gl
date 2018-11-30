@@ -372,7 +372,9 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  ! and no postprocessing is done
  !
 
- IF ( npppkey == 0 .AND. output_format == 'GRIB' ) THEN
+ IF (       npppkey == 0      .AND. &
+      output_format == 'GRIB' .AND. &
+       input_format == 'FA' ) THEN
    ! Copy the input to tmp array
    j=0
    DO i=1,nreadkey

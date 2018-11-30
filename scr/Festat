@@ -21,7 +21,7 @@ if [ "$DTG" -eq $DTGEND ]; then
 
 F4=`perl -e "printf('%4.4i', '$FCINT')"`
 F=$( find $ARCHIVE_ROOT -name "ICMSH${CNMEXP}+*" | head -1 )
-$BINDIR/domain_prop_grib_api -f -4JB $F | grep -E -v 'E(LAT|LON)C|HALF' | tail -15 > prop.dat
+$BINDIR/domain_prop_grib_api -f -4JB $F | grep -E -v 'E(LAT|LON)C|HALF|NSMAX|NFLEV|Open' | tail -15 > prop.dat
 
 # Fetch the input files from the archive
 Access_lpfs -from "$HM_EXP/femars/*" .

@@ -110,7 +110,8 @@ MODULE typez
     INTEGER(KIND=jpim) :: nnn       ! Gridpoint or spectral field 0 = gridpoint, 1 = spectral
     INTEGER(KIND=jpim) :: nbit      ! Precision
     INTEGER(KIND=jpim) :: marsType  ! marsType
-    INTEGER(KIND=jpim) :: tri       ! Time range indicator
+    INTEGER(KIND=jpim) :: tri       ! TimeRangeIndicator
+    INTEGER(KIND=jpim) :: pdtn      ! productDefinitionTemplateNumber
     INTEGER(KIND=jpim) :: member    ! Ensemble member
     INTEGER(KIND=jpim) :: nmember   ! Number of members in the ensemble
     INTEGER(KIND=jpim) :: nmiss     ! Number of missing values in the field

@@ -3,7 +3,7 @@ MODULE grib_api_list
  !
  ! Subroutines and variables for grib api handling
  !
- ! Ulf Andrae, SMHI, 2010
+ ! Ulf Andrae, SMHI, 2010-2018
  !
 
  USE glkind,           ONLY : jpim
@@ -195,9 +195,10 @@ MODULE grib_api_list
     LOGICAL, OPTIONAL,  INTENT(IN)    :: f
 
     ! Local
-    INTEGER(KIND=jpim) :: i,nnn,nbit
+    INTEGER(KIND=jpim) :: i,j,nnn,nbit
     LOGICAL            :: found,lwrite,lf
     CHARACTER(LEN=16)  :: cname
+    TYPE(grib_api_key) :: t
 
     !--------------------------------------------
 
@@ -214,18 +215,54 @@ MODULE grib_api_list
     lwrite = k%lwrite
     nbit   = k%nbit
 
-    IF ( k%shortname == 'unknown' .OR. &
-         k%shortname == '#' ) THEN
+    j = 0
+    t = k
+    CHECK : DO i=1,n
 
-     CHECK_PID : DO i=1,n
+     found = (                           &
+     t%levtype   == g(i)%levtype  .AND.  &
+     t%level     == g(i)%level    )
 
-      found = (                           &
-      k%levtype   == g(i)%levtype  .AND.  &
-      k%tri       == g(i)%tri      .AND.  &
-      k%pid       == g(i)%pid      .AND.  &
-      k%level     == g(i)%level )
+     IF ( t%shortname == 'unknown' .OR. &
+          t%shortname == '#' ) THEN
+      found = ( found .AND.                &
+      t%pid       == g(i)%pid )
+     ELSE
+      found = ( found .AND.                &
+      t%shortname == g(i)%shortname )
+     ENDIF
 
-      IF ( found ) THEN 
+     SELECT CASE(g(i)%gv)
+       CASE(1)
+         found = ( found .AND.                &
+         (t%tri       == g(i)%tri      .OR.   &
+          t%tri       == -1            .OR.   &
+             -1       == g(i)%tri ) )
+       CASE(2)
+         found = ( found .AND.                &
+         (t%pdtn      == g(i)%pdtn     .OR.   &
+          t%pdtn      == -1            .OR.   &
+              -1      == g(i)%pdtn ) )
+     END SELECT
+
+     found = ( found .AND.                &
+      (t%endstep    == g(i)%endstep  .OR.   &
+       t%endstep    == -1            .OR.   &
+           -1      == g(i)%endstep ) )
+
+     found = ( found .AND.                &
+      (t%member    == g(i)%member   .OR.   &
+       t%member    == -1            .OR.   &
+           -1      == g(i)%member ) )
+
+     IF ( found ) THEN 
+
+         IF ( j /= 0 ) THEN
+           WRITE(6,*)'Ambigous fields, please check readkey%tri or readkey%pdtn'
+           CALL print_grib_api_key(' ->',t)
+           CALL print_grib_api_key(' ->',g(k%pos))
+           CALL print_grib_api_key(' ->',g(i))
+         ENDIF
 
          k        = g(i)
          k%nnn    = nnn
@@ -234,38 +271,16 @@ MODULE grib_api_list
          k%faname = TRIM(cname)
          k%nbit   = nbit
 
-         EXIT CHECK_PID
+         j = j + 1
 
-      ENDIF
+         IF ( t%tri  /= -1 .AND. &
+              t%pdtn /= -1 ) EXIT CHECK
 
-     ENDDO CHECK_PID
+     ENDIF
 
-    ELSE
+    ENDDO CHECK
 
-     CHECK_NAME : DO i=1,n
-
-      found = (                            &
-      k%levtype   == g(i)%levtype   .AND.  &
-      k%tri       == g(i)%tri       .AND.  &
-      k%shortname == g(i)%shortname .AND.  &
-      k%level     == g(i)%level )
-
-      IF ( found ) THEN 
-
-         k        = g(i)
-         k%nnn    = nnn
-         k%lwrite = lwrite
-         k%pos    = i
-         k%faname = TRIM(cname)
-         k%nbit   = nbit
-
-         EXIT CHECK_NAME
-
-      ENDIF
-
-     ENDDO CHECK_NAME
-
-    ENDIF
+    IF ( j > 1 ) CALL abort
 
     IF ( lf .AND. k%pos == -1 ) THEN
       CALL print_grib_api_key('Not found:',k)
@@ -347,10 +362,10 @@ MODULE grib_api_list
 
     key =  grib_api_key('#','#','#','#','#', &
                         '#','#',             &
-                        -1,-1,-1,-1,-1,      &
+                        -1, 1,-1,-1,-1,      &
                         -1,-1,-1,-1,-1,      &
                         -1,-1,-1,-1, 0,      &
-                        -1,0,0,              &
+                        -1,-1, 0, 0,         &
                         0._jprb,0._jprb,     &
                         0._jprb,0._jprb,     &
                         .TRUE.,.FALSE.)

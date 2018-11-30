@@ -6,7 +6,7 @@ SUBROUTINE output_2_grib1(inkey,     &
  !
  ! Output to GRIB1
  !
- ! Ulf Andrae, 2012, SMHI
+ ! Ulf Andrae, 2012-2018, SMHI
  !
 
  ! Modules

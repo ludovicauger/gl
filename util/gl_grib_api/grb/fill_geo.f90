@@ -61,7 +61,6 @@ SUBROUTINE fill_geo(gid)
     END SELECT
 
     CALL select_grib_field(gid,ind(i))
-
     CALL grib_new_from_index(idx,igr)
 
     ! Get (sub)center and process

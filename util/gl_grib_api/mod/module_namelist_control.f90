@@ -7,7 +7,7 @@ MODULE namelist_control
 
  SAVE
 
- INTEGER(KIND=jpim), PARAMETER :: maxkey     = 4000   ! Maximum number of fields in readkey
+ INTEGER(KIND=jpim), PARAMETER :: maxkey     = 12000  ! Maximum number of fields in readkey
  INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100    ! Maximum number of fields in exclkey
  INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10     ! Maximum number extra fields in xtool
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
@@ -36,6 +36,7 @@ MODULE namelist_control
  INTEGER(KIND=jpim):: end_date                        ! end date for netcdf
 
                                                       ! IFS orography extracted from MARS
+ INTEGER(KIND=jpim):: bdmember                        ! IFSENS member
 
 
  CHARACTER(LEN=200) :: infile = '#'
@@ -152,6 +153,8 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
  LOGICAL :: outgeo_from_file               ! Set outgeo from climate_file,
                                            ! override namelist settings
 
+ LOGICAL :: ext_bd_oro = .FALSE.           ! Read orography from an external file in boundary interpolation
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
@@ -159,6 +162,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
  CHARACTER(LEN=20) :: input_source = '#'                  ! Data source for LBC generation ( ECMWF/HIRLAM )
  CHARACTER(LEN=20) :: packingtype = 'grid_simple'
+ CHARACTER(LEN=50) :: ext_bd_oro_file = 'ext_oro'         ! File name for external boundary orography
 
  CHARACTER(LEN=1024),DIMENSION(5)  :: merge_ocean_files   ! File names of the ocean models to merge
  CHARACTER(LEN=20),DIMENSION(5)    :: merge_ocean_models  ! Name of the ocean models to merge
@@ -227,8 +231,9 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            modify_lakes,use_saved_cadre,           &
            merge_ocean_files, merge_ocean_models,  &
            outgeo_from_file,                       &
+           ext_bd_oro,ext_bd_oro_file,             &
            adjust_sst_under_ice,cape_version,      &
-           letkf,outgeofile
+           letkf,outgeofile,bdmember
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -258,6 +263,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
 
   time_unit = 1
   stepunits = 'h'
+  bdmember  = -1
 
   polster_projlat = 60._jprb
   
@@ -303,6 +309,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   lignore_duplicates = .FALSE.
   luse_full_name     = .FALSE.
   outgeo_from_file   = .FALSE.
+  ext_bd_oro         = .FALSE.
 
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
@@ -310,6 +317,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   output_type   = 'NEW'
   operator      = 'DIFF'
   input_source  = '#'
+  ext_bd_oro_file = 'ext_oro'
 
   lmisval       = .FALSE.
   clear_mem_buf = .FALSE.

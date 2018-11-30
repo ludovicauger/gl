@@ -41,6 +41,11 @@
          k%startstep  == g(i)%startstep        &
         )
 
+      IF ( k%member /= -1 ) THEN
+         found = ( found .AND. &
+                   k%member == g(i)%member )
+      ENDIF
+
       IF ( found ) THEN 
          IF ( k%pos /= -1 ) THEN
             WRITE(6,*)'Found duplicated fields in file'
@@ -79,6 +84,11 @@
          k%startstep  == g(i)%startstep .AND.  &
          k%endstep    == g(i)%endstep          &
         )
+
+      IF ( k%member /= -1 ) THEN
+         found = ( found .AND. &
+                   k%member == g(i)%member )
+      ENDIF
 
       IF ( found ) THEN 
          IF ( k%pos /= -1 ) THEN

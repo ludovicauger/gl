@@ -24,7 +24,8 @@ SUBROUTINE any2harm(infile,outfile)
                               max_atmkey,atmkey,mlevkey,outkey,         &
                               maxkey,                                   &
                               lswiconv,lskip_surface,ldemand_inside,    &
-                              input_source,lpert,nplev,plev,lfind_plev
+                              input_source,lpert,nplev,plev,lfind_plev, &
+                              bdmember,ext_bd_oro,ext_bd_oro_file
  USE grib_api, ONLY : grib_index_release, grib_close_file
 
  IMPLICIT NONE
@@ -43,7 +44,8 @@ SUBROUTINE any2harm(infile,outfile)
             npar_surf,                     &
             npar_surf_clim,                &
             npar_mlev,                     &
-            order_sfc,pid,ii_ps
+            order_sfc,pid,oid,uid,         &
+            ii_ps,ii_oro
 
  REAL(KIND=jprb)   :: wx,wy
 
@@ -58,7 +60,8 @@ SUBROUTINE any2harm(infile,outfile)
 
  LOGICAL :: read_external_surface = .FALSE.,                     &
                             lwrap = .FALSE.,                     &
-                           lfound = .FALSE.
+                           lfound = .FALSE.,                     &
+            geo_diff,rot_diff
 
  TYPE (grib_api_key) :: surfkey,climkey,rkey
  TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
@@ -181,7 +184,25 @@ SUBROUTINE any2harm(infile,outfile)
 
  IF ( lpert ) CALL prep_pert(gid,pid)
 
- CALL setup_harm_intp(gid,  &
+ IF ( ext_bd_oro ) THEN
+  ! Open file with bd orography
+  oid = -1
+  CALL gropen(oid,ext_bd_oro_file)
+  WRITE(6,*)'Read orography from:',TRIM(ext_bd_oro_file)
+  CALL same_geo(glist(oid)%geo,glist(gid)%geo, &
+                1.e-6_jprb,geo_diff,rot_diff)
+  IF ( geo_diff ) THEN
+     WRITE(6,*)'Main input file and oro file is different'
+     CALL print_geo(glist(gid)%geo)
+     CALL print_geo(glist(oid)%geo)
+     CALL abort
+  ENDIF
+  CALL print_geo(glist(oid)%geo)
+ ENDIF
+
+
+ CALL setup_harm_intp(      &
+       gid,oid,             &
        nreadkey,            &
        npar_surf_clim,      &
        npar_surf,           &
@@ -298,6 +319,10 @@ SUBROUTINE any2harm(infile,outfile)
  CALL soft_check_key_name(surfkey,readkey,nreadkey)
  ii_ps = surfkey%pos
 
+ surfkey%faname = 'SPECSURFGEOPOTEN'
+ CALL soft_check_key_name(surfkey,readkey,nreadkey)
+ ii_oro = surfkey%pos
+
  !
  ! Loop over all fields in the infile 
  ! read and interpolate them
@@ -315,7 +340,14 @@ SUBROUTINE any2harm(infile,outfile)
     IF ( nplev > 0 .AND. rkey%levtype == 'isobaricInhPa' ) &
     rkey%level = plev(rkey%level )
 
-    CALL gread(gid,filegeo%nlon,filegeo%nlat,rkey, &
+    IF ( j==ii_oro .AND. ext_bd_oro ) THEN
+     uid = oid
+    ELSE
+     rkey%member = bdmember
+     uid = gid
+    ENDIF
+
+    CALL gread(uid,filegeo%nlon,filegeo%nlat,rkey, &
                fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
     lfound = ( rkey%pos /= -1 .AND. rkey%pos /= -99 )
@@ -391,6 +423,10 @@ SUBROUTINE any2harm(infile,outfile)
 
  CALL grib_close_file(glist(gid)%unit,iret)
  CALL grib_index_release(glist(gid)%idx)
+ IF ( ext_bd_oro ) THEN
+  CALL grib_close_file(glist(oid)%unit,iret)
+  CALL grib_index_release(glist(oid)%idx)
+ ENDIF
 
  DEALLOCATE(fullfld)
 

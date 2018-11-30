@@ -216,7 +216,7 @@ SUBROUTINE openlfi(fid)
                                t%pid,1,t%t2v,t%level,                  &
                                k%date,k%time,0,k%endstep,              &
                                0,0,0,-1,nobits_default,-1,t%tri,       &
-                               -1,0,0,                                 &
+                               -1,-1,0,0,                              &
                                0._jprb,0._jprb,0._jprb,0._jprb,        &
                                .TRUE.,.FALSE.)
 
