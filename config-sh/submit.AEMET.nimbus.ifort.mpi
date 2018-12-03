@@ -164,13 +164,16 @@ $obsmon_job{'ZMPPGL'}        = 'export MPPGL="mpirun -n 1' ;
                 'Fldver','AccuFldver','PlotFldver',
                 'Makegrib_all',
                 'Prepare_pgd',
-                'Prepare_ob','Oulan','odb2ascii');
+                'Prepare_ob','Oulan','odb2ascii',
+                'Climate_ext','Prepare_pgd_fa_ext','Prepare_pgd_lfi_ext',
+                'Get_AI','Prepare_AI','Hybrid','PostLETKF');
 
 # Parallell jobs
 @par_list    = ('Dfi','Forecast','Minim','Screening','Canari','Postpp',
                 '4DVprolog','4DVscreen','4DVminim','4DVtraj',
                 'TL_test','AD_test',
-                'fph2l','fpl2h_fg','fpl2h_an');
+                'fph2l','fpl2h_fg','fpl2h_an',
+                'LETKF','FGerror');
 
 # Serial jobs
 @serial_list =('mSMS','InitRun','Prepare_cycle','Boundary_strategy','ExtractBD',
@@ -269,31 +272,28 @@ $job_list{'Canari'}{'ZKMP_STACKSIZE'}  = 'export KMP_STACKSIZE=256m';
 $job_list{'Canari'}{'WALLTIME'}        = $submit_type.' -t 01:20:00';
 
 # Screening/Minim
-$nnodes_scmi =6;
+$nnodes_scmi =14;
 $ntasks_scmi =12;
 $nprocx_scmi =1;
-$nprocy_scmi =72;
+$nprocy_scmi =160;
 $nproc_scmi = $nprocx_scmi * $nprocy_scmi ;
 $npools_scmi = $nproc_scmi;
 
-$job_list{'Screening'}{'NODES'}           = $submit_type.' -N '.$nnodes_scmi;
-$job_list{'Screening'}{'TASKS_PER_NODE'}  = $submit_type.' --ntasks-per-node='.$ntasks_scmi ;
-$job_list{'Screening'}{'ZNPROCX'}         = 'export NPROCX='.$nprocx_scmi ;
-$job_list{'Screening'}{'ZNPROCY'}         = 'export NPROCY='.$nprocy_scmi ;
-$job_list{'Screening'}{'ZNPROC'}          = 'export NPROC='.$nproc_scmi ;
-$job_list{'Screening'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools_scmi ;
-$job_list{'Screening'}{'ZMPPEXEC'}        = 'export MPPEXEC="mpirun -n '.$npools_scmi.'"' ;
+# Screening/Minim/4D-Var/LETKF ...
+for $task ('Minim','Screening','4DVtraj','4DVscreen','LETKF','FGerror'){
+  $job_list{$task}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
+  $job_list{$task}{'NODES'}           = $submit_type.' -N '.$nnodes_scmi;
+  $job_list{$task}{'TASKS_PER_NODE'}  = $submit_type.' --ntasks-per-node='.$ntasks_scmi ;
+  $job_list{$task}{'ZNPROCX'}         = 'export NPROCX='.$nprocx_scmi ;
+  $job_list{$task}{'ZNPROCY'}         = 'export NPROCY='.$nprocy_scmi ;
+  $job_list{$task}{'ZNPROC'}          = 'export NPROC='.$nproc_scmi ;
+  $job_list{$task}{'ZNPOOLS'}         = 'export NPOOLS='.$npools_scmi ;
+  $job_list{$task}{'ZMPPEXEC'}        = 'export MPPEXEC="mpirun -n '.$npools_scmi.'"' ;
+  $job_list{$task}{'ZMTM'}            = 'export MPI_TYPE_MAX=250000' ;                
+}
 
-$job_list{'Minim'}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
-$job_list{'Minim'}{'NODES'}           = $submit_type.' -N '.$nnodes_scmi;
-$job_list{'Minim'}{'TASKS_PER_NODE'}  = $submit_type.' --ntasks-per-node='.$ntasks_scmi ;
-$job_list{'Minim'}{'ZNPROCX'}         = 'export NPROCX='.$nprocx_scmi ;
-$job_list{'Minim'}{'ZNPROCY'}         = 'export NPROCY='.$nprocy_scmi ;
-$job_list{'Minim'}{'ZNPROC'}          = 'export NPROC='.$nproc_scmi ;
-$job_list{'Minim'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools_scmi ;
-$job_list{'Minim'}{'ZMPPEXEC'}        = 'export MPPEXEC="mpirun -n '.$npools_scmi.'"' ;
-$job_list{'Minim'}{'ZMTM'}            = 'export MPI_TYPE_MAX=250000' ;                
-
+# in LETKF OMP_NUM_THREADS=4,8,12... saves memory and can avoid OOM killing, if happens
+$job_list{'LETKF'}{'ZZOMP'}         = 'export OMP_NUM_THREADS=1';
 
 # Addsurf
 $job_list{'Addsurf'}{'ZMPPEXEC'}          = '' ;

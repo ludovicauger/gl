@@ -1,0 +1,188 @@
+#!/bin/bash
+
+#
+#  Get_AI: Get ECMWF-EPS data from MARS to compute additive inflation for LETKF
+#
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+# Ouput dir
+AI_DIR=$WRK/add_infl
+
+# Archive dir
+[ ! -s ${AI_ARCH}/${DTG} ] && mkdir -p ${AI_ARCH}/${DTG}
+
+# Ensemble members
+LETKF_NENS=$( expr $ENSSIZE - 1 )
+
+# LETKF_LAG case
+if [ $LETKF_LAG = "yes" ] ; then
+  LETKF_NENS=`expr $LETKF_NENS \* 2`
+fi
+
+# Check existence of forecast_diffs from previous runs
+FOUND=0
+COUNT=1
+while [ $COUNT -le $LETKF_NENS ] ; do
+  MEMBER=`perl -e "printf('%3.3i', '$COUNT')"`
+  [ -s ${AI_ARCH}/${DTG}/forecast_diff.${MEMBER} ] && FOUND=`expr $FOUND + 1`
+  COUNT=`expr $COUNT + 1`
+done
+
+if [ $FOUND -ne $LETKF_NENS ] ; then
+
+  # Start creation of forecast_diffs... First MARS retrieval then Prepare_AI
+
+  # Extended domain
+  $BINDIR/domain_prop_grib_api $CLIMDIR/mbr000/m$MM -f -MAX_EXT > foo$$ || exit
+
+  EAS=$( tail -1 foo$$ | head -1 | sed 's/ //g' )
+  NOR=$( tail -2 foo$$ | head -1 | sed 's/ //g' )
+  WES=$( tail -3 foo$$ | head -1 | sed 's/ //g' )
+  SOU=$( tail -4 foo$$ | head -1 | sed 's/ //g' )
+
+  AREA="$NOR/$WES/$SOU/$EAS"
+  GRID="0.1/0.1"
+
+  # Here I am forcing a 12 hour time for forecast diff. I am taking data from 
+  # ECMWF-EPS. Now EPS-ECMWF runs every 6 hours! I could take 6,18,..  hour diffs... 
+  TIMEDTG=`echo $DTG | cut -b 9,10`
+  if [ ${TIMEDTG} -le 12 ] && [ ${TIMEDTG} -gt 0 ]; then
+    TIME1=00
+    TIME2=12  
+    STEP1=${TIMEDTG}
+    STEP2=`expr ${TIMEDTG} + 12`
+    DATE1=`echo $DTG | cut -b 1-8`
+    DATE2=`mandtg $DTG + -24 | cut -b 1-8`
+  else
+    TIME1=12
+    TIME2=00
+    STEP1=`expr ${TIMEDTG} - 12`
+    STEP2=${TIMEDTG}
+    DATE1=`echo $DTG | cut -b 1-8`
+    if [ ${TIMEDTG} = "00" ]; then
+      DATE1=`mandtg $DTG + -24 | cut -b 1-8`
+      STEP1=12
+      STEP2=24
+    fi
+    DATE2=${DATE1} 
+  fi
+
+# Recent cycle
+mars <<EOF
+RETRIEVE,
+  CLASS = OD,
+  DATE = ${DATE1},
+  EXPVER = 0001,
+  LEVELIST = 10/50/100/200/250/300/400/500/700/850/925/1000,
+  LEVTYPE = PL,
+  NUMBER = 1/to/${LETKF_NENS},
+  PARAM = 130.128/131.128/132.128/133.128,
+  STEP = ${STEP1},
+  STREAM = ENFO,
+  TIME = ${TIME1},
+  TYPE = PF,
+  TARGET = "f1",
+  AREA = ${AREA},
+  GRID = ${GRID}
+RETRIEVE,
+  CLASS = OD,
+  DATE = ${DATE1},
+  EXPVER = 0001,
+  LEVTYPE = SFC,
+  NUMBER = 1/to/${LETKF_NENS},
+  PARAM = 134.128,
+  STEP = ${STEP1},
+  STREAM = ENFO,
+  TIME = ${TIME1},
+  TYPE = PF,
+  TARGET = "f1",
+  AREA = ${AREA},
+  GRID = ${GRID} 
+EOF
+  
+  # Old cycle
+mars <<EOF
+RETRIEVE,
+  CLASS = OD,
+  DATE = ${DATE2},
+  EXPVER = 0001,
+  LEVELIST = 10/50/100/200/250/300/400/500/700/850/925/1000,
+  LEVTYPE = PL,
+  NUMBER = 1/to/${LETKF_NENS},
+  PARAM = 130.128/131.128/132.128/133.128,
+  STEP = ${STEP2},
+  STREAM = ENFO,
+  TIME = ${TIME2},
+  TYPE = PF,
+  TARGET = "f2",
+  AREA = ${AREA},
+  GRID = ${GRID}
+RETRIEVE,
+  CLASS = OD,
+  DATE = ${DATE2},
+  EXPVER = 0001,
+  LEVTYPE = SFC,
+  NUMBER = 1/to/${LETKF_NENS},
+  PARAM = 134.128,
+  STEP = ${STEP2},
+  STREAM = ENFO, 
+  TIME = ${TIME2},
+  TYPE = PF,
+  TARGET = "f2",
+  AREA = ${AREA},
+  GRID = ${GRID}
+EOF
+
+  # Geopotential for vertical interpolation in Prepare_AI
+  if [ -s ${CLIMDIR}/geopotential_ai ]; then
+    cp -f ${CLIMDIR}/geopotential_ai . 
+  else
+mars <<EOF
+RETRIEVE,
+  CLASS = OD,
+  DATE = ${DATE1},
+  EXPVER = 0001,
+  LEVTYPE = SFC,
+  PARAM = 129.128,
+  STEP = ${STEP1},
+  STREAM = ENFO,
+  TIME = ${TIME1},
+  TYPE = CF,
+  TARGET = "geopotential_ai",
+  AREA = ${AREA},
+  GRID = ${GRID}
+EOF
+    cp -f geopotential_ai ${CLIMDIR}
+  fi
+
+  # Split requested files one for each member
+  member=1
+  while [ $member -le ${LETKF_NENS} ] ; do
+    MEMBER=`perl -e "printf('%3.3i', '$member')"`
+    grib_copy -w perturbationNumber=$member f1 f1.$MEMBER
+    grib_copy -w perturbationNumber=$member f2 f2.$MEMBER
+    cat geopotential_ai >> f1.$MEMBER
+    cat geopotential_ai >> f2.$MEMBER
+    member=`expr $member + 1`
+  done
+
+  # Clean and copy to AI_DIR
+  rm -rf $AI_DIR
+  mkdir -p $AI_DIR
+  mv f1.* f2.* $AI_DIR
+
+fi
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+

@@ -16,7 +16,6 @@ if [[ $# -eq 1 ]] ; then
             eval $($module_cmd swap PrgEnv-$oldenv PrgEnv-$newenv)
             if [[ $newenv = cray ]] ; then
                 eval $($module_cmd swap cce cce/8.2.0)
-#-- For embedded GRIB API build from within Cray/CCE setup
                 eval $($module_cmd unload gcc)
                 eval $($module_cmd load gcc/7.3.0)
             fi

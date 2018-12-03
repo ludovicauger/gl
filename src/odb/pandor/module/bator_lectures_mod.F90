@@ -555,7 +555,7 @@ SUBROUTINE bator_lechdf50(kfic)
 
   INTEGER(KIND=JPIM), INTENT(IN) :: kfic
   INTEGER(KIND=JPIM)             :: tmpxsize, tmpysize
-  INTEGER(KIND=JPIM)             :: datasets,qualitysets, elevnumber
+  INTEGER(KIND=HID_T)            :: datasets,qualitysets, elevnumber
   INTEGER(KIND=JPIM)             :: tmpxsize_fin, tmpysize_fin
   CHARACTER(LEN=13)              :: nomfic  
   character(len=16)              :: elevnamewhere

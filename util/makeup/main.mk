@@ -9,12 +9,19 @@ MAKE=make
 MKFILE=.Makefile
 MKFILE2=.Makefile2
 
-PROJ=ifsaux algor trans etrans surf arpifs aladin blacklist mpa mse surfex biper satrad utilities aeolus odb mpi_serial utilgl
+#-- To compile enkf 
+enkf_proj=
+enkf_lib=
+enkf_exess=
+ENKF_LIBS=
+
+PROJ=ifsaux algor trans etrans surf arpifs aladin blacklist mpa mse surfex biper satrad utilities odb mpi_serial utilgl $(enkf_proj)
 ROOT=.
 CMDROOT=.
 VPATH=
 INCL=
-LIBS=-L$(LIBDISK) -lifsaux -lalgor -ltrans -letrans -lsurf -larpifs -laladin -lblacklist -lmpa -lmse -lsurfex -lbiper -lsatrad -lutilities -laeolus -lodb
+LIBS=-L$(LIBDISK) -lifsaux -lalgor -ltrans -letrans -lsurf $(enkf_lib) -larpifs -laladin -lblacklist -lmpa -lmse -lsurfex -lbiper -lsatrad -lutilities -lodb
+
 LIBSFULL=Karl_Build
 FCLIBS=
 PRECOMPILED=.
@@ -48,7 +55,7 @@ AM_MAKEFLAGS_GRIB_API?=-j $(NPES)
 #-- Pass args on
 THIS_HURTS=$(shell echo "$(MAKEFLAGS)" | perl -pe 's/^.*?--\s+//; s%\b([a-z])\b([^/])%-\1\2%g;')
 
-all: rsync extlibs masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes
+all: rsync extlibs masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes $(enkf_exess)
 
 extlibs: binutils grib_api netcdf
 
@@ -77,6 +84,8 @@ gl_exes: $(GL_EXES)
 ou_exes: $(OU_EXES)
 
 musc_exes: $(MUSC_EXES)
+
+enkf_exes: $(ENKF_EXES)
 
 $(AUX_EXES): $(EXE) $(LIBSFULL)
 	set -ex; \
@@ -121,6 +130,15 @@ $(OU_EXES): $(EXE) $(LIBSFULL)
 	    $(AR) $(AR_EXTRACT) $(LIBDISK)/libutiloulan.a $$x.o ; \
 	    $(LDSERIAL) $(LDFLAGS) $$x.o $(PRESEARCH) -lutiloulan $(LIBS) $(POSTSEARCH) dummies.o \
 		-L$(LIBDISK) -lodbdummy -lmpi_serial $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
+	  done
+
+$(ENKF_EXES): $(EXE) $(LIBSFULL)
+	set -ex; \
+	  for X in $(ENKF_EXES) ; do \
+	    x=`basename $$X | perl -pe 'tr/A-Z/a-z/'` ; \
+	    $(AR) $(AR_EXTRACT) $(LIBDISK)/lib.programs.a $$x.o ; \
+	    $(LD) $(LDFLAGS) $$x.o C_code.o $(ODBGLUE).o $(PRESEARCH) $(ENKF_LIBS) $(POSTSEARCH) dummies.o \
+	     -L$(LIBDISK) -lodbdummy $(MY_SYSLIBS) $(SYSLIBS) -o $$X > $(LOADMAP).`basename $$X` ; \
 	  done
 
 binutils:
@@ -331,7 +349,7 @@ tidy:
 		tidy ; \
 	done
 
-.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes musc_exes clean projclean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api netcdf extlibs clean_dirt_roads binutils
+.PHONY: all bindir libdir masterodb aux_exes odb_exes odb_c_exes gl_exes mon_exes ou_exes musc_exes $(enkf_exess) clean projclean tidy veryclean Build ReLink fclibs show_fclibs precompiled rsync intfb modpath grib_api netcdf extlibs clean_dirt_roads binutils
 
 #-- Less important stuff below this line 
 

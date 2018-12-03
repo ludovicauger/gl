@@ -5,14 +5,18 @@
 default.sms:  the default SMS container
 %end
 
- LBCN=%LBCN%
- export BD_NR
- BD_NR=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
- if [ ! -z "${BD_NR##*[!0-9]*}" ] ;then
-   BD_NR=$(( $LBCN + $BD_NR * $BDINT ))
- fi
+LBCN=%LBCN%
+export BD_NR
+BD_NR=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
+if [ ! -z "${BD_NR##*[!0-9]*}" ] ;then
+  BD_NR=$(( $LBCN + $BD_NR * $BDINT ))
+fi
 
- %ENVT% %TASK%
+%ENVT% Addsurf
+
+if [ $ANAATMO = "LETKF" -a $LETKF_LAG = "yes" -a $ENSMBR -ne "000" ] ; then
+   Addsurf -i $WRK/first_guess_lag -o $WRK/first_guess_lag
+fi
 
 %include <end.h>
 

@@ -204,14 +204,9 @@ elif [ "$DOMAIN" = IBERIA ]; then
    f_JBCV=stabfiltn_ensIB11_2006092000_136.cv
    f_JBBAL=stabfiltn_ensIB11_2006092000_136.bal
 elif [ "$DOMAIN" = IBERIA_2.5 ]; then
-   JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
-   if [ "$VLEV" == "HIRLAM_60" ]; then
-     f_JBCV=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv
-     f_JBBAL=stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.bal
-   elif [ "$VLEV" == "65" ]; then
-     f_JBCV=WGSACVUNB_2.5_65L_1.5kstar_N235
-     f_JBBAL=WGSABalances_2.5_65L_1.5kstar_N235
-   fi
+   JBDIR=${JBDIR-"ec:/im8/harmonie/jb"}
+   f_JBCV=IBERIA_2.5_jb_40h11_e1_2017040100_240.cv
+   f_JBBAL=IBERIA_2.5_jb_40h11_e1_2017040100_240.bal
 elif [ "$DOMAIN" = IBERIAxxm_2.5 ]; then
    JBDIR=${JBDIR-"ec:/mdy/jb_data"}
    f_JBCV=stab_structure_1_2012013118_248.cv
@@ -316,7 +311,7 @@ OFORMAT="BUFR"
 # and ANALYSISTIME + $SHUFFLE_RMARGIN (in minutes)
 
 FCINT=${FCINT-1}
-if [ $ANAATMO = 4DVAR ]; then
+if [ $ANAATMO = 4DVAR ] || [ $ANAATMO = LETKF -a $LETKF_3DSCREEN = "no" ]; then
  # These settings are preliminary
  SHUFFLE_LMARGIN=$(( - 60 ))
  SHUFFLE_RMARGIN=$(( 60 ))
@@ -331,20 +326,17 @@ fi
 export SHUFFLE_LMARGIN SHUFFLE_RMARGIN SHUFFLE_LMARGIN_OB SHUFFLE_RMARGIN_OB
 
 # Time-slots for 3D-Var
-if [ $ANAATMO = 3DVAR ]; then
-
-HHTMP=$(( $FCINT / 2  ))
-MINTMP=$(( ( $FCINT * 60 / 2 ) - ( $HHTMP * 60 ) ))
-HHTMP2=$HHTMP
-if [ $MINTMP -ne "0" ] ; then
-   HHTMP2=$(( $HHTMP + 1 ))
-fi
-if [ $MINTMP -eq "0" ] ; then
-   MINTMP=00
-fi
-
-export MINTMP HHTMP HHTMP2
-
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = LETKF -a $LETKF_3DSCREEN = "yes" ]; then
+ HHTMP=$(( $FCINT / 2  ))
+ MINTMP=$(( ( $FCINT * 60 / 2 ) - ( $HHTMP * 60 ) ))
+ HHTMP2=$HHTMP
+ if [ $MINTMP -ne "0" ] ; then
+  HHTMP2=$(( $HHTMP + 1 ))
+ fi
+ if [ $MINTMP -eq "0" ] ; then
+  MINTMP=00
+ fi
+ export MINTMP HHTMP HHTMP2
 fi
 
 #---------------------------------------------------
@@ -375,11 +367,21 @@ export ODB_REPRODUCIBLE_SEQNO=2
 export ODB_STATIC_LINKING=1
 export ODB_TRACE_FILE=List_odb
 export ODB_TRACE_PROC=-1
+export ODB_IO_GRPSIZE=1
+export ODB_IO_LOCK=0
 
 export TO_ODB_ECMWF=0
 export TO_ODB_DEBUG=1
 export TO_ODB_ECMWF=0
 export TO_ODB_SWAPOUT=0
+
+# ODB env for LETKF 
+if [ $ANAATMO == LETKF ] ; then
+  export ODB_IO_METHOD=4
+  export ODB_MAXCTX=800
+  export ODB_IO_GRPSIZE=${NPROC}
+  export ODB_NMXENKF=100            # Maxim number of ENKF members in ODB tables. 
+fi
 
 #---------------------------------------------------
 # MINIMIZATION HIGH-LEVEL SETTINGS
@@ -540,11 +542,12 @@ export HM_SAT_CONST=${HM_SAT_CONST-$HM_LIB/const/sat_const}
 export RTTOV_COEFDIR=${RTTOV_COEFDIR-$HM_SAT_CONST}
 
 #---------------------------------------------------
-#   GNSS OBSERVATIONS (GPS ZTD) SETTINGS
+# GNSS OBSERVATIONS (GPS ZTD) SETTINGS
 #---------------------------------------------------
 export LSTATIC_BIAS=F           # Switch for bias correction or not, (T|F)
 export LVARBC_GNSS=T            # Switch for GNSS varbc 
-
+#
+# Note: LETKF cannot apply VARBC. When possible apply STATICBC!
 #---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------

@@ -19,6 +19,8 @@
 . functions.ksh
 . include.ass
 
+set -vx
+
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -33,29 +35,26 @@ export ODB_SRCPATH_CCMA=$WRK/odb_ccma/CCMA
 export ODB_DATAPATH_CCMA=$WRK/odb_ccma/CCMA
 export ODB_SRCPATH_ECMA=$WRK/odb/ECMA
 export ODB_DATAPATH_ECMA=$WRK/odb/ECMA
-export TO_ODB_ECMWF=0
 export ODB_CMA=CCMA
-export TO_ODB_SWAPOUT=0
-export ODB_DEBUG=0
-export ODB_CTX_DEBUG=0
-export ODB_REPRODUCIBLE_SEQNO=2
-export ODB_STATIC_LINKING=1
 export ODB_ANALYSIS_DATE=${YMD}
 export ODB_ANALYSIS_TIME=${HH}0000
-export ODB_IO_METHOD=1
-export ODB_ECMA_CREATE_POOLMASK=1
-export ODB_CCMA_CREATE_POOLMASK=1
-export ODB_CCMA_CREATE_DIRECT=1
-
 export IOASSIGN=$WRK/odb_ccma/CCMA/IOASSIGN
 
 ##########################################################
 
-loop=${1?"Loop number not given as input"}
-res=$( echo $ILRES | cut -d, -f$loop )
+# Local dirs
+d_4DTRAJ=$WRK/$WDIR
+d_4DSCRE=${ODB_SRCPATH_CCMA}/../../../mbr000
+
+if [ $ANAATMO == "LETKF" ] ; then
+  loop=1
+  res=1
+else
+  loop=${1?"Loop number not given as input"}
+  res=$( echo $ILRES | cut -d, -f$loop )
+fi
 
 if [ "$CH_RES_SPEC" = yes ] ; then
-
   if [ $loop = 1 -a "$FORCE1" = yes ] ; then
     ln -sf  $WRK/first_guess ICMSHTRAJINIT
     ln -sf  $WRK/first_guess ICMSHTRAJANIN
@@ -67,17 +66,21 @@ if [ "$CH_RES_SPEC" = yes ] ; then
     cp   $WRK/anb_hr_begwin ICMSHTRAJFGIN
     ln -sf $WRK/anb_hr_begwin ELSCFTRAJALBC000
   fi
-
 else
-
-
-# Fetching hr fg, lr fg, lr an
-ln -sf  $WRK/first_guess ICMSHTRAJINIT
-ln -sf  $ARCHIVE/an_begwin ICMSHTRAJANIN
-ln -sf  $WRK/ELSCFHARM_${res}x_hr+0002 ICMSHTRAJFGIN
-ln -sf  $WRK/first_guess ELSCFTRAJALBC000
-
+  # Fetching hr fg + lr fg, lr an interpolated to hr by FULLPOS
+  if [ $ANAATMO == "4DVAR" ] ; then
+    ln -sf $WRK/first_guess ICMSHTRAJINIT
+    ln -sf $ARCHIVE/an_begwin ICMSHTRAJANIN
+    ln -sf $WRK/ELSCFHARM_${res}x_hr+0002 ICMSHTRAJFGIN
+    ln -sf $WRK/first_guess ELSCFTRAJALBC000
+  elif [ $ANAATMO == "LETKF" ] ; then
+    ln -sf $WRK/first_guess ICMSHTRAJINIT
+    ln -sf $WRK/first_guess ICMSHTRAJANIN
+    ln -sf $WRK/first_guess ICMSHTRAJFGIN
+    ln -sf $WRK/first_guess ELSCFTRAJALBC000
+  fi
 fi
+
 # Boundaries
 LLL=$( perl -e "printf('%3.3i', $FCINT - 1)" )
 BDF1=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
@@ -107,22 +110,67 @@ done
 
 
 #--- Get the VarBC coeffs
-
 if [ $LVARBC = "T" ]; then
-
    [[ -s $WRK/VARBC.cycle ]] || \
     { echo "You don t have VARBC table from the earlier run \
     please check the content of your WORKDIR " ; exit 1 ; }
     cp $WRK/VARBC.cycle  ./VARBC.cycle
+fi
+
+# Get all ODB stuff for writing out H(x) to the control CCMA for LETKF
+if [ $ANAATMO == "LETKF" ] ; then
+
+  mkdir -p ${ODB_SRCPATH_CCMA}
+  cd ${ODB_SRCPATH_CCMA}
+  rm -f ${IOASSIGN}
+
+  if [ $ENSMBR -lt 10 ] ; then
+    ENSMBR=`echo $ENSMBR | cut -b 3`
+  elif [ $ENSMBR -ge 10 -a $ENSMBR -lt 100 ] ; then
+    ENSMBR=`echo $ENSMBR | cut -b 2,3`
+  else
+    ENSMBR=`echo $ENSMBR | cut -b 1-3`
+  fi
+
+  # This below should be changes when new obs are assimilated and depending on ODB version... CAUTION!
+  # ODB_CONSIDER_TABLES="*"    #  Less elegant but it works always for sure
+  ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/conv/conv_body/modsurf/body/errstat/update_1/update_2/update_3/ensemble/enkf_${ENSMBR}/"
+  #ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/sat/radiance/allsky/allsky_body/cloud_sink/surfemiss/surfemiss_body/iasi/co2_sink/reo3/reo3_body/satob/atovs/atovs_pred/radar_station/radar/limb/body/errstat/update_1/update_2/update_3/atovs_body/radar_body/enkf_${ENSMBR}/"
+  export ODB_CONSIDER_TABLES
+  export ODB_WRITE_TABLES="/enkf_${ENSMBR}/"
+  export ODB_FEBINPATH=${BINDIR}
+  export NENSFNB=${ENSMBR}
+
+  # Here we are assuming mbr000 is the control member. This should be more robust
+
+  cp ${d_4DSCRE}/odb_ccma/CCMA/CCMA.sch .
+  cp ${d_4DSCRE}/odb_ccma/CCMA/CCMA.flags .
+  cp ${d_4DSCRE}/odb_ccma/CCMA/CCMA.dd .
+  cp ${d_4DSCRE}/odb_ccma/CCMA/CCMA.iomap .
+
+  if [[ ${NPROC} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
+    IOBUF=8m
+  else
+    IOBUF=1m
+  fi
+  create_ioassign -l "CCMA" -b ${IOBUF} -n ${NPROC} -k "yes"
 
 fi
 
+# Go back to the work dir and start preparing the namelist for traj
+cd $d_4DTRAJ
 IUPTRA=$(( $loop - 1 ))
+
+#--- ODB Debug
+if [ $ODB_VERBOSE_OUT -eq 1 ];then
+  export ODB_TRACE_PROC=-1
+  export ODB_TRACE_FILE=${d_4DTRAJ}/trace.%d
+  export ODB_TRACE_FLUSH_FREQ=1
+  export DR_HOOK=1
+fi
 
 # Forecast settings shared between Forecast and 4DV[screen|minim|traj]
 . forecast_model_settings.sh
-
-
 
 # Input data for MSG cloud initialization
 export LMSGINIT=.FALSE. 
@@ -152,6 +200,16 @@ if [ "$FORCE1" = yes ] || [ $loop = 2 -a "$FORCE2" = yes ]; then
   cp $WRK/fb_hr_begwin  ICMSHFORCIMIN
 else
   LFORCENL=.FALSE.
+fi
+
+# For LETKF analisys increments are not read in (do not exist)
+LINITCV=.TRUE.
+LENKF=.FALSE.
+ENKFNENS=-1
+if [ $ANAATMO == "LETKF" ]; then
+  LINITCV=.FALSE.
+  LENKF=.TRUE.
+  ENKFNENS=$( expr $ENSSIZE - 1 )
 fi
 
 #--- prepare namelist
@@ -187,20 +245,44 @@ sed \
     -e "s/NBUPTRA/${IUPTRA}/g" \
     -e "s/LVARBC=LVARBC/LVARBC=$LVARBC/g" \
     -e "s/LFORCENL=LFORCENL/LFORCENL=$LFORCENL/g" \
+    -e "s/LENKF=LENKF/LENKF=$LENKF/g" \
+    -e "s/NSIZE_ENSEMBLE=-1/NSIZE_ENSEMBLE=$ENKFNENS/g" \
+    -e "s/MYMEMBER=-1/MYMEMBER=$ENSMBR/g" \
+    -e "s/LINITCV=LINITCV/LINITCV=$LINITCV/g" \
    $NAMELIST > fort.4 || \
    { echo "Sorry, no namelist!" ; exit 1 ; }
 
 #
 # Setup SURFEX files if applicable
 #
-LPERTSURF=.FALSE.
-if [ "$SURFACE" = surfex ] ; then
+if [ "$SURFACE" == surfex ] ; then
+
+  SFXFLIST=$( perl -S Output_freq.pl SFXFLIST )
+  NSTEP_DUMP_STATES="-1"
+  if [ $SURFEX_LSELECT = "yes" ] ; then
+    # Dump at for the first guess
+    NSTEP_DUMP_STATES=""
+    for F in $SFXFLIST ; do
+     if [ $TFLAG == "min" ] ; then
+      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
+     else
+      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
+     fi
+    done
+    NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
+  fi
+  LPERTSURF=.FALSE.
+  if [ "$PERTSURF" = 'model' ]; then
+      [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && LPERTSURF=.TRUE.
+  fi
+
   # Copy namelist
   NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
   Get_namelist sfx_forecast $NAMELIST
 
-  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
-       -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
+  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
+      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
   $NAMELIST > EXSEG1.nam || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
@@ -230,7 +312,6 @@ if [ $LVARBC = "T" ]; then
  cp ./VARBC.cycle $WRK/
 fi
 
-
 if [ $loop = $NOUTERLOOP ]; then
 # Store data and update fg and fc_start links
 # SURFEX
@@ -250,6 +331,9 @@ mv $FILE $WRK/.
 ln -sf $WRK/$FILE $WRK/first_guess
 ln -sf $WRK/$FILE $WRK/fc_start
 
+# Signal for LETKF to start
+if [ $ANAATMO == "LETKF" ]; then
+  echo $DTG > $WRK/4DVtraj_OK
 fi
 
 # Normal exit

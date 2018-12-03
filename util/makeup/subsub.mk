@@ -6,7 +6,7 @@ All:	$(OBJS)
 	@echo "$(OBJS)" | $(XARGS) $(AR) $(AR_UPDATE) $(LIB)
 
 .SUFFIXES:
-.SUFFIXES: .f .f90 .F .F90 .sql .ddl_ .l .y .c .o 
+.SUFFIXES: .f .f90 .F .F90 .F03 .sql .ddl_ .l .y .c .o 
 
 #ODBEXTRAFLAGS=-V -v
 ODBEXTRAFLAGS=
@@ -126,6 +126,25 @@ else
 endif
 endif
 
+ifeq ($(PROJ),enkf)
+%.o : %.F90
+	@echo                      "$(FC) $(FCFLAGS) -DALADIN $(FCFREE) -c $<"
+	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) -DALADIN $(FCFREE) -c $(<F)
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+endif
+
+%.o : %.F03
+	@echo                      "$(FC) $(FCFLAGS) -DALADIN $(FCFREE) -c $<"
+	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) -DALADIN $(FCFREE) -c $(<F)
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+
+ifeq ($(PROJ),uti)
+%.o : %.F90
+	@echo                      "$(FC) $(FCFLAGS) $(FCFREE) -c $<"
+	@set -e; \cd $(<D); $(FC) $(INCL) $(FCFLAGS) $(FCFREE) -c $(<F)
+	@$(CMDROOT)/link2modpath $(MOD) $(MODMAP) $(MODPATH) $(ROOT) 0 $<
+endif
+
 clean:  tidy
 	@/bin/rm -f *.o *.a *.so *.la *.$(MOD) || :
 	@/bin/rm -f *.i *.lst *.list || :
@@ -197,4 +216,3 @@ soda.o:             FCFLAGS += $(AUTODBLSFX)
 soda_makeup.o:      FCFLAGS += $(AUTODBLSFX)
 convert_ecoclimap_param.o:          FCFLAGS += $(AUTODBLSFX)
 spg.o:              FCFLAGS += $(AUTODBLSFX)
-

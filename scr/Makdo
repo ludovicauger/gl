@@ -1,0 +1,96 @@
+#!/bin/bash
+
+#
+# Makdo: Find a proper HARMONIE domain given any NLON, NLAT
+#
+
+. header.sh
+. include.ass
+
+[[ -s $WRK ]] || $MKDIR $WRK
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR $1 ; exit 1" 0
+
+# Input parameters
+LNLON=$1
+LNLAT=$2
+LLONC=$3
+LLATC=$4
+LLON0=$5
+LLAT0=$6
+LGSIZE=$7 
+LCLIMDIR=$8
+LTYPE=$9
+
+# Prepare MAKDO executable
+[ ! -s $BINDIR/MAKDO ] && cp -f $BINDIR/ALTO $BINDIR/MAKDO
+
+# Define and extended domain for FGerror. (this is for errgrib computation)
+LNDLUX=`expr $LNLON \* 2`
+LNDGUX=`expr $LNLAT \* 2`
+
+# MAKDO namelist
+cat > nammakdo <<EOF
+&NAML
+ REF%LON = $LLON0,
+ REF%LAT = $LLAT0,
+ CENTER%LON = $LLONC,
+ CENTER%LAT = $LLATC,
+ PDL%ONX = $LGSIZE,
+ PDL%ONY = $LGSIZE,
+ NDLUN = 1,
+ NDLUX = $LNDLUX,
+ NDGUN = 1,
+ NDGUX = $LNDGUX,
+/
+EOF
+
+export DR_HOOK_NOT_MPI=1
+$BINDIR/MAKDO nammakdo || exit
+
+# Ouput namelist
+cat NAM.NEW.nammakdo
+
+# New valid NLON/NLAT for C+I and C+I+E
+NLONEXT=`grep NDLON NAM.NEW.nammakdo | awk '{print $3}'`
+NLATEXT=`grep NDGL NAM.NEW.nammakdo | awk '{print $3}'`
+NLONEXT_CI=`expr $NLONEXT - $EZONE`
+NLATEXT_CI=`expr $NLATEXT - $EZONE`
+NMSMAX_Q=`grep NMSMAX_Q NAM.NEW.nammakdo | awk '{print $3}'`
+NSMAX_Q=`grep NSMAX_Q NAM.NEW.nammakdo | awk '{print $3}'`
+NMSMAX_L=`grep NMSMAX_L NAM.NEW.nammakdo | awk '{print $3}'`
+NSMAX_L=`grep NSMAX_L NAM.NEW.nammakdo | awk '{print $3}'`
+
+if [ $GRID_TYPE = CUBIC ]; then
+  echo "Makdo doesn't compute NSMAX and NMSMAX for GRID_TYPE CUBIC"
+  exit 
+elif [ $GRID_TYPE = QUADRATIC ]; then
+  NSMAX=$NSMAX_Q
+  NMSMAX=$NMSMAX_Q
+else
+  NSMAX=$NSMAX_L
+  NMSMAX=$NMSMAX_L
+fi
+
+# Write parameters to disk for ulterior usage
+[ ! -d $LCLIMDIR ] && mkdir -p $LCLIMDIR
+if [ $LTYPE = fa ]; then
+  echo $NLONEXT_CI > $LCLIMDIR/NLONEXT_CI_fa
+  echo $NLATEXT_CI > $LCLIMDIR/NLATEXT_CI_fa
+elif [ $LTYPE = lfi ]; then
+  echo $NLONEXT_CI > $LCLIMDIR/NLONEXT_CI_lfi
+  echo $NLATEXT_CI > $LCLIMDIR/NLATEXT_CI_lfi
+fi
+[ ! -s $LCLIMDIR/NLONEXT ] && echo $NLONEXT > $LCLIMDIR/NLONEXT 
+[ ! -s $LCLIMDIR/NLATEXT ] && echo $NLATEXT > $LCLIMDIR/NLATEXT
+[ ! -s $LCLIMDIR/NSMAX ] && echo $NSMAX > $LCLIMDIR/NSMAX
+[ ! -s $LCLIMDIR/NMSMAX ] && echo $NMSMAX > $LCLIMDIR/NMSMAX
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit

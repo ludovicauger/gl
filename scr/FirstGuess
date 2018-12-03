@@ -2,7 +2,7 @@
 #
 # Extract first guess for upper air and SURFEX depending on
 # SIMULATION_TYPE (nwp|climate) 
-# ANAATMO (3DVAR|4DVAR|blending)
+# ANAATMO (3DVAR|4DVAR|LETKF|blending)
 # ANASURF (none)
 # DTG relative DTGBEG
 #
@@ -17,6 +17,8 @@ ENSMBR=${ENSMBR--1}
 
 . header.sh
 . functions.ksh
+
+set -vx
 
 cd $WRK
 WDIR=`hostname`$$
@@ -80,19 +82,19 @@ is_coldstart=$( cat $WRK/is_coldstart )
 FIRST_FG=${FIRST_FG:-none}
 FIRST_FGS=${FIRST_FGS:-none}
 
-if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF != none  ]; then
+if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAATMO = LETKF -o $ANASURF != none  ]; then
 
    FGDTG=$( mandtg $DTG + -$FCINT )
 
-   if [ $ANAATMO = 4DVAR ] ; then
+   if [ $ANAATMO = 4DVAR ] || [ $ANAATMO = LETKF -a $LETKF_3DSCREEN = "no" ]; then
       LLL=$(( FCINT - 1 ))
       Find_FG $FGDTG $LLL "md"
       if [ $? -eq 1 ]; then
-	  FG=$found_FG
-	  FGDFI=$found_FG
+	 FG=$found_FG
+	 FGDFI=$found_FG
       else
-          FG=$not_found_FG
-          FGDFI=$not_found_FG
+         FG=$not_found_FG
+         FGDFI=$not_found_FG
       fi
    else
       ntries=1
@@ -114,7 +116,34 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
 	  fi
       done
    fi
-
+   
+   if [ $ANAATMO = LETKF ] ; then
+      LLLETKF=$FCINT
+      Find_FG $FGDTG $LLLETKF "md"      
+      if [ $? -eq 1 ]; then
+         FGLETKF=$found_FG
+      else
+         FGLETKF=$not_found_FG
+      fi    
+   fi 
+   
+   # Take -2*FCINT first_guess if LETKF_LAG
+   if [ $LETKF_LAG = "yes" ]; then
+      if [ $LETKF_3DSCREEN == "no" ] ; then
+        echo "So far LETKF LAG only works with LETKF_3DSCREEN = yes"
+      exit 1
+      fi
+      FGDTGL=$( mandtg $FGDTG + -$FCINT )
+      FGYYL=$( mandtg -year $FGDTGL )
+      FGMML=$( mandtg -month $FGDTGL )
+      FGDDL=$( mandtg -day $FGDTGL )
+      FGHHL=$( mandtg -hour $FGDTGL )
+      LAGFCINT=`expr $FCINT \* 2`
+      LLLLAG=$( perl -e "printf('%4.4i', $LAGFCINT )" )
+      adirl=$( ArchDir $ARCHIVE_ROOT $FGYYL $FGMML $FGDDL $FGHHL )
+      FGLAG=$adirl/ICMSH${CNMEXP}+$LLLLAG
+   fi
+   
    if [ "$FIRST_FG" != none -a $DTG -eq $DTGBEG ] ; then
       # Redefine FG if given by user
       [[ -s $FIRST_FG ]] || { echo "Could not find first FG $FIRST_FG" ; exit 1 ; }
@@ -127,6 +156,10 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
    if [ -s "$FG" ] ; then
 
       ln -sf $FG  $WRK/first_guess
+      
+      if [ $LETKF_LAG = "yes" ] ; then      
+         ln -sf $FGLAG $WRK/first_guess_lag      
+      fi
 
    elif [ $is_coldstart != "yes" ] ; then
 
@@ -169,6 +202,59 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
 
    echo "Use '$FG' as first guess file"
 
+   # For LETKF some computations are required
+   if [ $ANAATMO == "LETKF" -a $DTG -ne $DTGBEG ]; then
+
+      # Prepare various gl namelist
+cat > namfa2grb <<EOF         
+&naminterp
+  READKEY%NAME='SNNNTEMPERATURE','SNNNWIND.U.PHYS','SNNNWIND.V.PHYS','SNNNHUMI.SPECIFI','SURFPRESSION','SPECSURFGEOPOTEN',
+/
+EOF
+cat > namfa2fa <<EOF         
+&naminterp
+  READKEY%NAME='SPECSURFGEOPOTEN',
+  OUTPUT_FORMAT='FA',
+/
+EOF
+cat > namfa2grb2 <<EOF         
+&naminterp
+  READKEY%NAME='SPECSURFGEOPOTEN',
+/
+EOF
+
+      [[ ! -d $WRK/../letkf ]] && mkdir -p $WRK/../letkf 
+      [[ ! -d $WRK/../fg_stdv ]] && mkdir -p $WRK/../fg_stdv
+
+      if [[ ! -s $CLIMDIR/geometry.fa ]] ; then
+         $BINDIR/gl -f $FGLETKF -n namfa2fa -o $CLIMDIR/geometry.fa -s
+      fi       
+      if [ $ENSMBR -ne "000" ]; then
+         # When LETKF and ENSMBR != 000 background ensemble is copied to letkf/fg_stdv work dirs
+         $BINDIR/gl -f $FGLETKF -o $WRK/../letkf/XB.$ENSMBR -s -n namfa2grb
+         cp -f $WRK/../letkf/XB.$ENSMBR $WRK/../fg_stdv/fcerr_in.$ENSMBR  
+	 if [ $LETKF_LAG = "yes" ]; then
+	    LETKF_NENS=$( expr $ENSSIZE - 1 )
+	    ENSMBRLAG=`expr $ENSMBR + $LETKF_NENS`
+	    ENSMBRLAG=$( perl -e "printf('%3.3i', $ENSMBRLAG )" )   
+	    $BINDIR/gl -f $FGLAG -o $WRK/../letkf/XB.$ENSMBRLAG -s -n namfa2grb
+	    cp -f $WRK/../letkf/XB.$ENSMBRLAG $WRK/../fg_stdv/fcerr_in.$ENSMBRLAG	 
+	 fi      
+      else
+         # When LETKF and ENSMBR = 000 (control), some geometries are needed
+         if [[ ! -s $CLIMDIR/geopotential ]] ; then
+            $BINDIR/gl -f $CLIMDIR/geometry.fa -o $CLIMDIR/geopotential -s -n namfa2grb2
+         fi
+         cp -f $CLIMDIR/geometry.fa $WRK/../letkf
+         cp -f $CLIMDIR/geometry.fa $WRK/../fg_stdv
+         cp -f $CLIMDIR/ext/geometry.fa $WRK/../fg_stdv/geometry_ext.fa
+         cp -f $CLIMDIR/geopotential $WRK/../fg_stdv	   
+      fi
+
+      ln -sf $FGLETKF $WRK/first_guess_at_an_time 
+  
+   fi
+
    # Point to the very first guess and forecast start
    # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
    ln -sf $FG $WRK/very_first_guess
@@ -178,40 +264,45 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
    # Check the SURFEX FGS
    if [ $SURFACE = "surfex" ] ; then
 
-    if [ $ANAATMO = 4DVAR ] ; then
-     LL=$(( FCINT - 1 ))
-     Find_FG $FGDTG $LL "sfx"
-     fgs_found=$?
-     if [ $fgs_found -eq 1 ]; then
-      FGS=$found_FG
+      if [ $ANAATMO = 4DVAR ] || [ $ANAATMO = LETKF -a $LETKF_3DSCREEN = "no" ]; then
+        LL=$(( FCINT - 1 ))
+        Find_FG $FGDTG $LL "sfx"
+        fgs_found=$?
+        if [ $fgs_found -eq 1 ]; then
+          FGS=$found_FG
+        else
+          FGS=$not_found_FG
+        fi   
       else
-       FGS=$not_found_FG
-      fi
-
-     
-     
-    else
-
-      ntries=1
-      [ "$RUNNING_MODE" = "operational" ] && ntries=$((24/FCINT))
-      ll=$FCINT
-      ntry=1
-      fgs_found=0
-      while [ $ntry -le $ntries -a $fgs_found -eq 0 ]; do
+        ntries=1
+        [ "$RUNNING_MODE" = "operational" ] && ntries=$((24/FCINT))
+        ll=$FCINT
+        ntry=1
+        fgs_found=0
+        while [ $ntry -le $ntries -a $fgs_found -eq 0 ]; do
 	  fgdtg=$( mandtg $DTG + -$ll )
 	  Find_FG $fgdtg $ll "sfx"
 	  fgs_found=$?
 	  if [ $fgs_found -eq 0 ]; then
-	      ntry=$(( ntry + 1 ))
-	      ll=$(( ll + FCINT ))
-	      FGS=$not_found_FG
-      else
-	      FGS=$found_FG
+	     ntry=$(( ntry + 1 ))
+	     ll=$(( ll + FCINT ))
+	     FGS=$not_found_FG
+          else
+	     FGS=$found_FG
+          fi
+        done
       fi
-      done
+      
+      if [ $ANAATMO == "LETKF" -a $ENSMBR == "000" ]; then
+        Find_FG $FGDTG $FCINT "sfx"
+        fgs_found=$?
+        if [ $fgs_found -eq 1 ]; then
+          FGSL=$found_FG
+        else
+          FGSL=$not_found_FG
+        fi
+      fi
 
-
-    fi
       if [ "$FIRST_FGS" != none -a $DTG -eq $DTGBEG ] ; then
          # Redefine FGS if given by user
          [[ -s $FIRST_FGS ]] || { echo "Could not find first FGS '$FIRST_FGS'" ; exit 1 ; }
@@ -224,6 +315,15 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAS
       elif [ -s $FGS ] ; then
 
          ln -sf $FGS $WRK/first_guess_sfx
+	 if [ $ANAATMO == "LETKF" -a $LETKF_LAG = "yes" ] ; then      
+           ln -sf ${FGLAG}.sfx $WRK/first_guess_sfx_lag      
+         fi
+         if [ $ANAATMO == "LETKF" -a $ENSMBR == "000" ]; then
+           ln -sf $FGSL $WRK/first_guess_sfx_at_an_time
+         fi
+         if [ $ANAATMO == "LETKF" -a $SURFEX_OUTPUT_FORMAT == "lfi" ]; then
+           ln -sf $adir/AROMOUT_.${LLLDFI}.lfi $WRK/first_guess_sfx_can
+         fi
 
       elif [ $is_coldstart != "yes" ] ; then
 
@@ -439,6 +539,11 @@ fi
 # Save coldstart decision in archive
 adir=$( ArchDir $ARCHIVE_ROOT ${DTG:0:4} ${DTG:4:2} ${DTG:6:2} ${DTG:8:2} $ENSMBR )
 cp -f $WRK/is_coldstart $adir
+
+# Signal for FG_error to start
+if [ $ANAATMO == "LETKF" ]; then
+  echo $DTG > ../FG_OK
+fi
 
 # Normal exit
 cd ..

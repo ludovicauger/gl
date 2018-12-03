@@ -49,31 +49,34 @@ EOI
 
 $complete = 0 ;
 
-# Get the ensmember, and check cold start
-my $dtg = sprintf("%08d%02d",$YMD,$HH);
-$HH = substr($dtg,8,2);
+# Get the ensmember, and its dtgbeg
+my $dtgbeg = $ENV{DTGBEG};
 if ( defined $ENSMBR and $ENSMBR >= 0 ) {
   $ensmbr = $ENSMBR;
-  $WRK = "$HM_DATA/${YMD}_$HH/mbr$ENSMBR";
+  $dtgbeg = &Env('DTGBEG',$ensmbr);
 } else {
   $ensmbr = -1;
-  $WRK = "$HM_DATA/${YMD}_$HH";
 }
-$is_coldstart = "no";
-$cs_file = "$WRK/is_coldstart";
-chomp($is_coldstart = qx(cat $cs_file)) if (-s $cs_file);
-###print STDERR "$SMSNAME: is_coldstart='$is_coldstart'\n";
+# Get the ensmember, and its dtgbeg2
+my $dtgbeg2 = $ENV{DTGBEG2};
+if ( defined $ENSMBR and $ENSMBR >= 0 ) {
+  $dtgbeg2 = &Env('DTGBEG2',$ensmbr);
+}
 
 # No assimilation during first cycle
-if ( $is_coldstart eq 'yes' and
+my $dtg = sprintf("%08d%02d",$YMD,$HH);
+if ( ( $dtg eq $dtgbeg and
      (&Env('ANAATMO',$ensmbr) eq '3DVAR' or
       &Env('ANAATMO',$ensmbr) eq '4DVAR' or
+      &Env('ANAATMO',$ensmbr) eq 'LETKF' or
       &Env('ANASURF',$ensmbr) eq 'CANARI' or
       &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or
       &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX 'or 
       &Env('ANASURF',$ensmbr) eq 'OI' or
       &Env('ANASURF',$ensmbr) eq 'EKF' ) 
-   ) {
+     ) or 
+   ( $dtg eq $dtgbeg2 and &Env('ANAATMO',$ensmbr) eq 'LETKF' and &Env('LETKF_LAG',$ensmbr) eq 'yes' ) )
+   { 
   $complete = 1 if ($SMSNAME =~ m~Analysis/AnUA~ && ! ($SMSNAME =~ m~Analysis/AnUA/Fetch_assim_data~));
   $complete = 1 if ($SMSNAME =~ m~Analysis/AnSFC~);
   $complete = 1 if ($SMSNAME =~ m~StartData/Bator~);
@@ -87,6 +90,7 @@ if ( $is_coldstart eq 'yes' and
   $complete = 1 if ($SMSNAME =~ m~Perturbations/BlendBgpert~);
   $complete = 1 if ($SMSNAME =~ m~/plotstat~);
   $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);
+  $complete = 1 if ($SMSNAME =~ m~MakeCycleInput/Hour/Cycle/Additive_inflation~);
   $complete = 1 if ($SMSNAME =~ m~Obsmonitor~);
 
 } else {

@@ -16,6 +16,7 @@ edit TARGETNODE %SMSHOST%            # default is to compile native
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
 edit PP ""		             # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
 edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
 edit DTGBEG $ENV{DTGBEG}

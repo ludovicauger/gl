@@ -125,7 +125,7 @@ elif [ ! "$HL_DATA" = "" ] ; then
        line6=" pppkey%ttt = 105,105, "
 
        fldver_pars="006  011  052  033  034"
-       fldver_levels="100  200  300  500  700  850  925"
+       fldver_levels="50 100 150 200 300 400 500 700 850 925 1000"
        for par in $fldver_pars;   do
        for lev in $fldver_levels; do
 	   line1="${line1}$par,"

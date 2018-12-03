@@ -4,6 +4,7 @@
 #
 
 . header.sh
+. include.ass
 
 #
 # Check directories
@@ -19,7 +20,7 @@
 #
 
 cd $WRK || exit
-rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb*
+rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb* letkf fg_stdv
 
 # Default coldstart setting. Could be overridden later by e.g. FirstGuess script.
 coldstart=no
@@ -27,12 +28,26 @@ coldstart=no
 echo $coldstart > is_coldstart
 
 # In case of multiple hosts, assumes $WRK=$HM_DATA/$CYCLEDIR on all hosts
-snode=${SMSNODE:-${ECF_HOST:-'localhost'}}
+set -x
+snode=${SMSNODE:-${ECF_NODE:-'localhost'}}
 if [ "$HOSTNAME" != "$snode" ]; then
     ${RSH-rsh} $snode $MKDIR $HM_DATA0/$CYCLEDIR
     ${RCP-rcp} is_coldstart $snode:$HM_DATA0/$CYCLEDIR
 fi
 
 Create_param_bin
+if [ $ANAATMO == LETKF -a $ENSMBR == "000" ]; then
+  export CLIMDIR=$CLIMDIR/ext
+  Create_param_bin
+elif [ $ANAATMO == 4DVAR ]; then
+  LCLIMDIR=$CLIMDIR
+  loop=1
+  while [ $loop -le $NOUTERLOOP ]; do
+    res=$( echo $ILRES | cut -d, -f$loop )
+    export CLIMDIR=${LCLIMDIR}_${res}x
+    Create_param_bin
+    loop=$(( $loop + 1 ))
+  done
+fi
 
 trap 0

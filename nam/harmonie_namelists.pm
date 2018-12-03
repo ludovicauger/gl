@@ -745,6 +745,11 @@ NAMSTOPH=>{
  NEMELBC0A=>{
   'LESPCPL' => '.FALSE.',
  },
+ NAMCHK=>{
+  'LECHKEVO' => '.FALSE.,',
+  'LECHKTND' => '.FALSE.,',
+  'LECHKPS' => '.FALSE.,',
+ },
 );
 
 # EDKF switches, to be applied after AROME
@@ -1152,7 +1157,7 @@ NAMSTOPH=>{
   'NRAZTS' => 'NRAZTSLIST',
  },
  NEMELBC0A=>{
-  'LQCPL' => '.TRUE.,',
+  'LQCPL' => '.FALSE.,',
   'NBICOP' => '2,',
   'NBICOT' => '2,',
   'NBICOU' => '2,',
@@ -2219,6 +2224,9 @@ NAMSTOPH=>{
 'NBZONVAR_EW' => 'NBZONVAR_EW,',
 'LMODEPS' => '.FALSE.,', 
 },
+ NAMENKF=>{
+  'LENKF' => 'LENKF,',
+},
 );
 
 # Arome screening
@@ -2311,6 +2319,13 @@ NAMSTOPH=>{
  },
  NAMVAR=>{
   'LREADGPTRAJ' => '.FALSE.,',
+ },
+);
+
+# LETKF screening (to filter obs through NOTVAR)
+%letkf_screening=(
+ NAMCOSJO=>{
+  'NOTVAR(1:25,5)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
  },
 );
 
@@ -2670,18 +2685,18 @@ NAMTESTVAR=>{
   'YTKE_NL%REFVALI' => '0.000001,',
  },
  NAMCOSJO=>{
-  'LQSCATT' => '.TRUE.,',
-  'LTC' => '.FALSE.,',
-  'NOTVAR(1:25,1)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,10)' =>'-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,2)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,3)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,4)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,5)' => ' 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,6)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,7)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,8)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,9)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'LQSCATT' => '.TRUE.,',
+'LTC' => '.FALSE.,',
+'NOTVAR(1:27,1)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,',
+'NOTVAR(1:25,10)' =>'-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,2)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,3)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,4)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,5)' => ' 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,6)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,7)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,8)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'NOTVAR(1:25,9)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
  },
  NAMPAR0=>{
   'NPRGPEW' => '1,',
@@ -2829,6 +2844,9 @@ NAMTESTVAR=>{
  NEMELBC0B=>{
   'TEFRCL' => 3600.*$ENV{BDINT} . ',',
  },
+ NAMENKF=>{
+  'LENKF' => 'LENKF,',
+ },
 );
 
  
@@ -2848,61 +2866,25 @@ NAMTESTVAR=>{
   'NPOSTS' => '3,0,1,2', 
   'NPRINTLEV' => '1,',
   'NSDITS' => '0,0',
-  'NSFXHISTS' => '-1,-1',
+  'NSFXHISTS' => '-3,-0,-1,-2',
  },
  NAMDFI=>{
   'NEDFI' => '0,',
- },
- NAMGFL=>{
-  'NGFL_EZDIAG' => '0,',
-  'YCPF_NL%LGP' => '.FALSE.,',
-  'YG_NL%LGP' => '.TRUE.,',
-  'YG_NL%LSP' => '.FALSE.,',
-  'YG_NL%NREQIN' => '0,',
-  'YI_NL%LGP' => '.TRUE.,',
-  'YI_NL%LSP' => '.FALSE.,',
-  'YI_NL%NREQIN' => '0,',
-  'YL_NL%LGP' => '.TRUE.,',
-  'YL_NL%LSP' => '.FALSE.,',
-  'YL_NL%NREQIN' => '0,',
-  'YQ_NL%LGP' => '.TRUE.,',
-  'YQ_NL%LSP' => '.FALSE.,',
-  'YQ_NL%LGPINGP' => '.TRUE.,', 
-  'YQ_NL%NREQIN' => '1,',
-  'YR_NL%LGP' => '.TRUE.,',
-  'YR_NL%LSP' => '.FALSE.,',
-  'YR_NL%NREQIN' => '0,',
-  'YS_NL%LGP' => '.TRUE.,',
-  'YS_NL%LSP' => '.FALSE.,',
-  'YS_NL%NREQIN' => '0,',
-  'YTKE_NL%LGP' => '.TRUE.,',
-  'YTKE_NL%NREQIN' => '-1,',
-  'YTKE_NL%REFVALI' => '0.000001,',
  },
  NAMINI=>{
   'LDFI' => '.FALSE.,',
  },
  NAMCOSJO=>{
-  'LTC' => '.FALSE.,',
-  'NOTVAR(1:27,1)' => ' 0, 0,-1,-1, 0, 0, 0, 0,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,',
-  'NOTVAR(1:25,10)' =>'-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,2)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,3)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,4)' => ' 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,5)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,6)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,7)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,8)' => '-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
-  'NOTVAR(1:25,9)' => ' 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,',
+'LTC' => '.FALSE.,',
  },
  NAMOBS=>{
-  'LSLREJ' => '.FALSE.,',
-  'LSLRW10' => '.FALSE.,',
-  'LMFSCRE' => '.FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE.,',
-  'LMKCMARPL' => '.FALSE.,',
-  'LSLREJ' => '.TRUE.,',
+  'LCACHMT' => '.TRUE.,',
+  'LCAPACH' => '.TRUE.,',
   'LSLRW10' => '.TRUE.,',
-  'NOBSHOR' => '203,',
+  'LSLRW10' => '.TRUE.,',
+  'L_F_SCR_WORK_TS' => '.FALSE.,',
+  'LMFSCRE' => '.FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE., .FALSE.,',
+  'NOBSHOR' => '201,',
  },
  NAMPAR0=>{
   'NPRGPEW' => '1,',
@@ -2954,8 +2936,78 @@ NAMTESTVAR=>{
   'NWTRMIN0' => '20,',
   'NWTRMAX0' => '1000,',
  },
+ NAMENKF=>{
+  'LENKF' => 'LENKF,',
+  'NSIZE_ENSEMBLE' => '-1,',
+  'MYMEMBER' => '-1,',
+ },
+ NAMGRIB=>{
+  'NENSFNB' => $ENV{ENSMBR},
+ },
 );
  
+#########
+# LETKF #
+#########
+
+# First guess error
+%fgerror=(
+ NAMCONTROL=>{
+  'YCONTROL%NENSSIZE' => 'LETKF_NENS,',
+  'YCONTROL%CXBFNAME' => '"fcerr_in",',
+  'YCONTROL%CXAFNAME' => '"stdev_vars",',
+  'YCONTROL%CREF_SP_FNAME' => '"fcerr_in",',
+  'YCONTROL%NPROC' => $ENV{NPROC},
+  'YCONTROL%N3DVARS' => '6,',
+  'YCONTROL%IGRIB3D' => '6,11,33,34,51,52,',
+  'YCONTROL%N2DVARS' => '1,',
+  'YCONTROL%IGRIB2D' => '1,',
+  'YCONTROL%NLEVS' => $ENV{NLEV},
+  'YCONTROL%IANTIME' => 'LETKF_IANTIME,',
+  'YCONTROL%LCONVLNPS2PS' => '.false.,',
+  'YCONTROL%INFL_METHOD' => '"obs_inc",',
+  'YCONTROL%LCYCLE_INFLATION' => '.false.,',
+  'YCONTROL%LELAM' => '.true.,',
+  'YCONTROL%LOPER_ENS' => '.true.,',
+  'YCONTROL%LRADIANCE_ERR' => '.false.,',
+ },
+);
+
+# LETKF 
+%letkf=(
+ NAMCONTROL=>{
+  'YCONTROL%NENSSIZE' => 'LETKF_NENS,',
+  'YCONTROL%CXBFNAME' => '"XB",',
+  'YCONTROL%CXAFNAME' => '"analysis",',
+  'YCONTROL%CREF_SP_FNAME' => '"XB",',
+  'YCONTROL%NPROC' => $ENV{NPROC},
+  'YCONTROL%N3DVARS' => '4,',
+  'YCONTROL%IGRIB3D' => '11,33,34,51,',
+  'YCONTROL%N2DVARS' => '1,',
+  'YCONTROL%IGRIB2D' => '1,',
+  'YCONTROL%NLEVS' => $ENV{NLEV},
+  'YCONTROL%CANAL_METHOD' => '"letkf",',
+  'YCONTROL%INFL_METHOD' => '"jeff",',
+  'YCONTROL%COVLOCALH' => 'LCOVLOCALH,',     
+  'YCONTROL%COVLOCALV' => 'LCOVLOCALV,',
+  'YCONTROL%INFLATION' => 'LINFLATION,',
+  'YCONTROL%POST_INFLATION' => '0.0,',
+  'YCONTROL%INFL_FG_VAR' => '0.1,',
+  'YCONTROL%ZREDLIM' => '0.99,',
+  'YCONTROL%IANTIME' => 'LETKF_IANTIME,',
+  'YCONTROL%LCYCLE_INFLATION' => '.false.,',
+  'YCONTROL%LADDITIVE_INFLATION' => 'ADD_INFL,',
+  'YCONTROL%ALPHA_ADDINFL' => '0.25,',
+  'YCONTROL%LVARQC' => '.false.,',
+  'YCONTROL%NITER_OBSAN' => '1,',
+  'YCONTROL%COV_LOC_METHOD' => '"standard",',
+  'YCONTROL%ALPHA_COV_LOC' => '0.50,',
+  'YCONTROL%CBALANCE' => '"none",',
+  'YCONTROL%LELAM' => '.true.,',
+  'YCONTROL%LSMIX' => 'LSMIXBC,',
+  #'YCONTROL%HYBRID' => 'LHYBRID,',
+ },
+);
  
 ######################
 # Climate generation #

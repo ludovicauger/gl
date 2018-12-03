@@ -46,6 +46,8 @@ if [ $NAMELIST == ALL ] ; then
  minimization \
  minim4d \
  screen4d \
+ fgerror \
+ letkf \
  climate \
  femars \
  sfx_forecast sfx_dfi \
@@ -225,7 +227,11 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  screening)
-    NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM args"
+    if [ $ANAATMO == "LETKF" ]; then
+      NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening letkf_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM args"
+    else
+      NAMELIST_CONFIG="$DEFAULT screening ${PHYSICS}_screening ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM args"
+    fi
     ;;
 
  minimization)
@@ -237,8 +243,20 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  screen4d)
-    NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+    if [ $ANAATMO == "LETKF" ]; then
+      NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening letkf_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+    else
+      NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+    fi
     ;;
+
+ fgerror)
+    NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm fgerror"
+    ;;
+
+ letkf)
+    NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm letkf"
+    ;; 
 
  climate)
     NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm global host_specific mpp climate"

@@ -109,7 +109,9 @@ cd $HM_DATA
 
 # StartDate etc: in the environment for the .tdf -> .def preprocessor
 . $HM_WD/progress.log
-					export DTGBEG
+
+DTGBEG2=$( mandtg $DTGBEG + $FCINT ) 
+					export DTGBEG DTGBEG2
 DTGEND=${DTGEND-$DTG}			export DTGEND
 StartDate=`mandtg -date $DTG`		export StartDate
 StartHour=`mandtg -hour $DTG`		export StartHour

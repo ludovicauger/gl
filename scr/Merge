@@ -84,6 +84,10 @@ na=`head -5 ${d_DBMERGE}/ECMA/ECMA.dd | tail -1`
 nb=1
 echo "Original: na=$na, nb=$nb"
 
+if [[ $ODB_IO_METHOD -eq 4 ]] ; then
+  export ODB_IO_GRPSIZE=${na}
+fi
+
 $MPPEXEC $BINDIR/shuffle -iECMA -oECMA -a${na} \
 		-b${nb} -B${BASETIME} -L${SHUFFLE_LMARGIN} \
 		-R${SHUFFLE_RMARGIN} -T${nbslot} || exit

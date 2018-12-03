@@ -21,8 +21,11 @@ MOD=mod
 #FOPT=-O3 -ftree-vectorize -fbacktrace -fno-second-underscore
 FOPT=-O2 -fbacktrace -fno-second-underscore
 #FOPT=-O2 -mavx -ftree-vectorize -fbacktrace -fno-second-underscore
+#FOPT=-O2 -fbacktrace -fno-second-underscore -fbounds-check
+#FOPT=-O2 -fbacktrace -fno-second-underscore -fcheck=all   
 
-COPT=-O2 -rdynamic
+COPT=-O2 -rdynamic 
+#COPT=-O2 -rdynamic -fbounds-check
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \

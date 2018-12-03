@@ -1,0 +1,101 @@
+#!/bin/bash
+
+#
+#  Prepare_AI: Compute Additive Inflation for LETKF from ECMWF-EPS data
+#
+
+. header.sh
+. functions.ksh
+
+set -vx
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+# Input/Ouput dirs
+AI_DIR=$WRK/../add_infl
+LETKF_DIR=$WRK/../letkf
+
+# LETKF LAG case
+if [ $LETKF_LAG = "yes" ] ; then
+  LETKF_NENS=$( expr $ENSSIZE - 1 )
+  ENSMBRLAG=`expr $ENSMBR + $LETKF_NENS`
+  ENSMBRLAG=$( perl -e "printf('%3.3i', $ENSMBRLAG )" )  
+  DOLIST="$ENSMBR $ENSMBRLAG"  
+else
+  DOLIST="$ENSMBR"  
+fi
+
+for member in $DOLIST; do
+
+  if [ ! -s ${AI_ARCH}/${DTG}/forecast_diff.$member ] ; then
+
+    # Copy files from input dir
+    cp -f ${AI_DIR}/f1.${member} .
+    cp -f ${AI_DIR}/f2.${member} .
+
+  # Build namelists
+    cat << EOF > naminterp
+ &NAMINTERP
+EOF
+
+    echo OUTGEO%NLEV=$( perl -S Vertical_levels.pl $VLEV  NLEV  ) >> naminterp
+    echo AHALF=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> naminterp
+    echo BHALF=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> naminterp
+    echo LQGP=T >> naminterp
+    echo LOLDTESSEL=F >> naminterp
+    echo LSWICONV=T >> naminterp
+    echo LSKIP_SURFACE=T >> naminterp
+    echo ORDER=3 >> naminterp
+    echo LFIND_PLEV=T >> naminterp
+    echo ' /' >> naminterp
+
+    cat > namfa2grb <<EOF         
+&naminterp
+  READKEY%NAME='SNNNTEMPERATURE','SNNNWIND.U.PHYS','SNNNWIND.V.PHYS','SNNNHUMI.SPECIFI','SURFPRESSION',
+/
+EOF
+
+  # Climate file
+    CM=`mandtg -month $DTG`
+    ln -sf $CLIMDIR/m$CM climate_aladin
+
+    if [ $DYNAMICS = "nh" ] ; then
+      GLFLAG="-d"
+    fi
+
+    # From regular lat lon to lambert  
+    INFILE=f1.$member
+    $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o f1.fa $GLFLAG -s -n naminterp || exit
+    INFILE=f2.$member
+    $MPPGL $BINDIR/gl_grib_api -lbc $HOST_MODEL $INFILE -o f2.fa $GLFLAG -s -n naminterp || exit
+
+    # From FA lambert to GRIB lambert
+    $MPPGL $BINDIR/gl -f f1.fa -o f1 -s -n namfa2grb
+    $MPPGL $BINDIR/gl -f f2.fa -o f2 -s -n namfa2grb
+
+    # Compute diff  
+#    cdo sub f2 f1 forecast_diff
+    $MPPGL $BINDIR/xtool_grib_api -f1 f2 -f2 f1 -op DIFF -o forecast_diff || exit 1
+ 
+    # Output dir (letkf dir)
+    [[ ! -d ${LETKF_DIR} ]] && mkdir -p ${LETKF_DIR}
+    cp forecast_diff ${LETKF_DIR}/forecast_diff.$member
+    mv forecast_diff ${AI_ARCH}/${DTG}/forecast_diff.$member
+
+  else
+
+    # Output dir (letkf dir)
+    [[ ! -d ${LETKF_DIR} ]] && mkdir -p ${LETKF_DIR}
+    cp -f ${AI_ARCH}/${DTG}/forecast_diff.$member ${LETKF_DIR}
+  
+  fi
+done
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+

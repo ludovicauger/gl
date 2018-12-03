@@ -40,10 +40,10 @@ alltasks=""
 surf=0
 ensemble=0
 silence=0
-
 errflg=0
+letkf="no"
 
-FLAGS="d:l:n:sqt:xe"
+FLAGS="d:l:n:sqt:xek:"
 
 while getopts $FLAGS option
 do
@@ -56,6 +56,7 @@ do
     q) silence=1;;
     t) alltasks="$alltasks $OPTARG";;
     x) expand=1;;
+    k) letkf=$OPTARG;;
    \?) errflg=1;;
   esac
 done
@@ -195,6 +196,19 @@ ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch      >> $tmpfile
 ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags  >> $tmpfile
 ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> $tmpfile
 
+# For ANAATMO=LETKF and 4DVtraj CCMA enkf_x tables are written out to the control member mbr000
+if [ $ANAATMO = "LETKF" -a $ENSMBR -ne -1 -a $letkf = "yes" ]; then
+  # Caution! LETKF does not work with expand=1
+  if [[ $expand -ne 0 ]] ; then
+    echo "ERROR: LETKF needs expand=0 to create ioassign"
+    exit 1
+  else 
+    dots="/../../../mbr000/odb_ccma/CCMA"
+  fi
+else
+  dots=""
+fi
+
 #-- dca : direct column access -files (globally one file per table)
 #         only applicable for self-contained databases i.e. $expand == 0
 dcadir=dca
@@ -204,7 +218,7 @@ if [[ $expand -eq 0 ]] && [[ $alltasks == "" ]] ; then
     '(NR==1) { dca=$0; };(NR >= 2) { \
             for (i=1; i<=NF; i++) { x=dca; gsub("TABLENAME",$i,x); print x; }}' >> $tmpfile \
     <<EOF
-$(ioassign -s -a \$ODB_SRCPATH_$dbname/$dcadir/TABLENAME.dca $dbname.TABLENAME.dca)
+$(ioassign -s -a \$ODB_SRCPATH_$dbname$dots/$dcadir/TABLENAME.dca $dbname.TABLENAME.dca)
 $tables
 EOF
 fi

@@ -7,7 +7,7 @@
 #
 # **** Build and bin paths ****
 # Definitions about Build, should fit with hm_rev
-BUILD=${BUILD-yes}                     # Turn on or off the compilation and binary build ( yes|no)
+BUILD=${BUILD-yes}                            # Turn on or off the compilation and binary build ( yes|no)
 case $MAKEUP in
    no)
                                               # Definitions about gmkpack, should fit with hm_rev
@@ -32,6 +32,8 @@ case $MAKEUP in
       exit
    ;;
 esac
+
+COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
 
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
@@ -150,6 +152,24 @@ CH_RES_SPEC=yes                         # yes => change of resolution of the inc
 FORCE1=no                               # yes => tendency increment; no => analysis increment in loop 1
 FORCE2=no                               # yes => tendency increment; no => analysis increment in loop 2
 
+# **** LETKF **** 
+HYBRID=no                               # Dummy here, needed by CheckOptions.pl
+LETKF_3DSCREEN="yes"                    # Dummy here, needed by include.ass
+LETKF_LAG="no"
+if [ $ANAATMO = LETKF ]; then
+  ANASURF_MODE="after"                  # Highly recommended so far. Better scores than "before". This needs research...
+  ADDITIVE_INFLATION="TRUE"             # Default option... So far better scores
+  HYBRID=no                             # (yes|no) to allow hybrid 3DVAR/LETKF analysis. Gain recentred ensemble method
+  KHYBRID=0.5                           # Weight factor for hybrid analysis (only valid if HYBRID=yes) 
+  LETKF_3DSCREEN="yes"                  # (yes|no) to compute H(x) in Screening (no integration along analysis window, much cheaper computing)
+  LSMIXBC="no"                          # LSMIXBC is yes only for the control member (see harmonie.pm). LSMIX has very positive impact 
+  CH_RES_SPEC=no                        # This is for when using LETKF_3DSCREEN="no"
+  NOUTERLOOP=1                          # This is for when using LETKF_3DSCREEN="no"
+  AI_ARCH=$HM_DATA/add_infl             # archive directory for additive inflation. Useful if one reruns an experiment not to use MARS again
+  LETKF_LAG="no"                        # (yes|no) to double ensemble size by using ENSSIZE members from previous run
+  LETKF_CONTROL="yes"                   # (yes|no) to use background from control member to construct LETKF analysis (KENDA approximation)
+fi
+
 # **** DFI setting ****
 TAUS=5400                               # cut-off frequency in second 
 TSPAN=5400                              # 7200s or 5400s
@@ -245,14 +265,14 @@ fi
 
 # *** This part is for EDA with observations perturbation
 PERTATMO=none                           # ECMAIN  : In-line observation perturbation using the default IFS way.
-                            			# CCMA    : Perturbation of the active observations only (CCMA content)
-	                            		#           before the Minimization, using the PERTCMA executable.
-                            			# none    : no perturbation of upper-air observations
+                                        # CCMA    : Perturbation of the active observations only (CCMA content)
+                                        #           before the Minimization, using the PERTCMA executable.
+                                        # none    : no perturbation of upper-air observations
 
 PERTSURF=none                           # ECMA    : perturb also the surface observation before Canari (recommended
-                            			#         : for EDA to have full perturbation of the initial state).
+                                        #         : for EDA to have full perturbation of the initial state).
                                         # model   : perturb surface fields in grid-point space (recursive filter)
-			                            # none    : no perturbation for surface observations.
+                                        # none    : no perturbation for surface observations.
 
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
@@ -326,6 +346,12 @@ else
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
   SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
 fi
+# LETKF writeup times
+[ $LETKF_LAG = "yes" ] && LL_LIST="6"
+if [ $LETKF_3DSCREEN = "yes" ]; then
+  HWRITUPTIMES="00-06:3"                  # History file output times
+  SWRITUPTIMES="00-06:3"                  # Surfex ouput times
+fi
 
 SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
@@ -346,6 +372,10 @@ FREQ_RESET_TEMP=3                       # Reset frequency of max/min temperature
 FREQ_RESET_GUST=1                       # Reset frequency of max/min gust values in hours, controls NXGSTPERIOD
                                         # Set to -1 to get the same frequency _AND_ reset behaviour as for min/max temperature
                                         # See yomxfu.F90 for further information.
+
+# **** Check SP tendency evolution ****
+CHKEVO="no"                             # (yes|no). If "yes" a CHKEVO_SPTEND file is created in $ARCHIVE
+[ $CHKEVO = "yes" ] && POSTP="none"
 
 # **** GRIB ****
 CONVERTFA=yes                           # Conversion of FA file to GRIB/nc (yes|no)
@@ -400,6 +430,7 @@ export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA CSNOW INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP
 export SURFEX_LSELECT
 export BUILD CREATE_CLIMATE REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
+export COMPILE_ENKF
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXSELTIMES SFXWFTIMES SFXSWFTIMES
@@ -421,6 +452,8 @@ export MAIL_ON_ABORT
 export USE_MSG MSG_PATH
 export NOUTERLOOP ILRES TSTEP4D TSTEPTRAJ TL_TEST AD_TEST CH_RES_SPEC
 export FORCE1 FORCE2
+export ADDITIVE_INFLATION HYBRID KHYBRID LETKF_3DSCREEN AI_ARCH LETKF_LAG LETKF_CONTROL
+export CHKEVO
 export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
 export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF SPPT
