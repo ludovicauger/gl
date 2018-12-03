@@ -52,10 +52,6 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  INTEGER(KIND=jpim) :: dumnrec,dumhrec
  INTEGER(KIND=jpim) :: outgeounit=21  
 
- TYPE(grib_api_key) :: dumkey
- INTEGER(KIND=jpim) :: dumnrec,dumhrec
- INTEGER(KIND=jpim) :: outgeounit=21  
-
 #include "fpbipere.h"
 #include "etibihie.h"
 
