@@ -8,15 +8,23 @@ if [ ! -s $ENV_SYSTEM ]; then
 fi
 . $ENV_SYSTEM
 
-## Start server and check ECF_HOST and ECF_PORT have been set
+## Check ECF_HOST and ECF_PORT have been set, and set whitelist and LOGNAME (latter for modules at ECMWF)
  
 username=`id -nu`
 ECF_PORT=${ECF_PORT?"FATAL ERROR: variable ECF_PORT must be set at this point, but it isn't"}
 ECF_HOST=${ECF_HOST?"FATAL ERROR: variable ECF_HOST must be set at this point, but it isn't"}
+ECF_LISTS=${ECF_LISTS:-$JOBOUTDIR/ecf.lists}
+LOGNAME=${LOGNAME:-$USER}
 
 ## Checking if the server is running if not start it 
+## Start with a clean environment via `env -i` or ssh and only set required variables, LOGNAME is required for succesfully loading some modules at ECMWF.
+
 ecflow_client --port $ECF_PORT --host $ECF_HOST --ping  || \
-{ unset LL_CLA; ecflow_start.sh -d $JOBOUTDIR; }
+if [ "$ECF_HOST" = "$(hostname)" ]; then
+  env -i USER=$USER HOME=$HOME PATH=$PATH ECF_PORT=$ECF_PORT ECF_HOST=$ECF_HOST ECF_LISTS=$ECF_LISTS LOGNAME=$LOGNAME ecflow_start.sh -d $JOBOUTDIR
+else
+  ${RSH-ssh} $ECF_HOST env PATH=$PATH ECF_PORT=$ECF_PORT ECF_HOST=$ECF_HOST ECF_LISTS=$ECF_LISTS ecflow_start.sh -d $JOBOUTDIR
+fi
  
 ## The default values are recovered from ecflow_start.sh 
 
