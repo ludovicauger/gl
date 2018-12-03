@@ -70,9 +70,9 @@ set -x
 $ECP ${FILE_PATH}/F1198${iaa}${imm}${ijj}00L.C022.L105AB.exp6AE4.ECH${iee} ICMSH${CNMEXPS}INIT
 ## $ECP ${MTOOLDIR}/cache/xp/6AE4/${iaa}${imm}${ijj}H00P/forecast/ICMSHARP_+${iee} ICMSH${CNMEXPS}INIT
 $ECP ${FILE_PATH}/clim_arpege.tl1198.01.m${imm} Const.Clim
-## $ECP ${NHOME}/clims/zzdir_clim_arpege.tl1198.01/clim_arpege.tl1198.01.m${imm} Const.Clim
+## $ECP ${FILE_PATH_EXPS}/clims/zzdir_clim_arpege.tl1198.01/clim_arpege.tl1198.01.m${imm} Const.Clim
 $ECP ${FILE_PATH}/clim_arome_occitanie05l.m${imm} const.clim.FRANGP
-## $ECP ${NHOME}/clims/zzdir_occitanie05_cy44/clim_arome_occitanie05l.m${imm} const.clim.FRANGP
+## $ECP ${FILE_PATH_EXPS}/clims/zzdir_occitanie05l/clim_arome_occitanie05l.m${imm} const.clim.FRANGP
 
 # Constants for RRTM radiation scheme:
 $ECP ${FILE_PATH_RRTMCST}/* .

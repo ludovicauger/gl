@@ -2,8 +2,8 @@
 #
 
 #=============================================================================
-#|            PORTABLE MITRAILLETTE. VERSION April 2018                      |
-#|            May be used for cycles CY46                                    |
+#|            PORTABLE MITRAILLETTE. VERSION December 2018                   |
+#|            May be used for cycles CY46T1                                  |
 #=============================================================================
 
 #************************************************************************************************************************
@@ -39,6 +39,7 @@
 #   february 2017 revision (v022017; new flexible MITRAILLETTE)                                                         #
 #   october 2017 revision (v102017)                                                                                     #
 #   April 2018 revision (v042018)                                                                                       #
+#   December 2018 revision (v122018)                                                                                    #
 #*****************                                                                                                      #
 #                                                                                                                       #
 #  Usage :  mitraillette.x CYCLE PRO_FILE                                                                               #
@@ -275,7 +276,7 @@ COMMENT=$3
        -e "s/__nb_threads__/${NBTHREADS}/" \
        -e "s/__job_maxmem__/${job_maxmem}/" -e "s/__job_walltime__/${job_walltime}/" -e "s/__job_cputime__/${job_cputime}/" \
        -e "s/__v_cycle__/${CYCLE}/" -e "s/__my_own_bin__/${UL_MOWN}/" \
-       -e "s/__nam_path__/${nam_path}/" -e "s/__mitra_pid__/${MITRA_PID}/" -e "s/__mitra_home__/${mitra_home}/" \
+       -e "s/__nam_path__/${nam_path}/" -e "s/__mitra_pid__/${MITRA_PID}/g" -e "s/__mitra_home__/${mitra_home}/" \
        -e "s/__mit_unchained_job__/${MIT_UNCHAINED_JOB}/" \
        > ${JOB_DIR}/${CODE_NAME}.cjob
   ln -s ${JOB_DIR}/${CODE_NAME}.cjob ${JOB_DIR}/chainjob_$seqn
@@ -526,6 +527,11 @@ do
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFE_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; no DFI; FullPC; GWadv; ND4SYS=2; VFE                                                 "  ; fi
   if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFE_ADIAB_GWADV2_PCF_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; FullPC; GWadv; ND4SYS=2; VFE                                                    "  ; fi
 
+  # - Additional NHEE Non-hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANLY):
+  #   Use LNHEE_SVDLAPL_FIRST=T and LSI_NHEE=T, will replace their GWADV2 counterpart in the future.
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFD_ADIAB_NGWADV2_PCF_FROC' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; FullPC; GWadv; ND4SYS=2; VFD; modern version                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCTI_NHE_SL2_VFE_ADIAB_NGWADV2_PCF_FROC' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl; DFI; FullPC; GWadv; ND4SYS=2; VFE; modern version                                    "  ; fi
+
   # - NHQE Non-hydrostatic adiabatic E001 with semi-lagrangian 2 time-level advection scheme (former AN1T)
   if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; no DFI; CheapPC; RDbbc; ND4SYS=2; VFD                                                "  ; fi
   if [ "$CODE_JOB" = 'L3_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_FROC' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl; DFI; CheapPC; RDbbc; ND4SYS=2; VFD                                                   "  ; fi
@@ -628,6 +634,7 @@ do
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCF_AROMALP1300' ]        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; FullPC with NESC; GWadv; ND4SYS=2                                "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_HYD_SL2_VFD_AROPHYSFEX_MAD_AROMALP1300' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl (cf. AROME); no DFI; SI with SETTLS; COMAD                                            "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_HYD_SL2_VFD_AROPHYSFEX_AROMALP1300' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl (cf. AROME); no DFI; SI with SETTLS                                                   "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_HYD_SL2_VFD_AROPHYSFEX_REST_AROMALP1300' ]              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl (cf. AROME); no DFI; SI with SETTLS; restart                                          "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMADIOS_AROMALP1300' ]  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD; io_server             "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMADIOSH_AROMALP1300' ] ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD; io_server; FlexDDH    "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMALP1300' ]     ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (cf. AROME); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                         "  ; fi
@@ -652,25 +659,103 @@ do
   # ===== LAM model: make AROME climatologies ==========================================================================
   #---------------------------------------------------------------------------------------------------------------------
 
+  # - Make model climatologies for AROME (domain OCCITANIE-250m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LELAM_OC0250' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_OC0250                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LELAM_OC0250' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_OC0250                                                                       "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDS_LELAM_OC0250' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for AROME LELAM_OC0250                                                                  "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDC_LELAM_OC0250' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for AROME LELAM_OC0250                                                            "  ; fi
+
+  # - Make model climatologies for AROME (domain OCCITANIE-275m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LELAM_OC0275' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_OC0275                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LELAM_OC0275' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_OC0275                                                                       "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDS_LELAM_OC0275' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for AROME LELAM_OC0275                                                                  "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDC_LELAM_OC0275' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for AROME LELAM_OC0275                                                            "  ; fi
+
+  # - Make model climatologies for AROME (domain OCCITANIE-375m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LELAM_OC0375' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_OC0375                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LELAM_OC0375' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_OC0375                                                                       "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDS_LELAM_OC0375' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for AROME LELAM_OC0375                                                                  "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDC_LELAM_OC0375' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for AROME LELAM_OC0375                                                            "  ; fi
+
   # - Make model climatologies for AROME (domain OCCITANIE-500m):
   if [ "$CODE_JOB" = 'L3_PGDI_LELAM_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_OC0500                                                                    "  ; fi
   if [ "$CODE_JOB" = 'L3_C923_LELAM_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_OC0500                                                                       "  ; fi
   if [ "$CODE_JOB" = 'L3_PGDS_LELAM_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for AROME LELAM_OC0500                                                                  "  ; fi
   if [ "$CODE_JOB" = 'L3_PGDC_LELAM_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for AROME LELAM_OC0500                                                            "  ; fi
 
+  # - Make model climatologies for AROME (domain OCCITANIE-750m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LELAM_OC0750' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_OC0750                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LELAM_OC0750' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_OC0750                                                                       "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDS_LELAM_OC0750' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for AROME LELAM_OC0750                                                                  "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDC_LELAM_OC0750' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for AROME LELAM_OC0750                                                            "  ; fi
+
+  # - Make model climatologies for AROME (domain OCCITANIE-1000m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LELAM_OC1000' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_OC1000                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LELAM_OC1000' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_OC1000                                                                       "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDS_LELAM_OC1000' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for AROME LELAM_OC1000                                                                  "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDC_LELAM_OC1000' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for AROME LELAM_OC1000                                                            "  ; fi
+
+  # - Make model climatologies for AROME (domain OCCITANIE-1300m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LELAM_OC1300' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LELAM_OC1300                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LELAM_OC1300' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LELAM_OC1300                                                                       "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDS_LELAM_OC1300' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD-S file for AROME LELAM_OC1300                                                                  "  ; fi
+  if [ "$CODE_JOB" = 'L3_PGDC_LELAM_OC1300' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "convert PGD LFI to FA for AROME LELAM_OC1300                                                            "  ; fi
+
   # - Make BDAP climatologies for AROME (domain OCCITANIE-500m):
   if [ "$CODE_JOB" = 'L3_PGDI_LALON_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LALON_OC0500                                                                    "  ; fi
   if [ "$CODE_JOB" = 'L3_C923_LALON_OC0500' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LALON_OC0500                                                                       "  ; fi
 
+  # - Make BDAP climatologies for AROME (domain OCCITANIE-750m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LALON_OC0750' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LALON_OC0750                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LALON_OC0750' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LALON_OC0750                                                                       "  ; fi
+
+  # - Make BDAP climatologies for AROME (domain OCCITANIE-1000m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LALON_OC1000' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LALON_OC1000                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LALON_OC1000' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LALON_OC1000                                                                       "  ; fi
+
+  # - Make BDAP climatologies for AROME (domain OCCITANIE-1300m):
+  if [ "$CODE_JOB" = 'L3_PGDI_LALON_OC1300' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for AROME LALON_OC1300                                                                    "  ; fi
+  if [ "$CODE_JOB" = 'L3_C923_LALON_OC1300' ]                                         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf E923; make clim LALON_OC1300                                                                       "  ; fi
+
   #---------------------------------------------------------------------------------------------------------------------
   # ===== LAM model addenda    =========================================================================================
   #---------------------------------------------------------------------------------------------------------------------
+
+  # - NH and HYD AROME E001 with physics (domain OCCITANIE-250m):
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0250' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0250); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0250' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0250); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+
+  # - NH and HYD AROME E001 with physics (domain OCCITANIE-275m):
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0275' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0275); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0275' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0275); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+
+  # - NH and HYD AROME E001 with physics (domain OCCITANIE-375m):
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0375' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0375); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0375' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0375); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
 
   # - NH and HYD AROME E001 with physics (domain OCCITANIE-500m):
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0500' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0500); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0500' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0500); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0500' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC0500); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
   if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0500' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC0500); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+
+  # - NH and HYD AROME E001 with physics (domain OCCITANIE-750m):
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0750' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0750); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0750' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC0750); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC0750' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC0750); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC0750' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC0750); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+
+  # - NH and HYD AROME E001 with physics (domain OCCITANIE-1000m):
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC1000' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC1000); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC1000' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC1000); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC1000' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC1000); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC1000' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC1000); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+
+  # - NH and HYD AROME E001 with physics (domain OCCITANIE-1300m):
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC1300' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC1300); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC1300' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl (AROME OC1300); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCCMAD_AROMOC1300' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC1300); no DFI; CheapPC with NESC; GWadv; ND4SYS=2; COMAD                     "  ; fi
+  if [ "$CODE_JOB" = 'L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMOC1300' ]      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl (AROME OC1300); no DFI; FullPC with NESC; GWadv; ND4SYS=2; COMAD                      "  ; fi
 
   #---------------------------------------------------------------------------------------------------------------------
   # ===== Global model light validation ECO ============================================================================
@@ -696,7 +781,7 @@ do
   if [ "$CODE_JOB" = 'GM_FCST_HYD_SL3_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL030L15c2.4; no DFI                                                            "  ; fi
   if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL3_VFD_ADIAB_TL030S' ]                             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl3tl adiab TL030L15c2.4; DFI                                                               "  ; fi
 
-  # - Hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) 'former AHLH):
+  # - Hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former AHLH):
   if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_EXTCLA_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; classic extrapol; VESL; VFD                               "  ; fi
   if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFD_ADIAB_EXTCLA_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; DFI; classic extrapol; VESL; VFD                                  "  ; fi
   if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_VESL_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab TL030L15c2.4; no DFI; SETTLS; VESL; VFD                                         "  ; fi
@@ -778,6 +863,11 @@ do
   if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFE_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; no DFI; CheapPc; GWadv; ND4SYS=2; VFE                             "  ; fi
   if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFE_ADIAB_GWADV2_PCC_TL030S' ]                  ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; CheapPc; GWadv; ND4SYS=2; VFE                                "  ; fi
 
+  # - Additional NHEE Non-hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANLY):
+  #   Use LNHEE_SVDLAPL_FIRST=T and LSI_NHEE=T, will replace their GWADV2 counterpart in the future.
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFD_ADIAB_NGWADV2_PCF_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; FullPc; GWadv; ND4SYS=2; VFD; modern version                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_NHE_SL2_VFE_ADIAB_NGWADV2_PCF_TL030S' ]                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab TL030L15c2.4; DFI; FullPc; GWadv; ND4SYS=2; VFE; modern version                 "  ; fi
+
   # - NHQE Non-hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (stretched-tilted) (former ANLY):
   if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; no DFI; SI; RDbbc; ND4SYS=2; VFD                                  "  ; fi
   if [ "$CODE_JOB" = 'GM_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_SI_TL030S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl adiab TL030L15c2.4; DFI; SI; RDbbc; ND4SYS=2; VFD                                     "  ; fi
@@ -846,6 +936,25 @@ do
   if [ "$CODE_JOB" = 'GM_C601_HYD_SL2_VFE_ADIAB' ]                                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 601HYD sl2tl adiab; no DFI; VFE; no SLHD                                                           "  ; fi
   if [ "$CODE_JOB" = 'GM_C601_HYD_SL2_VFE_VSIPHY' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 601HYD sl2tl with very simplified physics; no DFI; VFE; no SLHD                                    "  ; fi
 
+  # - DCMIP cases: hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (unstretched-untilted):
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_DCMIP200TL239U' ]              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab DCMIP200 TL239L30c1; no DFI; SETTLS; VFD                                        "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_DCMIP400TL179U' ]              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab DCMIP400 TL179L31c1; no DFI; SETTLS; VFD                                        "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_DCMIP210TL319U' ]              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab DCMIP210 TL319L60c1; no DFI; SETTLS; VFD                                        "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_DCMIP410TL799U' ]              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab DCMIP410 TL799L137c1; no DFI; SETTLS; VFD                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFD_ADIAB_SETTLS_DCMIP410TL2249U' ]             ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl adiab DCMIP410 TL2249L137c1; no DFI; SETTLS; VFD                                      "  ; fi
+
+  # - DCMIP cases: NHEE non-hydrostatic SL2TL semi-Lagrangian adiabatic configuration 001 (unstretched-untilted):
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCC_DCMIP200TL239U' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP200 TL239L30c1; no DFI; CheapPc; GWadv; VFD                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCF_DCMIP200TL239U' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP200 TL239L30c1; no DFI; FullPc; GWadv; VFD                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCC_DCMIP400TL179U' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP400 TL179L31c1; no DFI; CheapPc; GWadv; VFD                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCF_DCMIP400TL179U' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP400 TL179L31c1; no DFI; FullPc; GWadv; VFD                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCC_DCMIP210TL319U' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP210 TL319L60c1; no DFI; CheapPc; GWadv; VFD                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCF_DCMIP210TL319U' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP210 TL319L60c1; no DFI; FullPc; GWadv; VFD                                 "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCC_DCMIP410TL799U' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP410 TL799L137c1; no DFI; CheapPc; GWadv; VFD                               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCF_DCMIP410TL799U' ]          ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP410 TL799L137c1; no DFI; FullPc; GWadv; VFD                                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCC_DCMIP410TL2249U' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP410 TL2249L137c1; no DFI; CheapPc; GWadv; VFD                              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ADIAB_GWADV2_PCF_DCMIP410TL2249U' ]         ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl adiab DCMIP410 TL2249L137c1; no DFI; FullPc; GWadv; VFD                               "  ; fi
+
   #---------------------------------------------------------------------------------------------------------------------
   # ===== Global model light validation ================================================================================
   #---------------------------------------------------------------------------------------------------------------------
@@ -890,6 +999,8 @@ do
   if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYISBA_SLT_REST_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L70c2.4; DFI; ARPPHYISBA; Standard Legendre transforms; Restart                  "  ; fi
   if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_TL798S' ]                    ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L90c2.4; DFI; ARPPHYSFEX; Standard Legendre transforms;                          "  ; fi
   if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_IOSV_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L90c2.4; DFI; ARPPHYSFEX; Standard Legendre transforms; IO_SERVER                "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_REST_TL798S' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L90c2.4; DFI; ARPPHYSFEX; Standard Legendre transforms; Restart                  "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_RESTIOS_TL798S' ]            ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL798L90c2.4; DFI; ARPPHYSFEX; Standard Legendre transforms; Restart+IO_SERVER        "  ; fi
   if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_TL1198S' ]                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL1198L105c2.2; DFI; ARPPHYSFEX; Standard Legendre transforms;                        "  ; fi
   if [ "$CODE_JOB" = 'GM_FCTI_HYD_SL2_VFE_ARPPHYSFEX_SLT_IOSV_TL1198S' ]              ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL1198L105c2.2; DFI; ARPPHYSFEX; Standard Legendre transforms; IO_SERVER              "  ; fi
 
@@ -922,9 +1033,33 @@ do
   # - Make reduced Gaussian grids via RGRID (former RGRI):
   if [ "$CODE_JOB" = 'GM_RGRI' ]                                                      ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Make reduced Gaussian grids                                                                             "  ; fi
 
+  # - Make AROME OC0250 couplers from ARPEGE files:
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_OC0250' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2; ARP TL1198 towards ARO OC0250 (coupling)                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM_OC0250' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; ARP TL1198 towards ARO OC0250 (couplingsurf)                                   "  ; fi
+
+  # - Make AROME OC0275 couplers from ARPEGE files:
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_OC0275' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2; ARP TL1198 towards ARO OC0275 (coupling)                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM_OC0275' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; ARP TL1198 towards ARO OC0275 (couplingsurf)                                   "  ; fi
+
+  # - Make AROME OC0375 couplers from ARPEGE files:
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_OC0375' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2; ARP TL1198 towards ARO OC0375 (coupling)                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM_OC0375' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; ARP TL1198 towards ARO OC0375 (couplingsurf)                                   "  ; fi
+
   # - Make AROME OC0500 couplers from ARPEGE files:
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_OC0500' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2; ARP TL1198 towards ARO OC0500 (coupling)                                       "  ; fi
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM_OC0500' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; ARP TL1198 towards ARO OC0500 (couplingsurf)                                   "  ; fi
+
+  # - Make AROME OC0750 couplers from ARPEGE files:
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_OC0750' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2; ARP TL1198 towards ARO OC0750 (coupling)                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM_OC0750' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; ARP TL1198 towards ARO OC0750 (couplingsurf)                                   "  ; fi
+
+  # - Make AROME OC1000 couplers from ARPEGE files:
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_OC1000' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2; ARP TL1198 towards ARO OC1000 (coupling)                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM_OC1000' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; ARP TL1198 towards ARO OC1000 (couplingsurf)                                   "  ; fi
+
+  # - Make AROME OC1300 couplers from ARPEGE files:
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPLELAM_OC1300' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD E927-NFPOS2; ARP TL1198 towards ARO OC1300 (coupling)                                       "  ; fi
+  if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFLELAM_OC1300' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS LAMARS; ARP TL1198 towards ARO OC1300 (couplingsurf)                                   "  ; fi
 
   # - Make model climatologies with SURFEX for ARPEGE (TL798c2.4):
   if [ "$CODE_JOB" = 'GM_PGDI_TL798S' ]                                               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "make PGD file for ARPEGE TL798c2.4                                                                      "  ; fi
@@ -935,6 +1070,23 @@ do
   # - Off-line FULLPOS; 927-like; Hydrostatic model TL1198c2.2 -> TL798c2.4: make initial files for forecasts with SURFEX
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_SPGAUSS_TL798S' ]                                   ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS TL798S ALTI; ARP TL1198 towards ARP TL798 (upper-air)                                  "  ; fi
   if [ "$CODE_JOB" = 'GM_FPOF_HYD_SURFGAUSS_TL798S' ]                                 ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD FPOS TL798S LAMARS; ARP TL1198 towards ARP TL798 (surf)                                     "  ; fi
+
+  # - HYD and NH ARPEGE 001 with physics (TL1198C064FR):
+  if [ "$CODE_JOB" = 'GM_FCST_HYD_SL2_VFE_ARPPHYISBA_SI_TL1198C064FR' ]               ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001HYD sl2tl TL1198L105c6.4 France; no DFI; VFE; ARPPHYISBA; SI                                    "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ARPPHYISBA_RDBBC2_SI_TL1198C064FR' ]        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; SI; RDbbc; ND4SYS=2                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ARPPHYISBA_RDBBC2_PCC_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; CheapPc; RDbbc; ND4SYS=2              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ARPPHYISBA_RDBBC2_PCF_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; FullPc; RDbbc; ND4SYS=2               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ARPPHYISBA_GWADV2_PCC_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; CheapPc; GWadv; ND4SYS=2              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFD_ARPPHYISBA_GWADV2_PCF_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; FullPc; GWadv; ND4SYS=2               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFE_ARPPHYISBA_GWADV2_PCC_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl TL1198L105c6.4 France; no DFI; VFE; ARPPHYISBA; CheapPc; GWadv; ND4SYS=2              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHE_SL2_VFE_ARPPHYISBA_GWADV2_PCF_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHE sl2tl TL1198L105c6.4 France; no DFI; VFE; ARPPHYISBA; FullPc; GWadv; ND4SYS=2               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ARPPHYISBA_RDBBC2_SI_TL1198C064FR' ]        ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; SI; RDbbc; ND4SYS=2                   "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ARPPHYISBA_RDBBC2_PCC_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; CheapPc; RDbbc; ND4SYS=2              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ARPPHYISBA_RDBBC2_PCF_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; FullPc; RDbbc; ND4SYS=2               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ARPPHYISBA_GWADV2_PCC_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; CheapPc; GWadv; ND4SYS=2              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFD_ARPPHYISBA_GWADV2_PCF_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl TL1198L105c6.4 France; no DFI; VFD; ARPPHYISBA; FullPc; GWadv; ND4SYS=2               "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFE_ARPPHYISBA_GWADV2_PCC_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl TL1198L105c6.4 France; no DFI; VFE; ARPPHYISBA; CheapPc; GWadv; ND4SYS=2              "  ; fi
+  if [ "$CODE_JOB" = 'GM_FCST_NHQ_SL2_VFE_ARPPHYISBA_GWADV2_PCF_TL1198C064FR' ]       ; then ; set_job ${CODE_JOB}.pjob $CODE_JOB "Conf 001NHQ sl2tl TL1198L105c6.4 France; no DFI; VFE; ARPPHYISBA; FullPc; GWadv; ND4SYS=2               "  ; fi
 
 done # End of Main loop
 

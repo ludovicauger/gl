@@ -23,6 +23,8 @@ L3_FCTI_NHE_SL2_VFD_ADIAB_RDBBC2_PCF_FROC                                   ${HO
 L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCC_FROC                                   ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCF_FROC                                   ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCTI_NHE_SL2_VFE_ADIAB_GWADV2_PCF_FROC                                   ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
+L3_FCTI_NHE_SL2_VFD_ADIAB_NGWADV2_PCF_FROC                                  ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
+L3_FCTI_NHE_SL2_VFE_ADIAB_NGWADV2_PCF_FROC                                  ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_FROC                                   ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCF_FROC                                   ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCTI_NHQ_SL2_VFD_ADIAB_GWADV2_PCC_FROC                                   ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
@@ -50,6 +52,7 @@ L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCC_AROMALP1300                       ${HO
 L3_FCST_NHQ_SL2_VFD_AROPHYSFEX_GWADV2_PCF_AROMALP1300                       ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCST_HYD_SL2_VFD_AROPHYSFEX_MAD_AROMALP1300                              ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCST_HYD_SL2_VFD_AROPHYSFEX_AROMALP1300                                  ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
+L3_FCST_HYD_SL2_VFD_AROPHYSFEX_REST_AROMALP1300                             ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMADIOS_AROMALP1300                 ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMALP1300                    ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe
 L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMADIOS_AROMALP1300                 ${HOME}/executable/cy46t1_masterodb-main.01.IMPIFC1801_ref.2y.exe

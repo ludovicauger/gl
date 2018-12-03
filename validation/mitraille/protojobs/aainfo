@@ -1,8 +1,6 @@
- Protojobs for MITRAILLETTE validation from April 2018 (v042018)
- Operational suite basis: cy42_op2
+ Protojobs for MITRAILLETTE validation from December 2018 (v122018)
+ Operational suite basis: cy42_op2 (or cy43t2_op2 ???)
  Compliant with V8.0 of SURFEX
- Designate to validate CY46
- Enters GIT library CY46
 
  ======================================================================================
 
@@ -46,8 +44,7 @@
 
  ======================================================================================
 
- Modifications since v102017:
- - Technical modifications, variables renaming
- - Production of a gathered historic file for configurations using IO_SERVER
+ Modifications since v042018:
+ - Add new gabarits: OC1300, OC1000, OC0750, OC0375, TL1198C064FR
 
  ======================================================================================

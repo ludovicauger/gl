@@ -33,9 +33,9 @@ MYOWNBIN=__my_own_bin__
 CYCLE='__v_cycle__'
 CNMEXPS="ARPE"
 
-iaa=2014
-imm=09
-ijj=17
+iaa=2015
+imm=03
+ijj=31
 
 #       **********************************
 #       *  Get the namelist              *
@@ -91,8 +91,8 @@ echo ""
 set -x
 
 # Initial conditions:
-$ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_INIT ICMSH${CNMEXPS}INIT
-## $ECP ${WORKDIR}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_INIT ICMSH${CNMEXPS}INIT
+## $ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_INIT ICMSH${CNMEXPS}INIT
+$ECP ${FILE_PATH_EXPS}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_INIT ICMSH${CNMEXPS}INIT
 
 # LBC:
 for iech in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24
@@ -124,23 +124,23 @@ do
    23) icoupl='023' ;;
    24) icoupl='024' ;;
  esac
- $ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_COUPL00${iech}  ELSCF${CNMEXPS}ALBC${icoupl}
-## $ECP ${WORKDIR}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_COUPL00${iech} ELSCF${CNMEXPS}ALBC${icoupl}
+## $ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_COUPL00${iech}  ELSCF${CNMEXPS}ALBC${icoupl}
+ $ECP ${FILE_PATH_EXPS}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_COUPL00${iech} ELSCF${CNMEXPS}ALBC${icoupl}
 done
 
 # departure climatology for in-line FULL-POS:
-$ECP ${FILE_PATH}/clim_arome_OC0500.m${imm} Const.Clim
-## $ECP ${NHOME}/clims/zzdir_occitanie05_cy44/clim_arome_occitanie.m${imm} Const.Clim
+## $ECP ${FILE_PATH}/clim_arome_OC0500.m${imm} Const.Clim
+$ECP ${FILE_PATH_EXPS}/clims/zzdir_occitanie05l/clim_arome_occitanie.m${imm} Const.Clim
 
 # arrival climatology for in-line FULL-POS:
-$ECP ${FILE_PATH}/clim_dap.franxl0005.m${imm} const.clim.FRANGP0025
-## $ECP ${NHOME}/clims/zzdir_occitanie05_cy44/clim_dap.occitanie.m${imm} const.clim.FRANGP0025
+## $ECP ${FILE_PATH}/clim_dap.franxl0005.m${imm} const.clim.FRANGP0025
+$ECP ${FILE_PATH_EXPS}/clims/zzdir_occitanie05l/clim_dap.occitanie.m${imm} const.clim.FRANGP0025
 
 # Files for SURFEX:
-$ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_SURF ICMSH${CNMEXPS}INIT.sfx
-## $ECP ${WORKDIR}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_SURF0000 ICMSH${CNMEXPS}INIT.sfx
-$ECP ${FILE_PATH}/PGDFILE_lalon_OC0500.fa Const.Clim.sfx
-## $ECP ${NHOME}/clims/zzdir_occitanie05_cy44/AROOCCITANIE_PGD.fa Const.Clim.sfx
+## $ECP ${FILE_PATH}/AROMOC0500_${iaa}${imm}${ijj}r0_SURF ICMSH${CNMEXPS}INIT.sfx
+$ECP ${FILE_PATH_EXPS}/anal/aadir_occitanie05l/OC0500_${iaa}${imm}${ijj}r0_SURF0000 ICMSH${CNMEXPS}INIT.sfx
+## $ECP ${FILE_PATH}/PGDFILE_lalon_OC0500.fa Const.Clim.sfx
+$ECP ${FILE_PATH_EXPS}/clims/zzdir_occitanie05l/AROOCCITANIE_PGD.fa Const.Clim.sfx
 $ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapI_covers_param.bin ecoclimapI_covers_param.bin
 $ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_af_covers_param.bin ecoclimapII_af_covers_param.bin
 $ECP ${FILE_PATH_ECOCLIMAP}/ecoclimapII_eu_covers_param.bin ecoclimapII_eu_covers_param.bin

@@ -2,7 +2,7 @@
  ============================================================
  | HISTORY OF NAMELIST MODIFICATIONS FROM CY36 TO CY46T1    |
  |----------------------------------------------------------|
- | Last update of this file: 15 Oct 2018                    |
+ | Last update of this file: 29 Nov 2018                    |
  ============================================================
 
  This content gives information in order to adapt namelists to a new cycle.
@@ -1558,7 +1558,11 @@
 
   NAMEMIS_CONF        : addvar: LATLAS_MWRI, LDYN_MWRI, LSKIN_MWRI
 
+  NAMFPC              : addvar: LISOT_ABOVEG
+
   NAMLSFORC           : addvar: LSPS_FRC
+
+  NAMPARAR            : addvar: LTOTPREC
 
   NAMPHY0             : addvar: GCVTURB
 
@@ -1566,7 +1570,7 @@
 
   NAMSATS             : addvar: BAYRAD_TABLE
 
-  NAMSCC              : addvar: LFSCATAZI, LWSCATAZI, LFSCAT_OUTERSWATH_REJ, LWSCAT_OUTERSWATH_REJ
+  NAMSCC              : addvar: LFSCATAZI, LWSCATAZI, LFSCAT_OUTERSWATH_REJ, LWSCAT_OUTERSWATH_REJ, LDFS
 
   NAMVAR              : addvar: LWRIBVEC_FULL, LENSCV
 
