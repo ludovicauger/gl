@@ -392,6 +392,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 	       trigger ( FirstGuess == complete )
     endif
     if ( ( &Env('PERTSURF','@EEE@')  eq 'ECMA' or &Env('PERTATMO','@EEE@') eq 'ECMAOFF' ) and ( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ ) )
+           if( '@EEE@' ne &Env('ENSCTL','@EEE@') )
             task Pertobs_ecma
                trigger ( Bator == complete )
            endif
