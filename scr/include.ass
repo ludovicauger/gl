@@ -367,7 +367,6 @@ export ODB_REPRODUCIBLE_SEQNO=2
 export ODB_STATIC_LINKING=1
 export ODB_TRACE_FILE=List_odb
 export ODB_TRACE_PROC=-1
-export ODB_IO_GRPSIZE=1
 export ODB_IO_LOCK=0
 
 export TO_ODB_ECMWF=0
@@ -547,7 +546,6 @@ export RTTOV_COEFDIR=${RTTOV_COEFDIR-$HM_SAT_CONST}
 export LSTATIC_BIAS=F           # Switch for bias correction or not, (T|F)
 export LVARBC_GNSS=T            # Switch for GNSS varbc 
 #
-# Note: LETKF cannot apply VARBC. When possible apply STATICBC!
 #---------------------------------------------------
 # BIAS CORRECTION SETTINGS
 #---------------------------------------------------

@@ -35,8 +35,8 @@ esac
 
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
-COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
-COMPILE_DABYFA="no"                           # Compile FA/VC code (yes|no)
+COMPILE_ENKF=${COMPILE_ENKF-"no"}             # Compile LETKF code (yes|no)
+COMPILE_DABYFA=${COMPILE_DABYFA-"no"}         # Compile FA/VC code (yes|no)
 
 # **** Misc, defined first because it's used later ****
 

@@ -239,3 +239,11 @@ unset BINSQLITE3 SQLITE3_LIB SQLITE3_INC
 
 # IO-server gathering patience time
 export AGELIMIT=180
+
+# 10. Some HPCF dependent compilation libraries
+
+export COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
+
+# 11. Set a maximum number of TASKS to be submitted to cca/ccb
+
+export TASK_LIMIT=${TASK_LIMIT-20}

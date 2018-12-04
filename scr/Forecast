@@ -148,7 +148,12 @@ if [ "$SURFACE" == surfex ] ; then
   if [ "$IO_SERVER" == no ]; then
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
-      ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx .
+      ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
+      if [ $SURFEX_LSELECT = "yes" ] ; then
+        III=$( perl -e "printf('%3.3i', '$FF')" )
+        check_match.pl $SFXFULLTIMES $III && \
+             { ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII" ; }
+      fi
     done
     if [ $SURFEX_LSELECT = "yes" ] ; then
      for FF in $SFXSLIST; do

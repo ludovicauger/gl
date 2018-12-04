@@ -111,7 +111,7 @@ trap "echo ABORTED >> $listenfile ; exit 1" 0
 # SETTINGS: #
 #############
 # Patience in seconds
-patience=${LISTEN_PATIENCE-7200}
+patience=${PATIENCE-14400}
 # Patience for a file that is supposed to exist
 maxwait=120
 # Sleep time between checks

@@ -289,13 +289,17 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
 
  # AROME LETKF
  $test_defs{'AROME_LETKF'}{'config'}         = 'AROME_LETKF' ;
- $test_defs{'ALARO_LETKF'}{'DOMAIN'}         = 'IRELAND150';
+ $test_defs{'AROME_LETKF'}{'DOMAIN'}         = 'IRELAND150';
  $test_defs{'AROME_LETKF'}{'VLEV'}           = 'HIRLAM_60' ;
  $test_defs{'AROME_LETKF'}{'DTG'}            = '2017093021';
  $test_defs{'AROME_LETKF'}{'DTGEND'}         = '2017100100';
- $test_defs{'AROME_LETKF'}{'ANAATMO'}        = 'LETKF' ;
- $test_defs{'AROME_LETKF'}{'LETKF_LAG'}      = 'no' ;
- $test_defs{'AROME_LETKF'}{'ENSMSEL'}        = '0-3' ;
+ # AROME HYBRID (3DVAR/LETKF)
+ $test_defs{'AROME_HYBRID'}{'config'}         = 'AROME_HYBRID' ;
+ $test_defs{'AROME_HYBRID'}{'DOMAIN'}         = 'IRELAND150';
+ $test_defs{'AROME_HYBRID'}{'VLEV'}           = 'HIRLAM_60' ;
+ $test_defs{'AROME_HYBRID'}{'DTG'}            = '2017093021';
+ $test_defs{'AROME_HYBRID'}{'DTGEND'}         = '2017100100';
+ $test_defs{'AROME_HYBRID'}{'HYBRID'}         = 'yes' ;
 
  # AROME MUSC
  $test_defs{'AROME_MUSC'}{'config'}     = 'AROME';
@@ -962,15 +966,14 @@ sub update_harmonie_pm () {
   my @exclude_add = ();
   while ( <CI> ) {
    chomp ;
-   for my $role ( @{ $test_defs{$config}{$config_file} } ) {
+   for my $role ( %{ $test_defs{$config}{$config_file} } ) {
  
      next unless ( $_ =~ /^(.*)\'$role\'( ){0,}=>/ ) ;
      next if ( $_ =~ /^(\s+)#(.*)\'$role\'( ){0,}=>/ ) ;
 
-     $_ =~ s/((\{|\[)(.*)(\}|\]))/$test_defs{$config}{$role}/;
+     $_ =~ s/((\{|\[)(.*)(\}|\]))/$test_defs{$config}{$config_file}{$role}/;
 
-     print " Change $role to $test_defs{$config}{$role}\n";
-     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
+     print " Change $role to $test_defs{$config}{$config_file}{$role}\n";
    }
    print CO "$_\n";
 
@@ -1013,7 +1016,7 @@ sub update_settings () {
 
      next if ( grep /^$role$/, (@exclude) );
      next unless ( $_ =~ /^(.*)\b$role=/ ) ;
-     next if ( $_ =~ /^(\s+)#(.*)$role=/ ) ;
+     next if ( $_ =~ /^(.*)#(.*)$role=/ ) ;
 
      my $tmp = $_ ;
      $tmp =~ s/^(.*)($role=(.*))/$2/ ;

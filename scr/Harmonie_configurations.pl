@@ -106,15 +106,14 @@ sub update_harmonie_pm () {
   my @exclude_add = ();
   while ( <CI> ) {
    chomp ;
-   for my $role ( @{ $config_defs{$config}{$config_file} } ) {
+   for my $role ( %{ $config_defs{$config}{$config_file} } ) {
  
      next unless ( $_ =~ /^(.*)\'$role\'( ){0,}=>/ ) ;
      next if ( $_ =~ /^(\s+)#(.*)\'$role\'( ){0,}=>/ ) ;
 
-     $_ =~ s/((\{|\[)(.*)(\}|\]))/$config_defs{$config}{$role}/;
+     $_ =~ s/((\{|\[)(.*)(\}|\]))/$config_defs{$config}{$config_file}{$role}/;
 
-     print " Change $role to $config_defs{$config}{$role}\n";
-     push @exclude_add, $role unless ( grep /^$role$/, @exclude_add );
+     print " Change $role to $config_defs{$config}{$config_file}{$role}\n";
    }
    print CO "$_\n";
 
