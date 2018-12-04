@@ -56,18 +56,24 @@ fi
 
 if [ "$CH_RES_SPEC" = yes ] ; then
   if [ $loop = 1 -a "$FORCE1" = yes ] ; then
+    cp $WRK/first_guess $WRK/first_guess_sp
+    Qtrans -r -o $WRK/first_guess
     ln -sf  $WRK/first_guess ICMSHTRAJINIT
     ln -sf  $WRK/first_guess ICMSHTRAJANIN
     ln -sf  $WRK/first_guess ICMSHTRAJFGIN
     ln -sf  $WRK/first_guess ELSCFTRAJALBC000
   else
+    cp $WRK/anb_hr_begwin $WRK/anb_hr_begwin_sp
+    Qtrans -r -o $WRK/anb_hr_begwin
+    cp $WRK/first_guess $WRK/first_guess_sp
+    Qtrans -r -o $WRK/first_guess
     cp   $WRK/anb_hr_begwin ICMSHTRAJINIT
     cp   $WRK/anb_hr_begwin ICMSHTRAJANIN
     cp   $WRK/anb_hr_begwin ICMSHTRAJFGIN
     ln -sf $WRK/anb_hr_begwin ELSCFTRAJALBC000
   fi
 else
-  # Fetching hr fg + lr fg, lr an interpolated to hr by FULLPOS
+  #--- Fetching hr fg + lr fg, lr an interpolated to hr by FULLPOS
   if [ $ANAATMO == "4DVAR" ] ; then
     ln -sf $WRK/first_guess ICMSHTRAJINIT
     ln -sf $ARCHIVE/an_begwin ICMSHTRAJANIN
@@ -81,7 +87,7 @@ else
   fi
 fi
 
-# Boundaries
+#--- Boundaries
 LLL=$( perl -e "printf('%3.3i', $FCINT - 1)" )
 BDF1=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 BDF2=$( grep "001|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
@@ -107,8 +113,6 @@ for tabfile in table1 table2 table3; do
    cp ${HM_LIB}/const/bias_corr/$tabfile .
 done
 
-
-
 #--- Get the VarBC coeffs
 if [ $LVARBC = "T" ]; then
    [[ -s $WRK/VARBC.cycle ]] || \
@@ -117,9 +121,8 @@ if [ $LVARBC = "T" ]; then
     cp $WRK/VARBC.cycle  ./VARBC.cycle
 fi
 
-# Get all ODB stuff for writing out H(x) to the control CCMA for LETKF
+#--- Get all ODB stuff for writing out H(x) to the control CCMA for LETKF
 if [ $ANAATMO == "LETKF" ] ; then
-
   mkdir -p ${ODB_SRCPATH_CCMA}
   cd ${ODB_SRCPATH_CCMA}
   rm -f ${IOASSIGN}
@@ -154,7 +157,6 @@ if [ $ANAATMO == "LETKF" ] ; then
     IOBUF=1m
   fi
   create_ioassign -l "CCMA" -b ${IOBUF} -n ${NPROC} -k "yes"
-
 fi
 
 # Go back to the work dir and start preparing the namelist for traj

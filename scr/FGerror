@@ -26,19 +26,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 ln -s fcerr_in.001 fcerr_in
 ln -s geopotential gporog
 
-# Compute a valid extended domain to be read in by OPER_ENS
-$MPPGL $BINDIR/domain_prop_grib_api geometry.fa -f -4JB > foo || exit
-LNLON=`grep NDLON foo | awk '{print $2}'`
-LNLAT=`grep NDGL foo | awk '{print $2}'`
-LLONC=`grep ELONC foo | awk '{print $2}'`
-LLATC=`grep ELATC foo | awk '{print $2}'`
-LLON0=`grep ELON0 foo | awk '{print $2}'`
-LLAT0=`grep ELAT0 foo | awk '{print $2}'`
-LGSIZEX=`grep EDELX foo | awk '{print $2}'`
-LGSIZEY=`grep EDELY foo | awk '{print $2}'`
-Makdo $LNLON $LNLAT $LLONC $LLATC $LLON0 $LLAT0 $LGSIZEX $LGSIZEY 
-mv NAM.NEW.nammakdo fort.5
-
 #--- Prepare namelist
 LETKF_IANTIME=${DTG:2:8}
 LETKF_NENS=$( expr $ENSSIZE - 1 )

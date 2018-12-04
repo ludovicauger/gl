@@ -702,7 +702,7 @@ sub Env_or {
   'SPGADTMAX_SDT' => &Env_or('SPGADTMAX_SDT','3.0'),
   'NSEED_SDT' => 100*abs($ENV{ENSMBR}) + $ENV{DTG} % 1000,
  },
-NAMSTOPH=>{
+ NAMSTOPH=>{
   'LFORCENL' => 'LFORCENL,',
   'NFORCESTART' => '0,',
   'NFORCEEND' => '1,',
@@ -3005,7 +3005,7 @@ NAMTESTVAR=>{
   'YCONTROL%CBALANCE' => '"none",',
   'YCONTROL%LELAM' => '.true.,',
   'YCONTROL%LSMIX' => 'LSMIXBC,',
-  #'YCONTROL%HYBRID' => 'LHYBRID,',
+  'YCONTROL%HYBRID' => 'LHYBRID,',
  },
 );
  

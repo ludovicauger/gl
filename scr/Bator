@@ -670,7 +670,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR || $ANAATMO =
               elif [[ $GNSS_SOURCE == "obsoul" ]]; then
                 echo "conv     gpssol   OBSOUL   gpssol   ">> batormap
                 ln -sf "$WRK"/splitObs/OBSOUL.gpssol .
-	      fi
+              fi
             fi
             # Construct param.cfg using all conv param files
             cat "${HM_LIB}"/nam/param_bator.cfg.conv.* | awk 'BEGIN {count = 0 } /^#NNN/ { count++; print "#", count} !/^#NNN/ { print $0 }' >>  param.cfg
@@ -705,12 +705,40 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR || $ANAATMO =
           if [ "$SCATT_SOURCE" = mars ] ; then
             #ln -sf "$WRK"/splitObs/ascat ./ascat
             echo "MARS ASCAT BUFR not supported"
-            exit 1
+            # -- GJM; get ASCAT KNMI level-2 product from ECFS
+            echo "Bator: Copy ASCAT KNMI level-2 from ECFS"
+            RetrieveAscat_ecfs ${YMD} ${HH} "$WRK"/splitObs/ascat
+            ln -sf "$WRK"/splitObs/ascat ./BUFR.ascat
           else
             ln -sf $OBDIR/ascat$DTG ./BUFR.ascat
           fi
           ln -sf "${HM_LIB}"/nam/param_bator.cfg.scatt param.cfg
         fi
+#EW_SAVE_FOR_LATER      # QUIKSCAT observations 
+#EW_SAVE_FOR_LATER      elif [ $base = "qscat" ] ; then
+#EW_SAVE_FOR_LATER        # Scatterometer
+#EW_SAVE_FOR_LATER        if [ $SCATT_OBS -eq 1 ]; then
+#EW_SAVE_FOR_LATER          echo "qscat    BUFR     qscat            ${YMD} ${HH}">>refdata
+#EW_SAVE_FOR_LATER          # -- GJM; get QUIKSCAT KNMI level-2 product from ECFS
+#EW_SAVE_FOR_LATER          echo "== GJM - Bator: get QUIKSCAT KNMI level-2 from ECFS"
+#EW_SAVE_FOR_LATER          ls -l $WRK/oulan
+#EW_SAVE_FOR_LATER          Retrieve_SWS_ecfs ECMWF ${YMD} ${HH} $WRK/oulan/qscat
+#EW_SAVE_FOR_LATER          ln -sf $WRK/oulan/qscat ./BUFR.qscat
+#EW_SAVE_FOR_LATER          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
+#EW_SAVE_FOR_LATER        fi
+#EW_SAVE_FOR_LATER    
+#EW_SAVE_FOR_LATER      # OSCAT observations 
+#EW_SAVE_FOR_LATER      elif [ $base = "oscat" ] ; then
+#EW_SAVE_FOR_LATER        # Scatterometer
+#EW_SAVE_FOR_LATER        if [ $SCATT_OBS -eq 1 ]; then
+#EW_SAVE_FOR_LATER          echo "oscat    BUFR     oscat            ${YMD} ${HH}">>refdata
+#EW_SAVE_FOR_LATER          # -- GJM; get OSCAT KNMI level-2 product from ECFS
+#EW_SAVE_FOR_LATER          echo "== GJM - Bator: get OSCAT KNMI level-2 from ECFS"
+#EW_SAVE_FOR_LATER          ls -l $WRK/oulan
+#EW_SAVE_FOR_LATER          RetrieveOscat_ecfs ${YMD} ${HH} $WRK/oulan/oscat
+#EW_SAVE_FOR_LATER          ln -sf $WRK/oulan/oscat ./BUFR.oscat
+#EW_SAVE_FOR_LATER          cp ${HM_LIB}/nam/param_bator.cfg ./param.cfg
+#EW_SAVE_FOR_LATER        fi
       elif [ "$base" = sevb ] ; then
        # Seviri                                                                                                                     
        if [ "$SEVIRI_OBS" -eq 1 ]; then

@@ -15,8 +15,6 @@ edit OWNER $ENV{USER}
 if ( $ENV{SCHEDULER} eq 'ECFLOW' )
  edit ECF_INCLUDE $ENV{HM_LIB}/ecf
  edit ECF_FILES   $ENV{HM_LIB}/ecf
-! limit ltasks $ENV{SMSTASKMAX}
-! inlimit ltasks
 else
  edit SMSINCLUDE $ENV{HM_LIB}/sms
  edit SMSFILES   $ENV{HM_LIB}/sms
@@ -63,8 +61,10 @@ endif
 
    family MakeCycleInput
 
-      limit MCI $ENV{JOB_LIMIT}
-      inlimit MCI
+      if ( $ENV{SCHEDULER} eq 'ECFLOW' and $ENV{TASK_LIMIT} > 0 ) 
+        limit MCI $ENV{TASK_LIMIT}
+        inlimit MCI
+      endif
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       complete [ $ENV{COMPLETE_FAMILY} =~ /:MakeCycleInput:/ ]
       trigger ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 ) and InitRun == complete)
@@ -98,7 +98,7 @@ if( $ENV{ANAATMO} eq 'LETKF' and $ENV{ADDITIVE_INFLATION} eq 'TRUE' )
                trigger ( ../Prepare_cycle == complete )            
   loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
-      if( '@EEE@' ne '000' )
+      if( '@EEE@' ne &Env('ENSCTL','@EEE@') )
             family Mbr@EEE@
                edit ENSMBR @EEE@
                task Prepare_AI
@@ -121,20 +121,20 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                family PGD
                   complete [ &Env('SURFACE','@EEE@') ne 'surfex' ]
                   task Prepare_pgd
-ifeq($ENV{ANAATMO},4DVAR)
+    ifeq($ENV{ANAATMO},4DVAR)
                   task Prepare_pgd_Lowres
-endif
-ifeq($ENV{ANAATMO},LETKF)
-                  if( '@EEE@' eq '000' )
-                     task Prepare_pgd_lfi_ext
-                     task Prepare_pgd_fa_ext
-                  endif
-endif
+    endif
+    ifeq($ENV{ANAATMO},LETKF)
+      if( '@EEE@' eq &Env('ENSCTL','@EEE@') )
+                  task Prepare_pgd_lfi_ext
+                  task Prepare_pgd_fa_ext
+      endif
+    endif
                endfamily # PGD
                task Climate
                   trigger ( PGD == complete )
     ifeq($ENV{ANAATMO},LETKF)
-      if( '@EEE@' eq '000' )
+      if( '@EEE@' eq &Env('ENSCTL','@EEE@') )
                task Climate_ext
                   trigger ( PGD == complete )
       endif
@@ -327,8 +327,10 @@ endloop # ENSMBR
 
    family Date	
 
-      limit DATE $ENV{JOB_LIMIT}
-      inlimit DATE       
+      if ( $ENV{SCHEDULER} eq 'ECFLOW' and $ENV{TASK_LIMIT} > 0 )
+        limit DATE $ENV{TASK_LIMIT}
+        inlimit DATE
+      endif       
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Date:/ ]
       trigger ( Build == complete )
@@ -406,17 +408,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ and &Env('ANAATMO','@EEE@') eq 'none' ) ]
     if( $ENV{ANAATMO} ne 'LETKF' or ( $ENV{ANAATMO} eq 'LETKF' and $ENV{HYBRID} eq 'yes' and '@EEE@' eq '000' ) ) 
             family AnSFC
-               complete [ ( &Env('ANASURF_MODE','@EEE@') eq 'after' and $ENV{HYBRID} eq 'no' ) or  &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ]
+               complete [ ( &Env('ANASURF_MODE','@EEE@') eq 'after' and $ENV{HYBRID} eq 'no' ) or ( $ENV{HYBRID} eq 'yes' and &Env('ENSCTL','@EEE@') ne '@EEE@' ) or &Env('ANASURF','@EEE@') eq 'none' or  &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ]
              if ( &Env('ANASURF','@EEE@') ne 'OI' and &Env('ANASURF','@EEE@') ne 'EKF' )
                trigger ( Addsurf == complete )
              endif
                include AnSFC.inc
-            endfamily # AnSFC
-    endif    
+            endfamily # AnSFC  
             family AnUA
                complete [ &Env('ANAATMO','@EEE@') eq 'none' ]
     if( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANAATMO','@EEE@') eq 'LETKF' )
-      if ( $ENV{LSMIXBC} eq "yes" or ( $ENV{HYBRID} eq 'yes' and '@EEE@' eq '000' ) )
+      if ( &Env('LSMIXBC','@EEE@') eq 'yes' or ( $ENV{HYBRID} eq 'yes' and &Env('ENSCTL','@EEE@') eq '@EEE@' ) )
                trigger ( AnSFC == complete and Addsurf == complete )
       else
                trigger ( Addsurf == complete )
@@ -481,7 +482,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                endfamily
       endloop
     elsif( &Env('ANAATMO','@EEE@') eq 'LETKF' )
-      if( '@EEE@' eq '000' )        
+      if( '@EEE@' eq &Env('ENSCTL','@EEE@') )        
                task ListenFG 
                task FGerror
                   trigger ( ListenFG == complete )      
@@ -526,7 +527,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 	  endif
 	endif                   
       endif
-      if( '@EEE@' eq '000' )
+      if( '@EEE@' eq &Env('ENSCTL','@EEE@') )
                task LETKF
 	if ( $ENV{LETKF_3DSCREEN} eq 'no' )
           if( $ENV{ADDITIVE_INFLATION} eq 'TRUE' )
@@ -715,8 +716,10 @@ endif
 
    family Postprocessing
 
-      limit PP $ENV{JOB_LIMIT}
-      inlimit PP      
+      if ( $ENV{SCHEDULER} eq 'ECFLOW' and $ENV{TASK_LIMIT} > 0 )
+        limit PP $ENV{TASK_LIMIT}
+        inlimit PP 
+      endif     
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Postprocessing:/ ]
       trigger ( Build == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}

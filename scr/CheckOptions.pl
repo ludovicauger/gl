@@ -426,6 +426,14 @@ die "\n$error\n Check hirlam.org for further information. \n\n" if $error;
 
 if ( not $dry and $ensmbr < 0 ) {
 
+  # Define TASK_LIMIT if not set
+  $task_limit = $ENV{TASK_LIMIT} or $task_limit = -1 ;
+  print CU "export TASK_LIMIT=$task_limit\n";
+  # Let TASK_LIMIT replace SMSTASKMAX if not set and scheduler is mSMS
+  if ( $SCHEDULER eq MSMS and not $ENV{SMSTASKMAX} and $task_limit > 0 ) {
+   print CU "export SMSTASKMAX=$task_limit\n";
+  }
+
   # Put levels together with domain information
   $domain_props{'NLEV'}=$NLEV;
 

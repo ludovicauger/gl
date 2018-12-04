@@ -1,0 +1,404 @@
+      subroutine GatherSPFields 
+
+      use mod_kons
+      use mod_luio,   only : nout, dumpGFluo
+      use mod_nml,    only : lxterm, lcoorz, lDumpGFflds4GRADS
+      use mod_radar,  only : rdnam
+      use mod_mpi,    only : myproc
+      use mod_domain
+      use spectral, only   : nspec, spg
+      use mod_greenf, only : nlev_i,  ksi_i, pistar_l, mstar 
+      use mod_oper, only   : dmyspl, spline_r, DefSpls_r
+
+      implicit none
+
+      integer(kind=jpim)           ::  i,j,k,ndmpout,idim_e,jdim_e,idim,jdim,luorec
+      real(kind=jprb), allocatable ::  IncPS(:,:), COORFACTOR_z(:,:,:)
+      real(kind=jprb), allocatable ::  DUo(:,:,:), DVo(:,:,:), DU(:,:,:), DV(:,:,:)
+      real(kind=jprb), allocatable ::  XTERMo(:,:,:), XTERMf(:,:,:), GMVSPGEO(:,:)  
+      real(kind=jprb), allocatable ::  yd2(:), Spl_dU(:,:), Spl_dV(:,:), Spl_dUo(:,:), Spl_dVo(:,:)
+
+      character(len=6) :: clab
+      real(kind=jprb)  :: dum1, dum2, dum3, dum4
+      real(kind=jprb)  :: ppii, incppii, incppdd, mm 
+      logical, allocatable :: lmask(:,:)
+
+#include "edir_trans.h"
+#include "einv_trans.h"
+
+
+      IF ( myproc == 1 ) THEN
+
+      write(nout(myproc),*) 'GatherSPFields lDumpGFflds4GRADS=',lDumpGFflds4GRADS
+
+	  CALL ReceiveSPFields
+
+      allocate(IncPS(nxmodez,nymodez),lmask(nxmodez,nymodez))
+      allocate(COORFACTOR_z(nxmodez,nymodez,nlevmod),XTERMo(nxmodez,nymodez,nlevmod), XTERMf(nxmodez,nymodez,nlevmod))
+      allocate(DUo(nxmodez,nymodez,nlevmod),DVo(nxmodez,nymodez,nlevmod),DU(nxmodez,nymodez,nlevmod),DV(nxmodez,nymodez,nlevmod)) 
+      allocate(yd2(nlevmod),Spl_dU(4,nlevmod-1),Spl_dV(4,nlevmod-1),Spl_dUo(4,nlevmod-1),Spl_dVo(4,nlevmod-1))
+      allocate(GMVSPGEO(nlevmod,nspec))
+      
+      IncPS=0.0_jprb
+      COORFACTOR_z=0.0_jprb
+      DUo=0.0_jprb
+      DVo=0.0_jprb
+      DU=0.0_jprb
+      DV=0.0_jprb
+      XTERMo=0.0_jprb
+      XTERMf=0.0_jprb
+      yd2=0.0_jprb
+      Spl_dU=0.0_jprb
+      Spl_dV=0.0_jprb
+      Spl_dUo=0.0_jprb
+      Spl_dVo=0.0_jprb
+      GMVSPGEO=0.0_jprb
+      ZGPUV=0.0_jprb
+
+      do k=1,nlevmod
+      lmask=.FALSE.
+      where ( GMVPQF5(:,:,k) == missing ) lmask=.TRUE.
+      if ( count(lmask) > 0 ) then
+      print*,'gatherSPFields GMVPQF5(:,:,k) == missing k=',k
+      call abort
+      endif
+      enddo
+  
+!!!! SURFACE PRESSURE Inc 
+      CALL spg(GMVSPPS,nspec,IncPS,mgeom%nlon,mgeom%nlat)
+
+! 1)
+      GMVPPS(:,:) = GMVPPSo(:,:) + IncPS(:,:)
+
+!!!! TEMPERATURE Inc
+      CALL EINV_TRANS(PSPSCALAR=GMVSPT,KPROMA=NPROMA,PGP=ZGPUV(:,1:nlevmod,:))
+
+!!!! WIND Increments (in GP) from div, vor incrments (in k; inverse of Distribute Fields, PSUB,PSVB mean wind increments from there)
+      CALL EINV_TRANS(PSPVOR=GMVSPVOR,PSPDIV=GMVSPDIV,LDVORGP=.TRUE.,LDDIVGP=.TRUE.,KPROMA=NPROMA,&
+                      PGP=ZGPUV(:,nlevmod+1:5*nlevmod,:),PMEANU=PSUB,PMEANV=PSVB) 
+
+!!!! PRESSURE DEPARTURE Inc : has to be converted to Pascals ( i.e., P = PI + PD )
+      CALL EINV_TRANS(PSPSCALAR=GMVSPPD,KPROMA=NPROMA,PGP=ZGPUV(:,5*nlevmod+1:6*nlevmod,:))
+
+!!!! VERTICAL DIVERGENCE Inc
+      CALL EINV_TRANS(PSPSCALAR=GMVSPVD,KPROMA=NPROMA,PGP=ZGPUV(:,6*nlevmod+1:7*nlevmod,:))
+
+!!!!!!  Fi Inc
+      CALL EINV_TRANS(PSPSCALAR=GMVSP_FI,KPROMA=NPROMA,PGP=ZGPUV(:,7*nlevmod+1:8*nlevmod,:))
+
+! prepare vertical interp.
+    nlev_i=nlevmod
+
+do i=1,nxmodez
+do j=1,nymodez
+
+!! Compute pressure at full levels and geopotential
+! PCP, PR, PKAP -> R, Cp ,Kap for humid air
+      call mygprcp2(nlevmod,GMVPQF5(i,j,:),PCP(:),PR(:),PKAP(:))
+
+      PRESH(nlevmod)=GMVPPSo(i,j)
+      do k=0,nlevmod-1
+      PRESH(k)=ahalf(k)+bhalf(k)*PRESH(nlevmod)
+      enddo
+
+! calculate numerical integration weights and pressure on full levels, depend on the value of NDLNPR
+      call mygpxyb(nlevmod,VDELB(:),VC(:),PRESH(:),ZDELP(:),ZRDELP(:),ZLNPR(:),ZALPH(:),ZRTGR(:),ZRPRE(:),ZRPP(:))
+      call mygppref(nlevmod,ahalf,bhalf,ZALPH,PRESH,PRESF)
+
+! calculates geopotential
+      GEOPH(nlevmod)=GMVPORO(i,j)
+      call mygpgeo(nlevmod,GEOPH(:),GEOPF(:),GMVPTF5o(i,j,:),PR(:),ZLNPR(:),ZALPH(:))
+
+      ZGPUV((j-1)*nxmodez+i,8*nlevmod+1:9*nlevmod,1)=GEOPF(1:nlevmod)
+
+! final geopotential
+      ZGPUV((j-1)*nxmodez+i,11*nlevmod+1:12*nlevmod,1)=GEOPF(1:nlevmod) + ZGPUV((j-1)*nxmodez+i,7*nlevmod+1:8*nlevmod,1)
+
+! 2)
+      GMVPTF5(i,j,1:nlevmod)=GMVPTF5o(i,j,1:nlevmod) + ZGPUV((j-1)*nxmodez+i,1:nlevmod,1)
+
+!!!!!!!!!!!
+!! wind-shear
+
+      yd2=0.0_jprb
+      CALL  spline_r(GMVPUF5o(i,j,1:nlev_i),yd2(1:nlev_i),nlev_i)
+      CALL DefSpls_r(GMVPUF5o(i,j,1:nlev_i),yd2(1:nlev_i),Spl_dUo(1:4,1:nlev_i-1),nlev_i)
+
+      yd2=0.0_jprb
+      CALL  spline_r(GMVPVF5o(i,j,1:nlev_i),yd2(1:nlev_i),nlev_i)
+      CALL DefSpls_r(GMVPVF5o(i,j,1:nlev_i),yd2(1:nlev_i),Spl_dVo(1:4,1:nlev_i-1),nlev_i)
+
+! 3)
+      GMVPUF5(i,j,1:nlev_i)=GMVPUF5o(i,j,1:nlev_i) + ZGPUV((j-1)*nxmodez+i,3*nlevmod+1:4*nlevmod,1) 
+
+      yd2=0.0_jprb
+      CALL  spline_r(GMVPUF5(i,j,1:nlev_i),yd2(1:nlev_i),nlev_i)
+      CALL DefSpls_r(GMVPUF5(i,j,1:nlev_i),yd2(1:nlev_i),Spl_dU(1:4,1:nlev_i-1),nlev_i)
+
+! 4)
+      GMVPVF5(i,j,1:nlev_i)=GMVPVF5o(i,j,1:nlev_i) + ZGPUV((j-1)*nxmodez+i,4*nlevmod+1:5*nlevmod,1)
+
+      yd2=0.0_jprb
+      CALL  spline_r(GMVPVF5(i,j,1:nlev_i),yd2(1:nlev_i),nlev_i)
+      CALL DefSpls_r(GMVPVF5(i,j,1:nlev_i),yd2(1:nlev_i),Spl_dV(1:4,1:nlev_i-1),nlev_i)
+
+      do k=1,nlev_i
+!
+      DUo(i,j,k)= dmyspl(Spl_dUo(1:4,1:nlev_i-1),4,nlev_i,1,ksi_i(k))
+      DVo(i,j,k)= dmyspl(Spl_dVo(1:4,1:nlev_i-1),4,nlev_i,1,ksi_i(k))
+      DU(i,j,k) = dmyspl(Spl_dU(1:4,1:nlev_i-1) ,4,nlev_i,1,ksi_i(k))
+      DV(i,j,k) = dmyspl(Spl_dV(1:4,1:nlev_i-1) ,4,nlev_i,1,ksi_i(k))
+!
+!      ppii   =PRESF(k)
+!      incppii=PRESF(k) - pio(k)
+!      incppdd=( pio(k) + GMVPPDF5o(i,j,k) ) * ZGPUV((j-1)*nxmodez+i,5*nlevmod+k,1) + GMVPPDF5o(i,j,k) * incppii/ppii
+! 5)
+      GMVPPDF5(i,j,k) = GMVPPDF5o(i,j,k) + PRESF(k) * ZGPUV((j-1)*nxmodez+i,5*nlevmod+k,1) 
+
+      mm   =nlevmod * ( (ahalf(k)-ahalf(k-1)) + (bhalf(k)-bhalf(k-1)) * GMVPPSo(i,j) )
+      COORFACTOR_z(i,j,k)= ((PRESF(k) + GMVPPDF5o(i,j,k))/pistar_l(k))*(mstar(k)/mm)*(ssitr/GMVPTF5o(i,j,k))
+      enddo
+      
+enddo
+enddo
+
+IF ( lxterm ) THEN 
+
+      CALL EDIR_TRANS(PSPSCALAR=GMVSPGEO,KPROMA=NPROMA,PGP=ZGPUV(:,8*nlevmod+1:9*nlevmod,:))
+
+      CALL EINV_TRANS(PSPSCALAR=GMVSPGEO,LDSCDERS=.TRUE.,KPROMA=NPROMA,PGP=ZGPUV(:,8*nlevmod+1:11*nlevmod,:))
+
+      CALL EDIR_TRANS(PSPSCALAR=GMVSPGEO,KPROMA=NPROMA,PGP=ZGPUV(:,11*nlevmod+1:12*nlevmod,:))
+
+      CALL EINV_TRANS(PSPSCALAR=GMVSPGEO,LDSCDERS=.TRUE.,KPROMA=NPROMA,PGP=ZGPUV(:,11*nlevmod+1:14*nlevmod,:))
+
+      IF ( lcoorz ) THEN
+
+      do i=1,nxmodez
+      do j=1,nymodez
+
+! units = 1/s
+      XTERMo(i,j,1:nlevmod)=( ZGPUV((j-1)*nxmodez+i,10*nlevmod+1:11*nlevmod,1) * DUo(i,j,1:nlevmod) + &
+                              ZGPUV((j-1)*nxmodez+i, 9*nlevmod+1:10*nlevmod,1) * DVo(i,j,1:nlevmod) )/RD/SSITR 
+
+      XTERMf(i,j,1:nlevmod)=( ZGPUV((j-1)*nxmodez+i,13*nlevmod+1:14*nlevmod,1) * DU(i,j,1:nlevmod) + &
+                              ZGPUV((j-1)*nxmodez+i,12*nlevmod+1:13*nlevmod,1) * DV(i,j,1:nlevmod) )/RD/SSITR
+
+! D-z ( units = 1/s ) 6)
+      GMVPVDF5(i,j,1:nlevmod)=GMVPVDF5o(i,j,1:nlevmod) + &
+      ( ZGPUV((j-1)*nxmodez+i,6*nlevmod+1:7*nlevmod,1) + XTERMf(i,j,1:nlevmod) - XTERMo(i,j,1:nlevmod)  ) * COORFACTOR_z(i,j,1:nlevmod)
+
+      enddo
+      enddo
+
+      ELSE
+
+      do i=1,nxmodez
+      do j=1,nymodez
+
+! units = 1/s
+      XTERMo(i,j,1:nlevmod)=( ZGPUV((j-1)*nxmodez+i,10*nlevmod+1:11*nlevmod,1) * DUo(i,j,1:nlevmod) + &
+                              ZGPUV((j-1)*nxmodez+i, 9*nlevmod+1:10*nlevmod,1) * DVo(i,j,1:nlevmod) )/RD/SSITR
+
+      XTERMf(i,j,1:nlevmod)=( ZGPUV((j-1)*nxmodez+i,13*nlevmod+1:14*nlevmod,1) * DU(i,j,1:nlevmod) + &
+                              ZGPUV((j-1)*nxmodez+i,12*nlevmod+1:13*nlevmod,1) * DV(i,j,1:nlevmod) )/RD/SSITR
+
+! D-eta ( units = m/s ) 6)
+      GMVPVDF5(i,j,1:nlevmod)=GMVPVDF5o(i,j,1:nlevmod) + &
+      ( ZGPUV((j-1)*nxmodez+i,6*nlevmod+1:7*nlevmod,1) + XTERMf(i,j,1:nlevmod) - XTERMo(i,j,1:nlevmod) ) * &
+      ( mstar(1:nlevmod)/pistar_l(1:nlevmod) )*RD*SSITR/RG
+                                      
+      enddo
+      enddo
+
+      ENDIF
+
+! no X-term
+
+ELSE
+
+     IF ( lcoorz ) THEN
+
+     do i=1,nxmodez
+     do j=1,nymodez
+
+! D-z ( units = 1/s ) 6)
+     GMVPVDF5(i,j,1:nlevmod) = GMVPVDF5o(i,j,1:nlevmod) + &
+                               ZGPUV((j-1)*nxmodez+i,6*nlevmod+1:7*nlevmod,1) * COORFACTOR_z(i,j,1:nlevmod) 
+
+     enddo
+     enddo
+
+     ELSE
+
+     do i=1,nxmodez
+     do j=1,nymodez
+
+! D-eta ( units = m/s ) 6)
+     GMVPVDF5(i,j,1:nlevmod) = GMVPVDF5o(i,j,1:nlevmod) + &
+                               ZGPUV((j-1)*nxmodez+i,6*nlevmod+1:7*nlevmod,1) * (mstar(1:nlevmod)/pistar_l(1:nlevmod)) * RD * SSITR/RG  
+     enddo
+     enddo
+
+     ENDIF
+
+ENDIF
+
+!
+!!
+!
+      IF ( lDumpGFflds4GRADS ) THEN 
+
+!!!!!!  VERTICAL VELOCITY Inc
+      CALL EINV_TRANS(PSPSCALAR=GMVSP_W,KPROMA=NPROMA,PGP=ZGPUV(:,9*nlevmod+1:10*nlevmod,:))
+
+!!!!!!  SHD Inc
+      CALL EINV_TRANS(PSPSCALAR=GMVSP_SHD,KPROMA=NPROMA,PGP=ZGPUV(:,10*nlevmod+1:11*nlevmod,:))
+
+!!!!!! GWRHS 
+      CALL EINV_TRANS(PSPSCALAR=GMVSP_GWRHS,KPROMA=NPROMA,PGP=ZGPUV(:,11*nlevmod+1:12*nlevmod,:))
+
+! unit=156
+! increments: PIs, T, VOR, HD, U, V, PD, PD(nd), VD, Xto, Xtf, W, FI, S(HD), GWRHS(Spline-part)
+      rdnam='TestGreenFmpi' 
+      ndmpout=dumpGFluo(1)
+      idim=nxmodez
+      jdim=nymodez
+
+      luorec=0
+
+      do k=1,12*nlevmod+1
+      luorec=luorec+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(IncPS(1:idim,1:jdim),kind=jprm))
+      enddo
+
+      do k=1,nlevmod
+! T
+      luorec=1 + 0 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,k,1),kind=jprm))
+
+      clab='T   XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! Vor
+      luorec=1 + 1 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,1*nlevmod+k,1),kind=jprm))
+
+      clab= 'Vor XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! HDiv
+      luorec=1 + 2 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,2*nlevmod+k,1),kind=jprm))
+
+      clab='Div XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,2*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! U
+      luorec=1 + 3 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,3*nlevmod+k,1),kind=jprm))
+
+      clab='U  XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,3*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! V
+      luorec=1 + 4 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,4*nlevmod+k,1),kind=jprm))
+
+      clab='V  XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,4*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! PD(nd)
+      luorec=1 + 5 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,5*nlevmod+k,1),kind=jprm))
+
+      clab='PD(nd)XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,5*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! PD
+      luorec=1 + 6 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(GMVPPDF5(1:idim,1:jdim,k)-GMVPPDF5o(1:idim,1:jdim,k),kind=jprm))
+
+      clab='PD  XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(GMVPPDF5(1:idim,1:jdim,k)-GMVPPDF5o(1:idim,1:jdim,k),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! VD
+      luorec=1 + 7 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(GMVPVDF5(1:idim,1:jdim,k)-GMVPVDF5o(1:idim,1:jdim,k),kind=jprm))
+
+      clab='VD  XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,6*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! Xo
+      luorec=1 + 8 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(XTERMo(1:idim,1:jdim,k),kind=jprm))
+
+      clab='Xo  XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(XTERMo(1:idim,1:jdim,k),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! Xf
+      luorec=1 + 9 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(XTERMf(1:idim,1:jdim,k),kind=jprm))
+
+      clab='Xf  XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(XTERMf(1:idim,1:jdim,k),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! W 
+      luorec=1 + 10 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,9*nlevmod+k,1),kind=jprm))
+
+      clab='W   XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,9*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! FI
+      luorec=1 + 11 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,7*nlevmod+k,1),kind=jprm))
+
+      clab='FI  XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,7*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! S[HD] 
+      luorec=1 + 12 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,10*nlevmod+k,1),kind=jprm))
+
+      clab='SHD XX'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,10*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+! GWRHS
+      luorec=1 + 13 * nlevmod + nlevmod-k+1
+      call dumpfield2grads(ndmpout,luorec,idim,jdim,real(ZGPUV(1:idim*jdim,11*nlevmod+k,1),kind=jprm))
+
+      clab='GWRHS'
+      write(clab(5:6),'(I2.2)') k
+      CALL Fnorm(ZGPUV(1:idim*jdim,11*nlevmod+k,1),idim*jdim,dum1,dum2,dum3,dum4,clab(1:6),.TRUE.)
+
+      enddo
+
+! end lDumpGFflds4GRADS 
+      ENDIF
+
+!!
+! GMVPPS, GMVPUF5, GMVPVF5, GMVPTF5, GMVPPDF5, GMVPVDF5
+! 
+      CALL Dump2FABAL 
+
+      ELSE
+
+      CALL SendSPFields 
+  
+      ENDIF
+
+      end subroutine GatherSPFields 

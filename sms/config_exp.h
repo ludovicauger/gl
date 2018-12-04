@@ -33,9 +33,10 @@ case $MAKEUP in
    ;;
 esac
 
-COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
-
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
+
+COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
+COMPILE_DABYFA="no"                           # Compile FA/VC code (yes|no)
 
 # **** Misc, defined first because it's used later ****
 
@@ -346,12 +347,6 @@ else
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
   SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
 fi
-# LETKF writeup times
-[ $LETKF_LAG = "yes" ] && LL_LIST="6"
-if [ $LETKF_3DSCREEN = "yes" ]; then
-  HWRITUPTIMES="00-06:3"                  # History file output times
-  SWRITUPTIMES="00-06:3"                  # Surfex ouput times
-fi
 
 SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
@@ -430,7 +425,7 @@ export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA CSNOW INCV INCO 
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP
 export SURFEX_LSELECT
 export BUILD CREATE_CLIMATE REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
-export COMPILE_ENKF
+export COMPILE_DABYFA COMPILE_ENKF
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXSELTIMES SFXWFTIMES SFXSWFTIMES

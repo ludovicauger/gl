@@ -242,7 +242,7 @@ if [ $LVARBC = "T" ]; then
   cp ./VARBC.cycle $WRK/VARBC.cycle
 fi
 
-if [ $ANAATMO == "LETKF" -a $ENSMBR -eq "000" ]; then
+if [ $ANAATMO == "LETKF" -a $ENSMBR -eq $ENSCTL ]; then
   rc=0
   ENKFNENS=$( expr $ENSSIZE - 1 )
   [ $LETKF_LAG = "yes" ] && ENKFNENS=`expr $ENKFNENS \* 2` 

@@ -250,14 +250,14 @@ sed \
     -e "s/LPERTURB=LPERTURB/LPERTURB=$LPERTURB/g" \
     -e "s/NAEMEMBER=NAEMEMBER/NAEMEMBER=$ENSMBR/g" \
     -e "s/LBGPERT=LBGPERT/LBGPERT=${LBGPERT}/g" \
-    -e "s/LCNTBAL=LCNTBAL/LCNTBAL=$LCNTBAL/g" \
-    -e "s/LCVALPHA=LCVALPHA/LCVALPHA=$LCVALPHA/g" \
-    -e "s/LQBAR=LQBAR/LQBAR=$LQBAR/g" \
+    -e "s/LCNTBAL=LCNTBAL/LCNTBAL=${LCNTBAL}/g" \
+    -e "s/LCVALPHA=LCVALPHA/LCVALPHA=${LCVALPHA}/g" \
+    -e "s/LQBAR=LQBAR/LQBAR=${LQBAR}/g" \
     -e "s/NWQBAR=NWQBAR/NWQBAR=$NWQBAR/g" \
     -e "s/DELTA=DELTA/DELTA=${DELTA}/g" \
     -e "s/LPERTRELAX=LPERTRELAX/LPERTRELAX=${LPERTRELAX}/g" \
     -e "s/NBGVECS=NBGVECS/NBGVECS=${NBGVECS}/g" \
-    -e "s/LMODEPS=LMODEPS/LMODEPS=$LMODEPS/"  \
+    -e "s/LMODEPS=LMODEPS/LMODEPS=${LMODEPS}/"  \
     -e "s/DELTA=DELTA/DELTA=$DELTA/"  \
     -e "s/LCOMADH=.TRUE./LCOMADH=.FALSE./g" \
     -e "s/LCOMADV=.TRUE./LCOMADV=.FALSE./g" \
@@ -365,6 +365,9 @@ if [ "$CH_RES_SPEC" = yes ] ; then
   #--- and add to background
 
   rm -f fort.4
+
+  cp $WRK/first_guess $WRK/first_guess_gp
+  Qtrans -o $WRK/first_guess
 
   #--- fetching the guess (background)
   cp ${WRK}/first_guess ./ICMSHMIN1INIT

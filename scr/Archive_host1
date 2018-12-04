@@ -40,7 +40,8 @@ is_coldstart=$( cat $WRK/is_coldstart )
 if [ $THIS_ARCH == "main" ] ; then
 
  # Archive surface analysis
- if [ $ANASURF != none -a $is_coldstart != "yes" ] ; then
+ if [ $ANASURF != none ] ; then
+  if [ $is_coldstart != "yes" ] ; then
    F=ICMSHANAL+0000
    Access_lpfs -to $F $EARK/$F
    if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
@@ -51,9 +52,17 @@ if [ $THIS_ARCH == "main" ] ; then
    if [ $SURFACE == "surfex" ] ; then
      F=ICMSHANAL+0000.sfx
      Access_lpfs -to $F $EARK/$F
-     F=ICMSHANAL+0000.sfx_before_PertSFC
+     F=ICMSHANAL+0000.sfx_perturbed
      [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
    fi
+  else
+   for F in SURFXINI.fa SURFXINI.fa_perturbed ; do
+     [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
+   done 
+  fi
+ else
+  F=CTLANASFX+0000.sfx_perturbed
+  [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
  fi 
 
 
@@ -110,8 +119,8 @@ if [ $THIS_ARCH == "main" ] ; then
 
    [ $DTG -gt $DTGBEG ] && {
 
-      if [ $ENSMBR -eq "000" ]; then
-         LSLETKF=`ls LETKF* *mean *variance *sqewness checkobs_letkf INOVATIONSTATS`
+      if [ $ENSMBR -eq $ENSCTL ]; then
+         LSLETKF=`ls LETKF* analysis.incr *mean *variance *sqewness checkobs_letkf INOVATIONSTATS`
       else
          LSLETKF=`ls LETKF*`
       fi
@@ -138,6 +147,10 @@ if [ $THIS_ARCH == "main" ] ; then
    }
 
  fi
+
+ # Archive perturbed upper air analysis if available
+ F=PERTANA1999+0000
+ [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
 
 
  # Archive forecasts

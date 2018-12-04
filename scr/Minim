@@ -63,6 +63,19 @@ ln -sf ${HM_LIB}/const/jb_data/$f_JBBAL stabal96.bal
 LQSPIN=.FALSE.
 LQGPOUT=.TRUE.
 
+#--- spectral q / grid-point q
+if [ "$PHYSICS" == "arome" ]; then
+  LQSPIN=.TRUE.
+  LQGPOUT=.TRUE.
+elif [ "$PHYSICS" == "alaro" ]; then
+  LQSPIN=.TRUE.
+  LQGPOUT=.FALSE.
+else
+  echo "Invalid PHYSICS setting: ${PHYSICS}"
+  exit 1
+fi
+
+#--- fetching the guess
 if [ $LQSPIN == ".TRUE." ] ; then
   cp $WRK/first_guess $WRK/first_guess_gp
   Qtrans -o $WRK/first_guess
@@ -196,10 +209,10 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/LBSKIPMIN/${JLSKIPMIN}/g" \
     -e "s/LBCHRESINCR/${JLCHRESINCR}/g" \
     -e "s/LBNHDYN/${JLNHDYN}/g" \
-    -e "s/LTOVSCV=LTOVSCV/LTOVSCV=$LTOVSCV/g" \
-    -e "s/LCNTBAL=LCNTBAL/LCNTBAL=$LCNTBAL/g" \
-    -e "s/LCVALPHA=LCVALPHA/LCVALPHA=$LCVALPHA/g" \
-    -e "s/LQBAR=LQBAR/LQBAR=$LQBAR/g" \
+    -e "s/LTOVSCV=LTOVSCV/LTOVSCV=${LTOVSCV}/g" \
+    -e "s/LCNTBAL=LCNTBAL/LCNTBAL=${LCNTBAL}/g" \
+    -e "s/LCVALPHA=LCVALPHA/LCVALPHA=${LCVALPHA}/g" \
+    -e "s/LQBAR=LQBAR/LQBAR=${LQBAR}/g" \
     -e "s/NWQBAR=NWQBAR/NWQBAR=$NWQBAR/g" \
     -e "s/NCONF=NCONF/NCONF=131/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"MIN1\"/g" \
@@ -208,7 +221,7 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/LBGPERT=LBGPERT/LBGPERT=$LBGPERT/"  \
     -e "s/NBGVECS=NBGVECS/NBGVECS=$NBGVECS/"  \
-    -e "s/LMODEPS=LMODEPS/LMODEPS=$LMODEPS/"  \
+    -e "s/LMODEPS=LMODEPS/LMODEPS=${LMODEPS}/"  \
     -e "s/DELTA=DELTA/DELTA=$DELTA/"  \
     -e "s/LFORCE=LFORCE/LFORCE=.FALSE./"  \
     -e "s/LFORCENL=LFORCENL/LFORCENL=.FALSE./"  \
@@ -246,11 +259,10 @@ if [ $LQSPIN = ".TRUE." -a $LQGPOUT = ".TRUE." ] ; then
   cp MXMIN1999+0000 $WRK/MXMIN1999+0000_sp
   mv MXMIN1999+0000 $WRK/MXMIN1999+0000
   Qtrans -r -o $WRK/MXMIN1999+0000
+  mv $WRK/MXMIN1999+0000 $ARCHIVE/MXMIN1999+0000
 else
-  mv MXMIN1999+0000 $WRK/MXMIN1999+0000
+  mv MXMIN1999+0000 $ARCHIVE/MXMIN1999+0000
 fi
-
-mv $WRK/MXMIN1999+0000 $ARCHIVE/MXMIN1999+0000
 
 # Point fc_start to the analysis
 ln -sf $ARCHIVE/MXMIN1999+0000 $WRK/fc_start

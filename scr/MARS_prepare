@@ -201,7 +201,7 @@ export MARS_MULTITARGET_STRICT_FORMAT
 mkdir -p $kdir ; cd $kdir
 cp ../mars.$k .
 cp ../script.$k .
-mars ./mars.$k > script.out 2>&1 || \
+${MARSBIN:-mars} ./mars.$k > script.out 2>&1 || \
 { echo "Request stream $kdir failed" ; cat script.out ; exit 1 ; }
 
 echo "Request stream $kdir is complete"

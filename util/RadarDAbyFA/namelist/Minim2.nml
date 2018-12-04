@@ -1,0 +1,617 @@
+&CLOUD_DETECT_COEFFS
+/
+&NACIETEO
+/
+&NACOBS
+/
+&NACTAN
+/
+&NACTEX
+/
+&NACVEG
+/
+&NADOCK
+/
+&NAEAER
+/
+&NAECOAPHY
+/
+&NAEPHLI
+/
+&NAEPHY
+/
+&NAERAD
+/
+&NAEVOL
+/
+&NAIMPO
+/
+&NALORI
+/
+&NAMAFN
+   GFP_ST%IANO=0,
+   GFP_X10U%IANO=0,
+   GFP_X10V%IANO=0,
+   GFP_X2RH%IANO=0,
+   GFP_X2T%IANO=0,
+   GFP_XUGST%IANO=0,
+   GFP_XVGST%IANO=0,
+   TFP_I%LLGP=.TRUE.,
+   TFP_L%LLGP=.TRUE.,
+/
+&NAMARG
+   CNMEXP="MIN1",
+   CUSTOP="t0",
+   LECMWF=.FALSE.,
+   LELAM=.TRUE.,
+   LSLAG=.TRUE.,
+   NCONF=131,
+   TSTEP=60,
+/
+&NAMARPHY
+/
+&NAMCA
+/
+&NAMCAPE
+/
+&NAMCFU
+/
+&NAMCHEM
+/
+&NAMCHET
+/
+&NAMCHK
+/
+&NAMCLA
+/
+&NAMCLDP
+/
+&NAMCLI
+/
+&NAMCLOP15
+/
+&NAMCLTC
+/
+&NAMCOK
+/
+&NAMCOM
+/
+&NAMCOSJO
+   LQSCATT=.TRUE.,
+   LTC=.FALSE.,
+   LVARQC=.FALSE.,
+   NOTVAR(1:25,10)=-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:25,2)= 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:25,3)= 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:25,4)= 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:25,5)= 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:25,6)= 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:25,7)=-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:25,8)=-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:25,9)= 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,
+   NOTVAR(1:27,1)= 0, 0,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,
+   NOTVAR(1:44,13)=-1,-1,-1,-1, 0, -1, 0, 0,-1,-1, -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+/
+&NAMCOUPLO4
+/
+&NAMCT0
+   LFDBOP=.FALSE.,
+   LOBS=.TRUE.,
+   LOPT_SCALAR=.TRUE.,
+   LSIMOB=.FALSE.,
+   LSPRT=.TRUE.,
+   NCNTVAR=2,
+   NFPOS=0,
+   NFRGDI=10000,
+   NFRHIS=10000,
+   NFRISP=10000,
+   NFRPOS=10000,
+   NFRSDI=10000,
+   NGDITS(0)=1,
+   NGDITS(1)=1,
+   NHISTS(0)=1,
+   NHISTS(1)=1,
+   NPOSTS(0)=1,
+   NPOSTS(1)=0,
+   NSDITS(0)=0,
+   NSDITS(1)=0,
+/
+&NAMCT1
+/
+&NAMCUMF
+/
+&NAMCUMFS
+/
+&NAMCVER
+/
+&NAMCVMNH
+/
+&NAMDDH
+/
+&NAMDFI
+/
+&NAMDIM
+   NPROMA=-30,
+/
+&NAMDIMO
+/
+&NAMDPHY
+/
+&NAMDYN
+   SIPR=100000.,
+   SITR=270.,
+/
+&NAMDYNA
+/
+&NAMDYNCORE
+/
+&NAMEMIS_CONF
+/
+&NAMENKF
+/
+&NAMFA
+   NBITCS=-1,
+   NBITPG=-1,
+   NSTRON=-1,
+   YFACLF='CLOUD_FRACTI',
+   YFACLF%NBITS=16,
+   YFAG='GRAUPEL',
+   YFAG%NBITS=16,
+   YFAI='SOLID_WATER',
+   YFAI%NBITS=16,
+   YFAL='LIQUID_WATER',
+   YFAL%NBITS=16,
+   YFAR='RAIN',
+   YFAR%NBITS=16,
+   YFAS='SNOW',
+   YFAS%NBITS=16,
+   YFATKE='TKE',
+   YFATKE%NBITS=16,
+/
+&NAMFPC
+/
+&NAMFPD
+/
+&NAMFPDY2
+/
+&NAMFPDYF
+/
+&NAMFPDYH
+/
+&NAMFPDYP
+/
+&NAMFPDYS
+/
+&NAMFPDYT
+/
+&NAMFPDYV
+/
+&NAMFPF
+/
+&NAMFPG
+/
+&NAMFPIOS
+/
+&NAMFPPHY
+/
+&NAMFPSC2
+   NFPROMA=-30,
+/
+&NAMFPSC2_DEP
+   NFPROMA_DEP=-30,
+/
+&NAMGEM
+/
+&NAMGFL
+   YA_NL%NREQIN=1,
+   YCPF_NL%LGP=.FALSE.,
+   YG_NL%CNAME='GRAUPEL',
+   YG_NL%LGP=.FALSE.,
+   YG_NL%LSP=.FALSE.,
+   YG_NL%NREQIN=0,
+   YI_NL%CNAME='SOLID_WATER',
+   YI_NL%LGP=.FALSE.,
+   YI_NL%LSP=.FALSE.,
+   YI_NL%NREQIN=0,
+   YL_NL%CNAME='LIQUID_WATER',
+   YL_NL%LGP=.FALSE.,
+   YL_NL%LSP=.FALSE.,
+   YL_NL%NREQIN=0,
+   YQ_NL%CNAME='HUMI.SPECIFI',
+   YQ_NL%LGP=.TRUE.,
+   YQ_NL%LSP=.FALSE.,
+   YQ_NL%NREQIN=1,
+   YR_NL%CNAME='RAIN',
+   YR_NL%LGP=.FALSE.,
+   YR_NL%LSP=.FALSE.,
+   YR_NL%NREQIN=0,
+   YS_NL%CNAME='SNOW',
+   YS_NL%LGP=.FALSE.,
+   YS_NL%LSP=.FALSE.,
+   YS_NL%NREQIN=0,
+/
+&NAMGRIB
+/
+&NAMGWD
+/
+&NAMGWWMS
+/
+&NAMHLOPT
+/
+&NAMINI
+/
+&NAMINTFLEX
+/
+&NAMIOMI
+   CFVATRA='VATRH',
+   NMUPD=5,
+/
+&NAMIOS
+/
+&NAMIO_SERV
+   LMSG_FLUSH_CLIENT=.FALSE.,
+   LMSG_FLUSH_SERVER=.FALSE.,
+   NIO_SERV_BUF_MAXSIZE=20,
+   NIO_SERV_METHOD=2,
+   NMSG_LEVEL_CLIENT=0,
+   NMSG_LEVEL_SERVER=0,
+   NPROCESS_LEVEL=5,
+   NPROC_IO=0,
+/
+&NAMJBCODES
+/
+&NAMJFH
+   N_VMASS=0,
+/
+&NAMJG
+   CONFIG%ELC=300000.,
+   CONFIG%L3DBGERR=.TRUE.,
+   CONFIG%LCLMSFCE=.TRUE.,
+   CONFIG%LCORCOSU=.FALSE.,
+   CONFIG%LJBBALBETA=.FALSE.,
+   CONFIG%LJB_NONLINEAR_BALANCE=.FALSE.,
+   CONFIG%LJB_NONLINEAR_BALANCE_RELAX=.FALSE.,
+   CONFIG%LJB_NONLINEAR_CVHUM=.FALSE.,
+   CONFIG%LJB_NONLINEAR_CVO3=.FALSE.,
+   CONFIG%LJB_OMEGA_BALANCE=.FALSE.,
+   CONFIG%LJB_OMEGA_BALANCE_RELAX=.FALSE.,
+   CONFIG%LRDQERR=.FALSE.,
+   CONFIG%LREDNMCQ=.FALSE.,
+   CONFIG%LSBLATLONG=.FALSE.,
+   CONFIG%LSBQ_STRATOLOW=.FALSE.,
+   CONFIG%LSPFCE=.TRUE.,
+   CONFIG%REDNMC=0.6,
+/
+&NAMLCZ
+/
+&NAMLSFORC
+/
+&NAMMARS
+/
+&NAMMCC
+/
+&NAMMCUF
+/
+&NAMMKODB
+/
+&NAMMODERR
+/
+&NAMMTS
+/
+&NAMMWAVE
+/
+&NAMNMI
+   FILTR(1)=.5,
+   FILTR(2)=.5,
+   FILTR(3)=.5,
+   FILTR(4)=.5,
+   LCOIMP=.TRUE.,
+   LCONMO=.TRUE.,
+   LGPROJ=.FALSE.,
+   LICONV=.FALSE.,
+   LNLNMI=.TRUE.,
+   LNMIFF=.FALSE.,
+   LRGENE=.TRUE.,
+   LRPIMP=.TRUE.,
+   LRSPSL=.FALSE.,
+   LSTDNMI=.FALSE.,
+   NVMODF=4,
+   NVMODF1=27,
+   NVMODF2=28,
+/
+&NAMNN
+/
+&NAMNPROF
+/
+&NAMNUD
+/
+&NAMOBS
+   LAMSUB_FULL=.TRUE.,
+   LCACHMT=.TRUE.,
+   LCAPACH=.FALSE.,
+   LMKCMARPL=.FALSE.,
+   L_F_SCR_WORK_TS=.FALSE.,
+   NOBSHOR=201,
+/
+&NAMONEDVAR
+/
+&NAMOPH
+/
+&NAMPAR0
+   LMPDIAG=.FALSE.,
+   LMPOFF=.FALSE.,
+   MBX_SIZE=628000000,
+   MP_TYPE=2,
+   NOUTPUT=1,
+   NPRGPEW=NPROCX,
+   NPRGPNS=NPROCY,
+   NPROC=NBPROC,
+   NPRTRV=NPROCX,
+   NPRTRW=NPROCY,
+/
+&NAMPAR1
+   LSPLIT=.FALSE.,
+   L_GATHERV_WRGP=.TRUE.,
+   NCOMBFLEN=8000000,
+   NSTRIN=NBPROC,
+   NSTROUT=NBPROC,
+/
+&NAMPARAR
+/
+&NAMPHMSE
+/
+&NAMPHY
+   LAERODES=.TRUE.,
+   LAEROLAN=.TRUE.,
+   LAEROSEA=.TRUE.,
+   LAEROSOO=.TRUE.,
+   LBLVAR=.TRUE.,
+   LNEBN=.FALSE.,
+   LO3ABC=.TRUE.,
+   LVGSN=.TRUE.,
+/
+&NAMPHY0
+   EDK=5.,
+   USURIC=0.175,
+   USURICE=0.5,
+   USURICL=1.,
+   USURID=0.1,
+/
+&NAMPHY1
+/
+&NAMPHY2
+/
+&NAMPHY3
+/
+&NAMPHYDS
+/
+&NAMPONG
+/
+&NAMPPC
+/
+&NAMPPVI
+/
+&NAMPRE
+/
+&NAMRAD15
+/
+&NAMRCF
+/
+&NAMRCOEF
+/
+&NAMRES
+/
+&NAMRGRI
+/
+&NAMRINC
+/
+&NAMRIP
+/
+&NAMRLX
+/
+&NAMSATS
+   LCO2_DIAG_AIRS=.TRUE.,
+   LRTTOV_INTERPOL= .FALSE.,
+   MEMIS_SW=1,
+/
+&NAMSCC
+/
+&NAMSCEN
+/
+&NAMSCM
+/
+&NAMSEKF
+/
+&NAMSENS
+/
+&NAMSIMPHL
+/
+&NAMSPNG
+/
+&NAMSPSDT
+/
+&NAMSSMI
+/
+&NAMSTA
+/
+&NAMSTOPH
+/
+&NAMSWE
+/
+&NAMTESTVAR
+/
+&NAMTHLIM
+/
+&NAMTOPH
+/
+&NAMTRAJP
+/
+&NAMTRANS
+/
+&NAMTS
+/
+&NAMVAR
+   LANOBS=.FALSE.,
+   LBGOBS=.FALSE.,
+   LCLDSINK=.FALSE.,
+   LCONGRAD=.FALSE.,
+   LINITCV=.TRUE.,
+   LJC=.FALSE.,
+   LREADGPTRAJ=.TRUE.,
+   LSTATMERR=.FALSE.,
+   LTEST=.FALSE.,
+   LTOVSCV=.TRUE.,
+   LTRAJGP=.TRUE.,
+   LVARBC=F,
+   L_CHECK_CONVERGENCE=.FALSE.,
+   NFRANA=10000,
+   NGRATS(0)=1,
+   NGRATS(1)=1,
+   NITER=50,
+   NSIMU=60,
+   NUPTRA=0,
+   RCVGE=1.E-3,
+/
+&NAMVARBC
+/
+&NAMVARBC_AIREP
+   LBC_ACARS=.FALSE.,
+   LBC_AIREP=.FALSE.,
+   LBC_AMDAR=.FALSE.,
+   LBC_CODAR=.FALSE.,
+   LBC_COLBA=.FALSE.,
+/
+&NAMVARBC_ALLSKY
+/
+&NAMVARBC_GBRAD
+/
+&NAMVARBC_RAD
+   LBC_RAD=.TRUE.,
+   nbg_AMSUA=2000,
+   nbg_AMSUB=2000,
+   nbg_IASI=2000,
+   nbg_MHS=2000,
+   yconfig(15,2)%nparam=4,
+   yconfig(15,2)%npredcs(1:4)=0,8,9,10,
+   yconfig(15,3)%nparam=5,
+   yconfig(15,3)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(15,4)%nparam=5,
+   yconfig(15,4)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(15,5)%nparam=5,
+   yconfig(15,5)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(16,5)%nparam=5,
+   yconfig(16,5)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(3,10)%nparam=5,
+   yconfig(3,10)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(3,5)%nparam=10,
+   yconfig(3,5)%npredcs(1:10)=0,1,2,8,9,10,15,16,17,18,
+   yconfig(3,6)%nparam=5,
+   yconfig(3,6)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(3,7)%nparam=5,
+   yconfig(3,7)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(3,8)%nparam=5,
+   yconfig(3,8)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(3,9)%nparam=5,
+   yconfig(3,9)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(4,2)%nparam=4,
+   yconfig(4,2)%npredcs(1:4)=0,8,9,10,
+   yconfig(4,3)%nparam=5,
+   yconfig(4,3)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(4,4)%nparam=5,
+   yconfig(4,4)%npredcs(1:5)=0,1,8,9,10,
+   yconfig(4,5)%nparam=5,
+   yconfig(4,5)%npredcs(1:5)=0,1,8,9,10,
+/
+&NAMVARBC_SFCOBS
+   LBC_APD=.TRUE.,
+   LBC_PS=.TRUE.,
+   LBC_SFCOBS110=.TRUE.,
+   nbg_sfcobs_min=15,
+   nbg_sfcobs_ndays1=15,
+   nbg_sfcobs_ndays11=15,
+   nbg_sfcobs_ndays110=15,
+   nbg_sfcobs_ndays13=15,
+   nbg_sfcobs_ndays140=15,
+   nbg_sfcobs_ndays161=15,
+   nbg_sfcobs_ndays164=15,
+   nbg_sfcobs_ndays19=15,
+   nbg_sfcobs_ndays21 =15,
+   nbg_sfcobs_ndays22 =15,
+   nbg_sfcobs_ndays23 =15,
+   nbg_sfcobs_ndays256=15,
+   nbg_sfcobs_ndays257=15,
+   nbg_sfcobs_ndays258=15,
+   nbg_sfcobs_ndays259=15,
+   nbg_sfcobs_ndays260=15,
+   nbg_sfcobs_ndays261=15,
+   nbg_sfcobs_ndays262=15,
+   nbg_sfcobs_ndays263=15,
+   nbg_sfcobs_ndays264=15,
+   nbg_sfcobs_ndays265=15,
+   nbg_sfcobs_ndays3=15,
+   nbg_sfcobs_ndays9=15,
+/
+&NAMVARBC_TCWV
+/
+&NAMVARBC_TO3
+/
+&NAMVAREPS
+/
+&NAMVDOZ
+/
+&NAMVRTL
+   L131TL=.TRUE.,
+   LOBSTL=.TRUE.,
+/
+&NAMVV0
+/
+&NAMVV1
+/
+&NAMVWRK
+/
+&NAMWAVELETJB
+/
+&NAMXFU
+/
+&NAM_CANAPE
+/
+&NAM_DISTRIBUTED_VECTORS
+/
+&NAPHLC
+/
+&NEMBICU
+/
+&NEMCT0
+/
+&NEMDIM
+/
+&NEMDYN
+/
+&NEMELBC0A
+   NBICOP=2,
+   NBICOT=2,
+   NBICOU=2,
+/
+&NEMELBC0B
+/
+&NEMFPEZO
+/
+&NEMGEO
+/
+&NEMJK
+/
+&NEMSPCPL
+/
+&NEMVAR
+   ENIL1=300000.,
+   ENIL2=500000.,
+   ENILHBAL1=600000.,
+   ENILHBAL2=1000000.,
+   EVAREPSILON=1.E-2,
+   EXPVAR=1.0,
+   LCORCOSU_AUTO=.FALSE.,
+   LCORCOSU_HBAL=.FALSE.,
+   LCORCOSU_STAT=.FALSE.,
+   LEVARGP=.FALSE.,
+   NBZONVAR_EW=20,
+/

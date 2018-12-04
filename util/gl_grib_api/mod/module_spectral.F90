@@ -14,7 +14,7 @@ MODULE glspectral
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry
  USE yomgstats,        ONLY : lbarrier_stats
-
+ USE konstants,        ONLY : pi
 
  IMPLICIT NONE
 
@@ -29,6 +29,9 @@ MODULE glspectral
  REAL(KIND=JPRB), ALLOCATABLE :: sp_oro(:)
 
  LOGICAL :: do_spectral = .TRUE.
+
+ ! CGG introduce scaling for FFT (controlled by scale_spectral)
+ LOGICAL :: scale_spectral = .FALSE. 
 
  CONTAINS
 
@@ -57,6 +60,7 @@ SUBROUTINE clear_spectral
  IF ( ALLOCATED(sp_oro  ) ) DEALLOCATE(sp_oro  )
 
  do_spectral = .TRUE.
+ scale_spectral = .FALSE.
 
  RETURN
 
@@ -108,7 +112,13 @@ SUBROUTINE setup_spectral(geo)
  !
  ! Define grid shape
  !
- 
+
+ ! required for derivatives ...
+ if ( scale_spectral ) then
+   z_exwn=2.0_jprb*pi/(dimx*geo%dlon)
+   z_eywn=2.0_jprb*pi/(dimy*geo%dlat)
+ endif
+
  ALLOCATE(kloen(dimy))
  kloen = dimx
  call esetup_trans(kmsmax=truncx,ksmax=truncy,kdgux=ndgux,kdgl=dimy,&

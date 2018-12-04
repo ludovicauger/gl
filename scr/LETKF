@@ -89,8 +89,8 @@ LLSMIXBC=.FALSE.
 
 # When HYBRID 3DVAR/LETKF and LSMIX, HXMEAN of LETKF not from 3DVAR first guess because it is 
 # too far from LETKF background ensemble mean... To be investigated!
-#LHYBRID=.FALSE.
-#[ $HYBRID == "yes" ] && LHYBRID=.TRUE.
+LHYBRID=.FALSE.
+[ $HYBRID == "yes" ] && LHYBRID=.TRUE.
  
 #-- LETKF tuning parameters (there are more...)     
 LETKF_IANTIME=${DTG:2:8}
@@ -102,8 +102,7 @@ LINFLATION=0.95					# Multiplicative inflation
 NAMELIST=$WRK/$WDIR/namelist_letkf
 Get_namelist letkf $NAMELIST
 
-#    -e "s/LHYBRID/$LHYBRID/g" \
-sed \
+sed -e "s/LHYBRID/$LHYBRID/g" \
     -e "s/LETKF_NENS/$LETKF_NENS/g" \
     -e "s/LETKF_IANTIME/$LETKF_IANTIME/g" \
     -e "s/LCOVLOCALH/$LCOVLOCALH/g" \

@@ -40,9 +40,15 @@ else
    [[ -s $INT_BDDIR ]] || mkdir -p $INT_BDDIR
 
    [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
+
    if [ ! -s $FULLFILE ] ; then
 
       echo "Could not find $FULLFILE"
+      [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
+
+      LOCKFILE=${HM_DATA}/$( echo $FULLFILE | sed "s/\//#/g" ).lock
+      trap "rm -f $LOCKFILE" 0
+      lockfile.sh $LOCKFILE
 
       LOCKFILE=${HM_DATA}/$( echo $FULLFILE | sed "s/\//#/g" ).lock
       trap "rm -f $LOCKFILE" 0

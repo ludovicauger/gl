@@ -36,7 +36,7 @@ if [ "$HOSTNAME" != "$snode" ]; then
 fi
 
 Create_param_bin
-if [ $ANAATMO == LETKF -a $ENSMBR == "000" ]; then
+if [ $ANAATMO == LETKF -a $ENSMBR == $ENSCTL ]; then
   export CLIMDIR=$CLIMDIR/ext
   Create_param_bin
 elif [ $ANAATMO == 4DVAR ]; then

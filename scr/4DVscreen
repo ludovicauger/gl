@@ -296,7 +296,7 @@ if [ $LVARBC = "T" ]; then
   cp ./VARBC.cycle $WRK/VARBC.cycle
 fi
 
-if [ $ANAATMO == "LETKF" -a $ENSMBR == "000" ]; then
+if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL ]; then
   rc=0
   export ENKFNENS=$( expr $ENSSIZE - 1 )
   $MPPGL $BINDIR/CREATE_ENKF

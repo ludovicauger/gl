@@ -124,6 +124,7 @@ RSCAWLR = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLS = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 
 !*          4.1.2   LIMIT FOR ASCAT AVERAGE MLE
+
 NASCAWVC    = 42
 
 !        3.1.3      READ NAMELIST NAMTHLIM

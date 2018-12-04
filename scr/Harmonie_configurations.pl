@@ -59,7 +59,7 @@
  #
 
  my @exclude=("description","config","harmonie.pm",
-              "DTG","DTGEND","DECOMPOSITION", "SMSTASKMAX") ;
+              "DTG","DTGEND","DECOMPOSITION", "TASK_LIMIT") ;
  
  if ( exists($config_defs{$config}{'harmonie.pm'} )) {
   @exclude = (@exclude,&update_harmonie_pm($hm_rev));

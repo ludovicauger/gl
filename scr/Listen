@@ -249,13 +249,13 @@ while [ $listenhour -gt 0 ] ; do
 
       # Update meter
       if [ "$FC_STEP" -gt $FC_METER ] ; then
-    	meterval=$FC_STEP
-	    if [ "$TFLAG" = "min" ]; then
-	     totmin=$(( (FC_STEP * TSTEP) / 60 ))
- 	     hh=$(( totmin / 60 ))
-   	     mm=$(( totmin - hh*60 ))
- 	     meterval=$(( hh*100 + mm ))
-        fi
+	meterval=$FC_STEP
+	if [ "$TFLAG" = "min" ]; then
+	  totmin=$(( (FC_STEP * TSTEP) / 60 ))
+ 	  hh=$(( totmin / 60 ))
+ 	  mm=$(( totmin - hh*60 ))
+ 	  meterval=$(( hh*100 + mm ))
+	fi
         meter $METER_UNIT $meterval
         FC_METER=$FC_STEP
       fi
