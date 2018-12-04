@@ -79,7 +79,7 @@ sub Harmonie_configurations{
 
     # AROME LETKF 
     'AROME_LETKF' => {
-      'description' => 'Standard LETKF AROME settings',
+      'description' => 'Standard 3D LETKF AROME settings',
       'ANAATMO'     => 'LETKF',
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
@@ -109,13 +109,52 @@ sub Harmonie_configurations{
       'LL_LIST'     => '"3"',
       'LETKF_LAG'   => 'no',
       'harmonie.pm' => {
-        'ANAATMO'    => '["LETKF"]',
+        'ANAATMO'  => '["LETKF"]',
        },
     },  
 
+    # AROME LETKF 
+    'AROME_4DLETKF' => {
+      'description' => 'Standard 4D LETKF AROME settings',
+      'ANAATMO'     => 'LETKF',
+      'DOMAIN'      => 'DKCOEXP',
+      'VLEV'        => '65',
+      'PHYSICS'     => 'arome',
+      'DYNAMICS'    => 'nh',
+      'SURFACE'     => 'surfex',
+      'DFI'         => 'none',
+      'ANASURF'     => 'CANARI_OI_MAIN',
+      'ANASURF_MODE' => 'after',
+      'NOUTERLOOP'  => '1',
+      'CH_RES_SPEC' => 'no',
+      'HOST_MODEL'  => 'ifs',
+      'SURFEX_INPUT_FORMAT'  => 'fa',
+      'BDINT'       => '1',
+      'HH_LIST'      => '0-21:3',
+      'HWRITUPTIMES' => '"00-03:1"',
+      'PWRITUPTIMES' => '"00-03:1"', 
+      'PFFULLWFTIMES' => '"00-03:1"', 
+      'VERITIMES'   => '"00-03:1"',
+      'SFXWFTIMES'  => '"00-03:1"', 
+      'SFXFULLTIMES' => '"00-03:1"',
+      'BDSTRATEGY'  => 'simulate_operational',
+      'ENSMSEL'     => '0-4',
+      'ENSINIPERT'  => '',
+      'PERTSURF'    => 'ECMA',
+      'SURFEX_LSELECT'  => '"no"',
+      'LL_LIST'     => '"3"',
+      'LETKF_LAG'   => 'no',
+      'harmonie.pm' => {
+        'ANAATMO'  => '["LETKF"]',
+	'HWRITUPTIMES' => '["00-03:1"]',
+        'SWRITUPTIMES' => '["00-03:1"]',
+        'LL_LIST' => '["3"]',
+       },
+    },
+
     # AROME HYBRID 
     'AROME_HYBRID' => {
-      'description' => 'Standard LETKF AROME settings',
+      'description' => 'Standard Hybrid 3DVAR/LETKF AROME settings',
       'ANAATMO'    => 'LETKF',
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
@@ -146,7 +185,7 @@ sub Harmonie_configurations{
       'LL_LIST'     => '"3"',
       'LETKF_LAG'   => 'no',
       'harmonie.pm' => {
-        'ANAATMO'    => '["LETKF"]',
+        'ANAATMO'  => '["LETKF"]',
        },
     },   
 

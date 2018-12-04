@@ -18,15 +18,13 @@
 . functions.ksh
 . include.ass
 
-set -vx
-
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-# Workdirr with whol path
+# Workdirr with whole path
 d_TRAJ=$WRK/$WDIR
 
 # LETKF LAG case
@@ -41,6 +39,7 @@ fi
 
 WRK0=$WRK
 WRKDIR=`dirname $WRK`
+WRKCTL=$WRK/../mbr000
 
 for member in $DOLIST; do
 
@@ -92,13 +91,13 @@ for tabfile in table1 table2 table3; do
    cp ${HM_LIB}/const/bias_corr/$tabfile .
 done
 
-#--- Get the VarBC coeffs
+#--- Get the VarBC coeffs. They are taken from control member after Screening
 
 if [ $LVARBC = "T" ]; then
-   [[ -s $WRK/VARBC.cycle ]] || \
+   [[ -s $WRKCTL/VARBC.cycle ]] || \
    { echo "You don t have VARBC table from the earlier run \
    please check the content of your WORKDIR " ; exit 1 ; }
-   cp $WRK/VARBC.cycle  ./VARBC.cycle
+   cp $WRKCTL/VARBC.cycle  ./VARBC.cycle
 fi
 
 # Get all ODB stuff for writing out H(x) to the control CCMA for LETKF
@@ -115,10 +114,9 @@ else
   ENSMBR=`echo $member | cut -b 1-3`
 fi
 
-# This below should be changes when new obs are assimilated and depending on ODB version... CAUTION!
-# ODB_CONSIDER_TABLES="*"    #  Less elegant but it works always for sure
-ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/conv/conv_body/modsurf/body/errstat/update_1/update_2/update_3/ensemble/enkf_${ENSMBR}/"
+# This below should be changed when new obs (and new tables) are assimilated... CAUTION!
 #ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/sat/radiance/allsky/allsky_body/cloud_sink/surfemiss/surfemiss_body/iasi/co2_sink/reo3/reo3_body/satob/atovs/atovs_pred/radar_station/radar/limb/body/errstat/update_1/update_2/update_3/atovs_body/radar_body/enkf_${ENSMBR}/"
+ODB_CONSIDER_TABLES="/desc/poolmask/timeslot_index/index/hdr/sat/conv/conv_body/modsurf/body/errstat/update_1/update_2/update_3/ensemble/radiance/radiance_body/errstat/enkf_${ENSMBR}/"
 export ODB_CONSIDER_TABLES
 export ODB_WRITE_TABLES="/enkf_${ENSMBR}/"
 export ODB_FEBINPATH=${BINDIR}
@@ -266,7 +264,7 @@ Cat_logs NODE.001_01
 
 #--- Save the VarBC coeffs
 if [ $LVARBC = "T" ]; then
- cp ./VARBC.cycle $WRK/
+ cp ./VARBC.cycle $WRK/VARBC.cycle.${member}
 fi
 
 done

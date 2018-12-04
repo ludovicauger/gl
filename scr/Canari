@@ -284,7 +284,7 @@ if [ "$ANASURF" != "CANARI" ]; then
   # Copy first guess for surfex to PREP.
   # SURFEX need full file because it corrects with increments
   cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
-  if [ ${HYBRID} == "yes" -a $ENSMBR == $ENSCTL -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then 
+  if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then 
     cp $WRK/first_guess_sfx_at_an_time ICMSHANALINIT.sfx
   else
     cp $WRK/first_guess_sfx ICMSHANALINIT.sfx

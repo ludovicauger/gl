@@ -18,8 +18,6 @@ ENSMBR=${ENSMBR--1}
 . header.sh
 . functions.ksh
 
-set -vx
-
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR
@@ -142,6 +140,11 @@ if [ $SIMULATION_TYPE = nwp ] && [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAA
       LLLLAG=$( perl -e "printf('%4.4i', $LAGFCINT )" )
       adirl=$( ArchDir $ARCHIVE_ROOT $FGYYL $FGMML $FGDDL $FGHHL )
       FGLAG=$adirl/ICMSH${CNMEXP}+$LLLLAG
+      if [ "$SURFEX_LSELECT" = "yes" ] ; then
+        FGLAGSFX=$adirl/ICMSHFULL+$LLLLAG
+      else
+        FGLAGSFX=$FGLAG
+      fi
    fi
    
    if [ "$FIRST_FG" != none -a $DTG -eq $DTGBEG ] ; then
@@ -316,7 +319,7 @@ EOF
 
          ln -sf $FGS $WRK/first_guess_sfx
 	 if [ $ANAATMO == "LETKF" -a $LETKF_LAG = "yes" ] ; then      
-           ln -sf ${FGLAG}.sfx $WRK/first_guess_sfx_lag      
+           ln -sf ${FGLAGSFX}.sfx $WRK/first_guess_sfx_lag      
          fi
          if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL ]; then
            ln -sf $FGSL $WRK/first_guess_sfx_at_an_time

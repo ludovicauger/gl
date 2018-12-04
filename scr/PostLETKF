@@ -3,13 +3,11 @@
 #
 # PostLETKF: GRIB2FA for LETKF output files and add non-hidrostatic fields to them 
 #
-# Keep also the background mean: LETKFBACK+0000
+# Keep also the background (mean or mix) : LETKFBACK+0000
 #
 
 . header.sh
 . functions.ksh
-
-set -vx
 
 #-- LETKF work dir (It is created by FirstGuess task). 
 d_LETKF=$WRK/../letkf
@@ -25,7 +23,11 @@ if [ $ENSMBR -ne $ENSCTL ]; then
   grib_set -s indicatorOfTypeOfLevel=105 -w indicatorOfParameter=1 $d_LETKF/analysis.$ENSMBR analysis.$ENSMBR
 else
   grib_set -s indicatorOfTypeOfLevel=105 -w indicatorOfParameter=1 $d_LETKF/analysis.mean analysis.mean
-  grib_set -s indicatorOfTypeOfLevel=105 -w indicatorOfParameter=1 ${ARCHIVE}/background.mean background.mean
+  if [ $LSMIXBC == "no" ] ; then
+    grib_set -s indicatorOfTypeOfLevel=105 -w indicatorOfParameter=1 ${ARCHIVE}/background.mean background 
+  else
+    grib_set -s indicatorOfTypeOfLevel=105 -w indicatorOfParameter=1 ${ARCHIVE}/background.mix background
+  fi
 fi
 
 #-- Copy gl output geomtery 
@@ -54,7 +56,7 @@ if [ $ENSMBR -ne $ENSCTL ]; then
   $BINDIR/gl analysis.$ENSMBR -n namgrb2fa -o $WRK/LETKFANALUA -s
 else
   $BINDIR/gl analysis.mean -n namgrb2fa -o $WRK/LETKFANALUA -s
-  $BINDIR/gl background.mean -n namgrb2fa -o $WRK/LETKFBACKUA -s
+  $BINDIR/gl background -n namgrb2fa -o $WRK/LETKFBACKUA -s
 fi
 
 #-- Blend atmospheric analysis fields (SP,T,U,V,Q) with non analysed ones

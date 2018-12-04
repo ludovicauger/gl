@@ -2322,10 +2322,18 @@ sub Env_or {
  },
 );
 
-# LETKF screening (to filter obs through NOTVAR)
+# LETKF particular options for screening
 %letkf_screening=(
  NAMCOSJO=>{
   'NOTVAR(1:25,5)' => ' 0, 0,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1, 0,-1,-1,-1,-1,-1,-1,',
+ },
+ NAMSATS=>{
+  'LRTCALC_HRETR(0)' => '.TRUE.,',
+  'LRTCALC_HRETR(3)' => '.TRUE.,',
+  'LRTCALC_HRETR(4)' => '.TRUE.,',
+  'LRTCALC_HRETR(11)' => '.TRUE.,',
+  'LRTCALC_HRETR(15)' => '.TRUE.,',
+  'LRTCALC_HRETR(16)' => '.TRUE.,', 
  },
 );
 
@@ -2910,9 +2918,13 @@ NAMTESTVAR=>{
   'NRAZTS' => '-1',
  },
  NAMVAR=>{
+  'LCLDSINK' => '.FALSE.,',
+  'LODB_UPD_END_TRAJ' => '.TRUE.,',
+  'LTOVSCV' => '.FALSE.,',
+  'LVARBC' => 'LVARBC,',
+  'MUPTRA' => '3,',  
   'NFRGRA' => '1000,',
   'NUPTRA' => 'NBUPTRA,',
-  'MUPTRA' => '3,',  
  },
  NEMELBC0B=>{
   'TEFRCL' => 3600.*$ENV{BDINT} . ',',

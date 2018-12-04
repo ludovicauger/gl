@@ -482,31 +482,34 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                endfamily
       endloop
     elsif( &Env('ANAATMO','@EEE@') eq 'LETKF' )
-      if( '@EEE@' eq &Env('ENSCTL','@EEE@') )        
+      if( '@EEE@' eq &Env('ENSCTL','@EEE@') )
+               task Fetch_assim_data        
                task ListenFG 
                task FGerror
                   trigger ( ListenFG == complete )      
         if ( &Env('LSMIXBC','@EEE@') eq 'yes' )
-              task LSmix
+               task LSmix
 	          trigger ( ListenFG == complete ) 
-        endif 
+        endif		  
         if ( $ENV{LETKF_3DSCREEN} eq 'no' )
                task 4DVscreen
-                  trigger ( FGerror == complete )       
+	  if ( &Env('LSMIXBC','@EEE@') eq 'yes' )    
+                  trigger ( FGerror == complete and LSmix == complete and Fetch_assim_data == complete ) 
+	  else   
+	       	  trigger ( FGerror == complete and Fetch_assim_data == complete )
+	  endif      
                task ListenTraj
                   trigger ( 4DVscreen == complete )    
 	else
 	       task Screening
 	  if ( &Env('LSMIXBC','@EEE@') eq 'yes' )     
-	          trigger ( FGerror == complete and LSmix == complete )
+	          trigger ( FGerror == complete and LSmix == complete and Fetch_assim_data == complete )
 	  else   
-	       	  trigger ( FGerror == complete )
+	       	  trigger ( FGerror == complete and Fetch_assim_data == complete )
 	  endif
 	  if ( $ENV{HYBRID} eq 'yes' )
-	       task Fetch_assim_data
-	          trigger ( Screening == complete )  
                task Minim
-                  trigger ( Fetch_assim_data == complete )
+                  trigger ( Screening == complete )
 	       task ListenCHx
                   trigger ( Minim == complete )
 	  else

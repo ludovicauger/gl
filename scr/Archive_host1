@@ -121,6 +121,9 @@ if [ $THIS_ARCH == "main" ] ; then
 
       if [ $ENSMBR -eq $ENSCTL ]; then
          LSLETKF=`ls LETKF* analysis.incr *mean *variance *sqewness checkobs_letkf INOVATIONSTATS`
+         if [ $LVARBC = "T" ]; then
+            LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
+         fi
       else
          LSLETKF=`ls LETKF*`
       fi
