@@ -16,9 +16,10 @@ if ( $ENV{MAKEUP} eq 'yes' )
   if ( $ENV{HOST1} )
          task Make_gl_grib_api_simple
   endif
+  if ( $ENV{COMPILE_DABYFA} eq 'yes' )
          task Make_FldAlgn
-            complete [ $ENV{COMPILE_DABYFA} eq 'no' ]
-            trigger ( ../Makeup == complete and Make_gl_grib_api == complete )
+            trigger ( ../Makeup == complete )
+  endif
       endfamily # Utilities
 else
       family Rootpack_family

@@ -64,16 +64,16 @@ LQSPIN=.FALSE.
 LQGPOUT=.TRUE.
 
 #--- spectral q / grid-point q
-if [ "$PHYSICS" == "arome" ]; then
-  LQSPIN=.TRUE.
-  LQGPOUT=.TRUE.
-elif [ "$PHYSICS" == "alaro" ]; then
-  LQSPIN=.TRUE.
-  LQGPOUT=.FALSE.
-else
-  echo "Invalid PHYSICS setting: ${PHYSICS}"
-  exit 1
-fi
+#EW_HOLD_OFF_FOR_NOW if [ "$PHYSICS" == "arome" ]; then
+#EW_HOLD_OFF_FOR_NOW   LQSPIN=.TRUE.
+#EW_HOLD_OFF_FOR_NOW   LQGPOUT=.TRUE.
+#EW_HOLD_OFF_FOR_NOW elif [ "$PHYSICS" == "alaro" ]; then
+#EW_HOLD_OFF_FOR_NOW   LQSPIN=.TRUE.
+#EW_HOLD_OFF_FOR_NOW   LQGPOUT=.FALSE.
+#EW_HOLD_OFF_FOR_NOW else
+#EW_HOLD_OFF_FOR_NOW   echo "Invalid PHYSICS setting: ${PHYSICS}"
+#EW_HOLD_OFF_FOR_NOW   exit 1
+#EW_HOLD_OFF_FOR_NOW fi
 
 #--- fetching the guess
 if [ $LQSPIN == ".TRUE." ] ; then

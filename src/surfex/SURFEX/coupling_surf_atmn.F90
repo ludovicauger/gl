@@ -432,7 +432,7 @@ IF (YSC%USS%CROUGH=="Z01D" .OR. YSC%USS%CROUGH=="Z04D") THEN
   CALL SSO_Z0_FRICTION_n(YSC%USS, YSC%U%XSEA,PUREF,PRHOA,PU,PV,ZPEW_A_COEF,ZPEW_B_COEF,PSFU,PSFV)
 ELSE IF (YSC%USS%CROUGH=="BE04") THEN
   CALL SSO_BE04_FRICTION_n(YSC%SB, YSC%USS, PTSTEP,YSC%U%XSEA,PUREF,PRHOA,PU,PV,PSFU,PSFV)
-ELSE IF (CROUGH=="OROT") THEN
+ELSE IF (YSC%USS%CROUGH=="OROT") THEN
    CALL HLOROTUR(PU,PV,PSFU,PSFV)  
 END IF
 !
@@ -687,9 +687,10 @@ SUBROUTINE HLOROTUR(PU,PV,PSFU,PSFV)
 !          Laura Rontu, 1.10.2006 
 ! Modified for HARMONIE Laura Rontu, 23.4.2016
 ! ---------------------------------------------------------------------
-
+#ifdef MERGE_OROTUR
 USE MODD_SURF_ATM_SSO_n, ONLY : XSSO_STDEV, XCOROT, XVOROT, XSOROT
 USE MODD_SURF_ATM_n,     ONLY : XSEA, XWATER
+#endif
 
 !USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !USE PARKIND1  ,ONLY : JPRB
@@ -706,15 +707,16 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PSFV      ! meridian momentum flux         
 
 !LOCAL VARIABLES
 
-INTEGER			    :: JL                     ! loop variables
+INTEGER                     :: JL                     ! loop variables
 REAL                        :: ZVAR                   ! work variables
 REAL                        :: TOROTXS, TOROTYS       ! work variables
-REAL      		    :: CSSO, VSSO2, CSSO1     ! tunable coefficients
+REAL                        :: CSSO, VSSO2, CSSO1     ! tunable coefficients
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_n:HLOROTUR',0,ZHOOK_HANDLE)
 
+#ifdef MERGE_OROTUR
 ! CSSO depends on tunable coefficient XCOROT and XSOROT, which represents model
 ! resolution in metres. XVOROT is used to approximate the influence of wind speed.
 ! All three coefficients are defined in namelist nam_ssson. 
@@ -741,6 +743,7 @@ IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_n:HLOROTUR',0,ZHOOK_HANDLE)
      END IF
 
  END DO
+#endif
 
 IF (LHOOK) CALL DR_HOOK('COUPLING_SURF_ATM_n:HLOROTUR',1,ZHOOK_HANDLE)
 !
