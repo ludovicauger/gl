@@ -483,6 +483,7 @@ export PILOT_OBS=1             # Pilot, Europrofiler
 export GNSS_OBS=0              # GNSS
 export GNSS_SOURCE=bufr        # obsoul:cost ascii|bufr:?
 export SGNSS_OBS=0             # slant-GNSS
+export CONV_SOURCE=mars        # mars:MARS | local: everywhere else
 export types_BASE="conv"
 export types_BASE_can="conv"
 

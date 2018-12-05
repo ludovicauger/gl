@@ -79,12 +79,33 @@ crash_flag=0
 # Allow for different number of pools in CANARI
 NPOOLS_CANARI=${NPOOLS_CANARI:-$NPOOLS}
 
-#-- get blacklist files
+echo
+echo "Info: CONV_SOURCE set to ${CONV_SOURCE} in scr/include.ass"
+echo "Info: Check Bator blacklist settings in nam/LISTE_LOC.conv.${CONV_SOURCE}"
+echo "Info: nam/LISTE_LOC_${DOMAIN}_\${HH} will be used for blacklisting"
+echo "Info: of non-conventional (satellite) observations, if available"
+echo
+
+#-- get station blacklist file
 cp "${HM_LIB}"/nam/LISTE_NOIRE_DIAP . || \
-                { echo "No BLACKLIST to run OULAN!" ; exit 1 ; }
-cp "${HM_LIB}"/nam/LISTE_LOC_${DOMAIN}_${HH} ./LISTE_LOC || \
+                { echo "Error: No LISTE_NOIRE_DIAP to run Bator. Exiting!" ; exit 1 ; }
+
+#-- construct LISTE_LOC file for DOMAIN/CONV_SOURCE
+# default settings for all
 cp "${HM_LIB}"/nam/LISTE_LOC ./LISTE_LOC || \
-                { echo "No LOCAL_BLACKLIST to run OULAN!" ; exit 1 ; }
+                { echo "Error: No default LISTE_LOC for Bator. Exiting!" ; exit 1 ; }
+# conventional observations (source specific)
+if [ -s "${HM_LIB}"/nam/LISTE_LOC.conv.${CONV_SOURCE} ] ; then
+  cat "${HM_LIB}"/nam/LISTE_LOC.conv.${CONV_SOURCE} >> ./LISTE_LOC
+else
+  echo "Warning: No LISTE_LOC for CONV_SOURCE=${CONV_SOURCE}!"
+fi
+# satellite observations (domain/time specific)
+if [ -s "${HM_LIB}"/nam/LISTE_LOC_${DOMAIN}_${HH} ] ; then 
+  cat "${HM_LIB}"/nam/LISTE_LOC_${DOMAIN}_${HH} >> ./LISTE_LOC
+else
+  echo "Warning: No LISTE_LOC for ${DOMAIN} at ${HH}00!"
+fi
 
 # White list for GPS
 ln -sf "${HM_LIB}"/nam/list.gpssol list_gpssol

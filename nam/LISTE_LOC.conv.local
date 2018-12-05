@@ -1,0 +1,6 @@
+!---------------------------------------------------------------------------------------------------
+! action / obstype / [ codetype / ident / code prod. / varno / code / liste ] / ! commentaire
+!    i1      i2           i3        a8       i3          i3   (a3i2)
+x xx xxx xxxxxxxx xxx xxx XXXXx xxxxxxx xxxxxxx (1x,x7)
+!---------------------------------------------------------------------------------------------------
+E  5 135
