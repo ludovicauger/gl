@@ -104,7 +104,7 @@ if [ ${NBGVECS} -gt 0 ]; then
   while [ ${mbr} -le ${NBGVECS} ]; do
     mmm=`perl -e "printf \"%03d\",$mbr"`
     if [ "$mmm" == "${ENSMBR}" ]; then
-      cp ${WRK}/../mbr000/very_first_guess $WRK/ens_member_mmm
+      cp ${WRK}/../mbr${ENSCTL}/very_first_guess $WRK/ens_member_mmm
     else
       cp ${WRK}/../mbr${mmm}/very_first_guess $WRK/ens_member_mmm
     fi
