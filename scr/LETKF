@@ -10,7 +10,7 @@
 #
 #   #-- CCMA ODB database, containing the active observations and H(x) 
 #       for each member at the obs time within the analysis window. All 
-#       this ODB stuff is placed only in the control member directory (mbr000)
+#       this ODB stuff is placed only in the control member directory (mbr${ENSCTL})
 #
 # Outputs:
 #

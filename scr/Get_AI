@@ -41,7 +41,7 @@ if [ $FOUND -ne $LETKF_NENS ] ; then
   # Start creation of forecast_diffs... First MARS retrieval then Prepare_AI
 
   # Extended domain
-  $BINDIR/domain_prop_grib_api $CLIMDIR/mbr000/m$MM -f -MAX_EXT > foo$$ || exit
+  $BINDIR/domain_prop_grib_api $CLIMDIR/mbr${ENSCTL}/m$MM -f -MAX_EXT > foo$$ || exit
 
   EAS=$( tail -1 foo$$ | head -1 | sed 's/ //g' )
   NOR=$( tail -2 foo$$ | head -1 | sed 's/ //g' )

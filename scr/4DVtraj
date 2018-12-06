@@ -42,7 +42,7 @@ export IOASSIGN=$WRK/odb_ccma/CCMA/IOASSIGN
 
 # Local dirs
 d_4DTRAJ=$WRK/$WDIR
-d_4DSCRE=${ODB_SRCPATH_CCMA}/../../../mbr000
+d_4DSCRE=${ODB_SRCPATH_CCMA}/../../../mbr${ENSCTL}
 
 if [ $ANAATMO == "LETKF" ] ; then
   loop=1
@@ -114,7 +114,7 @@ done
 #--- Get the VarBC coeffs
 if [ $LVARBC = "T" ]; then
   if [ $ANAATMO == "LETKF" ] ; then
-    WRKCTL=$WRK/../mbr000
+    WRKCTL=$WRK/../mbr${ENSCTL}
     [[ -s $WRKCTL/VARBC.cycle ]] || \
     { echo "You don t have VARBC table from the earlier run \
     please check the content of your WORKDIR " ; exit 1 ; }
@@ -149,7 +149,7 @@ if [ $ANAATMO == "LETKF" ] ; then
   export ODB_FEBINPATH=${BINDIR}
   export NENSFNB=${ENSMBR}
 
-  # Here we are assuming mbr000 is the control member. This should be more robust
+  # Here we are assuming mbr${ENSCTL} is the control member. This should be more robust
 
   cp ${d_4DSCRE}/odb_ccma/CCMA/CCMA.sch .
   cp ${d_4DSCRE}/odb_ccma/CCMA/CCMA.flags .

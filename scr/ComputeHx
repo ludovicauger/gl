@@ -39,7 +39,7 @@ fi
 
 WRK0=$WRK
 WRKDIR=`dirname $WRK`
-WRKCTL=$WRK/../mbr000
+WRKCTL=$WRK/../mbr${ENSCTL}
 
 for member in $DOLIST; do
 
@@ -74,7 +74,7 @@ export ODB_ANALYSIS_TIME=${HH}0000
 export IOASSIGN=$WRK/odb_ccma/CCMA/IOASSIGN
 
 # Screening dir
-d_SCRE=${ODB_SRCPATH_CCMA}/../../../mbr000
+d_SCRE=${ODB_SRCPATH_CCMA}/../../../mbr${ENSCTL}
 
 ##########################################################
 
@@ -122,7 +122,7 @@ export ODB_WRITE_TABLES="/enkf_${ENSMBR}/"
 export ODB_FEBINPATH=${BINDIR}
 export NENSFNB=${ENSMBR}
 
-# Here we are assuming mbr000 is the control member. This metafiles from Screening
+# Here we are assuming mbr${ENSCTL} is the control member. This metafiles from Screening
 cp ${d_SCRE}/odb_ccma/CCMA/CCMA.sch .
 cp ${d_SCRE}/odb_ccma/CCMA/CCMA.flags .
 cp ${d_SCRE}/odb_ccma/CCMA/CCMA.dd .

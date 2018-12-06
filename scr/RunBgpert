@@ -80,20 +80,16 @@ LQGPOUT=.TRUE.
 
 if [ $LQSPIN == ".TRUE." ] ; then
   cp $WRK/first_guess $WRK/first_guess_gp
-  cp $WRK/first_guess $WRK/first_guess_mbr000
-
-  Qtrans -o $WRK/first_guess_mbr000
+  cp $WRK/first_guess $WRK/first_guess_mbr${ENSCTL}
+  Qtrans -o $WRK/first_guess_mbr${ENSCTL}
 fi
 
-cp ${WRK}/first_guess_mbr000 ./ICMSHMIN1INIT
-
+cp ${WRK}/first_guess_mbr${ENSCTL} ./ICMSHMIN1INIT
 
 if [ ! -f ./ICMSHMIN1INIT ] ; then
   echo "Sorry, no first-guess!!!"
   exit 1
 fi
-
-
 
 ln -sf ICMSHMIN1INIT ICMSHMIN1IMIN
 ln -sf ICMSHMIN1INIT ICMRFMIN10000
