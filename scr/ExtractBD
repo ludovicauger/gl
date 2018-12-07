@@ -50,10 +50,6 @@ else
       trap "rm -f $LOCKFILE" 0
       lockfile.sh $LOCKFILE
 
-      LOCKFILE=${HM_DATA}/$( echo $FULLFILE | sed "s/\//#/g" ).lock
-      trap "rm -f $LOCKFILE" 0
-      lockfile.sh $LOCKFILE
-
       # Extract boundary file with the method given in boundary strategy
       if [ "$ENS_BD_CLUSTER" = "yes" ] ;then
        export ENSBDMBR=$( grep ENSBDMBR bdstrategy | perl -pe 's/(.*)(ENSBDMBR: )(.*)/$3/' )
