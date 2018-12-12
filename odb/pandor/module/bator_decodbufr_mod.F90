@@ -11101,7 +11101,8 @@ SUBROUTINE POST_BAY(t_select,kprevobs,kprevw,kobs,kw)
   INTEGER(KIND=jpib)                  :: NWOLD, NbPl, Nmod_lev, NBW0, NsatBay,NVarno
   INTEGER(KIND=jpib)                  :: kw0, IPl, ji, js, jc, jo, kwold, kobs0, jind(1), ISAT, jvarno
   INTEGER(KIND=jpib),allocatable      :: VarnoL(:)
-  REAL(KIND=jprb),allocatable         :: PresLev(:), ZWAGOLD(:,:), ZWAPPEND(:,:,:), NNEWAG(:), ZSAT_IND(:), ZINDICE(:)
+  INTEGER(KIND=jpim),allocatable      :: ISAT_IND(:), INEWAG(:)
+  REAL(KIND=jprb),allocatable         :: PresLev(:), ZWAGOLD(:,:), ZWAPPEND(:,:,:), ZINDICE(:)
   REAL(KIND=jprb)                     :: zhook_handle
   
   IF (lhook) CALL Dr_Hook('POST_BAY',0,zhook_handle)
@@ -11118,42 +11119,42 @@ SUBROUTINE POST_BAY(t_select,kprevobs,kprevw,kobs,kw)
   IF ((NsatBay >0) .AND. (NWOLD >0)) THEN
     
     ALLOCATE(ZWAPPEND(NsatBay, 5000, SIZE(ZWAGON, 2)))
-    ALLOCATE(NNEWAG(NsatBay))
-    ALLOCATE(ZSAT_IND(NsatBay))
+    ALLOCATE(INEWAG(NsatBay))
+    ALLOCATE(ISAT_IND(NsatBay))
     ALLOCATE(ZINDICE(NsatBay))
     
     ji = 0
     DO js=-1,NMxSat
       IF (t_select(js)%BAYRAD) THEN
         ji = ji + 1
-        ZSAT_IND(ji) = js
+        ISAT_IND(ji) = js
         !ZINDICE(ji)  = ji
       ENDIF
     ENDDO
-    !WRITE(batout,*) 'ZSAT_IND ', ZSAT_IND
+    !WRITE(batout,*) 'ISAT_IND ', ISAT_IND
     !WRITE(batout,*) 'ZINDICE ', ZINDICE
     DO js=1,NsatBay
     
-      NbPl = COUNT(t_select(ZSAT_IND(js))%BAYRADPRES(:)>0)
+      NbPl = COUNT(t_select(ISAT_IND(js))%BAYRADPRES(:)>0)
       ALLOCATE(PresLev(NbPl))
-      Nmod_lev = t_select(ZSAT_IND(js))%NLEVEXP
+      Nmod_lev = t_select(ISAT_IND(js))%NLEVEXP
       
-      WHERE(t_select(ZSAT_IND(js))%BAYRADPRES(:)>0)
-        PresLev(:) = t_select(ZSAT_IND(js))%BAYRADPRES
+      WHERE(t_select(ISAT_IND(js))%BAYRADPRES(:)>0)
+        PresLev(:) = t_select(ISAT_IND(js))%BAYRADPRES
       ENDWHERE
       
-      NVarno = COUNT(t_select(ZSAT_IND(js))%VARNOLIST(:)>0)
+      NVarno = COUNT(t_select(ISAT_IND(js))%VARNOLIST(:)>0)
       ALLOCATE(VarnoL(Nvarno))
       
-      WHERE(t_select(ZSAT_IND(js))%VARNOLIST(:)>0)
-        VarnoL(:) = t_select(ZSAT_IND(js))%VARNOLIST
+      WHERE(t_select(ISAT_IND(js))%VARNOLIST(:)>0)
+        VarnoL(:) = t_select(ISAT_IND(js))%VARNOLIST
       ENDWHERE
       
       ! create data to append
-      NNEWAG(js) = 2*NbPl
-      IF (t_select(ZSAT_IND(js))%BAYRADEXP) NNEWAG(js) = NNEWAG(js) + 9*Nmod_lev + 51
+      INEWAG(js) = 2*NbPl
+      IF (t_select(ISAT_IND(js))%BAYRADEXP) INEWAG(js) = INEWAG(js) + 9*Nmod_lev + 51
       
-      !ALLOCATE(ZWAPPEND(NNEWAG, SIZE(ZWAGON, 2)))
+      !ALLOCATE(ZWAPPEND(INEWAG, SIZE(ZWAGON, 2)))
       
       kw0 = 0
       
@@ -11174,7 +11175,7 @@ SUBROUTINE POST_BAY(t_select,kprevobs,kprevw,kobs,kw)
       DEALLOCATE(VarnoL)
       
       ! ------------------ For experimental data  
-      IF (t_select(ZSAT_IND(js))%BAYRADEXP) THEN
+      IF (t_select(ISAT_IND(js))%BAYRADEXP) THEN
         
         DO jc=kw0+1,kw0+Nmod_lev
           kw0                = kw0 + 1
@@ -11288,20 +11289,20 @@ SUBROUTINE POST_BAY(t_select,kprevobs,kprevw,kobs,kw)
         !WRITE(batout,*) 'ISAT ', ISAT
         IF (t_select(ISAT)%BAYRAD) THEN
           jind(:) = 1000
-          jind=MINLOC(ABS(ZSAT_IND(:) - ISAT))
+          jind=MINLOC(ABS(ISAT_IND(:) - ISAT))
           
-          zwagon(kprevw+kw0+1:kprevw+kw0+NNEWAG(jind(1)), :) = ZWAPPEND(jind(1),1:NNEWAG(jind(1)), :)
+          zwagon(kprevw+kw0+1:kprevw+kw0+INEWAG(jind(1)), :) = ZWAPPEND(jind(1),1:INEWAG(jind(1)), :)
           
-          kw0   = kw0   + NNEWAG(jind(1))
+          kw0   = kw0   + INEWAG(jind(1))
           
-          ZENT(jo,NCINLV) = ZENT(jo,NCINLV) + NNEWAG(jind(1))
+          ZENT(jo,NCINLV) = ZENT(jo,NCINLV) + INEWAG(jind(1))
         ENDIF
         
       ENDIF
       !WRITE(batout,*) 'FAB8 jo clsid nw ', jo, ISAT, ZENT(jo,NCINLV)
     ENDDO
     
-    DEALLOCATE(ZWAGOLD, ZWAPPEND, NNEWAG, ZSAT_IND)
+    DEALLOCATE(ZWAGOLD, ZWAPPEND, INEWAG, ISAT_IND)
     
     !WRITE(batout,*) 'FAB8 end POST_BAY, kobs, kobs0, NBW0, kw0, kprevw, kw av', kobs, kobs0, NBW0, kw0, kprevw, kw
     

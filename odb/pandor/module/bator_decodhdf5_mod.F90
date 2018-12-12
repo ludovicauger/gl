@@ -1927,9 +1927,9 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
        do j = 1, Radar%NPoints
                 zunkmparelev(j) = zunkm(l,j)
        enddo
-       write(*,'("minloc de zunkmparelev vaut",I5.5)'),minloc(zunkmparelev,DIM=1)
+       write(*,'("minloc de zunkmparelev vaut",I5.5)') minloc(zunkmparelev,DIM=1)
        distcritmin(l) = distcrit(l,minloc(zunkmparelev,DIM=1))
-       write(*,'("Distance ou le bruit s annule",F8.3)'),distcritmin(l)
+       write(*,'("Distance ou le bruit s annule",F8.3)') distcritmin(l)
       endif ! associated
     enddo ! Elangles
 !! end of defining distcritmin(l) for threshold
