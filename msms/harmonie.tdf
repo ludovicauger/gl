@@ -406,7 +406,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             # This Addsurf should use surfex values instead of climate values!!!!
             task Addsurf
                complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ and &Env('ANAATMO','@EEE@') eq 'none' ) ]
-    if( $ENV{ANAATMO} ne 'LETKF' or ( $ENV{ANAATMO} eq 'LETKF' and $ENV{HYBRID} eq 'yes' and '@EEE@' eq '000' ) ) 
             family AnSFC
                complete [ ( &Env('ANASURF_MODE','@EEE@') eq 'after' and $ENV{HYBRID} eq 'no' ) or ( $ENV{HYBRID} eq 'yes' and &Env('ENSCTL','@EEE@') ne '@EEE@' ) or &Env('ANASURF','@EEE@') eq 'none' or  &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ]
              if ( &Env('ANASURF','@EEE@') ne 'OI' and &Env('ANASURF','@EEE@') ne 'EKF' )
