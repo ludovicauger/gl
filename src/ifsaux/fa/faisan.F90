@@ -66,7 +66,7 @@ ENDIF
 !
 !         Verrouillage eventuel du fichier.
 !
-IF (FA%LFAMUL) CALL LFIVER_MT64                               &
+IF (FA%LFAMUL) CALL LFIVER_FORT                               &
 &                              (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'ON')
 LLVERF=FA%LFAMUL
 !
@@ -93,7 +93,7 @@ IF (FA%FICHIER(IRANG)%NCOGRIF (12) > 0) THEN
   CALL WGRIB1 (LLECRI)
 ENDIF
 IF (.NOT. LLECRI) THEN
-  CALL LFIECR_MT64                                       &
+  CALL LFIECR_FORT                                       &
   &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMA), &
   &                KDONNE,KLONGD)
 ENDIF
@@ -109,7 +109,7 @@ LLFATA=LLMOER (IREP,IRANG)
 !
 !        Deverrouillage eventuel du fichier.
 !
-IF (LLVERF) CALL LFIVER_MT64                                &
+IF (LLVERF) CALL LFIVER_FORT                                &
 &                           (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'OFF')
 !
 IF (LLFATA) THEN
@@ -214,7 +214,7 @@ IF (ILGRIBA /= ILGRIBB) RETURN
 ! Ouverture du fichier externe
 
 IF (FA%FICHIER(IRANG)%NFILEP == 0) THEN
-  CALL LFIOPT_MT64                                        &
+  CALL LFIOPT_FORT                                        &
 &                 (FA%LFI, IREP, KNUMER, LLNOMM, CLNOMF,  &
 &                  CLSTTU, LLERFA, LLIMST, INIMES)
   IF (IREP /= 0) RETURN
@@ -247,7 +247,7 @@ IDONNE (1:3) = KDONNE (1:3)
 IDONNE (4) = FA%FICHIER(IRANG)%NOFFST
 IDONNE (5) = ILONGD
 
-CALL LFIECR_MT64                                         &
+CALL LFIECR_FORT                                         &
 &               (FA%LFI, IREP, KNUMER, CLNOMA(1:ILNOMA), &
 &                IDONNE, ILONGD)
 

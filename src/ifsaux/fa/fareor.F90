@@ -192,8 +192,8 @@ IMPLICIT NONE
 ! Arguments
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
-REAL    (KIND=JPDBLR)  PCHAMM     (*)                         ! INOUT
-REAL    (KIND=JPDBLR)  PCHAMF     (*)                         ! INOUT
+INTEGER (KIND=JPDBLR)  PCHAMM     (*)                         ! INOUT
+INTEGER (KIND=JPDBLR)  PCHAMF     (*)                         ! INOUT
 LOGICAL                LDFTOM                                 ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
@@ -212,8 +212,8 @@ IMPLICIT NONE
 TYPE(FA_COM)           FA
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
-REAL    (KIND=JPDBLR)  PCHAMM     (*)                         ! INOUT
-REAL    (KIND=JPDBLR)  PCHAMF     (*)                         ! INOUT
+INTEGER (KIND=JPDBLR)  PCHAMM     (*)                         ! INOUT
+INTEGER (KIND=JPDBLR)  PCHAMF     (*)                         ! INOUT
 LOGICAL                LDFTOM                                 ! IN   
 ! Local integers
 INTEGER (KIND=JPLIKB)  IREP                                   !   OUT

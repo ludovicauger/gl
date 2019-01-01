@@ -61,13 +61,14 @@ USE MODD_WRITE_SURF_ATM, ONLY : LFIRST_WRITE, NCPT_WRITE
 USE MODD_SURF_CONF, ONLY : CPROGNAME, CSOFTWARE
 USE MODD_SURF_PAR,  ONLY : XUNDEF,NUNDEF
 !
-USE MODD_ASSIM, ONLY : LASSIM, LAROME, LALADSURF, CASSIM_ISBA, NVAR, XF, XF_PATCH,  &
+USE MODD_ASSIM, ONLY : LASSIM, LAROME, LALADSURF, CASSIM_ISBA ,NVAR, XF, XF_PATCH,    &
                        NOBSTYPE, XAT2M_ISBA, XAHU2M_ISBA, CVAR, COBS, NECHGU, XI,   &
                        XLAI_PASS, XBIO_PASS, CBIO, NIVAR, XYO, NIFIC, NPRINTLEV,    &
                        NOBS, NPRINTLEV, LREAD_ALL, NENS,LBIAS_CORRECTION,           &
                        LEXTRAP_SEA,LEXTRAP_WATER,LEXTRAP_NATURE,LOBSHEADER,NOBSMAX, &
                        CFILE_FORMAT_FG,CFILE_FORMAT_LSM,CFILE_FORMAT_OBS,           &
-                       CFILE_FORMAT_CLIM,NNCO,LWATERTG2,LOBSNAT
+                       CFILE_FORMAT_CLIM,CFILE_FORMAT_SST,NNCO,LWATERTG2,LOBSNAT,   &
+                       LSWE,LREAD_SST_FROM_FILE,CASSIM_SEA,LAESST,LPIO
 !
 USE MODD_FORC_ATM,       ONLY : CSV, XDIR_ALB, XSCA_ALB, XEMIS, XTSRAD, XTSUN, XZS, &
                                 XZREF, XUREF, XTA, XQA, XSV, XU, XV, XSW_BANDS,     &
@@ -121,12 +122,13 @@ USE MODI_INIT_IO_SURF_n
 USE MODI_END_IO_SURF_n
 USE MODI_READ_SURF
 USE MODI_IO_BUFF_CLEAN
+USE MODI_UNPACK_SAME_RANK
 USE MODI_GET_SIZE_FULL_n
 USE MODI_INIT_SURF_ATM_n
 USE MODI_ASSIM_SURF_ATM_n
+USE MODI_ASSIM_READ_FIELD
 USE MODI_WRITE_SURF_ATM_n
 USE MODI_WRITE_DIAG_SURF_ATM_n
-USE MODI_ASSIM_SET_SST
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 USE MODI_FLAG_UPDATE
 USE MODI_FLAG_DIAG_UPDATE
@@ -160,19 +162,18 @@ TYPE(DATE) :: TDATE_END
  CHARACTER(LEN=28)            :: YATMFILE  ='   '  ! name of the Atmospheric file
  CHARACTER(LEN=6)             :: YATMFILETYPE ='      '                     ! type of the Atmospheric file
  CHARACTER(LEN=28)            :: YLUOUT    ='LISTING_SODA                '  ! name of listing
- CHARACTER(LEN=6)             :: YPROGRAM2 = 'FA    '
+ CHARACTER(LEN=28)            :: YOBS
  CHARACTER(LEN=28)            :: YFILEIN
  CHARACTER(LEN=3)             :: YVAR
 !
  CHARACTER(LEN=100) :: YNAME
  CHARACTER(LEN=10)  :: YRANK
  CHARACTER(LEN=3) :: YENS
- CHARACTER(LEN=10),DIMENSION(:), ALLOCATABLE  :: COBSINFILE     ! Identifier for simulated observations in file
 !
 REAL, ALLOCATABLE, DIMENSION(:,:) :: ZYO_NAT
 REAL, ALLOCATABLE, DIMENSION(:) :: ZNATURE
 !
-REAL,ALLOCATABLE, DIMENSION(:,:) :: ZWORK
+REAL,ALLOCATABLE, DIMENSION(:)   :: ZWORK
 REAL,ALLOCATABLE, DIMENSION(:)   :: ZLSM                ! Land-Sea mask
 REAL,ALLOCATABLE, DIMENSION(:)   :: ZCON_RAIN           ! Amount of convective liquid precipitation
 REAL,ALLOCATABLE, DIMENSION(:)   :: ZSTRAT_RAIN         ! Amount of stratiform liquid precipitation
@@ -204,7 +205,8 @@ LOGICAL :: GFOUND
 !
 TYPE (DATE_TIME)                 :: TTIME               ! Current date and time  
 !
- CHARACTER(LEN=14)                :: YTAG
+CHARACTER(LEN=14)                :: YTAG
+CHARACTER(LEN=6)                 :: YMASK
 !
 INTEGER, DIMENSION(11)  :: IDATEF
 INTEGER :: IDIM_FULL
@@ -251,13 +253,15 @@ IF (LHOOK) CALL DR_HOOK('SODA',0,ZHOOK_HANDLE)
 NCOMM = MPI_COMM_WORLD
  CALL MPI_COMM_SIZE(NCOMM,NPROC,INFOMPI)
  CALL MPI_COMM_RANK(NCOMM,NRANK,INFOMPI)
+ LPIO=.TRUE.
+ IF ( NRANK /= NPIO ) LPIO=.FALSE.
 #endif
 !
  CALL PREP_LOG_MPI
 !
 !--------------------------------------
 !
-IF (NRANK==NPIO) THEN
+IF (LPIO) THEN
   WRITE(*,*)
   WRITE(*,*) '   ------------------------------------'
   WRITE(*,*) '   |               SODA               |'
@@ -343,7 +347,7 @@ CPROGNAME = CSURF_FILETYPE
 LREAD_ALL = .TRUE.
 !
 ! Initialization netcdf file handling
-IF (NRANK==NPIO) THEN
+IF (LPIO) THEN
   !
   XSTART            = NUNDEF
   XSTRIDE           = NUNDEF
@@ -412,7 +416,7 @@ ELSEIF ( CASSIM_ISBA == 'ENKF ' ) THEN
   ISIZE = NENS
 ENDIF
 !
-IF (NRANK==NPIO) WRITE(*,*) "INITIALIZING SURFEX..."
+IF (LPIO) WRITE(*,*) "INITIALIZING SURFEX..."
 !
 YINIT = 'ALL'
 !
@@ -688,401 +692,110 @@ ALLOCATE(ZSST        (ISIZE_FULL))
 ALLOCATE(ZSIC        (ISIZE_FULL))
 ZTS(:) = XUNDEF
 
-! Allocate observations
-ALLOCATE(ZT2M        (ISIZE_FULL))
-ALLOCATE(ZHU2M       (ISIZE_FULL))
-ALLOCATE(ZSWE        (ISIZE_FULL))
-!
 ! OI needs first guess values used in oi_cacsts
 IF (CASSIM_ISBA=="OI   ") THEN
-  !
-  IF ( TRIM(CFILE_FORMAT_FG) == "ASCII" ) THEN
-
-    ALLOCATE(ZWORK(YSC%U%NDIM_FULL,9))
-
-    IF (NRANK==NPIO) THEN
-
-      YMFILE = 'FIRST_GUESS_'
-      CALL GET_FILE_NAME(IYEAR,IMONTH,IDAY,IHOUR,YMFILE)
-      WRITE(*,*) "READING first guess from file "//TRIM(YMFILE)//".DAT"
-      ISTAT = 0
-      OPEN(UNIT=55,FILE=TRIM(YMFILE)//".DAT",FORM='FORMATTED',STATUS='OLD',IOSTAT=ISTAT)
-      IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Can not open "//TRIM(YMFILE))
-
-      ZWORK(:,:) = XUNDEF
-
-      ! Read first guess
-      DO JI = 1,YSC%U%NDIM_FULL
-        READ (55,*,IOSTAT=ISTAT)  (ZWORK(JI,JJ),JJ=1,9)
-        IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Error reading file "//TRIM(YMFILE))
-      ENDDO
-      CLOSE(55)
-    ENDIF
-
-    ! Distribute values on processors
-    IF (NPROC>1) THEN
-      CALL READ_AND_SEND_MPI(ZWORK(:,1),ZCON_RAIN(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,2),ZSTRAT_RAIN(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,3),ZCON_SNOW(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,4),ZSTRAT_SNOW(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,5),ZCLOUDS(:))
-      !CALL READ_AND_SEND_MPI(ZWORK(:,6),ZLSM(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,6),ZEVAP(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,7),ZEVAPTR(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,8),ZUCLS(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,9),ZVCLS(:))
-    ELSE
-      ! Set First-Guess variables
-      ZCON_RAIN  (:) = ZWORK(:,1)
-      ZSTRAT_RAIN(:) = ZWORK(:,2)
-      ZCON_SNOW  (:) = ZWORK(:,3)
-      ZSTRAT_SNOW(:) = ZWORK(:,4)
-      ZCLOUDS    (:) = ZWORK(:,5)
-      !ZLSM       (:) = ZWORK(:,6)
-      ZEVAP      (:) = ZWORK(:,6)
-      ZEVAPTR    (:) = ZWORK(:,7)
-      ZUCLS      (:) = ZWORK(:,8)
-      ZVCLS      (:) = ZWORK(:,9)
-    ENDIF
-
-    DEALLOCATE(ZWORK)
-
-  ELSEIF ( TRIM(CFILE_FORMAT_FG) == "FA" ) THEN
-    !
-    !  Read atmospheric forecast fields from FA files 
-#ifdef SFX_FA
-    CFILEIN_FA = 'FG_OI_MAIN'
-    CDNOMC     = 'oimain'                  ! new frame name
-
-    !  Open FA file (LAM version with extension zone)
-    CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, YPROGRAM2,'EXTZON','SURF  ','READ ') 
-    !
-    !  Read model forecast quantities
-    IF (LAROME) THEN  
-      CALL READ_SURF(YPROGRAM2,'SURFACCPLUIE',  ZSTRAT_RAIN,IRESP)
-      CALL READ_SURF(YPROGRAM2,'SURFACCNEIGE',  ZSTRAT_SNOW,IRESP)
-      CALL READ_SURF(YPROGRAM2,'SURFACCGRAUPEL',ZCON_SNOW,IRESP)
-      ! So far graupel has not been used
-      !ZCON_SNOW=ZCON_SNOW+ZCON_GRAUPEL
-      ZCON_RAIN(:) = 0.0
-    ELSE    
-      CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.CON',ZCON_RAIN    ,IRESP)
-      CALL READ_SURF(YPROGRAM2,'SURFPREC.EAU.GEC',ZSTRAT_RAIN  ,IRESP)
-      CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.CON',ZCON_SNOW    ,IRESP)
-      CALL READ_SURF(YPROGRAM2,'SURFPREC.NEI.GEC',ZSTRAT_SNOW  ,IRESP)
-    ENDIF
-    !
-    CALL READ_SURF(YPROGRAM2,'ATMONEBUL.BASSE ',ZCLOUDS,IRESP)
-    CALL READ_SURF(YPROGRAM2,'SURFIND.TERREMER',ZLSM   ,IRESP)
-    CALL READ_SURF(YPROGRAM2,'SURFFLU.LAT.MEVA',ZEVAP  ,IRESP) ! accumulated fluxes (not available in LFI)
-    !
-    IF (.NOT.LALADSURF) THEN    
-      CALL READ_SURF(YPROGRAM2,'SURFXEVAPOTRANSP',ZEVAPTR,IRESP) ! not in ALADIN SURFEX
-    ELSE
-      ZEVAPTR(:) = 0.0
-    ENDIF
-    !
-    !  Close FA file
-    CALL END_IO_SURF_n(YPROGRAM2)
-    CALL IO_BUFF_CLEAN
-#else
-    CALL ABOR1_SFX("The first guess is supposed to be an FA file. You must compile with FA support enabled: -DSFX_FA")
-#endif
-  ELSE
-    CALL ABOR1_SFX("CFILE_FORMAT_FG="//TRIM(CFILE_FORMAT_FG)//" not implemented!")
-  ENDIF
-  IF (NRANK==NPIO .AND. NPRINTLEV>0) WRITE(*,*)'READ FIRST GUESS OK'
+  YMASK='FULL'
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"CON_RAIN",ZCON_RAIN)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"STRAT_RAIN",ZSTRAT_RAIN)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"CON_SNOW",ZCON_SNOW)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"STRAT_SNOW",ZSTRAT_SNOW)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"CLOUDS",ZCLOUDS)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"EVAP",ZEVAP)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"EVAPTR",ZEVAPTR)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"U10M",ZUCLS)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_FG,YMASK,"V10M",ZVCLS)
 ENDIF
-!
+
 ! If we want to extrapolate values, we need to have a land-sea-mask available
-IF (LEXTRAP_SEA .OR. LEXTRAP_WATER .OR. LEXTRAP_NATURE .OR. .NOT.LWATERTG2) THEN
-
-  IF (NRANK==NPIO .AND. NPRINTLEV>0) WRITE(*,*) "READING Land-Sea mask"
-
-  IF ( TRIM(CFILE_FORMAT_LSM) == "ASCII" ) THEN
-
-    ALLOCATE(ZWORK(YSC%U%NDIM_FULL,1))
-
-    IF (NRANK==NPIO) THEN
-      YMFILE = 'LSM.DAT'
-      IF (NPRINTLEV>0) WRITE(*,*) "READING LSM from file "//TRIM(YMFILE)
-      OPEN(UNIT=55,FILE=TRIM(YMFILE),FORM='FORMATTED',STATUS='OLD',IOSTAT=ISTAT)
-      IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Can not open "//TRIM(YMFILE))
-
-      ZWORK(:,:) = XUNDEF
-      ! Read LSM
-      DO JI = 1,YSC%U%NDIM_FULL
-        READ (55,*,IOSTAT=ISTAT)  ZWORK(JI,1)
-        IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Error reading file "//TRIM(YMFILE))
-      ENDDO
-      CLOSE(55)
-    ENDIF
-
-    ! Distribute values on processors
-    IF (NPROC>1) THEN
-      CALL READ_AND_SEND_MPI(ZWORK(:,1),ZLSM(:))
-    ELSE
-      ! Set First-Guess variables
-      ZLSM(:)=ZWORK(:,1)
-    ENDIF
-    DEALLOCATE(ZWORK)
-
-  ELSEIF ( TRIM(CFILE_FORMAT_LSM) == "FA" ) THEN
-    !  Read atmospheric forecast fields from FA files 
-#ifdef SFX_FA
-    CFILEIN_FA = 'FG_OI_MAIN'
-    CDNOMC     = 'oimain'                  ! new frame name
-
-    !  Open FA file (LAM version with extension zone)
-    CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, YPROGRAM2,'EXTZON','SURF  ','READ ')
-    CALL READ_SURF(YPROGRAM2,'SURFIND.TERREMER',ZLSM   ,IRESP)
-    IF (IRESP /=0) CALL ABOR1_SFX("Can not read Land-Sea mask from FA file "//TRIM(CFILEIN_FA))
-    !  Close FA file
-    CALL END_IO_SURF_n(YPROGRAM2)
-    CALL IO_BUFF_CLEAN
-#else
-    CALL ABOR1_SFX("The Land-sea mask file is assumed to be an FA file. You must compile with FA support enabled: -DSFX_FA")
-#endif
-  ELSE
-    CALL ABOR1_SFX("CFILE_FORMAT_LSM="//TRIM(CFILE_FORMAT_LSM)//" not implemented!")
-  ENDIF
-  IF (NRANK==NPIO.AND.NPRINTLEV>0) WRITE(*,*)'READ LSM OK'
+IF (LEXTRAP_NATURE .OR. LWATERTG2 .OR. (TRIM(CASSIM_SEA) == "INPUT" .AND. LAESST)) THEN
+  YMASK='FULL'
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_LSM,YMASK,'LSM',ZLSM)
 ENDIF
-!
 
 ! The observations used in the analysis is read.
-! The options are either from a CANARI analysis or from a file
-
 IF ( CASSIM_ISBA=="EKF  " .OR. CASSIM_ISBA=="ENKF " ) THEN
   ALLOCATE(XYO(ISIZE_NATURE,NOBSTYPE))
 ENDIF
 
-IF ( TRIM(CFILE_FORMAT_OBS) == "ASCII") THEN
+! Allocate observations
+ALLOCATE(ZT2M        (ISIZE_FULL))
+ALLOCATE(ZHU2M       (ISIZE_FULL))
+ALLOCATE(ZSWE        (ISIZE_FULL))
 
-  ALLOCATE(ZWORK(YSC%U%NDIM_FULL,NOBSTYPE))
+ZT2M  = 999.
+ZHU2M = 999.
+ZSWE  = 999.
 
-  IF (NRANK==NPIO) THEN
-
-    YMFILE = 'OBSERVATIONS_'
-    CALL GET_FILE_NAME(IYEAR,IMONTH,IDAY,IHOUR,YMFILE)
-    YMFILE=TRIM(YMFILE)//".DAT"
-    ISTAT = 0
-    OPEN(UNIT=55,FILE=TRIM(YMFILE),FORM='FORMATTED',STATUS='OLD',IOSTAT=ISTAT)
-    IF ( ISTAT /=0 ) CALL ABOR1_SFX("Error opening file "//TRIM(YMFILE))
-
-    ! Get the nature points from processors
-    ! If the file has an header, we check for consistency
-    IF ( LOBSHEADER ) THEN
-      ! Read in first line and check if variables are consistent
-      ALLOCATE(COBSINFILE(NOBSTYPE))
-      READ (55,*,IOSTAT=ISTAT)  (COBSINFILE(JJ),JJ=1,NOBSTYPE)
-      IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Error reading header in "//TRIM(YMFILE))
-
-      DO IOBS = 1,NOBSTYPE
-        IF ( TRIM(COBS(IOBS)) /= TRIM(COBSINFILE(IOBS))) THEN
-          CALL ABOR1_SFX("Mapping of observations in "//TRIM(YMFILE)//&
-               " is not consistent with setup! "//TRIM(COBS(IOBS))//" /= "//TRIM(COBSINFILE(IOBS)))
-        ENDIF
-      ENDDO
-      DEALLOCATE(COBSINFILE)
-    ENDIF
-
-    ZWORK(:,:) = XUNDEF
-
-  ENDIF
-
-  !   Read all observations (NDIM_FULL)
-  IF (LOBSNAT) THEN
-
-    IF (NRANK==NPIO) THEN
-      ALLOCATE(ZYO_NAT(YSC%U%NDIM_NATURE,NOBSTYPE))
-      DO JI = 1,YSC%U%NDIM_NATURE
-        READ (55,*,IOSTAT=ISTAT)  (ZYO_NAT(JI,JJ),JJ=1,NOBSTYPE)
-        IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Error reading file "//TRIM(YMFILE))
-      ENDDO
-      ALLOCATE(ZNATURE(YSC%U%NDIM_FULL))
-    ENDIF
-
-    IF (NPROC>1) THEN    
-      CALL GATHER_AND_WRITE_MPI(YSC%U%XNATURE,ZNATURE)
-    ELSEIF (NRANK==NPIO) THEN
-      ZNATURE(:) = YSC%U%XNATURE
-    ENDIF
-
-    IF (NRANK==NPIO) THEN
-      ICPT = 0
-      DO JI = 1,YSC%U%NDIM_FULL
-        IF (ZNATURE(JI)>0.) THEN
-          ICPT = ICPT + 1
-          ZWORK(JI,:) = ZYO_NAT(ICPT,:)
-        ENDIF
-      ENDDO
-      DEALLOCATE(ZNATURE,ZYO_NAT) 
-    ENDIF
-    
-  ELSEIF (NRANK==NPIO) THEN
-       
-    DO JI = 1,YSC%U%NDIM_FULL
-      READ (55,*,IOSTAT=ISTAT)  (ZWORK(JI,JJ),JJ=1,NOBSTYPE)
-      IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Error reading file "//TRIM(YMFILE))
-    ENDDO
-
-  ENDIF
-
-  IF (NRANK==NPIO) THEN
-
-    CLOSE(55)
-    IF (NPRINTLEV>0) WRITE(*,*) 'Read observation file OK'
-
-  ENDIF
-
-  ! Initialize possible observations
-  ZT2M  = 999.
-  ZHU2M = 999.
-  ZSWE  = 999.
-
-  IF (NPROC>1) THEN
-
-    ! Running on more CPU's
-    ! For EKF/EnKF we must distribute variables for nature tile
-    IF ( CASSIM_ISBA=="EKF  " .OR. CASSIM_ISBA=="ENKF " ) THEN
-      DO JJ=1,NOBSTYPE
-        CALL READ_AND_SEND_MPI(ZWORK(:,JJ),XYO(:,JJ),YSC%U%NR_NATURE)
-      ENDDO
-    ENDIF
-
-    ! Set observations used for possibly other tiles than nature
-    ! Distribute read variables
-    DO IOBS = 1,NOBSTYPE
-      SELECT CASE (TRIM(COBS(IOBS)))
-        CASE ("T2M")
-          CALL READ_AND_SEND_MPI(ZWORK(:,IOBS),ZT2M(:))
-        CASE ("HU2M")
-          CALL READ_AND_SEND_MPI(ZWORK(:,IOBS),ZHU2M(:))
-        CASE ("SWE")
-          CALL READ_AND_SEND_MPI(ZWORK(:,IOBS),ZSWE(:))
-      END SELECT
-    ENDDO
-
+DO IOBS = 1,NOBSTYPE
+  YOBS=COBS(IOBS)
+  ! The following observations is assumed to be available for the all points/whole field as they might be used for several tiles
+  IF ( TRIM(YOBS) == "T2M" .OR. TRIM(YOBS) == "HU2M" .OR. TRIM(YOBS) == "SWE" ) THEN
+    YMASK="FULL"
+    ALLOCATE(ZWORK(YSC%U%NSIZE_FULL))
+    IF (LOBSNAT .AND. LPIO ) WRITE(*,*) 'WARNING: Observation '//YOBS//&
+                                    & ' is assumed to be for the full dimension and LOBSNAT=.TRUE.'
   ELSE
-
-    ! Running on one CPU
-    IF ( CASSIM_ISBA=="EKF  " .OR. CASSIM_ISBA=="ENKF " ) THEN
-      DO JI = 1,ISIZE_NATURE
-        XYO(JI,:) = ZWORK(YSC%U%NR_NATURE(JI),:)
-      ENDDO
-    ENDIF
-    ! Set observations used for possibly other tiles than nature
-    DO IOBS = 1,NOBSTYPE
-      SELECT CASE (TRIM(COBS(IOBS)))
-        CASE ("T2M")
-          ZT2M(:)=ZWORK(:,IOBS)
-        CASE ("HU2M")
-          ZHU2M(:)=ZWORK(:,IOBS)
-        CASE ("SWE")
-          ZSWE(:)=ZWORK(:,IOBS)
-       END SELECT
-     ENDDO
-  ENDIF
-  DEALLOCATE(ZWORK)
-
-  NOBS = NOBS + NOBSTYPE
-  IF (( CASSIM_ISBA=="EKF  " .OR. CASSIM_ISBA=="ENKF " ) .AND. ( NPRINTLEV > 2 )) &
-          WRITE(ILUOUT,*) 'read in obs: ', XYO(1,:), NOBS
-
-ELSEIF ( TRIM(CFILE_FORMAT_OBS) == "FA") THEN
-  !      
-  NOBS = NOBSTYPE
-  !
-  !
-  !  Define FA file name for CANARI analysis
-#ifdef SFX_FA
-  CFILEIN_FA = 'CANARI'        ! input CANARI analysis
-  CDNOMC     = 'canari'                  ! new frame name
-
-!  Open FA file 
-  CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, YPROGRAM2,'EXTZON','SURF  ','READ ')
-!
-!  Read CANARI analysis
-  CALL READ_SURF(YPROGRAM2,'CLSTEMPERATURE  ',ZT2M ,IRESP)
-  CALL READ_SURF(YPROGRAM2,'CLSHUMI.RELATIVE',ZHU2M,IRESP)
-  CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE ',ZTS  ,IRESP)
-  CALL READ_SURF(YPROGRAM2,'SURFRESERV.NEIGE',ZSWE ,IRESP)
-  CALL READ_SURF(YPROGRAM2,'CLSVENT.ZONAL   ',ZUCLS,IRESP)
-  CALL READ_SURF(YPROGRAM2,'CLSVENT.MERIDIEN',ZVCLS,IRESP)  
-
-!  Close CANARI file
-  CALL END_IO_SURF_n(YPROGRAM2)
-  CALL IO_BUFF_CLEAN
-  IF (NRANK==NPIO.AND.NPRINTLEV>0) WRITE(*,*) 'READ CANARI OK'
-#else
-  CALL ABOR1_SFX("CANARI analyis is supposed to be an FA file. You must compile with FA support enabled: -DSFX_FA")       
-#endif
-ELSE
-  CALL ABOR1_SFX("CFILE_FORMAT_OBS="//TRIM(CFILE_FORMAT_OBS)//" not implemented!")  
-ENDIF
-!
-! Climatological fields are only used in OI
-IF (CASSIM_ISBA=="OI   ") THEN
-  !
-  IF (TRIM(CFILE_FORMAT_CLIM) == "ASCII" ) THEN
-
-    ALLOCATE(ZWORK(YSC%U%NDIM_FULL,2))
-
-    IF (NRANK==NPIO) THEN
-      YMFILE = 'CLIMATE.DAT'
-      WRITE(*,*) "READING CLIM from file "//TRIM(YMFILE)
-      OPEN(UNIT=55,FILE=TRIM(YMFILE),FORM='FORMATTED',STATUS='OLD',IOSTAT=ISTAT)
-      IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Can not open "//TRIM(YMFILE))
-
-      ZWORK(:,:) = XUNDEF
-      ! Read CLIMATE file
-      DO JI = 1,YSC%U%NDIM_FULL
-        READ (55,*,IOSTAT=ISTAT) (ZWORK(JI,JJ),JJ=1,2)
-        IF ( ISTAT /= 0 ) CALL ABOR1_SFX("Error reading file "//TRIM(YMFILE))
-      ENDDO
-      CLOSE(55)
-    ENDIF
-
-    ! Distribute values on processors
-    IF (NPROC>1) THEN
-      CALL READ_AND_SEND_MPI(ZWORK(:,1),ZSWEC(:))
-      CALL READ_AND_SEND_MPI(ZWORK(:,2),ZTSC(:))
+    IF (LOBSNAT) THEN
+      YMASK="NATURE"
+      ALLOCATE(ZWORK(YSC%U%NSIZE_NATURE))
     ELSE
-      ! Set First-Guess variables
-      ZSWEC(:)=ZWORK(:,1)
-      ZTSC=ZWORK(:,2)
+      YMASK="FULL"
+      ALLOCATE(ZWORK(YSC%U%NSIZE_FULL))
     ENDIF
-    DEALLOCATE(ZWORK)
+  ENDIF
+     
+  ! Read observation
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_OBS,YMASK,YOBS,ZWORK)
 
-  ELSEIF (TRIM(CFILE_FORMAT_CLIM) == "FA" ) THEN  
+  SELECT CASE (TRIM(YOBS))
+    CASE ("T2M")
+      ZT2M(:)=ZWORK(:)
+    CASE ("HU2M")
+      ZHU2M(:)=ZWORK(:)
+    CASE ("SWE")
+      ZSWE(:)=ZWORK(:)
+    CASE DEFAULT
+      ! Default is assumed to be control variables for EKF
+      IF ( TRIM(CASSIM_ISBA) == "OI" ) CALL ABOR1_SFX("You are not supposed to read this observation for OI: "//TRIM(YOBS))
+      XYO(:,IOBS)=ZWORK(:)
+      IF (( TRIM(CASSIM_ISBA) == "EKF" .OR. TRIM(CASSIM_ISBA) == "ENKF" ) .AND. ( NPRINTLEV > 2 )) &
+          WRITE(ILUOUT,*) 'read in obs: ', XYO(1,IOBS), YOBS
+  END SELECT
+  DEALLOCATE(ZWORK)
+ENDDO
 
-  !  Define FA file name for surface climatology
-#ifdef SFX_FA
-  CFILEIN_FA = 'clim_isba'               ! input climatology
-  CDNOMC     = 'climat'                  ! new frame name
-
-!  Open FA file 
-  CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, YPROGRAM2,'EXTZON','SURF  ','READ ')
-!
-!  Read climatology file
-  CALL READ_SURF(YPROGRAM2,'SURFRESERV.NEIGE',ZSWEC,IRESP)
-  CALL READ_SURF(YPROGRAM2,'SURFTEMPERATURE' ,ZTSC ,IRESP)
-
-!  Close climatology file
-  CALL END_IO_SURF_n(YPROGRAM2)
-  CALL IO_BUFF_CLEAN
-#else
-    CALL ABOR1_SFX("The climate file is supposed to be an FA file. You must compile with FA support enabled: -DSFX_FA")
-#endif
-  ELSE
-    CALL ABOR1_SFX("CFILE_FORMAT_CLIM="//TRIM(CFILE_FORMAT_CLIM)//" not implemented!")
-  ENDIF  
-  IF (NRANK==NPIO.AND.NPRINTLEV>0) WRITE(*,*) 'READ CLIMATOLOGY OK'
-  !
+! Climatological fields are only used in OI
+IF (TRIM(CASSIM_ISBA) == "OI") THEN
+  YMASK='FULL'
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_CLIM,YMASK,"SWEC",ZSWEC)
+  CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_CLIM,YMASK,"TSC",ZTSC)
 ENDIF
-!
- CALL ASSIM_SET_SST(YSC%DTCO, YSC%SM%S, YSC%U, ISIZE_FULL,ZLSM,ZSST,ZSIC,YTEST)
+
+! Set SST and SIC
+IF ( TRIM(CASSIM_SEA) == "INPUT" ) THEN
+  IF ( LREAD_SST_FROM_FILE ) THEN
+    YMASK='FULL'
+    CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_SST,YMASK,"SST",ZSST)
+    CALL ASSIM_READ_FIELD(YSC%DTCO, YSC%U, YSC%UG, YSC%USS,TTIME,CFILE_FORMAT_SST,YMASK,"SIC",ZSIC)
+    ! Fill missing values with original values
+    IF ( YSC%U%NSIZE_SEA>0 .AND. YSC%U%CSEA/="NONE") THEN
+      ALLOCATE(ZWORK(SIZE(ZSST)))
+      CALL UNPACK_SAME_RANK(YSC%U%NR_SEA,YSC%SM%S%XSST,ZWORK)
+      WHERE ( ZSST(:) == -9999 .AND. ZWORK /= XUNDEF )
+         ZSST(:)=ZWORK(:)
+      ENDWHERE
+      DEALLOCATE(ZWORK)
+    ENDIF
+  ELSE
+    IF ( YSC%U%NSIZE_SEA>0 .AND. YSC%U%CSEA/="NONE") THEN
+      CALL UNPACK_SAME_RANK(YSC%U%NR_SEA,YSC%SM%S%XSST,ZSST)
+      CALL UNPACK_SAME_RANK(YSC%U%NR_SEA,YSC%SM%S%XSIC,ZSIC)
+    ELSE
+      ZSST(:) = XUNDEF
+      ZSIC(:) = XUNDEF
+    ENDIF
+  ENDIF
+ENDIF
 
 IF ( .NOT. LASSIM ) CALL ABOR1_SFX("YOU CAN'T RUN SODA WITHOUT SETTING LASSIM=.TRUE. IN THE ASSIM NAMELIST")
 !
@@ -1096,14 +809,13 @@ ZLAT(:) = YSC%UG%G%XLAT(:)
 !
 GLKEEPEXTZONE = .TRUE.
 !
-IF (NRANK==NPIO) WRITE(*,*) 'PERFORMIMG OFFLINE SURFEX DATA ASSIMILATION...'
-!
- CALL ASSIM_SURF_ATM_n(YSC%U, YSC%IM, YSC%SM, YSC%TM, YSC%WM,              &
-                       CSURF_FILETYPE, ISIZE_FULL, ZCON_RAIN, ZSTRAT_RAIN, &
-                       ZCON_SNOW, ZSTRAT_SNOW, ZCLOUDS, ZLSM, ZEVAPTR,     &
-                       ZEVAP, ZSWEC, ZTSC, ZTS, ZT2M, ZHU2M, ZSWE, ZSST,   &
-                       ZSIC, ZUCLS, ZVCLS, YTEST, GD_MASKEXT, ZLON, ZLAT,  &
-                       GLKEEPEXTZONE )
+IF (LPIO) WRITE(*,*) 'PERFORMIMG OFFLINE SURFEX DATA ASSIMILATION...'
+CALL ASSIM_SURF_ATM_n(YSC%U, YSC%IM, YSC%SM, YSC%TM, YSC%WM,              &
+                      CSURF_FILETYPE, ISIZE_FULL, ZCON_RAIN, ZSTRAT_RAIN, &
+                      ZCON_SNOW, ZSTRAT_SNOW, ZCLOUDS, ZLSM, ZEVAPTR,     &
+                      ZEVAP, ZSWEC, ZTSC, ZTS, ZT2M, ZHU2M, ZSWE, ZSST,   &
+                      ZSIC, ZUCLS, ZVCLS, YTEST, GD_MASKEXT, ZLON, ZLAT,  &
+                      GLKEEPEXTZONE )
 !
 DEALLOCATE(ZCON_RAIN)
 DEALLOCATE(ZSTRAT_RAIN)
@@ -1129,7 +841,7 @@ IDAY_OUT   = IDAY
 IMONTH_OUT = IMONTH
 IYEAR_OUT  = IYEAR
 !
-IF (NRANK==NPIO) THEN
+IF (LPIO) THEN
   !
   IF(LOUT_TIMENAME)THEN
     ! if true, change the name of output file at the end of a day
@@ -1252,7 +964,7 @@ DO IENS = 1,ISIZE
   !
   LFIRST_WRITE = .TRUE.
 
-  IF (NRANK==NPIO) THEN
+  IF (LPIO) THEN
     !* name of the file
     CFILEOUT    = ADJUSTL(ADJUSTR(CSURFFILE)//'.txt')
     CFILEOUT_LFI= CSURFFILE
@@ -1410,7 +1122,7 @@ DO IENS = 1,ISIZE
   !
 ENDDO
 !
-IF (NRANK==NPIO .AND. CSURF_FILETYPE=='FA    ') THEN
+IF (LPIO .AND. CSURF_FILETYPE=='FA    ') THEN
 #ifdef SFX_FA
   IF (LFAGMAP) THEN
     IF (LMNH_COMPATIBLE) CALL WRITE_HEADER_MNH
@@ -1425,7 +1137,7 @@ END IF
 !
 IF (CTIMESERIES_FILETYPE=='OFFLIN') CALL CLOSE_FILEOUT_OL
 !
-IF (NRANK==NPIO) THEN
+IF (LPIO) THEN
   WRITE(ILUOUT,*) ' '
   WRITE(ILUOUT,*) '    -----------------------'
   WRITE(ILUOUT,*) '    | SODA ENDS CORRECTLY |'
@@ -1440,12 +1152,12 @@ ENDIF
 !
 CLOSE(ILUOUT)
 !
- CALL SURFEX_DEALLO_LIST
+CALL SURFEX_DEALLO_LIST
 !
 IF (ALLOCATED(NINDEX)) DEALLOCATE(NINDEX)
 IF (ALLOCATED(NSIZE_TASK)) DEALLOCATE(NSIZE_TASK)
 !
- CALL END_LOG_MPI
+CALL END_LOG_MPI
 !
 IF (LHOOK) CALL DR_HOOK('SODA',1,ZHOOK_HANDLE)
 !

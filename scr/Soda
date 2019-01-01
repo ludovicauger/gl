@@ -80,12 +80,23 @@ if [ "$CFILE_FORMAT_OBS"  == "ASCII" ]; then
     t2m=$ARCHIVE/an_t2m.nc
     rh2m=$ARCHIVE/an_rh2m.nc
     sd=$ARCHIVE/an_sd.nc
-    if [ ! -f $t2m -o ! -f $rh2m -o ! -f $sd ]; then
+    [ "$LAESNM" == ".FALSE." ] && sd=
+    if [ ! -f $t2m -o ! -f $rh2m ]; then
       echo "Input files are missing..."
       echo $t2m
       echo $rh2m
-      echo $sd
       exit 1
+    fi
+    if [ "$LAESNM" == ".TRUE." ]; then
+      if [ "$sd" != "" ]; then
+        if [ ! -f $sd ]; then
+          echo "Input SD file is missing..."
+          echo $sd
+        fi
+      fi
+    else
+      # If no snow assimilation and file does not exist, set it empty
+      [ -f "$sd" ] || sd=
     fi
     echo "Creating $input_from_oi from $t2m $rh2m $sd"
     oi2soda $t2m $rh2m $sd $yy $mm $dd $hh || exit 1
@@ -195,8 +206,6 @@ elif [ "$ANASURF" == "EKF" ]; then
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
     -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-    -e "s/NNCV=NNCV/NNCV=$NNCV/" \
-    -e "s/NNCO=NNCO/NNCO=$NNCO/" \
     -e "s/CVAR_M=CVAR_M/CVAR_M=$CVAR_M/" \
     -e "s/=LAROME/=$LAROME/" \
     -e "s/=LECSST/=$LECSST/" \

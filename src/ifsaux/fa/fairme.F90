@@ -48,7 +48,7 @@ CALL FANUMU_MT64                 &
 !
 !         Verrouillage global eventuel.
 !
-IF (FA%LFAMUL) CALL LFIVER_MT64                        &
+IF (FA%LFAMUL) CALL LFIVER_FORT                        &
 &                              (FA%LFI, FA%VRGLAS,'ON')
 !
 IF (IRANG.EQ.0) THEN
@@ -68,7 +68,7 @@ ELSE
 !
 ENDIF
 !
-IF (FA%LFAMUL) CALL LFIVER_MT64                               &
+IF (FA%LFAMUL) CALL LFIVER_FORT                               &
 &                              (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'ON')
 LLVERF=FA%LFAMUL
 !
@@ -83,7 +83,7 @@ ENDIF
 !     2.  -  FERMETURE DU FICHIER, AU SENS DU LOGICIEL LFI.
 !-----------------------------------------------------------------------
 !
-CALL LFIFER_MT64                            &
+CALL LFIFER_FORT                            &
 &               (FA%LFI, IREP,KNUMER,CLSTTU)
 !
 IF (IREP.NE.0) THEN
@@ -124,9 +124,9 @@ FA%NULIND(J)=FA%NULIND(J+1)
 ENDDO
 !
 IF (FA%LFAMUL) THEN
-  CALL LFIVER_MT64                                &
+  CALL LFIVER_FORT                                &
 &                 (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'OFF')
-  CALL LFIVER_MT64                                &
+  CALL LFIVER_FORT                                &
 &                 (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'REL')
 ENDIF
 !
@@ -156,9 +156,9 @@ LLFATA=LLMOER (IREP,IRANG)
 !
 !        Deverrouillage(s) eventuel(s).
 !
-IF (LLVERF) CALL LFIVER_MT64                                &
+IF (LLVERF) CALL LFIVER_FORT                                &
 &                           (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'OFF')
-IF (FA%LFAMUL) CALL LFIVER_MT64                         &
+IF (FA%LFAMUL) CALL LFIVER_FORT                         &
 &                              (FA%LFI, FA%VRGLAS,'OFF')
 !
 IF (LLFATA) THEN

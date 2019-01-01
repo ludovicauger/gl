@@ -460,6 +460,23 @@ INC            += $(INC_MPI)
 LIBS           += $(LIB_MPI)
 endif
 
+ifeq "$(VER_MPI)" "OPENMPI-PPI-GFORTRAN"
+MPI_ROOT=/modules/xenial/OPENMPI/3.0.0
+INC_MPI     = -I$(MPI_ROOT)/include/
+LIB_MPI     = 
+INC            += $(INC_MPI)
+LIBS           += $(LIB_MPI)
+endif
+
+ifeq "$(VER_MPI)" "OPENMPI-PPI-INTEL"
+MPI_ROOT=/modules/xenial/OPENMPI/3.0.0intel18
+INC_MPI     = -I$(MPI_ROOT)/include/
+LIB_MPI     = -L$(MPI_ROOT)/lib -lmpi
+INC            += $(INC_MPI)
+LIBS           += $(LIB_MPI)
+endif
+
+
 ARCH_XYZ    := $(ARCH_XYZ)-$(VER_MPI)-$(VER_OMP)
 ##########################################################
 #           Librairie GRIBEX                             #
@@ -502,12 +519,52 @@ ifeq "$(VER_GRIBAPI)" "UBUNTU-GRIBAPI"
   LIB_GRIBAPI += -L${GRIBAPI_PATH}/lib -lgrib_api -lgrib_api_f90 -lgrib_api_f77 -lgrib_api -L/usr/lib/x86_64-linux-gnu/ -lemos -Wl,-rpath,${GRIBAPI_PATH}/lib -Wl,-rpath,/usr/lib/x86_64-linux-gnu/
 endif
 
+ifeq "$(VER_GRIBAPI)" "GRIBAPI-PPI"
+  GRIBAPI_PATH = /modules/xenial/grib_api/1.16.0/
+  INC_GRIBAPI += -I${GRIBAPI_PATH}/include
+  LIB_GRIBAPI += -L${GRIBAPI_PATH}/lib -lgrib_api -lgrib_api_f90 -lgrib_api_f77 -lgrib_api -L/usr/lib/x86_64-linux-gnu/ -lemos -Wl,-rpath,${GRIBAPI_PATH}/lib -Wl,-rpath,/usr/lib/x86_64-linux-gnu/
+endif
+
 ifneq "x$(VER_GRIBAPI)" "x"
 INC           += $(INC_GRIBAPI)
 LIBS          += $(LIB_GRIBAPI)
 endif
 #
 endif
+
+##########################################################
+#           Librairie GRIBAPI                            #
+##########################################################
+#
+ifneq "$(VER_ECCODES)" "NONE"
+#
+
+ifeq "$(VER_ECCODES)" "UBUNTU-ECCODES"
+  ECCODES_PATH = /usr/
+  INC_ECCODES += -I${ECCODES_PATH}/include
+  LIB_ECCODES += -L${ECCODES_PATH}/lib -lgrib_api -lgrib_api_f90 -lgrib_api_f77 -lgrib_api -L/usr/lib/x86_64-linux-gnu/ -lemos -Wl,-rpath,${ECCODES_PATH}/lib -Wl,-rpath,/usr/lib/x86_64-linux-gnu/
+endif
+
+ifeq "$(VER_ECCODES)" "ECCODES_DIR"
+  ECCODES_PATH = $(ECCODES_DIR)
+  INC_ECCODES += -I${ECCODES_PATH}/include
+  LIB_ECCODES += -L${ECCODES_PATH}/lib -leccodes -leccodes_f90 $(LIB_GRIBEX) -Wl,-rpath,${ECCODES_PATH}/lib
+endif
+
+
+ifeq "$(VER_ECCODES)" "ECCODES-PPI"
+  ECCODES_PATH = /modules/xenial/user-apps/eccodes/2.5.0
+  INC_ECCODES += -I${ECCODES_PATH}/include
+  LIB_ECCODES += -L${ECCODES_PATH}/lib -lgrib_api -lgrib_api_f90 -lgrib_api_f77 -lgrib_api -L/usr/lib/x86_64-linux-gnu/ -lemos -Wl,-rpath,${ECCODES_PATH}/lib -Wl,-rpath,/usr/lib/x86_64-linux-gnu/
+endif
+
+ifneq "x$(VER_ECCODES)" "x"
+INC           += $(INC_ECCODES)
+LIBS          += $(LIB_ECCODES)
+endif
+#
+endif
+
 #
 ##########################################################
 #           Librairie NETCDF                             #
@@ -678,8 +735,26 @@ INC_NETCDF     ?= -I${CDF_PATH}/include
 LIB_NETCDF     ?= -L${CDF_PATH}/lib -lnetcdff -lnetcdf -Wl,-rpath,$(CDF_PATH)/lib
 endif
 
+ifeq "$(VER_CDF)" "NETCDF_DIR"
+CDF_PATH       = $(NETCDF_DIR)
+INC_NETCDF     ?= -I${CDF_PATH}/include
+LIB_NETCDF     ?= -L${CDF_PATH}/lib -lnetcdff -lnetcdf -Wl,-rpath,$(CDF_PATH)/lib
+endif
+
+ifeq "$(VER_CDF)" "CDF-PPI-INTEL"
+CDF_PATH       = /modules/xenial/netcdf/4.5.0intel18/
+INC_NETCDF     ?= -I${CDF_PATH}/include
+LIB_NETCDF     ?= -L${CDF_PATH}/lib -lnetcdff -lnetcdf -Wl,-rpath,$(CDF_PATH)/lib
+endif
+
+ifeq "$(VER_CDF)" "CDF-PPI-GFORTRAN"
+CDF_PATH       = /modules/xenial/netcdf/4.5.0/
+INC_NETCDF     ?= -I${CDF_PATH}/include
+LIB_NETCDF     ?= -L${CDF_PATH}/lib -lnetcdff -lnetcdf -Wl,-rpath,$(CDF_PATH)/lib
+endif
+
 #
-ifneq "x$(VER_GRIBAPI)" "x"
+ifneq "x$(VER_CDF)" "x"
 INC            += $(INC_NETCDF)
 LIBS           += $(LIB_NETCDF)
 endif

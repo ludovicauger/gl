@@ -62,17 +62,29 @@ OPT_NOCB  = $(OPT_BASE) $(OPT_PERF2) -no-vec
 endif
 #
 #
+FCFLAGS_OMP= -qopenmp -qopenmp-threadprivate=compat
 ifeq "$(VER_MPI)" "NOMPI"
 F90= ifort
 CC = icc
 else
+ifeq "$(VER_MPI)" "OPENMPI-PPI-INTEL"
+F90= ifort
+CC = icc
+FCFLAGS_OMP= -qopenmp -qopenmp-threadprivate=compat
+else
+ifeq "$(VER_MPI)" "OPENMPI-PPI-GFORTRAN"
+F90= ifort
+CC = icc
+FCFLAGS_OMP= -qopenmp -qopenmp-threadprivate=compat
+else
 F90= mpiifort
 CC = mpiicc
+endif
+endif
 endif
 #
 REALFC=ifort
 #
-FCFLAGS_OMP= -openmp -openmp-threadprivate=compat
 CFLAGS_OMP=
 ifeq "$(VER_OMP)" "NOOMP"
 FCFLAGS_OMP=
@@ -88,9 +100,9 @@ FX90FLAGS = $(FCFLAGS_OMP) $(OPT)
 # -132 
 #
 #LDFLAGS    =  -Wl,-noinhibit-exec  -Wl,-warn-once $(PAR)
-LDFLAGS    =  $(FCFLAGS_OMP) -Wl,-warn-once $(PAR) -ldl -lrt
+LDFLAGS    =  $(FCFLAGS_OMP) -ldl -lrt
 #
-CFLAGS = $(CFLAGS_OMP) -DLINUX -DLITTLE_ENDIAN -DLITTLE -O3 -xAVX -vec-report3  -DPOINTER_64
+CFLAGS = $(CFLAGS_OMP) -DLINUX -DLITTLE_ENDIAN -DLITTLE -O0 -DPOINTER_64
 #
 # preprocessing flags
 #

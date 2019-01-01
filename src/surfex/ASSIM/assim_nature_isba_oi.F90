@@ -41,7 +41,7 @@ USE MODD_SURF_PAR,        ONLY : XUNDEF
 !
 USE MODD_ASSIM,           ONLY : LOBSWG, NITRAD, NPRINTLEV, NECHGU, XRD1, XRSCALDW,   &
                                  XRTHR_QC, XSIGWGB, XSIGWGO, XSIGWGO_MAX, XAT2M_ISBA, &
-                                 XAHU2M_ISBA, XAZON10M_ISBA, XAMER10M_ISBA
+                                 XAHU2M_ISBA, XAZON10M_ISBA, XAMER10M_ISBA, LPIO
 !
 
 USE YOMHOOK,              ONLY : LHOOK,   DR_HOOK
@@ -51,6 +51,8 @@ USE MODI_PACK_SAME_RANK
 USE MODI_ABOR1_SFX
 USE MODI_OI_BC_SOIL_MOISTURE
 USE MODI_OI_CACSTS
+USE MODI_ASSIM_GATHER_WRITE_INCREMENTS
+USE MODI_GET_LUOUT
 !
 IMPLICIT NONE
 !
@@ -112,6 +114,7 @@ REAL,ALLOCATABLE,DIMENSION(:) :: ZWS,  ZWP,  ZTL,  ZTP0, ZTS0,         &
                                  ZWSINC, ZWPINC, ZTLINC,ZTSINC,ZTPINC 
 
 !                 
+CHARACTER(LEN=2) :: CPATCH
 REAL :: ZTHRES
 INTEGER  :: IDAT
 INTEGER  :: IYEAR                      ! current year (UTC)
@@ -122,6 +125,7 @@ INTEGER  :: JI, JP, JL                 ! loop variables
 INTEGER  :: INOBS                      ! number of observations
 INTEGER  :: IOBS_T2M                   ! number of T2M observations
 INTEGER  :: IOBS_RH2M                  ! number of RH2M observations
+INTEGER  :: ILUOUT
 !
 REAL(KIND=JPRB)      :: ZHOOK_HANDLE
 !
@@ -133,12 +137,13 @@ IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_NATURE_ISBA_OI: FATAL ERROR DURING ARGUMENT TRANSFER')
 ENDIF
 
-IF ( NPRINTLEV > 0 ) THEN 
-  WRITE(*,*) '--------------------------------------------------------------------------'
-  WRITE(*,*) '|                                                                        |'
-  WRITE(*,*) '|                             ENTER OI_ASSIM                             |'
-  WRITE(*,*) '|                                                                        |'
-  WRITE(*,*) '--------------------------------------------------------------------------'
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+IF ( LPIO .AND. NPRINTLEV > 0 ) THEN 
+  WRITE(ILUOUT,*) '--------------------------------------------------------------------------'
+  WRITE(ILUOUT,*) '|                                                                        |'
+  WRITE(ILUOUT,*) '|                             ENTER OI_ASSIM                             |'
+  WRITE(ILUOUT,*) '|                                                                        |'
+  WRITE(ILUOUT,*) '--------------------------------------------------------------------------'
 ENDIF
 !
 !   Update some constants dependant from NACVEG
@@ -211,18 +216,9 @@ WHERE (OD_MASKEXT(:))
   ZH2INC(:) = 0.0
 END WHERE
 
-!
 IF ( NPRINTLEV > 0 ) THEN
-  IF ( IOBS_T2M > 0 ) THEN
-    WRITE(*,*) 'Mean T2m increments ',SUM(ZT2INC,MASK=(PT2M_O.NE.999.))/IOBS_T2M,' Obs: ',IOBS_T2M
-  ELSE
-    WRITE(*,*) 'No T2M observations'
-  ENDIF
-  IF ( IOBS_RH2M > 0 ) THEN
-    WRITE(*,*) 'Mean HU2m increments',SUM(ZH2INC,MASK=(PHU2M_O.NE.999.))/IOBS_RH2M,' Obs: ',IOBS_RH2M
-  ELSE
-    WRITE(*,*) 'No RH2M observations'
-  ENDIF
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"T2M",ZTCLS,PT2M_O,999.)
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"HU2M",MAX(0.,MIN(1.0,ZHCLS(:))),PHU2M_O,999.)
 ENDIF
 
 !  Read ASCAT SM observations (in percent) for nature tile points. Won't work on more processors
@@ -237,9 +233,10 @@ IF ( LOBSWG ) THEN
     IF ( ZSM_O(JI)/=999.0 ) INOBS = INOBS + 1
   ENDDO
   CLOSE(UNIT=111)
-  IF ( NPRINTLEV > 0 ) WRITE(*,*) 'READ ASCAT SM OK'
+  IF ( .NOT. LPIO ) CALL ABOR1_SFX("LOBSWG is not implemented with multi-processors yet")
+  IF ( LPIO .AND. NPRINTLEV > 0 ) WRITE(ILUOUT,*) 'READ ASCAT SM OK'
 
-  IF ( NPRINTLEV > 0 ) WRITE(*,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER INITIAL CHECKS  :: ',INOBS
+  IF ( LPIO .AND. NPRINTLEV > 0 ) WRITE(ILUOUT,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER INITIAL CHECKS  :: ',INOBS
 
   ! Perform bias correction of SM observations
   CALL OI_BC_SOIL_MOISTURE(KI,ZSM_O,ZSAB,ZWS_O)
@@ -260,8 +257,8 @@ IF ( LOBSWG ) THEN
       ZWGINC(JI) = 0.0
     ENDIF
   ENDDO
-  IF ( NPRINTLEV > 0 ) THEN
-    WRITE(*,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
+  IF ( LPIO .AND. NPRINTLEV > 0 ) THEN
+    WRITE(ILUOUT,*) ' NUMBER OF ASCAT OBSERVATIONS AFTER BACKGROUND CHECK  :: ',INOBS
   ENDIF
 ELSE
   ZWS_O (:) = 999.
@@ -429,7 +426,6 @@ DO JP = 1,IO%NPATCH
 
   ZTS(:) = ZTS0(:)
   ZTP(:) = ZTP0(:)
-  write(*,*) 'PERFORMING OI SOIL ANALYSIS'
   CALL OI_CACSTS(PK%NSIZE_P, ZT2INC_P, ZH2INC_P, ZWGINC_P, ZWS_O_P,               &
                IDAT, ISSSSS,                                                      &
                ZTP, ZWP, ZTL, ZSNS, ZTS, ZWS,                                     &
@@ -438,6 +434,14 @@ DO JP = 1,IO%NPATCH
                ZRRCL_P, ZRRSL_P, ZRRCN_P, ZRRSN_P, ZATMNEB_P, ZEVAP_P, ZEVAPTR_P, &
                ZITM_P, ZVEG, ZIVEG, ZARG_P, ZD2, ZSAB_P, ZLAI, ZRSMIN,            &
                ZTSC_P, ZTPC, ZWSC, ZWPC, ZSNC_P, ZGELAT_P, ZGELAM_P, ZGEMU  )  
+
+ ! PRINT statistics of the soil analysis
+  WRITE(CPATCH(1:2),'(I2)') JP
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"WG1  PATCH: "//TRIM(CPATCH),(ZWS0(:)* XRD1 * XRHOLW),ZWS,XUNDEF)
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"WG2  PATCH: "//TRIM(CPATCH),(ZWP0(:)* ZD2(:) * XRHOLW),ZWP,XUNDEF)
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"TG1  PATCH: "//TRIM(CPATCH),ZTS0,ZTS,XUNDEF)
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"TG1  PATCH: "//TRIM(CPATCH),ZTP0,ZTP,XUNDEF)
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"WGI2 PATCH: "//TRIM(CPATCH),(ZTL0(:)* ZD2(:) * XRHOLW),ZTL,XUNDEF)
 
   !  Perform soil moisture analysis
   ZWSINC(:) = 0.0
@@ -465,15 +469,6 @@ DO JP = 1,IO%NPATCH
     ZTP0(:)   = ZTP(:)
   END WHERE
 
-
-  ! PRINT statistics of the soil analysis
-  WRITE(*,*) '---------------------------------------------------------------'
-  WRITE(*,*) 'Mean WS increments over NATURE ',SUM(ZWSINC)/PK%NSIZE_P,' for patch ',JP
-  WRITE(*,*) 'Mean WP increments over NATURE ',SUM(ZWPINC)/PK%NSIZE_P,' for patch ',JP
-  WRITE(*,*) 'Mean TS increments over NATURE ',SUM(ZTSINC)/PK%NSIZE_P,' for patch ',JP
-  WRITE(*,*) 'Mean TP increments over NATURE ',SUM(ZTPINC)/PK%NSIZE_P,' for patch ',JP
-  WRITE(*,*) 'Mean TL increments over NATURE ',SUM(ZTLINC)/PK%NSIZE_P,' for patch ',JP
-  WRITE(*,*) '---------------------------------------------------------------'
 
   ! Update modified variables
   PEK%XWG (:,1) = ZWS0(:)

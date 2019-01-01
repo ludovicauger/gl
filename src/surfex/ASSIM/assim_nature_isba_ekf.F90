@@ -27,13 +27,13 @@ SUBROUTINE ASSIM_NATURE_ISBA_EKF (IO, S, K, NP, NPE, HPROGRAM, KI, PT2M, PHU2M, 
 USE MODD_ISBA_OPTIONS_n, ONLY : ISBA_OPTIONS_t
 USE MODD_ISBA_n, ONLY : ISBA_S_t, ISBA_K_t, ISBA_NP_t, ISBA_NPE_t, ISBA_P_t, ISBA_PE_t
 !
-USE MODD_SURFEX_MPI,    ONLY : NRANK, NPIO
+USE MODD_SURFEX_MPI,    ONLY : NRANK
 !
 USE MODD_ASSIM,         ONLY : LBEV, LBFIXED, NOBSTYPE, XERROBS, XQCOBS, NVAR, NNCV, &
                                XSCALE_Q, NPRINTLEV, CVAR, XSIGMA, CBIO, XI,        &
                                XF_PATCH, XF, COBS, XSCALE_QLAI,CFILE_FORMAT_OBS,   &
                                XALPH,NECHGU, NBOUTPUT, XTPRT, XLAI_PASS, XBIO_PASS,&
-                               NOBS, XYO
+                               NOBS, XYO, LPIO
 ! 
 USE MODD_SURF_PAR,      ONLY : XUNDEF
 USE MODD_ISBA_PAR,      ONLY : XWGMIN
@@ -148,7 +148,7 @@ IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_NATURE_ISBA_EKF: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 !
-IF ( NPRINTLEV>0  .AND. NRANK==NPIO ) THEN
+IF ( NPRINTLEV>0  .AND. LPIO ) THEN
   WRITE(*,*)
   WRITE(*,*) '   --------------------------'
   WRITE(*,*) '   |   ENTERING  VARASSIM   |'
@@ -168,7 +168,7 @@ IMYPROC = NRANK+1
 !
 WRITE(YMYPROC(1:7),'(I7.7)') IMYPROC
 !
-IF ( NPRINTLEV > 0  .AND. NRANK==NPIO ) WRITE(*,*) 'number of patches =',IO%NPATCH
+IF ( NPRINTLEV > 0  .AND. LPIO ) WRITE(*,*) 'number of patches =',IO%NPATCH
 !
 INPATCH = IO%NPATCH
 !
@@ -489,7 +489,7 @@ IF ( NPRINTLEV > 0 ) CLOSE(111)
 !############################# ANALYSIS ###############################
 !
 IF ( NPRINTLEV > 0 ) THEN
-  IF (NRANK==NPIO) THEN
+  IF (LPIO) THEN
     WRITE(*,*) 'calculating jacobians',NOBS
     WRITE(*,*) ' and then PERFORMING ANALYSIS'
   ENDIF
@@ -809,7 +809,7 @@ ENDIF
 !
 IF ( NPRINTLEV > 0 ) THEN
   IOBSCOUNT = IOBSCOUNT / INPATCH / NVAR
-  IF (NRANK==NPIO) THEN
+  IF (LPIO) THEN
     WRITE(*,*)
     WRITE(*,*) '   ---------------------------------------'
     WRITE(*,*) '   |   EXITING VARASSIM AFTER ANALYSIS   |'

@@ -62,8 +62,14 @@ case $var in
   ;;
 esac
 
+
+GRIDPP_FAIL_ON_MISSING="yes"
+[ "$var" == "sd" ] && GRIDPP_FAIL_ON_MISSING="no"
+
 param=$ARCHIVE/obs_${var}.nc
-[ ! -f $param ] && echo "No parameter file with observations found!" && exit 1
+[ ! -f $param ] && echo "No parameter file with observations found!" && param=""
+[ "$param" == "" -a "$GRIDPP_FAIL_ON_MISSING" == "yes" ] && exit 1
+
 
 GRIDPP=$GRIDPP_BINDIR/gridpp
 if [ ! -f $GRIDPP_BINDIR/gridpp ]; then
@@ -78,8 +84,9 @@ diaFile=$ARCHIVE/diag_gridpp_${var}.txt
 
 cp $WRK/raw.nc $raw
 cp $raw $an
-$GRIDPP $raw $an -v $ncvar -c oi $d $h useEns=0 $s $g $e minObs=0 landOnly=$landOnly diaFile="$diaFile" -p $param type=netcdf dimName=coefficient varName=coefficients $limits --debug info  || exit 1
-
+if [ "$param" != "" ]; then
+  $GRIDPP $raw $an -v $ncvar -c oi $d $h useEns=0 $s $g $e minObs=0 landOnly=$landOnly diaFile="$diaFile" -p $param type=netcdf dimName=coefficient varName=coefficients $limits --debug info  || exit 1
+fi
 #------------------------------- 
 # Tidy up and terminate 
 #------------------------------- 

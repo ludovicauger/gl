@@ -53,22 +53,21 @@ SUBDOMAIN=${SUBDOMAIN:-"yes"}
 export DOMAIN="NoName"
 
 export GSIZE=${GSIZE:-2500}
-export NDLUXG=${NDLUXG:-50}
-export NDGUXG=${NDGUXG:-50}
+export NLON=${NLON:-50}
+export NLAT=${NLAT:-50}
 
 # PROJECTION
 export LONC=${LONC:-10}
 export LATC=${LATC:-60}
 export LON0=${LON0:-10}
 export LAT0=${LAT0:-60}
+export EZON=${EZON:-0}
+export NDLUXG=$NLON
+export NDGUXG=$NLAT
 
 pi=`echo "4*a(1)" | bc -l`
 rad=`echo "$LATC*($pi/180)" | bc -l`
 export SINLAT0=`echo "s($rad)" | bc -l`
-
-export GSIZE=$GSIZE
-export NLON=$NDLUXG
-export NLAT=$NDGUXG
 
 source functions.ksh
 
@@ -120,19 +119,21 @@ export SURFEX_PREP="yes"
 export HOST_SURFEX="yes"
 
 # Sanity checks
-[ "$HM_LIB" == "" ] && echo "Needed variable HM_LIB  missing!" && exit 1
-[ "$HM_DATA" == "" ] && echo "Needed variable HM_DATA  missing!" && exit 1
-[ "$HM_CLDATA" == "" ] && echo "Needed variable HM_CLDATA  missing!" && exit 1
-[ "$E923_DATA_PATH" == "" ] && echo "Needed variable E923_DATA_PATH  missing!" && exit 1
-[ "$PGD_DATA_PATH" == "" ] && echo "Needed variable PGD_DATA_PATH  missing!" && exit 1
-[ "$GMTED2010_DATA_PATH" == "" ] && echo "Needed variable GMTED2010_DATA_PATH  missing!" && exit 1
-[ "$GMTED2010_INPUT_PATH" == "" ] && echo "Needed variable GMTED2010_INPUT_PATH  missing!" && exit 1
-[ "$ECCODES_DEFINITION_PATH" == "" ] && echo "Needed variable ECCODES_DEFINITION_PATH  missing!" && exit 1
-[ "$ORIGINAL_ECCODES_TABLES" == "" ] && echo "Needed variable ORIGINAL_ECCODES_TABLES  missing!" && exit 1
-[ "$OBDIR" == "" ] && echo "Needed variable OBDIR  missing!" && exit 1
-[ "$TITANPATH" == "" ] && echo "Needed variable TITANPATH  missing!" && exit 1
-[ "$GRIB_DEFINITION_PATH" == "" ] && echo "Needed variable GRIB_DEFINITION_PATH  missing!" && exit 1
-[ "$BDCLIM" == "" ] && echo "Needed variable BDCLIM  missing!" && exit 1
+[ "$HM_LIB" == "" ] && echo "Needed variable HM_LIB missing!" && exit 1
+[ "$HM_DATA" == "" ] && echo "Needed variable HM_DATA missing!" && exit 1
+[ "$HM_CLDATA" == "" ] && echo "Needed variable HM_CLDATA missing!" && exit 1
+[ "$E923_DATA_PATH" == "" ] && echo "Needed variable E923_DATA_PATH missing!" && exit 1
+[ "$PGD_DATA_PATH" == "" ] && echo "Needed variable PGD_DATA_PATH missing!" && exit 1
+[ "$GMTED2010_DATA_PATH" == "" ] && echo "Needed variable GMTED2010_DATA_PATH missing!" && exit 1
+[ "$GMTED2010_INPUT_PATH" == "" ] && echo "Needed variable GMTED2010_INPUT_PATH missing!" && exit 1
+[ "$ECCODES_DEFINITION_PATH" == "" -a "$GRIB_DEFINITION_PATH" == "" ] && echo "Needed variable ECCODES_DEFINITION_PATH missing!" && exit 1
+[ "$ORIGINAL_ECCODES_TABLES" == "" ] && echo "Needed variable ORIGINAL_ECCODES_TABLES missing!" && exit 1
+[ "$OBDIR" == "" ] && echo "Needed variable OBDIR missing!" && exit 1
+[ "$TITANPATH" == "" ] && echo "Needed variable TITANPATH missing!" && exit 1
+[ "$INPUT_CLIMDIR" == "" ] &&  echo "Needed variable INPUT_CLIMDIR missing!" && exit 1
+[ "$BDDIR" == "" -a "$HOST_MODEL" == "aro" ] && echo "Needed variable BDDIR missing!" && exit 1
+[ "$ECCODES_DEFINITION_PATH" == "" -a "$GRIB_DEFINITION_PATH" == "" ] && echo "Needed variable GRIB_DEFINITION_PATH  missing!" && exit 1
+[ "$ECCODES_DEFINITION_PATH" != "" ] && unset GRIB_DEFINITION_PATH 
 
 mkdir -p $HM_DATA
 
@@ -159,22 +160,24 @@ for t in $tools; do
 done
 ln -sf OFFLINE${XYZ} $BINDIR/SURFEX
 
+set -x
 export WRK=$HM_DATA/${YY}${MM}${DD}_${HH}
 export CLIMDIR=$HM_DATA/climate
 mkdir -p $WRK
 mkdir -p $ARCHIVE
 mkdir -p $CLIMDIR
 
-
+export OMP_NUM_THREADS=1
 ############ PGD STEP ##########################
 
 if [ "$do" == "PGD" ]; then
 
-  rm -f $CLIMDIR/PGD.nc
-  
-  ln -sf $HM_LIB/util/offline/MY_RUN/ECOCLIMAP/* $HM_DATA/climate/
+  ln -sf $HM_LIB/util/offline/MY_RUN/ECOCLIMAP/* $HM_DATA/climate/.
+  ln -sf $INPUT_CLIMDIR/${TOPO_SOURCE}* $HM_DATA/climate/.
   
   Prepare_pgd $NDLUXG $NDGUXG $GSIZE $CLIMDIR || exit 1
+
+  ln -sf $INPUT_CLIMDIR/Const.Clim.sfx.grib $CLIMDIR/.
 
 
 ################################################
@@ -184,8 +187,13 @@ if [ "$do" == "PGD" ]; then
 elif [ "$do" == "PREP" ]; then
 
   [ "$INFILE" == "" ] && echo "INFILE for PREP $INFILE is missing!" && exit 1
-  Prep_ini_surfex $INFILE $WRK/PREP.$fmt || exit 1
-  ln -sf  $WRK/PREP.$fmt  $ARCHIVE/PREP.$fmt
+  if [ ! -f $WRK/PREP.$fmt ]; then
+    Prep_ini_surfex $INFILE $WRK/PREP.$fmt || exit 1
+  else
+    echo "PREP file $WRK/PREP.$fmt exists"
+  fi
+  mv $WRK/PREP.$fmt  $ARCHIVE/PREP.$fmt
+  ln -sf $ARCHIVE/PREP.$fmt $ARCHIVE/ICMSHHARM+0000.sfx
 
 
 ################################################
@@ -194,21 +202,24 @@ elif [ "$do" == "PREP" ]; then
 ########### #FORCING STEP ######################
 elif [ "$do" == "FORC" ]; then
 
-  two=2
-  x=$(( GSIZE* (NLON + 1) ))
-  x0=$(( x / two ))
-  y=$(( GSIZE * (NLAT + 1) ))
-  y0=$(( y / two ))
+  area=
+  if [ "$SUBDOMAIN" == "yes" ]; then
+    two=2
+    x=$(( GSIZE* (NLON + 1) ))
+    x0=$(( x / two ))
+    y=$(( GSIZE * (NLAT + 1) ))
+    y0=$(( y / two ))
 
-cat > $WRK/area.yml << EOF
+    cat > $WRK/area.yml << EOF
 domain:
   proj4: +proj=lcc +lat_0=$LATC +lon_0=$LONC +lat_1=$LATC +lat_2=$LATC +no_defs +R=6.371e+06"
   x: -$x0,$GSIZE,$NLON
   y: -$y0,$GSIZE,$NLAT
   degrees: False
 EOF
-
-  OFFLINE_SURFEX_forcing $FCINT $FCINT $WRK/area.yml || exit 1
+    area="$WRK/area.yml"
+  fi
+  OFFLINE_SURFEX_forcing $FCINT $FCINT $area || exit 1
 
 
 ################################################
@@ -253,7 +264,11 @@ elif [ "$do" == "FG" ]; then
 elif [ "$do" == "GridPP" ]; then
   subdomain=
   [ "$SUBDOMAIN" == "yes" ] && subdomain=$CLIMDIR/PGD.$fmt
-  observations="sd t2m rh2m"
+  if [ "$HH" == "06" ]; then
+    observations="sd t2m rh2m"
+  else
+    observations="t2m rh2m"
+  fi
   for obs in $observations; do
     bufr2titan $obs $subdomain || exit 1
     NETATMO_OBS=0
@@ -278,20 +293,25 @@ elif [ "$do" == "GridPP" ]; then
 elif [ "$do" == "ANA" ]; then
 
   subdomain=
-  [ "$SUBDOMAIN" == "yes" ] && subdomain=$CLIMDIR/PGD.$fmt
+  [ "$SUBDOMAIN" == "yes" ] && subdomain="--sdf $CLIMDIR/PGD.$fmt"
 
   # SST
-  [ "$BDFILE" == "" ] && echo "BDFILE is not set" && exit 1
-  ln -s $BDFILE $ARCHIVE/ECMWF_SST_SIC.grib
-  [ ! -f $BDFILE ] && echo "WARNING: Boundary grib file for SST not found"
+  if [ "$CFILE_FORMAT_SST" == "ASCII" ]; then
+    [ ! -f $ARCHIVE/ECMWF_SST_SIC.grib ] && echo "WARNING: grib file for SST not found"
+  elif [ "$CFILE_FORMAT_SST" == "FA" ]; then
+    [ ! -f $ARCHIVE/ECMWF_SST_SIC ] && echo "WARNING: FA file for SST not found"
+  fi
+
+  # Always do LSM. Needed for extrapolations
+  cd $CLIMDIR || exit 1
+  if [ "$CFILE_FORMAT_LSM" == "ASCII" -a ! -f LSM.DAT ]; then
+    grib2soda.py $CLIMDIR/m$MM.grib --type lsm $subdomain --format ascii || exit 1
+  fi
 
   if [ "$ANASURF" == "OI" ]; then
     cd $CLIMDIR || exit 1
-    if [ "$CFILE_FORMAT_LSM" == "ASCII" && ! -f LSM.DAT ]; then
-      grib2soda.py $CLIMDIR/m$MM.grib --type lsm $subdomain || exit 1
-    fi
-    if [ "$CFILE_FORMAT_CLIM" == "ASCII" && ! -f CLIMATE$MM.DAT ]; then
-      grib2soda.py $CLIMDIR/m$MM.grib --type clim $subdomain || exit 1
+    if [ "$CFILE_FORMAT_CLIM" == "ASCII" -a ! -f CLIMATE$MM.DAT ]; then
+      grib2soda.py $CLIMDIR/m$MM.grib --type clim $subdomain --format ascii || exit 1
       mv CLIMATE.DAT CLIMATE$MM.DAT
     fi
     [ "$UA_FG" == "" ] && echo "You need a upper air first guess for OI. Set UA_FG!" && exit 1

@@ -49,7 +49,7 @@ odb_glue:
 DEPS=module_obstypes.o module_odb_extract.o module_obsmon.o find_cma_record.o odb_extract.o read_mandalay_extract.o
 
 obsmon: odb_glue $(CREATE_DUMMIES) $(DEPS) obsmon.o
-	$(FC) $(ODBLIBS) $(SQLITE3_FLIB) $(SQLITE3_LIB) $(DEPS) $(DUMMIES) _odb_glue.o obsmon.o $(SQLITE3_FLIB) $(SQLITE3_LIB) $(ODBLIBS) -o $@
+	$(LD) $(LDFLAGS) $(ODBLIBS) $(SQLITE3_FLIB) $(SQLITE3_LIB) $(DEPS) $(DUMMIES) _odb_glue.o obsmon.o $(SQLITE3_FLIB) $(SQLITE3_LIB) $(ODBLIBS) -o $@
 
 %.o: %.c
 	$(CC) $(CCFLAGS) -c $<

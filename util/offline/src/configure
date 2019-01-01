@@ -300,7 +300,31 @@ export MANPATH=\$MPI_ROOT/share/man:\$MANPATH
 		export VERSION_GRIBAPI=2.5.0
 		export GRIB_DEFINITION_PATH=/usr/share/grib_api/definitions/
                 export NEED_TOOLS=NO
-
+              ;;
+'Linux '*'vis-m'*'a'|'Linux '*'vis-m'*'b')
+                echo "MET-Norway Post-prosessing infrastructure (PPI)"
+                export ARCH=LXgfortran              # LGifort LXgfortran
+                export VER_MPI=OPENMPI-PPI-GFORTRAN # OPENMPI-PPI-INTEL OPENMPI-PPI-GFORTRAN
+                export VER_XIOS=0
+                export OPTLEVEL=${OPTLEVEL:-O2}
+                export MVWORK=NO
+                export VER_CDF=CDF-PPI-GFORTRAN     # CDF-PPI-INTEL CDF-PPI-GFORTRAN
+                export NEED_NCARG=NO
+                export VER_GRIBAPI=NONE             # GRIBAPI-PPI or NONE
+                if [ "$VER_GRIBAPI" == "NONE" ]; then
+                  export GRIB_DEFINITION_PATH=
+                else
+                  export VERSION_GRIBAPI=1.16.0
+                  export GRIB_DEFINITION_PATH=/modules/xenial/grib_api/1.16.0/share/grib_api/definitions/
+                fi
+                export VER_ECCODES=ECCODES-PPI      # ECCODES-PPI or NONE
+                if [ "$VER_ECCODES" == "NONE" ]; then
+                  export ECCODES_DEFINITION_PATH=
+                else
+                  export VERSION_ECCODES=2.5.0
+                  export ECCODES_DEFINITION_PATH=/modules/xenial/user-apps/eccodes/2.5.0/share/eccodes/definitions/
+                fi
+                export NEED_TOOLS=NO
               ;;	      
 Linux*)      
                 export     ARCH=${ARCH:-LXgfortran} 

@@ -56,7 +56,7 @@ ENDIF
 !
 !         Verrouillage eventuel du fichier.
 !
-IF (FA%LFAMUL) CALL LFIVER_MT64                               &
+IF (FA%LFAMUL) CALL LFIVER_FORT                               &
 &                              (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'ON')
 LLVERF=FA%LFAMUL
 !**
@@ -73,14 +73,14 @@ IF (IREP.EQ.0) THEN
 !     3.  -  ECRITURE DE LA DATE SUR LE FICHIER.
 !-----------------------------------------------------------------------
 !
-    CALL LFIECR_MT64                                                 &
+    CALL LFIECR_FORT                                                 &
 &                   (FA%LFI,IREP,KNUMER,FA%CPDATE,KDATEF,FA%JPLDAT)
     LLRLFI=IREP.NE.0
     FA%FICHIER(IRANG)%LCREAF=FA%FICHIER(IRANG)%LCREAF.AND.LLRLFI
-    CALL LFINFO_MT64                                                 &
+    CALL LFINFO_FORT                                                 &
 &                   (FA%LFI,IREP,KNUMER,FA%CPDATX,ILONG,IPOSEX)
     IF (ILONG > 0) THEN
-      CALL LFISUP_MT64                                               &
+      CALL LFISUP_FORT                                               &
 &                     (FA%LFI,IREP,KNUMER,FA%CPDATX,ILONG)
       IF (IREP /= 0) GOTO 1001
     ENDIF
@@ -100,7 +100,7 @@ LLFATA=LLMOER (IREP,IRANG)
 !
 !        Deverrouillage eventuel du fichier.
 !
-IF (LLVERF) CALL LFIVER_MT64                                &
+IF (LLVERF) CALL LFIVER_FORT                                &
 &                           (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'OFF')
 !
 IF (LLFATA) THEN
@@ -160,7 +160,7 @@ IMPLICIT NONE
 ! Arguments
 INTEGER (KIND=JPLIKB)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKB)  KNUMER                                 ! IN   
-INTEGER (KIND=JPLIKB)  KDATEF     (FA%JPLDAT)                 ! IN   
+INTEGER (KIND=JPLIKB)  KDATEF     (*)                 ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 
@@ -179,7 +179,7 @@ IMPLICIT NONE
 ! Arguments
 INTEGER (KIND=JPLIKM)  KREP                                   !   OUT
 INTEGER (KIND=JPLIKM)  KNUMER                                 ! IN   
-INTEGER (KIND=JPLIKM)  KDATEF     (FA%JPLDAT)                 ! IN   
+INTEGER (KIND=JPLIKM)  KDATEF     (*)                 ! IN   
 
 IF (.NOT. FA_COM_DEFAULT_INIT) CALL NEW_FA_DEFAULT ()
 

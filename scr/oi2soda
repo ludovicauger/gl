@@ -31,17 +31,24 @@ def var2ascii(file1,file2,file3,vars,yy,mm,dd,hh):
          out.write(str(array1[0,j,i])+" "+str(array2[0,j,i])+" "+str(array3[0,j,i])+"\n")
 
 if __name__ == "__main__":
-   if len(sys.argv) != 8:
-      print("Usage: "+sys.argv[0]+" file_t2m file_rh2m file_snow yy mm dd hh")
+   if len(sys.argv) != 7 and len(sys.argv) != 8:
+      print("Usage: "+sys.argv[0]+" file_t2m file_rh2m [file_snow] yy mm dd hh")
       sys.exit(1) 
    else:
        file1=sys.argv[1]
        file2=sys.argv[2]
-       file3=sys.argv[3]
+       if len(sys.argv) == 8: 
+         file3=sys.argv[3]
+         fargs=3
+         vars=["air_temperature_2m","relative_humidity_2m","surface_snow_thickness"]
+       else:
+         print("You provided 7 arguments. Snow file will be replaced by T2M file as no assimilation of SD is assumed!")
+         file3=file1
+         vars=["air_temperature_2m","relative_humidity_2m","air_temperature_2m"]
+         fargs=2
 
-       vars=["air_temperature_2m","relative_humidity_2m","surface_snow_thickness"]
-       yy=sys.argv[4]
-       mm=sys.argv[5]
-       dd=sys.argv[6]
-       hh=sys.argv[7]
+       yy=sys.argv[fargs+1]
+       mm=sys.argv[fargs+2]
+       dd=sys.argv[fargs+3]
+       hh=sys.argv[fargs+4]
        var2ascii(file1,file2,file3,vars,yy,mm,dd,hh)

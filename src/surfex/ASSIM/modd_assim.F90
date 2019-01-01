@@ -59,6 +59,7 @@ IMPLICIT NONE
  LOGICAL                               :: LEXTRAP_SEA          ! Extrapolation of sea points
  LOGICAL                               :: LEXTRAP_WATER        ! Extrapolation of inland water  points
  LOGICAL                               :: LEXTRAP_NATURE       ! Extrapolation of nature points
+ LOGICAL                               :: LEXTRAP_SNOW         ! Extrapolations of snow
  LOGICAL                               :: LPRT                 ! Running VARASSIM in a perturbation mode
  LOGICAL                               :: LSIM                 ! Running VARASSIM in a perturbation mode 
  LOGICAL                               :: LBEV                 ! Running VARASSIM to evolve B
@@ -90,7 +91,10 @@ IMPLICIT NONE
  CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE   :: CVAR          ! Identifier for control variable
  CHARACTER(LEN=12)                     :: CBIO                 ! Name of Biomass variable
  CHARACTER(LEN=100)                    :: CPREFIX_BIO          ! The prefix of the Biomass variable 
+ CHARACTER(LEN=5)                      :: CASSIM_SEA
+ CHARACTER(LEN=5)                      :: CASSIM_WATER
  CHARACTER(LEN=5)                      :: CASSIM_ISBA          ! OI/EKF
+ CHARACTER(LEN=5)                      :: CASSIM_TEB
  CHARACTER(LEN=5)                      :: CASSIM               ! type of correction
 
  REAL,DIMENSION(12)                     :: XALPH
@@ -127,6 +131,7 @@ REAL, DIMENSION(NVARMAX) :: XADDTIMECORR_M
 REAL, DIMENSION(:), ALLOCATABLE :: XINFL
 REAL, DIMENSION(:), ALLOCATABLE :: XADDINFL
 REAL, DIMENSION(:), ALLOCATABLE :: XADDTIMECORR
+LOGICAL :: LPIO=.TRUE.
 LOGICAL :: LENKF
 LOGICAL :: LDENKF
 LOGICAL :: LENS_GEN

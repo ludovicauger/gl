@@ -152,9 +152,10 @@ fi
 # For now skip TITAN if no observations were found. Should probably abort on this...
 if [ "$first_input_file" != "" ]; then
   Rscript $TITANPATH/titan.R $first_input_file $WRK/obs_${var}.txt  $other_input_files $titargs $isolDistance $isolNumber $prid $isolTest $offset $corrFactor $fgTest || exit 1
-
   # Create parameter file with only valid observations
   time create_gridpp_parameters $WRK/obs_${var}.txt -o $ARCHIVE/obs_${var}.nc -k 0 $add $multiply || exit 1
+else
+  echo "No observation inputs were found!"
 fi
 
 #------------------------------- 

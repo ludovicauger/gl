@@ -694,7 +694,7 @@ IF ( LASSIM ) THEN
     IF (( .NOT. IO%LCANOPY) .AND. IO%NPATCH > 1 ) THEN
 !       YRECFM='T2M_P'  ! Not yet compatible with CANARI first guess
       YRECFM='T2M'
-      CALL IO_BUFF(YRECFM,'R',GKNOWN)
+      !CALL IO_BUFF(YRECFM,'R',GKNOWN)
       CALL READ_SURF(HPROGRAM,YRECFM,XAT2M_ISBA(:,1),IRESP)
       DO JP=2,IO%NPATCH
         XAT2M_ISBA(:,JP)=XAT2M_ISBA(:,1)
@@ -710,7 +710,7 @@ IF ( LASSIM ) THEN
     IF (( .NOT. IO%LCANOPY) .AND. IO%NPATCH > 1 ) THEN
 !       YRECFM='HU2M_P'  ! Not yet compatible with CANARI first guess
       YRECFM='HU2M'
-      CALL IO_BUFF(YRECFM,'R',GKNOWN)
+      !CALL IO_BUFF(YRECFM,'R',GKNOWN)
       CALL READ_SURF(HPROGRAM,YRECFM,XAHU2M_ISBA(:,1),IRESP)
       DO JP=2,IO%NPATCH
         XAHU2M_ISBA(:,JP)=XAHU2M_ISBA(:,1)
@@ -741,7 +741,7 @@ IF ( LASSIM ) THEN
     IF (( .NOT. IO%LCANOPY) .AND. IO%NPATCH > 1 ) THEN
 !       YRECFM='MER10M_P'  ! Not yet compatible with CANARI first guess
       YRECFM='MER10M'
-      CALL IO_BUFF(YRECFM,'R',GKNOWN)
+      !CALL IO_BUFF(YRECFM,'R',GKNOWN)
       CALL READ_SURF(HPROGRAM,YRECFM,XAMER10M_ISBA(:,1),IRESP)
       DO JP=2,IO%NPATCH
         XAMER10M_ISBA(:,JP)=XAMER10M_ISBA(:,1)
@@ -750,7 +750,8 @@ IF ( LASSIM ) THEN
       YRECFM='MER10M'
       CALL READ_SURF(HPROGRAM,YRECFM,XAMER10M_ISBA(:,1),IRESP)
     ENDIF
-
+  ELSEIF ( TRIM(CASSIM_ISBA) == "NONE") THEN
+     ! Do nothing
   ELSE
     ! Diagnostic fields for EKF assimilation ("observations")
     DO IOBS = 1,NOBSTYPE
@@ -761,7 +762,7 @@ IF ( LASSIM ) THEN
          IF (( .NOT. IO%LCANOPY) .AND. IO%NPATCH > 1 ) THEN
 !           YRECFM='T2M_P'  ! Not yet compatible with CANARI first guess
            YRECFM='T2M'
-           CALL IO_BUFF(YRECFM,'R',GKNOWN)
+           !CALL IO_BUFF(YRECFM,'R',GKNOWN)
            CALL READ_SURF(HPROGRAM,YRECFM,XAT2M_ISBA(:,1),IRESP)
            DO JP=2,IO%NPATCH
              XAT2M_ISBA(:,JP)=XAT2M_ISBA(:,1)
@@ -778,7 +779,7 @@ IF ( LASSIM ) THEN
          IF (( .NOT. IO%LCANOPY) .AND. IO%NPATCH > 1 ) THEN
 !           YRECFM='HU2M_P'  ! Not yet compatible with CANARI first guess
            YRECFM='HU2M'
-           CALL IO_BUFF(YRECFM,'R',GKNOWN)
+           !CALL IO_BUFF(YRECFM,'R',GKNOWN)
            CALL READ_SURF(HPROGRAM,YRECFM,XAHU2M_ISBA(:,1),IRESP)
            DO JP=2,IO%NPATCH
              XAHU2M_ISBA(:,JP)=XAHU2M_ISBA(:,1)

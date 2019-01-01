@@ -349,12 +349,15 @@ NAM_IO_OFFLINE=>{
  },
  NAM_ASSIM=>{
    LASSIM              => '.TRUE.,',
+   CASSIM_SEA          => '"INPUT"',
+   CASSIM_WATER        => '"INPUT"',
+   CASSIM_TEB          => '"ROADT"',
    LEXTRAP_WATER       => '.TRUE.,',
+   LWATERTG2           => '.TRUE.,',
+   LAESNM              => 'LAESNM,',
    LEXTRAP_SEA         => '.FALSE.,',
    LEXTRAP_NATURE      => '.FALSE.',
    LREAD_SST_FROM_FILE => '.TRUE.,',
-   LWATERTG2           => '.TRUE.,',
-   LAESNM              => 'LAESNM,',
    LECSST              => 'LECSST,',
    LAROME              => 'LAROME,',
    NPRINTLEV           => '1,',
@@ -395,19 +398,23 @@ NAM_IO_OFFLINE=>{
   NAM_OBS=>{
     'CFILE_FORMAT_OBS'=>'"ASCII"',
     'LSWE'=>'.FALSE.,',
+  },
+);
+
+
+%oi_main=(
+  NAM_ASSIM=>{
+    CASSIM_ISBA         => '"OI",',
+  },
+  # Needed here also for SODA + OI
+  NAM_OBS=>{
+    'LSWE'=>'.TRUE.,',
     'NOBSTYPE'=>'3',
     'COBS_M(1)'=>'"T2M",',
     'COBS_M(2)'=>'"HU2M",',
     'COBS_M(3)'=>'"SWE",',
     NNCO => $ENV{NNCO},
   },
-);
-
-
-%oi_main=(
- NAM_ASSIM=>{
-   CASSIM_ISBA         => '"OI",',
- },
 );
 
 %ekf_main=(
@@ -429,7 +436,7 @@ NAM_IO_OFFLINE=>{
    CVAR_M       => '"WG2","WG1","TG2","TG1",',
    XSIGMA_M     => '0.15,0.1,2.0,2.0,',
    XTPRT_M      => '0.0001,0.0001,0.00001,0.00001,',
-   NNCV         => 'NNCV',
+   NNCV         =>  $ENV{NNCV},
    XSCALE_Q     => '0.125,',
  },
  NAM_OBS=>{

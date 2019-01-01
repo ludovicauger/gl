@@ -55,7 +55,7 @@ if [ "$ORIGINAL_ECCODES_TABLES" == "" ]; then
   exit 1
 fi
 
-LOCAL_TABLES=$WRK/local_tables/
+LOCAL_TABLES=$HM_DATA/local_bufr_tables/$var
 
 # Make local tables
 bufrHeaderCentres="82 86 98"
@@ -63,10 +63,13 @@ localTableVersions="0 1"
 for bHC in $bufrHeaderCentres; do
   for lTV in $localTableVersions; do
     locDir=$LOCAL_TABLES/bufr/tables/0/local/$lTV/$bHC/0
-    [ -d $locDir ] && rm -r $locDir
-    mkdir -p $locDir
-    [ ! -d $ORIGINAL_ECCODES_TABLES/bufr/tables/0/wmo/latest/ ] && echo "Latest bufr tables do not exist!" && exit 1 
-    cp -r $ORIGINAL_ECCODES_TABLES/bufr/tables/0/wmo/latest/* $locDir/.
+    if [ -d $locDir ]; then
+      echo "Local bufr tables $locdir exist for $var"
+    else
+      mkdir -p $locDir
+      [ ! -d $ORIGINAL_ECCODES_TABLES/bufr/tables/0/wmo/latest/ ] && echo "Latest bufr tables do not exist!" && exit 1 
+      cp -r $ORIGINAL_ECCODES_TABLES/bufr/tables/0/wmo/latest/* $locDir/.
+    fi
   done
 done
 cat > extra <<EOF

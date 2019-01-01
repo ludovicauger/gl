@@ -126,7 +126,8 @@ void linux_bind_ (int * prank, int * psize)
 
   if (fp == NULL)
     {
-      if (rank == 0) fprintf (stderr, "`%s' was not found\n", EC_LINUX_BIND);
+      // Willem Deconinck: Comment out as this pollutes logs
+      // fprintf (stderr, "`%s' was not found\n", EC_LINUX_BIND);
       goto end;
     }
 

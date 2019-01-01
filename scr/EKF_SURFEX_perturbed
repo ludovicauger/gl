@@ -123,8 +123,6 @@ sed -e "s/NIVAR=VV/NIVAR=$EKF_PERT/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
     -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-    -e "s/NNCV=NNCV/NNCV=$NNCV/" \
-    -e "s/NNCO=NNCO/NNCO=$NNCO/" \
     -e "s/=LAROME/=.FALSE./" \
     -e "s/=LECSST/=.FALSE./" \
     -e "s/=LAESNM/=.FALSE./" \

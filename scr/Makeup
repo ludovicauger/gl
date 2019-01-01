@@ -62,7 +62,7 @@ fi
 
 [[ -s $BINDIR ]] || mkdir -p $BINDIR
 $MAKE CMDROOT=$MAKEUP_BUILD_DIR/util/makeup ROOT=`pwd` LIBDISK=`pwd` bindir BINDIR=$BINDIR NPES=${NPROC-2}
-
+[ "$COMPCENTRE" == "METNO" ] && execstack -c $BINDIR/MASTERODB
 
 # Normal exit
 rm -f .makeup_not_complete

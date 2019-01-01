@@ -241,8 +241,6 @@ ENDIF
 
 CALL IGRIB_RELEASE (IGRIBH)
 
-IF (LLBUG_SH_DEC) CALL FIXBUG_SH_DEC 
-
 !
 ! Facteur d'echelle eventuel
 !

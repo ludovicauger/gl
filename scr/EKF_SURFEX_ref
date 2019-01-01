@@ -116,8 +116,6 @@ sed -e "s/IVAR=VV/IVAR=1/" \
     -e "s/LBEV=LBEV/LBEV=.FALSE./" \
     -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
     -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-    -e "s/NNCV=NNCV/NNCV=$NNCV/" \
-    -e "s/NNCO=NNCO/NNCO=$NNCO/" \
     -e "s/CVAR_M=CVAR_M/CVAR_M=$CVAR_M/" \
     -e "s/=LAROME/=.FALSE./" \
     -e "s/=LECSST/=.FALSE./" \

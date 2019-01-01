@@ -106,6 +106,7 @@ class variable():
                 except:
                     print("Field does not contain missing values")
                 if geo["gridType"].lower() == "lambert":
+                    #print geo
                     values = ec.codes_get_values(gid)
                     nx = geo["Nx"]
                     ny = geo["Ny"]
@@ -120,6 +121,7 @@ class variable():
 
                     proj4_string = "+proj=lcc +lat_0=" + str(latCenter) + " +lon_0=" + str(lonCenter) + " +lat_1=" + str(
                     latRef) + " +lat_2=" + str(latRef) + " +no_defs +units=m +R=6.371e+06"
+                    #print proj4_string
                     proj4 = Proj(proj4_string)
 
                     x0, y0 = proj4(lon0, lat0)
@@ -133,9 +135,9 @@ class variable():
                     ii = 0
                     for j in range(0, ny):
                         for i in range(0, nx):
-                            field[i, j] = values[ii]
-                            lons[i, j], lats[i, j] = proj4(X[i], Y[j], inverse=True)
-                            #print i,j,lons[i, j], lats[i, j],field[i,j]
+                            field[i][j] = values[ii]
+                            lons[i][j], lats[i][j] = proj4(X[i], Y[j], inverse=True)
+                            #print i,j,X[i],Y[j],lons[i][j],lats[i][j],field[i][j]
                             ii = ii + 1
 
                     if mv is not None:
@@ -270,6 +272,7 @@ parser.add_argument('input',type=str, help="Input grib file")
 parser.add_argument('-dtg', type=str, default="NA", help="DTG (YYYYMMDDHH)")
 parser.add_argument('--type', type=str, default="fg", help="Type of input data",choices=["fg","lsm","clim","sst"])
 parser.add_argument('--sdf', type=str, default=None, help="NetCDF offline file defining the sub-domain to interpolate to",nargs="?")
+parser.add_argument('--format', type=str, default="ascii", help="Output format",choices=["ascllv","ascii"])
 args = parser.parse_args(sys.argv[1:])
 
 
@@ -338,42 +341,64 @@ for var in vars:
         lons,lats,X,Y,dt,field=gribvar.read_field(subdomain,readTime)
         var_data[var]=field
 
-# Create file
-if args.type == "fg":
-    fname="FIRST_GUESS_"+dtg.strftime("%y%m%dH%H")+".DAT"
-elif args.type == "lsm":
-    fname = "LSM.DAT"
-elif args.type == "clim":
-    fname = "CLIMATE.DAT"
-elif args.type == "sst":
-    fname="SST_SIC.DAT"
-else:
-    print("File type "+args.type+" not defined")
-    exit(1)
-
-if os.path.exists(fname): os.remove(fname)
-fh=open(fname,"a")
-print fname
-
 # Find a defined var
 defvar=None
 for var in vars:
     if defvar == None and var in var_data:
         defvar=var
 
-print var_data[defvar]
-print var_data[defvar].shape
-for i in range(0,var_data[defvar].shape[0]):
-    for j in range(0,var_data[defvar].shape[1]):
-        vals=[]
-        for var in vars:
-            if var in var_data:
-                vals.append(var_data[var][i][j])
-            else:
-                vals.append(0.)
-        vals.append(lons[i][j])
-        vals.append(lats[i][j])
+# Create file
+if args.format == "ascii":
+    if args.type == "fg":
+        fname="FIRST_GUESS_"+dtg.strftime("%y%m%dH%H")+".DAT"
+    elif args.type == "lsm":
+        fname = "LSM.DAT"
+    elif args.type == "clim":
+        fname = "CLIMATE.DAT"
+    elif args.type == "sst":
+        fname="SST_SIC.DAT"
+    else:
+        print("File type "+args.type+" not defined")
+        exit(1)
 
-        #print str(vals)[1:-1]
-        fh.write(str(vals)[1:-1]+"\n")
-fh.close()
+    if os.path.exists(fname): os.remove(fname)
+    fh=open(fname,"a")
+    print fname
+
+    print var_data[defvar]
+    print var_data[defvar].shape
+    for j in range(0,var_data[defvar].shape[1]):
+        for i in range(0,var_data[defvar].shape[0]):
+            vals=[]
+            for var in vars:
+                if var in var_data:
+                    val=var_data[var][i][j]
+                    vals.append(val)
+                else:
+                    vals.append(0.)
+            vals.append(lons[i][j])
+            vals.append(lats[i][j])
+
+            #print str(vals)[1:-1]
+            fh.write(str(vals)[1:-1]+"\n")
+    fh.close()
+elif args.format == "ascllv":
+    for var in vars:
+        fname=str(var)+".LLV"
+        if os.path.exists(fname): os.remove(fname)
+        fh=open(fname,"a")
+        print fname
+        for i in range(0,var_data[defvar].shape[0]):
+            for j in range(0,var_data[defvar].shape[1]):
+                vals=[]
+                if var in var_data:
+                    val=var_data[var][i][j]
+                    #if args.type == "sst" and val == -9999: break
+                else:
+                    val=0.
+                vals.append(lats[i][j])
+                vals.append(lons[i][j])
+                vals.append(val)
+                fh.write(str(vals)[1:-1]+"\n")
+        fh.close()
+

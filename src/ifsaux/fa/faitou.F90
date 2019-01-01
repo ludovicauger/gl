@@ -135,7 +135,7 @@ ENDIF
 !
 !             Verrouillage global, si necessaire.
 !
-IF (FA%LFAMUL) CALL LFIVER_MT64                        &
+IF (FA%LFAMUL) CALL LFIVER_FORT                        &
 &                              (FA%LFI, FA%VRGLAS,'ON')
 LLVERG=FA%LFAMUL
 !
@@ -169,7 +169,7 @@ ENDIF
 !      articles constituant le cadre, la date et l'identificateur)
 !
 INBARP=KNBARP+7
-CALL LFIOUV_MT64                                            &
+CALL LFIOUV_FORT                                            &
 &               (FA%LFI, IREPOU,KNUMER,LDNOMM,CDNOMF,CDSTTU, &
 &             LDERFA,LDIMST,                                 &
 &             KNIMES,INBARP,KNBARI)
@@ -254,7 +254,7 @@ IF (LLNOUF) THEN
 !
     LLRLFI=.TRUE.
     ILDIMEN=IDIMEN
-    CALL LFIECR_MT64 (FA%LFI, IREP, KNUMER, FA%CPCADI, ILDIMEN, FA%JPCADI)
+    CALL LFIECR_FORT (FA%LFI, IREP, KNUMER, FA%CPCADI, ILDIMEN, FA%JPCADI)
     IDIMEN=ILDIMEN
     IF (IREP.NE.0) GOTO 1001
 !
@@ -265,7 +265,7 @@ IF (LLNOUF) THEN
 !
        ILONGA=INPAHE*2
        ILRDPOL=IRDPOL
-       CALL LFIECR_MT64 (FA%LFI, IREP, KNUMER, FA%CPCARP, ILRDPOL, ILONGA)
+       CALL LFIECR_FORT (FA%LFI, IREP, KNUMER, FA%CPCARP, ILRDPOL, ILONGA)
        IRDPOL=ILRDPOL
        IF (IREP.NE.0) GOTO 1001
 !
@@ -277,7 +277,7 @@ IF (LLNOUF) THEN
 !
        ILONGA=JNEXPL+INPIND
        ILRDPOL=IRDPOL
-       CALL LFIECR_MT64 (FA%LFI, IREP, KNUMER, FA%CPCARP, ILRDPOL, ILONGA)
+       CALL LFIECR_FORT (FA%LFI, IREP, KNUMER, FA%CPCARP, ILRDPOL, ILONGA)
        IRDPOL=ILRDPOL
        IF (IREP.NE.0) GOTO 1001
 !
@@ -292,7 +292,7 @@ IF (LLNOUF) THEN
     IF (IREP.NE.0) GOTO 1001
 !
     ILPNVER=FA%JPNVER
-    CALL LFIECR_MT64 (FA%LFI, IREP, KNUMER, CLNOMA(1:ILNOMC), ILPNVER, 1_JPLIKB)
+    CALL LFIECR_FORT (FA%LFI, IREP, KNUMER, CLNOMA(1:ILNOMC), ILPNVER, 1_JPLIKB)
     IF (IREP.NE.0) GOTO 1001
 !
     LLRLFI=.FALSE.
@@ -304,7 +304,7 @@ ENDIF
 !     2.1 - Fichier preexistant...lecture et controle du Cadre "Fichier"
 !-----------------------------------------------------------------------
 !
-CALL LFINFO_MT64                                             &
+CALL LFINFO_FORT                                             &
 &               (FA%LFI, IREP,KNUMER,FA%CPCADI,ILONGA,IPOSEX)
 !
 IF (IREP.NE.0) THEN
@@ -319,7 +319,7 @@ ELSEIF (ILONGA.NE.FA%JPCADI) THEN
 ENDIF
 !
 ILDIMEN=IDIMEN
-CALL LFILEC_MT64 (FA%LFI, IREP, KNUMER, FA%CPCADI, ILDIMEN, FA%JPCADI)
+CALL LFILEC_FORT (FA%LFI, IREP, KNUMER, FA%CPCADI, ILDIMEN, FA%JPCADI)
 IDIMEN=ILDIMEN
 !
 IF (IREP.NE.0) THEN
@@ -327,7 +327,7 @@ IF (IREP.NE.0) THEN
   GOTO 1001
 ENDIF
 !
-CALL LFINFO_MT64 (FA%LFI, IREP, KNUMER, FA%CPCAFS, ILONGA, IPOSEX)
+CALL LFINFO_FORT (FA%LFI, IREP, KNUMER, FA%CPCAFS, ILONGA, IPOSEX)
 !
 IF (IREP.NE.0) THEN
   LLRLFI=.TRUE.
@@ -367,7 +367,7 @@ CALL FACADI_MT64                                                    &
 &               LLMODC,LLREDF,IPHASE,IRANGC,ILNOMC,IGARDE)
 IF (IREP.NE.0) GOTO 1001
 !
-CALL LFINFO_MT64                                             &
+CALL LFINFO_FORT                                             &
 &               (FA%LFI, IREP,KNUMER,FA%CPCARP,ILONGA,IPOSEX)
 !
 IF (IREP.NE.0) THEN
@@ -384,7 +384,7 @@ ELSEIF (ILONGA.NE.INPAHE*2) THEN
 ENDIF
 !
 ILRDPOL=IRDPOL
-CALL LFILEC_MT64 (FA%LFI, IREP, KNUMER, FA%CPCARP, ILRDPOL, ILONGA)
+CALL LFILEC_FORT (FA%LFI, IREP, KNUMER, FA%CPCARP, ILRDPOL, ILONGA)
 IRDPOL=ILRDPOL
 !
 IF (IREP.NE.0) THEN
@@ -392,7 +392,7 @@ IF (IREP.NE.0) THEN
   GOTO 1001
 ENDIF
 !
-CALL LFINFO_MT64                                             &
+CALL LFINFO_FORT                                             &
 &               (FA%LFI, IREP,KNUMER,FA%CPCASL,ILONGA,IPOSEX)
 !
 IF (IREP.NE.0) THEN
@@ -415,7 +415,7 @@ IF (IREP.NE.0) THEN
   GOTO 1001
 ENDIF
 !
-CALL LFINFO_MT64                                             &
+CALL LFINFO_FORT                                             &
 &               (FA%LFI, IREP,KNUMER,FA%CPCACH,ILONGA,IPOSEX)
 !
 IF (IREP.NE.0) THEN
@@ -453,7 +453,7 @@ IF (IREP.NE.0) GOTO 1001
 !           premier article suivant les articles du cadre.
 !-----------------------------------------------------------------------
 !
-CALL LFICAS_MT64                                   &
+CALL LFICAS_FORT                                   &
 &               (FA%LFI, IREP,KNUMER,CLNOMA,ILONGA, &
 &                IPOSEX,.FALSE.)
 !
@@ -469,7 +469,7 @@ ENDIF
 !     2.3 - Fichier preexistant...lecture et controle de l'article DATE.
 !-----------------------------------------------------------------------
 !
-CALL LFINFO_MT64                                             &
+CALL LFINFO_FORT                                             &
 &               (FA%LFI, IREP,KNUMER,FA%CPDATE,ILONGA,IPOSEX)
 !
 IF (IREP.NE.0) THEN
@@ -483,7 +483,7 @@ ELSEIF (ILONGA.NE.FA%JPLDAT) THEN
   GOTO 1001
 ENDIF
 !
-CALL LFILEC_MT64 (FA%LFI, IREP, KNUMER, FA%CPDATE, IDATEF, FA%JPLDAT)
+CALL LFILEC_FORT (FA%LFI, IREP, KNUMER, FA%CPDATE, IDATEF, FA%JPLDAT)
 !
 IF (IREP.NE.0) THEN
   LLRLFI=.TRUE.
@@ -495,7 +495,7 @@ ENDIF
 !           Fichier preexistant...lecture et controle de l'article DATX.
 !-----------------------------------------------------------------------
 !
-CALL LFINFO_MT64                                             &
+CALL LFINFO_FORT                                             &
 &               (FA%LFI, IREP,KNUMER,FA%CPDATX,ILONGA,IPOSEX)
 !
 IF (IREP.NE.0) THEN
@@ -509,7 +509,7 @@ ELSEIF (ILONGA.NE.FA%JPLDAT) THEN
   GOTO 1001
 ENDIF
 !
-CALL LFILEC_MT64 (FA%LFI, IREP, KNUMER, FA%CPDATX, IDATXF, FA%JPLDAT)
+CALL LFILEC_FORT (FA%LFI, IREP, KNUMER, FA%CPDATX, IDATXF, FA%JPLDAT)
 !
 IF (IREP.NE.0) THEN
   LLRLFI=.TRUE.
@@ -599,7 +599,7 @@ FA%FICHIER(IRANG)%NRASVE = 0
 FA%FICHIER(IRANG)%LIFLAP=.TRUE.
 !
 !
-IF (FA%LFAMUL) CALL LFIVER_MT64                                 &
+IF (FA%LFAMUL) CALL LFIVER_FORT                                 &
 &                              (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'ASGN')
 !
 !        On incremente le nombre de fichiers attaches au cadre specifie.
@@ -633,7 +633,7 @@ ENDIF
 !
 !           Deverrouillage global eventuel.
 !
-IF (LLVERG) CALL LFIVER_MT64                         &
+IF (LLVERG) CALL LFIVER_FORT                         &
 &                           (FA%LFI, FA%VRGLAS,'OFF')
 !
 IF (.NOT.LLFATA.AND.INIMES.EQ.0)  THEN 
@@ -681,7 +681,7 @@ INTEGER (KIND=JPLIKB) :: KLONGA
 REAL (KIND=JPDBLR)    :: PDONNE (KLONGA)
 REAL (KIND=JPDBLD)    :: ZDONNE (KLONGA)
 
-CALL LFILEC_MT64 (FA%LFI, IREP, KNUMER, CDNOMA, ZDONNE, KLONGA)
+CALL LFILEC_FORT (FA%LFI, IREP, KNUMER, CDNOMA, ZDONNE, KLONGA)
 
 PDONNE = REAL (ZDONNE, JPDBLR)
 
@@ -696,7 +696,7 @@ REAL (KIND=JPDBLD)    :: ZDONNE (KLONGA)
 
 ZDONNE = REAL (PDONNE, JPDBLD)
 
-CALL LFIECR_MT64 (FA%LFI, IREP, KNUMER, CDNOMA, ZDONNE, KLONGA)
+CALL LFIECR_FORT (FA%LFI, IREP, KNUMER, CDNOMA, ZDONNE, KLONGA)
 
 END SUBROUTINE LFIECR_RD
 

@@ -70,9 +70,12 @@ else
     echo " create_forcing is not found "
     echo " make sure to load module in Env_system "
     exit 1
-  fi 
+  fi
+
+  NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
+  cat $HM_LIB/nam/config_forcing.cfg | sed -e "s/@ML@/$NLEV/g" > config_forcing.cfg 
   config=""
-  config="-c $HM_LIB/nam/config_forcing.cfg"
+  config="-c config_forcing.cfg"
   converters=" --zsoro_converter phi2m --sca_sw constant --uval constant --wind_converter windspeed --wind_dir_converter winddir"
   opts=" --zval constant --uval constant --zref ml --sca_sw constant --uval constant --uref ml --co2 constant"
   if [ "$area" == "GRIBFILE" ]; then
