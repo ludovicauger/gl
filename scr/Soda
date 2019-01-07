@@ -63,7 +63,7 @@ ln -s $CLIMDIR/PGD.$fmt .
 # Find file formats
 [ "$CFILE_FORMAT_FG"   == "" ] && export CFILE_FORMAT_FG=FA
 [ "$CFILE_FORMAT_LSM"  == "" ] && export CFILE_FORMAT_LSM=FA
-[ "$CFILE_FORMAT_OBS"  == "" ] && export CFILE_FORMAT_OBS=FA
+[ "$CFILE_FORMAT_OBS"  == "" ] && export CFILE_FORMAT_OBS=ASCII
 [ "$CFILE_FORMAT_CLIM" == "" ] && export CFILE_FORMAT_CLIM=FA
 [ "$CFILE_FORMAT_SST"  == "" ] && export CFILE_FORMAT_SST=FA
 
