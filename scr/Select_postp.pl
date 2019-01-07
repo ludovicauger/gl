@@ -171,7 +171,9 @@ if ( $ENV{ENSMBR} < 0 or $ENV{ENSMBR} == $ENV{ENSCTL} ) {
     'LIQUID_WATER'   => [$nrfp3s[-1]],
     'SOLID_WATER'    => [$nrfp3s[-1]],
     'TEMPERATURE'    => [$nrfp3s[-1]],
-
+    'HUMI.SPECIFI'   => [$nrfp3s[-1]],
+    'WIND.U.PHYS'    => [$nrfp3s[-1]],
+    'WIND.V.PHYS'    => [$nrfp3s[-1]],
 );
 
 if  ( $ENV{PHYSICS} eq 'arome' ) {
@@ -375,6 +377,7 @@ for $files ("select_p2") {
   %namfpdys = (
 
     TEMPERATURE   => [$nrfp3s[-1]],
+    'HUMI.SPECIFI'=> [$nrfp3s[-1]],
     RAIN          => [$nrfp3s[-1]],
     SNOW          => [$nrfp3s[-1]],
     GRAUPEL       => [$nrfp3s[-1]],
