@@ -96,77 +96,74 @@ DO JP=1,IO%NPATCH
   PK  => NP%AL(JP)
   PEK => NPE%AL(JP)
 
-  IF ( PK%NSIZE_P > 0 ) THEN
-    ALLOCATE(ZSWE(PK%NSIZE_P))
-    ALLOCATE(ZSWE_ORIG(PK%NSIZE_P))
-    ALLOCATE(ZSWEINC(PK%NSIZE_P))
-    ALLOCATE(ZSWE_IN(PK%NSIZE_P))
-    ALLOCATE(ZSWEGP_P(PK%NSIZE_P))
-    ALLOCATE(ZSNA(PK%NSIZE_P))
-    ALLOCATE(ZSNR(PK%NSIZE_P))
+  ALLOCATE(ZSWE(PK%NSIZE_P))
+  ALLOCATE(ZSWE_ORIG(PK%NSIZE_P))
+  ALLOCATE(ZSWEINC(PK%NSIZE_P))
+  ALLOCATE(ZSWE_IN(PK%NSIZE_P))
+  ALLOCATE(ZSWEGP_P(PK%NSIZE_P))
+  ALLOCATE(ZSNA(PK%NSIZE_P))
+  ALLOCATE(ZSNR(PK%NSIZE_P))
 
 
-    ZSWE=0
-    ! Pack ISBA fields to this patch
-    CALL PACK_SAME_RANK(PK%NR_P,ZSWEGP,ZSWEGP_P)
-    CALL PACK_SAME_RANK(PK%NR_P,PSWE,ZSWE_IN)
-    IF ( .NOT. LSWE ) THEN
-     ! Convert PSWE from meter to SWE
-      WHERE( PEK%TSNOW%RHO(:,JL) /= XUNDEF )
-        ZSWE_IN(:)=ZSWE_IN(:)*PEK%TSNOW%RHO(:,JL)
-      ELSEWHERE
-        ZSWE_IN(:)=ZSWE_IN(:) * ( 0.5 * ( XRHOSMIN + XRHOSMAX ))
-      ENDWHERE
-    ENDIF
-
-    ! Only modified snow on patch if it is defined
-    WHERE ( PEK%TSNOW%WSNOW(:,JL) /= XUNDEF )
-      ZSWE_ORIG(:)=PEK%TSNOW%WSNOW(:,JL)
-
-      ! Analysed values weighted to keep the ratio of snow at different patches
-      ! constant
-      WHERE ( ZSWEGP_P(:) > 1.0E-10)
-         ZSWE(:) = ZSWE_IN(:)*ZSWE_ORIG(:)/ZSWEGP_P(:)
-      ELSE WHERE
-         ZSWE(:) = ZSWE_IN(:)     ! If snow analysis gives initial snow, 
-                                 ! then same amount on all patches
-      END WHERE
-      ! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
-      WHERE ( ZSWE_ORIG(:)<1.0E-10 .AND. PEK%XTG(:,1) >XTT )
-         ZSWE(:)   = 0.0
-      END WHERE
-
-      ! Snow albedo and density are given initial values in points  
-      ! which get initial snow in the snow analysis 
-      ZSNA(:)=PEK%TSNOW%ALB(:)
-      ZSNR(:)=PEK%TSNOW%RHO(:,JL)
-      WHERE ( ZSWE_ORIG(:) < 1.0E-10 .AND. ZSWE(:)>= 1.0E-10 )
-        ZSNA(:)    = 0.5 * ( XANSMIN + XANSMAX )
-        ZSNR(:)    = 0.5 * ( XRHOSMIN + XRHOSMAX )
-      END WHERE
-    END WHERE
-
-    WRITE(CP,'(I2)') JP
-    CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"WSNOW_VEG"//CP,PEK%TSNOW%WSNOW(:,JL),ZSWE,XUNDEF,LSTAT=.TRUE.)
-    CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"ASNOW_VEG"//CP,PEK%TSNOW%ALB(:),ZSNA,XUNDEF,LSTAT=.TRUE.)
-    CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"RSNOW_VEG"//CP,PEK%TSNOW%RHO(:,JL),ZSNR,XUNDEF,LSTAT=.TRUE.)
-
-    ! Update snow/albedo/density
-    WHERE ( PEK%TSNOW%WSNOW(:,JL) /= XUNDEF )
-      PEK%TSNOW%ALB(:)=ZSNA(:)
-      PEK%TSNOW%RHO(:,JL)=ZSNR(:)
-      PEK%TSNOW%WSNOW(:,JL)=ZSWE(:)
-    END WHERE
-
-
-    DEALLOCATE(ZSWE)
-    DEALLOCATE(ZSWE_ORIG)
-    DEALLOCATE(ZSWEINC)
-    DEALLOCATE(ZSWE_IN)
-    DEALLOCATE(ZSWEGP_P)
-    DEALLOCATE(ZSNA)
-    DEALLOCATE(ZSNR)
+  ZSWE=0
+  ! Pack ISBA fields to this patch
+  CALL PACK_SAME_RANK(PK%NR_P,ZSWEGP,ZSWEGP_P)
+  CALL PACK_SAME_RANK(PK%NR_P,PSWE,ZSWE_IN)
+  IF ( .NOT. LSWE ) THEN
+    ! Convert PSWE from meter to SWE
+    WHERE( PEK%TSNOW%RHO(:,JL) /= XUNDEF )
+      ZSWE_IN(:)=ZSWE_IN(:)*PEK%TSNOW%RHO(:,JL)
+    ELSEWHERE
+      ZSWE_IN(:)=ZSWE_IN(:) * ( 0.5 * ( XRHOSMIN + XRHOSMAX ))
+    ENDWHERE
   ENDIF
+
+  ! Only modified snow on patch if it is defined
+  WHERE ( PEK%TSNOW%WSNOW(:,JL) /= XUNDEF )
+    ZSWE_ORIG(:)=PEK%TSNOW%WSNOW(:,JL)
+
+    ! Analysed values weighted to keep the ratio of snow at different patches
+    ! constant
+    WHERE ( ZSWEGP_P(:) > 1.0E-10)
+       ZSWE(:) = ZSWE_IN(:)*ZSWE_ORIG(:)/ZSWEGP_P(:)
+    ELSE WHERE
+       ZSWE(:) = ZSWE_IN(:)     ! If snow analysis gives initial snow, 
+                                ! then same amount on all patches
+    END WHERE
+    ! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
+    WHERE ( ZSWE_ORIG(:)<1.0E-10 .AND. PEK%XTG(:,1) >XTT )
+       ZSWE(:)   = 0.0
+    END WHERE
+
+    ! Snow albedo and density are given initial values in points  
+    ! which get initial snow in the snow analysis 
+    ZSNA(:)=PEK%TSNOW%ALB(:)
+    ZSNR(:)=PEK%TSNOW%RHO(:,JL)
+    WHERE ( ZSWE_ORIG(:) < 1.0E-10 .AND. ZSWE(:)>= 1.0E-10 )
+      ZSNA(:)    = 0.5 * ( XANSMIN + XANSMAX )
+      ZSNR(:)    = 0.5 * ( XRHOSMIN + XRHOSMAX )
+    END WHERE
+  END WHERE
+
+  WRITE(CP,'(I2)') JP
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"WSNOW_VEG"//CP,PEK%TSNOW%WSNOW(:,JL),ZSWE,XUNDEF,LSTAT=.TRUE.)
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"ASNOW_VEG"//CP,PEK%TSNOW%ALB(:),ZSNA,XUNDEF,LSTAT=.TRUE.)
+  CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"RSNOW_VEG"//CP,PEK%TSNOW%RHO(:,JL),ZSNR,XUNDEF,LSTAT=.TRUE.)
+
+  ! Update snow/albedo/density
+  WHERE ( PEK%TSNOW%WSNOW(:,JL) /= XUNDEF )
+    PEK%TSNOW%ALB(:)=ZSNA(:)
+    PEK%TSNOW%RHO(:,JL)=ZSNR(:)
+    PEK%TSNOW%WSNOW(:,JL)=ZSWE(:)
+  END WHERE
+
+  DEALLOCATE(ZSWE)
+  DEALLOCATE(ZSWE_ORIG)
+  DEALLOCATE(ZSWEINC)
+  DEALLOCATE(ZSWE_IN)
+  DEALLOCATE(ZSWEGP_P)
+  DEALLOCATE(ZSNA)
+  DEALLOCATE(ZSNR)
 ENDDO
 
 !
