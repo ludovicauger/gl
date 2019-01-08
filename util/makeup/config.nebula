@@ -102,6 +102,7 @@ endif
 # Lower optimisation to avoid compiler crash
 mode_read_surf_lfi.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 write_surfx1_aro.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
+nmcstat.o: FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 ##rrtm_rtrn1a_140gp.o:  FCFLAGS := $(subst -O3,-O0 -check bounds,$(FCFLAGS))
 rrtm_rtrn1a_140gp.o:  FCFLAGS := $(subst -O3,-O0,$(FCFLAGS))
 #mode_snow3l.o:  FCFLAGS := $(subst -O3, -O0,$(FCFLAGS))

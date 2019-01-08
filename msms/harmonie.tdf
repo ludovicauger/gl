@@ -803,9 +803,6 @@ endif
                task obsmon_sync_stat
                  trigger ( obsmon_link_stat == complete )
         endif
-      else
-               task obsmon_stat
-                  defstatus complete
       endif
       if ( ( &Env('OBSMONITOR','@EEE@') =~ /obtime/ ) or ( &Env('OBSMONITOR','@EEE@') =~ /plotlog/ ) ) 
                family obsmon_plot

@@ -42,9 +42,11 @@ LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/software/sse/manual/GDAL/2.3.2/nsc1-intel-20
 module load eccodes/2.8.2-nsc1-intel-2018a-eb
 module load met-modules
 module load ecflow/4.11.1
-##module load R/3.1.2-i1501-nomkl
-##module load titan/0.1
-##module load gridpp/0.3.0
+module load ODB-API/0.18.1
+module load R/3.5.1-nsc1-gcc-2018a
+module load titan/0.1
+module load gridpp/0.3.1
+module load offline-surfex-forcing/0.1.1
 
 # Makeup settings
 export MAKEUP=${MAKEUP-yes}

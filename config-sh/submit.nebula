@@ -76,6 +76,7 @@ $nproc = $nprocx * $nprocy ;
 $maxtasks=32 ;
 $ntasks=32 ;
 
+$nproc_fc=$nproc;
 if ( $ENV{IO_SERVER} eq 'yes' ) {
   if ( $is_production ) {
     $nproc_io=$tpn_fc*int($nproc/$tpn_fc + 1) - $nproc;   #fill last node
@@ -86,6 +87,7 @@ if ( $ENV{IO_SERVER} eq 'yes' ) {
     $nproc_io=4;
     $nproc_io=0 if ($job eq 'Dfi');
   }
+  $nproc_fc=$nproc_fc+$nproc_io;
 } else {
   $nproc_io=0;
 }
@@ -179,8 +181,8 @@ $par_job{'ZMPI1'}           = 'export I_MPI_HYDRA_PMI_CONNECT=alltoall';
 $par_job{'ZMEM1'}           = 'export MALLOC_MMAP_MAX_=0';
 $par_job{'ZMEM2'}           = 'export MALLOC_TRIM_THRESHOLD_=-1';
 ##$par_job{'ZMKL1'}           = 'export MKL_CBWR=COMPATIBLE';
-$par_job{'ZMKL1'}           = 'export MKL_ENABLE_INSTRUCTIONS=AVX2';
-$par_job{'ZMKL2'}           = 'export MKL_NUM_THREADS=1';
+#TODO $par_job{'ZMKL1'}           = 'export MKL_ENABLE_INSTRUCTIONS=AVX2';
+#TODO $par_job{'ZMKL2'}           = 'export MKL_NUM_THREADS=1';
 $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_NUM_NODES, ' .
   'tasks_per_node:$SLURM_NTASKS_PER_NODE, tasks_per_core:$SLURM_NTASKS_PER_CORE, nodelist:$SLURM_NODELIST"';
 
@@ -193,11 +195,11 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 
 @backg_list = ('FirstGuess','Listen','Prepare_cycle','Boundary_strategy','ExtractBD',
 	      'Fetch_assim_data','Archive_odb','Archive_mars','CollectLogs','Tar_vfld',
-	      'Field_monitor','SaniDisk','LogProgress','Wrapup') ;
+	      'Field_monitor','SaniDisk','LogProgress','Wrapup','Create_exp','Testbed_comp') ;
 
 # Scalar jobs
 @scalar_list = ('default','Build_rootpack','Listen4Postpp',
-	        'Climate','Prepare_pgd_fa','Prepare_pgd_lfi','Addsurf',
+	        'Climate','Prepare_pgd_fa','Prepare_pgd_lfi','Addsurf','EKF_SURFEX_ref',
 	        'OI_main','gl_bd','LBCn_all','Makeup_configure','Fldextr_all','PertAna','Pertdia');
 
 # Parallell jobs
@@ -215,10 +217,20 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 #
 # Make task specific changes
 #
+for my $task ( 'EKF_SURFEX_ref' ) {
+  $nprocRef="1";
+  $job_list{$task}{'NODES'}     = $submit_type.'  -N '.$nnode_fc;
+  $job_list{$task}{'NTPC'}     = $submit_type.' --ntasks-per-core=1';
+  $job_list{$task}{'TASKS_PER_NODE'} = $submit_type.' --ntasks-per-node='.$nprocRef;
+  $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS=1';
+  $job_list{$task}{'ZMPPGL'}   = 'export MPPGL="mpprun -np '.$nprocRef.'"';
+  $job_list{$task}{'ZMPPEXEC'}   = 'export MPPEXEC="mpprun -np '.$nprocRef.'"';
+}
+
 for my $task ( 'Forecast', 'Dfi' ) {
   $job_list{$task}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
   $job_list{$task}{'NODES'}     = $submit_type.'  -N '.$nnode_fc;
-  $job_list{$task}{'TASKS_PER_NODE'} = $submit_type.' --ntasks-per-node=4';
+  $job_list{$task}{'TASKS_PER_NODE'} = $submit_type.' --ntasks-per-node='.$nproc_fc;
   $job_list{$task}{'ZOMP_NUM_THREADS'} = 'export OMP_NUM_THREADS='.$ompth_fc;
   $job_list{$task}{'ZDR_HOOK_IGNORE_SIGNALS'} = 'export DR_HOOK_IGNORE_SIGNALS=8' ;
   if ($ompth_fc > 1) {
@@ -278,7 +290,7 @@ $job_list{'Listen2file'}{'ZMPPEXEC'}          = 'export MPPEXEC="mpprun -np 1"';
 $job_list{'Listen2file'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=4';
 $job_list{'Listen2file'}{'NTPC'}              = $submit_type.' --ntasks-per-core=2';
 $job_list{'Listen2file'}{'NODETYPE'}          = $submit_type.' -C fat';
-
+$job_list{'Listen2file'}{'ZNPROC_IO'}         = 'export NPROC_IO='.$nproc_io;
 
 # Set NPOOLS correctly
 $job_list{'FirstGuess'}{'ZNPOOLS'}         = 'export NPOOLS='.$npools ;

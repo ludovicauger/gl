@@ -21,7 +21,7 @@ if [ "$DTG" -eq $DTGEND ]; then
 
 F4=`perl -e "printf('%4.4i', '$FCINT')"`
 F=$( find $ARCHIVE_ROOT -name "ICMSH${CNMEXP}+*" | head -1 )
-$BINDIR/domain_prop_grib_api -f -4JB $F | grep -E -v 'E(LAT|LON)C|HALF|NSMAX|NFLEV|Open' | tail -15 > prop.dat
+$BINDIR/domain_prop_grib_api -f -4JB $F > prop.dat
 
 # Fetch the input files from the archive
 Access_lpfs -from "$HM_EXP/femars/*" .
@@ -54,7 +54,19 @@ cat > fort.4 << EOF
   NCASES=${N},
   LELAM=.TRUE.,
 EOF
-cat prop.dat >> fort.4
+grep 'NDLON='  prop.dat >> fort.4
+grep 'NDGL='   prop.dat >> fort.4
+grep 'NDLUX='  prop.dat >> fort.4
+grep 'NDGUX='  prop.dat >> fort.4
+grep 'ELON1='  prop.dat >> fort.4
+grep 'ELAT1='  prop.dat >> fort.4
+grep 'ELON2='  prop.dat >> fort.4
+grep 'ELAT2='  prop.dat >> fort.4
+grep 'ELON0='  prop.dat >> fort.4
+grep 'ELAT0='  prop.dat >> fort.4
+grep 'EDELX='  prop.dat >> fort.4
+grep 'EDELY='  prop.dat >> fort.4
+grep 'NMSMAX=' prop.dat >> fort.4
 echo "/" >> fort.4
 
 $MPPEXEC $BINDIR/FESTAT || exit

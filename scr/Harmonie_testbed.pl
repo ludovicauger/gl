@@ -130,6 +130,10 @@ my %host_defs = (
    'JBDIR'      => '/disk1/HM_const/testbed_data/38h1/jbdata',
    'TASK_LIMIT' => '2',
   },
+  'nebula.nsc.liu.se' => {
+    'BDDIR' => '/home/harmonie/testbed_data/testbedInputCY43/$BDLIB/$DOMAIN/',
+    'OBDIR' => '/home/harmonie/testbed_data/testbedInputCY43/observations/$DOMAIN/',
+  },
  );
 
 unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
