@@ -12,7 +12,7 @@ SAVE
 
 !*    Contains variables to control activation of instantaneous fluxes.
 
-INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240  ! maximum number of timesteps where XFU can be activated
+INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=250  ! maximum number of timesteps where XFU can be activated
 INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=201 ! maximum number of XFU fields
 
 TYPE :: TXFU
