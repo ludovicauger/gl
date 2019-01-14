@@ -27,26 +27,35 @@ RUNHAR=${RUNHAR:-"$HM_DATA/runhar"}
 
 # Load modules needed
 . /software/sse/init/nsc_lmod_init.sh
-module -q purge
-if [ "${BUILD-no}" = yes ]; then
-  module load buildenv-intel/2018a-eb
-  module load netCDF/4.4.1.1-HDF5-1.8.19-nsc1-intel-2018a-eb
-  module load HDF5/1.8.19-nsc1-intel-2018a-eb
+
+# Special case for TITAN (R use gcc)
+if [ "$TASK" == "TITAN" ]; then
+  module -q purge
+  module load Python/2.7.14-nsc1-intel-2018a-eb 
+  module load eccodes/2.8.2-nsc1-intel-2018a-eb
+  module load met-modules
+  module load R/3.5.1-nsc1-gcc-2018a
+  module load titan/0.1
+  module load offline-surfex-forcing/0.1.1
+else
+  module -q purge
+  if [ "${BUILD-no}" = yes ]; then
+    module load buildenv-intel/2018a-eb
+    module load netCDF/4.4.1.1-HDF5-1.8.19-nsc1-intel-2018a-eb
+    module load HDF5/1.8.19-nsc1-intel-2018a-eb
+  fi
+
+  module load Python/2.7.14-nsc1-intel-2018a-eb
+  module load GDAL/2.3.2-Python-2.7.14-nsc1-intel-2018a-eb
+  LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/software/sse/manual/GDAL/2.3.2/nsc1-intel-2018a-eb/lib/
+  ##module load tar/1.29-nsc
+  module load eccodes/2.8.2-nsc1-intel-2018a-eb
+  module load met-modules
+  module load ecflow/4.11.1
+  module load ODB-API/0.18.1
+  module load gridpp/0.3.1
+  module load offline-surfex-forcing/0.1.1
 fi
-
-
-module load Python/2.7.14-nsc1-intel-2018a-eb
-module load GDAL/2.3.2-Python-2.7.14-nsc1-intel-2018a-eb
-LD_LIBRARY_PATH=${LD_LIBRARY_PATH}:/software/sse/manual/GDAL/2.3.2/nsc1-intel-2018a-eb/lib/
-##module load tar/1.29-nsc
-module load eccodes/2.8.2-nsc1-intel-2018a-eb
-module load met-modules
-module load ecflow/4.11.1
-module load ODB-API/0.18.1
-module load R/3.5.1-nsc1-gcc-2018a
-module load titan/0.1
-module load gridpp/0.3.1
-module load offline-surfex-forcing/0.1.1
 
 # Makeup settings
 export MAKEUP=${MAKEUP-yes}

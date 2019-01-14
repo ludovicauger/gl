@@ -195,7 +195,7 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 
 @backg_list = ('FirstGuess','Listen','Prepare_cycle','Boundary_strategy','ExtractBD',
 	      'Fetch_assim_data','Archive_odb','Archive_mars','CollectLogs','Tar_vfld',
-	      'Field_monitor','SaniDisk','LogProgress','Wrapup','Create_exp','Testbed_comp') ;
+	      'Field_monitor','SaniDisk','LogProgress','Wrapup','Create_exp','Testbed_comp','Follow_exp') ;
 
 # Scalar jobs
 @scalar_list = ('default','Build_rootpack','Listen4Postpp',
@@ -289,7 +289,6 @@ $job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=8';
 $job_list{'Listen2file'}{'ZMPPEXEC'}          = 'export MPPEXEC="mpprun -np 1"';
 $job_list{'Listen2file'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=4';
 $job_list{'Listen2file'}{'NTPC'}              = $submit_type.' --ntasks-per-core=2';
-$job_list{'Listen2file'}{'NODETYPE'}          = $submit_type.' -C fat';
 $job_list{'Listen2file'}{'ZNPROC_IO'}         = 'export NPROC_IO='.$nproc_io;
 
 # Set NPOOLS correctly
