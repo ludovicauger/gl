@@ -1,0 +1,25 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+ # Extract the forecast length to process
+ LBCN=%LBCN%
+ MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+ MLL=$(( $LBCN + $MLL * $BDINT ))
+ N=`perl -e "printf('%%3.3i', '$MLL')"`
+ 
+ # Get boundary
+
+ BDLLMAX=$(( ((( $LL - 1 ) / $BDINT) +1 ) * $BDINT ))
+ if [ $MLL -le $BDLLMAX ] ; then
+   ExtractForcingInput $MLL $WRK/bdstrategy || exit
+ fi
+
+%include <end.h>
+
+%comment
+$Id$
+%end

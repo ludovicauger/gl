@@ -20,7 +20,7 @@ Workdir $WDIR
 trap "My_trap_handler; Trapbody $WDIR" 0
 
 sdf=
-[ "$#" -eq "2" ] && sdf="--sdf $2"
+[ "$SUBDOMAIN" != "" ] && sdf="--sdf $SUBDOMAIN"
 
 # Link Ecoclimap cover files
 ln -sf $CLIMDIR/*.bin .
@@ -110,7 +110,7 @@ fi
 if [ "$CFILE_FORMAT_SST"  == "ASCII" ]; then
   if [ ! -f $ARCHIVE/SST_SIC.DAT ]; then
     SST_FILE=$ARCHIVE/ECMWF_SST_SIC.grib
-    grib2soda.py $SST_FILE --type sst $sdf || exit 1
+    grib2soda.py $SST_FILE --type sst $sdf --format ascii || exit 1
     mv SST_SIC.DAT $ARCHIVE/SST_SIC.DAT
   fi
   ln -s $ARCHIVE/SST_SIC.DAT SST_SIC.DAT
@@ -131,7 +131,7 @@ if [ "$ANASURF" == "OI" ]; then
     # Atmospheric first Guess information
     if [ "$CFILE_FORMAT_FG" == "ASCII" ]; then
       if [ ! -f $WRK/FIRST_GUESS_$yy$mm${dd}H${hh}.DAT ]; then
-        grib2soda.py $WRK/first_guess_grib --type fg -dtg $DTG || exit 1
+        grib2soda.py $WRK/first_guess_grib --type fg -dtg $DTG --format ascii || exit 1
         mv FIRST_GUESS_$yy$mm${dd}H${hh}.DAT $WRK/.
       fi
       ln -sf $WRK/FIRST_GUESS_$yy$mm${dd}H${hh}.DAT .
@@ -170,13 +170,17 @@ if [ "$ANASURF" == "OI" ]; then
 
 elif [ "$ANASURF" == "EKF" ]; then
 
-  cp $ARCHIVE/PREP_EKF_PERT?.$fmt .
-  for f in `ls -1 PREP_EKF_PERT*`; do
-    ln -s $f ${f/"PREP_EKF"/"PREP_${yy}${mm}${dd}H${hh}_EKF"}
+  # Fetch first_guess needed for LSM for extrapolations
+  ln -sf $WRK/first_guess  FG_OI_MAIN
+
+  set -x
+  cp $ARCHIVE/PREP_PERT?.$fmt .
+  for f in `ls -1 PREP_PERT?.$fmt`; do
+    ln -s $f ${f/"PREP_PERT"/"PREP_${yy}${mm}${dd}H${hh}_EKF_PERT"}
   done
 
-  ln -s PREP_EKF_PERT0.$fmt PREP_INIT.$fmt
-  ln -s PREP_INIT.$fmt PREP.$fmt
+  ln -s PREP_PERT0.$fmt PREP_INIT.$fmt
+  ln -s $WRK/first_guess_sfx PREP.$fmt
 
   lpertsurf=.FALSE.
   # Find the number of control variables
@@ -241,7 +245,7 @@ nprof=$( ls -1 drhook.prof.* 2>/dev/null | wc -l )
 # Archive result and redirect first guess
 
 mv SURFOUT.$fmt $ARCHIVE/ICMSHANAL+0000.sfx
-ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
+ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/analysis_sfx
 ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
 ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.$fmt
 

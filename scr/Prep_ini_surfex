@@ -245,9 +245,6 @@ fi
 mv SURFXINI.$fmt  $ARCHIVE/SURFXINI.$fmt
 ln -sf $ARCHIVE/SURFXINI.$fmt $OUTFILE
 
-# Set the initial file for EKF to the initial SURFEX file
-ln -sf $ARCHIVE/ICMSHHARM+0000.sfx $ARCHIVE/PREP_init.$fmt
-
 #
 # normal exit
 #

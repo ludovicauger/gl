@@ -238,7 +238,10 @@ if [ "$HM_EXP" ] ; then
  Access_lpfs -to ${CPGDFILE}.$fmt $CLARCH/${CPGDFILE}.$fmt || exit
 fi
 
-mv ${CPGDFILE}.$fmt ${LCLIMDIR}/. 
+mv ${CPGDFILE}.$fmt ${LCLIMDIR}/.
+if [ "$PLAYFILE" == "offline" ]; then
+  ln -sf ${LCLIMDIR}/${CPGDFILE}.$fmt ${LCLIMDIR}/PGD.$fmt
+fi 
 
 # Normal exit
 

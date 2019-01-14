@@ -94,8 +94,6 @@ else
     input_format=grib
     [ "$FORCING_INPUT_FORMAT" != "" ] && input_format=$FORCING_INPUT_FORMAT
     set -x
-    # TODO
-    FORCING_INPUT_FORMAT=netcdf
     create_forcing $FORCING_DTG $END_FORECAST $area_def -p $forcing_pattern -i $input_format $config $converters $opts -o $forcing_format || exit 1
     set +x
 
