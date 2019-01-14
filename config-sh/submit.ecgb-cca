@@ -324,6 +324,9 @@ if ( $ompthr_fc > 1 ){
  $job_list{'Forecast'}{'ZZTHRSAF'}         = 'export MPICH_MAX_THREAD_SAFETY=multiple';
  $bind='-cc cpu -ss';
 }
+if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
+ $job_list{'Forecast'}{'ENV'}              = $submit_type.'-v PATIENCE=86400' ;
+}
 $job_list{'Forecast'}{'ZMPPEXEC'}      = 'export MPPEXEC=\'eval yt() { aprun -n 1 -N 1 $bind "$@" : -n '.($nproc_fc - 1).' $bind "$@"; }; yt\'' ;
 $job_list{'Forecast'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_fc;
 $job_list{'Forecast'}{'ZNPROC_IO'}     = 'export NPROC_IO='.$nproc_io;
@@ -403,6 +406,9 @@ for $task ('Listen2file','gl_bd','Fldextr') {
   $job_list{$task}{'THREADS_PER_TASK'} = $submit_type.'-l EC_threads_per_task='.$ompthr_gl;
   $job_list{$task}{'ZZOMP'}            = 'export OMP_NUM_THREADS='.$ompthr_gl;
   $job_list{$task}{'ZOMP_STACKSIZE'}   = 'export OMP_STACKSIZE=128m';
+}
+if ( $ENV{SIMULATION_TYPE} eq 'climate' ) {
+ $job_list{'Listen2file'}{'ENV'}        = $submit_type.'-v PATIENCE=86400' ;
 }
 $job_list{'Listen2file'}{'ZLISTENER_MAXPIDS'}   = 'export LISTENER_MAXPIDS=2';
 

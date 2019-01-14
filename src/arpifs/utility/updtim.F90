@@ -877,7 +877,7 @@ ENDIF
 
 ! Update every time new LBC exits and from start
 IF (LMCC01_MSE) THEN
-  IF( MOD( RSTATI-ITIME/2,YRELBC0B%TEFRCL) == 0 )THEN
+  IF( MOD( ITIME*KSTEP,NINT(YRELBC0B%TEFRCL)) == 0 )THEN
 !     only SST for the moment
       IGP_MSE=1
       CALL UPDCLI_MSE(YDGEOMETRY,IGP_MSE)
