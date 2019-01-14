@@ -4,17 +4,15 @@
                   complete [ &Env('ANASURF','@EEE@') ne 'CANARI_OI_MAIN' and &Env('ANASURF','@EEE@') ne 'CANARI_EKF_SURFEX' and &Env('ANASURF','@EEE@') ne 'EKF' ]
                   task OFFLINE_SURFEX_forcing
                     edit ARGS $ENV{FCINT} $ENV{FCINT}
-                  task EKF_SURFEX_ref
+                  task OFFLINE_SURFEX
+                     edit ARGS $ENV{FCINT} 0
                      trigger ( OFFLINE_SURFEX_forcing == complete )
                   family EKF_SURFEX_perturbations
+                     trigger ( OFFLINE_SURFEX_forcing == complete )
       loop(PERT,1,4)
                      family EKF_SURFEX_pert@PERT@
-                        task EKF_SURFEX_perturbed
-        if ( @PERT@ > 1 )
-                           trigger ( ../EKF_SURFEX_pert@PERT-1@ == complete )
-        else
-                           trigger ( ../../EKF_SURFEX_ref == complete )
-        endif
+                        task OFFLINE_SURFEX
+                           edit ARGS $ENV{FCINT} @PERT@
                      endfamily # EKF_SURFEX_pert@PERT@
       endloop
                   endfamily # EKF_SURFEX_perturbations

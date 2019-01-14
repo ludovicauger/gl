@@ -253,7 +253,7 @@ NAM_IO_OFFLINE=>{
 
 %forecast=(
  NAM_IO_OFFLINE=>{
-  CFORCING_FILETYPE   => '"NETCDF",',
+  CFORCING_FILETYPE   => '"'.$ENV{CFORCING_FILETYPE}.'",',
   XTSTEP_SURF         => $ENV{TSTEP}.",",
   XTSTEP_OUTPUT       => '3600.,',
   LRESTART            => '.TRUE.,',
@@ -341,7 +341,7 @@ NAM_IO_OFFLINE=>{
  NAM_IO_OFFLINE=>{
    LSET_FORC_ZS         => $ENV{LSET_FORC_ZS},
    LRESTART_2M          => '.TRUE.',
-   CFORCING_FILETYPE    => '"NETCDF",',
+   CFORCING_FILETYPE   => '"'.$ENV{CFORCING_FILETYPE}.'",',
    LRESTART             => '.TRUE.,',
    XTSTEP_SURF          => '3600.,',
    XTSTEP_OUTPUT        => '3600.,',
@@ -349,15 +349,15 @@ NAM_IO_OFFLINE=>{
  },
  NAM_ASSIM=>{
    LASSIM              => '.TRUE.,',
-   CASSIM_SEA          => '"INPUT"',
-   CASSIM_WATER        => '"INPUT"',
-   CASSIM_TEB          => '"ROADT"',
-   LEXTRAP_WATER       => '.TRUE.,',
+   CASSIM_SEA          => '"NONE"',
+   CASSIM_WATER        => '"NONE"',
+   CASSIM_TEB          => '"NONE"',
+   LEXTRAP_WATER       => '.FALSE.,',
    LWATERTG2           => '.TRUE.,',
    LAESNM              => 'LAESNM,',
    LEXTRAP_SEA         => '.FALSE.,',
    LEXTRAP_NATURE      => '.FALSE.',
-   LREAD_SST_FROM_FILE => '.TRUE.,',
+   LREAD_SST_FROM_FILE => '.FALSE.,',
    LECSST              => 'LECSST,',
    LAROME              => 'LAROME,',
    NPRINTLEV           => '1,',
@@ -392,7 +392,6 @@ NAM_IO_OFFLINE=>{
     'CFILE_FORMAT_LSM'=>'"'.$ENV{CFILE_FORMAT_LSM}.'",',
     'CFILE_FORMAT_CLIM'=>'"'.$ENV{CFILE_FORMAT_CLIM}.'",',
     'CFILE_FORMAT_SST'=>'"'.$ENV{CFILE_FORMAT_SST}.'",',
-
   },
   # Needed here also for SODA + OI
   NAM_OBS=>{

@@ -13,17 +13,15 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-if [ "$#" -ne "2" -a "$#" -ne "3" ]; then
-  echo "Usage: $0 offset length domain_cfg"
+if [ "$#" -ne "2" ]; then
+  echo "Usage: $0 offset length"
   echo "offset is in assumed negative: offset 3 = DTG -3 hours"
   exit 1
 else
   offset=$1
   length=$2
   area="GRIBFILE"
-  if [ "$#" -eq "3" ];  then
-    area=$3
-  fi
+  [ "$AREA_FILE" != "" ] && area=$AREA_FILE
   
   # "we can be more clever tomorrow"
   echo "GRIB DEF PATH: $GRIB_DEFINITION_PATH" 
@@ -36,12 +34,14 @@ else
   #
 
   forcing_format="netcdf"
-  case $forcing_format in
-    "netcdf")
+  case $CFORCING_FILETYPE in
+    "NETCDF")
       offline_forc_files="FORCING.nc"
+      forcing_format="netcdf"
       ;;
-    "ascii")
+    "ASCII")
       offline_forc_files="Forc_CO2.txt Forc_DIR.txt Forc_DIR_SW.txt Forc_LW.txt Forc_PS.txt Forc_QA.txt Forc_RAIN.txt Forc_SCA_SW.txt Forc_SNOW.txt Forc_TA.txt Forc_WIND.txt Params_config.txt"
+      forcing_format="ascii"
       ;;
     *)
       echo "Forcing format $forcing_format is unknown, should be ascii or netcdf."
@@ -57,47 +57,55 @@ else
   FORCING_DD=$( mandtg -day   $FORCING_DTG )
   FORCING_HH=$( mandtg -hour  $FORCING_DTG )
 
-  # Offline for EKF. Previous forecast
-  adir=$( ArchDir $ARCHIVE_ROOT $FORCING_YY $FORCING_MM $FORCING_DD $FORCING_HH $ENSMBR)
-  echo "ARCHIVE DIR IS " $adir
-  FORCING_FA=$adir/ICMSH${CNMEXP}+@LLLL@
-  FORCING_GRIB=$adir/fc@YYYY@@MM@@DD@@HH@+@LLL@grib_fp
-  END_FORECAST=`mandtg $FORCING_DTG + $length`
-
-  # Create forcing
- 
-  if [ -z create_forcing ] ;then 
-    echo " create_forcing is not found "
-    echo " make sure to load module in Env_system "
-    exit 1
-  fi
-
-  NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
-  cat $HM_LIB/nam/config_forcing.cfg | sed -e "s/@ML@/$NLEV/g" > config_forcing.cfg 
-  config=""
-  config="-c config_forcing.cfg"
-  converters=" --zsoro_converter phi2m --sca_sw constant --uval constant --wind_converter windspeed --wind_dir_converter winddir"
-  opts=" --zval constant --uval constant --zref ml --sca_sw constant --uval constant --uref ml --co2 constant"
-  if [ "$area" == "GRIBFILE" ]; then
-    area_def=" $adir/fc$FORCING_DTG+000grib_fp -m file "
-  else
-    area_def="$area -m domain"
-  fi
-  echo $DTG
-  create_forcing $FORCING_DTG $END_FORECAST $area_def -p $FORCING_GRIB -i grib $config $converters $opts -o $forcing_format || exit 1
-
- 
-#  YY=$( mandtg -year  $DTG )
-#  MM=$( mandtg -month $DTG )
-#  DD=$( mandtg -day   $DTG )
-#  HH=$( mandtg -hour  $DTG )
-#  echo $YY $MM $DD
-#  echo $HH
-#  adir2=$( ArchDir $ARCHIVE_ROOT $YY $MM $DD $HH $ENSMBR)
-  mkdir -p $WRK/forcing_${FORCING_DTG}
+  do_forcing=0
   for f in $offline_forc_files; do
-    mv $f $WRK/forcing_${FORCING_DTG}/$f
+    [ -s $WRK/forcing_${FORCING_DTG}/$f ] || do_forcing=1
   done
+
+  if [ $do_forcing -eq 1 ]; then
+    # Offline for EKF. Previous forecast
+    ENSMBR=${ENSMBR--1}
+    adir=$( ArchDir $ARCHIVE_ROOT $FORCING_YY $FORCING_MM $FORCING_DD $FORCING_HH $ENSMBR)
+    echo "ARCHIVE DIR IS " $adir
+    forcing_pattern=$adir/fc@YYYY@@MM@@DD@@HH@+@LLL@grib_fp
+    [ "$FORCING_PATTERN" != "" ] && forcing_pattern=$FORCING_PATTERN
+    END_FORECAST=`mandtg $FORCING_DTG + $length`
+
+    # Create forcing
+ 
+    if [ -z create_forcing ] ;then 
+      echo " create_forcing is not found "
+      echo " make sure to load module in Env_system "
+      exit 1
+    fi
+
+    NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
+    cat $HM_LIB/nam/config_forcing.cfg | sed -e "s/@ML@/$NLEV/g" > config_forcing.cfg 
+    config=""
+    config="-c config_forcing.cfg"
+    converters=" --zsoro_converter phi2m --sca_sw constant --uval constant --wind_converter windspeed --wind_dir_converter winddir"
+    opts=" --zval constant --uval constant --zref ml --sca_sw constant --uval constant --uref ml --co2 constant"
+    if [ "$area" == "GRIBFILE" ]; then
+      area_def=" $adir/fc$FORCING_DTG+000grib_fp -m file "
+    else
+      area_def="$area -m domain"
+    fi
+
+    input_format=grib
+    [ "$FORCING_INPUT_FORMAT" != "" ] && input_format=$FORCING_INPUT_FORMAT
+    set -x
+    # TODO
+    FORCING_INPUT_FORMAT=netcdf
+    create_forcing $FORCING_DTG $END_FORECAST $area_def -p $forcing_pattern -i $input_format $config $converters $opts -o $forcing_format || exit 1
+    set +x
+
+    mkdir -p $WRK/forcing_${FORCING_DTG}
+    for f in $offline_forc_files; do
+      mv $f $WRK/forcing_${FORCING_DTG}/$f
+    done
+  else
+    echo "All needed forcing files already exist in $WRK/forcing_${FORCING_DTG}"
+  fi
 fi
 
 
