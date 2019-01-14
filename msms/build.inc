@@ -13,6 +13,8 @@ if ( $ENV{MAKEUP} eq 'yes' )
       family Utilities
          task Make_obsmon
             trigger ( ../Makeup == complete )
+         task Make_offline
+            trigger ( ../Makeup == complete )
   if ( $ENV{HOST1} )
          task Make_gl_grib_api_simple
   endif
@@ -40,6 +42,8 @@ else
 
       family Utilities
          task Make_obsmon
+           trigger ( ../Build_master == complete )
+         task Make_offline
            trigger ( ../Build_master == complete )
          task Make_monitor
            trigger ( ../Build_master == complete )

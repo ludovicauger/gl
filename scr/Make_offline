@@ -1,0 +1,61 @@
+#!/bin/bash
+
+. header.sh
+
+trap "exit 1" 0
+
+set -x
+if [ "$SURFEX_OFFLINE_BINARIES" == "yes" ]; then
+
+  cd $HM_LIB/util/offline/src || exit 1
+  system=$HM_LIB/util/offline/conf/system.$HARMONIE_CONFIG
+  conf="$HM_LIB/util/offline/conf/profile_surfex-$HARMONIE_CONFIG"
+  if [ ! -f $conf ]; then
+    export XYZ=""
+    echo "Configure with system file $HM_LIB/util/offline/conf/system.$HARMONIE_CONFIG"
+    ./configure OfflineNWP $system || exit 1
+  else
+    echo "Using the existing configuration file $conf"
+  fi
+  echo "Source system file $system"
+  source $system
+
+  export SRC_SURFEX=""
+  echo "Sourcing $conf"
+  source $conf
+
+  # Always touch XRD files as they otherwise might not be compiled as 
+  # Makeup might already have compiled them
+  touch $HM_LIB/util/offline/src/LIB/XRD/*/*.F90
+  touch $HM_LIB/util/offline/src/LIB/XRD/*/*.c
+
+  nproc=${NPROC-1}
+  echo "Compiling..."
+  make -j $nproc || exit 1
+  echo "Installing"
+  make -j $nproc installmaster || exit 1
+
+  # Override binaries
+  bins="PGD PREP SODA OFFLINE"
+  for bin in $bins; do
+    # If we have binary already created by e.g. Makeup, make a copy
+    if [ ! -L $BINDIR/$bin ]; then
+      [ -f $BINDIR/$bin ] && mv $BINDIR/${bin}-old
+    fi
+    if [ -L $HM_LIB/util/offline/exe/${bin}${XYZ} ]; then
+      ln -sf $HM_LIB/util/offline/exe/${bin}${XYZ} $BINDIR/$bin
+    else
+     echo "$HM_LIB/util/offline/exe/${bin}${XYZ} not found!"
+     exit 1
+    fi
+  done
+  # Legacy with gmkpack 
+  if [ "$MAKEUP" == "yes" ]; then
+    ln -sf $BINDIR/OFFLINE $BINDIR/SURFEX
+  else
+    ln -sf $BINDIR/SURFEX $BINDIR/OFFLINE
+  fi
+fi
+
+trap - 0
+exit

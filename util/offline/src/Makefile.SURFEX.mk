@@ -525,6 +525,11 @@ ifeq "$(VER_GRIBAPI)" "GRIBAPI-PPI"
   LIB_GRIBAPI += -L${GRIBAPI_PATH}/lib -lgrib_api -lgrib_api_f90 -lgrib_api_f77 -lgrib_api -L/usr/lib/x86_64-linux-gnu/ -lemos -Wl,-rpath,${GRIBAPI_PATH}/lib -Wl,-rpath,/usr/lib/x86_64-linux-gnu/
 endif
 
+ifeq "$(VER_GRIBAPI)" "OfflineNWP"
+  INC_GRIBAPI    += $(ONWP_INC_GRIBAPI)
+  LIB_GRIBAPI    += $(ONWP_LIB_GRIBAPI)
+endif
+
 ifneq "x$(VER_GRIBAPI)" "x"
 INC           += $(INC_GRIBAPI)
 LIBS          += $(LIB_GRIBAPI)
@@ -556,6 +561,11 @@ ifeq "$(VER_ECCODES)" "ECCODES-PPI"
   ECCODES_PATH = /modules/xenial/user-apps/eccodes/2.5.0
   INC_ECCODES += -I${ECCODES_PATH}/include
   LIB_ECCODES += -L${ECCODES_PATH}/lib -lgrib_api -lgrib_api_f90 -lgrib_api_f77 -lgrib_api -L/usr/lib/x86_64-linux-gnu/ -lemos -Wl,-rpath,${ECCODES_PATH}/lib -Wl,-rpath,/usr/lib/x86_64-linux-gnu/
+endif
+
+ifeq "$(VER_ECCODES)" "OfflineNWP"
+  INC_ECCODES    += $(ONWP_INC_ECCODES)
+  LIB_ECCODES    += $(ONWP_LIB_ECCODES)
 endif
 
 ifneq "x$(VER_ECCODES)" "x"
@@ -751,6 +761,11 @@ ifeq "$(VER_CDF)" "CDF-PPI-GFORTRAN"
 CDF_PATH       = /modules/xenial/netcdf/4.5.0/
 INC_NETCDF     ?= -I${CDF_PATH}/include
 LIB_NETCDF     ?= -L${CDF_PATH}/lib -lnetcdff -lnetcdf -Wl,-rpath,$(CDF_PATH)/lib
+endif
+
+ifeq "$(VER_CDF)" "OfflineNWP"
+INC_NETCDF     = $(ONWP_INC_NETCDF)
+LIB_NETCDF     = $(ONWP_LIB_NETCDF)
 endif
 
 #
