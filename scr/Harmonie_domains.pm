@@ -738,7 +738,9 @@ sub Harmonie_domains{
   };
 
   # EZONE if not given by user
-  unless ( $domains{$domain}{'EZONE'} ) { $domains{$domain}{'EZONE'}=$default_ezone; }
+  if ( ! defined($domains{$domain}{'EZONE'}) ){
+    unless ( $domains{$domain}{'EZONE'} ) { $domains{$domain}{'EZONE'}=$default_ezone; }
+  }
   # NNOEXTZX if not given by user
   unless ( $domains{$domain}{'NNOEXTZX'} ) { $domains{$domain}{'NNOEXTZX'}=0; }
   # NNOEXTZY if not given by user
