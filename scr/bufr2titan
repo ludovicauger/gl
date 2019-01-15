@@ -94,15 +94,20 @@ cp $ORIGINAL_ECCODES_TABLES/bufr/tables/0/local/1/98/0/sequence.def $LOCAL_TABLE
 export ECCODES_DEFINITION_PATH="$ORIGINAL_ECCODES_TABLES:$LOCAL_TABLES"
 
 # Find domain extension
-tmp=$WRK/foo${me}_$$
-domain_extension.py $CLIMDIR/Const.Clim.sfx.grib 32 -l 300 $sdf > $tmp
-LAT1=$( tail -4 $tmp | head -1 | sed 's/ //g' )
-LON1=$( tail -3 $tmp | head -1 | sed 's/ //g' )
-LAT2=$( tail -2 $tmp | head -1 | sed 's/ //g' )
-LON2=$( tail -1 $tmp | head -1 | sed 's/ //g' )
-rm -f $tmp
-
-bufr2titan.py -f $bufrfile -v $bufr_name --lonrange " $LON1,$LON2" --latrange " $LAT1,$LAT2" -o $WRK/${var}_bufr.txt -d $DTG || exit 1
+lonrange=""
+latrange=""
+if [ -s CLIMDIR/Const.Clim.sfx.grib ]; then
+  tmp=$WRK/foo${me}_$$
+  domain_extension.py $CLIMDIR/Const.Clim.sfx.grib 32 -l 300 $sdf > $tmp
+  LAT1=$( tail -4 $tmp | head -1 | sed 's/ //g' )
+  LON1=$( tail -3 $tmp | head -1 | sed 's/ //g' )
+  LAT2=$( tail -2 $tmp | head -1 | sed 's/ //g' )
+  LON2=$( tail -1 $tmp | head -1 | sed 's/ //g' )
+  rm -f $tmp
+  lonrange="--lonrange \" $LON1,$LON2\""
+  latrange="--latrange \" $LAT1,$LAT2\""
+fi
+bufr2titan.py -f $bufrfile -v $bufr_name $lonrange $latrange -o $WRK/${var}_bufr.txt -d $DTG || exit 1
 
 #------------------------------- 
 # Tidy up and terminate 

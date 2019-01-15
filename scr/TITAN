@@ -41,7 +41,6 @@ bufr=""
 case $var in
   "t2m")
     [ "$SYNOP_OBS" -eq 1 ] && SYNOP_OBS_T2M=1
-    [ "$NETATMO_OBS" -eq 1 ] && NETATMO_OBS_T2M=1
     [ "$SYNOP_OBS_T2M" -eq 1 ] && bufr="bufr"
     [ "$NETATMO_OBS_T2M" -eq 1 ] && netatmo="netatmo"
     titargs="-v --variable T --spatconv  --thr.sct 16 --vmin 223.16 --vmax 333.16 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
@@ -49,7 +48,6 @@ case $var in
   ;;
   "rh2m")
     [ "$SYNOP_OBS" -eq 1 ] && SYNOP_OBS_RH2M=1
-    [ "$NETATMO_OBS" -eq 1 ] && NETATMO_OBS_RH2M=1
     [ "$SYNOP_OBS_RH2M" -eq 1 ] && bufr="bufr"
     [ "$NETATMO_OBS_RH2M" -eq 1 ] && netatmo="netatmo"
     titargs="-v --variable RH  --spatconv  --thr.sct 16 --value.dig.out 2 --vmin 0.000001 --vmax 1 --min.corep 0.9 --mean.corep 1 --max.corep 1.1 --eps2.sct 0.5"
