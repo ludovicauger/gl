@@ -55,7 +55,6 @@ OFF_ARCHIVE=$FORCING_INPUT_ARCHIVE/$YY/$MM/$DD/$HH/
 if [ -d $OFF_ARCHIVE ]; then
   # Always prepare this for forcing
   cp -f $FORCING_INPUT_ARCHIVE/$YY/$MM/$DD/$HH/fc${DTG}+${LLL}grib* $ARCHIVE/. || exit 1
-  [ -f $INT_BDFILE ] || echo "dummy" > $INT_BDFILE
 
   # Prepare assimilation input
   if [ $ML -eq $FCINT ]; then
@@ -142,6 +141,9 @@ if [ -d $OFF_ARCHIVE ]; then
 else
   echo "WARNING: No offline archive found: $OFF_ARCHIVE"
 fi
+
+# Make a dummy boundary file
+[ -f $INT_BDFILE ] || echo "dummy" > $INT_BDFILE
 
 trap - 0 
 exit
