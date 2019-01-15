@@ -67,6 +67,10 @@ fi
 #
 
 FGDTG=$( mandtg $DTG + -$OFFSET )
+FORCDTG=$FGDTG
+if [ "$ANASURF" == "none" -o "$ANASURF" == "fgcopy" ]; then
+FGDTG=$( mandtg $DTG + -$FCINT )
+fi
 FGYY=$( mandtg -year  $FGDTG )
 FGMM=$( mandtg -month $FGDTG )
 FGDD=$( mandtg -day   $FGDTG )
@@ -77,7 +81,11 @@ adir=$( ArchDir $ARCHIVE_ROOT $FGYY $FGMM $FGDD $FGHH $ENSMBR)
 if [ "$FGDTG" == "$DTGBEG" ]; then
   IVS=$adir/SURFXINI.$fmt
 else
-  IVS=$adir/PREP.$fmt
+  if [ "$ANASURF" == "none" -o "$ANASURF" == "fgcopy" ]; then
+    IVS=$adir/ICMSHHARM+000$FCINT.sfx
+  else
+    IVS=$adir/PREP.$fmt
+  fi
 fi
 if [ -s $IVS ]; then
   ln -sf $IVS PREP.$fmt
@@ -93,18 +101,18 @@ if [ "$CFORCING_FILETYPE" == "ASCII" ]; then
   # Define forcing files 
   offline_forc_files="Forc_CO2.txt Forc_DIR.txt Forc_DIR_SW.txt Forc_LW.txt Forc_PS.txt Forc_QA.txt Forc_RAIN.txt Forc_SCA_SW.txt Forc_SNOW.txt Forc_TA.txt Forc_WIND.txt Params_config.txt"
   for forc_file in $offline_forc_files; do
-    if [ -s $WRK/forcing_${FGDTG}/$forc_file ]; then
-      cp -f $WRK/forcing_${FGDTG}/$forc_file $forc_file
+    if [ -s $WRK/forcing_${FORCDTG}/$forc_file ]; then
+      cp -f $WRK/forcing_${FORCDTG}/$forc_file $forc_file
     else
-      echo "Forcing file $WRK/forcing_${FGDTG}/$forc_file not found!"
+      echo "Forcing file $WRK/forcing_${FORCDTG}/$forc_file not found!"
       exit 1
     fi
   done
 elif [ "$CFORCING_FILETYPE" == "NETCDF" ]; then
-  if [ -f $WRK/forcing_${FGDTG}/FORCING.nc ]; then
-    cp -f $WRK/forcing_${FGDTG}/FORCING.nc .
+  if [ -f $WRK/forcing_${FORCDTG}/FORCING.nc ]; then
+    cp -f $WRK/forcing_${FORCDTG}/FORCING.nc .
   else
-    echo "Forcing $WRK/forcing_${FGDTG}/FORCING.nc not found!"
+    echo "Forcing $WRK/forcing_${FORCDTG}/FORCING.nc not found!"
     exit 1
   fi
 else
