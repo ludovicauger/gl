@@ -33,22 +33,31 @@ if [ "$SURFEX_OFFLINE_BINARIES" == "yes" ]; then
   echo "Compiling..."
   make -j $nproc || exit 1
   echo "Installing"
+  mkdir -p $HM_LIB/util/offline/exe
   make -j $nproc installmaster || exit 1
 
+  mkdir -p $BINDIR
   # Override binaries
   bins="PGD PREP SODA OFFLINE"
   for bin in $bins; do
     # If we have binary already created by e.g. Makeup, make a copy
     if [ ! -L $BINDIR/$bin ]; then
-      [ -f $BINDIR/$bin ] && mv $BINDIR/${bin}-old
+      [ -f $BINDIR/$bin ] && mv $BINDIR/${bin}-makeup
     fi
     if [ -L $HM_LIB/util/offline/exe/${bin}${XYZ} ]; then
-      ln -sf $HM_LIB/util/offline/exe/${bin}${XYZ} $BINDIR/$bin
+      ln -sf $HM_LIB/util/offline/exe/${bin}${XYZ} $BINDIR/$bin || exit 1
     else
      echo "$HM_LIB/util/offline/exe/${bin}${XYZ} not found!"
      exit 1
     fi
   done
+
+  # Handle CONVERT_ECOCLIMAP_PARAM
+  if [ ! -L $BINDIR/CONVERT_ECOCLIMAP_PARAM ]; then
+    [ -f $BINDIR/CONVERT_ECOCLIMAP_PARAM ] && mv $BINDIR/CONVERT_ECOCLIMAP_PARAM $BINDIR/CONVERT_ECOCLIMAP_PARAM-makeup
+  fi
+  ln -sf $HM_LIB/util/offline/MY_RUN/ECOCLIMAP/a.out $BINDIR/CONVERT_ECOCLIMAP_PARAM
+
   # Legacy with gmkpack 
   if [ "$MAKEUP" == "yes" ]; then
     ln -sf $BINDIR/OFFLINE $BINDIR/SURFEX
