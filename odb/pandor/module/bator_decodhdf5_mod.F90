@@ -2101,6 +2101,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
         ztent(iobs,NCIOTP) = NRADAR
         ztent(iobs,NCIRFL) = 11111    ! Flag
         ztent(iobs,NCIOCH) = NRADA1        ! ODB codetype
+        ztent(iobs,NCIALT) = Radar%Alt    ! Station height
         ztent(iobs,NCIDAT) = Radar%DateOpt(1)*10000 + Radar%DateOpt(2)*100 + Radar%DateOpt(3)   ! Observation date
         ztent(iobs,NCIETM) = Radar%DateOpt(4)*10000 + Radar%DateOpt(5)*100 + Radar%DateOpt(6)   ! Observation heure
 !     ELSE       
