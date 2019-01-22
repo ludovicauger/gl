@@ -29,7 +29,7 @@ sub Harmonie_configurations{
       'HH_LIST'      => '0-21:3',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
     },
 
     # AROME no 3D-VAR but default blending of upper air from boundaries
@@ -48,7 +48,7 @@ sub Harmonie_configurations{
       'HH_LIST'      => '0-21:3',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
       'SURFEX_LSELECT'  => 'no',
     },
 
@@ -73,7 +73,7 @@ sub Harmonie_configurations{
       'HWRITUPTIMES' => '"00-21:1,24-60:6"',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
       'SURFEX_LSELECT'  => '"no"',
     },
 
@@ -103,7 +103,7 @@ sub Harmonie_configurations{
       'SFXFULLTIMES' => '"00-03:1"',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '0-4',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
       'PERTSURF'    => 'ECMA',
       'SURFEX_LSELECT'  => '"no"',
       'LL_LIST'     => '"3"',
@@ -139,7 +139,7 @@ sub Harmonie_configurations{
       'SFXFULLTIMES' => '"00-03:1"',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '0-4',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
       'PERTSURF'    => 'ECMA',
       'SURFEX_LSELECT'  => '"no"',
       'LL_LIST'     => '"3"',
@@ -179,7 +179,7 @@ sub Harmonie_configurations{
       'SFXFULLTIMES' => '"00-03:1"',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '0-4',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
       'PERTSURF'    => 'ECMA',
       'SURFEX_LSELECT'  => '"no"',
       'LL_LIST'     => '"3"',
@@ -236,7 +236,7 @@ sub Harmonie_configurations{
       'HH_LIST'      => '0-21:3',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
       'SURFEX_LSELECT'  => 'no',
     },
 
@@ -258,7 +258,7 @@ sub Harmonie_configurations{
       'VLEV'        => '65',
       'BDSTRATEGY'  => 'era',
       'ENSMSEL'     => '',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
     },
 
 
@@ -276,10 +276,10 @@ sub Harmonie_configurations{
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
       'BDINT'       => '3',
-      'HH_LIST'      => '0-21:3',
+      'HH_LIST'     => '0-21:3',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
-      'ENSINIPERT'  => '',
+      'ENSINIPERT'  => 'none',
     },
   ) ;
 

@@ -751,12 +751,11 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
             edit ENSMBR @EEE@
 
-    if ( &Env('OBSMONITOR','@EEE@') ne "no" ) 
+    if ( ( &Env('OBSMONITOR','@EEE@') =~ /obstat/ ) and \
+         ( $ENV{SYNOP_OBS} == 1 or $ENV{BUOY_OBS} == 1 ) and \
+         ( &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ or &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) \
+       )
             family Obsmonitor
-      if ( ( &Env('OBSMONITOR','@EEE@') =~ /obstat/ ) and \
-           ( $ENV{SYNOP_OBS} == 1 or $ENV{BUOY_OBS} == 1 ) and \
-           ( &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ or &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ) \
-         )
                family obsmon_statistics
 ifeq($ENV{MULTITASK},yes)
                    edit ODB_TYPE ECMA
@@ -803,7 +802,6 @@ endif
                task obsmon_sync_stat
                  trigger ( obsmon_link_stat == complete )
         endif
-      endif
       if ( ( &Env('OBSMONITOR','@EEE@') =~ /obtime/ ) or ( &Env('OBSMONITOR','@EEE@') =~ /plotlog/ ) ) 
                family obsmon_plot
        if ( &Env('OBSMONITOR','@EEE@') =~ /obtime/ )
@@ -814,8 +812,13 @@ endif
        endif
                endfamily obsmon_plot
       endif
-            endfamily Obsmonitor
+    else
+            # Obsmon dummy task
+            family Obsmonitor
+               task obsmon_stat_sfc
+                 complete 1
     endif
+            endfamily Obsmonitor
 
             family Extract4ver
                task FetchOBS

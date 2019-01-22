@@ -350,7 +350,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'HarmonEPS'}{'VERITIMES' }     = '00-60:1' ;
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
- my $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
+ $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
  $test_defs{'AROME_EPS_COMP'}{'config'}     = 'AROME_3DVAR' ;
  $test_defs{'AROME_EPS_COMP'}{'description'}= 'AROME EPS control comparison' ;
  $test_defs{'AROME_EPS_COMP'}{'DFI'}        = 'none' ;
@@ -633,32 +633,31 @@ my $HM_WD=$ENV{HM_WD} ;
  #
  # Copy the host job submission details in Env_submit if any information has been given and was well defined
  #
+ #
+ my @env_submit_settings = ('nprocx','nprocy','npools_canari','nproc_festat') ;
+
+ if ( exists($test_defs{$config}{'IO_SERVER'}) ) {
+      if ( $test_defs{$config}{'IO_SERVER'} eq "yes" ) {
+        push(@env_submit_settings,'nproc_io') ;
+      }
+ }
 
  unless ( $default_submit ) {
    my @submit_not_defined;
    if (( exists($test_defs{$config}{'DECOMPOSITION'}) ) ){
-       unless ( $test_defs{$config}{'Env_submit'}{'nprocx'} ){
-     $test_defs{$config}{'Env_submit'}{'nprocx'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nprocx');
+     for my $setting (@env_submit_settings){
+       unless ( $test_defs{$config}{'Env_submit'}{$setting} ){
+         $test_defs{$config}{'Env_submit'}{$setting}=
+           &submission_host_defs($host,$test_defs{$config}{'DOMAIN'},
+                                 $test_defs{$config}{'DECOMPOSITION'},$setting);
        }
-       unless ( $test_defs{$config}{'Env_submit'}{'nprocy'} ){
-     $test_defs{$config}{'Env_submit'}{'nprocy'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nprocy');
-       }
-
-     if ( exists($test_defs{$config}{'IO_SERVER'}) ) {
-      if ( $test_defs{$config}{'IO_SERVER'} eq "yes" ) {
-        unless ( $test_defs{$config}{'Env_submit'}{'nproc_io'} ){
-         $test_defs{$config}{'Env_submit'}{'nproc_io'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nproc_io');
-        }
-      }
      }
+
      for my $var ( sort keys %{ $test_defs{$config}{'Env_submit'} } ) {
        if ( $test_defs{$config}{'Env_submit'}{$var} eq 'submission_details_undefined'){
          @submit_not_defined="HOST=$host CONFIG=$config VAR=$var";
        }
    }
-
-   # Alter nproc_festat
-   $test_defs{$config}{'Env_submit'}{'nproc_festat'}=&submission_host_defs($host,$test_defs{$config}{'DOMAIN'},$test_defs{$config}{'DECOMPOSITION'},'nproc_festat');
 
      if ( @submit_not_defined > 0 ){
        print "Env_submit can not be altered because the following undefined values were found:\n";
@@ -775,12 +774,14 @@ sub submission_host_defs{
            'nprocy' =>  '4',
            'nproc_io' =>  '2',
            'nproc_festat' =>  '1',
+           'npools_canari' =>  '4',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
            'nproc_io' =>  '2',
            'nproc_festat' =>  '1',
+           'npools_canari' =>  '4',
          },
        },
        'BIG' => {
@@ -801,13 +802,11 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '2',
            'nproc_io' =>  '1',
-           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
            'nproc_io' =>  '1',
-           'nproc_festat' =>  '1',
          },
        },
        'BIG' => {
@@ -815,13 +814,11 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '2',
            'nproc_io' =>  '1',
-           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '1',
            'nprocy' =>  '2',
            'nproc_io' =>  '1',
-           'nproc_festat' =>  '1',
          },
        },
     },
@@ -832,13 +829,11 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '4',
            'nproc_io' =>  '2',
-           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '2',
            'nproc_io' =>  '2',
-           'nproc_festat' =>  '1',
          },
        },
        'BIG' => {
@@ -846,13 +841,11 @@ sub submission_host_defs{
            'nprocx' =>  '1',
            'nprocy' =>  '8',
            'nproc_io' =>  '2',
-           'nproc_festat' =>  '1',
          },
          '2D' => {
            'nprocx' =>  '2',
            'nprocy' =>  '4',
            'nproc_io' =>  '2',
-           'nproc_festat' =>  '1',
          },
        },
     },
