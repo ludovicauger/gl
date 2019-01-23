@@ -13,9 +13,9 @@ sub get_job
    $host        = 0;
 
    $nprocx=2;
-   $nprocy=4;
+   $nprocy=2;
    if ( $ENV{IO_SERVER} eq "yes" ){
-     $nproc_io=2;
+     $nproc_io=1;
    }else{
      $nproc_io=0;
    }
@@ -31,7 +31,6 @@ sub get_job
      'ZNPROC'        => 'export NPROC=1' ,
      'ZNPROCX'       => 'export NPROCX=1' ,
      'ZNPROCY'       => 'export NPROCY=1' ,
-     'ZNPOOLS'       => 'export NPOOLS=1' ,
      'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"',
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
@@ -48,7 +47,7 @@ sub get_job
    );
 
    # Scalar jobs
-   @scalar_list = ('Climate','ClimateLowres',
+   @scalar_list = ('Climate','ClimateLowres','Climate_ext',
                    'Prep_ini_surfex','Prepare_pgd','Postpp',
                    'Bator','Bator_conv_sfc','Bator_conv',
                    'Bator_sevb','Bator_amsua','Bator_amsub',
@@ -57,11 +56,10 @@ sub get_job
                    'Bator_scatt','Bator_radar','Bator_gpsro');
    
    # Parallel jobs
-   @par_list    = ('Forecast','Canari','Screening','Minim');
-
    @par_list = ('Dfi','Forecast',
                 'Screening','Minim','Canari','Festat','RunBgpert',
                 '4DVprolog','4DVtraj','4DVminim','4DVscreen',
+                'FGerror','ComputeHx','LETKF',
                 'fph2l','fpl2h_fg','fpl2h_an');
 
 
@@ -73,19 +71,19 @@ sub get_job
    $job_list{'Makeup'}{'ZNPROC'}   = 'export NPROC=16';
 
    $job_list{'Climate'}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=1' ;
-
+   $job_list{'Climate_ext'}{'ZDR_HOOK_NOT_MPI'} = 'export DR_HOOK_NOT_MPI=1' ;
    for $task ( 'Bator','Bator_conv_sfc','Bator_conv',
                'Bator_sevb','Bator_amsua','Bator_amsub',
                'Bator_amv','Bator_sev','Bator_cris','Bator_hirs',
                'Bator_atms','Bator_iasi','Bator_paob',
                'Bator_scatt','Bator_radar','Bator_gpsro' ){
        $job_list{$task}{'ZNPOOLS_CANARI'} = 'export NPOOLS_CANARI='.$nproc ;
-       $job_list{$task}{'ZNPOOLS'} = 'export NPOOLS='.$nproc ;
+       $job_list{$task}{'ZNPOOLS'}        = 'export NPOOLS='.$nproc ;
    }
    $job_list{'Canari'}{'ZNPROCX'} = 'export NPROCX=1' ;
    $job_list{'Canari'}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
 
-   for $task ('Minim','Screening','4DVtraj','4DVscreen'){
+   for $task ('Minim','Screening','4DVtraj','4DVscreen','FGerror','ComputeHx','LETKF'){
      $job_list{$task}{'ZNPROCX'} = 'export NPROCX=1' ;
      $job_list{$task}{'ZNPROCY'} = 'export NPROCY='.$nproc ;
    } 
