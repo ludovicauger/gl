@@ -5,6 +5,8 @@ INTERFACE
     USE DDH_MIX, ONLY : TYP_DDH
     USE YOMLDDH, ONLY : TLDDH
     USE YOMMDDH, ONLY : TMDDH
+    USE YOMLUN,  ONLY : NULOUT
+
     INTEGER(KIND=JPIM),                  INTENT(IN)  :: KIDIA 
     INTEGER(KIND=JPIM),                  INTENT(IN)  :: KFDIA
     INTEGER(KIND=JPIM),                  INTENT(IN)  :: KRR

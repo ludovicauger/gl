@@ -11,7 +11,7 @@
                 PFLXZTHVMF,PLENGTHM,PLENGTHH,MFMOIST,                 &
                 PDRUS_TURB,PDRVS_TURB,                                &
                 PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
-                PDP,PTP,PTPMF,PTDIFF,PTDISS,PEDR,YDDDH)
+                PDP,PTP,PTPMF,PTDIFF,PTDISS,PEDR,YDDDH,YDLDDH,YDMDDH)
 
 
       USE PARKIND1, ONLY : JPRB
@@ -77,6 +77,9 @@ USE MODI_TURB
 USE MODI_ADD_BOUNDS
 !
 USE DDH_MIX, ONLY  : TYP_DDH
+USE YOMLDDH, ONLY  : TLDDH
+USE YOMMDDH, ONLY  : TMDDH
+
 !
 IMPLICIT NONE
 !
@@ -110,7 +113,7 @@ REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PTHVREF   ! Virtual Potentia
                                         ! Temperature of the reference state
 REAL, DIMENSION(KLON,1,KLEV), INTENT(INOUT)     ::  PRHODREF  ! dry density of the
                                         ! reference state
-CHARACTER*1           , INTENT(IN)   ::  HINST_SFU    ! temporal location of the
+CHARACTER(LEN=1)           , INTENT(IN)   ::  HINST_SFU    ! temporal location of the
                                                       ! surface friction flux
 !
 REAL, DIMENSION(KLON,1),   INTENT(INOUT)      ::  PSFTH,PSFRV
@@ -164,7 +167,9 @@ LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch
 REAL, DIMENSION(KLON,1,KLEV),  INTENT(OUT)   :: PDP, PTP, PTPMF, PTDIFF, PTDISS
 !                                                !for TKE DDH budgets
 !
-TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
+TYPE(TYP_DDH), INTENT(INOUT)   :: YDDDH
+TYPE(TLDDH),   INTENT(IN)      :: YDLDDH
+TYPE(TMDDH),   INTENT(IN)      :: YDMDDH
 !
 !
 !*       0.2   Declarations of local variables :
@@ -198,9 +203,9 @@ LOGICAL       ::  OTURB_DIAG   ! switch to write some
                                ! diagnostic fields in the syncronous FM-file
 LOGICAL       ::  ORMC01       ! switch for RMC01 lengths in SBL
 
-CHARACTER*4   ::  HTURBDIM     ! dimensionality of the
+CHARACTER(LEN=4)   ::  HTURBDIM     ! dimensionality of the
                                ! turbulence scheme
-CHARACTER*4   ::  HTURBLEN     ! kind of mixing length
+CHARACTER(LEN=4)   ::  HTURBLEN     ! kind of mixing length
 
 REAL          ::  ZIMPL        ! degree of implicitness
 
@@ -446,8 +451,8 @@ CALL TURB (KLEV+2,1,KKL,IMI, KRR, KRRL, KRRI, HLBCX, HLBCY, ISPLIT,IMI, &
    & ZRUS,ZRVS,ZRWS,ZRTHS,ZRRS,ZRSVS,ZRTKES,ZSIGS,         &
    & ZDRUS_TURB,ZDRVS_TURB,                                &
    & ZDRTHLS_TURB,ZDRRTS_TURB,ZDRSVS_TURB,                 &
-  & ZFLXZTHVMF,ZWTH,ZWRC,ZWSV,ZDP,ZTP,ZTPMF,ZTDIFF,    &
-  & ZTDISS,ZEDR,YDDDH)
+   & ZFLXZTHVMF,ZWTH,ZWRC,ZWSV,ZDP,ZTP,ZTPMF,ZTDIFF,       &
+   & ZTDISS,ZEDR,YDDDH,YDLDDH,YDMDDH)
 !
 !
 !------------------------------------------------------------------------------
