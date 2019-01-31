@@ -57,8 +57,9 @@ REAL (KIND=JPDBLR)    :: ZMULTI  ! Facteur multiplicatif
 INTEGER               :: ISTCUM  ! Cumul depuis le debut
 INTEGER               :: ILOCAL
 INTEGER               :: IOUT
-LOGICAL               :: LLGRIB1
+LOGICAL               :: LLGRIB1, LLGRIB2
 LOGICAL               :: LLDOUBLE
+                         
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -109,6 +110,7 @@ ENDIF
 
 
 LLGRIB1 = FALGRA_ED (INGRIB) == 1
+LLGRIB2 = FALGRA_ED (INGRIB) == 2
 
 IF (LLLTLN) THEN
   IF (LLGRIB1) THEN
@@ -134,25 +136,39 @@ ENDIF
 
 CALL FAGRIB_API_SET_PARAM 
 
+IF (KREP /= 0) GOTO 1001
+
 ! Horizontal geometry
 
 CALL FAGRIB_API_HGEOM 
+
+IF (KREP /= 0) GOTO 1001
 
 ! Vertical geometry
 
 CALL FAGRIB_API_VGEOM 
 
+IF (KREP /= 0) GOTO 1001
+
 ! Date
 
 CALL FAGRIB_API_DATE 
+
+IF (KREP /= 0) GOTO 1001
 
 ! Set values
 
 CALL FAGRIB_API_SET_VALUES 
 
+IF (KREP /= 0) GOTO 1001
+
 ! Set local section
 
+!IF (LLGRIB1) THEN
 CALL FAGRIB_SET_LOCAL_SECTION 
+!END IF
+
+IF (KREP /= 0) GOTO 1001
 
 1001 CONTINUE
 !
@@ -200,10 +216,12 @@ END SUBROUTINE STRU
 SUBROUTINE FAGRIB_API_SET_PARAM 
 
 CHARACTER(LEN=FA%JPXNOM)  CLPREF, CLSUFF, CLNOMU
-INTEGER(KIND=JPLIKB)      INIVAU, IPARAM, IDPROC
+INTEGER(KIND=JPLIKB)      INIVAU, IPARAM, IDPROC, ILEVEL
 INTEGER(KIND=JPLIKB)      IMULTM, IMULTE
 INTEGER(KIND=JPLIKB)      ILPREF, ILSUFF
 REAL (KIND=JPDBLR)        ZLBASE, ZLMULT, ZLEVEL
+LOGICAL                   LLENSEMB
+INTEGER (KIND=JPLIKB)     INBFCENS, IPERTNUM, ITYPEENS, IPRDEFNB
 
 
 CALL IGRIB_SET_VALUE (KGRIBH, 'centre', YLFICH%NIDCEN)
@@ -221,6 +239,22 @@ IF (YLFICH%CMODEL /= '') THEN
   IF (IDPROC == 255) THEN
     WRITE (FA%NULOUT, '(" FACGRM: Model `",A,"'' is not &
          &declared in `faModelName.def''")') TRIM (YLFICH%CMODEL)
+  ENDIF
+ENDIF
+
+
+IF (LLGRIB2) THEN
+  ! See if we are dealing with ensemble data
+  CALL IGRIB_IS_DEFINED (KGRIBH, 'numberOfForecastsInEnsemble', LLENSEMB)
+  IF (LLENSEMB) THEN
+    CALL IGRIB_GET_VALUE (KGRIBH, 'numberOfForecastsInEnsemble',     INBFCENS)
+    CALL IGRIB_GET_VALUE (KGRIBH, 'perturbationNumber',              IPERTNUM)
+    CALL IGRIB_GET_VALUE (KGRIBH, 'typeOfEnsembleForecast',          ITYPEENS)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', 0_JPLIKB)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 4)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 5)
+  ELSE
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
   ENDIF
 ENDIF
 
@@ -249,6 +283,18 @@ IF (KNIVAU > 0) THEN
        ! this is a dirty workaround to bypass issues with the 'level' key in grib2
        CALL IGRIB_SET_VALUE (KGRIBH, 'scaleFactorOfFirstFixedSurface', 9)
        CALL IGRIB_SET_VALUE (KGRIBH, 'scaledValueOfFirstFixedSurface', INIVAU*100)
+  ELSEIF ((TRIM(CLPREF).EQ.'P').AND.(.NOT. LLGRIB1)) THEN
+       ! this is a dirty workaround to bypass issues with the 'level' key in
+       ! grib2
+       ILEVEL=INT(ZLEVEL)
+       CALL IGRIB_SET_VALUE (KGRIBH, 'scaleFactorOfFirstFixedSurface', 0)
+       CALL IGRIB_SET_VALUE (KGRIBH, 'scaledValueOfFirstFixedSurface', ILEVEL)
+  ELSEIF ((TRIM(CLPREF).EQ.'H').AND.(.NOT. LLGRIB1)) THEN
+       ! this is a dirty workaround to bypass issues with the 'level' key in
+       ! grib2
+       ILEVEL=INT(ZLEVEL)
+       CALL IGRIB_SET_VALUE (KGRIBH, 'scaleFactorOfFirstFixedSurface', 0)
+       CALL IGRIB_SET_VALUE (KGRIBH, 'scaledValueOfFirstFixedSurface', ILEVEL)
   ELSE
         CALL IGRIB_SET_VALUE (KGRIBH, 'level', ZLEVEL)
   END IF
@@ -261,6 +307,28 @@ IF (LLGRIB1) THEN
   CALL IGRIB_GET_VALUE (KGRIBH, 'indicatorOfParameter', IPARAM)
 ELSE
   CALL IGRIB_GET_VALUE (KGRIBH, 'parameterNumber', IPARAM)
+ENDIF
+
+IF (LLGRIB2) THEN
+  IF (LLENSEMB) THEN
+    CALL IGRIB_GET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', IPRDEFNB)
+    SELECT CASE (IPRDEFNB)
+      CASE ( 0_JPLIKB); IPRDEFNB =  1_JPLIKB
+      CASE ( 8_JPLIKB); IPRDEFNB = 11_JPLIKB
+      CASE (32_JPLIKB); IPRDEFNB = 33_JPLIKB
+!      CASE (1_JPLIKB); IPRDEFNB = 1_JPLIKB
+      CASE DEFAULT
+        KREP = -129
+        RETURN
+    END SELECT 
+    CALL IGRIB_SET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', IPRDEFNB)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'numberOfForecastsInEnsemble',     INBFCENS)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'perturbationNumber',              IPERTNUM)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfEnsembleForecast',          ITYPEENS)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 4)
+  ELSE
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
+  ENDIF
 ENDIF
 
 IF (IPARAM == 255) THEN
@@ -663,7 +731,7 @@ END SUBROUTINE FAGRIB_API_VGEOM
 SUBROUTINE FAGRIB_API_DATE 
 
 INTEGER (KIND=JPLIKB) :: IDATEF (22)
-INTEGER (KIND=JPLIKB) :: ITRI, IRANGE,IUNITRANGE
+INTEGER (KIND=JPLIKB) :: ITRI, IRANGE,IUNITRANGE, ITYPGP
 
 CHARACTER (LEN=16) :: CTERMU
 
@@ -707,6 +775,16 @@ IF (LLGRIB1) THEN
   ENDIF
 ELSE
   CALL IGRIB_GET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', ITRI)
+  CALL IGRIB_GET_VALUE (KGRIBH, 'typeOfGeneratingProcess', ITYPGP)
+    IF (ITYPGP==2) THEN
+      IF (IDATEF(15)==0) THEN
+       CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
+       CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
+      ELSE 
+       CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
+       CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
+      END IF
+    END IF
 
   IF (ITRI /= 0 .AND. ISTCUM == 0) THEN
     CALL FAGRIB_SETTIME ('startStep', IDATEF (16), CTERMU)
@@ -714,6 +792,13 @@ ELSE
   ELSEIF (ITRI /= 0 .AND. ISTCUM == 1) THEN
     CALL FAGRIB_SETTIME ('startStep',           0_JPLIKB, CTERMU)
     CALL FAGRIB_SETTIME ('endStep',   IDATEF (15), CTERMU)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
+    CALL IGRIB_GET_VALUE (KGRIBH, 'indicatorOfUnitOfTimeRange', IUNITRANGE)
+    IF (IUNITRANGE==1) THEN
+    ELSEIF (IUNITRANGE==0) THEN
+      CALL IGRIB_SET_VALUE (KGRIBH, 'lengthOfTimeRange', 15)
+      CALL IGRIB_SET_VALUE (KGRIBH, 'numberOfTimeRange', IDATEF(15)/(15*60))
+    END IF
   ELSEIF (ITRI /= 0 .AND. ISTCUM == 2) THEN
     CALL IGRIB_GET_VALUE (KGRIBH, 'indicatorOfUnitOfTimeRange', IUNITRANGE)
     IF (IUNITRANGE==1) THEN
@@ -731,10 +816,8 @@ ELSE
     END IF
   ELSEIF (ITRI == 0 .AND. IDATEF (15) == 0) THEN
     CALL FAGRIB_SETTIME ('endStep',   IDATEF (15), CTERMU)
-    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 0)
   ELSEIF (ITRI == 0) THEN
     CALL FAGRIB_SETTIME ('endStep',   IDATEF (15), CTERMU)
-    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
   ELSE
     KREP = -82
     RETURN
@@ -765,7 +848,7 @@ SELECT CASE (CDUNIT)
   CASE ('30Y')
     IVALUE = KSECS / ( 30 * 365 * 24 * 60 * 60)
   CASE ('C')
-    IVALUE = KSECS / (100_JPLIKB * 365_JPLIKB * 24_JPLIKB * 60_JPLIKB * 60_JPLIKB)
+    IVALUE = KSECS / (100 * 365 * 24 * 60 * 60)
   CASE ('h')
     IVALUE = KSECS / (  1 *   1 *  1 * 60 * 60)
   CASE ('3h')
