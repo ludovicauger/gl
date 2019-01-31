@@ -48,6 +48,7 @@ SUBROUTINE STEPO_OOPS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,PTRAJEC_OOPS,CDCONF)
 !   F. Vana  05-Mar-2015  Support for single precision
 !   R. El khatib 22-Feb-2016 NSTEP passed to opdis
 !   K. Yessad (June 2017): Introduce NHQE model.
+!   R. El Khatib : 31-Jan-2019 fix for single precision compilation
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -91,9 +92,8 @@ INTEGER(KIND=JPIM) :: ISTEP
 LOGICAL :: LLCPL        ! do coupling in LAM models
 LOGICAL :: LL_TST_GPGFL ! do timestepping on grid-point YDFIELDS%YRGFL%GFL
 
-REAL(KIND=JPRB) :: ZJUM
-REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
-REAL(KIND=JPRD) :: ZMDLTIME, ZT2
+REAL(KIND=JPRB) :: ZJUM, ZMDLTIME
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT, ZT2
 
 LOGICAL :: LL_DFISTEP=.FALSE. ! defined and set to .FALSE. for calls to SCAN2M
                               ! GP_MODEL in pre-cycle CY41 (Stephane MARTINEZ)

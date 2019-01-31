@@ -56,6 +56,7 @@ SUBROUTINE ALLFPOS(YDRQDYN,YDFPDATA,YDRQPHY,LDFPLAG,LDOCE,LDCFU,LDXFU,YDGEOMETRY
 !     Modifications.
 !     R. El Khatib 15-Jun-2018 option NFPWRITE=-1 to disable norms
 !     R. El Khatib 27-Nov-2018 fix handling of 2D fields, with a possible extra scan of pp.
+!     R. El Khatib : 31-Jan-2019 fix for single precision compilation
 !     ------------------------------------------------------------------
 
 USE PARKIND1      , ONLY : JPIM,    JPRB, JPRD
@@ -136,7 +137,8 @@ INTEGER(KIND=JPIM) :: IPTRCFU, IPTRXFU, IXFIS
 INTEGER(KIND=JPIM) :: IFLDPTRCFU(YDCFU%NFDCFU), IFLDPTRXFU(YDXFU%NFDXFU)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICOD(:)
 LOGICAL :: LLAG, LLOWPASS, LLPHYS, LLHPOS, LLEZO, LLPADDING, LLSURF, LLINC, LLSURFVER, LLSURFHOR
-REAL(KIND=JPRD) :: ZCT, ZVT, ZWT, ZWSXI, ZWDXI
+REAL(KIND=JPRD) :: ZCT, ZVT, ZWT
+REAL(KIND=JPRB) :: ZWSXI, ZWDXI
 REAL(KIND=JPRB), POINTER :: ZCFUBUF(:,:,:), ZXFUBUF(:,:,:), ZFPBUF(:,:,:), ZAUXBUF (:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPEC(:,:), ZPPLEV(:)
 

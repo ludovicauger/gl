@@ -157,6 +157,7 @@ SUBROUTINE MKGLOBSTAB_OB(YDGEOMETRY,KSTAPROFS, KTSLTPROF, YDL, KACTIM, KOBPROF1,
 !     T. Wilhelmsson (Aug 2015) Split from MKGLOBSTAB with YDL as output to MKGLOBSTAB_MODEL
 !     N. Bormann (Feb 2016) Modifications for slant-path radiative transfer
 !     F. Duruisseau : 26-sep-2018 BAYRAD, multi-point for specific sensors only, YDL allocated here after NOBPROF recounting
+!     R. El Khatib : 31-Jan-2019 fix for single precision compilation
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -443,7 +444,7 @@ DO JTSLOT = 1,IACTIM
         ENDDO
 
       ELSEIF ((.NOT. LELAM).AND.LLBAY_RADIF) THEN  ! bayrad in ARPEGE
-        CALL RADAR_PROFS(ROBSU(IOBSPO,MDBTLA),ROBSU(IOBSPO,MDBTLO),&
+        CALL RADAR_PROFS(REAL(ROBSU(IOBSPO,MDBTLA),JPRB),REAL(ROBSU(IOBSPO,MDBTLO),JPRB),&
          &IOBSTYPE,INBPROFS,ZLAT_2D,ZLON_2D,IRADAR_ERROR,LELAM,200000.0_JPRB)
         
         IF (ABS(ZLAT_2D(1)*180./3.14159) >75._JPRB) THEN
