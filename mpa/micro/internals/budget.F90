@@ -47,8 +47,11 @@
 !!    AUTHOR
 !!    ------
 !!      O.Riviere   17/07/08     * Meteo France *
+!!      
 !!
-
+!!    MODIFICATIONS
+!!    -------------
+!!      F.Voitus    16/05/17  : Introduction of new DDH superstructure for budget
 !!
 !-------------------------------------------------------------------------------
 
@@ -60,6 +63,7 @@ USE DDH_MIX, ONLY:NFLEVGDDH,NPROMADDH,ADD_FIELD_3D,  &
 USE OML_MOD, ONLY : OML_MY_THREAD
 USE YOMLDDH, ONLY : TLDDH
 USE YOMMDDH, ONLY : TMDDH
+
 
 IMPLICIT NONE
 !
@@ -102,14 +106,12 @@ ELSE
 ENDIF
 
 ! depi not stored through call to budget but add_field
-IF (CLPROC=='DEPI') THEN
+IF ((CLPROC=='DEPI').OR.(CLPROC=='CEDS')) THEN
   IF (LHOOK) CALL DR_HOOK('BUDGET',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
 !1. Substraction of value at previous process and updates PVARSM
-
-
 
 IF (YDLDDH%LDDH_OMP) THEN
   IF (CLPROC=='INIF') THEN

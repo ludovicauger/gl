@@ -37,7 +37,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     --------------
 !        Original :    05-05-06
 !        19-Sept-08: O.Riviere Removal of unecessary part for new diagnostic data flow
-!
+!        30-Janv-19: F.Voitus  new DDH superstructure + RR budget correction 
 !     ------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -48,6 +48,7 @@ USE MODI_BUDGET
 USE DDH_MIX     , ONLY  : TYP_DDH
 USE YOMLDDH     , ONLY  : TLDDH
 USE YOMMDDH     , ONLY  : TMDDH
+
 !
 IMPLICIT NONE
 !
@@ -67,29 +68,39 @@ REAL, DIMENSION(:,:,:,:), INTENT(IN) :: PRRS, PRSVS              !  terms
 TYPE(TYP_DDH)        , INTENT(INOUT) :: YDDDH
 TYPE(TLDDH)        , INTENT(IN) :: YDLDDH
 TYPE(TMDDH)        , INTENT(IN) :: YDMDDH
+
 !
 !
 !*       0.2   Declarations of local variables :
 !
 
+LOGICAL   ::  LL_BUDGET_RR
+INTEGER   ::  JR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+
+
+
+    LL_BUDGET_RR = (LBUDGET_RV).OR.(LBUDGET_RC).OR.(LBUDGET_RR) &
+                 & .OR.(LBUDGET_RI).OR.(LBUDGET_RS) & 
+                 & .OR.(LBUDGET_RG).OR.(LBUDGET_RH) 
 
 !
-    REAL(KIND=JPRB) :: ZHOOK_HANDLE
     IF (LHOOK) CALL DR_HOOK('ARO_STARTBU',0,ZHOOK_HANDLE)
+    
     IF (LBUDGET_U)   CALL BUDGET (PRUS(:,:,:)*PRHODJ(:,:,:),1,'INIF_BU_RU',YDDDH, YDLDDH, YDMDDH)
     IF (LBUDGET_V)   CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),2,'INIF_BU_RV',YDDDH, YDLDDH, YDMDDH)
     IF (LBUDGET_W)   CALL BUDGET (PRWS(:,:,:)*PRHODJ(:,:,:),3,'INIF_BU_RW',YDDDH, YDLDDH, YDMDDH)
     IF (LBUDGET_TH)  CALL BUDGET (PRTHS(:,:,:)*PRHODJ(:,:,:),4,'INIF_BU_RTH',YDDDH, YDLDDH, YDMDDH)
     IF (LBUDGET_TKE) CALL BUDGET (PRTKES(:,:,:)*PRHODJ(:,:,:),5,'INIF_BU_RTKE',YDDDH, YDLDDH, YDMDDH)
-    IF (LBUDGET_RV)  CALL BUDGET (PRRS(:,:,:,1)*PRHODJ(:,:,:),6,'INIF_BU_RRV',YDDDH, YDLDDH, YDMDDH)
-    IF (LBUDGET_RC)  CALL BUDGET (PRRS(:,:,:,2)*PRHODJ(:,:,:),7,'INIF_BU_RRC',YDDDH, YDLDDH, YDMDDH)
-    IF (LBUDGET_RR)  CALL BUDGET (PRRS(:,:,:,3)*PRHODJ(:,:,:),8,'INIF_BU_RRR',YDDDH, YDLDDH, YDMDDH)
-    IF (LBUDGET_RI)  CALL BUDGET (PRRS(:,:,:,4)*PRHODJ(:,:,:),9,'INIF_BU_RRI',YDDDH, YDLDDH, YDMDDH)
-    IF (LBUDGET_RS)  CALL BUDGET (PRRS(:,:,:,5)*PRHODJ(:,:,:),10,'INIF_BU_RRS',YDDDH, YDLDDH, YDMDDH)
-    IF (LBUDGET_RG)  CALL BUDGET (PRRS(:,:,:,6)*PRHODJ(:,:,:),11,'INIF_BU_RRG',YDDDH, YDLDDH, YDMDDH)
-    IF (LBUDGET_RH)  CALL BUDGET (PRRS(:,:,:,7)*PRHODJ(:,:,:),12,'INIF_BU_RRH',YDDDH, YDLDDH, YDMDDH)
-!
+    
+    IF (LL_BUDGET_RR) THEN
+       DO JR = 1,KRR
+          CALL BUDGET (PRRS(:,:,:,JR)*PRHODJ(:,:,:),5+JR,'INIF_BU_RR',YDDDH, YDLDDH, YDMDDH)
+       END DO
+    END IF        
+    
 
+!
 IF (LHOOK) CALL DR_HOOK('ARO_STARTBU',1,ZHOOK_HANDLE)
 END SUBROUTINE ARO_STARTBU
