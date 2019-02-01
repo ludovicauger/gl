@@ -16,6 +16,7 @@ SUBROUTINE BAYRAD_INV(ROBODY,YDBAY_TAB,KLEN,KMAXCOUNT,KHORIZ,KNFLEVG,KISENSOR,KN
 !     Bayesian inversion with radiances to provide atmospheric retrievals at specific pressure levels
 !
 !  F. Duruisseau 26-sept-2018
+!     R. El Khatib : 31-Jan-2019 fix for single precision compilation
 !-----------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -238,7 +239,7 @@ LOOP_OBS: DO JLEN=1,KLEN ! loop over obs columns
         
         ZERR_INV_VAL = 0.01_JPRB
         IF (YDBAY_TAB(1)%LINVMOD) THEN
-          CALL BAY_ERR_INV_MODEL(YDBAY_TAB(1)%INV_ERR_M(:), ICHAN_TAB(ICHAN), ROBODY%BODY%OBSVALUE(IIBODY), ZERR_INV_VAL)
+        CALL BAY_ERR_INV_MODEL(YDBAY_TAB(1)%INV_ERR_M(:), ICHAN_TAB(ICHAN), REAL(ROBODY%BODY%OBSVALUE(IIBODY),KIND=JPRB), ZERR_INV_VAL)
         ELSE
           ZERR_INV_VAL = ZXSIG
         ENDIF
