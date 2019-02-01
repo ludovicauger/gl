@@ -138,6 +138,7 @@ call log%info(trim(record))
 select type(xx => this_xx)
 type is (fields)
   call model_init(self, xx, reftime)
+  call model_ini_phys(self, xx, reftime)
 class default
   call abor1('ifs_prepare_integration_c : unexpected type ')
 end select

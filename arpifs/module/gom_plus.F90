@@ -111,7 +111,7 @@ use yomobs    , only : lcachmt, lvdftraj, lvdfmin
 use yomancs   , only : rmdi
 use intdyn_mod, only : yytxyb
 use yomsta    , only : nlextrap
-use yomct0    , only : lecmwf, l_oops, lcanari
+use yomct0    , only : lecmwf, l_oops, lcanari, lelam
 !use yoephy    , only : yrephy
 !use yomgem    , only : tgem
 use yomcst    , only : rg, rpi
@@ -1500,7 +1500,8 @@ allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))
 inua1 = 16
 if(ldphys .and. ldsrg) call abor1('gom_plus: gom should not simultaneously contain PHYS and S, R or G')
 if(ldphys .and. lcanari) call abor1('gom_plus: gom should not simultaneously contain PHYS and S, R or G')
-if(ldsrg) inua1=inua1+7
+if(ldsrg .and. lelam) inua1=inua1+3
+if(ldsrg .and. (.not. lelam)) inua1=inua1+7
 if(ldphys) inua1=inua1+8
 if(lcanari) inua1=inua1+2
 allocate(gp%store_ua1(kdlen, kflevg, khoriz, inua1))
@@ -1526,10 +1527,12 @@ if (ldsrg) then
   gp%cswf=> gp%store_ua1(:,:,:,17)
   gp%crwf=> gp%store_ua1(:,:,:,18)
   gp%cgwf=> gp%store_ua1(:,:,:,19)
-  gp%clw_sum=> gp%store_ua1(:,:,:,20)
-  gp%ciw_sum=> gp%store_ua1(:,:,:,21)
-  gp%crw_sum=> gp%store_ua1(:,:,:,22)
-  gp%csw_sum=> gp%store_ua1(:,:,:,23)
+  if (.not. lelam) then
+    gp%clw_sum=> gp%store_ua1(:,:,:,20)
+    gp%ciw_sum=> gp%store_ua1(:,:,:,21)
+    gp%crw_sum=> gp%store_ua1(:,:,:,22)
+    gp%csw_sum=> gp%store_ua1(:,:,:,23)
+  endif
 endif
 if (ldphys) then
   gp%clwd=> gp%store_ua1(:,:,:,17)

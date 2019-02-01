@@ -173,20 +173,22 @@ END TYPE OBS_ERR_TYPE
 
 
 TYPE SAT_BAY_RAD_TABLE_T
-  LOGICAL                          :: LBAY =  .FALSE.    ! Active bay rad inv.
-  INTEGER(KIND=JPIM)               :: KPROF=  1          ! Nb profiles to perform
-  INTEGER(KIND=JPIM)               :: NPLEV=  0          ! Nb pressure levels for T Q
-  INTEGER(KIND=JPIM),DIMENSION(90) :: BPLEV= -1          ! Pressure levels
-  INTEGER(KIND=JPIM)               :: NCHAN=  0          ! Nb channels for T Q
-  INTEGER(KIND=JPIM),DIMENSION(50) :: BCHAN= -1          ! Channels selection for bay rad inv
+  LOGICAL                          :: LBAY =  .FALSE.           ! Active bay rad inv.
+  INTEGER(KIND=JPIM)               :: KPROF=  1                 ! Nb profiles to perform
+  INTEGER(KIND=JPIM)               :: NPLEV=  0                 ! Nb pressure levels for T Q
+  INTEGER(KIND=JPIM),DIMENSION(90) :: BPLEV= -1                 ! Pressure levels
+  INTEGER(KIND=JPIM)               :: NCHAN=  0                 ! Nb channels for T Q
+  INTEGER(KIND=JPIM),DIMENSION(50) :: BCHAN= -1                 ! Channels selection for bay rad inv
   TYPE(OBS_ERR_TYPE)               :: VERR(999)
-  REAL(KIND=JPRB)                  :: RETAC=  1._JPRB    ! Max ratio ABS(OBS-PSEUDO_OBS)/ABS(OBS-GUESS_SCATT)
-  LOGICAL                          :: LINVMOD  = .FALSE. ! Inversion Error Model
-  LOGICAL                          :: LSCATTQC = .FALSE. ! Active QC based on scattering simulations
+  REAL(KIND=JPRB)                  :: RETAC=  1._JPRB           ! Max ratio ABS(OBS-PSEUDO_OBS)/ABS(OBS-GUESS_SCATT)
+  LOGICAL                          :: LINVMOD  = .FALSE.        ! Inversion Error Model
+  LOGICAL                          :: LSCATTQC = .FALSE.        ! Active QC based on scattering simulations
   REAL(KIND=JPRB)                  :: RMIND = 0._JPRB
   REAL(KIND=JPRB)                  :: RFIND = 0._JPRB
   TYPE(INV_ERROR_MOD_PTS)          :: INV_ERR_M(50)
   TYPE(RH_ERROR_MOD_PTS)           :: RH_ERR_M(50)
+  INTEGER(KIND=JPIM)               :: NSCATT_PARTICLES = 0      ! 0: Default way, >=1 : enable multi-particle simulation
+  CHARACTER(LEN=256)               :: ISCATT_NAMES(50) = 'NONE'
 END TYPE SAT_BAY_RAD_TABLE_T
 
 TYPE(SAT_BAY_RAD_TABLE_T) :: BAYRAD_TABLE(0:JPMXSATIDS)

@@ -52,6 +52,7 @@ c_self = 0
 end subroutine obs_bias_increment_delete_c
 ! ------------------------------------------------------------------------------
 subroutine obs_bias_increment_clone_c(c_self,c_other) bind(c,name='ifs_obs_bias_increment_clone_f90')
+use yomvar,only : lvarbc
 implicit none
 integer(kind=c_int), intent(inout) :: c_self
 integer(kind=c_int), intent(in)    :: c_other
@@ -62,7 +63,7 @@ type(class_varbc) :: template
 call obsbias_increment_list%add(c_self,template)
 self=>get_obsbias_increment(c_self)
 other=>get_obsbias_increment(c_other)
-if(other%nobparam>0) then
+if(lvarbc) then
   self = other
 else
   self%nobparam=0

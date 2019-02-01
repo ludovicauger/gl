@@ -14,6 +14,7 @@ SUBROUTINE OBSOP_CONV(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDGP5,VARNOS_TO_PROCESS
 ! P. Lean          19 Sep 2015 Make use of new odb interface features
 ! F.Suzat          8  Apr 2018 report 43t2bf to make canari running 
 ! T.Montmerle         Aug 2018 : simplify calls to PPOBSAC*
+! F. Duruisseau    27-dec-2018  Allow to use conv with SATEM (BAYRAD)
   
 USE PARKIND1           , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
@@ -48,7 +49,7 @@ TYPE(TPHY)           , INTENT(IN)    :: YDPHY
 TYPE(TYPE_SET_INFO)  , INTENT(IN)    :: YDSET
 REAL(KIND=JPRB)      , INTENT(INOUT) :: PHOFX(YDGP5%NDLEN,YDSET%MXBDY)
 TYPE(CLASS_VARBC)    , INTENT(IN)    :: YDVARBC
-TYPE(TYPE_VARBC_PRED), INTENT(OUT)   :: YDVARBC_EXTRA_PRED
+TYPE(TYPE_VARBC_PRED), INTENT(INOUT) :: YDVARBC_EXTRA_PRED
 TYPE(TYPE_GOM_PLUS)  , INTENT(IN)   , OPTIONAL :: YDGP_TL   ! model variables - TL
 TYPE(TYPE_GOM_PLUS)  , INTENT(INOUT), OPTIONAL :: YDGP_AD   ! model variables - adjoint
 
@@ -265,7 +266,7 @@ DO JVNM=1,NVNUMAX
   IF(JVNM==VARNO%V .OR. JVNM==VARNO%V10M) CYCLE
 !F.S add the following line because otherwise we erase the work done by obsop_radar
 !in hop.F90 (RMDI is put into PHOFX)
-  IF(JVNM==VARNO%DOPP .OR. JVNM==VARNO%REFL) CYCLE
+  IF(JVNM==VARNO%DOPP .OR. JVNM==VARNO%REFL .OR. JVNM==VARNO%RAWBT) CYCLE !radar and bayrad)
   IF (.NOT.LLDIRECT .AND. JVNM==VARNO%SCATV) CYCLE
 
   LL_WIND = JVNM==VARNO%U   .OR. JVNM==VARNO%U10M .OR. JVNM==VARNO%SCATU

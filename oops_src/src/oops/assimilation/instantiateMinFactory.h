@@ -28,6 +28,7 @@
 #include "oops/assimilation/SaddlePointMinimizer.h"
 #include "oops/assimilation/SQRTPCGMinimizer.h"
 #include "oops/assimilation/SQRTPLanczosMinimizer.h"
+#include "oops/assimilation/DPLanczosJMinimizer.h"
 #include "oops/assimilation/Minimizer.h"
 
 
@@ -51,6 +52,7 @@ template <typename MODEL> void instantiateMinFactory() {
   static MinMaker<MODEL, SQRTPLanczosMinimizer<MODEL> > makerSQRTPLanczos_("SQRTPLanczos");
   static MinMaker<MODEL, MINRESMinimizer<MODEL> >       makerMINRES_("MINRES");
   static MinMaker<MODEL, FGMRESMinimizer<MODEL> >       makerFGMRES_("FGMRES");
+  static MinMaker<MODEL, DPLanczosJMinimizer<MODEL> >   makerDPLanczosJ_("DPLanczosJ");
 }
 
 }  // namespace oops
