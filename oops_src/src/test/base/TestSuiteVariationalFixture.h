@@ -14,6 +14,7 @@
 #define OOPS_TEST_SUITE_VARIATIONAL_FIXTURE_H_
 
 #include <sstream>
+#include <iostream>
 #include <boost/shared_ptr.hpp>
 #include <boost/scoped_ptr.hpp>
 #include <boost/pointer_cast.hpp>
@@ -52,6 +53,7 @@
 #include "oops/base/PostProcessor.h"
 #include "oops/base/PostProcessorTL.h"
 #include "oops/base/PostProcessorAD.h"
+#include "oops/base/PostProcessorFactory.h"
 #include "oops/base/ModelSpaceCovarianceBase.h"
 #include "oops/base/GeneralizedDepartures.h"
 #include "oops/interface/ObsErrorCovariance.h"
@@ -72,6 +74,7 @@
 #include "oops/assimilation/instantiateCostFactory.h"
 #include "oops/assimilation/instantiateMinFactory.h"
 #include "oops/base/instantiateCovarFactory.h"
+#include "oops/base/instantiatePostProcessorStateFactory.h"
 
 namespace test {
 
@@ -227,17 +230,43 @@ public:
   }
 
   // -----------------------------------------------------------------------------
-  void checkResult(double result, const char result_key []) {
-    const char * expected_config_env = ::getenv("EXPECTED_CONFIG");
+  void checkResult(double result, const char result_key[]) {
+    const char * expected_config_env = ::getenv("EXPECTED_RESULT");
     ASSERT(expected_config_env != 0);
-    std::istringstream expected_config (expected_config_env) ;
+    std::istringstream expected_config(expected_config_env);
     const eckit::JSONConfiguration config(expected_config);
 
     double expected_result = config.getDouble(result_key);
-    double tolerance = 1.0e-3;
-    if (config.has("tolerance")) tolerance = config.getDouble("tolerance");
 
-    BOOST_CHECK_SMALL( std::abs(result-expected_result), tolerance );
+    if (config.has("significant_digits")) {
+      double expected_significant_digits = config.getDouble(
+          "significant_digits");
+      double s = std::abs((result - expected_result) / expected_result);
+      double significant_digits = -log10(s);
+
+      std::ostringstream oss;
+      oss << std::setprecision(20) << "Expected result = " << expected_result
+          << " Digits: " << significant_digits;
+      BOOST_TEST_MESSAGE(oss.str());
+      BOOST_CHECK(significant_digits >= expected_significant_digits);
+    } else {
+      double tolerance = 1.0e-3;
+      if (config.has("tolerance"))
+        tolerance = config.getDouble("tolerance");
+      BOOST_CHECK_SMALL(std::abs(result - expected_result), tolerance);
+    }
+  }
+
+  // -----------------------------------------------------------------------------
+  void checkDigits(double significant_digits) {
+    const char * expected_config_env = ::getenv("EXPECTED_RESULT");
+    ASSERT(expected_config_env != 0);
+    std::istringstream expected_config(expected_config_env);
+    const eckit::JSONConfiguration config(expected_config);
+
+    double expected_significant_digits = config.getDouble("significant_digits");
+
+    BOOST_CHECK(significant_digits >= expected_significant_digits);
   }
 
   // -----------------------------------------------------------------------------
@@ -394,10 +423,17 @@ public:
     getTLM().forecastAD(dx, modaux, length(), post, cost);
   }
 
-
   // -----------------------------------------------------------------------------
   void propagate(State_ & xx, const bool with_traj = false) {
     oops::PostProcessor<State_> post;
+
+    std::vector < eckit::LocalConfiguration > postConfigs;
+    getConfig().get("post_processors", postConfigs);
+    for (size_t jj = 0; jj < postConfigs.size(); ++jj) {
+      oops::PostBase<State_> * pp = oops::PostProcessorFactory<State_>::create(
+          postConfigs[jj]);
+      post.enrollProcessor(pp);
+    }
 
     if (with_traj) {
       TLM().clear();
@@ -436,6 +472,7 @@ public:
     oops::instantiateCostFactory<MODEL>();
     oops::instantiateCovarFactory<MODEL>();
     oops::instantiateMinFactory<MODEL>();
+    oops::instantiatePostProcessorStateFactory<MODEL>();
 
     fclen_.reset(new util::Duration(fullConfig.getString("window_length")));
     start_.reset(new util::DateTime(fullConfig.getString("window_begin")));

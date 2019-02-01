@@ -117,6 +117,7 @@ endif
 end subroutine obs_bias_print_c
 ! ------------------------------------------------------------------------------
 subroutine obs_bias_clone_c(c_self,c_other) bind(c,name='ifs_obs_bias_clone_f90')
+use yomvar,only : lvarbc
 implicit none
 integer(kind=c_int), intent(inOUT) :: c_self
 integer(kind=c_int), intent(in)    :: c_other
@@ -130,7 +131,7 @@ integer(kind=c_int) :: kparam
 call obsbias_list%add(c_self,template)
 self=>get_obsbias(c_self)
 other=>get_obsbias(c_other)
-if(other%nobparam>0) then
+if(lvarbc) then
   self = other
 else
   self%nobparam=0

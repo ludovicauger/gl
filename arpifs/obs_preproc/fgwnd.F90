@@ -131,6 +131,7 @@ INTEGER(KIND=JPIM) :: ICDTYP, IDIRFL, IFLAG,&
  & IOBTYP, IPOSM, ISATID, IU,ICMFLG,&
  & IV, IVAR, IVARU, IVARV, IVCO, ICDT, IOBT, IHULEV, ISONDETYPE  
 INTEGER(KIND=JPIM) :: JFLAG, IGRP
+CHARACTER(LEN=8) :: CLSTATID
 
 LOGICAL :: LLFAIL, LLPRINT
 
@@ -149,6 +150,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cmoctmap.intfb.h"
 #include "fcobs.func.h"
 #include "openmp_obs.h"
+
 !*
 
 !     ------------------------------------------------------------------
@@ -553,7 +555,9 @@ IF(IOBTYP == NSCATT) THEN
   ! actually only NSCAT5 (QuikScat) is not concerned
     ZWNDOB = SQRT(ZU*ZU + ZV*ZV)
     ZWNDFG = SQRT(ZUFG*ZUFG + ZVFG*ZVFG)
-    ISATID = ROBHDR(KCURRPO,MDB_SATID_AT_SAT)
+    !ISATID = ROBHDR(KCURRPO,MDB_SATID_AT_SAT)
+    CLSTATID  = TRANSFER(ROBHDR(KCURRPO,MDBSID),CLSTATID)
+    READ(CLSTATID,*) ISATID
     SELECT CASE(ISATID)
       CASE(JPAMETOPB:JPAMETOPC) !3:5 including metopA
         ZSCAWL = RSCAWLI 

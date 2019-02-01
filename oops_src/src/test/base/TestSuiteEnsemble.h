@@ -29,8 +29,10 @@ BOOST_AUTO_TEST_CASE(build) {
       "Buid Ensemble ");
   Increment_ dx(increment());
 
+  std::vector<Config_> ensConfig;
+  getConfig().get("ensemble", ensConfig);
   std::vector<Config_> member;
-  getConfig().get("ensemble", member);
+  ensConfig[0].get("state", member);
   for (int imem=0; imem < member.size(); ++ imem) {
     State_ xx(state());
     B().randomize(dx);
@@ -45,15 +47,17 @@ BOOST_AUTO_TEST_CASE(read) {
   BOOST_TEST_MESSAGE(
       "Test Ensemble read  ");
   boost::ptr_vector<Increment_> ensemble;
-  std::vector<Config_> member;
   Increment_ sum(increment());
   sum.zero();
 
   /*
    * Read ensemble
    */
-  getConfig().get("ensemble", member);
-  int rank = getConfig().getInt("ensemble_size");
+  std::vector<Config_> ensConfig;
+  getConfig().get("ensemble", ensConfig);
+  std::vector<Config_> member;
+  ensConfig[0].get("state", member);
+  int rank = ensConfig[0].getInt("members");
 
   for (int imem=0; imem < rank; ++ imem) {
     ensemble.push_back(new Increment_(increment()));

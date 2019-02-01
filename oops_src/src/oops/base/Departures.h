@@ -84,6 +84,7 @@ class Departures : public util::Printable,
 
 /// Save departures values
   void save(const std::string &) const;
+  void read(const std::string &);
 
 /// Number of obs (for info only)
   unsigned int numberOfObs() const {return dep_->size();}
@@ -197,6 +198,12 @@ template <typename MODEL>
 void Departures<MODEL>::save(const std::string & name) const {
   dep_->save(name);
 }
+// -----------------------------------------------------------------------------
+template <typename MODEL>
+void Departures<MODEL>::read(const std::string & name) {
+  dep_->read(name);
+}
+
 // -----------------------------------------------------------------------------
 template <typename MODEL>
 void Departures<MODEL>::print(std::ostream & os) const {

@@ -13,6 +13,7 @@
 #ifndef OOPS_TEST_SUITE_OP_OBS_FILE_H_
 #define OOPS_TEST_SUITE_OP_OBS_FILE_H_
 
+#include <math.h>
 #include <iostream>
 #include <boost/scoped_ptr.hpp>
 #include <boost/test/unit_test.hpp>
@@ -53,8 +54,10 @@ BOOST_AUTO_TEST_CASE(test_hop) {
 
   // Get departure and save
   boost::shared_ptr<Observations_> yequ(pp->release());
-  Departures_ ydep((*yequ) - yobs());
+  Departures_ ydep(yobs() - (*yequ));
   ydep.save("fg_depar@body");
+  // MASTERODB compliance
+  ydep.save("hires@update_1");
 }
 
 // -----------------------------------------------------------------------------
@@ -86,8 +89,10 @@ BOOST_AUTO_TEST_CASE(test_hop_with_jo) {
 
   // Get departure and save
   boost::shared_ptr<Observations_> yequ(pp->release());
-  Departures_ ydep((*yequ) - yobs());
+  Departures_ ydep(yobs() - (*yequ));
   ydep.save("fg_depar@body");
+  // MASTERODB compliance
+  ydep.save("hires@update_1");
 
   // Calculate and print Jo
   const Config_ rConfig(Config_(getConfig(), "Jo"), "Covariance");
@@ -165,11 +170,12 @@ BOOST_AUTO_TEST_CASE(test_adjoint) {
   // Check result
   double dx1dx2 = dot_product(dx1, dx2);
   double dy1dy2 = dot_product(*dy1, *dy2);
-  double s = (dx1dx2 - dy1dy2) / (dx1dx2 + dy1dy2) * 2.0;
+  double s = std::abs((dx1dx2 - dy1dy2) / (dx1dx2 + dy1dy2) * 2.0);
+  double digits = - log10(s);
 
-  oss << std::setprecision(20) << "dx1.dx2 = " << dx1dx2 << " dy1.dy2 = " << dy1dy2 << " diff = " << (dx1dx2-dy1dy2);
+  oss << std::setprecision(20) << "dx1.dx2 = " << dx1dx2 << " dy1.dy2 = " << dy1dy2 << " digits = " << digits;
   BOOST_TEST_MESSAGE(oss.str());
-  BOOST_CHECK_SMALL( s, 1.0e-14 );
+  checkDigits(digits);
 }
 
 }

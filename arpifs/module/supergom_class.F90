@@ -14,7 +14,8 @@ module supergom_class
 
 !   Modifications.
 !   --------------
-
+!   F. Duruiseeau 10-Jan-2019 : Allow to use BAYRAD (multi-point with SATEM), not ECMWF
+!
 !
 !------------------------------------------------------------------------
 
@@ -40,6 +41,7 @@ use yommp0, only : myproc, my_region_ns, my_region_ew
 use yomcoctp , only : nsatem
 use eint_mod, only : sl_struct, deallo_sl_struct
 use iso_c_binding, only : c_int8_t
+use yomct0       , only : lecmwf
 
 
 implicit none
@@ -410,10 +412,10 @@ subroutine model_at_obs(this,ydephy,ydml_phy_mf,ydset,ydgp)
 
     if(any(this%gom_checksum /= gom_self_checksum(this%gom))) &
       & call abor1("GOM is invalid: maybe corrupted or a bad pointer")
-
+    
     ! AJGDB this check on NSATEM is undesirable: slant path behaviour should be on a generic switch
-    if(ydset%obstype == nsatem .and. gom_nhoriz(this%gom,ydset%mapomm(1)) > 1) then
-
+    if(ydset%obstype == nsatem .and. gom_nhoriz(this%gom,ydset%mapomm(1)) > 1 .and. LECMWF) then
+      
       ! Slant path version (temporary 2D -> 1D)
       call gom_plus_create(ydephy,ydml_phy_mf,ygp_slant_full,this%gom,ydset%lnset,ydset%mapomm,ydset%obstype,&
         &this%model_vert_details)
@@ -431,7 +433,7 @@ subroutine model_at_obs(this,ydephy,ydml_phy_mf,ydset,ydgp)
     ! For offline testing (e.g. no GOM setup done; no model running) with gom_plus from dump files
     call gom_plus_copy(ydgp,this%gom_plus_store(ydset%id)%gp)
   endif
-
+  
   if (lhook) call dr_hook('model_at_obs%class_supergom',1,zhook_handle)
 end subroutine model_at_obs
 

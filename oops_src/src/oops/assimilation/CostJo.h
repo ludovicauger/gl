@@ -220,6 +220,12 @@ double CostJo<MODEL>::finalizeTraj(const eckit::Configuration & conf) {
   Departures_ ydep(*yeqv - yobs_);
   Log::info() << "Jo Departures:" << ydep << std::endl;
 
+  Log::info() << "Warning Departures forced by: ombg";
+  Departures_ forcing_dep(ydep);
+  forcing_dep.read("fg_depar@body");
+  forcing_dep *= -1.0;
+  ydep = forcing_dep;
+
   gradFG_.reset(R_.inverseMultiply(ydep));
 
   double zjo = this->printJo(ydep, *gradFG_);

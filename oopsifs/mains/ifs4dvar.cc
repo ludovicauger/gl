@@ -1,4 +1,4 @@
-/*
+/* EA
 * Copyright 2011 ECMWF
 * 
 * This software was developed at ECMWF for evaluation

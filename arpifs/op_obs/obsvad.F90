@@ -73,7 +73,6 @@ CALL GSTATS(42,0)
 !  IF(LECMWF.OR.NPRINTLEV/= 0) THEN
 
     WRITE(NULOUT,*) '------------------------------------------------------'
-    WRITE(NULOUT,*)' Thib: OBSERVATION POOL TRAJECTORY GOM ARRAYS, NSIM4D=',NSIM4D
     CALL YDGOM5%PRINT_RMS
 
 !  ENDIF 

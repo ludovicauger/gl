@@ -43,7 +43,7 @@
 !    11/07/2017  C.Payan: ScatSat-1 added, base 43t2
 !    05/07/2018  D.Raspaud: blacklisting of FY-3C GPSRO data in the lower troposphere + prepare METOP-C 
 !    25/09/2018  F. Suzat, P. Chambon: add AMSR2, NOAA20/ATMS, METOP-C/AMUA and MHS
-!    26/09/2018  F. Duruisseau: add bayrad data selectio
+!    26/09/2018  F. Duruisseau: add bayrad data selection
 !    27/09/2018  C.Payan: METOP-C, CFOSAT, OceanSat-3, HY-2B, scatt section, added
 !    28/09/2018  C.Payan: GOES-17, METOP-3(C), section satob, added
 !    14/11/2018  M. Martet: add Ajaccio radar (07760)
@@ -1399,9 +1399,25 @@ if (OBSTYP = satem) then
   if ( VARIAB > 500   ) then fail(CONSTANT); endif; 
 endif;  ! BAYRAD
 
-! only on sea
+! saphir
 if (OBSTYP = satem) and (SENSOR = saphir) and ((VARIAB = 2) or (VARIAB = 7) or (VARIAB = 29)) then
+  ! only on sea
   if (RLSMASK >= 0.01) then ! land
+    fail(CONSTANT);
+  endif;
+  if ( abs(LAT) > 30. ) then ! tropics only
+    fail(CONSTANT);
+  endif;
+endif;
+
+
+! mhs
+if (OBSTYP = satem) and (SENSOR = mhs) and ((VARIAB = 2) or (VARIAB = 7) or (VARIAB = 29)) then
+  ! only on sea
+  if (RLSMASK >= 0.01) then ! land
+    fail(CONSTANT);
+  endif;
+  if ( abs(LAT) > 30. ) then ! tropics only
     fail(CONSTANT);
   endif;
 endif;
