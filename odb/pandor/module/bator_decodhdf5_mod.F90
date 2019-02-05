@@ -194,17 +194,23 @@ SUBROUTINE PrefetchHdf5(Kfic)
             if (ObjectType == H5G_GROUP_F .and. Error == 0)   NGrp  = NGrp + 1
             if (ObjectType == H5G_DATASET_F .and. Error == 0) NDset = NDset + 1
           enddo
+          if (NGrp > 0 .and. .not.associated(hdfconfig(i)%Group)) tref_ficobs(Kfic)%Valide = .FALSE.
+          if (NDset > 0 .and. .not.associated(hdfconfig(i)%Dataset)) tref_ficobs(Kfic)%Valide = .FALSE.
         endif
       endif
   
       if (tref_ficobs(Kfic)%Valide) then
-        do k=1, size(hdfconfig(i)%GenAttrib(:))
-          call h5aexists_f(FileId,hdfconfig(i)%GenAttrib(k)%Label,Available,Error)
-          if (Available .and. Error == 0) then
-            FoundAttributes = FoundAttributes + 1
-          endif
-        enddo
-        if (FoundAttributes /= NAtt) tref_ficobs(Kfic)%Valide = .FALSE.
+        if (associated(hdfconfig(i)%GenAttrib)) then
+          do k=1, size(hdfconfig(i)%GenAttrib(:))
+            call h5aexists_f(FileId,hdfconfig(i)%GenAttrib(k)%Label,Available,Error)
+            if (Available .and. Error == 0) then
+              FoundAttributes = FoundAttributes + 1
+            endif
+          enddo
+          if (FoundAttributes /= NAtt) tref_ficobs(Kfic)%Valide = .FALSE.
+        else
+          tref_ficobs(Kfic)%Valide = .FALSE.
+        endif
       endif
 
       if (tref_ficobs(Kfic)%Valide) then
@@ -1581,7 +1587,6 @@ write (Batout,'("*** INFO - BATOR : nrays",16x,": ",I4)')        FullDatasetList
 write (Batout,'("*** INFO - BATOR : nbins",16x,": ",I4)')        FullDatasetList(NumGDataset)%Attrib%nbins
 write (Batout,'("*** INFO - BATOR : rscale",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%Attrib%rscale
 write (Batout,'("*** INFO - BATOR : rstart",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%Attrib%rstart
-write (Batout,'("*** INFO - BATOR : beamwidth",12x,": ",F11.6)') FullDatasetList(NumGDataset)%Attrib%beamwidth
 #endif
           do j=1,size(FullDatasetList(NumGDataset)%GData)
             call GetDAttributes(FileId,FullDatasetList(NumGDataset)%GData(j)%Label,FullDatasetList(NumGDataset)%GData(j)%Attrib)
@@ -1599,7 +1604,6 @@ write (Batout,'("*** INFO - BATOR : nrays",16x,": ",I4)')        FullDatasetList
 write (Batout,'("*** INFO - BATOR : nbins",16x,": ",I4)')        FullDatasetList(NumGDataset)%GData(j)%Attrib%nbins
 write (Batout,'("*** INFO - BATOR : rscale",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%GData(j)%Attrib%rscale
 write (Batout,'("*** INFO - BATOR : rstart",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%GData(j)%Attrib%rstart
-write (Batout,'("*** INFO - BATOR : beamwidth",12x,": ",F11.6)') FullDatasetList(NumGDataset)%GData(j)%Attrib%beamwidth
 #endif
             call BuildAttributesList(Radar%Attrib,FullDatasetList(NumGDataset)%Attrib,FullDatasetList(NumGDataset)%GData(j)%Attrib)
 #ifdef DEBUG
@@ -1616,7 +1620,6 @@ write (Batout,'("*** INFO - BATOR : nrays",16x,": ",I4)')        FullDatasetList
 write (Batout,'("*** INFO - BATOR : nbins",16x,": ",I4)')        FullDatasetList(NumGDataset)%GData(j)%Attrib%nbins
 write (Batout,'("*** INFO - BATOR : rscale",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%GData(j)%Attrib%rscale
 write (Batout,'("*** INFO - BATOR : rstart",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%GData(j)%Attrib%rstart
-write (Batout,'("*** INFO - BATOR : beamwidth",12x,": ",F11.6)') FullDatasetList(NumGDataset)%GData(j)%Attrib%beamwidth
 #endif
           enddo
           do j=1,size(FullDatasetList(NumGDataset)%GQuality)

@@ -478,13 +478,13 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         ROBHDR(josat,MDB_CLDCOVER_AT_RADIANCE) = ZENTSUP(jobs,12)   ! couche nuageuse
         ROBHDR(josat,MDB_SCANPOS_AT_RADIANCE)  = ZENTSUP(jobs,11)   ! scanpos@radiance
         ROBHDR(josat,MDB_SCANLINE_AT_RADIANCE) = ZENTSUP(jobs,3)    ! scanline@radiance
-      CASE (20,21,22,24,29,56)  ! seviri HR and CSR
+      CASE (20,21,22,24,29,44,56)  ! seviri HR and CSR
 !        SATHDR(josat,MDBSTHA) = ZENTSUP(jobs,5)    ! ncmstha - station_height@atovs
 !        SATHDR(josat,MDBSAZA) = ZENTSUP(jobs,6)    ! ncmsaza - zenith@atovs
 !        SATHDR(josat,MDBSOZA) = ZENTSUP(jobs,9)    ! ncmsoza - solar_zenith
         ROBHDR(josat,MDB_ZENITH_AT_SAT)       = ZENTSUP(jobs,6)    ! zenith@sat
         ROBHDR(josat,MDB_SOLAR_ZENITH_AT_SAT) = ZENTSUP(jobs,9)    ! solar_zenith@sat
-        IF (INT(ZDATALOC(jobs,8)).EQ.29) THEN                      ! SEVIRI HR
+        IF (INT(ZDATALOC(jobs,8)).EQ.29 .OR. INT(ZDATALOC(jobs,8)).EQ.44) THEN                      ! SEVIRI HR
 !          SATHDR(josat,MDBFOVA) = ZENTSUP(jobs,3)    ! ncmfova - fov@atovs
 !          SATHDR(josat,MDBSABA) = ZENTSUP(jobs,7)    ! ncmsaba - bearing_azimuth@atovs
 !          SATHDR(josat,MDBSOBA) = ZENTSUP(jobs,10)   ! ncmsoba - solar_azimuth

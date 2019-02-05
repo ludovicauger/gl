@@ -278,6 +278,7 @@ TYPE NSevSel
   integer(kind=JPIM)                                   :: NbChannels     =  0
   integer(kind=jpim),dimension(NbMaxSevChan)           :: Channels       = -9
   integer(kind=jpim)                                   :: NbSupp         =  0
+  integer(kind=jpim)                                   :: Sensor         = -9
   character(len=nf90_max_name),dimension(NbMaxSevChan) :: NamChannels    = ''
   character(len=nf90_max_name)                         :: NcmlName       = ''
   character(len=nf90_max_name)                         :: NwcSafName     = ''
@@ -286,6 +287,8 @@ TYPE NSevSel
   character(len=nf90_max_name)                         :: NamTime        = ''
   character(len=nf90_max_name)                         :: NamSatAzimuth  = ''
   character(len=nf90_max_name)                         :: NamSatZenith   = ''
+  character(len=nf90_max_name)                         :: NamSolAzimuth  = ''
+  character(len=nf90_max_name)                         :: NamSolZenith   = ''
   character(len=nf90_max_name)                         :: NamCT          = ''
   character(len=nf90_max_name)                         :: NamCTQ         = ''
   character(len=nf90_max_name)                         :: NamCTP         = ''
