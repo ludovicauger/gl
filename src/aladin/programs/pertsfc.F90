@@ -153,7 +153,7 @@ program pertsfc
         call applypert('Z0VEG','PERTZ0LAND',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
         call applypert('SST','PERTSEAFLUX',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('ALB')
-        call applypert('ALBNIR_ISBA','PERTALB',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
+        call applypert('ALBNIR','PERTALB',zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('SST')
         call applypert('SST','' ,zpertstd(jpar),zpat,inx,iny,ipatch,zlow(jpar),zhigh(jpar))
       case('TS')

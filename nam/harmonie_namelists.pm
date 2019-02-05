@@ -3315,7 +3315,6 @@ NANBOB=>{
  NAMPHMSE=>{
   'LFMREAD' => '.FALSE.',
   'LFMWRIT' => '.FALSE.',
-  'LFAPGD'  => '.FALSE.',
  },
 ) ;
 %femars_alaro=(

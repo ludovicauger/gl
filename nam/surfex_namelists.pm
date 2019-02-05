@@ -371,6 +371,8 @@ NAM_IO_OFFLINE=>{
  },
  NAM_DIAG_ISBAn=>{
    LPATCH_BUDGET       => '.TRUE.,',
+   LPGD                => '.TRUE.,',
+   LSURF_MISC_BUDGET   => '.TRUE.,',
  },
  NAM_WRITE_SURF_ATM=>{
    LSPLIT_PATCH=>'.FALSE.',

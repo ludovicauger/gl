@@ -216,12 +216,6 @@ else
   LAEICS_SX=.FALSE.
 fi
 
-# Surfex output format if surfex is used
-# Only relevant for inline
-LFMREAD=.FALSE.
-LFMWRIT=.FALSE.
-LFAPGD=.TRUE.
-
 is_coldstart=$( cat $WRK/is_coldstart )
 if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
   ICLOUDFRACTI="1"
@@ -244,9 +238,6 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/ICLOUDFRACTI/$ICLOUDFRACTI/g" \
     -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
     -e "s/=LAESNM/=$LAESNM/" \
-    -e "s/=LFMREAD/=$LFMREAD/g" \
-    -e "s/=LFMWRIT/=${LFMWRIT}/g" \
-    -e "s/=LFAPGD/=$LFAPGD/g" \
     -e "s/NCONF=NCONF/NCONF=701/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"ANAL\"/g" \
     -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \

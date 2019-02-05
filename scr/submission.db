@@ -96,8 +96,10 @@ if ( ( $dtg eq $dtgbeg and
 } else {
   $complete = 1 if ((( &Env('ANASURF',$ensmbr) !=~ /\b(none|fgcopy)\b/ and $is_coldstart eq 'no' ) or 
                      ( $ensmbr >= 0 and &Env('ANASURF',$ensmbr) =~ /\b(none|fgcopy)\b/
-                       and &Env('ENSCTL',$ensmbr) != $ensmbr and $ist_coldstart eq 'no' )
+                       and &Env('ENSCTL',$ensmbr) != $ensmbr and $is_coldstart eq 'no' )
                     ) and ($SMSNAME =~ m~Prep_ini_surfex~ )) ;
+
+  $compete = 1 if ( &Env('PERTSURF',$ensmbr) eq 'model' and $is_coldstart eq 'yes' and $SMSNAME =~ m~PertSFC~) ;
 
   $complete = 1 if ($SMSNAME =~ m~Festat~ && $dtg ne $ENV{DTGEND} ) ;
   $complete = 1 if ($SMSNAME =~ m~Forecasting/Dfi~);   # Turn off ALARO fdfi after cold start
