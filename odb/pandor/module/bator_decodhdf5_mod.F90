@@ -1683,8 +1683,8 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
       SelectedNRays(2) = NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),1)
       if (mod(maxval(SelectedNRays),minval(SelectedNRays)) /= 0) then
         SelectedNRays(2) = 0
-        NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),2) = 0
         NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),1) = nabsi
+        NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),2) = 0
       else
          NbConcernedData = NbConcernedData + maxval(NraysPopulation(:,2))
       endif
