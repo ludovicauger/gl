@@ -425,7 +425,7 @@ done
 
  # Compare AROME and AROME_1D
 
- for CONF in AROME ALARO ; do
+ for CONF in AROME ; do
 
    EXP1=$CONF
    EXP2=${CONF}_1D

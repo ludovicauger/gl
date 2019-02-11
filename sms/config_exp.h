@@ -472,6 +472,7 @@ export H_TREE_FILE
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      AROME_3DVAR_MARSOBS \
                      AROME_BD_ARO \
+                     HarmonEPS AROME_EPS_COMP \
                      AROME_JB"
 
 # Let the testbed continue when a child fails
