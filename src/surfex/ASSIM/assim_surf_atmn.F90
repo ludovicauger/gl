@@ -258,17 +258,22 @@ IF (KTILE==1) THEN
                    OLKEEPEXTZONE, GD_MASKEXT, ZP_LON, ZP_LAT)
 
 ELSEIF (KTILE==2) THEN
-  
-  IF (LPIO) THEN
-    WRITE(ILUOUT,*) '*********************************************'  
-    WRITE(ILUOUT,*) '*      ASSIMILATIONS FOR WATER POINTS       *'
-    WRITE(ILUOUT,*) '*********************************************'
+
+  IF ( U%CWATER=="WATFLX") THEN  
+    IF (LPIO) THEN
+      WRITE(ILUOUT,*) '*********************************************'  
+      WRITE(ILUOUT,*) '*      ASSIMILATIONS FOR WATER POINTS       *'
+      WRITE(ILUOUT,*) '*********************************************'
+    ENDIF
+
+    CALL ASSIM_INLAND_WATER_n(IM, WM%W, U, HPROGRAM, KSIZE, &
+                              ZP_PTS, ZP_PLSM, HTEST,           &
+                              OLKEEPEXTZONE, GD_MASKEXT, ZP_LON, ZP_LAT)
+  ELSE
+    IF (LPIO) THEN
+      WRITE(ILUOUT,*) 'Inland water is only updated for scheme WATFLX'
+    ENDIF
   ENDIF
-
-  CALL ASSIM_INLAND_WATER_n(IM, WM%W, U, HPROGRAM, KSIZE, &
-                            ZP_PTS, ZP_PLSM, HTEST,           &
-                            OLKEEPEXTZONE, GD_MASKEXT, ZP_LON, ZP_LAT)
-
 ELSEIF (KTILE==3) THEN
   
   IF (LPIO) THEN
