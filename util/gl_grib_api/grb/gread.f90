@@ -17,7 +17,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
  USE grib_api_list,    ONLY : glist,lmakemean, print_grib_api_key
  USE namelist_control, ONLY : printlev,rmisval
  USE grib_api, ONLY : grib_end_of_index,grib_get,grib_new_from_index, &
-                      grib_release
+                      grib_release,grib_set
 
  IMPLICIT NONE
 
@@ -29,9 +29,10 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
 
  ! Local
  INTEGER(KIND=jpim) :: i,j,iret,idx,igrib,ibitmap,pid, &
-                       tri,pdtn,endstep
+                       tri,pdtn,endstep,uotr
 
  REAL(KIND=jprb)    :: tmp(nlon*nlat),gmisval
+ CHARACTER(LEN=10)  :: stepUnits
  LOGICAL :: found 
 
  !-------------------------------------
@@ -65,6 +66,21 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
       ENDIF
 
       IF ( found ) THEN
+       CALL grib_get(igrib,'indicatorOfUnitOfTimeRange'    ,uotr     )
+       SELECT CASE(uotr)
+         CASE ( 0)
+          stepUnits='m'
+         CASE ( 1)
+          stepUnits='h'
+         CASE (13,14)
+          stepUnits='15m'
+          IF ( inkey%gv == 2 .AND. uotr == 13) &
+          stepUnits='s'
+         CASE DEFAULT
+          WRITE(6,*)'Unknown unitOfTimeRange:',uotr
+          CALL abort
+       END SELECT
+       CALL grib_set(igrib,'stepUnits',stepunits)
        CALL grib_get(igrib,'endStep',endstep)
        IF ( endstep == inkey%endstep .OR. inkey%endstep == -1 ) i = i + 1
       ENDIF
