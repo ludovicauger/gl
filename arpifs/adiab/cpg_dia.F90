@@ -830,7 +830,7 @@ ENDIF
 
 ! resets ddh flexible structures if call only to phys
 
-IF(LDCONFX.AND.LFLEXDIA) CALL RESET_DDHFLEX
+IF (LDCONFX.AND.LFLEXDIA.AND.(.NOT.LDDH_OMP)) CALL RESET_DDHFLEX
 
 !     ------------------------------------------------------------------
 END ASSOCIATE
