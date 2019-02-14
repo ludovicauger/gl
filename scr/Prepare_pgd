@@ -159,6 +159,10 @@ case $ECOCLIMAP_VERSION in
    YCOVER="ECOCLIMAP_II_EUROP"
    YCOVER_VER="ECOCLIMAP_II_EUROP_V${ECOCLIMAP_VERSION}"
    ;;
+ SG)
+   YCOVER="ecosg_final_map"
+   YCOVER_VER=""
+   ;;
  *)
    echo "No such option for ECOCLIMAP_VERIONS: $ECOCLIMAP_VERSION"
    exit 1
@@ -166,11 +170,77 @@ case $ECOCLIMAP_VERSION in
 esac
 
 # Check and link the input data
-for PGD_TYPE in hdr dir ; do
- FILE=$PGD_DATA_PATH/$YCOVER_VER.$PGD_TYPE
- [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
- ln -sf $FILE ${YCOVER}.$PGD_TYPE
-done
+
+#####################################
+# ECOCLIMAP SG (Second generation)
+#####################################
+if [ $ECOCLIMAP_VERSION = "SG" ] ; then
+
+  # Construct an ECOSG SURFEX namelist which will be added to the default OPTIONS.nam
+  echo "&NAM_FRAC" > ECOSG.nam
+  echo "LECOSG=.TRUE." >> ECOSG.nam
+  echo "/" >> ECOSG.nam
+
+  echo "&NAM_DATA_ISBA" >> ECOSG.nam
+  echo "NTIME = 36" >> ECOSG.nam
+
+  # Time independent data
+  SG_dirname=(  COVER               HT     )
+  SG_prename=(  $YCOVER$YCOVER_VER  new_ht )
+  SG_postname=( ""                   _c    )
+  SG_namelist=( ""                   "H_TREE(1)" )
+  for ((i=0;i<${#SG_dirname[*]};i++)); do
+    dirname=${SG_dirname[i]}
+    prename=${SG_prename[i]}
+    postname=${SG_postname[i]}
+    namelist=${SG_namelist[i]}
+    FILENAME=$prename$postname
+    for PGD_TYPE in hdr dir ; do
+      FILE=$ECOSG_DATA_PATH/$dirname/$FILENAME.$PGD_TYPE
+      echo $FILE
+      [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
+      ln -sf $FILE .
+    done
+  done
+  echo "CFNAM_"$namelist" = '"$FILENAME"'" >> ECOSG.nam
+  echo "CFTYP_"$namelist" = 'DIRTYP'" >> ECOSG.nam
+
+  # Time dependent data
+  SG_dirname=(  ANS         ANV        AVS         AVV         LAI/300M )
+  SG_prename=(  ANS_DESAG_  ANV_DESAG_ AVS_DESAG_  AVV_DESAG_  LAI_     )
+  SG_postname=( ""          ""         ""          ""          _c       )
+  SG_namelist=( ALBNIR_SOIL ALBNIR_VEG ALBVIS_SOIL ALBVIS_VEG  LAI      )
+  for ((i=0;i<${#SG_dirname[*]};i++)); do
+    dirname=${SG_dirname[i]}
+    prename=${SG_prename[i]}
+    postname=${SG_postname[i]}
+    namelist=${SG_namelist[i]}
+    ii=0
+    for mm in 01 02 03 04 05 06 07 08 09 10 11 12 ; do
+      for dd in 05 15 25 ; do
+        let ii++
+        FILENAME=$prename$mm$dd$postname
+        for PGD_TYPE in hdr dir ; do
+          FILE=$ECOSG_DATA_PATH/$dirname/$FILENAME.$PGD_TYPE
+          echo $FILE
+          [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
+          ln -sf $FILE .
+        done
+        echo "CFNAM_"$namelist"(1,"$ii") = '"$FILENAME"'" >> ECOSG.nam
+        echo "CFTYP_"$namelist"(1,"$ii") = 'DIRTYP'" >> ECOSG.nam
+      done
+    done
+  done
+  echo "/" >> ECOSG.nam
+#####################################
+else
+#####################################
+  for PGD_TYPE in hdr dir ; do
+   FILE=$PGD_DATA_PATH/$YCOVER_VER.$PGD_TYPE
+   [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
+   ln -sf $FILE ${YCOVER}.$PGD_TYPE
+  done
+fi
 
 ln -sf $CLIMDIR/*.bin .
 
@@ -178,7 +248,7 @@ ln -sf $CLIMDIR/*.bin .
 if [ -n $H_TREE_FILE ] ; then
   FILE=$PGD_DATA_PATH/$H_TREE_FILE
   [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
-  ln -s $FILE .
+  ln -sf $FILE .
 fi
 
 # FLake files
@@ -216,6 +286,11 @@ sed -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
     -e "s/=NIMAX/=$NIMAX/g" \
     -e "s/=NJMAX/=$NJMAX/g" \
     $NAMELIST > OPTIONS.nam
+
+# Add ECOCLIMAP SG SURFEX namelist options to the end of the namelist:
+if [ $ECOCLIMAP_VERSION = "SG" ] ; then
+  cat ECOSG.nam >> OPTIONS.nam
+fi
 
 Cat_logs OPTIONS.nam
 

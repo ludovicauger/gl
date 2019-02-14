@@ -12,7 +12,7 @@ MODULE lfi_header
 
  SAVE
 
- INTEGER,           PARAMETER :: maxconf = 1000
+ INTEGER,           PARAMETER :: maxconf = 4000
  INTEGER,           PARAMETER :: ntiles = 4
  CHARACTER(LEN=10), PARAMETER :: lfilog = 'lfilog'
  CHARACTER(LEN=10), PARAMETER :: tiles(ntiles) = (/'SEA   ','WATER ','TOWN  ','NATURE'/)
