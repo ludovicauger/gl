@@ -8304,6 +8304,28 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         ENDIF
 #endif
       END SELECT
+#ifdef OLDBUFR
+        SELECT CASE (Message%Head%STypeMessage)
+        CASE (32,33,35,36)
+            Message%bodies(i+1)%DeltaLat = 0.0
+            Message%bodies(i+1)%DeltaLon = 0.0
+            Message%bodies(i+1)%DeltaTime = 0.0
+            force_profil = 0 ! on autorise un traitement type 'avion'
+        CASE DEFAULT
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015)) /= rabsi) THEN
+            Message%bodies(i+1)%DeltaLat = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015))
+            force_profil = 1 ! on autorise un traitement type 'avion'
+          ENDIF
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(006015)) /= rabsi) THEN
+            Message%bodies(i+1)%DeltaLon = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(006015))
+            force_profil = 1 ! on autorise un traitement type 'avion'
+          ENDIF
+          IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086)) /= rabsi) THEN
+            Message%bodies(i+1)%DeltaTime = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086))
+            force_profil = 1 ! on autorise un traitement type 'avion'
+          ENDIF
+        END SELECT
+#else
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015)) /= rabsi) THEN
         Message%bodies(i+1)%DeltaLat = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(005015))
         force_profil = 1 ! on autorise un traitement type 'avion'
@@ -8316,6 +8338,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
         Message%bodies(i+1)%DeltaTime = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(004086))
         force_profil = 1 ! on autorise un traitement type 'avion'
       ENDIF
+#endif
       IF (values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(011001)) /= rabsi) THEN
         Message%bodies(i+1)%dd = values(j*kel+tconfig%ioffset(1)*i+tconfig%iindice(011001))
       ENDIF

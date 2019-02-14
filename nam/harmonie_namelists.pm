@@ -2160,6 +2160,10 @@ sub Env_or {
 'MEMIS_SW' => '1,',
 },
  NAMSCC=>{
+'LPERTURB' => 'LPERTURB,',
+'NAENSEMBLE' => '1,',
+'NAEMEMBER' => 'NAEMEMBER,',
+'NBTEMDUP' => '0,',
 'RFIND_AIREP' => '25000.,',
 'RFIND_RAD1C(0)' => '80000.,',
 'RFIND_RAD1C(1)' => '80000.,',
@@ -2183,9 +2187,6 @@ sub Env_or {
 'RMIND_RADAR' => '8000.,', 
 'RFIND_RADAR' => '15000.,',
 'RMIND_SCATT_ERS' => '25000.,',
-'LPERTURB' => 'LPERTURB,',
-'NAENSEMBLE' => '1,',
-'NAEMEMBER' => 'NAEMEMBER,',
  },
  NAMTHLIM=>{
   'NASCAWVC' => '82,',
