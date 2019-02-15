@@ -78,10 +78,13 @@ endif
                                     ( Hour:HH >  $ENV{EndHour}   ) ) )
       family Cycle
          family Prepare_cycle
+          if( $ENV{ENSMSEL} ne '' )
            task CheckMemberOptions
-              complete [ $ENV{ENSMSEL} eq '' ]
+          endif
            task Prepare_cycle
+             if( $ENV{ENSMSEL} ne '' )
               trigger ( CheckMemberOptions == complete )
+             endif
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ and '@EEE@' ne '-1' )
            family Mbr@EEE@
@@ -155,23 +158,27 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
 endloop
          endfamily # Climate
 
+        if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{HOST_MODEL} eq 'ifs' )
          task MARS_stage_bd
             trigger ( Prepare_cycle == complete )
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+         if ( $ENV{ENS_BD_CLUSTER} eq 'yes' )
          task Cluster
             trigger ( Prepare_cycle == complete and Climate == complete )
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' or $ENV{ENS_BD_CLUSTER} ne 'yes' ]
+         endif
          task Prefetch_boundaries
-            trigger ( Cluster == complete and \
+            trigger ( Climate == complete and \
+                     if ( $ENV{ENS_BD_CLUSTER} eq 'yes' )
+                      Cluster == complete and \
+                     endif
                       MARS_stage_bd == complete and \
-                      Climate == complete and \
                       Prepare_cycle == complete )
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
-
+        endif
          family Boundaries
             trigger ( Climate == complete and \
-                      Prepare_cycle == complete and \
-                      Prefetch_boundaries == complete )
+                     if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{HOST_MODEL} eq 'ifs' )
+                      Prefetch_boundaries == complete and \
+                     endif
+                      Prepare_cycle == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
@@ -285,21 +292,23 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
   endif
             endfamily
 endif
+            if ( &Env('USEOBSOUL','@EEE@') )
             task Oulan
   if( '@EEE@' ne '-1' )
                 trigger ( Prepare_ob == complete and ../../Climate/Mbr@EEE@ == complete )
   else
                 trigger ( Prepare_ob == complete and ../Climate == complete )
   endif
+           endif
 
-               complete [ $ENV{USEOBSOUL} eq '0' ]
+           if ( &Env('ANAATMO','@EEE@') =~ /DVAR/ and &Env('RADAR_OBS','@EEE@') )
             task Prepradar
             if( '@EEE@' ne '-1' )
                 trigger ( ../../Climate/Mbr@EEE@ == complete )
             else
                trigger ( ../Climate == complete )
             endif
-               complete [ ( &Env('ANAATMO','@EEE@') ne '3DVAR' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( $ENV{RADAR_OBS} eq '0' ) ]
+           endif
 if ( &Env('USE_MSG','@EEE@') eq 'yes' )
             task GetCloudInfo
             if( '@EEE@' ne '-1' )
@@ -435,12 +444,16 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( &Env('ANAATMO','@EEE@') eq '3DVAR' )
                task Screening
                   trigger ( Fetch_assim_data == complete )
+              if ( &Env('PERTATMO','@EEE@') eq 'CCMA' )
                task Pertobs_ccma
                   trigger ( Screening == complete )
-                  complete [ &Env('PERTATMO','@EEE@') ne 'CCMA' ]
+              endif
                task Minim
                   trigger ( Screening == complete and \
-                            Pertobs_ccma == complete )
+                           if ( &Env('PERTATMO','@EEE@') eq 'CCMA' )
+                            Pertobs_ccma == complete and \
+                           endif
+                            1 )
                task Blend
                   trigger ( Minim == complete )
                if ( &Env('USE_MSG','@EEE@') eq 'yes' )
@@ -799,8 +812,10 @@ endif
                task obsmon_link_stat
                  trigger ( obsmon_statistics == complete )
         if( $ENV{HOST1} )
+          if ( &Env('OBSMON_SYNC','@EEE@') eq 'yes' )
                task obsmon_sync_stat
                  trigger ( obsmon_link_stat == complete )
+          endif
         endif
       if ( ( &Env('OBSMONITOR','@EEE@') =~ /obtime/ ) or ( &Env('OBSMONITOR','@EEE@') =~ /plotlog/ ) ) 
                family obsmon_plot
@@ -841,27 +856,32 @@ endif
                   trigger ( Fldextr_all == complete )
             endfamily # Extract4ver
 
+           if ( &Env('FLDVER','@EEE@') ne "no" ) 
             family Fldver_family
-               complete [ $ENV{FLDVER} eq 'no' ]
                task Fldver
                task AccuFldver
                   trigger ( Fldver == complete )
             endfamily # Fldver_family
+           endif
             task Archive_host1
-               trigger (    Extract4ver == complete and \
-    if ( &Env('OBSMONITOR','@EEE@') ne "no" ) 
-                             Obsmonitor == complete and \
-    endif
-                          Fldver_family == complete )
+               trigger ( Extract4ver == complete and \
+                        if ( &Env('OBSMONITOR','@EEE@') ne "no" ) 
+                         Obsmonitor == complete and \
+                        endif
+                        if ( &Env('FLDVER','@EEE@') ne "no" ) 
+                         Fldver_family == complete and \
+                        endif
+                         1 )
                complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
                edit SMSTRIES 2
-            family Field_monitor
+           if( &Env('FIELDMONITOR','@EEE@') eq 'yes' )
+            task Field_monitor
                trigger ( Archive_host1 == complete )
-               complete [ $ENV{FIELDMONITOR} eq 'no' ]
-               task Field_monitor
-            endfamily # Field_monitor
+           endif
+           if( $ENV{ENSMSEL} ne '' )
             task Pertdia
                complete [ &Env('ENSCTL','@EEE@') eq '@EEE@' or  '@EEE@' eq '-1' ]
+           endif
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
     endif
@@ -888,15 +908,17 @@ if( $ENV{HOST1} )
          task SaniDisk_host1
 endif
       endfamily # Disk_cleaning
-      task Archive_ecgate
-         trigger ( Disk_cleaning == complete )
-         complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
-         edit SMSTRIES 2
 
       task CollectLogs
-         trigger ( ( Cycle == complete and Disk_cleaning == complete and \
-                     Archive_ecgate == complete ) or \
-                   ( Cycle == aborted or Disk_cleaning == aborted or Archive_ecgate == aborted ) )
+         trigger ( ( Cycle == complete and Disk_cleaning == complete ) or \
+                   ( Cycle == aborted  or  Disk_cleaning == aborted ) )
+
+     if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{ARCHIVE_ECMWF} eq 'yes' )
+      task Archive_ecgate
+         trigger ( CollectLogs == complete )
+         edit SMSTRIES 2
+     endif
+
 if( $ENV{ENSMFAIL} > 0 )
          edit ENVT 'FROM=Postprocessing noABTonABT=1' 
 else
@@ -906,7 +928,10 @@ endif
       task LogProgress
          edit PP PP
          trigger ( Cycle == complete and Disk_cleaning == complete and \
-                   Archive_ecgate == complete and CollectLogs == complete )
+                  if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{ARCHIVE_ECMWF} eq 'yes' )
+                   Archive_ecgate == complete and \
+                  endif
+                   CollectLogs == complete )
 
       endfamily # Hour
 

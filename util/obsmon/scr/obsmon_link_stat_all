@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -x 
+
 # Default values
 canari=0
 config=
@@ -127,26 +129,28 @@ if [ $run -eq 1 ]; then
   rm -f ${basedir}.sql
   touch ${basedir}.sql
   for obtype in $obtypes; do
-    if [ -f $archive/${basedir}/${DTG}/${basedir}_$obtype.db ]; then
-      $BINDIR/sqlite3 -vfs unix-none $archive/${basedir}/${DTG}/${basedir}_$obtype.db ".dump" |sed -e "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/" >> ${basedir}.sql
-      #TODO: Should we keep these files....
-      #rm $archive/${DTG}/${basedir}_$obtype.db
+    inbase=$archive/${basedir}/${DTG}/${basedir}_$obtype.db
+    if [ -f $inbase ] ; then
+      $BINDIR/sqlite3 -vfs unix-none $inbase ".dump" |sed -e "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/" >> ${basedir}.sql
+      rm -f $inbase
     else
       if [ -f "$oper_file" ]; then
-        echo "WARNING: Missing $archive/${basedir}/${DTG}/${basedir}_$obtype.db which was expected!"
+        echo "WARNING: Missing $inbase which was expected!"
       else
-        echo "ERROR: Missing $archive/${basedir}/${DTG}/${basedir}_$obtype.db which was expected!"
+        echo "ERROR: Missing $inbase which was expected!"
         exit 1
       fi
     fi
   done
 
-  # Create new SQLite data base for this DTG
-  [ -f $archive/${basedir}/$DTG/${basedir}.db ] && rm $archive/${basedir}/$DTG/${basedir}.db
-  $BINDIR/sqlite3 -vfs unix-none $archive/${basedir}/$DTG/${basedir}.db ".read ${basedir}.sql"
+  # Create new SQLite data base for this DTG and rename if required
+  outbase=$( echo $archive/${basedir}/$DTG/${basedir}.db | sed "s/ecma_sfc.db/ecma.db/" )
+  
+  [ -f $outbase ] && rm $outbase
+  $BINDIR/sqlite3 -vfs unix-none $outbase ".read ${basedir}.sql"
 
   # Create index on data base
-  time $BINDIR/sqlite3 -vfs unix-none $archive/${basedir}/$DTG/${basedir}.db "pragma temp_store=1; pragma temp_store_directory=\"$workdir\"; create index obsmon_index on usage(DTG,obnumber,obname);"
+  time $BINDIR/sqlite3 -vfs unix-none $outbase "pragma temp_store=1; pragma temp_store_directory=\"$workdir\"; create index obsmon_index on usage(DTG,obnumber,obname);"
 
   # Now we can remove the sql file
   [ -f ${basedir}.sql ] && rm ${basedir}.sql

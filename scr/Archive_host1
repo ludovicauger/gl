@@ -145,7 +145,7 @@ if [ $THIS_ARCH == "main" ] ; then
    # Archive observations and feedback data
    [ $is_coldstart != "yes" ] && {
        for F in $( ls -1 | grep odb | grep -v stuff ) ; do
-          LIST_OF_FILES="$LIST_OF_FILES bdstrategy $F"
+          LIST_OF_FILES="$LIST_OF_FILES $F"
        done
    }
 
@@ -183,8 +183,14 @@ if [ $THIS_ARCH == "main" ] ; then
  LIST_OF_FILES="$LIST_OF_FILES bdstrategy"
 
  # Create a tar file with files in LIST_OF_FILES
- tar cvf odb_stuff.tar $LIST_OF_FILES
- Access_lpfs -to odb_stuff.tar $EARK/odb_stuff.tar
+ tar cvf $ARCHIVE/odb_stuff.tar $LIST_OF_FILES
+
+ # Add obsmon sqlite files
+ cd $EXTRARCH 
+ `ls */$DTG/*.db 2>/dev/null 1>/dev/null` && \
+  tar cvf $ARCHIVE/odb_stuff.tar `ls -1 */$DTG/*.db`
+
+ Access_lpfs -to $ARCHIVE/odb_stuff.tar $EARK/odb_stuff.tar
 
 elif [ $THIS_ARCH == "converted" ] ; then
 

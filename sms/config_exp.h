@@ -376,7 +376,7 @@ CHKEVO="no"                             # (yes|no). If "yes" a CHKEVO_SPTEND fil
 
 # **** GRIB ****
 CONVERTFA=yes                           # Conversion of FA file to GRIB/nc (yes|no)
-ARCHIVE_FORMAT=GRIB2                    # Format of archive files (GRIB1|GRIB2|nc). nc format yet only available in climate mode
+ARCHIVE_FORMAT=GRIB1                    # Format of archive files (GRIB1|GRIB2|nc). nc format yet only available in climate mode
 NCNAMES=nwp                             # Nameing of NetCDF files follows (climate|nwp) convention.
 RCR_POSTP=no                            # Produce a subset of fields from the history file for RCR monitoring
                                         # Only applicable if ARCHIVE_FORMAT=GRIB
@@ -407,6 +407,7 @@ OBSMONITOR=obstat                       # Create Observation statistics plots
                                         #
                                         # The assimilation related monitoring is
                                         # only active if ANAATMO != none
+OBSMON_SYNC=no                          # Sync obsmn sqlite tables to ecgate (yes|no)
 
 #  *** Monitoring maps for hirlam.org. ***
 #      Note that at ECMWF this is run on ecgb (grads is only there)
@@ -437,7 +438,7 @@ export FIELDMONITOR MAPBIN
 export BDFILE NCNAMES
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
-export OBDIR OBSMONITOR
+export OBDIR OBSMONITOR OBSMON_SYNC
 export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
 export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
 export INT_BDFILE INT_SINI_FILE
