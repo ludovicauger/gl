@@ -58,7 +58,7 @@ DATE=$( mandtg -date $DTG )
 # Create a new OBSOUL file and replace the existing one
 cat > OBSOUL << EOF
  $DATE $HH
- 17 5 10003035   $LAT  $LON  '01384   '  
+ 17 5 10003109   $LAT  $LON  '01384   '  
  $DATE ${HH}0000 207.84500000 1 11111 0 
  2 50000.00000 0.1699999976E+39 $OBVAL 2560
 EOF
