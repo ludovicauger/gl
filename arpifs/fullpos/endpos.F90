@@ -119,6 +119,7 @@ SUBROUTINE ENDPOS(YDGEOMETRY,YDSURF,KPROMA,KST,KND,KFPDYN,KOPLEV,CDCONF,PXLEV,YD
 !      A. Geer      31-Dec-2015 Remove spurious 0:KFLEVG dimension from PP routines
 !      R. El Khatib 28-Jul-2016 Recode LWIDER_DOM
 !      Y. Bouteloup: 11-Jan-2017 Convective variables
+!      09-2018 R. Brozkova, A. Bucanek: MOCON diagnostics in offline fullpos
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -346,6 +347,7 @@ REAL(KIND=JPRB) :: ZPSIPP(KPROMA,KOPLEV)  ! velocity potential
 REAL(KIND=JPRB) :: ZKHIPP(KPROMA,KOPLEV)  ! stream function
 REAL(KIND=JPRB) :: ZPTB(KPROMA,KOPLEV)   ! Pressure of iso-T
 REAL(KIND=JPRB) :: ZHTB(KPROMA,KOPLEV)   ! Height of iso-T
+REAL(KIND=JPRB) :: ZQS(KPROMA)
 
 ! === OTHER LOCAL VARIABLES ============================================
 
@@ -794,7 +796,7 @@ IF (LLAPA(1)) THEN
     & PCLSM,ZTSO,PGAUX(:,KSR0),PGAUX(:,KTR0),PCVEG,PCARG,PCD2,PCIVE,PCSAB,&
     & PGAUX(:,KSD0),PGAUX(:,KSW0),PGAUX(:,KSF0),PGAUX(:,KHV0),ZQCLS,ZRHCLS,&
     & ZTCLS,ZUCLS,ZVCLS,ZNUCLS,ZNVCLS,ZFCLS,ZUGST,&
-    & ZVGST,ZFGST,ZPCLS)  
+    & ZVGST,ZFGST,ZPCLS,ZQS)  
 
   ENDIF
 

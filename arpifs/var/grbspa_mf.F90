@@ -18,9 +18,10 @@ SUBROUTINE GRBSPA_MF(KFLEV,KSMAX,KSPEC2,PVALH,PVBH,&
 
 !     Modifications.
 !     --------------
-!        R. Brozkova  LACE  Jan 2001 cleaning
+!        R. Brozkova  LACE     Jan-2001 cleaning
 !        S. Stefanescu      27-Sep-2005 adapted for CY29T2
 !        S. Stefanescu      06-Nov-2006 adapted for CY30T1
+!        A. Bucanek            Feb-2019 removed useless check of GRIB length
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
@@ -32,7 +33,6 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM), PARAMETER :: JPVERB=2
-INTEGER(KIND=JPIM), PARAMETER :: JPDIM=500000
 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSSSSS
 INTEGER(KIND=JPIM),INTENT(IN) :: KSMAX, KFLEV, KSPEC2
@@ -168,10 +168,6 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA_MF'')')
         &KSPEC2,IGRIB,KSPEC2,IWORD,'C',IRET)
 !         WRITE(0,*) ' Writ ',IWORD,' words of GRIBEX out ISEC0.'&
 !       &,ISEC0(1),ISEC0(2)
-          IF(IWORD >= JPDIM)THEN
-            WRITE (NULOUT,*) 'Error : too many words, enlarge array IGRIB.'
-            STOP
-          ENDIF
           INBYT=IWORD*4
           WRITE(0,*) 'IWORD INBYT ',IWORD,INBYT
           CALL PBWRITE(ILUN,IGRIB,INBYT,IRET)
@@ -192,10 +188,6 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA_MF'')')
         CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,ZSEC4,&
        &KSPEC2,IGRIB,KSPEC2,IWORD,'C',IRET)
 !       WRITE(0,*) ' Writ ',IWORD,' words of GRIBEX out to disk...'
-        IF(IWORD > JPDIM)THEN
-          WRITE (NULOUT,*) 'Error : too many words, enlarge array IGRIB.'
-          STOP
-        ENDIF
         INBYT=IWORD*4
         CALL PBWRITE(ILUN,IGRIB,INBYT,IRET)
 !        WRITE(89) (IGRIB(J),J=1,IWORD)
@@ -213,10 +205,6 @@ WRITE(UNIT=NULOUT,FMT='('' START GRBSPA_MF'')')
         CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,ZSEC4,&
        &KSPEC2,IGRIB,KSPEC2,IWORD,'C',IRET)
 !       WRITE(0,*) ' Writ ',IWORD,' words of GRIBEX out to disk...'
-        IF(IWORD > JPDIM)THEN
-          WRITE (NULOUT,*) 'Error : too many words, enlarge array IGRIB.'
-          STOP
-        ENDIF
         INBYT=IWORD*4
         CALL PBWRITE(ILUN,IGRIB,INBYT,IRET)
 !        WRITE(89) (IGRIB(J),J=1,IWORD)

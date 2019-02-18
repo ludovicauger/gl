@@ -174,6 +174,8 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !       L. Bengtsson (Aug 2014): Updates to CA scheme
 !       J. Masek (Apr 2016): Exponential-random cloud overlap with variable
 !                            decorrelation depth.
+!       R. Brozkova (Sep 2018): Fix of Intel compiler bug preventing vectori-
+!                               zation (ASSOCIATE variables in IF condition).
 !-----------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -315,7 +317,7 @@ REAL(KIND=JPRB) :: ZARLII,ZBAS,ZBLUE, &
 REAL(KIND=JPRB) :: ZWEIGHT,ZCATAU,ZCAPEMAX,ZCVGMAX,ZLIVES
 
 ! Prognostic entrainment:
-REAL(KIND=JPRB) :: ZFA, ZENTROM
+REAL(KIND=JPRB) :: ZFA, ZENTROM, ZCVBEE, ZCVACHI
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -352,6 +354,9 @@ ASSOCIATE(REFLRHC=>YRPHY0%REFLRHC, RCIN=>YRPHY0%RCIN, GENVSRH=>YRPHY0%GENVSRH, &
 !     0 - INITIALISATIONS
 ZTPHY=TSPHY                     
 
+! For that the compiler keeps big loop optimization despite variables oopsisation
+ZCVBEE=GCVBEE
+ZCVACHI=GCVACHI
 ! FOR TESTS ONLY:
 IZNNN=1 ! allows to suppress auto-advection of pudom by setting to zero.
 LLDIVENT=.TRUE.
@@ -457,7 +462,7 @@ ZENTRN=TENTR*SQRT(SQRT(TENTR/TENTRX))
 ZKSG=TUDFR/RG
 ZBU= ZGDT*ZGDT/(RD*(1.0_JPRB+TUDBU))
 ! Activity Hist.: advected omega_u<-GCVACHI Pa/s enforces layer activity
-  ZEPSDOM=-ZTPHY*GCVACHI
+  ZEPSDOM=-ZTPHY*ZCVACHI
 !*
 !     ------------------------------------------------------------------
 !     III - CALCULS PRELIMINAIRES
@@ -699,7 +704,7 @@ DO JLEV=KLEV-1,KTDIA,-1
 !             BETA TERM) TO BE USED IN OMEGA EQUATION
 
     ZDPHI=PAPHI(JLON,JLEV)-PAPHI(JLON,JLEV+1)
-    ZFA=GCVBEE/ZDPHI *MAX(0.0_JPRB, ZS10(JLON))
+    ZFA=ZCVBEE/ZDPHI *MAX(0.0_JPRB, ZS10(JLON))
 !   ZZ=GCVALFA*ZS17(JLON)
     ZZ=GCVALFA*ZS17(JLON)*EXP(GENVSRH*LOG(MAX(ZEPS5,ZS18(JLON)) &
      & /MAX(ZEPS5,ZS17(JLON))))
@@ -936,7 +941,7 @@ DO JLEV=KLEV-1,KTDIA,-1
 
 !   accvimp's alternative ways to activity
 
-    IF (GCVACHI > 0.0_JPRB) THEN
+    IF (ZCVACHI > 0.0_JPRB) THEN
 !   ALLOW INERTIAL EFFECTS TO PASS COUNTER GRADIENTS:
 !   A NEGATIVE PUDOM IS ENOUGH TO DECREE ACTIVITY
 
@@ -962,7 +967,7 @@ DO JLEV=KLEV-1,KTDIA,-1
      ZA13(JLON,JLEV)=PCP(JLON,JLEV)*(PTU(JLON,JLEV)-PTW(JLON,JLEV))&
        &+ZLHE(JLON,JLEV)*(PQU(JLON,JLEV)-PQW(JLON,JLEV))
 ! New Storage of ZS10 to compute the entrainment in GCVBEE
-     IF (GCVBEE/=0) THEN
+     IF (ZCVBEE/=0) THEN
        ZZ=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZEPSDOM-PUDOM(JLON,JLEV)))
        ILEV=MAX(KTDIA,JLEV-1)
        ZS10(JLON)=ZZ* (PUDOM(JLON,ILEV)-PUDOM(JLON,JLEV+1)) /&
@@ -1050,11 +1055,13 @@ IF (ITOP < KLEV+1) THEN
 
 !     LAST LEVEL SUMMATION (TOP).
 
-  DO JLON=KIDIA,KFDIA
-    IF (.NOT.LCAPE) THEN
+  IF (.NOT.LCAPE) THEN
+    DO JLON=KIDIA,KFDIA
       ZS4(JLON)=ZS4(JLON)+INBU(JLON,KTDIA)*ZICVG(JLON)
-    ENDIF
+    ENDDO
+  ENDIF
 
+  DO JLON=KIDIA,KFDIA
 !  PUDOM has to be zero i.e. the large scale vert vel. at level KTDIA
 
     PUDOM(JLON,KTDIA)=0.0_JPRB

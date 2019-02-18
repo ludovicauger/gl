@@ -11,9 +11,11 @@ SUBROUTINE SBDIACOV(PCOV,KDIM,NFLEV,NSMAX,NDGL,PPDELTAX,            &
 !
 !        Author : F. Bouttier ECMWF Oct 96     upgraded Apr 97
 !        Modification: 98-03-03 L. Berre: adaptation to ALADIN
+!                      18-12-11 W. Khalfaoui: Bug fix of overwritting of ps files (psu,ps) 
 !
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMFESTAT, ONLY : NULOUT
 IMPLICIT NONE
 !
 REAL(KIND=JPRB) :: PPL
@@ -36,6 +38,7 @@ REAL(KIND=JPRB) :: PPDELTAX,ZLSC,ZUNIT,ZVARP,ZVARLAP,ZZZ
 ! new variables for the length scales calculations
 REAL(KIND=JPRB) :: PCOVLAP(0:NSMAX)
 REAL(KIND=JPRB) :: ZK
+CHARACTER(LEN=3)  :: ZCDTAGPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !     ccccccccccccccccccccccccccccccccccccccccccccccccccccccc
@@ -247,7 +250,12 @@ ENDDO
 !       4. Plot Ps info if applicable (convert from lnps to ps)
 !
 IF(KDIM==NFLEV+1)THEN
-  CFILE='stdevps.y'
+  IF( CDTAG=='t') THEN
+    ZCDTAGPS='ps'
+  ELSEIF (CDTAG=='tu') THEN
+    ZCDTAGPS='psu'
+  ENDIF
+  CFILE='stdev'//TRIM(ZCDTAGPS)//'.y'
   PRINT*,'   write Ps (not lnPs) stdevs on file ',cfile
   OPEN(JPLUN,FILE=CFILE)
   DO JN=0,NSMAX
@@ -255,7 +263,7 @@ IF(KDIM==NFLEV+1)THEN
   ENDDO
   CLOSE(JPLUN)
 !
-  CFILE='corps.y'
+  CFILE='cor'//TRIM(ZCDTAGPS)//'.y'
   PRINT*,'   write average T,Ps correls on file ',cfile
   OPEN(JPLUN,FILE=CFILE)
   WRITE(JPLUN,*) ' ''L27 model level'','' correlation '' '
@@ -267,7 +275,7 @@ IF(KDIM==NFLEV+1)THEN
   ENDDO
   CLOSE(JPLUN)
 !
-  CFILE='corps.xy'
+  CFILE='cor'//TRIM(ZCDTAGPS)//'.xy'
   PRINT*,'    write T,Ps correls on file ',cfile
   OPEN(JPLUN,FILE=CFILE)
   WRITE(JPLUN,*) NSMAX+1,NFLEV,0,1,NSMAX,NFLEV
@@ -328,8 +336,12 @@ IF(KDIM==NFLEV+1)THEN
   DO JN=0,NSDIAG
     ZCORSP(JN)=ZCORSP(JN)/ZVAR
   ENDDO
-
-  CFILE='varspsp.y'
+  IF( CDTAG=='t') THEN
+    ZCDTAGPS='ps'
+  ELSEIF (CDTAG=='tu') THEN
+    ZCDTAGPS='psu'
+  ENDIF
+  CFILE='varsp'//TRIM(ZCDTAGPS)//'.y'
   PRINT*,'   write spec ps horiz correl on file ',cfile
   OPEN(JPLUN,FILE=CFILE)
   DO JN=0,NSMAX
