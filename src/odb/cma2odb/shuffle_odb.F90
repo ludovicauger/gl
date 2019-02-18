@@ -80,6 +80,7 @@ INTEGER(KIND=JPIM) :: IDISTRIBTYPE_DB
 INTEGER(KIND=JPIM), ALLOCATABLE :: MYPOOLS(:)
 LOGICAL :: OPENED_HERE, IS_WRITABLE, LLTRANSFORM, LLSHUFFLE, LLDDR_INIT, LLMAKE_TSLOTINDEX
 LOGICAL :: LLFEEDBACK
+LOGICAL :: LL_ECMWF
 REAL(KIND=JPRB) :: ZINFO(0)
 CHARACTER(LEN=30) :: CLTRANSMODE
 CHARACTER(LEN=64) ::  CDNAME
@@ -100,6 +101,8 @@ REAL (KIND=JPRB), ALLOCATABLE :: STAT_HDR(:), STAT_BODY(:) ! *dp*
 IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',0,ZHOOK_HANDLE)
 
 CALL GSTATS(1773,0)
+
+LL_ECMWF= .TRUE.
 
 !===================================================================
 WRITE (LOG_IO,*) 'shuffle_odb called with kandat=',KANDAT,&
@@ -294,7 +297,7 @@ WRITE_MAP = .FALSE.
 !==   Calculate start time & date to be supplied for OBSORT
 
 I_TIME_DELTA=0
-IF (LECMWF) THEN   !  internal read on DDRS if parameter not present
+IF (LL_ECMWF) THEN   !  internal read on DDRS if parameter not present
 !-- this will fail, if DDRs are not yet present, as just after ECMWF/bufr2odb
 !   therefore under LECMWF = true  (see shuffle.F90) kandat & num_time_slots must be defined
 !   otherwise we abort already in shuffle.F90
@@ -367,7 +370,7 @@ ELSE ! .not.LECMWF
   CALL PUTATDB('@DESC',-1,INFO,1)
 ENDIF
 
-IF (LECMWF.AND.(KANDAT == 0)) THEN
+IF (LL_ECMWF.AND.(KANDAT == 0)) THEN
   INFO(1)=-1
   CALL GETATDB('@DESC', -1, INFO, 1)
   KANDAT=ROBHDR(1,MDB_ANDATE_AT_DESC)
@@ -376,7 +379,7 @@ IF (LECMWF.AND.(KANDAT == 0)) THEN
   CALL PUTATDB('@DESC', -1, INFO, 1)
 ENDIF
 
-IF (LECMWF.OR.(I_TIME_DELTA==0)) THEN
+IF (LL_ECMWF.OR.(I_TIME_DELTA==0)) THEN
   I_HOUR = KANTIM/10000 - ABS(KTBMAR)/60
   I_MIN  = MOD(KANTIM/100,100) - MOD(ABS(KTBMAR),60)
   I_SEC  = MOD(KANTIM,100)
