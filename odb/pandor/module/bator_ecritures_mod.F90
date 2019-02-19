@@ -248,6 +248,13 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     endif
 
   ENDDO
+
+! - I.2.6 - initialisation lien @modsurf
+!........................................................
+  do j=1, pool_balance_nobs(kpool)
+    ROBHDR(j,MLNK_HDR2MODSURF(2)) = 1
+  enddo
+
   CALL putatdb('@HDR',-1,info,2)
 
 ! - II -  creation/initialisation des tables  (getatdb)
@@ -302,7 +309,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
 
 ! - II.3 - creation/initialisation MODSURF
 !........................................................
-  info(1) = 1
+  info(1) = pool_balance_nobs(kpool)
   info(2) = NUMPOOL
   CALL getatdb('@MODSURF',-1,info,2)  ! allocate SATHDR
     SATHDR(:,MDB_OROGRAPHY)  = RABSO
