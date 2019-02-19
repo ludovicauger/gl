@@ -67,14 +67,13 @@ SUBROUTINE HJO(ROBHDR,ROBODY, &
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB   ,JPRD
-USE PARDIMO  , ONLY : JPXVAR
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1 ,LSCREEN
 USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI ,NMDI
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
 USE YOMCOCTP , ONLY : NSCATT   ,NSYNOP   ,NDRIBU   ,NTEMP    ,NTDROP   ,&
- & NGTHRB   ,NSATEM   , NALLSKY, &
- & MSQBYCTP ,NSATOB  ,NSCAT5   ,NSCAT6   ,NLIMB  ,NSSMI, NTCWC
+ & NGTHRB   ,NSATEM  , &
+ & MSQBYCTP ,NSSMI, NTCWC
 USE JO_TABLE_MOD, ONLY : JO_TABLE
 USE YOMCOSJO , ONLY : LSCATT_UPWDFLAG ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & LTC      ,RAQC     ,RLQC     ,FJOS     ,FJCVARBC, FJOADJ, &
@@ -95,7 +94,6 @@ USE YOMSCREE , ONLY : NDFLMX, NDFLMN
 USE RANDOM_NUMBERS_MIX
 USE VARNO_MODULE, ONLY : VARNO
 USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
-USE YOMSATS, ONLY : SATGRP_TABLE
 USE OBSOP_SETS, ONLY : TYPE_SET_INFO
 !$ USE OML_MOD  , ONLY :OML_SET_LOCK, OML_UNSET_LOCK
 
@@ -118,9 +116,9 @@ REAL(KIND=JPRB), DIMENSION(KDOBS,YDSET%MXBDY) :: ZFJOS,ZQCW,ZOM1DEP,ZFJOS_HR,ZSI
 REAL(KIND=JPRB), DIMENSION(KDOBS,YDSET%MXBDY) :: ZFJOAD
 REAL(KIND=JPRB), ALLOCATABLE :: ZRANDOM(:)
 INTEGER(KIND=JPIM) :: JOBS,JBODY, IOBSCOR_COUNT(NBCORBLK)
-INTEGER(KIND=JPIM) :: ILEN,IBODY,IIVAR,IVARNOINDEX,IIVNM,IMXBDY,ICMONM,IGRP&
- & ,IFL,IFLAG,IABNOB,IP,ICHAN,IX(1),IXG,ICTPSQ,ICDT,IOBT,ILEVTYPE &
- & ,IOBSTYPE,ICDTYP  ,IMASK,JEV, ICMFLG, ITIME
+INTEGER(KIND=JPIM) :: ILEN,IBODY,IIVAR,IVARNOINDEX,IIVNM,IMXBDY,ICMONM &
+ & ,IFL,IFLAG,IABNOB,ICHAN,IX(1),IXG,ICDT,IOBT,ILEVTYPE &
+ & ,IOBSTYPE,ICDTYP  ,IMASK,JEV, ICMFLG
 INTEGER(KIND=JPIM) :: INUMCHANS
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICHANS(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IDSTATS(:)
@@ -130,12 +128,11 @@ REAL(KIND=JPRD), POINTER     :: ZFINAL_OBS_ERRORS(:) ! Used for diagnostic Jo-ta
 REAL(KIND=JPRD), POINTER     :: ZFG_ERRORS(:)        ! Used for diagnostic Jo-table only
 REAL(KIND=JPRB), ALLOCATABLE :: ZCODETYPES(:)        ! Used for diagnostic Jo-table only
 INTEGER(KIND=JPIM), DIMENSION(KDOBS) :: ICLOSEST,INBSCAWSOL
-REAL(KIND=JPRB) :: ZJ1P,ZJ2P&
- & ,ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON&
+REAL(KIND=JPRB) :: ZA,ZL,ZPNGE,ZPGE,ZNORM,ZAOB,ZEMJON&
  & ,ZJO_OFFSET,ZDEPHR,ZFJON,ZFJOQC,ZCLOSEST,ZPRES,ZHUBERRIGHT,ZHUBERLEFT &
- & ,ZSIGN,ZABSDEP,ZHUB,ZHUB2,ZOBSTEST, ZQ, ZTIME
+ & ,ZSIGN,ZABSDEP,ZHUB,ZHUB2,ZOBSTEST, ZQ
 LOGICAL :: LL_AMBIG_REM,LLITERQC,LLVARQC,LLU,LLV,LLSM,LLUPDVQC,LLQVARQC_MIN
-LOGICAL :: LLERROR,LLFIN,LLSCATT_UPWDFLAG,LLFLAG_DEPAR,LLACT,LLHUBERQC
+LOGICAL :: LLERROR,LLFIN,LLFLAG_DEPAR,LLACT,LLHUBERQC
 CHARACTER(LEN = 10) :: CLV
 TYPE(RANDOMNUMBERSTREAM) :: YL_RANDOM_STREAM
 INTEGER(KIND=JPIM)  :: IDX_HIRES_AT_UPDATE_1
@@ -162,8 +159,9 @@ ZFJOAD(:,:)=RMDI
 
 ILEN=YDSET%LNSET
 IMXBDY=YDSET%MXBDY
-!LL_AMBIG_REM=YDSET%OBSTYPE == NSCATT .AND. .NOT.LQSCATT
 LL_AMBIG_REM=YDSET%OBSTYPE == NSCATT .AND. LOBSC1
+!In NCONF=131 case, only the closest solution is processed
+! de-aliasing done in obsop_conv
 
 ! Pick up indices of first element of required ODB array columns
 IDX_HIRES_AT_UPDATE_1 = ROBODY%GET_COLUMN_INDEX("hires@update_1")
@@ -355,26 +353,24 @@ ENDDO
 
 !*                    1.4 Scatterometer data
 
-!*          1.4.1 Identify the closest scatterometer ambiguity
-!*  at initial trajectory,
-!*  again at minimization step (3DVAR case) or at final trajectory (4DVAR case),
-!*  if LLSCATT_UPWDFLAG is set (during a trajectory run, 4DVAR case)
-
 IF ( YDSET%OBSTYPE==NSCATT ) THEN
 
-!MUPTRA is the max of update of the trajectory for a current analysis and
-  ! can be tuned by namelist (MUPTRA<=NRESUPD and =2 currently at MF(cy37))
-  !3DVAR: MUPTRA must be equal to 0 else LLFIN occurs never
+!*          1.4.1 The closest scatterometer wind ambiguity
+!*  to each trajectory, and for the flags setting:
+!*   - in the minimization step (3DVAR case)
+!*   - if LLFLAG_DEPAR is set (during a trajectory run, 4DVAR case)
+ 
+  ! MUPTRA is the max of update of the trajectory for a current analysis and
+  !  may be tuned by namelist (must have MUPTRA<=NRESUPD)
+  !  3DVAR: MUPTRA must be equal to 0 else LLFIN occurs never
   LLFIN=NUPTRA==MUPTRA.AND.(MUPTRA/=0_JPIM.OR.(.NOT.LOBSC1.AND.NSIM4D==NSIM4DL))
-  LLSCATT_UPWDFLAG=LOBSC1.AND.LSCATT_UPWDFLAG !(updating) traj cases
+  LLFLAG_DEPAR=LLFIN.OR.LSCATT_UPWDFLAG !Flags setting, lscreen separately
   !Note: if LSCATT_UPWDFLAG is set in screening, depar2big is set instead of fg2big
-  LLFLAG_DEPAR=LLFIN.OR.LLSCATT_UPWDFLAG
-  IF ( (LSCREEN .OR. LLFLAG_DEPAR) .AND. KSCAN==1 ) THEN
-  ! screening OR minim(3DVar)/last traj(4DVar) OR at each updating traj
-    IFLAG=ND1EVENT%FG2BIG                      ! departure from first-guess (screening)
-    IF(LLFLAG_DEPAR)IFLAG=ND1EVENT%DEPAR2BIG   ! departure from analysis (3dvar-minim or last 4dvar-traj,...
-    ! ... current traj if LLSCATT_UPWDFLAG is set)
-  
+
+  IF ( (LOBSC1 .OR. LLFLAG_DEPAR) .AND. KSCAN==1 ) THEN
+
+!*          1.4.1.1 The closest scatterometer wind ambiguity to the current traj
+
     INBSCAWSOL(:)=0
     ICLOSEST(:)=NMDI
     DO IBODY=1,ROBODY%REPORT_END_ROW(ILEN)
@@ -382,14 +378,11 @@ IF ( YDSET%OBSTYPE==NSCATT ) THEN
       JBODY = IBODY + 1 - ROBODY%REPORT_START_ROW(JOBS)
       IF(JBODY==1)ZCLOSEST=HUGE(ZCLOSEST)
         
-      IF(KVNMRQ(JOBS,JBODY)/=VARNO%SCATU  ) CYCLE  ! only selected ambiguous winds, see comments below
-      ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing made in 
-      !  HQSCATT routine called in HOP under LQSCATT=T (3dvar-minimization).
-      ! So in this case, only the closest solution is tested
+      IF(KVNMRQ(JOBS,JBODY)/=VARNO%SCATU  ) CYCLE  ! only the ambiguous winds
       INBSCAWSOL(JOBS)=INBSCAWSOL(JOBS)+1    ! wind solutions counting, based on Uambig-bodies
       ! in screening, only wind solutions, which may be active, are sorted, fg2big flag is set systematically for the others
       IF(LSCREEN.AND.INBSCAWSOL(JOBS)>NSCAWSOLMAX(MSQBYCTP(KCDTYP(JOBS)))) CYCLE
-      IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE
+      IF(ZFJOS (JOBS,JBODY)==RMDI        ) CYCLE !value for the furthest wind solutions in NCONF=131
 
       LLACT=IBITS(INT(ROBODY%BODY%DATUM_STATUS(IBODY)),NCMDACBP,NCMDACOC) == 1
       IF(LLFIN.AND. .NOT. LLACT) CYCLE ! active winds only
@@ -399,52 +392,69 @@ IF ( YDSET%OBSTYPE==NSCATT ) THEN
         ZCLOSEST=ZFJOS(JOBS,JBODY)
         ICLOSEST(JOBS)=JBODY
       ENDIF
+    ENDDO
 
-    ENDDO
+!*          1.4.1.2 Scatterometer winds flags setting
   
-    DO IBODY=1,ROBODY%REPORT_END_ROW(ILEN)
-      JOBS  = ROBODY%REPORT_NUMBER(IBODY)
-      JBODY = IBODY + 1 - ROBODY%REPORT_START_ROW(JOBS)
-      IF(.NOT.ANY(ABS(KVNMRQ(JOBS,JBODY))==(/VARNO%SCATU,VARNO%SCATV/))) CYCLE ! ambiguous wind-components only
-      ! REMINDER: KVNMRQ=-KVNMRQ for the most distant solutions if dealiasing done in HQSCATT (pure quadratic 3dvar-minimization)
-      IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
-        IF(LSCREEN.OR.LLFLAG_DEPAR) &
-          &ROBODY%BODY%DATUM_EVENT1(IBODY) = ZCHEV1(ROBODY%BODY%DATUM_EVENT1(IBODY),IFLAG)
-        IF(LENKF .AND. NUPTRA == 0) THEN
-          ROBODY%BODY%DATUM_STATUS(IBODY) = ZCHSTAT_REJECT(ROBODY%BODY%DATUM_STATUS(IBODY))
+    ! Flags setting in screening OR minim(3DVar)/last traj(4DVar) OR at each traj update
+    IF (LSCREEN.OR.LLFLAG_DEPAR) THEN
+      IFLAG=ND1EVENT%FG2BIG                      ! departure from first-guess (screening)
+      IF(LLFLAG_DEPAR)IFLAG=ND1EVENT%DEPAR2BIG   ! departure from analysis (3dvar-minim or last 4dvar-traj,...
+      ! ... current traj if LSCATT_UPWDFLAG is set)
+      DO IBODY=1,ROBODY%REPORT_END_ROW(ILEN)
+        JOBS  = ROBODY%REPORT_NUMBER(IBODY)
+        JBODY = IBODY + 1 - ROBODY%REPORT_START_ROW(JOBS)
+        IF(.NOT.ANY(KVNMRQ(JOBS,JBODY)==(/VARNO%SCATU,VARNO%SCATV/))) CYCLE ! ambiguous wind-components only
+        IF(.NOT.(JBODY==ICLOSEST(JOBS) .OR. JBODY==ICLOSEST(JOBS)+1)) THEN
+          IF(LSCREEN.OR.LLFLAG_DEPAR) &
+            &ROBODY%BODY%DATUM_EVENT1(IBODY) = ZCHEV1(ROBODY%BODY%DATUM_EVENT1(IBODY),IFLAG)
+          IF(LENKF .AND. NUPTRA == 0) THEN
+            ROBODY%BODY%DATUM_STATUS(IBODY) = ZCHSTAT_REJECT(ROBODY%BODY%DATUM_STATUS(IBODY))
+          ENDIF
+          IF(LLFIN) &
+            &ROBODY%BODY%DATUM_STATUS(IBODY) = ZCHSTAT_REJECT(ROBODY%BODY%DATUM_STATUS(IBODY))
+        ELSEIF(LLFLAG_DEPAR) THEN ! Unflag the closest wind if flag at each traj is set, forced for the last traj 
+        !(LSCATT_UPWDFLAG=T redundant with LLFIN in this case)
+          ROBODY%BODY%DATUM_EVENT1(IBODY) = ZCLEV1(ROBODY%BODY%DATUM_EVENT1(IBODY),IFLAG)
         ENDIF
-        IF(LLFIN) &
-          &ROBODY%BODY%DATUM_STATUS(IBODY) = ZCHSTAT_REJECT(ROBODY%BODY%DATUM_STATUS(IBODY))
-      ELSEIF(LLFLAG_DEPAR) THEN ! Unflag the closest wind if flag at each traj is set, forced for the last traj 
-      !(LSCATT_UPWDFLAG=T redundant with LLFIN in this case)
-        ROBODY%BODY%DATUM_EVENT1(IBODY) = ZCLEV1(ROBODY%BODY%DATUM_EVENT1(IBODY),IFLAG)
-      ENDIF
-    ENDDO
-ENDIF
-  
+      ENDDO
+    ENDIF
+ 
+  ENDIF
+
+!CP former uncorrect Jo, not valid for wind sol>2
 !*          1.4.2 For wind scatterometer Jo is a combination of first
 !*                and second ambiguous winds.
 
   !For some data, more than 2 winds are allowed
   ! so not sure this calculation in this case is still valid
-IF(LL_AMBIG_REM) THEN
-    IP=4_JPIM
-    DO JOBS=1,ILEN
-      IF(KCMBDY(JOBS) < 4_JPIM) CYCLE
-      IF (ZFJOS(JOBS,1)==RMDI    .OR. ZFJOS(JOBS,3)==RMDI .OR. &
-       & (ZFJOS(JOBS,1)==0.0_JPRB.AND.ZFJOS(JOBS,3)==0.0_JPRB)) THEN
-        IMASK=1_JPIM
-      ELSE
-        ZJ1P=ZFJOS(JOBS,1)**IP
-        ZJ2P=ZFJOS(JOBS,3)**IP
-        ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(1.0_JPRB/IP)
-        IMASK=3_JPIM
-      ENDIF
-  !V-comp case already treated in 1.3 part
-      WHERE(KVNMRQ(JOBS,IMASK:)==VARNO%SCATU) ZFJOS(JOBS,IMASK:)=RMDI
-    ENDDO
+  !IF(LL_AMBIG_REM) THEN
+  !  IP=4_JPIM
+  !  DO JOBS=1,ILEN
+  !    IF(KCMBDY(JOBS) < 4_JPIM) CYCLE
+  !    IF (ZFJOS(JOBS,1)==RMDI    .OR. ZFJOS(JOBS,3)==RMDI .OR. &
+  !     & (ZFJOS(JOBS,1)==0.0_JPRB.AND.ZFJOS(JOBS,3)==0.0_JPRB)) THEN
+  !      IMASK=1_JPIM
+  !    ELSE
+  !      ZJ1P=ZFJOS(JOBS,1)**IP
+  !      ZJ2P=ZFJOS(JOBS,3)**IP
+  !      ZFJOS(JOBS,1)=((ZJ1P*ZJ2P)/(ZJ1P+ZJ2P))**(1.0_JPRB/IP)
+  !      IMASK=3_JPIM
+  !    ENDIF
+  !!V-comp case already treated in 1.3 part
+  !    WHERE(KVNMRQ(JOBS,IMASK:)==VARNO%SCATU) ZFJOS(JOBS,IMASK:)=RMDI
+  !  ENDDO
+  !ENDIF
+   
+!*          1.4.2 Trajectory case: Jo computed with the closest wind 
 
-ENDIF
+  IF(LOBSC1) THEN
+    DO JOBS=1,ILEN
+    !V-comp case already treated in 1.3 part
+      WHERE((/(JBODY,JBODY=1,SIZE(ZFJOS(JOBS,:)))/)/=ICLOSEST(JOBS) &
+       & .AND.KVNMRQ(JOBS,:)==VARNO%SCATU) ZFJOS(JOBS,:)=RMDI
+    ENDDO
+  ENDIF
   
 !*          1.4.3 Currently, for scatterometer data only allow wind and soilmoisture.
   
@@ -458,7 +468,8 @@ ENDIF
     LLSM=IIVNM == VARNO%NSOILM .OR. IIVNM == VARNO%SOILM
     IF (.NOT.(LLU.OR.LLV.OR.LLSM)) ZFJOS(JOBS,JBODY)=RMDI
   ENDDO
-ENDIF
+
+ENDIF !YDSET%OBSTYPE==NSCATT
 
 !*          1.5   Modification of Jo, due to VarQC.
 
@@ -591,7 +602,7 @@ IF(LLITERQC) THEN
   ENDIF
 ENDIF
 
-! Incorporate obs error correlation in effective departue Zeff=W^0.5 R^-1 W^0.5 Z
+! Incorporate obs error correlation in effective departure Zeff=W^0.5 R^-1 W^0.5 Z
 
 IF (LOBSCOR) THEN
   IF (NBCORBLK > 0) IOBSCOR_COUNT(1:NBCORBLK)=0

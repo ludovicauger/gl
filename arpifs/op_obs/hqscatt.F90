@@ -30,9 +30,7 @@ SUBROUTINE HQSCATT(ROBODY, &
 !**   MODIFICATIONS
 !     -------------
 !     Erik Andersson  25/01/00 : Original
-!     C. Payan 15/12/11 : KVNMRQ(,) set to -KVNMRQ(,) for the furthest scatt wind solutions
-!       It is no absorbing as zero, for flagging only scatt wind bodies in HJO routine, base 37t1_bf.04 
-!              03/01/12 : ZDIST is now normalized by the specified obs errors because we look for
+!     C. Payan 03/01/12 : ZDIST is now normalized by the specified obs errors because we look for
 !       the solution with the biggest confidence (indeed equal to the nearest solution if 
 !       error(u)=error(v)), base 37t1_bf.04 and 38_main
 !     ------------------------------------------------------------------
@@ -100,7 +98,7 @@ ENDDO
 
 DO JBDY=1,KMXBDY,2
   DO JOBS = 1,KLEN
-    IF(JBDY /= ICLOSEST(JOBS)) KVNMRQ(JOBS,JBDY:JBDY+1)=-KVNMRQ(JOBS,JBDY:JBDY+1)
+    IF(JBDY /= ICLOSEST(JOBS)) KVNMRQ(JOBS,JBDY:JBDY+1)=0
   ENDDO
 ENDDO
 
