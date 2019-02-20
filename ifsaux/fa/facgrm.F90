@@ -223,6 +223,29 @@ REAL (KIND=JPDBLR)        ZLBASE, ZLMULT, ZLEVEL
 LOGICAL                   LLENSEMB
 INTEGER (KIND=JPLIKB)     INBFCENS, IPERTNUM, ITYPEENS, IPRDEFNB
 
+INTEGER (KIND=JPLIKB), PARAMETER :: ILENK = 15
+CHARACTER (LEN=64), PARAMETER :: CLKEYS (0:ILENK) = (/         &
+    '0123456789012345678901234567890123456789012345678901234', & !    0
+    'discipline                                             ', & !    1
+    'indicatorOfUnitForTimeRange                            ', & !    2
+    'lengthOfTimeRange                                      ', & !    3
+!    'level                                                  ', & !    4
+    'NB                                                     ', & !    5
+    'parameterCategory                                      ', & !    6
+    'parameterNumber                                        ', & !    7
+    'scaledValueOfCentralWaveNumber                         ', & !    8
+    'scaledValueOfFirstFixedSurface                         ', & !    9
+    'scaledValueOfSecondFixedSurface                        ', & !   10
+    'scaleFactorOfCentralWaveNumber                         ', & !   11
+    'scaleFactorOfFirstFixedSurface                         ', & !   12
+    'statisticalProcess                                     ', & !   13
+    'typeOfFirstFixedSurface                                ', & !   14
+!    'typeOfGeneratingProcess                                ', & !   15
+    'typeOfSecondFixedSurface                               ', & !   16
+    'typeOfStatisticalProcessing                            ' /) !   17
+INTEGER (KIND=JPLIKB) :: IIVALS (ILENK), IVIDX
+LOGICAL LLEXIST
+
 
 CALL IGRIB_SET_VALUE (KGRIBH, 'centre', YLFICH%NIDCEN)
 
@@ -251,10 +274,11 @@ IF (LLGRIB2) THEN
     CALL IGRIB_GET_VALUE (KGRIBH, 'perturbationNumber',              IPERTNUM)
     CALL IGRIB_GET_VALUE (KGRIBH, 'typeOfEnsembleForecast',          ITYPEENS)
     CALL IGRIB_SET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', 0_JPLIKB)
-    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 4)
-    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 5)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess',         4_JPLIKB)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData',             5_JPLIKB)
   ELSE
-    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess',         2_JPLIKB)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1_JPLIKB)
   ENDIF
 ENDIF
 
@@ -311,24 +335,50 @@ ENDIF
 
 IF (LLGRIB2) THEN
   IF (LLENSEMB) THEN
+
+    ! Save parameter defintion before switching to a new
+    ! productDefinitionTemplateNumber; apparently, grib_api does not manage to
+    ! keep them
+
+    DO IVIDX = 1, ILENK
+      CALL IGRIB_IS_DEFINED (KGRIBH, TRIM (CLKEYS (IVIDX)), LLEXIST)
+      IF (LLEXIST) THEN
+        CALL IGRIB_GET_VALUE (KGRIBH, TRIM (CLKEYS (IVIDX)), IIVALS (IVIDX))
+      ELSE
+        IIVALS (IVIDX) = -1_JPLIKB
+      ENDIF
+    ENDDO
+
     CALL IGRIB_GET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', IPRDEFNB)
     SELECT CASE (IPRDEFNB)
       CASE ( 0_JPLIKB); IPRDEFNB =  1_JPLIKB
       CASE ( 8_JPLIKB); IPRDEFNB = 11_JPLIKB
       CASE (32_JPLIKB); IPRDEFNB = 33_JPLIKB
-!      CASE (1_JPLIKB); IPRDEFNB = 1_JPLIKB
+      CASE (1_JPLIKB); IPRDEFNB = 1_JPLIKB
       CASE DEFAULT
         KREP = -129
         RETURN
     END SELECT 
     CALL IGRIB_SET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', IPRDEFNB)
+
+    ! Restore parameter defintion
+    DO IVIDX = 1, ILENK
+      IF (IIVALS (IVIDX) /= -1_JPLIKB) THEN
+        CALL IGRIB_SET_VALUE (KGRIBH, TRIM (CLKEYS (IVIDX)), IIVALS (IVIDX))
+      ENDIF
+    ENDDO
+
     CALL IGRIB_SET_VALUE (KGRIBH, 'numberOfForecastsInEnsemble',     INBFCENS)
     CALL IGRIB_SET_VALUE (KGRIBH, 'perturbationNumber',              IPERTNUM)
     CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfEnsembleForecast',          ITYPEENS)
-    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 4)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess',         4_JPLIKB)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData',             5_JPLIKB)
+
+
   ELSE
-    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
+    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess',         2_JPLIKB)
   ENDIF
+
 ENDIF
 
 IF (IPARAM == 255) THEN
@@ -732,7 +782,7 @@ SUBROUTINE FAGRIB_API_DATE
 
 INTEGER (KIND=JPLIKB) :: IDATEF (22)
 INTEGER (KIND=JPLIKB) :: ITRI, IRANGE,IUNITRANGE, ITYPGP
-
+LOGICAL :: LTEST
 CHARACTER (LEN=16) :: CTERMU
 
 
@@ -776,15 +826,15 @@ IF (LLGRIB1) THEN
 ELSE
   CALL IGRIB_GET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', ITRI)
   CALL IGRIB_GET_VALUE (KGRIBH, 'typeOfGeneratingProcess', ITYPGP)
-    IF (ITYPGP==2) THEN
-      IF (IDATEF(15)==0) THEN
-       CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
-       CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
-      ELSE 
-       CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
-       CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
-      END IF
-    END IF
+    !IF (ITYPGP==2) THEN
+    !  IF (IDATEF(15)==0) THEN
+    !   CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
+    !   CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
+    !  ELSE 
+    !   CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfGeneratingProcess', 2)
+    !   CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
+    !  END IF
+    !END IF
 
   IF (ITRI /= 0 .AND. ISTCUM == 0) THEN
     CALL FAGRIB_SETTIME ('startStep', IDATEF (16), CTERMU)
@@ -792,7 +842,7 @@ ELSE
   ELSEIF (ITRI /= 0 .AND. ISTCUM == 1) THEN
     CALL FAGRIB_SETTIME ('startStep',           0_JPLIKB, CTERMU)
     CALL FAGRIB_SETTIME ('endStep',   IDATEF (15), CTERMU)
-    CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
+    !CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
     CALL IGRIB_GET_VALUE (KGRIBH, 'indicatorOfUnitOfTimeRange', IUNITRANGE)
     IF (IUNITRANGE==1) THEN
     ELSEIF (IUNITRANGE==0) THEN
