@@ -45,6 +45,7 @@ SUBROUTINE SUFPXFU(YDXFU,YDRIP,YDPHY)
 !      F. Bouyssel  : 09-07-15 LFPCAPEX
 !      K. Yessad (July 2014): Move some variables.
 !      R. Brozkova (Sep 2018): Added mean radiant temperature.
+!      R. El Khatib : 18-02-19 Bugfix for LFPCAPEX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -278,17 +279,9 @@ LLREAD_XFU=(LREAXFU .OR. NSTOP == 0)
 
 ! When to activate CLS :
 
-IF (LFPCAPEX) THEN
 ! Tcls,RHcls must be read if Cape is computed from PBL fields : 
-  DO JFLD=1,SIZE(CFP2DF)
-    IF (CFP2DF(JFLD)==YFA_CAPE%CLNAME) THEN
-      LXCLS=.TRUE.
-      EXIT
-    ELSEIF(CFP2DF(JFLD) == ' ') THEN
-      EXIT
-    ENDIF
-  ENDDO
-ENDIF
+LXCLS=LXCLS.OR.LFPCAPEX
+
 ! Tn, Tx, Tcls must be read (to compute increments) if Tn,Tx are recomputed : 
 DO JFLD=1,SIZE(CFP2DF)
   IF (CFP2DF(JFLD)==YFA_XX2T%CLNAME .OR.&

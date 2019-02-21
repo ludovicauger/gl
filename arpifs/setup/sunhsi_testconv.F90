@@ -307,7 +307,6 @@ ELSE
 ENDIF
 
 WRITE(NULOUT,*) 'SUNHSI_TESTCONV: Highest eigenvalue of MCONV for current processor:', ZMAXFN
-WRITE(NULERR,*) 'SUNHSI_TESTCONV: Highest eigenvalue of MCONV for current processor:', ZMAXFN
 
 !     ------------------------------------------------------------------
 

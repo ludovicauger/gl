@@ -1,7 +1,7 @@
 SUBROUTINE FASGRA_MT64                                             &
 &                     (FA,  KREP, CDNOMC, KLONGD)
 
-USE FA_MOD, ONLY : FA_COM, FACADR, LGRIB2_LAM_BF
+USE FA_MOD, ONLY : FA_COM, FACADR, LGRIB2_LAM_BF, JPPRCM
 USE PARKIND1, ONLY : JPRB, JPIM
 USE LFI_PRECISION
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -15,6 +15,7 @@ IMPLICIT NONE
 !                CDNOMC (Entree) ==> Nom du cadre
 !                KLONGD (Sortie) ==> Taille max. de l'entete
 !
+!   Modified  R. El Khatib 20-Feb-2019 bugfix for LAM non-packed output fields in the single precision model
 !
 
 TYPE(FA_COM)   :: FA
@@ -75,7 +76,7 @@ FA%NSTROI = 1
 LLMLAM = YLCADR%LIMLAM
 
 IF (LLMLAM) THEN
-  KLONGD = 2
+  KLONGD = 2*JPPRCM
   GOTO 1001
 ENDIF
 

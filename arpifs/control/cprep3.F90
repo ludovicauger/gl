@@ -183,10 +183,12 @@ DO JO=1, NFPOBJ
   ENDIF
 ENDDO
 !* Initialize the I/O server for Fullpos
-! not ready for multi-objects
-WRITE(NULOUT,'('' == Full-Pos constructor : setup io server file templates == '')')
-CALL IO_SERV_SUIOSCTMPL(IO_SERV_C001,YRGEOMETRY,YDRIP=YRMODEL%YRML_GCONF%YRRIP, &
- & YDFPGEOMETRY=YLFPOS(1)%YFPGEOMETRY,YDFPOPH=YLFPOS(1)%YFPIOH%YFPOPH,KFPSAT=YRFIELDS%YRSURF%YSD_SMD%NUMFLDS)
+IF (NFPOBJ > 0) THEN
+  ! not ready for multi-objects
+  WRITE(NULOUT,'('' == Full-Pos constructor : setup io server file templates == '')')
+  CALL IO_SERV_SUIOSCTMPL(IO_SERV_C001,YRGEOMETRY,YDRIP=YRMODEL%YRML_GCONF%YRRIP, &
+   & YDFPGEOMETRY=YLFPOS(1)%YFPGEOMETRY,YDFPOPH=YLFPOS(1)%YFPIOH%YFPOPH,KFPSAT=YRFIELDS%YRSURF%YSD_SMD%NUMFLDS)
+ENDIF
 
 !*       2.    Initialize monitoring
 !              ---------------------
