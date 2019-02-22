@@ -9,7 +9,7 @@ subroutine hop_decide_required_sqls(iobstype, icodetype, isensor, cl_dbname, &
 !****
 
 use parkind1, only                 : jpim, jprb
-use yomct0,   only                 : nconf
+use yomct0,   only                 : nconf, LCANARI
 use yomcoctp, only                 : nsatob, nsatem, nallsky, nscatt, ngthrb, nstresat, nssmi, &
                                    & nsmos, ntcwc, nlimb, nlrad, ngpsro, nradar, &
                                    & ngbrad, nsynop, ndribu, ntemp, npilot, nairep, nraingg, &
@@ -186,6 +186,12 @@ else if (llsmos) then
     cl_sathdr_sql  = 'sat_smos'
     ll_sathdr      = .true.
 end if
+
+if (LCANARI) then
+    cl_robhdr_sql='canari_'//trim(cl_robhdr_sql)
+    cl_robody_sql='canari_'//trim(cl_robody_sql)
+    cl_robsu_sql='canari_'//trim(cl_robsu_sql)
+endif
 
 if (lhook) call dr_hook('hop_decide_required_sqls',1,zhook_handle)
 

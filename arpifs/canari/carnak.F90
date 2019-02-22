@@ -138,7 +138,7 @@ REAL(KIND=JPRB) :: ZSTRET(2)
 
 INTEGER(KIND=JPIM) :: I, I2, IBP, IFINA, IFLAG, IFLG, IGPTSK, II, IJWFLG, ILEN, &
  & INBNIV, INLV, IPABON, IPPXX, IQUOI, ISZ, ITYP, IVNM, IW, IWAG, IWU, IWV, IX, &
- & IXX(JPNOTP), JJ, JJK, JW, JOBS
+ & IXX(JPNOTP), JJ, JJK, JW, JOBS, IRET, INFO(1)
 
 TYPE(TYPE_QACOST),ALLOCATABLE :: YLCOST(:)
 
@@ -150,8 +150,9 @@ REAL(KIND=JPRB) :: ZMORO(1), ZMLSM(1)
 !-----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "canaco.intfb.h"
 #include "caneva.intfb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 #include "qastat.func.h"
 #include "qavari.func.h"
@@ -166,7 +167,7 @@ ZMLSM(:)=0._JPRB
 !  - 1 -  Chargement global des observations
 !         ----------------------------------
 
-CALL CANACO(-1)
+CALL GETDB('CANADA',0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 
 !--------------------------------------------------------------------
 !  - 2 -  Boucle sur les observations de mon processeur
@@ -498,7 +499,7 @@ ENDDO
 !  - 8 -  Relachement des observations
 !         ----------------------------
 
-CALL CANACO(-2)
+CALL PUTDB('CANADA', 0, IRET, INFO, 0)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARNAK',1,ZHOOK_HANDLE)

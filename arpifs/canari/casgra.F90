@@ -95,7 +95,7 @@ ELSE
   ZLNR=1._JPRB
 ENDIF
 
-DO JH = 1 , KNBPH
+DO JH = 1 , KNBPH ! nb pts // kset
 
 !-----------------------------------------------------------------------
 !  - 0 -  Initializations
@@ -117,7 +117,9 @@ DO JH = 1 , KNBPH
 !         ------------------------------------------------------------
 
   ILNBB = 0
-  CALL CACHBU (PLAT(JH), PLON(JH), PDISTR, INUMB, ILNBB)
+  ! INUMB = numeros des boites  
+  ! INUMB(NBONBT) NBONBT <- qapabo nb total de boites cf canali
+ CALL CACHBU (PLAT(JH), PLON(JH), PDISTR, INUMB, ILNBB)
 
 !-----------------------------------------------------------------------
 !  - 2 -  Extraction des observations

@@ -5,6 +5,8 @@
 //
 
 READONLY;
+SET $obstype = -1;
+SET $codetype = -1;
 
 CREATE VIEW caredo_robhdr AS
   SELECT seqno,
@@ -18,4 +20,6 @@ CREATE VIEW caredo_robhdr AS
          lat,
          lon
   FROM   index, hdr
+  WHERE (obstype=$obstype OR $obstype = -1) 
+    and (codetype=$codetype OR $codetype = -1)
 ;

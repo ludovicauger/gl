@@ -410,17 +410,6 @@ if (LLdbifs_METEO) then
 
 endif  ! fin special METEO_FRANCE
 
-!== Retrieval "CAEXCO"
-
-if (LLdbifs_METEO) then
-  CALL next_context('CAEXCO')
-  do it=1,inumt_actual
-    ctx(idctx,it)%view(1)%name = 'caexco'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
-    ctx(idctx,it)%view(1)%putdb = .FALSE.
-  enddo
-endif
-
 !== Retrieval "CAMELO"
 
 if (LLdbifs_METEO) then
@@ -448,15 +437,12 @@ if (LLdbifs_METEO) then
     ctx(idctx,it)%view(2)%name = 'caredo_robody'
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo
-endif
-
-!== Retrieval "CASTOR"
-
-if (LLdbifs_METEO) then
-  CALL next_context('CASTOR')
-  do it=1,inumt_actual
-    ctx(idctx,it)%view(1)%name = 'castor'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+  CALL next_context('CAREDO2', version=0, nviews=1)   ! French O/I only
+  do it=1,inumt
+    ctx(idctx,it)%replicate_PE = -1
+    ctx(idctx,it)%view(1)%name = 'caredo_robhdr_2'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    !!!!ctx(idctx,it)%view(1)%mlnkh2b = 2
   enddo
 endif
 
@@ -512,14 +498,10 @@ endif
 !== Retrieval "CAIFC1"
 
 if (LLdbifs_METEO) then
-  CALL next_context('CAIFC1', version=0, nviews=2)
+  CALL next_context('CAIFC1')
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'caifc1'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    ctx(idctx,it)%view(1)%mlnkh2b = 2
-
-    ctx(idctx,it)%view(2)%name = 'caifc1'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
 endif
 
@@ -554,37 +536,35 @@ endif
 !== Retrieval "CANACO"
 
 if (LLdbifs_METEO) then
-  if (LLCCMA) then
-    do j=0,1
-      CALL next_context('CANACO', version=j, nviews=2)   ! French O/I quality control only
-      do it=1,inumt_actual
-        ctx(idctx,it)%replicate_PE = -1
-        ctx(idctx,it)%view(1)%name = 'canaco_robhdr_ccma'
-        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-        ctx(idctx,it)%view(1)%mlnkh2b = 2
+  CALL next_context('CANACO', version=0, nviews=2)   ! French O/I quality control only
+  do it=1,inumt_actual
+    ctx(idctx,it)%replicate_PE = -1
+    ctx(idctx,it)%view(1)%name = 'canaco_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+    ctx(idctx,it)%view(1)%mlnkh2b = 2
 
-        ctx(idctx,it)%view(2)%name = 'canaco_robody'
-        ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+    ctx(idctx,it)%view(2)%name = 'canaco_robody'
+    ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  enddo
+endif
 
-        if (j==0) ctx(idctx,it)%view(1:2)%putdb = .FALSE.
-      enddo
+!== Retrieval "CAPOTX"
+
+if (LLdbifs_METEO) then
+  do j=0,1
+    CALL next_context('CANADA', version=j, nviews=2)   ! French O/I quality control only
+    do it=1,inumt_actual
+      ctx(idctx,it)%replicate_PE = -1
+      ctx(idctx,it)%view(1)%name = 'canada_robhdr'
+      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+      ctx(idctx,it)%view(1)%mlnkh2b = 2
+
+      ctx(idctx,it)%view(2)%name = 'canada_robody'
+      ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+
+      if (j==0) ctx(idctx,it)%view(1:2)%putdb = .FALSE. ! contrôle de qualité
     enddo
-  else
-    do j=0,1
-      CALL next_context('CANACO', version=j, nviews=2)   ! French O/I quality control only
-      do it=1,inumt_actual
-        ctx(idctx,it)%replicate_PE = -1
-        ctx(idctx,it)%view(1)%name = 'canaco_robhdr'
-        ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-        ctx(idctx,it)%view(1)%mlnkh2b = 2
-
-        ctx(idctx,it)%view(2)%name = 'canaco_robody'
-        ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-
-        if (j==0) ctx(idctx,it)%view(1:2)%putdb = .FALSE.
-      enddo
-    enddo
-  endif
+  enddo
 endif
 
 !== Retrieval "CAVODK"
@@ -978,7 +958,7 @@ if (LLCCMA) then
     enddo
   enddo
 
-else if (LLECMA) then
+elseif (LLECMA) then
   if (LECMWF) matchup_prefix_ = 'ecmwf_'
   CALL next_context('MATCHUP_PROCID')
   do it=1,inumt_actual
@@ -1072,7 +1052,7 @@ if (LLECMA) then
     ctx(idctx,it)%view(1)%putdb = .FALSE.
   enddo
 
-else if (LLCCMA) then
+elseif (LLCCMA) then
   CALL next_context('ADJUST_DISTRIBID')
   do it=1,inumt_actual
     ctx(idctx,it)%replicate_PE = -1
@@ -1470,7 +1450,7 @@ if ((LLCCMA .or. LLECMA)) then
         endif
         ctx(idctx,it)%view(1:2)%putdb = .FALSE.
       enddo
-    else if (tables(j)%name == 'INDEX') then
+    elseif (tables(j)%name == 'INDEX') then
       CALL next_context('OBSDIST_'//trim(tables(j)%name), version=tables(j)%version, nviews=2)
       do it=1,inumt_actual
         ctx(idctx,it)%PEvar     = '$pe'
@@ -1547,8 +1527,8 @@ if (LLECMA) then
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'size_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-  end do
-end if
+  enddo
+endif
 
 !== Retrieval ADJUST_SEQNOS    
 ! AF [31/10/2008] to copy seqno to subseqno and revert it back
@@ -1559,10 +1539,10 @@ if (LLCCMA) then
       ctx(idctx,it)%view(1)%name = 'adjust_seqnos'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
       if (j == 1) ctx(idctx,it)%replicate_PE = -1
-    end do
-  end do
+    enddo
+  enddo
   
-end if
+endif
 9999 continue
 
 IF (LHOOK) CALL DR_HOOK('CTXINITDB',1,ZHOOK_HANDLE)
@@ -1738,7 +1718,7 @@ if (cdretr == 'COMTC') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'HOP_RAD') then
+elseif (cdretr == 'HOP_RAD') then
   if (LLdbifs) then
     CALL next_context(cdretr, version=kversion, nviews=3) ! *** Note: kversion means NUPTRA
     do it=1,inumt_actual
@@ -1754,7 +1734,7 @@ else if (cdretr == 'HOP_RAD') then
       ctx(idctx,it)%view(3)%ncase = JPCASE_ROBSU
     enddo
   endif
-else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
+elseif (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 
   if (LLdbifs) then
     if (LLECMA) then
@@ -1772,7 +1752,7 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 
       if (LLminim) then
         write(ctx(idctx,it)%view(2)%name,'(a)') 'robody'
-      else if (LLtraj) then
+      elseif (LLtraj) then
         write(ctx(idctx,it)%view(2)%name,'(a)') 'robody_traj'
       else
         ctx(idctx,it)%view(2)%name = '?robody?'   ! Will cause a blow-up
@@ -1848,7 +1828,7 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
    enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'HRETR') then
+elseif (cdretr == 'HRETR') then
 
   if (LLdbifs) then
     CALL next_context(cdretr, version=kversion, nviews=12) ! *** Note: kversion means NUPTRA
@@ -1895,7 +1875,7 @@ else if (cdretr == 'HRETR') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'HRETR_AEOLUS') then
+elseif (cdretr == 'HRETR_AEOLUS') then
 
   if (LLdbifs) then
     CALL next_context(cdretr, version=kversion, nviews=2) ! *** Note: kversion means NUPTRA
@@ -1913,7 +1893,7 @@ else if (cdretr == 'HRETR_AEOLUS') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'BLACK') then
+elseif (cdretr == 'BLACK') then
 
 !== Retrievals for "BLACK" (only ECMA related [screening])
 
@@ -1936,7 +1916,7 @@ else if (cdretr == 'BLACK') then
     enddo
   endif
 
-else if (cdretr == 'SCREEN') then
+elseif (cdretr == 'SCREEN') then
 
 !== Retrievals for "SCREEN" (only ECMA related [screening])
 
@@ -1955,7 +1935,7 @@ else if (cdretr == 'SCREEN') then
     enddo
   endif
 
-else if (cdretr == 'DECIS') then
+elseif (cdretr == 'DECIS') then
 
 !== Retrievals for "DECIS" (only ECMA related [screening])
 
@@ -1983,7 +1963,7 @@ else if (cdretr == 'DECIS') then
     enddo
   endif
 
-else if (cdretr == 'PERTOBS_UNCORR') then
+elseif (cdretr == 'PERTOBS_UNCORR') then
 
 !== Retrievals for "PERTOBS_UNCORR" (only ECMA related [screening])
 
@@ -1999,7 +1979,7 @@ else if (cdretr == 'PERTOBS_UNCORR') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'PERTOBS_CORR') then
+elseif (cdretr == 'PERTOBS_CORR') then
 
 !== Retrievals for "PERTOBS_CORR" (only ECMA related [screening])
 
@@ -2015,7 +1995,7 @@ else if (cdretr == 'PERTOBS_CORR') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'REDUN') then
+elseif (cdretr == 'REDUN') then
 
 !== Retrievals for "REDUN" (only ECMA related [screening])
 
@@ -2042,7 +2022,7 @@ else if (cdretr == 'REDUN') then
     enddo
   endif
 
-else if (cdretr == 'BTEMDUP') then
+elseif (cdretr == 'BTEMDUP') then
 
 !== Retrievals for "BTEMDUP" (only ECMA related [screening])
 
@@ -2055,7 +2035,7 @@ else if (cdretr == 'BTEMDUP') then
     enddo ! do it=1,inumt_actual
    endif
 
-else if (cdretr == 'SUFGER') then
+elseif (cdretr == 'SUFGER') then
 
 !== Retrievals for "SUFGER" (only ECMA related [screening])
 
@@ -2081,7 +2061,7 @@ else if (cdretr == 'SUFGER') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'PRE_THINN') then
+elseif (cdretr == 'PRE_THINN') then
 
 !== Retrievals for "PRE_THINN" (only ECMA related [screening])
 
@@ -2104,7 +2084,7 @@ else if (cdretr == 'PRE_THINN') then
     enddo
   endif
 
-else if (cdretr == 'NEW_THINN') then
+elseif (cdretr == 'NEW_THINN') then
 
 !== Retrievals for "NEW_THINN" (only ECMA related [screening])
 
@@ -2130,7 +2110,7 @@ else if (cdretr == 'NEW_THINN') then
     enddo
   endif
 
-else if (cdretr == 'POST_THINN') then
+elseif (cdretr == 'POST_THINN') then
 
 !== Retrievals for "POST_THINN" (only ECMA related [screening])
 
@@ -2153,7 +2133,7 @@ else if (cdretr == 'POST_THINN') then
     enddo
   endif
 
-else if (cdretr == 'BAY_THINN') then
+elseif (cdretr == 'BAY_THINN') then
 
 !== Retrievals for BAYRAD
 
@@ -2172,7 +2152,7 @@ else if (cdretr == 'BAY_THINN') then
   endif
 
 
-else if (cdretr == 'BAY_THINN1') then
+elseif (cdretr == 'BAY_THINN1') then
 
 !== Retrievals for BAYRAD
 
@@ -2190,7 +2170,7 @@ else if (cdretr == 'BAY_THINN1') then
       enddo
   endif
 
-else if (cdretr == 'BAY_THINN2') then
+elseif (cdretr == 'BAY_THINN2') then
 
 !== Retrievals for BAYRAD
 
@@ -2208,7 +2188,7 @@ else if (cdretr == 'BAY_THINN2') then
       enddo
   endif
 
-else if (cdretr == 'REINI') then
+elseif (cdretr == 'REINI') then
 
   if (LSCREEN .and. LLECMA) then
     CALL next_context('REINI', nviews=2)
@@ -2222,7 +2202,7 @@ else if (cdretr == 'REINI') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
+elseif (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
 
 !== Update modification times to @desc table upon CLOSEDB()-time
 
@@ -2232,7 +2212,7 @@ else if (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
   enddo
 
-else if (cdretr == 'CONVENTIONAL') then
+elseif (cdretr == 'CONVENTIONAL') then
 
 !== Retrievals for "CONVENTIONAL" (only ECMA related [screening])
 
@@ -2251,7 +2231,7 @@ else if (cdretr == 'CONVENTIONAL') then
     enddo
   endif
 
- else if (cdretr == 'AIREP_FLIGHT_STAGE') then
+ elseif (cdretr == 'AIREP_FLIGHT_STAGE') then
  
    if (LSCREEN .and. LLECMA) then
      CALL next_context('AIREP_FLIGHT_STAGE',  version=0, nviews=1)
@@ -2262,7 +2242,7 @@ else if (cdretr == 'CONVENTIONAL') then
      enddo
    endif
 
-else if (cdretr == 'SATOB') then
+elseif (cdretr == 'SATOB') then
 
 !== Retrievals for "SATOB" (only ECMA related [screening])
 
@@ -2284,7 +2264,7 @@ else if (cdretr == 'SATOB') then
     enddo
   endif
 
-else if (cdretr == 'SSMITRMM') then
+elseif (cdretr == 'SSMITRMM') then
 
 !== Retrievals for "SSMITRMM" (only ECMA related [screening])
 
@@ -2309,7 +2289,7 @@ else if (cdretr == 'SSMITRMM') then
     enddo
   endif
 
-else if (cdretr == 'LEVEL1CGEOS') then
+elseif (cdretr == 'LEVEL1CGEOS') then
 
 !== Retrievals for "LEVEL1CGEOS" (only ECMA related [screening])
 
@@ -2329,7 +2309,7 @@ else if (cdretr == 'LEVEL1CGEOS') then
     enddo
   endif
 
-else if (cdretr == 'SCAT') then
+elseif (cdretr == 'SCAT') then
 
 !== Retrievals for "SCAT" (only ECMA related [screening])
 
@@ -2354,7 +2334,7 @@ else if (cdretr == 'SCAT') then
     enddo
   endif
 
-else if (cdretr == 'OZONE') then
+elseif (cdretr == 'OZONE') then
 
 !== Retrievals for "OZONE" (only ECMA related [screening])
 
@@ -2381,7 +2361,7 @@ else if (cdretr == 'OZONE') then
 
 !== cdretr METEO_FRANCE
 
-else if (cdretr == 'FCQ') then
+elseif (cdretr == 'FCQ') then
   CALL next_context('FCQ',version=kversion, nviews=2)  
   do it=1,inumt_actual
     write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'fcq_robhdr_',kversion
@@ -2392,7 +2372,7 @@ else if (cdretr == 'FCQ') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo
 
-else if (cdretr == 'BATOR_HDR') then
+elseif (cdretr == 'BATOR_HDR') then
   CALL next_context('BATOR_HDR',version=kversion,nviews=1)
   write(6,*) 'BATOR_HDR ',kversion
   do it=1,inumt_actual
@@ -2401,7 +2381,7 @@ else if (cdretr == 'BATOR_HDR') then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo
 
-else if (cdretr == 'VARBC_SETUP') then
+elseif (cdretr == 'VARBC_SETUP') then
 
 !== Retrievals for "VARBC_SETUP"
 
@@ -2414,7 +2394,7 @@ else if (cdretr == 'VARBC_SETUP') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_MODE_HIST') then
+elseif (cdretr == 'VARBC_MODE_HIST') then
 
 !== Retrievals for "VARBC_MODE_HISTP"
 
@@ -2427,7 +2407,7 @@ else if (cdretr == 'VARBC_MODE_HIST') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_RAD') then
+elseif (cdretr == 'VARBC_RAD') then
 
 !== Retrievals for "VARBC_RAD"
 
@@ -2440,7 +2420,7 @@ else if (cdretr == 'VARBC_RAD') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_ALLSKY') then
+elseif (cdretr == 'VARBC_ALLSKY') then
 
 !== Retrievals for "VARBC_ALLSKY"
 
@@ -2453,7 +2433,7 @@ else if (cdretr == 'VARBC_ALLSKY') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_TO3') then
+elseif (cdretr == 'VARBC_TO3') then
 
 !== Retrievals for "VARBC_TRESAT"
 
@@ -2466,7 +2446,7 @@ else if (cdretr == 'VARBC_TO3') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_TCWV') then
+elseif (cdretr == 'VARBC_TCWV') then
 
 !== Retrievals for "VARBC_TCWV"
 
@@ -2479,7 +2459,7 @@ else if (cdretr == 'VARBC_TCWV') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_AIREP') then
+elseif (cdretr == 'VARBC_AIREP') then
 
 !== Retrievals for "VARBC_AIREP"
 
@@ -2489,7 +2469,7 @@ else if (cdretr == 'VARBC_AIREP') then
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_GBRAD') then
+elseif (cdretr == 'VARBC_GBRAD') then
 
 !== Retrievals for "VARBC_GBRAD"
 
@@ -2502,7 +2482,7 @@ else if (cdretr == 'VARBC_GBRAD') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_RSONDE') then
+elseif (cdretr == 'VARBC_RSONDE') then
 
 !== Retrievals for "VARBC_RSONDE"
 
@@ -2515,7 +2495,7 @@ else if (cdretr == 'VARBC_RSONDE') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'VARBC_SFCOBS') then
+elseif (cdretr == 'VARBC_SFCOBS') then
 
 !== Retrievals for "VARBC_SFCOBS"
 
@@ -2528,7 +2508,7 @@ else if (cdretr == 'VARBC_SFCOBS') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo ! do it=1,inumt_actual
 
-else if (cdretr == 'SUOBSCOR') then
+elseif (cdretr == 'SUOBSCOR') then
 
 !== Retrievals for "SUOBSCOR"
 
@@ -2542,14 +2522,14 @@ do it=1,inumt
   ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 enddo ! do it=1,inumt
 
-else if (cdretr == 'WINDAUX') then
+elseif (cdretr == 'WINDAUX') then
   CALL next_context('WINDAUX')
   do it=1,inumt_actual
     ctx(idctx,it)%view(1)%name = 'windaux'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
 
-!else if (cdretr == 'MAP_SSMI_RAIN') then
+!elseif (cdretr == 'MAP_SSMI_RAIN') then
 !  CALL next_context('MAP_SSMI_RAIN',nviews=2)
 !  do it=1,inumt_actual
 !    ctx(idctx,it)%view(1)%name = 'map_ssmi_rain_ssmi'
@@ -2560,7 +2540,7 @@ else if (cdretr == 'WINDAUX') then
 !  enddo
 
 
-else if (cdretr == 'GP_GET_SSMI') then
+elseif (cdretr == 'GP_GET_SSMI') then
 
   if (LLECMA) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2577,7 +2557,7 @@ else if (cdretr == 'GP_GET_SSMI') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'GP_PUT_SSMI') then
+elseif (cdretr == 'GP_PUT_SSMI') then
 
   if (LLECMA) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2591,7 +2571,7 @@ else if (cdretr == 'GP_PUT_SSMI') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'MWAVE_GET_SSMI') then
+elseif (cdretr == 'MWAVE_GET_SSMI') then
 
   if (LLECMA .OR. LLCCMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2608,7 +2588,7 @@ else if (cdretr == 'MWAVE_GET_SSMI') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'MWAVE_PUT_SSMI') then
+elseif (cdretr == 'MWAVE_PUT_SSMI') then
 
   if (LLECMA .OR. LLCCMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2622,7 +2602,7 @@ else if (cdretr == 'MWAVE_PUT_SSMI') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'MWAVE_PROCESS_SMOS') then
+elseif (cdretr == 'MWAVE_PROCESS_SMOS') then
 
   if (LLECMA) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2636,7 +2616,7 @@ else if (cdretr == 'MWAVE_PROCESS_SMOS') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'MWAVE_COUNT_SMOS') then
+elseif (cdretr == 'MWAVE_COUNT_SMOS') then
   if (LLECMA) then
     CALL next_context(cdretr, version=1, nviews=1)
     do it=1,inumt_actual
@@ -2646,7 +2626,7 @@ else if (cdretr == 'MWAVE_COUNT_SMOS') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'MWAVE_UPDATE_SMOS') then
+elseif (cdretr == 'MWAVE_UPDATE_SMOS') then
 
   if (LLECMA) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2660,7 +2640,7 @@ else if (cdretr == 'MWAVE_UPDATE_SMOS') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'SMOS_SEKF') then
+elseif (cdretr == 'SMOS_SEKF') then
 
 !== Retrievals for SMOS data assimilation in SEKF
 
@@ -2674,7 +2654,7 @@ else if (cdretr == 'SMOS_SEKF') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'UPDATE_TIMESLOT_INDEX') then
+elseif (cdretr == 'UPDATE_TIMESLOT_INDEX') then
 
 !== Update timeslot_index table with current model time step 
 
@@ -2688,7 +2668,7 @@ else if (cdretr == 'UPDATE_TIMESLOT_INDEX') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'MWAVE_PUT_SCREEN_SSMI') then
+elseif (cdretr == 'MWAVE_PUT_SCREEN_SSMI') then
 
   if (LLECMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2702,7 +2682,7 @@ else if (cdretr == 'MWAVE_PUT_SCREEN_SSMI') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'MWAVE_GET_SCREEN_SSMI') then
+elseif (cdretr == 'MWAVE_GET_SCREEN_SSMI') then
 
   if (LLECMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2719,7 +2699,7 @@ else if (cdretr == 'MWAVE_GET_SCREEN_SSMI') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'GBRAD_GET_RR') then
+elseif (cdretr == 'GBRAD_GET_RR') then
 
   if (LLECMA .OR. LLCCMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2736,7 +2716,7 @@ else if (cdretr == 'GBRAD_GET_RR') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'GBRAD_PUT_RR') then
+elseif (cdretr == 'GBRAD_PUT_RR') then
 
   if (LLECMA .OR. LLCCMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2750,7 +2730,7 @@ else if (cdretr == 'GBRAD_PUT_RR') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'RAINGG_GET_RR') then
+elseif (cdretr == 'RAINGG_GET_RR') then
 
   if (LLECMA .OR. LLCCMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2767,7 +2747,7 @@ else if (cdretr == 'RAINGG_GET_RR') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'RAINGG_PUT_RR') then
+elseif (cdretr == 'RAINGG_PUT_RR') then
 
   if (LLECMA .OR. LLCCMA ) then
     CALL next_context(cdretr, version=0, nviews=2)
@@ -2781,7 +2761,7 @@ else if (cdretr == 'RAINGG_PUT_RR') then
     enddo ! do it=1,inumt_actual
   endif
 
-else if (cdretr == 'ASCATSM') then
+elseif (cdretr == 'ASCATSM') then
 
 !== Retrievals for ascat soil moisture
 
@@ -2803,7 +2783,7 @@ else if (cdretr == 'ASCATSM') then
     enddo
   endif
 
-else if (cdretr == 'RALT') then
+elseif (cdretr == 'RALT') then
 !== Retrievals for ralt (Radar Altimeter)
 
   if (LLECMA .OR. LLCCMA ) then
@@ -2814,7 +2794,7 @@ else if (cdretr == 'RALT') then
     enddo
    endif
 
-else if (cdretr == 'SET_ACTIVE') then
+elseif (cdretr == 'SET_ACTIVE') then
     CALL next_context(cdretr, version=0, nviews=1)
     do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'set_active'
@@ -2826,13 +2806,13 @@ else if (cdretr == 'SET_ACTIVE') then
       ctx(idctx,it)%view(1)%name = 'set_active_smos'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     enddo ! do it=1,inumt_actual
-else if (cdretr == 'AVERAGING_SMOS') then
+elseif (cdretr == 'AVERAGING_SMOS') then
     CALL next_context(cdretr, version=0, nviews=1)
     do it=1,inumt_actual
       ctx(idctx,it)%view(1)%name = 'averaging_smos'
       ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     enddo ! do it=1,inumt_actual
-!--else if (cdretr == 'xxx') then
+!--elseif (cdretr == 'xxx') then
 
 endif  
 IF (LHOOK) CALL DR_HOOK('DELAYED_INIT',1,ZHOOK_HANDLE)

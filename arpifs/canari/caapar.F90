@@ -16,27 +16,25 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOBA   , ONLY : MUTILW
 USE YOMANCS  , ONLY : RMDI
 USE YOMCT0   , ONLY : LELAM
 USE YOMDB
-USE VARNO_MODULE, ONLY : VARNO
+USE VARNO_MODULE, ONLY : NVNUMAX
 USE QAKEKI   , ONLY : NCQFCO
+USE QAIMPO   , ONLY : CLNOM, CLTYPO, CLPRE, ZPRESS
+USE QANADA   , ONLY : MUTILW
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: ITOT(18,10,16), IACU(18,10,16), IDIS(18,10,16)
-INTEGER(KIND=JPIM) :: ITOTT(18,10),   IACUT(18,10),   IDIST(18,10)
-INTEGER(KIND=JPIM) :: ITOTTT(10),     IACUTT(10),     IDISTT(10)
-REAL(KIND=JPRB) ::    ZVARL(18,10,16), ZVARTL(18,10),   ZVARTTL(10)
-REAL(KIND=JPRB) ::    ZPRESS(15)
-CHARACTER :: CLNOM(18)*34, CLTYPO(10)*13, CLPRE(16)*34
+INTEGER(KIND=JPIM) :: ITOT(NVNUMAX,10,16), IACU(NVNUMAX,10,16), IDIS(NVNUMAX,10,16) ! 10//obstype
+REAL(KIND=JPRB) ::    ZVARL(NVNUMAX,10,16) 
 
-INTEGER(KIND=JPIM) :: IACUTTT, IADW, ICQFCO, IDISTTT, IFLG, &
- & INLV, INOWU, INUT, IPP, ITOTTTT, ITYP, &
- & IVNM, IVVNM, JA, JIPP, JJ, JOBS, JT, JW  
+INTEGER(KIND=JPIM) :: IACUTT, ICQFCO, IDISTT, IFLG, &
+ & INOWU, INUT, IPP, ITYP, &
+ & IVNM, JA, JJ, JOBS, JT, JBODY, JVNM
 
-REAL(KIND=JPRB) :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZMOYTTT, ZPIO, ZVAR, ZVARTTTL
+REAL(KIND=JPRB) :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZPIO, ZVAR, ZVARTTL
+CHARACTER(LEN=200) :: CL_FMT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.func.h"
@@ -47,86 +45,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         ------------------------
 
 IF (LHOOK) CALL DR_HOOK('CAAPAR',0,ZHOOK_HANDLE)
-CLNOM( 1)  =  ' vent zonal                     : '
-CLNOM( 2)  =  ' vent meridien                  : '
-CLNOM( 3)  =  ' geopotentiel                   : '
-CLNOM( 4)  =  ' humidite relative (niveau)     : '
-CLNOM( 5)  =  ' temperature                    : '
-CLNOM( 6)  =  ' epaisseur                      : '
-CLNOM( 7)  =  ' humidite relative a 2 metres   : '
-CLNOM( 8)  =  ' temperature a 2 metres         : '
-CLNOM( 9)  =  ' temperature de surface         : '
-CLNOM(10)  = ' taux de precipitations         : '
-CLNOM(11)  = ' quantite de neige              : '
-CLNOM(12)  = ' radiance brute                 : '
-CLNOM(13)  = ' fraction nuageuse              : '
-CLNOM(14)  = ' scatterometre                  : '
-CLNOM(15)  = ' vent zonal a 10 metres         : '
-CLNOM(16)  = ' vent meridien a 10 metres      : '
-CLNOM(17)  = ' humidite relative de couche    : '
-CLNOM(18)  = ' non repertorie                 : '
-
-CLTYPO( 1) = 'SYNOP        '
-CLTYPO( 2) = 'AIREP        '
-CLTYPO( 3) = 'SATOB        '
-CLTYPO( 4) = 'DRIBU        '
-CLTYPO( 5) = 'TEMP         '
-CLTYPO( 6) = 'PILOT        '
-CLTYPO( 7) = 'SATEM        '
-CLTYPO( 8) = 'PAOB         '
-CLTYPO( 9) = 'SCATTEROMETRE'
-CLTYPO(10) = 'RADIANCE     '
-
-CLPRE( 1)  = '        superieure a 1000 hPa   : '
-CLPRE( 2)  = '       entre 1000 et  850 hPa   : '
-CLPRE( 3)  = '       entre  850 et  700 hPa   : '
-CLPRE( 4)  = '       entre  700 et  500 hPa   : '
-CLPRE( 5)  = '       entre  500 et  400 hPa   : '
-CLPRE( 6)  = '       entre  400 et  300 hPa   : '
-CLPRE( 7)  = '       entre  300 et  250 hPa   : '
-CLPRE( 8)  = '       entre  250 et  200 hPa   : '
-CLPRE( 9)  = '       entre  200 et  150 hPa   : '
-CLPRE(10)  = '       entre  150 et  100 hPa   : '
-CLPRE(11)  = '       entre  100 et   70 hPa   : '
-CLPRE(12)  = '       entre   70 et   50 hPa   : '
-CLPRE(13)  = '       entre   50 et   30 hPa   : '
-CLPRE(14)  = '       entre   30 et   20 hPa   : '
-CLPRE(15)  = '       entre   20 et   10 hPa   : '
-CLPRE(16)  = '        inferieure a   10 hPa   : '
-
-ZPRESS( 1) = LOG(100000._JPRB)
-ZPRESS( 2) = LOG( 85000._JPRB)
-ZPRESS( 3) = LOG( 70000._JPRB)
-ZPRESS( 4) = LOG( 50000._JPRB)
-ZPRESS( 5) = LOG( 40000._JPRB)
-ZPRESS( 6) = LOG( 30000._JPRB)
-ZPRESS( 7) = LOG( 25000._JPRB)
-ZPRESS( 8) = LOG( 20000._JPRB)
-ZPRESS( 9) = LOG( 15000._JPRB)
-ZPRESS(10) = LOG( 10000._JPRB)
-ZPRESS(11) = LOG(  7000._JPRB)
-ZPRESS(12) = LOG(  5000._JPRB)
-ZPRESS(13) = LOG(  3000._JPRB)
-ZPRESS(14) = LOG(  2000._JPRB)
-ZPRESS(15) = LOG(  1000._JPRB)
 
 !  Initialisation tableaux locaux de calcul
-IDISTT  = 0
-ITOTTT  = 0
-IACUTT  = 0
-ZVARTTL = 0.0_JPRB
-IDIST   = 0
-ITOTT   = 0
-IACUT   = 0
-ZVARTL  = 0.0_JPRB
 IDIS    = 0
 ITOT    = 0
 IACU    = 0
 ZVARL   = 0.0_JPRB
-IDISTTT = 0
-ITOTTTT = 0
-IACUTTT = 0
-ZVARTTTL= 0.0_JPRB
 IPP     = 0
 
 !--------------------------------------------------------------------
@@ -135,64 +59,29 @@ IPP     = 0
 
 DO JOBS = 1 , NOBTOTG
   IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
-  INLV = MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
   ITYP = ROBHDR(JOBS,MDBOTP)
 
-  DO JW = 1 , INLV
-    IADW  = MLNKH2B(JOBS)+JW-1
-    IVNM  = ROBODY(IADW,MDBVNM)
-    ZPIO  = ROBODY(IADW,MDBRBPIO)
-    IVVNM = 18
-    IF ( IVNM == VARNO%U ) IVVNM = 1
-    IF ( IVNM == VARNO%V ) IVVNM = 2
-    IF ( IVNM == VARNO%Z ) IVVNM = 3
-    IF ( IVNM == VARNO%RH ) IVVNM = 4
-    IF ( IVNM == VARNO%T ) IVVNM = 5
-    IF ( IVNM == VARNO%DZ ) IVVNM = 6
-    IF ( IVNM == VARNO%RH2M ) IVVNM = 7
-    IF ( IVNM == VARNO%T2M ) IVVNM = 8
-    IF ( IVNM == VARNO%TS ) IVVNM = 9
-    IF ( IVNM == VARNO%RR ) IVVNM = 10
-    IF ( IVNM == VARNO%SFALL ) IVVNM = 11
-    IF ( IVNM == VARNO%RAWRA ) IVVNM = 12
-    IF ( IVNM == VARNO%SATCL ) IVVNM = 13
-    IF ( IVNM == VARNO%SCATSS ) IVVNM = 14
-    IF ( IVNM == VARNO%U10M ) IVVNM = 15
-    IF ( IVNM == VARNO%V10M ) IVVNM = 16
-    IF ( IVNM == VARNO%RHLAY ) IVVNM = 17
+  DO JBODY= MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
+    IVNM  = ROBODY(JBODY,MDBVNM)
+    ZPIO  = ROBODY(JBODY,MDBRBPIO)
 
-    DO JIPP=1,15
-      IPP = JIPP
-      IF ( ZPIO >= ZPRESS(JIPP) ) GOTO 202
+    IPP=1
+    DO WHILE ((IPP < 16) .AND. (ZPIO < ZPRESS(IPP)))
+      IPP=IPP+1
     ENDDO
 
-    IPP = 16
-    202 CONTINUE
-
-    INOWU  = ROBODY(IADW,MDBESQN)
+    INOWU  = ROBODY(JBODY,MDBESQN)
     INUT   = MUTILW(INOWU)
-    IFLG   = ROBODY(IADW,MDBFLG)
+    IFLG   = ROBODY(JBODY,MDBFLG)
     ICQFCO = KBITLU(IFLG,NCQFCO,1)
 
-    ITOTTTT              = ITOTTTT + 1
-    ITOTTT(ITYP)         = ITOTTT(ITYP)+ 1
-    ITOTT(IVVNM,ITYP)    = ITOTT(IVVNM,ITYP) + 1
-    ITOT(IVVNM,ITYP,IPP) = ITOT(IVVNM,ITYP,IPP) + 1
+    ITOT(IVNM,ITYP,IPP) = ITOT(IVNM,ITYP,IPP) + 1
 
     IF ( ICQFCO == 1 ) THEN
-      IACUTTT              = IACUTTT + INUT
-      IACUTT(ITYP)         = IACUTT(ITYP) + INUT
-      IACUT(IVVNM,ITYP)    = IACUT(IVVNM,ITYP) + INUT
-      IACU(IVVNM,ITYP,IPP) = IACU(IVVNM,ITYP,IPP) + INUT
-      IDIS(IVVNM,ITYP,IPP) = IDIS(IVVNM,ITYP,IPP) + 1
-      IDIST(IVVNM,ITYP)    = IDIST(IVVNM,ITYP) + 1
-      IDISTT(ITYP)         = IDISTT(ITYP) + 1
-      IDISTTT              = IDISTTT + 1
+      IACU(IVNM,ITYP,IPP) = IACU(IVNM,ITYP,IPP) + INUT
+      IDIS(IVNM,ITYP,IPP) = IDIS(IVNM,ITYP,IPP) + 1
       ZINU2                = REAL(INUT,JPRB)**2
-      ZVARL(IVVNM,ITYP,IPP) = ZVARL(IVVNM,ITYP,IPP) + ZINU2
-      ZVARTL(IVVNM,ITYP)    = ZVARTL(IVVNM,ITYP)    + ZINU2
-      ZVARTTL(ITYP)         = ZVARTTL(ITYP)         + ZINU2
-      ZVARTTTL              = ZVARTTTL              + ZINU2
+      ZVARL(IVNM,ITYP,IPP) = ZVARL(IVNM,ITYP,IPP) + ZINU2
     ENDIF
 
   ENDDO
@@ -203,58 +92,57 @@ ENDDO
 !  - 2 -  Impressions des diagnostics
 !         ---------------------------
 
-WRITE (NULOUT,404)
-IF ( IDISTTT == 0 ) THEN
-  IF (LHOOK) CALL DR_HOOK('CAAPAR',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
-ZMOYTTT = REAL(IACUTTT,JPRB)/REAL(IDISTTT,JPRB)
-ZVAR = ZVARTTTL/REAL(IDISTTT,JPRB) - ZMOYTTT**2
-WRITE (NULOUT,408) IACUTTT,IDISTTT,ITOTTTT,ZMOYTTT,SQRT(ZVAR)
+CL_FMT="(//,'     ********************************************************************', &
+  /,'     *  Impression des diagnostics d''utilisation numerique (s/p CAAPAR) *', &
+  /,'     ********************************************************************',//)"
+WRITE (NULOUT,CL_FMT)
+IDISTT=SUM(IDIS(:,:,:))
+IF ( IDISTT > 0 ) THEN
+  IACUTT=SUM(IACU(:,:,:))
+  ZMOYTT = REAL(IACUTT,JPRB)/REAL(IDISTT,JPRB)
+  ZVARTTL=SUM(ZVARL(:,:,:))
+  ZVAR = ZVARTTL/REAL(IDISTT,JPRB) - ZMOYTT**2
+  WRITE (NULOUT,"(' tous messages confondus        :    ',&
+    & I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)") &
+    & IACUTT,IDISTT,SUM(ITOT(:,:,:)),ZMOYTT,SQRT(ZVAR) ! pas de test sur SQRT ???
 
-DO JT = 1,10
-  IF ( IDISTT(JT) == 0 ) CYCLE
-  WRITE (NULOUT,401) CLTYPO(JT)
-  ZMOYTT = REAL(IACUTT(JT),JPRB)/REAL(IDISTT(JT),JPRB)
-  ZVAR = ZVARTTL(JT)/REAL(IDISTT(JT),JPRB) - ZMOYTT**2
-  WRITE (NULOUT,402) IACUTT(JT),IDISTT(JT),ITOTTT(JT),ZMOYTT,SQRT(ZVAR)
-  DO JJ = 1,18
-    IF ( IDIST(JJ,JT) == 0 ) CYCLE
-    ZMOYT = REAL(IACUT(JJ,JT),JPRB)/REAL(IDIST(JJ,JT),JPRB)
-    ZVAR = ZVARTL(JJ,JT)/REAL(IDIST(JJ,JT),JPRB) - ZMOYT**2
+  DO JT = 1,10  ! obstype
+    IDISTT=SUM(IDIS(:,JT,:))
+    IF ( IDISTT == 0 ) CYCLE
+    CL_FMT="(//,'    Type d''observations : ',A13,/,&
+      & '    -------------------              ',&
+      & '  util. total  autorises  total     moy.     ec.-type')  "
+    WRITE (NULOUT,CL_FMT) CLTYPO(JT)
+    IACUTT=SUM(IACU(:,JT,:))
+    ZMOYTT = REAL(IACUTT,JPRB)/REAL(IDISTT,JPRB)
+    ZVAR = SUM(ZVARL(:,JT,:))/REAL(IDISTT,JPRB) - ZMOYTT**2
+    WRITE (NULOUT,"(' tous parametres confondus      :    ',&
+      & I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)") &
+      & IACUTT,IDISTT,SUM(ITOT(:,JT,:)),ZMOYTT,SQRT(ZVAR) ! pas de test sur SQRT ???
+    DO JVNM = 1,NVNUMAX
+      IDISTT=SUM(IDIS(JVNM,JT,:))
+      IF ( IDISTT == 0 ) CYCLE
+      IACUTT=SUM(IACU(JVNM,JT,:))
+      ZMOYT = REAL(IACUTT,JPRB)/REAL(IDISTT,JPRB)
+      ZVAR = SUM(ZVARL(JVNM,JT,:))/REAL(IDISTT,JPRB) - ZMOYT**2
        
-    WRITE (NULOUT,403) CLNOM(JJ),IACUT(JJ,JT),IDIST(JJ,JT),ITOTT(JJ,JT),&
-     & ZMOYT,SQRT(ZVAR)  
+      WRITE (NULOUT,"(A34,3X,I12,3X,I7,2X,I7,3X,F10.2,3X,F14.2)") &
+       & CLNOM(JJ),IACUTT,IDISTT,SUM(ITOT(JVNM,JT,:)),&
+       & ZMOYT,SQRT(ZVAR)  ! pas de test sur SQRT ???
 
-    DO JA = 1,16
-      IF ( IDIS(JJ,JT,JA) == 0 ) CYCLE
-      ZMOY = REAL(IACU(JJ,JT,JA),JPRB)/REAL(IDIS(JJ,JT,JA),JPRB)
-      ZVAR = ZVARL(JJ,JT,JA)/REAL(IDIS(JJ,JT,JA),JPRB) - ZMOY**2
-      WRITE (NULOUT,403) CLPRE(JA),IACU(JJ,JT,JA),IDIS(JJ,JT,JA),&
-       & ITOT(JJ,JT,JA),ZMOY,SQRT(ZVAR)  
+      DO JA = 1,16
+        IF ( IDIS(JVNM,JT,JA) == 0 ) CYCLE
+        ZMOY = REAL(IACU(JVNM,JT,JA),JPRB)/REAL(IDIS(JVNM,JT,JA),JPRB)
+        ZVAR = ZVARL(JVNM,JT,JA)/REAL(IDIS(JVNM,JT,JA),JPRB) - ZMOY**2
+        WRITE (NULOUT,"(A34,3X,I12,3X,I7,2X,I7,3X,F10.2,3X,F14.2)") &
+         & CLPRE(JA),IACU(JVNM,JT,JA),IDIS(JVNM,JT,JA),&
+         & ITOT(JVNM,JT,JA),ZMOY,SQRT(ZVAR)   ! pas de test sur SQRT ???
+      ENDDO
+
     ENDDO
 
   ENDDO
-
-ENDDO
-
-!--------------------------------------------------------------------
-!  - 4 -  Formats
-!         -------
-
-401 FORMAT(//,'    Type d''observations : ',A13,/,&
- & '    -------------------              ',&
- & '  util. total  autorises  total     moy.     ec.-type')  
-402 FORMAT(' tous parametres confondus      :    ',&
- & I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)  
-403 FORMAT(A34,3X,I12,3X,I7,2X,I7,3X,F10.2,3X,F14.2)
-404 FORMAT(//,'     *********************************************',&
- & '***********************',/,'     *  Impression des di',&
- & 'agnostics d''utilisation numerique (s/p CAAPAR) *',/,&
- & '     ************************************************',&
- & '********************',//)  
-408 FORMAT(' tous messages confondus        :    ',&
- & I12,3X,I7,2X,I7,3X,F10.2,3X,F10.2)  
+ENDIF
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAAPAR',1,ZHOOK_HANDLE)

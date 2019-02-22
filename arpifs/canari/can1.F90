@@ -50,10 +50,10 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP0   , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS  ,NPROC
 USE YOMTAG   , ONLY : MTAGGLOBSI
-USE YOMDAG
-USE MPL_MODULE
+USE YOMDAG   , ONLY : NDATGU, NRESGU, NECHGU, NTYPGU
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV
 USE QACTEX   , ONLY : RCLIMCA  ,RCLISST
-USE QACLIM
+USE QACLIM   , ONLY : LCLIM
 USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE DBASE_MOD, ONLY : DBASE
 
@@ -68,8 +68,8 @@ TYPE(CLASS_VARBC),INTENT(INOUT) :: YDVARBC
 CLASS(DBASE)     ,INTENT(INOUT) :: YDODB
 
 INTEGER(KIND=JPIM) :: IBUFR(4), IBUFS(4)
-
 INTEGER(KIND=JPIM) :: IKFILE, ITAG, JP
+CHARACTER(LEN=600) :: CL_FMT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -86,6 +86,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suobs.intfb.h"
 #include "suobs_legacy.intfb.h"
 #include "suobsb.intfb.h"
+#include "casetup.intfb.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  CONTROLE DE LA CONFIGURATION
@@ -95,7 +96,13 @@ IF (LHOOK) CALL DR_HOOK('CAN1',0,ZHOOK_HANDLE)
 IF ( NCONF /= 701 ) THEN
   CALL ABOR1 (' Configuration interdite  (s/p CAN1) ')
 ELSE
-  WRITE (NULOUT,701) NCONF
+  CL_FMT="('    *********************************************',/,&
+     & '    *                                           *',/,&
+     & '    * BIENVENUE DANS L''ANALYSE OBJECTIVE CANARI *',/,&
+     & '    *                                           *',/,&
+     & '    *********************************************',/,&
+     & ' DEBUT D''ANALYSE  configuration demandee ',I6)"  
+  WRITE (NULOUT,CL_FMT) NCONF
 ENDIF
 
 !-----------------------------------------------------------------------
@@ -118,6 +125,7 @@ ENDIF
 CALL SU1YOM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDJOT,YDVARBC)
 CALL SU2YOM(YDMODEL%YRML_GCONF%YRRIP)
 CALL SU3YOM
+CALL CASETUP
 
 NSTEP = 0
 
@@ -178,25 +186,14 @@ CALL CANARI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB)
 CALL CAPRSURF(YDGEOMETRY,YDFIELDS%YRSURF)
 CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDFIELDS%YRSPEC)
 
-WRITE (NULOUT,702) NCONF
-
-!-----------------------------------------------------------------------
-!  - 7 -  FORMATS
-!         -------
-
-701 FORMAT(/,'    *********************************************',/,&
- & '    *                                           *',/,&
- & '    * BIENVENUE DANS L''ANALYSE OBJECTIVE CANARI *',/,&
- & '    *                                           *',/,&
- & '    *********************************************',/,&
- & ' DEBUT D''ANALYSE  configuration demandee ',I6)  
-
-702 FORMAT(/,' ANALYSE TERMINEE  configuration demandee ',I6,//,&
+CL_FMT="(/,' ANALYSE TERMINEE  configuration demandee ',I6,//,&
  & '    *********************************************',/,&
  & '    *                                           *',/,&
  & '    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,&
  & '    *                                           *',/,&
- & '    *********************************************')  
+ & '    *********************************************')"  
+WRITE (NULOUT,CL_FMT) NCONF
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAN1',1,ZHOOK_HANDLE)
 END SUBROUTINE CAN1

@@ -41,10 +41,11 @@ USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMANCS  , ONLY : RDEGREES
-USE YOMMP0   , ONLY : NPRINTLEV
+USE YOMMP0   , ONLY : NPRINTLEV, MYPROC
 USE YOMDB
 USE ECSORT_MIX , ONLY : KEYSORT
 USE QAKEKI   , ONLY : NCLNIN
+USE QABOIT   , ONLY : MNBOBO   ,MPROBO 
 
 !-----------------------------------------------------------------------
 
@@ -64,6 +65,7 @@ INTEGER(KIND=JPIM) :: IAN, ICU, IOBS, IRET, ISIZE, INFO(1), &
  & JOBS, JREF, JSEQ, IGLSEA, INGLSEA, IBODY, INBODY, IFLG, IF1, IGLSCD
 
 INTEGER(KIND=JPIM) :: I_MKEY(2)
+INTEGER(KIND=JPIM) :: IBOX, ITYPO 
 
 REAL(KIND=JPRB) :: Z_ST, Z_ST_JOBS, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON, ZS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -94,12 +96,6 @@ IF1=1
 WRITE(NULOUT,'(/,'' CAREDO --> chargement global des observations '',/)')
 
 CALL GETDB('CAREDO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
-
-IF (IRET /= NOBTOTG) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
-  WRITE(NULERR,*)' Expecting ',NOBTOTG,', but got =',IRET
-  CALL ABOR1('CAREDO : INCONSISTENCIES FROM GETDB')
-ENDIF
 
 !  - 1.2 -  recherche du nombre de DRIBUs
 
@@ -527,11 +523,27 @@ DEALLOCATE(ZGLSCD)
 
 !-----------------------------------------------------------------------
 200 CONTINUE
+
 !-----------------------------------------------------------------------
 !        10.      UPDATING THE ODB
 !                 ----------------
 
 CALL PUTDB('CAREDO',0,IRET,INFO,0)
+
+!-----------------------------------------------------------------------
+CALL GETDB('CAREDO2',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
+DO JOBS = 1,NOBTOTG
+   IBOX=ROBHDR(JOBS,MDBBOX)
+   ITYPO=ROBHDR(JOBS,MDBOTP)
+   IF (MNBOBO(IBOX,ITYPO) == 0) MPROBO(IBOX,ITYPO)=JOBS
+   MNBOBO(IBOX,ITYPO)=MNBOBO(IBOX,ITYPO)+1
+ENDDO
+IBOX=MAXVAL(MNBOBO)
+IF (IBOX > 4000 .AND. MYPROC==1) THEN
+   WRITE(NULERR,*) ' ** WARNING : CAREDO --> TOO MUCH OBSERVATIONS BY BOX ** '
+   WRITE(NULERR,*) ' **    SOME PROBLEMS MIGHT OCCUR IN CASGRA ! ** '
+ENDIF
+CALL PUTDB('CAREDO2',0,IRET,INFO,0)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAREDO',1,ZHOOK_HANDLE)

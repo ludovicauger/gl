@@ -91,7 +91,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABL   , ONLY : JPKZMA
-USE QAPAVU   , ONLY : JPNVY    ,JPNINV
+USE QAPAVU   , ONLY : JPNVY  
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
@@ -99,7 +99,7 @@ USE QAVARA   , ONLY : NVXINV
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG  ,RZDOROG  , RZDLSMG
 USE YOMMP0   , ONLY : LOPT_SCALAR
-USE VARNO_MODULE, ONLY : VARNO
+USE VARNO_MODULE, ONLY : VARNO, NVNUMAX
 USE QALORI   , ONLY : LMESCAN
 
 !--------------------------------------------------------------------
@@ -108,7 +108,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KANTY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KH
-LOGICAL           ,INTENT(IN)    :: LDFLAJ(0:JPNINV)
+LOGICAL           ,INTENT(IN)    :: LDFLAJ(0:NVNUMAX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELTA(JPNOTP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS(KH)
@@ -173,7 +173,7 @@ DO JH = 1 , KH
 
 !  boucle sur les types d'observations
   IDEC = 0
-  DO JTYP = 1 , JPNOTP
+  LOOPTYP: DO JTYP = 1 , JPNOTP
     IF (PDELTA(JTYP) > 0.0_JPRB) THEN
 
       ZPHAUT=PPHAUT(JTYP,JH)
@@ -377,8 +377,11 @@ DO JH = 1 , KH
                     ENDIF
                   ENDIF
                   IF (INSEL == JPKZMA) THEN
-                    WRITE (NULOUT,261) JPKZMA,JVAR,PRESS
-                    GOTO 260 ! Sorry 
+                    WRITE (NULOUT,"(' Debordement dans CASPIA: maximum atteint (',I3,&
+                      & ') pour JVAR=',I3,' en un point pres.:',F8.1)") &
+                      &  JPKZMA,JVAR,PRESS
+!                    GOTO 260 ! Sorry 
+                    EXIT LOOPTYP
                   ENDIF
                 ENDIF
               ENDDO
@@ -391,16 +394,10 @@ DO JH = 1 , KH
 
     ENDIF
     IDEC = IDEC + NINSELG(JTYP,JH,KTASK)
-  ENDDO
-
-260 CONTINUE
+  ENDDO LOOPTYP
+!260 CONTINUE
 
 ENDDO ! KH
-
-!  - 2.6 -  formats
-
-261 FORMAT(' Debordement dans CASPIA: maximum atteint (',I3,&
- & ') pour JVAR=',I3,' en un point pres.:',F8.1)
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASPIA',1,ZHOOK_HANDLE)
