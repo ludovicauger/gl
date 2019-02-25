@@ -25,7 +25,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -89,7 +89,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -152,7 +152,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -227,7 +227,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -404,7 +404,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -576,7 +576,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -683,7 +683,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -882,7 +882,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -1110,7 +1110,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -1344,7 +1344,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -1494,7 +1494,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -1635,7 +1635,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -1702,7 +1702,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -1769,7 +1769,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -1846,7 +1846,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -1936,7 +1936,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2056,7 +2056,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2180,7 +2180,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2252,7 +2252,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2327,7 +2327,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2397,7 +2397,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2467,7 +2467,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2541,7 +2541,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2611,7 +2611,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2681,7 +2681,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -2845,7 +2845,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3026,7 +3026,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3096,7 +3096,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3166,7 +3166,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3240,7 +3240,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3310,7 +3310,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3385,7 +3385,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3468,7 +3468,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3644,7 +3644,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3816,7 +3816,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -3917,7 +3917,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -4287,7 +4287,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -4386,7 +4386,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -4611,7 +4611,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -4843,7 +4843,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -5191,7 +5191,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -5516,7 +5516,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -5825,7 +5825,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -5971,7 +5971,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -6168,7 +6168,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -6417,7 +6417,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -6798,7 +6798,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -6929,7 +6929,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -7224,7 +7224,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -7316,7 +7316,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -7415,7 +7415,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -7584,7 +7584,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -7690,7 +7690,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -7841,7 +7841,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -7990,7 +7990,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -8155,7 +8155,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -8392,7 +8392,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -8459,7 +8459,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -8541,7 +8541,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
@@ -8673,7 +8673,7 @@
       ! en argument au logiciel LFA.
       ! -------------------------------------------------
       !
-      INTEGER, PARAMETER :: JPREEUSR=8 ! reels
+      INTEGER, PARAMETER :: JPREEUSR=JPRB ! reels
       INTEGER, PARAMETER :: JPINTUSR=4 ! entiers
       !
       ! -------------------------------------------------
