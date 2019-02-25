@@ -9651,8 +9651,12 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 ! --- recuperation et controle de la date  A TESTER avec 311010 & 311005
     t_date(:) = 0._jprd
     inddate = tconfig%iindice(004001)
-    t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5*tconfig%ioffset(1):tconfig%ioffset(1))
-    IF (t_date(6) == rabsi) t_date(6) = 0
+    if (tconfig%ictrlcodage(1) == 311001) then
+      t_date(1:5) = values(j*kel+inddate:j*kel+inddate+4*tconfig%ioffset(1):tconfig%ioffset(1))
+    else
+      t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5*tconfig%ioffset(1):tconfig%ioffset(1))
+      IF (t_date(6) == rabsi) t_date(6) = 0
+    endif
     IF (.NOT.(VerifDate(INT(t_date(1:6)),TabSlots))) THEN
       iterr(3) = iterr(3) + 1
       CYCLE
@@ -9682,7 +9686,7 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
 ! --- recuperation identifiant OK
     s_ident = ""
-    IF (tconfig%iindice(001008) /= rabsi) THEN
+    IF (tconfig%iindice(001008) /= -1) THEN
       iden_len = MOD(NINT(values(j*kel+tconfig%iindice(001008))),1000)
       s_ident(1:MIN(iden_len,8)) = CVALS(NINT(values(j*kel+tconfig%iindice(001008)))/1000)(1:MIN(iden_len,8))
       ichar0 = index(s_ident,ACHAR(0))

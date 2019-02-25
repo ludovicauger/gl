@@ -243,6 +243,7 @@ SUBROUTINE PrintMessages(sensor,iterr)
     if (iterr(5) > 0) write(batout,'(5X,"WARNING - Incorrect Lat/lon :",15X,I9)') iterr(5)
     if (iterr(6) > 0) write(batout,'(5X,"values outside [100,500] :",18X,I9)') iterr(6)
     if (iterr(7) > 0) write(batout,'("** WARNING - BATOR : file skipped.")')
+    if (iterr(8) > 0) write(batout,'(5X,"WARNING - Sat zenith angle >75 :",13X,I9)') iterr(8)
   case default
   end select
 
@@ -396,6 +397,8 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
   TYPE(var), pointer                                     :: Lon => NULL()
   TYPE(var), pointer                                     :: SatAzimuth => NULL()
   TYPE(var), pointer                                     :: SatZenith => NULL()
+  TYPE(var), pointer                                     :: SolAzimuth => NULL()
+  TYPE(var), pointer                                     :: SolZenith => NULL()
   TYPE(var), pointer                                     :: CTP => NULL()
   TYPE(var), pointer                                     :: CT => NULL()
   TYPE(var), pointer                                     :: CTPQ => NULL()
@@ -443,6 +446,12 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
         elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSatZenith) then
           call GetVariable(ncid,Tvar(i))
           SatZenith => Tvar(i)
+        elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSolAzimuth) then
+          call GetVariable(ncid,Tvar(i))
+          SolAzimuth => Tvar(i)
+        elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSolZenith) then
+          call GetVariable(ncid,Tvar(i))
+          SolZenith => Tvar(i)
         elseif (NetConfig%Variable(i) == NSeviri(sid)%NamCT) then
           call GetVariable(ncid,Tvar(i))
           CT => Tvar(i)
@@ -478,7 +487,19 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
     iret = nf90_get_att(ncid,nf90_global,trim(NSeviri(sid)%NcmlName),NcmlVers)
     iret = nf90_get_att(ncid,nf90_global,trim(NSeviri(sid)%NwcSafName),NwcSafVers)
     select case (trim(NcmlVers)//':'//trim(NwcSafVers))
+    case('1.2:3.0')
+      allocate (InputCtQ(size(CTQ%Values,1),size(CTQ%Values,2)),STAT=iretalloc)
+      allocate (OutputCtQ(size(CTQ%Values,1),size(CTQ%Values,2)),STAT=iretalloc)
+      OutputCtQ = 0
+      InputCtq = ibits(nint(CTQ%values),3,3)
+      where(InputCtq == 3) InputCtQ = 2
+      where(InputCtQ == 4) InputCtQ = 3
+      call mvbits(InputCtQ,0,2,OutputCtQ,7)
+      CTQ%Values = OutputCtQ
+      deallocate(InputCtQ)
+      deallocate(OutputCtQ)
     case('2.2:3.0')
+      where(CT%values == rabsi)    CT%values =255._jprd ! compatible gfortran
       where(nint(CT%values) == 14) CT%values = 18._jprd
       where(nint(CT%values) == 15) CT%values = 18._jprd
       where(nint(CT%values) == 13) CT%values = 17._jprd
@@ -490,6 +511,7 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
       where(nint(CT%values) ==  7) CT%values = 10._jprd
       where(nint(CT%values) ==  6) CT%values =  8._jprd
       where(nint(CT%values) ==  5) CT%values =  6._jprd
+      where(CT%values == 255._jprd)    CT%values = rabsi ! compatible gfortran
       allocate (InputCtQ(size(CTQ%Values,1),size(CTQ%Values,2)),STAT=iretalloc)
       allocate (OutputCtQ(size(CTQ%Values,1),size(CTQ%Values,2)),STAT=iretalloc)
       OutputCtQ = 0
@@ -540,6 +562,13 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
           endif
         enddo
 
+! --- controle SatZenith
+        if (SatZenith%values(i,j) > 75.0_jprd) then
+          iterr(8) = iterr(8) + 1
+          CYCLE scl
+        endif
+
+
         kobs = kobs + 1
 
         write(CLSID(kobs),'(5x,I3.3)') sid
@@ -553,15 +582,20 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
         ZENT(kobs,NCILAT) = lat%values(i,j)                         ! Latitude
         ZENT(kobs,NCILON) = lon%values(i,j)                         ! Longitude
         ZENT(kobs,NCINLV) = NSeviri(sid)%NbChannels                 ! Channels number
-        ZENTSUP(kobs,1)   = 29                                      ! SEVIRI sensor number (MDBSSIA)
+        ZENTSUP(kobs,1)   = NSeviri(sid)%Sensor                     ! SEVIRI sensor number (MDBSSIA)
         ZENTSUP(kobs,2)   = j/NSeviri(sid)%saut                     ! Scan line (MDB_SCANLINE_AT_RADIANCE)
         ZENTSUP(kobs,3)   = i/NSeviri(sid)%saut                     ! Field of view (MDB_SCANPOS_AT_RADIANCE)
         ZENTSUP(kobs,4)   = CT%values(i,j)                          ! Cloud type (MDBCLDNE_1)
         ZENTSUP(kobs,6)   = SatZenith%values(i,j)                   ! Zenithal angle (MDBSAZA)
         ZENTSUP(kobs,7)   = SatAzimuth%values(i,j)                  ! Azimuthal angle (MDBSABA)
         ZENTSUP(kobs,8)   = CTQ%values(i,j)                         ! Cloud type QF (MDBCLDNE_2)
-        ZENTSUP(kobs,9)   = SatZenith%values(i,j)                   ! Solar zenith (MDBSOZA)
-        ZENTSUP(kobs,10)  = SatAzimuth%values(i,j)                  ! Solar azimuth (MDBSOBA)
+        if (associated(SolZenith) .and. associated(SolAzimuth)) then
+          ZENTSUP(kobs,9)   = SolZenith%values(i,j)                   ! Solar zenith (MDBSOZA)
+          ZENTSUP(kobs,10)  = SolAzimuth%values(i,j)                  ! Solar azimuth (MDBSOBA)
+        else
+          ZENTSUP(kobs,9)   = SatZenith%values(i,j)                   ! Solar zenith (MDBSOZA)
+          ZENTSUP(kobs,10)  = SatAzimuth%values(i,j)                  ! Solar azimuth (MDBSOBA)
+        endif
         ZENTSUP(kobs,11)  = CTP%values(i,j)                         ! Cloud Top Pressure (MDBCLDTOP_1)
         ZENTSUP(kobs,12)  = CTPQ%values(i,j)                        ! Cloud Top Pressure QF (MDBCLDTOP_2)
 
@@ -578,8 +612,10 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
     iterr(7)  = iterr(7) + 1
   endif
 
+  if (associated(SolZenith)) nullify(SolZenith)
+  if (associated(SolAzimuth)) nullify(SolAzimuth)
   nullify(time, lat, lon, SatZenith, SatAzimuth, CTP, CT, CTPQ, CTQ)
-  do i=1, NetConfig%NbChannels
+  do i=1, nseviri(sid)%NbChannels
     nullify(channels(i)%p)
   enddo
   deallocate(channels)
@@ -621,7 +657,6 @@ subroutine GetVariable(ncid,Tvar)
     do j=1, TVar%NDims
       iret = nf90_inquire_dimension(ncid,TVar%DimIds(j),len=Length(j))
     enddo
-!    write(batout,'("dimensions du tableau : ",I5.5," x ",I5.5)') Length(1),Length(2)
     allocate(TVar%values(length(1),length(2)),STAT=iretalloc)
     if (iretalloc /=0) then
       write(cl_error,'("** ERROR : Seviri() cannot allocate Tvar%values")')
@@ -646,8 +681,8 @@ subroutine GetVariable(ncid,Tvar)
   endif
   call GetVariableAtt(ncid,TVar,typef)
   if (associated(Tvar%values)) then
-    where (TVar%values(:,:) /= TVar%missing) TVar%values(:,:) = TVar%values(:,:)*TVar%scale+TVar%offset
     where (Tvar%values(:,:) == TVar%missing) TVar%values(:,:) = rabsi
+    where (TVar%values(:,:) /= rabsi) TVar%values(:,:) = TVar%values(:,:)*TVar%scale+TVar%offset
   endif
 
   if (lhook) call dr_hook('GetVariable',1,zhook_handle)
