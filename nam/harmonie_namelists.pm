@@ -49,7 +49,6 @@
 # Main fullpos settings
 # E927
 # E927 nh
-# SURFEX initial file generation
 # ALARO e927
 # Arome e927
 ###################################
@@ -1363,63 +1362,6 @@ sub Env_or {
   'NVDVAR' => '4,',
  },
 );
- 
-# SURFEX initial file generation
-%e927_surfex=(
- NAMAFN=>{
-  'TFP_I%LLGP' => '.TRUE.,',
-  'TFP_L%LLGP' => '.TRUE.,',
- },
- NAMARPHY=>{
-  'LMSE' => '.TRUE.,',
- },
- NAMCT0=>{
-  'NFPOS' => '1',
- },
- NAMARG=>{
-  'NCONF' => '001,',
-  'CUSTOP'=> '\'t0\',',
-  'TSTEP' => '1.',
- },
- NAMFPC=>{
-  'CFPPHY(1)' => '\'SURFTEMPERATURE\',',
-  'CFPPHY(2)' => '\'SURFIND.TERREMER\',',
-  'CFPPHY(3)' => '\'PROFTEMPERATURE\',',
-  'CFPPHY(4)' => '\'SURFRESERV.EAU\',',
-  'CFPPHY(5)' => '\'PROFRESERV.EAU\',',
-  'CFPPHY(6)' => '\'PROFRESERV.GLACE\',',
-  'CFPPHY(7)' => '\'SURFRESERV.GLACE\',',
-  'CFPPHY(8)' => '\'SURFRESERV.NEIGE\',',
-  'CFPPHY(9)' => '\'SURFPROP.ARGILE\',',
-  'CFPPHY(10)' => '\'SURFPROP.SABLE\',',
-  'CFPPHY(11)' => '\'SURFEPAIS.SOL\',',
-  'CFPPHY(12)' => '\'SURFGEOPOTENTIEL\',',
-  'CFPPHY(13)' => '\'SEASURFTEMPERATU\',',
-  'NFPCLI' => '1,',
-  'NFPSURFEX' => '1,',
-  'NFPMASK' => '2',
- },
- NAMFPD =>{
-   'NLAT'=>"$ENV{NDGUXG}",
-   'NLON'=>"$ENV{NDLUXG}",
-   'RDELX'=>"$ENV{GSIZE}",
-   'RDELY'=>"$ENV{GSIZE}",
-   'NFPLUX'=>"$ENV{NDLUXG}",
-   'NFPGUX'=>"$ENV{NDGUXG}",
-   'RLONC'=>"$ENV{LONC}",
-   'RLATC'=>"$ENV{LATC}",
- },
- NAMFPG =>{
-   'FPLAT0' => "$ENV{LAT0},",
-   'FPLON0' => "$ENV{LON0},",
-   'NFPDISTRIB' => '1,',
- },
- NAMPHMSE=>{
-  'LFMREAD' => 'LFMREAD',
-  'LFMWRIT' => 'LFMWRIT',
- },
-);
- 
  
 # ALARO e927
 %e927_alaro=(

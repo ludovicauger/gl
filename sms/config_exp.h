@@ -229,8 +229,6 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
 BDINT=1                         # Boundary interval in hours
 PERTDIA_BDINT=6                 # Perturbation diagnostics interval
 
-SURFEX_PREP="yes"               # Use offline surfex prep facility (Alt. gl + Fullpos + prep )
-
 # *** Ensemble mode general settings. ***
 # *** For member specific settings use msms/harmonie.pm ***
 ENSMSEL=                                # Ensemble member selection, comma separated list, and/or range(s):
@@ -429,7 +427,7 @@ export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP
 export SURFEX_LSELECT CFORCING_FILETYPE
 export BUILD CREATE_CLIMATE REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 export COMPILE_DABYFA COMPILE_ENKF
-export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER SURFEX_PREP HOST_SURFEX
+export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXSELTIMES SFXWFTIMES SFXSWFTIMES
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
@@ -475,6 +473,10 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      AROME_BD_ARO \
                      HarmonEPS AROME_EPS_COMP \
                      AROME_JB"
+
+export TESTBED_LIST="AROME_3DVAR"
+
+export REFEXP=/scratch/ms/spsehlam/hlam/hm_home/ecgb_cca_testbed_develop_mkp_gnu_4872
 
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0

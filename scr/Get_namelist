@@ -37,7 +37,7 @@ NXGSTPERIOD=${NXGSTPERIOD--1}
 
 if [ $NAMELIST == ALL ] ; then
  NAMELISTS="forecast dfi traj4d \
- e927 e927_surfex \
+ e927 \
  e401 e501 \
  pp \
  oulan \
@@ -78,14 +78,12 @@ if [ $NAMELIST == ALL ] ; then
  BDINT=${BDINT-3}
  LMPOFF=${LMPOFF-.FALSE.}                      # .FALSE.|.TRUE.
  TSTEP=${TSTEP-60}
- SURFEX_PREP=${SURFEX_PREP-no}
  SIMULATION_TYPE=${SIMULATION_TYPE-nwp}        # nwp|climate
  POSTP=${POSTP-none}	
  NFPOS=${NFPOS-0}	                           # 0,1
  L_GATHERV_WRGP=${L_GATHERV_WRGP-.TRUE.}       # .FALSE.|.TRUE.
  CROUGH=${CROUGH-"'Z01D'"}                     # "'Z01D'"|"'BE04'"
  TSTEP=${TSTEP-60}
- SURFEX_PREP=${SURFEX_PREP-no}
  FCINT=${FCINT-3}
  LSPBDC=${LSPBDC-.FALSE.}
  ALARO_VERSION=${ALARO_VERSION-0}
@@ -117,12 +115,7 @@ EXTRA_FORECAST_OPTIONS=$VERT_DISC
 
 # Surfex
 EXTRA_SFX_OPTIONS=""
-
-if [ $SURFEX_PREP == "yes" ]; then
- PREP_SFX=offline_prep
-else
- PREP_SFX=fullpos_prep
-fi
+PREP_SFX=offline_prep
 
 PGD_EXTENSION_ZONE=
 if [ "$CSURF_FILETYPE" == "" ]; then
@@ -210,10 +203,9 @@ for NAMELIST in $NAMELISTS ; do
     [[ $NAMELIST == femars ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG femars femars_${PHYSICS}"
     ;;
 
- e927|e927_surfex)
+ e927)
     NAMELIST_CONFIG="$DEFAULT fullpos e927 $E927_DYNAMICS"
     [[ $NAMELIST == e927 ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e927_${PHYSICS} args"
-    [[ $NAMELIST == e927_surfex ]] && NAMELIST_CONFIG="$NAMELIST_CONFIG e927_surfex args"
     ;;
 
  e401|e501)

@@ -142,15 +142,17 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   trigger ( PGD == complete )
       endif
     endif
+    if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{HOST_MODEL} =~ /a/ )
                task ExtractBDclim
-                  complete [ $ENV{HOST_MODEL} eq 'hir' or $ENV{HOST_MODEL} eq 'ifs' or $ENV{COMPCENTRE} ne 'ECMWF' ]
+    endif
     if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task ClimateLowres
                   trigger ( PGD == complete )
     endif
+    if( $ENV{SPPT} eq 'yes' )
                task Prepare_spg
                   trigger ( PGD == complete )
-                  complete [ $ENV{SPPT} eq 'no' ]
+    endif
     if( '@EEE@' ne '-1' )
             endfamily
     endif

@@ -19,34 +19,8 @@ default.sms:  the default SMS container
       echo SURFEX input file is $SURFFILE
 
     else
-      if [ "$SURFEX_PREP" == "yes" -a "$SURFACE" == "surfex" ]; then
-        INFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
-        if [ ! -s $INFILE ] ; then
-         if [[ $INFILE =~ ICMSHFULL ]] ; then
-          INFILE=$( echo $INFILE | sed "s/ICMSHFULL/ICMSH${CNMEXP}/" )
-         else
-          INFILE=$( echo $INFILE | sed "s/ICMSH${CNMEXP}/ICMSHFULL/" )
-         fi
-         if [ ! -s $INFILE ] ; then
-          echo "Could not find $INFILE"
-          exit 1
-         fi
-        fi
-      else
-        # Prepare initial surfex file
-        case $HOST_MODEL in
-          aro) 
-            INFILE=$WRK/INPUT_PREP_INI_SURFEX
-          ;;
-          hir|ifs|ald|ala) 
-            INFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
-          ;;
-          *) 
-            echo "Can not handle this HOST_MODEL $HOST_MODEL"
-            exit 1
-          ;;
-        esac
-      fi
+
+      INFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
 
       # Make sure target directory exists
       SURFDIR=$( dirname $SURFFILE ) 

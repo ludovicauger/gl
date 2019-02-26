@@ -183,13 +183,6 @@ NAM_IO_OFFLINE=>{
  },
 );
 
-%fullpos_prep=(
- NAM_FILE_NAMES=>{
-   HPGDFILE      =>'"PGDFILE",',
-   CINIFILE      =>'"SURFXINI",',
- },
-);
-
 %offline_prep=(
  NAM_IO_OFFLINE=>{
    CPREPFILE            => '"SURFXINI",',

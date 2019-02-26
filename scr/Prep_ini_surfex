@@ -34,14 +34,13 @@ else
   fmt=`echo "$fmt" | awk '{print tolower($0)}'`
 fi
 
-if [ "$SURFEX_PREP" == yes ]; then
 
-  if [ "$HOST_MODEL" = ifs ] || [ "$HOST_MODEL" = hir ]; then
+if [ "$HOST_MODEL" = ifs ] || [ "$HOST_MODEL" = hir ]; then
 
     # If host model is ifs or hir it is of type GRIB
     ln -sf "$INFILE" INFILE
     CFILETYPE="GRIB"
-  elif [ "$HOST_SURFEX" == yes ]; then
+elif [ "$HOST_SURFEX" == yes ]; then
 
     if [ "$SURFEX_INPUT_FORMAT" == "" ]; then
       ifmt="fa"
@@ -58,189 +57,42 @@ if [ "$SURFEX_PREP" == yes ]; then
     # Link the host PGD file
     ln -sf $BDCLIM/PGD.$ifmt PGD_host.$ifmt
 
-  else
+else
   
     # Handle all others as models having FA files as output
     ln -sf $INFILE INFILE.fa
     CFILETYPE="FA"
-  fi
-
-  # Get SURFEX namelist
-  NAMELIST=$WRK/$WDIR/namelist_sfx_prep
-  Get_namelist sfx_prep "$NAMELIST"
-
-  NYEAR=$(mandtg -year "$DTG")
-  NMONTH=$(mandtg -month "$DTG")
-  NDAY=$(mandtg -day "$DTG")
-  XTIME=$(mandtg -hour "$DTG")
-  XTIME=$(( 10#$XTIME * 3600 ))
-
-  # Substitute namelist
-  sed -e "s/NMONTH=NMONTH/NMONTH=${NMONTH}/g" \
-      -e "s/NYEAR=NYEAR/NYEAR=${NYEAR}/g" \
-      -e "s/NDAY=NDAY/NDAY=${NDAY}/g" \
-      -e "s/XTIME=XTIME/XTIME=${XTIME}/g" \
-      -e "s/CFILETYPE=CFILETYPE/CFILETYPE=\"${CFILETYPE}\"/g" \
-      "$NAMELIST" > OPTIONS.nam 
-
-  # Link PGD file
-  ln -sf $CLIMDIR/PGD.$fmt PGD.$fmt
-
-  # Run PREP
-  # export DR_HOOK_NOT_MPI=1
-  $MPPGL $BINDIR/PREP || exit
-
-  [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
-
-  # Cat logs
-  Cat_logs OPTIONS.nam LISTING_PREP0.txt
-  
-else
-  #
-  # Prepare initial surfex file by the following method:
-  #
-  # GRIB ------> ALADIN/FA ------> SURFEX
-  #        gl              fullpos
-  #
-  #
-
-  #
-  # The atmosphere is not really use so we only give some 
-  # minimum number of levels to keep fullpos happy
-  #
-
-  PREP_VLEV=SURFEX_DUMMY
-
-  # Check the existance of this level definition
-  perl -S Vertical_levels.pl $PREP_VLEV TEST || exit
-
-  MLL=0
-  MLL=$(perl -e "printf('%3.3i', '$MLL')")
-
-  # Find the correct climate month
-  CDTG=$( mandtg "$DTG" + "$MLL" )
-  CM=$(echo "$CDTG" | awk '{print substr($1,5,2)}')
-
-  #
-  # Prepare the file for Fullpos
-  #
-
-  if [ "$HOST_MODEL" = ifs ] || [ "$HOST_MODEL" = hir ] ; then 
-
-   #
-   # Namelist for gl
-   #
-
-   echo '&NAMINTERP' > naminterp
-   echo OUTGEO%NLEV="$( perl -S Vertical_levels.pl $PREP_VLEV NLEV )" >> naminterp
-   echo AHALF="$( perl -S Vertical_levels.pl $PREP_VLEV AHALF )" >> naminterp
-   echo BHALF="$( perl -S Vertical_levels.pl $PREP_VLEV BHALF )" >> naminterp
-
-   LSWICONV=T
-   LOLDTESSEL=F
-   LDEMAND_ALL_LEVELS=T
-   if [ "$BDSTRATEGY" = eps_ec ]; then
-     LSWICONV=F
-     LDEMAND_ALL_LEVELS=F
-   elif [ "$DTG" -lt 2007060500 -a "$HOST_MODEL" = ifs -a "$BDSTRATEGY" != era5 -o "$BDSTRATEGY" = era ] ; then
-     LOLDTESSEL=T
-   fi
-   echo LOLDTESSEL=$LOLDTESSEL >> naminterp
-   echo LSWICONV=$LSWICONV >> naminterp
-   echo LDEMAND_ALL_LEVELS=$LDEMAND_ALL_LEVELS >> naminterp
-   echo ORDER=1 >> naminterp
-   echo '/' >> naminterp
-
-   #### First GRIB to ALADIN/FA by gl
-
-   ln -sf "$CLIMDIR"/m"$CM" climate_aladin
-
-   # Input geometry for fullpos
-   ln -sf "$CLIMDIR"/m"$CM" Const.Clim
-   NLON=$NDLUXG
-   NLAT=$NDGUXG
-
-   $MPPGL "$BINDIR"/gl_grib_api -lbc "$HOST_MODEL" "$INFILE" -o ICMSH"${CNMEXP}"INIT -s -n naminterp || exit
-
-  else # $HOST_MODEL = ala|aro
-
-    #
-    # Link the input and climate file
-    #
-    ln -sf "$INFILE" ICMSH"${CNMEXP}"INIT
-    ln -sf "$BDCLIM"/m"$CM" Const.Clim
-    NLON=$NLON
-    NLAT=$NLAT
-
-  fi
-
-  # RRTM files
-  ln -sf "$HM_LIB"/const/rrtm_const/MCICA MCICA
-  ln -sf "$HM_LIB"/const/rrtm_const/RADSRTM RADSRTM
-
-  #
-  # Output geometry
-  #
-  ln -sf  "$CLIMDIR"/m"$CM" const.clim.000
-
-  # SURFEX namelist
-  Get_namelist sfx_prep "$WRK"/"$WDIR"/PRE_REAL1.nam
-
-  #  Get the fullpos namelist
-  NAMELIST=$WRK/$WDIR/namelist_e927_surfex
-  Get_namelist e927_surfex "$NAMELIST"
-
-  # Check if Q input is in gridpoint or spectral space
-  if [ "$( "$BINDIR"/domain_prop_grib_api -f -QCHECK ICMSH"${CNMEXP}"INIT | tail -1 )" -eq 1 ] ; then
-     YQ_NL_LGP='.FALSE.'
-     YQ_NL_LSP='.TRUE.'
-     LSPRT='.FALSE.'
-  else
-     YQ_NL_LGP='.TRUE.'
-     YQ_NL_LSP='.FALSE.'
-     LSPRT='.TRUE.'
-  fi
-
-  # Check if input field is NH
-  if [ "$( "$BINDIR"/domain_prop_grib_api -f -CHECK_FIELD S001VERTIC.DIVER ICMSH${CNMEXP}INIT | tail -1 )" -eq 1 ] ; then
-     LNHDYN='.TRUE.'
-  else
-     LNHDYN='.FALSE.'
-  fi
-
-  LFMREAD=.TRUE.
-  LFMWRIT=.TRUE.
-  LFAPGD=.FALSE.
-  sed -e "s/NBPROC/${NPROC}/g"  \
-      -e "s/NPROCX/${NPROCX}/g" \
-      -e "s/NPROCY/${NPROCY}/g" \
-      -e "s/NPROCY/${NPROCY}/g" \
-      -e "s/YQ_NL_LGP/${YQ_NL_LGP}/g" \
-      -e "s/YQ_NL_LSP/${YQ_NL_LSP}/g" \
-      -e "s/LSPRT=LSPRT/LSPRT=${LSPRT}/g" \
-      -e "s/LNHDYN=LNHDYN/LNHDYN=${LNHDYN}/g" \
-      -e "s/NLON=NLON/NLON=${NLON}/g" \
-      -e "s/NLAT=NLAT/NLAT=${NLAT}/g" \
-      -e "s/=LFMREAD/=${LFMREAD}/g" \
-      -e "s/=LFMWRIT/=${LFMWRIT}/g" \
-      -e "s/=LFAPGD/=$LFAPGD/g" \
-      -e "s/NCONF=NCONF/NCONF=001/g" \
-      -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
-      -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
-      -e "s/TSTEP=TSTEP/TSTEP=1./g" \
-      -e "s/LSLAG=LSLAG/LSLAG=.FALSE./g" \
-      "$NAMELIST" > fort.4
-
-  Cat_logs fort.4 PRE_REAL1.nam
-
-  # Run e927
-  $MPPEXEC $BINDIR/$MODEL || exit
-
-  Cat_logs NODE.001_01 OUTPUT_LISTING
-
-  [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
-
 fi
+
+# Get SURFEX namelist
+NAMELIST=$WRK/$WDIR/namelist_sfx_prep
+Get_namelist sfx_prep "$NAMELIST"
+
+NYEAR=$(mandtg -year "$DTG")
+NMONTH=$(mandtg -month "$DTG")
+NDAY=$(mandtg -day "$DTG")
+XTIME=$(mandtg -hour "$DTG")
+XTIME=$(( 10#$XTIME * 3600 ))
+
+# Substitute namelist
+sed -e "s/NMONTH=NMONTH/NMONTH=${NMONTH}/g" \
+    -e "s/NYEAR=NYEAR/NYEAR=${NYEAR}/g" \
+    -e "s/NDAY=NDAY/NDAY=${NDAY}/g" \
+    -e "s/XTIME=XTIME/XTIME=${XTIME}/g" \
+    -e "s/CFILETYPE=CFILETYPE/CFILETYPE=\"${CFILETYPE}\"/g" \
+    "$NAMELIST" > OPTIONS.nam 
+
+# Link PGD file
+ln -sf $CLIMDIR/PGD.$fmt PGD.$fmt
+
+# Run PREP
+# export DR_HOOK_NOT_MPI=1
+$MPPGL $BINDIR/PREP || exit
+
+[[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
+
+# Cat logs
+Cat_logs OPTIONS.nam LISTING_PREP0.txt
 
 mv SURFXINI.$fmt  $ARCHIVE/SURFXINI.$fmt
 ln -sf $ARCHIVE/SURFXINI.$fmt $OUTFILE

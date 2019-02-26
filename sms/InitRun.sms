@@ -64,13 +64,12 @@ perl -S InitRun.pl %Env_system%
 # Create the lock file if it does not exist
 if [ ! -s $HM_WD/experiment_is_locked ] ; then
   echo "Remove this file to sync your experiment with $HM_REV" > $HM_WD/experiment_is_locked 
-  if [ "$SVN" ] ; then
+  if [ ! -z "$GIT" ] ; then
+     cd $HM_REV
      echo                                                    >> $HM_WD/experiment_is_locked 
      echo Status of $HM_REV:                                 >> $HM_WD/experiment_is_locked 
      echo                                                    >> $HM_WD/experiment_is_locked 
-     ($SVN info $HM_REV || echo "No svn info available")     >> $HM_WD/experiment_is_locked 
-     echo Status of $HM_REV/src:                             >> $HM_WD/experiment_is_locked 
-     echo                                                    >> $HM_WD/experiment_is_locked 
-     ($SVN info $HM_REV/src || echo "No svn info available") >> $HM_WD/experiment_is_locked 
+     ($GIT log -1 || echo "No git info available")           >> $HM_WD/experiment_is_locked 
+     cd -
   fi
 fi
