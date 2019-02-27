@@ -474,10 +474,6 @@ export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
                      HarmonEPS AROME_EPS_COMP \
                      AROME_JB"
 
-export TESTBED_LIST="AROME_3DVAR"
-
-export REFEXP=/scratch/ms/spsehlam/hlam/hm_home/ecgb_cca_testbed_develop_mkp_gnu_4872
-
 # Let the testbed continue when a child fails
 export CONT_ON_FAILURE=0
 
