@@ -59,9 +59,10 @@ SUBROUTINE SUFPF(YDNAMFPF,KFPCONF,YDFPUSERGEO)
 !    R. El Khatib : 27-May-2013 Compute matrixes here
 !      R. El Khatib 17-Jul-2013 FABEC post-processing
 !    R. El Khatib : 09-Aug-2013 Protection against useless matrix usage
+!    R. El Khatib : 27-02-2019 Support for simple precision
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULNAM, NULOUT
@@ -139,7 +140,14 @@ CFPMATWR=>YDNAMFPF%CFPMATWR(:)
 LFPBED=.TRUE.
 
 NFPCMAX=0
-RFPMAXDEV=1.E-10_JPRB
+IF (JPRB == JPRD) THEN
+  ! Double precision version
+  RFPMAXDEV=1.E-10_JPRB
+ELSE
+  ! this is not very small but still less than "about 450359 times the precision of the machine" (5.4E-02 in SP)
+  ! as it looks like in DP.
+  RFPMAXDEV=1.E-4_JPRB
+ENDIF
 NFPREADALL=1
 LFPWRFIL=.FALSE.
 LFPRDFIL=.FALSE.

@@ -782,7 +782,9 @@ END SUBROUTINE calc_leg_poly
 
 SUBROUTINE gauss_quad(x1, x2, x, w)
 
-  USE parkind1, ONLY : jpim, jprb
+!    R. El Khatib : 27-02-2019 Support for simple precision
+
+  USE parkind1, ONLY : jpim, jprb, jprd
   IMPLICIT NONE
 
   REAL(jprb),    INTENT(IN)    :: x1, x2
@@ -790,8 +792,15 @@ SUBROUTINE gauss_quad(x1, x2, x, w)
 
   INTEGER(jpim)             :: i, j, m, n
 
-  REAL(jprb), PARAMETER     :: EPS = 3.e-14
+  REAL(jprb)                :: EPS
   REAL(jprb)                :: p1, p2, p3, pp, xl, xm, z, z1
+
+  if (jprb == jprd) then
+    EPS = 3.e-14
+  else
+    ! This is even less than "about 135 times the precision of the machine" (1.6E-05 in SP) ! as it looks like in DP.
+    EPS = 100._jprb*epsilon(1._jprb)
+  endif
 
   n = SIZE(x)
   m = (n + 1) / 2

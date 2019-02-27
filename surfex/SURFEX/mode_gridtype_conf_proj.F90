@@ -154,6 +154,8 @@ END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODD_SURF_PAR,     ONLY :  XUNDEF
+
 IMPLICIT NONE
 !
 !
@@ -219,6 +221,7 @@ IF (PRESENT(PX)) THEN
     END DO
   ELSE
     PX(:) = PGRID_PAR(12+1:12+IL)
+    WHERE(PX(:)==XUNDEF) PX(:)=0.
   END IF        
 END IF
 
@@ -231,6 +234,7 @@ IF (PRESENT(PY)) THEN
     END DO
   ELSE
     PY(:) = PGRID_PAR(12+IL+1:12+2*IL)
+    WHERE(PY(:)==XUNDEF) PY(:)=0.
   END IF        
 END IF
 !
