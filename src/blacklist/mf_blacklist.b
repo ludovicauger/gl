@@ -349,7 +349,7 @@ if (OBSTYP = synop) then
 
     if VARIAB in (u10m, v10m) then
         if (SPECIFIC > 0.0 ) then
-           if (CODTYP in (11, 14, 16)) then fail(CONSTANT); endif;
+           if (CODTYP in (11, 14, 16, 170)) then fail(CONSTANT); endif;
            if (RLSMASK > 0.) then fail(CONSTANT); endif;
          end if;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
@@ -360,9 +360,13 @@ if (OBSTYP = synop) then
     endif;
 
     if (VARIAB = rh2m) then
-	if (CODTYP in (21, 22, 23, 24)) then fail(CONSTANT); endif;
+	if (CODTYP in (21, 22, 23, 24, 182)) then fail(CONSTANT); endif;
 	if (RLSMASK < 0.5) then fail(CONSTANT); endif;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
+    endif;
+
+    if VARIAB in (ps, z) then
+        if (STALT >= 500.) then fail(CONSTANT); endif;
     endif;
 
 endif;
@@ -406,7 +410,7 @@ if (OBSTYP = temp) then
     endif;
 
     if VARIAB in (u10m, v10m) then
-        if (CODTYP in (35,135,39)) then fail(CONSTANT); endif;   ! +40 ? tts variables ?
+        if (CODTYP in (35,109,135,39)) then fail(CONSTANT); endif;   ! +40 ? tts variables ?
         if (RLSMASK > 0.) then fail(CONSTANT); endif;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
     endif;

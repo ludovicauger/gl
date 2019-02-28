@@ -5606,21 +5606,21 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,3) = rabso
         zwagon(kw,4) = valt * RG
         zwagon(kw,5) = 2048
-      ELSE IF (Pmer /= rabso .AND. valt /= rabso .AND. valt <=500.) THEN
+      ELSE IF (valt /= rabso .AND. Pmer /= rabso) THEN
         kw = kw + 1
         zwagon(kw,1) = Varno%z
         zwagon(kw,2) = -Pmer
         zwagon(kw,3) = rabso
         zwagon(kw,4) = 0
         zwagon(kw,5) = 2048
-!      ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
-!             & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
-!        kw = kw + 1
-!        zwagon(kw,1) = Varno%z
-!        zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))
-!        zwagon(kw,3) = rabso
-!        zwagon(kw,4) = values(j*kel+tconfig%iindice(010009)) * RG
-!        zwagon(kw,5) = 2048
+      ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
+             & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
+        kw = kw + 1
+        zwagon(kw,1) = Varno%z
+        zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))
+        zwagon(kw,3) = rabso
+        zwagon(kw,4) = values(j*kel+tconfig%iindice(010009)) * RG
+        zwagon(kw,5) = 2048
       ENDIF
     END SELECT
 
