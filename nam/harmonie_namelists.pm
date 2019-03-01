@@ -2011,7 +2011,7 @@ sub Env_or {
 'LBC_CODAR' => '.FALSE.,',
 },
     NAMVARBC_SFCOBS=>{
-'LBC_SFCOBS_PS' => '.TRUE.,',
+'LBC_SFCOBS_PS' => '.FALSE.,',
 'LBC_SFCOBS_APD' => '.TRUE.,',
 'nbg_sfcobs_min_apd'=> '15,',
 'nbg_sfcobs_ndays_apd'  => '15,',
