@@ -134,7 +134,6 @@ REAL, TARGET  :: ZMU00 (NGPTOT)
 REAL          :: ZCO20
 INTEGER,SAVE  :: ZIVAR=0 
 INTEGER       :: IRESP
-REAL          :: ZDURATION       ! duration of run (s)
 TYPE(DATE)    :: TDATE_END
 !
 !-------------------------------------------------------------------------------
@@ -174,10 +173,6 @@ ELSE
 ENDIF
 
 IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
-
-! Set a "dummy" duration of run corresponding to 32 days just to cover the
-! need for climate runs which normally run one month at the time. 
-ZDURATION = 86400.0*32.0
 
 ALLOCATE(YSV(ISV))
 
@@ -266,6 +261,11 @@ REAL, DIMENSION(NPROMA,ISWB) :: ZW1, ZW2
 REAL, DIMENSION(NPROMA)      :: ZW3, ZW4, ZW5
 INTEGER                           :: IIVAR
 INTEGER                           :: IOBS
+REAL                              :: ZDURATION       ! duration of run (s)
+
+! Set a "dummy" duration of run corresponding to 32 days just to cover the
+! need for climate runs which normally run one month at the time. 
+  ZDURATION = 86400.0*32.0
 
   ICURRENT_MODEL = NBLOCK
 
