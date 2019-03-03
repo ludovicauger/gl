@@ -55,7 +55,7 @@ elif [ "$HOST_SURFEX" == yes ]; then
     CFILETYPE="$IFMT"
 
     # Link the host PGD file
-    ln -sf $BDCLIM/PGD.$ifmt PGD_host.$ifmt
+    ln -sf $BDCLIM/Const.Clim.sfx PGD_host.$ifmt
 
 else
   

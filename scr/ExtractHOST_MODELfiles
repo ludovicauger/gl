@@ -1,0 +1,27 @@
+#!/bin/bash
+
+set -x 
+
+INPATH=$( dirname $1 )
+INFILE=$( basename $1 )
+OUTFILE=$2
+
+while [ ! -s $OUTFILE ] ; do
+
+ Access_lpfs -from $INPATH/$INFILE $2 || {
+
+  case $INFILE in
+
+   ANAB1999+0000)
+    INFILE=ICMSHHARM+0000
+    ;;
+   *)
+    echo "Could not find $INFILE" 
+    exit 1
+    ;;
+
+  esac
+
+ }
+
+done

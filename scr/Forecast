@@ -16,7 +16,7 @@ FC_SIGNALS=$WRK/fc_signals
 FP_SIGNALS=$WRK/fp_signals
 rm -f $WRK/fc_complete
 
-trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; Trapbody $WDIR ; exit 1" 0
+trap "Cat_logs NODE.* OUTPUT_LISTING; echo aborted > $WRK/fc_aborted ; wait ; Trapbody $WDIR ; exit 1" 0
 
 
 # Consistency check
