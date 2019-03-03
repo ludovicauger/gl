@@ -29,7 +29,7 @@ require($ENV{HM_LIB}.'/scr/utils.pm');
 # Output_freq.pl TDF_OUTLIST  = returns combined output list for tdf file ( hour based )
 # Output_freq.pl POSTLIST     = returns post-processing list ( hour | time steps )
 # Output_freq.pl TDF_POSTLIST = returns post-processing list for tdf file ( hour based )
-# Output_freq.pl SFXLIST      = returns surfex output list   ( hour | time steps )
+# Output_freq.pl SFXLIST      = returns surfex model state output list   ( hour | time steps )
 # Output_freq.pl SFXSLIST     = returns surfex selected output list   ( hour | time steps )
 # Output_freq.pl PP N         = builds a list of valid output times 
 #                               for individual Postpp call. N=hour. Returns ( hour | minutes )
@@ -170,8 +170,8 @@ if ( $type eq "NRAZTS" ) {
   @histlist=split(':',&gen_list($HWRITUPTIMES));
   $histlist=&arrange_list(@histlist) ;
 
-# Surfex files
-  # Create an uniqe list of surfex output times inside the forecast scope
+# Surfex model state files
+  # Create an uniqe list of surfex model state output times inside the forecast scope
   # SURFEX output list based on SWRITUPTIMES 
 
   @sfxlist=split(':',&gen_list($SWRITUPTIMES));
@@ -180,19 +180,12 @@ if ( $type eq "NRAZTS" ) {
   # Make sure we write the last surfex file
   if ( $SIMULATION_TYPE eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
 
-# Surfex full files
-  # Create an uniqe list of surfex output times inside the forecast scope
+# Surfex select files
+  # Create an uniqe list of surfex select output times inside the forecast scope
   # SURFEX output list based on SFXSELTIMES 
 
   @sfxslist=split(':',&gen_list($SFXSELTIMES));
   $sfxslist=&arrange_list(@sfxslist) ;
-
-  # Make sure we write the last surfex file
-  if ( $SIMULATION_TYPE eq "climate" ) { 
-   $sfxslist=$sfxslist." ".$fcll ; 
-  } else {
-   $sfxslist=$sfxslist." ".($FCINT, $fcll)[$FCINT > $fcll] ;
-  }
 
 # Verification files
   # Create an uniqe list of verification times inside the forecast scope
@@ -389,7 +382,11 @@ if ( $type eq "NPOSTS" ) {
 # Define and print namelist variable NSHISTS
 #
 if ( $type eq "NSHISTS" ) {
-  @tmp = split(' ',$sfxlist);
+  if ( $ENV{SURFEX_LSELECT} eq 'yes' ) {
+   @tmp = split(' ',$sfxslist);
+  } else {
+   @tmp = split(' ',$sfxlist);
+  }
   $size=@tmp;
   $nshists="$sign"."$size".",";
   if ( @tmp > 0 ) {

@@ -394,7 +394,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO'}{'SFXFULLTIMES'}    = '0-360:180';
  $test_defs{'AROME_BD_ARO'}{'FLDEXTR_TASKS'}   = '2';
  $test_defs{'AROME_BD_ARO'}{'IO_SERVER'}       = 'yes' ;
- $test_defs{'AROME_BD_ARO'}{'SURFEX_LSELECT'}  = 'yes' ;
 
  # ALARO_NONE -> AROME_NONE_BD_ALA_NONE
  $test_defs{'AROME_NONE_BD_ALA_NONE'}{'config'}     = 'AROME' ;

@@ -49,7 +49,6 @@ sub Harmonie_configurations{
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
       'ENSINIPERT'  => 'none',
-      'SURFEX_LSELECT'  => 'no',
     },
 
     # AROME with 4D-VAR
@@ -74,7 +73,6 @@ sub Harmonie_configurations{
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
       'ENSINIPERT'  => 'none',
-      'SURFEX_LSELECT'  => '"no"',
     },
 
     # AROME LETKF 
@@ -105,7 +103,6 @@ sub Harmonie_configurations{
       'ENSMSEL'     => '0-4',
       'ENSINIPERT'  => 'none',
       'PERTSURF'    => 'ECMA',
-      'SURFEX_LSELECT'  => '"no"',
       'LL_LIST'     => '"3"',
       'LETKF_LAG'   => 'no',
       'harmonie.pm' => {
@@ -141,7 +138,6 @@ sub Harmonie_configurations{
       'ENSMSEL'     => '0-4',
       'ENSINIPERT'  => 'none',
       'PERTSURF'    => 'ECMA',
-      'SURFEX_LSELECT'  => '"no"',
       'LL_LIST'     => '"3"',
       'LETKF_LAG'   => 'no',
       'harmonie.pm' => {
@@ -181,7 +177,6 @@ sub Harmonie_configurations{
       'ENSMSEL'     => '0-4',
       'ENSINIPERT'  => 'none',
       'PERTSURF'    => 'ECMA',
-      'SURFEX_LSELECT'  => '"no"',
       'LL_LIST'     => '"3"',
       'LETKF_LAG'   => 'no',
       'harmonie.pm' => {
@@ -237,7 +232,6 @@ sub Harmonie_configurations{
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '',
       'ENSINIPERT'  => 'none',
-      'SURFEX_LSELECT'  => 'no',
     },
 
     # AROME no 3D-VAR but default blending of upper air from boundaries

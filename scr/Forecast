@@ -94,14 +94,13 @@ perl -S Output_freq.pl TEST || exit 1
 
 NRAZTSLIST=$( perl -S Output_freq.pl NRAZTS )
 HWRITELIST=$( perl -S Output_freq.pl NHISTS )
-  D1=`echo $HWRITELIST|tr -cd ,|awk '{ print length}'`
 SWRITELIST=$( perl -S Output_freq.pl NSHISTS )
   SFXSLIST=$( perl -S Output_freq.pl SFXSLIST )
    SFXLIST=$( perl -S Output_freq.pl SFXLIST )
-if [ $SURFEX_LSELECT = "yes" ] ; then
- SWRITELIST=$SFXLIST
-fi
+
+  D1=`echo $HWRITELIST|tr -cd ,|awk '{ print length}'`
   D2=`echo $SWRITELIST|tr -cd ,|awk '{ print length}'`
+
 if [ "$IO_SERVER" == no ]; then
   # Create links for output files
   OUTLIST=$( perl -S Output_freq.pl OUTLIST )
@@ -149,11 +148,6 @@ if [ "$SURFACE" == surfex ] ; then
     for FF in $SFXLIST; do
       IIII=$( perl -e "printf('%4.4i', '$FF')" )
       ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
-      if [ $SURFEX_LSELECT = "yes" ] ; then
-        III=$( perl -e "printf('%3.3i', '$FF')" )
-        check_match.pl $SFXFULLTIMES $III && \
-             { ln -sf "$ARCHIVE"/"${CFPATH}FULL"+"$IIII".sfx "${CFPATH}FULL"+"$IIII" ; }
-      fi
     done
     if [ $SURFEX_LSELECT = "yes" ] ; then
      for FF in $SFXSLIST; do
@@ -175,7 +169,6 @@ if [ "$SURFACE" == surfex ] ; then
      fi
     done
     NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
-
   fi
 
   # Surfex output format
