@@ -355,9 +355,9 @@ INT_SINI_FILE=$WRK/SURFXINI.fa          # Surfex initial file name and location
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing/output ****
-IO_SERVER=no                            # Use IO server (yes|no). Set the number of cores to be used
+IO_SERVER=yes                           # Use IO server (yes|no). Set the number of cores to be used
                                         # in your Env_submit
-IO_SERVER_BD=no                         # Use IO server for reading of boundary data
+IO_SERVER_BD=yes                        # Use IO server for reading of boundary data
 POSTP="inline"                          # Postprocessing by Fullpos (inline|offline|none).
                                         # See Setup_postp.pl for selection of fields.
                                         # inline: this is run inside of the forecast

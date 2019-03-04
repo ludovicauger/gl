@@ -330,8 +330,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # HarmonEPS
  $test_defs{'HarmonEPS'}{'config'}         = 'AROME' ;
  $test_defs{'HarmonEPS'}{'description'}    = 'Basic HARMONIE EPS forecast' ;
- $test_defs{'HarmonEPS'}{'IO_SERVER'}      = 'yes' ;
- $test_defs{'HarmonEPS'}{'IO_SERVER_BD'}   = 'yes' ;
  $test_defs{'HarmonEPS'}{'ENSMSEL'}        = '0-3' ;
  $test_defs{'HarmonEPS'}{'ENSINIPERT'}     = 'bnd' ;
  $test_defs{'HarmonEPS'}{'PERTSURF'}       = 'model' ;
@@ -393,7 +391,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO'}{'VERITIMES'}       = '0-360:60';
  $test_defs{'AROME_BD_ARO'}{'SFXFULLTIMES'}    = '0-360:180';
  $test_defs{'AROME_BD_ARO'}{'FLDEXTR_TASKS'}   = '2';
- $test_defs{'AROME_BD_ARO'}{'IO_SERVER'}       = 'yes' ;
+ $test_defs{'AROME_BD_ARO'}{'IO_SERVER'}       = 'no' ;
+ $test_defs{'AROME_BD_ARO'}{'IO_SERVER_BD'}    = 'no' ;
 
  # ALARO_NONE -> AROME_NONE_BD_ALA_NONE
  $test_defs{'AROME_NONE_BD_ALA_NONE'}{'config'}     = 'AROME' ;
@@ -458,8 +457,8 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
 
  $test_defs{'AROME_1D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_1D'}{'DECOMPOSITION'}  = '1D' ;
- $test_defs{'AROME_1D'}{'IO_SERVER'}      = 'yes' ;
- $test_defs{'AROME_1D'}{'IO_SERVER_BD'}   = 'yes' ;
+ $test_defs{'AROME_1D'}{'IO_SERVER'}      = 'no' ;
+ $test_defs{'AROME_1D'}{'IO_SERVER_BD'}   = 'no' ;
 
  $test_defs{'AROME_2D'}{'config'}         = 'AROME' ;
  $test_defs{'AROME_2D'}{'DECOMPOSITION'}  = '2D' ;
@@ -491,7 +490,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
 
  $test_defs{'ALARO_1D'}{'config'}         = 'ALARO' ;
  $test_defs{'ALARO_1D'}{'DECOMPOSITION'}  = '1D' ;
- $test_defs{'ALARO_1D'}{'IO_SERVER'}      = 'yes' ;
 
  $test_defs{'ALARO_MF_60'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_MF_60'}{'VLEV'}    = 'MF_60' ;
