@@ -11,6 +11,7 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
  USE typez,            ONLY : geometry,grib_api_key
  USE cadre,            ONLY : icad1,icad3,icad6,icad7,icad8,zcad2,zcad4,zcad5
  USE grib_api_list,    ONLY : glist
+ USE namelist_control, ONLY : ahalf,bhalf
 
  IMPLICIT NONE
 
@@ -56,8 +57,11 @@ SUBROUTINE makefa(ounit,outfile,inrec,  &
 
     ELSE
 
-       WRITE(6,*)'No vertical levels given'
-       CALL abort
+       ALLOCATE(glist(gid)%ahalf(outgeo%nlev + 1), &
+                glist(gid)%bhalf(outgeo%nlev + 1))
+
+       glist(gid)%ahalf = ahalf(1:outgeo%nlev+1)
+       glist(gid)%bhalf = bhalf(1:outgeo%nlev+1)
 
     ENDIF
     

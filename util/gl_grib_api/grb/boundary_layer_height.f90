@@ -7,7 +7,7 @@ SUBROUTINE boundary_layer_height(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,         ONLY : jpim,jprb
  USE typez,          ONLY : geometry,grib_api_key
- USE grib_api_list,  ONLY : glist,soft_check_key
+ USE grib_api_list,  ONLY : glist,soft_check_key,init_grib_api_key
 
  IMPLICIT NONE
 
@@ -36,6 +36,8 @@ SUBROUTINE boundary_layer_height(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  !
  write(*,*)'in to boundary layer height, shortname= ',readkey(par_ind)%shortname
+
+ CALL init_grib_api_key(key)
 
  key%levtype = 'hybrid'
  key%tri     = 0

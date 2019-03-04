@@ -99,7 +99,7 @@ SUBROUTINE probts(par_ind,nreadkey,readkey,geo,allfld)
     rh500(:,:) = 0.1_jprb
  ENDWHERE
 
- ihh = key%time/10000
+ ihh = key%time/100
  ihh = ihh + key%endstep
  ihh = MOD(ihh,24)
  imm = MOD(key%date/100,100)

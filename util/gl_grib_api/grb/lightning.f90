@@ -72,7 +72,7 @@ SUBROUTINE lightning(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! get vertical column values (kg/m2) of graupel
  !
 
- CALL get_column_integral(gid,'grpl',nreadkey,readkey,geo,allfld,vintg)
+ CALL get_column_integral(gid,'grpl_cond',nreadkey,readkey,geo,allfld,vintg)
  
  DO jy = 1,geo%nlat
     

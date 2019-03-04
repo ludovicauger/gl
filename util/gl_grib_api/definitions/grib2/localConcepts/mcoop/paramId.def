@@ -19,7 +19,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Convective precipitation
+#Convective precipitation (water)
 '251253063' = {
          discipline = 0 ;
          parameterCategory = 1 ;
@@ -73,17 +73,7 @@
 '251253084' = {
          discipline = 0 ;
          parameterCategory = 19 ;
-         parameterNumber = 201 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Surface albedo for non snow covered areas
-'251253219' = {
-         discipline = 0 ;
-         parameterCategory = 19 ;
-         parameterNumber = 18 ;
+         parameterNumber = 192 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -93,7 +83,7 @@
 '251253229' = {
          discipline = 0 ;
          parameterCategory = 19 ;
-         parameterNumber = 198 ;
+         parameterNumber = 195 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -103,7 +93,7 @@
 '251253230' = {
          discipline = 0 ;
          parameterCategory = 19 ;
-         parameterNumber = 199 ;
+         parameterNumber = 196 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -129,21 +119,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Snow albedo
-'251253190' = {
-         discipline = 0 ;
-         parameterCategory = 19 ;
-         parameterNumber = 202 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Anisotropy coeff of topography
 '251253221' = {
          discipline = 0 ;
          parameterCategory = 3 ;
-         parameterNumber = 24 ;
+         parameterNumber = 192 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -189,98 +169,18 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Brightness temperature IR cloud
-'251253173' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Brightness temperature IR clear
-'251253172' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Brightness temperature OZ cloud
-'251253171' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Brightness temperature OZ clear
-'251253170' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Brightness temperature WV cloud
-'251253175' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Brightness temperature WV clear
-'251253174' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Brightness temperature
-'251253118' = {
-         discipline = 0 ;
-         parameterCategory = 4 ;
-         parameterNumber = 4 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Brunt Vaisala frequency
 '251253159' = {
          discipline = 0 ;
          parameterCategory = 19 ;
-         parameterNumber = 195 ;
+         parameterNumber = 202 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#CAPE
+#Convective Available Potential Energy
 '251253160' = {
-         discipline = 0 ;
-         parameterCategory = 7 ;
-         parameterNumber = 6 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#CAPE
-'251253157' = {
          discipline = 0 ;
          parameterCategory = 7 ;
          parameterNumber = 6 ;
@@ -303,7 +203,7 @@
 '251253152' = {
          discipline = 0 ;
          parameterCategory = 19 ;
-         parameterNumber = 193 ;
+         parameterNumber = 198 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -323,7 +223,7 @@
 '251253150' = {
          discipline = 0 ;
          parameterCategory = 19 ;
-         parameterNumber = 192 ;
+         parameterNumber = 201 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -333,7 +233,7 @@
 '251253153' = {
          discipline = 0 ;
          parameterCategory = 19 ;
-         parameterNumber = 194 ;
+         parameterNumber = 199 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -350,10 +250,10 @@
          subCentre = 255 ;
         }
 #Cloud base >3/8
-'251253186' = {
+'251253189' = {
          discipline = 0 ;
          parameterCategory = 6 ;
-         parameterNumber = 193 ;
+         parameterNumber = 198 ;
          level = 3 ;
          centre = 251 ;
          editionNumber = 2 ;
@@ -364,7 +264,7 @@
 '251253072' = {
          discipline = 0 ;
          parameterCategory = 6 ;
-         parameterNumber = 195 ;
+         parameterNumber = 193 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -380,21 +280,22 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Convective inhibition
-'251253156' = {
+#Cloud ice water content
+'2512530580' = {
          discipline = 0 ;
-         parameterCategory = 7 ;
-         parameterNumber = 7 ;
+         parameterCategory = 6 ;
+         parameterNumber = 0 ;
+         level = 0 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Cloud ice water content
-'251253058' = {
+#Specific cloud ice water content
+'2512530581' = {
          discipline = 0 ;
-         parameterCategory = 6 ;
-         parameterNumber = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 84 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -420,8 +321,8 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Convective precipitation rate
-'251#' = {
+#Convective rain
+'251253183' = {
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 37 ;
@@ -430,38 +331,8 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Convective rain
-'251253183' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 48 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Convective rain rate
-'251#' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 76 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Convective snowfall
 '251253078' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 14 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Convective snowfall rate
-'251#' = {
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 55 ;
@@ -500,11 +371,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Cloud water
+#Specific cloud liquid water content
 '251253076' = {
          discipline = 0 ;
-         parameterCategory = 6 ;
-         parameterNumber = 6 ;
+         parameterCategory = 1 ;
+         parameterNumber = 83 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -533,38 +404,8 @@
 #Dew point depression (or deficit)
 '251253018' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Direction of ice drift
-'251253093' = {
-         discipline = 10 ;
-         parameterCategory = 2 ;
-         parameterNumber = 2 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Direction of current
-'251253047' = {
-         discipline = 10 ;
-         parameterCategory = 1 ;
-         parameterNumber = 0 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Secondary wave direction
-'251253109' = {
-         discipline = 10 ;
          parameterCategory = 0 ;
-         parameterNumber = 12 ;
+         parameterNumber = 7 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -572,29 +413,9 @@
         }
 #Direct normal irradiance
 '251253140' = {
-         discipline = 0 ;
-         parameterCategory = 4 ;
-         parameterNumber = 13 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Downdraft mesh fraction
-'251253217' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Downdraft omega
-'251253215' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         discipline = 3 ;
+         parameterCategory = 6 ;
+         parameterNumber = 2 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -614,7 +435,7 @@
 '251253222' = {
          discipline = 0 ;
          parameterCategory = 3 ;
-         parameterNumber = 21 ;
+         parameterNumber = 193 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -624,23 +445,23 @@
 '251253243' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 203 ;
+         parameterNumber = 201 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Evaporation
-'251253057' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 6 ;
+#Dominant vegetation index
+'251253234' = {
+         discipline = 2 ;
+         parameterCategory = 0 ;
+         parameterNumber = 31 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Gust
+#Gust wind speed
 '251253228' = {
          discipline = 0 ;
          parameterCategory = 2 ;
@@ -651,27 +472,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Forecast RMS of PHI (CANARI)
-'251253129' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 51 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Fraction of urban land
-'251253188' = {
-         discipline = 2 ;
-         parameterCategory = 0 ;
-         parameterNumber = 192 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Geopotential Height
+#Geopotential height
 '251253007' = {
          discipline = 0 ;
          parameterCategory = 3 ;
@@ -695,17 +496,28 @@
 '251253117' = {
          discipline = 0 ;
          parameterCategory = 4 ;
-         parameterNumber = 193 ;
+         parameterNumber = 3 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Graupel
-'251253201' = {
+#Graupel precipitation rate
+'2512532010' = {
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 75 ;
+         level = 0 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Specific graupel
+'2512532011' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 32 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -715,17 +527,7 @@
 '251253203' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 198 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Total column integrated graupel
-'251#' = {
-         discipline = 2 ;
-         parameterCategory = 1 ;
-         parameterNumber = 74 ;
+         parameterNumber = 196 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -735,7 +537,7 @@
 '251253202' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 197 ;
+         parameterNumber = 195 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -771,7 +573,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Hail
+#Hail precipitation rate
 '251253204' = {
          discipline = 0 ;
          parameterCategory = 1 ;
@@ -785,7 +587,7 @@
 '251253206' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 200 ;
+         parameterNumber = 198 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -795,7 +597,7 @@
 '251253205' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 201 ;
+         parameterNumber = 197 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -805,7 +607,7 @@
 '251253075' = {
          discipline = 0 ;
          parameterCategory = 6 ;
-         parameterNumber = 198 ;
+         parameterNumber = 196 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -861,21 +663,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Icing index
-'251253135' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 194 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Icing index version 2
 '251253134' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 193 ;
+         parameterNumber = 194 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -886,16 +678,6 @@
          discipline = 10 ;
          parameterCategory = 2 ;
          parameterNumber = 1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Image data
-'251253127' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -925,7 +707,7 @@
 '251253073' = {
          discipline = 0 ;
          parameterCategory = 6 ;
-         parameterNumber = 196 ;
+         parameterNumber = 194 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -936,7 +718,6 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
-         typeOfFirstFixedSurface = 5 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -947,7 +728,6 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
-         typeOfFirstFixedSurface = 14 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -957,7 +737,7 @@
 '251253209' = {
          discipline = 0 ;
          parameterCategory = 17 ;
-         parameterNumber = 0 ;
+         parameterNumber = 192 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -967,7 +747,17 @@
 '251253132' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 41 ;
+         parameterNumber = 193 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Latent heat flux
+'251253121' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 10 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -977,13 +767,13 @@
 '251253244' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 192 ;
+         parameterNumber = 202 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Level of max icing growth
+#Level of max icing
 '251253143' = {
          discipline = 0 ;
          parameterCategory = 1 ;
@@ -1009,7 +799,6 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
-         typeOfFirstFixedSurface = 16 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1017,16 +806,6 @@
         }
 #Large scale snowfall
 '251253079' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 15 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Large-scale snowfall rate
-'251#' = {
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 56 ;
@@ -1045,7 +824,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#large scale precipitation (water)
+#Large scale precipitation (water)
 '251253062' = {
          discipline = 0 ;
          parameterCategory = 1 ;
@@ -1055,53 +834,31 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Large scale precipitation rate
-'251#' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 54 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Long wave radiation flux
+#Longwave radiation flux
 '251253115' = {
          discipline = 0 ;
          parameterCategory = 5 ;
-         parameterNumber = 193 ;
+         parameterNumber = 4 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Radiance (with respect to wave number)
-'251253119' = {
-         discipline = 0 ;
-         parameterCategory = 4 ;
-         parameterNumber = 5 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Max U-component in column
+#Max u-component in column
 '251253164' = {
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 2 ;
-         typeOfFirstFixedSurface = 6 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Max V-component in column
+#Max v-component in column
 '251253177' = {
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 3 ;
-         typeOfFirstFixedSurface = 6 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1111,7 +868,7 @@
 '251253074' = {
          discipline = 0 ;
          parameterCategory = 6 ;
-         parameterNumber = 197 ;
+         parameterNumber = 195 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1120,28 +877,8 @@
 #MOCON out of the model
 '251253166' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Mean direction of primary swell
-'251253107' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Mean direction of wind waves
-'251253101' = {
-         discipline = 10 ;
-         parameterCategory = 0 ;
-         parameterNumber = 4 ;
+         parameterCategory = 1 ;
+         parameterNumber = 26 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1160,8 +897,8 @@
 #Mixed layer depth
 '251253067' = {
          discipline = 0 ;
-         parameterCategory = 3 ;
-         parameterNumber = 18 ;
+         parameterCategory = 19 ;
+         parameterNumber = 3 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1177,31 +914,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Mean period of primary swell
-'251253108' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Mean period of wind waves
-'251253103' = {
-         discipline = 10 ;
-         parameterCategory = 0 ;
-         parameterNumber = 6 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Surface downward moon radiation
 '251253158' = {
          discipline = 0 ;
          parameterCategory = 4 ;
-         parameterNumber = 192 ;
+         parameterNumber = 197 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1211,13 +928,13 @@
 '251253133' = {
          discipline = 0 ;
          parameterCategory = 6 ;
-         parameterNumber = 192 ;
+         parameterNumber = 197 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Mean sea level pressure
+#Pressure reduced to mean sea level
 '251253002' = {
          discipline = 0 ;
          parameterCategory = 3 ;
@@ -1247,67 +964,53 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Max icing growth
+#Max icing growth index
 '251253141' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 195 ;
+         parameterNumber = 204 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Dominant vegetation index
-'251253234' = {
-         discipline = 2 ;
-         parameterCategory = 0 ;
-         parameterNumber = 31 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Net long wave radiation flux (surface)
+#Net longwave radiation flux (surface)
 '251253112' = {
          discipline = 0 ;
          parameterCategory = 5 ;
-         parameterNumber = 194 ;
+         parameterNumber = 5 ;
          level = 0 ;
-         typeOfFirstFixedSurface = 103 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Net long-wave radiation flux(atmosph.top)
+#Net longwave radiation flux(atmosph.top)
 '251253114' = {
          discipline = 0 ;
          parameterCategory = 5 ;
-         parameterNumber = 194 ;
-         typeOfFirstFixedSurface = 8 ;
+         parameterNumber = 5 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Net short-wave radiation flux (surface)
+#Net shortwave radiation flux (surface)
 '251253111' = {
          discipline = 0 ;
          parameterCategory = 4 ;
-         parameterNumber = 195 ;
+         parameterNumber = 9 ;
          level = 0 ;
-         typeOfFirstFixedSurface = 103 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Net short-wave radiationflux(atmosph.top)
+#Net shortwave radiation flux(atmosph.top)
 '251253113' = {
          discipline = 0 ;
          parameterCategory = 4 ;
-         parameterNumber = 195 ;
-         typeOfFirstFixedSurface = 8 ;
+         parameterNumber = 9 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1386,8 +1089,8 @@
 #Pseudo satellite image: cloud top temperature (infrared)
 '251253136' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1396,8 +1099,8 @@
 #Pseudo satellite image: cloud water reflectivity (visible)
 '251253139' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 4 ;
+         parameterNumber = 200 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1406,8 +1109,8 @@
 #Pseudo satellite image: water vapour Tb
 '251253137' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 4 ;
+         parameterNumber = 198 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1416,8 +1119,8 @@
 #Pseudo satellite image: water vapour Tb + correction for clouds
 '251253138' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 4 ;
+         parameterNumber = 199 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1453,16 +1156,6 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Precipitable water
-'251253054' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 3 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Specific humidity
 '251253051' = {
          discipline = 0 ;
@@ -1477,17 +1170,48 @@
 '251253052' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 1 ;
+         parameterNumber = 192 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
 #Rain
-'251253181' = {
+'2512531810' = {
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 65 ;
+         level = 0 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Specific rain water content
+'2512531811' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 85 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Radar spectra (1)
+'251253021' = {
+         discipline = 0 ;
+         parameterCategory = 15 ;
+         parameterNumber = 6 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Radar spectra (2)
+'251253022' = {
+         discipline = 0 ;
+         parameterCategory = 15 ;
+         parameterNumber = 7 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1507,17 +1231,17 @@
 '251253210' = {
          discipline = 0 ;
          parameterCategory = 16 ;
-         parameterNumber = 4 ;
+         parameterNumber = 192 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Resistance to evapotransiration
+#Resistance to evapotranspiration
 '251253240' = {
          discipline = 2 ;
          parameterCategory = 0 ;
-         parameterNumber = 6 ;
+         parameterNumber = 192 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1526,8 +1250,10 @@
 #Minimum relative moisture at 2 meters
 '251253241' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 1 ;
+         parameterNumber = 1 ;
+         level = 2 ;
+         typeOfStatisticalProcessing = 3 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1536,18 +1262,10 @@
 #Maximum relative moisture at 2 meters
 '251253242' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Runoff
-'251253090' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 1 ;
+         parameterNumber = 1 ;
+         level = 2 ;
+         typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1613,31 +1331,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Surface albedo history
-'251253247' = {
+#Sensible heat flux
+'251253122' = {
          discipline = 0 ;
-         parameterCategory = 19 ;
-         parameterNumber = 196 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Significant height of wind waves
-'251253102' = {
-         discipline = 10 ;
          parameterCategory = 0 ;
-         parameterNumber = 5 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Speed of ice drift
-'251253094' = {
-         discipline = 10 ;
-         parameterCategory = 2 ;
-         parameterNumber = 3 ;
+         parameterNumber = 11 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1663,17 +1361,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Surface latent heat flux
-'251253121' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 10 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Soil temperature
+#Soil Temperature
 '251253085' = {
          discipline = 2 ;
          parameterCategory = 3 ;
@@ -1713,11 +1401,22 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Snow
-'251253184' = {
+#Total snowfall rate water equivalent
+'2512531840' = {
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 53 ;
+         level = 0 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Specific snow water content
+'2512531841' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 86 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1747,17 +1446,7 @@
 '251253182' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 47 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Stratiform rain rate
-'251#' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 77 ;
+         parameterNumber = 54 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1783,26 +1472,6 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Surface sensible heat flux
-'251253122' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 11 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Standard deviation of orography * g
-'251253220' = {
-         discipline = 0 ;
-         parameterCategory = 3 ;
-         parameterNumber = 192 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Stream function
 '251253035' = {
          discipline = 0 ;
@@ -1813,61 +1482,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Short wave radiation flux
+#Shortwave radiation flux
 '251253116' = {
          discipline = 0 ;
          parameterCategory = 4 ;
-         parameterNumber = 194 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Direction of swell waves
-'251253104' = {
-         discipline = 10 ;
-         parameterCategory = 0 ;
          parameterNumber = 7 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Significant height of swell waves
-'251253105' = {
-         discipline = 10 ;
-         parameterCategory = 0 ;
-         parameterNumber = 8 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Signific.height,combined wind waves+swell
-'251253100' = {
-         discipline = 10 ;
-         parameterCategory = 0 ;
-         parameterNumber = 3 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Secondary wave period
-'251253110' = {
-         discipline = 0 ;
-         parameterCategory = 0 ;
-         parameterNumber = 0 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Mean period of swell waves
-'251253106' = {
-         discipline = 10 ;
-         parameterCategory = 0 ;
-         parameterNumber = 9 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1883,7 +1502,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Soil wetness
+#Soil Wetness
 '251253238' = {
          discipline = 2 ;
          parameterCategory = 3 ;
@@ -1917,7 +1536,7 @@
 '251253071' = {
          discipline = 0 ;
          parameterCategory = 6 ;
-         parameterNumber = 194 ;
+         parameterNumber = 192 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1926,8 +1545,8 @@
 #Total column ozone
 '251253010' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 14 ;
+         parameterNumber = 0 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1943,7 +1562,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#TKE
+#Turbulent Kinetic Energy
 '251001200' = {
          discipline = 0 ;
          parameterCategory = 19 ;
@@ -1995,21 +1614,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Total precipitation rate
-'251#' = {
-         discipline = 0 ;
-         parameterCategory = 1 ;
-         parameterNumber = 52 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #Total solid precipitation
 '251253185' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 202 ;
+         parameterNumber = 200 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2035,7 +1644,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#U-component of wind
+#u-component of wind
 '251253033' = {
          discipline = 0 ;
          parameterCategory = 2 ;
@@ -2045,17 +1654,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#U-component of current
-'251253049' = {
-         discipline = 10 ;
-         parameterCategory = 1 ;
-         parameterNumber = 2 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Momentum flux, U-component
+#Momentum flux, u-component
 '251253124' = {
          discipline = 0 ;
          parameterCategory = 2 ;
@@ -2065,7 +1664,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Gust, U-component
+#Gust, u-component
 '251253162' = {
          discipline = 0 ;
          parameterCategory = 2 ;
@@ -2076,50 +1675,10 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#U-component of ice drift
-'251253095' = {
-         discipline = 10 ;
-         parameterCategory = 2 ;
-         parameterNumber = 4 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Updraft mesh fraction
-'251253216' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Updraft omega
-'251253214' = {
-         discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#V-component of wind
+#v-component of wind
 '251253034' = {
          discipline = 0 ;
          parameterCategory = 2 ;
-         parameterNumber = 3 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#V-component of current
-'251253050' = {
-         discipline = 10 ;
-         parameterCategory = 1 ;
          parameterNumber = 3 ;
          centre = 251 ;
          editionNumber = 2 ;
@@ -2130,7 +1689,7 @@
 '251253213' = {
          discipline = 0 ;
          parameterCategory = 2 ;
-         parameterNumber = 197 ;
+         parameterNumber = 192 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2156,7 +1715,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Momentum flux, V-component
+#Momentum flux, v-component
 '251253125' = {
          discipline = 0 ;
          parameterCategory = 2 ;
@@ -2166,22 +1725,12 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Gust, V-component
+#Gust, v-component
 '251253163' = {
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 24 ;
          typeOfStatisticalProcessing = 2 ;
-         centre = 251 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#V-component of ice drift
-'251253096' = {
-         discipline = 10 ;
-         parameterCategory = 2 ;
-         parameterNumber = 5 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2210,8 +1759,8 @@
 #Velocity potential
 '251253036' = {
          discipline = 0 ;
-         parameterCategory = 2 ;
-         parameterNumber = 5 ;
+         parameterCategory = 1 ;
+         parameterNumber = 4 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2227,21 +1776,31 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Vertical U-component shear
-'251253045' = {
+#Virtual temperature
+'251253012' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 0 ;
+         parameterNumber = 1 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Vertical V-component shear
+#Vertical u-component shear
+'251253045' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 15 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Vertical v-component shear
 '251253046' = {
          discipline = 0 ;
-         parameterCategory = -1 ;
-         parameterNumber = -1 ;
+         parameterCategory = 2 ;
+         parameterNumber = 16 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2267,7 +1826,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Soil ice
+#Deep soil ice
 '251253193' = {
          discipline = 2 ;
          parameterCategory = 3 ;
@@ -2327,6 +1886,36 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Total column integral water vapour
+'251253054' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 64 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Wave spectra (1)
+'251253028' = {
+         discipline = 10 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Wave spectra (2)
+'251253029' = {
+         discipline = 10 ;
+         parameterCategory = 0 ;
+         parameterNumber = 1 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #Wave spectra (3)
 '251253030' = {
          discipline = 10 ;
@@ -2341,7 +1930,7 @@
 '251253161' = {
          discipline = 0 ;
          parameterCategory = 1 ;
-         parameterNumber = 196 ;
+         parameterNumber = 203 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -2367,7 +1956,7 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Roughness length for vegetation csv grib1 grib2 gribfiler scr g
+#Roughness length for vegetation * g
 '251253224' = {
          discipline = 2 ;
          parameterCategory = 0 ;

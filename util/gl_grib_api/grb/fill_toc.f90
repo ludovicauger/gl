@@ -11,6 +11,7 @@
   USE grib_api_list,    ONLY : glist,glist_maxkey,pertnum_in_index, &
                                lmakemean,lgribinfo, print_grib_api_key
   USE namelist_control, ONLY : nobits_default,lignore_shortname
+  USE konstants, ONLY : eps
   USE grib_api, ONLY : grib_end_of_index,grib_get,grib_index_create, &
                        grib_index_select,grib_index_get, &
                        grib_index_get_size,grib_index_release, &
@@ -54,13 +55,14 @@
 
   INTEGER(KIND=jpim), ALLOCATABLE :: nies(:),csvi(:)
   INTEGER(KIND=jpim) :: i,j,k,ierr,idx,igrib, &
-                        nie_used,pdtn,uotr
+                        nie_used,pdtn,uotr,ibitmap
   CHARACTER(LEN=200)   :: ctmp
   CHARACTER(LEN=5  ), ALLOCATABLE   :: cies(:)
 
   REAL(KIND=jprb), ALLOCATABLE :: fld(:)
+  REAL(KIND=jprb) :: gmisval
 
-  LOGICAL :: ldebug
+  LOGICAL :: ldebug,lmask
 
   TYPE(grib_api_key), POINTER :: key
 
@@ -226,13 +228,17 @@
            CALL grib_get(igrib,'numberOfPoints',i)
            ALLOCATE(fld(i))
            CALL grib_get(igrib,'values',fld)
-           key%fmax = MAXVAL(fld)
-           key%fmin = MINVAL(fld)
-           key%fmen = SUM(fld)/FLOAT(i)
-           key%fstd = SQRT( ABS(SUM((fld)**2)/FLOAT(i) - ( SUM(fld)/FLOAT(i) )**2) )
+           ! Check for a bitmap
+           CALL grib_get(igrib,'bitmapPresent',ibitmap)
+           lmask=.FALSE.
+           IF ( ibitmap == 1 ) THEN
+             CALL grib_get(igrib,'missingValue',gmisval)
+             lmask=.TRUE.
+           ENDIF
+           CALL calc_fld_stat(i,1,fld,gmisval,lmask, &
+           key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
            DEALLOCATE(fld)
         ENDIF
-
 
         IF ( key%gv == 1 ) THEN
            CALL grib_get(igrib,'timeRangeIndicator'  ,key%tri      )

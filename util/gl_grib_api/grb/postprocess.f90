@@ -201,13 +201,13 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
         CALL prep_cloud_base_top(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-     CASE('slhf')
+     CASE('lhf')
 
         !
         ! Calculate net latent heat flux
         !
 
-        inkey%shortname = 'slhf'
+        inkey%shortname = 'lhf'
         inkey%level     = 000
         inkey%levtype   = 'heightAboveGround'
         inkey%tri = 004 
@@ -387,7 +387,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
         ENDIF
 
-     CASE('snow')
+     CASE('snow_cond')
 
         IF ( readkey(j)%levtype == 'entireAtmosphere' ) THEN 
 
@@ -400,6 +400,10 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         ELSEIF ( readkey(j)%levtype == 'hybrid' .OR. readkey(j)%levtype == 'heightAboveGroundHighPrecision' ) THEN 
           just_copy = .TRUE.
         ELSE
+          CALL abort
+        ENDIF
+
+     CASE('snow')
 
          !
          ! Total snow
@@ -456,8 +460,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
             ENDIF
 
          ENDIF
-
-        ENDIF
 
      CASE('td')
 
@@ -593,7 +595,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           CALL bvf(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
 
-     CASE('cwat','ciwc','rain','grpl')
+     CASE('cwat_cond','ciwc_cond','rain_cond','grpl_cond')
 
           !
           ! Calculate column integral of cloud water, cloud ice, rain 

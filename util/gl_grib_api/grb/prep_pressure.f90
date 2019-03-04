@@ -9,7 +9,7 @@ SUBROUTINE prep_pressure(fid,nreadkey,allfld)
  USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY: grib_api_key
  USE konstants,        ONLY: ps,pfull,phalf,zz,zt,lprep_helpers
- USE grib_api_list,    ONLY: glist,soft_check_key
+ USE grib_api_list,    ONLY: glist,soft_check_key,init_grib_api_key
  USE namelist_control, ONLY: readkey,outgeo
 
  IMPLICIT NONE
@@ -33,6 +33,8 @@ SUBROUTINE prep_pressure(fid,nreadkey,allfld)
  ! Restore the old nreadkey for usage further down
  !
  ALLOCATE(ps(outgeo%nlon,outgeo%nlat))
+
+ CALL init_grib_api_key(key)
 
  key%shortname = 'pres'
  key%level     = 000

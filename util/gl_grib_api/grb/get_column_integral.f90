@@ -11,7 +11,7 @@ SUBROUTINE get_column_integral(gid,shortname,nreadkey,readkey,geo,allfld,col)
 
  USE glkind, ONLY: jpim,jprb
  USE typez, ONLY : geometry,grib_api_key
- USE grib_api_list, ONLY : glist,soft_check_key
+ USE grib_api_list, ONLY : glist,soft_check_key,init_grib_api_key
  USE konstants, ONLY : gravit
 
  IMPLICIT NONE
@@ -40,6 +40,8 @@ SUBROUTINE get_column_integral(gid,shortname,nreadkey,readkey,geo,allfld,col)
  !
  ! Get model level hyrometeor
  !
+
+ CALL init_grib_api_key(key)
 
  key%shortname = shortname
  key%levtype = 'hybrid'

@@ -35,14 +35,17 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
 
  INTEGER, SAVE :: gid
+
+ INTEGER(KIND=jpim) :: iret,out_gribid, &
+                       tri2pdtn(0:4),tri2pdtnm(0:4), &
+                       d,pc,pn,tosp,uotr
+
  INTEGER(KIND=kindofsize_t) :: byte_size
- INTEGER(KIND=jpim) :: out_gribid, &
-                       tri2pdtn(0:4),tri2pdtnm(0:4),iret,uotr
+
  REAL(KIND=jprb)    :: tmp(glist(oid)%geo%nlon*glist(oid)%geo%nlat)
  TYPE(grib_api_key) :: inkey
  CHARACTER(LEN=1), ALLOCATABLE :: message(:)
-
- INTEGER(KIND=jpim) :: d,pc,pn,tosp
+ CHARACTER(LEN=10) :: st
 
  LOGICAL :: lprint_info
 
@@ -198,7 +201,13 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     ! Set shortname
     IF ( inkey%shortname /= 'unknown' .AND. &
          inkey%shortname /= '#'       ) THEN
-     CALL grib_set(out_gribid,'shortName'  ,inkey%shortname)
+     CALL grib_set(out_gribid,'shortName'  ,inkey%shortname,iret)
+     IF ( iret /= 0 ) THEN
+       WRITE(6,*)'WARNING: Cannot translate',inkey%shortname
+       CALL grib_release(out_gribid)
+       DEALLOCATE(message)
+       RETURN
+     ENDIF
     ELSE
      WRITE(6,*)'WARNING: Cannot translate',inkey%pid
      CALL abort
@@ -230,18 +239,29 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     CALL grib_set(out_gribid,'startStep'           ,inkey%startstep)
     CALL grib_set(out_gribid,'endStep'             ,inkey%endstep  )
 
-    ! Precision
-    CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
+    ! Set bitmap on/off
+    tmp(:) = ofld(:)
+    IF (ANY(ABS(ofld(:)-rmisval)<1.e-6_jprb)) THEN
+     WHERE (ABS(ofld(:)-rmisval)<1.e-6_jprb) & 
+     tmp(:) = gmisval
+     CALL grib_set(out_gribid,'missingValue',gmisval)
+     CALL grib_set(out_gribid,'bitmapPresent',1)
+    ELSE
+     CALL grib_set(out_gribid,'bitmapPresent',0)
+    ENDIF
 
-    ! Set the data
-    CALL grib_set(out_gribid,'values',ofld)
+    ! Set the precision, data and packing
+    CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
+    CALL grib_set(out_gribid,'values',tmp)
     CALL grib_set(out_gribid,'packingType',packingtype)
 
+    ! Retrieve some diagnostics for cross checking
     CALL grib_get(out_gribid,'discipline',d)
     CALL grib_get(out_gribid,'parameterCategory',pc)
     CALL grib_get(out_gribid,'parameterNumber',pn)
     CALL grib_get(out_gribid,'typeOfStatisticalProcessing',tosp,iret)
-    IF ( iret /= 0 ) tosp = -1 
+    IF ( iret /= 0 ) tosp = -1
+    CALL grib_get(out_gribid,'stepType',st)
 
     IF ( lmakemean )  THEN
       CALL calc_fld_stat(glist(oid)%geo%nlon*glist(oid)%geo%nlat,1, &
@@ -255,10 +275,10 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
     IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
     IF ( lprint_info ) &
-    WRITE(6,'(3(A1,1X,A24,1X),7(A1,1X,I6,1X),5(A,1X))') &
+    WRITE(6,'(3(A1,1X,A24,1X),5(A1,1X,I6,1X),7(A,1X))') &
      '|', inkey%faname,'|',inkey%shortname,'|',inkey%levtype, &
-     '|', inkey%pid,'|',inkey%tri,'|',d,'|',pc,'|',pn,'|',tosp,'|', inkey%level, &
-     '|',inkey%unit,'|',inkey%desc,'|'
+     '|', inkey%pid,'|',d,'|',pc,'|',pn,'|', inkey%level, &
+     '|',st,'|',inkey%unit,'|',inkey%desc,'|'
 
     CALL grib_write(out_gribid,glist(oid)%unit)
     CALL grib_release(out_gribid)

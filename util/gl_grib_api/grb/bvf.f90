@@ -7,7 +7,7 @@ SUBROUTINE bvf(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : soft_check_key
+ USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
  USE konstants,        ONLY : rair,gravit,tlapse,refpres,cpair, &
                               p => pfull, z => zt
 
@@ -38,6 +38,8 @@ SUBROUTINE bvf(par_ind,nreadkey,readkey,geo,allfld)
  p0 = 100000._jprb
  zlev = FLOAT(readkey(par_ind)%level)
  plev = refpres*(1.-(tlapse*zlev/tstandard))**(gravit/(rair*tlapse))
+
+ CALL init_grib_api_key(key)
 
  key%levtype = 'hybrid'
  key%tri     = 0

@@ -18,7 +18,7 @@ SUBROUTINE any2any(infile,outfile)
  USE glkind,    ONLY : jpim,jprb
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
- USE glspectral,ONLY : clear_spectral
+ USE glspectral,ONLY : clear_spectral,do_spectral
  USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set, &
                        xundef
 #endif
@@ -41,7 +41,7 @@ SUBROUTINE any2any(infile,outfile)
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
                        clear_rotation,do_prepare_rotation 
 
- USE namelist_control, ONLY : outgeo,readkey,pppkey,                    &
+ USE namelist_control, ONLY : outkey,outgeo,readkey,pppkey,             &
                               order,                                    &
                               input_format,output_format,               &
                               output_type,                              &
@@ -73,7 +73,7 @@ SUBROUTINE any2any(infile,outfile)
             fid,ounit,              &
             nreadkey,npppkey,       &
             u_ind,v_ind,            &
-            uv_rot_cnt
+            uv_rot_cnt,nlev
 
  INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_lll(:)
  CHARACTER(LEN=35), ALLOCATABLE  :: uv_rot_ttt(:)
@@ -85,6 +85,7 @@ SUBROUTINE any2any(infile,outfile)
  REAL(KIND=jprb), ALLOCATABLE :: uout(:,:),vout(:,:), &
                          allfld(:,:,:)
 #ifdef ALADIN
+ INTEGER(KIND=jpim) :: faunit,knrec,hnrec
  REAL(KIND=jprb), ALLOCATABLE :: tmpfld(:,:,:)
 #endif
 
@@ -92,7 +93,7 @@ SUBROUTINE any2any(infile,outfile)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),ltmp_resample(:,:)
 
- TYPE (grib_api_key)  :: inkey
+ TYPE (grib_api_key)  :: inkey,climkey
  TYPE (geometry)      :: ingeo,filegeo
 
  ! Function
@@ -137,6 +138,22 @@ SUBROUTINE any2any(infile,outfile)
  END SELECT 
 
  lmakemean = lmakemean_local
+
+#ifdef ALADIN
+
+ IF ( outgeo_from_file ) THEN
+  !
+  ! Open and close the climate file to get the output geometry
+  ! and determine if extension zone exists
+  !
+  faunit = 23
+  CALL openfa(faunit,climate_file,filegeo,climkey,knrec,hnrec)
+  nlev=outgeo%nlev
+  outgeo = filegeo
+  IF ( nlev /= -1 ) outgeo%nlev = nlev
+  do_spectral = .TRUE.
+ ENDIF
+#endif
 
  ingeo   = glist(fid)%geo
  filegeo = glist(fid)%geo
@@ -758,7 +775,7 @@ SUBROUTINE any2any(infile,outfile)
     CASE('FA')
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
 
-       CALL  output_2_fa(inkey,         &
+       CALL  output_2_fa(outkey,        &
                          nreadkey,      &
                          outfile,       &
                          lbiper,        &
@@ -793,7 +810,7 @@ SUBROUTINE any2any(infile,outfile)
 
        IF (LEN(TRIM(outfile)) == 0 ) &
        outfile = TRIM(infile)//'.fa'
-       CALL  output_2_fa(inkey,         &
+       CALL  output_2_fa(outkey,        &
                          nreadkey,      &
                          outfile,       &
                          .FALSE.,       &

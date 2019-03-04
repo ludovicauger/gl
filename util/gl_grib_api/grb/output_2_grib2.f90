@@ -24,6 +24,8 @@ SUBROUTINE output_2_grib2(inkey,     &
 
  IMPLICIT NONE
 
+ REAL(KIND=jprb), PARAMETER :: gmisval = -9999._JPRB
+
  ! Input
  TYPE (grib_api_key),  INTENT(INOUT) :: inkey
  INTEGER(KIND=jpim),   INTENT(IN   ) :: nreadkey
@@ -39,8 +41,10 @@ SUBROUTINE output_2_grib2(inkey,     &
 
  INTEGER(KIND=kindofsize_t) :: byte_size
 
- CHARACTER(LEN=1), ALLOCATABLE :: message(:)
+ REAL(KIND=jprb)    :: tmp(outgeo%nlon*outgeo%nlat)
 
+ CHARACTER(LEN=1), ALLOCATABLE :: message(:)
+ CHARACTER(LEN=10) :: st
  LOGICAL :: lprint_info
  
  ! ----------------------------------------------------------------
@@ -115,6 +119,8 @@ SUBROUTINE output_2_grib2(inkey,     &
   IF ( outkey%date    /= -1  ) inkey%date      = outkey%date
   IF ( outkey%time    /= -1  ) inkey%time      = outkey%time
   IF ( outkey%endstep /= -1  ) inkey%endstep   = outkey%endstep
+  IF ( outkey%member  /= -1  ) inkey%member    = outkey%member
+  IF ( outkey%nmember /= -1  ) inkey%nmember   = outkey%nmember
   IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
   !
@@ -181,9 +187,20 @@ SUBROUTINE output_2_grib2(inkey,     &
   CALL grib_set(out_gribid,'startStep'           ,inkey%startstep)
   CALL grib_set(out_gribid,'endStep'             ,inkey%endstep  )
 
+  ! Set bitmap on/off
+  tmp(:) = allfld(:,j)
+  IF (ANY(ABS(allfld(:,j)-rmisval)<1.e-6_jprb)) THEN
+   WHERE (ABS(allfld(:,j)-rmisval)<1.e-6_jprb) & 
+   tmp(:) = gmisval
+   CALL grib_set(out_gribid,'missingValue',gmisval)
+   CALL grib_set(out_gribid,'bitmapPresent',1)
+  ELSE
+   CALL grib_set(out_gribid,'bitmapPresent',0)
+  ENDIF
+
   ! Set the precision, data and packing
   CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
-  CALL grib_set(out_gribid,'values',allfld(:,j))
+  CALL grib_set(out_gribid,'values',tmp(:))
   CALL grib_set(out_gribid,'packingType',packingtype)
 
   ! Retrieve some diagnostics for cross checking
@@ -191,7 +208,8 @@ SUBROUTINE output_2_grib2(inkey,     &
   CALL grib_get(out_gribid,'parameterCategory',pc)
   CALL grib_get(out_gribid,'parameterNumber',pn)
   CALL grib_get(out_gribid,'typeOfStatisticalProcessing',tosp,iret)
-  IF ( iret /= 0 ) tosp = -1 
+  IF ( iret /= 0 ) tosp = -1
+  CALL grib_get(out_gribid,'stepType',st)
 
   IF ( lmakemean )  THEN
       CALL calc_fld_stat(outgeo%nlon*outgeo%nlat,1, &
@@ -202,13 +220,13 @@ SUBROUTINE output_2_grib2(inkey,     &
   lprint_info = .TRUE.
   IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
   IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.
-    IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
+  IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
   IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
   IF ( lprint_info ) &
-  WRITE(6,'(3(A1,1X,A24,1X),7(A1,1X,I6,1X),5(A,1X))') &
+  WRITE(6,'(3(A1,1X,A24,1X),5(A1,1X,I6,1X),7(A,1X))') &
    '|', inkey%faname,'|',inkey%shortname,'|',inkey%levtype, &
-   '|', inkey%pid,'|',inkey%tri,'|',d,'|',pc,'|',pn,'|',tosp,'|', inkey%level, &
-   '|',inkey%unit,'|',inkey%desc,'|'
+   '|', inkey%pid,'|',d,'|',pc,'|',pn,'|',inkey%level, &
+   '|',st,'|',inkey%unit,'|',inkey%desc,'|'
 
   ! Write and release
   CALL grib_write(out_gribid,oid)

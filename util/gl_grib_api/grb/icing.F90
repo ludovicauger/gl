@@ -12,7 +12,7 @@ SUBROUTINE icing(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : glist,soft_check_key
+ USE grib_api_list,    ONLY : glist,soft_check_key,init_grib_api_key
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
@@ -41,6 +41,7 @@ SUBROUTINE icing(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! ---------------------------------------------------------------------------
  !
 
+ CALL init_grib_api_key(key)
  key%levtype = 'hybrid'
  key%tri     = 0
 
@@ -48,11 +49,11 @@ SUBROUTINE icing(gid,par_ind,nreadkey,readkey,geo,allfld)
 
     key%level = i
 
-    key%shortname = 'cwat'
+    key%shortname = 'cwat_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     lwc(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 'rain'
+    key%shortname = 'rain_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     lwc(:,:,i) = lwc(:,:,i) + allfld(:,:,key%pos)
 

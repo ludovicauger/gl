@@ -9,7 +9,7 @@ SUBROUTINE pre_pseudo_sat(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : glist,soft_check_key
+ USE grib_api_list,    ONLY : glist,soft_check_key,init_grib_api_key
 
  IMPLICIT NONE
 
@@ -42,6 +42,8 @@ SUBROUTINE pre_pseudo_sat(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! t,q,cw,ci
  !
 
+ CALL init_grib_api_key(key)
+
  key%levtype = 'hybrid'
  key%tri     = 0
 
@@ -57,11 +59,11 @@ SUBROUTINE pre_pseudo_sat(gid,par_ind,nreadkey,readkey,geo,allfld)
     CALL soft_check_key(key,readkey,nreadkey)
     q(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 'cwat'
+    key%shortname = 'cwat_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     cw(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 'ciwc'
+    key%shortname = 'ciwc_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
        ci(:,:,i) = 0._jprb
@@ -71,7 +73,7 @@ SUBROUTINE pre_pseudo_sat(gid,par_ind,nreadkey,readkey,geo,allfld)
        lci = .true.
     ENDIF
 
-    key%shortname = 'snow'
+    key%shortname = 'snow_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
        snow(:,:,i) = 0._jprb

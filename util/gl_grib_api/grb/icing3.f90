@@ -8,14 +8,14 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : soft_check_key
+ USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
  USE konstants,        ONLY : zz,pfull
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
  INTEGER(KIND=jpim), PARAMETER :: maxpar = 7
- CHARACTER(LEN=4),   PARAMETER :: pname(maxpar) =(/'t   ','q   ','ciwc','cwat','rain','snow','grpl'/)
+ CHARACTER(LEN=9),   PARAMETER :: pname(maxpar) =(/'t   ','q   ','ciwc_cond','cwat_cond','rain_cond','snow_cond','grpl_cond'/)
 
  ! Input
  INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey
@@ -34,6 +34,8 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb) :: lamdar, lamdas, lamdag
 
  LOGICAL :: lsnow
+
+ LOGICAL, SAVE :: do_calc = .TRUE.
 
  REAL(KIND=jprb), TARGET    :: &
                         cw(geo%nlon,geo%nlat,geo%nlev),     &
@@ -60,7 +62,9 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
 
  numnull = 0
 
- IF(readkey(par_ind)%shortname == 'lmxice')THEN
+ CALL init_grib_api_key(key)
+
+ IF(do_calc)THEN
 
     xccr = 8.e6_jprb
     xccs = 5.0_jprb
@@ -100,15 +104,15 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
         fpoint => t(:,:,i)
        CASE('q')
         fpoint => q(:,:,i)
-       CASE('ciwc')
+       CASE('ciwc_cond')
         fpoint => ci(:,:,i)
-       CASE('cwat')
+       CASE('cwat_cond')
         fpoint => cw(:,:,i)
-       CASE('rain')
+       CASE('rain_cond')
         fpoint => rain(:,:,i)
-       CASE('snow')
+       CASE('snow_cond')
         fpoint => snow(:,:,i)
-       CASE('grpl')
+       CASE('grpl_cond')
         fpoint => graupel(:,:,i)
        END SELECT
 
@@ -338,6 +342,8 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos /= -1 ) &
     allfld(:,:,key%pos) = top(:,:)
+
+    do_calc = .FALSE.
 
  ENDIF
 

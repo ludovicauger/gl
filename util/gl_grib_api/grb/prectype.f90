@@ -22,7 +22,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : soft_check_key
+ USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
  USE namelist_control, ONLY : rmisval
  USE konstants,        ONLY : zt
 
@@ -122,6 +122,8 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! Rescale intensities kg/m2/s --> kg/m2/h (mm/h)
  !
 
+ CALL init_grib_api_key(key)
+
  key%shortname = 't'
  key%level     = 2
  key%levtype   = 'heightAboveGround'
@@ -133,7 +135,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  key%level     = 0
  key%levtype   = 'heightAboveGround'
  key%tri       = 0  
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  insr = allfld(:,:,key%pos)
  insr = 3600._jprb*max(insr,0._jprb)
 
@@ -141,7 +143,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  key%level     = 0
  key%levtype   = 'heightAboveGround'
  key%tri       = 0  
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  inss = allfld(:,:,key%pos)
  inss = 3600._jprb*MAX(inss,0._jprb)
 
@@ -149,7 +151,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  key%level     = 0
  key%levtype   = 'heightAboveGround'
  key%tri       = 0  
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  insg = allfld(:,:,key%pos)
  insg = 3600._jprb*MAX(insg,0._jprb)
 
@@ -176,7 +178,7 @@ SUBROUTINE prectype(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! Get vertical column values (kg/m2) for graupel to be used in hail diagnostics
  !
 
- CALL get_column_integral(gid,'grpl',nreadkey,readkey,geo,allfld,vintg)
+ CALL get_column_integral(gid,'grpl_cond',nreadkey,readkey,geo,allfld,vintg)
  
  ! 
  ! Calclulate cloud base and depth of stratus in meters-

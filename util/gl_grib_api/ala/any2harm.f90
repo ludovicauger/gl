@@ -24,7 +24,8 @@ SUBROUTINE any2harm(infile,outfile)
                               max_atmkey,atmkey,mlevkey,outkey,         &
                               maxkey,                                   &
                               lswiconv,lskip_surface,ldemand_inside,    &
-                              input_source,lpert,nplev,plev,lfind_plev, &
+                              input_source,lpert,lpert_fail,            &
+                              nplev,plev,lfind_plev, &
                               bdmember,ext_bd_oro,ext_bd_oro_file
  USE grib_api, ONLY : grib_index_release, grib_close_file
 
@@ -182,7 +183,14 @@ SUBROUTINE any2harm(infile,outfile)
     CALL abort
  ENDIF
 
- IF ( lpert ) CALL prep_pert(gid,pid)
+ IF ( lpert ) THEN
+   CALL prep_pert(gid,pid)
+   ! Fail if something is wrong in the perturbations
+   IF ( .NOT. lpert ) THEN
+    IF ( lpert_fail ) CALL abort
+    WRITE(6,*)'WARNING:Perturbations switched off!'
+   ENDIF
+ ENDIF
 
  IF ( ext_bd_oro ) THEN
   ! Open file with bd orography
@@ -277,8 +285,8 @@ SUBROUTINE any2harm(infile,outfile)
   SELECT CASE(input_source)
 
    CASE('ifs','racmo')
-    CALL  intp_ecmwf_surface(         &
-       gid,nreadkey,maxkey,order_sfc, &
+    CALL  intp_ecmwf_surface(gid,oid, &
+       nreadkey,maxkey,order_sfc,     &
        npar_surf,npar_surf_clim,      &
        lwrap,lswiconv,                &
        filegeo,ingeo,intpgeo,         &

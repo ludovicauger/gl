@@ -6,7 +6,7 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : glist,soft_check_key
+ USE grib_api_list,    ONLY : glist,soft_check_key,init_grib_api_key
 
  IMPLICIT NONE
 
@@ -36,6 +36,8 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  ! ----------------------------------------------------------------------------------------------
 
+ CALL init_grib_api_key(key)
+
  ! 
  ! Get lowest model level parameters
  ! 
@@ -44,23 +46,23 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
  key%level   = geo%nlev
  key%tri     = 0
 
- key%shortname = 'cwat'
+ key%shortname = 'cwat_cond'
  CALL soft_check_key(key,readkey,nreadkey)
  cw(:,:) = allfld(:,:,key%pos)
 
- key%shortname = 'ciwc'
+ key%shortname = 'ciwc_cond'
  CALL soft_check_key(key,readkey,nreadkey)
  ci(:,:) = allfld(:,:,key%pos)
 
- key%shortname = 'rain'
+ key%shortname = 'rain_cond'
  CALL soft_check_key(key,readkey,nreadkey)
  rain(:,:) = allfld(:,:,key%pos)
 
- key%shortname = 'snow'
+ key%shortname = 'snow_cond'
  CALL soft_check_key(key,readkey,nreadkey)
  snow(:,:) = allfld(:,:,key%pos)
 
- key%shortname = 'grpl'
+ key%shortname = 'grpl_cond'
  CALL soft_check_key(key,readkey,nreadkey)
  graup(:,:) = allfld(:,:,key%pos)
 
