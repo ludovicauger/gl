@@ -204,10 +204,17 @@ SUBROUTINE set_cadre(geo,key,gid)
   ALLOCATE(zcad5(1+2*(geo%nlev+1)))
 
   IF ( geo%nlev > 0                 .AND.               &
-      (.NOT. ASSOCIATED(glist(gid)%ahalf) .OR.                &
+      (.NOT. ASSOCIATED(glist(gid)%ahalf) .OR.          &
        .NOT. ASSOCIATED(glist(gid)%ahalf))     ) THEN
-     WRITE(6,*)'Please allocate ahalf and bhalf'
-     CALL abort
+     IF ( geo%nlev == 1 ) THEN
+       ALLOCATE(glist(gid)%ahalf(1), &
+                glist(gid)%bhalf(1))
+       glist(gid)%ahalf = 0._jprd
+       glist(gid)%bhalf = 0._jprd
+     ELSE
+       WRITE(6,*)'Please allocate ahalf and bhalf'
+       CALL abort
+     ENDIF
   ENDIF
 
   !

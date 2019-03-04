@@ -17,7 +17,7 @@ CCFLAGS :=  -O0 -g $(MACHINECPP)
 FC := ifort
 MYFCFLAGS := -noauto -qopenmp -qopenmp-threadprivate=compat -O3 -align all \
      -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0 \
-     -check bounds -check uninit -check pointers -check stack -init=snan -g 
+     -check bounds -check uninit -check pointers -check stack -init=snan -g
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -25,7 +25,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -traceback -g -qopenmp
+LDFLAGS     := -O2 -traceback -g -qopenmp
 
 # AR
 AR      := ar
@@ -112,7 +112,7 @@ GRIBLIB := $(ECCODES_LIB) -Wl,-rpath=$(ECCODES)/lib
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) 
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90

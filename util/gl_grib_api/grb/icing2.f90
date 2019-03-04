@@ -8,7 +8,7 @@ SUBROUTINE icing2(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : soft_check_key
+ USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
  USE konstants,        ONLY : tzero,p => pfull,zz,pi
 
  IMPLICIT NONE
@@ -102,6 +102,8 @@ SUBROUTINE icing2(par_ind,nreadkey,readkey,geo,allfld)
             q(geo%nlon,geo%nlat,lev2:lev1) )
 
 
+ CALL init_grib_api_key(key)
+
  key%levtype = 'hybrid'
  key%tri     = 0
 
@@ -109,23 +111,23 @@ SUBROUTINE icing2(par_ind,nreadkey,readkey,geo,allfld)
 
     key%level = i
 
-    key%shortname = 'cwat'
+    key%shortname = 'cwat_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     cw(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 'ciwc'
+    key%shortname = 'ciwc_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     ci(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 'rain'
+    key%shortname = 'rain_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     rain(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 'snow'
+    key%shortname = 'snow_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     snow(:,:,i) = allfld(:,:,key%pos)
 
-    key%shortname = 'grpl'
+    key%shortname = 'grpl_cond'
     CALL soft_check_key(key,readkey,nreadkey)
     graupel(:,:,i) = allfld(:,:,key%pos)
 

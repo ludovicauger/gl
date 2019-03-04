@@ -28,6 +28,8 @@ for $conf (@ARGV) {
 
  @test =('indicatorOfParameter') ;
  # Consistency checks
+ $duplicates = 0 ;
+ %checked = () ;
  LOOP1 : for $key ( sort keys %harmonie ) {
 
    $skip = 0 ;
@@ -45,42 +47,83 @@ for $conf (@ARGV) {
    }
 
    next LOOP1 if ( $skip ) ;
-   for $key2 ( sort keys %harmonie ) {
+   LOOP2 : for $key2 ( sort keys %harmonie ) {
+     #next LOOP2 if ( exists($checked{$key}) ) ;
      unless ( $key eq $key2 ) {
+       $checked{$key} = 1 ;
+       die "Missing paramId for $key\n" unless exists($harmonie{$key}{paramId}) ;
+       die "Missing paramId for $key2\n" unless exists($harmonie{$key2}{paramId}) ;
        if ( $harmonie{$key}{paramId} eq $harmonie{$key2}{paramId} ) {
          print "Duplicated paramId for $key and $key2 $harmonie{$key}{paramId} <-> $harmonie{$key2}{paramId}\n";
+       }
+
+       if ( exists($harmonie{$key}{discipline}) and exists($harmonie{$key2}{discipline}) and 
+            exists($harmonie{$key}{parameterCategory}) and exists($harmonie{$key2}{parameterCategory}) and 
+            exists($harmonie{$key}{parameterNumber}) and exists($harmonie{$key2}{parameterNumber}) ) {
+         if ( $harmonie{$key}{discipline} eq $harmonie{$key2}{discipline} and 
+              $harmonie{$key}{parameterCategory} eq $harmonie{$key2}{parameterCategory} and 
+              $harmonie{$key}{parameterNumber} eq $harmonie{$key2}{parameterNumber} ) {
+              if ( exists($harmonie{$key}{typeOfStatisticalProcessing}) and exists($harmonie{$key2}{typeOfStatisticalProcessing}) ) {
+               if ( $harmonie{$key}{typeOfStatisticalProcessing} eq $harmonie{$key2}{typeOfStatisticalProcessing} ) {
+                print "Duplicated GRIB2 parameters for $key and $key2\n";
+                $duplicates = 1;
+               }
+              } elsif ( exists($harmonie{$key}{typeOfFirstFixedSurface}) and exists($harmonie{$key2}{typeOfFirstFixedSurface}) ) {
+               if ( $harmonie{$key}{typeOfFirstFixedSurface} eq $harmonie{$key2}{typeOfFirstFixedSurface} ) {
+                print "Duplicated GRIB2 parameters for $key and $key2\n";
+                $duplicates = 1;
+               }
+              } elsif ( not ( exists($harmonie{$key}{typeOfFirstFixedSurface}) or exists($harmonie{$key2}{typeOfFirstFixedSurface}) or 
+                        exists($harmonie{$key}{typeOfStatisticalProcessing}) or exists($harmonie{$key2}{typeOfStatisticalProcessing})) ) {
+               print "Duplicated GRIB2 parameters for $key and $key2\n";
+               print " indicatorOfParameter,paramId,discipline,parameterCategory,parameterNumber\n";
+               print "  $key: $harmonie{$key}{indicatorOfParameter},$harmonie{$key}{paramId},$harmonie{$key}{discipline},$harmonie{$key}{parameterCategory},$harmonie{$key}{parameterNumber} \n";
+               print "  $key2: $harmonie{$key2}{indicatorOfParameter},$harmonie{$key2}{paramId},$harmonie{$key2}{discipline},$harmonie{$key2}{parameterCategory},$harmonie{$key2}{parameterNumber} \n";
+               $duplicates = 1;
+              }
+ 
+         }
        }
      }
    }
 
  }
 
+ #die if ( $duplicates ) ;
+
  # Write the full stuff
  for $centre (keys %centres) { 
 
   $ECMWF_ovveride{centre} = $centres{$centre};
 
-  $pgrib1 = "grib1/localConcepts/$centre";
-  $pgrib2 = "grib2/localConcepts/$centre";
-  mkpath $pgrib1 or print "Could not create $pgrib1 \n";
-  mkpath $pgrib2 or print "Could not create $pgrib2 \n";
+  $pgrib1 = "../definitions/grib1/localConcepts/$centre";
+  $pgrib2 = "../definitions/grib2/localConcepts/$centre";
+  #mkpath $pgrib1 or print "Could not create $pgrib1 \n";
+  #mkpath $pgrib2 or print "Could not create $pgrib2 \n";
 
   # Create the specific GRIB1/GRIB2 part
   %grib1=() ;
   %grib2=() ;
   for $key ( sort keys %harmonie ) {
-   die "Could not find shortName for $key\n" unless ( exists($harmonie{$key}{shortName}) ) ;
+   #die "Could not find shortName for $key\n" unless ( exists($harmonie{$key}{shortName}) ) ;
+   die "Could not find name for $key\n" unless ( exists($harmonie{$key}{comment}) ) ;
 
    if ( exists($harmonie{$key}{indicatorOfParameter}) ) {
+    die "Could not find table2Version for $key\n" unless ( exists($harmonie{$key}{table2Version}) ) ;
     $grib1{$key} = {
      indicatorOfParameter => $harmonie{$key}{indicatorOfParameter},
-     shortName => $harmonie{$key}{shortName},
+     shortName => $key, 
      table2Version => $harmonie{$key}{table2Version},
      name => $harmonie{$key}{comment},
-     units => $harmonie{$key}{units},
      paramId => $centres{$centre}.$harmonie{$key}{paramId},
     } ;
-    @test =('level');
+    if ( exists($harmonie{$key}{unitsg1}) ) {
+     $grib1{$key}{units} = $harmonie{$key}{unitsg1} ;
+    } elsif ( exists($harmonie{$key}{units}) ) {
+     $grib1{$key}{units} = $harmonie{$key}{units} ;
+    } else { die "GRIB1 units not set for $key\n"; } 
+
+    @test =('level','indicatorOfTypeOfLevel');
     foreach $test (@test) {
      if ( exists($harmonie{$key}{$test}) ) {
       $grib1{$key}{$test} = $harmonie{$key}{$test};
@@ -89,31 +132,44 @@ for $conf (@ARGV) {
 
     $grib1_table{$harmonie{$key}{indicatorOfParameter}} = {
       table2Version => $harmonie{$key}{table2Version},
-      shortName => $harmonie{$key}{shortName},
+      shortName => $key,
       name => $harmonie{$key}{comment},
-      units => $harmonie{$key}{units},
     };
+    if ( exists($harmonie{$key}{unitsg1}) ) {
+     $grib1_table{$harmonie{$key}{indicatorOfParameter}}{units} = $harmonie{$key}{unitsg1} ;
+    } elsif ( exists($harmonie{$key}{units}) ) {
+     $grib1_table{$harmonie{$key}{indicatorOfParameter}}{units} = $harmonie{$key}{units} ;
+    } else { die "GRIB1 units not set for $key\n"; } 
    } ;
 
-   $grib2{$key} = {
-    name => $harmonie{$key}{comment},
-    paramId => $centres{$centre}.$harmonie{$key}{paramId},
-   } ;
-   @test =('units','discipline','parameterCategory','parameterNumber','shortName',
-           'typeOfLevel','level','stepType',
-           'typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
-   foreach $test (@test) {
-    if ( exists($harmonie{$key}{$test}) ) {
-      print "Add $key $test\n";
-      $grib2{$key}{$test} = $harmonie{$key}{$test};
+   if ( exists($harmonie{$key}{discipline}) ) {
+     die "Could not find name for $key\n" unless ( exists($harmonie{$key}{comment}) ) ;
+    $grib2{$key} = {
+     name => $harmonie{$key}{comment},
+     paramId => $centres{$centre}.$harmonie{$key}{paramId},
+     shortName => $key,
+    } ;
+    @test =('discipline','parameterCategory','parameterNumber','shortName',
+            'level','stepType','typeOfFirstFixedSurface','typeOfSecondFixedSurface',
+            'typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
+    foreach $test (@test) {
+     if ( exists($harmonie{$key}{$test}) ) {
+       #print "Add $key $test\n";
+       $grib2{$key}{$test} = $harmonie{$key}{$test};
+     }
     }
-   }
+    if ( exists($harmonie{$key}{unitsg2}) ) {
+      $grib2{$key}{units} = $harmonie{$key}{unitsg2};
+    } elsif ( exists($harmonie{$key}{units}) ) {
+      $grib2{$key}{units} = $harmonie{$key}{units};
+    } else { die "GRIB2 units not set for $key\n"; } 
 
+   };
   };
  
   # Write the main tables
   for $type (('name','shortName','units','paramId')) {
-    print "create:$type\n";
+    print "\nCreate:$type\n";
     &write_grib1($type) ;
     &write_grib2($type) ;
   } 
@@ -134,7 +190,7 @@ sub write_grib1() {
 
  print "FILE $file \n";
 
- open FILE, ">>$file" or die "could not open $file \n";
+ open FILE, ">$file" or die "could not open $file \n";
  print FILE "### $model tables ###\n";
 
  for $key ( sort keys %grib1 ) {
@@ -165,10 +221,16 @@ sub write_grib2() {
  $file = "$pgrib2/$target.def" ;
  print "FILE $file \n";
 
- open FILE, ">>$file" or die "could not open $file \n";
+ open FILE, ">$file" or die "could not open $file \n";
  print FILE "### $model tables ###\n";
 
- for $key ( sort keys %grib2 ) {
+ GRIB2 : for $key ( sort keys %grib2 ) {
+
+   unless ( exists($grib2{$key}{discipline}) ) {
+    print "Could not find dicipline for $key\n"  ;
+    next GRIB2 ;
+   }
+
    print FILE "#$grib2{$key}{name}\n";
    print FILE "\'$grib2{$key}{$target}\' = {\n";
    print FILE "         discipline = $grib2{$key}{discipline} ;\n";
@@ -199,17 +261,20 @@ sub write_table() {
 
  $target = shift ;
 
- $file = "grib1/2.$centres{$centre}.253.table";
+ $file = "../definitions/grib1/2.$centres{$centre}.253.table";
 
  print "FILE $file \n";
 
- open FILE, ">>$file" or die "could not open $file \n";
+ open FILE, ">$file" or die "could not open $file \n";
 
  $done_print = 0;
- for my $key ( sort { $a <=> $b } keys %grib1_table ) {
+ for my $key ( sort keys %grib1_table ) {
 
      if ( $grib1_table{$key}{table2Version} == 253 ) {
        $ucsn = uc $grib1_table{$key}{shortName} ;
+       die "Missing shortName for $key\n" unless exists($grib1_table{$key}{shortName}) ;
+       die "Missing name for $key\n" unless exists($grib1_table{$key}{name}) ;
+       die "Missing units for $key\n" unless exists($grib1_table{$key}{units}) ;
        print FILE "$key $grib1_table{$key}{shortName} $ucsn $grib1_table{$key}{name} $grib1_table{$key}{units}\n";
        $done_print = 1 ;
      };

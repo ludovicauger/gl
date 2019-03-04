@@ -327,7 +327,9 @@
       if (lonlywater) then
          do j=1,n_s
             if( tt_s(j) .gt. 100._jprb .and.                            &
-     &          td_s(j) .gt. 100._jprb ) then
+     &          tt_s(j) .lt. 373._jprb .and.                            &
+     &          td_s(j) .gt. 100._jprb .and.                            &
+     &          td_s(j) .lt. 373._jprb ) then
 
                 rh_s(j) = 100._jprb*esat_water(td_s(j))/                &
      &                              esat_water(tt_s(j))
@@ -350,7 +352,9 @@
          do j=1,n_t
             do jlev=1,nlev_t
                if( tt_t(jlev,j) .gt. 100._jprb .and.                    &
-     &             td_t(jlev,j) .gt. 100._jprb            ) then
+                   tt_t(jlev,j) .lt. 373._jprb .and.                    &
+                   td_t(jlev,j) .gt. 100._jprb .and.                    &
+     &             td_t(jlev,j) .lt. 373._jprb            ) then
                    rh_t(jlev,j) = 100._jprb*esat_water(td_t(jlev,j))/   &
      &                                      esat_water(tt_t(jlev,j))
                  if ( rh_t(jlev,j) .gt. rhlim ) then

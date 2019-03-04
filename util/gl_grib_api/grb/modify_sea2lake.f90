@@ -29,7 +29,6 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
  REAL(KIND=jprb), ALLOCATABLE :: poly(:,:)
 
  LOGICAL :: mask(geo%nlon,geo%nlat)
-! LOGICAL,external :: insidep
  TYPE(grib_api_key)  :: key
 
  CHARACTER(LEN=20),DIMENSION(2) :: lakes
@@ -43,6 +42,8 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
  mask = .FALSE.
 
  DO k=1,SIZE(lakes)
+
+   WRITE(6,'(2A)')' Read:',lakes(k)
 
    OPEN(UNIT=115,FILE=lakes(k))
    READ(115,*)n
@@ -62,12 +63,21 @@ SUBROUTINE modify_sea2lake(nreadkey,geo,readkey,allfld)
 
  ENDDO
 
- key%faname = 'SFX.FRAC_SEA'
- CALL soft_check_key_name(key,readkey,nreadkey,.TRUE.)
+
+ key%faname = 'FRAC_SEA'
+ CALL soft_check_key_name(key,readkey,nreadkey)
+ IF ( key%pos == -1 ) THEN
+   key%faname = 'SFX.'//TRIM(key%faname)
+   CALL soft_check_key_name(key,readkey,nreadkey,.TRUE.)
+ ENDIF
  psea = key%pos
 
- key%faname = 'SFX.FRAC_WATER'
- CALL soft_check_key_name(key,readkey,nreadkey,.TRUE.)
+ key%faname = 'FRAC_WATER'
+ CALL soft_check_key_name(key,readkey,nreadkey)
+ IF ( key%pos == -1 ) THEN
+   key%faname = 'SFX.'//TRIM(key%faname)
+   CALL soft_check_key_name(key,readkey,nreadkey,.TRUE.)
+ ENDIF
  plake = key%pos
 
  lake = allfld(:,:,plake)

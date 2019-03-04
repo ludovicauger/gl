@@ -24,10 +24,10 @@ gl_with_msg() {
     cat $nl | grep -v '^/' > foo
     [[ -s ${nl}_pp ]] && \
       { cat ${nl}_pp | grep -v '&' | grep -v '^/' >> foo ; }
-    if [ $OUTPUT_FORMAT == GRIB2 -a $ENSMBR == $ENSCTL ] && [[ $GTYPE =~ his|fp ]] ; then
+    if [ $OUTPUT_FORMAT == GRIB2 ] && [[ $GTYPE =~ his|fp ]] ; then
 
       #
-      # Write output in both GRIB1 and GRIB2 for the control 
+      # Write output in both GRIB1 and GRIB2
       #
 
       cat >> foo << EOF
@@ -450,10 +450,10 @@ EOF
 
 tail -n +2 namelist_makegrib${MG}_${GTYPE}_pp >> foo
 
-if [ $OUTPUT_FORMAT == GRIB2 -a $ENSMBR == $ENSCTL ] && [[ $GTYPE =~ his|fp ]] ; then
+if [ $OUTPUT_FORMAT == GRIB2 ] && [[ $GTYPE =~ his|fp ]] ; then
 
  #
- # Write output in both GRIB1 and GRIB2 for the control 
+ # Write output in both GRIB1 and GRIB2 
  #
 
 cat >> foo << EOF
@@ -518,7 +518,7 @@ set -e
 # Analysis files
 if [ $GTYPE = "ana" -a $MG -eq 0 ] ; then
   FORMAT_LIST=${OUTPUT_FORMAT:4:1}
-  if [ $OUTPUT_FORMAT == GRIB2 -a $ENSMBR == $ENSCTL ] ; then
+  if [ $OUTPUT_FORMAT == GRIB2 ] ; then
     FORMAT_LIST="2 1";
   fi
   for OF in $FORMAT_LIST ; do

@@ -1,4 +1,5 @@
-SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
+SUBROUTINE intp_ecmwf_surface(gid,oid,                     &
+                              nreadkey,maxkey,order,       &
                               npar_surf,npar_surf_clim,    &
                               lwrap,lswiconv,              &
                               filegeo,ingeo,intpgeo,       &
@@ -22,8 +23,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
                               clear_interpol,missing_data,              &
                               lon_ind,lat_ind
  USE grib_api_list,    ONLY : glist,soft_check_key,soft_check_key_name, &
-                              print_grib_api_key
- USE namelist_control, ONLY : rmisval,input_source,loldtessel,printlev
+                              print_grib_api_key,init_grib_api_key
+ USE namelist_control, ONLY : rmisval,input_source,loldtessel,printlev, &
+                              bdmember,ext_bd_oro
 
  IMPLICIT NONE
 
@@ -37,7 +39,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
 
  ! Input
 
- INTEGER(KIND=jpim),      INTENT(IN   ) :: gid,nreadkey,order,maxkey,     &
+ INTEGER(KIND=jpim),      INTENT(IN   ) :: gid,oid,nreadkey,order,maxkey,     &
                                            npar_surf,npar_surf_clim
  LOGICAL,                 INTENT(IN   ) :: lwrap,lswiconv
  TYPE(geometry) ,         INTENT(IN   ) :: filegeo,ingeo,intpgeo
@@ -47,7 +49,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,lsm_pos,lst_pos,clay_pos,st_pos,sm_pos,ice_pos
+ INTEGER(KIND=jpim) :: i,j,lsm_pos,lst_pos,clay_pos,st_pos,sm_pos,ice_pos,uid
 
  REAL(KIND=jprb), ALLOCATABLE ::        &
                        oldfld(:,:),     &
@@ -105,6 +107,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
  ! Translate lsm to logical mask
  outlsm = ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,lsm_pos) > 0.5_jprb ) 
 
+ uid = gid
  IF (lswiconv) THEN
 
    ! Read fraction of clay for SWI conversion
@@ -118,6 +121,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
    clay_pos = key%pos
 
    IF ( .NOT. loldtessel ) THEN
+
+     CALL init_grib_api_key(key)
+
      !
      ! Read the TESSEL Soil Texture Type field
      !
@@ -131,6 +137,7 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
          key%levtype    = 'surface'
          key%tri        = 1
          key%endstep    = -1
+         key%member     = bdmember
        CASE('racmo')
          key%faname     = '#'
          key%shortname  = 'unknown'
@@ -139,14 +146,19 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
          key%levtype    = 'heightAboveGround'
      END SELECT
 
-     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
      IF (key%pos == -1 ) THEN
        key%tri = ( key%tri == 0 )
-       CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+       CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
      ENDIF
-     CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
-                slt(1:filegeo%nlon,1:filegeo%nlat))
-
+     IF (key%pos == -1 .AND. ext_bd_oro ) THEN
+       uid=oid
+       CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
+       IF (key%pos == -1 ) THEN
+         key%tri = ( key%tri == 0 )
+         CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
+       ENDIF
+     ENDIF
      IF ( key%pos == -1 ) THEN
        write(6,*)'Soil Texture Type field not found: Soil Moisture conversion ', &
      &           'via Soil Wetness Index from HTESSEL cannot proceed.'
@@ -159,6 +171,9 @@ SUBROUTINE intp_ecmwf_surface(gid,nreadkey,maxkey,order,   &
       CALL abort
 
      ENDIF
+     CALL gread(uid,filegeo%nlon,filegeo%nlat,key, &
+                slt(1:filegeo%nlon,1:filegeo%nlat))
+
     
      IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,slt)
 
@@ -192,16 +207,17 @@ ENDIF
     key%levtype   = 'meanSea'
  END SELECT
 
- CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+ CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
  IF (key%pos == -1 ) THEN
    key%tri = 0
-   CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+   CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
  ENDIF
 
- CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
-            lsm(1:filegeo%nlon,1:filegeo%nlat))
  
  IF (key%pos /= -1 ) THEN
+ 
+   CALL gread(uid,filegeo%nlon,filegeo%nlat,key, &
+             lsm(1:filegeo%nlon,1:filegeo%nlat))
 
     ! We have found the field
     sst_found = .TRUE.
@@ -287,12 +303,12 @@ ENDIF
        key%levtype   = 'heightAboveGround'
     END SELECT
 
-    CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+    CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
     IF (key%pos == -1 ) THEN
       key%tri = 0
-      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
     ENDIF
-    CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
+    CALL gread(uid,filegeo%nlon,filegeo%nlat,key, &
                lsm(1:filegeo%nlon,1:filegeo%nlat))
 
    IF (key%pos == -1 ) THEN

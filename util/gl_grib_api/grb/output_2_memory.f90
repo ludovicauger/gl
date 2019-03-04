@@ -100,7 +100,7 @@ SUBROUTINE output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
  ENDIF
 
  IF ( printlev > 0 .AND. nwritet > 0 ) THEN
-  WRITE(6,*)'Store data in memory for further processing',rmisval
+  WRITE(6,*)'Store data in memory for further processing'
   DO i=j,k
    key => mem%key(i)
    IF ( lmakemean ) THEN

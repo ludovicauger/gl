@@ -2,7 +2,7 @@ SUBROUTINE prep_cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,        ONLY : jpim,jprb
  USE typez,         ONLY : geometry,grib_api_key
- USE grib_api_list, ONLY : soft_check_key
+ USE grib_api_list, ONLY : soft_check_key,init_grib_api_key
 
  IMPLICIT NONE
 
@@ -18,6 +18,8 @@ SUBROUTINE prep_cloud_base_top(par_ind,nreadkey,readkey,geo,allfld)
  TYPE(grib_api_key)  :: key
 
  ! ---------------------------------------------------------------------------
+
+ CALL init_grib_api_key(key)
 
  key%levtype = 'hybrid'
  key%tri     = 0

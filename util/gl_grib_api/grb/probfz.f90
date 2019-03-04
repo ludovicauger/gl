@@ -62,7 +62,7 @@ SUBROUTINE probfz(par_ind,nreadkey,readkey,geo,allfld)
  CALL soft_check_key(key,readkey,nreadkey)
  ts = allfld(:,:,key%pos)
 
- ihh = key%time/10000
+ ihh = key%time/100
  ihh = ihh + key%endstep
  ihh = MOD(ihh,24)
  imm = MOD(key%date/100,100)
@@ -89,7 +89,7 @@ SUBROUTINE probfz(par_ind,nreadkey,readkey,geo,allfld)
 
  ENDDO
 
- IF(readkey(par_ind)%shortname == 'ciwc')THEN
+ IF(readkey(par_ind)%shortname == 'ciwc_cond')THEN
 
     allfld(:,:,par_ind) = prob(:,:)
 

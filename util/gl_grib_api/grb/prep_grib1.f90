@@ -29,7 +29,7 @@ SUBROUTINE prep_grib1(gid,key,geo)
   key%gv = 1
 
   ! 
-  IF ( key%t2v == 0 ) key%t2v = 253
+  IF ( key%t2v <= 0 ) key%t2v = 253
 
   ! Set GRIB1 basic stuff
   CALL grib_set(gid,'editionNumber'                ,1             )

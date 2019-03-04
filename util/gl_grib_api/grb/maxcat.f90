@@ -7,7 +7,7 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE grib_api_list,    ONLY : soft_check_key
+ USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
  USE konstants,        ONLY : rair,gravit,tlapse,refpres, &
                               z => zz, p => pfull
  USE namelist_control, ONLY : rmisval
@@ -52,11 +52,15 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
             32500._jprb,31200._jprb,30000._jprb,28700._jprb,27500._jprb,26200._jprb, &
             25000._jprb,23700._jprb,22500._jprb,21200._jprb,20000._jprb,18700._jprb, &
             17500._jprb,16200._jprb,15000._jprb/
+
+ LOGICAL, SAVE :: do_calc = .TRUE.
  !
  ! ---------------------------------------------------------------------------
  !
 
- IF(readkey(par_ind)%shortname == 'cat_maxlev')THEN
+ CALL init_grib_api_key(key)
+
+ IF(do_calc)THEN
 
     levtop = 7
 
@@ -70,15 +74,15 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
        key%level = i
 
        key%shortname = 't'
-       CALL soft_check_key(key,readkey,nreadkey)
+       CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
        t(:,:,i) = allfld(:,:,key%pos)
 
        key%shortname = 'u'
-       CALL soft_check_key(key,readkey,nreadkey)
+       CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
        u(:,:,i) = allfld(:,:,key%pos)
 
        key%shortname = 'v'
-       CALL soft_check_key(key,readkey,nreadkey)
+       CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
        v(:,:,i) = allfld(:,:,key%pos)
 
     ENDDO
@@ -180,23 +184,30 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
 
     ENDDO
 
+    do_calc = .FALSE.
+
     key%levtype = 'entireAtmosphere'
     key%level   = 0
     key%tri     = 0
+
     key%shortname = 'cat_maxlev'
     CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos /= -1 ) &
     allfld(:,:,key%pos) = maxlev(:,:)
 
     key%shortname = 'cat_max'
     CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos /= -1 ) &
     allfld(:,:,key%pos) = max_cat(:,:)
 
     key%shortname = 'cat_b'
     CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos /= -1 ) &
     allfld(:,:,key%pos) = base(:,:)
 
     key%shortname = 'cat_t'
     CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos /= -1 ) &
     allfld(:,:,key%pos) = top(:,:)
 
  ENDIF

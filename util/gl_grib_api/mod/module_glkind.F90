@@ -8,7 +8,12 @@ MODULE glkind
 ! Ulf Andrae, SMHI, 2009
 !
 #ifdef ALADIN
+#ifdef GL_DEFINES_JPRD
+ USE parkind1, ONLY : jpib,jpim,jprb
+ INTEGER, PARAMETER :: jprd = SELECTED_REAL_KIND(13,300)
+#else
  USE parkind1, ONLY : jpib,jpim,jprb,jprd
+#endif
 #else
  INTEGER, PARAMETER :: jprb = SELECTED_REAL_KIND(13,300)
  INTEGER, PARAMETER :: jprd = SELECTED_REAL_KIND(13,300)
