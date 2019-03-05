@@ -28,7 +28,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
  REAL(KIND=jprb),    INTENT(OUT  ) :: fld(nlon*nlat)    ! Output field
 
  ! Local
- INTEGER(KIND=jpim) :: i,j,iret,idx,igrib,ibitmap,pid, &
+ INTEGER(KIND=jpim) :: i,j,iret,idx,igrib,ibitmap, &
                        tri,pdtn,endstep,uotr
 
  REAL(KIND=jprb)    :: tmp(nlon*nlat),gmisval

@@ -15,7 +15,9 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
  IMPLICIT NONE
 
  INTEGER(KIND=jpim), PARAMETER :: maxpar = 7
- CHARACTER(LEN=9),   PARAMETER :: pname(maxpar) =(/'t   ','q   ','ciwc_cond','cwat_cond','rain_cond','snow_cond','grpl_cond'/)
+ CHARACTER(LEN=9),   PARAMETER :: pname(maxpar) = &
+    (/'t        ','q        ','ciwc_cond','cwat_cond', &
+      'rain_cond','snow_cond','grpl_cond'/)
 
  ! Input
  INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey
