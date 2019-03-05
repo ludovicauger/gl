@@ -325,6 +325,20 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
     }
   }
  }
+ if ( $SURFACE eq 'surfex' ) {
+   @SFXLIST=split(':',&gen_list($SWRITUPTIMES));
+   @SFXSLIST=split(':',&gen_list($SFXSELTIMES));
+   my %original = ();
+   my @isect = ();
+   map { $original{$_} = 1 } @SFXSLIST;
+   @isect = grep { $original{$_} } @SFXLIST;
+
+   unless ( @SFXLIST == @isect ) {
+     $error .= "SWRITUPTIMES has to be a subset of SFXSELTIMES\n";
+     $error .= " SWRITUPTIMES=@SFXLIST\n";
+     $error .= "  SFXSELTIMES=@SFXSLIST\n";
+   }
+ }
 
 } else {
 
