@@ -49,9 +49,7 @@ if( ("$ENV{ANAATMO}" eq "none") || ("$ENV{OBSMONITOR}" eq "no") )
             complete 1
 endif
             trigger ( Prepare_cycle == complete )
-            task odb2ascii
             task plotstat
-               trigger ( odb2ascii == complete )
          endfamily # obsmonitor
 
          family Extract4ver
