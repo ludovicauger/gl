@@ -51,6 +51,7 @@ SUBROUTINE SUPHMF(YDGEOMETRY,KULOUT)
 !      Y. Seity 06-07-10: nfpsurfex in call suphmse (prepsurfex)  
 !      E . Bazile 06-09-01 : call to suphmpa if LCVPPKF for ARPEGE/ALADIN.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. Brozkova 09-2018: Modified call to SUCAPE.
 !     ------------------------------------------------------------------
 
 !*       1.    Call routines for specific physics' commons setup.
@@ -99,7 +100,7 @@ CALL SUTOPH(YDSTA,YDGEOMETRY%YRDIMV,KULOUT)
 
 CALL VAL923(LSOLV)
 
-CALL SUCAPE(KULOUT)
+CALL SUCAPE(YDVAB,YDGEOMETRY%YRDIMV,KULOUT)
 
 ! setup for AROME physics and SURFEX
 CALL SUPARAR(YDGEOMETRY,KULOUT)

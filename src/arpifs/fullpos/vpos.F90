@@ -77,6 +77,7 @@ SUBROUTINE VPOS(YDGEOMETRY,YDSURF,KST,KEND,KSTGLO,KGFL,KGMV,KGMVS,CDCONF,YDIN_GF
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      09-2018 R. Brozkova, A. Bucanek: MOCON diagnostics in offline fullpos
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -265,7 +266,8 @@ ENDIF
 
 CALL PHYMFPOS(YDGEOMETRY,YDSURF,NPROMA,NPROMDLR,KST,KEND,NFPAUXB,NFPGT1,KGFL,YDIN_GFL,YDGFL,&
  & ZOROG,ZGM,ZGEMU,ZGELAM,PGMV(1,1,YDIN_GMV%MU),PGMV(1,1,YDIN_GMV%MV),&
- & PGMV(1,1,YDIN_GMV%MT),PGMV(1,1,YDIN_GMV%MSPD),ZGRHL,PGFL,PGMVS(1,YDIN_GMV%MSP),&
+ & PGMV(1,1,YDIN_GMV%MDIV),PGMV(1,1,YDIN_GMV%MT),PGMV(1,1,YDIN_GMV%MSPD),&
+ & ZGRHL,PGFL,PGMVS(1,YDIN_GMV%MSP),&
  & SP_RR(:,:,IBL),SP_SG(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),&
  & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),ZXFU(1,MXQCLS),&
  & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),ZXFU(1,MXNUCLS),ZXFU(1,MXNVCLS),& 

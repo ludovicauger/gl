@@ -4,6 +4,7 @@ SUBROUTINE DIAGCOV(NFLEV,NSMAX,NDGL,PPDELTAX,CJBTYPE)
 !
 !           F. Bouttier ECMWF Oct 96
 !           L. Berre Meteo-France Mar 98: adaptation to ALD and add q
+!           W. Khalfaoui Dec 18: Bug fix of overwritting vor diag. from CVT, CV
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -137,7 +138,7 @@ ELSEIF (CJBTYPE=='STABAL96') THEN
     CLOSE(JPLUN)
   ENDIF
   CALL SBDIACOV(ZCOV,NFLEV,NFLEV,NSMAX,NDGL,PPDELTAX,JLOGMAX,       &
-               & INTLEV,INTL,'total vorticity','v') 
+               & INTLEV,INTL,'total vorticity','vtot') 
   CALL CHKCOV(ZCOV,NFLEV,NSMAX,'v')
 311     CONTINUE
 !

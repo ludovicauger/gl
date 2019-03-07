@@ -1,4 +1,4 @@
-SUBROUTINE SUFPEZO(YDEGEO,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDELY,PGELAM,PGELAT,PGM,PGNORX,PGNORY)
+SUBROUTINE SUFPEZO(YDGEOMETRY,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDELY,PGELAM,PGELAT,PGM,PGNORX,PGNORY)
 
 !**** *SUFPEZO*  - Setup of variables related to postprocessing on EZONE ;
 !                  * coordinates
@@ -60,25 +60,27 @@ SUBROUTINE SUFPEZO(YDEGEO,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDEL
 !                              and renamed namelists and functions
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      R. El Khatib 11-Dec-2018 : fix virtual location of E-zone if spline method used for biperiodicization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCST   , ONLY : RPI      ,RA
-USE YEMGEO   , ONLY : TEGEO
+USE YOMCST   , ONLY : RPI
 USE YOMFPC   , ONLY : NFPBOYD
 USE YOMFPG   , ONLY : LFPEZO
 USE YOMFPEZO , ONLY : NSTREFP  ,RCO_EZO
+USE MPL_MODULE, ONLY: MPL_BROADCAST
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TEGEO),        INTENT(IN)    :: YDEGEO
+TYPE(GEOMETRY),     INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM), INTENT(IN)    :: KLUX
 INTEGER(KIND=JPIM), INTENT(IN)    :: KGUX
 INTEGER(KIND=JPIM), INTENT(IN)    :: KLON
@@ -98,13 +100,17 @@ REAL(KIND=JPRB),    INTENT(INOUT) :: PGNORY(:)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IGP,IND, ISTART, JLAT, JLON
+INTEGER(KIND=JPIM) :: ITO(1), ISHIFT
 
+REAL(KIND=JPRB), ALLOCATABLE :: ZGELAMG(:,:), ZGELATG(:,:)
+REAL(KIND=JPRB), POINTER :: ZPTRGELAM(:,:,:), ZPTRGELAT(:,:,:)
 REAL(KIND=JPRB) :: ZLONE, ZLATE, Z180SPI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "fpbipere.h"
+#include "egath_grid.h"
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
@@ -115,7 +121,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',0,ZHOOK_HANDLE)
 
+ASSOCIATE(YDEGEO=>YDGEOMETRY%YREGEO,YDGEM=>YDGEOMETRY%YRGEM, YDDIM=>YDGEOMETRY%YRDIM)
 ASSOCIATE( &
+ & NGPTOT=>YDGEM%NGPTOT, NGPTOTG=>YDGEM%NGPTOTG, &
+ & NDLON=>YDDIM%NDLON, NDGUXG=>YDDIM%NDGUXG, NDLUXG=>YDDIM%NDLUXG, NRESOL=>YDDIM%NRESOL, &
  & ELON1=>YDEGEO%ELON1, ELON2=>YDEGEO%ELON2, ELAT1=>YDEGEO%ELAT1, &
  & ELAT2=>YDEGEO%ELAT2, EDELX=>YDEGEO%EDELX, EDELY=>YDEGEO%EDELY, &
  & ELONC=>YDEGEO%ELONC, ELATC=>YDEGEO%ELATC )
@@ -157,21 +166,55 @@ IF (IGP /= SIZE(PGELAM,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAM)
 IF (IGP /= SIZE(PGELAT,1)) CALL ABOR1('SUFPEZO : INTERNAL ERROR IGP/SIZE(PGELAT)')
 
 IF (NFPBOYD == 0) THEN
-! Fill the extension zone with appropriate values
-! if the "Boyd window" is empty (<= ifp == nfprgpg)
-! Set the coordinates to be as far as possible from the target C+I domain
+  ! Fill the extension zone with appropriate geographical values (spline method)
+  ! Set the coordinates of E-zone points at the same location but
+  ! as far as possible from the target C+I domain. Shift this location toward the inside by 1 row
+  ! for numerical security.
   Z180SPI = 180.0_JPRB/RPI
   IF (LELAM) THEN
+    ALLOCATE(ZGELAMG(NGPTOTG,1))
+    ALLOCATE(ZGELATG(NGPTOTG,1))
+    ITO(1)=1
+    ZPTRGELAM(1:NGPTOT,1:1,1:1)=>YDGEOMETRY%YRGSGEOM_NB%GELAM(1:NGPTOT)
+    ZPTRGELAT(1:NGPTOT,1:1,1:1)=>YDGEOMETRY%YRGSGEOM_NB%GELAT(1:NGPTOT)
+    CALL EGATH_GRID(PGPG=ZGELAMG,KRESOL=NRESOL,KFGATHG=1,KTO=ITO,PGP=ZPTRGELAM)
+    CALL EGATH_GRID(PGPG=ZGELATG,KRESOL=NRESOL,KFGATHG=1,KTO=ITO,PGP=ZPTRGELAT)
+    ! RCO_EZO should not be helpful anymore. For security however, it is re-used if negative.
+    ! Then its absolute value is the number of rows the E-zone is shifted toward the center
+    ! of the input domain (this is exactly what I wanted to do !!!). REK
+    IF (RCO_EZO < 0._JPRB) THEN
+      ISHIFT=MAX(1,MIN(MIN(-NINT(RCO_EZO),NDLUXG/2),NDGUXG/2))
+    ELSE
+      ISHIFT=1
+    ENDIF
+    IF (ISHIFT > 1) THEN
+      WRITE(NULOUT,'(''VIRTUAL LOCATION OF E-ZONE WILL BE SHIFTED BY '',I5,'' ROWS '')') ISHIFT
+    ENDIF
     IF (PLATC > ELATC) THEN
-      ZLATE=ELAT1+RCO_EZO*EDELY/RA
+      IF (PLONC > ELONC) THEN
+        ! South-West :
+        ZLATE=ZGELATG(1+ISHIFT,1)
+        ZLONE=ZGELAMG(1+ISHIFT,1)
+      ELSE
+        ! South-East :
+        ZLATE=ZGELATG(NDLON+NDLUXG-ISHIFT,1)
+        ZLONE=ZGELAMG(NDLON+NDLUXG-ISHIFT,1)
+      ENDIF
     ELSE
-      ZLATE=ELAT2-RCO_EZO*EDELY/RA
+      IF (PLONC > ELONC) THEN
+        ! North-West :
+        ZLATE=ZGELATG(NDLON*(NDGUXG-1-ISHIFT)+1+ISHIFT,1)
+        ZLONE=ZGELAMG(NDLON*(NDGUXG-1-ISHIFT)+1+ISHIFT,1)
+      ELSE
+        ! North-East :
+        ZLATE=ZGELATG(NDLON*(NDGUXG-1-ISHIFT)+NDLUXG-ISHIFT,1)
+        ZLONE=ZGELAMG(NDLON*(NDGUXG-1-ISHIFT)+NDLUXG-ISHIFT,1)
+      ENDIF
     ENDIF
-    IF (PLONC > ELONC) THEN
-      ZLONE=ELON1+RCO_EZO*EDELX/RA
-    ELSE
-      ZLONE=ELON2-RCO_EZO*EDELX/RA
-    ENDIF
+    DEALLOCATE(ZGELAMG)
+    DEALLOCATE(ZGELATG)
+    CALL MPL_BROADCAST(ZLONE,KTAG=1,KROOT=1,CDSTRING='SUFPEZO:')
+    CALL MPL_BROADCAST(ZLATE,KTAG=1,KROOT=1,CDSTRING='SUFPEZO:')
   ELSE
     ZLONE=MOD(PLONC+RPI,2._JPRB*RPI)
     ZLATE=-PLATC
@@ -192,6 +235,7 @@ IF (NFPBOYD == 0) THEN
 ENDIF
 
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',1,ZHOOK_HANDLE)
 
