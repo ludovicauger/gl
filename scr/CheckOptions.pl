@@ -322,22 +322,8 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
      if ( not $found ) {
        $error .= " FCINT=$fac not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
      }
-    }
+  } 
   }
- }
- if ( $SURFACE eq 'surfex' ) {
-   @SFXLIST=split(':',&gen_list($SWRITUPTIMES));
-   @SFXSLIST=split(':',&gen_list($SFXSELTIMES));
-   my %original = ();
-   my @isect = ();
-   map { $original{$_} = 1 } @SFXSLIST;
-   @isect = grep { $original{$_} } @SFXLIST;
-
-   unless ( @SFXLIST == @isect ) {
-     $error .= "SWRITUPTIMES has to be a subset of SFXSELTIMES\n";
-     $error .= " SWRITUPTIMES=@SFXLIST\n";
-     $error .= "  SFXSELTIMES=@SFXSLIST\n";
-   }
  }
 
 } else {
@@ -349,6 +335,24 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
  }
 
 }# End check SIMULATION_TYPE
+
+
+if ( $SURFACE eq 'surfex' && $SURFEX_LSELECT eq "yes" ) {
+
+   @SFXLIST=split(':',&gen_list($SWRITUPTIMES));
+   @SFXSLIST=split(':',&gen_list($SFXSELTIMES));
+   my %original = ();
+   my @isect = ();
+   map { $original{$_} = 1 } @SFXSLIST;
+   @isect = grep { $original{$_} } @SFXLIST;
+  
+   unless ( @SFXLIST == @isect ) {
+     $error .= "SWRITUPTIMES has to be a subset of SFXSELTIMES\n";
+     $error .= " SWRITUPTIMES=@SFXLIST\n";
+     $error .= "  SFXSELTIMES=@SFXSLIST\n";
+   }
+
+}
 
 if ( $TFLAG eq 'min' ) {
   

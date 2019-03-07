@@ -58,12 +58,11 @@ SUBROUTINE prep_pert(gid,pid)
  ! Define the fields to be read and perturbed
  !
 
- readkey(1:2)%shortname = (/'z   ','lnsp'/)
- readkey(1:2)%level     = 1
- readkey(1:2)%levtype   = 'hybrid'
+ CALL init_grib_api_key(maxkey,readkey)
 
- npar = 4
- mlevkey(1:npar)%shortname = (/'u','v','t','q'/)
+ readkey(1)%shortname = 'z'
+ readkey(1)%level     = 1
+ readkey(1)%levtype   = 'hybrid'
 
  ! 
  ! Get the orography from the input file
@@ -86,7 +85,16 @@ SUBROUTINE prep_pert(gid,pid)
  ! Loop over the two input files
  !
 
+ npar = 4
+ mlevkey(1:npar)%shortname = (/'u','v','t','q'/)
+
  FILE_LOOP : DO i=1,2
+
+   CALL init_grib_api_key(maxkey,readkey)
+
+   readkey(1:2)%shortname = (/'z   ','lnsp'/)
+   readkey(1:2)%level     = 1
+   readkey(1:2)%levtype   = 'hybrid'
  
    fname = 'filex'
    WRITE(fname(5:5),'(I1.1)')i
