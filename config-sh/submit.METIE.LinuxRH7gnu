@@ -102,7 +102,7 @@ sub get_job
    $job_list{'Forecast'}{'ZMPPEXEC'}  = 'export MPPEXEC="mpirun -np '.$nproc_fc.'"',
    $job_list{'Forecast'}{'ZNPROC_IO'} = 'export NPROC_IO='.$nproc_io;
 
-   $job_list{'Listen'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
+   $job_list{'Listen2file'}{'ZNPROC_IO'}   = 'export NPROC_IO='.$nproc_io;
 
    return &return_job($job) or return "# This is a background job";
 };
