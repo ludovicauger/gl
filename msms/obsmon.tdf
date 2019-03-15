@@ -113,7 +113,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                    task obsmon_stat_scatt
                      edit ARGS ECMA scatt
       endif
-      if (( $ENV{LIMB_OBS} == 1 ) and ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ))
+      if (( $ENV{GPSRO_OBS} == 1 ) and ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ))
                    task obsmon_stat_limb
                      edit ARGS ECMA limb
       endif
@@ -165,7 +165,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                    task obsmon_stat_scatt
                      edit ARGS CCMA scatt
       endif
-      if (( $ENV{LIMB_OBS} == 1 ) and ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ))
+      if (( $ENV{GPSRO_OBS} == 1 ) and ( &Env('ANAATMO','@EEE@') =~ /[34]DVAR/ ))
                    task obsmon_stat_limb
                      edit ARGS CCMA limb
       endif

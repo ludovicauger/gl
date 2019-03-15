@@ -181,7 +181,7 @@ if [ "$obtypes" == "" ]; then
     [ "$IASI_OBS"     -eq 1 ] && obtypes="$obtypes iasi"
     [ "$PAOB_OBS"     -eq 1 ] && obtypes="$obtypes paob"
     [ "$SCATT_OBS"    -eq 1 ] && obtypes="$obtypes scatt"
-    [ "$LIMB_OBS"     -eq 1 ] && obtypes="$obtypes limb"
+    [ "$GPSRO_OBS"     -eq 1 ] && obtypes="$obtypes limb"
     [ "$RADAR_OBS"    -eq 1 ] && obtypes="$obtypes radar"
   fi
 fi

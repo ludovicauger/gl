@@ -170,7 +170,7 @@ lamflag_namelist () {
     LSCATT=T
  fi
  
- if [ "$LIMB_OBS" -eq 1 ] ; then
+ if [ "$GPSRO_OBS" -eq 1 ] ; then
     LSLIMB=T
  fi
 
@@ -771,10 +771,14 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR || $ANAATMO =
         fi
       elif [ "$base" = gpsro  ] ; then
         # GPS-RO
-        if [ "$LIMB_OBS" -eq 1 ]; then
+        if [ "$GPSRO_OBS" -eq 1 ]; then
           echo "gpsro    gpsro    BUFR     gpsro    ">>batormap
-          ln -sf "$WRK"/splitObs/gpsro ./BUFR.gpsro
           ln -sf "${HM_LIB}"/nam/param_bator.cfg.gpsro param.cfg
+          if [ "$GPSRO_SOURCE" = mars ] ; then
+            ln -sf "$WRK"/splitObs/gpsro ./BUFR.gpsro
+          else
+            ln -sf $OBDIR/gpsro$DTG ./BUFR.gpsro
+          fi
         fi
       elif [ "$base" = amsua ] ; then
         # AMSU-A

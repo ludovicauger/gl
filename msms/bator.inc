@@ -50,7 +50,7 @@
                    task Bator_radar
                       edit ARGS 1 1 VAR radarv
                    endif
-                   if (( $ENV{LIMB_OBS} == 1))
+                   if (( $ENV{GPSRO_OBS} == 1))
                    task Bator_gpsro
                       edit ARGS 1 1 VAR gpsro
                    endif

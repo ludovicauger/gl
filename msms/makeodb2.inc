@@ -22,7 +22,7 @@
                    task makeodb2_scatt
                      edit ARGS $ENV{ANAATMO} ECMA scatt
         endif
-        if (( $ENV{LIMB_OBS} == 1 ))
+        if (( $ENV{GPSRO_OBS} == 1 ))
                    task makeodb2_limb
                      edit ARGS $ENV{ANAATMO} ECMA limb
         endif

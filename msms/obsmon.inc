@@ -42,7 +42,7 @@
                    task obsmon_stat_scatt
                      edit ARGS scatt
         endif
-        if (( $ENV{LIMB_OBS} == 1 ))
+        if (( $ENV{GPSRO_OBS} == 1 ))
                    task obsmon_stat_limb
                      edit ARGS limb
         endif

@@ -529,8 +529,9 @@ export HIRS_SOURCE=mars        # mars:MARS | else: file in $OBDIR
 
 export PAOB_OBS=0              # PAOB not defined everywhere
 
-export LIMB_OBS=0              # LIMB observations, GPS Radio Occultations
-[[  $LIMB_OBS -eq 1  ]] && types_BASE="$types_BASE gpsro"
+export GPSRO_SOURCE=0          # GPS-RO
+export GPSRO_OBS=0             # LIMB observations - GPS Radio Occultations
+[[  $GPSRO_OBS -eq 1  ]] && types_BASE="$types_BASE gpsro"
 
 export RADAR_OBS=0             # Radar 
 [[  $RADAR_OBS -eq 1  ]] && types_BASE="$types_BASE radarv"
