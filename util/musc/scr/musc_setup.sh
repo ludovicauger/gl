@@ -143,8 +143,8 @@ echo ${MUSCTEST} > config-sh/hm_tst
  
 echo
 echo " ... copying MUSC scripts to ${MUSCHOME}"
-cp ${HREF}/util/musc/scr/compile_musc.sh .
-cp ${HREF}/util/musc/scr/run_musc.sh .
+cp ${HREF}/util/musc/scr/musc_compile.sh .
+cp ${HREF}/util/musc/scr/musc_run.sh .
 
 if [ -d ${HREF}/util/musc/test/${MUSCTEST}/src/ ]; then
   echo
@@ -155,8 +155,8 @@ fi
 
 echo
 echo " ... MUSC setup complete."
-echo " ... Execute ./compile_musc.sh [ -n <nproc> ] to compile MUSC software"
-echo " ... Execute ./run_musc.sh to run a MUSC experiment"
+echo " ... Execute ./musc_compile.sh [ -n <nproc> ] to compile MUSC software"
+echo " ... Execute ./musc_run.sh to run a MUSC experiment"
 echo
 
 exit 0
