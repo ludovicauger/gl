@@ -1616,18 +1616,33 @@ SUBROUTINE Mwri(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
       kw0     = 0
 
-      DO jc=0, nint(values(j*kel+tconfig%iindice(031001))) - 1
-        Tb = values(j*kel+tconfig%iindice(012063)+(jc*tconfig%ioffset(1)))
-        IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),struct(num_sat)%t_select)) THEN
-          IF (Tb > 50. .AND. Tb < 350.) THEN
-            kw0                = kw0 + 1
-            zwagon((kw0+kw),1) = Varno%rawbt
-            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
-            zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
-            zwagon((kw0+kw),5) = 32783
+      if (tconfig%iindice(031001) == -1) then              !! nouveaux mwhsx (13/03/2019)
+        DO jc=0, tconfig%icheck(1) - 1
+          Tb = values(j*kel+tconfig%iindice(012063)+(jc*tconfig%ioffset(1)))
+          IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),struct(num_sat)%t_select)) THEN
+            IF (Tb > 50. .AND. Tb < 350.) THEN
+              kw0                = kw0 + 1
+              zwagon((kw0+kw),1) = Varno%rawbt
+              zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
+              zwagon((kw0+kw),4) = Tb ! temperatures de brillance
+              zwagon((kw0+kw),5) = 32783
+            ENDIF
           ENDIF
-        ENDIF
-      ENDDO
+        ENDDO
+      else
+        DO jc=0, values(j*kel+tconfig%iindice(031001)) - 1
+          Tb = values(j*kel+tconfig%iindice(012063)+(jc*tconfig%ioffset(1)))
+          IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),struct(num_sat)%t_select)) THEN
+            IF (Tb > 50. .AND. Tb < 350.) THEN
+              kw0                = kw0 + 1
+              zwagon((kw0+kw),1) = Varno%rawbt
+              zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
+              zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
+              zwagon((kw0+kw),5) = 32783
+            ENDIF
+          ENDIF
+        ENDDO
+      endif
 
 ! --- il faut au moins un niveau correct pour valider l'observation
       IF (kw0 == 0) THEN
