@@ -16,10 +16,10 @@ ${bold}NAME${normal}
         ${PROGNAME} - Convert MUSC input data (ascii2fa, fa2ascii, extr3d)
 
 ${bold}USAGE${normal}
-        ${PROGNAME} -d <data-dir> -c <conv-type> -e <musc-NAME-id> [ -l <lat,lon> ] [ -e <time_hour> ]
+        ${PROGNAME} -d <data-dir> -c <conv-type> -n <musc-name-id> [ -l <lat,lon> ] [ -t <time_hour> ]
 
 ${bold}DESCRIPTION${normal}
-        Script for generating input for MUSC. It is assumed that this script is run in the same directory as the input files. This script uses gl_grib_api to convert the data.
+        Script for generating input for MUSC. For now, this script must be executed from the experiment directory. This script uses gl_grib_api to convert the data.
 
 ${bold}OPTIONS${normal}
         -d ${unline}musc-data-dir${normal}
@@ -30,7 +30,7 @@ ${bold}OPTIONS${normal}
             fa2ascii = convert 1D MUSC FA input to ascii files to allow for editing (MUSC atm, sfx, pgd files needed as input)
             ascii2fa = convert edited or unedited ascii files back to FA format
 
-        -e ${unline}musc-NAME-id${normal}
+        -n ${unline}musc-name-id${normal}
            The MUSC experiment id string, NAME. If you start with MUSC files it must be the letters between "_ and ." in the file name - MUSCIN_NAME.atm. If you start with 3D files, chose as you wish!
         
         -l "${unline}lat,lon${normal}"
@@ -45,13 +45,17 @@ USAGE
 }
 
 #DEBUG set -x
-set -x
 DATADIR=DUMMY
 CONV=DUMMY
 NAME=DUMMY
 LTLN=DUMMY
 TTTT=DUMMY
 USAGE=0
+
+if [ "${#}" -lt 2 ]; then
+  usage
+  exit 1
+fi
 
 
 while getopts d:c:n:l:t:h option
@@ -108,6 +112,12 @@ fi
 # Point to where your input files are 
 # An atmopsheric, surface and PDG file are required
 # Also give the names of the output and namelist files
+if [ "${DATADIR}" == "DUMMY" ]; then
+  echo "Please specify ${unline}data-dir${normal} using the -c option"
+  echo "Exiting ..."
+  exit 1
+fi
+
 if [  ! -d ${DATADIR} ]; then
   echo "${DATADIR} does not exist."
   echo "Please specify valid ${unline}data-dir${normal} using the -d option"
@@ -157,7 +167,7 @@ else
 fi
 
 if [ "${NAME}" == "DUMMY" ]; then
-  echo "Please specify valid ${unline}musc-NAME-id${normal} using the -e option"
+  echo "Please specify valid ${unline}musc-name-id${normal} using the -n option"
   echo "Exiting ..."
   exit 1
 fi
@@ -166,7 +176,10 @@ GL_EXE=${MUSCWORK}/lib/bin/gl_grib_api
 
 if [ $CONV == "extr3d" ]; then
   echo
-  echo " ... Extract MUSC input file at ${ALAT}, ${ALON}"
+  echo " ... Extract MUSC input file at ${ALAT}, ${ALON} from"
+  echo "     ${DATADIR}/ICMSHHARM+${LL}"
+  echo "     ${DATADIR}/ICMSHHARM+${LL}.sfx"
+  echo "     ${DATADIR}/Const.Clim.sfx"
   echo
 
   haratm=${DATADIR}/ICMSHHARM+${LL}
@@ -353,26 +366,23 @@ EOF
   rm -f *.des  gl-*log
 
   # 3D HARMONIE ATMOSPHERIC (ICM*) TO MUSC atm
-  ${GL_EXE} -l -n ./naminterp_atm ${haratm} -o ${muscatm} > gl_${CONV}_atm.log 2>&1 || exit
-  
+  ${GL_EXE} -l -n ./naminterp_atm ${haratm} -o ${muscatm} > ${CONV}_atm.log 2>&1 || exit
   # Generate MUSC SURFACE INPUT from 3D HARMONIE SFX (ICM*sfx)
-  ${GL_EXE} -l -n ./naminterp_sfx ${harsfx} -o ${muscsfx} > gl_${CONV}_sfx.log 2>&1 || exit
-  
+  ${GL_EXE} -l -n ./naminterp_sfx ${harsfx} -o ${muscsfx} > ${CONV}_sfx.log 2>&1 || exit
   # Generate MUSC PGD from 3D HARMONIE PGD (Const.Clim.sfx)
-  ${GL_EXE} -l -n ./naminterp_sfx ${harpgd} -o ${muscpgd} > gl_${CONV}_pgd.log 2>&1 || exit
+  ${GL_EXE} -l -n ./naminterp_sfx ${harpgd} -o ${muscpgd} > ${CONV}_pgd.log 2>&1 || exit
 
   rm -f fort.10 *.des
 
   echo ================================================================================
   echo
-  echo The following files for your MUSC experiment have been successfully created: 
-  echo
-  echo "ATMOSPHERE:  " ${muscatm}
-  echo "SURFACE:     " ${muscsfx}
-  echo "PHYSIOGRAPHY:" ${muscpgd}
+  echo  ... The following MUSC FA files have been created: 
+  echo "    ATMOSPHERE:   ${muscatm}"
+  echo "    SURFACE:      ${muscsfx}"
+  echo "    PHYSIOGRAPHY: ${muscpgd}"
   echo 
-  echo Execute the following if you wish to use them:
-  echo "$> cp ${muscatm} ${muscsfx} ${muscpgd} ${DATADIR}/"
+  echo  ... Execute the following if you wish to use them:
+  echo "    $> cp ${muscatm} ${muscsfx} ${muscpgd} ${DATADIR}/"
   echo ================================================================================
   
 
@@ -407,18 +417,17 @@ elif [ $CONV == "fa2ascii" ] ; then
 /
 EOF
 
-  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_atm_in_fa} -o ${musc_atm_out_ascii} -igd 2>&1 > gl_${CONV}_atm.log || exit
-  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_sfx_in_fa} -o ${musc_sfx_out_ascii} -igd 2>&1 > gl_${CONV}_sfx.log || exit
+  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_atm_in_fa} -o ${musc_atm_out_ascii} -igd 2>&1 > ${CONV}_atm.log || exit
+  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_sfx_in_fa} -o ${musc_sfx_out_ascii} -igd 2>&1 > ${CONV}_sfx.log || exit
 
   echo ================================================================================
   echo
-  echo The following ascii files for your MUSC experiment have been successfully created: 
-  echo
-  echo "ATMOSPHERE:  " ${musc_atm_out_ascii}
-  echo "SURFACE:     " ${musc_sfx_out_ascii}
+  echo " ... The following MUSC ASCII files have been created:"
+  echo "     ATMOSPHERE:  ${musc_atm_out_ascii}"
+  echo "     SURFACE:     ${musc_sfx_out_ascii}"
   echo 
-  echo Execute the following if you wish to use them:
-  echo "$> cp ${musc_atm_out_ascii} ${musc_sfx_out_ascii} ${DATADIR}/"
+  echo " ... Execute the following if you wish to use them:"
+  echo "     $> cp ${musc_atm_out_ascii} ${musc_sfx_out_ascii} ${DATADIR}/"
   echo ================================================================================
 
 
@@ -432,18 +441,18 @@ elif [ $CONV = "ascii2fa" ] ; then
   musc_atm_out_fa=MUSCIN_${NAME}_atm.fa
   musc_sfx_in_ascii=${DATADIR}/MUSCIN_${NAME}_sfx.ascii
   musc_sfx_out_fa=MUSCIN_${NAME}_sfx.fa
-  musc_pgd_in_ascii=${DATADIR}/MUSCIN_${NAME}_pgd.ascii
-  musc_pgd_out_fa=${DATADIR}/MUSCIN_${NAME}_pgd.fa
+#  musc_pgd_in_ascii=${DATADIR}/MUSCIN_${NAME}_pgd.ascii
+#  musc_pgd_out_fa=${DATADIR}/MUSCIN_${NAME}_pgd.fa
 
   # Test whether required input files exist before starting 
   test -e $musc_atm_in_ascii || { echo Missing input MUSC atmospheric FA file $musc_atm_in_ascii ; exit ; }
   test -e $musc_sfx_in_ascii || { echo Missing input MUSC surface FA file $musc_sfx_in_ascii ; exit ; }
-  test -e $musc_pgd_in_ascii || { echo Missing input MUSC surface FA file $musc_pgd_in_ascii ; exit ; }
+#  test -e $musc_pgd_in_ascii || { echo Missing input MUSC surface FA file $musc_pgd_in_ascii ; exit ; }
 
   # Remove old output files if they exist
   test -e  ${musc_atm_out_fa} && rm -f ${musc_atm_out_fa}
   test -e  ${musc_sfx_out_fa} && rm -f ${musc_sfx_out_fa}
-  test -e  ${musc_pgd_out_fa} && rm -f ${musc_pgd_out_fa}
+#  test -e  ${musc_pgd_out_fa} && rm -f ${musc_pgd_out_fa}
 
   rm -f gl*ascii*log
 
@@ -456,18 +465,19 @@ elif [ $CONV = "ascii2fa" ] ; then
 /
 EOF
 
-  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_atm_in_ascii} -o ${musc_atm_out_fa} -igd 2>&1 > gl-${CONV}-atm.log || exit
-  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_sfx_in_ascii} -o ${musc_sfx_out_fa} -igd 2>&1 > gl-${CONV}-sfx.log || exit
-  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_pgd_in_ascii} -o ${musc_pgd_out_fa} -igd 2>&1 > gl-${CONV}-pgd.log || exit
+  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_atm_in_ascii} -o ${musc_atm_out_fa} -igd 2>&1 > ${CONV}-atm.log || exit
+  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_sfx_in_ascii} -o ${musc_sfx_out_fa} -igd 2>&1 > ${CONV}-sfx.log || exit
+#  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_pgd_in_ascii} -o ${musc_pgd_out_fa} -igd 2>&1 > ${CONV}-pgd.log || exit
 
   echo ================================================================================
   echo
-  echo The following FA files for your MUSC experiment have been successfully created: 
-  echo
-  echo "ATMOSPHERE:  " ${musc_atm_out_fa}
-  echo "SURFACE:     " ${musc_sfx_out_fa}
-  echo "PHYSIOG:     " ${musc_pgd_out_fa}
+  echo " ... The following MUSC FA files have been created:" 
+  echo "     ATMOSPHERE:   ${musc_atm_out_fa}"
+  echo "     SURFACE:      ${musc_sfx_out_fa}"
+#  echo "     PHYSIOGRAPHY: ${musc_pgd_out_fa}"
   echo 
+  echo " ... Execute the following if you wish to use them:"
+  echo "     $> cp ${musc_atm_out_fa} ${musc_sfx_out_fa} ${DATADIR}/"
   echo ================================================================================
 
 fi
