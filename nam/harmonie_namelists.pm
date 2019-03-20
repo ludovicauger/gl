@@ -1707,7 +1707,7 @@ sub Env_or {
 },
  NAMCOK=>{
 'RCH2SY' => '2.5,',
-'RCT2SY' => '3.9,',
+'RCT2SY' => '10.,',
 'RCSNSY' => '20.,',
 },
  NAMCT0=>{

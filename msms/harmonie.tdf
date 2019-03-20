@@ -679,10 +679,13 @@ endif # Must be revised for LETKF!!
                            ../../../MakeCycleInput/Hour:HH == ../../Hour:HH and \
                            ../../../MakeCycleInput/Hour/Cycle/Boundaries == complete )))))
     endif
+           if ( &Env('DFI','@EEE@') ne 'none' ) 
             task Dfi
-               complete [ &Env('DFI','@EEE@') eq 'none' ]
+           endif
             task Forecast
+              if ( &Env('DFI','@EEE@') ne 'none' ) 
                trigger ( Dfi == complete )
+              endif
                meter $ENV{METER_UNIT} -1 $ENV{LLMAX} $ENV{LLMAX}
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp

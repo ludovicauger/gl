@@ -215,6 +215,10 @@ NAM_IO_OFFLINE=>{
  NAM_PREP_SEAFLUX=>{
    LSEA_SBL     => '.FALSE.,',
  },
+ NAM_SURF_CSTS=>{
+  XZ0SN        => '0.003',
+  XZ0HSN        => '0.0003',
+ },
 );
 
 ###########################################################
@@ -290,6 +294,10 @@ NAM_IO_OFFLINE=>{
   LCANOPY_DRAG => '.TRUE.,',
   XCDRAG       => '0.01,',
   LPERTSURF    => 'LPERTSURF,',
+ },
+ NAM_SURF_CSTS=>{
+  XZ0SN         => '0.003',
+  XZ0HSN        => '0.0003',
  },
  NAM_WRITE_SURF_ATM=>{
    LSPLIT_PATCH=>'.FALSE.',
