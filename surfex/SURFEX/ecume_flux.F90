@@ -3,7 +3,6 @@
                             PZREF,PUREF,PPS,PICHCE,OPRECIP,OPWEBB,OPWG,&
                             PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE, &
                             PRI,PRESA,PRAIN,PZ0HSEA,OPERTFLUX,PPERTFLUX)  
-USE YDBG
 !###############################################################################
 !!
 !!****  *ECUME_FLUX*
