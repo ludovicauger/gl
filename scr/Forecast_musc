@@ -71,28 +71,25 @@ sed -e "s/BDINT/$LBDINT/" \
 Cat_logs fort.4
 ln -sf $WRK/MUSC.atm.ascii.fa   ICMSHMUSCINIT
 
-if [ $SURFACE = "surfex" ] ; then
+#
+# Setup SURFEX namelist and input file if applicable
+#
 
- #
- # Setup SURFEX namelist and input file if applicable
- #
-
- # Copy namelist
- NAMELIST=$WRK/$WDIR/namelist_forecast_sfx
- Get_namelist sfx_forecast $NAMELIST
+# Copy namelist
+NAMELIST=$WRK/$WDIR/namelist_forecast_sfx
+Get_namelist sfx_forecast $NAMELIST
 
 # Hard code LPERSURF to be .FALSE.
-  lpertsurf=.FALSE.
-  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
-      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-  "$NAMELIST" > EXSEG1.nam
+lpertsurf=.FALSE.
+sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+    "$NAMELIST" > EXSEG1.nam
 
- Cat_logs EXSEG1.nam
- ln -sf $WRK/MUSC.sfx.ascii.fa            ICMSHMUSCINIT.sfx
- ln -sf $WRK/MUSC_Const.Clim.sfx.ascii.fa Const.Clim.sfx
- ln -sf $CLIMDIR/*.bin . || exit 1
+Cat_logs EXSEG1.nam
+ln -sf $WRK/MUSC.sfx.ascii.fa            ICMSHMUSCINIT.sfx
+ln -sf $WRK/MUSC_Const.Clim.sfx.ascii.fa Const.Clim.sfx
+ln -sf $CLIMDIR/*.bin . || exit 1
 
-fi
 
 $MPPEXEC $BINDIR/$MODEL || exit
 

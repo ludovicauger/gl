@@ -17,7 +17,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 if [[ ! -s $CLIMDIR/ext/geometry.fa ]] ; then
 
 # Extended domain. Dummy boundary.
-if [ $SURFACE = "surfex" -a -s $BDCLIM/ext/m$MM ] ; then
+if [ -s $BDCLIM/ext/m$MM ] ; then
   $BINDIR/domain_prop_grib_api $BDCLIM/ext/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
 else
   $BINDIR/domain_prop_grib_api $CLIMDIR/ext/m$MM -f -MAX_EXT > $WRK/foo$$ || exit

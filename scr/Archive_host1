@@ -49,12 +49,10 @@ if [ $THIS_ARCH == "main" ] ; then
      Access_lpfs -to $F $EARK/$F
    fi
 
-   if [ $SURFACE == "surfex" ] ; then
-     F=ICMSHANAL+0000.sfx
-     Access_lpfs -to $F $EARK/$F
-     F=ICMSHANAL+0000.sfx_perturbed
-     [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
-   fi
+   F=ICMSHANAL+0000.sfx
+   Access_lpfs -to $F $EARK/$F
+   F=ICMSHANAL+0000.sfx_perturbed
+   [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
   else
    for F in SURFXINI.fa SURFXINI.fa_perturbed ; do
      [[ -s $F ]] && Access_lpfs -to $F $EARK/$F

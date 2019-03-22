@@ -69,7 +69,6 @@ if ( ( $dtg eq $dtgbeg and
      (&Env('ANAATMO',$ensmbr) eq '3DVAR' or
       &Env('ANAATMO',$ensmbr) eq '4DVAR' or
       &Env('ANAATMO',$ensmbr) eq 'LETKF' or
-      &Env('ANASURF',$ensmbr) eq 'CANARI' or
       &Env('ANASURF',$ensmbr) eq 'CANARI_OI_MAIN' or
       &Env('ANASURF',$ensmbr) eq 'CANARI_EKF_SURFEX 'or 
       &Env('ANASURF',$ensmbr) eq 'OI' or

@@ -61,7 +61,6 @@ if [ $NAMELIST == ALL ] ; then
 
  # Set some default values
  DYNAMICS=${DYNAMICS-nh}                       # h|nh
- SURFACE=${SURFACE-surfex}                     # surfex|old_surface
  PHYSICS=${PHYSICS-arome}                      # arome|alaro|aladin
  CISBA=${CISBA-3-L}                            # 2-L|3-L
  MASS_FLUX_SCHEME=${MASS_FLUX_SCHEME-edmfm}    # edmfm|edkf
@@ -103,11 +102,6 @@ PP_DYNAMICS=""
 if [ $DYNAMICS == nh ] ; then
  E927_DYNAMICS=e927_nh
  PP_DYNAMICS=pp_nh
-fi
-
-PP_SURFACE=""
-if [ $SURFACE == surfex ] ; then
- PP_SURFACE=pp_surfex
 fi
 
 # Misc
@@ -192,7 +186,7 @@ for NAMELIST in $NAMELISTS ; do
  case $NAMELIST in
 
  forecast|dfi|traj4d|femars)
-    NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS ${PHYSICS_OPTIONS} ${DYNAMICS}_${PHYSICS} $SURFACE $EXTRA_FORECAST_OPTIONS args"
+    NAMELIST_CONFIG="$DEFAULT dynamics $DYNAMICS ${PHYSICS_OPTIONS} ${DYNAMICS}_${PHYSICS} surfex $EXTRA_FORECAST_OPTIONS args"
     if [ $POSTP == "inline" ]; then
       if [ $NAMELIST == "forecast" ] ; then
         NAMELIST_CONFIG="$NAMELIST_CONFIG -r NAMFPC -r NAMSATS args"
@@ -214,7 +208,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  pp)
-    NAMELIST_CONFIG="$DEFAULT fullpos pp_default $PP_DYNAMICS $PP_SURFACE pp_$PHYSICS -r NAMFPC"
+    NAMELIST_CONFIG="$DEFAULT fullpos pp_default $PP_DYNAMICS pp_surfex pp_$PHYSICS -r NAMFPC"
     ;;
 
  oulan)
@@ -238,14 +232,14 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
  minim4d)
-    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_minimization ${SURFACE} ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM minim4d args"
+    NAMELIST_CONFIG="$DEFAULT minimization dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_minimization surfex ${EXTRA_FORECAST_OPTIONS} $VARBC_NAM minim4d args"
     ;;
 
  screen4d)
     if [ $ANAATMO == "LETKF" ]; then
-      NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening letkf_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+      NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening letkf_screening surfex ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
     else
-      NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening ${SURFACE} ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
+      NAMELIST_CONFIG="$DEFAULT screening dynamics ${DYNAMICS} ${PHYSICS_OPTIONS} ${PHYSICS}_screening surfex ${EXTRA_FORECAST_OPTIONS} screen4d $VARBC_NAM args"
     fi
     ;;
 

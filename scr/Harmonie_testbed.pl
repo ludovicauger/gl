@@ -494,32 +494,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'ALARO_MF_60'}{'config'}  = 'ALARO' ;
  $test_defs{'ALARO_MF_60'}{'VLEV'}    = 'MF_60' ;
 
- $test_defs{'ALARO_OLD'}{'config'}  = 'ALARO' ;
- $test_defs{'ALARO_OLD'}{'SURFACE'} = 'old_surface';
- $test_defs{'ALARO_OLD'}{'ANASURF'} = 'CANARI';
-
- $test_defs{'ALARO_3DVAR_OLD'}{'config'}  = 'ALARO_3DVAR' ;
- $test_defs{'ALARO_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
- $test_defs{'ALARO_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
-
- $test_defs{'ALARO1_3DVAR_OLD'}{'config'}  = 'ALARO_3DVAR' ;
- $test_defs{'ALARO1_3DVAR_OLD'}{'SURFACE'} = 'old_surface';
- $test_defs{'ALARO1_3DVAR_OLD'}{'ANASURF'} = 'CANARI';
- $test_defs{'ALARO1_3DVAR_OLD'}{'ALARO_VERSION'} = '1';
-
- $test_defs{'ALARO_OLD_MUSC'}{'config'}     = 'ALARO_3DVAR' ;
- $test_defs{'ALARO_OLD_MUSC'}{'SURFACE'}    = 'old_surface';
- $test_defs{'ALARO_OLD_MUSC'}{'ANAATMO'}    = 'none' ;
- $test_defs{'ALARO_OLD_MUSC'}{'ANASURF'}    = 'none' ;
- $test_defs{'ALARO_OLD_MUSC'}{'PLAYFILE'}   = 'musc' ;
- $test_defs{'ALARO_OLD_MUSC'}{'HOST_MODEL'} = 'ala' ;
- $test_defs{'ALARO_OLD_MUSC'}{'HOST_SURFEX'}= 'yes' ;
- $test_defs{'ALARO_OLD_MUSC'}{'DOMAIN'}     = 'MUSC' ;
- $test_defs{'ALARO_OLD_MUSC'}{'BDSTRATEGY'} = 'available' ;
- $test_defs{'ALARO_OLD_MUSC'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_ALARO_3DVAR_OLD/@YYYY@/@MM@/@DD@/@HH@/';
- $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     = $host_defs{$host}{'CLIMDIR'} ;
- $test_defs{'ALARO_OLD_MUSC'}{'BDCLIM'}     =~ s/\$DOMAIN/$NESTED_1WAY/;
-
  # ALARO_EKF
  $test_defs{'ALARO_EKF'}{'config'}        = 'ALARO' ;
  $test_defs{'ALARO_EKF'}{'ANAATMO'}       = 'blending' ;
@@ -527,7 +501,6 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
 
  $test_defs{'ALARO_NH_1D'}{'config'}               = 'ALARO' ;
  $test_defs{'ALARO_NH_1D'}{'DYNAMICS'}             = 'nh' ;
- $test_defs{'ALARO_NH_1D'}{'SURFACE'}              = 'surfex';
  $test_defs{'ALARO_NH_1D'}{'DECOMPOSITON'}         = '1D';
 
  $test_defs{'ALARO_NH_2D'}{'config'}               = 'ALARO' ;

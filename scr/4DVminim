@@ -167,13 +167,10 @@ if [ "$USE_MSG" = yes ] ; then
   fi
 fi
 
-if [ "$SURFACE" == surfex ] ; then
-
-  # Surfex output format
-  LFMWRIT=.FALSE.
-  LFMREAD=.FALSE.
-  LFAPGD=.TRUE.
-fi
+# Surfex output format
+LFMWRIT=.FALSE.
+LFMREAD=.FALSE.
+LFAPGD=.TRUE.
 
 LBGPERT=.FALSE.
 LPERTRELAX=.FALSE.
@@ -306,24 +303,21 @@ done
 #
 
 LPERTSURF=.FALSE.
-if [ "$SURFACE" = surfex ] ; then
   
-  # Copy namelist
-  NAMELIST=$WRK/$WDIR/EXSEG1.nam
-  Get_namelist sfx_forecast $NAMELIST
+# Copy namelist
+NAMELIST=$WRK/$WDIR/EXSEG1.nam
+Get_namelist sfx_forecast $NAMELIST
 
-  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
-       -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
-  $NAMELIST > EXSEG1.nam || \
+sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
+    $NAMELIST > EXSEG1.nam || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
-  # Copy the surfex file
-  ln -sf ${CLIMDIR}_2x/Const.Clim.sfx  Const.Clim.sfx
-  ln -sf $WRK/ELSCF${CNMEXP}_${res}x+${LLL}.sfx ICMSHMINIINIT.sfx
+# Copy the surfex file
+ln -sf ${CLIMDIR}_2x/Const.Clim.sfx  Const.Clim.sfx
+ln -sf $WRK/ELSCF${CNMEXP}_${res}x+${LLL}.sfx ICMSHMINIINIT.sfx
 
-  ln -sf $CLIMDIR/*.bin .
-
-fi
+ln -sf $CLIMDIR/*.bin .
 
 if [ $loop -gt 1 ]; then
   CLUPTRA=$(( $loop - 2 ))

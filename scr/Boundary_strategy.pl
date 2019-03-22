@@ -190,11 +190,9 @@ if ( $ENV{EXT_ACCESS} ) {
 
 # Create a list of expected boundaries
 
-if ( $ENV{'SURFACE'} eq "surfex" ) {
-  $write_surf_ini = 1 ;
-}else{
-  $write_surf_ini = 0 ;
-}
+# Surfex
+$write_surf_ini = 1 ;
+
 $first_dtg = 0;
 if ( ( $strategy eq 'enda' )
      && $dtg >= 2010010100 ) { 

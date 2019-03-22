@@ -113,7 +113,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
                edit ENSMBR @EEE@
                family PGD
-                  complete [ &Env('SURFACE','@EEE@') ne 'surfex' ]
                   task Prepare_pgd
                endfamily # PGD
                task ExtractBDclim

@@ -85,7 +85,6 @@ DYNAMICS="nh"                           # Hydrostatic or non-hydrostatic dynamic
 VERT_DISC=vfd                           # Discretization in the vertical (vfd,vfe)
                                         # Note that vfe does not yet work in non-hydrostatic mode
 PHYSICS="arome"                         # Main model physics flag (arome|alaro)
-SURFACE="surfex"                        # Surface flag (old_surface|surfex)
 DFI="none"                              # Digital filter initialization (idfi|fdfi|none)
                                         # idfi : Incremental dfi
                                         # fdfi : Full dfi
@@ -111,8 +110,7 @@ NPATCH=2                                # Number of patches over land in SURFEX 
 LISBA_CANOPY=".FALSE."                  # Activates surface boundary multi layer scheme over land in SURFEX (must be .FALSE. for NPATCH>1)
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
-ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI|CANARI_OI_MAIN|OI|CANARI_EKF_SURFEX|EKF|fgcopy|none)
-                                        # CANARI            : Old style CANARI
+ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI_OI_MAIN|OI|CANARI_EKF_SURFEX|EKF|fgcopy|none)
                                         # CANARI_OI_MAIN    : CANARI + SURFEX OI
                                         # CANARI_EKF_SURFEX : CANARI + SURFEX EKF ( experimental )
                                         # OI                : TITAN + gridPP + SODA
@@ -437,7 +435,7 @@ export BDFILE NCNAMES
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
 export OBDIR OBSMONITOR OBSMON_SYNC
-export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
+export DYNAMICS PHYSICS DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
 export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
 export INT_BDFILE INT_SINI_FILE
 export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION ECOCLIMAP_PARAM_VERSION

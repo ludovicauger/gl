@@ -186,9 +186,7 @@ $BINDIR/gl_grib_api -l -n naminterp_atm INFILE -o $MUSCATM || exit
 MUSCLIST="$MUSCATM"
 
 
-# Generate the SURFEX initial file if applicable
-
-if [ $SURFACE == "surfex" ] ; then
+# Generate the SURFEX initial file
 
 cat > naminterp_sfx <<EOF
 &NAMINTERP
@@ -218,8 +216,6 @@ EOF
   $BINDIR/gl_grib_api -l -n naminterp_sfx ./Const.Clim.sfx -o $MUSCPGD || exit
 
  MUSCLIST="$MUSCLIST $MUSCSFX $MUSCPGD"
-
-fi
 
 #
 # Generate MUSC_FA -> MUSC ASCII -> MUSC_FA to make sure this functionality always works

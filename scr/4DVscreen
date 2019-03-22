@@ -158,13 +158,10 @@ if [ "$USE_MSG" = yes ] ; then
   fi
 fi
 
-if [ "$SURFACE" == surfex ] ; then
-
-  # Surfex output format
-  LFMWRIT=.FALSE.
-  LFMREAD=.FALSE.
-  LFAPGD=.TRUE.
-fi
+# Surfex output format
+LFMWRIT=.FALSE.
+LFMREAD=.FALSE.
+LFAPGD=.TRUE.
 
 NRAZTSLIST="0"
 WRITELIST="0"
@@ -233,37 +230,34 @@ sed \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
 #
-# Setup SURFEX files if applicable
+# Setup SURFEX files
 #
-if [ "$SURFACE" = surfex ] ; then
 
-  NSTEP_DUMP_STATES="-1"
+NSTEP_DUMP_STATES="-1"
 
-  lpertsurf=.FALSE.
-  if [ "$PERTSURF" = 'model' ]; then
-     [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
-  fi
+lpertsurf=.FALSE.
+if [ "$PERTSURF" = 'model' ]; then
+   [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
+fi
 
-  # Copy namelist
-  NAMELIST=$WRK/$WDIR/EXSEG1.nam
-  Get_namelist sfx_forecast $NAMELIST
+# Copy namelist
+NAMELIST=$WRK/$WDIR/EXSEG1.nam
+Get_namelist sfx_forecast $NAMELIST
 
-  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
-      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
-      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-  $NAMELIST > EXSEG1.nam.tmp || \
+sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+    -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+    $NAMELIST > EXSEG1.nam.tmp || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
-  mv EXSEG1.nam.tmp $NAMELIST
+mv EXSEG1.nam.tmp $NAMELIST
 
 
-  # Copy the surfex file
-  ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
-  ln -sf $WRK/fc_start_sfx       ICMSHSCREINIT.sfx
+# Copy the surfex file
+ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+ln -sf $WRK/fc_start_sfx       ICMSHSCREINIT.sfx
 
-  ln -sf $CLIMDIR/*.bin .
-
-fi
+ln -sf $CLIMDIR/*.bin .
 
 # Get first guess and lateral boundaries
 

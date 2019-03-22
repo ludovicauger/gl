@@ -287,7 +287,7 @@ $job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=05:00:00';
 $job_list{'Bator'}{'NODES'} = $submit_type.' -l select=6:ncpus='.$ncpus.':mpiprocs=1,place=scatter:excl';
 $job_list{'Bator'}{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 1"';
 
-# CANARI
+# Canari
 $job_list{'Canari'}{'WALLTIME'} = $submit_type.' -l walltime=00:20:00';
 $job_list{'Canari'}{'NODES'}    = $submit_type.' -l select='.$cannodes.':ncpus='.$cantasks.':mpiprocs='.$cantasks.',place=scatter:excl';
 $job_list{'Canari'}{'ZNPROC'}   = 'export NPROC='.$cannproc;

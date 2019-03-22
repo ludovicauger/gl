@@ -265,8 +265,6 @@ EOF
    ln -sf $FG $WRK/fc_start
 
    # Check the SURFEX FGS
-   if [ $SURFACE = "surfex" ] ; then
-
       if [ $ANAATMO = 4DVAR ] || [ $ANAATMO = LETKF -a $LETKF_3DSCREEN = "no" ]; then
         LL=$(( FCINT - 1 ))
         Find_FG $FGDTG $LL "sfx"
@@ -331,7 +329,7 @@ EOF
       elif [ $is_coldstart != "yes" ] ; then
 
          # Search in ECFS
-	 Find_FG $FGDTG $FCINT "sfx" $HM_EXP
+         Find_FG $FGDTG $FCINT "sfx" $HM_EXP
          if [ $? -eq 1 ]; then
 	     FGS=$found_FG
          elif [ $ENSMBR -ge 0 -a "$ENSMBR" != "$ENSCTL" ]; then
@@ -363,7 +361,7 @@ EOF
    
          FGS=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
          ln -sf $FGS $WRK/first_guess_sfx
-	 Update_is_coldstart $is_coldstart
+         Update_is_coldstart $is_coldstart
 
       fi
 
@@ -373,8 +371,6 @@ EOF
       # If we run 4DVAR and CANARI_* no assimilation during the first cycle 
       ln -sf $FGS $WRK/very_first_guess_sfx
       ln -sf $FGS $WRK/fc_start_sfx
-
-   fi
 
 else
 
@@ -436,8 +432,6 @@ else
    echo "Use $FG as forecast start file"
    ln -sf $FG $WRK/fc_start
 
-   if [ $SURFACE = "surfex" ] ; then
-
       FGS=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
       if [ "$FIRST_FGS" != none -a $DTG -eq $DTGBEG ] ; then
@@ -475,8 +469,6 @@ else
         echo "Use $FGS as SURFEX forecast start file"
         ln -sf $FGS $WRK/fc_start_sfx
       fi
-
-   fi
 
 fi
 

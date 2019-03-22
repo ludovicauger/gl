@@ -6,7 +6,7 @@ config=$HM_LIB/scr/include.ass
 workdir="-w $WRK/obsmon"
 
 bases=""
-[ "$ANASURF" == "CANARI" -o "$ANASURF" == "CANARI_EKF_SURFEX" -o "$ANASURF" == "CANARI_OI_MAIN" ] && bases="ecma_sfc $bases"
+[ "$ANASURF" == "CANARI_EKF_SURFEX" -o "$ANASURF" == "CANARI_OI_MAIN" ] && bases="ecma_sfc $bases"
 [ "$ANAATMO" != "none" -a "$ANAATMO" != "blending" ] && bases="ecma ccma $bases"
 
 export PATH=$HM_LIB/util/obsmon/scr/:$PATH

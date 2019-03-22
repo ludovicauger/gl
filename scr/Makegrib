@@ -64,7 +64,8 @@ EOF
 /
 EOF
       mv foo $nl
-    fi
+    fi # if [ $OUTPUT_FORMAT == GRIB2 ] && [[ $GTYPE =~ his|fp ]]
+
     cat $nl
     echo "$MPPGL $BINARY -p $fa -s -n $nl"
     $MPPGL $BINARY -p $fa -s -n $nl || return 1
@@ -531,11 +532,9 @@ if [ $GTYPE = "ana" -a $MG -eq 0 ] ; then
           echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
           echo "Surface assimilation failed, no grib file!" >>  $HM_DATA/severe_warnings.txt
         else
-	  gl_with_msg $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
-          if [ "$ANASURF" != "CANARI" ]; then
-           if [ $OF -eq 1 ] ; then
-            gl_with_msg $ARCHIVE/PREP.fa $ARCHIVE/sa${DTG}+${FG}grib_sfx namelist_makegrib${MG}_sfx_ana || exit
-           fi
+	      gl_with_msg $ARCHIVE/ICMSHANAL+0000 $ARCHIVE/sa${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
+          if [ $OF -eq 1 ] ; then
+           gl_with_msg $ARCHIVE/PREP.fa $ARCHIVE/sa${DTG}+${FG}grib_sfx namelist_makegrib${MG}_sfx_ana || exit
           fi
         fi
       fi

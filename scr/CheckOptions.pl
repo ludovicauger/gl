@@ -22,7 +22,7 @@ for my $var ( sort keys %domain_props ) {
 foreach $var ( qw/ HM_LIB 
                    SIMULATION_TYPE
                    DOMAIN ARCHIVE_ROOT
-                   PHYSICS DYNAMICS SURFACE DFI
+                   PHYSICS DYNAMICS DFI
                    ANAATMO ANASURF
                    FCINT BDINT
                    HOST_MODEL HOST_SURFEX
@@ -114,20 +114,15 @@ $ENV{FCINT} = $FCINT;
 %trgt_model = (
 
     'arome'  => {
-       'surfex'       => 'yes',
        'nh'           => 'yes',
     },
 
     'aladin'  => {
-       'surfex'       => 'yes',
-       'old_surface'  => 'yes',
        'nh'           => 'yes',
        'h'            => 'yes',
     },
 
     'alaro'  => {
-       'surfex'       => 'yes',
-       'old_surface'  => 'yes',
        'nh'           => 'yes',
        'h'            => 'yes',
     },
@@ -169,9 +164,6 @@ unless ( exists( ${trgt_model}{$PHYSICS}{$DYNAMICS}) ) {
 # Check SURFACE
 #
 
-unless ( exists( ${trgt_model}{$PHYSICS}{$SURFACE}) ) {
-  $error .= " Cannot handle dynamics option SURFACE=$SURFACE for PHYSICS=$PHYSICS \n";
-} ;
 
 # Some host models are not defined with SURFEX
 if ( $HOST_SURFEX eq "yes"  && ( $HOST_MODEL eq "ifs"  ||  $HOST_MODEL eq "hir" )) {
@@ -254,14 +246,6 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
 
  if ( $ANASURF =~ /CANARI/ ) {
 
-   if ( ( $ANASURF eq 'CANARI_OI_MAIN' || $ANASURF eq 'CANARI_EKF_SURFEX' ) && $SURFACE eq 'old_surface' ) {
-      $error .= " ANASURF=CANARI_OI_MAIN has do be run together with SURFACE=surfex \n";
-   } ;
-
-   if ( $ANASURF eq 'CANARI' && $SURFACE eq 'surfex' ) {
-      $error .= " ANASURF=CANARI has do be run together with SURFACE=old_surface \n";
-   } ;
-
    if  ( $FCINT < $BDINT && $FCINT < $bdcycle ) {
       $error .= " FCINT=$FCINT < BDINT=$BDINT and BDCYCLE=$bdcycle . Assimilation cycle cannot be shorter than available boundary data frequency \n"; 
    }
@@ -275,7 +259,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
   $error .= " Sorry CANARI does not work yet for an analysis having forecast length equal zero :-( \n";
  }
 
- if ( $ANASURF eq 'OI' || $SURFACE eq 'EKF' ) {
+ if ( $ANASURF eq 'OI' || $ANASURF eq 'EKF' ) {
     if ( $CONVERTFA ne 'yes' && $ARCHIVE_FORMAT ne 'GRIB1' ){  
       $error .= " ANASURF=OI or ANASURF=EKF need GRIB1 in the output\n";
     };
@@ -313,16 +297,14 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
     $error .= " FCINT=$fac not found in HWRITUPTIMES, first guess will be missing at $dtgcont !\n";
   }
   # Check SWRITUPTIMES if necessary
-  if ( $SURFACE eq 'surfex' ) {
-    my $found = 0;
-    if ( $SURFEX_LSELECT eq "no" ) {
-     for my $ll ( split(':',&gen_list($SWRITUPTIMES)) ) {
-       if ( $ll == $fac ) { $found = 1; last; }
-     }
-     if ( not $found ) {
-       $error .= " FCINT=$fac not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
-     }
-  } 
+  my $found = 0;
+  if ( $SURFEX_LSELECT eq "no" ) {
+   for my $ll ( split(':',&gen_list($SWRITUPTIMES)) ) {
+     if ( $ll == $fac ) { $found = 1; last; }
+   }
+   if ( not $found ) {
+     $error .= " FCINT=$fac not found in SWRITUPTIMES, surfex first guess will be missing at $dtgcont !\n";
+   }
   }
  }
 
@@ -337,7 +319,7 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
 }# End check SIMULATION_TYPE
 
 
-if ( $SURFACE eq 'surfex' && $SURFEX_LSELECT eq "yes" ) {
+if ( $SURFEX_LSELECT eq "yes" ) {
 
    @SFXLIST=split(':',&gen_list($SWRITUPTIMES));
    @SFXSLIST=split(':',&gen_list($SFXSELTIMES));

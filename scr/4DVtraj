@@ -191,16 +191,12 @@ if [ "$USE_MSG" = yes ] ; then
   fi
 fi
 
-N1SFXHIS=0
-if [ "$SURFACE" == surfex ] ; then
+N1SFXHIS=1
 
-  N1SFXHIS=1
- 
-  # Surfex output format
-  LFMWRIT=.TRUE.
-  LFMREAD=.FALSE.
-  LFAPGD=.TRUE.
-fi
+# Surfex output format
+LFMWRIT=.TRUE.
+LFMREAD=.FALSE.
+LFAPGD=.TRUE.
 
 if [ "$FORCE1" = yes ] || [ $loop = 2 -a "$FORCE2" = yes ]; then
   LFORCENL=.TRUE.
@@ -262,46 +258,43 @@ sed \
 #
 # Setup SURFEX files if applicable
 #
-if [ "$SURFACE" == surfex ] ; then
+SFXFLIST=$( perl -S Output_freq.pl SFXFLIST )
+NSTEP_DUMP_STATES="-1"
+if [ $SURFEX_LSELECT = "yes" ] ; then
+  # Dump at for the first guess
+  NSTEP_DUMP_STATES=""
+  for F in $SFXFLIST ; do
+   if [ $TFLAG == "min" ] ; then
+    NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
+   else
+    NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
+   fi
+  done
+  NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
+fi
+LPERTSURF=.FALSE.
+if [ "$PERTSURF" = 'model' ]; then
+   [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && LPERTSURF=.TRUE.
+fi
 
-  SFXFLIST=$( perl -S Output_freq.pl SFXFLIST )
-  NSTEP_DUMP_STATES="-1"
-  if [ $SURFEX_LSELECT = "yes" ] ; then
-    # Dump at for the first guess
-    NSTEP_DUMP_STATES=""
-    for F in $SFXFLIST ; do
-     if [ $TFLAG == "min" ] ; then
-      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
-     else
-      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
-     fi
-    done
-    NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
-  fi
-  LPERTSURF=.FALSE.
-  if [ "$PERTSURF" = 'model' ]; then
-      [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && LPERTSURF=.TRUE.
-  fi
+# Copy namelist
+NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
+Get_namelist sfx_forecast $NAMELIST
 
-  # Copy namelist
-  NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
-  Get_namelist sfx_forecast $NAMELIST
-
-  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
-      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
-      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
-  $NAMELIST > EXSEG1.nam || \
+sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=$NSTEP_DUMP_STATES/" \
+    -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$LPERTSURF/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$LPERTSURF/" \
+    $NAMELIST > EXSEG1.nam || \
     { echo "Sorry, no namelist!" ; exit 1 ; }
 
-  # Copy the surfex file
-  ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
-  ln -sf $WRK/fc_start_sfx ICMSHTRAJINIT.sfx
-  ls -l ICMSHTRAJINIT.sfx 
-  ls -l $WRK/fc_start_sfx
+# Copy the surfex file
+ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+ln -sf $WRK/fc_start_sfx ICMSHTRAJINIT.sfx
+ls -l ICMSHTRAJINIT.sfx 
+ls -l $WRK/fc_start_sfx
 
-  ln -sf $CLIMDIR/*.bin .
+ln -sf $CLIMDIR/*.bin .
 
-fi
 
 # Link RRTM files
 ln -sf "$HM_LIB"/const/rrtm_const/* .

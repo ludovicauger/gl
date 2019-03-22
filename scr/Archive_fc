@@ -22,17 +22,14 @@ if [ $SIMULATION_TYPE == "climate" ] ; then
    ln -sf $ARCHIVE/ICMSH${CNMEXP}+$FFFF $ARCHIVE/next_first_guess
 fi
 
-if [ $SURFACE = "surfex" ] ; then
-  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
-  for MLL in $SFXLIST; do
-    FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-  done
+SFXLIST=$( perl -S Output_freq.pl SFXLIST )
+for MLL in $SFXLIST; do
+  FFFF=`perl -e "printf('%4.4i', '$MLL')"`
+done
 
-  if [ $SIMULATION_TYPE == "climate" ] ; then
-     # Create pointers for the next climate cycle 
-     ln -sf $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx $ARCHIVE/next_first_guess_sfx
-  fi
-
+if [ $SIMULATION_TYPE == "climate" ] ; then
+  # Create pointers for the next climate cycle 
+  ln -sf $ARCHIVE/ICMSH${CNMEXP}+$FFFF.sfx $ARCHIVE/next_first_guess_sfx
 fi
 
 trap 0

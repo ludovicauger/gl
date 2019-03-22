@@ -122,7 +122,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
                edit ENSMBR @EEE@
                family PGD
-                  complete [ &Env('SURFACE','@EEE@') ne 'surfex' ]
                   task Prepare_pgd
     ifeq($ENV{ANAATMO},4DVAR)
                   task Prepare_pgd_Lowres
@@ -222,12 +221,10 @@ else
     endloop
                endfamily # LBCn
 endif
-    if( &Env('SURFACE','@EEE@') eq 'surfex' )
       if( $ENV{HOST_MODEL} eq 'aro' )
                task Addsurf
                  trigger ( LBC0/ExtractBD == complete )
       endif
-    endif
     if( '@EEE@' ne '-1' )
             endfamily # Mbr@EEE@
     endif
@@ -400,10 +397,8 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
       endif
     endif
             endfamily
-    if( &Env('SURFACE','@EEE@') eq 'surfex' )
             task Prep_ini_surfex
 	       trigger ( FirstGuess == complete )
-    endif
     if ( ( &Env('PERTSURF','@EEE@')  eq 'ECMA' or &Env('PERTATMO','@EEE@') eq 'ECMAOFF' ) and ( &Env('ANAATMO','@EEE@') =~ /VAR/ or &Env('ANASURF','@EEE@') !~ /\b(none|fgcopy)\b/ ) )
            if( '@EEE@' ne &Env('ENSCTL','@EEE@') )
             task Pertobs_ecma
@@ -416,7 +411,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
             trigger ( StartData == complete )
             # This Addsurf should use surfex values instead of climate values!!!!
             task Addsurf
-               complete [ ( $ENV{SURFACE} ne "surfex" and &Env('ANAATMO','@EEE@') ne 'blending' and &Env('ANAATMO','@EEE@') ne '4DVAR' ) or ( &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ and &Env('ANAATMO','@EEE@') eq 'none' ) ]
+               complete [ &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ and &Env('ANAATMO','@EEE@') eq 'none' ]
             family AnSFC
                complete [ ( &Env('ANASURF_MODE','@EEE@') eq 'after' and $ENV{HYBRID} eq 'no' ) or ( $ENV{HYBRID} eq 'yes' and &Env('ENSCTL','@EEE@') ne '@EEE@' ) or &Env('ANASURF','@EEE@') eq 'none' or  &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ ]
              if ( &Env('ANASURF','@EEE@') ne 'OI' and &Env('ANASURF','@EEE@') ne 'EKF' )

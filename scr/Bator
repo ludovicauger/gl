@@ -182,7 +182,7 @@ lamflag_namelist () {
 if [ "$1" = VAR ]; then
  LVAR=T
  REDZONE_BATOR=$REDZONE
-elif [ "$1" = CANARI -o "$1" = CANARI_OI_MAIN -o "$1" = CANARI_EKF_SURFEX ]; then
+elif [ "$1" = CANARI_OI_MAIN -o "$1" = CANARI_EKF_SURFEX ]; then
  LVAR=F
  REDZONE_BATOR=0.
 else

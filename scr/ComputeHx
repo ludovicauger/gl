@@ -162,21 +162,18 @@ if [ "$USE_MSG" = yes ] ; then
   fi
 fi
 
-N1SFXHIS=0
-if [ "$SURFACE" == surfex ] ; then
-  N1SFXHIS=1
+N1SFXHIS=1
  
- # Surfex output format
-  if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
-    LFMWRIT=.TRUE.
-    LFMREAD=.TRUE.
-    LFAPGD=.FALSE.
-  else
-    # Note that we read and write an LFI file
-    LFMWRIT=.TRUE.
-    LFMREAD=.FALSE.
-    LFAPGD=.TRUE.
-  fi
+# Surfex output format
+if [ "$SURFEX_OUTPUT_FORMAT" == lfi ] ; then
+  LFMWRIT=.TRUE.
+  LFMREAD=.TRUE.
+  LFAPGD=.FALSE.
+else
+  # Note that we read and write an LFI file
+  LFMWRIT=.TRUE.
+  LFMREAD=.FALSE.
+  LFAPGD=.TRUE.
 fi
 
 # Not sure if this below should be true... I think not
@@ -235,21 +232,17 @@ sed \
    { echo "Sorry, no namelist!" ; exit 1 ; }
 
 # Setup SURFEX files if applicable
-if [ "$SURFACE" = surfex ] ; then
+Get_namelist sfx_forecast $WRK0/$WDIR/EXSEG1.nam
 
-  # Copy namelist
-  Get_namelist sfx_forecast $WRK0/$WDIR/EXSEG1.nam
+lpertsurf=.FALSE.
+sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+    "$NAMELIST" > $WRK0/$WDIR/EXSEG1.nam
 
-  lpertsurf=.FALSE.
-  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
-      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-  "$NAMELIST" > $WRK0/$WDIR/EXSEG1.nam
+# Note that we convert to lfi first!
+ln -sf "$CLIMDIR"/Const.Clim.sfx Const.Clim.sfx    
+ln -sf "$CLIMDIR"/*.bin .
 
-  # Note that we convert to lfi first!
-  ln -sf "$CLIMDIR"/Const.Clim.sfx Const.Clim.sfx    
-  ln -sf "$CLIMDIR"/*.bin .
-
-fi
 
 # Link RRTM files
 ln -sf "$HM_LIB"/const/rrtm_const/* .

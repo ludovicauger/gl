@@ -195,12 +195,8 @@ for MM in $NM ; do
 done
 
 if [ "$MONTHS" = "" ] ; then
-  set -x
-  if [ "$SURFACE" == "surfex" ]; then
-    [ -f $LCLIMDIR/Const.Clim.sfx ]  || fix_pgd_oro
-    [ -f $LCLIMDIR/PGD.fa ] || ln -s $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
-  fi
-  set +x
+  [ -f $LCLIMDIR/Const.Clim.sfx ]  || fix_pgd_oro
+  [ -f $LCLIMDIR/PGD.fa ] || ln -s $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
   echo "Climate file(s) found... exit Climate"
  
   # Check that the climate file is correct
@@ -231,18 +227,12 @@ echo E923_DATA_PATH=$E923_DATA_PATH
 ###############################################
 
 # Handle reading of external PGD_prel.fa file
-if [ "$SURFACE" == "surfex" ]; then
-   LNORO=.TRUE.
-   LNLSM=.TRUE.
-   LIPGD=.TRUE.
-   if [ ! "$LLMRT" == ".FALSE." ] ; then
-      echo "Does LLMRT really work with SURFEX?"
-      exit 1
-   fi
-else
-   LNORO=.FALSE.
-   LNLSM=.FALSE.
-   LIPGD=.FALSE.
+LNORO=.TRUE.
+LNLSM=.TRUE.
+LIPGD=.TRUE.
+if [ ! "$LLMRT" == ".FALSE." ] ; then
+   echo "Does LLMRT really work with SURFEX?"
+   exit 1
 fi
 
 
@@ -418,11 +408,9 @@ ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
 cp nam923_1_smoothing fort.4
 Cat_logs fort.4
 
-if [ $SURFACE == "surfex" ] ; then
-   [[ -s  $LCLIMDIR/PGD_prel.fa ]] || \
-   { echo "Could not find input  $LCLIMDIR/PGD_prel.fa file " ; exit 1 ; }
-   ln -s $LCLIMDIR/PGD_prel.fa Neworog
-fi
+[[ -s  $LCLIMDIR/PGD_prel.fa ]] || \
+ { echo "Could not find input  $LCLIMDIR/PGD_prel.fa file " ; exit 1 ; }
+ln -s $LCLIMDIR/PGD_prel.fa Neworog
 
 echo "Executing PART 0"
 $MPPEXEC $BINDIR/$MODEL || exit
@@ -612,10 +600,8 @@ do
 done
 
 
-if [ $SURFACE == "surfex" ]; then
- if [ ! -s $LCLIMDIR/PGD.fa -o ! -s $LCLIMDIR/Const.Clim.sfx ] ; then
-   fix_pgd_oro || exit
- fi
+if [ ! -s $LCLIMDIR/PGD.fa -o ! -s $LCLIMDIR/Const.Clim.sfx ] ; then
+  fix_pgd_oro || exit
 fi
 
 # Archive climate data
@@ -624,12 +610,10 @@ if [ "$HM_EXP" ] ; then
   for MM in $MONTHS ;do
     Access_lpfs -to $LCLIMDIR/m$MM $CLARCH/m$MM || exit
   done
-  if [ $SURFACE == "surfex" ] ; then
-    Access_lpfs -to $LCLIMDIR/PGD.fa $CLARCH/PGD.fa || exit
-    Access_lpfs -to $LCLIMDIR/Const.Clim.sfx $CLARCH/Const.Clim.sfx || exit
-    if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
-      Access_lpfs -to $LCLIMDIR/Const.Clim.sfx.grib $CLARCH/Const.Clim.sfx.grib || exit
-    fi
+  Access_lpfs -to $LCLIMDIR/PGD.fa $CLARCH/PGD.fa || exit
+  Access_lpfs -to $LCLIMDIR/Const.Clim.sfx $CLARCH/Const.Clim.sfx || exit
+  if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
+    Access_lpfs -to $LCLIMDIR/Const.Clim.sfx.grib $CLARCH/Const.Clim.sfx.grib || exit
   fi
 fi
 

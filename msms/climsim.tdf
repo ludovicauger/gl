@@ -65,7 +65,6 @@ endif
             trigger ( Prepare_cycle == complete )
 
             family PGD
-               complete [ $ENV{SURFACE} ne 'surfex' ]
                            task Prepare_pgd
             endfamily # PGD
 
@@ -112,7 +111,6 @@ endloop
             endfamily # LBCn
 endloop
 
-    if( $ENV{SURFACE} eq 'surfex' )
       if( $ENV{HOST_MODEL} eq 'aro' )
                task Addsurf
                  trigger ( LBC0/ExtractBD == complete )
@@ -123,7 +121,6 @@ endloop
       else
                trigger ( LBC0/ExtractBD == complete )
       endif
-    endif
          endfamily # Boundaries
 
          task CollectLogs
@@ -143,9 +140,7 @@ endloop
           trigger ( ( ../MakeCycleInput == complete ) or \
                     ( ../MakeCycleInput:YMD gt ../Date:YMD ) or \
                   ( ( ../MakeCycleInput:YMD == ../Date:YMD ) and \
-ifeq($ENV{SURFACE},surfex)
                     ( ../MakeCycleInput/Boundaries/Prep_ini_surfex == complete ) and \
-endif
                     ( ../MakeCycleInput/Boundaries/LBC0 == complete ) ) )
 
          task FirstGuess

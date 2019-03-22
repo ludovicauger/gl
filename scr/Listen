@@ -140,15 +140,13 @@ FILETYPES="his"
 LIST_HI=$(perl -S Output_freq.pl OUTLIST)
 echo "HISTORY FILES expected:$LIST_HI"
 LIST_SFX=""
-if [ "$SURFACE" == surfex ] ; then
- FILETYPES="$FILETYPES sfx"
- LIST_SFX=$(perl -S Output_freq.pl SFXLIST)
- echo "SURFEX FILES expected:$LIST_SFX"
- if [ "$SURFEX_LSELECT" = yes ] ; then 
-   FILETYPES="$FILETYPES sfxs"
-   LIST_SFXS=$(perl -S Output_freq.pl SFXSLIST)
-   echo "SURFEX SELECT FILES expected:$LIST_SFXS"
- fi
+FILETYPES="$FILETYPES sfx"
+LIST_SFX=$(perl -S Output_freq.pl SFXLIST)
+echo "SURFEX FILES expected:$LIST_SFX"
+if [ "$SURFEX_LSELECT" = yes ] ; then 
+  FILETYPES="$FILETYPES sfxs"
+  LIST_SFXS=$(perl -S Output_freq.pl SFXSLIST)
+  echo "SURFEX SELECT FILES expected:$LIST_SFXS"
 fi
 LIST_FP=""
 if [ "$POSTP" == inline -o "$POSTP" == offline ] ; then

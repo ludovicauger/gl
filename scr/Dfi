@@ -79,26 +79,23 @@ esac
 echo ' TSTEP='$TSTEP
 
 #
-# Setup SURFEX files if applicable
+# Setup SURFEX 
 #
-if [ $SURFACE = "surfex" ] ; then
+lpertsurf=.FALSE.
 
-  lpertsurf=.FALSE.
+# Copy namelist
+NAMELIST=$WRK/$WDIR/namelist_sfx_dfi
+Get_namelist sfx_dfi
+sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=-1/" \
+    -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+    "$NAMELIST" > EXSEG1.nam
 
-  # Copy namelist
-  NAMELIST=$WRK/$WDIR/namelist_sfx_dfi
-  Get_namelist sfx_dfi
-  sed -e "s/NSTEP_DUMP_STATE=NSTEP_DUMP_STATE/NSTEP_DUMP_STATE=-1/" \
-      -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
-      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-  "$NAMELIST" > EXSEG1.nam
+# Copy the surfex file
+ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
 
-  # Copy the surfex file
-  ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
-  ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
-
-  ln -sf $CLIMDIR/*.bin .
-fi
+ln -sf $CLIMDIR/*.bin .
 
 # DFI namelist settings
 TAUP=$( expr ${TAUS-10800} \* 4)

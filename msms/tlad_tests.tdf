@@ -78,7 +78,6 @@ endif
             trigger ( Prepare_cycle == complete )
 
             family PGD
-               complete [ $ENV{SURFACE} ne 'surfex' ]
                task Prepare_pgd
             endfamily # PGD
 
@@ -114,7 +113,6 @@ loop(N,1,$ENV{NBDMAX},1)
 endloop
             endfamily # LBCn
 
-    if( $ENV{SURFACE} eq 'surfex' )
       if( $ENV{HOST_MODEL} eq 'aro' )
                task Addsurf
                  trigger ( LBC0/ExtractBD == complete )
@@ -125,7 +123,6 @@ endloop
       else
                trigger ( LBC0/ExtractBD == complete )
       endif
-    endif
          endfamily # Boundaries
 
       endfamily # Hour

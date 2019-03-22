@@ -135,47 +135,44 @@ if [ $SIMULATION_TYPE == "climate" ] ; then
   # Create pointer to the first guess of next month
   ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII $ARCHIVE/next_first_guess
 
-  if [ $SURFACE == "surfex" ] ; then
-    ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII.sfx $ARCHIVE/next_first_guess_sfx
-  fi
+  ln -sf $ARCHIVE/ICMSH${CNMEXP}+$IIII.sfx $ARCHIVE/next_first_guess_sfx
 fi
 
+# Surfex setup
 N1SFXHIS=0
-if [ "$SURFACE" == surfex ] ; then
-  [[ "$SFXLIST" =~ [0-9]{1,} ]] && N1SFXHIS=1
+[[ "$SFXLIST" =~ [0-9]{1,} ]] && N1SFXHIS=1
  
-  if [ "$IO_SERVER" == no ]; then
-    for FF in $SFXLIST; do
-      IIII=$( perl -e "printf('%4.4i', '$FF')" )
-      ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
-    done
-    if [ $SURFEX_LSELECT = "yes" ] ; then
-     for FF in $SFXSLIST; do
-      IIII=$( perl -e "printf('%4.4i', '$FF')" )
-      ln -sf "$ARCHIVE"/"${CFPATH}SELE"+"$IIII".sfx .
-     done
-    fi
-  fi
-
-  NSTEP_DUMP_STATES="-1"
+if [ "$IO_SERVER" == no ]; then
+  for FF in $SFXLIST; do
+    IIII=$( perl -e "printf('%4.4i', '$FF')" )
+    ln -sf "$ARCHIVE"/"${CFPATH}${CNMEXP}"+"$IIII".sfx "${CFPATH}${CNMEXP}"+"$IIII".sfx
+  done
   if [ $SURFEX_LSELECT = "yes" ] ; then
-    # Dump at for the first guess
-    NSTEP_DUMP_STATES=""
-    for F in $SFXLIST ; do
-     if [ $TFLAG == "min" ] ; then
-      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
-     else
-      NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
-     fi
-    done
-    NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
+   for FF in $SFXSLIST; do
+    IIII=$( perl -e "printf('%4.4i', '$FF')" )
+    ln -sf "$ARCHIVE"/"${CFPATH}SELE"+"$IIII".sfx .
+   done
   fi
-
-  # Surfex output format
-  LFMWRIT=.FALSE.
-  LFMREAD=.FALSE.
-  LFAPGD=.TRUE.
 fi
+
+NSTEP_DUMP_STATES="-1"
+if [ $SURFEX_LSELECT = "yes" ] ; then
+  # Dump at for the first guess
+  NSTEP_DUMP_STATES=""
+  for F in $SFXLIST ; do
+   if [ $TFLAG == "min" ] ; then
+    NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$F"
+   else
+    NSTEP_DUMP_STATES="$NSTEP_DUMP_STATES,$(( 10#$F * 3600 / $TSTEP ))"
+   fi
+  done
+  NSTEP_DUMP_STATES=$( echo $NSTEP_DUMP_STATES | sed 's/^,//' )
+fi
+
+# Surfex output format
+LFMWRIT=.FALSE.
+LFMREAD=.FALSE.
+LFAPGD=.TRUE.
 
 # Forecast settings shared between Forecast and 4DV[screen|minim|traj]
 . forecast_model_settings.sh
@@ -295,30 +292,28 @@ if [ "$POSTP" == inline ]; then
 fi
 
 #
-# Setup SURFEX files if applicable
+# Setup SURFEX files
 #
-if [ "$SURFACE" = surfex ] ; then
 
-  lpertsurf=.FALSE.
-  if [ "$PERTSURF" = 'model' ]; then
-      [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
-  fi
-
-  # Copy namelist
-  NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
-  Get_namelist sfx_forecast 
-
-  sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
-      -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
-  "$NAMELIST" > EXSEG1.nam
-
-  # Copy the surfex file
-  ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
-  ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
-
-  ln -sf $CLIMDIR/*.bin .
-
+lpertsurf=.FALSE.
+if [ "$PERTSURF" = 'model' ]; then
+    [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
 fi
+
+# Copy namelist
+NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
+Get_namelist sfx_forecast 
+
+sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
+    -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+    "$NAMELIST" > EXSEG1.nam
+
+# Copy the surfex file
+ln -sf $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+ln -sf $WRK/fc_start_sfx ICMSH${CNMEXP}INIT.sfx
+
+ln -sf $CLIMDIR/*.bin .
+
 
 # Link RRTM files
 ln -sf $HM_LIB/const/rrtm_const/* .
@@ -370,10 +365,7 @@ rm -f "$WRK"/registry_*
 # Execute
 #
 
-Cat_logs fort.4
-if [ "$SURFACE" = surfex ] ; then
-  Cat_logs EXSEG1.nam
-fi
+Cat_logs fort.4 EXSEG1.nam
 
 # Start the progress listener
 Listen &

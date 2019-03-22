@@ -194,13 +194,8 @@ if [ $ODB_VERBOSE_OUT -eq 1 ];then
 fi
 
 # Set SURFEX options 
-if [ $SURFACE = "surfex" ] ; then
-  LAEICS=.FALSE.
-  LDIRCLSMOD=.TRUE.
-else
-  LAEICS=.TRUE.
-  LDIRCLSMOD=.FALSE.
-fi
+LAEICS=.FALSE.
+LDIRCLSMOD=.TRUE.
 
 # Snow analysis in CANARI at 06 only
 if [ "$HH" = "06" ]; then
@@ -210,11 +205,7 @@ else
 fi
 
 # Activate call to SODA from CANARI
-if [ "$ANASURF" != "CANARI" ]; then
-  LAEICS_SX=.TRUE.
-else
-  LAEICS_SX=.FALSE.
-fi
+LAEICS_SX=.TRUE.
 
 is_coldstart=$( cat $WRK/is_coldstart )
 if [ $is_coldstart != "yes" -a "${INITCLOUDFRACTI-yes}" = yes -a $PHYSICS = "arome" ]; then
@@ -251,62 +242,60 @@ sed -e "s/NBPROC/${NPROC}/g" \
 
 Cat_logs fort.4
 
-if [ "$ANASURF" != "CANARI" ]; then
+log="OUTPUT_LISTING.txt"
 
-  log="OUTPUT_LISTING.txt"
+# Link Ecoclimap cover files
+ln -sf $CLIMDIR/*.bin .
 
-  # Link Ecoclimap cover files
-  ln -sf $CLIMDIR/*.bin .
+# Fetch first_guess and result from CANARI
+ln -s $WRK/first_guess FG_OI_MAIN
+ln -s $WRK/CANARI CANARI
 
-  # Fetch first_guess and result from CANARI
-  ln -s $WRK/first_guess FG_OI_MAIN
-  ln -s $WRK/CANARI CANARI
+#--- ECMWF SST and SIC interpolated to model domain
+if [ "$HOST_MODEL" == "ifs" ] ; then
+  LECSST=.TRUE.
+  ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
+  [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+else
+  LECSST=.FALSE.
+  ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
+fi
 
-  #--- ECMWF SST and SIC interpolated to model domain
-  if [ "$HOST_MODEL" == "ifs" ] ; then
-    LECSST=.TRUE.
-    ln -sf  $WRK/ECMWF_CANARI_SST_SIC SST_SIC
-    [[ -f ./SST_SIC ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
-  else
-    LECSST=.FALSE.
-    ln -sf $WRK/ELSCFHARMALBC000 SST_SIC
-  fi
-
-  # Copy first guess for surfex to PREP.
-  # SURFEX need full file because it corrects with increments
+# Copy first guess for surfex to PREP.
+# SURFEX need full file because it corrects with increments
+cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
+if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then 
+  cp $WRK/first_guess_sfx_at_an_time ICMSHANALINIT.sfx
+else
   cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
-  if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then 
-    cp $WRK/first_guess_sfx_at_an_time ICMSHANALINIT.sfx
-  else
-    cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
-  fi
-  if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
-    cp $ARCHIVE/PREP_EKF_PERT0.fa ICMSHANALPRT0.sfx
-    cp $ARCHIVE/PREP_EKF_PERT1.fa ICMSHANALPRT1.sfx
-    cp $ARCHIVE/PREP_EKF_PERT2.fa ICMSHANALPRT2.sfx
-    cp $ARCHIVE/PREP_EKF_PERT3.fa ICMSHANALPRT3.sfx
-    cp $ARCHIVE/PREP_EKF_PERT4.fa ICMSHANALPRT4.sfx
-  fi
+fi
+if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
+  cp $ARCHIVE/PREP_EKF_PERT0.fa ICMSHANALPRT0.sfx
+  cp $ARCHIVE/PREP_EKF_PERT1.fa ICMSHANALPRT1.sfx
+  cp $ARCHIVE/PREP_EKF_PERT2.fa ICMSHANALPRT2.sfx
+  cp $ARCHIVE/PREP_EKF_PERT3.fa ICMSHANALPRT3.sfx
+  cp $ARCHIVE/PREP_EKF_PERT4.fa ICMSHANALPRT4.sfx
+fi
 
-  # Climate file
-  MM=$( mandtg -month $DTG )
-  ln -s $CLIMDIR/m$MM Const.Clim
-  ln -s $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
+# Climate file
+MM=$( mandtg -month $DTG )
+ln -s $CLIMDIR/m$MM Const.Clim
+ln -s $CLIMDIR/Const.Clim.sfx Const.Clim.sfx
 
-  # Get namelist
-  if [ $PHYSICS = "arome" ] ; then
-    LAROME=.TRUE.
-  else
-    LAROME=.FALSE.
-  fi
+# Get namelist
+if [ $PHYSICS = "arome" ] ; then
+  LAROME=.TRUE.
+else
+  LAROME=.FALSE.
+fi
 
-  if [ "$ANASURF" == "CANARI_OI_MAIN" ]; then
+if [ "$ANASURF" == "CANARI_OI_MAIN" ]; then
 
-    lpertsurf=.FALSE.
-    NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
-    Get_namelist sfx_oi_main $NAMELIST
+  lpertsurf=.FALSE.
+  NAMELIST=$WRK/$WDIR/namelist_sfx_oi_main
+  Get_namelist sfx_oi_main $NAMELIST
 
-    sed -e "s/=LAROME/=$LAROME/" \
+  sed -e "s/=LAROME/=$LAROME/" \
       -e "s/=LECSST/=$LECSST/" \
       -e "s/=LAESNM/=$LAESNM/" \
       -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
@@ -314,28 +303,28 @@ if [ "$ANASURF" != "CANARI" ]; then
       -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
       $NAMELIST > EXSEG1.nam
 
-  elif [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
+elif [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
 
-    lpertsurf=.FALSE.
-    # Find the number of control variables
-    INCVARS=`echo $INCV | sed -e 's/,/ /g'`
-    EKF_NPERT=0
-    for INCVAR in $INCVARS; do
-      [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
-    done
+  # Find the number of control variables
+  INCVARS=`echo $INCV | sed -e 's/,/ /g'`
+  EKF_NPERT=0
+  for INCVAR in $INCVARS; do
+    [ "$INCVAR" -eq "1" ] && EKF_NPERT=$(( $EKF_NPERT + 1 ))
+  done
 
-    FGDTG=$( mandtg $DTG + -$FCINT )
-    FGYY=$( mandtg -year  $FGDTG )
-    FGMM=$( mandtg -month $FGDTG )
-    FGDD=$( mandtg -day   $FGDTG )
-    FGHH=$( mandtg -hour  $FGDTG )
-    FGHH=$(printf "%.2d" "$FGHH")
+  FGDTG=$( mandtg $DTG + -$FCINT )
+  FGYY=$( mandtg -year  $FGDTG )
+  FGMM=$( mandtg -month $FGDTG )
+  FGDD=$( mandtg -day   $FGDTG )
+  FGHH=$( mandtg -hour  $FGDTG )
+  FGHH=$(printf "%.2d" "$FGHH")
 
-    # Get and modify the namelist
-    Get_namelist sfx_ekf_main $NAMELIST
-# Hard code LPERTSURF to be .FALSE.
-    lpertsurf=.FALSE.
-    sed -e "s/IVAR=VV/IVAR=1/" \
+  # Get and modify the namelist
+  Get_namelist sfx_ekf_main $NAMELIST
+  # Hard code LPERTSURF to be .FALSE.
+  lpertsurf=.FALSE.
+
+  sed -e "s/IVAR=VV/IVAR=1/" \
       -e "s/NVAR=NV/NVAR=$EKF_NPERT/" \
       -e "s/LSIM=LSIM/LSIM=.FALSE./" \
       -e "s/LPRT=LPRT/LPRT=.FALSE./" \
@@ -349,20 +338,19 @@ if [ "$ANASURF" != "CANARI" ]; then
       -e "s/=LECSST/=$LECSST/" \
       -e "s/=LAESNM/=$LAESNM/" \
       -e "s/CFILE_SIC=CFILE_SIC/CFILE_SIC=\"CFILE_SIC\"/g"\
-       $NAMELIST > EXSEG1.nam
+      $NAMELIST > EXSEG1.nam
     
-    for f in `ls -1 $ARCHIVE/BGROUNDout_ASSIM.*`; do
-      cpu=`echo $f | awk -F. '{ print $NF }'`
-      ln -sf $f BGROUNDin.${cpu}
-    done
-    for f in `ls -1 LTM_del*_del*`; do
-      [ -f $f ] && mv $f $WRK/${f}_$YY$MM$DD$HH.DAT
-    done
-  fi
-
-  # Show namelist
-  Cat_logs EXSEG1.nam
+  for f in `ls -1 $ARCHIVE/BGROUNDout_ASSIM.*`; do
+    cpu=`echo $f | awk -F. '{ print $NF }'`
+    ln -sf $f BGROUNDin.${cpu}
+  done
+  for f in `ls -1 LTM_del*_del*`; do
+    [ -f $f ] && mv $f $WRK/${f}_$YY$MM$DD$HH.DAT
+  done
 fi
+
+# Show namelist
+Cat_logs EXSEG1.nam
 
 $MPPEXEC $BINDIR/$MODEL || exit 1
 
@@ -394,8 +382,7 @@ else
   ls -l $WRK/first_guess
 fi
 
-if [ "$ANASURF" != "CANARI" ]; then
-  if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
+if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
     # Store data in $WRK directory 
     mv ANAL_INCR*  $WRK/.
     [ -f HO_WG2_v1 ] && mv HO_WG2_v1  $WRK/HO_WG2_T2M_$FGYY$FGMM${FGDD}_r$NT.dat
@@ -411,19 +398,17 @@ if [ "$ANASURF" != "CANARI" ]; then
     [ -f HO_TG1_v2 ] && mv HO_TG1_v2  $WRK/HO_TG1_HU2M_$FGYY$FGMM${FGDD}_r$NT.dat
     [ -f HO_TG1_v3 ] && mv HO_TG1_v3  $WRK/HO_TG1_WG1_$FGYY$FGMM${FGDD}_r$NT.dat
     mv BGROUNDout_ASSIM.* $ARCHIVE
-  fi
-  mv ICMSHANAL+0000.sfx $ARCHIVE/ICMSHANAL+0000.sfx
-  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
-  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
-  ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
 fi
+mv ICMSHANAL+0000.sfx $ARCHIVE/ICMSHANAL+0000.sfx
+ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $ARCHIVE/PREP.fa
+ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/first_guess_sfx
+ln -sf $ARCHIVE/ICMSHANAL+0000.sfx $WRK/fc_start_sfx
 
 cd $WRK
 
-    if [ $ENSINIPERT == "randb" ]; then
-       echo "done" > AnSFC_OK
-    fi
-
+if [ $ENSINIPERT == "randb" ]; then
+   echo "done" > AnSFC_OK
+fi
 
 
 # Normal exit
