@@ -201,16 +201,19 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     ! Set shortname
     IF ( inkey%shortname /= 'unknown' .AND. &
          inkey%shortname /= '#'       ) THEN
-     CALL grib_set(out_gribid,'shortName'  ,inkey%shortname,iret)
-     IF ( iret /= 0 ) THEN
-       WRITE(6,*)'WARNING: Cannot translate',inkey%shortname
-       CALL grib_release(out_gribid)
-       DEALLOCATE(message)
-       RETURN
-     ENDIF
+     WRITE(6,*)'general_output:shortName:',TRIM(inkey%shortname)
+     CALL FLUSH(6)
+     CALL grib_set(out_gribid,'shortName',inkey%shortname,iret)
     ELSE
-     WRITE(6,*)'WARNING: Cannot translate',inkey%pid
-     CALL abort
+     iret=1
+    ENDIF
+
+    IF ( iret /= 0 ) THEN
+      WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname):', &
+      inkey%faname,inkey%pid,inkey%shortname
+      CALL grib_release(out_gribid)
+      DEALLOCATE(message)
+      RETURN
     ENDIF
 
     ! Level information

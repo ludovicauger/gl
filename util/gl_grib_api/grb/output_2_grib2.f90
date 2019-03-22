@@ -94,9 +94,17 @@ SUBROUTINE output_2_grib2(inkey,     &
 
  DO j=1,nreadkey
 
+  ! Skip fields without any translations silently
   IF ( (readkey(j)%shortname == '#' .AND.      &
         readkey(j)%pid       <= 0 ) .OR.       &
          .NOT. readkey(j)%lwrite        ) CYCLE
+
+  ! Skip fields without any shortname with a warning
+  IF ( readkey(j)%shortname == 'unknown' .OR. &
+       readkey(j)%shortname == '#'       ) THEN
+     WRITE(6,*)'WARNING: Cannot translate',readkey(j)%faname,readkey(j)%pid
+     CYCLE
+  ENDIF
 
   CALL grib_copy_message(in_gribid,message)
   CALL grib_new_from_message(out_gribid, message)
@@ -154,12 +162,14 @@ SUBROUTINE output_2_grib2(inkey,     &
   CALL grib_set(out_gribid,'typeOfGeneratingProcess',typeofgp)
 
   ! Set shortname
-  IF ( inkey%shortname /= 'unknown' .AND. &
-       inkey%shortname /= '#'       ) THEN
-     CALL grib_set(out_gribid,'shortName'  ,inkey%shortname)
-  ELSE
-     WRITE(6,*)'WARNING: Cannot translate',inkey%pid
-     CALL abort
+  WRITE(6,*)'output_2_grib2:Set shortName:',TRIM(inkey%shortname)
+  CALL FLUSH(6)
+  CALL grib_set(out_gribid,'shortName'  ,inkey%shortname,iret)
+
+  IF ( iret /= 0 ) THEN
+   WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname):', &
+   inkey%faname,inkey%pid,inkey%shortname
+   CYCLE
   ENDIF
 
   ! Level information
