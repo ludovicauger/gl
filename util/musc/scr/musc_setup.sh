@@ -29,12 +29,7 @@ ${bold}OPTIONS${normal}
         -c ${unline}system-configuration${normal}
            System confgiuration file. config-sh/config.<system-configuration> file must exist.
         
-        -t ${unline}test-name${normal}
-           Test name. Directory util/musc/test/<experiment-name> must exist, contain input files and contain namelist files.
-        
         -C List available system-configurations.
-
-        -T List available MUSC tests.
 
         -h Help! Print usage information.
 
@@ -117,17 +112,6 @@ if [ ${LISTTESTS} -eq 1 ]; then
   exit 1
 fi
 
-if [ ${MUSCTEST} == "DUMMY" ]; then
-  usage
-  exit 1
-fi
-
-if [ ! -d ${HREF}/util/musc/test/${MUSCTEST}  ]; then
-  echo "${MUSCTEST} does not exist in ${HREF}/util/musc/test. Please check your <test-name>"
-  echo "Exiting ..."
-  exit 1
-fi
-
 echo
 echo " ... setting up ${bold}${CONFIG}${normal} system files"
 
@@ -139,24 +123,26 @@ cp ${HREF}/config-sh/submit.${CONFIG} config-sh/
 ln -s config-sh/submit.${CONFIG} Env_submit
 
 echo ${HREF} > config-sh/hm_rev
-echo ${MUSCTEST} > config-sh/hm_tst
  
 echo
 echo " ... copying MUSC scripts to ${MUSCHOME}"
 cp ${HREF}/util/musc/scr/musc_compile.sh .
+cp ${HREF}/util/musc/scr/musc_convert.sh .
 cp ${HREF}/util/musc/scr/musc_run.sh .
 
-if [ -d ${HREF}/util/musc/test/${MUSCTEST}/src/ ]; then
-  echo
-  echo " ... copying ${MUSCTEST} specific source code to ${MUSCHOME}/src"
-  mkdir -p src
-  ${RSYNC-rsync} -tvaz ${HREF}/util/musc/test/${MUSCTEST}/src/ src/
-fi
+# if [ -d ${HREF}/util/musc/test/${MUSCTEST}/src/ ]; then
+#   echo
+#   echo " ... copying ${MUSCTEST} specific source code to ${MUSCHOME}/src"
+#   mkdir -p src
+#   ${RSYNC-rsync} -tvaz ${HREF}/util/musc/test/${MUSCTEST}/src/ src/
+# fi
 
 echo
 echo " ... MUSC setup complete."
-echo " ... Execute ./musc_compile.sh [ -n <nproc> ] to compile MUSC software"
-echo " ... Execute ./musc_run.sh to run a MUSC experiment"
+echo
+echo "         Use ./musc_compile.sh to compile MUSC software"
+echo "         Use ./musc_convert.sh to produce MUSC input files (FA/ASCII)"
+echo "         Use ./musc_run.sh to run a MUSC experiment"
 echo
 
 exit 0

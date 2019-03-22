@@ -24,8 +24,13 @@ ${bold}OPTIONS${normal}
         -d ${unline}musc-data-dir${normal}
            Specify PATH to MUSC data directory (downloaded created from https://hirlam.org/trac/raw-attachment/wiki/HarmonieSystemDocumentation/MUSC/muscCY43InputData.tar.gz
 
-        -t ${unline}time-step${normal}
-           Specify MUSC time-step in seconds. Default is 30 s.
+        -t ${unline}test-name${normal}
+           Test name. Directory util/musc/test/<experiment-name> must exist, contain input files and contain namelist files.
+
+        -n ${unline}musc-name-id${normal}
+           The MUSC experiment id string, NAME. This identifier is included in MUSC input file names; for example MUSCIN_NAME_XXX.fa.
+
+        -T List available MUSC tests.
 
         -m ${unline}mppexec-string${normal}
            Specify string to prepend the execution of the MUSC executable. e.g. "mpirun -n 1"
@@ -38,17 +43,25 @@ USAGE
 #DEBUG set -x
 MPPEXEC=DUMMY
 DATADIR=DUMMY
-TSTEP=30
+MUSCTEST=DUMMY
+NAME=DUMMY
+LISTTESTS=0
 USAGE=0
 
-while getopts d:t:m:h option
+while getopts d:t:Tn:m:h option
 do
   case $option in
     d)
        DATADIR=$OPTARG
        ;;
     t)
-       TSTEP=$OPTARG
+       MUSCTEST=$OPTARG
+       ;;
+    T)
+       LISTTESTS=1
+       ;;
+    n)
+       NAME=$OPTARG
        ;;
     m)
        MPPEXEC=$OPTARG
@@ -66,7 +79,6 @@ if [ ${USAGE} -eq 1 ]; then
   usage
   exit 1
 fi
-
 
 if [ ! -f config-sh/hm_rev  ]; then
   echo "config-sh/hm_rev does not exist."
@@ -86,13 +98,30 @@ else
   export MUSCWORK=`cat config-sh/hm_wrk`
 fi
 
-if [ ! -f config-sh/hm_tst  ]; then
-  echo "config-sh/hm_tst does not exist."
-  echo "Have you run musc_setup.sh?"
+if [ ${LISTTESTS} -eq 1 ]; then
+  echo "List of available MUSC tests:"
+  ls -1d ${HREF}/util/musc/test/* | awk -F"/" '{print $NF}' | sed 's/^/    /g'
+  exit 0
+fi
+
+# if [ ! -f config-sh/hm_tst  ]; then
+#   echo "config-sh/hm_tst does not exist."
+#   echo "Have you run musc_setup.sh?"
+#   echo "Exiting ..."
+#   exit 1
+# else
+#   export MUSCTEST=`cat config-sh/hm_tst`
+# fi
+
+if [ ${MUSCTEST} == "DUMMY" ]; then
+  usage
+  exit 1
+fi
+
+if [ ! -d ${HREF}/util/musc/test/${MUSCTEST}  ]; then
+  echo "${MUSCTEST} does not exist in ${HREF}/util/musc/test. Please check your <test-name>."
   echo "Exiting ..."
   exit 1
-else
-  export MUSCTEST=`cat config-sh/hm_tst`
 fi
 
 if [ ! -f Env_system ]; then
@@ -128,6 +157,8 @@ export EXP=`basename ${PWD}`
 # The Remainder are namelist options
 
 tag=${tag-ref}
+TSTEP=30
+
 CROU=${CROU-NONE} #NONE, Z01D, OROT, BE04
 
 nud=.TRUE.
@@ -166,17 +197,45 @@ if [  ! -d ${DATADIR} ]; then
   exit 1
 fi
 
+if [ "${NAME}" == "DUMMY" ]; then
+  echo "Please specify valid ${unline}musc-name-id${normal} using the -n option"
+  FOUNDNAME=`ls ${DATADIR}/MUSCIN_*_atm.fa | sed 's/^.*\(MUSCIN_*\)//' | sed 's/_atm.fa//'`
+  echo "Available  musc-name-id:" 
+  echo "    ${FOUNDNAME}"
+  exit 1
+fi
 
-INFILE_PATH=${DATADIR}/${MUSCTEST}
-iniatm=${INFILE_PATH}/MUSCIN_cy43.atm
-inisfx=${INFILE_PATH}/MUSCIN_cy43.sfx
-pgdsfx=${INFILE_PATH}/MUSCIN_cy43.pgd
+INFILE_PATH=${DATADIR}
+iniatm=${INFILE_PATH}/MUSCIN_${NAME}_atm.fa
+inisfx=${INFILE_PATH}/MUSCIN_${NAME}_sfx.fa
+pgdsfx=${INFILE_PATH}/MUSCIN_${NAME}_pgd.fa
+
+echo
+echo " ... Using the following input files:"
+echo "         ${iniatm}"
+echo "         ${inisfx}"
+echo "         ${pgdsfx}"
+echo
+
+OUTNAME=MUSC_${tag}_${TSTEP}s_${NSTOP}
 
 TESTDIR=${MUSCWORK}/lib/util/musc/test/${MUSCTEST}
 namatm=${TESTDIR}/namelist_atm
 namsfx=${TESTDIR}/namelist_sfx
 
-OUTNAME=MUSC_${tag}_${TSTEP}s_${NSTOP}
+if [ -s ${namatm} -a -s ${namsfx} ]; then
+  echo
+  echo " ... Using namelists supplied in ${TESTDIR}:"
+  echo "         ${namatm}"
+  echo "         ${namsfx}"
+  echo
+
+else
+  echo
+  echo " ... Creating namelists in ${TESTDIR}"
+  echo "         ${namatm}"
+  echo "         ${namsfx}"
+  echo
 # Create Atmospheric namelist
 
 cat > $namatm << EOF
@@ -948,6 +1007,7 @@ cat > $namsfx << EOF
 /
 EOF
 
+fi
 # Set up the paths for the simulation outputs - make folders if not already there
 MUSC_CONSTANTS=${HREF}/const
 
@@ -1008,9 +1068,9 @@ echo " ... running MUSC now"
 
 export DR_HOOK=1
 if [ -z "$MPPEXEC" ]; then
-  ./$MUSCEXE > lola 2>&1 || { echo; echo " ... MUSC failed"; echo "     Check log files ${bold}lola${normal} and ${bold}NODE.001_01${normal} in ${PWD}"; echo ; exit 1;}
+  ./$MUSCEXE > lola 2>&1 ||        { echo; echo " ... MUSC failed!!! Check log files :"; echo "        ${bold}${PWD}/lola${normal}"; echo "        ${bold}${PWD}/NODE.001_01${normal} "; echo ; exit 1;}
 else
-  $MPPEXEC $MUSCEXE > lola 2>&1 || { echo; echo " ... MUSC failed"; echo "     Check log files ${bold}lola${normal} and ${bold}NODE.001_01${normal} in ${PWD}"; echo ; exit 1; }
+  $MPPEXEC $MUSCEXE > lola 2>&1 || { echo; echo " ... MUSC failed!!! Check log files :"; echo "        ${bold}${PWD}/lola${normal}"; echo "        ${bold}${PWD}/NODE.001_01${normal} "; echo ; exit 1;}
 fi
 
 echo

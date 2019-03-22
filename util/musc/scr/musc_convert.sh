@@ -99,16 +99,6 @@ else
   export MUSCWORK=`cat config-sh/hm_wrk`
 fi
 
-if [ ! -f config-sh/hm_tst  ]; then
-  echo "config-sh/hm_tst does not exist."
-  echo "Have you run musc_setup.sh?"
-  echo "Exiting ..."
-  exit 1
-else
-  export MUSCTEST=`cat config-sh/hm_tst`
-fi
-
-
 # Point to where your input files are 
 # An atmopsheric, surface and PDG file are required
 # Also give the names of the output and namelist files
