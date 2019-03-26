@@ -22,22 +22,33 @@ MODULE namelist_control
                                                       ! 0 is nearest, 1 is bilinear
  INTEGER(KIND=jpim) :: printlev                       ! Print level 0,1,2
  INTEGER(KIND=jpim) :: istart,istop,jstart,jstop      ! Start and end points of sub area
- INTEGER(KIND=jpim) :: mlevlist(maxl)                 ! List of selected levels if 
-                                                      ! readkey%ttt=109 and readkey%lll=-1
+ INTEGER(KIND=jpim) :: mlevlist(maxl)                 ! List of selected model levels if 
+                                                      ! readkey%ttt=109 and readkey%lll=-1, or name starts with SNNN
+ INTEGER(KIND=jpim) :: plevlist(maxl)                 ! List of selected pressure levels if name starts with PNNNNN
+ INTEGER(KIND=jpim) :: hlevlist(maxl)                 ! List of selected height levels if name starts with HNNNNN
+ INTEGER(KIND=jpim) :: nplevlist                      ! actual number of pressure levels in plevlist
+ INTEGER(KIND=jpim) :: nhlevlist                      ! actual number of heights in hlevlist
 
- INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
- ! NetCDF
- !INTEGER(KIND=jpim), PARAMETER :: hours_month1    = 744 ! Hours in months with 31 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month2    = 672 ! Hours in months with 28 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month2_ly = 696 ! Hours in months with 29 days
- !INTEGER(KIND=jpim), PARAMETER :: hours_month4    = 720 ! Hours in months with 30 days
- INTEGER(KIND=jpim):: out_int                         ! Out interval in gl -nc  
- INTEGER(KIND=jpim):: start_date                      ! start date for netcdf
- INTEGER(KIND=jpim):: end_date                        ! end date for netcdf
-
+ INTEGER(KIND=jpim) :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for
                                                       ! IFS orography extracted from MARS
  INTEGER(KIND=jpim):: bdmember                        ! IFSENS member
 
+ ! NetCDF
+ LOGICAL            :: lacc2flux                      ! if true, convert accumulated fields (tri=4) to fluxes, with adapted names, units and tri
+ LOGICAL            :: lmergelevs                     ! if false, write each level to a separate file; if true, write all levs of a variable to the same file
+ LOGICAL            :: lclimate_fields                ! fields are constant in time, don't add time as dimension for these fields
+ LOGICAL            :: lvertices                      ! if true, add vertices (corner points) to netcdf file, only possible for newly created files
+ LOGICAL            :: lhistory                       ! if true, add history global attribute  to netcdf file
+ INTEGER(KIND=jpim) :: ikindnc                        ! netcdf version (3|4), nc4 is smaller, but writing much slower. It is more efficient to convert them afterwards with nccopy
+ INTEGER(KIND=jpim) :: ref_date,ref_hour              ! reference date (yyyymmdd) and hour (0-23) for netcdf
+ CHARACTER(LEN=  8) :: ctimeis                        ! time refers to "start", "middle", or "end" of interval for non-instantaneous fields.
+                                                      ! Using end is the only safe option when writing instantaneous and accum/min-max fields to the same file!
+ CHARACTER(LEN=  1) :: csep                           ! separator in derived file name
+ CHARACTER(LEN= 32) :: cdatefname                     ! format for date in file name
+ CHARACTER(LEN= 32) :: cfiden                         ! used in file name to indicate origin (e.g. his, sfx, fp)
+ CHARACTER(LEN= 32) :: cfreq                          ! output frequency, used in file name and global attribute (e.g. 1hr, 6hr, day, mon)
+ CHARACTER(LEN=200) :: chm_rev,cdomain,cexperiment,&  ! used for global attributes
+            cinstitute,chostmod
 
  CHARACTER(LEN=200) :: infile = '#'
  CHARACTER(LEN=200) :: outfile = ' '
@@ -180,8 +191,14 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
 
 
  namelist /naminterp/outgeo,order,                 &
-           printlev,out_int,                       &
-           start_date,end_date,                    &
+           printlev,                               &
+           lacc2flux, lmergelevs,                  &
+           lclimate_fields,lvertices,lhistory,     &
+           ikindnc,                                &
+           ref_date,ref_hour,ctimeis,              &
+           csep,cdatefname,cfiden,cfreq,           &
+           chm_rev,cdomain,cexperiment,cinstitute, &
+           chostmod,                               &
            istart,istop,jstart,jstop,              &
            climate_file,                           &
            input_format,output_format,             &
@@ -222,7 +239,8 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &
            user_trans,input_source,                &
-           mlevlist,forc_interv,forc_tstep,        &
+           mlevlist,plevlist,hlevlist,             &
+           forc_interv,forc_tstep,                 &
            yforcing_filetype,fstart,maxfl,         &
            npts_coast_ex,                          &
            force,iforce,                           &
@@ -348,9 +366,24 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   npts_coast_ex = 0
 
   ! NETCDF output
-  start_date = -1
-  end_date   = -1
-  out_int    = 1
+  lacc2flux       = .FALSE.
+  lmergelevs      = .FALSE.
+  lclimate_fields = .FALSE.
+  lvertices       = .FALSE.
+  lhistory        = .FALSE.
+  ikindnc         = 3
+  ref_date        = 19500101
+  ref_hour        = 0
+  ctimeis         = "end"
+  csep            = "_"
+  cfiden          = ""
+  cfreq           = ""
+  cdatefname      = "YYYYMMDDHH"
+  chm_rev         = ""
+  cdomain         = ""
+  cexperiment     = ""
+  cinstitute      = ""
+  chostmod        = ""
 
   ! SLAF
   slafk = 1.0
@@ -392,6 +425,8 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
 
  LOGICAL :: usesub,usegeo
 
+ INTEGER(KIND=jpim ) :: j
+
  !-------------------------------------
 
  ! 
@@ -411,6 +446,67 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
     WRITE(6,*)'Give only subarea or lphys_area ( -p ) in namelist'
     CALL abort
  ENDIF
+ 
+ ! Check time_unit matches with unit_of_time array
+ !IF ( time_unit < LBOUND(unit_of_time, 1) .OR. &
+      !time_unit > UBOUND(unit_of_time, 1) ) THEN
+    !WRITE(6,*) 'time_unit outside unit_of_time bounds'
+    !CALL abort
+ !ELSEIF ( unit_of_time(time_unit) == -1 ) THEN
+    !WRITE(6,*) 'unit_of_time has not been defined for time_unit ', time_unit
+    !CALL abort
+ !ENDIF
+
+ ! Count number of pressure levels in plevlist, stop counting at first -1
+ nplevlist = 0
+ DO j=1, maxl
+    IF ( plevlist(j) == -1 ) THEN
+       EXIT
+    ENDIF
+    nplevlist = nplevlist + 1
+ ENDDO
+
+ ! Count number of heights in hlevlist, stop counting at first -1
+ nhlevlist = 0
+ DO j=1, maxl
+    IF ( hlevlist(j) == -1 ) THEN
+       EXIT
+    ENDIF
+    nhlevlist = nhlevlist + 1
+ ENDDO
+
+ ! Check reference date for netcdf is valid
+ IF ( output_format == 'NETCDF' ) THEN
+    IF ( ref_date < 10000000 .OR. ref_date > 99991231) THEN
+       WRITE(6,*) 'Invalid ref_date (yyyymmdd) set in namelist: ', ref_date
+       CALL abort
+    ENDIF
+    IF ( ref_hour < 0 .OR. ref_hour > 23) THEN
+       WRITE(6,*) 'Invalid ref_hour (0-23) set in namelist: ', ref_hour
+       CALL abort
+    ENDIF
+ ENDIF
+
+ ! Does time indicate start, middle or end of interval
+ SELECT CASE (TRIM(ctimeis))
+    CASE("start", "middle", "end")
+       ! These are OK
+    CASE DEFAULT
+       WRITE(6,*) 'Unsupported ctimeis set in namelist: ', TRIM(ctimeis)
+       CALL abort
+ END SELECT
+
+ ! Date format in netcdf file name
+ SELECT CASE (TRIM(cdatefname))
+    CASE("YYYYMMDDHH", &
+         "YYYYMMDD",   &
+         "YYYYMM",     &
+         "YYYY")
+        ! These are OK
+     CASE DEFAULT
+       WRITE(6,*) 'Unsupported cdatefname set in namelist: ', TRIM(cdatefname)
+       CALL abort
+ END SELECT
 
  !
  ! Make input and output format uppercase

@@ -1,420 +1,1187 @@
-SUBROUTINE output_2_netcdf(inkey,         &
+SUBROUTINE output_2_netcdf(fid,inkey,     &
                            nreadkey,      &
                            outfile,       &
                            allfld)
- 
+
+ !------------------------------------------------------------------------------
  !
  ! Output to NETCDF
  !
  ! David Lindstedt, 2011, SMHI
  !
-
+ !------------------------------------------------------------------------------
+ ! Modifications
+ !    Feb 2017: Bert van Ulft, KNMI
+ !            : Many changes to make conversion more CF compliant
+ !            : and more flexible
+ !------------------------------------------------------------------------------
  ! Modules
- USE glkind,           ONLY : jpim,jprb
- USE typez,            ONLY : geometry,grib_api_key,trans,nctrans
- USE namelist_control, ONLY : readkey,outgeo,printlev,   &
-                              rmisval,imisval,out_int,   &
-                              start_date,end_date,       &
-                              luse_full_name
- USE grib_api_list,    ONLY : print_grib_api_key
- USE interpol,         ONLY : lat,lon,setup_interpol,clear_interpol
- USE fa_and_grib,      ONLY : find_grb,find_nc
- USE netcdf, ONLY : nf90_char,nf90_clobber,nf90_double, &
-     nf90_max_var_dims,nf90_real,nf90_unlimited, &
-     nf90_close,nf90_create,nf90_def_dim,nf90_def_var,nf90_enddef, &
-     nf90_inq_varid,nf90_inquire_dimension,nf90_inquire_variable, &
-     nf90_open,nf90_put_att,nf90_put_var,nf90_write
+ !------------------------------------------------------------------------------
+ USE glkind,               ONLY : jpim, jprm, jprb
+ USE typez,                ONLY : grib_api_key, nctrans, netcdf_att_type
+ USE namelist_control,     ONLY : infile, readkey, outgeo, printlev,    &
+                                  lcheck_misval, rmisval,               &
+                                  lacc2flux, lmergelevs,                &
+                                  lclimate_fields, lvertices, lhistory, &
+                                  ikindnc,                              &
+                                  ref_date, ref_hour, ctimeis,          &
+                                  csep, cdatefname, cfiden, cfreq,      &
+                                  chm_rev, cdomain, cexperiment,        &
+                                  cinstitute, chostmod,                 &
+                                  luse_full_name,                       &
+                                  time_unit,outkey,                     &
+                                  plevlist, hlevlist,                   &
+                                  nplevlist, nhlevlist, maxl
+ USE grib_api_list,        ONLY : print_grib_api_key, glist
+ USE interpol,             ONLY : lat, lon,                             &
+                                  setup_interpol, clear_interpol,       &
+                                  done_setup
+ USE netcdf
+ USE fa_and_grib
 
+ !------------------------------------------------------------------------------
+ ! Options
+ !------------------------------------------------------------------------------
  IMPLICIT NONE
 
- ! Input
+ !------------------------------------------------------------------------------
+ ! Dummy variables
+ !------------------------------------------------------------------------------
+ INTEGER(KIND=jpim), INTENT(INOUT) :: fid
  TYPE (grib_api_key),INTENT(INOUT) :: inkey
  INTEGER(KIND=jpim), INTENT(IN   ) :: nreadkey
  CHARACTER(LEN=*),   INTENT(INOUT) :: outfile
- REAL(KIND=jprb),    INTENT(IN   ) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ REAL(KIND=jprb),    INTENT(IN   ) :: allfld(outgeo%nlon, outgeo%nlat, nreadkey)
 
- ! Local
- LOGICAL                           :: lbitmap,outfile_exists,leapflag
- INTEGER(KIND=jpim)                :: i,j
- CHARACTER(len=30)                 :: proj_type
- REAL(KIND=jprb)                   :: proj_lat1
- REAL(KIND=jprb)                   :: proj_lonc
- REAL(KIND=jprb)                   :: proj_latc
- DOUBLE PRECISION                  :: day_fraction,fld_time
- INTEGER(KIND=jpim)                :: newdate,newtime,valid_time,valid_date,step
- INTEGER(KIND=jpim)                :: start_time
- INTEGER(KIND=jpim)                :: end_time
- INTEGER(KIND=jpim)                :: difftime
- CHARACTER(len=6)                  :: strtmp
- INTEGER(KIND=jpim),external       :: difdtg
+ !------------------------------------------------------------------------------
+ ! Local variables
+ !------------------------------------------------------------------------------
+ CHARACTER(LEN=*),   PARAMETER     :: MYNAME    = "output_2_netcdf"             ! name of routine/function
 
- TYPE(nctrans) :: t
- TYPE(trans)   :: tt
+ ! Netcdf and grib translation types
+ TYPE(nctrans)                     :: t
+ TYPE(trans)                       :: tt
 
- ! netcdf
+ ! Netcdf
  INTEGER(KIND=jpim)                :: ncid
+ INTEGER(KIND=jpim)                :: nshuffle, ndeflate, ndeflate_level        ! compression variables for netcdf 4
 
  ! Dimensions
- INTEGER(KIND=jpim), PARAMETER     :: NDIMS = 3
- INTEGER(KIND=jpim)                :: NLATS
- INTEGER(KIND=jpim)                :: NLONS
- INTEGER(KIND=jpim), PARAMETER     :: NVERT = 4
- CHARACTER(len=*),   PARAMETER     :: X_NAME = "x"
- CHARACTER(len=*),   PARAMETER     :: Y_NAME = "y"
- CHARACTER(len=*),   PARAMETER     :: REC_NAME = "time" 
- CHARACTER(len=*),   PARAMETER     :: VERT_NAME = "vertices" 
- INTEGER(KIND=jpim)                :: y_dimid, x_dimid, rec_dimid, vert_dimid
+ INTEGER(KIND=jpim)                :: ndims
+ INTEGER(KIND=jpim)                :: nlats
+ INTEGER(KIND=jpim)                :: nlons
+ INTEGER(KIND=jpim)                :: nlev                                      ! number of full model levels
+ INTEGER(KIND=jpim)                :: nz                                        ! number of levels in the vertical (model levels or height)
+ INTEGER(KIND=jpim), PARAMETER     :: NBND      = 2                             ! number of time bounds, must be 2 otherwise parts of time_bnds code will not work
+ INTEGER(KIND=jpim), PARAMETER     :: NVERT     = 4                             ! number of vertices (corner points)
+ CHARACTER(LEN=*),   PARAMETER     :: X_NAME    = "x"
+ CHARACTER(LEN=*),   PARAMETER     :: Y_NAME    = "y"
+ CHARACTER(LEN=*),   PARAMETER     :: MLEV_NAME = "lev"                         ! full model levels
+ CHARACTER(LEN=*),   PARAMETER     :: PLEV_NAME = "plev"                        ! pressure levels
+ CHARACTER(LEN=*),   PARAMETER     :: HLEV_NAME = "height"                      ! height levels
+ CHARACTER(LEN=*),   PARAMETER     :: REC_NAME  = "time"                        ! record dimension
+ CHARACTER(LEN=*),   PARAMETER     :: BND_NAME  = "bnds"                        ! time bounds
+ CHARACTER(LEN=*),   PARAMETER     :: VERT_NAME = "nv"                          ! vertices
+ CHARACTER(LEN=NF90_MAX_NAME)      :: z_name                                    ! name of vertical dimension and variable
+ INTEGER(KIND=jpim)                :: y_dimid   , x_dimid   , z_dimid   , &     ! dimension ids
+                                   &  rec_dimid , vert_dimid, bnd_dimid
+ INTEGER(KIND=jpim)                :: xy_dimids(2)
+ INTEGER(KIND=jpim)                :: llbnd_dimids(3)                           ! dimensions for lat/lon bounds
+ INTEGER(KIND=jpim)                :: dimids(NF90_MAX_VAR_DIMS)
 
- ! The start and count arrays will tell the netCDF library where to
- ! write our data.
- INTEGER(KIND=jpim)                :: start(NDIMS), count(NDIMS)
- REAL(kind=jprb)                   :: lon_bnds(NVERT,outgeo%nlon,outgeo%nlat)
- REAL(kind=jprb)                   :: lat_bnds(NVERT,outgeo%nlon,outgeo%nlat)
+ ! The start and count arrays will tell the netCDF library where to write our data.
+ INTEGER(KIND=jpim)                :: start(NF90_MAX_VAR_DIMS)
+ INTEGER(KIND=jpim)                :: count(NF90_MAX_VAR_DIMS)
+ REAL(KIND=jprb)                   :: lon_bnds(NVERT, outgeo%nlon, outgeo%nlat)
+ REAL(KIND=jprb)                   :: lat_bnds(NVERT, outgeo%nlon, outgeo%nlat)
 
- 
- ! The program variables lat,lon (from setup_interpol) hold the 
+ ! The program variables lat,lon (from setup_interpol) hold the
  ! latitudes and longitudes. x and y hold the size of the resp. dim.
  REAL(KIND=jprb)                   :: y(outgeo%nlat)
  REAL(KIND=jprb)                   :: x(outgeo%nlon)
- INTEGER(KIND=jpim)                :: x_varid,y_varid,rec_varid
+ INTEGER(KIND=jpim)                :: x_varid, y_varid, z_varid, rec_varid
 
- ! netCDF varibles
- CHARACTER(len=*),   PARAMETER     :: LON_NAME  = "lon"
- CHARACTER(len=*),   PARAMETER     :: LAT_NAME  = "lat" 
- CHARACTER(len=*),   PARAMETER     :: PROJ_NAME = "Lambert_Conformal"
- CHARACTER(len=*),   PARAMETER     :: LONBNDS_NAME = "lon_bnds"
- CHARACTER(len=*),   PARAMETER     :: LATBNDS_NAME = "lat_bnds"
- CHARACTER(len=20)                 :: fld_name
- INTEGER(KIND=jpim)                :: lon_varid
- INTEGER(KIND=jpim)                :: lat_varid
+ ! NetCDF variables
+ CHARACTER(LEN=*),   PARAMETER     :: LON_NAME     = "lon"
+ CHARACTER(LEN=*),   PARAMETER     :: LAT_NAME     = "lat"
+ CHARACTER(LEN=*),   PARAMETER     :: LONBNDS_NAME = "lon_bnds"
+ CHARACTER(LEN=*),   PARAMETER     :: LATBNDS_NAME = "lat_bnds"
+ CHARACTER(LEN=*),   PARAMETER     :: RECBNDS_NAME = "time_bnds"
+ CHARACTER(LEN=*),   PARAMETER     :: DAT_NAME     = "date"
+ CHARACTER(LEN=*),   PARAMETER     :: HMS_NAME     = "hms"
+ CHARACTER(LEN=NF90_MAX_NAME)      :: fld_name
+ CHARACTER(LEN=NF90_MAX_NAME)      :: fld_grid                                  ! grid mapping / projection name, also of corresponding variable
+ INTEGER(KIND=jpim)                :: lon_varid, lat_varid
  INTEGER(KIND=jpim)                :: fld_varid
  INTEGER(KIND=jpim)                :: lonbnds_varid, latbnds_varid
+ INTEGER(KIND=jpim)                :: recbnds_varid
  INTEGER(KIND=jpim)                :: proj_varid
- INTEGER(KIND=jpim)                :: dimids(NDIMS)
- INTEGER(KIND=jpim),DIMENSION(2)   :: xy_dimids
- INTEGER(KIND=jpim),DIMENSION(NF90_MAX_VAR_DIMS) :: rec_dimids
- INTEGER(KIND=jpim),DIMENSION(3)   :: bnd_dimids
- INTEGER(KIND=jpim)                :: times
+ INTEGER(KIND=jpim)                :: dat_varid, hms_varid
  INTEGER(KIND=jpim)                :: num_times
 
+ ! Attribute names
+ CHARACTER(LEN = *), PARAMETER     :: GRID         = "grid_mapping"
+ CHARACTER(LEN = *), PARAMETER     :: COORD        = "coordinates"
+ CHARACTER(LEN = *), PARAMETER     :: SNAME        = "standard_name"
+ CHARACTER(LEN = *), PARAMETER     :: LNAME        = "long_name"
+ CHARACTER(LEN = *), PARAMETER     :: FANAME       = "FA_name"
+ CHARACTER(LEN = *), PARAMETER     :: UNITS        = "units"
+ CHARACTER(LEN = *), PARAMETER     :: BNDS         = "bounds"
+ CHARACTER(LEN = *), PARAMETER     :: AXIS         = "axis"
+ CHARACTER(LEN = *), PARAMETER     :: AXISTYPE     = "_CoordinateAxisType"
+ CHARACTER(LEN = *), PARAMETER     :: CALENDAR     = "calendar"
+ CHARACTER(LEN = *), PARAMETER     :: FILL         = "_FillValue"
+ CHARACTER(LEN = *), PARAMETER     :: MISS         = "missing_value"
+ CHARACTER(LEN = *), PARAMETER     :: POSITIVE     = "positive"
+ CHARACTER(LEN = *), PARAMETER     :: CELLM        = "cell_methods"
 
  ! Units
- CHARACTER(len = *), PARAMETER     :: UNITS = "units"
- CHARACTER(len = *), PARAMETER     :: LAT_UNITS = "degrees_north"
- CHARACTER(len = *), PARAMETER     :: LON_UNITS = "degrees_east"
- CHARACTER(len = *), PARAMETER     :: X_UNITS = "m"
- CHARACTER(len = *), PARAMETER     :: Y_UNITS = "m"
-! CHARACTER(len = *), PARAMETER     :: REC_UNITS = "YYYYMMDD.frac of day"
- CHARACTER(len = 20)               :: fld_units
- CHARACTER(len =100)               :: fld_sname, fld_lname
- CHARACTER(len = 20)               :: fld_coord
- CHARACTER(len = 20)               :: fld_grid
+ CHARACTER(LEN = *), PARAMETER     :: LAT_UNITS    = "degrees_north"
+ CHARACTER(LEN = *), PARAMETER     :: LON_UNITS    = "degrees_east"
+ CHARACTER(LEN = *), PARAMETER     :: X_UNITS      = "m"
+ CHARACTER(LEN = *), PARAMETER     :: Y_UNITS      = "m"
+ CHARACTER(LEN = *), PARAMETER     :: PLEV_UNITS   = "Pa"
+ CHARACTER(LEN = *), PARAMETER     :: HGHT_UNITS   = "m"
+ CHARACTER(LEN = *), PARAMETER     :: DAT_UNITS    = "yyyymmdd"
+ CHARACTER(LEN = *), PARAMETER     :: HMS_UNITS    = "hhmnss"
+ CHARACTER(LEN =100)               :: rec_units
 
- ! Attributes
- CHARACTER(len = *), PARAMETER     :: MAP  = "grid_mapping_name"
- CHARACTER(len = *), PARAMETER     :: GRID  = "grid_mapping"
- CHARACTER(len = *), PARAMETER     :: PAR1 = "standard_parallel"
- CHARACTER(len = *), PARAMETER     :: LONC = "longitude_of_central_meridian"
- CHARACTER(len = *), PARAMETER     :: LATC = "latitude_of_projection_origin"
-! CHARACTER(len = *), PARAMETER     :: DESCR = "description"
- CHARACTER(len = *), PARAMETER     :: COORD = "coordinates"
- CHARACTER(len = *), PARAMETER     :: SNAME = "standard_name"
- CHARACTER(len = *), PARAMETER     :: LNAME = "long_name"
- CHARACTER(len = *), PARAMETER     :: BNDS = "bounds"
- CHARACTER(len = *), PARAMETER     :: AXISTYPE = "_CoordinateAxisType"
- CHARACTER(len = *), PARAMETER     :: LAT_STANDARD_NAME = "latitude"
- CHARACTER(len = *), PARAMETER     :: LAT_LONG_NAME = "latitude"
- CHARACTER(len = *), PARAMETER     :: LON_STANDARD_NAME = "longitude"
- CHARACTER(len = *), PARAMETER     :: LON_LONG_NAME = "longitude"
- CHARACTER(len = *), PARAMETER     :: LON_AXISTYPE = "Lon"
- CHARACTER(len = *), PARAMETER     :: LAT_AXISTYPE = "Lat"
- CHARACTER(len = *), PARAMETER     :: X_LNAME = "x coordinate of projection"
- CHARACTER(len = *), PARAMETER     :: X_SNAME = "projection_x_coordinate"
- CHARACTER(len = *), PARAMETER     :: Y_LNAME = "y coordinate of projection"
- CHARACTER(len = *), PARAMETER     :: Y_SNAME = "projection_y_coordinate"
+ ! Attribute values
+ CHARACTER(LEN = *), PARAMETER     :: REC_SNAME    = "time"
+ CHARACTER(LEN = *), PARAMETER     :: REC_LNAME    = "Time"
+ CHARACTER(LEN = *), PARAMETER     :: REC_AXISTYPE = "Time"
+ CHARACTER(LEN = *), PARAMETER     :: LAT_SNAME    = "latitude"
+ CHARACTER(LEN = *), PARAMETER     :: LAT_LNAME    = "Latitude"
+ CHARACTER(LEN = *), PARAMETER     :: LAT_AXISTYPE = "Lat"
+ CHARACTER(LEN = *), PARAMETER     :: LON_SNAME    = "longitude"
+ CHARACTER(LEN = *), PARAMETER     :: LON_LNAME    = "Longitude"
+ CHARACTER(LEN = *), PARAMETER     :: LON_AXISTYPE = "Lon"
+ CHARACTER(LEN = *), PARAMETER     :: X_LNAME      = "X Coordinate Of Projection"
+ CHARACTER(LEN = *), PARAMETER     :: X_SNAME      = "projection_x_coordinate"
+ CHARACTER(LEN = *), PARAMETER     :: X_AXIS       = "X"
+ CHARACTER(LEN = *), PARAMETER     :: Y_LNAME      = "Y Coordinate Of Projection"
+ CHARACTER(LEN = *), PARAMETER     :: Y_SNAME      = "projection_y_coordinate"
+ CHARACTER(LEN = *), PARAMETER     :: Y_AXIS       = "Y"
+ CHARACTER(LEN = *), PARAMETER     :: PLEV_SNAME   = "air_pressure"
+ CHARACTER(LEN = *), PARAMETER     :: PLEV_LNAME   = "Pressure Level"
+ CHARACTER(LEN = *), PARAMETER     :: PLEV_AXISTYPE= "Pressure"
+ CHARACTER(LEN = *), PARAMETER     :: HGHT_SNAME   = "height"
+ CHARACTER(LEN = *), PARAMETER     :: HGHT_LNAME   = "Height"
+ CHARACTER(LEN = *), PARAMETER     :: HGHT_AXISTYPE= "Height"
+ CHARACTER(LEN = *), PARAMETER     :: Z_AXIS       = "Z"
+ CHARACTER(LEN = *), PARAMETER     :: DAT_LNAME    = "Verifying Date"
+ CHARACTER(LEN = *), PARAMETER     :: HMS_LNAME    = "Verifying Hour-Minute-Second"
+ CHARACTER(LEN = *), PARAMETER     :: GRIBPAR      = "par"
+ CHARACTER(LEN = *), PARAMETER     :: GRIBLVT      = "lvt"
+ CHARACTER(LEN = *), PARAMETER     :: GRIBLEV      = "lev"
+ CHARACTER(LEN = *), PARAMETER     :: GRIBTRI      = "tri"
+ CHARACTER(LEN = *), PARAMETER     :: CELLM_POINT  = "time: point"
+ CHARACTER(LEN = *), PARAMETER     :: CELLM_MAX    = "time: maximum"
+ CHARACTER(LEN = *), PARAMETER     :: CELLM_MIN    = "time: minimum"
+ CHARACTER(LEN = *), PARAMETER     :: CELLM_MEAN   = "time: mean"
+ CHARACTER(LEN = *), PARAMETER     :: CELLM_SUM    = "time: sum"
+ CHARACTER(LEN =  32)              :: calendar_name
+ CHARACTER(LEN =  32)              :: fld_coord
 
- ! Program variables
- REAL(KIND=jprb), DIMENSION(:,:,:), ALLOCATABLE  :: fld_out
+ ! Projection attributes
+ INTEGER(KIND=jpim), PARAMETER     :: MXPROJATTS   = 8                          ! maximum number of global attributes
+ INTEGER(KIND=jpim)                :: nprojatts                                 ! actual number of projection attributes
+ TYPE(netcdf_att_type)             :: projatts(MXPROJATTS)                      ! projection attributes
 
- ! ----------------------------------------------------------------
+ ! Global attributes, history treated separately because it can be very long
+ INTEGER(KIND=jpim), PARAMETER     :: NGLATT       = 10                         ! number of global attributes
+ INTEGER(KIND=jpim)                :: histlen                                   ! length of history global attribute in file
+ CHARACTER(LEN = *), PARAMETER     :: HISTNAME     = "history"                  ! name of history attribute
+ CHARACTER(LEN = 1000000)          :: cglatthist                                ! history global attribute
+ TYPE(netcdf_att_type)             :: globatts(NGLATT)                          ! global  attributes
 
+ ! Variables values
+ INTEGER(KIND=jpim), PARAMETER     :: MXTIMES      = 100000                     ! maximum number of time steps we expect
+ INTEGER(KIND=jpim)                :: fld_date, fld_hms, in_date, in_hms        ! date (YYYYMMDD) and time (HHMMSS) for field and from file (or set by namelist)
+ DOUBLE PRECISION                  :: f0_time, ff_time, fld_time                ! time (days since reference) at start (F0), end of interval (FF) and the one actually used as time variable
+ DOUBLE PRECISION                  :: file_times(MXTIMES)                       ! time values currently in file (days since reference)
+ DOUBLE PRECISION                  :: file_recbnds(NBND)                        ! time bounds in file for current time step
+ REAL(KIND=jprb)                   :: z_vals(maxl)                              ! values of levels (e.g. height)
+ REAL(KIND=jprb), ALLOCATABLE      :: fld_out(:,:)
+
+ ! Functions that are called
+ LOGICAL                           :: lget_flux_props                           ! to derive new netcdf names and units for flux fields from accumulated fields
+ LOGICAL                           :: lget_proj_atts                            ! to derive projection attributes for outgeo
+ INTEGER(KIND=jpim)                :: difdtg                                    ! to calculate difference between 2 DTGs in seconds
+ CHARACTER(LEN =  24)              :: fdate                                     ! to get date
+
+ ! Remaining local variables
+ TYPE (grib_api_key)               :: wrtkey                                    ! copy of readkey, which can be modified before writing
+ TYPE (grib_api_key)               :: timekey                                   ! Use namelist outkey time settings if it is set.
+ LOGICAL                           :: lok                                       ! did the routine complete successfully?
+ LOGICAL                           :: lbitmap, outfile_exists
+ LOGICAL                           :: ltime_exists
+ LOGICAL                           :: lrecbnds                                  ! time bounds required for this field
+ LOGICAL                           :: ldoa2f                                    ! calculate flux from accumulated field for the present field
+ LOGICAL                           :: lrestmiss                                 ! restore missing values after calculations
+ LOGICAL                           :: lnew_zvar, lnew_recbnds                   ! has vertical, time_bounds variable been added in this loop cycle
+ INTEGER(KIND=jpim)                :: j, jkey, jtim, jz                         ! counters
+ INTEGER(KIND=jpim)                :: iatt                                      ! to read attribrute
+ INTEGER(KIND=jpim)                :: ierr                                      ! error flag
+ INTEGER(KIND=jpim)                :: ref2in                                    ! number of seconds between reference DTG (from namelist) and file DTG (inkey)
+ INTEGER(KIND=jpim)                :: f0_step, ff_step, fld_step                ! step in seconds calculated from F0, FF and the one actually used as time variable
+ INTEGER(KIND=jpim)                :: ff_min_f0                                 ! interval between F0 and and FF, or 1 if they are equal
+ INTEGER(KIND=jpim)                :: nhistflist                                ! keep track of position in histflist
+ INTEGER(KIND=jpim)                :: levfac                                    ! factor to go from level to coordinate variable, relevant for pressure levels (hPa to Pa)
+ CHARACTER(LEN=256)                :: clatt                                     ! to read attribute
+ CHARACTER(LEN=256)                :: cltmp                                     ! temporary string
+ CHARACTER(LEN=256)                :: this_outfile, prev_outfile
+ CHARACTER(LEN=256)                :: histflist(1000)                           ! list with files to which the current command has been written as history ! global attribute
+ CHARACTER(LEN=1000)               :: clcmd                                     ! command string, routine used to get it is Fortran 2003, so may not always be available
+ CHARACTER(LEN=2560)               :: clerr                                     ! error message/traceback
+
+ !------------------------------------------------------------------------------
+
+ IF (printlev > 1) THEN
+    WRITE(6,*) '+++ Entering ' // MYNAME
+ ENDIF
+
+ ! Initialize
+ lok            = .FALSE.
  lbitmap        = .FALSE.
  outfile_exists = .FALSE.
- leapflag       = .FALSE. 
+ calendar_name  = 'standard'                      ! assume standard calendar
+ prev_outfile   = ''
+ ncid           = -1
+ nshuffle       = 1
+ ndeflate       = 1
+ ndeflate_level = 1
+ nhistflist     = 0
+ clerr          = ''
 
- ! Setup interpolation to get lat/lon field                                                           
- CALL setup_interpol(outgeo,outgeo)
-
- ! calculates 4 vertices for every gridpoint
- CALL bounds(outgeo,lon_bnds,lat_bnds)
-
- ! Dimension values
- NLONS = outgeo%nlon
- NLATS = outgeo%nlat
- 
- IF ( inkey%date /=-1 ) THEN
-    ! make a reference to date according to YYYYMMDD
-    valid_date = inkey%date
-    valid_time = inkey%time
-    step = inkey%endstep * 3600
-
-    ! calculate newdate, step is added to valid_date
-    CALL adddtg(valid_date,valid_time,step,newdate,newtime)   
-     
-    ! fraction of day
-    day_fraction = mod(inkey%endstep,24) / 24.0
-    fld_time = newdate + day_fraction
-
-    start_time = 0
-    end_time = 0
-          
-    ! calculate difference in start to end of forecast  
-    ! start_date and end_date are defined in namelist
-    IF ( start_date /= -1 .AND. end_date /= -1 ) THEN
-      difftime = difdtg(start_date,start_time,end_date,end_time)    
-    ELSE
-      difftime = 0
+ ! Stop here if there are no fields
+ IF (nreadkey == 0) THEN
+    IF (printlev > 0) THEN
+       WRITE(6,*) 'No fields to be written to NetCDF file'
     ENDIF
+    lok = .TRUE.
+    GOTO 9999
+ ELSEIF (ALL(readkey(1:nreadkey)%pos == -1)) THEN
+    IF (printlev > 0) THEN
+       WRITE(6,*) 'No fields found, no output file written'
+    ENDIF
+    lok = .TRUE.
+    GOTO 9999
+ ENDIF
 
-    ! nr of out_ints in current month +1 is for 0000-file
-    times = ( difftime/(3600 * out_int)) +1
-    IF ( times < 0 ) THEN
-        WRITE(6,*)'Error in namelist, number of outputs are negative'
-        RETURN 
+ ! Setup global attributes as far as possible here, all are of character type
+ ! (creation date and title updated in key loop)
+ globatts(:)%itype  = NF90_CHAR
+ globatts( 1)%cname = "Conventions"
+ globatts( 1)%cval  = "CF-1.4"
+ globatts( 2)%cname = "institute_id"
+ globatts( 2)%cval  = cinstitute
+ globatts( 3)%cname = "model_id"
+ globatts( 3)%cval  = chm_rev
+ globatts( 4)%cname = "experiment_id"
+ globatts( 4)%cval  = cexperiment
+ globatts( 5)%cname = "domain"
+ globatts( 5)%cval  = cdomain
+ globatts( 6)%cname = "frequency"
+ globatts( 6)%cval  = cfreq
+ globatts( 7)%cname = "driving_model_id"
+ globatts( 7)%cval  = chostmod
+ globatts( 8)%cname = "creation_date"
+ globatts( 8)%cval  = fdate()                         ! creation date, more or less
+ globatts( 9)%cname = "title"
+ globatts( 9)%cval  = ""
+ globatts(10)%cname = "comment"
+ globatts(10)%cval  = "Created with gl/xtool"
+
+ ! create command string to append to history global attribute
+ IF (lhistory) THEN
+    CALL get_command(clcmd)
+    clcmd = TRIM(globatts(8)%cval) // ": " // TRIM(clcmd)
+ ENDIF
+
+ ! Setup interpolation to get lat/lon field
+ IF (done_setup) THEN
+    CALL clear_interpol()
+ ENDIF
+ CALL setup_interpol(outgeo, outgeo)
+
+ ! calculates 4 vertices for every gridpoint, currently only supported for Lambert Conformal Conic
+ IF (lvertices) THEN
+    IF (outgeo%gridtype == 'lambert') THEN
+       CALL bounds(outgeo, lon_bnds, lat_bnds)
+    ELSE
+       WRITE(clerr, '(a, i3)') ' ERROR: lvertices is not supported for projection ', outgeo%gridtype
+       GOTO 9999
     ENDIF
  ENDIF
 
+ ! Dimension values
+ nlons = outgeo%nlon
+ nlats = outgeo%nlat
+
+ ! Calculates a vector x,y that contains lon, lat in meters
+ DO j = 1, nlons
+    x(j) = outgeo%dlon * (j-1)
+ END DO
+ DO j = 1, nlats
+    y(j) = outgeo%dlat * (j-1)
+ END DO
+
+ ! Get projection attributes
+ IF (.NOT. lget_proj_atts(outgeo, MXPROJATTS, projatts, nprojatts, fld_grid, clerr)) THEN
+    GOTO 9999
+ ENDIF
+
+ ! Derive time units
+ WRITE(rec_units, '("days since ",I4.4,"-",I2.2,"-",I2.2,X,I2.2,":00:00.0")') &
+    & INT(ref_date/10000), MOD(ref_date/100,100),  MOD(ref_date,100), ref_hour
+
+ ! If outkey has been set in the namelist, use its settings.
+ timekey = inkey
+ IF ( outkey%date /= -1 ) THEN
+    timekey%date = outkey%date
+    timekey%time = outkey%time
+    timekey%endstep = outkey%endstep
+    timekey%startstep = outkey%startstep
+ ENDIF
+
+ ! Derive file start date and time, and number of seconds between ref and file
+ IF (.NOT. lclimate_fields) THEN
+    IF (timekey%date /= -1) THEN
+       in_date = timekey%date
+       in_hms  = timekey%time * 100
+    ELSE
+       WRITE(clerr, '(a, i3)') ' ERROR: timekey%date has an invalid value: ', timekey%date
+       GOTO 9999
+    ENDIF
+    ref2in = difdtg(ref_date, ref_hour, in_date, in_hms)
+ ELSE
+    ref2in = huge(ref2in)
+ ENDIF
+
  ! Field variables to hold the data we will write out.
- ALLOCATE(fld_out(NLONS,NLATS,times))
+ ALLOCATE(fld_out(nlons, nlats))
 
- ! calculates a vector x,y that contains lon, lat in meters
- i=0
- j=0
- 
- DO i = 1, NLONS
-   x(i) = outgeo%dlon * (i-1)
- END DO
- DO j = 1, NLATS
-   y(j) = outgeo%dlat * (j-1)
- END DO
+ ! Loop over variables
+ DO jkey=1, nreadkey
+    IF (.NOT. readkey(jkey)%lwrite) CYCLE
 
-! write(6,*)'DEBUG projection: ',outgeo%gridtype
-! write(6,*)'DEBUG latc: ',outgeo%latc
-! write(6,*)'DEBUG projlon: ',outgeo%projlon
+    ! Reset some variables
+    lnew_zvar = .FALSE.
+    lnew_recbnds = .FALSE.
 
+    IF (readkey(jkey)%faname == '#') THEN
+       CALL find_grb(readkey(jkey),tt,1)
+       IF (trim(tt%full_name) == '#' .OR. trim(tt%full_name) == "not_found") THEN
+          CALL print_grib_api_key('No translation for',readkey(jkey))
+       ELSE
+          readkey(jkey)%faname = tt%full_name
+       ENDIF
+    ENDIF
 
- ! Projection attributes
- SELECT CASE ( outgeo%gridtype ) 
- CASE('mercator')
-   ! Mercator
-   proj_type = "Mercator"
-   proj_latc = outgeo%latc
-   proj_lonc = outgeo%lonc
-   proj_lat1 = outgeo%projlat
-   fld_grid  = "Mercator"
- CASE('lambert')
-   ! lambert conformal
-   proj_type = "lambert_conformal_conic"
-   proj_latc = outgeo%latc
-   proj_lonc = outgeo%lonc
-   proj_lat1 = outgeo%projlat
-   fld_grid  = "Lambert_Conformal"
- END SELECT
+    CALL find_nc(readkey(jkey)%faname,t)
 
- fld_coord = "lon lat"
+    IF (luse_full_name) THEN
+       ! Use FA name
+       IF (readkey(jkey)%faname == '#') THEN
+          WRITE(6,*) 'No FA name to be used for NETCDF conversion'
+          CYCLE
+       ENDIF
+       fld_name = readkey(jkey)%faname
+    ELSE
+       IF (t%ncname == '#') THEN
+          CALL print_grib_api_key('No NETCDF conversion for:',readkey(jkey))
+          CYCLE
+       ENDIF
+       ! Use netcdf name from nc_tab
+       fld_name = t%ncname
+       IF (.NOT. lmergelevs) THEN
+          ! append level for multilevel fields
+          WRITE(cltmp,'(i5)') readkey(jkey)%level
+          IF (t%lev_type == 'S') THEN
+             fld_name = TRIM(fld_name) // "L" // TRIM(ADJUSTL(cltmp))
+          ELSEIF (t%lev_type == 'P') THEN
+             fld_name = TRIM(fld_name) // TRIM(ADJUSTL(cltmp))
+          ELSEIF (t%lev_type == 'H') THEN
+             fld_name = TRIM(fld_name) // TRIM(ADJUSTL(cltmp)) // "m"
+          ENDIF
+       ENDIF
+    ENDIF
 
- DO j=1,nreadkey
+    ! Make scratch copy of readkey
+    wrtkey = readkey(jkey)
 
-   IF ( .NOT. readkey(j)%lwrite ) CYCLE
+    ! Derive output file name, if it hasn't been supplied
+    IF (LEN_TRIM(outfile) == 0) THEN
+       this_outfile = TRIM(fld_name)
 
-   IF ( readkey(j)%faname == '#' ) THEN
-     CALL find_grb(readkey(j),tt,1)
-     IF ( tt%full_name == '#' ) THEN
-       CALL print_grib_api_key('No translation for',readkey(j))
-     ELSE
-       readkey(j)%faname = tt%full_name
-     ENDIF
-   ENDIF
+       IF (t%lev_type == 'S' .OR. t%lev_type == 'P' .OR. t%lev_type == 'H') THEN
+          IF (lmergelevs) THEN
+             this_outfile = TRIM(this_outfile) // csep // t%full_name(1:1) // "lev"
+          ENDIF
+       ELSEIF (t%full_name(1:2) == 'X0') THEN
+          ! Patch fields
+          this_outfile = TRIM(this_outfile) // csep // "P" // TRIM(t%full_name(3:4))
+       ENDIF
 
-   IF (luse_full_name) THEN
-     IF ( readkey(j)%faname == '#' ) THEN
-       WRITE(6,*)'No FA name to be used for NETCDF conversion'
-       CYCLE
-     ENDIF
-     fld_name  = readkey(j)%faname
-     fld_units = '-'
-     fld_sname = '-'
-     fld_lname = '-'
-   ELSE
-     CALL find_nc(readkey(j)%faname,t)
-     IF ( t%ncname == '#' ) THEN
-       CALL print_grib_api_key('No NETCDF conversion for:',readkey(j))
-       CYCLE
-     ENDIF
-     fld_name  = t%ncname
-   ENDIF
+       IF (LEN_TRIM(cfiden) /= 0) THEN
+          this_outfile = TRIM(this_outfile) // csep // TRIM(cfiden)
+       ENDIF
+       IF (LEN_TRIM(cdomain) /= 0) THEN
+          this_outfile = TRIM(this_outfile) // csep // TRIM(cdomain)
+       ENDIF
+       IF (LEN_TRIM(cexperiment) /= 0) THEN
+          this_outfile = TRIM(this_outfile) // csep // TRIM(cexperiment)
+       ENDIF
 
-   fld_units  = t%unit
-   fld_sname  = t%s_name
-   fld_lname  = t%l_name
+       IF (timekey%date > 1 .AND. .NOT. lclimate_fields) THEN
+          cltmp = "Unknown_date_in_fname_format"
+          SELECT CASE (TRIM(cdatefname))
+             CASE ("YYYYMMDDHH")
+                WRITE(cltmp,'(i8.8,i2.2)') timekey%date, timekey%time/100
+             CASE ("YYYYMMDD")
+                WRITE(cltmp,'(i8.8)') timekey%date
+             CASE ("YYYYMM")
+                WRITE(cltmp,'(i6.6)') timekey%date / 100
+             CASE ("YYYY")
+                WRITE(cltmp,'(i4.4)') timekey%date/ 10000
+          END SELECT
+          this_outfile = TRIM(this_outfile) // csep // TRIM(cltmp)
+       ENDIF
+       IF (LEN_TRIM(cfreq) /= 0) THEN
+          this_outfile = TRIM(this_outfile) // csep // TRIM(cfreq)
+       ENDIF
+       this_outfile = TRIM(this_outfile) // ".nc"
+    ELSE
+       ! Output file name has been supplied as argument, copy it
+       this_outfile = TRIM(outfile)
+    ENDIF
 
-   ! outfile name
-   IF ( inkey%date > 1 ) THEN
-     WRITE(strtmp,'(i4,i2.2)')inkey%date/10000,MOD(inkey%date/100,100)
-   ELSE
-     strtmp =''
-   ENDIF
- 
+    ! Set dimensions
+    IF (lclimate_fields) THEN
+       ndims = 2 ! (lon, lat)
+    ELSE
+       ndims = 3 ! (lon, lat, time)
+    ENDIF
 
-   IF ( t%lev_type == 'P' .OR. t%lev_type == 'H') THEN
-       outfile = trim(fld_name) // "_" // trim(t%lev_type) // t%full_name(2:6) //  "_" // TRIM(strtmp) // ".nc"
-   ELSE IF ( t%lev_type == 'S') THEN
-       outfile = trim(fld_name) // "_" // trim(t%lev_type) // t%full_name(2:4) //  "_" // TRIM(strtmp) // ".nc"
-   ELSE IF ( t%full_name(1:2) == 'X0' ) THEN
-       ! Patch fields
-       outfile = trim(fld_name) // "_P" // trim(t%full_name(3:4)) // "_" // TRIM(strtmp) // ".nc"
-   ELSE
-       outfile = trim(fld_name) // "_" // TRIM(strtmp) // ".nc"
-   ENDIF
+    ! Is this an accumulated field that should be converted to a flux, then adapt names, units and tri
+    IF (lacc2flux .AND. wrtkey%tri == 4) THEN
+       ldoa2f = .TRUE.
+       wrtkey%tri = 3
+       IF (.NOT. lget_flux_props(t, clerr)) THEN
+          GOTO 9999
+       ENDIF
+    ELSE
+       ldoa2f = .FALSE.
+    ENDIF
 
-   IF ( ALL(readkey(1:nreadkey)%pos == -1 )) THEN
-      WRITE(6,*)'No fields found, no output file written'
-      RETURN
-   ENDIF
+    ! Is this a field that needs time bounds? Note that this is the only time
+    ! validity of the time range indicator tri is checked
+    lrecbnds = .FALSE.
+    IF (.NOT. lclimate_fields) THEN
+       SELECT CASE (wrtkey%tri)
+          CASE (0)
+             lrecbnds = .FALSE.
+          CASE (2:4)
+             lrecbnds = .TRUE.
+          CASE DEFAULT
+             clerr = ' ERROR: Unknown time range indicator value for ' // TRIM(wrtkey%faname)
+             GOTO 9999
+       END SELECT
+    ELSE
+       lrecbnds = .FALSE.
+    ENDIF
 
-   !Assign values
-   fld_out(:,:,1) = allfld(:,:,j) 
+    ! Set vertical level info
+    nz = 0
+    z_name = ""
+    levfac = 1
+    IF (TRIM(t%lev_type) == 'S') THEN
+       z_name = MLEV_NAME
+       IF (lmergelevs) THEN
+          ndims    = ndims + 1 ! (lon, lat, lev[, time])
+          nz       = glist(fid)%geo%nlev
+          start(3) = wrtkey%level
+          IF (wrtkey%level > glist(fid)%geo%nlev) THEN
+             clerr = ' ERROR: more vertical levels than allowed check code'
+             GOTO 9999
+          ENDIF
+       ENDIF
+    ELSEIF (TRIM(t%lev_type) == 'P') THEN
+       z_name = PLEV_NAME
+       levfac = 100
+       IF (lmergelevs) THEN
+          ndims    = ndims + 1 ! (lon, lat, height[, time])
+          nz       = nplevlist
+          start(3) = -1
+          DO JZ = 1, nz
+             IF (wrtkey%level*levfac == plevlist(jz)) THEN
+                start(3) = jz
+                EXIT
+             ENDIF
+          ENDDO
+          IF (start(3) == -1) THEN
+             clerr = ' ERROR: pressure level of field ' // TRIM(wrtkey%faname) // &
+                   & 'not found in namelist variable plevlist'
+             GOTO 9999
+          ENDIF
+       ENDIF
+    ELSEIF (TRIM(t%lev_type) == 'H') THEN
+       z_name = HLEV_NAME
+       IF (lmergelevs) THEN
+          ndims    = ndims + 1 ! (lon, lat, height[, time])
+          nz       = nhlevlist
+          start(3) = -1
+          DO JZ = 1, nz
+             IF (wrtkey%level == hlevlist(jz)) THEN
+                start(3) = jz
+                EXIT
+             ENDIF
+          ENDDO
+          IF (start(3) == -1) THEN
+             clerr = ' ERROR: height of field ' // TRIM(wrtkey%faname) // 'not found in namelist variable hlevlist'
+             GOTO 9999
+          ENDIF
+       ENDIF
+    ELSEIF (wrtkey%levtype == 'heightAboveGround' .AND. wrtkey%level /= 0) THEN
+       z_name = HLEV_NAME
+    ENDIF
 
-   ! Check for file existens
-   INQUIRE(FILE=outfile, EXIST=outfile_exists)
+    ! Derive start and count arrays for writing the variable, start for time can only be determined later
+    start(1:2) = 1
+    count(1:2) = (/ nlons, nlats/)
+    IF (ndims >= 3) THEN
+       count(3:ndims) = 1
+    ENDIF
 
-   IF (outfile_exists) THEN        
-      ! Add values in existing file
-      CALL check( nf90_open( outfile, nf90_write, ncid) )
-      CALL check( nf90_inq_varid(ncid, "time", rec_varid) )
-      CALL check( nf90_inquire_variable(ncid, rec_varid, dimids = rec_dimids ) )
-      CALL check( nf90_inquire_dimension(ncid, rec_dimids(1), len = num_times) )
-      CALL check( nf90_put_var(ncid, rec_varid, fld_time, start=(/ num_times+1 /)) ) 
-      CALL check( nf90_inq_varid(ncid, fld_name, fld_varid) )
-      IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
-      CALL check( nf90_put_var(ncid, fld_varid, fld_out, start=(/ 1,1,num_times+1 /), count=(/ NLONS,NLATS,1 /)) )    
-   ELSE
-      ! Create new netcdf file
-      WRITE(6,*)'OUTFILE',outfile
-      CALL check( nf90_create( outfile, nf90_clobber, ncid) )
+    ! Create or open output file, if it isn't the same one as for the previous field
+    IF (this_outfile == prev_outfile) THEN
+       ! Keep working in the same file
+       IF (printlev > 0) THEN
+          WRITE(6,*) 'Re-using open output file ', TRIM(this_outfile)
+       ENDIF
+       outfile_exists = .TRUE.
+    ELSE
+       IF (ncid /= -1) THEN
+          CALL check( nf90_close(ncid) )
+       ENDIF
 
-      !define dimensions
-      CALL check( nf90_def_dim(ncid, Y_NAME, NLATS, y_dimid) )
-      CALL check( nf90_def_dim(ncid, X_NAME, NLONS, x_dimid) )
-      CALL check( nf90_def_dim(ncid, REC_NAME, NF90_UNLIMITED, rec_dimid) )
-      CALL check( nf90_def_dim(ncid, VERT_NAME, NVERT, vert_dimid) )
+       ! Check for file existence
+       INQUIRE(FILE=this_outfile, EXIST=outfile_exists)
+       IF (.NOT. outfile_exists) THEN
+          ! Create new netcdf file, with all dimensions and variables that are always required
+          IF (printlev > 0) THEN
+             WRITE(6,*) 'Creating output file ', TRIM(this_outfile)
+          ENDIF
+          IF (ikindnc == 3) THEN
+             CALL check( nf90_create(path=this_outfile, cmode=nf90_clobber, ncid=ncid) )
+          ELSEIF (ikindnc == 4) THEN
+             CALL check( nf90_create(path=this_outfile, cmode=(nf90_clobber+nf90_classic_model+nf90_hdf5), ncid=ncid) )
+          ELSE
+             WRITE (clerr,'(a, i3)') ' ERROR: unsupported netcdf version specified: ', ikindnc
+             GOTO 9999
+          ENDIF
 
-      ! Define the coordinate variables
-      CALL check( nf90_def_var(ncid, Y_NAME, NF90_REAL, y_dimid, y_varid) )
-      CALL check( nf90_def_var(ncid, X_NAME, NF90_REAL, x_dimid, x_varid) )
+          ! Define dimensions, no time for climate fields
+          CALL check( nf90_def_dim(ncid, X_NAME,    nlons, x_dimid) )
+          CALL check( nf90_def_dim(ncid, Y_NAME,    nlats, y_dimid) )
+          xy_dimids  = (/ x_dimid, y_dimid /)
+          IF (.NOT. lclimate_fields) THEN
+             CALL check( nf90_def_dim(ncid, REC_NAME,  NF90_UNLIMITED, rec_dimid) )
+          ENDIF
+          IF (lvertices) THEN
+             CALL check( nf90_def_dim(ncid, VERT_NAME, NVERT, vert_dimid) )
+             llbnd_dimids = (/ vert_dimid, x_dimid, y_dimid /)
+          ENDIF
 
-      ! Assign attributes to coordinate variables.                           
-      CALL check( nf90_put_att(ncid, y_varid, UNITS, Y_UNITS) )
-      CALL check( nf90_put_att(ncid, y_varid, LNAME, Y_LNAME) )
-      CALL check( nf90_put_att(ncid, y_varid, SNAME, Y_SNAME) )
-      CALL check( nf90_put_att(ncid, x_varid, UNITS, X_UNITS) )
-      CALL check( nf90_put_att(ncid, x_varid, LNAME, X_LNAME) )
-      CALL check( nf90_put_att(ncid, x_varid, SNAME, X_SNAME) ) 
+          ! Define the coordinate variables, no time for climate fields
+          CALL check( nf90_def_var(ncid, Y_NAME,    NF90_FLOAT,  y_dimid,   y_varid) )
+          CALL check( nf90_def_var(ncid, X_NAME,    NF90_FLOAT,  x_dimid,   x_varid) )
+          IF (.NOT. lclimate_fields) THEN
+             CALL check( nf90_def_var(ncid, REC_NAME,  NF90_DOUBLE, rec_dimid, rec_varid) )
+          ENDIF
 
-      ! The dimids array is used to pass the dimids of the dimensions of           
-      ! the netCDF variables.
-      xy_dimids  = (/ x_dimid, y_dimid /)
-      dimids     = (/ x_dimid, y_dimid, rec_dimid /)
-      bnd_dimids = (/ vert_dimid, x_dimid, y_dimid /)
+          ! Assign attributes to coordinate variables, no time atts for climate fields
+          CALL check( nf90_put_att(ncid, y_varid,   AXIS,     Y_AXIS) )
+          CALL check( nf90_put_att(ncid, y_varid,   SNAME,    Y_SNAME) )
+          CALL check( nf90_put_att(ncid, y_varid,   LNAME,    Y_LNAME) )
+          CALL check( nf90_put_att(ncid, y_varid,   UNITS,    Y_UNITS) )
+          CALL check( nf90_put_att(ncid, x_varid,   AXIS,     X_AXIS) )
+          CALL check( nf90_put_att(ncid, x_varid,   SNAME,    X_SNAME) )
+          CALL check( nf90_put_att(ncid, x_varid,   LNAME,    X_LNAME) )
+          CALL check( nf90_put_att(ncid, x_varid,   UNITS,    X_UNITS) )
+          IF (.NOT. lclimate_fields) THEN
+             CALL check( nf90_put_att(ncid, rec_varid, SNAME,    REC_SNAME) )
+             CALL check( nf90_put_att(ncid, rec_varid, LNAME,    REC_LNAME) )
+             CALL check( nf90_put_att(ncid, rec_varid, UNITS,    rec_units) )
+             CALL check( nf90_put_att(ncid, rec_varid, AXISTYPE, REC_AXISTYPE) )
+             CALL check( nf90_put_att(ncid, rec_varid, CALENDAR, calendar_name) )
+          ENDIF
 
-      ! Define the netCDF variables
-      CALL check( nf90_def_var(ncid, LON_NAME,  NF90_REAL,    xy_dimids,  lon_varid) )
-      CALL check( nf90_def_var(ncid, LAT_NAME,  NF90_REAL,    xy_dimids,  lat_varid) ) 
-      CALL check( nf90_def_var(ncid, REC_NAME,  NF90_DOUBLE,  rec_dimid,  rec_varid) )
-      CALL check( nf90_def_var(ncid, PROJ_NAME, NF90_CHAR,    proj_varid) )
-      CALL check( nf90_def_var(ncid, LONBNDS_NAME, NF90_REAL, bnd_dimids, lonbnds_varid) )
-      CALL check( nf90_def_var(ncid, LATBNDS_NAME, NF90_REAL, bnd_dimids, latbnds_varid) )
-      CALL check( nf90_def_var(ncid, fld_name,  NF90_REAL,    dimids,     fld_varid) )
+          ! Define the netCDF variables, no date/time for climate fields
+          CALL check( nf90_def_var(ncid, LON_NAME,     NF90_FLOAT, xy_dimids,  lon_varid) )
+          CALL check( nf90_def_var(ncid, LAT_NAME,     NF90_FLOAT, xy_dimids,  lat_varid) )
+          CALL check( nf90_def_var(ncid, fld_grid,     NF90_CHAR,  proj_varid) )
+          IF (.NOT. lclimate_fields) THEN
+             CALL check( nf90_def_var(ncid, DAT_NAME,     NF90_INT,   rec_dimid,  dat_varid) )
+             CALL check( nf90_def_var(ncid, HMS_NAME,     NF90_INT,   rec_dimid,  hms_varid) )
+          ENDIF
+          IF (lvertices) THEN
+             CALL check( nf90_def_var(ncid, LONBNDS_NAME, NF90_FLOAT, llbnd_dimids, lonbnds_varid) )
+             CALL check( nf90_def_var(ncid, LATBNDS_NAME, NF90_FLOAT, llbnd_dimids, latbnds_varid) )
+          ENDIF
 
-      ! Assign attributes to the netCDF variables.   
-      CALL check( nf90_put_att(ncid, fld_varid,  UNITS, fld_units) )
-      CALL check( nf90_put_att(ncid, fld_varid,  SNAME, fld_sname) )
-      CALL check( nf90_put_att(ncid, fld_varid,  LNAME, fld_lname) )
-      CALL check( nf90_put_att(ncid, fld_varid,  COORD, fld_coord) )
-      CALL check( nf90_put_att(ncid, fld_varid,  GRID,  fld_grid) )
-      call check( nf90_put_att(ncid, fld_varid,  "_FillValue", 1.0E20_4 ) )
+          ! Assign attributes to the netCDF variables.
+          CALL check( nf90_put_att(ncid, lon_varid,  SNAME, LON_SNAME) )
+          CALL check( nf90_put_att(ncid, lon_varid,  LNAME, LON_LNAME) )
+          CALL check( nf90_put_att(ncid, lon_varid,  UNITS, LON_UNITS) )
+          CALL check( nf90_put_att(ncid, lon_varid,  AXISTYPE, LON_AXISTYPE) )
+          CALL check( nf90_put_att(ncid, lat_varid,  SNAME, LAT_SNAME) )
+          CALL check( nf90_put_att(ncid, lat_varid,  LNAME, LAT_LNAME) )
+          CALL check( nf90_put_att(ncid, lat_varid,  UNITS, LAT_UNITS) )
+          CALL check( nf90_put_att(ncid, lat_varid,  AXISTYPE, LAT_AXISTYPE) )
+          IF (lvertices) THEN
+             CALL check( nf90_put_att(ncid, lon_varid,  BNDS, LONBNDS_NAME) )
+             CALL check( nf90_put_att(ncid, lat_varid,  BNDS, LATBNDS_NAME) )
+             CALL check( nf90_put_att(ncid, lonbnds_varid, UNITS, LON_UNITS) )
+             CALL check( nf90_put_att(ncid, latbnds_varid, UNITS, LAT_UNITS) )
+          ENDIF
+          DO j = 1, nprojatts, 1
+             SELECT CASE (projatts(j)%itype)
+                CASE (NF90_CHAR)
+                   CALL check( nf90_put_att(ncid, proj_varid, projatts(j)%cname, projatts(j)%cval) )
+                CASE (NF90_INT)
+                   CALL check( nf90_put_att(ncid, proj_varid, projatts(j)%cname, projatts(j)%ival) )
+                CASE (NF90_FLOAT)
+                   CALL check( nf90_put_att(ncid, proj_varid, projatts(j)%cname, projatts(j)%zval) )
+                CASE DEFAULT
+                   WRITE (clerr,'(a, 2i3)') ' ERROR: Unsupported attribute type: ', j,projatts(j)%itype
+                   GOTO 9999
+             END SELECT
+          ENDDO
+          IF (.NOT. lclimate_fields) THEN
+             CALL check( nf90_put_att(ncid, dat_varid,  UNITS, DAT_UNITS) )
+             CALL check( nf90_put_att(ncid, dat_varid,  LNAME, DAT_LNAME) )
+             CALL check( nf90_put_att(ncid, hms_varid,  UNITS, HMS_UNITS) )
+             CALL check( nf90_put_att(ncid, hms_varid,  LNAME, HMS_LNAME) )
+          ENDIF
 
-      CALL check( nf90_put_att(ncid, lon_varid,  LNAME, LON_LONG_NAME) )
-      CALL check( nf90_put_att(ncid, lon_varid,  UNITS, LON_UNITS) )
-      CALL check( nf90_put_att(ncid, lon_varid,  SNAME, LON_STANDARD_NAME) )
-      CALL check( nf90_put_att(ncid, lon_varid,  AXISTYPE, LON_AXISTYPE) )
-      CALL check( nf90_put_att(ncid, lon_varid,  BNDS, LONBNDS_NAME) )
-      CALL check( nf90_put_att(ncid, lat_varid,  LNAME, LAT_LONG_NAME) )
-      CALL check( nf90_put_att(ncid, lat_varid,  UNITS, LAT_UNITS) )
-      CALL check( nf90_put_att(ncid, lat_varid,  SNAME, LAT_STANDARD_NAME) )
-      CALL check( nf90_put_att(ncid, lat_varid,  AXISTYPE, LAT_AXISTYPE) )
-      CALL check( nf90_put_att(ncid, lat_varid,  BNDS, LATBNDS_NAME) )
-      CALL check( nf90_put_att(ncid, lonbnds_varid,  UNITS, LON_UNITS) )
-      CALL check( nf90_put_att(ncid, latbnds_varid,  UNITS, LAT_UNITS) )
-      CALL check( nf90_put_att(ncid, proj_varid, MAP,   proj_type) )
-      CALL check( nf90_put_att(ncid, proj_varid, PAR1,  proj_lat1) )
-      CALL check( nf90_put_att(ncid, proj_varid, LONC,  proj_lonc) )
-      CALL check( nf90_put_att(ncid, proj_varid, LATC,  proj_latc) )
+          ! Set some and write all global attributes, assumed all are character attributes
+          globatts(9)%cval=t%l_name
+          DO j = 1, NGLATT, 1
+             CALL check( nf90_put_att(ncid, nf90_global, globatts(j)%cname, globatts(j)%cval) )
+          ENDDO
+          IF (lhistory) THEN
+             cglatthist = TRIM(clcmd)
+             CALL check( nf90_put_att(ncid, nf90_global, HISTNAME, TRIM(cglatthist)) )
+             nhistflist = nhistflist + 1
+             IF (nhistflist > UBOUND(histflist, 1)) THEN
+                clerr = ' ERROR: Too many output files to fit in histflist array. Increase its size in the code.'
+                GOTO 9999
+             ENDIF
+             histflist(nhistflist) = TRIM(this_outfile)
+          ENDIF
 
-      ! End define mode.                                                           
-      CALL check( nf90_enddef(ncid) )
+          IF (ikindnc == 4) THEN
+             ! Compress all fields
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = x_varid, &
+                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = y_varid, &
+                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = rec_varid, &
+                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = lon_varid, &
+                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = lat_varid, &
+                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             IF (lvertices) THEN
+                CALL check( nf90_def_var_deflate(ncid = ncid, varID = lonbnds_varid, &
+                   & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+                CALL check( nf90_def_var_deflate(ncid = ncid, varID = latbnds_varid, &
+                   & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             ENDIF
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = proj_varid, &
+               & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = dat_varid, &
+               & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = hms_varid, &
+               & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+          ENDIF
 
-      ! These settings tell netcdf to write one timestep of data. 
-      start = (/ 1, 1, 1 /)
-      count = (/ NLONS, NLATS, 1/)
+          ! End define mode.
+          CALL check( nf90_enddef(ncid) )
 
-      ! Write the coordinate variable data. This will put the latitudes            
-      ! and longitudes of our data grid into the netCDF file.                      
-      CALL check( nf90_put_var(ncid, lat_varid, lat, start=start, count=count) )
-      CALL check( nf90_put_var(ncid, lon_varid, lon, start=start, count=count) )
-      CALL check( nf90_put_var(ncid, y_varid, y) )
-      CALL check( nf90_put_var(ncid, x_varid, x) )
-      CALL check( nf90_put_var(ncid, lonbnds_varid, lon_bnds ) )
-      CALL check( nf90_put_var(ncid, latbnds_varid, lat_bnds ) )
-      CALL check( nf90_put_var(ncid, rec_varid, fld_time) )
+          ! Write the coordinate variable data. This will put the latitudes
+          ! and longitudes of our data grid into the netCDF file.
+          CALL check( nf90_put_var(ncid, lat_varid, lat) )
+          CALL check( nf90_put_var(ncid, lon_varid, lon) )
+          CALL check( nf90_put_var(ncid, y_varid, y) )
+          CALL check( nf90_put_var(ncid, x_varid, x) )
+          IF (lvertices) THEN
+             CALL check( nf90_put_var(ncid, lonbnds_varid, lon_bnds ) )
+             CALL check( nf90_put_var(ncid, latbnds_varid, lat_bnds ) )
+          ENDIF
+       ELSE
+          ! Add values to existing file, open it
+          IF (printlev > 0) THEN
+             WRITE(6,*) 'Opening output file ', TRIM(this_outfile)
+          ENDIF
+          CALL check( nf90_open( this_outfile, nf90_write, ncid) )
 
-      IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
+          ! Get some time info from the file
+          IF (.NOT. lclimate_fields) THEN
+             CALL check( nf90_inq_dimid(ncid, REC_NAME, rec_dimid) )
+             CALL check( nf90_inq_varid(ncid, REC_NAME, rec_varid) )
+             CALL check( nf90_inq_varid(ncid, DAT_NAME, dat_varid) )
+             CALL check( nf90_inq_varid(ncid, HMS_NAME, hms_varid) )
+             CALL check( nf90_get_att(ncid, rec_varid, UNITS, cltmp) )
 
-      !
-      ! Check if we have any missing data
-      !
+             ! Ensure derived time units are the same as those from the namelist
+             IF (TRIM(cltmp) /= TRIM(rec_units)) THEN
+                clerr = ' ERROR: ' // TRIM(REC_NAME) // ' ' // UNITS // ' attribute in file ' // &
+                      & TRIM(this_outfile) // ' differs from derived one:' // &
+                      & TRIM(cltmp) // ' <-> ' // TRIM(rec_units)
+                GOTO 9999
+             ENDIF
+          ENDIF
 
-      ! IF ( ANY(ABS(allfld(:,:,j)-rmisval)<1.e-6_jprb)) THEN
-      !    lbitmap = .TRUE.
-      !    WRITE(6,*)'Bitmap is on and missing data set to',rmisval
-      !    EXIT
-      ! ENDIF
+          ! Add command to history global attribute, check that it wasn't written to this file already
+          IF (lhistory .AND. .NOT. ANY(histflist == this_outfile)) THEN
+             IF (nf90_inquire_attribute(ncid, nf90_global, HISTNAME, len = histlen) == nf90_noerr) THEN
+                IF (histlen + LEN_TRIM(clcmd) + 3 > LEN(cglatthist)) THEN
+                   clerr = ' ERROR: string cglatthist is too short to append ' // &
+                         & 'another history item. Increase its length in the code.'
+                   GOTO 9999
+                ENDIF
+                CALL check( nf90_get_att(ncid, nf90_global, HISTNAME, cglatthist) )
+             ENDIF
 
-      !Write field to file
-      CALL check( nf90_put_var(ncid, fld_varid, fld_out, start=start, count=count) )
-   ENDIF
+             cglatthist = TRIM(cglatthist) // ACHAR(10) // ", " // TRIM(clcmd)
+             CALL check( nf90_redef(ncid) )
+             CALL check( nf90_put_att(ncid, nf90_global, HISTNAME, TRIM(cglatthist)) )
+             CALL check( nf90_enddef(ncid) )
+             nhistflist = nhistflist + 1
+             IF (nhistflist > UBOUND(histflist, 1)) THEN
+                clerr = ' ERROR: Too many output files to fit in histflist array. ' // &
+                      & 'Increase its size in the code.'
+                GOTO 9999
+             ENDIF
 
-   ! Close the File
-   CALL check( nf90_close(ncid) )
-ENDDO
+             histflist(nhistflist) = TRIM(this_outfile)
+          ENDIF
+       ENDIF
+    ENDIF
+
+    ! Check if variable already exists, define it otherwise
+    IF (nf90_inq_varid(ncid, fld_name, fld_varid) == nf90_noerr) THEN
+       ! Yes it exists, just check a few things to ensure it is really the same variable
+       ! FA name
+       CALL check( nf90_get_att(ncid, fld_varid, FANAME, cltmp) )
+       IF (TRIM(wrtkey%faname(7:)) /= TRIM(cltmp(7:)) .OR. &
+       (.NOT. lmergelevs .AND. TRIM(wrtkey%faname) /= TRIM(cltmp))) THEN
+          clerr = ' ERROR: FA names of field ' // TRIM(fld_name) // ' in input file and output file do not match: ' // &
+                & TRIM(cltmp) // ' vs. ' // TRIM(wrtkey%faname)
+          GOTO 9999
+       ENDIF
+       ! parameter code
+       CALL check( nf90_get_att(ncid, fld_varid, GRIBPAR, iatt) )
+       IF (wrtkey%pid /= iatt) THEN
+          WRITE(clerr, '(a, a, a, i4, a, i4)') ' ERROR: parameter codes of field ', &
+             & TRIM(fld_name), ' in input file and output file do not match: ', &
+             & iatt, ' vs. ', wrtkey%pid
+          GOTO 9999
+       ENDIF
+       ! level type
+       CALL check( nf90_get_att(ncid, fld_varid, GRIBLVT, cltmp) )
+       IF (wrtkey%levtype /= cltmp) THEN
+          WRITE(clerr, '(a, a, a, i4, a, i4)') ' ERROR: level types of field ', &
+             & TRIM(fld_name), ' in input file and output file do not match: ', &
+             & iatt, ' vs. ', wrtkey%levtype
+          GOTO 9999
+       ENDIF
+       ! time range indicator
+       CALL check( nf90_get_att(ncid, fld_varid, GRIBTRI, iatt) )
+       IF (wrtkey%tri /= iatt) THEN
+          WRITE(clerr, '(a, a, a, i4, a, i4)') ' ERROR: time range indicators of field ', &
+             & TRIM(fld_name), ' in input file and output file do not match: ', &
+             & iatt, ' vs. ', wrtkey%tri
+          GOTO 9999
+       ENDIF
+       ! direction for fluxes
+       ierr = nf90_get_att(ncid, fld_varid, POSITIVE, clatt)
+       IF (ierr /= 0 .AND. LEN_TRIM(t%positive) /= 0) THEN
+          WRITE(clerr, '(a, a, a, a, a, a)') ' ERROR: "positive" attribute of field ', &
+             & TRIM(fld_name), ' in input file and output file do not match: ', &
+             & '"not set"', ' vs. ', t%positive
+          GOTO 9999
+       ELSEIF (clatt(1:1) /= t%positive) THEN
+          WRITE(clerr, '(a, a, a, a, a, a)') ' ERROR: "positive" attribute of field ', &
+             & TRIM(fld_name), ' in input file and output file do not match: ', &
+             & clatt(1:1), ' vs. ', t%positive
+          GOTO 9999
+       ENDIF
+    ELSE
+       ! No, get additional dimension ids
+       CALL check( nf90_redef(ncid) )
+       CALL check( nf90_inq_dimid(ncid, Y_NAME, y_dimid) )
+       CALL check( nf90_inq_dimid(ncid, X_NAME, x_dimid) )
+       dimids(1:2) = (/ x_dimid, y_dimid /)
+       fld_coord = "lon lat"
+       IF (nz /= 0) THEN
+          IF (nf90_inq_dimid(ncid, TRIM(z_name), z_dimid) /= nf90_noerr) THEN
+             ! Vertical dimension doesn't exist yet
+             CALL check( nf90_def_dim(ncid, TRIM(z_name), nz, z_dimid) )
+          ENDIF
+          dimids(3) = z_dimid
+       ENDIF
+       IF (.NOT. lclimate_fields) THEN
+          dimids(ndims) = rec_dimid
+       ENDIF
+
+       ! Add a time bounds dimension and variable, if required and they don't exist
+       IF (lrecbnds) THEN
+          IF (nf90_inq_dimid(ncid, BND_NAME, bnd_dimid) /= nf90_noerr) THEN
+             ! Bounds dimension doesn't exist yet
+             CALL check( nf90_def_dim(ncid, BND_NAME, NBND, bnd_dimid) )
+          ENDIF
+          IF (nf90_inq_varid(ncid, RECBNDS_NAME, recbnds_varid) /= nf90_noerr) THEN
+             lnew_recbnds = .TRUE.
+             CALL check( nf90_def_var(ncid, RECBNDS_NAME, NF90_DOUBLE, &
+                & (/bnd_dimid, rec_dimid/), recbnds_varid) )
+             CALL check( nf90_put_att(ncid, rec_varid, BNDS, RECBNDS_NAME) )
+          ENDIF
+       ENDIF
+
+       ! For variables on height and pressure levels, always add a height/plev (coordinate) variable
+       IF (TRIM(z_name) == PLEV_NAME .OR. TRIM(z_name) == HLEV_NAME) THEN
+          fld_coord = TRIM(fld_coord) // " " // TRIM(z_name)
+          IF (nf90_inq_varid(ncid, TRIM(z_name), z_varid) /= nf90_noerr) THEN
+             ! No, add it
+             lnew_zvar = .TRUE.
+             IF (nz == 0) THEN
+                CALL check( nf90_def_var(ncid, TRIM(z_name), NF90_FLOAT, z_varid) )
+             ELSE
+                CALL check( nf90_def_var(ncid, TRIM(z_name), NF90_FLOAT, z_dimid, z_varid) )
+             ENDIF
+             IF (TRIM(z_name) == PLEV_NAME) THEN
+                CALL check( nf90_put_att(ncid, z_varid, AXIS,     Z_AXIS) )
+                CALL check( nf90_put_att(ncid, z_varid, SNAME,    PLEV_SNAME) )
+                CALL check( nf90_put_att(ncid, z_varid, LNAME,    PLEV_LNAME) )
+                CALL check( nf90_put_att(ncid, z_varid, UNITS,    PLEV_UNITS) )
+                CALL check( nf90_put_att(ncid, z_varid, AXISTYPE, PLEV_AXISTYPE) )
+                CALL check( nf90_put_att(ncid, z_varid, POSITIVE, "down") )
+             ELSEIF (TRIM(z_name) == HLEV_NAME) THEN
+                CALL check( nf90_put_att(ncid, z_varid, AXIS,     Z_AXIS) )
+                CALL check( nf90_put_att(ncid, z_varid, SNAME,    HGHT_SNAME) )
+                CALL check( nf90_put_att(ncid, z_varid, LNAME,    HGHT_LNAME) )
+                CALL check( nf90_put_att(ncid, z_varid, UNITS,    HGHT_UNITS) )
+                CALL check( nf90_put_att(ncid, z_varid, AXISTYPE, HGHT_AXISTYPE) )
+                CALL check( nf90_put_att(ncid, z_varid, POSITIVE, "up") )
+             ENDIF
+          ENDIF
+       ENDIF
+
+       ! Add the focal variable
+       CALL check( nf90_def_var(ncid, fld_name, NF90_FLOAT, dimids(1:ndims), fld_varid) )
+
+       ! Add attributes
+       CALL check( nf90_put_att(ncid, fld_varid, SNAME,   t%s_name) )
+       CALL check( nf90_put_att(ncid, fld_varid, LNAME,   t%l_name) )
+       CALL check( nf90_put_att(ncid, fld_varid, UNITS,   t%unit) )
+       IF (t%positive == "d") THEN
+          CALL check( nf90_put_att(ncid, fld_varid, POSITIVE, "down") )
+       ELSEIF (t%positive == "u") THEN
+          CALL check( nf90_put_att(ncid, fld_varid, POSITIVE, "up") )
+       ENDIF
+       CALL check( nf90_put_att(ncid, fld_varid, FANAME,  wrtkey%faname) )
+       CALL check( nf90_put_att(ncid, fld_varid, GRIBPAR, wrtkey%pid) )
+       CALL check( nf90_put_att(ncid, fld_varid, GRIBLVT, wrtkey%levtype) )
+       IF (nz == 0) THEN
+          CALL check( nf90_put_att(ncid, fld_varid, GRIBLEV, wrtkey%level) )
+       ENDIF
+       CALL check( nf90_put_att(ncid, fld_varid, GRIBTRI, wrtkey%tri) )
+       CALL check( nf90_put_att(ncid, fld_varid, COORD,   fld_coord) )
+       CALL check( nf90_put_att(ncid, fld_varid, GRID,    fld_grid) )
+       IF (.NOT. lclimate_fields) THEN
+          SELECT CASE (wrtkey%tri)
+             CASE (0)
+                CALL check( nf90_put_att(ncid, fld_varid, CELLM, CELLM_POINT) )
+             CASE (2)
+                ! Assume it is a minimum value if "MIN" is in the name, a maximum value otherwise, this seems to hold at the moment
+                IF (INDEX(wrtkey%faname, "MIN") /= 0) THEN
+                   CALL check( nf90_put_att(ncid, fld_varid, CELLM, CELLM_MIN) )
+                ELSE
+                   CALL check( nf90_put_att(ncid, fld_varid, CELLM, CELLM_MAX) )
+                ENDIF
+             CASE (3)
+                CALL check( nf90_put_att(ncid, fld_varid, CELLM, CELLM_MEAN) )
+             CASE (4)
+                CALL check( nf90_put_att(ncid, fld_varid, CELLM, CELLM_SUM) )
+          END SELECT
+       ENDIF
+       IF (lcheck_misval) THEN
+          ! Add missing value attribute, not sure if this is correct in all cases
+          CALL check( nf90_put_att(ncid, fld_varid, FILL, REAL(rmisval, jprm)) )
+          CALL check( nf90_put_att(ncid, fld_varid, MISS, REAL(rmisval, jprm)) )
+       ENDIF
+
+       ! Compress fields
+       IF (ikindnc == 4) THEN
+          IF (lnew_zvar) THEN
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = z_varid, &
+                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+          ENDIF
+          IF (lnew_recbnds) THEN
+             CALL check( nf90_def_var_deflate(ncid = ncid, varID = recbnds_varid, &
+                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+          ENDIF
+          CALL check( nf90_def_var_deflate(ncid = ncid, varID = fld_varid, &
+             & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+       ENDIF
+
+       ! if the output file already exists, but the variable not, then the title
+       ! global attribute isn't cannot contain a variable name, so remove it
+       IF (outfile_exists) THEN
+          ierr = nf90_del_att(ncid, nf90_global, globatts(9)%cname)
+       ENDIF
+
+       ! End definition mode
+       CALL check( nf90_enddef(ncid) )
+    ENDIF
+
+    ! Calculate field time and check if current time step is already in the file
+    IF (.NOT. lclimate_fields) THEN
+       ! Calculate seconds since start of forecast from FF (end of interval)
+       ff_step = timekey%endstep*3600
+
+       ! Decide to what time refers, start, middle or end of interval
+       SELECT CASE (wrtkey%tri)
+          CASE (0)
+             ! instantaneous, always refer to current step
+             fld_step = ff_step
+             f0_step = -999       ! irrelevant for instantaneous fields
+          CASE (2:4)
+             ! Calculate seconds since start of forecast from F0 (start of interval)
+             IF (wrtkey%startstep == timekey%startstep) THEN
+                f0_step = timekey%startstep*3600
+             ELSEIF (wrtkey%startstep == 0) THEN
+                ! outkey%F0 has been set in namelist
+                f0_step = timekey%startstep*3600
+             ELSEIF (timekey%startstep == 0) THEN
+                ! fstart has been set in namelist
+                f0_step = wrtkey%startstep*3600
+             ELSE
+                WRITE(clerr, '(a, i4, a)') ' ERROR: F0 seems to have been set in namelist as ' // &
+                   & 'outkey%startstep and as fstart(', wrtkey%pid, &
+                   & '), but to a different value. Unknown which to pick. Please fix this.'
+                GOTO 9999
+             ENDIF
+
+             ! Use start, middle or end of interval
+             SELECT CASE (TRIM(ctimeis))
+                CASE("start")
+                   fld_step = f0_step
+                CASE("middle")
+                   fld_step = (f0_step + ff_step)/2
+                CASE("end")
+                   fld_step = ff_step
+             END SELECT
+
+             ! Calculate time bounds (days since reference)
+             f0_time = (ref2in + f0_step)/86400.0_jprb
+             ff_time = (ref2in + ff_step)/86400.0_jprb
+       END SELECT
+
+       ! Calculate field date and hms, fld_step is added to in_date
+       CALL adddtg(in_date, in_hms, fld_step, fld_date, fld_hms)
+
+       ! Calculate days since reference
+       fld_time = (ref2in + fld_step)/86400.0_jprb
+
+       ! Check if this time step exists
+       CALL check( nf90_inquire_dimension(ncid, rec_dimid, len = num_times) )
+       IF (num_times > MXTIMES) THEN
+          clerr = ' ERROR: too many time steps in netcdf file, increase parameter MXTIMES'
+          GOTO 9999
+       ENDIF
+       CALL check( nf90_get_var(ncid, rec_varid, file_times(1:num_times)) )
+       ltime_exists = .FALSE.
+       DO jtim = num_times, 1, -1
+          IF ( ABS(fld_time - file_times(jtim))*86400.0_jprb < 1 ) THEN
+             ltime_exists = .TRUE.
+             start(ndims) = jtim
+             EXIT
+          ENDIF
+       ENDDO
+
+       ! Add time step if it doesn't exist
+       IF (.NOT. ltime_exists) THEN
+          CALL check( nf90_put_var(ncid, rec_varid, fld_time, start=(/num_times+1/)) )
+          CALL check( nf90_put_var(ncid, dat_varid, fld_date, start=(/num_times+1/)) )
+          CALL check( nf90_put_var(ncid, hms_varid, fld_hms,  start=(/num_times+1/)) )
+          start(ndims) = num_times+1
+       ENDIF
+
+       ! Add time bounds or check they are consistent
+       IF (lrecbnds) THEN
+          CALL check( nf90_inq_varid(ncid, RECBNDS_NAME, recbnds_varid) )
+          IF (ltime_exists .AND. .NOT. lnew_recbnds) THEN
+             ! check consistency
+             CALL check( nf90_get_var(ncid, recbnds_varid, file_recbnds, &
+                & start=(/1, start(ndims)/), count=(/NBND,1/)) )
+             IF ( ABS(f0_time - file_recbnds(1))*86400.0 >= 1 .OR. &
+                & ABS(ff_time - file_recbnds(NBND))*86400.0 >= 1) THEN
+                WRITE(clerr, '(a, a, a, f12.4, a, f12.4, a, f12.4, a, f12.4)') &
+                   & ' ERROR: time bounds calculated for ', TRIM(wrtkey%faname), &
+                   & ' do not match those already in file: ', &
+                   & f0_time, ' - ' , ff_time, ' vs. ', file_recbnds(1), ' - ' , file_recbnds(NBND)
+                GOTO 9999
+             ENDIF
+          ELSE
+             CALL check( nf90_put_var(ncid, recbnds_varid, (/f0_time, ff_time/), &
+                & start=(/1, start(ndims)/), count=(/NBND,1/)) )
+          ENDIF
+       ENDIF
+    ENDIF
+
+    ! Write height/plev variable if it was defined in this cycle, read it otherwise
+    IF (lnew_zvar) THEN
+       ! Write plev/height variable
+       IF (nz == 0) THEN
+          z_vals(1) = wrtkey%level*levfac
+          CALL check( nf90_put_var(ncid, z_varid, z_vals(1)) )
+       ELSE
+          IF (TRIM(z_name) == PLEV_NAME) THEN
+             z_vals(1:nz) = plevlist(1:nz)
+          ELSEIF (TRIM(z_name) == HLEV_NAME) THEN
+             z_vals(1:nz) = hlevlist(1:nz)
+          ENDIF
+          CALL check( nf90_put_var(ncid, z_varid, z_vals(1:nz)) )
+       ENDIF
+    ELSEIF (TRIM(z_name) == PLEV_NAME .OR. TRIM(z_name) == HLEV_NAME) THEN
+       ! Read plev/height variable and check consistency with plev/heights of current field, assuming integers!
+       CALL check( nf90_inq_varid(ncid, TRIM(z_name), z_varid) )
+       IF (nz == 0) THEN
+          CALL check( nf90_get_var(ncid, z_varid, z_vals(1)) )
+          IF (NINT(z_vals(1)) /= wrtkey%level*levfac) THEN
+             WRITE(clerr, '(a, i8, a, i8)') &
+                & ' ERROR: plev/height in file not consistent with that of current variable: ', &
+                & NINT(z_vals(1)), ' vs. ', wrtkey%level*levfac
+             GOTO 9999
+          ENDIF
+       ELSE
+          CALL check( nf90_get_var(ncid, z_varid, z_vals(1:nz)) )
+          IF (TRIM(z_name) == PLEV_NAME) THEN
+             DO jz = 1, nz
+                IF (NINT(z_vals(jz)) /= plevlist(jz)) THEN
+                   WRITE(clerr, '(a, i8, a, i8)') &
+                      & ' ERROR: pressure levels in file not consistent with those in namelist variable plevlist: ', &
+                      & NINT(z_vals(jz)), ' vs. ', plevlist(jz)
+                   GOTO 9999
+                ENDIF
+             ENDDO
+          ELSEIF (TRIM(z_name) == HLEV_NAME) THEN
+             DO jz = 1, nz
+                IF (NINT(z_vals(jz)) /= hlevlist(jz)) THEN
+                   WRITE(clerr, '(a, i8, a, i8)') &
+                      & ' ERROR: heights in file not consistent with those in namelist variable hlevlist: ', &
+                      & NINT(z_vals(jz)), ' vs. ', hlevlist(jz)
+                   GOTO 9999
+                ENDIF
+             ENDDO
+          ENDIF
+       ENDIF
+    ENDIF
+
+    ! Make a local copy of the values
+    fld_out(:,:) = allfld(:,:,jkey)
+    lrestmiss = .FALSE.
+
+    ! Convert accumulated value to flux
+    IF (ldoa2f) THEN
+       ! Calculate flux, divide by number of seconds between FF and F0, avoid div by 0 the first time step
+       IF (ff_step == f0_step) THEN
+          IF (f0_step == 0) THEN
+             ff_min_f0 = 1
+          ELSE
+             clerr = ' ERROR: F0 and FF are the same, cannot calculate flux from accumulated field for ' // &
+                   & TRIM(wrtkey%faname)
+             GOTO 9999
+          ENDIF
+       ELSE
+          ff_min_f0 = ff_step - f0_step
+       ENDIF
+
+       ! Divide
+       fld_out(:,:) = fld_out(:,:) / ff_min_f0
+       lrestmiss = .TRUE.
+    ENDIF
+
+    ! Change direction from down to up, if required
+    IF (t%positive == "u") THEN
+       fld_out(:,:) = -1 * fld_out(:,:)
+       lrestmiss = .TRUE.
+    ENDIF
+
+    ! Set missing values back to missing, if any
+    IF (lcheck_misval .AND. lrestmiss) THEN
+       WHERE (ABS(allfld(:,:,jkey) - rmisval) < 1.e-6_jprb)
+          fld_out(:,:) = rmisval
+       ENDWHERE
+    ENDIF
+
+    ! Write field to file
+    IF (printlev > 0) THEN
+       WRITE(6,*) 'Writing ', TRIM(wrtkey%faname), ' to ', TRIM(this_outfile), " as ", TRIM(fld_name)
+    ENDIF
+    CALL check( nf90_put_var(ncid, fld_varid, fld_out, start=start(1:ndims), count=count(1:ndims)) )
+
+    ! Next field
+    prev_outfile = this_outfile
+ ENDDO
+
+ ! We reached the end successfully
+ lok = .TRUE.
+
+9999 CONTINUE
+ ! Close the output file
+ IF (ncid /= -1) THEN
+    CALL check( nf90_close(ncid) )
+ ENDIF
 
  ! Deallocate memory
  CALL clear_interpol()
- DEALLOCATE(fld_out)
+ IF (ALLOCATED(fld_out)) THEN
+    DEALLOCATE(fld_out)
+ ENDIF
 
-CONTAINS
+ ! Print messages, if any
+ IF (LEN_TRIM(clerr) > 0) THEN
+    clerr = "output_2_netcdf -> " // TRIM(clerr)
+    WRITE(6,*) TRIM(clerr)
+ ENDIF
+ CALL FLUSH(6)
 
- SUBROUTINE check(status)
-  use netcdf, only : nf90_noerr,nf90_strerror
-  implicit none
-
-  integer, intent ( in) :: status
-
-  if(status /= nf90_noerr) then
-     WRITE(6,*)TRIM(nf90_strerror(status))
-     CALL FLUSH(6)
-     call abort 
-  end if
- END SUBROUTINE check
-
+ ! Abort if the end wasn't reached
+ IF (.NOT. lok) THEN
+    CALL abort
+ ENDIF
+ IF (printlev > 1) THEN
+    WRITE(6,*) '--- Exiting ' // MYNAME
+ ENDIF
 END SUBROUTINE output_2_netcdf
+
+!-------------------------------------------------------------------------------
+
+SUBROUTINE check(status)
+ USE netcdf
+ IMPLICIT NONE
+
+ INTEGER, INTENT (IN) :: status
+
+ IF (status /= nf90_noerr) THEN
+    WRITE(6,*)TRIM(nf90_strerror(status))
+    CALL FLUSH(6)
+    CALL abort
+ ENDIF
+END SUBROUTINE check

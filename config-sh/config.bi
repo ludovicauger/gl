@@ -12,7 +12,7 @@ export HARMONIE_CONFIG=bi
 # Experiment identifier and directories
 # EXP is defined when an experiment is started by "Harmonie start ..."
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
-export HM_DATA=/nobackup/smhid14/$USER/hm_home/$EXP	          # HM_DATA on main HARMONIE host
+export HM_DATA=/nobackup/smhid15/$USER/hm_home/$EXP	          # HM_DATA on main HARMONIE host
 export HM_LIB=$HM_DATA/lib		                  # Directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP
 

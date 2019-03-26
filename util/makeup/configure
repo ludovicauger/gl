@@ -55,6 +55,7 @@ cmd=$CMDROOT/$(basename $cmd)
 
 ODBS=${ODBS:="CCMA ECMA"}
 MAKE=${MAKE:-make}
+COMPILE_ENKF=${COMPILE_ENKF:-"no"}
 
 #-- Parse args
 FLAGS="Ab:Bcd:E:f:gGh:Hi:L:M:Np:PsSX:Y"
@@ -1119,7 +1120,7 @@ ln -s $REL_CMDROOT/*.mk .
 [[ "$GAROOT"  != "$BASEROOT/util/grib_api"    ]] ||  GAROOT='$(BASEROOT)/util/grib_api'
 [[ "$NCROOT"  != "$BASEROOT/util/netcdf"      ]] ||  NCROOT='$(BASEROOT)/util/netcdf'
 
-#-- Change defaults.mk and main.mk if COMPILE_ENKF=ye. Only if they are not changed before
+#-- Change defaults.mk and main.mk if COMPILE_ENKF=yes. Only if they are not changed before
 
 if [ $COMPILE_ENKF = "yes" ]; then
   if [ `grep "CREATE_ENKF=" defaults.mk | wc -m` == "13" ]; then 

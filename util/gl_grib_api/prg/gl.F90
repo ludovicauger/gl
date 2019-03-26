@@ -117,10 +117,10 @@ PROGRAM gl
 #ifdef ALADIN
 #if defined(ALADIN) && defined(USE_NETCDF)
     CASE('-nc')
-       lphys_area     = .TRUE.
        lconvert       = .TRUE.
        input_format   = 'FA'
        output_format  = 'NETCDF'
+       lignore_duplicates = .TRUE.
 
     CASE('-ufn')
        luse_full_name = .TRUE.

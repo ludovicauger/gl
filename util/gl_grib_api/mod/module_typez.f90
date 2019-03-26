@@ -1,6 +1,10 @@
 MODULE typez
 
  USE glkind, ONLY: jpim,jprb
+#ifdef USE_NETCDF
+ USE netcdf
+#else
+#endif
 
  !
  ! Definition of types use glkind, only: jpim,jprb
@@ -198,7 +202,16 @@ MODULE typez
          CHARACTER(LEN=full_name_len) :: s_name =' '       ! NETCDF short name
          CHARACTER(LEN=full_name_len) :: l_name =' '       ! NETCDF long name
          CHARACTER(LEN=1)             :: lev_type =' '     ! NETCDF level and type
+         CHARACTER(LEN=1)             :: positive =' '     ! NETCDF direction of fluxes on output (d|u), when u, flux is multiplied by -1
  END TYPE nctrans 
+
+ TYPE netcdf_att_type
+         CHARACTER(LEN=NF90_MAX_NAME) :: cname                   ! attribute name
+         INTEGER                      :: itype                   ! attribute type, using netcdf types
+         CHARACTER(LEN=256)           :: cval                    ! attribute value, character string
+         INTEGER(KIND=jpim)           :: ival                    ! attribute value, integer
+         REAL(KIND=jprb)              :: zval                    ! attribute value, real
+ END TYPE netcdf_att_type
 
  TYPE lfi_conf_type
    CHARACTER(LEN=100) :: txt
