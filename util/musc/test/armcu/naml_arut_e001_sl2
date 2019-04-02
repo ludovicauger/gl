@@ -35,7 +35,7 @@
 &NAMAFN
 /
 &NAMARG
-   CNMEXP="ARUT",
+   CNMEXP="AROM",
    NCONF=1,
    LELAM=.TRUE.,
    LECMWF=.FALSE.,
