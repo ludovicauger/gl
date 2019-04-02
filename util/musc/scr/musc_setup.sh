@@ -129,6 +129,7 @@ echo " ... copying MUSC scripts to ${MUSCHOME}"
 cp ${HREF}/util/musc/scr/musc_compile.sh .
 cp ${HREF}/util/musc/scr/musc_convert.sh .
 cp ${HREF}/util/musc/scr/musc_run.sh .
+cp ${HREF}/util/musc/scr/musc_plot1Dts.sh .
 
 # if [ -d ${HREF}/util/musc/test/${MUSCTEST}/src/ ]; then
 #   echo
@@ -143,6 +144,7 @@ echo
 echo "         Use ./musc_compile.sh to compile MUSC software"
 echo "         Use ./musc_convert.sh to produce MUSC input files (FA/ASCII)"
 echo "         Use ./musc_run.sh to run a MUSC experiment"
+echo "         Use ./musc_plot1Dts.sh to produce time-series plots"
 echo
 
 exit 0
