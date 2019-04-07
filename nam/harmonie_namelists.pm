@@ -2406,6 +2406,7 @@ sub Env_or {
 'LJAZERO' => '.FALSE.',
 'LUNIHOM' => '.TRUE.',
 'NSPD_INDEX' => '1,', 
+'N_SCALES' => '1,', 
 'LVARBC' => 'LBVARBC',
 'L_CHECK_CONVERGENCE' => '.FALSE.,',
 'NFRANA' => '10000,',

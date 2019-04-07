@@ -53,9 +53,7 @@ IF (IFLDS>0) THEN
     JOFF=(JB-1)*YDGRID%NPROMA
     JLEN=MIN(YDGRID%NPROMA,YDGRID%NGPTOT-JOFF)
     JN=0
-#ifdef HYBRID_MERGE
     IF (YDGRID%NG3D>0) THEN
-#endif
     DO JF=1,YDGRID%NG3D
       DO JL=1,YDGRID%NFLEVG
         JN=JN+1
@@ -64,19 +62,15 @@ IF (IFLDS>0) THEN
         ENDDO
       ENDDO
     ENDDO
-#ifdef HYBRID_MERGE
     ENDIF
     IF (YDGRID%NG2D>0) THEN
-#endif
     DO JF=1,YDGRID%NG2D
       JN=JN+1
       DO JJ=1,JLEN
         ZGP(JJ,JN,JB)=YDGRID%GP2D(JJ,JF,JB)
       ENDDO
     ENDDO
-#ifdef HYBRID_MERGE
     ENDIF
-#endif
   ENDDO
 !$OMP END PARALLEL DO
 
@@ -88,27 +82,21 @@ IF (IFLDS>0) THEN
       WRITE(NULOUT,'(5(1X,A))') 'FLD','LEV',&
         & '       AVERAGE       ','       MINIMUM       ','       MAXIMUM       '
       JN=0
-#ifdef HYBRID_MERGE
       IF (YDGRID%NG3D>0) THEN 
-#endif
       DO JF=1,YDGRID%NG3D
         DO JL=1,YDGRID%NFLEVG
           JN=JN+1
           WRITE(NULOUT,999)YDGRID%NGRIB3(JF),JL,ZNORMS(:,JN)
         ENDDO
       ENDDO
-#ifdef HYBRID_MERGE
       ENDIF
       IF (YDGRID%NG2D>0) THEN
-#endif
       JL=YDGRID%NFLEVG
       DO JF=1,YDGRID%NG2D
         JN=JN+1
         WRITE(NULOUT,999)YDGRID%NGRIB2(JF),JL,ZNORMS(:,JN)
       ENDDO
-#ifdef HYBRID_MERGE
       ENDIF
-#endif
 999   FORMAT(2(1X,I3),3(1X,ES21.14))
     ELSE
       WRITE(NULOUT,'(4(1X,A))') 'FLD',&
