@@ -173,8 +173,9 @@ REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(INOUT) :: PDIR_ALB  ! direct  albed
 REAL(KIND=JPRB), DIMENSION(KLON,KSW), INTENT(INOUT) :: PSCA_ALB  ! diffuse albedo for each spectral band (-)
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: PEMIS     ! surface emissivity                    (-)
 REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: PTSRAD    ! surface radiative temperature         (K)
+REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(IN) :: LWNETF    ! longwave net flux            (W/m2)
 !orographic shadowing
-REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: LWNETF    ! longwave net flux            (W/m2)
+!REAL(KIND=JPRB), DIMENSION(KLON),     INTENT(INOUT) :: LWNETF    ! longwave net flux            (W/m2)
 !-------------------------------------------------------------------------------
 
 !*      0.2    declarations of local variables
@@ -536,8 +537,9 @@ ILEN=KEND-KST+1
      PCFBTH(KST:KEND), ZCFBQ(KST:KEND),&
      'OK'                                                                           )
 
-     LWNETF(KST:KEND) = 0._JPRB ! Activate this line since ORORAD by A. Mary is not yet availbale in v8.1
-
+! LWNETF(KST:KEND) = 0._JPRB ! Activate this line since ORORAD by A. Mary is not yet availbale in v8.1
+! LR 20181207: converted LWNETF back to input only.
+  
 ! Friction of components along slope axes (U: largest local slope axis, V: zero slope axis)
 
 IF (LD_MPA) THEN

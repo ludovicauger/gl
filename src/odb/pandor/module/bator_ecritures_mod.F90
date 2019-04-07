@@ -908,6 +908,8 @@ SUBROUTINE bator_ecrbody(kpool)
 ! - I.2.3 - codes liste noire (NCMFLG et NCMDSTA)
 !---------------------------------------------------------
       idsta   = 0
+ ! -- cas AEOLUS ou le status est préestimé dans bator_decodbufr
+      if (iovnm == VARNO%LOS) idsta = ZWAGON(iw0+jw,6)  ! 6 datum_status
       iflg = 0
       idsta = KBITEC(idsta,IPACTIF(iovnm),1)
       idsta = KBITEC(idsta,IPPASSIF(iovnm),2)
@@ -1032,7 +1034,7 @@ SUBROUTINE bator_ecrbody(kpool)
       ELSEIF (iovnm == VARNO%LOS) THEN
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)  ! 4 obsvalue
         ROBODY(iwagon,MDBDEV1)= ZWAGON(iw0+jw,NCIFLG)  ! 5 datum_event1
-        ROBODY(iwagon,MDBDSTA) = ZWAGON(iw0+jw,6)      ! 6 datum_status
+        ZDATAWAG(iwagon,3) = ZWAGON(iw0+jw,7)          ! 7 obs_error
 
 ! - 4.2 - Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
 !----------------------------------------------------
@@ -1546,8 +1548,8 @@ SUBROUTINE bator_ecrerrstat(kpool)
 
 ! AEOLUS LIDAR WHLOS
       IF (iovnm ==  VARNO%LOS) THEN    ! WHLOS AEOLUS
-        ROBODY(iwagon,MDBOER) = ZWAGON(iwagon,7)   ! pk9real:obs_error@errstat
-        ROBODY(iwagon,MDBFOE) = ZWAGON(iwagon,8)   ! pk9real:final_obs_error@errstat
+        ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)   ! pk9real:obs_error@errstat
+        ROBODY(iwagon,MDBFOE) = ZDATAWAG(iwagon,3)   ! pk9real:final_obs_error@errstat
         CYCLE boucle_wagon
       ENDIF
 
