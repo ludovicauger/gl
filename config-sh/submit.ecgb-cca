@@ -46,7 +46,7 @@ $submit_type ='#PBS ' ;
 'NAME'      	   => $submit_type.'-N '.substr($job,0,15),
 'CLASS'            => $submit_type.'-q ns',
 'TOTAL_TASKS'      => $submit_type.'-l EC_total_tasks=1',
-'RESOURCES'        => $submit_type.'-l EC_memory_per_task=10000MB',
+'RESOURCES'        => $submit_type.'-l EC_memory_per_task=2000MB',
 'TASK_PER_NODE'    => $submit_type.'-l EC_tasks_per_node=1',
 'THREADS_PER_TASK' => $submit_type.'-l EC_threads_per_task=1',
 'NOTIFICATION'     => $submit_type.'-m n',
@@ -492,8 +492,8 @@ $job_list{$task}{'ZNPOOLS'}       = 'export NPOOLS='.$npools_canari ;
 
 # Walltime
 $job_list{Prefetch_boundaries}{'WALLTIME'}      = $submit_type.'-l walltime=06:00:00';
-$job_list{Prefetch_boundaries}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=36' ;
-$job_list{Prefetch_boundaries}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=36' ;
+$job_list{Prefetch_boundaries}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=12' ;
+$job_list{Prefetch_boundaries}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=12' ;
 $job_list{Prefetch_boundaries}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=2000MB' ;
 $job_list{Prefetch_boundaries}{'HYPERTHREADS'}  = $submit_type.'-l EC_hyperthreads=2' ;
 $job_list{Prefetch_boundaries}{'CLASS'}         = $submit_type.'-q nf';

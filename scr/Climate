@@ -606,6 +606,7 @@ fi
 
 # Archive climate data
 if [ "$HM_EXP" ] ; then
+ if [ ARSTRATEGY =~ climate ] ; then
   Access_lpfs -mkdir $CLARCH
   for MM in $MONTHS ;do
     Access_lpfs -to $LCLIMDIR/m$MM $CLARCH/m$MM || exit
@@ -615,6 +616,7 @@ if [ "$HM_EXP" ] ; then
   if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
     Access_lpfs -to $LCLIMDIR/Const.Clim.sfx.grib $CLARCH/Const.Clim.sfx.grib || exit
   fi
+ fi
 fi
 
 cd ..

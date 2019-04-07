@@ -130,8 +130,10 @@ fi
 # Set accuracy
 # High accuracy is meant for control history files 
 # Low accuarcy is meant for member history and fullpos files
+# NB!!! With grid_ccsds there is no point to go below 16
 #
 
+packingType="grid_ccsds"
 bitsPerValue_ana=16
 if [ $ENSMBR -gt 0 ] ; then
  bitsPerValue_high=16
@@ -292,6 +294,7 @@ cat > namelist_makegrib${MG}_an_$OF << EOF
  outgeo%center=$centre
  outgeo%process=$process
  output_format = 'GRIB$OF',
+ packingType   = '$packingType',
  outkey%date=$DATE,
  outkey%time=${HH}00,
  outkey%endstep=$FF,
@@ -465,6 +468,7 @@ cat >> foo << EOF
  outfile      = '$G',
  outgeo%center=$centre
  outgeo%process=$process
+ packingType   = '$packingType',
 EOF
 
 sed -e "s/lclear_mem=.TRUE./lclear_mem=.FALSE./" \
@@ -488,6 +492,7 @@ cat >> foo << EOF
  outfile      = '$G',
  outgeo%center=$centre
  outgeo%process=$process
+ packingType   = '$packingType',
 EOF
 
 tail -n +2 namelist_makegrib${MG}_$GTYPE >> foo
@@ -549,7 +554,6 @@ if [ $GTYPE = "ana" -a $MG -eq 0 ] ; then
             gl_with_msg $ARCHIVE/an_begwin $ARCHIVE/ba${DTG}+${FG}grib$GE foo || exit
           else 
             gl_with_msg $ARCHIVE/MXMIN1999+0000 $ARCHIVE/an${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
-            gl_with_msg $ARCHIVE/ANAB1999+0000 $ARCHIVE/ba${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
           fi
         elif [ $ANAATMO = "blending" ]; then
           gl_with_msg $ARCHIVE/blended_first_guess $ARCHIVE/ba${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit

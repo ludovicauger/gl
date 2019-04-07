@@ -20,6 +20,7 @@ for my $var ( sort keys %domain_props ) {
 # Get the required environment variables
 # -----------------------------------------
 foreach $var ( qw/ HM_LIB 
+                   ARSTRATEGY
                    SIMULATION_TYPE
                    DOMAIN ARCHIVE_ROOT
                    PHYSICS DYNAMICS DFI
@@ -128,6 +129,14 @@ $ENV{FCINT} = $FCINT;
     },
 
 );
+
+#
+# Check archiving settings
+#
+
+if ( $ARSTRATEGY =~ /(minimum|medium|maximum)/ ) {
+ $error .= "Your ARSTRATEGY=$ARSTRATEGY settings are obsolete\n";
+}
 
 #
 # Check IFS LBCs

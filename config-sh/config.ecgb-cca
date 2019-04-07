@@ -204,8 +204,8 @@ export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
 
 # Directories to exclude when rsync the repository
-# leave empty to keep svn functionallity
-export RSYNC_EXCLUDE="--exclude=.svn --exclude=Precompiled --exclude=ecgate/ --exclude=ecgb/ --exclude=$HM_REV/config-sh/hm_rev"
+# leave empty to keep git functionallity
+export RSYNC_EXCLUDE="--exclude=.git* --exclude=Precompiled --exclude=ecgate/ --exclude=ecgb/ --exclude=$HM_REV/config-sh/hm_rev"
 export GIT=git
 
 #export PERM=/perm/ms/$GROUP/$USER

@@ -83,6 +83,7 @@ fi
 
 #--- fetching the guess
 cp ${WRK}/first_guess ./ICMSHMIN1INIT
+cp ${WRK}/first_guess ./MXMIN1999+0000
 
 if [ ! -f ./ICMSHMIN1INIT ] ; then
   echo "Sorry, no first-guess!!!"
@@ -236,11 +237,6 @@ $MPPEXEC $BINDIR/$MODEL || exit
 Cat_logs NODE.001_01
 
 [[ -s drhook.prof.1 ]] && { tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
-
-if [ ! -f MXMIN1999+0000 ]; then
-  echo "Aladin-3dvar didn't produce analysis file!"
-  exit 1
-fi
 
 if [ $LVARBC = "T" ]; then
   #--- save VARBC tables

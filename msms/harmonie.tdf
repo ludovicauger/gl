@@ -57,7 +57,9 @@ endif
 
    task InitRun
 
+  if ( $ENV{BUILD} eq 'yes' )
    include build.inc 
+  endif
 
    family MakeCycleInput
 
@@ -71,7 +73,9 @@ endif
 
       family Hour
          repeat enumerated HH &Env('HH_LIST','union')
+        if ( $ENV{BUILD} eq 'yes' )
          trigger ( ../Build == complete )
+        endif
          complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) and \
                                     ( Hour:HH <  $ENV{StartHour} ) ) or \
                     ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) and \
@@ -112,8 +116,8 @@ if( $ENV{ANAATMO} eq 'LETKF' and $ENV{ADDITIVE_INFLATION} eq 'TRUE' )
   endloop
          endfamily # Additive_inflation
 endif
+        if ( $ENV{CREATE_CLIMATE} eq 'yes' )
          family Climate
-            complete [ $ENV{CREATE_CLIMATE} eq 'no' ]
             trigger ( Prepare_cycle == complete )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
@@ -158,28 +162,38 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   endif
 endloop
          endfamily # Climate
+        endif
 
         if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{HOST_MODEL} eq 'ifs' )
          task MARS_stage_bd
             trigger ( Prepare_cycle == complete )
          if ( $ENV{ENS_BD_CLUSTER} eq 'yes' )
          task Cluster
-            trigger ( Prepare_cycle == complete and Climate == complete )
+            trigger ( Prepare_cycle == complete and \
+           if ( $ENV{CREATE_CLIMATE} eq 'yes' )
+                      Climate == complete and \
+           endif
+                      1 )
          endif
          task Prefetch_boundaries
-            trigger ( Climate == complete and \
+            trigger ( MARS_stage_bd == complete and \
+                     if ( $ENV{CREATE_CLIMATE} eq 'yes' )
+                      Climate == complete \
+                     endif
                      if ( $ENV{ENS_BD_CLUSTER} eq 'yes' )
                       Cluster == complete and \
                      endif
-                      MARS_stage_bd == complete and \
                       Prepare_cycle == complete )
         endif
          family Boundaries
-            trigger ( Climate == complete and \
+            trigger ( Prepare_cycle == complete and \
+                     if ( $ENV{CREATE_CLIMATE} eq 'yes' )
+                      Climate == complete and \
+                     endif
                      if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{HOST_MODEL} eq 'ifs' )
                       Prefetch_boundaries == complete and \
                      endif
-                      Prepare_cycle == complete )
+                      1 )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
@@ -237,33 +251,30 @@ endloop # ENSMBR
             complete [ $ENV{COMPCENTRE} ne 'ECMWF' ]
 
          family Observations
-            trigger ( Prepare_cycle == complete )
+            trigger ( Prepare_cycle == complete and \
+          if( $ENV{ENSMSEL} ne '' and $ENV{CREATE_CLIMATE} eq 'yes ')
+                      ../Climate == complete and \
+          endif
+                      1 )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
          family Mbr@EEE@
+          if( $ENV{CREATE_CLIMATE} eq 'yes ')
+            trigger ( ../Climate/Mbr@EEE@ == complete )
+          endif
     endif
             edit ENSMBR @EEE@
 if( &Env('ANAATMO','@EEE@') =~ /\b(none|blending)\b/ and &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ )
             edit COMPLETE 1
 endif
             task Prepare_ob
-  if( '@EEE@' ne '-1' )
-              trigger ( ../../Climate/Mbr@EEE@ == complete )
-  else
-              trigger ( ../Climate == complete )
-  endif
 if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
             family t2m
               trigger ( Prepare_ob == complete )
               edit ARGS t2m
               task netatmo2titan
               task bufr2titan
-  if( '@EEE@' ne '-1' )
-                trigger ( ../../../Climate/Mbr@EEE@ == complete )
-  else
-                trigger ( ../../Climate == complete )
-  endif
               task TITAN
                  trigger ( netatmo2titan == complete and bufr2titan == complete )
             endfamily
@@ -272,11 +283,6 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
               edit ARGS rh2m
               task netatmo2titan
               task bufr2titan
-  if( '@EEE@' ne '-1' )
-                trigger ( ../../../Climate/Mbr@EEE@ == complete )   
-  else
-                trigger ( ../../Climate == complete )
-  endif
               task TITAN
                  trigger ( netatmo2titan == complete and bufr2titan == complete )
             endfamily
@@ -284,37 +290,18 @@ if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
               trigger ( Prepare_ob == complete )
               edit ARGS sd
               task bufr2titan
-  if( '@EEE@' ne '-1' )
-                trigger ( ../../../Climate/Mbr@EEE@ == complete )   
-  else
-                trigger ( ../../Climate == complete )
-  endif
             endfamily
 endif
             if ( &Env('USEOBSOUL','@EEE@') )
             task Oulan
-  if( '@EEE@' ne '-1' )
-                trigger ( Prepare_ob == complete and ../../Climate/Mbr@EEE@ == complete )
-  else
-                trigger ( Prepare_ob == complete and ../Climate == complete )
-  endif
+                trigger ( Prepare_ob == complete )
            endif
 
            if ( &Env('ANAATMO','@EEE@') =~ /DVAR/ and &Env('RADAR_OBS','@EEE@') )
             task Prepradar
-            if( '@EEE@' ne '-1' )
-                trigger ( ../../Climate/Mbr@EEE@ == complete )
-            else
-               trigger ( ../Climate == complete )
-            endif
            endif
 if ( &Env('USE_MSG','@EEE@') eq 'yes' )
             task GetCloudInfo
-            if( '@EEE@' ne '-1' )
-                trigger ( ../../Climate/Mbr@EEE@ == complete )
-            else
-               trigger ( ../Climate == complete )
-            endif
 endif
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@
@@ -341,8 +328,9 @@ endloop # ENSMBR
       endif       
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Date:/ ]
+     if ( $ENV{BUILD} eq 'yes' )
       trigger ( Build == complete )
-
+     endif
       family Hour
          repeat enumerated HH &Env('HH_LIST','union')
          complete ( ( ( ../Date:YMD <= $ENV{StartDate} ) and \
@@ -451,11 +439,9 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                             Pertobs_ccma == complete and \
                            endif
                             1 )
-               task Blend
-                  trigger ( Minim == complete )
                if ( &Env('USE_MSG','@EEE@') eq 'yes' )
                   task BlendCloudInfo
-                     trigger ( Blend == complete )
+                     trigger ( Minim == complete )
                endif
     elsif( &Env('ANAATMO','@EEE@') eq '4DVAR' )
                task 4DVprolog
@@ -734,7 +720,9 @@ endif
         inlimit PP 
       endif     
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Postprocessing:/ ]
+     if ( $ENV{BUILD} eq 'yes' )
       trigger ( Build == complete )
+     endif
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
          repeat enumerated HH &Env('HH_LIST','union')

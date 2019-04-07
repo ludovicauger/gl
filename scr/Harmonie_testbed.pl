@@ -316,6 +316,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  # AROME MUSC
  $test_defs{'AROME_MUSC'}{'config'}     = 'AROME';
  $test_defs{'AROME_MUSC'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_MUSC'}{'LSMIXBC'}    = 'no' ;
  $test_defs{'AROME_MUSC'}{'ANASURF'}    = 'none' ;
  $test_defs{'AROME_MUSC'}{'PLAYFILE'}   = 'musc' ;
  $test_defs{'AROME_MUSC'}{'HOST_MODEL'} = 'aro'  ;

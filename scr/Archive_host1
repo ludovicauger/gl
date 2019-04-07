@@ -1,10 +1,24 @@
 #!/bin/bash
 
+# Archiving selection syntax
 #
-# Archiving strategy for ECFS
-# Large files like model state files are archived separately
-# Smaller files, like odb and some log files are gathered together in a tar file
-# vfld/vobs files are gathered by month
+# [fc|an|pp]_[fa|gr|nc] : Output from
+#  an : All steps from upper air and surface analysis
+#  fc : Forecast model state files from upper air and surfex
+#  pp : Output from FULLPOS and SURFEX_LSELECT=yes (ICMSHSELE+NNNN.sfx)
+# in any of the formats, if applicable
+#  fa : FA files
+#  gr : GRIB[1|2] files
+#  nc : NetCDF files
+# sqlite|odb|VARBC|bdstrategy : odb and sqlite files stored in odb_stuff.tar
+# fldver|ddh|vobs|vfld : fldver/ddh/vobs/vfld files
+#
+# Some special/collective keywords exists
+# fg : FA and VARBC files required for next analysis
+# obd_stuff=odb:VARBC:bdstrategy:sqlite
+# verif=vobs:vfld
+# climate
+#
 #
 # The script should be called with one argument 
 # main : Archive the main model (FA) files
@@ -12,10 +26,10 @@
 # postp : Postprocessing output
 #
 
+ARSTRATEGY=$( expand_arstrategy.pl )
+
 . header.sh
 . include.ass
-
-#[ "$SMSTRYNO" -gt 1 ] && sleep `expr $SMSTRYNO \* 150`
 
 if [ $# -lt 1 ] ; then
  echo "Usage: Archive_host1 [main|converted|postp]"
@@ -23,7 +37,6 @@ if [ $# -lt 1 ] ; then
 fi
 
 THIS_ARCH=$1
-ENSCTL=${ENSCTL:--1}
 ENSMBR=${ENSMBR:--1}
 
 LIST_OF_FILES=""
@@ -39,174 +52,149 @@ is_coldstart=$( cat $WRK/is_coldstart )
 
 if [ $THIS_ARCH == "main" ] ; then
 
- # Archive surface analysis
- if [ $ANASURF != none ] ; then
-  if [ $is_coldstart != "yes" ] ; then
-   F=ICMSHANAL+0000
-   Access_lpfs -to $F $EARK/$F
-   if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
+ if [[ $ARSTRATEGY =~ an_fa ]] ; then
+
+  # Archive surface analysis
+  if [ $ANASURF != none ] ; then
+   if [ $is_coldstart != "yes" ] ; then
+    F=ICMSHANAL+0000
+    Access_lpfs -to $F $EARK/$F
+    if [ $ANAATMO = 4DVAR -a $ANASURF_MODE = both ] ; then
      F=ICMSHANAL+0000_2
      Access_lpfs -to $F $EARK/$F
-   fi
+    fi
 
-   F=ICMSHANAL+0000.sfx
-   Access_lpfs -to $F $EARK/$F
-   F=ICMSHANAL+0000.sfx_perturbed
-   [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
-  else
-   for F in SURFXINI.fa SURFXINI.fa_perturbed ; do
+    F=ICMSHANAL+0000.sfx
+    Access_lpfs -to $F $EARK/$F
+    F=ICMSHANAL+0000.sfx_perturbed
+    [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
+   else
+    for F in SURFXINI.fa SURFXINI.fa_perturbed ; do
      [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
-   done 
-  fi
- else
-  F=CTLANASFX+0000.sfx_perturbed
-  [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
- fi 
+    done 
+   fi
+  else
+   F=CTLANASFX+0000.sfx_perturbed
+   [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
+  fi 
 
-
- if [ $ANAATMO = 3DVAR ] ; then
+  if [ $is_coldstart != "yes" ] ; then
 
    # Archive 3DVAR analysis 
+   [[ $ANAATMO = 3DVAR ]] && \
+      Access_lpfs -to MXMIN1999+0000 $EARK/MXMIN1999+0000
 
-   [ $is_coldstart != "yes" ] && {
+ # Add result of LSMIXBCout
+ [[ -s LSMIXBCout ]] && Access_lpfs -to LSMIXBCout $EARK/LSMIXBCout
 
-      if [ "${ARSTRATEGY-medium}" != minimum ]; then
-         for F in MXMIN1999+0000 ANAB1999+0000 ; do
-            Access_lpfs -to $F $EARK/$F
-         done
-      fi
-
-      if [ $LVARBC = "T" ]; then
-         LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
-      fi
-
-      if [ $CHKEVO = "yes" ]; then
-         LIST_OF_FILES="$LIST_OF_FILES CHKEVO_SPTEND"
-      fi      
-
-   }
-
- fi 
-
-
- if [ $ANAATMO = 4DVAR ] ; then
 
    # Archive 4DVAR analysis
-
-   [ $is_coldstart != "yes" ] && {
-
+   if [ $ANAATMO = 4DVAR ] ; then
       for F in an_begwin an ; do
          Access_lpfs -to $F $EARK/$F
       done
+   fi
 
-      if [ $LVARBC = "T" ]; then
-         LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
-      fi
+   
+   if [[ $LVARBC = yes ]] && [[ $ANAATMO =~ 3DVAR|4DVAR ]] && [[ $ARSTRATEGY =~ varbc ]]; then
+    LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
+   fi      
 
-      if [ $CHKEVO = "yes" ]; then
-         LIST_OF_FILES="$LIST_OF_FILES CHKEVO_SPTEND"
-      fi
+   if [ $ANAATMO == "LETKF" ] ; then
 
-   }
+    # Archive LETKF upper air and surface analysis
 
- fi
-
- if [ $ANAATMO == "LETKF" ] ; then
-
-   # Archive LETKF upper air and surface analysis
-
-   [ $DTG -gt $DTGBEG ] && {
-
-      if [ $ENSMBR -eq $ENSCTL ]; then
+    if [ $ENSMBR -eq $ENSCTL ]; then
          LSLETKF=`ls LETKF* analysis.incr *mean *variance *sqewness checkobs_letkf INOVATIONSTATS`
          if [ $LVARBC = "T" ]; then
             LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
          fi
-      else
+    else
          LSLETKF=`ls LETKF*`
-      fi
+    fi
 
-      if [ $CHKEVO = "yes" ]; then
-         LSLETKF="$LSLETKF CHKEVO_SPTEND"
-      fi
-
-      for F in $LSLETKF ; do
+    for F in $LSLETKF ; do
          Access_lpfs -to $F $EARK/$F
-      done
+    done
 
-   }
+   fi
 
+   if [[ $CHKEVO = yes ]] && [[ $ANAATMO =~ 3DVAR|4DVAR|LETKF ]] ; then
+     LIST_OF_FILES="$LIST_OF_FILES CHKEVO_SPTEND"
+   fi      
+
+   if [[ $ANASURF != none ]] || [[ $ANAATMO =~ 3DVAR|4DVAR|LETKF ]] ; then
+
+     # Archive observations and feedback data
+     for F in $( ls -1 | grep odb | grep -v stuff ) ; do
+      LIST_OF_FILES="$LIST_OF_FILES $F"
+     done
+
+   fi
+
+   # Archive perturbed upper air analysis if available
+   F=PERTANA1999+0000
+   [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
+
+  fi
+ 
  fi
-
- if [ $ANASURF != none -o $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANAATMO = LETKF ] ; then
-
-   # Archive observations and feedback data
-   [ $is_coldstart != "yes" ] && {
-       for F in $( ls -1 | grep odb | grep -v stuff ) ; do
-          LIST_OF_FILES="$LIST_OF_FILES $F"
-       done
-   }
-
- fi
-
- # Archive perturbed upper air analysis if available
- F=PERTANA1999+0000
- [[ -s $F ]] && Access_lpfs -to $F $EARK/$F
-
 
  # Archive forecasts
- if [ "${ARSTRATEGY-medium}" != minimum ]; then
  
-   FCFILES=`ls ICMSH${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 ICMSH${CNMEXP}*+*`
-   if [ $CONVERTFA = "no" -o "${ARSTRATEGY-medium}" = maximum ] ; then
-     PFFILES=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*` || true
-   fi
-   SFXFILES=`ls AROMOUT_.* 1>/dev/null 2>/dev/null && ls -1 AROMOUT_.*` || true
-   SFXFILESF=`ls ICMSHSELE+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHSELE+*.sfx`
-   FCFILES="$FCFILES $PFFILES $SFXFILES $SFXFILESF"
+ [[ $ARSTRATEGY =~ fc_fa ]] && \
+    FC_FA=`ls ICMSH${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 ICMSH${CNMEXP}*+*`
+ [[ $ARSTRATEGY =~ pp_fa ]] && \
+   FP_FA=`ls PF${CNMEXP}*+* 1>/dev/null 2>/dev/null && ls -1 PF${CNMEXP}*+*` || true
+ [[ $ARSTRATEGY =~ pp_fa ]] && \
+   SX_FA=`ls ICMSHSELE+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHSELE+*.sfx`
 
- else
-   # Archive only what's required as a first guess
-   FFFF=`perl -e "printf('%4.4i', '${FCINT}')"`
-   FCFILES=`ls -1 ICMSH${CNMEXP}+${FFFF}*`
-   SFXFILESF=`ls ICMSHSELE+*.sfx 1>/dev/null 2>/dev/null && ls -1 ICMSHSELE+*.sfx`
-   FCFILES="$FCFILES $SFXFILESF"
- fi
+ 
 
- for F in $FCFILES ; do
+ for F in $FC_FA $FP_FA $SX_FA ; do
    Access_lpfs -to $F $EARK/$F
  done
 
  # Add bdstrategy
- LIST_OF_FILES="$LIST_OF_FILES bdstrategy"
+ [[ $ARSTRATEGY =~ bdstrategy ]] && \
+   LIST_OF_FILES="$LIST_OF_FILES bdstrategy"
 
  # Create a tar file with files in LIST_OF_FILES
  tar cvf $ARCHIVE/odb_stuff.tar $LIST_OF_FILES
 
- # Add obsmon sqlite files
- cd $EXTRARCH 
- `ls */$DTG/*.db 2>/dev/null 1>/dev/null` && \
-  tar cvf $ARCHIVE/odb_stuff.tar `ls -1 */$DTG/*.db`
-
  Access_lpfs -to $ARCHIVE/odb_stuff.tar $EARK/odb_stuff.tar
+
+ # Add obsmon sqlite files
+ if [[ $ARSTRATEGY =~ sqlite ]] ; then
+   cd $EXTRARCH 
+   `ls */$DTG/*.db 2>/dev/null 1>/dev/null` && \
+   tar cvf $ARCHIVE/sqlite.tar `ls -1 */$DTG/*.db`
+   Access_lpfs -to $ARCHIVE/sqlite.tar $EARK/sqlite.tar
+ fi
 
 elif [ $THIS_ARCH == "converted" ] ; then
 
- # Archive whatever grib files found in the archive directory
- if [ "${ARSTRATEGY-medium}" = maximum ]; then
-   for F in $( find . -name "*grib*" ) ; do
+ # Check grib files
+ [[ $ARSTRATEGY =~ fc_gr ]] && \
+    FC_GR=`ls fc*+???grib*[!ps] 1>/dev/null 2>/dev/null && ls -1  fc*+???grib*[!ps]`
+ [[ $ARSTRATEGY =~ pp_gr ]] && \
+    PP_GR=`ls fc*+???grib*[ps] 1>/dev/null 2>/dev/null && ls -1  fc*+???grib*[ps]`
+ [[ $ARSTRATEGY =~ an_gr ]] && \
+    AN_GR=`ls *grib* | grep -v -E 'fc|fld_|acc_' 1>/dev/null 2>/dev/null && ls -1  *grib* | grep -v -E 'fc|fld_|acc_'`
+
+ for F in $FC_GR $PP_GR $AN_GR ; do
      Access_lpfs -to $F $EARK/$F
-   done
+ done
 
   # Archive whatever netcdf files found in the archive directory
-  if [ "${ARSTRATEGY-medium}" != minimum ]; then
+  if [[ $ARSTRATEGY =~ _nc ]] ; then
     for F in $( find . -name "*.nc*" ) ; do
       Access_lpfs -to $F $EARK/$F
     done
   fi
 
   # Archive DDH files found in the archive directory
-  if [ "${ARSTRATEGY-medium}" = maximum ]; then
+  if [[ $ARSTRATEGY =~ ddh ]] ; then
    F=DDH_$DTG.tar
    tar cvf $F DHFD* 2> /dev/null && {
     Access_lpfs -to $F $EARK/$F
@@ -214,39 +202,37 @@ elif [ $THIS_ARCH == "converted" ] ; then
 
   fi
 
- elif [ "${ARSTRATEGY-medium}" = medium -a ${ENSMBR} -ge 0 ]; then
-   # For an EPS run we archive the grib files but not the FA files
-   for F in $( find . -name "*grib*" ) ; do
-     Access_lpfs -to $F $EARK/$F
-   done
- fi
-
 elif [ $THIS_ARCH == "postp" ] ; then
 
  # Archive field verification files
- tar cvf fldver.tar acc_* fld_* 2> /dev/null && {
+ if [[ $ARSTRATEGY =~ fldver ]] ; then
+  tar cvf fldver.tar acc_* fld_* 2> /dev/null && {
    Access_lpfs -to fldver.tar $EARK/fldver.tar
- } || echo "No field verification files to archive"
+  } || echo "No field verification files to archive"
+ fi
 
+ if [[ $ARSTRATEGY =~ vfld|vobs ]] ; then
+   PARCH=$PARCH/archive/extract
+   $MKDIR $PARCH || exit 
+ fi
 
  #
  # Archive verification files on $PERM and gather them in larger 
  # chunks before moving them to ECFS
  #
 
- PARCH=$PARCH/archive/extract
- $MKDIR $PARCH || exit 
-
- if [ -s $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz ] ; then
+ if [[ $ARSTRATEGY =~ vfld ]] && [[ $FLDEXTR = yes ]] ; then
+  if [ -s $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz ] ; then
    cp $EXTRARCH/vfld${VFLDEXP}${DTG}.tar.gz $PARCH/.
+  fi
  fi
 
- cd $EXTRARCH || exit 
+ if [[ $ARSTRATEGY =~ vobs ]] && [[ $OBSEXTR = yes ]] ; then
+  cd $EXTRARCH || exit 
 
- CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
- LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
+  CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
+  LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
 
- if [ ${ENSMBR} -lt 0 -o ${ENSMBR} -eq ${ENSCTL} ] ; then
   while [ $CDTG -le $LDTG ]
   do
    DATE=`mandtg -date $CDTG`
@@ -264,24 +250,27 @@ elif [ $THIS_ARCH == "postp" ] ; then
    fi
    CDTG=`mandtg $CDTG + 24`
   done
+
  fi
 
- #
- # Archive vfld/vobs on ECFS if we are at the end of the month
- # or at the end of the experiment
- #
+ if [[ $ARSTRATEGY =~ vfld|vobs ]] ; then
 
-   MM=$( mandtg -month $DTG )
- NDTG=$( mandtg $DTG + $FCINT )
-   NM=$( mandtg -month $NDTG )
+  #
+  # Archive vfld/vobs on ECFS if we are at the end of the month
+  # or at the end of the experiment
+  #
 
- if [ $NM -ne $MM -o $DTG -eq $DTGEND ] ; then
+    MM=$( mandtg -month $DTG )
+  NDTG=$( mandtg $DTG + $FCINT )
+    NM=$( mandtg -month $NDTG )
+ 
+  if [ $NM -ne $MM -o $DTG -eq $DTGEND ] ; then
 
    cd $PARCH
 
    YY=$( mandtg -year $DTG )
    
-   if [ $FLDEXTR = yes ] ; then
+   if [[ $ARSTRATEGY =~ vfld ]] && [[ $FLDEXTR = yes ]] ; then
      FILE=vfld${VFLDEXP}${YY}${MM}
      tar cvf $FILE.tar ${FILE}*
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
@@ -290,7 +279,7 @@ elif [ $THIS_ARCH == "postp" ] ; then
      [[ 10#$NM -ne 10#$MM ]] && rm -f ${FILE}*
    fi
 
-   if [ ${ENSMBR} -lt 0 -o ${ENSMBR} -eq ${ENSCTL} ] ; then
+   if [[ $ARSTRATEGY =~ vobs ]] && [[ $OBSEXTR = yes ]] ; then
      FILE=vobs${YY}${MM}
      tar cvf $FILE.tar ${FILE}*
      Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
@@ -298,6 +287,8 @@ elif [ $THIS_ARCH == "postp" ] ; then
      rm -f $FILE.tar
      [[ 10#$NM -ne 10#$MM ]] && rm -f ${FILE}*
    fi
+
+  fi
 
  fi
 

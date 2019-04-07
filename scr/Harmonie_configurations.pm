@@ -37,6 +37,7 @@ sub Harmonie_configurations{
       'PHYSICS'     => 'arome',
       'DYNAMICS'    => 'nh',
       'ANAATMO'     => 'blending',
+      'LSMIXBC'     => 'no',
       'ANASURF'     => 'CANARI_OI_MAIN',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',
@@ -61,6 +62,7 @@ sub Harmonie_configurations{
       'LUNBC'       => 'no',
       'HARATU'      => 'no',
       'ANAATMO'     => '4DVAR',
+      'LSMIXBC'     => 'no',
       'ANASURF'     => 'CANARI_OI_MAIN',
       'ANASURF_MODE' => 'after',
       'HOST_MODEL'  => 'ifs',
@@ -76,6 +78,7 @@ sub Harmonie_configurations{
     'AROME_LETKF' => {
       'description' => 'Standard 3D LETKF AROME settings',
       'ANAATMO'     => 'LETKF',
+      'LSMIXBC'     => 'no',
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
       'PHYSICS'     => 'arome',
@@ -102,6 +105,7 @@ sub Harmonie_configurations{
       'LETKF_LAG'   => 'no',
       'harmonie.pm' => {
         'ANAATMO'  => '["LETKF"]',
+        'LSMIXBC'  => '["no"]',
        },
     },  
 
@@ -109,6 +113,7 @@ sub Harmonie_configurations{
     'AROME_4DLETKF' => {
       'description' => 'Standard 4D LETKF AROME settings',
       'ANAATMO'     => 'LETKF',
+      'LSMIXBC'     => 'no',
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
       'PHYSICS'     => 'arome',
@@ -135,6 +140,7 @@ sub Harmonie_configurations{
       'LETKF_LAG'   => 'no',
       'harmonie.pm' => {
         'ANAATMO'  => '["LETKF"]',
+        'LSMIXBC'  => '["no"]',
 	'HWRITUPTIMES' => '["00-03:1"]',
         'SWRITUPTIMES' => '["00-03:1"]',
         'LL_LIST' => '["3"]',
@@ -145,6 +151,7 @@ sub Harmonie_configurations{
     'AROME_HYBRID' => {
       'description' => 'Standard Hybrid 3DVAR/LETKF AROME settings',
       'ANAATMO'    => 'LETKF',
+      'LSMIXBC'     => 'no',
       'DOMAIN'      => 'DKCOEXP',
       'VLEV'        => '65',
       'PHYSICS'     => 'arome',
@@ -172,6 +179,7 @@ sub Harmonie_configurations{
       'LETKF_LAG'   => 'no',
       'harmonie.pm' => {
         'ANAATMO'  => '["LETKF"]',
+        'LSMIXBC'  => '["no"]',
        },
     },   
 
@@ -182,6 +190,7 @@ sub Harmonie_configurations{
       'PHYSICS'     => 'arome',
       'DYNAMICS'    => 'nh',
       'ANAATMO'     => 'none',
+      'LSMIXBC'     => 'no',
       'ANASURF'     => 'none',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',
@@ -211,6 +220,7 @@ sub Harmonie_configurations{
       'ALARO_VERSION' => '0',
       'DYNAMICS'    => 'nh',
       'ANAATMO'     => 'blending',
+      'LSMIXBC'     => 'no',
       'ANASURF'     => 'CANARI_OI_MAIN',
       'DFI'         => 'none',
       'HOST_MODEL'  => 'ifs',

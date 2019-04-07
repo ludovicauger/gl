@@ -46,10 +46,6 @@ WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 # **** Paths to archive ****
 # We need to define ARCHIVE early since it might be used further down
 
-ARSTRATEGY="medium"                     # Archive strategy
-                                        # minimum: only logs and vfld file
-                                        # medium: main results
-                                        # maximum: everything
 
 ARCHIVE_ROOT=$HM_DATA/archive           # Archive root directory
 ECFSLOC=ectmp                           # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
@@ -131,8 +127,7 @@ MAKEODB2=no                             # Conversion of ODB-1 to ODB-2 using odb
 SST_SOURCES="IFS"                       # List of external SST sources like IFS|HIROMB|NEMO|ROMS
                                         # See util/gl_grib_api/ala/merge_ocean.F90 for more details
 
-LSMIXBC=no                              # Spectral mixing of LBC0 file before assimilation
-[ "$ANAATMO" = 3DVAR ] && LSMIXBC=yes
+LSMIXBC=yes                             # Spectral mixing of LBC0 file before assimilation
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
 
 # **** Observations ****
@@ -292,6 +287,27 @@ LDB_VERSION=3.0                         # Lake database version. Highly recommen
 SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2|SOILGRID
 
 # **** Archiving settings ****
+ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
+# Archiving selection syntax, settings done below
+#
+# [fc|an|pp]_[fa|gr|nc] : Output from
+#  an : All steps from upper air and surface analysis
+#  fc : Forecast model state files from upper air and surfex
+#  pp : Output from FULLPOS and SURFEX_LSELECT=yes (ICMSHSELE+NNNN.sfx)
+# in any of the formats if applicable
+#  fa : FA files
+#  gr : GRIB[1|2] files
+#  nc : NetCDF files
+# sqlite|odb|VARBC|bdstrategy : odb and sqlite files stored in odb_stuff.tar
+# fldver|ddh|vobs|vfld : fldver/ddh/vobs/vfld files
+# climate : Climate files from PGD and E923
+# Some macros
+# odb_stuff=odb:VARBC:bdstrategy:sqlite
+# verif=vobs:vfld
+# fg : Required files to run the next cycle
+
+
+
 TFLAG="h"                               # Time flag for model output. (h|min)
                                         # h   = hour based output
                                         # min = minute based output
@@ -321,7 +337,7 @@ if [ -z "$ENSMSEL" ] ; then
   SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times 
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
   SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
-  if [ "$SIMULATION_TYPE" == climate ]; then  #Speciffic settings for climate simulations
+  if [ "$SIMULATION_TYPE" == climate ]; then  #Specific settings for climate simulations
     HWRITUPTIMES="00-760:6"                 # History file output times
     FULLFAFTIMES="00-760:24"                # History FA file IO server gather times
     PWRITUPTIMES=$HWRITUPTIMES              # Postprocessing times 
@@ -330,6 +346,10 @@ if [ -z "$ENSMSEL" ] ; then
     SWRITUPTIMES="00-760:12"                # Surfex model state output times
     SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
   fi
+
+  ARSTRATEGY="climate:fg:verif:odb_stuff: \ 
+              [an|fc]_fa:pp_grb"          # Files to archive on ECFS, see above for syntax
+                                   
 else
   # EPS settings
   HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT
@@ -344,13 +364,16 @@ else
   SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times 
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
   SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
+
+  ARSTRATEGY="climate:fg:verif:odb_stuff: \
+              an_fa:pp_grb"               # Files to archive on ECFS, see above for syntax
+                                     
 fi
 
 SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
                                         # Check nam/surfex_selected_output.pm for details. 
                                         # Not tested with lfi files.
 INT_SINI_FILE=$WRK/SURFXINI.fa          # Surfex initial file name and location
-ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Postprocessing/output ****
 IO_SERVER=yes                           # Use IO server (yes|no). Set the number of cores to be used
