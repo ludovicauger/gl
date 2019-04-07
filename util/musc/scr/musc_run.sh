@@ -14,18 +14,18 @@ ${bold}NAME${normal}
         ${PROGNAME} - Run MUSC, the AHNS Single Column Model.
 
 ${bold}USAGE${normal}
-        ${PROGNAME} -d <musc-data-dir> [ -t <time-step> ] [ -m ] [ -h ]
+        ${PROGNAME} -t <test-name> -n <musc-name-id> -d <musc-data-dir> [ -m ] [ -h ]
 
 ${bold}DESCRIPTION${normal}
         MUSC experiments are contained within the MUSC test folder in util/musc/test/<test-name>. MUSC builds are contained in build/<build-name>. 
 
 ${bold}OPTIONS${normal}
 
-        -d ${unline}musc-data-dir${normal}
-           Specify PATH to MUSC data directory (downloaded created from https://hirlam.org/trac/raw-attachment/wiki/HarmonieSystemDocumentation/MUSC/muscCY43InputData.tar.gz
-
         -t ${unline}test-name${normal}
            Test name. Directory util/musc/test/<experiment-name> must exist, contain input files and contain namelist files.
+
+        -d ${unline}musc-data-dir${normal}
+           Specify PATH to MUSC data directory (downloaded created from https://hirlam.org/trac/raw-attachment/wiki/HarmonieSystemDocumentation/MUSC/muscCY43InputData.tar.gz
 
         -n ${unline}musc-name-id${normal}
            The MUSC experiment id string, NAME. This identifier is included in MUSC input file names; for example MUSCIN_NAME_XXX.fa.
