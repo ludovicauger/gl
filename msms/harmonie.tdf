@@ -178,7 +178,7 @@ endloop
          task Prefetch_boundaries
             trigger ( MARS_stage_bd == complete and \
                      if ( $ENV{CREATE_CLIMATE} eq 'yes' )
-                      Climate == complete \
+                      Climate == complete and \
                      endif
                      if ( $ENV{ENS_BD_CLUSTER} eq 'yes' )
                       Cluster == complete and \
