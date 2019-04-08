@@ -60,7 +60,7 @@ USE YOMCST   , ONLY : RPI
 USE YOMCLA   , ONLY : NLISSZ, NLISSR, FACZ0, FENVN, FENVS, FACE, QMAX, QMIN,&
  & HDIM, HMIN, QPOWER, QCONST, XINCOC, SCEXT, LNORO, LNLSM, LKEYF,&
  & LNEWORO, LNEWORO2, LIPGD, NLISSP, FLISA, FLISB, LSPSMORO
-USE YOMCLI   , ONLY : LIEEE, LGLOBE, NPINT, NDATX, NDATY, NGLOBX, NGLOBY, NSLICE,&
+USE YOMCLI   , ONLY : LIEEE, LGLOBE, NPINT, NDATX, NDATY, NAEROF,NGLOBX, NGLOBY, NSLICE,&
  & ELONSW, ELATSW, ELONNE, ELATNE, EDLON, EDLAT, SVEG, LZ0THER, SFCZ0, RSTR, RSWR
 
 IMPLICIT NONE
@@ -195,7 +195,8 @@ FACZ0  = 1.0_JPRB
 !  LIEEE  : if ieee format is used
 !  LGLOBE : if global dataset
 !  NDATX  : x-size of the dataset (longitude) 
-!  NDATY  : y-size of the dataset (latitude) 
+!  NDATY  : y-size of the dataset (latitude)
+!  NAEROF : index of aerosol input file 0=tegen 1=camsaod 2=camsmmr 
 !  ELONSW , ELATSW , ELONNE , ELATNE : for a local dataset (INCLI5)
 !           latitudes and longitudes of the SW and NE corners (in degrees) 
 !  EDLON , EDLAT  : resolution of the dataset (in degrees)       - local
@@ -213,6 +214,7 @@ LGLOBE = .TRUE.
 NPINT = 1
 NDATX = 1
 NDATY = 1
+NAEROF= 0
 ELONSW =   0._JPRB
 ELATSW = -90._JPRB
 ELONNE = 360._JPRB
@@ -432,11 +434,11 @@ IF (LELAM .AND. (N923 == 2 .OR. N923 == 4 .OR. N923 ==5) .AND. .NOT.LVGSN)&
 !        1.4 Print dataset description
 
 WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLI''/&
- & '' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,&
+ & '' LIEEE='',L2,'' LGLOBE='',L2,'' NDATX='',I4,'' NDATY='',I4,'' NAEROF='',I4,&
  & '' NPINT='',I3,'' EDLON (dg)='',F5.2,'' EDLAT (dg)='',F5.2,/,&
  & '' SVEG = '',F5.2,'' LZ0THER = '',L2,'' SFCZ0 = '',F5.2,&
  & '' RSTR = '',F3.0,''K  RSWR = '',F4.2,'' NSLICE = '',I4)')&
- & LIEEE,LGLOBE,NDATX,NDATY,NPINT,EDLON,EDLAT,&
+ & LIEEE,LGLOBE,NDATX,NDATY,NAEROF,NPINT,EDLON,EDLAT,&
  & SVEG,LZ0THER,SFCZ0,RSTR,RSWR,NSLICE  
 IF (.NOT.LGLOBE) THEN
   WRITE(UNIT=NULOUT,FMT='(&

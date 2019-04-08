@@ -15,7 +15,8 @@ SAVE
 !  LIEEE  : if ieee format is used
 !  LGLOBE : if global dataset
 !  NDATX  : x-size of the dataset (longitude) 
-!  NDATY  : y-size of the dataset (longitude) 
+!  NDATY  : y-size of the dataset (longitude)
+!  NAEROF : index of aerosol file 0=tegen,1=camsaod,2=camsmmr 
 !  ELONSW , ELATSW , ELONNE , ELATNE : for local datasets (parts 5, 7 or LAM)
 !           latitudes and longitudes of the SW and NE corners (in degrees) 
 !  - local, set directly by INCLI0 from namelist -
@@ -58,6 +59,7 @@ LOGICAL :: LZ0THER
 INTEGER(KIND=JPIM) :: NPINT
 INTEGER(KIND=JPIM) :: NDATX
 INTEGER(KIND=JPIM) :: NDATY
+INTEGER(KIND=JPIM) :: NAEROF
 INTEGER(KIND=JPIM) :: NGLOBX
 INTEGER(KIND=JPIM) :: NGLOBY
 INTEGER(KIND=JPIM) :: NTPMER

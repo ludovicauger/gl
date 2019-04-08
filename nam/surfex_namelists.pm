@@ -286,7 +286,7 @@ NAM_IO_OFFLINE=>{
    XFRACZ0  => '15.,',
    XSOROT   => $ENV{GSIZE}.",", 
    XVOROT   => '8.,', 
-   XCOROT   => '100.,',  
+   XCOROT   => '500.,',
  },
  NAM_SEAFLUXn=>{
   LPWG      => '.FALSE.,',
