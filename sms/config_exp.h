@@ -280,7 +280,7 @@ CLIMDIR=$HM_DATA/climate/$DOMAIN        # Climate files directory
 BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2aro)
                                         # This should point to intermediate aladin  
                                         # climate file in case of hir2aro,ifs2aro processes.
-CAERO=camsaod                           # Climatological aerosol (AOD) tegen | camsaod | camsmmr
+CAERO=tegen                           # Climatological aerosol (AOD) tegen | camsaod | camsmmr
 
 # Physiography input for SURFEX
 ECOCLIMAP_VERSION=2.5_plus              # Version of ECOCLIMAP for surfex (1,2,SG)
