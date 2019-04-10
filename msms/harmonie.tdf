@@ -252,7 +252,7 @@ endloop # ENSMBR
 
          family Observations
             trigger ( Prepare_cycle == complete and \
-          if( $ENV{ENSMSEL} ne '' and $ENV{CREATE_CLIMATE} eq 'yes ')
+          if( $ENV{ENSMSEL} eq '' and $ENV{CREATE_CLIMATE} eq 'yes ')
                       ../Climate == complete and \
           endif
                       1 )
@@ -266,7 +266,7 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     endif
             edit ENSMBR @EEE@
 if( &Env('ANAATMO','@EEE@') =~ /\b(none|blending)\b/ and &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ )
-            edit COMPLETE 1
+            complete 1
 endif
             task Prepare_ob
 if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
