@@ -107,6 +107,7 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & ncilat, ncirln, ncinlv, rabso, ncilet, ncivnm, ncippp, nciprl, ncivar, nciflg, &
                          & ncistd, jpxrads, tref_radar, tref_ficobs, &
                          & INbTypeBufr, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod, &
+                         & SynopPsMethod, &
                          & nabso, radians, nulout,zsampl_radar,abor1,inbslot,&
                          & bufrfileconfig, NScaWSolMax_DcdAscat,NReadMode_SatobFreq,LSCAT_REORDER, &
                          & naeolus_channel, naeolus_profile, naeolus_class_2b, naeolus_spectrometer, &
@@ -5551,7 +5552,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     Pres = rabso
     Pmer = rabso
     i_Prescd = 5
-    IF (tconfig%iindice(010051) /= -1) THEN
+    IF (tconfig%iindice(010051) /= -1 .AND. SynopPsMethod /= 'SFC') THEN
       IF (values(j*kel+tconfig%iindice(010051)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010051))) /= 0) THEN
         Pmer = values(j*kel+tconfig%iindice(010051))
         i_Prescd = 0
@@ -5559,7 +5560,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         iterr(10) = iterr(10) + 1
       ENDIF
     ENDIF
-    IF (tconfig%iindice(010004) /= -1) THEN
+    IF (tconfig%iindice(010004) /= -1 .AND. SynopPsMethod /= 'MSL') THEN
       IF (values(j*kel+tconfig%iindice(010004)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010004))) /= 0) THEN
         Pres = values(j*kel+tconfig%iindice(010004))
         i_Prescd = 1
@@ -5605,7 +5606,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,5) = 2048
       ENDIF
     CASE (.FALSE.)
-      IF (valt /= rabso .AND. Pres /= rabso) THEN
+      IF (valt /= rabso .AND. Pres /= rabso .AND. SynopPsMethod /= 'MSL') THEN
         kw = kw + 1
         zwagon(kw,1) = Varno%Ps
         zwagon(kw,2) = valt * RG
@@ -5618,7 +5619,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,3) = rabso
         zwagon(kw,4) = valt * RG
         zwagon(kw,5) = 2048
-      ELSE IF (valt /= rabso .AND. Pmer /= rabso) THEN
+      ELSE IF (valt /= rabso .AND. Pmer /= rabso .AND. SynopPsMethod /= 'SFC') THEN
         kw = kw + 1
         zwagon(kw,1) = Varno%Ps
         zwagon(kw,2) = 0.0
@@ -5632,7 +5633,9 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,4) = 0
         zwagon(kw,5) = 2048
       ELSE IF (values(j*kel+tconfig%iindice(007004)) /=rabsi .AND. &
-             & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. valt /= rabso) THEN
+             & values(j*kel+tconfig%iindice(010009)) /=rabsi .AND. &
+             & SynopPsMethod == 'ANY' .AND. &
+             & valt /= rabso) THEN
         kw = kw + 1
         zwagon(kw,1) = Varno%z
         zwagon(kw,2) = values(j*kel+tconfig%iindice(007004))

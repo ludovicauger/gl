@@ -246,6 +246,7 @@ TYPE T_gpssol
 END TYPE T_gpssol
 TYPE(T_Gpssol), DIMENSION(:),POINTER       :: TS_Gpssol
 INTEGER(KIND=jpim)                         :: INbAllowedGpssol = 0
+CHARACTER(LEN=3)                           :: SynopPsMethod    ! method to read SYNOP pressure
 CHARACTER(LEN=4)                           :: GpssolMethod     ! méthode de sélection des Gpssol
 
 ! definitions des parametres pour la selection des observations BUFR

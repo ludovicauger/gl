@@ -9,6 +9,7 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & inbobs, zdataloc, inbpool, nciotp, zsampl_radar, &
                        & abor1, NetConfig, INbTypeNetcdf, hdfconfig, INbTypeHdf5,&
                        & INbTypeBufr, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod,&
+                       & SynopPsMethod,&
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout,  inbslot, ndate, MinSeviriSatid,MaxSeviriSatid, &
                        & MinMtvzaSatid, MaxMtvzaSatid, &
@@ -90,6 +91,7 @@ SUBROUTINE bator_initloc
 !  03/04/2014 : F.Guillaume  : adding PaobProdList & PaobDomain
 !  07/05/2014 : C. Payan : adding Himawari-8/9 (HTG) GEOWIND + light cleaning
 !  27/04/2015 : C. Payan : ECTERO(NSCATT,codtyp,v:u,idx@instrument) added for H/RSCAT, base 41t1
+!  01/07/2011 : E. Whelan    : adding SynopPsMethod
 !-------------------------------------------------------------
 
 
@@ -436,6 +438,12 @@ SUBROUTINE bator_initloc
   INbTypeBufr      = 0     ! nombre de blocs de donnees BUFR contenus dans param.cfg par defaut
   INbTypeNetcdf    = 0     ! nombre de blocs de donnees NETCDF contenus dans param.cfg par defaut
   InbTypeHdf5      = 0     ! nombre de blocs de donnees HDF5 contenus dans param.cfg par defaut
+
+  SynopPsMethod    = 'ANY' ! method to select SYNOP pressure :
+                           !'ANY'  read Ps, PMSL in that order
+                           !'SFC'  read Ps only
+                           !'MSL'  read PMSL only
+
 !  INbAllowedGpssol = 500   ! nombre de GPSSOL autorise par defaut dans list.gpssol
   GpssolMethod     = 'NULL'! methode de selection des Gpssol : 'MEAN' pour moyenne/Timeslot,
                            !'CENT' pour l'obs la plus proche du centre du timeslot
@@ -580,6 +588,10 @@ SUBROUTINE bator_initloc
       write(batout,'("*** INFO - BATOR : lecture namelist BUFR OK.")')
     end select
     
+    if ( .NOT. ANY(SynopPsMethod == (/'ANY','SFC','MSL'/))) then
+      CALL Abor1("** ERROR : SynopPsMethod incorrect")
+    endif
+
     rewind(batnam)
     read(batnam, NML=GRIB,IOSTAT=iret)                                       ! pour obs au format GRIB
     select case (iret)
