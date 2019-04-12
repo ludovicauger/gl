@@ -4119,7 +4119,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim) :: j, jc, iobs0
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim) ::  num_sat, inddate
+  INTEGER(KIND=jpim) ::  num_sat, inddate, subcentre
   INTEGER(KIND=jpib) :: iw0
   INTEGER(KIND=jpim) :: ifov, iscl, iflag
   INTEGER(KIND=jpim), DIMENSION(3) :: iflag_new, iflag_chan
@@ -4151,6 +4151,8 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   END DO
 
   iobs0 = kobs
+
+  subcentre = ksec1(16)
 
   subset : DO j=0,ksup(6)-1
 
@@ -4251,7 +4253,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     zent(kobs,NCIOTP) = NSATEM
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001031))) + NGTHRB
+    zent(kobs,NCIOCH) = SubCentre * 1000000 + 1000 * NINT(values(j*kel+tconfig%iindice(001031))) + NGTHRB
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
     zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))  ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -4371,7 +4373,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim)                :: j, jc, iobs0
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim) ::  num_sat, inddate
+  INTEGER(KIND=jpim) ::  num_sat, inddate, subcentre
   INTEGER(KIND=jpib) :: iw0
   INTEGER(KIND=jpim) :: ifov, iscl, iflag, ifor
   INTEGER(KIND=jpim), DIMENSION(3) :: iflag_new, iflag_chan
@@ -4410,6 +4412,8 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     Planck_Coeffs_2(Itruc) = plcon2 * Wavenumber
   ENDDO
   iobs0 = kobs
+
+  subcentre = ksec1(16)
 
   subset : DO j=0,ksup(6)-1
 
@@ -4496,7 +4500,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     zent(kobs,NCIOTP) = NSATEM
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001033))) + NGTHRB
+    zent(kobs,NCIOCH) = SubCentre * 1000000 + 1000 * NINT(values(j*kel+tconfig%iindice(001033))) + NGTHRB
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
     zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007002)) ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
