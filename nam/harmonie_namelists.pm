@@ -2023,7 +2023,7 @@ sub Env_or {
 %varbc_gnss=(
  NAMVARBC_SFCOBS=>{
   'YCONFIG(2)%NPARAM' => '1,',
-  'YCONFIG(2)%NPREDCS(1:1)' = '0,',
+  'YCONFIG(2)%NPREDCS(1:1)' => '0,',
  },
 );
 

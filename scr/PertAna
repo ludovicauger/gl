@@ -44,9 +44,9 @@ if [ "$ANAATMO" != "none" -o "$PERTATMO" != "none" ]; then
    eee=$( perl -e 'printf("%03d",shift)' $ENSMBR )
 fi
 
-if [ -s $ARCHIVE/../mbr$eee/ANAB1999+0000 ]; then
+if [ -s $ARCHIVE/../mbr$eee/MXMIN1999+0000 ]; then
     # Use blended analysis if found
-    ln -sf $ARCHIVE/../mbr$eee/ANAB1999+0000 FILE1
+    ln -sf $ARCHIVE/../mbr$eee/MXMIN1999+0000 FILE1
 elif [ -s $WRK/../mbr$eee/fc_start ]; then
     # In case of cold starts
     ln -sf $WRK/../mbr$eee/fc_start FILE1

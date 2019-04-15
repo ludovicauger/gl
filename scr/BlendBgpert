@@ -102,15 +102,15 @@ $MPPGL $BINDIR/BLEND
 
 echo "finish BLEND mbr$mmm"
 
-mv FILE3 $ARCHIVE/../mbr$mmm/ANAB1999+0000 
-echo "FILE3 $ARCHIVE/../mbr$mmm/ANAB1999+0000"
+mv FILE3 $ARCHIVE/../mbr$mmm/MXMIN1999+0000 
+echo "FILE3 $ARCHIVE/../mbr$mmm/MXMIN1999+0000"
 
 rm -rf $WRK/../mbr$mmm/first_guess
 rm -rf $WRK/../mbr$mmm/fc_start
 
-ln -sf $ARCHIVE/../mbr$mmm/ANAB1999+0000 $WRK/../mbr$mmm/first_guess
+ln -sf $ARCHIVE/../mbr$mmm/MXMIN1999+0000 $WRK/../mbr$mmm/first_guess
 echo "first guess $WRK/../mbr$mmm/first_guess"
-ln -sf $ARCHIVE/../mbr$mmm/ANAB1999+0000 $WRK/../mbr$mmm/fc_start
+ln -sf $ARCHIVE/../mbr$mmm/MXMIN1999+0000 $WRK/../mbr$mmm/fc_start
 echo "fc_start $WRK/../mbr$mmm/fc_start"
 
  mbr=`expr $mbr + 1`

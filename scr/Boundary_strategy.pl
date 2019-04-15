@@ -84,7 +84,7 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
       INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.fa',
       INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'ICMSH'.$ENV{CNMEXP}.'+0@LLL@',
-      AN => 'ANAB1999+0@LLL@',
+      AN => 'MXMIN1999+0@LLL@',
       EXT_ACCESS => 'ExtractHOST_MODELfiles',
       EXT_BDDIR => $ENV{ECFSLOC}.':/'.$ENV{USER}.'/harmonie/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
    },
