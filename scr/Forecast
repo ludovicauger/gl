@@ -24,7 +24,7 @@ NPROC_IO=${NPROC_IO:-0}
 
 if [ "$IO_SERVER" = yes ] ; then
  if [ "$NPROC_IO" -eq 0 ] ; then
-    echo "IO server requestes, but without any IO procs. Set NPROC_IO in Env_submit"
+    echo "IO server requested, but without any IO procs. Set NPROC_IO in Env_submit"
     exit 1
  fi
 
