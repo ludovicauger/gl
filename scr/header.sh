@@ -31,6 +31,22 @@ Trapbody () {
    fi
 }
 
+function get_list_gpssol {
+
+local LIST=${HM_LIB}/nam/list_gpssol
+
+if [ -s ${LIST}_$DOMAIN ] ; then
+ ln -sf ${LIST}_$DOMAIN list_gpssol
+elif [ -s $LIST ] ; then
+ ln -sf $LIST list_gpssol
+else
+ echo "No list_gpssol available"
+ return 1
+fi
+
+return 0
+
+}
 function Create_param_bin {
 
  #

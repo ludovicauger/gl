@@ -2022,10 +2022,8 @@ sub Env_or {
 
 %varbc_gnss=(
  NAMVARBC_SFCOBS=>{
-## does not exist (??)
-#  'LBC_PS' => '.TRUE.,',
-#  'LBC_APD' => '.TRUE.,',
-#  'LBC_SFCOBS110' => '.TRUE.,',
+  'YCONFIG(2)%NPARAM' => '1,',
+  'YCONFIG(2)%NPREDCS(1:1)' = '0,',
  },
 );
 
@@ -2210,6 +2208,8 @@ sub Env_or {
  },
  NAMMKODB=>{
    'LSCATINT' => '.FALSE.,',
+   'NTBMAR' => &Env_or('NTBMAR',-90),
+   'NTFMAR' => &Env_or('NTFMAR', 90),
  },
  NAMNPROF=>{
   'NOBSPROFS(13)' => '81,',
@@ -2494,6 +2494,10 @@ sub Env_or {
  },
  NAMCOSJO=>{
   'NOTVAR(1:44,13)' => '-1,-1,-1,-1, 0, -1, 0, 0,-1,-1, -1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,',
+ },
+ NAMMKODB=>{
+   'NTBMAR' => &Env_or('NTBMAR',-90),
+   'NTFMAR' => &Env_or('NTFMAR', 90),
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',

@@ -229,7 +229,7 @@ if [ $LVARBC = "T" ]; then
        cp $VARBC_dir2_file $ARCHIVE/VARBC.cycle.2
 
        cd $WRK
-       ln -sf ${HM_LIB}/nam/list.gpssol whitelist.dat || exit 1
+       get_list_gpssol || exit 1
        Merge_VARBC_GNSS || exit 1
        cp VARBC.cycle.out $ARCHIVE/.
        mv VARBC.cycle.out VARBC.cycle

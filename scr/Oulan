@@ -108,7 +108,7 @@ if [ $GNSS_OBS -eq 1 ] ; then
   echo " Oulan: OBSOUL.gnss created "
   #2.2)White List YES                                                             
   
-  ln -sf ${HM_LIB}/nam/list.gpssol list_gpssol
+  get_list_gpssol || exit
 
 cat > fort.4 <<EOF
 &namgpssol

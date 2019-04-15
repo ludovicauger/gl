@@ -21,9 +21,6 @@ echo "I am number $me out of $num worker(s) for Bator"
 # Working directory Bator
 d_BATOR=$WRK/$WDIR
 
-#Input directory for radar data
-RADARTMP=$WRK/radardata
-
 # Update OBDIR
 OBDIR=$( Parse_dates.pl $OBDIR $DTG )
 
@@ -108,7 +105,7 @@ else
 fi
 
 # White list for GPS
-ln -sf "${HM_LIB}"/nam/list.gpssol list_gpssol
+get_list_gpssol || exit 1
 
 tmp=$WRK/foo${me}_$$
 $BINDIR/domain_prop_grib_api $CLIMDIR/m$MM -f -LOW_LEFT > $tmp || exit
@@ -566,7 +563,10 @@ EOF
 }
 
 # Check if radar data is available
-if [ "$RADAR_OBS" = 1 ] ; then
+if [[ "$RADAR_OBS" = 1 ]] && [[ $ODBBASE =~ radar|all ]] ; then
+  #Input directory for radar data
+  RADARTMP=$WRK/radardata
+
   RADAR=''
   for F in $( ls -1 "$RADARTMP" ) ; do
     R=$( echo "$F" | cut -d "_" -f1 ) 
