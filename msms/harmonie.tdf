@@ -246,9 +246,10 @@ endif
 endloop # ENSMBR
          endfamily # Boundaries
 
+       if ( $ENV{COMPCENTRE} eq 'ECMWF' )
          task Clean_prefetch
             trigger ( Boundaries == complete )
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' ]
+       endif
 
          family Observations
             trigger ( Prepare_cycle == complete and \
