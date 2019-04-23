@@ -322,7 +322,7 @@ IF (LDPHYS) THEN
 
 ! Interpolated orography may be needed for surface temperature :
   LLORO=.FALSE.
-  IF (.NOT.LLDYPP .AND. LDPHYS .AND. (NFPCLI == 1 .OR. NFPCLI == 2 .OR. NFPLAKE == -1) .AND. LDFPOSHOR) THEN  
+  IF (.NOT.LLDYPP .AND. (NFPCLI > 0 .OR. NFPLAKE == -1)) THEN  
     IF (LLTS .OR. IFPSEARCH(YDRQPHY,GFP%ST%ICOD) /= 0) THEN
       LLORO=.TRUE.
     ENDIF

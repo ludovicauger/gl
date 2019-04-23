@@ -574,9 +574,7 @@ DO JFLD=1,NFIELDG
           ENDIF
         ENDIF
       ELSEIF(LEPHYS.AND.YSP_SB%YQ%LSET.AND.YSD_VF%YSOTY%LSET.AND.NCSS >= 1) THEN
-        IF (IANO==0) THEN
-          CALL ABOR1('HPOS : Surface water content needs IANO /= or LDFPOSHOR or NFPCLI > 0')
-        ELSEIF (NFPSWI == 0) THEN
+        IF (NFPSWI == 0) THEN
           ! Relative soil water content
           DO JI=IST,KEND
             ISOILTYPE=NINT(PSD_VF(JI,YSD_VF%YSOTY%MP))
@@ -681,9 +679,7 @@ DO JFLD=1,NFIELDG
           ENDIF
         ENDIF
         DO JI=IST,KEND
-          IF (IANO==0) THEN
-            CALL ABOR1('HPOS : deep soil water content needs IANO /= or LDFPOSHOR or NFPCLI > 0')
-          ELSEIF (NFPSWI == 0) THEN
+          IF (NFPSWI == 0) THEN
             ! Ponderated mean value of relative deep soil water content
             ISOILTYPE=NINT(PSD_VF(JI,YSD_VF%YSOTY%MP))
             IF (ISOILTYPE==0) THEN
@@ -801,9 +797,7 @@ DO JFLD=1,NFIELDG
           PFPBUF1(IST:KEND,IFLD)=PSP_RR(IST:KEND,YSP_RR%YIC%MP0)/ZWSMX(IST:KEND)
         ENDIF
       ELSEIF(LEPHYS.AND.YSP_SB%YQ%LSET.AND.NCSS >= 1) THEN
-        IF (IANO==0) THEN
-          CALL ABOR1('HPOS : Surface frost needs IANO /= or LDFPOSHOR or NFPCLI > 0')
-        ELSEIF (NFPSWI == 0) THEN
+        IF (NFPSWI == 0) THEN
           ! Computed from Relative soil water content
           DO JI=IST,KEND
             ISOILTYPE=NINT(PSD_VF(JI,YSD_VF%YSOTY%MP))
@@ -863,9 +857,7 @@ DO JFLD=1,NFIELDG
         ENDIF
       ELSEIF(LEPHYS.AND.YSP_SB%YQ%LSET.AND.YSD_VF%YSOTY%LSET.AND.NCSS>=1) THEN
         DO JI=IST,KEND
-          IF (IANO==0) THEN
-            CALL ABOR1('HPOS : Deep soil frost needs IANO /= or LDFPOSHOR or NFPCLI > 0')
-          ELSEIF (NFPSWI == 0) THEN
+          IF (NFPSWI == 0) THEN
           ! Computed from Relative deep soil water content
             ISOILTYPE=NINT(PSD_VF(JI,YSD_VF%YSOTY%MP))
             IF (ISOILTYPE==0) THEN
