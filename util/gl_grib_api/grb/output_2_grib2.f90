@@ -162,8 +162,6 @@ SUBROUTINE output_2_grib2(inkey,     &
   CALL grib_set(out_gribid,'typeOfGeneratingProcess',typeofgp)
 
   ! Set shortname
-  WRITE(6,*)'output_2_grib2:Set shortName:',TRIM(inkey%shortname)
-  CALL FLUSH(6)
   CALL grib_set(out_gribid,'shortName'  ,inkey%shortname,iret)
 
   IF ( iret /= 0 ) THEN

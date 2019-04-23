@@ -61,7 +61,7 @@
   REAL(KIND=jprb), ALLOCATABLE :: fld(:)
   REAL(KIND=jprb) :: gmisval
 
-  LOGICAL :: ldebug,lmask
+  LOGICAL :: lmask
 
   TYPE(grib_api_key), POINTER :: key
 

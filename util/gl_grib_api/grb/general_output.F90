@@ -14,7 +14,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
-                              outkey,packingtype
+                              outkey,packingtype,lmassage
  USE output_control,   ONLY : call_prep
  USE grib_api_list,    ONLY : glist,lmakemean, print_grib_api_key
  USE grib_api,         ONLY : kindofsize_t, grib_copy_message, &
@@ -55,6 +55,8 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
  ! ----------------------------------------------------------------
  inkey = okey
+
+ IF ( lmassage ) CALL massage1d(okey,ofld)
 
  ! Override with namelist settings
  IF ( outkey%date    /= -1  ) inkey%date      = outkey%date

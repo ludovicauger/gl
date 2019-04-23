@@ -1,4 +1,4 @@
-# Copyright 2005-2015 ECMWF.
+# Copyright 2005-2018 ECMWF.
 #
 # This software is licensed under the terms of the Apache Licence Version 2.0
 # which can be obtained at http://www.apache.org/licenses/LICENSE-2.0.
@@ -8,12 +8,7 @@
 #
 
 #  Type of first fixed surface
-if (UseEcmfConventions == 1) {
-codetable[1] typeOfFirstFixedSurface ('4.5.table',masterDir,localDir) : dump,no_copy,edition_specific,string_type;
-}
-else {
 codetable[1] typeOfFirstFixedSurface ('4.5.table',localDir,masterDir) : dump,no_copy,edition_specific,string_type;
-}
 meta unitsOfFirstFixedSurface codetable_units(typeOfFirstFixedSurface) : dump;
 meta nameOfFirstFixedSurface codetable_title(typeOfFirstFixedSurface) : dump;
 
@@ -24,13 +19,7 @@ signed[1] scaleFactorOfFirstFixedSurface = missing()  : can_be_missing,dump,no_c
 unsigned[4] scaledValueOfFirstFixedSurface = missing()  : can_be_missing,dump,no_copy,edition_specific;
 
 #  Type of second fixed surface
-if (UseEcmfConventions == 1) {
-codetable[1] typeOfSecondFixedSurface ('4.5.table',masterDir,localDir) = 255 : dump,no_copy,edition_specific;
-}
-else {
 codetable[1] typeOfSecondFixedSurface ('4.5.table',localDir,masterDir) = 255 : dump,no_copy,edition_specific;
-}
-
 meta unitsOfSecondFixedSurface codetable_units(typeOfSecondFixedSurface) : dump;
 meta nameOfSecondFixedSurface codetable_title(typeOfSecondFixedSurface) : dump;
 
@@ -49,13 +38,17 @@ concept_nofail vertical.typeOfLevel (unknown) {
   'cloudBase'     = { typeOfFirstFixedSurface=2;   typeOfSecondFixedSurface=255;   }
   'cloudTop'      = { typeOfFirstFixedSurface=3;   typeOfSecondFixedSurface=255;   }
   'isothermZero'  = { typeOfFirstFixedSurface=4;   typeOfSecondFixedSurface=255;   }
-  'adiabaticCondensation' = {typeOfFirstFixedSurface=5;   typeOfSecondFixedSurface=255;  }
-  'maxWind' = {typeOfFirstFixedSurface=6; typeOfSecondFixedSurface=255;}
+  'adiabaticCondensation' = {typeOfFirstFixedSurface=5; scaleFactorOfFirstFixedSurface=0; scaledValueOfFirstFixedSurface=0; }
+  'maxWind' = {typeOfFirstFixedSurface=6; scaleFactorOfFirstFixedSurface=0; scaledValueOfFirstFixedSurface=0; }
   'tropopause' = {typeOfFirstFixedSurface=7; typeOfSecondFixedSurface=255;}
-  'nominalTop' = {typeOfFirstFixedSurface=8; typeOfSecondFixedSurface=255; }
+  'nominalTop' = {typeOfFirstFixedSurface=8; scaleFactorOfFirstFixedSurface=0; scaledValueOfFirstFixedSurface=0; }
   'seaBottom' = {typeOfFirstFixedSurface=9;    typeOfSecondFixedSurface=255;}
-  'levelFreeConvection' = {typeOfFirstFixedSurface=14;    typeOfSecondFixedSurface=255;}
-  'levelNeutralBuoyancy' = {typeOfFirstFixedSurface=16;    typeOfSecondFixedSurface=255;}
+
+  # Note: We already had 'entireAtmosphere' mapped before adding this one so had to choose another name
+  'atmosphere' = {typeOfFirstFixedSurface=10;    typeOfSecondFixedSurface=255;}
+
+  'levelFreeConvection' = {typeOfFirstFixedSurface=14; scaleFactorOfFirstFixedSurface=0; scaledValueOfFirstFixedSurface=0; }
+  'levelNeutralBuoyancy' = {typeOfFirstFixedSurface=16; scaleFactorOfFirstFixedSurface=0; scaledValueOfFirstFixedSurface=0; }
   'isothermal' = {typeOfFirstFixedSurface=20;   typeOfSecondFixedSurface=255;}
   'isobaricInPa' = {typeOfFirstFixedSurface=100; typeOfSecondFixedSurface=255; pressureUnits='Pa'; }
   'isobaricInhPa' = {typeOfFirstFixedSurface=100; pressureUnits='hPa'; typeOfSecondFixedSurface=255;}
@@ -84,7 +77,7 @@ concept_nofail vertical.typeOfLevel (unknown) {
   'generalVerticalLayer' = {genVertHeightCoords=1; typeOfFirstFixedSurface=150; typeOfSecondFixedSurface=150; NV=6;}
 
   'depthBelowSea' = {typeOfFirstFixedSurface=160; typeOfSecondFixedSurface=255;}
-  'entireAtmosphere' = {typeOfFirstFixedSurface=1;typeOfSecondFixedSurface=8;}
+  'entireAtmosphere' = {typeOfFirstFixedSurface=1;scaleFactorOfFirstFixedSurface=0; scaledValueOfFirstFixedSurface=0; typeOfSecondFixedSurface=8;scaleFactorOfSecondFixedSurface=0; scaledValueOfSecondFixedSurface=0; }
   'entireOcean' = {typeOfFirstFixedSurface=1;typeOfSecondFixedSurface=9;}
   'snow' = {typeOfFirstFixedSurface=114;typeOfSecondFixedSurface=255;}
   'snowLayer' = {typeOfFirstFixedSurface=114; typeOfSecondFixedSurface=114;}

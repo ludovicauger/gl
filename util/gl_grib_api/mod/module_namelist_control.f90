@@ -122,7 +122,7 @@ MODULE namelist_control
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
  LOGICAL :: lignore_shortname  = .FALSE.   ! Do not use shortnames at all but stick to indicatorOfParameter
  LOGICAL :: luse_full_name     = .FALSE.   ! Do not use full_name for NETCDF output
-LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
+ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
                                            ! Soil Wetness Index
  LOGICAL :: loldtessel         = .FALSE.   ! Host model uses TESSEL instead of HTESSEL (constant wilting point and field capacity)
  LOGICAL :: luse_any_sfc_time  = .FALSE.   ! Copy date/time information for surface fields 
@@ -132,6 +132,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
  LOGICAL :: lpert                          ! Prepare and add perturbation
  LOGICAL :: lpert_fail                     ! Fail if something goes wrong in
                                            ! pert calculations
+ LOGICAL :: lmassage                       ! Offer massage on values before output
 
  REAL(KIND=jprb)  :: slafk = 1.0           ! Weights for SLAF perturbations
  REAL(KIND=jprb)  :: pert_smooth = 0.0     ! Smoothing factor for SLAF perturbations
@@ -220,6 +221,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
            lskip_surface,                          &
            ldemand_all_levels,                     &
            lpert,lpert_fail,                       &
+           lmassage,                               &
            slafk,pert_smooth,                      &
            lresample,                              &
            lnhdyn,lqgp,                            &
@@ -324,6 +326,7 @@ LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
   ldemand_all_levels = .TRUE.
   lpert              = .FALSE.
   lpert_fail         = .TRUE.
+  lmassage           = .FALSE.
   lignore_duplicates = .FALSE.
   luse_full_name     = .FALSE.
   outgeo_from_file   = .FALSE.
