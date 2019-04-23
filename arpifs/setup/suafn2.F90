@@ -114,6 +114,7 @@ SUBROUTINE SUAFN2(YDAFN,KFPCONF)
 !                           irradiance and mean radiant temperature
 !      R. El Khatib 15-Feb-2019 Bugfix : dissociate the configurations of fullpos for the pp levels to discard
 !      R. El Khatib 15-Apr-2019 Bugfix : remove restriction to eta levels on certain fields
+!      R. El Khatib 23-Apr-2019 Restrict 'HTB' field to isothermic levels (though it could be generalized as "altitude")
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -236,7 +237,8 @@ CALL CTRL_TFP(TFP%VD,  I,CL_LIMIT_TO_ETA_LEVELS,LLSF,TFP_DYNDS,IMAX)
 
 CALL CTRL_TFP(TFP%MG,  I,'BVSHKF',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP%PTB, I,CL_FORBID_SURFACE_FREE_LEVELS,LLSF,TFP_DYNDS,IMAX)
-CALL CTRL_TFP(TFP%HTB, I,'BVTH  ',LLSF,TFP_DYNDS,IMAX)
+! By definition the field below has been restricted to isothermic levels (though it could be generalized as "altitude" :
+CALL CTRL_TFP(TFP%HTB, I,'BVTHSF',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP%RHO, I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP%QNH, I,CL_FORBID_SURFACE_DEPENDENT_LEVELS,LLSF,TFP_DYNDS,IMAX)
 !
