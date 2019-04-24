@@ -46,11 +46,23 @@ NAM_IO_OFFLINE=>{
   CISBA          => '"DIF",',
   NGROUND_LAYER  => '14,',
   NPATCH         => $ENV{NPATCH},
-  LMEB           =>'.FALSE.,',
+  LMEB           =>'.TRUE.,',
+  YSOC_TOP      => '"soc_top",',
+  YSOC_SUB      => '"soc_sub",',
+  YSOCFILETYPE => '"DIRECT",',
+  XUNIF_RUNOFFB  => '0.2,',
+  CPEDO_FUNCTION => '"CO84",',
+  CPHOTO         => '"NON",',
+ },
+ NAM_SGH_ISBAn=>{
+    CRUNOFF  => '"DT92",',
+    CRAIN    => '"SGH",',
+    CHORT    => '"DEF",',
+    LSOC     => '.TRUE.,',
  },
  NAM_MEB_ISBA=>{
   LMEB_PATCH     => '.F., .T.,',
-  LMEB_LITTER    =>'.FALSE.,',
+  LMEB_LITTER    =>'.TRUE.,',
  },
 );
 

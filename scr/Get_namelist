@@ -256,7 +256,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_forecast|sfx_dfi)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${SURFEX_SEA_ICE}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS} $SFX_TREE_DRAG_OPTIONS"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_forecast forecast ${PHYSICS}_forecast ${SURFEX_SEA_ICE}_forecast ${EXTRA_SFX_OPTIONS} ${SFX_OUTPUT_OPTIONS} $SFX_TREE_DRAG_OPTIONS isba_$CISBAL"
     ;;
 
   sfx_offline_forecast)
@@ -272,7 +272,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_prep)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep $PREP_SFX ${PHYSICS}_prep ${SURFEX_SEA_ICE}_prep filetype"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_prep $PREP_SFX ${PHYSICS}_prep ${SURFEX_SEA_ICE}_prep filetype isba_$CISBAL"
     ;;
 
   # OI from CANARI
