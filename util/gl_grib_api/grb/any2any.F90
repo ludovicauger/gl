@@ -52,7 +52,8 @@ SUBROUTINE any2any(infile,outfile)
 #ifdef ALADIN
                               climate_file,outgeo_from_file,            &
 #endif
-                              lclear_mem,lpgdfile,lbiper,maxkey
+                              lclear_mem,lpgdfile,lbiper,maxkey,        &
+                              lmassage
 
  USE output_control, ONLY : setup_output
 
@@ -659,6 +660,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ENDIF
 
+ IF ( lmassage ) CALL massage(nreadkey,allfld)
 
  !        
  ! Output to GRIB,FA,MUSC,ASCII or gridpoint file
