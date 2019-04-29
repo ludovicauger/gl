@@ -3599,7 +3599,7 @@ IF(LMPHYS) THEN
 
 !         Diagnostique de nebulosite partielle.
   CALL ACNPART(YDMODEL%YRML_PHY_MF,KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
-   & PAPHI,PAPRSF,ZDECRD,PNEB,&
+   & PAPHI,PAPHIF,PAPRSF,ZDECRD,PNEB,&
    & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD,&
    ! optional arguments (convective cloud cover)
    & PCLCC=PCLCC,PNEBC=ZNEBC0,PTOPC=PCTOP)
