@@ -112,7 +112,7 @@ mkdir -p ${MUSCWORK}/lib/util
 echo
 echo " ... copying software to ${MUSCWORK}/lib/"
 
-if [ ! -f ${MUSCHOME}/expriment_is_locked ]; then
+if [ ! -f ${MUSCHOME}/experiment_is_locked ]; then
   ${RSYNC-rsync} -taz ${HREF}/util/ ${MUSCWORK}/lib/util/
   ${RSYNC-rsync} -taz ${HREF}/src/ ${MUSCWORK}/lib/src/
 fi
@@ -128,6 +128,6 @@ lib/util/makeup/build -n ${NPROC} config.${HARMONIE_CONFIG}
 
 echo
 echo " ... MUSC compilation complete."
-touch ${MUSCHOME}/expriment_is_locked
+touch ${MUSCHOME}/experiment_is_locked
 
 exit 0
