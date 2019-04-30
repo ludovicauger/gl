@@ -13,7 +13,7 @@ PROGRAM domain_prop
  ! glkind, only: jpim,jprb
  ! Use -f for FA files and -l for lfi files
  ! 
- ! Ulf Andrae, SMHI, 2009
+ ! Ulf Andrae, SMHI, 2009-2019
  !
 
  USE glkind,           ONLY : jpim,jprb,jprd
@@ -23,7 +23,8 @@ PROGRAM domain_prop
  USE namelist_control, ONLY : ahalf,bhalf,input_format,naminterp, &
                               outgeo,outkey,printlev,qgropen,rvalue, &
                               init_naminterp
- USE interpol,         ONLY : lat,lon, clear_interpol,setup_interpol
+ USE interpol,         ONLY : lat,lon, clear_interpol,setup_interpol, &
+                              setup_weights,inside,demand_inside
  USE konstants,        ONLY : gravit,refpres,rho,radi
  USE rotations,        ONLY : regrot
 #ifdef ALADIN
@@ -44,9 +45,10 @@ PROGRAM domain_prop
             imaxlat,imaxlon,      &
             i,j,fid
 
- REAL(KIND=jprb) :: hgt_low_mlev,scale,resol
+ REAL(KIND=jprb) :: hgt_low_mlev,resol
 
- LOGICAL :: found_namelist,geo_diff,rot_diff
+ LOGICAL :: found_namelist,geo_diff,rot_diff,too_small
+ LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', & 
                        value = ' '
@@ -242,23 +244,52 @@ PROGRAM domain_prop
       rotgeo%gridtype='rotated_ll'
       rotgeo%polon=geo%projlon
       rotgeo%polat=geo%projlat-90.0_jprb
+      rotgeo%dlon = resol
+      rotgeo%dlat = resol
+
+      too_small = .TRUE.
+      i=0
+      DO WHILE ( too_small .AND. i < 25 ) 
         
-      CALL regrot(geo%west,geo%south,       &
+        CALL regrot(geo%west,geo%south,   &
                 rotgeo%west,rotgeo%south, &
                 rotgeo%polon,rotgeo%polat,1)
 
-      CALL regrot(geo%east,geo%north,       &
+        CALL regrot(geo%east,geo%north,   &
                 rotgeo%east,rotgeo%north, &
                 rotgeo%polon,rotgeo%polat,1)
 
-      ! Make sure we have enough points outside 
-      ! for the interpolation
-      scale = 3._jprb * resol
+        rotgeo%west  = rotgeo%west  - i*resol
+        rotgeo%south = rotgeo%south - i*resol
+        rotgeo%east  = rotgeo%east  + i*resol
+        rotgeo%north = rotgeo%north + i*resol
 
-      rotgeo%west  = rotgeo%west  - scale
-      rotgeo%south = rotgeo%south - scale
-      rotgeo%east  = rotgeo%east  + scale
-      rotgeo%north = rotgeo%north + scale
+        ! Make sure we have enough points outside 
+        ! for the interpolation
+
+        rotgeo%nlon = NINT((rotgeo%east  - rotgeo%west  ) / resol ) + 1 
+        rotgeo%nlat = NINT((rotgeo%north - rotgeo%south ) / resol ) + 1 
+
+        rotgeo%east  = rotgeo%west  + resol * (rotgeo%nlon-1) 
+        rotgeo%north = rotgeo%south + resol * (rotgeo%nlat-1) 
+
+        ALLOCATE(ltmp(rotgeo%nlon,rotgeo%nlat)) 
+        ltmp = .TRUE.
+        demand_inside = .FALSE.
+        CALL setup_interpol(rotgeo,geo)
+        CALL setup_weights(3,geo,rotgeo,ltmp)
+        too_small = ANY(.NOT.inside)
+        DEALLOCATE(ltmp)
+        CALL clear_interpol
+
+        i=i+1
+
+      ENDDO
+
+      IF ( too_small ) THEN
+        WRITE(6,*)'Did not find a suitable area, abort'
+        CALL abort
+      ENDIF
 
       WRITE(6,'(A5,4(F5.1,A1),A9,2(F5.1,A1))') &
                 'AREA=',rotgeo%north,'/', &
