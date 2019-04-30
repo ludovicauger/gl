@@ -2867,7 +2867,6 @@ NAMTESTVAR=>{
  },
  NAMVAR=>{
   'LCLDSINK' => '.FALSE.,',
-  'LODB_UPD_END_TRAJ' => '.TRUE.,',
   'LTOVSCV' => '.FALSE.,',
   'LVARBC' => 'LVARBC,',
   'MUPTRA' => '3,',  
