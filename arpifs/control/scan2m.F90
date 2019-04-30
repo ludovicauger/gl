@@ -512,7 +512,6 @@ IF (NCONF==701) LLCOBSALL=.TRUE.
 
 ! GBRAD: Save SD_VN(YACCPR%MP) in SD_VN(YACCPR5%MP) to pass to GOM
 IF(LEGBRAD)SD_VN(:,YSD_VN%YACCPR5%MP,:)=SD_VN(:,YSD_VN%YACCPR%MP,:)
-
 IF (LLCOBSALL) THEN
 
   ! Take a copy of the surface fields, as they will be updated by GP_MODEL
@@ -642,11 +641,9 @@ IF (CDCONF(6:6) == 'H') THEN
 ENDIF
 
 !*       7.2  GRID POINT CALCULATIONS FOR CANARI   voir CA_SCAN2M
-
 IF (CDCONF(6:6) == '1') THEN
   CALL CA_SCAN2M(YDGEOMETRY,YDFIELDS,YDMODEL,YDODB)
 ENDIF
-
 IF (.NOT. LFORCEWR) CALL GSTATS(8,1)
 
 !     ------------------------------------------------------------------

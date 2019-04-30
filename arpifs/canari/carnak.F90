@@ -1,5 +1,4 @@
-SUBROUTINE CARNAK(KLNKH2B,POBHDR,KOBODY,POBODY,KOB1,KOB2,KOB3,KINDSIZ,&
- & KPRE,KTYP)
+SUBROUTINE CARNAK(YDODB)
 !****-------------------------------------------------------------------
 !****   CARNAK : Controle de qualite des observations par coherence spatiale
 !****   ------   (called by CAVODK)
@@ -9,18 +8,6 @@ SUBROUTINE CARNAK(KLNKH2B,POBHDR,KOBODY,POBODY,KOB1,KOB2,KOB3,KINDSIZ,&
 
 !  Arguments d'entree :
 !  ------------------
-!    KLNKH2B : equivalent MLNKH2B pour les obs de mon processeur
-!    POBHDR  : equivalent ROBHDR pour les obs de mon processeur
-!    KOBODY  : equivalent ROBODY pour les obs de mon processeur
-!    POBODY  : equivalent ROBODY pour les obs de mon processeur
-!    KOB1    : 2eme dimension POBHDR
-!    KOB2    : 2eme dimension KOBODY
-!    KOB3    : 2eme dimension POBODY
-!    KINDSIZ : tableau de 2 valeurs correspondant a la 1ere dimension des 4
-!              premiers tableaux passes en argument
-!    KPRE    : nombre maximum de predicteurs a traiter
-!    KTYP    : tableau du type des NOBTOT observations
-
 !  Algorithme :
 !  ----------
 !   Chargement en memoire de toutes les observations (depuis ODB - 12/2000).
@@ -48,44 +35,38 @@ SUBROUTINE CARNAK(KLNKH2B,POBHDR,KOBODY,POBODY,KOB1,KOB2,KOB3,KINDSIZ,&
 ! interdistance minimale entre deux niveaux selectionnes d'un meme message
 ! correlation minimale pour la selection d'un predicteur
 ! coefficients intervenant dans l'evaluation de la qualite de la valeur observee
+! Modifications : 
+!   D.Puech     03/2019  Cleaning 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB   , JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PARDIMO  , ONLY : JPNOTP
+USE PARDIMO  , ONLY : JPNOTP, JPXVAR
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI
-USE YOMDIMO  , ONLY : NOBTOT
-USE QALORI   , ONLY : QCAOBS   ,LMESCAN
-USE QAPAVU   , ONLY : JPNVX    ,JPPXZ    ,JPPXT    ,JPPXU    ,&
- & JPPXV    ,JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN   ,&
- & JPPXT2   ,JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXQ
-USE QAKEKI   , ONLY : NCQFPI   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN
-USE QAPREX   , ONLY : JPCHEK   ,NJPP     ,NPREK    ,NBPREK   ,&
- & NKZV     ,NKTT     ,NKHU     ,NKDZ     ,NKST     ,&
- & NKSN     ,NKT2     ,NKH2     ,NKV1     ,NKQQ
+USE QALORI   , ONLY : LMESCAN, RCALPH, RC2M1, RC2P1, ZUS2C
+USE QAPAVU   , ONLY : JPNVX    
+USE QAKEKI   , ONLY : NFLFINAL ,NFLDEPAR 
+USE QAPREX   , ONLY : JPCHEK   ,NPREK    ,NBPREK, NJPP   
 USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,QDISTV
 USE QACOST   , ONLY : TYPE_QACOST
 USE QAMCOK   , ONLY : RCOEFK
-USE QAVARA   , ONLY : NVXINV
+USE QAVARA   , ONLY : NVXINV, NCLPAR
+USE YOMMP0   , ONLY : MYPROC
+USE VARNO_MODULE, ONLY : VARNO, NVNUMAX
+
+USE DBASE_MOD, ONLY : DBASE
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
+USE LL_MOD,    ONLY : LL
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOB1
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOB2
-INTEGER(KIND=JPIM),INTENT(IN)    :: KOB3
-INTEGER(KIND=JPIM),INTENT(IN)    :: KINDSIZ(3)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLNKH2B(KINDSIZ(3))
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POBHDR(KINDSIZ(1),KOB1)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KOBODY(KINDSIZ(2),KOB2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: POBODY(KINDSIZ(2),KOB3)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPRE
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP(NOBTOT)
-
-!-----------------------------------------------------------------------
+CLASS(DBASE),        INTENT(INOUT) :: YDODB   ! Observation database object
+TYPE(IFS_DBASE_VIEW)      :: ROBHDR, ROBODY
+TYPE(LL)              :: WHERE_CONDS
 
 REAL(KIND=JPRB) :: PPECNIV
 REAL(KIND=JPRB) :: PPRMIN
@@ -94,35 +75,15 @@ PARAMETER ( PPECNIV = 1000._JPRB, PPRMIN = 0.1_JPRB)
 
 ! petit rappel sur le contenu des tableaux locaux d'observations
 
-!   1. POBHDR (infos relatives aux obs, reel): 
-!        - latitude transformee
-!        - latitude
-!        - longitude
-!   2. KOBODY (infos relatives aux parametres, entier):
-!        - numero de variable
-!        - flag d'analyse
-!   3. POBODY (infos relatives aux parametres, reel):
-!        - ecart-type d'erreur du guess
-!        - pression d'utilisation (ou pression haut couche)
-!        - pression bas couche
-!        - ecart-type d'erreur du guess bas couche
-!        - ecart-type d'erreur d'observation
-!        - ecart-type d'erreur de representativite
-!        - difference (obs-guess)
-!        - valeur analysee lors du controle de qualite
-
 !  INWAG1 : nombre de wagons pour un modele statistique donne
-!  IJW    : numero du wagon retenu comme Neme pour un modele statistique donne
-!  IADW   : adresse de ce wagon
 !  INWAG2 : nombre de wagons pour un analyse donnee
 !  IINMS  : numero des modeles statistiques des predictands pour une analyse
 !  INBMS  : nombre de ces modeles statistiques
 !  INPBYP : nombre de predicteurs a retenir pour un type de predictand
-!  LLOK   = .TRUE. si il y a des variables associees a ce modele statistique
 
-INTEGER(KIND=JPIM) :: INWAG1(JPNVX), IJW(KPRE,JPNVX), IADW(KPRE,JPNVX)
+INTEGER(KIND=JPIM) :: INWAG1(JPNVX), IAV, JBODY, ISQ
 INTEGER(KIND=JPIM) :: INWAG2(JPCHEK), IINMS(JPNVX), INBMS, INPBYP(JPNVX)
-LOGICAL :: LLOK(JPCHEK)
+LOGICAL :: LLOKT
 
 !  IPOS   : position du jeme wagon pour l'analyse (type de modele stats, niveau)
 !  IFLAGW : "flag" du controle de qualite
@@ -132,27 +93,26 @@ LOGICAL :: LLOK(JPCHEK)
 !  ZSIGA  : ecarts-types d'erreur d'analyse associes
 !  ZSTRET : parametres pour tenir compte de l'etirement
 
-INTEGER(KIND=JPIM) :: IPOS(KPRE), IFLAGW(KPRE), INPR(KPRE)
-REAL(KIND=JPRB) :: ZNIV(KPRE), ZSIGG(KPRE*2), ZRESA(KPRE*2), ZSIGA(KPRE*2)
-REAL(KIND=JPRB) :: ZSTRET(2)
+INTEGER(KIND=JPIM) :: IPOS(JPXVAR), IFLAGW(JPXVAR), INPR(JPXVAR), IPRE
+REAL(KIND=JPRB) :: ZNIV(JPXVAR), ZSIGG(JPXVAR*2), ZRESA(JPXVAR*2), ZSIGA(JPXVAR*2)
+REAL(KIND=JPRB) :: ZSTRET(2), ZRMU, ZMUDEN, ZGM
 
-INTEGER(KIND=JPIM) :: I, I2, IBP, IFINA, IFLAG, IFLG, IGPTSK, II, IJWFLG, ILEN, &
- & INBNIV, INLV, IPABON, IPPXX, IQUOI, ISZ, ITYP, IVNM, IW, IWAG, IWU, IWV, IX, &
- & IXX(JPNOTP), JJ, JJK, JW, JOBS, IRET, INFO(1)
+INTEGER(KIND=JPIM) :: IBP, IFINA, IFLG, IGPTSK, II, &
+ & INBNIV, IPABON, IPPXX, IQUOI, ISZ, ITYP, IVNM, IW1, IX, IY, &
+ & IXX(JPNOTP), JJK, JW, JOBS, IRET, IRETB
+REAL(KIND=JPRB), ALLOCATABLE :: ZW(:,:,:)
 
 TYPE(TYPE_QACOST),ALLOCATABLE :: YLCOST(:)
 
-REAL(KIND=JPRB) :: ZKZ, ZLAT(1), ZLON(1), ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, ZXXX(JPNOTP)
+REAL(KIND=JPRB) :: ZLAT(1), ZLON(1), ZRAPPW, ZVAGUE, ZVARAN, ZVAROB, ZXXX(JPNOTP)
 REAL(KIND=JPRB) :: ZDUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZMORO(1), ZMLSM(1)
 
 !-----------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "caneva.intfb.h"
-#include "getdb.intfb.h"
-#include "putdb.intfb.h"
+#include "caratk.intfb.h"
 
 #include "qastat.func.h"
 #include "qavari.func.h"
@@ -163,11 +123,19 @@ IF (LHOOK) CALL DR_HOOK('CARNAK',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 ZMORO(:)=0._JPRB
 ZMLSM(:)=0._JPRB
+CALL CARATK
 !--------------------------------------------------------------------
 !  - 1 -  Chargement global des observations
 !         ----------------------------------
 
-CALL GETDB('CANADA',0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
+CALL WHERE_CONDS%APPEND('replicate_PE', -1._JPRD) ! global
+IRET = YDODB%SELECT('canada_robhdr',  ROBHDR,  PARAMS_LL=WHERE_CONDS)
+IRETB = YDODB%SELECT('canada_robody',  ROBODY,  PARAMS_LL=WHERE_CONDS)
+CALL ROBHDR%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_REPORT_INDICES()
+ALLOCATE(ZW(2,IRET,NVNUMAX)) ! seqno/varno unique pour surface
+ZW(:,:,:) = RMDI
 
 !--------------------------------------------------------------------
 !  - 2 -  Boucle sur les observations de mon processeur
@@ -176,331 +144,212 @@ CALL GETDB('CANADA',0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 ISZ=1
 ALLOCATE(YLCOST(ISZ))
 
-DO JOBS = 1 , NOBTOT
+DO JOBS = 1, IRET ! 19707 
 
-  IF (LELAM .AND. POBHDR(JOBS,1) == RMDI) CYCLE
-  INLV      = KLNKH2B(JOBS+1)-KLNKH2B(JOBS)
-  ZSTRET(1) = QCAOBS(1,JOBS)
-  ZSTRET(2) = QCAOBS(2,JOBS)
-  ZLAT(1)   = POBHDR(JOBS,2)
-  ZLON(1)   = POBHDR(JOBS,3)
+  IF (INT(ROBHDR%INDEX%PROCID(JOBS)) /= MYPROC) CYCLE ! données du proc
+  IF (LELAM .AND. ROBHDR%HDR%TRLAT(JOBS) == RMDI) CYCLE
+  ISQ = INT(ROBHDR%HDR%SEQNO(JOBS))
+  ZGM = 3.5_JPRB
+  IF ( .NOT. LELAM ) THEN
+    ZRMU   = SIN(ROBHDR%HDR%TRLAT(JOBS))
+    ZMUDEN = RC2P1 + ZRMU * RC2M1
+    ZGM    = ZMUDEN * ZUS2C
+  ENDIF
+  ZSTRET(2) = EXP( RCALPH * (1.0_JPRB/ZGM - ZGM) )
+  ZSTRET(1) = ZSTRET(2)**2
+  ZLAT(1)   = ROBHDR%HDR%LAT(JOBS)
+  ZLON(1)   = ROBHDR%HDR%LON(JOBS)
   IF (LMESCAN) THEN
-    ZMORO(1) = POBHDR(JOBS,4)
-    ZMLSM(1) = POBHDR(JOBS,5)
+    ZMORO(1) = ROBHDR%MODSURF%OROGRAPHY(JOBS)
+    ZMLSM(1) = ROBHDR%MODSURF%LSM(JOBS)
   ENDIF
 
-  INWAG1 = 0
   IGPTSK = 1
-  ILEN   = 1
+  INWAG1 = 0
+  INWAG2 = 0
 
 !--------------------------------------------------------------------
 !  - 3 -  Preparation du controle
 !         -----------------------
 
 !  selection des parametres pouvant etre controles
-  DO JW = 1 , INLV
-    IWAG = KLNKH2B(JOBS)+JW-1
-    IVNM = KOBODY(IWAG,1)
-    IX   = NVXINV(IVNM)
-    IF ( POBODY(IWAG,1) == RMDI .OR. IX == 0 ) THEN
-!         pas de controle  : IFLAG en NFLGK1 mis a 0.
-      IFLAGW(JW) = 0
+  LLOKT = .FALSE.
+  DO JBODY = ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
+    JW = JBODY - ROBODY%REPORT_START_ROW(JOBS) + 1
+    IVNM = ROBODY%BODY%VARNO(JBODY)
+    IX = NVXINV(IVNM)
+    IF ( ROBODY%ERRSTAT%FG_ERROR(JBODY) == RMDI .OR. IX == 0 ) THEN
+      IFLAGW(JW) = 0    ! pas de controle  : IFLAG en NFLGK1 mis a 0.
     ELSE
-      INWAG1(IX)          = INWAG1(IX) + 1
-      IJW(INWAG1(IX),IX)  = JW
-      IADW(INWAG1(IX),IX) = IWAG
+      LLOKT = .TRUE.
+      IY = NCLPAR(IVNM) ! classe de paramètre
+      INWAG1(IX)          = INWAG1(IX) + 1 ! varno
+      INWAG2(IY)          = INWAG2(IY) + 1 ! classe  JPPXSN=%depth,%rr,%fall
     ENDIF
   ENDDO
-
-  IF (INWAG1(JPPXU) /= INWAG1(JPPXV)) CALL ABOR1('Pb Nb U <> Nb V')
-  INWAG2(NKZV) = INWAG1(JPPXZ) + INWAG1(JPPXU) + INWAG1(JPPXV)
-  INWAG2(NKTT) = INWAG1(JPPXT)
-  INWAG2(NKHU) = INWAG1(JPPXHU)
-  INWAG2(NKDZ) = INWAG1(JPPXDZ)
-  INWAG2(NKST) = INWAG1(JPPXST)
-  INWAG2(NKSN) = INWAG1(JPPXSN)
-  INWAG2(NKQQ) = INWAG1(JPPXQ)
-  INWAG2(NKT2) = INWAG1(JPPXT2)
-  INWAG2(NKH2) = INWAG1(JPPXH2)
-  INWAG2(NKV1) = INWAG1(JPPXU1) + INWAG1(JPPXV1)
-  LLOK(NKZV)   = INWAG2(NKZV)  >  0
-  LLOK(NKTT)   = INWAG2(NKTT)  >  0
-  LLOK(NKHU)   = INWAG2(NKHU)  >  0
-  LLOK(NKDZ)   = INWAG2(NKDZ)  >  0
-  LLOK(NKST)   = INWAG2(NKST)  >  0
-  LLOK(NKSN)   = INWAG2(NKSN)  >  0
-  LLOK(NKQQ)   = INWAG2(NKQQ)  >  0
-  LLOK(NKT2)   = INWAG2(NKT2)  >  0
-  LLOK(NKH2)   = INWAG2(NKH2)  >  0
-  LLOK(NKV1)   = INWAG2(NKV1)  >  0
+  IPRE = ROBODY%REPORT_END_ROW(JOBS)+1-ROBODY%REPORT_START_ROW(JOBS)
 
 !-----------------------------------------------------------------------
 !  - 4 -  Selection geographique
 !         ----------------------
 
-  IF ( LLOK(NKZV) .OR. LLOK(NKTT) .OR. LLOK(NKHU) .OR. &
-     & LLOK(NKDZ) .OR. LLOK(NKST) .OR. LLOK(NKSN) .OR. &
-     & LLOK(NKT2) .OR. LLOK(NKH2) .OR. LLOK(NKV1) .OR. LLOK(NKQQ) ) THEN  
+  IF (LLOKT) THEN
     IQUOI = 0
-    CALL CANEVA (IQUOI,KTYP(JOBS),IGPTSK,QDISTR(1,KTYP(JOBS)),&
-     & QDISTV(1,KTYP(JOBS)),ZDUM,NMXGSL(1,KTYP(JOBS)),&
-     & NMXGQ(1,KTYP(JOBS)),ZDUM,ZSTRET,ZLAT,ZLON,ZMORO,ZMLSM,ZXXX,&
-     & ISZ,1,IXX,1,IXX,1,IXX,ZXXX,ZXXX,ZXXX,INPR,YLCOST)
+    ZDUM=0.
+    ITYP = INT(ROBHDR%HDR%OBSTYPE(JOBS))
+    CALL CANEVA(ROBHDR,ROBODY,IQUOI,ITYP,IGPTSK,QDISTR(1,ITYP), &
+     & QDISTV(1,ITYP),ZDUM,NMXGSL(1,ITYP), &
+     & NMXGQ(1,ITYP),ZDUM,ZSTRET,ZLAT,ZLON,ZMORO,ZMLSM,ZXXX, &
+     & ISZ,1,IXX,1,IXX,1,IXX,ZXXX,ZXXX,ZXXX,INPR(1:IPRE),YLCOST)
   ENDIF
 
 !-----------------------------------------------------------------------
 !  - 5 -  Boucle sur les classes de parametres
 !         ------------------------------------
 
+  IW1 = 0 
   DO JJK = 1 , JPCHEK
-    IF ( .NOT. LLOK(JJK) ) CYCLE
+    IF ( INWAG2(JJK) <= 0 ) CYCLE
     IPABON = 0
-
-!  - 5.1 -  determination des modeles statistiques associes aux predictands
-
-    INBMS = 0
-    IPPXX = NJPP(JJK)
-
-    IF ( INWAG1(IPPXX) > 0 ) THEN
-      INBMS         = INBMS + 1
-      IINMS(INBMS)  = IPPXX
-!lg        
-!      IF ( JJK == NKSN ) IINMS(INBMS) = JPPXHU
-      INPBYP(INBMS) = MINM(IPPXX,KTYP(JOBS))
-    ENDIF
-
-    IF ( JJK == NKZV ) THEN
-      IF ( INWAG1(JPPXU) > 0 ) THEN
-        INBMS         = INBMS + 1
-        IINMS(INBMS)  = JPPXU
-        INPBYP(INBMS) = MINM(JPPXU,KTYP(JOBS))
-        INBMS         = INBMS + 1
-        IINMS(INBMS)  = JPPXV
-        INPBYP(INBMS) = MINM(JPPXV,KTYP(JOBS))
-      ENDIF
-    ENDIF
-    IF ( JJK == NKV1 ) THEN
-      IF ( INWAG1(JPPXV1) > 0 ) THEN
-        INBMS = INBMS+1
-        IINMS(INBMS) = JPPXV1
-        INPBYP(INBMS) = MINM(JPPXV1,KTYP(JOBS))
-      ENDIF
-    ENDIF
 
 !  - 5.2 -  determination des niveaux (on a toujours U et V au meme niveau)
 
-    INBNIV = INWAG1(IPPXX)
-    DO JW = 1 , INBNIV
-      IW = IJW(JW,IPPXX)
-      IPOS(IW) = 1 + INBMS * (JW-1)
-      ZNIV(JW) = POBODY(IADW(JW,IPPXX),2)
-      ZSIGG(IPOS(IW)) = POBODY(IADW(JW,IPPXX),1)
-      IFLG  = KOBODY(IADW(JW,IPPXX),2)
-      IFINA = KBITLU(IFLG,NCQFPI,ILEN)
-      IF ( IFINA == 1 ) IPABON = IPABON + 1
-    ENDDO
-
-    IF ( JJK == NKZV ) THEN
-
-      IF ( INBMS == 3 ) THEN
-        DO JJ = 1,INWAG1(JPPXZ)
-          ZSIGG(2+INBMS*(JJ-1)) = 0.0_JPRB
-          ZSIGG(3+INBMS*(JJ-1)) = 0.0_JPRB
-        ENDDO
+    INBMS = 0
+    INBNIV = 0
+    DO JBODY = ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
+      IVNM = ROBODY%BODY%VARNO(JBODY)
+      JW = JBODY - ROBODY%REPORT_START_ROW(JOBS) + 1
+      IF (NCLPAR(IVNM) == JJK) THEN
+        IF (IW1 == 0) THEN
+          INPR(:)=0 ; ZRESA(:)=0. ; ZSIGA(:)=0. ; ZSIGG(:)=0.
+        ENDIF
+        IW1 = IW1 + 1
+        IPOS(JW) = 1 + INBMS !  * (jw-1)  jw // jjk
+!        IF (JJK == NKDZ) THEN
+!          ZNIV(JW) =  ROBODY(JBODY,MDBPRL)
+!          ZSIGG(IPOS(IW1)) = ROBODY(JBODY,MDBRBOE)
+!        ELSE
+        ZNIV(IW1) =  ROBODY%BODY%MF_LOG_P(JBODY) ! que 1 ? 
+        ZSIGG(IPOS(JW)) = ROBODY%ERRSTAT%FG_ERROR(JBODY) ! que 1 ?
+        INBMS = INBMS + 1
+        IINMS(INBMS) = NVXINV(IVNM)
+        INPBYP(INBMS) = MINM(NVXINV(IVNM),INT(ROBHDR%HDR%OBSTYPE(JOBS)))
+        INBNIV = INBNIV + 1
+        IFLG  = ROBODY%BODY%DATUM_ANFLAG(JBODY)
+        IFINA = KBITLU(IFLG,NFLFINAL+3,1)
+        IF ( IFINA == 1 ) IPABON = IPABON + 1
       ENDIF
-
-      DO JW = 1 , INWAG1(JPPXU)
-        IWU = IJW(JW,JPPXU)
-        IWV = IJW(JW,JPPXV)
-
-        DO JJ = 1 , INWAG1(JPPXZ)
-          IF ( POBODY(IADW(JW,JPPXU),2) == ZNIV(JJ) ) THEN
-            IPOS(IWU) = 2 + INBMS * (JJ-1)
-            IPOS(IWV) = 3 + INBMS * (JJ-1)
-            GOTO 304
-          ENDIF
-        ENDDO
-
-        INBNIV = INBNIV + 1
-!  on remplit par la fin pour le cas ou INBMS vaut 2 !!!
-        IPOS(IWU) = INBMS * INBNIV - 1
-        IPOS(IWV) = INBMS * INBNIV
-        ZNIV(INBNIV)=POBODY(IADW(JW,JPPXU),2)
-        IF ( INBMS == 3 ) ZSIGG(INBMS*INBNIV - 2) = 0.0_JPRB
-        304 CONTINUE
-        ZSIGG(IPOS(IWU)) = POBODY(IADW(JW,JPPXU),1)
-        ZSIGG(IPOS(IWV)) = POBODY(IADW(JW,JPPXV),1)
-        IFLG  = KOBODY(IADW(JW,JPPXU),2)
-        IFINA = KBITLU(IFLG,NCQFPI,ILEN)
-        IF ( IFINA == 1 ) IPABON = IPABON + 2
-      ENDDO
-
-    ENDIF
-
-    IF (JJK == NKDZ) THEN
-      IINMS(1) = JPPXZ
-
-      LOOP_WAG: DO JW = 1 , INWAG1(JPPXDZ)
-        IW = IJW(JW,JPPXDZ)
-
-        DO JJ = 1 , INBNIV
-          IF ( POBODY(IADW(JW,JPPXDZ),3) == ZNIV(JJ) ) THEN
-            IPOS(INWAG1(JPPXDZ)+IW) = JJ
-            CYCLE LOOP_WAG
-          ENDIF
-        ENDDO
-
-        INBNIV = INBNIV + 1
-        IPOS(INWAG1(JPPXDZ)+IW) = INBNIV
-        ZNIV(INBNIV) =POBODY(IADW(JW,JPPXDZ),3)
-        ZSIGG(INBNIV)=POBODY(IADW(JW,JPPXDZ),4)
-      ENDDO LOOP_WAG
-
-    ENDIF
-
-    IF ( JJK == NKV1) THEN
-      IF (INWAG1(JPPXU1) /= INWAG1(JPPXV1))&
-       & CALL ABOR1('nwag(u)<>nwag(v)')  
-      DO JW = 1,INBNIV
-        IWV = IJW(JW,JPPXV1)
-        IPOS(IWV) = 2 + INBMS * (JW - 1)
-        ZSIGG(IPOS(IWV)) = POBODY(IADW(JW,JPPXV1),1)
-        IFLG = KOBODY(IADW(JW,JPPXV1),2)
-        IFINA = KBITLU(IFLG,NCQFPI,ILEN)
-        IF (IFINA == 1 ) IPABON = IPABON + 1
-      ENDDO
-    ENDIF
+    ENDDO
 
 !  - 5.3 -  ityp est incremente de 10 si on veut utiliser les obs. douteuses
 
-    IF ( IPABON == INWAG2(JJK) )  THEN
-      ITYP = KTYP(JOBS) + 10
-    ELSE
-      ITYP = KTYP(JOBS)
-    ENDIF
+    ITYP = INT(ROBHDR%HDR%OBSTYPE(JOBS))
+    IF ( IPABON == INWAG2(JJK) )  ITYP = ITYP + 10
 
 !  - 5.4 -  selection statisque par verticale et analyse par niveau
 
     IQUOI = -2
 
-    CALL CANEVA (IQUOI,ITYP,IGPTSK,ZXXX,&
-     & QDISTV(1,KTYP(JOBS)),PPECNIV,IXX,IXX,&
+    CALL CANEVA (ROBHDR,ROBODY,IQUOI,ITYP,IGPTSK,ZXXX,&
+     & QDISTV(1,INT(ROBHDR%HDR%OBSTYPE(JOBS))),PPECNIV,IXX,IXX,&
      & PPRMIN,ZSTRET,ZLAT,ZLON,ZMORO,ZMLSM,ZNIV(1),ISZ,INBNIV,&
      & IINMS(1),INBMS,NPREK(1,JJK),NBPREK(JJK),&
      & INPBYP(1),ZSIGG(1),ZRESA(1),ZSIGA(1),INPR,YLCOST)
 
 !  - 5.5 -  calcul des residus et ecart-types analyses pour chaque wagon
 
-    308 CONTINUE
-    DO JW = 1 , INWAG1(IPPXX)
-      IW     = IJW(JW,IPPXX)
-      I      = IADW(JW,IPPXX)
-      ZVAROB = POBODY(I,5)**2 + POBODY(I,6)**2
-      II     = IPOS(IW)
-      ZRAPPW = RMDI
-
-      IF ( JJK == NKDZ ) THEN
-        I2     = IPOS(INWAG1(JPPXDZ)+IW)
-        ZKZ    = ( YLCOST(1)%PPOVZ(II) + YLCOST(1)%PPOVZ(I2) ) * 0.5_JPRB
-        ZVARAN = FSIGDZ(ZSIGA(II),ZSIGA(I2),ZNIV(II),ZNIV(I2),ZKZ)**2
-        ZRAPPW = ABS(ZRESA(II)-ZRESA(I2)-POBODY(I,7)) &
-         & / SQRT(ZVAROB+ZVARAN)  
-        ZVAGUE = FSIGDZ(POBODY(I,1),POBODY(I,4),&
-         & ZNIV(II),ZNIV(I2),ZKZ)**2  
-      ELSE
+    IAV = 0
+    IPPXX = NJPP(JJK)
+    DO JBODY = ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
+      JW = JBODY - ROBODY%REPORT_START_ROW(JOBS) + 1
+      IVNM = ROBODY%BODY%VARNO(JBODY)
+      IF (NCLPAR(IVNM) == JJK) THEN
+        ZVAROB = ROBODY%ERRSTAT%OBS_ERROR(JBODY)**2 + ROBODY%ERRSTAT%REPRES_ERROR(JBODY)**2 ! MDBOER   MDBRER
+        II     = IPOS(JW)
         ZVARAN = ZSIGA(II)**2
-        ZRAPPW = ABS(ZRESA(II)-POBODY(I,7))/SQRT(ZVAROB+ZVARAN)
-        ZVAGUE = POBODY(I,1)**2
-      ENDIF
+        ZRAPPW = ABS(ZRESA(II)-ROBODY%BODY%FG_DEPAR(JBODY))/SQRT(ZVAROB+ZVARAN)
+        ZVAGUE = ROBODY%ERRSTAT%FG_ERROR(JBODY)**2
 
-      POBODY(I,8) = ZRAPPW
+!      IF ( JJK == NKDZ ) THEN
+!        I2     = IPOS(INWAG1(JPPXDZ)+IW)
+!        ZKZ    = ( YLCOST(1)%PPOVZ(II) + YLCOST(1)%PPOVZ(I2) ) * 0.5_JPRB
+!        ZVARAN = FSIGDZ(ZSIGA(II),ZSIGA(I2),ZNIV(II),ZNIV(I2),ZKZ)**2
+!        ZRAPPW = ABS(ZRESA(II)-ZRESA(I2)-POBODY(I,7)) &
+!         & / SQRT(ZVAROB+ZVARAN)  
+!        ZVAGUE = FSIGDZ(POBODY(I,1),POBODY(I,4),&
+!         & ZNIV(II),ZNIV(I2),ZKZ)**2  
+        ! ROBODY(JBODY,MDB_QC_L) = ZRAPPW   
+        ZW(1,ISQ,IVNM) = ZRAPPW
 
-      IF ( ZVARAN > 0.9_JPRB*ZVAGUE ) THEN
-        IFLAGW(IW) = 0
-      ELSEIF ( ZRAPPW <= 0.7_JPRB*RCOEFK(KTYP(JOBS),IPPXX) ) THEN
-        IFLAGW(IW) = 5
-      ELSEIF ( ZRAPPW <= RCOEFK(KTYP(JOBS),IPPXX) ) THEN
-        IFLAGW(IW) = 3
-      ELSE
-        IFLAGW(IW) = 2
-      ENDIF
-    ENDDO
-
-    IF ( JJK == NKZV .AND. IPPXX == JPPXZ ) THEN
-      IPPXX = JPPXU
-      GOTO 308
-    ELSEIF ( JJK == NKZV .AND. IPPXX == JPPXU ) THEN
-      IPPXX = JPPXV
-      GOTO 308
-    ELSEIF ( JJK == NKZV .AND. IPPXX == JPPXV ) THEN
-! if we reject one wind component the other is probably incorrect too
-      DO JW = 1,INWAG1(JPPXU)
-        IWU = IJW(JW,JPPXU)
-        IWV = IJW(JW,JPPXV)
-        IF (IFLAGW(IWU) <= 3 .OR. IFLAGW(IWV) <= 3) THEN
-          IFLAGW(IWU) = MIN(IFLAGW(IWU),IFLAGW(IWV))
-          IFLAGW(IWV) = MIN(IFLAGW(IWU),IFLAGW(IWV))
+        IF ( ZVARAN > 0.9_JPRB*ZVAGUE ) THEN
+          IFLAGW(JW) = 0
+        ELSEIF ( ZRAPPW <= 0.7_JPRB*RCOEFK(INT(ROBHDR%HDR%OBSTYPE(JOBS)),IPPXX) ) THEN
+          IFLAGW(JW) = 5
+        ELSEIF ( ZRAPPW <= RCOEFK(INT(ROBHDR%HDR%OBSTYPE(JOBS)),IPPXX) ) THEN
+          IFLAGW(JW) = 3
+        ELSE
+          IFLAGW(JW) = 2
         ENDIF
-      ENDDO
-    ELSEIF (JJK == NKV1.AND.IPPXX == JPPXU1) THEN
-      IPPXX = JPPXV1
-      GOTO 308
-    ELSEIF (JJK == NKV1.AND.IPPXX == JPPXV1) THEN
-! if we reject one wind component the other is probably incorrect too
-      DO JW = 1,INWAG1(JPPXU1)
-        IWU = IJW(JW,JPPXU1)
-        IWV = IJW(JW,JPPXV1)
-        IF (IFLAGW(IWU) <= 3 .OR. IFLAGW(IWV) <= 3) THEN
-          IFLAGW(IWU) = MIN(IFLAGW(IWU),IFLAGW(IWV))
-          IFLAGW(IWV) = MIN(IFLAGW(IWU),IFLAGW(IWV))
+        IF (IAV > 0) THEN ! 2ème niveau de vent
+          IFLAGW(JW) = MIN(IFLAGW(IAV),IFLAGW(JW))
+          IFLAGW(IAV) = MIN(IFLAGW(IAV),IFLAGW(JW))
         ENDIF
-      ENDDO
-    ENDIF
-  ENDDO
+        IF (ANY(IVNM == (/VARNO%U,VARNO%V,VARNO%U10M,VARNO%V10M/))) IAV=JW !1er niveau de vent
+      ENDIF
+    ENDDO ! body / varno
+  ENDDO  ! classes 
 
 !-----------------------------------------------------------------------
 !  - 6 -  Saisie du code controle de coherence spatiale
 !         ---------------------------------------------
 
-  DO JW = 1 , INLV
-    IJWFLG = KLNKH2B(JOBS)+JW-1
-    IFLG   = KOBODY(IJWFLG,2)
-    IFLAG  = 0
-    IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKCO)
-    IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKPC)
-    IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKPI)
-    IFLG   = KBIT1OU0(IFLG,IFLAG,NCQKIN)
+  DO JBODY = ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
+    IFLG   = ROBODY%BODY%DATUM_ANFLAG(JBODY)
+    CALL MVBITS(0,0,4,IFLG,NFLDEPAR)
+    IFLG   = KBIT1OU0(IFLG,0,9)
+    IFLG   = KBIT1OU0(IFLG,0,10)
+    IFLG   = KBIT1OU0(IFLG,0,11)
+    IFLG   = KBIT1OU0(IFLG,0,12)
+    JW = JBODY - ROBODY%REPORT_START_ROW(JOBS) + 1
 
+    IVNM = INT(ROBODY%BODY%VARNO(JBODY)) 
     IF ( IFLAGW(JW) == 0 ) THEN
-      IBP = NCQKIN
+      IBP = NFLDEPAR+4
     ELSEIF ( IFLAGW(JW) == 5 ) THEN
-      IBP = NCQKCO
+      IBP = NFLDEPAR+1
     ELSEIF ( IFLAGW(JW) == 3 ) THEN
-      IBP = NCQKPC
+      IBP = NFLDEPAR+2
     ELSEIF ( IFLAGW(JW) == 2 ) THEN
-      IBP = NCQKPI
+      IBP = NFLDEPAR+3
     ELSE
       CYCLE
     ENDIF
 
-    IFLAG = 1
-    IFLG  = KBIT1OU0(IFLG,IFLAG,IBP)
+    IFLG  = KBIT1OU0(IFLG,1,IBP)
+    IF (ROBODY%BODY%DATUM_ANFLAG(JBODY) /= IFLG) ZW(2,ISQ,IVNM)=IFLG
 
-    KOBODY(IJWFLG,2) = IFLG
   ENDDO
 
 !-----------------------------------------------------------------------
-!  - 7 -  Fin boucle sur les obs a controler
-!         ----------------------------------
+ENDDO  !  - 7 -  Fin boucle sur les obs du proc a controler
 
+! canada = update ROBODY%BODY%DATUM_ANFLAG
+!IRET = YDODB%PUT(ROBHDR)   pas de sauvegardes
+!IRETB = YDODB%PUT(ROBODY)
+CALL WHERE_CONDS%DESTROY()
+
+! remise à jour de ROBODY%BODY%DATUM_ANFLAG
+IRETB = YDODB%SELECT('carnak',  ROBODY,  PARAMS_LL=WHERE_CONDS)
+CALL ROBODY%SETUP_COL_POINTERS()
+DO JBODY = 1, IRETB
+  ISQ = INT(ROBODY%HDR%SEQNO(JBODY))
+  IVNM = INT(ROBODY%BODY%VARNO(JBODY))
+  IF (ZW(1,ISQ,IVNM) >= 0) ROBODY%BODY%QC_L(JBODY)=ZW(1,ISQ,IVNM)
+  IF (ZW(2,ISQ,IVNM) > 0) ROBODY%BODY%DATUM_ANFLAG(JBODY)=ZW(2,ISQ,IVNM)
 ENDDO
-
-!-----------------------------------------------------------------------
-!  - 8 -  Relachement des observations
-!         ----------------------------
-
-CALL PUTDB('CANADA', 0, IRET, INFO, 0)
+IRETB = YDODB%PUT(ROBODY)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARNAK',1,ZHOOK_HANDLE)
+
 END SUBROUTINE CARNAK

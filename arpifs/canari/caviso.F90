@@ -1,10 +1,11 @@
-SUBROUTINE CAVISO( KSY , KAI , KSB , KDR , KTP , KPL , KST )
+SUBROUTINE CAVISO( YDODB, KSY , KAI , KSB , KDR , KTP , KPL , KST )
 !-----------------------------------------------------------------------
 !   CAVISO : Visualisation des observations
 !   ------
 !     auteur       : Ph. Caille   01/92
 
 !     modifications:
+!       D.Puech     03/2019  Cleaning and new odb calls
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -16,20 +17,21 @@ USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES
 USE YOMCST   , ONLY : RG
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDB
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMCOCTP , ONLY : NAIREP   
 USE VARNO_MODULE, ONLY : VARNO
-USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NDBPAACQ ,NDBPAAU  ,&
- & NCQFCO   ,NCQFPC   ,NCQFPI   ,NCQFIN   ,NCQECO   ,&
- & NCQEPC   ,NCQEPI   ,NCQEIN   ,NCQKCO   ,NCQKPC   ,&
- & NCQKPI   ,NCQKIN   ,NCLNCO   ,NCLNPC   ,NCLNPI   ,&
- & NCLNIN   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
- & NCUH2M   ,NCUV10   ,NCUSN    ,NCUSST  
+USE QAKEKI   , ONLY : NFLFINAL, NFLFG, NFLDEPAR, NFLBLACK, NFLCAN
+USE DBASE_MOD, ONLY : DBASE
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
+USE LL_MOD,    ONLY : LL
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
+
+CLASS(DBASE),        INTENT(INOUT) :: YDODB   ! Observation database object
+TYPE(IFS_DBASE_VIEW)      :: ROBHDR, ROBODY
+TYPE(LL)              :: WHERE_CONDS
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAI 
@@ -44,31 +46,24 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 CHARACTER :: CLINDIC*8,CLOCOT*132,CLEBLAN*132
 CHARACTER :: CLWAG1*3,CLWAG2*4,CLWAG3*19,CLWAG4*8,CLWAG5(3)*9
 CHARACTER :: CLWAG6(3)*10,CLWAG7(2)*7,CLWAG8(2)*10
-INTEGER(KIND=JPIM) :: IOBS(JPNOTP),ICQW(16),ICQU(8)
+INTEGER(KIND=JPIM) :: IOBS(JPNOTP),ICQW(16),ICQU
 REAL(KIND=JPRB) :: ZVAL(10)
 
-INTEGER(KIND=JPIM) :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, &
- & IRET, INFO(1), INBWAG, INLV, IONM, IOTP, IPHV, IRDFL, ISYN, IVNM, &
- & J1, J2, J3, JCQ, JVAL, IOCH_CDT, IOCH_INS, IOCH_RTR
-REAL(KIND=JPRB) :: ZLAT, ZLON, ZMULTI, ZONM
+INTEGER(KIND=JPIM) :: IBODY, IFLG, IN, &
+ & IRET, IRETB, IOTP, IPHV, IRDFL, ISYN, IVNM, &
+ & J1, JOBS, JCQ, JVAL, IOCH_INS
+REAL(KIND=JPRB) :: ZMULTI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
 #include "qabitu.func.h"
 
-#include "getdb.intfb.h"
-#include "putdb.intfb.h"
-
-#include "openmp_obs.h"
-
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAVISO',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------
 
-CLEBLAN(  1: 40) = '                                        '
-CLEBLAN( 41: 80) = '                                        '
-CLEBLAN( 81:132) = '                                          '
+CLEBLAN(:) = ' '
 
 IOBS( 1) = KSY
 IOBS( 2) = KAI
@@ -83,139 +78,82 @@ IOBS(10) = 0
 
 ZMULTI = 100000.
 
-WRITE (NULOUT,201)
+WRITE (NULOUT,"(/,6X,25('*'),/,6X,'*    Debut de CAVISO    *',/,6X,25('*'),/)")
 
-CALL GETDB('CAVISO', 0, IRET, INFO, 0, KST, -1, -1, -1, -1, -1)
+IRET = YDODB%SELECT('caviso_robhdr',  ROBHDR,  PARAMS_LL=WHERE_CONDS)
+IRETB = YDODB%SELECT('caviso_robody',  ROBODY,  PARAMS_LL=WHERE_CONDS)
+CALL ROBHDR%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_REPORT_INDICES()
 
 !-----------------------------------------------------------------------
 !  - 1 -  Impressions
 !         -----------
 
-DO J1=1,JPNOTP
-  IF (IOBS(J1)<0 .OR. IOBS(J1)>MNBOTP(J1)) IOBS(J1) = MNBOTP(J1)
-ENDDO
-
 !  boucle sur les types d'observations
 DO J1 = 1,JPNOTP
+  IF (IOBS(J1)<0 .OR. IOBS(J1)>MNBOTP(J1)) IOBS(J1) = MNBOTP(J1)
   IF ( IOBS(J1) == 0 ) CYCLE
-  WRITE (NULOUT,202) J1
+  WRITE (NULOUT,"(/,1x,35('*'),/,' *  Type d''observation numero ',I1, &
+    & '   * ',/,1x,35('*'),/)") J1
 
 !  boucle sur les observations
   IN=0
-  DO J2 = 1,NOBTOT
+  DO JOBS = 1,NOBTOT
     IF (IN >= IOBS(J1)) CYCLE
     IN = IN+1
-    IOTP = ROBHDR(J2,MDBOTP)
+    IOTP = ROBHDR%HDR%OBSTYPE(JOBS)
     IF (IOTP /= J1) CYCLE
-
-    CLINDIC = '99999999'
-
-    IF (LELAM.AND.ROBHDR(J2,MDBTLA) == RMDI) CYCLE
-
-    INBWAG = MLNKH2B(J2+1)-MLNKH2B(J2)
-
-    CLINDIC = TRANSFER(ROBHDR(J2,MDBSID),CLINDIC)
+    IF (LELAM.AND.ROBHDR%HDR%TRLAT(JOBS) == RMDI) CYCLE
 
     CLOCOT = CLEBLAN
 
 !  impression de la locomotive
     CLOCOT(1:5)  = 'Loco '
 
-    IF ( ROBHDR(J2,MDBONM) == RMDI .OR. &
-       & ROBHDR(J2,MDBONM) == REAL(NMDI) ) THEN  
-      CLOCOT(6:16) = '     ---   '
-    ELSE
-      ZONM = MOD( ROBHDR(J2,MDBONM) , ZMULTI )
-      IONM = INT(ZONM)
-      WRITE (CLOCOT(6:16),'(I11)') IONM
-    ENDIF
+      WRITE (CLOCOT(6:16),'(I11)') INT(MOD( ROBHDR%HDR%SEQNO(JOBS) , ZMULTI ))
 
-    IBOX = ROBHDR(J2,MDBBOX)
+      WRITE (CLOCOT(17:20),'(I4)') INT(ROBHDR%HDR%SORTBOX(JOBS))
 
-    IF ( IBOX == NMDI ) THEN
-      CLOCOT(17:20) = ' ---'
-    ELSE
-      WRITE (CLOCOT(17:20),'(I4)') IBOX
-    ENDIF
-
-    IF ( IOTP == NMDI ) THEN
-      CLOCOT(21:24) = ' ---'
-    ELSE
       WRITE (CLOCOT(21:23),'(I3)') IOTP
-    ENDIF
 
     CLOCOT(25:37) = '             '
-    IOCH_CDT = ROBHDR(J2,MDB_CODETYPE_AT_HDR)
-    IOCH_INS = ROBHDR(J2,MDB_INSTTYPE_AT_HDR)
-    IOCH_RTR = ROBHDR(J2,MDB_RETRTYPE_AT_HDR)
-
-    WRITE (CLOCOT(34:36),'(I3)') IOCH_CDT
+    WRITE (CLOCOT(34:36),'(I3)') INT(ROBHDR%HDR%CODETYPE(JOBS))
     IF ( IOTP == NAIREP ) THEN
+      IOCH_INS = ROBHDR%HDR%INSTRUMENT_TYPE(JOBS)
       ISYN = KBITLU(IOCH_INS,11,5)
       IPHV = KBITLU(IOCH_INS,16,5)
-      WRITE (CLOCOT(30:30),'(I1)') IPHV
-      WRITE (CLOCOT(32:32),'(I1)') ISYN
+      WRITE (CLOCOT(30:30),'(I1)') KBITLU(IOCH_INS,16,5)
+      WRITE (CLOCOT(32:32),'(I1)') KBITLU(IOCH_INS,11,5)
     ELSE
-      WRITE (CLOCOT(30:32),'(I3)') IOCH_INS
+      WRITE (CLOCOT(30:32),'(I3)') INT(ROBHDR%HDR%INSTRUMENT_TYPE(JOBS))
     ENDIF
-    WRITE (CLOCOT(28:28),'(I1)') IOCH_RTR
+    WRITE (CLOCOT(28:28),'(I1)') INT(ROBHDR%HDR%RETRTYPE(JOBS))
 
-    IF ( ROBHDR(J2,MDBLAT) == RMDI ) THEN
-      CLOCOT(37:43) = '  ---  '
-    ELSE
-      ZLAT = ROBHDR(J2,MDBLAT) * RDEGREES
-      WRITE (CLOCOT(37:43),'(F7.2)') ZLAT
-    ENDIF
+      WRITE (CLOCOT(37:43),'(F7.2)') ROBHDR%HDR%LAT(JOBS) * RDEGREES
 
-    IF ( ROBHDR(J2,MDBLON) == RMDI ) THEN
-      CLOCOT(44:51) = '   ---  '
-    ELSE
-      ZLON = ROBHDR(J2,MDBLON) * RDEGREES
-      WRITE (CLOCOT(44:51),'(F8.2)') ZLON
-    ENDIF
+      WRITE (CLOCOT(44:51),'(F8.2)') ROBHDR%HDR%LON(JOBS) * RDEGREES
 
-    IDAT = ROBHDR(J2,MDBDAT)
+      WRITE (CLOCOT(52:60),'(I9)') INT(ROBHDR%HDR%DATE(JOBS))
 
-    IF ( IDAT == NMDI ) THEN
-      CLOCOT(52:60) = '   ---   '
-    ELSE
-      WRITE (CLOCOT(52:60),'(I9)') IDAT
-    ENDIF
+      WRITE (CLOCOT(61:67),'(I7)') INT(ROBHDR%HDR%TIME(JOBS))
 
-    IETM = ROBHDR(J2,MDBETM)
+    CLOCOT(69:76) = TRANSFER(ROBHDR%HDR%STATID(JOBS),CLINDIC)
 
-    IF ( IETM == NMDI ) THEN
-      CLOCOT(61:67) = '   --- '
-    ELSE
-      WRITE (CLOCOT(61:67),'(I7)') IETM
-    ENDIF
+    CLOCOT(77:82) = '  --- '
+    IF ( ROBHDR%HDR%STALT(JOBS) /= RMDI ) WRITE (CLOCOT(77:82),'(F6.0)') ROBHDR%HDR%STALT(JOBS)
 
-    IF ( CLINDIC == '99999999' ) THEN
-      CLOCOT(69:76) = '   ---   '
-    ELSE
-      CLOCOT(69:76) = CLINDIC
-    ENDIF
+    WRITE (CLOCOT(83:86),'(I4)') ROBODY%REPORT_END_ROW(JOBS)+1-ROBODY%REPORT_START_ROW(JOBS)
 
-    IF ( ROBHDR(J2,MDBALT) == RMDI ) THEN
-      CLOCOT(77:82) = '  --- '
-    ELSE
-      WRITE (CLOCOT(77:82),'(F6.0)') ROBHDR(J2,MDBALT)
-    ENDIF
-
-    INLV = INBWAG
-
-    IF ( INLV == NMDI ) THEN
-      CLOCOT(83:86) = ' ---'
-    ELSE
-      WRITE (CLOCOT(83:86),'(I4)') INLV
-    ENDIF
-
-    WRITE (NULOUT,203) J2,CLOCOT
-    WRITE (NULOUT,204)
+    WRITE (NULOUT,"(11X,'Observation numero ',I4,//,11X, &
+     & 'ONM   BOX OTP ----OCH----   LAT     LON     DAT     ETM    SID     ALT   NLV', &
+     & /,A132,/)") JOBS,CLOCOT
+    WRITE (NULOUT,"('VNM RDFL fina cq K cq E lino cod.uti.   PPP      PRL    ',&
+     & '  PIO        VAR       OMF       OMN    FOE    FGE      ',&
+     & 'FGC1      FGC2 ')")
 
 !  impression des wagons
-    DO J3 = 1 , INBWAG
-      IBODY = MLNKH2B(J2)+J3-1
+    DO IBODY = ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
 
       CLWAG1 = ' - '
       CLWAG2 = ' -- '
@@ -228,19 +166,19 @@ DO J1 = 1,JPNOTP
       ICQU   = -1
       ICQW   = -1
 
-      IVNM     = ROBODY(IBODY,MDBVNM)
-      IRDFL    = ROBODY(IBODY,MDBRDFL)
-      IFLG     = ROBODY(IBODY,MDBFLG)
-      ZVAL( 1) = ROBODY(IBODY,MDBPPP)
-      ZVAL( 2) = ROBODY(IBODY,MDBPRL)
-      ZVAL( 3) = ROBODY(IBODY,MDBRBPIO)
-      ZVAL( 4) = ROBODY(IBODY,MDBVAR)
-      ZVAL( 5) = ROBODY(IBODY,MDBOMF)
-      ZVAL( 6) = ROBODY(IBODY,MDBOMN)
-      ZVAL( 7) = ROBODY(IBODY,MDBFOE)
-      ZVAL( 8) = ROBODY(IBODY,MDBFGE)
-      ZVAL( 9) = ROBODY(IBODY,MDB_QC_PGE)
-      ZVAL(10) = ROBODY(IBODY,MDB_QC_L)
+      IVNM     = ROBODY%BODY%VARNO(IBODY)
+      IRDFL    = ROBODY%BODY%DATUM_RDBFLAG(IBODY)
+      IFLG     = ROBODY%BODY%DATUM_ANFLAG(IBODY)
+      ZVAL( 1) = ROBODY%BODY%VERTCO_REFERENCE_1(IBODY)
+      ZVAL( 2) = ROBODY%BODY%VERTCO_REFERENCE_2(IBODY)
+      ZVAL( 3) = ROBODY%BODY%MF_LOG_P(IBODY)
+      ZVAL( 4) = ROBODY%BODY%OBSVALUE(IBODY)
+      ZVAL( 5) = ROBODY%BODY%FG_DEPAR(IBODY)
+      ZVAL( 6) = ROBODY%BODY%AN_DEPAR(IBODY)
+      ZVAL( 7) = ROBODY%ERRSTAT%FINAL_OBS_ERROR(IBODY)
+      ZVAL( 8) = ROBODY%ERRSTAT%FG_ERROR(IBODY)
+      ZVAL( 9) = ROBODY%BODY%QC_PGE(IBODY)
+      ZVAL(10) = ROBODY%BODY%QC_L(IBODY)
 
       IF ( IVNM == VARNO%Z .OR. IVNM == VARNO%DZ ) THEN
         IF ( ZVAL(5) /= RMDI ) ZVAL(5) = ZVAL(5) / RG
@@ -249,72 +187,36 @@ DO J1 = 1,JPNOTP
         IF ( ZVAL(8) /= RMDI ) ZVAL(8) = ZVAL(8) / RG
       ENDIF
 
-      IF ( IVNM == NMDI ) THEN
-        CLWAG1 = ' - '
-      ELSE
         WRITE (CLWAG1,'(I3)') IVNM
-      ENDIF
 
       IF ( IRDFL == NMDI ) THEN
         CLWAG2 = ' ---'
       ELSE
-        ICQW( 1) = KBITLU(IRDFL,NDBPAF,1)
-        ICQW( 2) = KBITLU(IRDFL,NDBPACQ,1)
-        ICQW( 3) = KBITLU(IRDFL,NDBPAACQ,1)
-        ICQW( 4) = KBITLU(IRDFL,NDBPAAU,1)
+        ICQW( 1) = KBITLU(IRDFL,18,1) ! datum_rdbflag_t varno_override
+        ICQW( 2) = KBITLU(IRDFL,19,1) ! datum_rdbflag_t varno_flag bit1
+        ICQW( 3) = KBITLU(IRDFL,22,1) ! datum_rdbflag_t judged_prev_an bit1
+        ICQW( 4) = KBITLU(IRDFL,24,1) ! datum_rdbflag_t varno_used_prev_an
         DO JCQ=1,4
           WRITE (CLWAG2(JCQ:JCQ),'(I1)') ICQW(JCQ)
         ENDDO
       ENDIF
-
-      IF ( IFLG == NMDI ) THEN
+      
+      IF ( IRDFL == NMDI ) THEN
         CLWAG3 = '        ---        '
       ELSE
-        ICQW( 1) = KBITLU(IFLG,NCQFCO,1)
-        ICQW( 2) = KBITLU(IFLG,NCQFPC,1)
-        ICQW( 3) = KBITLU(IFLG,NCQFPI,1)
-        ICQW( 4) = KBITLU(IFLG,NCQFIN,1)
-        ICQW( 5) = KBITLU(IFLG,NCQKCO,1)
-        ICQW( 6) = KBITLU(IFLG,NCQKPC,1)
-        ICQW( 7) = KBITLU(IFLG,NCQKPI,1)
-        ICQW( 8) = KBITLU(IFLG,NCQKIN,1)
-        ICQW( 9) = KBITLU(IFLG,NCQECO,1)
-        ICQW(10) = KBITLU(IFLG,NCQEPC,1)
-        ICQW(11) = KBITLU(IFLG,NCQEPI,1)
-        ICQW(12) = KBITLU(IFLG,NCQEIN,1)
-        ICQW(13) = KBITLU(IFLG,NCLNCO,1)
-        ICQW(14) = KBITLU(IFLG,NCLNPC,1)
-        ICQW(15) = KBITLU(IFLG,NCLNPI,1)
-        ICQW(16) = KBITLU(IFLG,NCLNIN,1)
-
+        CLWAG3 = ''
         DO JCQ=1,4
-          ID  = (JCQ-1)*5
-          ICQ = (JCQ-1)*4
-          IF (ID > 0) CLWAG3(ID:ID) = ' '
-          WRITE (CLWAG3(ID+1:ID+1),'(I1)') ICQW(ICQ+1)
-          WRITE (CLWAG3(ID+2:ID+2),'(I1)') ICQW(ICQ+2)
-          WRITE (CLWAG3(ID+3:ID+3),'(I1)') ICQW(ICQ+3)
-          WRITE (CLWAG3(ID+4:ID+4),'(I1)') ICQW(ICQ+4)
+          WRITE (CLWAG3(JCQ:JCQ),'(I1)') KBITLU(IFLG,NFLFINAL+JCQ,1)
+          WRITE (CLWAG3(JCQ+5:JCQ+5),'(I1)') KBITLU(IFLG,NFLDEPAR+JCQ,1)
+          WRITE (CLWAG3(JCQ+10:JCQ+10),'(I1)') KBITLU(IFLG,NFLFG+JCQ,1)
+          WRITE (CLWAG3(JCQ+15:JCQ+15),'(I1)') KBITLU(IFLG,NFLBLACK+JCQ,1)
         ENDDO
-
       ENDIF
 
-      IF ( IFLG == NMDI ) THEN
-        CLWAG4 = '   ---  '
-      ELSE
-        ICQU( 1) = KBITLU(IFLG,NCUPS ,1)
-        ICQU( 2) = KBITLU(IFLG,NCUUVT,1)
-        ICQU( 3) = KBITLU(IFLG,NCUHU ,1)
-        ICQU( 4) = KBITLU(IFLG,NCUT2M,1)
-        ICQU( 5) = KBITLU(IFLG,NCUH2M,1)
-        ICQU( 6) = KBITLU(IFLG,NCUV10,1)
-        ICQU( 7) = KBITLU(IFLG,NCUSN ,1)
-        ICQU( 8) = KBITLU(IFLG,NCUSST,1)
-
-        DO JCQ=1,8
-          WRITE (CLWAG4(JCQ:JCQ),'(I1)') ICQU(JCQ)
-        ENDDO
-
+      CLWAG4 = '   ---  '
+      IF ( IFLG /= NMDI ) THEN
+        ICQU = KBITLU(IFLG,NFLCAN ,1)
+        WRITE (CLWAG4(7:7),'(I1)') ICQU 
       ENDIF
 
       DO JVAL = 1 , 3
@@ -332,7 +234,7 @@ DO J1 = 1,JPNOTP
       IF ( ZVAL( 9) /= RMDI ) WRITE (CLWAG8(1),'(F10.2)') ZVAL( 9)
       IF ( ZVAL(10) /= RMDI ) WRITE (CLWAG8(2),'(F10.2)') ZVAL(10)
 
-      WRITE (NULOUT,205) CLWAG1,CLWAG2,CLWAG3,CLWAG4,&
+      WRITE (NULOUT,"(A3,1X,A4,1X,A19,1X,A8,3A9,3A10,2A7,2A10)") CLWAG1,CLWAG2,CLWAG3,CLWAG4,&
        & CLWAG5,CLWAG6,CLWAG7,CLWAG8
 
     ENDDO
@@ -342,30 +244,12 @@ DO J1 = 1,JPNOTP
 
 ENDDO
 
-WRITE (NULOUT,206)
+WRITE (NULOUT,"(/,6X,23('*'),/,6X,'*    Fin de CAVISO    *',/,6X,23('*'),/)")
 
-CALL PUTDB('CAVISO', 0, IRET, INFO, 0)
-
-!--------------------------------------------------------------------------
-!  - 2 -  Formats
-!         -------
-
-201 FORMAT(/,6X,25('*'),/,6X,'*    Debut de CAVISO    *',/,6X,25('*'),/)
-202 FORMAT(/,' *********************************** ',/,&
- & ' *   Type d''observation numero ',I1,'   * ',/,&
- & ' *********************************** ',/)
-203 FORMAT(11X,'Observation numero ',I4,//,11X,'ONM   BOX OTP ----OC',&
- & 'H----   LAT     LON     DAT     ETM    SID     ALT   NLV',&
- & /,A132,/)
-204 FORMAT('VNM RDFL fina cq K cq E lino cod.uti.   PPP      PRL    ',&
- & '  PIO        VAR       OMF       OMN    FOE    FGE      ',&
- & 'FGC1      FGC2 ')
-205 FORMAT(A3,1X,A4,1X,A19,1X,A8,3A9,3A10,2A7,2A10)
-206 FORMAT(/,6X,23('*'),/,6X,'*    Fin de CAVISO    *',/,6X,23('*'),/)
+IRET = YDODB%PUT(ROBHDR)
+IRETB = YDODB%PUT(ROBODY)
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAVISO',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CAVISO

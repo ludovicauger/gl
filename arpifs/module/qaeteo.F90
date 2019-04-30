@@ -1,10 +1,9 @@
 MODULE QAETEO
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 USE PARDIMO, ONLY : JPNOTP
-
 USE QAPASS, ONLY : JPNVS
+USE VARNO_MODULE, ONLY : NVNUMAX
 
 IMPLICIT NONE
 
@@ -19,22 +18,21 @@ SAVE
 !--------------------------------------------------------------------
 !   JPEOTO : nombre de sous-types d'observations (egal au maximum
 !            des nombres de sous-types pour chaque type d'obs.)
-!   JPEOPO : nombre  de parametres  (Z, T, etc...)  pour lesquels
-!            les ecart-types d'erreur d'obs.  sont disponibles.
 !   ECTERO : ecart-types d'erreur d'observation, ranges par types
 !            d'observations, sous-types d'observations, parametres
 !            et niveaux de pression
-!   ETEOST : idem, specifique aux SATEM pour les epaisseurs
-!   ETEOHU : idem, specifique aux SATEM pour les humidites
+!
+! ECTERO( ww , xx , yy , zz )
+!   ww : obstype ( NSYNOP, NAIREP, etc... )
+!   xx : sous-type d'observation ( SYNOP, SYNOP de montagne
+!                creation sol, etc... )
+!   yy : varno 
+!   zz : nombre de niveaux pression standard pour lesquels
+!                les ecart-types d'erreur d'obs. sont disponibles.
+!--------------------------------------------------------------
 
-! Pour de plus amples  informations voir les commentaires  dans le
-! sous-programme "CABIYO"
-!--------------------------------------------------------------qaeteo
 INTEGER(KIND=JPIM), PARAMETER :: JPEOTO=5
-INTEGER(KIND=JPIM), PARAMETER :: JPEOPO=6
 
-REAL(KIND=JPRB) :: ECTERO(JPNOTP,JPEOTO,JPEOPO,JPNVS)
-REAL(KIND=JPRB) :: ETEOST(JPNVS*(JPNVS-1)/2)
-REAL(KIND=JPRB) :: ETEOHU(3)
+REAL(KIND=JPRB) :: ECTERO(JPNOTP,JPEOTO,NVNUMAX,JPNVS)
 
 END MODULE QAETEO

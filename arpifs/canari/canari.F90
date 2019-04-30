@@ -40,6 +40,7 @@ SUBROUTINE CANARI(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB)
 !        A. Geer      27-Jul-2015  VarBC is now an object passed by argument, for OOPS
 !        Y. Michel        Feb 2016 Introduce optional call to einflation_pert (LAM inflation)
 !        O. Marsden   August 2016  Removed use of SPA3
+!        D.Puech     03/2019  Cleaning
 !---------------------------------------------------------------------------
 
 USE TYPE_MODEL   , ONLY : MODEL
@@ -50,11 +51,10 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIMO  , ONLY : NOBTOTG, NOBTOT, NACTIM, NOBPROF, NOBPROFG
-USE YOMDB
 USE JO_TABLE_MOD , ONLY : JO_TABLE
 USE YOMCT0   , ONLY : NTASKS_CANARI   ,LOBS ,LINFLAT, LELAM
 USE YOMLUN   , ONLY : NULOUT   ,NULASS   ,NULERR
-USE YOMMP0   , ONLY : MYPROC   ,NSTROUT, NPROC
+USE YOMMP0   , ONLY : MYPROC   ,NSTROUT
 USE YOMANCS  , ONLY : RDEGREES
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG   ,RZDOROG , RZDLSMG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
@@ -94,8 +94,7 @@ REAL(KIND=JPRB) :: ZTLON, ZDLON
 INTEGER(KIND=JPIM) :: IDLON, IREP, IREPN, IREPO
 INTEGER(KIND=JPIM) :: IBLK, IEND, IOFF, IPCT, IST, JSTGLO, JL
 LOGICAL :: LLANA, LLPR
-CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
-CHARACTER(LEN=20) :: CL_DBNAME
+CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9, CLFORM*50
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 TYPE(TOBSLOCS)                  :: YOBSLOCS
 #ifdef __INTEL_COMPILER
@@ -127,7 +126,7 @@ INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape f
 #include "casmswi.intfb.h"
 #include "cavegi.intfb.h"
 #include "caviso.intfb.h"
-#include "cavodk.intfb.h"
+#include "carnak.intfb.h"
 #include "rdfpinc.intfb.h"
 #include "inflation_pert.intfb.h"
 #include "einflation_pert.intfb.h"
@@ -135,8 +134,6 @@ INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape f
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
-
-#include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANARI',0,ZHOOK_HANDLE)
@@ -156,6 +153,7 @@ ASSOCIATE(SP_CI=>YDSURF%SP_CI, YSP_CI=>YDSURF%YSP_CI, &
 !         --------------------------------------------
 
 LLPR = (MYPROC <= 1)
+CLFORM = "(1X,'ARRAY ',A10,' ALLOCATED ',8I8)"
 
 IF ( LAEINC ) THEN
 
@@ -191,19 +189,21 @@ ENDIF
 !  - 2 -  Initialisation des statistiques liees a l'ebauche
 !         -------------------------------------------------
 
-CALL DATE_AND_TIME (CLDAT,CLTIM)
-IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4),&
- & ':',CLTIM(5:6),'         Debut stat. ebauche '
+IF (LOBS) THEN
+  CALL DATE_AND_TIME (CLDAT,CLTIM)
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',CLTIM(3:4),&
+   & ':',CLTIM(5:6),'         Debut stat. ebauche '
 
-IREPO=0
-IREPN=0
-CALL CALIFE(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,IREPO,IREPN)
+  IREPO=0
+  IREPN=0
+  CALL CALIFE(YDGEOMETRY,YDMODEL%YRML_GCONF%YRRIP,IREPO,IREPN)
 
-CALL DATE_AND_TIME (CLDAT,CLTIM)
-IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A19)') CLTIM(1:2),':',&
- & CLTIM(3:4),':',CLTIM(5:6),' Fin stat. ebauche '
+  CALL DATE_AND_TIME (CLDAT,CLTIM)
+  IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A19)') CLTIM(1:2),':',&
+   & CLTIM(3:4),':',CLTIM(5:6),' Fin stat. ebauche '
 
-CALL FLUSH(NULOUT)
+  CALL FLUSH(NULOUT)
+ENDIF
 
 !---------------------------------------------------------------------------
 !  - 3 -  Initialisations supplementaires sur les observations
@@ -215,9 +215,8 @@ IF (LOBS) THEN
    & ':',CLTIM(5:6),'         Initialisations sur obs.'
 
   CALL CASINO
-  CALL CAMELO(YDGEM)
-  CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA', CL_DBNAME)
-  CALL CAREDO  
+  CALL CAMELO(YDGEM, YDODB)
+  CALL CAREDO(YDODB)  
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A29)') CLTIM(1:2),':',&
@@ -226,7 +225,7 @@ IF (LOBS) THEN
 ENDIF
 
 IF ( LAVOLO ) THEN
-  CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
+  CALL CAVISO (YDODB,NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
 ENDIF
 
 CALL FLUSH(NULOUT)
@@ -300,14 +299,14 @@ IF ( LAEOMF ) THEN
 
   CALL CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB,YGOM5)
 
-  IF ( NAEINC == 1 ) CALL CAIFC1
+  IF ( NAEINC == 1 ) CALL CAIFC1(YDODB)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',&
    & CLTIM(3:4),':',CLTIM(5:6),' Fin 1er calcul residus '
 
   IF ( LAVORO ) THEN
-    CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
+    CALL CAVISO (YDODB,NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
   ENDIF
 
   CALL FLUSH(NULOUT)
@@ -329,16 +328,16 @@ ENDIF
 IF ( LAECHK .OR. LLANA ) THEN
   WRITE (NULOUT,*) '  '
   ALLOCATE(NINSELG(JPNOTP,IDLON,NTASKS_CANARI))
-  WRITE(NULOUT,9990) 'NINSELG   ', SIZE(NINSELG), SHAPE(NINSELG)
+  WRITE(NULOUT,CLFORM) 'NINSELG   ', SIZE(NINSELG), SHAPE(NINSELG)
   ALLOCATE(NIASELG(NOBTOTG,IDLON,NTASKS_CANARI))
-  WRITE(NULOUT,9990) 'NIASELG   ', SIZE(NIASELG), SHAPE(NIASELG)
+  WRITE(NULOUT,CLFORM) 'NIASELG   ', SIZE(NIASELG), SHAPE(NIASELG)
   ALLOCATE(RZDSELG(NOBTOTG,IDLON,NTASKS_CANARI))
-  WRITE(NULOUT,9990) 'RZDSELG   ', SIZE(RZDSELG), SHAPE(RZDSELG)
+  WRITE(NULOUT,CLFORM) 'RZDSELG   ', SIZE(RZDSELG), SHAPE(RZDSELG)
   IF (LMESCAN) THEN
     ALLOCATE(RZDOROG(NOBTOTG,IDLON,NTASKS_CANARI))
-    WRITE(NULOUT,9990) 'RZDOROG  ', SIZE(RZDOROG), SHAPE(RZDOROG)
+    WRITE(NULOUT,CLFORM) 'RZDOROG  ', SIZE(RZDOROG), SHAPE(RZDOROG)
     ALLOCATE(RZDLSMG(NOBTOTG,IDLON,NTASKS_CANARI))
-    WRITE(NULOUT,9990) 'RZDLSMG  ', SIZE(RZDLSMG), SHAPE(RZDLSMG)
+    WRITE(NULOUT,CLFORM) 'RZDLSMG  ', SIZE(RZDLSMG), SHAPE(RZDLSMG)
   ENDIF
 ENDIF
 
@@ -353,42 +352,29 @@ IF ( LAECHK ) THEN
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A32)') CLTIM(1:2),':',CLTIM(3:4),&
    & ':',CLTIM(5:6),'         Debut controle qualite '
 
-  WRITE (NULOUT,602)
-  CALL CAVODK
-  WRITE (NULOUT,603)
+  WRITE(NULOUT,"(//,3X,36('*'),/,3X,'*   debut du controle de qualite   *',/,3X,36('*'),/)")
+  CALL CARNAK(YDODB)
+  WRITE(NULOUT,"(/,3X,34('*'),/,3X,'*   fin du controle de qualite   *',/,3X,34('*'))")
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A22)') CLTIM(1:2),':',&
    & CLTIM(3:4),':',CLTIM(5:6),&
    & ' Fin controle qualite '
-
 ELSE
-  WRITE (NULOUT,601)
+  WRITE(NULOUT,"(//,3X,34('*'),/,3X,'*   pas de controle de qualite   *',/,3X,34('*'))")
 ENDIF
 
 !  - 6.2 -  Synthese des codes qualite
 
-IF (.NOT.LVERAL .AND. LOBS) CALL CANTIK
+IF (.NOT.LVERAL .AND. LOBS) CALL CANTIK(YDODB)
 
 !  - 6.3 -  Impressions
 
 IF ( LAVOCQ ) THEN
-  CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
+  CALL CAVISO (YDODB,NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
 ENDIF
 
 CALL FLUSH(NULOUT)
-
-601 FORMAT(/,/,3X,'**********************************',/,&
- & 3X,'*   pas de controle de qualite   *',/,&
- & 3X,'**********************************')
-
-602 FORMAT(/,/,3X,'************************************',/,&
- & 3X,'*   debut du controle de qualite   *',/,&
- & 3X,'************************************',/)
-
-603 FORMAT(/,3X,'**********************************',/,&
- & 3X,'*   fin du controle de qualite   *',/,&
- & 3X,'**********************************')
 
 !---------------------------------------------------------------------------
 !  - 7 -  Analyses
@@ -399,13 +385,17 @@ IF ( LLANA ) THEN
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A24)') CLTIM(1:2),':',CLTIM(3:4),&
    & ':',CLTIM(5:6),'         Debut analyses '
 
-  WRITE (NULOUT,701)
+  WRITE(NULOUT,"(/,3X,22('*'),/,3X,'*   debut analyses   *',/,3X,22('*'),/)")
+
   ALLOCATE(RCATSL(NPROMA,NFLEVG,NTASKS_CANARI))
-  WRITE(NULOUT,9990) 'RCATSL    ', SIZE(RCATSL ), SHAPE(RCATSL )
+  WRITE(NULOUT,CLFORM) 'RCATSL    ', SIZE(RCATSL ), SHAPE(RCATSL )
+
   ALLOCATE(RCARES(NPROMA,NFLEVG,NTASKS_CANARI))
-  WRITE(NULOUT,9990) 'RCARES    ', SIZE(RCARES ), SHAPE(RCARES )
+  WRITE(NULOUT,CLFORM) 'RCARES    ', SIZE(RCARES ), SHAPE(RCARES )
+
   ALLOCATE(RCASIG(NPROMA,NFLEVG,NTASKS_CANARI))
-  WRITE(NULOUT,9990) 'RCASIG    ', SIZE(RCASIG ), SHAPE(RCASIG )
+  WRITE(NULOUT,CLFORM) 'RCASIG    ', SIZE(RCASIG ), SHAPE(RCASIG )
+
   WRITE(NULOUT,*) '   '
 
   CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,'0M1101AA0',YDVARBC=YDVARBC,YDGOM5=YGOM5,YDODB=YDODB)!
@@ -413,19 +403,20 @@ IF ( LLANA ) THEN
   WRITE(NULOUT,*) '     '
   CALL CAIDGU(YDDIMV)
 
-  CALL CANACO
+  CALL CANACO(YDODB)
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A18)') CLTIM(1:2),':',&
    & CLTIM(3:4),':',CLTIM(5:6),' Fin analyses ! '
 
   IF ( LAVOAN ) THEN
-    CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
+    CALL CAVISO (YDODB,NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
   ENDIF
 
   CALL FLUSH(NULOUT)
 
-  WRITE (NULOUT,702)
+  WRITE(NULOUT,"(/,3X,19('*'),/,3X,'*   fin analyses   *',/,3X,19('*'),/)")
+
   DEALLOCATE(RCATSL)
   DEALLOCATE(RCARES)
   DEALLOCATE(RCASIG)
@@ -436,14 +427,6 @@ IF (ALLOCATED(NIASELG)) DEALLOCATE(NIASELG)
 IF (ALLOCATED(RZDSELG)) DEALLOCATE(RZDSELG)
 IF (ALLOCATED(RZDOROG)) DEALLOCATE(RZDOROG)
 IF (ALLOCATED(RZDLSMG)) DEALLOCATE(RZDLSMG)
-
-701 FORMAT(/,3X,'**********************',/,&
- & 3X,'*   debut analyses   *',/,&
- & 3X,'**********************',/)
-
-702 FORMAT(/,3X,'********************',/,&
- & 3X,'*   fin analyses   *',/,&
- & 3X,'********************',/)
 
 !---------------------------------------------------------------------------
 !  - 8 -  Smoothing of SWI changing of Wp
@@ -491,7 +474,6 @@ IF ( LAEOMN ) THEN
 
   NRESECR = 2
   LRESCPL = .NOT.LAEOMF
-
   CALL CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB,YGOM5)!,LDCASIG=.NOT.LAEOMF)!
 
   CALL DATE_AND_TIME (CLDAT,CLTIM)
@@ -506,7 +488,7 @@ ENDIF
 !          ---------------------------------------
 
 IF ( LAVISO ) THEN
-  CALL CAVISO (NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
+  CALL CAVISO (YDODB,NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,NBPLVO,NBSTVO)
   CALL FLUSH(NULOUT)
 ENDIF
 
@@ -517,7 +499,7 @@ ENDIF
 IF ( LAERFO ) CALL CARCFO(YDODB,YDGEOMETRY)
 CALL FLUSH(NULOUT)
 
-CALL OBSLOCS_DESTROY(YOBSLOCS)
+IF ( LAEOMF ) CALL OBSLOCS_DESTROY(YOBSLOCS)
 !---------------------------------------------------------------------------
 !  - 15-   Mise a jour des champs de surface par SURFEX
 !          --------------------------------------------
@@ -526,7 +508,8 @@ IF (LAEICS_SX.OR.LL_SODA) THEN
   IF(LLPR) WRITE(NULERR,'(A2,A1,A2,A1,A2,A30)') CLTIM(1:2),':',CLTIM(3:4), &
    & ':',CLTIM(5:6),'         Appel a SURFEX       '
   IF (LL_SODA) THEN
-    CALL CANARI_SX_ICS(YDGEOMETRY,YDMODEL,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,YDFIELDS%YRSPEC,YDFIELDS%YRCFU,YDFIELDS%YRXFU)
+    CALL CANARI_SX_ICS(YDGEOMETRY,YDMODEL,YDFIELDS%YRGFL,YDMTRAJ%YRGFL5,YDFIELDS%YRSURF,YDFIELDS%YRSPEC,&
+      & YDFIELDS%YRCFU,YDFIELDS%YRXFU)
   ELSEIF (LAEICS_SX) THEN
     CALL CANARI_SFX(YDGEOMETRY,YDMODEL,YDFIELDS%YRGFL,YDFIELDS%YRSURF,YDFIELDS%YRSPEC,YDFIELDS%YRCFU,YDFIELDS%YRXFU)
   ENDIF
@@ -534,13 +517,9 @@ IF (LAEICS_SX.OR.LL_SODA) THEN
 ENDIF
 
 !---------------------------------------------------------------------------
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
-
 END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CANARI',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CANARI
 

@@ -95,7 +95,7 @@ SUBROUTINE bator_initloc
 
   REAL(KIND=jprd)     :: Z_VAL
   REAL(KIND=jprd)     :: ZHOOK_HANDLE
-  INTEGER(KIND=JPIM)  :: xx, iretalloc, iret
+  INTEGER(KIND=JPIM)  :: xx, iretalloc, iret,JLEV
 
 #include "bator_namelist.nam.h"
 
@@ -273,11 +273,13 @@ SUBROUTINE bator_initloc
   ECTERO(NAIREP,1,4,1:19) = ECTERO(NAIREP,1,3,1:19)
 
 ! NSATOB : variables initialisees 3, 4
-  ECTERO(NSATOB,1,3,1:19)=REF_STAT(1:19,4)*1.1_JPRD  ! Meteosat
-  ECTERO(NSATOB,2,3,1:19)=REF_STAT(1:19,4)*1.1_JPRD  ! Goes
-  ECTERO(NSATOB,3,3,1:19)=REF_STAT(1:19,4)*1.3_JPRD  ! sat. japonais
-  ECTERO(NSATOB,4,3,1:19)=REF_STAT(1:19,4)*1.4_JPRD  ! sat. indien
-  ECTERO(NSATOB,5,3,1:19)=REF_STAT(1:19,4)*1.5_JPRD  ! autre
+  DO JLEV=1,19
+    ECTERO(NSATOB,1,3,JLEV)=REF_STAT(JLEV,4)*1.1_JPRD  ! Meteosat
+    ECTERO(NSATOB,2,3,JLEV)=REF_STAT(JLEV,4)*1.1_JPRD  ! Goes
+    ECTERO(NSATOB,3,3,JLEV)=REF_STAT(JLEV,4)*1.3_JPRD  ! sat. japonais
+    ECTERO(NSATOB,4,3,JLEV)=REF_STAT(JLEV,4)*1.4_JPRD  ! sat. indien
+    ECTERO(NSATOB,5,3,JLEV)=REF_STAT(JLEV,4)*1.5_JPRD  ! autre
+  ENDDO
   ECTERO(NSATOB,:,4,1:19)=ECTERO(NSATOB,:,3,1:19)
   ECTERO(NSATOB,1,2,1:19)=(/ 1.7_JPRD, 1.6_JPRD, 1.5_JPRD, 1.4_JPRD, &  ! Meteosat
                           & 1.4_JPRD, 1.3_JPRD, 1.3_JPRD, 1.3_JPRD, 1.3_JPRD, 1.4_JPRD, &

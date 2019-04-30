@@ -1,4 +1,4 @@
-SUBROUTINE CAMELO(YDGEM)
+SUBROUTINE CAMELO(YDGEM, YDODB)
 !--------------------------------------------------------------------
 !    CAMELO : Preparation des observations
 !    ------
@@ -10,8 +10,6 @@ SUBROUTINE CAMELO(YDGEM)
 !  --------------------   
 !  Sous-programmes aval : 
 !  --------------------   
-!     CABIYO : initialisation des ecarts-types d'erreur d'obs.
-!     GETDB  : recuperation observations
 !     CARACO : mise a jour informations sur les observations
 !     CALICO : saisie des ecarts-types d'erreur d'obs et mise a jour
 !              informations supplementaires sur les parametres observes
@@ -25,67 +23,53 @@ SUBROUTINE CAMELO(YDGEM)
 !  -------------
 !   M.Hamrud     10/03  CY28 Cleaning
 !                  S.Saarinen   06/11  Fixed deadlock (in CARACO), when some empty pools
+!   D.Puech     03/2019  Cleaning and new odb calls
 !------------------------------------------------------------------
 
 USE YOMGEM   , ONLY : TGEM
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE DBASE_MOD, ONLY : DBASE
 
-USE YOMDIMO  , ONLY : NOBTOT
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT 
 
 IMPLICIT NONE
 
 TYPE(TGEM) , INTENT(IN) :: YDGEM
 
-INTEGER(KIND=JPIM) :: INFO(1), IRET
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CLASS(DBASE),        INTENT(INOUT) :: YDODB   ! Observation database object
 
-#include "getdb.intfb.h"
-#include "putdb.intfb.h"
-#include "abortdb.intfb.h"
-#include "cabiyo.intfb.h"
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER (LEN=200) :: CLFORM
+
 #include "calico.intfb.h"
 #include "capito.intfb.h"
 #include "caraco.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('CAMELO',0,ZHOOK_HANDLE)
-WRITE (NULOUT,401)
+CLFORM = "(//,6x,49('*'),/,6X,'*   CHARGEMENT DES OBS EN MEMOIRE CENTRALE',"// &
+ & "6x,'*',/,6X,49('*'),/)"
+WRITE(NULOUT,CLFORM)
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisation des ecarts-types d'erreurs d'observation
 !         -------------------------------------------------------
 
-CALL CABIYO
+!CALL CABIYO
 
 !--------------------------------------------------------------------
 !  - 2 -  Saisie informations supplementaires
 !         -----------------------------------
 
-!  - 2.1 -  recuperation des observations en memoire
-
-CALL GETDB('CAMELO',0,IRET,INFO,0,-1,-1,-1,-1,-1,-1)
-!ssIF (IRET==0) THEN
-!ss  IF (LHOOK) CALL DR_HOOK('CAMELO',1,ZHOOK_HANDLE)
-!ss  RETURN
-!ssENDIF
-IF (IRET/=NOBTOT) THEN
-  WRITE(NULERR,'('' ** INCONSISTENT NO. OF OBSERVATIONS FROM GETDB'')')
-  WRITE(NULERR,*)'  Expecting IOBTOT=',NOBTOT,', but got =',IRET
-  CALL ABORTDB('CAMELO','INCONSISTENCIES FROM GETDB',IRET)
-ENDIF
-
 !  - 2.2 -  mise a jour donnees sur observations
 
-CALL CARACO(YDGEM)
+CALL CARACO(YDGEM, YDODB)
 
 !  - 2.3 -  saisie ecart-types d'erreur d'obs (+ autres donnees parametres)
 
-CALL CALICO
+CALL CALICO(YDODB)
 
 !  - 2.4 -  mise a jour base de donnees
-
-CALL PUTDB('CAMELO',0,IRET,INFO,0)
 
 !--------------------------------------------------------------------
 !  - 3 -  Impressions recapitulatives
@@ -93,29 +77,8 @@ CALL PUTDB('CAMELO',0,IRET,INFO,0)
 
 CALL CAPITO( NULOUT )
 
-WRITE (NULOUT,402)
-
-!------------------------------------------------------------------
-!  - 4 -  Formats
-!         -------
-
-401 FORMAT(///,'            *******************************',&
- & '*************************************************',&
- & '************',/,12X,'*',90(' '),'*',/,'          ',&
- & '  *      C H A R G E M E N T   D E S   O B S    E',&
- & ' N    M E M O I R E    C E N T R A L E      *',/,&
- & 12X,'*',90(' '),'*',/,'            ***************',&
- & '*************************************************',&
- & '****************************',//)  
-
-402 FORMAT(//,'            *******************************',&
- & '*************************************************',&
- & '************',/,12X,'*',90(' '),'*',/,'          ',&
- & '  *                                F I N   D E   ',&
- & 'C A M E L O                                 *',/,&
- & 12X,'*',90(' '),'*',/,'            ***************',&
- & '*************************************************',&
- & '****************************',//)  
+CLFORM = "(//,6x,49('*'),/,6X,'*   FIN DE CAMELO',31x,'*',/,6X,49('*'),/)"
+WRITE(NULOUT,CLFORM)
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAMELO',1,ZHOOK_HANDLE)

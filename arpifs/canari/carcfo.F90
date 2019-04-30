@@ -12,30 +12,30 @@ SUBROUTINE CARCFO(YDODB,YDGEOMETRY)
 !  Modifications:
 !  -------------
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   D.Puech     03/2019  Cleaning 
 !-----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 USE VARNO_MODULE, ONLY : VARNO
 USE YOMANCS  , ONLY : RMDI
 USE DBASE_MOD, ONLY : DBASE
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
+USE LL_MOD,    ONLY : LL
 
 IMPLICIT NONE
 CLASS(DBASE), INTENT(INOUT)  :: YDODB
+TYPE(IFS_DBASE_VIEW)      :: ROBODY
+TYPE(LL)              :: WHERE_CONDS
 TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
-INTEGER(KIND=JPIM) :: INFO(1), IRET, IVNM, JBODY
+INTEGER(KIND=JPIM) :: IRETB, IVNM, JBODY
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.intfb.h"
-#include "putdb.intfb.h"
 #include "writeoba.intfb.h"
-
-#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  Recuperation des observations en memoire.
@@ -44,31 +44,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CARCFO',0,ZHOOK_HANDLE)
 WRITE (NULOUT,"(/,6X,23('*'),/,6X,'*   Debut de CARCFO   *',/,6X,23('*'))")
 
-CALL GETDB('CARCFO',0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
-
-!101 FORMAT(/,6X,23('*'),/,6X,'*   Debut de CARCFO   *',/,6X,23('*'))
+IRETB = YDODB%SELECT('carcfo',  ROBODY,  PARAMS_LL=WHERE_CONDS)
+CALL ROBODY%SETUP_COL_POINTERS()
 
 !-----------------------------------------------------------------------
 !  - 2 -  Conversion des pressions ( Log P en P )(cf calico.F90).
 !         ------------------------
 
-DO JBODY = 1 , IRET 
-  IVNM = ROBODY(JBODY,MDBVNM)
-  IF ( ROBODY(JBODY,MDBRBPIO) /= RMDI )&
-   & ROBODY(JBODY,MDBRBPIO) = EXP (ROBODY(JBODY,MDBRBPIO))  
-  IF ( IVNM == VARNO%DZ .AND. ROBODY(JBODY,MDBPRL) /= RMDI )&
-   & ROBODY(JBODY,MDBPRL) = NINT ( EXP(ROBODY(JBODY,MDBPRL)) )  
+DO JBODY = 1 , IRETB 
+  IVNM = ROBODY%BODY%VARNO(JBODY)
+  IF ( ROBODY%BODY%MF_LOG_P(JBODY) /= RMDI )&
+   & ROBODY%BODY%MF_LOG_P(JBODY) = EXP (ROBODY%BODY%MF_LOG_P(JBODY))  
+  IF ( IVNM == VARNO%DZ .AND. ROBODY%BODY%VERTCO_REFERENCE_2(JBODY) /= RMDI )&
+   & ROBODY%BODY%VERTCO_REFERENCE_2(JBODY) = NINT ( EXP(ROBODY%BODY%VERTCO_REFERENCE_2(JBODY)) )  
 ENDDO
 
 !-----------------------------------------------------------------------
 !  - 3 -  Sauvegarde des pressions des observations.
 !         -----------------------------------------
 
-CALL PUTDB('CARCFO', 0, IRET, INFO, 0)
-
-! proc1 WRITE (NULOUT,"(/,2X,I15,' parametres traites')") IRET
-
-!301 FORMAT(/,2X,I15,' parametres traites')
+IRETB = YDODB%PUT(ROBODY)
 
 !-----------------------------------------------------------------------
 !  - 4 -  Mise a jour definitive de la base des observations.
@@ -77,11 +72,7 @@ CALL PUTDB('CARCFO', 0, IRET, INFO, 0)
 CALL WRITEOBA(YDODB,YDGEOMETRY)
 WRITE (NULOUT,"(/,6X,21('*'),/,6X,'*  Fin de CARCFO  *',/,6X,21('*'),//)")
 
-!402 FORMAT(/,6X,21('*'),/,6X,'*  Fin de CARCFO  *',/,6X,21('*'),//)
-
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARCFO',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CARCFO

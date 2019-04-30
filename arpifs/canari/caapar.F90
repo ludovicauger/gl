@@ -1,4 +1,4 @@
-SUBROUTINE CAAPAR
+SUBROUTINE CAAPAR(ROBHDR,ROBODY)
 !--------------------------------------------------------------------
 !   CAAPAR : Statistiques sur l'utilisation des observations
 !   ------   dans l'analyse CANARI  (called by CANACO)
@@ -9,6 +9,7 @@ SUBROUTINE CAAPAR
 !  modifications :
 !  -------------
 !   M.Hamrud    01/10/03  CY28 Cleaning
+!   D.Puech     03/2019  Cleaning 
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -18,27 +19,27 @@ USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI
 USE YOMCT0   , ONLY : LELAM
-USE YOMDB
 USE VARNO_MODULE, ONLY : NVNUMAX
-USE QAKEKI   , ONLY : NCQFCO
+USE QAKEKI   , ONLY : NFLFINAL
 USE QAIMPO   , ONLY : CLNOM, CLTYPO, CLPRE, ZPRESS
 USE QANADA   , ONLY : MUTILW
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 
 IMPLICIT NONE
+
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT) :: ROBHDR,ROBODY
 
 INTEGER(KIND=JPIM) :: ITOT(NVNUMAX,10,16), IACU(NVNUMAX,10,16), IDIS(NVNUMAX,10,16) ! 10//obstype
 REAL(KIND=JPRB) ::    ZVARL(NVNUMAX,10,16) 
 
 INTEGER(KIND=JPIM) :: IACUTT, ICQFCO, IDISTT, IFLG, &
- & INOWU, INUT, IPP, ITYP, &
- & IVNM, JA, JJ, JOBS, JT, JBODY, JVNM
+ & INOWU, INUT, IPP, ITYP, IVNM, JA, JOBS, JT, JBODY, JVNM
 
 REAL(KIND=JPRB) :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZPIO, ZVAR, ZVARTTL
-CHARACTER(LEN=200) :: CL_FMT
+CHARACTER(LEN=250) :: CL_FMT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.func.h"
-#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisations diverses
@@ -57,23 +58,24 @@ IPP     = 0
 !  - 2 -  Statistiques sur les observations
 !         ---------------------------------
 
+ALLOCATE(MUTILW(ROBODY%REPORT_END_ROW(NOBTOTG)))
 DO JOBS = 1 , NOBTOTG
-  IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
-  ITYP = ROBHDR(JOBS,MDBOTP)
+  IF ( LELAM .AND. ROBHDR%HDR%TRLAT(JOBS) == RMDI ) CYCLE
+  ITYP = ROBHDR%HDR%OBSTYPE(JOBS)
 
-  DO JBODY= MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
-    IVNM  = ROBODY(JBODY,MDBVNM)
-    ZPIO  = ROBODY(JBODY,MDBRBPIO)
+  DO JBODY= ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
+    IVNM  = ROBODY%BODY%VARNO(JBODY)
+    ZPIO  = ROBODY%BODY%MF_LOG_P(JBODY)
 
     IPP=1
     DO WHILE ((IPP < 16) .AND. (ZPIO < ZPRESS(IPP)))
       IPP=IPP+1
     ENDDO
 
-    INOWU  = ROBODY(JBODY,MDBESQN)
+    INOWU  = ROBODY%BODY%ENTRYNO(JBODY)
     INUT   = MUTILW(INOWU)
-    IFLG   = ROBODY(JBODY,MDBFLG)
-    ICQFCO = KBITLU(IFLG,NCQFCO,1)
+    IFLG   = ROBODY%BODY%DATUM_ANFLAG(JBODY)
+    ICQFCO = KBITLU(IFLG,NFLFINAL+1,1)
 
     ITOT(IVNM,ITYP,IPP) = ITOT(IVNM,ITYP,IPP) + 1
 
@@ -92,9 +94,9 @@ ENDDO
 !  - 2 -  Impressions des diagnostics
 !         ---------------------------
 
-CL_FMT="(//,'     ********************************************************************', &
-  /,'     *  Impression des diagnostics d''utilisation numerique (s/p CAAPAR) *', &
-  /,'     ********************************************************************',//)"
+CL_FMT="(//,5x,'********************************************************************', &
+        & /,5x,'* Impression des diagnostics d''utilisation numerique (s/p CAAPAR) *', &
+        & /,5x,'********************************************************************',//)"
 WRITE (NULOUT,CL_FMT)
 IDISTT=SUM(IDIS(:,:,:))
 IF ( IDISTT > 0 ) THEN
@@ -127,7 +129,7 @@ IF ( IDISTT > 0 ) THEN
       ZVAR = SUM(ZVARL(JVNM,JT,:))/REAL(IDISTT,JPRB) - ZMOYT**2
        
       WRITE (NULOUT,"(A34,3X,I12,3X,I7,2X,I7,3X,F10.2,3X,F14.2)") &
-       & CLNOM(JJ),IACUTT,IDISTT,SUM(ITOT(JVNM,JT,:)),&
+       & CLNOM(JVNM),IACUTT,IDISTT,SUM(ITOT(JVNM,JT,:)),&
        & ZMOYT,SQRT(ZVAR)  ! pas de test sur SQRT ???
 
       DO JA = 1,16
@@ -143,10 +145,9 @@ IF ( IDISTT > 0 ) THEN
 
   ENDDO
 ENDIF
+DEALLOCATE(MUTILW)
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAAPAR',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CAAPAR

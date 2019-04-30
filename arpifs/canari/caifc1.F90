@@ -1,4 +1,4 @@
-SUBROUTINE CAIFC1
+SUBROUTINE CAIFC1(YDODB)
 !--------------------------------------------------------------------
 !   CAIFC1 : Initialisation de NCMIFC1(1) a partir de NCMOMF
 !   ------   
@@ -7,48 +7,43 @@ SUBROUTINE CAIFC1
 
 !  modifications :
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   D.Puech     03/2019  Cleaning and new odb calls
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIMO  , ONLY : NOBTOT
-USE YOMOBA   , ONLY : MOBDD1
-USE YOMDB
-USE YOMCMDDR , ONLY : NCD1NUP
+USE DBASE_MOD, ONLY : DBASE
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
+USE LL_MOD,    ONLY : LL
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IBODY, INFO(1), INLV, IRET, JO, JW
+CLASS(DBASE),        INTENT(INOUT) :: YDODB   ! Observation database object
+TYPE(IFS_DBASE_VIEW)      :: ROBODY
+TYPE(LL)              :: WHERE_CONDS
+INTEGER(KIND=JPIM) :: IDX_HIRES_AT_UPDATE_1
+
+INTEGER(KIND=JPIM) :: JBODY, IRETB
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.intfb.h"
-#include "putdb.intfb.h"
-
-#include "openmp_obs.h"
-
 !--------------------------------------------------------------------
 
-MOBDD1(NCD1NUP) = 0
+! utilite ???   MOBDD1(NCD1NUP) = 0
 
 IF (LHOOK) CALL DR_HOOK('CAIFC1',0,ZHOOK_HANDLE)
-CALL GETDB('CAIFC1', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
+IRETB = YDODB%SELECT('caifc1',  ROBODY,  PARAMS_LL=WHERE_CONDS)
 
-DO JO = 1,NOBTOT
-  INLV = MLNKH2B(JO+1)-MLNKH2B(JO)
-  DO JW=1,INLV
-    IBODY = MLNKH2B(JO)+JW-1
-    ROBODY(IBODY,MDBIFC1(1)) = ROBODY(IBODY,MDBOMF)
-  ENDDO
+IDX_HIRES_AT_UPDATE_1 = ROBODY%GET_COLUMN_INDEX("hires@update_1")
+DO JBODY = 1,IRETB
+  ROBODY%DATA(JBODY,IDX_HIRES_AT_UPDATE_1) = ROBODY%BODY%FG_DEPAR(JBODY)
 ENDDO
 
-CALL PUTDB('CAIFC1', 0, IRET, INFO, 0)
+IRETB = YDODB%PUT(ROBODY)
 
 !--------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CAIFC1',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CAIFC1

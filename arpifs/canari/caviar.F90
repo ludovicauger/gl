@@ -1,4 +1,4 @@
-SUBROUTINE CAVIAR
+SUBROUTINE CAVIAR(ROBHDR,ROBODY)
 !-----------------------------------------------------------------------
 !   CAVIAR : Statistiques sur l'utilisation des observations
 !   ------   dans l'analyse CANARI  (called by CANACO)
@@ -10,6 +10,7 @@ SUBROUTINE CAVIAR
 !  ------------- 
 !   O.Spaniel   04/03 : cleaning-a same named entity from modules
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   D.Puech     03/2019  Cleaning 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -17,17 +18,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDB
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE VARNO_MODULE, ONLY : NVNUMAX
-USE QAKEKI   , ONLY : NCQFCO   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUSN    ,&
- & NCUT2M   ,NCUH2M   ,NCUV10   ,NCURR    ,NCUSST  
+USE QAKEKI   , ONLY : NFLFINAL   ,NFLCAN
 USE QAIMPO    ,ONLY : CLNOM, CLTYPO, CLPRE, CLZON, ZPRESS
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IUTILT(9)
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT) :: ROBHDR,ROBODY
+
 INTEGER(KIND=JPIM) :: IUTI(NVNUMAX,10,16,5),ITOT(NVNUMAX,10,16,5),IDIS(NVNUMAX,10,16,5) ! 10 // obstype
 
 INTEGER(KIND=JPIM) :: ICQFCO, ICQUTIL, IDISTT, ITOTTT, IFLG, ILA,&
@@ -38,7 +39,6 @@ REAL(KIND=JPRB) :: ZLAT, ZPCTD, ZPCTU, ZPIO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.func.h"
-#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  Initialisations diverses
@@ -57,32 +57,22 @@ IUTI     = 0
 !         ---------------------------------
 
 DO JOBS = 1 , NOBTOTG
-  IF ( LELAM .AND. ROBHDR(JOBS,MDBTLA) == RMDI ) CYCLE
-  ITYP = ROBHDR(JOBS,MDBOTP)
-  ZLAT = ROBHDR(JOBS,MDBLAT)*RDEGREES
+  IF ( LELAM .AND. ROBHDR%HDR%TRLAT(JOBS) == RMDI ) CYCLE
+  ITYP = ROBHDR%HDR%OBSTYPE(JOBS)
+  ZLAT = ROBHDR%HDR%LAT(JOBS)*RDEGREES
   ILA  = 1
   IF ( ZLAT <=  60._JPRB .AND. ZLAT >  20._JPRB ) ILA = 2
   IF ( ZLAT <=  20._JPRB .AND. ZLAT > -20._JPRB ) ILA = 3
   IF ( ZLAT <= -20._JPRB .AND. ZLAT > -60._JPRB ) ILA = 4
   IF ( ZLAT <= -60._JPRB                        ) ILA = 5
 
-  DO JBODY = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
-    IVNM  = ROBODY(JBODY,MDBVNM)
-    ZPIO  = ROBODY(JBODY,MDBRBPIO)
+  DO JBODY = ROBODY%REPORT_START_ROW(JOBS),ROBODY%REPORT_END_ROW(JOBS)
+    IVNM  = ROBODY%BODY%VARNO(JBODY)
+    ZPIO  = ROBODY%BODY%MF_LOG_P(JBODY)
 
-    IFLG      = ROBODY(JBODY,MDBFLG)
-    IUTILT(1) = KBITLU(IFLG,NCUPS,1)
-    IUTILT(2) = KBITLU(IFLG,NCUUVT,1)
-    IUTILT(3) = KBITLU(IFLG,NCUHU,1)
-    IUTILT(4) = KBITLU(IFLG,NCUT2M,1)
-    IUTILT(5) = KBITLU(IFLG,NCUH2M,1)
-    IUTILT(6) = KBITLU(IFLG,NCUV10,1)
-    IUTILT(7) = KBITLU(IFLG,NCUSST,1)
-    IUTILT(8) = KBITLU(IFLG,NCURR,1)
-    IUTILT(9) = KBITLU(IFLG,NCUSN,1)
-    ICQUTIL   = MAX(IUTILT(1),IUTILT(2),IUTILT(3),IUTILT(4),&
-     & IUTILT(5),IUTILT(6),IUTILT(7),IUTILT(8),IUTILT(9))  
-    ICQFCO    = KBITLU(IFLG,NCQFCO,1)
+    IFLG      = ROBODY%BODY%DATUM_ANFLAG(JBODY)
+    ICQUTIL = KBITLU(IFLG,NFLCAN,1)
+    ICQFCO    = KBITLU(IFLG,NFLFINAL+1,1)
 
     IPP=1
     DO WHILE (IPP < 16)
@@ -181,7 +171,5 @@ ENDIF ! ( IDISTT == 0 )
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAVIAR',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CAVIAR

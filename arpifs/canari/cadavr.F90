@@ -9,6 +9,7 @@ SUBROUTINE CADAVR(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YDVARBC,YDODB,YGOM5)!,LDCA
 !      A. Geer      08-Mar-2016   Canari GOMs seem to have a short lifetime and would
 !                                 best live here now?
 !      O. Marsden   August 2016   Removed use of SPA3
+!      D.Puech     03/2019  Cleaning and new odb calls
 !-----------------------------------------------------------------------
 
 USE TYPE_MODEL    , ONLY : MODEL
@@ -24,8 +25,6 @@ USE VARBC_CLASS   , ONLY : CLASS_VARBC
 USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
 USE YOMLOCS, ONLY : TOBSLOCS,OBSLOCS_CREATE,OBSLOCS_DESTROY
 USE DBASE_MOD, ONLY : DBASE
-!USE IFS_DBASE_VIEW_MOD     , ONLY : IFS_DBASE_VIEW
-!USE LL_MOD,    ONLY : LL
 
 IMPLICIT NONE
 
@@ -83,7 +82,7 @@ CALL STEPO(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,CLCONF,YDVARBC=YDVARBC,YDGOM5=YGO
 !         ----------------------------------------------
 
 WRITE(NULOUT,'(/,'' Verification des residus (s/p CANCER)'')')
-CALL CANCER(YGOM5)
+CALL CANCER(YGOM5,YDODB)
 
 ! Supergom is automatically destroyed through "final" routine. Manually destroy obs locations:
 !CALL OBSLOCS_DESTROY(YOBSLOCS)

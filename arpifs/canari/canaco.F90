@@ -1,4 +1,4 @@
-SUBROUTINE CANACO 
+SUBROUTINE CANACO(YDODB) 
 
 !****-----------------------------------------------------------------------
 !****   CANACO : Chargement des observations pour le coeur de l'analyse
@@ -11,61 +11,63 @@ SUBROUTINE CANACO
 !   --------------
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!      D. Puech (01/2019) : move getdb(CANACO) -> getdb(CANADA) in cadavr et
-!                          ca_scan2m
+!      D. Puech (01/2019) : move getdb(CANACO) -> getdb(CANADA) in cadavr et ca_scan2m
 !****-----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE PARKIND1 , ONLY : JPIM     ,JPRB    ,JPRD
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMDB
 USE YOMLUN   , ONLY : NULOUT  
 USE YOMMP0   , ONLY : NPRINTLEV, MYPROC  
-USE QACTEX   , ONLY : LAEUPFLG
+USE DBASE_MOD, ONLY : DBASE
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
+USE LL_MOD,    ONLY : LL
 
 !---------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!---------------------------------------------------------------------------
+CLASS(DBASE),        INTENT(INOUT) :: YDODB   ! Observation database object
+TYPE(IFS_DBASE_VIEW)      :: ROBHDR, ROBODY
+TYPE(LL)              :: WHERE_CONDS
 
-INTEGER(KIND=JPIM) :: IRET, INFO(1), JWAG, JBIT, IFLG, IFLGF
+INTEGER(KIND=JPIM) :: IRET, IRETB
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------------
 
-#include "getdb.intfb.h"
-#include "putdb.intfb.h"
 #include "caapar.intfb.h"
 #include "caviar.intfb.h"
 #include "qabitu.func.h"
-
-#include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANACO',0,ZHOOK_HANDLE)
 
 !---------------------------------------------------------------------------
 
-  CALL GETDB('CANACO', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
+CALL WHERE_CONDS%APPEND('replicate_PE', -1._JPRD) ! global
+IRET = YDODB%SELECT('canaco_robhdr',  ROBHDR,  PARAMS_LL=WHERE_CONDS)
+IRETB = YDODB%SELECT('canaco_robody',  ROBODY,  PARAMS_LL=WHERE_CONDS)
+CALL ROBHDR%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_REPORT_INDICES()
 
-IF (MYPROC == 1) THEN
+IF ((MYPROC == 1).AND.(IRET > 0)) THEN
 
-    CALL CAVIAR
+    CALL CAVIAR(ROBHDR,ROBODY)
 
 !  - 2.2.2 -  statistiques d'utilisation des observations
 
-  IF (NPRINTLEV >= 1) CALL CAAPAR
+  IF (NPRINTLEV >= 1) CALL CAAPAR(ROBHDR,ROBODY)
 
   CALL FLUSH(NULOUT)
 ENDIF 
 
-  CALL PUTDB('CANACO', 0, IRET, INFO, 0)
-
+IRET = YDODB%PUT(ROBHDR)
+IRETB = YDODB%PUT(ROBODY)
+CALL WHERE_CONDS%DESTROY()
 
 !---------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANACO',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CANACO

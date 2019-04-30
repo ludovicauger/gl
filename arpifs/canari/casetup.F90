@@ -9,7 +9,7 @@ SUBROUTINE CASETUP
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE QAIMPO    ,ONLY : CLNOM, CLTYPO, CLPRE, CLZON, ZPRESS
+USE QAIMPO    ,ONLY : CLNOM, CLTYPO, CLPRE, CLZON, ZPRESS, CLUNIT
 
 IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -17,22 +17,22 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CASETUP',0,ZHOOK_HANDLE)
 
 ! CLNOM(varno)
-CLNOM = ' non repertorie                 '
-CLNOM(  1) = ' geopotentiel                   '
-CLNOM(  2) = ' temperature                    '
-CLNOM(  3) = ' vent zonal                     '
-CLNOM(  4) = ' vent meridien                  '
+CLNOM = ' non repertorie                 '; CLUNIT=''
+CLNOM(  1) = ' geopotentiel                   '; CLUNIT(  1) = 'm         '
+CLNOM(  2) = ' temperature                    '; CLUNIT(  2) = 'deg. C    '
+CLNOM(  3) = ' vent zonal                     '; CLUNIT(  3) = 'm/s       '
+CLNOM(  4) = ' vent meridien                  '; CLUNIT(  4) = 'm/s       '
 CLNOM(  7) = ' humidite specifique            '
-CLNOM( 11) = ' temperature de surface         '
+CLNOM( 11) = ' temperature de surface         '; CLUNIT( 11) = 'deg. C    '
 CLNOM( 19) = ' humidite relative de couche    '
-CLNOM( 41) = ' vent zonal a 10 metres         '
-CLNOM( 42) = ' vent meridien a 10 metres      '
-CLNOM( 29) = ' humidite relative (niveau)     '
-CLNOM( 39) = ' temperature a 2 metres         '
-CLNOM( 57) = ' epaisseur                      '
-CLNOM( 58) = ' humidite relative a 2 metres   '
+CLNOM( 29) = ' humidite relative (niveau)     '; CLUNIT( 29) = '0 a 1     '
+CLNOM( 39) = ' temperature a 2 metres         '; CLUNIT( 39) = 'deg. C    '
+CLNOM( 41) = ' vent zonal a 10 metres         '; CLUNIT( 41) = 'm/s       '
+CLNOM( 42) = ' vent meridien a 10 metres      '; CLUNIT( 42) = 'm/s       '
+CLNOM( 57) = ' epaisseur                      '; CLUNIT( 57) = 'm         '
+CLNOM( 58) = ' humidite relative a 2 metres   '; CLUNIT( 58) = '0 a 1     '
 CLNOM( 80) = ' taux de precipitations         '
-CLNOM( 92) = ' quantite de neige              '
+CLNOM( 92) = ' quantite de neige              '; CLUNIT( 92) = 'kg/m**2   '
 CLNOM(120) = ' radiance brute                 '
 CLNOM(121) = ' fraction nuageuse              '
 CLNOM(122) = ' scatterometre                  '

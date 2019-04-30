@@ -17,6 +17,7 @@ CREATE VIEW canari_robhdr AS
          codetype,
          lat,
          lon,
+         trlat,
          stalt,
   FROM   index, hdr
   WHERE  kset = $kset

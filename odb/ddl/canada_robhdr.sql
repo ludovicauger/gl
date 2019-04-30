@@ -8,12 +8,13 @@ READONLY;
 
 CREATE VIEW canada_robhdr AS
   SELECT seqno,
-         body.len,
          obstype,sortbox,
+         body.len,
+         procid,
          report_blacklist,
-         lat, lon,
+         lat, lon, trlat,
          instrument_type,
-         lsm, orography,
+         lsm, orography
   FROM   index, hdr, modsurf
   ORDERBY obstype,sortbox
 ;

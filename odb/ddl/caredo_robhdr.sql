@@ -2,6 +2,7 @@
 //-- ODB/SQL file 'caredo_robhdr.sql'
 //
 //   Last updated:  10-Aug-2009 / 25-Jan-2012
+// Modification : D. Puech : 03/2019 : cleaning
 //
 
 READONLY;
@@ -22,4 +23,5 @@ CREATE VIEW caredo_robhdr AS
   FROM   index, hdr
   WHERE (obstype=$obstype OR $obstype = -1) 
     and (codetype=$codetype OR $codetype = -1)
+  ORDER BY statid, seqno
 ;

@@ -410,16 +410,26 @@ if (LLdbifs_METEO) then
 
 endif  ! fin special METEO_FRANCE
 
-!== Retrieval "CAMELO"
+!== Retrieval "CARACO"
 
 if (LLdbifs_METEO) then
-  CALL next_context('CAMELO', version=0, nviews=2)   ! French O/I only
+  CALL next_context('CARACO', version=0, nviews=1)   ! French O/I only
   do it=1,inumt_actual
-    ctx(idctx,it)%view(1)%name = 'camelo_robhdr'
+    ctx(idctx,it)%view(1)%name = 'caraco_robhdr'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
+  enddo
+endif
+
+!== Retrieval "CALICO"
+
+if (LLdbifs_METEO) then
+  CALL next_context('CALICO', version=0, nviews=2)   ! French O/I only
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'calico_robhdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
     ctx(idctx,it)%view(1)%mlnkh2b = 2
 
-    ctx(idctx,it)%view(2)%name = 'camelo_robody'
+    ctx(idctx,it)%view(2)%name = 'calico_robody'
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo
 endif
@@ -442,7 +452,6 @@ if (LLdbifs_METEO) then
     ctx(idctx,it)%replicate_PE = -1
     ctx(idctx,it)%view(1)%name = 'caredo_robhdr_2'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    !!!!ctx(idctx,it)%view(1)%mlnkh2b = 2
   enddo
 endif
 
@@ -567,21 +576,13 @@ if (LLdbifs_METEO) then
   enddo
 endif
 
-!== Retrieval "CAVODK"
+!== Retrieval "CARNAK"
 
 if (LLdbifs_METEO) then
-  do j=0,1
-    CALL next_context('CAVODK', version=j, nviews=2)   ! French O/I quality control only
-    do it=1,inumt_actual
-      ctx(idctx,it)%view(1)%name = 'cavodk_robhdr'          !  base updating
-      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-      ctx(idctx,it)%view(1)%mlnkh2b = 2
-
-      ctx(idctx,it)%view(2)%name = 'cavodk_robody'
-      ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-
-      if (j==0) ctx(idctx,it)%view(1:2)%putdb = .FALSE.
-    enddo
+  CALL next_context('CARNAK')   ! French O/I quality control only
+  do it=1,inumt_actual
+    ctx(idctx,it)%view(1)%name = 'carnak'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
   enddo
 endif
 

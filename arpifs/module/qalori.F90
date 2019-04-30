@@ -15,9 +15,6 @@ SAVE
 
 !     QCAGUE   : fonction exp(alpha.(x-1/x)) pour les points du guess
 !                 avec x etirement local
-!     QCAOBS   : fonction exp(alpha.(x-1/x)) pour les points d'obs
-!                 avec x etirement local
-!     QCAOBSET : Adressage pour QCAOBS par set d'observations
 
 !     RCALPH   : Alpha
 !     RCAPRP   : Coefficient de ponderation pour le lissage vertical des
@@ -30,8 +27,8 @@ SAVE
 
 
 REAL(KIND=JPRB),ALLOCATABLE:: QCAGUE(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: QCAOBS(:,:), QCAOBSET(:,:)
 
+REAL(KIND=JPRB) :: RC2M1, RC2P1, ZUS2C 
 REAL(KIND=JPRB) :: RCALPH
 REAL(KIND=JPRB) :: RCAPRP
 INTEGER(KIND=JPIM) :: NCAMNS

@@ -1,4 +1,4 @@
-SUBROUTINE CANADA (KQUOI, KANTY, KTASK, PDISTR, PDELTA, PDELPI,&
+SUBROUTINE CANADA (ROBHDR, ROBODY, KQUOI, KANTY, KTASK, PDISTR, PDELTA, PDELPI,&
  & KMXGSL, KMXGQ, PCORMIN, PSTRET, PLATA, PLONA, PMORO, PMLSM, PRESSS, KNBPH, KNBPV,&
  & KNX, KNLX, LDFLAI, LDFLAJ, KNM, PSIGPS, PRESIA, PSIGA, KNPR, YDCOST)
 !-----------------------------------------------------------------------
@@ -52,25 +52,26 @@ SUBROUTINE CANADA (KQUOI, KANTY, KTASK, PDISTR, PDELTA, PDELPI,&
 !   F. Taillefer 11-01-2012 add YDCOST to avoid previous modif for optimization
 !                           (replace internal common arrays from QACOST)
 !   C. Soci      28-02-2012 add arrays for Mesan corr fct. 
+!   D.Puech     03/2019  Cleaning 
 !-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABL   , ONLY : JPNPM    ,JPKZMA   ,JPNPM2
-USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPPXZ   ,&
- & JPPXT    ,JPPXU    ,JPPXV    ,JPPXHU  ,JPPXT2   ,&
- & JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXST  ,JPPXSN
+USE QAPAVU   , ONLY : JPNVX, JPNVY, JPPXU, JPPXV, JPPXT, JPPXDZ, JPPXQ
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 USE QACOST   , ONLY : TYPE_QACOST
-USE QAKEKI   , ONLY : NCUPS    ,NCUUVT   ,NCUHU    ,NCUT2M   ,&
- & NCUH2M   ,NCUV10   ,NCUSST   ,NCUSN
+USE QAKEKI   , ONLY : NFLCAN
 USE QANADA   , ONLY : MUTILW
+USE QADORE   , ONLY : QOEFPR
 USE VARNO_MODULE, ONLY : NVNUMAX 
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 
 IMPLICIT NONE
+
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT) :: ROBHDR, ROBODY
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPV
@@ -91,8 +92,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMORO(KNBPH)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMLSM(KNBPH)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESSS(KNBPH,KNBPV)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNX(KNLX)
-LOGICAL           ,INTENT(IN)    :: LDFLAI(0:JPNVX)
-LOGICAL           ,INTENT(IN)    :: LDFLAJ(0:NVNUMAX)
+LOGICAL           ,INTENT(IN)    :: LDFLAI(JPNVX)
+LOGICAL           ,INTENT(IN)    :: LDFLAJ(NVNUMAX)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNM(KNLX)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSIGPS(KNBPH,KNLX,KNBPV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESIA(KNBPH,KNLX,KNBPV)
@@ -146,7 +147,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.func.h"
 #include "qavari.func.h"
-#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANADA',0,ZHOOK_HANDLE)
@@ -166,12 +166,10 @@ CL_FMT5="(' ! CANADA: il a fallu',I2,' iterations pour resoudre ',&
 !  - 1 -  Initialisations
 !         ---------------
 
-! attention : si 1.5 change, il convient de le changer dans CANEVA
-
 IF ( IABS(KQUOI) == 2 ) THEN
 
   DO JX = 1 , KNLX
-    IZNM(JX) = KNM(JX) * 1.5_JPRB
+    IZNM(JX) = KNM(JX) * QOEFPR
   ENDDO
 
 ENDIF
@@ -182,27 +180,9 @@ INPRV(:) = 0
 LLBP=.TRUE.
 ! qapavu JPPXZ=1 JPPXT=2 JPPXU=3 JPPXV=4 JPPXHU=6 JPPXST=7 
 !        JPPXT2=10 JPPXH2=11 JPPXU1=12 JPPXV1=13 JPPXSN=8
-! qakeki / casino   NCUPS=21 NCUUVT=22 NCUHU=23 NCUSST=29
-!        NCUT2M=24 NCUH2M=25 NCUV10=26 NCUSN=28
-IF ( LDFLAI(JPPXZ) ) THEN
-  IBP = NCUPS
-ELSEIF ( LDFLAI(JPPXT) .OR. LDFLAI(JPPXU) .OR. LDFLAI(JPPXV)) THEN
-  IBP = NCUUVT
-ELSEIF ( LDFLAI(JPPXHU) ) THEN
-  IBP = NCUHU
-ELSEIF ( LDFLAI(JPPXST) ) THEN
-  IBP = NCUSST
-ELSEIF ( LDFLAI(JPPXT2) ) THEN
-  IBP = NCUT2M
-ELSEIF ( LDFLAI(JPPXH2) ) THEN
-  IBP = NCUH2M
-ELSEIF ( LDFLAI(JPPXU1) .OR. LDFLAI(JPPXV1) ) THEN
-  IBP = NCUV10
-ELSEIF ( LDFLAI(JPPXSN) ) THEN
-  IBP = NCUSN
-ELSE
-  LLBP=.FALSE.
-ENDIF
+! JPPXDZ=5  JPPXQ=9
+IBP = NFLCAN ! 21
+IF (LDFLAI(JPPXDZ).OR.LDFLAI(JPPXQ)) LLBP=.FALSE.
 
 !-----------------------------------------------------------------------
 !  - 2 -  Pour chaque point sur l'horizontale
@@ -216,7 +196,7 @@ ENDIF
 !          ------------------------------------
 
 IF ( KQUOI >= 0 ) THEN
-  CALL CASGVA (KANTY,PDISTR,KMXGSL,KMXGQ,PLATA,PLONA,PMORO,PMLSM,KNBPH,KTASK)
+  CALL CASGVA (ROBHDR,KANTY,PDISTR,KMXGSL,KMXGQ,PLATA,PLONA,PMORO,PMLSM,KNBPH,KTASK)
 ENDIF
 
 !  - 2.2 - initialisation du tableau ZLPRESS (pressions predictants)
@@ -264,7 +244,7 @@ IF ( IABS(KQUOI) == 2 .OR. IABS(KQUOI) == 3 ) THEN
 !  ZDXMBV contient les covariances normees (le second membre)
 !  et les valeurs absolues des correlations
 
-  CALL CASSVA (KTASK, KANTY, KNBPH, LDFLAJ, PDELTA, PDELPI, &
+  CALL CASSVA (ROBODY, KTASK, KANTY, KNBPH, LDFLAJ, PDELTA, PDELPI, &
    & PRESSS, KNBPV, IASELV, IOSELV, ZDSELV, ZDZORO, ZDZLSM, INSELV, II)
 
 !  initialisation du code d'utilisation et fabrication de la matrice 
@@ -275,7 +255,7 @@ IF ( IABS(KQUOI) == 2 .OR. IABS(KQUOI) == 3 ) THEN
     IF ( II(JH) == 0 ) THEN
       INPRV(JH) = 0
     ELSE
-      CALL CASELA (KTASK, LDFLAI, KNLX, KNM, PCORMIN, PLATA(JH), PLONA(JH), &
+      CALL CASELA (ROBHDR, ROBODY, KTASK, LDFLAI, KNLX, KNM, PCORMIN, PLATA(JH), PLONA(JH), &
        & ZLPRESS(:,JH), ZSIGP(:,:,JH), KNBPV, 0, IASELV(:,:,JH), IOSELV(:,:,JH), &
        & ZDSELV(:,:,JH), ZDZORO(:,:,JH), ZDZLSM(:,:,JH), INSELV(:,JH), ZDXMBV(:,:,:,JH), &
        & II(JH), INPRV(JH), YDCOST(JH))
@@ -289,16 +269,16 @@ IF ( IABS(KQUOI) == 2 .OR. IABS(KQUOI) == 3 ) THEN
 !cdir nodep
             DO JSEL = 1 , INSELV(JVAR,JH)
               IAD  = IASELV(JVAR,JSEL,JH)
-              IFLG = ROBODY(IAD,MDBFLG)
+              IFLG = ROBODY%BODY%DATUM_ANFLAG(IAD)
               IFLG = KBIT1OU0(IFLG,1,IBP)
-              IF (ROBODY(IAD,MDBFLG) /= IFLG) MUTILW(IAD) = IFLG
-              ROBODY(IAD,MDBFLG) = IFLG
+              IF (ROBODY%BODY%DATUM_ANFLAG(IAD) /= IFLG) MUTILW(IAD) = IFLG
+              ROBODY%BODY%DATUM_ANFLAG(IAD) = IFLG
             ENDDO
           ENDDO
         ENDIF
       ENDIF
 
-      CALL CATRMA (KTASK, IASELV(:,:,JH), IOSELV(:,:,JH), INSELV(:,JH),&
+      CALL CATRMA (ROBHDR, ROBODY, KTASK, IASELV(:,:,JH), IOSELV(:,:,JH), INSELV(:,JH),&
        & INPRV(JH), ZMATBI(1,1,JH), ZRESID(1,JH), 0, YDCOST(JH))
 
     ENDIF
@@ -399,14 +379,14 @@ ELSEIF ( IABS(KQUOI) == 1 .OR. IABS(KQUOI) == 2 ) THEN
 !  ZDXMB  contient les covariances normees (le second membre)
 !  et les valeurs absolues des correlations
 
-      CALL CASSVA (KTASK, KANTY, KNBPH, LDFLAJ, PDELTA, PDELPI, &
+      CALL CASSVA (ROBODY, KTASK, KANTY, KNBPH, LDFLAJ, PDELTA, PDELPI, &
        & PRESSS(:,JV), 1, IASELS, IOSELS, ZDSELS, ZDZORO, ZDZLSM, INSELS, II)
 
       DO JH = 1 , KNBPH
         IF ( II(JH) == 0 ) THEN
           INPRS(JH) = 0
         ELSE
-          CALL CASELA (KTASK, LDFLAI, KNLX, KNM, PCORMIN, PLATA(JH), PLONA(JH), &
+          CALL CASELA (ROBHDR, ROBODY, KTASK, LDFLAI, KNLX, KNM, PCORMIN, PLATA(JH), PLONA(JH), &
            & ZLPRESS(JV,JH), ZSIGP(:,JV,JH), 1, JV, IASELS(:,:,JH), &
            & IOSELS(:,:,JH), ZDSELS(:,:,JH), ZDZORO(:,:,JH), ZDZLSM(:,:,JH), &
            & INSELS(:,JH), ZDXMB(:,:,:,JH), II(JH), INPRS(JH), YDCOST(JH))
@@ -467,16 +447,16 @@ ELSEIF ( IABS(KQUOI) == 1 .OR. IABS(KQUOI) == 2 ) THEN
 !cdir nodep
               DO JSEL = 1 , INSELS(JVAR,JH)
                 IAD  = IASELS(JVAR,JSEL,JH)
-                IFLG = ROBODY(IAD,MDBFLG)
+                IFLG = ROBODY%BODY%DATUM_ANFLAG(IAD)
                 IFLG = KBIT1OU0(IFLG,1,IBP)
-				IF (ROBODY(IAD,MDBFLG) /= IFLG) MUTILW(IAD) =  IFLG
-                ROBODY(IAD,MDBFLG) = IFLG
+                  IF (ROBODY%BODY%DATUM_ANFLAG(IAD) /= IFLG) MUTILW(IAD) =  IFLG
+                ROBODY%BODY%DATUM_ANFLAG(IAD) = IFLG
               ENDDO
             ENDDO
           ENDIF
         ENDIF
 
-        CALL CATRMA (KTASK,IASELS(1,1,JH),IOSELS(1,1,JH),INSELS(1,JH),&
+        CALL CATRMA (ROBHDR,ROBODY,KTASK,IASELS(1,1,JH),IOSELS(1,1,JH),INSELS(1,JH),&
          & INPRS(JH),ZMATBI(1,1,JH),ZRESID(1,JH),IIV,YDCOST(JH))
 
       ENDIF
@@ -548,7 +528,5 @@ ENDIF
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANADA',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CANADA

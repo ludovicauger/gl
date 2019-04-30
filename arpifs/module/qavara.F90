@@ -14,5 +14,6 @@ SAVE
 !****  Auteurs : V.Casse 08/94
 !****----------------------------------------------------------------
 INTEGER(KIND=JPIM) :: NVXINV(NVNUMAX)
+INTEGER(KIND=JPIM) :: NCLPAR(NVNUMAX)
 !****----------------------------------------------------------------
 END MODULE QAVARA

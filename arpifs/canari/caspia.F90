@@ -1,4 +1,4 @@
-SUBROUTINE CASPIA(KANTY,LDFLAJ,PDELTA,PDELPI,PRESS,PPHAUT,PPBAS,KH,KTASK, &
+SUBROUTINE CASPIA(ROBODY,KANTY,LDFLAJ,PDELTA,PDELPI,PRESS,PPHAUT,PPBAS,KH,KTASK, &
  & KMXSELG,KMXWAG,KALLWAG,KASELS,KOSELS,PDSELS,PDIFORO,PDIFLSM,KNSELS,KNOUT)
 !-----------------------------------------------------------------------
 !   CASPIA : Selection de predicteurs interessants dans une couche
@@ -85,6 +85,7 @@ SUBROUTINE CASPIA(KANTY,LDFLAJ,PDELTA,PDELPI,PRESS,PPHAUT,PPBAS,KH,KTASK, &
 !   R. El Khatib  04-Sep-2011 Optimizations
 !   C. Soci       28-Feb-2012 Orog + lsm diff for Mesan corr fct
 !   K. Yessad (July 2014): Move some variables.
+!   D.Puech     03/2019  Cleaning 
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -93,22 +94,23 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE QAPABL   , ONLY : JPKZMA
 USE QAPAVU   , ONLY : JPNVY  
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 USE QAVARA   , ONLY : NVXINV
-USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
+USE QAKEKI   , ONLY : NFLFINAL  
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG  ,RZDOROG  , RZDLSMG
 USE YOMMP0   , ONLY : LOPT_SCALAR
 USE VARNO_MODULE, ONLY : VARNO, NVNUMAX
 USE QALORI   , ONLY : LMESCAN
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 
 !--------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT) :: ROBODY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KANTY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KH
-LOGICAL           ,INTENT(IN)    :: LDFLAJ(0:NVNUMAX)
+LOGICAL           ,INTENT(IN)    :: LDFLAJ(NVNUMAX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELTA(JPNOTP)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESS(KH)
@@ -130,7 +132,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KNOUT(KH)
 INTEGER(KIND=JPIM) :: IAWAG(JPNVY,KMXWAG), INEXT(JPNVY), IPROCH(JPNVY)
 INTEGER(KIND=JPIM) :: IAWAG1(KMXWAG,KMXSELG), INWAG(KMXSELG), IADO(KMXSELG)
 INTEGER(KIND=JPIM) :: IOB(KALLWAG), IWG(KALLWAG)
-INTEGER(KIND=JPIM) :: IADW, ICODY, IFLG, II, INSEL, IVNM, IDEC, JEXT, IWAGOBS, JWO
+INTEGER(KIND=JPIM) :: IADW, IVARNO, IFLG, II, INSEL, IVNM, IDEC, JEXT, IWAGOBS, JWO
 INTEGER(KIND=JPIM) :: JOB, JTYP, JVAR, JWAG, IDECOB, IDEPTH, INRST, IVARWAG, JH
 
 REAL(KIND=JPRB) :: ZPRESS(JPNVY,KMXWAG), ZABDEL(JPNVY), ZPRES1(KMXWAG,KMXSELG)
@@ -143,7 +145,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------
 
 #include "qabitu.func.h"
-#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASPIA',0,ZHOOK_HANDLE)
@@ -163,10 +164,10 @@ PDIFLSM(:,:,:) = 0.0_JPRB
 !  ne sont selectionnes que les predicteurs a un niveau de pression
 !  adequat et tels que:
 
-!    NCQFCO = 1   pour une analyse quelconque
-!    NCQFCO = 1   lors du controle de coherence spatiale si le parametre
+!    datum_anflag.final bit1 = 1   pour une analyse quelconque
+!    datum_anflag.final bit1 = 1   lors du controle de coherence spatiale si le parametre
 !                 est suppose bon ou douteux
-!    NCQFIN <> 1  lors du controle de coherence spatiale si le parametre
+!    datum_anflag.final bit4 <> 1  lors du controle de coherence spatiale si le parametre
 !                 est suppose mauvais
 
 DO JH = 1 , KH
@@ -183,7 +184,7 @@ DO JH = 1 , KH
 
       DO JOB = 1 , NINSELG(JTYP,JH,KTASK)
         IADO(JOB)  = NIASELG(IDEC+JOB,JH,KTASK)
-        INWAG(JOB) = MLNKH2B(IADO(JOB)+1)-MLNKH2B(IADO(JOB))
+        INWAG(JOB) = ROBODY%REPORT_END_ROW(IADO(JOB))+1 - ROBODY%REPORT_START_ROW(IADO(JOB))
       ENDDO
 
 !cdir novector
@@ -203,15 +204,15 @@ DO JH = 1 , KH
         DO JOB = 1 , NINSELG(JTYP,JH,KTASK)
           DO JWAG = 1 , INWAG(JOB)
 
-            IADW  = MLNKH2B(IADO(JOB))+JWAG-1
-            ICODY = ROBODY(IADW,MDBVNM)
-            IF (LDFLAJ(ICODY)) THEN
+            IADW  = ROBODY%REPORT_START_ROW(IADO(JOB))+JWAG-1
+            IVARNO = ROBODY%BODY%VARNO(IADW)
+            IF (LDFLAJ(IVARNO)) THEN
 !             Compute the pressure
-              IF ( ICODY == VARNO%DZ ) THEN
+              IF ( IVARNO == VARNO%DZ ) THEN
 !               cas des epaisseurs
-                ZPRES1(JWAG,JOB) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*0.5_JPRB
+                ZPRES1(JWAG,JOB) = (ROBODY%BODY%MF_LOG_P(IADW)+ROBODY%BODY%VERTCO_REFERENCE_2(IADW))*0.5_JPRB
               ELSE
-                ZPRES1(JWAG,JOB) = ROBODY(IADW,MDBRBPIO)
+                ZPRES1(JWAG,JOB) = ROBODY%BODY%MF_LOG_P(IADW)
               ENDIF
 !             - 2.1 -  Positionnement des predicteurs retenus par rapport a la couche (zphaut,zpbas)
               ZINPR1 = (ZPRES1(JWAG,JOB)-ZPBAS) * (ZPRES1(JWAG,JOB)-ZPHAUT)
@@ -219,9 +220,9 @@ DO JH = 1 , KH
               IF (ZINPR1 <  0.0_JPRB) THEN
 !             - 2.3 -  Selection des predicteurs au code final adequat pour
 !                      l'analyse souhaitee (fonction de l'analyse demandee)
-                IFLG = ROBODY(IADW,MDBFLG)
-                IF (( KANTY <= 10 .AND. KBITLU(IFLG,NCQFCO,1) == 1 ) .OR. &
-                   & ( KANTY > 10 .AND. KBITLU(IFLG,NCQFIN,1) /= 1 )) THEN
+                IFLG = ROBODY%BODY%DATUM_ANFLAG(IADW)
+                IF (( KANTY <= 10 .AND. KBITLU(IFLG,NFLFINAL+1,1) == 1 ) .OR. &
+                   & ( KANTY > 10 .AND. KBITLU(IFLG,NFLFINAL+4,1) /= 1 )) THEN
                   ZDEL(JWAG,JOB) = ABS ( ZPRES1 (JWAG,JOB) - PRESS(JH) )
                   LLWAG1(JWAG,JOB)=.TRUE.
                   IAWAG1(JWAG,JOB) = IADW
@@ -251,24 +252,24 @@ DO JH = 1 , KH
           JWAG=IWG(JWO)
 !       - 2.1 -  Positionnement des predicteurs retenus par rapport
 !                a la couche (zphaut,zpbas)
-          IADW  = MLNKH2B(IADO(JOB))+JWAG-1
-          ICODY = ROBODY(IADW,MDBVNM)
-          IF ( ICODY == VARNO%DZ ) THEN
+          IADW  = ROBODY%REPORT_START_ROW(IADO(JOB))+JWAG-1
+          IVARNO = ROBODY%BODY%VARNO(IADW)
+          IF ( IVARNO == VARNO%DZ ) THEN
 !         cas des epaisseurs
-            ZPRES1(JWAG,JOB) = (ROBODY(IADW,MDBRBPIO)+ROBODY(IADW,MDBPRL))*0.5_JPRB
+            ZPRES1(JWAG,JOB) = (ROBODY%BODY%MF_LOG_P(IADW)+ROBODY%BODY%VERTCO_REFERENCE_2(IADW))*0.5_JPRB
           ELSE
-            ZPRES1(JWAG,JOB) = ROBODY(IADW,MDBRBPIO)
+            ZPRES1(JWAG,JOB) = ROBODY%BODY%MF_LOG_P(IADW)
           ENDIF
           ZDEL(JWAG,JOB) = ABS ( ZPRES1 (JWAG,JOB) - PRESS(JH) )
 !         - 2.2 -  Selection des predicteurs situes dans la couche
           ZINPR1 = (ZPRES1(JWAG,JOB)-ZPBAS) * (ZPRES1(JWAG,JOB)-ZPHAUT)
 !         - 2.3 -  Selection des predicteurs au code final adequat pour
 !                  l'analyse souhaitee (fonction de l'analyse demandee)
-          IFLG = ROBODY(IADW,MDBFLG)
+          IFLG = ROBODY%BODY%DATUM_ANFLAG(IADW)
           IAWAG1(JWAG,JOB) = IADW
-          LLWAG1(JWAG,JOB)=LDFLAJ(ICODY).AND.(ZINPR1 < 0.0_JPRB).AND. &
-           &  ( (KANTY <= 10 .AND. KBITLU(IFLG,NCQFCO,1) == 1) .OR. &
-           &    (KANTY > 10 .AND. KBITLU(IFLG,NCQFIN,1) /= 1) )
+          LLWAG1(JWAG,JOB)=LDFLAJ(IVARNO).AND.(ZINPR1 < 0.0_JPRB).AND. &
+           &  ( (KANTY <= 10 .AND. KBITLU(IFLG,NFLFINAL+1,1) == 1) .OR. &
+           &    (KANTY > 10 .AND. KBITLU(IFLG,NFLFINAL+4,1) /= 1) )
         ENDDO
 
       ENDIF
@@ -284,15 +285,15 @@ DO JH = 1 , KH
 
         DO JWAG = 1 , INWAG(JOB)
           IF (LLWAG1(JWAG,JOB)) THEN
-            IVNM  = ROBODY(IAWAG1(JWAG,JOB),MDBVNM)
-            ICODY = NVXINV(IVNM)
+            IVNM  = ROBODY%BODY%VARNO(IAWAG1(JWAG,JOB))
+            IVARNO = NVXINV(IVNM)
             ZDEL1=ZDEL(JWAG,JOB)
-            INEXT(ICODY)               = INEXT(ICODY) + 1
-            IAWAG(ICODY,INEXT(ICODY))  = IAWAG1 (JWAG,JOB)
-            ZPRESS(ICODY,INEXT(ICODY)) = ZPRES1 (JWAG,JOB)
-            IF ( ZDEL1 < ZABDEL(ICODY) ) THEN
-              ZABDEL(ICODY) = ZDEL1
-              IPROCH(ICODY) = INEXT(ICODY)
+            INEXT(IVARNO)               = INEXT(IVARNO) + 1
+            IAWAG(IVARNO,INEXT(IVARNO))  = IAWAG1 (JWAG,JOB)
+            ZPRESS(IVARNO,INEXT(IVARNO)) = ZPRES1 (JWAG,JOB)
+            IF ( ZDEL1 < ZABDEL(IVARNO) ) THEN
+              ZABDEL(IVARNO) = ZDEL1
+              IPROCH(IVARNO) = INEXT(IVARNO)
             ENDIF
           ENDIF
         ENDDO
@@ -401,7 +402,5 @@ ENDDO ! KH
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASPIA',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CASPIA

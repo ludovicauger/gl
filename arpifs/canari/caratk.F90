@@ -24,7 +24,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARDIMO  , ONLY : JPNOTP
 USE QAPAVU   , ONLY : JPNVX    ,JPNVY
 USE YOMLUN   , ONLY : NULOUT
-USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,QDISTV
+USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,QDISTV, QOEFPR
 
 !  distance de recherche autour d'un point (en metres)
 
@@ -228,6 +228,7 @@ INTEGER(KIND=JPIM)   , DIMENSION( JPNVX * JPNOTP ) ::  IINM=(/&
 
 INTEGER(KIND=JPIM) :: IND, IND2, J1, J2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER :: CLFORM*200
 
 #include "abor1.intfb.h"
 
@@ -237,14 +238,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CARATK',0,ZHOOK_HANDLE)
 IF ( JPNOTP /= 18 .OR. JPNVX /= 13 .OR. JPNVY /= 13 ) THEN
-  WRITE (NULOUT,101) JPNOTP,JPNVX,JPNVY
+  CLFORM="(' *** probleme PARAMETER dans CARATK *** ',/,&
+   & ' on attend JPNOTP = 18 et JPNOTP vaut ',I2,/,&
+   & ' on attend JPNVX  = 13 et JPNVX  vaut ',I2,/,&
+   & ' on attend JPNVY  = 13 et JPNVY  vaut ',I2)"
+  WRITE (NULOUT,CLFORM) JPNOTP,JPNVX,JPNVY
   CALL ABOR1(' CARATK / jpnotp - jpnvx - jpnvy ')
 ENDIF
 
-101 FORMAT(' *** probleme PARAMETER dans CARATK *** ',/,&
- & ' on attend JPNOTP = 18 et JPNOTP vaut ',I2,/,&
- & ' on attend JPNVX  = 13 et JPNVX  vaut ',I2,/,&
- & ' on attend JPNVY  = 13 et JPNVY  vaut ',I2)  
 
 !-------------------------------------------------------------------------
 !  - 2 -  Initialisation du common qadore
@@ -267,6 +268,8 @@ DO J2 = 1 , JPNOTP
     QDISTV(J1,J2) = LOG(ZDISTV(IND)+1.0_JPRB)
   ENDDO
 ENDDO
+
+QOEFPR = 1.5
 
 !--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CARATK',1,ZHOOK_HANDLE)
