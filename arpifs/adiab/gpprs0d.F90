@@ -9,6 +9,7 @@ USE YOMCLMICST, ONLY : RXCCR    ,RXAS     ,RXBS     ,RXCCS   ,RXCXS    ,RXBI   &
  &                    ,RXLBR    ,RXLBEXS ,RXLBS    ,RXLBEXG  ,RXLBG    ,RXRTMIN  &
  &                    ,RMOMG_RXALPHAR_RXNUR_6      ,RMOMG_RXALPHAI_RXNUI_ZEXP &
  &                    ,RMOMG_RXALPHAS_RXNUS_ZEXP   ,RMOMG_RXALPHAG_RXNUG_ZEXP
+USE YOMLUN   , ONLY : NULOUT
 
 !**** *GPPRS0D*  - Compute Simulated reflectivities - 0D -
 
