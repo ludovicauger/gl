@@ -109,7 +109,7 @@ if [ "$JB_INTERPOL" == "yes" -a "$JBFOUND" -eq "0" ]; then
 
   # Interpolate statistics
   mm=`mandtg -month $DTG`
-  jbconv.sh $VLEV $CLIMDIR/m$mm || exit 1
+  jbconv.sh $NLEV $CLIMDIR/m$mm || exit 1
 elif [ "$JB_INTERPOL" != "yes" -a "$JBFOUND" -eq "0" ]; then
 
   # Can not continue if they were not found and JB_INTERPOL is not yes

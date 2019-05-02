@@ -665,6 +665,16 @@ sub Harmonie_domains{
       'LAT0'   => '63.0',   
       'GSIZE'  => '2500.',  
    },
+   'METCOOP25D'=>{
+      'TSTEP'  => '75',  
+      'NLON'   => '960', 
+      'NLAT'   => '1080', 
+      'LONC'   => '17.5',
+      'LATC'   => '63.3',
+      'LON0'   => '15.0',  
+      'LAT0'   => '63.3',   
+      'GSIZE'  => '2500.',  
+   },
    'METCOOP25S'=>{
       'TSTEP'  => '90',  
       'NLON'   => '100', 

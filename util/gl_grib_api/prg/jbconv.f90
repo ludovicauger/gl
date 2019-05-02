@@ -9,17 +9,18 @@ PROGRAM jbconv
 !
 !   Namelist definition
 !
-      integer(kind=4)   :: nlon_in,nlat_in,nezone_in
-      real(kind=8)      :: lonc_in,latc_in,lon0_in,lat0_in,gsize_in
-      real(kind=8)      :: lon1_in,lat1_in,lon2_in,lat2_in
-      integer(kind=4)   :: nlon_out,nlat_out,nezone_out
-      real(kind=8)      :: lonc_out,latc_out,lon0_out,lat0_out,gsize_out 
+      integer(kind=4)   :: nlon_in,nlat_in,nezonex_in,nezoney_in
+      real(kind=8)      :: gsize_in,trunc_in
+      integer(kind=4)   :: nlon_out,nlat_out,nezonex_out,nezoney_out
+      integer(kind=4)   :: nlev_out
+      real(kind=8)      :: lonc_out,latc_out,lon0_out,lat0_out
+      real(kind=8)      :: gsize_out,trunc_out
       real(kind=8)      :: lon1_out,lat1_out,lon2_out,lat2_out
-      namelist/namjbconv/ nlon_in,nlat_in,nezone_in,&
-                    &     lonc_in,latc_in,lon0_in,lat0_in,gsize_in,&
-                    &     lon1_in,lat1_in,lon2_in,lat2_in,&
-                    &     nlon_out,nlat_out,nezone_out,&
-                    &     lonc_out,latc_out,lon0_out,lat0_out,gsize_out,&
+      namelist/namjbconv/ nlon_in,nlat_in,nezonex_in,nezoney_in,&
+                    &     gsize_in,nlev_out,&
+                    &     nlon_out,nlat_out,nezonex_out,nezoney_out,&
+                    &     lonc_out,latc_out,lon0_out,lat0_out,&
+                    &     gsize_out,trunc_out,&
                     &     lon1_out,lat1_out,lon2_out,lat2_out
 ! 
 !   Variables read from input file or written to output file
@@ -68,11 +69,15 @@ PROGRAM jbconv
 !
 !   Initialize some work variables
 !
-      zeps=0.0000001
+      zeps=0.0000001_8
       nuljb_in=10
       nuljb_out=11
       nulout=06
       nulnam=05
+      nlev_out = -1 
+
+!     Default is linear grid
+      trunc_out = 2.0_8
 !
 !   Read namelist
 !
@@ -90,16 +95,16 @@ PROGRAM jbconv
       if( lxy_out.gt.lxy_in ) then
          write(nulout,*)' Length of wavenumber 1 longer in output'
          write(nulout,*)' domain than in input domain!!!!!!!!!!'
-         stop
       end if
 !
 !   Spectral array dimensions
 !
-      nsmax_jb_in = nlat_in/2  - 1
-      nmsmax_jb_in = nlon_in/2 - 1
-!
-      nsmax_jb_out = nlat_out/2
-      nmsmax_jb_out = nlon_out/2
+       nsmax_jb_out = INT((nlat_out-2) / trunc_out)
+      nmsmax_jb_out = INT((nlon_out-2) / trunc_out)
+
+      write(nulout,*)' nsmax_jb_out=',nsmax_jb_out
+      write(nulout,*)'nmsmax_jb_out=',nmsmax_jb_out
+
 !
 !   Open input covariance file
 !
@@ -139,30 +144,13 @@ PROGRAM jbconv
       write(nulout,*) ' idgux=',idgux,' idlux=',idlux
       write(nulout,*) ' iismax=', iismax,' imsmax=',imsmax
       write(nulout,*) ' iflevg=',iflevg,' ichkwd=',ichkwd
-!
-!   Check geometry of input covariance file
-!
-      if( abs(zlon1-lon1_in).gt.zeps .or. abs(zlat1-lat1_in).gt.zeps .or. &
-       &  abs(zlon2-lon2_in).gt.zeps .or. abs(zlat2-lat2_in).gt.zeps .or. &
-       &  abs(zlon0-lon0_in).gt.zeps .or. abs(zlat0-lat0_in).gt.zeps ) then
-         write(nulout,*) 'Input file and namelist geometry disagree!'
-         write(nulout,*) 'lon1_in=',lon1_in,' zlon1=',zlon1
-         write(nulout,*) 'lat1_in=',lat1_in,' zlat1=',zlat1
-         write(nulout,*) 'lon2_in=',lon2_in,' zlon2=',zlon2
-         write(nulout,*) 'lat2_in=',lat2_in,' zlat2=',zlat2
-         write(nulout,*) 'lon0_in=',lon0_in,' zlon0=',zlon0
-         write(nulout,*) 'lat0_in=',lat0_in,' zlat0=',zlat0
-         stop
-      end if
-!
-      if( iismax.ne.nsmax_jb_in .or. imsmax.ne.nmsmax_jb_in ) then
-         write(nulout,*)'Input file and namelist geometry disagree!'
-         write(nulout,*) 'nsmax_jb_in=',nsmax_jb_in,&
-                 &       ' iismax=',iismax
-         write(nulout,*) 'nmsmax_jb_in=',nmsmax_jb_in,&
-                 &       ' imsmax=',imsmax
-         stop
-      end if
+
+      if ( nlev_out /= iflevg ) then
+        write(nulout,*)'Number of levels differ iflevg/nlev_out:',iflevg,nlev_out
+        call abort
+      endif
+       nsmax_jb_in = iismax
+      nmsmax_jb_in = imsmax
 !
 !   Set truncation of input covariance spectrum
 !   and allocate space for the input covariances
@@ -261,7 +249,7 @@ PROGRAM jbconv
 !
 !   Interpolate output covariances from input covariances
 !
-      zscale = float(nlon_in)*float(nlat_in)/(float(nlon_out)*float(nlat_out))
+      zscale = dfloat(nlon_in)*dfloat(nlat_in)/(dfloat(nlon_out)*dfloat(nlat_out))
       zfcovtps_out(:,:,0) = zscale*zfcovtps_in(:,:,0)
       zfcovp_out(:,:,0) = zscale*zfcovp_in(:,:,0)
       zfcovd_out(:,:,0) = zscale*zfcovd_in(:,:,0)
@@ -269,20 +257,21 @@ PROGRAM jbconv
       do jn_out=1,nsmax_jb_out
          l_out = lxy_out/float(jn_out)
          zjn = lxy_in/l_out
+         if(zjn.lt.1.000001_8)zjn=1.000001_8
          jn  = int(zjn)
          wgt = zjn - float(jn)
          if( jn.lt.nsmax_jb_in ) then
             zfcovtps_out(:,:,jn_out) = zscale*(&
-                         &              (1.-wgt)*zfcovtps_in(:,:,jn) + &
-                         &                   wgt*zfcovtps_in(:,:,jn+1)     )
+                         &            (1._8-wgt)*zfcovtps_in(:,:,jn) + &
+                         &                   wgt*zfcovtps_in(:,:,jn+1)   )
             zfcovp_out(:,:,jn_out) = zscale*(&
-                         &              (1.-wgt)*zfcovp_in(:,:,jn) + &
+                         &            (1._8-wgt)*zfcovp_in(:,:,jn) + &
                          &                   wgt*zfcovp_in(:,:,jn+1)     )
             zfcovd_out(:,:,jn_out) = zscale*(&
-                         &              (1.-wgt)*zfcovd_in(:,:,jn) + &
+                         &            (1._8-wgt)*zfcovd_in(:,:,jn) + &
                          &                   wgt*zfcovd_in(:,:,jn+1)     )
             zfcovq_out(:,:,jn_out) = zscale*(&
-                         &              (1.-wgt)*zfcovq_in(:,:,jn) + &
+                         &            (1._8-wgt)*zfcovq_in(:,:,jn) + &
                          &                   wgt*zfcovq_in(:,:,jn+1)     )
          else
             zfcovtps_out(:,:,jn_out) = zscale*zfcovtps_in(:,:,nsmax_jb_in) 
@@ -340,10 +329,10 @@ PROGRAM jbconv
       write(nuljb_out)
       idgl     = nlat_out
       idlon    = nlon_out
-      idgux    = nlat_out - nezone_out
-      idlux    = nlon_out - nezone_out
-      iismax   = nlat_out/2 
-      imsmax   = nlon_out/2 
+      idgux    = nlat_out - nezoney_out
+      idlux    = nlon_out - nezonex_out
+      iismax   = nsmax_jb_out
+      imsmax   =  nmsmax_jb_out
       iflevg   = nflevg
       ichkwd   = 3141592
       write(nuljb_out) lon1_out,lat1_out,lon2_out,lat2_out,&
@@ -485,29 +474,6 @@ PROGRAM jbconv
       write(nulout,*) ' iismax=', iismax,' imsmax=',imsmax
       write(nulout,*) ' iflevg=',iflevg,' ichkwd=',ichkwd
 !
-!   Check geometry of input balancing file
-!
-      if( abs(zlon1-lon1_in).gt.zeps .or. abs(zlat1-lat1_in).gt.zeps .or. &
-       &  abs(zlon2-lon2_in).gt.zeps .or. abs(zlat2-lat2_in).gt.zeps .or. &
-       &  abs(zlon0-lon0_in).gt.zeps .or. abs(zlat0-lat0_in).gt.zeps ) then
-         write(nulout,*) 'Input file and namelist geometry disagree!'
-         write(nulout,*) 'lon1_in=',lon1_in,' zlon1=',zlon1
-         write(nulout,*) 'lat1_in=',lat1_in,' zlat1=',zlat1
-         write(nulout,*) 'lon2_in=',lon2_in,' zlon2=',zlon2
-         write(nulout,*) 'lat2_in=',lat2_in,' zlat2=',zlat2
-         write(nulout,*) 'lon0_in=',lon0_in,' zlon0=',zlon0
-         write(nulout,*) 'lat0_in=',lat0_in,' zlat0=',zlat0
-         stop
-      end if
-!
-      if( iismax.ne.nsmax_jb_in .or. imsmax.ne.nmsmax_jb_in ) then
-         write(nulout,*)'Input file and namelist geometry disagree!'
-         write(nulout,*) 'nsmax_jb_in=',nsmax_jb_in,&
-                 &       ' iismax=',iismax
-         write(nulout,*) 'nmsmax_jb_in=',nmsmax_jb_in,&
-                 &       ' imsmax=',imsmax
-         stop
-      end if
 !
 !   Set truncation of input balancing operators
 !   and allocate space for the input balancing operators
@@ -518,7 +484,7 @@ PROGRAM jbconv
       allocate(isodor2_in(0:nmsmax_jb_in))
       isorel2_in(:)=0
       isodor2_in(:)=0
-      call jbellips(nsmax_jb_in,nmsmax_jb_in,isodor2_in,isorel2_in)
+      call ellips(nsmax_jb_in,nmsmax_jb_in,isodor2_in,isorel2_in)
       ispec2_in=0
       do iii=0,nmsmax_jb_in
          ispec2_in=ispec2_in+4*(isodor2_in(iii)+1)
@@ -676,7 +642,7 @@ PROGRAM jbconv
       allocate(isodor2_out(0:nmsmax_jb_out))
       isorel2_out(:)=0
       isodor2_out(:)=0
-      call jbellips(nsmax_jb_out,nmsmax_jb_out,isodor2_out,isorel2_out)
+      call ellips(nsmax_jb_out,nmsmax_jb_out,isodor2_out,isorel2_out)
       ispec2_out=0
       do iii=0,nmsmax_jb_out
          ispec2_out=ispec2_out+4*(isodor2_out(iii)+1)
@@ -698,14 +664,15 @@ PROGRAM jbconv
       do jn_out=1,nsmax_jb_out
          l_out = lxy_out/float(jn_out)
          zjn = lxy_in/l_out
+         if(zjn.lt.1.000001_8)zjn=1.000001_8
          jn  = int(zjn)
          wgt = zjn - float(jn)
          if( jn.lt.nsmax_jb_in ) then
-            sdiv_out(:,:,jn_out) = (1.-wgt)*sdiv_in(:,:,jn) + &
+            sdiv_out(:,:,jn_out) = (1._8-wgt)*sdiv_in(:,:,jn) + &
                          &              wgt*sdiv_in(:,:,jn+1)
-            stps_out(:,:,jn_out) = (1.-wgt)*stps_in(:,:,jn) + &
+            stps_out(:,:,jn_out) = (1._8-wgt)*stps_in(:,:,jn) + &
                          &              wgt*stps_in(:,:,jn+1)
-            shum_out(:,:,jn_out) = (1.-wgt)*shum_in(:,:,jn) + &
+            shum_out(:,:,jn_out) = (1._8-wgt)*shum_in(:,:,jn) + &
                          &              wgt*shum_in(:,:,jn+1)
          else
             sdiv_out(:,:,jn_out) = sdiv_in(:,:,nsmax_jb_in)
@@ -753,8 +720,8 @@ PROGRAM jbconv
       write(nuljb_out)
       idgl     = nlat_out
       idlon    = nlon_out
-      idgux    = nlat_out - nezone_out
-      idlux    = nlon_out - nezone_out
+      idgux    = nlat_out - nezoney_out
+      idlux    = nlon_out - nezonex_out
       iismax   = nsmax_jb_out
       imsmax  =  nmsmax_jb_out
       iflevg   = nflevg
@@ -931,7 +898,7 @@ CONTAINS
 !  Prepare look-up tables for elliptically truncated spectral fields
 !            (input geometry)
 !
-      call jbellips(nsmax_in,nmsmax_in,kntmp_in,kmtmp_in)
+      call ellips(nsmax_in,nmsmax_in,kntmp_in,kmtmp_in)
 !
       do jm=0,nmsmax_in
          ncpl4m_in(jm)=4*(kntmp_in(jm)+1)
@@ -944,8 +911,8 @@ CONTAINS
 !
 !  Calculate BFACT as a function of 1D wave-number from the 2D input
 !
-      zink(:)         = 0.
-      fact1_iso(:)    = 0.
+      zink(:)         = 0._8
+      fact1_iso(:)    = 0._8
 !
       fact1_iso(0)    = bfact_in(1)
 !     
@@ -955,16 +922,16 @@ CONTAINS
                in=int(jn/4)
                inm=nesm0_in(jm)+jn
                if( (jm.ne.0).or.(in.ne.0) )then
-                  zkstar=float(nsmax_in)*sqrt( &
-            &         (float(in)/float(nsmax_in ))**2+ &
-            &         (float(jm)/float(nmsmax_in))**2)
-                  if ( (zkstar.ge.(float(jkstar)-ppdjkstar)).and.&
-     &                 (zkstar.le.(float(jkstar)+ppdjkstar)) ) then
+                  zkstar=dfloat(nsmax_in)*sqrt( &
+            &         (dfloat(in)/dfloat(nsmax_in ))**2+ &
+            &         (dfloat(jm)/dfloat(nmsmax_in))**2)
+                  if ( (zkstar.ge.(dfloat(jkstar)-ppdjkstar)).and.&
+     &                 (zkstar.le.(dfloat(jkstar)+ppdjkstar)) ) then
                      zink(jkstar)=zink(jkstar)+&
-     &                float(2**(min(1,in))) * float(2**(min(1,jm)))&
-     &                *(0.1)**(abs(float(jkstar)-zkstar))
-                     zmf=float(2**(min(1,in))) * float(2**(min(1,jm))) &
-     &                *(0.1)**(abs(float(jkstar)-zkstar))
+     &                dfloat(2**(min(1,in))) * dfloat(2**(min(1,jm)))&
+     &                *(0.1_8)**(abs(dfloat(jkstar)-zkstar))
+                     zmf=dfloat(2**(min(1,in))) * dfloat(2**(min(1,jm))) &
+     &                *(0.1_8)**(abs(dfloat(jkstar)-zkstar))
                      fact1_iso(jkstar)=fact1_iso(jkstar)+zmf*bfact_in(inm)
                   endif
                endif
@@ -978,7 +945,7 @@ CONTAINS
 !  Prepare look-up tables for elliptically truncated spectral fields
 !            (input geometry)
 !
-      call jbellips(nsmax_out,nmsmax_out,kntmp_out,kmtmp_out)
+      call ellips(nsmax_out,nmsmax_out,kntmp_out,kmtmp_out)
 !
       do jm=0,nmsmax_out
         ncpl4m_out(jm)=4*(kntmp_out(jm)+1)
@@ -999,15 +966,15 @@ CONTAINS
             inm=nesm0_out(jm)+jn
 !
             if( (jm.ne.0).or.(in.ne.0) )then
-               zkstar=float(nsmax_out)*&
-                &   sqrt( (float(in)/float(nsmax_out ))**2 +& 
-                &         (float(jm)/float(nmsmax_out))**2 )&
+               zkstar=dfloat(nsmax_out)*&
+                &   sqrt( (dfloat(in)/dfloat(nsmax_out ))**2 +& 
+                &         (dfloat(jm)/dfloat(nmsmax_out))**2 )&
                 &         *lxy_in/lxy_out
                jkstar=int(zkstar)
                if( jkstar.lt.nsmax_in )then
                   bfact_out(inm)=&
-                    & (float(jkstar)+1.-zkstar)*fact1_iso(jkstar) +&
-                    & (zkstar-float(jkstar))*fact1_iso(jkstar+1)
+                    & (dfloat(jkstar)+1.-zkstar)*fact1_iso(jkstar) +&
+                    & (zkstar-dfloat(jkstar))*fact1_iso(jkstar+1)
                else
                   bfact_out(inm)=fact1_iso(nsmax_in)
                endif
@@ -1030,11 +997,12 @@ CONTAINS
       integer(kind=4)      ::  kntmp(0:nmsmax),kmtmp(0:nsmax)
       integer(kind=4)      ::  ncpl4m(0:nmsmax),nesm0(0:nmsmax)
 !
-      integer(kind=4)      ::  jm,jn,in,inm
+      integer(kind=4)      ::  jm,jn,jkstar,in,inm
+      real(kind=8)         ::  zkstar,zmf
 !
       real(kind=4)         ::   b_out(0:5,0:5)
 
-      call jbellips(nsmax,nmsmax,kntmp,kmtmp)
+      call ellips(nsmax,nmsmax,kntmp,kmtmp)
 !
       do jm=0,nmsmax
         ncpl4m(jm)=4*(kntmp(jm)+1)
@@ -1068,15 +1036,15 @@ CONTAINS
 !
       end subroutine bfact_print
 
-      SUBROUTINE JBELLIPS(KSMAX,KMSMAX,KNTMP,KMTMP)
+      SUBROUTINE ELLIPS(KSMAX,KMSMAX,KNTMP,KMTMP)
       INTEGER(KIND=4) :: KSMAX, KMSMAX
       INTEGER(KIND=4) :: KNTMP(0:KMSMAX),KMTMP(0:KSMAX)
       INTEGER(KIND=4) :: JM, JN
       REAL(KIND=8) :: ZEPS, ZKN, ZKM, ZAUXIL
       integer, parameter :: jpdblr = 8
-       ZEPS=1.E-10
+       ZEPS=1.E-10_8
        ZAUXIL=0.
-! 100  CONTINUE
+
       DO 110 JM=1,KMSMAX-1
       ZKN = REAL(KSMAX,JPDBLR)/REAL(KMSMAX,JPDBLR)*&
      & SQRT(MAX(ZAUXIL,REAL(KMSMAX**2-JM**2,JPDBLR)))
@@ -1089,7 +1057,7 @@ CONTAINS
          KNTMP(0)=KSMAX
          KNTMP(KMSMAX)=0
       ENDIF
-! 200  CONTINUE
+
       DO 210 JN=1,KSMAX-1
        ZKM = REAL(KMSMAX,JPDBLR)/REAL(KSMAX,JPDBLR)*&
      & SQRT(MAX(ZAUXIL,REAL(KSMAX**2-JN**2,JPDBLR)))
@@ -1103,6 +1071,6 @@ CONTAINS
          KMTMP(KSMAX)=0
       ENDIF
       RETURN
-      END SUBROUTINE JBELLIPS
+      END SUBROUTINE ELLIPS
 
 END PROGRAM

@@ -9,8 +9,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
- USE konstants,        ONLY : rair,gravit,tlapse,refpres, &
-                              p=> pfull
+ USE konstants,        ONLY : rair,gravit,tlapse,refpres,zt
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
@@ -24,13 +23,11 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
  ! Local
  INTEGER(KIND=jpim) :: i,jx,jy,jk,toplev
 
- REAL(KIND=jprb) :: ws, tstandard
+ REAL(KIND=jprb) :: ws,max_speed
 
- REAL(KIND=jprb)    :: &
-                         t(geo%nlon,geo%nlat,geo%nlev),     &
-                         u(geo%nlon,geo%nlat,geo%nlev),     &
-                         v(geo%nlon,geo%nlat,geo%nlev),     &
-                 max_speed(geo%nlon,geo%nlat)
+ REAL(KIND=jprb)    ::   t(geo%nlev,geo%nlon,geo%nlat),     &
+                         u(geo%nlev,geo%nlon,geo%nlat),     &
+                         v(geo%nlev,geo%nlon,geo%nlat)
  REAL(KIND=jprb) :: maxlev(geo%nlon,geo%nlat)
 
  TYPE(grib_api_key)  :: key
@@ -43,7 +40,6 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
 
  IF(readkey(par_ind)%shortname == 'lmxws')THEN
 
-    tstandard = 288.15_jprb
     toplev = 5
 
     key%levtype = 'hybrid'
@@ -55,43 +51,37 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
 
        key%shortname = 't'
        CALL soft_check_key(key,readkey,nreadkey)
-       t(:,:,i) = allfld(:,:,key%pos)
+       t(i,:,:) = allfld(:,:,key%pos)
 
        key%shortname = 'u'
        CALL soft_check_key(key,readkey,nreadkey)
-       u(:,:,i) = allfld(:,:,key%pos)
+       u(i,:,:) = allfld(:,:,key%pos)
 
        key%shortname = 'v'
        CALL soft_check_key(key,readkey,nreadkey)
-       v(:,:,i) = allfld(:,:,key%pos)
+       v(i,:,:) = allfld(:,:,key%pos)
 
     ENDDO
 
     maxlev(:,:) = -9._jprb
-    max_speed(:,:) = 0._jprb
 
     DO jy = 1,geo%nlat
     
        DO jx = 1,geo%nlon
 
+          max_speed = 0._jprb
           DO jk = toplev,geo%nlev
           
-             ws = SQRT(u(jx,jy,jk)*u(jx,jy,jk)+v(jx,jy,jk)*v(jx,jy,jk))
+             ws = SQRT(u(jk,jx,jy)*u(jk,jx,jy)+v(jk,jx,jy)*v(jk,jx,jy))
 
-             IF(ws > max_speed(jx,jy))THEN
-                max_speed(jx,jy) = ws
-                maxlev(jx,jy) = p(jx,jy,jk)
-                u(jx,jy,1) = u(jx,jy,jk)
-                v(jx,jy,1) = v(jx,jy,jk)
+             IF(ws > max_speed)THEN
+                max_speed = ws
+                maxlev(jx,jy) = zt(jk,jx,jy)
+                u(1,jx,jy) = u(jk,jx,jy)
+                v(1,jx,jy) = v(jk,jx,jy)
              ENDIF
 
           ENDDO
-
-          IF(maxlev(jx,jy) < 23400._jprb)THEN
-             maxlev(jx,jy) = 10769._jprb+6381.6_jprb*log(23452._jprb/maxlev(jx,jy))
-          ELSE 
-             maxlev(jx,jy) = (tstandard/tlapse)*(1.-(maxlev(jx,jy)/refpres)**((rair*tlapse)/gravit))
-          ENDIF
 
        ENDDO
 
@@ -99,7 +89,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
 
     WHERE ( ABS( maxlev(:,:) + 9._jprb ) < 1.e-6_jprb ) maxlev(:,:) = rmisval
  
-    key%levtype = 'entireAtmosphere'
+    key%levtype = 'maxWind'
     key%level   = 0
     key%tri     = 0
 
@@ -111,12 +101,12 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
     key%shortname = 'maxucol'
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = u(:,:,1)
+    allfld(:,:,key%pos) = u(1,:,:)
 
     key%shortname = 'maxvcol'
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = v(:,:,1)
+    allfld(:,:,key%pos) = v(1,:,:)
 
  ENDIF
 

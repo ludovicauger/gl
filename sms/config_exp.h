@@ -129,6 +129,8 @@ SST_SOURCES="IFS"                       # List of external SST sources like IFS|
 
 LSMIXBC=yes                             # Spectral mixing of LBC0 file before assimilation
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
+JB_REF_DOMAIN=DKCOEXP                   # Reference domain used for interpolation of structure functions. 
+                                        # Note that the vertical level definition has to be the same
 
 # **** Observations ****
 OBDIR=$HM_DATA/observations             # Observation file directory
@@ -451,7 +453,7 @@ export COMPILE_DABYFA COMPILE_ENKF
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXSELTIMES SFXWFTIMES SFXSWFTIMES
-export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
+export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL JB_REF_DOMAIN SINGLEOBS
 export NPATCH LISBA_CANOPY SURFEX_OFFLINE_BINARIES
 export FIELDMONITOR MAPBIN
 export BDFILE NCNAMES
