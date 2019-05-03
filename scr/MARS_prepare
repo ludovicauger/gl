@@ -88,6 +88,8 @@ cd $WRK
 # current cycle or coming day.
 #
 
+export LL
+
 LOOP=0
 while [ $LOOP -eq 0 ] ; do
 
@@ -105,7 +107,6 @@ while [ $LOOP -eq 0 ] ; do
      if [ -s $HM_LIB/sms/config_mbr$ENSMBR.h ] ; then
        source $HM_LIB/sms/config_exp.h
        source $HM_LIB/sms/config_mbr$ENSMBR.h
-       USE_CLIMDIR=${CLIMDIR}
      else
        [[ "$ENS_BD_CLUSTER" == yes ]] || { echo "Could not find and config file for $ENSMBR" ; exit 1 ; }
      fi
@@ -114,9 +115,10 @@ while [ $LOOP -eq 0 ] ; do
      INT_BDFILE=${LINT_BDFILE}mbr$ENSMBR
      INT_SINI_FILE=${LINT_SINI_FILE}mbr$ENSMBR
      LL=$( HH2LL.pl $HH $ENSMBR )
-     export LL
-
-     Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+     if [ $LL -gt 0 ] ; then
+       USE_CLIMDIR=${CLIMDIR}
+       Boundary_strategy.pl >> $LWRK/bdstrat_$MODE
+     fi 
 
      # Generate the SLAF strategy if requested
      [[ $SLAFLAG -gt 0 ]] && slaf_strat
