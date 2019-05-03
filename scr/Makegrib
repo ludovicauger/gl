@@ -116,7 +116,7 @@ is_coldstart=$( cat $WRK/is_coldstart )
 #
 
 centre=${generatingCentre:-233}
-process=${generatingProcess:-40}
+process=${generatingProcess:-43}
 
 if [ $GTYPE == "ana" ] ; then
  typeofgp=0

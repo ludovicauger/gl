@@ -51,6 +51,7 @@ SUBROUTINE prep_grib2(gid,key,geo)
   CALL grib_set(gid,'latitudeOfLastGridPointInDegrees'  ,geo%north )
   CALL grib_set(gid,'Nx'                                ,geo%nlon  )
   CALL grib_set(gid,'Ny'                                ,geo%nlat  )
+  CALL grib_set(gid,'shapeOfTheEarth'                   ,6         )
 
   CALL grib_set(gid,'gridType' ,geo%gridtype)
 
