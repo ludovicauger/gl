@@ -302,12 +302,18 @@ if [ "$PERTSURF" = 'model' ]; then
     [ "$ENSMBR" != "$ENSCTL" -a $is_coldstart != "yes" ] && lpertsurf=.TRUE.
 fi
 
+lvolatile_sic=.FALSE.
+if [ $SIMULATION_TYPE == "climate" ]; then
+    lvolatile_sic=.TRUE.
+fi
+
 # Copy namelist
 NAMELIST="$WRK"/"$WDIR"/namelist_sfx_forecast
 Get_namelist sfx_forecast 
 
 sed -e "s/LPERTSURF=LPERTSURF/LPERTSURF=$lpertsurf/" \
     -e "s/LPERTFLUX=LPERTSURF/LPERTFLUX=$lpertsurf/" \
+    -e "s/LVOLATILE_SIC=LVOLATILE_SIC/LVOLATILE_SIC=$lvolatile_sic/" \
     "$NAMELIST" > EXSEG1.nam
 
 # Copy the surfex file
@@ -351,7 +357,7 @@ while [ $FF -le $BDLL ] ; do
     ln -sf "${FILE}"_2 ELSCF"${CNMEXP}"ALBC"${III}"_2
   fi
   [[ $SIMULATION_TYPE == "climate" ]] && \
-  ln -sf $WRK/ECMWF_SST_SIC$III  ECMWF_SST_SIC$III
+  ln -sf $WRK/EXT_SST_SIC$III  EXT_SST_SIC$III
   FF=$(( FF + BDINT ))
   II=$(( II + 1 ))
 done

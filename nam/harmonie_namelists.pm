@@ -237,6 +237,7 @@ sub Env_or {
 %cc01_mse=(
  NAMMCC=>{
   'LMCC01_MSE' => '.TRUE.',
+  'LMCCECSST'  => '.TRUE.',
  },
 ),
 

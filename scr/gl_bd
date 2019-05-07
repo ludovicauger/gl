@@ -220,13 +220,31 @@ mv ./tmpfile $OUTFILE
  echo " "
  echo "SIMULATION_TYPE=climate "
  echo "Run gl_grib_api -sst "
- echo "Output: ECMWF_SST_SIC "
-  
+ echo "Output: EXT_SST_SIC "
+
  AAA=`expr $MLL \/ $BDINT` || AAA="000"
  AAA=`perl -e "printf('%3.3i', '$AAA')"`
 
+ if [ $SURFEX_SEA_ICE = "sice" ] ; then
+   ADJUST_SST_UNDER_ICE=.FALSE.
+ else
+   ADJUST_SST_UNDER_ICE=.TRUE.
+ fi
 
-# $MPPGL $BINDIR/gl_grib_api -sst $HOST_MODEL $INFILE -o $WRK/ECMWF_SST_SIC$AAA || exit
+ cat > namelist << EOF
+ &naminterp
+  MERGE_OCEAN_MODELS='IFS',
+  MERGE_OCEAN_FILES='$INFILE'
+  ADJUST_SST_UNDER_ICE=$ADJUST_SST_UNDER_ICE
+ /
+EOF
+
+ Cat_logs namelist
+
+ ln -sf $CLIMDIR/Const.Clim.sfx climate_aladin
+
+ $MPPGL $BINDIR/gl_grib_api -sst3 -n namelist -o $WRK/EXT_SST_SIC$AAA || exit
+
 
 # if [ ! -f $WRK/ECMWF_SST_SIC$AAA ];then
 #  echo " gl_grib_api -sst FAILED"
