@@ -233,8 +233,8 @@ Cat_logs OPTIONS.nam
 [[ $(ls -1 drhook.prof.* 2>/dev/null | wc -l) -gt 0 ]] && tar cvf $ARCHIVE/${TASK}_prof.tar drhook.prof.*
 
 # Archive
-if [[ $ARSTRATEGY =~ climate ]] ; then
- if [ "$HM_EXP" ] ; then
+if [ "$HM_EXP" ] ; then
+ if [[ $ARSTRATEGY =~ climate ]] ; then
   Access_lpfs -mkdir $CLARCH
   Access_lpfs -to ${CPGDFILE}.$fmt $CLARCH/${CPGDFILE}.$fmt || exit
  fi
