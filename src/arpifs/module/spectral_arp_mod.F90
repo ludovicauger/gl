@@ -305,14 +305,17 @@ END SUBROUTINE DEALLOCATE_ARP
 !
 !
 !
-SUBROUTINE SET_ARP2D(YDARP,SDEV2D,PHI2D,ACLIP2D)
+SUBROUTINE SET_ARP2D(YDARP,SDEV2D,PHI2D,ACLIP2D, &
+     &               SPGMU,SPGLAMBDA,SPGSIGMA,SDEVTOT,SPGQ,SPGA_DT_MAX,SPGA_DT_MIN)
 ! ----------------------------------------------------------------------
 ! set standard deviation and correlation 
 ! ----------------------------------------------------------------------
 
 TYPE (SPECTRAL_ARP), INTENT(INOUT) :: YDARP
-REAL(KIND=JPRB), DIMENSION(:,:),   INTENT(IN) :: SDEV2D, PHI2D
-REAL(KIND=JPRB), DIMENSION(:,:),   OPTIONAL, INTENT(IN) :: ACLIP2D
+REAL(KIND=JPRB), DIMENSION(:,:), OPTIONAL, INTENT(IN) :: SDEV2D, PHI2D
+REAL(KIND=JPRB), DIMENSION(:,:), OPTIONAL, INTENT(IN) :: ACLIP2D
+REAL(KIND=JPRB), OPTIONAL,  INTENT(IN) :: SPGMU, SPGLAMBDA, SPGSIGMA, SDEVTOT, SPGQ
+REAL(KIND=JPRB), OPTIONAL,  INTENT(IN) :: SPGA_DT_MAX, SPGA_DT_MIN
 
 INTEGER(KIND=JPIM) :: JN , JS
 REAL(KIND=JPRB)    :: ZPHI_FAC0, ZPHI
@@ -320,18 +323,42 @@ REAL(KIND=JPRB)    :: ZPHI_FAC0, ZPHI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:SET_ARP2D',0,ZHOOK_HANDLE)
 
-YDARP%SDEV2D=SDEV2D
-YDARP%PHI2D =PHI2D
+IF (PRESENT(SDEV2D)) THEN
+  YDARP%SDEV2D=SDEV2D
+ENDIF
+IF (PRESENT(PHI2D)) THEN
+  YDARP%PHI2D=PHI2D
+ENDIF
 IF (PRESENT(ACLIP2D)) THEN
-  YDARP%ACLIP2D =ACLIP2D
+  YDARP%ACLIP2D=ACLIP2D
 ELSE
-  IF (YDARP%LCLIP) THEN
+  IF (YDARP%LCLIP .AND. PRESENT(SDEV2D)) THEN
     YDARP%ACLIP2D=10._JPRB * YDARP%SDEV2D
   ENDIF
 ENDIF
+IF (PRESENT(SPGMU)) THEN
+  YDARP%SPGMU=SPGMU
+ENDIF
+IF (PRESENT(SPGLAMBDA)) THEN
+  YDARP%SPGLAMBDA=SPGLAMBDA
+ENDIF
+IF (PRESENT(SPGSIGMA)) THEN
+  YDARP%SPGSIGMA=SPGSIGMA
+ENDIF
+IF (PRESENT(SDEVTOT)) THEN
+  YDARP%SDEVTOT=SDEVTOT
+ENDIF
+IF (PRESENT(SPGQ)) THEN
+  YDARP%SPGQ=SPGQ
+ENDIF
+IF (PRESENT(SPGA_DT_MAX)) THEN
+  YDARP%SPGA_DT_MAX=SPGA_DT_MAX
+ENDIF
+IF (PRESENT(SPGA_DT_MIN)) THEN
+  YDARP%SPGA_DT_MIN=SPGA_DT_MIN
+ENDIF
 
-
-IF (YDARP%LCLIP) THEN
+IF (YDARP%LCLIP .AND. PRESENT(PHI2D) .AND. PRESENT(SDEV2D)) THEN
   DO JS=LBOUND(YDARP%SDEV2D,DIM=2), UBOUND(YDARP%SDEV2D,DIM=2)
     DO JN=LBOUND(YDARP%SDEV2D,DIM=1), UBOUND(YDARP%SDEV2D,DIM=1)
       ZPHI=YDARP%PHI2D( JN, JS)
@@ -575,54 +602,54 @@ END SUBROUTINE EVOLVE_ARP
 !
 !
 !
-SUBROUTINE evolve_arp_spg(ydarp,ydarpp1,ydarpp2,ydarpp3,karp,ldinit)
+SUBROUTINE EVOLVE_ARP_SPG(YDARP,YDARPP1,YDARPP2,YDARPP3,KARP,LDINIT)
 ! ----------------------------------------------------------------------
 ! evolve the SPG field by nsubteps
 ! ----------------------------------------------------------------------
-TYPE (SPECTRAL_ARP),          INTENT(INOUT) :: ydarp
-TYPE (SPECTRAL_ARP),OPTIONAL, INTENT(INOUT) :: ydarpp1,ydarpp2,ydarpp3
-INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: karp
-LOGICAL, OPTIONAL,            INTENT(IN)    :: ldinit
+TYPE (SPECTRAL_ARP),          INTENT(INOUT) :: YDARP
+TYPE (SPECTRAL_ARP),OPTIONAL, INTENT(INOUT) :: YDARPP1,YDARPP2,YDARPP3
+INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: KARP
+LOGICAL, OPTIONAL,            INTENT(IN)    :: LDINIT
 !
 !   local variables
 !
-LOGICAL :: llinit
-INTEGER(KIND=JPIM) :: isteps,jstep,i
-INTEGER(KIND=JPIM) :: jmloc, im,jir,jn, inm, ilen1, ilen2, idxnar, irmax, inmax, inn
-INTEGER(KIND=JPIM) :: jfld
-INTEGER(KIND=JPIM) :: maxsubsteps 
-REAL(KIND=JPRB)    :: zlimit
-REAL(KIND=JPRB)    :: spgnumber, spgprev1, spgprev2, spgprev3
-REAL(KIND=JPRB)    :: spgrep, spgren, spgimp, spgimn, spggamma
-REAL(KIND=JPRB), DIMENSION(:),     ALLOCATABLE :: znoise
-REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: znar2d
+LOGICAL :: LLINIT
+INTEGER(KIND=JPIM) :: ISTEPS, JSTEP, I
+INTEGER(KIND=JPIM) :: JMLOC, IM, JIR, JN, INM, ILEN1, ILEN2, IDXNAR, IRMAX, INMAX, INN
+INTEGER(KIND=JPIM) :: JFLD
+INTEGER(KIND=JPIM) :: MAXSUBSTEPS 
+REAL(KIND=JPRB)    :: ZLIMIT
+REAL(KIND=JPRB)    :: SPGNUMBER, SPGPREV1, SPGPREV2, SPGPREV3
+REAL(KIND=JPRB)    :: SPGREP, SPGREN, SPGIMP, SPGIMN, SPGGAMMA
+REAL(KIND=JPRB), DIMENSION(:),     ALLOCATABLE :: ZNOISE
+REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZNAR2D
 !
 #include "fkstar.func.h"
 !
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:EVOLVE_ARP_SPG',0,ZHOOK_HANDLE)
-IF (PRESENT(ldinit)) THEN
-  llinit=ldinit
+IF (PRESENT(LDINIT)) THEN
+  LLINIT=LDINIT
 ELSE
-  llinit=.FALSE.
+  LLINIT=.FALSE.
 ENDIF
-IF (PRESENT(karp)) THEN
-  isteps=karp
+IF (PRESENT(KARP)) THEN
+  ISTEPS=KARP
 ELSE
-  isteps=1
+  ISTEPS=1
 ENDIF
 
-maxsubsteps=8  ! There should be better defined in the future
-ALLOCATE(znoise(maxsubsteps))
-ALLOCATE(znar2d(ydarp%sf%ns2d,4*(1+ydarp%sf%nsmax)*maxsubsteps))
+MAXSUBSTEPS=8  ! There should be better defined in the future
+ALLOCATE(ZNOISE(MAXSUBSTEPS))
+ALLOCATE(ZNAR2D(YDARP%SF%NS2D,4*(1+YDARP%SF%NSMAX)*MAXSUBSTEPS))
 
-DO jstep=1, isteps
+DO JSTEP=1, ISTEPS
   !
   !   generate new noise and add to spectral field
   !
-  DO jmloc=1,ydarp%sf%nump
-    im=YDARP%SF%myms(jmloc)
+  DO JMLOC=1,YDARP%SF%NUMP
+    IM=YDARP%SF%MYMS(JMLOC)
     !
     !   generate all random numbers for M=IM and N=M, M+1, ..., NSMAX
     !    real and imaginary part (factor min(1,im))
@@ -634,64 +661,64 @@ DO jstep=1, isteps
     !      n-index:      goes from m to nsmax      goes from 0 to the spectral m-truncation f(n) i.e. the ellipse width
     !      totalwavenum: is n                      is fkstar(n,m) as in Jb
     !
-    ilen2=ydarp%sf%ncpl4m(im) ! number of real and imaginary coefficients for M=im
-    DO jfld=1,ydarp%sf%ns2d
-      CALL GAUSSIAN_DISTRIBUTION(  znar2d(jfld,     1:ilen2*maxsubsteps), ydarp%rs2d(jmloc, jfld) )
+    ILEN2=YDARP%SF%NCPL4M(IM) ! number of real and imaginary coefficients for M=im
+    DO JFLD=1,YDARP%SF%NS2D
+      CALL GAUSSIAN_DISTRIBUTION( ZNAR2D(JFLD,1:ILEN2*MAXSUBSTEPS),YDARP%RS2D(JMLOC,JFLD) )
     ENDDO
-    irmax=3                  ! lam : 4 spectral coeffs per (n,m)
-    DO jir=0,irmax
-      inmax=ydarp%sf%ncpl4m(im)/4 - 1  ! lam : ncpl4(m)/4 complex coeffs for each m
-      DO jn=0,inmax
-        inn=FKSTAR(jn,im,ydarp%sf%nsmax,ydarp%sf%nmsmax)   ! lam : total wavenumber=f(n,m)
-        inm=ydarp%sf%nesm0(im)+jn*4+jir
-        idxnar=1+jn*4+jir
+    IRMAX=3                  ! lam : 4 spectral coeffs per (n,m)
+    DO JIR=0,IRMAX
+      INMAX=YDARP%SF%NCPL4M(IM)/4 - 1  ! lam : ncpl4(m)/4 complex coeffs for each m
+      DO JN=0,INMAX
+        INN=FKSTAR(JN,IM,YDARP%SF%NSMAX,YDARP%SF%NMSMAX)   ! lam : total wavenumber=f(n,m)
+        INM=YDARP%SF%NESM0(IM)+JN*4+JIR
+        IDXNAR=1+JN*4+JIR
         !
         !   2D fields
         !
-        DO jfld=1,ydarp%sf%ns2d
+        DO JFLD=1,YDARP%SF%NS2D
           !
           !   clipping of forcing noise
           !
-          IF (ydarp%lclip) THEN
-              IF (llinit) THEN
-                zlimit=4.0_JPRB
+          IF (YDARP%LCLIP) THEN
+              IF (LLINIT) THEN
+                ZLIMIT=4.0_JPRB
               ELSE
-                zlimit=10.0_JPRB
+                ZLIMIT=10.0_JPRB
               ENDIF
-            do i=1,maxsubsteps
-              znoise(i)=znar2d(jfld,(idxnar-1)*maxsubsteps+i)
-              znoise(i)=MAX(-zlimit,MIN(zlimit, znoise(i)))
-              znoise(i)=ydarp%sdevtot*znoise(i)
-            enddo
+            DO I=1,MAXSUBSTEPS
+              ZNOISE(I)=ZNAR2D(JFLD,(IDXNAR-1)*MAXSUBSTEPS+I)
+              ZNOISE(I)=MAX(-ZLIMIT,MIN(ZLIMIT, ZNOISE(I)))
+              ZNOISE(I)=YDARP%SDEVTOT*ZNOISE(I)
+            ENDDO
           ENDIF
-          spgprev1=ydarpp1%sf%sp2d( inm, jfld )
-          spgprev2=ydarpp2%sf%sp2d( inm, jfld )
-          spgprev3=ydarpp3%sf%sp2d( inm, jfld )
-          CALL SPGSOLVER (llinit,jn,im,jir,inn,ydarp%sf%nsmax,ydarp%sf%nmsmax,maxsubsteps,&
-               &  ydarp%spgq,ydarp%spgsigma,ydarp%spglambda,&
-               &  ydarp%spgmu,ydarp%spga_dt_max,ydarp%spga_dt_min,znoise(1:maxsubsteps),&
-               &  spgprev1,spgprev2,spgprev3)            
-              ydarpp1%sf%sp2d( inm, jfld ) = spgprev1
-              ydarpp2%sf%sp2d( inm, jfld ) = spgprev2
-              ydarpp3%sf%sp2d( inm, jfld ) = spgprev3
+          SPGPREV1=YDARPP1%SF%SP2D( INM, JFLD )
+          SPGPREV2=YDARPP2%SF%SP2D( INM, JFLD )
+          SPGPREV3=YDARPP3%SF%SP2D( INM, JFLD )
+          CALL SPGSOLVER (LLINIT,JN,IM,JIR,INN,YDARP%SF%NSMAX,YDARP%SF%NMSMAX,MAXSUBSTEPS,&
+               &  YDARP%SPGQ,YDARP%SPGSIGMA,YDARP%SPGLAMBDA,&
+               &  YDARP%SPGMU,YDARP%SPGA_DT_MAX,YDARP%SPGA_DT_MIN,ZNOISE(1:MAXSUBSTEPS),&
+               &  SPGPREV1,SPGPREV2,SPGPREV3)            
+              YDARPP1%SF%SP2D( INM, JFLD ) = SPGPREV1
+              YDARPP2%SF%SP2D( INM, JFLD ) = SPGPREV2
+              YDARPP3%SF%SP2D( INM, JFLD ) = SPGPREV3
         ENDDO
       ENDDO ! JN
     ENDDO ! JIR
-    DO jir=0,irmax
-      inmax=ydarp%sf%ncpl4m(im)/4 - 1  ! lam : ncpl4(m)/4 complex coeffs for each m
-      DO jn=0,inmax
-        inn=FKSTAR(jn,im,ydarp%sf%nsmax,ydarp%sf%nmsmax)   ! lam : total wavenumber=f(n,m)
-        inm=ydarp%sf%nesm0(im)+jn*4+jir
-        idxnar=1+jn*4+jir
-        DO jfld=1,ydarp%sf%ns2d
-          spgrep=ydarpp1%sf%sp2d( ydarp%sf%nesm0(im)+jn*4  , jfld)
-          spgren=ydarpp1%sf%sp2d( ydarp%sf%nesm0(im)+jn*4+1, jfld)
-          spgimp=ydarpp1%sf%sp2d( ydarp%sf%nesm0(im)+jn*4+2, jfld)
-          spgimn=ydarpp1%sf%sp2d( ydarp%sf%nesm0(im)+jn*4+3, jfld)
-          CALL SPGTRANS (jn,im,jir,inn,ydarp%sf%nsmax,ydarp%sf%nmsmax,&
-             & ydarp%spgq,ydarp%spglambda,ydarp%spgmu,ydarp%spga_dt_max,ydarp%spga_dt_min, &
-             & spgnumber,spgrep,spgren,spgimp,spgimn)
-          ydarp%sf%sp2d( inm, jfld ) = spgnumber
+    DO JIR=0,IRMAX
+      INMAX=YDARP%SF%NCPL4M(IM)/4 - 1  ! lam : ncpl4(m)/4 complex coeffs for each m
+      DO JN=0,INMAX
+        INN=FKSTAR(JN,IM,YDARP%SF%NSMAX,YDARP%SF%NMSMAX)   ! LAM : TOTAL WAVENUMBER=F(N,M)
+        INM=YDARP%SF%NESM0(IM)+JN*4+JIR
+        IDXNAR=1+JN*4+JIR
+        DO JFLD=1,YDARP%SF%NS2D
+          SPGREP=YDARPP1%SF%SP2D( YDARP%SF%NESM0(IM)+JN*4  , JFLD)
+          SPGREN=YDARPP1%SF%SP2D( YDARP%SF%NESM0(IM)+JN*4+1, JFLD)
+          SPGIMP=YDARPP1%SF%SP2D( YDARP%SF%NESM0(IM)+JN*4+2, JFLD)
+          SPGIMN=YDARPP1%SF%SP2D( YDARP%SF%NESM0(IM)+JN*4+3, JFLD)
+          CALL SPGTRANS (JN,IM,JIR,INN,YDARP%SF%NSMAX,YDARP%SF%NMSMAX,&
+             & YDARP%SPGQ,YDARP%SPGLAMBDA,YDARP%SPGMU,YDARP%SPGA_DT_MAX,YDARP%SPGA_DT_MIN, &
+             & SPGNUMBER,SPGREP,SPGREN,SPGIMP,SPGIMN)
+          YDARP%SF%SP2D( INM, JFLD ) = SPGNUMBER
         ENDDO
       ENDDO
     ENDDO
@@ -701,7 +728,7 @@ ENDDO ! JSTEP
 DEALLOCATE(ZNAR2D)
 
 IF (LHOOK) CALL DR_HOOK('SPECTRAL_ARP_MOD:EVOLVE_ARP_SPG',1,ZHOOK_HANDLE)
-end SUBROUTINE evolve_arp_spg
+END SUBROUTINE EVOLVE_ARP_SPG
 !
 !
 !

@@ -1,8 +1,12 @@
 #!/bin/bash
+## This script is used to prepare for SPG as pattern generator in either SPPT or SPP
+## Ole Vignes, met.no, Nov. 2018
 
 . header.sh
 
-outfile=$CLIMDIR/SPG_param.sh
+MODE=${1:-'SDT'}
+
+outfile=$CLIMDIR/SPG_param_$MODE.sh
 if [ -s $outfile ]; then
     echo "Output file '$outfile' exists, nothing to do!"
     trap - 0
@@ -20,11 +24,22 @@ trap "Trapbody $WDIR $1 ; exit 1" 0
 echo "Trying to create: '$outfile'"
 
 nstrides=$((3600/TSTEP))
-sdev=${SDEV_SDT:-0.5}
-lscale=$( perl -e "print ${XLCOR_SDT:-500000} / 1000" )
-tscale=${TAU_SDT:-10800}
-a_dt_min=${SPGADTMIN_SDT:-0.15}
-a_dt_max=${SPGADTMAX_SDT:-3.0}
+if [ "$MODE" = "SDT" ]; then
+  sdev=${SDEV_SDT:-0.5}
+  lscale=$( perl -e "print ${XLCOR_SDT:-500000} / 1000" )
+  tscale=${TAU_SDT:-10800}
+  a_dt_min=${SPGADTMIN_SDT:-0.15}
+  a_dt_max=${SPGADTMAX_SDT:-3.0}
+elif [ "$MODE" = "SPP" ]; then
+  sdev=${SDEV_SPP:-1.0}
+  lscale=$( perl -e "print ${XLCOR_SPP:-1000000} / 1000" )
+  tscale=${TAU_SPP:-21600}
+  a_dt_min=${SPGADTMIN_SPP:-0.15}
+  a_dt_max=${SPGADTMAX_SPP:-3.0}
+else
+  echo "Bad mode '$MODE' in $0, expected 'SDT' or 'SPP'!"
+  exit
+fi
 dxykm=$( perl -e "print $GSIZE / 1000." )
 
 cat > SPG.conf <<EOF
@@ -47,12 +62,12 @@ $a_dt_max         ! a_dt_max - parameter that controls accuracy of time integrat
 15                ! comput_resolution - computational resolution (5-20)
 -1                ! calc_stat - calculate field statistics (+1 yes, -1 no)
 $dxykm            ! horizontal mesh size, km
-405.7             ! dseed - random numbers generation parameter
+405.7             ! dseed - random numbers generation parameter (makes no difference for our use case)
 EOF
 
 cat SPG.conf
 
-$BINDIR/SPG SPG.conf $outfile || exit
+$BINDIR/SPG SPG.conf $outfile $MODE || exit
 
 cat $outfile
 
