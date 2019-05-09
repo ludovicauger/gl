@@ -5,8 +5,8 @@
 default.sms:  the default SMS container
 %end
 
-[[ $USE_REARCHIVE_EPS_EC_OPER == "no" ]] && { Get_cluster_data || exit  ; }
-Cluster || exit 
+Get_cluster_data || exit 1
+Cluster || exit 1
 
 %include <end.h>
 

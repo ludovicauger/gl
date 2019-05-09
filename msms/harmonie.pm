@@ -19,19 +19,18 @@
 ##    value of this &Env call.
 
 %env = (
-   'LSPSDT'   => { 0 => '.FALSE.' },
    'ANAATMO'  => { 0 => '3DVAR' },
    'LSMIXBC'  => { 0 => 'yes' },
    'ANASURF'  => { 0 => 'CANARI_OI_MAIN' },
+   'PERTATMO' => { 0 => 'none' },
+   'PERTSURF' => { 0 => 'none' },
    'HWRITUPTIMES' => { 0 => '00-21:3,24-60:6' },
    'SWRITUPTIMES' => { 0 => '00-06:3' },
-   'HH_LIST' => { 0 => '00-21:3' },
-   'LL_LIST' => { 0 => '36,3' },
-   'LSMIXBC'  => { 0 => 'yes' },
-   #'PHYSICS' => [ "arome", "alaro" ],  # Use this for multi-model (in LETKF, HarmonEPS, ...).
-   'ENSCTL'   => [ '000' ],
-   'OBSMONITOR' => { 0 => 'obstat' },
    'ARSTRATEGY' => { 0 => 'climate:fg:verif:[an|fc]_fa:pp_grb' },
+   'ENSCTL'   => [ '000' ],
+   'LSPSDT'   => { 0 => '.FALSE.' },
+   'OBSMONITOR' => { 0 => 'obstat' },
+   #'PHYSICS' => [ "arome", "alaro" ],  # Use this for multi-model (in LETKF, HarmonEPS, ...).
 
 # SLAFLAG: Forecast length to pick your perturbation end point from
 # SLAFDIFF: Hours difference to pick your perturbation start point from
@@ -54,7 +53,6 @@
    'ENSBDMBR' => [ 0 ],
    'SLAFLAG'  => [    0,    6,     6,    12,    12,  18,     18,   24,    24,    30,    30],
    'SLAFDIFF' => [    0,    6,     6,     6,     6,    6,     6,    6,     6,     6,     6],
-   'SLAFK'    => ['1.0','1.60','-1.60','1.4','-1.4','1.2','-1.2','1.0','-1.0','0.86','-0.86'],
 # When using ECMWF ENS the members should be defined
    # 'ENSBDMBR' => [ 0, 1..10 ],
 

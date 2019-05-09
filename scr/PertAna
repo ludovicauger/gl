@@ -54,6 +54,9 @@ else
     echo "Could not find a base analysis from member $eee, abort!"
     exit 1
 fi
+
+echo "Input reference file:"
+ls -l FILE1
 cp FILE1 FILE4
 
 # TKE settings

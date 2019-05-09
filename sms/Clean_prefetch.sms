@@ -23,13 +23,15 @@ elif [ $BDSTRATEGY = "eps_ec_oper" ] ; then
     FILE1=prefetch_part1_$DTG.tar
     FILE2=prefetch_part2_$DTG.tar
     FILE3=prefetch_part3_$DTG.tar
+    FILE4=prefetch_part4_$DTG.tar
 
-    tar cf $FILE1 mars_prefetch_*+?.* mars_prefetch_*+1?.* 
-    tar cf $FILE2 mars_prefetch_*+[23]?.* 
-    tar cf $FILE3 mars_prefetch_*+[45]?.* 
+    ls mars_prefetch_*+?.* mars_prefetch_*+1?.* >/dev/null 2>&1 && tar cf $FILE1 mars_prefetch_*+?.* mars_prefetch_*+1?.* 
+    ls mars_prefetch_*+[23]?.** >/dev/null 2>&1 && tar cf $FILE2 mars_prefetch_*+[23]?.* 
+    ls mars_prefetch_*+[45]?.* >/dev/null 2>&1 && tar cf $FILE3 mars_prefetch_*+[45]?.* 
+    ls mars_prefetch_*+[67]?.* >/dev/null 2>&1 && tar cf $FILE4 mars_prefetch_*+[67]?.* 
 
-    for F in $FILE1 $FILE2 $FILE3 ; do
-      Access_lpfs -to $F $EARK/$F || exit 1
+    for F in $FILE1 $FILE2 $FILE3 $FILE4 ; do
+      [[ -s $F ]] && { Access_lpfs -to $F $EARK/$F || exit 1 ; }
     done
 
    }
