@@ -151,26 +151,36 @@ MODULE module_obstypes
           all_obs(nused)%name="ship"
           all_obs(nused)%var%name="t2m"
           all_obs(nused)%var%nr=39
+          all_obs(nused)%var%subtypestart=21
+          all_obs(nused)%var%subtypeend=24
         CASE ("ship_td2m") ! 40
           all_obs(nused)%obnumber=1
           all_obs(nused)%name="ship"
           all_obs(nused)%var%name="td2m"
           all_obs(nused)%var%nr=40
+          all_obs(nused)%var%subtypestart=21
+          all_obs(nused)%var%subtypeend=24
         CASE ("ship_u10m") ! 41
           all_obs(nused)%obnumber=1
           all_obs(nused)%name="ship"
           all_obs(nused)%var%name="u10m"
           all_obs(nused)%var%nr=41
+          all_obs(nused)%var%subtypestart=21
+          all_obs(nused)%var%subtypeend=24
         CASE ("ship_v10m") ! 42
           all_obs(nused)%obnumber=1
           all_obs(nused)%name="ship"
           all_obs(nused)%var%name="v10m"
           all_obs(nused)%var%nr=42
+          all_obs(nused)%var%subtypestart=21
+          all_obs(nused)%var%subtypeend=24
        CASE ("ship_rh2m") ! 58
           all_obs(nused)%obnumber=1
           all_obs(nused)%name="ship"
           all_obs(nused)%var%name="rh2m"
           all_obs(nused)%var%nr=58
+          all_obs(nused)%var%subtypestart=21
+          all_obs(nused)%var%subtypeend=24
         CASE ("dribu_z")
           all_obs(nused)%obnumber=4
           all_obs(nused)%name="dribu"
