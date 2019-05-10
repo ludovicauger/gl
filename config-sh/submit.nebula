@@ -37,7 +37,7 @@ my $is_alaro_ctl = 0;
 
 $ompthreads=1;
 ##Forecast
-$ompth_fc = $is_control && $is_production ? 4 : 4;
+$ompth_fc = $is_control && $is_production ? 4 : 1;
 # use hyper-threading iff omp_threads > 1
 $tpn_fc = ( $ompth_fc == 1 ? 32 : int(64/$ompth_fc) );
 
