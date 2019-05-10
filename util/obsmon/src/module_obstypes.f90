@@ -374,8 +374,8 @@ MODULE module_obstypes
           all_obs(nused)%sensor%channels=-1
           IF ( verbose > 1 ) write(*,*) nused,'-> Init ',TRIM(all_obs(nused)%name),' ',TRIM(all_obs(nused)%var%fname)
         ENDIF
+        nused=nused+1
       ENDDO
-      nused=nused+1
     ENDDO
     DEALLOCATE(obtype_vars)
   END SUBROUTINE init_conv_vert
