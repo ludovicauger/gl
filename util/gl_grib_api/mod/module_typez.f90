@@ -205,6 +205,7 @@ MODULE typez
          CHARACTER(LEN=1)             :: positive =' '     ! NETCDF direction of fluxes on output (d|u), when u, flux is multiplied by -1
  END TYPE nctrans 
 
+#ifdef USE_NETCDF
  TYPE netcdf_att_type
          CHARACTER(LEN=NF90_MAX_NAME) :: cname                   ! attribute name
          INTEGER                      :: itype                   ! attribute type, using netcdf types
@@ -212,6 +213,7 @@ MODULE typez
          INTEGER(KIND=jpim)           :: ival                    ! attribute value, integer
          REAL(KIND=jprb)              :: zval                    ! attribute value, real
  END TYPE netcdf_att_type
+#endif
 
  TYPE lfi_conf_type
    CHARACTER(LEN=100) :: txt

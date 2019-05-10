@@ -37,14 +37,16 @@ elif [ $BDSTRATEGY = "eps_ec_oper" -a $USE_REARCHIVE_EPS_EC_OPER = "yes" ] ; the
 
   cd $WRK
 
-  for FILE in prefetch_part1_$NDTG.tar \
-              prefetch_part2_$NDTG.tar \
-              prefetch_part3_$NDTG.tar ; do
+  FILE=prefetch_part1_$NDTG.tar
+  Access_lpfs -from $EARK/$FILE $WRK/$FILE > /dev/null 2>&1 || { echo "Could not find $FILE in $EARK on ECFS" ; exit 1 ; }
+  tar xf $FILE
+  rm -f $FILE
 
-   signal=0
-   Access_lpfs -from $EARK/$FILE $WRK/$FILE > /dev/null 2>&1 || { echo "Could not find $FILE in $EARK on ECFS" ; exit 1 ; }
-   tar xf $FILE
-   rm -f $FILE
+  for FILE in prefetch_part2_$NDTG.tar \
+              prefetch_part3_$NDTG.tar \
+              prefetch_part4_$NDTG.tar ; do
+
+   Access_lpfs -from $EARK/$FILE $WRK/$FILE > /dev/null 2>&1 && { tar xf $FILE ; rm -f $FILE ; }
   done
 
   touch $WRK/prefetch_from_ecfs

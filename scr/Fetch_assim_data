@@ -109,7 +109,7 @@ if [ "$JB_INTERPOL" == "yes" -a "$JBFOUND" -eq "0" ]; then
 
   # Interpolate statistics
   mm=`mandtg -month $DTG`
-  jbconv.sh $VLEV $CLIMDIR/m$mm || exit 1
+  jbconv.sh $NLEV $CLIMDIR/m$mm || exit 1
 elif [ "$JB_INTERPOL" != "yes" -a "$JBFOUND" -eq "0" ]; then
 
   # Can not continue if they were not found and JB_INTERPOL is not yes
@@ -229,7 +229,7 @@ if [ $LVARBC = "T" ]; then
        cp $VARBC_dir2_file $ARCHIVE/VARBC.cycle.2
 
        cd $WRK
-       ln -sf ${HM_LIB}/nam/list.gpssol whitelist.dat || exit 1
+       get_list_gpssol || exit 1
        Merge_VARBC_GNSS || exit 1
        cp VARBC.cycle.out $ARCHIVE/.
        mv VARBC.cycle.out VARBC.cycle

@@ -37,6 +37,7 @@ BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 COMPILE_ENKF=${COMPILE_ENKF-"no"}             # Compile LETKF code (yes|no)
 COMPILE_DABYFA=${COMPILE_DABYFA-"no"}         # Compile FA/VC code (yes|no)
+SURFEX_OFFLINE_BINARIES="no"                  # Switch to compile and use offline SURFEX binaries           
 
 # **** Misc, defined first because it's used later ****
 
@@ -73,10 +74,6 @@ VLEV=65                                 # Vertical level definition.
                                         # See the other choices from scr/Vertical_levels.pl
 
 # **** High level forecast options ****
-NAMELIST_BASE="harmonie"                # Input for namelist generation (harmonie|alaro1)
-                                        #   harmonie : The default HARMONIE namelist base nam/harmonie_namelists.pm
-                                        #   alaro1   : For ALARO-1 baseline with only a few configurations available
-                                        #              nam/alaro1_namelists.pm
 DYNAMICS="nh"                           # Hydrostatic or non-hydrostatic dynamics (h|nh)
 VERT_DISC=vfd                           # Discretization in the vertical (vfd,vfe)
                                         # Note that vfe does not yet work in non-hydrostatic mode
@@ -85,9 +82,9 @@ DFI="none"                              # Digital filter initialization (idfi|fd
                                         # idfi : Incremental dfi
                                         # fdfi : Full dfi
                                         # none : No initialization (AROME default case)
-LSPBDC=no                               # Spectral boundary contions option off(no) | on(yes)
-LGRADSP=yes                             # Apply Wedi/Hortal vorticity dealiasing
-LUNBC=yes                               # Apply upper nested boundary condition
+LSPBDC=no                               # Spectral upper boundary contions option (no|yes)
+LGRADSP=yes                             # Apply Wedi/Hortal vorticity dealiasing (yes|no)
+LUNBC=yes                               # Apply upper nested boundary condition (yes|no)
 
 # Highlighted physics switches
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L"|"2-L"|"DIF"
@@ -100,10 +97,11 @@ MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
-HARATU="yes"                            # Switch for HARATU turbulence scheme (no|yes)
+HARATU="yes"                            # Switch for HARATU turbulence scheme (yes|no)
 ALARO_VERSION=0                         # Alaro version (1|0)
 NPATCH=2                                # Number of patches over land in SURFEX (see also LISBA_CANOPY)
 LISBA_CANOPY=".FALSE."                  # Activates surface boundary multi layer scheme over land in SURFEX (must be .FALSE. for NPATCH>1)
+
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
 ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI_OI_MAIN|OI|CANARI_EKF_SURFEX|EKF|fgcopy|none)
@@ -120,7 +118,6 @@ ANASURF_MODE="before"                   # When ANASURF should be done
 NNCV="1,1,1,1"                          # Active EKF control variables. 1=WG2 2=WG1 3=TG2 4=TG1
 NNCO="1,1,0,0,1"                        # Active observation types (Element 1=T2m, element 2=RH2m and element 3=Soil moisture, element 5=SWE) 
 CFORCING_FILETYPE="NETCDF"              # Offline surfex forcing format (NETCDF/ASCII)
-SURFEX_OFFLINE_BINARIES="no"            # Switch to compile and use offline SURFEX binaries           
 
 MAKEODB2=no                             # Conversion of ODB-1 to ODB-2 using odb_migrator
 
@@ -129,6 +126,8 @@ SST_SOURCES="IFS"                       # List of external SST sources like IFS|
 
 LSMIXBC=yes                             # Spectral mixing of LBC0 file before assimilation
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
+JB_REF_DOMAIN=DKCOEXP                   # Reference domain used for interpolation of structure functions. 
+                                        # Note that the vertical level definition has to be the same
 
 # **** Observations ****
 OBDIR=$HM_DATA/observations             # Observation file directory
@@ -215,7 +214,7 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 #                        Note that only LL up to 9h is supported
                                 #                        with this you should set your ENSMSEL members
                                 # eps_ec               : ECMWF ENS members from the GLAMEPS ECFS archive.
-                                #                        Data available from 2013 and onwards
+                                #                        Data available from Feb 2013 - June 2019
                                 # eps_ec_oper          : ECMWF ENS members from the operational archives
                                 #                        note that data has a limited lifetime in MARS
 
@@ -227,12 +226,15 @@ PERTDIA_BDINT=6                 # Perturbation diagnostics interval
 ENSMSEL=                                # Ensemble member selection, comma separated list, and/or range(s):
                                         # m1,m2,m3-m4,m5-m6:step    mb-me == mb-me:1 == mb,mb+1,mb+2,...,me
                                         # 0=control. ENSMFIRST, ENSMLAST, ENSSIZE derived automatically from ENSMSEL.
-ENSINIPERT="none"                       # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv.
+ENSINIPERT=bnd                          # Ensemble perturbation method (bnd). Not yet implemented: etkf, hmsv.
 EPERT_MODE="after"                      # add IC perturbations before/after analysis in EPS mode
 ENSCTL=                                 # Which member is my control member? Needed for ENSINIPERT=bnd. See harmonie.pm.
 ENSBDMBR=                               # Which host member is used for my boundaries? Use harmonie.pm to set.
 ENSMFAIL=0                              # Failure tolerance for all members.
 ENSMDAFAIL=0                            # Failure tolerance for members doing own DA. Not implemented.
+
+SCALE_PERT=yes                          # Scale perturbations based on energy norm and
+EREF=35000.                             # energy reference
 SLAFK=1.0                               # best set in harmonie.pm
 SLAFLAG=0                               # --- " ---
 SLAFDIFF=0                              # --- " ---
@@ -258,20 +260,19 @@ if [ "$SPPT" == yes ]; then             # Options to be written to NAMSPSDT
 fi
 
 # *** This part is for EDA with observations perturbation
-PERTATMO=none                           # ECMAIN  : In-line observation perturbation using the default IFS way.
+# Only active in ensemble mode
+PERTATMO=CCMA                           # ECMAIN  : In-line observation perturbation using the default IFS way.
                                         # CCMA    : Perturbation of the active observations only (CCMA content)
                                         #           before the Minimization, using the PERTCMA executable.
                                         # none    : no perturbation of upper-air observations
 
-PERTSURF=none                           # ECMA    : perturb also the surface observation before Canari (recommended
+PERTSURF=model                          # ECMA    : perturb also the surface observation before Canari (recommended
                                         #         : for EDA to have full perturbation of the initial state).
                                         # model   : perturb surface fields in grid-point space (recursive filter)
                                         # none    : no perturbation for surface observations.
 
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
-SCALE_PERT=no                           # Scale perturbations based on energy norm and
-EREF=35000.                             # energy reference
 
 # **** Climate files **** 
 CREATE_CLIMATE=${CREATE_CLIMATE-yes}    # Run climate generation (yes|no)
@@ -354,8 +355,8 @@ if [ -z "$ENSMSEL" ] ; then
                                    
 else
   # EPS settings
-  HH_LIST="00-18:6"                       # Which cycles to run, replaces FCINT
-  LL_LIST="36"                            # Forecast lengths for the cycles [h], replaces LL, LLMAIN
+  HH_LIST="00-21:3"                       # Which cycles to run, replaces FCINT
+  LL_LIST="36,3,3,3"                      # Forecast lengths for the cycles [h], replaces LL, LLMAIN
   HWRITUPTIMES="00-06:3"                  # History file output times
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-48:1"                  # Postprocessing times 
@@ -453,7 +454,7 @@ export COMPILE_DABYFA COMPILE_ENKF
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXSELTIMES SFXWFTIMES SFXSWFTIMES
-export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL SINGLEOBS
+export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL JB_REF_DOMAIN SINGLEOBS
 export NPATCH LISBA_CANOPY SURFEX_OFFLINE_BINARIES
 export FIELDMONITOR MAPBIN
 export BDFILE NCNAMES
@@ -463,7 +464,7 @@ export OBDIR OBSMONITOR OBSMON_SYNC
 export DYNAMICS PHYSICS DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
 export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
 export INT_BDFILE INT_SINI_FILE
-export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION ECOCLIMAP_PARAM_VERSION
+export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION
 export SIMULATION_TYPE
 export ARSTRATEGY FREQ_RESET_TEMP FREQ_RESET_GUST
 export IO_SERVER IO_SERVER_BD

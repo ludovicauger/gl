@@ -18,20 +18,30 @@ my_ll=${1--1}
 ensctl=${ENSCTL?"ENSCTL not set - fatal error in PertAna"}
 eee=$( perl -e 'printf("%03d",shift)' $ensctl )
 
+if [ -s $WRK/tot_energy_norm.out ]; then
+  scalpert=`tail -1 $WRK/tot_energy_norm.out`
+  scalpert=`echo $scalpert`  #remove blanks
+  [[ $(( ENSMBR % 2 )) -eq 0 ]] && scalpert="-$scalpert"
+else
+  scalpert=$SLAFK
+fi
+
 echo
 echo "Check perturbations for member $ENSMBR against $ensctl"
-echo "SLAFLAG=$SLAFLAG SLAFK=$SLAFK SLAFDIFF=$SLAFDIFF"
+echo "SLAFLAG=$SLAFLAG SLAFK=$scalpert SLAFDIFF=$SLAFDIFF"
 echo
 
 cat > naminterp << EOF
 &naminterp
-READKEY%NAME='SNNNTEMPERATURE','SNNNHUMI.SPECIFI',
-             'SNNNWIND.U.PHYS','SNNNWIND.V.PHYS',
-             'SURFPRESSION',
+READKEY%FANAME='SNNNTEMPERATURE','SNNNHUMI.SPECIFI',
+               'SNNNWIND.U.PHYS','SNNNWIND.V.PHYS',
+               'SURFPRESSION',
 ISTOP=-$EZONE
 JSTOP=-$EZONE
 /
 EOF
+
+cat naminterp
 
 L=0
 while [ $L -le $LL ] ; do

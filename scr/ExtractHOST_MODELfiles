@@ -12,7 +12,7 @@ while [ ! -s $OUTFILE ] ; do
 
   case $INFILE in
 
-   ANAB1999+0000)
+   MXMIN1999+0000)
     INFILE=ICMSHHARM+0000
     ;;
    *)

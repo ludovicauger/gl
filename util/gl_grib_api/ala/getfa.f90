@@ -416,7 +416,7 @@
      WHERE( ABS( fpoint+rmisval ) < 1.e-6_jprb ) &
      fpoint = err_ind
 
-     IF ( ipar < 3 ) THEN
+     IF ( ipar < 3 .AND. ivisibility /= 1 ) THEN
       IF ( ALL( ABS(fpoint-err_ind)>1.e-6 ).AND. &
        & ivisibility == 0 ) THEN
          ivisibility = 0
@@ -547,11 +547,13 @@
      ENDIF
     ENDIF
 
-    IF ( found_lsm .AND. &
+    IF ( ivisibility /= 1 ) THEN
+      IF ( found_lsm .AND. &
      &     ivisibility == 0 ) THEN
            ivisibility = 0
-    ELSE
+      ELSE
            ivisibility = -1
+      ENDIF
     ENDIF
 
     ! Some surface fields

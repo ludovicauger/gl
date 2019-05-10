@@ -161,7 +161,6 @@ TSTEP=30
 
 CROU=${CROU-NONE} #NONE, Z01D, OROT, BE04
 
-nud=.TRUE.
 LDSL=.TRUE.
 LDSH=.TRUE.
 LDSV=.TRUE.
@@ -609,18 +608,9 @@ cat > $namatm << EOF
    RELAX_TAUQ=3600.,
    RELAX_TAUT=3600.,
    RELAX_TAUU=3600.,
-   LT_NUDG=${nud},
-   NT_NUDG_DEB=1,    
-   NT_NUDG_NUM=1,    
-   NL_T_NUDG_TIME(1)=97200,
-   LQV_NUDG=${nud},
-   NQV_NUDG_DEB=2,    
-   NQV_NUDG_NUM=1,    
-   NL_QV_NUDG_TIME(1)=97200,
-   LUV_NUDG=${nud},
-   NU_NUDG_DEB=3,    
-   NUV_NUDG_NUM=1,    
-   NL_UV_NUDG_TIME(1)=97200,
+   LT_NUDG=.FALSE.,
+   LQV_NUDG=.FALSE.,
+   LUV_NUDG=.FALSE.,
 /
 &NAMMARS
 /
@@ -1068,7 +1058,7 @@ echo " ... running MUSC now"
 
 export DR_HOOK=1
 if [ -z "$MPPEXEC" ]; then
-  ./$MUSCEXE > lola 2>&1 ||        { echo; echo " ... MUSC failed!!! Check log files :"; echo "        ${bold}${PWD}/lola${normal}"; echo "        ${bold}${PWD}/NODE.001_01${normal} "; echo ; exit 1;}
+  $MUSCEXE > lola 2>&1          || { echo; echo " ... MUSC failed!!! Check log files :"; echo "        ${bold}${PWD}/lola${normal}"; echo "        ${bold}${PWD}/NODE.001_01${normal} "; echo ; exit 1;}
 else
   $MPPEXEC $MUSCEXE > lola 2>&1 || { echo; echo " ... MUSC failed!!! Check log files :"; echo "        ${bold}${PWD}/lola${normal}"; echo "        ${bold}${PWD}/NODE.001_01${normal} "; echo ; exit 1;}
 fi

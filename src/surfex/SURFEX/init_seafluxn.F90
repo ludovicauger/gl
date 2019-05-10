@@ -194,7 +194,8 @@ IF (LNAM_READ) THEN
  CALL DEFAULT_SEAICE(HPROGRAM,                                                  &
                      SM%S%CINTERPOL_SIC,SM%S%CINTERPOL_SIT, SM%S%XFREEZING_SST, &
                      SM%S%XSEAICE_TSTEP, SM%S%XSIC_EFOLDING_TIME,               &
-                     SM%S%XSIT_EFOLDING_TIME, SM%S%XCD_ICE_CST, SM%S%XSI_FLX_DRV)     
+                     SM%S%XSIT_EFOLDING_TIME, SM%S%XCD_ICE_CST, SM%S%XSI_FLX_DRV, &
+                     SM%S%LVOLATILE_SIC )
  !                     
  CALL DEFAULT_CH_DEP(SM%CHS%CCH_DRY_DEP) 
  !            
@@ -315,7 +316,7 @@ SELECT CASE(SM%S%CSEAICE_SCHEME)
     CALL ABOR1_SFX('Unknown sea ice scheme: ' // TRIM(SM%S%CSEAICE_SCHEME))
 END SELECT
 CALL SM%S%ICE%INIT(HPROGRAM)
-SM%S%ICE%LINTERPOL_SIC = SM%S%LINTERPOL_SIC
+SM%S%ICE%LINTERPOL_SIC = (SM%S%LINTERPOL_SIC .OR. SM%S%LVOLATILE_SIC)
 SM%S%ICE%LINTERPOL_SIT = SM%S%LINTERPOL_SIT
 !-------------------------------------------------------------------------------
 !

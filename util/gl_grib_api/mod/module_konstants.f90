@@ -12,7 +12,7 @@
   SAVE
 
   REAL(KIND=jprb), PARAMETER :: gravit    = 9.80665_jprb                ! Constant of gravity
-  REAL(KIND=jprb), PARAMETER :: rearth    = 6.37122e6_jprb              ! (m) Radius of earth
+  REAL(KIND=jprb), PARAMETER :: rearth    = 6.371229e6_jprb             ! (m) Radius of earth
   REAL(KIND=jprb), PARAMETER :: cp        = 1004.67_jprb                ! (J/(Kg*K) Specific heat for dry air
   REAL(KIND=jprb), PARAMETER :: levap     = 2.5e6_jprb                  ! (J/Kg) Latent heat of
                                                                         ! evaporation at 0 degree Celcius

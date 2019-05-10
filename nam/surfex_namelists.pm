@@ -235,6 +235,10 @@ NAM_IO_OFFLINE=>{
     XICE_THICKNESS      => '.75,',
     NUM_LAYERS          => '4,'
  },
+ NAM_SEAICEn=>{
+    LVOLATILE_SIC       => 'LVOLATILE_SIC,',
+    XSIC_EFOLDING_TIME  => '1.0,',
+ },
  NAM_DIAG_SURFn=>{
    LCOEF             => '.TRUE.,',
    LSURF_VARS        => '.TRUE.,',

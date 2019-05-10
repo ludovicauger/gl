@@ -177,8 +177,8 @@ else
 
         # 3DVAR and/or surface assimilation
         IS_ANALYSIS=.TRUE.
-        if [ -s $ARCHIVE/ANAB1999+0000 ] ; then
-          ln -s $ARCHIVE/ANAB1999+0000 fort.10
+        if [ -s $ARCHIVE/MXMIN1999+0000 ] ; then
+          ln -s $ARCHIVE/MXMIN1999+0000 fort.10
            if [ -s $ARCHIVE/ICMSHANAL+0000 ] ; then
              ln -s $ARCHIVE/ICMSHANAL+0000 fort.11
              [[ $NPATCH > 1 ]] && ln -s $ARCHIVE/ICMSHANAL+0000.sfx fort.12

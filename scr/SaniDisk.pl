@@ -90,20 +90,17 @@ if ( $CLEANING_LEVEL eq "default" ) {
 } elsif ( $CLEANING_LEVEL eq "fast" ) {
 
  print "Fast disk cleaning applied \n";
- $keep_cycle= &Env('FCINT','max');
+ $keep_cycle= 6;
  $keep_archive=18;
  $keep_extr=24*2;
- $keep_bd=24;
+ $keep_bd=48;
  $keep_ob=24*2;
  $keep_log=24*7;
-
- # Make sure we do not remove boundaries required for SLAF
- $keep_bd += &Env('SLAFLAG','max');
 
 } elsif ( $CLEANING_LEVEL eq "slow" ) {
 
  print "Slow disk cleaning applied \n";
- $keep_cycle= &Env('FCINT','max');
+ $keep_cycle= 6;
  $keep_archive=24*30;
  $keep_extr=24*30;
  $keep_bd=24*30;

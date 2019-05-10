@@ -6,7 +6,6 @@
 !    are indented 3 new spaces for each new "level"
 ! Please respect this when updating the file, it makes reading it easier
 <PRE>
-
 suite $ENV{EXP}
 
 edit USER $ENV{USER}
@@ -24,12 +23,12 @@ edit SMSTRIES 1
 edit EXP $ENV{EXP}
 edit ARGS ""		             # default arguments to a script
 edit ENVT ""		             # default environment to a script
-edit YMD $ENV{StartDate}             # use first date outside loops
-edit HH $ENV{StartHour}	             # use first hour outside loops
-edit Env_system $ENV{ENV_SYSTEM}     # default
+edit YMD $ENV{StartDate}         # use first date outside loops
+edit HH $ENV{StartHour}	         # use first hour outside loops
+edit Env_system $ENV{ENV_SYSTEM} # default
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
-edit PP ""		             # for progress.log and progressPP.log
-edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit PP ""		                 # for progress.log and progressPP.log
+edit ENSMBR -1                   # ensemble member, -1 for deterministic mode
 edit ENSSIZE $ENV{ENSSIZE}
 edit HM_WD $ENV{HM_WD}
 edit HM_DATA "$ENV{HM_DATA}"
@@ -62,14 +61,13 @@ endif
   endif
 
    family MakeCycleInput
-
       if ( $ENV{SCHEDULER} eq 'ECFLOW' and $ENV{TASK_LIMIT} > 0 ) 
         limit MCI $ENV{TASK_LIMIT}
         inlimit MCI
       endif
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       complete [ $ENV{COMPLETE_FAMILY} =~ /:MakeCycleInput:/ ]
-      trigger ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 ) and InitRun == complete)
+      trigger ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 ) and InitRun == complete )
 
       family Hour
          repeat enumerated HH &Env('HH_LIST','union')
@@ -165,8 +163,10 @@ endloop
         endif
 
         if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{HOST_MODEL} eq 'ifs' )
+        if ( ! ($ENV{REARCHIVE_EPS_EC_OPER} eq 'no' and $ENV{USE_REARCHIVE_EPS_EC_OPER} eq 'yes' ) )
          task MARS_stage_bd
             trigger ( Prepare_cycle == complete )
+        endif
          if ( $ENV{ENS_BD_CLUSTER} eq 'yes' )
          task Cluster
             trigger ( Prepare_cycle == complete and \
@@ -176,7 +176,10 @@ endloop
                       1 )
          endif
          task Prefetch_boundaries
-            trigger ( MARS_stage_bd == complete and \
+            trigger ( 1 and \
+                     if ( ! ($ENV{REARCHIVE_EPS_EC_OPER} eq 'no' and $ENV{USE_REARCHIVE_EPS_EC_OPER} eq 'yes' ) )
+                      MARS_stage_bd == complete and \
+                     endif
                      if ( $ENV{CREATE_CLIMATE} eq 'yes' )
                       Climate == complete and \
                      endif
@@ -246,27 +249,28 @@ endif
 endloop # ENSMBR
          endfamily # Boundaries
 
+       if ( $ENV{COMPCENTRE} eq 'ECMWF' )
          task Clean_prefetch
             trigger ( Boundaries == complete )
-            complete [ $ENV{COMPCENTRE} ne 'ECMWF' ]
+       endif
 
          family Observations
             trigger ( Prepare_cycle == complete and \
-          if( $ENV{ENSMSEL} ne '' and $ENV{CREATE_CLIMATE} eq 'yes ')
-                      ../Climate == complete and \
+          if( $ENV{ENSMSEL} eq '' and $ENV{CREATE_CLIMATE} eq 'yes' )
+                      Climate == complete and \
           endif
                       1 )
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
          family Mbr@EEE@
-          if( $ENV{CREATE_CLIMATE} eq 'yes ')
+          if( $ENV{CREATE_CLIMATE} eq 'yes' )
             trigger ( ../Climate/Mbr@EEE@ == complete )
           endif
     endif
             edit ENSMBR @EEE@
 if( &Env('ANAATMO','@EEE@') =~ /\b(none|blending)\b/ and &Env('ANASURF','@EEE@') =~ /\b(none|fgcopy)\b/ )
-            edit COMPLETE 1
+            complete 1
 endif
             task Prepare_ob
 if ( &Env('ANASURF','@EEE@') eq "OI" or &Env('ANASURF','@EEE@') eq "EKF" )
@@ -429,13 +433,13 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
     if( &Env('ANAATMO','@EEE@') eq '3DVAR' )
                task Screening
                   trigger ( Fetch_assim_data == complete )
-              if ( &Env('PERTATMO','@EEE@') eq 'CCMA' )
+              if ( &Env('PERTATMO','@EEE@') eq 'CCMA' and '@EEE@' ne '-1' )
                task Pertobs_ccma
                   trigger ( Screening == complete )
               endif
                task Minim
                   trigger ( Screening == complete and \
-                           if ( &Env('PERTATMO','@EEE@') eq 'CCMA' )
+                           if ( &Env('PERTATMO','@EEE@') eq 'CCMA' and '@EEE@' ne '-1' )
                             Pertobs_ccma == complete and \
                            endif
                             1 )
@@ -627,10 +631,12 @@ if( $ENV{ANAATMO} ne 'LETKF' )  # LETKF should also use PertSFC. This must be te
         else
                complete 1
         endif
+          if ( &Env('PERTSURF','@EEE@') eq 'model' )
             task PertSFC
                complete [ &Env('ENSCTL','@EEE@') eq '@EEE@' and &Env('SLAFLAG','@EEE@') == 0 ]
-          if ( &Env('ENSCTL','@EEE@') ne '@EEE@' )
+              if ( &Env('ENSCTL','@EEE@') ne '@EEE@' )
                trigger ( ../../Mbr&Env('ENSCTL','@EEE@')/Analysis == complete )
+              endif
           endif
       endif
          endfamily # Perturbations
@@ -863,9 +869,8 @@ endif
             task Field_monitor
                trigger ( Archive_host1 == complete )
            endif
-           if( $ENV{ENSMSEL} ne '' )
+           if ( &Env('SLAFLAG','@EEE@') !~ /\b(0){1,}\b/ )
             task Pertdia
-               complete [ &Env('ENSCTL','@EEE@') eq '@EEE@' or  '@EEE@' eq '-1' ]
            endif
     if( '@EEE@' ne '-1' )
          endfamily # Mbr@EEE@

@@ -136,7 +136,7 @@ function fix_pgd_oro {
  [ -s Const.Clim.$MM ] || ln -sf $LCLIMDIR/m$MM Const.Clim.$MM
  ln -sf $LCLIMDIR/PGD_prel.fa .
 
- outfile="PGD.fa"
+ outfile="Const.Clim.sfx"
 
 cat > namgl << EOF
 &naminterp
@@ -167,15 +167,13 @@ EOF
  cat namgl
  $MPPGL $BINDIR/gl_grib_api -n namgl || exit 1
 
- [ ! -f PGD.fa ] && echo "File PGD.fa was not created" && exit 1
+ [ ! -f $outfile ] && echo "File $outfile was not created" && exit 1
 
  # Recreate Const.Clim.sfx to be used in the forecast model
- rm -f  $LCLIMDIR/Const.Clim.sfx
- mv PGD.fa $LCLIMDIR/Const.Clim.sfx
- [ -f $LCLIMDIR/PGD.fa ] && rm $LCLIMDIR/PGD.fa
+ mv $outfile $LCLIMDIR/.
  ln -sf $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
  if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
-   $MPPGL $BINDIR/gl_grib_api -p $LCLIMDIR/Const.Clim.sfx -o $LCLIMDIR/Const.Clim.sfx.grib || exit 1
+   $MPPGL $BINDIR/gl_grib_api -p $LCLIMDIR/$outfile -o $LCLIMDIR/$outfile.grib || exit 1
  fi    
 }
 
@@ -195,9 +193,8 @@ for MM in $NM ; do
 done
 
 if [ "$MONTHS" = "" ] ; then
-  [ -f $LCLIMDIR/Const.Clim.sfx ]  || fix_pgd_oro
-  [ -f $LCLIMDIR/PGD.fa ] || ln -s $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
-  echo "Climate file(s) found... exit Climate"
+  Access_lpfs -from $CLARCH/Const.Clim.sfx $LCLIMDIR || exit 1
+  ln -sf $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
  
   # Check that the climate file is correct
 cat > fort.10 << EOF
@@ -211,8 +208,9 @@ EOF
 
   $MPPGL $BINDIR/domain_prop_grib_api -DOMAIN_CHECK $LCLIMDIR/m$M1 -f || \
   { echo "Domain definition differs between config and exististing climate files" ; exit 1 ; }
-
   rm -f fort.10
+
+  echo "Climate file(s) found... exit Climate"
 
   cd ..
   rm -fr $WDIR
@@ -606,12 +604,11 @@ fi
 
 # Archive climate data
 if [ "$HM_EXP" ] ; then
- if [ ARSTRATEGY =~ climate ] ; then
+ if [[ $ARSTRATEGY =~ climate ]] ; then
   Access_lpfs -mkdir $CLARCH
   for MM in $MONTHS ;do
     Access_lpfs -to $LCLIMDIR/m$MM $CLARCH/m$MM || exit
   done
-  Access_lpfs -to $LCLIMDIR/PGD.fa $CLARCH/PGD.fa || exit
   Access_lpfs -to $LCLIMDIR/Const.Clim.sfx $CLARCH/Const.Clim.sfx || exit
   if [ "$ANASURF" == "OI" -o "$ANASURF" == "EKF" ]; then
     Access_lpfs -to $LCLIMDIR/Const.Clim.sfx.grib $CLARCH/Const.Clim.sfx.grib || exit

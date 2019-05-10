@@ -390,7 +390,7 @@ values    18  020041  Airframe icing
 /BUFR amdar_old
 
 #NNN
-BUFR amdar_old_old
+BUFR amdar_old
 9 0 0 17
 codage       1  311001
 codage       2  007004
@@ -418,7 +418,7 @@ values      16  011032  HEIGHT OF BASE OF TURBULENCE
 values      17  011033  HEIGHT OF TOP OF TURBULENCE
 values      18  020041  AIRFRAME ICING
 values      19  007004  PRESSURE
-/BUFR amdar_old_old
+/BUFR amdar_old
 
 #NNN
 BUFR acar

@@ -53,10 +53,6 @@
 #                : stabfiltn_dem_IBERIA_arome2.5Km_2009060100_175.cv.gz
 # FINLAND_2.5    : stabfiltn_FINLAND65_20060920_168.bal.gz
 #                : stabfiltn_FINLAND65_20060920_168.cv.gz
-# IRELAND_2.5    : stabfiltn_ireland25_20060920_168.bal.gz
-#                : stabfiltn_ireland25_20060920_168.cv.gz
-# IRELAND_15.0   : stabfiltn_ireland150_20060920_168.bal.gz
-#                : stabfiltn_ireland150_20060920_168.cv.gz
 # TEST_11        : stabfiltn_TEST_11.cv.gz      Test structure functions for test domain
 #                  stabfiltn_TEST_11.bal.gz     Test structure functions for test domain
 # TEST_11_BIG    : stabfiltn_TEST_11_BIG.cv.gz  Test structure functions for test domain
@@ -238,6 +234,12 @@ elif [ "$DOMAIN" = IRELAND25 ]; then
      JBDIR=${JBDIR-"ec:/dui/jbdata"}
      f_JBCV=stabfiltn_IRELAND25L65_20060920_168.cv
      f_JBBAL=stabfiltn_IRELAND25L65_20060920_168.bal
+   fi
+elif [ "$DOMAIN" = IRELAND25_090 ]; then
+   if [ "$VLEV" == "65" ]; then
+     JBDIR=${JBDIR-"ec:/dui/jbdata"}
+     f_JBCV=stab_40h1_IRELAND25_090_480.cv
+     f_JBBAL=stab_40h1_IRELAND25_090_480.bal
    fi
 elif [ "$DOMAIN" == "TEST_11" ]; then
    if [ "$VLEV" == "HIRLAM_60" ]; then
@@ -421,7 +423,7 @@ case $DOMAIN in
    REDNMC=0.6
    REDZONE=150.
  ;;
- IRELAND25)
+ IRELAND25|IRELAND25_090)
    REDNMC=0.6
  ;;
  IBERIAxl_2.5|IBERIAxxm_2.5)

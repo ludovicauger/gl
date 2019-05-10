@@ -202,6 +202,11 @@ else
   LENKF=.FALSE.
 fi
 
+# Set forward/backward time window
+export NTFMAR=$(( HHTMP*60 + MINTMP ))
+export NTBMAR=-$NTFMAR
+
+
 #--- prepare namelist
 sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/NPROCX/${NPROCX}/g"  \

@@ -15,7 +15,7 @@ FILE1=VARBC.cycle.1
 FILE2=VARBC.cycle.2
 FILE3=VARBC.cycle.3
 
-stations=`awk '{print $1}' whitelist.dat `
+stations=`awk '{print $1}' list_gpssol `
 
 cp $FILE3 VARBC.cycle.tmp
 
@@ -28,12 +28,12 @@ echo ''
 for statid in $stations
 do
 
- LNR1a=$(grep -n statid="${statid}" "${FILE1}" | awk -F: '{print $1+4}')
- LNR1b=$(grep -n statid="${statid}" "${FILE1}" | awk -F: '{print $1+5}')
- LNR2a=$(grep -n statid="${statid}" "${FILE2}" | awk -F: '{print $1+4}')
- LNR2b=$(grep -n statid="${statid}" "${FILE2}" | awk -F: '{print $1+5}')
- LNR3a=$(grep -n statid="${statid}" "${FILE3}" | awk -F: '{print $1+4}')
- LNR3b=$(grep -n statid="${statid}" "${FILE3}" | awk -F: '{print $1+5}')
+ LNR1a=$(grep -n stat="${statid}" "${FILE1}" | awk -F: '{print $1+4}')
+ LNR1b=$(grep -n stat="${statid}" "${FILE1}" | awk -F: '{print $1+5}')
+ LNR2a=$(grep -n stat="${statid}" "${FILE2}" | awk -F: '{print $1+4}')
+ LNR2b=$(grep -n stat="${statid}" "${FILE2}" | awk -F: '{print $1+5}')
+ LNR3a=$(grep -n stat="${statid}" "${FILE3}" | awk -F: '{print $1+4}')
+ LNR3b=$(grep -n stat="${statid}" "${FILE3}" | awk -F: '{print $1+5}')
 
  llboth=1
 

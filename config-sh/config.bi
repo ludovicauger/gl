@@ -31,7 +31,6 @@ module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load smhi-modules
 module load ecflow/4.5.0
-module load subversion/1.9.7
 
 # Makeup settings
 export MAKEUP=${MAKEUP-yes}
@@ -90,9 +89,9 @@ export PGD_DATA_PATH=$HM_CLDATA/PGD
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 export SOILGRID_DATA_PATH=$HM_CLDATA/SOILGRID
 
-# svn exclude, set this empty if you also would like to syncronize the svn directories
-export RSYNC_EXCLUDE='--exclude=.svn'
-export SVN=svn
+# git exclude, set this empty if you also would like to syncronize the git directories
+export RSYNC_EXCLUDE='--exclude=.git --exclude=.gitignore'
+export GIT=git
 
 # Platform dependent namelist settings
 export NPROMA=-32
@@ -148,12 +147,6 @@ if [ "$MAKEUP" != "yes" ]; then
   export PATH=.:$PATH:$GMKROOT/util
 fi
 
-# Directories to exclude when rsync the repository
-# leave empty to keep svn functionallity
-export RSYNC_EXCLUDE='--exclude=.svn'
-export SVN=svn
-
-
 # MAX PIDS for LISTENERS, etc.
 export LISTENER_MAXPIDS=${LISTENER_MAXPIDS:-2}
 
@@ -171,7 +164,7 @@ fi
 export EC_PROFILE_HEAP=0
 
 # NEMO data path
-export NEMO_DATA_PATH=/nobackup/smhid10/sm_uandr/HARMONIE/data/NEMO_KRILL/@YYYY@/@MM@/
+export NEMO_DATA_PATH=/nobackup/smhid13/sm_uandr/HARMONIE/data/NEMO_KRILL/@YYYY@/@MM@/
 
 # GRIB
 export generatingCentre=251
@@ -182,5 +175,5 @@ BUILD_SQLITE3=yes
 unset BINSQLITE3 SQLITE3_LIB SQLITE3_INC
 
 # Clean environment
-unset RADARDIR MAKEGRIB_VERSION
+unset RADARDIR MAKEGRIB_VERSION ECOCLIMAP_DATA_PATH
 export AGELIMIT=10

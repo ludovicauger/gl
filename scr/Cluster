@@ -2,9 +2,7 @@
 
 cd $HM_DATA
 
-
-set -x
-set -e
+set -ex
 ###
 #######################################################################
 #     COSMO LEPS Procedure for clustering
@@ -23,9 +21,7 @@ set -e
 ###
 ###
 ###
-bdcycle=$( grep BDCYCLE $WRK/bdstrat_cluster | perl -pe 's/(.*) ((\d){1,})/$2/' )
 hh_offset=$( grep HH_OFFSET $WRK/bdstrat_cluster | perl -pe 's/(.*) ((\d){1,})/$2/' )
-offset=$(( bdcycle + hh_offset ))
   
   #HH=$( mandtg -hour $DTG )
   #H=$((10#$HH))
@@ -37,7 +33,7 @@ offset=$(( bdcycle + hh_offset ))
     #let offset=$H-12
   #fi
 #
-  dtgBoundary=$( mandtg $DTG + -$offset )
+  dtgBoundary=$( mandtg $DTG + -$hh_offset )
   echo "dtgBoundary is $dtgBoundary"
 
 NMEMBER=$( echo $ENSMSELX | perl -pe '@_=split(/:/) ; pop(@_) ; $_=scalar(@_)'; )

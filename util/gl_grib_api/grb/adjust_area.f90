@@ -28,7 +28,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  REAL(KIND=jprb) :: wx,wy,west,south,rtmlat,rtmlon
  TYPE(geometry), POINTER :: ingeo
  
- INTEGER :: i,center
+ INTEGER :: i,center,process
 
  !-----------------------------------------------
 
@@ -102,11 +102,13 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
 
     arakawa = newgeo%arakawa
     center  = newgeo%center
+    process = newgeo%process
     newgeo = ingeo
 
     ! Restore some values
     newgeo%arakawa = arakawa
     newgeo%center  = center
+    newgeo%process = process
 
     ! Check if a subarea is defined
 

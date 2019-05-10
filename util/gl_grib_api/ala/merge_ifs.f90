@@ -46,7 +46,7 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  LOGICAL :: lwrap = .FALSE.
  LOGICAL :: sst_is_lsm
 
- TYPE (grib_api_key) :: ifskey(nifskey)
+ TYPE (grib_api_key) :: ifskey(nifskey),key
  TYPE (geometry) :: ingeo,filegeo
 
  ! ----------------------------------------------------------------
@@ -140,6 +140,7 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  ifskey(1:4)%nnn       = 0
  ifskey(1:4)%tri       = 1
  ifskey(1:4)%endstep   = (/-1,-1,-1,0/)
+ ifskey(1:4)%pos       = -1
 
  kice=1
  ksst=2
@@ -151,11 +152,25 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
     !
     ! Read from file
     !
+    key = ifskey(j)
 
-    CALL soft_check_key(ifskey(j),glist(gid)%key,glist(gid)%nkey)
-    IF ( ifskey(j)%pos == -1 ) THEN
-      ifskey(j)%tri = 0
+    IF ( key%endstep == -1 ) THEN
+      key%endstep = 0
+      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      IF ( key%pos == -1 ) THEN
+        key%tri = 0
+        CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      ENDIF
+    ENDIF
+
+    IF ( key%pos == -1 ) THEN
       CALL soft_check_key(ifskey(j),glist(gid)%key,glist(gid)%nkey)
+      IF ( ifskey(j)%pos == -1 ) THEN
+        ifskey(j)%tri = 0
+        CALL soft_check_key(ifskey(j),glist(gid)%key,glist(gid)%nkey)
+      ENDIF
+    ELSE
+      ifskey(j)=key
     ENDIF
     CALL gread(gid,filegeo%nlon,filegeo%nlat,ifskey(j),  &
                fullfld(1:filegeo%nlon,1:filegeo%nlat,j))

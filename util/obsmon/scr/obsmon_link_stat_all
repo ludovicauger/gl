@@ -146,13 +146,13 @@ if [ $run -eq 1 ]; then
   # Create new SQLite data base for this DTG and rename if required
   outbase=$( echo $archive/${basedir}/$DTG/${basedir}.db | sed "s/ecma_sfc.db/ecma.db/" )
   
-  [ -f $outbase ] && rm $outbase
+  rm -f $outbase
   $BINDIR/sqlite3 -vfs unix-none $outbase ".read ${basedir}.sql"
 
   # Create index on data base
   time $BINDIR/sqlite3 -vfs unix-none $outbase "pragma temp_store=1; pragma temp_store_directory=\"$workdir\"; create index obsmon_index on usage(DTG,obnumber,obname);"
 
   # Now we can remove the sql file
-  [ -f ${basedir}.sql ] && rm ${basedir}.sql
+  rm -f ${basedir}.sql
 fi
 
