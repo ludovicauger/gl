@@ -374,13 +374,13 @@ mv ICMSHANAL+0000 $ARCHIVE
 if [ $ANASURF = CANARI_OI_MAIN -o $ANASURF = CANARI_EKF_SURFEX ]; then
   ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/CANARI
   ls -l $WRK/CANARI
-else
-  # Relink first guess and fc_start
-  ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess
-  ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start
-  ls -l $WRK/fc_start
-  ls -l $WRK/first_guess
 fi
+
+# Relink first guess and fc_start
+ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess
+ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start
+ls -l $WRK/fc_start
+ls -l $WRK/first_guess
 
 if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
     # Store data in $WRK directory 
