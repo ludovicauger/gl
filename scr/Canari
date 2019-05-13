@@ -115,6 +115,8 @@ if [ ! -f ./ICMSHANALINIT ] ; then
   exit 1
 fi
 
+cp ICMSHANALINIT ICMSHANAL+0000
+
 #--- ECMWF SST and SIC interpolated to model domain
 if [ "$HOST_MODEL" == "ifs" ] ; then
   LECSST=.T.
@@ -354,11 +356,6 @@ Cat_logs EXSEG1.nam
 
 $MPPEXEC $BINDIR/$MODEL || exit 1
 
-if [ ! -f ICMSHANAL+0000 ]; then
-  echo "CANARI didn't produce analysis file!"
-  exit 1
-fi 
-
 [[ -s drhook.prof.1 ]] && { sleep 5 ; tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
 Cat_logs NODE.001_01
@@ -374,13 +371,13 @@ mv ICMSHANAL+0000 $ARCHIVE
 if [ $ANASURF = CANARI_OI_MAIN -o $ANASURF = CANARI_EKF_SURFEX ]; then
   ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/CANARI
   ls -l $WRK/CANARI
-else
-  # Relink first guess and fc_start
-  ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess
-  ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start
-  ls -l $WRK/fc_start
-  ls -l $WRK/first_guess
 fi
+
+# Relink first guess and fc_start
+ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/first_guess
+ln -sf $ARCHIVE/ICMSHANAL+0000 $WRK/fc_start
+ls -l $WRK/fc_start
+ls -l $WRK/first_guess
 
 if [ "$ANASURF" == "CANARI_EKF_SURFEX" ]; then
     # Store data in $WRK directory 

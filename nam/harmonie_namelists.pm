@@ -113,6 +113,9 @@ sub Env_or {
  NAMGRIB=>{
   'NENSFNB' => $ENV{ENSMBR},
  },
+ NAMPAR0=>{
+  'NPRINTLEV'   => '1,',
+ },
 );
 
 ######################
@@ -2594,7 +2597,6 @@ NAMTESTVAR=>{
   'NFRHIS' => '1000,',
   'NHISTS' => '0,',
   'LNHDYN'   => 'LBNHDYN,',
-  'NPRINTLEV'   => '1,',
   'NFRSDI'   => '1,',
   'NFRGDI'   => '1,',
   'LFBDAP' => '.FALSE.,',
@@ -2821,7 +2823,6 @@ NAMTESTVAR=>{
   'NGDITS' => '0,0',
   'NHISTS' => '-3,-0,-1,-2',
   'NPOSTS' => '3,0,1,2', 
-  'NPRINTLEV' => '1,',
   'NSDITS' => '0,0',
   'NSFXHISTS' => '-3,-0,-1,-2',
  },
@@ -3024,7 +3025,6 @@ NAMTESTVAR=>{
   'LCUMFU' => '.FALSE.,',
  },
  NAMCT0=>{
-  'NPRINTLEV' =>'1,',
   'NFRHIS'    =>'1,',
   'NFRPOS'    =>'1,',
   'NFRSDI'    =>'1,',
