@@ -276,7 +276,7 @@ FESTAT=no                               # Extract differences and do Jb calculat
 
 # **** Climate files **** 
 CREATE_CLIMATE=${CREATE_CLIMATE-yes}    # Run climate generation (yes|no)
-CLIMDIR=$HM_DATA/climate                # Climate files directory 
+CLIMDIR=$HM_DATA/climate/$DOMAIN        # Climate files directory 
 BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2aro)
                                         # This should point to intermediate aladin  
                                         # climate file in case of hir2aro,ifs2aro processes.
