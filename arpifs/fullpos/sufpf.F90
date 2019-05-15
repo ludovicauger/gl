@@ -144,9 +144,7 @@ IF (JPRB == JPRD) THEN
   ! Double precision version
   RFPMAXDEV=1.E-10_JPRB
 ELSE
-  ! this is not very small but still less than "about 450359 times the precision of the machine" (5.4E-02 in SP)
-  ! as it looks like in DP.
-  RFPMAXDEV=1.E-4_JPRB
+  RFPMAXDEV=0.2E-5_JPRB
 ENDIF
 NFPREADALL=1
 LFPWRFIL=.FALSE.
