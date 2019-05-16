@@ -114,6 +114,7 @@ SUBROUTINE ENDPOS(YDQTYPE,YDNAMFPSCI,YDAFN,KLMOD,YDFPVAB,YDGEOMETRY,YDML_GCONF,Y
 !      K. Yessad (Feb 2018): remove deep-layer formulations.
 !      09-2018 R. Brozkova, A. Bucanek: MOCON diagnostics in offline fullpos
 !      09-2018 R. Brozkova: Dataflow for convective temperature
+!      Y. Seity: 8-Apr-2019 Bf for thetav (which needs theta calculations)
 !     ------------------------------------------------------------------
 
 USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
@@ -710,7 +711,7 @@ IF (LLAPA(1)) THEN
     CALL GPRCP(KPROMA,KST,KND,NFLEVG,&
      & PQ=ZGFLPP(1,1,YLPPIC%IQ),PQI=ZGFLPP(1,1,YLPPIC%II),&
      & PQL=ZGFLPP(1,1,YLPPIC%IL),PQR=ZGFLPP(1,1,YLPPIC%IRR),&
-     & PQS=ZGFLPP(1,1,YLPPIC%IS),PQG=ZGRHLPP,PCP=ZCPPP,PR=ZRPP,PKAP=ZKAPPP)
+     & PQS=ZGFLPP(1,1,YLPPIC%IS),PQG=ZGRHLPP,PCP=ZCPPP(1,1),PR=ZRPP(1,1),PKAP=ZKAPPP(1,1))
 
     ! Pressures:
     ZPRES_PPH(KST:KND,NFLEVG)=ZSPP(KST:KND)
@@ -1000,14 +1001,14 @@ IF (KOPLEV > 0) THEN
   !      2.2.3.2 Potential and equivalent potential temperatures
   !              and isobaric equivalent temperature.
 
-  IF (LL_TH .OR. LL_ETH .OR. LL_IET) THEN
+  IF (LL_TH .OR. LL_ETH .OR. LL_IET .OR. LL_THV) THEN
     ! We find there all calls to GP, GNH routines for KOPLEV-target system
     ! (using ._PP as input data).
     CALL GPRCP(KPROMA,KST,KND,KOPLEV,PQ=ZGFLPP(1,1,YLPPIC%IQ),&
      & PQI=ZGFLPP(1,1,YLPPIC%II),PQL=ZGFLPP(1,1,YLPPIC%IL),&
      & PQR=ZGFLPP(1,1,YLPPIC%IRR),&
      & PQS=ZGFLPP(1,1,YLPPIC%IS),PQG=ZGRHLPP,PCP=ZCPPP,PR=ZRPP,PKAP=ZKAPPP)
-    IF (LL_TH .OR. LL_ETH) THEN
+    IF (LL_TH .OR. LL_ETH .OR. LL_THV) THEN
       CALL GPTET(KPROMA,KST,KND,KOPLEV,ZPREPP,ZTPP,ZKAPPP,ZTETAPP)
       IF (LL_ETH) THEN
         CALL GPEPT(YDPHY,KPROMA,KST,KND,KOPLEV,ZTETAPP,ZTPP,ZPREPP,ZEPTHPP)
@@ -1066,7 +1067,7 @@ IF (KOPLEV > 0) THEN
   IF (LL_THV) THEN
     CALL PPCVIRT(KPROMA,KST,KND,KOPLEV,ZTETAPP,ZGFLPP(1,1,YLPPIC%IQ),&
      & ZGFLPP(1,1,YLPPIC%IL),ZGFLPP(1,1,YLPPIC%IRR),&
-     & ZGFLPP(1,1,YLPPIC%IS),ZGRHLPP,ZGFLPP(1,1,YLPPIC%II),ZVIRTPP)
+     & ZGFLPP(1,1,YLPPIC%IS),ZGRHLPP,ZGFLPP(1,1,YLPPIC%II),ZVIRTPP(1,1))
   ENDIF
 
   !      2.2.3.8 Velocity potential & stream function
