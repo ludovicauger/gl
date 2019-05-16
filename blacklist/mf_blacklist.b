@@ -505,8 +505,6 @@ if (OBSTYP = satem) then
 !    AMSU-B selection -------------------------------------------------
 
     if (SENSOR = amsub) or (SENSOR = mhs) then
-        !Monitor Metop-C/MHS
-        if (STATID = "     005") then fail(EXPERIMENTAL); endif;
 
         if (STATID = "     207") then fail(CONSTANT); endif;
         if (STATID = "     208") then fail(CONSTANT); endif;
@@ -874,9 +872,7 @@ if (OBSTYP = satem) then
 !       AMSU-A selection -------------------------------------------------------
 
     if (SENSOR = amsua) then
-
-        !Monitor Metop-C/AMSUA
-        if (STATID = "     005") then fail(EXPERIMENTAL); endif;
+               
         if (STATID = "     004") and (PRESS in (7))               then fail(CONSTANT); endif;
         if (STATID = "     206") and (PRESS in (6,11))            then fail(CONSTANT); endif;
         if (STATID = "     207") and (PRESS in (5,6,7,8,9,10,12)) then fail(CONSTANT); endif;
@@ -905,8 +901,6 @@ if (OBSTYP = satem) then
 !      ATMS selection -----------------------------------------------------------
  
     if (SENSOR = atms) then
-        !Monitor NOAA-20/ATMS
-        if (STATID = "     225") then fail(EXPERIMENTAL); endif;
 
         ! Remove unused window channels
         if PRESS in (1,2,3,4,16) then fail(CONSTANT); endif;
@@ -1423,5 +1417,7 @@ if (OBSTYP = satem) and (SENSOR = mhs) and ((VARIAB = 2) or (VARIAB = 7) or (VAR
 endif;
 
 !===========================================================================
+
+
 
 
