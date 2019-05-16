@@ -223,7 +223,7 @@ LOGICAL :: LL_RHO   ! Humid density
 LOGICAL :: LL_SRE   ! simulated reflectivities in mm/h
 LOGICAL :: LL_SREDB ! simulated reflectivities in dBZ
 LOGICAL :: LL_SREX  ! max simu. reflectivities in mm/h
-LOGICAL :: LL_SREDBX  ! max simu. reflectivities in dBZ
+LOGICAL :: LL_SREDBX! max simu. reflectivities in dBZ
 LOGICAL :: LL_SREDBC! compute simu. reflectivities in dBZ
 LOGICAL :: LL_SREC  ! compute simu. reflectivities in mm/h
 
@@ -1060,24 +1060,26 @@ IF (KOPLEV > 0) THEN
 
   !     2.2.3.6. Simulated Reflectivities
  
-  LL_SREC=LL_SRE.OR.(LL_SREX.AND.(CDCONF=='Z'))
-  LL_SREDBC=LL_SREDB.OR.(LL_SREDBX.AND.(CDCONF=='Z'))
+  LL_SREC=LL_SRE.OR.(LL_SREX.AND.(CDCONF=='H'))
+  LL_SREDBC=LL_SREDB.OR.(LL_SREDBX.AND.(CDCONF=='H'))
+
   IF (LL_SREC.OR.LL_SREDBC) THEN
     LLUNIT=.TRUE.
     CALL GPPRS0D(KPROMA,KST,KND,KOPLEV,ZTPP,ZGFLPP(1,1,YLPPIC%IQ),&
      & ZGFLPP(1,1,YLPPIC%IL),ZGFLPP(1,1,YLPPIC%IRR),&
      & ZGFLPP(1,1,YLPPIC%II),ZGFLPP(1,1,YLPPIC%IS),ZGRHLPP,LLUNIT,LL_SREC,LL_SREDBC,ZSIMRPP,ZSIMRDBPP)
   ENDIF
-  IF (LL_SREX.AND.(CDCONF=='Z')) THEN
+  IF (LL_SREX.AND.(CDCONF=='H')) THEN
     DO JI=KST,KND
       ZSREMAX(JI)=MAXVAL(ZSIMRPP(JI,1:KOPLEV))
     ENDDO
   ENDIF
-  IF (LL_SREDBX.AND.(CDCONF=='Z')) THEN
+  IF (LL_SREDBX.AND.(CDCONF=='H')) THEN
     DO JI=KST,KND
       ZSREDBMAX(JI)=MAXVAL(ZSIMRDBPP(JI,1:KOPLEV))
     ENDDO
   ENDIF
+
   !     2.2.3.7. Virtual theat
 
   IF (LL_THV) THEN

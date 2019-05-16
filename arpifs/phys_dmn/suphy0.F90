@@ -1247,7 +1247,7 @@ RFRAC_ENTR_X=1.1E-3_JPRB
 GCVTURB=5.0E-5_JPRB
 
 !--------------------
-! Minimal depth of convection in ACNPART
+! Minimal depth of convection in ACNPART for TOP
 !--------------------
 GTOPDEPTH=4000._JPRB
 

@@ -65,7 +65,7 @@ TYPE(FULLPOS_TYPE) :: PD    ! Pressure departure (NH)
 TYPE(FULLPOS_TYPE) :: VD    ! Vertical Divergence (in particuliar in NH model)
 TYPE(FULLPOS_TYPE) :: VW    ! True vertical velocity w=Dz/Dt
 TYPE(FULLPOS_TYPE) :: SRE   ! Simulated reflectivity in mm/h (microphysics)
-TYPE(FULLPOS_TYPE) :: SREDB ! Simulated reflectivity in dBZ(microphysics)
+TYPE(FULLPOS_TYPE) :: SREDB ! Simulated reflectivity in dBZ (microphysics)
 TYPE(FULLPOS_TYPE) :: THV   ! Virtual potential temperature Theta_v (microphysics)
 TYPE(FULLPOS_TYPE) :: ETAD  ! Etadot=Deta/Dt (trajectory calculations)
 TYPE(FULLPOS_TYPE) :: RKTH  ! Rasch-Kristjansson enthalpy tendency
@@ -151,8 +151,8 @@ TYPE(FULLPOS_TYPE) :: HTPW1 ! Altitude of iso-Theta'w=1 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: HTPW2 ! altitude of iso-T'w=1.5 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: HUX   ! Recomputed maximum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: HUN   ! Recomputed minimum relative moisture at 2 meters
-TYPE(FULLPOS_TYPE) :: SREX  ! Maximum simulated reflectivities in mm/h
-TYPE(FULLPOS_TYPE) :: SREDBX! Mximum simulated reflectivities in dBZ
+TYPE(FULLPOS_TYPE) :: SREX  ! Recomputed maximum simulated reflectivities in mm/h
+TYPE(FULLPOS_TYPE) :: SREDBX! Recomputed maximum simulated reflectivities in dBZ
 TYPE(FULLPOS_TYPE) :: TOPR  ! Pressure of top of reflectivities
 TYPE(FULLPOS_TYPE) :: IET   ! Isobaric equivalent temperature (for ALARO)
 TYPE(FULLPOS_TYPE) :: SMC   ! Forecast surface moisture convergence
