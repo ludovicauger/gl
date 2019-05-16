@@ -31,6 +31,7 @@ SUBROUTINE WRITE_HEADER_FA (UG, &
 !!         B. Decharme  01/2009 : FA can be used only if NDIM_FULL >=289 in LATLON
 !!         A. Alias     10/2010 : FA header modified
 !!         R. El Khatib 30-Mar-2012 fanmsg with 2 arguments
+!!         A. Mary      07/2018 : width of I and E zones
 !!
 !----------------------------------------------------------------------------
 !
@@ -119,6 +120,8 @@ INTEGER :: ICOUNT
 INTEGER :: JLAT
 INTEGER :: ILATE
 INTEGER :: ILONE
+INTEGER :: IWIDTH_I_X
+INTEGER :: IWIDTH_I_Y
 !
 INTEGER :: ILUOUT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -144,7 +147,8 @@ IF (UG%CGRID=="CONF PROJ ") THEN
   ALLOCATE(ZDX(ICOUNT))
   ALLOCATE(ZDY(ICOUNT))
 !
-  CALL GET_GRIDTYPE_CONF_PROJ(UG%XGRID_PAR,PDX=ZDX,PDY=ZDY,KLONE=ILONE,KLATE=ILATE)
+  CALL GET_GRIDTYPE_CONF_PROJ(UG%XGRID_PAR,PDX=ZDX,PDY=ZDY,KLONE=ILONE,KLATE=ILATE, &
+                              KWIDTH_I_X=IWIDTH_I_X,KWIDTH_I_Y=IWIDTH_I_Y)
 !
   ALLOCATE(ZSINLA(18))
   ALLOCATE(INLOPA(8))
@@ -171,8 +175,8 @@ IF (UG%CGRID=="CONF PROJ ") THEN
   INLOPA(4) = ILON
   INLOPA(5) = 1
   INLOPA(6) = ILAT
-  INLOPA(7) = 8
-  INLOPA(8) = 8
+  INLOPA(7) = IWIDTH_I_X
+  INLOPA(8) = IWIDTH_I_Y
 !
   ITYPTR = -INT(REAL(ILON-1)/2.)
   ITRONC = INT(REAL(ILAT-1)/2.)

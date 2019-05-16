@@ -29,6 +29,7 @@
 !!    -------------
 !!      Original    01/2004 
 !!      A.Alias    10/2010 - XLATC/XLONC added to save the XLATCEN/XLONCEN values for FA
+!!      A. Mary      07/2018 : width of I and E zones
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -92,6 +93,8 @@ INTEGER :: NIMAX    ! number of points in I direction
 INTEGER :: NJMAX    ! number of points in J direction
 INTEGER :: ILATE    ! size of extension zone
 INTEGER :: ILONE    ! size of extension zone
+INTEGER :: IWIDTH_I_X ! width of I zone
+INTEGER :: IWIDTH_I_Y ! width of I zone
 REAL    :: XDX      ! increment in X direction (in meters)
 REAL    :: XDY      ! increment in Y direction (in meters)
 !
@@ -101,7 +104,7 @@ LOGICAL :: GFOUND
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_CONF_PROJ/XLAT0, XLON0, XRPK, XBETA
-NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY,ILONE,ILATE
+NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY,ILONE,ILATE,IWIDTH_I_X,IWIDTH_I_Y
 !
 !------------------------------------------------------------------------------
 !
@@ -128,6 +131,8 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_CONF_PROJ)
  CALL POSNAM(ILUNAM,'NAM_CONF_PROJ_GRID',GFOUND,ILUOUT)
  ILONE=0
  ILATE=0
+ IWIDTH_I_X=8
+ IWIDTH_I_Y=8
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_CONF_PROJ_GRID)
 !
 !---------------------------------------------------------------------------
@@ -190,10 +195,10 @@ XLONC=XLONCEN
 !*       8.    All this information stored into pointer PGRID_PAR
 !              --------------------------------------------------
 !
-
  CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR,XLAT0,XLON0,XRPK,XBETA,    &
                               ZLATOR(1),ZLONOR(1),NIMAX,NJMAX,     &
-                              ZX,ZY,ZDX,ZDY,ILATE,ILONE            )  
+                              ZX,ZY,ZDX,ZDY,&
+                              ILATE,ILONE,IWIDTH_I_X,IWIDTH_I_Y)  
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX)
@@ -221,4 +226,3 @@ IF (LHOOK) CALL DR_HOOK('READ_NAM_GRID_CONF_PROJ',1,ZHOOK_HANDLE)
 !---------------------------------------------------------------------------
 !
 END SUBROUTINE READ_NAM_GRID_CONF_PROJ
-
