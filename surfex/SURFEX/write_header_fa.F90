@@ -32,6 +32,7 @@ SUBROUTINE WRITE_HEADER_FA (UG, &
 !!         A. Alias     10/2010 : FA header modified
 !!         R. El Khatib 30-Mar-2012 fanmsg with 2 arguments
 !!         A. Mary      07/2018 : width of I and E zones
+!!         A. Mary      05/2019 : Gauss KNOZPA != 0
 !!
 !----------------------------------------------------------------------------
 !
@@ -272,6 +273,10 @@ ELSEIF (UG%CGRID=="GAUSS     ") THEN
   ENDIF
 !
   INOZPA(:)=0
+  DO JLAT = 1,INLATI
+    INOZPA(JLAT) = INT(FLOOR(REAL(INLOPA(JLAT) - 1) / 2.)) ! 2:linear truncation
+  ENDDO
+  WHERE(INOZPA(:) == INOZPA(INLATI/2)) INOZPA(:) = ITRONC ! might be ITRONC + 1
 !
   ICOUNT=1
   DO JLAT = 1,INLATI
