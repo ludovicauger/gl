@@ -61,18 +61,18 @@ typeset d_DB
 cd ${d_SCREENING}  || exit 1
 
 #--- fetching consts
-ln -sf $HM_LIB/const/rrtm_const/MCICA MCICA
-ln -sf $HM_LIB/const/rrtm_const/RADSRTM RADSRTM
-ln -s ${HM_LIB}/const/bias_corr/correl.dat  correl.dat
-ln -s ${HM_LIB}/const/bias_corr/sigmab.dat  sigmab.dat
-ln -s ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt
+ln -s ${HM_LIB}/const/rrtm_const/MCICA               MCICA
+ln -s ${HM_LIB}/const/rrtm_const/RADSRTM             RADSRTM
+ln -s ${HM_LIB}/const/bias_corr/correl.dat           correl.dat
+ln -s ${HM_LIB}/const/bias_corr/sigmab.dat           sigmab.dat
+ln -s ${HM_LIB}/const/bias_corr/rszcoef_fmt          rszcoef_fmt
+ln -s ${HM_LIB}/const/bias_corr/cstlim_noaa.dat      cstlim_noaa.dat
+ln -s ${HM_LIB}/const/bias_corr/var.amv.bias_info.01 var.amv.bias_info.01
 if [ $ANAATMO == "LETKF" ]; then
   ln -s ${ARCHIVE}/errgrib .
 else
   ln -s ${HM_LIB}/const/bias_corr/errgrib0scr errgrib
 fi
-ln -s ${HM_LIB}/const/bias_corr/cstlim_noaa.dat  cstlim_noaa.dat
-ln -s ${HM_LIB}/const/bias_corr/var.amv* .
 
 #--- RADIOSONDE BIAS CORRECTION
 for tabfile in table1 table2 table3;do

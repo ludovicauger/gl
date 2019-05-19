@@ -103,7 +103,6 @@ SUBROUTINE bator_initloc
 
 !#include "posnam.intfb.h"
 #include "sucmad1.intfb.h"
-#include "suvnmb.intfb.h"
 #include "sudyncore.intfb.h"
 #include "sucst.intfb.h"
 
@@ -122,7 +121,6 @@ SUBROUTINE bator_initloc
   call SETCOMCM(NULOUT)           ! yomcma
   call SUCOCTP(NULOUT)            ! yomcoctp
   call SUCMAD1                    ! yomcmddr
-!  call SUVNMB(NULOUT)             ! nvnumb
   call SUDYNCORE                  ! yomdyncore
   call SUCST(NULOUT,20000101,0,0) ! yomcst
   close(BATNAM)

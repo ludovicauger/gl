@@ -561,7 +561,7 @@ export LVARBC="F"        # T|F
 #---------------------------------------------------
 # Start with empty VARBC coefficients
 #---------------------------------------------------
-export VARBC_COLD_START=yes # yes|no
+export VARBC_COLD_START=no # no|yes
 
 #---------------------------------------------------
 # Make sure ODB always gets valid time information

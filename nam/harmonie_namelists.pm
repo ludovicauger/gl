@@ -2064,6 +2064,20 @@ sub Env_or {
 },
  NAMCOSJO=>{
 'LTC' => '.FALSE.,',
+'ROERR_RAD1C(16,2701)' => '4.0',
+'ROERR_RAD1C(16,2910)' => '4.0',
+'ROERR_RAD1C(16,2951)' => '4.0',
+'ROERR_RAD1C(16,2958)' => '4.0',
+'ROERR_RAD1C(16,2991)' => '4.0',
+'ROERR_RAD1C(16,2993)' => '4.0',
+'ROERR_RAD1C(16,3002)' => '4.0',
+'ROERR_RAD1C(16,3008)' => '4.0',
+'ROERR_RAD1C(16,3014)' => '4.0',
+'ROERR_RAD1C(16,3027)' => '4.0',
+'ROERR_RAD1C(16,3049)' => '4.0',
+'ROERR_RAD1C(16,3058)' => '4.0',
+'ROERR_RAD1C(16,3105)' => '4.0',
+'ROERR_RAD1C(16,3577)' => '4.0',
 },
  NAMMKODB=>{
 'LBIASCV' => '.TRUE.,',
@@ -2181,7 +2195,7 @@ sub Env_or {
   'TFP_L%LLGP' => '.TRUE.,',
  },
  NAMCT0=>{
-  'LSPRT'     =>'.FALSE.',
+  'LSPRT'     =>'.TRUE.',
  },
  NAMDPHY=>{
   'LDIRCLSMOD' => '.TRUE.,',

@@ -70,7 +70,7 @@ IOCH, ZLAT, ZLON, CLINDIC, DATE, TIME, ZALT, INLV, IRFL, ISTD, IVNM, ZDELT, DZTD
        echo " $OUTFILE created  "
 fi
 
-get_list_gpssol || exit 1
+get_list_gpssol || exit 1 
 
 cat > fort.4 <<EOF
 &namgpssol

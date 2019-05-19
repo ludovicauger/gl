@@ -32,16 +32,12 @@ HH=$( mandtg -hour $DTG )
 # Loop over input data for all datatypes
 # The treatment will be very source specific
 # OPHDF5:: OPERA ODIM HDF5 data available by ftp on odc.baltrad.eu
-# MFBUFR:: Meteo France flavoured BUFR data
-# LOCAL:: Your own local data format that must be converted to ODIM HDF5 or MFBUFR
 #
+
 for FORMAT in OPHDF5 ; do
   case $FORMAT in
 
     OPHDF5)
-   # Just copy the files to the workdirectory since we read the OPERA (ODIM) HDF5-files directly
-##for COUNTRY in DK SE FI NO PL DE BE FR NL EE; do
-
       # Run the prepare script for thinning/superobbing and elevation separation check
       python $HM_LIB/scr/prepopera.py -d ${DATE}${HH} -i $RADARDIR -o $RADARTMP
       cd $WRK
@@ -135,46 +131,6 @@ for FORMAT in OPHDF5 ; do
       done
    ;;
 
-  MFBUFR)
-   # Just copy the compressed files to the workdirectory since they are 
-   # already converted to MF-BUFR. Uncopress them also
-
-   for COUNTRY in NO ; do
-     case $COUNTRY in
-       NO)
-         # HDFID given just for consistency with the list above
-         HDFID=(nohfj nober nobml nohas nohgb nohur norsa norst nosta noand nosmn)
-         WMOID=(01377 01079 01405 01042 01438 01498 01247 01104 01206 01018 01136)
-       ;;
-       *)
-        echo "NO case for ${COUNTRY} implemented" 
-        exit 1 
-       ;;
-     esac        
-
-     INCRAD=0
-     NUMRAD=${#WMOID[@]}
-
-     while [ ${INCRAD} -lt ${NUMRAD} ] ; do
-       INFILE=$RADARDIR/${WMOID[${INCRAD}]}_dbz_${DATE}${HH}??.bfr.gz
-       OUTFILE=$RADARTMP/${WMOID[${INCRAD}]}_zh.bfr.gz
-       if [ -f $INFILE ] ; then
-          cp $INFILE $OUTFILE
-          echo "Copied $INFILE to $OUTFILE"
-       else
-          echo "Missing expected inputfile $INFILE"
-       fi
-       INCRAD=$(( INCRAD + 1 ))
-     done
-   done
-   gunzip $RADARTMP/*.gz
-   ;;
-
- LOCAL)
-   echo "Prepradar:: add processing of local radar format here"
-   echo "Prepradar:: you may wish to call CONRAD from here!?"
-   exit 1 
-   ;;
  *)
    echo "NO case for $FORMAT implemented" 
    exit 1 

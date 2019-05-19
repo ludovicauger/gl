@@ -228,7 +228,6 @@ cat ./NAM_lamflag
 
 #--- Bator Namelist
 #HIRLAM:   LMFBUFR=.FALSE.,
-#HIRLAM:   SIGMAO_COEF(1:18)=18*1.0,
 #HIRLAM:   ASCAT_XYGRID=12500.,
 #HIRLAM:   GPSSOLMETHOD="CENT",
 #HIRLAM:   NBTEMPMAXLEVELS=8000,
@@ -248,8 +247,7 @@ cat << EOF > ./NAMELIST
    MaxSeviriSatid = 70,
    MinMtvzaSatid = 320,
    MaxMtvzaSatid = 320,
-   SIGMAO_COEF(7) = 1.15,
-   SIGMAO_COEF(9) = 1.,
+   SIGMAO_COEF(1:18) = 18*1.0,
    ECTERO(9,6,125,3) = 1.24,
    ECTERO(9,6,124,3) = 1.34,
    LATMS_MANDATORY_AVG = .TRUE.,

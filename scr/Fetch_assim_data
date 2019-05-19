@@ -149,7 +149,7 @@ if [ $LVARBC = "T" ]; then
        # Fetch data 
        if [ ! -s ${DLOCVARBC}/VARBC.cycle ] ; then
 
-         INFILE=$HM_LIB/const/bias_corr/$DOMAIN/VARBC.cycle.$CH
+         INFILE=$HM_LIB/const/bias_corr/VARBC.cycle.$CH
 
          cp -v $INFILE ${DLOCVARBC}/VARBC.cycle || \
          { echo "Could not find cold start VARBC data $INFILE" ; exit 1 ; }
