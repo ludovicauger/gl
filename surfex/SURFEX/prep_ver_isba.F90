@@ -24,6 +24,7 @@ SUBROUTINE PREP_VER_ISBA (I)
 !!      Modified by B. Decharme  (01/2009), Optional Arpege deep soil temperature initialization
 !!      S. Riette   04/2010 Modification of XTG corrections after freezing
 !!      Y. Seity    02/2016 Add limits in Force-Restore case (WG2 contains WG1)
+!!      E. Bazile   05/2019 Soil temperature controlled by frozen soil only for DIF
 !!------------------------------------------------------------------
 !
 
@@ -169,6 +170,20 @@ DO JP=1,SIZE(I%XWG,3)
         I%XWGI(:,JL,JP) = ZWGTOT(:) - XWGMIN
       END WHERE
       !
+    END WHERE
+    !
+  END DO
+  !
+END DO
+!
+!  Soil temperature controlled by frozen soil only for DIF
+IF (I%CISBA=='DIF') THEN
+DO JP=1,SIZE(I%XWG,3)
+  !
+  DO JL=1,IWORK
+    !
+    WHERE(I%XTG(:,JL,JP)/=XUNDEF)
+      !
       WHERE(I%XWGI(:,JL,JP)>0.0.AND.I%XWGI(:,JL,JP)/=XUNDEF)
         I%XTG(:,JL,JP) = MIN(XTT,I%XTG(:,JL,JP))
       ELSEWHERE
@@ -180,7 +195,7 @@ DO JP=1,SIZE(I%XWG,3)
   END DO
   !
 END DO
-
+ENDIF
 !
 !* limits in force-restore case
 !
