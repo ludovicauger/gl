@@ -804,6 +804,7 @@ SUBROUTINE APLPAR(YDGEOMETRY,YDSURF, YDXFU, YDMODEL,KIDIA , KFDIA  , KLON      ,
 !                        vegetation moved to ACSOL (case LVGSN=T). Coding of
 !                        ALARO-1 fixes for LZ0HSREL=T. Diagnostics of global
 !                        normal irradiance and mean radiant temperature.
+!     2018-11, J.M. Piriou: correct 2010 historical bug about adding cloud sedimentation to resolved surface precipitation.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -1671,6 +1672,7 @@ REAL(KIND=JPRB), ALLOCATABLE     :: ZSD_XA(:,:,:), ZSD_X2(:,:), ZTENGFL(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE     :: ZCFLX(:,:), ZCFLXO(:,:), ZCHEMDV(:,:), ZAEROP(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE     :: ZSO2TOSO4(:,:), ZTENC(:,:,:), ZDELP(:,:), ZWND(:), ZDUMMY1(:,:), ZGELAT(:)
 CHARACTER (LEN = 20) , POINTER ::   CGMIXLEN
+REAL(KIND=JPRB) :: ZDCAPE(KLON) ! Descending CAPE for gusts.
 
 ! ACRANEB/ACRANEB2 local variables
 ! --------------------------------
@@ -1776,6 +1778,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acaa1.intfb.h"
 #include "chem_main.intfb.h"
 #include "mean_rad_temp.intfb.h"
+#include "acevadcape.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -3018,8 +3021,10 @@ IF(LMPHYS) THEN
   ENDIF ! LVDIF or LHMTO or LGWD
 
   IF (LRAFTKE) THEN
+    PCAPE(:)=0._JPRB
+    ZDCAPE(:)=0._JPRB
     CALL AROCLDIA(YDXFU,YDPHY2,YDTOPH,KIDIA,KFDIA, KLON, KLEV,&
-      & PUCLS, PVCLS, PTKE, PAPHIF, POROG,&
+      & PUCLS, PVCLS, PU, PV, PCAPE, ZDCAPE, PTKE, PAPHIF, POROG,&
       & PUGST, PVGST,ZBLH,KCLPH)
   ENDIF
 
@@ -4390,12 +4395,6 @@ IF(LMPHYS) THEN
       ENDDO
     ENDIF  ! LMDUST
 
-    IF (LECT.AND.LRAFTKE) THEN
-       CALL AROCLDIA(YDXFU,YDPHY2,YDTOPH,KIDIA,KFDIA, KLON, KLEV,&
-        & PUCLS, PVCLS, ZTKE1, PAPHIF, POROG,&
-        & PUGST, PVGST, ZBLH, KCLPH)
-       PCLPH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,ZBLH(KIDIA:KFDIA)))
-    ENDIF
 
   ENDIF ! LVDIF
 
@@ -5057,10 +5056,11 @@ IF(LMPHYS) THEN
      & PFPFPSL, PFPFPSN, PFPFPCL, PFPFPCN,&
      & PFCCQL, PFCCQN, PFCSQL, PFCSQN, PFCQVNG )
 
-    DO JLON=KIDIA,KFDIA
-      PFPLSL(JLON,KLEV)=PFPLSL(JLON,KLEV)+PDIFTQL(JLON,KLEV)
-      PFPLSN(JLON,KLEV)=PFPLSN(JLON,KLEV)+PDIFTQI(JLON,KLEV)
-    ENDDO
+    ! Comment the following lines, which generate negative QR/QS values in CPTEND_NEW.
+    !DO JLON=KIDIA,KFDIA
+    !  PFPLSL(JLON,KLEV)=PFPLSL(JLON,KLEV)+PDIFTQL(JLON,KLEV)
+    !  PFPLSN(JLON,KLEV)=PFPLSN(JLON,KLEV)+PDIFTQI(JLON,KLEV)
+    !ENDDO
 
   ENDIF
 
@@ -5318,6 +5318,16 @@ IF(LMPHYS) THEN
     ENDIF
   ENDIF
 
+  IF (LECT.AND.LRAFTKE) THEN
+     ! DCAPE due to precipitation evaporation.
+     CALL ACEVADCAPE(KIDIA,KFDIA, KLON, KLEV,&
+      & PFPLSL,PFPLSN,PFPLCL,PFPLCN,PAPRS,PAPRSF,PT,PCP,PAPHIF,PAPHI,ZDCAPE)
+     ! Gusts.
+     CALL AROCLDIA(YDXFU,YDPHY2,YDTOPH,KIDIA,KFDIA, KLON, KLEV,&
+      & PUCLS, PVCLS, PU, PV, PCAPE, ZDCAPE, ZTKE1, PAPHIF, POROG,&
+      & PUGST, PVGST, ZBLH, KCLPH)
+     PCLPH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,ZBLH(KIDIA:KFDIA)))
+  ENDIF
 
 ENDIF !LMPHYS
 !----------------------------------------------------
