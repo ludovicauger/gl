@@ -488,16 +488,6 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
     iret = nf90_get_att(ncid,nf90_global,trim(NSeviri(sid)%NwcSafName),NwcSafVers)
     select case (trim(NcmlVers)//':'//trim(NwcSafVers))
     case('1.2:3.0')
-      allocate (InputCtQ(size(CTQ%Values,1),size(CTQ%Values,2)),STAT=iretalloc)
-      allocate (OutputCtQ(size(CTQ%Values,1),size(CTQ%Values,2)),STAT=iretalloc)
-      OutputCtQ = 0
-      InputCtq = ibits(nint(CTQ%values),3,3)
-      where(InputCtq == 3) InputCtQ = 2
-      where(InputCtQ == 4) InputCtQ = 3
-      call mvbits(InputCtQ,0,2,OutputCtQ,7)
-      CTQ%Values = OutputCtQ
-      deallocate(InputCtQ)
-      deallocate(OutputCtQ)
     case('2.2:3.0')
       where(CT%values == rabsi)    CT%values =255._jprd ! compatible gfortran
       where(nint(CT%values) == 14) CT%values = 18._jprd
