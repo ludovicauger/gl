@@ -4712,7 +4712,7 @@ SUBROUTINE Aeolus(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   REAL(KIND=jprd)                   :: vlat, vlon, hloswe,hlosw,dwdbr,br
   REAL(KIND=jprd)                   :: zhook_handle,Pref,Tref,dwdp,dwdt
   REAL(KIND=jprd)                   :: height, azimuth
-  LOGICAL                           :: reject_flag
+  LOGICAL                           :: reject_flag1, reject_flag2
 ! - types de canaux dans le  BUFR
   INTEGER, PARAMETER    :: BUFR_Mie = 0
   INTEGER, PARAMETER    :: BUFR_Ray = 1
@@ -4806,16 +4806,21 @@ SUBROUTINE Aeolus(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     hloswe = values(j*kel+tconfig%iindice(040031))
 
 ! - rejet de l'obs si l'erreur est trop grande ou si Mie-ciel clair ou si Rayleigh-nuageux
-    reject_flag=.false.
+    reject_flag1=.false.
+    reject_flag2=.false.
     IF (iChannel .eq. BUFR_Mie) then 
-      IF ((hloswe .GT. error_est_threshold_Mie) .OR. &
-         (iCloudType .EQ. BUFR_clear) ) then
-        reject_flag=.true.
+      IF (hloswe .GT. error_est_threshold_Mie) then
+        reject_flag1=.true.
+      ENDIF
+      IF  (iCloudType .EQ. BUFR_clear) then
+        reject_flag2=.true.
       ENDIF          
     ELSEIF (iChannel .eq. BUFR_Ray) then
-      IF ((hloswe .GT. error_est_threshold_Ray) .OR. &
-         (iCloudType .EQ. BUFR_cloudy) ) then
-        reject_flag=.true.
+      IF (hloswe .GT. error_est_threshold_Ray) then
+        reject_flag1=.true.      
+      ENDIF
+      IF (iCloudType .EQ. BUFR_cloudy)  then
+        reject_flag2=.true.
       ENDIF        
     ELSE
       iterr(7) = iterr(7) + 1
@@ -4863,8 +4868,25 @@ SUBROUTINE Aeolus(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     if (kobs .ne. kw) print*,"kw = ", kw," et kobs = ",kobs
 ! - remplissage des tableaux odb
     retrtype=iCloudType*100000000 + iChannel*10000000 + kfic *100000 + iObsID
-    IF (reject_flag) THEN
-        !note, même rejete l'obs pourra être monitorée, i.e. O-B departures produced
+    report_status = 0   !report_status@hdr, nothing flagged
+    report_event1 = 0   !report_event1@hdr, nothing flagged
+    datum_status  = 0   !datum_status@body, nothing flagged
+    datum_event1  = 0   !datum_event1@body, nothing flagged
+
+
+!note, même rejete l'obs pourra être monitorée, i.e. O-B departures produced
+    IF (reject_flag2) THEN
+        QC_event=3
+        report_status = 2**(QC_event-1) !report_status@hdr, event 3=rejected
+        QC_event=2
+        report_event1 = 2**(QC_event-1) !report_event1@hdr, event 2= all rejected
+        QC_event=3
+        datum_status = 2**(QC_event-1) !datum_status@body, event 3=rejected
+        QC_event=20
+        datum_event1 = 2**(QC_event-1) !datum_event1@body, event 20= DATUM REJECTED DUE TO REJECTED REPORT
+    ENDIF   
+ 
+    IF (reject_flag1) THEN
         QC_event=3
         report_status = 2**(QC_event-1) !report_status@hdr, event 3=rejected
         QC_event=2
@@ -4872,13 +4894,8 @@ SUBROUTINE Aeolus(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         QC_event=3
         datum_status = 2**(QC_event-1) !datum_status@body, event 3=rejected
         QC_event=10
-        datum_event1 = 2**(QC_event-1) !datum_event1@body, event 10=too big observation error
-    ELSE
-        report_status = 0   !report_status@hdr, nothing flagged
-        report_event1 = 0   !report_event1@hdr, nothing flagged
-        datum_status  = 0   !datum_status@body, nothing flagged
-        datum_event1  = 0   !datum_event1@body, nothing flagged
-    END IF    
+        datum_event1 = datum_event1 +  2**(QC_event-1) !datum_event1@body, event 10=too big observation error
+    ENDIF    
 
 !   Create hdr et sat
     !1-tableau des besoins            
