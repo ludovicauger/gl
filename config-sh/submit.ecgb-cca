@@ -91,6 +91,7 @@ if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
 'NAME'          => $submit_type_ecgb.' --job-name='.$job,
+'QUEUE'         => $submit_type_ecgb.' --qos=express',
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
 'ZNPROCY'       => 'export NPROCY=1' ,
@@ -184,13 +185,10 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 
 # Batch jobs on ecgate
 @serial_ecgate_list= ('mSMS',
-                'Make_gl_simple',
                 'Make_gl_grib_api_simple',
-                'Make_monitor_no_obsmon',
                 'Archive_log','Archive_ecgate',
                 'CollectLogs','Finalize_test_case',
-                'obs_usage_timeseries','sabimon',
-                'Verify_harmonie','Field_monitor',
+                'obs_usage_timeseries','Field_monitor',
                 'Plotlog','plotstat','Follow_exp');
 
 # Background jobs on ecgate
@@ -254,6 +252,9 @@ $job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.' --job-name='.$ENV{EXP};
 $job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.' --export=NONE';
 $job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.' --workdir='.$ENV{HM_DATA};
 $job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
+
+# Testbed listener needs a longer queue
+$job_list{'Follow_exp'}{'QUEUE'} = $submit_type_ecgb.' --qos=normal';
 
 # Screening/Minim/4D-Var
 for $task ('Minim','Screening','4DVtraj','4DVscreen','LETKF','FGerror','ComputeHx'){
