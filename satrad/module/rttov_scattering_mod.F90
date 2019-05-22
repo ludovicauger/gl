@@ -798,8 +798,7 @@ SUBROUTINE gauss_quad(x1, x2, x, w)
   if (jprb == jprd) then
     EPS = 3.e-14
   else
-    ! This is even less than "about 135 times the precision of the machine" (1.6E-05 in SP) ! as it looks like in DP.
-    EPS = 100._jprb*epsilon(1._jprb)
+    EPS = 10._jprb*epsilon(1._jprb)
   endif
 
   n = SIZE(x)

@@ -64,7 +64,7 @@ SUBROUTINE SUDIL(KNSMAX,KNSMIN,KNSLIM,KDGLG,KPROC,KMYPROC,KOUTENV,PSTRET,&
 !         R. El Khatib 20-Jun-2013 Optimization & modularization
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRB, JPRD
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER
 USE DILATATION_MOD, ONLY : DILAT_CALC, DILAT_DEVIATION, DILAT_CONTROL,  &
  & DILAT_MAPPING
@@ -96,7 +96,8 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KMBX
 !     ------------------------------------------------------------------
 
 ! Geometry:
-REAL(KIND=JPRB), ALLOCATABLE :: ZMU(:), ZW(:), ZMAPP(:)
+REAL(KIND=JPRD), ALLOCATABLE :: ZMU(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZW(:), ZMAPP(:)
 
 ! Legendre polynomials:
 INTEGER(KIND=JPIM) :: ISPOLEGS, INUMP, ISPOLEGC, IDGNH, IDGLG
