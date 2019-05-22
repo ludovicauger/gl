@@ -29,6 +29,7 @@
 !!    -------------
 !!      Original    01/2004 
 !!      A.Alias    10/2010 - XLATC/XLONC added to save the XLATCEN/XLONCEN values for FA
+!!      A. Mary      07/2018 : width of I and E zones
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -39,6 +40,7 @@ USE MODE_POS_SURF
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_GET_LUOUT
+USE MODI_ABOR1_SFX
 !
 USE MODE_GRIDTYPE_CONF_PROJ
 USE MODD_GRID_CONF_PROJ, ONLY : XLATC, XLONC
@@ -89,6 +91,10 @@ REAL    :: XLATCEN  ! latitude  of center point
 REAL    :: XLONCEN  ! longitude of center point
 INTEGER :: NIMAX    ! number of points in I direction
 INTEGER :: NJMAX    ! number of points in J direction
+INTEGER :: ILATE    ! size of extension zone
+INTEGER :: ILONE    ! size of extension zone
+INTEGER :: IWIDTH_I_X ! width of I zone
+INTEGER :: IWIDTH_I_Y ! width of I zone
 REAL    :: XDX      ! increment in X direction (in meters)
 REAL    :: XDY      ! increment in Y direction (in meters)
 !
@@ -98,7 +104,7 @@ LOGICAL :: GFOUND
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_CONF_PROJ/XLAT0, XLON0, XRPK, XBETA
-NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY
+NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY,ILONE,ILATE,IWIDTH_I_X,IWIDTH_I_Y
 !
 !------------------------------------------------------------------------------
 !
@@ -123,6 +129,10 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_CONF_PROJ)
 !              ------------------------------
 !
  CALL POSNAM(ILUNAM,'NAM_CONF_PROJ_GRID',GFOUND,ILUOUT)
+ ILONE=0
+ ILATE=0
+ IWIDTH_I_X=8
+ IWIDTH_I_Y=8
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_CONF_PROJ_GRID)
 !
 !---------------------------------------------------------------------------
@@ -133,6 +143,9 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_CONF_PROJ_GRID)
 !              ----------------
 !
 KL = NIMAX * NJMAX
+IF ((ILONE == 0 .AND. ILATE /= 0) .OR. (ILONE /= 0 .AND. ILATE == 0)) THEN
+  CALL ABOR1_SFX('READ_NAM_GRID_CONF_PROJ: KLONE AND KLATE ARE NOT CONSISTENT WRT 0')
+ENDIF
 !
 !---------------------------------------------------------------------------
 !
@@ -184,7 +197,8 @@ XLONC=XLONCEN
 !
  CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR,XLAT0,XLON0,XRPK,XBETA,    &
                               ZLATOR(1),ZLONOR(1),NIMAX,NJMAX,     &
-                              ZX,ZY,ZDX,ZDY                        )  
+                              ZX,ZY,ZDX,ZDY,&
+                              ILATE,ILONE,IWIDTH_I_X,IWIDTH_I_Y)  
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX)

@@ -15,8 +15,9 @@ CONTAINS
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_CONF_PROJ(PGRID_PAR,PLAT0,PLON0,PRPK,PBETA,&
-                                          PLATOR,PLONOR,KIMAX,KJMAX,       &
-                                          PX,PY,PDX,PDY                    )  
+                                        PLATOR,PLONOR,KIMAX,KJMAX,       &
+                                        PX,PY,PDX,PDY, &
+                                        KLATE,KLONE,KWIDTH_I_X,KWIDTH_I_Y)  
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_CONF_PROJ* - routine to store in PGRID_PAR the horizontal grid
@@ -28,6 +29,7 @@ CONTAINS
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!     A. Mary      07/2018 : width of I and E zones
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -59,6 +61,10 @@ REAL, DIMENSION(:), INTENT(IN)  :: PY       ! Y conformal coordinate of bottom b
 REAL, DIMENSION(:), INTENT(IN)  :: PDX      ! X grid mesh size
 REAL, DIMENSION(:), INTENT(IN)  :: PDY      ! Y grid mesh size
 REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
+INTEGER,            INTENT(IN)  :: KLATE    ! size of extension zone
+INTEGER,            INTENT(IN)  :: KLONE    ! size of extension zone
+INTEGER,            INTENT(IN)  :: KWIDTH_I_X ! size of I zone
+INTEGER,            INTENT(IN)  :: KWIDTH_I_Y ! size of I zone
 !
 !
 !*       0.2   Declarations of local variables
@@ -77,10 +83,10 @@ IL = SIZE(PX)
 !
 IF (GFULL) THEN
   !* entire grid : one can store only X and Y cooridnate arrays in each direction
-  ALLOCATE(PGRID_PAR(12+KIMAX+KJMAX))
+  ALLOCATE(PGRID_PAR(16+KIMAX+KJMAX))
 ELSE
   !* only some points are present : one store the coordinates of all points
-  ALLOCATE(PGRID_PAR(12+2*IL))
+  ALLOCATE(PGRID_PAR(16+2*IL))
 END IF
 !
 PGRID_PAR(1) = PLAT0
@@ -111,21 +117,25 @@ ELSE
   PGRID_PAR(10)= XUNDEF
 END IF
 PGRID_PAR(11) = SIZE(PX)
+PGRID_PAR(12) = FLOAT(KLONE)
+PGRID_PAR(13) = FLOAT(KLATE)
+PGRID_PAR(14) = FLOAT(KWIDTH_I_X)
+PGRID_PAR(15) = FLOAT(KWIDTH_I_Y)
 IF (GFULL) THEN
-  PGRID_PAR(12) = 1
+  PGRID_PAR(16) = 1
 ELSE
-  PGRID_PAR(12) = 0
+  PGRID_PAR(16) = 0
 END IF
 !
 IF (GFULL) THEN
-  PGRID_PAR(12     +1:12+KIMAX) = PX(1:KIMAX)
+  PGRID_PAR(16     +1:16+KIMAX) = PX(1:KIMAX)
   DO JJ=1,KJMAX
-    PGRID_PAR(12+KIMAX+JJ) = PY(1+(JJ-1)*KIMAX)
+    PGRID_PAR(16+KIMAX+JJ) = PY(1+(JJ-1)*KIMAX)
   END DO
 ELSE
   IF (IL>0) THEN
-    PGRID_PAR(12     +1:12+  IL) = PX(:)
-    PGRID_PAR(12+  IL+1:12+2*IL) = PY(:)
+    PGRID_PAR(16     +1:16+  IL) = PX(:)
+    PGRID_PAR(16+  IL+1:16+2*IL) = PY(:)
   END IF
 END IF
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:PUT_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
@@ -136,8 +146,9 @@ END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,PLAT0,PLON0,PRPK,PBETA,&
-                                          PLATOR,PLONOR,KIMAX,KJMAX,       &
-                                          PX,PY,PDX,PDY,KL                 )  
+                                        PLATOR,PLONOR,KIMAX,KJMAX,       &
+                                        PX,PY,PDX,PDY,KL,KLATE,KLONE, &
+                                        KWIDTH_I_X,KWIDTH_I_Y)  
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_CONF_PROJ* - routine to get from PGRID_PAR the horizontal grid
@@ -149,6 +160,7 @@ END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!     A. Mary      07/2018 : width of I and E zones
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -181,6 +193,10 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PY       ! Y conformal coor. of gri
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PDX      ! X grid mesh size
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PDY      ! Y grid mesh size
 INTEGER,            INTENT(OUT), OPTIONAL :: KL       ! number of points
+INTEGER,            INTENT(OUT), OPTIONAL :: KLATE    ! size of extension zone
+INTEGER,            INTENT(OUT), OPTIONAL :: KLONE    ! size of extension zone
+INTEGER,            INTENT(OUT), OPTIONAL :: KWIDTH_I_X ! size of I zone
+INTEGER,            INTENT(OUT), OPTIONAL :: KWIDTH_I_Y ! size of I zone
 !
 !
 !*       0.2   Declarations of local variables
@@ -209,18 +225,22 @@ IF (PRESENT(KJMAX))  KJMAX = IJMAX
 IF (PRESENT(PDX))    PDX(:)= PGRID_PAR(9)
 IF (PRESENT(PDY))    PDY(:)= PGRID_PAR(10)
 IF (PRESENT(KL))     KL    = IL
+IF (PRESENT(KLONE))  KLONE = NINT (PGRID_PAR (12))
+IF (PRESENT(KLATE))  KLATE = NINT (PGRID_PAR (13))
+IF (PRESENT(KWIDTH_I_X))  KWIDTH_I_X = NINT (PGRID_PAR (14))
+IF (PRESENT(KWIDTH_I_Y))  KWIDTH_I_Y = NINT (PGRID_PAR (15))
 !
-GFULL = (PGRID_PAR(12)==1)
+GFULL = (PGRID_PAR(16)==1)
 !
 IF (PRESENT(PX)) THEN
   IF (GFULL) THEN
     DO JJ=1,IJMAX
       DO JI=1,IIMAX
-        PX(JI+(JJ-1)*IIMAX) = PGRID_PAR(12+JI)
+        PX(JI+(JJ-1)*IIMAX) = PGRID_PAR(16+JI)
       END DO
     END DO
   ELSE
-    PX(:) = PGRID_PAR(12+1:12+IL)
+    PX(:) = PGRID_PAR(16+1:16+IL)
     WHERE(PX(:)==XUNDEF) PX(:)=0.
   END IF        
 END IF
@@ -229,11 +249,11 @@ IF (PRESENT(PY)) THEN
   IF (GFULL) THEN
     DO JJ=1,IJMAX
       DO JI=1,IIMAX
-        PY(JI+(JJ-1)*IIMAX) = PGRID_PAR(12+IIMAX+JJ)
+        PY(JI+(JJ-1)*IIMAX) = PGRID_PAR(16+IIMAX+JJ)
       END DO
     END DO
   ELSE
-    PY(:) = PGRID_PAR(12+IL+1:12+2*IL)
+    PY(:) = PGRID_PAR(16+IL+1:16+2*IL)
     WHERE(PY(:)==XUNDEF) PY(:)=0.
   END IF        
 END IF
