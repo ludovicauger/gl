@@ -30,6 +30,7 @@ MODULE TRAJ_MAIN_MOD
 !        M. Fisher  9 July 2015: Disentangle background from trajectory
 !        A. Trojakova (May 2018): Fix for ALARO 3DVAR minimization using
 !                                 spectral Q in the background field input.
+!        Y. Michel (June 2018) : Second fix for LAM when LSPRT=.TRUE.
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
@@ -59,6 +60,7 @@ PUBLIC ALLOCATE_TRAJ_MAIN, DEALLOCATE_TRAJ_MAIN,&
  & GET_TRAJ_SPEC, GET_TRAJ_GRID  
 
 #include "dir_trans.h"
+#include "edir_trans.h"
 #include "inv_trans.h"
 #include "einv_trans.h"
 
@@ -1320,10 +1322,15 @@ IF (LTRAJGP) THEN
     IS2D = 1_JPIM
     IF (LLBACKGR.AND.LJB_ACV) IS2D = IS2D + NACV
     ! Replace T by Tv in ZTRAJ_BUF and TRAJEC%spec(1)
-    CALL DIR_TRANS(PSPSCALAR=ZTRAJ_BUF(:,:,3),&
+    IF (LELAM) THEN
+        CALL EDIR_TRANS(PSPSCALAR=ZTRAJ_BUF(:,:,3),&
           & KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
           & PGP=ZGMV(:,:,YT5%MT,:))
-
+    ELSE
+        CALL DIR_TRANS(PSPSCALAR=ZTRAJ_BUF(:,:,3),&
+          & KVSETSC=NBSETLEV,KRESOL=NRESOL,KPROMA=NPROMA,&
+          & PGP=ZGMV(:,:,YT5%MT,:))
+    ENDIF
     IF (LLBACKGR) THEN
       CALL COPY_SPA2SPEC(YDGEOMETRY,NSPTRAJ,IS2D,NS1D,ZTRAJ_BUF,ZSP2D_BUF,ZSP1D,YDTRAJEC%SPEC(NUPTRA))
     ELSE
@@ -1403,4 +1410,6 @@ END SUBROUTINE READ_TRAJ_SPEC
 !-----------------------------------------------------------------------
 
 END MODULE TRAJ_MAIN_MOD
+
+
 
