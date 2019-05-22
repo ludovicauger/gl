@@ -38,6 +38,7 @@ CREATE VIEW robody_min AS
          vertco_reference_1, vertco_reference_2,              // r/o
          varbc_ix,                     // r/o
          biascorr,                     // r/o
+         jacobian_peak              UPDATED, // for OOPS framework
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))
