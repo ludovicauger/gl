@@ -348,6 +348,8 @@ TYPE(HMtvzaSel),dimension(:),allocatable               :: HMtvza
 
 TYPE HRadarSel
   real(kind=jprd)                                      :: Resolution         =  rabsi
+  real(kind=jprd)                                      :: DOWThreshold       =  rabsi
+  real(kind=jprd)                                      :: NIlimit            =  rabsi
   integer(kind=jpim)                                   :: Sample             =  1000
   character(len=LabelLength)                           :: ChoosenTask        = '?'
   character(len=LabelLength)                           :: GrpElevName        = '?'
@@ -382,6 +384,8 @@ TYPE HRadarSel
   character(len=LabelLength)                           :: SiteLonName        = '?'
   character(len=LabelLength)                           :: TaskName           = '?'
   character(len=LabelLength)                           :: BeamWidthName      = '?'
+  character(len=LabelLength)                           :: MinDetectName      = '?'
+  character(len=LabelLength)                           :: NyquistVel         = '?'
   logical                                              :: LPrint             = .TRUE.
 END TYPE HRadarSel
 TYPE(HRadarSel)                                        :: HOdim
