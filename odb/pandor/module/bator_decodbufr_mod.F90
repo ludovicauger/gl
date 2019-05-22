@@ -1616,18 +1616,33 @@ SUBROUTINE Mwri(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
       kw0     = 0
 
-      DO jc=0, nint(values(j*kel+tconfig%iindice(031001))) - 1
-        Tb = values(j*kel+tconfig%iindice(012063)+(jc*tconfig%ioffset(1)))
-        IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),struct(num_sat)%t_select)) THEN
-          IF (Tb > 50. .AND. Tb < 350.) THEN
-            kw0                = kw0 + 1
-            zwagon((kw0+kw),1) = Varno%rawbt
-            zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
-            zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
-            zwagon((kw0+kw),5) = 32783
+      if (tconfig%iindice(031001) == -1) then              !! nouveaux mwhsx (13/03/2019)
+        DO jc=0, tconfig%icheck(1) - 1
+          Tb = values(j*kel+tconfig%iindice(012063)+(jc*tconfig%ioffset(1)))
+          IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),struct(num_sat)%t_select)) THEN
+            IF (Tb > 50. .AND. Tb < 350.) THEN
+              kw0                = kw0 + 1
+              zwagon((kw0+kw),1) = Varno%rawbt
+              zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
+              zwagon((kw0+kw),4) = Tb ! temperatures de brillance
+              zwagon((kw0+kw),5) = 32783
+            ENDIF
           ENDIF
-        ENDIF
-      ENDDO
+        ENDDO
+      else
+        DO jc=0, values(j*kel+tconfig%iindice(031001)) - 1
+          Tb = values(j*kel+tconfig%iindice(012063)+(jc*tconfig%ioffset(1)))
+          IF (SelChannels(NINT(values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))),struct(num_sat)%t_select)) THEN
+            IF (Tb > 50. .AND. Tb < 350.) THEN
+              kw0                = kw0 + 1
+              zwagon((kw0+kw),1) = Varno%rawbt
+              zwagon((kw0+kw),2) = values(j*kel+tconfig%iindice(005042)+(jc*tconfig%ioffset(1)))  ! numero de canal
+              zwagon((kw0+kw),4) = Tb                                                             ! temperatures de brillance
+              zwagon((kw0+kw),5) = 32783
+            ENDIF
+          ENDIF
+        ENDDO
+      endif
 
 ! --- il faut au moins un niveau correct pour valider l'observation
       IF (kw0 == 0) THEN
@@ -4104,7 +4119,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim) :: j, jc, iobs0
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim) ::  num_sat, inddate
+  INTEGER(KIND=jpim) ::  num_sat, inddate, subcentre
   INTEGER(KIND=jpib) :: iw0
   INTEGER(KIND=jpim) :: ifov, iscl, iflag
   INTEGER(KIND=jpim), DIMENSION(3) :: iflag_new, iflag_chan
@@ -4136,6 +4151,8 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   END DO
 
   iobs0 = kobs
+
+  subcentre = ksec1(16)
 
   subset : DO j=0,ksup(6)-1
 
@@ -4236,7 +4253,7 @@ SUBROUTINE iasi(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     zent(kobs,NCIOTP) = NSATEM
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001031))) + NGTHRB
+    zent(kobs,NCIOCH) = SubCentre * 1000000 + 1000 * NINT(values(j*kel+tconfig%iindice(001031))) + NGTHRB
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
     zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007001))  ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
@@ -4356,7 +4373,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   TYPE(bufrfileconfig), INTENT(IN)  :: tconfig
   INTEGER(KIND=jpim)                :: j, jc, iobs0
   INTEGER(KIND=jpim), DIMENSION(50), INTENT(INOUT) :: iterr
-  INTEGER(KIND=jpim) ::  num_sat, inddate
+  INTEGER(KIND=jpim) ::  num_sat, inddate, subcentre
   INTEGER(KIND=jpib) :: iw0
   INTEGER(KIND=jpim) :: ifov, iscl, iflag, ifor
   INTEGER(KIND=jpim), DIMENSION(3) :: iflag_new, iflag_chan
@@ -4395,6 +4412,8 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     Planck_Coeffs_2(Itruc) = plcon2 * Wavenumber
   ENDDO
   iobs0 = kobs
+
+  subcentre = ksec1(16)
 
   subset : DO j=0,ksup(6)-1
 
@@ -4481,7 +4500,7 @@ SUBROUTINE Cris(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 
     zent(kobs,NCIOTP) = NSATEM
     zent(kobs,NCIRFL) = 11111
-    zent(kobs,NCIOCH) = 1000 * NINT(values(j*kel+tconfig%iindice(001033))) + NGTHRB
+    zent(kobs,NCIOCH) = SubCentre * 1000000 + 1000 * NINT(values(j*kel+tconfig%iindice(001033))) + NGTHRB
     WRITE(clsid(kobs),'(5x,i3.3)') num_sat ! ident
     zent(kobs,NCIALT) = values(j*kel+tconfig%iindice(007002)) ! hauteur station
     zent(kobs,NCIDAT) = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
