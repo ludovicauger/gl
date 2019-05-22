@@ -1,6 +1,6 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACNPART(YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
- & PAPHI,PAPRSF,PDECRD,PNEB,&
+ & PAPHI,PAPHIF,PAPRSF,PDECRD,PNEB,&
  & PCLCH,PCLCM,PCLCL,PCLCT,PCLCT_RAD,&
  ! optional arguments (convective cloud cover)
  & PCLCC,PNEBC,PTOPC)
@@ -19,6 +19,7 @@ SUBROUTINE ACNPART(YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !   KTDIA     - initial index for vertical loops (usually 1)
 !   KLEV      - vertical dimension of full level arrays
 !   PAPHI     - half level geopotential
+!   PAPHIF    - full level geopotential
 !   PAPRSF    - full level pressure
 !   PDECRD    - decorrelation depth for cloud overlaps [Pa]
 !   PNEB      - total cloud cover on levels (protected from 0 and 1)
@@ -73,6 +74,11 @@ SUBROUTINE ACNPART(YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !
 !   2018-09, J. Masek
 !   Fix of convective cloud cover when WMXOV or RDECRDRED differ from 1.
+!
+!   2018-07, O. Jaron
+!   Introduction of CONV_BASE_TOP to diagnose base and top of convective
+!   clouds. (Base desactivated)
+!
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -94,6 +100,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDECRD(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB(KLON,KLEV)
@@ -158,7 +165,7 @@ ENDIF
 
 ! convective top
 IF (PRESENT(PTOPC).AND. LPTOPC) THEN
-  CALL CONV_BASE_TOP(PNEBC,PAPRSF,PTOPC)
+  CALL CONV_BASE_TOP(PNEBC,PAPRSF,PAPHIF,PTOPC)
 ENDIF
 
 END ASSOCIATE
@@ -417,7 +424,7 @@ IF (LHOOK) CALL DR_HOOK('ACNPART:CLOUD_COVER_WMO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE CLOUD_COVER_WMO
 
-SUBROUTINE CONV_BASE_TOP(PNEBC,PAPRSF,PTOPC)
+SUBROUTINE CONV_BASE_TOP(PNEBC,PAPRSF,PAPHIF,PTOPC)
  ! TOP  of convective cloud
  ! If BASE is needed, add PBASEC in the arguments of this subroutine.
 
@@ -428,11 +435,11 @@ SUBROUTINE CONV_BASE_TOP(PNEBC,PAPRSF,PTOPC)
 !               missing in AROME)
 !   PAPRSF    - full level pressure
 ! OUTPUT :
-!!   PBASEC    - BASE of convective cloud [Pa] 
 !   PTOPC     - TOP of convective cloud  [Pa]
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBC(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV)
 !REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBASEC(KLON) ! Base desactivated
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTOPC(KLON)
 
@@ -441,22 +448,32 @@ INTEGER(KIND=JPIM) :: JLON,JLEV
 INTEGER(KIND=JPIM) :: JCTOP(KLON), JCBASE(KLON)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('ACNPART:CONV_BASE_TOP',0,ZHOOK_HANDLE)
 
-  ZNCCRIT=0.1_JPRB
-  JCTOP(KIDIA:KFDIA) = KLEV
-  !JCBASE(KIDIA:KFDIA)= KLEV
-  DO JLEV=KLEV-1,1,-1
+ASSOCIATE(GTOPDEPTH=>YDML_PHY_MF%YRPHY0%GTOPDEPTH)
+
+ZNCCRIT=0.1_JPRB
+JCTOP(KIDIA:KFDIA) = KLEV
+JCBASE(KIDIA:KFDIA)= KLEV
+! Recherche de la base et du sommet
+DO JLEV=KLEV-1,1,-1
     DO JLON=KIDIA,KFDIA
-      !On renverse la coordonnees verticale (KLEV-JLEV), 
       JCTOP(JLON)=KLEV-MAX((KLEV-JLEV)*INT(SIGN(1._JPRB,PNEBC(JLON,JLEV) &
             & -ZNCCRIT)),(KLEV-JCTOP(JLON)))
-      !JCBASE(JLON)=KLEV-MAX((KLEV-JLEV)*SIGN(1_JPIM,JCTOP(JLON)-KLEV), &
-      !               & KLEV-JCBASE(JLON))
+      JCBASE(JLON)=KLEV-MAX((KLEV-JLEV)*SIGN(1_JPIM,JCTOP(JLON)-KLEV), &
+                     & KLEV-JCBASE(JLON))
     ENDDO
-  ENDDO
- ! Ici, si pas de nebul conv sur la verticale > 10%, JCBASE=1 et JCTOP=KLEV
-  DO JLON=KIDIA,KFDIA
+ENDDO
+! Critere epaisseur 
+!If NEBUL < 10%, JCBASE=1 et JCTOP=KLEV
+DO JLON=KIDIA,KFDIA
+  JCTOP(JLON)= KLEV-MAX((KLEV-JCTOP(JLON)) &
+   & *INT(SIGN(1._JPRB,((PAPHIF(JLON,JCTOP(JLON))- & 
+   & PAPHIF(JLON,JCBASE(JLON)))/RG)-GTOPDEPTH)),0_JPIM)
+ENDDO
+
+DO JLON=KIDIA,KFDIA
     !Mise à KLEV si pas de base convective
     !JCBASE(JLON)=MAX(SIGN(1_JPIM,JCBASE(JLON)-2_JPIM),0_JPIM)*JCBASE(JLON)&
     !          & +MAX(SIGN(1_JPIM,1_JPIM-JCBASE(JLON)),0_JPIM)*KLEV
@@ -468,14 +485,15 @@ IF (LHOOK) CALL DR_HOOK('ACNPART:CONV_BASE_TOP',0,ZHOOK_HANDLE)
     !PBASEC(JLON)=PAPRSF(JLON,JCBASE(JLON))*ZALPHA(JLON)*ZABINV(JLON) & 
     !     & + PAPRSF(JLON,JCBASE(JLON)-1_JPIM)*ZBETA(JLON)*ZABINV(JLON)
 
-    ! Interpolation lineaire sur P du sommet
+    ! Interpolation lineaire sur P
     ZALPHA(JLON)=ABS(PNEBC(JLON,JCTOP(JLON))-ZNCCRIT)
     ZBETA(JLON)= ABS(ZNCCRIT-PNEBC(JLON,JCTOP(JLON)-1_JPIM))
     ZABINV(JLON)=1._JPRB/(ZALPHA(JLON)+ZBETA(JLON))
     PTOPC(JLON) = PAPRSF(JLON,JCTOP(JLON))*ZBETA(JLON)*ZABINV(JLON) &
              & +PAPRSF(JLON,JCTOP(JLON)-1_JPIM)*ZALPHA(JLON)*ZABINV(JLON)
-  ENDDO
+ENDDO
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACNPART:CONV_BASE_TOP',1,ZHOOK_HANDLE)
 ENDSUBROUTINE CONV_BASE_TOP
 

@@ -994,6 +994,7 @@ LOGICAL :: LADVLIM
 ! GCVFNEO: Fraction of NEbulosity: Omega threshold governing the transition from no reduction to GCVFNER reduction.
 ! GCVFNEP1, GCVFNEP2: Fraction of NEbulosity: Pressure at which detrained condensates are "close" to the updraft.
 ! GRBCC: Reduction of Buoyant Convective Condensation.
+! GTOPDEPTH : Minimal depth (m) to compute top of convection (diagnostic) in ACNPART
 
 LOGICAL :: LGDDD
 LOGICAL :: LCVNHD
@@ -1054,6 +1055,8 @@ REAL(KIND=JPRB)   :: GTDCL
 
 REAL(KIND=JPRB)   :: GSINHD,GSINHR
 REAL(KIND=JPRB)   :: GCVFNER,GCVFNEO,GCVFNEP1,GCVFNEP2,GRBCC
+
+REAL(KIND=JPRB)   :: GTOPDEPTH
 
 ! GNHDTAU: time response pour NHD effet in updraft.
 REAL(KIND=JPRB)   :: GNHDTAU
