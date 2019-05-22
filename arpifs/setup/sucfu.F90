@@ -43,6 +43,7 @@ SUBROUTINE SUCFU(YDGEOMETRY,YDCFU,YDRIP,YDERAD,YDPHY,KULOUT)
 !      R. El Khatib : 01-Mar-2012 LFPOS => NFPOS
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      R. Brozkova  : 09-2018 Added global normal irradiance
+!      Y. Seity : 19-02-2019 modify test for gravity wave drag field (LGWD)
 !-----------------------------------------------------------------------
 
 USE YOMCFU      , ONLY : TCFU, JPFUST
@@ -112,7 +113,8 @@ ASSOCIATE(NRADFR=>YDERAD%NRADFR, &
  & STPRE=>YDSTA%STPRE, LCONDWT=>YDPHY%LCONDWT, &
  & LFGEL=>YDPHY%LFGEL, LMPHYS=>YDPHY%LMPHYS, &
  & LNEIGE=>YDPHY%LNEIGE, LOZONE=>YDPHY%LOZONE,&
- & LRAYFM15=>YDPHY%LRAYFM15, LSOLV=>YDPHY%LSOLV)
+ & LRAYFM15=>YDPHY%LRAYFM15, LSOLV=>YDPHY%LSOLV,&
+ & LGWD=>YDPHY%LGWD)
 ! Associate pointers for variables in namelist
 LCUMFU  => YDCFU%LCUMFU
 LSTRD   => YDCFU%LSTRD
@@ -279,7 +281,7 @@ IADD=1
 
 YDCFU%YCFUPT%MSTRDU=0
 YDCFU%YCFUPT%MSTRDV=0
-IF (LSTRD.OR.LAMIP) THEN
+IF ((LSTRD.OR.LAMIP).AND.(LECMWF.OR.LGWD)) THEN
   IF (LTSTRD) THEN
 !   On each half level : 
     IK=1 
