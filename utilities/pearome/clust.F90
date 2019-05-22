@@ -47,7 +47,7 @@ program clust
   integer :: npt,nx             ! fields per gribfile, points per field, datavector length
   logical,allocatable :: lreadok(:,:,:)     ! flag read fields
   integer :: ifgrib,igribin,iret            ! gribapi stuff
-  integer :: icentre,isubcentre,ipid,iedition,ipar,ilev,ilevtype,istep     ! grib header stuff
+  integer :: iedition,ipar,ilev,ilevtype,istep,icat     ! grib header stuff
   integer :: imb,ioffset                         ! member index, offset of field in data vector
   real,allocatable :: zfldg(:),zxyg(:,:),zfld(:) ! gribfield values (raw1D, raw2D, cropped1D )
   character(len=maxlen) :: cgribid               ! gribfield identifier
@@ -144,13 +144,14 @@ program clust
 
   ! -------Define list of fields used for clustering------------
   ! gribcodes: U=33 V=34 Z=6 T=11 Q=51 RH=52
+  ! gribcodes2: U=2 V=3 Z=4 T=0 Q=0 RH=1
   select case(trim(cmetric))
     case('nuissier2014')
       nfldsel=12
       cfldsel(1:nfldsel)=(/ &
-        '033.500.100', '034.500.100', '052.500.100', '006.500.100', &
-        '033.700.100', '034.700.100', '052.700.100', '006.700.100', &
-        '033.850.100', '034.850.100', '052.850.100', '006.850.100' /)
+        '002.500.100.002', '003.500.100.002', '001.500.100.001', '004.500.100.003', &
+        '002.700.100.002', '003.700.100.002', '001.700.100.001', '004.700.100.003', &
+        '002.850.100.002', '003.850.100.002', '001.850.100.001', '004.850.100.003' /)
       lconvrh=.true.
       nstepsel=2
       istepsel(1:nstepsel)=(/9,30/)
@@ -158,9 +159,9 @@ program clust
     case('bouttier2017')
       nfldsel=9
       cfldsel(1:nfldsel)=(/ &
-         '033.850.100', '034.850.100', '006.850.100', '011.850.100', '052.850.100', &
-         '052.700.100', &
-         '033.250.100', '034.250.100', '011.250.100' /)
+         '002.850.100.002', '003.850.100.002', '004.850.100.003', '000.850.100.000', '001.850.100.001', &
+         '001.700.100.001', &
+         '002.250.100.002', '003.250.100.002', '000.250.100.000' /)
       nstepsel=6
       istepsel(1:nstepsel)=(/12,18,24,30,36,42/)
       lconvrh=.false.
@@ -168,9 +169,9 @@ program clust
     case('cludisp')
       nfldsel=12
       cfldsel(1:nfldsel)=(/ &
-        '033.500.100', '034.500.100', '051.500.100', '006.500.100', &
-        '033.700.100', '034.700.100', '051.700.100', '006.700.100', &
-        '033.850.100', '034.850.100', '051.850.100', '006.850.100' /)
+        '002.500.100.002', '003.500.100.002', '000.500.100.001', '004.500.100.003', &
+        '002.700.100.002', '003.700.100.002', '000.700.100.001', '004.700.100.003', &
+        '002.850.100.002', '003.850.100.002', '000.850.100.001', '004.850.100.003' /)
       lconvrh=.false.
       nstepsel=1
       istepsel(1:nstepsel)=(/30/)
@@ -211,8 +212,8 @@ program clust
 
         ! Setup grib cropping (done only once)
         call setupcrop(igribin,zlats,zlatn,zlonw,zlone,ix1,ix2,iy1,iy2)
-        call grib_get(igribin,'numberOfPointsAlongAParallel',nxg)
-        call grib_get(igribin,'numberOfPointsAlongAMeridian',nyg)
+        call grib_get(igribin,'numberOfPointsAlongAParallel',nxg)  
+        call grib_get(igribin,'numberOfPointsAlongAMeridian',nyg) 
         call grib_get_size(igribin,'values',nptg)
         write(nulout,*) 'allocating, raw grib npoints, nx , ny  =',nptg,nxg,nyg
         allocate(zfldg(nptg),zxyg(nxg,nyg))
@@ -237,22 +238,19 @@ program clust
       endif
 
       ! Identify member index from gribfield header
-      call grib_get(igribin,'centre',icentre)
-      call grib_get(igribin,'subCentre',isubcentre)
-      call grib_get(igribin,'generatingProcessIdentifier',ipid)
-      imb=-1
-      if((icentre==85).and.((ipid==211).or.(ipid==212))) imb=isubcentre-100
+      if(igrib==1) call grib_get(igribin,'perturbationNumber',imb)
       if((imb<0).or.(imb>nmb))then
         write(nulout,*) '  unexpected member index in grib:member=',imb,' index in gribfile=',igrib
         if(lcheckmb) call abor1('error - member index in gribheader is out of expected range (1,NBRMB).')
       endif
-      if(igrib==1) write(nulout,*) '  grib:member=',imb,' icentre,isubcentre,ipid=',icentre,isubcentre,ipid
+      if(igrib==1) write(nulout,*) '  grib:member=',imb
       
       ! Identify gribfield
       call grib_get(igribin,'editionNumber',iedition)
-      if (.not.(iedition==1)) call abor1('error only grib edition 1 is supported.')
-      call grib_get(igribin,'indicatorOfParameter',ipar)
-      call grib_get(igribin,'levtype',ilevtype)
+      !if (.not.(iedition==1)) call abor1('error only grib edition 1 is supported.') ==> now in grib2
+      call grib_get(igribin,'parameterNumber',ipar)
+      call grib_get(igribin,'parameterCategory',icat)
+      call grib_get(igribin,'typeOfFirstFixedSurface',ilevtype)
       call grib_get(igribin,'level',ilev)
       call grib_get(igribin,'endStep',istep)
 
@@ -270,7 +268,7 @@ program clust
       endif
 
       ! Read this field if it is in cfldsel
-      write(cgribid,'(i3.3,''.'',i3.3,''.'',i3.3)') ipar,ilev,ilevtype
+      write(cgribid,'(i3.3,''.'',i3.3,''.'',i3.3,''.'',i3.3)') ipar,ilev,ilevtype,icat
       if(imb==1) write(nulout,*) igrib,'mb1: checking gribid=',trim(cgribid)
       idxfld=-1
       do jj=1,nfldsel
@@ -289,8 +287,8 @@ program clust
         endif
 
         ! Activate loading of T field if there is a matching RH request
-        if(ipar==11)then
-          write(cgribid,'(i3.3,''.'',i3.3,''.'',i3.3)') 52,ilev,ilevtype
+        if(ipar==0)then
+          write(cgribid,'(i3.3,''.'',i3.3,''.'',i3.3,''.'',i3.3)') 1,ilev,ilevtype,icat
           do jj=1,nfldsel
             if(trim(cgribid)==trim(cfldsel(jj))) idxt=jj
           enddo
@@ -308,7 +306,7 @@ program clust
                                 istep,imb,'   ',trim(cgribid),idx,'/',nstepsel*nfldsel
           zdata(imb,(idx-1)*npt+1:idx*npt)=zfld(1:npt)
           lreadok(imb,idxfld,idxstep)=.true.
-          if(lconvrh.and.(ipar==52)) lisrh(imb,idxfld,idxstep)=.true.
+          if(lconvrh.and.(ipar==1)) lisrh(imb,idxfld,idxstep)=.true.  
         endif
 
         if(idxt>0)then
@@ -802,6 +800,7 @@ CONTAINS !----------------------------------------------------------------
     if(ichk/=0) call abor1('setupcrop: unsupported gribvalue: jPointsAreConsecutive')
     call grib_get(kgribin,'latitudeOfLastGridPointInDegrees',zlat2)
     call grib_get(kgribin,'longitudeOfLastGridPointInDegrees',zlon2)
+    print*,'zlon1,2=',zlon1,zlon2
     zla=zlat1-zdlat*(nyg-1)
     zlo=(zlon1-360)+zdlon*(nxg-1)
     if(abs(zla-zlat2)>zeps) call abor1('setupcrop: nconsistent latitudeOfLastGridPoint')
