@@ -71,8 +71,8 @@ SUBROUTINE HLRADIA ( khor    , klev    , kstart  , kstop   , &
 !     IATOP2       INPUT       Top level of aerosol layer below cloud,
 !     IABOT3       INPUT       Bottom level of aerosol layer above cloud,
 !     IATOP3       INPUT       Top level of aerosol layer above cloud,
-!     ZAER2        INPUT       Aerosol layer below cloud
-!     ZAER3        INPUT       Aerosol layer above cloud
+!     ZAER2        INPUT       Aerosol OD below lowest cloud level
+!     ZAER3        INPUT       Aerosol OD above highest cloud level 
 !     ZAERO2D      INPUT       Aerosol 2d one-level field (summed over types)
 !     ICLDBOT      INPUT       Lowest cloud bottom level,
 !     ICLDTOP      INPUT       Highest cloud top level
@@ -173,9 +173,9 @@ SUBROUTINE HLRADIA ( khor    , klev    , kstart  , kstop   , &
 !     zaswtd3       work array   SW diffuse aerosol transmittance above cld
 !     zfstopa       work array   Shortwave downward flux at the top
 !                                of the uppermost cloud layer.
-!     zaswtaua      work array   Integrated aerosol absorption.
-!     zaswtaua2     work array   Integrated aerosol absorption below cloud base
-!     zaswtaua3     work array   Integrated aerosol absorption above cloud base 
+!     zaswtaua      work array   SW absorption optical thickness by layer
+!     zaswtaua2     work array   same below cloud base
+!     zaswtaua3     work array   same above cloud base 
 !-----------------------------------------------------------------------
 
 !     zemc1,zfice,zresw,zreice,zreliq,zreq,icldbot
@@ -189,7 +189,8 @@ SUBROUTINE HLRADIA ( khor    , klev    , kstart  , kstop   , &
 !     zlwdnclo work array  LW flux below cloud
 !     zfabso3(1:klev) work Prescribe the vertical distribution 
 !                          of ozone shortwave absorption
-!     zcadd(1:klev)  work  Tuning factor for longwave cooling, assuming also aerosol LW impact.
+!     zcadd(1:klev)  work  Tuning factor for longwave cooling,
+!                          assuming also aerosol LW impact.
 
 !     Externals:
 !     ----------

@@ -2,7 +2,7 @@ SUBROUTINE SUAIOP
 
 !     To read aerosol optical properties: mass extinction RSWAME, RLWAME,
 !     asymmetry RSWAAS, RLWAAS and single-scattering albedo RSWASS, RLWASS
-!     from ASCII file NULAIOP = RADAIOP.
+!     from ASCII file NULAIOP => RADAIOP.
 !     Arrays are functions of (aerosoltype, wavelength, rel.humidity) 
 !     L.Rontu 15 September 2018
 !     ------------------------------------------------------------------
@@ -35,7 +35,6 @@ IF (LHOOK) CALL DR_HOOK('SUAIOP',0,ZHOOK_HANDLE)
 
 
 IF(LLFIRSTCALL) THEN
-!IF(.TRUE.) THEN
 
    ALLOCATE(RSWAME(NAEROS,NWAVSW,NRELHU))
    ALLOCATE(RLWAME(NAEROS,NWAVLW,NRELHU))
@@ -78,11 +77,14 @@ IF(LLFIRSTCALL) THEN
            &  8.47E-06, 9.26E-06,10.20E-06,12.20E-06,14.29E-06,15.87E-06,20.00E-06,28.57E-06  & !, 1000E-06
            &  /)
 
-      CONREAD=.TRUE.
+!      CONREAD=.TRUE.
       OPEN(NULAIOP,FILE="RADAIOP",ACTION="READ",ERR=1000)
      
-      DO WHILE (CONREAD) 
-         READ(NULAIOP,"(A80)",ERR=1001,END=1002) ROWIN
+!      DO WHILE (CONREAD) 
+      DO WHILE (.TRUE.) 
+         READ(NULAIOP,"(A80)",END=1002, ERR=1001) ROWIN
+!         WRITE(NULOUT,'(A,I5,A80)') 'suaiop myproc reading RADAIOP: ',MYPROC, ROWIN
+!         READ(NULAIOP,"(A80)",ERR=1001,END=1002) ROWIN
          !WRITE(666,'(A80)') ROWIN
          READ(ROWIN(1:3),"(A3)") CTAG
          !WRITE(666,"(A3)") CTAG
@@ -117,7 +119,7 @@ IF(LLFIRSTCALL) THEN
                       !&RDUM,IDUM  
               ENDDO
            ENDIF
-           CONREAD=.TRUE.
+!           CONREAD=.TRUE.
 
          ELSEIF(CTAG == "Org".and.CTAG1 == "phi") THEN
 !        CASE("Org")
@@ -146,7 +148,7 @@ IF(LLFIRSTCALL) THEN
                       !&RDUM,IDUM  
               ENDDO              
            ENDIF
-           CONREAD=.TRUE.
+!           CONREAD=.TRUE.
 
 ! organic hydrophobic IRH1 = 2 == RH=0.2
 !           READ(ROWIN(18:21),"(I4)") IA
@@ -191,7 +193,7 @@ IF(LLFIRSTCALL) THEN
               RSWAAS(IA,:,1)=RSWAAS(IA,:,IRH1)
               RSWASS(IA,:,1)=RSWASS(IA,:,IRH1)
            ENDIF
-           CONREAD=.TRUE.
+!           CONREAD=.TRUE.
 
 !        CASE("Sul")
          ELSEIF(CTAG=="Sul") THEN
@@ -220,7 +222,7 @@ IF(LLFIRSTCALL) THEN
                       !&RDUM,IDUM  
               ENDDO
            ENDIF
-           CONREAD=.TRUE.
+!           CONREAD=.TRUE.
         
 !        CASE("Des")
          ELSEIF(CTAG=="Des") THEN  
@@ -258,7 +260,7 @@ IF(LLFIRSTCALL) THEN
                  RSWASS(IA,:,IRH)=RSWASS(IA,:,IRH1)
               ENDDO
            ENDIF
-           CONREAD=.TRUE.
+!           CONREAD=.TRUE.
         
         ELSEIF(CTAG == "Bla".and.CTAG1 == "phi") THEN
            
@@ -332,32 +334,20 @@ IF(LLFIRSTCALL) THEN
                  RSWASS(IA,:,IRH)=RSWASS(IA,:,IRH1)
               ENDDO
            ENDIF
-           
-           
            CONREAD=.TRUE.
-!        CASE DEFAULT
         ELSE
            CONREAD=.TRUE.
-!        END SELECT
         ENDIF
      ENDDO
-  ENDIF
      
-  !  IF( .FALSE. )THEN
-
-  IF( NPROC>1 )THEN
-     CALL MPL_BROADCAST (RSWAME,MTAGRAD,1,CDSTRING='SUAIOP:')
-     CALL MPL_BROADCAST (RLWAME,MTAGRAD,1,CDSTRING='SUAIOP:')
-     CALL MPL_BROADCAST (RSWAAS,MTAGRAD,1,CDSTRING='SUAIOP:')
-     CALL MPL_BROADCAST (RLWAAS,MTAGRAD,1,CDSTRING='SUAIOP:')
-     CALL MPL_BROADCAST (RSWASS,MTAGRAD,1,CDSTRING='SUAIOP:')
-     CALL MPL_BROADCAST (RLWASS,MTAGRAD,1,CDSTRING='SUAIOP:')
-     CALL MPL_BROADCAST (RSWWL ,MTAGRAD,1,CDSTRING='SUAIOP:')
-     CALL MPL_BROADCAST (RLWWL ,MTAGRAD,1,CDSTRING='SUAIOP:')
-     CALL MPL_BROADCAST (RRH   ,MTAGRAD,1,CDSTRING='SUAIOP:')
+  ELSE
+     RETURN     
   ENDIF
-!     ------------------------------------------------------------------
 
+ENDIF
+
+  
+! ------------------------------------------------------------------
 
 1000 CONTINUE
 CALL ABOR1("SUAIOP:ERROR OPENING FILE RADAIOP")
@@ -368,8 +358,34 @@ CALL ABOR1("SUAIOP:ERROR READING FILE RADAIOP")
 1002 CONTINUE
 
      LLFIRSTCALL = .FALSE.
-  ENDIF
-  WRITE(NULOUT,*) 'suaiop: RRH',RRH
+     CONREAD = .FALSE.
+     
+     WRITE(NULOUT,*) 'suaiop: MYPROC = ', MYPROC, 'NPROC = ', NPROC, &
+          & 'LLFIRSTCALL = ', LLFIRSTCALL
+
+     IF( NPROC > 1 )THEN
+!      IF (.FALSE.) THEN
+        CALL MPL_BROADCAST (RSWAME,MTAGRAD,1,CDSTRING='SUAIOP:')
+        CALL MPL_BROADCAST (RLWAME,MTAGRAD,1,CDSTRING='SUAIOP:')
+        CALL MPL_BROADCAST (RSWAAS,MTAGRAD,1,CDSTRING='SUAIOP:')
+        CALL MPL_BROADCAST (RLWAAS,MTAGRAD,1,CDSTRING='SUAIOP:')
+        CALL MPL_BROADCAST (RSWASS,MTAGRAD,1,CDSTRING='SUAIOP:')
+        CALL MPL_BROADCAST (RLWASS,MTAGRAD,1,CDSTRING='SUAIOP:')
+        CALL MPL_BROADCAST (RSWWL ,MTAGRAD,1,CDSTRING='SUAIOP:')
+        CALL MPL_BROADCAST (RLWWL ,MTAGRAD,1,CDSTRING='SUAIOP:')
+        CALL MPL_BROADCAST (RRH   ,MTAGRAD,1,CDSTRING='SUAIOP:')
+     ENDIF
+  
+  !WRITE(666,*)'RSWAME(IA JWL IRH1) ',RSWAME
+  !WRITE(666,*)'RLWAME(IA JWL IRH1) ',RLWAME
+  !WRITE(666,*)'RSWAAS(IA JWL IRH1) ',RSWAAS
+  !WRITE(666,*)'RLWAAS(IA JWL IRH1) ',RLWAAS
+  !WRITE(666,*)'RSWASS(IA JWL IRH1) ',RSWASS
+  !WRITE(666,*)'RLWASS(IA JWL IRH1) ',RLWASS
+
+     WRITE(NULOUT,*) 'suaiop: RSWWL ',RSWWL
+     WRITE(NULOUT,*) 'suaiop: RLWWL ',RLWWL
+     WRITE(NULOUT,*) 'suaiop: RRH ',RRH
   
 IF (LHOOK) CALL DR_HOOK('SUAIOP',1,ZHOOK_HANDLE)
 RETURN

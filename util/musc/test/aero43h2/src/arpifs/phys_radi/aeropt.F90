@@ -3,8 +3,10 @@ SUBROUTINE AEROPT ( KIDIA   , KFDIA    , KLON    , KLEV     , KAE   , &
      &              PRH     , LSINGLEB , LAEROMMR                   , &
      &              PAEMMR3D, PAEMMR2D , PAE550                     , &
      &              PATAUL  , PATAUS   , PAASYL  , PAASYS           , &
-     &              PASSAL  , PASSAS   , VIPATAUL, VIPATAUS         , &
-     &              ZAESEA  , ZAELAN   , ZAESOO  , ZAEDES   , ZAESUL, ZAEVOL    )
+     &              PASSAL  , PASSAS   , PAABSS                     , &
+     &              VIPATAUL, VIPATAUS                              , &
+     &              ZAESEA  , ZAELAN   , ZAESOO  , ZAEDES           , &
+     &              ZAESUL  , ZAEVOL                                )
        
 ! ======================================================================
 
@@ -44,6 +46,7 @@ SUBROUTINE AEROPT ( KIDIA   , KFDIA    , KLON    , KLEV     , KAE   , &
 ! PAASYS : (NWAVSW,KLON,KLEV)    ; SW ASYMMETRY FACTOR  OF THE AEROSOL MIXTURE
 ! PASSAL : (NWAVLW,KLON,KLEV)    ; LW SINGLE-SCATTERING ALBEDO OF THE AEROSOL MIXTURE
 ! PASSAS : (NWAVSW,KLON,KLEV)    ; SW SINGLE-SCATTERING ALBEDO OF THE AEROSOL MIXTURE
+! PAABSS : (NWAVSW,KLON,KLEV)    ; SW AEROSOL ABSORPTION OF THE AEROSOL MIXTURE
 
 ! for diagnostic AOD550 output only :
 ! PAE550 : (KAE,KLON)            ; DIAGNOSTIC 2D AOD 550nm based on PAEMMR2D
@@ -115,6 +118,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAASYL(NWAVLW,KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAASYS(NWAVSW,KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PASSAL(NWAVLW,KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PASSAS(NWAVSW,KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAABSS(NWAVSW,KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: VIPATAUS(NWAVSW,KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: VIPATAUL(NWAVLW,KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: ZAESEA(KLON) 
@@ -138,10 +142,11 @@ INTEGER(KIND=JPIM)             :: JK, JL, JAE, JRH, JWL, JKM1
 INTEGER(KIND=JPIM)             :: IREQRH
 INTEGER(KIND=JPIM)             :: MSW, MLW
 REAL(KIND=JPRB)                :: RRHLOW
-REAL(KIND=JPRB)                :: ZTAUTMP, ZSSATMP, ZASYTMP
+REAL(KIND=JPRB)                :: ZTAUTMP, ZSSATMP, ZASYTMP, ZABSTMP
 REAL(KIND=JPRB)                :: ZTAUS(NWAVSW), ZTAUL(NWAVLW)
 REAL(KIND=JPRB)                :: ZSSAS(NWAVSW), ZSSAL(NWAVLW)
 REAL(KIND=JPRB)                :: ZASYS(NWAVSW), ZASYL(NWAVLW)
+REAL(KIND=JPRB)                :: ZABSS(NWAVSW)
 LOGICAL                        :: LSEARCH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -209,6 +214,7 @@ DO JL=1,KLON
       PASSAS(:,JL,JK)=0.0_JPRB
       PAASYL(:,JL,JK)=0.0_JPRB
       PAASYS(:,JL,JK)=0.0_JPRB
+      PAABSS(:,JL,JK)=0.0_JPRB
 
       DO JAE=1,KAE
          DO JWL=1,NWAVLW
@@ -225,9 +231,11 @@ DO JL=1,KLON
             ZTAUTMP=RSWAME(JAE,JWL,IREQRH)*PAEMMR3D(JAE,JL,JK)
             ZSSATMP=RSWASS(JAE,JWL,IREQRH)*ZTAUTMP
             ZASYTMP=RSWAAS(JAE,JWL,IREQRH)*ZSSATMP
+            ZABSTMP=(1.-RSWASS(JAE,JWL,IREQRH))*ZTAUTMP
             PATAUS(JWL,JL,JK)=PATAUS(JWL,JL,JK)+ZTAUTMP
             PASSAS(JWL,JL,JK)=PASSAS(JWL,JL,JK)+ZSSATMP
             PAASYS(JWL,JL,JK)=PAASYS(JWL,JL,JK)+ZASYTMP
+            PAABSS(JWL,JL,JK)=PAABSS(JWL,JL,JK)+ZABSTMP
          ENDDO         
 
       ENDDO ! IOPs for the mixture over JAE
@@ -249,7 +257,7 @@ DO JL=1,KLON
          PATAUS(JWL,JL,JK) = PATAUS(JWL,JL,JK) + ZAEPS
          IF (PATAUS(JWL,JL,JK).GT.ZAEPS) THEN
             IF (PASSAS(JWL,JL,JK).GT.ZAEPS) THEN
-               PAASYS(JWL,JL,JK) = PAASYS(JWL,JL,JK)/PASSAS(JWL,JL,JK)
+                PAASYS(JWL,JL,JK) = PAASYS(JWL,JL,JK)/PASSAS(JWL,JL,JK)
             ENDIF
             PASSAS(JWL,JL,JK) = PASSAS(JWL,JL,JK)/PATAUS(JWL,JL,JK)
          ELSE
@@ -262,10 +270,12 @@ DO JL=1,KLON
          ZTAUS(1)=0._JPRB
          ZASYS(1)=0._JPRB
          ZSSAS(1)=0._JPRB
+         ZABSS(1)=0._JPRB
          DO JWL=1,NWAVSW
             ZTAUS(1)=ZTAUS(1)+RSUNFR(JWL)*PATAUS(JWL,JL,JK)
             ZASYS(1)=ZASYS(1)+RSUNFR(JWL)*PAASYS(JWL,JL,JK)
             ZSSAS(1)=ZSSAS(1)+RSUNFR(JWL)*PASSAS(JWL,JL,JK)
+            ZABSS(1)=ZABSS(1)+RSUNFR(JWL)*PAABSS(JWL,JL,JK)
          ENDDO
          PATAUS(:,JL,JK)=0._JPRB
          PATAUS(1,JL,JK)=ZTAUS(1)
@@ -273,24 +283,30 @@ DO JL=1,KLON
          PAASYS(1,JL,JK)=ZASYS(1)
          PASSAS(:,JL,JK)=0._JPRB
          PASSAS(1,JL,JK)=ZSSAS(1)
+         PAABSS(:,JL,JK)=0._JPRB
+         PAABSS(1,JL,JK)=ZABSS(1)
 
-      ELSEIF (MSW==6) THEN                    ! here RSUN2 close to surface is applied, not fully
-                                              ! consistent to the above TOA (14) spectrum usage
+      ELSEIF (MSW==6) THEN              ! here RSUN2 close to surface is applied, not fully
+                                        ! consistent to the above TOA (14) spectrum usage
          ZTAUS(1)=RSUNFR(1)*PATAUS( 1,JL,JK)  
          ZASYS(1)=RSUNFR(1)*PAASYS( 1,JL,JK)
          ZSSAS(1)=RSUNFR(1)*PASSAS( 1,JL,JK)
+         ZABSS(1)=RSUNFR(1)*PAABSS( 1,JL,JK)
          
          ZTAUS(2)=RSUNFR(2)*PATAUS( 2,JL,JK)+RSUNFR(3)*PATAUS( 3,JL,JK)
          ZASYS(2)=RSUNFR(2)*PAASYS( 2,JL,JK)+RSUNFR(3)*PAASYS( 3,JL,JK)
          ZSSAS(2)=RSUNFR(2)*PASSAS( 2,JL,JK)+RSUNFR(3)*PASSAS( 3,JL,JK)
+         ZABSS(2)=RSUNFR(2)*PAABSS( 2,JL,JK)+RSUNFR(3)*PAABSS( 3,JL,JK)
 
          ZTAUS(3)=RSUNFR(4)*PATAUS( 4,JL,JK) 
          ZASYS(3)=RSUNFR(4)*PAASYS( 4,JL,JK) 
          ZSSAS(3)=RSUNFR(4)*PASSAS( 4,JL,JK) 
+         ZABSS(3)=RSUNFR(4)*PAABSS( 4,JL,JK) 
          
          ZTAUS(4)=RSUNFR(5)*PATAUS( 5,JL,JK)+RSUNFR(6)*PATAUS( 6,JL,JK)
          ZASYS(4)=RSUNFR(5)*PAASYS( 5,JL,JK)+RSUNFR(6)*PAASYS( 6,JL,JK)
          ZSSAS(4)=RSUNFR(5)*PASSAS( 5,JL,JK)+RSUNFR(6)*PASSAS( 6,JL,JK)
+         ZABSS(4)=RSUNFR(5)*PAABSS( 5,JL,JK)+RSUNFR(6)*PAABSS( 6,JL,JK)
 
          ZTAUS(5)=RSUNFR(7) *PATAUS( 7,JL,JK)+RSUNFR(8) *PATAUS( 8,JL,JK)+ RSUNFR(9)*PATAUS(9,JL,JK) + &
               &   RSUNFR(10)*PATAUS(10,JL,JK)+RSUNFR(11)*PATAUS(11,JL,JK)
@@ -298,17 +314,22 @@ DO JL=1,KLON
               &   RSUNFR(10)*PAASYS(10,JL,JK)+RSUNFR(11)*PAASYS(11,JL,JK)
          ZSSAS(5)=RSUNFR(7) *PASSAS( 7,JL,JK)+RSUNFR(8) *PASSAS( 8,JL,JK) +RSUNFR(9)*PASSAS(9,JL,JK) + &
               &   RSUNFR(10)*PASSAS(10,JL,JK)+RSUNFR(11)*PASSAS(11,JL,JK)
+         ZABSS(5)=RSUNFR(7) *PAABSS( 7,JL,JK)+RSUNFR(8) *PAABSS( 8,JL,JK) +RSUNFR(9)*PAABSS(9,JL,JK) + &
+              &   RSUNFR(10)*PAABSS(10,JL,JK)+RSUNFR(11)*PAABSS(11,JL,JK)
 
          ZTAUS(6)=RSUNFR(12)*PATAUS(12,JL,JK)+RSUNFR(13)*PATAUS(13,JL,JK)+RSUNFR(14)*PATAUS(14,JL,JK)
          ZASYS(6)=RSUNFR(12)*PAASYS(12,JL,JK)+RSUNFR(13)*PAASYS(13,JL,JK)+RSUNFR(14)*PAASYS(14,JL,JK)
          ZSSAS(6)=RSUNFR(12)*PASSAS(12,JL,JK)+RSUNFR(13)*PASSAS(13,JL,JK)+RSUNFR(14)*PASSAS(14,JL,JK)
+         ZABSS(6)=RSUNFR(12)*PAABSS(12,JL,JK)+RSUNFR(13)*PAABSS(13,JL,JK)+RSUNFR(14)*PAABSS(14,JL,JK)
 
          PATAUS(:,JL,JK)=0._JPRB
          PATAUS(1:6,JL,JK)=ZTAUS(1:6)
-         PASSAS(:,JL,JK)=0._JPRB
-         PASSAS(1:6,JL,JK)=ZSSAS(1:6)
          PAASYS(:,JL,JK)=0._JPRB
          PAASYS(1:6,JL,JK)=ZASYS(1:6)
+         PASSAS(:,JL,JK)=0._JPRB
+         PASSAS(1:6,JL,JK)=ZSSAS(1:6)
+         PAABSS(:,JL,JK)=0._JPRB
+         PAABSS(1:6,JL,JK)=ZABSS(1:6)
          
       ELSEIF(MSW==NWAVSW) THEN
 ! nothing to do

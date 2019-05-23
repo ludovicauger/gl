@@ -600,6 +600,7 @@ REAL(KIND=JPRB) :: ZAASYL(NWAVLW,KLON,KLEV)
 REAL(KIND=JPRB) :: ZAASYS(NWAVSW,KLON,KLEV)
 REAL(KIND=JPRB) :: ZASSAL(NWAVLW,KLON,KLEV)
 REAL(KIND=JPRB) :: ZASSAS(NWAVSW,KLON,KLEV)
+REAL(KIND=JPRB) :: ZAABSS(NWAVSW,KLON,KLEV)
 REAL(KIND=JPRB) :: ZTM(KLON,KLEV), ZQVM(KLON,KLEV), ZQIM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQCM(KLON,KLEV),ZQHM(KLON,KLEV), ZQHGM(KLON,KLEV)
 REAL(KIND=JPRB) :: ZQRM(KLON,KLEV), ZQSM(KLON,KLEV), ZQGM(KLON,KLEV)
@@ -2142,20 +2143,23 @@ ENDIF
                &    PRH         , LRAY.OR.LRAYHL       , LAEROMMR        ,&
                &    ZAEMMR3D    , ZAEMMR2D             , ZAE550          ,&
                &    ZATAUL      , ZATAUS     , ZAASYL  , ZAASYS          ,&
-               &    ZASSAL      , ZASSAS     , VIZATAUL, VIZATAUS        ,& 
-               &    ZAESEA      , ZAELAN     , ZAESOO  , ZAEDES   , ZAESUL, ZAEVOL    )
+               &    ZASSAL      , ZASSAS     , ZAABSS                    ,&
+               &    VIZATAUL    , VIZATAUS                               ,& 
+               &    ZAESEA      , ZAELAN     , ZAESOO  , ZAEDES          ,&
+               &    ZAESUL      , ZAEVOL                                 )
           IF (LMUSCLFA) THEN
              DO JWL=1,MLW
-                CALL WRSCMR(NMUSCLFA,'ZATAUL',ZATAUL(JWL,:,:),KLON,KLEV)
                 CALL WRSCMR(NMUSCLFA,'VIZATAUL',VIZATAUL(JWL,:),KLON,1)
+                CALL WRSCMR(NMUSCLFA,'ZATAUL',ZATAUL(JWL,:,:),KLON,KLEV)
                 CALL WRSCMR(NMUSCLFA,'ZAASYL',ZAASYL(JWL,:,:),KLON,KLEV)
                 CALL WRSCMR(NMUSCLFA,'ZASSAL',ZASSAL(JWL,:,:),KLON,KLEV)
              ENDDO
              DO JWL=1,MSW
-                CALL WRSCMR(NMUSCLFA,'ZATAUS',ZATAUS(JWL,:,:),KLON,KLEV)
                 CALL WRSCMR(NMUSCLFA,'VIZATAUS',VIZATAUS(JWL,:),KLON,1)
+                CALL WRSCMR(NMUSCLFA,'ZATAUS',ZATAUS(JWL,:,:),KLON,KLEV)
                 CALL WRSCMR(NMUSCLFA,'ZAASYS',ZAASYS(JWL,:,:),KLON,KLEV)
                 CALL WRSCMR(NMUSCLFA,'ZASSAS',ZASSAS(JWL,:,:),KLON,KLEV)
+                CALL WRSCMR(NMUSCLFA,'ZAABSS',ZAABSS(JWL,:,:),KLON,KLEV)
              ENDDO
              CALL ECR1D(NMUSCLFA,'ZAE550-1',ZAE550(1,:),1,KLON)
              CALL ECR1D(NMUSCLFA,'ZAE550-2',ZAE550(2,:),1,KLON)

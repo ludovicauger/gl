@@ -253,11 +253,11 @@ IF (LHOOK) CALL DR_HOOK('AERO_RT6',0,ZHOOK_HANDLE)
      &                       ZBETA(3,1)*.0632)
                IF (ZTAU.GT.ZEPS) THEN
                   ZTAUTMP = ZTAUTMP + ZTAU
-                 ZZSSA   = ZSSA(1,JS)*.2892 + ZSSA(5,JS)*.6476 + &
-    &                      ZSSA(3,JS)*.0632
-                 ZZG     = ZG(1,JS)*ZSSA(1,JS)*.2892 + &
-    &                      ZG(5,JS)*ZSSA(5,JS)*.6476 + &
-    &                      ZG(3,JS)*ZSSA(3,JS)*.0632
+                  ZZSSA   = ZSSA(1,JS)*.2892 + ZSSA(5,JS)*.6476 + &
+    &                       ZSSA(3,JS)*.0632
+                  ZZG     = ZG(1,JS)*ZSSA(1,JS)*.2892 + &
+    &                       ZG(5,JS)*ZSSA(5,JS)*.6476 + &
+    &                       ZG(3,JS)*ZSSA(3,JS)*.0632
                   ZSSATMP = ZSSATMP + ZZSSA*ZTAU
                   IF (JS.EQ.1) THEN
                      IF (ZZSSA.LT.0.9999) THEN
