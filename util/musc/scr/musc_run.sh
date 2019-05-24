@@ -22,13 +22,13 @@ ${bold}DESCRIPTION${normal}
 ${bold}OPTIONS${normal}
 
         -t ${unline}test-name${normal}
-           Test name. Directory util/musc/test/<experiment-name> must exist, contain input files and contain namelist files.
+           Test name. Directory util/musc/test/<experiment-name> must exist, contains some expt info and possibly namelist files.
 
         -d ${unline}musc-data-dir${normal}
-           Specify PATH to MUSC data directory (downloaded created from https://hirlam.org/trac/raw-attachment/wiki/HarmonieSystemDocumentation/MUSC/muscCY43InputData.tar.gz
+           Specify PATH to MUSC data directory (downloaded created from https://hirlam.org/trac/raw-attachment/wiki/HarmonieSystemDocumentation/MUSC/muscCY43InputData.tar.gz or direct to other MUSC input files 
 
         -n ${unline}musc-name-id${normal}
-           The MUSC experiment id string, NAME. This identifier is included in MUSC input file names; for example MUSCIN_NAME_XXX.fa.
+           The MUSC experiment ID string, NAME. This identifier is included in MUSC input file names; for example MUSCIN_NAME_XXX.fa.
 
         -T List available MUSC tests.
 
@@ -80,6 +80,11 @@ if [ ${USAGE} -eq 1 ]; then
   exit 1
 fi
 
+#---------------------------------------------------------------------
+# The below are checks for various files, choices, settings etc
+#----------------------------------------------------------------------- 
+
+# HARMONIE reference version you are using.
 if [ ! -f config-sh/hm_rev  ]; then
   echo "config-sh/hm_rev does not exist."
   echo "Have you run musc_setup.sh?"
@@ -89,6 +94,7 @@ else
   export HREF=`cat config-sh/hm_rev`
 fi
 
+# Working dir - where compiled src will go as well as your outputs
 if [ ! -f config-sh/hm_wrk  ]; then
   echo "config-sh/hm_wrk does not exist."
   echo "Have you run musc_compile.sh?"
@@ -98,20 +104,12 @@ else
   export MUSCWORK=`cat config-sh/hm_wrk`
 fi
 
+# List of available MUSC experiments
 if [ ${LISTTESTS} -eq 1 ]; then
   echo "List of available MUSC tests:"
   ls -1d ${HREF}/util/musc/test/* | awk -F"/" '{print $NF}' | sed 's/^/    /g'
   exit 0
 fi
-
-# if [ ! -f config-sh/hm_tst  ]; then
-#   echo "config-sh/hm_tst does not exist."
-#   echo "Have you run musc_setup.sh?"
-#   echo "Exiting ..."
-#   exit 1
-# else
-#   export MUSCTEST=`cat config-sh/hm_tst`
-# fi
 
 if [ ${MUSCTEST} == "DUMMY" ]; then
   usage
@@ -138,28 +136,35 @@ if [ ! -f Env_submit  ]; then
   exit 1
 fi
 
+# The dir where your three MUSCIN* files are stored
 if [ "${DATADIR}" == "DUMMY" ]; then
   echo "Please specify ${unline}musc-data-dir${normal} using the -d option"
   echo "Exiting ..."
+  exit 1
+fi
+if [  ! -d ${DATADIR} ]; then
+  echo "${DATADIR} does not exist. Please check your -d PATH"
+  echo "Exiting ..."
+  exit 1
+fi
+
+if [ "${NAME}" == "DUMMY" ]; then
+  echo "Please specify valid ${unline}musc-name-id${normal} using the -n option"
+  FOUNDNAME=`ls ${DATADIR}/MUSCIN_*_atm.fa | sed 's/^.*\(MUSCIN_*\)//' | sed 's/_atm.fa//'`
+  echo "Available  musc-name-id:" 
+  echo "    ${FOUNDNAME}"
   exit 1
 fi
 
 MUSCHOME=${PWD}
 export EXP=`basename ${PWD}`
 
-#---------------------------------------------------------------------
-# Adapted from a script by Laura Rontu
-# But does not make use of the mur shell environment
-#----------------------------------------------------------------------- 
+#---------------------------------------------
+# The following namelist choices may be edited
+#---------------------------------------------
 
-# The following choices may be edited
-# 1-6 can be done from the command line when you run the script
-# The Remainder are namelist options
-
-tag=${tag-ref}
 TSTEP=60
-
-CROU=${CROU-NONE} #NONE, Z01D, OROT, BE04
+CROU=NONE #NONE, Z01D, OROT, BE04
 
 LDSL=.TRUE.
 LDSH=.TRUE.
@@ -175,34 +180,16 @@ LINTFLEX=.true.
 
 LRAYFM=.true.
 LRRTM=.true.
-LRAY=.false.
-LRAYHL=.false.
+LRAY=.false. #ACRANEB2 scheme
 LHLRADUPD=.true.
 NRADFR=1
-NSW=6
-NAER=1
+NSW=6 #No. SW bands
+NAER=1 # Use of aerosols
 NAERHS=1
 
 exp=AROM
-NSTOP=h6
+NSTOP=h6 # The length of the expt run
 ADVEC=sli
-
-# Point to where your input files are 
-# An atmopsheric, surface and PDG file are required
-# Also give the names of the output and namelist files
-if [  ! -d ${DATADIR} ]; then
-  echo "${DATADIR} does not exist. Please check your -d PATH"
-  echo "Exiting ..."
-  exit 1
-fi
-
-if [ "${NAME}" == "DUMMY" ]; then
-  echo "Please specify valid ${unline}musc-name-id${normal} using the -n option"
-  FOUNDNAME=`ls ${DATADIR}/MUSCIN_*_atm.fa | sed 's/^.*\(MUSCIN_*\)//' | sed 's/_atm.fa//'`
-  echo "Available  musc-name-id:" 
-  echo "    ${FOUNDNAME}"
-  exit 1
-fi
 
 INFILE_PATH=${DATADIR}
 iniatm=${INFILE_PATH}/MUSCIN_${NAME}_atm.fa
@@ -219,22 +206,31 @@ echo
 OUTNAME=${MUSCTEST}_${TSTEP}s_${NSTOP}
 
 TESTDIR=${MUSCWORK}/lib/util/musc/test/${MUSCTEST}
-namatm=${TESTDIR}/namelist_atm
-namsfx=${TESTDIR}/namelist_sfx
+namatm=namelist_atm
+namsfx=namelist_sfx
 
-if [ -s ${namatm} -a -s ${namsfx} ]; then
+if [ -s ${MUSCHOME}/${namatm} -a -s ${MUSCHOME}/${namsfx} ]; then
   echo
-  echo " ... Using namelists supplied in ${TESTDIR}:"
+  echo " ... Using namelists supplied in the $MUSCHOME Experiment Directory:"
   echo "         ${namatm}"
   echo "         ${namsfx}"
   echo
-
 else
-  echo
-  echo " ... Creating namelists in ${TESTDIR}"
-  echo "         ${namatm}"
-  echo "         ${namsfx}"
-  echo
+  if [ -s ${TESTDIR}/${namatm} -a -s ${TESTDIR}/${namsfx} ]; then
+     echo
+     echo " ... Using namelists supplied in ${TESTDIR} & coping these to $MUSCHOME:"
+     echo "         ${namatm}"
+     echo "         ${namsfx}"
+     echo
+     cp ${TESTDIR}/${namatm} .
+     cp ${TESTDIR}/${namsfx} .
+  else
+     echo
+     echo " ... Creating namelists in Experiment Directory"
+     echo "         ${namatm}"
+     echo "         ${namsfx}"
+     echo
+
 # Create Atmospheric namelist
 
 cat > $namatm << EOF
@@ -998,6 +994,8 @@ cat > $namsfx << EOF
 EOF
 
 fi
+
+fi
 # Set up the paths for the simulation outputs - make folders if not already there
 MUSC_CONSTANTS=${HREF}/const
 
@@ -1014,8 +1012,8 @@ INIFILA=ICMSH${exp}INIT      # Name of input atmospheric file
 INIFILS=ICMSH${exp}INIT.sfx  # Name of input surfex file
 INIFILP=Const.Clim.sfx       # Name of input PDG file
 
-test -e ${namatm} || {  echo ; echo ========== ERROR: ${namatm} missing, exiting ============== ; exit ; }  && cp ${namatm} namprovi
-test -e ${namsfx} || {  echo ; echo ========== ERROR: ${namsfx} missing, exiting ============== ; exit ; }  && cp ${namsfx} EXSEG1.nam
+test -e ${MUSCHOME}/${namatm} || {  echo ; echo ========== ERROR: ${namatm} missing, exiting ============== ; exit ; }  && cp ${MUSCHOME}/${namatm} namprovi
+test -e ${MUSCHOME}/${namsfx} || {  echo ; echo ========== ERROR: ${namsfx} missing, exiting ============== ; exit ; }  && cp ${MUSCHOME}/${namsfx} EXSEG1.nam
 test -e ${iniatm} || {  echo ; echo ========== ERROR: ${iniatm} missing, exiting ============== ; exit ; }  && cp ${iniatm} ${INIFILA}
 test -e ${inisfx} || {  echo ; echo ========== ERROR: ${inisfx} missing, exiting ============== ; exit ; }  && cp ${inisfx} ${INIFILS}
 test -e ${pgdsfx} || {  echo ; echo ========== ERROR: ${pgdsfx} missing, exiting ============== ; exit ; }  && cp ${pgdsfx} ${INIFILP}
@@ -1076,8 +1074,8 @@ mv NODE*       ${OUT_PATH}/${OUTNAME}/
 mv lola        ${OUT_PATH}/${OUTNAME}/
 mv Const.Clim* ${OUT_PATH}/${OUTNAME}/
 mv fort.4      ${OUT_PATH}/${OUTNAME}/
-cp ${namatm}   ${OUT_PATH}/${OUTNAME}/
-cp ${namsfx}   ${OUT_PATH}/${OUTNAME}/
+cp ${MUSCHOME}/${namatm}   ${OUT_PATH}/${OUTNAME}/
+cp ${MUSCHOME}/${namsfx}   ${OUT_PATH}/${OUTNAME}/
 
 cd ..
 rm -rf ${WRK_PATH}
