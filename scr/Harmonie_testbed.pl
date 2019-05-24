@@ -216,6 +216,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_3DVAR_ALLOBS'}{'RADAR_OBS'}     = '0';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'GNSS_OBS'}      = '0';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'MAKEODB2'}      = 'yes';
+ $test_defs{'AROME_3DVAR_ALLOBS'}{'VARBC_COLD_START'} = 'yes';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'DTG'}           = '2018081818';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'DTGEND'}        = '2018081921';
  $test_defs{'AROME_3DVAR_ALLOBS'}{'LL_LIST'}       = '3' ;
