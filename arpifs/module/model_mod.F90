@@ -365,6 +365,10 @@ IF (IOS /= 0)&
 WRITE(NULOUT,*) '---- Set up MCC climate model keys --',CLINE
 CALL SUMCC(SELF%YRML_AOC%YRMCC,SELF%YRML_PHY_EC%YREPHY,NULOUT)
 
+!*    Initialize YOMRIP variables
+WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
+CALL SURIP(YDGEOMETRY%YRDIM,SELF%YRML_GCONF%YRRIP)
+
 !*    Initialize control of physical parameterizations
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
 CALL SU0PHY(SELF,NULOUT)
@@ -373,10 +377,6 @@ CALL SU0PHY(SELF,NULOUT)
 !! !*    Initialize some dimensions for trajectory and background.
 !! WRITE(NULOUT,*) '------ Set up some dimensions for trajectory and background ------',CLINE
 !! CALL SUDIM_TRAJ
-
-!*    Initialize YOMRIP variables
-WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
-CALL SURIP(YDGEOMETRY%YRDIM,SELF%YRML_GCONF%YRRIP)
 
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE

@@ -25,6 +25,8 @@ INTEGER(KIND=JPIM) :: MEANPERIOD             ! period (in seconds) for the mean 
 INTEGER(KIND=JPIM) :: NMEANSTEPS             ! number of timesteps involved in mean calculation
 INTEGER(KIND=JPIM) :: NXGSTPERIOD            ! period for maximum gusts
 INTEGER(KIND=JPIM) :: NXGSTPERIOD2           ! period for second maximum gusts
+INTEGER(KIND=JPIM) :: NVISIPERIOD            ! period for visibilities
+INTEGER(KIND=JPIM) :: NVISIPERIOD2           ! period for second visibilities
 INTEGER(KIND=JPIM) :: NXGSTTS                ! number of timesteps involved in max gust calculation
 INTEGER(KIND=JPIM) :: NTYPXFU                ! number of fluxes types in buffer
 INTEGER(KIND=JPIM) :: NXFUTS(0:JPFUXT)       ! array containing flux accumulation write-up steps
@@ -38,6 +40,10 @@ LOGICAL :: LXFU                              ! controls switch on/off all XFU
 LOGICAL :: LRESET                            ! reset extreme temperatures to zero
 LOGICAL :: LRESET_GST                        ! reset Gust calculation
 LOGICAL :: LRESET_GST2                       ! reset Gust2 calculation
+LOGICAL :: LRESET_PRECIP                     ! reset Precips type calcultation
+LOGICAL :: LRESET_PRECIP2                    ! reset Precips type calcultation
+LOGICAL :: LRESET_VISI                       ! reset visibilities calculations
+LOGICAL :: LRESET_VISI2                      ! reset visibilities calculations
 
 LOGICAL :: LREAXFU                           ! read first input on historic file if .T.
 LOGICAL :: LXTRD                             ! activates gravity wave drag momentum XFU if .T.
@@ -77,6 +83,9 @@ LOGICAL :: LXQCLS                            ! activates specific moisture at 2 
 LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
 LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
 LOGICAL :: LXMRT                             ! activates mean radiant temperature
+LOGICAL :: LXVISI                            ! activates visibilities diagnostic
+LOGICAL :: LXVISI2                           ! activates visibilities diagnostic
+
 
 TYPE(TXFUPTR) :: YXFUPT
 

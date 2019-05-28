@@ -43,6 +43,7 @@ INTEGER(KIND=JPIM) :: MXNVCLS ! pointer for "V-component of neutral wind at 10 m
 INTEGER(KIND=JPIM) :: MXTCLS  ! pointer for "temperature at 2 meters (pbl)
 INTEGER(KIND=JPIM) :: MXQCLS  ! pointer for "specific humidity at 2 meters (pbl)"
 INTEGER(KIND=JPIM) :: MXRHCLS ! pointer for "relative humidity at 2 meters (pbl)"
+INTEGER(KIND=JPIM) :: MXTPWCLS! pointer for "wet bulb temperature at 2 meters (pbl)"
 INTEGER(KIND=JPIM) :: MXTN    ! pointer for "minimum temperature at 2 meters"
 INTEGER(KIND=JPIM) :: MXTX    ! pointer for "maximum temperature at 2 meters"
 INTEGER(KIND=JPIM) :: MXMRT   ! pointer for "mean radiant temperature at 2 meters"
@@ -72,6 +73,17 @@ INTEGER(KIND=JPIM) :: MXUGST2 ! pointer for "U-momentum of gusts2
 INTEGER(KIND=JPIM) :: MXVGST2 ! pointer for "V-momentum of gusts2 
 INTEGER(KIND=JPIM) :: MXTHW   ! pointer for "theta'_w" surface flux
 INTEGER(KIND=JPIM) :: MXXDIAGH! pointer for hail diagnostic
+INTEGER(KIND=JPIM) :: MXVISICLD! pointer for visibility due to water and/or ice cloud
+INTEGER(KIND=JPIM) :: MXVISIHYD! pointer for visibility due to precipitations
+INTEGER(KIND=JPIM) :: MXCLWC  ! pointer for maximum of CLWC
+INTEGER(KIND=JPIM) :: MXPTYPE ! pointer for frequent precipitations type
+INTEGER(KIND=JPIM) :: MXPTYPESEV! pointer for severe precipitations type
+! ****2 = idem for another period
+INTEGER(KIND=JPIM) :: MXVISICLD2! pointer for visibility due to water and/or ice cloud
+INTEGER(KIND=JPIM) :: MXVISIHYD2! pointer for visibility due to precipitations
+INTEGER(KIND=JPIM) :: MXCLWC2  ! pointer for maximum of CLWC
+INTEGER(KIND=JPIM) :: MXPTYPE2 ! pointer for frequent precipitations type
+INTEGER(KIND=JPIM) :: MXPTYPESEV2! pointer for severe precipitations type
 
 END TYPE TXFUPTR
 !     -----------------------------------------------------------------
