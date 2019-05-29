@@ -132,6 +132,10 @@ CALL SUGEOMETRY(YDGEOMETRY)
 !*       4. "MODEL" PART SET-UP.
 !           --------------------
 
+!*    Initialize YOMRIP variables
+WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
+CALL SURIP(YDGEOMETRY%YRDIM,YDMODEL%YRML_GCONF%YRRIP)
+
 !*    Initialize control of physical parameterizations
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
 CALL SU0PHY(YDMODEL,NULOUT)
@@ -153,10 +157,6 @@ ENDIF
 !*    Initialize some dimensions for trajectory and background.
 WRITE(NULOUT,*) '------ Set up some dimensions for trajectory and background ------',CLINE
 CALL SUDIM_TRAJ(YDGEOMETRY%YRDIM)
-
-!*    Initialize YOMRIP variables
-WRITE(NULOUT,*) '------ Set up YOMRIP variables ',CLINE
-CALL SURIP(YDGEOMETRY%YRDIM,YDMODEL%YRML_GCONF%YRRIP)
 
 !*    Initialize file handling
 WRITE(NULOUT,*) '---- Set up files handling, FA --',CLINE

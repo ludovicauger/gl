@@ -49,6 +49,7 @@ TYPE(FULLPOS_TYPE) :: EFB2  ! Second variable for EFB scheme
 TYPE(FULLPOS_TYPE) :: EFB3  ! Third variable for EFB scheme
 TYPE(FULLPOS_TYPE) :: TH    ! Potential temperature
 TYPE(FULLPOS_TYPE) :: THPW  ! Moist (irreversible) pseudo-adiabatic potential temperature (Theta'w).
+TYPE(FULLPOS_TYPE) :: TPW   ! Wet bulb (Moist pseudo-adiabatic) temperature (T'w)
 TYPE(FULLPOS_TYPE) :: CLF   ! Cloud fraction
 TYPE(FULLPOS_TYPE) :: O3MX  ! Ozone mixing ratio
 TYPE(FULLPOS_TYPE) :: CPF   ! Convective precipitation flux
@@ -586,6 +587,7 @@ TYPE(FPDSPHY) :: X10U    ! 10 meters U-component of wind
 TYPE(FPDSPHY) :: X10V    ! 10 meters V-component of wind
 TYPE(FPDSPHY) :: X10FF   ! 10 meters wind
 TYPE(FPDSPHY) :: X2T     ! 2 meters Temerature
+TYPE(FPDSPHY) :: X2TPW   !2 meters Wet Bulb Temperature
 TYPE(FPDSPHY) :: XMRT    ! Mean Radiant Temperature
 TYPE(FPDSPHY) :: X2SH    ! 2 meters Specific Humidity
 TYPE(FPDSPHY) :: X2RH    ! 2 meters Relative Humidity
@@ -636,8 +638,18 @@ TYPE(FPDSPHY) :: XXDIAGH ! Hail diagnostic (AROME)
 TYPE(FPDSPHY) :: ACCGREL ! Dummy hail field (AROME)
 TYPE(FPDSPHY) :: X10NU   ! 10 meters U-neutral wind
 TYPE(FPDSPHY) :: X10NV   ! 10 meters V-neutral wind
-TYPE(FPDSPHY) :: XUGST2  !U-momentum of gusts2 out of the model
-TYPE(FPDSPHY) :: XVGST2  !V-momentum of gusts2 out of the model
+TYPE(FPDSPHY) :: XUGST2  ! U-momentum of gusts2 out of the model
+TYPE(FPDSPHY) :: XVGST2  ! V-momentum of gusts2 out of the model
+TYPE(FPDSPHY) :: VISICLD ! Visibility due to fog
+TYPE(FPDSPHY) :: VISIHYD ! Visibility due to precipitations
+TYPE(FPDSPHY) :: MXCLWC  ! Maximum of CLWC
+TYPE(FPDSPHY) :: VISICLD2! Visibility due to fog
+TYPE(FPDSPHY) :: VISIHYD2! Visibility due to precipitations
+TYPE(FPDSPHY) :: MXCLWC2 ! Maximum of CLWC
+TYPE(FPDSPHY) :: XPTYPE  ! Frequent Precipitation Type
+TYPE(FPDSPHY) :: XPTYPESEV ! Severe Precipitation Type
+TYPE(FPDSPHY) :: XPTYPE2 ! Frequent Precipitation Type
+TYPE(FPDSPHY) :: XPTYPESEV2! Severe Precipitation Type
 
 ! PREP field descriptors
 TYPE(FPDSPHY) :: SFXPRE (JPOSSFX) 

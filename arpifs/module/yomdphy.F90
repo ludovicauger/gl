@@ -27,6 +27,7 @@ TYPE :: TDPHY
 !     NVEXTRRAD : number of variables in the radiation VEXTRA (extra-fields)
 !     NVEXTRDYN : number of extra-fields comming from the dynamics
 !     NVXTR2 : number of variables in the generic VEXTR2
+!     NVPRECIP : number of variables in precip VPRECIP
 
 !     NVECOUT : number of model variable put out via passive DDH pathway
 
@@ -54,6 +55,8 @@ INTEGER(KIND=JPIM) :: NVEXTRDI
 INTEGER(KIND=JPIM) :: NVEXTRRAD
 INTEGER(KIND=JPIM) :: NVEXTRDYN
 INTEGER(KIND=JPIM) :: NVXTR2
+INTEGER(KIND=JPIM) :: NVPRECIP
+INTEGER(KIND=JPIM) :: NVPRECIP2
 INTEGER(KIND=JPIM) :: NVECOUT
 INTEGER(KIND=JPIM) :: NCEXTR
 INTEGER(KIND=JPIM) :: NVCLIS
