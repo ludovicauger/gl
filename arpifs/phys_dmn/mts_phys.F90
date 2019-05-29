@@ -1,9 +1,7 @@
 SUBROUTINE MTS_PHYS(YDDIMV,YDRIP,KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
      &            PLNPR,PALPH,PU,PV,PT,PQ,PQO3,PQLI,PQICE,PNEB,PTS,PITM,&
      &            PUCLS,PVCLS,PTCLS,PQCLS,&
-     &            PTBMSAT7,PTBMSAT8,PTBMSAT9,PTBMSAT10,PTBMSAT11,&
-     &            PTBGOES11,PTBGOES12,PTBGOES15,PTBGOES16,PTBGOES17,&
-     &            PTBMTSAT1,PTBHIMA8)
+     &            PTBMSAT7,PTBMSAT8,PTBMSAT9,PTBGOES11,PTBGOES12,PTBMTSAT1)
 
   !**** *MTS_PHYS*
 
@@ -58,7 +56,6 @@ SUBROUTINE MTS_PHYS(YDDIMV,YDRIP,KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,
   !   12-Sep-2014   V. Guidard    Add GOES-13 & 15 & MTSAT-2 + bugfix
   !   C. Lupu (Nov 2014) : Error checking (no more hardcoding)
   !   R. El Khatib 12-Aug-2016 optimization
-  !   V. Guidard   13-May-2019 Update + add new sensors-satellites
   !-------------------------------------------------
   
   
@@ -114,12 +111,9 @@ USE YOMDIMV    , ONLY : TDIMV
   REAL(KIND=JPRB) ,INTENT(IN) :: PNEB(KLON,YDDIMV%NFLEVG)
 
   REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBMSAT7(KLON,2), PTBMSAT8(KLON,8)
-  REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBMSAT9(KLON,8), PTBMSAT10(KLON,8)
-  REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBMSAT11(KLON,8)
+  REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBMSAT9(KLON,8)
   REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBGOES11(KLON,4), PTBGOES12(KLON,4)
-  REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBGOES15(KLON,4)
-  REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBGOES16(KLON,10), PTBGOES17(KLON,10)
-  REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBMTSAT1(KLON,4), PTBHIMA8(KLON,10)
+  REAL(KIND=JPRB) ,INTENT(OUT), TARGET :: PTBMTSAT1(KLON,4)
 
 !---------------------------------------------------------------------------------
 
@@ -229,15 +223,9 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
   PTBMSAT7(:,:)=0._JPRB
   PTBMSAT8(:,:)=0._JPRB
   PTBMSAT9(:,:)=0._JPRB
-  PTBMSAT10(:,:)=0._JPRB 
-  PTBMSAT11(:,:)=0._JPRB
   PTBGOES11(:,:)=0._JPRB
   PTBGOES12(:,:)=0._JPRB
-  PTBGOES15(:,:)=0._JPRB
-  PTBGOES16(:,:)=0._JPRB
-  PTBGOES17(:,:)=0._JPRB
   PTBMTSAT1(:,:)=0._JPRB
-  PTBHIMA8(:,:)=0._JPRB
 
   EC_OPTS%LCLOUD = .TRUE.
   EC_OPTS%LTRACER = .FALSE.
@@ -357,8 +345,7 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
     ! Work only on known satellites
     IF (   SATGRP_TABLE(JSERIES)%RTSERIES==3 .OR.&
          & SATGRP_TABLE(JSERIES)%RTSERIES==4 .OR.&
-         & SATGRP_TABLE(JSERIES)%RTSERIES==15.OR.&
-         & SATGRP_TABLE(JSERIES)%RTSERIES==31) THEN
+         & SATGRP_TABLE(JSERIES)%RTSERIES==15 ) THEN
 
       ! Satellite longitude and output arrays
       SELECT CASE(SATGRP_TABLE(JSERIES)%RTSERIES)
@@ -368,44 +355,26 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
             ZLONSAT=57.5
             ZTBCLD_INT => PTBMSAT7
          CASE(8)
-            ZLONSAT=41.5 ! since juy 2016
+            ZLONSAT=3.4
             ZTBCLD_INT => PTBMSAT8
          CASE(9)
-            ZLONSAT=3.5
+            ZLONSAT=0.
             ZTBCLD_INT => PTBMSAT9
-         CASE(10)
-            ZLONSAT=9.5
-            ZTBCLD_INT => PTBMSAT9
-         CASE(11)
-            ZLONSAT=0.0
-            ZTBCLD_INT => PTBMSAT11
          END SELECT
       CASE(4)
          SELECT CASE(SATGRP_TABLE(JSERIES)%RTID)
          CASE(11,15)
             ZLONSAT=-135.
-            ZTBCLD_INT => PTBGOES15
+            ZTBCLD_INT => PTBGOES11
          CASE(12,13)
             ZLONSAT=-75.
             ZTBCLD_INT => PTBGOES12
-         CASE(16)
-            ZLONSAT=-75.2
-            ZTBCLD_INT => PTBGOES16
-         CASE(17)
-            ZLONSAT=-137
-            ZTBCLD_INT => PTBGOES17
          END SELECT
       CASE(15)
          SELECT CASE(SATGRP_TABLE(JSERIES)%RTID)
          CASE(2,140)
             ZLONSAT=145.
             ZTBCLD_INT => PTBMTSAT1
-         END SELECT
-      CASE(31)
-         SELECT CASE(SATGRP_TABLE(JSERIES)%RTID)
-         CASE(8)
-            ZLONSAT=140.68
-            ZTBCLD_INT => PTBHIMA8
          END SELECT
       END SELECT
 
