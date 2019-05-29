@@ -915,6 +915,7 @@ REAL(KIND=JPRB)    :: GCVHMIN
 REAL(KIND=JPRB)    :: GCVRESN
 ! Maximal resolution for ZALF computation (in ACMTUD).
 REAL(KIND=JPRB)    :: GCVRESX
+REAL(KIND=JPRB)    :: GMIRH ! MIcrophysics: threshold for Relative Humidity of saturated air.
 
 
 ! ------------------------------------------------------------------
@@ -939,6 +940,7 @@ LOGICAL :: LADVLIM
 
 ! LGDDD   : ACTIVATES DIAGNOSTIC DOWNDRAFTS.
 ! LCVNHD  : ACTIVATES NON-HYDROSTATIC DRAFTS DYNAMICS.
+! LCVRESDYN : Activates RESolved effects of DYNamics on subgrid convection.
 ! LCVMICC : type of link between cloudiness and cloud condensates.
 ! GMUKEDD : link between kinetic energy of downdraft and alpha tendency.
 ! GNHDTAT : control tendency magnitude: multiplicative factor (> 1.) to control this magnitude.
@@ -1004,6 +1006,7 @@ LOGICAL :: LADVLIM
 
 LOGICAL :: LGDDD
 LOGICAL :: LCVNHD
+LOGICAL :: LCVRESDYN
 LOGICAL :: LCVMICC
 REAL(KIND=JPRB)   :: GMUKEDD
 REAL(KIND=JPRB)   :: GNHDTAT
@@ -1074,13 +1077,20 @@ REAL(KIND=JPRB)   :: GCVRE ! Reduce ConVective Entrainment.
 ! LSBUO: Smooth BUOyancy.
 LOGICAL :: LSBUO
 REAL(KIND=JPRB)   :: GREDDRS ! REDuction of Detrainment for Rain and Snow.
+REAL(KIND=JPRB)   :: GREDDLI ! REDuction of Detrainment for Liquid and Ice water.
 LOGICAL :: LCVTADV ! ConVective Transport by double ADVection.
+LOGICAL :: LCVDS ! activates debug of sigma.
 REAL(KIND=JPRB) :: GCVUV ! factor of transport for U and V, versus thermodynamic variables (theta, qt).
+REAL(KIND=JPRB) :: GCVGAW ! vertical velocity to reach resolved ascent inside updraft.
+REAL(KIND=JPRB) :: GCVGAX ! maximum factor inside updraft (1/(0.04) in practice).
 REAL(KIND=JPRB) :: GCHECKMV_TMIN ! Check Model Variables: minimal value for T difference.
 REAL(KIND=JPRB) :: GCHECKMV_TMAX ! Check Model Variables: maximal value for T difference.
 REAL(KIND=JPRB) :: GCHECKMV_QVMIN ! Check Model Variables: minimal value for qv.
 REAL(KIND=JPRB) :: GCHECKMV_QVMAX ! Check Model Variables: maximal value for qv.
-
+LOGICAL :: LGPRONI1 ! PROtection against Non-linear Instability: integrate fluxes vertically.
+INTEGER(KIND=JPIM) :: NPRONI ! PROtection against Non-linear Instability: check massflux CFL.
+REAL(KIND=JPRB) :: GPRONI ! PROtection against Non-linear Instability: check massflux CFL.
+REAL(KIND=JPRB)    :: RNEBCX ! MAXIMUM CONVECTIVE CLOUDINESS.
 !     ------------------------------------------------------------------
 
 !*    * Defining the transformed sphere: physics input
