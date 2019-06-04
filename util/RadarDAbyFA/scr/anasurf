@@ -52,7 +52,8 @@ fi
 #--- fetching consts
 ln -sf ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt || \
                 { echo "No rszcoef_fmt to run CANARI!" ; cd $WDIR/.. ; exit ; }
-ln -sf ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
+POLYNOMES_FILE=${ANASURF_OI_COEFF-POLYNOMES_ISBA}
+ln -sf ${HM_LIB}/const/sa_const/$POLYNOMES_FILE fort.61 || \
                 { echo "No ISBA file to run CANARI!" ; cd $WDIR/.. ; exit ; }
 #--- RTTOV coeffs
 ln -sf ${HM_SAT_CONST}/* .

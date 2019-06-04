@@ -152,7 +152,8 @@ if [ "$ANASURF" == "OI" ]; then
     cp $WRK/first_guess_sfx PREP.$fmt
 
     # OI coefficients
-    cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
+    POLYNOMES_FILE=${ANASURF_OI_COEFF-POLYNOMES_ISBA}
+    cp -f ${HM_LIB}/const/sa_const/$POLYNOMES_FILE fort.61 || \
       { echo "No file with polynomials to run OI!" ; exit 1 ; }
 
     lpertsurf=.FALSE.

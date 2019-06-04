@@ -87,6 +87,7 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI_OI_MAIN|OI|CA
                                         # EKF               : TITAN + gridPP + SODA
                                         # fgcopy            : Copy initial from previous cycle
                                         # none              : No surface assimilation, cold start each cycle
+ANASURF_OI_COEFF="POLYNOMES_ISBA"       # Specify use of OI coefficients file (POLYNOMES_ISBA|POLYNOMES_ISBA_MF)
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
@@ -429,7 +430,7 @@ export COMPILE_DABYFA COMPILE_ENKF
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXSELTIMES SFXWFTIMES SFXSWFTIMES
-export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL JB_REF_DOMAIN SINGLEOBS
+export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL JB_REF_DOMAIN SINGLEOBS ANASURF_OI_COEFF
 export NPATCH LISBA_CANOPY SURFEX_OFFLINE_BINARIES
 export FIELDMONITOR MAPBIN
 export BDFILE NCNAMES
