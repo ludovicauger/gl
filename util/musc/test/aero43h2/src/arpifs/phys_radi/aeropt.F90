@@ -1,0 +1,391 @@
+!OPTIONS XOPT(NOEVAL)
+SUBROUTINE AEROPT ( KIDIA   , KFDIA    , KLON    , KLEV     , KAE   , &
+     &              PRH     , LSINGLEB , LAEROMMR                   , &
+     &              PAEMMR3D, PAEMMR2D , PAE550                     , &
+     &              PATAUL  , PATAUS   , PAASYL  , PAASYS           , &
+     &              PASSAL  , PASSAS   , PAABSS                     , &
+     &              VIPATAUL, VIPATAUS                              , &
+     &              ZAESEA  , ZAELAN   , ZAESOO  , ZAEDES           , &
+     &              ZAESUL  , ZAEVOL                                )
+       
+! ======================================================================
+
+!**** *AEROPT  - COMPUTES WEIGHTED IOP's FOR AEROSOL RADIATIVE
+!                TRANSFER IN LW AND SW, BASED ON 3D HUMIDITY AND
+!                AEROSOL MASS MIXING RATIOS AND IOPs OF (11) CAMS
+!                AEROSOL SPECIES IN (14/16) SW AND LW BANDS:
+!                IN GRID (KLON,KLEV), AEROSOL SPECIES COMBINED,
+!                FOR GIVEN WAVELENGTHS
+!              
+!     PURPOSE.
+!     --------
+!**   INTERFACE.
+!     ----------
+!
+!     CALL *AEROPT* FROM *APL_AROME / APLPAR*
+!
+!     EXPLICIT ARGUMENTS :
+!     --------------------
+!
+!     ==== INPUTS ===
+
+! KIDIA  : LATITUDE INDEX OF 1-ST LATITUDE BAND IN VECTOR
+! KFDIA  : LATITUDE INDEX OF LAST LATITUDE BAND IN VECTOR
+! KLON   : HORIZONTAL DIMENSION
+! KLEV   : NUMBER OF LEVELS
+! KAE    : NUMBER OF AEROSOL SPECIES (6/11/...)
+! PRH    : (KLON,KLEV)        ; FULL LEVEL REL.HUMIDITY
+! PAEMMR3D : (KAE,KLON,KLEV)  ; 3DAEROSOL MASS MIXING RATIOS
+! PAEMMR2D : (KAE,KLON)       ; 2DAEROSOL MASS MIXING RATIOS
+
+!        ==== OUTPUT ===
+
+! PATAUL : (NWAVLW,KLON,KLEV)    ; LW OPTICAL THICKNESS OF THE AEROSOL MIXTURE
+! PATAUS : (NWAVSW,KLON,KLEV)    ; SW OPTICAL THICKNESS OF THE AEROSOL MIXTURE
+! PAASYL : (NWAVLW,KLON,KLEV)    ; LW ASYMMETRY FACTOR  OF THE AEROSOL MIXTURE
+! PAASYS : (NWAVSW,KLON,KLEV)    ; SW ASYMMETRY FACTOR  OF THE AEROSOL MIXTURE
+! PASSAL : (NWAVLW,KLON,KLEV)    ; LW SINGLE-SCATTERING ALBEDO OF THE AEROSOL MIXTURE
+! PASSAS : (NWAVSW,KLON,KLEV)    ; SW SINGLE-SCATTERING ALBEDO OF THE AEROSOL MIXTURE
+! PAABSS : (NWAVSW,KLON,KLEV)    ; SW AEROSOL ABSORPTION OF THE AEROSOL MIXTURE
+
+! for diagnostic AOD550 output only :
+! PAE550 : (KAE,KLON)            ; DIAGNOSTIC 2D AOD 550nm based on PAEMMR2D
+! VIPATAUS: (NWAVSW,KLON)        ; SW VERTICALLY INTEGRATED (SUM OVER KLEV) AOD OF THE MIXTURE
+! VIPATAUL: (NWAVLW,KLON)        ; LW VERTICALLY INTEGRATED (SUM OVER KLEV) AOD OF THE MIXTURE
+! ZAESOO : (KLON)             ; SOOT AEROSOLS
+! ZAELAN : (KLON)             ; LAND AEROSOLS
+! ZAESEA : (KLON)             ; SEA AEROSOLS
+! ZAEDES : (KLON)             ; DESERT AEROSOLS
+! ZAESUL : (KLON)             ; SULFAT AEROSOLS
+! ZAEVOL : (KLON)             ; VOLCANO AEROSOLS
+
+!     IMPLICIT ARGUMENTS 
+!     --------------------
+
+!     MODULE YOMAIOP FOR CAMS CLIMATOLOGICAL IOPs
+
+!     METHOD.
+!     -------
+
+!     CLIMATOLOGICAL OR REAL-TIME 3D AEROSOL MASS MIXING RATIO FIELDS
+!     ARE COMBINED WITH AEROSOL INHERENT OPTICAL PROPERTIES TAKING INTO
+!     ACCOUNT THE REAL-TIME 3D HUMIDITY.      
+
+!     EXTERNALS.
+!     ----------
+
+!     NONE
+
+!     REFERENCE.
+!     ----------
+!     
+!     AUTHOR.
+!     -------
+
+!     L. RONTU       2018/07/31 using RADAER, AERO_RT6 for guidance
+
+!     MODIFICATIONS.
+!     --------------
+!
+!-----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM  , JPRB
+USE YOMHOOK   ,ONLY : LHOOK , DR_HOOK
+
+USE YOEAERD  , ONLY : YREAERD
+USE YOERAD   , ONLY : YRERAD
+USE YOESW    , ONLY : RSUN2
+USE YOMPHY   , ONLY : YRPHY
+USE YOAIOP   , ONLY : RSWAME, RLWAME, RSWAAS, RLWAAS, RSWASS, RLWASS, &
+     &                RSWWL,  RSUNFR, RLWWL,  RRH,    NAEROS, NWAVLW, NWAVSW, NRELHU
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAE 
+LOGICAL           ,INTENT(IN)    :: LAEROMMR
+LOGICAL           ,INTENT(IN)    :: LSINGLEB
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRH(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEMMR3D(KAE,KLON,KLEV)  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEMMR2D(KAE,KLON)  
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAE550(KAE,KLON)  
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PATAUL(NWAVLW,KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PATAUS(NWAVSW,KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAASYL(NWAVLW,KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAASYS(NWAVSW,KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PASSAL(NWAVLW,KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PASSAS(NWAVSW,KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAABSS(NWAVSW,KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: VIPATAUS(NWAVSW,KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: VIPATAUL(NWAVLW,KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: ZAESEA(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: ZAELAN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: ZAESOO(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: ZAEDES(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: ZAESUL(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: ZAEVOL(KLON)
+!     -----------------------------------------------------------------
+
+!*       0.1   ARGUMENTS.
+!              ----------
+
+!     -----------------------------------------------------------------
+
+!*       0.2   LOCAL ARRAYS.
+!              -------------
+
+REAL(KIND=JPRB),  PARAMETER    :: ZAEPS=1.E-9 ! kg/m^2 = 1 µg/m^2
+INTEGER(KIND=JPIM)             :: JK, JL, JAE, JRH, JWL, JKM1 
+INTEGER(KIND=JPIM)             :: IREQRH
+INTEGER(KIND=JPIM)             :: MSW, MLW
+REAL(KIND=JPRB)                :: RRHLOW
+REAL(KIND=JPRB)                :: ZTAUTMP, ZSSATMP, ZASYTMP, ZABSTMP
+REAL(KIND=JPRB)                :: ZTAUS(NWAVSW), ZTAUL(NWAVLW)
+REAL(KIND=JPRB)                :: ZSSAS(NWAVSW), ZSSAL(NWAVLW)
+REAL(KIND=JPRB)                :: ZASYS(NWAVSW), ZASYL(NWAVLW)
+REAL(KIND=JPRB)                :: ZABSS(NWAVSW)
+LOGICAL                        :: LSEARCH
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('AEROPT',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
+MSW = YRERAD%NSW
+MLW = YRERAD%NLW
+
+IF (LSINGLEB) THEN
+   MSW=1
+   MLW=1
+ENDIF
+
+IF (.NOT.LAEROMMR) CALL ABOR1(' ABOR1 AEROPT: USE ONLY WHEN LAEROMMR = TRUE')
+
+DO JL=1,KLON
+
+   !2D diagnostics for comparison only:
+   
+   DO JAE=1,KAE
+      PAE550(JAE,JL)=RSWAME(JAE,4,8)*PAEMMR2D(JAE,JL)/1000.
+   ENDDO
+   
+   ZAESEA(JL) = 0._JPRB
+   ZAELAN(JL) = 0._JPRB
+   ZAESOO(JL) = 0._JPRB 
+   ZAEDES(JL) = 0._JPRB 
+   ZAESUL(JL) = 0._JPRB 
+   ZAEVOL(JL) = 0._JPRB 
+
+   ZAESEA(JL) = PAE550(1,JL) + PAE550( 2,JL) + PAE550(3,JL)     + ZAESEA(JL) 
+   ZAELAN(JL) = PAE550(7,JL) + PAE550( 8,JL) + PAE550(11,JL)/2. + ZAELAN(JL) 
+   ZAESOO(JL) = PAE550(9,JL) + PAE550(10,JL) + PAE550(11,JL)/2. + ZAESOO(JL) 
+   ZAEDES(JL) = PAE550(4,JL) + PAE550( 5,JL) + PAE550(6,JL)     + ZAEDES(JL) 
+!   ZAESUL(JL)=0._JPRB                                          +ZAESUL(JL)
+!   ZAEVOL(JL)=0._JPRB                                          +ZAEVOL(JL)
+
+   !3D computations:
+   
+   DO JK=1,KLEV
+      
+      IREQRH=8 !80% for default
+      RRHLOW=0._JPRB
+      JRH=1
+      LSEARCH=.TRUE.
+!      WRITE(6,*) 'JRH RRH ', (JRH,RRH(JRH),JRH=1,12)
+      DO WHILE (LSEARCH)         
+         IF (PRH(JL,JK)>RRHLOW.AND.PRH(JL,JK)<=RRH(JRH)) THEN
+            IREQRH=JRH
+            LSEARCH=.FALSE.
+         ELSE
+            RRHLOW=RRH(JRH)
+            IF (JRH==NRELHU) THEN
+               LSEARCH=.FALSE.
+            ENDIF
+            JRH=JRH+1           
+         ENDIF
+      ENDDO
+!      WRITE(6,*) 'IREQRH PRH(JL,JK) JK', IREQRH, PRH(JL,JK), JK
+      
+      PATAUL(:,JL,JK)=0.0_JPRB
+      PATAUS(:,JL,JK)=0.0_JPRB
+      PASSAL(:,JL,JK)=0.0_JPRB
+      PASSAS(:,JL,JK)=0.0_JPRB
+      PAASYL(:,JL,JK)=0.0_JPRB
+      PAASYS(:,JL,JK)=0.0_JPRB
+      PAABSS(:,JL,JK)=0.0_JPRB
+
+      DO JAE=1,KAE
+         DO JWL=1,NWAVLW
+            VIPATAUL(JWL,JL)=0.0_JPRB
+            ZTAUTMP=RLWAME(JAE,JWL,IREQRH)*PAEMMR3D(JAE,JL,JK)
+            ZSSATMP=RLWASS(JAE,JWL,IREQRH)*ZTAUTMP
+            ZASYTMP=RLWAAS(JAE,JWL,IREQRH)*ZSSATMP
+            PATAUL(JWL,JL,JK)=PATAUL(JWL,JL,JK)+ZTAUTMP
+            PASSAL(JWL,JL,JK)=PASSAL(JWL,JL,JK)+ZSSATMP
+            PAASYL(JWL,JL,JK)=PAASYL(JWL,JL,JK)+ZASYTMP
+         ENDDO
+         DO JWL=1,NWAVSW
+            VIPATAUS(JWL,JL)=0.0_JPRB
+            ZTAUTMP=RSWAME(JAE,JWL,IREQRH)*PAEMMR3D(JAE,JL,JK)
+            ZSSATMP=RSWASS(JAE,JWL,IREQRH)*ZTAUTMP
+            ZASYTMP=RSWAAS(JAE,JWL,IREQRH)*ZSSATMP
+            ZABSTMP=(1.-RSWASS(JAE,JWL,IREQRH))*ZTAUTMP
+            PATAUS(JWL,JL,JK)=PATAUS(JWL,JL,JK)+ZTAUTMP
+            PASSAS(JWL,JL,JK)=PASSAS(JWL,JL,JK)+ZSSATMP
+            PAASYS(JWL,JL,JK)=PAASYS(JWL,JL,JK)+ZASYTMP
+            PAABSS(JWL,JL,JK)=PAABSS(JWL,JL,JK)+ZABSTMP
+         ENDDO         
+
+      ENDDO ! IOPs for the mixture over JAE
+
+      DO JWL=1,NWAVLW
+         PATAUL(JWL,JL,JK) = PATAUL(JWL,JL,JK) + ZAEPS 
+         IF (PATAUL(JWL,JL,JK).GT.ZAEPS) THEN
+            IF (PASSAL(JWL,JL,JK).GT.ZAEPS) THEN
+               PAASYL(JWL,JL,JK) = PAASYL(JWL,JL,JK)/PASSAL(JWL,JL,JK)
+            ENDIF
+            PASSAL(JWL,JL,JK) = PASSAL(JWL,JL,JK)/PATAUL(JWL,JL,JK)
+         ELSE
+            PASSAL(JWL,JL,JK) = 1._JPRB ! DUMMY VALUE
+            PAASYL(JWL,JL,JK) = 0._JPRB ! DUMMY VALUE
+         ENDIF
+      ENDDO
+
+      DO JWL=1,NWAVSW
+         PATAUS(JWL,JL,JK) = PATAUS(JWL,JL,JK) + ZAEPS
+         IF (PATAUS(JWL,JL,JK).GT.ZAEPS) THEN
+            IF (PASSAS(JWL,JL,JK).GT.ZAEPS) THEN
+                PAASYS(JWL,JL,JK) = PAASYS(JWL,JL,JK)/PASSAS(JWL,JL,JK)
+            ENDIF
+            PASSAS(JWL,JL,JK) = PASSAS(JWL,JL,JK)/PATAUS(JWL,JL,JK)
+         ELSE
+            PASSAS(JWL,JL,JK) = 1._JPRB ! DUMMY VALUE
+            PAASYS(JWL,JL,JK) = 0._JPRB ! DUMMY VALUE
+         ENDIF
+      ENDDO
+
+      IF (LSINGLEB) THEN
+         ZTAUS(1)=0._JPRB
+         ZASYS(1)=0._JPRB
+         ZSSAS(1)=0._JPRB
+         ZABSS(1)=0._JPRB
+         DO JWL=1,NWAVSW
+            ZTAUS(1)=ZTAUS(1)+RSUNFR(JWL)*PATAUS(JWL,JL,JK)
+            ZASYS(1)=ZASYS(1)+RSUNFR(JWL)*PAASYS(JWL,JL,JK)
+            ZSSAS(1)=ZSSAS(1)+RSUNFR(JWL)*PASSAS(JWL,JL,JK)
+            ZABSS(1)=ZABSS(1)+RSUNFR(JWL)*PAABSS(JWL,JL,JK)
+         ENDDO
+         PATAUS(:,JL,JK)=0._JPRB
+         PATAUS(1,JL,JK)=ZTAUS(1)
+         PAASYS(:,JL,JK)=0._JPRB
+         PAASYS(1,JL,JK)=ZASYS(1)
+         PASSAS(:,JL,JK)=0._JPRB
+         PASSAS(1,JL,JK)=ZSSAS(1)
+         PAABSS(:,JL,JK)=0._JPRB
+         PAABSS(1,JL,JK)=ZABSS(1)
+
+      ELSEIF (MSW==6) THEN              ! here RSUN2 close to surface is applied, not fully
+                                        ! consistent to the above TOA (14) spectrum usage
+         ZTAUS(1)=RSUNFR(1)*PATAUS( 1,JL,JK)  
+         ZASYS(1)=RSUNFR(1)*PAASYS( 1,JL,JK)
+         ZSSAS(1)=RSUNFR(1)*PASSAS( 1,JL,JK)
+         ZABSS(1)=RSUNFR(1)*PAABSS( 1,JL,JK)
+         
+         ZTAUS(2)=RSUNFR(2)*PATAUS( 2,JL,JK)+RSUNFR(3)*PATAUS( 3,JL,JK)
+         ZASYS(2)=RSUNFR(2)*PAASYS( 2,JL,JK)+RSUNFR(3)*PAASYS( 3,JL,JK)
+         ZSSAS(2)=RSUNFR(2)*PASSAS( 2,JL,JK)+RSUNFR(3)*PASSAS( 3,JL,JK)
+         ZABSS(2)=RSUNFR(2)*PAABSS( 2,JL,JK)+RSUNFR(3)*PAABSS( 3,JL,JK)
+
+         ZTAUS(3)=RSUNFR(4)*PATAUS( 4,JL,JK) 
+         ZASYS(3)=RSUNFR(4)*PAASYS( 4,JL,JK) 
+         ZSSAS(3)=RSUNFR(4)*PASSAS( 4,JL,JK) 
+         ZABSS(3)=RSUNFR(4)*PAABSS( 4,JL,JK) 
+         
+         ZTAUS(4)=RSUNFR(5)*PATAUS( 5,JL,JK)+RSUNFR(6)*PATAUS( 6,JL,JK)
+         ZASYS(4)=RSUNFR(5)*PAASYS( 5,JL,JK)+RSUNFR(6)*PAASYS( 6,JL,JK)
+         ZSSAS(4)=RSUNFR(5)*PASSAS( 5,JL,JK)+RSUNFR(6)*PASSAS( 6,JL,JK)
+         ZABSS(4)=RSUNFR(5)*PAABSS( 5,JL,JK)+RSUNFR(6)*PAABSS( 6,JL,JK)
+
+         ZTAUS(5)=RSUNFR(7) *PATAUS( 7,JL,JK)+RSUNFR(8) *PATAUS( 8,JL,JK)+ RSUNFR(9)*PATAUS(9,JL,JK) + &
+              &   RSUNFR(10)*PATAUS(10,JL,JK)+RSUNFR(11)*PATAUS(11,JL,JK)
+         ZASYS(5)=RSUNFR(7) *PAASYS( 7,JL,JK)+RSUNFR(8) *PAASYS( 8,JL,JK) +RSUNFR(9)*PAASYS(9,JL,JK) + &
+              &   RSUNFR(10)*PAASYS(10,JL,JK)+RSUNFR(11)*PAASYS(11,JL,JK)
+         ZSSAS(5)=RSUNFR(7) *PASSAS( 7,JL,JK)+RSUNFR(8) *PASSAS( 8,JL,JK) +RSUNFR(9)*PASSAS(9,JL,JK) + &
+              &   RSUNFR(10)*PASSAS(10,JL,JK)+RSUNFR(11)*PASSAS(11,JL,JK)
+         ZABSS(5)=RSUNFR(7) *PAABSS( 7,JL,JK)+RSUNFR(8) *PAABSS( 8,JL,JK) +RSUNFR(9)*PAABSS(9,JL,JK) + &
+              &   RSUNFR(10)*PAABSS(10,JL,JK)+RSUNFR(11)*PAABSS(11,JL,JK)
+
+         ZTAUS(6)=RSUNFR(12)*PATAUS(12,JL,JK)+RSUNFR(13)*PATAUS(13,JL,JK)+RSUNFR(14)*PATAUS(14,JL,JK)
+         ZASYS(6)=RSUNFR(12)*PAASYS(12,JL,JK)+RSUNFR(13)*PAASYS(13,JL,JK)+RSUNFR(14)*PAASYS(14,JL,JK)
+         ZSSAS(6)=RSUNFR(12)*PASSAS(12,JL,JK)+RSUNFR(13)*PASSAS(13,JL,JK)+RSUNFR(14)*PASSAS(14,JL,JK)
+         ZABSS(6)=RSUNFR(12)*PAABSS(12,JL,JK)+RSUNFR(13)*PAABSS(13,JL,JK)+RSUNFR(14)*PAABSS(14,JL,JK)
+
+         PATAUS(:,JL,JK)=0._JPRB
+         PATAUS(1:6,JL,JK)=ZTAUS(1:6)
+         PAASYS(:,JL,JK)=0._JPRB
+         PAASYS(1:6,JL,JK)=ZASYS(1:6)
+         PASSAS(:,JL,JK)=0._JPRB
+         PASSAS(1:6,JL,JK)=ZSSAS(1:6)
+         PAABSS(:,JL,JK)=0._JPRB
+         PAABSS(1:6,JL,JK)=ZABSS(1:6)
+         
+      ELSEIF(MSW==NWAVSW) THEN
+! nothing to do
+      ELSE
+         CALL ABOR1(' ABOR1 AEROPT: REQUESTED NSW NOT IMPLEMENTED FOR AEROSOL MMR')
+      ENDIF
+      
+      IF (LSINGLEB) THEN
+         ZTAUL(1)=0._JPRB
+         ZASYL(1)=0._JPRB
+         ZSSAL(1)=0._JPRB
+         DO JWL=1,NWAVLW !! this simple average is surely not optimal for LW, more studies are needed
+            ZTAUL(1)=ZTAUL(1)+PATAUL(JWL,JL,JK)/NWAVLW
+            ZASYL(1)=ZASYL(1)+PAASYL(JWL,JL,JK)/NWAVLW
+            ZSSAL(1)=ZSSAL(1)+PASSAL(JWL,JL,JK)/NWAVLW
+         ENDDO
+         PATAUL(:,JL,JK)=0._JPRB
+         PATAUL(1,JL,JK)=ZTAUL(1)
+         PAASYL(:,JL,JK)=0._JPRB
+         PAASYL(1,JL,JK)=ZASYL(1)
+         PASSAL(:,JL,JK)=0._JPRB
+         PASSAL(1,JL,JK)=ZSSAL(1)
+            
+      ELSEIF(MLW==NWAVLW) THEN
+! nothing to do
+      ELSE
+         CALL ABOR1(' ABOR1 AEROPT: REQUESTED NLW NOT IMPLEMENTED FOR AEROSOL MMR')
+      ENDIF
+
+         
+! RLWWL   3.07999994E-06   3.85000021E-06   4.20000015E-06   4.43999988E-06   4.81000006E-06   5.55999986E-06   6.75999991E-06   7.18999991E-06   8.46999956E-06   9.26000030E-06   1.02000004E-05   1.22000001E-05   1.42899999E-05   1.58700004E-05   1.99999995E-05   2.85700007E-05   1.00000005E-03
+! RSWWL   2.00000002E-07   2.63000004E-07   3.44999989E-07   4.41999987E-07   6.24999984E-07   7.78000015E-07   1.24200005E-06   1.29900002E-06   1.62599997E-06   1.94199993E-06   2.15099999E-06   2.49999994E-06   3.07699997E-06   3.84599980E-06   1.21949997E-05
+!      RSUNFR (:) = (/ &                                          ! 14 fractions of solar spectrun at TOA
+!           & 0.00225105_JPRB, &                                                                   !1, 0%
+!           & 0.03665504_JPRB, 0.09464472_JPRB, &                                                  !2, 13%
+!           & 0.25375430_JPRB, &                                                                   !3, 25%
+!           & 0.15946759_JPRB, 0.25269468_JPRB, &                                                  !4, 41%
+!           & 0.01775560_JPRB, 0.07523013_JPRB, 0.04065612_JPRB, 0.01639185_JPRB, 0.01734347_JPRB, !5, 18% 
+!           & 0.01488434_JPRB, 0.00885058_JPRB, 0.00942053_JPRB                                    !6, 3%
+!
+!          SIX SPECTRAL INTERVALS (0.185-0.25-0.44-0.69-1.19-2.38-4.00microns)
+!          RSUN2 (0, 0.1149, 0.3813, 0.3509, 0.1487, 0.0042))
+! 11 aerosols:
+! 1 2 3 sea
+! 4 5 6 desert
+! 7 8   organic
+! 9 10  black carbon
+! 11    sulphates
+      
+      VIPATAUS(:,JL) = VIPATAUS(:,JL) + PATAUS(:,JL,JK)
+      VIPATAUL(:,JL) = VIPATAUL(:,JL) + PATAUL(:,JL,JK)
+      
+   ENDDO !JK
+ENDDO !JL
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('AEROPT',1,ZHOOK_HANDLE)
+END SUBROUTINE AEROPT

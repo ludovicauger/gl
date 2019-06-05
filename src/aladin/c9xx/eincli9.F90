@@ -39,18 +39,19 @@ SUBROUTINE EINCLI9(YDGEOMETRY)
 !      Modified 04-06-15 by F. Bouyssel : change of format and scaling
 !                      for input climatological data, AEROS.URBAN
 !                      by AEROS.SOOT accordingly
-!      Modified 04-09-15 by D. Giard : new version renamed EINCLI9 and 
+!      Modified 04-09-15 by D. Giard : new version renamed EINCLI9 and
 !                      phased EINCLIR kept for older versions
 !      Modified 04-11-30 Cleaning pre29
 !      Modified 05-04-07 by D. Giard : new call to EBICLI
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      Modified 13-03-18 by L. Rontu : CAMS AOD import in addition to Tegen
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,LIEEE, NAEROF
 USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
@@ -61,11 +62,14 @@ IMPLICIT NONE
 !          2 when INTER2 or INTER3 are used (even NDATY)
 !          1 when INTER4 or INTER5 are used (odd  NDATY)
 !     JPNCH: Number of fields to be processed.
+!     NAEROF: 0 = Tegen AOD550, 1 = CAMS AOD550, 2 = CAMS MMR (2 not yet active)
+
 TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: JPBX
 INTEGER(KIND=JPIM) :: JPBY
 INTEGER(KIND=JPIM) :: JPNCH
-PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
+!PARAMETER (JPBX=2,JPBY=2,JPNCH=4)
+PARAMETER (JPBX=2,JPBY=2,JPNCH=11)
 
 REAL(KIND=JPRB) :: ZS(YDGEOMETRY%YRDIM%NDGLG*YDGEOMETRY%YRDIM%NDLON,JPNCH)
 REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
@@ -75,14 +79,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: INIVL(JPNCH)
 INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES,&
- & INUM, IOS, IREP, ITFING, IXFING, IYFING, J, JF, JJ
+ & INUM, IOS, IREP, ITFING, IXFING, IYFING, J, JF, JJ, NNDATY, NNDATX
 
 CHARACTER :: CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
 CHARACTER :: CLNOMC*16, CLNOMF*10, CLFORM*12
+CHARACTER :: CID*4
 
 LOGICAL :: LLBIP(JPNCH),LLWRI(JPNCH),LLPAC(JPNCH)
 LOGICAL :: LLIMST, LLDATA, LLOPEN
 
+INTEGER :: JJPNCH
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
@@ -121,17 +127,47 @@ CALL EGEO923(YDGEOMETRY%YRGEM)
 
 !     ALADIN fields
 
-DO J=1,JPNCH
+JJPNCH=JPNCH
+
+IF(NAEROF==1.OR.NAEROF==0) THEN ! AOD
+   JJPNCH=4
+ENDIF
+
+IF(NAEROF==1.OR.NAEROF==2) THEN ! CAMS
+   NNDATX=NDATX
+   NNDATY=NDATY+1
+ENDIF
+
+DO J=1,JJPNCH
   INIVL(J) =0
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
   LLPAC(J)=.TRUE.
   CLPRE(J)='SURF'
 ENDDO
-CLSUF(1)='AEROS.SEA   '
-CLSUF(2)='AEROS.LAND  '
-CLSUF(3)='AEROS.SOOT  '
-CLSUF(4)='AEROS.DESERT'
+IF (NAEROF==0.OR.NAEROF==1) THEN
+   CLSUF(1)='AEROS.SEA   '
+   CLSUF(2)='AEROS.LAND  '
+   CLSUF(3)='AEROS.SOOT  '
+   CLSUF(4)='AEROS.DESERT'
+!ELSE IF (NAEROF==2) THEN  !not yet possible
+!SS1,SS2,SS3,DD1,DD2,DD3,OM1,OM2,BC1,BC2,SU
+!   CLSUF(1)='AEROMMR.SS1 '
+!   CLSUF(2)='AEROMMR.SS2 '
+!   CLSUF(3)='AEROMMR.SS3 '
+!   CLSUF(4)='AEROMMR.DD1 '
+!   CLSUF(5)='AEROMMR.DD2 '
+!   CLSUF(6)='AEROMMR.DD3 '
+!   CLSUF(7)='AEROMMR.OM1 '
+!   CLSUF(8)='AEROMMR.OM2 '
+!   CLSUF(9)='AEROMMR.BC1 '
+!   CLSUF(10)='AEROMMR.BC2 '
+!   CLSUF(11)='AEROMMR.SU  '
+ELSE
+  CALL ABOR1('EINCLI9 : AEROSOL INPUT FILE NOT DEFINED!')
+ENDIF
+
+
 ZS(:,:)=0.0_JPRB
 
 !     ALADIN file identifiers
@@ -164,7 +200,7 @@ ENDIF
 !     ALADIN clim file
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
- & IMES,IARP,IARI,CLNOMC)  
+ & IMES,IARP,IARI,CLNOMC)
 CALL CCHIEN(YDGEOMETRY,CLNOMC,INUM,IINF)
 
 !     External input data
@@ -189,32 +225,65 @@ ENDIF
 !     Allocate temporary space
 
 ALLOCATE ( ZFLD(IDATX,IDATY) )
-ALLOCATE ( ZZLA(NDATY) )
+!ALLOCATE ( ZZLA(NDATY) )
 ALLOCATE ( ZZLO(NDATX) )
 ALLOCATE ( ZRES(ITFING) )
 
 !     Read file header
+!     but the lats and lons are not used beyond this point
 
-READ(11,9901) ZZLA
-READ(11,9901) ZZLO
-9901 FORMAT(5F15.4)
+IF (NAEROF.eq.1.or.NAEROF.eq.2) THEN
+!CAMS
+   ALLOCATE ( ZZLA(NNDATY) )
+   READ(11,*) CID, NNDATY
+   WRITE(NULOUT,*) "eincli9 cams: NNDATY NDATY ",CID,NNDATY,NDATY
+   READ(11,*) ZZLA
+   READ(11,*) CID, NNDATX
+   WRITE(NULOUT,*) "eincli9 cams: NNDATX NDATX ",CID,NNDATX,NDATX
+   READ(11,*) ZZLO
+ELSEIF (NAEROF.eq.0) THEN
+!TEGEN
+   ALLOCATE ( ZZLA(NDATY) )
+   READ(11,9901) ZZLA
+   READ(11,9901) ZZLO
+   9901 FORMAT(5F15.4)
+ENDIF
 
 !     Loop on fields
 
-DO JF=1,JPNCH
+DO JF=1,JJPNCH
 
   ZFLD(:,:)=0.0_JPRB
   ZRES(:)=0.0_JPRB
 
 !     Read data
+
+IF (NAEROF.eq.1.or.NAEROF.eq.2) THEN
+!CAMS AOD
+  WRITE(NULOUT,*) 'eincli9 read cams aerosol: IY,IX,AERO'
   DO JJ=JPBY+NDATY,JPBY+1,-1
-    READ (11,9902) (ZFLD(J,JJ),J=JPBX+1,JPBX+NDATX)
+     DO J=JPBX+1,JPBX+NDATX
+        READ (11,*) ZFLD(J,JJ)
+        WRITE(NULOUT,*) JJ,J,ZFLD(J,JJ)
+     ENDDO
   ENDDO
+!in the CAMS files, there is data for 61 latitudes, not 60 so
+!read the lat=-90 values to the last row (JPBY+2) already filled:
+     DO J=JPBX+1,JPBX+NDATX
+        READ (11,*) ZFLD(J,JPBY+1)
+        WRITE(NULOUT,*) JPBY+1,J,ZFLD(J,JPBY+1)
+     ENDDO
+ELSEIF (NAEROF.eq.0) THEN
+!TEGEN AOD
+  DO JJ=JPBY+NDATY,JPBY+1,-1
+       READ (11,9902) (ZFLD(J,JJ),J=JPBX+1,JPBX+NDATX)
+  ENDDO
+ENDIF
 
 !     Horizontal interpolation (12 points)
   IFLD=1
   CALL EINTER2(YDGEOMETRY%YREGEO,ZFLD,IDATY,IDATX,IFLD,ZRES,IYFING,IXFING,ITFING,&
-   & EDELX,EDELY,NPINT,ICO,NULOUT)  
+   & EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !     Copy and scale interpolated data
   DO J=1,ITFING
@@ -242,7 +311,7 @@ CLOSE(11)
 
 !     Biperiodize and write fields
 
-IFLD=JPNCH
+IFLD=JJPNCH
 CALL EBICLI(YDGEOMETRY,IFLD,INIVL,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI,LLPAC)
 
 !     Close ALADIN clim file

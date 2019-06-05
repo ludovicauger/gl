@@ -89,7 +89,7 @@ LUNBC=yes                               # Apply upper nested boundary condition 
 # Highlighted physics switches
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L"|"2-L"|"DIF"
 CSNOW="D95"                             # Type of snow scheme in SURFEX. Options: "D95" and "3-L"
-CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"
+CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"|"'OROT'"
 SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
 MODIFY_LAKES=F                          # Use Vanern/VAttern as Sea, requires new climate files
 SURFEX_LAKES="FLAKE"                    # Treatment of lakes in surfex (WATFLX|FLAKE) 
@@ -280,6 +280,7 @@ CLIMDIR=$HM_DATA/climate/$DOMAIN        # Climate files directory
 BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2aro)
                                         # This should point to intermediate aladin  
                                         # climate file in case of hir2aro,ifs2aro processes.
+CAERO=tegen                           # Climatological aerosol (AOD) tegen | camsaod | camsmmr
 
 # Physiography input for SURFEX
 ECOCLIMAP_VERSION=2.5_plus              # Version of ECOCLIMAP for surfex (1,2,SG)
@@ -489,6 +490,7 @@ fi
 export SCALE_PERT EREF
 export XZ0SN XZ0HSN
 export H_TREE_FILE
+export CAERO
 
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl

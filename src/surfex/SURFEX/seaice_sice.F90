@@ -490,6 +490,8 @@ IMPLICIT NONE
       Z_PEQ_A_SFC, Z_PEQ_B_SFC,                 &
 
       ZTMP, ZTMP2
+  REAL, DIMENSION( FORC%KSIZE ), TARGET :: &
+      ZDUMMY
   REAL, DIMENSION( FORC%KSIZE, THIS%NUM_LAYERS ) :: &
       ZICECOND,   &
       ZICEHCAP,   &
@@ -580,6 +582,11 @@ IMPLICIT NONE
       CALL THIS%SNOW%GET_RESPONSE( M, SNOW_RESP )
   ELSE
       HAS_SNOW_POINTS = .FALSE.
+
+     ! Set dummy response from the snow scheme to make compiler happy.
+     ZDUMMY(:) = 0.
+     SNOW_RESP%HEAT_FLUX => ZDUMMY(:)
+     SNOW_RESP%WATER_FLUX => ZDUMMY(:)
   END IF
   !coefficients for implicit coupling
   ZTMP = (1. - FORC%PPET_A_COEF*FORC%RHOA*ZCH*ZVMOD)

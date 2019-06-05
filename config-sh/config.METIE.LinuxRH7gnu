@@ -81,7 +81,8 @@ export JBDIR=/data/nwp/harmonie_jbdata
 export JOBOUTDIR=$HM_DATA/task_logfiles
 
 export DR_HOOK=1
-export DR_HOOK_OPT=prof
+export DR_HOOK_SILENT=1                # 0|1
+export DR_HOOK_OPT=                    # prof
 export DR_HOOK_SHOW_PROCESS_OPTIONS=0
 export DR_HOOK_PROFILE=drhook.prof.%d
 

@@ -25,6 +25,7 @@ LNLON=${2?"Give NLON in config_exp.h before running Climate"}
 LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
 LNSMAX=${4?"Give NSMAX in config_exp.h before running Climate"}
 LNMSMAX=${5?"Give NMSMAX in config_exp.h before running Climate"}
+CAERO=${6?"Give CAERO in config_exp.h before running Climate"}
 
 echo "Climate: $LCLIMDIR, $LNLON, $LNLAT, $LNSMAX, $LNMSMAX"
 
@@ -317,7 +318,7 @@ cat << EOF > nam923_description
 EOF
 
 
-cat << EOF > grid6
+cat << EOF > ngrid6
  &NAMCLI
    NDATX=360,
    NDATY=180,
@@ -325,6 +326,32 @@ cat << EOF > grid6
  /
 EOF
 
+if [ "${CAERO}" == camsaod ] ; then
+cat << EOF > ngrid9
+&NAMCLI
+ NDATX=120,
+ NDATY=60,
+ NAEROF=1,
+/
+EOF
+elif [ "${CAERO}" == camsmmr ] ; then
+cat << EOF > ngrid9
+&NAMCLI
+ NDATX=120,
+ NDATY=60,
+ NAEROF=2,
+/
+EOF
+elif [ "${CAERO}" == tegen ] ; then
+cat << EOF > ngrid9
+&NAMCLI
+ NDATX=72,
+ NDATY=45,
+ NAEROF=0,
+/
+EOF
+fi
+ 
 # Copy and manipulate the fixed namelist
 NAMELIST=$WRK/$WDIR/namelist_climate
 Get_namelist climate $NAMELIST
@@ -357,13 +384,16 @@ sed "s/ N923=0/ N923=6/" nam923_fixe > nam1
 cat nam923_description nam1 > nam923_6
 NB=`eval grep -n NAMCLI nam923_6 |cut -f1 -d':'`
 sed ${NB}d nam923_6 > nam923_6_2
-cat nam923_6_2 grid6 > nam923_6
+cat nam923_6_2 ngrid6 > nam923_6
 
 sed "s/ N923=0/ N923=8/" nam923_fixe > nam1
 cat nam923_description nam1 > nam923_8
 
 sed "s/ N923=0/ N923=9/" nam923_fixe > nam1
 cat nam923_description nam1 > nam923_9
+NB=`eval grep -n NAMCLI nam923_9 |cut -f1 -d':'`
+sed ${NB}d nam923_9 > nam923_9_2
+cat nam923_9_2 ngrid9 > nam923_9
 
 rm -f nam1
 
@@ -377,7 +407,7 @@ cdb3=$E923_DATA_PATH/N108
 cdb5=$E923_DATA_PATH/SURFACE_L
 cdb6=$E923_DATA_PATH/CLIM_G/v2
 cdb8=$E923_DATA_PATH/abc_O3
-cdb9=$E923_DATA_PATH/aero_tegen
+cdb9=$E923_DATA_PATH/aero_${CAERO}
 
 #      ****************
 #      *  EXECUTABLE  *
@@ -577,7 +607,7 @@ do
 
   rm -f fort.4 abc_coef
 
-  ln -sf ${cdb9}/aero.tegen.m${MM}_GL aero_GL
+  ln -sf ${cdb9}/aero.${CAERO}.m${MM}_GL aero_GL
 
   cp nam923_9 fort.4
   Cat_logs fort.4
