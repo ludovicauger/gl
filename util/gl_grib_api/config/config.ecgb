@@ -36,8 +36,8 @@ RMDIR   := rmdir
 # To compile without aladin functionality set ALADINFLAG empty
 #
 
-ALADINFLAG ?= -DALADIN
-NETCDFFLAG := -DUSE_NETCDF
+ALADINFLAG ?= 
+NETCDFFLAG := 
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
@@ -56,10 +56,10 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 endif
 
-GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB) $(NETCDF_LIB)
+GRIBLIB := $(ECCODES_LIB) $(EMOSLIB)
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(NETCDF_INCLUDE) $(GRIB_API_INCLUDE)
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(NETCDF_INCLUDE) $(ECCODES_INCLUDE)
 CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) $(NETCDF_INCLUDE)
 
 # depf90mod.x search extensions ( -f is default )

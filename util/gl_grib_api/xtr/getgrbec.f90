@@ -384,6 +384,7 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       CALL gread(gid,nx,ny,key,ntotal)
       IF ( key%pos == -1 ) ntotal = err_ind
     ENDIF
+
 !     Low cloud cover
 
     IF ( ANY ( ABS (lc - err_ind) < 1.e-6_jprb)) THEN
@@ -400,10 +401,15 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       key%levtype   = 'surface'
       key%shortname = 'ceil'
       key%level     = 0
+      key%tri       = -1
+      key%pdtn      = -1
+      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      IF ( key%pos == -1 ) THEN
+        cb = err_ind
+      ELSE
       CALL gread(gid,nx,ny,key,cb)
-      IF ( key%pos == -1 ) cb = err_ind
     ENDIF
-
+    ENDIF
 
 !     Visibility
 
@@ -411,13 +417,18 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       key%levtype   = 'surface'
       key%shortname = 'vis'
       key%level     = 0
+      key%tri       = -1
+      key%pdtn      = -1
+      CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+      IF ( key%pos == -1 ) THEN
+        vis = err_ind
+      ELSE
       CALL gread(gid,nx,ny,key,vis)
-      IF ( key%pos == -1 ) vis = err_ind
+    ENDIF
     ENDIF
 
-
 !     READ LSM
-!     LSM only at analysis time
+!     LSM only available at analysis time
 
       key%levtype   = 'surface'
       key%shortname = 'lsm'
