@@ -204,8 +204,10 @@ if [ $ECOCLIMAP_VERSION = "SG" ] ; then
       ln -sf $FILE .
     done
   done
-  echo "CFNAM_"$namelist" = '"$FILENAME"'" >> ECOSG.nam
-  echo "CFTYP_"$namelist" = 'DIRTYP'" >> ECOSG.nam
+  if [ ! -n $H_TREE_FILE ] ; then
+    echo "CFNAM_"$namelist" = '"$FILENAME"'" >> ECOSG.nam
+    echo "CFTYP_"$namelist" = 'DIRTYP'" >> ECOSG.nam
+  fi
 
   # Time dependent data
   SG_dirname=(  ANS         ANV        AVS         AVV         LAI/300M )
@@ -233,10 +235,80 @@ if [ $ECOCLIMAP_VERSION = "SG" ] ; then
       done
     done
   done
+
+  if [ -n $H_TREE_FILE ] ; then
+    echo "CFNAM_H_TREE(4) = 'tree_height_metcoop.dat'" >> ECOSG.nam
+    echo "CFTYP_H_TREE(4) = 'ASCLLV'" >> ECOSG.nam
+  fi
+
+# Rsmin settings for ECOCLIMAP-SG
+
+  RSMIN_DECIDUOUS=`echo "scale=1;150.0 * $RSMIN_DECIDUOUS_FACTOR" | bc`
+  RSMIN_CONIFEROUS=`echo "scale=1;150.0 * $RSMIN_CONIFEROUS_FACTOR" | bc`
+  RSMIN_C3=`echo "scale=1;40.0 * $RSMIN_C3_FACTOR" | bc`
+  RSMIN_C4=`echo "scale=1;120.0 * $RSMIN_C4_FACTOR" | bc`
+
+  echo "XUNIF_RSMIN(1)=40.0,  !  NVT_NO   = 1   ! 1  ! no vegetation (smooth)" >> ECOSG.nam
+  echo "XUNIF_RSMIN(2)=40.0,  !  NVT_ROCK = 2   ! 2  ! no vegetation (rocks)" >> ECOSG.nam
+  echo "XUNIF_RSMIN(3)=40.0,  !  NVT_SNOW = 3   ! 3  ! permanent snow and ice" >> ECOSG.nam
+  echo "XUNIF_RSMIN(4)="$RSMIN_DECIDUOUS", !  NVT_BOBD = 4   ! 4  ! boreal broadleaf cold-deciduous summergreen (TREE)" >> ECOSG.nam
+  echo "XUNIF_RSMIN(5)="$RSMIN_DECIDUOUS", !  NVT_TEBD = 5   ! 4  ! temperate broadleaf cold-deciduous summergreen (TREE)" >> ECOSG.nam
+  echo "XUNIF_RSMIN(6)="$RSMIN_DECIDUOUS", !  NVT_TRBD = 6   ! 4  ! tropical broadleaf deciduous (TREE)  " >> ECOSG.nam
+  echo "XUNIF_RSMIN(7)="$RSMIN_DECIDUOUS", !  NVT_TEBE = 7   ! 4  ! temperate broadleaf evergreen (TREE)  " >> ECOSG.nam
+  echo "XUNIF_RSMIN(8)=175.0, !  NVT_TRBE = 8   ! 6  ! tropical broadleaf evergreen (EVER)" >> ECOSG.nam
+  echo "XUNIF_RSMIN(9)="$RSMIN_CONIFEROUS", !  NVT_BONE = 9   ! 5  ! boreal needleleaf evergreen  (CONI)  " >> ECOSG.nam
+  echo "XUNIF_RSMIN(10)="$RSMIN_CONIFEROUS", !  NVT_TENE =10   ! 5  ! temperate needleleaf evergreen (CONI)" >> ECOSG.nam
+  echo "XUNIF_RSMIN(11)="$RSMIN_CONIFEROUS", !  NVT_BOND =11   ! 5  ! boreal needleleaf cold-deciduous summergreen (CONI)" >> ECOSG.nam  
+  echo "XUNIF_RSMIN(12)="$RSMIN_DECIDUOUS", !  NVT_SHRB =12   ! 4  ! shrub (TREE)" >> ECOSG.nam
+  echo "XUNIF_RSMIN(13)=40.0,  !  NVT_BOGR =13   !10  ! boreal grass (GRAS)" >> ECOSG.nam
+  echo "XUNIF_RSMIN(14)=40.0,  !  NVT_GRAS =14   !10  ! grassland" >> ECOSG.nam
+  echo "XUNIF_RSMIN(15)=120.0, !  NVT_TROG =15   !11  ! tropical grassland " >> ECOSG.nam
+  echo "XUNIF_RSMIN(16)="$RSMIN_C3",  !  NVT_C3W  =16   ! 7  ! C3W cultures types" >> ECOSG.nam
+  echo "XUNIF_RSMIN(17)="$RSMIN_C3",  !  NVT_C3S  =17   ! 7  ! C3S cultures types" >> ECOSG.nam
+  echo "XUNIF_RSMIN(18)="$RSMIN_C4", !  NVT_C4   =18   ! 8  ! C4 cultures types" >> ECOSG.nam
+  echo "XUNIF_RSMIN(19)=150.0, !  NVT_FLTR =19   !12  ! flooded trees" >> ECOSG.nam
+  echo "XUNIF_RSMIN(20)=40.0,  !  NVT_FLGR =20   !12  ! flooded grassland" >> ECOSG.nam
+
   echo "/" >> ECOSG.nam
 #####################################
 else
 #####################################
+  echo "&NAM_DATA_ISBA" > ECO25.nam
+
+  if [ -n $H_TREE_FILE ] ; then
+    echo "CFNAM_H_TREE(4) = 'tree_height_metcoop.dat'" >> ECO25.nam
+    echo "CFTYP_H_TREE(4) = 'ASCLLV'" >> ECO25.nam
+  fi
+
+# Rsmin settings for ECOCLIMAP2.5
+
+  RSMIN_DECIDUOUS=`echo "scale=1;150.0 * $RSMIN_DECIDUOUS_FACTOR" | bc`
+  RSMIN_CONIFEROUS=`echo "scale=1;150.0 * $RSMIN_CONIFEROUS_FACTOR" | bc`
+  RSMIN_C3=`echo "scale=1;40.0 * $RSMIN_C3_FACTOR" | bc`
+  RSMIN_C4=`echo "scale=1;120.0 * $RSMIN_C4_FACTOR" | bc`
+
+  echo "XUNIF_RSMIN(1)=40.0,  !  NVT_NO   = 1   ! 1  ! no vegetation (smooth)" >> ECO25.nam
+  echo "XUNIF_RSMIN(2)=40.0,  !  NVT_ROCK = 2   ! 2  ! no vegetation (rocks)" >> ECO25.nam
+  echo "XUNIF_RSMIN(3)=40.0,  !  NVT_SNOW = 3   ! 3  ! permanent snow and ice" >> ECO25.nam
+  echo "XUNIF_RSMIN(4)="$RSMIN_DECIDUOUS", !  NVT_TEBD = 4   ! 4  ! temperate broadleaf cold-deciduous summergreen (TREE)" >> ECO25.nam
+  echo "XUNIF_RSMIN(5)="$RSMIN_CONIFEROUS", !  NVT_BONE = 5   ! 5  ! boreal needleleaf evergreen  (CONI)" >> ECO25.nam
+  echo "XUNIF_RSMIN(6)=175.0, !  NVT_TRBE = 6   ! 6  ! tropical broadleaf evergreen (EVER)" >> ECO25.nam
+  echo "XUNIF_RSMIN(7)="$RSMIN_C3",  !  NVT_C3   = 7   ! 7  ! C3 cultures types" >> ECO25.nam
+  echo "XUNIF_RSMIN(8)="$RSMIN_C4", !  NVT_C4   = 8   ! 8  ! C4 cultures types" >> ECO25.nam
+  echo "XUNIF_RSMIN(9)=120.0, !  NVT_IRR  = 9   ! 9  ! irrigated crops" >> ECO25.nam
+  echo "XUNIF_RSMIN(10)=40.0,  !  NVT_GRAS =10   !10  ! grassland" >> ECO25.nam
+  echo "XUNIF_RSMIN(11)=120.0, !  NVT_TROG =11   !11  ! tropical grassland" >> ECO25.nam
+  echo "XUNIF_RSMIN(12)=40.0,  !  NVT_PARK =12   !12  ! peat bogs, parks and gardens (irrigated grass)" >> ECO25.nam
+  echo "XUNIF_RSMIN(13)="$RSMIN_DECIDUOUS", !  NVT_TRBD =13   ! 4  ! tropical broadleaf deciduous (TREE)" >> ECO25.nam
+  echo "XUNIF_RSMIN(14)="$RSMIN_DECIDUOUS", !  NVT_TEBE =14   ! 4  ! temperate broadleaf evergreen (TREE)" >> ECO25.nam
+  echo "XUNIF_RSMIN(15)="$RSMIN_CONIFEROUS", !  NVT_TENE =15   ! 5  ! temperate needleleaf evergreen (CONI)" >> ECO25.nam
+  echo "XUNIF_RSMIN(16)="$RSMIN_DECIDUOUS", !  NVT_BOBD =16   ! 4  ! boreal broadleaf cold-deciduous summergreen (TREE)" >> ECO25.nam
+  echo "XUNIF_RSMIN(17)="$RSMIN_CONIFEROUS", !  NVT_BOND =17   ! 5  ! boreal needleleaf cold-deciduous summergreen (CONI)" >> ECO25.nam
+  echo "XUNIF_RSMIN(18)=40.0,  !  NVT_BOGR =18   !10  ! boreal grass (GRAS)" >> ECO25.nam
+  echo "XUNIF_RSMIN(19)=150.0, !  NVT_SHRB =19   ! 4  ! shrub (TREE)" >> ECO25.nam
+
+  echo "/" >> ECO25.nam
+#
   for PGD_TYPE in hdr dir ; do
    FILE=$PGD_DATA_PATH/$YCOVER_VER.$PGD_TYPE
    [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
@@ -292,6 +364,8 @@ sed -e "s/CPGDFILE=CPGDFILE/CPGDFILE=\"$CPGDFILE\"/" \
 # Add ECOCLIMAP SG SURFEX namelist options to the end of the namelist:
 if [ $ECOCLIMAP_VERSION = "SG" ] ; then
   cat ECOSG.nam >> OPTIONS.nam
+else
+  cat ECO25.nam >> OPTIONS.nam
 fi
 
 Cat_logs OPTIONS.nam

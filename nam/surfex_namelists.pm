@@ -129,7 +129,13 @@ NAM_IO_OFFLINE=>{
    LSPLIT_PATCH=>'.FALSE.',
  },
 );
-
+ },
+);
+%tree_drag=(
+ NAM_TREEDRAG=>{
+   XZ0_LIMIT=>'1.6,',
+ },
+);
 # ALARO SPECIFICS
 %alaro_pgd=(
  NAM_PGD_ARRANGE_COVER=>{
@@ -137,22 +143,6 @@ NAM_IO_OFFLINE=>{
  },
  NAM_PGD_SCHEMES=>{
     CTOWN   => '"NONE  ",',
- },
-);
-
-%tree_height_pgd=(
- NAM_DATA_ISBA=>{
-    'CFNAM_H_TREE(4)'  => "'".$ENV{H_TREE_FILE}."'",
-    'CFTYP_H_TREE(4)'  => '"ASCLLV",',
-    'CFNAM_H_TREE(5)'  => "'".$ENV{H_TREE_FILE}."'",
-    'CFTYP_H_TREE(5)'  => '"ASCLLV",',
-    'CFNAM_H_TREE(6)'  => "'".$ENV{H_TREE_FILE}."'",
-    'CFTYP_H_TREE(6)'  => '"ASCLLV",',
- },
-);
-%tree_drag=(
- NAM_TREEDRAG=>{
-   XZ0_LIMIT=>'1.6,',
  },
 );
 
@@ -275,7 +265,7 @@ NAM_IO_OFFLINE=>{
   LFAGMAP             => '.TRUE.',
  },
  NAM_SURF_ATM=>{
-   XRIMAX=>'0.0,',
+   XRIMAX         => $ENV{XRIMAX},
  },
  NAM_DIAG_SURFn=>{
    N2M      =>'2,',

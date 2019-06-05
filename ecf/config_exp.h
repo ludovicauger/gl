@@ -64,7 +64,7 @@ LUNBC=yes                               # Apply upper nested boundary condition 
 # Highlighted physics switches
 CISBA="3-L"                             # Type of ISBA scheme in SURFEX. Options: "3-L"|"2-L"|"DIF"
 CSNOW="D95"                             # Type of snow scheme in SURFEX. Options: "D95" and "3-L"
-CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"|"'OROT'"
+CROUGH="OROT"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"|"'OROT'"
 SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
 MODIFY_LAKES=F                          # Use Vanern/VAttern as Sea, requires new climate files
 SURFEX_LAKES="FLAKE"                    # Treatment of lakes in surfex (WATFLX|FLAKE)
@@ -77,6 +77,13 @@ HARATU="yes"                            # Switch for HARATU turbulence scheme (y
 ALARO_VERSION=0                         # Alaro version (1|0)
 NPATCH=2                                # Number of patches over land in SURFEX (see also LISBA_CANOPY)
 LISBA_CANOPY=".FALSE."                  # Activates surface boundary multi layer scheme over land in SURFEX (must be .FALSE. for NPATCH>1)
+XRIMAX=0.2                              # Maximum allowed Richardson number in the surface layer (cy40h default was 0.0)
+
+# Rsmin settings
+RSMIN_DECIDUOUS_FACTOR=1.5              # Multiply forest and trees default RSMIN values with this factor
+RSMIN_CONIFEROUS_FACTOR=2.75            # Multiply coniferous trees default RSMIN values with this factor
+RSMIN_C3_FACTOR=3.0                     # Multiply C3 crops and grass default RSMIN values with this factor
+RSMIN_C4_FACTOR=1.5                     # Multiply C4 crops default RSMIN values with this factor
 
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|4DVAR|blending|none)
@@ -87,7 +94,8 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI_OI_MAIN|OI|CA
                                         # EKF               : TITAN + gridPP + SODA
                                         # fgcopy            : Copy initial from previous cycle
                                         # none              : No surface assimilation, cold start each cycle
-ANASURF_OI_COEFF="POLYNOMES_ISBA"       # Specify use of OI coefficients file (POLYNOMES_ISBA|POLYNOMES_ISBA_MF)
+ANASURF_OI_COEFF="POLYNOMES_ISBA_MF6"   # Specify use of OI coefficients file (POLYNOMES_ISBA|POLYNOMES_ISBA_MF6)
+                                        # POLYNOMES_ISBA_MF6 means 6 times smaller coefficients for WG2 increments
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
@@ -258,12 +266,12 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
 CAERO=tegen                           # Climatological aerosol (AOD) tegen | camsaod | camsmmr
 
 # Physiography input for SURFEX
-ECOCLIMAP_VERSION=2.5_plus              # Version of ECOCLIMAP for surfex (1,2,SG)
+ECOCLIMAP_VERSION=SG                    # Version of ECOCLIMAP for surfex (1,2,SG)
                                         # Available versions are 1.1-1.5,2.0-2.2.1,SG and 2.5_plus if you use FLake
                                         # SG represents SecondGeneration and is now availbale for tests on ECMWF. However,
                                         # please note that SG is not yet compatible with any availbale lake data base.
 LDB_VERSION=3.0                         # Lake database version. Highly recommended 3.0 if you use FLake (and not important if you don't use it)
-SOIL_TEXTURE_VERSION=FAO                # Soil texture input data FAO|HWSD_v2|SOILGRID
+SOIL_TEXTURE_VERSION=SOILGRID           # Soil texture input data FAO|HWSD_v2|SOILGRID
 
 # **** Archiving settings ****
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
@@ -431,7 +439,7 @@ export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES
 export SFXSELTIMES SFXWFTIMES SFXSWFTIMES
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL JB_REF_DOMAIN SINGLEOBS ANASURF_OI_COEFF
-export NPATCH LISBA_CANOPY SURFEX_OFFLINE_BINARIES
+export NPATCH LISBA_CANOPY SURFEX_OFFLINE_BINARIES XRIMAX
 export FIELDMONITOR MAPBIN
 export BDFILE NCNAMES
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES

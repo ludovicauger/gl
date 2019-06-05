@@ -135,18 +135,19 @@ else
  SFX_OUTPUT_OPTIONS=""
 fi
 
-if [ -z "$H_TREE_FILE" ] ; then
- SFX_TREE_HEIGHT_OPTIONS=""
- SFX_TREE_DRAG_OPTIONS=""
-else
- SFX_TREE_HEIGHT_OPTIONS="tree_height_pgd"
- SFX_TREE_DRAG_OPTIONS="tree_drag"
-fi
+SFX_TREE_DRAG_OPTIONS="tree_drag"
 
 if [ "$CISBA" == "ISBA-DIF" ]; then
   CISBAL=DIF
 else
   CISBAL=$( echo $CISBA | sed "s/\-//" )
+fi
+
+# Rsmin settings
+if [ "$ECOCLIMAP_VERSION" == "SG" ]; then
+  RSMINPOST=SG
+else
+  RSMINPOST=25
 fi
 
 # Extra physics options
@@ -265,7 +266,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_pgd)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PGD_EXTENSION_ZONE filetype $SFX_TREE_HEIGHT_OPTIONS $SFX_TREE_DRAG_OPTIONS"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PGD_EXTENSION_ZONE filetype $SFX_TREE_DRAG_OPTIONS rsmin_ECO${RSMINPOST}"
     ;;
 
   prolog_prep)
