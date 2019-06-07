@@ -37,7 +37,7 @@ ${bold}OPTIONS${normal}
            Location of column to be extracted from 3D file. Only required with ${unline}conv-type${normal}=extr3d
             
         -t ${unline}forecast-hour${normal} 
-           e.g. if using the following 3D input - ICMSHHARM+0006 - forecast_hour is 0006. If you start with MUSC* input files use "gl_grib_api -f -m MUSCIN*atm | head" to find out the forecast hour.
+           e.g. if using the following 3D input - ICMSHHARM+0006 - forecast_hour is 0006 - you can enter it as 0006 or 06. If you start with MUSC* input files use "gl_grib_api -f -m MUSCIN*atm | head" to find out the forecast hour.
        
         -h Help! Print usage information.
 
@@ -139,7 +139,8 @@ fi
 
 if [ "${CONV}" == "extr3d" ]; then
   if [ -n "$TTTT" ] && [ "$TTTT" -eq "$TTTT" ] 2>/dev/null; then
-    LL=$(printf "%04d" $TTTT)
+    LL=$(echo $TTTT | sed 's/^0*//')
+    LL=$(printf "%04d" $LL)
   else
     echo "Please specify a valid ${unline}forecast-hour${normal} using the -t option"
     echo "Exiting ..."
@@ -379,22 +380,26 @@ EOF
 elif [ $CONV == "fa2ascii" ] ; then
 
   # Generate MUSC ASCII file for further editing etc
-  # musc_atm_in_fa, musc_sfx_in_fa -- MUSC input FA files
-  # musc_atm_out_ascii, musc_sfx_out_ascii -- MUSC input files in ascii format
+  # musc_atm_in_fa, musc_sfx_in_fa, musc_pgd_in_fa -- MUSC input FA files
+  # musc_atm_out_ascii, musc_sfx_out_ascii, musc_pgd_out_ascii -- MUSC input files in ascii format
 
 
   musc_atm_in_fa=${DATADIR}/MUSCIN_${NAME}_atm.fa
   musc_atm_out_ascii=MUSCIN_${NAME}_atm.ascii
   musc_sfx_in_fa=${DATADIR}/MUSCIN_${NAME}_sfx.fa
   musc_sfx_out_ascii=MUSCIN_${NAME}_sfx.ascii
+  musc_pgd_in_fa=${DATADIR}/MUSCIN_${NAME}_pgd.fa
+  musc_pgd_out_ascii=MUSCIN_${NAME}_pgd.ascii
 
   # Test whether required input files exist before starting 
   test -e $musc_atm_in_fa || { echo Missing input MUSC atmospheric FA file $musc_atm_in_fa ; exit ; }
   test -e $musc_sfx_in_fa || { echo Missing input MUSC surface FA file $musc_sfx_in_fa ; exit ; }
+  test -e $musc_pgd_in_fa || { echo Missing input MUSC PGD FA file $musc_pgd_in_fa ; exit ; }
 
   # Remove old output files if they exist
   test -e  ${musc_atm_out_ascii} && rm -f ${musc_atm_out_ascii}
   test -e  ${musc_sfx_out_ascii} && rm -f ${musc_sfx_out_ascii}
+  test -e  ${musc_pgd_out_ascii} && rm -f ${musc_pgd_out_ascii}
 
   rm -f gl*ascii*log
 
@@ -409,40 +414,42 @@ EOF
 
   ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_atm_in_fa} -o ${musc_atm_out_ascii} -igd 2>&1 > ${CONV}_atm.log || exit
   ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_sfx_in_fa} -o ${musc_sfx_out_ascii} -igd 2>&1 > ${CONV}_sfx.log || exit
+  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_pgd_in_fa} -o ${musc_pgd_out_ascii} -igd 2>&1 > ${CONV}_pgd.log || exit
 
   echo ================================================================================
   echo
   echo " ... The following MUSC ASCII files have been created:"
   echo "     ATMOSPHERE:  ${musc_atm_out_ascii}"
   echo "     SURFACE:     ${musc_sfx_out_ascii}"
+  echo "     PHYSIOGRAPHY:     ${musc_pgd_out_ascii}"
   echo 
   echo " ... Execute the following if you wish to use them:"
-  echo "     $> cp ${musc_atm_out_ascii} ${musc_sfx_out_ascii} ${DATADIR}/"
+  echo "     $> cp ${musc_atm_out_ascii} ${musc_sfx_out_ascii} ${musc_pgd_out_ascii} ${DATADIR}/"
   echo ================================================================================
 
 
 elif [ $CONV = "ascii2fa" ] ; then
 
   # Generate MUSC FA files from ascii files
-  # musc_atm_in_ascii, musc_sfx_in_ascii -- MUSC input ascii files
-  # musc_atm_out_fa, musc_sfx_out_fa -- MUSC input files in FA format
+  # musc_atm_in_ascii, musc_sfx_in_ascii, musc_pgd_in_ascii -- MUSC input ascii files
+  # musc_atm_out_fa, musc_sfx_out_fa,musc_pgd_out_fa  -- MUSC input files in FA format
 
   musc_atm_in_ascii=${DATADIR}/MUSCIN_${NAME}_atm.ascii
   musc_atm_out_fa=MUSCIN_${NAME}_atm.fa
   musc_sfx_in_ascii=${DATADIR}/MUSCIN_${NAME}_sfx.ascii
   musc_sfx_out_fa=MUSCIN_${NAME}_sfx.fa
-#  musc_pgd_in_ascii=${DATADIR}/MUSCIN_${NAME}_pgd.ascii
-#  musc_pgd_out_fa=${DATADIR}/MUSCIN_${NAME}_pgd.fa
+  musc_pgd_in_ascii=${DATADIR}/MUSCIN_${NAME}_pgd.ascii
+  musc_pgd_out_fa=${DATADIR}/MUSCIN_${NAME}_pgd.fa
 
   # Test whether required input files exist before starting 
   test -e $musc_atm_in_ascii || { echo Missing input MUSC atmospheric FA file $musc_atm_in_ascii ; exit ; }
   test -e $musc_sfx_in_ascii || { echo Missing input MUSC surface FA file $musc_sfx_in_ascii ; exit ; }
-#  test -e $musc_pgd_in_ascii || { echo Missing input MUSC surface FA file $musc_pgd_in_ascii ; exit ; }
+  test -e $musc_pgd_in_ascii || { echo Missing input MUSC surface PGD file $musc_pgd_in_ascii ; exit ; }
 
   # Remove old output files if they exist
   test -e  ${musc_atm_out_fa} && rm -f ${musc_atm_out_fa}
   test -e  ${musc_sfx_out_fa} && rm -f ${musc_sfx_out_fa}
-#  test -e  ${musc_pgd_out_fa} && rm -f ${musc_pgd_out_fa}
+  test -e  ${musc_pgd_out_fa} && rm -f ${musc_pgd_out_fa}
 
   rm -f gl*ascii*log
 
@@ -457,17 +464,17 @@ EOF
 
   ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_atm_in_ascii} -o ${musc_atm_out_fa} -igd 2>&1 > ${CONV}-atm.log || exit
   ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_sfx_in_ascii} -o ${musc_sfx_out_fa} -igd 2>&1 > ${CONV}-sfx.log || exit
-#  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_pgd_in_ascii} -o ${musc_pgd_out_fa} -igd 2>&1 > ${CONV}-pgd.log || exit
+  ${GL_EXE} -l -n naminterp_fa2ascii_atm ${musc_pgd_in_ascii} -o ${musc_pgd_out_fa} -igd 2>&1 > ${CONV}-pgd.log || exit
 
   echo ================================================================================
   echo
   echo " ... The following MUSC FA files have been created:" 
   echo "     ATMOSPHERE:   ${musc_atm_out_fa}"
   echo "     SURFACE:      ${musc_sfx_out_fa}"
-#  echo "     PHYSIOGRAPHY: ${musc_pgd_out_fa}"
+  echo "     PHYSIOGRAPHY: ${musc_pgd_out_fa}"
   echo 
   echo " ... Execute the following if you wish to use them:"
-  echo "     $> cp ${musc_atm_out_fa} ${musc_sfx_out_fa} ${DATADIR}/"
+  echo "     $> cp ${musc_atm_out_fa} ${musc_sfx_out_fa} ${musc_pgd_out_fa} ${DATADIR}/"
   echo ================================================================================
 
 fi
