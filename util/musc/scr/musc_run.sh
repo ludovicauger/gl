@@ -27,6 +27,9 @@ ${bold}OPTIONS${normal}
         -d ${unline}musc-data-dir${normal}
            Specify PATH to MUSC data directory (downloaded created from https://hirlam.org/trac/raw-attachment/wiki/HarmonieSystemDocumentation/MUSC/muscCY43InputData.tar.gz or direct to other MUSC input files 
 
+        -e ${unline}ecoclimap-data-dir${normal}
+           Specify PATH to ECOCLIMAP data
+
         -n ${unline}musc-name-id${normal}
            The MUSC experiment ID string, NAME. This identifier is included in MUSC input file names; for example MUSCIN_NAME_XXX.fa.
 
@@ -34,6 +37,11 @@ ${bold}OPTIONS${normal}
 
         -m ${unline}mppexec-string${normal}
            Specify string to prepend the execution of the MUSC executable. e.g. "mpirun -n 1"
+
+        -l ${unline}run_length${normal}
+           Specify the length of the MUSC experiment. Take the forcing you included in the MUSC input files into account when deciding this.
+
+        -N Switch on nudging.
 
         -h Help! Print usage information.
 
@@ -43,16 +51,22 @@ USAGE
 #DEBUG set -x
 MPPEXEC=DUMMY
 DATADIR=DUMMY
+ECOCLIMDIR=DUMMY
 MUSCTEST=DUMMY
 NAME=DUMMY
 LISTTESTS=0
+EXPTLENGTH=0
+MUSCNUDGE=0
 USAGE=0
 
-while getopts d:t:Tn:m:h option
+while getopts d:e:t:Tn:m:l:Nh option
 do
   case $option in
     d)
        DATADIR=$OPTARG
+       ;;
+    e)
+       ECOCLIMDIR=$OPTARG
        ;;
     t)
        MUSCTEST=$OPTARG
@@ -68,6 +82,12 @@ do
        ;;
     h)
        USAGE=1
+       ;;
+    l)
+       EXPTLENGTH=$OPTARG
+       ;;
+    N)
+       MUSCNUDGE=1
        ;;
     *)
        USAGE=1
@@ -148,11 +168,52 @@ if [  ! -d ${DATADIR} ]; then
   exit 1
 fi
 
+# The dir where your ecoclimap files are stored
+if [ "${ECOCLIMDIR}" == "DUMMY" ]; then
+  echo "Please specify ${unline}ecoclimap-data-dir${normal} using the -e option"
+  echo "Exiting ..."
+  exit 1
+fi
+if [  ! -d ${ECOCLMDIR} ]; then
+  echo "${ECOCLIMDIR} does not exist. Please check your -e PATH"
+  echo "Exiting ..."
+  exit 1
+fi
+
 if [ "${NAME}" == "DUMMY" ]; then
   echo "Please specify valid ${unline}musc-name-id${normal} using the -n option"
   FOUNDNAME=`ls ${DATADIR}/MUSCIN_*_atm.fa | sed 's/^.*\(MUSCIN_*\)//' | sed 's/_atm.fa//'`
   echo "Available  musc-name-id:" 
   echo "    ${FOUNDNAME}"
+  exit 1
+fi
+
+if [ "${EXPTLENGTH}" == 0 ]; then
+  echo "Please specify valid ${unline}run_length${normal} using the -l option"
+  exit 1
+fi
+
+if [ "${MUSCNUDGE}" == "0" ]  ; then
+  echo 
+  echo "MUSC Nudging OFF"
+  echo 
+  NUDGE=".FALSE."
+elif [ "${MUSCNUDGE}" == "1" ] ; then
+  echo 
+  echo "MUSC Nudging ON"
+  echo
+  echo "###########################################################################################"
+  echo "INFO ON NUDGING"
+  echo "By default temperature, humidity and wind speed nudging is included in the MUSC input files." 
+  echo "By default one nudging profile of each is included and a relaxation time of 1 hour"
+  echo "The nudging profiles are equal to the profiles of the 3 variables at the initial time-step"
+  echo "This means that, by the relaxation time, the profiles are nudged back towards their initial profiles"
+  echo "It is possible to edit the nudgings in the musc_convert.sh script. You will also need to edit the"
+  echo " settings under nudging in the musc_run.sh script"
+  echo "###########################################################################################" 
+  NUDGE=".TRUE."
+else
+  echo "How did we get here????"
   exit 1
 fi
 
@@ -171,7 +232,6 @@ LDSH=.TRUE.
 LDSV=.TRUE.
 LREADAB=.FALSE.
 
-NPATCH=1
 LMICRO=.true.
 LOCND2=.true.
 LHARATU=.true.
@@ -188,7 +248,7 @@ NAER=1 # Use of aerosols
 NAERHS=1
 
 exp=AROM
-NSTOP=h6 # The length of the expt run
+NSTOP=h${EXPTLENGTH} # The length of the expt run
 ADVEC=sli
 
 INFILE_PATH=${DATADIR}
@@ -231,771 +291,86 @@ else
      echo "         ${namsfx}"
      echo
 
-# Create Atmospheric namelist
+     # Create Atmospheric and surface namelists
 
-cat > $namatm << EOF
-&NEMGEO
-/
-&CLOUD_DETECT_COEFFS
-/
-&NACIETEO
-/
-&NACOBS
-/
-&NACTAN
-/
-&NACTEX
-/
-&NACVEG
-/
-&NADOCK
-/
-&NAEAER
-/
-&NAECOAPHY
-/
-&NAEPHLI
-/
-&NAEPHY
-/
-&NAERAD
-   LRRTM=$LRRTM,
-   LSRTM=.FALSE.,
-   NAER=${NAER},
-   NOVLP=6,
-   NOZOCL=2,
-   NRADFR=$NRADFR,
-   NSW=$NSW,
-/
-&NAEVOL
-/
-&NAIMPO
-/
-&NALORI
-/
-&NAMAFN
-   GFP_CLSG%CLNAME='SURFACCGRAUPEL',
-   GFP_CLSP%CLNAME='SURFACCPLUIE',
-   GFP_CLSS%CLNAME='SURFACCNEIGE',
-   GFP_XLSG%CLNAME='SURFINSGRAUPEL',
-   GFP_XLSP%CLNAME='SURFINSPLUIE',
-   GFP_XLSS%CLNAME='SURFINSNEIGE',
-   TFP_I%CLNAME='SOLID_WATER',
-   TFP_L%CLNAME='LIQUID_WATER',
-   TFP_U%CLNAME='WIND.U.PHYS',
-   TFP_V%CLNAME='WIND.V.PHYS',
-/
-&NAMARG
-   CNMEXP="AROM",
-   LECMWF=.FALSE.,
-   CUSTOP="$NSTOP",
-   LELAM=.TRUE.,
-   LSLAG=.TRUE.,
-   NCONF=001,
-   TSTEP=$TSTEP,
-   UTSTEP=$TSTEP,
-/
-&NAMARPHY
-   LKFBCONV=.FALSE.,
-   LKFBD=.FALSE.,
-   LKFBS=.FALSE.,
-   LMFSHAL=.TRUE.,
-   LMICRO=$LMICRO,
-   LMPA=.TRUE.,
-   LMSE=.TRUE.,
-   LTURB=.TRUE.,
-/
-&NAMCA
-/
-&NAMCAPE
-/
-&NAMCFU
-   LCUMFU=.TRUE.,
-   LFPLS=.TRUE.,
-   LFPLSG=.TRUE.,
-   LFR=.TRUE.,
-   LFRRC=.TRUE.,
-   LFSF=.TRUE.,
-   LNEBPAR=.TRUE.,
-   LNEBTT=.TRUE.,
-   LRAYD=.TRUE.,
-   LRAYS=.TRUE.,
-/
-&NAMCHEM
-/
-&NAMCHET
-/
-&NAMCHK
-/
-&NAMCLA
-/
-&NAMCLDP
-/
-&NAMCLI
-/
-&NAMCLOP15
-/
-&NAMCLTC
-/
-&NAMCOK
-/
-&NAMCOM
-/
-&NAMCOSJO
-/
-&NAMCOUPLO4
-/
-&NAMCT0
-   CNPPATH='.',
-   LAROME=.TRUE.,
-   LNHDYN=.TRUE.,
-   LSFORC=.TRUE.,
-   LSPRT=.TRUE.,
-   LTWOTL=.TRUE.,
-   NFPOS=0,
-   NFRDHFD=1,
-   NFRGDI=15,
-   NFRHIS=1,
-   NFRPOS=1,
-   NFRSDI=15,
-   NPOSTS(0)=0,
-   NFRCO=60,
-   NHISTS=361,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,
-   NSFXHISTS=360,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,
-/
-&NAMCT1
-   LRFILAF=.FALSE.,
-   N1POS=1,
-   N1RES=0,
-   N1SFXHIS=1,
-/
-&NAMCUMF
-/
-&NAMCUMFS
-/
-&NAMCVER
-/
-&NAMCVMNH
-/
-&NAMDDH
-/
-&NAMDFI
-/
-&NAMDIM
-   NPROMA=-4,
-/
-&NAMDIMO
-/
-&NAMDIM_TRAJ
-/
-&NAMDPHY
-/
-&NAMDYN
-  LADVF=.TRUE.,
-  NTLAG=3,
-  NVLAG=3,
-  NWLAG=3,
-  REPS1=0.,
-  REPS2=0.,
-  REPSM1=0.,
-  REPSM2=0.,
-  REPSP1=0.,
-  VESL=0.,
-  XIDT=0.0,
-  SITR=350.,
-  SITRA=70.,
-  NSITER=0,
-  NSPDLAG=3,
-  NSVDLAG=3,
-  LBOUND_D3=.FALSE.,
-/
-&NAMDYNA
-  LCOMADH=.TRUE.,
-  LCOMADV=.FALSE.,
-  LCOMAD_W=.TRUE.,
-  LCOMAD_T=.TRUE.,
-  LCOMAD_SPD=.TRUE.,
-  LCOMAD_SVD=.TRUE.,
-  LCOMAD_SP=.TRUE.,
-  LGRADSP=.TRUE.,
-  LGWADV=.FALSE.,
-  LNESC=.FALSE.,
-  LPC_FULL=.FALSE.,
-  LRDBBC=.TRUE.,
-  LSETTLS=.TRUE.,
-  LSETTLST=.TRUE.,
-  LSLHD_OLD=.TRUE.,
-  LSLHD_SPD=.FALSE.,
-  LSLHD_SVD=.FALSE.,
-  LSLHD_T=.FALSE.,
-  LSLHD_W=.FALSE.,
-  LSLHD_GFL=.TRUE.,
-  NDLNPR=1,
-  NPDVAR=2,
-  NVDVAR=4,
-  SLHDEPSH=0.0025,
-/
-&NAMDYNCORE
-/
-&NAMEMIS_CONF
-/
-&NAMENKF
-/
-&NAMFA
-   NBITCS=-1,
-   NBITPG=-1,
-   NSTRON=-1,
-   NVGRIB=0,
-   YFACLF='CLOUD_FRACTI',
-   YFACLF%NBITS=16,
-   YFAG='GRAUPEL',
-   YFAG%NBITS=16,
-   YFAI='SOLID_WATER',
-   YFAI%NBITS=16,
-   YFAL='LIQUID_WATER',
-   YFAL%NBITS=16,
-   YFAR='RAIN',
-   YFAR%NBITS=16,
-   YFAS='SNOW',
-   YFAS%NBITS=16,
-   YFATKE='TKE',
-   YFATKE%NBITS=16,
-/
-&NAMFPD
-/
-&NAMFPDY2
-/
-&NAMFPDYF
-/
-&NAMFPDYH
-/
-&NAMFPDYP
-/
-&NAMFPDYS
-/
-&NAMFPDYT
-/
-&NAMFPDYV
-/
-&NAMFPF
-/
-&NAMFPG
-/
-&NAMFPIOS
-/
-&NAMFPPHY
-/
-&NAMFPSC2
-   NFPROMA=-4,
-/
-&NAMFPSC2_DEP
-   NFPROMA_DEP=-4,
-/
-&NAMGEM
-/
-&NAMGFL
-   NGFL_EZDIAG=3,
-   NGFL_FORC=3,
-   YA_NL%LPT=.FALSE.,
-   YEZDIAG_NL(1)%CNAME='EZDIAG01',
-   YEZDIAG_NL(1)%LREQOUT=.FALSE.,
-   YEZDIAG_NL(2)%CNAME='EZDIAG02',
-   YEZDIAG_NL(2)%LREQOUT=.FALSE.,
-   YEZDIAG_NL(3)%CNAME='EZDIAG03',
-   YEZDIAG_NL(3)%LREQOUT=.FALSE.,
-   YFORC_NL(1)%CNAME='FORC001',
-   YFORC_NL(2)%CNAME='FORC002',
-   YFORC_NL(3)%CNAME='FORC003',
-   YG_NL%CNAME='GRAUPEL',
-   YG_NL%LPT=.FALSE.,
-   YG_NL%LQM=.TRUE.,
-   YG_NL%LSLHD=.TRUE.,
-   YG_NL%NCOUPLING=0,
-   YG_NL%NREQIN=1,
-   YG_NL%REFVALC=0.,
-   YI_NL%CNAME='SOLID_WATER',
-   YI_NL%LPT=.FALSE.,
-   YI_NL%LQM=.TRUE.,
-   YI_NL%LSLHD=.TRUE.,
-   YI_NL%NCOUPLING=0,
-   YI_NL%NREQIN=1,
-   YI_NL%REFVALC=0.,
-   YL_NL%CNAME='LIQUID_WATER',
-   YL_NL%LPT=.FALSE.,
-   YL_NL%LQM=.TRUE.,
-   YL_NL%LSLHD=.TRUE.,
-   YL_NL%NCOUPLING=0,
-   YL_NL%NREQIN=1,
-   YL_NL%REFVALC=0.,
-   YQ_NL%CNAME='HUMI.SPECIFI',
-   YQ_NL%LPT=.FALSE.,
-   YQ_NL%LQM=.TRUE.,
-   YQ_NL%LSLHD=.FALSE.,
-   YQ_NL%NCOUPLING=0,
-   YQ_NL%NREQIN=1,
-   YR_NL%CNAME='RAIN',
-   YR_NL%LPT=.FALSE.,
-   YR_NL%LQM=.TRUE.,
-   YR_NL%LSLHD=.TRUE.,
-   YR_NL%NCOUPLING=0,
-   YR_NL%NREQIN=1,
-   YR_NL%REFVALC=0.,
-   YSRC_NL%LPT=.FALSE.,
-   YS_NL%CNAME='SNOW',
-   YS_NL%LPT=.FALSE.,
-   YS_NL%LQM=.TRUE.,
-   YS_NL%LSLHD=.TRUE.,
-   YS_NL%NCOUPLING=0,
-   YS_NL%NREQIN=1,
-   YS_NL%REFVALC=0.,
-   YTKE_NL%LPT=.FALSE.,
-   YTKE_NL%NCOUPLING=0,
-   YTKE_NL%NREQIN=1,
-/
-&NAMGRIB
-/
-&NAMGWD
-/
-&NAMGWDIAG
-/
-&NAMGWWMS
-/
-&NAMHLOPT
-/
-&NAMIAU
-/
-&NAMINI
-   LDFI=.FALSE.,
-/
-&NAMINTFLEX
-   LRADFLEX=$LRADFLEX,
-   LINTFLEX=$LINTFLEX,
-/
-&NAMIOMI
-/
-&NAMIOS
-/
-&NAMIO_SERV
-   LMSG_FLUSH_CLIENT=.FALSE.,
-   LMSG_FLUSH_SERVER=.FALSE.,
-   NIO_SERV_BUF_MAXSIZE=20,
-   NIO_SERV_METHOD=2,
-   NMSG_LEVEL_CLIENT=0,
-   NMSG_LEVEL_SERVER=0,
-   NPROCESS_LEVEL=5,
-   NPROC_IO=0,
-/
-&NAMJBCODES
-/
-&NAMJFH
-   N_VMASS=0,
-/
-&NAMJG
-/
-&NAMLCZ
-/
-&NAMLSFORC
-   LMUSCLFA=.TRUE.,
-   LGEOST_UV_FRC=.FALSE.,
-   LQV_ADV_FRC=.FALSE.,
-   LSW_FRC=.FALSE.,
-   LT_ADV_FRC=.FALSE.,
-   LUV_ADV_FRC=.FALSE.,
-   RELAX_TAUQ=3600.,
-   RELAX_TAUT=3600.,
-   RELAX_TAUU=3600.,
-   LT_NUDG=.FALSE.,
-   LQV_NUDG=.FALSE.,
-   LUV_NUDG=.FALSE.,
-/
-&NAMMARS
-/
-&NAMMCC
-/
-&NAMMCUF
-/
-&NAMMKODB
-/
-&NAMMODERR
-/
-&NAMMTS
-/
-&NAMMWAVE
-/
-&NAMNN
-/
-&NAMNPROF
-/
-&NAMNUD
-/
-&NAMOBS
-/
-&NAMONEDVAR
-/
-&NAMOOPS
-/
-&NAMOPH
-   LINC=.FALSE.,
-   NCADFORM=1,
-/
-&NAMPAR0
-   LMPDIAG=.FALSE.,
-   LMPOFF=.TRUE.,
-   MBX_SIZE=628000000,
-   MP_TYPE=2,
-   NOUTPUT=1,
-   NPRGPEW=1,
-   NPRGPNS=1,
-   NPROC=1,
-   NPRTRV=1,
-   NPRTRW=1,
-/
-&NAMPAR1
-   LSPLIT=.TRUE.,
-   L_GATHERV_WRGP=.FALSE.,
-   NCOMBFLEN=8000000,
-   NSTRIN=1,
-   NSTROUT=1,
-/
-&NAMPARAR
-   CMF_CLOUD='STAT',
-   CMF_UPDRAFT='DUAL',
-   LMIXUV=.TRUE.,
-   LLCRIT=.TRUE.,
-   LOCND2=${LOCND2},
-   LOLSMC=.TRUE.,
-   LOSEDIC=.TRUE.,
-   LOSIGMAS=.TRUE.,
-   LOSUBG_COND=.TRUE.,
-   LOTOWNC=.TRUE.,
-   NPRINTFR=10000,
-   NPTP=1,
-   VSIGQSAT=0.02,
-   NSWB_MNH=$NSW,
-   LHARATU=${LHARATU},
-/
-&NAMPHMSE
-   XZSEPS=1.,
-   LPGDFWR=.FALSE.,
-   LHISFWR=.TRUE.,
-/
-&NAMPHY
-  LMPHYS=.TRUE.,
-  LHLRADUPD=${LHLRADUPD},
-  LRAYFM=${LRAYFM},
-  LRAY=${LRAY},
-  LCLSATUR=.TRUE.,
-  NRAY=2,
-  LRNUMX=.T.,       ! maximum-random cloud overlap
-  LRPROX=.F.,       ! adjacent LW exchanges not treated separately
-  NSORAYFR=1,       ! SW gaseous transmissions updated every hour
-  NTHRAYFR=-1,      ! LW gaseous transmissions updated every hour
-  NRAUTOEV=3,       ! bracketing weights updated 3 times less frequently than
-                    ! LW gaseous transmissions (i.e. every 3 hours)
-   LRSTAER=.FALSE.,
-   LAEROSEA=.TRUE.,
-   LAEROLAN=.TRUE.,
-   LAEROSOO=.TRUE.,
-   LAERODES=.TRUE.,
-/
-&NAMPHY0
-   ALMAV=300.,
-   BEDIFV=0.05,
-   ECMNP=3000.,
-   GCCSV=0.,
-   GCVADS=0.8,
-   GCVALFA=4.5E-05,
-   GCVBETA=0.2,
-   GCVMLT=0.00016,
-   GCVNU=2.5E-05,
-   GCVPSI=1.,
-   GCVPSIE=1.,
-   GDDEVA=0.25,
-   GDDSDE=0.5,
-   GWDCD=6.,
-   HUCOE=0.5,
-   HUTIL=1.8,
-   QSSC=400.,
-   QSSUSC=0.75,
-   QSSUSS=0.4,
-   QSSUSV=250.,
-   QSUSXC=0.0002,
-   QSUSXS=0.0003,
-   QXRAL=130.,
-   QXRDEL=0.49,
-   QXRHX=0.99,
-   QXRR=0.25,
-   RCVEVAP=0.25,
-   REVGSL=15.,
-   SCO=-20.,
-   TDDGP=0.8,
-   TENTR=2.5E-06,
-   TENTRX=8.E-05,
-   TUDGP=0.8,
-   UHDIFV=8.E-04,
-   USURIC=0.175,
-   USURICE=0.5,
-   USURICL=1.,
-   USURID=0.1,
-   USURIDE=0.25,
-   VZ0CM=1.5E-04,
-   XMAXLM=5000.,
-   XMINLM=10.,
-/
-&NAMPHY1
-   ALBMIN=0.65,
-   ALCRIN=0.75,
-   GCGEL=3.E-5,
-   GCGELS=5.E-5,
-   GNEIMX=1.8,
-   GNEIMXS=1.8,
-   RCTVEG(3)=1.2E-05,
-   RCTVEG(4)=1.0E-05,
-/
-&NAMPHY2
-   FACRAF=3.5,
-   HTKERAF=20.0,
-   LMULAF=.TRUE.,
-   LRAFTKE=.TRUE.,
-   LRAFTUR=.TRUE.,
-   LWMOCLOUD=.TRUE.,
-   XDAMP=1.,
-   XMULAF=-1.85,
-/
-&NAMPHY3
-  FCM_NU_DI=0.,     ! optical saturation of ice cloud scattering off
-  FCM_NU_DL=0.,     ! optical saturation of liquid cloud scattering off
-  RLAMB_SOLID=0.6,  ! proportion of Lambertian reflection for solid surfaces
-  RMIXD=56.,        ! smoothing strength for bracketing weight
-  RMIXP0=0.5,       ! value of bracketing weight when undetermined
-/
-&NAMPHYDS
-/
-&NAMPONG
-/
-&NAMPPC
-/
-&NAMPPVI
-/
-&NAMPRE
-/
-&NAMRAD15
-/
-&NAMRCF
-/
-&NAMRCOEF
-/
-&NAMRES
-/
-&NAMRGRI
-/
-&NAMRINC
-/
-&NAMRIP
-/
-&NAMRIP0
-/
-&NAMRLX
-/
-&NAMSCC
-/
-&NAMSCEN
-/
-&NAMSCM
-/
-&NAMSEKF
-/
-&NAMSENS
-/
-&NAMSIMPHL
-/
-&NAMSPBD
-   LSPBDC=.FALSE.,
-/
-&NAMSPNG
-/
-&NAMSPSDT
-/
-&NAMSSMI
-/
-&NAMSTA
-/
-&NAMSTOPH
-/
-&NAMSWE
-/
-&NAMTESTVAR
-/
-&NAMTHLIM
-/
-&NAMTOPH
-   ETCVIM=5000.,
-   ETNEBU=5000.,
-   ETPLUI=5000.,
-   XDRMTK=6.E-07,
-   XDRMTP=800.,
-   XDRMTX=4.E-07,
-   XDRMUK=3.E-07,
-   XDRMUP=800.,
-   XDRMUX=2.E-06,
-/
-&NAMTRAJP
-/
-&NAMTRANS0
-RDISTR_E=1.,
-/
-&NAMTRANS
-/
-&NAMTS
-/
-&NAMVAR
-/
-&NAMVARBC
-/
-&NAMVARBC_AIREP
-/
-&NAMVARBC_ALLSKY
-/
-&NAMVARBC_GBRAD
-/
-&NAMVARBC_RAD
-/
-&NAMVARBC_SFCOBS
-/
-&NAMVARBC_TCWV
-/
-&NAMVARBC_TO3
-/
-&NAMVAREPS
-/
-&NAMVDF
-/
-&NAMVDOZ
-/
-&NAMVRTL
-/
-&NAMVV0
-/
-&NAMVV1
-/
-&NAMVWRK
-/
-&NAMWAVELETJB
-/
-&NAMXFU
-   LXCLP=.TRUE.,
-   LXCLS=.TRUE.,
-   LXFU=.TRUE.,
-   LXNEBPA=.TRUE.,
-   LXNEBTT=.TRUE.,
-   LXPLS=.TRUE.,
-   LXPLSG=.TRUE.,
-   LXQCLS=.TRUE.,
-   LXR=.TRUE.,
-   LXTHW=.TRUE.,
-   LXTRT=.TRUE.,
-   LXTTCLS=.TRUE.,
-   LXXDIAGH=.TRUE.,
-   LXXGST=.TRUE.,
-   NFRRAZ=1,
-   NRAZTS=-3,-0,-3,-6,
-   NXGSTPERIOD=-1,
-/
-&NAM_CANAPE
-/
-&NAM_DISTRIBUTED_VECTORS
-/
-&NAPHLC
-/
-&NEMBICU
-/
-&NEMCT0
-/
-&NEMDIM
-/
-&NEMDYN
-/
-&NEMELBC0A
-   LESPCPL=.FALSE.,
-/
-&NEMELBC0B
-/
-&NEMFPEZO
-/
-&NEMJK
-/
-&NEMSPCPL
-/
-&NEMVAR
-/
-&NAMSATS
-/
-&NAMFPC
-/
-EOF
+     ./musc_namelist.sh $EXPTLENGTH ## Ulf's MUSC generate script
+     ##### In the below we overwrote some namelist settings
+     ##### and add in a few extra ones
+     #################################################
 
-# Create Surfex namelist
+	sed -i /LMICRO/c\LMICRO="$LMICRO," namelist_atm
+	sed -i /LOCND2/c\LOCND2="$LOCND2," namelist_atm
+	sed -i /LRRTM/c\LRRTM="$LRRTM," namelist_atm
+	sed -i /NAER=/c\NAER="$NAER," namelist_atm
+	sed -i /NRADFR/c\NRADFR="$NRADFR," namelist_atm
+	sed -i /NSW=/c\NSW="$NSW," namelist_atm
+	sed -i /CUSTOP/c\CUSTOP=\"$NSTOP\", namelist_atm
+	sed -i /UTSTEP/c\UTSTEP="$TSTEP," namelist_atm
+	sed -i /LT_NUDG/c\LT_NUDG="$NUDGE," namelist_atm
+	sed -i /LQV_NUDG/c\LQV_NUDG="$NUDGE," namelist_atm
+	sed -i /LUV_NUDG/c\LUV_NUDG="$NUDGE," namelist_atm
+	sed -i /LHARATU/c\LHARATU="$LHARATU," namelist_atm
+	sed -i /LRAYFM/c\LRAYFM="$LRAYFM," namelist_atm
+	sed -i /LRAY=/c\LRAY="$LRAY," namelist_atm
+	sed -i /LHLRADUPD/c\LHLRADUPD="$LHLRADUPD," namelist_atm
+        sed -i /CNMEXP=/c\CNMEXP=\"${exp}\", namelist_atm
+	sed -i "/&NAMINTFLEX/a LRADFLEX="$LRADFLEX,"" namelist_atm
+	sed -i "/&NAMINTFLEX/a LINTFLEX="$LINTFLEX,"" namelist_atm
+	sed -i "/UTSTEP/a TSTEP="$TSTEP,"" namelist_atm
+        sed -i "/&NAMPARAR/a NSWB_MNH="$NSW,"" namelist_atm
 
-cat > $namsfx << EOF
-&NAM_DIAG_ISBAn
-   LPATCH_BUDGET=.TRUE.,
-   LPGD=.TRUE.,
-   LSURF_MISC_BUDGET=.TRUE.,
-/
-&NAM_DIAG_SURF_ATMn
-   LT2MMW=.TRUE.,
-/
-&NAM_DIAG_SURFn
-   LCOEF=.TRUE.,
-   LRESET_BUDGETC=.TRUE.,
-   LSURF_BUDGET=.TRUE.,
-   LSURF_BUDGETC=.TRUE.,
-   LSURF_VARS=.TRUE.,
-   N2M=2,
-/
-&NAM_IO_OFFLINE
-   CFORCING_FILETYPE="ASCII",
-   CPGDFILE="PGD",
-   CPREPFILE="PREP",
-   LFAGMAP=.TRUE.,
-   LRESTART=.TRUE.,
-   XTSTEP_OUTPUT=3600.,
-   XTSTEP_SURF=$TSTEP,
-/
-&NAM_ISBAn
-   LCANOPY_DRAG=.FALSE.,
-   LPERTSURF=.FALSE.,
-   XCDRAG=0.01,
-/
-&NAM_SEAFLUXn
-   CSEA_FLUX="ECUME",
-   LPERTFLUX=.FALSE.,
-   LPRECIP=.FALSE.,
-   LPWEBB=.FALSE.,
-   LPWG=.FALSE.,
-/
-&NAM_SSOn
-   CROUGH="${CROU}",
-/
-&NAM_SURF_ATM
-   XRIMAX=0.0,
-/
-&NAM_WRITE_SURF_ATM
-   LSPLIT_PATCH=.FALSE.,
-/
-&NAM_SURF_ATMn
-	LNOSOF=.TRUE.,
-&NAM_READ_DATA_COVER
-        LREAD_DATA_COVER=.FALSE.
-/
-&NAM_TRIP
-        NAM_TRIP="DEF"
-/
-EOF
+        if [ $NUDGE == ".true." ] ; then
 
+          NUM_VAR_FORCED=3                     # Default in MUSC file generation is 3 variables - temp, humidity and wind speed
+          GEOST_WIND=.false.                   # Set to false if wind components are not in your NUM_VAR_FORCED list
+          NUM_EACH_VAR_PROFILE=1               # Set to 1 if you only have 1 of each forcing profile (by default have 1 x T, 1 x QV, 1 x wind speed)
+          FORCING_T=1                          # T is the first forcing profile FORC001
+          FORCING_QV=2                         # QV is the first forcing profile FORC002
+          FORCING_UV=3                         # UV is the first forcing profile FORC003          
+          RELAXATION_TIME=3600                 # 1 hour in seconds
+        
+          # MUSC forcing changes
+          sed -i /LSFORC=/c\LSFORC="$NUDGE," namelist_atm
+          sed -i /NGFL_FORC/c\NGFL_FORC="$NUM_VAR_FORCED," namelist_atm
+          sed -i /LGEOST_UV_FRC/c\LGEOST_UV_FRC="$GEOST_WIND," namelist_atm
+
+          sed -i "/LT_NUDG/a NT_NUDG_DEB="${FORCING_T},"" namelist_atm
+          sed -i "/LT_NUDG/a NT_NUDG_NUM="${NUM_EACH_VAR_PROFILE},"" namelist_atm
+          sed -i /RELAX_TAUT/c\RELAX_TAUT="${RELAXATION_TIME}," namelist_atm
+          
+          sed -i "/LQV_NUDG/a NQV_NUDG_DEB="${FORCING_QV},"" namelist_atm
+          sed -i "/LQV_NUDG/a NQV_NUDG_NUM="${NUM_EACH_VAR_PROFILE},"" namelist_atm
+          sed -i /RELAX_TAUQ/c\RELAX_TAUQ="${RELAXATION_TIME}," namelist_atm
+
+          sed -i "/LUV_NUDG/a NU_NUDG_DEB="${FORCING_UV},"" namelist_atm
+          sed -i "/LUV_NUDG/a NUV_NUDG_NUM="${NUM_EACH_VAR_PROFILE},"" namelist_atm
+          sed -i /RELAX_TAUU/c\RELAX_TAUU="${RELAXATION_TIME}," namelist_atm
+
+        fi 
+
+	# Needed to run ACRANEB2 radiation
+	sed -i '/LRAYFM/a LRSTAER=.FALSE.,' namelist_atm
+	sed -i '/LRAYFM/a NRAUTOEV=3,' namelist_atm
+	sed -i '/LRAYFM/a NTHRAYFR=-1,' namelist_atm
+	sed -i '/LRAYFM/a NSORAYFR=1,' namelist_atm
+	sed -i '/LRAYFM/a LRPROX=.F.,' namelist_atm
+	sed -i '/LRAYFM/a LRNUMX=.T.,' namelist_atm
+	sed -i '/LRAYFM/a NRAY=2,' namelist_atm
+	sed -i '/LRAYFM/a LCLSATUR=.TRUE.,' namelist_atm
+	sed -i "/LRAYFM/a LRAY="$LRAY,"" namelist_atm
+	sed -i '/&NAMPHY3/a FCM_NU_DI=0.,' namelist_atm
+	sed -i '/&NAMPHY3/a FCM_NU_DL=0.,' namelist_atm
+	sed -i '/&NAMPHY3/a RLAMB_SOLID=0.6,' namelist_atm
+	sed -i '/&NAMPHY3/a RMIXD=56.,' namelist_atm
+	sed -i '/&NAMPHY3/a RMIXP0=0.5,' namelist_atm
+
+	# A few surface changes
+	sed -i /XTSTEP_SURF/c\XTSTEP_SURF="$TSTEP," namelist_sfx
+	sed -i /CROUGH/c\CROUGH=\"$CROU\", namelist_sfx
+  fi
 fi
 
-fi
+
 # Set up the paths for the simulation outputs - make folders if not already there
 MUSC_CONSTANTS=${HREF}/const
 
@@ -1019,6 +394,7 @@ test -e ${inisfx} || {  echo ; echo ========== ERROR: ${inisfx} missing, exiting
 test -e ${pgdsfx} || {  echo ; echo ========== ERROR: ${pgdsfx} missing, exiting ============== ; exit ; }  && cp ${pgdsfx} ${INIFILP}
 
 ln -s $MUSC_CONSTANTS/rrtm_const/* .
+ln -s ${ECOCLIMDIR}/*.bin .
 
 MUSCEXE=${MUSCWORK}/lib/bin/MASTERODB
 
