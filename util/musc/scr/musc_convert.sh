@@ -439,7 +439,7 @@ elif [ $CONV = "ascii2fa" ] ; then
   musc_sfx_in_ascii=${DATADIR}/MUSCIN_${NAME}_sfx.ascii
   musc_sfx_out_fa=MUSCIN_${NAME}_sfx.fa
   musc_pgd_in_ascii=${DATADIR}/MUSCIN_${NAME}_pgd.ascii
-  musc_pgd_out_fa=${DATADIR}/MUSCIN_${NAME}_pgd.fa
+  musc_pgd_out_fa=MUSCIN_${NAME}_pgd.fa
 
   # Test whether required input files exist before starting 
   test -e $musc_atm_in_ascii || { echo Missing input MUSC atmospheric FA file $musc_atm_in_ascii ; exit ; }
