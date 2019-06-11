@@ -319,7 +319,7 @@ else
 	sed -i "/UTSTEP/a TSTEP="$TSTEP,"" namelist_atm
         sed -i "/&NAMPARAR/a NSWB_MNH="$NSW,"" namelist_atm
 
-        if [ $NUDGE == ".true." ] ; then
+        if [ "${MUSCNUDGE}" == "1" ] ; then
 
           NUM_VAR_FORCED=3                     # Default in MUSC file generation is 3 variables - temp, humidity and wind speed
           GEOST_WIND=.false.                   # Set to false if wind components are not in your NUM_VAR_FORCED list
