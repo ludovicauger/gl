@@ -143,13 +143,6 @@ else
   CISBAL=$( echo $CISBA | sed "s/\-//" )
 fi
 
-# Rsmin settings
-if [ "$ECOCLIMAP_VERSION" == "SG" ]; then
-  RSMINPOST=SG
-else
-  RSMINPOST=25
-fi
-
 # Extra physics options
 PHYSICS_OPTIONS="$PHYSICS"
 if [ $PHYSICS == arome ] ; then
@@ -266,7 +259,7 @@ for NAMELIST in $NAMELISTS ; do
     ;;
 
   sfx_pgd)
-    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PGD_EXTENSION_ZONE filetype $SFX_TREE_DRAG_OPTIONS rsmin_ECO${RSMINPOST}"
+    NAMELIST_CONFIG="-n surfex_namelists.pm isba_$CISBAL isba_pgd pgd ${PHYSICS}_pgd $PGD_EXTENSION_ZONE filetype $SFX_TREE_DRAG_OPTIONS"
     ;;
 
   prolog_prep)

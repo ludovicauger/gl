@@ -204,7 +204,7 @@ if [ $ECOCLIMAP_VERSION = "SG" ] ; then
       ln -sf $FILE .
     done
   done
-  if [ ! -n $H_TREE_FILE ] ; then
+  if [[ ! -n $H_TREE_FILE ]] ; then
     echo "CFNAM_"$namelist" = '"$FILENAME"'" >> ECOSG.nam
     echo "CFTYP_"$namelist" = 'DIRTYP'" >> ECOSG.nam
   fi
@@ -236,8 +236,8 @@ if [ $ECOCLIMAP_VERSION = "SG" ] ; then
     done
   done
 
-  if [ -n $H_TREE_FILE ] ; then
-    echo "CFNAM_H_TREE(4) = 'tree_height_metcoop.dat'" >> ECOSG.nam
+  if [[ -n $H_TREE_FILE ]] ; then
+    echo "CFNAM_H_TREE(4) = '"$H_TREE_FILE"'" >> ECOSG.nam
     echo "CFTYP_H_TREE(4) = 'ASCLLV'" >> ECOSG.nam
   fi
 
@@ -275,8 +275,8 @@ else
 #####################################
   echo "&NAM_DATA_ISBA" > ECO25.nam
 
-  if [ -n $H_TREE_FILE ] ; then
-    echo "CFNAM_H_TREE(4) = 'tree_height_metcoop.dat'" >> ECO25.nam
+  if [[ -n $H_TREE_FILE ]] ; then
+    echo "CFNAM_H_TREE(4) = '"$H_TREE_FILE"'" >> ECO25.nam
     echo "CFTYP_H_TREE(4) = 'ASCLLV'" >> ECO25.nam
   fi
 
@@ -319,7 +319,7 @@ fi
 ln -sf $CLIMDIR/*.bin .
 
 # Link to tree height data file
-if [ -n $H_TREE_FILE ] ; then
+if [[ -n $H_TREE_FILE ]] ; then
   FILE=$PGD_DATA_PATH/$H_TREE_FILE
   [[ -s $FILE ]] || { echo "Could not find $FILE" ; exit 1 ; }
   ln -sf $FILE .

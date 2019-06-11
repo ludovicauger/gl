@@ -129,8 +129,6 @@ NAM_IO_OFFLINE=>{
    LSPLIT_PATCH=>'.FALSE.',
  },
 );
- },
-);
 %tree_drag=(
  NAM_TREEDRAG=>{
    XZ0_LIMIT=>'1.6,',

@@ -189,11 +189,12 @@ if ( $SURFEX_SEA_ICE eq "sice" && $HOST_MODEL ne "ifs" ) {
 };
 
 # Running with FLake has some caveats
-if ( $SURFEX_LAKES eq "FLAKE" &&
-     ( $ECOCLIMAP_VERSION ne "2.5_plus"  || 
-       $LDB_VERSION ne "3.0"  ) ) {
-  $error .= " SURFEX_LAKES=$SURFEX_LAKES requires ECOCLIMAP_VERSION=2.5_plus and LDB_VERSION=3.0 \n";
-};
+# The GLDB v3.0 has not been calibrated against ECO-SG but let's assume it works...
+#if ( $SURFEX_LAKES eq "FLAKE" &&
+#     ( $ECOCLIMAP_VERSION ne "2.5_plus"  || 
+#       $LDB_VERSION ne "3.0"  ) ) {
+#  $error .= " SURFEX_LAKES=$SURFEX_LAKES requires ECOCLIMAP_VERSION=2.5_plus and LDB_VERSION=3.0 \n";
+#};
 
 #
 # Check DFI
