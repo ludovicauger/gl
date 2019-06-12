@@ -28,7 +28,7 @@ ${bold}OPTIONS${normal}
            Specify PATH to MUSC data directory (downloaded created from https://hirlam.org/trac/raw-attachment/wiki/HarmonieSystemDocumentation/MUSC/muscCY43InputData.tar.gz or direct to other MUSC input files 
 
         -e ${unline}ecoclimap-data-dir${normal}
-           Specify PATH to ECOCLIMAP data
+           Specify PATH to ECOCLIMAP data (*dat files; the binaries will be created from these)
 
         -n ${unline}musc-name-id${normal}
            The MUSC experiment ID string, NAME. This identifier is included in MUSC input file names; for example MUSCIN_NAME_XXX.fa.
@@ -394,15 +394,22 @@ test -e ${inisfx} || {  echo ; echo ========== ERROR: ${inisfx} missing, exiting
 test -e ${pgdsfx} || {  echo ; echo ========== ERROR: ${pgdsfx} missing, exiting ============== ; exit ; }  && cp ${pgdsfx} ${INIFILP}
 
 ln -s $MUSC_CONSTANTS/rrtm_const/* .
-ln -s ${ECOCLIMDIR}/*.bin .
 
 MUSCEXE=${MUSCWORK}/lib/bin/MASTERODB
+ECOCLIMAPEXE=${MUSCWORK}/lib/bin/CONVERT_ECOCLIMAP_PARAM
 
 if [ ! -s $MUSCEXE ] ; then
   echo "$MUSCEXE doesn't exist. To proceed you need to compile"
   exit 1
 fi
 
+if [ ! -s $ECOCLIMAPEXE ] ; then
+  echo "$ECOCLIMAPEXE doesn't exist. To proceed you need to compile"
+  exit 1
+fi
+
+ln -s ${ECOCLIMDIR}/*.dat .
+$ECOCLIMAPEXE #converts the ECOCLIMAP*dat to binaries
 
 # Outputting atm namelist to fort.4
 cat namprovi | awk '{print $1}' FS=";" > fort.4

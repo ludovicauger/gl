@@ -16,7 +16,7 @@ ${bold}NAME${normal}
         ${PROGNAME} - Convert MUSC output ICM files (as opposed to the lfa files) to ASCII format for ease of use.
 
 ${bold}USAGE${normal}
-        ${PROGNAME} -l <run-length> -f <expt-folder-name>
+        ${PROGNAME} -l <run-length> -f <expt-folder-name> -g <path-to-cy40-version-of-gl>
 
 ${bold}DESCRIPTION${normal}
         Script for generating ASCII output from MUSC ICM* files. This script uses gl_grib_api to convert the data.
