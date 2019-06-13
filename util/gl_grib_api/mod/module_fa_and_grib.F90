@@ -104,6 +104,11 @@ MODULE fa_and_grib
   DO j=1,maxekey
     IF ( TRIM(user_trans(j)%full_name) == '#' ) EXIT
     i = i + 1
+
+    ! trans_tab is defined without the SFX. prefix
+    IF(INDEX(user_trans(j)%full_name,'SFX.') > 0 ) &
+    user_trans(j)%full_name = user_trans(j)%full_name(5:)
+
     trans_tab(i) = user_trans(j)
     IF (TRIM(user_trans(j)%cpar) == '#' .OR. &
         TRIM(user_trans(j)%ctyp) == '#' )  THEN

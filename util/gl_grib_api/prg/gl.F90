@@ -127,9 +127,9 @@ PROGRAM gl
 #endif
 
     CASE('-musc')
-       action        = 'CONVERT'
        output_format = 'MUSC'
        input_format  = 'FA'
+       lconvert      = .TRUE.
 
     CASE('-lbc')
        action='LBC'

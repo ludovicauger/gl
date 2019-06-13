@@ -12,7 +12,7 @@ CCFLAGS := -O0 -g  $(MACHINECPP)
 
 # Fortran
 FC := ftn -g -m64 -fopenmp
-MYFCFLAGS := -O2 -fbacktrace -fconvert=big-endian -Wall -pedantic-errors -pedantic -finit-integer=-666  -finit-real=nan
+MYFCFLAGS := -O2 -fbacktrace -fconvert=big-endian -Wall -pedantic-errors -pedantic -finit-integer=-666  -finit-real=snan -fbounds-check
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -43,8 +43,8 @@ ifeq ($(ALADINFLAG),-DALADIN)
  MAKEUP     ?= yes
 
  ifeq ($(MAKEUP),yes)
-  FAINC_PATH ?= $(HM_LIB)/$(ARCH)/lib/src
-  FALIB_PATH ?= $(FAINC_PATH)
+  FAINC_PATH ?= $(FAPATH)/lib/src
+  FALIB_PATH ?= $(FAPATH)/lib/src
 
   FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 

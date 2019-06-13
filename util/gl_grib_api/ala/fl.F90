@@ -303,7 +303,6 @@ SUBROUTINE fl(fid)
    CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
                 kngrib,knbits,kstron,puila)
 
-
    IF ( knbits /= 0 ) THEN
      key%nbit = knbits
    ELSE

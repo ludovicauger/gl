@@ -407,8 +407,8 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       IF ( key%pos == -1 ) THEN
         cb = err_ind
       ELSE
-      CALL gread(gid,nx,ny,key,cb)
-    ENDIF
+        CALL gread(gid,nx,ny,key,cb)
+      ENDIF
     ENDIF
 
 !     Visibility
@@ -423,8 +423,8 @@ SUBROUTINE GETGRBEC(gid,nlev,toplev,nx,ny,                     &
       IF ( key%pos == -1 ) THEN
         vis = err_ind
       ELSE
-      CALL gread(gid,nx,ny,key,vis)
-    ENDIF
+        CALL gread(gid,nx,ny,key,vis)
+      ENDIF
     ENDIF
 
 !     READ LSM
