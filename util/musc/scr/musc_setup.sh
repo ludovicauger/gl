@@ -128,6 +128,7 @@ echo
 echo " ... copying MUSC scripts to ${MUSCHOME}"
 cp ${HREF}/util/musc/scr/musc_compile.sh .
 cp ${HREF}/util/musc/scr/musc_convert.sh .
+cp ${HREF}/util/musc/scr/musc_namelist.sh .
 cp ${HREF}/util/musc/scr/musc_run.sh .
 cp ${HREF}/util/musc/scr/musc_plot1Dts.sh .
 
