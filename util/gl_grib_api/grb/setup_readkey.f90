@@ -349,9 +349,10 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     k=j+nreadkey
 
     do_plev = ( ( readkey(k)%levtype == 'heightAboveGroundHighPrecision' .OR.      &
+                  readkey(k)%levtype == 'heightAboveGround' .OR.      &
                   readkey(k)%shortname == 'z'  .OR.      &
                   readkey(k)%shortname == 'td' .OR.      &
-                  readkey(k)%shortname == 'rh' .OR.      &
+                  readkey(k)%shortname == 'r'  .OR.      &
                   readkey(k)%shortname == 'w'  .OR.      &
                 ( readkey(k)%shortname == 'pres' .AND.     &  
                   readkey(k)%level == 000 .AND.     &  

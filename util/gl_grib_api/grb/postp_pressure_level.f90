@@ -54,7 +54,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     xx(:,:,:,:),         &
    ahl(:)
 
- REAL(KIND=jprb) :: zh(1)
+ REAL(KIND=jprb) :: zh(1),sca
 
  LOGICAL :: do_t,do_q,do_fi,do_rh,do_mslp,   &
             do_z,do_p,do_td,input_is_ecmwf,  &
@@ -467,14 +467,23 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
  DO i=nreadkey-npppkey+1,nreadkey
 
-    LEVEL_TYPE : IF ( readkey(i)%levtype == 'heightAboveGroundHighPrecision' ) THEN
+   SELECT CASE(TRIM(readkey(i)%levtype))
 
+    CASE('heightAboveGroundHighPrecision','heightAboveGround')
+
+     IF ( readkey(i)%pos /= -1  ) CYCLE
        !
        ! Do the z interpolations
-       ! readkey(i)%level is in cm
        !
+       IF (TRIM(readkey(i)%levtype) == 'heightAboveGroundHighPrecision' ) THEN
+        ! readkey(i)%level is in cm
+        sca = 0.01_jprb
+       ELSE
+        ! readkey(i)%level is in  m
+        sca = 1._jprb
+       ENDIF
 
-       zh = 0.01_jprb*readkey(i)%level*gravit
+       zh = sca*readkey(i)%level*gravit
        
        SELECT CASE(readkey(i)%shortname)
        CASE('z')
@@ -549,7 +558,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
        END SELECT
 
-    ELSEIF ( readkey(i)%levtype == 'hybrid' ) THEN
+    CASE ('hybrid')
 
        SELECT CASE(readkey(i)%shortname)
        CASE('pres')
@@ -597,7 +606,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
           ENDIF
        END SELECT
 
-    ELSEIF ( readkey(i)%levtype == 'isobaricInhPa' ) THEN
+    CASE ('isobaricInhPa')
 
     !
     ! Do not reinterpolate variables found in file
@@ -673,7 +682,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  
     END SELECT
 
-    ENDIF LEVEL_TYPE
+    END SELECT
 
  ENDDO
 

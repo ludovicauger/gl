@@ -50,7 +50,7 @@ SUBROUTINE probfz(par_ind,nreadkey,readkey,geo,allfld)
  CALL soft_check_key(key,readkey,nreadkey)
  t850 = allfld(:,:,key%pos)
 
- key%shortname = 'rh'
+ key%shortname = 'r'
  key%level = 850
  key%levtype = 'isobaricInhPa'
  CALL soft_check_key(key,readkey,nreadkey)

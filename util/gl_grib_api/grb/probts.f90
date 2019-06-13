@@ -52,7 +52,7 @@ SUBROUTINE probts(par_ind,nreadkey,readkey,geo,allfld)
  CALL soft_check_key(key,readkey,nreadkey)
  t1000 = allfld(:,:,key%pos)
 
- key%shortname = 'rh'
+ key%shortname = 'r'
  CALL soft_check_key(key,readkey,nreadkey)
  rh1000 = allfld(:,:,key%pos)
 
@@ -61,7 +61,7 @@ SUBROUTINE probts(par_ind,nreadkey,readkey,geo,allfld)
  CALL soft_check_key(key,readkey,nreadkey)
  t850 = allfld(:,:,key%pos)
 
- key%shortname = 'rh'
+ key%shortname = 'r'
  CALL soft_check_key(key,readkey,nreadkey)
  rh850 = allfld(:,:,key%pos)
 
@@ -70,7 +70,7 @@ SUBROUTINE probts(par_ind,nreadkey,readkey,geo,allfld)
  CALL soft_check_key(key,readkey,nreadkey)
  t700 = allfld(:,:,key%pos)
 
- key%shortname = 'rh'
+ key%shortname = 'r'
  CALL soft_check_key(key,readkey,nreadkey)
  rh700 = allfld(:,:,key%pos)
 
@@ -79,7 +79,7 @@ SUBROUTINE probts(par_ind,nreadkey,readkey,geo,allfld)
  CALL soft_check_key(key,readkey,nreadkey)
  t500 = allfld(:,:,key%pos)
 
- key%shortname = 'rh'
+ key%shortname = 'r'
  CALL soft_check_key(key,readkey,nreadkey)
  rh500 = allfld(:,:,key%pos)
 
