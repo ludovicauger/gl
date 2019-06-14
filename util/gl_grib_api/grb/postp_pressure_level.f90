@@ -471,7 +471,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
     CASE('heightAboveGroundHighPrecision','heightAboveGround')
 
-     IF ( readkey(i)%pos /= -1  ) CYCLE
+     IF ( readkey(i)%pos /= -1 .OR. readkey(i)%level == 0 ) CYCLE
        !
        ! Do the z interpolations
        !
