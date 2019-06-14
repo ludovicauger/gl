@@ -64,7 +64,7 @@ REAL, DIMENSION(KSIZE),       INTENT(INOUT) :: PA_RG
 !*       0.2  declaration of local variables
 !
 REAL, DIMENSION(KSIZE) :: ZCRIAUTI
-REAL            :: ZTIMAUTIC
+REAL            :: ZTIMAUTIC,ZRCHONI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL, DIMENSION(KSIZE) :: ZMASK
 INTEGER :: JL
@@ -94,9 +94,10 @@ ELSE
   ENDWHERE
 ENDIF
 DO JL=1, KSIZE
-  PA_RI(JL) = PA_RI(JL) + PRCHONI(JL)
-  PA_RC(JL) = PA_RC(JL) - PRCHONI(JL)
-  PA_TH(JL) = PA_TH(JL) + PRCHONI(JL)*(PLSFACT(JL)-PLVFACT(JL))
+  ZRCHONI=MIN(PRCHONI(JL),1000.)
+  PA_RI(JL) = PA_RI(JL) + ZRCHONI
+  PA_RC(JL) = PA_RC(JL) - ZRCHONI
+  PA_TH(JL) = PA_TH(JL) + ZRCHONI*(PLSFACT(JL)-PLVFACT(JL))
 ENDDO
 !
 !*       3.4    compute the deposition, aggregation and autoconversion sources
