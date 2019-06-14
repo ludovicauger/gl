@@ -2,6 +2,7 @@
      &                 NLON,NLAT,NLEV,TOPLEV)
 !
       USE glkind, ONLY: jpim,jprb
+      USE konstants, ONLY : epsilo
       IMPLICIT NONE
 !
 !-------------------------------------------------------------------
@@ -14,44 +15,30 @@
 !
 !-----------------------------------------------------------------
 !
-      real(kind=jprb) xndegr
-      integer(kind=jpim) nstart,nstop
-!
-      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
-!
-      real(kind=jprb) estab,destab,estab_water
-!
-      common/comtab/estab(nstart:nstop),destab(nstart:nstop),           &
-     &              estab_water(nstart:nstop)
-!
-!--------------------------------------------------------------------
-!
-      real(kind=jprb) esat,esat_water,desdt,tt
-!
-      esat(tt)=estab(nint(xndegr*tt))
-      esat_water(tt)=estab_water(nint(xndegr*tt))
-      desdt(tt)=destab(nint(xndegr*tt))
+! Saturation vapour pressure tables and functions
+ 
+#include "ESCOM.inc"
+#include "ESAT.inc"
+ 
 !
 !-----------------------------------------------------------------
 !
 !     LOCAL VARIABLES
 !
       INTEGER(KIND=jpim) KHOR,NHOR,KLEV
-      REAL(KIND=jprb) EPSILO,ZEPSI,ZPP,ZES
+      REAL(KIND=jprb) ZPP,ZES
 !
 !-----------------------------------------------------------------
 !
       NHOR  = NLON*NLAT
-      EPSILO = 0.622_jprb
-      ZEPSI = EPSILO
 !
       DO  KLEV=TOPLEV,NLEV
          DO  KHOR=1,NHOR
 !
             ZPP = AFULL(KLEV) + PS(KHOR)*BFULL(KLEV)
-            ZES = ESAT_WATER( T(KHOR,KLEV) )
+            ZES = ESATW( T(KHOR,KLEV) )
 !
-            RH(KHOR,KLEV) = ZPP*Q(KHOR,KLEV)/(ZEPSI*ZES)
+            RH(KHOR,KLEV) = ZPP*Q(KHOR,KLEV)/(EPSILO*ZES)
 !
             IF( RH(KHOR,KLEV) .LT. 0._jprb ) RH(KHOR,KLEV) = 0._jprb
 !

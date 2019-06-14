@@ -1,6 +1,7 @@
       SUBROUTINE QTOTD(Q,TD,PS,AFULL,BFULL,NLON,NLAT,NLEV)
 !
       USE glkind, ONLY: jpim,jprb
+      USE konstants, ONLY: epsilo
       USE namelist_control , ONLY : rmisval
       IMPLICIT NONE
 !
@@ -13,14 +14,6 @@
 !
 !-----------------------------------------------------------------
 !
-      integer(kind=jpim),parameter :: nstart=1316
-      integer(kind=jpim),parameter :: nstop=37316
-!
-      real(kind=jprb) estab,destab,estab_water
-!
-      common/comtab/estab(nstart:nstop),destab(nstart:nstop),           &
-     &              estab_water(nstart:nstop)
-!
 !--------------------------------------------------------------------
 !
 !*  SATURATION WATER VAPOUR LOOK-UP-TABLE
@@ -32,7 +25,7 @@
       real(kind=jprb) q2e,ptarg, qtarg, earg, es2t
 
       Q2E(PTARG,QTARG)=                                                 &
-     & PTARG*QTARG/(0.622_jprb+QTARG*(1._jprb-0.622_jprb))
+     & PTARG*QTARG/(epsilo+QTARG*(1._jprb-epsilo))
 
       ES2T(EARG)=                                                       &
      & 273.16_jprb+243.5_jprb*                                          &
@@ -46,13 +39,11 @@
 !     LOCAL VARIABLES
 !
       INTEGER(KIND=jpim) NHOR,i,j
-      REAL(KIND=jprb) EPSILO,ZEPSI,tdpre
+      REAL(KIND=jprb) tdpre
 !
 !-----------------------------------------------------------------
 !
       NHOR  = NLON*NLAT
-      EPSILO = 0.622_jprb
-      ZEPSI = EPSILO
 
       DO i=1,NHOR
       DO j=1,nlev

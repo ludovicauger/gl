@@ -15,6 +15,7 @@
                        PRES,TPRES,AF,BF)
 !
       USE glkind, ONLY: jpim,jprb
+      USE konstants, ONLY : tlapse,gravit,rair
       IMPLICIT NONE
 !
 !----------------------------------------------------------------------
@@ -38,18 +39,14 @@
 !
       INTEGER(KIND=jpim) JHOR,JLEV
       REAL(KIND=jprb) TSTAR,ALSINT,FISDVG,ALFA,TZERO,TPLAT,TZPRIM, &
-                      ZALETA,TLAPSE
+                      ZALETA
       real(kind=jprb) refpre,zpf1,zpfn,zpfm,zpf0
-      real(kind=jprb) gravit,rair
 !
 !-----------------------------------------------------------------------
 !
 !*      1.0 INITIALIZATION
 !
-      TLAPSE = 0.0065_jprb
       refpre = 101350.0_jprb
-      gravit = 9.80665_jprb
-      rair   = 287.04_jprb
 !
 !-----------------------------------------------------------------------
 !

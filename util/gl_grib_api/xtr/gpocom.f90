@@ -14,6 +14,7 @@
      &                  NLON,NLAT,NLEV,TOPLEV)
 !
       USE glkind, ONLY: jpim,jprb
+      USE konstants, ONLY : epsilo,rair
       IMPLICIT NONE
 !
 !--------------------------------------------------------------------
@@ -31,14 +32,12 @@
 !-----------------------------------------------------------------------
 !
       INTEGER(KIND=jpim) KHOR,KLEV
-      REAL(KIND=jprb) RAIR,EPSILO,ZTV,ZEPSM1,zphp,zphm
+      REAL(KIND=jprb) ZTV,ZEPSM1,zphp,zphm
 !
 !-----------------------------------------------------------------------
 !
 !*     1.0 INITIALIZATION
 !
-      EPSILO = 0.622_jprb
-      RAIR   = 287.04_jprb
       ZEPSM1 = 1._jprb/EPSILO - 1._jprb
 !
 !-----------------------------------------------------------------------

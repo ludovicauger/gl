@@ -1,6 +1,8 @@
       SUBROUTINE relhum2m(ts,t2m,q2m,ps,rh2m,nlon,nlat)
 !
       USE glkind, ONLY: jpim,jprb
+      USE konstants, ONLY : gravit,epsilo,rair
+
       IMPLICIT NONE
 !
 !-------------------------------------------------------------------
@@ -15,36 +17,20 @@
 !
 !-----------------------------------------------------------------
 !
-      real(kind=jprb) xndegr
-      integer(kind=jpim) nstart,nstop
-!
-      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
-!
-      real(kind=jprb) estab,destab,estab_water
-!
-      common/comtab/estab(nstart:nstop),destab(nstart:nstop),           &
-     &              estab_water(nstart:nstop)
-!
-!--------------------------------------------------------------------
-!
-!
-      real(kind=jprb) esat,esat_water,desdt,tt
-!
-      esat(tt)=estab(nint(xndegr*tt))
-      esat_water(tt)=estab_water(nint(xndegr*tt))
-      desdt(tt)=destab(nint(xndegr*tt))
+! Saturation vapour pressure tables and functions
+ 
+#include "ESCOM.inc"
+#include "ESAT.inc"
+ 
 !
 !-----------------------------------------------------------------
 !
       integer(kind=jpim) nhor,khor
-      real(kind=jprb) epsilo,gravit,rair,zepsm1,zes,p2m,tvirt
+      real(kind=jprb) zepsm1,zes,p2m,tvirt
 !
 !-----------------------------------------------------------------
 !
       nhor   = nlon*nlat
-      epsilo = 0.622_jprb
-      gravit = 9.80665_jprb
-      rair   = 287.04_jprb
       zepsm1 = 1._jprb/epsilo - 1._jprb
 !
       do khor=1,nhor
@@ -52,7 +38,7 @@
          tvirt = 0.5_jprb*(t2m(khor)+ts(khor))*                         &
      &           (1._jprb+zepsm1*q2m(khor))
          p2m = ps(khor) * exp( - gravit*2._jprb/(rair*tvirt) )
-         zes = esat_water( t2m(khor) )
+         zes = esatw( t2m(khor) )
          rh2m(khor) = p2m*q2m(khor)/(epsilo*zes)
 !
       end do

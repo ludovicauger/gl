@@ -13,6 +13,7 @@
       SUBROUTINE PMSLCOM(PS,FIS,TS,PSL,NLON,NLAT)
 !
       USE glkind, ONLY: jpim,jprb
+      USE konstants, ONLY : rair,gravit,tlapse
       IMPLICIT NONE
 !
       INTEGER(KIND=jpim) NLON,NLAT
@@ -23,16 +24,13 @@
 !-----------------------------------------------------------------------
 !
 !
-      REAL(KIND=jprb) TLAPSE,TSTAR,ALFA,TZERO,ARG,RAIR,GRAVIT
+      REAL(KIND=jprb) TSTAR,ALFA,TZERO,ARG
       INTEGER(KIND=jpim) KHOR,NHOR
 !
 !-----------------------------------------------------------------------
 !
 !*   1.0   INITALIZE LOCAL CONSTANTS
 !
-      RAIR   =  287.04_jprb
-      GRAVIT =  9.80665_jprb
-      TLAPSE = 0.0065_jprb
       NHOR   = NLON*NLAT
 !
 !-----------------------------------------------------------------------

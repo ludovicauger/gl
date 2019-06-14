@@ -1,6 +1,7 @@
 SUBROUTINE icemass(w,T,P,Vmag,dt,Nd,Dstart,rho_it_start,icestart,icediam,lsnow,numnull)
 
   USE glkind, ONLY: jpim,jprb
+  USE konstants, ONLY: epsilo,pi
 
   IMPLICIT NONE
 
@@ -11,7 +12,6 @@ SUBROUTINE icemass(w,T,P,Vmag,dt,Nd,Dstart,rho_it_start,icestart,icediam,lsnow,n
 
   REAL(KIND=jprb) :: rho_w, alpha1min1, alpha1min2, Rd
   REAL(KIND=jprb) :: ka, lamb, Lf, Ts, Le, cp, cw, es_surf, r, sigma, Lk
-  REAL(KIND=jprb) :: epsilon, pi
 
   REAL (KIND=jprb) :: rho_a, mu
   REAL (KIND=jprb) :: D, Rho_ice, Rho_it, Mice, A, B, C, K, Phi, Red, ds, alpha1, alpha2, &
@@ -26,7 +26,6 @@ SUBROUTINE icemass(w,T,P,Vmag,dt,Nd,Dstart,rho_it_start,icestart,icediam,lsnow,n
 ! Vmag = Wind speed m/s, time series
 ! Mice = icemass in kg/m, time series
 
-  pi = 4.*ATAN(1._jprb)
   rho_w = 1000._jprb             ! Density of water
 
   alpha1min1 = 0.01_jprb         ! lower limit (Finstad et al
@@ -48,8 +47,6 @@ SUBROUTINE icemass(w,T,P,Vmag,dt,Nd,Dstart,rho_it_start,icestart,icediam,lsnow,n
   r = 0.79_jprb                  !  Recovery factor for viscous heating (0.79 for sylinder)
   sigma = 5.67E-8_jprb           !  Stefan Boltzmanns constant
   Lk = 8.1E7_jprb                !  Linearis Konst. (K.Harstveit)
-
-  epsilon = 0.622_jprb
 
   D = icediam
   Rho_ice = 0._jprb
@@ -132,7 +129,7 @@ SUBROUTINE icemass(w,T,P,Vmag,dt,Nd,Dstart,rho_it_start,icestart,icediam,lsnow,n
 
   F = alpha1*alpha2*w*Vmag*1.e-3_jprb
 
-  alpha3 = h/(F*Lf*(1.-lamb))*( (Ts-T) + epsilon*Le/(cp*P)*(es_surf-esa)- &
+  alpha3 = h/(F*Lf*(1.-lamb))*( (Ts-T) + epsilo*Le/(cp*P)*(es_surf-esa)- &
        ((r*Vmag**2._jprb)/(2._jprb*cp)) )+(cw*(Ts-T))/((1._jprb-lamb)*Lf) + &
        (sigma*Lk*(Ts-T))/(F*Lf*(1._jprb-lamb) )
 
@@ -187,16 +184,16 @@ END SUBROUTINE icemass
 SUBROUTINE MVDCALC(lwc,Nt_c,mvd)
 
   USE glkind, ONLY: jprb
+  USE konstants, ONLY: pi
 
   IMPLICIT NONE
 
   REAL(KIND=jprb), INTENT(IN) :: lwc,Nt_c
   REAL(KIND=jprb), INTENT(INOUT) :: mvd
 
-  REAL(KIND=jprb) :: pi, rho_w, am_r, bm_r, obmr, mu_c, cce2, ccg2, cce1, ccg1, ocg1
+  REAL(KIND=jprb) :: rho_w, am_r, bm_r, obmr, mu_c, cce2, ccg2, cce1, ccg1, ocg1
   REAL(KIND=jprb) :: lamc
 
-  pi = 3.1415926536_jprb
   rho_w = 1000.0_jprb
 
   am_r = pi*rho_w/6.0_jprb
@@ -292,14 +289,14 @@ END SUBROUTINE MOMG
 SUBROUTINE LAMDA_R(RAIN,RHO,LAMDA)
 
   USE glkind, ONLY: jprb
+  USE konstants, ONLY: pi
 
   IMPLICIT NONE
   REAL(KIND=jprb), INTENT(INOUT) :: LAMDA
   REAL(KIND=jprb), INTENT(IN) :: RAIN, RHO
 
-  REAL(KIND=jprb) :: PI,XRHOLW,XAR,XLBR,XLBEXR,XCCR,MOM,XALPHAR,XNUR,XBR
+  REAL(KIND=jprb) :: XRHOLW,XAR,XLBR,XLBEXR,XCCR,MOM,XALPHAR,XNUR,XBR
 
-  PI = 3.1415926536_jprb
   XRHOLW = 1000._jprb
 
   XAR     = (PI/6.0_jprb)*XRHOLW

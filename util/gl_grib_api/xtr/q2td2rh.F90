@@ -8,6 +8,7 @@
 !     Xiaohua Yang, 2008
 !
       use glkind, only: jpim,jprb
+      use konstants, only : epsilo
       implicit none
 
       integer(kind=jpim) i,j,nlon,nlat,nlev,toplev
@@ -26,25 +27,12 @@
       real(kind=jprb) tdpre,afull(nlev),bfull(nlev)
 !
 !-------------------------------------------------------------------------------
-!
-!     Look-up tables for water vapour satuartion pressure
-!
-      real(kind=jprb) xndegr
-      integer(kind=jpim) nstart,nstop
-!
-      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
-!
-      real(kind=jprb) estab,estab_water,destab
-!
-      common/comtab/estab(nstart:nstop),destab(nstart:nstop),           &
-     &              estab_water(nstart:nstop)
-!
-      real(kind=jprb) esat,desdt,tt,esat_water
-!
-      esat(tt)=estab(nint(xndegr*tt))
-      esat_water(tt)=estab_water(nint(xndegr*tt))
-      desdt(tt)=destab(nint(xndegr*tt))
 
+! Saturation vapour pressure tables and functions
+ 
+#include "ESCOM.inc"
+#include "ESAT.inc"
+ 
 !----------------------------------------------------------------------
 !
 !*  SATURATION WATER VAPOUR LOOK-UP-TABLE
@@ -58,8 +46,8 @@
      &                EXP(17.67_jprb*(TARG-273.16_jprb)/                &
      &                ((TARG-273.16_jprb)+243.5_jprb)))
 
-      Q2E(PTARG,QTARG)=PTARG*QTARG/(0.622_jprb+                         &
-     &                       QTARG*(1._jprb-0.622_jprb))
+      Q2E(PTARG,QTARG)=PTARG*QTARG/(epsilo+                         &
+     &                       QTARG*(1._jprb-epsilo))
 
       ES2T(EARG)=273.16_jprb+243.5_jprb*                                &
      &   LOG((MAX(EARG,1.E-10_jprb)/100._jprb)/6.112_jprb)              &
@@ -78,7 +66,7 @@
 !$OMP PARALLEL DO PRIVATE(i,j)
          DO j=toplev,nlev
            DO i=1,nlon*nlat
-            q(i,j) = 0.622_jprb*rh(i,j)*esat(t(i,j))/                   &
+            q(i,j) = epsilo*rh(i,j)*esat(t(i,j))/                   &
      &           (press(j)*100._jprb - 0.378_jprb*rh(i,j)*esat(t(i,j)))
            end do
          end do
@@ -91,7 +79,7 @@
          IF ( q2m(i)<  0._jprb .AND.                                    &
      &        t2m(i)>  0._jprb .AND.                                    &
      &       rh2m(i)> -1._jprb ) THEN
-               q2m(i) = 0.622_jprb*rh2m(i)*esat(t2m(i))/                &
+               q2m(i) = epsilo*rh2m(i)*esat(t2m(i))/                &
      &              (ps(i) -  0.378_jprb*rh2m(i)*esat(t2m(i)))
          ENDIF
         ENDDO
@@ -157,10 +145,10 @@
             TDPRE=afull(j)+bfull(j)*ps(i)
          ENDIF
          IF( t(i,j) .gt. 0._jprb.and.td(i,j) .gt. 0._jprb) THEN
-            rh(i,j) = esat_water(td(i,j))/                              &
-     &                        esat_water(t(i,j))
-            q(i,j) = 0.622_jprb * esat_water(td(i,j))/                  &
-     &           (TDPRE - 0.378_jprb*esat_water(td(i,j)))
+            rh(i,j) = esatw(td(i,j))/                              &
+     &                        esatw(t(i,j))
+            q(i,j) = epsilo * esatw(td(i,j))/                  &
+     &           (TDPRE - 0.378_jprb*esatw(td(i,j)))
          ENDIF
        end do
       end do
@@ -171,10 +159,10 @@
 !$OMP PARALLEL DO PRIVATE(i)
       DO i=1,nlon*nlat
          IF(t2m(i) .gt. 0._jprb.and.td2m(i) .gt. 0._jprb) THEN
-            rh2m(i) = esat_water(td2m(i))/                              &
-     &                      esat_water(t2m(i))
-            q2m(i) = 0.622_jprb * esat_water(td2m(i))/                  &
-     &           (ps(i) - 0.378_jprb*esat_water(td2m(i)))
+            rh2m(i) = esatw(td2m(i))/                              &
+     &                esatw(t2m(i))
+            q2m(i) = epsilo * esatw(td2m(i))/                  &
+     &           (ps(i) - 0.378_jprb*esatw(td2m(i)))
 
          ELSE
 !            write(6,*)'t2m(i)=',t2m(i),' td2m(i)=',td2m(i)

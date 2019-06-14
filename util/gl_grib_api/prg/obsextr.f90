@@ -1,7 +1,7 @@
       PROGRAM obsextr
 !
       use glkind, only: jpim,jprb
-      use konstants, only : ini_constants
+      use konstants, only : ini_constants,epsilo
       implicit none
 !
 !     Extraction of synop and radiosonde data for verification purposes
@@ -17,23 +17,11 @@
 
       real(kind=jprb), parameter :: rhlim = 102._jprb
 !
-!     Look-up tables for water vapour satuartion pressure
-!
-      real(kind=jprb) xndegr
-      integer(kind=jpim) nstart,nstop
-!
-      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
-!
-      real(kind=jprb) estab,estab_water,destab
-!
-      common/comtab/estab(nstart:nstop),destab(nstart:nstop),           &
-     &              estab_water(nstart:nstop)
-!
-      real(kind=jprb) esat,desdt,tt,esat_water
-!
-      esat(tt)=estab(nint(xndegr*tt))
-      esat_water(tt)=estab_water(nint(xndegr*tt))
-      desdt(tt)=destab(nint(xndegr*tt))
+! Saturation vapour pressure tables and functions
+ 
+#include "ESCOM.inc"
+#include "ESAT.inc"
+ 
 !
 !----------------------------------------------------------------------
 !
@@ -104,7 +92,7 @@
       integer(kind=jpim) ierr
       integer(kind=jpim) unit
       integer(kind=jpim) j,jlev,k,kk
-      character*20 filnam
+      character(len=20) filnam
 !
 !-------------------------------------------------------------------------------
 !
@@ -331,8 +319,8 @@
      &          td_s(j) .gt. 100._jprb .and.                            &
      &          td_s(j) .lt. 373._jprb ) then
 
-                rh_s(j) = 100._jprb*esat_water(td_s(j))/                &
-     &                              esat_water(tt_s(j))
+                rh_s(j) = 100._jprb*esatw(td_s(j))/                &
+     &                              esatw(tt_s(j))
 
               if ( rh_s(j) .gt. rhlim ) then
                 rh_s(j) = -99._jprb
@@ -343,8 +331,8 @@
               rh_s(j)=MIN(100._jprb,rh_s(j))
 
               if( ps_s(j) .gt. 0._jprb .and. td_s(j) .gt. 100._jprb)    &
-     &            qq_s(j) = 0.622_jprb *                                &
-     &            esat_water(td_s(j))/(ps_s(j)*100._jprb)
+     &            qq_s(j) = epsilo *                                &
+     &            esatw(td_s(j))/(ps_s(j)*100._jprb)
 
             end if
          end do
@@ -355,8 +343,8 @@
                    tt_t(jlev,j) .lt. 373._jprb .and.                    &
                    td_t(jlev,j) .gt. 100._jprb .and.                    &
      &             td_t(jlev,j) .lt. 373._jprb            ) then
-                   rh_t(jlev,j) = 100._jprb*esat_water(td_t(jlev,j))/   &
-     &                                      esat_water(tt_t(jlev,j))
+                   rh_t(jlev,j) = 100._jprb*esatw(td_t(jlev,j))/   &
+     &                                      esatw(tt_t(jlev,j))
                  if ( rh_t(jlev,j) .gt. rhlim ) then
                    rh_t(jlev,j) = -99._jprb
                    td_t(jlev,j) = -99._jprb
@@ -366,8 +354,8 @@
                  rh_t(jlev,j)=MIN(100._jprb,rh_t(jlev,j))
 
                  if( td_t(jlev,j) .gt. 100._jprb)                       &
-     &             qq_t(jlev,j) = 0.622_jprb *                          &
-     &                            esat_water(td_t(jlev,j)) /            &
+     &             qq_t(jlev,j) = epsilo *                          &
+     &                            esatw(td_t(jlev,j)) /            &
      &                            (pres_t(jlev)*100._jprb)
                end if
             end do
@@ -388,7 +376,7 @@
               rh_s(j)=MIN(100._jprb,rh_s(j))
 
               if( ps_s(j) .gt. 0._jprb .and. td_s(j) .gt. 100._jprb)    &
-     &            qq_s(j) = 0.622_jprb *                                &
+     &            qq_s(j) = epsilo *                                &
      &            esat(td_s(j))/(ps_s(j)*100._jprb)
 
             end if
@@ -409,7 +397,7 @@
                  rh_t(jlev,j)=MIN(100._jprb,rh_t(jlev,j))
 
                  if( td_t(jlev,j) .gt. 100._jprb)                       &
-     &             qq_t(jlev,j) = 0.622_jprb *                          &
+     &             qq_t(jlev,j) = epsilo *                          &
      &                            esat(td_t(jlev,j)) /                  &
      &                            (pres_t(jlev)*100._jprb)
                end if

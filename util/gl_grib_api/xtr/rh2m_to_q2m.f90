@@ -17,25 +17,12 @@
 !
 !-----------------------------------------------------------------
 !
-      real(kind=jprb) xndegr
-      integer(kind=jpim) nstart,nstop
+! Saturation vapour pressure tables and functions
 !
-      parameter (xndegr=100._jprb,nstart=1316,nstop=37316)
-!
-      real(kind=jprb) estab,destab,estab_water
-!
-      common/comtab/estab(nstart:nstop),destab(nstart:nstop),           &
-     &              estab_water(nstart:nstop)
-!
-!--------------------------------------------------------------------
-!
-!
-      real(kind=jprb) esat,esat_water,desdt,tt
-!
-      esat(tt)=estab(nint(xndegr*tt))
-      esat_water(tt)=estab_water(nint(xndegr*tt))
-      desdt(tt)=destab(nint(xndegr*tt))
-!
+ 
+#include "ESCOM.inc"
+#include "ESAT.inc"
+ 
 !-----------------------------------------------------------------
 !
       integer(kind=jpim) nhor,khor
@@ -47,7 +34,7 @@
       zepsm1 = 1._jprb/epsilo - 1._jprb
 !
       do khor=1,nhor
-         zes = esat_water( t2m(khor) )
+         zes = esatw( t2m(khor) )
          q2m(khor) = epsilo * rh2m(khor) * zes / ps(khor)
       end do
 !

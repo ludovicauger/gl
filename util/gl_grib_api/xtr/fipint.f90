@@ -15,6 +15,7 @@
      &                  AH,BH)
 !
       USE glkind, ONLY: jpim,jprb
+      USE konstants, ONLY : rair,gravit,tlapse
       IMPLICIT NONE
 !
 !---------------------------------------------------------------------
@@ -39,18 +40,14 @@
      &                DALEHI(TOPLEV:NLEV)
 !
       INTEGER(KIND=jpim) JHOR,JLEV
-      REAL(KIND=jprb) REFPRE,ALETA,TSTAR,ALFA,TZERO,TLAPSE,ALSINT
+      REAL(KIND=jprb) REFPRE,ALETA,TSTAR,ALFA,TZERO,ALSINT
       real(kind=jprb) zph1,zph0,zphm,zph2
-      real(kind=jprb) gravit,rair
 !
 !-----------------------------------------------------------------------
 !
 !      1.0 SET SOME LOCAL CONSTANTS AND CHECK INPUT
 !
       REFPRE = 101350.0_jprb
-      TLAPSE = 0.0065_jprb
-      gravit = 9.80665_jprb
-      rair   = 287.04_jprb
 !
 !-----------------------------------------------------------------------
 !
