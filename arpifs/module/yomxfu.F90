@@ -63,6 +63,7 @@ LOGICAL :: LXMWINDCLS                        ! activates mean of U and V at 10 m
 LOGICAL :: LXNUVCLS                          ! activates neutral U and V at 10 m (time t-dt) if .T.
 LOGICAL :: LXTTCLS                           ! activates extreme temperatures at 2 m if .T.
 LOGICAL :: LXHHCLS                           ! activates extreme relative moistures at 2 m if .T
+LOGICAL :: LXTPWCLS                          ! activates T'w at 2 m if .T
 LOGICAL :: LXSOIL                            ! activates soil XFU if .T.
 LOGICAL :: LTXTRD                            ! activates gravity wave drag momentum XFU at all levels if .T.
 LOGICAL :: LTXTRC                            ! activates contribution of convection to U, V, q and (cp T) XFU if .T.
