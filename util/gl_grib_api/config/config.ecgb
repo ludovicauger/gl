@@ -36,8 +36,8 @@ RMDIR   := rmdir
 # To compile without aladin functionality set ALADINFLAG empty
 #
 
-ALADINFLAG ?= 
-NETCDFFLAG := 
+ALADINFLAG ?= -DALADIN
+NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
@@ -56,7 +56,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 endif
 
-GRIBLIB := $(ECCODES_LIB) $(EMOSLIB)
+GRIBLIB := $(ECCODES_LIB) $(EMOSLIB) $(NETCDF_LIB)
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(NETCDF_INCLUDE) $(ECCODES_INCLUDE)

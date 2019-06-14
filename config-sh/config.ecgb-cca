@@ -73,6 +73,7 @@ if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
   module load ecflow/4.7.1
   module load gdal/1.11.1
   module load netcdf4/4.4.1
+  module load emos/461
 
   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
   HM_LIB=$HM_DATA/lib
