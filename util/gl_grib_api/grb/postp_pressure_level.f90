@@ -107,10 +107,12 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     ENDIF
 
     IF ( readkey(i)%levtype /= 'isobaricInhPa'                  .AND. &
+         readkey(i)%levtype /= 'heightAboveGround'              .AND. &
          readkey(i)%levtype /= 'heightAboveGroundHighPrecision' .AND. &
          readkey(i)%levtype /= 'hybrid' ) CYCLE
 
-    IF ( readkey(i)%levtype == 'heightAboveGroundHighPrecision' ) THEN
+    IF ( readkey(i)%levtype == 'heightAboveGroundHighPrecision' .OR.  & 
+         readkey(i)%levtype == 'heightAboveGround' ) THEN
        ! If a height is expected we need this:
        do_fi = .TRUE.
        do_t  = .TRUE.

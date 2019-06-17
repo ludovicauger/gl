@@ -349,7 +349,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     k=j+nreadkey
 
     do_plev = ( ( readkey(k)%levtype == 'heightAboveGroundHighPrecision' .OR.      &
-                  readkey(k)%levtype == 'heightAboveGround' .OR.      &
+                ( readkey(k)%levtype == 'heightAboveGround' .AND. &
+                  readkey(k)%level   /= 0 ) .OR.      &
                   readkey(k)%shortname == 'z'  .OR.      &
                   readkey(k)%shortname == 'td' .OR.      &
                   readkey(k)%shortname == 'r'  .OR.      &
@@ -358,7 +359,8 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
                   readkey(k)%level == 000 .AND.     &  
                   readkey(k)%levtype == 'heightAboveSea' ).OR.     &
                   readkey(k)%levtype == 'isobaricInhPa' ) .AND.    &
-                .NOT. (readkey(k)%shortname == 'wd'  .OR.  &
+                .NOT. (readkey(k)%shortname == 'wdir'  .OR. &
+                       readkey(k)%shortname == 'fg'    .OR. &
                        readkey(k)%shortname == 'ws'))
 
     IF ( do_plev ) EXIT
