@@ -179,6 +179,8 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  ! Find ps, fis and t2m 
  !
 
+ CALL init_grib_api_key(key)
+
  key%shortname = 'pres'
  key%level     = 0
  key%levtype   = 'heightAboveGround'

@@ -54,7 +54,7 @@ set -vx
 #--- background error stat
 ln -sf ${HM_LIB}/const/jb_data/$f_JBCV  stabal96.cv
 ln -sf ${HM_LIB}/const/jb_data/$f_JBBAL stabal96.bal
-LQSPIN=.TRUE.
+LQSPIN=.FALSE.
 LQGPOUT=.TRUE.
  echo "ENSSIZE=$ENSSIZE"
 
@@ -77,10 +77,9 @@ LQGPOUT=.TRUE.
  echo "LBGPERT=$LBGPERT"
 
 #--- fetching the guess
-
+cp $WRK/first_guess $WRK/first_guess_mbr${ENSCTL}
 if [ $LQSPIN == ".TRUE." ] ; then
   cp $WRK/first_guess $WRK/first_guess_gp
-  cp $WRK/first_guess $WRK/first_guess_mbr${ENSCTL}
   Qtrans -o $WRK/first_guess_mbr${ENSCTL}
 fi
 
@@ -199,7 +198,7 @@ echo "d_DB_MINIM=${d_DB_MINIM}"
         -e "s/NCONF=NCONF/NCONF=131/g" \
         -e "s/CNMEXP=CNMEXP/CNMEXP=\"MIN1\"/g" \
         -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
-        -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
+        -e "s/UTSTEP=UTSTEP/UTSTEP=$TSTEP/g" \
         -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
         -e "s/NBGVECS=NBGVECS/NBGVECS=${NBGVECS}/g"  \
         -e "s/LBGPERT=LBGPERT/LBGPERT=${LBGPERT}/g"  \
