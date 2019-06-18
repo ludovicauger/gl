@@ -23,7 +23,6 @@ $submit_type ='#PBS ' ;
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
 'KILL'       => 'KillPid $$',
 'HOST'       => '0',
-'CLIENT'     => 'msms_client',
 ) ;
 
 #
@@ -54,7 +53,6 @@ $submit_type ='#PBS ' ;
 'ERROR'            => $submit_type.'-j oe',
 'SUBMIT'           => "$RSH $ENV{HOST1} 'qsub -' < $jobfile-q",
 'KILL'             => "$RSH $ENV{HOST1} qdel \$PBS_JOBID",
-'CLIENT'           => "$HM_LIB1/msms/msms_client",
 'VIEW'             => "$RSH $ENV{HOST1} tail -n +1 -f /nfs/moms/\$HOST/var/spool/PBS/spool/\${PBS_JOBID}.OU 2>&1 |",
 'ZNPROC'           => 'export NPROC=1' ,
 'ZNPROCX'          => 'export NPROCX=1' ,
@@ -86,7 +84,6 @@ if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
 %serial_ecgate_job = (
 'SUBMIT'        => "sbatch $jobfile-q",
 'KILL'          => "scancel \$SLURM_JOB_ID",
-'CLIENT'        => 'msms_client',
 'HOST'          => '0',
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,

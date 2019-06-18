@@ -1,6 +1,6 @@
 #!/usr/bin/env perl
 
-require "$ENV{HM_LIB}/msms/harmonie.pm";
+require "$ENV{HM_LIB}/suites/harmonie.pm";
 
 ## LL given on command line overrides everything else
 if ( exists $ENV{LL_CLA} ) {

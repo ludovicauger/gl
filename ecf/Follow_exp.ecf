@@ -1,0 +1,67 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+ Follow a testbed child experiment and complete/fail depending of the child status
+%end
+
+# Determine testbed case
+ CASE=%CASE%
+ I=0
+ for TEST in $TESTBED_LIST ; do
+   I=$( expr $I + 1 ) 
+   [[ $I -eq $CASE ]] && { TEST_EXP=$TEST ; break ; }
+ done
+
+    MY_EXP=${EXP}_child
+
+ # Check if this configuration is already tested
+ FOLLOW_EXP=1
+ [[ -s $HM_DATA/follow.log ]] && \
+ { [[ $( grep -c "COMPLETED ${TEST_EXP} " $HM_DATA/follow.log ) -eq 0 ]] || \
+ FOLLOW_EXP=0 ; } 
+
+ if [ $FOLLOW_EXP -eq 1 ] ; then
+
+   if [[ $SCHEDULER =~ [eE][cC][fF][lL][oO][wW] ]] ; then
+
+    #
+    # Listen to a ECFLOW suite
+    # Force ECFLOW host to ecgb11, 
+    # just picking it from the environment does not work.
+    MY_ECF_HOST=ecgb11
+
+
+    while [ 1 ] ; do
+
+     ecflow_client --host $MY_ECF_HOST  --port  $ECF_PORT  --get_state /${MY_EXP} | grep "suite ${MY_EXP}" | grep -q state:aborted && \
+       { echo "ABORTED ${TEST_EXP} " >>  $HM_DATA/follow.log ; exit 1 ; }
+     ecflow_client --host $MY_ECF_HOST  --port  $ECF_PORT  --get_state /${MY_EXP} | grep "suite ${MY_EXP}" | grep -q state:complete && \
+       { echo "COMPLETED ${TEST_EXP} " >>  $HM_DATA/follow.log ; \
+         ecflow_client --port $ECF_PORT --host $ECF_HOST --delete=force yes /${MY_EXP} ; \
+         break ; }
+
+      sleep 30 
+
+    done
+
+   else
+
+    #
+    # Listen to a mSMS suite
+    #
+
+    sleep 2
+    HM_FOLLOW=$( dirname $HM_DATA )
+    PLAYFILE_FOLLOW=$( Harmonie_testbed.pl -c $TEST_EXP -g PLAYFILE )
+    Follow_exp.pl $MY_EXP $TEST_EXP $HM_FOLLOW/$MY_EXP/$PLAYFILE_FOLLOW.check || exit
+
+ fi
+
+fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

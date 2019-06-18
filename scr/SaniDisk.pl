@@ -39,7 +39,7 @@ use File::Path;
 use File::Find;
 use List::Util qw(max);
 
-require($ENV{HM_LIB}.'/msms/harmonie.pm');
+require($ENV{HM_LIB}.'/suites/harmonie.pm');
 
 ########## SETTINGS ################
 my $keep_cycle=0; 

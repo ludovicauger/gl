@@ -52,8 +52,8 @@ my $setup_usage = "$0" . ' setup [ -r release ] [ -h host ] [ -c config ] [ -d d
 # 1. list of required start-up files
 $Req =	{ Main	=> { file => "config-sh/Main" },
           Rev   => { file => "config-sh/hm_rev" },
-          Har_config   => { file => "sms/config_exp.h" },
-          EPS_config   => { file => "msms/harmonie.pm" },
+          Har_config   => { file => "ecf/config_exp.h" },
+          EPS_config   => { file => "suites/harmonie.pm" },
           ASSIM_config  => { file => "scr/include.ass" },
 	  Config => { file => "./Env_system" },
 	  Sub_config => { file => "./Env_submit" },

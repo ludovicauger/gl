@@ -19,7 +19,7 @@ if ( @lackenv ) {
 }
 
 ## Needed for the &Env function
-require "$HM_LIB/msms/harmonie.pm";
+require "$HM_LIB/suites/harmonie.pm";
 
 ## For consistency with the harmonie.tdf hour loop step:
 my $fcint = &Env('FCINT','min');

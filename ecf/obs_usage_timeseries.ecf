@@ -1,0 +1,72 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+Create observation usage timeseries 
+%end
+
+if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
+  echo $( date +"%Y-%m-%d %T" ) >> $HM_DATA/severe_warnings.txt
+  echo "Not enough observations for assimilation. No files produced for obs_usage_timeseries!" >>  $HM_DATA/severe_warnings.txt
+else
+
+. header.sh
+
+#
+# Create working directory
+#
+# At ecgate $WRK is not created so
+# use $WRK if available else create obsmonitor
+#
+[[ -s $WRK ]] || WRK=$HM_DATA/obsmonitor
+[[ -s $WRK ]] || $MKDIR $WRK
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+set -x
+
+# Scan the log file for this cycle
+Get_obsuage.pl $ARCHIVE/HM_Date_$DTG.html || exit
+
+SCANDIR=$EXTRARCH/obs_usage
+
+[[ -s $SCANDIR ]] || $MKDIR $SCANDIR
+mv *.dat $SCANDIR
+
+# Scan all extracted files and plot timeseries
+obs_usage_plot.pl $SCANDIR || exit
+
+# Define WebgraF interface
+export WEBGRAF_BASE=$HM_LIB/util/monitor/WebgraF
+WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP -b $EXTRARCH/WebgraF"
+
+# Create a copy of WebgraF if it doesn't exist
+[[ -s $EXTRARCH/WebgraF ]] || $MKDIR $EXTRARCH/WebgraF
+$WEBCALL -I "Monitoring for $EXP"
+
+$WEBCALL -e obs_usage -f input.js
+
+tar cvf fig.tar *.png
+$WEBCALL -e obs_usage -f fig.tar
+
+# Fix softlinks
+$HM_LIB/util/monitor/scr/Link2file $EXTRARCH/WebgraF || exit
+
+
+# Clean exit
+
+cd ..
+rm -rf $WDIR
+trap 0
+
+fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

@@ -8,7 +8,7 @@ print STDERR "ENSMSEL = $ensmsel\n";
 if ( $ensmsel ne '' ) {
 # look for suite specific configuration file
  my $suite = $ENV{PLAYFILE} || 'harmonie';
- eval { require $ENV{HM_LIB}."/msms/$suite.pm"; };
+ eval { require $ENV{HM_LIB}."/suites/$suite.pm"; };
  if ( $@ ) {
    print STDERR "$@\n";
    print STDERR "No suite specific definitions ($suite.pm) loaded.\n";
@@ -136,7 +136,7 @@ if ( $ensmsel ne '' ) {
       my $ensmbr = sprintf("%d",$eee);
       die "CheckOptions.pl failed for member $ensmbr - abort!\n";
    }
-   $config_mbr = $ENV{HM_LIB}."/sms/config_mbr$eee.h";
+   $config_mbr = $ENV{HM_LIB}."/ecf/config_mbr$eee.h";
    open CU, ">$config_mbr" or die "Cannot open $config_mbr\n";
    print CU $file;
    close CU;

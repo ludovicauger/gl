@@ -4,7 +4,7 @@
 # Usage: $0 Env_system
 # create hostDescriptions.h and create directories on other hosts
 # fill those directories with the files defining the experiment
-# this script is supposed to be executed from its parent, InitRun.sms
+# this script is supposed to be executed from its parent, InitRun.ecf
 
 # Gerard cats, July 2004
 
@@ -58,7 +58,7 @@ while ( $ENV{ "HOST$n" } ) {
    if ( $n == 0 ) {
 
 # open hostDescriptions.h
-      open HD, ">$hm_lib[ $n ]/sms/hostDescriptions.h" or die "cannot open hostDescriptions.h:$!\n";
+      open HD, ">$hm_lib[ $n ]/ecf/hostDescriptions.h" or die "cannot open hostDescriptions.h:$!\n";
 
 # remote hosts
 # ------------

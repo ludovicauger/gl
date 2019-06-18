@@ -122,7 +122,7 @@ export CLEANING_LEVEL=fast
 
 # Add HARMONIE to the path
 export PATH
-PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/suites:$HM_LIB:$PATH
 
 # BUFR
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
@@ -140,9 +140,6 @@ RSYNC="rsync -e $RSH"
 
 # Fewer warnings from Makeup_configure 
 export CPP="cpp -w" 
-
-export CDP
-CDP=${CDP-$HM_LIB/msms/sms_cdp}
 
 export PERL_TK		# Perl with Tk
 PERL_TK=perl

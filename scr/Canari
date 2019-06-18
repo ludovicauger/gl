@@ -46,8 +46,8 @@ d_CANARI=$WRK/$WDIR
 . include.ass
 
 #--- Get Local vars
-ANASURF_MODE_SMS=`echo $SMSPARENT`
-if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then
+ANASURF_MODE_ECF=`echo $ECF_PARENT`
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_ECF" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then
   export d_DB=$WRK/odb_can_ori2
   export d_DBMERGE=$WRK/odb_can_merge2
   export d_DBCAN=$WRK/odb_can2
@@ -79,23 +79,23 @@ cd ${d_CANARI}
 #--- fetching the guess
 
 # First guess for CANARI is from 4DVtraj if 4DVAR and ANASURF_MODE is not before 
-if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_ECF" == "AnSFC2" ]; then
   ln -sf $WRK/first_guess ICMSHANALINIT
   ln -sf $WRK/first_guess ELSCFANALALBC000
   NREQIN=0
   LREQOUT=.FALSE.
-elif [ $ANAATMO == "LETKF" -a "$ANASURF_MODE_SMS" == "AnSFC" ]; then  
+elif [ $ANAATMO == "LETKF" -a "$ANASURF_MODE_ECF" == "AnSFC" ]; then  
   INT_BDFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
   ln -sf  $WRK/first_guess ICMSHANALINIT
   ln -sf $INT_BDFILE ELSCFANALALBC000
   NREQIN=1
   LREQOUT=.TRUE.
-elif [ "$ANAATMO" == "LETKF" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
+elif [ "$ANAATMO" == "LETKF" -a "$ANASURF_MODE_ECF" == "AnSFC2" ]; then
   ln -sf $WRK/fc_start ICMSHANALINIT
   ln -sf $WRK/fc_start ELSCFANALALBC000
   NREQIN=0
   LREQOUT=.FALSE.
-elif [ "$ANAATMO" == "3DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then
+elif [ "$ANAATMO" == "3DVAR" -a "$ANASURF_MODE_ECF" == "AnSFC2" ]; then
   # If AnSFC is done after 3D-Var
   ln -sf  $WRK/fc_start ICMSHANALINIT
   ln -sf ICMSHANALINIT ELSCFANALALBC000
@@ -166,7 +166,7 @@ ln -sf ${CLIMDIR}/m${M2} ICMSHANALCLI2 || \
 
 #--- ODB settings for CANARI
 export ODB_CMA=ECMA
-if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" != "after" ]; then
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_ECF" == "AnSFC" -a "$ANASURF_MODE" != "after" ]; then
   # First AnSFC for 4DVAR when ANASURF_MODE=before or after is FCINT/2 before DTG
   start_4dv=$(( $FCINT / 2 ))
   dat=${YMD}${HH}
@@ -266,7 +266,7 @@ fi
 # Copy first guess for surfex to PREP.
 # SURFEX need full file because it corrects with increments
 cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
-if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL -a "$ANASURF_MODE_SMS" == "AnSFC2" ]; then 
+if [ $ANAATMO == "LETKF" -a $ENSMBR == $ENSCTL -a "$ANASURF_MODE_ECF" == "AnSFC2" ]; then 
   cp $WRK/first_guess_sfx_at_an_time ICMSHANALINIT.sfx
 else
   cp $WRK/first_guess_sfx ICMSHANALINIT.sfx
@@ -359,7 +359,7 @@ $MPPEXEC $BINDIR/$MODEL || exit 1
 [[ -s drhook.prof.1 ]] && { sleep 5 ; tar cvf ${TASK}_prof.tar drhook.prof.* ; mv ${TASK}_prof.tar $ARCHIVE ; }
 
 Cat_logs NODE.001_01
-if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_SMS" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then
+if [ "$ANAATMO" == "4DVAR" -a "$ANASURF_MODE_ECF" == "AnSFC" -a "$ANASURF_MODE" == "both" ]; then
   cp ICMSHANAL+0000 ICMSHANAL+0000_2
   mv ICMSHANAL+0000_2 $ARCHIVE
 fi

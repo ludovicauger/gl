@@ -1,0 +1,16 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+default.ecf:  the default ECFLOW container
+%end
+
+if [ $CH_RES_SPEC == "yes" ] ; then
+ %ENVT% %TASK% %ARGS%
+fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

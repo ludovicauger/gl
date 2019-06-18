@@ -1,0 +1,148 @@
+! Harmonie (including EPS)
+! Indentation rules for this file:
+!  - preprocessing constructs (if,loop) follow their own indentation, with
+!    2 new spaces for each new nested level
+!  - definiton file constructs (suite,family,task,trigger,complete,edit,...)
+!    are indented 3 new spaces for each new "level"
+! Please respect this when updating the file, it makes reading it easier
+<PRE>
+
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+edit OWNER $ENV{USER}
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD $ENV{StartDate}             # use first date outside loops
+edit HH $ENV{StartHour}	             # use first hour outside loops
+edit Env_system $ENV{ENV_SYSTEM}     # default
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit PP ""		             # for progress.log and progressPP.log
+edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
+edit HM_WD $ENV{HM_WD}
+edit HM_DATA "$ENV{HM_DATA}"
+edit HM_LIB "$ENV{HM_LIB}"
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+edit FORCE_BUILD ""
+edit LBCN 0
+edit StartDate $ENV{StartDate}
+edit StartHour $ENV{StartHour}
+
+include system.inc
+
+   task InitRun
+
+   include build.inc 
+
+   family MakeCycleInput
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      trigger ( Build == complete )
+
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         trigger ( ../InitRun == complete )
+         complete ( ( ( ../MakeCycleInput:YMD le $ENV{StartDate} ) and \
+                                    ( Hour:HH lt  $ENV{StartHour} ) ) or \
+                    ( ( ../MakeCycleInput:YMD ge $ENV{EndDate}   ) and \
+                                    ( Hour:HH gt  $ENV{EndHour}   ) ) )
+
+         task Prepare_cycle
+
+         family Climate
+            complete [ $ENV{CREATE_CLIMATE} eq 'no' ]
+            trigger ( Prepare_cycle == complete )
+
+            family PGD
+               task Prepare_pgd
+            endfamily # PGD
+
+            task Climate
+               trigger ( PGD == complete )
+            task ExtractBDclim
+if( $ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' || $ENV{COMPCENTRE} ne 'ECMWF' )
+               complete 1
+endif
+         endfamily # Climate
+
+         task MARS_prefetch_bd
+            trigger ( Climate == complete and \
+                      Prepare_cycle == complete )
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+
+         family Boundaries
+            trigger ( Climate == complete and MARS_prefetch_bd == complete )
+            task Boundary_strategy
+
+            family LBC0
+              trigger ( Boundary_strategy == complete )
+              edit LBCN 0
+              include bdgen.inc
+            endfamily # LBC0
+            family LBCn
+              trigger ( Boundary_strategy == complete )
+              repeat integer LBCN 0 $ENV{BDLLMAX} $ENV{BDSTEP}
+loop(N,1,$ENV{NBDMAX},1)
+              family LBC@N@
+                include bdgen.inc
+              endfamily # LBC@N@
+endloop
+            endfamily # LBCn
+
+      if( $ENV{HOST_MODEL} eq 'aro' )
+               task Addsurf
+                 trigger ( LBC0/ExtractBD == complete )
+      endif
+               task Prep_ini_surfex
+      if( $ENV{HOST_MODEL} eq 'aro' )
+               trigger ( Addsurf == complete )
+      else
+               trigger ( LBC0/ExtractBD == complete )
+      endif
+         endfamily # Boundaries
+
+      endfamily # Hour
+
+      task CollectLogs
+         trigger ( Hour == aborted or Hour == complete )
+         edit ENVT 'FROM=MakeCycleInput'
+
+   endfamily # MakeCycleInput
+
+   family Date	
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      trigger ( Build == complete )
+
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../Date:YMD le $ENV{StartDate} ) and \
+                          ( Hour:HH lt  $ENV{StartHour} ) ) or \
+                    ( ( ../Date:YMD ge $ENV{EndDate}   ) and \
+                          ( Hour:HH gt  $ENV{EndHour}   ) ) )
+
+         family Tests 
+            trigger ( ../../MakeCycleInput == complete ) 
+
+            if( $ENV{TL_TEST} eq 'yes') 
+              task TL_test
+            endif
+            if( $ENV{AD_TEST} eq 'yes')
+              task AD_test
+               if( $ENV{TL_TEST} eq 'yes')
+                   trigger (TL_test == complete )
+               endif
+            endif
+
+      endfamily # Tests 
+
+      task CollectLogs
+         trigger ( Tests == aborted or Tests == complete )
+         edit ENVT 'FROM=../Date'
+
+      endfamily # Hour
+   endfamily # Date
+endsuite
+
+</PRE>

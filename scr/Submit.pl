@@ -2,8 +2,6 @@
 # $Id: Submit.pl 4885 2007-01-24 19:13:26Z xiaohua $
 # Analyse the arguments
 
-$SCHEDULER = $ENV{SCHEDULER} || 'ECFLOW';
-
 while ( $#ARGV >=0 )  {
   $_ = $ARGV[0];
   if ( s/^-// ) {
@@ -38,10 +36,8 @@ while ( $#ARGV >=0 )  {
 die $usage unless ( $jobfile && -s $jobfile );
 
 # get the optional environment variables (possibly overridden by what is in the jobfile)
-if ( $SCHEDULER eq "ECFLOW" ) {
-   my $submitenv = "$HM_DATA/_ecFlow_submit_env";
-   require "$submitenv" or die "Could not load $submitenv\n";
-}
+my $submitenv = "$HM_DATA/_ecFlow_submit_env";
+require "$submitenv" or die "Could not load $submitenv\n";
 
 $__mSMS__ = $ENV{__mSMS__};
 
@@ -50,34 +46,14 @@ $SIG{__DIE__} = sub {
    my($msg) = @_;
    chomp($msg);
    print STDERR "$msg\n" if ($msg); 
-   if ( $SCHEDULER eq 'ECFLOW' ) {
-     my $signal = $complete ? 'complete' : 'aborted';
-     my $smsname = $ECF_NAME; $smsname =~ s~/~%~g;
-     if ( open( JOBOUT, ">$jobout" ) ) {
-       print JOBOUT " Task $signal before submission\n";
-       close JOBOUT;
-     }
-     $ecf_command = "ecflow_client --force=$signal $ECF_NAME --port $PORT --host $HOST";
-     system("$ecf_command");
-   } else {
-    if ( $__mSMS__ ) {	# signal mini-SMS
-      my $signal = $complete ? 'complete' : 'aborted';
-      if ( $ENV{mSMS_SIGNAL_TRANSPORT} eq 'http' ) {
-	    system "msms_client -p $SMSNAME -s active";
-	    system "msms_client -p $SMSNAME -s $signal";
-      } else {
-        my $smsname = $SMSNAME; $smsname =~ s~/~%~g;
-        open SGN, ">$SMSFLAGDIR/$smsname.active";
-        close SGN;
-        if ( open( JOBOUT, ">$jobout" ) ) {
-	     print JOBOUT "SMS-> $signal\n";
-	     close JOBOUT;
-	    }
-	    open SGN, ">$SMSFLAGDIR/$smsname.$signal";
-	    close SGN;
-      }
-    }
+   my $signal = $complete ? 'complete' : 'aborted';
+   my $smsname = $ECF_NAME; $smsname =~ s~/~%~g;
+   if ( open( JOBOUT, ">$jobout" ) ) {
+     print JOBOUT " Task $signal before submission\n";
+     close JOBOUT;
    }
+   $ecf_command = "ecflow_client --force=$signal $ECF_NAME --port $PORT --host $HOST";
+   system("$ecf_command");
   
    exit( $complete ? 0 : 1 );
 };
@@ -108,7 +84,6 @@ foreach $var ( qw/ HM_LIB COMPCENTRE / ) {
 use Cwd;
 
 $hm_lib = "$HM_LIB/scr";
-if ( $SCHEDULER eq 'ECFLOW' ) { $SMSNAME=$ECF_NAME ; }
 $submission = $ENV{SUBMISSION} || "$hm_lib/submission.db";
 unless ( do $submission ) {
    die "could not compile submission data: $@\n" if $@;

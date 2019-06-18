@@ -4,7 +4,6 @@ require($ENV{'HM_LIB'}."/scr/utils.pm");
 
 #
 # Check consistency of choices in config_exp.h
-# The method is copied from hirlam/scripts/
 #
 
 # Get domain
@@ -29,7 +28,7 @@ foreach $var ( qw/ HM_LIB
                    HOST_MODEL HOST_SURFEX
                    SURFEX_LAKES
                    DOMAIN ILRES NOUTERLOOP
-                   TFLAG SCHEDULER
+                   TFLAG
                    f_JBCV f_JBBAL
                    COMPCENTRE VLEV LSMIXBC
                    ENSMSEL ENSINIPERT
@@ -77,7 +76,7 @@ while ( <@ARGV> ) {
 #
 
 if ( not $dry ) {
-   $config_updated="$HM_LIB/sms/config_updated.h";
+   $config_updated="$HM_LIB/ecf/config_updated.h";
    open CU, ">$config_updated" or die "cannot open $config_updated\n";
 }
 
@@ -145,11 +144,11 @@ $dtg = $ENV{DTG};
 $playfile = $ENV{PLAYFILE} or $playfile="harmonie";
 if ( ($BDINT lt 3) && ($HOST_MODEL eq "ifs") && ($BDSTRATEGY ne "era5") && ($dtg lt 2011111512) &&
 ($playfile eq "harmonie")) {
-  $error .= "ERROR: BDINT must be >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in sms/config_exp.h\n\n";
+  $error .= "ERROR: BDINT must be >= 3 to use $HOST_MODEL LBCs before 2011111512\n       Please change value of BDINT in ecf/config_exp.h\n\n";
 };
 
 if ( ($BDINT lt 3) && ($BDSTRATEGY eq "eps_ec") ) {
-  $error .= "ERROR: BDINT must be >= 3 for BDSTRATEGY=$BDSTRATEGY \n       Please change value of BDINT in sms/config_exp.h\n\n";
+  $error .= "ERROR: BDINT must be >= 3 for BDSTRATEGY=$BDSTRATEGY \n       Please change value of BDINT in ecf/config_exp.h\n\n";
 };
 
 #
@@ -317,14 +316,6 @@ if ( $SIMULATION_TYPE eq 'nwp' ) {
   }
  }
 
-} else {
-
- if ( $SIMULATION_TYPE ne 'climate' ) {
-  if ( $SCHEDULER ne MSMS ) {
-    $error .= " SIMULATION_TYPE=$SIMULATION_TYPE does not yet work with SCHEDULER=$SCHEDULER \n";
-  }
- }
-
 }# End check SIMULATION_TYPE
 
 
@@ -438,16 +429,12 @@ if ( not $dry and $ensmbr < 0 ) {
   # Define TASK_LIMIT if not set
   $task_limit = $ENV{TASK_LIMIT} or $task_limit = -1 ;
   print CU "export TASK_LIMIT=$task_limit\n";
-  # Let TASK_LIMIT replace SMSTASKMAX if not set and scheduler is mSMS
-  if ( $SCHEDULER eq MSMS and not $ENV{SMSTASKMAX} and $task_limit > 0 ) {
-   print CU "export SMSTASKMAX=$task_limit\n";
-  }
 
   # Put levels together with domain information
   $domain_props{'NLEV'}=$NLEV;
 
   #
-  # Update the sms/config_update.h file
+  # Update the ecf/config_update.h file
   #
   print CU "\n# Domain definitions for domain ".$DOMAIN."\n";
   for my $var ( sort keys %domain_props ) {
@@ -500,8 +487,8 @@ if ( not $dry and $ensmbr < 0 ) {
 
   # For ensemble members, source member specific settings
   print CU "if \[ \$\{ENSMBR--1\} -ge 0 \]; then\n"; 
-  print CU "  if \[ -s \$HM_LIB/sms/config_mbr\$ENSMBR.h \]; then\n";
-  print CU ". \$HM_LIB/sms/config_mbr\$ENSMBR.h\n";
+  print CU "  if \[ -s \$HM_LIB/ecf/config_mbr\$ENSMBR.h \]; then\n";
+  print CU ". \$HM_LIB/ecf/config_mbr\$ENSMBR.h\n";
   print CU "  fi\n";
   print CU "fi\n";
 

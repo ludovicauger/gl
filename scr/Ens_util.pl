@@ -1,6 +1,6 @@
 #!/usr/bin/env perl
 
-require($ENV{HM_LIB}.'/msms/harmonie.pm');
+require($ENV{HM_LIB}.'/suites/harmonie.pm');
 
 # A simple utility script to handle the ENSemble related environment
 # variables in Harmonie

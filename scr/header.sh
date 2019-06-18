@@ -22,7 +22,7 @@ Trapbody () {
     ls -l
     if [ "$1" ]; then
       cd $WRK
-      FAILNAME=Failed_${SMSPARENT}_${_this_}_$$
+      FAILNAME=Failed_${ECF_PARENT}_${_this_}_$$
       rm -rf $FAILNAME
       mv $1 $FAILNAME
       echo "$0: moved working directory to `pwd`/$FAILNAME"

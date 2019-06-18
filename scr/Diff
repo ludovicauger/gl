@@ -53,10 +53,10 @@ or directory is found in the repository, that matches <name> exactly.
 
         harmonie diff config-sh
 
-  4. show the differences of more sms related files (sms,
-     msms ...):
+  4. show the differences of more ecflow related files (ecf,
+     suites ...):
 
-        harmonie diff sms
+        harmonie diff ecf
 
   5. show differences of all files under gl, and use vi to show the
      differences, prompting for continuation after each file comparison:

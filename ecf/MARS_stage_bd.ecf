@@ -1,0 +1,16 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+
+Call MARS to stage boundary data for the current date
+
+%end
+
+MARS_prepare STAGE || exit
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

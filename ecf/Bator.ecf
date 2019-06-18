@@ -1,0 +1,23 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+Bator.sms:  possibly split Bator among several workers
+%end
+
+if [ $MULTITASK = "yes" ] ; then
+ if [ $ANAATMO == "LETKF" -a $HYBRID == "yes" ]; then
+   echo "So far HYBRID 3DVAR/LETKF can not be run with MULTITASK"
+   exit
+ else
+   %ENVT% perl -S multi_task.pl -n $HM_LIB/scr/Bator
+ fi
+else
+ %ENVT% Bator %ARGS%
+fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

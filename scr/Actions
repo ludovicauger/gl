@@ -177,12 +177,11 @@ case ${1?"no action specified"} in
          echo "$arg="$argval
       done
       ;;
-   m[Xx][Cc][Dd][Pp]|mon)
+   mon)
       shift
       cd $HM_DATA
 
-      if [ "$SCHEDULER" == "ECFLOW" ]; then
-          ## Recover original HARMONIE system environment
+      ## Recover original HARMONIE system environment
 	  if [ ! -s "$ENV_SYSTEM" ]; then
 	      echo "FATAL ERROR: HARMONIE system environment file '$ENV_SYSTEM' not found!"
 	      exit 1
@@ -196,15 +195,7 @@ case ${1?"no action specified"} in
 	  else
 	      echo "$ecflowui seems to be running already ... ?"
 	  fi
-      else
-	  mSMS_env=./.mSMS_env_sh
-	  if [ -s $mSMS_env ]; then
-	      echo "Sourcing environment of $SCHEDULER"
-              . $mSMS_env  1>/dev/null 2>&1
-	  fi
-	  set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
-	  echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
-      fi
+
       ;;
    *)
       echo $*

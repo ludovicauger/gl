@@ -5,7 +5,7 @@ cd $HM_DATA
 set -xe
 
 ENSMBR=000
-MBRCONFIG=$HM_LIB/sms/config_mbr$ENSMBR.h
+MBRCONFIG=$HM_LIB/ecf/config_mbr$ENSMBR.h
 [[ -s $MBRCONFIG ]] && source $MBRCONFIG
 
 

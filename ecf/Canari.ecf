@@ -1,0 +1,20 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+default.ecf:  the default ECFLOW container
+%end
+
+ export FORGIVE_ME=1
+ if [ -s $WRK/can_oper.dat -a $RUNNING_MODE == "operational" ] ; then
+    echo $( date +"%%Y-%%m-%%d %%T" ) >> $HM_DATA/severe_warnings.txt
+    echo "Not enough observations for assimilation in Canari!" >>  $HM_DATA/severe_warnings.txt
+ else
+    %ENVT% %TASK%
+ fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

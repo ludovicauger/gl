@@ -1,0 +1,66 @@
+<PRE>
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+edit OWNER $ENV{USER}
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		             # YMD not yet set
+edit HH "0"		             # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM}     # default
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit PP ""		             # for progress.log and progressPP.log
+edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
+edit HM_WD $ENV{HM_WD}
+edit HM_DATA "$ENV{HM_DATA}"
+edit HM_LIB "$ENV{HM_LIB}"
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+edit FORCE_BUILD ""
+edit LBCN 0
+
+incude system.inc
+
+   task InitRun
+
+   include build.inc
+
+   family Testbed
+      repeat integer CASE 1 $ENV{TESTBED_CASES} 1
+      complete [ $ENV{COMPLETE_FAMILY} =~ /:Testbed:/ ]
+      trigger ( Build == complete and InitRun == complete )
+
+      family Test_case
+        task Create_exp
+        task Follow_exp
+           trigger ( Create_exp == complete )
+        task Finalize_test_case
+           trigger ( Follow_exp == complete )
+        if ( $ENV{HOST1} )
+        task Finalize_test_case_host1
+           trigger ( Follow_exp == complete )
+        endif
+      endfamily 
+
+      task CollectLogs 
+         trigger ( Test_case == aborted or Test_case == complete )
+         edit ENVT 'FROM=Test_case'
+
+   endfamily # Testbed
+
+   family Finalize_testbed
+      trigger ( Testbed == complete )
+      task Testbed_comp
+      task CollectLogs 
+         trigger ( Testbed_comp == aborted or Testbed_comp == complete )
+         edit ENVT 'FROM=Finalize_testbed'
+   endfamily # Finalize_testbed
+
+   task Wrapup
+        trigger ( Finalize_testbed == complete )
+
+endsuite
+
+</PRE>

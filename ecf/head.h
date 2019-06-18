@@ -109,7 +109,7 @@ ENSSIZE=%ENSSIZE%
 export ENSSIZE
 
 EXP=%EXP%               export EXP
-export SMSPARENT SMSGRANDPARENT
-SMSPARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-1]' )
-SMSGRANDPARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-2]' )
+export ECF_PARENT ECF_GRANDPARENT
+ECF_PARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-1]' )
+ECF_GRANDPARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-2]' )
 export FORGIVE_ME=0

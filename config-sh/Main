@@ -33,8 +33,6 @@ export ENV_SYSTEM
 #|            to resume an interrupted experiment at check point     |#
 #|          - stop [$job]                                            |#
 #|            to stop a running process                              |#
-#|          - mXCdp                                                  |#
-#|            to start graphical monitoring when mini-SMS is running |#
 #|          - info                                                   |#
 #|            to obtain information on running HARMONIE jobs         |#
 #|          - showqueue                                              |#
@@ -133,46 +131,23 @@ cd $HM_WD
 . $ENV_SYSTEM
 
 #======================================== check the suite isn't running
-export SCHEDULER=${SCHEDULER-MSMS}
-SCHEDULER=`echo $SCHEDULER | tr '[a-z]' '[A-Z]'`
 
 # For following actions block request if suite is already active
-if echo $command | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod|mitraillette"; then
+if echo $command | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod"; then
   blockactive="yes"
 else
   blockactive="no"
 fi
 
-# Check that another mSMS/ecFlow scheduler is not already running for this EXP
-if [ "$SCHEDULER" = "MSMS" ]; then
-  if [ -s $HM_DATA/mSMS.pid ]; then
-    pid=`head -1 $HM_DATA/mSMS.pid`
-    psu=`ps -fu $USER | grep mSMS | grep " $pid "`
-    if [ "$psu" = "" -a "$QSUB" != yes ]; then
-      echo "Removing $HM_DATA/mSMS.pid as process $pid is no longer running."
-      rm $HM_DATA/mSMS.pid
-      rm -f $HM_DATA/.webserver
-      sleep 1
-    elif [ "$blockactive" = "yes" ]; then
-      echo "Another mSMS scheduler with pid $pid is already running for this experiment."
-      echo "$psu"
-      echo "To connect the monitor (mXCdp) to the running scheduler, type: 'Harmonie mon'."
-      exit 1
-    fi
-  fi
-elif [ "$SCHEDULER" = "ECFLOW" ]; then
-  # Determine and export default ECF_HOST and ECF_PORT and check if this experiment is already active
-  usernumber=$(id -u)
-  export ECF_PORT=${ECF_PORT-$((1500+usernumber))}
-  export ECF_HOST=${ECF_HOST-$(hostname)}
-  if [ "$blockactive" = "yes" ]; then
-    suite_state=$(ecflow_client --get_state=/$EXP --host=$ECF_HOST --port=$ECF_PORT 2>&1 | grep "^suite $EXP")
-    echo $suite_state | grep -q 'state:active' && \
-      { timestamp "Suite $EXP is already active in ecFlow server ${ECF_HOST}:${ECF_PORT}"; echo $suite_state; exit 1; }
-  fi
-else
-  timestamp "Unknown scheduler: $SCHEDULER"
-  exit 1
+# Check that another ecFlow scheduler is not already running for this EXP
+# Determine and export default ECF_HOST and ECF_PORT and check if this experiment is already active
+usernumber=$(id -u)
+export ECF_PORT=${ECF_PORT-$((1500+usernumber))}
+export ECF_HOST=${ECF_HOST-$(hostname)}
+if [ "$blockactive" = "yes" ]; then
+  suite_state=$(ecflow_client --get_state=/$EXP --host=$ECF_HOST --port=$ECF_PORT 2>&1 | grep "^suite $EXP")
+  echo $suite_state | grep -q 'state:active' && \
+    { timestamp "Suite $EXP is already active in ecFlow server ${ECF_HOST}:${ECF_PORT}"; echo $suite_state; exit 1; }
 fi
 
 #======================================================= version number
@@ -205,12 +180,10 @@ fi
   # HM_REV
   $MKDIR scr
   ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/scr/ scr || exit 1
-  $MKDIR sms
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/sms/ sms || exit 1
-  $MKDIR msms
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/msms/ msms || exit 1
   $MKDIR ecf
   ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/ecf/ ecf || exit 1
+  $MKDIR suites
+  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/suites/ suites || exit 1
 
   fi
 
@@ -232,14 +205,11 @@ fi
   if [ -d "$hm_CMODS/config-sh" ]; then
      ${RSYNC-rsync} -au $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh || exit 1
   fi
-  if [ -d "$hm_CMODS/sms" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/sms/ sms || exit
-  fi
-  if [ -d "$hm_CMODS/msms" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/msms/ msms || exit
-  fi
   if [ -d "$hm_CMODS/ecf" ]; then
      ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/ecf/ ecf || exit
+  fi
+  if [ -d "$hm_CMODS/suites" ]; then
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/suites/ suites || exit
   fi
 
 
@@ -247,22 +217,14 @@ fi
   if [ -d "$HM_WD/scr" ]; then
      ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/scr/ scr || exit
   fi
-  if [ -d "$HM_WD/sms" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/sms/ sms || exit
+  if [ -d "$HM_WD/ecf" ]; then
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/ecf/ ecf || exit
   fi
-  if [ -d "$HM_WD/msms" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/msms/ msms || exit
+  if [ -d "$HM_WD/suites" ]; then
+     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/suites/ suites || exit
   fi
   ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/config-sh/ config-sh || exit
   ${RSYNC-rsync} -a                $HM_WD/Env_submit Env_submit || exit
-
-  if [ $SCHEDULER == "ECFLOW" ] ; then
-    if [ -d "$HM_WD/ecf" ]; then
-      ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/ecf/ ecf || exit
-    fi
-    # Create ecf copies of the sms containers
-    $HM_LIB/scr/Create_ecf_container
-  fi
 
 ) || { timestamp failed; exit 1; }
 export HM_CLA

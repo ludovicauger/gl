@@ -1,0 +1,20 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+default.ecf:  the default ECFLOW container
+%end
+
+ # Run full dfi the first cycle
+ is_coldstart=$( cat $WRK/is_coldstart )
+ if [ $is_coldstart = "yes" ] ; then
+    DFI=fdfi
+ fi
+
+ %ENVT% %TASK%
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

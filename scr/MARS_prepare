@@ -104,9 +104,9 @@ while [ $LOOP -eq 0 ] ; do
      ARCHIVE=${LARCHIVE}
      BDDIR=${LBDDIR}
      CLIMDIR=${LCLIMDIR}
-     if [ -s $HM_LIB/sms/config_mbr$ENSMBR.h ] ; then
-       source $HM_LIB/sms/config_exp.h
-       source $HM_LIB/sms/config_mbr$ENSMBR.h
+     if [ -s $HM_LIB/ecf/config_mbr$ENSMBR.h ] ; then
+       source $HM_LIB/ecf/config_exp.h
+       source $HM_LIB/ecf/config_mbr$ENSMBR.h
      else
        [[ "$ENS_BD_CLUSTER" == yes ]] || { echo "Could not find and config file for $ENSMBR" ; exit 1 ; }
      fi

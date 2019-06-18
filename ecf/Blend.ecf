@@ -1,0 +1,73 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+default.ecf:  the default ECFLOW container
+%end
+
+ RUNTHIS=1
+
+ if [ $ANAATMO = "blending" ] ; then
+
+    FILE1=$WRK/fc_start
+    FILE2=$WRK/blend_first_guess
+    FILE3=$ARCHIVE/blended_first_guess
+
+    FG_POINTER=$FILE3
+    FC_POINTER=$FILE3
+
+ elif [ $ANAATMO = "3DVAR" -o $ANAATMO = "4DVAR" ] ; then
+
+    # In operational runs, skip blending if no observations were found
+    if [ -s $WRK/var_oper.dat -a $RUNNING_MODE == "operational" ] ; then
+
+      if [ -s $WRK/can_oper.dat ]; then
+       date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
+       echo "Not enough observations for assimilation. No files produced for Blend!" >>  $HM_DATA/severe_warnings.txt
+       RUNTHIS=0
+
+      else
+
+        # However, do blending with CANARI result if surface assimilation was OK
+        date +"%%Y-%%m-%%d %%T" >> $HM_DATA/severe_warnings.txt
+        echo "Not enough observations for upper air assimilation, but surface assimilation was performed. Blending surface assimilation" >>  $HM_DATA/severe_warnings.txt
+
+        FILE1=$WRK/fc_start
+        FILE2=$WRK/very_first_guess
+        FILE3=$ARCHIVE/ANAB1999+0000
+
+        FG_POINTER=$FILE3
+        FC_POINTER=$FILE3
+
+      fi
+
+    else
+
+      FILE1=$ARCHIVE/MXMIN1999+0000
+      FILE2=$WRK/very_first_guess
+      FILE3=$ARCHIVE/ANAB1999+0000
+
+      FG_POINTER=$FILE3
+      FC_POINTER=$FILE3
+
+    fi
+
+ else
+
+    exit "No handle for $ANAATMO" 
+
+ fi
+
+ if [ $RUNTHIS -eq 1 ] ; then
+   Blend $FILE1 $FILE2 $FILE3
+
+   # Change pointers
+   ln -sf $FG_POINTER $WRK/first_guess
+   ln -sf $FC_POINTER $WRK/fc_start
+ fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

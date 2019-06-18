@@ -1,0 +1,83 @@
+! $Id$
+<PRE>
+
+edit USER $ENV{USER}
+edit OWNER $ENV{USER}
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		             # YMD not yet set
+edit HH "0"		             # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM}     # default
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit PP ""		             # for progress.log and progressPP.log
+edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
+edit HM_WD $ENV{HM_WD}
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+
+include system.inc
+
+suite $ENV{EXP}
+
+   task InitRun
+
+   include build.inc
+
+   family Postprocessing
+         trigger ( Build == complete )
+      repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
+                                    ( Hour:HH <  $ENV{StartHourPP} ) ) or \
+                    ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \
+                                    ( Hour:HH >  $ENV{EndHour}     ) ) )
+         task Prepare_cycle
+
+         family obsmonitor
+if( ("$ENV{ANAATMO}" eq "none") || ("$ENV{OBSMONITOR}" eq "no") )
+            complete 1
+endif
+            trigger ( Prepare_cycle == complete )
+            task plotstat
+         endfamily # obsmonitor
+
+         family Extract4ver
+            trigger ( Prepare_cycle == complete )
+            task FetchOBS
+ifeq($ENV{OBSEXTR},none)
+            complete 1
+endif
+            task Run_fldver_all
+ifeq($ENV{FLDEXTR},'no')
+               complete 1
+endif
+            endfamily # fldextr
+         endfamily # Extract4ver
+
+         task Gather_extract
+            trigger ( Extract4ver == complete )
+         task Cleancycle
+            trigger ( Gather_extract == complete and \
+                          obsmonitor == complete )
+         family ECMWF
+if( ("$ENV{COMPCENTRE}" ne "ECMWF") || ("$ENV{ARCHIVE_ECMWF}" eq "no") )
+            complete 1
+endif
+            trigger ( Prepare_cycle == complete )
+            task RunInit 
+            task Archive_ECMWF
+               trigger ( ../Cleancycle == complete )
+         endfamily # ECMWF
+         task Archive_log
+            trigger ( ECMWF == complete and Cleancycle == complete )
+         task LogProgress
+            edit PP PP
+            trigger ( ECMWF == complete and Cleancycle == complete )
+      endfamily # Hour
+   endfamily # Postprocessing
+endsuite
+
+</PRE>

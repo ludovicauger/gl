@@ -1,0 +1,135 @@
+! Climate generation for Harmonie
+! Indentation rules for this file:
+!  - preprocessing constructs (if,loop) follow their own indentation, with
+!    2 new spaces for each new nested level
+!  - definiton file constructs (suite,family,task,trigger,complete,edit,...)
+!    are indented 3 new spaces for each new "level"
+! Please respect this when updating the file, it makes reading it easier
+<PRE>
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+edit OWNER $ENV{USER}
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		                 # YMD not yet set
+edit HH "0"		                 # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM} # default
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit PP ""		                 # for progress.log and progressPP.log
+edit ENSMBR -1                   # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
+edit HM_WD $ENV{HM_WD}
+edit HM_DATA "$ENV{HM_DATA}"
+edit HM_LIB "$ENV{HM_LIB}"
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+edit FORCE_BUILD ""
+edit LBCN 0
+edit StartDate $ENV{StartDate}
+edit StartHour $ENV{StartHour}
+
+include system.inc
+
+   task InitRun
+
+  if ( $ENV{BUILD} eq 'yes' )
+   include build.inc 
+  endif
+
+   family MakeCycleInput
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      complete [ $ENV{COMPLETE_FAMILY} =~ /:MakeCycleInput:/ ]
+      trigger ( InitRun == complete )
+
+      family Hour
+         repeat enumerated HH &Env('HH_LIST','union')
+        if ( $ENV{BUILD} eq 'yes' )
+         trigger ( ../Build == complete )
+        endif
+         complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) and \
+                                    ( Hour:HH <  $ENV{StartHour} ) ) or \
+                    ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) and \
+                                    ( Hour:HH >  $ENV{EndHour}   ) ) )
+      family Cycle
+         family Prepare_cycle
+          if( $ENV{ENSMSEL} ne '' )
+           task CheckMemberOptions
+          endif
+           task Prepare_cycle
+             if( $ENV{ENSMSEL} ne '' )
+              trigger ( CheckMemberOptions == complete )
+             endif
+loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
+  if( $ENV{ENSMSELX} =~ /@EEE@\b/ and '@EEE@' ne '-1' )
+           family Mbr@EEE@
+              trigger ( Prepare_cycle == complete )
+              edit ENSMBR @EEE@
+              task Prepare_cycle
+           endfamily # Mbr@EEE@
+  endif
+endloop
+         endfamily # Prepare_cycle
+        if ( $ENV{CREATE_CLIMATE} eq 'yes' )
+         family Climate
+            trigger ( Prepare_cycle == complete )
+loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
+  if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
+    if( '@EEE@' ne '-1' )
+            family Mbr@EEE@
+    endif
+               edit ENSMBR @EEE@
+               family PGD
+                  task Prepare_pgd
+    ifeq($ENV{ANAATMO},4DVAR)
+                  task Prepare_pgd_Lowres
+    endif
+    ifeq($ENV{ANAATMO},LETKF)
+      if( '@EEE@' eq &Env('ENSCTL','@EEE@') )
+                  task Prepare_pgd_lfi_ext
+                  task Prepare_pgd_fa_ext
+      endif
+    endif
+               endfamily # PGD
+               task Climate
+                  trigger ( PGD == complete )
+    ifeq($ENV{ANAATMO},LETKF)
+      if( '@EEE@' eq &Env('ENSCTL','@EEE@') )
+               task Climate_ext
+                  trigger ( PGD == complete )
+      endif
+    endif
+    if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{HOST_MODEL} =~ /a/ )
+               task ExtractBDclim
+    endif
+    if( &Env('ANAATMO','@EEE@') eq '4DVAR' )
+               task ClimateLowres
+                  trigger ( PGD == complete )
+    endif
+    if( $ENV{SPPT} eq 'yes' )
+               task Prepare_spg
+                  trigger ( PGD == complete )
+    endif
+    if( '@EEE@' ne '-1' )
+            endfamily
+    endif
+  endif
+endloop
+         endfamily # Climate
+
+      endfamily # Cycle
+
+      task CollectLogs
+         trigger ( Cycle == aborted or Cycle == complete )
+         edit ENVT 'FROM=MakeCycleInput'
+
+      endfamily # Hour
+
+   endfamily # MakeCycleInput
+
+   task Wrapup
+      trigger ( MakeCycleInput == complete )
+endsuite
+
+</PRE>
