@@ -113,17 +113,10 @@ LOGFILE_SUMMARY=$HM_DATA/testbed_comp_$REV.log_summary
 
 rm -f $LOGFILE_DETAILS $LOGFILE_SUMMARY
 
-if [ "$MAKEUP" == "yes" ]; then
-  METHOD="makeup"
-else
-  METHOD="gmkpack"
-fi
-
 echo "HARMONIE testbed results from $SMSHOST" > $LOGFILE_SUMMARY
 date >> $LOGFILE_SUMMARY
 echo >> $LOGFILE_SUMMARY
 echo "Configuration: $HARMONIE_CONFIG" >> $LOGFILE_SUMMARY
-echo " Build method: $METHOD" >> $LOGFILE_SUMMARY
 echo >> $LOGFILE_SUMMARY
 
 #
@@ -474,4 +467,4 @@ done
  " >> foo
 
  # Revision assumed to be *_rev-number of EXP name
- mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG ($EXP built with $METHOD) $STATUS" testbed@hirlam.org < foo
+ mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG ($EXP) $STATUS" testbed@hirlam.org < foo

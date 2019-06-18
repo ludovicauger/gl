@@ -70,7 +70,7 @@ case ${1?"no action specified"} in
                PLAYFILE=${PLAYFILE-climate}
             else
                # Install HARMONIE
-               PLAYFILE=${PLAYFILE-Install_rootpack}
+               PLAYFILE=${PLAYFILE-Makeup}
             fi
          elif [ $1 = obsmon -o $1 = obsmonprod ]; then
             # Run HARMONIE testbed

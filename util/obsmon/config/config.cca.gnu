@@ -17,7 +17,10 @@ MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod
 
 # Link
-ODBLIBS_EXTRA := -fopenmp $(AUXLIBS)/libmpi_serial.a -L$(NETCDF_DIR)/lib -lnetcdf  -L$(HM_LIB)/install/gnu/bfd -lbfd  -L$(HM_LIB)/install/gnu/libiberty -liberty  -lz -lgfortran
+ODBLIBS_EXTRA := -fopenmp -L$(MAKEUP_BUILD_DIR)/install/lib/ -lmpi_serial \
+                 -L$(NETCDF_DIR)/lib -lnetcdf  -L$(MAKEUP_BUILD_DIR)/install/gnu/bfd -lbfd  \
+                 -L$(MAKEUP_BUILD_DIR)/install/gnu/libiberty -liberty  -lz -lgfortran
+
 LD          := $(FC)
 LDFLAGS     := -O3 -fbacktrace -g -Wall -Werror -fopenmp
 

@@ -151,8 +151,6 @@ $obsmon_job{'ZMPPGL'}        = 'export MPPGL="mpirun -n 1' ;
 # Scalar jobs
 @scalar_list = ('Listen','Listen4Makegrib','Run_fldver_all','Listen4Postpp',
                 'ClimateInter','Climate','ClimateLowres',
-                'Build_rootpack','Build_pack',
-                'Build_master','Build_others',
                 'Makeup','Makeup_configure',
                 'Prep_ini_surfex','Bator','Bator_conv_sfc','Bator_conv',
                 'Bator_sevb','Bator_amsua','Bator_amsub',
@@ -221,11 +219,6 @@ $job_list{'Forecast'}{'ZOMP_NUM_THREADS'}  = 'export OMP_NUM_THREADS=1';
 $job_list{'Forecast'}{'WALLTIME'}        = $submit_type.' -t 02:00:00';
 
 $job_list{'Makeup'}{'WALLTIME'}        = $submit_type.'  -t 5:00:00';
-
-$job_list{'Build_rootpack'}{'WALLTIME'}        = $submit_type.' -t 5:00:00';
-$job_list{'Build_rootpack'}{'NODES'}           = $submit_type.' -N 1';
-$job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=16';
-$job_list{'Build_rootpack'}{'ZNPROC'}          = 'export NPROC=16';
 
 # Listen4Postpp
 $job_list{'Listen4Postpp'}{'ZNPROCX'}  = 'export NPROCX=1' ;

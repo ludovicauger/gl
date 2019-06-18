@@ -17,13 +17,8 @@ else
 fi
 
 # Set paths to ODB
-if [ "$MAKEUP" == "yes" ]; then
-  ODBLIBS_PATH=${MAKEUP_BUILD_DIR-$HM_LIB/$HARMONIE_CONFIG}/src
-  ODB_GLUE=$ODBLIBS_PATH/odb/scripts/
-else
-  ODBLIBS_PATH=$(HOMEPACK)/gmkpack_build/
-  ODB_GLUE=$(ODBLIBS_PATH)/src/main/odb/scripts/
-fi
+ODBLIBS_PATH=${MAKEUP_BUILD_DIR-$HM_LIB/$HARMONIE_CONFIG}/src
+ODB_GLUE=$ODBLIBS_PATH/odb/scripts/
 
 # Run make
 

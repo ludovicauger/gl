@@ -8,31 +8,6 @@
 # **** Build and bin paths ****
 # Definitions about Build, should fit with hm_rev
 BUILD=${BUILD-yes}                            # Turn on or off the compilation and binary build ( yes|no)
-case $MAKEUP in
-   no)
-                                              # Definitions about gmkpack, should fit with hm_rev
-      BUILD_ROOTPACK=${BUILD_ROOTPACK-no}     # Build your own ROOTPACK if it doesn't exists (yes|no)
-                                              # This may take several hours!
-                                              # Make sure you have write permissions in ROOTPACK directory defined in Env_system
-      REVISION=43h2                           # Revision ( or cycle ) number, has to be set even for the trunk!
-      BRANCH=trunk
-      VERSION=01                              # Version of revision/branch to use
-      OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
-
-      # Other things to compile with gmkpack
-      OTHER_PROGRAMS="pertcma mten convert_ecoclimap soda pgd blend \
-                      odbtools bator ioassign odbsql \
-                      blendsur addsurf surfex mandalay \
-                      prep lfitools sfxtools pregpssol" 
-   ;;
-   yes)
-   ;;
-   *)
-      echo "MAKEUP not valid or not set, Please set to yes/no in Env_system"
-      exit
-   ;;
-esac
-
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 COMPILE_ENKF=${COMPILE_ENKF-"no"}             # Compile LETKF code (yes|no)
@@ -450,7 +425,7 @@ export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TI
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA CSNOW NNCV NNCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE SURFEX_LAKES
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP
 export SURFEX_LSELECT CFORCING_FILETYPE
-export BUILD CREATE_CLIMATE REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
+export BUILD CREATE_CLIMATE
 export COMPILE_DABYFA COMPILE_ENKF
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES

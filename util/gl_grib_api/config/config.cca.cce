@@ -38,71 +38,17 @@ ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
-# Some default settings for environment variables
-MAKEUP     ?= yes
+ # Some default settings for environment variables
 
-GRIB_API_LIB ?=-L/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/lib -lgrib_api_f90 -lgrib_api -L/usr/local/apps/jasper/1.900.0/LP64/lib -ljasper -lm
-GRIB_API_INCLUDE ?=-I/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/include -I/usr/local/apps/jasper/1.900.0/LP64/include	
+ GRIB_API_LIB ?=-L/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/lib -lgrib_api_f90 -lgrib_api -L/usr/local/apps/jasper/1.900.0/LP64/lib -ljasper -lm
+ GRIB_API_INCLUDE ?=-I/usr/local/lib/metaps/lib/grib_api/$(GRIB_API_VERSION)/include -I/usr/local/apps/jasper/1.900.0/LP64/include	
 
+ FAINC_PATH ?= $(HM_LIB)/src
+ FALIB_PATH ?= $(FAINC_PATH)
 
-ifeq ($(MAKEUP),yes)
-FAINC_PATH ?= $(HM_LIB)/src
-FALIB_PATH ?= $(FAINC_PATH)
+ FALIB   := -L$(FALIB_PATH) -lbiper -lifsaux -letrans -ltrans -lifsaux -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb
 
-FAMOD   :=                      -I$(FAINC_PATH)/etrans/module \
-                                -I$(FAINC_PATH)/arpifs/module \
-                                -I$(FAINC_PATH)/trans/module \
-                                -I$(FAINC_PATH)/ifsaux/module \
-                                -I$(FAINC_PATH)/ifsaux/fa
-
-FAINC   :=                      -I$(FAINC_PATH)/etrans/interface \
-                                -I$(FAINC_PATH)/trans/interface \
-                                -I$(FAINC_PATH)/biper/interface \
-                                -I$(FAINC_PATH)/arpifs/namelist \
-                                -I$(FAINC_PATH)/odb/interface \
-                                -I$(FAINC_PATH)/.intfb
-
-FALIB   := -L$(FALIB_PATH) -lbiper -lifsaux -letrans -ltrans -lifsaux -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb
-
-else
-
-# EMOSLIB
-AUXLIBS ?=
-EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpidummy $(NETCDF_LIB)
-
-
-FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
-FAINC_PATH ?= $(FAPATH)
-FALIB_PATH ?= $(FAPATH)/lib
-
-FAMOD   :=                      -I$(FAINC_PATH)/src/local/etrans/module \
-                                -I$(FAINC_PATH)/src/local/arpifs/module \
-                                -I$(FAINC_PATH)/src/local/trans/module \
-                                -I$(FAINC_PATH)/src/local/ifsaux/module \
-                                -I$(FAINC_PATH)/src/local/ifsaux/fa \
-                                -I$(FAINC_PATH)/src/main/etrans/module \
-                                -I$(FAINC_PATH)/src/main/arpifs/module \
-                                -I$(FAINC_PATH)/src/main/trans/module \
-                                -I$(FAINC_PATH)/src/main/ifsaux/fa \
-                                -I$(FAINC_PATH)/src/main/ifsaux/module
-
-FAINC   :=                      -I$(FAINC_PATH)/src/local/etrans/interface \
-                                -I$(FAINC_PATH)/src/local/trans/interface \
-                                -I$(FAINC_PATH)/src/local/biper/interface \
-                                -I$(FAINC_PATH)/src/local/arpifs/namelist \
-                                -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arpifs \
-                                -I$(FAINC_PATH)/src/main/etrans/interface \
-                                -I$(FAINC_PATH)/src/main/trans/interface \
-                                -I$(FAINC_PATH)/src/main/biper/interface \
-                                -I$(FAINC_PATH)/src/main/arpifs/namelist \
-                                -I$(FAINC_PATH)/src/main/odb/interface \
-                                -I$(FAINC_PATH)/src/main/.intfb/arp
-
-
-FALIB   := -L$(FALIB_PATH) -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -lmse.local -lmpa.local
-
-endif
+ include $(ROOTDIR)/config/mod_inc_list
 
 endif
 

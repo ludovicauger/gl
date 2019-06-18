@@ -85,7 +85,6 @@ my %host_defs = (
    'LL_LIST'         => $ll,
    'BINDIR'         => '$HM_DATA/../'.$EXP.'/bin',
    'BUILD'          => 'no',
-   'BUILD_ROOTPACK' => 'no',
    'CONVERTFA'      => 'yes',
    'INT_SINI_FILE'  => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/SURFXINI.fa',
    'INT_BDFILE'     => '$ARCHIVE_ROOT/$YY/$MM/$DD/$HH/ELSCF${CNMEXP}ALBC@NNN@',

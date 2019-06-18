@@ -57,13 +57,7 @@ if [ "$SURFEX_OFFLINE_BINARIES" == "yes" ]; then
     [ -f $BINDIR/CONVERT_ECOCLIMAP_PARAM ] && mv $BINDIR/CONVERT_ECOCLIMAP_PARAM $BINDIR/CONVERT_ECOCLIMAP_PARAM-makeup
   fi
   ln -sf $HM_LIB/util/offline/MY_RUN/ECOCLIMAP/a.out $BINDIR/CONVERT_ECOCLIMAP_PARAM
-
-  # Legacy with gmkpack 
-  if [ "$MAKEUP" == "yes" ]; then
-    ln -sf $BINDIR/OFFLINE $BINDIR/SURFEX
-  else
-    ln -sf $BINDIR/SURFEX $BINDIR/OFFLINE
-  fi
+  ln -sf $BINDIR/OFFLINE $BINDIR/SURFEX
 fi
 
 trap - 0
