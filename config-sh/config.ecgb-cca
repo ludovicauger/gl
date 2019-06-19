@@ -55,7 +55,6 @@ export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
 export JOB_LIMIT=${JOB_LIMIT-30}  # Maximum number of jobs submitted by ecflow
 
@@ -143,9 +142,6 @@ export CPP="cpp -w"
 export PERL_TK		# Perl with Tk
 PERL_TK=perl
 
-export SMSTASKMAX
-SMSTASKMAX=20
-
 # 6.5 mini-SMS
 
 export PERLTKDIR		# the directory of the Perl-Tk toolkit
@@ -154,18 +150,6 @@ PERLTKDIR=
 # JOBOUTDIR, as known on ecgate
 export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE
-
-# How to send signals from tasks to scheduler
-export mSMS_SIGNAL_TRANSPORT    # "http" or "file"
-mSMS_SIGNAL_TRANSPORT=http
-
-# SMSFLAGDIR, as known on ecgate (ignored if http transport)
-export SMSFLAGDIR		# directory of mSMS semaphore files
-SMSFLAGDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE/$EXP
-
-# SMSFLAGDIR, as known on cca (ignored if http transport)
-export SMSFLAGDIRH1		# directory of mSMS semaphore files
-SMSFLAGDIRH1=`echo $HOME | sed "s/home/perm/"`/HARMONIE/$EXP
 
 export COLLECTLOG_SLEEP=10
 
@@ -196,9 +180,6 @@ export RSYNC_EXCLUDE="--exclude=.git* --exclude=Precompiled --exclude=ecgate/ --
 export GIT=git
 
 #export PERM=/perm/ms/$GROUP/$USER
-
-# Run mSMS as a batch job
-export QSUB=yes 
 
 # MARS
 export MARS_MULTITARGET_STRICT_FORMAT=1
@@ -231,5 +212,4 @@ export AGELIMIT=180
 export COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
 
 # 11. Set a maximum number of TASKS to be submitted to cca/ccb
-
 export TASK_LIMIT=${TASK_LIMIT-20}

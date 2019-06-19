@@ -16,7 +16,6 @@ $job = pop @tmp ;
 $submit_type ='#SBATCH' ;
 $submit      = "/usr/bin/sbatch $jobfile-q";
 $SMSHOST     = $ENV{ "HOST$host" };
-$TARGETNODE  = $SMSHOST;
 
 #
 # SETTINGS

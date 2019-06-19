@@ -203,7 +203,7 @@ sub CleanUp{
   foreach my $cleand ( @cleandirs  ) {
    foreach my $host ( @hosts ) {
       next if ( $host eq $SMSNODE || $host eq $myhost );
-      $hm_data=`( SMSHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
+      $hm_data=`( RUNHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
       chomp( $hm_data );
       next if ( $hm_data eq ""  ) ;
       print "\nTreating $cleand on $host ($hm_data):\n";
@@ -236,7 +236,7 @@ sub CleanUp{
    foreach my $host ( @hosts ) {
       next unless ( $host eq $SMSNODE );
       next if ( $host eq $myhost );
-      $hm_data=`( SMSHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
+      $hm_data=`( RUNHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
       chomp( $hm_data );
       print "\nTreating $celand on $host ($hm_data):\n";
       $files = $hm_data if $all;	# remove the whole directory
@@ -573,7 +573,7 @@ sub chgrp {
 # treat HM_DATA on all hosts, but treat SMSNODE (if in) separately, in the end
    foreach my $host ( @hosts ) {
       next if ( $host eq $SMSNODE || $host eq $myhost );
-      chomp($hm_data=qx(( SMSHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
+      chomp($hm_data=qx(( RUNHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
       print "treating HM_DATA on remote host $host ($hm_data):\n";
       my $cmd = "\'cd $hm_data \&\& $action\'";
       system "$rsh $host $cmd";
@@ -597,7 +597,7 @@ sub chgrp {
    foreach my $host ( @hosts ) {
       next unless ( $host eq $SMSNODE );
       next if ( $host eq $myhost );
-      chomp($hm_data=qx(( SMSHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
+      chomp($hm_data=qx(( RUNHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
       print "treating HM_DATA on $host ($hm_data):\n";
       system "$rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data; $action'";
    }

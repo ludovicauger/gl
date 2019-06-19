@@ -49,7 +49,7 @@ while ( $ENV{ "HOST$n" } ) {
 
    ( $hm_data[ $n ], $hm_lib[ $n ], $mkdir[ $n ] ) =
       split "\;",
-      `FAKEHOST=yes SMSHOST=$host; . $env_system  >&2; echo \$HM_DATA\\;\$HM_LIB\\;\$MKDIR\\;`;
+      `RUNHOST=$host; . $env_system  >&2; echo \$HM_DATA\\;\$HM_LIB\\;\$MKDIR\\;`;
 
 # this host
 # ---------

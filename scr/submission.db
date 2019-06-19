@@ -188,7 +188,7 @@ unless ( defined $jobout ) {
 #
 my $job_list = &get_job($ECF_NAME);
 if ( ref($job_list) eq 'HASH' ) {
-  my %is_special = map {$_=>1} ('SUBMIT','HOST','SMSHOST','KILL','VIEW','EOJ','TRAILER');
+  my %is_special = map {$_=>1} ('SUBMIT','HOST','RUNHOST','KILL','VIEW','EOJ','TRAILER');
   $submit_commands = '';
   for my $role ( sort keys %{ $job_list } ) {
     unless ( exists $is_special{$role} ) {
@@ -197,7 +197,7 @@ if ( ref($job_list) eq 'HASH' ) {
   }
   $submit = $job_list->{'SUBMIT'};
   $host = $job_list->{'HOST'};
-  $smshost = $job_list->{'SMSHOST'};
+  $runhost = $job_list->{'RUNHOST'};
   $kill_cmd = $job_list->{'KILL'};
   $view_cmd = $job_list->{'VIEW'};
   $eoj = $job_list->{'EOJ'};
@@ -205,12 +205,13 @@ if ( ref($job_list) eq 'HASH' ) {
 } else {
   ## Old style return_job, should be cleaned away
   die "Not interested in this old crap\n";
-  ##($submit_commands,$submit,$host,$SMSHOST,$kill_cmd) = &get_job($ECF_NAME) ;
+  ##($submit_commands,$submit,$host,$RUNHOST,$kill_cmd) = &get_job($ECF_NAME) ;
 }
 
 # Some jobs MUST be run on the local host, in the background
 if ( $ECF_NAME =~ m~InitRun|LogProgress~ ) {
-   $SMSHOST = $SMSNODE;
+   print "SMSNODE=$SMSNODE\n";
+   $RUNHOST = $SMSNODE;
    $submit = "$jobfile-q > $jobout 2>&1 &";
    $host = 0;
 }
@@ -233,8 +234,8 @@ if ( $host == 0 ) {
    @joboutdir=split('/', $jobout_host1);
    $#joboutdir -= 1;	# last element in path is the filename, not a directory
    $j_h = join('/',@joboutdir);
-   print STDERR "ssh $smshost 'mkdir -p $j_h'\n";        
-   system ("ssh $smshost 'mkdir -p $j_h'");        
+   print STDERR "ssh $runhost 'mkdir -p $j_h'\n";        
+   system ("ssh $runhost 'mkdir -p $j_h'");        
 }
 
 # Env_system and PseudoEnvironment for this host
@@ -333,7 +334,7 @@ sub return_job {
 
   # Defaults
   unless ( exists $job_list{$family} ) { $family = 'default'; } ;
-  $job_list{$family}{'SMSHOST'} ||= $SMSHOST;
+  $job_list{$family}{'RUNHOST'} ||= $RUNHOST;
   $job_list{$family}{'SUBMIT'}  ||= "$jobfile-q > $jobout 2>&1 &";
   $job_list{$family}{'KILL'}    ||= 'KillPid $$';
 

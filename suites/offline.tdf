@@ -250,7 +250,6 @@ endloop # ENSMBR
 loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
   if( $ENV{ENSMSELX} =~ /@EEE@\b/ )
     if( '@EEE@' ne '-1' )
-         edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
             trigger ( ( ../../../MakeCycleInput == complete ) or \
                     (  ../../../MakeCycleInput:YMD >  ../../../Date:YMD or \
@@ -325,11 +324,7 @@ endloop # ENSMBR
 
       task CollectLogs
          trigger ( Cycle == aborted or Cycle == complete )
-if( $ENV{ENSMFAIL} > 0 )
-         edit ENVT 'FROM=Date noABTonABT=1'
-else
          edit ENVT 'FROM=Date'
-endif
 
       task LogProgress
          trigger ( Cycle == complete and CollectLogs == complete )
@@ -363,7 +358,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                   ( ../../Date/Hour:HH == ../Hour:HH  and \
                     ../../Date == complete )))))
     else
-         edit _mSMS_maxfailed $ENV{ENSMFAIL}
          family Mbr@EEE@
             trigger  ( ../../../Date == complete or \
                      ( ../../../Date:YMD >  ../../../Postprocessing:YMD or \
@@ -391,11 +385,7 @@ endif
       task CollectLogs
          trigger ( ( Cycle == complete and Disk_cleaning == complete ) or \
                    ( Cycle == aborted or Disk_cleaning == aborted ) )
-if( $ENV{ENSMFAIL} > 0 )
-         edit ENVT 'FROM=Postprocessing noABTonABT=1' 
-else
          edit ENVT 'FROM=Postprocessing' 
-endif
 
       task LogProgress
          edit PP PP

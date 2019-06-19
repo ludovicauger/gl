@@ -113,7 +113,7 @@ LOGFILE_SUMMARY=$HM_DATA/testbed_comp_$REV.log_summary
 
 rm -f $LOGFILE_DETAILS $LOGFILE_SUMMARY
 
-echo "HARMONIE testbed results from $SMSHOST" > $LOGFILE_SUMMARY
+echo "HARMONIE testbed results from $ECF_HOST" > $LOGFILE_SUMMARY
 date >> $LOGFILE_SUMMARY
 echo >> $LOGFILE_SUMMARY
 echo "Configuration: $HARMONIE_CONFIG" >> $LOGFILE_SUMMARY
@@ -467,4 +467,4 @@ done
  " >> foo
 
  # Revision assumed to be *_rev-number of EXP name
- mail -s "Testbed $SMSHOST:$HARMONIE_CONFIG ($EXP) $STATUS" testbed@hirlam.org < foo
+ mail -s "Testbed $ECF_HOST:$HARMONIE_CONFIG ($EXP) $STATUS" testbed@hirlam.org < foo

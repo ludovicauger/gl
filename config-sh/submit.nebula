@@ -21,7 +21,6 @@ if ( $ENSMBR >= 0 ) {
 $submit_type ='#SBATCH' ;
 $submit      = "/usr/bin/sbatch $jobfile-q";
 $SMSHOST     = $ENV{ "HOST$host" };
-$TARGETNODE  = $SMSHOST;
 
 my $is_cooper = ($ENV{USER} eq 'cooper');
 my $is_forecast = ($ENV{USER} eq 'metno_op');

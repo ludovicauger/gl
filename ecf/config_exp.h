@@ -230,8 +230,6 @@ ENSINIPERT=bnd                          # Ensemble perturbation method (bnd). No
 EPERT_MODE="after"                      # add IC perturbations before/after analysis in EPS mode
 ENSCTL=                                 # Which member is my control member? Needed for ENSINIPERT=bnd. See harmonie.pm.
 ENSBDMBR=                               # Which host member is used for my boundaries? Use harmonie.pm to set.
-ENSMFAIL=0                              # Failure tolerance for all members.
-ENSMDAFAIL=0                            # Failure tolerance for members doing own DA. Not implemented.
 
 SCALE_PERT=yes                          # Scale perturbations based on energy norm and
 EREF=35000.                             # energy reference
@@ -479,7 +477,7 @@ export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
 export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF SPPT
 export MODIFY_LAKES
-export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL ENSMFAIL ENSMDAFAIL FESTAT
+export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL FESTAT
 export EPERT_MODE
 export PERTDIA_BDINT MULTITASK
 export ENS_BD_CLUSTER REARCHIVE_EPS_EC_OPER USE_REARCHIVE_EPS_EC_OPER ECFS_EPS_EC_BD_PATH
