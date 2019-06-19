@@ -137,7 +137,8 @@ export SCHEDULER=${SCHEDULER-MSMS}
 SCHEDULER=`echo $SCHEDULER | tr '[a-z]' '[A-Z]'`
 
 # For following actions block request if suite is already active
-if echo $command | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod|mitraillette"; then
+action=$(perl -e 'print $ARGV[0]' $command)
+if echo $action | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod|mitraillette"; then
   blockactive="yes"
 else
   blockactive="no"
