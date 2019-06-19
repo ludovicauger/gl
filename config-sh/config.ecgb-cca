@@ -59,7 +59,6 @@ export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
 export JOB_LIMIT=${JOB_LIMIT-30}  # Maximum number of jobs submitted by ecflow
 
-export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
 if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
 
   # Load appropriate modules for ecgb
@@ -178,17 +177,6 @@ export PYTHONPATH=/usr/local/apps/gdal/1.11.1/lib64/python2.6/site-packages:$PYT
 # 6.6 ECCODES
 
 export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES_DIR/share/eccodes/definitions
-
-# 6.8 GMKPACK
-
-export GMKROOT=$HM_LIB/util/gmkpack
-export ROOTPACK=/scratch/ms/spsehlam/hlam/common_rootpack
-export GMKFILE=XC30.$HARMONIE_CONFIG
-export GMKTMP=$HM_DATA/gmktmp
-export PATH=.:$GMKROOT/util:$PATH
-export HOMEPACK=$HM_LIB
-export HOMEBIN=$HM_LIB
-export AUXLIBS=/project/hirlam/harmonie/auxlibs/gnu/40h1
 
 # 6.9 GRIBEX
 

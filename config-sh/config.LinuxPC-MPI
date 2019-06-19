@@ -15,7 +15,6 @@ export HM_DATA=$HOME/scratch/hm_home/$EXP  # HM_DATA on main HIRLAM host
 export HM_EXP=$HM_DATA/$EXP
 export HM_LIB=$HM_DATA/lib		   # directory for scripts, compiled objects, executables
 
-export MAKEUP=yes
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.
@@ -39,14 +38,6 @@ export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                    
 export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR
 export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_000350/gribtemplates/  # Grib tables
 export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_000350/gribtables/         # Grib definitions
-
-
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-export ROOTPACK=$HM_DATA/../rootpack
-export GMKROOT=$HM_LIB/util/gmkpack
-export GMKFILE=GFORTRAN.LINUX-MPI
-export GMKTMP=/tmp
-export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
 
 
 # Climate data location
@@ -81,7 +72,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # Utilities
 
@@ -95,5 +86,5 @@ export SMSFLAGDIR=$HM_DATA
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA
 
-# Configuration identifier for gmkpack and util config files
+# Configuration identifier for makeup and util config files
 export HARMONIE_CONFIG=linux.gfortran.mpi

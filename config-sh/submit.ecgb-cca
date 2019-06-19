@@ -209,7 +209,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                           'PertAna',
                           'Pertobs_ecma','Pertobs_ccma','Get_AI','Prepare_AI',
                           'EKF_SURFEX_ref','EKF_SURFEX_perturbed',
-                          'Build_rootpack','Femars','Hybrid','LSmix',
+                          'Femars','Hybrid','LSmix',
                           'Blend_surf','BlendBgpert','ListenMbr','PostLETKF',
                           'Prepare_ob','Oulan','Bator','Bator_conv_sfc','Bator_conv',
                           'Bator_sevb','Bator_amsua','Bator_amsub',
@@ -338,13 +338,6 @@ $job_list{'Soda_oi_main'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=1' 
 $job_list{'Soda_oi_main'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs('.$ompthr_oim.') ConsumableMemory(10000 MB)' ;
 $job_list{'Soda_oi_main'}{'ENV'}           = $submit_type."environment    = OMP_NUM_THREADS=$ompthr_oim";
 $job_list{'Soda_oi_main'}{'ZZOMP'}         = 'export OMP_NUM_THREADS='.$ompthr_oim;
-
-# Build_rootpack
-$job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=8' ;
-$job_list{'Build_rootpack'}{'TOTAL_TASKS'}   = $submit_type.'-l EC_total_tasks=8' ;
-$job_list{'Build_rootpack'}{'RESOURCES'}     = $submit_type.'-l EC_memory_per_task=8000MB' ;
-$job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=8' ;
-$job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=8' ;
 
 # Makeup_configure
 #$job_list{'Makeup_configure'}{'TASK_PER_NODE'} = $submit_type.'-l EC_tasks_per_node=8' ;

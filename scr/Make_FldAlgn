@@ -7,8 +7,6 @@
 
 . header.sh
 
-if [ "$MAKEUP" = "yes" ]; then
-
 module unload gsl
 module load gsl/1.15
 
@@ -29,9 +27,3 @@ $MAKE ARCH=$HARMONIE_CONFIG || exit 1
 trap - 0
 exit
 
-else
-
-echo "Sorry, RadarFA-build currently only implemented for MAKEUP"
-exit 1
-
-fi

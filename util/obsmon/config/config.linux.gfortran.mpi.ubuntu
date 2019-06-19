@@ -10,11 +10,7 @@ CCFLAGS := -O3 -g  $(MACHINECPP)
 
 # Fortran
 FC := mpif90 
-ifeq "$(strip $(MAKEUP))" "yes"
-  MYFCFLAGS := -O3 -fdefault-real-8 -fbacktrace -g -Wall
-else
-  MYFCFLAGS := -O3 -fbacktrace -g -Wall
-endif
+MYFCFLAGS := -O3 -fdefault-real-8 -fbacktrace -g -Wall
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")

@@ -135,7 +135,7 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 	      'Field_monitor','SaniDisk','LogProgress','Wrapup') ;
 
 # Scalar jobs
-@scalar_list = ('default','Build_rootpack','Listen4Postpp','Fldextr',
+@scalar_list = ('default','Listen4Postpp','Fldextr',
 	        'Climate','Prepare_pgd','Addsurf',
 	        'OI_main','gl_bd','LBCn_all','Makeup_configure','Fldextr_all','PertAna','Pertdia');
 
@@ -175,13 +175,6 @@ for my $task ( 'Forecast', 'Dfi' ) {
     $job_list{$task}{'ZKMP_AFFINITY'} = 'export KMP_AFFINITY="disabled"';
   }
 }
-
-
-$job_list{'Build_rootpack'}{'WALLTIME'}        = $submit_type.'  -t 5:00:00';
-$job_list{'Build_rootpack'}{'NODES'}           = $submit_type.'  -N 1';
-$job_list{'Build_rootpack'}{'TASKS_PER_NODE'}  = $submit_type.' --ntasks-per-node='.$maxtasks;
-$job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS='.$maxtasks;
-$job_list{'Build_rootpack'}{'ZNPROC'}          = 'export NPROC='.$maxtasks;
 
 $job_list{'Prep_ini_surfex'}{'NODES'}   = $submit_type.' -N 1';
 $job_list{'Prep_ini_surfex'}{'TASKS_PER_NODE'}  = $submit_type.' --ntasks-per-node=1';

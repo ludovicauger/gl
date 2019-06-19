@@ -111,7 +111,6 @@ export SIMULATION_TYPE=research
 export JB_INTERPOL=no
 export ANAATMO=none
 export MKDIR="mkdir -p"
-export MAKEUP=yes
 export RUNNING_MODE="research"
 export FORGIVE_ME=0
 export TSTEP=60

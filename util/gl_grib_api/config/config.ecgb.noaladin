@@ -1,6 +1,5 @@
 # Config file for gl using grib_api
 ARCH=ecgb.noaladin
-MAKEUP ?= yes
 
 # CPP
 MACHINECPP :=
@@ -36,34 +35,6 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG ?= 
-
-ifeq ($(ALADINFLAG),-DALADIN)
-
- ifeq ($(MAKEUP),yes)
-  FAPATH     ?= /perm/ms/spsehlam/hlam/precompiled/harmonie_MUSC_cy40h1/makeup.ecgb/src
-  FAINC_PATH ?= $(FAPATH)
-  FALIB_PATH ?= $(FAPATH)
-  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
-
-  # EMOSLIB
-  EMOSLIB := -L$(FAPATH) -lbufr
-
- else
-
-  FAPATH ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
-  FAINC_PATH ?= $(FAPATH)/src
-  FALIB_PATH ?= $(FAPATH)/lib
-  # EMOSLIB
-  EMOSLIB := -L$(AUXLIBS) -lbufrR64 -lmpidummyR64
-
-  FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -lmse.local -lmpa.local -Wl,--end-group
-
- endif
-
-
-include $(ROOTDIR)/config/mod_inc_list
-
-endif
 
 GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
 

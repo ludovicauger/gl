@@ -237,7 +237,7 @@ $par_job{'ZKMP2'}    = 'export KMP_STACKSIZE=128m';
                 'MARS_stage_obs','MARS_prefetch_bd','Oulan','Finalize_test_case','Boundary_strategy','Archive_odb','FirstGuess','Blend','Tar_vfld','SaniDisk','Testbed_comp');
 @scalar_list = ('FetchOBS','odb2ascii','Prepare_pgd','Climate','Pertdia',
 		'Makegrib_an','Listen4Makegrib_fp','OI_main','Makeup_configure','default');
-@par_list    = ('Makeup','Dfi','Forecast','Postpp','Screening','Minim','Build_rootpack','4DVscreen','4DVminim','4DVtraj','Canari','Prep_ini_surfex','gl_bd','Listen2file','LBCn_all','Listen4Makegrib','Fldextr_all','PertAna','Bator','obsmon_stat_sfc','obsmon_stat_ecma','obsmon_stat_ccma');
+@par_list    = ('Makeup','Dfi','Forecast','Postpp','Screening','Minim','4DVscreen','4DVminim','4DVtraj','Canari','Prep_ini_surfex','gl_bd','Listen2file','LBCn_all','Listen4Makegrib','Fldextr_all','PertAna','Bator','obsmon_stat_sfc','obsmon_stat_ecma','obsmon_stat_ccma');
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -281,8 +281,6 @@ $job_list{'Listen4Makegrib'}{'ZMPPEXEC'} = 'export MPPEXEC=""';
 $job_list{'Listen4Makegrib'}{'ZMPI1C'} = 'export MPI_SHEPHERD=true';
 $job_list{'Listen4Makegrib'}{'ZLISTENER_MAXPIDS'} = 'export LISTENER_MAXPIDS=6';
 
-$job_list{'Build_rootpack'}{'ZNPROC'}    = 'export GMK_THREADS=16';
-$job_list{'Build_rootpack'}{'WALLTIME'}  = $submit_type.' -l walltime=05:00:00';
 #$job_list{'Make_sqlite3'}{'ZSQLITE3_CONF_ARG'} = 'export SQLITE3_CONF_ARG="CC=icc"';
 $job_list{'Bator'}{'NODES'} = $submit_type.' -l select=6:ncpus='.$ncpus.':mpiprocs=1,place=scatter:excl';
 $job_list{'Bator'}{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 1"';

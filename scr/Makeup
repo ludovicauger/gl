@@ -24,7 +24,7 @@ if [ -f $HM_DATA/.makeup_changes -o -f .makeup_not_complete -o "$MAKE_OWN_PRECOM
   fi
 
   #
-  # Build precompiled stuff (like rootpack in gmkpack) if requested
+  # Build precompiled stuff if requested
   #
 
   if [ "$MAKE_OWN_PRECOMPILED" == "yes" ] ; then

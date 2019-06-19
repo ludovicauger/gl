@@ -17,7 +17,6 @@ export HM_LIB=$HWRK/lib
 export PATH=$HM_LIB/scr:$PATH
 
 NAMELIST=namelist_atm
-export MAKEUP=yes
 
 source $HM_LIB/sms/config_exp.h
 export SURFEX_LSELECT=no

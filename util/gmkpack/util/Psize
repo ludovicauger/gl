@@ -1,4 +1,0 @@
-#!/bin/bash
-
-# Not used anymore. Only GMK_THREADS is used.
-exit 0

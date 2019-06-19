@@ -6,7 +6,7 @@
 # Identify and describe your system
 export COMPCENTRE=SMHI
 
-# Configuration identifier for gmkpack and util config files
+# Configuration identifier for makeup and util config files
 export HARMONIE_CONFIG=bi
 
 # Experiment identifier and directories
@@ -32,47 +32,26 @@ module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load smhi-modules
 module load ecflow/4.5.0
 
-# Makeup settings
-export MAKEUP=${MAKEUP-yes}
-
 # Derived environment variables depending on build options
-if [ "$MAKEUP" = "yes" ]; then
-  export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
-  #export PRECOMPILED="not_used"
-  #export MAKE_OWN_PRECOMPILED=no
-  # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-  # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-  # built on top of PRECOMPILED's compiled binaries.
-  # BUFR
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
-  # GRIBEX
-  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
-  # ECCODES
-  export ECCODES=$( which codes_info | xargs dirname | xargs dirname )
-  export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
-  export ECCODES_INCLUDE="-I${ECCODES}/include"
-  export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
-  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
-  # ODB
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
-else
-  echo "Build with GMKPACK not tested"
-  exit 1 
-  # BUFR
-  export AUXLIBS=/home/harmonie/auxlibs/cy38h1                             # Pre-installed auxlibs
-  export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # Directory with BUFR tables
-  # GRIBEX
-  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
-  # GRIB_API
-  module load grib_api/1.12.3-i1501
-  export GRIB_API=/software/apps/grib_api/1.12.3/i1501
-  export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
-  export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
-  # ODB
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
-fi
+export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
+#export PRECOMPILED="not_used"
+#export MAKE_OWN_PRECOMPILED=no
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+# BUFR
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
+# GRIBEX
+export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
+export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
+# ECCODES
+export ECCODES=$( which codes_info | xargs dirname | xargs dirname )
+export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
+export ECCODES_INCLUDE="-I${ECCODES}/include"
+export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
+# ODB
+export ODB_SCRPATH=$HM_LIB/src/odb/scripts
 
 # Run time libraries
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:$HDF5_DIR/lib
@@ -132,20 +111,6 @@ export MAKE=make
 export MKDIR="mkdir -p"
 export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync --no-acls --inplace"
-
-
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-if [ "$MAKEUP" != "yes" ]; then
-  # Extract version of fortran compiler
-  export LIBFRT=_not_set_
-  export ROOTPACK=/nobackup/smhid13/sm_uandr/rootpack
-  export GMKROOT=$HM_LIB/util/gmkpack
-  export HOMEPACK=$HM_DATA
-  export HOMEBIN=$HM_DATA/bin
-  export GMKFILE=INTEL.$HARMONIE_CONFIG
-  export GMKTMP=$HM_DATA/gmktmp
-  export PATH=.:$PATH:$GMKROOT/util
-fi
 
 # MAX PIDS for LISTENERS, etc.
 export LISTENER_MAXPIDS=${LISTENER_MAXPIDS:-2}

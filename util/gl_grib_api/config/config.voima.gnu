@@ -38,66 +38,13 @@ ALADINFLAG := -DALADIN
 ifeq ($(ALADINFLAG),-DALADIN)
 
 # Some default settings for environment variables
-MAKEUP     ?= yes
 
-ifeq ($(MAKEUP),yes)
 FAINC_PATH ?= $(HM_LIB)/$(ARCH)/lib/src
 FALIB_PATH ?= $(FAINC_PATH)
 
-FAMOD   :=                      -I$(FAINC_PATH)/etrans/module \
-                                -I$(FAINC_PATH)/arpifs/module \
-                                -I$(FAINC_PATH)/trans/module \
-                                -I$(FAINC_PATH)/ifsaux/module \
-                                -I$(FAINC_PATH)/ifsaux/fa
-
-FAINC   :=                      -I$(FAINC_PATH)/etrans/interface \
-                                -I$(FAINC_PATH)/trans/interface \
-                                -I$(FAINC_PATH)/biper/interface \
-                                -I$(FAINC_PATH)/arpifs/namelist \
-                                -I$(FAINC_PATH)/odb/interface \
-                                -I$(FAINC_PATH)/.intfb
-
 FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
-BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
-else
-
-# EMOSLIB
-AUXLIBS ?=
-EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr -lmpi_serial $(NETCDF_LIB)
-
-FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
-FAINC_PATH ?= $(FAPATH)
-FALIB_PATH ?= $(FAPATH)/lib
-
-FAMOD   :=                      -I$(FAINC_PATH)/src/local/etrans/module \
-                                -I$(FAINC_PATH)/src/local/arpifs/module \
-                                -I$(FAINC_PATH)/src/local/trans/module \
-                                -I$(FAINC_PATH)/src/local/ifsaux/module \
-                                -I$(FAINC_PATH)/src/local/ifsaux/fa \
-                                -I$(FAINC_PATH)/src/main/etrans/module \
-                                -I$(FAINC_PATH)/src/main/arpifs/module \
-                                -I$(FAINC_PATH)/src/main/trans/module \
-                                -I$(FAINC_PATH)/src/main/ifsaux/fa \
-                                -I$(FAINC_PATH)/src/main/ifsaux/module
-
-FAINC   :=                      -I$(FAINC_PATH)/src/local/etrans/interface \
-                                -I$(FAINC_PATH)/src/local/trans/interface \
-                                -I$(FAINC_PATH)/src/local/biper/interface \
-                                -I$(FAINC_PATH)/src/local/arpifs/namelist \
-                                -I$(FAINC_PATH)/src/local/odb/interface \
-                                -I$(FAINC_PATH)/src/local/.intfb/arpifs \
-                                -I$(FAINC_PATH)/src/main/etrans/interface \
-                                -I$(FAINC_PATH)/src/main/trans/interface \
-                                -I$(FAINC_PATH)/src/main/biper/interface \
-                                -I$(FAINC_PATH)/src/main/arpifs/namelist \
-                                -I$(FAINC_PATH)/src/main/odb/interface \
-                                -I$(FAINC_PATH)/src/main/.intfb/arp
-
-
-FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -lmse.local -lmpa.local -Xlinker -\)  
-
-endif
+ include $(ROOTDIR)/config/mod_inc_list
 
 BINUTILDIR=$(AUXLIBS)
 

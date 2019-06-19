@@ -1,6 +1,5 @@
 # Config file for gl using eccodes
 ARCH=cca.gnu
-MAKEUP ?= yes
 
 # CPP
 MACHINECPP :=
@@ -40,35 +39,17 @@ ALADINFLAG := -DALADIN
 ifeq ($(ALADINFLAG),-DALADIN)
 
  # Some default settings for environment variables
- MAKEUP     ?= yes
+ FAINC_PATH ?= $(FAPATH)/lib/src
+ FALIB_PATH ?= $(FAPATH)/lib/src
 
- ifeq ($(MAKEUP),yes)
-  FAINC_PATH ?= $(FAPATH)/lib/src
-  FALIB_PATH ?= $(FAPATH)/lib/src
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
-  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+ BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
 
-  BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
-
- else
-
-  FAPATH     ?= $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
-  FAINC_PATH ?= $(FAPATH)/src
-  FALIB_PATH ?= $(FAPATH)/lib
-
-  # EMOSLIB
-  AUXLIBS ?=
-  EMOSLIB := -L$(AUXLIBS) -lbufr -lmpi_serial $(NETCDF_LIB)
-
-  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -lmse.local -lmpa.local -Xlinker -\)  
-
-  BINUTILDIR=$(AUXLIBS)
-
- endif
+ include $(ROOTDIR)/config/mod_inc_list
 
 endif
 
-include $(ROOTDIR)/config/mod_inc_list
 
 # GRIBLIB
 GRIBLIB := $(ECCODES_LIB) $(EMOSLIB) -L$(BINUTILDIR)/bfd -lbfd -L$(BINUTILDIR)/libiberty -liberty -lz -ldl

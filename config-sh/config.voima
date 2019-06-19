@@ -6,7 +6,7 @@
 # Identify and describe your system
 export COMPCENTRE=FMI		                 # computer centre
 
-# Configuration identifier for gmkpack and util config files
+# Configuration identifier for makeup and util config files
 export HARMONIE_CONFIG=voima
 
 export HM_CS=${HM_CS-gnu}                             # compiling system
@@ -35,48 +35,27 @@ elif [ -s ./config-sh/choose_PrgEnv.voima ] ; then
  source ./config-sh/choose_PrgEnv.voima ${HM_CS}
 fi
 
-# Makeup settings
-export MAKEUP=${MAKEUP-yes}
-
 # Derived environment variables depending on build options
-if [ "$MAKEUP" = "yes" ]; then
-  export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
-  export MAKEUP_BUILD_GRIB_API_FLAG=""
-  #export PRECOMPILED="not_used"
-  #export MAKE_OWN_PRECOMPILED=no
-  # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-  # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-  # built on top of PRECOMPILED's compiled binaries.
-  # BUFR
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
-  # GRIBEX
-  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
-  # ECCODES
-  export ECCODES=$( which codes_info | xargs dirname | xargs dirname )
-  export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
-  export ECCODES_INCLUDE="-I${ECCODES}/include"
-  export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
-  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
-  # ODB
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
-else
-  echo "Build with GMKPACK not tested"
-  exit 1 
-  # BUFR
-  export AUXLIBS=/home/harmonie/auxlibs/cy38h1                             # Pre-installed auxlibs
-  export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # Directory with BUFR tables
-  # GRIBEX
-  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
-  # GRIB_API
-  module load grib_api/1.10.4-i1214
-  export GRIB_API=/software/apps/grib_api/1.10.4/i1214
-  export GRIB_API_INCLUDE=-I${GRIB_API}/include
-  export GRIB_API_LIB="-L${GRIB_API}/lib64 -lgrib_api_f90 -lgrib_api -ljasper"
-  # ODB
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
-fi
+export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
+export MAKEUP_BUILD_GRIB_API_FLAG=""
+#export PRECOMPILED="not_used"
+#export MAKE_OWN_PRECOMPILED=no
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+# BUFR
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
+# GRIBEX
+export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
+export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
+# ECCODES
+export ECCODES=$( which codes_info | xargs dirname | xargs dirname )
+export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
+export ECCODES_INCLUDE="-I${ECCODES}/include"
+export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
+# ODB
+export ODB_SCRPATH=$HM_LIB/src/odb/scripts
 
 # Run time libraries
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/opt/cray/pe/gcc-libs/:$NETCDF_DIR/lib:$HDF5_DIR/lib
@@ -138,22 +117,9 @@ export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync -e ssh"
 
 # For (mini-)SMS and mXCDP
-export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export PERL_TK=perl                                  # Perl with Tk
 export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
-
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-if [ "$MAKEUP" != "yes" ]; then
-  export LIBFRT=_please_define_me_
-  export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
-  export GMKROOT=$HM_LIB/util/gmkpack
-  export HOMEPACK=$HM_DATA
-  export HOMEBIN=$HM_DATA/bin
-  export GMKFILE=INTEL.$HARMONIE_CONFIG
-  export GMKTMP=$HM_DATA/gmktmp
-  export PATH=.:$PATH:$GMKROOT/util
-fi
 
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
