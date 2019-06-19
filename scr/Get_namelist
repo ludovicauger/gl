@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Namelist generator for Harmonie namelists
-# 
+#
 # Note that some variables in the namelists are still
 # added/changed/removed in the scripts themselves
 #
@@ -10,7 +10,7 @@
 # Ulf Andrae, SMHI, 2013
 #
 
-set -a 
+set -a
 
 # Arguments
 NAMELIST=${1:-ALL}
@@ -27,6 +27,7 @@ NREQIN_TKE=${NREQIN_TKE--1}
 GNSS_OBS=${GNSS_OBS-0}
 LVARBC_GNSS=${LVARBC_GNSS-F}
 LHARATU=${LHARATU-.FALSE.}
+LSTATNW=${LSTATNW-.FALSE.}
 TSTEP_4D=${TSTEP_4D-0}
 CIFDIR=${CIFDIR-''}
 NPROMA=${NPROMA--30}
@@ -249,7 +250,7 @@ for NAMELIST in $NAMELISTS ; do
 
  letkf)
     NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm letkf"
-    ;; 
+    ;;
 
  climate)
     NAMELIST_CONFIG="-n empty.pm -n harmonie_namelists.pm global host_specific mpp climate"
@@ -306,7 +307,7 @@ for NAMELIST in $NAMELISTS ; do
  TARGET=${TARGET:-namelist_$NAMELIST}
  echo "Generate namelist for $NAMELIST"
  echo " CONFIG:$NAMELIST_CONFIG"
- $HM_LIB/nam/gen_namelist.pl $NAMELIST_CONFIG > $TARGET || { echo "Could not create $TARGET" ; exit 1 ; } 
+ $HM_LIB/nam/gen_namelist.pl $NAMELIST_CONFIG > $TARGET || { echo "Could not create $TARGET" ; exit 1 ; }
 
  TARGET=""
 

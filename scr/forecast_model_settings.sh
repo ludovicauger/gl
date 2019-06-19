@@ -1,4 +1,4 @@
-# Settings for hourly based and minute (time-step) based output 
+# Settings for hourly based and minute (time-step) based output
 if [ "$TFLAG" = min ] ; then
   LLINC=".FALSE."
 else
@@ -46,6 +46,10 @@ else
   lspbdc=.FALSE.
 fi
 
+export LSTATNW=.FALSE.
+if [ "$STATNW"  = yes ]; then
+  LSTATNW=.TRUE.
+fi
 
 export LHARATU=.FALSE.
 if [ "$HARATU"  = yes ]; then

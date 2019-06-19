@@ -38,6 +38,8 @@
 !!    -------------
 !!      Original 25 Aug 2011
 !!      S. Riette Jan 2012: support for both order of vertical levels
+!!      Wim de Rooy June 2019: update statistical cloud scheme (now including
+!!                             covariance term for MF contribution)
 !! --------------------------------------------------------------------------
 !
 !*      0. DECLARATIONS
@@ -50,6 +52,7 @@ USE MODI_COMPUTE_FUNCTION_THERMO_MF
 !
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMPARAR  ,ONLY : YRPARAR
 !
 IMPLICIT NONE
 !
@@ -85,6 +88,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*                    0.2 initialisation
 !
 IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD_STAT',0,ZHOOK_HANDLE)
+ASSOCIATE(LSTATNW=>YRPARAR%LSTATNW)
 !
 !----------------------------------------------------------------------------
 !
@@ -127,6 +131,17 @@ IF (KRRL > 0)  THEN
 !
 
     PSIGMF(:,:) = PSIGMF(:,:) + ZAMOIST(:,:) **2 * MZF_MF(KKA,KKU,KKL,ZFLXZ(:,:))
+IF (LSTATNW) THEN
+!wc Now including convection covariance contribution in case of LSTATNW=TRUE
+!
+!       1.2.2 contribution from <Rnp Thl>
+   ZFLXZ(:,:) = - XTAUSIGMF * (PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KKA,KKU,KKL,PRTM(:,:))) * &
+                               GZ_M_W_MF(KKA,KKU,KKL,PTHLM(:,:),PDZZ(:,:)) + &
+                               PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KKA,KKU,KKL,PTHLM(:,:))) * &
+                               GZ_M_W_MF(KKA,KKU,KKL,PRTM(:,:),PDZZ(:,:)))
+
+ PSIGMF(:,:) = PSIGMF(:,:) - MIN(0.,ZAMOIST(:,:)*ZATHETA(:,:)*MZF_MF(KKA,KKU,KKL,ZFLXZ(:,:)))
+ENDIF
 !
 !        1.3  Vertical part of Sigma_s
 !
@@ -135,6 +150,7 @@ ELSE
   PSIGMF(:,:) = 0.
 END IF
 !
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD_STAT',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE COMPUTE_MF_CLOUD_STAT

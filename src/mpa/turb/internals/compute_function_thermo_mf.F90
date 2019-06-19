@@ -5,14 +5,14 @@
 !     #################################################################
 !
 !!
-!!****  *COMPUTE_FUNCTION_THERMO_MF* - 
+!!****  *COMPUTE_FUNCTION_THERMO_MF* -
 !!
 !!    PURPOSE
 !!    -------
 !!
 !!**  METHOD
 !!    ------
-!!    
+!!
 !!
 !!    EXTERNAL
 !!    --------
@@ -26,7 +26,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!     
+!!
 !!     JP Pinty      *LA*
 !!
 !!    MODIFICATIONS
@@ -37,13 +37,15 @@
 !!     S. Riette Sept 2011 : remove of unused PL?OCPEXN, use of received ice fraction
 !!
 !! --------------------------------------------------------------------------
-!       
+!
 !*      0. DECLARATIONS
 !          ------------
 !
 USE MODD_CST
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
+USE YOMPARAR  ,ONLY : YRPARAR
+
 !
 IMPLICIT NONE
 !
@@ -64,12 +66,12 @@ REAL, DIMENSION(:,:), INTENT(OUT)   :: PT      ! temperature
 REAL, DIMENSION(:,:), INTENT(OUT)  ::  PAMOIST,PATHETA
 !
 !-------------------------------------------------------------------------------
-! 
+!
 !*       0.2   Declarations of local variables
 !
 REAL                :: ZEPS         ! XMV / XMD
 REAL, DIMENSION(SIZE(PTH,1),SIZE(PTH,2)) ::     &
-          ZCP,                        &  ! Cp 
+          ZCP,                        &  ! Cp
           ZE,                         &  ! Saturation mixing ratio
           ZDEDT,                      &  ! Saturation mixing ratio derivative
           ZAMOIST_W,                  &  ! Coefficients for s = f (Thetal,Rnp)
@@ -84,6 +86,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('COMPUTE_FUNCTION_THERMO_MF',0,ZHOOK_HANDLE)
+ASSOCIATE(LSTATNW=>YRPARAR%LSTATNW)
+
 !
   ZEPS = XMV / XMD
 
@@ -94,11 +98,11 @@ ZCP=XCPD
 
 IF (KRR > 0) ZCP(:,:) = ZCP(:,:) + XCPV * PR(:,:,1)
 
-DO JRR = 2,1+KRRL  ! loop on the liquid components  
+DO JRR = 2,1+KRRL  ! loop on the liquid components
    ZCP(:,:)  = ZCP(:,:) + XCL * PR(:,:,JRR)
 END DO
 
-DO JRR = 2+KRRL,1+KRRL+KRRI ! loop on the solid components   
+DO JRR = 2+KRRL,1+KRRL+KRRI ! loop on the solid components
   ZCP(:,:)  = ZCP(:,:)  + XCI * PR(:,:,JRR)
 END DO
 
@@ -109,9 +113,9 @@ PT(:,:) =  PTH(:,:) * PEXN(:,:)
 !
 !! Liquid water
 !
-IF ( KRRL >= 1 ) THEN 
+IF ( KRRL >= 1 ) THEN
 !
-!*       Lv/Cph 
+!*       Lv/Cph
 !
   ZLVOCP(:,:) = (XLVTT + (XCPV-XCL) *  (PT(:,:)-XTT) ) / ZCP(:,:)
 !
@@ -129,6 +133,12 @@ IF ( KRRL >= 1 ) THEN
                  * ZE(:,:) * ( 1. + ZE(:,:) / ZEPS )
 !
 !*      Compute Amoist
+!       and Atheta
+!
+IF (LSTATNW) THEN
+  ZAMOIST_W(:,:)=  1.0 / ( 1.0 + ZDEDT(:,:) * ZLVOCP(:,:) )
+  ZATHETA_W(:,:)= ZAMOIST_W(:,:) * ZDEDT(:,:)
+ELSE
 !
   ZAMOIST_W(:,:)=  0.5 / ( 1.0 + ZDEDT(:,:) * ZLVOCP(:,:) )
 !
@@ -145,14 +155,14 @@ IF ( KRRL >= 1 ) THEN
           )                                                             &
          - ZDEDT(:,:)                                                   &
         )
-
+ENDIF
 !
 !! Solid water
 !
-  IF ( KRRI >= 1 ) THEN 
+  IF ( KRRI >= 1 ) THEN
 
 !
-!*       Ls/Cph 
+!*       Ls/Cph
 !
     ZLSOCP(:,:) = (XLSTT + (XCPV-XCI) *  (PT(:,:)-XTT) ) / ZCP(:,:)
 !
@@ -171,6 +181,12 @@ IF ( KRRL >= 1 ) THEN
 !
 !*      Compute Amoist
 !
+!       and Atheta
+!
+IF (LSTATNW) THEN
+   ZAMOIST_I(:,:)=  1.0 / ( 1.0 + ZDEDT(:,:) * ZLSOCP(:,:) )
+   ZATHETA_I(:,:)= ZAMOIST_I(:,:) * ZDEDT(:,:)
+ELSE
     ZAMOIST_I(:,:)=  0.5 / ( 1.0 + ZDEDT(:,:) * ZLSOCP(:,:) )
 !
 !*      Compute Atheta
@@ -186,6 +202,7 @@ IF ( KRRL >= 1 ) THEN
           )                                                             &
          - ZDEDT(:,:)                                                   &
         )
+ENDIF
 
   ELSE
     ZAMOIST_I(:,:)=0.
@@ -202,5 +219,7 @@ ELSE
   PAMOIST(:,:) = 0.
   PATHETA(:,:) = 0.
 ENDIF
+END ASSOCIATE
+
 IF (LHOOK) CALL DR_HOOK('COMPUTE_FUNCTION_THERMO_MF',1,ZHOOK_HANDLE)
 END SUBROUTINE COMPUTE_FUNCTION_THERMO_MF

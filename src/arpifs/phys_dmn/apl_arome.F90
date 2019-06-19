@@ -72,7 +72,7 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! KLEV : END OF VERTICAL LOOP AND VERTICAL DIMENSION(NFLEVG IN *CPG*).
 ! KSTEP : TIME STEP NUMBER (starting with zero)
 ! KSGST : NUMBER OF SUBGRID SURFACE TEMPERATURES AND FLUXES (NTSSG IN *CPG*)
-! PDT : TIME STEP (in s) 
+! PDT : TIME STEP (in s)
 ! LDXFUMSE : T if CDCONF=X in order not to increment surfex timer in that case
 !-----------------------------------------------------------------------
 ! PGEMU      : SINE OF GEOGRAPHICAL LATITUDE
@@ -89,8 +89,8 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PCLON      : cosine of geographical longitude.
 ! PSLON      : sine of geographical longitude.
 ! PVO3ABC    : OZONE COEFFICIENTS FOR ARPEGE PROFILES
-! PLSM       : -ATMOSPHERIC MODEL- LAND-SEA MASK (! MAY BE DIFFERENT FROM 
-!              THE SURFACE ONE) 
+! PLSM       : -ATMOSPHERIC MODEL- LAND-SEA MASK (! MAY BE DIFFERENT FROM
+!              THE SURFACE ONE)
 ! PAESEA     : AEROSOLS MARINS (SI NVCLIA >= 4)
 ! PAESEA     : MARINE AEROSOLS (IF NVCLIA >= 4)
 ! PAELAN     : AEROSOLS CONTINENTAUX (SI NVCLIA >= 4)
@@ -111,7 +111,7 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PAPHIFM    : GEOPOTENTIAL ON FULL-LEVELS
 ! PAPRSM     : PRESSURE ON HALF LEVELS
 ! PAPRSFM    : PRESSURE ON FULL LEVELS.
-! PRDELPM    : INVERSE OF PDELP 
+! PRDELPM    : INVERSE OF PDELP
 ! PDELPM     : LAYER THICKNESS IN PRESSURE UNITS
 
 ! PTM        : TEMPERATURE.
@@ -137,7 +137,7 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !-----------------------------------------------------------------------
 ! - INOUT
 
-! PGPAR       : BUFFER FOR 2D FIELDS - CONTAINS PRECIP, ALBEDO, EMISS, TS 
+! PGPAR       : BUFFER FOR 2D FIELDS - CONTAINS PRECIP, ALBEDO, EMISS, TS
 !             : SURFACE FLUXES
 ! PEMTD       : DOWNWARD LONGWAVE EMISSIVITY
 ! PEMTU       : UPWARD   LONGWAVE EMISSIVITY
@@ -187,7 +187,7 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! PFRTHC      : LONGWAVE CLEAR SKY NET RADIATIVE FLUX
 ! PFRSOC      : SHORTWAVE CLEAR SKY NET RADIATIVE FLUX
 
-! variables used in input for radiation in case no surface scheme is used 
+! variables used in input for radiation in case no surface scheme is used
 
 ! PALBIN     : MODEL SURFACE SHORTWAVE ALBEDO.
 ! PEMIS      : MODEL SURFACE LONGWAVE EMISSIVITY.
@@ -243,8 +243,8 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 
 !     Method
 !     ------
-!     - convert aladin variables into mesonh variables (level inversion 
-!       and q to r, t to theta) 
+!     - convert aladin variables into mesonh variables (level inversion
+!       and q to r, t to theta)
 !     - call mesoNH physics and ECMWF radiation scheme
 !     - convert mesoNH tendencies to aladin tendencies
 
@@ -256,44 +256,44 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     externalisation of surface scheme call + small cleaning (20-07-04) Y.Seity
 !     Modifications
 !     -------------
-!      G. Hello 04-02-06: Add the call of KFB-convection scheme 
+!      G. Hello 04-02-06: Add the call of KFB-convection scheme
 !                         for future use in ALARO
-!      T.Kovacic 04-05-05: Added ZCVTENDPR and ZCVTENDPRS 
+!      T.Kovacic 04-05-05: Added ZCVTENDPR and ZCVTENDPRS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      F.Bouyssel 04-05-05: New arguments in ACRADIN
 !     Y. Seity 30-Sept-2005 Add MNH Chemistry scheme
 !     R. Zaaboul 15-feb-2006 add surface scheme call
-!     T.Kovacic  2006-03-23: calls to subroutines for budgets 
+!     T.Kovacic  2006-03-23: calls to subroutines for budgets
 !                             and new arguments PFRTH and PFRSO
-!     Y. Seity   2007-05-07: add CFU and XFU calculations 
+!     Y. Seity   2007-05-07: add CFU and XFU calculations
 !                           and call aro_ground_diag
-!     S.Ivatek-S 2007-04-17: Over dimensioning of PGPAR by NGPAR+1 just 
+!     S.Ivatek-S 2007-04-17: Over dimensioning of PGPAR by NGPAR+1 just
 !                            (KLON,NGPAR) is used boundary checking bf
 !     T.Kovacic  2007-03-16: Fourth dim. in APFT
-!     JJMorcrette, ECMWF, 20080325: dummy arguments for RADACT to allow for 
+!     JJMorcrette, ECMWF, 20080325: dummy arguments for RADACT to allow for
 !                        using a new sulphate climatology in the ECMWF model
 !     Y. Seity   2008-06-15: correct calculations of PFRTHDS, PFRSODS and PFCLL
 !     Y. Seity   2008-09-29: phasing Chemistry corrections
 !     O.Riviere  2008-10-01: introduction of new data flow for DDH in Arome
 !     Y. Seity   2009-05-03: new version of EDKF and implementation of EDMF
-!     Y. Seity   2009-10-03: add missed deallocations 
+!     Y. Seity   2009-10-03: add missed deallocations
 !     S. Riette  2009-03-25: Arguments modification for AROCLDIA to add HTKERAF
 !     K. Yessad (Jul 2009): remove CDLOCK + some cleanings
 !     A. Alias   2009-09-01: Sulfate and Volcano aerosols added (call radaer)
 !     S. Riette  2010-01-19: ZZI_UM, ZZI_VM and ZDEPTH_HEIGHT are given
-!                            ARO_GROUND_DIAG in 3D.                     
+!                            ARO_GROUND_DIAG in 3D.
 !     Y. Seity   2010-03-09: add PFEVN and PFEVL
 !     Y. Bouteloup 2010-03-26 : Add PQLRAD et PQIRAD
 !     Y. Seity : Test TKE > 0.
 !     Y. Seity : Optimized version of EDKF + diag HCLS
 !     Y. Seity : 2010-09 Save Ts at the end of apl_arome for ICMSH+0000
-!     L. Bengtsson (2010): Introduce cloud diagnostics based on geop. 
-!                               height (LWMOCLOUD), AND cloud-overlap assumptions 
+!     L. Bengtsson (2010): Introduce cloud diagnostics based on geop.
+!                               height (LWMOCLOUD), AND cloud-overlap assumptions
 !                               from C. Wittman 2009 (LACPANMX + WMXOV)
 !     S. Riette: 2010-12 aro_ground_diag interface modified
 !     Y. Seity: 2010-12 add hail diagnostic
 !     R. El Khatib 30-Jun-2010 NEC directive noloopfusion to preserve critical regions
-!     P.Marguinaud 2010-06-29 : KSURFEXCTL flag (disable SURFEX) 
+!     P.Marguinaud 2010-06-29 : KSURFEXCTL flag (disable SURFEX)
 !     2010-12    B. Decharme  : modify the radiative coupling with surfex (SW per band in ACRADIN and RADHEAT)
 !     2011-02    A. Voldoire : add ZAERINDS to CALL RADAER and ACRADIN
 !                              for sulfate indirect effect computation
@@ -322,6 +322,7 @@ SUBROUTINE APL_AROME(YDGEOMETRY,YDSURF, KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     2016-09, J. Masek: Proper calculation of sunshine duration in ACRANEB2.
 !     2016-10, P. Marguinaud : Port to single precision
 !     2018-05, E. Gleeson: Corrected misplaced arguments in ACRANEB2 call.
+!     2019-06, W. de Rooy: Modifications for new set-up statistical cloud scheme (LSTATNW)
 ! End modifications
 !-------------------------------------------------------------------------------
 
@@ -375,20 +376,20 @@ TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBL 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSGST
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-LOGICAL           ,INTENT(IN)    :: LDXFUMSE 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT
+LOGICAL           ,INTENT(IN)    :: LDXFUMSE
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0LU(KLON)
@@ -396,8 +397,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0M(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0N(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLON(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLON(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVO3ABC(KLON,3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVO3ABC(KLON,3)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESEA(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAELAN(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESOO(KLON)
@@ -405,34 +406,34 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEDES(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESUL(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEVOL(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(KLON,YGPSDT%NG2D)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIM(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSM(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSFM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELPM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQVM(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIM(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSM(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSFM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELPM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELPM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQVM(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPM(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQRM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQGM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTKEM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEFB1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEFB2(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEFB3(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQIM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQRM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQGM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTKEM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEFB1(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEFB2(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEFB3(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVM(KLON,KLEV,YGFL%NGFL_EXT)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWM(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(KLON,YRPARAR%NGPAR+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSIGM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWM(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(KLON,YRPARAR%NGPAR+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCEU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCEV(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFORCET(KLON,KLEV)
@@ -455,21 +456,21 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGRPROX(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMIXP(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLUXC(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGRSURF(KLON)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLFS(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLFS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLRAD(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEDR(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQIRAD(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSIGS(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDT(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDR(KLON,KLEV,YRPARAR%NRR) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDU(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDV(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDW(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDTKE(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSIGS(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDT(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDR(KLON,KLEV,YRPARAR%NRR)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDU(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDV(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDW(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDTKE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRH(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDEFB1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDEFB2(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDEFB3(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDEFB1(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDEFB2(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDEFB3(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDEXT(KLON,KLEV,YGFL%NGFL_EXT)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBIN(KLON)
 ! daand: radflex; made target
@@ -482,19 +483,19 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSODS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOPT(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOC(KLON,0:1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRTHC(KLON,0:1)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(KLON,KLEV,YGFL%NGFL_EZDIAG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCH(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCL(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCM(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCT(KLON) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSL(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSN(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSG(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSH(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRTU(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRTV(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCS(KLON,KSGST+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCH(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCL(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCM(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLCT(KLON)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSL(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSN(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSG(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSH(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRTU(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTRTV(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCS(KLON,KSGST+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCLL(KLON,KSGST+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFCLN(KLON,KSGST+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFEVL(KLON,KSGST+1)
@@ -509,9 +510,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHUCLS(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUGST(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVGST(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPBLH(KLON)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSG(KLON) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSG(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDUR(KLON)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIAGH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIAGH(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSFORC(KLON,YRPHYDS%NSFORC)
 ! daand: radflex
 TYPE(TYPE_INTPROCSET), INTENT(INOUT) :: YDPROCSET
@@ -558,7 +559,7 @@ REAL(KIND=JPRB) :: ZAEO, ZAEN
 REAL(KIND=JPRB) :: ZDT, ZDT2, ZINVDT, ZINVG, ZRSCP, ZINVATM, Z_WMAX, Z_WMIN
 REAL(KIND=JPRB) :: ZALBD(KLON,YRERAD%NSW), ZALBP(KLON,YRERAD%NSW)
 REAL(KIND=JPRB) :: ZALBD1(KLON), ZALBP1(KLON), ZSALBCOR(KLON),ZALB(KLON)
-REAL(KIND=JPRB) :: ZTSURF(KLON), ZTN(KLON), ZQS(KLON), ZGZ0(KLON), ZGZ0H(KLON), ZTOWNS(KLON) 
+REAL(KIND=JPRB) :: ZTSURF(KLON), ZTN(KLON), ZQS(KLON), ZGZ0(KLON), ZGZ0H(KLON), ZTOWNS(KLON)
 REAL(KIND=JPRB) :: ZQSAT(KLON,KLEV)
 ! length scales for momentum and heat and TKE in case LHARATU=TRUE
 REAL(KIND=JPRB) :: ZLENGTH_M(KLON,KLEV),ZLENGTH_H(KLON,KLEV)
@@ -592,7 +593,7 @@ REAL(KIND=JPRB) :: ZZI_APHIM(KLON,0:KLEV), ZZI_APHIFM(KLON,KLEV)
 ! Stochastic physics pattern & dummy tendencies for calling sppten
 REAL(KIND=JPRB) :: ZMULNOISE(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDUMMY(KLON,KLEV)
-! POUR GROUND 
+! POUR GROUND
 REAL(KIND=JPRB) :: ZZSFSWDIR(KLON,YRERAD%NSW), ZZSFSWDIF(KLON,YRERAD%NSW)
 REAL(KIND=JPRB) :: ZTRSODIR (KLON,YRERAD%NSW), ZTRSODIF (KLON,YRERAD%NSW)
 REAL(KIND=JPRB) :: ZDEPTH_HEIGHT(KLON,KLEV)
@@ -608,13 +609,13 @@ REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZSSO_STDEV, ZTWSNOW
 ! AJOUT POUR TURB
 !    4D arrays
 REAL(KIND=JPRB),  DIMENSION(KLON,1,KLEV,YGFL%NGFL_EXT):: ZZI_SVS, ZZI_SVM,&
-                                                    & ZTENDSV_TURB 
+                                                    & ZTENDSV_TURB
 REAL(KIND=JPRB),  DIMENSION (KLON,KLEV,YGFL%NGFL_EZDIAG):: ZZI_PEZDIAG
 
 !    3D arrays
-REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZTHVREFM  ! thetav de l etat 
+REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZTHVREFM  ! thetav de l etat
   ! de reference dans mesoNH. En 1D, thetavref=thetavM, mais la question
-  ! concernant la facon d initialiser cette variable dans le 3D reste ouverte. 
+  ! concernant la facon d initialiser cette variable dans le 3D reste ouverte.
   ! (idem pour RHODREF)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZZI_RHODREFM, ZZI_RHODJM, ZZI_RHO
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZZI_UM,ZZI_VM,ZZI_WM,&
@@ -628,7 +629,7 @@ REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZZI_TKEM, ZZI_TKES, ZZI_TKESAVE
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZZI_PTKEEDMF
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZZI_TKEEDMFS
 
-REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZSRCS 
+REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZSRCS
 REAL(KIND=JPRB), DIMENSION (KLON,KLEV) :: ZZI_CVTENDT, ZZI_CVTENDRV,&
                 & ZZI_CVTENDRC, ZZI_CVTENDRI, ZZI_MFS
 
@@ -655,7 +656,7 @@ REAL(KIND=JPRB), DIMENSION(KLON,KLEV,YRPARAR%NSWB_MNH):: ZPIZA_DST !Single scatt
                                              ! albedo of dust (points,lev,wvl)
 REAL(KIND=JPRB), DIMENSION(KLON,KLEV,YRPARAR%NSWB_MNH):: ZCGA_DST  !Assymetry factor
                                              ! for dust (points,lev,wvl)
-REAL(KIND=JPRB), DIMENSION(KLON,KLEV,YRPARAR%NSWB_MNH):: ZTAUREL_DST !tau/tau_{550} 
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV,YRPARAR%NSWB_MNH):: ZTAUREL_DST !tau/tau_{550}
                                              !dust (points,lev,wvl)
  ! pas de temps pour la surface externalise
 REAL(KIND=JPRB) :: ZDTMSE,ZRHGMT,ZSTATI
@@ -664,7 +665,8 @@ REAL(KIND=JPRB) :: ZCFBTH(KLON), ZCFAU(KLON)
 REAL(KIND=JPRB) :: ZCFBU(KLON), ZCFBV(KLON)
 ! Ajout pour MF scheme (Pergaud et al)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZSIGMF, ZRC_MF, ZRI_MF, ZCF_MF, ZFLXZTHVMF
-REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZFLXZTHVMF_SUM
+! In case LSTATNW sum dry and wet updraft contribution to variance s
+REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV) :: ZFLXZTHVMF_SUM, ZSIGMF_SUM
 ! Ajout pour MF Dual Scheme (KNMI et al)
 ! Updraft characteristics in Arpege/IFS world
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZMF_UP, ZTHETAL_UP, ZQT_UP,&
@@ -708,13 +710,13 @@ TYPE(TYPE_INTPROC), POINTER :: YLRADPROC
 REAL(KIND=JPRB)   :: ZCD(KLON), ZCH(KLON)
 ! local areas for OCND2 option:
 ! ZICLDFR = ice cloud fraction , ZWCLDFR = water or mixed-phase cloud fraction,
-! ZSSIO = Super-saturation with respect to ice in ZICLDFR , 
+! ZSSIO = Super-saturation with respect to ice in ZICLDFR ,
 ! ZSSIU = Sub-saturation with respect to ice outside ZICLDFR,
 ! ZIFR = variable used for calulation of subgridscale ice
 REAL(KIND=JPRB),  DIMENSION (KLON,1,KLEV) :: ZICLDFR,ZWCLDFR,ZSSIO,ZSSIU,ZIFR
 ! Corresponding 2-D areas :
 REAL(KIND=JPRB),  DIMENSION (KLON,KLEV) :: ZICLDFR2,ZWCLDFR2,ZSSIO2,ZSSIU2,ZIFR2
-! end 
+! end
 
 !
 ! Phaser team note from CY43T1:
@@ -794,7 +796,7 @@ ASSOCIATE(MINPRR=>YRPARAR%MINPRR, MINPRS=>YRPARAR%MINPRS, MVQS=>YRPARAR%MVQS, &
  & MVEMIS=>YRPARAR%MVEMIS, LOWARM=>YRPARAR%LOWARM, LOCND2=>YRPARAR%LOCND2, &
  & LOSIGMAS=>YRPARAR%LOSIGMAS, NRR=>YRPARAR%NRR, &
  & LOSUBG_COND=>YRPARAR%LOSUBG_COND, RADGR=>YRPARAR%RADGR, &
- & CMF_UPDRAFT=>YRPARAR%CMF_UPDRAFT, LHARATU=>YRPARAR%LHARATU, &
+ & CMF_UPDRAFT=>YRPARAR%CMF_UPDRAFT, LSTATNW=>YRPARAR%LSTATNW, LHARATU=>YRPARAR%LHARATU, &
  & XMINLM=>YRPHY0%XMINLM, XMAXLM=>YRPHY0%XMAXLM, AERCS1=>YRPHY0%AERCS1, &
  & AERCS3=>YRPHY0%AERCS3, AERCS5=>YRPHY0%AERCS5, &
  & RDECRD1=>YRPHY0%RDECRD1, RDECRD2=>YRPHY0%RDECRD2, &
@@ -866,9 +868,9 @@ IF ( LRNUEXP ) THEN
 ENDIF
 
 !         1.3 time step initialisation
-!             the mesoNH physics (turb and microphysics) is written 
+!             the mesoNH physics (turb and microphysics) is written
 !             for leap frog scheme
-!             !!! be carefull for 2TL or 3TL 
+!             !!! be carefull for 2TL or 3TL
 
 IF (LTWOTL) THEN
   ZDT=PDT/2._JPRB
@@ -923,7 +925,7 @@ IF (NRR==7) THEN
   ZQHM=PQHM
 ELSE
   ZQHM=0._JPRB
-ENDIF 
+ENDIF
 ZTM=PTM
 ZZI_APHIM=PAPHIM
 ZZI_APHIFM=PAPHIFM
@@ -999,7 +1001,7 @@ ZCEMTR=0.0_JPRB
 ZCTRSO=0.0_JPRB
 PFRSOC=0.0_JPRB
 PFRTHC=0.0_JPRB
-ZSUDU=0.0_JPRB   
+ZSUDU=0.0_JPRB
 ZSDUR=0.0_JPRB
 ZDSRP=0.0_JPRB
 ZALBD=0.0_JPRB
@@ -1009,7 +1011,7 @@ ZALBP1=0.0_JPRB
 ZZSFSWDIR=0.0_JPRB
 ZZSFSWDIF=0.0_JPRB
 ZTRSODIF=0.0_JPRB
-ZTRSODIR=0.0_JPRB      
+ZTRSODIR=0.0_JPRB
 ZQV=0.0_JPRB
 ZSFU=0.0_JPRB
 ZSFV=0.0_JPRB
@@ -1021,6 +1023,7 @@ ZZI_MFS=0.0_JPRB
 ZZI_SIGM=0.0_JPRB
 ZZI_SIGS=0.0_JPRB
 ZSIGMF=0.0_JPRB
+ZSIGMF_SUM=0.0_JPRB
 ZRC_MF=0.0_JPRB
 ZRI_MF=0.0_JPRB
 ZCF_MF=0.0_JPRB
@@ -1064,7 +1067,9 @@ ENDIF
 IF (LHARATU .AND. CMF_UPDRAFT == 'EDKF') THEN
   CALL ABOR1('Combination LHARATU and EDKF not valid!')
 ENDIF
-
+IF (.NOT. LHARATU .AND. LSTATNW ) THEN
+  CALL ABOR1('LSTATNW only tested in combination with HARATU and EDMFm!')
+ENDIF
 !initialisation of first useful field for EZDIAG use in Chemistry/Dust
 IOFF_MFSHAL=1
 IF(LFPREC3D) IOFF_MFSHAL=2
@@ -1082,7 +1087,7 @@ DO JCHA = 1, 6
   ENDDO
 ENDDO
 
-ZINVG=1._JPRB/RG 
+ZINVG=1._JPRB/RG
 !        1.4 decorrelation depth for cloud overlaps
 IF ( LRNUEXP ) THEN
   DO JLON=KIDIA,KFDIA
@@ -1092,7 +1097,7 @@ IF ( LRNUEXP ) THEN
 ENDIF
 
 !    ------------------------------------------------------------------
-!     2 - CHANGEMENTS DE VARIABLES ET INVERSION DES NIVEAUX 
+!     2 - CHANGEMENTS DE VARIABLES ET INVERSION DES NIVEAUX
 !     --------------------------------------------------------------------
 IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
 
@@ -1103,17 +1108,17 @@ IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
       ZZZF(JLON,1,JLEV)=ZZI_APHIFM(JLON,JLEV)*ZINVG
     ENDDO
   ENDDO
-   
-   !initialisation de qdm (utile localement pour calculer rho  
-   !et convertir q en r 
+
+   !initialisation de qdm (utile localement pour calculer rho
+   !et convertir q en r
   DO JLEV=1,KLEV
     DO JLON= KIDIA, KFDIA
       ZQDM(JLON,JLEV)=1._JPRB-ZQVM(JLON,JLEV)-ZQCM(JLON,JLEV)-ZQRM(JLON,JLEV)&
-       & -ZQIM(JLON,JLEV)-ZQSM(JLON,JLEV)-ZQGM(JLON,JLEV)-ZQHM(JLON,JLEV)   
+       & -ZQIM(JLON,JLEV)-ZQSM(JLON,JLEV)-ZQGM(JLON,JLEV)-ZQHM(JLON,JLEV)
     ENDDO
   ENDDO
-   
-   !initialisation de ZZI_RHODREFM (=qd*zrho) 
+
+   !initialisation de ZZI_RHODREFM (=qd*zrho)
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_RHO(JLON,1,JLEV)=PAPRSFM(JLON,JLEV)/&
@@ -1131,16 +1136,16 @@ IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
       ZZI_EXNREFM(JLON,1,JLEV)=(PAPRSFM(JLON,JLEV)*ZINVATM)**(ZRSCP)
     ENDDO
   ENDDO
-   
+
   !initialisation de ZZI_PABSM
   DO JLON = KIDIA,KFDIA
-    DO JLEV = 1, KLEV 
+    DO JLEV = 1, KLEV
       ZZI_PABSM(JLON,1,JLEV)=PAPRSFM(JLON,JLEV)
     ENDDO
   ENDDO
 
  ! vent horizontal et TKE
-  DO JLEV = 1, KLEV 
+  DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_UM(JLON,1,JLEV)= PUM(JLON,JLEV)
       ZZI_VM(JLON,1,JLEV)= PVM(JLON,JLEV)
@@ -1151,25 +1156,25 @@ IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
   !initialise sigma for subgrid condensation comming
   !from previous time step turbulence scheme
   IF (LOSIGMAS) THEN
-    DO JLEV = 1, KLEV 
+    DO JLEV = 1, KLEV
       DO JLON = KIDIA,KFDIA
         ZZI_SIGM(JLON,1,JLEV)= PSIGM(JLON,JLEV)
       ENDDO
     ENDDO
   ENDIF
-  !initialise convective mas flux for subgrid condensation comming 
+  !initialise convective mas flux for subgrid condensation comming
   !from previous time step convection scheme
   IF ( LKFBCONV.AND.LOSUBG_COND.AND..NOT.LOSIGMAS) THEN
-    DO JLEV = 1, KLEV 
+    DO JLEV = 1, KLEV
       DO JLON = KIDIA,KFDIA
-        ZZI_MFM(JLON,1,JLEV)=PSIGM(JLON,JLEV) 
+        ZZI_MFM(JLON,1,JLEV)=PSIGM(JLON,JLEV)
       ENDDO
     ENDDO
   ENDIF
 !!! initialisation des variables d etat MNH �t
 
   !initialisation de ZZI_THM
-  DO JLEV = 1, KLEV 
+  DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_THM(JLON,1,JLEV)=ZTM(JLON,JLEV)/ZZI_EXNREFM(JLON,1,JLEV)
     ENDDO
@@ -1179,57 +1184,57 @@ IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_RM(JLON,1,JLEV,1)=ZQVM(JLON,JLEV)&
-       & /ZQDM(JLON,JLEV)  
+       & /ZQDM(JLON,JLEV)
     ENDDO
   ENDDO
-   
+
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_RM(JLON,1,JLEV,2)=ZQCM(JLON,JLEV)&
-       & /ZQDM(JLON,JLEV)  
+       & /ZQDM(JLON,JLEV)
     ENDDO
   ENDDO
-   
+
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_RM(JLON,1,JLEV,3)=ZQRM(JLON,JLEV)&
-       & /ZQDM(JLON,JLEV)  
+       & /ZQDM(JLON,JLEV)
     ENDDO
   ENDDO
-   
+
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_RM(JLON,1,JLEV,4)=ZQIM(JLON,JLEV)&
-       & /ZQDM(JLON,JLEV)  
+       & /ZQDM(JLON,JLEV)
     ENDDO
   ENDDO
-   
+
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_RM(JLON,1,JLEV,5)=ZQSM(JLON,JLEV)&
-       & /ZQDM(JLON,JLEV)  
+       & /ZQDM(JLON,JLEV)
     ENDDO
   ENDDO
-   
+
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_RM(JLON,1,JLEV,6)=ZQGM(JLON,JLEV)&
-       & /ZQDM(JLON,JLEV)  
+       & /ZQDM(JLON,JLEV)
     ENDDO
   ENDDO
-  
+
   IF (NRR==7) THEN
     DO JLEV = 1, KLEV
       DO JLON = KIDIA,KFDIA
         ZZI_RM(JLON,1,JLEV,7)=ZQHM(JLON,JLEV)&
-         & /ZQDM(JLON,JLEV)  
+         & /ZQDM(JLON,JLEV)
       ENDDO
     ENDDO
   ENDIF
-   
+
   IF (NRR==6) THEN
     !initialisation de ZTHVREFM
-    DO JLEV = 1, KLEV 
+    DO JLEV = 1, KLEV
       DO JLON = KIDIA,KFDIA
         ZTHVREFM(JLON,1,JLEV)=ZZI_THM(JLON,1,JLEV)*&
          & (1._JPRB+ZZI_RM(JLON,1,JLEV,1)*(RV/RD))/&
@@ -1239,7 +1244,7 @@ IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
       ENDDO
     ENDDO
   ELSEIF (NRR==7) THEN
-    DO JLEV = 1, KLEV 
+    DO JLEV = 1, KLEV
       DO JLON = KIDIA,KFDIA
         ZTHVREFM(JLON,1,JLEV)=ZZI_THM(JLON,1,JLEV)*&
          & (1._JPRB+ZZI_RM(JLON,1,JLEV,1)*(RV/RD))/&
@@ -1264,11 +1269,11 @@ IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
 
 !!! initialisation des variables d etat MNH a t+dt
 !!! division pas le pas de temps
-!!!(la multiplication par rhodj est faite plus tard, si necessaire, 
-!!! suivant les parametrisations)   
+!!!(la multiplication par rhodj est faite plus tard, si necessaire,
+!!! suivant les parametrisations)
 
   ! vent horizontal
-  DO JLEV = 1, KLEV 
+  DO JLEV = 1, KLEV
     DO JLON=KIDIA,KFDIA
       ZZI_US(JLON,1,JLEV)= PUM(JLON,JLEV)*ZINVDT
       ZZI_VS(JLON,1,JLEV)= PVM(JLON,JLEV)*ZINVDT
@@ -1285,7 +1290,7 @@ IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
   ENDDO
 
   !initialisation de ZZI_RS pour les hydrometeores
-  DO JRR=1,NRR 
+  DO JRR=1,NRR
     DO JLEV = 1, KLEV
       DO JLON=KIDIA,KFDIA
         ZZI_RS(JLON,1,JLEV,JRR)=ZZI_RM(JLON,1,JLEV,JRR)*ZINVDT
@@ -1300,8 +1305,8 @@ IF (LMICRO.OR.LTURB.OR.LLMSE.OR.LKFBCONV) THEN
       ZCIT(JLON,1,JLEV)=0.0_JPRB
     ENDDO
   ENDDO
-  
-  !initialisation des tableaux de precipitations inst. and cumulated 
+
+  !initialisation des tableaux de precipitations inst. and cumulated
   !and surface fluxes for turbulence
   IF(LLMSE.OR.LSFORCS) THEN
     DO JLON = KIDIA,KFDIA
@@ -1355,7 +1360,7 @@ ENDIF
   ZZI_RSAVE=ZZI_RS
 
 !    ------------------------------------------------------------------
-!     4 - ADJUSTMENT (CALLED IF THE MICROPHYSICS IS SWITCH ON) 
+!     4 - ADJUSTMENT (CALLED IF THE MICROPHYSICS IS SWITCH ON)
 !    ------------------------------------------------------------------
 IF (LMICRO) THEN
 
@@ -1366,7 +1371,7 @@ IF (LMFSHAL .AND. (CMF_CLOUD=='DIRE'.OR.CMF_CLOUD=='BIGA')) THEN
      ZRI_MF=0.
      ZCF_MF=0.
   ELSE
-  DO JLEV = 1, KLEV 
+  DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZRC_MF(JLON,1,JLEV)=PEZDIAG(JLON,JLEV,1)
       ZRI_MF(JLON,1,JLEV)=PEZDIAG(JLON,JLEV,3)
@@ -1382,19 +1387,19 @@ ENDIF
   IF (MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'avant aro_adjust sous apl_arome'
     WRITE(NULOUT,*)'JLEV   ZZZF   RHODJM   EXNREFM   ',&
-     & '    PABSM       THM      SIGM         MFM    '   
-    DO JLEV=1,KLEV 
+     & '    PABSM       THM      SIGM         MFM    '
+    DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,7f10.3)')JLEV,ZZZF(NPTP,1,JLEV),ZZI_RHODJM(NPTP,1,JLEV),&
        & ZZI_EXNREFM(NPTP,1,JLEV),&
        & ZZI_PABSM(NPTP,1,JLEV), ZZI_THM(NPTP,1,JLEV), ZZI_SIGM(NPTP,1,JLEV),&
-       & ZZI_MFM(NPTP,1,JLEV)  
-    ENDDO 
+       & ZZI_MFM(NPTP,1,JLEV)
+    ENDDO
     WRITE (NULOUT,*)'JLEV  rhoQv  rhoQc   rhoQr   rhoQi   rhoQs   rhoQg'
     DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,6e11.4)')JLEV,ZZI_RM(NPTP,1,JLEV,1),&
        & ZZI_RM(NPTP,1,JLEV,2),&
        & ZZI_RM(NPTP,1,JLEV,3),ZZI_RM(NPTP,1,JLEV,4),ZZI_RM(NPTP,1,JLEV,5),&
-       & ZZI_RM(NPTP,1,JLEV,6)  
+       & ZZI_RM(NPTP,1,JLEV,6)
     ENDDO
     WRITE (NULOUT,*)'JLEV  ZRC_MF  ZRI_MF  ZCF_MF ZZI_THS  ZSRCS ZNEBMNH'
    DO JLEV=1,KLEV
@@ -1416,26 +1421,26 @@ ENDIF
    & ZRI_MF(KIDIA:KFDIA,:,1:KLEV),ZCF_MF(KIDIA:KFDIA,:,1:KLEV),&
    & ZZI_THS(KIDIA:KFDIA,:,1:KLEV),ZZI_RS(KIDIA:KFDIA,:,1:KLEV,:),&
    & ZSRCS(KIDIA:KFDIA,:,1:KLEV),ZNEBMNH(KIDIA:KFDIA,:,1:KLEV),&
-   & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),& 
-   & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),&
+   & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),&
    & ZIFR(KIDIA:KFDIA,:,1:KLEV),YDDDH)
-  
+
   IF (MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'apres aro_adjust sous apl_arome'
     WRITE(NULOUT,*)'JLEV   ZZZF   RHODJM   EXNREFM   ',&
-     & '    PABSM       THM      SIGM         MFM    '   
-    DO JLEV=1,KLEV 
+     & '    PABSM       THM      SIGM         MFM    '
+    DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,7f10.3)')JLEV,ZZZF(NPTP,1,JLEV),ZZI_RHODJM(NPTP,1,JLEV),&
        & ZZI_EXNREFM(NPTP,1,JLEV),&
        & ZZI_PABSM(NPTP,1,JLEV), ZZI_THM(NPTP,1,JLEV), ZZI_SIGM(NPTP,1,JLEV),&
-       & ZZI_MFM(NPTP,1,JLEV)  
-    ENDDO 
+       & ZZI_MFM(NPTP,1,JLEV)
+    ENDDO
     WRITE (NULOUT,*)'JLEV  rhoQv  rhoQc   rhoQr   rhoQi   rhoQs   rhoQg'
     DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,6e11.4)')JLEV,ZZI_RS(NPTP,1,JLEV,1),&
        & ZZI_RS(NPTP,1,JLEV,2),&
        & ZZI_RS(NPTP,1,JLEV,3),ZZI_RS(NPTP,1,JLEV,4),ZZI_RS(NPTP,1,JLEV,5),&
-       & ZZI_RS(NPTP,1,JLEV,6)  
+       & ZZI_RS(NPTP,1,JLEV,6)
     ENDDO
     WRITE (NULOUT,*)'JLEV  ZRC_MF  ZRI_MF  ZCF_MF ZZI_THS ZSRCS ZNEBMNH'
    DO JLEV=1,KLEV
@@ -1460,8 +1465,8 @@ ENDIF
     ENDDO
   ENDDO
 
-  !initialisation de qdm utile pour 
-  !convertir tendance de r en tendance de q 
+  !initialisation de qdm utile pour
+  !convertir tendance de r en tendance de q
   IF (NRR==6) THEN
     DO JLEV=1,KLEV
       DO JLON= KIDIA, KFDIA
@@ -1480,7 +1485,7 @@ ENDIF
         &ZZI_RM(JLON,1,JLEV,6)+ZZI_RM(JLON,1,JLEV,7) )
       ENDDO
     ENDDO
-  ENDIF 
+  ENDIF
   !reinitialisation des qi
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
@@ -1500,13 +1505,13 @@ ENDIF
       ENDDO
     ENDDO
   ENDIF
-        
+
   !modif de R et CP
   ZQHGM(KIDIA:KFDIA,:)=ZQHM(KIDIA:KFDIA,:)+ZQGM(KIDIA:KFDIA,:)
   CALL GPRCP(KLON,KIDIA,KFDIA,KLEV,&
    & PQ=ZQVM,PQI=ZQIM,PQL=ZQCM,&
    & PQR=ZQRM,PQS=ZQSM,PQG=ZQHGM,&
-   & PCP=ZCPM,PR=ZRHM,PKAP=ZKAPM)  
+   & PCP=ZCPM,PR=ZRHM,PKAP=ZKAPM)
 
   DO JLEV = 1,KLEV
     DO JLON = KIDIA,KFDIA
@@ -1515,7 +1520,7 @@ ENDIF
   ENDDO
 
   !reinitialisation de ZZI_RHODREFM (=qd*zrho)
-  DO JLEV = 1, KLEV 
+  DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZI_RHO(JLON,1,JLEV)=PAPRSFM(JLON,JLEV)/&
        & (ZRHM(JLON,JLEV)*ZTM(JLON,JLEV))
@@ -1524,18 +1529,18 @@ ENDIF
   ENDDO
 
   !geopotentiel calculation
- 
+
   CALL GPGEO(KLON,KIDIA,KFDIA,KLEV,ZZI_APHIM,ZZI_APHIFM,ZTM,ZRHM,PLNPRM,PALPHM)
-   
+
   !calcul de l'altitude
   DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZZ(JLON,1,JLEV)=ZZI_APHIM(JLON,JLEV)*ZINVG
     ENDDO
   ENDDO
-  
+
   !initialisation de ZZZF
-  DO JLEV = 1, KLEV 
+  DO JLEV = 1, KLEV
     DO JLON = KIDIA,KFDIA
       ZZZF(JLON,1,JLEV)=ZZI_APHIFM(JLON,JLEV)*ZINVG
     ENDDO
@@ -1574,7 +1579,7 @@ ENDIF
 !initialisation of PCLFS outside LMICRO to be zero in case LMICRO=F
 DO JLEV=1,KLEV
   DO JLON = KIDIA,KFDIA
-    PCLFS(JLON,JLEV)=ZNEBMNH(JLON,1,JLEV) 
+    PCLFS(JLON,JLEV)=ZNEBMNH(JLON,1,JLEV)
   ENDDO
 ENDDO
 
@@ -1590,7 +1595,7 @@ DO JLEV=KTDIA,KLEV
     ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
   ENDDO
 ENDDO
- 
+
 ! calculate high, medium, low and total cloud cover
 CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
  & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
@@ -1616,7 +1621,7 @@ CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
     ENDIF
   ENDIF
 
-  !inversion niveaux tendances des ri et conversion en qi en multipliant par qd 
+  !inversion niveaux tendances des ri et conversion en qi en multipliant par qd
   DO JR=1,NRR
     IF (LFLEXDIA) ZTENDBKP(:,:)=PTENDR(:,:,JR)
     DO JLEV=1,KLEV
@@ -1713,17 +1718,17 @@ IF (LSFORCS) THEN   ! <== Surface forcing for MUSC
   &       ZSFRV(KIDIA:KFDIA,1), ZSFU(KIDIA:KFDIA,1), ZSFV(KIDIA:KFDIA,1))
 
 !* Compute PBL-diagnostics
-   
+
    CALL AROCLDIA(KIDIA,KFDIA,ILONMNH,KLEV,PUCLS(KIDIA:KFDIA),&
     & PVCLS(KIDIA:KFDIA),PTKEM(KIDIA:KFDIA,1:KLEV),&
     & PAPHIFM(KIDIA:KFDIA,1:KLEV),POROG(KIDIA:KFDIA),&
     & PUGST(KIDIA:KFDIA),PVGST(KIDIA:KFDIA),PPBLH(KIDIA:KFDIA),ICLPH)
-   PPBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:))) 
+   PPBLH(:)=MIN(XMAXLM,MAX(XMINLM,PPBLH(:)))
 
 ENDIF    ! <== End of surface forcing for MUSC
 
 !     --------------------------------------------------------------------
-!     6 - RADIATION LRAYFM (IFS) or LRAY (ACRANEB2) 
+!     6 - RADIATION LRAYFM (IFS) or LRAY (ACRANEB2)
 !     --------------------------------------------------------------------
 IF (LRAYFM.OR.LRAY) THEN
 ! prepare some input for both radiation schemes at every time step
@@ -1737,13 +1742,13 @@ ENDIF
   ! compute saturated specific humidity
   CALL ACTQSAT ( KIDIA,KFDIA,KLON,NTQSAT,KLEV,&
    & PAPRSFM, ZCPM, ZQVM, ZTM,&
-   & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, PRH, ZTW)  
-     
-  ! initialisation des humidite (dans le rayonnement, l'eau liquide nuageuse 
+   & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, PRH, ZTW)
+
+  ! initialisation des humidite (dans le rayonnement, l'eau liquide nuageuse
   ! et la glace sont donne par des hu par rapport au gaz.
   ! (qi/qa+qv pour ice par ex. C'est donc different de ri)
   DO JLEV=KTDIA,KLEV
-    DO JLON=KIDIA,KFDIA 
+    DO JLON=KIDIA,KFDIA
        ZQICE(JLON,JLEV)=&
         & MAX(0.0_JPRB,&
         & (ZQIM(JLON,JLEV) + ZQSM(JLON,JLEV)*RADSN + ZQGM(JLON,JLEV)*RADGR)/&
@@ -1763,10 +1768,10 @@ ENDIF
   IF (YLRAD%LGP) PQLRAD(KIDIA:KFDIA,:) = ZQLIQ(KIDIA:KFDIA,:)
 
   ! Hannu Savijarvi diffuse -> direct albedo correction from hlradia,
-  ! Assuming that SURFEX does not make difference between  
+  ! Assuming that SURFEX does not make difference between
   ! dir/dif albedo as surfex/SURFEX/albedo_from_nir_vis.F90 defines
   ! PSCA_ALB(:,:) = PDIR_ALB(:,:)
-  
+
   IF (LHLRADUPD) THEN
      DO JLON=KIDIA,KFDIA
         ZSALBCOR(JLON)=0.2_JPRB/(1._JPRB+PMU0(JLON))-0.12_JPRB
@@ -1791,7 +1796,7 @@ ENDIF
               ZALBP(JLON,JSW)=RALB_FORC
               ZALBD(JLON,JSW)=RALB_FORC
 !  direct>diffuse correction might be applied to RALB_FORC,too:
-!              ZALBP(JLON,JSW)=RALB_FORC+ZSALBCOR(JLON) 
+!              ZALBP(JLON,JSW)=RALB_FORC+ZSALBCOR(JLON)
            ENDDO
         ENDDO
      ELSE
@@ -1800,12 +1805,12 @@ ENDIF
            DO JLON=KIDIA,KFDIA
               ZALBP(JLON,JSW)=PALBIN(JLON)
               ZALBD(JLON,JSW)=PALBIN(JLON)
-!              ZALBP(JLON,JSW)=PALBIN(JLON)+ZSALBCOR(JLON) 
+!              ZALBP(JLON,JSW)=PALBIN(JLON)+ZSALBCOR(JLON)
            ENDDO
         ENDDO
      ENDIF
 
-  ! Spectral average albedo done with RSUN2 weights, 
+  ! Spectral average albedo done with RSUN2 weights,
   ! to be applied for HLRADIA, ACRANEB2 which use a single solar spectral band
     IF (LHLRADUPD) THEN
        DO JLON=KIDIA,KFDIA
@@ -1846,7 +1851,7 @@ ENDIF
         ZEMIS(JLON)=0.5_JPRB ! value 0.5 is suspicious
      ENDDO
   ENDIF !LLMSE EMIS
-  
+
   ! initialization of aerosols
   IF (LRAY.AND.NRAY == 2.AND.LRADFLEX.AND.LRSTAER) THEN
 
@@ -1865,9 +1870,9 @@ ENDIF
       ENDDO
       ZAEO=ZAEN
     ENDDO
-  
+
   ELSE
-    
+
     ! as in Meteo-France (in clim files)
     IF ((NAER /= 0).AND.(YSD_VAD%NUMFLDS < 4)) THEN
         WRITE(NULOUT,*) 'YSD_VAD%NUMFLDS SHOULD BE >= 4, IT IS: '&
@@ -1939,11 +1944,11 @@ ENDIF
   ENDIF
   ! end of old or new aerosols
 
-  ! initialisation de l'Ozone 
+  ! initialisation de l'Ozone
   ! comme dans arpege a partir de profils clim si nozocl=2
   IF (NOZOCL==2) THEN
      CALL SUOZON ( KIDIA,KFDIA,KLON,KLEV,ZQO3,.FALSE.,PAPRSM,PRDELPM,&
-    &              LO3ABC,PVO3ABC )  
+    &              LO3ABC,PVO3ABC )
   ENDIF
 
   ! comme au CEP si nozocl=1
@@ -1953,7 +1958,7 @@ ENDIF
     & PAPRSM , PGEMU,&
     & ZROZ   )
     DO JK=1,KLEV
-      DO JLON=KIDIA,KFDIA  
+      DO JLON=KIDIA,KFDIA
         ZQO3(JLON,JK)=ZROZ(JLON,JK)/PDELPM(JLON,JK)
       ENDDO
     ENDDO
@@ -1961,14 +1966,14 @@ ENDIF
 
  ENDIF
  !of preparation of input for LRAYFM, LRAY at every time step
- 
+
  IF (LRAYFM) THEN
   ! Appel de l'interface rayonnement
   ZCARDI=RCARDI
   IMODE=NMODE
 
-  ! intermittent call to IFS radiation scheme 
-    IF (MOD(KSTEP,NRADFR) == 0) THEN 
+  ! intermittent call to IFS radiation scheme
+    IF (MOD(KSTEP,NRADFR) == 0) THEN
     CALL ACRADIN&
      & (YDGEOMETRY%YRDIMV, KIDIA , KFDIA,&
      & KLON  , KLEV,&
@@ -2004,7 +2009,7 @@ ENDIF
     ENDIF
   ENDIF
  ! end of intermittent call of IFS radiation
-  
+
   IF (LLMSE) THEN
     DO JSW=1,NSW
       DO JLON=KIDIA,KFDIA
@@ -2033,7 +2038,7 @@ ENDIF
    & ZCEMTR , ZCTRSO , PFRSOC , PFRTHC,&
    & ZSUDU  , ZSDUR  , ZDSRP  ,&
    & ZZSFSWDIR , ZZSFSWDIF    ,&
-   & PFRSOPS, ZFRSOFS, PFRSOPT )  
+   & PFRSOPS, ZFRSOFS, PFRSOPT )
 
 
   ! update sunshine duration [s]
@@ -2041,12 +2046,12 @@ ENDIF
     PSDUR(JLON)=PSDUR(JLON)+ZSDUR(JLON)*TSTEP
   ENDDO
 
-  IF (.NOT.LHLRADUPD) THEN 
+  IF (.NOT.LHLRADUPD) THEN
 ! Overwrite surface radiation fluxes, now correctly calculated by radheat,
-! by using old albedo approximations 
+! by using old albedo approximations
 
 ! A rajouter car flux calcules dans radheat pas corrects (cf aplpar)
-    DO JLON=KIDIA,KFDIA 
+    DO JLON=KIDIA,KFDIA
       IF (LLMSE) THEN
         ZALB(JLON)=0.
         DO JSW=1,NSW
@@ -2083,8 +2088,8 @@ ENDIF
      IF (PMU0(JLON) > 3.0E-02_JPRB) THEN
         PFRSDNI(JLON)=PFRSOPS(JLON)/PMU0(JLON)
      ENDIF
-     PFRSDNI(JLON)=MAX(0.0_JPRB,PFRSDNI(JLON)) 
-  ENDDO 
+     PFRSDNI(JLON)=MAX(0.0_JPRB,PFRSDNI(JLON))
+  ENDDO
 
   IF( MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'sous apl_arome apres rayonnement ZTENT=',ZTENT(NPTP,30:41)
@@ -2196,7 +2201,7 @@ IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
       ENDDO
       ZAEO=ZAEN
     ENDDO
-  
+
   ELSE
 
     ! initialisation of aerosols as in ARPEGE (from clim files)
@@ -2361,7 +2366,7 @@ ENDIF
 
 
 !    ------------------------------------------------------------------
-!     7 - CONVECTION. 
+!     7 - CONVECTION.
 !     --------------------------------------------------------------------
 
 IF(LKFBCONV) THEN
@@ -2383,22 +2388,22 @@ IF(LKFBCONV) THEN
    & ZZI_CVTENDRV(KIDIA:KFDIA,:),ZZI_CVTENDRC(KIDIA:KFDIA,:),&
    & ZZI_CVTENDRI(KIDIA:KFDIA,:),ZCVTENDPR(KIDIA:KFDIA),&
    & ZCVTENDPRS(KIDIA:KFDIA)&
-   & )  
+   & )
 
   IF(MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)"Pluie conv au sol", ZCVTENDPR(NPTP),MAXVAL(ZCVTENDPR(:))&
-     & ,MINVAL(ZCVTENDPR(:))  
+     & ,MINVAL(ZCVTENDPR(:))
   ENDIF
 
   DO JLON = KIDIA, KFDIA
     DO JLEV = 1,KLEV
       PTENDT(JLON,JLEV)=PTENDT(JLON,JLEV) + ZZI_CVTENDT(JLON,JLEV)
       PTENDR(JLON,JLEV,1) = PTENDR(JLON,JLEV,1) + ZZI_CVTENDRV(JLON,JLEV)&
-       & *ZQDM(JLON,JLEV)  
+       & *ZQDM(JLON,JLEV)
       PTENDR(JLON,JLEV,2) = PTENDR(JLON,JLEV,2) + ZZI_CVTENDRC(JLON,JLEV)&
-       & *ZQDM(JLON,JLEV)  
+       & *ZQDM(JLON,JLEV)
       PTENDR(JLON,JLEV,4) = PTENDR(JLON,JLEV,4) + ZZI_CVTENDRI(JLON,JLEV)&
-       & *ZQDM(JLON,JLEV)  
+       & *ZQDM(JLON,JLEV)
     ENDDO
   ENDDO
   DO JLON = KIDIA, KFDIA
@@ -2409,7 +2414,7 @@ IF(LKFBCONV) THEN
     ENDDO
     DO JLEV=1,KLEV
       ZZI_THS(JLON,1,JLEV)=ZZI_THSAVE(JLON,1,JLEV)+ZZI_CVTENDT(JLON,JLEV)*(RATM/&
-       & PAPRSFM(JLON,JLEV))**(RD/RCPD)  
+       & PAPRSFM(JLON,JLEV))**(RD/RCPD)
     ENDDO
   ENDDO
   DO JLON =KIDIA, KFDIA
@@ -2419,7 +2424,7 @@ IF(LKFBCONV) THEN
     ZACPRS(JLON,1)=ZACPRS(JLON,1)+ZCVTENDPRS(JLON)*PDT
   ENDDO
   ! avance temporelle et inversion niveau pour ZZI_MFS
-  ! on utilise PSIGS pour le flux de masse pour la condensation sous maille 
+  ! on utilise PSIGS pour le flux de masse pour la condensation sous maille
   ! car PSIGS n est utilise que si LOSIGMAS=T
   IF (LOSUBG_COND.AND..NOT.LOSIGMAS) THEN
     DO JLEV = 1,KLEV
@@ -2438,7 +2443,7 @@ IF(LKFBCONV) THEN
 ENDIF
 
 !    ------------------------------------------------------------------
-!     8 - SURFACE. 
+!     8 - SURFACE.
 !     --------------------------------------------------------------------
 
 IF (LLMSE) THEN
@@ -2446,11 +2451,11 @@ IF (LLMSE) THEN
 
   SURFEX_LOOP : DO ISURFEX = 1, NSURFEX_ITER
 
-! Initialisations 
+! Initialisations
 
   DO JLON=KIDIA,KFDIA
-    ZZS(JLON,1)=POROG(JLON)*ZINVG 
-    ZDEPTH_HEIGHT(JLON,:)=ZZZF(JLON,1,:)-ZZS(JLON,1)  
+    ZZS(JLON,1)=POROG(JLON)*ZINVG
+    ZDEPTH_HEIGHT(JLON,:)=ZZZF(JLON,1,:)-ZZS(JLON,1)
     IF (ZDEPTH_HEIGHT(JLON,IKB) <= 0._JPRB) THEN
       WRITE (20,*)'sous apl_arome pb height en', JLON,ZZI_APHIFM(JLON,KLEV),&
       & POROG(JLON)
@@ -2518,8 +2523,8 @@ IF (LLMSE) THEN
      & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA),&
      & ZFCLL(KIDIA:KFDIA), ZTOWNS(KIDIA:KFDIA),&
      & ZCD(KIDIA:KFDIA)                         )
- 
-!* get snow cover :   
+
+!* get snow cover :
      PSPSG(KIDIA:KFDIA)=ZTWSNOW(KIDIA:KFDIA,1)
 !$OMP END CRITICAL (ARO_GROUND_PARAM_LOCK)
   ELSE
@@ -2581,8 +2586,8 @@ IF (LLMSE) THEN
      & ZBUDTH(KIDIA:KFDIA), ZBUDSO(KIDIA:KFDIA),&
      & ZFCLL(KIDIA:KFDIA), ZTOWNS(KIDIA:KFDIA),&
      & ZCD(KIDIA:KFDIA)                         )
- 
-!* get snow cover :   
+
+!* get snow cover :
      PSPSG(KIDIA:KFDIA)=ZTWSNOW(KIDIA:KFDIA,1)
 
 
@@ -2591,12 +2596,12 @@ IF (LLMSE) THEN
   ENDDO SURFEX_LOOP
 
 !* Compute PBL-diagnostics
-   
+
    CALL AROCLDIA(KIDIA,KFDIA,ILONMNH,KLEV,PUCLS(KIDIA:KFDIA),&
     & PVCLS(KIDIA:KFDIA),PTKEM(KIDIA:KFDIA,1:KLEV),&
     & PAPHIFM(KIDIA:KFDIA,1:KLEV),POROG(KIDIA:KFDIA),&
     & PUGST(KIDIA:KFDIA),PVGST(KIDIA:KFDIA),PPBLH(KIDIA:KFDIA),ICLPH)
-   PPBLH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,PPBLH(KIDIA:KFDIA))) 
+   PPBLH(KIDIA:KFDIA)=MIN(XMAXLM,MAX(XMINLM,PPBLH(KIDIA:KFDIA)))
 
 ENDIF    !  <== End block "IF (LMSE)"
 
@@ -2604,14 +2609,14 @@ ENDIF    !  <== End block "IF (LMSE)"
 !                --------------------------------------------------------
 
 IF (LSQUALL.AND.LTURB) THEN
-  ! on n'a besoin que d'un flux sur V (U est nul). 
+  ! on n'a besoin que d'un flux sur V (U est nul).
   DO JLON=KIDIA,KFDIA
     IF (ABS(ZZI_VM(JLON,1,IKB)) <= 1.E-12) THEN
       ZSFV(JLON,1)=0.
     ELSE
       ZSFV(JLON,1)=-(ZZI_VM(JLON,1,IKB))**2 *&
        & (0.4_JPRB  /(LOG(ZZZF(JLON,1,IKB)/0.2_JPRB) ) )**2&
-       & *ZZI_VM(JLON,1,IKB)/ABS(ZZI_VM(JLON,1,IKB))  
+       & *ZZI_VM(JLON,1,IKB)/ABS(ZZI_VM(JLON,1,IKB))
     ENDIF
   ENDDO
 ENDIF
@@ -2663,8 +2668,8 @@ IF (LMFSHAL) THEN
 
 ! TKE must be greater than its minimum value
 !
-LLTKENEG =  PTKEEDMF <= ZTKEMIN 
-WHERE ( LLTKENEG ) 
+LLTKENEG =  PTKEEDMF <= ZTKEMIN
+WHERE ( LLTKENEG )
   PTKEEDMF = ZTKEMIN
 ENDWHERE
 
@@ -2676,10 +2681,10 @@ ENDWHERE
         PTENDR(JLON,JLEV,1)=PTENDR(JLON,JLEV,1) + ZTENDQVUP(JLON,JLEV)
       ENDDO
     ENDDO
-    
+
     IF(LTOTPREC)THEN
      !Add rain and snow tendencies from the sub-grid scheme to tendencies and sources,
-     !at all vertical levels, instead of diagnosing only surface precip. 
+     !at all vertical levels, instead of diagnosing only surface precip.
      !Scale by 2D cloud-fraction from the cloud layer.
 
      DO JLON = KIDIA, KFDIA
@@ -2695,12 +2700,12 @@ ENDWHERE
      ENDDO
 
      DO JLON = KIDIA, KFDIA
-      DO JLEV= 1, KLEV 
+      DO JLEV= 1, KLEV
       !Update rain/snow tendencies:
        PTENDR(JLON,JLEV,3)=PTENDR(JLON,JLEV,3)+ZUPGENL(JLON,JLEV)
        PTENDR(JLON,JLEV,5)=PTENDR(JLON,JLEV,5)+ZUPGENN(JLON,JLEV)
       ENDDO
-     ENDDO 
+     ENDDO
 
     ENDIF
 
@@ -2779,6 +2784,12 @@ ENDWHERE
    & PU_UP=ZZI_ZU_UP(KIDIA:KFDIA,1,1:KLEV),PV_UP=ZZI_ZV_UP(KIDIA:KFDIA,1,1:KLEV),&
    & PTHV_UP=ZZI_THETAV_UP(KIDIA:KFDIA,1,1:KLEV),PW_UP=ZZI_ZW_UP(KIDIA:KFDIA,1,1:KLEV),&
    & PFRAC_UP=ZZI_ZFRAC_UP(KIDIA:KFDIA,1,1:KLEV),PEMF=ZZI_MF_UP(KIDIA:KFDIA,1,1:KLEV))
+
+! for new stat cloud scheme sum contributions dry and wet updraft to variance s
+! Is it allowed not to use KIDIA etc in the calculation below????
+IF (LSTATNW) THEN
+  ZSIGMF_SUM=SQRT(ZSIGMF_SUM**2._JPRB + ZSIGMF**2._JPRB)
+ENDIF
 
   ZFLXZTHVMF_SUM=ZFLXZTHVMF_SUM+ZFLXZTHVMF
   ! traitement des sorties pour repasser dans le monde Aladin
@@ -2928,7 +2939,7 @@ IF (LTURB) THEN
        PEDR(JLON,JLEV)=ZZI_EDR(JLON,1,JLEV)
     ENDDO
   ENDDO
-   
+
   IF (LFLEXDIA) THEN
     ZDP(:,1,:)=ZDP(:,1,:)*PDELPM(:,:)*ZINVG
     ZTP(:,1,:)=(ZTP(:,1,:)-ZTPMF(:,1,:))*PDELPM(:,:)*ZINVG
@@ -2948,7 +2959,7 @@ IF (LTURB) THEN
       CALL ADD_FIELD_3D(ZTDIFF(:,1,:),'TKEDIFF','T','ARO',.TRUE.,.TRUE.)
       CALL ADD_FIELD_3D(ZTDISS(:,1,:),'TKEDISS','T','ARO',.TRUE.,.TRUE.)
     ENDIF
-  ENDIF 
+  ENDIF
 
   IF(MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'u v w a S apres turb'
@@ -2972,11 +2983,20 @@ IF (LTURB) THEN
         ENDDO
       ENDDO
     ELSEIF (CMF_CLOUD=='STAT') THEN
-      DO JLEV = 1,KLEV
-        DO JLON = KIDIA,KFDIA
-          PSIGS(JLON,JLEV)=SQRT(ZZI_SIGS(JLON,1,JLEV)**2+ZSIGMF(JLON,1,JLEV)**2 )
-        ENDDO
-      ENDDO
+! in case of LSTATNW convection contribution to variance s from both updrafts
+       IF (LSTATNW) THEN
+         DO JLEV = 1,KLEV
+            DO JLON = KIDIA,KFDIA
+              PSIGS(JLON,JLEV)=SQRT(ZZI_SIGS(JLON,1,JLEV)**2+ZSIGMF_SUM(JLON,1,JLEV)**2 )
+            ENDDO
+         ENDDO
+       ELSE
+         DO JLEV = 1,KLEV
+            DO JLON = KIDIA,KFDIA
+              PSIGS(JLON,JLEV)=SQRT(ZZI_SIGS(JLON,1,JLEV)**2+ZSIGMF(JLON,1,JLEV)**2 )
+            ENDDO
+         ENDDO
+       ENDIF
     ENDIF
   ENDIF
 
@@ -3031,57 +3051,57 @@ IF (LTURB) THEN
 
 ENDIF
 !    ------------------------------------------------------------------
-!     11 - MICROPHYSIQUE. 
+!     11 - MICROPHYSIQUE.
 !     --------------------------------------------------------------------
 IF (LMICRO) THEN
 
   ZZI_THSAVE=ZZI_THS
   ZZI_RSAVE=ZZI_RS
-  
+
   !prints
   IF (MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'avant rain_ice sous apl_arome'
     WRITE(NULOUT,*)'JLEV   ZZZF      ZZZ      ZRHODREF',&
-     & '    ZRHODJ      ZZI_PABSM        ZZI_THS       ZZI_THM      '   
-    DO JLEV=1,KLEV 
+     & '    ZRHODJ      ZZI_PABSM        ZZI_THS       ZZI_THM      '
+    DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,7f10.3)')JLEV,ZZZF(NPTP,1,JLEV),ZZZ(NPTP,1,JLEV),&
        & ZZI_RHODREFM(NPTP,1,JLEV),&
        & ZZI_RHODJM(NPTP,1,JLEV), ZZI_PABSM(NPTP,1,JLEV), ZZI_THS(NPTP,1,JLEV),&
-       & ZZI_THM(NPTP,1,JLEV)  
-    ENDDO 
+       & ZZI_THM(NPTP,1,JLEV)
+    ENDDO
     WRITE(NULOUT,*)'JLEV        PDELPM        ZZI_PABSM         ZEXNREF',&
        &'          ZZI_SIGS'
     DO JLEV=2,KLEV
       WRITE(NULOUT,'(I2,x,4f10.3)')JLEV, PDELPM(NPTP,JLEV),&
-       & ZZI_PABSM(NPTP,1,JLEV),ZZI_EXNREFM(NPTP,1,JLEV),ZZI_SIGS(NPTP,1,JLEV)  
+       & ZZI_PABSM(NPTP,1,JLEV),ZZI_EXNREFM(NPTP,1,JLEV),ZZI_SIGS(NPTP,1,JLEV)
     ENDDO
     WRITE(NULOUT,*)'JLEV    PTM       PRM          PCPM'
     DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,3f10.3)')JLEV,ZTM(NPTP,KLEV+1-JLEV),&
        & ZRHM(NPTP,KLEV+1-JLEV)&
-       & ,ZCPM(NPTP,KLEV+1-JLEV)  
+       & ,ZCPM(NPTP,KLEV+1-JLEV)
     ENDDO
     WRITE (NULOUT,*)'JLEV  rhoQv  rhoQc   rhoQr   rhoQi   rhoQs   rhoQg'
     DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,6e11.4)')JLEV,ZZI_RM(NPTP,1,JLEV,1),&
        & ZZI_RM(NPTP,1,JLEV,2),&
        & ZZI_RM(NPTP,1,JLEV,3),ZZI_RM(NPTP,1,JLEV,4),ZZI_RM(NPTP,1,JLEV,5),&
-       & ZZI_RM(NPTP,1,JLEV,6)  
+       & ZZI_RM(NPTP,1,JLEV,6)
     ENDDO
     WRITE (NULOUT,*)'JLEV  ZRSQv  ZRSQc   ZRSQr   ZRSQi   ZRSQs   ZRSQg'
     DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,6e11.4)')JLEV,ZZI_RS(NPTP,1,JLEV,1),&
        & ZZI_RS(NPTP,1,JLEV,2),&
        & ZZI_RS(NPTP,1,JLEV,3),ZZI_RS(NPTP,1,JLEV,4),ZZI_RS(NPTP,1,JLEV,5),&
-       & ZZI_RS(NPTP,1,JLEV,6)  
+       & ZZI_RS(NPTP,1,JLEV,6)
     ENDDO
     WRITE(NULOUT,*)'ZDT=',ZDT
     WRITE(NULOUT,*)'NRR & co',NRR,KSTEP+1,NSPLITR,LOSUBG_COND,&
-     & LOSIGMAS, CSUBG_AUCV_RC,LOWARM  
+     & LOSIGMAS, CSUBG_AUCV_RC,LOWARM
   ENDIF
-  
+
   ! because of leap-frog time step supposed in mesoNH we have to divide ACPR*
-  !  by two before calling AC_RAIN_ICE and multiply after 
+  !  by two before calling AC_RAIN_ICE and multiply after
   DO JLON=KIDIA,KFDIA
     ZACPRR(JLON,1)=0.5_JPRB*ZACPRR(JLON,1)
     ZACPRS(JLON,1)=0.5_JPRB*ZACPRS(JLON,1)
@@ -3098,10 +3118,10 @@ IF (LMICRO) THEN
      ENDIF
     ENDDO
    ENDIF
-         
+
    IF (LOTOWNC) THEN
      ZTOWN(:,1) = ZTOWNS
-   ENDIF  
+   ENDIF
 
   CALL ARO_RAIN_ICE (KLEV,IKU,IKL,ILONMNH,KLEV,NRR,KSTEP+1,NSPLITR,&
    & LOSUBG_COND, CSUBG_AUCV_RC, LOSEDIC,CSEDIM,&
@@ -3115,8 +3135,8 @@ IF (LMICRO) THEN
    & ZZI_THS(KIDIA:KFDIA,:,1:KLEV),ZZI_RS(KIDIA:KFDIA,:,1:KLEV,:),&
    & ZEVAP(KIDIA:KFDIA,:,1:KLEV),&
    & ZCIT(KIDIA:KFDIA,:,1:KLEV),LOWARM,ZSEA,ZTOWN,&
-   & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),& 
-   & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),& 
+   & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),&
+   & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),&
    & ZIFR(KIDIA:KFDIA,:,1:KLEV),&
    & LOCND2, LKOGAN, LMODICEDEP,&
    & ZINPRR_NOTINCR(KIDIA:KFDIA,1),ZACPRR(KIDIA:KFDIA,1),&
@@ -3142,17 +3162,17 @@ IF (LMICRO) THEN
   DO JLEV = 1,KLEV
     DO JLON = KIDIA,KFDIA
       PTENDT(JLON,JLEV)= PTENDT(JLON,JLEV)+(ZZI_THS(JLON,1,JLEV)-&
-       & ZZI_THSAVE(JLON,1,JLEV))*ZZI_EXNREFM(JLON,1,JLEV)  
+       & ZZI_THSAVE(JLON,1,JLEV))*ZZI_EXNREFM(JLON,1,JLEV)
     ENDDO
   ENDDO
-  
+
   !inversion niveaux tendances des ri et conversion en qi en multipliant par qd
   DO JR=1,NRR
     DO JLEV=1,KLEV
       DO JLON=KIDIA,KFDIA
         PTENDR(JLON,JLEV,JR)=PTENDR(JLON,JLEV,JR)&
          & +(ZZI_RS(JLON,1,JLEV,JR)&
-         & -ZZI_RSAVE(JLON,1,JLEV,JR))*ZQDM(JLON,JLEV)  
+         & -ZZI_RSAVE(JLON,1,JLEV,JR))*ZQDM(JLON,JLEV)
       ENDDO
     ENDDO
   ENDDO
@@ -3166,7 +3186,7 @@ IF (LMICRO) THEN
       ENDDO
     ENDDO
   ENDDO
-  !store cumulative 3D precipitations for mocage      
+  !store cumulative 3D precipitations for mocage
   IF (LFPREC3D) THEN
     DO JR=2,NRR ! no precip for qv
       DO JLEV=1,KLEV
@@ -3177,7 +3197,7 @@ IF (LMICRO) THEN
       ENDDO
     ENDDO
   ENDIF
-  !prints    
+  !prints
   IF(MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'PTENDT en sortie de rain_ice'
     WRITE(NULOUT,*)'ZZI_THS en sortie de rain_ice'
@@ -3185,16 +3205,16 @@ IF (LMICRO) THEN
       WRITE(NULOUT,*)PTENDT(NPTP,JLEV),ZZI_THS(NPTP,1,JLEV)
     ENDDO
     WRITE (NULOUT,*)'JLEV  ZTENDQv  ZTZNDQc   ZTENDQr   ZTENDQi'&
-     & ,'ZTENDQs   ZTENDQg'  
+     & ,'ZTENDQs   ZTENDQg'
     DO JLEV=1,KLEV
       WRITE(NULOUT,'(I2,x,6e11.4)')JLEV,PTENDR(NPTP,JLEV,1),&
        & PTENDR(NPTP,JLEV,2),&
        & PTENDR(NPTP,JLEV,3),PTENDR(NPTP,JLEV,4),PTENDR(NPTP,JLEV,5),&
-       & PTENDR(NPTP,JLEV,6)  
+       & PTENDR(NPTP,JLEV,6)
     ENDDO
-    WRITE (NULOUT,*) 'ZSRCS et ZNEBMNH',MAXVAL(ZSRCS),MAXVAL(ZNEBMNH) 
+    WRITE (NULOUT,*) 'ZSRCS et ZNEBMNH',MAXVAL(ZSRCS),MAXVAL(ZNEBMNH)
   ENDIF
-  
+
   IF (LRDEPOS) THEN
     ISPLITR=NSPLITR
     ZZI_SVSAVE=ZZI_SVM
@@ -3219,11 +3239,11 @@ IF (LMICRO) THEN
   ENDIF
 
 ENDIF
-    
+
 !    ------------------------------------------------------------------
 !     11 - SAVE FIELDS FOR EXT. SURFACE.
 !     --------------------------------------------------------------------
-!    Cette partie n'est plus necessaire apres branchement de la physique 
+!    Cette partie n'est plus necessaire apres branchement de la physique
 !    de surface sous apl_arome
 
 !    ------------------------------------------------------------------
@@ -3265,7 +3285,7 @@ ENDDO
              & IYEAR,IMONTH,IDAY, REAL(RHGMT,JPRB)+PDT/2.,&
              & ILONMNH,KLEV,NGFL_EXT, NRR, KSTEP+1,NULOUT,IEZDIAG_CHEM,&
              & ZZI_PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)           )
- 
+
     PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)=&
                        &ZZI_PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)
 
@@ -3319,7 +3339,7 @@ ENDIF
 !     14 - FINAL CALCULATIONS.
 !     --------------------------------------------------------------------
 
-!forcage pour declencher la ligne de grain 
+!forcage pour declencher la ligne de grain
 IF (LSQUALL) THEN
   IF (LTWOTL) THEN
     ZDT2=2*ZDT
@@ -3367,8 +3387,8 @@ DO JLEV = 0,KLEV
     PFPLSG(JLON,JLEV)= ZINPRG(JLON,1)*1000._JPRB
     PFPLSH(JLON,JLEV)= ZINPRH(JLON,1)*1000._JPRB
     ! conversion in correct Unit for BADP (same as ALADIN)
-    PSTRTU(JLON,JLEV)= ZSFU(JLON,1)*ZZI_RHODREFM(JLON,1,IKB) 
-    PSTRTV(JLON,JLEV)= ZSFV(JLON,1)*ZZI_RHODREFM(JLON,1,IKB) 
+    PSTRTU(JLON,JLEV)= ZSFU(JLON,1)*ZZI_RHODREFM(JLON,1,IKB)
+    PSTRTV(JLON,JLEV)= ZSFV(JLON,1)*ZZI_RHODREFM(JLON,1,IKB)
   ENDDO
 ENDDO
 !Hail diagnostic
@@ -3402,7 +3422,7 @@ IF (LSFORCS) THEN
               & FOLH (ZTSURF(JLON),0._JPRB)*ZDELTA
       ENDDO
    ENDDO
-ENDIF  
+ENDIF
 
 DO JSG  = 1, KSGST+1
   DO JLEV = 0, KLEV
@@ -3416,7 +3436,7 @@ ENDDO
 IF (LINTFLEX) THEN
   ! account for radiation separately
   LLRAD=.NOT.LRADFLEX
-    
+
   CALL APL_AROME2INTFLEX(KLON,KIDIA,KFDIA,KLEV, PDT,&
    & PRDELPM,&
    & PUM, PVM, PTM,&
