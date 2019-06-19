@@ -133,7 +133,8 @@ cd $HM_WD
 #======================================== check the suite isn't running
 
 # For following actions block request if suite is already active
-if echo $command | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod"; then
+action=$(perl -e 'print $ARGV[0]' $command)
+if echo $action | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod"; then
   blockactive="yes"
 else
   blockactive="no"
