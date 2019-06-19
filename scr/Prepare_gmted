@@ -40,13 +40,24 @@ SOUTH=$( tail -4 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
 
 # Find the latitudes
 GMTED2010_INPUT_LATS=""
-for LAT in $(seq 70 -20 0); do 
-  [ $NORTH -gt $LAT ] && GMTED2010_INPUT_LATS="${GMTED2010_INPUT_LATS}${LAT}N "
-  if [ $SOUTH -gt $LAT ]; then
-    HDR_SOUTH=$LAT
-    break
-  fi
-done
+if [ $NORTH -gt 0]; then
+  for LAT in $(seq 70 -20 0); do 
+    [ $NORTH -gt $LAT ] && GMTED2010_INPUT_LATS="${GMTED2010_INPUT_LATS}${LAT}N "
+    if [ $SOUTH -gt $LAT ]; then
+      HDR_SOUTH=$LAT
+      break
+    fi
+  done
+else
+  for LAT in $(seq 10 -20 -70); do
+    [ $NORTH -gt $LAT ] && GMTED2010_INPUT_LATS="${GMTED2010_INPUT_LATS}${LAT#-}S "
+    if [ $SOUTH -gt $LAT ]; then
+      HDR_SOUTH=$LAT
+      break
+    fi
+  done
+fi
+
 HDR_NORTH=$(echo $GMTED2010_INPUT_LATS | sed 's/N//g' | awk '{print $1+20}')
  
 # Find the longitudes
