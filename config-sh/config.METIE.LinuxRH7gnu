@@ -28,7 +28,7 @@ export ECFLOWUI=${ECFLOWUI-ecflowview}
 export TASK_LIMIT=${TASK_LIMIT-2}  # Maximum number of jobs submitted by ecflow
 export JOBOUTDIR=$HM_DATA/task_logfiles
 
-# Configuration identifier for makeup and gl_grib_api config files
+# Configuration identifier for makeup and other util config files
 export HARMONIE_CONFIG=redhat7.gfortran.openmpi
 
 CMPVER=`gfortran --version | head -1 | awk '{print $4}'`
@@ -81,7 +81,8 @@ export JOBOUTDIR=$HM_DATA/task_logfiles
 
 export DR_HOOK=1
 export DR_HOOK_SILENT=1                # 0|1
-export DR_HOOK_OPT=                    # prof
+export DR_HOOK_OPT=prof                # calls,cputime,walltime,times,heap,stack,rss
+                                       # paging,memory,all,prof,cpuprof,hpmprof,trim,self
 export DR_HOOK_SHOW_PROCESS_OPTIONS=0
 export DR_HOOK_PROFILE=drhook.prof.%d
 
