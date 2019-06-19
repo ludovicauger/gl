@@ -21,27 +21,30 @@ edit DTGEND $ENV{DTGEND}
 edit FORCE_BUILD ""
 edit LBCN 0
 
-incude system.inc
+include system.inc
 
    task InitRun
-
-   include build.inc
-
+  if ( $ENV{BUILD} eq 'yes' )
+   include build.inc 
+  endif
    family Testbed
       repeat integer CASE 1 $ENV{TESTBED_CASES} 1
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Testbed:/ ]
-      trigger ( Build == complete and InitRun == complete )
-
+      trigger ( 1 and \
+              if ( $ENV{BUILD} eq 'yes' )
+                Build == complete and \
+              endif
+                InitRun == complete )
       family Test_case
         task Create_exp
         task Follow_exp
            trigger ( Create_exp == complete )
         task Finalize_test_case
            trigger ( Follow_exp == complete )
-        if ( $ENV{HOST1} )
+      if ( $ENV{HOST1} )
         task Finalize_test_case_host1
            trigger ( Follow_exp == complete )
-        endif
+      endif
       endfamily 
 
       task CollectLogs 
