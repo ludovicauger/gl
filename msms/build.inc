@@ -4,7 +4,6 @@
    family Build
       complete [ $ENV{BUILD} eq 'no' ]
       trigger ( InitRun == complete )
-if ( $ENV{MAKEUP} eq 'yes' )
       task Makeup_sync
       task Makeup_configure
          trigger ( Makeup_sync == complete ) 
@@ -25,36 +24,6 @@ if ( $ENV{MAKEUP} eq 'yes' )
             trigger ( ../Makeup == complete )
   endif
       endfamily # Utilities
-else
-      family Rootpack_family
-         complete [ $ENV{BUILD_ROOTPACK} eq 'no' ]
-         task Build_gmkpack
-         task Build_rootpack
-            trigger ( Build_gmkpack == complete )
-  if( $ENV{PLAYFILE} eq 'Install_rootpack' )
-            edit FORCE_BUILD yes
-  else
-            edit FORCE_BUILD no
-  endif
-      endfamily # Rootpack_family
-      task Build_master
-         trigger ( Rootpack_family == complete )
-      task Build_others
-         trigger ( Build_master == complete )
-
-      family Utilities
-         task Make_obsmon
-           trigger ( ../Build_master == complete )
-         task Make_offline
-           trigger ( ../Build_master == complete )
-         task Make_monitor
-           trigger ( ../Build_master == complete )
-         task Make_oulan
-  if( $ENV{HOST1} )
-         task Make_gl_grib_api_simple
-  endif
-      endfamily # Utilities
-endif
    endfamily # Build
 
    task CollectLogs

@@ -6,7 +6,7 @@
 # Identify and describe your system
 export COMPCENTRE=METNO		                 # computer centre
 
-# Configuration identifier for gmkpack and util config files
+# Configuration identifier for makeup and util config files
 export HARMONIE_CONFIG=nebula
 
 export SCRATCH
@@ -57,49 +57,27 @@ else
   module load offline-surfex-forcing/0.1.1
 fi
 
-# Makeup settings
-export MAKEUP=${MAKEUP-yes}
-
 # Derived environment variables depending on build options
-if [ "$MAKEUP" = "yes" ]; then
-  export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
-  # BUFR
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
-  # GRIBEX
-  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
+export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
+# BUFR
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
+# GRIBEX
+export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
+export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
        
-  # ECCODES
-  export ECCODES=$( which codes_info | xargs dirname | xargs dirname )
-  export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
-  export ORIGINAL_ECCODES_TABLES=$ECCODES/share/eccodes/definitions   # Needed for local bufr generation
-  export ECCODES_INCLUDE="-I${ECCODES}/include"
-  export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
-  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
+# ECCODES
+export ECCODES=$( which codes_info | xargs dirname | xargs dirname )
+export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
+export ORIGINAL_ECCODES_TABLES=$ECCODES/share/eccodes/definitions   # Needed for local bufr generation
+export ECCODES_INCLUDE="-I${ECCODES}/include"
+export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
 
-  # ODB
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
-  # MPI
-  export MPIDIR=$I_MPI_ROOT
-  export MPIDIR_INCL=$I_MPI_ROOT/include64
-else
-  echo "Build with GMKPACK not tested"
-  exit 1 
-
-  # BUFR
-  export AUXLIBS=/home/harmonie/auxlibs/cy38h1                             # Pre-installed auxlibs
-  export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # Directory with BUFR tables
-  # GRIBEX
-  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
-  # GRIB_API
-  module load grib_api/1.24.0-nsc1-intel-2018a-eb
-  export GRIB_API=$GRIB_API_DIR
-  export GRIB_API_INCLUDE=-I${GRIB_API}/include
-  export GRIB_API_LIB="-L${GRIB_API}/lib64 -lgrib_api_f90 -lgrib_api -ljasper"
-  # ODB
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
-fi
+# ODB
+export ODB_SCRPATH=$HM_LIB/src/odb/scripts
+# MPI
+export MPIDIR=$I_MPI_ROOT
+export MPIDIR_INCL=$I_MPI_ROOT/include64
 
 # Run time libraries
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:$HDF5_DIR/lib
@@ -163,22 +141,9 @@ if [ "$SCHEDULER" = "ECFLOW" ]; then
   HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
 fi
 
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-if [ "$MAKEUP" != "yes" ]; then
-  export LIBFRT=_please_define_me_
-  export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
-  export GMKROOT=$HM_LIB/util/gmkpack
-  export HOMEPACK=$HM_DATA
-  export HOMEBIN=$HM_DATA/bin
-  export GMKFILE=INTEL.$HARMONIE_CONFIG
-  export GMKTMP=$HM_DATA/gmktmp
-  export PATH=.:$PATH:$GMKROOT/util
-fi
-
 # Directories to exclude when rsync the repository
-# leave empty to keep svn functionallity
-export RSYNC_EXCLUDE='--exclude=.svn'
-export SVN=svn
+# leave empty to keep git functionallity
+export RSYNC_EXCLUDE=''
 
 
 # MAX PIDS for LISTENERS, etc.

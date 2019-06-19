@@ -19,13 +19,8 @@ else
   # Need to provide SQLITE3_LIB and SQLITE3_INC as input
 endif
 
-ifeq "$(strip $(MAKEUP))" "yes"
-  ODBLIBS_PATH   ?= $(HM_LIB)/src
-  ODB_GLUE       ?= $(HM_LIB)/src/odb/scripts/
-else
-  ODBLIBS_PATH   ?= $(HOMEPACK)/gmkpack_build/
-  ODB_GLUE       ?= $(ODBLIBS_PATH)/src/main/odb/scripts/
-endif
+ODBLIBS_PATH   ?= $(HM_LIB)/src
+ODB_GLUE       ?= $(HM_LIB)/src/odb/scripts/
 
 SQLITE3_CONFIGURE ?= sqlite3_configure
 

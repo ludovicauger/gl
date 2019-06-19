@@ -15,38 +15,17 @@ export HM_DATA=$HOME/scratch/hm_home/$EXP	# HM_DATA on main HIRLAM host
 export HM_EXP=$HM_DATA/$EXP
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 
-export MAKEUP=yes
-
-if [ "$MAKEUP" = "yes" ]; then
-  # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-  # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-  # built on top of PRECOMPILED's compiled binaries.
-  export MAKE_OWN_PRECOMPILED=no
-  export MAKEUP_BUILD_DIR=$HM_LIB
-  # Path to auxiliry libraries,. GRIB/BUFR/dummies
-  export AUXLIBS=$MAKEUP_BUILD_DIR/util/auxlibs/      # directory for auxiliary libraries
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR tables
-  export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR
-  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribex_000350/gribtemplates/  # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribex_000350/gribtables/         # Grib definitions
-else
-  # Path to auxiliry libraries,. GRIB/BUFR/dummies
-  export AUXLIBS=$HOME/auxlibs/v2.6/      # directory for auxiliary libraries
-  export BUFR_TABLES=$AUXLIBS/bufrtables/ # directory with BUFR tables
-  export BUFRTAB_DIR=$AUXLIBS/bufrtables/ # directory with BUFR
-  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/  # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/         # Grib definitions
-
-  # GMKPACK, normally only the location of the ROOTPACK should be changed
-  export ROOTPACK=$HM_DATA/../rootpack
-  export GMKROOT=$HM_LIB/util/gmkpack
-  export HOMEPACK=$HM_DATA
-  export HOMEBIN=$HM_DATA/bin
-  export GMKFILE=GFORTRAN.LINUX-MPI-UBUNTU
-  export GMKTMP=/tmp
-  export PATH=.:$PATH:$GMKROOT/util
-  export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
-fi
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+export MAKE_OWN_PRECOMPILED=no
+export MAKEUP_BUILD_DIR=$HM_LIB
+# Path to auxiliry libraries,. GRIB/BUFR/dummies
+export AUXLIBS=$MAKEUP_BUILD_DIR/util/auxlibs/      # directory for auxiliary libraries
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR tables
+export BUFRTAB_DIR=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                      # directory with BUFR
+export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribex_000350/gribtemplates/  # Grib tables
+export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribex_000350/gribtables/         # Grib definitions
 
 # GRIB API
 export GRIB_API=$HOME/grib_api          # directory for grib_api libraries
@@ -95,7 +74,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:/usr/local/bin:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:/usr/local/bin:$PATH
 
 # Utilities
 

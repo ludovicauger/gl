@@ -16,20 +16,12 @@ else
   # Need to provide SQLITE3_LIB as input
 endif
 
-ifeq "$(strip $(MAKEUP))" "yes"
-  ODBLIBS_PATH   ?= $(HM_LIB)/src
-  ODB_GLUE       ?= $(HM_LIB)/src/odb/scripts/
-  ODBLIBS       = $(ODBLIBS_PATH)/libECMA.a $(ODBLIBS_PATH)/libCCMA.a  $(ODBLIBS_PATH)/libodbport.a $(ODBLIBS_PATH)/libodb.a $(ODBLIBS_PATH)/libodbdummy.a  $(ODBLIBS_PATH)/libifsaux.a -ldl $(ODBLIBS_EXTRA)
-  ODBINC        =-I$(ODBLIBS_PATH)/.modpath
-  DUMMIES       = dummies.o
-  CREATE_DUMMIES=makeup_dummies
-else
-  ODBLIBS_PATH   ?= $(HOMEPACK)/gmkpack_build/
-  ODB_GLUE       ?= $(ODBLIBS_PATH)/src/main/odb/scripts/
-  ODBLIBS       = $(ODBLIBS_PATH)/lib/libcma-odb.main.a $(ODBLIBS_PATH)/lib/libodb.main.a $(ODBLIBS_PATH)/lib/libcma-odb.main.a $(ODBLIBS_PATH)/lib/libifsaux.main.a $(LD_MPI_DUMMY) $(LD_NETCDF_DUMMY) -ldl $(ODBLIBS_EXTRA)
-  ODBINC        =-I$(ODBLIBS_PATH)/src/local/odb/module -I$(ODBLIBS_PATH)/src/main/odb/module -I$(ODBLIBS_PATH)/src/local/ifsaux/module -I$(ODBLIBS_PATH)/src/main/ifsaux/module
-endif
-
+ODBLIBS_PATH   ?= $(HM_LIB)/src
+ODB_GLUE       ?= $(HM_LIB)/src/odb/scripts/
+ODBLIBS       = $(ODBLIBS_PATH)/libECMA.a $(ODBLIBS_PATH)/libCCMA.a  $(ODBLIBS_PATH)/libodbport.a $(ODBLIBS_PATH)/libodb.a $(ODBLIBS_PATH)/libodbdummy.a  $(ODBLIBS_PATH)/libifsaux.a -ldl $(ODBLIBS_EXTRA)
+ODBINC        =-I$(ODBLIBS_PATH)/.modpath
+DUMMIES       = dummies.o
+CREATE_DUMMIES=makeup_dummies
 
 default: obsmon
 

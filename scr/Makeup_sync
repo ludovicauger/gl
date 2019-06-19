@@ -28,7 +28,7 @@ if [ -s $PRECOMPILED/src -a "$PRECOMPILED" != "" ] ; then
       echo "Using precompiled binaries ..."
 
       ${RSYNC-rsync} -au $RSYNC_EXCLUDE $PRECOMPILED/src . || exit
-      ${RSYNC-rsync} -au $RSYNC_EXCLUDE --exclude=gmkpack $PRECOMPILED/util . || exit
+      ${RSYNC-rsync} -au $RSYNC_EXCLUDE $PRECOMPILED/util . || exit
       echo "Syncronized to $PRECOMPILED at $( date ) " > $HM_DATA/.already_in_sync
    fi
 
@@ -52,7 +52,7 @@ if [[ -s $HM_LIB/src ]] ; then
    done
 fi
 if [[ -s $HM_LIB/util ]] ; then
-   ${RSYNC-rsync} -aui $RSYNC_EXCLUDE --exclude=gmkpack --exclude=sqlite3 --exclude=monitor/scr/Env_exp $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
+   ${RSYNC-rsync} -aui $RSYNC_EXCLUDE --exclude=sqlite3 --exclude=monitor/scr/Env_exp $HM_LIB/util . >> $HM_DATA/.makeup_changes || exit
 fi
 
 if [ "$HM_LIB" = "$MAKEUP_BUILD_DIR" ] ; then

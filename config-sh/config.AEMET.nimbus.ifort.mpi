@@ -44,7 +44,6 @@ GMTED2010_DATA_PATH=/lustre/utmp/harmonie/climate/GMTED2010 # Hires DEM
 
 export EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export MAKEUP=yes                       # Use makeup build?
 export HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
 export HARMONIE_CONFIG=AEMET.nimbus.ifort.mpi
 export JOBOUTDIR=$HM_DATA/sms_logfiles

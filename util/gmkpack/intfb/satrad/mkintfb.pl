@@ -1,1 +1,0 @@
-../../aux/satrad_mkintfb.pl

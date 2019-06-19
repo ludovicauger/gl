@@ -1,12 +1,12 @@
 #
 # HARMONIE system configuration for
-#          frost https://www.nsc.liu.se/systems/frost/
+#          teho
 #
 
 # Identify and describe your system
 export COMPCENTRE=FMI		                 # computer centre
 
-# Configuration identifier for gmkpack and util config files
+# Configuration identifier for makeup and util config files
 export HARMONIE_CONFIG=teho
 
 export HM_CS=${HM_CS-gnu}                             # compiling system
@@ -27,53 +27,38 @@ RUNHAR=${RUNHAR:-$HOME/run/$EXP/$HH}
 export RUNHAR=`echo $RUNHAR | sed "s.$HOME.$SCRATCH."`
 # Load modules needed
 
-[[ -s $HM_LIB/config-sh/choose_PrgEnv.teho ]] && \
-source $HM_LIB/config-sh/choose_PrgEnv.teho ${HM_CS}
-
-# Makeup settings
-export MAKEUP=${MAKEUP-yes}
-
-# Derived environment variables depending on build options
-if [ "$MAKEUP" = "yes" ]; then
-  export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
-  #export PRECOMPILED="not_used"
-  #export MAKE_OWN_PRECOMPILED=no
-  # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
-  # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
-  # built on top of PRECOMPILED's compiled binaries.
-  # BUFR
-  export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
-  # GRIBEX
-  export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
-  # GRIB_API
-  export GRIB_API=$HM_LIB/util/grib_api
-  export GRIB_TEMPLATES_PATH=$GRIB_API/samples
-  export GRIB_SAMPLES_PATH=$GRIB_API/samples
-  export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/definitions
-  export GRIB_API_INCLUDE="-I${GRIB_API}/fortran -I${GRIB_API}/src"
-  export GRIB_API_LIB="-L${GRIB_API}/fortran/.libs -lgrib_api_f90 -L${GRIB_API}/src/.libs -lgrib_api"
-#  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${GRIB_API}/fortran/.libs:${GRIB_API}/src/.libs
-  # ODB
-  export ODB_SCRPATH=$HM_LIB/src/odb/scripts
-else
-  # BUFR
-  export AUXLIBS=/home/harmonie/auxlibs/cy38h1                             # Pre-installed auxlibs
-  export BUFR_TABLES=$AUXLIBS/bufrtables/                                  # Directory with BUFR tables
-  # GRIBEX
-  export LOCAL_DEFINITION_TEMPLATES=$AUXLIBS/gribtemplates/                # Grib tables
-  export ECMWF_LOCAL_TABLE_PATH=$AUXLIBS/gribtables/                       # Grib definitions
-  # GRIB_API
-  module load grib_api/1.10.4-i1214
-  export GRIB_API=/software/apps/grib_api/1.10.4/i1214
-  export GRIB_API_INCLUDE=-I${GRIB_API}/include
-  export GRIB_API_LIB="-L${GRIB_API}/lib64 -lgrib_api_f90 -lgrib_api -ljasper"
-  # ODB
-  export ODB_SCRPATH=$HM_LIB/rep_src/src/odb/scripts
+if [ -s $HM_LIB/config-sh/choose_PrgEnv.teho ] ; then 
+ source $HM_LIB/config-sh/choose_PrgEnv.teho ${HM_CS}
+elif [ -s $HM_WD/config-sh/choose_PrgEnv.teho ] ; then 
+ source $HM_WD/config-sh/choose_PrgEnv.teho ${HM_CS}
+elif [ -s ./config-sh/choose_PrgEnv.teho ] ; then 
+ source ./config-sh/choose_PrgEnv.teho ${HM_CS}
 fi
 
+# Derived environment variables depending on build options
+export MAKEUP_BUILD_DIR=$HM_LIB                  # Build together with source code
+export MAKEUP_BUILD_GRIB_API_FLAG=""
+#export PRECOMPILED="not_used"
+#export MAKE_OWN_PRECOMPILED=no
+# Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
+# These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
+# built on top of PRECOMPILED's compiled binaries.
+# BUFR
+export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/                         # Directory with BUFR tables
+# GRIBEX
+export LOCAL_DEFINITION_TEMPLATES=$HM_LIB/util/auxlibs/gribex_370/gribtemplates/  # Grib tables
+export ECMWF_LOCAL_TABLE_PATH=$HM_LIB/util/auxlibs/gribex_370/gribtables/         # Grib definitions
+# ECCODES
+export ECCODES=$( which codes_info | xargs dirname | xargs dirname )
+export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
+export ECCODES_INCLUDE="-I${ECCODES}/include"
+export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
+# ODB
+export ODB_SCRPATH=$HM_LIB/src/odb/scripts
+
 # Run time libraries
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:$HDF5_DIR/lib
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/opt/cray/pe/gcc-libs/:$NETCDF_DIR/lib:$HDF5_DIR/lib
 
 
 # Climate and satellite data location
@@ -84,6 +69,7 @@ export HM_SAT_CONST=/lustre/tmp/cooper/harmonie/sat_const/cy38h1.2
 export HM_CLDATA=/lustre/tmp/cooper/harmonie/climate
 export E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
 export PGD_DATA_PATH=$HM_CLDATA/PGD
+export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP/40h1.2
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 
 # svn exclude, set this empty if you also would like to syncronize the svn directories
@@ -135,18 +121,6 @@ export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export PERL_TK=perl                                  # Perl with Tk
 export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
 
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-if [ "$MAKEUP" != "yes" ]; then
-  export LIBFRT=_please_define_me_
-  export ROOTPACK=/nobackup/smhid9/sm_uandr/rootpack
-  export GMKROOT=$HM_LIB/util/gmkpack
-  export HOMEPACK=$HM_DATA
-  export HOMEBIN=$HM_DATA/bin
-  export GMKFILE=INTEL.$HARMONIE_CONFIG
-  export GMKTMP=$HM_DATA/gmktmp
-  export PATH=.:$PATH:$GMKROOT/util
-fi
-
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
 export RSYNC_EXCLUDE='--exclude=.svn'
@@ -170,9 +144,6 @@ fi
 
 # Reduce amount of useless zeros at end
 export EC_PROFILE_HEAP=0
-
-# HIROMB data
-export BS01PATH=/nobackup/prod1/hiromb/short/output-2
 
 # To help trap signals with SLURM
 export SCRIPT_RUNNER=time

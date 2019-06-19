@@ -1,6 +1,5 @@
 # Config file for gl using grib_api
 ARCH=ecgb
-MAKEUP=yes
 
 
 # CPP
@@ -47,12 +46,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
  include $(ROOTDIR)/config/mod_inc_list
 
- ifeq ($(MAKEUP),yes)
-  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
- else
-  FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper.local -larpifs.local -letrans.local -ltrans.local -lalgor.local -lifsaux.local -lmse.local -lmpa.local -Wl,--end-group
-  EMOSLIB := -L$(AUXLIBS) -lbufrR64 -lmpidummyR64
- endif
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
 
 endif
 

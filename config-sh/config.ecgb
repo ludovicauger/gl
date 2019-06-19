@@ -56,27 +56,25 @@ EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
 
-export MAKEUP=${MAKEUP-yes}                    # Use makeup build?
+# Load appropriate modules for ecgb
+source /usr/local/apps/module/init/bash
 
-  # Load appropriate modules for ecgb
-  source /usr/local/apps/module/init/bash
+module purge
+module load version/3.2.10
+module load verbose/true
+module load ecmwf/1.0
+module unload gnu
+module load gnu/7.3.0
+module load ecflow/4.7.1
+module load gdal/1.11.1
+module load netcdf4/4.4.1
+module load hdf5/1.8.17
 
-  module purge
-  module load version/3.2.10
-  module load verbose/true
-  module load ecmwf/1.0
-  module unload gnu
-  module load gnu/7.3.0
-  module load ecflow/4.7.1
-  module load gdal/1.11.1
-  module load netcdf4/4.4.1
-  module load hdf5/1.8.17
-
-  HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
-  HM_LIB=$HM_DATA/lib
-  #HM_LIB=$PERM/build_harmonie/$EXP/lib		        # Directory for scripts, compiled objects, executables
-  PARCH=/hpc$PERM/HARMONIE/archive/$EXP
-  HARMONIE_CONFIG=ecgb			    # GNU-make (FFLAGS, etc)
+HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
+HM_LIB=$HM_DATA/lib
+#HM_LIB=$PERM/build_harmonie/$EXP/lib		        # Directory for scripts, compiled objects, executables
+PARCH=/hpc$PERM/HARMONIE/archive/$EXP
+HARMONIE_CONFIG=ecgb			    # GNU-make (FFLAGS, etc)
 
 export PRECOMPILED=
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
@@ -156,17 +154,6 @@ export PYTHONPATH=/usr/local/apps/gdal/1.11.1/lib64/python2.6/site-packages:$PYT
 
 export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES_DIR/share/eccodes/definitions
 
-
-# 6.8 GMKPACK
-
-export GMKROOT=$HM_LIB/util/gmkpack
-export ROOTPACK=/scratch/ms/spsehlam/hlam/common_rootpack
-export GMKFILE=XC30.$HARMONIE_CONFIG
-export GMKTMP=$HM_DATA/gmktmp
-export PATH=.:$GMKROOT/util:$PATH
-export HOMEPACK=$HM_LIB
-export HOMEBIN=$HM_LIB
-export AUXLIBS=/project/hirlam/harmonie/auxlibs/gnu/40h1
 
 # 6.9 GRIBEX
 

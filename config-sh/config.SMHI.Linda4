@@ -17,7 +17,6 @@ export HM_LIB=$HM_DATA/lib
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
 # built on top of PRECOMPILED's compiled binaries.
-export MAKEUP=yes
 export MAKE_OWN_PRECOMPILED=no
 export MAKEUP_BUILD_DIR=$HM_LIB
 
@@ -55,14 +54,6 @@ export DR_HOOK_PROFILE=drhook.prof.%d
 export PERL_TK=perl
 export PERLTKDIR=
 
-# GMKPACK, normally only the location of the ROOTPACK should be changed
-export ROOTPACK=$HM_DATA/../rootpack
-export GMKROOT=$HM_LIB/util/gmkpack
-export GMKFILE=GFORTRAN.LINUX
-export GMKTMP=/tmp
-export LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
-
-
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE='--exclude=.svn'
 
@@ -75,7 +66,7 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # Utilities
 
