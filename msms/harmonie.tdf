@@ -673,7 +673,7 @@ endif # Must be revised for LETKF!!
               if ( &Env('DFI','@EEE@') ne 'none' ) 
                trigger ( Dfi == complete )
               endif
-               meter $ENV{METER_UNIT} -1 $ENV{LLMAX} $ENV{LLMAX}
+               meter $ENV{METER_UNIT} -1 $ENV{METER_MAX} $ENV{METER_MAX}
     if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
                task Listen4Postpp
                   trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
