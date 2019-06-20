@@ -59,9 +59,19 @@ $Req =	{ Main	=> { file => "config-sh/Main" },
 	  Sub_config => { file => "./Env_submit" },
 	};
 
+# List of deprecated files/directories
+my $url = "https://hirlam.org/trac/wiki/SystemDocumentation/PruningOfmSMS" ;
+%moved = (
+     'sms' => 'ecf',
+     'msms' => 'suites',
+     'sms/config_exp.h' => 'ecf/config_exp.h',
+   );
+
+
 # 2. If this is a run to setup
 
 if ( $ARGV[0] eq "setup" ) { shift; exit SetUp( @ARGV ) }
+
 
 # 3. Check required start-up files exist
 
@@ -69,12 +79,29 @@ $main = $$Req{ Main }{ file };
 
 # 3.2 check files exist
 
+my $error ;
+foreach my $key ( keys %moved ) {
+   if ( -s $key ) {
+    $add = ( -d "$key" ? "Directory" : "File" ) ;
+    $error .= " $add $key is deprecated and is renamed to $moved{$key}\n"
+   }
+}
+
+if ( $error ) {
+   print STDERR "\n$0: Your setup is outdated. Please clean and restart\n\n" ;
+   $error .= "\nCheck $url for further instructions\n";
+   print STDERR "$error\n" ;
+
+   $status = 2;
+}
+
 foreach ( keys %$Req ) {
    my $file = $$Req{ $_ }{ file };
    if (not -s $file ) {
       push @mis, $file;
    }
 }
+
 if ( @mis ) {
    print STDERR "$0: The following start-up files are missing:\n",
                 join(', ', @mis), "\n";

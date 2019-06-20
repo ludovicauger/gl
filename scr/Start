@@ -35,6 +35,9 @@ DTG=${DTG?"Give date/time group DTG before running Start"} # yyyymmddhh
 
 cd $HM_WD
 
+# Check for outdated setup (pruning of mSMS)
+perl -S Deny.pl || exit
+
 # Source the configuration
 . ecf/config_exp.h
 . scr/include.ass
