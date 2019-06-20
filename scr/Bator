@@ -677,7 +677,7 @@ if [[ ( $ODBBASE = all  &&  ( $ANAATMO = 3DVAR || $ANAATMO = 4DVAR || $ANAATMO =
             echo "conv     synop    BUFR     synop    ">> batormap
             echo "conv     ship     BUFR     synop    ">> batormap
             echo "conv     buoy     BUFR     drift    ">> batormap
-            echo "conv     buoy     BUFR     moored   ">> batormap
+#            echo "conv     buoy     BUFR     moored   ">> batormap
 #            echo "conv     buoy     BUFR     buoy     ">> batormap
             echo "conv     acar     BUFR     acar     ">> batormap
             echo "conv     airep    BUFR     airep    ">> batormap
