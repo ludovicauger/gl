@@ -80,7 +80,7 @@ foreach $var ( qw/ HM_LIB COMPCENTRE / ) {
 
 use Cwd;
 
-unless ( do "HM_LIB/scr/submission.pm" ) {
+unless ( do "$HM_LIB/scr/submission.pm" ) {
    die "could not compile submission data: $@\n" if $@;
    die "could not load submission data: $!\n";
 }
