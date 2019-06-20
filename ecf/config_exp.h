@@ -3,7 +3,7 @@
 #
 # Please read the documentation on https://hirlam.org/trac/wiki/HarmonieSystemDocumentation first
 #
-# NB! All combinations may not be valid or well tested 
+# NB! All combinations may not be valid or well tested
 #
 # **** Build and bin paths ****
 # Definitions about Build, should fit with hm_rev
@@ -12,7 +12,7 @@ BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 COMPILE_ENKF=${COMPILE_ENKF-"no"}             # Compile LETKF code (yes|no)
 COMPILE_DABYFA=${COMPILE_DABYFA-"no"}         # Compile FA/VC code (yes|no)
-SURFEX_OFFLINE_BINARIES="no"                  # Switch to compile and use offline SURFEX binaries           
+SURFEX_OFFLINE_BINARIES="no"                  # Switch to compile and use offline SURFEX binaries
 
 # **** Misc, defined first because it's used later ****
 
@@ -67,11 +67,12 @@ CSNOW="D95"                             # Type of snow scheme in SURFEX. Options
 CROUGH="NONE"                           # SSO scheme used in SURFEX "NONE"|"'Z01D'"|"'BE04'"|"'OROT'"
 SURFEX_SEA_ICE="none"                   # Treatment of sea ice in surfex (none|sice)
 MODIFY_LAKES=F                          # Use Vanern/VAttern as Sea, requires new climate files
-SURFEX_LAKES="FLAKE"                    # Treatment of lakes in surfex (WATFLX|FLAKE) 
+SURFEX_LAKES="FLAKE"                    # Treatment of lakes in surfex (WATFLX|FLAKE)
 MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
+STATNW="yes"                            # Switch for new set up cloud sscheme (yes|no)
 HARATU="yes"                            # Switch for HARATU turbulence scheme (yes|no)
 ALARO_VERSION=0                         # Alaro version (1|0)
 NPATCH=2                                # Number of patches over land in SURFEX (see also LISBA_CANOPY)
@@ -89,9 +90,9 @@ ANASURF=CANARI_OI_MAIN                  # Surface analysis (CANARI_OI_MAIN|OI|CA
 ANASURF_MODE="before"                   # When ANASURF should be done
                                         # before            : Before ANAATMO
                                         # after             : After ANAATMO
-                                        # both              : Before and after ANAATMO (Only for ANAATMO=4DVAR) 
+                                        # both              : Before and after ANAATMO (Only for ANAATMO=4DVAR)
 NNCV="1,1,1,1"                          # Active EKF control variables. 1=WG2 2=WG1 3=TG2 4=TG1
-NNCO="1,1,0,0,1"                        # Active observation types (Element 1=T2m, element 2=RH2m and element 3=Soil moisture, element 5=SWE) 
+NNCO="1,1,0,0,1"                        # Active observation types (Element 1=T2m, element 2=RH2m and element 3=Soil moisture, element 5=SWE)
 CFORCING_FILETYPE="NETCDF"              # Offline surfex forcing format (NETCDF/ASCII)
 
 MAKEODB2=no                             # Conversion of ODB-1 to ODB-2 using odb_migrator
@@ -101,7 +102,7 @@ SST_SOURCES="IFS"                       # List of external SST sources like IFS|
 
 LSMIXBC=yes                             # Spectral mixing of LBC0 file before assimilation
 JB_INTERPOL=no                          # Interpolation of structure functions from a pre-defined domain to your domain
-JB_REF_DOMAIN=DKCOEXP                   # Reference domain used for interpolation of structure functions. 
+JB_REF_DOMAIN=DKCOEXP                   # Reference domain used for interpolation of structure functions.
                                         # Note that the vertical level definition has to be the same
 
 # **** Observations ****
@@ -122,7 +123,7 @@ CH_RES_SPEC=yes                         # yes => change of resolution of the inc
 FORCE1=no                               # yes => tendency increment; no => analysis increment in loop 1
 FORCE2=no                               # yes => tendency increment; no => analysis increment in loop 2
 
-# **** LETKF **** 
+# **** LETKF ****
 HYBRID=no                               # Dummy here, needed by CheckOptions.pl
 LETKF_3DSCREEN="yes"                    # Dummy here, needed by include.ass
 LETKF_LAG="no"
@@ -130,9 +131,9 @@ if [ $ANAATMO = LETKF ]; then
   ANASURF_MODE="after"                  # Highly recommended so far. Better scores than "before". This needs research...
   ADDITIVE_INFLATION="TRUE"             # Default option... So far better scores
   HYBRID=no                             # (yes|no) to allow hybrid 3DVAR/LETKF analysis. Gain recentred ensemble method
-  KHYBRID=0.5                           # Weight factor for hybrid analysis (only valid if HYBRID=yes) 
+  KHYBRID=0.5                           # Weight factor for hybrid analysis (only valid if HYBRID=yes)
   LETKF_3DSCREEN="yes"                  # (yes|no) to compute H(x) in Screening (no integration along analysis window, much cheaper computing)
-  LSMIXBC="no"                          # LSMIXBC is yes only for the control member (see harmonie.pm). LSMIX has very positive impact 
+  LSMIXBC="no"                          # LSMIXBC is yes only for the control member (see harmonie.pm). LSMIX has very positive impact
   CH_RES_SPEC=no                        # This is for when using LETKF_3DSCREEN="no"
   NOUTERLOOP=1                          # This is for when using LETKF_3DSCREEN="no"
   AI_ARCH=$HM_DATA/add_infl             # archive directory for additive inflation. Useful if one reruns an experiment not to use MARS again
@@ -141,7 +142,7 @@ if [ $ANAATMO = LETKF ]; then
 fi
 
 # **** DFI setting ****
-TAUS=5400                               # cut-off frequency in second 
+TAUS=5400                               # cut-off frequency in second
 TSPAN=5400                              # 7200s or 5400s
 
 # **** Nesting ****
@@ -164,9 +165,9 @@ BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file director
                                                         # For more information, read in scr/Boundary_strategy.pl
 INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
 
-BDSTRATEGY=simulate_operational # Which boundary strategy to follow 
+BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 # as defined in scr/Boundary_strategy.pl
-                                # 
+                                #
                                 # available            : Search for available files in BDDIR, try to keep forecast consistency
                                 #                        This is ment to be used operationally
                                 # simulate_operational : Mimic the behaviour of the operational runs using ECMWF LBC,
@@ -181,9 +182,9 @@ BDSTRATEGY=simulate_operational # Which boundary strategy to follow
                                 #                        12h old boundaries at 00 and 12 and
                                 #                        06h old boundaries at 06 and 18
 
-                                # Special ensemble strategies 
+                                # Special ensemble strategies
                                 # Only meaningful with ENSMSEL non-empty, i.e., ENSSIZE > 0
-            
+
                                 # enda                 : use ECMWF ENDA data for running ensemble data assimilation
                                 #                        or generation of background statistic.
                                 #                        Note that only LL up to 9h is supported
@@ -219,7 +220,7 @@ ECFS_EPS_EC_BD_PATH=${ECFSLOC}:/$USER/harmonie/$EXP    # Location for rearchivin
 
 # **** SPPT Stochastic Perturbed Parameterisation Tendencies ****
 SPPT=no                                 # Activate SPPT (no/yes)
-export LSPSDT='.FALSE.' 
+export LSPSDT='.FALSE.'
 if [ "$SPPT" == yes ]; then             # Options to be written to NAMSPSDT
   LSPSDT='.TRUE.'                       # Dflt   Mihaly
   SDEV_SDT=0.20                         # 0.50   0.20
@@ -247,11 +248,11 @@ PERTSURF=model                          # ECMA    : perturb also the surface obs
 FESTAT=no                               # Extract differences and do Jb calculations (no|yes)
 
 
-# **** Climate files **** 
+# **** Climate files ****
 CREATE_CLIMATE=${CREATE_CLIMATE-yes}    # Run climate generation (yes|no)
-CLIMDIR=$HM_DATA/climate/$DOMAIN        # Climate files directory 
+CLIMDIR=$HM_DATA/climate/$DOMAIN        # Climate files directory
 BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2aro)
-                                        # This should point to intermediate aladin  
+                                        # This should point to intermediate aladin
                                         # climate file in case of hir2aro,ifs2aro processes.
 CAERO=tegen                           # Climatological aerosol (AOD) tegen | camsaod | camsmmr
 
@@ -291,11 +292,11 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 
 # **** Cycles to run, and their forecast length ****
 
-# The unit of HWRITUPTIMES, FULLFATIMES, ..., SFXFWFTIMES should be: 
+# The unit of HWRITUPTIMES, FULLFATIMES, ..., SFXFWFTIMES should be:
 #   - hours   if TFLAG="h"
 #   - minutes if TFLAG="min"
- 
-# Writeup times of # history,surfex and fullpos files 
+
+# Writeup times of # history,surfex and fullpos files
 # Comma separated list, and/or range(s) like:
 # t1,t2,t3-t4,t5-t6:step    tb-te == tb-te:1 == tb,tb+1,tb+2,...,te
 
@@ -306,49 +307,49 @@ if [ -z "$ENSMSEL" ] ; then
                                           # The LL_LIST list is wrapped around if necessary, to fit HH_LIST
   HWRITUPTIMES="00-21:3,24-60:6"          # History file output times
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
-  PWRITUPTIMES="00-60:3"                  # Postprocessing times 
-  PFFULLWFTIMES=-1                        # Postprocessing FA file IO server gathering times 
+  PWRITUPTIMES="00-60:3"                  # Postprocessing times
+  PFFULLWFTIMES=-1                        # Postprocessing FA file IO server gathering times
   VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
   SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times
                                           # Only meaningful if SURFEX_LSELECT=yes
-  SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times 
+  SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
-  SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
+  SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times
   if [ "$SIMULATION_TYPE" == climate ]; then  #Specific settings for climate simulations
     HWRITUPTIMES="00-760:6"                 # History file output times
     FULLFAFTIMES="00-760:24"                # History FA file IO server gather times
-    PWRITUPTIMES=$HWRITUPTIMES              # Postprocessing times 
+    PWRITUPTIMES=$HWRITUPTIMES              # Postprocessing times
     VERITIMES=$HWRITUPTIMES                 # Verification output times, may change PWRITUPTIMES
     SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times - Only meaningful if SURFEX_LSELECT=yes
     SWRITUPTIMES="00-760:12"                # Surfex model state output times
-    SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
+    SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times
   fi
 
-  ARSTRATEGY="climate:fg:verif:odb_stuff: \ 
+  ARSTRATEGY="climate:fg:verif:odb_stuff: \
               [an|fc]_fa:pp_grb"          # Files to archive on ECFS, see above for syntax
-                                   
+
 else
   # EPS settings
   HH_LIST="00-21:3"                       # Which cycles to run, replaces FCINT
   LL_LIST="36,3,3,3"                      # Forecast lengths for the cycles [h], replaces LL, LLMAIN
   HWRITUPTIMES="00-06:3"                  # History file output times
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
-  PWRITUPTIMES="00-48:1"                  # Postprocessing times 
-  PFFULLWFTIMES=-1                        # Postprocessing FA file IO server gathering times 
+  PWRITUPTIMES="00-48:1"                  # Postprocessing times
+  PFFULLWFTIMES=-1                        # Postprocessing FA file IO server gathering times
   VERITIMES="00-60:3"                     # Verification output times, may change PWRITUPTIMES
   SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times
                                           # Only meaningful if SURFEX_LSELECT=yes
-  SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times 
+  SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
-  SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times 
+  SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times
 
   ARSTRATEGY="climate:fg:verif:odb_stuff: \
               an_fa:pp_grb"               # Files to archive on ECFS, see above for syntax
-                                     
+
 fi
 
 SURFEX_LSELECT="yes"                    # Only write selected fields in surfex outpute files. (yes|no)
-                                        # Check nam/surfex_selected_output.pm for details. 
+                                        # Check nam/surfex_selected_output.pm for details.
                                         # Not tested with lfi files.
 INT_SINI_FILE=$WRK/SURFXINI.fa          # Surfex initial file name and location
 
@@ -407,8 +408,8 @@ OBSMON_SYNC=no                          # Sync obsmn sqlite tables to ecgate (ye
 
 #  *** Monitoring maps for hirlam.org. ***
 #      Note that at ECMWF this is run on ecgb (grads is only there)
-#      In  this version You must check out manually contrib/mapbin to the 
-#      directory referred as MAPBIN 
+#      In  this version You must check out manually contrib/mapbin to the
+#      directory referred as MAPBIN
 FIELDMONITOR=no
 MAPBIN=$HM_DATA/lib/util/mapbin
 
@@ -423,7 +424,7 @@ export TFLAG POSTP RCR_POSTP CONVERTFA ARCHIVE_FORMAT MAKEGRIB_LISTENERS GRIB_TI
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM LSMIXBC CISBA CSNOW NNCV NNCO CROUGH SURFEX_SEA_ICE TOPO_SOURCE SURFEX_LAKES
 export VERITIMES OBSEXTR FLDEXTR FLDEXTR_TASKS VFLDEXP
 export SURFEX_LSELECT CFORCING_FILETYPE
-export BUILD CREATE_CLIMATE REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
+export BUILD CREATE_CLIMATE
 export COMPILE_DABYFA COMPILE_ENKF
 export HWRITUPTIMES SWRITUPTIMES PWRITUPTIMES FLDVER_HOURS FLDVER HOST_SURFEX
 export FULLFAFTIMES PFFULLWFTIMES
@@ -436,7 +437,7 @@ export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
 export OBDIR OBSMONITOR OBSMON_SYNC
 export DYNAMICS PHYSICS DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
-export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME HARATU
+export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME STATNW HARATU
 export INT_BDFILE INT_SINI_FILE
 export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION
 export SIMULATION_TYPE

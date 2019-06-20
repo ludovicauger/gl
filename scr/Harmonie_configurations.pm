@@ -60,6 +60,7 @@ sub Harmonie_configurations{
       'DFI'         => 'none',
       'LGRADSP'     => 'no',
       'LUNBC'       => 'no',
+      'STATNW'     => 'no',
       'HARATU'      => 'no',
       'ANAATMO'     => '4DVAR',
       'LSMIXBC'     => 'no',
@@ -74,7 +75,7 @@ sub Harmonie_configurations{
       'ENSINIPERT'  => 'none',
     },
 
-    # AROME LETKF 
+    # AROME LETKF
     'AROME_LETKF' => {
       'description' => 'Standard 3D LETKF AROME settings',
       'ANAATMO'     => 'LETKF',
@@ -93,10 +94,10 @@ sub Harmonie_configurations{
       'BDINT'       => '1',
       'HH_LIST'      => '0-21:3',
       'HWRITUPTIMES' => '"00-03:1"',
-      'PWRITUPTIMES' => '"00-03:1"', 
-      'PFFULLWFTIMES' => '"00-03:1"', 
+      'PWRITUPTIMES' => '"00-03:1"',
+      'PFFULLWFTIMES' => '"00-03:1"',
       'VERITIMES'   => '"00-03:1"',
-      'SFXWFTIMES'  => '"00-03:1"', 
+      'SFXWFTIMES'  => '"00-03:1"',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '0-4',
       'ENSINIPERT'  => 'none',
@@ -107,9 +108,9 @@ sub Harmonie_configurations{
         'ANAATMO'  => '["LETKF"]',
         'LSMIXBC'  => '["no"]',
        },
-    },  
+    },
 
-    # AROME LETKF 
+    # AROME LETKF
     'AROME_4DLETKF' => {
       'description' => 'Standard 4D LETKF AROME settings',
       'ANAATMO'     => 'LETKF',
@@ -128,10 +129,10 @@ sub Harmonie_configurations{
       'BDINT'       => '1',
       'HH_LIST'      => '0-21:3',
       'HWRITUPTIMES' => '"00-03:1"',
-      'PWRITUPTIMES' => '"00-03:1"', 
-      'PFFULLWFTIMES' => '"00-03:1"', 
+      'PWRITUPTIMES' => '"00-03:1"',
+      'PFFULLWFTIMES' => '"00-03:1"',
       'VERITIMES'   => '"00-03:1"',
-      'SFXWFTIMES'  => '"00-03:1"', 
+      'SFXWFTIMES'  => '"00-03:1"',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '0-4',
       'ENSINIPERT'  => 'none',
@@ -147,7 +148,7 @@ sub Harmonie_configurations{
        },
     },
 
-    # AROME HYBRID 
+    # AROME HYBRID
     'AROME_HYBRID' => {
       'description' => 'Standard Hybrid 3DVAR/LETKF AROME settings',
       'ANAATMO'    => 'LETKF',
@@ -167,10 +168,10 @@ sub Harmonie_configurations{
       'BDINT'       => '1',
       'HH_LIST'      => '0-21:3',
       'HWRITUPTIMES' => '"00-03:1"',
-      'PWRITUPTIMES' => '"00-03:1"', 
-      'PFFULLWFTIMES' => '"00-03:1"', 
+      'PWRITUPTIMES' => '"00-03:1"',
+      'PFFULLWFTIMES' => '"00-03:1"',
       'VERITIMES'   => '"00-03:1"',
-      'SFXWFTIMES'  => '"00-03:1"', 
+      'SFXWFTIMES'  => '"00-03:1"',
       'BDSTRATEGY'  => 'simulate_operational',
       'ENSMSEL'     => '0-4',
       'ENSINIPERT'  => 'none',
@@ -181,7 +182,7 @@ sub Harmonie_configurations{
         'ANAATMO'  => '["LETKF"]',
         'LSMIXBC'  => '["no"]',
        },
-    },   
+    },
 
    # AROME Structure function derivation
    'AROME_JB' => {
@@ -214,7 +215,7 @@ sub Harmonie_configurations{
     },
 
     # Default ALARO with blending
-    'ALARO' => { 
+    'ALARO' => {
       'description' => 'Standard ALARO settings without upper air DA',
       'PHYSICS'     => 'alaro',
       'ALARO_VERSION' => '0',

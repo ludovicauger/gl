@@ -1,14 +1,14 @@
 SUBROUTINE SUPARAR(YDGEOMETRY,KULOUT)
 
-!**** *SUPARAR*   - Initialize common parameters used in physics for AROME 
+!**** *SUPARAR*   - Initialize common parameters used in physics for AROME
 !                   and SURFEX
 
 !     Purpose.
 !     --------
 !           Initialize MODD_PARAMETERS, MODD_CST, MODD_CONF,
-!           MODD_RAIN_ICE_DESCR, MODD_RAIN_ICE_PARAM, MODD_BUDGET  
+!           MODD_RAIN_ICE_DESCR, MODD_RAIN_ICE_PARAM, MODD_BUDGET
 !           parameters used in meso_NH Physics and aladin/meso_NH physics
-!           interface 
+!           interface
 
 !**   Interface.
 !     ----------
@@ -31,7 +31,7 @@ SUBROUTINE SUPARAR(YDGEOMETRY,KULOUT)
 
 !     Reference.
 !     ----------
-!        Documentation AROME 
+!        Documentation AROME
 
 !     Author.
 !     -------
@@ -119,6 +119,7 @@ REAL(KIND=JPRB) , POINTER ::  XPRES_UV
 CHARACTER (LEN=4) ::  CSUBG_AUCV_RC
 REAL(KIND=JPRB) , POINTER ::  XALP_PERT
 LOGICAL , POINTER ::  LOCND2
+LOGICAL , POINTER ::  LSTATNW
 LOGICAL , POINTER ::  LHARATU
 LOGICAL , POINTER :: LKOGAN
 LOGICAL , POINTER :: LMODICEDEP
@@ -154,7 +155,7 @@ REAL(KIND=JPRB) , POINTER :: RADGR,RADSN
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPARAR',0,ZHOOK_HANDLE)
-!Associate for variables not in the include namelists nor allocated in the routine 
+!Associate for variables not in the include namelists nor allocated in the routine
 ASSOCIATE(MACPRS=>YRPARAR%MACPRS, MACPRR=>YRPARAR%MACPRR, &
  & MINPRR=>YRPARAR%MINPRR, MINPRS=>YRPARAR%MINPRS, &
  & XSW_BANDS=>YRPARAR%XSW_BANDS, MALBSCA=>YRPARAR%MALBSCA, &
@@ -230,6 +231,7 @@ NDIAGWMAX => YRPARAR%NDIAGWMAX
 LOSUBG_COND => YRPARAR%LOSUBG_COND
 RADGR => YRPARAR%RADGR
 LFPREC3D => YRPARAR%LFPREC3D
+LSTATNW => YRPARAR%LSTATNW
 LHARATU => YRPARAR%LHARATU
 !     ------------------------------------------------------------------
 
@@ -266,8 +268,8 @@ NPRINTFR=3600*36
 ! for squall line academic case
 LSQUALL=.FALSE.
 NREFROI1=1
-NREFROI2=1 
-VSQUALL=0._JPRB 
+NREFROI2=1
+VSQUALL=0._JPRB
 NPTP=1
 LDIAGWMAX=.FALSE.
 NDIAGWMAX=1
@@ -290,7 +292,7 @@ RFRMIN(12) =100.
 RFRMIN(13) =1.0E-15
 RFRMIN(14) =120.
 RFRMIN(15) =1.0E-4
-RFRMIN(16:20)=0. 
+RFRMIN(16:20)=0.
 
 ! default option for Mass Flux Scheme (Pergaud et al)
 CMF_UPDRAFT = 'EDKF'
@@ -305,21 +307,21 @@ LTOTPREC=.FALSE.
 !  Default for Mass Flux Scheme tuning variables
 
 XALP_PERT   = 0.3_JPRB  ! coefficient for the perturbation of
-                   ! theta_l and r_t at the first level of 
+                   ! theta_l and r_t at the first level of
                    ! the updraft
-XABUO       = 1._JPRB   ! coefficient of the buoyancy term in the w_up equation  
+XABUO       = 1._JPRB   ! coefficient of the buoyancy term in the w_up equation
 XBENTR      = 1._JPRB   ! coefficient of the entrainment term in the w_up equation
 XBDETR      = 0._JPRB   ! coefficient of the detrainment term in the w_up equation
-XCMF        = 0.065_JPRB! coefficient for the mass flux at the first level 
-                                ! of the updraft (closure) 
+XCMF        = 0.065_JPRB! coefficient for the mass flux at the first level
+                                ! of the updraft (closure)
 XENTR_MF    = 0.035_JPRB! entrainment constant (m/Pa) = 0.2 (m)
 XCRAD_MF    = 50._JPRB  ! cloud radius in cloudy part
-XENTR_DRY   = 0.55_JPRB ! coefficient for entrainment in dry part 
+XENTR_DRY   = 0.55_JPRB ! coefficient for entrainment in dry part
 XDETR_DRY   = 10._JPRB  ! coefficient for detrainment in dry part
 XDETR_LUP   = 1._JPRB   !  coefficient for detrainment in dry part
 XKCF_MF     = 2.75_JPRB ! coefficient for cloud fraction
 XKRC_MF     = 1._JPRB   ! coefficient for convective rc
-XTAUSIGMF   = 600._JPRB  
+XTAUSIGMF   = 600._JPRB
 XPRES_UV    = 0.5_JPRB  ! coefficient for pressure term in wind mixing
 XFRAC_UP_MAX= 0.33_JPRB ! maximum Updraft fraction
 XALPHA_MF = 2._JPRB     ! coefficient for updraft fraction in STA2 cloud scheme
@@ -350,6 +352,9 @@ CSUBG_AUCV_RC='PDF'
 CSUBG_RC_RR_ACCR='NONE'
 CSUBG_RR_EVAP='NONE'
 CSUBG_RPR_PDF='SIGM'
+
+! set up cloud scheme
+LSTATNW=.FALSE.
 
 ! for turbulence scheme
 XLINI=0._JPRB ! 0.1 in Meso-NH
@@ -386,7 +391,7 @@ IF (.NOT.LMSE.AND..NOT.LRAYFM.AND..NOT.LRAYFM15) THEN
 ENDIF
 IF ( CMICRO /= 'ICE3' .AND. CMICRO /= 'ICE4' ) THEN
   CALL ABOR1("AROME Microphysics must be ICE3 or ICE4")
-ENDIF 
+ENDIF
 IF ( CMICRO == 'ICE4' .AND. .NOT.YH%LACTIVE ) THEN
   CALL ABOR1("ICE4 microphysics requires activation of YH in NAMGFL")
 ENDIF
@@ -485,7 +490,7 @@ ELSE
   ENDIF
 ENDIF
 
-! allocation du buffer 
+! allocation du buffer
 IF (NGPAR /= 0) THEN
   ALLOCATE (GPARBUF (YDGEOMETRY%YRDIM%NPROMA, NGPAR, YDGEOMETRY%YRDIM%NGPBLKS))
 ENDIF
@@ -500,11 +505,11 @@ WRITE(UNIT=KULOUT,FMT='('' CSUBG_RC_RR_ACCR = '',A80,&
 & '' CSUBG_RR_EVAP  = '',A80, '' CSUBG_RPR_PDF = '',A80)')&
 & CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF
 WRITE(UNIT=KULOUT,FMT='('' NREFROI1 = '',I3,&
- & '' NREFROI2 = '',I3,'' VSQUALL = '',f6.2)')NREFROI1, NREFROI2,VSQUALL  
+ & '' NREFROI2 = '',I3,'' VSQUALL = '',f6.2)')NREFROI1, NREFROI2,VSQUALL
 WRITE(UNIT=KULOUT,FMT='('' NGPAR = '',I3,&
  & '' MINPRR = '',I3,'' MACPRR = '',I3,'' MINPRS = '',I3,&
  & '' MACPRS = '',I3,'' MINPRG = '',I3,'' MACPRG = '',I3)')&
- & NGPAR,MINPRR,MACPRR,MINPRS,MACPRS,MINPRG,MACPRG  
+ & NGPAR,MINPRR,MACPRR,MINPRS,MACPRS,MINPRG,MACPRG
 WRITE(UNIT=KULOUT,FMT='('' MSWDIR = '',I3,&
  & '' MSWDIF = '',I3)')MSWDIR,MSWDIF
 WRITE(UNIT=KULOUT,FMT='('' MALBDIR = '',I3,&
@@ -515,7 +520,7 @@ WRITE(UNIT=KULOUT,FMT='('' NPRINTFR = '',I3, ''NPTP = '',I3)')&
  & NPRINTFR,NPTP
 WRITE(UNIT=KULOUT,FMT='('' LDIAGWMAX = '',L5,&
  & '' NDIAGWMAX = '',I3,'' NDTCHEM = '',I3)')&
- & LDIAGWMAX, NDIAGWMAX,NDTCHEM  
+ & LDIAGWMAX, NDIAGWMAX,NDTCHEM
 WRITE(UNIT=KULOUT,FMT='('' NRR = '',I3,&
  & '' NRRL = '',I3,'' NRRI = '',I3)')&
  & NRR, NRRL, NRRI
@@ -528,7 +533,7 @@ WRITE(UNIT=KULOUT,FMT='(&
 WRITE(UNIT=KULOUT,FMT='('' CMF_UPDRAFT = '',A4,&
  & '' CMF_CLOUD  = '',A4)')&
  & CMF_UPDRAFT,CMF_CLOUD
- 
+
 WRITE(UNIT=KULOUT,FMT='(''Mass Flux Scheme tuning variables :'')')
 WRITE(UNIT=KULOUT,FMT='(''XALP_PERT = '',F6.3,'' XABUO = '',F6.3,'' XBENTR = '',F6.3,&
 &'' XBDETR = '',F6.3,'' XCMF = '',F6.3,'' XENTR_MF = '',F6.3,'' XCRAD_MF = '',F6.3,&
