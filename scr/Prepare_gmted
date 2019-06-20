@@ -40,7 +40,7 @@ SOUTH=$( tail -4 foo | head -1 | awk '{print int($1)}' | sed 's/ //g' )
 
 # Find the latitudes
 GMTED2010_INPUT_LATS=""
-if [ $NORTH -gt 0]; then
+if [ $NORTH -gt 0 ]; then
   for LAT in $(seq 70 -20 0); do 
     [ $NORTH -gt $LAT ] && GMTED2010_INPUT_LATS="${GMTED2010_INPUT_LATS}${LAT}N "
     if [ $SOUTH -gt $LAT ]; then
