@@ -44,11 +44,16 @@ INTEGER,             INTENT(IN)    :: KI
 REAL, DIMENSION(KI), INTENT(IN)    :: PSWE
 CHARACTER(LEN=2),    INTENT(IN)    :: HTEST     ! must be equal to 'OK'
 !
+! Logical value that is TRUE if first guess is from patch 1
+LOGICAL                            :: LPATCH1
+!
 !    Declarations of local variables
 !
-TYPE(ISBA_P_t),  POINTER :: PK
-TYPE(ISBA_PE_t), POINTER :: PEK
+TYPE(ISBA_P_t),      POINTER       :: PK
+TYPE(ISBA_PE_t),     POINTER       :: PEK
 !
+REAL, ALLOCATABLE,   DIMENSION(:)  :: ZSWEGP    ! Grid point average of first guess
+REAL, ALLOCATABLE,   DIMENSION(:)  :: ZSWEGP_P  ! Grid point average of first guess
 
 CHARACTER(LEN=2)                :: CP
 REAL, ALLOCATABLE, DIMENSION(:) :: ZSWE       ! Patch value of updated snow
@@ -63,6 +68,7 @@ REAL, ALLOCATABLE, DIMENSION(:) :: ZWEIGHT_P
 REAL, ALLOCATABLE, DIMENSION(:,:) :: ZDEPTH,ZSWE_FG,ZWEIGHT
 LOGICAL,ALLOCATABLE,DIMENSION(:) :: OMASK
 
+REAL,PARAMETER :: ZSNOWCRITD=0.001
 INTEGER  :: JL,JP,JI,JII
 REAL :: ZSWEMIN,ZSWEMAX,ZSWEMEAN,ZINCMIN,ZINCMAX,ZINCMEAN,ZWEIGHT_LLIM,ZWEIGHT_ULIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -75,21 +81,29 @@ IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('ASSIM_ISBA_n: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 
+! Logical value that is TRUE if first guess is from patch 1,
+!                       FALSE if first guess is a grid point average
+LPATCH1 = .FALSE.
+
 ! First guess grid average of SWE
 ALLOCATE(ZSWE_FG(KI,IO%NPATCH))
 ALLOCATE(ZWEIGHT(KI,IO%NPATCH))
+ALLOCATE(ZSWEGP(KI))
 
 ZSWE_FG=0.
+ZSWEGP=0.
 DO JP=1,IO%NPATCH
   PK  => NP%AL(JP)
   PEK => NPE%AL(JP)
   DO JI=1,PK%NSIZE_P
     ZSWE_FG(PK%NR_P(JI),JP)=SUM(PEK%TSNOW%WSNOW(JI,:))
+    ZSWEGP(PK%NR_P(JI))=ZSWEGP(PK%NR_P(JI)) + ZSWE_FG(PK%NR_P(JI),JP)*S%XPATCH(PK%NR_P(JI),JP)
   ENDDO
 ENDDO
 
 ! Set upper and lower limits on how much patch SWE is alloved to deviate from
 ! patch 1. Could be extended to have different limits for different patches.
+! When first guess is the grid point average, the limits define deviation from grid point average
 ZWEIGHT_LLIM=0.8
 ZWEIGHT_ULIM=1.25
 IF ( PEK%TSNOW%SCHEME == '3-L' ) ZWEIGHT_LLIM=0.25
@@ -119,19 +133,22 @@ DO JP=1,IO%NPATCH
   ALLOCATE(ZD_ORIG(PK%NSIZE_P))
   ALLOCATE(ZSWEINC(PK%NSIZE_P))
   ALLOCATE(ZSWE_IN(PK%NSIZE_P))
+  ALLOCATE(ZSWEGP_P(PK%NSIZE_P))
   ALLOCATE(ZSNA(PK%NSIZE_P))
   ALLOCATE(ZSNR(PK%NSIZE_P))
   ALLOCATE(ZSNR_ORIG(PK%NSIZE_P))
   ALLOCATE(OMASK(PK%NSIZE_P))
   ALLOCATE(ZWEIGHT_P(PK%NSIZE_P))
 
-  ZSWE(:)=0
+  ZSWE(:)=0.
   ! Pack ISBA fields to this patch
   CALL PACK_SAME_RANK(PK%NR_P,PSWE,ZSWE_IN)
+  CALL PACK_SAME_RANK(PK%NR_P,ZSWEGP,ZSWEGP_P)
   CALL PACK_SAME_RANK(PK%NR_P,ZWEIGHT(:,JP),ZWEIGHT_P)
 
   ! Default snow depth
-  ZD_ORIG(:)=SUM(PEK%TSNOW%WSNOW(:,:)/PEK%TSNOW%RHO(:,:),DIM=2)
+  ZD_ORIG=0.
+  ZD_ORIG(:)=SUM(PEK%TSNOW%WSNOW(:,:)/PEK%TSNOW%RHO(:,:),MASK=(PEK%TSNOW%RHO /= XUNDEF),DIM=2)
   ! Default SWE
   ZSWE_ORIG(:)=SUM(PEK%TSNOW%WSNOW(:,:),DIM=2)
 
@@ -160,8 +177,25 @@ DO JP=1,IO%NPATCH
     ENDWHERE
   ENDIF
 
+  IF ( LPATCH1 ) THEN
   ! Analysed values weighted to keep the ratio of snow at different patches constant
-  ZSWE(:) = ZSWE_IN(:)*ZWEIGHT_P(:)
+    ZSWE(:) = ZSWE_IN(:)*ZWEIGHT_P(:)
+
+  ELSE
+  ! Analysed values weighted to keep the ratio of snow at different patches,
+    WHERE (ZSWEGP_P(:) .GT. 1.0E-10 ) 
+       ZSWE(:) = ZSWE_IN(:)*ZSWE_ORIG(:)/ZSWEGP_P(:)
+    ELSE WHERE
+       ZSWE(:) = ZSWE_IN(:)
+    END WHERE
+  ! BUT within certain limits (LLIM, ULIM) of the grid point average
+    WHERE (ZSWE(:) .GT. ZSWE_IN(:)*ZWEIGHT_ULIM )
+      ZSWE(:) = ZSWE_IN(:)*ZWEIGHT_ULIM
+    END WHERE
+    WHERE (ZSWE(:) .LT. ZSWE_IN(:)*ZWEIGHT_LLIM )
+      ZSWE(:) = ZSWE_IN(:)*ZWEIGHT_LLIM
+    END WHERE
+  ENDIF
 
   ! Set snow=0 where 1. guess = 0 and Ts>0, to avoid that the snow analysis introduce snow where it is no snow.
   WHERE ( ZSWE_ORIG(:)<1.0E-10 .AND. PEK%XTG(:,1) >XTT )
@@ -270,6 +304,26 @@ DO JP=1,IO%NPATCH
       DEALLOCATE(ZDEPTH)
     ENDIF
 
+    ! Remove very small values to keep ISBA-ES stable
+    ZD=0.
+    ZD(:)=SUM(PEK%TSNOW%WSNOW(:,:)/PEK%TSNOW%RHO(:,:),MASK=(PEK%TSNOW%RHO/=XUNDEF),DIM=2)
+    DO JI = 1,PK%NSIZE_P
+      IF( ZD(JI) < ZSNOWCRITD ) THEN
+        IF ( ZD(JI) > 0 ) THEN
+          WRITE(*,*) 'Found a possible critical point for patch ',JP,' and ZD ',ZD(JI),JI,PK%NSIZE_P
+        ENDIF
+        PEK%TSNOW%WSNOW(JI,:) = 0.0
+        PEK%TSNOW%RHO(JI,:)   = XUNDEF
+        PEK%TSNOW%ALB(JI)     = XUNDEF
+        PEK%TSNOW%HEAT(JI,:)  = XUNDEF
+        PEK%TSNOW%AGE(JI,:)   = XUNDEF
+      END IF
+    ENDDO
+
+    ! Finished snow pack
+    ZD=0.
+    ZD(:)=SUM(PEK%TSNOW%WSNOW(:,:)/PEK%TSNOW%RHO(:,:),MASK=(PEK%TSNOW%RHO/=XUNDEF),DIM=2)
+
     ! Print snow depth increments
     CALL ASSIM_GATHER_WRITE_INCREMENTS(HPROGRAM,"DSN_VEG_P"//CP,ZD_ORIG,ZD,XUNDEF,LSTAT=.TRUE.)
     DEALLOCATE(ZD)
@@ -286,6 +340,7 @@ DO JP=1,IO%NPATCH
   DEALLOCATE(ZD_ORIG)
   DEALLOCATE(ZSWEINC)
   DEALLOCATE(ZSWE_IN)
+  DEALLOCATE(ZSWEGP_P)
   DEALLOCATE(ZSNA)
   DEALLOCATE(ZSNR)
   DEALLOCATE(ZSNR_ORIG)
@@ -293,6 +348,7 @@ ENDDO
 
 DEALLOCATE(ZSWE_FG)
 DEALLOCATE(ZWEIGHT)
+DEALLOCATE(ZSWEGP)
 
 !
 ! -------------------------------------------------------------------------------------

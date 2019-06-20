@@ -2,19 +2,19 @@
 SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
                     & PGEOH   , PGEOM1  , PAPHM1  , &
                     & PUM1    , PVM1    , PQTM1   , PSLGM1  , PTVEN   , &
-                    & PUUH    , PVUH    , PSLGUH  , PQTUH   , PWU2H   , PQCUH  , PBUOF , & 
+                    & PUUH    , PVUH    , PSLGUH  , PQTUH   , PWU2H   , PQCUH  , PBUOF , &
                     & PQUH    , PTUH    , PEPS    , &
                     & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
                     & KD      , PUPGENL , PUPGENN , &
-                    & PTAUEPS , PW2THRESH, LDLDONE, KPBLTYPE) 
+                    & PTAUEPS , PW2THRESH, LDLDONE, KPBLTYPE)
 
 !     ------------------------------------------------------------------
 
 !**   *VDFPARCELHL* - VERTICAL INTEGRATION FOR PARCEL ASCENT
 
 !     based on original VDFHGHTN.F90 (CY29R1 and earlier) by
-!             A.P. SIEBESMA    30/06/1999  
-!             M. Ko"hler        3/12/2004 
+!             A.P. SIEBESMA    30/06/1999
+!             M. Ko"hler        3/12/2004
 !             Roel Neggers     12/04/2005     separated from VDFHGHTN
 !                              15/10/2005     pressure perturbation term added
 !                              12/04/2006     improved interpolation of LCL height
@@ -22,12 +22,13 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
 !                                             level of zero buoyancy determination
 !             Wim de Rooy      13/06/2008     Updates with new entrainment formulations
 !             Wim de Rooy      02/02/2010     Updated entrainment and vertical
-!                                             velocity eqs. based on 
+!                                             velocity eqs. based on
 !                                             de Rooy & Siebesma QJRMS 2010
 !             Wim de Rooy      18/02/2011     substract geopotential surface for local
 !                                             height above surface. Reset wu values after iteration
 !             Lisa Bengtsson   15/10/2015     Critical cond. function of temperature if LLCRIT=TRUE.
-!             K-I Ivarsson     28/02/2018     Code cleaning (indendation)                                     
+!             K-I Ivarsson     28/02/2018     Code cleaning (indendation)
+!             Wim de Rooy      12/06/2019     Mods
 
 !     PURPOSE
 !     -------
@@ -120,12 +121,12 @@ USE PARKIND1  ,ONLY : JPIM     , JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOETHF   , ONLY : R2ES     , R3LES    , R3IES    , &
-                     &R4LES    , R4IES    , R5LES    , R5IES     , & 
+                     &R4LES    , R4IES    , R5LES    , R5IES     , &
                      &RALVDCP  , RALSDCP  , &
-                     &RTWAT    , RTICE    , RTICECU  , R5ALVCP   , R5ALSCP , & 
+                     &RTWAT    , RTICE    , RTICECU  , R5ALVCP   , R5ALSCP , &
                      &RTWAT_RTICE_R       , RTWAT_RTICECU_R
-                     
-USE YOMCST   , ONLY : RG  , RLSTT , RCPD , RLVTT , RETV ,RTT         
+
+USE YOMCST   , ONLY : RG  , RLSTT , RCPD , RLVTT , RETV ,RTT
 USE YOMPARAR , ONLY : YRPARAR
 
 
@@ -134,19 +135,19 @@ IMPLICIT NONE
 
 !*         0.1    GLOBAL VARIABLES
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDRAFT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPLCL(KLON,KDRAFT)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPTOP(KLON,KDRAFT)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPLZB(KLON,KDRAFT)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPBLTYPE(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQTM1 (KLON,KLEV)
@@ -154,19 +155,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLGM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVEN(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUUH(KLON,0:KLEV,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PVUH(KLON,0:KLEV,KDRAFT)
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PSLGUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQTUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PWU2H(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQCUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PEPS(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPTOP(KLON,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPLCL(KLON,KDRAFT) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PSLGUH(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQTUH(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PWU2H(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQCUH(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQUH(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTUH(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PEPS(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPTOP(KLON,KDRAFT)
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPLCL(KLON,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(IN)      :: PTAUEPS(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)      :: PW2THRESH
 LOGICAL           ,INTENT(INOUT)   :: LDLDONE(KLON,KDRAFT)
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PBUOF(KLON,KLEV,KDRAFT) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PBUOF(KLON,KLEV,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENL(KLON,KLEV,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENN(KLON,KLEV,KDRAFT)
 
@@ -181,9 +182,9 @@ REAL(KIND=JPRB) ::    ZRG   , ZDZ   , ZTVUF , ZQUF    , ZQCUF   , &
                     & ZMIX  (KLON,0:KLEV), ZMIXW (KLON,0:KLEV)
 
 REAL(KIND=JPRB) ::    ZWUH  (KLON,0:KLEV)   ,  ZPH  (KLON), &
-                    & ZMU(KLON), ZB(KLON), ZBUOYRED(KLON), &                    
-                    & ZTTEMP(KLON,KLEV)     , ZQTEMP(KLON,KLEV)      
-                    
+                    & ZMU(KLON), ZB(KLON), ZBUOYRED(KLON), &
+                    & ZTTEMP(KLON,KLEV)     , ZQTEMP(KLON,KLEV)
+
 REAL(KIND=JPRB) ::    ZALFAW  , ZTEMP , ZCOR , ZEPS_LCL, &
                     & ZPGENUP , ZTEMPLCL
 
@@ -193,8 +194,8 @@ REAL(KIND=JPRB) ::    ZDQSUDZ, ZDQTUDZ, ZLCLFAC(KLON), ZEPSCFLFAC, ZQLWORK, ZLCR
 
 !CGL iteration
 INTEGER(KIND=JPIM) :: IITER, IPARCEL
-INTEGER(KIND=JPIM) :: INITER 
-LOGICAL            :: LLDONE_ITER(KLON,KDRAFT,10) 
+INTEGER(KIND=JPIM) :: INITER
+LOGICAL            :: LLDONE_ITER(KLON,KDRAFT,10)
 
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
@@ -222,7 +223,7 @@ LLCRIT => YRPARAR%LLCRIT
 !  updraft vertical acceleration (Siebesma, Soares and Teixeira, JAS 2007)
 ! First default (test parcel and subcloud) value ZMU
 
-ZMU = 0.15_JPRB  
+ZMU = 0.15_JPRB
 
 ! Firsts default (test parcel and subcloud) value ZB and ZBUOYRED
  ZBUOYRED = 1._JPRB
@@ -233,12 +234,12 @@ ZMU = 0.15_JPRB
 ZEPSCFLFAC = 0.6_JPRB
 
 ! optimization
-ZRG         = 1.0_JPRB/RG 
+ZRG         = 1.0_JPRB/RG
 
 !  Updraft precipitation switch
 LLPREC=.TRUE.
 
-! initialize again to 
+! initialize again to
 PZPLCL(:,KD) = -100._JPRB
 KPLCL(:,KD) = 0
 
@@ -246,11 +247,11 @@ KPLCL(:,KD) = 0
 INITER = 2                   ! number of iterations; max = 10
 IF ( KD == 1 ) INITER = 1  ! no use to do iteration for test parcel
 
-DO IITER=1,INITER 
+DO IITER=1,INITER
   DO JL=KIDIA,KFDIA
   LLDONE_ITER(JL,KD,IITER) = LDLDONE(JL,KD)
   ENDDO
-ENDDO  
+ENDDO
 
 
 !     -----------------------------------------------------------------
@@ -266,8 +267,8 @@ ENDDO
     !  due to iteration eps
     PEPS(JL,:,KD)      = 0.0_JPRB
   ENDDO
-    
-  !integration over total depth for now: 
+
+  !integration over total depth for now:
   !    Note that limiting JKMIN to KPLCL/KPTOP for KD=2 could speed things up a bit..
   JKMAX = KLEV-2
   JKMIN = 1
@@ -282,7 +283,7 @@ ENDDO
   CALL CUADJTQ &
      & ( KIDIA,    KFDIA,    KLON,     KLEV,&
      &   JKMAX+1,&
-     &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4) 
+     &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)
 
 
 
@@ -291,10 +292,10 @@ ENDDO
 
 !*         3.     VERTICAL ASCENT UNTIL VELOCITY BECOMES NEGATIVE
 !                 -----------------------------------------------
-  
+
 !CGL iteration; start iteration
 
-DO IITER=1,INITER 
+DO IITER=1,INITER
 
 ! prevent residual wu values after first iteration
 
@@ -303,64 +304,67 @@ DO IITER=1,INITER
         PWU2H(JL,JK,KD)=0._JPRB
       ENDDO
     ENDDO
- 
+
   IPARCEL = KD
   IF (IITER == 1) IPARCEL = 1   ! for first iteration take test parcel
 
   DO JK=JKMAX,JKMIN,-1
-          
+
     IS=0
     DO JL=KIDIA,KFDIA
       IF (.NOT.LLDONE_ITER(JL,KD,IITER)) THEN
-        
+
         IS            = IS+1
         ZWUH(JL,JK+1) = SQRT( MAX( PWU2H(JL,JK+1,KD), 0.01_JPRB) ) ! w,up > 0.1 m/s (safety)
         ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
         PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL) ) ! ! eps=1/(w,up*tau)
-       
-        IF (KD == 1 ) THEN  ! testparcel ; 
+
+        IF (KD == 1 ) THEN  ! testparcel ;
 
           PEPS(JL,JK+1,KD) = 1.0_JPRB / ( ZWUH(JL,JK+1) * PTAUEPS(JL)  ) ! ! eps=1/(w,up*tau)
-        
-        ELSEIF (KD == 2 ) THEN 
+
+        ELSEIF (KD == 2 ) THEN
 
             IF (IITER == 1) THEN
-              IF ( KPLCL(JL,IPARCEL) /= 0 ) THEN 
+              IF ( KPLCL(JL,IPARCEL) /= 0 ) THEN
                 IITOP =  KPLCL(JL,IPARCEL) ! cloud    : take lcl
               ELSE
-                IITOP =  KPTOP(JL,IPARCEL) ! no cloud : take BLT 
+                IITOP =  KPTOP(JL,IPARCEL) ! no cloud : take BLT
               ENDIF
-            ELSE  
+            ELSE
               IITOP = KPTOP(JL,IPARCEL) ! take BLT
-            ENDIF   
+            ENDIF
 
             IF (JK+1 >= IITOP ) THEN
                ! below inversion; fixes at top of ~ 1 / 40. better numerics
                   PEPS(JL,JK+1,KD)= &
-                  & 0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
+                  & 0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)  &
                   & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV)) &
-                  & -ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
-            ELSE 
-                  !  something has to be done if z > z_dry inversion (lcl,or blt); 
-                  !  take eps(jk+1)=eps(jk+2) ie constant with height 
+                  & -ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40._JPRB) )
+            ELSE
+                  !  something has to be done if z > z_dry inversion (lcl,or blt);
+                  !  take eps(jk+1)=eps(jk+2) ie constant with height
                PEPS(JL,JK+1,KD) =  MAX(PEPS(JL,JK+2,KD),1E-10_JPRB)
             ENDIF
- 
-        ELSEIF (KD == 3 ) THEN 
 
-!   Refinement eps function for moist updraft.
+        ELSEIF (KD == 3 ) THEN
+
+!wc Refinement eps function for moist updraft.
 !   zeps_lcl=1.65/zlcl
+!   return to original formulation as the refinement reduces the convective
+!   activity in the beginning (high eps means low convective activity)
 !
-            ZEPS_LCL = MAX(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
-      &              -PGEOH(JL,KLEV))))
-            ZEPS_LCL = MIN(0.05_JPRB,ZEPS_LCL)
-  
-            IF (JK+1 > KPLCL(JL,IPARCEL) ) THEN  
+!            ZEPS_LCL = MAX(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
+!      &              -PGEOH(JL,KLEV))))
+!            ZEPS_LCL = MIN(0.05_JPRB,ZEPS_LCL)
+             ZEPS_LCL = 0.002_JPRB
+
+            IF (JK+1 > KPLCL(JL,IPARCEL) ) THEN
 
              ! below LCL; take quad. profile
               ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
         &      -PGEOH(JL,KLEV)))/1.45_JPRB
-               PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))  &
+               PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)  &
         &   +1._JPRB/(MAX(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))-PGEOH(JL,KLEV))- &
         &   ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)),0._JPRB) + ZCOR ) )
 
@@ -371,7 +375,7 @@ DO IITER=1,INITER
             ZBUOYRED(JL)=1._JPRB
            ELSE
 
-                  ! above LCL; Use 1/z form but now starting at zeps_lcl at cloud base 
+                  ! above LCL; Use 1/z form but now starting at zeps_lcl at cloud base
                   ! (roughly according to LES)
                   PEPS(JL,JK+1,KD) =  1._JPRB/ &
                   & ((MAX(ZRG*PGEOH(JL,JK+1)-ZRG*PGEOH(JL,KPLCL(JL,IPARCEL)),0._JPRB))+1._JPRB/ZEPS_LCL )
@@ -388,14 +392,14 @@ DO IITER=1,INITER
 
 !   check CFL criterium now here
 
-             
+
         !RN numerical entrainment limiter: maximally c_e/Dz
         PEPS(JL,JK+1,KD) = MIN( ZEPSCFLFAC/ZDZ, PEPS(JL,JK+1,KD) )
 
 
 !*         3.2  Ascent of slg and qt (exact)
 
- 
+
         ZMIX(JL,JK+1) = EXP( - ZDZ * PEPS(JL,JK+1,KD) )
         PQTUH(JL,JK,KD)  = ( PQTUH (JL,JK+1,KD) - PQTM1 (JL,JK+1) ) * ZMIX(JL,JK+1) &
                     & + PQTM1 (JL,JK+1)
@@ -405,7 +409,7 @@ DO IITER=1,INITER
                     & + PUM1 (JL,JK+1)
         PVUH(JL,JK,KD)   = ( PVUH (JL,JK+1,KD)  - PVM1  (JL,JK+1) ) * ZMIX(JL,JK+1) &
                     & + PVM1 (JL,JK+1)
-                    
+
 
 !*         3.3  Condensation - diagnose T, qv, ql
 !*         (Taylor, becomes more inaccurate for states far from q*
@@ -428,24 +432,24 @@ DO IITER=1,INITER
         ZPH(JL)       = PAPHM1(JL,JK)
         ZQTEMP(JL,JK) = PQUH(JL,JK,KD)
         ZTTEMP(JL,JK) = PTUH(JL,JK,KD)
-        
-        
+
+
       ENDIF
-      
+
 ! new iteration
       LLDOIT(JL)      = .NOT. LLDONE_ITER(JL,KD,IITER)
-      
+
       IF ( KD==2 ) THEN    ! condensation not done for dry subcloud thermal
         LLDOIT(JL)    = .FALSE.
       ENDIF
-      
+
     ENDDO
 
 
     CALL CUADJTQ &
      & ( KIDIA,    KFDIA,    KLON,     KLEV,&
      &   JK,&
-     &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)  
+     &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)
 
 
     DO JL=KIDIA,KFDIA
@@ -466,7 +470,7 @@ DO IITER=1,INITER
 
     DO JL=KIDIA,KFDIA
 
-!*         3.4  Updraft microphysics                *experimental* RN 
+!*         3.4  Updraft microphysics                *experimental* RN
 !*
      IF ( .NOT. LLDONE_ITER(JL,KD,IITER) ) THEN
       !  Critical updraft condensate [kg/kg] in Sundqvist precipitation generation
@@ -484,7 +488,7 @@ DO IITER=1,INITER
        ENDIF
 
 
-      !Precip generation tendency (Sundqvist,1978) 
+      !Precip generation tendency (Sundqvist,1978)
       !    [kg/kg /s]    in full level below current half level
       IF (LLPREC .AND. LLCLOUD(JL)) THEN
 
@@ -512,25 +516,25 @@ DO IITER=1,INITER
       IF ( PQCUH(JL,JK,KD) > 0.0_JPRB  .AND.  .NOT. LLCLOUD(JL) ) THEN
 
         LLCLOUD(JL)   = .TRUE.
-        
+
         !cloud base level is first level with ql>0
         KPLCL(JL,KD)  = JK
 
         !RN --- new interpolation method incorporating dqt/dz *AND* dqsat/dz ---
         ZDQSUDZ = ( ZQTEMP(JL,JK)   - ZQTEMP(JL,JK+1)   ) * RG / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
         ZDQTUDZ = ( PQTUH(JL,JK,KD) - PQTUH(JL,JK+1,KD) ) * RG / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
-        
-        PZPLCL(JL,KD) = (PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG 
+
+        PZPLCL(JL,KD) = (PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG
         IF (ZDQSUDZ-ZDQTUDZ<0._JPRB) THEN
           PZPLCL(JL,KD) = (PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG + PQCUH(JL,JK,KD)/(ZDQSUDZ-ZDQTUDZ)
         ENDIF
-        
+
         IF ( KPLCL(JL,KD) < KLEV ) THEN
           PZPLCL(JL,KD) = MAX( PZPLCL(JL,KD),(PGEOH(JL,KPLCL(JL,KD)+1)-PGEOH(JL,KLEV))*ZRG )
         ELSE
           PZPLCL(JL,KD) = MAX( PZPLCL(JL,KD), 0.0_JPRB )
         ENDIF
-        
+
         ZLCLFAC(JL) = ( (PGEOH(JL,JK)-PGEOH(JL,KLEV)) - PZPLCL(JL,KD)*RG  ) / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
         ZLCLFAC(JL) = MAX(0._JPRB, MIN(1._JPRB, ZLCLFAC(JL)) )
 
@@ -546,26 +550,26 @@ DO IITER=1,INITER
         ZQTUF         = 0.5_JPRB * ( PQTUH (JL,JK,KD) + PQTUH (JL,JK+1,KD) )
         ZQCUF         = 0.5_JPRB * ( PQCUH (JL,JK,KD) + PQCUH (JL,JK+1,KD) )
 
-        
-        ! At first full level above real cloud base, interpolate ql between 
+
+        ! At first full level above real cloud base, interpolate ql between
         ! height of real cloud base and the half level of KPLCL
         IF ( JK == KPLCL(JL,KD) ) THEN
-                
+
           ZQCUF = ZQCUF * ZLCLFAC(JL)
-          
+
         ENDIF
-        
+
         ZQUF          = ZQTUF - ZQCUF
         ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1) & ! preliminary estimate:
-                    & + RLVTT * ZQCUF ) / RCPD       ! all liquid 
+                    & + RLVTT * ZQCUF ) / RCPD       ! all liquid
         ZALFAW        = FOEALFA( ZTUF )
         ZQLUF         = ZALFAW            * ZQCUF
         ZQIUF         = (1.0_JPRB-ZALFAW) * ZQCUF
         ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1) &
-                    & + RLVTT * ZQLUF + RLSTT * ZQIUF ) / RCPD  
-        ZTVUF         = ZTUF * ( 1.0_JPRB + RETV * ZQUF - ZQCUF )  
+                    & + RLVTT * ZQLUF + RLSTT * ZQIUF ) / RCPD
+        ZTVUF         = ZTUF * ( 1.0_JPRB + RETV * ZQUF - ZQCUF )
         PBUOF(JL,JK+1,KD) = RG * ( ZTVUF - PTVEN(JL,JK+1) ) / PTVEN(JL,JK+1)
-        
+
         !update level of zero buoyancy
         IF ( PBUOF(JL,JK+1,KD)>0._JPRB ) THEN
           KPLZB(JL,KD) = JK+1
@@ -576,10 +580,10 @@ DO IITER=1,INITER
 
         ! vertical velocity equations as found in literature
         ! i.e. Siebesma et al. 2007 for subcloud and dry convection
-        ! Simpson & Wiggert for cloudy layer 
+        ! Simpson & Wiggert for cloudy layer
 
         ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
- 
+
 ! including buoyancy reduction (Simpson & Wiggert) for cloudy layer
 
        ZTEMP           = (ZBUOYRED(JL) * PBUOF(JL,JK+1,KD)) / &
@@ -590,35 +594,35 @@ DO IITER=1,INITER
                        & ZMIXW(JL,JK+1)**2 + ZTEMP
 
 !*         3.8  Inversion height at w=0  (lin. interpolation in w^2)
-        
+
         IF ( PWU2H(JL,JK,KD) < 0.0_JPRB  .AND.  PWU2H(JL,JK+1,KD) > 0.0_JPRB ) THEN
-        
+
           ! set top level to last level with positive w
-          KPTOP(JL,KD)   = JK+1           
+          KPTOP(JL,KD)   = JK+1
           PZPTOP(JL,KD)   = (PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) * ZRG &
-                    & + ZDZ * PWU2H(JL,JK+1,KD) / ( PWU2H(JL,JK+1,KD) - PWU2H(JL,JK,KD) )                     
-                     
+                    & + ZDZ * PWU2H(JL,JK+1,KD) / ( PWU2H(JL,JK+1,KD) - PWU2H(JL,JK,KD) )
+
         ENDIF
 
-        IF ( PWU2H(JL,JK,KD) < PW2THRESH ) THEN   !allow parcel to overcome layers 
+        IF ( PWU2H(JL,JK,KD) < PW2THRESH ) THEN   !allow parcel to overcome layers
           LLDONE_ITER(JL,KD,IITER)  = .TRUE.                 !with small negative kin. energy
         ENDIF                                     !but remember last w(z)=0 (z=PZPTOP)
 
       ENDIF
-      
+
     ENDDO !JL
 
     IF (IS == 0) EXIT
-    
+
   ENDDO !JK
 ! CGL iteration
 ENDDO  ! loop over IITER
 
   DO JL=KIDIA,KFDIA
     LDLDONE(JL,KD)=LLDONE_ITER(JL,KD,INITER)
-  ENDDO 
-! CGL iteration  
-  
+  ENDDO
+! CGL iteration
+
 
 ! CGL safety; precent negative values to be output
 
