@@ -254,7 +254,8 @@ while [ $listenhour -gt 0 ] ; do
  	  mm=$(( totmin - hh*60 ))
  	  meterval=$(( hh*100 + mm ))
 	fi
-        meter $METER_UNIT $meterval
+        ecflow_client --meter=$METER_UNIT $meterval
+
         FC_METER=$FC_STEP
       fi
 
@@ -475,7 +476,7 @@ while [ $listenhour -gt 0 ] ; do
       mm=$(( totmin - hh*60 ))
       meterval=$(( hh*100 + mm ))
     fi
-    meter $METER_UNIT $meterval
+    ecflow_client --meter=$METER_UNIT $meterval
     echo "COMPLETE" >> $listenfile
     echo "Last forecast $listenhour found at $(date). Listener ends..."
     echo "Content of listener.txt"
