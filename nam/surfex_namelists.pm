@@ -131,7 +131,8 @@ NAM_IO_OFFLINE=>{
 );
 %tree_drag=(
  NAM_TREEDRAG=>{
-   XZ0_LIMIT=>'1.6,',
+   XZ0_LIMIT       =>'1.6,',
+   XSCALE_H_TREE   => $ENV{XSCALE_H_TREE},
  },
 );
 # ALARO SPECIFICS

@@ -270,6 +270,7 @@ ECOCLIMAP_VERSION=SG                    # Version of ECOCLIMAP for surfex (1,2,S
                                         # Available versions are 1.1-1.5,2.0-2.2.1,SG and 2.5_plus if you use FLake
                                         # SG represents SecondGeneration and is now availbale for tests on ECMWF. However,
                                         # please note that SG is not yet compatible with any availbale lake data base.
+XSCALE_H_TREE=0.658                     # Scale the tree height with this factor
 LDB_VERSION=3.0                         # Lake database version. Highly recommended 3.0 if you use FLake (and not important if you don't use it)
 SOIL_TEXTURE_VERSION=SOILGRID           # Soil texture input data FAO|HWSD_v2|SOILGRID
 
@@ -441,6 +442,7 @@ export SFXSELTIMES SFXWFTIMES SFXSWFTIMES
 export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL JB_REF_DOMAIN SINGLEOBS ANASURF_OI_COEFF
 export NPATCH LISBA_CANOPY SURFEX_OFFLINE_BINARIES XRIMAX
 export RSMIN_DECIDUOUS_FACTOR RSMIN_CONIFEROUS_FACTOR RSMIN_C3_FACTOR RSMIN_C4_FACTOR
+export XSCALE_H_TREE
 export FIELDMONITOR MAPBIN
 export BDFILE NCNAMES
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
