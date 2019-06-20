@@ -56,7 +56,6 @@ export MAKE_OWN_PRECOMPILED=no
 
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 export HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
-export HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 export MAKEUP_BUILD_DIR=$HM_LIB
 
 # 3.  Path

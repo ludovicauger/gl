@@ -156,11 +156,6 @@ fi
 
 #Start starts completely anew:
 if [ ! "$resume" ]; then
-   rm -f $PLAYFILE.check $PLAYFILE.log
-   rm -f %$EXP%*.complete
-   rm -f %$EXP%*.aborted
-   rm -f %$EXP%*.active
-   rm -f %$EXP%*=*
    if [ "$COMPCENTRE" = ECMWF -a "x$HOST1" != x ]; then
       ${RSH-rsh} $HOST1 rm -rf $JOBOUTDIR/$EXP  # rsh, merely to avoid NFS at ECMWF 
    else
@@ -179,7 +174,7 @@ export_ENV.pl -p $HM_DATA/_ecFlow_submit_env
 perl -S tdf2def.pl $PLAYFILE --debug 0 > ECF.log 2>&1 
 $HM_LIB/scr/Start_ecFlow.sh >> ECF.log 2>&1 &
 echo "loggings and error messages go to $HM_DATA:"
-echo "   ECF.log contains log of ecflow"
+echo "   $HM_DATA/ECF.log contains log of ecflow"
 ## Start the ecflow gui if not already running (if interactive)
 tty -s && {
   export DISPLAY

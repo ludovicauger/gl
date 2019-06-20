@@ -47,7 +47,7 @@ export E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH
 
 # 2.3 Experiment identifier and directories
 
-export HM_DATA HM_EXP HM_LIB HM_CMODS PARCH
+export HM_DATA HM_EXP HM_LIB PARCH
 export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
@@ -81,7 +81,6 @@ export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no
 
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
-HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 # Disable the re-location of the build until the makeup recompilation/rsync is solved
 export MAKEUP_BUILD_DIR=$HM_LIB
 

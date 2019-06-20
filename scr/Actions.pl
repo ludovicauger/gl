@@ -20,19 +20,13 @@ if ( $ARGV[0] =~ s/^\s*Prod\s*$/Prod/i ) {			# Prod
 } elsif ( $ARGV[0] =~ s/^\s*CleanUp\s*$/CleanUp/i ) {		# CleanUp
    $ARGV[0] = "CleanUp";
    foreach ( @ARGV ) { s/REMOVE=/REMOVE:/ }
-} elsif ( $ARGV[0] =~ s/^\s*LocateSource\s*$/LocateSource/i ) {	# LocateSource
-   $ARGV[0] = "LocateSource";
 } elsif ( $ARGV[0] =~ s/^\s*print\s*$/echo/i ) {		# print -> echo
    $ARGV[0] = "echo";
-} elsif ( $ARGV[0] =~ /^\s*showm/i ) {				# showm
-   $ARGV[0] = "ShowMods";
-} elsif ( $ARGV[0] =~ /^\s*(AnalyseLog|Foll)/i ) {		# AnalyseLog, Foll
-   $ARGV[0] = "AnalyseLog";
 }
 # privileged HARMONIE utilities
 # ---------------------------
 unless ( $ARGV[0] eq "Prod" ) {
-   foreach ( qw( Boot Co Diff diasim mandtg pgb2as ) ) {
+   foreach ( qw( Co Diff ) ) {
       if ( /^\s*$ARGV[0]\s*$/io ) {				# case insensi
          $ARGV[0] = $_;
          exec $_ @ARGV or die "cannot exec @ARGV: $!\n";
@@ -316,23 +310,6 @@ $string, $from
    }
 }
 # ------------------------------------------------------------------------------
-sub LocateSource{
-# LocateSource: print list of sources matching the patterns in ListOfFiles
-# synopsis: LocateSource( @ListOfFiles);
-   my %list = WhereSource( @_ );
-   foreach ( @_ ) {
-      my @files = split(" ", $list{$_});
-      my @srcs = grep !/-d\.html$/, @files;
-      my @html = grep  /-d\.html$/, @files;
-      if ( @srcs ) {
-          print "@srcs\n";
-      } else {
-          print STDERR "nothing matching $_\n";
-      }
-      print "@html\n" if @html;
-   }
-}
-# ------------------------------------------------------------------------------
 sub Prod{
 # Prod: continue an experiment, start if new, but do nothing if running already
 # synopsis: Prod( [-c,][-db,][-f,][--,] $schedule [$check_q] );
@@ -447,89 +424,6 @@ END
 #??     unlink "$HM_DATA/_prod_$PLAYFILE.lock";
 #??     close LOCKFILE;
    }
-}
-# ------------------------------------------------------------------------------
-sub WhereSource{
-# WhereSource: return a hash with the libraries containing the source(s)
-# synopsis: %ListOfSources = WhereSource( @ListOfStartPatterns);
-# author: Gerard Cats, 3 December 2001
-
-   my @list = @_;
-   my %locs = ();
-
-# get required environment
-   foreach $var ( qw / HM_REF_CP /) {
-      $$var=$ENV{$var} || die "$var not in the environment; stopped";
-   }
-  chdir "$HM_REF_CP/src" or die "couldn't chdir to $HM_REF_CP/src\n";
-  foreach $rcs ( <*/RCS> ) {
-     my $lib = $rcs; $lib =~ s(/RCS$)();
-     chdir $rcs;
-     my @ls = <*,v>;
-     foreach ( @ls ) { s/,v$// };
-     foreach $file ( @list ) {
-        $locs{$file} .= join("", map /^$file(\.|-|$)/i ? "$lib/$_ " : "", @ls);
-     }
-     chdir "../..";
-  }
-  return %locs;
-}
-# ------------------------------------------------------------------------------
-sub AnalyseLog{
-# AnalyseLog: display the mods by the current experiment
-# synopsis: &AnalyseLog
-# author: Gerard Cats, 3 January 2004
-
-   my $HM_DATA = $ENV{ HM_DATA };
-   my $PLAYFILE = $ENV{PLAYFILE} || "harmonie";
-   die "Cannot read $HM_DATA/$PLAYFILE.log\n" unless -s "$HM_DATA/$PLAYFILE.log";
-
-   print " submitd  active  - complete or aborted   note   node\n";
-   print "OR:                 counter changed at  to       counter\n";
-   open( LOG, "$HM_DATA/$PLAYFILE.log") or die "cannot open $HM_DATA/$PLAYFILE.log\n";
-LINE: while ( <LOG> ) {
-      my ( $log, $status, $node ) = ( m~# LOG:\[([^\]]+)\] ([^:]+):(.*)~ );
-      if ( $status eq "complete" or $status eq "aborted" ) {
-         my $s = $status eq "aborted" ? "[1maborted[m " : "        ";
-         if ( defined $logs{ $node } ) {
-            print "$logs{$node} - $log $s $node\n";
-            delete $logs{ $node };		# allow again
-         }
-         next LINE;
-      } elsif ( $status eq "active" or $status eq "submitted" ) {
-   # skip if this is a family, remove family of which this is a child
-         foreach $n ( keys %logs ) {
-            if ( $n =~ m~^$node/~ ) {	# $node is a family containing $n
-               next LINE;
-            } elsif ( $node =~ m~^$n/~ ) {	# $n is a family containing $node
-               delete $logs{ $n };
-            }
-         }
-         $log =~ s~ .*~~;			# select time only
-         if ( $status eq "submitted" ) {
-           $logs{ $node } = $log;
-         } else {
-           $logs{ $node } .= " " . $log;
-         }
-         next LINE;
-      }
-# find counter upgrades
-      ( $log, $node, $status ) = ( m~# LOG:\[([^\]]+)\] [^:]*:(.*) to (.*)~ );
-      if ( $status ) {
-         $status .= " " x ( 8-length($status) );
-         print "                    $log $status $node\n";
-         next LINE;
-      }
-   }
-# remaining tasks are probably still active or submitted
-   foreach ( keys %logs ) {
-      if ( $logs{$_} =~ / / ) {
-         print "$logs{$_} -                     active?  $_\n";
-      } else {
-         print "$logs{$_}          -                     submitd? $_\n";
-      }
-   }
-   close LOG;
 }
 # ------------------------------------------------------------------------------
 sub chgrp {

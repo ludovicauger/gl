@@ -19,7 +19,6 @@ EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 export HM_DATA=$SCRATCH/$EXP            # HM_DATA on main HARMONIE host
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP             # experiment archive directory in LPFS
-export HM_CMODS=	                # user modifications to all experiments, in FPFS
 
 export RUNHAR
 RUNHAR=${RUNHAR:-"$HM_DATA/runhar"}

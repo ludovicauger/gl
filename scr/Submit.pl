@@ -80,9 +80,7 @@ foreach $var ( qw/ HM_LIB COMPCENTRE / ) {
 
 use Cwd;
 
-$hm_lib = "$HM_LIB/scr";
-$submission = $ENV{SUBMISSION} || "$hm_lib/submission.db";
-unless ( do $submission ) {
+unless ( do "HM_LIB/scr/submission.pm" ) {
    die "could not compile submission data: $@\n" if $@;
    die "could not load submission data: $!\n";
 }

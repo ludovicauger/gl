@@ -31,29 +31,8 @@ export ENV_SYSTEM
 #|            to start with DTG as given in progress.log             |#
 #|          - resume                                                 |#
 #|            to resume an interrupted experiment at check point     |#
-#|          - stop [$job]                                            |#
-#|            to stop a running process                              |#
-#|          - info                                                   |#
-#|            to obtain information on running HARMONIE jobs         |#
-#|          - showqueue                                              |#
-#|            to list all jobs in the relevant queues                |#
-#|          - ps                                                     |#
-#|            to list all running processes of the operator          |#
-#|          - sh command [arguments]                                 |#
-#|            to run a simple shell command (no meta-characters etc) |#
-#|          - status obs|boundries|climat|fields|timeseries|progress |#
-#|            to list respective files for the production run        |#
-#|          - BootLib, CheckIn, Co                                   |#
+#|          - Co                                                     |#
 #|            to invoke HARMONIE system scripts                      |#
-#|          - help [script]                                          |#
-#|            to display the description built into each script      |#
-#|          - name=value                                             |#
-#|            to set a variable (sh syntax!)                         |#
-#|          - . $file                                                |#
-#|            to source a command file (only when used interactively)|#
-#|          valid command line OPTIONS (as opposed to actions) are:  |#
-#|          -q quick start (enforces interactive mode, actions on    |#
-#|             the command line are ignored), must be 1st option     |#
 #|                                                                   |#
 #|===================================================================|#
 
@@ -68,13 +47,7 @@ perform () {
    then
       eval $*
       export `echo $*|awk -F= '{print $1}'`
-   elif echo $* | egrep '^[qQ][uU]*[iI]*[tT]*|^[eE][xX][i]*[t]*' >/dev/null
-   then
-      echo ${prompt}bye for now!
-      trap - 0
-      exit
    else
-##OV      sh `csh -f -c 'which Actions'` $*
       Actions $*
    fi
 }
@@ -175,17 +148,14 @@ fi
    { timestamp "HM_LIB ($HM_LIB) is not a write and execute enabled directory"; exit 1; }
 
 #========================================================= Boot scripts
-( cd $HM_LIB 			# order in PATH is HM_WD:hm_CMODS:refscripts
+( cd $HM_LIB 			# order in PATH is HM_WD:HM_REV
 
   if [ ! -s $HM_WD/experiment_is_locked ] ; then
-  # HM_REV
-  $MKDIR scr
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/scr/ scr || exit 1
-  $MKDIR ecf
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/ecf/ ecf || exit 1
-  $MKDIR suites
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/suites/ suites || exit 1
-
+    # HM_REV
+    for dir in scr ecf suites ; do
+      $MKDIR $dir
+      ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/$dir/ $dir || exit 1
+    done 
   fi
 
   # Sanity check for more informal error message when working directory has been deleted
@@ -197,34 +167,14 @@ fi
     echo
     exit 1
   fi
-  # HM_CMODS
-##slow  chmod u+w scr/*
   find scr -type f ! -perm -u+w -exec chmod u+w {} \;
-  if [ -d "$hm_CMODS/scr" ]; then
-     ${RSYNC-rsync} -au $RSYNC_EXCLUDE $hm_CMODS/scr/ scr || exit 1
-  fi
-  if [ -d "$hm_CMODS/config-sh" ]; then
-     ${RSYNC-rsync} -au $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh || exit 1
-  fi
-  if [ -d "$hm_CMODS/ecf" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/ecf/ ecf || exit
-  fi
-  if [ -d "$hm_CMODS/suites" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/suites/ suites || exit
-  fi
-
 
   # HM_WD
-  if [ -d "$HM_WD/scr" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/scr/ scr || exit
-  fi
-  if [ -d "$HM_WD/ecf" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/ecf/ ecf || exit
-  fi
-  if [ -d "$HM_WD/suites" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/suites/ suites || exit
-  fi
-  ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/config-sh/ config-sh || exit
+  for dir in scr ecf suites config-sh ; do
+    if [ -d "$HM_WD/$dir" ]; then
+      ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/$dir/ $dir || exit
+    fi
+  done 
   ${RSYNC-rsync} -a                $HM_WD/Env_submit Env_submit || exit
 
 ) || { timestamp failed; exit 1; }

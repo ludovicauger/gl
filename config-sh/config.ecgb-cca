@@ -49,7 +49,7 @@ RTTOV_COEFDIR=/project/hirlam/harmonie/sat_const/43h2         # RTTOV coef direc
 
 # 2.3 Experiment identifier and directories
 
-export HM_DATA HM_EXP HM_LIB HM_CMODS PARCH
+export HM_DATA HM_EXP HM_LIB PARCH
 export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
@@ -108,7 +108,6 @@ export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no
 
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
-HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 # Disable the re-location of the build until the makeup recompilation/rsync is solved
 export MAKEUP_BUILD_DIR=$HM_LIB
 
