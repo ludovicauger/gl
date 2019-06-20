@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-Harmo2musc.sms:  boundary intepolation for MUSC with gl
+Harmo2musc.ecf:  boundary intepolation for MUSC with gl
 %end
 
  # Extract this forecast length, this is yet very simplified

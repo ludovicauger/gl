@@ -209,7 +209,6 @@ if ( ref($job_list) eq 'HASH' ) {
 
 # Some jobs MUST be run on the local host, in the background
 if ( $ECF_NAME =~ m~InitRun|LogProgress~ ) {
-   ##$RUNHOST = $SMSNODE;
    $submit = "$jobfile-q > $jobout 2>&1 &";
    $host = 0;
 }

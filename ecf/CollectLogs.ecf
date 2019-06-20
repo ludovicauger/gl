@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-CollectLogs.sms
+CollectLogs.ecf
 %end
 
 # Sleep to allow jobs complete the output

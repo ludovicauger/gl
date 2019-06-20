@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-LBCn_all.sms:  Do all LBCn boundaries in one single task, to reduce load on
+LBCn_all.ecf:  Do all LBCn boundaries in one single task, to reduce load on
 batch queueing system
 %end
 

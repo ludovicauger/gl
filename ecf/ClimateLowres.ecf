@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-ClimateLowres.sms: create model climate files at low resolution
+ClimateLowres.ecf: create model climate files at low resolution
 %end
 
 ezone=$EZONE

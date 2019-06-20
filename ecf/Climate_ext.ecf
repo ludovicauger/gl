@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-Climate_ext.sms:  the ECFLOW container to create the model climate file
+Climate_ext.ecf:  the ECFLOW container to create the model climate file
 %end
 
 LGSIZE=$GSIZE

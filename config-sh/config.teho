@@ -102,7 +102,7 @@ export NEMO_DATA_PATH=$HM_DATA/archive/NEMO
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$ODB_SCRPATH:$PATH:/lustre/tmp/cooper/gnu/ecflow/bin
+export PATH=.:$HM_LIB/scr:$HM_LIB/suites:$HM_LIB:$ODB_SCRPATH:$PATH:/lustre/tmp/cooper/gnu/ecflow/bin
 
 # Utilities
 

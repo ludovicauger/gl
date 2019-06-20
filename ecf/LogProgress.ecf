@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-LogProgess.sms: Update progress.log or progressPP.log
+LogProgess.ecf: Update progress.log or progressPP.log
 %end
 
 export PP=%PP%

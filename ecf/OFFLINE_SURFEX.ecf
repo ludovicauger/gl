@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-OFFLINE_SURFEX.sms:  OFFLINE SURFEX reference/perturbed runs
+OFFLINE_SURFEX.ecf:  OFFLINE SURFEX reference/perturbed runs
 %end
 
 args="%ARGS%"

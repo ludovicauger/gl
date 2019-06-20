@@ -75,8 +75,6 @@ trap ERROR 0
 trap '{ echo "Killed by a signal"; ERROR ; }' 1 2 3 4 5 6 7 8 10 12 13 15
 
 #####################
-# From HARM sms.h   #
-#####################
 
 TASK=%TASK%             export TASK
 ECF_TRYNO=%ECF_TRYNO%	export ECF_TRYNO

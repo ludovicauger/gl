@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-gl_bd.sms:  boundary intepolation with gl
+gl_bd.ecf:  boundary intepolation with gl
 %end
 
  # Extract the forecast length to process

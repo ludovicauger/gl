@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-SaniDisk.sms:  Sanitise the local disks usage
+SaniDisk.ecf:  Sanitise the local disks usage
 %end
 
 perl -S SaniDisk.pl

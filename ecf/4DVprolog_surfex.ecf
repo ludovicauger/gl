@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-4DVprolog_surfex.sms: Surfex preparations before first loop of 4D-Var  
+4DVprolog_surfex.ecf: Surfex preparations before first loop of 4D-Var  
 %end
 
 ## Interpolate surfex first guess to loop 1 resolution with Fullpos
@@ -35,5 +35,5 @@ OUTFILE=ELSCF${CNMEXP}_${res}x+0${LLL}.sfx
 %include <tail.h>
 
 %comment
-$Id: 4DVprolog_surfex.sms 8752 2010-12-08 16:04:01Z ovignes $
+$Id: 4DVprolog_surfex.ecf 8752 2010-12-08 16:04:01Z ovignes $
 %end

@@ -46,7 +46,7 @@ export EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
 export HARMONIE_CONFIG=AEMET.nimbus.ifort.mpi
-export JOBOUTDIR=$HM_DATA/sms_logfiles
+export JOBOUTDIR=$HM_DATA/ecf_logfiles
 
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 

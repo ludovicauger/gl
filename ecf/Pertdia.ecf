@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-Pertdia.sms:  Do all Pertdia computations in one go, using the multi-tasker
+Pertdia.ecf:  Do all Pertdia computations in one go, using the multi-tasker
 %end
 
 if [ $MULTITASK = "yes" ] ; then

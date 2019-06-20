@@ -45,7 +45,6 @@ $SIG{__DIE__} = sub {
    chomp($msg);
    print STDERR "$msg\n" if ($msg); 
    my $signal = $complete ? 'complete' : 'aborted';
-   ##my $smsname = $ECF_NAME; $smsname =~ s~/~%~g;
    if ( open( JOBOUT, ">$jobout" ) ) {
      print JOBOUT " Task $signal before submission\n";
      close JOBOUT;

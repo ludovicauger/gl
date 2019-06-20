@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-Climate.sms:  the ECFLOW container to create the model climate file
+Climate.ecf:  the ECFLOW container to create the model climate file
 %end
 
 Climate $CLIMDIR $NLON $NLAT $NSMAX $NMSMAX $CAERO

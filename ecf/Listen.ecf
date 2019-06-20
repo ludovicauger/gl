@@ -2,7 +2,7 @@
 %include <hosts.h>
 
 %manual
-Listen.sms:
+Listen.ecf:
 Listen to the forecast and updates the meter 
 Is a wrapper around the script Listener
 %end
