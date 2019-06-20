@@ -22,7 +22,6 @@ export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no
 export MAKEUP_BUILD_DIR=$HM_LIB
 
-export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
 
 # Configuration identifier for makeup and util config files
@@ -74,24 +73,19 @@ export DR_HOOK_PROFILE=drhook.prof.%d
 ## Normally you don't need to change below this line
 ######################################################
 
-# Perl and location of Perl-Tk toolkit
-export PERL_TK=perl
-export PERLTKDIR=
-
-
-# svn exclude, set this empty if you also would like to syncronize the svn directories
-export RSYNC_EXCLUDE='--exclude=.svn'
+# git exclude, set this empty if you also would like to syncronize the git directories
+export RSYNC_EXCLUDE='--exclude=.git --exclude=.gitignore'
 
 # Define hosts and the location of this file on each host,
 export HOST0=`hostname`
 export HOST_INSTALL=0
 
-SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:/usr/local/bin:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/suites:$HM_LIB:/usr/local/bin:$PATH
 
 # Utilities
 
@@ -100,8 +94,4 @@ export MAKE=make
 export MKDIR="mkdir -p"
 export WHENCE=which
 
-# mini-SMS
-export SMSFLAGDIR=$HM_DATA
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export JOBOUTDIR=$HM_DATA/sms_logfiles
-export SMSTASKMAX=8
+export JOBOUTDIR=$HM_DATA/ecf_logfiles

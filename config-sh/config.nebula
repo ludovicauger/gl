@@ -102,20 +102,17 @@ export NPROMA=-32
 # Disk cleaning levels. See SaniDisk.pl for the options and settings
 export CLEANING_LEVEL=slow
 
-##export SCHEDULER=ECFLOW
-export SCHEDULER=MSMS
-
 # Define hosts and the location of this file on each host
 export HOST0=${ECF_NODE-`hostname`}
 export HOST_INSTALL=0
 
-export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+export RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 
 # Obsolescing
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$BINDIR:$HM_LIB:$ODB_SCRPATH:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/suites:$BINDIR:$HM_LIB:$ODB_SCRPATH:$PATH
 
 # Utilities
 
@@ -125,21 +122,12 @@ export MKDIR="mkdir -p"
 export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync --no-acls --inplace"
 
-# For (mini-)SMS and mXCDP
-export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
-export PERL_TK=perl                                  # Perl with Tk
-export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
-
 # For ecFlow
-if [ "$SCHEDULER" = "ECFLOW" ]; then
-  export ECF_NODE=l1
-  export ECF_HOST=$ECF_NODE
-  export ECF_PORT=$(( $(id -u) + 10000 ))
-  JOBOUTDIR=/nobackup/forsk/$USER/ECF                # Common to all experiments
-  HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
-fi
+export ECF_NODE=l1
+export ECF_HOST=$ECF_NODE
+export ECF_PORT=$(( $(id -u) + 10000 ))
+JOBOUTDIR=/nobackup/forsk/$USER/ECF                # Common to all experiments
+HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
 
 # Directories to exclude when rsync the repository
 # leave empty to keep git functionallity

@@ -696,8 +696,7 @@ my $HM_WD=$ENV{HM_WD} ;
    $starter .= "$HM_LIB/config-sh/Harmonie start HM_REV=$HM_LIB ";
  }
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGBEG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
- $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
- $starter .= "AUTOEXIT=1 CLEAN=true " ;
+ $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} CLEAN=true" ;
  # Set TASK_LIMIT if wanted
  if ( defined($test_defs{$config}{'USE_TASK_LIMIT'}) ){
    if ( $test_defs{$config}{'USE_TASK_LIMIT'} > 0 ) {

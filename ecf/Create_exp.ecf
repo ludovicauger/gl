@@ -63,8 +63,6 @@ default.ecf:  the default ECFLOW container
     echo $HM_LIB > $FOLLOW_EXP/config-sh/hm_rev
     rm -f $FOLLOW_EXP/experiment_is_locked
 
-    # Define configuration and submit new experiment
-    export mSMS_WAIT=no
     Harmonie_testbed.pl -c $TEST_EXP || exit
 
  fi

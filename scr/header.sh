@@ -1,5 +1,5 @@
 ###set -e$SH_FLAGS
-###[ "${SMSTRYNO-2}" -gt 1 ] && { set -vx; env; }
+###[ "${ECF_TRYNO-2}" -gt 1 ] && { set -vx; env; }
 ls -l $0 |\
 awk '{print "script:",$NF," - last modified:",$(NF-3),$(NF-2),$(NF-1)}' 1>&2
 

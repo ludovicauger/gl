@@ -15,7 +15,7 @@ $job = pop @tmp ;
 
 $submit_type ='#SBATCH' ;
 $submit      = "/usr/bin/sbatch $jobfile-q";
-$SMSHOST     = $ENV{ "HOST$host" };
+$RUNHOST     = $ENV{ "HOST$host" };
 
 #
 # SETTINGS
@@ -63,7 +63,7 @@ $nodes_canari= ceil($npools_canari / $maxtasks );
   'ZEMPTY'     => '',
   'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
   'KILL'       => 'KillPid $$',
-  'SMSHOST'    => $ENV{HOST0},
+  'RUNHOST'    => $ENV{HOST0},
   'HOST'       => '0',
   'ZOMP_NUM_THREADS' => 'export OMP_NUM_THREADS=1',
 );
@@ -72,7 +72,7 @@ $nodes_canari= ceil($npools_canari / $maxtasks );
 # Create default job with keywords
 %scalar_job = (
    'SUBMIT'          => $submit,
-   'SMSHOST'         => $ENV{HOST0},
+   'RUNHOST'         => $ENV{HOST0},
    'HOST'            => '0',
    'NODES'           => $submit_type.'  -N 1',
    'SHARED'          => $submit_type.' --exclusive',

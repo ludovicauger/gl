@@ -162,7 +162,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'BACKGROUND' => '1',
   'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
   'KILL'       => '/bin/kill $$',
-  'SMSHOST'    => $ENV{HOST0},
+  'RUNHOST'    => $ENV{HOST0},
   'HOST'       => '0',
   'ZTHREADS'   => 'export OMP_NUM_THREADS=1',
 );
@@ -175,7 +175,7 @@ $scrnodes = int( ($scrnproc-1) / $scrtasks) + 1;
   'BACKGROUND'=> '0',
   'SUBMIT'    => $submit,
   'KILL'      => $kill,
-  'SMSHOST'   => $ENV{HOST0},
+  'RUNHOST'   => $ENV{HOST0},
   'HOST'      => '0',
 #  'ACCOUNT'   => $submit_type.' -A '.$account_name,
   'NODES'     => $submit_type.' -l select=1:ncpus='.$ncpus.':mem='.$mem_node,
@@ -423,57 +423,6 @@ sub get_omplace($$) {
   }
   return $omplace;
 }
-########################################
-########################################
-########################################
-sub print_job
-{
-    $family = shift ;
-    for $role ( sort keys %{ $job_list{$family} } ) {
-         print "$job_list{$family}{$role}\n";
-    }
-}
-########################################
-########################################
-########################################
-sub return_job
-{
-    my $tmp ;
-    $family = shift ;
 
-    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
-
-    $submit  = $job_list{$family}{'SUBMIT'};
-    $host    = $job_list{$family}{'HOST'};
-    $smshost = $job_list{$family}{'SMSHOST'};
-    $kill    = $job_list{$family}{'KILL'};
-
-    for $role ( sort keys %{ $job_list{$family} } ) {
-      unless ( $role =~ HOST || $role eq BACKGROUND
-	       || $role eq SUBMIT || $role eq KILL ) {
-	$tmp.= "$job_list{$family}{$role}\n";
-      }
-    }
-    return ($tmp,$submit,$host,$smshost,$kill);
-}
-########################################
-########################################
-########################################
-sub build_list {
-
- foreach $f ( @_) {
-
-   $my_list = $f."_list";
-   $my_job  = $f."_job";
-
-   foreach $job ( @${my_list} ) {
-     for my $key ( keys %${my_job} ) {
-       $job_list{$job}{$key} = ${${my_job}}{$key} ;
-     }
-   }
-
- }
-
-}
 1;
 

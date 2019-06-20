@@ -86,18 +86,14 @@ export CLEANING_LEVEL=slow
 export HOST0=`hostname`
 export HOST_INSTALL=0
 
-export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+export RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
 
-export SCHEDULER=ECFLOW
-
-if [ "$SCHEDULER" = "ECFLOW" ]; then
-  export ECF_NODE=login1
-  export ECF_HOST=$ECF_NODE
-  export ECF_PORT=9251
-  JOBOUTDIR=/lustre/tmp/cooper/ECF
-  HM_EXP=$JOBOUTDIR/$EXP
-fi
+export ECF_NODE=login1
+export ECF_HOST=$ECF_NODE
+export ECF_PORT=9251
+JOBOUTDIR=/lustre/tmp/cooper/ECF
+HM_EXP=$JOBOUTDIR/$EXP
 
 # NEMO input
 export NEMO_DATA_PATH=$HM_DATA/archive/NEMO
@@ -116,15 +112,10 @@ export MKDIR="mkdir -p"
 export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync -e ssh"
 
-# For (mini-)SMS and mXCDP
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export PERL_TK=perl                                  # Perl with Tk
-export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
-
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
-export RSYNC_EXCLUDE='--exclude=.svn'
-export SVN=svn
+export RSYNC_EXCLUDE='--exclude=.git*'
+export GIT=git
 
 
 # MAX PIDS for LISTENERS, etc.

@@ -46,23 +46,19 @@ export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED  # Input data for GMTED topography
 ## Normally you don't need to change below this line
 ######################################################
 
-# Perl and location of Perl-Tk toolkit
-export PERL_TK=perl
-export PERLTKDIR=
-
-# svn exclude, set this empty if you also would like to syncronize the svn directories
-export RSYNC_EXCLUDE='--exclude=.svn'
+# git exclude, set this empty if you also would like to syncronize the svn directories
+export RSYNC_EXCLUDE='--exclude=.git --exclude=.gitignore'
 
 # Define hosts and the location of this file on each host,
 export HOST0=`hostname`
 export HOST_INSTALL=0
 
-SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/suites:$HM_LIB:$PATH
 
 # Utilities
 
@@ -70,7 +66,6 @@ export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 export MAKE=make
 export MKDIR="mkdir -p"
 
-# mini-SMS
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export JOBOUTDIR=$HM_DATA/sms_logfiles
+# Logfiles
+export JOBOUTDIR=$HM_DATA/ecf_logfiles
 

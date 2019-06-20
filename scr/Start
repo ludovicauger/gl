@@ -126,19 +126,19 @@ StartHourPP=`mandtg -hour $DTGPP`	export StartHourPP
 if [ $SIMULATION_TYPE = "climate" ] ; then
   PLAYFILE=climsim
   #Samuel Viana 2017. Trick to get correct monthly restart dates to make climsim work under ECFLOW. (climsim_ym to be used as LIST in repeat enumerated YMD LIST loop in climsim.tdf)
-  if [ "$SCHEDULER" = "ECFLOW" ]; then
-    StartMonth=`mandtg -month $DTG` ; EndMonth=`mandtg -month $DTGEND`; StartYear=`mandtg -year $DTG`	
-    EndYear=`mandtg -year $DTGEND` ; climsim_ym=$StartDate
-    if [ $((10#$StartMonth)) -eq 12 ]; then StartMonth=1; StartYear=$((StartYear+1)); else StartMonth=$((10#$StartMonth+1)) ; fi
-    for (( year_l=$((StartYear)); year_l<=$((EndYear)); year_l++ )) ; do
-      for (( month_l=$((StartMonth)); month_l<=12; month_l++ )) ; do
-        if [ $((month_l)) -lt 10 ]; then month='0'$month_l; else month=$month_l ; fi
-        climsim_ym=$climsim_ym' '$year_l$month'01' 
-		if [ $year_l -eq $EndYear ] && [ $month_l -eq $EndMonth ]; then break; fi ; done
-    StartMonth=1 ; done
-    if [ $((10#`mandtg -month $DTG` )) -eq $((10#$EndMonth)) -a $((StartYear)) -eq $((EndYear)) ]; then climsim_ym=$StartDate; fi; # Previous lines are overrided for short simulations inside a month, or else climsim_ym is wrong.
-    export climsim_ym ;
-  fi
+  StartMonth=`mandtg -month $DTG` ; EndMonth=`mandtg -month $DTGEND`; StartYear=`mandtg -year $DTG`	
+  EndYear=`mandtg -year $DTGEND` ; climsim_ym=$StartDate
+  if [ $((10#$StartMonth)) -eq 12 ]; then StartMonth=1; StartYear=$((StartYear+1)); else StartMonth=$((10#$StartMonth+1)) ; fi
+  for (( year_l=$((StartYear)); year_l<=$((EndYear)); year_l++ )) ; do
+    for (( month_l=$((StartMonth)); month_l<=12; month_l++ )) ; do
+      if [ $((month_l)) -lt 10 ]; then month='0'$month_l; else month=$month_l ; fi
+      climsim_ym=$climsim_ym' '$year_l$month'01' 
+      if [ $year_l -eq $EndYear ] && [ $month_l -eq $EndMonth ]; then break; fi 
+    done
+    StartMonth=1 
+  done
+  if [ $((10#`mandtg -month $DTG` )) -eq $((10#$EndMonth)) -a $((StartYear)) -eq $((EndYear)) ]; then climsim_ym=$StartDate; fi; # Previous lines are overrided for short simulations inside a month, or else climsim_ym is wrong.
+  export climsim_ym ;
   #End of ECFLOW trick. Environment variable climsim_ym stores full list of YYYYMM01 dates for repeat enumerate loop in climsim definition file
 else
   PLAYFILE=harmonie
@@ -150,16 +150,6 @@ HM_CLA="$HM_CLA PLAYFILE=$PLAYFILE "
 if [ $ENSSIZE -gt 0 ]; then
    perl -S CheckMemberOptions.pl || exit
 fi
-
-# start miniSMS, figure out options to use
-[ "$DEBUG" ] && SMSOPTS="--debug $DEBUG"
-[ "$HALTED" ] && SMSOPTS="$SMSOPTS --halted"
-[ "$LEAD" ] && SMSOPTS="$SMSOPTS --lead"
-[ "$PROD" ] && SMSOPTS="$SMSOPTS --autoexit"
-[ "$AUTOEXIT" ] && SMSOPTS="$SMSOPTS --autoexit $AUTOEXIT"
-[ "$AUTOABORT" ] && SMSOPTS="$SMSOPTS --autoabort $AUTOABORT"
-[ "$SMSTASKMAX" ] && SMSOPTS="$SMSOPTS --taskmax $SMSTASKMAX"
-
 
 #Start starts completely anew:
 if [ ! "$resume" ]; then

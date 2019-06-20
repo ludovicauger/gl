@@ -30,11 +30,6 @@ fi
 
 [[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
 
-if [ $SCHEDULER = "MSMS" ] ; then
-  cp $HM_DATA/$PLAYFILE.log $LARCHIVE/${FROM}_$PLAYFILE.log
-  Get_timing.pl -e $LARCHIVE/${FROM}_$PLAYFILE.log -g $FROM > $LARCHIVE/${FROM}_timing.dat
-fi
-
 #
 # Archive the logfile on ecfs if we are on ECMWF
 #

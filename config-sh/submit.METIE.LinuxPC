@@ -8,7 +8,7 @@ sub get_job
 
    $submit_type ='#Background Job ' ;
    $submit      = "$jobfile-q > $jobout 2>&1 &";
-   $SMSHOST     = $ENV{ "HOST$host" };
+   $RUNHOST     = $ENV{ "HOST$host" };
    $host        = 0;
 
    $nprocx=1;

@@ -23,7 +23,6 @@ export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no 
 export MAKEUP_BUILD_DIR=$HM_LIB
 
-export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
 export TASK_LIMIT=${TASK_LIMIT-2}  # Maximum number of jobs submitted by ecflow
 export JOBOUTDIR=$HM_DATA/task_logfiles
@@ -99,22 +98,19 @@ export DR_HOOK_PROFILE=drhook.prof.%d
 ## Normally you don't need to change below this line
 ######################################################
 
-# Perl
-export PERL_TK=perl
-
-# svn exclude, set this empty if you also would like to syncronize the svn directories
-export RSYNC_EXCLUDE='--exclude=.svn'
+# git exclude, set this empty if you also would like to syncronize the git directories
+export RSYNC_EXCLUDE='--exclude=.git*'
 
 # Define hosts and the location of this file on each host,
 export HOST0=`hostname`
 export HOST_INSTALL=0
 
-SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:/usr/local/bin:$PATH
+export PATH=.:$HM_LIB/scr:$HM_DATA/bin:$HM_LIB/suites:$HM_LIB:/usr/local/bin:$PATH
 
 # Utilities
 export MAKE=make

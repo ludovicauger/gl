@@ -62,7 +62,7 @@ if ( $@ ) {
 # 3.1 parse template file
 PrepDef($msms);
 
-# exit with MSMS return code
+# exit with a clean return code
 exit 0;
 
 # ------------------------------------------------------------------------------
@@ -154,10 +154,7 @@ sub PrepDef{
 
 # flush print buffer from former scan
       if ($pbuf) {
-        if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
-          $pbuf =~ s/SMSTRIES/ECF_TRIES/g  ;
-          $pbuf =~ s/complete( {1,})1/defstatus complete/g  ;
-        } 
+        $pbuf =~ s/complete( {1,})1/defstatus complete/g  ;
         print OUT $pbuf;
         $pbuf = "";
       }
@@ -550,13 +547,9 @@ sub PrepDef{
 	 $_ = "$comp 1\n";
       }
 
-      if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
-        s/SMSTRIES/ECF_TRIES/g  ;
-        s/complete( {1,})1/defstatus complete/g;
-        if ( $ENV{PLAYFILE} eq 'climsim' ) {
-        s/repeat date YMD.*/repeat enumerated YMD $ENV{climsim_ym}/g;  # Converts "repeat date" only for climsim playfile
-        }
-      }
+      # Parse complete syntax
+      s/complete( {1,})1/defstatus complete/g;
+
       print OUT;
 
    }

@@ -19,7 +19,6 @@ edit HM_DATA "$ENV{HM_DATA}"
 edit HM_LIB "$ENV{HM_LIB}"
 edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
-edit FORCE_BUILD ""
 edit LBCN 0
 
 include system.inc

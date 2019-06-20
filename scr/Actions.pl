@@ -151,13 +151,12 @@ sub CleanUp{
 # get the optional environment
    my $i = 0;
    $i ++ while ( $hosts[$i] = $ENV{"HOST$i"} ); $#hosts --;
-   foreach $var ( qw / SMSNODE /) {
-      $$var=$ENV{$var};
+   foreach $var ( qw / ECF_HOST /) {
+      $$var=$ENV{$var} || die "$var not in the environment; stopped";
    }
 
-# SMSNODE defaults to the current host
+# determine myhost, used to order the cleaning properly
    $myhost = `hostname`; chomp( $myhost );
-   $SMSNODE = $SMSNODE || $myhost;
 
 # diagnose:
   print $go	? "removing " : "listing (give '-go' to remove) ",
@@ -197,12 +196,12 @@ sub CleanUp{
    $files = join( " ", @args, @dirs ) unless $all;
    $bck   = $all ? "/.." : "";		# remove hm_data from parent directory
 
-# cleanup HM_DATA on all hosts, but treat SMSNODE (if in) separately, in the end
+# cleanup HM_DATA on all hosts, but treat ECF_HOST (if in) separately, in the end
   my @cleandirs = ('HM_LIB','HM_DATA','PARCH');
 
   foreach my $cleand ( @cleandirs  ) {
    foreach my $host ( @hosts ) {
-      next if ( $host eq $SMSNODE || $host eq $myhost );
+      next if ( $host eq $ECF_HOST || $host eq $myhost );
       $hm_data=`( RUNHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
       chomp( $hm_data );
       next if ( $hm_data eq ""  ) ;
@@ -231,10 +230,10 @@ sub CleanUp{
       }
    }
   }
-# finally, do SMSNODE, unless this is myhost
+# finally, do ECF_HOST, unless this is myhost
   foreach my $cleand ( @cleandirs  ) {
    foreach my $host ( @hosts ) {
-      next unless ( $host eq $SMSNODE );
+      next unless ( $host eq $ECF_HOST );
       next if ( $host eq $myhost );
       $hm_data=`( RUNHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
       chomp( $hm_data );
@@ -348,7 +347,6 @@ sub Prod{
 #	Invoke "Actions $action" where $action is continue or start,
 #	depending on the presence of $HM_WD/progress.log - but possibly
 #	overridden by $schedule
-# -c:	use the environment from $HM_DATA/_mSMS_env
 #	(this file was written by an earlier execution of Prod)
 # -db:	debug: just print the command to be executed, but do not submit it
 
@@ -378,7 +376,6 @@ sub Prod{
    }
    my $schedule = shift || "schedule";
    my $check_q  = shift || "check_q";
-   my $cont_file = "$HM_DATA/_mSMS_env";
 
 # execute the check-q (if found)
    if ( -s $check_q ) {
@@ -430,15 +427,6 @@ sub Prod{
    if ( $action =~ /prod/i ) {
       print STDERR "Warning: recurrent invocation of prod may cause infinite loop\n";
    }
-# write the environment to the continuation file
-#   if ( open( CONT, ">$cont_file") ) {
-#      foreach ( sort keys %ENV ) {
-#         print CONT '$ENV{' . "$_} = '$ENV{$_}';\n";
-#      }
-#      close CONT;
-#   } else {
-#      die "could not write to $cont_file, $!";
-#   }
 # act!
    print "to submit:$ll DTG=$ENV{DTG} DTGEND=$ENV{DTGEND} DTGPP=$ENV{DTGPP} Actions $action ", join(" ", @args),"\n";
    exit if $debug;
@@ -559,20 +547,19 @@ sub chgrp {
 # get the optional environment
    my $i = 0;
    $i++ while ( $hosts[$i] = $ENV{"HOST$i"} ); $#hosts --;
-   foreach $var ( qw / SMSNODE /) {
-      $$var=$ENV{$var};
+   foreach $var ( qw / ECF_HOST /) {
+      $$var=$ENV{$var} || die "$var not in the environment; stopped";
    }
 
-# SMSNODE defaults to the current host
+# determine myhost
    chomp($myhost = qx(hostname));
-   $SMSNODE = $SMSNODE || $myhost;
 
    my $action = "chgrp -Rh $newgrp .";
    my $rsh = $ENV{RSH} || 'rsh';
 
-# treat HM_DATA on all hosts, but treat SMSNODE (if in) separately, in the end
+# treat HM_DATA on all hosts, but treat ECF_HOST (if in) separately, in the end
    foreach my $host ( @hosts ) {
-      next if ( $host eq $SMSNODE || $host eq $myhost );
+      next if ( $host eq $ECF_HOST || $host eq $myhost );
       chomp($hm_data=qx(( RUNHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
       print "treating HM_DATA on remote host $host ($hm_data):\n";
       my $cmd = "\'cd $hm_data \&\& $action\'";
@@ -593,9 +580,9 @@ sub chgrp {
          system "$action";
       }
    }
-# finally, do SMSNODE, unless this is myhost
+# finally, do ECF_HOST, unless this is myhost
    foreach my $host ( @hosts ) {
-      next unless ( $host eq $SMSNODE );
+      next unless ( $host eq $ECF_HOST );
       next if ( $host eq $myhost );
       chomp($hm_data=qx(( RUNHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
       print "treating HM_DATA on $host ($hm_data):\n";

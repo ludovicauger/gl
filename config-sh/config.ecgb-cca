@@ -11,7 +11,6 @@ COMPCENTRE=ECMWF		# computer centre
 
 # lvfs: large volatile file system, should be fast
    HOST0=`uname -n` export HOST0
-   SMSHOST=${SMSHOST-$HOST0}       # default is to run on HOST0
 
 # at ECMWF, define second, compute host:
    hostc=cca-batch			# compute host
@@ -23,7 +22,7 @@ COMPCENTRE=ECMWF		# computer centre
    lvfshost1=`echo $HOME | sed "s.home.scratch."`
 export HOST_INSTALL
 
-SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 
 # 1.1 Location of archive directory
 
@@ -58,7 +57,7 @@ EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
 export JOB_LIMIT=${JOB_LIMIT-30}  # Maximum number of jobs submitted by ecflow
 
-if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
+if [[ $HOST0 =~ ecgb ]] && [[ $RUNHOST =~ ecgb ]] ; then
 
   # Load appropriate modules for ecgb
   source /usr/local/apps/module/init/sh
@@ -139,13 +138,6 @@ RSYNC="rsync -e $RSH"
 # Fewer warnings from Makeup_configure 
 export CPP="cpp -w" 
 
-export PERL_TK		# Perl with Tk
-PERL_TK=perl
-
-# 6.5 mini-SMS
-
-export PERLTKDIR		# the directory of the Perl-Tk toolkit
-PERLTKDIR=
 
 # JOBOUTDIR, as known on ecgate
 export JOBOUTDIR		# directory of job stdout/stderr files

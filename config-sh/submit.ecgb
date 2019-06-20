@@ -19,11 +19,10 @@ $submit_type ='#PBS ' ;
 
 %backg_ecgate_job= (
 'ZEMPTY'     => '',
-'SMSHOST'    => $ENV{HOST0},
+'RUNHOST'    => $ENV{HOST0},
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
 'KILL'       => 'KillPid $$',
 'HOST'       => '0',
-'CLIENT'     => 'msms_client',
 ) ;
 
 #
@@ -33,7 +32,6 @@ $submit_type ='#PBS ' ;
 %serial_ecgate_job = (
 'SUBMIT'        => "sbatch $jobfile-q",
 'KILL'          => "scancel \$SLURM_JOB_ID",
-'CLIENT'        => 'msms_client',
 'HOST'          => '0',
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
@@ -43,7 +41,7 @@ $submit_type ='#PBS ' ;
 'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC '     => 'export MPPEXEC=""' ,
 'ZMPPGL'        => 'export MPPGL=""' ,
-'SMSHOST'       => $ENV{HOST0},
+'RUNHOST'       => $ENV{HOST0},
 'ZEMPTY'        => ''
 );
 
@@ -58,13 +56,11 @@ $submit_type ='#PBS ' ;
 #
 
 # Batch jobs on ecgate
-@serial_ecgate_list= ('default','mSMS',
-                'Make_gl_simple',
+@serial_ecgate_list= ('default',
                 'Make_gl_grib_api_simple',
-                'Make_monitor_no_obsmon',
-                'Archive_log','Archive_ecgate',
+                'Archive_ecgate',
                 'CollectLogs','Finalize_test_case',
-                'obs_usage_timeseries','sabimon',
+                'obs_usage_timeseries',
                 'Verify_harmonie','Field_monitor',
                 'Plotlog','plotstat','Follow_exp');
 
@@ -79,12 +75,6 @@ $submit_type ='#PBS ' ;
 #
 # Make task specific changes
 #
-# mini-SMS itself
-$job_list{'mSMS'}{'QUEUE'} = $submit_type_ecgb.' --qos=minisms';
-$job_list{'mSMS'}{'NAME'}  = $submit_type_ecgb.' --job-name='.$ENV{EXP};
-$job_list{'mSMS'}{'ENV'}   = $submit_type_ecgb.' --export=NONE';
-$job_list{'mSMS'}{'WDIR'}  = $submit_type_ecgb.' --workdir='.$ENV{HM_DATA};
-$job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
 
 ###########################
 # End of user definitions #
@@ -92,15 +82,6 @@ $job_list{'mSMS'}{'ZEMPTY'}= 'cd '.$ENV{HM_DATA};
 
  return &return_job($job) ;
 
-}
-########################################
-########################################
-########################################
-sub print_job {
-  $family = shift ;
-  for $role ( sort keys %{ $job_list{$family} } ) {
-    print "$job_list{$family}{$role} \n";
-  }
 }
 
 1;

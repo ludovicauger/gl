@@ -23,14 +23,11 @@
 
  if [ $FOLLOW_EXP -eq 1 ] ; then
 
-   if [[ $SCHEDULER =~ [eE][cC][fF][lL][oO][wW] ]] ; then
-
     #
     # Listen to a ECFLOW suite
     # Force ECFLOW host to ecgb11, 
     # just picking it from the environment does not work.
     MY_ECF_HOST=ecgb11
-
 
     while [ 1 ] ; do
 
@@ -45,20 +42,8 @@
 
     done
 
-   else
-
-    #
-    # Listen to a mSMS suite
-    #
-
-    sleep 2
-    HM_FOLLOW=$( dirname $HM_DATA )
-    PLAYFILE_FOLLOW=$( Harmonie_testbed.pl -c $TEST_EXP -g PLAYFILE )
-    Follow_exp.pl $MY_EXP $TEST_EXP $HM_FOLLOW/$MY_EXP/$PLAYFILE_FOLLOW.check || exit
-
  fi
 
-fi
 
 %include <tail.h>
 

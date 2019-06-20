@@ -12,7 +12,7 @@ sub get_job
 
    $submit      = "$jobfile-q > $jobout 2>&1 &";
    $host        = 0;
-   $smshost     = $ENV{ "HOST$host" };
+   $runhost     = $ENV{ "HOST$host" };
    $kill        = 'KillPid $$';
 
    # Environment variables
@@ -37,7 +37,7 @@ sub get_job
       $environment.= "$job_environment{$role} \n";
    } ;
 
-   return ($environment,$submit,$host,$smshost,$kill) ;
+   return ($environment,$submit,$host,$runhost,$kill) ;
 
 };
 

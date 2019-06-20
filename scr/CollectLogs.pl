@@ -96,7 +96,7 @@ $nfailed=0;
 FILE:
 foreach $file (@sorted) {
 
-   # read the file, remember failure as shown by `ERROR:SMSABORT_HM'
+   # read the file, remember failure as shown by `ERROR:ECF_ABORT_HM'
    $thisfailed=0;
    print DOC "<HR>";
    open(LOG,"<$file") || ( print DOC "cannot open $file\n" && next FILE );
@@ -105,7 +105,7 @@ foreach $file (@sorted) {
    print DOC "<PRE>\n";
    while (<LOG>) {
       print DOC;
-      $thisfailed=1 if ( /^ERROR:SMSABORT_HM$/ );
+      $thisfailed=1 if ( /^ERROR:ECF_ABORT_HM$/ );
    }
    print DOC "</PRE>\n";
    close(LOG);

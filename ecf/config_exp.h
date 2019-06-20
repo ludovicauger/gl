@@ -1,6 +1,6 @@
 # -*- shell-script -*-
 # HARMONIE experiment configuration file
-# 
+#
 # Please read the documentation on https://hirlam.org/trac/wiki/HarmonieSystemDocumentation first
 #
 # NB! All combinations may not be valid or well tested 
@@ -8,31 +8,6 @@
 # **** Build and bin paths ****
 # Definitions about Build, should fit with hm_rev
 BUILD=${BUILD-yes}                            # Turn on or off the compilation and binary build ( yes|no)
-case $MAKEUP in
-   no)
-                                              # Definitions about gmkpack, should fit with hm_rev
-      BUILD_ROOTPACK=${BUILD_ROOTPACK-no}     # Build your own ROOTPACK if it doesn't exists (yes|no)
-                                              # This may take several hours!
-                                              # Make sure you have write permissions in ROOTPACK directory defined in Env_system
-      REVISION=43h2                           # Revision ( or cycle ) number, has to be set even for the trunk!
-      BRANCH=trunk
-      VERSION=01                              # Version of revision/branch to use
-      OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use
-
-      # Other things to compile with gmkpack
-      OTHER_PROGRAMS="pertcma mten convert_ecoclimap soda pgd blend \
-                      odbtools bator ioassign odbsql \
-                      blendsur addsurf surfex mandalay \
-                      prep lfitools sfxtools pregpssol" 
-   ;;
-   yes)
-   ;;
-   *)
-      echo "MAKEUP not valid or not set, Please set to yes/no in Env_system"
-      exit
-   ;;
-esac
-
 BINDIR=${BINDIR-$HM_DATA/bin}                 # Binary directory
 
 COMPILE_ENKF=${COMPILE_ENKF-"no"}             # Compile LETKF code (yes|no)

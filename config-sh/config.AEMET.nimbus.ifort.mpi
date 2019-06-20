@@ -17,7 +17,7 @@ export DR_HOOK=1
 export HOST0=`hostname`
 export HOST_INSTALL=0
 
-SMSHOST=${SMSHOST-$HOST0}       # default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}       # default is to run on HOST0
 
 # lvfs: large volatile file system, should be fast
 export TEMP=/lustre/utmp/pn3
@@ -65,7 +65,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/suites:$HM_LIB:$PATH
 
 # BUFR
 #export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr/bufrtables/	# directory with BUFR tables
@@ -81,18 +81,6 @@ MKDIR="mkdir -p"
 RSYNC="rsync"
 RSH=ssh
 RCP=scp
-
-# 4.2 For (mini-)SMS
-
-export FULLSMS
-FULLSMS=no
-export PERLTKDIR		# the directory of the Perl-Tk toolkit
-PERLTKDIR=/usr/lib64/perl5/vendor_perl
-
-export CDP
-CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export SMSMETER 
-SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 
 # Load modules. Atencion! No cargar modulos cargados ya en $HOME/.bashrc
 
@@ -127,15 +115,7 @@ HM_COMDAT=$HM_DATA/..
 
 # Directories to exclude when rsync the repository
 # leave empty to keep svn functionallity
-export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled'
-export SVN=svn
-
-# Run mSMS as a batch job
-export QSUB=yes
-# How to send signals from tasks to scheduler
-export mSMS_SIGNAL_TRANSPORT    # "http" or "file"
-mSMS_SIGNAL_TRANSPORT=http
-#
-export __mSMS__=1
+export RSYNC_EXCLUDE='--exclude=.git --exclude=.gitignore --exclude=Precompiled'
+export GIT=git
 
 umask 0007

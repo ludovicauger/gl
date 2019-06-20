@@ -24,7 +24,6 @@ edit ENSSIZE $ENV{ENSSIZE}
 edit HM_WD $ENV{HM_WD}
 edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
-edit FORCE_BUILD ""
 edit LBCN 0
 
 include system.inc

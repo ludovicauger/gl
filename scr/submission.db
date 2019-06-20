@@ -87,7 +87,6 @@ if ( ( $dtg eq $dtgbeg and
   $complete = 1 if ($ECF_NAME =~ m~Perturbations/RunBgpert~);
   $complete = 1 if ($ECF_NAME =~ m~Perturbations/ListenMbr~);
   $complete = 1 if ($ECF_NAME =~ m~Perturbations/BlendBgpert~);
-  $complete = 1 if ($ECF_NAME =~ m~/plotstat~);
   $complete = 1 if ($ECF_NAME =~ m~MakeCycleInput/Hour/Cycle/Observations~);
   $complete = 1 if ($ECF_NAME =~ m~MakeCycleInput/Hour/Cycle/Additive_inflation~);
   $complete = 1 if ($ECF_NAME =~ m~Obsmonitor~);
@@ -179,7 +178,7 @@ $host = 0;	# run on this host ($host is the host number)
 # default jobout title
 unless ( defined $jobout ) {
   die "jobout is undefined\n";
-  $jobout = "$ECF_NAME.$SMSTRYNO";
+  $jobout = "$ECF_NAME.$ECF_TRYNO";
 }
 
 
@@ -210,8 +209,7 @@ if ( ref($job_list) eq 'HASH' ) {
 
 # Some jobs MUST be run on the local host, in the background
 if ( $ECF_NAME =~ m~InitRun|LogProgress~ ) {
-   print "SMSNODE=$SMSNODE\n";
-   $RUNHOST = $SMSNODE;
+   ##$RUNHOST = $SMSNODE;
    $submit = "$jobfile-q > $jobout 2>&1 &";
    $host = 0;
 }
@@ -291,38 +289,6 @@ sub Trailers{
 # author: Gerard Cats, 15 April 2004
    my($job,$trailer) = @_;
    my $lines = "";
-# code to wait for completion - but under (mini-)SMS, (mini-)SMS will do it
-   unless ( $__mSMS__ or $__SMS__ ) {
-      if ( $LOADLEVELER eq 'yes' ) {		# LoadLeveler ---------------------
-         $lines .= <<\EOH;			# LoadLeveler needs a list in JOBID
-MAXWAIT=${MAXWAIT-10800}
-for job in $JOBID; do
-   maxwait=0
-   [ $maxwait -ge $MAXWAIT ] && { llcancel $job; continue; }
-
-   while [ 1 ]; do
-      llq "$job" -r %%st %%c >job_ll || { llcancel $job; break; }
-      [ `egrep -c "\!" job_ll` -le 0 ] && break
-      sleep 10
-      maxwait=`expr $maxwait + 10`
-      [ $maxwait -ge $MAXWAIT ] && { break; }
-   done
-
-   rm -f job_ll
-done
-EOH
-      } else {		# non-LoadLeveler: wait for the background jobs
-         $lines .= <<EOH;
-###wait
-EOH
-}
-
-   } else {	# (mini-)SMS code
-      $lines .= <<EOH;
-smscomplete
-trap - 0
-EOH
-   }
    if ($trailer) {
      $lines .= "$trailer\n";
    }

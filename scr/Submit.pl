@@ -39,15 +39,13 @@ die $usage unless ( $jobfile && -s $jobfile );
 my $submitenv = "$HM_DATA/_ecFlow_submit_env";
 require "$submitenv" or die "Could not load $submitenv\n";
 
-$__mSMS__ = $ENV{__mSMS__};
-
 ## Set up trap handler
 $SIG{__DIE__} = sub {
    my($msg) = @_;
    chomp($msg);
    print STDERR "$msg\n" if ($msg); 
    my $signal = $complete ? 'complete' : 'aborted';
-   my $smsname = $ECF_NAME; $smsname =~ s~/~%~g;
+   ##my $smsname = $ECF_NAME; $smsname =~ s~/~%~g;
    if ( open( JOBOUT, ">$jobout" ) ) {
      print JOBOUT " Task $signal before submission\n";
      close JOBOUT;
@@ -149,7 +147,7 @@ sub Edit{
 }
 # ------------------------------------------------------------------------------
 # Exit:
-# Upon exit, some information may have to be passed to (mini-)SMS:
+# Upon exit, some information may have to be passed to ECFLOW:
 # 1. If aborted, signal that
 # 2. if OK, but $complete is set to non-zero, the job does not have to
 #	be executed at all. In that case, signal 'complete'
