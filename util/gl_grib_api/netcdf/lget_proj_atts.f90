@@ -37,7 +37,6 @@ LOGICAL FUNCTION lget_proj_atts(geo, mxprojatts, projatts, nprojatts, cdprojname
  
  REAL(KIND=jprb)                   :: x0, y0                                    ! FE and FN, x and y of first LCC grid point
  CHARACTER(LEN=256)                :: clproj4                                   ! temporary string for proj4
- INTEGER(KIND=jpim)                :: i
  
  !------------------------------------------------------------------------------
  
@@ -103,9 +102,9 @@ LOGICAL FUNCTION lget_proj_atts(geo, mxprojatts, projatts, nprojatts, cdprojname
        CALL reglambert2(geo%west, geo%south, x0, y0, geo%projlon, geo%projlat, geo%projlat2, 1)
        
        ! Prepare proj4 string
-       WRITE (clproj4, '("+proj=lcca +lat_1=",F0.6," +lat_0=",F0.6," +lon_0=",F0.6," +k_0=1.0",' // &
-          & '" +x_0=",F0.6," +y_0=",F0.6," +a=",F0.6," +b=",F0.6)') &
-          & geo%projlat, geo%projlat, geo%projlon, -x0, -y0, rearth, rearth
+       WRITE (clproj4, '("+proj=lcc +lat_1=",F0.6," +lat_2=",F0.6," +lat_0=",F0.6," +lon_0=",F0.6,' // &
+          & '" +k_0=1.0 +x_0=",F0.6," +y_0=",F0.6," +a=",F0.6," +b=",F0.6)') &
+          & geo%projlat, geo%projlat2, geo%projlat, geo%projlon, -x0, -y0, rearth, rearth
        
        ! Fill attributes
        projatts(1) = netcdf_att_type('grid_mapping_name', NF90_CHAR,  'lambert_conformal_conic', 0, 0)
