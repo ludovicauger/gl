@@ -177,6 +177,8 @@ export ODB_SRCPATH_$BASE="$odbpath/$BASE"
 export ODB_DATAPATH_$BASE="$odbpath/$BASE"
 export ODB_IDXPATH_$BASE="$odbpath/$BASE/idx"
 export IOASSIGN="$odbpath/$BASE/IOASSIGN"
+export ODB_POOLMASK_FILE="${odbpath}/${BASE}/${BASE}.poolmask"
+export ODB_FEBINPATH=${BINDIR}
 
 if [ ! -d $odbpath/$BASE -o ! -f $IOASSIGN ]; then
   echo "ERROR: Your ODB does not seem complete."
