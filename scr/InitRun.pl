@@ -23,6 +23,7 @@ foreach $var ( qw/ EXP HM_WD HOST0 HM_REV HOST_INSTALL
 $RCP = $ENV{ RCP } || "rcp";
 $RSH = $ENV{ RSH } || "rsh";
 $RSYNC = $ENV{ RSYNC } || "rsync";
+$RSYNC_EXCLUDE = $ENV{ RSYNC_EXCLUDE } || "" ;
 
 # Process info from HM_CLA (the user-supplied variable settings
 # on the Harmonie command line, should override everything else)
