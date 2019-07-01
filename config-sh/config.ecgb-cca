@@ -43,8 +43,8 @@ GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010 # Hires DEM
 SOILGRID_DATA_PATH=$HM_CLDATA/SOILGRID
 
 export HM_SAT_CONST RTTOV_COEFDIR
-HM_SAT_CONST=/project/hirlam/harmonie/sat_const/43h2          # Satellite const directory
-RTTOV_COEFDIR=/project/hirlam/harmonie/sat_const/43h2         # RTTOV coef directory
+HM_SAT_CONST=/project/hirlam/harmonie/sat_const/sat                    # Satellite const directory
+RTTOV_COEFDIR=/project/hirlam/harmonie/sat_const/rttov7L54/rttov_coef  # RTTOV coef directory
 
 
 # 2.3 Experiment identifier and directories

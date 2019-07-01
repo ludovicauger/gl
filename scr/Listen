@@ -266,12 +266,7 @@ while [ $listenhour -gt 0 ] ; do
         [[ 10#$FC_STEP_LOOP -gt 10#$FC_STEP ]] && break
 
         FC_STEP4=$(perl -e "printf('%4.4i', '$FC_STEP_LOOP')")
-        if [ $TFLAG == "min" ] ; then
-          FC_STEP3=$(( FC_STEP_LOOP * TSTEP / 60 ))
-          FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP3')")
-        else
-          FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP_LOOP')")
-        fi 
+        FC_STEP3=$(perl -e "printf('%3.3i', '$FC_STEP_LOOP')")
 
         echo "Process $TYPE for step $FC_STEP4"
         FCDUMP=-1
