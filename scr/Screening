@@ -153,12 +153,9 @@ if [ $ODB_CCMA_CREATE_DIRECT -eq 1 ];then
   export ODB_FEBINPATH=${BINDIR}
   cd ${d_DB_OUT}/CCMA
   rm -f ${IOASSIGN}
-  if [[ ${NPROC} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
-    IOBUF=8m
-  else
-    IOBUF=1m
-  fi
+
   create_ioassign -l "CCMA" -n ${NPROC}
+
   grep ECMA ${d_DBVAR}/ECMA/IOASSIGN >> ${IOASSIGN} || true
   cd -
 else

@@ -30,7 +30,7 @@ set -eu
 ARGS="$0 $*"
 USAGE1="$0 -l dbname [-d dirname] [-n npools]"
 USAGE2="   [-x (to expand ioassign) [-s (if surface analysis)] -t task1 [-t task2] ...]"
-USAGE3="   [-q (quiet)] [-b iobufsize]"
+USAGE3="   [-q (quiet)]"
 
 dbname=none
 dir=.

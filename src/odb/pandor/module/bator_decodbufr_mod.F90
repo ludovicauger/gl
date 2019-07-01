@@ -8061,8 +8061,17 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
 ! --- recuperation et controle de la date uniquement si = rabsi
       t_date(:) = 0._jprd
       inddate = tconfig%iindice(004001)
+#ifdef OLDBUFR
+      t_date(1:5) = INT(values(j*kel+inddate:j*kel+inddate+4))
+      IF (t_date(6) == rabsi .OR. tconfig%iindice(004006) == -1 ) THEN
+        t_date(6) = 0_jpim
+      ELSE
+        t_date(6) = INT(values(j*kel+inddate+6))
+      ENDIF
+#else
       t_date(1:6) = values(j*kel+inddate:j*kel+inddate+5)
       IF (t_date(6) == rabsi ) t_date(6) = 0._jprd
+#endif
       IF (ANY(t_date(1:6) == rabsi)) THEN
         iterr(3) = iterr(3) + 1
         DEALLOCATE(Message%Bodies,STAT=iretalloc)
@@ -8140,6 +8149,7 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
     FcqInfo = Message%Head%TypeMessage * 100000 + &
             & Message%Head%STypeMessage * 100 + &
             & Vertical_Unit_Flag
+#ifdef OLDBUFR
     SELECT CASE (FcqInfo)                        ! on ne doit pas rencontrer d'autres cas
     CASE (503511,503611,503711)
       Message%Head%FcqInfo = 52
@@ -8154,6 +8164,22 @@ SUBROUTINE Radiosondage(kobs,kw,kel,kfic,tconfig,iterr,IdRadiosonde,TypeMessage,
       Message%Head%FcqInfo = 51
       ZLimit = -16179.7_jprd
     END SELECT
+#else
+    SELECT CASE (FcqInfo)                        ! on ne doit pas rencontrer d'autres cas
+    CASE (503511,503611,503711,510911,511111)
+      Message%Head%FcqInfo = 52
+      ZLimit = 10000._jprd
+    CASE (513511)
+      Message%Head%FcqInfo = 53
+      ZLimit = 10000._jprd
+    CASE (603211,603311,613211,611211,611311)
+      Message%Head%FcqInfo = 50
+      ZLimit = 10000._jprd
+    CASE (603212,603312,613212,611212,611312)
+      Message%Head%FcqInfo = 51
+      ZLimit = -16179.7_jprd
+    END SELECT
+#endif
 
 ! --- recuperation WMO number ou de l'identifiant
     Message%Head%identifiant = ""

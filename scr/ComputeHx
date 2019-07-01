@@ -128,12 +128,7 @@ cp ${d_SCRE}/odb_ccma/CCMA/CCMA.flags .
 cp ${d_SCRE}/odb_ccma/CCMA/CCMA.dd .
 cp ${d_SCRE}/odb_ccma/CCMA/CCMA.iomap .
 
-if [[ ${NPROC} -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
-  IOBUF=8m
-else
-  IOBUF=1m
-fi
-create_ioassign -l "CCMA" -b ${IOBUF} -n ${NPROC} -k "yes"
+create_ioassign -l "CCMA" -n ${NPROC} -k "yes"
 
 # Go back to the work dir and start preparing the namelist for ComputeHx
 cd $d_TRAJ
