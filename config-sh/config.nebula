@@ -91,10 +91,6 @@ export PGD_DATA_PATH=$HM_CLDATA/PGD
 export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP/43h2.1
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 
-# svn exclude, set this empty if you also would like to syncronize the svn directories
-export RSYNC_EXCLUDE='--exclude=.svn --exclude=.git'
-export SVN=svn
-
 # Platform dependent namelist settings
 export NPROMA=-32
 
@@ -131,6 +127,7 @@ HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$E
 # Directories to exclude when rsync the repository
 # leave empty to keep git functionallity
 export RSYNC_EXCLUDE=''
+export GIT=git
 
 
 # MAX PIDS for LISTENERS, etc.

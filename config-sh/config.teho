@@ -71,10 +71,6 @@ export PGD_DATA_PATH=$HM_CLDATA/PGD
 export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP/40h1.2
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 
-# svn exclude, set this empty if you also would like to syncronize the svn directories
-export RSYNC_EXCLUDE='--exclude=.svn'
-export SVN=svn
-
 # Platform dependent namelist settings
 export NPROMA=-61
 
@@ -112,7 +108,7 @@ export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync -e ssh"
 
 # Directories to exclude when rsync the repository
-# leave empty to keep svn functionallity
+# leave empty to keep git functionallity
 export RSYNC_EXCLUDE='--exclude=.git*'
 export GIT=git
 

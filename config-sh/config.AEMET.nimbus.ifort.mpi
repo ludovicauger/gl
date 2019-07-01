@@ -113,7 +113,7 @@ export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
 
 # Directories to exclude when rsync the repository
-# leave empty to keep svn functionallity
+# leave empty to keep git functionallity
 export RSYNC_EXCLUDE='--exclude=.git --exclude=.gitignore --exclude=Precompiled'
 export GIT=git
 

@@ -46,7 +46,7 @@ export GMTED2010_INPUT_PATH=$HM_CLDATA/GMTED  # Input data for GMTED topography
 ## Normally you don't need to change below this line
 ######################################################
 
-# git exclude, set this empty if you also would like to syncronize the svn directories
+# git exclude, set this empty if you also would like to syncronize the git directories
 export RSYNC_EXCLUDE='--exclude=.git --exclude=.gitignore'
 
 # Define hosts and the location of this file on each host,
