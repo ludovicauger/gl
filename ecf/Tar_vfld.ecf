@@ -1,0 +1,34 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+Tar_vfld.ecf:  
+%end
+
+
+# Determine experiment name, may be different in case of an ensemble run
+VFLDEXP=${VFLDEXP-$EXP}
+
+# Create archive directory
+[[ -s $EXTRARCH ]] || $MKDIR $EXTRARCH
+
+cd $WRK
+VFLD=""
+FOUND_VFLD=0
+for F in $( ls -1 vfld$VFLDEXP$YMD${HH} vfld$VFLDEXP$YMD${HH}?? vfld$VFLDEXP$YMD${HH}??? 2>/dev/null ) ; do
+  VFLD="$VFLD $F"
+  FOUND_VFLD=1
+done
+
+if [ $FOUND_VFLD -eq 1 ] ; then
+  zipfile=vfld$VFLDEXP$YMD$HH.tar.gz
+  tar -zcvf $zipfile $VFLD || exit
+  mv $zipfile $EXTRARCH/.
+fi
+
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

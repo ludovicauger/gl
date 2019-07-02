@@ -10,19 +10,18 @@ COMPCENTRE=ECMWF		# computer centre
 # 1.0 define hosts and the location of this file on each host
 
 # lvfs: large volatile file system, should be fast
-   HOST0=`uname -n` export HOST0
-   SMSHOST=${SMSHOST-$HOST0}       # default is to run on HOST0
+HOST0=`uname -n` export HOST0
 
 # at ECMWF, define second, compute host:
 
-   HOST_INSTALL=0		# : separated list of hosts where the system will be needed
+HOST_INSTALL=0		# : separated list of hosts where the system will be needed
 
 # lvfs on the different hosts: replace 'home' in $HOME by ... see also below
 lvfshost0=`echo $HOME | sed "s.home.scratch."`
 
 export HOST_INSTALL
 
-SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 
 # 1.1 Location of archive directory
 
@@ -48,12 +47,11 @@ export E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH
 
 # 2.3 Experiment identifier and directories
 
-export HM_DATA HM_EXP HM_LIB HM_CMODS PARCH
+export HM_DATA HM_EXP HM_LIB PARCH
 export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
 
 # Load appropriate modules for ecgb
@@ -83,7 +81,6 @@ export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no
 
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
-HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 # Disable the re-location of the build until the makeup recompilation/rsync is solved
 export MAKEUP_BUILD_DIR=$HM_LIB
 
@@ -94,7 +91,7 @@ export CLEANING_LEVEL=fast
 
 # Add HARMONIE to the path
 export PATH
-PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/suites:$HM_LIB:$PATH
 
 # BUFR
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
@@ -113,35 +110,9 @@ RSYNC="rsync -e $RSH"
 # Fewer warnings from Makeup_configure 
 export CPP="cpp -w" 
 
-export CDP
-CDP=${CDP-$HM_LIB/msms/sms_cdp}
-
-export PERL_TK		# Perl with Tk
-PERL_TK=perl
-
-export SMSTASKMAX
-SMSTASKMAX=20
-
-# 6.5 mini-SMS
-
-export PERLTKDIR		# the directory of the Perl-Tk toolkit
-PERLTKDIR=
-
 # JOBOUTDIR, as known on ecgate
 export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE
-
-# How to send signals from tasks to scheduler
-export mSMS_SIGNAL_TRANSPORT    # "http" or "file"
-mSMS_SIGNAL_TRANSPORT=http
-
-# SMSFLAGDIR, as known on ecgate (ignored if http transport)
-export SMSFLAGDIR		# directory of mSMS semaphore files
-SMSFLAGDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE/$EXP
-
-# SMSFLAGDIR, as known on cca (ignored if http transport)
-export SMSFLAGDIRH1		# directory of mSMS semaphore files
-SMSFLAGDIRH1=`echo $HOME | sed "s/home/perm/"`/HARMONIE/$EXP
 
 export COLLECTLOG_SLEEP=10
 
@@ -168,14 +139,11 @@ export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
 
 # Directories to exclude when rsync the repository
-# leave empty to keep svn functionallity
-export RSYNC_EXCLUDE="--exclude=.svn --exclude=Precompiled --exclude=ecgate/ --exclude=ecgb/ --exclude=$HM_REV/config-sh/hm_rev"
-export SVN=svn
+# leave empty to keep git functionallity
+export RSYNC_EXCLUDE="--exclude=.git* --exclude=Precompiled --exclude=ecgate/ --exclude=ecgb/ --exclude=$HM_REV/config-sh/hm_rev"
+export GIT=git
 
 #export PERM=/perm/ms/$GROUP/$USER
-
-# Run mSMS as a batch job
-export QSUB=yes 
 
 # MARS
 export MARS_MULTITARGET_STRICT_FORMAT=1

@@ -31,31 +31,8 @@ export ENV_SYSTEM
 #|            to start with DTG as given in progress.log             |#
 #|          - resume                                                 |#
 #|            to resume an interrupted experiment at check point     |#
-#|          - stop [$job]                                            |#
-#|            to stop a running process                              |#
-#|          - mXCdp                                                  |#
-#|            to start graphical monitoring when mini-SMS is running |#
-#|          - info                                                   |#
-#|            to obtain information on running HARMONIE jobs         |#
-#|          - showqueue                                              |#
-#|            to list all jobs in the relevant queues                |#
-#|          - ps                                                     |#
-#|            to list all running processes of the operator          |#
-#|          - sh command [arguments]                                 |#
-#|            to run a simple shell command (no meta-characters etc) |#
-#|          - status obs|boundries|climat|fields|timeseries|progress |#
-#|            to list respective files for the production run        |#
-#|          - BootLib, CheckIn, Co                                   |#
+#|          - Co                                                     |#
 #|            to invoke HARMONIE system scripts                      |#
-#|          - help [script]                                          |#
-#|            to display the description built into each script      |#
-#|          - name=value                                             |#
-#|            to set a variable (sh syntax!)                         |#
-#|          - . $file                                                |#
-#|            to source a command file (only when used interactively)|#
-#|          valid command line OPTIONS (as opposed to actions) are:  |#
-#|          -q quick start (enforces interactive mode, actions on    |#
-#|             the command line are ignored), must be 1st option     |#
 #|                                                                   |#
 #|===================================================================|#
 
@@ -70,13 +47,7 @@ perform () {
    then
       eval $*
       export `echo $*|awk -F= '{print $1}'`
-   elif echo $* | egrep '^[qQ][uU]*[iI]*[tT]*|^[eE][xX][i]*[t]*' >/dev/null
-   then
-      echo ${prompt}bye for now!
-      trap - 0
-      exit
    else
-##OV      sh `csh -f -c 'which Actions'` $*
       Actions $*
    fi
 }
@@ -133,47 +104,24 @@ cd $HM_WD
 . $ENV_SYSTEM
 
 #======================================== check the suite isn't running
-export SCHEDULER=${SCHEDULER-MSMS}
-SCHEDULER=`echo $SCHEDULER | tr '[a-z]' '[A-Z]'`
 
 # For following actions block request if suite is already active
 action=$(perl -e 'print $ARGV[0]' $command)
-if echo $action | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod|mitraillette"; then
+if echo $action | grep -Eiqw "prod|start|resume|continue|install|testbed|obsmon|obsmonprod"; then
   blockactive="yes"
 else
   blockactive="no"
 fi
 
-# Check that another mSMS/ecFlow scheduler is not already running for this EXP
-if [ "$SCHEDULER" = "MSMS" ]; then
-  if [ -s $HM_DATA/mSMS.pid ]; then
-    pid=`head -1 $HM_DATA/mSMS.pid`
-    psu=`ps -fu $USER | grep mSMS | grep " $pid "`
-    if [ "$psu" = "" -a "$QSUB" != yes ]; then
-      echo "Removing $HM_DATA/mSMS.pid as process $pid is no longer running."
-      rm $HM_DATA/mSMS.pid
-      rm -f $HM_DATA/.webserver
-      sleep 1
-    elif [ "$blockactive" = "yes" ]; then
-      echo "Another mSMS scheduler with pid $pid is already running for this experiment."
-      echo "$psu"
-      echo "To connect the monitor (mXCdp) to the running scheduler, type: 'Harmonie mon'."
-      exit 1
-    fi
-  fi
-elif [ "$SCHEDULER" = "ECFLOW" ]; then
-  # Determine and export default ECF_HOST and ECF_PORT and check if this experiment is already active
-  usernumber=$(id -u)
-  export ECF_PORT=${ECF_PORT-$((1500+usernumber))}
-  export ECF_HOST=${ECF_HOST-$(hostname)}
-  if [ "$blockactive" = "yes" ]; then
-    suite_state=$(ecflow_client --get_state=/$EXP --host=$ECF_HOST --port=$ECF_PORT 2>&1 | grep "^suite $EXP")
-    echo $suite_state | grep -q 'state:active' && \
-      { timestamp "Suite $EXP is already active in ecFlow server ${ECF_HOST}:${ECF_PORT}"; echo $suite_state; exit 1; }
-  fi
-else
-  timestamp "Unknown scheduler: $SCHEDULER"
-  exit 1
+# Check that another ecFlow scheduler is not already running for this EXP
+# Determine and export default ECF_HOST and ECF_PORT and check if this experiment is already active
+usernumber=$(id -u)
+export ECF_PORT=${ECF_PORT-$((1500+usernumber))}
+export ECF_HOST=${ECF_HOST-$(hostname)}
+if [ "$blockactive" = "yes" ]; then
+  suite_state=$(ecflow_client --get_state=/$EXP --host=$ECF_HOST --port=$ECF_PORT 2>&1 | grep "^suite $EXP")
+  echo $suite_state | grep -q 'state:active' && \
+    { timestamp "Suite $EXP is already active in ecFlow server ${ECF_HOST}:${ECF_PORT}"; echo $suite_state; exit 1; }
 fi
 
 #======================================================= version number
@@ -200,19 +148,14 @@ fi
    { timestamp "HM_LIB ($HM_LIB) is not a write and execute enabled directory"; exit 1; }
 
 #========================================================= Boot scripts
-( cd $HM_LIB 			# order in PATH is HM_WD:hm_CMODS:refscripts
+( cd $HM_LIB 			# order in PATH is HM_WD:HM_REV
 
   if [ ! -s $HM_WD/experiment_is_locked ] ; then
-  # HM_REV
-  $MKDIR scr
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/scr/ scr || exit 1
-  $MKDIR sms
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/sms/ sms || exit 1
-  $MKDIR msms
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/msms/ msms || exit 1
-  $MKDIR ecf
-  ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/ecf/ ecf || exit 1
-
+    # HM_REV
+    for dir in scr ecf suites ; do
+      $MKDIR $dir
+      ${RSYNC-rsync} -au $RSYNC_EXCLUDE $HM_REV/$dir/ $dir || exit 1
+    done 
   fi
 
   # Sanity check for more informal error message when working directory has been deleted
@@ -224,46 +167,15 @@ fi
     echo
     exit 1
   fi
-  # HM_CMODS
-##slow  chmod u+w scr/*
   find scr -type f ! -perm -u+w -exec chmod u+w {} \;
-  if [ -d "$hm_CMODS/scr" ]; then
-     ${RSYNC-rsync} -au $RSYNC_EXCLUDE $hm_CMODS/scr/ scr || exit 1
-  fi
-  if [ -d "$hm_CMODS/config-sh" ]; then
-     ${RSYNC-rsync} -au $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh || exit 1
-  fi
-  if [ -d "$hm_CMODS/sms" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/sms/ sms || exit
-  fi
-  if [ -d "$hm_CMODS/msms" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/msms/ msms || exit
-  fi
-  if [ -d "$hm_CMODS/ecf" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $hm_CMODS/ecf/ ecf || exit
-  fi
-
 
   # HM_WD
-  if [ -d "$HM_WD/scr" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/scr/ scr || exit
-  fi
-  if [ -d "$HM_WD/sms" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/sms/ sms || exit
-  fi
-  if [ -d "$HM_WD/msms" ]; then
-     ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/msms/ msms || exit
-  fi
-  ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/config-sh/ config-sh || exit
-  ${RSYNC-rsync} -a                $HM_WD/Env_submit Env_submit || exit
-
-  if [ $SCHEDULER == "ECFLOW" ] ; then
-    if [ -d "$HM_WD/ecf" ]; then
-      ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/ecf/ ecf || exit
+  for dir in scr ecf suites config-sh ; do
+    if [ -d "$HM_WD/$dir" ]; then
+      ${RSYNC-rsync} -a $RSYNC_EXCLUDE $HM_WD/$dir/ $dir || exit
     fi
-    # Create ecf copies of the sms containers
-    $HM_LIB/scr/Create_ecf_container
-  fi
+  done 
+  ${RSYNC-rsync} -a                $HM_WD/Env_submit Env_submit || exit
 
 ) || { timestamp failed; exit 1; }
 export HM_CLA

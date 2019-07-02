@@ -1,0 +1,63 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+4DVprolog.ecf: preparations before first loop of 4D-Var  
+%end
+
+## Interpolate first guess to loop 1 resolution with Fullpos
+
+case $GRID_TYPE in
+ "LINEAR" )
+   fact=2
+   ;;
+ "QUADRATIC" )
+   fact=3
+   ;;
+ "CUBIC" )
+   fact=4
+   ;;
+ *)
+   echo "Wrong grid type"$GRID_TYPE
+   exit 1
+   ;;
+esac
+
+loop=1
+res=$( echo $ILRES | cut -d, -f$loop )
+
+BDCLIM=$CLIMDIR
+CLIMDIR=${CLIMDIR}_${res}x
+
+nlon=$NLON
+nlat=$NLAT
+ezone=$EZONE
+gsize=$( perl -e "printf('%%d',int($GSIZE))" )
+EZONE=$(( ($ezone + 1) / $res - 1 ))
+GSIZE=$(( $gsize * $res ))
+NLON=$(( $nlon / $res ))
+NLAT=$(( $nlat / $res ))
+NDLUXG=$(( $NLON - $EZONE ))
+NDGUXG=$(( $NLAT - $EZONE ))
+NSMAX=$(( ($NLAT - 2) / $fact ))
+NMSMAX=$(( ($NLON - 2) / $fact ))
+
+LLL=$( perl -e "printf('%%4.4i', $FCINT -1)" )
+INFILE=$WRK/first_guess
+OUTFILE_E927=$WRK/4DV_PROLOG_TMP
+OUTFILE=$WRK/ELSCF${CNMEXP}_${res}x+$LLL
+
+# Run fullpos
+E927 -h -$LLL -i $INFILE -o $OUTFILE_E927 -v BOUNDARIES || exit
+
+# Add climate fields if required
+#if [ $PHSYICS == "arome" ] ; then
+  export MPPEXEC=''
+  Addsurf -i $OUTFILE_E927 -o $OUTFILE -c $CLIMDIR/m$MM || exit
+#fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

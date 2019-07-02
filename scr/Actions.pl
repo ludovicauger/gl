@@ -20,19 +20,13 @@ if ( $ARGV[0] =~ s/^\s*Prod\s*$/Prod/i ) {			# Prod
 } elsif ( $ARGV[0] =~ s/^\s*CleanUp\s*$/CleanUp/i ) {		# CleanUp
    $ARGV[0] = "CleanUp";
    foreach ( @ARGV ) { s/REMOVE=/REMOVE:/ }
-} elsif ( $ARGV[0] =~ s/^\s*LocateSource\s*$/LocateSource/i ) {	# LocateSource
-   $ARGV[0] = "LocateSource";
 } elsif ( $ARGV[0] =~ s/^\s*print\s*$/echo/i ) {		# print -> echo
    $ARGV[0] = "echo";
-} elsif ( $ARGV[0] =~ /^\s*showm/i ) {				# showm
-   $ARGV[0] = "ShowMods";
-} elsif ( $ARGV[0] =~ /^\s*(AnalyseLog|Foll)/i ) {		# AnalyseLog, Foll
-   $ARGV[0] = "AnalyseLog";
 }
 # privileged HARMONIE utilities
 # ---------------------------
 unless ( $ARGV[0] eq "Prod" ) {
-   foreach ( qw( Boot Co Diff diasim mandtg pgb2as ) ) {
+   foreach ( qw( Co Diff ) ) {
       if ( /^\s*$ARGV[0]\s*$/io ) {				# case insensi
          $ARGV[0] = $_;
          exec $_ @ARGV or die "cannot exec @ARGV: $!\n";
@@ -151,13 +145,12 @@ sub CleanUp{
 # get the optional environment
    my $i = 0;
    $i ++ while ( $hosts[$i] = $ENV{"HOST$i"} ); $#hosts --;
-   foreach $var ( qw / SMSNODE /) {
-      $$var=$ENV{$var};
+   foreach $var ( qw / ECF_HOST /) {
+      $$var=$ENV{$var} || die "$var not in the environment; stopped";
    }
 
-# SMSNODE defaults to the current host
+# determine myhost, used to order the cleaning properly
    $myhost = `hostname`; chomp( $myhost );
-   $SMSNODE = $SMSNODE || $myhost;
 
 # diagnose:
   print $go	? "removing " : "listing (give '-go' to remove) ",
@@ -197,13 +190,13 @@ sub CleanUp{
    $files = join( " ", @args, @dirs ) unless $all;
    $bck   = $all ? "/.." : "";		# remove hm_data from parent directory
 
-# cleanup HM_DATA on all hosts, but treat SMSNODE (if in) separately, in the end
+# cleanup HM_DATA on all hosts, but treat ECF_HOST (if in) separately, in the end
   my @cleandirs = ('HM_LIB','HM_DATA','PARCH');
 
   foreach my $cleand ( @cleandirs  ) {
    foreach my $host ( @hosts ) {
-      next if ( $host eq $SMSNODE || $host eq $myhost );
-      $hm_data=`( SMSHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
+      next if ( $host eq $ECF_HOST || $host eq $myhost );
+      $hm_data=`( RUNHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
       chomp( $hm_data );
       next if ( $hm_data eq ""  ) ;
       print "\nTreating $cleand on $host ($hm_data):\n";
@@ -231,12 +224,12 @@ sub CleanUp{
       }
    }
   }
-# finally, do SMSNODE, unless this is myhost
+# finally, do ECF_HOST, unless this is myhost
   foreach my $cleand ( @cleandirs  ) {
    foreach my $host ( @hosts ) {
-      next unless ( $host eq $SMSNODE );
+      next unless ( $host eq $ECF_HOST );
       next if ( $host eq $myhost );
-      $hm_data=`( SMSHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
+      $hm_data=`( RUNHOST=$host; . $ENV_SYSTEM >/dev/null 2>&1 ; echo \$$cleand )`;
       chomp( $hm_data );
       print "\nTreating $celand on $host ($hm_data):\n";
       $files = $hm_data if $all;	# remove the whole directory
@@ -317,23 +310,6 @@ $string, $from
    }
 }
 # ------------------------------------------------------------------------------
-sub LocateSource{
-# LocateSource: print list of sources matching the patterns in ListOfFiles
-# synopsis: LocateSource( @ListOfFiles);
-   my %list = WhereSource( @_ );
-   foreach ( @_ ) {
-      my @files = split(" ", $list{$_});
-      my @srcs = grep !/-d\.html$/, @files;
-      my @html = grep  /-d\.html$/, @files;
-      if ( @srcs ) {
-          print "@srcs\n";
-      } else {
-          print STDERR "nothing matching $_\n";
-      }
-      print "@html\n" if @html;
-   }
-}
-# ------------------------------------------------------------------------------
 sub Prod{
 # Prod: continue an experiment, start if new, but do nothing if running already
 # synopsis: Prod( [-c,][-db,][-f,][--,] $schedule [$check_q] );
@@ -348,7 +324,6 @@ sub Prod{
 #	Invoke "Actions $action" where $action is continue or start,
 #	depending on the presence of $HM_WD/progress.log - but possibly
 #	overridden by $schedule
-# -c:	use the environment from $HM_DATA/_mSMS_env
 #	(this file was written by an earlier execution of Prod)
 # -db:	debug: just print the command to be executed, but do not submit it
 
@@ -378,7 +353,6 @@ sub Prod{
    }
    my $schedule = shift || "schedule";
    my $check_q  = shift || "check_q";
-   my $cont_file = "$HM_DATA/_mSMS_env";
 
 # execute the check-q (if found)
    if ( -s $check_q ) {
@@ -386,14 +360,6 @@ sub Prod{
       die "$check_q failed: $@" if $@;
    }
 
-# continuation? let the continuation file define the environment
-   if ( $continue ) {
-      if ( $ENV{SCHEDULER} ne "ECFLOW" and -s $cont_file ) {
-         undef %ENV;
-         eval `cat $cont_file`;	# cannot use 'do' to allow exchange of lexicals
-         die "$cont_file failed: $@" if $@;
-      }
-   }
 # if there is a progress.log, assume we want to continue, else start
    chdir $HM_WD or die "could not chdir to $HM_WD";
    my $action;
@@ -438,15 +404,6 @@ sub Prod{
    if ( $action =~ /prod/i ) {
       print STDERR "Warning: recurrent invocation of prod may cause infinite loop\n";
    }
-# write the environment to the continuation file
-#   if ( open( CONT, ">$cont_file") ) {
-#      foreach ( sort keys %ENV ) {
-#         print CONT '$ENV{' . "$_} = '$ENV{$_}';\n";
-#      }
-#      close CONT;
-#   } else {
-#      die "could not write to $cont_file, $!";
-#   }
 # act!
    print "to submit:$ll DTG=$ENV{DTG} DTGEND=$ENV{DTGEND} DTGPP=$ENV{DTGPP} Actions $action ", join(" ", @args),"\n";
    exit if $debug;
@@ -469,89 +426,6 @@ END
    }
 }
 # ------------------------------------------------------------------------------
-sub WhereSource{
-# WhereSource: return a hash with the libraries containing the source(s)
-# synopsis: %ListOfSources = WhereSource( @ListOfStartPatterns);
-# author: Gerard Cats, 3 December 2001
-
-   my @list = @_;
-   my %locs = ();
-
-# get required environment
-   foreach $var ( qw / HM_REF_CP /) {
-      $$var=$ENV{$var} || die "$var not in the environment; stopped";
-   }
-  chdir "$HM_REF_CP/src" or die "couldn't chdir to $HM_REF_CP/src\n";
-  foreach $rcs ( <*/RCS> ) {
-     my $lib = $rcs; $lib =~ s(/RCS$)();
-     chdir $rcs;
-     my @ls = <*,v>;
-     foreach ( @ls ) { s/,v$// };
-     foreach $file ( @list ) {
-        $locs{$file} .= join("", map /^$file(\.|-|$)/i ? "$lib/$_ " : "", @ls);
-     }
-     chdir "../..";
-  }
-  return %locs;
-}
-# ------------------------------------------------------------------------------
-sub AnalyseLog{
-# AnalyseLog: display the mods by the current experiment
-# synopsis: &AnalyseLog
-# author: Gerard Cats, 3 January 2004
-
-   my $HM_DATA = $ENV{ HM_DATA };
-   my $PLAYFILE = $ENV{PLAYFILE} || "harmonie";
-   die "Cannot read $HM_DATA/$PLAYFILE.log\n" unless -s "$HM_DATA/$PLAYFILE.log";
-
-   print " submitd  active  - complete or aborted   note   node\n";
-   print "OR:                 counter changed at  to       counter\n";
-   open( LOG, "$HM_DATA/$PLAYFILE.log") or die "cannot open $HM_DATA/$PLAYFILE.log\n";
-LINE: while ( <LOG> ) {
-      my ( $log, $status, $node ) = ( m~# LOG:\[([^\]]+)\] ([^:]+):(.*)~ );
-      if ( $status eq "complete" or $status eq "aborted" ) {
-         my $s = $status eq "aborted" ? "[1maborted[m " : "        ";
-         if ( defined $logs{ $node } ) {
-            print "$logs{$node} - $log $s $node\n";
-            delete $logs{ $node };		# allow again
-         }
-         next LINE;
-      } elsif ( $status eq "active" or $status eq "submitted" ) {
-   # skip if this is a family, remove family of which this is a child
-         foreach $n ( keys %logs ) {
-            if ( $n =~ m~^$node/~ ) {	# $node is a family containing $n
-               next LINE;
-            } elsif ( $node =~ m~^$n/~ ) {	# $n is a family containing $node
-               delete $logs{ $n };
-            }
-         }
-         $log =~ s~ .*~~;			# select time only
-         if ( $status eq "submitted" ) {
-           $logs{ $node } = $log;
-         } else {
-           $logs{ $node } .= " " . $log;
-         }
-         next LINE;
-      }
-# find counter upgrades
-      ( $log, $node, $status ) = ( m~# LOG:\[([^\]]+)\] [^:]*:(.*) to (.*)~ );
-      if ( $status ) {
-         $status .= " " x ( 8-length($status) );
-         print "                    $log $status $node\n";
-         next LINE;
-      }
-   }
-# remaining tasks are probably still active or submitted
-   foreach ( keys %logs ) {
-      if ( $logs{$_} =~ / / ) {
-         print "$logs{$_} -                     active?  $_\n";
-      } else {
-         print "$logs{$_}          -                     submitd? $_\n";
-      }
-   }
-   close LOG;
-}
-# ------------------------------------------------------------------------------
 sub chgrp {
    my($newgrp) = shift;
    chomp(my $groups = qx(groups));
@@ -567,21 +441,20 @@ sub chgrp {
 # get the optional environment
    my $i = 0;
    $i++ while ( $hosts[$i] = $ENV{"HOST$i"} ); $#hosts --;
-   foreach $var ( qw / SMSNODE /) {
-      $$var=$ENV{$var};
+   foreach $var ( qw / ECF_HOST /) {
+      $$var=$ENV{$var} || die "$var not in the environment; stopped";
    }
 
-# SMSNODE defaults to the current host
+# determine myhost
    chomp($myhost = qx(hostname));
-   $SMSNODE = $SMSNODE || $myhost;
 
    my $action = "chgrp -Rh $newgrp .";
    my $rsh = $ENV{RSH} || 'rsh';
 
-# treat HM_DATA on all hosts, but treat SMSNODE (if in) separately, in the end
+# treat HM_DATA on all hosts, but treat ECF_HOST (if in) separately, in the end
    foreach my $host ( @hosts ) {
-      next if ( $host eq $SMSNODE || $host eq $myhost );
-      chomp($hm_data=qx(( SMSHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
+      next if ( $host eq $ECF_HOST || $host eq $myhost );
+      chomp($hm_data=qx(( RUNHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
       print "treating HM_DATA on remote host $host ($hm_data):\n";
       my $cmd = "\'cd $hm_data \&\& $action\'";
       system "$rsh $host $cmd";
@@ -601,11 +474,11 @@ sub chgrp {
          system "$action";
       }
    }
-# finally, do SMSNODE, unless this is myhost
+# finally, do ECF_HOST, unless this is myhost
    foreach my $host ( @hosts ) {
-      next unless ( $host eq $SMSNODE );
+      next unless ( $host eq $ECF_HOST );
       next if ( $host eq $myhost );
-      chomp($hm_data=qx(( SMSHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
+      chomp($hm_data=qx(( RUNHOST=$host . $ENV_SYSTEM; echo \$HM_DATA )));
       print "treating HM_DATA on $host ($hm_data):\n";
       system "$rsh", $host, "sh", "-c", "'[ -d $hm_data ] || exit; cd $hm_data; $action'";
    }

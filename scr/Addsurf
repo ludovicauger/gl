@@ -29,7 +29,7 @@ while getopts c:i:o: opt; do
 done
 
 MM=$( mandtg -month $DTG )
-BD_ADD=`echo $SMSPARENT | cut -c1-3`
+BD_ADD=`echo $ECF_PARENT | cut -c1-3`
 
 # Treat the climate file
 if [ $CLIMFILE == "undef" ] ; then 
@@ -44,7 +44,7 @@ if [ $CLIMFILE == "undef" ] ; then
     trap - 0
     exit 0
   fi
- elif [ "$SMSPARENT" == "Boundaries" ]; then
+ elif [ "$ECF_PARENT" == "Boundaries" ]; then
   INFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
   cp $INFILE fort.11
   # Climatological file
@@ -72,7 +72,7 @@ if [ $INFILE != "undef" ] ; then
   cp $INFILE fort.11
 fi
 
-BD_ADD=`echo $SMSPARENT | cut -c1-3`
+BD_ADD=`echo $ECF_PARENT | cut -c1-3`
 # Default settings, should be customized
 if [ "$BD_ADD" == "LBC" ]; then
   cdprefm_def='SURF'
@@ -159,7 +159,7 @@ if [ $OUTFILE == "undef" ] ; then
  if [ "$BD_ADD" == "LBC" ]; then
   mv fort.11 $WRK/ADDSURF_bdinput${BD_NR}
   ln -sf $WRK/ADDSURF_bdinput${BD_NR} $WRK/bdinput_${BD_NR}
- elif [ "$SMSPARENT" == "Boundaries" ]; then
+ elif [ "$ECF_PARENT" == "Boundaries" ]; then
   mv fort.11 $WRK/INPUT_PREP_INI_SURFEX
  else
 

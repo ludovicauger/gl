@@ -11,7 +11,7 @@ use strict;
 # Arguments : [ -c CONFIGURATION_NAME ] [ -g get_val ] [ -s ]
 # 
 # Each configuration defines the departure from the default 
-# sms/config_exp.h and scr/include.ass
+# ecf/config_exp.h and scr/include.ass
 #
 # A new experiment will be created and launched 
 #
@@ -592,7 +592,7 @@ my $HM_WD=$ENV{HM_WD} ;
  
  my $add_missing = 0;
 
- for my $config_file ('scr/include.ass','sms/config_exp.h') {
+ for my $config_file ('scr/include.ass','ecf/config_exp.h') {
 
   @exclude = (@exclude,&update_settings($config_file,$HM_WD));
   $add_missing = 1;
@@ -696,16 +696,13 @@ my $HM_WD=$ENV{HM_WD} ;
    $starter .= "$HM_LIB/config-sh/Harmonie start HM_REV=$HM_LIB ";
  }
  $starter .= "DTG=$test_defs{$config}{'DTG'} DTGBEG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
- $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} "; 
- $starter .= "AUTOEXIT=1 SCHEDULER=$ENV{SCHEDULER} CLEAN=true " ;
+ $starter .= "PLAYFILE=$test_defs{$config}{'PLAYFILE'} CLEAN=true" ;
  # Set TASK_LIMIT if wanted
  if ( defined($test_defs{$config}{'USE_TASK_LIMIT'}) ){
    if ( $test_defs{$config}{'USE_TASK_LIMIT'} > 0 ) {
      $starter .= "TASK_LIMIT=$test_defs{$config}{'TASK_LIMIT'} ";
    }
  }
-
- if ( $ENV{CONT_ON_FAILURE} ) { $starter .= "AUTOABORT=1 mSMS_WEBPORT=2 "; } ;
 
  print"\nStarting new experiment with:\n  $starter\n";
  my $iret=system($starter);
@@ -924,8 +921,8 @@ sub update_harmonie_pm () {
   my $ref = shift ;
 
   my $config_file = 'harmonie.pm';
-  my $config_input="$ref/msms/$config_file";
-  my $config_output="$ENV{PWD}/msms/$config_file";
+  my $config_input="$ref/suites/$config_file";
+  my $config_output="$ENV{PWD}/suites/$config_file";
  
   open CI, "< $config_input" or die "cannot open $config_input \n";
   open CO, "> $config_output" or die "cannot open $config_output \n";

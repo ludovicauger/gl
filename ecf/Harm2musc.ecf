@@ -1,0 +1,20 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+Harmo2musc.ecf:  boundary intepolation for MUSC with gl
+%end
+
+ # Extract this forecast length, this is yet very simplified
+ N=6
+
+ INFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+ INDIR=$( dirname $INFILE )
+
+ Harm2musc -d $INDIR -o $WRK  || exit
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

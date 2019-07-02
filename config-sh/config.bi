@@ -82,27 +82,17 @@ export CLEANING_LEVEL=slow
 export HOST0=${ECF_HOST-`hostname`}
 export HOST_INSTALL=0
 
-export SCHEDULER=ECFLOW
-if [ "$SCHEDULER" = "ECFLOW" ]; then
-  export ECFLOWUI=ecflowview
-  export ECF_HOST=l1
-  export ECF_PORT=$(( $(id -u) + 10000 ))
-  export JOBOUTDIR=/nobackup/smhid13/$USER/ECF              # Common to all experiments
-  HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
-else
-  # For (mini-)SMS and mXCDP
-  export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-  export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
-  export PERL_TK=perl                                  # Perl with Tk
-  export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
-  export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
-fi
+export ECFLOWUI=ecflowview
+export ECF_HOST=l1
+export ECF_PORT=$(( $(id -u) + 10000 ))
+export JOBOUTDIR=/nobackup/smhid13/$USER/ECF              # Common to all experiments
+HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
 
 export RSH=ssh
 export RCP=scp
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$ODB_SCRPATH:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/suites:$HM_LIB:$ODB_SCRPATH:$PATH
 
 # Utilities
 

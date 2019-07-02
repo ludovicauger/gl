@@ -3,8 +3,6 @@
 . header.sh
 . include.ass
 
-#[ "$SMSTRYNO" -gt 1 ] && sleep `expr $SMSTRYNO \* 150`
-
 # Create the directory for this day
 Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/
 

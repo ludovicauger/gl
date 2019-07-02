@@ -45,7 +45,7 @@ if [ "$COMPCENTRE" = ECMWF ] ; then
     to|fr)
       # Copy to or from
       ecp -o $host1$org $host2$dest || exit 1
-      [ "$SMSTRYNO" -gt 1 ] && sleep 5
+      [ "$ECF_TRYNO" -gt 1 ] && sleep 5
       if [ $action = to ]; then
         if [ "$ECFSGROUP" != "default" ]; then
           sleep 5; echgrp $ECFSGROUP $host2$dest

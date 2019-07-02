@@ -6,7 +6,7 @@
  #
  # Arguments : [ -c CONFIGURATION_NAME ] [ -d DOMAIN ] [ -l VERTICAL_LEVELS ] [ -h HOST-MODEL ] [ -v VERBOSE ]
  # 
- # Each configuration defines the departure from the default sms/config_exp.h
+ # Each configuration defines the departure from the default ecf/config_exp.h
  # A new experiment will be created and launched 
  #
 
@@ -72,7 +72,7 @@
  
  my $add_missing = 0;
 
- for my $config_file ('scr/include.ass','sms/config_exp.h') {
+ for my $config_file ('scr/include.ass','ecf/config_exp.h') {
 
   @exclude = (@exclude,&update_settings($config_file,$hm_rev));
   $add_missing = 1;
@@ -89,8 +89,8 @@ sub update_harmonie_pm () {
   my $ref  = shift ;
 
   my $config_file = 'harmonie.pm';
-  my $config_input="$ref/msms/$config_file";
-  my $config_output="$ENV{PWD}/msms/$config_file";
+  my $config_input="$ref/suites/$config_file";
+  my $config_output="$ENV{PWD}/suites/$config_file";
  
   open CI, "< $config_input" or die "cannot open $config_input \n";
   open CO, "> $config_output" or die "cannot open $config_output \n";

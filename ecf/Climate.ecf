@@ -1,0 +1,14 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+Climate.ecf:  the ECFLOW container to create the model climate file
+%end
+
+Climate $CLIMDIR $NLON $NLAT $NSMAX $NMSMAX $CAERO
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

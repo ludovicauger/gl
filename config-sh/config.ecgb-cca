@@ -11,7 +11,6 @@ COMPCENTRE=ECMWF		# computer centre
 
 # lvfs: large volatile file system, should be fast
    HOST0=`uname -n` export HOST0
-   SMSHOST=${SMSHOST-$HOST0}       # default is to run on HOST0
 
 # at ECMWF, define second, compute host:
    hostc=cca-batch			# compute host
@@ -23,7 +22,7 @@ COMPCENTRE=ECMWF		# computer centre
    lvfshost1=`echo $HOME | sed "s.home.scratch."`
 export HOST_INSTALL
 
-SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 
 # 1.1 Location of archive directory
 
@@ -50,16 +49,15 @@ RTTOV_COEFDIR=/project/hirlam/harmonie/sat_const/rttov7L54/rttov_coef  # RTTOV c
 
 # 2.3 Experiment identifier and directories
 
-export HM_DATA HM_EXP HM_LIB HM_CMODS PARCH
+export HM_DATA HM_EXP HM_LIB PARCH
 export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export SCHEDULER=${SCHEDULER-ECFLOW}
 export ECFLOWUI=${ECFLOWUI-ecflowview}
 export JOB_LIMIT=${JOB_LIMIT-30}  # Maximum number of jobs submitted by ecflow
 
-if [[ $HOST0 =~ ecgb ]] && [[ $SMSHOST =~ ecgb ]] ; then
+if [[ $HOST0 =~ ecgb ]] && [[ $RUNHOST =~ ecgb ]] ; then
 
   # Load appropriate modules for ecgb
   source /usr/local/apps/module/init/sh
@@ -110,7 +108,6 @@ export PRECOMPILED=
 export MAKE_OWN_PRECOMPILED=no
 
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
-HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 # Disable the re-location of the build until the makeup recompilation/rsync is solved
 export MAKEUP_BUILD_DIR=$HM_LIB
 
@@ -121,7 +118,7 @@ export CLEANING_LEVEL=fast
 
 # Add HARMONIE to the path
 export PATH
-PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=/ms_perm/hirlam/local/bin:$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/suites:$HM_LIB:$PATH
 
 # BUFR
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
@@ -140,35 +137,10 @@ RSYNC="rsync -e $RSH"
 # Fewer warnings from Makeup_configure 
 export CPP="cpp -w" 
 
-export CDP
-CDP=${CDP-$HM_LIB/msms/sms_cdp}
-
-export PERL_TK		# Perl with Tk
-PERL_TK=perl
-
-export SMSTASKMAX
-SMSTASKMAX=20
-
-# 6.5 mini-SMS
-
-export PERLTKDIR		# the directory of the Perl-Tk toolkit
-PERLTKDIR=
 
 # JOBOUTDIR, as known on ecgate
 export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE
-
-# How to send signals from tasks to scheduler
-export mSMS_SIGNAL_TRANSPORT    # "http" or "file"
-mSMS_SIGNAL_TRANSPORT=http
-
-# SMSFLAGDIR, as known on ecgate (ignored if http transport)
-export SMSFLAGDIR		# directory of mSMS semaphore files
-SMSFLAGDIR=`echo $HOME | sed "s/home/hpc\/perm/"`/HARMONIE/$EXP
-
-# SMSFLAGDIR, as known on cca (ignored if http transport)
-export SMSFLAGDIRH1		# directory of mSMS semaphore files
-SMSFLAGDIRH1=`echo $HOME | sed "s/home/perm/"`/HARMONIE/$EXP
 
 export COLLECTLOG_SLEEP=10
 
@@ -199,9 +171,6 @@ export RSYNC_EXCLUDE="--exclude=.git* --exclude=Precompiled --exclude=ecgate/ --
 export GIT=git
 
 #export PERM=/perm/ms/$GROUP/$USER
-
-# Run mSMS as a batch job
-export QSUB=yes 
 
 # MARS
 export MARS_MULTITARGET_STRICT_FORMAT=1
@@ -234,5 +203,4 @@ export AGELIMIT=180
 export COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
 
 # 11. Set a maximum number of TASKS to be submitted to cca/ccb
-
 export TASK_LIMIT=${TASK_LIMIT-20}

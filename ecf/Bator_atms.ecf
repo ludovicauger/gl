@@ -1,0 +1,18 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+Bator.ecf:  possibly split Bator among several workers
+%end
+
+if [ $MULTITASK = "yes" ] ; then
+ %ENVT% perl -S multi_task.pl -n $HM_LIB/scr/Bator
+else
+ %ENVT% Bator %ARGS%
+fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

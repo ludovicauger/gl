@@ -53,13 +53,13 @@ esac
 if [ "$1" ]; then
   N=$1
 else
-  N=`echo $SMSPARENT | perl -ne 'print $1 if (/(\d+)$/);'`
+  N=`echo $ECF_PARENT | perl -ne 'print $1 if (/(\d+)$/);'`
 fi
 SHOULD_DO=1
 # Check if N has a value
 if [ "$N" == "" ]; then
   echo "WARNING: No argument is given to the script $0!"
-  echo "and no meaningful argument was extracted from \$SMSPARENT"
+  echo "and no meaningful argument was extracted from \$ECF_PARENT"
   exit 
 # Check if N is inside forecast scope
 elif [ "$N" -lt "0" ] || [ "$N" -gt "$MAXFCL" ]; then

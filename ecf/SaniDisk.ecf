@@ -1,0 +1,14 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+SaniDisk.ecf:  Sanitise the local disks usage
+%end
+
+perl -S SaniDisk.pl
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

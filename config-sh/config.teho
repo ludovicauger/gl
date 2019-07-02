@@ -22,7 +22,6 @@ EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 export HM_DATA=$SCRATCH/$EXP            # HM_DATA on main HARMONIE host
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 export HM_EXP=$HM_DATA/$EXP             # experiment archive directory in LPFS
-export HM_CMODS=	                # user modifications to all experiments, in FPFS
 RUNHAR=${RUNHAR:-$HOME/run/$EXP/$HH}
 export RUNHAR=`echo $RUNHAR | sed "s.$HOME.$SCRATCH."`
 # Load modules needed
@@ -72,10 +71,6 @@ export PGD_DATA_PATH=$HM_CLDATA/PGD
 export ECOCLIMAP_DATA_PATH=$HM_CLDATA/ECOCLIMAP/40h1.2
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 
-# svn exclude, set this empty if you also would like to syncronize the svn directories
-export RSYNC_EXCLUDE='--exclude=.svn'
-export SVN=svn
-
 # Platform dependent namelist settings
 export NPROMA=-61
 
@@ -86,18 +81,14 @@ export CLEANING_LEVEL=slow
 export HOST0=`hostname`
 export HOST_INSTALL=0
 
-export SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+export RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 export JOBOUTDIR=$HM_DATA                            # directory of job stdout/stderr files
 
-export SCHEDULER=ECFLOW
-
-if [ "$SCHEDULER" = "ECFLOW" ]; then
-  export ECF_NODE=login1
-  export ECF_HOST=$ECF_NODE
-  export ECF_PORT=9251
-  JOBOUTDIR=/lustre/tmp/cooper/ECF
-  HM_EXP=$JOBOUTDIR/$EXP
-fi
+export ECF_NODE=login1
+export ECF_HOST=$ECF_NODE
+export ECF_PORT=9251
+JOBOUTDIR=/lustre/tmp/cooper/ECF
+HM_EXP=$JOBOUTDIR/$EXP
 
 # NEMO input
 export NEMO_DATA_PATH=$HM_DATA/archive/NEMO
@@ -106,7 +97,7 @@ export NEMO_DATA_PATH=$HM_DATA/archive/NEMO
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$ODB_SCRPATH:$PATH:/lustre/tmp/cooper/gnu/ecflow/bin
+export PATH=.:$HM_LIB/scr:$HM_LIB/suites:$HM_LIB:$ODB_SCRPATH:$PATH:/lustre/tmp/cooper/gnu/ecflow/bin
 
 # Utilities
 
@@ -116,15 +107,10 @@ export MKDIR="mkdir -p"
 export CPP="cpp -w" # Fewer warnings from Makeup_configure
 export RSYNC="rsync -e ssh"
 
-# For (mini-)SMS and mXCDP
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export PERL_TK=perl                                  # Perl with Tk
-export PERLTKDIR=                                    # the directory of the Perl-Tk toolkit if not in perl
-
 # Directories to exclude when rsync the repository
-# leave empty to keep svn functionallity
-export RSYNC_EXCLUDE='--exclude=.svn'
-export SVN=svn
+# leave empty to keep git functionallity
+export RSYNC_EXCLUDE='--exclude=.git*'
+export GIT=git
 
 
 # MAX PIDS for LISTENERS, etc.

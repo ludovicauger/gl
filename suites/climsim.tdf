@@ -1,0 +1,209 @@
+<PRE>
+
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+edit OWNER $ENV{USER}
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		                 # YMD not yet set
+edit HH "0"		                 # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM} # default
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit PP ""		                 # for progress.log and progressPP.log
+edit ENSMBR -1                   # ensemble member, -1 for deterministic mode
+edit ENSSIZE $ENV{ENSSIZE}
+edit HM_WD $ENV{HM_WD}
+edit HM_DATA "$ENV{HM_DATA}"
+edit HM_LIB "$ENV{HM_LIB}"
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
+edit LBCN 0
+edit StartDate $ENV{StartDate}
+edit StartHour $ENV{StartHour}
+
+include system.inc
+
+   task InitRun
+
+   include build.inc
+
+   family MakeCycleInput
+      repeat enumerated YMD $ENV{climsim_ym}
+      complete ( MakeCycleInput:YMD ge $ENV{EndDate} )
+      trigger ( InitRun == complete and Build == complete and \
+              ( MakeCycleInput:YMD lt ( Postprocessing:YMD + 300 )))
+
+         task Prepare_cycle
+
+         family Climate
+            complete [ $ENV{CREATE_CLIMATE} eq 'no' ]
+            trigger ( Prepare_cycle == complete )
+
+            family PGD
+                           task Prepare_pgd
+            endfamily # PGD
+
+            task Climate
+               trigger ( PGD == complete )
+            task ExtractBDclim
+if( $ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs' || $ENV{COMPCENTRE} ne 'ECMWF' )
+               complete 1
+endif
+         endfamily # Climate
+
+         task MARS_stage_bd
+            trigger ( Prepare_cycle == complete )
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+         task Cluster
+            trigger ( Prepare_cycle == complete and Climate == complete )
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' or $ENV{ENS_BD_CLUSTER} ne 'yes' ]
+         task Prefetch_boundaries
+            trigger ( Cluster == complete and \
+                      MARS_stage_bd == complete and \
+                      Climate == complete and \
+                      Prepare_cycle == complete )
+            complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{HOST_MODEL} =~ /^a/ or $ENV{HOST_MODEL} eq 'hir' ]
+
+         family Boundaries
+            trigger ( Climate == complete and \
+                      Prepare_cycle == complete and Prefetch_boundaries == complete )
+            task Boundary_strategy
+
+loop(EEE,-1,-1,1)
+            family LBC0
+              trigger ( Boundary_strategy == complete )
+              edit LBCN 0
+              include bdgen.inc
+            endfamily # LBC0
+            family LBCn
+              trigger ( Boundary_strategy == complete )
+              repeat integer LBCN 0 $ENV{BDLLMAX} $ENV{BDSTEP}
+loop(N,1,$ENV{NBDMAX},1)
+              family LBC@N@
+                include bdgen.inc
+              endfamily # LBC@N@
+endloop
+            endfamily # LBCn
+endloop
+
+      if( $ENV{HOST_MODEL} eq 'aro' )
+               task Addsurf
+                 trigger ( LBC0/ExtractBD == complete )
+      endif
+               task Prep_ini_surfex
+      if( $ENV{HOST_MODEL} eq 'aro' )
+               trigger ( Addsurf == complete )
+      else
+               trigger ( LBC0/ExtractBD == complete )
+      endif
+         endfamily # Boundaries
+
+         task CollectLogs
+            trigger ( Boundaries == aborted or Boundaries == complete )
+            edit ENVT 'FROM=MakeCycleInput'
+
+   endfamily # MakeCycleInput
+
+   family Date	
+      repeat enumerated YMD $ENV{climsim_ym}
+      complete ( Date:YMD ge $ENV{EndDate} )
+      trigger ( ( MakeCycleInput == complete ) or \
+                ( MakeCycleInput:YMD gt Date:YMD ) or \
+                ( MakeCycleInput:YMD == Date:YMD ) )
+
+      family StartData
+          trigger ( ( ../MakeCycleInput == complete ) or \
+                    ( ../MakeCycleInput:YMD gt ../Date:YMD ) or \
+                  ( ( ../MakeCycleInput:YMD == ../Date:YMD ) and \
+                    ( ../MakeCycleInput/Boundaries/Prep_ini_surfex == complete ) and \
+                    ( ../MakeCycleInput/Boundaries/LBC0 == complete ) ) )
+
+         task FirstGuess
+      endfamily # Startdata
+
+      family Forecasting
+         trigger ( ( StartData == complete ) and \
+                    ( ( ../MakeCycleInput == complete ) or \
+                      ( ../MakeCycleInput:YMD gt ../Date:YMD ) or \
+                    ( ( ../MakeCycleInput:YMD == ../Date:YMD ) and \
+                      ( ../MakeCycleInput/Boundaries == complete ) ) ) )
+         task Forecast
+         meter $ENV{METER_UNIT} -1 $ENV{LLMAX} $ENV{LLMAX}
+    if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
+               task Listen4Postpp
+                  trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
+    endif
+    if( ($ENV{CONVERTFA} eq 'yes' and $ENV{ARCHIVE_FORMAT} =~ /GRIB/ ) or ( $ENV{IO_SERVER} eq 'yes' ) )
+ifeq($ENV{MULTITASK},yes)
+!! one listener does all, number of nodes set in Env_submit
+               task Listen2file
+                  trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
+                  edit ECF_TRIES 2
+else
+      loop(N,1,$ENV{MAKEGRIB_LISTENERS})
+               family Process@N@
+	              edit ARGS @N@ $ENV{MAKEGRIB_LISTENERS}
+                  trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
+                  task Listen2file
+                     edit ECF_TRIES 2
+      if($ENV{POSTP} eq 'offline' or $ENV{POSTP} eq 'both' )
+               task Listen4Makegrib_fp
+                  trigger ( ( Forecast == active ) || ( Forecast == complete ) || ( Forecast == aborted ) )
+      endif
+               endfamily
+      endloop
+endif
+    endif
+      endfamily # Forecasting
+
+      task CollectLogs
+         trigger ( Forecasting == aborted or Forecasting == complete )
+         edit ENVT 'FROM=Date'
+      task LogProgress
+         trigger ( Forecasting == complete )
+   endfamily # Date
+
+   family Postprocessing
+     repeat enumerated YMD $ENV{climsim_ym}
+     complete ( Postprocessing:YMD ge $ENV{EndDate} )
+     trigger ( Date == complete or Date:YMD gt Postprocessing:YMD ) 
+
+     family PPtasks
+
+!      task convertFA
+!          complete [ $ENV{CONVERTFA} eq 'no' ]
+        
+       task Archive_host1
+          complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
+!          trigger ( convertFA == complete )
+          edit ECF_TRIES 2
+
+       family Disk_cleaning
+         trigger ( Archive_host1 == complete )
+         task SaniDisk
+        if( $ENV{HOST1} )
+         task SaniDisk_host1
+        endif
+        endfamily # Disk_cleaning
+	
+        task Archive_ecgate
+          complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
+          edit ECF_TRIES 2
+          trigger ( Disk_cleaning == complete )
+
+     endfamily # PPtasks
+
+     task CollectLogs
+       trigger ( PPtasks == aborted or PPtasks == complete )
+       edit ENVT 'FROM=Postprocessing'
+
+   endfamily # Postprocessing
+
+   task Wrapup
+      trigger ( Postprocessing == complete )
+
+endsuite
+
+</PRE>

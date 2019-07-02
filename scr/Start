@@ -35,13 +35,16 @@ DTG=${DTG?"Give date/time group DTG before running Start"} # yyyymmddhh
 
 cd $HM_WD
 
+# Check for outdated setup (pruning of mSMS)
+perl -S Deny.pl || exit
+
 # Source the configuration
-. sms/config_exp.h
+. ecf/config_exp.h
 . scr/include.ass
 
 # Check options and create additional updated config file
 perl -S CheckOptions.pl || exit
-. $HM_LIB/sms/config_updated.h
+. $HM_LIB/ecf/config_updated.h
 
 # Compute derived EPS quantities, needed in harmonie.tdf
 export ENSSIZE ENSMFIRST ENSMLAST
@@ -59,7 +62,7 @@ if [ "$SIMULATION_TYPE" = "climate" ] ; then
 fi      
 
 # Find longest forecast and boundary file lengths
-# mSMS needs this for the PLAYFILE
+# ecflow needs this for the PLAYFILE
 export LLMAX=0
 if [ "$SIMULATION_TYPE" = "climate" ] ; then
   LLMAX=$(( 31 * 24 ))
@@ -104,7 +107,7 @@ fi  # end if-test on CLEAN
   HM_CLA="`perl -ne 'unless ( m~\bDTG=~ ) { s/export .*$//; print }' $HM_WD/progress.log` $HM_CLA"
 }
 
-# SMS/ecFlow runs in HM_DATA
+# ecFlow runs in HM_DATA
 cd $HM_DATA
 
 # StartDate etc: in the environment for the .tdf -> .def preprocessor
@@ -126,19 +129,19 @@ StartHourPP=`mandtg -hour $DTGPP`	export StartHourPP
 if [ $SIMULATION_TYPE = "climate" ] ; then
   PLAYFILE=climsim
   #Samuel Viana 2017. Trick to get correct monthly restart dates to make climsim work under ECFLOW. (climsim_ym to be used as LIST in repeat enumerated YMD LIST loop in climsim.tdf)
-  if [ "$SCHEDULER" = "ECFLOW" ]; then
-    StartMonth=`mandtg -month $DTG` ; EndMonth=`mandtg -month $DTGEND`; StartYear=`mandtg -year $DTG`	
-    EndYear=`mandtg -year $DTGEND` ; climsim_ym=$StartDate
-    if [ $((10#$StartMonth)) -eq 12 ]; then StartMonth=1; StartYear=$((StartYear+1)); else StartMonth=$((10#$StartMonth+1)) ; fi
-    for (( year_l=$((StartYear)); year_l<=$((EndYear)); year_l++ )) ; do
-      for (( month_l=$((StartMonth)); month_l<=12; month_l++ )) ; do
-        if [ $((month_l)) -lt 10 ]; then month='0'$month_l; else month=$month_l ; fi
-        climsim_ym=$climsim_ym' '$year_l$month'01' 
-		if [ $year_l -eq $EndYear ] && [ $month_l -eq $EndMonth ]; then break; fi ; done
-    StartMonth=1 ; done
-    if [ $((10#`mandtg -month $DTG` )) -eq $((10#$EndMonth)) -a $((StartYear)) -eq $((EndYear)) ]; then climsim_ym=$StartDate; fi; # Previous lines are overrided for short simulations inside a month, or else climsim_ym is wrong.
-    export climsim_ym ;
-  fi
+  StartMonth=`mandtg -month $DTG` ; EndMonth=`mandtg -month $DTGEND`; StartYear=`mandtg -year $DTG`	
+  EndYear=`mandtg -year $DTGEND` ; climsim_ym=$StartDate
+  if [ $((10#$StartMonth)) -eq 12 ]; then StartMonth=1; StartYear=$((StartYear+1)); else StartMonth=$((10#$StartMonth+1)) ; fi
+  for (( year_l=$((StartYear)); year_l<=$((EndYear)); year_l++ )) ; do
+    for (( month_l=$((StartMonth)); month_l<=12; month_l++ )) ; do
+      if [ $((month_l)) -lt 10 ]; then month='0'$month_l; else month=$month_l ; fi
+      climsim_ym=$climsim_ym' '$year_l$month'01' 
+      if [ $year_l -eq $EndYear ] && [ $month_l -eq $EndMonth ]; then break; fi 
+    done
+    StartMonth=1 
+  done
+  if [ $((10#`mandtg -month $DTG` )) -eq $((10#$EndMonth)) -a $((StartYear)) -eq $((EndYear)) ]; then climsim_ym=$StartDate; fi; # Previous lines are overrided for short simulations inside a month, or else climsim_ym is wrong.
+  export climsim_ym ;
   #End of ECFLOW trick. Environment variable climsim_ym stores full list of YYYYMM01 dates for repeat enumerate loop in climsim definition file
 else
   PLAYFILE=harmonie
@@ -151,23 +154,8 @@ if [ $ENSSIZE -gt 0 ]; then
    perl -S CheckMemberOptions.pl || exit
 fi
 
-# start miniSMS, figure out options to use
-[ "$DEBUG" ] && SMSOPTS="--debug $DEBUG"
-[ "$HALTED" ] && SMSOPTS="$SMSOPTS --halted"
-[ "$LEAD" ] && SMSOPTS="$SMSOPTS --lead"
-[ "$PROD" ] && SMSOPTS="$SMSOPTS --autoexit"
-[ "$AUTOEXIT" ] && SMSOPTS="$SMSOPTS --autoexit $AUTOEXIT"
-[ "$AUTOABORT" ] && SMSOPTS="$SMSOPTS --autoabort $AUTOABORT"
-[ "$SMSTASKMAX" ] && SMSOPTS="$SMSOPTS --taskmax $SMSTASKMAX"
-
-
 #Start starts completely anew:
 if [ ! "$resume" ]; then
-   rm -f $PLAYFILE.check $PLAYFILE.log
-   rm -f %$EXP%*.complete
-   rm -f %$EXP%*.aborted
-   rm -f %$EXP%*.active
-   rm -f %$EXP%*=*
    if [ "$COMPCENTRE" = ECMWF -a "x$HOST1" != x ]; then
       ${RSH-rsh} $HOST1 rm -rf $JOBOUTDIR/$EXP  # rsh, merely to avoid NFS at ECMWF 
    else
@@ -176,62 +164,21 @@ if [ ! "$resume" ]; then
    [ -d $EXP ] && find $EXP -name '*.[1-9]' -exec rm -f {} \; # old logfiles
 fi
 
-# Submit mSMS.pl to a batch queuing system if instructed so
-if [ "$SCHEDULER" = "ECFLOW" ]; then
-  export ECF_LOGHOST=${ECF_HOST-localhost}
-  [ "$COMPCENTRE" = "ECMWF" ] && ECF_LOGHOST=cca-log
-  myuid=$(id -u)
-  export ECF_LOGPORT=$((35000+myuid))
-  export_ENV.pl -p $HM_DATA/_ecFlow_submit_env
-  ${PERL_TK-perl} -S tdf2def.pl $PLAYFILE --debug 0 > ECF.log 2>&1 
-  $HM_LIB/scr/Start_ecFlow.sh >> ECF.log 2>&1 &
-  echo "loggings and error messages go to $HM_DATA:"
-  echo "   ECF.log contains log of ecflow"
-  ## Start the ecflow gui if not already running (if interactive)
-  tty -s && {
-    export DISPLAY
-    ecflowui=${ECFLOWUI:-ecflowview}
-    ps -u $myuid | grep -q $ecflowui || $ecflowui >/dev/null 2>&1 &
-  }
-  exit 0
-elif [ "$SCHEDULER" = "MSMS" ]; then
-  # Check mini-SMS is running on HOST0
-  [ "$HOST0" = `hostname` ] || { echo "HOST0 must equal '`hostname`' but it is '$HOST0' - correct in Env_system ($ENV_SYSTEM)" >&2; exit 1; }  # Disable the old graphics if the HTTP server is enabled
-  [ ${mSMS_WEBPORT-1} -gt 0 ] && export mXCdp=DISABLE
-  export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
-
-  if [ "$QSUB" = yes -a -s $HM_LIB/scr/mSMS.job ]; then
-   cp $HM_LIB/scr/mSMS.job $HM_DATA
-   # no automatic monitor in this case
-   #[ ${mSMS_WEBPORT-1} -eq 1 ] && export mSMS_WEBPORT=2
-   export SMSOPTS
-   export_ENV.pl -s $HM_DATA/.mSMS_env_sh
-   echo "--prepare" > $HM_DATA/.msmsopts
-   env __mSMS__=0 JOBOUTDIR=$HM_DATA perl -S $HM_LIB/scr/Submit.pl -d $HM_DATA $HM_DATA/mSMS.job
-   echo "mSMS.pl submitted to batch queuing system,"
-  else
-   # Start the scheduler in the background
-   ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare --play $PLAYFILE > mSMS.log 2>&1 &
-   SMS_PROCESS=$!
-   echo "mSMS.pl started in the background as process $SMS_PROCESS,"
-  fi
-  echo "loggings and error messages go to $HM_DATA:"
-  echo "   mSMS.log contains log of mini-SMS"
-  echo "   $PLAYFILE.log contains log of the run, produced by SMS"
-  # Start standalone monitor talking to mSMS over http connection
-  if [ ${mSMS_WEBPORT-1} -eq 1 ]; then
-      echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp.log"
-      nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 &
-  else
-      echo "No monitor started for this run, type \"Harmonie mon\" to start it."
-  fi
-
-  if [ "${mSMS_WAIT-no}" = "yes" ]; then
-   wait
-  else
-   true
-  fi
-else
-  echo "Unknown scheduler:$SCHEDULER"
-  exit 1 
-fi
+# Prepare and play the suite
+export ECF_LOGHOST=${ECF_HOST-localhost}
+[ "$COMPCENTRE" = "ECMWF" ] && ECF_LOGHOST=cca-log
+myuid=$(id -u)
+export ECF_LOGPORT=$((35000+myuid))
+export_ENV.pl -p $HM_DATA/_ecFlow_submit_env
+[[ -s $HM_LIB/suitest/$PLAYFILE.pm ]] || cp  $HM_LIB/suites/harmonie.pm  $HM_LIB/suites/$PLAYFILE.pm
+perl -S tdf2def.pl $PLAYFILE --debug 0 > ECF.log 2>&1 
+$HM_LIB/scr/Start_ecFlow.sh >> ECF.log 2>&1 &
+echo "loggings and error messages go to $HM_DATA:"
+echo "   $HM_DATA/ECF.log contains log of ecflow"
+## Start the ecflow gui if not already running (if interactive)
+tty -s && {
+  export DISPLAY
+  ecflowui=${ECFLOWUI:-ecflowview}
+  ps -u $myuid | grep -q $ecflowui || $ecflowui >/dev/null 2>&1 &
+}
+exit 0

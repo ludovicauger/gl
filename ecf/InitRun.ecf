@@ -1,0 +1,72 @@
+
+
+%include <head.h>
+
+%comment
+$Id$
+
+Set up the working directory and the experiment on each of the defined hosts
+MUST be run on the host HOST0
+Must NOT use hosts.h because hosts.h depends on hostDescriptions.h -: yet to be created
+Needs %Env_system%
+%end
+
+
+# make the system known to this run
+. %Env_system%
+
+%include <config_exp.h>
+
+# on HOST0 (this host): check Common mods directory
+
+cd $HM_LIB
+
+# Always resync if HM_WD=HM_REV
+
+if [ $HM_WD == $HM_REV ] ; then
+  rm -f $HM_WD/experiment_is_locked
+fi
+
+# Copy the scripts from $HM_WD to $HM_LIB/scripts
+if [ ! -s $HM_WD/experiment_is_locked ] ; then
+   ${RSYNC-rsync} -vau $RSYNC_EXCLUDE $HM_REV/scr/ scr || { echo "rsync reports errors, abort"; exit 1; }
+fi
+
+
+if [ $HM_WD != $HM_REV ] ; then
+ # Update before we check the options. HM_WD shoud always be used!
+ if ls $HM_WD/scr; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/scr/ scr; fi
+ if ls $HM_WD/ecf; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/ecf/ ecf; fi
+ if ls $HM_WD/suites; then ${RSYNC-rsync} -va $RSYNC_EXCLUDE $HM_WD/suites/ suites; fi
+fi
+
+# Check choices in config_exp.h
+# Make choices in include.ass available
+. include.ass
+perl -S CheckOptions.pl
+
+# Check options for individual ensemble members if relevant
+if [ $ENSSIZE -gt 0 ]; then
+   perl -S CheckMemberOptions.pl || exit
+fi
+
+# Get the updated environment variables
+. ecf/config_updated.h
+
+# Treatment of the hosts is done by:
+cd $HM_LIB
+perl -S InitRun.pl %Env_system%
+
+# Create the lock file if it does not exist
+if [ ! -s $HM_WD/experiment_is_locked ] ; then
+  echo "Remove this file to sync your experiment with $HM_REV" > $HM_WD/experiment_is_locked 
+  if [ ! -z "$GIT" ] ; then
+     cd $HM_REV
+     echo                                                    >> $HM_WD/experiment_is_locked 
+     echo Status of $HM_REV:                                 >> $HM_WD/experiment_is_locked 
+     echo                                                    >> $HM_WD/experiment_is_locked 
+     ($GIT log -1 || echo "No git info available")           >> $HM_WD/experiment_is_locked 
+     cd -
+  fi
+fi
+%include <tail.h>

@@ -56,7 +56,7 @@ ERROR() {
    set +e                      # Clear -e flag, so we don't fail
                                # Syncing logs between cca/ccb  and ecgb
       cat << \EndOnERR
-ERROR:SMSABORT_HM
+ERROR:ECF_ABORT_HM
 </PRE>
 <PRE>
 EndOnERR
@@ -75,11 +75,9 @@ trap ERROR 0
 trap '{ echo "Killed by a signal"; ERROR ; }' 1 2 3 4 5 6 7 8 10 12 13 15
 
 #####################
-# From HARM sms.h   #
-#####################
 
 TASK=%TASK%             export TASK
-SMSTRYNO=%ECF_TRYNO%	export SMSTRYNO
+ECF_TRYNO=%ECF_TRYNO%	export ECF_TRYNO
 HH=%HH%                 export HH
 YMD=%YMD%               export YMD
 HM_REV=%HM_REV%         export HM_REV
@@ -109,7 +107,7 @@ ENSSIZE=%ENSSIZE%
 export ENSSIZE
 
 EXP=%EXP%               export EXP
-export SMSPARENT SMSGRANDPARENT
-SMSPARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-1]' )
-SMSGRANDPARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-2]' )
+export ECF_PARENT ECF_GRANDPARENT
+ECF_PARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-1]' )
+ECF_GRANDPARENT=$( perl -e "@_=split('/','$ECF_NAME');"'print $_[$#_-2]' )
 export FORGIVE_ME=0

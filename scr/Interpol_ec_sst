@@ -18,7 +18,7 @@ trap "Trapbody $WDIR ; exit 1" 0
  MM=${DTG:4:2}
  DD=${DTG:6:2}
  HH=${DTG:8:2}
-MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+MLL=`echo $ECF_PARENT | awk '{print substr($1,4,7)}'`
 
 # Output file name
 OUTFILE=ECMWF_CANARI_SST_SIC

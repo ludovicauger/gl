@@ -18,7 +18,7 @@ abort () { echo "$timestamp Harmonie:" $* ; exit ; }
 export DTG DTGBEG DTGEND LL PLAYFILE
 
 case ${1?"no action specified"} in
-   start|Start|resume|continue|install|Install|climate|testbed|obsmon|obsmonprod|mitraillette)
+   start|Start|resume|continue|install|Install|climate|testbed|obsmon|obsmonprod)
       resume=
       [ $1 = resume ] && { resume=1; CLEAN=false; export CLEAN; }
       if [ $1 = continue ]; then
@@ -48,8 +48,7 @@ case ${1?"no action specified"} in
       else
 
          if [ $1 = install ] || [ $1 = Install ] || \
-            [ $1 = testbed ] || [ $1 = mitraillette ] || \
-            [ $1 = climate ] \
+            [ $1 = testbed ] || [ $1 = climate ] \
             ; then
             if [ -r $HM_WD/progress.log ] ; then
               . $HM_WD/progress.log
@@ -62,9 +61,6 @@ case ${1?"no action specified"} in
                # Run HARMONIE testbed
                PLAYFILE=${PLAYFILE-testbed}
                CHILDEXP=${EXP}_child
-            elif [ $1 = mitraillette ] ; then
-               # Run mitraillette
-               PLAYFILE=${PLAYFILE-mitraillette}
             elif [ $1 = climate ] ; then
                # Run the climate generation
                PLAYFILE=${PLAYFILE-climate}
@@ -98,91 +94,11 @@ case ${1?"no action specified"} in
          $Start resume=$resume || exit
       fi
       ;;
-   ps)
-      ps -wwx  2>/dev/null || ps -fle | awk '$3=="'$USER'"'
-      ;;
-   help)
-      if [ "$2" ]
-      then
-          Whatis `type $2|awk -F/ '/ is /{print $NF;exit};{exit 1}'| tr -d '()'`||abort no $2 in $PATH
-      else
-          Whatis `type Harmonie|awk -F/ '/ is /{print $NF;exit};{exit 1}'| tr -d '()'`||abort no Harmonie in $PATH
-      fi
-      ;;
-   sh)
-      if [ $# -lt 2 ]
-      then
-         abort sh requires argument'(s)'
-      fi
-      shift
-      eval $*
-      ;;
-   stat*)
-      exp=${EXP-OPR}
-      hm_wd=${HM_WD-$HOME/$exp}
-      progress=${PROGRESS-$hm_wd/progress.log}
-      environment=${SETENV-$hm_wd/ENVIRONMENT}
-      if [ $COMPCENTRE = ECMWF ]
-      then
-         scan='Scan_ecfile -nopw'
-         frmt='sort'
-      else
-         scan='ls -lt'
-         frmt='head -20'
-      fi
-      if [ -r $environment ]
-      then
-         . $environment
-      else
-	 abort cannot status a non-started experiment.
-      fi
-
-      case ${2?"status requires argument"} in
-	 compl* )
-		  say checking data base for completed experiments
-		  Completed MODEL=HARMONIE SETENV=$environment | awk '{print "   " $0}';;
-         wa*|ob*)
-                  say observations for experiment $exp in ${OBDIR?"no observation directory"}.
-                  echo `eval $scan $OBDIR | grep 'ob' | eval $frmt` ;;
-         ra*|bo*)
-                  say boundaries for experiment $exp in ${BDDIR?"no boundary directory"}.
-                  echo `eval $scan $BDDIR | egrep 'm[fia]' | eval $frmt` ;;
-         cl*    )
-                  say climate files for experiment $exp in ${CLDIR?"no climate files directory"}.
-                  echo `eval $scan $CLDIR | egrep 'cl|[cf]c' | eval $frmt` ;;
-         ve*|fi*)
-                  say GRIB field output for experiment $exp in ${GVDB?"no GRIB field database"}.
-                  echo `eval $scan $GVDB | grep 'LAMH_FMT_.*_AB' | eval $frmt` ;;
-         ti*    )
-                  say time series output for experiment $exp in ${TRDB?"no time series database"}.
-                  echo `eval $scan $TRDB | grep 'LAMH_T.A_.*_TW' | eval $frmt` ;;
-         pr*    )
-                  if [ -r $progress -a -s $progress ]
-                  then
-                     say progress for experiment $exp.
-                     cat $progress | awk '{print "   " $0}'
-                  else
-                     abort no progress for a non-started experiment.
-                  fi;;
-      esac
-      ;;
-   [Pp]rint[Vv]ar)
-      shift
-      environment=${SETENV-$HM_WD/ENVIRONMENT}
-      [ -r $environment ] && . $environment
-      for arg
-      in $*
-      do
-         argval=`eval echo \\\$$arg`
-         echo "$arg="$argval
-      done
-      ;;
-   m[Xx][Cc][Dd][Pp]|mon)
+   mon)
       shift
       cd $HM_DATA
 
-      if [ "$SCHEDULER" == "ECFLOW" ]; then
-          ## Recover original HARMONIE system environment
+      ## Recover original HARMONIE system environment
 	  if [ ! -s "$ENV_SYSTEM" ]; then
 	      echo "FATAL ERROR: HARMONIE system environment file '$ENV_SYSTEM' not found!"
 	      exit 1
@@ -196,15 +112,7 @@ case ${1?"no action specified"} in
 	  else
 	      echo "$ecflowui seems to be running already ... ?"
 	  fi
-      else
-	  mSMS_env=./.mSMS_env_sh
-	  if [ -s $mSMS_env ]; then
-	      echo "Sourcing environment of $SCHEDULER"
-              . $mSMS_env  1>/dev/null 2>&1
-	  fi
-	  set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
-	  echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
-      fi
+
       ;;
    *)
       echo $*

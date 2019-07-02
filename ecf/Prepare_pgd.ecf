@@ -1,0 +1,21 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+default.ecf:  the default ECFLOW container
+%end
+
+LNDLUXG=$NDLUXG
+LNDGUXG=$NDGUXG
+LGSIZE=$GSIZE
+LCLIMDIR=$CLIMDIR
+
+# Avoid race conditions between fa/lfi generation
+sleep 5
+Prepare_pgd $LNDLUXG $LNDGUXG $LGSIZE $LCLIMDIR  || exit
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

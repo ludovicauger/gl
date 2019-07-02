@@ -1,0 +1,62 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+default.ecf:  the default ECFLOW container
+%end
+
+ #
+ # Find the previous month within [DTGBEG,DTGEND]
+ # and accumulate the field statistics if
+ # - we have passed a month
+ # - we are at the end of an experiment ( RUNNING_MODE=research )
+ #
+
+ MHH=$( mandtg -hour $DTG )
+ MDD=$( mandtg -day $DTG )
+
+ RUN_ACC=0
+ case $RUNNING_MODE in
+  operational)
+   [ $MHH -eq 00 -a $MDD -eq 1 ] && RUN_ACC=1
+  ;;
+  research)
+   [ $MHH -eq 00 -a $MDD -eq 1 -o $DTG -eq $DTGEND ] && RUN_ACC=1
+  ;;
+  *)
+  echo "Unknown running mode"
+  exit 1
+ esac
+
+ if [ $RUN_ACC -eq 1 ] ; then
+
+    # Change last date to previous month if we are not at the end
+    # of an experiment
+    if [ $DTG -ne $DTGEND -o $RUNNING_MODE = "operational" ] ; then
+       DTGEND=$( mandtg $DTG + -$FCINT )
+    fi
+
+    # Change initial date to first of the month in $DTGEND if it is 
+    # later than $DTGBEG
+    LYY=$( mandtg -year $DTGEND )
+    LMM=$( mandtg -month $DTGEND )
+    [[ ${LYY}${LMM}0100 -gt $DTGBEG ]] && DTGBEG=${LYY}${LMM}0100
+
+
+    # Check the existance of the extracted files for the period
+    DTG=$DTGBEG
+    while [ $DTG -le $DTGEND ] ; do
+       Fldver -d $DTG -f no
+       DTG=$( mandtg $DTG + $FCINT )
+    done
+
+    # Run the accumulation
+    AccuFldver -s $DTGBEG -e $DTGEND -n $DTGEND
+
+ fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

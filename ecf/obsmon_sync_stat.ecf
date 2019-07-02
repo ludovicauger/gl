@@ -1,0 +1,21 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+Sync observations between HOST1 and HOST0
+%end
+
+# Extract observations
+[[ -s $EXTRARCH ]] || $MKDIR $EXTRARCH
+cd $EXTRARCH || exit
+
+if [ $COMPCENTRE = ECMWF ] ; then
+   # Copy data from HOST1 to HOST0
+   ${RSYNC-rsync} --exclude=vfld* --exclude=vobs* -vau $HOST1:$EXTRARCH/ $EXTRARCH/
+fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

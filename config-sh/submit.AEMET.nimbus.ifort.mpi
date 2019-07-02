@@ -14,8 +14,7 @@ $job = pop @tmp ;
 
 $submit_type ='#SBATCH' ;
 $submit      = "/usr/bin/sbatch $jobfile-q"; 
-$SMSHOST     = $ENV{ "HOST$host" };
-$TARGETNODE  = $SMSHOST;
+$RUNHOST     = $ENV{ "HOST$host" };
 
 # Number of processors and pools
 $nprocx=24;
@@ -75,7 +74,7 @@ $memory_high4 = int(60000/$tasks_high4)-50 ;
   'BACKGROUND' => '1',
   'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
   'KILL'       => 'KillPid $$',
-  'SMSHOST'    => $ENV{HOST0},
+  'RUNHOST'    => $ENV{HOST0},
   'HOST'       => '0',
 );
 
@@ -85,7 +84,7 @@ $memory_high4 = int(60000/$tasks_high4)-50 ;
 %scalar_job = (
    'BACKGROUND'      => '0',
    'SUBMIT'          => $submit,
-   'SMSHOST'         => $ENV{HOST0},
+   'RUNHOST'         => $ENV{HOST0},
    'HOST'            => '0',
    'QUEUE'           => $submit_type.' -p desa',
    'SHARE'           => $submit_type.' --share',
@@ -174,7 +173,7 @@ $obsmon_job{'ZMPPGL'}        = 'export MPPGL="mpirun -n 1' ;
                 'LETKF','FGerror');
 
 # Serial jobs
-@serial_list =('mSMS','InitRun','Prepare_cycle','Boundary_strategy','ExtractBD',
+@serial_list =('InitRun','Prepare_cycle','Boundary_strategy','ExtractBD',
                'CollectLogs','FirstGuess','Fetch_assim_data','Archive_odb',
                'Listen','LogProgress','Fldextr','Tar_vfld','Sanidisk');
 
@@ -192,9 +191,6 @@ $obsmon_job{'ZMPPGL'}        = 'export MPPGL="mpirun -n 1' ;
 #
 # Make task specific changes
 #
-
-# mini-SMS itself
-$job_list{'mSMS'}{'WALLTIME'}        = $submit_type.' -t 23:50:00';
 
 # Makeup
 $job_list{'Makeup'}{'WALLTIME'}        = $submit_type.' -t 5:00:00';
@@ -334,51 +330,6 @@ $job_list{'Prep_ini_surfex'}{'MEMORY'}    = $submit_type.' --mem=30000';
  return &return_job($job) or return "# This is a background job";
 
  1 ;
-
-} ;
-
-########################################
-########################################
-########################################
-sub return_job
-{
-    my $tmp ;
-    $family = shift ;
-
-    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
-
-    $submit  = $job_list{$family}{'SUBMIT'};
-    $host    = $job_list{$family}{'HOST'};
-    $smshost = $job_list{$family}{'SMSHOST'};
-    $kill    = $job_list{$family}{'KILL'};
-
-    for $role ( sort keys %{ $job_list{$family} } ) {
-       unless ( $role =~ /HOST/ || $role eq 'BACKGROUND'
-		|| $role eq 'SUBMIT' || $role eq 'KILL' ) {
-          $tmp .= "$job_list{$family}{$role} \n";
-       }
-    }
-
-    return ($tmp,$submit,$host,$smshost,$kill);
-};
-########################################
-########################################
-########################################
-sub build_list
-{
-
- foreach $f ( @_) {
-
-    $my_list = $f."_list";
-    $my_job  = $f."_job";
-
-    foreach $job ( @${my_list} ) {
-      for my $key ( keys %${my_job} ) {
-        $job_list{$job}{$key} = ${${my_job}}{$key} ;
-      } ;
-    } ;
-
- } ;
 
 } ;
 

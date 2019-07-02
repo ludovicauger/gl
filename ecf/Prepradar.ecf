@@ -1,0 +1,20 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+default.ecf:  the default ECFLOW container
+%end
+
+. include.ass
+
+if [ $RADAR_OBS -eq 1 ] ; then
+
+%ENVT% %TASK% %ARGS%
+
+fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

@@ -1,7 +1,7 @@
 #!/usr/bin/perl 
 
 require($ENV{HM_LIB}.'/scr/utils.pm');
-require($ENV{HM_LIB}.'/msms/harmonie.pm');
+require($ENV{HM_LIB}.'/suites/harmonie.pm');
 
 # Find best fitted boundaries in BDPATH
 #
@@ -44,7 +44,7 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 #
 # Extended usage
 # EXT_BDDIR and EXT_ACCESS can be defined by user
-# If we in sms/config_exp.h define and export e.g.
+# If we in ecf/config_exp.h define and export e.g.
 # EXT_BDDIR=smhi:/data/ariv/E11/@YYYY@/@MM@/@DD@/@HH@/E11_@YYYY@@MM@@DD@@HH@00+0@LLL@H00M
 # with optional EXT_BDFILE=SOME_FILENAME
 # EXT_ACCESS=scp
@@ -52,10 +52,10 @@ require($ENV{HM_LIB}.'/msms/harmonie.pm');
 # 
 # Rules for name convention and access is defined in %rules below.
 #
-# Alternatively nameing can be given in sms/config_exp.h via BDDIR
+# Alternatively nameing can be given in ecf/config_exp.h via BDDIR
 # ("+" must be included) e.g.
 # BDDIR=/hirlam/RCRa/@YYYY@/@MM@/@DD@/@HH@/fc@YYYY@@MM@@DD@@HH@00+@LLL@md
-# With filenames without the "+" you must define and export BDFILE in sms/config_exp.h
+# With filenames without the "+" you must define and export BDFILE in ecf/config_exp.h
 #
 # Defined rules depending on HOST_MODEL
 

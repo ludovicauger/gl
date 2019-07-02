@@ -1,0 +1,10 @@
+edit ECF_INCLUDE $ENV{HM_LIB}/ecf
+edit ECF_FILES   $ENV{HM_LIB}/ecf
+edit ECF_TRIES 1
+edit ECF_HOME $ENV{JOBOUTDIR}
+edit ECF_KILL_CMD "echo not working"
+edit ECF_OUT $ENV{JOBOUTDIR}
+edit ECF_JOBOUT $ENV{JOBOUTDIR}%ECF_NAME%.%ECF_TRYNO%
+edit ECF_JOB_CMD "perl -S %HM_LIB%/scr/Submit.pl -e %ENSMBR% -y %YMD% -h %HH% -d %HM_DATA% -o %ECF_JOBOUT% -s %ECF_HOST% -p %ECF_PORT% %ECF_JOB% >> %HM_DATA%/ECF.log 2>&1"
+edit ECF_LOGHOST $ENV{ECF_LOGHOST}
+edit ECF_LOGPORT $ENV{ECF_LOGPORT}

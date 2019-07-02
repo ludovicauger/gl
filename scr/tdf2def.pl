@@ -21,14 +21,14 @@ while ( $#ARGV >=0 )  {
 			     ( defined($ARGV[1]) && $ARGV[1] =~ /\d+/ ); }
       elsif ( /^he/     ) { $help  = 1; }
    } else {
-      $msms = $_;
+      $ecflow = $_;
    }
    shift;
 }
 
 # 1.3 check format
 $DEBUG =~ /^\d+$/ || (&DefaultCLA, $help = 1);
-$msms  =~ /^\w+$/  || (&DefaultCLA, $help = 1);
+$ecflow  =~ /^\w+$/  || (&DefaultCLA, $help = 1);
 
 # 2.  help!
 #     -----
@@ -38,7 +38,7 @@ usage: $0 [--help] [--debug debuglevel] [suite_definition]
         --help          print this message
 
 suite_definition is the file name without the extension (.def. or .tdf),
-default is `msms'.
+default is `ecflow'.
 EOH
 #` (to make emacs perl-mode happy)
 
@@ -51,18 +51,18 @@ $SIG{CHLD} = 'IGNORE'; # ignore signals from child processes
 push ( @INC, split(/:/,$ENV{PATH}) ); #  unless grep m(^./scripts$/), @INC; # search for libs in PATH
 
 # look for suite specific configuration file
-eval { require "$msms.pm" };
+eval { require "$ecflow.pm" };
 if ( $@ ) {
    print STDERR "$@\n";
-   print STDERR "No suite specific definitions ($msms.pm) loaded.\n";
+   print STDERR "No suite specific definitions ($ecflow.pm) loaded.\n";
 } else {
-   print STDERR "Loaded suite configuration $msms.pm.\n";
+   print STDERR "Loaded suite configuration $ecflow.pm.\n";
 }
 
 # 3.1 parse template file
-PrepDef($msms);
+PrepDef($ecflow);
 
-# exit with MSMS return code
+# exit with a clean return code
 exit 0;
 
 # ------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ sub DefaultCLA{
 # author: Gerard Cats, 15 June 2000
    $DEBUG = 0;
    $help  = 0;
-   $msms  = "msms";
+   $ecflow  = "ecflow";
 }
 # ------------------------------------------------------------------------------
 sub PrepDef{
@@ -154,10 +154,7 @@ sub PrepDef{
 
 # flush print buffer from former scan
       if ($pbuf) {
-        if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
-          $pbuf =~ s/SMSTRIES/ECF_TRIES/g  ;
-          $pbuf =~ s/complete( {1,})1/defstatus complete/g  ;
-        } 
+        $pbuf =~ s/complete( {1,})1/defstatus complete/g  ;
         print OUT $pbuf;
         $pbuf = "";
       }
@@ -550,13 +547,9 @@ sub PrepDef{
 	 $_ = "$comp 1\n";
       }
 
-      if ( $ENV{SCHEDULER} eq 'ECFLOW' ) {
-        s/SMSTRIES/ECF_TRIES/g  ;
-        s/complete( {1,})1/defstatus complete/g;
-        if ( $ENV{PLAYFILE} eq 'climsim' ) {
-        s/repeat date YMD.*/repeat enumerated YMD $ENV{climsim_ym}/g;  # Converts "repeat date" only for climsim playfile
-        }
-      }
+      # Parse complete syntax
+      s/complete( {1,})1/defstatus complete/g;
+
       print OUT;
 
    }

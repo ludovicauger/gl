@@ -1,0 +1,15 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+Listen4Postpp
+%end
+
+
+%ENVT% perl -S Listen2file.pl Postpp %ARGS%
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

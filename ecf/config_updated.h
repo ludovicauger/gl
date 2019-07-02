@@ -1,1 +1,0 @@
-../sms/config_updated.h

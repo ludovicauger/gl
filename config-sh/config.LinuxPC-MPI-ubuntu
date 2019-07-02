@@ -53,28 +53,24 @@ export JBDIR=$HOME/harmonie_input/jb_data/40h1/
  
 export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH
 
-# Perl and location of Perl-Tk toolkit
-export PERL_TK=perl
-export PERLTKDIR=
-
 #####################################################
 ## Customization and special settings 
 ## Normally you don't need to change below this line
 ######################################################
 
-# svn exclude, set this empty if you also would like to syncronize the svn directories
-export RSYNC_EXCLUDE='--exclude=.svn'
+# git exclude, set this empty if you also would like to syncronize the git directories
+export RSYNC_EXCLUDE='--exclude=.git*'
 
 # Define hosts and the location of this file on each host,
 export HOST0=`hostname`
 export HOST_INSTALL=0
 
-SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}	# default is to run on HOST0
 
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
-export PATH=.:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:/usr/local/bin:$PATH
+export PATH=.:$HM_LIB/scr:$HM_LIB/suites:$HM_LIB:/usr/local/bin:$PATH
 
 # Utilities
 
@@ -83,9 +79,6 @@ export MAKE=make
 export MKDIR="mkdir -p"
 export CPP="cpp -w" # Fewer warnings from Makeup_configure 
 
-# mini-SMS
-export SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
-export CDP=${CDP-$HM_LIB/msms/sms_cdp}
 export JOBOUTDIR=$HM_DATA
 
 #/usr/lib/x86_64-linux-gnu/hdf5/

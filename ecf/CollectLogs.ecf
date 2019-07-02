@@ -1,0 +1,60 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+CollectLogs.ecf
+%end
+
+# Sleep to allow jobs complete the output
+COLLECTLOG_SLEEP=${COLLECTLOG_SLEEP-0}
+sleep $COLLECTLOG_SLEEP
+[ ${ECF_TRYNO-1} -gt 1 ] && sleep 15
+
+export WHEN=$( date '+%%Y%%m%%d-%%H%%M%%S' )
+
+%ENVT% perl -S CollectLogs.pl %ARGS%
+
+eval %ENVT%
+[ "$FROM" ] || { echo "FROM not set? - abort!"; exit 1; }
+FROM=$( basename $FROM )
+
+#
+# Get timing information
+#
+
+if [ "$YMD" ] ; then
+   LARCHIVE=$ARCHIVE
+else
+   LARCHIVE=$ARCHIVE_ROOT
+fi
+
+[[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
+
+#
+# Archive the logfile on ecfs if we are on ECMWF
+#
+
+if [ "$COMPCENTRE" == "ECMWF" -a "$ARCHIVE_ECMWF" == "yes" ] ; then
+
+  # Make sure we have directories with correct permissions
+  Access_lpfs -mkdir $HM_EXP
+
+  if [ ! "$YMD" ] ; then
+
+    # Archive the log file
+
+    log="$HM_DATA/HM_${FROM}_${WHEN}.html"
+    if [ -f $log ] ; then
+      file=$( basename $log )
+      Access_lpfs -to $log ${ECFSLOC}:${HM_EXP}/$file
+    fi
+
+  fi
+
+fi
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

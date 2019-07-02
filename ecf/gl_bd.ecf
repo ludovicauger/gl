@@ -1,0 +1,79 @@
+%include <head.h>
+%include <hosts.h>
+
+%manual
+gl_bd.ecf:  boundary intepolation with gl
+%end
+
+ # Extract the forecast length to process
+ LBCN=%LBCN%
+ MLL=`echo $ECF_PARENT | awk '{print substr($1,4,7)}'`
+ MLL=$(( $LBCN + $MLL * $BDINT ))
+ N=`perl -e "printf('%%3.3i', '$MLL')"`
+
+ #
+ # Create boundary files at low resolution for 4DVAR if needed
+ #
+ is_coldstart=$( cat $WRK/is_coldstart )
+ if [ "$ANAATMO" = 4DVAR -a $MLL -le $FCINT -a $is_coldstart != "yes" ] ; then
+
+   OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+
+   loop=1
+   while [ $loop -le $NOUTERLOOP ]; do
+     res=`echo $ILRES | cut -d, -f$loop`
+     out=${OUTFILE}_${res}x
+     clim=${CLIMDIR}_${res}x
+     if [ -s $out ] ; then
+       echo gl: Found $out
+     else
+       gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $out -c $clim || exit
+     fi
+     loop=$(( $loop + 1 ))
+   done
+ fi
+
+ #
+ # The main boundary file generation
+ #
+
+ BDLLMAX=$(( ((( 10#$LL - 1 ) / $BDINT) +1 ) * $BDINT ))
+ if [ $MLL -le $BDLLMAX ] ; then
+
+    #
+    # Get file name from the boundary strategy file
+    # if not found call gl for interpolation
+    #
+
+    OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+
+    if [ -s $OUTFILE ] ; then
+  
+      echo gl: Found $OUTFILE
+
+    else
+
+      # Interpolate to target domain in one go
+      OUTFILE=$OUTFILE
+      CL=$CLIMDIR
+
+      # Initial file or not?
+      INITIAL_FILE=no
+      [ $MLL -eq 0 ] && INITIAL_FILE=yes
+
+      # Interpolate boundary with gl
+      gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE -c $CL -f $INITIAL_FILE || exit
+
+    fi
+
+    # If e927 is called  after gl_bd it looks for bd_input
+    ln -sf $OUTFILE $WRK/bdinput_${MLL}
+
+ fi
+
+
+%include <tail.h>
+
+%comment
+$Id$
+%end

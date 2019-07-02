@@ -4,7 +4,7 @@
 # Usage: $0 Env_system
 # create hostDescriptions.h and create directories on other hosts
 # fill those directories with the files defining the experiment
-# this script is supposed to be executed from its parent, InitRun.sms
+# this script is supposed to be executed from its parent, InitRun.ecf
 
 # Gerard cats, July 2004
 
@@ -23,6 +23,7 @@ foreach $var ( qw/ EXP HM_WD HOST0 HM_REV HOST_INSTALL
 $RCP = $ENV{ RCP } || "rcp";
 $RSH = $ENV{ RSH } || "rsh";
 $RSYNC = $ENV{ RSYNC } || "rsync";
+$RSYNC_EXCLUDE = $ENV{ RSYNC_EXCLUDE } || "" ;
 
 # Process info from HM_CLA (the user-supplied variable settings
 # on the Harmonie command line, should override everything else)
@@ -49,14 +50,14 @@ while ( $ENV{ "HOST$n" } ) {
 
    ( $hm_data[ $n ], $hm_lib[ $n ], $mkdir[ $n ] ) =
       split "\;",
-      `FAKEHOST=yes SMSHOST=$host; . $env_system  >&2; echo \$HM_DATA\\;\$HM_LIB\\;\$MKDIR\\;`;
+      `RUNHOST=$host; . $env_system  >&2; echo \$HM_DATA\\;\$HM_LIB\\;\$MKDIR\\;`;
 
 # this host
 # ---------
    if ( $n == 0 ) {
 
 # open hostDescriptions.h
-      open HD, ">$hm_lib[ $n ]/sms/hostDescriptions.h" or die "cannot open hostDescriptions.h:$!\n";
+      open HD, ">$hm_lib[ $n ]/ecf/hostDescriptions.h" or die "cannot open hostDescriptions.h:$!\n";
 
 # remote hosts
 # ------------

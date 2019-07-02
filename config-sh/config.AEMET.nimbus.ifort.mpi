@@ -17,7 +17,7 @@ export DR_HOOK=1
 export HOST0=`hostname`
 export HOST_INSTALL=0
 
-SMSHOST=${SMSHOST-$HOST0}       # default is to run on HOST0
+RUNHOST=${RUNHOST-$HOST0}       # default is to run on HOST0
 
 # lvfs: large volatile file system, should be fast
 export TEMP=/lustre/utmp/pn3
@@ -46,7 +46,7 @@ export EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HARMONIE host
 export HARMONIE_CONFIG=AEMET.nimbus.ifort.mpi
-export JOBOUTDIR=$HM_DATA/sms_logfiles
+export JOBOUTDIR=$HM_DATA/ecf_logfiles
 
 # Set MAKE_OWN_PRECOMPILED=yes if you want to make your own pre-compiled binaries.
 # These will be placed in $PRECOMPILED. If $PRECOMPILED already exists, HARMONIE will be 
@@ -56,7 +56,6 @@ export MAKE_OWN_PRECOMPILED=no
 
 export HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 export HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
-export HM_CMODS=/hm_common_mods	# user modifications to all experiments, in FPFS
 export MAKEUP_BUILD_DIR=$HM_LIB
 
 # 3.  Path
@@ -65,7 +64,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=$HM_LIB/scr:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_DATA/bin:$HM_LIB/suites:$HM_LIB:$PATH
 
 # BUFR
 #export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr/bufrtables/	# directory with BUFR tables
@@ -81,18 +80,6 @@ MKDIR="mkdir -p"
 RSYNC="rsync"
 RSH=ssh
 RCP=scp
-
-# 4.2 For (mini-)SMS
-
-export FULLSMS
-FULLSMS=no
-export PERLTKDIR		# the directory of the Perl-Tk toolkit
-PERLTKDIR=/usr/lib64/perl5/vendor_perl
-
-export CDP
-CDP=${CDP-$HM_LIB/msms/sms_cdp}
-export SMSMETER 
-SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 
 # Load modules. Atencion! No cargar modulos cargados ya en $HOME/.bashrc
 
@@ -126,16 +113,8 @@ export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
 
 # Directories to exclude when rsync the repository
-# leave empty to keep svn functionallity
-export RSYNC_EXCLUDE='--exclude=.svn --exclude=Precompiled'
-export SVN=svn
-
-# Run mSMS as a batch job
-export QSUB=yes
-# How to send signals from tasks to scheduler
-export mSMS_SIGNAL_TRANSPORT    # "http" or "file"
-mSMS_SIGNAL_TRANSPORT=http
-#
-export __mSMS__=1
+# leave empty to keep git functionallity
+export RSYNC_EXCLUDE='--exclude=.git --exclude=.gitignore --exclude=Precompiled'
+export GIT=git
 
 umask 0007

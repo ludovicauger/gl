@@ -220,7 +220,7 @@ fi
 
 #
 # Determine if surface data should be extracted
-# Set MARS_FETCH_SURF_HOUR in sms/config_exp.h to
+# Set MARS_FETCH_SURF_HOUR in ecf/config_exp.h to
 # eg. MARS_FETCH_SURF_HOUR=00:03:06 to extract for
 # some forecast lengths only
 #
