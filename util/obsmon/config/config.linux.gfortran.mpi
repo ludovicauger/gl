@@ -16,9 +16,7 @@ MYFCFLAGS := -O3 -fdefault-real-8 -fbacktrace -g -Wall
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod
 
-ODBLIBS_EXTRA := -lpthread
-LD_MPI_DUMMY    = $(AUXLIBS)/libmpidummyR64.a
-LD_NETCDF_DUMMY = $(AUXLIBS)/libnetcdfdummyR64.a
+ODBLIBS_EXTRA := -L/usr/lib/openmpi/lib -lmpi_mpifh -lmpi -lpthread $(NETCDF_LIB)
 
 # Link
 LD          := $(FC)
