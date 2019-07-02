@@ -3,7 +3,7 @@
 
 # Set default HARMONIE release
 
-$Default_release = "/home/ms/spsehlam/hlam/harmonie_release/trunk" ;
+$Default_release = "/home/ms/spsehlam/hlam/harmonie_release/git/develop" ;
 
 # Set $Default_host to the default extension of the config-sh file
 # for your system
@@ -60,7 +60,7 @@ $Req =	{ Main	=> { file => "config-sh/Main" },
 	};
 
 # List of deprecated files/directories
-my $url = "https://hirlam.org/trac/wiki/SystemDocumentation/PruningOfmSMS" ;
+my $url = "https://hirlam.org/trac/wiki/HarmonieSystemDocumentation/PruningOfmSMS" ;
 %moved = (
      'sms' => 'ecf',
      'msms' => 'suites',

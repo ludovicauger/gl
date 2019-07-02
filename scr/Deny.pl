@@ -13,7 +13,7 @@ my %moved = (
 
 my $hm_wd = $ENV{HM_WD} or die "HM_WD not defined in $0\n";
 
-my $url = "https://hirlam.org/trac/wiki/SystemDocumentation/PruningOfmSMS" ;
+my $url = "https://hirlam.org/trac/wiki/HarmonieSystemDocumentation/PruningOfmSMS" ;
 
 my $error ;
 for $key ( keys %moved ) {
