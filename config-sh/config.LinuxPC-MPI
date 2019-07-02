@@ -55,6 +55,10 @@ HM_SAT_CONST=$HOME/sat_const/cy38h1.2  # Satellite const directory
 export PERL_TK=perl
 export PERLTKDIR=
 
+# Enable ECFLOW scheduler
+export SCHEDULER=${SCHEDULER-ECFLOW}
+export ECFLOWUI=${ECFLOWUI-ecflow_ui}
+
 #####################################################
 ## Customization and special settings 
 ## Normally you don't need to change below this line
