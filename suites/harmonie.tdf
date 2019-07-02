@@ -632,7 +632,7 @@ endif # Must be revised for LETKF!!
                          ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD and \
                          ( ../../../../MakeCycleInput/Hour:HH >  ../../../Hour:HH or \
                            ../../../../MakeCycleInput/Hour:HH == ../../../Hour:HH and \
-                           ../../../../MakeCycleInput/Hour/Cycle/Boundaries == complete )))))
+                           ../../../../MakeCycleInput/Hour/Cycle/Boundaries/Mbr@EEE@/LBCn == complete )))))
     else
                trigger ( StartData == complete and Analysis == complete and \
                        ( ( ../../../MakeCycleInput == complete ) or \
