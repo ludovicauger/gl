@@ -55,7 +55,6 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export ECFLOWUI=${ECFLOWUI-ecflowview}
-export JOB_LIMIT=${JOB_LIMIT-30}  # Maximum number of jobs submitted by ecflow
 
 if [[ $HOST0 =~ ecgb ]] && [[ $RUNHOST =~ ecgb ]] ; then
 
@@ -92,9 +91,6 @@ else
   # Load appropriate modules for cca 
   [[ -s $HM_LIB/config-sh/choose_PrgEnv.cca ]] && \
   source $HM_LIB/config-sh/choose_PrgEnv.cca ${HM_CS}
-
-  # Set fortran version
-  export LIBFRT=$HM_CS
 
   # Fewer warnings from Makeup_configure
   export CPP="cpp -w"
@@ -202,5 +198,5 @@ export AGELIMIT=180
 
 export COMPILE_ENKF="no"                             # Compile enkf code (yes|no)
 
-# 11. Set a maximum number of TASKS to be submitted to cca/ccb
+# 11. Set a maximum number of TASKS submitted by ECFLOW
 export TASK_LIMIT=${TASK_LIMIT-20}

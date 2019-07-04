@@ -170,7 +170,7 @@ export ECF_LOGHOST=${ECF_HOST-localhost}
 myuid=$(id -u)
 export ECF_LOGPORT=$((35000+myuid))
 export_ENV.pl -p $HM_DATA/_ecFlow_submit_env
-[[ -s $HM_LIB/suitest/$PLAYFILE.pm ]] || cp  $HM_LIB/suites/harmonie.pm  $HM_LIB/suites/$PLAYFILE.pm
+[[ -s $HM_LIB/suites/$PLAYFILE.pm ]] || cp  $HM_LIB/suites/harmonie.pm  $HM_LIB/suites/$PLAYFILE.pm
 perl -S tdf2def.pl $PLAYFILE --debug 0 > ECF.log 2>&1 
 $HM_LIB/scr/Start_ecFlow.sh >> ECF.log 2>&1 &
 echo "loggings and error messages go to $HM_DATA:"

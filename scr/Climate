@@ -194,7 +194,8 @@ for MM in $NM ; do
 done
 
 if [ "$MONTHS" = "" ] ; then
-  Access_lpfs -from $CLARCH/Const.Clim.sfx $LCLIMDIR || exit 1
+  [[ -s $LCLIMDIR/Const.Clim.sfx ]] || \
+   { Access_lpfs -from $CLARCH/Const.Clim.sfx $LCLIMDIR || exit 1 ; }
   ln -sf $LCLIMDIR/Const.Clim.sfx $LCLIMDIR/PGD.fa
  
   # Check that the climate file is correct
