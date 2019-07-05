@@ -1,4 +1,4 @@
-SUBROUTINE general_output(oid,okey,ofld,otype)
+SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  
  !
  ! Output to GRIB
@@ -9,28 +9,30 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
  ! Modules
 
  USE glkind,           ONLY : jpim,jprb
- USE typez,            ONLY : geometry,grib_api_key
+ USE typez,            ONLY : geometry,grib_api_key,nctrans
 #ifdef ALADIN
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,packingtype,lmassage
  USE output_control,   ONLY : call_prep
- USE grib_api_list,    ONLY : glist,lmakemean, print_grib_api_key
+ USE grib_api_list,    ONLY : lmakemean, print_grib_api_key,fake_write
  USE grib_api,         ONLY : kindofsize_t, grib_copy_message, &
                               grib_get, grib_get_message_size, &
                               grib_new_from_message, &
                               grib_new_from_samples,grib_set, &
                               grib_release,grib_write
+ USE fa_and_grib, ONLY : find_nc
 
  IMPLICIT NONE
 
  REAL(KIND=jprb), PARAMETER :: gmisval = -9999._JPRB
 
  ! Input
- INTEGER(KIND=jpim),  INTENT(INOUT) :: oid
+ INTEGER(KIND=jpim),  INTENT(INOUT) :: gunit
  TYPE (grib_api_key), INTENT(INOUT) :: okey
- REAL(KIND=jprb),     INTENT(IN   ) :: ofld(glist(oid)%geo%nlon*glist(oid)%geo%nlat)
+ TYPE (geometry),     INTENT(INOUT) :: ogeo
+ REAL(KIND=jprb),     INTENT(IN   ) :: ofld(ogeo%nlon*ogeo%nlat)
  CHARACTER(LEN=*),    INTENT(IN   ) :: otype
 
 
@@ -42,12 +44,12 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
  INTEGER(KIND=kindofsize_t) :: byte_size
 
- REAL(KIND=jprb)    :: tmp(glist(oid)%geo%nlon*glist(oid)%geo%nlat)
+ REAL(KIND=jprb) :: tmp(ogeo%nlon*ogeo%nlat)
  TYPE(grib_api_key) :: inkey
+ TYPE(nctrans) :: nct
+
  CHARACTER(LEN=1), ALLOCATABLE :: message(:)
  CHARACTER(LEN=10) :: st
-
- LOGICAL :: lprint_info
 
 #ifndef ALADIN
  LOGICAL :: issurfex = .FALSE.
@@ -82,7 +84,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
       IF ( outkey%t2v /= -1  ) inkey%t2v = outkey%t2v
 
       CALL grib_new_from_samples(gid,'GRIB1')
-      CALL prep_grib1(gid,inkey,glist(oid)%geo)
+      CALL prep_grib1(gid,inkey,ogeo)
       call_prep = .FALSE.
 
     ENDIF
@@ -122,27 +124,42 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     ENDIF
     CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
 
-    ! Set bitmap on/off
-    tmp(:) = ofld(:)
-    IF (ANY(ABS(ofld(:)-rmisval)<1.e-6_jprb)) THEN
-     WHERE (ABS(ofld(:)-rmisval)<1.e-6_jprb) & 
-     tmp(:) = gmisval
-     CALL grib_set(gid,'missingValue',gmisval)
-     CALL grib_set(gid,'bitmapPresent',1)
-    ELSE
-     CALL grib_set(gid,'bitmapPresent',0)
+    IF ( .NOT. fake_write ) THEN
+      ! Set bitmap on/off
+      tmp(:) = ofld(:)
+      IF (ANY(ABS(ofld(:)-rmisval)<1.e-6_jprb)) THEN
+       WHERE (ABS(ofld(:)-rmisval)<1.e-6_jprb) & 
+       tmp(:) = gmisval
+       CALL grib_set(gid,'missingValue',gmisval)
+       CALL grib_set(gid,'bitmapPresent',1)
+      ELSE
+       CALL grib_set(gid,'bitmapPresent',0)
+      ENDIF
+
+      ! Set the data
+      CALL grib_set(gid,'values',tmp)
     ENDIF
 
-    ! Set the data
-    CALL grib_set(gid,'values',tmp)
-
     ! Update description
-    CALL grib_get(gid,'units',inkey%unit)
-    CALL grib_get(gid,'name',inkey%desc)
-    CALL grib_get(gid,'shortName',inkey%shortname)
+    IF ( .NOT. issurfex ) THEN
+      CALL grib_get(gid,'shortName',inkey%shortname)
+      CALL grib_get(gid,'units',inkey%unit)
+      CALL grib_get(gid,'name',inkey%desc)
+    ENDIF 
 
-    CALL print_grib_api_key('WRITE: ',inkey)
-    CALL grib_write(gid,glist(oid)%unit)
+    IF ( fake_write ) THEN
+      CALL grib_get(gid,'stepType',st)
+      CALL find_nc(inkey%faname,nct)
+      WRITE(6,'(4(A2,1X,A24,1X),2(A2,1X,I6,1X),7(A,1X))') &
+       '||', inkey%faname,'||', nct%ncname, &
+       '||',inkey%shortname,'||',inkey%levtype, &
+       '||', inkey%pid,'||',inkey%level, &
+       '||',st,'||',inkey%unit,'||',inkey%desc,'||'
+    ELSE
+      CALL print_grib_api_key('WRITE: ',inkey)
+      CALL grib_write(gid,gunit)
+    ENDIF
+
 
    ENDIF
 
@@ -162,7 +179,7 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
 
     IF ( call_prep ) THEN
      CALL grib_new_from_samples(gid,'GRIB2')
-     CALL prep_grib2(gid,inkey,glist(oid)%geo)
+     CALL prep_grib2(gid,inkey,ogeo)
     ENDIF
 
     CALL grib_get_message_size(gid, byte_size)
@@ -203,16 +220,24 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     ! Set shortname
     IF ( inkey%shortname /= 'unknown' .AND. &
          inkey%shortname /= '#'       ) THEN
-     WRITE(6,*)'general_output:shortName:',TRIM(inkey%shortname)
-     CALL FLUSH(6)
      CALL grib_set(out_gribid,'shortName',inkey%shortname,iret)
     ELSE
      iret=1
     ENDIF
 
     IF ( iret /= 0 ) THEN
-      WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname):', &
-      inkey%faname,inkey%pid,inkey%shortname
+      IF ( fake_write ) THEN
+      CALL find_nc(inkey%faname,nct)
+      WRITE(6,'(4(A2,1X,A24,1X),5(A2,1X,I6,1X),7(A,1X))') &
+       '||', inkey%faname,'||', nct%ncname, &
+       '||',inkey%shortname,'||',inkey%levtype, &
+       '||', inkey%pid,'||', -1 ,'||',-1,'||',-1,'||', inkey%level, &
+       '||','-','||',inkey%unit,'||',inkey%desc,'||'
+      ELSE
+       WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname):', &
+       inkey%faname,inkey%pid,inkey%shortname
+      ENDIF
+
       CALL grib_release(out_gribid)
       DEALLOCATE(message)
       RETURN
@@ -244,21 +269,25 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     CALL grib_set(out_gribid,'startStep'           ,inkey%startstep)
     CALL grib_set(out_gribid,'endStep'             ,inkey%endstep  )
 
-    ! Set bitmap on/off
-    tmp(:) = ofld(:)
-    IF (ANY(ABS(ofld(:)-rmisval)<1.e-6_jprb)) THEN
-     WHERE (ABS(ofld(:)-rmisval)<1.e-6_jprb) & 
-     tmp(:) = gmisval
-     CALL grib_set(out_gribid,'missingValue',gmisval)
-     CALL grib_set(out_gribid,'bitmapPresent',1)
-    ELSE
-     CALL grib_set(out_gribid,'bitmapPresent',0)
-    ENDIF
+    IF ( .NOT. fake_write ) THEN
 
-    ! Set the precision, data and packing
-    CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
-    CALL grib_set(out_gribid,'values',tmp)
-    CALL grib_set(out_gribid,'packingType',packingtype)
+      ! Set bitmap on/off
+      tmp(:) = ofld(:)
+      IF (ANY(ABS(ofld(:)-rmisval)<1.e-6_jprb)) THEN
+       WHERE (ABS(ofld(:)-rmisval)<1.e-6_jprb) & 
+       tmp(:) = gmisval
+       CALL grib_set(out_gribid,'missingValue',gmisval)
+       CALL grib_set(out_gribid,'bitmapPresent',1)
+      ELSE
+       CALL grib_set(out_gribid,'bitmapPresent',0)
+      ENDIF
+
+      ! Set the precision, data and packing
+      CALL grib_set(out_gribid,'bitsPerValue'        ,inkey%nbit     )
+      CALL grib_set(out_gribid,'values',tmp)
+      CALL grib_set(out_gribid,'packingType',packingtype)
+
+    ENDIF
 
     ! Retrieve some diagnostics for cross checking
     CALL grib_get(out_gribid,'discipline',d)
@@ -268,24 +297,24 @@ SUBROUTINE general_output(oid,okey,ofld,otype)
     IF ( iret /= 0 ) tosp = -1
     CALL grib_get(out_gribid,'stepType',st)
 
-    IF ( lmakemean )  THEN
-      CALL calc_fld_stat(glist(oid)%geo%nlon*glist(oid)%geo%nlat,1, &
+    IF ( fake_write ) THEN
+      IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
+      IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
+      CALL find_nc(inkey%faname,nct)
+      WRITE(6,'(4(A2,1X,A24,1X),5(A2,1X,I6,1X),7(A,1X))') &
+       '||', inkey%faname,'||', nct%ncname, &
+       '||',inkey%shortname,'||',inkey%levtype, &
+       '||', inkey%pid,'||',d,'||',pc,'||',pn,'||', inkey%level, &
+       '||',st,'||',inkey%unit,'||',inkey%desc,'||'
+    ELSE
+      IF ( lmakemean ) &
+      CALL calc_fld_stat(ogeo%nlon*ogeo%nlat,1, &
            ofld,rmisval,.TRUE., &
            inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss)
+      CALL print_grib_api_key('WRITE: ',inkey)
+      CALL grib_write(out_gribid,gunit)
     ENDIF
-    CALL print_grib_api_key('WRITE: ',inkey)
-    lprint_info = .TRUE.
-    IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
-    IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.
-    IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
-    IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
-    IF ( lprint_info ) &
-    WRITE(6,'(3(A1,1X,A24,1X),5(A1,1X,I6,1X),7(A,1X))') &
-     '|', inkey%faname,'|',inkey%shortname,'|',inkey%levtype, &
-     '|', inkey%pid,'|',d,'|',pc,'|',pn,'|', inkey%level, &
-     '|',st,'|',inkey%unit,'|',inkey%desc,'|'
 
-    CALL grib_write(out_gribid,glist(oid)%unit)
     CALL grib_release(out_gribid)
     DEALLOCATE(message)
 
