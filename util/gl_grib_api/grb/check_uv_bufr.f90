@@ -83,7 +83,8 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
             v = uvfld(:,:,i)
       END WHERE
 
-      CALL general_output(ounit,uvkey(i),v,output_format)
+      CALL general_output(ounit,uvkey(i), &
+           outgeo,v,output_format)
 
    ELSE
 
@@ -96,7 +97,8 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
             u = uvfld(:,:,i)
       END WHERE
 
-      CALL general_output(ounit,uvkey(i),u,output_format)
+      CALL general_output(ounit,uvkey(i), &
+           outgeo,u,output_format)
 
    ENDIF
 

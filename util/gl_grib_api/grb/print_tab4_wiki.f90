@@ -1,94 +1,90 @@
-SUBROUTINE print_tab4wiki
+SUBROUTINE print_tab4wiki(config)
 
-  USE glkind,           ONLY : jpim
-  USE typez,            ONLY : grib_api_key,geometry,init_geo
-  USE fa_and_grib,      ONLY : numtrans,set_trans_tab,trans_tab, init_trans
-  USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
+  USE glkind,      ONLY : jpim,jprb
+  USE typez,       ONLY : grib_api_key,geometry,init_geo
+  USE fa_and_grib, ONLY : numtrans,set_trans_tab,trans_tab, &
+                          init_trans
+  USE grib_api,    ONLY : grib_new_from_samples,grib_set, &
+                          grib_release,grib_get
+  USE grib_api_list, ONLY : fake_write,init_grib_api_key
+  USE namelist_control, ONLY : lignore_shortname
+  USE cadre, ONLY : issurfex
 
   IMPLICIT NONE
 
-  INTEGER(KIND=jpim) :: i,gid,iunit
+  INTEGER(KIND=jpim), PARAMETER :: iunit = 50
+  INTEGER(KIND=jpim), PARAMETER :: ngp = 50
+
+  CHARACTER(LEN=*), INTENT(IN) :: config
+
+  INTEGER(KIND=jpim) :: i,gid
+
+  REAL(KIND=jprb) :: fld(ngp*ngp)
 
   CHARACTER(LEN=2 ) :: cwrk
-  CHARACTER(LEN=30) :: fname
+  CHARACTER(LEN=30) :: fname,d,st,pn,pc
 
   LOGICAL :: stat_file_found
 
   TYPE(grib_api_key) :: key
   TYPE(geometry) :: geo
 
+!------------------------------------------------------------------------
+
   IF (set_trans_tab) CALL init_trans
+
+  fake_write=.TRUE.
+  ! Setup a fake domain
+  CALL init_geo(geo)
+  CALL init_grib_api_key(key)
+
+  geo%nlon = ngp
+  geo%nlat = ngp
+  geo%nlev = 1
+  geo%gridtype = 'lambert'
+
+  key%date = 20190614
+  key%time = 0
+  key%endstep = 0
+  key%startstep = 0
+
+  fld = 0._jprb
 
   ! Clone a GRIB1 message from a suitable example
   CALL grib_new_from_samples(gid,'GRIB1')
-  CALL init_geo(geo)
   CALL grib_set(gid,'centre',geo%center)
 
   DO i=2,numtrans
 
-    IF ( trans_tab(i)%t2v /= 253 ) CYCLE 
+   key%faname  = trans_tab(i)%full_name
+   key%t2v     = trans_tab(i)%t2v
+   key%pid     = trans_tab(i)%pid
+   key%tri     = trans_tab(i)%tri
+   key%level   = trans_tab(i)%level
+   key%levtype = trans_tab(i)%levtype
+   key%desc    = trans_tab(i)%txt
+   key%unit    = trans_tab(i)%unit
 
-    key%t2v = trans_tab(i)%t2v
-    key%pid = trans_tab(i)%pid
-    key%tri = trans_tab(i)%tri
-    key%level = trans_tab(i)%level
-    key%levtype = trans_tab(i)%levtype
+   SELECT CASE(TRIM(config))
 
-    CALL get_shortname(gid,key)
+    CASE('ATMOSPHERE')
+     ! Treat the atmospheric part
+     IF ( trans_tab(i)%t2v /= 253 ) CYCLE 
+     CALL get_shortname(gid,key)
+     CALL general_output(iunit,key,geo,fld,'GRIB2')
 
-    cwrk=''
-    SELECT CASE(key%levtype)
-     CASE('heightAboveGround')
-      WRITE(cwrk,'(A1,I1.1)')'_',key%tri
-      iunit = 50+key%tri
-     CASE('heightAboveSea')
-      iunit =  60 
-     CASE('hybrid')
-      iunit =  61 
-     CASE('depthBelowLandLayer')
-      iunit =  62 
-     CASE('isobaricInhPa')
-      iunit =  63 
-     CASE('potentialVorticity')
-      iunit =  64 
-     CASE('meanSea')
-      iunit =  65 
-     CASE('isothermal')
-      iunit =  66 
-     CASE('isothermZero')
-      iunit =  67 
-     CASE('nominalTop')
-      iunit =  68 
-     CASE('tropopause')
-      iunit =  69 
-     CASE('entireAtmosphere')
-      iunit =  70 
-     CASE('maxWind')
-      iunit =  71 
-     CASE('adiabaticCondensation')
-      iunit =  72 
-     CASE('theta')
-      iunit =  73 
-     CASE DEFAULT
-      WRITE(6,*)'Cannot handle levtype:',TRIM(key%levtype)
-      CYCLE
-    END SELECT
-    fname = TRIM(key%levtype)//TRIM(cwrk)
-    INQUIRE(FILE=fname,EXIST=stat_file_found)
-    IF ( .NOT. stat_file_found ) THEN
-      OPEN(UNIT=iunit,FILE=fname)
-    ENDIF
+    CASE('SURFEX')
+     ! Treat the surfex part
+     lignore_shortname = .TRUE.
+     issurfex = .TRUE.
+     IF ( trans_tab(i)%t2v /= 001 ) CYCLE 
+     key%shortname = '#'
+     CALL general_output(iunit,key,geo,fld,'GRIB1')
 
-    WRITE(iunit,'(2A,3(A,I5),9A)')          &
-        '|| ',TRIM(trans_tab(i)%full_name),  &
-        ' || ',trans_tab(i)%pid,        &
-        ' || ',trans_tab(i)%level,      &
-        ' || ',trans_tab(i)%tri,        &
-        ' || ',TRIM(trans_tab(i)%levtype),    &
-        ' || ',TRIM(key%shortname),           &
-        ' || ',TRIM(trans_tab(i)%unit), &
-        ' || ',TRIM(trans_tab(i)%txt),  &
-        ' || '
+    CASE DEFAULT
+     CALL ABORT
+
+   END SELECT
 
   ENDDO
 

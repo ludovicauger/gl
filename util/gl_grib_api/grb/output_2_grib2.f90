@@ -225,7 +225,7 @@ SUBROUTINE output_2_grib2(inkey,     &
            inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss)
   ENDIF
   CALL print_grib_api_key('WRITE: ',inkey)
-  lprint_info = .TRUE.
+  lprint_info = .FALSE.
   IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
   IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.
   IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)

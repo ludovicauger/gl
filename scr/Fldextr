@@ -199,26 +199,23 @@ else
   else
 
      # Forecast step > 0
-     if [ -s $ARCHIVE/ICMSH${CNMEXP}+$II ] ; then
-       ln -sf $ARCHIVE/ICMSH${CNMEXP}+${II} fort.10
-       # SURFEX results are not needed for verification unless NPATCH>1
-       [[ $NPATCH > 1 ]] && [[ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ]] && \
-       ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II.sfx fort.11
-     elif [ -s $ARCHIVE/PF${CNMEXP}${DOMAIN}+$II ] ; then
-       ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}+$II fort.10
-       MM=$( mandtg -month $DTG )
-       ln -sf $CLIMDIR/m${MM} fort.11
-       [[ $NPATCH > 1 ]] && [[ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ]] && \
-       ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II.sfx fort.12
-     elif [ -s $ARCHIVE/fc${DTG}+${VH}grib_fp -o -s $ARCHIVE/fc${DTG}+${VH}h${VM}mgrib_fp ] ; then
-       if [ $TFLAG == "min" ] ; then
-        ln -sf $ARCHIVE/fc${DTG}+${VH}h${VM}mgrib_fp fort.10
-       else
-        ln -sf $ARCHIVE/fc${DTG}+${VH}grib_fp fort.10
-       fi
-       MM=$( mandtg -month $DTG )
-       CLIMGRIB=$CLIMDIR/m${MM}.${EXT}
-       if [ ! -s $CLIMGRIB ] ; then
+     # Search for suitable files with the following priority
+     # 1:GRIB1 files
+     # 2:Fullpos FA + SURFEX select FA
+     # 3:Fullpos FA + SURFES history FA
+     # 4:History FA + SURFEX select FA
+     # 5:History FA + SURFEX history FA
+     if [ $TFLAG == "min" ] ; then
+       VLL=${VH}h${VM}
+     else
+       VLL=${VH}
+     fi
+
+     if [ -s $ARCHIVE/fc${DTG}+${VLL}grib_fp ] ; then
+      ln -sf $ARCHIVE/fc${DTG}+${VLL}grib_fp fort.10
+      MM=$( mandtg -month $DTG )
+      CLIMGRIB=$CLIMDIR/m${MM}.${EXT}
+      if [ ! -s $CLIMGRIB ] ; then
         echo "Create climate $ARCHIVE_FORMAT file" 
 cat > namclimgl << EOF
 &naminterp
@@ -228,9 +225,37 @@ EOF
         ln -sf $CLIMDIR/m${MM} climfa
         $MPPGL $BINDIR/gl_grib_api -n namclimgl -p climfa -o climgrib -igd 
         mv climgrib $CLIMGRIB
+      fi
+      ln -sf $CLIMGRIB fort.11
+      INPUT_FORMAT="GRIB"
+      if [ $NPATCH > 1 ] ; then
+        if [ -s $ARCHIVE/fc${DTG}+${VLL}grib_sfxs ] ; then
+         ln -sf $ARCHIVE/fc${DTG}+${VLL}grib_sfxs fort.12
+        elif [ -s $ARCHIVE/fc${DTG}+${VLL}grib_sfx ] ; then
+           ln -sf $ARCHIVE/fc${DTG}+${VLL}grib_sfx fort.12
+        fi
+      fi
+     elif [ -s $ARCHIVE/PF${CNMEXP}${DOMAIN}+${II} ] ; then
+        ln -sf $ARCHIVE/PF${CNMEXP}${DOMAIN}+${II} fort.10
+       MM=$( mandtg -month $DTG )
+       ln -sf $CLIMDIR/m${MM} fort.11
+       if [ $NPATCH > 1 ] ; then
+        if [ -s $ARCHIVE/ICMSHSELE+${II}.sfx ] ; then
+         ln -sf $ARCHIVE/ICMSHSELE+${II}.sfx fort.12
+        elif [ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ] ;then
+           ln -sf $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx fort.12
+        fi
        fi
-       ln -sf $CLIMGRIB fort.11
-       INPUT_FORMAT="GRIB"
+     elif [ -s $ARCHIVE/ICMSH${CNMEXP}+${II} ] ; then
+      ln -sf $ARCHIVE/ICMSH${CNMEXP}+${II} fort.10
+       # SURFEX results are not needed for verification unless NPATCH>1
+       if [ $NPATCH > 1 ] ; then
+        if [ -s $ARCHIVE/ICMSHSELE+${II}.sfx ] ; then
+         ln -sf $ARCHIVE/ICMSHSELE+${II}.sfx fort.11
+        elif [ -s $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx ] ;then
+           ln -sf $ARCHIVE/ICMSH${CNMEXP}+${II}.sfx fort.11
+        fi
+       fi
      else
        echo "Could not find any verification file for this forecast length: $II"
        exit 1

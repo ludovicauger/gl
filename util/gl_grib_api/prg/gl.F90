@@ -229,8 +229,12 @@ PROGRAM gl
        CALL print_trans_tab
        STOP
 
-    CASE('-w')
-       CALL print_tab4wiki
+    CASE('-wa')
+       CALL print_tab4wiki('ATMOSPHERE')
+       STOP
+
+    CASE('-ws')
+       CALL print_tab4wiki('SURFEX')
        STOP
 
     CASE DEFAULT
@@ -292,9 +296,10 @@ PROGRAM gl
    WRITE(6,*)'-i    : Prints the namelist options (useless)                  '
    WRITE(6,*)'-tp   : Prints the GRIB parameter usage                        '
    WRITE(6,*)'-t    : Prints the FA/lfi/GRIB table (useful)                  '
-   WRITE(6,*)'-w    : Prints the FA/lfi/GRIB table in wiki friendly format   '
+   WRITE(6,*)'-wa   : Prints the atmosphere FA/NETCDF/GRIB table in wiki fmt '
+   WRITE(6,*)'-ws   : Prints the surfex FA/NETCDF/GRIB table in wiki fmt     '
    WRITE(6,*)'-q    : Cross check the FA/lfi/GRIB table (try)                '
-   WRITE(6,*)'-pl X : Give polster_projlat in degrees                         '
+   WRITE(6,*)'-pl X : Give polster_projlat in degrees                        '
    WRITE(6,*)
    WRITE(6,*)'gl file -n namelist_file : interpolates file according to      '
    WRITE(6,*)'                           namelist_file                       '

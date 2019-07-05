@@ -36,7 +36,8 @@ SUBROUTINE output_2_grib1(inkey,     &
 
  INTEGER(KIND=jpim) :: j,iret,oid,gid,t2v
  REAL(KIND=jprb)    :: tmp(outgeo%nlon*outgeo%nlat)
- LOGICAL :: call_prep = .TRUE.
+ CHARACTER(LEN=10) :: st
+ LOGICAL :: call_prep = .TRUE.,lprint_info
 
 #ifndef ALADIN
  LOGICAL :: issurfex = .FALSE.
@@ -142,6 +143,18 @@ SUBROUTINE output_2_grib1(inkey,     &
     ! Update description
     CALL grib_get(gid,'units',inkey%unit)
     CALL grib_get(gid,'name',inkey%desc)
+    CALL grib_get(gid,'stepType',st)
+
+    lprint_info = .FALSE.
+    IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
+    IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.
+    IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(gid,'name' ,inkey%desc)
+    IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(gid,'units',inkey%unit)
+    IF ( lprint_info ) &
+    WRITE(6,'(3(A1,1X,A24,1X),2(A1,1X,I6,1X),7(A,1X))') &
+     '|', inkey%faname,'|',inkey%shortname,'|',inkey%levtype, &
+     '|', inkey%pid,'|',inkey%level, &
+     '|',st,'|',inkey%unit,'|',inkey%desc,'|'
 
     CALL print_grib_api_key('WRITE: ',inkey)
     CALL grib_write(gid,oid)

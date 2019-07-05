@@ -20,13 +20,19 @@ SUBROUTINE print_grib_api_key(prefix,key)
  ! Local
  CHARACTER(LEN=100) :: tmp = ' '
  CHARACTER(LEN=200) :: wrk = ' ',header = ''
- INTEGER :: gv,sh,eh,sm,em
+ INTEGER :: gv,sh,eh,sm,em,level
 
  LOGICAL, SAVE :: write_header = .TRUE.
 
  !----------------------------------------------------
 
  header = ' Table of content '
+
+ IF ( key%levtype == 'potentialVorticity' .AND. key%gv == 2 ) THEN
+   level = key%level / 1000000
+ ELSE
+   level = key%level
+ ENDIF
 
  ! Write the basic information
  IF ( key%gv == 1 .AND. key%t2v == 0 .AND. key%faname /= '#' ) THEN
@@ -39,7 +45,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
      WRITE(wrk,'(I3.3,A1,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
      key%t2v,       ':',  &
      key%pid,             &
-     key%level,           &
+     level,               &
      key%levtype,         &
      key%date,      '@',  &
      key%time
@@ -49,7 +55,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
      key%t2v,             &
      key%shortname,  ':', &
      key%pid,             &
-     key%level,           &
+     level,               &
      key%levtype,         &
      key%date,      '@',  &
      key%time
@@ -60,7 +66,7 @@ SUBROUTINE print_grib_api_key(prefix,key)
     WRITE(wrk,'(I1,5X,A10,A1,4X,I5.5,1X,A22,I8,A1,I4.4)') &
     gv,                  &
     key%shortname,  ':', &
-    key%level,           &
+    level,               &
     key%levtype,         &
     key%date,      '@',  &
     key%time

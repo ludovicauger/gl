@@ -180,19 +180,19 @@ if ( $type eq "NRAZTS" ) {
   # Make sure we write the last surfex file
   if ( $SIMULATION_TYPE eq "climate" ) { $sfxlist=$sfxlist." ".$fcll ; }
 
-# Surfex select files
-  # Create an uniqe list of surfex select output times inside the forecast scope
-  # SURFEX output list based on SFXSELTIMES 
-
-  @sfxslist=split(':',&gen_list($SFXSELTIMES));
-  $sfxslist=&arrange_list(@sfxslist) ;
-
 # Verification files
   # Create an uniqe list of verification times inside the forecast scope
   # verilist is based on VERITIMES 
 
   @verilist=split(':',&gen_list($VERITIMES));
   $verilist=&arrange_list(@verilist) ;
+
+# Surfex select files
+  # Create an uniqe list of surfex select output times inside the forecast scope
+  # SURFEX output list based on SFXSELTIMES 
+
+  @sfxslist=split(':',&gen_list($SFXSELTIMES));
+  $sfxslist=&arrange_list(@verilist,@sfxslist) ;
 
 # Post-processed files
   # Create an uniqe list of post-processing times inside the forecast scope
