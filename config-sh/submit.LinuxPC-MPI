@@ -13,7 +13,8 @@ sub get_job
 
    $nprocx=1;
    $nprocy=8;
-   $nproc=$nprocx*$nprocy;
+   $nproc_io=0;
+   $nproc=$nprocx*$nprocy+$nproc_io;
 
    # Create default scalar job with keywords
    # Environment variables to be exported should be
@@ -25,6 +26,7 @@ sub get_job
      'ZNPROCY'       => 'export NPROCY=1' ,
      'ZNPOOLS'       => 'export NPOOLS=1' ,
      'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"',
+     'ZNPROC_IO'     => 'export NPROC_IO='.$nproc_io,
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 
@@ -36,6 +38,7 @@ sub get_job
      'ZNPROCY'       => 'export NPROCY='.$nprocy ,
      'ZNPOOLS'       => 'export NPOOLS='.$nproc ,
      'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np '.$nproc.'"',
+     'ZNPROC_IO'     => 'export NPROC_IO='.$nproc_io,
      'ZMPPGL'        => 'export MPPGL=""' ,
    );
 

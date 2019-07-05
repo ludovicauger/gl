@@ -5,7 +5,7 @@
 # Before config & compile make sure:
 #  openMPI is installed (MPIDIR=/usr/lib/openmpi)
 #  netcdf installation or dummies are found in $HOME/netcdf
-#  grib_api is installed and GRIB_API_LIB and GRIB_API_INCLUDE are set
+#  eccodes is installed and ECCODES_LIB and ECCODES_INCLUDE are set
 #
 
 NPES=4
@@ -38,13 +38,12 @@ AUTODBLSFX=$(AUTODBL)
 LD=$(FC)
 LDFLAGS=$(FCFLAGS)
 
-# Assumes OpenMPI
-
 MPIDIR=/usr/lib/openmpi
+MPILIB=-L$(MPIDIR)/lib -lmpi_mpifh -lmpi
 
-SYSLIBS=$(GRIB_API_LIB) $(NETCDF_LIB) $(HDF5_LIB) -llapack -lblas -lmpi_mpifh -lmpi -lpthread -ldl
+SYSLIBS=$(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB) $(MPILIB) -llapack -lblas -lpthread -ldl
 
-INCLDIRS=$(GRIB_API_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE)
+INCLDIRS=$(ECCODES_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE)
 
 RANLIB=ranlib
 
