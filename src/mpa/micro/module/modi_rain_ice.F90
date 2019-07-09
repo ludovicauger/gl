@@ -14,7 +14,10 @@ INTERFACE
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
                             PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                   &
                             HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_RPR_PDF,       &
-                            PRHT, PRHM, PRHS, PINPRH, PFPR                        )
+                            PRHT, PRHM, PRHS, PINPRH, PFPR,                       &
+                            YSPP_ICENU,YSPP_KGN_ACON,YSPP_KGN_SBGR)
+
+USE MODD_SPP_TYPE
 !
 !
 LOGICAL,                  INTENT(IN)    :: OSEDIC ! Switch for droplet sedim.
@@ -108,6 +111,7 @@ REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHM    ! Hail m.r. at t-dt
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(INOUT) :: PRHS    ! Hail m.r. source
 REAL, DIMENSION(:,:), OPTIONAL, INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(:,:,:,:), OPTIONAL, INTENT(OUT)   :: PFPR ! upper-air precipitation fluxes
+TYPE(TSPP_CONFIG_MPA), OPTIONAL, INTENT(IN)       :: YSPP_ICENU,YSPP_KGN_ACON,YSPP_KGN_SBGR
 !
 END SUBROUTINE RAIN_ICE
 END INTERFACE

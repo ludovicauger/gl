@@ -2,6 +2,7 @@
       SUBROUTINE ICE_ADJUST (KKA,KKU,KKL,KRR, KMI, HFMFILE, HLUOUT, HRAD,      &
                              HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,             &
                              PTSTEP, PSIGQSAT,                                 &
+                             YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT,                   &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,PRI_MF,PICLDFR, PWCLDFR,            &
                              PSSIO, PSSIU, PIFR,                               &
@@ -9,6 +10,7 @@
                              PRRT, PRRS, PRIT, PRIS, PRST,PRSS, PRGT, PRGS,    &
                              PRHT, PRHS       )
       USE PARKIND1, ONLY : JPRB
+      USE MODD_SPP_TYPE
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #########################################################################
 !
@@ -113,20 +115,21 @@ INTEGER,                  INTENT(IN)    :: KMI      ! Model index
 CHARACTER(LEN=*),         INTENT(IN)    :: HFMFILE  ! Name of the output FM-file
 CHARACTER(LEN=*),         INTENT(IN)    :: HLUOUT   ! Output-listing name for
                                                     ! model n
-CHARACTER*4,              INTENT(IN)    :: HTURBDIM ! Dimensionality of the
+CHARACTER(LEN=4),         INTENT(IN)    :: HTURBDIM ! Dimensionality of the
                                                     ! turbulence scheme
-CHARACTER*4,              INTENT(IN)    :: HRAD     ! Radiation scheme name
+CHARACTER(LEN=4),         INTENT(IN)    :: HRAD     ! Radiation scheme name
 LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid 
                                                     ! Condensation
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
-LOGICAL                                 :: OCND2    ! logical switch to sparate liquid 
+LOGICAL                                 :: OCND2    ! logical switch to separate liquid 
                                                     ! and ice
                                                     ! more rigid (DEFALT value : .FALSE.)
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 REAL,                     INTENT(IN)   :: PSIGQSAT  ! coeff applied to qsat variance contribution
+TYPE(TSPP_CONFIG_MPA),    INTENT(IN)   :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRHODJ  ! Dry density * Jacobian
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PEXNREF ! Reference Exner function
@@ -295,7 +298,8 @@ END IF
  
        CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
             PPABST, PZZ, ZT, ZW3, ZW1, ZW2, ZW4, ZW5, PSIGS, PMFCONV, PCLDFR, PSRCS,      &
-            .TRUE., OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT )
+            .TRUE., OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,                 &
+            PSIGQSAT, YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT )
 !*       3.2    compute the variation of mixing ratio
 !
                                                       !         Rc - Rc*

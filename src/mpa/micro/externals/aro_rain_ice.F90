@@ -1,5 +1,6 @@
 !     ######spl
       SUBROUTINE  ARO_RAIN_ICE(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT, KSPLITR,&
+                                  KEZDIAG, &
                                   OSUBG_COND, CSUBG_AUCV_RC,OSEDIC, CSEDIM, &
                                   PTSTEP, PDZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS,PCLDFR, &
@@ -9,7 +10,9 @@
                                   OCND2, LKOGAN, LMODICEDEP,&
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH,PFPR,     &
-                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF    )
+                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF, &
+                                  PGP2DSPP,PEZDIAG)
+
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -85,11 +88,15 @@ USE MODD_CONF
 USE MODD_CST
 USE MODD_PARAMETERS
 USE MODD_RAIN_ICE_DESCR
+USE MODD_RAIN_ICE_PARAM
+USE MODD_SPP_TYPE
 !
 USE MODD_BUDGET
 USE MODI_BUDGET
 !
 USE MODI_RAIN_ICE
+USE SPP_MOD, ONLY : YSPP_CONFIG,YSPP
+
 !
 IMPLICIT NONE
 !
@@ -106,6 +113,7 @@ INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step
+INTEGER,                  INTENT(IN)   :: KEZDIAG  ! Size of diagnostics array
                                        ! integrations for  rain sedimendation
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 CHARACTER (LEN=4),        INTENT(IN)   :: CSUBG_AUCV_RC
@@ -166,6 +174,9 @@ REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
 CHARACTER*80, INTENT(IN) :: CSUBG_RC_RR_ACCR
 CHARACTER*80, INTENT(IN) :: CSUBG_RR_EVAP
 CHARACTER*80, INTENT(IN) :: CSUBG_RPR_PDF
+REAL, DIMENSION(KLON,YSPP%N2D), TARGET, INTENT(INOUT) :: PGP2DSPP
+REAL, DIMENSION(KLON,KLEV,KEZDIAG), INTENT(INOUT) :: PEZDIAG
+
 !
 !
 !*       0.2   Declarations of local variables :
@@ -191,6 +202,9 @@ REAL  :: ZMASSTOT                   ! total mass  for one water category
 REAL  :: ZMASSPOS                   ! total mass  for one water category
                                     ! after removing the negative values
 REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
+
+TYPE(TSPP_CONFIG_MPA) :: YSPP_ICENU,YSPP_KGN_ACON,YSPP_KGN_SBGR
+
 !
 !
 !------------------------------------------------------------------------------
@@ -209,6 +223,39 @@ KMI=1
 ZINPRC=0.
 ZDUM3D=0.
 PINPRH=0.
+
+! Copy SPP settings
+IF ( YSPP_CONFIG%LSPP ) THEN
+
+  IF ( YSPP_CONFIG%LPERT_ICENU ) &
+  CALL SET_SPP_TYPE(YSPP_ICENU, &
+   YSPP_CONFIG%LLNN_MEAN1, YSPP_CONFIG%LLNN_MEAN1_ICENU, &
+   YSPP_CONFIG%CMPERT_ICENU, YSPP_CONFIG%SDEV, &
+   YSPP_CONFIG%CLIP_ICENU, &
+   YSPP%MP_ICENU, KLON,KLEV,YSPP%N2D,KEZDIAG, &
+   YSPP_CONFIG%IEZDIAG_POS, &
+   PGP2DSPP, XFRMIN(9),PEZDIAG)
+
+  IF ( YSPP_CONFIG%LPERT_KGN_ACON ) &
+  CALL SET_SPP_TYPE(YSPP_KGN_ACON, &
+   YSPP_CONFIG%LLNN_MEAN1, YSPP_CONFIG%LLNN_MEAN1_KGN_ACON, &
+   YSPP_CONFIG%CMPERT_KGN_ACON, YSPP_CONFIG%SDEV, &
+   YSPP_CONFIG%CLIP_KGN_ACON, &
+   YSPP%MP_KGN_ACON, KLON,KLEV,YSPP%N2D,KEZDIAG, &
+   YSPP_CONFIG%IEZDIAG_POS, &
+   PGP2DSPP, XFRMIN(10),PEZDIAG)
+
+  IF ( YSPP_CONFIG%LPERT_KGN_SBGR ) &
+  CALL SET_SPP_TYPE(YSPP_KGN_SBGR, &
+   YSPP_CONFIG%LLNN_MEAN1, YSPP_CONFIG%LLNN_MEAN1_KGN_SBGR, &
+   YSPP_CONFIG%CMPERT_KGN_SBGR, YSPP_CONFIG%SDEV, &
+   YSPP_CONFIG%CLIP_KGN_SBGR, &
+   YSPP%MP_KGN_SBGR, KLON,KLEV,YSPP%N2D,KEZDIAG, &
+   YSPP_CONFIG%IEZDIAG_POS, &
+   PGP2DSPP, XFRMIN(11),PEZDIAG)
+
+ENDIF
+
 
 
 
@@ -357,7 +404,10 @@ IF (KRR==7) THEN
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
                  &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
                  &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF    )
+                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF, &
+                 &  YSPP_ICENU=YSPP_ICENU, &
+                 &  YSPP_KGN_ACON=YSPP_KGN_ACON, &
+                 &  YSPP_KGN_SBGR=YSPP_KGN_SBGR)
 ELSE
       CALL RAIN_ICE ( OSEDIC=OSEDIC, OCND2=OCND2,  LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
                  &  HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
@@ -381,7 +431,10 @@ ELSE
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &          
                  &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF    )
+                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF, &
+                 &  YSPP_ICENU=YSPP_ICENU, &
+                 &  YSPP_KGN_ACON=YSPP_KGN_ACON, &
+                 &  YSPP_KGN_SBGR=YSPP_KGN_SBGR)
 ENDIF
 !add ZINPRC in PINPRR
 PINPRR=PINPRR+ZINPRC

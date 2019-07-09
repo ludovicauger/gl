@@ -1,6 +1,6 @@
 ! Routines from https://github.com/gayfulin/SPG packaged into a single (f90) file
 ! Quick and dirty, if ever phased to the common reference it should be done
-!  differently, poosibly put under utilities/spg with original file structure
+!  differently, possibly put under utilities/spg with original file structure
 ! Ole Vignes, 09.11.2017
 !
 !--------------------------------------------------------------------------------
@@ -2114,7 +2114,7 @@ contains
 
 subroutine generator_launch(xngrid, yngrid, vertngrid, q, std, L05, T05, delta, dseed, timestride, nstrides, nsample,&
                             a_dt_min, a_dt_max, mesh_size, n_min_coarse_grid, exp_factor_coarse_grid,&
-                            intpl_acceleration, comput_resolution, rand_field, stat)
+                            intpl_acceleration, comput_resolution, rand_field, c_exp, stat)
 
 !=========================================================================================================
 ! PURPOSE
@@ -2167,6 +2167,7 @@ Integer         , intent(in)   :: intpl_acceleration ! 1 -use acceleration -1 - 
 Integer         , intent(in)   :: comput_resolution  ! we recomend to use values from 5 to 20
 Real            , intent(in)   :: exp_factor_coarse_grid ! 
 Real,allocatable, intent(out)  :: rand_field(:,:,:,:,:)  ! 3D random field
+Character(len=*), intent(in)   :: c_exp
 Integer         , intent(out)  :: stat               ! status
 
 Integer :: gen_dim            ! spatial dimension of the field (equals 2 or 3)
@@ -2264,9 +2265,9 @@ Print *, 'The internal parameters are defined'
 l_open = .false.
 inquire(ofilid,opened=l_open)
 if (l_open) then
-   write(ofilid,'(A,E11.5)') 'SPGLAMBDA_SDT=',la
-   write(ofilid,'(A,E11.5)') 'SPGMU_SDT=',mu
-   write(ofilid,'(A,E11.5)') 'SPGSIGMA_SDT=',sigma
+   write(ofilid,'(3A,E11.5)') 'SPGLAMBDA_',trim(c_exp),'=',la
+   write(ofilid,'(3A,E11.5)') 'SPGMU_',trim(c_exp),'=',mu
+   write(ofilid,'(3A,E11.5)') 'SPGSIGMA_',trim(c_exp),'=',sigma
    close(ofilid)
 endif
 if (nsample <= 0) return
@@ -3442,6 +3443,10 @@ Integer :: n, m, l, i, k, j, t       ! loop counters
 Integer :: ret_code, rtc, rtcc, stat ! return codes for subroutines
 Double Precision  :: dseed           ! parameter for generating random values
 
+! OV: for reading SPP instead of SDT
+CHARACTER(Len=100):: carg3    ! possible third argument
+Character(Len=3)  :: c_exp
+
 Character(Len=10) :: ctime1, ctime2  ! CPU time
 
 Real :: Computation_time
@@ -3606,6 +3611,13 @@ if ( iargc() >= 2 ) then
       call exit(1)
    endif
 endif
+IF( iargc() >= 3) THEN
+  Call getarg(3, carg3)
+  c_exp = carg3(1:3)
+ELSE
+  c_exp = 'SDT'
+ENDIF
+
 ! defining parameters
 q=0.5
 exp_factor_coarse_grid=1+exp_factor_coarse_grid
@@ -3617,7 +3629,7 @@ verthalfngrid=Floor(vertngrid*0.5)
 Call Date_and_Time(time=ctime1)
 Call generator_launch(xngrid, yngrid, vertngrid, q, std, L05, T05, delta, dseed, timeslice, nstrides, nsample,&
                       a_dt_min, a_dt_max, mesh_size, n_min_coarse_grid, exp_factor_coarse_grid,&
-                      intpl_acceleration, comput_resolution, rand_field, stat)
+                      intpl_acceleration, comput_resolution, rand_field, c_exp, stat)
 If (stat .NE. 0) Then
   Call Exit(stat)
 End If

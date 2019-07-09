@@ -9,7 +9,9 @@
                             PINPRC, PINPRR, PINPRR3D, PEVAP3D,                    &
                             PINPRS, PINPRG, PSIGS, PSEA, PTOWN,                   &
                             HSUBG_RC_RR_ACCR, HSUBG_RR_EVAP, HSUBG_PR_PDF,        &
-                            PRHT, PRHM, PRHS, PINPRH, PFPR                        )
+                            PRHT, PRHM, PRHS, PINPRH, PFPR,                       &
+                            YSPP_ICENU,YSPP_KGN_ACON,YSPP_KGN_SBGR)   
+
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ######################################################################
@@ -168,6 +170,7 @@ USE MODD_RAIN_ICE_DESCR
 USE MODD_RAIN_ICE_PARAM
 USE MODD_PARAM_ICE
 USE MODD_BUDGET
+USE MODD_SPP_TYPE
 USE MODD_LES
 USE MODI_BUDGET
 USE MODI_GAMMA
@@ -270,6 +273,9 @@ REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(IN)    :: PRHM    ! Hail m.r. at t-dt
 REAL, DIMENSION(:,:,:), OPTIONAL,  INTENT(INOUT) :: PRHS    ! Hail m.r. source
 REAL, DIMENSION(:,:), OPTIONAL, INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(:,:,:,:), OPTIONAL, INTENT(OUT)   :: PFPR ! upper-air precipitation fluxes
+
+TYPE(TSPP_CONFIG_MPA), OPTIONAL, INTENT(IN)       :: YSPP_ICENU,YSPP_KGN_ACON,YSPP_KGN_SBGR
+
 !
 !*       0.2   Declarations of local variables :
 !
@@ -438,6 +444,7 @@ REAL, DIMENSION(:), ALLOCATABLE &
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZZW1 ! Work arrays
 REAL            :: ZTIMAUTIC,XDUMMY6,XDUMMY7
 REAL            :: ZINVTSTEP
+REAL, DIMENSION(:), ALLOCATABLE :: ZZICENU,ZZKGN_ACON,ZZKGN_SBGR  ! Perturbation work arrays
 
 !    *******  used for logical switch OCND2 : *******
 REAL            :: ZRVSOLD,ZTSP,&
@@ -465,10 +472,12 @@ INTEGER , DIMENSION(SIZE(GMICRO)) :: I1,I2,I3 ! Used to replace the COUNT
 INTEGER                           :: JL       ! and PACK intrinsics
 CHARACTER (LEN=100) :: YCOMMENT   ! Comment string in LFIFM file
 CHARACTER (LEN=16)  :: YRECFM     ! Name of the desired field in LFIFM file
-REAL :: ZCOEFFRCM
+REAL :: ZCOEFFRCM,ZMU
 LOGICAL LLTEST ! Only for test !
 LOGICAL LLCHECK ! Noise check on/off
 LOGICAL LLTIW   ! Use TIW for graupel melting ( set by XFRMIN(18) ~ 1)
+
+REAL,    DIMENSION(SIZE(PEXNREF,1)) :: ZICENU,ZKGN_ACON,ZKGN_SBGR
 !
 !-------------------------------------------------------------------------------
 !
@@ -488,6 +497,64 @@ IKE=KKU-JPVEXT*KKL
 IKT=SIZE(PDZZ,3)
 IKTB=1+JPVEXT
 IKTE=IKT-JPVEXT
+
+
+ZICENU(:)    = XFRMIN( 9)
+ZKGN_ACON(:) = XFRMIN(10)
+ZKGN_SBGR(:) = XFRMIN(11)
+
+IF (PRESENT(YSPP_ICENU)) THEN
+ !
+ ! Perturb ICENU
+ !
+ IF (YSPP_ICENU%LPERT) THEN
+  IF (YSPP_ICENU%LLNN_MEAN1.OR.YSPP_ICENU%LLNN_MEAN1_SELF) THEN
+    ZMU = -0.5 * (YSPP_ICENU%CMPERT * YSPP_ICENU%SDEV)**2
+  ELSE
+    ZMU = 0.0
+  ENDIF
+  ZICENU(:) = &
+    XFRMIN(9)*EXP(ZMU+YSPP_ICENU%CMPERT*YSPP_ICENU%PGP2DSPP(:))
+  WHERE (ZICENU(:) < YSPP_ICENU%CLIP(1) ) ZICENU(:) = YSPP_ICENU%CLIP(1)
+  WHERE (ZICENU(:) > YSPP_ICENU%CLIP(2) ) ZICENU(:) = YSPP_ICENU%CLIP(2)
+ ENDIF
+ENDIF
+
+IF (PRESENT(YSPP_KGN_ACON)) THEN
+ !
+ ! Perturb KGN_ACON
+ !
+ IF (YSPP_KGN_ACON%LPERT) THEN
+  IF (YSPP_KGN_ACON%LLNN_MEAN1.OR.YSPP_KGN_ACON%LLNN_MEAN1_SELF) THEN
+    ZMU = -0.5 * (YSPP_KGN_ACON%CMPERT * YSPP_KGN_ACON%SDEV)**2
+  ELSE
+    ZMU = 0.0
+  ENDIF
+  ZKGN_ACON(:) = &
+    XFRMIN(10)*EXP(ZMU+YSPP_KGN_ACON%CMPERT*YSPP_KGN_ACON%PGP2DSPP(:))
+  WHERE (ZKGN_ACON(:) < YSPP_KGN_ACON%CLIP(1) ) ZKGN_ACON(:) = YSPP_KGN_ACON%CLIP(1)
+  WHERE (ZKGN_ACON(:) > YSPP_KGN_ACON%CLIP(2) ) ZKGN_ACON(:) = YSPP_KGN_ACON%CLIP(2)
+ ENDIF
+ENDIF
+
+IF (PRESENT(YSPP_KGN_SBGR)) THEN
+ !
+ ! Perturb KGN_SBGR
+ !
+ IF (YSPP_KGN_SBGR%LPERT) THEN
+  IF (YSPP_KGN_SBGR%LLNN_MEAN1.OR.YSPP_KGN_SBGR%LLNN_MEAN1_SELF) THEN
+    ZMU = -0.5 * (YSPP_KGN_SBGR%CMPERT * YSPP_KGN_SBGR%SDEV)**2
+  ELSE
+    ZMU = 0.0
+  ENDIF
+  ZKGN_SBGR(:) = &
+    XFRMIN(11)*EXP(ZMU+YSPP_KGN_SBGR%CMPERT*YSPP_KGN_SBGR%PGP2DSPP(:))
+  WHERE (ZKGN_SBGR(:) < YSPP_KGN_SBGR%CLIP(1) ) ZKGN_SBGR(:) = YSPP_KGN_SBGR%CLIP(1)
+  WHERE (ZKGN_SBGR(:) > YSPP_KGN_SBGR%CLIP(2) ) ZKGN_SBGR(:) = YSPP_KGN_SBGR%CLIP(2)
+ ENDIF
+ENDIF
+
+
 
 
 !
@@ -641,6 +708,8 @@ IF( IMICRO >= 0 ) THEN
   ALLOCATE(ZESI(IMICRO))
   ALLOCATE(ZESW(IMICRO))
   ALLOCATE(ZCONCM(IMICRO))
+  ALLOCATE(ZZKGN_ACON(IMICRO))
+  ALLOCATE(ZZKGN_SBGR(IMICRO))
   IF(LLTIW) ALLOCATE(ZTIW(IMICRO))
   IF (OCND2) THEN
      ALLOCATE(ZSIFRC(IMICRO))
@@ -704,6 +773,8 @@ IF( IMICRO >= 0 ) THEN
     ZACRF(JL)=1. !    "      "       "            "       "
     ZCONCM(JL)=ZCONC3D(I1(JL),I2(JL),I3(JL))*0.000001 ! From m-3 to cm-3
     IF(LLTIW) ZTIW(JL)=TIWMX_TAB(ZPRES(JL),ZZT(JL), ZRVS(JL)*PTSTEP,0._JPRB,ZRSP,ZRSW,0.1_JPRB)
+    ZZKGN_ACON(JL)=ZKGN_ACON(I1(JL))
+    ZZKGN_SBGR(JL)=ZKGN_SBGR(I1(JL))
     IF (OCND2) THEN
        ZESI(JL) = ESATI(ZZT(JL))
        ZESW(JL) = ESATW(ZZT(JL))
@@ -1188,6 +1259,7 @@ IF( IMICRO >= 0 ) THEN
   DEALLOCATE(ZCOLF)
   DEALLOCATE(ZACRF)
   DEALLOCATE(ZCONCM)
+  DEALLOCATE(ZZKGN_ACON,ZZKGN_SBGR)
   DEALLOCATE(ZESI)
   DEALLOCATE(ZESW)
   IF(LLTIW)DEALLOCATE(ZTIW)
@@ -2284,6 +2356,7 @@ IF( INEGT >= 1 ) THEN
   ALLOCATE(ZESI(INEGT)) ;
   ALLOCATE(ZESW(INEGT)) ;
   ALLOCATE(ZPRES(INEGT));
+  ALLOCATE(ZZICENU(INEGT));
   IF (OCND2) THEN
      ALLOCATE(ZZZ(INEGT))
      ALLOCATE(ZSIFRC(INEGT))
@@ -2295,6 +2368,7 @@ IF( INEGT >= 1 ) THEN
     ZCIT(JL) = PCIT(I1(JL),I2(JL),I3(JL))
     ZZT(JL) = ZT(I1(JL),I2(JL),I3(JL))
     ZPRES(JL) = PPABST(I1(JL),I2(JL),I3(JL))
+    ZZICENU(JL) = ZICENU(I1(JL))
     IF (OCND2) THEN
        ZZZ(JL) = ZZZZ(I1(JL),I2(JL),I3(JL))
        ZESI(JL) = ESATI(ZZT(JL))
@@ -2343,8 +2417,7 @@ IF( INEGT >= 1 ) THEN
              ( ZSSI(:)/ZUSW(:) )**XALPHA1 )
      END WHERE
   ENDIF
-
-  ZZW(:) = ZZW(:)*XFRMIN(9) - ZCIT(:)
+  ZZW(:) = ZZW(:)*ZZICENU(:) - ZCIT(:)
   IF( MAXVAL(ZZW(:)) > 0.0 ) THEN
 !
 !*       3.1.2   update the r_i and r_v mixing ratios
@@ -2381,6 +2454,7 @@ IF( INEGT >= 1 ) THEN
   DEALLOCATE(ZRVT)
   DEALLOCATE(ZESI)
   DEALLOCATE(ZESW)
+  DEALLOCATE(ZZICENU)
   IF (OCND2) THEN
      DEALLOCATE(ZZZ)
      DEALLOCATE(ZSIFRC)
@@ -2659,9 +2733,9 @@ IMPLICIT NONE
 
     IF(LKOGAN)THEN
        WHERE( ZRCT(:) >  1.0E-8) ! Closely following Kogan autoconversion
-          ZZW(:) = 1350.0*XFRMIN(10)* ZCONCM(:)**(-1.79) * &
-         &  (ZRCT(:)/(MAX(XFRMIN(11),ZCF(:))))**2.47
-          ZZW(:) = ZZW(:)*MAX(XFRMIN(11),ZCF(:))
+          ZZW(:) = 1350.0*ZZKGN_ACON(:)* ZCONCM(:)**(-1.79) * &
+         &  (ZRCT(:)/(MAX(ZZKGN_SBGR(:),ZCF(:))))**2.47
+          ZZW(:) = ZZW(:)*MAX(ZZKGN_SBGR(:),ZCF(:))
           ZZW(:) = MIN( ZRCS(:),ZZW(:))
           ZRCS(:) = ZRCS(:) - ZZW(:)
           ZRRS(:) = ZRRS(:) + ZZW(:)

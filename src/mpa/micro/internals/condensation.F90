@@ -1,8 +1,10 @@
 !     ######spl
     SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,     &
        PPABS, PZZ, PT, PRV, PRC, PRI, PRS, PRG, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,&
-       OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO,PSSIU, PIFR, PSIGQSAT )
+       OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO,PSSIU, PIFR, PSIGQSAT, &
+       YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT )
     USE PARKIND1, ONLY : JPRB
+    USE MODD_SPP_TYPE
     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !   ################################################################################
 !
@@ -73,6 +75,7 @@
 USE MODD_CST
 USE MODD_PARAMETERS
 USE MODD_TIWMX
+USE MODD_RAIN_ICE_PARAM
 USE MODI_ICECLOUD
 USE MODI_TIWMX
 !
@@ -104,6 +107,7 @@ LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma
                                                       ! or that from turbulence scheme
 REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
                                                         ! multiplied by PSIGQSAT
+TYPE(TSPP_CONFIG_MPA), INTENT(IN)           :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRI    ! grid scale r_i (kg/kg)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PRS    ! grid scale mixing ration of snow (kg/kg)
@@ -142,6 +146,7 @@ REAL :: ZRCOLD,ZTSP,ZRSP,  ZRSW, ZRFRAC,ZRSDIF ,ZRSB
 REAL :: ZDUM1,ZDUM2,ZDUM3,ZDUM4,ZPRIFACT,ZLWINC
 REAL :: ZDZ(KIB:KIE),ZARDUM(KIE-KIB+1),ZARDUM2(KIE-KIB+1), &
         &       ZCLDINI(KIB:KIE)
+REAL, DIMENSION(KIB:KIE) :: ZSIGQSAT,ZICE_CLD_WGT
 ! end OCND2
 
 !
@@ -165,7 +170,7 @@ REAL, DIMENSION(-22:11) :: ZSRC_1D =(/                                   &
        0.9986521    ,  0.999768E+00 ,  0.9999684    ,   0.999997E+00,    &
        1.0000000    ,  1.000000     /)
 INTEGER  :: INQ1
-REAL :: ZINC
+REAL :: ZINC,ZMU,ZVAL
 !
 
 !-------------------------------------------------------------------------------
@@ -185,6 +190,46 @@ ZCLDINI = -1. ! Dummy Initialized cloud input to icecloud routine
 PIFR = 10. ! ratio of cloud ice water mixing ratio wet to dry
             ! part of a gridbox
 IF(OCND2)ZPRIFACT = 0.
+
+!
+! Perturb PSIGQSAT
+!
+
+IF (YSPP_PSIGQSAT%LPERT) THEN
+  IF (YSPP_PSIGQSAT%LLNN_MEAN1.OR.YSPP_PSIGQSAT%LLNN_MEAN1_SELF) THEN
+    ZMU = -0.5_JPRB * (YSPP_PSIGQSAT%CMPERT * YSPP_PSIGQSAT%SDEV)**2
+  ELSE
+    ZMU = 0._JPRB
+  ENDIF
+  DO JI=KIB,KIE
+    ZVAL = &
+      PSIGQSAT*EXP(ZMU+YSPP_PSIGQSAT%CMPERT*YSPP_PSIGQSAT%PGP2DSPP(JI)) 
+    ZSIGQSAT(JI) = MAX(YSPP_PSIGQSAT%CLIP(1),MIN(ZVAL,YSPP_PSIGQSAT%CLIP(2)))
+  ENDDO
+ELSE
+  ZSIGQSAT(KIB:KIE) = PSIGQSAT
+ENDIF
+
+!
+! Perturb ICE_CLD_WGT
+!
+
+IF (YSPP_ICE_CLD_WGT%LPERT) THEN
+  IF (YSPP_ICE_CLD_WGT%LLNN_MEAN1.OR.YSPP_ICE_CLD_WGT%LLNN_MEAN1_SELF) THEN
+    ZMU = -0.5_JPRB * (YSPP_ICE_CLD_WGT%CMPERT * YSPP_ICE_CLD_WGT%SDEV)**2
+  ELSE
+    ZMU = 0._JPRB
+  ENDIF
+  DO JI=KIB,KIE
+    ZVAL = &
+     XFRMIN(21)* EXP(ZMU+YSPP_ICE_CLD_WGT%CMPERT*YSPP_ICE_CLD_WGT%PGP2DSPP(JI)) 
+    ZICE_CLD_WGT(JI) = &
+    MAX(YSPP_ICE_CLD_WGT%CLIP(1),MIN(ZVAL,YSPP_ICE_CLD_WGT%CLIP(2)))
+  ENDDO
+ELSE
+  ZICE_CLD_WGT(KIB:KIE) = XFRMIN(21)
+ENDIF
+
 !
 !
 !-------------------------------------------------------------------------------
@@ -302,8 +347,8 @@ DO JK=IKTB,IKTE
 ! switch to take either present computed value of SIGMAS
 ! or that of Meso-NH turbulence scheme
       IF ( OSIGMAS ) THEN
-        IF (PSIGQSAT/=0.) THEN
-          ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZQSL*ZA)**2)
+        IF (ZSIGQSAT(JI)/=0.) THEN
+          ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JI)*ZQSL*ZA)**2)
         ELSE
           ZSIGMA = 2*PSIGS(JI,JJ,JK)
         END IF
@@ -392,7 +437,7 @@ DO JK=IKTB,IKTE
          ZDUM4 = PRI(JI,JJ,JK) + PRS(JI,JJ,JK)*0.5 + PRG(JI,JJ,JK)*0.25 
          IF (JK==IKTB) ZDUM4 = PRI(JI,JJ,JK)
 
-         ZDUM4 = MAX(0.,MIN(1.,1.*ZDUM4*SQRT(ZZZ)/ZQSI)) ! clould ice+solid 
+         ZDUM4 = MAX(0.,MIN(1.,ZICE_CLD_WGT(JI)*ZDUM4*SQRT(ZZZ)/ZQSI)) ! clould ice+solid 
                                                             ! precip. water factor 
 
          ZDUM2 = (0.8*PCLDFR(JI,JJ,JK)+0.2)*MIN(1.,ZDUM1 + ZDUM4*PCLDFR(JI,JJ,JK))

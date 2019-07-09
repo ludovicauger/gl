@@ -77,7 +77,7 @@ IF (iflds>0) THEN
   IF (MYPROC==1) THEN
     WRITE(NULOUT,*)cdgrep,' Grid Point Norms'
     IF (llevs) THEN
-      WRITE(NULOUT,'(5(1X,A))') 'FLD','LEV', &
+      WRITE(NULOUT,'(5(1X,A))') ' FIELD','LEV', &
         & '       AVERAGE       ','       MINIMUM       ','       MAXIMUM       '
       jn=0
       IF (YDGRID%NG3D>0) THEN 
@@ -95,9 +95,9 @@ IF (iflds>0) THEN
         WRITE(NULOUT,999)YDGRID%NGRIB2(jf),jl,znorms(:,jn)
       ENDDO
       ENDIF
-999   FORMAT(2(1X,I3),3(1X,ES21.14))
+999   FORMAT((1X,I6),(1X,I3),3(1X,ES21.14))
     ELSE
-      WRITE(NULOUT,'(4(1X,A))') 'FLD', &
+      WRITE(NULOUT,'(4(1X,A))') ' FIELD', &
         & '       AVERAGE       ','       MINIMUM       ','       MAXIMUM       '
       jn=0
       IF (YDGRID%NG3D>0) THEN 
@@ -115,7 +115,7 @@ IF (iflds>0) THEN
         WRITE(NULOUT,888)YDGRID%NGRIB2(jf),znorms(:,jn)
       ENDDO
       ENDIF
-888   FORMAT(1X,I3,3(1X,ES21.14))
+888   FORMAT(1X,I6,3(1X,ES21.14))
     ENDIF
   ENDIF
 

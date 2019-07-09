@@ -161,6 +161,7 @@ USE SPNG_MOD  ,ONLY : SUSPNG
 USE YEMENSHYB, ONLY : SETUP_HYBENS, ALLOCATE_ENS
 USE INTDYN_MOD, ONLY : SUINTDYN
 USE CONTROL_VECTORS
+USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 !     ------------------------------------------------------------------
 
@@ -193,6 +194,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "get_spp_conf.intfb.h"
+#include "ini_spp.intfb.h"
 #include "inifger.intfb.h"
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
@@ -936,6 +939,12 @@ ENDIF
 IF (LSPSDT.AND.LSTOPH) THEN
   CALL ABOR1('LSPSDT.AND.LSTOPH==T is not allowed!')
 ENDIF
+
+!     Set up stochastically perturbed parameterisation scheme
+
+WRITE(NULOUT,*) '--- Set up stochastically perturbed parametrization scheme (SPP)  ',CLINE
+CALL GET_SPP_CONF(YSPP_CONFIG)
+CALL INI_SPP(YSPP_CONFIG, YSPP)
 
 !*    Create io server file templates
 WRITE(NULOUT,*) '---- Create io server file templates --',CLINE
