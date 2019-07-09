@@ -41,6 +41,7 @@ MODULE BATOR_MODULE
 !          20/12/2017 V. Pourret   : adding aeolus tables
 !          15/02/2018 F. Guillaume : add TS_MWRI
 !          26/09/2018 F. Duruisseau : Add BAYRAD namelist in SATOBSSEL
+!          05/07/2019 M. Martet    : add variables for odim-hdf5 radar data
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRD, JPIB
@@ -385,7 +386,7 @@ TYPE HRadarSel
   character(len=LabelLength)                           :: TaskName           = '?'
   character(len=LabelLength)                           :: BeamWidthName      = '?'
   character(len=LabelLength)                           :: MinDetectName      = '?'
-  character(len=LabelLength)                           :: NyquistVel         = '?'
+  character(len=LabelLength)                           :: NyquistVelName     = '?'
   logical                                              :: LPrint             = .TRUE.
 END TYPE HRadarSel
 TYPE(HRadarSel)                                        :: HOdim
