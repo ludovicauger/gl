@@ -272,15 +272,17 @@ ELSE
  IF(.NOT.(YD_JB_STRUCT%CONFIG%LRDQERR)) THEN
 ! Not sure what surface fields should be used here for OOPS.
 ! If this is used, can someone contact the OOPS group. Thanks. YT
-  CALL ABOR1('SUSHFCE: Is this used?')
-  ZA=0.5_JPRB
+!  CALL ABOR1('SUSHFCE: Is this used?')
+!  ZA=0.5_JPRB
+  ZA=0.25_JPRB
   ZB=125.E02_JPRB
   ZC=2.0_JPRB
   ZP0=800.E02_JPRB
   DO JLEV=1,NFLEVG
     DO JROF=IST,IEND
       IF(ZPRSFO(JROF,JLEV) > ZP0) THEN
-        ZALSM=ZA*(1.0_JPRB-YDSURF%SD_VF(JROF,YDSURF%YSD_VF%YLSM%MP,IBLK))
+!        ZALSM=ZA*(1.0_JPRB-YDSURF%SD_VF(JROF,YDSURF%YSD_VF%YLSM%MP,IBLK))
+        ZALSM=ZA
         ZFCEQ(JROF,JLEV) =&
          & ZFCEQ(JROF,JLEV) *&
          & ( 1.0_JPRB-ZALSM + ZALSM*EXP( -( (ZPRSFO(JROF,JLEV)-ZP0)/ZB )**ZC ) )  
