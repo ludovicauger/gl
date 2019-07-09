@@ -22,7 +22,7 @@ if ( $mbr eq '' ) { $mbr=-1; }
 ## Are we within a warmup period?
 if ( exists $ENV{WARMUP_PERIOD} ) {
   my $warmup = $ENV{WARMUP_PERIOD} * 24;
-  my $dtgwarm = qx(mandtg $ENV{DTGBEG} + $warmup); chomp $dtgwarm;
+  my $dtgwarm = qx(mandtg $ENV{DTG} + $warmup); chomp $dtgwarm;
   if ( $ENV{DTG} < $dtgwarm ) {
     my $fcint = &Env('FCINT',$mbr);
     print "$fcint";
