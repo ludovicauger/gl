@@ -33,6 +33,7 @@ SUBROUTINE WRITE_HEADER_FA (UG, &
 !!         R. El Khatib 30-Mar-2012 fanmsg with 2 arguments
 !!         A. Mary      07/2018 : width of I and E zones
 !!         A. Mary      05/2019 : Gauss KNOZPA != 0
+!!         A. Mary      06/2019 : absolute value of RPK
 !!
 !----------------------------------------------------------------------------
 !
@@ -160,7 +161,7 @@ IF (UG%CGRID=="CONF PROJ ") THEN
   INOZPA(:)=0
 !
   ZSINLA(1) = -1.0
-  ZSINLA(2) = ZPRPK
+  ZSINLA(2) = ABS(ZPRPK)
   ZSINLA(3) = ZLOPO*ZRAD
   ZSINLA(4) = ZLAPO*ZRAD
   ZSINLA(5) = XLONC*ZRAD
@@ -325,3 +326,5 @@ DEALLOCATE(ZBHYBR)
 IF (LHOOK) CALL DR_HOOK('WRITE_HEADER_FA',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE WRITE_HEADER_FA
+
+
