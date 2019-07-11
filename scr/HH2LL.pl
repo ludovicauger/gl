@@ -10,7 +10,7 @@ if ( exists $ENV{LL_CLA} ) {
 
 ## Return 0 outside the Cycle loops
 my $hh = shift;
-if ( $hh eq '' ) {
+if ( $hh eq '' || $hh eq '-1') {
    print "0";
    exit 0;
 }
