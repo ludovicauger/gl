@@ -292,7 +292,8 @@ RFRMIN(12) =100.
 RFRMIN(13) =1.0E-15
 RFRMIN(14) =120.
 RFRMIN(15) =1.0E-4
-RFRMIN(16:20)=0.
+RFRMIN(16:20)=0. 
+RFRMIN(21)=1. 
 
 ! default option for Mass Flux Scheme (Pergaud et al)
 CMF_UPDRAFT = 'EDKF'
@@ -558,7 +559,7 @@ WRITE(UNIT=KULOUT,FMT='('' LKOGAN = '',L5)') LKOGAN
 WRITE(UNIT=KULOUT,FMT='('' LMODICEDEP = '',L5)') LMODICEDEP
 WRITE(UNIT=KULOUT,FMT='('' RADSN = '',f6.2)') RADSN
 WRITE(UNIT=KULOUT,FMT='('' RADGR = '',f6.2)') RADGR
-WRITE(UNIT=KULOUT,FMT='('' RFRMIN = '',20E10.3)') RFRMIN
+WRITE(UNIT=KULOUT,FMT='('' RFRMIN = '',21E10.3)') RFRMIN
 
 ! -----------------------------------------------------------------------
 END ASSOCIATE

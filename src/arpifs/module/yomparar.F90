@@ -66,7 +66,7 @@ REAL(KIND=JPRB) :: VSIGQSAT ! coeff applied to qsat variance contribution
 ! Constants / tuning parameters for possible modifying some processes related to
 ! graupeln in RFRMIN(1:8),  IN - concentration in RFRMIN(9) and Kogan
 ! autoconversion in RFRMIN(10:11).
-REAL(KIND=JPRB) :: RFRMIN(20)
+REAL(KIND=JPRB) :: RFRMIN(21)
 
 ! switches for MF scheme (Pergaud et al)
 CHARACTER (LEN=4)  :: CMF_UPDRAFT  ! Type of Mass Flux Scheme

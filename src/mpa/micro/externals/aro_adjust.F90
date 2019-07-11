@@ -1,12 +1,14 @@
 !     ######spl
       SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT,  &
+                                  NGFL_EZDIAG, &
                                   OSUBG_COND, OSIGMAS, OCND2, &
                                   PTSTEP, PSIGQSAT, &
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PRI_MF, PCF_MF, &
                                   PTHS, PRS,  PSRCS, PCLDFR, &
-                                  PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, YDDDH)
+                                  PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, YDDDH, &
+                                  PGP2DSPP,PEZDIAG)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -81,10 +83,13 @@ USE MODD_CONF
 USE MODD_CST
 USE MODD_PARAMETERS
 USE MODD_RAIN_ICE_DESCR
+USE MODD_RAIN_ICE_PARAM
 USE MODD_BUDGET
+USE MODD_SPP_TYPE
 !
 USE MODI_ICE_ADJUST
 USE MODI_BUDGET
+USE SPP_MOD, ONLY : YSPP_CONFIG,YSPP
 !
 USE DDH_MIX , ONLY : TYP_DDH
 !
@@ -102,6 +107,7 @@ INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
 INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
+INTEGER,                  INTENT(IN)   :: NGFL_EZDIAG  ! Diagnostic array dimension
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 LOGICAL,                  INTENT(IN)   :: OSIGMAS  ! Switch for Sigma_s:
                                         ! use values computed in CONDENSATION
@@ -141,6 +147,9 @@ REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)  :: PSSIU  ! Sub-saturation with res
 REAL, DIMENSION(KLON,1,KLEV),   INTENT(OUT)  :: PIFR   ! Ratio cloud ice moist part to dry part.
 
 ! REAL, DIMENSION (KLON,1),       INTENT(IN)   :: PPBL    ! PBL top above ground (m)
+
+REAL, DIMENSION(KLON,YSPP%N2D), TARGET, INTENT(INOUT) :: PGP2DSPP
+REAL, DIMENSION(KLON,KLEV,NGFL_EZDIAG), INTENT(INOUT) :: PEZDIAG
 !
 TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 !
@@ -153,8 +162,8 @@ INTEGER                   :: KMI      ! Model index
 CHARACTER(LEN=4)          :: HFMFILE  ! Name of the output FM-file
 CHARACTER(LEN=4)          :: HLUOUT   ! Output-listing name for
                                                    ! model n
-CHARACTER*4               :: HRAD     ! Radiation scheme name
-CHARACTER*4               :: HTURBDIM ! Dimensionality of the
+CHARACTER(LEN=4)          :: HRAD     ! Radiation scheme name
+CHARACTER(LEN=4)          :: HTURBDIM ! Dimensionality of the
                                                    ! turbulence scheme
 !
 INTEGER :: JRR           ! Loop index for the moist and scalar variables
@@ -164,11 +173,13 @@ REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZCOR
                                     ! for the correction of negative rv
 REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZZZ
                                     ! model layer height
-REAL  :: ZMASSTOT                   ! total mass  for one water category
-                                    ! including the negative values
-REAL  :: ZMASSPOS                   ! total mass  for one water category
-                                    ! after removing the negative values
-REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
+!REAL  :: ZMASSTOT                   ! total mass  for one water category
+!                                    ! including the negative values
+!REAL  :: ZMASSPOS                   ! total mass  for one water category
+!                                    ! after removing the negative values
+!REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
+
+TYPE(TSPP_CONFIG_MPA) :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 !
 !
 !------------------------------------------------------------------------------
@@ -186,6 +197,30 @@ HRAD='NONE'
 HTURBDIM='1DIM'
 KMI=1
 
+! Copy SPP settings
+IF ( YSPP_CONFIG%LSPP ) THEN
+
+  IF ( YSPP_CONFIG%LPERT_PSIGQSAT ) &
+  CALL SET_SPP_TYPE(YSPP_PSIGQSAT, &
+   YSPP_CONFIG%LLNN_MEAN1, YSPP_CONFIG%LLNN_MEAN1_PSIGQSAT, &
+   YSPP_CONFIG%CMPERT_PSIGQSAT, YSPP_CONFIG%SDEV, &
+   YSPP_CONFIG%CLIP_PSIGQSAT, &
+   YSPP%MP_PSIGQSAT, &
+   KLON,KLEV,YSPP%N2D,NGFL_EZDIAG, &
+   YSPP_CONFIG%IEZDIAG_POS, &
+   PGP2DSPP,PSIGQSAT,PEZDIAG)
+                    
+  IF ( YSPP_CONFIG%LPERT_ICE_CLD_WGT ) &
+  CALL SET_SPP_TYPE(YSPP_ICE_CLD_WGT, &
+   YSPP_CONFIG%LLNN_MEAN1, YSPP_CONFIG%LLNN_MEAN1_ICE_CLD_WGT, &
+   YSPP_CONFIG%CMPERT_ICE_CLD_WGT, YSPP_CONFIG%SDEV, &
+   YSPP_CONFIG%CLIP_ICE_CLD_WGT, &
+   YSPP%MP_ICE_CLD_WGT, &
+   KLON,KLEV,YSPP%N2D,NGFL_EZDIAG, &
+   YSPP_CONFIG%IEZDIAG_POS, &
+   PGP2DSPP,XFRMIN(21),PEZDIAG)
+
+ENDIF 
 
 
 !
@@ -314,6 +349,8 @@ END SELECT
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & OCND2=OCND2, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
+        & YSPP_PSIGQSAT=YSPP_PSIGQSAT, &
+        & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
@@ -331,6 +368,8 @@ END SELECT
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & OCND2=OCND2, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
+        & YSPP_PSIGQSAT=YSPP_PSIGQSAT, &
+        & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
@@ -343,6 +382,10 @@ END SELECT
         & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), YDDDH=YDDDH,       &
         & PRHT=PRT(:,:,:,7), PRHS=PRS(:,:,:,7) )
     ENDIF
+
+ CALL CLEAR_SPP_TYPE(YSPP_PSIGQSAT)
+ CALL CLEAR_SPP_TYPE(YSPP_ICE_CLD_WGT)
+
 !
 !-------------------------------------------------------------------------------
 !

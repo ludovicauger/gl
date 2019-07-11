@@ -250,6 +250,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMSSMI=>{
 },
+ NAMSPP=>{
+},
  NAMSTA=>{
 },
  NAMSTOPH=>{

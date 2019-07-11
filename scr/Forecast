@@ -232,10 +232,26 @@ if [ $CHKEVO = "yes" ]; then
 fi
 
 # Get resolution dependent SPPT settings in case of SPG
-spgparam=$CLIMDIR/SPG_param_SDT.sh
-if [ -s $spgparam ]; then
+if [ $SPPT = "yes" -a LSPG_SDT = ".TRUE." ] ; then
+ spgparam=$CLIMDIR/SPG_param_SDT.sh
+ if [ -s $spgparam ]; then
     export SPGLAMBDA_SDT SPGMU_SDT SPGSIGMA_SDT
-. $spgparam
+    . $spgparam
+ else
+  echo "Could not find setup file for SPG"
+  exit 1
+ fi
+fi
+# Get resolution dependent SPP settings in case of SPG
+if [ $LSPP = ".TRUE." -a LSPG_SPP = ".TRUE." ] ; then
+ spgparam=$CLIMDIR/SPG_param_SPP.sh
+ if [ -s $spgparam ]; then
+    export SPGLAMBDA_SPP SPGMU_SPP SPGSIGMA_SPP
+    . $spgparam
+ else
+  echo "Could not find setup file for SPG"
+  exit 1
+ fi
 fi
 # Get resolution dependent SPP settings in case of SPG
 spgparam=$CLIMDIR/SPG_param_SPP.sh
