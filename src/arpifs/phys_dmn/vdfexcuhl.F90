@@ -6,6 +6,7 @@ SUBROUTINE VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
                   &PZINV  ,  KPBLTYPE , KDRAFT , &
                   &PQSVAR , PDQSDTEMP , &
                   &ZBUOY_COR, ZEN_CASC , ZWU ,&
+                  &PGP2DSPP, KGFL_EZDIAG, PEZDIAG, &
 !
 ! OUTPUT
                   &PTKE   , PMFLX , &
@@ -122,7 +123,12 @@ USE YOEVDF   , ONLY : &  !module/yoevdf.F90, phys_ec/suvdf.F90
    & RLAM     , & ! = 150._JPRB     , ASYMPTOTIC MIXING LENGTH FOR MOMENTUM
    & RKAP     , & ! = 0.4_JPRB      , VONKARMAN CONSTANT
    & RVDIFTS  , & ! = 1.5_JPRB      , FACTOR FOR TIME STEP WEIGHTING IN *VDF....*
-   & REPDU2       ! = (0.1_JPRB)**2 , MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER
+   & REPDU2   , & ! = (0.1_JPRB)**2 , MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER 
+   & RFAC_TWO_COEF, & !
+   & RZC_H, & ! 
+   & RZL_INF        ! 
+
+USE SPP_MOD  , ONLY : YSPP,YSPP_CONFIG
 
 
 
@@ -171,6 +177,9 @@ REAL(KIND=JPRB)   ,INTENT(IN) ::  ZEN_CASC  (KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN) ::  ZWU       (KLON,0:KLEV)
 !cstep/GL ---------------------------------------------
 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSPP(KLON,YSPP%N2D)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGFL_EZDIAG
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(KLON,KLEV,KGFL_EZDIAG) 
 
 ! DIAGNOSTIC OUTPUT
 !REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCFM   (KLON,KLEV)
@@ -231,7 +240,6 @@ REAL(KIND=JPRB) ::  ZC_0    , &    ! = 3.75 ,              C_0, EQ. (4)
          & ZC_N    , &    ! = 1.0_JPRB/(ZC_0**0.5),  C_N = C_D^0.25 = 1/C_0^0.5, EQ. (A9),
                           !                       SCALING NEUTRAL LENGTH SCALE AT SURFACE
          & ZWSTF   , &    ! = 0.2                 FACTOR IN EQ. (4)
-         & ZL_INF  , &    ! = 40.                 L_INFINITY, EQ. (B.3)
          & ZTKEMIN , &    ! 1e-3                  MINIMUM THRESHOLD FOR TKE
 !
          & ZHEIGHT    , & !      HEIGHT AT HALF LEVELS
@@ -280,7 +288,6 @@ REAL(KIND=JPRB) ::      ZPRANDT , PI2      , ZALPHA_C , ZALPHA_N, RHO      , &
              & DZ      , ZRI_FUL  , XAR      , X       , ZB       , DZM , X2, &
              & DZH     , DZM_INT  , DZH_INT  , ZAVE
 REAL(KIND=JPRB) ::      ZLENGTHRH,ZLENGTHRM, ZZ2GEO   , ZMIX    , &
-             & ZC_H     , & ! FACTOR Ch in Eq. (B1)
              & ZC_M     , & ! FACTOR Cm in Eq. (B2)
              & ZMIX2    , &
              & ZMIXH   , ZMIXM    , RPOW     , ZMIXH_STABLE, &
@@ -290,8 +297,8 @@ REAL(KIND=JPRB) ::      ZLENGTHRH,ZLENGTHRM, ZZ2GEO   , ZMIX    , &
 REAL(KIND=JPRB) ::     ZDQDVAR
 	
 
-REAL(KIND=JPRB) ::      FAC_TWO_COEF, ZHFAC, ZIFAC, ZTMP
-REAL(KIND=JPRB) ::      ZTHM1                 !POTENTIAL TEMPERATURE
+REAL(KIND=JPRB) ::      ZHFAC, ZIFAC, ZTMP
+REAL(KIND=JPRB) ::      ZTHM1                 !POTENTIAL TEMPERATURE 
 REAL(KIND=JPRB) ::      ZVIRT                 !WATER PART OF VIRTUAL (POTENTIAL) TEMPERATURE
 REAL(KIND=JPRB) ::      ZPRES_0               !REFERENCE PRESSURE FOR EXNER FUNCTION
 REAL(KIND=JPRB) ::      ZCFRAC
@@ -303,6 +310,10 @@ LOGICAL ::         EN_CASC
 LOGICAL ::         LWINDADJ
 REAL(KIND=JPRB) :: ZREPUST,  ZCFHNEW
 REAL(KIND=JPRB) :: ZWECUTOP(KLON)
+
+! SPP
+REAL(KIND=JPRB) :: ZFAC_TWO_COEF(KLON),ZC_H(KLON),ZL_INF(KLON),ZMU,ZVAL
+INTEGER(KIND=JPIM) :: JKO,JKE
 
 ASSOCIATE(YSURF=>YREPHY%YSURF)
 
@@ -354,21 +365,11 @@ ZALPHA_C = ZC_N *RKAP * 3._JPRB / ZPRANDT      ! alpha_c = 3 * c_n * kappa / Pr 
 ZB       = 4._JPRB                             !factor b, Eq. (10)
 
 !CGL different values
-!ZC_H     = 0.20_JPRB                    !c_h, Eq. (B.1)
-!ZC_H     = 0.15_JPRB                    !c_h, Eq. (B.1)
-ZC_H     = 0.11_JPRB                    !c_h, Eq. (B.1)
 ZC_M_MAX = 2._JPRB                     !limiter for c_m
 
 IF (LWINDADJ) THEN
   ZC_M_MAX = 3._JPRB
 ENDIF
-
-!ZL_INF   = 75._JPRB                    != l_infinity, Eq. (B.3)
-!ZL_INF   = 100._JPRB                    != l_infinity, Eq. (B.3)
-ZL_INF   = 40._JPRB                    != l_infinity, Eq. (B.3)
-
-FAC_TWO_COEF = 2.0_JPRB            !Eddy diffusivity for TKE diffusion is 2K_m
-
 
 
 ! TKE is defined at half levels.
@@ -391,6 +392,78 @@ LLRICU = .TRUE.   ! switch for top-entrainment efficiency closure using Ri^cu at
 LLRICU = .FALSE.
 EN_CASC = .TRUE.
 
+! Init SPP
+IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_RFAC_TWOC) THEN
+  IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_RFAC_TWOC) THEN
+    ZMU = -0.5_JPRB * (YSPP_CONFIG%CMPERT_RFAC_TWOC * YSPP_CONFIG%SDEV)**2
+  ELSE
+    ZMU = 0._JPRB
+  ENDIF
+  DO JL=KIDIA,KFDIA
+    ZVAL = RFAC_TWO_COEF*EXP(ZMU+YSPP_CONFIG%CMPERT_RFAC_TWOC*PGP2DSPP(JL,YSPP%MP_RFAC_TWOC))
+    ZFAC_TWO_COEF(JL) = MAX(YSPP_CONFIG%CLIP_RFAC_TWOC(1),MIN(ZVAL,YSPP_CONFIG%CLIP_RFAC_TWOC(2)))
+  ENDDO
+  IF ( YSPP_CONFIG%IEZDIAG_POS > 0 ) THEN
+   JKO=2*YSPP%MP_RFAC_TWOC-1
+   JKE=2*YSPP%MP_RFAC_TWOC
+   DO JL=KIDIA,KFDIA
+    PEZDIAG(JL,JKO,YSPP_CONFIG%IEZDIAG_POS) = PGP2DSPP(JL,YSPP%MP_RFAC_TWOC)
+    PEZDIAG(JL,JKE,YSPP_CONFIG%IEZDIAG_POS) = ZFAC_TWO_COEF(JL)
+   ENDDO
+  ENDIF
+ELSE
+  DO JL=KIDIA,KFDIA
+    ZFAC_TWO_COEF(JL) = RFAC_TWO_COEF
+  ENDDO
+ENDIF
+
+IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_RZC_H) THEN
+  IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_RZC_H) THEN
+    ZMU = -0.5_JPRB * (YSPP_CONFIG%CMPERT_RZC_H * YSPP_CONFIG%SDEV)**2
+  ELSE
+    ZMU = 0._JPRB
+  ENDIF
+  DO JL=KIDIA,KFDIA
+    ZVAL = RZC_H*EXP(ZMU+YSPP_CONFIG%CMPERT_RZC_H*PGP2DSPP(JL,YSPP%MP_RZC_H))
+    ZC_H(JL) = MAX(YSPP_CONFIG%CLIP_RZC_H(1),MIN(ZVAL,YSPP_CONFIG%CLIP_RZC_H(2)))
+  ENDDO
+  IF ( YSPP_CONFIG%IEZDIAG_POS > 0 ) THEN
+   JKO=2*YSPP%MP_RZC_H-1
+   JKE=2*YSPP%MP_RZC_H
+   DO JL=KIDIA,KFDIA
+    PEZDIAG(JL,JKO,YSPP_CONFIG%IEZDIAG_POS) = PGP2DSPP(JL,YSPP%MP_RZC_H)
+    PEZDIAG(JL,JKE,YSPP_CONFIG%IEZDIAG_POS) = ZC_H(JL)
+   ENDDO
+  ENDIF
+ELSE
+  DO JL=KIDIA,KFDIA
+    ZC_H(JL) = RZC_H
+  ENDDO
+ENDIF
+
+IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_RZL_INF) THEN
+  IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_RZL_INF) THEN
+    ZMU = -0.5_JPRB * (YSPP_CONFIG%CMPERT_RZL_INF * YSPP_CONFIG%SDEV)**2
+  ELSE
+    ZMU = 0._JPRB
+  ENDIF
+  DO JL=KIDIA,KFDIA
+    ZVAL = RZL_INF*EXP(ZMU+YSPP_CONFIG%CMPERT_RZL_INF*PGP2DSPP(JL,YSPP%MP_RZL_INF))
+    ZL_INF(JL) = MAX(YSPP_CONFIG%CLIP_RZL_INF(1),MIN(ZVAL,YSPP_CONFIG%CLIP_RZL_INF(2)))
+  ENDDO
+  IF ( YSPP_CONFIG%IEZDIAG_POS > 0 ) THEN
+   JKO=2*YSPP%MP_RZL_INF-1
+   JKE=2*YSPP%MP_RZL_INF
+   DO JL=KIDIA,KFDIA
+    PEZDIAG(JL,JKO,YSPP_CONFIG%IEZDIAG_POS) = PGP2DSPP(JL,YSPP%MP_RZL_INF)
+    PEZDIAG(JL,JKE,YSPP_CONFIG%IEZDIAG_POS) = ZL_INF(JL)
+   ENDDO
+  ENDIF
+ELSE
+  DO JL=KIDIA,KFDIA
+    ZL_INF(JL) = RZL_INF
+  ENDDO
+ENDIF
 
 !        1.1    PREPARE FOR MIXED LAYER DEPTH
 !               ------- --- ----- ----- -----
@@ -533,7 +606,7 @@ DO JK = KLEV - 1 , 1 , -1
 !     do a simple contribution of TKE to windshear to compute RI number
       Z2GEOMF = (PGEOM1 (JL,JK)-PGEOH(JL,KLEV)) + (PGEOM1 (JL,JK+1) - PGEOH(JL,KLEV))
       ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB)
-      ZMIX2   = ZL_INF / (1.0_JPRB + ZL_INF / ( ZC_N * RKAP * ZHEIGHT))
+      ZMIX2   = ZL_INF(JL) / (1.0_JPRB + ZL_INF(JL) / ( ZC_N * RKAP * ZHEIGHT))
       ZRI2   (JL,JK) = ZBUOY2 (JL,JK) / &
      &    ( ZSHEAR(JL,JK)**2 + (ZWU(JL,JK)/RLAM)**4 + ZSTRESFAC(JL)*PTKE(JL,JK)**2/ZMIX2**4)**0.5_JPRB
 
@@ -660,8 +733,9 @@ DO JK = 1, KLEV-1
     ZZ2GEO  = ZCONS2 * Z2GEOMF
     ZMIX    = ZZ2GEO / (1.0_JPRB + ZCONS23 * Z2GEOMF)
 
-    ZC_M  = ZC_H * MAX(1.0_JPRB,MIN(1.0_JPRB +ZRI2(JL,JK),ZC_M_MAX))
-    ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB)
+    ZC_M  = ZC_H(JL) * MAX(1.0_JPRB,MIN(1.0_JPRB +2.0_JPRB*ZRI2(JL,JK),ZC_M_MAX))    
+    ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB) 
+
 
 !    IF (LWINDADJ) THEN
 !
@@ -670,7 +744,7 @@ DO JK = 1, KLEV-1
 !     ! enhanced mxixing (max. fact. ZIFAC) as decreasing function of height, height = poormans monin obhukov length ZTMP
 !     ! do only for strong wind conditions, with hight u* ( 1- exp(-(u*/1.0)^4)
 !
-!     ZC_M  = ZC_H * MAX(1.0_JPRB,MIN(1.0_JPRB +2.0_JPRB*ZRI2(JL,JK),ZC_M_MAX))
+!     ZC_M  = ZC_H(JL) * MAX(1.0_JPRB,MIN(1.0_JPRB +2.0_JPRB*ZRI2(JL,JK),ZC_M_MAX))
 !     ZDU2 (JL)  = MAX (REPDU2 , ( PUM1 (JL,KLEV-1) - PUM1 (JL,KLEV) )**2 + &
 !                       &        ( PVM1 (JL,KLEV-1) - PVM1 (JL,KLEV) )**2 )
 !     ZTMP = ZUST(JL)/MAX(ABS(ZBUOY(JL,KLEV-1)),0.00001_JPRB)*ZDU2(JL)**0.5/&
@@ -683,7 +757,7 @@ DO JK = 1, KLEV-1
     ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB)
 
 ! limited to half the neutral value
-    ZMIX2   = ZL_INF / (1.0_JPRB + ZL_INF / (0.5_JPRB * ZC_N *RKAP * ZHEIGHT))
+    ZMIX2   = ZL_INF(JL) / (1.0_JPRB + ZL_INF(JL) / (0.5_JPRB * ZC_N *RKAP * ZHEIGHT))
 
     RPOW = 2.0_JPRB      ! NO PHYS.
                  ! ADDED FOR CONTINUITY BETWEEN UNSTABLE AND STABLE
@@ -698,7 +772,7 @@ DO JK = 1, KLEV-1
 
 ! here the modified stable length scales
     IF (ZNBRUNT.GT.0._JPRB) THEN
-      ZMIXH_STABLE = ZC_H * ZTKESQ / SQRT(ZNBRUNT)
+      ZMIXH_STABLE = ZC_H(JL) * ZTKESQ / SQRT(ZNBRUNT)
       ZMIXCH = (ZMIXH_STABLE**(-RPOW) + ZMIXH**(-RPOW))**(1./(-RPOW))
       ZMIXCH = ZMIXH / ZMIXCH
       ZMIXM_STABLE = ZC_M * ZTKESQ / SQRT(ZNBRUNT)
@@ -714,7 +788,7 @@ DO JK = 1, KLEV-1
     ZLENGTH_H (JL,JK) = ZMIXH / ZMIXCH
 
 !  IF ( JL .EQ. 1  .AND.  JK .GT. 35 ) THEN
-!    write (186,*) ZHEIGHT, ZLENGTH_M (JL,JK), ZLENGTH_H (JL,JK), ZMIX2, ZC_H * ZTKESQ/SQRT( MAX(ZNBRUNT,1E-5) ), &
+!    write (186,*) ZHEIGHT, ZLENGTH_M (JL,JK), ZLENGTH_H (JL,JK), ZMIX2, ZC_H(JL) * ZTKESQ/SQRT( MAX(ZNBRUNT,1E-5) ), &
 !   &    ZC_M * ZTKESQ/SQRT( MAX(ZNBRUNT,1E-5)), ZTKESQ, ZNBRUNT, ZMIXM, ZMIXCM, ZMIXDWM(JL,JK), ZRI2(JL,JK), ZMIXQUADM(JL,JK), &
 !   &    (PUM1(JL,JK+1)**2 + PVM1(JL,JK+1)**2)**0.5, ZC_M, ZUST (JL), ZIFAC*ZHFAC, "V10 cleanup version test"
 !  ENDIF
@@ -763,8 +837,8 @@ DO JK=KLEV-1,1,-1
 ! check this in the diffusion solver
 
 ! picked from ECHAM4 code
-!    ZCDUM (JL,JK) = FAC_TWO_COEF * PCFM (JL,JK)
-    ZCDUM (JL,JK) = FAC_TWO_COEF * PCFM (JL,JK) * ZCFNC1
+!    ZCDUM (JL,JK) = FAC_TWO_COEF(JL) * PCFM (JL,JK)
+    ZCDUM (JL,JK) = ZFAC_TWO_COEF(JL) * PCFM (JL,JK) * ZCFNC1
 
    PKH (JL,JK) = PCFH (JL,JK)
   ENDDO

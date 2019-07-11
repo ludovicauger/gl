@@ -158,6 +158,7 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMSPJB  , ONLY : BACKGROUND, ALLOCATE_JB_REF_STATE
 USE MPL_MODULE, ONLY : MPL_END, MPL_BARRIER
 USE IOSTREAM_MIX,   ONLY : IOSTREAM_STATS
+USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 !     ------------------------------------------------------------------
 
@@ -191,6 +192,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "gstats_output_ifs.intfb.h"
+#include "get_spp_conf.intfb.h"
+#include "ini_spp.intfb.h"
 #include "inifger.intfb.h"
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
@@ -923,6 +926,12 @@ CALL SUSPSDT(YDGEOMETRY)
 IF (LSPSDT.AND.LSTOPH) THEN
   CALL ABOR1('LSPSDT.AND.LSTOPH==T is not allowed!')
 ENDIF
+
+!     Set up stochastically perturbed parameterisation scheme
+
+WRITE(NULOUT,*) '--- Set up stochastically perturbed parametrization scheme (SPP)  ',CLINE
+CALL GET_SPP_CONF(YSPP_CONFIG)
+CALL INI_SPP(YSPP_CONFIG, YSPP)
 
 !*    Create io server file templates
 !     provide optional GEOMETRY argument here, since these are MODEL processes rather than IO_SERV ones
