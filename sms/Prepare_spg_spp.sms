@@ -1,0 +1,13 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Prepare_spg_spp.sms:  run Prepare_spg in SPP mode
+%end
+
+%ENVT% Prepare_spg SPP
+
+%include <end.h>
+
+%comment
+%end
