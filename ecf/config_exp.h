@@ -242,6 +242,18 @@ if [ "$SPPT" == yes ]; then             # Options to be written to NAMSPSDT
   SPGADTMAX_SDT=3.0                     # -"-
 fi
 
+export LSPP='.FALSE.'                    # Activate LSPP (.TRUE.|.FALSE.)
+if [ "$LSPP" = ".TRUE." ]; then         # Options to be written to NAMSPP
+  SDEV_SPP=0.2                          # Standard deviation
+  TAU_SPP=21600.                        # Time scale (seconds)
+  XLCOR_SPP=1000000.                    # Length scale (m)
+  LSPG_SPP=.TRUE.                       # Use SPG pattern generator in SPP
+  SPGQ_SPP=0.5                          # only used for LSPG_SPP=T
+  SPGADTMIN_SPP=0.15                    # -"-
+  SPGADTMAX_SPP=3.0                     # -"-
+  export SDEV_SPP TAU_SPP XLCOR_SPP LSPG_SPP SPGQ_SPP SPGADTMIN_SPP SPGADTMAX_SPP
+fi
+
 # *** This part is for EDA with observations perturbation
 # Only active in ensemble mode
 PERTATMO=CCMA                           # ECMAIN  : In-line observation perturbation using the default IFS way.
