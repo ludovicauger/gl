@@ -27,21 +27,21 @@
 !
 !
 !!****  *TURB* - computes the turbulent source terms for the prognostic
-!!               variables.
+!!               variables. 
 !!
 !!    PURPOSE
 !!    -------
-!!****  The purpose of this routine is to compute the source terms in
-!!    the evolution equations due to the turbulent mixing.
+!!****  The purpose of this routine is to compute the source terms in 
+!!    the evolution equations due to the turbulent mixing. 
 !!      The source term is computed as the divergence of the turbulent fluxes.
 !!    The cartesian fluxes are obtained by a one and a half order closure, based
-!!    on a prognostic equation for the Turbulence Kinetic Energy( TKE ). The
-!!    system is closed by prescribing a turbulent mixing length. Different
-!!    choices are available for this length.
+!!    on a prognostic equation for the Turbulence Kinetic Energy( TKE ). The 
+!!    system is closed by prescribing a turbulent mixing length. Different 
+!!    choices are available for this length. 
 !
 !!**  METHOD
 !!    ------
-!!
+!!    
 !!      The dimensionality of the turbulence parameterization can be chosen by
 !!    means of the parameter HTURBDIM:
 !!           * HTURBDIM='1DIM' the parameterization is 1D but can be used in
@@ -49,7 +49,7 @@
 !!    turbulent fluxes are taken into account.
 !!           *  HTURBDIM='3DIM' the parameterization is fully 2D or 3D depending
 !!    on the model  dimensionality. Of course, it does not make any sense to
-!!    activate this option with a 1D model.
+!!    activate this option with a 1D model. 
 !!
 !!      The following steps are made:
 !!      1- Preliminary computations.
@@ -60,39 +60,39 @@
 !!             original level of an air particule having an initial internal
 !!             energy equal to its TKE and stopped by the buoyancy forces.
 !!             The discrete formulation is second order accurate.
-!!           * HTURBLEN='DELT' the mixing length is given by the mesh size
-!!             depending on the model dimensionality, this length is limited
+!!           * HTURBLEN='DELT' the mixing length is given by the mesh size 
+!!             depending on the model dimensionality, this length is limited 
 !!             with the ground distance.
-!!           * HTURBLEN='DEAR' the mixing length is given by the mesh size
-!!             depending on the model dimensionality, this length is limited
+!!           * HTURBLEN='DEAR' the mixing length is given by the mesh size 
+!!             depending on the model dimensionality, this length is limited 
 !!             with the ground distance and also by the Deardorff mixing length
 !!             pertinent in the stable cases.
-!!           * HTURBLEN='KEPS' the mixing length is deduced from the TKE
+!!           * HTURBLEN='KEPS' the mixing length is deduced from the TKE 
 !!             dissipation, which becomes a prognostic variable of the model (
-!!             Duynkerke formulation).
+!!             Duynkerke formulation).   
 !!      3'- The cloud mixing length is computed according to HTURBLEN_CLOUD
 !!             and emphasized following the CEI index
 !!      4- The conservative variables are computed along with Lv/Cp.
 !!      5- The turbulent Prandtl numbers are computed from the resolved fields
-!!         and TKE
+!!         and TKE 
 !!      6- The sources associated to the vertical turbulent fluxes are computed
-!!      with a temporal scheme allowing a degree of implicitness given by
+!!      with a temporal scheme allowing a degree of implicitness given by 
 !!      PIMPL, varying from PIMPL=0. ( purely explicit scheme) to PIMPL=1.
 !!      ( purely implicit scheme)
 !!      The sources associated to the horizontal fluxes are computed with a
 !!      purely explicit temporal scheme. These sources are only computed when
 !!      the turbulence parameterization is 2D or 3D( HTURBDIM='3DIM' ).
-!!      7- The sources for TKE are computed, along with the dissipation of TKE
+!!      7- The sources for TKE are computed, along with the dissipation of TKE 
 !!      if HTURBLEN='KEPS'.
-!!      8- Some turbulence-related quantities are stored in the synchronous
+!!      8- Some turbulence-related quantities are stored in the synchronous 
 !!      FM-file.
-!!      9- The non-conservative variables are retrieved.
-!!
-!!
+!!      9- The non-conservative variables are retrieved.  
+!!    
+!!      
 !!      The saving of the fields in the synchronous FM-file is controlled by:
 !!        * OTURB_FLX => saves all the turbulent fluxes and correlations
 !!        * OTURB_DIAG=> saves the turbulent Prandtl and Schmidt numbers, the
-!!                       source terms of TKE and dissipation of TKE
+!!                       source terms of TKE and dissipation of TKE 
 !!
 !!    EXTERNAL
 !!    --------
@@ -119,25 +119,25 @@
 !!
 !!       MODD_CTURB : contains turbulence scheme constants
 !!                    XCMFS,XCED       to compute the dissipation mixing length
-!!                    XTKEMIN  minimum values for the TKE
-!!                    XLINI,XLINF      to compute Bougeault-Lacarrere mixing
+!!                    XTKEMIN  minimum values for the TKE 
+!!                    XLINI,XLINF      to compute Bougeault-Lacarrere mixing 
 !!                                     length
 !!      Module MODD_BUDGET:
-!!         NBUMOD
-!!         CBUTYPE
-!!         NBUPROCCTR
-!!         LBU_RU
-!!         LBU_RV
-!!         LBU_RW
-!!         LBU_RTH
-!!         LBU_RSV1
-!!         LBU_RRV
-!!         LBU_RRC
-!!         LBU_RRR
-!!         LBU_RRI
-!!         LBU_RRS
-!!         LBU_RRG
-!!         LBU_RRH
+!!         NBUMOD  
+!!         CBUTYPE 
+!!         NBUPROCCTR 
+!!         LBU_RU     
+!!         LBU_RV     
+!!         LBU_RW     
+!!         LBU_RTH    
+!!         LBU_RSV1   
+!!         LBU_RRV    
+!!         LBU_RRC    
+!!         LBU_RRR    
+!!         LBU_RRI    
+!!         LBU_RRS    
+!!         LBU_RRG    
+!!         LBU_RRH    
 !!
 !!    REFERENCE
 !!    ---------
@@ -151,11 +151,11 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original         05/10/94
-!!      Modifications: Feb 14, 1995 (J.Cuxart and J.Stein)
+!!      Modifications: Feb 14, 1995 (J.Cuxart and J.Stein) 
 !!                                  Doctorization and Optimization
-!!      Modifications: March 21, 1995 (J.M. Carriere)
+!!      Modifications: March 21, 1995 (J.M. Carriere) 
 !!                                  Introduction of cloud water
-!!      Modifications: June   1, 1995 (J.Cuxart     )
+!!      Modifications: June   1, 1995 (J.Cuxart     ) 
 !!                                  take min(Kz,delta)
 !!      Modifications: June   1, 1995 (J.Stein J.Cuxart)
 !!                                  remove unnecessary arrays and change Prandtl
@@ -163,18 +163,18 @@
 !!      Modifications: July  20, 1995 (J.Stein) remove MODI_ground_ocean +
 !!                                TZDTCUR + MODD_TIME because they are not used
 !!                                change RW in RNP for the outputs
-!!      Modifications: August 21, 1995 (Ph. Bougeault)
+!!      Modifications: August 21, 1995 (Ph. Bougeault)   
 !!                                  take min(K(z-zsol),delta)
 !!      Modifications: Sept 14, 1995 (Ph Bougeault, J. Cuxart)
-!!         second order BL89 mixing length computations + add Deardorff length
+!!         second order BL89 mixing length computations + add Deardorff length 
 !!         in the Delta case for stable cases
 !!      Modifications: Sept 19, 1995 (J. Stein, J. Cuxart)
 !!         define a DEAR case for the mixing length, add MODI_BUDGET and change
 !!         some BUDGET calls, add LES tools
 !!      Modifications: Oct  16, 1995 (J. Stein) change the budget calls
-!!      Modifications: Feb  28, 1996 (J. Stein) optimization +
+!!      Modifications: Feb  28, 1996 (J. Stein) optimization + 
 !!                                              remove min(K(z-zsol),delta)+
-!!                                              bug in the tangential fluxes
+!!                                              bug in the tangential fluxes 
 !!      Modifications: Oct  16, 1996 (J. Stein) change the subgrid condensation
 !!                                              scheme + temporal discretization
 !!      Modifications: Dec  19, 1996 (J.-P. Pinty) update the budget calls
@@ -197,7 +197,7 @@
 !!                     Feb 20, 2003 (J.-P. Pinty) Add reversible ice processes
 !!                     May,26  2004 (P Jabouille) coef for computing dissipative heating
 !!                     Sept 2004 (M.Tomasini) Cloud Mixing length modification
-!!                                            following the instability
+!!                                            following the instability 
 !!                                            criterium CEI calculated in modeln
 !!                     May   2006    Remove KEPS
 !!                     Sept.2006 (I.Sandu): Modification of the stability criterion for
@@ -214,7 +214,7 @@
 !!                     July 2015 (Wim de Rooy)  modifications to run with RACMO
 !!                                              turbulence (LHARAT=TRUE)
 !! --------------------------------------------------------------------------
-!
+!       
 !*      0. DECLARATIONS
 !          ------------
 !
@@ -230,7 +230,7 @@ USE MODI_BL89
 USE MODI_TURB_VER
 !!MODIF AROME
 !USE MODI_ROTATE_WIND
-!USE MODI_TURB_HOR_SPLT
+!USE MODI_TURB_HOR_SPLT 
 USE MODI_TKE_EPS_SOURCES
 USE MODI_SHUMAN
 USE MODI_GRADIENT_M
@@ -258,10 +258,10 @@ IMPLICIT NONE
 !
 !
 !
-INTEGER,                INTENT(IN)   :: KKA           !near ground array index
+INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
 INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
 INTEGER,                INTENT(IN)   :: KKL           !vert. levels type 1=MNH -1=ARO
-INTEGER,                INTENT(IN)   :: KMI           ! model index number
+INTEGER,                INTENT(IN)   :: KMI           ! model index number  
 INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
 INTEGER,                INTENT(IN)   :: KRRL          ! number of liquid water var.
 INTEGER,                INTENT(IN)   :: KRRI          ! number of ice water var.
@@ -274,10 +274,10 @@ LOGICAL,                INTENT(IN)   ::  OTURB_FLX    ! switch to write the
                                  ! turbulent fluxes in the syncronous FM-file
 LOGICAL,                INTENT(IN)   ::  OTURB_DIAG   ! switch to write some
                                  ! diagnostic fields in the syncronous FM-file
-LOGICAL,                INTENT(IN)   ::  OSUBG_COND   ! switch for SUBGrid
+LOGICAL,                INTENT(IN)   ::  OSUBG_COND   ! switch for SUBGrid 
                                  ! CONDensation
 LOGICAL,                INTENT(IN)   ::  ORMC01       ! switch for RMC01 lengths in SBL
-CHARACTER*4           , INTENT(IN)      ::  HTURBDIM  ! dimensionality of the
+CHARACTER*4           , INTENT(IN)      ::  HTURBDIM  ! dimensionality of the 
                                  ! turbulence scheme
 CHARACTER*4           , INTENT(IN)   ::  HTURBLEN     ! kind of mixing length
 CHARACTER*4           , INTENT(IN)   ::  HTOM         ! kind of Third Order Moment
@@ -285,8 +285,8 @@ CHARACTER*4           , INTENT(IN)   ::  HTURBLEN_CL  ! kind of cloud mixing len
 CHARACTER*1           , INTENT(IN)   ::  HINST_SFU    ! temporal location of the
                                                       ! surface friction flux
 REAL,                   INTENT(IN)   ::  PIMPL        ! degree of implicitness
-REAL,                   INTENT(IN)   ::  PTSTEP_UVW   ! Dynamical timestep
-REAL,                   INTENT(IN)   ::  PTSTEP_MET   ! Timestep for meteorological variables
+REAL,                   INTENT(IN)   ::  PTSTEP_UVW   ! Dynamical timestep 
+REAL,                   INTENT(IN)   ::  PTSTEP_MET   ! Timestep for meteorological variables                        
 REAL,                   INTENT(IN)   ::  PTSTEP_SV    ! Timestep for tracer variables
 CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
                                                       ! FM-file
@@ -298,7 +298,7 @@ CHARACTER(LEN=4),       INTENT(IN)   ::  HMF_UPDRAFT  ! Type of Mass Flux Scheme
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)   :: PDXX,PDYY,PDZZ,PDZX,PDZY
                                         ! metric coefficients
-REAL, DIMENSION(:,:,:), INTENT(IN)   :: PZZ       !  physical distance
+REAL, DIMENSION(:,:,:), INTENT(IN)   :: PZZ       !  physical distance 
 ! between 2 succesive grid points along the K direction
 REAL, DIMENSION(:,:),   INTENT(IN)      ::  PDIRCOSXW, PDIRCOSYW, PDIRCOSZW
 ! Director Cosinus along x, y and z directions at surface w-point
@@ -311,15 +311,15 @@ REAL, DIMENSION(:,:,:), INTENT(IN)      ::  MFMOIST ! moist mass flux dual schem
 
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PTHVREF   ! Virtual Potential
                                         ! Temperature of the reference state
-REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PRHODREF  ! dry density of the
+REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PRHODREF  ! dry density of the 
                                         ! reference state
 !
 REAL, DIMENSION(:,:),   INTENT(IN)      ::  PSFTH,PSFRV,   &
-! normal surface fluxes of theta and Rv
+! normal surface fluxes of theta and Rv 
                                             PSFU,PSFV
-! normal surface fluxes of (u,v) parallel to the orography
+! normal surface fluxes of (u,v) parallel to the orography 
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PSFSV
-! normal surface fluxes of Scalar var.
+! normal surface fluxes of Scalar var. 
 !
 !    prognostic variables at t- deltat
 REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PPABSM      ! Pressure at time t-1
@@ -334,7 +334,7 @@ REAL, DIMENSION(:,:),     INTENT(INOUT) :: PSBL_DEPTH ! SBL depth for RMC01
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PUT,PVT,PWT ! Wind  at t
 !    variables for cloud mixing length
 REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PCEI ! Cloud Entrainment instability
-                                                 ! index to emphasize localy
+                                                 ! index to emphasize localy 
                                                  ! turbulent fluxes
 REAL, INTENT(IN)      ::  PCEI_MIN ! minimum threshold for the instability index CEI
 REAL, INTENT(IN)      ::  PCEI_MAX ! maximum threshold for the instability index CEI
@@ -342,26 +342,26 @@ REAL, INTENT(IN)      ::  PCOEF_AMPL_SAT ! saturation of the amplification coeff
 !
 !   thermodynamical variables which are transformed in conservative var.
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PTHLM       ! conservative pot. temp.
-REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRM         ! water var.  where
-                             ! PRM(:,:,:,1) is the conservative mixing ratio
+REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRM         ! water var.  where 
+                             ! PRM(:,:,:,1) is the conservative mixing ratio        
 !
-! sources of momentum, conservative potential temperature, Turb. Kin. Energy,
+! sources of momentum, conservative potential temperature, Turb. Kin. Energy, 
 ! TKE dissipation
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PRUS,PRVS,PRWS,PRTHLS,PRTKES
 ! Source terms for all water kinds, PRRS(:,:,:,1) is used for the conservative
 ! mixing ratio
-REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRRS
+REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRRS 
 ! Source terms for all passive scalar variables
 REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRSVS
-! Sigma_s at time t+1 : square root of the variance of the deviation to the
-! saturation
+! Sigma_s at time t+1 : square root of the variance of the deviation to the 
+! saturation 
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PSIGS
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRUS_TURB   ! evolution of rhoJ*U   by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRVS_TURB   ! evolution of rhoJ*V   by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRTHLS_TURB ! evolution of rhoJ*thl by turbulence only
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PDRRTS_TURB  ! evolution of rhoJ*rt  by turbulence only
 REAL, DIMENSION(:,:,:,:), INTENT(OUT)   ::  PDRSVS_TURB  ! evolution of rhoJ*Sv  by turbulence only
-REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF
+REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PFLXZTHVMF 
 !                                           MF contribution for vert. turb. transport
 !                                           used in the buoy. prod. of TKE
 REAL, DIMENSION(:,:,:), INTENT(OUT)  :: PWTH       ! heat flux
@@ -396,7 +396,7 @@ REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) ::     &
           ZLOCPEXNM,                  &  ! Lv/Cp/EXNREF at t-1
           ZLM,                        &  ! Turbulent mixing length
           ZLEPS,                      &  ! Dissipative length
-          ZTRH,                       &  !
+          ZTRH,                       &  ! 
           ZATHETA,ZAMOIST,            &  ! coefficients for s = f (Thetal,Rnp)
           ZCOEF_DISS,                 &  ! 1/(Cph*Exner) for dissipative heating
           ZFRAC_ICE,                  &  ! ri fraction of rc+ri
@@ -404,15 +404,15 @@ REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) ::     &
           ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR,&  ! opposite of verticale derivate of 3rd order moments
           ZTHLM                          ! initial potential temp.
 REAL, DIMENSION(SIZE(PRM,1),SIZE(PRM,2),SIZE(PRM,3),SIZE(PRM,4)) ::     &
-          ZRM                            ! initial mixing ratio
+          ZRM                            ! initial mixing ratio 
 REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2)) ::  ZTAU11M,ZTAU12M,  &
                                                  ZTAU22M,ZTAU33M,  &
             ! tangential surface fluxes in the axes following the orography
                                                  ZUSLOPE,ZVSLOPE,  &
-            ! wind components at the first mass level parallel
-            ! to the orography
+            ! wind components at the first mass level parallel 
+            ! to the orography 
                                                  ZCDUEFF,          &
-            ! - Cd*||u|| where ||u|| is the module of the wind tangential to
+            ! - Cd*||u|| where ||u|| is the module of the wind tangential to 
             ! orography (ZUSLOPE,ZVSLOPE) at the surface.
                                                  ZUSTAR, ZLMO,     &
                                                  ZRVM, ZSFRV
@@ -420,7 +420,7 @@ REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2)) ::  ZTAU11M,ZTAU12M,  &
 !
             ! Virtual Potential Temp. used
             ! in the Deardorff mixing length computation
-REAL, DIMENSION(:,:,:), ALLOCATABLE  :: &
+REAL, DIMENSION(:,:,:), ALLOCATABLE  :: &  
           ZLVOCPEXNM,ZLSOCPEXNM,      &  ! Lv/Cp/EXNREF and Ls/Cp/EXNREF at t-1
           ZATHETA_ICE,ZAMOIST_ICE        ! coefficients for s = f (Thetal,Rnp)
 !
@@ -430,7 +430,7 @@ REAL                :: ZRVORD       ! RV/RD
 INTEGER             :: IKB,IKE      ! index value for the
 ! Beginning and the End of the physical domain for the mass points
 INTEGER             :: IKT          ! array size in k direction
-INTEGER             :: IKTB,IKTE    ! start, end of k loops in physical domain
+INTEGER             :: IKTB,IKTE    ! start, end of k loops in physical domain 
 INTEGER             :: JRR,JK,JSV   ! loop counters
 INTEGER             :: JI,JJ        ! loop counters
 INTEGER             :: IRESP        ! Return code of FM routines
@@ -439,7 +439,7 @@ INTEGER             :: ILENCH       ! Length of comment string in LFIFM file
 CHARACTER (LEN=100) :: YCOMMENT     ! comment string in LFIFM file
 CHARACTER (LEN=16)  :: YRECFM       ! Name of the desired field in LFIFM file
 REAL                :: ZL0          ! Max. Mixing Length in Blakadar formula
-REAL                :: ZALPHA       ! proportionnality constant between Dz/2 and
+REAL                :: ZALPHA       ! proportionnality constant between Dz/2 and 
 !                                   ! BL89 mixing length near the surface
 !
 REAL :: ZTIME1, ZTIME2
@@ -447,7 +447,7 @@ REAL :: ZTIME1, ZTIME2
 !*      1.PRELIMINARIES
 !         -------------
 !
-!*      1.1 Set the internal domains, ZEXPL
+!*      1.1 Set the internal domains, ZEXPL 
 !
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -463,8 +463,8 @@ IF (LHARAT .AND. LLES_CALL) THEN
 ENDIF
 
 
-IKT=SIZE(PTHLM,3)
-IKTB=1+JPVEXT_TURB
+IKT=SIZE(PTHLM,3)          
+IKTB=1+JPVEXT_TURB              
 IKTE=IKT-JPVEXT_TURB
 IKB=KKA+JPVEXT_TURB*KKL
 IKE=KKU-JPVEXT_TURB*KKL
@@ -488,11 +488,11 @@ ZRM(:,:,:,:) = PRM(:,:,:,:)
 ZCP=XCPD
 !
 IF (KRR > 0) ZCP(:,:,:) = ZCP(:,:,:) + XCPV * PRM(:,:,:,1)
-DO JRR = 2,1+KRRL                          ! loop on the liquid components
+DO JRR = 2,1+KRRL                          ! loop on the liquid components  
   ZCP(:,:,:)  = ZCP(:,:,:) + XCL * PRM(:,:,:,JRR)
 END DO
 !
-DO JRR = 2+KRRL,1+KRRL+KRRI                ! loop on the solid components
+DO JRR = 2+KRRL,1+KRRL+KRRI                ! loop on the solid components   
   ZCP(:,:,:)  = ZCP(:,:,:)  + XCI * PRM(:,:,:,JRR)
 END DO
 !
@@ -502,7 +502,7 @@ ZEXN(:,:,:) = (PPABSM(:,:,:)/XP00) ** (XRD/XCPD)
 !
 !*      2.3 dissipative heating coeff a t
 !
-ZCOEF_DISS(:,:,:) = 1/(ZCP(:,:,:) * ZEXN(:,:,:))
+ZCOEF_DISS(:,:,:) = 1/(ZCP(:,:,:) * ZEXN(:,:,:)) 
 !
 !
 ZFRAC_ICE(:,:,:) = 0.0
@@ -517,7 +517,7 @@ IF (KRRL >=1) THEN
 !
 !*       2.5 Lv/Cph/Exn
 !
-  IF ( KRRI >= 1 ) THEN
+  IF ( KRRI >= 1 ) THEN 
     ALLOCATE(ZLVOCPEXNM(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
     ALLOCATE(ZLSOCPEXNM(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
     ALLOCATE(ZAMOIST_ICE(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
@@ -569,7 +569,7 @@ IF (KRRL >=1) THEN
     IGRID   = 1
     ILENCH=LEN(YCOMMENT)
     CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZATHETA,IGRID,ILENCH,YCOMMENT,IRESP)
-!
+! 
     YRECFM  ='AMOIST'
     YCOMMENT='X_Y_Z_AMOIST (M)'
     IGRID   = 1
@@ -584,7 +584,7 @@ END IF              ! loop end on KRRL >= 1
 ! computes conservative variables
 !
 IF ( KRRL >= 1 ) THEN
-  IF ( KRRI >= 1 ) THEN
+  IF ( KRRI >= 1 ) THEN 
     ! Rnp at t-1
     PRM(:,:,:,1)  = PRM(:,:,:,1)  + PRM(:,:,:,2)  + PRM(:,:,:,4)
     PRRS(:,:,:,1) = PRRS(:,:,:,1) + PRRS(:,:,:,2) + PRRS(:,:,:,4)
@@ -595,7 +595,7 @@ IF ( KRRL >= 1 ) THEN
                                   - ZLSOCPEXNM(:,:,:) * PRRS(:,:,:,4)
   ELSE
     ! Rnp at t-1
-    PRM(:,:,:,1)  = PRM(:,:,:,1)  + PRM(:,:,:,2)
+    PRM(:,:,:,1)  = PRM(:,:,:,1)  + PRM(:,:,:,2) 
     PRRS(:,:,:,1) = PRRS(:,:,:,1) + PRRS(:,:,:,2)
     ! Theta_l at t-1
     PTHLM(:,:,:)  = PTHLM(:,:,:)  - ZLOCPEXNM(:,:,:) * PRM(:,:,:,2)
@@ -662,7 +662,7 @@ END SELECT
 !*      3.5 Mixing length modification for cloud
 !           -----------------------
 IF (KMODEL_CL==KMI .AND. HTURBLEN_CL/='NONE' ) CALL CLOUD_MODIF_LM
-ENDIF  !
+ENDIF  ! 
 
 !
 !
@@ -854,10 +854,10 @@ IF (LBUDGET_RV) THEN
     CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2)-PRRS(:,:,:,4),6,'VTURB_BU_RRV',YDDDH)
   ELSE IF ( KRRL >= 1 ) THEN
     CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2),6,'VTURB_BU_RRV',YDDDH)
-  ELSE
+  ELSE 
     CALL BUDGET (PRRS(:,:,:,1),6,'VTURB_BU_RRV',YDDDH)
   END IF
-END IF
+END IF  
 IF (LBUDGET_RC) CALL BUDGET (PRRS(:,:,:,2),7,'VTURB_BU_RRC',YDDDH)
 IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'VTURB_BU_RRI',YDDDH)
 !
@@ -905,20 +905,20 @@ IF (LBUDGET_RV) THEN
     CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2)-PRRS(:,:,:,4),6,'HTURB_BU_RRV',YDDDH)
   ELSE IF ( KRRL >= 1 ) THEN
     CALL BUDGET (PRRS(:,:,:,1)-PRRS(:,:,:,2),6,'HTURB_BU_RRV',YDDDH)
-  ELSE
+  ELSE 
     CALL BUDGET (PRRS(:,:,:,1),6,'HTURB_BU_RRV',YDDDH)
   END IF
-END IF
+END IF  
 IF (LBUDGET_RC) CALL BUDGET (PRRS(:,:,:,2),7,'HTURB_BU_RRC',YDDDH)
 IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI',YDDDH)
 !
 !----------------------------------------------------------------------------
 !
-!*      6. EVOLUTION OF THE TKE AND ITS DISSIPATION
+!*      6. EVOLUTION OF THE TKE AND ITS DISSIPATION 
 !          ----------------------------------------
 !
-!  6.1 Contribution of mass-flux in the TKE buoyancy production if
-!      cloud computation is not statistical
+!  6.1 Contribution of mass-flux in the TKE buoyancy production if 
+!      cloud computation is not statistical 
 
        PTP = PTP + XG / PTHVREF * MZF(KKA,KKU,KKL, PFLXZTHVMF )
        PTPMF=XG / PTHVREF * MZF(KKA,KKU,KKL, PFLXZTHVMF )
@@ -954,9 +954,9 @@ ENDIF
 !
 IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
   YCOMMENT=' '
-!
+! 
 ! stores the mixing length
-!
+! 
   YRECFM  ='LM'
   YCOMMENT='X_Y_Z_LM (M)'
   IGRID   = 1
@@ -988,7 +988,7 @@ END IF
 PDRUS_TURB = PRUS - PDRUS_TURB
 PDRVS_TURB = PRVS - PDRVS_TURB
 PDRTHLS_TURB = PRTHLS - PDRTHLS_TURB
-PDRRTS_TURB  = PRRS(:,:,:,1) - PDRRTS_TURB
+PDRRTS_TURB  = PRRS(:,:,:,1) - PDRRTS_TURB 
 PDRSVS_TURB  = PRSVS - PDRSVS_TURB
 !----------------------------------------------------------------------------
 !
@@ -1007,7 +1007,7 @@ IF ( KRRL >= 1 ) THEN
     DEALLOCATE(ZLVOCPEXNM)
     DEALLOCATE(ZLSOCPEXNM)
   ELSE
-    PRM(:,:,:,1)  = PRM(:,:,:,1)  - PRM(:,:,:,2)
+    PRM(:,:,:,1)  = PRM(:,:,:,1)  - PRM(:,:,:,2) 
     PRRS(:,:,:,1) = PRRS(:,:,:,1) - PRRS(:,:,:,2)
     PTHLM(:,:,:)  = PTHLM(:,:,:)  + ZLOCPEXNM(:,:,:) * PRM(:,:,:,2)
     PRTHLS(:,:,:) = PRTHLS(:,:,:) + ZLOCPEXNM(:,:,:) * PRRS(:,:,:,2)
@@ -1186,14 +1186,14 @@ USE MODD_CST
 !
 IMPLICIT NONE
 !
-!*       0.1   Declarations of dummy arguments
+!*       0.1   Declarations of dummy arguments 
 !
 REAL                                  :: PALP,PBETA,PGAM,PLTT,PC
 REAL, DIMENSION(:,:,:), INTENT(IN)    :: PT,PEXN,PCP
 !
 REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PLOCPEXN
 REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PAMOIST,PATHETA
-!
+! 
 !*       0.2   Declarations of local variables
 !
 REAL                :: ZEPS         ! XMV / XMD
@@ -1273,14 +1273,14 @@ USE MODD_CST
 !
 IMPLICIT NONE
 !
-!*       0.1   Declarations of dummy arguments
+!*       0.1   Declarations of dummy arguments 
 !
 REAL                                  :: PALP,PBETA,PGAM,PLTT,PC
 REAL, DIMENSION(:,:,:), INTENT(IN)    :: PT,PEXN,PCP
 !
 REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PLOCPEXN
 REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PAMOIST,PATHETA
-!
+! 
 !*       0.2   Declarations of local variables
 !
 REAL                :: ZEPS         ! XMV / XMD
@@ -1316,7 +1316,7 @@ REAL, DIMENSION(SIZE(PEXN,1),SIZE(PEXN,2),SIZE(PEXN,3)) :: ZDRVSATDT
 !
 !*      1.6 compute Atheta
 !
-  PATHETA(:,:,:)= PAMOIST(:,:,:) *  ZDRVSATDT(:,:,:)
+  PATHETA(:,:,:)= PAMOIST(:,:,:) * PEXN(:,:,:) * ZDRVSATDT(:,:,:)
 !
 !*      1.7 Lv/Cph/Exner at t-1
 !
@@ -1346,7 +1346,7 @@ END SUBROUTINE COMPUTE_FUNCTION_THERMO_NEW_STAT
 !*       0.    DECLARATIONS
 !              ------------
 !
-!*       0.1   Declarations of dummy arguments
+!*       0.1   Declarations of dummy arguments 
 !
 REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PLM
 !
@@ -1365,13 +1365,13 @@ PLM(:,:,KKU) = PLM(:,:,IKE)
 PLM(:,:,KKA) = PZZ(:,:,IKB) - PZZ(:,:,KKA)
 IF ( HTURBDIM /= '1DIM' ) THEN  ! 3D turbulence scheme
   IF ( L2D) THEN
-    PLM(:,:,:) = SQRT( PLM(:,:,:)*MXF(PDXX(:,:,:)) )
+    PLM(:,:,:) = SQRT( PLM(:,:,:)*MXF(PDXX(:,:,:)) ) 
   ELSE
     PLM(:,:,:) = (PLM(:,:,:)*MXF(PDXX(:,:,:))*MYF(PDYY(:,:,:)) ) ** (1./3.)
   END IF
 END IF
 !
-!  mixing length limited by the distance normal to the surface
+!  mixing length limited by the distance normal to the surface 
 !  (with the same factor as for BL89)
 !
 IF (.NOT. ORMC01) THEN
@@ -1420,7 +1420,7 @@ END SUBROUTINE DELT
 !*       0.    DECLARATIONS
 !              ------------
 !
-!*       0.1   Declarations of dummy arguments
+!*       0.1   Declarations of dummy arguments 
 !
 REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PLM
 !
@@ -1431,7 +1431,7 @@ REAL, DIMENSION(:,:), ALLOCATABLE  ::   ZWORK2D
 !
 REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) ::     &
             ZDTHLDZ,ZDRTDZ,     &!dtheta_l/dz, drt_dz used for computing the stablity
-!                                ! criterion
+!                                ! criterion 
             ZETHETA,ZEMOIST             !coef ETHETA and EMOIST
 !----------------------------------------------------------------------------
 !
@@ -1472,7 +1472,7 @@ DO JK = IKTB+1,IKTE-1
                     0.76* SQRT(PTKEM(:,:,JK)/ZWORK2D(:,:))))
   END WHERE
 END DO
-!  special case near the surface
+!  special case near the surface 
 ZDTHLDZ(:,:,IKB)=(PTHLM(:,:,IKB+KKL)-PTHLM(:,:,IKB))/PDZZ(:,:,IKB+KKL)
 ZDRTDZ(:,:,IKB)=(PRM(:,:,IKB+KKL,1)-PRM(:,:,IKB,1))/PDZZ(:,:,IKB+KKL)
 !
@@ -1568,7 +1568,7 @@ REAL :: ZCOEF_AMPL_CEI_NUL! Ordonnate at the origin of the
                           ! amplification straight line
 REAL, DIMENSION(SIZE(PUM,1),SIZE(PUM,2),SIZE(PUM,3)) :: ZCOEF_AMPL
                           ! Amplification coefficient of the mixing length
-                          ! when the instability criterium is verified
+                          ! when the instability criterium is verified 
 REAL, DIMENSION(SIZE(PUM,1),SIZE(PUM,2),SIZE(PUM,3)) :: ZLM_CLOUD
                           ! Turbulent mixing length in the clouds
 !
@@ -1579,7 +1579,7 @@ REAL, DIMENSION(SIZE(PUM,1),SIZE(PUM,2),SIZE(PUM,3)) :: ZLM_CLOUD
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB:CLOUD_MODIF_LM',0,ZHOOK_HANDLE)
-ZPENTE = ( PCOEF_AMPL_SAT - 1. ) / ( PCEI_MAX - PCEI_MIN )
+ZPENTE = ( PCOEF_AMPL_SAT - 1. ) / ( PCEI_MAX - PCEI_MIN ) 
 ZCOEF_AMPL_CEI_NUL = 1. - ZPENTE * PCEI_MIN
 !
 ZCOEF_AMPL(:,:,:) = 1.
@@ -1596,7 +1596,7 @@ WHERE ( PCEI(:,:,:)>=PCEI_MAX ) ZCOEF_AMPL(:,:,:)=PCOEF_AMPL_SAT
 !
 WHERE ( PCEI(:,:,:) <  PCEI_MAX .AND.                                        &
         PCEI(:,:,:) >  PCEI_MIN      )                                       &
-        ZCOEF_AMPL(:,:,:) = ZPENTE * PCEI(:,:,:) + ZCOEF_AMPL_CEI_NUL
+        ZCOEF_AMPL(:,:,:) = ZPENTE * PCEI(:,:,:) + ZCOEF_AMPL_CEI_NUL  
 !
 !
 !*       3.    CALCULATION OF THE MIXING LENGTH IN CLOUDS
@@ -1667,4 +1667,4 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('TURB:CLOUD_MODIF_LM',1,ZHOOK_HANDLE)
 END SUBROUTINE CLOUD_MODIF_LM
 !
-END SUBROUTINE TURB
+END SUBROUTINE TURB    
