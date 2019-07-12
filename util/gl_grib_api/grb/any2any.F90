@@ -444,11 +444,12 @@ SUBROUTINE any2any(infile,outfile)
                (readkey(j)%shortname == 'v')) .AND.            &
                 readkey(j)%levtype /= 'surface' .AND.          &
                 rot_diff  )                                    &
-         CALL check_uv_buffer(ounit,output_format,             &
+         CALL check_uv_buffer(glist(ounit)%unit,output_format, &
                               ingeo,outgeo,                    &
                               readkey(j),allfld(:,:,1))
 
-         CALL general_output(ounit,readkey(j),allfld(:,:,1),output_format)
+         CALL general_output(glist(ounit)%unit,readkey(j), &
+              glist(ounit)%geo,allfld(:,:,1),output_format)
 
        ENDIF
 

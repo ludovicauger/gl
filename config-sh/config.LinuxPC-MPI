@@ -21,12 +21,12 @@ export HM_LIB=$HM_DATA/lib		   # directory for scripts, compiled objects, execut
 export MAKE_OWN_PRECOMPILED=no
 
 # Path to auxiliry libraries, GRIB/BUFR/dummies
-export GRIB_API=/usr # $HM_LIB/util/grib_api
-export GRIB_TEMPLATES_PATH=$GRIB_API/share/grib_api/samples
-export GRIB_SAMPLES_PATH=$GRIB_API/share/grib_api/samples
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$GRIB_API/share/grib_api/definitions
-export GRIB_API_INCLUDE=-I$GRIB_API/include
-export GRIB_API_LIB="-L$GRIB_API/lib -lgrib_api_f90 -lgrib_api"
+export ECCODES=/usr
+export GRIB_TEMPLATES_PATH=$ECCODES/share/eccodes/samples
+export GRIB_SAMPLES_PATH=$ECCODES/share/eccodes/samples
+export ECCODES_DEFINITION_PATH=/usr/share/eccodes/definitions
+export ECCODES_INCLUDE=-I$ECCODES/include
+export ECCODES_LIB="-L$ECCODES/lib -leccodes_f90 -leccodes"
 export NETCDF=/usr # $HM_LIB/util/netcdf
 export NETCDF_INCLUDE=-I$NETCDF/include
 export NETCDF_LIB="-L$NETCDF/lib -lnetcdff -lnetcdf"

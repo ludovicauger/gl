@@ -319,8 +319,8 @@ if [ -z "$ENSMSEL" ] ; then
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-60:3"                  # Postprocessing times
   PFFULLWFTIMES=-1                        # Postprocessing FA file IO server gathering times
-  VERITIMES="00-60:1"                     # Verification output times, may change PWRITUPTIMES
-  SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times
+  VERITIMES="00-60:1"                     # Verification output times, changes PWRITUPTIMES/SFXSELTIMES
+  SFXSELTIMES=$PWRITUPTIMES               # Surfex select file output times
                                           # Only meaningful if SURFEX_LSELECT=yes
   SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
@@ -329,7 +329,7 @@ if [ -z "$ENSMSEL" ] ; then
     HWRITUPTIMES="00-760:6"                 # History file output times
     FULLFAFTIMES="00-760:24"                # History FA file IO server gather times
     PWRITUPTIMES=$HWRITUPTIMES              # Postprocessing times
-    VERITIMES=$HWRITUPTIMES                 # Verification output times, may change PWRITUPTIMES
+    VERITIMES=$HWRITUPTIMES                 # Verification output times, changes PWRITUPTIMES/SFXELTIMES
     SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times - Only meaningful if SURFEX_LSELECT=yes
     SWRITUPTIMES="00-760:12"                # Surfex model state output times
     SFXWFTIMES=$SWRITUPTIMES                # SURFEX history FA file IO server gathering times
@@ -346,8 +346,8 @@ else
   FULLFAFTIMES=$HWRITUPTIMES              # History FA file IO server gather times
   PWRITUPTIMES="00-48:1"                  # Postprocessing times
   PFFULLWFTIMES=-1                        # Postprocessing FA file IO server gathering times
-  VERITIMES="00-60:3"                     # Verification output times, may change PWRITUPTIMES
-  SFXSELTIMES=$HWRITUPTIMES               # Surfex select file output times
+  VERITIMES="00-60:3"                     # Verification output times, changes PWRITUPTIMES/SFXSELTIMES
+  SFXSELTIMES=$PWRITUPTIMES               # Surfex select file output times
                                           # Only meaningful if SURFEX_LSELECT=yes
   SFXSWFTIMES=-1                          # SURFEX select FA file IO server gathering times
   SWRITUPTIMES="00-06:3"                  # Surfex model state output times
