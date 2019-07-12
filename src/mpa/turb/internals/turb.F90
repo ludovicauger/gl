@@ -1316,7 +1316,7 @@ REAL, DIMENSION(SIZE(PEXN,1),SIZE(PEXN,2),SIZE(PEXN,3)) :: ZDRVSATDT
 !
 !*      1.6 compute Atheta
 !
-  PATHETA(:,:,:)= PAMOIST(:,:,:) *  ZDRVSATDT(:,:,:)
+  PATHETA(:,:,:)= PAMOIST(:,:,:) * PEXN(:,:,:) * ZDRVSATDT(:,:,:)
 !
 !*      1.7 Lv/Cph/Exner at t-1
 !

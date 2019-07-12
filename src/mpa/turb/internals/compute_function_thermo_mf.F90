@@ -137,7 +137,7 @@ IF ( KRRL >= 1 ) THEN
 !
 IF (LSTATNW) THEN
   ZAMOIST_W(:,:)=  1.0 / ( 1.0 + ZDEDT(:,:) * ZLVOCP(:,:) )
-  ZATHETA_W(:,:)= ZAMOIST_W(:,:) * ZDEDT(:,:)
+  ZATHETA_W(:,:)= ZAMOIST_W(:,:) * PEXN(:,:) * ZDEDT(:,:)
 ELSE
 !
   ZAMOIST_W(:,:)=  0.5 / ( 1.0 + ZDEDT(:,:) * ZLVOCP(:,:) )
@@ -185,7 +185,7 @@ ENDIF
 !
 IF (LSTATNW) THEN
    ZAMOIST_I(:,:)=  1.0 / ( 1.0 + ZDEDT(:,:) * ZLSOCP(:,:) )
-   ZATHETA_I(:,:)= ZAMOIST_I(:,:) * ZDEDT(:,:)
+   ZATHETA_I(:,:)= ZAMOIST_I(:,:) * PEXN(:,:) * ZDEDT(:,:)
 ELSE
     ZAMOIST_I(:,:)=  0.5 / ( 1.0 + ZDEDT(:,:) * ZLSOCP(:,:) )
 !
