@@ -93,8 +93,8 @@ if [ ${CONFIG} == "DUMMY" ]; then
   exit 1
 fi
 
-if [ ! -f ${HREF}/sms/config_exp.h ]; then
-  echo "${HREF}/sms/config_exp.h does not exist."
+if [ ! -f ${HREF}/ecf/config_exp.h ]; then
+  echo "${HREF}/ecf/config_exp.h does not exist."
   echo "Please run this script in the Harmonie top-level directory."
   echo "Exiting ..."
   exit 1
