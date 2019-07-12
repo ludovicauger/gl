@@ -44,7 +44,6 @@
 !
 !*      0. DECLARATIONS
 !          ------------
-USE MODD_CTURB
 USE MODD_CMFSHALL, ONLY :  XTAUSIGMF
 USE MODD_PARAMETERS, ONLY : JPHEXT, JPVEXT
 !
@@ -108,13 +107,8 @@ IF (KRRL > 0)  THEN
 !
 
 !
-IF (STATNW) THEN
-    ZFLXZ(:,:) = -2 * XCTV * XTAUSIGMF * PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KKA,KKU,KKL,PTHLM(:,:))) * &
-                      GZ_M_W_MF(KKA,KKU,KKL,PTHLM(:,:),PDZZ(:,:))
-  ELSE
     ZFLXZ(:,:) = -2 * XTAUSIGMF * PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KKA,KKU,KKL,PTHLM(:,:))) * &
                       GZ_M_W_MF(KKA,KKU,KKL,PTHLM(:,:),PDZZ(:,:))
-ENDIF
 !
 !   Avoid negative values
     ZFLXZ(:,:) = MAX(0.,ZFLXZ(:,:))
@@ -129,13 +123,8 @@ ENDIF
 !
 !
 !
-IF (STATNW) THEN
-    ZFLXZ(:,:) = -2 * XCTV * XTAUSIGMF * PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KKA,KKU,KKL,PRTM(:,:))) * &
-                      GZ_M_W_MF(KKA,KKU,KKL,PRTM(:,:),PDZZ(:,:))
-  ELSE
     ZFLXZ(:,:) = -2 * XTAUSIGMF * PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KKA,KKU,KKL,PRTM(:,:))) * &
                       GZ_M_W_MF(KKA,KKU,KKL,PRTM(:,:),PDZZ(:,:))
-ENDIF
 !
 !   Avoid negative values
     ZFLXZ(:,:) = MAX(0.,ZFLXZ(:,:))
@@ -146,12 +135,12 @@ IF (LSTATNW) THEN
 !wc Now including convection covariance contribution in case of LSTATNW=TRUE
 !
 !       1.2.2 contribution from <Rnp Thl>
-   ZFLXZ(:,:) = - XCTV * XTAUSIGMF * (PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KKA,KKU,KKL,PRTM(:,:))) * &
+   ZFLXZ(:,:) = - XTAUSIGMF * (PEMF(:,:)*(PRT_UP(:,:)-MZM_MF(KKA,KKU,KKL,PRTM(:,:))) * &
                                GZ_M_W_MF(KKA,KKU,KKL,PTHLM(:,:),PDZZ(:,:)) + &
                                PEMF(:,:)*(PTHL_UP(:,:)-MZM_MF(KKA,KKU,KKL,PTHLM(:,:))) * &
                                GZ_M_W_MF(KKA,KKU,KKL,PRTM(:,:),PDZZ(:,:)))
 
- PSIGMF(:,:) = PSIGMF(:,:) - MIN(0.,2.*ZAMOIST(:,:)*ZATHETA(:,:)*MZF_MF(KKA,KKU,KKL,ZFLXZ(:,:)))
+ PSIGMF(:,:) = PSIGMF(:,:) - MIN(0.,ZAMOIST(:,:)*ZATHETA(:,:)*MZF_MF(KKA,KKU,KKL,ZFLXZ(:,:)))
 ENDIF
 !
 !        1.3  Vertical part of Sigma_s

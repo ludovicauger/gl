@@ -340,7 +340,7 @@ DO IITER=1,INITER
                   PEPS(JL,JK+1,KD)= &
                   & 0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)  &
                   & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV)) &
-                  & -ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 1._JPRB) )
+                  & -ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40._JPRB) )
             ELSE
                   !  something has to be done if z > z_dry inversion (lcl,or blt);
                   !  take eps(jk+1)=eps(jk+2) ie constant with height

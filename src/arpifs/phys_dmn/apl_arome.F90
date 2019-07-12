@@ -2786,16 +2786,9 @@ ENDWHERE
    & PFRAC_UP=ZZI_ZFRAC_UP(KIDIA:KFDIA,1,1:KLEV),PEMF=ZZI_MF_UP(KIDIA:KFDIA,1,1:KLEV))
 
 ! for new stat cloud scheme sum contributions dry and wet updraft to variance s
-!wc Now using KIDIA:KFDIA. No variance due to dry updraft yet.
-! Putting ZSIGMF to 0 for dry updraft might be obsolete
+! Is it allowed not to use KIDIA etc in the calculation below????
 IF (LSTATNW) THEN
- IF (JDRAFT .EQ. 2) THEN
-    DO JLEV = 1,KLEV
-     DO JLON = KIDIA,KFDIA
-       ZSIGMF(JLON,1,JLEV)=0._JPRB
-     ENDDO
-   ENDDO
- ENDIF
+  ZSIGMF_SUM=SQRT(ZSIGMF_SUM**2._JPRB + ZSIGMF**2._JPRB)
 ENDIF
 
   ZFLXZTHVMF_SUM=ZFLXZTHVMF_SUM+ZFLXZTHVMF
@@ -2990,11 +2983,20 @@ IF (LTURB) THEN
         ENDDO
       ENDDO
     ELSEIF (CMF_CLOUD=='STAT') THEN
+! in case of LSTATNW convection contribution to variance s from both updrafts
+       IF (LSTATNW) THEN
+         DO JLEV = 1,KLEV
+            DO JLON = KIDIA,KFDIA
+              PSIGS(JLON,JLEV)=SQRT(ZZI_SIGS(JLON,1,JLEV)**2+ZSIGMF_SUM(JLON,1,JLEV)**2 )
+            ENDDO
+         ENDDO
+       ELSE
          DO JLEV = 1,KLEV
             DO JLON = KIDIA,KFDIA
               PSIGS(JLON,JLEV)=SQRT(ZZI_SIGS(JLON,1,JLEV)**2+ZSIGMF(JLON,1,JLEV)**2 )
             ENDDO
          ENDDO
+       ENDIF
     ENDIF
   ENDIF
 

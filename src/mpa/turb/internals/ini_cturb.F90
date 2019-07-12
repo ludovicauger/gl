@@ -2,7 +2,6 @@
         SUBROUTINE INI_CTURB
         USE PARKIND1, ONLY : JPRB
         USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-        USE YOMPARAR  ,ONLY : YRPARAR
 !       ####################
 !
 !!****     *INI_CTURB*  - routine to initialize the turbulence scheme 
@@ -60,8 +59,8 @@ IMPLICIT NONE
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INI_CTURB',0,ZHOOK_HANDLE)
-ASSOCIATE(LSTATNW=>YRPARAR%LSTATNW)
 !
+LHARAT=.FALSE.
 !
 !XCED  = 0.70
 XCED  = 0.85
@@ -113,12 +112,7 @@ XCTD  = 1.2
 !
 !         1.7 Constant for temperature and vapor pressure-correlations
 !
-!wc in STATNW consistent use of Redelsperger-Sommeria for (co)variances 
-IF (LSTATNW) THEN
-  XCTP  = 4.0
- ELSE
 XCTP  = 4.65
-ENDIF
 !       Redelsperger-Sommeria (1981) = 4.
 !       Schmidt-Schumann      (1989) = 3.25
 !       Cheng-Canuto-Howard   (2002) = 4.65
