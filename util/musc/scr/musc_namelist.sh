@@ -18,11 +18,11 @@ export PATH=$HM_LIB/scr:$PATH
 
 NAMELIST=namelist_atm
 
-source $HM_LIB/sms/config_exp.h
+source $HM_LIB/ecf/config_exp.h
 export SURFEX_LSELECT=no
 export DOMAIN=MUSC
 perl -S $HM_LIB/scr/CheckOptions.pl 
-source $HM_LIB/sms/config_updated.h
+source $HM_LIB/ecf/config_updated.h
 source $HM_LIB/scr/forecast_model_settings.sh
 
 # Below are used for creating the WRITELIST and WRITESLIST list 
