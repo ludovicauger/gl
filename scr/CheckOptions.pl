@@ -476,7 +476,7 @@ if ( not $dry and $ensmbr < 0 ) {
   if ( $ENV{SIMULATION_TYPE} eq "climate" ) {
      print CU 'LL=$( Update_LL )'."\n";
   } else {
-     print CU 'LL=$( HH2LL.pl $HH $ENSMBR )'."\n";
+     print CU 'LL=$( HH2LL.pl ${HH--1} $ENSMBR )'."\n";
   }
   print CU "export LL\n";
 

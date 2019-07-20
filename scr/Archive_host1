@@ -96,7 +96,7 @@ if [ $THIS_ARCH == "main" ] ; then
    fi
 
    
-   if [[ $LVARBC = yes ]] && [[ $ANAATMO =~ 3DVAR|4DVAR ]] && [[ $ARSTRATEGY =~ varbc ]]; then
+   if [[ $LVARBC = T ]] && [[ $ANAATMO =~ 3DVAR|4DVAR ]]  && [[ $ARSTRATEGY =~ VARBC ]]; then
     LIST_OF_FILES="$LIST_OF_FILES VARBC.cycle"
    fi      
 

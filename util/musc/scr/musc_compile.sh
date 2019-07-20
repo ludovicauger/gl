@@ -115,7 +115,7 @@ echo " ... copying software to ${MUSCWORK}/lib/"
 if [ ! -f ${MUSCHOME}/experiment_is_locked ]; then
   ${RSYNC-rsync} -taz ${HREF}/util/ ${MUSCWORK}/lib/util/
   ${RSYNC-rsync} -taz ${HREF}/src/ ${MUSCWORK}/lib/src/
-  ${RSYNC-rsync} -taz ${HREF}/ef/ ${MUSCWORK}/lib/ef/
+  ${RSYNC-rsync} -taz ${HREF}/ecf/ ${MUSCWORK}/lib/ecf/
   ${RSYNC-rsync} -taz ${HREF}/scr/ ${MUSCWORK}/lib/scr/
   ${RSYNC-rsync} -taz ${HREF}/nam/ ${MUSCWORK}/lib/nam/
   ${RSYNC-rsync} -taz ${HREF}/suites/ ${MUSCWORK}/lib/suites/
