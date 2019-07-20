@@ -119,6 +119,7 @@ USE YOMSIMPHL, ONLY : YRSIMPHL
 USE YOMPHY   , ONLY : YRPHY
 USE YOMPHY0  , ONLY : YRPHY0
 USE YOMLOUIS , ONLY : YRLOUIS
+USE YOEVDF, ONLY : RFAC_TWO_COEF,RZC_H,RZL_INF
 
 ! ------------------------------------------------------------------------
 

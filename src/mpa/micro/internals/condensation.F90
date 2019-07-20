@@ -352,9 +352,9 @@ DO JK=IKTB,IKTE
       IF ( OSIGMAS ) THEN
         IF (ZSIGQSAT(JI)/=0.) THEN
           IF (LSTATNW) THEN
-          ZSIGMA = SQRT((PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JL)*ZQSL*ZA)**2)
+          ZSIGMA = SQRT((PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JI)*ZQSL*ZA)**2)
           ELSE
-          ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JL)*ZQSL*ZA)**2)
+          ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JI)*ZQSL*ZA)**2)
           ENDIF
         ELSE
           IF (LSTATNW) THEN

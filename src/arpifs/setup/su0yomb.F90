@@ -158,6 +158,7 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMSPJB  , ONLY : BACKGROUND, ALLOCATE_JB_REF_STATE
 USE MPL_MODULE, ONLY : MPL_END, MPL_BARRIER
 USE IOSTREAM_MIX,   ONLY : IOSTREAM_STATS
+USE YOMRIP, ONLY : YRRIP
 USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 !     ------------------------------------------------------------------
@@ -931,7 +932,7 @@ ENDIF
 
 WRITE(NULOUT,*) '--- Set up stochastically perturbed parametrization scheme (SPP)  ',CLINE
 CALL GET_SPP_CONF(YSPP_CONFIG)
-CALL INI_SPP(YSPP_CONFIG, YSPP)
+CALL INI_SPP(YDGEOMETRY,YRRIP,YSPP_CONFIG, YSPP)
 
 !*    Create io server file templates
 !     provide optional GEOMETRY argument here, since these are MODEL processes rather than IO_SERV ones

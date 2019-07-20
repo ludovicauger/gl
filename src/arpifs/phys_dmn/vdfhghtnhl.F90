@@ -287,7 +287,9 @@ REAL(KIND=JPRB) ::    ZTAUEPS(KLON) , ZCLDDEPTH  , &
                     & ZCLDDEPTHDP       , ZDZCLOUD(KLON), &
                     & ZREPUST, ZGHM1
 
-REAL(KIND=JPRB) ::    ZZI(KLON),ZB1(KLON),ZCOUNT(KLON),ZMU,ZVAL
+REAL(KIND=JPRB) ::    ZZI(KLON),ZB1(KLON),ZCOUNT(KLON), &
+                    & ZFRMIN(KLON,2),ZMU,ZVAL
+
     
 
 !cstep 30082007: introduce two parcel time scales, one for the test parcel (ZTAUEPS_TEST) and one
