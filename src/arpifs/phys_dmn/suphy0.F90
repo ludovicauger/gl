@@ -1413,8 +1413,8 @@ RLMLH1  = 0.4_JPRB
 
 RPRTH   = 0.0_JPRB
 RFAC_TWO_COEF = 2.0_JPRB
-RZC_H = 0.15_JPRB
-RZL_INF = 100._JPRB
+RZC_H = 0.11_JPRB
+RZL_INF = 40._JPRB
 
 ! Smoothing of melting of snow in advprcs.F90
 

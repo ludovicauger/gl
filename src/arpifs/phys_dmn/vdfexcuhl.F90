@@ -733,8 +733,8 @@ DO JK = 1, KLEV-1
     ZZ2GEO  = ZCONS2 * Z2GEOMF
     ZMIX    = ZZ2GEO / (1.0_JPRB + ZCONS23 * Z2GEOMF)
 
-    ZC_M  = ZC_H(JL) * MAX(1.0_JPRB,MIN(1.0_JPRB +2.0_JPRB*ZRI2(JL,JK),ZC_M_MAX))    
-    ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB) 
+    ZC_M  = ZC_H(JL) * MAX(1.0_JPRB,MIN(1.0_JPRB +ZRI2(JL,JK),ZC_M_MAX))
+    ZHEIGHT = Z2GEOMF / (RG * 2.0_JPRB)
 
 
 !    IF (LWINDADJ) THEN
@@ -837,7 +837,7 @@ DO JK=KLEV-1,1,-1
 ! check this in the diffusion solver
 
 ! picked from ECHAM4 code
-!    ZCDUM (JL,JK) = FAC_TWO_COEF(JL) * PCFM (JL,JK)
+!    ZCDUM (JL,JK) = ZFAC_TWO_COEF(JL) * PCFM (JL,JK)
     ZCDUM (JL,JK) = ZFAC_TWO_COEF(JL) * PCFM (JL,JK) * ZCFNC1
 
    PKH (JL,JK) = PCFH (JL,JK)
