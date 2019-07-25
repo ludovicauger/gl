@@ -1,6 +1,6 @@
 !     ##########################################################################
       SUBROUTINE ICE_ADJUST (KKA,KKU,KKL,KRR, KMI, HFMFILE, HLUOUT, HRAD,      &
-                             HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,             &
+                             HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,  LHGT_QS,   &
                              PTSTEP, PSIGQSAT,                                 &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,PRI_MF,PICLDFR, PWCLDFR,            &
@@ -122,9 +122,10 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
-LOGICAL                                 :: OCND2    ! logical switch to sparate liquid 
+LOGICAL,                  INTENT(IN)    :: OCND2    ! logical switch to sparate liquid
                                                     ! and ice
                                                     ! more rigid (DEFALT value : .FALSE.)
+LOGICAL,                  INTENT(IN)   :: LHGT_QS   ! logical switch for height dependent VQSIGSAT
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 REAL,                     INTENT(IN)   :: PSIGQSAT  ! coeff applied to qsat variance contribution
@@ -297,7 +298,7 @@ END IF
  
        CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
             PPABST, PZZ, ZT, ZW3, ZW1, ZW2, ZW4, ZW5, PSIGS, PMFCONV, PCLDFR, PSRCS,      &
-            .TRUE., OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT )
+            .TRUE., OSIGMAS, OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT )
 !*       3.2    compute the variation of mixing ratio
 !
                                                       !         Rc - Rc*

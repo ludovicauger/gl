@@ -613,6 +613,7 @@ sub Env_or {
   'RADGR' => '0.5',
   'LSTATNW' => $ENV{LSTATNW},
   'LHARATU' => $ENV{LHARATU},
+  'LHGT_QS' => $ENV{LHGT_QS},
  },
  NAMPHY=>{
   'LAERODES' => '.TRUE.,',

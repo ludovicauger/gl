@@ -72,8 +72,9 @@ MASS_FLUX_SCHEME=edmfm                  # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is the AROME-MF version
                                         # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
-STATNW="yes"                            # Switch for new set up cloud sscheme (yes|no)
+STATNW="yes"                            # Switch for new set up cloud scheme (yes|no)
 HARATU="yes"                            # Switch for HARATU turbulence scheme (yes|no)
+HGT_QS="no"                             # Switch for for height dependent VQSIGSAT (yes|no)
 ALARO_VERSION=0                         # Alaro version (1|0)
 NPATCH=2                                # Number of patches over land in SURFEX (see also LISBA_CANOPY)
 LISBA_CANOPY=".FALSE."                  # Activates surface boundary multi layer scheme over land in SURFEX (must be .FALSE. for NPATCH>1)
@@ -449,7 +450,7 @@ export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
 export OBDIR OBSMONITOR OBSMON_SYNC
 export DYNAMICS PHYSICS DFI TAUS TSPAN LGRADSP LSPBDC LUNBC
-export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME STATNW HARATU
+export CNMEXP RUNNING_MODE MASS_FLUX_SCHEME STATNW HARATU HGT_QS
 export INT_BDFILE INT_SINI_FILE
 export ECOCLIMAP_VERSION SOIL_TEXTURE_VERSION LDB_VERSION
 export SIMULATION_TYPE

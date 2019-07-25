@@ -6,7 +6,7 @@ INTERFACE
 !
        SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,&
           PPABS, PZZ, PT, PRV, PRC, PRI, PRS, PRG, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,&
-          OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO,PSSIU, PIFR, PSIGQSAT )
+          OSIGMAS, OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT )
 !
 INTEGER,                      INTENT(IN)    :: KIU    ! horizontal dimension in x
 INTEGER,                      INTENT(IN)    :: KJU    ! horizontal dimension in y
@@ -28,7 +28,8 @@ LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to comput
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
 LOGICAL, INTENT(IN)                         :: OCND2  ! logical switch to sparate liquid and ice
-                                                      ! more rigid (DEFALT value : .FALSE.)
+                                                      ! more rigid (DEFAULT value : .FALSE.)
+LOGICAL, INTENT(IN)                         :: LHGT_QS! logical switch for height dependent VQSIGSAT
 
 REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
                                                         ! multiplied by PSIGQSAT

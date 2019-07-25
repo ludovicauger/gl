@@ -5,7 +5,7 @@
 INTERFACE
 !
       SUBROUTINE ICE_ADJUST (KKA, KKU, KKL, KRR, KMI, HFMFILE, HLUOUT, HRAD,   &
-                             HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,             &
+                             HTURBDIM, OSUBG_COND, OSIGMAS, OCND2, LHGT_QS,    &
                              PTSTEP, PSIGQSAT,                                 &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
                              PCF_MF,PRC_MF,PRI_MF,PICLDFR, PWCLDFR,            &
@@ -32,7 +32,8 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
-LOGICAL                                 :: OCND2    ! logical switch to separate liquid 
+LOGICAL,                  INTENT(IN)    :: OCND2    ! logical switch to separate liquid
+LOGICAL,                  INTENT(IN)   :: LHGT_QS   ! logical switch for height dependent VQSIGSAT
                                                     ! and ice
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
