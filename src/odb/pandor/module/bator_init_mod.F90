@@ -261,6 +261,7 @@ SUBROUTINE bator_initloc
   ECTERO(NSYNOP,:,58,1)=0.1_JPRB                                     ! humidite        itsp=1 ou 2 (ship)
   ECTERO(NSYNOP,:,80,1)=0.1_JPRB ; ECTERO(NSYNOP,:,92,1)=0.1_JPRB    ! RR, q neige     itsp=1 ou 2 (ship)
   ECTERO(NSYNOP,:,11,1)=1.5_JPRB                                     ! Ts  itsp=1 ou 2 (ship)
+  ECTERO(NSYNOP,:,110,1)=80.0_JPRB                                   ! Ps:itsp=1 ou 2 (ship)
 
 ! AIREP : variables initialisees 2, 3, 4
   ECTERO(NAIREP,1,2,1:19)=(/ 1.4_JPRB, 1.3_JPRB, 1.2_JPRB, 1.1_JPRB, &    ! airep tempe
@@ -295,6 +296,7 @@ SUBROUTINE bator_initloc
   ECTERO(NDRIBU,1,39,1)=1.4_JPRB                                   ! temperature
   ECTERO(NDRIBU,1,41:42,1)=3.0_JPRB                                ! vents
   ECTERO(NDRIBU,1,11,1)=1.5_JPRB                                   ! Ts
+  ECTERO(NDRIBU,1,110,1)=80.0_JPRB                                 ! Ps
 
 ! TEMP : variables initialisees 1, 2, 3, 4, 11, 29, 39, 41, 42, 58   non initialise : 7, 11
   ECTERO(NTEMP,1,1,1:19)=(/  8.0_JPRB,  8.2_JPRB,  8.6_JPRB, &            ! geopotentiel

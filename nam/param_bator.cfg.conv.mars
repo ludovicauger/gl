@@ -22,7 +22,7 @@ values    10  005001 Latitude
 values    11  006001 Longitude
 values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
-values    -1  010004 Pressure
+values    14  010004 Pressure
 values    15  010051 Pressure reduced to mean sea level
 values    19  007004 Pressure (standard level)
 values    20  010009 Geopotentiel height of the standard level
@@ -72,7 +72,7 @@ values    10  005001 Latitude
 values    11  006001 Longitude
 values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
-values    -1  010004 Pressure
+values    14  010004 Pressure
 values    15  010051 Pressure reduced to mean sea level
 values    19  007004 Pressure (standard level)
 values    20  010009 Geopotentiel height of the standard level
@@ -122,7 +122,7 @@ values    10  005001 Latitude
 values    11  006001 Longitude
 values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
-values    -1  010004 Pressure
+values    14  010004 Pressure
 values    15  010051 Pressure reduced to mean sea level
 values    19  007004 Pressure (standard level)
 values    20  010009 Geopotentiel height of the standard level
@@ -162,7 +162,7 @@ values    10  005001 Latitude
 values    11  006001 Longitude
 values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
-values    -1  010004 Pressure
+values    14  010004 Pressure
 values    15  010051 Pressure reduced to mean sea level
 values    19  007004 Pressure (standard level)
 values    20  010009 Geopotentiel height of the standard level
@@ -211,7 +211,7 @@ values    10  005002 Latitude
 values    11  006002 Longitude
 values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
-values    -1  010004 Pressure
+values    14  010004 Pressure
 values    15  010051 Pressure reduced to mean sea level
 values    20  012101 Temperature/dry-bulb temperature
 values    23  012103 Dew_point temperature
@@ -249,7 +249,7 @@ values    10  005002 Latitude
 values    11  006002 Longitude
 values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
-values    -1  010004 Pressure
+values    14  010004 Pressure
 values    15  010051 Pressure reduced to mean sea level
 values    20  012101 Temperature/dry-bulb temperature
 values    23  012103 Dew_point temperature
@@ -317,7 +317,7 @@ values    12  007030 Height of station ground above mean sea level
 values    13  007031 Height of barometer above mean sea level
 values    14  001101 State Identifier
 values    15  001102 National Number
-values    -1  010004 Pressure
+values    27  010004 Pressure
 values    28  010051 Pressure reduced to mean sea level
 values    32  007004 Pressure (standard level)
 values    33  010009 Geopotentiel height of the standard level
@@ -335,7 +335,7 @@ values    -1  004024 Time period in hours
 values    -1  013011 Total precipitation/total water equivalent of snow
 /BUFR synop_5
 
-#NNN
+NNN
 BUFR synop_7
 19 1 0 21
 codage       1  307005
@@ -365,7 +365,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -411,7 +411,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -457,7 +457,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -503,7 +503,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -549,7 +549,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -586,7 +586,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -623,7 +623,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -660,7 +660,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -706,7 +706,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -743,7 +743,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station (see note 1)
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -780,7 +780,7 @@ values       4  004001  Year
 values       9  005001  Latitude (high accuracy)
 values      10  006001  Longitude (high accuracy)
 values      11  007001  Height of station
-values      -1  010004  Pressure
+values      12  010004  Pressure
 values      13  010051  Pressure reduced to mean sea level
 values      14  010061  3-hour pressure change
 values      15  010063  Characteristic of pressure tendency
@@ -825,7 +825,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -872,7 +872,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -919,7 +919,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -966,7 +966,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -1013,7 +1013,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -1051,7 +1051,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -1089,7 +1089,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -1127,7 +1127,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -1165,7 +1165,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -1203,7 +1203,7 @@ values       4  004001  YEAR
 values       9  005001  LATITUDE (HIGH ACCURACY)
 values      10  006001  LONGITUDE (HIGH ACCURACY)
 values      11  007001  HEIGHT OF STATION (SEE NOTE 1)
-values      -1  010004  PRESSURE
+values      12  010004  PRESSURE
 values      13  007004  PRESSURE
 values      14  010003  GEOPOTENTIAL
 values      15  010061  3-HOUR PRESSURE CHANGE
@@ -1251,7 +1251,7 @@ values     4  002001  Type of station
 values     5  004001  Year
 values    10  005002  Latitude (coarse accuracy)
 values    11  006002  Longitude (coarse accuracy)
-values    -1  010004  Pressure
+values    12  010004  Pressure
 values    13  010051  Pressure reduced to mean sea level
 values    14  010061  3-hour pressure change
 values    15  010063  Characteristic of pressure tendency
@@ -1290,7 +1290,7 @@ values     4  002001  Type of station
 values     5  004001  Year
 values    10  005002  Latitude (coarse accuracy)
 values    11  006002  Longitude (coarse accuracy)
-values    -1  010004  Pressure
+values    12  010004  Pressure
 values    13  010051  Pressure reduced to mean sea level
 values    14  010061  3-hour pressure change
 values    15  010063  Characteristic of pressure tendency

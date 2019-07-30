@@ -8,6 +8,7 @@ USE PARERSCA, ONLY : JPAMETOPA,JPAMETOPB,JPAMETOPC, &
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
+                   & NBSSCD, &
                    & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP,&
                    & NSCAT3 ,NSCAT6, NMDEHS, NLIDAR
 USE YOMDB
@@ -136,7 +137,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     ROBHDR(j,MDBRST)              =  ZENTSUP(jobs,7)     ! STATUS_t:report_status@hdr
     ROBHDR(j,MDBREV1)             =  ZENTSUP(jobs,8)     ! report_event1@hdr     
     ENDIF
-    IF ((iotp == NSYNOP).and.((icodmes >= NSHSCD).AND.(icodmes <= NATSHS))) then !ship  !*DP*
+    IF ((iotp == NSYNOP).and.((icodmes >= NSHSCD).AND.(icodmes <= NATSHS).OR.icodmes == NBSSCD)) then !ship  !*DP*
       IF (ZENT(jobs,NCIALT) > 0) ROBHDR(j,MDBALT) = RABSO
     ENDIF
 
@@ -278,7 +279,7 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
         SATHDR(joconv,MDB_COUNTRY_AT_CONV) = RABSO
         IF (iotp == NSYNOP) THEN
           IF (icodmes /= 110 .and. ZENT(jobs,NCIRLN) /= RABSO) SATHDR(joconv,MDB_COUNTRY_AT_CONV) = ZENTSUP(jobs,1)
-          IF ((icodmes >= NSHSCD).AND.(icodmes <= NATSHS)) THEN   ! ship
+          IF ((icodmes >= NSHSCD).AND.(icodmes <= NATSHS).OR.icodmes == NBSSCD) THEN   ! ship
             IF (ZENT(jobs,NCIALT) <= 0) THEN
               SATHDR(joconv,MDB_ANEMOHT_AT_CONV) = 24.
             ELSE
@@ -818,6 +819,8 @@ SUBROUTINE bator_ecrbody(kpool)
           CASE DEFAULT
             ROBODY(iwagon,MDBVCO) = 1.0_JPRB !VOIR val defaut mais plutot 2
         END SELECT
+      CASE (110)
+        ROBODY(iwagon,MDBVCO) = 2.0_JPRB   ! pressure
       CASE (119)
         ROBODY(iwagon,MDBVCO) = 3.0_JPRB   ! temp. brillance
       CASE (192)
@@ -901,7 +904,7 @@ SUBROUTINE bator_ecrbody(kpool)
           ELSE
             zpres = RATMSP(iniv) * EXP(-RG/RD/RATMST(iniv)*zzdz)
           ENDIF
-          ROBODY(iwagon,MDBPPP) = zpres
+          IF ( iovnm /= VARNO%PS) ROBODY(iwagon,MDBPPP) = zpres
         ENDIF
       ENDIF
 
@@ -1163,11 +1166,17 @@ SUBROUTINE bator_ecrbody(kpool)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL) !3 height above geoid
         ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) !4 observation (bending angle)
 
-! - 4.12b - Pmer (land synop & radomeh) only used in fcqodb
+! - 4.12b - Pmer/Ps (land synop & radomeh) only used in fcqodb
 !---------------------------------------------------------
       ELSEIF (iovnm == VARNO%PMSL) THEN ! Pmer
-        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
+        ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPPP)
         ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
+        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
+
+      ELSEIF (iovnm == VARNO%PS) THEN ! Ps
+        ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPPP)
+        ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
+        ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
 
 ! - 4.12c - Hmr (humidity mixing ratio) only used for amdaromm
 !-------------------------------------------------------------
@@ -1240,7 +1249,10 @@ SUBROUTINE bator_ecrbody(kpool)
         boucle_wagon_conv_body : DO jw=1,inlv   ! boucle sans decompte des vents
           iwagon = iwagon + 1
           iovnm = INT(ZWAGON(iw0+jw,NCIVNM))
-          IF ( ANY(iotp == (/NSYNOP,NAIREP,NDRIBU,NPAOB/)) ) SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = RABSO  ! pk9int:ppcode@body
+          IF ( (iotp == NSYNOP).OR.(iotp == NDRIBU) ) THEN
+            SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = INT(ZENT(jobs,NCISTD))/100000 ! pk9int:ppcode@body
+          ENDIF
+          IF ( ANY(iotp == (/NAIREP,NPAOB/)) ) SATBODY(iwagon,MDB_PPCODE_AT_CONV_BODY) = RABSO  ! pk9int:ppcode@body
           IF ( (iotp == NTEMP).OR.(iotp == NPILOT .AND. icodmes /= NDWLPCD) ) THEN
             ibnsv = KBITLU(INT(ZWAGON(iw0+jw,NCIFLG)), 5,1) ! niveau significatif de vent
             ibnst = KBITLU(INT(ZWAGON(iw0+jw,NCIFLG)), 6,1) ! niveau significatif de temperature
@@ -1523,6 +1535,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
       END SELECT
     ELSEIF (iotp == NSYNOP) THEN
       IF ((icodmes == NSHSCD).OR.(icodmes == NABSCD).OR. &
+          (icodmes == NBSSCD).OR. &
         & (icodmes == NSHRED).OR.(icodmes == NATSHS)) istp=2
     ENDIF
 

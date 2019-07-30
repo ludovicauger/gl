@@ -5534,6 +5534,8 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       ENDIF
     ENDIF
 
+    IF (valt == rabso .AND. l_ship) valt=0.0
+
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
@@ -5552,18 +5554,16 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     Pres = rabso
     Pmer = rabso
     i_Prescd = 5
-    IF (tconfig%iindice(010051) /= -1 .AND. SynopPsMethod /= 'SFC') THEN
+    IF (tconfig%iindice(010051) /= -1) THEN
       IF (values(j*kel+tconfig%iindice(010051)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010051))) /= 0) THEN
         Pmer = values(j*kel+tconfig%iindice(010051))
-        i_Prescd = 0
       ELSE
         iterr(10) = iterr(10) + 1
       ENDIF
     ENDIF
-    IF (tconfig%iindice(010004) /= -1 .AND. SynopPsMethod /= 'MSL') THEN
+    IF (tconfig%iindice(010004) /= -1) THEN
       IF (values(j*kel+tconfig%iindice(010004)) /= rabsi .AND. NINT(values(j*kel+tconfig%iindice(010004))) /= 0) THEN
         Pres = values(j*kel+tconfig%iindice(010004))
-        i_Prescd = 1
       ELSE
         iterr(13) = iterr(13) + 1
       ENDIF
@@ -5587,17 +5587,16 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       ENDIF
     ENDIF
 
-    zent(kobs,NCISTD) = i_ammend + i_Prescd*100000       ! numero d'amendement
-
     SELECT CASE (l_ship)
     CASE (.TRUE.)
       IF (Pmer /= rabso) THEN
+        i_Prescd = 0
         kw = kw + 1
         zwagon(kw,1) = Varno%Ps
         zwagon(kw,2) = 0.0
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Pmer
-        zwagon(kw,5) = 2048
+        zwagon(kw,5) = 4096
         kw = kw + 1
         zwagon(kw,1) = Varno%z
         zwagon(kw,2) = -Pmer
@@ -5607,12 +5606,13 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       ENDIF
     CASE (.FALSE.)
       IF (valt /= rabso .AND. Pres /= rabso .AND. SynopPsMethod /= 'MSL') THEN
+        i_Prescd = 1
         kw = kw + 1
         zwagon(kw,1) = Varno%Ps
         zwagon(kw,2) = valt * RG
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Pres
-        zwagon(kw,5) = 2048
+        zwagon(kw,5) = 4096
         kw = kw + 1
         zwagon(kw,1) = Varno%z
         zwagon(kw,2) = Pres
@@ -5620,12 +5620,13 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,4) = valt * RG
         zwagon(kw,5) = 2048
       ELSE IF (valt /= rabso .AND. Pmer /= rabso .AND. SynopPsMethod /= 'SFC') THEN
+        i_Prescd = 0
         kw = kw + 1
         zwagon(kw,1) = Varno%Ps
         zwagon(kw,2) = 0.0
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Pmer
-        zwagon(kw,5) = 2048
+        zwagon(kw,5) = 4096
         kw = kw + 1
         zwagon(kw,1) = Varno%z
         zwagon(kw,2) = -Pmer
@@ -5644,6 +5645,8 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,5) = 2048
       ENDIF
     END SELECT
+
+    zent(kobs,NCISTD) = i_ammend + i_Prescd*100000       ! numero d'amendement
 
 #ifndef OLDBUFR
 ! --- recuperation de la Pmer (-> fcqodb)
@@ -9359,6 +9362,7 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: statid, i_TypeSta, jump1
   INTEGER(KIND=jpim)                               :: i_ammend
+  INTEGER(KIND=jpim)                               :: i_Prescd
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m, Tmer, Pres, Pmer, dd, ff
   REAL(KIND=jprb)                                  :: zhook_handle
 
@@ -9416,14 +9420,22 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
-    zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
+    zent(kobs,NCIALT) = 0.0
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
 ! --- recuperation et controle de la pression et de la pmer
     Pres = rabso
     Pmer = rabso
+    i_Prescd = 0
     IF (values(j*kel+tconfig%iindice(010004)+jump1) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(010004)+jump1)
+      i_Prescd = 1
+      kw = kw + 1
+      zwagon(kw,1) = Varno%Ps
+      zwagon(kw,2) = 0.0
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Pres
+      zwagon(kw,5) = 4096
       kw = kw + 1
       zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
@@ -9433,6 +9445,13 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ELSE IF (values(j*kel+tconfig%iindice(010051)+jump1) /= rabsi) THEN
       Pmer = values(j*kel+tconfig%iindice(010051)+jump1)
       Pres = -Pmer
+      i_Prescd = 0
+      kw = kw + 1
+      zwagon(kw,1) = Varno%Ps
+      zwagon(kw,2) = 0.0
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Pmer
+      zwagon(kw,5) = 4096
       kw = kw + 1
       zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
@@ -9440,6 +9459,8 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       zwagon(kw,4) = 0.
       zwagon(kw,5) = 2048
     ENDIF
+
+    zent(kobs,NCISTD) = i_ammend + i_Prescd*100000       ! numero d'amendement
 
 ! --- recuperation et controle de Tmer
     Tmer = rabso
@@ -9520,6 +9541,7 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   REAL(KIND=jprd),DIMENSION(6)                     :: t_date
   INTEGER(KIND=jpim)                               :: statid, i_TypeSta
   INTEGER(KIND=jpim)                               :: i_ammend, Hu
+  INTEGER(KIND=jpim)                               :: i_Prescd
   REAL(KIND=jprd)                                  :: vlat, vlon, T2m, Td, Tmer, Pres, Pmer, dd, ff
   REAL(KIND=jprb)                                  :: zhook_handle
 
@@ -9572,14 +9594,22 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
-    zent(kobs,NCISTD) = i_ammend               ! numero d'amendement
+    zent(kobs,NCIALT) = 0.0
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
 ! --- recuperation et controle de la pression et de la pmer
     Pres = rabso
     Pmer = rabso
+    i_Prescd = 0
     IF (values(j*kel+tconfig%iindice(010004)) /= rabsi) THEN
       Pres = values(j*kel+tconfig%iindice(010004))
+      i_Prescd = 1
+      kw = kw + 1
+      zwagon(kw,1) = Varno%Ps
+      zwagon(kw,2) = 0.0
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Pres
+      zwagon(kw,5) = 4096
       kw = kw + 1
       zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
@@ -9589,6 +9619,13 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ELSE IF (values(j*kel+tconfig%iindice(010051)) /= rabsi) THEN
       Pmer = values(j*kel+tconfig%iindice(010051))
       Pres = -Pmer
+      i_Prescd = 0
+      kw = kw + 1
+      zwagon(kw,1) = Varno%Ps
+      zwagon(kw,2) = 0.0
+      zwagon(kw,3) = rabso
+      zwagon(kw,4) = Pmer
+      zwagon(kw,5) = 4096
       kw = kw + 1
       zwagon(kw,1) = Varno%z
       zwagon(kw,2) = Pres
@@ -9596,6 +9633,8 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
       zwagon(kw,4) = 0.
       zwagon(kw,5) = 2048
     ENDIF
+
+    zent(kobs,NCISTD) = i_ammend + i_Prescd*100000       ! numero d'amendement
 
 ! --- recuperation et controle de Tmer
     Tmer = rabso
