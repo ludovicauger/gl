@@ -369,7 +369,7 @@ IO_SERVER=yes                           # Use IO server (yes|no). Set the number
                                         # in your Env_submit
 IO_SERVER_BD=yes                        # Use IO server for reading of boundary data
 POSTP="inline"                          # Postprocessing by Fullpos (inline|offline|none).
-                                        # See Setup_postp.pl for selection of fields.
+                                        # See Select_postp.pl for selection of fields.
                                         # inline: this is run inside of the forecast
                                         # offline: this is run in parallel to the forecast in a separate task
 
