@@ -194,10 +194,10 @@ $(BLCOMP):
 	$(XLDCC) -DIS_MAIN_PROG -I . -I ../include *.c $(YACCLEX_LIBS) -o $@ ; \
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
-C_code.o: $(BLCOMP) blacklist/mf_blacklist.b
+C_code.o: $(BLCOMP) blacklist/hirlam_blacklist.B
 	set -e; cd $(ROOT); \
-	ln -s blacklist/mf_blacklist.b . 2>/dev/null || : ; \
-	$(CMDROOT)/blcomp -c -C "$(CC)" $(INCL) -f "$(CCFLAGS)" -x $(BLCOMP) mf_blacklist.b
+	ln -s blacklist/hirlam_blacklist.B . 2>/dev/null || : ; \
+	$(CMDROOT)/blcomp -c -C "$(CC)" $(INCL) -I blacklist/ -f "$(CCFLAGS)" -x $(BLCOMP) hirlam_blacklist.B
 
 $(ODBSQL):
 	set -e; cd $(ROOT)/odb/compiler; \

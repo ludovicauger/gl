@@ -1,0 +1,1564 @@
+!===========================================================================
+
+!
+!	 MONTHLY monitoring:
+!
+!--------------------- SCAT CONSTANT DATA SELECTION -----------------
+
+!##################################################################
+!  Monthly blacklisting for SCAT only ----------------------------
+!##################################################################
+if (OBSTYP = scatt) then
+   ! exit ERS and QuikSCAT blacklist scatterometer here
+return; endif;
+!##################################################################
+!  Monthly blacklisting for SATELLITE RADIANCES AND RETRIEVALS ---
+!##################################################################
+if (OBSTYP = satem) then
+   ! exit blacklist processing here
+return; endif;
+!##################################################################
+!  Monthly blacklisting for SATOBs only --------------------------
+!##################################################################
+if (OBSTYP = satob) then
+   ! exit blacklist processing here
+return; endif;
+
+!##################################################################
+!  Monthly blacklisting for SYNOPs only --------------------------
+!##################################################################
+if ( OBSTYP = synop ) then
+
+   ! BUFR SYNOP
+   !if CODTYP in (170) then
+   !  ! Allow UK, Irish and Dutch reports
+   !  if STATID notin ( "   03...","   062..","   063..")
+   !  then fail(CONSTANT); endif;
+   !endif;
+   ! Don't use BUFR SHIP data
+   !if CODTYP in (182) then fail(CONSTANT); endif;
+
+   if   VARIAB in ( u10m, v10m )
+   and  STATID in ( "     29X","    3FZM","    8PNN","    9MBQ","    9MBW",
+                    "    9MTS","    9MUG","    9VBK","    9VIG","    9VVI",
+                    "    9VVS","    9VVW","    A9DG","    ATPN","    AUCU",
+                    "    BHFN","    C6OK","    CYLY","    DDGR","    DGXS",
+                    "    DHDH","    DJQR","    DPGD","    DPNF","    DUHN",
+                    "    EIDX","    FNAT","    FNJI","    FNVA","    FPOD",
+                    "    H3PK","    H9UY","    H9YR","    HPEW","    J8NW",
+                    "    JNCI","    KAWM","    LF4H","    OUEV","    OWME",
+                    "    PBFC","    PBGY","    PCFW","    PFAS","    PFSK",
+                    "    PHIA","    PJIB","    PJOD","    PPSO","    S6ME",
+                    "    S6TY","    SWLC","    SXYY","    SYAQ","    SYMK",
+                    "    TEST","    TOUR","    UBAU","    UBAW","    UBDL",
+                    "    UCAB","    UCAD","    UCMR","    UCOY","    UCTA",
+                    "    UCTK","    UCTZ","    UCUD","    UCUF","    UEFE",
+                    "    UFXA","    UGWB","    UIAG","    UIAI","    UIRN",
+                    "    V2HX","    V2IR","    VCDT","    VCPZ","    VCRT",
+                    "    VCTJ","    VCTM","    VGFJ","    VGLZ","    VGRT",
+                    "    VLKG","    VRUR","    VTXK","    WNPD","    WTEF",
+                    "    ZCFL","   01010","   01018","   01036","   01037",
+                    "   01229","   01336","   01345","   01363","   01429",
+                    "   01461","   06215","   06438","   06439","   06611",
+                    "   06695","   06703","   06721","   06736","   06789",
+                    "   06790","   06906","   10132","   10339","   10392",
+                    "   10487","   10761","   10840","   10873","   11129",
+                    "   11306","   11356","   11366","   13386","   16719",
+                    "   17197","   26058","   26422","   28900","   2AKI4",
+                    "   30604","   38394","   3EEE2","   3EHN2","   3EJB9",
+                    "   3ETH4","   3FAP5","   3FEI6","   3FMM6","   3FWG9",
+                    "   41037","   42370","   44022","   44145","   45023",
+                    "   45144","   48034","   48039","   48043","   48052",
+                    "   48055","   48065","   48092","   51334","   53898",
+                    "   54094","   54218","   54386","   56684","   57290",
+                    "   57633","   57662","   5BDK2","   61834","   62086",
+                    "   62087","   62106","   67201","   67250","   67262",
+                    "   67271","   67291","   67301","   67305","   67327",
+                    "   67331","   67339","   71031","   71366","   71597",
+                    "   71636","   71637","   71640","   71645","   71648",
+                    "   71649","   71650","   71651","   71693","   71921",
+                    "   72262","   72288","   72292","   72516","   72575",
+                    "   72616","   85744","   85921","   88870","   88881")
+   then fail(); endif;
+
+   if   VARIAB in ( u10m, v10m )
+   and  STATID in ( "   88894","   89070","   89260","   89265","   89267",
+                    "   89526","   89536","   89558","   89601","   89648",
+                    "   89859","   8PSHa","   93017","   93018","   93261",
+                    "   93392","   93400","   93613","   93847","   94105",
+                    "   94254","   94288","   94293","   94348","   94349",
+                    "   9HGR8","   9HJB9","   9HWA5","   9HXL4","   9MBK8",
+                    "   9MBR8","   9MBW7","   9MCN8","   9MEU4","   9MEW7",
+                    "   9VAY4","   9VDD3","   9VKY3","   9WCY2","   A3BJ4",
+                    "   A3BM9","   A8AM2","   A8BJ9","   A8CF9","   A8CH2",
+                    "   A8DO8","   A8FA6","   A8FK5","   A8GQ8","   A8HA7",
+                    "   A8HI8","   A8IH7","   A8IU5","   A8JH7","   A8KO3",
+                    "   C6CU6","   C6FR3","   C6FT7","   C6KV2","   C6MS4",
+                    "   C6MX4","   C6NI3","   C6OM7","   C6RN8","   C6SI6",
+                    "   C6TL7","   C6XE5","   DCAY2","   DCPX2","   ELPT3",
+                    "   ELRO2","   ELRZ8","   ELVH3","   ELVY4","   ELWZ3",
+                    "   KS000","   KS002","   KS012","   KS025","   KS049",
+                    "   KS050","   KS060","   KS062","   KS066","   KS073",
+                    "   KS074","   KS077","   KS078","   KS088","   LAEP4",
+                    "   LEQZ3","   MCDW2","   MCUV3","   MGSM5","   MJCE3",
+                    "   MTBF3","   MVXQ8","   OUJN2","   OVZB2","   OWFU2",
+                    "   OXFU2","   OXQP2","   OXRA6","   OZDK2","   OZWP2",
+                    "   P3EK7","   P3KH8","   P3NB5","   S6ES6","   STORM",
+                    "   UBHE9","   V2AC9","   V2AF1","   V2AJ9","   V2AQ3",
+                    "   V2BE4","   V2BF1","   V2CE9","   V2EA4","   V2OW1",
+                    "   V7AP8","   V7DR6","   VRDT7","   VRFS2","   VRUM3",
+                    "   VRYO9","   VRZT8","   ZCBD3","   ZCBF3","   ZCBU5",
+                    "   ZCBZ5","   ZCDA9","   ZCDP8","   ZCDY2","   ZMENA",
+                    "   ZMSOA","  CG2522","  CGTEST","  CZ3695","  DGCDFD",
+                    "  VC6750","  VEP717"," 3031CFN"," 9HA2583"," BATEU01",
+                    " BATFR52"," BATFR55"," BATFR60"," C6U2032"," MINUK03",
+                    " MPDUK00"," NWS0015"," TBWUK11"," WBP3396"," WCX7445",
+                    " WCX9106"," WDC6644"," WDC6698"," WDD9287"," WZE4539")
+   then fail(); endif;
+
+   if   VARIAB in ( z, ps )
+   and  STATID in ( "    0210","    4XGV","    4XGW","    8PNI","    8PNM",
+                    "    8PPK","    9MBR","    9MBW","    9VRA","    9VVD",
+                    "    9VVN","    9VVS","    ATJY","    ATMG","    ATPN",
+                    "    AUBD","    AUBE","    AUBK","    AUCT","    AUFI",
+                    "    AUYI","    AUYL","    AVBC","    BHFN","    BOAB",
+                    "    C6JP","    C6OT","    C6YW","    CTFD","    CYLX",
+                    "    D5XH","    DBUT","    DEOF","    DHPU","    DPNF",
+                    "    DQUP","    EIDX","    FGAK","    GXEV","    GXHN",
+                    "    H3EP","    H9IL","    H9LW","    HPNV","    ICIC",
+                    "    JGQU","    JPFR","    JPHB","    KAKF","    KAWM",
+                    "    KGBE","    KHRF","    KMJL","    NBBP","    ONAN",
+                    "    ONCA","    ONEV","    OUGV","    OWME","    OXDK",
+                    "    OZLB","    PAUA","    PBWQ","    PDLF","    PEXU",
+                    "    PGEB","    PGHT","    PHKT","    PJMJ","    RIGG",
+                    "    S6JQ","    S6JR","    SCFH","    SCKB","    SHIP",
+                    "    SKPE","    SWKV","    SXVF","    SYMK","    SYQI",
+                    "    TEST","    UAEV","    UAIR","    UAMX","    UANF",
+                    "    UAXG","    UBAU","    UBAW","    UBDA","    UBDL",
+                    "    UBDP","    UBDU","    UBLX","    UBXP","    UBXS",
+                    "    UCAE","    UCJE","    UCJI","    UCJP","    UCKB",
+                    "    UCKC","    UCMV","    UCOQ","    UCOY","    UCTA",
+                    "    UCTI","    UCTN","    UCTQ","    UCTS","    UCTZ",
+                    "    UCUC","    UCUF","    UCUO","    UCUP","    UDBK",
+                    "    UDUK","    UDYN","    UEFE","    UFAA","    UFJN",
+                    "    UFVZ","    UFXV","    UGJA","    UHCE","    UHCK",
+                    "    UHLE","    UHPO","    UHVW","    UHWM","    UHWZ",
+                    "    UIAG","    UIAI","    UICO","    UIFL","    UIFV",
+                    "    UIRN","    UITF","    UITP","    UITR","    UIZE",
+                    "    V2GR","    V2PQ","    V2TO","    V2VD","    V2WB",
+                    "    V2XO","    VCJM","    VCJW","    VCPK","    VCPX",
+                    "    VCQM","    VCRQ","    VCRT","    VCTD","    VCTJ",
+                    "    VCTM","    VCTV","    VCTX","    VDLC","    VGDX",
+                    "    VGFQ","    VGJC","    VGKM","    VGQC","    VGRT",
+                    "    VGWM","    VOWN","    VTCN","    VTXG","    VTXK",
+                    "    VTXL","    VVCY","    VVCZ","    VVGC","    VVGG",
+                    "    VVJS","    VVKV","    VVMA","    VVML","    VWLF",
+                    "    VWNY","    VWWY","    VYNG","    WADZ","    WEZM",
+                    "    WGAX","    WGJF","    WRAH","    WRTF","    WRYE",
+                    "    WRZU","    WSNB","    XPYM","   01010","   01018",
+                    "   01027","   01036","   01037","   01043","   01084")
+   then fail(); endif;
+
+   if   VARIAB in ( z, ps )
+   and  STATID in ( "   01133","   01146","   01148","   01153","   01192",
+                    "   01229","   01239","   01250","   01270","   01272",
+                    "   01295","   01308","   01314","   01315","   01336",
+                    "   01342","   01345","   01346","   01356","   01363",
+                    "   01365","   01371","   01381","   01382","   01387",
+                    "   01413","   01414","   01418","   01419","   01426",
+                    "   01429","   01444","   01449","   01453","   01460",
+                    "   01461","   01462","   01463","   01464","   01485",
+                    "   01489","   02123","   02170","   02205","   02210",
+                    "   02324","   02652","   02708","   02718","   02724",
+                    "   02744","   02764","   02857","   02858","   02859",
+                    "   02860","   02890","   02906","   02914","   02934",
+                    "   02946","   02949","   02959","   02968","   03346",
+                    "   04045","   06215","   06438","   06439","   06611",
+                    "   06640","   06695","   06703","   06707","   06721",
+                    "   06736","   06789","   06790","   06842","   06844",
+                    "   06854","   06855","   06856","   06857","   06906",
+                    "   08117","   08514","   10120","   10132","   10339",
+                    "   10392","   10487","   10761","   10840","   10873",
+                    "   10950","   11109","   11116","   11129","   11275",
+                    "   11306","   11325","   11356","   11366","   12155",
+                    "   13352","   13386","   13610","   14007","   14443",
+                    "   14474","   14543","   14650","   14912","   14914",
+                    "   15536","   15726","   16058","   16067","   16072",
+                    "   16115","   16117","   16129","   16165","   16204",
+                    "   16226","   16312","   16314","   16471","   16513",
+                    "   16719","   17197","   17511","   17549","   17905",
+                    "   21627","   23174","   23508","   23699","   23928",
+                    "   23949","   24371","   24449","   24585","   24588",
+                    "   24671","   24975","   25011","   25562","   25648",
+                    "   26058","   26422","   26504","   26528","   26539",
+                    "   26615","   26714","   26729","   27606","   28900",
+                    "   29587","   29771","   30198","   31123","   31529",
+                    "   31953","   33572","   33903","   33904","   33905",
+                    "   33906","   33944","   33947","   33948","   34910",
+                    "   34918","   35092","   35167","   35235","   35334",
+                    "   35475","   35615","   35662","   35701","   35793",
+                    "   36026","   36073","   36083","   36091","   36197",
+                    "   36278","   36341","   36785","   36856","   36871",
+                    "   36883","   36974","   36982","   37308","   37409")
+   then fail(); endif;
+
+   if   VARIAB in ( z, ps )
+   and  STATID in ( "   37432","   37514","   37575","   37729","   37735",
+                    "   37756","   37788","   37905","   37923","   38313",
+                    "   38318","   38394","   38598","   38711","   38719",
+                    "   38744","   38827","   38838","   38844","   38846",
+                    "   38847","   38932","   38944","   3EBX6","   3EES2",
+                    "   3FAK5","   3FBJ7","   3FDZ5","   3FEA4","   3FFL8",
+                    "   3FFU4","   3FGR5","   3FHF8","   3FHQ4","   3FIF8",
+                    "   3FJA9","   3FKD6","   3FKM8","   3FOF8","   3FVG8",
+                    "   3FYL9","   40101","   40250","   40401","   40551",
+                    "   40553","   40573","   40586","   40587","   40590",
+                    "   40593","   40602","   40622","   40642","   40691",
+                    "   40835","   40859","   41252","   41292","   41313",
+                    "   41399","   41438","   41452","   41560","   41852",
+                    "   41853","   42852","   42970","   43087","   43169",
+                    "   43177","   43317","   43479","   44212","   44272",
+                    "   44404","   44424","   44434","   44513","   44514",
+                    "   44517","   44607","   44723","   44764","   46517",
+                    "   46559","   46609","   46623","   46768","   46910",
+                    "   46913","   46960","   47014","   47020","   47067",
+                    "   47523","   47601","   48001","   48030","   48034",
+                    "   48035","   48039","   48043","   48051","   48052",
+                    "   48055","   48065","   48072","   48085","   48092",
+                    "   48101","   48533","   48925","   48928","   48945",
+                    "   48963","   48964","   48965","   48967","   48969",
+                    "   48970","   48971","   48973","   48986","   48990",
+                    "   48992","   48993","   51334","   51542","   52643",
+                    "   52905","   53898","   53903","   54094","   54218",
+                    "   54386","   54920","   54927","   55572","   56167",
+                    "   56531","   56549","   56684","   56739","   57290",
+                    "   57633","   57662","   57731","   57776","   5BDK2",
+                    "   60419","   60437","   60560","   60611","   60640",
+                    "   60731","   61437","   61497","   61535","   61537",
+                    "   61699","   61731","   61834","   61978","   62110",
+                    "   62151","   62302","   62402","   62506","   62508",
+                    "   62513","   62518","   62596","   62805","   62810",
+                    "   62941","   63333","   64228","   64507","   64512",
+                    "   64518","   64530","   64580","   65046","   65055",
+                    "   65213","   65450","   65598","   65600","   66512",
+                    "   67085","   67201","   67210","   67250","   67260",
+                    "   67262","   67271","   67291","   67301","   67305")
+   then fail(); endif;
+
+   if   VARIAB in ( z, ps )
+   and  STATID in ( "   67324","   67327","   67331","   67339","   68030",
+                    "   68151","   68255","   68268","   68298","   68391",
+                    "   71020","   71031","   71048","   71072","   71094",
+                    "   71112","   71134","   71187","   71252","   71268",
+                    "   71366","   71467","   71498","   71507","   71548",
+                    "   71597","   71604","   71629","   71636","   71637",
+                    "   71640","   71645","   71648","   71649","   71650",
+                    "   71651","   71660","   71681","   71693","   71872",
+                    "   71889","   71916","   71921","   71981","   71986",
+                    "   72262","   72288","   72292","   72376","   72506",
+                    "   72516","   72575","   72616","   73501","   73510",
+                    "   74532","   76118","   76551","   76632","   76775",
+                    "   78328","   78385","   78627","   78655","   78707",
+                    "   78714","   78735","   78762","   80432","   80447",
+                    "   80457","   80475","   80479","   82067","   82113",
+                    "   82263","   82562","   82610","   82668","   82994",
+                    "   83361","   83388","   83599","   83611","   83786",
+                    "   83927","   84010","   84036","   84045","   84050",
+                    "   84056","   84076","   84132","   84143","   84160",
+                    "   84265","   84472","   84686","   84688","   84950",
+                    "   85139","   85152","   85394","   85744","   85892",
+                    "   85921","   85968","   86192","   86268","   88870",
+                    "   88881","   88894","   88902","   89003","   89059",
+                    "   89070","   89253","   89260","   89264","   89265",
+                    "   89267","   89269","   89327","   89526","   89536",
+                    "   89544","   89558","   89601","   89614","   89648",
+                    "   89661","   89809","   89847","   89859","   89864",
+                    "   89865","   91367","   91735","   91736","   91737",
+                    "   91738","   91741","   91743","   91757","   91761",
+                    "   91763","   91769","   91848","   92068","   93008",
+                    "   93017","   93018","   93261","   93392","   93397",
+                    "   93400","   93428","   93613","   93738","   93752",
+                    "   93774","   93847","   93985","   93988","   94105",
+                    "   94254","   94288","   94293","   94348","   94349",
+                    "   94398","   94660","   94782","   94807","   94943",
+                    "   95645","   95936","   95997","   97028","   98232",
+                    "   98435","   98437","   9HER7","   9HJI9","   9HWA5",
+                    "   9MCR4","   A8AC5","   A8AG6","   A8AH7","   A8AL8",
+                    "   A8AM3","   A8BI5","   A8BK9","   A8CA2","   A8CI7",
+                    "   A8CK2","   A8CR9","   A8DH2","   A8DQ9","   A8EM4")
+   then fail(); endif;
+
+   if   VARIAB in ( z, ps )
+   and  STATID in ( "   A8FB9","   A8GI7","   A8IQ2","   A8IS7","   A8IV4",
+                    "   A8JJ8","   A8JX8","   A8KD9","   A8LG7","   A8LO9",
+                    "   A8NW9","   A8PB2","   A8PQ3","   A8PQ5","   A8RW4",
+                    "   A8SE6","   A8SI3","   A8SI4","   A8TR7","   A8UA9",
+                    "   A8VN7","   ABET7","   C6FE5","   C6FV4","   C6FV8",
+                    "   C6FY5","   C6KV2","   C6LF8","   C6LU4","   C6MX4",
+                    "   C6OL1","   C6PZ3","   C6RN9","   C6SE3","   C6SE8",
+                    "   C6SW3","   C6YM6","   DCFG2","   ELED8","   ELOX9",
+                    "   ELPN9","   ELRO2","   ELRR6","   ELRT2","   ELTE8",
+                    "   ELTF6","   ELTJ7","   ELTY4","   ELUB5","   ELUP6",
+                    "   ELVF5","   ELVX9","   ELWO7","   ELWR3","   ELXR6",
+                    "   ELXT9","   ELXX4","   ELXZ9","   ELYL8","   ELYQ9",
+                    "   ELYS3","   ELZF7","   ELZL8","   ELZN3","   ELZX2",
+                    "   ELZZ4","   J8AZ4","   KS003","   KS005","   KS006",
+                    "   KS025","   KS086","   LAEP4","   LAJF7","   LAJK7",
+                    "   LAMV4","   LAON4","   MAHG5","   MQYA3","   MRWF2",
+                    "   MSQQ8","   MVLA7","   MVXQ8","   MWST6","   MXPR2",
+                    "   MXSE6","   MZCE9","   OUIM2","   OUIY2","   OUJK2",
+                    "   OUJN2","   OUJS2","   OUKN2","   OUQP2","   OVUN6",
+                    "   OZFC2","   OZFQ2","   OZSM2","   P3CV9","   P3FV6",
+                    "   P3LA7","   P3NB5","   P3NG5","   P3NK5","   P3NL5",
+                    "   P3RF8","   P3YS5","   S6HU8","   UBHE9","   V2AC6",
+                    "   V3ZB2","   V7AP6","   V7AP7","   V7AY2","   V7BI3",
+                    "   V7CY9","   V7CZ8","   V7DI8","   V7EI5","   V7GY3",
+                    "   V7HD2","   V7JE5","   V7JM2","   V7MP5","   V7NE2",
+                    "   V7SY6","   VRBQ2","   VRCI9","   VRCQ2","   VRCZ7",
+                    "   VRDE7","   VRDN3","   VRDT7","   VREX8","   VRIB3",
+                    "   VRWG7","   VRWT7","   VRZK9","   ZCBU2","   ZCDI6",
+                    "   ZDFK7","   ZQVN7","  CG2522","  CG2556","  CG2992",
+                    "  OZ2000","  VD2235","  WE6970"," CFD6824"," CFG8057",
+                    " MINUK02"," NWS0010"," NWS0016"," TBWUK06"," TESTCA7",
+                    " WAQ3521"," WBD5759"," WBL8673"," WBN6510"," WBN6511",
+                    " WBN7617"," WBS5272"," WBV3237"," WCE8951"," WCT6653",
+                    " WCV7620"," WCV8696"," WCX3486"," WCZ5535"," WCZ7337",
+                    " WCZ9380"," WDB3834"," WDB4655"," WDB9918"," WDC6644",
+                    " WDD2875"," WDF5483"," WQZ7049"," WQZ7791"," WWD2876",
+                    " WXN3191"," WXQ4511"," WYZ3931","GOONHILL")
+
+     then fail(); endif;
+
+!#################################################################
+!  Monthly blacklisting for METARs only --------------------------
+!#################################################################
+
+   if (CODTYP = metar) then
+      ! Manual METAR data
+   if (REPORTYPE = 16004)
+   and  STATID in ( "    BGCO","    CWWU","    CYGE","    CYLW","    CYYF",
+                    "    DABT","    DNKN","    EDLN","    ENFB","    ENOA",
+                    "    FOOM","    FOOR","    FVCZ","    FZQM","    GOTK",
+                    "    HETR","    HKWJ","    HUKS","    KAVC","    KESN",
+                    "    KFFM","    KGUC","    KMRN","    KMTV",
+                    "    KP69","    KSXT","    KUKF","    LDPL",
+                    "    LFSL","    LIBQ","    LIMY","    LIPB","    LIQO",
+                    "    LIVE","    LIVO","    LOWI","    LSZA","    MHLC",
+                    "    MMCB","    MMML","    OIAH","    OIKM","    OINR",
+                    "    OISF","    OIZJ","    OYMB","    PFYU","    PGUM",
+                    "    SANC","    SAWH","    SGES","    SKBG","    SLCO",
+                    "    SLOR","    SLSM","    SPJR","    SPST","    SVAC",
+                    "    SVCB","    SVFM","    SVGI","    SVGU","    SVMN",
+                    "    SVPM","    SVPR","    SVSO","    SVSR","    TXKF",
+                    "    UAAA","    UELL","    UGGG","    VTCH")
+      then fail(); endif;
+
+      ! Automatic METAR data
+      if (REPORTYPE = 16065)
+      and STATID in ( "    CWFD","    CWLY","    CWYK","    CYUS","    EKAV",
+                      "    ENFB","    KANK","    KAVC","    KFOD","    KGFK",
+                      "    KGUC","    KJQF","    KMRN","    KMTV",
+                      "    KP69","    KPWT","    KUKF","    LFSL",
+                      "    LIMW","    LSZL","    OAHR","    PAOR","    ZWSH")
+      then fail(); endif;
+
+   return; endif;
+
+return; endif;
+
+
+
+!######################################################################
+! Monthly blacklisting for AIREPS only --------------------------------
+!######################################################################
+
+
+if ( OBSTYP = airep ) then
+
+
+   if  (VARIAB = t)
+   and  STATID in ( "       N","       R","      AR","     LH.","     RE.",
+                    "     SA.","     SV.","    AAH.","    AAR.","    ABP.",
+                    "    ADH.","    AEL.","    AER.","    AEW.","    AEY.",
+                    "    AIC.","    AIH.","    AIS.","    AJX.","    ALM.",
+                    "    ANA.","    ARG.","    ARP.","    AUA.","    AVA.",
+                    "    AVE.","    AVN.","    B-X.","    BAH.","    BAW1",
+                    "    BAW2","    BIE.","    BJT.","    BLU.","    BMW.",
+                    "    BOS.","    BOX.","    BPA.","    BSK.","    CAB.",
+                    "    CCA.","    CGB.","    CGD.","    CKT.","    CMB.",
+                    "    CMM.","    CNV.","    CSA.","    CSD.","    CSH.",
+                    "    CUB.","    DAF.","    DCS.","    DHL.","    DRD.",
+                    "    ECI.","    EFF.","    EJM.","    ESS.","    EUK.",
+                    "    EWW.","    FKS.","    FLC.","    GCO.","    GES.",
+                    "    GGC.","    GHA.","    GIA.","    GLO.","    GOL.",
+                    "    HVN.","    HZA.","    HZM.","    ICL.","    JAA.",
+                    "    JAF.","    JAS.","    JAY.","    JAZ.","    JBU.",
+                    "    KAC.","    LAE.","    LAP.","    LDA.","    LDI.",
+                    "    LH..","    LIB.","    LXJ.","    MAU.","    MEJ.",
+                    "    MGE.","    MMO.","    MMZ.","    NAX.","    NCA.",
+                    "    NJE.","    OAL.","    OOM.","    ORF.","    PAL.",
+                    "    PAQ.","    PCE.","    PIA.","    PIR.","    PUA.",
+                    "    RAF.","    RCH.","    RE..","    RKA.","    ROC.",
+                    "    ROM.","    RSD.","    RYN.","    SA..","    SAA.",
+                    "    SCX.","    SCY.","    SDM.","    SER.","    SEU.",
+                    "    SIO.","    SOO.","    STE.","    SV..","    SVA.",
+                    "    TAY.","    TCU.","    TCV.","    TGM.","    TLX.",
+                    "    TOM.","    TSE.","    UAE.","    UKZ.","    UTA.",
+                    "    VCV.","    VDA.","    VKG.","    VLE.","    VRG.",
+                    "    VVR.","    WCP.","    WHT.","    XAF.","    XAS.",
+                    "    XLA.","   AAH..","   AAR..","   ABP..","   ADH..",
+                    "   AEL..","   AER..","   AEW..","   AEY..","   AIC..",
+                    "   AIH..","   AIS..","   AJX..","   ALM..","   ANA..",
+                    "   ARG..","   ARP..","   AUA..","   AVA..","   AVE..",
+                    "   AVN..","   B-272","   B-278","   B-X..","   BA157",
+                    "   BA158","   BA160","   BA195","   BAH..","   BIE..",
+                    "   BJT..","   BLU..","   BMW..","   BOS..","   BOX..",
+                    "   BPA..","   BSK..","   CAB..","   CCA..","   CGB..",
+                    "   CGD..","   CKT..","   CMB..","   CMM..","   CNV..",
+                    "   CSA..","   CSD..","   CSH..","   CUB..","   DAF..",
+                    "   DCS..","   DHL..","   DRD..","   ECI..","   EFF..")
+   then fail(); endif;
+
+   if  (VARIAB = t)
+   and  STATID in ( "   EJM..","   ESS..","   EUK..","   EWW..","   FKS..",
+                    "   FLC..","   GCO..","   GES..","   GGC..","   GHA..",
+                    "   GIA..","   GLO..","   GOL..","   HVN..","   HZA..",
+                    "   HZM..","   ICL..","   JAA..","   JAF..","   JAS..",
+                    "   JAY..","   JAZ..","   JBU..","   KAC..","   LAE..",
+                    "   LAP..","   LDA..","   LDI..","   LH...","   LIB..",
+                    "   LXJ..","   MAU..","   MEJ..","   MGE..","   MMO..",
+                    "   MMZ..","   NAX..","   NCA..","   NJE..","   OAL..",
+                    "   OOM..","   ORF..","   PAL..","   PAQ..","   PCE..",
+                    "   PIA..","   PIR..","   PUA..","   RAF..","   RCH..",
+                    "   RE...","   RKA..","   ROC..","   ROM..","   RSD..",
+                    "   RYN..","   SA...","   SAA..","   SCX..","   SCY..",
+                    "   SDM..","   SER..","   SEU..","   SIO..","   SOO..",
+                    "   STE..","   SV...","   SVA..","   TAY..","   TCU..",
+                    "   TCV..","   TGM..","   TLX..","   TOM..","   TSE..",
+                    "   UAE..","   UKZ..","   UTA..","   VCV..","   VDA..",
+                    "   VKG..","   VLE..","   VRG..","   VVR..","   WCP..",
+                    "   WHT..","   WYLIE","   XAF..","   XAS..","   XLA..",
+                    "  AAH...","  AAR...","  ABP...","  ADH...","  AEL...",
+                    "  AER...","  AEW...","  AEY...","  AFR001","  AFR002",
+                    "  AIC...","  AIH...","  AIS...","  AJX...","  ALM...",
+                    "  AN0011","  AN0023","  AN0025","  AN0035","  AN0113",
+                    "  AN0127","  AN0136","  AN0167","  AN0210","  AN0211",
+                    "  AN0801","  AN0899","  AN0960","  AN0961","  AN2097",
+                    "  AN2117","  AN2161","  AN4046","  AN4406","  AN4408",
+                    "  ANA...","  ARG...","  ARP...","  AU0012","  AU0054",
+                    "  AU0075","  AUA...","  AVA...","  AVE...","  AVN...",
+                    "  B-2642","  B-2696","  B-5021","  B-X...","  BAH...",
+                    "  BAW272","  BAW273","  BIE...","  BJT...","  BLU...",
+                    "  BMW...","  BOS...","  BOX...","  BPA...","  BSK...",
+                    "  CAB...","  CCA...","  CGB...","  CGD...","  CKT...",
+                    "  CMB...","  CMM...","  CNCQYM","  CNFLWQ","  CNJDA.",
+                    "  CNV...","  CSA...","  CSD...","  CSH...","  CUB...",
+                    "  D-ABVK","  D-ABVW","  DAF...","  DCS...","  DHL...",
+                    "  DRD...","  ECI...","  EFF...","  EJM...","  ESS...",
+                    "  EU0008","  EU0044","  EU0062","  EU0068","  EU0072",
+                    "  EU0073","  EU0081","  EU0084","  EU0088","  EU0093",
+                    "  EU0108","  EU0164","  EU0203","  EU0212","  EU0213",
+                    "  EU0214","  EU0215","  EU0217","  EU0218","  EU0219",
+                    "  EU0220","  EU0222","  EU0223","  EU0225","  EU0226")
+   then fail(); endif;
+
+   if  (VARIAB = t)
+   and  STATID in ( "  EU0227","  EU0363","  EU0385","  EU0386","  EU0558",
+                    "  EU0620","  EU0814","  EU0859","  EU0921","  EU0947",
+                    "  EU1635","  EU2123","  EU2454","  EU2473","  EU3260",
+                    "  EU3855","  EU4112","  EU4491","  EU4529","  EU4540",
+                    "  EU4593","  EU4623","  EU5050","  EU6321","  EU6544",
+                    "  EU8520","  EU8742","  EU9145","  EUK...","  EWW...",
+                    "  FKS...","  FLC...","  GCO...","  GES...","  GGC...",
+                    "  GHA...","  GIA...","  GLO...","  GOL...","  GRO...",
+                    "  HVN...","  HZA...","  HZM...","  ICL...","  JAA...",
+                    "  JAF...","  JAS...","  JAY...","  JAZ...","  JBU...",
+                    "  KAC...","  LAE...","  LAP...","  LDA...","  LDI...",
+                    "  LH....","  LIB...","  LPR...","  LXJ...","  MAU...",
+                    "  MEJ...","  MGE...","  MMO...","  MMZ...","  N326UA",
+                    "  N358UA","  N503US","  N9..DL","  N9..UA","  N913DE",
+                    "  N914DE","  N915DE","  N917DE","  N917UA","  N918DE",
+                    "  N919DE","  N921UA","  N945UA","  NAX...","  NCA...",
+                    "  NJE...","  NZL004","  O970DL","  OAL...","  OOM...",
+                    "  ORF...","  PAL...","  PAQ...","  PCE...","  PIA...",
+                    "  PIR...","  PUA...","  QF0008","  QF0108","  QF0115",
+                    "  QF0116","  QF6022","  QF6195","  QG0115","  RAF...",
+                    "  RCH...","  RE....","  RKA...","  ROC...","  ROM...",
+                    "  RSD...","  RYN...","  SA....","  SAA...","  SCX...",
+                    "  SCY...","  SDM...","  SER...","  SEU...","  SIO...",
+                    "  SOO...","  STE...","  SV....","  SVA...","  SVV...",
+                    "  TAY...","  TCU...","  TCV...","  TGM...","  TLX...",
+                    "  TOM...","  TSE...","  UAE...","  UKZ...","  UTA...",
+                    "  VCV...","  VDA...","  VIR20V","  VKG...","  VLE...",
+                    "  VRG...","  VVR...","  WCP...","  WHT...","  XAF...",
+                    "  XAS...","  XLA..."," AAH...."," AAR...."," ABP....",
+                    " ADH...."," AEL...."," AER...."," AEW...."," AEY....",
+                    " AIC...."," AIH...."," AIS...."," AJX...."," ALM....",
+                    " ANA...."," ARG...."," ARP...."," AUA...."," AVA....",
+                    " AVE...."," AVN...."," B-X...."," BAH...."," BIE....",
+                    " BJT...."," BLU...."," BMW...."," BOS...."," BOX....",
+                    " BPA...."," BSK...."," CAB...."," CCA...."," CGB....",
+                    " CGD...."," CKT...."," CMB...."," CMM...."," CNJDA..",
+                    " CNV...."," CSA...."," CSD...."," CSH...."," CUB....",
+                    " DAF...."," DCS...."," DHL...."," DRD...."," ECI....",
+                    " EFF...."," EJM...."," ESS...."," EUK...."," EWW....",
+                    " FKS...."," FLC...."," GCO...."," GES...."," GGC....")
+   then fail(); endif;
+
+   if  (VARIAB = t)
+   and  STATID in ( " GHA...."," GIA...."," GLO...."," GOL...."," GRO....",
+                    " HVN...."," HZA...."," HZM...."," ICL...."," JAA....",
+                    " JAF...."," JAS...."," JAY...."," JAZ...."," JBU....",
+                    " KAC...."," KL100FA"," KL114FO"," LAE...."," LAP....",
+                    " LDA...."," LDI...."," LH....."," LIB...."," LPR....",
+                    " LXJ...."," MAU...."," MEJ...."," MGE...."," MMO....",
+                    " MMZ...."," NAX...."," NCA...."," NJE...."," OAL....",
+                    " OOM...."," ORF...."," PAL...."," PAQ...."," PCE....",
+                    " PIA...."," PIR...."," PUA...."," RAF...."," RCH....",
+                    " RE....."," RKA...."," ROC...."," ROM...."," RSD....",
+                    " RYN...."," SA....."," SA053AY"," SA099AK"," SAA....",
+                    " SCX...."," SCY...."," SDM...."," SER...."," SEU....",
+                    " SIO...."," SOO...."," STE...."," SV....."," SVA....",
+                    " SVV...."," TAY...."," TCU...."," TCV...."," TGM....",
+                    " TLX...."," TOM...."," TSE...."," UAE...."," UKZ....",
+                    " UTA...."," VCV...."," VDA...."," VKG...."," VLE....",
+                    " VRG...."," VVR...."," WCP...."," WHT...."," XAF....",
+                    " XAS...."," XLA....","020UFPRA","0GGL3QZA","0TFRZAHW",
+                    "0UVYESZA","0YR4ZAZQ","1BWBRA2S","1CATJAE3","2CWBJA1A",
+                    "2J2YR4ZA","2QTWZAAO","2T5YR4RA","2UILZABR","3M0GUWJA",
+                    "3YLGUWJA","3YR3JATQ","432UILRA","43OKGBZA","44JWUWRA",
+                    "45TL3RZA","4SSIZAZ5","4UILZA0L","4WTVVRBA","4WU1ZAYM",
+                    "4WUWBAHP","5D2UNVBA","5YR4RA2T","7JP9Z4X7","9Z4U85JP",
+                    "9Z4UYYJP","9Z4Y48JP","9ZVYWZJP","AER.....","AR006LOZ",
+                    "AR007EPZ","AYR4RAAO","BA026LGZ","BGUUJATV","BGUUZASG",
+                    "BGUWJA0O","BIC1ZAN2","BR2UILZA","BXL5ZA2J","C2WQTRRA",
+                    "C5M13RZA","CA2YCMJA","CBAYR4RA","CJJYR4BA","CKVIR4BA",
+                    "CNJDA...","CONCOR91","CSB0JATG","CWUWRA43","CXTEILRA",
+                    "DAHTYARA","DCEVJADV","DIR3ZARO","DJYYCMJA","DUIJZAWP",
+                    "DXTIR5BA","E0IL3RJA","E31CATJA","ECTWZAN0","EGW2BAVY",
+                    "EL3RZACA","ERH0IGRA","EUILJACU","EUILZA3M","EXXYR4RA",
+                    "F13RRAVF","FVDXOEZA","GEHGUWBA","GSWGUUZA","GWUWJAEO",
+                    "GXIYR5BA","GXOERAVI","HGUWBAGE","HHHVVSZA","HHUHOEJA",
+                    "HUIEZANV","IREPJAUZ","IYLIR3JA","J0JFRABS","J3XYR3RA",
+                    "JHOKGCZA","JIR3ZASV","JNW13SJA","JP9Z4744","JP9Z47VY",
+                    "JP9Z4844","JP9Z484V","JP9Z48U4","JP9Z48U5","JP9Z48U8",
+                    "JP9Z48V4","JP9Z48V5","JP9Z4U57","JP9Z4U5X","JP9Z4U77",
+                    "JP9Z4U7Y","JP9Z4U84","JP9Z4U87","JP9Z4U8V","JP9Z4U8W",
+                    "JP9Z4U8Y","JP9Z4UWX","JP9Z4UXV","JP9Z4UY8","JP9Z4W7X",
+                    "JP9Z4X56","JP9Z4X58","JP9Z4X67","JP9Z4Y45","JP9Z4Y46")
+   then fail(); endif;
+
+   if  (VARIAB = t)
+   and  STATID in ( "JP9Z4Y48","JP9Z4Y4X","JP9Z4Y57","JP9Z4Y5X","JP9Z4Y79",
+                    "JP9Z4YV4","JP9Z4YVU","JP9Z4YVV","JP9Z4YVY","JP9Z4YX9",
+                    "JP9Z5779","JP9Z584Z","JP9Z5859","JP9Z585Z","JP9Z58VZ",
+                    "JP9Z5Y69","JP9Z687Z","JP9Z68WZ","JP9Z68Y9","JP9Z68YZ",
+                    "JP9ZV4XZ","JP9ZV879","JP9ZVVUZ","JP9ZVX6Z","JP9ZVX79",
+                    "JP9ZVXU9","JP9ZVXXZ","JP9ZVYVZ","JP9ZX679","JP9ZX689",
+                    "JRTWJAT1","JUIEJAMY","K13QZA4N","KMIQVTBA","KMMKBAHD",
+                    "KQZBRAJ4","L13RJAQZ","LCMUIRZA","LEIJZATP","LUIEJAJU",
+                    "LWU1JAPZ","LYR3JAV4","M1213SRA","MIGYR3BA","MIR5BAV2",
+                    "MQPIJAWX","MUIRRA2U","MUIRZALC","MZCEIEZA","MZWENXBA",
+                    "N2BIC1ZA","N3YEIEJA","N4ZGU1ZA","NGU1JAZ3","NGU1ZAYO",
+                    "NL3RRAQV","NMMKRA5W","O2KYR4ZA","ODWFZA14","OEIERAOK",
+                    "OIQJNPJA","OJ013SRA","OVVRRABQ","P2EHOABA","P3OIR3BA",
+                    "P9Z4X77J","PBEBP5ZA","PDFLZAIH","PIR3JATG","PO40GCRA",
+                    "PZWL3SRA","Q10GUWBA","QBQSS1ZA","QGUUJASR","QGUURAXD",
+                    "QYR4BA5M","RFKUOFJA","RN4YR3ZA","RODIR3ZA","S0ML3SZA",
+                    "SA015AUZ","SA016ATZ","SA5REPRA","SIR4RA2T","SRTPBANU",
+                    "STX13RBA","SV003IMZ","SV003ISZ","SV023IKZ","TOMXOEBA",
+                    "TTO5RAUG","TUIERAYP","U0JGZAR2","UBU13RRA","UCFWUUZA",
+                    "UHOEJAHH","UUUYR3JA","V2MIR5BA","VFLYCURA","VGZRJAWH",
+                    "VIDFVSJA","VWUWRAC3","W4F13SJA","WGXYR3RA","WHOABAZI",
+                    "WIR4JA1C","WPDUIJZA","WQTRRAC2","WTFIR3RA","XEILJAEY",
+                    "XKILZAOC","XXXXXXXX","XYR3JAIO","YBSIBA0Q","YEIEJAN3",
+                    "YKIGBAHH","YONGU1ZA","YPTUIERA","YUZICORA","Z5P0JFJA",
+                    "ZBPIRA20","ZJP9Z584","ZJP9ZVYW","ZL3RZAC4","ZMMIZARY",
+                    "ZYR3ZAQQ","MX000001","MX000002",
+                    "MX000003","MX000004","MX000005","MX000006","MX000007",
+                    "MX000008","MX000009","MX000010","MX000011","MX000012",
+                    "MX000013","MX000014","MX000015","MX000016","MX000017",
+                    "MX000018","MX000019","MX000020","MX000021","MX000022",
+                    "MX000023","MX000024","MX000025","MX000026","MX000027")
+
+   then fail(); endif;
+
+
+
+
+   if   VARIAB in ( u, v )
+
+   and  STATID in ( "        ","       R","     HL.","     LN.","    ABP.",
+                    "    ABX.","    ACF.","    ADB.","    ADH.","    AEI.",
+                    "    AER.","    AEU.","    AEY.","    AIS.","    AJM.",
+                    "    ALK.","    AME.","    AMM.","    AMX.","    ARP.",
+                    "    AUT.","    AVE.","    AVI.","    BAF.","    BAH.",
+                    "    BAL.","    BBR.","    BHP.","    BIE.","    BJT.",
+                    "    BLE.","    BMW.","    BOS.","    BPA.","    BSK.",
+                    "    BVR.","    BWA.","    CAJ.","    CAO.","    CBB.",
+                    "    CDN.","    CES.","    CGB.","    CGD.","    CKK.",
+                    "    CKT.","    CMB.","    CNC.","    CNF.","    CRG.",
+                    "    CSA.","    CSD.","    CSH.","    CSN.","    CTB.",
+                    "    CTM.","    CUB.","    DCS.","    DHL.","    EDG.",
+                    "    EEZ.","    EFF.","    EIA.","    EJM.","    ESS.",
+                    "    EUK.","    EVA.","    EWW.","    FCA.","    FKS.",
+                    "    FLC.","    FWK.","    GCO.","    GES.","    GHA.",
+                    "    GLO.","    GSM.","    HL..","    HLF.","    HLN.",
+                    "    HZA.","    HZM.","    ICE.","    ICL.","    ISR.",
+                    "    IWD.","    JAF.","    JAS.","    JAY.","    JAZ.",
+                    "    JXX.","    KAI.","    LAP.","    LIB.","    LN..",
+                    "    LOT.","    LPR.","    LTE.","    LXJ.","    LXR.",
+                    "    MAU.","    MBL.","    MEA.","    MEJ.","    MMO.",
+                    "    MMZ.","    MON.","    MOV.","    MPH.","    MXJ.",
+                    "    MYT.","    NAX.","    NJE.","    NOS.","    NVR.",
+                    "    OEI.","    OOM.","    ORF.","    PAL.","    PAO.",
+                    "    PAQ.","    PIA.","    PIR.","    PUA.","    REA.",
+                    "    RKA.","    RON.","    ROY.","    RYN.","    SAA.",
+                    "    SDM.","    SER.","    SEU.","    SHE.","    SHQ.",
+                    "    SLM.","    SND.","    SSV.","    TCX.","    TGM.",
+                    "    TMN.","    TRE.","    TSE.","    TUB.","    TVS.",
+                    "    TWY.","    UKZ.","    VCV.","    VDA.","    VHE.",
+                    "    VJT.","    VKG.","    VLE.","    VPC.","    VQB.",
+                    "    VRG.","    WCP.","    XAF.","    XLA.","    YSS.",
+                    "   ABP..","   ABX..","   ACF..","   ADB..","   ADH..",
+                    "   AEI..","   AER..","   AEU..","   AEY..","   AIS..",
+                    "   AJM..","   ALK..","   AME..","   AMM..","   AMX..",
+                    "   ARP..","   AUT..","   AVE..","   AVI..","   B2968",
+                    "   BAF..","   BAH..","   BAL..","   BBR..","   BHP..",
+                    "   BIE..","   BJT..","   BLE..","   BMW..","   BOS..",
+                    "   BPA..","   BSK..","   BVR..","   BWA..","   CAJ..",
+                    "   CAO..","   CBB..","   CDN..","   CES..","   CGB..")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and  STATID in ( "   CGD..","   CKK..","   CKT..","   CMB..","   CNC..",
+                    "   CNF..","   CRG..","   CSA..","   CSD..","   CSH..",
+                    "   CSN..","   CTB..","   CTM..","   CUB..","   DCS..",
+                    "   DHL..","   EDG..","   EEZ..","   EFF..","   EIA..",
+                    "   EJM..","   ESS..","   EUK..","   EVA..","   EWW..",
+                    "   FCA..","   FKS..","   FLC..","   FWK..","   GCO..",
+                    "   GES..","   GHA..","   GLO..","   GSM..","   HL...",
+                    "   HLF..","   HLN..","   HZA..","   HZM..","   ICE..",
+                    "   ICL..","   ISR..","   IWD..","   JAF..","   JAS..",
+                    "   JAY..","   JAZ..","   JXX..","   KAI..","   LAP..",
+                    "   LIB..","   LN...","   LOT..","   LPR..","   LTE..",
+                    "   LXJ..","   LXR..","   MAU..","   MBL..","   MEA..",
+                    "   MEJ..","   MMO..","   MMZ..","   MON..","   MOV..",
+                    "   MPH..","   MXJ..","   MYT..","   NAX..","   NJE..",
+                    "   NOS..","   NVR..","   OEI..","   OOM..","   ORF..",
+                    "   PAL..","   PAO..","   PAQ..","   PIA..","   PIR..",
+                    "   PUA..","   REA..","   RKA..","   RON..","   ROY..",
+                    "   RYN..","   SAA..","   SDM..","   SER..","   SEU..",
+                    "   SHE..","   SHQ..","   SLM..","   SND..","   SSV..",
+                    "   TCX..","   TGM..","   TMN..","   TRE..","   TSE..",
+                    "   TUB..","   TVS..","   TWY..","   UKZ..","   VCV..",
+                    "   VDA..","   VHE..","   VJT..","   VKG..","   VLE..",
+                    "   VPC..","   VQB..","   VRG..","   WCP..","   XAF..",
+                    "   XLA..","   XX...","   YSS..","   ZKNGA","   ZKNGB",
+                    "   ZKNGC","  ABP...","  ABX...","  ACF...","  ADB...",
+                    "  ADH...","  AEI...","  AER...","  AEU...","  AEY...",
+                    "  AIS...","  AJM...","  ALK...","  AME...","  AMM...",
+                    "  AMX...","  AN0098","  AN0210","  AN0881","  AN0917",
+                    "  AN0960","  AN0961","  AN2210","  ARP...","  AU0055",
+                    "  AUT...","  AVE...","  AVI...","  B-2153","  B-2155",
+                    "  B-2156","  B-2157","  B-2158","  B-2159","  B-2160",
+                    "  B-2167","  B-2168","  B-2169","  B-2210","  B-2280",
+                    "  B-2281","  B-2283","  B-2285","  B-2286","  B-2287",
+                    "  B-2293","  B-2294","  B-2295","  B-2296","  B-2297",
+                    "  B-2343","  B-2345","  B-2346","  B-2347","  B-2350",
+                    "  B-2351","  B-2352","  B-2353","  B-2364","  B-2365",
+                    "  B-2366","  B-2367","  B-2368","  B-2369","  B-2374",
+                    "  B-2376","  B-2377","  B-2389","  B-2390","  B-2391",
+                    "  B-2392","  B-2393","  B-2395","  B-2396","  B-2401",
+                    "  B-2403","  B-2405","  B-2406","  B-2407","  B-2408")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and  STATID in ( "  B-2416","  B-2417","  B-2418","  B-2459","  B-2490",
+                    "  B-2491","  B-2557","  B-2563","  B-2620","  B-2622",
+                    "  B-2631","  B-2632","  B-2636","  B-2637","  B-2638",
+                    "  B-2646","  B-2647","  B-2651","  B-2652","  B-2675",
+                    "  B-2676","  B-2677","  B-2678","  B-2679","  B-2686",
+                    "  B-2688","  B-2693","  B-2694","  B-2695","  B-2696",
+                    "  B-2697","  B-2820","  B-2821","  B-2826","  B-2832",
+                    "  B-2836","  B-2837","  B-2839","  B-2840","  B-2841",
+                    "  B-2844","  B-2845","  B-2850","  B-2855","  B-2856",
+                    "  B-2857","  B-2858","  B-2875","  B-2876","  B-2877",
+                    "  B-2878","  B-2880","  B-2913","  B-2916","  B-2917",
+                    "  B-2968","  B-2996","  B-5020","  B-5021","  B-5022",
+                    "  B-5023","  B-5027","  B-5037","  B-5040","  B-5041",
+                    "  B-5042","  B-5049","  B-5050","  B-5058","  B-5060",
+                    "  B-5061","  B-5062","  B-5063","  B-5064","  B-5065",
+                    "  B-5067","  B-5068","  B-5069","  B-5070","  B-5076",
+                    "  B-5077","  B-5080","  B-5081","  B-5091","  B-5092",
+                    "  B-5099","  B-5112","  B-5113","  B-5115","  B-5116",
+                    "  B-5131","  B-5135","  B-5136","  B-5138","  B-5139",
+                    "  B-5141","  B-6004","  B-6014","  B-6018","  B-6019",
+                    "  B-6020","  B-6021","  B-6025","  B-6027","  B-6034",
+                    "  B-6035","  B-6036","  B-6037","  B-6038","  B-6039",
+                    "  B-6040","  B-6041","  B-6042","  B-6044","  B-6046",
+                    "  B-6047","  B-6049","  B-6056","  B-6057","  B-6058",
+                    "  B-6059","  B-6198","  B-6199","  B-6200","  B-6201",
+                    "  B-6202","  B-6203","  B-6205","  B-6206","  B-6207",
+                    "  B-6208","  B-6209","  B-6211","  B-6215","  B-6251",
+                    "  B-6252","  B-6253","  B-6255","  BAF...","  BAH...",
+                    "  BAL...","  BBR...","  BHP...","  BIE...","  BJT...",
+                    "  BLE...","  BMW...","  BOS...","  BPA...","  BSK...",
+                    "  BVR...","  BWA...","  CAJ...","  CAO...","  CBB...",
+                    "  CCA...","  CDN...","  CES...","  CGB...","  CGD...",
+                    "  CKK...","  CKT...","  CMB...","  CNC...","  CNF...",
+                    "  CRG...","  CSA...","  CSD...","  CSH...","  CSN...",
+                    "  CTB...","  CTM...","  CUB...","  DCS...","  DHL...",
+                    "  EDG...","  EEZ...","  EFF...","  EIA...","  EJM...",
+                    "  ESS...","  EU0068","  EU0281","  EU0426","  EU8000",
+                    "  EU8001","  EUK...","  EVA...","  EWW...","  FCA...",
+                    "  FKS...","  FLC...","  FWK...","  GCO...","  GES...",
+                    "  GHA...","  GLO...","  GSM...","  HL....","  HLF...")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and  STATID in ( "  HLN...","  HZA...","  HZM...","  ICE...","  ICL...",
+                    "  ISR...","  IT01LO","  IWD...","  JAF...","  JAS...",
+                    "  JAY...","  JAZ...","  JXX...","  KAI...","  LAP...",
+                    "  LIB...","  LN....","  LOT...","  LPR...","  LTE...",
+                    "  LXJ...","  LXR...","  MAU...","  MBL...","  MEA...",
+                    "  MEJ...","  MMO...","  MMZ...","  MON...","  MOV...",
+                    "  MPH...","  MXJ...","  MYT...","  N151UA","  N152UA",
+                    "  N369UA","  N508UA","  N581UA","  N586UA","  N587UA",
+                    "  N600DA","  N9..DL","  N913DE","  N913UA","  N914DE",
+                    "  N915DE","  N917DE","  N918DE","  N919DE","  N921UA",
+                    "  N945UA","  NAX...","  NJE...","  NOS...","  NVR...",
+                    "  NZ0184","  NZ0192","  NZ0214","  NZ0232","  O970DL",
+                    "  OEI...","  OOM...","  ORF...","  PAL...","  PAO...",
+                    "  PAQ...","  PIA...","  PIR...","  PUA...","  QF0000",
+                    "  QF6026","  REA...","  RKA...","  RON...","  ROY...",
+                    "  RYN...","  SAA...","  SDM...","  SER...","  SEU...",
+                    "  SHE...","  SHQ...","  SLM...","  SND...","  SSV...",
+                    "  SVV...","  TBA...","  TCX...","  TGM...","  TMN...",
+                    "  TRE...","  TSE...","  TUB...","  TVS...","  TWY...",
+                    "  UKZ...","  VCV...","  VDA...","  VHE...","  VJT...",
+                    "  VKG...","  VLE...","  VPC...","  VQB...","  VRG...",
+                    "  WCP...","  XAF...","  XLA...","  XX....","  YSS...",
+                    " ABP...."," ABX...."," ACF...."," ADB...."," ADH....",
+                    " AEI...."," AER...."," AEU...."," AEY...."," AIS....",
+                    " AJM...."," ALK...."," AME...."," AMM...."," AMX....",
+                    " ARP...."," AUT...."," AVE...."," AVI...."," BAF....",
+                    " BAH...."," BAL...."," BBR...."," BHP...."," BIE....",
+                    " BJT...."," BLE...."," BMW...."," BOS...."," BPA....",
+                    " BSK...."," BVR...."," BWA...."," CAJ...."," CAO....",
+                    " CBB...."," CCA...."," CDN...."," CES...."," CGB....",
+                    " CGD...."," CKK...."," CKT...."," CMB...."," CNC....",
+                    " CNF...."," CRG...."," CSA...."," CSD...."," CSH....",
+                    " CSN...."," CTB...."," CTM...."," CUB...."," DCS....",
+                    " DHL...."," EDG...."," EEZ...."," EFF...."," EIA....",
+                    " EJM...."," ESS...."," EUK...."," EVA...."," EWW....",
+                    " FCA...."," FKS...."," FLC...."," FWK...."," GCO....",
+                    " GES...."," GHA...."," GLO...."," GSM...."," HL.....",
+                    " HLF...."," HLN...."," HZA...."," HZM...."," ICE....",
+                    " ICL...."," ISR...."," IWD...."," JAF...."," JAS....",
+                    " JAY...."," JAZ...."," JXX...."," KAI...."," KL134CE")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and  STATID in ( " KL138CI"," LAP...."," LIB...."," LN....."," LOT....",
+                    " LPR...."," LTE...."," LXJ...."," LXR...."," MAU....",
+                    " MBL...."," MEA...."," MEJ...."," MMO...."," MMZ....",
+                    " MON...."," MOV...."," MPH...."," MXJ...."," MYT....",
+                    " NAX...."," NJE...."," NOS...."," NVR...."," OEI....",
+                    " OOM...."," ORF...."," PAL...."," PAO...."," PAQ....",
+                    " PIA...."," PIR...."," PUA...."," REA...."," RKA....",
+                    " RON...."," ROY...."," RYN...."," SA053AY"," SA054AK",
+                    " SAA...."," SDM...."," SER...."," SEU...."," SHE....",
+                    " SHQ...."," SLM...."," SND...."," SSV...."," SVV....",
+                    " TBA...."," TCX...."," TGM...."," TMN...."," TRE....",
+                    " TSE...."," TUB...."," TVS...."," TWY...."," UKZ....",
+                    " VCV...."," VDA...."," VHE...."," VJT...."," VKG....",
+                    " VLE...."," VPC...."," VQB...."," VRG...."," WCP....",
+                    " XAF...."," XLA...."," YSS....","013RJADG","013SRAOJ",
+                    "0CV2JAQB","0DB3ZA5Z","0GGL3QZA","0L3RRAVS","0QMKIGJA",
+                    "0UE13RZA","113TBABN","12JWUWJA","15313RZA","1AVL3RZA",
+                    "1L3RBARI","1RCQOMBA","1UVKIGJA","25U13SBA","2L3RRARB",
+                    "2L3SBAZ5","2MGYR4RA","2N3COHZA","313RZA15","3GK13QZA",
+                    "3KILJAYF","3L3RZADL","3RPDZA5Y","45TL3RZA","4ICUJAQ4",
+                    "4L3SJAW3","50IGBAGD","5AX13QZA","5CSJBASQ","5L3RBAVT",
+                    "5LKL3RZA","5SW13RJA","5SZFZAOE","ACPKIGJA","AER.....",
+                    "AGHIFRJA","ALC13TBA","B13RRAHX","B13SBAYU","BA026LGZ",
+                    "BL3RBAXD","BN113TBA","C13SZAJY","C13TBAAL","C5M13RZA",
+                    "CAEL3RZA","CJJYR4BA","CL3QZAYV","CONCOR91","CQOHZACG",
+                    "CR4UOFZA","DG013RJA","DL3SRAK5","DRBZRA3D","DTYL3RRA",
+                    "E13RZA0U","E13SZAXK","EBESRAZX","EL3RZACA","EL3SJAK4",
+                    "ERH0IGRA","EUR13RZA","EVSL3RJA","EXXYR4RA","FAO5BAQ1",
+                    "FL3SRANA","G13SBALS","GD50IGBA","GGWL3RJA","GL3RBAVM",
+                    "GTQ13RRA","GXIYR5BA","H13RZAAG","H13SJAJZ","HL3SRAYN",
+                    "HP4WUWBA","HXB13RRA","I13SJAN4","IL3RJAQU","J0IEBAME",
+                    "JHOKGCZA","JL3SBAPU","JMTL3SZA","JNW13SJA","JP9Z475W",
+                    "JUUL3SRA","JYC13SZA","JZH13SJA","K13QZA3G","K13RBAQ2",
+                    "K5DL3SRA","KL012UMZ","KL3RZA5L","KL3SZAII","KTQYR3BA",
+                    "KWOKILZA","L13SRAPN","LL3RRASG","LLSL3SRA","LPKIR3BA",
+                    "LSG13SBA","LY5YCORA","M0ILJAYR","M0ZL3SJA","M1213SRA",
+                    "M13RZAC5","MEJ0IEBA","MH113SZA","MK021AKZ","MKIGJA0Q",
+                    "ML3SZAS0","MQUKIEBA","N13SRAN5","N3EYC1JA","N4I13SJA",
+                    "N5N13SRA","NAFL3SRA","NIR4RA5R","NL3RRAQV","O13QZA1U",
+                    "OBB5RACJ","OCXKILZA","OE513SBA","OJ013SRA","PKIGJAAC")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and  STATID in ( "PNL13SRA","PUJL3SBA","PZWL3SRA","Q0CKIEZA","Q13RRAGT",
+                    "Q13SBAZA","Q2K13RBA","Q44ICUJA","QUIL3RJA","QVNL3RRA",
+                    "R13RZAEU","R21KIEZA","RB2L3RRA","RI1L3RBA","S0IERAW1",
+                    "S0ML3SZA","S4NCO1BA","SL3RJAEV","SL3SRALL","STX13RBA",
+                    "SV003ISZ","T13RBAUI","T4VL3SZA","TGURAYBA","TL3RZA45",
+                    "TL3SZAJM","TOJFVSRA","TOMXOEBA","TXQL3RBA","U13RRAUB",
+                    "U13SBA25","UBU13RRA","UIT13RBA","UKIEBAMQ","UUUYR3JA",
+                    "UWUUZAQW","V0ILJAZV","V13RZAGL","VL3RZA1A","VS0L3RRA",
+                    "VT5L3RBA","VZA13SZA","W13RJA5S","W1S0IERA","W2313SZA",
+                    "W34L3SJA","WL3SRAPZ","WYCMZAB1","XBA2RA14","XDBL3RBA",
+                    "XKILZAOC","XLD13SJA","XXXXXXXX","Y13RBAWV","YF3KILJA",
+                    "YL3RRADT","YL3SBAOQ","YNHL3SRA","YRM0ILJA","YTPORAAJ",
+                    "YUB13SBA","ZAQ13SBA","ZJP9ZVYW","ZL3RZABU","ZL3SJAM0",
+                    "ZVV0ILJA","ZYR3ZAQQ","MX000001","MX000002",
+                    "MX000003","MX000004","MX000005","MX000006","MX000007",
+                    "MX000008","MX000009","MX000010","MX000011","MX000012",
+                    "MX000013","MX000014","MX000015","MX000016","MX000017",
+                    "MX000018","MX000019","MX000020","MX000021","MX000022",
+                    "MX000023","MX000024","MX000025","MX000026","MX000027")
+
+   then fail(); endif;
+
+
+
+
+   if      ( 50 >= PRESS >= 10 )
+   and  STATID = "   AN..."
+   then fail(); endif;
+
+   if   VARIAB in ( t, u, v)
+   and ( PRESS >= 700 )
+   and  STATID in ( "0VVVD5ZA","1ILVD5JA","2Q5VGABA","2RHFGABA","2TEFD5ZA",
+                    "320VD5JA","3XOFD5JA","4S1FGCJA","4TOVGCJA","5H4VD5JA",
+                    "5OGFD5JA","5TPVD5JA","5V0FGCJA","5WKVGCJA","5XXVGCJA",
+                    "ATRFD5ZA","BBLFGCZA","CFOFGCZA","CGWVGCZA","CSHVGCZA",
+                    "CTUFGCJA","CYDVGCRA","CZAFGCRA","D4CVGCRA","D4ZFGCRA",
+                    "DVGVGCZA","DX4FGCRA","DXFFGCJA","EBDVGCZA","EIQFGCJA",
+                    "EKWVGCJA","FFZVGCJA","FG4FGCZA","FMBFGCJA","FMKFGCJA",
+                    "FR1VGCZA","FSPFGCZA","FTYVGCJA","GX3FGCJA","HB2VGCJA",
+                    "HI1VGCRA","HIEFGCJA","HKIVGCRA","I0ZVGAZA","IUPVGARA",
+                    "IUXVGAJA","IXDVGARA","J3YVGAZA","JAFVGAJA","KG0FGABA",
+                    "KJ4FGAJA","KQYVGARA","KR3VGABA","LNPFGAJA","LP1VGAJA",
+                    "LUJVGARA","LWZFGARA","LXHVGABA","MB4FGARA","MBVFGARA",
+                    "MCOVGARA","NEKFGAJA","NERFGARA","NFEVGARA","NGXVGARA",
+                    "NLSVGAJA","NSQFGARA","OUFFGARA","P52VGARA","PBTFGABA",
+                    "QBSFGCJA","QDMVGCJA","QJIVGCBA","QKUFGCBA","R0HFGCRA",
+                    "RMGVGCRA","RNRVGCBA","RZEFGCBA","RZLVGCBA","S34VGAZA",
+                    "SABVGAZA","TKCFGCBA","TL2FGAZA","TLHFGAZA","U0MVGCBA",
+                    "UHYFGCRA","UTJFGCRA","UU1FGAZA","UZXFGAZA","V2IFGCRA",
+                    "V3GVGAZA","V3NFGCBA","V4VVGCBA","VXQVGCRA","WIKVGCBA",
+                    "WK0FGCBA","WQNFGAJA","WSGFGAJA","X1XVGAZA","XMTVGCBA",
+                    "XOLFGCBA","XPOVGAZA","XU5FGAJA","XUUVGAJA","XZRFGAZA",
+                    "YC1VGABA","YCEFGARA","YINVD5ZA","ZTIVD5ZA")
+   then fail(); endif;
+
+   if     (  ( LAT < -90 or LAT > 90 )   or ( -80 < LON < -40 ) )
+   and  STATID = "   NWA74"
+   then fail(); endif;
+
+return; endif;
+
+!######################################################################
+! Monthly blacklisting for DRIBUs only --------------------------------
+!######################################################################
+if ( OBSTYP = dribu ) then
+   if   VARIAB in ( u, v )
+   and  STATID in ( "   13009","   21210","   21522","   21523","   21525",
+                    "   21530","   21905","   21939","   21941","   21952",
+                    "   21991","   23003","   23097","   23100","   23101",
+                    "   23102","   23167","   23168","   23172","   23173",
+                    "   23451","   23455","   23491","   23492","   23494",
+                    "   23499","   23902","   23924","   23926","   23927",
+                    "   31051","   31053","   31260","   31261","   31374",
+                    "   31375","   31978","   32320","   41002","   41139",
+                    "   41523","   41590","   41623","   41643","   41648",
+                    "   41652","   41680","   41917","   41924","   41927",
+                    "   41928","   41929","   41931","   41936","   41939",
+                    "   41941","   41974","   42360","   42538","   42542",
+                    "   42551","   42552","   42553","   42555","   42556",
+                    "   42557","   44174","   44585","   44704","   44706",
+                    "   44721","   44754","   44773","   46551","   46660",
+                    "   46702","   46707","   48612","   48613","   51016",
+                    "   51303","   52086","   53040","   53057","   53951",
+                    "   62501")
+   then fail(); endif;
+
+   if   VARIAB in ( z, ps )
+   and  STATID in ( "   13521","   13596","   13602","   14512","   14564",
+                    "   14925","   15536","   15603","   15671","   15935",
+                    "   15964","   16524","   16529","   16541","   16553",
+                    "   16554","   16555","   16560","   16562","   16567",
+                    "   16577","   16581","   16587","   16594","   16604",
+                    "   16607","   16936","   16937","   16953","   16954",
+                    "   16962","   17507","   17523","   17524","   17568",
+                    "   17652","   17653","   17659","   17661","   17666",
+                    "   17667","   17670","   17671","   17674","   17679",
+                    "   17680","   17682","   17690","   17902","   17904",
+                    "   17910","   17912","   17928","   17932","   17934",
+                    "   21513","   21528","   21623","   21635","   21680",
+                    "   21706","   21709","   21854","   21902","   21915",
+                    "   21926","   21929","   21942","   21963","   21965",
+                    "   21966","   21984","   21985","   21994","   21998",
+                    "   22903","   23564","   23591","   23598","   23645",
+                    "   23651","   23674","   23707","   23911","   23925",
+                    "   25522","   25541","   25570","   25572","   25573",
+                    "   25592","   25615","   25618","   25619","   25636",
+                    "   31056","   31057","   31551","   31903","   31918",
+                    "   31929","   31975","   32542","   32730","   33502",
+                    "   33510","   33512","   33517","   33534","   33535",
+                    "   33568","   33579","   33580","   33585","   33586",
+                    "   33589","   33592","   33595","   33616","   33628",
+                    "   33630","   33632","   33635","   33647","   33648",
+                    "   33651","   33655","   33656","   33660","   33663",
+                    "   33669","   33670","   33674","   33676","   33677",
+                    "   33678","   33692","   33699","   33702","   33705",
+                    "   33706","   33883","   33884","   33885","   33886",
+                    "   33906","   33948","   33962","   33967","   33969",
+                    "   33971","   34512","   34542","   34543","   34545",
+                    "   34902","   34905","   41502","   41590","   41595",
+                    "   41640","   41649","   41664","   41665","   41666",
+                    "   41691","   41921","   41924","   41972","   41987",
+                    "   41996","   42363","   42543","   42570","   44504",
+                    "   44515","   44516","   44517","   44562","   44611",
+                    "   44616","   44669","   44722","   44835","   44887",
+                    "   44913","   44934","   44944","   46535","   46553",
+                    "   46587","   46636","   46639","   46651","   46698",
+                    "   46707","   47505","   47542","   47543","   47553")
+   then fail(); endif;
+
+   if   VARIAB in ( z, ps )
+   and  STATID in ( "   47554","   47564","   47618","   48511","   48515",
+                    "   48523","   48528","   48530","   48535","   48536",
+                    "   48544","   48548","   48555","   48621","   48628",
+                    "   48656","   48657","   48681","   48685","   48686",
+                    "   48691","   48692","   48698","   48712","   48713",
+                    "   48732","   51963","   51965","   52527","   52532",
+                    "   52648","   52650","   52703","   54547","   54855",
+                    "   54928","   54931","   54933","   54950","   54952",
+                    "   55569","   55570","   55581","   55583","   55588",
+                    "   55591","   55592","   55610","   55621","   55624",
+                    "   55628","   55629","   55632","   55635","   55916",
+                    "   55934","   55936","   55946","   55968","   55969",
+                    "   56505","   56517","   56519","   56528","   56532",
+                    "   56551","   56564","   56568","   56570","   56904",
+                    "   56911","   56943","   61525","   61530","   61552",
+                    "   61556","   61557","   61657","   61668","   61673",
+                    "   61987","   62442","   62538","   62556","   62803",
+                    "   62936","   62937","   63593","   63631","   63633",
+                    "   63634","   63965","   66861","   66863","   66864",
+                    "   71569","   71572","   71603","   71607","   71610",
+                    "   71614","   71615","   71616","   71618","   71623",
+                    "   71625","   71627","   71633","   71636","   71640",
+                    "   71641","   71647","   71666","   71670","   71677",
+                    "   71690","   71694","   71697","   71698","   71700",
+                    "   71702","   71705","   72510","   72514","   72826",
+                    "   72828","   72831","   72832","   73650","   73651",
+                    "   73653","   74520","   74541","   74542","   74543",
+                    "   74544")
+
+
+	   then fail(); endif;
+
+return; endif;
+
+!######################################################################
+! Monthly blacklisting for TEMPs only ---------------------------------
+!######################################################################
+
+if ( OBSTYP = temp ) then
+
+   ! BUFR TEMP whitelist
+   if CODTYP in (109, 111) then
+     ! Allow German, Irish, Dutch and E-ASAP reports - except French E-ASAPs
+     if STATID notin ( "   10...","   03953","   06260","   AS...","  AS....")
+     then fail(CONSTANT); endif;
+     if STATID in ( "   ASFR.") then fail(CONSTANT); endif;
+   endif;
+
+!  Temporary blacklisting of new radiosondes 20141120
+!   if STATID in ( "   89859", "   01010","   72516","   72262","   72575","   89526")
+!   then fail(); endif;
+
+
+   if STATID in ( "   56046", "   17064","   51709","   56739","   57178","   57461")
+   then fail(); endif;
+
+
+   if   VARIAB in ( u, v )
+   and ( PRESS <= 30 )
+   and  STATID = "   56651"
+   then fail(); endif;
+
+
+   if   VARIAB in ( z, t, q )
+   and ( PRESS <= 100 )
+   and  STATID = "   56651"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t, q )
+   and ( PRESS <= 100 )
+   and  STATID = "   51243"
+   then fail(); endif;
+
+
+   if   VARIAB in ( z, t)
+   and  STATID in ( "    ZDLP","    ZSAF","   03023","   26258",
+                    "   28952","   34882","   34946","   37011","   37055",
+                    "   38064","   38353","   38457","   52667","   76151",
+                    "   89542","   94750","   21824","   24266","   37860")
+   then fail(); endif;
+
+!  Indian sonde whitelist
+!  plus acceptance of MODEM(=57) and Vaisala RS92(=79) and Vaisala RS92(=80)
+   if   VARIAB in ( z, t)
+   and  STATID in ( "   42...","   43...")
+   and  STATID notin ( "   42647","   42667","   42809","   42867","   42971","   43311") then
+
+     if ( SONDE_TYPE /= 57 and SONDE_TYPE /= 79 and SONDE_TYPE /= 80 )
+     then fail(); endif;
+
+   endif;
+
+   if   VARIAB in ( z, t)
+   and ( PRESS >= 100 )
+   and  STATID in ( "   42667","   42809","   42867","   42971")
+   then fail(); endif;
+
+
+
+   if   VARIAB in ( z, t)
+   and ( 90000 <= TIME < 150000 )
+   and ( PRESS >= 850 )
+   and  STATID in ("   85442")
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( PRESS >= 925 )
+   and  STATID in ("   30935")
+   then fail(); endif;
+
+
+   if   VARIAB in ( z, t)
+   and ( PRESS < 50 )
+   and ( 90000 <= TIME < 150000 )
+   and  STATID in ("   25703")
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( TIME >= 210000 or TIME < 030000 )
+   and ( PRESS >= 700 )
+   and  STATID = "   44212"
+   then fail(); endif;
+
+! All 12 UTC z, t
+   if   VARIAB in ( z, t)
+   and ( 90000 <= TIME < 150000 )
+   and  STATID in ("   25428","   37789", "   41114","   67774","   06011")
+   then fail(); endif;
+
+
+   if   VARIAB in ( z, t)
+   and ( 90000 <= TIME < 150000 )
+   and ( 30 >= PRESS >= 0 )
+   and  STATID = "   56964"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t, q)
+   and ( 90000 <= TIME < 150000 )
+   and  STATID in ("   40841")
+   then fail(); endif;
+
+
+   if   VARIAB in ( z, t)
+   and ( TIME >= 210000 or TIME < 030000 )
+   and ( 70 >= PRESS >= 0 )
+   and  STATID = "   56964"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( 90000 <= TIME < 150000 )
+   and ( PRESS >= 250 )
+   and  STATID = "   33317"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( TIME >= 210000 or TIME < 030000 )
+   and ( 500 >= PRESS >= 250 )
+   and  STATID = "   33317"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( 100 >= PRESS >= 0 )
+   and  STATID = "   36870"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( 150 >= PRESS >= 0 )
+   and  STATID = "   56294"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( TIME >= 210000 or TIME < 030000 )
+   and  STATID in ("   63533","   25563","   32618")
+   then fail(); endif;
+
+
+
+   if   VARIAB in ( z, t)
+   and ( TIME >= 210000 or TIME < 030000 )
+   and ( 100 >= PRESS >= 0 )
+   and  STATID = "   89050"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( 300 >= PRESS >= 0 )
+   and  STATID = "   21982"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( 700 >= PRESS )
+   and  STATID = "   23552"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( 90000 <= TIME < 150000 )
+   and ( 400 >= PRESS >= 0 )
+   and  STATID = "   33393"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( 90000 <= TIME < 150000 )
+   and ( 400 >= PRESS >= 0 )
+   and  STATID = "   33837"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and ( 150 >= PRESS >= 0 )
+   and ( TIME >= 210000 or TIME < 030000 )
+   and  STATID = "   40809"
+   then fail(); endif;
+
+   if   VARIAB in ( z, t)
+   and  STATID = "   47058"
+   then fail(); endif;
+
+
+   if   VARIAB in ( z, t)
+   and ( 100 >= PRESS >= 0 )
+   and  STATID in ("   91366","   78073")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and  STATID in ( "    KHRH","    ZSAF","   08594","   34882","   37011",
+                    "   37055","   38064","   41404","   47058",
+                    "   47101","   47881","   48480","   58023",
+                    "   60360","   60490","   60559","   60566","   60590",
+                    "   60620","   62019","   62103","   67666","   67843",
+                    "   68242","   71124","   71625","   72746","   74604",
+                    "   74630","   74640","   74647","   74648","   74649",
+                    "   74735","   74750","   74752","   74753","   74769",
+                    "   91945","   93072","   93431","   93769",
+                    "   97260","   98328","   78073")
+   then fail(); endif;
+
+!  Indian sonde whitelist plus acceptance of MODEM(=57) and Vaisala RS92(=80)
+   if   VARIAB in ( u, v )
+   and  STATID in ( "   42...","   43...")
+   and  STATID notin ( "   42379","   42397","   42667","   42724","   42867",
+                       "   42874","   42971","   43003","   43014","   43041",
+                       "   43185","   43285","   43295","   43346","   43353",
+                       "   43369","   43466","   43599","   42182","   42647",
+		       "   42809") then
+
+     if ( SONDE_TYPE /= 57 and SONDE_TYPE /= 79 and SONDE_TYPE /= 80 )
+     then fail(); endif;
+
+   endif;
+
+
+
+   if   VARIAB in ( u, v )
+   and ( PRESS <= 10 )
+   and  STATID = "   68424"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( PRESS <= 10 )
+   and  STATID = "   68461"
+   then fail(); endif;
+
+
+   if   VARIAB in ( u, v )
+   and ( TIME >= 210000 or TIME < 030000 )
+   and  STATID = "   71853"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v, z, t )
+   and  STATID in ( "   07137","   37985","   41530","   82002")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v, z, t )
+   and ( 100 >= PRESS >= 0 )
+   and ( TIME >= 210000 or TIME < 030000 )
+   and  STATID = "   38880"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v, z, t )
+   and ( 200 >= PRESS >= 0 )
+   and  STATID = "   67964"
+   then fail(); endif;
+
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!           HUMIDITY
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+   if   VARIAB in ( td, rh, q )
+   and  STATID in ( "   33966","   34882","   37011","   37055","   38064",
+                    "   41923","   61995","   80241","   89592")
+   then fail(); endif;
+
+!  Indian sonde whitelist plus acceptance of MODEM(=57) and Vaisala RS92(=80)
+   if   VARIAB in ( td, rh, q )
+   and  STATID in ( "   42...","   43...")
+   and  STATID notin ( "   42647","   42667","   42971","   43003","   43014",
+                       "   43185","   43285","   43295","   43346","   43353",
+                       "   43466","   43599") then
+
+     if ( SONDE_TYPE /= 57 and SONDE_TYPE /= 79 and SONDE_TYPE /= 80 )
+     then fail(); endif;
+
+   endif;
+
+return; endif;
+
+!######################################################################
+! Monthly blacklisting for PILOTs only --------------------------------
+!######################################################################
+
+if ( OBSTYP = pilot ) then
+   if   VARIAB in ( u, v )
+   and  STATID in ( "   13586","   15480","   17240","   31960","   33791",
+                    "   37985","   40265","   40582","   40809","   40841",
+                    "   41404","   41506","   41515","   41530","   41594",
+                    "   41661","   41715","   41739","   41744","   41859",
+                    "   41883","   41891","   41907","   41923","   41936",
+                    "   41943","   41950","   41977","   41992","   42027",
+                    "   42101","   42182","   42189","   42314","   42339",
+                    "   42369","   42379","   42397","   42410","   42701",
+                    "   42724","   42875","   42971","   43014","   43344",
+                    "   44288","   47058","   47158","   48327","   48407",
+                    "   48480","   48551","   48568","   56691","   60191",
+                    "   60252","   60360","   60559","   60566","   60571",
+                    "   60590","   60620","   60630","   60740","   60750",
+                    "   60769","   61052","   61291","   61415","   61687",
+                    "   62305","   62417","   62420","   64910","   65330",
+                    "   67666","   67843","   67964","   68054","   68110",
+                    "   68174","   68442","   68512","   68994","   71625",
+                    "   71913","   72230","   72645","   82002","   82824",
+                    "   82965","   83378","   83779","   87623","   89050",
+                    "   89664","   92044","   93072","   93769","   94346",
+                    "   94653","   96163","   96195","   96295","   96935",
+                    "   97072","   97120","   97180","   97530",
+                    "   97600")
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( 030000 <= TIME < 090000 )
+   and  STATID = "   40179"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( 030000 <= TIME < 090000 )
+   and  STATID = "   43128"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( 030000 <= TIME < 090000 )
+   and  STATID = "   60390"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( 030000 <= TIME < 090000 )
+   and  STATID = "   60680"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( TIME >= 150000 or TIME <= 090000 )
+   and  STATID = "   61442"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( TIME >= 210000 or TIME < 030000 )
+   and  STATID = "   41024"
+   then fail(); endif;
+
+
+   if   VARIAB in ( u, v )
+   and ( PRESS <= 10 )
+   and  STATID = "   68424"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( PRESS <= 10 )
+   and  STATID = "   68461"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( PRESS <= 10 )
+   and  STATID = "   68538"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( 90000 <= TIME < 150000 )
+   and  STATID = "   68842"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( 1000 >= PRESS >= 900 )
+   and  STATID = "   68906"
+   then fail(); endif;
+
+
+   if   VARIAB in ( u, v )
+   and ( 90000 <= TIME < 150000 )
+   and  STATID = "   71082"
+   then fail(); endif;
+
+   if   VARIAB in ( u, v )
+   and ( 90000 <= TIME < 150000 )
+   and  STATID = "   94802"
+   then fail(); endif;
+
+
+
+!##########################################################
+!   Begin lists of ALLOWED PROFILERS ---------------------
+!##########################################################
+! 1. EU and JAPAN
+!##########################################################
+
+  if ( CODTYP = eu_profiler or CODTYP = jp_profiler ) then
+
+  if VARIAB in ( u, v ) then
+!===============================================
+!   Not used below 925 hPa
+!===============================================
+      if ( PRESS > 925 )
+      then fail(); endif;
+
+!===============================================
+!   Layer 925 hPa
+!===============================================
+      if ( PRESS = 925 )
+      and  STATID notin ( "   47406","   47417","   47570","   47587","   47612",
+                          "   47616","   47626","   47629","   47636","   47656",
+                          "   47674","   47678","   47746","   47755","   47795",
+                          "   47800","   47805","   47815","   47819","   47822",
+                          "   47836","   47898","   47909","   47848","   47891",
+                          "   47912","   47945","   07145","   07223","   07336",
+                          "   12842","   12982","   47423","   47585","   47640",
+                          "   03962","   02092","   03918","   03962")
+      then fail(); endif;
+
+!===============================================
+!   Layer 925-850 hPa
+!===============================================
+
+      if ( 925 > PRESS >= 850 )
+      and  STATID notin ( "   03019","   03023","   03501","   03591","   03807",
+                          "   03840","   06348","   07112","   10135","   10266",
+                          "   10394","   47406","   47417","   47570","   47587",
+                          "   47612","   47616","   47626","   47629","   47636",
+                          "   47656","   47674","   47678","   47746","   47755",
+                          "   47795","   47800","   47805","   47815","   47819",
+                          "   47822","   47836","   47898","   47848","   47891",
+                          "   47909","   47912","   47945","   07145","   07223",
+                          "   07336","   12842","   12982","   47423","   47585",
+                          "   47640","   03962","   02092","   03918","   03962")
+      then fail(); endif;
+!===============================================
+!   Layer 850-700 hPa
+!===============================================
+
+      if ( 850 > PRESS > 700 )
+      and  STATID notin ( "   02032","   02200","   02262","   02334","   03675",
+                          "   02430","   02451","   02570","   02600",
+                          "   02666","   02840","   02925","   02975","   03019",
+                          "   03020","   03023","   03203","   03501","   03591",
+                          "   03754","   03807","   03840","   03842","   03859",
+                          "   06260","   06348","   06447","   06620",
+                          "   07112","   07223","   07453","   07626","   07650",
+                          "   07658","   07690","   08030","   08031","   10135",
+                          "   10266","   10394","   10678","   12843","   12921",
+                          "   47406","   47417","   47570","   47587","   47590",
+                          "   47612","   47616","   47626","   47629","   47636",
+                          "   47656","   47663","   47674","   47678","   47746",
+                          "   47755","   47795","   47800","   47805","   47815",
+                          "   47819","   47822","   47836","   47848","   47891",
+                          "   47893","   47898","   47909","   47912","   47945",
+			  "   06451","   07145","   07223","   07336","   12842",
+			  "   12982","   47423","   47585","   47640","   03962",
+			  "   02092","   03918","   03962")
+      then fail(); endif;
+!===============================================
+!   Layer 700-400 hPa
+!===============================================
+
+      if ( 400 < PRESS <= 700 )
+      and  STATID notin ( "   01405","   01018","   01499","   02032","   02200",
+                          "   02262","   02334","   02430","   02451","   02570",
+                          "   01498","   02600","   02666","   02840","   02870",
+                          "   02918","   02925","   02933","   02941","   02954",
+                          "   02975","   03019","   03020","   03023","   03203",
+                          "   03501","   03591","   03754","   03807","   03840",
+                          "   03842","   03859","   03969","   06234","   06260",
+                          "   06348","   06447","   06620","   07112","   07223",
+                          "   07453","   07626","   07650","   07658","   07690",
+                          "   08030","   08031","   10135","   10266","   10394",
+                          "   10678","   12843","   12921","   47406","   47417",
+                          "   47570","   47587","   47590","   47612","   47616",
+                          "   47626","   47629","   47636","   47656","   47663",
+                          "   47674","   47678","   47746","   47755","   47795",
+                          "   47800","   47805","   47815","   47819","   47822",
+                          "   47836","   47893","   47898","   47848","   47891",
+                          "   47909","   47912","   47945","   03675","   06451",
+			  "   07145","   07223","   07336","   12842","   12982",
+			  "   47423","   47585","   47640","   03962","   03962")
+      then fail(); endif;
+!===============================================
+!   Layer 400-300 hPa
+!===============================================
+    if ( 300< PRESS <= 400 )
+    and  STATID notin  ( "   01405","   01499","   02032","   02200",
+                         "   02262","   02334","   02430","   02451","   02570",
+                         "   02600","   02666","   02840","   02870",
+                         "   02918","   02925","   02933","   02941","   02954",
+                         "   02975","   03019","   03020","   03023","   03203",
+                         "   03501","   03591","   03754","   03807","   03840",
+                         "   03842","   03859","   06234","   06260",
+                         "   06348","   06447","   06620","   07112","   07223",
+                         "   07453","   07626","   07650","   07658","   07690",
+                         "   08030","   08031","   10135","   10266","   10394",
+                         "   10678","   12843","   12921","   47417","   47587",
+                         "   47590","   47612","   47616","   47626","   47629",
+                         "   47636","   47656","   47663","   47674","   47678",
+                         "   47746","   47755","   47795","   47800","   47805",
+                         "   47819","   47822","   47836","   03962",
+                         "   47893","   47898","   47945","   03675","   06451",
+			 "   07145","   07223","   07336","   12842","   12982")
+      then fail(); endif;
+
+!===============================================
+!   Layer above 300 hPa
+!===============================================
+
+      if ( PRESS <= 300 )
+      and  STATID notin ( "   01405","   01499","   02032","   02200",
+                          "   02262","   02334","   02430","   02451","   02570",
+                          "   02600","   02666","   02840","   02870",
+                          "   02918","   02925","   02933","   02941","   02954",
+                          "   02975","   03019","   03020","   03023","   03203",
+                          "   03501","   03591","   03754","   03807","   03840",
+                          "   03842","   03859","   06234","   06260",
+                          "   06348","   06447","   06620","   07112","   07223",
+                          "   07453","   07626","   07650","   07658","   07690",
+                          "   08030","   08031","   10135","   10266","   10394",
+                          "   10678","   12843","   12921","   03675","   07145",
+			  "   07223","   07336","   12842","   12982")
+
+      then fail(); endif;
+
+   endif;
+
+   return; endif;
+!##########################################################
+! 2. AM_PROFILERS
+!##########################################################
+
+  if ( CODTYP = am_profiler ) then
+
+  if VARIAB in ( u, v ) then
+
+!====================================================
+!  List of PROFILERS used lower than 700 hPa (none)
+!====================================================
+
+     if ( PRESS > 700 )
+     then fail(); endif;
+!====================================================
+!  List of PROFILERS used between 400 and 700 hPa
+!====================================================
+     if ( 700 >= PRESS > 400 ) then
+
+!  00/12 cycles
+
+      if ( ( TIME >= 210000 or TIME < 030000 ) or ( 90000 <= TIME < 150000 ) )
+      and  STATID notin ( "   70252","   70268","   71847","   71873","   71919",
+                          "   71991","   71994","   71995","   72246","   74341",
+                          "   74357","   74431","   74433","   74440","   74445",
+                          "   74466","   74530","   74533","   74541","   74542",
+                          "   74550","   74551","   74556","   74630",
+                          "   74640","   74647","   74649","   74731","   74735",
+                          "   74750","   71993","   71996","   71998","   74752")
+      then fail(); endif;
+
+!   06/18 cycles
+
+      if ( ( 030000 <= TIME < 090000 ) or ( 150000 <= TIME < 210000 ) )
+      and  STATID notin ( "   70252","   70268","   71847","   71873","   71919",
+                          "   71991","   71994","   71995","   72246","   74341",
+                          "   74357","   74431","   74433","   74440","   74445",
+                          "   74466","   74530","   74533","   74541","   74542",
+                          "   74550","   74551","   74556","   74630",
+                          "   74640","   74647","   74649","   74731","   74735",
+                          "   74750","   71993","   71996","   71998","   74752")
+      then fail(); endif;
+
+     endif;
+!====================================================
+!  List of PROFILERS used higher than 400hPa
+!====================================================
+     if ( PRESS <= 400 ) then
+
+      if ( ( TIME >= 210000 or TIME < 030000 ) or ( 90000 <= TIME < 150000 ) )
+      and  STATID notin ( "   70252","   70268","   71847","   71919","   71991",
+                          "   71994","   71995","   72246","   74341","   74357",
+                          "   74431","   74433","   74440","   74445","   74533",
+                          "   74541","   74542","   74550","   74556","   74630",
+                          "   74640","   74647","   74649","   74731","   74735",
+                          "   74750")
+      then fail(); endif;
+
+!   06/18 cycles
+
+      if ( ( 030000 <= TIME < 090000 ) or ( 150000 <= TIME < 210000 ) )
+      and  STATID notin ( "   70252","   70268","   71847","   71919","   71991",
+                          "   71994","   71995","   72246","   74341","   74357",
+                          "   74431","   74433","   74440","   74445","   74533",
+                          "   74541","   74542","   74550","   74556","   74630",
+                          "   74640","   74647","   74649","   74731","   74735",
+                          "   74750")
+      then fail(); endif;
+
+     endif;
+
+   endif;
+
+  endif;
+!###############################################
+!  End lists of ALLOWED PROFILERS
+!###############################################
+return; endif;
+
+
+! Do not add any rule here, because this part of the
+! blacklist is never processed. Monthly rules must be put into the
+! relevant if (OBSTYP = ... ) ... return; endif; construct above.
+
