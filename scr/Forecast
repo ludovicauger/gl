@@ -238,26 +238,20 @@ if [ $SPPT = "yes" -a LSPG_SDT = ".TRUE." ] ; then
     export SPGLAMBDA_SDT SPGMU_SDT SPGSIGMA_SDT
     . $spgparam
  else
-  echo "Could not find setup file for SPG"
+  echo "Could not find SPPT setup file for SPG"
   exit 1
  fi
 fi
 # Get resolution dependent SPP settings in case of SPG
-if [ $LSPP = ".TRUE." -a LSPG_SPP = ".TRUE." ] ; then
+if [ $SPP = "yes" ] ; then
  spgparam=$CLIMDIR/SPG_param_SPP.sh
  if [ -s $spgparam ]; then
     export SPGLAMBDA_SPP SPGMU_SPP SPGSIGMA_SPP
     . $spgparam
  else
-  echo "Could not find setup file for SPG"
+  echo "Could not find SPP setup file for SPG"
   exit 1
  fi
-fi
-# Get resolution dependent SPP settings in case of SPG
-spgparam=$CLIMDIR/SPG_param_SPP.sh
-if [ -s $spgparam ]; then
-    export SPGLAMBDA_SPP SPGMU_SPP SPGSIGMA_SPP
-. $spgparam
 fi
 
 #  Get namelist name

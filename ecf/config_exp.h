@@ -240,18 +240,21 @@ if [ "$SPPT" == yes ]; then             # Options to be written to NAMSPSDT
   SPGQ_SDT=0.5                          # only used for LSPG_SDT=T
   SPGADTMIN_SDT=0.15                    # -"-
   SPGADTMAX_SDT=3.0                     # -"-
+  export LSPSDT SDEV_SDT TAU_SDT XLCOR_SDT XCLIP_RATIO_SDT
+  export LSPG_SDT SPGQ_SDT SPGADTMIN_SDT SPGADTMAX_SDT
 fi
 
-export LSPP='.FALSE.'                    # Activate LSPP (.TRUE.|.FALSE.)
-if [ "$LSPP" = ".TRUE." ]; then         # Options to be written to NAMSPP
+# **** SPP Stochastically Perturbed Parameterizations ***
+SPP=no                                  # Activate LSPP (no|yes)
+export LSPP='.FALSE.'
+if [ "$SPP" == yes ]; then              # Options to be written to NAMSPP
+  LSPP='.TRUE.'                         # Main namelist flag
   SDEV_SPP=0.2                          # Standard deviation
   TAU_SPP=21600.                        # Time scale (seconds)
   XLCOR_SPP=1000000.                    # Length scale (m)
-  LSPG_SPP=.TRUE.                       # Use SPG pattern generator in SPP
-  SPGQ_SPP=0.5                          # only used for LSPG_SPP=T
   SPGADTMIN_SPP=0.15                    # -"-
   SPGADTMAX_SPP=3.0                     # -"-
-  export SDEV_SPP TAU_SPP XLCOR_SPP LSPG_SPP SPGQ_SPP SPGADTMIN_SPP SPGADTMAX_SPP
+  export LSPP SDEV_SPP TAU_SPP XLCOR_SPP SPGADTMIN_SPP SPGADTMAX_SPP
 fi
 
 # *** This part is for EDA with observations perturbation
@@ -475,16 +478,12 @@ export ADDITIVE_INFLATION HYBRID KHYBRID LETKF_3DSCREEN AI_ARCH LETKF_LAG LETKF_
 export CHKEVO
 export VERT_DISC ALARO_VERSION NAMELIST_BASE
 
-export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF SPPT
+export PERTATMO PERTSURF SLAFLAG SLAFK SLAFDIFF SPPT SPP
 export MODIFY_LAKES
 export ENSMSEL ENSBDMBR ENSINIPERT ENSCTL FESTAT
 export EPERT_MODE
 export PERTDIA_BDINT MULTITASK
 export ENS_BD_CLUSTER REARCHIVE_EPS_EC_OPER USE_REARCHIVE_EPS_EC_OPER ECFS_EPS_EC_BD_PATH
-if [ "$SPPT" == yes ]; then
-  export LSPSDT SDEV_SDT TAU_SDT XLCOR_SDT XCLIP_RATIO_SDT
-  export LSPG_SDT SPGQ_SDT SPGADTMIN_SDT SPGADTMAX_SDT
-fi
 export SCALE_PERT EREF
 export XZ0SN XZ0HSN
 export H_TREE_FILE

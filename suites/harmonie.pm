@@ -29,6 +29,7 @@
    'ARSTRATEGY' => { 0 => 'climate:fg:verif:[an|fc]_fa:pp_grb' },
    'ENSCTL'   => [ '000' ],
    'LSPSDT'   => { 0 => '.FALSE.' },
+   'LSPP'     => { 0 => '.FALSE.' },
    'OBSMONITOR' => { 0 => 'obstat' },
    #'PHYSICS' => [ "arome", "alaro" ],  # Use this for multi-model (in LETKF, HarmonEPS, ...).
 

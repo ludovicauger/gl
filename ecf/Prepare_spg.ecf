@@ -2,10 +2,16 @@
 %include <hosts.h>
 
 %manual
-default.ecf:  the default ECFLOW container
+Prepare_spg.ecf: run Prepare_spg in SPPT or SPP mode
 %end
 
-%ENVT% %TASK% %ARGS%
+if [ $SPPT == yes ] ; then
+ %ENVT% Prepare_spg SDT
+fi
+
+if [ $SPP == yes ] ; then
+ %ENVT% Prepare_spg SPP
+fi
 
 %include <tail.h>
 
