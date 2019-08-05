@@ -66,7 +66,7 @@ REAL(KIND=JPRB) :: VSIGQSAT ! coeff applied to qsat variance contribution
 ! Constants / tuning parameters for possible modifying some processes related to
 ! graupeln in RFRMIN(1:8),  IN - concentration in RFRMIN(9) and Kogan
 ! autoconversion in RFRMIN(10:11).
-REAL(KIND=JPRB) :: RFRMIN(21)
+REAL(KIND=JPRB) :: RFRMIN(40)
 
 ! switches for MF scheme (Pergaud et al)
 CHARACTER (LEN=4)  :: CMF_UPDRAFT  ! Type of Mass Flux Scheme
@@ -80,6 +80,7 @@ LOGICAL            :: LLCRIT    ! True if temperature dependent
 LOGICAL            :: LTOTPREC  ! True if precipitation tendencies
                                 ! from the sub-grid scheme are
                                 ! added to the total precip tendencies.
+LOGICAL            :: LHGT_QS   ! Switch for height dependent VQSIGSAT
 ! Tuning variables for MF scheme
 
 REAL(KIND=JPRB) :: XALP_PERT    ! coefficient for the perturbation of

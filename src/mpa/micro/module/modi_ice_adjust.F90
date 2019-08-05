@@ -5,8 +5,8 @@ USE MODD_SPP_TYPE
 !
 INTERFACE
 !
-      SUBROUTINE ICE_ADJUST (KKA,KKU,KKL,KRR, KMI, HFMFILE, HLUOUT, HRAD,      &
-                             HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,             &
+      SUBROUTINE ICE_ADJUST (KKA, KKU, KKL, KRR, KMI, HFMFILE, HLUOUT, HRAD,   &
+                             HTURBDIM, OSUBG_COND, OSIGMAS, OCND2, LHGT_QS,    &
                              PTSTEP, PSIGQSAT,                                 &
                              YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT,                  &
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
@@ -35,7 +35,8 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
-LOGICAL                                 :: OCND2    ! logical switch to separate liquid 
+LOGICAL,                  INTENT(IN)    :: OCND2    ! logical switch to separate liquid
+LOGICAL,                  INTENT(IN)   :: LHGT_QS   ! logical switch for height dependent VQSIGSAT
                                                     ! and ice
                                                     ! more rigid (DEFALT value : .FALSE.)
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step

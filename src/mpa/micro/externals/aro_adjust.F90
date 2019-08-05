@@ -1,7 +1,7 @@
 !     ######spl
       SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT,  &
                                   NGFL_EZDIAG, &
-                                  OSUBG_COND, OSIGMAS, OCND2, &
+                                  OSUBG_COND, OSIGMAS, OCND2, LHGT_QS, &
                                   PTSTEP, PSIGQSAT, &
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
@@ -113,6 +113,7 @@ LOGICAL,                  INTENT(IN)   :: OSIGMAS  ! Switch for Sigma_s:
                                         ! use values computed in CONDENSATION
                                         ! or that from turbulence scheme
 LOGICAL,                  INTENT(IN)   :: OCND2
+LOGICAL,                  INTENT(IN)   :: LHGT_QS
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step
 REAL,                     INTENT(IN)   :: PSIGQSAT ! coeff applied to qsat variance contribution
 !
@@ -347,7 +348,7 @@ END SELECT
         & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
-        & OCND2=OCND2, &
+        & OCND2=OCND2,  LHGT_QS=LHGT_QS, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
         & YSPP_PSIGQSAT=YSPP_PSIGQSAT, &
         & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &
@@ -366,7 +367,7 @@ END SELECT
         & HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
         & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
-        & OCND2=OCND2, &
+        & OCND2=OCND2, LHGT_QS=LHGT_QS,  &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
         & YSPP_PSIGQSAT=YSPP_PSIGQSAT, &
         & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &

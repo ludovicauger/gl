@@ -6,7 +6,7 @@ INTERFACE
 !
        SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,&
           PPABS, PZZ, PT, PRV, PRC, PRI, PRS, PRG, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,&
-          OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO,PSSIU, PIFR, PSIGQSAT, &
+          OSIGMAS, OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT,&
           YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT )
 USE MODD_SPP_TYPE
 !
@@ -31,6 +31,7 @@ LOGICAL, INTENT(IN)                         :: OCND2  ! logical switch to sparat
                                                       ! more rigid (DEFALT value : .FALSE.)
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
+LOGICAL, INTENT(IN)                         :: LHGT_QS! logical switch for height dependent VQSIGSAT
 REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
                                                         ! multiplied by PSIGQSAT
 TYPE(TSPP_CONFIG_MPA), INTENT(IN)           :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT

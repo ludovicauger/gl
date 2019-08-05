@@ -55,3 +55,8 @@ export LHARATU=.FALSE.
 if [ "$HARATU"  = yes ]; then
   LHARATU=.TRUE.
 fi
+
+export LHGT_QS=.FALSE.
+if [ "$LHGT_QS"  = yes ]; then
+  LHGT_QS=.TRUE.
+fi

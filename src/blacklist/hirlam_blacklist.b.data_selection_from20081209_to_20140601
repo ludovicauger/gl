@@ -1,0 +1,1782 @@
+
+!
+!        CONSTANT Section:
+!	 - selection of analysis variables
+!        - 'constant' setup for use of observations
+!        - cycle-dependent satellite data blacklisting
+!
+!----------------------- SYNOP CONSTANT DATA SELECTION ----------------------
+
+if (OBSTYP = synop) then
+
+    if VARIAB in (t2m,rh2m) then
+        if (soe < 10.0 ) then fail(CONSTANT); endif;
+    endif;
+
+    if VARIAB in (u10m, v10m) then
+        if (SPECIFIC > 0.0 ) then
+           if CODTYP in (11, 14) then fail(CONSTANT); endif;
+           if (RLSMASK > 0.) then fail(CONSTANT); endif;
+         end if;
+        if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
+    endif;
+
+    if VARIAB in (rh, q) then
+        if (PRESS <= 300.) then fail(CONSTANT); endif;
+    endif;
+
+   if (VARIAB = rh2m) then
+	if (CODTYP in (21, 22, 23, 24)) then fail(CONSTANT); endif;
+	if (RLSMASK < 0.5) then fail(CONSTANT); endif;
+        if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
+   endif;
+
+endif;
+
+!-------------------- DRIBU CONSTANT DATA SELECTION -------------------------
+
+if (OBSTYP = dribu) then
+
+    if VARIAB in (u10m, v10m) then
+        if (RLSMASK > 0.) then fail(CONSTANT); endif;
+        if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
+    endif;
+
+endif;
+
+!-------------------- AIREP CONSTANT DATA SELECTION -------------------------
+
+if (OBSTYP = airep) then
+
+    if VARIAB notin (u, v, t) then fail(CONSTANT); endif;
+    if (PRESS < 50) then fail(CONSTANT); endif;
+    if (PRESS > MODPS) then fail(CONSTANT); endif;
+
+    if ( CODTYP in (avion, amdar, acars) ) then
+       if (VARIAB = rh) then fail(CONSTANT); endif;
+    endif;
+
+endif;
+
+!--------------------- TEMP CONSTANT DATA SELECTION -------------------------
+
+if (OBSTYP = temp) then
+
+    if (PRESS < MODTOP) then fail(CONSTANT); endif; # <=1. dans cln
+    if (PRESS notin (1000.,950.,925.,900.,850.,700.,600.,500.,400.,
+                      300.,250.,200.,150.,100.,70.,50.,30.,20.,10.)) then
+        if (PRESS > MODPS) then fail(CONSTANT); endif;
+    else
+        if (PRESS > (MODPS*((1.-(.0065*(STALT-MODORO)/288.15))**5.256))+3.5) then
+                fail(CONSTANT); endif;
+    endif;
+
+    if VARIAB in (u10m, v10m) then
+        if (CODTYP in (35,135,39)) then fail(CONSTANT); endif;   ! +40 ? tts variables ?
+        if (RLSMASK > 0.) then fail(CONSTANT); endif;
+        if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
+    endif;
+
+    if VARIAB in (rh, q) then
+        if (PRESS <= 300.) then fail(CONSTANT); endif;
+    endif;
+
+endif;
+
+!----------------------- PILOT CONSTANT DATA SELECTION -------------------
+
+if (OBSTYP = pilot) then
+
+    if (PRESS < MODTOP) then fail(CONSTANT); endif; # <=1. dans cln
+    if PRESS notin (1000.,950.,925.,900.,850.,700.,600.,500.,400.,
+                     300.,250.,200.,150.,100.,70.,50.,30.,20.,10.) then
+        if (PRESS > MODPS) then fail(CONSTANT); endif;
+    else
+        if (PRESS > (MODPS*((1.-(.0065*(STALT-MODORO)/288.15))**5.256))+3.5) then
+                 fail(CONSTANT); endif;
+    endif;
+
+    if VARIAB in (u10m, v10m) then
+        if (CODTYP = 32) then fail(CONSTANT); endif;
+        if (RLSMASK > 0.) then fail(CONSTANT); endif;
+        if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
+    endif;
+
+    if VARIAB in (u, v) then
+       if (CODTYP = am_profiler) then
+          if (PRESS < 250.) then fail(CONSTANT); endif;
+       endif;
+       if (CODTYP = eu_profiler) then
+          if (PRESS < 250.) or (PRESS > 850.) then fail(CONSTANT); endif;
+       endif;
+    endif;
+
+endif;
+
+!--------------------- SCAT CONSTANT DATA SELECTION -----------------
+
+if (OBSTYP = scatt) then
+!  002 - ERS-2
+!  003 - ?
+!  004 - METOP 2(A), 003 - METOP 1(B)
+!  254 - ?
+!  281 - QUIKSCAT
+!  421 - OCEANSAT-2
+
+    if (STATID) notin ("     002","     004","     003","     254","     281","     421") then fail (CONSTANT); endif;
+
+  if VARIAB notin (ambigu, ambigv) then fail(CONSTANT); endif;
+
+  !  land-sea mask
+    if (RLSMASK > scattland) then fail(CONSTANT); endif;
+
+!  sea-ice mask
+    if (MODTS < scattsst) then fail(CONSTANT); endif;
+
+  !  Blacklist for ASCAT METOP-A
+  if (REPORTYPE in (9005)) then
+
+    if (NANDAT < 20070215) then fail(CONSTANT); endif;
+
+!   For the reprocessed data these periods do not need blacklisting any more
+!   ! Change in calibration on 12:05 UTC 20071010
+!   if (NANDAT = 20071010) then fail(CONSTANT); endif;
+
+!   ! Monitor the change in calibration on 20080403
+!   if ( NANDAT >=  20080403 and NANDAT <  20080409 ) then fail(CONSTANT); endif;
+
+!   ! Monitor the anomaly around 20110103
+!   if ( NANDAT >=  20110104 and NANDAT <  20110111 ) then fail(CONSTANT); endif;
+!
+!   ! In-plane manoeuvre performed on 20110609
+!   if ( NANDAT > 20110608  and NANDAT <  20110610) then fail(CONSTANT); endif;
+!
+!   ! Monitor the calibration change on 20110818
+!   if ( NANDAT > 20110817  and NANDAT <  20110824) then fail(CONSTANT); endif;
+!
+!   ! OO-plane manoeuvre performed on 20110928
+!   if ( NANDAT > 20110927 and NANDAT <  20111003) then fail(CONSTANT); endif;
+
+!   ! In-plane manoeuvre performed on 20111214
+!   if ( NANDAT > 20111213 and NANDAT <  20111216) then fail(CONSTANT); endif;
+!
+!   ! Monitor the calibration change on 20140312
+!   if ( NANDAT > 20140311 and NANDAT <  20140327) then fail(CONSTANT); endif;
+  endif;
+
+  !  Blacklist for ASCAT METOP-B
+  if (REPORTYPE in (9007)) then
+     if (NANDAT < 20130731) then fail(CONSTANT); endif;
+
+    ! Monitor for the scatbias files update on 20140320
+     if ( NANDAT > 20140319 and NANDAT <  20140327) then fail(CONSTANT); endif;
+
+  endif;
+
+  ! Blacklist for QuikSCAT
+  if (CODTYP in (301)) then
+    if (NANDAT > 20091122) then fail(CONSTANT); endif;
+  endif;
+
+  !  Blacklist for ERS-1
+  if ( REPORTYPE in (9002) ) then
+    if ( NANDAT <= 19920415 ) then fail(CONSTANT); endif;
+  endif;
+
+  !  Blacklist for ERS-2
+  if ( REPORTYPE in (9003) ) then
+    if ( NANDAT <= 19951122 and NANDAT > 20110704 ) then fail(CONSTANT); endif;
+  endif;
+
+  ! Blacklist for OCEANSAT-2
+  if (CODTYP in (302)) then
+
+    if (NANDAT < 20121217) then fail(CONSTANT); endif;
+    ! OSCAT unavailable for testing and studies at ISRO (31 Jan - 3 Feb 2013)
+    if (NANDAT > 20140202 and NANDAT <  20140212)  then fail(CONSTANT); endif;
+    ! OSCAT unavailable: degraded quality for electronic failure onboard
+    if (NANDAT > 20140226)  then fail(CONSTANT); endif;
+
+  endif;
+
+endif;
+
+!------------- SATELLITES RADIANCES/RETRIEVALS DATA SELECTION -------------
+
+if (OBSTYP = satem) then
+
+  !if  SATELLITE_IDENTIFIER in (4) and CODTYP notin (rad1c,ssmi,reo3) then fail(CONSTANT); endif;
+
+    ! AMSU-B and MHS selection ----------------------------------
+    if SENSOR in ( amsub) then
+
+      ! General conditions for all satellites
+      !--------------------------------------
+       !Add settings used in Harmonie/Carra
+       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        if FOV in (1,2,3,4,5,6,7,8,9,82,83,84,85,86,87,88,89,90)
+          then fail(CONSTANT); endif;
+
+        if (PRESS = 1) then fail(CONSTANT); endif;
+        if (PRESS = 2) then fail(CONSTANT); endif;
+
+        if (RLSMASK < 0.1) then  ! mer
+            if (PRESS in (3,4,5)) and (MODTS < 243.) then
+            fail(CONSTANT);endif;
+        endif;
+
+        if (RLSMASK >= 0.1) then  ! terre
+          if (abs(LAT) > 55.) then
+             if (PRESS = 5) then fail(CONSTANT); endif;
+             if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+             if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+          else
+            if (PRESS = 5) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+            if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+          endif;
+        endif;
+
+
+      ! Blacklisting of specific data streams
+      !--------------------------------------
+
+      ! Blacklist data from Pacific-RARS before 20081013
+      if DATASTREAM = pacrars and NANDAT < 20081013
+        then fail(CONSTANT); endif;
+
+      ! Satellite-specific blacklisting
+      !--------------------------------
+
+      if SATELLITE_IDENTIFIER in (206) then
+
+        ! NOAA-15 AMSU-B instrument not used (bad quality, what else?)
+        fail(CONSTANT);
+
+      elif SATELLITE_IDENTIFIER in (207) then
+
+        ! NOAA-16 AMSU-B
+        ! Warning: data unusable before 26 Oct 2000 (calibration errors)
+        if ( NANDAT < 20001026 or NANDAT > 20140606 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20001126 ) then
+        !   fail(EXPERIMENTAL);
+        ! NOAA-16 AMSU-B noise increased.
+        ! Nominally declared bad from 20070918, but noise increase started earlier
+        elif ( NANDAT >= 20070101 ) then
+           fail(CONSTANT);
+        endif;
+
+      elif SATELLITE_IDENTIFIER in (208) then
+
+        ! NOAA-17 AMSU-B
+        if ( NANDAT < 20020826 or NANDAT > 20130301 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20020926 ) then
+        !   fail(EXPERIMENTAL);
+        ! Blackbody/space view anomalies
+        elif ( NANDAT >= 20091216 ) then
+           fail(CONSTANT);
+        endif;
+
+      endif;
+
+      ! Blacklisting of channels that can be used for the emissivity
+      ! atlas, but not the atmospheric analysis
+      !----------------------------------------
+      if PRESS in (1) and vert_co = TOVS_CHA then
+        if RLSMASK > 0.01 or SEA_ICE > 0.01 then
+          fail(CONSTANT);
+        else
+          fail(CONSTANT);
+        endif;
+      endif;
+
+    elif SENSOR in ( mhs ) then
+
+      ! General conditions for all satellites
+      !--------------------------------------
+      !Add settings used in Harmonie/Carra
+      !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+      if FOV in (1,2,3,4,5,6,7,8,9,82,83,84,85,86,87,88,89,90)
+        then fail(CONSTANT); endif;
+
+      if (PRESS = 1) then fail(CONSTANT); endif;
+      if (PRESS = 2) then fail(CONSTANT); endif;
+
+      if (RLSMASK < 0.1) then  ! mer
+          if (PRESS in (3,4,5)) and (MODTS < 243.) then
+          fail(CONSTANT);endif;
+      endif;
+
+      if (RLSMASK >= 0.1) then  ! terre
+        if (abs(LAT) > 55.) then
+           if (PRESS = 5) then fail(CONSTANT); endif;
+           if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+           if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+        else
+          if (PRESS = 5) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+          if (PRESS = 4) and (MODORO > 1000 ) then fail(CONSTANT); endif;
+          if (PRESS = 3) and (MODORO > 1500 ) then fail(CONSTANT); endif;
+        endif;
+      endif;
+
+      ! Blacklisting of specific data streams
+      !--------------------------------------
+
+      ! Blacklist data from Pacific-RARS before 20081013
+      if DATASTREAM = pacrars and NANDAT < 20081013
+        then fail(CONSTANT); endif;
+
+      ! Satellite-specific blacklisting
+      !--------------------------------
+
+      if SATELLITE_IDENTIFIER in (209) then
+
+        ! NOAA-18 MHS
+        if ( NANDAT < 20050712 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20050812 ) then
+        !   fail(EXPERIMENTAL);
+        ! Blacklisting due to degradation during engineering tests on the gyro sub-system
+        elif ( NANDAT >= 20110415 and NANDAT < 20110419 ) then
+           fail(CONSTANT);
+        endif;
+
+      elif SATELLITE_IDENTIFIER in (223) then
+
+        ! NOAA-19 MHS
+        ! first NOAA-19 data to arrive in operations: 2009040700
+        if ( NANDAT < 20090501 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20090602 ) then
+        !   fail(EXPERIMENTAL);
+        ! Allow bias adjustment after update of antenna pattern correction
+        elif ( NANDAT > 20090621 and NANDAT < 20090709 ) then
+           fail(CONSTANT);
+        ! Noise has slowly increased to above specifications,
+        ! but then recovered for channels 4 and 5
+        elif ( NANDAT >=20090804 and NANDAT < 20100317 ) then
+           fail(CONSTANT);
+        endif;
+
+        ! Noise stayed high for channel 3, so exclude
+        if ( NANDAT >=20100317 and PRESS in (3) and vert_co = TOVS_CHA ) then
+           fail(CONSTANT);
+        endif;
+
+      elif  SATELLITE_IDENTIFIER in (4) then
+
+        ! METOP-A
+        if ( NANDAT <= 20061129 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20070111 ) then
+        !   fail(EXPERIMENTAL);
+        ! Blacklisting due to geolocation errors after the out-of-plane manoeuvre
+        elif ( NANDAT > 20110927 and NANDAT < 20111010 and DATASTREAM = ears ) then
+          fail(CONSTANT);
+        ! Blacklisting due to possible degradation during a local oscillator swap
+        elif ( NANDAT > 20111205 and NANDAT < 20111208 ) then
+          if PRESS in (1) and vert_co = TOVS_CHA then
+            fail(CONSTANT);
+          else
+            fail(EXPERIMENTAL);
+          endif;
+        endif;
+
+      elif  SATELLITE_IDENTIFIER in (3) then
+
+        ! METOP-B MHS
+        if ( NANDAT <= 20121003 ) then
+           fail(CONSTANT);
+        ! Passive period
+        ! in CARRA have the needed VARBC coeffs
+        !elif ( NANDAT < 20121210 ) then
+        !  fail(EXPERIMENTAL);
+        endif;
+
+      endif;
+
+      ! Treatment of channels that can be used for the emissivity
+      ! atlas, but not the atmospheric analysis,
+      ! and setting the clear-sky stream to passive, as the data
+      ! is used in all-sky.
+      !----------------------------------------
+      if (CODTYP /= ssmi) then
+        if PRESS in (1) and vert_co = TOVS_CHA then
+          if RLSMASK > 0.01 or SEA_ICE > 0.01 then
+            fail(EXPERIMENTAL);
+          else
+            fail(CONSTANT);
+          endif;
+        else
+          fail(EXPERIMENTAL);
+        endif;
+      endif;
+
+      ! MHS allsky channels 3 to 5
+      if PRESS in (1,2) then
+        fail(EXPERIMENTAL);
+      endif;
+
+      ! End AMSU-B/MHS
+
+    elif SENSOR = iasi then
+
+      ! -- General exclusions --
+
+      if (NANDAT < 20070308) then fail(CONSTANT); endif;
+
+      ! -- Channel-dependent exclusions --
+
+      if (PRESS >= 0) then
+          if (RLSMASK >= 0.1) then ! land
+             if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173,  180,  185,
+                            193,  199,  205,  207,  212,  224,  230,  236,  239,  242,
+                            243,  249,  296,  345,  386,  389,  432, 2701, 2819, 2910,
+                           2919, 2991, 2993, 3002, 3098, 3281, 3309, 3442, 3484, 3491,
+                           3499, 3506, 3575, 3582, 3658, 4032) then ! not assimilated
+                fail(CONSTANT);
+             endif;
+!             else
+!                fail(EXPERIMENTAL);
+!             endif;
+          else ! sea
+             if (MODTS < 271.45) then ! seaice
+                if PRESS notin (51,  63,   85,   104,  109,  167,  173, 180,  185,  193,
+                               199,  205,  207,  212,  224,  239, 2701,2819, 2910, 2991,
+                              2993, 3002, 3008,3014) then ! not assimilated
+                   fail(CONSTANT);
+                endif;
+!                else
+!                   fail(EXPERIMENTAL);
+!                endif;
+             else ! open sea
+                if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173, 180,  185,
+                               193,  199,  205,  207,  212,  224,  230,  236, 239,  242,
+                               243,  249,  296,  333,  337,  345,  352,  386, 389,  432,
+                              2701, 2819, 2910, 2919, 2991, 2993, 3002, 3008,3014, 3098,
+                              3207, 3228, 3281, 3309, 3322, 3438, 3442, 3484,3491, 3499,
+                              3506, 3575, 3582, 3658, 4032) then ! not assimilated
+                   fail(CONSTANT);
+                endif;
+!                else
+!                   fail(EXPERIMENTAL);
+!                endif;
+             endif;
+          endif;
+
+!          fail(EXPERIMENTAL);
+
+       endif;
+
+      ! -- precautionary monitoring --
+
+      if (NANDAT > 20110608 and NANDAT < 20110610) or
+         (NANDAT > 20110927 and NANDAT < 20111003) or
+         (NANDAT > 20111213 and NANDAT < 20111216) then
+         fail(EXPERIMENTAL); endif;
+
+      ! -- Passive monitoring of Metop-B IASI --
+
+      !if (SATELLITE_IDENTIFIER in (3) and NANDAT < 20140203) then fail(EXPERIMENTAL); endif;
+
+
+    elif SENSOR = cris then
+
+      ! -- General exclusions --
+
+      if (NANDAT < 20111101) then fail(CONSTANT); endif;
+
+      if (LSMASK = land) then fail(CONSTANT); endif;
+
+      ! -- scan-dependent exclusions --
+
+      ! -- Channel-dependent exclusions --
+
+      ! remove channels greater than 1000 over sea-ice
+
+      ! remove short-wave channels
+
+      ! activate some ozone channels
+
+      ! remove upper stratospheric channels
+
+      ! remove weak H2O channels in temperature band
+
+      ! remove all WV channels except
+
+      ! -- precautionary monitoring --
+
+      if (NANDAT > 20110101)
+         then fail(EXPERIMENTAL); endif;
+
+    elif SENSOR = msu then
+
+      ! MSU selection -------------
+
+      ! General conditions for all satellites
+      !--------------------------------------
+
+      if FOV in (1,11) then fail(CONSTANT); endif;
+
+      if (LSMASK = land)  then
+         if vert_co = TOVS_CHA and PRESS notin (4)          then fail(CONSTANT); endif;
+      endif;
+
+      if (SEA_ICE > 0.01) then
+         if vert_co = TOVS_CHA and PRESS in (2)             then fail(CONSTANT); endif;
+      endif;
+
+      if vert_co = TOVS_CHA and PRESS in (2) and (MODORO > 1500 )
+       then fail(CONSTANT); endif;
+
+      if  RLSMASK > 0.1 then
+        if (abs(WINCHAN_DEP) > 3.0)  then
+          if vert_co = TOVS_CHA and PRESS notin (3,4)
+            then fail(CONSTANT); endif;
+        endif;
+      else
+        if (abs(WINCHAN_DEP) > 5.0)  then
+          if vert_co = TOVS_CHA and PRESS notin (3,4)
+            then fail(CONSTANT); endif;
+        endif;
+      endif;
+
+
+      if vert_co = TOVS_CHA and PRESS in (1)
+        then fail(CONSTANT); endif;
+
+      ! Satellite specific blacklisting
+      !--------------------------------
+
+      if SATELLITE_IDENTIFIER in (708) then
+
+        ! TIROS-N
+        ! Passive period
+        if ( NANDAT < 19781201 )                       then fail(CONSTANT); endif;
+        ! Severe attitude problems, end of TIROS-N
+        if ( NANDAT >= 19810227 )                        then fail(CONSTANT); endif;
+
+        ! TIROS-N bad Earth-location (all instruments)
+        if ( DATE = 19790713 and TIME >= 150000 and TIME < 210000 ) then fail(CONSTANT); endif;
+        if ( DATE = 19790724 and TIME >= 090000 and TIME < 210000 ) then fail(CONSTANT); endif;
+        if ( DATE = 19790729 and TIME >= 090000 and TIME < 150000 ) then fail(CONSTANT); endif;
+        if ( DATE = 19790801 and TIME >= 090000 and TIME < 150000 ) then fail(CONSTANT); endif;
+        if ( DATE = 19800306 and TIME >= 210000 )                   then fail(CONSTANT); endif;
+        if ( DATE = 19800307 )                                      then fail(CONSTANT); endif;
+        if ( DATE = 19800308 and TIME <  210000 )                   then fail(CONSTANT); endif;
+        if ( DATE = 19800822 and TIME >= 210000 )                   then fail(CONSTANT); endif;
+        if ( DATE = 19800823 and TIME <  090000 )                   then fail(CONSTANT); endif;
+        if ( DATE = 19800924 and TIME >= 090000 and TIME < 210000 ) then fail(CONSTANT); endif;
+        if ( DATE = 19800924 and TIME >= 210000 )                   then fail(CONSTANT); endif;
+        if ( DATE = 19800925 and TIME <  030000 )                   then fail(CONSTANT); endif;
+
+        ! MSU changes behaviour on 26 June 1979
+        ! if ( NANDAT >= 19790626 )                      then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (706) then
+
+        ! NOAA-6
+        ! PASSIVE PERIOD: We need to check since when we started using it in stream3!!!
+        ! if ( NANDAT <  19800601 )                      then fail(CONSTANT); endif;
+        ! Hibernation period, there are some few data and we need to avoid them
+        if ( NANDAT > 19830417 and NANDAT < 19851101 )   then fail(CONSTANT); endif;
+        ! End of NOAA-6 second life
+        if ( NANDAT >= 19861101 )                        then fail(CONSTANT); endif;
+
+        ! NOAA-6 bad Earth-location (all instruments)
+        if ( DATE = 19800302 and TIME >= 030000 )        then fail(CONSTANT); endif;
+        if ( DATE = 19800303 )                           then fail(CONSTANT); endif;
+        if ( DATE = 19800304 and TIME <  030000 )        then fail(CONSTANT); endif;
+        if ( DATE = 19801104 and TIME >= 030000 )        then fail(CONSTANT); endif;
+        if ( DATE = 19801105 and TIME <  030000 )        then fail(CONSTANT); endif;
+        if ( DATE = 19851231 and TIME >= 210000 )        then fail(CONSTANT); endif;
+        if ( DATE = 19860101 )                           then fail(CONSTANT); endif;
+        if ( DATE = 19860102 and TIME <  210000 )        then fail(CONSTANT); endif;
+
+        ! MSU noisy, unknown cause
+        if ( DATE = 19790906 and TIME >= 090000 and TIME < 150000 )
+                                                         then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (707) then
+
+        ! NOAA-7
+        ! PASSIVE PERIOD
+        ! if ( NANDAT < 19810901 )                       then fail(CONSTANT); endif;
+        ! End of NOAA-7
+        if ( NANDAT > 19850218 )                         then fail(CONSTANT); endif;
+
+        ! NOAA-7 bad Earth-location (all instruments)
+        if ( DATE = 19840301 and TIME >= 210000 )         then fail(CONSTANT); endif;
+        if ( DATE = 19840302 and TIME <  090000 )         then fail(CONSTANT); endif;
+
+        ! NOAA-7 MSU very noisy, whatever the reason
+        if ( DATE = 19840721 and TIME >= 090000 and TIME < 150000 )
+                                                         then fail(CONSTANT); endif;
+        if ( DATE = 19850207 and TIME >= 210000  )       then fail(CONSTANT); endif;
+        if ( DATE = 19850208 and TIME <  090000  )       then fail(CONSTANT); endif;
+
+     !elif SATELLITE_IDENTIFIER in (200) then
+     ! comment out as long the whole block is so too
+
+        ! NOAA-8
+        ! PASSIVE PERIOD
+        ! if ( NANDAT < 19830525 )                       then fail(CONSTANT); endif;
+        ! if ( NANDAT > 19840531 )                       then fail(CONSTANT); endif;
+
+        ! NOAA-8 bad Earth-location (all instruments)
+        ! no entry
+
+        ! NOAA-8 MSU
+        ! no entry
+
+      elif SATELLITE_IDENTIFIER in (201) then
+
+        ! NOAA-9
+        ! PASSIVE PERIOD
+        ! if ( NANDAT <= 19851219 )                      then fail(CONSTANT); endif;
+        ! End of NOAA-9. There are data at the beginning of November 1988, but system can
+        ! handle actively only 2 TOVS sats (NOAA-10 and NOAA-11 from 1 Nov 1988).
+        ! if ( NANDAT  >= 19881101 )                     then fail(CONSTANT); endif;
+
+        ! NOAA-9 bad Earth-location (all instruments)
+        if ( DATE = 19860101 and TIME >= 210000 )        then fail(CONSTANT); endif;
+        if ( DATE = 19860101 or DATE = 19860102 )        then fail(CONSTANT); endif;
+        if ( DATE = 19860103 and TIME < 030000 )         then fail(CONSTANT); endif;
+        if ( DATE = 19870101 and TIME >= 210000 )        then fail(CONSTANT); endif;
+        if ( DATE = 19870101 or DATE = 19870102 )        then fail(CONSTANT); endif;
+        if ( DATE = 19870103 and TIME < 030000 )         then fail(CONSTANT); endif;
+
+        ! NOAA-9 MSU
+        ! MSU3 deteriorates
+        if ( NANDAT >= 19861025 and vert_co = TOVS_CHA and PRESS in (3) )
+                                                         then fail(CONSTANT); endif;
+        !  After MSU2 failure, we don't use any MSU channels
+        if ( NANDAT >= 19870308 )                        then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (202) then
+
+        ! NOAA-10
+        ! PASSIVE PERIOD
+        ! if (NANDAT <= 19861217 or NANDAT >= 19910916)  then fail(CONSTANT); endif;
+
+        ! NOAA-10 bad Earth-location (all instruments)
+        if ( DATE >= 19880101 and DATE <= 19880104 )     then fail(CONSTANT); endif;
+        if ( DATE = 19880105 and TIME < 060000 )         then fail(CONSTANT); endif;
+        if ( DATE = 19880807 and ( TIME >= 035500 and TIME < 053500 ) )
+                                                         then fail(CONSTANT); endif;
+
+        ! NOAA-10 MSU very noisy, unknown reason.
+        if ( DATE = 19871012 and TIME >= 090000 and TIME < 150000 )
+                                                         then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (203) then
+
+        ! NOAA-11
+        ! PASSIVE PERIOD
+        ! if ( NANDAT < 19881101 )                       then fail(CONSTANT); endif;
+        ! PASSIVE PERIOD SECOND PART
+        if ( NANDAT > 19970101 AND NANDAT < 19970701)    then fail(CONSTANT); endif;
+
+        ! NOAA-11 bad Earth-location (all instruments)
+        ! no entry
+
+        ! NOAA-11 MSU
+        if ( NANDAT >= 19990226 )                        then fail(CONSTANT); endif;
+        ! for unknown reason NOAA-11 MSU-3 is noisy for the following period
+        if ( vert_co = TOVS_CHA and PRESS in (3) and NANDAT > 19890315 and NANDAT < 19890419 )
+                                                         then fail(CONSTANT); endif;
+        ! MSU channels noisy during cycle 1993070706, unknown reason.
+        if ( DATE = 19930707 and TIME >= 030000 and TIME<090000 )
+                                                         then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (204) then
+
+        ! NOAA-12
+        ! NOAA-12 behaves well from July.
+        if ( NANDAT < 19910701 )                         then fail(CONSTANT); endif;
+
+        ! NOAA-12 bad Earth-location (all instruments)
+        if ( DATE = 19940727 and TIME >= 211000 and TIME < 224900 )
+                                                         then fail(CONSTANT); endif;
+
+        ! NOAA-12 MSU unreliable in general. Blacklisted since cycle 1997052400
+        if ( NANDAT >= 19970524 )                        then fail(CONSTANT); endif;
+        ! MSU channels noisy during the period 8-9 July 1993 according to ERA-40 timeseries
+        if ( NANDAT >= 19930708 and NANDAT <= 19930709 ) then fail(CONSTANT); endif;
+        ! MSU channels noisy, unknown reason
+        if ( NANDAT = 19950301 )                         then fail(CONSTANT); endif;
+        ! MSU channels noisy, unknown reason
+        if ( NANDAT = 19970324 and TIME >= 030000 and TIME < 090000 )
+                                                         then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (205) then
+
+        ! NOAA-14
+        ! HIRS, MSU and SSU very noisy on 30 Apr 1996 according to ERA-40 time series
+        if ( NANDAT = 19960430 )                         then fail(CONSTANT); endif;
+        ! 19 October 2001, blacklisted all instruments on NOAA-14.
+        if ( NANDAT = 20011019 )                         then fail(CONSTANT); endif;
+
+        ! NOAA-14 bad Earth-location (all instruments)
+        ! no entry
+
+        ! NOAA-14 MSU
+        if ( NANDAT < 19950401 )                         then fail(CONSTANT); endif;
+
+      endif;
+
+    elif SENSOR = amsua then
+
+      ! AMSU-A selection ----------------------------------------------
+
+
+      ! General conditions for all satellites
+      !--------------------------------------
+      !!Blacklist channels not used by Harmonie/CARRA
+      !!---------------------------------------------
+      if PRESS in (1,2,3,4,10,11,12,13,14,15) then
+         fail(CONSTANT); endif;
+
+      if FOV in (1,2,3,28,29,30) then fail(CONSTANT); endif;
+
+
+      if (RLSMASK >= 0.5) then    !land
+        if (MODORO > 500) and (PRESS = 5) then fail(CONSTANT); endif;
+        if (MODORO > 1500) and (PRESS = 6) then fail(CONSTANT); endif;
+      else    ! ocean and coasts
+        if (RLSMASK >= 0.01) and PRESS in (5,6) then fail(CONSTANT); endif;
+      endif;
+
+      ! Blacklisting of specific data streams
+      !--------------------------------------
+
+      ! Blacklist data from Pacific-RARS before 20081013
+      if DATASTREAM = pacrars and NANDAT < 20081013
+        then fail(CONSTANT); endif;
+
+
+      ! Satellite-specific blacklisting
+      !--------------------------------
+
+      if SATELLITE_IDENTIFIER in (206) then
+
+        ! NOAA-15 AMSU-A
+        if ( NANDAT < 19980801 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 19980901 ) then
+        !   fail(EXPERIMENTAL);
+        ! Gap filled with data acquired later
+        elif (NANDAT >= 19990107 and NANDAT <= 19990110) then
+           fail(CONSTANT);
+        ! AMSU-A channels noisy, unknown reason
+        elif ( DATE = 19990101 and TIME >= 030000 and TIME < 090000 ) then
+           fail(CONSTANT);
+        ! Poor quality according to NOAA/STAR, unknown reason
+        elif ( NANDAT >= 20090126 and NANDAT <= 20090131 ) then
+           fail(CONSTANT);
+        endif;
+
+        ! Channel 7 noisy between 2013/03/30 and 2013/04/29
+        if PRESS in (7) and vert_co = TOVS_CHA
+          and ( NANDAT >= 20130330 and NANDAT < 20130429 )
+         !then fail(EXPERIMENTAL); endif;
+         then fail(CONSTANT); endif;
+
+        ! Channel 11 blacklisted from 2002/04/11
+        if PRESS in (11) and vert_co = TOVS_CHA and NANDAT > 20020410
+          then fail(CONSTANT); endif;
+
+        ! Channel 14 blacklisted from 20001108 due to failure of the channel
+        if PRESS in (14) and vert_co = TOVS_CHA and NANDAT >= 20001030
+          then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (207) then
+
+        ! NOAA-16 AMSU-A
+        ! Warning: data unusable before 26 Oct 2000 (calibration errors)
+        if ( NANDAT < 20001026 or NANDAT > 20140606 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20001126 ) then
+        !   fail(EXPERIMENTAL);
+        elif ( NANDAT = 20010111) then
+           fail(CONSTANT);
+        ! (Partly) bad from 2002/11/22 to 2002/12/16
+        elif ( NANDAT > 20021121 and NANDAT <= 20021203 ) then
+           fail(CONSTANT);
+        ! Poor quality according to NOAA/STAR, unknown reason
+        elif ( NANDAT >= 20070706 and NANDAT <= 20070715 ) or
+             ( NANDAT >= 20080225 and NANDAT <= 20080229 ) then
+           fail(CONSTANT);
+        ! Frequently reoccurring noise increase for most channels
+        ! due to unknown reasons
+        elif (NANDAT > 20081231 and NANDAT < 20110101) then
+           fail(CONSTANT);
+        endif;
+
+        ! Channel 7 briefly noisy according to NOAA/STAR, unknown reason
+        if (PRESS in (7) and vert_co = TOVS_CHA and
+            NANDAT>=20021116 and NANDAT<=20021125)
+          then fail(CONSTANT); endif;
+
+        ! Channel 8 noisy
+        if (PRESS in (8) and vert_co = TOVS_CHA and NANDAT>20020101)
+          then fail(CONSTANT); endif;
+
+        ! Channel 9 temporarily blacklisted
+        if (PRESS in (9) and vert_co = TOVS_CHA) then
+          if (NANDAT > 20030512 and NANDAT < 20040701)
+            then fail(CONSTANT); endif;
+        ! Blacklisted due to spikes
+          if (NANDAT >= 20130613)
+            then fail(EXPERIMENTAL); endif;
+        endif;
+
+        ! Channel 9/10/11/12/13/14 temporarily blacklisted
+        if (PRESS in (9,10,11,12,13,14) and vert_co = TOVS_CHA)
+          and ((NANDAT > 20021203 and NANDAT <= 20021216)
+               or (NANDAT > 20050117 and NANDAT < 20050125))
+          then fail(CONSTANT); endif;
+
+        ! Channel 4 gone noisy, so cloud/rain check over land/ice not trusted
+        if (NANDAT > 20070124) and ( RLSMASK > 0.01 or SEA_ICE > 0.01 ) then
+          if (abs(LAT) <= 30.00) then
+            if vert_co = TOVS_CHA and PRESS in (5,6,7,8)
+              then fail(CONSTANT); endif;
+          else
+            if vert_co = TOVS_CHA and PRESS in (5,6,7)
+              then fail(CONSTANT); endif;
+          endif;
+        endif;
+
+      elif SATELLITE_IDENTIFIER in (208) then
+
+        ! NOAA-17 AMSU-A
+        ! Scan motor problems after 28 Oct 2003
+        ! according to NOAA KLM data changes and problem records
+        if ( NANDAT < 20020722 or NANDAT > 20031026 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20020822 ) then
+        !   fail(EXPERIMENTAL);
+        endif;
+
+        ! Channel 7 becomes unusable
+        if ( NANDAT > 20030110 and vert_co = TOVS_CHA and PRESS in (7) ) then
+           fail(CONSTANT);
+        endif;
+
+      elif SATELLITE_IDENTIFIER in (209) then
+
+        ! NOAA-18 AMSU-A
+        if ( NANDAT < 20050712 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20050812 ) then
+        !   fail(EXPERIMENTAL);
+        endif;
+
+        ! Channel 9 on NOAA18 (209) briefly noisy, then definitively
+        if PRESS in (9) and vert_co = TOVS_CHA
+           and (  ( NANDAT > 20071115 and NANDAT < 20071219 )
+              or ( NANDAT > 20101215 and NANDAT < 20101226 ) or
+                 ( NANDAT > 20141101 ) )
+         then fail(CONSTANT); endif;
+
+        ! Orbit too close to NOAA-19, so data is only sporadically not thinned out.
+        ! Poor sampling can lead to problems with VarBC.
+        if NANDAT >= 20090804 and NANDAT < 20091224
+          then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (223) then
+
+        ! NOAA-19 AMSU-A
+        ! first NOAA-19 data to arrive in operations: 2009040700
+        if ( NANDAT < 20090501 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20090602 ) then
+        !   fail(EXPERIMENTAL);
+        endif;
+
+        if PRESS in (7) and vert_co = TOVS_CHA
+          ! Channel 7 initially excluded due to temporal stability and scan-bias issues
+          and ( ( NANDAT >= 20090602 and NANDAT < 20090709 )
+          ! Channel 7 noise has slowly increased to too large values
+          or ( NANDAT >= 20130410 ) )     then fail(CONSTANT); endif;
+
+        ! Channel 8 excluded due to temporary noise issues
+        if PRESS in (8) and vert_co = TOVS_CHA
+          and (  ( NANDAT >= 20090627 and NANDAT < 20090804 )
+              or ( NANDAT >= 20091224 ) ) then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (784)  then
+
+        ! EOS-AQUA AMSU-A
+        if ( NANDAT < 20021205 ) then
+           fail(CONSTANT);
+        ! Passive period
+        elif ( NANDAT < 20030105 ) then
+           fail(CONSTANT);
+        ! Poor quality according to NOAA/STAR, unknown reason
+        elif ( NANDAT >= 20031026 and NANDAT <= 20031031 ) or
+             ( NANDAT >= 20031101 and NANDAT <= 20031105 ) then
+           fail(CONSTANT);
+        endif;
+
+        ! Channel 7 blacklisted
+        if PRESS in (7) and vert_co = TOVS_CHA            then fail(CONSTANT); endif;
+
+        ! Channel 4 gone noisy, so cloud/rain check over land/ice not trusted
+        if NANDAT > 20071001 and ( RLSMASK > 0.01 or SEA_ICE > 0.01 ) then
+          if (abs(LAT) <= 30.00) then
+            if vert_co = TOVS_CHA and PRESS in (5,6,7,8)
+              then fail(CONSTANT); endif;
+          else
+            if vert_co = TOVS_CHA and PRESS in (5,6,7)
+              then fail(CONSTANT); endif;
+          endif;
+        endif;
+
+        ! Channel 5 blacklisted, as noise has slowly increased too much
+        if NANDAT >= 20100429 and PRESS in (5) and vert_co = TOVS_CHA
+           then fail(CONSTANT); endif;
+
+      elif SATELLITE_IDENTIFIER in (4) then
+
+        ! METOP-A AMSU-A
+        if ( NANDAT <= 20061101 ) then
+           fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20070111 ) then
+        !   fail(EXPERIMENTAL);
+        ! Poor quality according to NOAA/STAR, unknown reason
+        elif ( NANDAT >= 20070216 and NANDAT <= 20070220 ) or
+             ( NANDAT >= 20070421 and NANDAT <= 20070425 ) or
+             ( NANDAT >= 20070501 and NANDAT <= 20070505 ) then
+           fail(CONSTANT);
+        ! recalibration period
+        elif ( NANDAT > 20070521 and NANDAT < 20070528 ) then
+           fail(CONSTANT);
+        ! Poor quality according to NOAA/STAR, unknown reason
+        elif ( NANDAT >= 20071121 and NANDAT <= 20071125 ) or
+             ( NANDAT >= 20080116 and NANDAT <= 20080120 ) then
+           fail(CONSTANT);
+        ! Blacklisting due to geolocation errors after the out-of-plane manoeuvre
+        elif ( NANDAT > 20110927 and NANDAT < 20111010 and DATASTREAM = ears ) then
+          fail(CONSTANT);
+        endif;
+
+        ! Channel 7 gone too noisy
+        if PRESS in (7) and vert_co = TOVS_CHA and NANDAT > 20090105
+          then fail(CONSTANT); endif;
+
+        ! Channel 8 gone too noisy
+        if PRESS in (8) and vert_co = TOVS_CHA and NANDAT > 20131119
+          then fail(CONSTANT); endif;
+
+      elif  SATELLITE_IDENTIFIER in (3) then
+
+        ! METOP-B AMSU-A
+        if ( NANDAT <= 20121003 ) then
+          fail(CONSTANT);
+        ! Passive period
+        !elif ( NANDAT < 20121210 ) then
+          ! Calculate varbc coefficients except for channel 3 over land and seaice
+          if ( PRESS in (3) and vert_co = TOVS_CHA and (RLSMASK > 0.01 or SEA_ICE > 0.01) ) then
+            fail(CONSTANT); endif;
+        !  fail(EXPERIMENTAL);
+        endif;
+
+      endif;
+
+     ! ATMS data selection
+     !=======================================
+
+    elif SENSOR in ( atms ) then
+      ! Over sea-ice...
+      if SEA_ICE > 0.01 then
+
+        ! Blacklisting of surface-sensitive channels
+        if vert_co = TOVS_CHA and PRESS in (1,2,4,5,6,7,8,17,18,19,20,21,22)
+          then fail(CONSTANT); endif;
+
+      ! Over land...
+      elif RLSMASK > 0.01 then
+
+        if (LAT < -60.00) then
+          if vert_co = TOVS_CHA and PRESS in (1,2,3,4,5,6,7,8)
+            then fail(CONSTANT); endif;
+        endif;
+
+        if (MODTS < 278. ) then
+          if PRESS in (17,18,19,20,21,22)
+            then fail(CONSTANT); endif;
+        endif;
+
+        if (abs(LAT) > 30.00) then
+          if vert_co = TOVS_CHA and PRESS in (5,6) and (MODORO > 500 )
+            then fail(CONSTANT); endif;
+          if vert_co = TOVS_CHA and PRESS in (7) and (MODORO > 1500 )
+            then fail(CONSTANT); endif;
+        else
+          if vert_co = TOVS_CHA and PRESS in (5,6) and (MODORO > 1000 )
+            then fail(CONSTANT); endif;
+          if vert_co = TOVS_CHA and PRESS in (7) and (MODORO > 2000 )
+            then fail(CONSTANT); endif;
+        endif;
+
+        if PRESS in (22) and vert_co = TOVS_CHA and (MODORO > 1500 )
+          then fail(CONSTANT); endif;
+        if PRESS in (20,21) and vert_co = TOVS_CHA and (MODORO > 1000 )
+          then fail(CONSTANT); endif;
+        if PRESS in (18,19) and vert_co = TOVS_CHA and (MODORO > 800)
+          then fail(CONSTANT); endif;
+
+        ! Blacklisting of window channels
+        if vert_co = TOVS_CHA and PRESS in (1,2)
+          then fail(CONSTANT); endif;
+
+      ! Over sea/water...
+      else
+
+        ! More cautious seaice screening
+        if (MODTS < 278.  ) then
+          if vert_co = TOVS_CHA
+                       and PRESS in (1,2,3,4,5,6,16,17,18,19)
+            then fail(CONSTANT); endif;
+        endif;
+
+      endif;
+
+
+      ! Channels not used in the atmospheric analysis
+      if vert_co = TOVS_CHA and PRESS in (1,2,4,5,17)
+        then fail(EXPERIMENTAL); endif;
+
+      ! Blacklisting of channels that can be used for the emissivity
+      ! atlas, but not the atmospheric analysis
+      !----------------------------------------
+      if PRESS in (3,16) and vert_co = TOVS_CHA then
+        if RLSMASK > 0.01 then
+          fail(EXPERIMENTAL);
+        elif SEA_ICE > 0.01 then
+          fail(CONSTANT);
+        else
+          fail(EXPERIMENTAL);
+        endif;
+      endif;
+
+
+      ! First VarBC spin-up
+      if (                 NANDAT < 20120925
+      ! Lunar intrusion
+           or ( 20121122 < NANDAT < 20121127 )
+      ! Potential lunar intrusion
+           or ( 20130117 < NANDAT < 20130124 ) )
+      then fail(EXPERIMENTAL); endif;
+
+      ! monitor change to the antenna pattern correction and allow varbc spinup
+      if ( 20131119 < NANDAT < 20131126 )then
+         fail(EXPERIMENTAL); endif;
+
+    endif;
+endif;
+
+!-------------------- SATOB CONSTANT DATA SELECTION ------------------------
+if (OBSTYP = satob) then
+
+    if VARIAB notin (u,v) then fail(CONSTANT); endif;
+
+  !  059 - MET 2,  050 - MET 3,
+  !  051 - MET 4,  052 - MET-5,  054 - MET-7,
+  !  055 - MET-8,  056 - MET-9,  057 - MET-10
+  !  153 - GMS-1,  150 - GMS-3,  151 - GMS-4,
+  !  152 - GMS-5,  100 - GMS-X (unknown sat) 199,
+  !  171 - MTSAT-1R,   172 - MTSAT-2
+  !  250 - GOES-X (unknown sat), 252 - GOES-8
+  !  253 - GOES-9,     254 - GOES-10,    255 - GOES-11,
+  !  256 - GOES-12,    257 - GOES-13,	 259 - GOES-15
+  !  783 - MODIS (TERRA, NESDIS/CIMMS),   784 - MODIS (AQUA NESDIS/CIMMS),
+  !  707 - NOAA-7, 201 - NOAA-9,  202 - NOAA-10,
+  !  203 - NOAA-11, 204 - NOAA-12,  205 - NOAA-14,
+  !  206 - NOAA-15, 207 - NOAA-16,  209 - NOAA-18,  223 - NOAA-19
+  !  004 - METOP-A, 003 - METOP-B, 005 - METOP-C
+
+
+  ! Only select sutypes 82 and 87
+
+  ! Selecting only authorized SATIDs:
+  !=======================================
+  if ( CODTYP in (90) ) then        ! Use AMVs with QI info (BUFR-subtype=87
+                                    ! (i.e. CMA-codetype=90)) when available
+                                    ! (ie reprocessed AMVs and operational
+                                    ! since 19971210)
+    if SATELLITE_IDENTIFIER notin   (058, 059, 050, 051, 052,
+									053,054, 055, 056, 057,
+									153, 150, 151, 152, 171, 172,
+									252, 253, 254, 255, 256, 257, 259,
+									707, 201, 202, 203, 204, 205, 206, 207,
+									208, 209, 223, 783, 784, 852, 004, 003, 005)
+    then fail(CONSTANT); endif;
+
+     ! METEOSAT satellites
+     if ( (STATID in ("     05.")) and ( NANDAT < 19820501 ) )
+     then fail(CONSTANT); endif;
+     if ( (STATID in ("     25.")) and ( NANDAT <= 19950101 ) )  !date to be confirmed
+     then fail(CONSTANT); endif;
+     if ( (STATID in ("     15.")) and ( NANDAT >= 19791201 ) and ( NANDAT <= 19870228 ) )
+     then fail(CONSTANT); endif;
+
+  endif;
+
+  if ( CODTYP in (88) ) then        ! Use AMVs with QI info (BUFR-subtype=82)
+
+     if ( SATELLITE_IDENTIFIER notin (58,154,250) )
+     then fail(CONSTANT); endif;
+
+     if ( SATELLITE_IDENTIFIER in (58) ) then
+       if (( NANDAT > 19793112 ) or ( NANDAT < 19790101 ))
+         then fail(CONSTANT); endif;
+       if ( LON < -50 ) or ( LON > 50 )
+         then fail(CONSTANT); endif;
+       if ( (  700 >  PRESS >  400 ) and ( -20 < LAT <  20 ) )
+         then fail(CONSTANT); endif;
+     endif;
+     if (( SATELLITE_IDENTIFIER in (250) ) and (( NANDAT < 19780101 ) or ( NANDAT > 19950101 ))) !approx date for GOES-X to update
+     then fail(CONSTANT); endif;
+     if ((SATELLITE_IDENTIFIER in (154)) and (( NANDAT < 19791201 ) or ( NANDAT > 19870228 ))) !approx date for GMS-X
+     then fail(CONSTANT); endif;
+
+  endif;
+
+
+ !  Blacklist channels by satellites
+
+ ! Geo-wind  (RR: old GOES satellite not added here, yet)
+
+    if (STATID = "     058") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     059") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     050") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     051") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     052") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     053") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     054") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (STATID = "     056") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (STATID = "     057") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
+    if (STATID = "     171") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     172") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     255") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (STATID = "     256") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (STATID = "     257") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (STATID = "     258") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (STATID = "     259") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+
+ !Polar winds
+    if (STATID = "     004") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     003") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     005") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     852") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     707") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     201") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     202") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     203") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     204") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     205") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     206") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     207") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     208") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     209") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     223") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     224") and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (STATID = "     783") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
+    if (STATID = "     784") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
+
+! Geographical blacklist by satellites
+    if (STATID) in ("     058") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     059") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     050") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     051") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     052") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     053") and (abs(LAT)>50. or LON<17.5 or LON>117.5) then fail(CONSTANT); endif;
+    if (STATID) in ("     054") and (abs(LAT)>50. or LON<7.5 or LON>107.5) then fail(CONSTANT); endif;
+    if (STATID) in ("     055") and (abs(LAT)>50. or LON<-46.6 or LON>53.4) then fail(CONSTANT); endif;
+    if (STATID) in ("     056") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     057") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     171") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
+    if (STATID) in ("     172") and (abs(LAT)>50. or (LON>-165. and LON<95.)) then fail(CONSTANT); endif;
+    if (STATID) in ("     255") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
+    if (STATID) in ("     256") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
+    if (STATID) in ("     257") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
+    if (STATID) in ("     258") and (abs(LAT)>50. or LON<-155. or LON>-55.) then fail(CONSTANT); endif;
+    if (STATID) in ("     259") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
+
+! Others
+    if STATID  in ("     004","     003","     005","     852","     707","     201",
+                   "     202","     203","     204","     205","     206","     207",
+                   "     208","     209","     223","     224","     783", "     784") then  !  polar winds
+        if (RLSMASK > 0.1) then
+            if (PRESS > 700.) then fail(CONSTANT); endif;
+        else
+            if (RETR_TYP = wvmw) and (PRESS > 700.) then fail(CONSTANT); endif;
+            if (RETR_TYP = ir) and (PRESS > 850.) then fail(CONSTANT); endif;
+        endif;
+    else                                         !  geostationnary winds
+        if (CODTYP = 90) then                      !  winds in BUFR: QI-blacklist
+            if (QI_FC<85 or QI_FC>100) then fail(MONTHLY); endif;
+            if RETR_TYP IN (vis,vis1,vis2,vis3) and (PRESS <= 700.) then fail(MONTHLY); endif;
+            if RETR_TYP IN (wvcl,wvcl1,wvcl2,wvcl3)  then
+                if (PRESS >  400.) then fail(MONTHLY); endif;
+                if (PRESS <= 400.) and (abs(LAT) < 20.) and (QI_FC < 90) then
+                    fail(MONTHLY); endif;
+            endif;
+            if (RLSMASK > satobland) and (PRESS > 700.) then fail(MONTHLY); endif;
+            if (abs(LAT) >= 20.) and (PRESS < 800.) and (PRESS >= 350.) then
+                fail(MONTHLY); endif;
+        endif;
+                                                    ! all formats (BUFR,SATOB(ascii))
+        if (RLSMASK > satobland) and (LAT > 30.) then fail(CONSTANT); endif;
+        if (LAT > 30.) and (LON >- 100.) and (LON < -55.) then fail(CONSTANT); endif;
+    endif;
+
+  ! Check for sensible pressure
+  if (  PRESS > 1000  or  PRESS < 100 )
+    then fail(CONSTANT); endif;
+
+
+  ! Satellite outages and change-overs
+  !===================================
+
+  ! MET-3
+  if (SATELLITE_IDENTIFIER = 50) then
+    if (NANDAT <= 19890104) then fail(CONSTANT); endif;
+    !outage covered by Met4
+    if (NANDAT > 19890619 and NANDAT < 19900124) then fail(CONSTANT); endif;
+    !outage covered by Met4
+    if (NANDAT > 19900419 and NANDAT < 19901030) then fail(CONSTANT); endif;
+    ! end of ADC mission then comes back as XADC
+    if (NANDAT > 19901105 and NANDAT < 19930801) then fail(CONSTANT); endif;
+    ! end of XADC
+    if (NANDAT > 19950531) then fail(CONSTANT); endif;
+  endif;
+
+  ! MET-4
+  if (SATELLITE_IDENTIFIER = 51) then
+    if (NANDAT < 19890619) then fail(CONSTANT); endif;
+    ! covers Met3 outage
+    if (NANDAT > 19900124 and NANDAT < 19900420) then fail(CONSTANT); endif;
+    ! covers Met3 outage
+    if (NANDAT >= 19901030 and NANDAT < 19901105) then fail(CONSTANT); endif;
+    !outage covered by Met5
+    if (NANDAT > 19920211 and NANDAT < 19920225) then fail(CONSTANT); endif;
+    !outage covered by Met5
+    if (NANDAT > 19920908 and NANDAT < 19920924) then fail(CONSTANT); endif;
+    !outage covered by Met5
+    if (NANDAT > 19931103 and NANDAT < 19931119) then fail(CONSTANT); endif;
+    !end of mission
+    if (NANDAT > 19940202) then fail(CONSTANT); endif;
+  endif;
+
+  ! MET-5
+  if (SATELLITE_IDENTIFIER = 52) then
+    if (NANDAT < 19920211) then fail(CONSTANT); endif;
+    ! covers Met4 outage
+    if (NANDAT > 19920225 and NANDAT < 19920908) then fail(CONSTANT); endif;
+    ! covers Met4 outage
+    if (NANDAT > 19920924 and NANDAT < 19931103) then fail(CONSTANT); endif;
+    ! covers Met4 outage
+    if (NANDAT > 19931118 and NANDAT < 19940204) then fail(CONSTANT); endif;
+    ! end of ADC and start of IOADC
+    if (NANDAT > 19970214 and NANDAT < 19980605) then fail(CONSTANT); endif;
+    ! MET-5 supposed to retire (replaced with MET-7), but brought back due
+    ! to MET-7 problems
+    if (NANDAT >= 20070201 and NANDAT < 20070212) then fail(CONSTANT); endif;
+    ! Termination of MET-5 products
+    if (NANDAT >= 20070214) then fail(CONSTANT); endif;
+  endif;
+
+  ! MET-6
+  if (SATELLITE_IDENTIFIER = 53) then
+    if (NANDAT < 19970213 or NANDAT > 19980603 ) then fail(CONSTANT); endif;
+  endif;
+
+  ! MET-7
+  if (SATELLITE_IDENTIFIER = 54) then
+    if (NANDAT < 19980603 ) then fail(CONSTANT); endif;
+    ! Blacklist MET-7 winds before 20060109, when MET-7 winds are brought back
+    ! briefly to replace MET-8 winds during outage
+    if (NANDAT >= 20040201 and NANDAT < 20060109) then fail(CONSTANT); endif;
+    ! Blacklist data again, until MET-7 is re-used over Indian Ocean
+    if (NANDAT >= 20060117 and NANDAT < 20070201)
+      then fail(CONSTANT); endif;
+    ! Blacklist MET-7 due to problem during start of Indian Ocean coverage
+    if (NANDAT >= 20070212 and NANDAT <20070220)
+      then fail(CONSTANT);endif;
+    ! Cautionary blacklist for MET-7 during decontamination
+    if ( NANDAT = 20070627  and 080000 <= TIME <= 160000)
+      then fail(CONSTANT); endif;
+    ! MET-7 blacklisted during ground segment maintenance and East West Station Keeping Manoeuvre
+    if ( NANDAT > 20130513 and NANDAT < 20130521)
+      then fail(CONSTANT); endif;
+  endif;
+
+  ! MET-8
+  if (SATELLITE_IDENTIFIER = 55) then
+
+    !blacklist before available (date from era-int)
+    if (NANDAT < 20040201) then fail(CONSTANT);endif;
+
+    ! Cautionary blacklisting of MET-8 winds due to outage
+    if (NANDAT >= 20060109 and NANDAT < 20060117)
+      then fail(CONSTANT);endif;
+
+    ! Blacklisting of Met-8 due to temporary problems from wind producers
+    if (NANDAT >= 20060927 and NANDAT <  20061018)
+      then fail(CONSTANT);endif;
+
+    ! Retire MET-8 winds as MET-9 takes over
+    if (NANDAT >= 20070327) then fail(CONSTANT); endif;
+  endif;
+
+  ! MET-9
+  if (SATELLITE_IDENTIFIER = 56) then
+    ! Blacklist before 20060928 when it is briefly used during MET-8 problems
+    if (NANDAT < 20060928) then fail(CONSTANT); endif;
+
+    ! Blacklist MET-9 again until it becomes operational from 20070327
+    if (NANDAT >= 20061018 and NANDAT < 20070327) then fail(CONSTANT); endif;
+
+    ! Temporary outage
+    if (NANDAT > 20071202 and NANDAT < 20071217) then fail(CONSTANT); endif;
+
+    ! Cautionary blacklisting: Decontamination 1-9 Dec 2008
+    if (NANDAT > 20081130 and NANDAT < 20081217) then fail(CONSTANT); endif;
+
+    ! Temporary outage
+    if (NANDAT > 20090420 and NANDAT < 20090513)  then fail(CONSTANT); endif;
+
+    ! Temporary outage
+    if (NANDAT > 20110704 and NANDAT < 20110707)  then fail(CONSTANT); endif
+
+    ! Temporary blacklisting due to North-South orbit inclination manoeuvre
+    if (NANDAT > 20120624 and NANDAT < 20120628) then fail(CONSTANT); endif;
+
+    ! Blacklist MET-9 low level IR and VIS CCC winds
+    if (NANDAT > 20120904 and RETR_TYP in (ir3,vis2) and PRESS > 700) then fail(CONSTANT); endif;
+
+    ! Retire MET-9 winds as MET-10 takes over
+    if (NANDAT > 20130123) then fail(CONSTANT); endif;
+
+  endif;
+
+  ! MET-10
+  if (SATELLITE_IDENTIFIER = 57) then
+    ! Activation of MET-10
+    if (NANDAT < 20130124) then fail(CONSTANT);   endif;
+
+    !MET-10 decontamination
+    if (NANDAT >= 20130701 and NANDAT < 20130716) then fail(CONSTANT);   endif;
+
+    !MET-10 decontamination
+    if (NANDAT >= 20140114 and NANDAT < 20140128) then fail(CONSTANT);   endif;
+
+    !MET-10 decontamination
+    if (NANDAT >= 20141203 and NANDAT < 20141216) then fail(CONSTANT);   endif;
+
+  endif;
+
+  ! GOES-9 (Pacific Ocean coverage)
+  if (SATELLITE_IDENTIFIER = 253) then
+    ! Activation for JMA (approximate date for end of CIMMS GOES-9)
+    if (NANDAT > 19990101 and NANDAT < 20030702 ) then fail(CONSTANT); endif;
+    ! Blacklisting JMA GOES-9 winds at/after 20050715
+    if (NANDAT >= 20050715) then fail(CONSTANT); endif;
+  endif;
+
+  ! GOES-10
+  if (SATELLITE_IDENTIFIER = 254) then
+    ! Blacklisting of bad data due to temporary problems at wind producers
+    if (NANDAT >= 20011205 and NANDAT < 20011212 ) then fail(CONSTANT); endif;
+
+    ! Blacklist GOES-10 winds at/after 20060621
+    if (NANDAT >= 20060621) then fail(CONSTANT); endif;
+  endif;
+
+  ! GOES-11
+  if (SATELLITE_IDENTIFIER = 255)then
+    ! Start using GOES-11 winds at/after 20060817
+    ! GOES-11 retired from operations 20111206
+    if (NANDAT < 20060817 or NANDAT > 20111205) then fail(CONSTANT); endif;
+  endif;
+
+  ! GOES-12
+  if (SATELLITE_IDENTIFIER = 256) then
+    ! Cautionary blacklisting of GOES-12 winds during decontamination
+    if (NANDAT >= 20070627 and NANDAT < 20070712) then fail(CONSTANT); endif;
+
+    ! GOES-12 outage - precautionary blacklist
+    if (NANDAT > 20071216 and NANDAT < 20071219) then fail(CONSTANT); endif;
+
+    ! GOES-12 outage (thruster anomaly) - precautionary blacklist
+    if (NANDAT > 20081217 and NANDAT < 20090115) then fail(CONSTANT); endif;
+
+    ! GOES-12 retired from operations (GOES-13 to take over)
+    if (NANDAT > 20100413) then fail(CONSTANT);   endif;
+  endif;
+
+
+  ! GOES-13
+  if (SATELLITE_IDENTIFIER = 257) then
+    ! GOES-13 takes over operations from GOES-12
+    if (NANDAT <= 20100428) then fail(CONSTANT);   endif;
+
+    !GOES-13 was passively monitored after increased noise
+    if ( NANDAT >= 20120925 and NANDAT < 20121030 ) then fail(CONSTANT);   endif;
+
+    !GOES-13 set to passive monitoring after East imaging stopped
+    if ( NANDAT >= 20130523 and NANDAT < 20130613) then fail(CONSTANT);   endif;
+
+    !Cautionary blacklisting of GOES-13 after introduction of hourly winds
+    !Introduction of hourly winds was postponed
+    if ( NANDAT > 20130728 and NANDAT < 20130807) then fail(CONSTANT);   endif;
+
+    !Cautionary blacklisting of GOES-13 after introduction of hourly winds
+    if ( NANDAT > 20140505 and  NANDAT < 20140514) then fail(CONSTANT);   endif;
+
+    ! Blacklisting of the additional 1-hourly GOES AMVs
+    if ( NANDAT > 20140513
+        and (   010000 <= TIME <= 025900
+	     or	040000 <= TIME <= 055900 or 070000 <= TIME <= 085900
+             or 100000 <= TIME <= 115900 or 130000 <= TIME <= 145900
+             or 160000 <= TIME <= 175900 or 190000 <= TIME <= 205900
+             or 220000 <= TIME <= 235900 ) )
+      then fail(CONSTANT); endif;
+
+  endif;
+
+
+  ! GOES-15
+  if (SATELLITE_IDENTIFIER = 259) then
+    ! Activation of GOES-15
+    if (NANDAT < 20120425) then fail(CONSTANT);   endif;
+
+    ! GOES-15 will be passively monitored after Yaw Flip Maneuver
+    if ( NANDAT >= 20120920 and NANDAT < 20120925 ) then fail(CONSTANT); endif;
+
+    ! GOES-15 will be passively monitored after Yaw Flip Maneuver
+    if ( NANDAT >= 20130320 and NANDAT < 20130326 ) then fail(CONSTANT); endif;
+
+    !Cautionary blacklisting of GOES-15 after introduction of hourly winds
+    !Introduction of hourly winds was postponed
+    if ( NANDAT > 20130728 and NANDAT < 20130807) then fail(CONSTANT);   endif;
+
+    !Cautionary blacklisting of GOES-15 after introduction of hourly winds
+    if ( NANDAT > 20140505 and  NANDAT < 20140514 ) then fail(CONSTANT);   endif;
+
+    ! Blacklisting of the additional 1-hourly GOES AMVs
+    if ( NANDAT > 20140513
+        and (   010000 <= TIME <= 025900
+	     or	040000 <= TIME <= 055900 or 070000 <= TIME <= 085900
+             or 100000 <= TIME <= 115900 or 130000 <= TIME <= 145900
+             or 160000 <= TIME <= 175900 or 190000 <= TIME <= 205900
+             or 220000 <= TIME <= 235900 ) )
+      then fail(CONSTANT); endif;
+
+  endif;
+
+  !nothing for GMS-1 to 5, start and end dates are set in the fetchobs
+
+  ! MTSAT-1R ! (assume reprocessed data used)
+  if (SATELLITE_IDENTIFIER = 171) then
+
+    ! blacklist before the first reprocessed data are available
+    if (NANDAT <= 20050601) then fail(CONSTANT); endif;
+
+    ! Cautionary blacklisting: Decontamination 17 Feb 2009
+    if (NANDAT > 20090216 and NANDAT < 20090226)
+      then fail(CONSTANT);   endif;
+
+    ! Blacklisting of the additional 3-hourly MTSAT AMVs
+    if ( NANDAT > 20090816 and NANDAT < 20111108
+        and (   020000 < TIME < 040000 or 080000 < TIME < 100000
+             or 140000 < TIME < 160000 or 200000 < TIME < 220000 ) )
+      then fail(CONSTANT); endif;
+
+    ! Temporary outtage for MTSAT-1R : Ground Segment issue
+    if (NANDAT > 20091123 and NANDAT < 20091208 ) then fail(CONSTANT); endif;
+
+    ! MTSAT-1R retired from operations, but continued as backup for MTSAT-2 during the ground processing failure
+    if (NANDAT > 20100810 and NANDAT < 20101027 ) then fail(CONSTANT); endif;
+
+    ! MTSAT-1R retired from operations, but continued as backup for MTSAT-2 during ground system maintenance
+    if (NANDAT > 20101221 and NANDAT < 20111108) then fail(CONSTANT); endif;
+
+    ! MTSAT-1R retired from operations, but continued as backup for MTSAT-2 during ground system maintenance
+    if ( NANDAT > 20111222 and NANDAT < 20121030) then fail(CONSTANT); endif;
+
+    ! MTSAT-1R retired from operations, but continued as backup for MTSAT-2 during ground system maintenance
+    if ( NANDAT > 20121217 and NANDAT < 20131031) then fail(CONSTANT); endif;
+
+    ! MTSAT-1R retired from operations
+    if ( NANDAT > 20131216) then fail(CONSTANT); endif;
+
+  endif;
+
+
+  ! MTSAT-2 ! (assume reprocessed data used)
+  if (SATELLITE_IDENTIFIER = 172) then
+    ! Blacklist MTSAT-2 until AMVs take over operations from MTSAT-1R
+    if (NANDAT <= 20100810) then fail(CONSTANT); endif;
+
+    ! Cautionary blacklisting after ground processing failure
+    if (NANDAT > 20101027 and NANDAT < 20101221) then fail(CONSTANT); endif;
+
+    ! Blacklist MTSAT-2 due to ground system maintenance
+    if (NANDAT > 20111031  and NANDAT < 20120110) then fail(CONSTANT); endif;
+
+    !  Blacklist 00.15, 06.15, 12.15 and 18.15 UTC files due to suspicious OmB statistics
+    if ( NANDAT > 20111222
+          and (   001000 < TIME < 002000 or 061000 < TIME < 062000
+               or 121000 < TIME < 122000 or 181000 < TIME < 182000 ) )
+        then fail(CONSTANT); endif;
+
+    ! Blacklist MTSAT-2 data due to satellite maintainance
+    if (NANDAT > 20121017 and NANDAT < 20130115) then fail(CONSTANT); endif;
+
+    ! Blacklist MTSAT-2 data due to north-south station-keeping maneuver
+    if (NANDAT > 20130623 and NANDAT < 20130729) then fail(CONSTANT); endif;
+
+    ! Blacklist MTSAT-2 data due to satellite ground system maintenance
+    if (NANDAT > 20131021 and NANDAT < 20140114) then fail(CONSTANT); endif;
+
+    ! Blacklist MTSAT-2 data due to satellite ground system maintenance
+    if (NANDAT > 20141106 and NANDAT < 20141216) then fail(CONSTANT); endif;
+
+  endif;
+
+ !cs  introduced from the operational blacklist file: black_ds2015121500
+  ! ... from CIMSS (temporarily distinguised through their satellite ID)
+  if SATELLITE_IDENTIFIER in (773, 774) then
+    ! blacklist CIMSS winds at/after 20040817
+    if (NANDAT >= 20040817 ) then fail(CONSTANT); endif;
+  endif;
+
+  ! MODIS winds from Terra and Aqua
+  if SATELLITE_IDENTIFIER in (783, 784) then
+
+ !cs unblacklist MODIS winds
+    ! early CIMSS AMVs
+ !    if DATASTREAM = cimms then
+ !      ! blacklist CIMSS winds at/after 20040817
+ !      if (NANDAT >= 20040817 ) then fail(CONSTANT); endif;
+ !    endif;
+
+    ! from NOAA
+    ! Blacklist direct broadcast MODIS AMVs (simplify?)
+    if DATASTREAM = dbmodis or GEN_CENTRE = 176 then fail(CONSTANT); endif;
+
+    ! blacklist NOAA winds before 20040817
+    if DATASTREAM notin (dbmodis, cimms) then
+      if (NANDAT < 20040817) then fail(CONSTANT); endif;
+    endif;
+
+    ! blacklist Terra MODIS winds due to increased striping in the images
+    if SATELLITE_IDENTIFIER in (783) and (NANDAT > 20130728 )
+      then fail(CONSTANT); endif;
+
+    ! blacklist Aqua MODIS winds, due to a decoder problem
+    if SATELLITE_IDENTIFIER in (784) and (NANDAT > 20140526 and NANDAT < 20140604)
+      then fail(CONSTANT); endif;
+
+  endif;
+
+  if (SATELLITE_IDENTIFIER in (206)) then
+    ! NOAA-15
+    if (NANDAT > 20140609 and NANDAT < 20140616) then fail(CONSTANT);   endif;
+  endif;
+
+  if (SATELLITE_IDENTIFIER in (207)) then
+    ! NOAA-16 is not available anymore
+    if (NANDAT >= 20140616) then fail(CONSTANT);   endif;
+  endif;
+
+  ! AVHRR winds from NOAA-19 satellite
+  if (SATELLITE_IDENTIFIER in (223)) then
+    ! Activation of NOAA-19 AVHRR winds
+    if (NANDAT < 20130827) then fail(CONSTANT);   endif;
+  endif;
+
+  ! first CIMMS METOP
+  if (SATELLITE_IDENTIFIER in (4)) then
+    if (NANDAT < 20070302) then fail(CONSTANT);   endif;
+  endif;
+
+  ! Solar stray-light blacklisting for METEOSAT 1st GENERATION
+  !============================================================
+
+  ! exclude data at special times (solar stray light effects), based on month+day, obs time
+  if (SATELLITE_IDENTIFIER in (58, 59, 50, 51, 52, 53, 54)) then
+
+    if ( ( (SATELLITE_IDENTIFIER notin (54)) or (NANDAT < 20070201) ) and     ! exclude met-7 IODC
+         ( (SATELLITE_IDENTIFIER notin (52)) or (NANDAT < 19970215) ) and     ! exclude met-5 IODC
+         ( (SATELLITE_IDENTIFIER notin (50)) or (NANDAT < 19910101) ) ) then  ! exclude met-3 XADC
+
+      if ( (TIME > 230000) or (TIME <= 003000) ) then
+        if ( (NANDAT%10000 >= 0215) and (NANDAT%10000 <= 0521) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0724) and (NANDAT%10000 <= 1222) ) then fail(CONSTANT); endif;
+      endif;
+      if ( (TIME > 003000) and (TIME < 020000) ) then fail(CONSTANT); endif;
+      if ( (TIME >= 020000) and (TIME < 030000) ) then
+        if ( (NANDAT%10000 >= 0120) and (NANDAT%10000 <= 0521) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0726) and (NANDAT%10000 <= 1130) ) then fail(CONSTANT); endif;
+      endif;
+      if ( (TIME >= 030000 ) and ( TIME <= 033000) ) then
+        if ( (NANDAT%10000 >= 0126) and (NANDAT%10000 <= 0420) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0827) and (NANDAT%10000 <= 1028) ) then fail(CONSTANT); endif;
+      endif;
+
+    elif (SATELLITE_IDENTIFIER in (52, 54)) then ! IODC
+
+      if ( (TIME > 190000) and (TIME <= 203000) ) then
+        if ( (NANDAT%10000 >= 0215) and (NANDAT%10000 <= 0521) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0724) and (NANDAT%10000 <= 1222) ) then fail(CONSTANT); endif;
+      endif;
+      if ( (TIME > 203000) and (TIME < 213000) ) then fail(CONSTANT); endif;
+      if ( (TIME >= 213000) and (TIME < 230000) ) then
+        if ( (NANDAT%10000 >= 0120) and (NANDAT%10000 <= 0521) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0726) and (NANDAT%10000 <= 1130) ) then fail(CONSTANT); endif;
+      endif;
+      if ( (TIME >= 230000 ) and ( TIME <= 233000) ) then
+        if ( (NANDAT%10000 >= 0126) and (NANDAT%10000 <= 0420) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0827) and (NANDAT%10000 <= 1028) ) then fail(CONSTANT); endif;
+      endif;
+
+    elif (SATELLITE_IDENTIFIER in (50)) then ! XADC (75W)
+
+      if ( (TIME > 034500) and (TIME <= 074500) ) then
+        if ( (NANDAT%10000 >= 0215) and (NANDAT%10000 <= 0521) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0724) and (NANDAT%10000 <= 1222) ) then fail(CONSTANT); endif;
+      endif;
+      if ( (TIME > 074500) and (TIME < 084500) ) then fail(CONSTANT); endif;
+      if ( (TIME >= 084500) and (TIME < 101500) ) then
+        if ( (NANDAT%10000 >= 0120) and (NANDAT%10000 <= 0521) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0726) and (NANDAT%10000 <= 1130) ) then fail(CONSTANT); endif;
+      endif;
+      if ( (TIME >= 101500 ) and ( TIME <= 104500) ) then
+        if ( (NANDAT%10000 >= 0126) and (NANDAT%10000 <= 0420) ) then fail(CONSTANT); endif;
+        if ( (NANDAT%10000 >= 0827) and (NANDAT%10000 <= 1028) ) then fail(CONSTANT); endif;
+      endif;
+
+    endif;
+  endif;     ! END TEST ON MFG
+endif; !satob
+
+if (OBSTYP = limb) and (CODTYP = pgpsro) then
+
+! RR: this part is modified from ERA5, because we use a reprocessed data,
+! which are supposed to be of good quality. So all accessible data are good.
+
+  ! New GPS-RO whitelist (sbh 30-3-2011)
+  !if SATELLITE_IDENTIFIER notin (41,722,4,42,820,786,740,741,742,743,744,745,3,43,522)
+  !then fail(CONSTANT); endif;
+
+   ! remove departures in excess of 10%
+   if (abs(FG_DEPARTURE / OBS_VALUE * 100.) > 10.) then fail(CONSTANT); endif;
+
+   ! latitude-dependent selection
+   if (abs(LAT) > 60.) then
+       if (PRESS_RL < 1000.) then fail(CONSTANT); endif;
+   else
+      if (abs(LAT) > 45.) then
+         if (PRESS_RL < 2000.) then fail(CONSTANT); endif;
+      else
+         if (abs(LAT) > 30.) then
+            if (PRESS_RL < 4000.) then fail(CONSTANT); endif;
+         else
+            if (PRESS_RL < 6000.) then fail(CONSTANT); endif;
+         endif;
+      endif;
+   endif;
+
+   if (PRESS_RL <= 1000.) or (PRESS_RL >= 46000.) then
+       fail(CONSTANT);
+   endif;
+
+  ! champ blacklist MODIFIED BY AH BELOW
+  !if SATELLITE_IDENTIFIER in (41) then!    if ( NANDAT <  20060821 ) then fail(CONSTANT); endif;
+  !  if ( NANDAT <  20060821 ) then fail(CONSTANT); endif;
+  !  if ( NANDAT >  20070204 ) then fail(CONSTANT); endif;
+  !endif;
+
+  ! GRACE-A blacklist
+  !if SATELLITE_IDENTIFIER in (722) then
+  !  if ( NANDAT <  20060821 ) then fail(CONSTANT); endif;
+  !  if ( (NANDAT >  20070204 ) and (NANDAT <  20110405 )) then fail(CONSTANT); endif;
+  !endif;
+
+  ! blacklist TerraSAR-X
+  !if SATELLITE_IDENTIFIER in (42) then
+  !  if (NANDAT <  20110405 ) then fail(CONSTANT); endif;
+  !endif;
+
+  ! blacklist TerraSAR-X and Tandem-X before June 11, 2015 (as in oper black_ds2016011200)
+  !if SATELLITE_IDENTIFIER in (42,43) then
+  !  if (NANDAT <  20150611 ) then fail(CONSTANT); endif;
+  !endif;
+
+  ! blacklist SAC-C and C-NOFS
+  !if SATELLITE_IDENTIFIER in (820,786) then fail(CONSTANT); endif;
+  ! blacklist C-NOFS
+  !RR: All reprocessed are good
+  !if SATELLITE_IDENTIFIER in (786) then fail(CONSTANT); endif;
+
+  ! check QC flags
+  ! No QC flag in CARRA
+  !if ( NANDAT < 20081204) then
+
+  !  ! don't check GRAS flags before date given above
+  !  if SATELLITE_IDENTIFIER notin (4) then
+  !    if RETR_TYP in (2) then fail(CONSTANT); endif;
+  !  endif;
+
+  !else
+
+  !  if RETR_TYP in (2) then fail(CONSTANT); endif;
+
+  !endif;
+
+  ! metop-b gras blacklist
+
+  !if SATELLITE_IDENTIFIER in (3) then
+  !  if ( NANDAT <  20130522 ) then fail(CONSTANT); endif;
+  !endif;
+
+  ! blacklist METOP A+B GRAS measurements
+   if STATID in ("     004","     003") then
+      ! remove all data below 8 km
+      if (PRESS_RL < 8000.) then fail(CONSTANT); endif;
+      ! remove biased bending angles in tropics
+      if ((abs(LAT) < 20.) and (PRESS_RL < 10000.)) then fail(CONSTANT); endif;
+   endif;
+
+  ! blacklist bending angles above 50 km
+  if (NANDAT >= 20070918 and press > 50000.0) then fail(CONSTANT); endif;
+
+
+  ! blacklist Metop-A GRAS for parameter update on June 25, 2013
+
+  !if SATELLITE_IDENTIFIER in (4) then
+  !  if ((NANDAT >  20130623) and (NANDAT <  20130703)) then fail(CONSTANT); endif;
+  !endif;
+  !RR: all reprocessed are good
+
+endif;

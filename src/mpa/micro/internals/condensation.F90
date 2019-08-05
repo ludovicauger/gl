@@ -1,7 +1,7 @@
 !     ######spl
     SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,     &
        PPABS, PZZ, PT, PRV, PRC, PRI, PRS, PRG, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,&
-       OSIGMAS, OCND2 ,PICLDFR, PWCLDFR, PSSIO,PSSIU, PIFR, PSIGQSAT, &
+       OSIGMAS, OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT, &
        YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT )
     USE PARKIND1, ONLY : JPRB
     USE MODD_SPP_TYPE
@@ -106,6 +106,7 @@ LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to comput
                                                       ! or only solid condensate (OUSERI=.FALSE.)
 LOGICAL, INTENT(IN)                         :: OCND2  ! logical switch to sparate liquid and ice
                                                       ! more rigid (DEFALT value : .FALSE.)
+LOGICAL, INTENT(IN)                         :: LHGT_QS! logical switch for height dependent VQSIGSAT
 LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
                                                       ! or that from turbulence scheme
 REAL, INTENT(IN)                            :: PSIGQSAT ! use an extra "qsat" variance contribution (OSIGMAS case)
@@ -152,6 +153,9 @@ REAL :: ZDZ(KIB:KIE),ZARDUM(KIE-KIB+1),ZARDUM2(KIE-KIB+1), &
 REAL, DIMENSION(KIB:KIE) :: ZSIGQSAT,ZICE_CLD_WGT
 ! end OCND2
 
+! LHGT_QS:
+REAL :: ZDZFACT,ZDZREF
+! LHGT_QS END
 !
 !*       0.3  Definition of constants :
 !
@@ -192,6 +196,7 @@ ZARDUM2 = 0.  ! Initialize values
 ZCLDINI = -1. ! Dummy Initialized cloud input to icecloud routine
 PIFR = 10. ! ratio of cloud ice water mixing ratio wet to dry
             ! part of a gridbox
+ZDZREF = 30. ! Thickness for unchanged vqsigsat (only used for LHGT_QS)
 IF(OCND2)ZPRIFACT = 0.
 
 !
@@ -351,10 +356,16 @@ DO JK=IKTB,IKTE
 ! or that of Meso-NH turbulence scheme
       IF ( OSIGMAS ) THEN
         IF (ZSIGQSAT(JI)/=0.) THEN
+            ZDZFACT = 1.
+            IF(LHGT_QS .AND. JK+1 <= IKTE)THEN
+               ZDZFACT= MAX(0.5,MIN(1.5,(PZZ(JI,JJ,JK) - PZZ(JI,JJ,JK+1))/ZDZREF))
+            ELSEIF(LHGT_QS)THEN
+               ZDZFACT= MAX(0.5,MIN(1.5,((PZZ(JI,JJ,JK-1) - PZZ(JI,JJ,JK)))*0.8/ZDZREF))
+            ENDIF
           IF (LSTATNW) THEN
-          ZSIGMA = SQRT((PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JI)*ZQSL*ZA)**2)
+               ZSIGMA = SQRT((PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZDZFACT*ZQSL*ZA)**2)
           ELSE
-          ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JI)*ZQSL*ZA)**2)
+               ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZDZFACT*ZQSL*ZA)**2)
           ENDIF
         ELSE
           IF (LSTATNW) THEN

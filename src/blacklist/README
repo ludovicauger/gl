@@ -1,13 +1,26 @@
+! Important notice about the new blacklisting procedure:
+-- we start to use the decision taken at ECMWF based on the IFS monitoring system;
+-- we recieve every month the update of the monthly part of the blacklisting file.
+   These files are called *monthly*. For operational application the *monthly_recent
+   is used. To keep your system up-to-date, you need to get the latest monthly file
+   and call it as "hirlam_blacklist.b.monthly_recent"
+-- This change can be only activated if you "touch" also the file called
+   hirlam_blacklist.B.
+-- Do not hesitate t conact Roger if you observe problem.
 
 
-	Instructions for building the new BLACKLIST compiler
+The actual hirlam_blacklist.b.monthly_recent file is for 2018 October ... you
+can use the latest file from ECMWF: mon_black2019070100.b instead.
+
+Instructions for building the new BLACKLIST compiler
 	====================================================
 
 		( 2-SEP-1996 by Sami Saarinen
                  11-NOV-1998  - " -
                  24-NOV-1999  - " - 
                  25-OCT-2001  - " - : RS6K/IBM
-                 03-APR-2002  - " - : RS6K xlc to xlc_r and SGI -woff 1174,1552 too)
+                 03-APR-2002  - " - : RS6K xlc to xlc_r and SGI -woff 1174,1552
+too)
 
 
 	(1) Selview to the proper "bl"-project CC-branch, e.g.:
@@ -61,17 +74,18 @@
 	    * With underscores in C/F90 interface:
 
 	    make ARCH=RS6K CC="xlc_r" CCOPTS="-DRS6K" \
-                 FC="xlf90_r" FCOPTS="-WF,-DRS6K -qautodbl=dbl4 -qfixed -qsuffix=cpp=F -qextname" \
+                 FC="xlf90_r" FCOPTS="-WF,-DRS6K -qautodbl=dbl4 -qfixed
+-qsuffix=cpp=F -qextname" \
                  LD="xlc_r" LDFLAGS="" LIBS="-lm" LEX="lex"
 
 	    * WITHOUT underscores in C/F90 interface:
 
 	    make ARCH=RS6K CC="xlc_r" CCOPTS="-DRS6K" \
-                 FC="xlf90_r" FCOPTS="-WF,-DRS6K,-DNO_UNDERSCORE -qautodbl=dbl4 -qfixed -qsuffix=cpp=F" \
+                 FC="xlf90_r" FCOPTS="-WF,-DRS6K,-DNO_UNDERSCORE -qautodbl=dbl4
+-qfixed -qsuffix=cpp=F" \
                  LD="xlc_r" LDFLAGS="" LIBS="-lm" LEX="lex"
 
 	(4) To clean-up from old rubbish, enter:   make clean
 
 	(5) Master copy of the blcomp-script is kept under 
 	    the scripts-directory.
-		
