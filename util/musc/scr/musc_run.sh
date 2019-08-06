@@ -51,7 +51,7 @@ USAGE
 #DEBUG set -x
 MPPEXEC=DUMMY
 DATADIR=DUMMY
-ECOCLIMDIR=DUMMY
+ECOCLIMDIR="\$MUSCWORK/lib/src/surfex/ECOCLIMAP"
 MUSCTEST=DUMMY
 NAME=DUMMY
 LISTTESTS=0
@@ -148,6 +148,7 @@ if [ ! -f Env_system ]; then
   echo "Exiting ..."
   exit 1
 fi
+CONFIG=$( readlink -f Env_system  | xargs basename  | sed "s/config\.//" )
 
 if [ ! -f Env_submit  ]; then
   echo "Env_submit does not exist."
@@ -174,6 +175,8 @@ if [ "${ECOCLIMDIR}" == "DUMMY" ]; then
   echo "Exiting ..."
   exit 1
 fi
+
+ECOCLIMDIR=$( eval echo $ECOCLIMDIR )
 if [  ! -d ${ECOCLMDIR} ]; then
   echo "${ECOCLIMDIR} does not exist. Please check your -e PATH"
   echo "Exiting ..."
@@ -247,7 +250,7 @@ NSW=6 #No. SW bands
 NAER=1 # Use of aerosols
 NAERHS=1
 
-exp=AROM
+exp=MUSC
 NSTOP=h${EXPTLENGTH} # The length of the expt run
 ADVEC=sli
 

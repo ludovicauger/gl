@@ -79,6 +79,7 @@ if [ ! -f Env_system ]; then
   echo "Exiting ..."
   exit 1
 fi
+CONFIG=$( readlink -f Env_system  | xargs basename  | sed "s/config\.//" )
 
 if [ ! -f Env_submit  ]; then
   echo "Env_submit does not exist."
@@ -112,21 +113,16 @@ mkdir -p ${MUSCWORK}/lib/util
 echo
 echo " ... copying software to ${MUSCWORK}/lib/"
 
+DIRS="util src ecf scr nam suites"
 if [ ! -f ${MUSCHOME}/experiment_is_locked ]; then
-  ${RSYNC-rsync} -taz ${HREF}/util/ ${MUSCWORK}/lib/util/
-  ${RSYNC-rsync} -taz ${HREF}/src/ ${MUSCWORK}/lib/src/
-  ${RSYNC-rsync} -taz ${HREF}/ecf/ ${MUSCWORK}/lib/ecf/
-  ${RSYNC-rsync} -taz ${HREF}/scr/ ${MUSCWORK}/lib/scr/
-  ${RSYNC-rsync} -taz ${HREF}/nam/ ${MUSCWORK}/lib/nam/
-  ${RSYNC-rsync} -taz ${HREF}/suites/ ${MUSCWORK}/lib/suites/
+  for dir in $DIRS ; do
+    ${RSYNC-rsync} -taz ${HREF}/$dir/ ${MUSCWORK}/lib/$dir/
+  done
 fi
 
-[ -d util ] && ${RSYNC-rsync} -taz util/ ${MUSCWORK}/lib/util/
-[ -d src ]  && ${RSYNC-rsync} -taz src/ ${MUSCWORK}/lib/src/
-[ -d src ]  && ${RSYNC-rsync} -taz ecf/ ${MUSCWORK}/lib/ecf/
-[ -d src ]  && ${RSYNC-rsync} -taz scr/ ${MUSCWORK}/lib/scr/
-[ -d src ]  && ${RSYNC-rsync} -taz nam/ ${MUSCWORK}/lib/nam/
-[ -d src ]  && ${RSYNC-rsync} -taz msms/ ${MUSCWORK}/lib/suites/
+for dir in $DIRS ; do
+  [ -d $dir ] && ${RSYNC-rsync} -taz $dir/ ${MUSCWORK}/lib/$dir/
+done
 
 cd ${MUSCWORK}
 
