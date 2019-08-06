@@ -5596,7 +5596,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,2) = 0.0
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Pmer
-        zwagon(kw,5) = 4096
+        zwagon(kw,5) = 2048
         kw = kw + 1
         zwagon(kw,1) = Varno%z
         zwagon(kw,2) = -Pmer
@@ -5612,7 +5612,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,2) = valt * RG
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Pres
-        zwagon(kw,5) = 4096
+        zwagon(kw,5) = 2048
         kw = kw + 1
         zwagon(kw,1) = Varno%z
         zwagon(kw,2) = Pres
@@ -5626,7 +5626,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
         zwagon(kw,2) = 0.0
         zwagon(kw,3) = rabso
         zwagon(kw,4) = Pmer
-        zwagon(kw,5) = 4096
+        zwagon(kw,5) = 2048
         kw = kw + 1
         zwagon(kw,1) = Varno%z
         zwagon(kw,2) = -Pmer
@@ -5648,7 +5648,6 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
 
     zent(kobs,NCISTD) = i_ammend + i_Prescd*100000       ! numero d'amendement
 
-#ifndef OLDBUFR
 ! --- recuperation de la Pmer (-> fcqodb)
     IF (Pmer /= rabso .AND. valt /= rabso) THEN
       kw = kw + 1
@@ -5658,7 +5657,6 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       zwagon(kw,4) = Pmer
       zwagon(kw,5) = 2048
     ENDIF
-#endif
 
 ! --- recuperation et controle de T et TD
     T2m = rabso
