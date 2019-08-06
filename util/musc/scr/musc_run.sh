@@ -148,6 +148,7 @@ if [ ! -f Env_system ]; then
   echo "Exiting ..."
   exit 1
 fi
+CONFIG=$( readlink -f Env_system  | xargs basename  | sed "s/config\.//" )
 
 if [ ! -f Env_submit  ]; then
   echo "Env_submit does not exist."
