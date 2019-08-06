@@ -31,19 +31,17 @@ EXTRARCH=$ARCHIVE_ROOT/extract          # Archive for fld/obs-extractions
 
 # **** Running mode ****
 RUNNING_MODE=research                   # Research or operational mode (research|operational)
-                                        # operational implies that
-                                        # - Not STAGE is done for MARS requests
-                                        # - No assimilation is done if no obserations are found by Bator
+                                        # operational implies that the suite will continue even if e.g.
+                                        # observations are missing or assimilation fails
 
 SIMULATION_TYPE=nwp                     # Type of simulation (nwp|climate)
 
 
 # **** Model geometry ****
 DOMAIN=DKCOEXP                          # See definitions in scr/Harmonie_domains.pm
-TOPO_SOURCE=gmted2010                   # Input source for orography. Available are (gtopo30|gmted2010)
-                                        # For usage of gmted2010 check the documentation first
+TOPO_SOURCE=gmted2010                   # Input source for orography. Available are (gmted2010|gtopo30)
 GRID_TYPE=LINEAR                        # Type of grid (LINEAR|QUADRATIC|CUBIC)
-VLEV=65                                 # Vertical level definition.
+VLEV=65                                 # Vertical level definition name
                                         # HIRLAM_60, MF_60,HIRLAM_40, or
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
@@ -311,12 +309,10 @@ ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 # fg : Required files to run the next cycle
 
 
-
+# **** Cycles to run, and their forecast length ****
 TFLAG="h"                               # Time flag for model output. (h|min)
                                         # h   = hour based output
                                         # min = minute based output
-
-# **** Cycles to run, and their forecast length ****
 
 # The unit of HWRITUPTIMES, FULLFATIMES, ..., SFXFWFTIMES should be:
 #   - hours   if TFLAG="h"
@@ -422,22 +418,10 @@ FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
 OBSMONITOR=obstat                       # Create Observation statistics plots
                                         # Format: OBSMONITOR=Option1:Option2:...:OptionN
                                         # obstat: Daily usage maps and departures
-                                        # plotlog: IFS log statistics
-                                        #  - Grid point and spectral norms evolution
-                                        #  - Cost function evolution, if applicable
-                                        #  - Observation usage from the minimization, if applicable
                                         # no: Nothing at all
                                         #
-                                        # The assimilation related monitoring is
-                                        # only active if ANAATMO != none
+                                        # obstat is # only active if ANAATMO != none
 OBSMON_SYNC=no                          # Sync obsmn sqlite tables to ecgate (yes|no)
-
-#  *** Monitoring maps for hirlam.org. ***
-#      Note that at ECMWF this is run on ecgb (grads is only there)
-#      In  this version You must check out manually contrib/mapbin to the
-#      directory referred as MAPBIN
-FIELDMONITOR=no
-MAPBIN=$HM_DATA/lib/util/mapbin
 
 # Recipient(s) to send mail to when a task aborts
 MAIL_ON_ABORT=                          # you@work,you@home
@@ -459,7 +443,6 @@ export ANASURF_MODE EXT_BDDIR EXT_BDFILE EXT_ACCESS JB_INTERPOL JB_REF_DOMAIN SI
 export NPATCH LISBA_CANOPY SURFEX_OFFLINE_BINARIES XRIMAX
 export RSMIN_DECIDUOUS_FACTOR RSMIN_CONIFEROUS_FACTOR RSMIN_C3_FACTOR RSMIN_C4_FACTOR
 export XSCALE_H_TREE
-export FIELDMONITOR MAPBIN
 export BDFILE NCNAMES
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR SST_SOURCES
 export MAKEODB2
