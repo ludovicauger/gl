@@ -1269,7 +1269,7 @@ if (OBSTYP = satob) then
     if (NANDAT > 20090420 and NANDAT < 20090513)  then fail(CONSTANT); endif;
 
     ! Temporary outage
-    if (NANDAT > 20110704 and NANDAT < 20110707)  then fail(CONSTANT); endif
+    if (NANDAT > 20110704 and NANDAT < 20110707)  then fail(CONSTANT); endif;
 
     ! Temporary blacklisting due to North-South orbit inclination manoeuvre
     if (NANDAT > 20120624 and NANDAT < 20120628) then fail(CONSTANT); endif;
