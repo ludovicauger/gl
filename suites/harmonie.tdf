@@ -836,10 +836,6 @@ endif
                         endif
                          1 )
                complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
-           if( &Env('FIELDMONITOR','@EEE@') eq 'yes' )
-            task Field_monitor
-               trigger ( Archive_host1 == complete )
-           endif
            if ( &Env('SLAFLAG','@EEE@') !~ /\b(0){1,}\b/ )
             task Pertdia
            endif
