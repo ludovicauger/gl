@@ -55,7 +55,7 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export ECFLOWUI=${ECFLOWUI-ecflowview}
-export ECF_HOST=ecgb-vecf
+#export ECF_HOST=ecgb-vecf
 
 if [[ $RUNHOST == ecgb-vecf ]] ; then
 
