@@ -17,32 +17,36 @@ $submit_type ='#PBS ' ;
 # Background jobs will run on ecgate
 #
 
-%backg_ecgate_job= (
+%backg_ecf_host_job = (
 'ZEMPTY'     => '',
-'RUNHOST'    => $ENV{HOST0},
+'RUNHOST'    => $ENV{ECF_HOST},
 'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
 'KILL'       => 'KillPid $$',
 'HOST'       => '0',
+'ZRUNHOST'   => "export RUNHOST=$ENV{ECF_HOST}",
 ) ;
 
-#
-# Define the default background jobs on CCA
-#
-
- $jobout_host1 = $jobout ;
- $jobout_host1 =~ s/hpc\///;
-
- $backg_host = $ENV{HOST1} ;
+#%backg_ecgate_job= (
+#'ZEMPTY'     => '',
+#'RUNHOST'    => $ENV{HOST0},
+#'SUBMIT'     => "$RSH $ENV{HOST0} $jobfile-q > $jobout 2>&1 &",
+#'KILL'       => 'KillPid $$',
+#'HOST'       => '0',
+#) ;
 
 #
 # Define the default serial cca batch job with keywords
 #
+
+$jobout_host1 = $jobout ;
+$jobout_host1 =~ s/hpc\///;
 
 $jobout_running = $jobout_host1.'.running';
 
 %serial_cca_job = (
 'HOST'             => '1',
 'RUNHOST'          => $ENV{HOST1},
+'ACCOUNT'          => $submit_type.'-A spsehlam',
 'NAME'      	   => $submit_type.'-N '.substr($job,0,15),
 'CLASS'            => $submit_type.'-q ns',
 'TOTAL_TASKS'      => $submit_type.'-l EC_total_tasks=1',
@@ -78,7 +82,7 @@ $jobout_running = $jobout_host1.'.running';
 #
 
 %serial_ecgate_job = (
-'SUBMIT'        => "sbatch $jobfile-q",
+'SUBMIT'        => "ssh ecgb 'source /usr/local/apps/module/init/sh ; module load slurm ; sbatch ' < $jobfile-q",
 'KILL'          => "scancel \$SLURM_JOB_ID",
 'HOST'          => '0',
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
@@ -178,6 +182,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 
 # Batch jobs on ecgate
 @serial_ecgate_list= (
+                'SaniDisk','obsmon_sync_stat','CheckMemberOptions',
                 'Make_gl_grib_api_simple',
                 'Archive_ecgate',
                 'CollectLogs','Finalize_test_case',
@@ -185,8 +190,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
                 'Plotlog','plotstat','Follow_exp');
 
 # Background jobs on ecgate
-@backg_ecgate_list  = ('InitRun','LogProgress','Create_exp',
-                       'Wrapup','SaniDisk','obsmon_sync_stat','CheckMemberOptions');
+@backg_ecf_host_list  = ('InitRun','LogProgress','Create_exp','Wrapup') ;
 
 # Serial batch jobs on cca
 @serial_cca_list = ('default','Soda_oi_main','Testbed_comp','Makeup_configure',
@@ -220,7 +224,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 # Parallel batch jobs on cca
 @par_list = ('Dfi','Forecast','Listen4Postpp','e927_bd','Makeup',
              'Screening','Minim','Canari','Festat','RunBgpert',
-	     '4DVprolog','4DVtraj','4DVminim','4DVscreen','LETKF','FGerror',
+	         '4DVprolog','4DVtraj','4DVminim','4DVscreen','LETKF','FGerror',
              'obsmon_stat_ecma', 'obsmon_stat_ccma','ComputeHx',
              'obsmon_stat_sfc','obsmon_stat_synop_sfc','obsmon_stat_synop', 
              'obsmon_stat_aircraft', 'obsmon_stat_temp', 'obsmon_stat_pilot',
@@ -232,7 +236,7 @@ $par_job{'ZHUGEPAGES'}    = 'export LOADHUGEPAGES="yes"' ;
 
 # Define and fill the job list.
 %job_list    = () ;
-&build_list(('backg_ecgate','serial_ecgate',
+&build_list(('backg_ecf_host','serial_ecgate',
              'serial_cca',
              'serial_cca_aprun','par',)) ;
 

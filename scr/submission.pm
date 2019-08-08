@@ -207,12 +207,6 @@ if ( ref($job_list) eq 'HASH' ) {
   ##($submit_commands,$submit,$host,$RUNHOST,$kill_cmd) = &get_job($ECF_NAME) ;
 }
 
-# Some jobs MUST be run on the local host, in the background
-if ( $ECF_NAME =~ m~InitRun|LogProgress~ ) {
-   $submit = "$jobfile-q > $jobout 2>&1 &";
-   $host = 0;
-}
-
 #
 # Create jobout directories
 #

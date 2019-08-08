@@ -44,7 +44,7 @@ if [[ $# -eq 1 ]] ; then
  	        eval $($module_cmd load cray-hdf5/1.10.0.1)
         	eval $($module_cmd load emos/446-r64)
 	    fi
-            eval $($module_cmd load ecflow/4.7.1)
+            eval $($module_cmd load ecflow/4.12.0)
             eval $($module_cmd load eccodes/2.7.3)
             eval $($module_cmd load netcdf4/4.3.2)
             eval $($module_cmd load perl/5.18.1)

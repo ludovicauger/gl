@@ -55,8 +55,20 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
 export ECFLOWUI=${ECFLOWUI-ecflowview}
+export ECF_HOST=ecgb-vecf
 
-if [[ $HOST0 =~ ecgb ]] && [[ $RUNHOST =~ ecgb ]] ; then
+if [[ $RUNHOST == ecgb-vecf ]] ; then
+
+  # Load appropriate modules for ecgb
+  source /usr/local/apps/module/init/sh
+  module unload ecflow
+  module load ecflow/4.12.0
+
+  HM_DATA=$lvfshost0/hm_home/$EXP   # HM_DATA on main HARMONIE host
+  HM_LIB=$HM_DATA/lib
+  PARCH=/hpc$PERM/HARMONIE/archive/$EXP
+
+elif [[ $HOST0 =~ ecgb ]] && [[ $RUNHOST =~ ecgb ]] ; then
 
   # Load appropriate modules for ecgb
   source /usr/local/apps/module/init/sh
@@ -66,7 +78,7 @@ if [[ $HOST0 =~ ecgb ]] && [[ $RUNHOST =~ ecgb ]] ; then
   module load verbose/true
   module load ecmwf/1.0
   module switch gnu/7.3.0
-  module load ecflow/4.7.1
+  module load ecflow/4.12.0
   module load gdal/1.11.1
   module load netcdf4/4.4.1
   module load emos/461

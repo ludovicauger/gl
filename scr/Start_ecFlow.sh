@@ -19,13 +19,16 @@ LOGNAME=${LOGNAME:-$USER}
 ## Checking if the server is running if not start it 
 ## Start with a clean environment via `env -i` or ssh and only set required variables, LOGNAME is required for succesfully loading some modules at ECMWF.
 
-ecflow_client --port $ECF_PORT --host $ECF_HOST --ping  || \
+ecflow_client --port $ECF_PORT --host $ECF_HOST --ping || \
 if [ "$ECF_HOST" = "$(hostname)" ]; then
   env -i USER=$USER HOME=$HOME PATH=$PATH ECF_PORT=$ECF_PORT ECF_HOST=$ECF_HOST ECF_LISTS=$ECF_LISTS LOGNAME=$LOGNAME ecflow_start.sh -d $JOBOUTDIR
 else
   ${RSH-ssh} $ECF_HOST env PATH=$PATH ECF_PORT=$ECF_PORT ECF_HOST=$ECF_HOST ECF_LISTS=$ECF_LISTS ecflow_start.sh -d $JOBOUTDIR
 fi
- 
+
+# Clear ECF_LOG
+$HM_LIB/scr/Clear_ecf_log
+
 ## The default values are recovered from ecflow_start.sh 
 
 cd $HM_DATA
