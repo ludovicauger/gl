@@ -12,15 +12,17 @@ function GetServerState {
 state=$(GetServerState)
 ECF_LOG=$( ecflow_client --port $ECF_PORT --host $ECF_HOST --log=path )
 logsize=$(stat --printf=%s $ECF_LOG)
-if [ "$state" = "complete" ]; then
+if [ "$state" != "active" ]; then
   if [ $logsize -gt $sizelimit ]; then
     ecflow_client --log=flush
-    cp -f $ecflog $ecflog.old
+    cp -f $ECF_LOG ${ECF_LOG}.old
     ecflow_client --log=clear
     echo "Cleared $ECF_LOG. Old log file moved to $ECF_LOG.old"
+  else
+    echo "      Keep $ECF_LOG, size/limit: $logsize/$sizelimit"
   fi
 else
   echo "NOTE: Wanted to truncate ecflow server log file, but state is: $state"
-  echo "      File: $ecflog, size/limit: $logsize/$sizelimit"
+  echo "      File: $ECF_LOG, size/limit: $logsize/$sizelimit"
 fi
 
