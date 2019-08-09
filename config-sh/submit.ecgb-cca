@@ -83,7 +83,7 @@ $jobout_running = $jobout_host1.'.running';
 
 %serial_ecgate_job = (
 'SUBMIT'        => "ssh ecgb 'source /usr/local/apps/module/init/sh ; module load slurm ; sbatch ' < $jobfile-q",
-'KILL'          => "scancel \$SLURM_JOB_ID",
+'KILL'          => "ssh ecgb 'source /usr/local/apps/module/init/sh ; module load slurm ; scancel \$SLURM_JOB_ID'",
 'HOST'          => '0',
 'OUTPUT'        => $submit_type_ecgb.' --output='.$jobout,
 'ERROR'         => $submit_type_ecgb.' --error='.$jobout,
