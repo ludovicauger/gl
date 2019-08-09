@@ -5,6 +5,8 @@
 default.ecf:  the default ECFLOW container
 %end
 
+. include.ass
+
 perl -S CheckMemberOptions.pl || exit
 
 #On ECMWF copy config_mbr*.h to HOST1
