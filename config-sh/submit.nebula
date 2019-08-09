@@ -27,8 +27,8 @@ my $is_forecast = ($ENV{USER} eq 'metno_op');
 my $is_priuser = ( $is_cooper || $is_forecast );
 my $is_production = ( $ENV{'ARCTIC_VERSION'} eq 'prod' || $ENV{'ARCTIC_VERSION'} eq 'preop' );
 my $is_preop= ( $ENV{'ARCTIC_VERSION'} eq 'preop' );
-my $is_control = ($ENSMBR == 0);
-my $is_arome_ctl = ($ENSMBR == 0);
+my $is_control = ($ENSMBR <= 0);
+my $is_arome_ctl = ($ENSMBR <= 0);
 my $is_alaro_ctl = 0;
 
 # SETTINGS

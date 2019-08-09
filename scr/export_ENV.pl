@@ -32,6 +32,7 @@ if ($opt_s) {
 for my $var ( sort keys %ENV ) {
    next if ( grep /^$var$/, @exclude );
    next if ( $var =~ /\(\)$/ );   # exclude functions
+   next if ( $var =~ /%%$/ );     # exclude functions
    print PL "\$ENV{$var}='$ENV{$var}';\n" if ($opt_p);
    print SH "export $var=\"".$ENV{$var}."\"\n" if ($opt_s);
 }
