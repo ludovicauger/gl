@@ -46,7 +46,6 @@ $jobout_running = $jobout_host1.'.running';
 %serial_cca_job = (
 'HOST'             => '1',
 'RUNHOST'          => $ENV{HOST1},
-'ACCOUNT'          => $submit_type.'-A spsehlam',
 'NAME'      	   => $submit_type.'-N '.substr($job,0,15),
 'CLASS'            => $submit_type.'-q ns',
 'TOTAL_TASKS'      => $submit_type.'-l EC_total_tasks=1',
