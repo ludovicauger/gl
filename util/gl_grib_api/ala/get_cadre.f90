@@ -15,11 +15,12 @@ SUBROUTINE get_cadre(geo,key)
 
   ! Local
   INTEGER(KIND=jpim) :: i
-  INTEGER(KIND=jpim) :: endstep
+  INTEGER(KIND=jpim) :: endstep = 0
 
   REAL(KIND=jprb) :: wx,wy,rtmlat,rtmlon
 
-  CHARACTER(LEN=10) :: stepunits = '#'
+  CHARACTER(LEN=10) :: stepunits = 'h'
+
   ! ---------------------------------------------------
 
   !
@@ -285,7 +286,6 @@ SUBROUTINE get_cadre(geo,key)
        WRITE(6,*)'Cannot handle time precision',icad8(8)
        CALL ABORT
      END SELECT 
-
 
    ENDIF
     
