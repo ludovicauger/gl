@@ -1,6 +1,6 @@
 SUBROUTINE get_cadre(geo,key)
 
-  USE glkind,           ONLY : jpim,jprb,jprd
+  USE glkind,           ONLY : jpim,jprb,jprd,jpib
   USE typez,            ONLY : geometry,grib_api_key
   USE cadre,            ONLY : lfainfo,icad1,icad3,icad7,icad8,zcad4
   USE konstants,        ONLY : radi
@@ -15,8 +15,11 @@ SUBROUTINE get_cadre(geo,key)
 
   ! Local
   INTEGER(KIND=jpim) :: i
+  INTEGER(KIND=jpim) :: endstep
 
   REAL(KIND=jprb) :: wx,wy,rtmlat,rtmlon
+
+  CHARACTER(LEN=10) :: stepunits = '#'
   ! ---------------------------------------------------
 
   !
@@ -260,19 +263,38 @@ SUBROUTINE get_cadre(geo,key)
    IF ( ALLOCATED(icad8))THEN
 
      ! Check the extended date array
-     ! Functionality to be extended later
+     ! Functionality for seconds to be added later
 
-     IF ( icad8(8) /= 0 ) THEN
-       WRITE(6,*)'Cannot handle time precision',icad8(8)
+     IF ( MOD(icad8(3),60_JPIB) /= 0 ) THEN
+       WRITE(6,*)'Cannot handle time precision',icad8(3)
+       CALL ABORT
+     ENDIF
+     IF ( MOD(icad8(4),60_JPIB) /= 0 ) THEN
+       WRITE(6,*)'Cannot handle time precision',icad8(4)
        CALL ABORT
      ENDIF
 
+     SELECT CASE (icad8(8))
+      CASE(0)
+       stepunits='h'
+       endstep = icad7(7)
+      CASE(1)
+       stepunits='m'
+       endstep = icad8(4)/60_JPIB
+      CASE DEFAULT
+       WRITE(6,*)'Cannot handle time precision',icad8(8)
+       CALL ABORT
+     END SELECT 
+
+
    ENDIF
     
-   key = grib_api_key('#','#','#','#','#','#','#', &
+   key = grib_api_key('#','#','#','#','#','#',  &
+                      stepunits, &
                       0,0,0,0,                  &
                       icad7(1)*10000+icad7(2)*100+icad7(3), &
-                      icad7(4)*100,0,icad7(7),0,0,0,0,0,-1,0,1,    &
+                      icad7(4)*100+icad7(5), &
+                      0,endstep,0,0,0,0,0,-1,0,1,    &
                       -1,0,0, &
                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ELSE
