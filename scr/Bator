@@ -77,10 +77,10 @@ crash_flag=0
 NPOOLS_CANARI=${NPOOLS_CANARI:-$NPOOLS}
 
 echo
-echo "Info: CONV_SOURCE set to ${CONV_SOURCE} in scr/include.ass"
-echo "Info: Check Bator blacklist settings in nam/LISTE_LOC.conv.${CONV_SOURCE}"
 echo "Info: nam/LISTE_LOC_${DOMAIN}_\${HH} will be used for blacklisting"
 echo "Info: of non-conventional (satellite) observations, if available"
+echo "Info: src/blacklist/hirlam_blacklist.B is used to blacklist"
+echo "Info: conventional observations used in 3D-/4D-Var"
 echo
 
 #-- get station blacklist file
@@ -91,12 +91,6 @@ cp "${HM_LIB}"/nam/LISTE_NOIRE_DIAP . || \
 # default settings for all
 cp "${HM_LIB}"/nam/LISTE_LOC ./LISTE_LOC || \
                 { echo "Error: No default LISTE_LOC for Bator. Exiting!" ; exit 1 ; }
-# conventional observations (source specific)
-if [ -s "${HM_LIB}"/nam/LISTE_LOC.conv.${CONV_SOURCE} ] ; then
-  cat "${HM_LIB}"/nam/LISTE_LOC.conv.${CONV_SOURCE} >> ./LISTE_LOC
-else
-  echo "Warning: No LISTE_LOC for CONV_SOURCE=${CONV_SOURCE}!"
-fi
 # satellite observations (domain/time specific)
 if [ -s "${HM_LIB}"/nam/LISTE_LOC_${DOMAIN}_${HH} ] ; then 
   cat "${HM_LIB}"/nam/LISTE_LOC_${DOMAIN}_${HH} >> ./LISTE_LOC
@@ -861,6 +855,15 @@ if [[ ( $ODBBASE = all  &&  "$ANASURF" != "none" && "$ANASURF" != "fgcopy" && "$
      if [ $(( nbase % num )) -eq $(( me - 1 )) ]; then
       echo "-----> Worker $me doing CAN base '$base'"
       cp -f "${HM_LIB}"/nam/LISTE_NOIRE_DIAP.ref LISTE_NOIRE_DIAP
+      echo "Info: CONV_SOURCE set to ${CONV_SOURCE} in scr/include.ass"
+      echo "Info: nam/LISTE_LOC.conv.${CONV_SOURCE} is used for blacklisting"
+      echo "Info: used in in CANARI_OI_MAIN"
+      # conventional observations (source specific)
+      if [ -s "${HM_LIB}"/nam/LISTE_LOC.conv.${CONV_SOURCE} ] ; then
+        cat "${HM_LIB}"/nam/LISTE_LOC.conv.${CONV_SOURCE} >> ./LISTE_LOC
+      else
+        echo "Warning: No LISTE_LOC for CONV_SOURCE=${CONV_SOURCE}!"
+      fi
       #--- ODB settings
       export ODB_CMA=ECMA
       export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
