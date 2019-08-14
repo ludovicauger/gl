@@ -366,7 +366,13 @@ SUBROUTINE any2harm(infile,outfile)
     ENDIF
 
     IF ( lpert ) THEN
+
      surfkey = readkey(j)
+     surfkey%tri     = -1
+     surfkey%pdtn    = -1
+     surfkey%endstep = -1
+     surfkey%member  = -1
+
      CALL soft_check_key(surfkey,glist(pid)%key,glist(pid)%nkey)
      IF ( surfkey%pos /= -1 ) THEN
 
