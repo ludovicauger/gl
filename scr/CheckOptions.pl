@@ -470,6 +470,9 @@ if ( not $dry and $ensmbr < 0 ) {
   if ( $ENSMSELX eq "-1" ) {
    print CU "export ENSMBR=-1\n";
    print CU "export ENSCTL=-1\n";
+  } else {
+   $NUMMBR=scalar(split(':',$ENSMSELX));
+   print CU "export NUMMBR=\$\{NUMMBR-$NUMMBR\}\n" ;
   }
 
   # Insert computation of forecast length

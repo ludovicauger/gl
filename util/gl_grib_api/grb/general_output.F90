@@ -64,6 +64,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  IF ( outkey%date    /= -1  ) inkey%date      = outkey%date
  IF ( outkey%time    /= -1  ) inkey%time      = outkey%time
  IF ( outkey%endstep /= -1  ) inkey%endstep   = outkey%endstep
+ IF ( outkey%member  /= -1  ) inkey%member    = outkey%member
+ IF ( outkey%nmember /= -1  ) inkey%nmember   = outkey%nmember
  IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
  OUTPUT : SELECT CASE(TRIM(otype))

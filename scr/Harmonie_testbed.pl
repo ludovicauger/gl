@@ -347,6 +347,7 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'HarmonEPS'}{'USE_TASK_LIMIT'} =  $host_defs{$host}{'TASK_LIMIT'};
  $test_defs{'HarmonEPS'}{'PFFULLWTIMES' }  = '00' ;
  $test_defs{'HarmonEPS'}{'VERITIMES' }     = '00-60:1' ;
+ $test_defs{'HarmonEPS'}{'ARCHIVE_FORMAT'} = 'GRIB2';
  
  my $bddir=$host_defs{$host}{'BDDIR'}.'/mbr000';
  $obdir=$host_defs{$host}{'OBDIR'}.'/mbr000';
