@@ -1,4 +1,5 @@
       subroutine mpi_comm_split(ierr)
-      ierr=0
+
+      integer :: ierr 
       return
       end
