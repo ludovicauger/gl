@@ -54,8 +54,9 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
     CALL grib_new_from_index(idx,igrib,iret)
 
     i = 0
-    found = .FALSE.
     LOOP : DO WHILE (iret /= grib_end_of_index ) 
+
+      found = .FALSE.
 
       IF ( glist(gid)%key(inkey%pos)%gv == 1 ) THEN
          CALL grib_get(igrib,'timeRangeIndicator',tri)
@@ -85,7 +86,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
        IF ( endstep == inkey%endstep .OR. inkey%endstep == -1 ) i = i + 1
       ENDIF
 
-      IF ( i == 1 ) THEN
+      IF ( i == 1 .AND. found ) THEN
        CALL grib_get(igrib,'values',fld)
        CALL grib_get(igrib,'bitmapPresent',ibitmap)
 
