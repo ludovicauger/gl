@@ -1,0 +1,52 @@
+#!/bin/bash
+
+set -a
+
+OUTFILE=hirlam_blacklist.B
+NANDAT=undef
+
+function header {
+
+cat > $OUTFILE << EOF
+#include "hirlam_external"
+
+if ( NANDAT < 20081209 ) then
+#include "hirlam_blacklist.b.data_selection_before20081209"
+#include "hirlam_blacklist.b.monthly_before20081209"
+elif ( NANDAT >= 20081209 and NANDAT < 20140601 ) then
+#include "hirlam_blacklist.b.data_selection_from20081209_to_20140601"
+#include "hirlam_blacklist.b.monthly_from20081209_to_20140601"
+elif ( NANDAT >= 20140601 and NANDAT < $NANDAT ) then
+#include "hirlam_blacklist.b.data_selection_after_20140601"
+#include "hirlam_blacklist.b.monthly_after_20140601"
+EOF
+
+}
+
+function tail {
+
+cat >> $OUTFILE << EOF 
+elif ( NANDAT >= $NANDAT ) then
+#include "hirlam_blacklist.b.data_selection_after_20140601"
+#include "mon_black${NANDAT}00.b"
+endif;
+EOF
+
+}
+
+
+I=1
+for F in $( ls -1 mon_black*.b ) ; do
+  NANDAT_OLD=$NANDAT 
+  NANDAT=$( echo $F | perl -pe 's/mon_black((\d){8})\d\d.b/$1/' )
+  if [ $I -eq 1 ] ; then
+   header
+  else
+   echo "elif ( NANDAT >= $NANDAT_OLD and NANDAT < $NANDAT ) then" >> $OUTFILE
+   echo "#include \"hirlam_blacklist.b.data_selection_after_20140601\"" >> $OUTFILE
+   echo "#include \"mon_black${NANDAT_OLD}00.b\"" >> $OUTFILE
+  fi
+  I=$(( I + 1 ))
+done
+
+tail
