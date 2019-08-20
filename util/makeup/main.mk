@@ -194,8 +194,9 @@ $(BLCOMP):
 	$(XLDCC) -DIS_MAIN_PROG -I . -I ../include *.c $(YACCLEX_LIBS) -o $@ ; \
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
-C_code.o: $(BLCOMP) blacklist/hirlam_blacklist.B
-	set -e; cd $(ROOT); \
+C_code.o: $(BLCOMP) blacklist/hirlam_blacklist.B blacklist/Gen_hirlam_blacklist
+	set -e; cd $(ROOT)/blacklist; ./Gen_hirlam_blacklist
+	cd $(ROOT); \
 	ln -s blacklist/hirlam_blacklist.B . 2>/dev/null || : ; \
 	$(CMDROOT)/blcomp -c -C "$(CC)" $(INCL) -I blacklist/ -f "$(CCFLAGS)" -x $(BLCOMP) hirlam_blacklist.B
 

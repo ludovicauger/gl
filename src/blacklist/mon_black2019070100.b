@@ -54,9 +54,9 @@ if ( OBSTYP = synop ) then
                     "   97690")
 
      then fail(CONSTANT); endif;
-
+     
      ! BUFR SYNOP blacklist - This acts as a mask for the whitelist above
-
+     
      if STATID in  ("   17020","   17022","   17024","   17026","   17030",
                     "   17031","   17033","   17034","   17038","   17040",
                     "   17042","   17045","   17046","   17050","   17052",
@@ -98,12 +98,12 @@ if ( OBSTYP = synop ) then
                     "   84735","   84752","   84761","   84773","   84782",
                     "   84950","   81405","   81615","   81639","   81643",
                     "   81648","   81675","   81682","   81699","   81700")
-     then fail(); endif;
-
-
-
-
-
+     then fail(); endif;   
+                    
+                    
+                    
+                    
+                    
      if STATID in  ("   81703","   81707","   81710","   81715","   81717",
                     "   81729","   81730","   81732","   81734","   81742",
                     "   81743","   81745","   81749","   81752","   81754",
@@ -144,8 +144,8 @@ if ( OBSTYP = synop ) then
                     "   86704","   86705","   86709","   86710","   86715",
                     "   86716","   86718","   86719","   86720","   86721",
                     "   86724","   86726","   86729","   86730","   86731")
-     then fail(); endif;
-
+     then fail(); endif;   
+                    
      if STATID in  ("   86732","   86734","   86735","   86736","   86738",
                     "   86739","   86741","   86743","   86748","   86749",
                     "   86750","   86751","   86752","   86753","   86755",
@@ -179,8 +179,8 @@ if ( OBSTYP = synop ) then
                     "   86983","   86984","   86985","   86986","   86987",
                     "   86989","   86991","   86993","   86994","   86996",
                     "   86998","   86868","   86964","   86965")
-     then fail(); endif;
-
+     then fail(); endif;   
+     
     endif;
    ! Use limited BUFR SHIP data
    if CODTYP in (182) then
@@ -190,7 +190,7 @@ if ( OBSTYP = synop ) then
 endif;
 
 
-!  Following block is for catalogue changes.
+!  Following block is for catalogue changes. 
 
    if STATID in   ( "   01039","   01091","   01136","   02749","   04144",
                     "   06613","   06614","   06654","   06665","   06713",
@@ -211,7 +211,7 @@ endif;
 
 ! -------- SYNOP/SHIP 10m wind ----------------
 
-   if   VARIAB in ( u10m, v10m )
+   if   VARIAB in ( u10m, v10m )  
    and  STATID in ( "   01010","   01018","   01036","   01037","   01229",
                     "   01336","   01345","   01363","   01429","   02868",
                     "   02985","   02986","   06215","   06438","   06439",
@@ -287,11 +287,11 @@ endif;
                     "   MKKZ7","   S6LT6","   TCZF2","   V7IY4","   V7NK7",
                     "   VRSB3","   VRZK8","  9V2005"," 9HA2000"," TBWUK65",
                     " TBWUK82")
-   then fail(); endif;
-
-
+   then fail(); endif;   
+   
+   
 ! -------- SYNOP/SHIP z and ps ----------------
-
+   
    if   VARIAB in ( z, ps )
    and  STATID in  ("   00000","   01018","   01027","   01036","   01037",
                     "   01043","   01084","   01133","   01146","   01148",
@@ -333,8 +333,8 @@ endif;
                     "   42562","   42665","   42672","   42674","   42709",
                     "   42771","   42776","   43011","   43076","   43110",
                     "   43177","   43257","   43287","   43291","   43317")
-   then fail(); endif;
-
+   then fail(); endif;                                        
+                    
    if   VARIAB in ( z, ps )
    and  STATID in  ("   43340","   43341","   43479","   44062","   44272",
                     "   44416","   44424","   46128","   47014",
@@ -377,8 +377,8 @@ endif;
                     " 9HA3417"," 9HA3667","  9V2735",
                     "  9V2739","  9V2775","  9V2782","  9V2909","  9V2911",
                     "  9V8208","  9V8839","  9V9040","  9V9132","  9V9287")
-   then fail(); endif;
-
+   then fail(); endif;                       
+                    
    if   VARIAB in ( z, ps )
    and  STATID in  ("  9V9373","  9V9376","  9V9401","  9V9926",
                     "   9VDD3","   A8KX2","   A8PQ3","   A8PQ5","   A8PQ8",
@@ -417,7 +417,7 @@ endif;
                     "    WTEB"," WYT8569","   04102","   08212",
                     "   08271","   61781","   64810","   68312","   86033",
                     "   89811","   42931")
-   then fail(); endif;
+   then fail(); endif;                        
 
    if   VARIAB in ( z, ps )
    and  STATID in  ("   V7GR8","   V7RF9","   V7UU4","    7KEG","    H3VU",
@@ -436,7 +436,7 @@ endif;
                     " 9HA4612","   16239","   37959","   83623",
                     "   76773","   3EUQ8","   9HJD9","   A8UU8","   85968",
                     "   C6FN5","   C6KD4","   C6VG7","   MAZS3","   VRDY4",
-                    "   VRRU4","  9V5295"," WDE8761","   89601","   94673",
+                    "   VRRU4","  9V5295"," WDE8761","   89601","   94673", 
                     "   17204","   21931","   40361",
                     "   63533","   91682","    ONIK","    PCSZ",
                     "   V7DQ4","   V7JA5","   VRCW8",
@@ -458,16 +458,16 @@ endif;
                     "   VRNY4","   VROO5","   VROS7","   VRSB3","   VRSO9",
                     "  9V2734","  9V6221","  9V8584","  9V8838","  9V9793",
                     "  9V9923"," 9HA3097"," 9HA4330"," WBL3911"," WDK8279")
-   then fail(); endif;
-
-
+   then fail(); endif;                        
+   
+   
 !#################################################################
 !  Monthly blacklisting for METARs only --------------------------
 !#################################################################
 
    if (CODTYP = metar) then
    ! Manual METAR data
-   if (REPORTYPE = 16004)
+   if (REPORTYPE = 16004)                  
    and  STATID in ( "    CWFD","    CWLY","    CYLW","    CYUS","    EGRG",
                     "    EGRT","    EKAV","    ENFB","    ENHE","    KANK",
                     "    KAVC","    KESN","    KFFM","    KFOD","    KGUC",
@@ -480,7 +480,7 @@ endif;
                     "    UGMS","    VOND","    VYNT","    ENUN","    KGOV",
                     "    SBPG","    OMAW","    DNBA","    KGBK")
       then fail(); endif;
-
+      
    ! Automatic METAR data
    if (REPORTYPE = 16065)
    and  STATID in  ("    CWFD","    CWLY","    CYLW","    CYUS","    EGRG",
@@ -493,7 +493,7 @@ endif;
                     "    SBBT","    SCAP","    SLOR",
                     "    SPST","    SVAC","    SVGU","    SVMI","    SVMN",
                     "    UGMS","    VOND","    VYNT","    ENUN","    KGOV",
-                    "    SBPG","    OMAW","    DNBA","    KGBK")
+                    "    SBPG","    OMAW","    DNBA","    KGBK")   
    then fail(); endif;
    return; endif;
 
@@ -502,14 +502,14 @@ return; endif;
 
 
 !######################################################################
-! Monthly blacklisting for Aircrafts (AIREP, ACARS and AMDAR)
+! Monthly blacklisting for Aircrafts (AIREP, ACARS and AMDAR)  
 !######################################################################
 
 
 if ( OBSTYP = airep ) then
 
 
-   if  (VARIAB = t)
+   if  (VARIAB = t)   
    and  STATID in ( "     LH.","     RE.","     SA.","    AAH.","    AAR.",
                     "    ABP.","    ADH.","    AER.","    AIC.","    AIS.",
                     "    AJX.","    ANA.","    ARG.","    ARP.","    AUA.",
@@ -547,8 +547,8 @@ if ( OBSTYP = airep ) then
                     "  CMB...","  CNFLWQ","  CNV...","  CSA...","  CSD...",
                     "  CSH...","  CUB...","  DAF...","  DCS...","  EJM...")
    then fail(); endif;
-
-   if  (VARIAB = t)
+   
+   if  (VARIAB = t)   
    and  STATID in ( "  EUK...","  EWW...","  FKS...","  FLC...","0YUENVBA",
                     "  GES...","  GLO...","  GOL...","  HVN...","  HZA...",
                     "  HZM...","  JAS...","  LAP...","  LH....","  MAU...",
@@ -586,10 +586,10 @@ if ( OBSTYP = airep ) then
                     "1LLAIBJA","34DICRBA","  SAA286","F2V033ZA",
                     "TXQFMMZA","U0HVRMBA","401STNZA","UKBLRDBA",
                     "  SAA287","  SAA286","  EU5742","       .")
-   then fail(); endif;
+   then fail(); endif;   
 
 
-
+   
    if   VARIAB in ( u, v )
    and  STATID in ( "    AUT.","    AVE.","    BAF.","    BAH.","    BAL.",
                     "    BBR.","    BMW.","    BOS.","    BPA.","    BSK.",
@@ -633,7 +633,7 @@ if ( OBSTYP = airep ) then
                     "   N628G","   N917R","   NAX..","   NJE..","   NOS..")
    then fail(); endif;
 
-   if   VARIAB in ( u, v )
+   if   VARIAB in ( u, v )   
    and  STATID in ( "   OEI..","   PAL..","   PAQ..","   PIA..","   PIR..",
                     "   PPVDR","   QFA16","   QFA49","   QFA50",
                     "   QFA55","   QFA56","   QFA95","   QFA96","   RON..",
@@ -672,9 +672,9 @@ if ( OBSTYP = airep ) then
                     "  ELY007","  ELY008","  ELY018","  ELY025","  ELY026",
                     "  ELY027","  ELY028","  ETD19G","  ETD97G",
                     "  ETH504","  ETH505")
-   then fail(); endif;
-
-   if   VARIAB in ( u, v )
+   then fail(); endif; 
+   
+   if   VARIAB in ( u, v )   
    and  STATID in ( "  ETH506","  ETH507","  ETH510","  CNCMTS",
                     "  GES...","  GLO...","  HL7402","  HL7706",
                     "  HL7460","  HL7461",
@@ -717,7 +717,7 @@ if ( OBSTYP = airep ) then
                     " CSN...."," CTM...."," CUB...."," DCS...."," EJM....")
    then fail(); endif;
 
-   if   VARIAB in ( u, v )
+   if   VARIAB in ( u, v )   
    and  STATID in ( " GES...."," GLO...."," HL....."," HZM...."," ICE....",
                     " ICL...."," JAF...."," JAS...."," KAI...."," LAP....",
                     " LN....."," LXJ...."," LXR...."," MAU...."," MBL....",
@@ -760,7 +760,7 @@ if ( OBSTYP = airep ) then
                     "3TAJV3JA","3TQEILZA","3TQZROJA","3VVJM4BA","3XPFSLRA")
    then fail(); endif;
 
-   if   VARIAB in ( u, v )
+   if   VARIAB in ( u, v )   
    and  STATID in ( "3YKHGEZA","3YQUDQRA","41WI3FRA","424EJ3BA","44C0KKRA",
                     "44IXGEJA","45TL3RZA","4B1SV4JA","4CV1EPRA","4DY0JNZA",
                     "4GQIJRBA","4ICIELZA","4LMY3AZA","4MVHHLRA","4RYAPWRA",
@@ -803,7 +803,7 @@ if ( OBSTYP = airep ) then
                     "GYOTA4ZA","GYSYHQBA","GYY1ENZA","H1LIFAZA","H5DUOOJA")
    then fail(); endif;
 
-   if   VARIAB in ( u, v )
+   if   VARIAB in ( u, v )   
    and  STATID in ( "HCNJRBJA","HIDZNGRA","HKMZCQBA","HLXIB4ZA","HMC1CDRA",
                     "HOKDESZA","HP0ZMDRA","HQDIHFBA","HQMLFRJA","HTVIEXBA",
                     "HWSRYFJA","HXVCTJZA","HY0LFERA","I0X2MLBA","I4DYK4RA",
@@ -846,7 +846,7 @@ if ( OBSTYP = airep ) then
                     "PH0WUWZA","PHX132RA","PIKRV4RA","PIOYCIBA","PJQZI4BA")
    then fail(); endif;
 
-   if   VARIAB in ( u, v )
+   if   VARIAB in ( u, v )   
    and  STATID in ( "PK1WH1RA","PNZL4OZA","PPJJLPJA","PPSAPQJA",
                     "PQ5TZCZA","PR1TTVZA","PRDLDNJA","PTJ2MVRA","PTLHBOZA",
                     "PUBVNBZA","PUFINURA","PV4U1WZA","PVGYMDZA","PVUUIEBA",
@@ -889,14 +889,14 @@ if ( OBSTYP = airep ) then
                     "YRM0ILJA","YRX03AJA","YS5K0UZA","YTSKW5JA","YTSSPWBA")
    then fail(); endif;
 
-   if   VARIAB in ( u, v )
+   if   VARIAB in ( u, v )   
    and  STATID in ( "YX5EILZA","YXQHGGBA","Z5OI4QRA","ZAQ13SBA","ZBCSO5RA",
                     "ZCOURBBA","ZDXXGGBA","ZHWIG1RA","ZIFZUHRA","ZMXCFCBA",
                     "ZTEIN5RA","  CNCOVK","  CNCMXK","  CNCSZT","  SAA287",
                     "IUTLESBA","LYTZHRRA","SOIZMFJA","  SAA286",
                     "       .")
    then fail(); endif;
-
+   
    if   VARIAB in ( t, u, v)
    and ( PRESS >= 700 )
    and  STATID in ( "0VVVD5ZA","1ILVD5JA","2Q5VGABA","2TEFD5ZA","320VD5JA",
@@ -921,10 +921,10 @@ if ( OBSTYP = airep ) then
    if   VARIAB in ( t )
    and ( PRESS >= 700 )
    and  STATID in ("  MX0013")
-   then fail(); endif;
+   then fail(); endif;   
 
-
-
+     
+   
    if   VARIAB in ( rh, q)
    and  STATID in ( "1PJUNVJA","1VAENVRA","3FVENVRA","5WKVGCJA","CA0WUWBA",
                     "CGWVGCZA","CSHVGCZA","E1THL5JA","EPKHL5JA","JAFVGAJA",
@@ -937,7 +937,7 @@ if ( OBSTYP = airep ) then
 return; endif;
 
 !######################################################################
-! Monthly blacklisting for BUOY only --------------------------------
+! Monthly blacklisting for BUOY only -------------------------------- 
 !######################################################################
 if ( OBSTYP = dribu ) then
    ! Use BUFR BUOY data now: CODTYPs 188 (moored) and 189 (drifting)
@@ -948,13 +948,13 @@ if ( OBSTYP = dribu ) then
    if VARIAB in ( u10m, v10m ) and CODTYP in (189) then fail(CONSTANT); endif;
 
    ! Temporary rejection of NOAA moored buoys in BUFR
-   if CODTYP in (188)
-   and  ( LAT > 20 )
-   and  STATID in ( "   4...."," 4......","   5...."," 5......" )
+   if CODTYP in (188) 
+   and  ( LAT > 20 )   
+   and  STATID in ( "   4...."," 4......","   5...."," 5......" ) 
    and  STATID notin ( " 4100139"," 4601592"," 4800400"," 4801628"," 4802004"," 5401552" )
    then fail(CONSTANT); endif;
-
-
+  
+   
    if   VARIAB in ( u10m, v10m )
    and  STATID in ( "   31053","   31374","   32320","   41590",
                     "   13009","   21525","   21530","   21952",
@@ -966,7 +966,7 @@ if ( OBSTYP = dribu ) then
 
 
    if   VARIAB in ( z, ps )
-   and  STATID in (
+   and  STATID in ( 
                     "   21965","   26545","   32542","   33884","   33885",
                     " 1400932"," 1501511"," 1501513"," 1501517","   15603",
                     " 1601518"," 1700652"," 1701555","   17652",
@@ -1053,8 +1053,8 @@ if ( OBSTYP = temp ) then
 
     if STATID in ( "   61442","   64400","   64458","   65503" )
     and PRESS in ( 775, 600 )
-    then fail(); endif;
-
+    then fail(); endif;   
+   
 !  u,v
 
    if   VARIAB in ( u, v )
@@ -1064,9 +1064,9 @@ if ( OBSTYP = temp ) then
 
    if   VARIAB in ( u, v )
    and  STATID in ( "   47101" )
-
+                                 
    then fail(); endif;
-
+   
    if   VARIAB in ( u, v )
    and ( PRESS <= 10 )
    and  STATID = "   68424"
@@ -1081,14 +1081,14 @@ if ( OBSTYP = temp ) then
    if   VARIAB in ( u, v )
    and ( 400 < PRESS < 700 )
    and  STATID in ("   42701")
-   then fail(); endif;
+   then fail(); endif;   
 
 
    if   VARIAB in ( u, v )
    and PRESS in ( 900, 800, 600 )
    and STATID in ( "   42...","   43...")
-   then fail(); endif;
-
+   then fail(); endif;     
+   
 ! z,t,q
 
    if   VARIAB in ( z, t, q )
@@ -1097,7 +1097,7 @@ if ( OBSTYP = temp ) then
    then fail(); endif;
 
 
-! z,t
+! z,t 
 
    if   VARIAB in ( z, t)
    and  STATID in ( "   03023","   94750")
@@ -1129,8 +1129,8 @@ if ( OBSTYP = temp ) then
    if   VARIAB in (t)
    and ( 400 <= PRESS <= 700 )
    and  STATID in ("   28695")
-   then fail(); endif;
-
+   then fail(); endif;   
+   
 !  All 12 UTC z, t
 
    if   VARIAB in ( z, t)
@@ -1199,7 +1199,7 @@ return; endif;
 if ( OBSTYP = pilot ) then
 
 ! BUFR PILOT whitelist
-if CODTYP in (112,113) then
+if CODTYP in (112,113) then 
 ! Allow selected land PILOTs
 
 if STATID notin   ( "   17600","   17609","   40179","   67083","   68512",
@@ -1234,12 +1234,12 @@ endif;
    and ( PRESS <= 700 )
    and  STATID in ("   41859","   41977")
    then fail(); endif;
-
+   
    if   VARIAB in ( u, v )
    and ( 1000 >= PRESS >= 900 )
    and  STATID = "   68906"
    then fail(); endif;
-
+ 
 
    if   VARIAB in ( u, v )
    and ( 90000 <= TIME < 150000 )
@@ -1250,7 +1250,7 @@ endif;
    and ( 0<= PRESS <=400 )
    and STATID in  ( "   61660" )
    then fail(); endif;
-
+   
 !##########################################################
 !   Begin lists of ALLOWED PROFILERS ---------------------
 !##########################################################
@@ -1281,7 +1281,7 @@ if ( CODTYP = eu_profiler or CODTYP = jp_profiler ) then
                     "   94653","   01012")
 
  then fail(); endif;
-
+      
 !===============================================
 !   Layer 925 hPa
 !===============================================
@@ -1310,7 +1310,7 @@ if ( CODTYP = eu_profiler or CODTYP = jp_profiler ) then
                     "   94653","   94907","   94926","   95207","   95729",
                     "   95759","   95966","   06356","   94653","   01012")
       then fail(); endif;
-
+      
 !===============================================
 !   Layer 925-850 hPa
 !===============================================
@@ -1410,7 +1410,7 @@ if ( CODTYP = eu_profiler or CODTYP = jp_profiler ) then
                     "   94653","   94693","   94907","   94926","   95207",
                     "   95729","   95759","   01012","   06356")
  then fail(); endif;
-
+ 
 !===============================================
 !   Layer 400-300 hPa
 !===============================================
@@ -1472,7 +1472,7 @@ return; endif;
 !  List of PROFILERS used lower than 700 hPa (none)
 !====================================================
 
-     if ( PRESS > 700 )
+     if ( PRESS > 700 ) 
       and  STATID notin ("   70268")
      then fail(); endif;
 !====================================================
@@ -1518,7 +1518,7 @@ return; endif;
 
  endif;
 !###############################################
-!  End lists of ALLOWED PROFILERS
+!  End lists of ALLOWED PROFILERS 
 !###############################################
 return; endif;
 
