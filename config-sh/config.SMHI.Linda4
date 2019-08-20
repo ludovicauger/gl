@@ -27,10 +27,12 @@ export HARMONIE_CONFIG=redhat74.gfortran485.nompi
 export BUFR_TABLES=$HM_LIB/util/auxlibs/bufr_405/bufrtables/	# directory with BUFR tables
 
 # GRIB_API
-export GRIB_TEMPLATES_PATH=$HM_LIB/util/grib_api/samples
-export GRIB_SAMPLES_PATH=$HM_LIB/util/grib_api/samples
-export GRIB_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$HM_LIB/util/grib_api/definitions
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${HM_LIB}/util/grib_api/fortran/.libs:${HM_LIB}/util/grib_api/src/.libs
+export ECCODES=$HOME/local/eccodes-2.8.0
+export ECCODES_DEFINITION_PATH=$HM_LIB/util/gl_grib_api/definitions:$ECCODES/share/eccodes/definitions
+export ECCODES_INCLUDE="-I${ECCODES}/include"
+export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
+
 
 # No mpi => L_GATHERV_WRGP=F
 export LMPOFF=.TRUE.
