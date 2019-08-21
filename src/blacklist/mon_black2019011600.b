@@ -734,11 +734,7 @@ if ( OBSTYP = airep ) then
                     "ZCOURBBA","ZDXXGGBA","ZHWIG1RA","ZIFZUHRA","ZMXCFCBA",
                     "ZOXEH2BA","ZTEIN5RA")
    then fail(); endif;
-
-# blacklisting aircraft reports with empty identifiers
-   if   VARIAB in ( t, u, v)
-   and  STATID in ("        ")
-   then fail(); endif;
+   
    
    if   VARIAB in ( t, u, v)
    and ( PRESS >= 700 )
