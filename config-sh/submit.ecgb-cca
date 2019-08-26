@@ -104,15 +104,15 @@ $jobout_running = $jobout_host1.'.running';
 
 # Number of processors, OpenMP threads and pools
 if ( $job eq 'Forecast' or $job eq 'Dfi' ) {
- $nprocx=16;
- $nprocy=16;
+ $nprocx=15;
+ $nprocy=19;
 } else {
  $nprocx=8;
  $nprocy=10;
 }
 
 if ( $ENV{IO_SERVER} eq "yes" ){
-  $nproc_io=2;
+  $nproc_io=3;
 }else{
   $nproc_io=0;
 }

@@ -265,11 +265,12 @@ endloop # ENSMBR
       endif       
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Date:/ ]
-     if ( $ENV{BUILD} eq 'yes' )
-      trigger ( Build == complete )
-     endif
+      trigger ( InitRun == complete )
       family Hour
          repeat enumerated HH &Env('HH_LIST','union')
+        if ( $ENV{BUILD} eq 'yes' )
+         trigger ( ../Build == complete )
+        endif
          complete ( ( ( ../Date:YMD <= $ENV{StartDate} ) and \
                           ( Hour:HH <  $ENV{StartHour} ) ) or \
                     ( ( ../Date:YMD >= $ENV{EndDate}   ) and \
@@ -654,12 +655,13 @@ endloop # ENSMBR
         inlimit PP 
       endif     
       complete [ $ENV{COMPLETE_FAMILY} =~ /:Postprocessing:/ ]
-     if ( $ENV{BUILD} eq 'yes' )
-      trigger ( Build == complete )
-     endif
+      trigger ( InitRun == complete )
       repeat date YMD $ENV{StartDatePP} $ENV{EndDate}
       family Hour
          repeat enumerated HH &Env('HH_LIST','union')
+        if ( $ENV{BUILD} eq 'yes' )
+         trigger ( ../Build == complete )
+        endif
          complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDatePP} ) and \
                                     ( Hour:HH <  $ENV{StartHourPP} ) ) or \
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}     ) and \

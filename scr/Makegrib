@@ -23,7 +23,7 @@ gl_with_msg() {
     local base=`basename $grb`
     cat $nl | grep -v '^/' > foo
     [[ -s ${nl}_pp ]] && \
-      { cat ${nl}_pp | grep -v '&' | grep -v '^/' >> foo ; }
+      { cat ${nl}_pp | grep -v -E '&|^/' >> foo ; }
     if [ $OUTPUT_FORMAT == GRIB2 ] && [[ $GTYPE =~ his|fp ]] ; then
 
       #
@@ -57,27 +57,19 @@ EOF
  outgeo%process=$process
 /
 EOF
-      sed -e "s/lclear_mem=.TRUE./lclear_mem=.FALSE./" foo > $nl
+      sed -e "s/lclear_mem=.TRUE./lclear_mem=.FALSE./" foo > ${nl}_used
     else
       cat >> foo << EOF
  outfile      = '$grb',
 /
 EOF
-      mv foo $nl
+      mv foo ${nl}_used
     fi # if [ $OUTPUT_FORMAT == GRIB2 ] && [[ $GTYPE =~ his|fp ]]
 
-    cat $nl
-    echo "$MPPGL $BINARY -p $fa -s -n $nl"
-    $MPPGL $BINARY -p $fa -s -n $nl || return 1
+    cat ${nl}_used
+    echo "$MPPGL $BINARY -p $fa -s -n ${nl}_used"
+    $MPPGL $BINARY -p $fa -s -n ${nl}_used || return 1
     return 0
-}
-
-Create_warning() {
-  if [ $IO_SERVER = "yes" ] ; then
-    echo " Missing $1 in Makegrib"
-    echo $( date +"%Y-%m-%d %T" ) DTG=${DTG} MBR=${ENSMBR}: >> $HM_DATA/severe_warnings.txt
-    echo " Missing $1 in Makegrib" >> $HM_DATA/severe_warnings.txt
-  fi
 }
 
 # Input arguments
@@ -546,18 +538,20 @@ if [ $GTYPE = "ana" -a $MG -eq 0 ] ; then
     fi
     if [ $ANAATMO != "none" ]; then
       if [ $is_coldstart != "yes" ]; then
-        if [ $ANAATMO == "4DVAR" ] || [ $ANAATMO == "3DVAR" ]; then
-          if [ $ANAATMO == "4DVAR" ] ; then
-            gl_with_msg $ARCHIVE/an $ARCHIVE/an${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
-            # Exclude the duplicated orography
-            sed -e "s/\//exclkey%name = 'SPECSURFGEOPOTEN', \//" namelist_makegrib${MG}_an_$OF > foo
-            gl_with_msg $ARCHIVE/an_begwin $ARCHIVE/ba${DTG}+${FG}grib$GE foo || exit
-          else 
-            gl_with_msg $ARCHIVE/MXMIN1999+0000 $ARCHIVE/an${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
-          fi
-        elif [ $ANAATMO = "blending" ]; then
-          gl_with_msg $ARCHIVE/blended_first_guess $ARCHIVE/ba${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
-        fi
+        case $ANAATMO in
+         3DVAR)
+           gl_with_msg $ARCHIVE/MXMIN1999+0000 $ARCHIVE/an${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
+           ;;
+         4DVAR)
+           gl_with_msg $ARCHIVE/an $ARCHIVE/an${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
+           # Exclude the duplicated orography
+           sed -e "s/\//exclkey%name = 'SPECSURFGEOPOTEN', \//" namelist_makegrib${MG}_an_$OF > foo
+           gl_with_msg $ARCHIVE/an_begwin $ARCHIVE/ba${DTG}+${FG}grib$GE foo || exit
+           ;;
+         blending)
+           gl_with_msg $ARCHIVE/blended_first_guess $ARCHIVE/ba${DTG}+${FG}grib$GE namelist_makegrib${MG}_an_$OF || exit
+           ;;
+        esac
       fi
     fi
   done

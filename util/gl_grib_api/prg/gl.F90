@@ -305,8 +305,8 @@ PROGRAM gl
    WRITE(6,*)'                           namelist_file                       '
    WRITE(6,*)'gl -n namelist_file : creates an empty domain according to     '
    WRITE(6,*)'                      specifications in namelist_file          '
-   WRITE(6,*)'-igd  : Set lignore_duplicates=F                               '
-   WRITE(6,*)'-igs  : Set lignore_shortname=F. Use indicatorOfParameter      '
+   WRITE(6,*)'-igd  : Set lignore_duplicates=T                               '
+   WRITE(6,*)'-igs  : Set lignore_shortname=T. Use indicatorOfParameter      '
    WRITE(6,*)'            instead of shortName for selection                 '
    WRITE(6,*)
 

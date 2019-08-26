@@ -29,7 +29,9 @@ $| = 1;
 my $role = shift;
 my $me = shift || 1;
 my $num = shift || 1;
-my($signalfile,$regfile,$cmd);
+my($signalfile,$regfile,$cmd,$fc_aborted);
+
+$fc_aborted = "$WRK/fc_aborted" ;
 
 if ( $role eq 'Makegrib' or $role eq 'Postpp' ) {
   $signalfile = "$WRK/listener.txt";
@@ -101,7 +103,7 @@ my $last_pos = 0;
 my $nbadlin = 0;
 
 ## Main loop
-while ( not $fc_complete ) {
+while ( not $fc_complete and not -s $fc_aborted) {
   ## Read a line from the signal file
   while( my $line = <SIGF> ) {
     chomp $line;
