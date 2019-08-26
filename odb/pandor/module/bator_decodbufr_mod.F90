@@ -121,12 +121,13 @@ USE BATOR_MODULE, ONLY   : ts_ssmi, ts_amsua, ts_amsub, ts_iasi, ts_hirs, ts_ssm
                          & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbGpsroMaxLevels, &
                          & NbTempMaxLevels, TempSondOrTraj, TempSondSplit, &
                          & SATMINALTI,NFREQVERT_TPHR, NbMinLevelHr, ElimTemp0, ElimPilot0, LPacome, &
-                         & Origine, ts_gmi, &
+                         & ts_gmi, &
                          & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
-                         & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG, NMxSat
+                         & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG, NMxSat,&
+                         & ObsThinning
 
 USE BATOR_UTIL_MOD, ONLY : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, &
-                         & UVCOM
+                         & UVCOM, THINNING
 USE BATOR_RAD_POSTPROC_MOD, ONLY : AvgMaskDef, PrintAvgMask, ReadAvgMask, &
                                  & FreeAvgMask, RadAvgBodies, CalcSolarZenith
 
@@ -228,21 +229,23 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
   INTEGER(KIND=jpim),INTENT(IN)    :: kfic
   INTEGER(KIND=jpib),INTENT(INOUT) :: kw
   INTEGER(KIND=jpim),DIMENSION(50) :: iterr
-  INTEGER(KIND=jpim)               :: kpreviousobs,FicNumber
-  INTEGER(KIND=jpib)               :: kpreviousw
+  INTEGER(KIND=jpim)               :: kpreviousobs,NewObs, FicNumber
+  INTEGER(KIND=jpib)               :: kpreviousw, NewW
   INTEGER(KIND=jpim)               :: iret, iword, nulbufr, kel, kerrcount, kerrtype, NoConfig
   INTEGER(KIND=jpim)               :: inum_sat, j
+  integer(kind=jpim)               :: CurrentThinning
   REAL(KIND=jprd)                  :: zhook_handle
 
-  err          = 0
-  iret         = 0
-  kerrcount    = 0
-  kerrtype     = 0
-  iterr(:)     = 0
-  kpreviousobs = kobs
-  kpreviousw   = kw
-  NoConfig     = 1
-  FicNumber    = 0
+  err             = 0
+  iret            = 0
+  kerrcount       = 0
+  kerrtype        = 0
+  iterr(:)        = 0
+  kpreviousobs    = kobs
+  kpreviousw      = kw
+  NoConfig        = 1
+  FicNumber       = 0
+  CurrentThinning = 1
 
   IF (lhook) CALL dr_hook('ExpandBufrFile',0,zhook_handle)
 
@@ -282,106 +285,151 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
             SELECT CASE (tconfig(NoConfig)%ssensor)
             CASE ('airs')
               CALL airs(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%airs
             CASE ('aqua')
               IF (filename=='BUFR.airsbt') THEN
                 CALL airs_amsua(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+                CurrentThinning = ObsThinning%aqua
               ELSE
                 CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+                CurrentThinning = ObsThinning%amsua
               ENDIF
             CASE ('amsua')
               CALL amsua(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%amsua
             CASE ('amsub','saphir','amsr')
               CALL amsub(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%amsub
             CASE ('mwri-hsx','mwhsx')
               CALL mwri(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%mwri
             CASE ('hirs')
               CALL hirs(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%hirs
             CASE ('ascat')
               CALL ascat(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%ascat
             CASE ('ersuwi')
               CALL ersuwi(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%ersuwi
             CASE ('geowind')
               CALL geowind(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%geowind
             CASE ('sev')
               CALL sev(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sev
             CASE ('qscat')
               CALL qscat(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%qscat
             CASE ('kuscat','oscat')
               CALL kuscat(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%kuscat
             CASE ('gpsro')
               CALL gpsro(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%gpsro
             CASE ('ssmi')
               CALL ssmi(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%ssmi
             CASE ('ssmis')
               CALL ssmis(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%ssmis
             CASE ('radarv','radar_sp')
               CALL pbclose(nulbufr,iret)
               CALL bator_lbufr_radar(filename,kobs,kw,kfic,TabSlots)
+              CurrentThinning = ObsThinning%radar
               EXIT
             CASE ('iasi')
               CALL iasi(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%iasi
             CASE ('cris')
               CALL cris(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%cris
             CASE ('aeolus')
               CALL aeolus(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%aeolus
             CASE ('synop_1')
               CALL synop_1(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%synop
             CASE ('synop_2')
               CALL synop_2(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%synop
             CASE ('synop_3')
               CALL synop_3(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%synop
             CASE ('synop_4')
               CALL synop_4(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%synop
             CASE ('synop_5')
               CALL synop_5(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%synop
             CASE ('synop_6')
               CALL synop_6(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%synop
             CASE ('synop_7')
               CALL synop_7(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%synop
             CASE ('buoyomm')
               CALL buoyomm(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sea
             CASE ('drift')
               CALL DriftBuoy(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sea
             CASE ('moored')
               CALL Moored(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sea
             CASE ('acar')
               CALL acar(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%aero
             CASE ('amdar','airep')
               IF ( ksec1(6) == 4 .AND. ksec1(7) == 144) THEN
                 CALL amdar(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ELSE
                 CALL airep(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ENDIF
+              CurrentThinning = ObsThinning%aero
             CASE ('amdaromm')
               IF ( ksec1(6) == 4 .AND. ksec1(7) == NMDEHS) THEN
                 CALL modes(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ELSE
                 CALL amdaromm(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
               ENDIF
+              CurrentThinning = ObsThinning%aero
             CASE ('gpssol')
               CALL gpssol(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%gpssol
             CASE ('bathy')
               CALL bathy(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sea
             CASE ('tesac')
               CALL tesac(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sea
             CASE ('europro')
               CALL europrofil(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%profil
             CASE ('profil')
               CALL profiler(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%profil
             CASE ('atms')
               CALL atms(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%atms
             CASE ('temp')
               CALL temp(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sond
             CASE ('PilotPa')
               CALL PilotPa(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sond
             CASE ('PilotM')
               CALL PilotM(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sond
             CASE ('tempdrop')
               CALL TempDrop(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%sond
             CASE ('metar')
               CALL Metar(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%aero
             CASE ('gmi')
               CALL Gmi(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
+              CurrentThinning = ObsThinning%gmi
 #ifdef HIRLAM
             CASE ('temptac')
               CALL temptac(kobs,kw,kel,kfic,tconfig(NoConfig),TabSlots,iterr(:))
@@ -431,56 +479,30 @@ SUBROUTINE ExpandBufrFile(filename,kobs,kw,kfic,TabSlots,err)
   CALL PrintMessages(tconfig(NoConfig)%ssensor,kobs,(kobs-kpreviousobs),kw,(kw-kpreviousw),iterr(:),kerrcount,kerrtype)
   IF (.NOT.tconfig(NoConfig)%ssensor == 'radarv') CALL pbclose(nulbufr,iret)
 
+! 04bis Reduced obs (thinning)
+!---------------------------------------------
+  call Thinning(CurrentThinning,kPreviousObs,kPreviousW,kobs,kw,NewObs,NewW)
+  kobs = NewObs
+  kw   = NewW
+
 ! 05 Append space storage for retrieved observations (BAYRAD)
 !---------------------------------------------
-  inum_sat = -9999
-  DO j=0, ksup(6)-1
-    IF (values(j*kel+tconfig(NoConfig)%iindice(001007)) /= rabsi) THEN
-      inum_sat = NINT(values(j*kel+tconfig(NoConfig)%iindice(001007)))
-      EXIT
-    ELSE
-      CYCLE
-    ENDIF
-  ENDDO
-  
-  IF (inum_sat > 0) THEN
-    !WRITE(batout, *) 'num_sat ', num_sat
-    SELECT CASE (tconfig(NoConfig)%ssensor)
-    CASE ('amsub')
-      ! for MHS
-      IF (ANY(TS_AMSUB(:)%t_select%BAYRAD)) THEN
-        CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
-      ENDIF
-    CASE ('mwhsx')
-      ! for MWHS2
-      IF (TS_AMSUB(inum_sat)%t_select%BAYRAD) THEN
-        CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
-      ENDIF
-    CASE ('saphir')
-      ! for SAPHIR
-      IF (TS_AMSUB(inum_sat)%t_select%BAYRAD) THEN
-        CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
-      ENDIF
-    CASE ('atms')
-      ! for ATMS
-      IF (TS_ATMS(inum_sat)%t_select%BAYRAD) THEN
-        CALL POST_BAY(TS_ATMS(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
-      ENDIF
-    CASE ('ssmis')
-      ! for SSMIS
-      IF (ANY(TS_SSMIS(:)%t_select%BAYRAD)) THEN
-        CALL POST_BAY(TS_SSMIS(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
-      ENDIF
-    CASE ('gmi')
-      ! for GMI
-      IF (TS_GMI(inum_sat)%t_select%BAYRAD) THEN
-        CALL POST_BAY(TS_GMI(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
-      ENDIF
-    CASE DEFAULT
+  SELECT CASE (tconfig(NoConfig)%ssensor)
+  CASE ('amsub')
+    CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+  CASE ('mwhsx')
+    CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+  CASE ('saphir')
+    CALL POST_BAY(TS_AMSUB(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+  CASE ('atms')
+    CALL POST_BAY(TS_ATMS(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+  CASE ('ssmis')
+    CALL POST_BAY(TS_SSMIS(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+  CASE ('gmi')
+    CALL POST_BAY(TS_GMI(:)%t_select,kpreviousobs,kpreviousw,kobs,kw)
+  CASE DEFAULT
       ! bah rien du tout...
-    END SELECT
-  ENDIF
-!---------------------------------------------
+  END SELECT
 
   IF (lhook) CALL dr_hook('ExpandBufrFile',1,zhook_handle)
 
@@ -5535,10 +5557,8 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
 
   i_valid            = 0
   PlatformList(:)    = -1
-!  Origine(:) = -1
   PlatformList(1:12) = (/1300,1400,1401,2517,6252,6254,6320,6321,10004,10007,10015,10124/)
   FrenchStates(1:5)  = (/118,306,412,504,614/)
-!  Origine(1:8) = (/80,81,89,180,181,202,212,242/)
   l_synor            = .FALSE.
   kobs               = kobs + 1
 
@@ -5580,10 +5600,7 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
     ELSE
       SELECT CASE (LPacome)
       CASE (.TRUE.)
-        IF (ANY(FrenchStates(:) .EQ. i_pays_orig) .AND. .NOT.ANY(Origine(:) .EQ. ksec1(7))) THEN
-          i_valid   = 1
-          iterr(15) = iterr(15) + 1
-        ENDIF
+        iterr(15) = iterr(15) + 1
       CASE (.FALSE.)
         IF (ANY(FrenchStates(:) .EQ. i_pays_orig)) THEN
           i_valid   = 1
@@ -9648,7 +9665,7 @@ END SUBROUTINE Moored
 !--------------------------------------------------------------------------------------------------
 ! Description : amdaromm data Bufr to bator converter TO BE FINALISED
 !--------------------------------------------------------------------------------------------------
-! History :    311005, 311010?
+! History :    311005, 311010
 !**************************************************************************************************
 SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   TYPE(TDate),DIMENSION(:),INTENT(IN) :: TabSlots
@@ -9767,7 +9784,7 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     ENDIF
 
       kobs = kobs + 1
-!      iw0   = kw
+      iw0   = kw
 
       zent(kobs,NCIOTP) = NAIREP
       zent(kobs,NCIOCH) = 10000 * i_phase_vol + 1000 * i_navi_system + NAMDAR
@@ -9794,9 +9811,11 @@ SUBROUTINE amdaromm(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
         zwagon(kw,5) = iflag
       ENDIF
       IF (tconfig%iindice(012103) /= -1) THEN
-        IF(iindice_031000 /=-1 .AND. NINT(values(iindice_031000)) >=1 &
-          & .AND. values(j*kel+tconfig%iindice(012103)+(i-1)*tconfig%ioffset(2)) /= rabsi) THEN
-          Td = values(j*kel+tconfig%iindice(012103)+(i-1)*tconfig%ioffset(2))
+        IF(iindice_031000 /=-1) then
+          if (NINT(values(iindice_031000)) >=1 &
+            & .AND. values(j*kel+tconfig%iindice(012103)+(i-1)*tconfig%ioffset(2)) /= rabsi) THEN
+            Td = values(j*kel+tconfig%iindice(012103)+(i-1)*tconfig%ioffset(2))
+          endif
         ENDIF
         IF(iindice_031000 ==-1 .AND. values(j*kel+tconfig%iindice(012103)) /= rabsi) THEN
           Td = values(j*kel+tconfig%iindice(012103))

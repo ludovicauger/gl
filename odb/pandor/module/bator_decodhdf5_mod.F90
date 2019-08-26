@@ -50,9 +50,10 @@ USE YOMCOCTP, ONLY           : NRADAR, NRADA1, NSATEM, NGTHRB
 USE BATOR_MODULE, ONLY       : batout, rabsi,  zent,  zentsup, zwagon, nciotp, ncirfl, ncioch, clsid, &
                              & ncialt, ncilon, ncidat, ncilat, ncinlv, ncietm, ncistd, rabso,  nabso, &
                              & nabsi,  abor1, INbTypeHdf5, HdfConfig, tref_ficobs, HMtvza, HOdim,     &
-                             & NbMaxMtvzaChan, LabelLength, TREF_RADAR, JPXRADS, ncilet, radians
+                             & NbMaxMtvzaChan, LabelLength, TREF_RADAR, JPXRADS, ncilet, radians, &
+                             & ObsThinning
 USE BATOR_DATETIME_MOD, ONLY : TDate, NewDate, AddDate, ReturnDateArray, VerifDate, DiffDate
-USE BATOR_UTIL_MOD, ONLY     : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, UVCOM
+USE BATOR_UTIL_MOD, ONLY     : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, UVCOM, THINNING
 USE YOMCST, ONLY             : rpi, ra
 USE HDF5
 USE ISO_C_BINDING
@@ -404,7 +405,9 @@ SUBROUTINE ExpandHdf5File(Filename,Kobs,Kw,Kfic,TabSlots,AnalysisDate)
   integer(kind=jpim),intent(in)       :: Kfic
   integer(kind=jpim),intent(inout)    :: Kobs
   integer(kind=jpib),intent(inout)    :: Kw
-  integer(kind=jpim)                  :: Error
+  integer(kind=jpim)                  :: Error, kPreviousObs, NewObs
+  integer(kind=jpim)                  :: CurrentThinning
+  integer(kind=jpib)                  :: kPreviousW, NewW
   integer(kind=HID_T)                 :: FileId
   integer(kind=jpim), dimension(50)   :: iterr
   logical                             :: Conformity
@@ -412,7 +415,10 @@ SUBROUTINE ExpandHdf5File(Filename,Kobs,Kw,Kfic,TabSlots,AnalysisDate)
 
   if (lhook) call dr_hook('ExpandHdf5File',0,zhook_handle)
 
-  iterr(:)     = 0
+  iterr(:)        = 0
+  kpreviousobs    = kobs
+  kpreviousw      = kw
+  CurrentThinning = 1
 
   call h5fopen_f(trim(Filename),H5F_ACC_RDONLY_F,FileId,Error)
   IF (Error /= 0) CALL Abor1('** ERROR - BATOR : ExpandHdf5File() Pb ouverture ')
@@ -420,12 +426,20 @@ SUBROUTINE ExpandHdf5File(Filename,Kobs,Kw,Kfic,TabSlots,AnalysisDate)
   select case (trim(tref_ficobs(Kfic)%type))
   case ('odim')
     call odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
+    CurrentThinning = ObsThinning%odim
   case ('mtvza')
     call mtvza(FileId,TabSlots,Kobs,Kw,iterr,Conformity)
+    CurrentThinning = ObsThinning%mtvza
   end select
   call h5fclose_f(FileId,Error)
   If (.not. Conformity)  write(batout,'("WARNING - BATOR : file ",A," not conform.")') trim(FileName)
   call PrintMessages(HdfConfig(tref_ficobs(kfic)%Template)%ssensor,iterr)
+
+! 01 Reduced obs (thinning)
+!---------------------------------------------
+  call Thinning(CurrentThinning,kPreviousObs,kPreviousW,kobs,kw,NewObs,NewW)
+  kobs = NewObs
+  kw   = NewW
 
   if (lhook) call dr_hook('ExpandHdf5File',1,zhook_handle)
 END SUBROUTINE ExpandHdf5File

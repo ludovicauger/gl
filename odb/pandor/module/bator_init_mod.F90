@@ -26,8 +26,8 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & naeolus_spectrometer, naeolus_tripod_corr, LVARBC_APD, &
                        & llignore_tpd, ll_applyqc1, ll_applyqc2, ll_applyqc3, NbGpsroMaxLevels, &
                        & NbTempMaxLevels,TempSondOrTraj,TempSondSplit, NbMinLevelHr, &
-                       & ElimTemp0, ElimPilot0, LPacome, Origine,&
-                       & LPERTOBS, NMEMBER, SATMINALTI,  &
+                       & ElimTemp0, ElimPilot0, LPacome,&
+                       & LPERTOBS, NMEMBER, SATMINALTI, ObsThinning, ObsReduction, ReadNamelObsThinning, &
                        & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE, &
                        & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
                        & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG
@@ -74,6 +74,7 @@ SUBROUTINE bator_initloc
 !  15/01/2015 Guillaume F. : adding NbMinLevelHr
 !  31/03/2015 F. Guillaume : addin ElimTemp0 and ElimPilot0
 !  08/04/2015 F.Guillaume  : adding LPacome and Origine
+!  21/08/2019 F.Guillaume  : delete Origine
 !-------------------------------------------------------------
 ! Modifications  ODB
 !  18/01/2000 : Puech D. : utilisation des yom arpege
@@ -456,7 +457,6 @@ SUBROUTINE bator_initloc
   NbMinLevelHr    = 200    ! nombre minimum de niveaux pour un temp HR
 
   LPacome         = .FALSE.! autorise les radome francais si .TRUE.
-  Origine(1:20)   = -1     ! on rejette tous les radome francais par defaut
 
   FORCE_MTD_POOL_BALANCE = 0    ! Imposer la methode de repartition de charge
   PACKETSIZE_POOL_BALANCE = 64  ! Taille des packets pour la répartition de charge
@@ -579,7 +579,19 @@ SUBROUTINE bator_initloc
     case default
       write(batout,'("*** INFO - BATOR : lecture namelist BUFR OK.")')
     end select
-    
+
+    if (ReadNamelObsThinning) then
+      rewind(batnam)
+      read(batnam, NML=VALIDATION,IOSTAT=iret)                                       ! pour Obs reduction
+      select case (iret)
+      case (:-1)
+        write(batout,'(/,"** WARNING - BATOR : VALIDATION vide.",/)')
+      case (1:)
+        write(batout,'(/,"** WARNING - BATOR : VALIDATION incorrecte.",/)')
+      case default
+        write(batout,'("*** INFO - BATOR : lecture namelist VALIDATION OK.")')
+      end select
+    endif
   endif
   CLOSE(batnam)
 
@@ -705,7 +717,6 @@ SUBROUTINE bator_initloc
   WRITE(BATOUT,'("*** INFO - BATOR : TempSondSplit   = ",L8)') TempSondSplit
   WRITE(BATOUT,'("*** INFO - BATOR : NbMinLevelHr    = ",I3.3)') NbMinLevelHr
   WRITE(BATOUT,'("*** INFO - BATOR : LPacome         = ",L8)') LPacome
-  WRITE(BATOUT,'("*** INFO - BATOR : Origine         = ",20(I3,1x))') Origine
 
   IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
   RETURN

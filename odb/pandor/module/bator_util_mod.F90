@@ -29,8 +29,9 @@ MODULE BATOR_UTIL_MOD
 USE PARKIND1, ONLY           : JPIM, JPRD, JPIB, JPRB
 USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY       :  &
-                             & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
-                             & ncilat, ncilon, ncilet, nabso, rabso, ncinlv, ncitla, ncitlo, abor1
+                             & batout, nmxsur, radians,idatdeb, idatfin, inbobs, zent,  zentsup, zwagon, clsid, &
+                             & ncizon, nciotp, ncilat, ncilon,  ncilet,  nabso,  rabso, ncinlv,  ncitla, ncitlo,&
+                             & abor1,  rabsi
 USE BATOR_DATETIME_MOD, ONLY : NewDate,ReturnDateArray,TDate,DiffDate
 USE YOMDB
 USE EGGANGLES, ONLY    : ANGLE_DOMAIN
@@ -1517,6 +1518,56 @@ endif
 IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE map_mfids
+
+!=====================================================================
+
+subroutine Thinning(CurrentThinning,PreviousObs,PreviousW,kobs,kw,NewObs,NewW)
+  integer(kind=jpim), intent(in)  :: CurrentThinning, PreviousObs, kobs
+  integer(kind=jpib), intent(in)  :: PreviousW, kw
+  integer(kind=jpim), intent(out) :: NewObs
+  integer(kind=jpib), intent(out) :: NewW
+  integer(kind=jpim)              :: NbInputObs ,NbWagToShift, i, j, k
+  integer(kind=jpib)              :: NbWagons, PosWagToShift
+  REAL(KIND=jprd)                 :: zhook_handle
+
+  IF (LHOOK) CALL DR_HOOK('thinning',0,ZHOOK_HANDLE)
+
+  NbInputObs = kobs - PreviousObs
+
+
+  if (NbInputObs < CurrentThinning .or. CurrentThinning < 2) then
+    NewObs = kobs
+    NewW   = kw
+  else
+    write(batout,'("*** INFO - BATOR : thinning for validation 1/",I6.6)') CurrentThinning
+    NewObs        = PreviousObs
+    NewW          = PreviousW
+    PosWagToShift = NewW + 1
+    do i= PreviousObs+1 ,kobs, CurrentThinning
+      NewObs            = NewObs + 1
+      NbWagToShift      = zent(i,ncinlv)
+      zent(NewObs,:)    = zent(i,:)
+      zentsup(NewObs,:) = zentsup(i,:)
+      clsid(NewObs)     = clsid(i)
+
+      do j= 0,NbWagToShift - 1
+        NewW           = NewW + 1
+        zwagon(NewW,:) = zwagon(PosWagToShift+j,:)
+      enddo
+      do k= i, min(i+CurrentThinning-1,kobs)
+        PosWagToShift = PosWagToShift + zent(k,ncinlv)
+      enddo
+
+    enddo
+    zwagon(NewW+1:,:) = rabsi
+    zent(NewObs+1:,:) = rabsi
+    zentsup(NewObs+1:,:) = rabsi
+    clsid(NewObs+1:) = "xxxxxTBD"
+  endif
+
+  IF (LHOOK) CALL DR_HOOK('thinning',1,ZHOOK_HANDLE)
+
+end subroutine thinning
 
 !=====================================================================
 
