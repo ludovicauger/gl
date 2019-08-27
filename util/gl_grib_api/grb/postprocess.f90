@@ -78,7 +78,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            inkey%level     = outgeo%nlev
            inkey%levtype   = 'hybrid'
 
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey,nreadkey_orig)
            IF ( inkey%pos /= -1 ) allfld(:,:,j) = allfld(:,:,inkey%pos)
 
         ELSEIF ( readkey(j)%level   == 75     .AND.   &
@@ -104,13 +104,13 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         inkey%shortname = 'u'
         inkey%level     = readkey(j)%level
         inkey%levtype   = readkey(j)%levtype
-        CALL soft_check_key(inkey,readkey,nreadkey,.TRUE.)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig,.TRUE.)
         u_ind=inkey%pos
 
         inkey%shortname = 'v'
         inkey%level     = readkey(j)%level
         inkey%levtype   = readkey(j)%levtype
-        CALL soft_check_key(inkey,readkey,nreadkey,.TRUE.)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig,.TRUE.)
         v_ind=inkey%pos
 
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
@@ -153,14 +153,14 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         inkey%level     = readkey(j)%level
         inkey%levtype   = readkey(j)%levtype
         inkey%tri       = readkey(j)%tri
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig)
         u_ind=inkey%pos
 
         inkey%shortname = 'vgst'
         inkey%level     = readkey(j)%level
         inkey%levtype   = readkey(j)%levtype
         inkey%tri       = readkey(j)%tri
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig)
         v_ind=inkey%pos
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
            allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
@@ -178,7 +178,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         !
 
         inkey = readkey(j)
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,j)  = allfld(:,:,inkey%pos) / gconv
            IF (printlev > 1 ) CALL print_grib_api_key('Rescale:',inkey)
@@ -211,7 +211,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         inkey%level     = 000
         inkey%levtype   = 'heightAboveGround'
         inkey%tri = 004 
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig)
         ikey = inkey%pos
 
         i=0
@@ -240,7 +240,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
         IF ( readkey(j)%level /= 0 ) THEN
            inkey = readkey(j)
-           CALL soft_check_key(inkey,readkey,nreadkey)
+           CALL soft_check_key(inkey,readkey,nreadkey_orig)
            IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
               allfld(:,:,j) = allfld(:,:,inkey%pos)
            ENDIF
@@ -259,7 +259,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         inkey%level   = 0
         inkey%levtype = 'heightAboveGround'
         inkey%tri     = 4 
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig)
         ikey = inkey%pos
         allfld(:,:,ikey)=0._jprb
 

@@ -57,7 +57,7 @@ endif
 GRIBLIB := $(ECCODES_LIB) -Wl,-rpath=$(ECCODES)/lib
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(ECCODES_INCLUDE)
 CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 
 # depf90mod.x search extensions ( -f is default )

@@ -26,7 +26,9 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  ! Local
  INTEGER(KIND=jpim) :: i,j,ii,npar,     &
             parpos(nreadkey),           &
-            mslp_ind,vd_ind,u_ind,v_ind,gp_ind
+            mslp_ind,vd_ind,u_ind,      &
+            v_ind,gp_ind,               &
+            nreadkey_orig
 
  INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
 
@@ -84,6 +86,8 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  parpos  = -1
  parname = '#'
  npar    = 0
+
+ nreadkey_orig = nreadkey-npppkey
 
  input_is_ecmwf =.FALSE.
 
@@ -153,7 +157,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
       key         = readkey(i)
       key%levtype = 'hybrid'
       key%level   = 1
-      CALL soft_check_key(key,readkey,nreadkey)
+      CALL soft_check_key(key,readkey,nreadkey_orig)
 
       IF (key%pos /= -1 ) THEN
         DO ii=1,npar
@@ -184,12 +188,12 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  key%shortname = 'pres'
  key%level     = 0
  key%levtype   = 'heightAboveGround'
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey_orig)
  IF ( key%pos == -1 ) THEN
    key%shortname = 'lnsp'
    key%level     = 1
    key%levtype   = 'hybrid'
-   CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
+   CALL soft_check_key(key,readkey,nreadkey_orig,.TRUE.)
  ENDIF
 
  ALLOCATE(ps(geo%nlon,geo%nlat))
@@ -202,7 +206,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  key%level     = 0
  key%levtype   = 'heightAboveGround'
 
- CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
+ CALL soft_check_key(key,readkey,nreadkey_orig,.TRUE.)
  fis(:,:) = allfld(:,:,key%pos)
 
  ALLOCATE(t2m(geo%nlon,geo%nlat))
@@ -211,12 +215,12 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  key%level     = 2
  key%levtype   = 'heightAboveGround'
 
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey_orig)
  IF ( key%pos == -1 ) THEN
     key%shortname = 't'
     key%level     = 0
     key%levtype   = 'heightAboveGround'
-    CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
+    CALL soft_check_key(key,readkey,nreadkey_orig,.TRUE.)
  ENDIF 
 
  t2m(:,:) = allfld(:,:,key%pos)
@@ -228,7 +232,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
    key%level     = 0
    key%levtype   = 'heightAboveGround'
 
-   CALL soft_check_key(key,readkey,nreadkey)
+   CALL soft_check_key(key,readkey,nreadkey_orig)
    gp_ind=-1
    IF (key%pos /= -1 ) THEN
      gp_ind=key%pos
@@ -269,7 +273,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     IF ( do_t ) THEN
        IF ( .NOT. ALLOCATED(t)) ALLOCATE(t(geo%nlon,geo%nlat,geo%nlev))
        key%shortname = 't'
-       CALL soft_check_key(key,readkey,nreadkey)
+       CALL soft_check_key(key,readkey,nreadkey_orig)
        IF ( key%pos == -1 ) THEN
           CALL print_grib_api_key('Missing:',key)
           t(:,:,i) = misval
@@ -280,7 +284,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     IF ( do_q ) THEN
        IF ( .NOT. ALLOCATED(q)) ALLOCATE(q(geo%nlon,geo%nlat,geo%nlev))
        key%shortname = 'q'
-       CALL soft_check_key(key,readkey,nreadkey)
+       CALL soft_check_key(key,readkey,nreadkey_orig)
        IF ( key%pos == -1 ) THEN
           CALL print_grib_api_key('Missing:',key)
           q(:,:,i) = misval
@@ -296,7 +300,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
       ! U
       u_ind=-1
       key%shortname = 'u'
-      CALL soft_check_key(key,readkey,nreadkey)
+      CALL soft_check_key(key,readkey,nreadkey_orig)
       IF (key%pos /= -1 ) THEN
         u_ind=key%pos
       ENDIF
@@ -304,7 +308,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
       ! V
       v_ind=-1
       key%shortname = 'v'
-      CALL soft_check_key(key,readkey,nreadkey)
+      CALL soft_check_key(key,readkey,nreadkey_orig)
       IF (key%pos /= -1 ) THEN
         v_ind=key%pos
       ENDIF
@@ -312,7 +316,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
       ! Vertical divergence
       vd_ind=-1
       key%shortname = 'vdiv'
-      CALL soft_check_key(key,readkey,nreadkey)
+      CALL soft_check_key(key,readkey,nreadkey_orig)
       IF (key%pos /= -1 ) THEN
         vd_ind=key%pos
       ENDIF
@@ -352,7 +356,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
     DO ii=1,npar
        key%shortname = parname(ii)
-       CALL soft_check_key(key,readkey,nreadkey)
+       CALL soft_check_key(key,readkey,nreadkey_orig)
        IF ( key%pos == -1 ) THEN
          xx(:,:,i,ii) = misval
        ELSE
