@@ -160,3 +160,5 @@ shuman_mf.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 extper_mod.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 prefpbipos.o :  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
 posfpbipos.o:  FCFLAGS := $(subst -check bounds,-check nobounds,$(FCFLAGS))
+
+C_codes.o:  CCFLAGS := $(subst -O2,-O0,$(CCFLAGS))

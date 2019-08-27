@@ -26,7 +26,7 @@ module load nsc-default
 module load buildenv-intel/2015-1  
 module load netcdf/4.3.2-i1501-hdf5-1.8.14
 module load hdf5/1.8.14-i1501
-module load eccodes/2.8.2-i1501
+module load eccodes/2.8.2-i1501-aec
 module load python/2.7.9-smhi-mkl-1
 module load gdal/2.1.0-i1501-netcdf-4.3.2-hdf5-1.8.14
 module load smhi-modules
@@ -60,13 +60,15 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:$NETCDF_DIR/lib:$HDF5_DIR/lib
 # Climate and satellite data location
 #
 export JBDIR=/home/harmonie/data
-export HM_SAT_CONST=/nobackup/smhid13/sm_uandr/HARMONIE/data/sat_const/40h1
+export RTTOV_COEFDIR=/nobackup/smhid13/sm_uandr/HARMONIE/data/sat_const/43h2
+export HM_SAT_CONST=/nobackup/smhid13/sm_uandr/HARMONIE/data/sat_const/43h2
 
 export HM_CLDATA=/nobackup/smhid13/sm_uandr/HARMONIE/data/climate/
 export E923_DATA_PATH=$HM_CLDATA/E923_DATA/38h1.1
 export PGD_DATA_PATH=$HM_CLDATA/PGD
 export GMTED2010_DATA_PATH=$HM_CLDATA/GMTED2010
 export SOILGRID_DATA_PATH=$HM_CLDATA/SOILGRID
+unset ECOCLIMAP_DATA_PATH
 
 # git exclude, set this empty if you also would like to syncronize the git directories
 export RSYNC_EXCLUDE='--exclude=.git --exclude=.gitignore'
@@ -119,7 +121,7 @@ fi
 export EC_PROFILE_HEAP=0
 
 # NEMO data path
-export NEMO_DATA_PATH=/nobackup/smhid13/sm_uandr/HARMONIE/data/NEMO_KRILL/@YYYY@/@MM@/
+export NEMO_DATA_PATH=/nobackup/smhid15/sm_uandr_sftp/incoming/NEMO/@YYYY@/@MM@/
 
 # GRIB
 export generatingCentre=251

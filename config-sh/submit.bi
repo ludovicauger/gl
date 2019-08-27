@@ -34,7 +34,7 @@ $ompth_1nod = 16;
 
 # Number of processors and pools
 $nprocx=16;
-$nprocy=24;
+$nprocy=16;
 if ( $ENV{IO_SERVER} eq 'yes' ) {
   $nproc_io=$tpn_fc;  # always 1 node
 } else {
@@ -56,7 +56,7 @@ $nnode_min = 8;
 $npools = $nnode_min*$ntasks;
 
 # Canari pools, could be different
-$npools_canari= 64;
+$npools_canari= 32;
 $nodes_canari= ceil($npools_canari / $maxtasks );
 
 %backg_job= (
