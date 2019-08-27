@@ -246,13 +246,14 @@ SUBROUTINE bator_lecobsoul0(kfic)
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
-  INTEGER(KIND=JPIM)                :: ival, inbw, ilw, j, iotp, ioch, icodmes
+  INTEGER(KIND=JPIM)                :: inbw, ilw, j, iotp, ioch, icodmes
+  integer(kind=jpim)                :: ival1, ival2, ival3, ival4, ival5
   INTEGER(KIND=JPIM),DIMENSION(0:3) :: itb
-  INTEGER(KIND=JPIM)                :: ilnsup, iretalloc
-  CHARACTER(LEN=8)                  :: cval
+  INTEGER(KIND=JPIM)                :: ilnsup, iretalloc, iret
+  CHARACTER(LEN=10)                  :: cval
   CHARACTER(LEN=17)                 :: nomfic
   CHARACTER(LEN=256)                :: cl_error
-  REAL(KIND=JPRD)                   :: zval
+  REAL(KIND=JPRD)                   :: zval1, zval2, zval3
   REAL(KIND=JPRD), ALLOCATABLE      :: ztval(:)
   REAL(KIND=JPRD)                   :: ZHOOK_HANDLE
 
@@ -278,28 +279,45 @@ SUBROUTINE bator_lecobsoul0(kfic)
     ilw=TREF_FICOBS(kfic)%ilwag
     ALLOCATE (ztval(ilw),STAT=iretalloc)
     IF (iretalloc /= 0) CALL Abor1('** ERROR : bator_lecobsoul0() cannot allocate memory for ztval(:)')
-    OPEN (NULOBI,FILE=trim(nomfic),FORM='FORMATTED',STATUS='OLD',ERR=901)
-    READ (NULOBI,*,ERR=902,END=200) ival,ival
-100 continue
-    READ (NULOBI,*,ERR=902,END=200) &
-        & ival,iotp,ioch,zval,zval,cval,ival,ival,zval,inbw,ival,ival, &
-        & (ztval(:),j=1,inbw)  
-    TREF_FICOBS(kfic)%nbwag=TREF_FICOBS(kfic)%nbwag+inbw
-    TREF_FICOBS(kfic)%nbobs=TREF_FICOBS(kfic)%nbobs+1
-    icodmes = MOD(ioch,1000)
-    IF (icodmes == NGTHRB) THEN
-      inbw=inbw-3 ; itb(3)=1
-    ELSEIF ((iotp == NSATOB).AND.(icodmes == NSTB87)) THEN
-      inbw=inbw-1 ; itb(1)=1
-    ELSEIF (iotp == NSCATT) THEN
-      inbw=inbw-1 ; itb(1)=1
-    ELSEIF (icodmes == NSSMI) THEN
-      inbw=inbw-2 ; itb(2)=1
-    ELSE
-      itb(0)=1
-    ENDIF
-    GO TO 100
-200 CONTINUE
+    OPEN (NULOBI,FILE=trim(nomfic),FORM='FORMATTED',STATUS='OLD',IOSTAT=iret)
+    if (iret /= 0) then
+      WRITE(cl_error,'("ERR : bator_lecobsoul0 : erreur ouverture ",A)') nomfic
+      CALL Abor1(TRIM(cl_error))
+    endif
+    READ (NULOBI,*,iostat=iret) ival1,ival2
+    if (iret /= 0) then
+      WRITE(cl_error,'("ERR : bator_lecobsoul0 : OBsoul incorrect ",A)') nomfic
+      CALL Abor1(TRIM(cl_error))
+    endif
+    do while (iret == 0)
+      READ (NULOBI,'(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,2X,A10,2X,I8,1X,I6,1X,ES12.5,1X,I5)',advance='no',iostat=iret)&
+          & ival1,iotp,ioch,zval1,zval2,cval,ival2,ival3,zval3,inbw
+      READ(NULOBI,*,iostat=iret) (ztval(:),j=1,inbw)
+      select case(iret)
+      case(:-1)
+        print *, "FIN DE FICHIER"
+        exit
+      case(1:)
+        WRITE(cl_error,'("ERR : bator_lecobsoul0 : OBsoul incorrect ",A)') nomfic
+        CALL Abor1(TRIM(cl_error))
+      case default
+        TREF_FICOBS(kfic)%nbwag=TREF_FICOBS(kfic)%nbwag+inbw
+        TREF_FICOBS(kfic)%nbobs=TREF_FICOBS(kfic)%nbobs+1
+        icodmes = MOD(ioch,1000)
+        IF (icodmes == NGTHRB) THEN
+          inbw=inbw-3 ; itb(3)=1
+        ELSEIF ((iotp == NSATOB).AND.(icodmes == NSTB87)) THEN
+          inbw=inbw-1 ; itb(1)=1
+        ELSEIF (iotp == NSCATT) THEN
+          inbw=inbw-1 ; itb(1)=1
+        ELSEIF (icodmes == NSSMI) THEN
+          inbw=inbw-2 ; itb(2)=1
+        ELSE
+          itb(0)=1
+        ENDIF
+      end select
+    enddo
+
     DEALLOCATE (ztval)
     IF (sum(itb(:)) > 1) THEN
       ilnsup = -999
@@ -318,15 +336,6 @@ SUBROUTINE bator_lecobsoul0(kfic)
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECOBSOUL0',1,ZHOOK_HANDLE)
   RETURN
-
-!---------- Gestion des erreurs -------------------------------
-901  continue
-  WRITE(cl_error,'("ERR : bator_lecobsoul0 : erreur ouverture ",A)') nomfic
-  CALL Abor1(TRIM(cl_error))
-
-902  continue
-  WRITE(cl_error,'("ERR : bator_lecobsoul : erreur lecture OBSOUL ",I8)') TREF_FICOBS(kfic)%nbobs
-  CALL Abor1(TRIM(cl_error))
 
 END SUBROUTINE bator_lecobsoul0
 
