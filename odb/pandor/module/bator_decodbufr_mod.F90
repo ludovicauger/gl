@@ -88,10 +88,10 @@ MODULE BATOR_DECODBUFR_MOD
 
 USE PARKIND1, ONLY       : jpim , jprd, jpib
 USE PARERSCA, ONLY       : JPANT, JPACELL ,JPACELL_HR, JPOOCEANSAT2, JPOSCATSAT1, JPHHY2A, JPRISS,&
-                         & JPOOCEANSAT3, JPHHY2B
+                         & JPOOCEANSAT3, JPHHY2B, JPFCFOSAT
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
 USE YOMCOCTP, ONLY       : NSCATT ,NSCAT5 ,NSCATTSQ ,NSCAT5SQ ,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ,&
-                         & NSCAT6 ,NSCAT6SQ,&
+                         & NSCAT6 ,NSCAT6SQ, NSCAT7 ,NSCAT7SQ,&
                          & NSYNOP, NSRSCD, NATSCD, NSYRCD, NRADOH, NPGPS,&
                          & NAIREP, NMDEHS, NACARS, NAMDAR, NAIRCD,&
                          & NDRIBU, NBATHY, NTESAC, NDRBCD,&
@@ -2509,11 +2509,6 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
   inbwbodies = tconfig%icheck(1)    ! max nb of wind bodies per obs
   iflag      = 15   ! body quality flag (3 in 1) and (3 in 3)
   iobs0      = kobs
-! note: Kuscat is supposed currently to decode only one Code Type (NSCAT6 for Oscat data)
-!   if a new platform has an other codetype, llmkcmarpl and llreorder must be defined in
-!   subset loop, from LMKCMARPL/LSCAT_REORDER values and a-priori from satid value from BUFR file (see Ascat routine)
-  llmkcmarpl = LMKCMARPL(NSCAT6SQ,NSCATTSQ) !Oscat
-  llreorder  = LSCAT_REORDER(NSCAT6SQ) !tune the call to SortScatIdx
 
   DO j=0,ksup(6)-1
 
@@ -2540,9 +2535,17 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     zent(kobs,NCIOTP) = NSCATT
     zent(kobs,NCIRFL) = 11111
     iprod = ksec1(3)
-    zent(kobs,NCIOCH) = ksec1(4)*100000+iprod*1000+NSCAT6   ! iprodsec+iprod+codetype !TOCH
     isatid= NINT( MIN( MAX(0._jprd,values(j*kel+tconfig%iindice(001007))),REAL(NABSO,jprd) ) ) ! ident
     WRITE(clsid(kobs),'(5x,i3.3)') isatid ! ident
+    IF (isatid==JPFCFOSAT) THEN
+      zent(kobs,NCIOCH) = ksec1(4)*100000+iprod*1000+NSCAT7   ! iprodsec+iprod+codetype !TOCH
+      llmkcmarpl = LMKCMARPL(NSCAT7SQ,NSCATTSQ) !Oscat
+      llreorder  = LSCAT_REORDER(NSCAT7SQ) !tune the call to SortScatIdx
+    ELSE
+      zent(kobs,NCIOCH) = ksec1(4)*100000+iprod*1000+NSCAT6   ! iprodsec+iprod+codetype !TOCH
+      llmkcmarpl = LMKCMARPL(NSCAT6SQ,NSCATTSQ) !Oscat
+      llreorder  = LSCAT_REORDER(NSCAT6SQ) !tune the call to SortScatIdx
+    ENDIF
     idate = values(j*kel+inddate)*10000+values(j*kel+inddate+1)*100+values(j*kel+inddate+2)
     zent(kobs,NCIDAT) = idate
     zent(kobs,NCIETM) = values(j*kel+inddate+3)*10000+values(j*kel+inddate+4)*100+values(j*kel+inddate+5)
@@ -2553,6 +2556,7 @@ SUBROUTINE Kuscat(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     if(ANY(isatid==(/JPOOCEANSAT2,JPOSCATSAT1,JPOOCEANSAT3/))) zentsup(kobs,1) = 288 !OSCAT sensor
     if(ANY(isatid==(/JPHHY2A,JPHHY2B/))) zentsup(kobs,1) = 686 !HSCAT sensor
     if(isatid==JPRISS)  zentsup(kobs,1) = 314 !RSCAT sensor
+    if(isatid==JPFCFOSAT) zentsup(kobs,1) = 943 !FSCAT sensor
     zentsup(kobs,2)   = values(j*kel+tconfig%iindice(021109))  ! cell quality flag
     zentsup(kobs,3)   = values(j*kel+tconfig%iindice(006034))  ! cell number
     zentsup(kobs,4)   = 0   ! home-made cell quality flag default value
