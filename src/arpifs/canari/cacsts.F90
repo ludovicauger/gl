@@ -159,7 +159,7 @@ ZEPS   = 1.E-13_JPRB
 ZEPW   = 1.E-3_JPRB
 ZECHGU = REAL(NECHGU,JPRB) * 3600._JPRB
 !*    Seuil d'evaporation min. pour analyse de W (SEVAP en mm/jour)
-ZEVAP  = -SEVAP / 86400._JPRB
+IF (LAEICS) ZEVAP  = -SEVAP / 86400._JPRB
 
 !*   1.2  Initialisation des variables intermediaires pour ISBA
 
