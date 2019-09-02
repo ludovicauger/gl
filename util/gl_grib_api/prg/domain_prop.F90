@@ -47,7 +47,7 @@ PROGRAM domain_prop
 
  REAL(KIND=jprb) :: hgt_low_mlev,resol
 
- LOGICAL :: found_namelist,geo_diff,rot_diff,too_small
+ LOGICAL :: found_namelist,geo_diff,rot_diff,too_small,done_final
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', & 
@@ -247,10 +247,11 @@ PROGRAM domain_prop
       rotgeo%dlon = resol
       rotgeo%dlat = resol
 
-      too_small = .TRUE.
+      too_small  = .TRUE.
+      done_final = .FALSE.
       i=0
       DO WHILE ( too_small .AND. i < 25 ) 
-        
+
         CALL regrot(geo%west,geo%south,   &
                 rotgeo%west,rotgeo%south, &
                 rotgeo%polon,rotgeo%polat,1)
@@ -278,7 +279,15 @@ PROGRAM domain_prop
         demand_inside = .FALSE.
         CALL setup_interpol(rotgeo,geo)
         CALL setup_weights(3,geo,rotgeo,ltmp)
+
         too_small = ANY(.NOT.inside)
+
+        IF ( done_final ) EXIT
+        IF ( .NOT. too_small ) THEN
+         done_final = .TRUE.
+         too_small  = .TRUE.
+        ENDIF
+
         DEALLOCATE(ltmp)
         CALL clear_interpol
 
