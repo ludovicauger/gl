@@ -5534,8 +5534,6 @@ SUBROUTINE Synop(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,iter_
       ENDIF
     ENDIF
 
-    IF (valt == rabso .AND. l_ship) valt=0.0
-
 ! --- recuperation de l'ammendement
     i_ammend = ksec1(4)
 
@@ -9418,7 +9416,6 @@ SUBROUTINE DriftBuoy(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
-    zent(kobs,NCIALT) = 0.0
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
 ! --- recuperation et controle de la pression et de la pmer
@@ -9592,7 +9589,6 @@ SUBROUTINE Moored(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
     zent(kobs,NCIETM) = t_date(4)*10000+t_date(5)*100+t_date(6)
     zent(kobs,NCILAT) = vlat
     zent(kobs,NCILON) = vlon
-    zent(kobs,NCIALT) = 0.0
     zent(kobs,NCIRLN) = ktdlst(1)              ! type de codage bufr
 
 ! --- recuperation et controle de la pression et de la pmer
