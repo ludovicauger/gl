@@ -187,6 +187,16 @@ sub Harmonie_domains{
       'LON0'    => '0.0',
       'LAT0'    => '53.5',
    },
+   'IRELAND75'=>{
+      'TSTEP'   => '180',
+      'NLON'    => '100',
+      'NLAT'    => '100',
+      'LONC'    => '-8.5',
+      'LATC'    => '53.50',
+      'GSIZE'   => '7500.',
+      'LON0'    => '0.0',
+      'LAT0'    => '53.5',
+   },
    'IRELAND25'=>{
       'TSTEP'  => '75',
       'NLON'   => '540',

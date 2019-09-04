@@ -225,6 +225,12 @@ elif [ "$DOMAIN" = IRELAND150 ]; then
      f_JBCV=stabfiltn_ireland150_20060920_168.cv
      f_JBBAL=stabfiltn_ireland150_20060920_168.bal
    fi
+elif [ "$DOMAIN" = IRELAND75 ]; then
+   if [ "$VLEV" == "65" ]; then
+     JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}
+     f_JBCV=stabfiltn_IRELAND75L65_jbconv.cv
+     f_JBBAL=stabfiltn_IRELAND75L65_jbconv.bal
+   fi
 elif [ "$DOMAIN" = IRELAND25 ]; then
    if [ "$VLEV" == "HIRLAM_60" ]; then
      JBDIR=${JBDIR-"ec:/hirlam/harmonie_jbdata"}

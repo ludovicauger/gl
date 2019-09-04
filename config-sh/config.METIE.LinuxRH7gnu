@@ -24,7 +24,7 @@ export MAKE_OWN_PRECOMPILED=no
 export MAKEUP_BUILD_DIR=$HM_LIB
 
 export ECFLOWUI=${ECFLOWUI-ecflowview}
-export TASK_LIMIT=${TASK_LIMIT-2}  # Maximum number of jobs submitted by ecflow
+export TASK_LIMIT=${TASK_LIMIT-4}  # Maximum number of jobs submitted by ecflow
 export JOBOUTDIR=$HM_DATA/task_logfiles
 
 # Configuration identifier for makeup and other util config files
