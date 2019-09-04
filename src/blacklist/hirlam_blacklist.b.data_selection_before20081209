@@ -24,11 +24,15 @@ if (OBSTYP = synop) then
         if (PRESS <= 300.) then fail(CONSTANT); endif;
     endif;
 
-   if (VARIAB = rh2m) then
+    if (VARIAB = rh2m) then
 	if (CODTYP in (21, 22, 23, 24)) then fail(CONSTANT); endif;
 	if (RLSMASK < 0.5) then fail(CONSTANT); endif;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
-   endif;
+    endif;
+
+    if VARIAB in (ps, z) then
+        if (STALT >= 500.) then fail(CONSTANT); endif;
+    endif;
 
 endif;
 

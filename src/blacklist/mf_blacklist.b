@@ -379,7 +379,7 @@ if (OBSTYP = dribu) then
         if (RLSMASK > 0.) then fail(CONSTANT); endif;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
     endif;
- 
+
 endif;
 
 !-------------------- AIREP CONSTANT DATA SELECTION -------------------------
@@ -405,7 +405,7 @@ if (OBSTYP = temp) then
                       300.,250.,200.,150.,100.,70.,50.,30.,20.,10.)) then
         if (PRESS > MODPS) then fail(CONSTANT); endif;
     else
-        if (PRESS > (MODPS*((1.-(.0065*(STALT-MODORO)/288.15))**5.256))+3.5) then 
+        if (PRESS > (MODPS*((1.-(.0065*(STALT-MODORO)/288.15))**5.256))+3.5) then
                 fail(CONSTANT); endif;
     endif;
 
@@ -430,7 +430,7 @@ if (OBSTYP = pilot) then
                      300.,250.,200.,150.,100.,70.,50.,30.,20.,10.) then
         if (PRESS > MODPS) then fail(CONSTANT); endif;
     else
-        if (PRESS > (MODPS*((1.-(.0065*(STALT-MODORO)/288.15))**5.256))+3.5) then 
+        if (PRESS > (MODPS*((1.-(.0065*(STALT-MODORO)/288.15))**5.256))+3.5) then
                  fail(CONSTANT); endif;
     endif;
 
