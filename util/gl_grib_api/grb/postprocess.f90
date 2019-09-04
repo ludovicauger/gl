@@ -28,7 +28,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
  ! Local variable
 
- INTEGER(KIND=jpim) :: ikey,i,j,u_ind,v_ind,nreadkey_orig
+ INTEGER(KIND=jpim) :: i,j,u_ind,v_ind,nreadkey_orig
  REAL(KIND=jprb), ALLOCATABLE :: ugeo(:,:),vgeo(:,:)
  LOGICAL            :: just_copy
 
@@ -207,29 +207,25 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         ! Calculate net latent heat flux
         !
 
-        inkey%shortname = 'lhf'
-        inkey%level     = 000
-        inkey%levtype   = 'heightAboveGround'
-        inkey%tri = 004 
-        CALL soft_check_key(inkey,readkey,nreadkey_orig)
-        ikey = inkey%pos
-
         i=0
         inkey%shortname = 'lhe'
+        inkey%level     = 000
+        inkey%levtype   = 'heightAboveGround'
+        inkey%tri       = 004 
         CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
         IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
            i = i + 1
         ENDIF
 
         inkey%shortname = 'lhsub'
         CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
         IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+           allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
            i = i + 1
         ENDIF
 
-        IF ( i /= 2 ) allfld(:,:,ikey) = rmisval
+        IF ( i /= 2 ) allfld(:,:,j) = rmisval
 
 
      CASE('tp','tpsolid')
@@ -250,18 +246,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         ! Set time range indicator 
         readkey(j)%tri = 4
 
-        IF ( readkey(j)%shortname == 'tp' ) THEN
-          inkey%shortname = 'tp'
-        ELSE
-          inkey%shortname = 'tpsolid'
-        ENDIF
-
-        inkey%level   = 0
-        inkey%levtype = 'heightAboveGround'
-        inkey%tri     = 4 
-        CALL soft_check_key(inkey,readkey,nreadkey_orig)
-        ikey = inkey%pos
-        allfld(:,:,ikey)=0._jprb
+        allfld(:,:,j)=0._jprb
 
         ! Accumulated snow
         inkey%shortname = 'snow'
@@ -287,7 +272,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
            CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
            ENDIF
 
            ! Accumulated graupel
@@ -297,7 +282,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            inkey%tri       = 4 
            CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
            ENDIF
 
            ! Accumulated hail
@@ -307,7 +292,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            inkey%tri       = 4 
            CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
            ENDIF
            IF ( readkey(j)%shortname == 'tp' ) THEN
              ! Accumulated rain
@@ -317,7 +302,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
              inkey%tri       = 4 
              CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
              IF ( inkey%pos /= -1 ) THEN
-               allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+               allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
              ENDIF
            ENDIF
 
@@ -348,7 +333,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            inkey%tri       = 4 
            CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
            ENDIF
 
            ! Accumulated large scale snow
@@ -358,7 +343,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            inkey%tri       = 4 
            CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
            IF ( inkey%pos /= -1 ) THEN
-              allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+              allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
            ENDIF
 
            IF ( readkey(j)%shortname == 'tp' ) THEN
@@ -370,7 +355,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
              inkey%tri       = 4 
              CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
              IF ( inkey%pos /= -1 ) THEN
-                allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+                allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
              ENDIF
   
              ! Accumulated convective rain
@@ -380,7 +365,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
              inkey%tri       = 4 
              CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
              IF ( inkey%pos /= -1 ) THEN
-                allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+                allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
              ENDIF
 
            ENDIF
