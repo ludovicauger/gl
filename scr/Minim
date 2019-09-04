@@ -192,9 +192,13 @@ JLOBS=.TRUE.
 JLSKIPMIN=.FALSE.
 JLCHRESINCR=.FALSE.
 JLNHDYN=.FALSE.
-LBBVARBC=.TRUE.
 LTOVSCV=.FALSE.
 
+if [ $LVARBC == "T" ];then
+ LBVARBC=".TRUE."
+else
+ LBVARBC=".FALSE."
+fi
 #--- namelist
 NAMELIST=$WRK/$WDIR/namelist
 Get_namelist minimization $NAMELIST
@@ -205,7 +209,7 @@ sed -e "s/NBPROC/${NPROC}/g"   \
     -e "s/LCLOUDFRACTI/$LCLOUDFRACTI/g" \
     -e "s/NREDNMC/${REDNMC}/"  \
     -e "s/NBZONVAR_EW=NBZONVAR_EW/NBZONVAR_EW=$NBZONVAR_EW/g" \
-    -e "s/LBVARBC/$LBBVARBC/"  \
+    -e "s/LVARBC=LBVARBC/LVARBC=$LBVARBC/"  \
     -e "s/NBUPTRA/${JUPTRA}/g" \
     -e "s/LBOBS/${JLOBS}/g" \
     -e "s/LBSKIPMIN/${JLSKIPMIN}/g" \
