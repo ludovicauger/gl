@@ -92,9 +92,10 @@ for FF in $VERILIST; do
     if [ ! -s vobs${CDTG} ] ; then
 
      LOBDIR=$( Parse_dates.pl $OBDIR $ODTG )
-     [[ -s $LOBDIR ]] || $MKDIR $LOBDIR
    
      if [ ! -s $LOBDIR/obver$ODTG ] && [ "$COMPCENTRE" = ECMWF ] ; then
+
+        [[ -s $LOBDIR ]] || $MKDIR $LOBDIR
 
         #--- Get the domain ---#
         export SOUTHEC WESTEC NORTHEC EASTEC
