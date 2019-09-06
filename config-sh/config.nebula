@@ -121,7 +121,7 @@ export RSYNC="rsync --no-acls --inplace"
 export ECF_NODE=l1
 export ECF_HOST=$ECF_NODE
 export ECF_PORT=$(( $(id -u) + 10000 ))
-JOBOUTDIR=/nobackup/forsk/$USER/ECF                # Common to all experiments
+export JOBOUTDIR=/nobackup/forsk/$USER/ECF         # Common to all experiments
 HM_EXP=$JOBOUTDIR/$EXP                             # avoids creating $HM_DATA/$EXP
 
 # Directories to exclude when rsync the repository

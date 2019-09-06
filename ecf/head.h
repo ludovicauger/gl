@@ -7,8 +7,8 @@ set -e # stop the shell on first error
 # Defines the variables that are needed for any communication with ECF
 
 ECF_PORT=%ECF_PORT%  export ECF_PORT  # The server port number
-ECF_HOST=%ECF_HOST%   export ECF_HOST # The name of ecf host that issued this task
-ECF_NAME=%ECF_NAME% export ECF_NAME   # The name of this current task
+ECF_HOST=${ECF_HOST-"%ECF_HOST%"}  export ECF_HOST  # The name of ecf host that issued this task
+ECF_NAME=%ECF_NAME%  export ECF_NAME  # The name of this current task
 ECF_PASS=%ECF_PASS%  export ECF_PASS  # A unique password
 ECF_RID=$$ export ECF_RID
 

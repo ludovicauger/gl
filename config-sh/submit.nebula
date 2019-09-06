@@ -128,7 +128,6 @@ $nodes_canari= ceil($npools_canari / $maxtasks );
 
 # Create default job with keywords
 %scalar_job = (
-   'BACKGROUND'      => '0',
    'SUBMIT'          => $submit,
    'SIGNAL'          => $submit_type.' --signal=15@30',
    'RUNHOST'         => $ENV{HOST0},
