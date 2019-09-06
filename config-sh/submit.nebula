@@ -117,7 +117,6 @@ $nodes_canari= ceil($npools_canari / $maxtasks );
 
 %backg_job= (
   'ZEMPTY'     => '',
-  'BACKGROUND' => '1',
   'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
   'KILL'       => 'KillPid $$',
   'RUNHOST'    => $ENV{HOST0},
@@ -191,7 +190,7 @@ $par_job{'ZZJOBINFO'}       = 'echo "==> JobID:$SLURM_JOB_ID, nodes:$SLURM_JOB_N
 # Jobs deviating from default has to be defined as well
 #
 
-@backg_list = ('FirstGuess','Listen','Prepare_cycle','Boundary_strategy','ExtractBD',
+@backg_list = ('InitRun','FirstGuess','Listen','Prepare_cycle','Boundary_strategy','ExtractBD',
 	      'Fetch_assim_data','Archive_odb','Archive_mars','CollectLogs','Tar_vfld',
 	      'Field_monitor','SaniDisk','LogProgress','Wrapup','Create_exp','Testbed_comp','Follow_exp') ;
 
