@@ -39,7 +39,7 @@ SUBROUTINE odb_extract(cdtg)
   ! Allocate arrays for odb extract
   CALL alloc_odb_extracts(1)
 
-  call ec_putenv("ODB_CONSIDER_TABLES=hdr,body,modsufr,errstat,sat")
+  !call ec_putenv("ODB_CONSIDER_TABLES=hdr,body,modsufr,errstat,sat")
   rc = ODB_init(myproc=myproc,nproc=nproc)
   CALL getenv('ODB_CMA',dbname)
   npools = 0 ! Gets true value from ODB_open()
