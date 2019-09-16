@@ -784,6 +784,7 @@ endif
                   trigger ( Fldver == complete )
             endfamily # Fldver_family
            endif
+           if ( $ENV{COMPCENTRE} eq 'ECMWF' and $ENV{ARCHIVE_ECMWF} eq 'yes' )
             task Archive_host1
                trigger ( Extract4ver == complete and \
                         if ( &Env('OBSMONITOR','@EEE@') ne "no" ) 
@@ -793,7 +794,7 @@ endif
                          Fldver_family == complete and \
                         endif
                          1 )
-               complete [ $ENV{COMPCENTRE} ne 'ECMWF' or $ENV{ARCHIVE_ECMWF} eq 'no' ]
+           endif
            if ( &Env('SLAFLAG','@EEE@') !~ /\b(0){1,}\b/ )
             task Pertdia
            endif
