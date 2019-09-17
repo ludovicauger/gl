@@ -206,7 +206,7 @@ else
      # 4:History FA + SURFEX select FA
      # 5:History FA + SURFEX history FA
      if [ $TFLAG == "min" ] ; then
-       VLL=${VH}h${VM}
+       VLL=${VH}h${VM}m
      else
        VLL=${VH}
      fi

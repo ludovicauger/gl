@@ -628,6 +628,22 @@
 #ifdef ALADIN
       IF ( input_format == 'FA' ) CALL clear_spectral
 #endif
+
+!     Set correct timestamp information, used further down
+      IF ( input_format(1:4) == 'GRIB' ) THEN
+       SELECT CASE (key%stepunits)
+        CASE('m')
+         scale_time = 1
+        CASE('15m')
+         scale_time = 15
+        CASE('h')
+         scale_time = 60
+        CASE DEFAULT
+         WRITE(6,*)'Unknown stepUnits:',TRIM(key%stepUnits)
+         CALL abort
+       END SELECT
+       key%endstep = key%endstep*scale_time/60
+      ENDIF
 !
 !-------------------------------------------------------------------------------
 !
@@ -1339,20 +1355,6 @@
 !
 ! output of extracted data
 !
-      IF ( input_format(1:4) == 'GRIB' ) THEN
-       SELECT CASE (key%stepunits)
-        CASE('m')
-         scale_time = 1
-        CASE('15m')
-         scale_time = 15
-        CASE('h')
-         scale_time = 60
-        CASE DEFAULT
-         WRITE(6,*)'Unknown stepUnits:',TRIM(key%stepUnits)
-         CALL abort
-       END SELECT
-       key%endstep = key%endstep*scale_time/60
-      ENDIF
 
       WRITE(cdate,'(i8,i2.2)')                                          &
      &               key%date,                                          &

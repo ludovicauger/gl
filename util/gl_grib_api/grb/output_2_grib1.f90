@@ -18,7 +18,7 @@ SUBROUTINE output_2_grib1(inkey,     &
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : readkey,outgeo,printlev,stepUnits,&
-                              rmisval
+                              rmisval,outkey
  USE grib_api, ONLY : grib_close_file,grib_get,grib_new_from_samples, &
                       grib_open_file,grib_release,grib_set,grib_write
 
@@ -34,7 +34,7 @@ SUBROUTINE output_2_grib1(inkey,     &
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,oid,gid,t2v
+ INTEGER(KIND=jpim) :: j,iret,oid,gid,t2v,uotr
  REAL(KIND=jprb)    :: tmp(outgeo%nlon*outgeo%nlat)
  CHARACTER(LEN=10) :: st
  LOGICAL :: call_prep = .TRUE.,lprint_info
@@ -83,11 +83,18 @@ SUBROUTINE output_2_grib1(inkey,     &
     inkey%levtype   = readkey(j)%levtype
     inkey%level     = readkey(j)%level
     inkey%nbit      = readkey(j)%nbit
-    inkey%unit      = readkey(j)%unit
     inkey%desc      = readkey(j)%desc
-    inkey%stepunits = readkey(j)%stepunits
+    inkey%unit      = readkey(j)%unit
     inkey%startstep = readkey(j)%startstep
     inkey%endstep   = readkey(j)%endstep
+
+  ! Override with namelist settings
+  IF ( outkey%date    /= -1  ) inkey%date      = outkey%date
+  IF ( outkey%time    /= -1  ) inkey%time      = outkey%time
+  IF ( outkey%endstep /= -1  ) inkey%endstep   = outkey%endstep
+  IF ( outkey%member  /= -1  ) inkey%member    = outkey%member
+  IF ( outkey%nmember /= -1  ) inkey%nmember   = outkey%nmember
+  IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
     IF ( call_prep ) THEN
 
@@ -121,9 +128,27 @@ SUBROUTINE output_2_grib1(inkey,     &
     CALL grib_set(gid,'level'               ,inkey%level    )
 
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
-    CALL grib_set(gid,'stepUnits'           ,stepUnits      )
-    CALL grib_set(gid,'startStep'           ,inkey%startstep)
-    CALL grib_set(gid,'endStep'             ,inkey%endstep  )
+    SELECT CASE(TRIM(stepUnits))
+      CASE ('m')
+        uotr = 0
+      CASE ('h')
+        uotr = 1
+      CASE ('15m')
+        uotr = 13
+      CASE DEFAULT
+        WRITE(6,*)'Unknown stepUnits:',TRIM(stepUnits)
+        CALL abort
+    END SELECT
+
+    CALL grib_set(gid,'unitOfTimeRange'     ,uotr           )
+
+    IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
+      CALL grib_set(gid,'P1'     ,inkey%startstep)
+      CALL grib_set(gid,'P2'     ,inkey%endstep)
+    ELSE
+      CALL grib_set(gid,'P2'     ,inkey%startstep)
+      CALL grib_set(gid,'P1'     ,inkey%endstep)
+    ENDIF
     CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
 
     ! Set bitmap on/off
