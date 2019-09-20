@@ -61,7 +61,9 @@ PROGRAM xtool
             nacc,nmiss,nid,    &
             aid,ito,           &
             nin,nfa,           &
-            indsfx,indmin,indmax
+            indsfx,            &
+            smbr,embr,cmbr,    &
+            indmin,indmax
 
  REAL(KIND=jprb)    :: insize,outsize,bias,rms,     &
                        mindiff,maxdiff,rescale_value
@@ -119,10 +121,13 @@ PROGRAM xtool
  llinc = 1
  sdtg  = -1 
  edtg  = -1 
- fcint = 06
- ll(1) = 06
- ll(2) = 00
+ fcint = -1
+ ll(1) = -1
+ ll(2) = -1
  ll(3) = -1
+ smbr  = -1
+ embr  = -1
+ cmbr  = -1
  path        = '#'
  iform       = 'GRIB'
 
@@ -282,6 +287,21 @@ PROGRAM xtool
        CALL getarg(i,arg)
        READ(arg(1:3),'(I3)')ll(3)
 
+    CASE('-cmbr')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')cmbr
+
+    CASE('-smbr')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')smbr
+
+    CASE('-embr')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')embr
+
     CASE('-fcint')
        i = i+1
        CALL getarg(i,arg)
@@ -389,7 +409,7 @@ PROGRAM xtool
 
  ENDDO ARG_LOOP
 
- IF ( sdtg(1) == -1 ) THEN
+ IF ( sdtg(1) == -1 .AND. smbr == -1 ) THEN
 
    ! No period given
 
@@ -418,7 +438,7 @@ PROGRAM xtool
 
  ! Print summary
 
- IF ( sdtg(1) /= -1 ) THEN
+ IF ( sdtg(1) /= -1 .OR. smbr /= -1 ) THEN
 
     IF ( sdtg(2) == -1 .AND. nid > 1 ) THEN
 
@@ -435,8 +455,11 @@ PROGRAM xtool
     ENDIF
 
     IF ( nid == 1) THEN
+       IF ( sdtg(1) /= -1 ) &
        WRITE(6,*)'Period ',sdtg(1),edtg(1),ll(1)
+       IF ( sll(1) /= -1 ) &
        WRITE(6,*)'Forecasts ',sll(1),ell(1),llinc
+       IF ( fcint /= -1 ) &
        WRITE(6,*)'Forecast interval is ',fcint
        WRITE(6,'(2A)')'Path :',TRIM(path(1))
     ELSE
@@ -472,6 +495,8 @@ PROGRAM xtool
    IF ( sll(i) >  -1 )  ll(i) = sll(i)
    IF ( ell(i) == -1 ) ell(i) = sll(i)
  ENDDO
+ IF ( cmbr == -1 ) cmbr = smbr
+ IF ( embr == -1 ) embr = smbr
 
  IF ( TRIM(accu_input_file) /= '#' ) THEN
 
@@ -553,8 +578,8 @@ PROGRAM xtool
   DO id = 1,nid
 
     ! If this is a time loop we have to construct the filename from path
-    IF ( cdtg(id) /=-1 ) THEN
-       CALL check_path(cdtg(id),ll(id),path(id),glist(id)%fname)
+    IF ( cdtg(id) /=-1 .OR. cmbr /= -1 ) THEN
+       CALL check_path(cdtg(id),ll(id),cmbr,path(id),glist(id)%fname)
     ENDIF
     INQUIRE(FILE=glist(id)%fname,EXIST=found_file)
  
@@ -700,7 +725,8 @@ PROGRAM xtool
  IF (.NOT.ALLOCATED(allfld)) ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
  IF (.NOT.ALLOCATED(luse))   ALLOCATE(luse(nreadkey+npppkey))
 
- IF (.NOT.ALLOCATED(accfld) .AND. cdtg(1) /= -1 ) THEN
+ IF (.NOT.ALLOCATED(accfld) .AND. &
+      ( cdtg(1) /= -1 .OR. cmbr /= -1 ) ) THEN
      ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
      accfld = 0._jprb
  ENDIF
@@ -1101,7 +1127,7 @@ PROGRAM xtool
 
  ! Accumulate
  
- IF ( cdtg(1) /= -1 ) THEN
+ IF ( cdtg(1) /= -1 .OR. cmbr /= -1 ) THEN
 
     SELECT CASE(TRIM(operator))
 
@@ -1197,7 +1223,13 @@ PROGRAM xtool
 
  ENDDO
 
- IF ( cdtg(1) /=-1 ) THEN
+ IF ( cdtg(1) /=-1 .OR. cmbr /= -1 ) THEN
+
+    IF ( cmbr /= -1 .AND. &
+         cmbr /= embr ) THEN
+      cmbr = cmbr + 1 
+     CYCLE TIME_LOOP
+    ENDIF
 
     DO id=1,nid
 
@@ -1235,7 +1267,7 @@ PROGRAM xtool
 
  IF ( TRIM(operator) /= 'SAL' .AND. found_any_file ) THEN
 
-    IF ( cdtg(1) /= -1 ) THEN
+    IF ( cdtg(1) /= -1 .OR. cmbr /= -1 ) THEN
 
        SELECT CASE(TRIM(operator))
 

@@ -1,9 +1,9 @@
-SUBROUTINE check_path(dtg,ll,path,fname)
+SUBROUTINE check_path(dtg,ll,mbr,path,fname)
 
  USE glkind, ONLY: jpim
  IMPLICIT NONE
 
- INTEGER(KIND=jpim),          INTENT(IN   ) :: dtg,ll
+ INTEGER(KIND=jpim),          INTENT(IN   ) :: dtg,ll,mbr
 
  CHARACTER(LEN=*), INTENT(IN   ) :: path
  CHARACTER(LEN=*), INTENT(INOUT) :: fname
@@ -54,6 +54,15 @@ SUBROUTINE check_path(dtg,ll,path,fname)
    WRITE(fname(ind:ind+2),'(I3.3)') ll
    fname=fname(1:ind+2)//fname(ind+5:plen)
  ENDDO
+
+ IF ( mbr /= -1 ) THEN
+  DO
+   ind = INDEX(fname,'@MBR@')
+   IF ( ind == 0 ) EXIT
+   WRITE(fname(ind:ind+2),'(I3.3)') mbr
+   fname=fname(1:ind+2)//fname(ind+5:plen)
+  ENDDO
+ ENDIF
 
  RETURN
 
