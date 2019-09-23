@@ -164,7 +164,7 @@ if [ -s $WRK/mars_$MODE ] ; then
 
   corrupt=1
   tries=1
-  while [ $corrupt -eq 1 -a $tries -le 1 ] ; do
+  while [ $corrupt -eq 1 -a $tries -le 2 ] ; do
 
    corrupt=0
    rm -fr mars.* mars_prefetch_* script.* ${MODE}_*
@@ -172,8 +172,8 @@ if [ -s $WRK/mars_$MODE ] ; then
    pp_marsreq.pl < $WRK/mars_$MODE
 
    if [ -s mars.1 -a $MODE != "STAGE" ] ; then
-    ! Launch a dummy request to make sure the 
-    ! interpolation coefficients are available on the node.
+    # Launch a dummy request to make sure the 
+    # interpolation coefficients are available on the node.
     if [ $( grep -c RETRIEVE mars.1 )  -gt 1 ] ; then
       NN=$( grep -n RETRIEVE  mars.1 | tail -1 | cut -d':' -f1 )
       NN=$(( NN - 1 ))
@@ -221,10 +221,11 @@ EOF
    echo TASKS=$TASKS
 
    module load cray-snplauncher
-   mpiexec $TASKS || corrupt=1
+   mpiexec $TASKS 
+   mars_success=$? 
+   echo "MARS returned $mars_success"
+   [[ $mars_success -ne 0 ]] && corrupt=1
  
-   grep tape ${MODE}_?/script.out ${MODE}_??/script.out 2>/dev/null
-   
    if [ $MODE != "STAGE" ] ; then
     for F in $( ls -1 mars_prefetch_* ) ; do
      grib_count $F 1>foo || { echo "Found a corrupt file:$F, retry retrieval" ; corrupt=1 ; break ; }
@@ -234,6 +235,8 @@ EOF
    fi 
 
  done
+
+ [[ $corrupt -eq 0 ]] || { echo " MARS $MODE failed" ; exit 1 ; }
 
 else
 
