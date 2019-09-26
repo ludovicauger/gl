@@ -156,11 +156,11 @@ FF=$MG
 
 if [ $TFLAG = "min" ] ; then
   case $OUTPUT_FORMAT in
-   GRIB|GRIB1|GRIB2)
+   GRIB|GRIB1)
      stepUnits=15m
      TIME_SCALE=15
      ;;
-   GRIBX)
+   GRIB2)
      stepUnits=m
      TIME_SCALE=1
      ;;
