@@ -1037,7 +1037,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw = 5
         kilsup = 0
       CASE ('modes') 
-        knbw = 1
+        knbw = 2
         kilsup = 0
       CASE ('airep') ! OK
         knbw = 3
