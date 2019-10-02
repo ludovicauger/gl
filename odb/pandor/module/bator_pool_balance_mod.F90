@@ -45,7 +45,7 @@ MODULE BATOR_POOL_BALANCE_MOD
 ! History :
 !**************************************************************************************************
 
-USE PARKIND1, ONLY            : JPIM, JPRB, JPRD
+USE PARKIND1, ONLY            : JPIM, JPRD
 USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE YOMCOCTP, ONLY            : NSATOB, NSATEM, NSCATT
 USE BATOR_MODULE, ONLY        : batout, inbobs, inbpool, inbslot, zent, zentsup, ncinlv, &
@@ -110,7 +110,7 @@ FUNCTION pool_balance_offset()
   INTEGER(KIND=JPIM)        :: pool_balance_offset
 
   INTEGER(KIND=JPIM)        :: ISEED
-  REAL(KIND=JPRB)           :: ZRAND(1), zhook_handle
+  REAL(KIND=jprd)           :: ZRAND(1), zhook_handle
   TYPE(RANDOMNUMBERSTREAM)  :: YDSTREAM
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_offset',0,zhook_handle)

@@ -99,7 +99,7 @@ END TYPE REF_FICOBS
 INTEGER(KIND=JPIM),PARAMETER    :: JPNVAS  =    9   ! atmosphere standard
 INTEGER(KIND=JPIM),PARAMETER    :: JPNVS   =   19   ! mod stat
 INTEGER(KIND=JPIM),PARAMETER    :: JPEOTO  =    6   ! mod stat
-INTEGER(KIND=JPIM),PARAMETER    :: JPMXVNM =  220
+INTEGER(KIND=JPIM),PARAMETER    :: JPMXVNM =  239
 INTEGER(KIND=JPIM),PARAMETER    :: JPNBWM  = 1162   ! nb max de wagons par obs 
 INTEGER(KIND=JPIM),PARAMETER    :: JPNBSUP =   12   ! nb max de donnees sup (3 blocs 200)
 INTEGER(KIND=JPIM)              :: JPXRADS          ! nb max radar - saisies

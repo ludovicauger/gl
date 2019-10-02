@@ -1034,7 +1034,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw = 3
         kilsup = 0
       CASE ('amdaromm') ! OK
-        knbw = 4
+        knbw = 5
         kilsup = 0
       CASE ('modes') 
         knbw = 1
@@ -1058,7 +1058,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw = 40 ! OK
         kilsup = 0
       CASE ('metar')
-        knbw = 1   ! testing mode: to be adjusted
+        knbw = 4
         kilsup = 0
       CASE ('gmi')
         knbw = 9

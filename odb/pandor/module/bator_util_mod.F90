@@ -26,7 +26,7 @@ MODULE BATOR_UTIL_MOD
 !           31/01/2019 R. El Khatib : fix for single precision compilation
 !**************************************************************************************************
 
-USE PARKIND1, ONLY           : JPIM, JPRD, JPIB, JPRB
+USE PARKIND1, ONLY           : JPIM, JPRD, JPIB
 USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY       :  &
                              & batout, nmxsur, radians,idatdeb, idatfin, inbobs, zent,  zentsup, zwagon, clsid, &
@@ -299,9 +299,9 @@ SUBROUTINE bator_lamflag
     YL_REF_COORD%LON = EFLON0
     YL_CEN_COORD%LAT = EFLATC
     YL_CEN_COORD%LON = EFLONC
-    YL_REF_COORD     = ANGLE_DOMAIN(YL_REF_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
-    YL_CEN_COORD     = ANGLE_DOMAIN(YL_CEN_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
-    YL_P_PJ          = REF_DATAS(YL_REF_COORD,REAL(ZRT,KIND=JPRB),YL_CEN_COORD,LFMRT)
+    YL_REF_COORD     = ANGLE_DOMAIN(YL_REF_COORD,REAL(ZTPI,KIND=jprd),"-+","D")
+    YL_CEN_COORD     = ANGLE_DOMAIN(YL_CEN_COORD,REAL(ZTPI,KIND=jprd),"-+","D")
+    YL_P_PJ          = REF_DATAS(YL_REF_COORD,REAL(ZRT,KIND=jprd),YL_CEN_COORD,LFMRT)
     CALL  INFO_PP_PRINT(YL_P_PJ)
  
    ! 1.3 -  Compute the origin of the coordinate system: domain center
@@ -310,12 +310,12 @@ SUBROUTINE bator_lamflag
     IF ( LNEWGEOM ) THEN
       YL_ORIGIN0_COORD%LAT = EFLATC
       YL_ORIGIN0_COORD%LON = EFLONC
-      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
+      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=jprd),"-+","D")
       Z_ORIGIN_LAT_IN_RAD  = EFLATC*ZD2R
     ELSE
       YL_ORIGIN0_COORD%LAT = EFLAT1
       YL_ORIGIN0_COORD%LON = EFLON1
-      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
+      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=jprd),"-+","D")
       Z_ORIGIN_LAT_IN_RAD  = EFLAT1*ZD2R
     ENDIF
     WRITE(BATOUT,*) 'ORIG_COORIN',YL_ORIGIN_COORD%LAT,' ',YL_ORIGIN_COORD%LON
@@ -399,7 +399,7 @@ SUBROUTINE bator_lamflag
       IOTP              = NINT(ZENT(JOBS,NCIOTP))
       YL_OBS0_COORD%LAT = ZENT(JOBS,NCILAT) * ZD2R
       YL_OBS0_COORD%LON = ZENT(JOBS,NCILON) * ZD2R
-      YL_OBS_COORD      = ANGLE_DOMAIN(YL_OBS0_COORD,REAL(ZTPI,KIND=JPRB),"-+","R")
+      YL_OBS_COORD      = ANGLE_DOMAIN(YL_OBS0_COORD,REAL(ZTPI,KIND=jprd),"-+","R")
      !write(BATOUT,*)  'OBSOLAT:',ZENT(JOBS,NCILAT)*ZD2R,'->',YL_OBS_COORD%LAT
      !write(BATOUT,*)  'OBSOLON:',ZENT(JOBS,NCILON)*ZD2R,'->',YL_OBS_COORD%LON
       IF (IOTP >= 1 .AND. IOTP <= JPOBST) THEN
@@ -416,14 +416,14 @@ SUBROUTINE bator_lamflag
        
         ! Transformation from the sphere to the working grid
         !---------------------------------------------------------------
-        YL_OBS0_XY = LATLON_TO_XY(YL_OBS_COORD,YL_P_PJ,REAL(ZTPI,KIND=JPRB))
+        YL_OBS0_XY = LATLON_TO_XY(YL_OBS_COORD,YL_P_PJ,REAL(ZTPI,KIND=jprd))
 
         !write(BATOUT,*)  'OBSOX:',(YL_OBS0_XY%X/EFDELX)+ZXHALF,YL_OBS0_XY%X,EFDELX,ZXHALF
         !write(BATOUT,*)  'OBSOY:',(YL_OBS0_XY%Y/EFDELY)+ZXHALF
 
         ! COMPUTE COORDINATES (WITH DOMAIN CENTER/ SW CORNER  AS ORIGIN)
         !---------------------------------------------------------------
-        YL_OBS_XY = XY_STD_TO_NEW_ORIGIN(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,REAL(ZTPI,KIND=JPRB))
+        YL_OBS_XY = XY_STD_TO_NEW_ORIGIN(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,REAL(ZTPI,KIND=jprd))
         ZX        = YL_OBS_XY%X/EFDELX
         ZY        = YL_OBS_XY%Y/EFDELY
         !write(BATOUT,*)  '   OBS:',YL_OBS0_XY%X,YL_OBS0_XY%Y

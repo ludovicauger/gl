@@ -396,7 +396,11 @@ SUBROUTINE bator_lecbufr0(kfic)
 !FGFG
   inbloc                  = inbloc*TREF_FICOBS(kfic)%coobs
   TREF_FICOBS(kfic)%nbobs = inbloc
-  TREF_FICOBS(kfic)%nbwag = inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
+  if (TREF_FICOBS(kfic)%type == 'temp') then
+    TREF_FICOBS(kfic)%nbwag = inbloc/TREF_FICOBS(kfic)%coobs*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
+  else
+    TREF_FICOBS(kfic)%nbwag = inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
+  endif
 
   IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',1,ZHOOK_HANDLE)
   RETURN
