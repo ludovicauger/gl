@@ -110,18 +110,41 @@ SUBROUTINE get_cadre(geo,key)
  
         ENDIF
 
-        IF ( ABS(zcad4(10)) < 1.e-6_jprd )                   geo%gridtype = 'mercator'
-        IF ( zcad4(10) > 0._jprd .AND.  zcad4(2) < 1._jprd ) geo%gridtype = 'lambert'
-        IF ( ABS(zcad4(10)-1._jprd) < 1.e-6_jprd )           geo%gridtype = 'polar_stereographic'
+        IF ( ABS(zcad4(10)+9._jprd) < 1.e-6_jprd ) THEN
+          geo%gridtype = 'regular_ll'
+          geo%dlon     = zcad4(15) / radi
+          geo%dlat     = zcad4(16) / radi
+          geo%lonc     = (geo%west + geo%east ) / 2._jprb
+          geo%latc     = (geo%north + geo%south ) / 2._jprb
+          geo%polon    =   0.0_jprb
+          geo%polat    = -90.0_jprb
+        ELSEIF ( ABS(zcad4(10)) < 1.e-6_jprd ) THEN
+          geo%gridtype = 'mercator'
+        ELSEIF ( ABS(zcad4(10)-1._jprd) < 1.e-6_jprd ) THEN
+          geo%gridtype = 'polar_stereographic'
+        ELSEIF ( zcad4(10) > 0._jprd .AND.  zcad4(2) < 1._jprd ) THEN
+          geo%gridtype = 'lambert'
+        ELSE
+          WRITE(6,*)'This case not considered in get_cadre'
+          CALL abort
+        ENDIF
 
 
       ELSEIF ( ALL(ABS(zcad4(13:16)) < 1.e-3_jprd ) ) THEN
         ! CY43T2 SURFEX FA file style
 
-        IF ( ABS(zcad4(2)) < 1.e-6_jprd )                   geo%gridtype = 'mercator'
-        IF ( zcad4(2) > 0._jprb .AND.  zcad4(2) < 1._jprd ) geo%gridtype = 'lambert'
-        IF ( ABS(zcad4(2)-1._jprb) < 1.e-6_jprd )           geo%gridtype = 'polar_stereographic'
-        IF ( ABS(zcad4(1)+2._jprb) < 1.e-6_jprd)            geo%gridtype = 'rotated_mercator'
+        IF ( ABS(zcad4(1)+2._jprd) < 1.e-6_jprd) THEN
+          geo%gridtype = 'rotated_mercator'
+        ELSEIF ( ABS(zcad4(2)) < 1.e-6_jprd ) THEN
+          geo%gridtype = 'mercator'
+        ELSEIF ( ABS(zcad4(2)-1._jprd) < 1.e-6_jprd ) THEN
+          geo%gridtype = 'polar_stereographic'
+        ELSEIF ( zcad4(2) > 0._jprd .AND. zcad4(2) < 1._jprd ) THEN
+          geo%gridtype = 'lambert'
+        ELSE
+          WRITE(6,*)'This case not considered in get_cadre'
+          CALL abort
+        ENDIF
 
         geo%projlon  = zcad4(03) / radi
         geo%projlat  = zcad4(04) / radi
@@ -137,10 +160,18 @@ SUBROUTINE get_cadre(geo,key)
 
         ! New file format
 
-        IF ( ABS(zcad4(2)) < 1.e-6_jprd )                   geo%gridtype = 'mercator'
-        IF ( zcad4(2) > 0._jprd .AND.  zcad4(2) < 1._jprd ) geo%gridtype = 'lambert'
-        IF ( ABS(zcad4(2)-1._jprd) < 1.e-6_jprd )           geo%gridtype = 'polar_stereographic'
-        IF ( ABS(zcad4(1)+2._jprd) < 1.e-6_jprd)            geo%gridtype = 'rotated_mercator'
+        IF ( ABS(zcad4(1)+2._jprd) < 1.e-6_jprd)  THEN
+          geo%gridtype = 'rotated_mercator'
+        ELSEIF ( ABS(zcad4(2)) < 1.e-6_jprd ) THEN
+          geo%gridtype = 'mercator'
+        ELSEIF ( ABS(zcad4(2)-1._jprd) < 1.e-6_jprd ) THEN
+          geo%gridtype = 'polar_stereographic'
+        ELSEIF ( zcad4(2) > 0._jprd .AND. zcad4(2) < 1._jprd ) THEN
+          geo%gridtype = 'lambert'
+        ELSE
+          WRITE(6,*)'This case not considered in get_cadre'
+          CALL abort
+        ENDIF
 
         geo%projlon  = zcad4(03) / radi
         geo%projlat  = zcad4(04) / radi
@@ -172,6 +203,8 @@ SUBROUTINE get_cadre(geo,key)
 
      SELECT CASE(geo%gridtype)
 
+     CASE('regular_ll')
+        ! No E-zone in this case, hence no action
      CASE('MUSC')
         WRITE(6,*)'No projection, MUSC'
      CASE('lambert')

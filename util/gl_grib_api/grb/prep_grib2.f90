@@ -57,7 +57,12 @@ SUBROUTINE prep_grib2(gid,key,geo)
 
   SELECT CASE(TRIM(geo%gridtype))
 
-    CASE('regular_ll','rotated_ll')
+    CASE('regular_ll')
+
+      CALL grib_set(gid,'iDirectionIncrementInDegrees'      ,geo%dlon )
+      CALL grib_set(gid,'jDirectionIncrementInDegrees'      ,geo%dlat )
+
+    CASE('rotated_ll')
 
       CALL grib_set(gid,'iDirectionIncrementInDegrees'      ,geo%dlon )
       CALL grib_set(gid,'jDirectionIncrementInDegrees'      ,geo%dlat )
@@ -65,10 +70,12 @@ SUBROUTINE prep_grib2(gid,key,geo)
       CALL grib_set(gid,'longitudeOfSouthernPoleInDegrees'  ,geo%polon)
 
     CASE('polar_stereographic')
+
       CALL grib_set(gid,'orientationOfTheGridInDegrees',geo%projlon )
       CALL grib_set(gid,'LaDInDegrees',geo%projlat )
       CALL grib_set(gid,'DxInMetres',geo%dlon )
       CALL grib_set(gid,'DyInMetres',geo%dlat )
+
     CASE('lambert')
 
       projlon = geo%projlon
