@@ -79,8 +79,14 @@ JL : for ( $j = 1 ; $j <= $i ; $j++ ) {
       } 
    } 
 
-   if ( $ret{mc} =~ /STAGE/ and $ret{$j}{DATABASE} =~ /fdb/ ) {
-     push(@skipme,$j) unless ( grep /$j/,@skipme ) ;
+   # IFSENS data is already on disk. MARS fails if we try to
+   # stage this data
+   if ( $ret{mc} =~ /STAGE/ and 
+        $ret{$j}{STREAM}  eq 'ENFO' and
+        $ret{$j}{LEVTYPE} eq 'ML' and
+        $ret{$j}{STREAM}  eq 'ENFO' and
+        $ret{$j}{TYPE}    eq 'PF' ) {
+    push(@skipme,$j) unless ( grep /$j/,@skipme ) ;
    }
    if ( $jj == $kk ) { 
      #print "Delete record $j:\n" ;&printme($j) ; 

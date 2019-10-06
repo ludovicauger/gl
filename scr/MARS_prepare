@@ -175,7 +175,7 @@ if [ -s $WRK/mars_$MODE ] ; then
     # Launch a dummy request to make sure the 
     # interpolation coefficients are available on the node.
     if [ $( grep -c RETRIEVE mars.1 )  -gt 1 ] ; then
-      NN=$( grep -n RETRIEVE  mars.1 | tail -1 | cut -d':' -f1 )
+      NN=$( grep -n RETRIEVE  mars.1 | head -2 | tail -1 | cut -d':' -f1 )
       NN=$(( NN - 1 ))
       head -$NN mars.1 | tail +2 | grep -v TARGET > foo
     else
@@ -223,16 +223,15 @@ EOF
    module load cray-snplauncher
    mpiexec $TASKS 
    mars_success=$? 
-   echo "MARS returned $mars_success"
+   echo "MARS returned $mars_success on trial=$tries"
    [[ $mars_success -ne 0 ]] && corrupt=1
  
    if [ $MODE != "STAGE" ] ; then
     for F in $( ls -1 mars_prefetch_* ) ; do
      grib_count $F 1>foo || { echo "Found a corrupt file:$F, retry retrieval" ; corrupt=1 ; break ; }
     done
-
-    tries=$(( tries + 1 ))
    fi 
+   tries=$(( tries + 1 ))
 
  done
 

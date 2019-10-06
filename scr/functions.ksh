@@ -100,8 +100,6 @@ function MARS_OD_resolution {
 function set_MARS_param {
 
  SFCTYPE=AN
- DATABASE=marsod
- DATABASE_ML=marsod
 
  case $BDSTRATEGY in 
   enda)
@@ -169,7 +167,6 @@ function set_MARS_param {
    TYPE=CF
    if [ $ENSCTRL -gt 0 ] ; then
     TYPE=PF
-    DATABASE_ML="fdb5 prod"
    fi
    SFCTYPE=$TYPE
    if [ "${DATE}${HH}" -ge 2016030800 ]; then
@@ -193,8 +190,6 @@ function set_MARS_param {
    STREAM=OPER
    DLON=0.75
    DLAT=0.75
-   DATABASE=marser
-   DATABASE_ML=marser
    ;;
 
   era5)
@@ -209,8 +204,6 @@ function set_MARS_param {
    STREAM=OPER
    DLON=0.30
    DLAT=0.30
-   DATABASE=marser
-   DATABASE_ML=marser
    ;;
   e40)
 

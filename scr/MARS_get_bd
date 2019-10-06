@@ -268,12 +268,6 @@ EOF
 
  fi
 
- if [ "$COMMAND" != RETRIEVE ] ; then
-  cat >> $FILE <<EOF         
-    DATABASE   = $DATABASE,
-EOF
- fi
-
  if [ $BDSTRATEGY == "eps_ec_oper" ] ; then
    TARGETSURFPAR=$( echo $TARGET | perl -pe 's/(.*)(\.\[number\]$)/${1}.0/' )
   SOURCESURFPAR0=$( echo $SOURCE | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
@@ -353,11 +347,7 @@ $MARS_COMMAND,
     STEP       = 000,
 EOF
 
- if [ "$COMMAND" != RETRIEVE ] ; then
-  cat >> $FILE <<EOF         
-    DATABASE   = $DATABASE,
-EOF
- else
+ if [ "$COMMAND" == RETRIEVE ] ; then
   SOURCESURFPAR0=$( echo $SOURCESURFPAR0 | perl -pe 's/prefetch_/prefetch_SFC_/' )
   cat >> $FILE <<EOF         
     SOURCE     = "$SOURCESURFPAR0",
@@ -410,12 +400,6 @@ if [ $MARS_GET_UPPER_AIR == yes ] ; then
  cat >> $FILE <<EOF         
 $MARS_COMMAND,
 EOF
-
- if [ "$COMMAND" != RETRIEVE ] ; then
- cat >> $FILE <<EOF         
-    DATABASE   = $DATABASE_ML,
-EOF
- fi
 
  if [ $BDSTRATEGY == "enda" -o \
       $BDSTRATEGY == "eps_ec" -o \
@@ -473,12 +457,6 @@ EOF
 
  if [ $MIN_MARS_LEV -ne 1 ] ; then
 
-  if [ "$COMMAND" != RETRIEVE ] ; then
-  cat >> $FILE <<EOF         
-    DATABASE   = $DATABASE_ML,
-EOF
-  fi
-
   # Get the surface pressure
   cat >> $FILE <<EOF         
 $MARS_COMMAND,
@@ -499,7 +477,6 @@ if [ $MARS_GET_UPPER_AIR == yes -o $MARS_GET_SURFACE == yes ] ; then
  #
 
  LEVCMD="LEVELIST  = 1,"
- DATABASE_ORO=$DATABASE_ML
  TARGET_ORO=$TARGET
  SOURCE_ORO=$SOURCESURFPAR0
  SOURCE_ORO=$( echo $SOURCE_ORO | perl -pe 's/prefetch_SFC_/prefetch_ML_/' )
@@ -508,7 +485,6 @@ if [ $MARS_GET_UPPER_AIR == yes -o $MARS_GET_SURFACE == yes ] ; then
  elif [ $BDSTRATEGY == "eps_ec" -o $BDSTRATEGY == "eps_ec_oper" ]; then
   TYPE=CF
   LEVCMD="LEVTYPE    = SFC,"
-  DATABASE_ORO=$DATABASE
   TARGET_ORO=$( echo $TARGET | perl -pe 's/(.*)(\.\[number\]$)/${1}.0/' )
   SOURCE_ORO=$( echo $SOURCE_ORO | perl -pe 's/(.*)(\+\d{1,}(.*)$)/${1}+0${3}/' )
   SOURCE_ORO=$( echo $SOURCE_ORO | perl -pe 's/(.*)(\.\d{1,}$)/${1}.0/' )
@@ -523,11 +499,7 @@ $MARS_COMMAND,
     STEP       = 000,
 EOF
 
- if [ "$COMMAND" != RETRIEVE ] ; then
-  cat >> $FILE <<EOF         
-    DATABASE   = $DATABASE_ORO,
-EOF
- else
+ if [ "$COMMAND" == RETRIEVE ] ; then
   cat >> $FILE <<EOF         
     SOURCE     = "$SOURCE_ORO",
 EOF
@@ -564,7 +536,6 @@ if [ $MARS_GET_CLUSTER == yes ] ; then
  TARGET=$WRK/cluster_$DATE$HH.$TYPE
  cat >> $FILE <<EOF         
 $MARS_COMMAND,
-    DATABASE   = $DATABASE,
     DATE       = $DATE,
     TIME       = $HH,
     $AREA
