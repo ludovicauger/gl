@@ -396,6 +396,34 @@ unless ( exists $host_defs{$host} ) { $host_defs{$host}=$host_defs{default}; } ;
  $test_defs{'AROME_BD_ARO'}{'FLDEXTR_TASKS'}   = '2';
  $test_defs{'AROME_BD_ARO'}{'IO_SERVER'}       = 'no' ;
  $test_defs{'AROME_BD_ARO'}{'IO_SERVER_BD'}    = 'no' ;
+ $test_defs{'AROME_BD_ARO'}{'ARCHIVE_FORMAT'}  = 'GRIB2';
+
+ # AROME -> AROME_BD_ARO_IO_SERV
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'config'}     = 'AROME' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'DOMAIN'}     = $NESTED_2WAY;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'BDLIB'}      = 'AROME' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'HOST_MODEL'} = 'aro' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'HOST_SURFEX'}= 'yes' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'BDINT'}      = '3' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'BDCYCLE'}    = '3' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'BDSTRATEGY'} = 'same_forecast' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'ANAATMO'}    = 'none' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'ANASURF'}    = 'none' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'BDCLIM'}     = '$HM_DATA/../'.$EXP.'/climate/'.$NESTED_1WAY.'/arome/' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'BDDIR'}      = '$HM_DATA/../'.$EXP.'/archive_'. $test_defs{'AROME_BD_ARO_IO_SERV'}{'config'}.'/@YYYY@/@MM@/@DD@/@HH@/';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'TFLAG'}    = 'min' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'HWRITUPTIMES'}    = '0-360:30';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'FULLFAFTIMES'}    = '0-360:180';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'PWRITUPTIMES'}    = '0-360:15';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'PFFULLWFTIMES'}   = '0-360:60';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'SWRITUPTIMES'}    = '0-360:180';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'SFXWFTIMES'}      = '-1';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'VERITIMES'}       = '0-360:60';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'SFXSELTIMES'}     = '0-360:15';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'FLDEXTR_TASKS'}   = '2';
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'IO_SERVER'}       = 'yes' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'IO_SERVER_BD'}    = 'no' ;
+ $test_defs{'AROME_BD_ARO_IO_SERV'}{'ARCHIVE_FORMAT'}  = 'GRIB2';
 
  # ALARO_NONE -> AROME_NONE_BD_ALA_NONE
  $test_defs{'AROME_NONE_BD_ALA_NONE'}{'config'}     = 'AROME' ;

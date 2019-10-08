@@ -14,6 +14,66 @@ ENSMBR=${ENSMBR--1}
 ENSCTL=${ENSCTL--1}
 NUMMBR=${NUMMBR--1}
 
+Set_timestamps(){
+# FF is forecast length in hours or timestep if TFLAG=min
+FF=$MG
+
+if [ $TFLAG = "min" ] ; then
+  case $1 in
+   GRIB1)
+     stepUnits=15m
+     TIME_SCALE=15
+     ;;
+   GRIB2)
+     stepUnits=m
+     TIME_SCALE=1
+     ;;
+    *)
+     echo "$1 not handled in Makegrib:"
+     exit 1
+     ;;
+  esac
+  set +e
+  FF=$(( FF * TSTEP / ( 60 * TIME_SCALE ) ))
+  FR=$(( FREQ_RESET_TEMP * 60 / TIME_SCALE ))
+  [[ $FR -eq 0 ]] && FR=1
+  fstart=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
+  [[ $fstart -lt 0 ]] && fstart=0
+
+  if [ $FREQ_RESET_GUST -gt 0 ] ; then
+    FR=$( perl -S Output_freq.pl GUSTPERIOD $MG )
+    FR=$(( FR * TSTEP / ( 60 * TIME_SCALE ) ))
+  else
+    echo "Erroneous value for FREQ_RESET_GUST:$FREQ_RESET_GUST"
+    exit 1
+  fi
+  [[ $FR -eq 0 ]] && FR=1
+  fstartg=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
+  [[ $fstartg -lt 0 ]] && fstartg=0
+
+  set -e 
+else
+  # Hours
+  stepUnits=h
+  fstart=$(( ( ( 10#$FF - 1 ) / FREQ_RESET_TEMP ) * FREQ_RESET_TEMP ))
+
+  if [ $FREQ_RESET_GUST -eq -1 ] ; then
+    fstartg=$(( ( ( 10#$FF - 1 ) / FREQ_RESET_TEMP ) * FREQ_RESET_TEMP ))
+  elif [ $FREQ_RESET_GUST -gt 0 ] ; then
+    FR=$( perl -S Output_freq.pl GUSTPERIOD $FF )
+    [[ $FR -eq 0 ]] && FR=1
+    fstartg=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
+  else
+    echo "Erroneous value for FREQ_RESET_GUST:$FREQ_RESET_GUST"
+    exit 1
+  fi
+
+  [[ $fstart -lt 0 ]] && fstart=0
+  [[ $fstartg -lt 0 ]] && fstartg=0
+fi
+}
+
+
 gl_with_msg() {
     local fa=$1
     local grb=$2
@@ -21,14 +81,18 @@ gl_with_msg() {
     local mbr=
     [ $ENSMBR -ge 0 ] && mbr=_mbr$ENSMBR
     local base=`basename $grb`
+
     cat $nl | grep -v '^/' > foo
     [[ -s ${nl}_pp ]] && \
       { cat ${nl}_pp | grep -v -E '&|^/' >> foo ; }
+
     if [ $OUTPUT_FORMAT == GRIB2 ] && [[ $GTYPE =~ his|fp ]] ; then
 
       #
       # Write output in both GRIB1 and GRIB2
       #
+      Set_timestamps GRIB1
+      FSTART="fstart(15) = $fstart, fstart(16) = $fstart, fstart(162) = $fstartg, fstart(163) = $fstartg, fstart(228) = $fstartg,"
 
       cat >> foo << EOF
  output_format= 'MEMORY'
@@ -40,9 +104,14 @@ gl_with_msg() {
  outfile      = '$grb',
  outgeo%center=$centre
  outgeo%process=$process
+ outkey%endstep=$FF,
+ stepUnits="$stepUnits",
+ $FSTART
 /
 EOF
 
+      Set_timestamps $OUTPUT_FORMAT
+      FSTART="fstart(15) = $fstart, fstart(16) = $fstart, fstart(162) = $fstartg, fstart(163) = $fstartg, fstart(228) = $fstartg,"
       BG=$( basename $grb | sed "s/grib/grib2/" )
       DG=$( dirname $grb )
       G=$DG/$BG
@@ -55,6 +124,10 @@ EOF
  outfile      = '$G',
  outgeo%center=$centre
  outgeo%process=$process
+ outkey%endstep=$FF,
+ packingType   = '$packingType',
+ stepUnits="$stepUnits",
+ $FSTART
 /
 EOF
       sed -e "s/lclear_mem=.TRUE./lclear_mem=.FALSE./" foo > ${nl}_used
@@ -151,68 +224,12 @@ fi
 # Prepare namelists for grib conversion
 # 
 
-# FF is forecast length in hours or timestep if TFLAG=min
-FF=$MG
-
-if [ $TFLAG = "min" ] ; then
-  case $OUTPUT_FORMAT in
-   GRIB|GRIB1)
-     stepUnits=15m
-     TIME_SCALE=15
-     ;;
-   GRIB2)
-     stepUnits=m
-     TIME_SCALE=1
-     ;;
-    *)
-     echo "$OUTPUT_FORMAT not handled in Makegrib:",$OUTPUT_FORMAT 
-     exit 1
-     ;;
-  esac
-  set +e
-  FF=$(( FF * TSTEP / ( 60 * TIME_SCALE ) ))
-  FR=$(( FREQ_RESET_TEMP * 60 / TIME_SCALE ))
-  [[ $FR -eq 0 ]] && FR=1
-  fstart=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
-  [[ $fstart -lt 0 ]] && fstart=0
-
-  if [ $FREQ_RESET_GUST -gt 0 ] ; then
-    FR=$( perl -S Output_freq.pl GUSTPERIOD $MG )
-    FR=$(( FR * TSTEP / ( 60 * TIME_SCALE ) ))
-  else
-    echo "Erroneous value for FREQ_RESET_GUST:$FREQ_RESET_GUST"
-    exit 1
-  fi
-  [[ $FR -eq 0 ]] && FR=1
-  fstartg=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
-  [[ $fstartg -lt 0 ]] && fstartg=0
-
-  set -e 
-else
-  # Hours
-  stepUnits=h
-  fstart=$(( ( ( 10#$FF - 1 ) / FREQ_RESET_TEMP ) * FREQ_RESET_TEMP ))
-
-  if [ $FREQ_RESET_GUST -eq -1 ] ; then
-    fstartg=$(( ( ( 10#$FF - 1 ) / FREQ_RESET_TEMP ) * FREQ_RESET_TEMP ))
-  elif [ $FREQ_RESET_GUST -gt 0 ] ; then
-    FR=$( perl -S Output_freq.pl GUSTPERIOD $FF )
-    [[ $FR -eq 0 ]] && FR=1
-    fstartg=$(( ( ( 10#$FF - 1 ) / FR ) * FR ))
-  else
-    echo "Erroneous value for FREQ_RESET_GUST:$FREQ_RESET_GUST"
-    exit 1
-  fi
-
-  [[ $fstart -lt 0 ]] && fstart=0
-  [[ $fstartg -lt 0 ]] && fstartg=0
-fi
-
 case $GTYPE in
 
  sfx|sfxs)
+ Set_timestamps GRIB1
  # Namelist for surfex
-cat > namelist_makegrib${MG}_sfx << EOF
+cat > namelist_makegrib${MG}_sfx_1 << EOF
 &naminterp
  outkey%date=$DATE,
  outkey%time=${HH}00,
@@ -229,19 +246,21 @@ cat > namelist_makegrib${MG}_sfx << EOF
 /
 EOF
 
-cat > namelist_makegrib${MG}_sfx_pp << EOF
+cat > namelist_makegrib${MG}_sfx_1_pp << EOF
 &naminterp
 /
 EOF
 
-  cp namelist_makegrib${MG}_sfx    namelist_makegrib${MG}_sfxs
-  cp namelist_makegrib${MG}_sfx_pp namelist_makegrib${MG}_sfxs_pp
+  cp namelist_makegrib${MG}_sfx_1    namelist_makegrib${MG}_sfxs_1
+  cp namelist_makegrib${MG}_sfx_1_pp namelist_makegrib${MG}_sfxs_1_pp
 
  ;;
  his)
 
   # Upper air forecast
-cat > namelist_makegrib${MG}_his << EOF
+  for OF in 1 2 ; do
+  Set_timestamps GRIB$OF
+cat > namelist_makegrib${MG}_his_$OF << EOF
 &naminterp
  outgeo%center=$centre
  outgeo%process=$process
@@ -264,7 +283,7 @@ cat > namelist_makegrib${MG}_his << EOF
 /
 EOF
 
-cat > namelist_makegrib${MG}_his_pp << EOF
+cat > namelist_makegrib${MG}_his_${OF}_pp << EOF
 &naminterp
  cape_version=1,
  pppkey(1:2)%shortname = 'pres','tp',
@@ -274,13 +293,16 @@ cat > namelist_makegrib${MG}_his_pp << EOF
 /
 EOF
 
+  done
+
  ;;
 
  ana)
 
 # Analysis files
 
-for OF in 1 2 ; do
+for OF in 2 1 ; do
+ Set_timestamps GRIB$OF
 cat > namelist_makegrib${MG}_an_$OF << EOF
 &naminterp
  outgeo%center=$centre
@@ -329,7 +351,9 @@ EOF
  ;;
 
  fp)
-cat > namelist_makegrib${MG}_fp << EOF
+ for OF in 1 2 ; do 
+ Set_timestamps GRIB$OF
+cat > namelist_makegrib${MG}_fp_$OF << EOF
 &naminterp
  outgeo%center=$centre
  outgeo%process=$process
@@ -351,11 +375,16 @@ cat > namelist_makegrib${MG}_fp << EOF
 /
 EOF
 
-if [ $(( ( $FF * TSTEP ) % 3600 )) -eq 0 ] ; then
+IS_EVEN_HOUR=1
+if [ $TFLAG = "min" ] ; then
+ [[ $(( ( MG * TSTEP ) % 3600 )) -eq 0 ]] || IS_EVEN_HOUR=0
+fi
+
+if [ $IS_EVEN_HOUR -eq 1 ] ; then
 
  # Output at even hours
 
-cat > namelist_makegrib${MG}_fp_pp << EOF
+cat > namelist_makegrib${MG}_fp_${OF}_pp << EOF
 &naminterp
  pppkey%levtype   = 'heightAboveGround','heightAboveGround','heightAboveGround',
                     'heightAboveGround','heightAboveGround',
@@ -370,12 +399,14 @@ else
 
  # Sub hourly output
 
-cat > namelist_makegrib${MG}_fp_pp << EOF
+cat > namelist_makegrib${MG}_fp_${OF}_pp << EOF
 &naminterp
 /
 EOF
 
 fi
+
+done
 
  ;;
 
@@ -395,6 +426,7 @@ function Build_new_namelist {
  # Find the io-server files
  io_server_files $MG $GTYPE
 
+ Set_timestamps $ARCHIVE_FORMAT
  FSTART="fstart(15) = $fstart, fstart(16) = $fstart, fstart(162) = $fstartg, fstart(163) = $fstartg, fstart(228) = $fstartg,"
  case $GTYPE in
   fp)
@@ -444,7 +476,7 @@ cat >> foo << EOF
  jstop=$jstop,
 EOF
 
-tail -n +2 namelist_makegrib${MG}_${GTYPE}_pp >> foo
+tail -n +2 namelist_makegrib${MG}_${GTYPE}_${OUTPUT_FORMAT:4:1}_pp >> foo
 
 if [ $OUTPUT_FORMAT == GRIB2 ] && [[ $GTYPE =~ his|fp ]] ; then
 
@@ -464,7 +496,7 @@ cat >> foo << EOF
 EOF
 
 sed -e "s/lclear_mem=.TRUE./lclear_mem=.FALSE./" \
-    namelist_makegrib${MG}_${GTYPE} > \
+    namelist_makegrib${MG}_${GTYPE}_1 > \
     namelist_makegrib${MG}_${GTYPE}_tmp
 
 tail -n +2 namelist_makegrib${MG}_${GTYPE}_tmp >> foo
@@ -487,7 +519,7 @@ cat >> foo << EOF
  packingType   = '$packingType',
 EOF
 
-tail -n +2 namelist_makegrib${MG}_$GTYPE >> foo
+tail -n +2 namelist_makegrib${MG}_${GTYPE}_${OUTPUT_FORMAT:4:1} >> foo
 
 Cat_logs foo
 $MPPGL $BINARY -s -n foo || exit
@@ -556,47 +588,33 @@ if [ $GTYPE = "ana" -a $MG -eq 0 ] ; then
     fi
   done
 
-# Historic file
-elif [ $GTYPE = "his" ] ; then
-  A=ICMSH${CNMEXP}+$FFFF           # Atmospheric file
-  G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
-  N=namelist_makegrib${MG}_his
+# The rest
+elif [[ $GTYPE =~ ^(his|fp|sfx|sfxs)$ ]] ; then
+
+  E=_$GTYPE
+  case $GTYPE in
+   his)
+    A=ICMSH${CNMEXP}+$FFFF
+    E=""
+    ;;
+   fp)
+    A=PF${CNMEXP}${DOMAIN}+$FFFF
+    ;;
+   sfx)
+    A=ICMSH${CNMEXP}+$FFFF.$GTYPE
+    ;;
+   sfxs)
+    A=ICMSHSELE+$FFFF.sfx
+    ;;
+  esac
+
+  G=fc${DTG}+${FG}grib$E
+  N=namelist_makegrib${MG}_${GTYPE}_${OUTPUT_FORMAT:4:1}
+
   if [ $IO_SERVER == "yes" ] ; then 
     Build_new_namelist $N $ARCHIVE/$G || exit 
   else
     gl_with_msg $ARCHIVE/$A $ARCHIVE/$G $N || exit
-  fi
-
-# Inline fullpos file
-elif [ $GTYPE = "fp" ] ; then
-  A=PF${CNMEXP}${DOMAIN}+$FFFF      # Atmospheric file
-  G=fc${DTG}+${FG}grib_fp           # Atmospheric GRIB file
-  N=namelist_makegrib${MG}_fp
-  if [ $IO_SERVER == "yes" ] ; then 
-    Build_new_namelist $N $ARCHIVE/$G || exit 
-  else
-    gl_with_msg $ARCHIVE/$A $ARCHIVE/$G $N || exit
-  fi
-
-# Historic SURFEX files
-elif [ $GTYPE = "sfx" ] ; then
-  S=ICMSH${CNMEXP}+$FFFF.$GTYPE
-  GSFX=fc${DTG}+${FG}grib_$GTYPE      # Surfex GRIB file
-  N=namelist_makegrib${MG}_$GTYPE
-  if [ $IO_SERVER == "yes" ] ; then 
-    Build_new_namelist $N $ARCHIVE/$GSFX || exit 
-  else
-    gl_with_msg $ARCHIVE/$S $ARCHIVE/$GSFX $N || exit
-  fi
-
-elif [ $GTYPE = "sfxs" ] ; then
-  S=ICMSHSELE+$FFFF.sfx
-  GSFX=fc${DTG}+${FG}grib_sfxs  # Surfex model state GRIB file
-  N=namelist_makegrib${MG}_$GTYPE
-  if [ $IO_SERVER == "yes" ] ; then 
-    Build_new_namelist $N $ARCHIVE/$GSFX || exit 
-  else
-    gl_with_msg $ARCHIVE/$S $ARCHIVE/$GSFX $N || exit
   fi
 
 else
