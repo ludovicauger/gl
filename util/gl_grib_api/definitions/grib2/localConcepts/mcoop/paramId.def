@@ -411,11 +411,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Direct normal irradiance
+#Direct normal exposure
 '251253140' = {
          discipline = 3 ;
          parameterCategory = 6 ;
-         parameterNumber = 2 ;
+         parameterNumber = 3 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;

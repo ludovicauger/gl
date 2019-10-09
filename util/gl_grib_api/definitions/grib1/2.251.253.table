@@ -31,7 +31,7 @@
 138 pstbc PSTBC Pseudo satellite image: water vapour Tb + correction for clouds K
 139 pscw PSCW Pseudo satellite image: cloud water reflectivity (visible) -
 14 papt PAPT Pseudo-adiabatic potential temperature K
-140 dni DNI Direct normal irradiance J m**-2
+140 dne DNE Direct normal exposure J m**-2
 141 mxicegr MXICEGR Max icing growth index -
 142 lmxws LMXWS Level of max wind speed m
 143 lmxice LMXICE Level of max icing m

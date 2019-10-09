@@ -524,13 +524,13 @@ depr => {
    table2Version=> '253',
    units=> 'K',
  },
-dni => {
-   comment=> 'Direct normal irradiance',
+dne => {
+   comment=> 'Direct normal exposure',
    discipline=> '3',
    indicatorOfParameter=> '140',
    paramId=> '253140',
    parameterCategory=> '6',
-   parameterNumber=> '2',
+   parameterNumber=> '3',
    table2Version=> '253',
    units=> 'J m**-2',
  },
@@ -618,7 +618,7 @@ fg => {
    parameterCategory=> '2',
    parameterNumber=> '22',
    table2Version=> '253',
-   typeOfStatisticalProcessing=> '4',
+   typeOfStatisticalProcessing=> '2',
    units=> 'm s**-1',
  },
 frmsp => {

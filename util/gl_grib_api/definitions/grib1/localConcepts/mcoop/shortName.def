@@ -251,8 +251,8 @@
          table2Version = 253 ;
          indicatorOfParameter = 18 ;
         }
-#Direct normal irradiance
-'dni' = {
+#Direct normal exposure
+'dne' = {
          table2Version = 253 ;
          indicatorOfParameter = 140 ;
         }
