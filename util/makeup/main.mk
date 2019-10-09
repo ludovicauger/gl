@@ -37,6 +37,8 @@ BUILD_NETCDF=no
 
 BUILD_BINUTILS=no
 
+BLFILES := $($(wildcard $(ROOT)/blacklist/*black*.b*))
+
 #-- Possible bufr,gribex,rgb auxlibs to be supplied before SYSLIBS
 #   usually the command ./configure -E .. triggers and writes MY_SYSLIBS to the generated "config.mk"
 MY_SYSLIBS=
@@ -194,7 +196,7 @@ $(BLCOMP):
 	$(XLDCC) -DIS_MAIN_PROG -I . -I ../include *.c $(YACCLEX_LIBS) -o $@ ; \
 	/bin/rm -f y.tab.* lex.yy.c _lex.h lex.l.*
 
-C_code.o: $(BLCOMP) blacklist/hirlam_blacklist.B blacklist/Gen_hirlam_blacklist
+C_code.o: $(BLCOMP) $(BLFILES) blacklist/hirlam_external blacklist/Gen_hirlam_blacklist
 	set -e; cd $(ROOT)/blacklist; ./Gen_hirlam_blacklist
 	cd $(ROOT); \
 	ln -s blacklist/hirlam_blacklist.B . 2>/dev/null || : ; \
