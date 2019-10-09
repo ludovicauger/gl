@@ -411,11 +411,11 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Direct normal irradiance
-'dni' = {
+#Direct normal exposure
+'dne' = {
          discipline = 3 ;
          parameterCategory = 6 ;
-         parameterNumber = 2 ;
+         parameterNumber = 3 ;
          centre = 233 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -466,7 +466,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 22 ;
-         typeOfStatisticalProcessing = 2 ;
+         typeOfStatisticalProcessing = 4 ;
          centre = 233 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
