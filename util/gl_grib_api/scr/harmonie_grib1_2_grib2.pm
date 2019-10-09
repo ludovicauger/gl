@@ -618,7 +618,7 @@ fg => {
    parameterCategory=> '2',
    parameterNumber=> '22',
    table2Version=> '253',
-   typeOfStatisticalProcessing=> '4',
+   typeOfStatisticalProcessing=> '2',
    units=> 'm s**-1',
  },
 frmsp => {
