@@ -1,7 +1,0 @@
-
-#FORTRAN2C = -lpgf90 -lpgf90_rpm1 -lpgf902 -lpgf90rtl -lpgftnrtl -lpghpf -lpgc -lpgf90 -lc
-FORTRAN2C = -L/usr/local/apps/pgi/pgi-5.2-4/linux86/lib -lpgftnrtl -lnspgc -lpgc  -lgcc -lc -lndbm -lm
-FORTRAN2C = -pgf77libs -pgf90libs -lpgftnrtl -lnspgc -lpgc  -lgcc -lc -lndbm -lm
-
-# for ECMWF only
-#-L/usr/local/apps/pgi/pgi-5.2-4/linux86/lib

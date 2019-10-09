@@ -1,8 +1,0 @@
-# use these settings to compile with the IBM f90 fortran compiler
-#
-setenv  AEOLUS2B_LINK   f90
-setenv  AEOLUS2B_CLINK  cc
-setenv  AEOLUS2B_SHLINK f90
-setenv  AEOLUS2B_F90    f90
-setenv  AEOLUS2B_F77    f90
-setenv  AEOLUS2B_CC     cc

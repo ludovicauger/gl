@@ -1,4 +1,0 @@
-MODULE IOFLDSPTR_MOD
-! Obsolete; to be remobed
-END MODULE IOFLDSPTR_MOD
-

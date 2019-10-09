@@ -1,8 +1,0 @@
-echo "Usage: source ./Scripts/use_pgf90_morgana"
-
-setenv  AEOLUS2B_LINK   "pgf90 "
-setenv  AEOLUS2B_SHLINK "pgf90 "
-setenv  AEOLUS2B_F90    pgf90 
-setenv  AEOLUS2B_F77    pgf90 
-unsetenv  AEOLUS2B_CLINK
-unsetenv  AEOLUS2B_CC 

@@ -1,3 +1,0 @@
-#   rs6000 option file
-CP_OPT	=	 -WF,-Iinclude -WF,-DRS6K -WF,-DBLAS  -WF,-I../../ifsaux/module -WF,-I../../ifsaux/include -WF,-I../include -WF,-I../common -WF,-I../function -WF,-I../interface -WF,-I../namelist -WF,-I../parameter -WF,-I../pointer -WF,-I../canari_common -WF,-I../ald_inc/common -WF,-I../ald_inc/function -WF,-I../ald_inc/interface -WF,-I../ald_inc/namelist -WF,-I../ald_inc/parameterald_inc/pointer
-CC_OPT	=	-c -Iinclude -DRS6K -DBLAS -I../../ifsaux/module -I../../ifsaux/include -I../include -I../common -I../function -I../interface -I../namelist -I../parameter -I../pointer -I../canari_common -I../ald_inc/common -I../ald_inc/function -I../ald_inc/interface -I../ald_inc/namelist -I../ald_inc/parameterald_inc/pointer

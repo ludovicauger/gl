@@ -1,3 +1,0 @@
-DEP_MATCH_AMD = ../Match_AMD/
-OBJECTS_MATCH_AMD = \
-   $(DEP_MATCH_AMD)match_amd_module.o

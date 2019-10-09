@@ -1,5 +1,0 @@
-RANLIB = /bin/true
-
-.F90.o:
-	$(FC) $(FFLAGS) -c $<
-

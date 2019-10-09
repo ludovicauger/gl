@@ -1,4 +1,0 @@
-DEP_CLASSIFICATION= ../Classification/
-OBJECTS_CLASSIFICATION = \
-   $(DEP_CLASSIFICATION)classification.o \
-   $(DEP_CLASSIFICATION)construct_obs.o

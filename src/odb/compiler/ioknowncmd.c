@@ -1,1 +1,0 @@
-../aux/ioknowncmd.c

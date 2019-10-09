@@ -1,7 +1,0 @@
-.SUFFIXES: .o .c .F90
-
-.F90.o:
-	$(FC) $(FFLAGS) -c $<
-
-.c.o:
-	$(CC) $(CFLAGS) -c $<

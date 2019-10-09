@@ -1,3 +1,0 @@
-DEP_HLOS_RETRIEVAL = ../HLOS_retrieval/
-OBJECTS_HLOS_RETRIEVAL= \
-  $(DEP_HLOS_RETRIEVAL)hlos_retrieval.o

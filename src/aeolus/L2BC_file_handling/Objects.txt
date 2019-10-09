@@ -1,4 +1,0 @@
-DEP_L2BC_FILE_HANDLING = ../L2BC_file_handling/
-OBJECTS_L2BC_FILE_HANDLING = \
-   $(DEP_L2BC_FILE_HANDLING)writel2bcdata.o \
-   $(DEP_L2BC_FILE_HANDLING)readl2bcdata.o

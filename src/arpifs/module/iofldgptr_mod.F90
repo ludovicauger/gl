@@ -1,4 +1,0 @@
-MODULE IOFLDGPTR_MOD
-! Obsolete; to be removed
-END MODULE IOFLDGPTR_MOD
-

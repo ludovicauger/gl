@@ -1,3 +1,0 @@
-DEP_AMD_FILE_HANDLING = ../AMD_file_handling/
-OBJECTS_AMD_FILE_HANDLING= \
-  $(DEP_AMD_FILE_HANDLING)readamddata.o

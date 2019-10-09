@@ -1,4 +1,0 @@
-DEP_RBC_FILE_HANDLING = ../RBC_FileHandling/
-OBJECTS_RBC_FILE_HANDLING= \
-  $(DEP_RBC_FILE_HANDLING)readrbcdata.o  \
-  $(DEP_RBC_FILE_HANDLING)writerbcdata.o

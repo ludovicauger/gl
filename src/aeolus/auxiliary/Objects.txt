@@ -1,3 +1,0 @@
-DEP_AUXILIARY = ../auxiliary/
-OBJECTS_AUXILIARY = \
-   $(DEP_AUXILIARY)auxiliarymodule.o

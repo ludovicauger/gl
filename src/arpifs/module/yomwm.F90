@@ -1,3 +1,0 @@
-MODULE YOMWM
-! dead code
-END MODULE YOMWM

@@ -1,4 +1,0 @@
-DEP_AUXCLIM_FILE_HANDLING = ../AuxClim_file_handling/
-OBJECTS_AUXCLIM_FILE_HANDLING= \
-  $(DEP_AUXCLIM_FILE_HANDLING)readauxclimdata.o \
-  $(DEP_AUXCLIM_FILE_HANDLING)writeauxclimdata.o

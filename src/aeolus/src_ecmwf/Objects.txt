@@ -1,3 +1,0 @@
-DEP_PREPROC = ../Preproc_module/
-OBJECTS_PREPROC = \
-  $(DEP_PREPROC)auxpreproc_ecmwf_module.o

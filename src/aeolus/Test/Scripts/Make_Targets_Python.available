@@ -1,8 +1,0 @@
-PYTHON_TESTS = $(TEST2) \
-               $(TEST3a) $(TEST3b) $(TEST3c) \
-               $(TEST4a) $(TEST4b) $(TEST4c) \
-               $(TEST6) \
-               $(TEST7a) $(TEST7b) $(TEST7c) \
-               $(TEST8a) $(TEST8b) $(TEST8c) \
-               $(TEST9a) $(TEST9b) $(TEST9c) \
-               $(TEST11)

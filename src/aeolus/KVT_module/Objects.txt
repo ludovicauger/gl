@@ -1,3 +1,0 @@
-DEP_KVT_MODULE = ../KVT_module/
-OBJECTS_KVT_MODULE = \
-   $(DEP_KVT_MODULE)kvt_module.o

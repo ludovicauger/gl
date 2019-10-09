@@ -1,3 +1,0 @@
-SUBROUTINE IO_SERV_INIT 
-! Obsolete; to be removed
-END SUBROUTINE

@@ -1,6 +1,0 @@
-.SUFFIXES: .o .c .F90
-
-.F90.o:
-	/usr/ccs/lbin/cpp -P $(CPPFLAGS) $< > $*.f90
-	$(FC) $(FFLAGS) -c $*.f90
-	\rm -f $*.f90

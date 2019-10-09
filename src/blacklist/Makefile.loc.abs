@@ -1,3 +1,0 @@
-ABS := bl95.o
-
-BUILD_ABS=$(LDCC) -o $(BINS)/$(basename $(notdir $(file))).x -L$(dir $(LIBA)) -L$(LIBS) -l$(TASK) $(YACCLEX_LIBS)
