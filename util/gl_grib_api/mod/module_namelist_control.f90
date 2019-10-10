@@ -33,6 +33,8 @@ MODULE namelist_control
                                                       ! IFS orography extracted from MARS
  INTEGER(KIND=jpim):: bdmember                        ! IFSENS member
 
+ INTEGER(KIND=jpim):: ne2ealg                         ! ETAETA algorithm number (def = 1)
+
  ! NetCDF
  LOGICAL            :: lacc2flux                      ! if true, convert accumulated fields (tri=4) to fluxes, with adapted names, units and tri
  LOGICAL            :: lmergelevs                     ! if false, write each level to a separate file; if true, write all levs of a variable to the same file
@@ -253,7 +255,7 @@ MODULE namelist_control
            outgeo_from_file,                       &
            ext_bd_oro,ext_bd_oro_file,             &
            adjust_sst_under_ice,cape_version,      &
-           letkf,outgeofile,bdmember
+           letkf,outgeofile,bdmember,ne2ealg
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -284,6 +286,8 @@ MODULE namelist_control
   time_unit = 1
   stepunits = 'h'
   bdmember  = -1
+
+  ne2ealg   = 1
 
   polster_projlat = 60._jprb
   
