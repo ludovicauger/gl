@@ -222,7 +222,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
              .FALSE.,intpgeo%nlon/2,intpgeo%nlat/2,6)
  else
     write(6,*) 'Bad eta2eta algorithm number: ', ne2ealg
-    CALL abort('FATAL')
+    CALL abort
  endif
  !
  ! Copy interpolated model level fields back to
