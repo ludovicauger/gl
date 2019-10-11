@@ -621,7 +621,7 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
   do i=1, nseviri(sid)%NbChannels
     nullify(channels(i)%p)
   enddo
-  deallocate(channels)
+  if (allocated(channels)) deallocate(channels)
   do i=1,size(TVar)
     if (associated(TVar(i)%values)) deallocate(TVar(i)%values)
   enddo
