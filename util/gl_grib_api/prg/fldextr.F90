@@ -534,7 +534,7 @@
      &            key,                                                  &
      &            afull,bfull,                                          &
      &            err_ind,found_lsm,                                    &
-     &            gid,(model==3),                                       &
+     &            gid,(model==3),is_analysis,                           &
      &            found_any_plev,found_any_mlev,                        &
      &            found_patch,nfile)
 
@@ -656,7 +656,7 @@
             CALL abort
           ENDIF
           DO i=0,maxpatch
-           IF (ALL(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
+           IF (ANY(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
            CALL q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,                      &
      &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &

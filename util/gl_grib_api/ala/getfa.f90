@@ -9,7 +9,7 @@
      &            key, &
      &            afull,bfull, &
      &            err_ind,found_lsm, &
-     &            fid,larome, &
+     &            fid,larome,is_analysis, &
      &            found_any_plev,found_any_mlev, &
      &            found_patch,nfile)
 
@@ -44,7 +44,8 @@
 !    0.1  INPUT AND OUTPUT PARAMETERS
 !
       INTEGER(KIND=jpim) nlev,nx,ny,mp,nfile,nlev_t,i,j,k
-      LOGICAL larome,found_any_plev,found_any_mlev,found_patch
+      LOGICAL larome,found_any_plev,found_any_mlev,found_patch, &
+              is_analysis
       REAL(KIND=jprb) :: &
      &  accprt(nx,ny),     accprc(nx,ny), &
      &    gus6(nx,ny), &
@@ -92,7 +93,7 @@
       INTEGER, SAVE :: ivisibility,icb,in75
       LOGICAL, SAVE :: rotate_winds
 
-      TYPE(grib_api_key ) :: key,windkey(2),orgkey
+      TYPE(grib_api_key ) :: key,windkey(2),orgkey,lsmkey
       TYPE(geometry), POINTER :: geo => NULL()
       TYPE(geometry) :: cbgeo
 
@@ -337,18 +338,24 @@
      ENDDO
     ENDIF
 
-    IF ( ALLOCATED ( hydro ) ) THEN
+    IF ( ALLOCATED ( hydro ) .AND. ivisibility /= 1 ) THEN
       IF (ALL(hydro(:,:,1:4)-err_ind>1.e-6) .AND. &
      &    ALL(ps(:,:)       -err_ind>1.e-6) .AND. &
-     &    ALL(t(:,:,nlev)   -err_ind>1.e-6)) &
-     &    ivisibility = 0
+     &    ALL(t(:,:,nlev)   -err_ind>1.e-6)) THEN
+         ivisibility = 0
+      ELSE
+         WRITE(6,*)'Not enough information to calculate visibility'
+      ENDIF
     ENDIF
     IF (ALL( ps(:,:)  -err_ind>1.e-6) .AND. &
      &  ALL(tcc(:,:,:)-err_ind>1.e-6) .AND. &
      &  ALL(  t(:,:,:)-err_ind>1.e-6) .AND. &
-        key%endstep /= 0 ) THEN
+        .NOT. is_analysis             .AND. &
+        icb /= 1 .AND. in75 /= 1 ) THEN
         icb = 0
         in75 = 0
+    ELSE
+      WRITE(6,*)'Not enough information to calculate cloud base and clouds below 7500m'
     ENDIF
 
     !
@@ -531,19 +538,25 @@
 !*             5.x LSM
 !
     IF ( .NOT. found_lsm ) THEN
-     key%faname = 'SURFIND.TERREMER'
-     key%tri = 0
-     CALL fill_grib_info(gid,key)
-     CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
-     IF (key%pos /= -1 ) THEN
-       CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+     lsmkey = key
+     lsmkey%faname = 'SURFIND.TERREMER'
+     IF ( input_format == 'FA' ) THEN 
+       CALL soft_check_key_name(lsmkey,glist(fid)%key,glist(fid)%nkey)
+     ELSE
+     lsmkey%tri = -1
+     lsmkey%endstep = -1
+     CALL fill_grib_info(gid,lsmkey)
+     CALL soft_check_key(lsmkey,glist(fid)%key,glist(fid)%nkey)
+     ENDIF
+     IF (lsmkey%pos /= -1 ) THEN
+       CALL aread(fid,geo%nlon,geo%nlat,lsmkey,fldwrk)
        ALLOCATE(frland(nx,ny))
-       CALL print_grib_api_key('Found:',key)
+       CALL print_grib_api_key('Found:',lsmkey)
        frland = fldwrk(1:nx,1:ny)
        mask = ( frland >= land_limit )
        found_lsm = .TRUE.
      ELSE
-       CALL print_grib_api_key('Not found:',key)
+       CALL print_grib_api_key('Not found:',lsmkey)
      ENDIF
     ENDIF
 
@@ -742,6 +755,7 @@
         cbgeo%nlon = nx
         cbgeo%nlat = ny
         CALL cloud_base_top(cbgeo,tcc,'tcc',75,n75)
+        in75 = 1
 
      ENDIF
 

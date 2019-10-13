@@ -54,6 +54,7 @@
         readkey(i)%date       == readkey(j)%date      .AND.  &
         readkey(i)%time       == readkey(j)%time      .AND.  &
         readkey(i)%tri        == readkey(j)%tri       .AND.  &
+        readkey(i)%pdtn       == readkey(j)%pdtn      .AND.  &
         readkey(i)%endstep    == readkey(j)%endstep   .AND.  &
         readkey(i)%startstep  == readkey(j)%startstep ) THEN 
 
