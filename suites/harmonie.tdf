@@ -572,6 +572,9 @@ if( $ENV{ANAATMO} ne 'LETKF' )  # LETKF should also use PertSFC. This must be te
               endif
           endif
       endif
+          if( &Env('SPPT','@EEE@') eq 'yes' or &Env('SPP','@EEE@') eq 'yes' )
+            task Prepare_spg
+          endif
          endfamily # Perturbations
     endif
 endif # Must be revised for LETKF!!

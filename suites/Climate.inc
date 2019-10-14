@@ -33,10 +33,6 @@ loop(EEE,$ENV{ENSMFIRST},$ENV{ENSMLAST})
                task ClimateLowres
                   trigger ( PGD == complete )
     endif
-    if( $ENV{SPPT} eq 'yes' or $ENV{SPP} eq 'yes' )
-               task Prepare_spg
-                  trigger ( PGD == complete )
-    endif
     if( '@EEE@' ne '-1' )
             endfamily
     endif
