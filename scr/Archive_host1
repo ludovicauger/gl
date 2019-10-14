@@ -204,12 +204,13 @@ elif [ $THIS_ARCH == "converted" ] ; then
 
 elif [ $THIS_ARCH == "postp" ] ; then
 
- # Archive field verification files
+ # Archive analysi-increment files
  if [[ $ARSTRATEGY =~ fldver ]] ; then
-  tar cvf fldver.tar acc_* fld_* 2> /dev/null && {
-   Access_lpfs -to fldver.tar $EARK/fldver.tar
-  } || echo "No field verification files to archive"
+  tar cvf ainc.tar AI_*  2> /dev/null && {
+   Access_lpfs -to ainc.tar $EARK/ainc.tar
+  } || echo "No analysis increment files to archive"
  fi
+ 
 
  if [[ $ARSTRATEGY =~ vfld|vobs ]] ; then
    PARCH=$PARCH/archive/extract

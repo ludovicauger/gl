@@ -57,6 +57,7 @@ my @obfiles;
 my @bddirs;
 my @extrfiles;
 my @extrfiles_obs;
+my @extrfiles_ai;
 my @logfiles;
 
 # skip any further processing in case of NOSANIDISK
@@ -191,6 +192,7 @@ if ($keep_extr >= 0 ){
   my $prefix = "vfld$ENV{EXP}" ;
   @extrfiles=rmFilesDTG($EXTRARCH,$keep_extr,$prefix,".tar.gz");
   @extrfiles_obs=rmFilesDay($EXTRARCH,$keep_extr,"vobs",".tar.gz");
+  @extrfiles_ai=rmFilesDay($EXTRARCH,$keep_extr,"AI","");
 }
 
 
@@ -280,6 +282,14 @@ if ($keep_extr >= 0 ){
     };
    }else{
     print "No observations extracts\n";
+   }
+   if ( @extrfiles_ai > 0 ){
+    foreach ( @extrfiles_ai ) {
+      print "rm  $_\n";
+      unlink($_) || print "rm $_ failed: $!\n";
+    };
+   }else{
+    print "No analysi-increments extracts\n";
    }
   }
 }else{

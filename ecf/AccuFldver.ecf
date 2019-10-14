@@ -5,55 +5,30 @@
 default.ecf:  the default ECFLOW container
 %end
 
- #
- # Find the previous month within [DTGBEG,DTGEND]
- # and accumulate the field statistics if
- # - we have passed a month
- # - we are at the end of an experiment ( RUNNING_MODE=research )
- #
+set -ex
 
- MHH=$( mandtg -hour $DTG )
- MDD=$( mandtg -day $DTG )
+AccuStart=$( mandtg $DTG + -$AI_ACCUMULATION_HOURS ) 
+HH=$( mandtg -hour  $DTG )
+takethis=0
 
- RUN_ACC=0
- case $RUNNING_MODE in
-  operational)
-   [ $MHH -eq 00 -a $MDD -eq 1 ] && RUN_ACC=1
-  ;;
-  research)
-   [ $MHH -eq 00 -a $MDD -eq 1 -o $DTG -eq $DTGEND ] && RUN_ACC=1
-  ;;
-  *)
-  echo "Unknown running mode"
-  exit 1
- esac
+if [  $AI_ACCUMULATION_CYCLES == "ALL"  ]; then
+   takethis=1
+else
+   for hh in $AI_ACCUMULATION_CYCLES;
+   do
+     if [ $hh == $HH ] ;then
+       takethis=1
+     fi
+   done
+fi
+# Check if the experiments spans over enough time to do the accumulation.
+if [  $AccuStart -le $DTGBEG  ]; then
+   takethis=0
 
- if [ $RUN_ACC -eq 1 ] ; then
-
-    # Change last date to previous month if we are not at the end
-    # of an experiment
-    if [ $DTG -ne $DTGEND -o $RUNNING_MODE = "operational" ] ; then
-       DTGEND=$( mandtg $DTG + -$FCINT )
-    fi
-
-    # Change initial date to first of the month in $DTGEND if it is 
-    # later than $DTGBEG
-    LYY=$( mandtg -year $DTGEND )
-    LMM=$( mandtg -month $DTGEND )
-    [[ ${LYY}${LMM}0100 -gt $DTGBEG ]] && DTGBEG=${LYY}${LMM}0100
-
-
-    # Check the existance of the extracted files for the period
-    DTG=$DTGBEG
-    while [ $DTG -le $DTGEND ] ; do
-       Fldver -d $DTG -f no
-       DTG=$( mandtg $DTG + $FCINT )
-    done
-
-    # Run the accumulation
-    AccuFldver -s $DTGBEG -e $DTGEND -n $DTGEND
-
- fi
+fi
+if [ $takethis == 1 ]; then
+   AccuFldver -s $AccuStart -e $DTG -n $DTG -i 24
+fi
 
 %include <tail.h>
 

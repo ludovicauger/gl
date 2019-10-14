@@ -348,7 +348,7 @@ if [ -z "$ENSMSEL" ] ; then
   fi
 
   ARSTRATEGY="climate:fg:verif:odb_stuff: \
-              [an|fc]_fa:pp_grb"          # Files to archive on ECFS, see above for syntax
+              [an|fc]_fa:pp_grb:fldver"          # Files to archive on ECFS, see above for syntax
 
 else
   # EPS settings
@@ -411,8 +411,11 @@ VFLDEXP=$EXP                            # Experiment name on vfld files
 
 
 # *** Field verification ***
-FLDVER=no                               # Main switch for field verification (yes|no)
-FLDVER_HOURS="06 12 18 24 30 36 42 48"  # Hours for field verification
+FLDVER=yes                               # Main switch for field verification and analysis increments (yes|no)
+FLDVER_HOURS="03"                        # Hours for field verification, for ana-increments the cycling 
+                                         # interval must be in the list
+AI_ACCUMULATION_CYCLES="ALL" #"00 03 06 09 12 15 18 21"            # Accumlate ana-increments for these cycles
+AI_ACCUMULATION_HOURS=$((30*24))           # Accumulate ana-increments over 30 days
 
 # *** Observation monitoring ***
 OBSMONITOR=obstat                       # Create Observation statistics plots
@@ -472,7 +475,7 @@ export SCALE_PERT EREF
 export XZ0SN XZ0HSN
 export H_TREE_FILE
 export CAERO
-
+export AI_ACUUMULATION_CYCLES AI_ACCUMULATION_HOURS
 # Define your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="AROME_3DVAR AROME_1D AROME AROME_MUSC \
