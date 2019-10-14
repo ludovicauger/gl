@@ -1,0 +1,359 @@
+! -*- f90 -*-
+SUBROUTINE etaeta_pvs(nx,ny,nsca, &
+     &                arakawa,delx,dely, &
+     &                nzin,afin,bfin,fisin,psin,tin,uin,vin,qin,scain, &
+     &                nz,  af,  bf,  fis,  ps,  t,  u,  v,  q,  sca, &
+     &                lprint,iprint,jprint,lunprn)
+
+USE glkind,     ONLY : jpim,jprb
+USE konstants,  ONLY : RAIR,EPSILO,PI,TLAPSE,GRAVIT
+USE interpol,   ONLY : lon,lat
+USE glspectral, ONLY : dimx,dimy,truncx,truncy,nspec,insmax,ndim0g,gps,spg
+
+IMPLICIT NONE
+
+INTEGER(KIND=jpim), intent(in) :: nx,ny,nsca
+CHARACTER(len=1), intent(in) :: arakawa
+INTEGER(KIND=jpim), intent(in) :: nzin
+REAL(KIND=jprb), intent(in) :: delx, dely, &
+     &              afin(nzin),bfin(nzin), &
+     &              fisin(nx,ny), &
+     &               psin(nx,ny), &
+     &                tin(nx,ny,nzin), &
+     &                uin(nx,ny,nzin), &
+     &                vin(nx,ny,nzin), &
+     &                qin(nx,ny,nzin), &
+     &              scain(nx,ny,nzin,nsca)
+INTEGER(KIND=jpim), intent(in) :: nz
+REAL(KIND=jprb), intent(in) :: af(nz),bf(nz),fis(nx,ny)
+REAL(KIND=jprb), intent(out) :: ps(nx,ny), &
+     &                t(nx,ny,nz), &
+     &                u(nx,ny,nz), &
+     &                v(nx,ny,nz), &
+     &                q(nx,ny,nz), &
+     &              sca(nx,ny,nz,nsca)
+LOGICAL, intent(in) :: lprint
+INTEGER(KIND=jpim), intent(in) :: iprint,jprint,lunprn
+!
+!-----------------------------------------------------------------------
+!*  Local variables and work space
+!
+INTEGER(KIND=jpim) :: i,j,k,jsca,ixhin,ixfin,im,jm,km,isp,jn,kp,ktop
+!
+! Automatic arrays, mostly OpenMP private
+REAL(KIND=jprb) :: ahin(nzin+1), bhin(nzin+1), ah(nz+1), bh(nz+1), &
+     &  zphin(nzin+1), zlnphin(nzin+1), zfihin(nzin+1), zpfin(nzin), zlnpfin(nzin), &
+     &  ziwvin(nzin+1), ziscain(nz+1,nsca), ziudpin(nzin+1), zivdpin(nzin+1), &
+     &  zph(nz), zlnph(nz+1), zfih(nz+1), zpf(nz), zlnpf(nz), ziwv(nz+1), zisca(nz+1,nsca), &
+     &  ziudp(nz+1), zivdp(nz+1), zdak(nz), zdbk(nz), zwi(nz), zisca0(nsca), &
+     &  fgp(dimx,dimy), fsp(nspec), zudpsum(nx,ny), zvdpsum(nx,ny)
+!
+! Scalars
+REAL(KIND=jprb) :: ztv,zwlpf,zwlph,zdfi,zdp, &
+     &  zexwn,zeywn,zlap,ztx,zfix,zdtdfi,zwisum,ziwv0,ziudp0,zivdp0
+!
+! Parameters
+REAL(KIND=jprb), parameter :: ZERO = 0.0_jprb
+REAL(KIND=jprb), parameter :: ONE  = 1.0_jprb
+REAL(KIND=jprb), parameter :: TWO  = 2.0_jprb
+REAL(KIND=jprb), parameter :: HALF = ONE / TWO
+REAL(KIND=jprb), parameter :: EPSM1I = ONE/EPSILO - ONE
+REAL(KIND=jprb), parameter :: PSREF = 101325.0_jprb
+!
+! OpenMP
+!$ INTEGER(kind=jpim) :: omp_get_num_threads, omp_get_thread_num
+
+!
+!***********************************************************************
+!* Greeting and initialization
+!
+!$omp parallel
+!$ if ( omp_get_thread_num() == 0 ) then
+!$    write(*,*) 'OpenMP threads in ETAETA:', omp_get_num_threads()
+!$ endif
+!$omp end parallel
+!
+! Scaling of spectral derivatives
+zexwn = TWO*PI/(dimx*delx)
+zeywn = TWO*PI/(dimy*dely)
+!
+!* Find A:s and B:s of large scale eta half levels
+ahin(nzin+1) = ZERO
+bhin(nzin+1) = ONE
+do k=nzin,2,-1
+   ahin(k)=2._jprb*afin(k) - ahin(k+1)
+   if(afin(k).lt.afin(k-1))then
+      if(ahin(k).gt.afin(k-1).or.ahin(k).lt.afin(k)) &
+           &            ahin(k)=HALF*(afin(k-1)+afin(k))
+   else
+      if(ahin(k).lt.afin(k-1).or.ahin(k).gt.afin(k)) &
+           &            ahin(k)=HALF*(afin(k-1)+afin(k))
+   endif
+   bhin(k)=2._jprb*bfin(k) - bhin(k+1)
+   if(bfin(k).lt.bfin(k-1))then
+      if(bhin(k).gt.bfin(k-1).or.bhin(k).lt.bfin(k)) &
+           &            bhin(k)=HALF*(bfin(k-1)+bfin(k))
+   else
+      if(bhin(k).lt.bfin(k-1).or.bhin(k).gt.bfin(k)) &
+           &            bhin(k)=HALF*(bfin(k-1)+bfin(k))
+   endif
+enddo
+ahin(1) = ZERO
+bhin(1) = ZERO
+!
+!* Find A:s and B:s of small scale eta half levels
+ah(nz+1) = ZERO
+bh(nz+1) = ONE
+do k=nz,1,-1
+   ah(k) = max(TWO*af(k) - ah(k+1), ZERO)
+   bh(k) = max(TWO*bf(k) - bh(k+1), ZERO)
+enddo
+!
+!-----------------------------------------------------------------------
+!* Ignore levels that are (almost) pure pressure levels
+!
+zwisum = ZERO
+ktop = 1
+do k=1,nz
+   zdak(k) = ah(k+1) - ah(k)
+   zdbk(k) = bh(k+1) - bh(k)
+   zwi(k) = bf(k)*(zdak(k) + zdbk(k)*PSREF)
+   if (bf(k) < 0.01_jprb) then
+      ktop = k+1
+      cycle
+   endif
+   zwisum = zwisum + zwi(k)
+enddo
+if (lprint) write(lunprn,*) 'ktop:',ktop
+!
+!-----------------------------------------------------------------------
+!
+if( lprint ) THEN
+   WRITE(lunprn,*)' AHIN=',(ahin(k),k=1,nzin+1)
+   WRITE(lunprn,*)' BHIN=',(bhin(k),k=1,nzin+1)
+   WRITE(lunprn,*)' AH=  ',(ah(k),  k=1,nz+1)
+   WRITE(lunprn,*)' BH=  ',(bh(k),  k=1,nz+1)
+   WRITE(lunprn,*)' PSIN=',psin(iprint,jprint)
+   WRITE(lunprn,*)' UIN=',(uin(iprint,jprint,k),k=1,nzin)
+   WRITE(lunprn,*)' VIN=',(vin(iprint,jprint,k),k=1,nzin)
+   WRITE(lunprn,*)' TIN=',(tin(iprint,jprint,k),k=1,nzin)
+   WRITE(lunprn,*)' QIN=',(qin(iprint,jprint,k),k=1,nzin)
+endif
+!
+!-----------------------------------------------------------------------------------
+!* Step 1. Interpolate prognostic variables in the vertical, wherever possible try
+!          to preserve the host model values (e.g. where own model surface is within
+!          the host model air). Extrapolate only if own orography below that of host.
+! Try to preserve integrated quantities (geopotential, integrated water vapour, momentum).
+!
+!$omp parallel do private(i,j,k,jsca,zphin,zlnphin,zfihin,ziudpin,zivdpin,ziwvin,ziscain) &
+!$omp& private(zfix,zdtdfi,zpfin,zlnpfin,ztv,zdfi,zdp,ziudp0,zivdp0,ziwv0,zisca0,ztx) &
+!$omp& private(ixhin,ixfin,zph,zlnph,zfih,ziudp,zivdp,ziwv,zisca,zpf,zlnpf,zwlph,zwlpf)
+do j=1,ny
+   do i=1,nx
+      ps(i,j) = psin(i,j)
+      ! host model
+      zphin(nzin+1) = ahin(nzin+1) + bhin(nzin+1)*psin(i,j)
+      zlnphin(nzin+1) = log( zphin(nzin+1) )
+      zfihin(nzin+1) = fisin(i,j)
+      ziudpin(nzin+1) = ZERO
+      zivdpin(nzin+1) = ZERO
+      ziwvin(nzin+1) = ZERO
+      do jsca=1,nsca
+         ziscain(nzin+1,jsca) = ZERO
+      enddo
+      zfix = TWO*fisin(i,j) - fis(i,j)
+      zdtdfi = -TLAPSE/GRAVIT
+      do k=nzin,1,-1
+         zpfin(k) = afin(k) + bfin(k)*psin(i,j)
+         zlnpfin(k) = log( zpfin(k) )
+         zphin(k) = ahin(k) + bhin(k)*psin(i,j)
+         zlnphin(k) = log( max(0.1_jprb*afin(1),zphin(k)) )
+         ztv = tin(i,j,k)*(ONE + EPSM1I*qin(i,j,k))
+         zdfi = RAIR*ztv*(zlnphin(k+1) - zlnphin(k))
+         zdp = zphin(k+1) - zphin(k)
+         zfihin(k) = zfihin(k+1) + zdfi
+         ziudpin(k) = ziudpin(k+1) + uin(i,j,k)*zdp
+         zivdpin(k) = zivdpin(k+1) + vin(i,j,k)*zdp
+         ziwvin(k) = ziwvin(k+1) + qin(i,j,k)*zdfi
+         do jsca=1,nsca
+            ziscain(k,jsca) = ziscain(k+1,jsca) + scain(i,j,k,jsca)*zdfi
+         enddo
+         if ( fis(i,j) < zfihin(k) .and. fis(i,j) >= zfihin(k+1) ) then
+            ! Own orography above host model orography, interpolate
+            ps(i,j) = zphin(k)*exp( (zfihin(k)-fis(i,j))/(RAIR*ztv) )
+            zdfi = fis(i,j) - zfihin(k+1)
+            zdp = zphin(k+1) - ps(i,j)
+            ziudp0 = ziudpin(k+1) + uin(i,j,k)*zdp
+            zivdp0 = zivdpin(k+1) + vin(i,j,k)*zdp
+            ziwv0 = ziwvin(k+1) + qin(i,j,k)*zdfi
+            do jsca=1,nsca
+               zisca0(jsca) = ziscain(k+1,jsca) + scain(i,j,k,jsca)*zdfi
+            enddo
+         elseif ( zfix < zfihin(k) .and. zfix >= zfihin(k+1) ) then
+            ! Own orography below host model orography, extrapolate
+            if (k < nzin) then
+               zdtdfi = TWO*(tin(i,j,k) - tin(i,j,nzin))/(zfihin(k)+zfihin(k+1)-zfihin(nzin)-zfihin(nzin+1))
+               zdtdfi = min(ZERO,max(-(ONE+HALF)*TLAPSE/GRAVIT,zdtdfi))
+            else
+               zdtdfi = ZERO
+            endif
+            zdfi = fis(i,j) - fisin(i,j)
+            ztx = tin(i,j,nzin) + zdtdfi*zdfi
+            ztv = HALF*(ztx + tin(i,j,nzin))*(ONE + EPSM1I*qin(i,j,nzin))
+            ps(i,j) = psin(i,j)*exp( -zdfi/(RAIR*ztv) )
+            zdp = psin(i,j) - ps(i,j)
+            ziudp0 = uin(i,j,nzin)*zdp
+            zivdp0 = vin(i,j,nzin)*zdp
+            ziwv0 = qin(i,j,nzin)*zdfi
+            do jsca=1,nsca
+               zisca0(jsca) = scain(i,j,nzin,jsca)*zdfi
+            enddo
+         endif
+      enddo
+      zudpsum(i,j) = ziudpin(1)
+      zvdpsum(i,j) = zivdpin(1)
+      ! own model
+      ixhin = nzin + 1
+      zph(nz+1) = ah(nz+1) + bh(nz+1)*ps(i,j)
+      zlnph(nz+1) = log( zph(nz+1) )
+      zfih(nz+1) = fis(i,j)
+      ziudp(nz+1) = ZERO
+      zivdp(nz+1) = ZERO
+      ziwv(nz+1) = ZERO
+      do jsca=1,nsca
+         zisca(nz+1,jsca) = ZERO
+      enddo
+      ! the uppermost level needs special treatment, so only loop up to level 2
+      do k=nz,2,-1
+         zpf(k) = af(k) + bf(k)*ps(i,j)
+         zlnpf(k) = log( zpf(k) )
+         zph(k) = ah(k) + bh(k)*ps(i,j)
+         zlnph(k) = log( zph(k) )
+         zdp = zph(k+1) - zph(k)
+         ! make zphin(ixhin) < zph(k) <= zphin(ixhin-1)
+         do while ( ixhin > 1 .and. zph(k) < zphin(ixhin-1) )
+            ixhin = ixhin - 1
+         enddo
+         ! find interpolation weights for this level
+         zwlph = (zlnph(k) - zlnphin(ixhin-1))/(zlnphin(ixhin) - zlnphin(ixhin-1))
+         if (zfih(k+1) > fisin(i,j)) then
+            ! interpolate half level geopotential (linearly in log(p)), and compute delta(fih)
+            zfih(k) = zwlph*zfihin(ixhin) + (ONE-zwlph)*zfihin(ixhin-1)
+            zdfi = zfih(k) - zfih(k+1)
+            ! derive q and scalars from vertically integrated quantities, for mass conservation
+            ziwv(k) = zwlph*ziwvin(ixhin) + (ONE-zwlph)*ziwvin(ixhin-1) - ziwv0
+            q(i,j,k) = (ziwv(k) - ziwv(k+1))/zdfi
+            do jsca=1,nsca
+               zisca(k,jsca) = zwlph*ziscain(ixhin,jsca) + (ONE-zwlph)*ziscain(ixhin-1,jsca) - zisca0(jsca)
+               sca(i,j,k,jsca) = (zisca(k,jsca) - zisca(k+1,jsca))/zdfi
+            enddo
+            ! Derive T from delta(fih) and q
+            T(i,j,k) = zdfi/(RAIR*(ONE+EPSM1I*q(i,j,k))*(zlnph(k+1)-zlnph(k)))
+            ! Compute winds
+            ziudp(k) = zwlph*ziudpin(ixhin) + (ONE-zwlph)*ziudpin(ixhin-1) - ziudp0
+            u(i,j,k) = (ziudp(k) - ziudp(k+1))/zdp
+            zivdp(k) = zwlph*zivdpin(ixhin) + (ONE-zwlph)*zivdpin(ixhin-1) - zivdp0
+            v(i,j,k) = (zivdp(k) - zivdp(k+1))/zdp
+         else
+            ! extrapolate q and scalars constantly
+            q(i,j,k) = qin(i,j,nzin)
+            do jsca=1,nsca
+               sca(i,j,k,jsca) = scain(i,j,nzin,jsca)
+            enddo
+            ! T follows the lapse rate computed above
+            T(i,j,k) = Tin(i,j,nzin) + zdtdfi*(zfih(k+1)-fisin(i,j))
+            ztv = T(i,j,k)*(ONE+EPSM1I*q(i,j,k))
+            zfih(k) = zfih(k+1) + RAIR*ztv*(zlnph(k+1) - zlnph(k))
+            ! winds
+            u(i,j,k) = uin(i,j,nzin)
+            v(i,j,k) = vin(i,j,nzin)
+            ziudp(k) = ziudp(k+1) + u(i,j,k)*zdp
+            zivdp(k) = zivdp(k+1) + v(i,j,k)*zdp
+         endif
+      enddo
+      ! For the top level the integrated quantities are questionable,
+      ! as the top half level pressure/geopotential is a bit vague
+      ! Here we use lnp interpolated full level quantities instead
+      zpf(1) = af(1) + bf(1)*ps(i,j)
+      zlnpf(1) = log( zpf(1) )
+      ixfin = nzin
+      ! make zpfin(ixfin) < zpf(1) <= zpfin(ixfin-1)
+      do while ( ixfin > 1 .and. zpf(1) < zpfin(ixfin-1) )
+         ixfin = ixfin - 1
+      enddo
+      zwlpf = (zlnpf(1) - zlnpfin(ixfin-1))/(zlnpfin(ixfin) - zlnpfin(ixfin-1))
+      T(i,j,1) = zwlpf*Tin(i,j,ixfin) + (ONE-zwlpf)*Tin(i,j,ixfin-1)
+      q(i,j,1) = zwlpf*qin(i,j,ixfin) + (ONE-zwlpf)*qin(i,j,ixfin-1)
+      do jsca=1,nsca
+         sca(i,j,1,jsca) = zwlpf*scain(i,j,ixfin,jsca) + (ONE-zwlpf)*scain(i,j,ixfin-1,jsca)
+      enddo
+      u(i,j,1) = zwlpf*uin(i,j,ixfin) + (ONE-zwlpf)*uin(i,j,ixfin-1)
+      v(i,j,1) = zwlpf*vin(i,j,ixfin) + (ONE-zwlpf)*vin(i,j,ixfin-1)
+      ! complete the help arrays for wind correction
+      zdp = zph(2)
+      zudpsum(i,j) = zudpsum(i,j) - (ziudp(2) + u(i,j,1)*zdp)
+      zvdpsum(i,j) = zvdpsum(i,j) - (zivdp(2) + v(i,j,1)*zdp)
+   enddo
+enddo
+!$omp end parallel do
+if( lprint ) THEN
+   write(lunprn,*) 'zexwn,zeywn:',zexwn,zeywn
+   write(lunprn,*) 'dimx,dimy,truncx,truncy:',dimx,dimy,truncx,truncy
+   WRITE(lunprn,*)' FIS=',fis(iprint,jprint)
+   WRITE(lunprn,*)' PS=',ps(iprint,jprint)
+   WRITE(lunprn,*)' U=',(u(iprint,jprint,k),k=1,nz)
+   WRITE(lunprn,*)' V=',(v(iprint,jprint,k),k=1,nz)
+   WRITE(lunprn,*)' T=',(t(iprint,jprint,k),k=1,nz)
+   WRITE(lunprn,*)' Q=',(q(iprint,jprint,k),k=1,nz)
+endif
+!
+!* Step 2. Wind adjustment, by solving Poisson problem for the wind increments
+!
+fsp(1:nspec) = ZERO
+fgp(1:dimx,1:dimy) = ZERO   ! also extension zone
+!$omp parallel do private(i,j)
+do j=2,ny-1
+   do i=2,nx-1
+      fgp(i,j) = ( (zudpsum(i+1,j)-zudpsum(i,j))/delx + &
+           &       (zvdpsum(i,j+1)-zvdpsum(i,j))/dely ) / zwisum
+   enddo
+enddo
+!$omp end parallel do
+!!Smoothing, apparently not necessary
+!!call smooth_field(dimx,dimy,1,1._jprb,fgp)
+!!write(lunprn,*) 'fgp  min,max', minval(fgp), maxval(fgp)
+! Transform to spectral and invert Laplacian there
+call gps(fsp,nspec,fgp,dimx,dimy)
+!$omp parallel do private(jn,jm,isp,zlap)
+do jn=0,truncy
+   do jm=0,insmax(jn)
+      isp = ndim0g(jm) + 4*jn
+      zlap = - (real(jm,jprb)*zexwn)**2 - (real(jn,jprb)*zeywn)**2
+      if (jm==0 .and. jn==0) then
+         fsp(isp:isp+3) = ZERO
+      else
+         fsp(isp:isp+3) = fsp(isp:isp+3)/zlap
+      endif
+   enddo
+enddo
+!$omp end parallel do
+! Back to gridpoint space, fgp is now Lagrange multipliers
+call spg(fsp,nspec,fgp,dimx,dimy)
+!$omp parallel do private(i,j,k,zdp)
+do j=2,ny-1
+   do i=2,nx-1
+      do k=ktop,nz
+         zdp = zdak(k) + zdbk(k)*ps(i,j)
+         u(i,j,k) = u(i,j,k) + zwi(k)*(fgp(i,j)-fgp(i-1,j))/(zdp*delx)
+         v(i,j,k) = v(i,j,k) + zwi(k)*(fgp(i,j)-fgp(i,j-1))/(zdp*dely)
+      enddo
+   enddo
+enddo
+!$omp end parallel do
+if( lprint ) THEN
+   WRITE(lunprn,*)' U=',(u(iprint,jprint,k),k=1,nz)
+   WRITE(lunprn,*)' V=',(v(iprint,jprint,k),k=1,nz)
+endif
+
+END SUBROUTINE ETAETA_PVS

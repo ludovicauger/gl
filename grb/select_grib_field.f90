@@ -16,6 +16,7 @@ SUBROUTINE select_grib_field(gid,i)
 
  INTEGER(KIND=jpim), INTENT(IN   ) :: gid,i
  INTEGER(KIND=jpim) :: pdtn
+ CHARACTER(LEN=10) :: cmember
 
  !------------------------------------------------
 
@@ -31,8 +32,18 @@ SUBROUTINE select_grib_field(gid,i)
  ENDIF
 
  IF ( pertnum_in_index ) THEN
-   IF ( glist(gid)%key(i)%member /= -1 ) &
-   CALL grib_index_select(glist(gid)%idx,'perturbationNumber'  , glist(gid)%key(i)%member)
+   cmember= ''
+   SELECT CASE(glist(gid)%key(i)%member)
+    CASE(0:9)
+     WRITE(cmember(1:1),'(I1.1)') glist(gid)%key(i)%member
+    CASE(10:99)
+     WRITE(cmember(1:2),'(I2.2)') glist(gid)%key(i)%member
+    CASE(100:999)
+     WRITE(cmember(1:3),'(I3.3)') glist(gid)%key(i)%member
+    CASE DEFAULT
+    cmember = 'undef'
+   END SELECT
+   CALL grib_index_select(glist(gid)%idx,'perturbationNumber'  , cmember)
  ENDIF
 
 END SUBROUTINE select_grib_field

@@ -11,7 +11,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key,geometry
- USE namelist_control, ONLY : mlevkey,printlev,nplev,plev,lpert
+ USE namelist_control, ONLY : mlevkey,printlev,nplev,plev,lpert,ne2ealg
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
  USE konstants,        ONLY : refpres
 
@@ -196,7 +196,9 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
 
  WRITE(6,*)'Interpolate between:',nlevin,'and',intpgeo%nlev,'levels'
 
- CALL etaeta_new(intpgeo%nlon*intpgeo%nlat,               &
+ if (ne2ealg == 1) then
+    write(6,*) 'Using etaeta algorithm: 1 ("new")'
+    CALL etaeta_new(intpgeo%nlon*intpgeo%nlat,            &
              intpgeo%nlon,intpgeo%nlat,nsca,              &
              'A',refpres,.TRUE.,                          &
              nlevin,inafull,inbfull,fiin,psin,            &
@@ -209,7 +211,19 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
              mlev_scaout,                                 &
              psprel,fi500,.FALSE.,1,1,6,                  &
              intpm)
-
+ elseif (ne2ealg == 2) then
+    write(6,*) 'Using etaeta algorithm: 2 ("pvs")'
+    CALL etaeta_pvs(intpgeo%nlon,intpgeo%nlat,nsca,       &
+             'A',intpgeo%dlon,intpgeo%dlat,               &
+             nlevin,inafull,inbfull,fiin,psin,            &
+             tin,uin,vin,qin,mlev_scain,                  &
+             intpgeo%nlev,outafull,outbfull,              &
+             fiout,psout,tout,uout,vout,qout,mlev_scaout, &
+             .FALSE.,intpgeo%nlon/2,intpgeo%nlat/2,6)
+ else
+    write(6,*) 'Bad eta2eta algorithm number: ', ne2ealg
+    CALL abort
+ endif
  !
  ! Copy interpolated model level fields back to
  ! main array

@@ -174,10 +174,10 @@ SUBROUTINE gps(p1d,ksp,p2d,kx,ky)
 
  !------------------------------------------------------
 
- IF ( kx /= dimx .OR. ky /= dimy ) THEN
+ IF ( kx /= dimx .OR. ky /= dimy .OR. ksp < nspec) THEN
     WRITE(6,*)'Your field does not match the expected size'
-    WRITE(6,*)'Input',kx,ky
-    WRITE(6,*)'Setup',dimx,dimy
+    WRITE(6,*)'Input kx,ky,ksp:  ',kx,ky,ksp
+    WRITE(6,*)'Setup nx,ny,nspec:',dimx,dimy,nspec
     CALL abort
  ENDIF
 
@@ -188,8 +188,9 @@ SUBROUTINE gps(p1d,ksp,p2d,kx,ky)
  ENDDO
 
  zspbuf=0._jprb
+ p1d=0._jprb
  CALL edir_trans(pspscalar=zspbuf,pgp=zgpbuf)
- p1d = zspbuf(1,:)
+ p1d(1:nspec) = zspbuf(1,1:nspec)
 
  DEALLOCATE(zgpbuf,zspbuf)
 
@@ -220,16 +221,16 @@ SUBROUTINE spg(p1d,ksp,p2d,kx,ky)
 
  !------------------------------------------------------
 
- IF ( kx /= dimx .OR. ky /= dimy ) THEN
+ IF ( kx /= dimx .OR. ky /= dimy .OR. ksp < nspec ) THEN
     WRITE(6,*)'Your field does not match the expected size'
-    WRITE(6,*)'Input',kx,ky
-    WRITE(6,*)'Setup',dimx,dimy
+    WRITE(6,*)'Input kx,ky,ksp:  ',kx,ky,ksp
+    WRITE(6,*)'Setup nx,ny,nspec:',dimx,dimy,nspec
     CALL abort
  ENDIF
 
  ALLOCATE(zspbuf(1,nspec),zgpbuf(ngptot,1,1))
 
- zspbuf(1,:)=p1d
+ zspbuf(1,1:nspec)=p1d(1:nspec)
  CALL einv_trans(pspscalar=zspbuf,pgp=zgpbuf)
 
  ! Load gridpoint array, one row per latitude row
@@ -268,7 +269,7 @@ REAL(KIND=jprb)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSPEC)
 REAL(KIND=jprb)   ,INTENT(INOUT) ::  PSPBUF(KFLEV,NSPEC) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 
-INTEGER(KIND=JPIM) :: INSNAX(0:truncx),INSMAX(0:truncy)
+!!OV: module variables: INTEGER(KIND=JPIM) :: INSNAX(0:truncx),INSMAX(0:truncy)
 
 INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN
 
@@ -278,7 +279,7 @@ INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN
 !*       1.   Rearrange spectral data structure
 !             ---------------------------------
 
-CALL ELLIPS(truncy,truncx,INSNAX,INSMAX)
+!!OV: done in setup: CALL ELLIPS(truncy,truncx,INSNAX,INSMAX)
 
 
 DO JLEV=1,KFLEV
