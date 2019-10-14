@@ -8,7 +8,7 @@ SUBROUTINE SUFESTAT
 
 !       Original : 21-Nov-2013  
 
-!       Modifications : 11-Dec-2018 A.Bucanek Added missing namelist variables
+!       Modifications :
 !       ---------------
 !     A. Satouri & R. El Khatib 18-Oct-2016 Support for GRIB2 and FA
 !     Y. Michel    27-July-2017 : Support for NETCDF output
@@ -79,13 +79,9 @@ NAMELIST/NAMFESTAT/LELAM, LSTABAL,LANAFBAL,OUTBAL, OUTCVT, OUTCVU,NMSMAX,NSMAX, 
  & NDLON, NDGUX, NDLUX, NCASES,ELON1, ELAT1, ELON2, ELAT2, ELON0, ELAT0, EDELX, &
  & EDELY,NPRINTLEV,NCASES_INMEM,NPRTRW,NPRTRC,MASTERW,MASTERK,MASTERC,NPRTRK, LUVBAL, &
  & NIOPRK,LMODDIV,LMODDT,LMODDTQ,LMODBIAS,LMODNORM,LBWRFIX,NPROMA,NFLEV,NSTART,NHOUR,LOZONE, &
-<<<<<<< HEAD
- & LOZBAL, CNAME
-=======
  & LOZBAL, CNAME, RMAXTIME, NFRGRP, NGRPTS, LSPNORMS, LTRANS2, LBIASCOR, LNETCDF_IO
 
 #include "sufainit.intfb.h"
->>>>>>> mf-CY46T1_bf.02
 
 #include "abor1.intfb.h"
 #include "sucst_ifsaux.h"

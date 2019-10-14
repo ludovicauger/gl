@@ -277,12 +277,6 @@ IF (ABS(G%RSTRET-1.0_JPRD)>100._JPRD*EPSILON(1._JPRD)) THEN
     ZLRMUZ(JGL)=REAL(ZSTRETMU(JGL),JPRD)
   ENDDO
 ENDIF
-<<<<<<< HEAD
-IF (LLP1) WRITE(NOUT,*) '=== SULEG: Finished Gaussian latitudes ==='
-
-!*       3.2   Computes related arrays
-=======
->>>>>>> mf-CY46T1_bf.02
 
 DO JGL=1,R%NDGL
   F%RW(JGL)     = ZW(JGL)

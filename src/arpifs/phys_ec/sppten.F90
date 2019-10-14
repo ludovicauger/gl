@@ -249,15 +249,6 @@ DO JK=1,KLEV
         ENDIF
       ENDIF
     ENDIF
-<<<<<<< HEAD
-    ZFACT = 1._JPRB+ZPERT
-    PTENU(JL,JK)=PTENUIN(JL,JK) + ZFACT*ZDZPU(JL,JK)
-    PTENV(JL,JK)=PTENVIN(JL,JK) + ZFACT*ZDZPV(JL,JK) 
-    PTENT(JL,JK)=PTENTIN(JL,JK) + ZFACT*ZDZPT(JL,JK) 
-    PTENQ(JL,JK)=PTENQIN(JL,JK) + ZFACT*ZDZPQ(JL,JK) 
-    ZTP1(JL,JK)=PTSL(JL,JK)+ZFACT*ZDZPT(JL,JK)*PTSPHY
-    ZQP1(JL,JK)=PQSL(JL,JK)+ZFACT*ZDZPQ(JL,JK)*PTSPHY
-=======
  
     ! Accumulate the total perturbed tendencies:
     !  = unperturbed tendencies (dynamics and optional physics)
@@ -280,8 +271,14 @@ DO JK=1,KLEV
       PTENT(JL,JK)=PTENT(JL,JK) + ZFACT*PPHY_T(JL,JK,J2D)
       PTENQ(JL,JK)=PTENQ(JL,JK) + ZFACT*PPHY_Q(JL,JK,J2D) 
       ! for the supersaturation check
-      ZTP1 (JL,JK)=ZTP1 (JL,JK) + ZPERT*PPHY_T(JL,JK,J2D)*PTSPHY
-      ZQP1 (JL,JK)=ZQP1 (JL,JK) + ZPERT*PPHY_Q(JL,JK,J2D)*PTSPHY
+      IF (LAROME) THEN
+        ZTP1 (JL,JK)=ZTP1 (JL,JK) + ZFACT*PPHY_T(JL,JK,J2D)*PTSPHY
+        ZQP1 (JL,JK)=ZQP1 (JL,JK) + ZFACT*PPHY_Q(JL,JK,J2D)*PTSPHY
+ 
+      ELSE
+        ZTP1 (JL,JK)=ZTP1 (JL,JK) + ZPERT*PPHY_T(JL,JK,J2D)*PTSPHY
+        ZQP1 (JL,JK)=ZQP1 (JL,JK) + ZPERT*PPHY_Q(JL,JK,J2D)*PTSPHY
+      ENDIF
     ENDDO
 
     !Perturb CHEM tendencies
@@ -315,7 +312,6 @@ DO JK=1,KLEV
       ENDDO
     ENDIF
 
->>>>>>> mf-CY46T1_bf.02
     ! ------------------------------
     !     Supersaturation check
     ! ------------------------------

@@ -11,12 +11,8 @@ MODULE height_conv
   !  #]
   !  #[ USE Definitions
   ! a module that defines some generic numerics tricks
-<<<<<<< HEAD
   USE ParKind1, only: JPRB   ! For compatability with ECMWF-IFS build.
 !!OV  USE Numerics, only: r8_
-=======
-  USE Numerics, only: r8_
->>>>>>> mf-CY46T1_bf.02
   USE aeolusconstants, only : pi
 
   !  #]

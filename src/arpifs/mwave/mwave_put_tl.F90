@@ -29,11 +29,7 @@ SUBROUTINE MWAVE_PUT_TL(ROBHDR,ROBODY,SATBODY, &
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMMWAVE , ONLY : N_SATSENS, MWAVE_ID, MWAVE_OK, &
                     & MWAVE_REJECTOBS,MWAVE_RAD_TYPE
