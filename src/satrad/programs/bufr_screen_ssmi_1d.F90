@@ -1,8 +1,8 @@
       PROGRAM BUFR_SCREEN_SSMI_1D        
       
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
 !      USE YOMLUN    ,ONLY : NULOUT, NULERR
-      USE BUFR_MODULE
+      USE BUFR_MOD
 
       IMPLICIT NONE
 
@@ -37,11 +37,11 @@
 !     11-Feb-2014   Alan Geer     Azimuth angle computation
 !     21-Oct-2014   Alan Geer     Azimuth angle more robust to data quality issues
 
-      REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
-      REAL    (KIND=JPRB), DIMENSION (7)      :: ZTB
-      REAL    (KIND=JPRB), DIMENSION (241:249,7,64) :: ZSCANBIAS
+      REAL    (KIND=JPRD), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
+      REAL    (KIND=JPRD), DIMENSION (7)      :: ZTB
+      REAL    (KIND=JPRD), DIMENSION (241:249,7,64) :: ZSCANBIAS
       
-      REAL    (KIND=JPRB) :: ZLAT, ZLON
+      REAL    (KIND=JPRD) :: ZLAT, ZLON
       INTEGER (KIND=JPIM) :: ISSMI_LINE_THIN, ISSMI_FOV_THIN, ISSMI_DTLIM
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
@@ -49,9 +49,9 @@
 
 !     Satellite azimuth angle calc.
       INTEGER (KIND=JPIM),PARAMETER :: SCANNUM=64  ! SSMI
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
-      REAL    (KIND=JPRB),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: LAT_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: LON_SCAN(SCANNUM)
+      REAL    (KIND=JPRD),DIMENSION(SCANNUM) :: AZM_SCAN(SCANNUM)
       INTEGER (KIND=JPIM) :: IAZ, IOFF, JRET
 
 #include "obs_az_ang_cal_conic.h"
@@ -127,7 +127,7 @@
                    LON_SCAN(IK)  = VALUES (IOFF+12)
                    IF(LON_SCAN(IK)<0.d0) LON_SCAN(IK)=LON_SCAN(IK)+360.d0
                  END DO
-                 CALL obs_az_ang_cal_conic(LAT_SCAN,LON_SCAN,AZM_SCAN,SCANNUM,JRET)
+                 CALL obs_az_ang_cal_conic(LAT_SCAN,LON_SCAN,AZM_SCAN,SCANNUM,JRET,USER_EPSILON=5.E-6_JPRD)
                  IF (JRET == 0) THEN 
 
                    DO IK = 1, KSUP (6)
@@ -135,7 +135,11 @@
                       ZLAT  = BUFR_ROUND(VALUES (IOFF+11))
                       ZLON  = BUFR_ROUND(VALUES (IOFF+12))
                       IFOV  = VALUES (IOFF+ 4)
-                      ISCAN = VALUES (IOFF+ 3)
+                      IF(BUFR_VALID_DATA(VALUES(IOFF+ 3))) THEN
+                        ISCAN = VALUES (IOFF+ 3)
+                      ELSE
+                        ISCAN = 0 ! Will cause rejection of this subset
+                      ENDIF
                       ISAT  = VALUES (IOFF+ 1)
                       ISFC  = VALUES (IOFF+24)
                       
@@ -144,8 +148,8 @@
                         VALUES (IOFF+15+(IC-1)) = ZTB (IC) - ZSCANBIAS (ISAT,IC,IFOV)
                       ENDDO
 
-                      ! Store the computed zenith angle in first instance of useless "vertical significance" field 
-                      VALUES (IOFF+14) = AZM_SCAN(IK)
+                      ! Store the computed azimuth angle in "orbit number" field 
+                      VALUES (IOFF+2) = AZM_SCAN(IK)
  
 ! Surface Flag Codes (013040)
 ! 0 : Land

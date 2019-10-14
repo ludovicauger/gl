@@ -42,7 +42,11 @@ SUBROUTINE MWAVE_OBSOP (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     01-Feb-2013    F. Baordo obs over land passive + store rttov emis out
 !     10-Feb-2014    Alan Geer  Optional M. Kazumori azimuth scheme
 !     01-Nov-2012    Alan Geer  Compute weighting function peak for EnKF localisation
+!     13-Jan-2015    Alan Geer  Variable zenith angles for Windsat and GMI
+!     13-Jan-2015    Alan Geer  "Clear-sky in all-sky" option
 !     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: main VarBC work moved to hop
+!     14-Oct-2016    P. Weston  Relax coast screening for sounder channels
+!     28-Feb-2017    C. Lupu    RTTOV 12.1 updates
 
 !**** MODULES      
 
@@ -53,8 +57,9 @@ USE YOMHOOK ,   ONLY: LHOOK, DR_HOOK
 !* IFS
 USE YOMMWAVE,   ONLY: MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, MWAVE_ID, &
                     & MWAVE_NEGATIVE_Q, NICA_NUMBER, &
-                    & MWAVE_LAND, MWAVE_OCEAN, MWAVE_COAST, MWAVE_CONTAMINATED,&
-                    & MWAVE_SERIOUS, LDREVISED_AZIMUTH
+                    & MWAVE_LAND, MWAVE_OCEAN, MWAVE_COAST, MWAVE_CONTAMINATED, &
+                    & MWAVE_SERIOUS, MWAVE_NO_OBS, &
+                    & MWAVE_CHAN_TROP, MWAVE_SEA_ICE_ASSIM, MWAVE_SNOW_ASSIM
 USE PARMWAVE,   ONLY: RMISSING_ANGLE, IMWAVE_CFRAC, RMOSTLY_OCEAN, RMOSTLY_LAND
 USE YOMCST  ,   ONLY: RG
 USE YOMCT0  ,   ONLY: LIFSTRAJ
@@ -63,13 +68,13 @@ USE YOMVAR,     ONLY: LVARBC, LREPRO4DVAR
 USE YOMCOCTP,   ONLY: NSSMI
 USE VARBC_PRED, ONLY: TYPE_VARBC_PRED
 USE VARBC_CLASS, ONLY : CLASS_VARBC
-USE ODB_INTERFACE, ONLY: AVIEW
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
 
 IMPLICIT NONE
           
 !* Common variables
-TYPE(AVIEW), INTENT(INOUT)             :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT)        :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT    (IN)    :: KOBS, KLEV, KMAXCHANNELS
 TYPE (MWAVE_PHYS_TYPE), INTENT (INOUT) :: YD_MWAVE_PHYS_FW (KOBS)
 TYPE (MWAVE_RAD_TYPE) , INTENT (INOUT) :: YD_MWAVE_RAD     (KOBS)
@@ -80,6 +85,7 @@ TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC
 INTEGER (KIND=JPIM) :: IPROF, INPROC, INRT, I, INCHAN, ICH, JSAT, JDUPLICATE, IRT
 INTEGER (KIND=JPIM) :: IDUPLICATE
 INTEGER (KIND=JPIM), DIMENSION (KOBS) :: JPROF, JRT
+INTEGER (KIND=JPIM)               :: fastem_version       = 6 
 
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV+1) :: ZPHYS_PH_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_RAIN_FW, ZPHYS_SNOW_FW, ZPHYS_CRAIN_FW, ZPHYS_CSNOW_FW
@@ -87,7 +93,9 @@ REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_CWC_FW, ZPHYS_CIC_FW, ZPHY
 REAL    (KIND=JPRB), DIMENSION (KOBS,KLEV)   :: ZPHYS_P_FW, ZPHYS_T_FW, ZPHYS_Z_FW, ZPHYS_Q_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_U10_FW, ZPHYS_V10_FW , ZPHYS_T2M_FW , ZPHYS_Q2M_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZPHYS_LSM, ZPHYS_SIM, ZPHYS_TSFC_FW, ZPHYS_LAT, ZPHYS_ELEVATION
-REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZRAD_ZEN, ZRAD_AZI
+REAL    (KIND=JPRB), DIMENSION (KOBS)        :: ZRAD_AZI
+
+REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_ZEN
 
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_FW
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS) :: ZRAD_TB_CLR
@@ -100,10 +108,10 @@ REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZCFRAC_FW
 
 ! Varbc stuff
 INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: ICOUNT
-REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZNV, ZLON, ZLAT
+REAL    (KIND=JPRB), DIMENSION (KOBS)              :: ZLON, ZLAT
 INTEGER (KIND=JPIM), DIMENSION (KOBS)              :: IOBTIME, IOBDATE
 INTEGER (KIND=JPIM), DIMENSION (KOBS,KMAXCHANNELS) :: IXVARBC
-REAL    (KIND=JPRB), DIMENSION (0:YDVARBC%MXNPRED,KOBS)  :: ZXPRED
+REAL    (KIND=JPRB), ALLOCATABLE :: ZXPRED(:,:)
 REAL    (KIND=JPRB), POINTER :: ZBODYPRED(:,:,:)=>NULL()
 INTEGER (KIND=JPIM)                                :: ISCANPOS(1)
 REAL    (KIND=JPRB)                                :: ZZEANG(1), ZNVANG(1)
@@ -117,11 +125,13 @@ INTEGER (KIND=JPIM), DIMENSION (KMAXCHANNELS,2) :: IPEAKL
 REAL    (KIND=JPRB), DIMENSION (KMAXCHANNELS,2) :: ZPEAKP
 REAL    (KIND=JPRB), DIMENSION (KOBS,KMAXCHANNELS,KLEV+1) :: ZTAU
 
+LOGICAL, ALLOCATABLE :: LLUSE_CHANNEL(:,:)
+
 ! adjustment variables
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
 !* INTERFACES
-!#include "mwave_obsop_rttov.intfb.h"
+#include "mwave_obsop_rttov.intfb.h"
 #include "mwave_diags.intfb.h"
 #include "mwave_cpfrac.intfb.h"
 #include "mwave_flux_to_mmr.intfb.h"
@@ -142,14 +152,26 @@ DO I = 1, KOBS
 
   !* Re-check land-sea contamination (resolution dependent) and for negative q after screening
   IF ( MWAVE_ID(JSAT) % OBS_OVER_LAND) THEN
-  
-    WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
-      & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+
+    WHERE (MWAVE_ID(JSAT) % CHANTYPE(:) < MWAVE_CHAN_TROP)
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
 
 
-    WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
-      & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
-  
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
+    WHERE ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_SNOW_ASSIM) )
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM <= RMOSTLY_LAND ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
+    WHERE ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_SEA_ICE_ASSIM) )
+      WHERE ( ( YD_MWAVE_PHYS_FW (I) % LSM > RMOSTLY_OCEAN ) .AND. ( BTEST(YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN) ) ) &
+        & YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
+    ENDWHERE
+
   ELSE
 
     ! obs over land not active - "mwave_coast" applies to both coast and land surfaces and means the data are rejected
@@ -174,15 +196,17 @@ DO I = 1, KOBS
    & jsat,                       &  ! in : satellite ID (for mwave) 
    & yd_mwave_phys_fw (i),       &  ! in: 2d/3d fields, FW
    & yd_mwave_rad (i) % diag (imwave_cfrac)) ! out: cloud / precip fraction
-      
+
   !* Get zenith (if not already known) and nadir viewing angles
   ISCANPOS = YD_MWAVE_RAD (I) % SCANPOS
-  CALL HSATANG(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
-             &  1, 1, 0, MWAVE_ID(JSAT) % SATSERIES, NSSMI, &
-    & MWAVE_ID(JSAT) % SATGRP, ZNVANG, ZZEANG, ISCANPOS)
-  IF ( YD_MWAVE_RAD (I) % ZENITH == RMISSING_ANGLE ) THEN 
-    YD_MWAVE_RAD (I) % ZENITH = ZZEANG(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
-  ENDIF
+  CALL HSATANG(SATHDR, 1, 0, MWAVE_ID(JSAT) % SATGRP, ZNVANG, ZZEANG, ISCANPOS)
+
+  DO ICH = 1, INCHAN
+    IF ( YD_MWAVE_RAD (I) % ZENITH (ICH) == RMISSING_ANGLE ) THEN 
+      YD_MWAVE_RAD (I) % ZENITH (ICH) = ZZEANG(1) ! Not in ODB for SSM/I, SSMIS, AMSR-E
+    ENDIF
+  ENDDO
+
   YD_MWAVE_RAD (I) % NVANG = ZNVANG(1)
 
 ENDDO
@@ -213,7 +237,7 @@ DO I = 1, KOBS
       IF (     (YD_MWAVE_RAD (IDUPLICATE) % JROF == YD_MWAVE_RAD (I) % JROF) &
         & .AND. (YD_MWAVE_RAD (IDUPLICATE) % PROC == YD_MWAVE_RAD (I) % PROC) ) THEN
         IF( (.NOT. LREPRO4DVAR) .AND. (MWAVE_ID(JSAT) % LGRIDPOINT  .OR. &
-          &  ABS(ZRAD_ZEN(JRT(JDUPLICATE)) - YD_MWAVE_RAD (I) % ZENITH) < 0.2_JPRB) ) THEN
+          &  ALL(ABS(ZRAD_ZEN(JRT(JDUPLICATE),1:INCHAN) - YD_MWAVE_RAD (I) % ZENITH(1:INCHAN)) < 0.2_JPRB)) ) THEN
 
           LLRTSIM = .FALSE. 
           EXIT
@@ -264,10 +288,10 @@ DO I = 1, KOBS
       ZPHYS_ELEVATION (INRT) = YD_MWAVE_PHYS_FW (I) % OROG / RG ! convert to metres
 
       ZCFRAC_FW (INRT) = YD_MWAVE_RAD (I) % DIAG (IMWAVE_CFRAC)
-      ZRAD_ZEN  (INRT) = YD_MWAVE_RAD (I) % ZENITH
+      ZRAD_ZEN  (INRT,1:INCHAN) = YD_MWAVE_RAD (I) % ZENITH (1:INCHAN)
       ZPHYS_LAT (INRT) = YD_MWAVE_RAD (I) % LAT 
 
-      IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. LDREVISED_AZIMUTH) THEN 
+      IF ( YD_MWAVE_RAD (I) % AZIMUTH /= RMISSING_ANGLE .AND. fastem_version==6) THEN 
         ZRAD_AZI (INRT) = YD_MWAVE_RAD (I) % AZIMUTH
       ELSE
         ! Set azimuth angle to RMDI to trigger FASTEM-2 behaviour, i.e.
@@ -295,12 +319,28 @@ ENDDO
 
 IF (INRT > 0) THEN
 
+  ! Avoid simulating unused channels, specifically in the intermediate trajectories
+  ! AJGDB this is crucial for passive monitoring of windsat, for which RTTOV fails if we ask it to compute polarimetric channels
+  ! without the right zenith angle (which is unknown, because the channel is not in the CCMA)
+  ALLOCATE(LLUSE_CHANNEL(INRT,INCHAN))
+  LLUSE_CHANNEL(:,:) = .FALSE.
+  DO IPROF = 1, INPROC
+    I = JPROF (IPROF)
+    IRT = JRT (IPROF)
+    DO ICH = 1, INCHAN
+      ! Default value of screening flag indicates a channel that does not exist in CCMA
+      IF(.NOT.BTEST(YD_MWAVE_RAD (I) % SCREEN (ICH),MWAVE_NO_OBS)) THEN
+        LLUSE_CHANNEL(IRT,ICH) = .TRUE.
+      ENDIF
+    ENDDO
+  ENDDO
+
   !* RTTOV-SCATT
   CALL MWAVE_OBSOP_RTTOV (KLEV, INRT,   &  ! in: levels, profiles
     &  INCHAN                           , &  ! in: channels
+    &  LLUSE_CHANNEL, &                    ! in: T=simulate this channel
     &  JSAT                             , &  ! in: satellite/sensor index
     &  NICA_NUMBER                    , &  ! in: number of independent columns (normally 1 => no ICA)
-    &  LDREVISED_AZIMUTH              , &  ! in: new RWD ocean emis scheme
     &  ZPHYS_P_FW    (1:INRT,:)       , &  ! in: pressure
     &  ZPHYS_PH_FW   (1:INRT,:)       , &  ! in: pressure half levels
     &  ZPHYS_T_FW    (1:INRT,:)       , &  ! in: temperature
@@ -321,13 +361,13 @@ IF (INRT > 0) THEN
     &  ZPHYS_LSM     (1:INRT)         , &  ! in: land fraction
     &  ZPHYS_LAT     (1:INRT)         , &  ! in: latitude (degrees)
     &  ZPHYS_ELEVATION (1:INRT)       , &  ! in: surface elevation (m)
-    &  ZRAD_ZEN      (1:INRT)         , &  ! in: satellite zenith angle
+    &  ZRAD_ZEN      (1:INRT,1:INCHAN), &  ! in: satellite zenith angle
     &  ZRAD_AZI      (1:INRT)         , &  ! in: satellite azimuth angle
     &  ZRAD_EE_FW    (1:INRT,1:INCHAN), &  ! inout: emissivity
     &  ZRAD_EE_OUT   (1:INRT,1:INCHAN), &  ! out: rttov emis out
     &  ZRAD_TAUSFC_CLR (1:INRT,1:INCHAN), & ! out: rttov trasmittance from surface (clear column)
     &  ZRAD_TB_FW      (1:INRT,1:INCHAN), &  ! out: TB's
-    &  ZRAD_TB_CLR     (1:INRT,1:INCHAN), &  ! out: TB's assuming clear sky (forward only)
+    &  ZRAD_TB_CLR     (1:INRT,1:INCHAN), &  ! out: TB's assuming clear sky 
     &  ZTAU          (1:INRT,1:INCHAN,:))  ! out: space-to-level transmittances
 
   !* Restore to kproma-array                     
@@ -335,26 +375,41 @@ IF (INRT > 0) THEN
     I = JPROF (IPROF)
     IRT = JRT   (IPROF) 
 
-    YD_MWAVE_RAD (I) % FW         (1:INCHAN) = ZRAD_TB_FW      (IRT,1:INCHAN)
-    YD_MWAVE_RAD (I) % CLR        (1:INCHAN) = ZRAD_TB_CLR     (IRT,1:INCHAN)
-    YD_MWAVE_RAD (I) % EMIS_RTIN  (1:INCHAN) = ZRAD_EE_FW      (IRT,1:INCHAN)
-    YD_MWAVE_RAD (I) % EMIS_RTOUT (1:INCHAN) = ZRAD_EE_OUT     (IRT,1:INCHAN)
-    YD_MWAVE_RAD (I) % TAUSFC_CLR (1:INCHAN) = ZRAD_TAUSFC_CLR (IRT,1:INCHAN) 
+    DO ICH = 1, INCHAN
+      IF(LLUSE_CHANNEL(IRT,ICH)) THEN
+        IF( .NOT. MWAVE_ID (JSAT) % LCLEAR (ICH) ) THEN
+          ! Normal all-sky path
+          YD_MWAVE_RAD (I) % FW  (ICH) = ZRAD_TB_FW  (IRT,ICH)
+          YD_MWAVE_RAD (I) % CLR (ICH) = ZRAD_TB_CLR (IRT,ICH)
+        ELSE
+          ! "Clear-sky in all-sky" - watch out for tbclear, which now contains all-sky FG Tb!
+          YD_MWAVE_RAD (I) % FW  (ICH) = ZRAD_TB_CLR (IRT,ICH)
+          YD_MWAVE_RAD (I) % CLR (ICH) = ZRAD_TB_FW  (IRT,ICH)
+        ENDIF
+        YD_MWAVE_RAD (I) % EMIS_RTIN  (ICH) = ZRAD_EE_FW      (IRT,ICH)
+        YD_MWAVE_RAD (I) % EMIS_RTOUT (ICH) = ZRAD_EE_OUT     (IRT,ICH)
+        YD_MWAVE_RAD (I) % TAUSFC_CLR (ICH) = ZRAD_TAUSFC_CLR (IRT,ICH)
+      ENDIF
+    ENDDO
 
     ! Compute "jacobian" (really weighting function) peak and half-width for EnKF localisation    
     CALL JACOBIAN_PEAK( MWAVE_ID(JSAT) % SENSID, INCHAN, ICHANID(1:INCHAN), KLEV+1, &
       & ZTAU(IRT,1:INCHAN,:), ZPHYS_PH_FW(IRT,:), ZPEAKP(1:INCHAN,:), &
-      & IPEAKL(1:INCHAN,:))        
+      & IPEAKL(1:INCHAN,:))
 
     YD_MWAVE_RAD (I) % JACOBIAN_PEAK  (1:INCHAN) = ZPEAKP (1:INCHAN,1)
     YD_MWAVE_RAD (I) % JACOBIAN_HPEAK (1:INCHAN) = ZPEAKP (1:INCHAN,2)
 
   ENDDO
 
+  DEALLOCATE(LLUSE_CHANNEL)
+
 ENDIF
    
 ! Preview the VarBC bias correction
 IF (LVARBC .AND. LIFSTRAJ) THEN
+
+  ALLOCATE(ZXPRED(0:YDVARBC%MXNPRED,KOBS))
 
   CALL YEXTRA_PRED%SETUP(YDGP5%NDLEN,(/YEXTRA_PRED%NVANG/))
 
@@ -377,6 +432,8 @@ IF (LVARBC .AND. LIFSTRAJ) THEN
   ! VarBC bias computation 
   CALL YDVARBC%BIAS (IXVARBC(:,1:MAXVAL(ICOUNT)), MAXVAL(ICOUNT), ICOUNT, KOBS, &
    & ZXPRED, ZRAD_BIAS(:,1:MAXVAL(ICOUNT)), ZBODYPRED)
+
+  DEALLOCATE(ZXPRED)
 
 ELSE
   ZRAD_BIAS(:,:) = RMDI

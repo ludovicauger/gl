@@ -1,4 +1,4 @@
-SUBROUTINE SUFPIOS
+SUBROUTINE SUFPIOS(KFPGRIB,KFPSURFEX,CDFPDIR,CDFPDOM,CDFPFN,CDFPCLIFNAME,CDFPSFXFNAME,YDNAMFPIOS)
 
 !**** *SUFPIOS* - SET UP FULLPOS I/O SCHEME
 
@@ -12,8 +12,15 @@ SUBROUTINE SUFPIOS
 !     ----------
 !        *CALL* *SUFPIOS*
 
-!        Explicit arguments :  None.
+!        Explicit arguments :
 !        --------------------
+!           KFPGRIB      : level of GRIB encoding
+!           KFPSURFEX    : Surfex usage for interoperability ISBA => Surfex 
+!           CDFPDIR      : path or prefix for the output files
+!           CDFPDOM      : array of names of the output domains
+!           CDFPFN       : array of partial output filenames (filenames without extensions)
+!           CDFPCLIFNAME : array of filename of climatology file on target geometry
+!           CDFPSFXFNAME : array of filename of surfex climatology file on target geometries
 
 !        Implicit arguments :
 !        --------------------
@@ -47,48 +54,114 @@ SUBROUTINE SUFPIOS
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE PARFPOS  , ONLY : JPOSDOM
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMFPC   , ONLY : LWIDER_DOM
-USE YOMFPG   , ONLY : LFPEZO
-USE YOMFPIOS , ONLY : NFPXFLD, NFPWRITE, NFPADDING
+USE YOMCT0   , ONLY : CNMEXP, LARPEGEF
+USE YOMOPH0  , ONLY : CFNCLIMOUT, CFPEXTSFX
+USE YOMFPIOS , ONLY : TNAMFPIOS
 
 IMPLICIT NONE
+
+INTEGER(KIND=JPIM), INTENT(IN) :: KFPGRIB
+INTEGER(KIND=JPIM), INTENT(IN) :: KFPSURFEX
+CHARACTER(LEN=*), INTENT(IN) :: CDFPDIR
+CHARACTER(LEN=*), INTENT(IN) :: CDFPDOM(:)
+CHARACTER(LEN=*), INTENT(OUT) :: CDFPFN(:)
+CHARACTER(LEN=*), INTENT(OUT) :: CDFPCLIFNAME(:)
+CHARACTER(LEN=*), INTENT(OUT) :: CDFPSFXFNAME(:)
+TYPE(TNAMFPIOS), TARGET, INTENT(OUT) :: YDNAMFPIOS
+
+! CDFPFN      : partial output filenames (filenames without extensions)
+! CFPCLIFNAME : filename of climatology file on target geometry
+! CFPSFXFNAME : filename of surfex climatology file on target geometries
+CHARACTER(LEN=180) :: CFPFN      (JPOSDOM)
+CHARACTER(LEN=180) :: CFPCLIFNAME(JPOSDOM)
+CHARACTER(LEN=180) :: CFPSFXFNAME(JPOSDOM)
+
+INTEGER(KIND=JPIM), POINTER :: NFPWRITE, NFPDIGITS, NFPXFLD
+
+! namphmse should not be read : what we need are variables specific to fullpos I/Os.
+! For now namphmse is read for continuity with the older namelists
+LOGICAL, POINTER :: LFTZERO, LPGDFWR, LHISFWR
+REAL (KIND=JPRB), POINTER ::  XZSEPS
+INTEGER(KIND=JPIM), POINTER :: NSURFEXCTL
+
+
+INTEGER(KIND=JPIM) :: J, ISTAT, ILASTCHAR, IFPDOM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
+#include "posname.intfb.h"
 
 #include "namfpios.nam.h"
+#include "namphmse.nam.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUFPIOS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
+WRITE(NULOUT,'('' == Full-Pos : setup I/O handling == '')')
+
+!*       0. POINTERS TO THE NAMELIST STRUCTURE
+!           ----------------------------------
+
+NFPXFLD=>YDNAMFPIOS%NFPXFLD
+NFPWRITE=>YDNAMFPIOS%NFPWRITE
+NFPDIGITS=>YDNAMFPIOS%NFPDIGITS
+LPGDFWR=>YDNAMFPIOS%LFPPGDFWR
+LHISFWR=>YDNAMFPIOS%LFPHISFWR
+
+! already read by a namelist
+YDNAMFPIOS%NFPGRIB=KFPGRIB
+
+ILASTCHAR=LEN_TRIM(CFNCLIMOUT)
+
 !*       1.    I/O PARAMETERS UNDER USER CONTROL.
 !              ----------------------------------
 
-!*       1.1   SET DEFAULT VALUE (< 0 <=> max value)
-
-
 NFPXFLD=-999
 NFPWRITE=1
-IF (LWIDER_DOM.AND..NOT.LFPEZO) THEN
-  ! padding possible (and probably recommended) if no extension zone
-  NFPADDING=1
+IF (LARPEGEF) THEN
+  NFPDIGITS=4
 ELSE
-  NFPADDING=0
+  NFPDIGITS=6
 ENDIF
 
-!*       1.2   READ NAMELIST.
+IFPDOM=SIZE(CDFPDOM)
+DO J=1, IFPDOM
+  CFPFN(J)=TRIM(CDFPDIR)//CNMEXP(1:4)//CDFPDOM(J)
+  ! traditional clim filename on target geometry
+  CFPCLIFNAME(J)=TRIM(CFNCLIMOUT)//TRIM(CDFPDOM(J))
+  ! Surfex clim filename on target geometry
+  CFPSFXFNAME(J)=CFNCLIMOUT(1:ILASTCHAR-1)//TRIM(CFPEXTSFX)//CFNCLIMOUT(ILASTCHAR:ILASTCHAR)//TRIM(CDFPDOM(J))
+ENDDO
+
+
+!*       2.   READ NAMELIST
+!             -------------
 
 CALL POSNAM(NULNAM,'NAMFPIOS')
 READ(NULNAM,NAMFPIOS)
 
-!*       4.  PRINT OUT FINAL VALUES
+IF (KFPSURFEX == 1) THEN
+  LPGDFWR=.FALSE.
+  LHISFWR=.TRUE.
+  ! posname for transition because I wish we could move later these variables to yomfpios
+  CALL POSNAME(NULNAM,'NAMPHMSE',ISTAT)
+  IF (ISTAT == 0) THEN
+    READ (NULNAM, NAMPHMSE)
+  ENDIF
+ENDIF
 
-WRITE(UNIT=NULOUT,FMT='(A)') ' '
-WRITE(NULOUT,'('' SUFPIOS PRINTS OUT'')')
-WRITE(NULOUT,'('' NFPXFLD = '',I6,'' NFPWRITE = '',I2,'' NFPADDING = '',I2)') NFPXFLD,NFPWRITE,NFPADDING
+!*       3. SAVE FILENAMES
+!           --------------
+
+DO J=1,IFPDOM
+  CDFPFN(J)=TRIM(CFPFN(J))
+  CDFPCLIFNAME(J)=TRIM(CFPCLIFNAME(J))
+  CDFPSFXFNAME(J)=TRIM(CFPSFXFNAME(J))
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK('SUFPIOS',1,ZHOOK_HANDLE)
 

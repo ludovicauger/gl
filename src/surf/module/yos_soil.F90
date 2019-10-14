@@ -78,6 +78,7 @@ REAL(KIND=JPRB) :: RTHRFRTI        ! MINIMUM THRESHOLD FOR TILE FRACTION
 LOGICAL :: LEVGEN   ! SWITCH TO ACTIVATE VAN GENUCHTEN
 LOGICAL :: LESSRO   ! SWITCH TO ACTIVATE SUB-GRID SURFACE RUNOFF
 LOGICAL :: LESN09   ! SWITCH TO ACTIVATE SNOW 2009
+LOGICAL :: LESNML   ! SWITCH TO ACTIVATE Multi-layer snow 
 LOGICAL :: LESNWD   ! SWITCH TO ACTIVATE SNOW LIQUID WATER DIAGNOSTIC
 LOGICAL :: LESNRF   ! RAINF INTERCEPTION IN SNOW
 LOGICAL :: LESNRSN  ! NEW SNOW DENSITY PARAMETRIZATION
@@ -124,6 +125,24 @@ REAL(KIND=JPRB) :: RSNDTDESTB
 REAL(KIND=JPRB) :: RSNDTDESTC
 REAL(KIND=JPRB) :: RSNDTDESTROI
 REAL(KIND=JPRB) :: RHOMAXSN_NEW
+
+REAL(KIND=JPRB),ALLOCATABLE :: RLEVSNMIN(:) ! ARRAY OF MINIMUM LAYER THICKNESSES for SNOW
+REAL(KIND=JPRB),ALLOCATABLE :: RLEVSNMAX(:) ! ARRAY OF MAXIMUM LAYER THICKNESSES for SNOW
+
+LOGICAL :: LESKTI5   ! new skin conductivity computation for tile 5 
+LOGICAL :: LESKTI8   ! new skin conductivity computation for tile 5 
+LOGICAL :: LESOILCOND ! use new soil conductivity as in fcsurf defined function
+
+!! TESTING LOGICALS
+LOGICAL :: LEWBSOILFIX   ! If true activate fix to converve water (extract even when RC=0) 
+LOGICAL :: LEWBCHECK   ! if true check grid-point water balance closure
+LOGICAL :: LEWBCHECKAbort   ! if true abort if grid-point water balance closure is not verified
+LOGICAL :: LESNCHECK   ! if true check grid-point snow water/energy
+LOGICAL :: LESNCHECKAbort   ! if true abort grid-point snow water/energy closure is not verified 
+LOGICAL :: LESNWBCON    ! if true conserver snow water balance (avoid reset of snow in glaciers)
+
+
+
 END TYPE TSOIL
 
 END MODULE YOS_SOIL

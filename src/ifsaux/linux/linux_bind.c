@@ -1,4 +1,4 @@
-#if defined(LINUX) && !defined(DARWIN) && !defined(_CRAYC)
+#if defined(LINUX) && !defined(DARWIN) && !defined(_CRAYC) && !defined(ECMWF)
 
 #define _GNU_SOURCE
 

@@ -1,9 +1,10 @@
-SUBROUTINE SPC2M(YDGEOMETRY,CDCONF,YDLAP,YDSPEC)
+SUBROUTINE SPC2M(YDGEOMETRY,YDRIP,YDDYN,CDCONF,YDSPEC)
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLAP   , ONLY : TLAP
+USE GEOMETRY_MOD       , ONLY : GEOMETRY
+USE YOMRIP             , ONLY : TRIP
+USE YOMDYN             , ONLY : TDYN
+USE PARKIND1           , ONLY : JPIM, JPRB
+USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !**** *SPC2M* - Multi tasking interface to SPC2
@@ -42,14 +43,16 @@ USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      O. Marsden       May 2016  Remove redundant geometry argument
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
-TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TDYN)          ,INTENT(INOUT) :: YDDYN
+TYPE(TRIP)          ,INTENT(INOUT) :: YDRIP
+CHARACTER(LEN=1)    ,INTENT(IN)    :: CDCONF 
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
 
@@ -63,9 +66,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPC2M',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDLAP=>YDGEOMETRY%YRLAP)
 ASSOCIATE(NUMP=>YDDIM%NUMP)
-
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
@@ -73,7 +75,7 @@ ASSOCIATE(NUMP=>YDDIM%NUMP)
 
 DO JM=1,NUMP
   IM=YDLAP%MYMS(JM)
-  CALL SPC2(YDGEOMETRY,CDCONF,IM,JM,YDLAP,YDSPEC)
+  CALL SPC2(YDGEOMETRY,YDRIP,YDDYN,CDCONF,IM,JM,YDSPEC)
 ENDDO
 
 !     ------------------------------------------------------------------

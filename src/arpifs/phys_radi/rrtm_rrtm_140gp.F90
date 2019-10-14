@@ -36,7 +36,7 @@
 !        NEC/FC        05-Oct-2009 Optimisation
 
 SUBROUTINE RRTM_RRTM_140GP&
- & (YDDIMV, KIDIA , KFDIA , KLON , KLEV,&
+ & (YDDIMV, YDERAD,KIDIA , KFDIA , KLON , KLEV,&
  & PAER  , PAPH  , PAP,&
  & PTS   , PTH   , PT,&
  & P_ZEMIS , P_ZEMIW,&
@@ -59,6 +59,7 @@ SUBROUTINE RRTM_RRTM_140GP&
 !     JJMorcrette 20110613 flexible number of g-points
 !     P Bechtold 14/05/2012 replace ZHEATF by core constants RG*RDAY/RCPD
 
+USE YOERAD   , ONLY : TERAD
 USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -72,7 +73,8 @@ IMPLICIT NONE
 
 ! Input arguments
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
+TYPE(TERAD)       ,INTENT(INOUT) :: YDERAD
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV! Number of atmospheric layers 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA ! First atmosphere index
@@ -230,7 +232,7 @@ DO JLON = KIDIA,KFDIA
 ENDDO
 
   CALL RRTM_ECRT_140GP&
-   & (YDDIMV,KLON,KIDIA,KFDIA, KLEV, ICLD,&
+   & (YDDIMV,YDERAD,KLON,KIDIA,KFDIA, KLEV, ICLD,&
    & PAER , PAPH , PAP,&
    & PTS  , PTH  , PT,&
    & P_ZEMIS, P_ZEMIW,&

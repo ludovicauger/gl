@@ -50,7 +50,11 @@ SUBROUTINE SATAMIN(KSTBP,&
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+<<<<<<< HEAD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 USE YOMDB
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES ,RADIANS  ,EPSMAC   ,RUPMLIM  ,RDWMLIM  
 USE YOMCST   , ONLY : RTT
@@ -695,11 +699,6 @@ IF(LDMESAGE)           THEN
   WRITE(NULOUT,'('' LON.     :'',F10.2)') ZLON
   CALL FLUSH(NULOUT)
 ENDIF
-!*
-!-----------------------------------------------------------------------
-
-!        7.             RETURN
-!                       ------
 
 IF (LHOOK) CALL DR_HOOK('SATAMIN',1,ZHOOK_HANDLE)
 

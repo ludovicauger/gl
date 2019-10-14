@@ -11,7 +11,7 @@ interface
     integer(c_int64_t), value :: n
     integer(c_int32_t) :: sha(8)
     integer(c_int8_t) :: block(64)
-    integer(c_int32_t) :: len_block
+    integer(c_int64_t) :: len_block
     integer(c_int32_t), value :: action
   end subroutine sha256_hash
 end interface

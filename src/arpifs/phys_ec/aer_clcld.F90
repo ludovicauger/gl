@@ -1,6 +1,6 @@
 SUBROUTINE AER_CLCLD ( & 
 !  input
- & KIDIA,    KFDIA,    KLON,   KLEV,&
+ & YDMODEL,KIDIA,    KFDIA,    KLON,   KLEV,&
  & PTSPHY,&
  & PT,       PQ,       PQSAT, &
  & PAPH,    PAP,&
@@ -61,12 +61,12 @@ SUBROUTINE AER_CLCLD ( &
 !      K. Yessad (July 2014): Move some variables.
 ! -----------------------------------------------------------------------------
 
+USE TYPE_MODEL , ONLY : MODEL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RETV     ,&
  & RLVTT    ,RLSTT    ,RTT     ,RPI
-USE YOMRIP    ,ONLY : YRRIP
 USE YOMCT3    ,ONLY : NSTEP
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
@@ -74,16 +74,14 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R,&
  & RKOOP1   ,RKOOP2
-USE YOECLDP  , ONLY : YRECLDP
 USE YOEAEROP , ONLY : ALF_BC, ALF_DD, ALF_SS, ALF_SU
-USE YOEAERSNK, ONLY : YREAERSNK
-USE YOERAD   , ONLY : YRERAD
 
 ! -----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 ! input variables
+TYPE(MODEL)       ,INTENT(INOUT) :: YDMODEL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -180,14 +178,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_CLCLD',0,ZHOOK_HANDLE)
-ASSOCIATE(RRHTAB=>YREAERSNK%RRHTAB, &
- & LAERICEAUTO=>YRECLDP%LAERICEAUTO, LAERICESED=>YRECLDP%LAERICESED, &
- & LAERLIQAUTOLSP=>YRECLDP%LAERLIQAUTOLSP, LAERLIQCOLL=>YRECLDP%LAERLIQCOLL, &
- & RCCNSS=>YRECLDP%RCCNSS, RCCNSU=>YRECLDP%RCCNSU, RCLCRIT=>YRECLDP%RCLCRIT, &
- & RCLDMAX=>YRECLDP%RCLDMAX, RLCRITSNOW=>YRECLDP%RLCRITSNOW, &
- & RNICE=>YRECLDP%RNICE, &
- & LEPO3RA=>YRERAD%LEPO3RA, &
- & NSTART=>YRRIP%NSTART)
+ASSOCIATE(YDEAERSNK=>YDMODEL%YRML_PHY_AER%YREAERSNK,YDECLDP=>YDMODEL%YRML_PHY_EC%YRECLDP, &
+ & YDRIP=>YDMODEL%YRML_GCONF%YRRIP,YDERAD=>YDMODEL%YRML_PHY_RAD%YRERAD)
+ASSOCIATE(RRHTAB=>YDEAERSNK%RRHTAB, &
+ & LAERICEAUTO=>YDECLDP%LAERICEAUTO, LAERICESED=>YDECLDP%LAERICESED, &
+ & LAERLIQAUTOLSP=>YDECLDP%LAERLIQAUTOLSP, LAERLIQCOLL=>YDECLDP%LAERLIQCOLL, &
+ & RCCNSS=>YDECLDP%RCCNSS, RCCNSU=>YDECLDP%RCCNSU, RCLCRIT=>YDECLDP%RCLCRIT, &
+ & RCLDMAX=>YDECLDP%RCLDMAX, RLCRITSNOW=>YDECLDP%RLCRITSNOW, &
+ & RNICE=>YDECLDP%RNICE, &
+ & LEPO3RA=>YDERAD%LEPO3RA, &
+ & NSTART=>YDRIP%NSTART)
 !--------------------------------------------------------------------------
 
 
@@ -250,7 +250,8 @@ ENDIF
 ! line 2: KRINT=1, KDLON=KLON , P2=KLON, KSHIFT=0, 
 ! line 4: ozone set to dummy variable.
 
-CALL RADACT ( KIDIA , KFDIA, KLON , KLEV,&
+CALL RADACT ( YDMODEL%YRML_PHY_RAD%YREAERD,YDERAD,YDEAERSNK,YDRIP, &
+     & KIDIA , KFDIA, KLON , KLEV,&
      & 1    , KLON  , KLON , 0    , 1   ,&
      & PAPH , &
      & PGELAM, PGEMU, PCLON, PSLON, ZTHF,&
@@ -380,6 +381,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
 ! From Menon et al JAS 2002
 !---------------------------------------------------------------------
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
 
 ! note - for the moment organic is combined with sulphate...
@@ -412,6 +414,7 @@ IF (LAERLIQAUTOLSP.OR.LAERLIQCOLL) THEN
 ! 1e6 since CCN in units of  N cm**-3
 ! r_crit=9.3 microns
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
       PLCRIT_AER(JL,JK)=1.333E6_JPRB*RPI*ZRHO_LIQ*PCCN(JL,JK)*ZRLIQ_CRIT**3.0_JPRB/ZRHO(JL,JK)
 !      PLCRIT_AER(JL,JK)=3.36e-6_JPRB*PCCN(JL,JK)/ZRHO(JL,JK)
@@ -436,6 +439,7 @@ IF (LAERICESED.OR.LAERICEAUTO) THEN
 ! Turn aerosol mass into a Ice Number concentration for ice processes
 !---------------------------------------------------------------------
   DO JK=1,KLEV
+!DEC$ IVDEP
     DO JL=KIDIA,KFDIA
 !                       0.01_JPRB is "default" value from
 ! Demott et al. Ice SS=55% or Meyers et al. 1992 JAS, ISS=25%
@@ -548,6 +552,7 @@ ENDIF
 
 !----------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AER_CLCLD',1,ZHOOK_HANDLE)
 END SUBROUTINE AER_CLCLD

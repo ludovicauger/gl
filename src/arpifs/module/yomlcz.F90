@@ -2,7 +2,7 @@ MODULE YOMLCZ
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE CONTROL_VECTORS, ONLY: CONTROL_VECTOR
+USE CONTROL_VECTORS_MOD, ONLY: CONTROL_VECTOR
 
 IMPLICIT NONE
 SAVE
@@ -69,7 +69,6 @@ LOGICAL :: LSELT
 LOGICAL :: LSELQ
 LOGICAL :: LSELSP
 LOGICAL :: LNEWNORMT0
-LOGICAL :: LJACDAV
 LOGICAL :: LCHSYMEIG
 LOGICAL :: LSYMCHECK
 LOGICAL :: LFORCE
@@ -77,7 +76,6 @@ LOGICAL :: LFORCEWR
 LOGICAL :: LRAIN
 LOGICAL :: LRENORMALIZE
 LOGICAL :: L_USE_CONGRAD
-LOGICAL :: L_UNPREDICTABLE_COMPONENTS
 LOGICAL :: L_SOS
 LOGICAL :: L_EOFS
 LOGICAL :: L_BALANCED_REDUCTION
@@ -94,13 +92,9 @@ INTEGER(KIND=JPIM) :: NSTEPS_PER_STATE
 
 !      LANCZOS : .T. to compute the unstable perturbations, false to
 !                 read them from an input file and compute the TL evolution
-!      LJACDAV : .T. to compute unstable perturbations with 
-!                     the Jacobi-Davidson code
 !      LFORCE  : .T. to compute Forcing SVs: unstable perturbations for
 !                     model tendencies
 !      L_USE_CONGRAD : .T. to use CONGRAD Lanczos code. .F. to use LANDR.
-
-!      L_UNPREDICTABLE_COMPONENTS : .T. to calculate unpredictable components.
 
 !      L_SOS   : .T. to compute (finite time integral) stochastic optimals
 !                    i.e. eigenvectors of Q=\int_0^T M^* M dt (where T is NSTOP)

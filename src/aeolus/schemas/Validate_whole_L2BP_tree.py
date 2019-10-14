@@ -11,7 +11,9 @@
 # 25-May-2011  J. de Kloe  update excluded lists
 # 23-Sep-2011  J. de Kloe  update excluded lists
 # 06-Mar-2015  J. de Kloe  remove AUX_MET workaround
-#
+# 16-Jun-2016  J. de Kloe  improve problem reporting and
+#                          continue after a problem was detected
+# 07-Dec-2016  J. de Kloe  remove some old excludes
 #  #]
 #  #[ modules used
 import os, glob
@@ -20,8 +22,9 @@ import os, glob
 
 # retrieve the full list of all the files and dirs in the L2BP software
 StartDir = "../"
-use_xmllint = True
 #use_xmllint = False
+use_xmllint = True # in this case 1 file fails due to xmllint bug!
+# See: https://bugzilla.gnome.org/show_bug.cgi?id=726766
 
 # define which filetypes to check
 Check_L2B_HDR     = True
@@ -56,9 +59,6 @@ ExcludedFiles = ["../Test/ee_cfi_wrapper_module/simple_testdata_written.xml.expe
 
 ExcludedPatterns = ["../simple_xml/simple_testdata.*",
                     "../L1B_geolocation_extraction/*.hdr",
-                    "../input_data/aux_rbc_sample_files_20150206/AE_TEST_AUX_RBC*",
-                    "../input_data/aux_cal_l2_20090626_L2AP_Runtime_2_05/AE_TEST_AUX_CAL_L2_*",
-                    "../input_data/aux_cal_sample_files_20141112/AE_TEST_AUX_CAL_L2*",
                     ]
 #  #]
 #  #[ init bookkeeping
@@ -225,6 +225,8 @@ if not use_xmllint:
     from Validate import ValidateFile
     from minixsv import XsvalError
     
+error_count = 0
+files_with_errors = []
 for (file,schema) in fs:
     if use_xmllint:
         Cmd = "xmllint --noout --schema "+schema+" "+file
@@ -237,7 +239,9 @@ for (file,schema) in fs:
             print "this schema does not validate this file properly...\n\n"
             print "failing command was:"
             print "   "+Cmd
-            os._exit(1)
+            error_count += 1
+            files_with_errors.append(file)
+            #os._exit(1)
     else:
         try:
             ValidateFile(file,SchemaFile=schema,verbosity=0)
@@ -249,13 +253,27 @@ for (file,schema) in fs:
             print "this schema does not validate this file properly...\n\n"
             # rerun with verbosity turned on, to get some feedback
             # on what the problem is with this file.
-            ValidateFile(file,SchemaFile=schema,verbosity=1)
-            os._exit(1)
+            try:
+                ValidateFile(file,SchemaFile=schema,verbosity=1)
+            except XsvalError:
+                pass
+            files_with_errors.append(file)
+            error_count += 1
+            #os._exit(1)
 
 #  #]
 #  #[ display the results
 #print "\n\n",len(fs)," files validated against ",len(fs)," schemas"
-print "All seems fine\n\n"
+print 3*"\n"
+print 40*"="
+if error_count==0:
+    print "All seems fine\n\n"
+else:
+    print "{} errors where detected!!!!!!".format(error_count)
+    print "files with errors:"
+    print "\n     ".join(fn for fn in files_with_errors)
+print 40*"="
+
 print "inspected "+str(dircount)+" dirs"
 print "inspected "+str(filecount)+" files"
 
@@ -271,6 +289,7 @@ print "inspected "+str(eeffilecount)+" EEF files"
 exclude_files_or_patterns_not_used = False
 for (k,v) in excluded_files_usage.iteritems():
     if v==0: exclude_files_or_patterns_not_used = True
+print 40*"="
 
 if exclude_files_or_patterns_not_used:
     print '\nNot used excluded files and patterns:'

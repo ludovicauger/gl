@@ -4,6 +4,7 @@
 !SFX_LIC for details. version 1.
 !   ############################################################################
 !
+<<<<<<< HEAD
 SUBROUTINE DRAG_MEB(IO, PEK, DMK, DK, PTG, PTA, PQA, PVMOD, &
                     PWG, PWGI, PWSAT, PWFC, PEXNS, PEXNA, PPS,  PRR, PSR,   &
                     PRHOA, PZ0G_WITHOUT_SNOW, PZ0_MEBV, PZ0H_MEBV,          &
@@ -13,6 +14,26 @@ SUBROUTINE DRAG_MEB(IO, PEK, DMK, DK, PTG, PTA, PQA, PVMOD, &
                     PRISNOW, PUSTAR2SNOW, PHUGI, PHVG, PHVN, PLEG_DELTA,    &
                     PLEGI_DELTA, PHSGL, PHSGF, PFLXC_C_A, PFLXC_N_A,        &
                     PFLXC_G_C, PFLXC_N_C, PFLXC_VG_C, PFLXC_VN_C, PFLXC_MOM,&
+=======
+SUBROUTINE DRAG_MEB(LFORC_MEASURE,                                     &
+                    PTG, PTC, PTV, PSNOWTEMP, PTA, PQC, PQA, PVMOD,    &
+                    PWG, PWGI, PWSAT, PWFC,                            &
+                    PEXNS, PEXNA, PPS,                                 &
+                    PRR, PSR, PRHOA, PZ0G_WITHOUT_SNOW,                &
+                    PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,                  &
+                    PZ0_MEBN, PZ0H_MEBN, PZ0EFF_MEBN,                  &
+                    PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PZ0EFF,             &
+                    PSNOWSWE,                                          &
+                    PWR, PCHIP, PTSTEP, PRS_VG, PRS_VN,                &
+                    PPSN, PPALPHAN, PZREF, PUREF, PH_VEG, PDIRCOSZW,   &
+                    PPSNCV, PDELTA, PLAI, OMEB_LITTER, YDATMTURB,      &
+                    PCH, PCD, PCDN, PRI, PRA, PVELC,                   &
+                    PCDSNOW, PCHSNOW, PRISNOW, PUSTAR2SNOW,            &
+                    PHUG, PHUGI, PHV, PHVG, PHVN, PHU, PQS, PRS,       &
+                    PLEG_DELTA, PLEGI_DELTA, PHSGL, PHSGF,             &
+                    PFLXC_C_A, PFLXC_N_A, PFLXC_G_C, PFLXC_N_C,        &    
+                    PFLXC_VG_C, PFLXC_VN_C, PFLXC_MOM,                 &
+>>>>>>> mf-CY46T1_bf.02
                     PQSATG, PQSATV, PQSATC, PQSATN, PDELTAVK           )
 !                    
 !   ############################################################################
@@ -71,6 +92,7 @@ USE MODD_ISBA_PAR, ONLY : XWGMIN
 USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP, XRIMAX, LRRGUST_ARP, XRRSCALE,   &
                           XRRGAMMA, XUTILGUST, LCPL_ARP
 USE MODD_MEB_PAR,  ONLY : XKDELTA_WR
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_SURFACE_CDCH_1DARP
 USE MODI_WIND_THRESHOLD
@@ -150,6 +172,13 @@ REAL, DIMENSION(:), INTENT(IN)    :: PDELTA
 !                                     PDELTA   = fraction of the canopy foliage covered
 !                                                by intercepted water (-)
 !
+<<<<<<< HEAD
+=======
+LOGICAL,              INTENT(IN)    :: OMEB_LITTER   ! Flag for litter
+!
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
+!
+>>>>>>> mf-CY46T1_bf.02
 REAL, DIMENSION(:), INTENT(OUT)  :: PDELTAVK
 !                                     PDELTAVK = fraction of the canopy foliage covered
 !                                                by intercepted water *including* K-factor (-)
@@ -349,10 +378,20 @@ CALL DISPH_FOR_MEB(ZCHIL,PEK%XLAI,ZLW,PEK%XH_VEG,PZREF,PZ0_MEBV,ZDISPH)
 !
 ! Here ZRICN,ZRA_C_A,ZCHCN,ZCDNCN,ZCDCN are valid for the snow free part in meb:
 !
+<<<<<<< HEAD
 CALL PREPS_FOR_MEB_DRAG(.TRUE.,IO%LFORC_MEASURE, PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,  &
                         PEK%XH_VEG, PZREF, PEK%XTC, PTA, PEK%XQC, PQA, PUREF,   &
                         PVMOD, PEXNA, PEXNS, PDIRCOSZW, ZDISPH, PVELC, ZVMOD, ZRICN,&
                         ZRA_C_A, ZCHCN, ZCDNCN, ZCDCN                    )
+=======
+CALL PREPS_FOR_MEB_DRAG(.TRUE.,LFORC_MEASURE,            &
+                   PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,     &
+                   PH_VEG, PZREF,                        &
+                   PTC, PTA, PQC, PQA, PUREF, PVMOD,     &
+                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH,YDATMTURB,      &
+                   PVELC, ZVMOD, ZRICN, ZRA_C_A,         &
+                   ZCHCN,ZCDNCN,ZCDCN                    )
+>>>>>>> mf-CY46T1_bf.02
 !
 IF (LRRGUST_ARP) THEN
 
@@ -404,10 +443,18 @@ PRISNOW(:)     = ZRIG(:)
 ! Now calculate the aerodynamic resistance for the completely snow covered part,
 ! i.e. between the snow surface and atmosphere directly
 !
+<<<<<<< HEAD
 CALL PREPS_FOR_MEB_DRAG(.FALSE.,IO%LFORC_MEASURE,                        &
                    PZ0_MEBN, PZ0H_MEBN, PZ0EFF_MEBN, PEK%XH_VEG, PZREF,  &
                    DMK%XSNOWTEMP(:,1), PTA, PQSATN, PQA, PUREF, PVMOD,   &
                    PEXNA, PEXNS, PDIRCOSZW, ZDISPH,                      &
+=======
+CALL PREPS_FOR_MEB_DRAG(.FALSE.,LFORC_MEASURE,                           &
+                   PZ0_MEBN, PZ0H_MEBN, PZ0EFF_MEBN,                     &
+                   PH_VEG, PZREF,                                        &
+                   PSNOWTEMP, PTA, PQSATN, PQA, PUREF, PVMOD,            &
+                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH,YDATMTURB,            &
+>>>>>>> mf-CY46T1_bf.02
                    ZVELC, ZVMOD, ZRINN, ZRANN,                           &
                    ZCHNN,ZCDNNN,ZCDNN                                    )
 !
@@ -446,10 +493,20 @@ PRISNOW(:)     = (1.-ZPSNA(:))*PRISNOW(:)     + ZPSNA(:)*ZRINN(:)
 !
 !-------------------------------------------------------------------------------
 !
+<<<<<<< HEAD
 CALL PREPS_FOR_MEB_DRAG(.FALSE.,IO%LFORC_MEASURE, DK%XZ0, DK%XZ0H, DK%XZ0EFF, &
                         PEK%XH_VEG, PZREF, ZTEFF, PTA, DK%XQS, PQA, PUREF, PVMOD, &
                         PEXNA, PEXNS, PDIRCOSZW, ZDISPH, ZVELC, ZVMOD, DK%XRI,    &
                         PEK%XRESA(:), DK%XCH,DK%XCDN,DK%XCD               )
+=======
+CALL PREPS_FOR_MEB_DRAG(.FALSE.,LFORC_MEASURE,            & 
+                   PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PZ0EFF, &
+                   PH_VEG, PZREF,                         &
+                   ZTEFF, PTA, PQS, PQA, PUREF, PVMOD,    &
+                   PEXNA, PEXNS, PDIRCOSZW, ZDISPH, YDATMTURB, &
+                   ZVELC, ZVMOD, PRI, PRA,                &
+                   PCH,PCDN,PCD                           )
+>>>>>>> mf-CY46T1_bf.02
 !
 IF (LRRGUST_ARP) THEN
 

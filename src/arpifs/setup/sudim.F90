@@ -1,4 +1,4 @@
-SUBROUTINE SUDIM(YDGEOMETRY)
+SUBROUTINE SUDIM(YDGEOMETRY,KSUPERSEDE)
 
 !     ----------------------------------------------------------------------
 !**** *SUDIM * - Setting up of the geometry dimensioning of the model.
@@ -34,32 +34,6 @@ SUBROUTINE SUDIM(YDGEOMETRY)
 
 !     Modifications.
 !     --------------
-!      Modified by Y. Seity     : 2004-11-18 add AROME GFL 
-!      Modified by C. Temperton : 2004-01-30 Fix for shallow water equations
-!      Modified by A. Tompkins: 11-02-2004 Added 2 to NVDIAG for new TCLW,TCIW
-!      G. Radnoti    12-Aug-2004 LUVDER=T in nconf=131 when LJC
-!      Y.Tremolet    27-Jul-2004 Model error setup
-!      R. Engelen    17-Mar-2005 Greenhouse gases in GFL
-!      D.Tan         14-Mar-2005 Aeolus setup (under PILOT)
-!      A. Untch      March 2005: Aerosols in GFL 
-!      20-Feb-2005 J. Vivoda     3TL Eul PC scheme, GWADV scheme for PC_FULL
-!      Modified by G. Hello : 05-04-25 lground option (ee927 for arome + surfex)
-!      May-2005    C. Payan   : default (and if LECMWF) NUSE_ECCI values modification by namdim
-!      Modified by A. Alias : 31-08-05 GMGEC/EAC modif. (M. Deque grid point nudging)
-!      Oct-2005    Y. Bouteloup : Introduce YCVGQ (Moisture convergence for French physics)
-!      S. Serrar    : 05-06-23 CO2 surface fluxes added (NVSF)
-!      JJMorcrette   10-05-2006  MODIS albedo
-!      JJMorcrette 20060510 MODIS albedo
-!      JJMorcrette 20060726 Add 2 to NVDIAG for clear-sky PAR and TOA inc.solar radiation
-!      JJMorcrette   10-05-2006  MODIS albedo
-!      S. Serrar     07-09-2006  tracers used for diagnostics only (GEMS)
-!      M.Hamrud      01-Jul-2006 Revised surface fields
-!      Modified by A. Alias : 10-03-06 correct value of NVCLIU if LNUDPG
-!      Modified by A. Alias : 20-03-06 default for YSDSAT and YCVV
-!      Modified by K. Yessad (Oct 2006): do some cleanings and a lot of
-!       'hidden bugs' fixes (GFL attr.) during the merge of CY31T2 and CY31R2.
-!      28-Sep-2006 M. Bellus : defaults for prognostic covection fields (ALARO0)
-!      Modified by A. Alias : 30-11-06 Introduction of severals vertical layers in deep SOIL (LTPROF)
 !      Modified by K. Yessad: 31-01-2007: modularisation and big cleanings.
 !      J.Haseler     27-Feb-2007 Modify defaults for LTRAJIO and LGPINGP
 !      JJMorcrette   20060925    DU, BC, OM, SO2, VOL, SOA climatological flds
@@ -89,6 +63,7 @@ SUBROUTINE SUDIM(YDGEOMETRY)
 !      E. Holm Jul-2012: Model error forcing setting for L137
 !      K. Yessad (July 2013): minor modifications in printings (printing and setup in the same routine).
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring (merge former SUDIM1+SUDIM2).
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ----------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -106,7 +81,9 @@ USE YOMVAR   , ONLY : LREPRO4DVAR
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT),TARGET :: YDGEOMETRY
-INTEGER(KIND=JPIM) :: IPROMA, INS_ZON, IAL1, IAL2, IDLSUR
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KSUPERSEDE
+
+INTEGER(KIND=JPIM) :: IPROMA, IAL1, IAL2, IDLSUR
 LOGICAL :: LLGRID
 LOGICAL :: LLSUPERSEDE
 REAL(KIND=JPRB) :: ZEPS
@@ -115,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM), POINTER :: NDGLG, NDLON, NDGUXG, NDLUXG,&
- & NFLEVG, NIOLEVG, NTCMAX, NVARMAX, NMSMAX, NSMAX, NCMAX, NPROMA,&
+ & NFLEVG, NIOLEVG, NVARMAX, NMSMAX, NSMAX, NCMAX, NPROMA,&
  & NSTENCILWIDE
 
 #include "namdim.nam.h"
@@ -145,7 +122,6 @@ NDGUXG       => YDDIM%NDGUXG
 NDLUXG       => YDDIM%NDLUXG
 NFLEVG       => YDDIMV%NFLEVG
 NIOLEVG      => YDDIMV%NIOLEVG
-NTCMAX       => YDDIM%NTCMAX
 NVARMAX      => YDDIM%NVARMAX
 NMSMAX       => YDDIM%NMSMAX
 NSMAX        => YDDIM%NSMAX
@@ -160,7 +136,11 @@ NSTENCILWIDE => YDDIM%NSTENCILWIDE
 
 ZEPS=1.E-12_JPRB
 
-LLSUPERSEDE=(NSUPERSEDE == 1)
+IF (PRESENT(KSUPERSEDE)) THEN
+  LLSUPERSEDE=(KSUPERSEDE == 1)
+ELSE
+  LLSUPERSEDE=(NSUPERSEDE == 1)
+ENDIF
 
 !     ------------------------------------------------------------------
 !*       1. SET DEFAULT VALUES AND MODIFY THEM.
@@ -172,7 +152,6 @@ NDGLG =32
 NDLON =64
 NSMAX =21
 NCMAX = 1
-NTCMAX= MIN(6,NSMAX)
 
 IF(LOPT_SCALAR) THEN
   NPROMA=16
@@ -187,7 +166,6 @@ NDLUNG= 1
 NDLUXG= NDLON
 
 NMSMAX = NSMAX
-NTCMAX= MIN(NTCMAX,NMSMAX)
 
 ! Set default max stencil width / 2
 NSTENCILWIDE=2
@@ -364,7 +342,7 @@ ENDIF
 !*       3.7    Compute NSEFRE, NSPECG, NSPEC2G.
 
 IF (LELAM) THEN
-  CALL SUEDIM(YDGEOMETRY%YRDIM,YDGEOMETRY%YREDIM,NSEFRE,NSPECG)
+  CALL SUEDIM(YDGEOMETRY%YRDIM,YDGEOMETRY%YREDIM,NSEFRE,NSPECG,KSUPERSEDE)
 ELSE
   NSEFRE=(NSMAX+1)*(NSMAX+1)
   NSPECG=(NSMAX+1)*(NSMAX+2)/2
@@ -385,29 +363,6 @@ ENDIF
 NDSUR1=NSTENCILWIDE*2-1
 NDLSUR=IDLSUR+NDSUR1
 NDLSM=NDLSUR-1
-
-!*       3.9    Checkings and resettings for NTCMAX.
-
-IF (LELAM) THEN
-  INS_ZON=NMSMAX
-ELSE
-  INS_ZON=NSMAX
-ENDIF
-IF (INS_ZON == 0) NTCMAX=0
-
-! * The allowed values for NTCMAX are:
-!   - all values NTCMAX <= NSMAX in ARPEGE/IFS.
-!   - all values NTCMAX <= NMSMAX in ALADIN.
-!   - NTCMAX=NDLON/2 if INS_ZON>0: for informatic validation only,
-!     to check that the grid-point fields produced by LRETCFOU=T are identical
-!     to the fields written by LWRTCFOU=T in this case.
-
-IF (.NOT.((NTCMAX <= INS_ZON).OR.(NTCMAX == NDLON/2))) THEN
-  WRITE (NULERR,*) ' SUDIM: NTCMAX must be either <= NSMAX '&
-   & ,' (or NMSMAX in ALADIN) or equal to NDLON/2;'&
-   & ,' other values are not allowed.'  
-  CALL ABOR1(' SUDIM: pb NTCMAX ')
-ENDIF
 
 !     ------------------------------------------------------------------
 !*       4. DO CHECKINGS AND RESETTINGS FOR VERTICAL GEOMETRY.
@@ -489,7 +444,6 @@ WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,&
  & '' NSEFRE='',I8,'' NSPECG ='',I8,'' NSPEC2G='',I8)')&
  & NSMAX,NMSMAX,NSEFRE,NSPECG,NSPEC2G
 WRITE(NULOUT,'('' NVARMAX ='',I6)') NVARMAX
-WRITE(NULOUT,'('' NTCMAX ='',I6)') NTCMAX
 WRITE(NULOUT,'('' NCMAX ='',I6)') NCMAX
 
 !     ------------------------------------------------------------------

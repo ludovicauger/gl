@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACTQSAT ( YDPHY,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPRSF,PCP,PQ,PT,&
@@ -87,7 +87,7 @@ SUBROUTINE ACTQSAT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY   , ONLY : TPHY
 USE YOMCST   , ONLY : RD       ,RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
@@ -97,6 +97,7 @@ USE YOMCST   , ONLY : RD       ,RV       ,RCPV     ,RETV     ,&
 
 IMPLICIT NONE
 
+TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -129,7 +130,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTQSAT',0,ZHOOK_HANDLE)
-ASSOCIATE(NBITER=>YRPHY%NBITER, LNEIGE=>YRPHY%LNEIGE)
+ASSOCIATE(NBITER=>YDPHY%NBITER, LNEIGE=>YDPHY%LNEIGE)
 !-----------------------------------------------------------------------
 
 !*

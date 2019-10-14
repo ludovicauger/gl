@@ -19,7 +19,7 @@ TYPE SPHYS_HIST_TYPE
   REAL (KIND=JPRB), DIMENSION (:,:), POINTER :: TGWDWMSV, TGWDWMSV5 ! v-tendencies from non-orographic GWD
 END TYPE SPHYS_HIST_TYPE
 
-TYPE(SPHYS_HIST_TYPE), POINTER :: GPHIST(:) => NULL()
+!!TYPE(SPHYS_HIST_TYPE), POINTER :: GPHIST(:) => NULL()
 
 
 !     ------------------------------------------------------------------

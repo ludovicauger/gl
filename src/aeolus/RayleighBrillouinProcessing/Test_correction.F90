@@ -19,7 +19,6 @@ PROGRAM TEST_CORRECTION
   !     04-Nov-2005 J. de Kloe simplified by adding all subroutines together
   !                            in a single module named TentiSpectrum
   !     23-Dec-2005 D. Tan     Add dwind/dR
-  !     12-May-2006 D. Tan     Null use of ParKind1 module
   !     16-Jan-2008 J. de Kloe phase out integer kind i_
   !     23-Oct-2008 J. de Kloe fix to let it run with the updated
   !                            correction subroutine.
@@ -28,10 +27,11 @@ PROGRAM TEST_CORRECTION
   !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
   !     10-Apr-2014 M. Rennie  df/dR_int_ref included
   !     06-Feb-2015 M. Rennie  Test with freq_to_wind_fac
+  !     11-Jan-2016 M. Rennie  Adapt to AUX_RBC v3.2
+  !     30-Sep-2016 M. Rennie  Allow control of RB Mie correction via AUX_PAR
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics,      only: r8_ !,missing_indicator_real_r8
   USE ErrorHandler,  only: no_error, error_allocate
   USE Logging, only: program_abort
@@ -89,6 +89,10 @@ PROGRAM TEST_CORRECTION
   real(r8_)        :: T_min  ! in [K]
   real(r8_)        :: T_max  ! in [K]
   !
+  real(FAdoxy)     :: FSR    ! in [GHz]
+  integer(IntAus)  :: USR    ! in [MHz]
+  integer(IntAus)  :: df     ! in [MHz]
+  logical          :: do_Mie_corr
   real(FAdoxy)     :: Laser_Freq_Offset_Start
   real(FAdoxy)     :: Laser_Freq_Offset_Stop
   integer(IntAl)   :: Total_Num_of_Observations
@@ -300,6 +304,13 @@ PROGRAM TEST_CORRECTION
   Average_Error_FP_Response_A   = 0.
   Average_Error_FP_Response_B   = 0.
 
+  ! Fill some more values
+  FSR = 10.938 ! [GHz]
+  USR = 1594   ! [MHz]
+  df  = 25     ! [MHz]
+
+  do_Mie_corr = .true.  ! switch on the Mie correction
+
   ! some test prints
   call PrintDateTime(validity_start_datetime)
   DateTimeString = Construct_KVT_DateTime(validity_start_datetime)
@@ -312,6 +323,7 @@ PROGRAM TEST_CORRECTION
        proc_stage, proc_center, product_err, &            ! MPH inputs
        Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR, &     ! SPH inputs
        P_min, P_max, T_min, T_max, &                      ! SPH inputs
+       FSR, USR, df, &                                    ! SPH inputs
        Laser_Freq_Offset_Start, Laser_Freq_Offset_Stop,&  ! Ditto
        Total_Num_of_Observations,&
        Total_Num_of_Measurements,&
@@ -330,7 +342,7 @@ PROGRAM TEST_CORRECTION
 !  nfreq,nP,nT,nfr,nRR,nfd,freq,TA,TB,Pgrid,Tgrid,freqtmp,RR0,fd,spec,Fcalib, &
    n, &
    RR_RefPulse, &
-   Pmod,Tmod,RRmes,rho, freq_to_wind_fac,&
+   Pmod,Tmod,RRmes,rho, freq_to_wind_fac, do_Mie_corr,&
    corr0_RefPulse, &
    corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho,error_flag)
   if (error_flag .ne. no_error) &

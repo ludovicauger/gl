@@ -24,7 +24,7 @@ USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN   ,NOBTOT
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDB
-USE QALORI   , ONLY : QCAOBSET
+!USE QALORI   , ONLY : QCAOBSET
 
 IMPLICIT NONE
 
@@ -38,13 +38,11 @@ INTEGER(KIND=JPIM) :: ICMNLV(NMXLEN), IOTP(NOBTOT)
 
 INTEGER(KIND=JPIM) :: JOBS, JSET, JTYP, IRET, INFO(1)
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+#include "abortdb.intfb.h"
 #include "abor1.intfb.h"
 
 #include "openmp_obs.h"
@@ -54,7 +52,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**          --------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CASTOR',0,ZHOOK_HANDLE)
-CALL GETDB('CASTOR', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
+CALL GETDB('CASTOR', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 
 IF (IRET == 0 .AND. LHOOK) CALL DR_HOOK('CASTOR',1,ZHOOK_HANDLE)
 IF (IRET == 0) RETURN
@@ -81,7 +79,7 @@ IF ( LELAM ) THEN
   ENDDO
 ENDIF
 
-IF (.NOT.ALLOCATED(QCAOBSET)) ALLOCATE(QCAOBSET(NMXSET,NMXLEN))
+!IF (.NOT.ALLOCATED(QCAOBSET)) ALLOCATE(QCAOBSET(NMXSET,NMXLEN))
 
 !**---------------------------------------------------------------------
 !**    2.    PREPARATION DES PAQUETS D'OBS POUR CANARI.
@@ -110,7 +108,7 @@ DO JTYP = 1 , JPNOTP
       KLNSET(KSETOT) = KLNSET(KSETOT) + 1
       ICMNLV(KLNSET(KSETOT)) = ROBSU(JOBS,MLNK_HDR2BODY(2))
       ROBSU(JOBS,MDB_KSET_AT_INDEX) = KSETOT
-      QCAOBSET(KSETOT,KLNSET(KSETOT)) = JOBS
+      !QCAOBSET(KSETOT,KLNSET(KSETOT)) = JOBS
 
     ENDIF
   ENDDO
@@ -133,7 +131,7 @@ ENDIF
 
 !**---------------------------------------------------------------------
 
-CALL PUTDB('CASTOR',0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('CASTOR',0, IRET, INFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('CASTOR',1,ZHOOK_HANDLE)
 

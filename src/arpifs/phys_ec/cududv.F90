@@ -1,8 +1,8 @@
 SUBROUTINE CUDUDV &
- & ( KIDIA,    KFDIA,    KLON,     KLEV,&
+ & ( YDECUMF,KIDIA,    KFDIA,    KLON,     KLEV, KSPPN2D, &
  & KTOPM2,   KTYPE,    KCBOT,    KCTOP,    LDCUM,    PTSPHY,&
  & PAPH,     PUEN,     PVEN,     PMFU,     PMFD,&
- & PUU,      PUD,      PVU,      PVD,&
+ & PUU,      PUD,      PVU,      PVD,  PGP2DSPP,&
  & PTENU,    PTENV  )  
 
 !**** *CUDUDV* - UPDATES U AND V TENDENCIES,
@@ -21,6 +21,7 @@ SUBROUTINE CUDUDV &
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
 !    *KLEV*         NUMBER OF LEVELS
+!    *KSPPN2D*      Number of 2D patterns in SPP scheme
 !    *KTYPE*        TYPE OF CONVECTION
 !                       1 = PENETRATIVE CONVECTION
 !                       2 = SHALLOW CONVECTION
@@ -44,6 +45,7 @@ SUBROUTINE CUDUDV &
 !    *PUD*          U-VELOCITY IN DOWNDRAFTS                       M/S
 !    *PVU*          V-VELOCITY IN UPDRAFTS                         M/S
 !    *PVD*          V-VELOCITY IN DOWNDRAFTS                       M/S
+!    *PGP2DSPP*     Standard stochastic variable (mean=0, SD=1)
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -72,18 +74,22 @@ SUBROUTINE CUDUDV &
 !     --------------
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      P.BECHTOLD        E.C.M.W.F.    11/02/05 IMPLICIT SOLVER
+!      M. Leutbecher&S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOECUMF  , ONLY : YRECUMF
+USE YOECUMF  , ONLY : TECUMF
+USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 IMPLICIT NONE
 
+TYPE(TECUMF)      ,INTENT(INOUT) :: YDECUMF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPPN2D
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOPM2 
@@ -101,6 +107,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUU(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVD(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSPP(KLON,KSPPN2D)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENV(KLON,KLEV) 
 REAL(KIND=JPRB) :: ZUEN(KLON,KLEV),     ZVEN(KLON,KLEV),&
@@ -108,18 +115,23 @@ REAL(KIND=JPRB) :: ZUEN(KLON,KLEV),     ZVEN(KLON,KLEV),&
  & ZMFUV(KLON,KLEV),    ZMFDV(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: IK, IKB, JK, JL
+INTEGER(KIND=JPIM) :: IPCUDU, IPCUDV
 
 REAL(KIND=JPRB) :: ZZP, ZIMP, ZTSPHY
+REAL(KIND=JPRB) :: ZMDU, ZMDV, ZLIMN2
+REAL(KIND=JPRB) :: ZXU, ZXV, ZN2, ZFAC
+REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE     :: ZRDU, ZRDV
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZDUDT, ZDVDT, ZDP
 REAL(KIND=JPRB),   DIMENSION(:,:), ALLOCATABLE :: ZB,  ZR1,  ZR2
 LOGICAL,DIMENSION(:,:),   ALLOCATABLE :: LLCUMBAS
+LOGICAL     :: LLPERT_CUDUDV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cubidiag.intfb.h"
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUDUDV',0,ZHOOK_HANDLE)
-ASSOCIATE(RMFSOLUV=>YRECUMF%RMFSOLUV)
+ASSOCIATE(RMFSOLUV=>YDECUMF%RMFSOLUV,RMFSOLRHS=>YDECUMF%RMFSOLRHS)
 ZIMP=1.0_JPRB-RMFSOLUV
 ZTSPHY=1.0_JPRB/PTSPHY
 
@@ -245,10 +257,8 @@ ENDDO
            IF(LLCUMBAS(JL,JK)) THEN
              ZZP=RMFSOLUV*ZDP(JL,JK)*PTSPHY
              ZMFUU(JL,JK)=-ZZP*(PMFU(JL,JK)+PMFD(JL,JK))
-             ZDUDT(JL,JK) = ZDUDT(JL,JK)*PTSPHY+ZUEN(JL,JK)
-             ZDVDT(JL,JK) = ZDVDT(JL,JK)*PTSPHY+ZVEN(JL,JK)
-           ! ZDUDT(JL,JK) = (PTENU(JL,JK)+ZDUDT(JL,JK))*PTSPHY+ZUEN(JL,JK)
-           ! ZDVDT(JL,JK) = (PTENV(JL,JK)+ZDVDT(JL,JK))*PTSPHY+ZVEN(JL,JK)
+             ZDUDT(JL,JK) = (ZDUDT(JL,JK)+PTENU(JL,JK)*RMFSOLRHS)*PTSPHY+ZUEN(JL,JK)
+             ZDVDT(JL,JK) = (ZDVDT(JL,JK)+PTENV(JL,JK)*RMFSOLRHS)*PTSPHY+ZVEN(JL,JK)
              IF(JK<KLEV) THEN
                ZB(JL,JK)=1.0_JPRB+ZZP*(PMFU(JL,IK)+PMFD(JL,IK))
              ELSE
@@ -259,33 +269,69 @@ ENDDO
       ENDDO
      
       CALL CUBIDIAG&
-         &( KIDIA, KFDIA, KLON, KLEV, &
-         &  KCTOP, LLCUMBAS, &
+         &( KIDIA, KFDIA, KLON, KLEV,&
+         &KCTOP, LLCUMBAS,&
          &  ZMFUU,    ZB,    ZDUDT,   ZR1 )
      
       CALL CUBIDIAG&
-         &( KIDIA, KFDIA, KLON, KLEV, &
-         &  KCTOP, LLCUMBAS, &
+         &( KIDIA, KFDIA, KLON, KLEV,&
+         &KCTOP, LLCUMBAS,&
          &  ZMFUU,    ZB,    ZDVDT,   ZR2 )
+
+     ! prepare perturbations
+      LLPERT_CUDUDV=YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_CUDUDV
+      IF (LLPERT_CUDUDV) THEN
+        IPCUDU = YSPP%MPCUDU
+        IPCUDV = YSPP%MPCUDV
+        ZMDU   = 1.0_JPRB    ! mean      zonal momentum transport pdf
+        ZMDV   = 1.0_JPRB    ! mean meridional momentum transport pdf
+        ZLIMN2 = 9.0_JPRB*YSPP_CONFIG%SDEV**2    ! limit for norm squared (3 stdev)
+        ALLOCATE(ZRDU(KLON), ZRDV(KLON))
+
+        DO JL=KIDIA,KFDIA
+          IF (KTYPE(JL)==1) THEN
+            ZXU=PGP2DSPP(JL, IPCUDU)
+            ZXV=PGP2DSPP(JL, IPCUDV)
+            ZN2=ZXU**2+ZXV**2
+            IF (ZN2>ZLIMN2) THEN
+              ZFAC=SQRT(ZLIMN2/ZN2)
+              ZXU = ZFAC*ZXU
+              ZXV = ZFAC*ZXV
+            ENDIF
+            ZRDU(JL)=ZMDU + YSPP_CONFIG%CMPERT_CUDU*ZXU
+            ZRDV(JL)=ZMDV + YSPP_CONFIG%CMPERT_CUDV*ZXV
+          ELSE
+            ZRDU(JL)=ZMDU
+            ZRDV(JL)=ZMDV
+          ENDIF
+        ENDDO
+      ENDIF
+
      
      ! Compute tendencies
      
       DO JK=KTOPM2,KLEV
          DO JL=KIDIA,KFDIA
            IF(LLCUMBAS(JL,JK)) THEN
-             PTENU(JL,JK)=PTENU(JL,JK)+(ZR1(JL,JK)-ZUEN(JL,JK))*ZTSPHY
-             PTENV(JL,JK)=PTENV(JL,JK)+(ZR2(JL,JK)-ZVEN(JL,JK))*ZTSPHY
-           ! PTENU(JL,JK)=(ZR1(JL,JK)-ZUEN(JL,JK))*ZTSPHY
-           ! PTENV(JL,JK)=(ZR2(JL,JK)-ZVEN(JL,JK))*ZTSPHY
+             IF (LLPERT_CUDUDV) THEN
+               PTENU(JL,JK)=PTENU(JL,JK)*(1.0_JPRB-RMFSOLRHS)+ZRDU(JL)*(ZR1(JL,JK)-ZUEN(JL,JK))*ZTSPHY
+               PTENV(JL,JK)=PTENV(JL,JK)*(1.0_JPRB-RMFSOLRHS)+ZRDV(JL)*(ZR2(JL,JK)-ZVEN(JL,JK))*ZTSPHY
+             ELSE
+               PTENU(JL,JK)=PTENU(JL,JK)*(1.0_JPRB-RMFSOLRHS)+(ZR1(JL,JK)-ZUEN(JL,JK))*ZTSPHY
+               PTENV(JL,JK)=PTENV(JL,JK)*(1.0_JPRB-RMFSOLRHS)+(ZR2(JL,JK)-ZVEN(JL,JK))*ZTSPHY
+             ENDIF
            ENDIF
          ENDDO
       ENDDO
-     
+
+
       DEALLOCATE(LLCUMBAS)
       DEALLOCATE(ZR2)
       DEALLOCATE(ZR1)
       DEALLOCATE(ZB)
-     
+      IF (LLPERT_CUDUDV) THEN
+        DEALLOCATE(ZRDU, ZRDV)
+      ENDIF
    ENDIF
 !----------------------------------------------------------------------
 

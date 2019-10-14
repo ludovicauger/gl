@@ -1,0 +1,243 @@
+SUBROUTINE SUNUMC1(KOUT)
+
+!**** SUBROUTINE SUNUMC1 - SET NUMERICAL CONSTANTS
+
+!        D. VASILJEVIC    ECMWF   06/09/1994
+
+!**   PURPOSE
+!     -------
+
+!        SET NUMERICAL CONSTANTS
+
+!**   INTERFACE
+!     ---------
+
+!        CALL SUNUMC1(KOUT)
+!     WHERE:
+!           KOUT = OUTPUT UNIT
+
+!        SUNUMC1 IS CALLED BY
+
+!**   METHOD
+!     ------
+
+!        NECESSARY NUMERICAL CONSTANTS ARE SET.
+!**   HISTORY
+!     -------
+
+!     Per Unden - 97-03-04  Use new Tetens formula as in IFS/ECMWF
+
+!-----------------------------------------------------------------------
+
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
+
+USE YOMNUMC  , ONLY : NOBITS   ,NOBYTES  ,NCMBYTES ,NTMPLC   ,&
+            &NSATMC   ,NMDX     ,NMDI     ,NMDISIM  ,MBLOLN   ,&
+            &NBITS    ,NI4CON   ,NCURCEN  ,NNEXCEN  ,NHOUPDAY ,&
+            &NMINPHOU ,NSECPMIN ,NDAYFINH ,RPI      ,RADIANS  ,&
+            &RDEGREE  ,REARTH   ,OMEGA    ,RG       ,RPAPM    ,&
+            &RKELVN   ,RT0      ,RTT      ,R2ES     ,R3LES    ,&
+            &R3IES    ,R4LES    ,R4IES    ,RTWAT    ,RTICE    ,&
+            &RRD      ,RRV      ,RMDB     ,RMDI     ,RMDISIM  ,&
+            &RUPMLIM  ,RDWMLIM  ,EPSMAC   ,EPSBUFR  ,RDAYPYEA ,&
+            &RHOUPDAY ,RMINPHOU ,RSECPMIN ,RDAYFINH ,RREDPERR ,&
+            &RREDPEW1 ,RREDPEW2 ,RGWOSW   ,RAIRDEN  ,RSHPCO   ,&
+            &RSINAG   ,RCOSAG   ,RNLATLIM ,RSLATLIM ,RWLONLIM ,&
+            &RELONLIM ,RTIMDIFL ,RALPHA   ,RBETA    ,RGAMA    ,&
+            &RSHIPDH  ,RSANMOMH ,RSBAROMH ,&
+            &RDRIBUDH ,RDANMOMH ,RDBAROMH
+USE YOMSORT  , ONLY : NMODE    ,NWORKL   ,NRECLN   ,NKEYLN   ,NRADIX
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER(KIND=JPIM) :: KOUT
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER(KIND=JPIM) :: IOFF, JS0, JS1, JS2
+
+
+
+!*       1.       NUMERICAL CONSTANTS (FIRST ORDER)
+!                 ---------------------------------
+
+
+!*          1.1   NO. OF BITS IN A COMPUTER WORD AND MASKING CONSTANTS
+
+
+!*          1.1.1 NO. OF BITS/BYTES IN A COMPUTER WORD
+!                 AND MASKING CONSTANTS
+
+NOBITS      =  32
+NOBYTES     =   8
+NCMBYTES    =   8
+
+!*          1.1.2 OVERWRITE VALUES
+
+!     CALL READNL('NAMNUMC')
+
+!*          1.1.3 MASKING CONSTANTS
+
+DO JS0 = 1    , NOBITS
+  NBITS  (JS0   ) = 0
+ENDDO
+
+DO JS1 = 0    , NOBITS-1
+  IOFF = JS1
+  DO JS2 = IOFF , NOBITS-1
+    NBITS  (JS2+1) = IBSET(NBITS  (JS2+1),JS1)
+  ENDDO
+ENDDO
+
+!*          1.2   MATHEMATICAL/PHYSICAL CONSTANTS
+
+RPI    =2.0_JPRD*ASIN(1.0_JPRD)
+RADIANS=RPI/180._JPRD
+RDEGREE=180._JPRD/RPI
+RG     =  9.80665_JPRD
+REARTH =  6.371E6_JPRD
+OMEGA  =   .7292E-4_JPRD
+RPAPM  =  1.225_JPRD
+
+RKELVN =273.16_JPRD
+RT0    =273.16_JPRD
+RRD    =287.0597_JPRD
+RRV    =461.5250_JPRD
+RTT=RT0
+R2ES=611.21_JPRD*RRD/RRV
+R3LES=17.502_JPRD
+R3IES=22.587_JPRD
+R4LES=32.19_JPRD
+R4IES=-0.7_JPRD
+RTWAT=RTT
+RTICE=RTT-23._JPRD
+
+!*          1.3   MISSING INDICATORS
+
+RMDB   =1.7E38_JPRD
+NMDX   =9999999
+!     NMDI   =2**31-1
+NMDI   =2147483647
+RMDI   =-NMDI
+RMDISIM=-99999._JPRD
+NMDISIM=-99999
+#ifdef CRAY
+RMDIOCM=-1.E321_JPRD
+NMDIOCM=37777777777777777777B
+#endif
+
+!*          1.4   MBLOLN - UNBLOCKED I/O BLOCK LENGTH
+
+MBLOLN =512
+
+!*          1.5   EPSMAC - MACHINE PRECISION
+
+EPSMAC =1.E-14_JPRD
+
+!*          1.6   EPSBUFR- BUFR EPS
+
+EPSBUFR=1.E-10_JPRD
+RUPMLIM = RMDB+EPSBUFR
+RDWMLIM = RMDB-EPSBUFR
+
+!*          1.7   CORRELATION TYPE NUMBERS
+
+NTMPLC=      1
+NSATMC=      2
+
+!*          1.8   DEFINE NI4CON
+
+NI4CON( 1) = 1
+NI4CON( 2) = 2
+NI4CON( 3) = 4
+NI4CON( 4) = 5
+
+!*          1.9   SORTING PARAMETERS
+
+NMODE =      0
+NWORKL=  65537
+NRECLN=      2
+NKEYLN=      8
+NRADIX=      2
+
+!*          1.10  TIME CONSTANTS
+
+NCURCEN = 1900
+NNEXCEN = 2000
+RDAYPYEA=  365.2425_JPRD
+RHOUPDAY=   24._JPRD
+NHOUPDAY=   24
+RMINPHOU=   60._JPRD
+NMINPHOU=   60
+RSECPMIN=   60._JPRD
+NSECPMIN=   60
+RDAYFINH=    6._JPRD
+NDAYFINH=    6
+
+!*          1.11  PERSISTENCE ERROR REDUCTION FACTOR AND WEIGHTS
+
+RREDPERR=    6._JPRD
+RREDPEW1=    4._JPRD
+RREDPEW2=    2.0_JPRD
+
+!*          1.12  RATIO OF GEOSTROPHIC TO SURFACE WIND OVER SEA,
+!                 DENSITY OF AIR AND CONSTANT FOR SHIP TENDENCY
+!                 CORECTION
+
+RGWOSW  =    1.25_JPRD
+RAIRDEN =    0.11_JPRD
+RSHPCO  =    2.0_JPRD*RGWOSW*RAIRDEN*OMEGA
+
+!*          1.13  SIN AND COS OF ANGLE BETWEEN ACTUAL AND GEOSTROPHIC
+!                 WINDS
+
+RSINAG  =    0.34_JPRD
+RCOSAG  =    0.94_JPRD
+
+!*          1.14  LAT./LON LIMITS
+
+RNLATLIM=   90.00_JPRD+EPSMAC
+RSLATLIM=  -90.00_JPRD-EPSMAC
+RWLONLIM= -180.00_JPRD-EPSMAC
+RELONLIM=  180.00_JPRD+EPSMAC
+
+!*          1.15  TIME LIMITS
+
+RTIMDIFL=  180._JPRD+EPSMAC
+
+!*          1.16  CONVERGENCE TEST COOEFICIENTS
+
+RALPHA   = 0.1_JPRD
+RBETA    = 1.0_JPRD
+RGAMA    = 0.0_JPRD
+
+!*          1.17  SHIP/DRIBU DECK/ANEMOMETER/BAROMETER HEIGHT
+
+RSHIPDH  = 0.0_JPRD
+RSANMOMH =10.0_JPRD
+RSBAROMH = 0.0_JPRD
+RDRIBUDH = 0.0_JPRD
+RDANMOMH =10.0_JPRD
+RDBAROMH = 0.0_JPRD
+
+!*
+!-----------------------------------------------------------------------
+
+!*
+!-----------------------------------------------------------------------
+
+!        3.       SETUP DONE
+!                 ----------
+
+!WRITE(KOUT,'(''0NUMERICAL CONSTANTS SETUP'')')
+!*
+!-----------------------------------------------------------------------
+
+!        4.       RETURN
+!                 ------
+
+RETURN
+END SUBROUTINE SUNUMC1

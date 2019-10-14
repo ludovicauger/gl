@@ -1,4 +1,4 @@
-SUBROUTINE SP7TO3
+SUBROUTINE SP7TO3(YDDIMF)
 
 !**** *SP7TO3* - Routine to copy SP7 spectral array to SP3 arrays
 
@@ -40,8 +40,7 @@ SUBROUTINE SP7TO3
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMSP    , ONLY : SPA3
+USE YOMDIMF  , ONLY : TDIMF
 !USE YOMSPJB  , ONLY : SPA7
 USE YOMCT0   , ONLY : LELAM
 
@@ -49,6 +48,7 @@ USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
+TYPE(TDIMF),INTENT(INOUT):: YDDIMF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -56,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SP7TO3',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & NFD2D=>YRDIMF%NFD2D)
+ & NFD2D=>YDDIMF%NFD2D)
 !     ------------------------------------------------------------------
 
 CALL ABOR1('THIS OPTION IS BROKEN BECAUSE SPA7 HAS BEEN REMOVED.')

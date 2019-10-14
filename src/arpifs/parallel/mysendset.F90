@@ -38,8 +38,8 @@ FUNCTION MYSENDSET(KSETS,KMYSET,KSET)
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: MYSENDSET

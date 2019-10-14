@@ -65,6 +65,62 @@ subroutine c_b2o_set_all_sky(c_options, onoff) bind(c, name="c_b2o_set_all_sky")
 
 end subroutine
 
+subroutine b2o_set_macc(options, onoff)
+
+    use b2o_common
+
+    implicit none
+    type(b2o_options_t), intent(inout) :: options
+    logical, intent(in) :: onoff
+
+    options%macc = onoff
+
+end subroutine
+
+subroutine c_b2o_set_macc(c_options, onoff) bind(c, name="c_b2o_set_macc")
+
+    use iso_c_binding
+    use b2o_common
+
+    implicit none
+    type(c_ptr) :: c_options
+    logical(kind=c_bool), value :: onoff
+    type(b2o_options_t), pointer :: options
+
+    call b2o_assert(c_associated(c_options))
+    call c_f_pointer(c_options, options)
+    options%macc = onoff
+
+end subroutine
+
+subroutine c_b2o_set_macc_206(c_options, onoff) bind(c, name="c_b2o_set_macc_206")
+
+    use iso_c_binding
+    use b2o_common
+
+    implicit none
+    type(c_ptr) :: c_options
+    logical(kind=c_bool), value :: onoff
+    type(b2o_options_t), pointer :: options
+
+    call b2o_assert(c_associated(c_options))
+    call c_f_pointer(c_options, options)
+    options%macc_206 = onoff
+
+end subroutine
+
+subroutine b2o_set_macc_206(options, onoff)
+
+    use b2o_common
+
+    implicit none
+    type(b2o_options_t), intent(inout) :: options
+    logical, intent(in) :: onoff
+
+    options%macc_206 = onoff
+
+end subroutine
+
 subroutine b2o_set_code_mappings_file(options, path)
 
     use b2o_common
@@ -82,6 +138,7 @@ subroutine c_b2o_set_code_mappings_file(c_options, c_path) &
 
     use iso_c_binding
     use b2o_common
+    use b2o_utility, only : c_f_string
 
     implicit none
     type(c_ptr) :: c_options
@@ -113,6 +170,7 @@ subroutine c_b2o_set_schema_file(c_options, c_path) &
 
     use iso_c_binding
     use b2o_common
+    use b2o_utility, only : c_f_string
 
     implicit none
     type(c_ptr) :: c_options
@@ -133,7 +191,7 @@ subroutine b2o_set_height_error_tolerance(options, meters)
 
     implicit none
     type(b2o_options_t), intent(inout) :: options
-    real(kind=b2o_double), intent(in) :: meters
+    real(b2o_double), intent(in) :: meters
 
     options%height_error_tolerance = meters
 
@@ -147,7 +205,7 @@ subroutine c_b2o_set_height_error_tolerance(c_options, meters) &
 
     implicit none
     type(c_ptr) :: c_options
-    real(kind=c_double), value :: meters
+    real(c_double), value :: meters
     type(b2o_options_t), pointer :: options
 
     call b2o_assert(c_associated(c_options))
@@ -162,7 +220,7 @@ subroutine b2o_set_thinning_factor(options, factor)
 
     implicit none
     type(b2o_options_t), intent(inout) :: options
-    integer(kind=b2o_int), intent(in) :: factor
+    integer(b2o_int), intent(in) :: factor
 
     options%thinning = factor
 
@@ -176,7 +234,7 @@ subroutine c_b2o_set_thinning_factor(c_options, factor) &
 
     implicit none
     type(c_ptr) :: c_options
-    integer(kind=c_int), value :: factor
+    integer(c_int), value :: factor
     type(b2o_options_t), pointer :: options
 
     call b2o_assert(c_associated(c_options))
@@ -191,7 +249,7 @@ subroutine b2o_set_position_error_tolerance(options, degrees)
 
     implicit none
     type(b2o_options_t), intent(inout) :: options
-    real(kind=b2o_double), intent(in) :: degrees
+    real(b2o_double), intent(in) :: degrees
 
     options%position_error_tolerance = degrees
 
@@ -205,7 +263,7 @@ subroutine c_b2o_set_position_error_tolerance(c_options, degrees) &
 
     implicit none
     type(c_ptr) :: c_options
-    real(kind=c_double), value :: degrees
+    real(c_double), value :: degrees
     type(b2o_options_t), pointer :: options
 
     call b2o_assert(c_associated(c_options))

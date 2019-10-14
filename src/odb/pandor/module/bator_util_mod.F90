@@ -23,9 +23,14 @@ MODULE BATOR_UTIL_MOD
 !           07/10/2009 F. Guillaume : supression de la routine bator_ctrltab
 !           18/06/2010 F. Guillaume : call to ABOR1() instead using STOP
 !           26/09/2012 C. Payan     : map_mfids added (mf map_reportype obverse)
+!           31/01/2019 R. El Khatib : fix for single precision compilation
 !**************************************************************************************************
 
+<<<<<<< HEAD
 USE PARKIND1, ONLY           : JPIM, JPRB, JPIB, JPRD
+=======
+USE PARKIND1, ONLY           : JPIM, JPRD, JPIB, JPRB
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY       :  &
                              & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
@@ -41,12 +46,12 @@ IMPLICIT NONE
 CONTAINS
 
 FUNCTION FSIGDZ(PETZS,PETZI,PS,PI,PKZ)  ! bator_yomfonc
-  REAL(KIND=JPRB) :: FSIGDZ
-  REAL(KIND=JPRB) :: PETZS, PETZI, PS, PI, PKZ
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: FSIGDZ
+  REAL(KIND=JPRD) :: PETZS, PETZI, PS, PI, PKZ
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('FSIGDZ',0,ZHOOK_HANDLE)
-  FSIGDZ = SQRT( PETZS**2 + PETZI**2 - 2. *PETZS*PETZI/(1.0_JPRB + PKZ * ((PI-PS) * (PI-PS))) )  
+  FSIGDZ = SQRT( PETZS**2 + PETZI**2 - 2. *PETZS*PETZI/(1.0_JPRD + PKZ * ((PI-PS) * (PI-PS))) )  
 
   IF (LHOOK) CALL DR_HOOK('FSIGDZ',1,ZHOOK_HANDLE)
 END FUNCTION FSIGDZ
@@ -55,11 +60,11 @@ END FUNCTION FSIGDZ
 
 SUBROUTINE DDFF(zuu,zvv,zdd,zff)
 
-  REAL(KIND=JPRB), INTENT(IN) :: zuu, zvv
-  REAL(KIND=JPRB), INTENT(OUT) :: zdd, zff
-  REAL(KIND=JPRB) :: RAD2DEG, zdir
-  RAD2DEG(zdir) = 57.295779513082323_JPRB * zdir
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD), INTENT(IN) :: zuu, zvv
+  REAL(KIND=JPRD), INTENT(OUT) :: zdd, zff
+  REAL(KIND=JPRD) :: RAD2DEG, zdir
+  RAD2DEG(zdir) = 57.295779513082323_JPRD * zdir
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('DDFF',0,ZHOOK_HANDLE)
   zff = SQRT(zuu*zuu + zvv*zvv)
@@ -79,7 +84,11 @@ SUBROUTINE UVCOM(zdd,zff,zuu,zvv)
 
   REAL(KIND=JPRD), INTENT(IN) :: zdd, zff
   REAL(KIND=JPRD), INTENT(OUT) :: zuu, zvv
+<<<<<<< HEAD
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+=======
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
+>>>>>>> mf-CY46T1_bf.02
 
   IF (LHOOK) CALL DR_HOOK('UVCOM',0,ZHOOK_HANDLE)
 
@@ -183,13 +192,13 @@ SUBROUTINE bator_lamflag
   TYPE (XY)                     :: YL_OBS0_XY, YL_OBS_XY
   TYPE (PARAM_PROJ)             :: YL_P_PJ
 
-  REAL(KIND=JPRB)               :: ZEXTX, ZEXTY, ZX, ZY, ZX1, ZX2, ZY1, ZY2, ZXL1, ZXL2,&
+  REAL(KIND=JPRD)               :: ZEXTX, ZEXTY, ZX, ZY, ZX1, ZX2, ZY1, ZY2, ZXL1, ZXL2,&
                                  & ZYL1, ZYL2, ZLATLIM, ZD2R, ZTPI, ZRT, ZRMDI, ZXHALF, ZYHALF  
-  REAL(KIND=JPRB)               :: EFLON0, EFLAT0, EFLONC, EFLATC, EFLON1, EFLAT1, EFDELX, EFDELY
-  REAL(KIND=JPRB)               :: Z_CANZONE, REDZONE, REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
-  REAL(KIND=JPRB)               :: Z_ORIGIN_LAT_IN_RAD
-  REAL(KIND=JPRB)               :: ZEPS
-  REAL(KIND=JPRB)               :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)               :: EFLON0, EFLAT0, EFLONC, EFLATC, EFLON1, EFLAT1, EFDELX, EFDELY
+  REAL(KIND=JPRD)               :: Z_CANZONE, REDZONE, REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
+  REAL(KIND=JPRD)               :: Z_ORIGIN_LAT_IN_RAD
+  REAL(KIND=JPRD)               :: ZEPS
+  REAL(KIND=JPRD)               :: ZHOOK_HANDLE
 
 
   NAMELIST /NAMFCNT/LOBSONLY
@@ -209,12 +218,13 @@ SUBROUTINE bator_lamflag
 
 ! Default namelist values
 !-------------------------------------------
-  ZEPS      = EPSILON(1.0_JPRB)*100.0_JPRB
-  REDZONE   = 0.0_JPRB
-  REDZONE_N = 3.1415927_JPRB
-  REDZONE_S = 3.1415927_JPRB
-  REDZONE_W = 3.1415927_JPRB
-  REDZONE_E = 3.1415927_JPRB
+  ZEPS      = EPSILON(1.0_JPRD)*100.0_JPRD
+  REDZONE   = 0.0_JPRD
+  REDZONE_N = 3.1415927_JPRD
+  REDZONE_S = 3.1415927_JPRD
+  REDZONE_W = 3.1415927_JPRD
+  REDZONE_E = 3.1415927_JPRD
+  Z_CANZONE = 0.0_JPRD
 
   LOBSONLY  = .FALSE.
   LSYNOP    = .TRUE.
@@ -261,17 +271,21 @@ SUBROUTINE bator_lamflag
   LLOBSCHK(14) = LOBT14
   LLOBSCHK(15) = LOBT15
  
-  ZEXTX = 1000.0_JPRB*Z_CANZONE/EFDELX
-  ZEXTY = 1000.0_JPRB*Z_CANZONE/EFDELY 
+  ZEXTX = 1000.0_JPRD*Z_CANZONE/EFDELX
+  ZEXTY = 1000.0_JPRD*Z_CANZONE/EFDELY 
 
+<<<<<<< HEAD
 !  IF (.NOT.LVAR) REDZONE = 0.0_JPRB
+=======
+!  IF (.NOT.LVAR) REDZONE = 0.0_JPRD
+>>>>>>> mf-CY46T1_bf.02
  
 ! Either actual values were read from namelist, or we reset defaults to redzone
 !--------------------------------------------
-  IF (REDZONE_S == 3.1415927_JPRB) REDZONE_S = REDZONE
-  IF (REDZONE_N == 3.1415927_JPRB) REDZONE_N = REDZONE
-  IF (REDZONE_W == 3.1415927_JPRB) REDZONE_W = REDZONE
-  IF (REDZONE_E == 3.1415927_JPRB) REDZONE_E = REDZONE
+  IF (REDZONE_S == 3.1415927_JPRD) REDZONE_S = REDZONE
+  IF (REDZONE_N == 3.1415927_JPRD) REDZONE_N = REDZONE
+  IF (REDZONE_W == 3.1415927_JPRD) REDZONE_W = REDZONE
+  IF (REDZONE_E == 3.1415927_JPRD) REDZONE_E = REDZONE
 
 !   1 - Prepare geographical selection
 !------------------------------------------
@@ -279,11 +293,11 @@ SUBROUTINE bator_lamflag
   
    ! 1.1 -  Define fundamental constants
    !------------------------------------------
-    ZTPI = 2.0_JPRB*ASIN(1.0_JPRB)
-    ZRT  = 6371229._JPRB
+    ZTPI = 2.0_JPRD*ASIN(1.0_JPRD)
+    ZRT  = 6371229._JPRD
     ZRMDI = -2147483647
-    ZD2R = ZTPI/180._JPRB
-    ZLATLIM = ZTPI/4.0_JPRB
+    ZD2R = ZTPI/180._JPRD
+    ZLATLIM = ZTPI/4.0_JPRD
 
    ! 1.2 -  Creation of structure definition projection type
    !-----------------------------------------------------------
@@ -296,9 +310,9 @@ SUBROUTINE bator_lamflag
     YL_REF_COORD%LON = EFLON0
     YL_CEN_COORD%LAT = EFLATC
     YL_CEN_COORD%LON = EFLONC
-    YL_REF_COORD     = ANGLE_DOMAIN(YL_REF_COORD,ZTPI,"-+","D")
-    YL_CEN_COORD     = ANGLE_DOMAIN(YL_CEN_COORD,ZTPI,"-+","D")
-    YL_P_PJ          = REF_DATAS(YL_REF_COORD,ZRT,YL_CEN_COORD,LFMRT)
+    YL_REF_COORD     = ANGLE_DOMAIN(YL_REF_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
+    YL_CEN_COORD     = ANGLE_DOMAIN(YL_CEN_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
+    YL_P_PJ          = REF_DATAS(YL_REF_COORD,REAL(ZRT,KIND=JPRB),YL_CEN_COORD,LFMRT)
     CALL  INFO_PP_PRINT(YL_P_PJ)
  
    ! 1.3 -  Compute the origin of the coordinate system: domain center
@@ -307,12 +321,12 @@ SUBROUTINE bator_lamflag
     IF ( LNEWGEOM ) THEN
       YL_ORIGIN0_COORD%LAT = EFLATC
       YL_ORIGIN0_COORD%LON = EFLONC
-      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,ZTPI,"-+","D")
+      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
       Z_ORIGIN_LAT_IN_RAD  = EFLATC*ZD2R
     ELSE
       YL_ORIGIN0_COORD%LAT = EFLAT1
       YL_ORIGIN0_COORD%LON = EFLON1
-      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,ZTPI,"-+","D")
+      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
       Z_ORIGIN_LAT_IN_RAD  = EFLAT1*ZD2R
     ENDIF
     WRITE(BATOUT,*) 'ORIG_COORIN',YL_ORIGIN_COORD%LAT,' ',YL_ORIGIN_COORD%LON
@@ -320,26 +334,26 @@ SUBROUTINE bator_lamflag
    ! 1.4 - Compute the limits of C+I domain in the working grid
    !------------------------------------------------------------------------    
     IF ( LNEWGEOM ) THEN
-      ZX1 = - REAL(NFDLUX-NFDLUN)/2._JPRB
-      ZX2 =   REAL(NFDLUX-NFDLUN)/2._JPRB
-      ZY1 = - REAL(NFDGUX-NFDGUN)/2._JPRB
-      ZY2 =   REAL(NFDGUX-NFDGUN)/2._JPRB
+      ZX1 = - REAL(NFDLUX-NFDLUN)/2._JPRD
+      ZX2 =   REAL(NFDLUX-NFDLUN)/2._JPRD
+      ZY1 = - REAL(NFDGUX-NFDGUN)/2._JPRD
+      ZY2 =   REAL(NFDGUX-NFDGUN)/2._JPRD
     ELSE 
       ZX1 = REAL(NFDLUN-1)
       ZX2 = REAL(NFDLUX-1)
       ZY1 = REAL(NFDGUN-1)
       ZY2 = REAL(NFDGUX-1)
-      ZXHALF=REAL(NFDLUX-NFDLUN)/2._JPRB
-      ZYHALF=REAL(NFDGUX-NFDGUN)/2._JPRB
+      ZXHALF=REAL(NFDLUX-NFDLUN)/2._JPRD
+      ZYHALF=REAL(NFDGUX-NFDGUN)/2._JPRD
     ENDIF 
 
     WRITE(BATOUT,*) ' Limits of C+I before reduction of zone '
     WRITE(BATOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
 
-    ZX1 = ZX1 + 1000.0_JPRB*REDZONE_S/EFDELX
-    ZX2 = ZX2 - 1000.0_JPRB*REDZONE_N/EFDELX
-    ZY1 = ZY1 + 1000.0_JPRB*REDZONE_W/EFDELY
-    ZY2 = ZY2 - 1000.0_JPRB*REDZONE_E/EFDELY
+    ZX1 = ZX1 + 1000.0_JPRD*REDZONE_S/EFDELX
+    ZX2 = ZX2 - 1000.0_JPRD*REDZONE_N/EFDELX
+    ZY1 = ZY1 + 1000.0_JPRD*REDZONE_W/EFDELY
+    ZY2 = ZY2 - 1000.0_JPRD*REDZONE_E/EFDELY
 
     WRITE(BATOUT,*) ' Limits of C+I after reduction of zone '
     WRITE(BATOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
@@ -396,7 +410,7 @@ SUBROUTINE bator_lamflag
       IOTP              = NINT(ZENT(JOBS,NCIOTP))
       YL_OBS0_COORD%LAT = ZENT(JOBS,NCILAT) * ZD2R
       YL_OBS0_COORD%LON = ZENT(JOBS,NCILON) * ZD2R
-      YL_OBS_COORD      = ANGLE_DOMAIN(YL_OBS0_COORD,ZTPI,"-+","R")
+      YL_OBS_COORD      = ANGLE_DOMAIN(YL_OBS0_COORD,REAL(ZTPI,KIND=JPRB),"-+","R")
      !write(BATOUT,*)  'OBSOLAT:',ZENT(JOBS,NCILAT)*ZD2R,'->',YL_OBS_COORD%LAT
      !write(BATOUT,*)  'OBSOLON:',ZENT(JOBS,NCILON)*ZD2R,'->',YL_OBS_COORD%LON
       IF (IOTP >= 1 .AND. IOTP <= JPOBST) THEN
@@ -413,14 +427,14 @@ SUBROUTINE bator_lamflag
        
         ! Transformation from the sphere to the working grid
         !---------------------------------------------------------------
-        YL_OBS0_XY = LATLON_TO_XY(YL_OBS_COORD,YL_P_PJ,ZTPI)
+        YL_OBS0_XY = LATLON_TO_XY(YL_OBS_COORD,YL_P_PJ,REAL(ZTPI,KIND=JPRB))
 
         !write(BATOUT,*)  'OBSOX:',(YL_OBS0_XY%X/EFDELX)+ZXHALF,YL_OBS0_XY%X,EFDELX,ZXHALF
         !write(BATOUT,*)  'OBSOY:',(YL_OBS0_XY%Y/EFDELY)+ZXHALF
 
         ! COMPUTE COORDINATES (WITH DOMAIN CENTER/ SW CORNER  AS ORIGIN)
         !---------------------------------------------------------------
-        YL_OBS_XY = XY_STD_TO_NEW_ORIGIN(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,ZTPI)
+        YL_OBS_XY = XY_STD_TO_NEW_ORIGIN(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,REAL(ZTPI,KIND=JPRB))
         ZX        = YL_OBS_XY%X/EFDELX
         ZY        = YL_OBS_XY%Y/EFDELY
         !write(BATOUT,*)  '   OBS:',YL_OBS0_XY%X,YL_OBS0_XY%Y
@@ -531,7 +545,11 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
   INTEGER(KIND=JPIM), PARAMETER  :: COEFMEDIAN = 50
   REAL(KIND=JPRD), ALLOCATABLE   :: PTAB_FILTRE(:,:)
   REAL(KIND=JPRD), ALLOCATABLE   :: PTAB_LOC(:), PSORT_TAB_LOC(:)
+<<<<<<< HEAD
   REAL(KIND=JPRB)                :: ZHOOK_HANDLE
+=======
+  REAL(KIND=JPRD)                :: ZHOOK_HANDLE
+>>>>>>> mf-CY46T1_bf.02
   INTEGER(KIND=JPIM),ALLOCATABLE :: NBWAG(:,:)
   INTEGER(KIND=JPIM)             :: NELT, II, JJ, KI, KJ, KK, IMIN, IMAX, JMIN, JMAX
   INTEGER(KIND=JPIM)             :: ICOUNT, iobs, iw, ioff, iret, iretalloc
@@ -667,7 +685,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
 ! Declarations
 !--------------
   TYPE error
-    REAL(KIND=JPRB)    :: ERR
+    REAL(KIND=JPRD)    :: ERR
     INTEGER(KIND=JPIM) :: IX, JY
   END TYPE error
 
@@ -688,11 +706,15 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=5
   REAL(KIND=JPRD)   ,ALLOCATABLE  :: PTAB(:,:)
   REAL(KIND=JPRD) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
+<<<<<<< HEAD
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+=======
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
+>>>>>>> mf-CY46T1_bf.02
   INTEGER(KIND=JPIM),ALLOCATABLE   :: NBWAG(:,:)
   INTEGER(KIND=JPIM) ::  II,JJ,KI,KJ,KK
   INTEGER(KIND=JPIM) ::  ptab_obs_init, ptab_obs_final
-  REAL(KIND=jprb)    ::  ptab_obs_ratio
+  REAL(KIND=jprd)    ::  ptab_obs_ratio
   INTEGER(KIND=JPIM) ::  icount, iobs, iw, iretalloc
 !-----------------------------------------
   IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',0,ZHOOK_HANDLE)
@@ -734,7 +756,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   ENDIF
 
 
-  ptab_obs_init= COUNT (ABS(PTAB) <= 60._JPRB)
+  ptab_obs_init= COUNT (ABS(PTAB) <= 60._JPRD)
   WRITE(BATOUT,*)'   Begin of Cleaner. N of obs :', ptab_obs_init
 
   DO JJ=1,NLIN
@@ -919,7 +941,7 @@ integer(kind=JPIM), intent(out)  :: groupid
 integer(kind=JPIM), intent(in)   :: sensor, satid
 integer(kind=JPIM), intent(in)   :: obstype, codetype
 integer(kind=JPIM), intent(out)  :: reportype, satinst
-real(kind=JPRB) :: ZHOOK_HANDLE
+real(kind=JPRD) :: ZHOOK_HANDLE
 
 ! LHOOK set
 !--------------
@@ -978,6 +1000,34 @@ if ((sensor == 288) .and. (satid == 422 ) .and. (obstype == 9) .and. (codetype =
   reportype = 9010
   satinst = sensor
 endif
+<<<<<<< HEAD
+=======
+if ((sensor == 190) .and. (satid == 5 ) .and. (obstype == 9) .and. (codetype == 139)) then
+  groupid = 10
+  reportype = 9011
+  satinst = sensor
+endif
+if ((sensor == 288) .and. (satid == 423 ) .and. (obstype == 9) .and. (codetype == 302)) then
+  groupid = 10
+  reportype = 9012
+  satinst = sensor
+endif
+if ((sensor == 686) .and. (satid == 503 ) .and. (obstype == 9) .and. (codetype == 302)) then
+  groupid = 10
+  reportype = 9013
+  satinst = sensor
+endif
+if ((sensor == 953) .and. (satid == 802 ) .and. (obstype == 9) .and. (codetype == 303)) then
+  groupid = 10
+  reportype = 9014
+  satinst = sensor
+endif
+!if ((sensor == ) .and. (satid == 998 (EC temp id) ) .and. (obstype == 9) .and. (codetype == 304)) then !CP for fy-3e sensor/satid TBD
+!  groupid = 10
+!  reportype = 9015
+!  satinst = sensor
+!endif
+>>>>>>> mf-CY46T1_bf.02
 
 ! AMSUB & MHS
 if ((sensor == 15) .and. (satid == 223) .and. (obstype ==  7) .and. (codetype == 210)) then 
@@ -1120,6 +1170,10 @@ if ((satid ==   4) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8027
 end if
+if ((satid ==   5) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  !reportype = TBC !probably 8060 (or 59)
+end if
 if ((satid ==  54) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8006
@@ -1136,7 +1190,11 @@ if ((satid ==  57) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8031
 end if
+<<<<<<< HEAD
 if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+=======
+if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then
+>>>>>>> mf-CY46T1_bf.02
   groupid   =    9
   reportype = 8056
 end if
@@ -1147,6 +1205,14 @@ end if
 if ((satid == 172) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8026
+end if
+if ((satid == 173) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8053
+end if
+if ((satid == 174) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8058
 end if
 if ((satid == 206) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
@@ -1168,6 +1234,10 @@ if ((satid == 223) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8019
 end if
+if ((satid == 224) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8050
+end if
 if ((satid == 255) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8013
@@ -1187,6 +1257,14 @@ end if
 if ((satid == 259) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
   reportype = 8029
+end if
+if ((satid == 270) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  reportype = 8057
+end if
+if ((satid == 271) .and. (obstype ==  3) .and. (codetype ==  90)) then 
+  groupid   =    9
+  !reportype = TBC !8059 (else 8060)
 end if
 if ((satid == 783) .and. (obstype ==  3) .and. (codetype ==  90)) then 
   groupid   =    9
@@ -1305,7 +1383,11 @@ if ((sensor == 21) .and. (satid ==  57) .and. (obstype ==  7) .and. (codetype ==
   reportype = 4016
   satinst   =  207
 end if
+<<<<<<< HEAD
 if ((sensor == 21) .and. (satid ==  70) .and. (obstype ==  7) .and. (codetype == 210)) then 
+=======
+if ((sensor == 21) .and. (satid ==  70) .and. (obstype ==  7) .and. (codetype == 210)) then
+>>>>>>> mf-CY46T1_bf.02
   groupid   =    5
   reportype = 4023
   satinst   =  207
@@ -1451,10 +1533,13 @@ if ((obstype ==  5) .and. (codetype ==  111)) then
   groupid   =    17
   reportype = 16046
 endif
+<<<<<<< HEAD
 if ((obstype ==  5) .and. (codetype ==  230)) then
   groupid   =    17
   reportype = 16086
 endif
+=======
+>>>>>>> mf-CY46T1_bf.02
 
 if ((obstype ==  6) .and. (codetype ==  32)) then
   groupid   =    17

@@ -36,7 +36,6 @@ program Test_Screening_L1B_Data
   !  #]
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure, only: L1B_HDR_DataType, &
                                L1B_BRC_DataType, &
                                Init_L1B_HDR_DataStructure, &
@@ -158,7 +157,9 @@ program Test_Screening_L1B_Data
           call program_abort(error_flag,"Screen_L1B_Data")
   end do
 
-  call DeleteWorkingData(WorkingData)
+  call DeleteWorkingData(WorkingData, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag, "DeleteWorkingData")
   call Delete_L2B_AuxPar(L2B_AuxPar)
   call Delete_L1B_BRC_DataStructure(L1B(1))
   call Delete_L1B_HDR_DataStructure(L1B_Headers)

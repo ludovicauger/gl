@@ -28,6 +28,7 @@
 !!    -------------
 !!      Original       01/2004
 !!      P Samuelsson   02/2012  MEB
+!!      S Faroux       04/2018  bf
 !
 !*       0.   DECLARATIONS
 !             ------------
@@ -70,13 +71,6 @@ REAL              :: XWR_DEF        ! default for leaves interception reservoir
 REAL              :: XWRV_DEF       ! default for canopy vegetation leaves interception reservoir
 REAL              :: XWRVN_DEF      ! default for canopy vegetation leaves snow interception reservoir
 REAL              :: XQC_DEF        ! default for canopy air specific humidity
-!--------------------------------------------------------------------------
-!
-!* dimensions for interpolation grids for soil  
-!
-INTEGER, PARAMETER           :: NGRID_LEVEL = 22
-REAL, DIMENSION(NGRID_LEVEL) :: XGRID_SOIL = &
-      (/0.01,0.04,0.10,0.20,0.40,0.60,0.80,1.0,1.25,1.5,1.75,2.0,2.5,3.0,4.0,5.0,8.00,12.0,17.,23.,30.,100./)
 !
 !--------------------------------------------------------------------------
 !

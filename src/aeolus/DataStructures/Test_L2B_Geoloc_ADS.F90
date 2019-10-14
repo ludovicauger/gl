@@ -24,7 +24,6 @@ program TestL2B_Geoloc_ADS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Geoloc_ADS, only: &
        WindResult_Geolocation_type, L2B_Geoloc_ADS_type, &
        Init_WindResult_Geolocation, Print_WindResult_Geolocation, &

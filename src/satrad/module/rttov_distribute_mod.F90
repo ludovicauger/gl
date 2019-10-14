@@ -21,6 +21,7 @@ module rttov_distribute_mod
 ! Version   Date     Comment
 ! -------   ----     -------
 ! 2011/01 Initial version Tomas Wilhelmsson
+! 2017/02 Updated for RTTOV-12.1 Tomas Wilhelmsson
 !
 !
 ! Code Description:
@@ -49,6 +50,8 @@ interface rttov_allocate_and_distribute
   module procedure rttov_distribute_character_pointer1D, &
                 &  rttov_distribute_character_pointer2D, &
                 &  rttov_distribute_integer_pointer1D,   &
+                &  rttov_distribute_integer_pointer2D,   &
+                &  rttov_distribute_integer_pointer3D,   &
                 &  rttov_distribute_real_pointer1D,      &
                 &  rttov_distribute_real_pointer2D,      &
                 &  rttov_distribute_real_pointer3D,      &
@@ -242,6 +245,70 @@ subroutine rttov_distribute_integer_pointer1D(kioproc, kval)
     call MPL_BROADCAST(kval,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
   endif
 end subroutine rttov_distribute_integer_pointer1D
+
+
+subroutine rttov_distribute_integer_pointer2D(kioproc, kval)
+  integer(kind=jpim), intent(in) :: kioproc
+! Can't have INTENT on NEC for POINTER
+! integer(kind=jpim), pointer, intent(inout) :: kval(:)
+  integer(kind=jpim), pointer :: kval(:,:)  
+
+  integer(kind=jpim) :: idims(4),ierr,imyproc
+  character(len=31) :: cmyname = 'rttov_distribute_integer_pointer2D'
+
+  if (associated(kval)) then
+    idims(1:2) = lbound(kval)
+    idims(3:4) = ubound(kval)
+  else
+    idims = -1
+  endif
+
+  ntag = ntag + 1
+  call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+
+  if (idims(3) >= 0) then
+    imyproc = MPL_MYRANK()
+    if (imyproc /= kioproc) then
+      allocate(kval(idims(1):idims(3),idims(2):idims(4)), stat=ierr)
+      if  (ierr /= 0) call MPL_ABORT(cmyname)
+    endif
+
+    ntag = ntag + 1
+    call MPL_BROADCAST(kval,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+  endif
+end subroutine rttov_distribute_integer_pointer2D
+
+
+subroutine rttov_distribute_integer_pointer3D(kioproc, kval)
+  integer(kind=jpim), intent(in) :: kioproc
+! Can't have INTENT on NEC for POINTER
+! integer(kind=jpim), pointer, intent(inout) :: kval(:)
+  integer(kind=jpim), pointer :: kval(:,:,:)
+
+  integer(kind=jpim) :: idims(6),ierr,imyproc
+  character(len=31) :: cmyname = 'rttov_distribute_integer_pointer3D'
+
+  if (associated(kval)) then
+    idims(1:3) = lbound(kval)
+    idims(4:6) = ubound(kval)
+  else
+    idims = -1
+  endif
+
+  ntag = ntag + 1
+  call MPL_BROADCAST(idims,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+
+  if (idims(4) >= 0) then
+    imyproc = MPL_MYRANK()
+    if (imyproc /= kioproc) then
+      allocate(kval(idims(1):idims(4),idims(2):idims(5),idims(3):idims(6)), stat=ierr)
+      if  (ierr /= 0) call MPL_ABORT(cmyname)
+    endif
+
+    ntag = ntag + 1
+    call MPL_BROADCAST(kval,KROOT=kioproc,KTAG=ntag,CDSTRING=cmyname)
+  endif
+end subroutine rttov_distribute_integer_pointer3D
 
 
 subroutine rttov_distribute_real(kioproc, pval)

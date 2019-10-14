@@ -17,7 +17,6 @@ MODULE Compiler_Features
 
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i4_
   !  #]
   !  #[ Variables and parameters
@@ -102,16 +101,18 @@ CONTAINS
     ! Returns the value of the environment variable
     character(len=*), intent(in)  :: name
     character(len=*), intent(out) :: value
-    !  #[ Interfaces
+    !  #[ Interfaces (no longer needed)
     ! specify explicit interface for the fortran extension getenv()
-    interface
-      subroutine getenv(name, value) !  system fortran routine
-        character(len=*), intent(in)  :: name
-        character(len=*), intent(out) :: value
-      end subroutine getenv
-    end interface
+    !interface
+    !  subroutine getenv(name, value) !  system fortran routine
+    !    character(len=*), intent(in)  :: name
+    !    character(len=*), intent(out) :: value
+    !  end subroutine getenv
+    !end interface
     !  #]
 
+    !call getenv(name,value)
+    ! as suggested by Meteo France replaced by
     call get_environment_variable(name,value)
 
   end subroutine getenv_aeolus
@@ -124,7 +125,7 @@ CONTAINS
     ! NOTE: we found that the action by the STOP command is not fully
     ! compatible between the different Fortran90 compilers, and especially
     ! the Portland pgf90 compiler seems not to set the status environment
-    ! variable when a STOP command is issued followrd by a non-zero integer.
+    ! variable when a STOP command is issued followed by a non-zero integer.
     ! See this discussion: http://www.pgroup.com/userforum/viewtopic.php?p=8870
     ! It also seems this behaviour is not part of the Fortran90 standard,
     ! so we have to handle the exception ourselves.

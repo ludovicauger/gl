@@ -1,5 +1,5 @@
 SUBROUTINE MCICA_CLD_GEN &
- &( PNUAGE    , PLIQWCIN, PICEWCIN, PSNOWCIN, PRLC_CF, PRLC_CW, PGLAT , PGLON ,&
+ &( YDEMCICA,YDRIP,PNUAGE    , PLIQWCIN, PICEWCIN, PSNOWCIN, PRLC_CF, PRLC_CW, PGLAT , PGLON ,&
  &  PSIGMA_QCW, PT, PAP, KLON, KIDIA, KFDIA, KLEV, KNX_LOC, &
  &  LDPPH     , LDMAXRAN  , &
  &  KNCLDY    , PLIQWCIN_S, PICEWCIN_S, PSNOWCIN_S)
@@ -17,10 +17,12 @@ SUBROUTINE MCICA_CLD_GEN &
 ! radiative transfer routine.
 ! --------------------------------------------------------------------   
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RG, RD
-USE YOMDYNCORE,ONLY : RPLRG
+USE YOE_MCICA , ONLY : TEMCICA
+USE YOMRIP    , ONLY : TRIP
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMCST    , ONLY : RG, RD
+USE YOMDYNCORE, ONLY : RPLRG
 
 IMPLICIT NONE
 
@@ -33,6 +35,8 @@ IMPLICIT NONE
 ! PARAMETER
 
 
+TYPE(TEMCICA)      ,INTENT(INOUT):: YDEMCICA
+TYPE(TRIP)         ,INTENT(INOUT):: YDRIP
 REAL(KIND=JPRB), PARAMETER :: &
  & M2KM = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
  & CUT  = 0.001_JPRB              ! Cutoff for cloud amount    
@@ -111,9 +115,6 @@ REAL(KIND=JPRB) :: &
   & ZM(KLON,KLEV)     , &  ! layer depth                                      (km)
   & ZDMULT(KLON,KLEV)
 
-INTEGER(KIND=JPIM) :: &
-  & IND1      ! Random index
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "mcica_cld_generator.intfb.h"
@@ -172,7 +173,7 @@ ENDDO ! JK
 ! Call cloud generator
 
 CALL MCICA_CLD_GENERATOR &
-  &( ZM, PNUAGE, ZQC_PROF, ZQI_PROF, ZQS_PROF, PGLAT, PGLON, &
+  &( YDEMCICA,YDRIP, ZM, PNUAGE, ZQC_PROF, ZQI_PROF, ZQS_PROF, PGLAT, PGLON, &
   &  PRLC_CF, PRLC_CW, PSIGMA_QCW,   &
   &  KLON, KIDIA, KFDIA, KLEV, KNX_LOC,  &
   &  LDPPH, LDMAXRAN, &

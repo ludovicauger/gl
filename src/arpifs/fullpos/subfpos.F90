@@ -1,28 +1,34 @@
-SUBROUTINE SUBFPOS(YDGEOMETRY,KMDLRESOL)
+SUBROUTINE SUBFPOS(YDFPOS,YDHOSTGEOMETRY,YDMODEL,KFPOS,YDPOSGEOMETRY,YDXPOSGEOMETRY,YDPOSVAB,CDNAM)
 
-!**** *SUBFPOS*  - INITIALIZE FULL-POS (2nd part)
+!**** *SUBFPOS*  - CONSTRUCTOR OF FULLPOS
 
 !     PURPOSE.
 !     --------
-!        INITIALIZE MODULE YOMFPF WHICH DESCRIBES THE SPECTRAL FILTER TO
-!            BE APPLIED
-!        INITIALIZE MODULE YOMFPOP WHICH CONTAINS POST-PROCESSING
-!            FILE-HANDLING PARAMETERS
-!        INITIALIZE MODULES YOMRFPDS, YOMWFPDS, PTRFPB2 WHICH CONTAIN
-!            RESPECTIVELY THE DESCRIPTORS OF BUFFERS/WORKFILE OF 
-!            - CLIMATOLOGY & GEOMETRY
-!            - WEIGHTS AND INDEXES
-!            - AUXILARY FIELDS FOR HORIZONTAL POST-PROCESSING
-!        INITIALIZE MODULE YOMFPIOS WHICH CONTAINS THE PARAMETERS FOR
-!            IO SCHEME ON POST-PROCESSING BUFFERS
+!        To interface and call the constructor of 'Fullpos' object (geometries, filters, interpolators ...
+!        ... but not the fields list request which may vary from one invokation of the post-processor to another)
+!        There are 3 possible methods of construction for the geometries 
+!        1/ with a set of namelists to define the geometries
+!        2/ with a model geometry object to define the geometry
+!        3/ with a set of model geometry objects to define the geometries.
+!         That last construction method is here more because it is possible than because it is usefull ;-)
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *SUBFPOS*
+!        1/ CALL SUBFPOS(YDFPOS,YDHOSTGEOMETRY,YDMODEL,KFPOS,YDPOSVAB,CDNAM)
+!        2/ CALL SUBFPOS(YDFPOS,YDHOSTGEOMETRY,YDMODEL,KFPOS,YDPOSGEOMETRY,YDPOSVAB,CDNAM)
+!        3/ CALL SUBFPOS(YDFPOS,YDHOSTGEOMETRY,YDMODEL,KFPOS,YDXPOSGEOMETRY,YDPOSVAB,CDNAM)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        KMDLRESOL : model spectral resolution indicator
+!           YDHOSTGEOMETRY : host model geometry
+!           KFPOS : configuration of the post-processing :
+!                   1 : gridpoint post-processing, possibly with spectral filters
+!                   2 : gridpoint/spectral post-processing (spectral outputs possible)
+!           YDPOSGEOMETRY : requested post-processing geometry
+!           YDXPOSGEOMETRY : requested post-processing multiple geometries
+!           NB : YDPOSGEOMETRY and YDXPOSGEOMETRY are optional and exclusive
+!           YDPOSVAB : vertical eta coordinates object for the post-processing
+!           CDNAM : alternative namelist filename
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -59,134 +65,321 @@ SUBROUTINE SUBFPOS(YDGEOMETRY,KMDLRESOL)
 !      R. El Khatib 27-Jul-2016 dynamic computation of halo width for interpolations over C+I+E
 !     ------------------------------------------------------------------
 
+USE PARKIND1     , ONLY : JPIM    ,JPRB
+USE YOMHOOK      , ONLY : LHOOK   ,DR_HOOK
+
+USE TYPE_MODEL   , ONLY : MODEL
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1  ,ONLY : JPIM    ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK   ,DR_HOOK
+USE YOMLUN       , ONLY : NULNAM, NULOUT
+USE YOMCT0       , ONLY : CFPNCF, CFDIRLST, CNPPATH
+USE YOMFPD       , ONLY : TNAMFPD
+USE YOMFPG       , ONLY : TNAMFPG, TNAMFPV
+USE YOMFPF       , ONLY : TNAMFPF
+USE YOMFPC       , ONLY : TNAMFPOBJ
+USE YOMFPIOS     , ONLY : TNAMFPIOS
+USE FULLPOS      , ONLY : TFPOS
+USE YOMVERT      , ONLY : TVAB
+USE YOMFPGEOMETRY, ONLY : LFPOSBUF
+USE YOMMP0       , ONLY : MYPROC
+                        
+IMPLICIT NONE           
+                        
+TYPE(TFPOS)       ,INTENT(OUT) :: YDFPOS
+TYPE(GEOMETRY)    ,INTENT(IN) :: YDHOSTGEOMETRY
+TYPE(MODEL)       ,INTENT(IN) :: YDMODEL
+INTEGER(KIND=JPIM),INTENT(IN) :: KFPOS
+TYPE(GEOMETRY)    ,INTENT(IN), OPTIONAL :: YDPOSGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN), OPTIONAL :: YDXPOSGEOMETRY(:)
+TYPE(TVAB)        ,INTENT(IN), OPTIONAL :: YDPOSVAB
+CHARACTER(LEN=*)  ,INTENT(IN), OPTIONAL :: CDNAM
 
-USE YOMLUN   , ONLY : NULOUT
-USE YOMRFPDS , ONLY : NRFPOS
+!IFPCONF : configuration of the post-processing :
+!  0 : vertical interpolation only (<CFPFMT='MODEL'>)
+!  1 : gridpoint post-processing, possibly with spectral filters (<NFPOS=1>)
+!  2 : gridpoint/spectral post-processing (spectral outputs possible) (<NFPOS=2>)
+INTEGER(KIND=JPIM) :: IFPCONF, J, IFPDOM, IFPROMA, IFPROMA_DEP, IFPWIDE_NAM, IOS, IERR
+CHARACTER(LEN=180), ALLOCATABLE :: CLFPFN(:), CLFPCLIFNAME(:), CLFPSFXFNAME(:)
+REAL(KIND=JPRB) :: ZCO_EZO
+LOGICAL :: LLNEWCL, LLELAM, LLOPENED
+TYPE(TNAMFPD) :: YLNAMFPD
+TYPE(TNAMFPG) :: YLNAMFPG
+TYPE(TNAMFPV) :: YLNAMFPV
+TYPE(TNAMFPF) :: YLNAMFPF
+TYPE(TNAMFPIOS) :: YLNAMFPIOS
+TYPE(TNAMFPOBJ) :: YLNAMFPOBJ
 
-!     ------------------------------------------------------------------
-
-IMPLICIT NONE
-
-TYPE(GEOMETRY), INTENT(INOUT)  :: YDGEOMETRY
-INTEGER(KIND=JPIM), INTENT(IN) :: KMDLRESOL
-
-CHARACTER (LEN = 35) ::  CLINE=' '
-INTEGER(KIND=JPIM) :: IFPWIDE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM), EXTERNAL :: I_SYSTEM
 !     ------------------------------------------------------------------
 
-#include "sualfpos.intfb.h"
+#include "sufpc.intfb.h"
+#include "updtrans.intfb.h"
+#include "sufpmodelgeo.intfb.h"
+#include "sufpusergeo.intfb.h"
+#include "sufpvert.intfb.h"
+#include "suafn.intfb.h"
+#include "sufpcnt.intfb.h"
+#include "sufpd.intfb.h"
+#include "sufpg.intfb.h"
+#include "sufpv.intfb.h"
 #include "sufpf.intfb.h"
-#include "sufptrans.intfb.h"
+#include "sufpfilters.intfb.h"
 #include "sufpios.intfb.h"
-#include "sufpoph.intfb.h"
-#include "sufpdistrib.intfb.h"
-#include "sufptr2.intfb.h"
-#include "sufpwide.intfb.h"
-#include "sufprfpds.intfb.h"
-#include "sufpwfpds.intfb.h"
-#include "sufprfpbuf_clim.intfb.h"
-#include "sufprfpbuf_geom.intfb.h"
+#include "sufpioh.intfb.h"
+#include "sufpgeometry.intfb.h"
+#include "sufpsc2_dep.intfb.h"
+#include "sufpsc2.intfb.h"
+#include "sufpezo.intfb.h"
 #include "sufpwfpbuf.intfb.h"
-#include "fpiniphy.intfb.h"
-#include "sufpmapf.intfb.h"
+#include "sufpwide.intfb.h"
 
+#include "abor1.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',0,ZHOOK_HANDLE)
+ASSOCIATE(CFPFMT=>YLNAMFPOBJ%CFPFMT, CFPDOM=>YLNAMFPOBJ%CFPDOM, CFPDIR=>YLNAMFPOBJ%CFPDIR, NFPGRIB=>YLNAMFPOBJ%NFPGRIB, &
+ & NFRFPOS=>YLNAMFPOBJ%NFRFPOS, NFPOSTS=>YLNAMFPOBJ%NFPOSTS, NFPOSTSMIN=>YLNAMFPOBJ%NFPOSTSMIN, &
+ & CFPMONIPATH_IN=>YLNAMFPOBJ%CFPMONIPATH_IN, CFPMONIPATH_OUT=>YLNAMFPOBJ%CFPMONIPATH_OUT)
 
 CALL GSTATS(2001,0)
 
 !     ------------------------------------------------------------------
 
-!*       1. CONTROL REQUEST VS SETUP OF THE PHYSICS IN THE MODEL
-!           ----------------------------------------------------
+IF (KFPOS == 0) THEN
+  CALL ABOR1('SUBFPOS : YOU ARE NOT SUPPOSED TO CONSTRUCT A POST-PROCESSOR WITHOUT POST-PROCESSING INTENTION !!')
+ENDIF
 
-  WRITE(NULOUT,*) ' == Full-Pos : control of surface fields pointers == ',CLINE
-  CALL FPINIPHY
+!            0. CHANGE TO ALTERNATIVE NAMELIST FILE
+!               ===================================
 
-!*       2. MISCELLANEOUS ALLOCATIONS
-!           -------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : allocate time-dependent arrays == ',CLINE
-  CALL SUALFPOS
-
-!*       3. SETUP OUTPUT SPECTRAL TRANSFORMS
-!           --------------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup output spectral transforms == ',CLINE
-  CALL SUFPTRANS(KMDLRESOL)
-
-
-!*       4. INITIALIZE DISTRIBUTION AND SLICING
-!           -----------------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup horizontal distribution == ',CLINE
-  CALL SUFPDISTRIB(YDGEOMETRY,IFPWIDE)
-
-
-!*       5. SETUP HORIZONTAL WEIGHTS (STD)
-!           ------------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup interpolation weights == ',CLINE
-  CALL SUFPWFPDS
-
-!*       6. SETUP HORIZONTAL HALOS
-!           ----------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup halo for horizontal interpolations == ',CLINE
-  CALL SUFPWIDE(YDGEOMETRY,IFPWIDE)
-
-!*       7. INITIALIZE SPECTRAL FILTERS
-!           ---------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup spectral filters == ',CLINE
-  CALL SUFPF(YDGEOMETRY%YRGEM,KMDLRESOL)
-
-!*       8. INITIALIZE OUTPUT FILES HANDLING
-!           --------------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup output files handling == ',CLINE
-  CALL SUFPOPH(YDGEOMETRY%YRGEM)
-
-!*       9. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
-!           ----------------------------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup auxilary data == ',CLINE
-  CALL SUFPRFPDS
-  CALL SUFPTR2
-
-!*      10 . INITIALIZE MODULE YOMFPIOS
-!           ---------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : setup I/O handling == ',CLINE
-  CALL SUFPIOS
-
-!*      11 . MAP FACTOR 
-!           -----------
-  WRITE(NULOUT,*) ' == Full-Pos : setup map factor for LAM == ',CLINE
-  CALL SUFPMAPF
-
-!*      12 . INITIALIZE MODULE BUFFER CONTROL ARRAYS
-!           ----------------------------------------
-
-  WRITE(NULOUT,*) ' == Full-Pos : fill auxilary data arrays == ',CLINE
-  IF (NRFPOS > 0) THEN
-!   _geom contains the allocation of the buffer. Should better make 2 buffer,
-!   one for each
-    CALL SUFPRFPBUF_GEOM
-    CALL SUFPRFPBUF_CLIM
+IF (PRESENT(CDNAM)) THEN
+  INQUIRE(NULNAM,OPENED=LLOPENED)
+  IF (LLOPENED) CLOSE(NULNAM)
+  OPEN(NULNAM,FILE=CDNAM,ACTION='READ',IOSTAT=IOS)
+  IF (IOS /= 0) THEN
+    CALL ABOR1('SUBFPOS FAILED TO OPEN NAMELIST FILE '//TRIM(CDNAM))
   ENDIF
-  CALL SUFPWFPBUF(YDGEOMETRY)
+ENDIF
+
+!            1. GENERAL CONFIGURATION OF POST-PROCESSOR AND ASSOCIATED DOMAINS LABELS
+!               =====================================================================
+
+! Partial reading of namfpc :
+CALL SUFPC(LDPRINT=.TRUE.,YDNAMFPOBJ=YLNAMFPOBJ,YDNAMFPSCI=YDFPOS%YNAMFPSCI,YDNAMFPINT=YDFPOS%YNAMFPINT,KFPCONF=KFPOS)
+
+IF (PRESENT(YDPOSGEOMETRY).OR.PRESENT(YDXPOSGEOMETRY)) THEN
+  IFPCONF=MAX(1,MIN(2,KFPOS))
+ELSEIF (CFPFMT == 'MODEL') THEN
+  IFPCONF=0
+ELSE
+  IFPCONF=MAX(1,MIN(2,KFPOS))
+ENDIF
+
+DO J=1,SIZE(CFPDOM)
+  IF (CFPDOM(J) == ' ') EXIT
+ENDDO
+IF (J == 1 .AND. IFPCONF /= 0) THEN
+  CALL ABOR1('SUBFPOS : CFPDOM CANNOT BE AN ARRAY OF BLANK STRINGS !')
+ELSE
+  IFPDOM=MAX(1,J-1)
+ENDIF
+
+WRITE(NULOUT,'('' == Full-Pos constructor : setup control variables == '')')
+CALL SUFPCNT(NFRFPOS,NFPOSTS,NFPOSTSMIN,CFDIRLST,CNPPATH,CFPMONIPATH_IN,CFPMONIPATH_OUT,CFPNCF,IFPCONF,YDFPOS%YFPCNT,CDNAM)
+
+
+!            2. HORIZONTAL GEOMETRIES ASPECTS
+!               =============================
+
+WRITE(NULOUT,'('' == Full-Pos constructor : setup geometries == '')')
+IF (IFPCONF == 0) THEN
+  IF (IFPDOM > 1) THEN
+    CALL ABOR1('SUBFPOS : ONLY 1 DOMAIN POSSIBLE WITH CFPFMT=MODEL !')
+  ELSE
+    CALL UPDTRANS(YDHOSTGEOMETRY%YRDIM%NRESOL,LLELAM)
+    WRITE(UNIT=NULOUT,FMT='('' CFPFMT = '', A5,'' NFPDOM = '',I2)') CFPFMT,IFPDOM
+    ALLOCATE(YDFPOS%YFPGEOMETRY%YFPUSERGEO(IFPDOM))
+    WRITE(UNIT=NULOUT,FMT='('' DOMAIN STRUCTURE : '')')
+    CALL SUFPMODELGEO(LLELAM,YDHOSTGEOMETRY,CFPDOM(IFPDOM),YDFPOS%YFPGEOMETRY%YFPUSERGEO(IFPDOM),YDHOSTGEOMETRY,IFPCONF, &
+     & YDFPOS%YNAMFPSCI%NFPBOYD)
+    ! must keep to the provided geometries (though not always needed for intermediate grid - IFPROMA_DEP)
+    ! use the negative value to be sure the potentially optimized value will be used
+    IFPROMA_DEP=-ABS(YDHOSTGEOMETRY%YRDIM%NPROMA)
+    IFPROMA=-ABS(YDHOSTGEOMETRY%YRDIM%NPROMA)
+    WRITE(UNIT=NULOUT,FMT='('' '')')
+    ! Initialize Fullpos horizontal output geometries
+    CALL SUFPGEOMETRY(YDFPOS%YNAMFPINT,YDFPOS%YNAMFPSCI,YDFPOS%YFPGEOMETRY,YDHOSTGEOMETRY,IFPROMA_DEP,IFPROMA,ZCO_EZO)
+  ENDIF
+ELSE
+  IF (PRESENT(YDPOSGEOMETRY).AND..NOT.PRESENT(YDXPOSGEOMETRY)) THEN
+    IF (IFPDOM > 1) THEN
+      CALL ABOR1('SUBFPOS : ONLY 1 DOMAIN POSSIBLE WITH YDPOSGEOMETRY !')
+    ELSE
+      CALL UPDTRANS(YDPOSGEOMETRY%YRDIM%NRESOL,LLELAM)
+      IF (LLELAM) THEN
+        CFPFMT='LELAM'
+      ELSE
+        CFPFMT='GAUSS'
+      ENDIF
+      WRITE(UNIT=NULOUT,FMT='('' CFPFMT = '', A5,'' NFPDOM = '',I2)') CFPFMT,IFPDOM
+      ALLOCATE(YDFPOS%YFPGEOMETRY%YFPUSERGEO(IFPDOM))
+      WRITE(UNIT=NULOUT,FMT='('' DOMAIN STRUCTURE : '')')
+      CALL SUFPMODELGEO(LLELAM,YDPOSGEOMETRY,CFPDOM(IFPDOM),YDFPOS%YFPGEOMETRY%YFPUSERGEO(IFPDOM),YDHOSTGEOMETRY,IFPCONF, &
+       & YDFPOS%YNAMFPSCI%NFPBOYD)
+      ! must keep to the provided geometries (though not always needed for intermediate grid - IFPROMA_DEP)
+      ! use the negative value to be sure the potentially optimized value will be used
+      IFPROMA_DEP=-ABS(YDHOSTGEOMETRY%YRDIM%NPROMA)
+      IFPROMA=-ABS(YDPOSGEOMETRY%YRDIM%NPROMA)
+      IFPWIDE_NAM=0
+    ENDIF
+  ELSEIF (PRESENT(YDXPOSGEOMETRY).AND..NOT.PRESENT(YDPOSGEOMETRY)) THEN
+    IF (IFPDOM  > SIZE(YDXPOSGEOMETRY)) THEN
+      WRITE(UNIT=NULOUT,FMT='('' SIZE(YDXPOSGEOMETRY) = '',I2)') SIZE(YDXPOSGEOMETRY)
+      CALL ABOR1('SUBFPOS : SIZE OF YDXPOSGEOMETRY LESS THAN EXPECTED NUMBER OF POST-PROCESSING GEOMETRIES !')
+    ELSE
+      CALL UPDTRANS(YDXPOSGEOMETRY(1)%YRDIM%NRESOL,LLELAM)
+      IF (LLELAM) THEN
+        CFPFMT='LELAM'
+      ELSE
+        CFPFMT='GAUSS'
+      ENDIF
+      WRITE(UNIT=NULOUT,FMT='('' CFPFMT = '', A5,'' NFPDOM = '',I2)') CFPFMT,IFPDOM
+      DO J=2,SIZE(YDXPOSGEOMETRY)
+        CALL UPDTRANS(YDXPOSGEOMETRY(J)%YRDIM%NRESOL,LLELAM)
+        IF (LLELAM .AND. CFPFMT /= 'LELAM') THEN
+          CALL ABOR1('SUBFPOS : MIXING GLOBAL AND LAM GEOMETRIES IS NOT YET POSSIBLE !')
+        ENDIF
+      ENDDO
+      ALLOCATE(YDFPOS%YFPGEOMETRY%YFPUSERGEO(IFPDOM))
+      DO J=1,IFPDOM
+        WRITE(UNIT=NULOUT,FMT='('' DOMAIN STRUCTURE '',I2,'' : '')') J
+        CALL SUFPMODELGEO(LLELAM,YDXPOSGEOMETRY(J),CFPDOM(J),YDFPOS%YFPGEOMETRY%YFPUSERGEO(J),YDHOSTGEOMETRY,IFPCONF, &
+         & YDFPOS%YNAMFPSCI%NFPBOYD)
+        WRITE(UNIT=NULOUT,FMT='('' '')')
+      ENDDO
+      ! Obviously fullpos buffer shape
+      IFPROMA_DEP=-ABS(YDHOSTGEOMETRY%YRDIM%NPROMA)
+      IFPROMA=-ABS(YDHOSTGEOMETRY%YRDIM%NPROMA)
+      CALL SUFPSC2_DEP(IFPROMA_DEP)
+      CALL SUFPSC2(IFPROMA,IFPWIDE_NAM)
+    ENDIF
+  ELSEIF (.NOT.(PRESENT(YDPOSGEOMETRY).OR.PRESENT(YDXPOSGEOMETRY))) THEN
+    WRITE(UNIT=NULOUT,FMT='('' CFPFMT = '', A5,'' NFPDOM = '',I2)') CFPFMT,IFPDOM
+    ! horizontal geometries-related namelists
+    WRITE(NULOUT,'(''- Set up F-post processing, Horizontal geometries -'')')
+    CALL SUFPD(KFPOS,YDHOSTGEOMETRY,CFPFMT,CFPDOM(1:IFPDOM),YLNAMFPD)
+    CALL SUFPG(YDHOSTGEOMETRY,CFPFMT,CFPDOM(1:IFPDOM),YLNAMFPD,YLNAMFPG)
+    ! user geoemtries
+    ALLOCATE(YDFPOS%YFPGEOMETRY%YFPUSERGEO(IFPDOM))
+    DO J=1,IFPDOM
+      WRITE(UNIT=NULOUT,FMT='('' DOMAIN STRUCTURE '',I2,'' : '')') J
+      CALL SUFPUSERGEO(YDFPOS%YNAMFPSCI,CFPFMT,CFPDOM(J),YLNAMFPD,YLNAMFPG,KFPOS,YDHOSTGEOMETRY,J, &
+       & YDFPOS%YFPGEOMETRY%YFPUSERGEO(J))
+      WRITE(UNIT=NULOUT,FMT='('' '')')
+    ENDDO
+    ! use the negative value to be sure the potentially optimized value will be used
+    IFPROMA_DEP=-ABS(YDHOSTGEOMETRY%YRDIM%NPROMA)
+    IFPROMA=-ABS(YDHOSTGEOMETRY%YRDIM%NPROMA)
+    IF (LFPOSBUF(YDFPOS%YFPGEOMETRY)) THEN
+      CALL SUFPSC2_DEP(IFPROMA_DEP)
+      CALL SUFPSC2(IFPROMA,IFPWIDE_NAM)
+    ELSE
+      IFPWIDE_NAM=0
+    ENDIF
+  ELSE
+    CALL ABOR1('SUBFPOS : YDPOSGEOMETRY AND YDXPOSGEOMETRY ARE EXCLUSIVE !')
+  ENDIF
+  IF (ANY(YDFPOS%YFPGEOMETRY%YFPUSERGEO(:)%LFPBIPER)) THEN
+    CALL SUFPEZO(ZCO_EZO)
+  ENDIF
+  ! Initialize Fullpos horizontal output geometries
+  CALL SUFPGEOMETRY(YDFPOS%YNAMFPINT,YDFPOS%YNAMFPSCI,YDFPOS%YFPGEOMETRY,YDHOSTGEOMETRY,IFPROMA_DEP,IFPROMA,ZCO_EZO)
+  ! Initialize Fullpos horizontal interpolator
+  IF (LFPOSBUF(YDFPOS%YFPGEOMETRY)) THEN
+    WRITE(NULOUT,'('' == Full-Pos constructor : setup halo for horizontal interpolations == '')')
+    CALL SUFPWIDE(YDFPOS%YFPGEOMETRY,YDFPOS%YFPSTRUCT,YDHOSTGEOMETRY,IFPWIDE_NAM,YDFPOS%YFPGEOMETRY%YFPGEO_DEP)
+    WRITE(NULOUT,'('' == Full-Pos constructor : setup standard interpolation weights == '')')
+    CALL SUFPWFPBUF(YDFPOS%YNAMFPINT,YDFPOS%YFPGEOMETRY%YFPGEO_DEP,YDFPOS%YFPWSTD,YDFPOS%YFPSTRUCT,YDHOSTGEOMETRY)
+  ENDIF
+ENDIF
+
+!            3. ASSOCIATED VERTICAL ETA COORDINATE
+!               ==================================
+
+WRITE(NULOUT,'('' == Full-Pos constructor : setup output vertical eta coordinates == '')')
+! either a specific coordinate is specified in argument, or a namelist is read with the model coordinate as default
+IF (PRESENT(YDPOSVAB)) THEN
+  CALL SUFPVERT(YDFPOS%YFPVAB,YDVAB=YDPOSVAB)
+ELSE
+  CALL SUFPV(YDHOSTGEOMETRY,YLNAMFPV)
+  CALL SUFPVERT(YDFPOS%YFPVAB,YDNAMFPV=YLNAMFPV)
+ENDIF
+
+!            4. I/O HANDLINGS
+!               =============
+
+ALLOCATE(CLFPFN(IFPDOM))
+ALLOCATE(CLFPCLIFNAME(IFPDOM))
+ALLOCATE(CLFPSFXFNAME(IFPDOM))
+WRITE(UNIT=NULOUT,FMT='('' CFPDIR = '',A)') TRIM(CFPDIR)
+CALL SUFPIOS(NFPGRIB,YDFPOS%YNAMFPSCI%NFPSURFEX,CFPDIR,YDFPOS%YFPGEOMETRY%YFPUSERGEO(:)%CFPDOM,CLFPFN,CLFPCLIFNAME,CLFPSFXFNAME,YLNAMFPIOS)
+WRITE(NULOUT,'('' == Full-Pos constructor : setup I/O handlings == '')')
+CALL SUFPIOH(YDFPOS%YNAMFPSCI%NFPSURFEX,YLNAMFPIOS,CLFPFN,CLFPCLIFNAME,CLFPSFXFNAME,YDFPOS%YFPGEOMETRY,YDFPOS%YFPVAB,YDFPOS%YFPIOH)
+
+
+!            5. FIELDS DESCRIPTORS
+!               ==================
+
+WRITE(NULOUT,'(''--- Set up Fullpos fields descriptors '')')
+!*    Initialize Fullpos field names and descriptors
+LLNEWCL= .NOT.YDMODEL%YRML_GCONF%YGFL%YL%LGP &
+  & .AND..NOT.YDMODEL%YRML_GCONF%YGFL%YI%LGP &
+  & .AND..NOT.YDMODEL%YRML_GCONF%YGFL%YA%LGP &
+  & .AND.YDMODEL%YRML_PHY_SLIN%YRPHNC%LENCLD2
+CALL SUAFN(YDFPOS%YNAMFPSCI,YDFPOS%YAFN,LLNEWCL,YDMODEL%YRML_GCONF%YGFL,IFPCONF,CLFPSFXFNAME)
+! -------- this could be changed later (moving it down to cprep3/fullpos_drv) -------------
+
+
+!            6. SPECTRAL FILTERS
+!               ================
+
+CALL SUFPF(YLNAMFPF,IFPCONF,YDFPOS%YFPGEOMETRY%YFPUSERGEO)
+WRITE(NULOUT,'('' == Full-Pos constructor : setup spectral filters == '')')
+CALL SUFPFILTERS(YDFPOS%YNAMFPSCI,YLNAMFPF,YDHOSTGEOMETRY,IFPDOM,IFPCONF,YDFPOS%YAFN%TFP_DYNDS(:)%ISF, &
+ & YDFPOS%YAFN%TFP_DYNDS(:)%CLNAME,YDFPOS%YFPFILTERS)
+! Remark : later, the filtering matrixes for Arpege output lat-lon domains could be replaced
+! by pointers, allocated as target in a third-party object, and computed in an associated external method
+! on the basis of a multi-objects post-processor.
+! That would allow to make one post-processor object per post-processing time step, where the list of output subdomain
+! could change : all that to spare cpu time.
+
+
+!            7. CHANGE BACK TO DEFAULT NAMELIST FILE
+!               ====================================
+
+IF (PRESENT(CDNAM)) THEN
+  CLOSE(NULNAM)
+ENDIF
+
+
+!            8. PREPARE MONITORING
+!               ==================
+
+IF (YDFPOS%YFPIOH%YNAMFPIOS%NFPWRITE==1 .AND. YDFPOS%YFPCNT%CFPNCF /= ' ' .AND. MYPROC == 1) THEN
+  ! portability issue ? CALL EXECUTE_COMMAND_LINE('/bin/mkdir -p '//TRIM(CFPMONIPATH_OUT),EXITSTAT=IERR)
+  IERR=I_SYSTEM('/bin/mkdir -p '//TRIM(CFPMONIPATH_OUT))
+  IF (IERR /= 0) THEN
+    WRITE(NULOUT,'(''SUBFPOS:SYSTEM CALL FOR mkdir RETURNED STATUS '',I2)') IERR
+    CALL ABOR1('SUBFPOS : FAILED IN EXECUTE_COMMAND_LINE /bin/mkdir')
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 CALL GSTATS(2001,1)
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUBFPOS

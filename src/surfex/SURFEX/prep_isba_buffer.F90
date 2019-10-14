@@ -3,7 +3,12 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
+<<<<<<< HEAD
 SUBROUTINE PREP_ISBA_BUFFER (G, U, HPROGRAM,HSURF,KLUOUT,PFIELD)
+=======
+SUBROUTINE PREP_ISBA_BUFFER (IG, U, &
+                             HPROGRAM,HSURF,KLUOUT,PFIELD,PD)
+>>>>>>> mf-CY46T1_bf.02
 !     #################################################################################
 !
 !!****  *PREP_ISBA_BUFFER* - initializes ISBA fields from operational BUFFER
@@ -41,7 +46,7 @@ USE MODI_PREP_BUFFER_GRID
 USE MODI_INTERP_GRID_NAT
 !
 USE MODD_PREP,           ONLY : CINTERP_TYPE
-USE MODD_PREP_ISBA,      ONLY : XGRID_SOIL, XWR_DEF
+USE MODD_PREP_ISBA,      ONLY : XWR_DEF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_GRID_BUFFER,    ONLY : NNI
 USE MODN_PREP_ISBA,      ONLY : LEXTRAP_TG,LEXTRAP_WG,LEXTRAP_WGI
@@ -68,11 +73,12 @@ TYPE(SURF_ATM_t), INTENT(INOUT) :: U
  CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
+REAL,DIMENSION(:,:,:), POINTER    :: PD
 !
 !*      0.2    declarations of local variables
 !
 TYPE (DATE_TIME)                :: TZTIME_BUF    ! current date and time
-CHARACTER(LEN=6)                 :: YINMODEL       ! model from which buffer originates
+ CHARACTER(LEN=6)                 :: YINMODEL       ! model from which buffer originates
 REAL, DIMENSION(:,:), POINTER   :: ZFIELD         ! field read
 REAL, DIMENSION(:),   POINTER   :: ZFIELD1D       ! field read
 REAL, DIMENSION(:,:), POINTER   :: ZD             ! depth of field in the soil
@@ -80,6 +86,8 @@ REAL,DIMENSION(:),POINTER        :: ZLSM
 REAL,DIMENSION(:),POINTER        :: ZALT
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZFIELD_EP
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZFIELD_EP_IN
+REAL,ALLOCATABLE,DIMENSION(:)    :: ZD_EP
+REAL,ALLOCATABLE,DIMENSION(:)    :: ZD_EP_IN
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZLSM_NATURE
 REAL,ALLOCATABLE,DIMENSION(:)    :: ZALT_NATURE
 LOGICAL,ALLOCATABLE,DIMENSION(:) :: OINTERP
@@ -116,7 +124,9 @@ SELECT CASE(HSURF)
           ELSE
             ! Allocate working arrays
             ALLOCATE(ZFIELD_EP(U%NSIZE_NATURE))
+            ALLOCATE(ZD_EP    (U%NSIZE_NATURE))
             ALLOCATE(ZFIELD_EP_IN(U%NSIZE_NATURE))
+            ALLOCATE(ZD_EP_IN    (U%NSIZE_NATURE))
             ALLOCATE(OINTERP(U%NSIZE_NATURE))
             ALLOCATE(ZLSM_NATURE(U%NSIZE_NATURE))
             ALLOCATE(ZALT_NATURE(U%NSIZE_NATURE))
@@ -135,26 +145,39 @@ SELECT CASE(HSURF)
 
               ! Pack nature points to reduce dimension
               CALL PACK_SAME_RANK(U%NR_NATURE,ZFIELD(:,ILAYER),ZFIELD_EP(:))
+              CALL PACK_SAME_RANK(U%NR_NATURE,ZD    (:,ILAYER),ZD_EP   (:))
               ! Set values to be extrapolated
               OINTERP=.FALSE.
               DO II=1,U%NSIZE_NATURE
                 IF ( ZLSM_NATURE(II) < 0.5 ) THEN
                   OINTERP(II)   = .TRUE.
                   ZFIELD_EP(II) = XUNDEF
+                  ZD_EP    (II) = XUNDEF
                 ENDIF
               ENDDO
 
               ZFIELD_EP_IN(:) = ZFIELD_EP(:)
+              ZD_EP_IN    (:) = ZD_EP   (:)
 #ifdef SFX_ARO
+<<<<<<< HEAD
               CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,G%XLAT,G%XLON,ZFIELD_EP_IN(:), &
                                         G%XLAT,G%XLON,ZFIELD_EP(:),OINTERP,PZS=ZALT,NDIM2=10)
+=======
+              CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,IG%XLAT,IG%XLON,ZFIELD_EP_IN(:), &
+                                        IG%XLAT,IG%XLON,ZFIELD_EP(:),OINTERP,PZS=ZALT,NDIM2=10)
+              CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,IG%XLAT,IG%XLON,ZD_EP_IN(:), &
+                                        IG%XLAT,IG%XLON,ZD_EP(:),OINTERP,PZS=ZALT,NDIM2=10)    
+>>>>>>> mf-CY46T1_bf.02
 #endif
 
               ! Unpack to full rank
               CALL UNPACK_SAME_RANK(U%NR_NATURE,ZFIELD_EP(:),ZFIELD(:,ILAYER))
+              CALL UNPACK_SAME_RANK(U%NR_NATURE,ZD_EP    (:),ZD(:,ILAYER))
             ENDDO
             DEALLOCATE(ZFIELD_EP)
             DEALLOCATE(ZFIELD_EP_IN)
+            DEALLOCATE(ZD_EP)
+            DEALLOCATE(ZD_EP_IN)
             DEALLOCATE(ZLSM_NATURE)
             DEALLOCATE(ZALT_NATURE)
             DEALLOCATE(OINTERP)
@@ -175,7 +198,9 @@ SELECT CASE(HSURF)
           ELSE
             ! Allocate working arrays
             ALLOCATE(ZFIELD_EP(U%NSIZE_NATURE))
+            ALLOCATE(ZD_EP    (U%NSIZE_NATURE))            
             ALLOCATE(ZFIELD_EP_IN(U%NSIZE_NATURE))
+            ALLOCATE(ZD_EP_IN    (U%NSIZE_NATURE))
             ALLOCATE(OINTERP(U%NSIZE_NATURE))
             ALLOCATE(ZLSM_NATURE(U%NSIZE_NATURE))
 
@@ -191,6 +216,8 @@ SELECT CASE(HSURF)
 
               ! Pack nature points to reduce dimension
               CALL PACK_SAME_RANK(U%NR_NATURE,ZFIELD(:,ILAYER),ZFIELD_EP(:))
+              CALL PACK_SAME_RANK(U%NR_NATURE,ZD    (:,ILAYER),ZD_EP   (:))
+
               ! Set values to be extrapolated
               OINTERP=.FALSE.
               
@@ -198,20 +225,32 @@ SELECT CASE(HSURF)
                 IF ( ZLSM_NATURE(II) < 0.5 ) THEN
                   OINTERP(II)   = .TRUE.
                   ZFIELD_EP(II) = XUNDEF
+                  ZD_EP    (II) = XUNDEF
                 ENDIF
               ENDDO
 
               ZFIELD_EP_IN(:) = ZFIELD_EP
+              ZD_EP_IN    (:) = ZD_EP   (:)
 #ifdef SFX_ARO
+<<<<<<< HEAD
               CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,G%XLAT,G%XLON,ZFIELD_EP_IN(:), &
                                         G%XLAT,G%XLON,ZFIELD_EP(:),OINTERP,NDIM2=10)
+=======
+              CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,IG%XLAT,IG%XLON,ZFIELD_EP_IN(:), &
+                                        IG%XLAT,IG%XLON,ZFIELD_EP(:),OINTERP,NDIM2=10)
+              CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,IG%XLAT,IG%XLON,ZD_EP_IN(:), &
+                                        IG%XLAT,IG%XLON,ZD_EP(:),OINTERP,PZS=ZALT,NDIM2=10) 
+>>>>>>> mf-CY46T1_bf.02
 #endif
 
               ! Unpack to full rank
               CALL UNPACK_SAME_RANK(U%NR_NATURE,ZFIELD_EP(:),ZFIELD(:,ILAYER))
+              CALL UNPACK_SAME_RANK(U%NR_NATURE,ZD_EP    (:),ZD(:,ILAYER))
             ENDDO
             DEALLOCATE(ZFIELD_EP)
             DEALLOCATE(ZFIELD_EP_IN)
+            DEALLOCATE(ZD_EP)
+            DEALLOCATE(ZD_EP_IN)
             DEALLOCATE(ZLSM_NATURE)
             DEALLOCATE(OINTERP)
           ENDIF
@@ -236,7 +275,9 @@ SELECT CASE(HSURF)
 
             ! Allocate working arrays
             ALLOCATE(ZFIELD_EP(U%NSIZE_NATURE))
+            ALLOCATE(ZD_EP    (U%NSIZE_NATURE)) 
             ALLOCATE(ZFIELD_EP_IN(U%NSIZE_NATURE))
+            ALLOCATE(ZD_EP_IN    (U%NSIZE_NATURE))
             ALLOCATE(OINTERP(U%NSIZE_NATURE))
             ALLOCATE(ZLSM_NATURE(U%NSIZE_NATURE))
 
@@ -252,6 +293,8 @@ SELECT CASE(HSURF)
         
               ! Pack nature points to reduce dimension
               CALL PACK_SAME_RANK(U%NR_NATURE,ZFIELD(:,ILAYER),ZFIELD_EP(:))
+              CALL PACK_SAME_RANK(U%NR_NATURE,ZD    (:,ILAYER),ZD_EP   (:))
+
               ! Set values to be extrapolated
               OINTERP=.FALSE.
               DO II=1,U%NSIZE_NATURE
@@ -262,16 +305,29 @@ SELECT CASE(HSURF)
               ENDDO
           
               ZFIELD_EP_IN(:) = ZFIELD_EP
+              ZD_EP_IN    (:) = ZD_EP   (:)
+
 #ifdef SFX_ARO
+<<<<<<< HEAD
               CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,G%XLAT,G%XLON,ZFIELD_EP_IN(:), &
                                         G%XLAT,G%XLON,ZFIELD_EP(:),OINTERP,NDIM2=10)
+=======
+              CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,IG%XLAT,IG%XLON,ZFIELD_EP_IN(:), &
+                                        IG%XLAT,IG%XLON,ZFIELD_EP(:),OINTERP,NDIM2=10)
+              CALL OI_HOR_EXTRAPOL_SURF(U%NSIZE_NATURE,IG%XLAT,IG%XLON,ZD_EP_IN(:), &
+                                        IG%XLAT,IG%XLON,ZD_EP(:),OINTERP,PZS=ZALT,NDIM2=10) 
+>>>>>>> mf-CY46T1_bf.02
 #endif
 
               ! Unpack to full rank
               CALL UNPACK_SAME_RANK(U%NR_NATURE,ZFIELD_EP(:),ZFIELD(:,ILAYER))
+              CALL UNPACK_SAME_RANK(U%NR_NATURE,ZD_EP    (:),ZD(:,ILAYER))
+
             ENDDO
             DEALLOCATE(ZFIELD_EP)
             DEALLOCATE(ZFIELD_EP_IN)
+            DEALLOCATE(ZD_EP)
+            DEALLOCATE(ZD_EP_IN)
             DEALLOCATE(ZLSM_NATURE)
             DEALLOCATE(OINTERP)
           ENDIF
@@ -283,11 +339,11 @@ SELECT CASE(HSURF)
 !*      3.4    Water content intercepted on leaves, LAI
 !
   CASE('WR     ')
-     ALLOCATE(PFIELD(NNI,1,1))
+     ALLOCATE(PFIELD(1,1,1))
      PFIELD(:,:,:) = XWR_DEF
 !
   CASE('LAI    ')
-     ALLOCATE(PFIELD(NNI,1,1))
+     ALLOCATE(PFIELD(1,1,1))
      PFIELD(:,:,:) = XUNDEF
 !
 !
@@ -300,7 +356,7 @@ SELECT CASE(HSURF)
      DEALLOCATE(ZFIELD1D)
 !
   CASE('ICE_STO')
-     ALLOCATE(PFIELD(NNI,1,1))
+     ALLOCATE(PFIELD(1,1,1))
      PFIELD(:,:,:) = 0.0
 !
   CASE DEFAULT
@@ -311,21 +367,20 @@ END SELECT
 !*      4.     Interpolation method
 !              --------------------
 !
-CINTERP_TYPE='BUFFER'
+ CINTERP_TYPE='BUFFER'
 !
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_ISBA_BUFFER',1,ZHOOK_HANDLE)
-CONTAINS
+ CONTAINS
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 SUBROUTINE SOIL_PROFILE_BUFFER
 !-------------------------------------------------------------------------------------
 !
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUT   ! work array
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------------
@@ -333,14 +388,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
      !
      !* interpolation on fine vertical grid
      IF (LHOOK) CALL DR_HOOK('SOIL_PROFILE_BUFFER',0,ZHOOK_HANDLE)
-     ALLOCATE(ZOUT  (SIZE(ZFIELD,1),SIZE(XGRID_SOIL)))
-     CALL INTERP_GRID_NAT(ZD,ZFIELD,XGRID_SOIL,ZOUT)
      !
      !* extends definition to all vegtypes.
-     ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_SOIL),1))
-     PFIELD(:,:,1)=ZOUT(:,:)
+     ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(ZFIELD,2),1))
+     PFIELD(:,:,1)=ZFIELD(:,:)
+
+     ALLOCATE(PD(SIZE(ZD,1),SIZE(ZD,2),1))
+     PD(:,:,1) = ZD(:,:)
+
      !* end
-     DEALLOCATE(ZOUT)
      DEALLOCATE(ZFIELD)
      DEALLOCATE(ZD)
 IF (LHOOK) CALL DR_HOOK('SOIL_PROFILE_BUFFER',1,ZHOOK_HANDLE)

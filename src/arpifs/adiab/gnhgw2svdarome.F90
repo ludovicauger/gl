@@ -3,20 +3,21 @@ SUBROUTINE GNHGW2SVDAROME(&
  & KEND   ,&! (I) end of work
  & PREF   ,&! (I) prehyd at full levels
  & PLNPR  ,&! (I) PLNPR in cpg ("delta" at full levels)
- & PT     ,&! (I) temperature at full levels
+ & PRT    ,&! (I) (R*temperature) at full levels
  & PNHPREF,&! (I) True Pressure "pre" at full levels
  & PGW    ,&! (I) [gw] at half levels (full levels if VFE)
- & PSVD&! (O) vertical divergence variable svd (d3 or d4) at full levels
+ & PSVD&! (O) vertical divergence "dver" at full levels
  & )  
 
-!* GNHGW2SVDAROME - Conversion gw ---> svd.
-!                   Simplified version of GNHGW2SVD
-!                   called after the AROME physics.
+!* GNHGW2SVDAROME - Conversion gw ---> vertical divergence "dver".
+!                   Simplified version of GNHGW2SVD called after the AROME physics.
+!                   Output PSVD is always "dver" in this routine.
 
 !     Purpose.
 !     --------
-!        Convert "g times vertical velocity w"
-!        to vertical divergence variable "svd".
+!        Convert "g times vertical velocity w" to vertical divergence "dver".
+
+!        Remarks about "pre", (RT): see GNHGW2SVD.
 
 !     Explicit arguments :
 !     --------------------
@@ -38,34 +39,31 @@ SUBROUTINE GNHGW2SVDAROME(&
 !     Author.
 !     -------
 !        Y. Seity (CNRM/GMAP)
+!        05-05-2004, Y. Seity:
+!          Original. Created from routine gnhgw2svd.F90.
 
 !     Modifications.
 !     --------------
-!        05-05-2004, Y. Seity:
-!          Original. Created from routine gnhgw2svd.F90.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad      25-Jan-2005 Cleanings
-!        J. Vivoda and K. Yessad (Oct 2007): VFE in NH model
-
+!      J. Vivoda and K. Yessad (Oct 2007): VFE in NH model
+!      K. Yessad (June 2017): Introduce NHQE model.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RD
-USE YOMDYNA  , ONLY : NVDVAR 
-USE YOMCVER  , ONLY : LVERTFE, LVFE_GWMPA
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCT0       , ONLY : LNHEE
+USE YOMCVER      , ONLY : LVERTFE, LVFE_GWMPA
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPREF(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGW(YDGEOMETRY%YRDIM%NPROMA,0:YDGEOMETRY%YRDIMV%NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVD(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG) 
@@ -87,25 +85,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GNHGW2SVDAROME',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,  &
- & YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE, YDSTA=>YDGEOMETRY%YRSTA,  &
- & YDSTADLR=>YDGEOMETRY%YRSTADLR, YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG,  &
- & YDVSPLIP=>YDGEOMETRY%YRVSPLIP, YDVSLETA=>YDGEOMETRY%YRVSLETA, YDHSLMER=>YDGEOMETRY%YRHSLMER,  &
- & YDCSGEOM=>YDGEOMETRY%YRCSGEOM, &
-  & YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB, YDGSGEOM=>YDGEOMETRY%YRGSGEOM, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB,  &
-  & YDSPGEOM=>YDGEOMETRY%YSPGEOM)
-ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
- & NFLEVG=>YDDIMV%NFLEVG)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV, &
+ & YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA,NFLEVG=>YDDIMV%NFLEVG)
 
 !     ------------------------------------------------------------------
 
 ! compute zpdep=pre-prehyd
-DO JLEV=1,NFLEVG
-  ZPDEP(KSTART:KEND,JLEV)=PNHPREF(KSTART:KEND,JLEV)-PREF(KSTART:KEND,JLEV)
-ENDDO  
+IF (LNHEE) THEN
+  DO JLEV=1,NFLEVG
+    ZPDEP(KSTART:KEND,JLEV)=PNHPREF(KSTART:KEND,JLEV)-PREF(KSTART:KEND,JLEV)
+  ENDDO
+ELSE
+  ZPDEP(KSTART:KEND,JLEV)=0.0_JPRB
+ENDIF
 
 ! -----
-! transform gw ---> svd
+! transform gw ---> dver
 ! -----
 
 ! transform into gw into -g.dw
@@ -129,19 +125,14 @@ ELSE
   ENDDO
 ENDIF
 
-! transform -g.dw into svd
-
-IF ( NVDVAR == 3 .OR. NVDVAR == 4) THEN
-  ! * no difference between 3 and 4 because X is considered constant 
-  !   at first step for AROME
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KEND
-      PSVD(JROF,JLEV) = ZGDW(JROF,JLEV)/ &
-       & ( RD*PT(JROF,JLEV)*PLNPR(JROF,JLEV) )* &
-       & ( ZPDEP(JROF,JLEV)/PREF(JROF,JLEV) + 1.0_JPRB )  
-    ENDDO
+! transform -g.dw into dver
+DO JLEV=1,NFLEVG
+  DO JROF=KSTART,KEND
+    PSVD(JROF,JLEV) = ZGDW(JROF,JLEV)/ &
+     & ( PRT(JROF,JLEV)*PLNPR(JROF,JLEV) )* &
+     & ( ZPDEP(JROF,JLEV)/PREF(JROF,JLEV) + 1.0_JPRB )  
   ENDDO
-ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

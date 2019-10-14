@@ -53,8 +53,8 @@ SUBROUTINE SWTTTL ( KIDIA, KFDIA, KLON, KNU, KA , PU5, PTR5, PU, PTR)
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOESW    , ONLY : APAD     ,BPAD     ,D
 

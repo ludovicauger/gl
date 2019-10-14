@@ -35,7 +35,11 @@ SUBROUTINE SUOBAREA(KTSLOTNO)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+<<<<<<< HEAD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 USE YOMSATS  , ONLY : NSATGRP, SATGRP_TABLE, NSATOBGRP, SATOBGRP_TABLE
 USE YOMLIMB  , ONLY : NLIMBGRP ,Y_LIMBGRP_TABLE
 USE YOMDB
@@ -58,17 +62,14 @@ INTEGER(KIND=JPIM) :: IRET_LIMB
 INTEGER(KIND=JPIM) :: IRET_SCATT, IREPORTYPE
 INTEGER(KIND=JPIM), ALLOCATABLE :: IAREA(:)
 
-REAL(KIND=JPRB) :: ZINFO(0)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "fcobs.func.h"
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 
 #include "openmp_obs.h"
@@ -85,8 +86,7 @@ IF (LHOOK) CALL DR_HOOK('SUOBAREA',0,ZHOOK_HANDLE)
 !*          ----------------------
 IRET = 0
 CALL GSTATS(1799,0)
-CALL GETDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO,0, &
- & -1, KTSLOTNO, -1, -1, -1, -1)  
+CALL GETDB('SUOBAREA', 0, IRET, INFO, 0, -1, KTSLOTNO, -1, -1, -1, -1)  
 CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA: KTSLOTNO, IRET=', KTSLOTNO, IRET
 
@@ -102,15 +102,14 @@ ENDDO
 
 !*          2.3   Store in ODB
 
-CALL PUTDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO, 0)
+CALL PUTDB('SUOBAREA', 0, IRET, INFO, 0)
 
 !     -------------------------------------------------------------
 !*       3. GET SATELLITE DATA - All are NSATEM or NALLSKY
 !*          -----------------------------------
 
 IRET_SAT = 0
-CALL GETDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO,0,&
- & -1, KTSLOTNO, -1, -1, -1, -1)  
+CALL GETDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, -1, KTSLOTNO, -1, -1, -1, -1)  
 WRITE(NULOUT,*) ' SUOBAREA_SAT: KTSLOTNO, IRET=', KTSLOTNO, IRET_SAT
 
 !*       4. Loop CMA observation array
@@ -149,15 +148,14 @@ IF(ICOUNT /= IRET_SAT) CALL ABOR1('SUOBAREA_SAT, SOME NOT SET to GRP-No')
 
 !*          4.2   Put back in ODB
 
-CALL PUTDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0, ZINFO, 0)
+CALL PUTDB('SUOBAREA_SAT', 0, IRET_SAT, INFO, 0)
 
 !     -------------------------------------------------------------
 !*       5. GET SATELLITE DATA - All are NSATOB
 !*          -----------------------------------
 
 IRET_SATOB = 0
-CALL GETDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0,&
- & -1, KTSLOTNO, -1, -1, -1, -1)  
+CALL GETDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, -1, KTSLOTNO, -1, -1, -1, -1)  
 WRITE(NULOUT,*) ' SUOBAREA_SATOB: KTSLOTNO, IRET=', KTSLOTNO, IRET_SATOB
 
 !*       6. Loop CMA observation array
@@ -190,7 +188,7 @@ IF(ICOUNT /= IRET_SATOB) CALL ABOR1('SUOBAREA_SATOB, SOME NOT SET to GRP-No')
 !*          4.2   Put back in ODB
 
 CALL GSTATS(1799,0)
-CALL PUTDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0, ZINFO, 0)
+CALL PUTDB('SUOBAREA_SATOB', 0, IRET_SATOB, INFO, 0)
 CALL GSTATS(1799,1)
 
 !     -------------------------------------------------------------
@@ -199,8 +197,7 @@ CALL GSTATS(1799,1)
 
 IRET_LIMB = 0
 CALL GSTATS(1799,0)
-CALL GETDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0,&
- & -1, KTSLOTNO, -1, -1, -1, -1)  
+CALL GETDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, -1, KTSLOTNO, -1, -1, -1, -1)  
 CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA_LIMB: ',IRET_LIMB
 
@@ -241,7 +238,7 @@ ENDIF
 !*          8.4   Put back in ODB
 
 CALL GSTATS(1799,0)
-CALL PUTDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0, ZINFO, 0)
+CALL PUTDB('SUOBAREA_LIMB', 0, IRET_LIMB, INFO, 0)
 CALL GSTATS(1799,1)
 
 
@@ -251,8 +248,7 @@ CALL GSTATS(1799,1)
 
 IRET_SCATT = 0
 CALL GSTATS(1799,0)
-CALL GETDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0, ZINFO, 0,&
- & -1, KTSLOTNO, -1, -1, -1, -1)  
+CALL GETDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0, -1, KTSLOTNO, -1, -1, -1, -1)  
 CALL GSTATS(1799,1)
 WRITE(NULOUT,*) ' SUOBAREA_SCATT: ',IRET_SCATT
 
@@ -286,7 +282,7 @@ ENDIF
 !*          8.4   Put back in ODB
 
 CALL GSTATS(1799,0)
-CALL PUTDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0, ZINFO, 0)
+CALL PUTDB('SUOBAREA_SCATT', 0, IRET_SCATT, INFO, 0)
 CALL GSTATS(1799,1)
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUOBAREA',1,ZHOOK_HANDLE)

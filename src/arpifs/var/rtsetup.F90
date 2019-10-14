@@ -41,13 +41,14 @@ SUBROUTINE RTSETUP
 !     K. Yessad (July 2014): Move some variables.
 !     C. Lupu   (Nov 2014)   Updates to sensors and platform lists from rttov_consts
 !     A. Geer     14-May-2015 - Pre-OOPS cleaning
-!     A.Geer/D.Salmond 07-Aug-2015 - Pre-OOPS cleaning (no access to model modules now) 
+!     A.Geer/D.Salmond 07-Aug-2015 - Pre-OOPS cleaning (no access to model modules now)
+!     F. Duruisseau  ! 26-sep-2018 add BAYRAD_setup call 
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE SATS_MIX , ONLY : NLSAT, LPARTIAL_COEF_FILES
-USE YOMCT0   , ONLY : LALLOPR, LSCREEN
+USE SATS_MIX , ONLY : NLSAT, LPARTIAL_COEF_FILES, BAYRAD_TABLE
+USE YOMCT0   , ONLY : LALLOPR, LSCREEN, LECMWF
 USE YOMDIMO  , ONLY : NMXTCH, NMXTCHU      
 USE YOMLUN   , ONLY : NULERR, NULOUT, NULRAD
 USE YOMSATS  , ONLY : NVALCHAN, RADPRE, SATGRP_TABLE, &
@@ -63,10 +64,12 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB), DIMENSION(NLSAT) :: ZLEVS
 INTEGER(KIND=JPIM) :: I,IPCH
-INTEGER(KIND=JPIM), ALLOCATABLE :: INUMCHS(:)
+INTEGER(KIND=JPIM) :: INUMCHS(SIZE(SATGRP_TABLE(:)))
 INTEGER(KIND=JPIM) :: IU,IIU1,ISATGRP_DIM,IERROR
 INTEGER(KIND=JPIM) :: IERR(SIZE(SATGRP_TABLE(:)))
-LOGICAL, ALLOCATABLE :: LLCLOUD(:),LLAEROSOL(:)
+REAL(KIND=JPRB) :: ZCWN(NMXTCH,SIZE(SATGRP_TABLE(:)))
+LOGICAL :: LLCLOUD  (SIZE(SATGRP_TABLE(:)))
+LOGICAL :: LLAEROSOL(SIZE(SATGRP_TABLE(:)))
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -75,6 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "mwave_setup.intfb.h"
 #include "rttvi.h"
+#include "bayrad_setup.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RTSETUP',0,ZHOOK_HANDLE)
@@ -85,13 +89,10 @@ IERR = 0
 IIU1=NULRAD
 
 ISATGRP_DIM=SIZE(SATGRP_TABLE(:))
-ALLOCATE(LLCLOUD(ISATGRP_DIM))
 LLCLOUD=.FALSE.
-ALLOCATE(LLAEROSOL(ISATGRP_DIM))
 LLAEROSOL=.FALSE.
 
 ! Restrict initialised channels for kilochannel sounders:
-ALLOCATE(INUMCHS(ISATGRP_DIM))
 INUMCHS(:)=0
 IF (.NOT. LPARTIAL_COEF_FILES) THEN
   DO I=1,ISATGRP_DIM
@@ -107,10 +108,10 @@ IF (.NOT. LPARTIAL_COEF_FILES) THEN
 ENDIF
 
 CALL RTTVI(NPROC,MYPROC,IERR,                                               &
- & ISATGRP_DIM,NLSAT,NMXTCH,                                & 
+ & ISATGRP_DIM,NLSAT,NMXTCH,                                                & 
  & SATGRP_TABLE(:)%RTCOEF_POS,SATGRP_TABLE(:)%RTSERIES,                     &
  & SATGRP_TABLE(:)%RTID,SATGRP_TABLE(:)%SENSOR, INUMCHS,                    &
- & NVALCHAN,SATGRP_TABLE(:)%NTOPLEVELS,                      &
+ & NVALCHAN,ZCWN,SATGRP_TABLE(:)%NTOPLEVELS,                                &
  & ZLEVS,LLAEROSOL,                                                         &
  & (SATGRP_TABLE(:)%CLD_RTCALC_SCREEN .AND. LSCREEN)                        &
  &  .OR.SATGRP_TABLE(:)%CLD_RTCALC_ASSIM,                                   &
@@ -136,9 +137,14 @@ IERROR = 0
 IF (IERROR  /= 0) CALL ABOR1 ('RTSETUP: MWAVE_SETUP PROBLEM')
 WRITE (NULOUT,*) 'RTSETUP: Done MWAVE_SETUP'
 
-DEALLOCATE(INUMCHS)
-DEALLOCATE(LLAEROSOL)
-DEALLOCATE(LLCLOUD)
+! BAYRAD SETUP
+IF (ANY(BAYRAD_TABLE(:)%LBAY).AND.(.NOT.LECMWF)) THEN
+   CALL BAYRAD_SETUP (NPROC,MYPROC,IERROR,ISATGRP_DIM)
+   !
+   IF (IERROR  /= 0) CALL ABOR1 ('RTSETUP: BAYRAD_SETUP PROBLEM')
+   WRITE (NULOUT,*) 'RTSETUP: Done BAYRAD_SETUP'
+ENDIF
+
 
 !*     1.  Set number of levels and channels for ALLOCATE
 

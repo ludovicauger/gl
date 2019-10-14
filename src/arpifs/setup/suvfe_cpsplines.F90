@@ -1,9 +1,9 @@
-SUBROUTINE SUVFE_CPSPLINES(KORDER,KBASIS,PTM,PKNOT,PSPLINE)
+SUBROUTINE SUVFE_CPSPLINES(KORDER,KBASIS,PTM,PKNOT,PSPLINE,PETAMAX)
 
 !**** *SUVFE_CPSPLINES*  - compute coefficients
 !                          of splines of given order above given
-!                          sequence of knots
-!                          Use in setup of VFE scheme.
+!                          sequence of knots.
+!                          Used in setup of VFE scheme.
 
 !**   Interface.
 !     ----------
@@ -23,10 +23,10 @@ SUBROUTINE SUVFE_CPSPLINES(KORDER,KBASIS,PTM,PKNOT,PSPLINE)
 !                  * PKNOT are expressed in global coordinate eta
 
 !      * OUTPUT:
-!        PSLINE  - coefficients of computed splines on intervals  <knot(i),knot(i+1)>
-!                  the corresponding value of i-th spline
-!                  and its j-th piecewise polynomial as   
-!                  S(i,j) = SUM(K,1,KORDER) PSPLINE(I,J,K)*t^(K-1)
+!        PSPLINE - coefficients of computed splines on intervals <knot(i),knot(i+1)>;
+!                  the corresponding value of i-th spline and its j-th piecewise polynomial 
+!                  is S(i,j) = SUM(K,1,KORDER) PSPLINE(i,j,K)*t^(K-1)
+!        PETAMAX - position of maxima of splines in eta coordinate
 
 !     Method.
 !     -------
@@ -43,12 +43,14 @@ SUBROUTINE SUVFE_CPSPLINES(KORDER,KBASIS,PTM,PKNOT,PSPLINE)
 
 !     Modifications.
 !     --------------
-!        Original : 2009-10
-
+!   Original : 2009-10
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMCVER   ,ONLY : LVFE_MAXIMAS, RMINDETA
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE SUVFE_HLP ,ONLY : SAMPLE_VALUE, DPOL, EVPOL
 
 !     ------------------------------------------------------------------
 
@@ -59,15 +61,17 @@ INTEGER(KIND=JPIM),INTENT(IN) :: KBASIS
 REAL(KIND=JPRB),INTENT(IN)    :: PTM    (KORDER,KORDER)
 REAL(KIND=JPRB),INTENT(IN)    :: PKNOT  (KBASIS + KORDER)
 REAL(KIND=JPRB),INTENT(OUT)   :: PSPLINE(KBASIS,KORDER,KORDER)
+REAL(KIND=JPRB),INTENT(OUT)   :: PETAMAX(KBASIS)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IKNOT, JI, IJ, JK
+INTEGER(KIND=JPIM) :: IKNOT, JI, ISEG, JK, ITER
 REAL(KIND=JPRB)    :: ZT     (KORDER)
 REAL(KIND=JPRB)    :: ZSAMPLE(KORDER,KBASIS)
-REAL(KIND=JPRB)    :: ZEPS, ZD, ZETA
-REAL(KIND=JPRB)    :: SAMPLE_VALUE
-LOGICAL            :: LLOCAL_COORDINATE
+REAL(KIND=JPRB)    :: ZD, ZETA, ZLIM
+REAL(KIND=JPRB)    :: ZPD1(KORDER-1), ZPD2(KORDER-2), ZVAL, ZINC
+REAL(KIND=JPRB)    :: ZD1, ZD2, ZP, ZMAX(KBASIS)
+!REAL(KIND=JPRB)    :: EVPOL
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -78,15 +82,11 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUVFE_CPSPLINES',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-! T - local coordinate is used on each non-zero interval of union
-! F - global coordinate use (this may lead to rounding problems)
-LLOCAL_COORDINATE = .TRUE.
-
 ! amount of knots
 IKNOT = KBASIS + KORDER
 
-! very small value
-ZEPS = 100.0_JPRB*TINY(1.0_JPRB)
+! limit for maxima search
+ZLIM = 1.0E-4
 
 ! set all polynomials to 0.0
 PSPLINE = 0.0D0
@@ -95,6 +95,8 @@ PSPLINE = 0.0D0
 DO JI=1,KORDER
   ZT(JI) = SAMPLE_VALUE(KORDER,JI)
 ENDDO
+
+ZMAX = 0.0_JPRB
 
 ! compute polynomial coefficients above each interval (i,i+1),i=1,IKNOT-1
 ! the polynomial coefficient are set to 0 for intervals
@@ -105,7 +107,7 @@ DO JK = 1, IKNOT-1  ! JK - k-th interval of domain, JK=1,IKNOT-1
   ZD = PKNOT(JK+1) - PKNOT(JK)
 
   ! skip intervals with zero size
-  IF( ZD > ZEPS )THEN
+  IF(ABS(ZD) > RMINDETA)THEN
 
     ! sample interval (JK,JK+1) with KORDER values
     ! determined by ZT array
@@ -115,24 +117,80 @@ DO JK = 1, IKNOT-1  ! JK - k-th interval of domain, JK=1,IKNOT-1
       ! into global variable eta
       ZETA = ZT(JI)*ZD + PKNOT(JK)
 
-      ! evaluate splines only at nonzero intervals
-      IF( ZD > ZEPS )THEN
-        ! evalute all splines on domain in global coordinate ZETA
-        CALL SUVFE_BASIS(KORDER,ZETA,KBASIS,PKNOT,ZSAMPLE(JI,:))
-      ELSE
-        ZSAMPLE(JI,:) = 0.0_JPRB
-      ENDIF
+      ! evalute all splines on domain in global coordinate ZETA
+      CALL SUVFE_BASIS(KORDER,ZETA,KBASIS,PKNOT,ZSAMPLE(JI,:))
 
     ENDDO
 
     DO JI = MAX(1,JK-KORDER+1),MIN(KBASIS,JK)  ! JI - i-th basis spline function
-      IJ = JK + 1 - JI      ! IJ - i-th segment of piecewise spline basis function
-      PSPLINE(JI,IJ,:) = MATMUL(PTM,ZSAMPLE(:,JI))
+      ISEG = JK + 1 - JI      ! ISEG - i-th segment of piecewise spline basis function
+      PSPLINE(JI,ISEG,:) = MATMUL(PTM,ZSAMPLE(:,JI))
+
+      IF(LVFE_MAXIMAS)THEN
+
+        !---------------
+        ! compute maxima of spline of this interval
+        ! newton method:
+        !     t(n+1) = t(n) - f'(t(n)) / f''(t(n))
+        !
+        ! initial value: t(0) = 1/2
+        !---------------
+        CALL DPOL(KORDER  ,PSPLINE(JI,ISEG,:),KORDER-1,ZPD1 )
+        CALL DPOL(KORDER-1,ZPD1              ,KORDER-2,ZPD2)
+        ZVAL = 0.5_JPRB
+        DO ITER = 1, 20
+          ZD1     = EVPOL(KORDER-1, ZPD1, ZVAL) / ZD
+          ZD2     = EVPOL(KORDER-2, ZPD2, ZVAL) / (ZD**2)
+          ZINC    = ZD1 / ZD2
+          IF(ABS(ZINC) > ZLIM)THEN
+            ZVAL = ZVAL - ZINC
+          ELSE
+            EXIT
+          ENDIF
+        ENDDO
+
+        ZP = EVPOL(KORDER ,PSPLINE(JI,ISEG,:),    ZVAL)
+        IF(ZP > ZMAX(JI) .AND. (ZVAL > 0.0_JPRB .AND. ZVAL < 1.0_JPRB))THEN
+          PETAMAX(JI) = ZVAL * ZD + PKNOT(JK)
+          ZMAX (JI) = ZP
+        ENDIF
+
+        ! check BC at t=0.0
+        ZP = EVPOL(KORDER ,PSPLINE(JI,ISEG,:),0.0_JPRB)
+        IF(ZP > ZMAX(JI))THEN
+          PETAMAX(JI) = PKNOT(JK)
+          ZMAX (JI) = ZP
+        ENDIF
+
+        ! check BC at t=1.0
+        ZP = EVPOL(KORDER ,PSPLINE(JI,ISEG,:),1.0_JPRB)
+        IF(ZP > ZMAX(JI))THEN
+          PETAMAX(JI) = ZD + PKNOT(JK)
+          ZMAX (JI) = ZP
+        ENDIF
+
+      ENDIF
+
     ENDDO
 
   ENDIF
 
 ENDDO
+
+IF (.NOT.LVFE_MAXIMAS) THEN
+
+  ! greville definition of eta levels
+  ! from KNOT positions
+
+  DO JI = 1, KBASIS
+    PETAMAX(JI) = 0.0_JPRB
+    DO JK = 1, KORDER - 1
+      PETAMAX(JI) = PETAMAX(JI) + PKNOT(JI+JK)
+    ENDDO
+    PETAMAX(JI) = PETAMAX(JI) / REAL(KORDER - 1)
+  ENDDO
+
+ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVFE_CPSPLINES',1,ZHOOK_HANDLE)

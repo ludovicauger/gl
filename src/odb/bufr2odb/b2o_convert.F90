@@ -4,36 +4,24 @@ subroutine b2o_convert_message(handle, status)
 
     implicit none
     type(b2o_handle_t), intent(inout), target :: handle
-    integer(kind=b2o_int), intent(out) :: status
+    integer(b2o_int), intent(out) :: status
     character(len=64) :: message
+<<<<<<< HEAD
     real(kind=b2o_hookt) :: hook_handle
+=======
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_convert_message"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
-    ! Initialize state in case we prematurely exited from subset loop.
-
-    handle%is_first_subset = .true.
-    handle%subset_number = 1
-
-    ! Unbox the first subset. This will allow us to access any BUFR element by
-    ! its descriptor right from the start of conversion subroutine.
-
-    call b2o_unbox_subset(handle, status)
-
-    ! Continue with conversion only if we succeeded unboxing the first subset.
-
-    if (status == B2O_SUCCESS) then
-        call b2o_convert_proc(handle, status)
-    end if
+    call b2o_convert_proc(handle, status)
 
     if (status == B2O_UNSUPPORTED_SUBTYPE) then
         write (message, "(a,i0)") "Unsupported subtype: ", handle%subtype
-        call b2o_log(handle%context, B2O_ERROR, message)
+        call b2o_log(handle, B2O_ERROR, message)
         call b2o_exit(status)
     end if
-
-    handle%is_prepared = .false.
 
     if (lhook) call dr_hook(hook_label, 1, hook_handle)
 
@@ -45,21 +33,29 @@ subroutine b2o_convert_proc(handle, status)
 
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(inout) :: status
+    integer(b2o_int), intent(out) :: status
 #ifdef WMONUMB
-    integer(kind=b2o_int) :: bufrtype, subtype1, subtype2
+    integer(b2o_int) :: bufrtype, subtype1, subtype2
 #endif
+<<<<<<< HEAD
     real(kind=b2o_hookt) :: hook_handle
+=======
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_convert_proc"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
     status = B2O_SUCCESS
 
+<<<<<<< HEAD
 #ifdef WMONUMB 
 !
 ! or pseudo
 !
+=======
+#ifdef WMONUMB
+>>>>>>> mf-CY46T1_bf.02
     bufrtype = handle%ksec1(6)
     subtype1 = handle%subtype
     subtype2 = handle%ksec1(17)
@@ -99,11 +95,13 @@ subroutine b2o_convert_proc(handle, status)
       if (subtype2 == 5) handle%subtype=111 ! TEMP SHIP
     endif
     if (bufrtype == 2 .and. subtype1 == 1)  handle%subtype=112 ! BUFR land pilot
-    if (bufrtype == 2 .and. subtype1 == 2)  handle%subtype=113 ! BUFR hip pilot
-    if (bufrtype == 2 .and. subtype1 == 4)  handle%subtype=109 !may be problematic if TAC-BUFR ?
+    if (bufrtype == 2 .and. subtype1 == 2)  handle%subtype=113 ! BUFR ship pilot
+    if (bufrtype == 2 .and. subtype1 == 4)  handle%subtype=109 ! may be problematic if TAC-BUFR ?
     if (bufrtype == 2 .and. subtype1 == 5)  handle%subtype=111 ! TEMP SHIP
     if (bufrtype == 2 .and. subtype1 == 6)  handle%subtype=111 ! MOBILE TEMP
+    if (bufrtype == 3 .and. subtype1 == 14 .and. subtype2 == 50)  handle%subtype=250 ! radio occultation data
     if (bufrtype == 5 .and. subtype1 == 10)  handle%subtype=87 ! Meteosat-10 AMV 
+    if (bufrtype == 12.and. subtype1 == 122)  handle%subtype=139! ASCAT via KNMI ftp
     if (bufrtype == 21.and. subtype1 == 61)  handle%subtype=201! NPP ATMS (preprocessed by AAPP)
 #endif
     select case (handle%subtype)
@@ -113,7 +111,7 @@ subroutine b2o_convert_proc(handle, status)
                      call b2o_convert_synop_ship(handle, status)
     case (28)      ; call b2o_convert_snow(handle, status)
     case (49)      ; call b2o_convert_ssmis_1d(handle, status)
-    case (54:55)   ; call b2o_convert_atovs(handle, status)
+    case (54:55,211) ; call b2o_convert_atovs(handle, status)
     case (57)      ; call b2o_convert_airs(handle, status)
     case (59)      ; call b2o_convert_amsre_1d(handle, status)
     case (60)      ; call b2o_convert_amsr2_1d(handle, status)
@@ -140,8 +138,10 @@ subroutine b2o_convert_proc(handle, status)
     case (137)     ; call b2o_convert_qscat(handle, status)
     case (139)     ; call b2o_convert_ascat(handle, status)
     case (140,147) ; call b2o_convert_metar(handle, status)
-    case (142:146) ; call b2o_convert_aircraft(handle, status)
-    case (148:149) ; call b2o_convert_aircraft(handle, status)
+    case (142:144) ; call b2o_convert_airep(handle, status)
+    case (146)     ; call b2o_convert_amdar_wigos(handle, status)
+    case (148)     ; call b2o_convert_tamdar(handle, status)
+    case (145,149) ; call b2o_convert_acars(handle, status)
     case (153)     ; call b2o_convert_mwri_1d(handle, status)
     case (154)     ; call b2o_convert_fy3(handle, status)
     case (156)     ; call b2o_convert_windsat(handle, status)
@@ -150,12 +150,15 @@ subroutine b2o_convert_proc(handle, status)
     case (170,172) ; call b2o_convert_synop_land(handle, status)
     case (176,178) ; call b2o_convert_synop_land(handle, status)
     case (180)     ; call b2o_convert_synop_ship(handle, status)
+    case (181)     ; call b2o_convert_buoy_moored(handle, status)
+    case (182)     ; call b2o_convert_buoy_drifting(handle, status)
     case (189)     ; call b2o_convert_msg(handle, status)
     case (190)     ; call b2o_convert_asr(handle, status)
     case (201)     ; call b2o_convert_atms(handle, status)
     case (202)     ; call b2o_convert_cris(handle, status)
     case (203)     ; call b2o_convert_smos(handle, status)
-    case (205,206) ; call b2o_convert_reo3(handle, status)
+    case (205)     ; call b2o_convert_reo3(handle, status) ! FIXME: deprecate subtype=205 once MACC/CAMS is fully tested [COPE-42]
+    case (206)     ; call b2o_convert_reo3(handle, status)
     case (207)     ; call b2o_convert_modisaer(handle, status)
     case (208)     ; call b2o_convert_gch1(handle, status)
     case (209)     ; call b2o_convert_gch2(handle, status)
@@ -165,8 +168,13 @@ subroutine b2o_convert_proc(handle, status)
     case (224)     ; call b2o_convert_gmi(handle, status)
     case (228)     ; call b2o_convert_gch4(handle, status)
     case (229)     ; call b2o_convert_gch5(handle, status)
+    case (230)     ; call b2o_convert_temp_hires(handle, status)
     case (222,240) ; call b2o_convert_iasi(handle, status)
+#ifdef WMONUMB
+    case (250)     ; call b2o_convert_radio(handle, status)
+#else
     case (250)     ; call b2o_convert_radio_lat_long(handle, status)
+#endif
     case default   ; status = B2O_UNSUPPORTED_SUBTYPE
     end select 
 

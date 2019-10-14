@@ -16,6 +16,7 @@ CREATE VIEW robody_min AS
          datum_event1@body UPDATED, datum_status@body UPDATED, // possibly updated
          an_depar UPDATED, fg_depar UPDATED,       // possibly updated
          actual_depar  UPDATED,                    // to pass actual departure from one subroutine to another (working ODB column)
+         actual_ndbiascorr UPDATED,      // to pass normalised deviation from expected bias correction from one subroutine to another (work ODB column)
          hires@update[1:$NMXUPD] UPDATED,          // possibly updated
          lores@update[1:$NMXUPD] UPDATED,          // possibly updated
          qc_a UPDATED,                    // possibly updated
@@ -37,6 +38,7 @@ CREATE VIEW robody_min AS
          vertco_reference_1, vertco_reference_2,              // r/o
          varbc_ix,                     // r/o
          biascorr,                     // r/o
+         jacobian_peak              UPDATED, // for OOPS framework
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))

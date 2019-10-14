@@ -25,6 +25,7 @@ SAVE
 !     N1XFU  :     "         "     "  INSTANTANEOUS FLUX WRITE-UPS
 !     N1RES  :     "         "     "  RESTART WRITE-UP
 !     N1SFXHIS :   "         "     " SURFEX HISTORY WRITE-UP (0=FALSE)
+!     N1MASSCON :   "         "     " MASS CONSERVATION (0=FALSE)
 !     LRFILAF: .T. = CALL LFILAF : CATALOG FILE LFI
 !     LWRSPEC: .T. = write out spectral data on historical file
 
@@ -40,6 +41,7 @@ INTEGER(KIND=JPIM) :: N1DHFZ
 INTEGER(KIND=JPIM) :: N1DHFD
 INTEGER(KIND=JPIM) :: N1CFU
 INTEGER(KIND=JPIM) :: N1SFXHIS
+INTEGER(KIND=JPIM) :: N1MASSCON
 LOGICAL :: LRFILAF
 LOGICAL :: LWRSPEC
 

@@ -1,0 +1,69 @@
+#----------------------------------------------------------#
+#    makefile to run the tests on the AUX_MRC_filehandling #
+#    module for the ADM L2B processor                      #
+#                                                          #
+#    Written by:  Jos de Kloe                              #
+#    created:     09-Aug-2016                              #
+#    last change: 09-Aug-2016                              #
+#----------------------------------------------------------#
+
+# implemented tests:
+# run the Test_Read_AUX_MRC tool to tead the AUX_MRC file
+# in ../../input_data/l1b_current_version/Test_Calibration_IRC
+
+# remark: the @ makes the commands silent
+#         the - makes the makefile continue, also in case of errors
+
+# General settings and compiler options
+include  ../../Makeoptions
+
+# directory in which the module to be tested can be found
+TESTINGDIR  = ../../AUX_MRC_file_handling/
+
+# executable to be used for testing
+EXECUTABLE1 = Test_Read_AUX_MRC
+
+TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
+EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
+
+DATADIR1      = ../../input_data/l1b_current_version/Test_Calibration_IRC/
+DATAFILE1     = AE_TEST_AUX_MRC_1B_20101002T000000_20101002T001600_0001.EEF
+
+TEST1 = test1.done
+
+all: $(TEST1)
+
+#--------------------------------------------------------------------
+# compare the new testresult with the expected testresult
+#--------------------------------------------------------------------
+$(TEST1): $(TESTOUTPUT1)
+	@../compare_result_reals $(TESTOUTPUT1) \
+            $(EXPECTEDTESTOUTPUT1) 1; touch $(TEST1)
+
+#--------------------------------------------------------------------
+# execute the executables to be tested
+#--------------------------------------------------------------------
+# this one reads the aux_mrc file from
+# ../../input_data/l1b_current_version/Test_Calibration_IRC/
+$(TESTOUTPUT1): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) $(DATADIR1)/$(DATAFILE1) > $(TESTOUTPUT1).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1)
+
+#--------------------------------------------------------------------
+# make symlinks to the executables
+#--------------------------------------------------------------------
+$(EXECUTABLE1):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)
+	@$(RM) $(RMFLAGS) $(TEST1)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) *.tmp
+
+#--------------------------------------------------------------------

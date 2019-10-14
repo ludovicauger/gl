@@ -19,7 +19,6 @@ MODULE numerics
   !                       byte integers
   !    21-Feb-2006 P. Poli    added function int2txt to handle printing
   !                       of missing values
-  !    12-May-2006 D. Tan       Null use of ParKind1 module
   !    13-Sep-2006 J. de Kloe added explanation why an interface to 
   !                           generic int2real doesn't work
   !    06-Oct-2006 J. de Kloe added is_NaN/is_PosInf/is_NegInf functions
@@ -49,7 +48,6 @@ MODULE numerics
   !---------------------------------------------------
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ global parameters
   IMPLICIT NONE

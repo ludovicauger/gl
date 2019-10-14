@@ -4,7 +4,6 @@ program TestKVT_module
   !     created:     23-06-2005 by J. de Kloe, KNMI
   !
   !     Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_
   !     02-Nov-2012  J. de Kloe   remove unused use imports
   !     27-Nov-2012  J. de Kloe   remove no longer needed init routine
@@ -15,7 +14,6 @@ program TestKVT_module
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
                         read_kvt_string, read_spare_kvt_string
   ! support modules
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LunManager, only: get_lun, free_lun
   USE ErrorHandler, only: no_error, error_reading_file,&
                           error_writing_file, error_opening_file

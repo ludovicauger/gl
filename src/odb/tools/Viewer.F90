@@ -1,5 +1,9 @@
 PROGRAM viewer
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -19,7 +23,11 @@ SUBROUTINE obsplot(h, dbname, pid, myproc, nproc, poolno, j1, j2, &
                     LLrad2deg, &
                     latitude, longitude, color, llc_idx, &
                     nickname3, value_min, value_max, scale)
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
+>>>>>>> mf-CY46T1_bf.02
 implicit none
 INTEGER(KIND=JPIM),        intent(in) :: h, pid, myproc, nproc, poolno, j1, j2
 INTEGER(KIND=JPIM),        intent(in) :: numsetvar
@@ -36,7 +44,7 @@ END SUBROUTINE obsplot
 
 FUNCTION get_kolor_map(LLP,names3,nickname3,value_min,value_max, scale) &
   & RESULT(kolor_map)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
 implicit none
 logical, intent(in) :: LLP
 character(len=*),intent(out) :: names3, nickname3
@@ -98,7 +106,7 @@ REAL(KIND=JPRD), external :: util_walltime  ! from ifsaux/support/drhook.c
 
 character(len=4096) line
 character(len=50) cpid
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('VIEWER',0,ZHOOK_HANDLE)
 
 !***  Start parallel processing and get proc ids
@@ -1005,7 +1013,7 @@ END PROGRAM viewer
 
 
 SUBROUTINE apause(myproc,pid)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
 USE MPL_MODULE
 implicit none
 INTEGER(KIND=JPIM) :: pause, pid, myproc, rc
@@ -1021,7 +1029,7 @@ END SUBROUTINE apause
 
 
 SUBROUTINE wakeup(myproc, nproc)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
 USE MPL_MODULE
 implicit none
 INTEGER(KIND=JPIM) :: myproc, nproc
@@ -1037,7 +1045,7 @@ END SUBROUTINE wakeup
 
 
 SUBROUTINE ps(io, pid, myproc, str)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: io, pid, myproc
 character(len=*), intent(in) :: str
@@ -1064,7 +1072,11 @@ SUBROUTINE obsplot(h, dbname, pid, myproc, nproc, poolno, j1, j2, &
                     LLrad2deg, &
                     latitude, longitude, color, llc_idx, &
                     nickname3, value_min,value_max, scale)
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -1109,12 +1121,21 @@ CHARACTER(len=1) :: CLmode
 INTEGER(KIND=JPIM), save :: nrows_accu = 0
 REAL(KIND=JPRD) :: zwall(2)
 REAL(KIND=JPRD), external :: util_walltime  ! from ifsaux/support/drhook.c
+<<<<<<< HEAD
 REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
 ! REAL_B rad2deg, deg2rad, x
 ! rad2deg(x) = 0.01745329251994329512_JPRB * x
 ! deg2rad(x) = 57.295779513082323_JPRB * x
 REAL(KIND=JPRD) :: RAD2DEG, x
 !RAD2DEG(x) = 57.295779513082323_JPRB * x
+=======
+REAL(KIND=JPRD)                    :: ZHOOK_HANDLE
+! REAL_B rad2deg, deg2rad, x
+! rad2deg(x) = 0.01745329251994329512_JPRD * x
+! deg2rad(x) = 57.295779513082323_JPRD * x
+REAL(KIND=JPRD) :: RAD2DEG, x
+!RAD2DEG(x) = 57.295779513082323_JPRD * x
+>>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRD) :: RPI, RADIANS, RDEGREE
 RAD2DEG(x) = RDEGREE * x
 
@@ -1259,18 +1280,18 @@ if (LLrad2deg) then
 !      write(0,*)"*** Warning: Assuming (lat,lon) are already in degrees"
 endif
 
-tol(1) = 0.1_JPRB
-tol(2) = 0.1_JPRB
+tol(1) = 0.1_JPRD
+tol(2) = 0.1_JPRD
 
 !---  Test with zero tol
 tol(:) = 0
-!      tol(:) = 0.0001_JPRB
+!      tol(:) = 0.0001_JPRD
 
 if (dupl_removal .and. tol(2) > 0) then
 !if (dupl_removal) then
   kk = 0
   do j=1,nrows
-    if ( d(j,idx(2)) >= -180_JPRB.and. d(j,idx(2)) <= -180_JPRB + tol(2) ) then
+    if ( d(j,idx(2)) >= -180_JPRD.and. d(j,idx(2)) <= -180_JPRD + tol(2) ) then
       kk = kk + 1
     endif
   enddo
@@ -1354,8 +1375,8 @@ if (myproc == 1) then
 
     kk = 0
     do j=1,nrsum
-      if ( latlon(j,iidx(2)) >= -180_JPRB.and.&
-       &latlon(j,iidx(2)) <= -180_JPRB + tol(2) ) then
+      if ( latlon(j,iidx(2)) >= -180_JPRD.and.&
+       &latlon(j,iidx(2)) <= -180_JPRD + tol(2) ) then
         kk = kk + 1
       endif
     enddo
@@ -1369,10 +1390,10 @@ if (myproc == 1) then
 
     kk = 0
     do j=1,nrsum
-      if ( latlon(j,iidx(2)) >= -180_JPRB.and.&
-       &latlon(j,iidx(2)) <= -180_JPRB + tol(2) ) then
+      if ( latlon(j,iidx(2)) >= -180_JPRD.and.&
+       &latlon(j,iidx(2)) <= -180_JPRD + tol(2) ) then
         kk = kk + 1
-        latlon(nrsum + kk, iidx(2)) =latlon(j, iidx(2)) + 360_JPRB
+        latlon(nrsum + kk, iidx(2)) =latlon(j, iidx(2)) + 360_JPRD
         latlon(nrsum + kk, iidx(1)) =latlon(j, iidx(1))
       endif
     enddo
@@ -1609,7 +1630,7 @@ END SUBROUTINE get_latlon
 
 FUNCTION get_kolor_map(LLP,names3,nickname3,value_min,value_max, scale) &
   & RESULT(kolor_map)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
 implicit none
 logical, intent(in) :: LLP
 character(len=*),intent(out) :: names3, nickname3

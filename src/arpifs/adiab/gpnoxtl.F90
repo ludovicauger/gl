@@ -56,9 +56,9 @@ SUBROUTINE GPNOXTL(KPROMA,KSTART,KPROF,KFLEV,PNO2,PO3,PNOX,PSOL,PT5,PO35,PNOX5,P
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : YRDIMF
 USE YOMCST   , ONLY : RG, RD, RNAVO,RPI
 USE YOMANCS  , ONLY : RMDI
+USE PARDIM   , ONLY : JPNPPM
 
 !     ------------------------------------------------------------------
 
@@ -76,7 +76,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO35(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNOX5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PJNO25(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,YRDIMF%NPPM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,JPNPPM) 
 
 !     ------------------------------------------------------------------
 
@@ -93,8 +93,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPNOXTL',0,ZHOOK_HANDLE)
-ASSOCIATE(NPPM=>YRDIMF%NPPM)
-
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL NO2 columns
@@ -141,6 +139,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('GPNOXTL',1,ZHOOK_HANDLE)
 END SUBROUTINE GPNOXTL

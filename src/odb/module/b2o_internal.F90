@@ -2,8 +2,6 @@
 
 module b2o_internal
 
-use yomhook, only : lhook, dr_hook
-
 use varindex_module
 use getval_module
 
@@ -12,194 +10,40 @@ use odb_module
 #endif
 
 use b2o_common
+use b2o_table
+use b2o_handle
+use b2o_utility
+use b2o_get
+use b2o_log_mod
 
 implicit none
 
-interface 
-
-! b2o_access
-
-function b2o_is_missing(handle, descriptor, offset, rank, group) result(missing)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in), optional :: offset
-    integer(kind=b2o_int), intent(in), optional :: rank
-    integer(kind=b2o_int), intent(in), optional :: group
-    logical :: missing
-end function
-
-function b2o_any_missing(handle, descriptors) result(any_missing)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), dimension(:), intent(in) :: descriptors
-    logical :: any_missing
-end function
-
-function b2o_is_present(handle, descriptor, rank) result(status)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in), optional :: rank
-    logical :: status
-end function
-
-function b2o_all_present(handle, descriptors, rank) result(status)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), dimension(:), intent(in) :: descriptors
-    integer(kind=b2o_int), intent(in), optional :: rank
-    logical :: status
-end function
-
-function b2o_which_present(handle, descriptors, which, rank) result(found)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in):: handle
-    integer(kind=b2o_int), dimension(:), intent(in):: descriptors
-    integer(kind=b2o_int), intent(inout) :: which
-    integer(kind=b2o_int), intent(in), optional :: rank
-    logical :: found
-end function
-
-function b2o_get_int(handle, descriptor, offset, rank, group) result(value)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in), optional :: offset
-    integer(kind=b2o_int), intent(in), optional :: rank
-    integer(kind=b2o_int), intent(in), optional :: group
-    integer(kind=b2o_int) :: value
-end function
-
-function b2o_get_real(handle, descriptor, offset, rank, group) result(value)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in), optional :: offset
-    integer(kind=b2o_int), intent(in), optional :: rank
-    integer(kind=b2o_int), intent(in), optional :: group
-    real(kind=b2o_double) :: value
-end function
-
-subroutine b2o_get_string(handle, descriptor, value)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    character(len=*), intent(out) :: value
-end subroutine
-
-subroutine b2o_get_units(handle, descriptor, units, offset, rank)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    character(len=*), intent(out) :: units
-    integer(kind=b2o_int), intent(in), optional :: offset
-    integer(kind=b2o_int), intent(in), optional :: rank
-end subroutine
-
-end interface
-
 interface
-
-function b2o_has_group(handle, id) result(success)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in), target :: handle
-    integer(kind=b2o_int), intent(in) :: id
-    logical :: success
-end function
-
-function b2o_find_group(handle, operator, index, value, last) result(group)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: operator
-    integer(kind=b2o_int), intent(in), optional :: index
-    integer(kind=b2o_int), intent(in), optional :: value
-    logical, intent(in), optional :: last
-    integer(kind=b2o_int) :: group
-end function
-
-function b2o_get_datetime(handle, date, time) result(success)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(out) :: date
-    integer(kind=b2o_int), intent(out) :: time
-    logical :: success
-end function
-
-function b2o_get_location(handle, lat, lon, rdbflag, rank) result(success)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    real(kind=b2o_double), intent(out) :: lat
-    real(kind=b2o_double), intent(out) :: lon
-    integer(kind=b2o_int), intent(inout), optional :: rdbflag
-    integer(kind=b2o_int), intent(in), optional :: rank
-    logical :: success
-end function
-
-subroutine b2o_get_rdbflag(handle, descriptor, skip, rdbflag, offset, rank)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: skip
-    integer(kind=b2o_int), intent(inout) :: rdbflag
-    integer(kind=b2o_int), intent(in), optional :: offset
-    integer(kind=b2o_int), intent(in), optional :: rank
-end subroutine
-
-function b2o_search(handle, descriptor, rank, offset, group) result(index)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: rank
-    integer(kind=b2o_int), intent(in) :: offset
-    integer(kind=b2o_int), intent(in) :: group
-    integer(kind=b2o_int) :: index
-end function
 
 ! b2o_amend
 
 subroutine b2o_amend_odb_codes(handle)
-    use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout) :: handle
 end subroutine
 
 subroutine b2o_amend_sequence_number(handle)
-    use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout), target :: handle
 end subroutine
 
 subroutine b2o_amend_entry_number(handle)
-    use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout) :: handle
 end subroutine
 
 subroutine b2o_amend_subset_number(handle)
-    use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout) :: handle
 end subroutine
 
 subroutine b2o_amend_links(handle)
-    use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout) :: handle
 end subroutine
 
@@ -207,13 +51,11 @@ end subroutine
 
 function b2o_context_default() result(context)
     use b2o_common
-    implicit none
     type(b2o_context_t), pointer :: context
 end function
 
 subroutine b2o_context_set_log_proc(context, log_proc)
     use b2o_common
-    implicit none
     type(b2o_context_t), intent(inout) :: context
     procedure(b2o_log_proc), pointer :: log_proc
 end subroutine
@@ -222,182 +64,95 @@ end subroutine
 
 subroutine b2o_convert_message(handle, status)
     use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout), target :: handle
-    integer(kind=b2o_int), intent(out) :: status
+    integer(b2o_int), intent(out) :: status
 end subroutine
 
 subroutine b2o_convert_proc(handle, status)
     use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(inout) :: status
+    integer(b2o_int), intent(out) :: status
 end subroutine
 
 ! b2o_decode
 
 function b2o_next_message(handle, status) result(has_next)
     use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(out):: status
+    integer(b2o_int), intent(out):: status
     logical :: has_next
 end function
 
 subroutine b2o_read_message(handle, status)
     use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout), target :: handle
-    integer(kind=b2o_int), intent(out) :: status
+    integer(b2o_int), intent(out) :: status
 end subroutine
 
-subroutine b2o_expand_message(handle, status)
+subroutine b2o_decode_message(handle, status)
     use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout), target :: handle
-    integer(kind=b2o_int), intent(out) :: status
+    integer(b2o_int), intent(out) :: status
 end subroutine
 
 function b2o_next_subset(handle) result(has_next)
     use b2o_common
-    implicit none
+    use b2o_handle
     type(b2o_handle_t), intent(inout) :: handle
     type(b2o_context_t), pointer :: context
     logical :: has_next
 end function
 
-subroutine b2o_unbox_subset(handle, status)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(inout), target :: handle
-    integer(kind=b2o_int), intent(out) :: status
-end subroutine
-
-end interface
-
-! b2o_handle
-
-interface b2o_open
-
-subroutine b2o_open_without_context(handle, path, options, status)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    character(len=*), intent(in) :: path
-    type(b2o_options_t), intent(in) :: options
-    integer(kind=b2o_int), intent(out) :: status
-end subroutine
-
-subroutine b2o_open_with_context(context, handle, filename, options, status)
-    use b2o_common
-    implicit none
-    type(b2o_context_t), intent(inout), target :: context
-    type(b2o_handle_t), intent(inout) :: handle
-    character(len=*), intent(in) :: filename
-    type(b2o_options_t), intent(in) :: options
-    integer(kind=b2o_int), intent(out) :: status
-end subroutine
-
-end interface b2o_open
-
-interface
-
-subroutine b2o_handle_init(handle, options)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    type(b2o_options_t), intent(in) :: options
-end subroutine
-
-subroutine b2o_close(handle)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-end subroutine
-
-subroutine b2o_handle_finalize(handle)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-end subroutine
-
-subroutine b2o_handle_add_table(handle, name, column_names, column_types)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    character(len=*), intent(in) :: name
-    character(len=*), dimension(:), intent(in) :: column_names
-    character(len=*), dimension(:), intent(in) :: column_types
-end subroutine
-
-function b2o_use_table(handle, name, table_ptr) result(data)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    character(len=*), intent(in) :: name
-    type(b2o_table_t), pointer, optional :: table_ptr
-    real(kind=b2o_double), dimension(:,:), pointer :: data
-end function
-
-subroutine b2o_reserve(handle, entries, subsets)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: entries
-    integer(kind=b2o_int), intent(in), optional :: subsets
-end subroutine
-
 ! b2o_options
 
 subroutine b2o_set_all_sky(options, onoff)
     use b2o_common
-    implicit none
     type(b2o_options_t), intent(inout) :: options
     logical, intent(in) :: onoff
 end subroutine
 
 subroutine b2o_set_code_mappings_file(options, path)
     use b2o_common
-    implicit none
     type(b2o_options_t), intent(inout) :: options
     character(len=*), intent(in) :: path
 end subroutine
 
 subroutine b2o_set_schema_file(options, path)
     use b2o_common
-    implicit none
     type(b2o_options_t), intent(inout) :: options
     character(len=*), intent(in) :: path
 end subroutine
 
 subroutine b2o_set_height_error_tolerance(options, meters)
     use b2o_common
-    implicit none
     type(b2o_options_t), intent(inout) :: options
-    real(kind=b2o_double), intent(in) :: meters
+    real(b2o_double), intent(in) :: meters
 end subroutine
 
 subroutine b2o_set_position_error_tolerance(options, degrees)
     use b2o_common
-    implicit none
     type(b2o_options_t), intent(inout) :: options
-    real(kind=b2o_double), intent(in) :: degrees
+    real(b2o_double), intent(in) :: degrees
 end subroutine
 
 subroutine b2o_set_thinning_factor(options, factor)
     use b2o_common
-    implicit none
     type(b2o_options_t), intent(inout) :: options
-    integer(kind=b2o_int), intent(in) :: factor
+    integer(b2o_int), intent(in) :: factor
 end subroutine
 
 subroutine b2o_set_verbose(options, onoff)
     use b2o_common
-    implicit none
     type(b2o_options_t), intent(inout) :: options
     logical, intent(in) :: onoff
 end subroutine
 
+<<<<<<< HEAD
 ! b2o_table
 
 function b2o_table_new(context, tables, name, column_names, column_types) result(new_table)
@@ -600,27 +355,9 @@ subroutine b2o_default_log_proc(level, message, mpi_rank)
     integer(kind=b2o_int), intent(in) :: mpi_rank
 end subroutine
 
+=======
+>>>>>>> mf-CY46T1_bf.02
 end interface
-
-interface b2o_log
-
-subroutine b2o_log_via_context(context, level, message)
-    use b2o_common
-    implicit none
-    type(b2o_context_t), intent(in) :: context
-    integer(kind=b2o_int), intent(in) :: level
-    character(len=*), intent(in) :: message
-end subroutine
-
-subroutine b2o_log_via_handle(handle, level, message)
-    use b2o_common
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: level
-    character(len=*), intent(in) :: message
-end subroutine
-
-end interface b2o_log
 
 type(b2o_context_t), target, save :: the_default_context
 
@@ -628,11 +365,14 @@ contains
 
 function b2o_get_column_count(handle) result(count)
 
-    implicit none
     type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int) :: count
+    integer(b2o_int) :: count
     type(b2o_table_t), pointer :: table
+<<<<<<< HEAD
     real(kind=b2o_hookt) :: hook_handle
+=======
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_get_column_count"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -656,9 +396,8 @@ function c_b2o_get_column_count(c_handle) result(c_count) &
 
     use iso_c_binding
 
-    implicit none
     type(c_ptr) :: c_handle
-    integer(kind=c_int) :: c_count
+    integer(c_int) :: c_count
     type(b2o_handle_t), pointer :: handle
 
     call b2o_assert(c_associated(c_handle))
@@ -669,13 +408,17 @@ end function
 
 subroutine b2o_get_column_name(handle, index, name)
 
-    implicit none
     type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: index
+    integer(b2o_int), intent(in) :: index
     character(len=64), intent(out) :: name
     type(b2o_table_t), pointer :: table
+<<<<<<< HEAD
     integer(kind=b2o_int) :: i
     real(kind=b2o_hookt) :: hook_handle
+=======
+    integer(b2o_int) :: i
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_get_column_name"
 
     if (lhook) then
@@ -711,15 +454,18 @@ subroutine c_b2o_get_column_name(c_handle, c_index, c_name, c_length) &
 
     use iso_c_binding
 
-    implicit none
     type(c_ptr) :: c_handle
-    integer(kind=c_int), value :: c_index
+    integer(c_int), value :: c_index
     character(kind=c_char, len=1), dimension(*) :: c_name
-    integer(kind=c_size_t), value :: c_length
+    integer(c_size_t), value :: c_length
 
     type(b2o_handle_t), pointer :: handle
     character(len=64) :: name
+<<<<<<< HEAD
     real(kind=b2o_hookt) :: hook_handle
+=======
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "c_b2o_get_column_name"
 
     if (lhook) then
@@ -742,14 +488,17 @@ end subroutine
 
 subroutine odb_put_message(odb_handle_, handle, pool_number)
 
-    implicit none
-    integer(kind=b2o_int), intent(in) :: odb_handle_
+    integer(b2o_int), intent(in) :: odb_handle_
     type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: pool_number
-    integer(kind=b2o_int) :: status
+    integer(b2o_int), intent(in) :: pool_number
+    integer(b2o_int) :: status
     type(b2o_table_t),  pointer :: table
     character(len=128) :: message
+<<<<<<< HEAD
     real(kind=b2o_hookt) :: hook_handle
+=======
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "odb_put_message"
 
     if (lhook) then
@@ -785,6 +534,7 @@ end subroutine
 
 #endif
 
+<<<<<<< HEAD
 #ifdef B2O_STANDALONE
 
 subroutine b2o_load_schema(h, handle, pool_number)
@@ -1039,4 +789,6 @@ end subroutine
 
 #endif
 
+=======
+>>>>>>> mf-CY46T1_bf.02
 end module b2o_internal

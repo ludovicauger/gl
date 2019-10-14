@@ -30,6 +30,8 @@ SUBROUTINE RAO_OP&
 !                                   with SO2 not contributing to the total aerosol optical depth
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     A. Geer     29-Dec-2015    OOPS cleaning: remove GEMSPROF and GFL references
+!        S. Remy     16-Sep-2016    Add nitrate and ammonium
+
 
 !     PURPOSE.
 !     --------
@@ -54,14 +56,19 @@ SUBROUTINE RAO_OP&
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARKIND1      , ONLY : JPIM, JPRB
+USE YOMHOOK       , ONLY : LHOOK, DR_HOOK
 USE YOMDB
-USE YOMCST   , ONLY : RG
-USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
-USE YOEAERSNK, ONLY : YREAERSNK
-USE YOEAERSRC, ONLY : YREAERSRC
-USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
+USE YOMCST        , ONLY : RG
+USE YOEAEROP      , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC, ALF_NI, ALF_AM
+USE YOEAERATM     , ONLY : YREAERATM
+USE YOEAERSNK     , ONLY : YREAERSNK
+USE YOEAERSRC     , ONLY : YREAERSRC
+USE GOM_PLUS      , ONLY : TYPE_GOM_PLUS, IH
+USE YOM_GRIB_CODES, ONLY : NGRBAERMR01,NGRBAERMR04, &
+ & NGRBAERMR07, NGRBAERMR08, NGRBAERMR09, NGRBAERMR10, NGRBAERMR11, &
+ & NGRBAERMR16, NGRBAERMR18, NGRBAERSM
+USE YOEPHLI       , ONLY : YREPHLI
 
 IMPLICIT NONE
 
@@ -85,7 +92,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAEROD(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH (FU
 !INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/6, 9, 11, 14, 17, 18, 19/) 
                                          ! Index for MODIS channels - based on latest su_aerop.F90
 INTEGER(KIND=JPIM) :: IACTAEROP ! Number of optically active aerosol species (YGFL%NACTAERO-1, for now) 
-INTEGER(KIND=JPIM) :: IAER, ITYP, IFLAG, ISUM, IWAVLINDEX
+INTEGER(KIND=JPIM) :: IAER, ITYP, IFLAG, IWAVLINDEX
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JTAB
 INTEGER(KIND=JPIM), PARAMETER  :: JTABMX=12
 INTEGER(KIND=JPIM), ALLOCATABLE :: ITYPE(:) !index to determine optically active aerosol species
@@ -98,29 +105,26 @@ REAL(KIND=JPRB), ALLOCATABLE   :: ZAERTAU(:,:)
 REAL(KIND=JPRB), ALLOCATABLE   :: ZAERF(:,:,:) ! aer mixing ratios from traj (interpolated to obs locations)
 REAL(KIND=JPRB), DIMENSION(KLEN,KLEVG) :: ZAERFMR ! fine aer mixing ratios from traj
 REAL(KIND=JPRB), ALLOCATABLE :: ZALF(:)
-REAL(KIND=JPRB)    :: ZRHCL(KLEN,KLEVG), ZAEREXT, ZDP
+REAL(KIND=JPRB)    :: ZRHCL(KLEN,KLEVG), ZAEREXT, ZDP, ZFAC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
+LOGICAL :: LLPHYLIN 
+
 #include "satur.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RAO_OP',0,ZHOOK_HANDLE)
 ASSOCIATE(&
+ & RSS_RH80_MASSFAC=>YREAERATM%RSS_RH80_MASSFAC, &
  & RRHTAB=>YREAERSNK%RRHTAB, &
  & NMAXTAER=>YREAERSRC%NMAXTAER, NTYPAER=>YREAERSRC%NTYPAER)
 
-!-----------------------------------------------------------------------
-! Check that total number of aerosol bins is not larger than NACTAERO
-ISUM=0
-DO IAER=1,NMAXTAER
-  ISUM=ISUM+NTYPAER(IAER)
-ENDDO
+LLPHYLIN = YREPHLI%LPHYLIN
 
 ! Remember to put in a check for maximum IBIN allowed per aerosol type
 
 
-IACTAEROP=7 ! Number of optically active aerosol species
+IACTAEROP=9 ! Number of optically active aerosol species
 
 ALLOCATE(ZAERF(KLEN,KLEVG,IACTAEROP))
 ALLOCATE(ITYPE(IACTAEROP))
@@ -134,29 +138,27 @@ DO JLEN=1,KLEN
   IAER=0
   DO JF=1,YDGP5%NGEMS
     JP=0
-    IF(YDGP5%GEMS_IGRIB(JF) == 210001) JP=1 !SS only first bin
-    IF(YDGP5%GEMS_IGRIB(JF) == 210004) JP=2 !DD only first bin
-    IF(YDGP5%GEMS_IGRIB(JF) == 210007 .OR. &
-     &   YDGP5%GEMS_IGRIB(JF) == 210008) JP=3 ! ORGANIC MATTER - 2 bins
-    IF(YDGP5%GEMS_IGRIB(JF) == 210009 .OR. &
-     &   YDGP5%GEMS_IGRIB(JF) == 210010) JP=4 ! Black Carbon - 2 bins
-    IF(YDGP5%GEMS_IGRIB(JF) == 210011)  JP=5 ! SO4 
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR01) JP=1 !SS only first bin
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR04) JP=2 !DD only first bin
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR07 .OR. &
+     &   YDGP5%GEMS_IGRIB(JF) == NGRBAERMR08) JP=3 ! ORGANIC MATTER - 2 bins
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR09 .OR. &
+     &   YDGP5%GEMS_IGRIB(JF) == NGRBAERMR10) JP=4 ! Black Carbon - 2 bins
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR11)  JP=5 ! SO4 
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR16) JP=6 ! NO3
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR18) JP=7 ! NH4
 
     IF(JP > 0) THEN
       IAER=IAER+1
       ZAERF(JLEN,:,IAER)=YDGP5%GEMS(JLEN,1:KLEVG,IH,JF)
       ITYPE(IAER)=JP
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210047) THEN ! Fine mode aerosol mixing ratio
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERSM) THEN ! Fine mode aerosol mixing ratio
       ZAERFMR(JLEN,:)=YDGP5%GEMS(JLEN,1:KLEVG,IH,JF)
     ENDIF
   ENDDO
 ENDDO
 INACTAERO=IAER
-
-IF (ISUM > INACTAERO) THEN
-  CALL ABOR1('RAO_OP:TOTAL NUMBER OF REQUESTED BINS PER TYPE EXCEEDS INACTAERO')
-ENDIF
 
 ! initialise optical depth 
 PAEROD(:,:) = 0.0_JPRB 
@@ -166,7 +168,7 @@ PAEROD(:,:) = 0.0_JPRB
 ZT(1:KLEN,:) = YDGP5%TF(1:KLEN,1:KLEVG,IH)
 ZPF(1:KLEN,:)= YDGP5%PRESF(1:KLEN,:,IH)
 IFLAG=2
-CALL SATUR (1 , KLEN , KLEN  , 1 , KLEVG,&
+CALL SATUR (1 , KLEN , KLEN  , 1 , KLEVG, LLPHYLIN, &
   & ZPF, ZT , ZQSAT , IFLAG)
 
 !-- define RH index from "clear-sky" relative humidity
@@ -192,7 +194,7 @@ DO JJ=1,KMXCOUNT
 !     IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
-   DO JAER=1,IACTAEROP 
+   DO JAER=1,INACTAERO 
 
 !-- ITYP is the aerosol type 1:SeaSalt,   2:DesertDust,   3:OrganicMatter, 4: BlackCarbon,
 !                            5:Sulphates, 6:FlyingAshes
@@ -208,23 +210,32 @@ DO JJ=1,KMXCOUNT
 
 ! Always double check dimensioning of arrays ALF_** in yoeaerop.F90 !!!!!!!!!
 ! It has changed a number of times!!!!!!!!
+         ZFAC=1.0_JPRB
          IF (ITYP == 1) THEN
           ZALF(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,1) !only one bin of SS contributes
+          ZFAC=RSS_RH80_MASSFAC
          ELSEIF (ITYP == 2) THEN                     
           ZALF(JAER)=ALF_DD(1,IWAVLINDEX)            !only one bin of DD contributes
          ELSEIF (ITYP == 3) THEN
           ZALF(JAER)=ALF_OM(IRH(JL,JK),IWAVLINDEX)
-         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+         ELSEIF (ITYP == 4) THEN
           ZALF(JAER)=ALF_BC(IWAVLINDEX)
-         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8 .OR. ITYP == 9) THEN
+          ELSEIF (ITYP == 5 .OR. ITYP == 9) THEN
           ZALF(JAER)=ALF_SU(IRH(JL,JK),IWAVLINDEX)
+         ELSEIF (ITYP == 6) THEN ! Nitrate
+            ZALF(JAER)=ALF_NI(IRH(JL,JK),IWAVLINDEX,1)
+         ELSEIF (ITYP == 7) THEN ! Ammonium
+            ZALF(JAER)=ALF_AM(IRH(JL,JK),IWAVLINDEX)
+         ELSEIF (ITYP == 8) THEN ! volcanic ashes
+!-- use dust for 0.9-20 um bin
+            ZALF(JAER)=ALF_DD(3,IWAVLINDEX)
          ENDIF
                
 ! convert units from m^2/g to m^2/kg
             ZALF(JAER)=ZALF(JAER)*1000._JPRB ! conversion from m^2/g to m^2/kg
 
             ZDP=YDGP5%PRESH(JL,JK,IH)-YDGP5%PRESH(JL,JK-1,IH)
-            ZAEREXT=ZAERF(JL,JK,JAER)*ZALF(JAER)
+            ZAEREXT=ZAERF(JL,JK,JAER)*ZFAC*ZALF(JAER)
 
             ZAERTAU(JL,JAER)=ZAERTAU(JL,JAER)+ ZAEREXT*(ZDP/RG)
 

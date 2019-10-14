@@ -1,10 +1,26 @@
-!
-SUBROUTINE rttov_calcbt_pc(chanprof_in, coef_pccomp, pccomp)
 ! Description:
-! To convert an array of radiances in many channels
-! to equivalent black body brightness temperatures.
-! Planck function is applied with a "central wave number"
-! Temperature is corrected by "band corrections" coefficients
+!> @file
+!!   Calculate brightness temperatures from radiances for PC-RTTOV
+!
+!> @brief
+!!   Calculate brightness temperatures from radiances for PC-RTTOV
+!!
+!! @details
+!!   The Planck function is calculated using the channel central wavenumbers
+!!   as specified in the coefficient file. To adjust for the finite spectral
+!!   bandwidth the temperatures are modified using band correction coefficients
+!!   also stored in the coefficient file.
+!!
+!!   Radiances units are mW/cm-1/ster/m2 and temperature units are Kelvin.
+!!
+!!   Reference:
+!!   Sharp, J.C, 1983: A comparison of approximate methods for converting
+!!   between radiance and equivalent black body temperature for a radiometer
+!!   channel, Met Office technical report (see docs/ directory)
+!!
+!! @param[in]     chanprof_in      specifies channels and profiles for reconstructed radiances
+!! @param[in]     coef_pccomp      PC-RTTOV coefficient structure
+!! @param[in,out] pccomp           PC-RTTOV radiance structure
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -15,30 +31,10 @@ SUBROUTINE rttov_calcbt_pc(chanprof_in, coef_pccomp, pccomp)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method: Uses band correction coefficients for each channel
-!         read in from RT coefficient file.
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 1.0    02/12/2009  Marco Matricardi:Routine to be used in the radiance reconstruction
-!                    when using principal components
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Type Definitions:
+SUBROUTINE rttov_calcbt_pc(chanprof_in, coef_pccomp, pccomp)
+
   USE rttov_types, ONLY : rttov_chanprof, rttov_coef_pccomp, rttov_pccomp
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
@@ -46,24 +42,21 @@ SUBROUTINE rttov_calcbt_pc(chanprof_in, coef_pccomp, pccomp)
   USE parkind1, ONLY : jpim
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
+
   TYPE(rttov_chanprof   ), INTENT(IN)    :: chanprof_in(:)
-  TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp   ! Coefficients
-  TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp        ! input radiances and output BT
+  TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
+  TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp
 !INTF_END
-! radiances are expressed in mw/cm-1/ster/sq.m
-! and temperatures in Kelvin
-!local variables:
   REAL   (KIND=jprb) :: tstore2
   INTEGER(KIND=jpim) :: chan, i
   INTEGER(KIND=jpim) :: nchannels_rec
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
-  nchannels_rec = size(chanprof_in)
+  REAL   (KIND=jprb) :: ZHOOK_HANDLE
 !- End of header ------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_PC', 0_jpim, ZHOOK_HANDLE)
+  nchannels_rec = SIZE(chanprof_in)
   DO i = 1, nchannels_rec
     chan = chanprof_in(i)%chan
-    tstore2             = coef_pccomp%planck2_in(chan) / Log(1 + coef_pccomp%planck1_in(chan) / pccomp%total_pccomp(i))
+    tstore2 = coef_pccomp%planck2_in(chan) / LOG(1 + coef_pccomp%planck1_in(chan) / pccomp%total_pccomp(i))
     pccomp%bt_pccomp(i) = (tstore2 - coef_pccomp%ff_bco_in(chan)) / coef_pccomp%ff_bcs_in(chan)
   ENDDO
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_PC', 1_jpim, ZHOOK_HANDLE)

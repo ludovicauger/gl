@@ -39,7 +39,7 @@ USE MODD_SURFEX_n, ONLY : ISBA_DIAG_t
 USE MODD_CSTS,            ONLY : XDAY, XPI, XRHOLW, XLVTT, NDAYSEC
 USE MODD_SURF_PAR,        ONLY : XUNDEF 
 !
-USE MODD_ASSIM,           ONLY : LOBSWG, NITRAD, NPRINTLEV, NECHGU, XRD1, XRSCALDW,   &
+USE MODD_ASSIM,           ONLY : LOBSWG, NITRAD, NPRINTLEV, NECHGU,NECHGXFU, XRD1, XRSCALDW,   &
                                  XRTHR_QC, XSIGWGB, XSIGWGO, XSIGWGO_MAX, XAT2M_ISBA, &
                                  XAHU2M_ISBA, XAZON10M_ISBA, XAMER10M_ISBA, LPIO
 !
@@ -171,11 +171,45 @@ IF ( NPRINTLEV > 1 ) THEN
   WRITE(*,*) 'value in PREP file => SAND      ',SUM(ZSAB)/KI
   WRITE(*,*) 'value in PREP file => CLAY      ',SUM(ZARG)/KI
 ENDIF
+<<<<<<< HEAD
 
 ! First guess
 IF ( IO%LCANOPY) THEN
   ZTCLS(:)=XAT2M_ISBA(:,1)
   ZHCLS(:)=XAHU2M_ISBA(:,1)
+=======
+!
+! SST not used in cacsts
+ZSSTC(:)    = 0.
+!
+WHERE ( ZWS0(:)/=XUNDEF )
+  ZWS(:) = ZWS0(:) * XRD1   * XRHOLW  ! conversion of m3/m3 -> mm
+  ZWP(:) = ZWP0(:) * ZD2(:) * XRHOLW  ! conversion of m3/m3 -> mm
+  ZTL(:) = ZTL0(:) * ZD2(:) * XRHOLW  ! conversion of m3/m3 -> mm
+ENDWHERE
+!
+ZEVAP  (:) =  (PEVAP(:)/XLVTT*XDAY)/(NECHGXFU*3600.) ! conversion W/m2 -> mm/day
+ZEVAPTR(:) =  PEVAPTR(:)*XDAY 
+!
+! Set PIVEG (SURFIND.VEG.DOMI) since it is not available
+ZIVEG(:) = 0.0
+!
+!
+!  Read ASCAT SM observations (in percent)
+!
+INOBS = 0
+IF ( LOBSWG ) THEN
+  OPEN(UNIT=111,FILE='ASCAT_SM.DAT')
+  DO JI=1,KI
+    READ(111,*) ZSM_O(JI),ZSIG_SMO(JI),ZLSM_O(JI)
+    ! data rejection if not on land
+    ! data rejection of error too large
+    IF ( ZLSM_O(JI)<1.0 .OR. ZSIG_SMO(JI)>XSIGWGO_MAX ) ZSM_O(JI) = 999.0 
+    IF ( ZSM_O(JI)/=999.0 ) INOBS = INOBS + 1
+  ENDDO
+  CLOSE(UNIT=111)
+  IF ( NPRINTLEV > 0 ) WRITE(*,*) 'READ ASCAT SM OK'
+>>>>>>> mf-CY46T1_bf.02
 ELSE
   IF ( IO%NPATCH > 2 ) THEN
     CALL ABOR1_SFX('ABORT: NPATCH > 2 NEED TO DEFINE WHICH PATCH(ES) ARE REPRESENTATIVE FOR OBSERVED T2M')

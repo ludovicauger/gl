@@ -1,4 +1,4 @@
-SUBROUTINE ESCALJGS(YDGEOMETRY)
+SUBROUTINE ESCALJGS(YDGEOMETRY,YD_JB_STRUCT)
 
 !**** *ESCALJGS*  - DEFINE INNER PRODUCT FOR JG IN SPECTRAL SPACE
 !                              FOR ALADIN
@@ -43,7 +43,8 @@ SUBROUTINE ESCALJGS(YDGEOMETRY)
 !      T. Montmerle (May 2011) : oopsimization
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !                               and renamed function
-!                               O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!      A.Ambar: Mar-2018 (CY46), Adaptation with calling routine changes (suescal.F90)
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -52,13 +53,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
-USE YOMJG    , ONLY : JB_STRUCT  ! JB_DATA%SPJB, FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
+USE YOMJG    , ONLY : TYPE_JB_STRUCT  ! JB_DATA%SPJB, FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
+TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
 INTEGER(KIND=JPIM) :: IKSTAR, ILEVO, IM, IN, JLEV, JSP, JFIELD, IPTJB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -81,18 +83,18 @@ IF (NCNTVAR == 1) THEN
 !*      1.    CONTROL VARIABLES ARE MODEL VARIABLES
 !              -------------------------------------
 
-  DO JFIELD=1,JB_STRUCT%CONFIG%N_SPJB_VARS
-    IPTJB = JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
+  DO JFIELD=1,YD_JB_STRUCT%CONFIG%N_SPJB_VARS
+    IPTJB = YD_JB_STRUCT%SPJB_VARS_INFO(JFIELD)%IPTJB
 
-    IF (JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    IF (YD_JB_STRUCT%SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
       IF(NPSP == 1)THEN
         DO JSP=1,NSPEC2
           IN=YDGEOMETRY%YRLAP%NVALUE(JSP)
           IM=YDGEOMETRY%YRELAP%MVALUE(JSP)
           IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-          JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,IPTJB) = &
-            & JB_STRUCT%JB_DATA%FGSCNM2D(IKSTAR,IPTJB)* &
-            & JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,IPTJB)**2
+          YD_JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,IPTJB) = &
+            & YD_JB_STRUCT%JB_DATA%FGSCNM2D(IKSTAR,IPTJB)* &
+            & YD_JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,IPTJB)**2
         ENDDO
       ENDIF
     ELSE
@@ -102,9 +104,9 @@ IF (NCNTVAR == 1) THEN
         IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
         DO JLEV=1,NFLEVL
           ILEVO=MYLEVS(JLEV)
-          JB_STRUCT%JB_DATA%SPJB%SP3D(JLEV,JSP,IPTJB) = &
-            & JB_STRUCT%JB_DATA%FGSCNM3D(ILEVO,IKSTAR,IPTJB)* &
-            & JB_STRUCT%JB_DATA%SPJB%SP3D(JLEV,JSP,IPTJB)**2
+          YD_JB_STRUCT%JB_DATA%SPJB%SP3D(JLEV,JSP,IPTJB) = &
+            & YD_JB_STRUCT%JB_DATA%FGSCNM3D(ILEVO,IKSTAR,IPTJB)* &
+            & YD_JB_STRUCT%JB_DATA%SPJB%SP3D(JLEV,JSP,IPTJB)**2
         ENDDO
       ENDDO
     ENDIF
@@ -118,11 +120,11 @@ ELSEIF (NCNTVAR == 2) THEN
 !              ----------------------------------------------------
 
   DO JSP=1,NSPEC2
-    JB_STRUCT%JB_DATA%SPJB%SP3D(:,JSP,:) = 1.0_JPRB
+    YD_JB_STRUCT%JB_DATA%SPJB%SP3D(:,JSP,:) = 1.0_JPRB
   ENDDO
 
   DO JSP=1,NSPEC2
-    JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,:) = 1.0_JPRB
+    YD_JB_STRUCT%JB_DATA%SPJB%SP2D(JSP,:) = 1.0_JPRB
   ENDDO
 
 !    -------------------------------------------------------------

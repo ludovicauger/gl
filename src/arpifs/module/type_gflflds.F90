@@ -1,8 +1,10 @@
 MODULE TYPE_GFLFLDS
 
 USE PARKIND1  ,ONLY : JPIM
-USE YOM_YGFL  ,ONLY : JPAERO,JPGHG,JPCHEM,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
- & JPGFL,JPNAMED_GFL,JPFORC,JPEZDIAG,JPTRAC,JPSLDIA,JPCH4S,JPCRM
+
+USE YOM_YGFL  ,ONLY : JPAERO,JPGHG,JPCHEM,JPLIMA,JPNOGW,JPUVP,JPAEROUT,JPERA40, &
+ & JPGFL,JPNAMED_GFL,JPFORC,JPEZDIAG,JPSLDIA,JPCH4S,JPCRM
+USE YOE_AERODIAG, ONLY : NPAERAOT, NPAERLISI
 
 IMPLICIT NONE
 SAVE
@@ -16,8 +18,10 @@ SAVE
 !   F. Vana & M. Kharoutdinov 06-Feb-2015  Super-parametrization scheme.
 
 ! ky: to be moved later in YOM_YGFL
-INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPCHEM-JPFORC- &
- & JPEZDIAG-JPAERO-JPTRAC-JPERA40-JPNOGW-JPSLDIA-JPCH4S-JPAEROUT-JPUVP-JPCRM
+
+INTEGER(KIND=JPIM),PARAMETER :: JPEXT=JPGFL-JPNAMED_GFL-JPGHG-JPCHEM-JPLIMA-JPFORC- &
+ & JPEZDIAG-JPAERO-JPERA40-JPNOGW-JPSLDIA-JPCH4S-NPAERAOT-NPAERLISI-&
+ & JPAEROUT-JPUVP-JPCRM
 
 TYPE TYPE_IGFLFLD
 ! List of GFL variables without derivatives for integer variables.
@@ -40,6 +44,8 @@ INTEGER(KIND=JPIM) :: IH        ! Hail
 INTEGER(KIND=JPIM) :: ITKE      ! TKE (total kinetic entrainment)
 INTEGER(KIND=JPIM) :: IAERO     ! Aerosols
 INTEGER(KIND=JPIM) :: IEXT      ! Extra-GFL
+
+INTEGER(KIND=JPIM) :: ILIMA     ! LIMA group
 ! * other variables:
 INTEGER(KIND=JPIM) :: IDAL      ! downdraught mesh fraction (for ALARO physics)
 INTEGER(KIND=JPIM) :: IDOM      ! downdraught vertical velocity (for ALARO physics)
@@ -66,10 +72,11 @@ INTEGER(KIND=JPIM) :: ILRCH4    ! CH4 (methane) loss rate
 INTEGER(KIND=JPIM) :: IFORC     ! Forcings (1D model)
 INTEGER(KIND=JPIM) :: IEZDIAG   ! Easy diagnostics (for AROME physics)
 INTEGER(KIND=JPIM) :: IGHG      ! Greenhouse gases (ECMWF)
-INTEGER(KIND=JPIM) :: ITRAC     ! Tracers (ECMWF)
 INTEGER(KIND=JPIM) :: ICHEM     ! Chemical species (ECMWF)
 INTEGER(KIND=JPIM) :: IERA40    ! ERA40 reanalysis fields
 INTEGER(KIND=JPIM) :: INOGW     ! Diagnostic fields for NORO GWD scheme (ECMWF)
+INTEGER(KIND=JPIM) :: IAERAOT   ! Aerosol layer optical thicknesses
+INTEGER(KIND=JPIM) :: IAERLISI  ! Aerosol lidar simulator (extinction and backscatter)
 INTEGER(KIND=JPIM) :: IAEROUT   ! Output aerosols for diagnostics
 INTEGER(KIND=JPIM) :: IUVP      ! Output fields for UV processor
 INTEGER(KIND=JPIM) :: ISLDIA    ! Semi-Lagrangian dynamics diagnostic fields
@@ -133,6 +140,10 @@ INTEGER(KIND=JPIM) :: IAEROM    !
 INTEGER(KIND=JPIM) :: IEXT      ! Extra-GFL
 INTEGER(KIND=JPIM) :: IEXTL     ! 
 INTEGER(KIND=JPIM) :: IEXTM     !
+
+INTEGER(KIND=JPIM) :: ILIMA  ! LIMA group
+INTEGER(KIND=JPIM) :: ILIMAL ! 
+INTEGER(KIND=JPIM) :: ILIMAM !
 ! * other variables (irrelevant horizontal derivatives):
 INTEGER(KIND=JPIM) :: IDAL      ! downdraught mesh fraction (for ALARO physics)
 INTEGER(KIND=JPIM) :: IDOM      ! downdraught vertical velocity (for ALARO physics)
@@ -159,10 +170,11 @@ INTEGER(KIND=JPIM) :: ILRCH4    ! CH4 (methane) loss rate
 INTEGER(KIND=JPIM) :: IFORC     ! Forcings (1D model)
 INTEGER(KIND=JPIM) :: IEZDIAG   ! Easy diagnostics (for AROME physics)
 INTEGER(KIND=JPIM) :: IGHG      ! Greenhouse gases (ECMWF)
-INTEGER(KIND=JPIM) :: ITRAC     ! Tracers (ECMWF)
 INTEGER(KIND=JPIM) :: ICHEM     ! Chemistry fields (ECMWF)
 INTEGER(KIND=JPIM) :: IERA40    ! ERA40 reanalysis fields
 INTEGER(KIND=JPIM) :: INOGW     ! Diagnostic fields for NORO GWD scheme (ECMWF)
+INTEGER(KIND=JPIM) :: IAERAOT   ! Aerosol layer optical thicknesses
+INTEGER(KIND=JPIM) :: IAERLISI  ! Aerosol lidar simulator (extinction and backscatter)
 INTEGER(KIND=JPIM) :: IAEROUT   ! Output aerosols for diagnostics
 INTEGER(KIND=JPIM) :: IUVP      ! Output fields for UV processor
 INTEGER(KIND=JPIM) :: ISLDIA    ! Semi-Lagrangian dynamics diagnostic fields
@@ -226,6 +238,10 @@ LOGICAL :: LLAEROM(JPAERO)   !
 LOGICAL :: LLEXT(JPEXT)      ! Extra-GFL
 LOGICAL :: LLEXTL(JPEXT)     ! 
 LOGICAL :: LLEXTM(JPEXT)     !
+
+LOGICAL :: LLLIMA(JPLIMA)     ! LIMA group
+LOGICAL :: LLLIMAL(JPLIMA)    ! 
+LOGICAL :: LLLIMAM(JPLIMA)    !
 ! * other variables (irrelevant horizontal derivatives):
 LOGICAL :: LLDAL      ! downdraught mesh fraction (for ALARO physics)
 LOGICAL :: LLDOM      ! downdraught vertical velocity (for ALARO physics)
@@ -252,10 +268,11 @@ LOGICAL :: LLLRCH4    ! CH4 (methane) loss rate
 LOGICAL :: LLFORC(JPFORC)     ! Forcings (1D model)
 LOGICAL :: LLEZDIAG(JPEZDIAG) ! Easy diagnostics (for AROME physics)
 LOGICAL :: LLGHG(JPGHG)       ! Greenhouse gases (ECMWF)
-LOGICAL :: LLTRAC(JPTRAC)     ! Tracers (ECMWF)
 LOGICAL :: LLCHEM(JPCHEM)     ! Chemistry fields (ECMWF) 
 LOGICAL :: LLERA40(JPERA40)   ! ERA40 reanalysis fields
 LOGICAL :: LLNOGW(JPNOGW)     ! Diagnostic fields for NORO GWD scheme (ECMWF)
+LOGICAL :: LLAERAOT(NPAERAOT) ! Aerosol layer optical thicknesses
+LOGICAL :: LLAERLISI(NPAERLISI)!Aerosol lidar simulator (extinction and backscatter)
 LOGICAL :: LLAEROUT(JPAEROUT) ! Output aerosols for diagnostics
 LOGICAL :: LLUVP(JPUVP)       ! Output fields for UV processor
 LOGICAL :: LLSLDIA(JPSLDIA)   ! Semi-Lagrangian dynamics diagnostic fields

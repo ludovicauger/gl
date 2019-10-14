@@ -1,5 +1,5 @@
 SUBROUTINE CHEM_SCAV &
- & ( KIDIA , KFDIA  , KLON , KLEV , KCHEM , KCHEM_SCAV, KSTEP, PTSPHY, &
+ & ( YDCHEM,YDECLDP,YDEDBUG,YGFL,KIDIA , KFDIA  , KLON , KLEV , KCHEM , KCHEM_SCAV, KSTEP, PTSPHY, &
  &   PRSF1, PDP , PTP, PFLXR, PFLXS, PCLCOV, PCLWAT, PCLICE, PRAIN, PSNOW, PCEN, PTENC0, &
  &   PTENC1, PWLOSS, PPRCOV  )
 
@@ -58,15 +58,15 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RD, RLVTT ,RLSTT ,RTT 
 USE YOMLUN   , ONLY : NULOUT
-USE YOEDBUG  , ONLY : YREDBUG
-USE YOM_YGFL , ONLY : YGFL
-USE YOECLDP  , ONLY : YRECLDP
+USE YOEDBUG  , ONLY : TEDBUG
+USE YOM_YGFL , ONLY : TYPE_GFLD
+USE YOECLDP  , ONLY : TECLDP
 USE YOETHF   , ONLY :  R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,&
  & RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-USE YOMCHEM  , ONLY : YRCHEM
+USE YOMCHEM  , ONLY : TCHEM
 IMPLICIT NONE
 
 !-----------------------------------------------------------------------
@@ -74,6 +74,10 @@ IMPLICIT NONE
 !*       0.1  ARGUMENTS
 !             ---------
 
+TYPE(TCHEM)       ,INTENT(INOUT):: YDCHEM
+TYPE(TECLDP)      ,INTENT(INOUT):: YDECLDP
+TYPE(TEDBUG)      ,INTENT(INOUT):: YDEDBUG
+TYPE(TYPE_GFLD)   ,INTENT(INOUT):: YGFL
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV, KCHEM, KCHEM_SCAV, KSTEP
 
 REAL(KIND=JPRB),INTENT(IN)    :: PDP(KLON,KLEV) , PRSF1(KLON,KLEV) , PTP(KLON,KLEV)   
@@ -91,7 +95,7 @@ REAL(KIND=JPRB),INTENT(OUT)   :: PWLOSS(KLON,KCHEM_SCAV), PTENC1(KLON,KLEV,KCHEM
 INTEGER(KIND=JPIM), PARAMETER :: IMODE = 1 ! Choice of parameter scheme. Scheme 2 is optimized for TM5
 INTEGER(KIND=JPIM) :: JK, JL, JT, IWETDEP
 
-REAL(KIND=JPRB) :: ZSCAV
+REAL(KIND=JPRB) :: ZSCAV, ZSCAV_COEF
 REAL(KIND=JPRB) :: ZBETA,  ZBETAR
 REAL(KIND=JPRB) :: ZDP, ZDX, ZDZ, ZFRAC, ZFUNC, ZRHO
 REAL(KIND=JPRB) :: ZEPSQLIQ, ZEPSFLX
@@ -99,7 +103,7 @@ REAL(KIND=JPRB) :: ZRD, ZLMMR2VMR, ZH2R, ZRET, ZHNRYEFT, ZHNRYEF
 REAL(KIND=JPRB) :: ZLIQ2TOT, ZICE2TOT, ZLIQ2GAS, ZICE2GAS, ZRAINW, ZFALLSP
 REAL(KIND=JPRB) :: ZPRCOV, ZCLCOV, ZFLXR, ZFLXS,ZFLXRB, ZFLXSB,  ZCLWAT, ZCLICE,ZCLTOT, ZMINCLCOV, ZMINPRCOV 
  ! Interstitial Fraction: 30% of aerosol remains in atmosphere
-REAL(KIND=JPRB)  ::  ZINTERST_FR  
+!obsolete REAL(KIND=JPRB)  ::  ZINTERST_FR  
 REAL(KIND=JPRB),PARAMETER  :: ZDGHNO3 = 0.136      ! viscosity of HNO3 in [cm2/s] 
 REAL(KIND=JPRB),PARAMETER  :: ZDGAIR  = 0.133      ! viscosity of air in [cm2/s] 
 REAL(KIND=JPRB),PARAMETER  :: ZXMHNO3    =1.008_JPRB + 14.007_JPRB + 3*16.0_JPRB ! HNO3 tracer mass
@@ -120,16 +124,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CHEM_SCAV',0,ZHOOK_HANDLE)
 ASSOCIATE(YCHEM=>YGFL%YCHEM, &
- & LCHEM_WDFR=>YRCHEM%LCHEM_WDFR, &
- & RCOVPMIN=>YRECLDP%RCOVPMIN, &
- & KSTPDBG=>YREDBUG%KSTPDBG, NSTPDBG=>YREDBUG%NSTPDBG)
-
+ & LCHEM_WDFR=>YDCHEM%LCHEM_WDFR, &
+ & RCOVPMIN=>YDECLDP%RCOVPMIN, &
+ & KSTPDBG=>YDEDBUG%KSTPDBG, NSTPDBG=>YDEDBUG%NSTPDBG)
 LLPRINT=.FALSE.
 LLCHEM_WDFR=LCHEM_WDFR
 LLCONV=.FALSE.
 
-ZINTERST_FR = 0.3_JPRB
-IF ( LLCHEM_WDFR ) ZINTERST_FR = 0.0_JPRB 
+!VH ZINTERST_FR = 0.3_JPRB
+!VH aerosol wet deposition in this routine appears too efficient.
+!VH instead use general scavening coefficient SCAV_COEF according to Bey (JGR 2011)
   
 ! deposition for convective Precip
 IF (.NOT. PRESENT(PPRCOV) )  LLCONV=.TRUE.
@@ -231,18 +235,40 @@ DO JK=1,KLEV
        IF ( YCHEM(JT)%HENRYA <=  0.0_JPRB ) CYCLE
 
 ! identify aerosols
-        LLWDAER = (TRIM(YCHEM(JT)%CNAME) == "SO4" &
-         & .OR. TRIM(YCHEM(JT)%CNAME) == "NH4" &
-         & .OR. TRIM(YCHEM(JT)%CNAME) == "NO3_A" & 
-         & .OR. TRIM(YCHEM(JT)%CNAME) == "PM10" & 
+        LLWDAER = (TRIM(YCHEM(JT)%CNAME) == "SO4"&
+         & .OR. TRIM(YCHEM(JT)%CNAME) == "NH4"&
+         & .OR. TRIM(YCHEM(JT)%CNAME) == "NO3_A"&
+         & .OR. TRIM(YCHEM(JT)%CNAME) == "PM10"&
          & .OR. TRIM(YCHEM(JT)%CNAME) == "PM25") 
 
        IWETDEP=IWETDEP+1
        ZHNRYEF=YCHEM(JT)%HENRYA
        ZH2R  =YCHEM(JT)%HENRYB
 
-!* scvaning coefficient according to "Harvard wet deposition scheme for GMI" Jacobs, D.J. 2000
-! zscav should be solved fration ->  henry 
+       IF ( LLWDAER ) THEN 
+! Introduce scavenging coefficients for aerosol according to
+! Bourgeois and Bey, JGR 2011
+         IF (PTP(JL,JK) < 248.0_JPRB) THEN
+            ! for stratiform ice clouds:
+            ZSCAV_COEF = 0.06
+         ELSEIF (PTP(JL,JK) < 268.0_JPRB) THEN
+            ! For stratiform mixed clouds: 
+            ZSCAV_COEF = 0.06
+            ! Adaptation needed for Coarse Soluable (0.75) and Coarse Insoluable (0.4)
+         ELSE ! PTP > 273 Kelvin
+            ! For stratiform liquid clouds:
+            ZSCAV_COEF = 0.1
+            ! Variation needed for different kind of particles, 
+            ! ranging from 0.06 (nucl mode)-0.99 ( coarse soluable )
+            ! Value of 0.1 is based on tuning - not yet best.
+         ENDIF
+
+      ELSE 
+! Gas-phase removal, based on Henry solubility
+
+
+!* scavenging coefficient according to "Harvard wet deposition scheme for GMI" Jacobs, D.J. 2000
+! zscav should be solved fraction ->  henry 
 !* Retention coefficient for mixed clouds
         IF (PTP(JL,JK) < 268.0_JPRB) THEN
           IF (TRIM(YCHEM(JT)%CNAME) == "H2O2") THEN
@@ -301,7 +327,9 @@ DO JK=1,KLEV
 !* ice phase to total fraction 
         ZICE2TOT=ZICE2GAS/(1.0_JPRB+ZLIQ2GAS+ZICE2GAS)  
 
-!* total 
+      ENDIF ! Definition of henry-solubility (LWDAER=FALSE) 
+
+!* total cloud and ice water content
        ZCLTOT=ZCLWAT + ZCLICE 
 
 !* Rain-out in Cloud
@@ -319,8 +347,9 @@ DO JK=1,KLEV
 !* scavenging coefficient  in s-1 
  !In-cloud scavenging is different for aerosol than for gas-phase 
         IF ( LLWDAER ) THEN
-         ! aerosol: use interstitial fraction 
-          ZSCAV=(1.0_JPRB-ZINTERST_FR)*ZBETAR
+         ! aerosol: no longer use interstitial fraction 
+          ! ZSCAV=(1.0_JPRB-ZINTERST_FR)*ZBETAR
+          ZSCAV = ZSCAV_COEF * ZBETAR
         ELSE
           ZSCAV=(ZRET*ZLIQ2TOT + ZICE2TOT)*ZBETAR
         ENDIF  
@@ -357,7 +386,7 @@ DO JK=1,KLEV
 !!*   wash-out with rain  when flux is positive and no rain formation or evaporation 
 !    IF (ZFLXR > ZEPSFLX .AND. ABS(ZBETA) <= ZEPSFLX ) THEN    
 !*   wash-out with rain  when flux is positive  
-    IF (ZFLXR > ZEPSFLX ) THEN    
+    IF (ZFLXR > ZEPSFLX .OR. ZFLXS > ZEPSFLX) THEN    
        IF ( IMODE == 1 ) THEN
 ! calculate fraction in rainwater according to Henry 
 !* rain water in box in kg/kg
@@ -368,6 +397,37 @@ DO JK=1,KLEV
              ZRAINW = (PRAIN(JL,JK)+PSNOW(JL,JK)) / ZPRCOV ! + PSNOW(JL,JK) ! use prognostic variable from input 
            ENDIF
 
+          IF ( LLWDAER ) THEN
+! aerosol removal: rain
+            ! ZSCAV=(8.4E-6_JPRB*(ZFLXR*3600_JPRB)**0.79_JPRB ) ! from H.Webster and Thomson,2014
+            ! ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
+            ! ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
+            ! ZFUNC=MAX(0.97_JPRB, ZFUNC)
+! aerosol removal: snow
+            ! ZSCAV=(8.E-6_JPRB*(ZFLXS*3600_JPRB)**0.305_JPRB ) ! from H.Webster and Thomson,2014
+            ! ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
+            ! ZDX = ZDX + PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
+            ! ZFUNC=MAX(0.97_JPRB, ZFUNC)
+
+            !alternatively, follow Croft et al. (ACP 2009)
+            ! where ZCOEF_BC is defined such that this matches with
+            ! the assumed rain drop diameter of 4 mm
+            ! They provide values ranging from 0.1 (coarse soluable)
+            ! to 1e-4 (Aitken).
+            ! Here assume aerosol on accumulation mode (1E-3 m^2 kg^(-1))
+
+            ! Rain:
+            ZSCAV = ZFLXR * 1E-3 
+            ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
+            ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
+
+            ! add for snow: assume 5E-3 m2/kg 
+            ZSCAV = ZFLXS * 5.E-3_JPRB 
+            ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
+            ZDX = ZDX + PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
+
+          ELSE
+! gas phase removal
  !* liquid phase to gas phase fraction - henry's law
           ZLIQ2GAS=ZHNRYEFT*ZRAINW*ZRD*PTP(JL,JK)*ZLMMR2VMR 
 !* liquid phase to total fraction for Henry equilibrium ! used if Henry limited
@@ -377,15 +437,15 @@ DO JK=1,KLEV
           ZSCAV=ZFLXR*0.1_JPRB ! exponent of eq 14, k'i=1 cm-1 = 0.1 mm-1
 
           ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
-
 ! compare henry limited vs mass transfer limited
-         IF ( ZLIQ2TOT > (1.0_JPRB -  ZFUNC) .OR. LLWDAER  ) THEN
-           ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
-         ELSE
+            IF ( ZLIQ2TOT > (1.0_JPRB -  ZFUNC)  ) THEN
+              ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
+            ELSE
 !  dissolved fraction is flux from above (PWLOSS) + disolved rain water content ! eq 17  minus delta m_i_top      
-           ZDX = MIN(0.0_JPRB, (1.0_JPRB - ZLIQ2TOT) * ( PWLOSS(JL,IWETDEP) * PTSPHY) / (ZDP/RG) - ZLIQ2TOT * &
-             & PCEN(JL,JK,JT) * ZPRCOV )   ! in kg kg-1
-        ENDIF
+              ZDX = MIN(0.0_JPRB, (1.0_JPRB - ZLIQ2TOT) * ( PWLOSS(JL,IWETDEP) * PTSPHY) / (ZDP/RG) - ZLIQ2TOT *&
+                & PCEN(JL,JK,JT) * ZPRCOV )   ! in kg kg-1
+            ENDIF
+          ENDIF
         PTENC1 (JL,JK,JT) = PTENC1(JL,JK,JT) + ZDX/PTSPHY                ! in kg kg-1 s-1
         PWLOSS(JL,IWETDEP) = PWLOSS(JL,IWETDEP) - ZDX/PTSPHY * ZDP/RG             ! in kg m-2 s-1
 

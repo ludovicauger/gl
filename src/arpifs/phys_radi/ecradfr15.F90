@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ECRADFR15(YDDIM)
+SUBROUTINE ECRADFR15(YDDIM,YDRIP)
 
 !**** *ECRADFR15*   - MODIFY FREQUENCY OF FULL-RADIATION COMPUTATIONS
 !****                 FROZEN VERSION (CYCLE 15) OF ECRADFR
@@ -49,13 +49,15 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT3   , ONLY : NSTEP
 USE YOMRAD15 , ONLY : NRADFR15 ,NRADNFR15,NRADSFR15,LERAD6H15
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 
 !      ----------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TDIM) , INTENT(IN) :: YDDIM
+TYPE(TRIP)  ,INTENT(INOUT):: YDRIP
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
@@ -65,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECRADFR15',0,ZHOOK_HANDLE)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, &
- & TSTEP=>YRRIP%TSTEP)
+ & TSTEP=>YDRIP%TSTEP)
 !      ----------------------------------------------------------------
 
 IF (NSMAX >= 63.AND. LERAD6H15) THEN
@@ -76,7 +78,7 @@ IF (NSMAX >= 63.AND. LERAD6H15) THEN
   ENDIF
 ENDIF
 
-CALL UPDTIER15 ( NSTEP,NRADFR15,TSTEP )
+CALL UPDTIER15(YDRIP,NSTEP,NRADFR15,TSTEP)
 
 !     ------------------------------------------------------------------
 END ASSOCIATE

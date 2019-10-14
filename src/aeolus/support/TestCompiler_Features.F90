@@ -4,11 +4,9 @@ program TestCompiler_Features
   ! written by: J. de Kloe
   !
   ! Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features
 
   implicit none

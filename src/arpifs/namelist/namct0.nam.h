@@ -1,5 +1,5 @@
 !    ------------------------------------------------------------------
-NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
+NAMELIST/NAMCT0/LFDBOP,LFBDAP &
               &,LECMWF,LARPEGEF,LARPEGEF_TRAJHR,LARPEGEF_TRAJBG,LSMSSIG &
               &,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG &
               &,CFPNCF,CFCLASS,CTYPE,CNPPATH,CNDISPP,CFDIRLST,CSCRIPT_PPSERVER &
@@ -16,21 +16,26 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,NDHPTS &
               &,NFRMASSCON,NMASSCONS &
               &,LIOLEVG, NUNDEFLD &
-              &,LGUESS,LOBS,LOBSC1,LSIMOB,LNOBGON &
+              &,LGUESS,LOBS,LOBSC1,LSIMOB &
               &,LSCREEN,L_SPLIT_SCREEN,L_SCREEN_CALL, LSCREEN_OPENMP &
               &,LMONITORING &
               &,LINFLAT,LINFLP9,LINFLF1 &
               &,NCNTVAR, NINTERPTRAJ, NINTERPINCR &
-              &,LSPRT,LNHDYN &
+              &,LSPRT,LNHEE,LNHQE &
               &,LRPLANE,LALLOPR &
               &,LREGETA,LVFE_REGETA &
               &,LREFOUT &
               &,LOLDPP, NOPT_MEMORY &
-              &,LREFGEN,LSLPHY &
-              &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
+              &,LREFGEN &
               &,LTRAJNH &
               &,LBACKG,LSPBSBAL,LAROME &
+<<<<<<< HEAD
               &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT&
               &,LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV&
               &,LGRIB_API,LCOUPLO4, L4DVAR,LMSGINIT
+=======
+              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT &
+              &,LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV &
+              &,LGRIB_API,LCOUPLO4, L4DVAR, L_OOPS
+>>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------

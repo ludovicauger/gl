@@ -37,10 +37,10 @@ module BrcGrouping
   !  18-Jun-2013 M. Rennie   add method to accumulate integer numbers
   !                          of BRCs, hard-coded for now
   !  06-Feb-2014 M. Rennie   option to control prints
+  !  09-Mar-2017 J. de Kloe  added get_group_id_for_meas routine
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Working_Datastructure, only: WorkingDataType, Meas_Level_Data_Type
 
   ! TODO: rename BRC_Grouping_Params_type to Meas_grouping_Params_type
@@ -898,6 +898,97 @@ contains
                                      first_meas_group_Rayleigh, error_flag)
 
   end subroutine find_grouping_possibilities_Ray
+    !  #]
+  subroutine get_group_id_for_meas(WorkingData, channel, meas_index, &
+                                   group_index, error_flag)
+    !  #[ search index for group that contains a given measurement
+    TYPE(WorkingDataType), intent(in)  :: WorkingData ! input
+    integer,               intent(in)  :: channel     ! input
+    integer,               intent(in)  :: meas_index  ! input
+    integer,               intent(out) :: group_index ! output
+    integer,               intent(out) :: error_flag  ! output
+
+    ! local variables
+    error_flag = no_error
+    
+    if (channel .eq. Mie_channel) then
+       call get_group_id_for_mie_meas(WorkingData, meas_index, &
+                                      group_index, error_flag)
+    end if
+    if (channel .eq. Rayleigh_channel) then
+       call get_group_id_for_rayl_meas(WorkingData, meas_index, &
+                                       group_index, error_flag)
+    end if
+
+  end subroutine get_group_id_for_meas
+    !  #]
+  subroutine get_group_id_for_mie_meas(WorkingData, meas_index, &
+                                       group_index, error_flag)
+    !  #[ search id for mie group that contains a given measurement
+    TYPE(WorkingDataType), intent(in)  :: WorkingData ! input
+    integer,               intent(in)  :: meas_index  ! input
+    integer,               intent(out) :: group_index ! output
+    integer,               intent(out) :: error_flag  ! output
+
+    ! local variables
+    integer :: i, num_groups
+    
+    error_flag = no_error
+    group_index = -1
+    
+    num_groups = WorkingData%nr_of_Mie_groups
+    searchloop: do i=1,num_groups
+       if ( (meas_index .ge. &
+             WorkingData%Mie_Group_Results(i)%first_Meas) .and. &
+            (meas_index .le. &
+             WorkingData%Mie_Group_Results(i)%last_Meas)        ) then
+          group_index = i
+          exit searchloop
+       end if
+    end do searchloop
+
+    if (group_index .eq. -1) then
+       call logmsg(log_error, &
+            "ERROR in get_group_id_for_mie_meas. Could not find group "//&
+            "that holds this measurement...")
+       error_flag = error_programming
+    end if
+    
+  end subroutine get_group_id_for_mie_meas
+    !  #]
+  subroutine get_group_id_for_rayl_meas(WorkingData, meas_index, &
+                                        group_index, error_flag)
+    !  #[ search id for rayl. group that contains a given measurement
+    TYPE(WorkingDataType), intent(in)  :: WorkingData ! input
+    integer,               intent(in)  :: meas_index  ! input
+    integer,               intent(out) :: group_index ! output
+    integer,               intent(out) :: error_flag  ! output
+
+    ! local variables
+    integer :: i, num_groups
+    
+    error_flag = no_error
+    group_index = -1
+    
+    num_groups = WorkingData%nr_of_Rayleigh_groups
+    searchloop: do i=1,num_groups
+       if ( (meas_index .ge. &
+             WorkingData%Rayleigh_Group_Results(i)%first_Meas) .and. &
+            (meas_index .le. &
+             WorkingData%Rayleigh_Group_Results(i)%last_Meas)        ) then
+          group_index = i
+          exit searchloop
+       end if
+    end do searchloop
+
+    if (group_index .eq. -1) then
+       call logmsg(log_error, &
+            "ERROR in get_group_id_for_rayl_meas. Could not find group "//&
+            "that holds this measurement...")
+       error_flag = error_programming
+    end if
+    
+  end subroutine get_group_id_for_rayl_meas
     !  #]
   subroutine delete_group_definitions(first_meas_group)
     !  #[

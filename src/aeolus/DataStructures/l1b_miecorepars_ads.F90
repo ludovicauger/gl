@@ -20,10 +20,10 @@ module L1B_MieCorePars_ADS
   !  16-Feb-2012 J. de kloe  simplify Get_ByteSize* functions
   !  15-Jan-2014 J. de Kloe  adapted to L1B v6.02
   !  06-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !  24-Jul-2017 M. Rennie   Adapt to L1B v7.00, IODD 4/07
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: IntAuc, IntAul, IntAl, IntAd, FAdoxy, &
@@ -50,24 +50,37 @@ module L1B_MieCorePars_ADS
 
   implicit none
 
-  TYPE L1B_MieCorePars_ADS_type ! see sec. 6.3.5, table 6-155, of L1B_iodd 3.11
+  TYPE L1B_MieCorePars_ADS_type ! see sec. 6.3.5, table 6-27, of L1B_iodd 4/07
      !                  1234567890123456789012345678901
-     real(FAdoxy)    :: gaussian_width_A            ! 
-     real(FAdoxy)    :: peak_error_threshold        ! 
-     integer(IntAul) :: max_num_iterations          ! 
-     real(FAdoxy)    :: SNR_threshold               ! 
-     real(FAdoxy)    :: start_FWHM                  ! ACCD pixel
-     real(FAdoxy)    :: residual_error_threshold    ! a.u.
-     integer(IntAuc) :: max_iterations_Lorentz_fit  ! 
-     real(FAdoxy)    :: FWHM_upper_threshold        ! ACCD pixel
-     real(FAdoxy)    :: FWHM_lower_threshold        ! ACCD pixel
-     real(FAdoxy)    :: peak_height_upper_threshold ! ACCD counts
-     real(FAdoxy)    :: peak_height_lower_threshold ! ACCD counts
-     real(FAdoxy)    :: peak_location_threshold     ! ACCD pixel
-     real(FAdoxy)    :: nonlinear_opt_threshold     ! a.u.
-     integer(IntAul) :: max_iterations_nonlin_opt   ! a.u.
-     integer(IntAul) :: num_spectral_sub_samples    ! a.u.
-     logical         :: downhill_simplex_on         ! 
+     real(FAdoxy)    :: gaussian_width_A               ! 
+     real(FAdoxy)    :: peak_error_threshold           !
+     real(FAdoxy)    :: peak_error_threshold_r_p       ! r_p = reference pulse
+     integer(IntAul) :: max_num_iterations             ! 
+     real(FAdoxy)    :: SNR_threshold                  ! 
+     real(FAdoxy)    :: start_FWHM                     ! ACCD pixel
+     real(FAdoxy)    :: residual_error_threshold       ! a.u.
+     integer(IntAuc) :: max_iterations_Lorentz_fit     ! 
+     real(FAdoxy)    :: FWHM_upper_threshold           ! ACCD pixel
+     real(FAdoxy)    :: FWHM_lower_threshold           ! ACCD pixel
+     real(FAdoxy)    :: peak_height_upper_threshold    ! ACCD counts
+     real(FAdoxy)    :: peak_height_lower_threshold    ! ACCD counts
+     real(FAdoxy)    :: peak_location_threshold        ! ACCD pixel
+     real(FAdoxy)    :: nonlinear_opt_threshold        ! a.u.
+     integer(IntAul) :: max_iterations_nonlin_opt      ! a.u.
+     integer(IntAul) :: num_spectral_sub_samples       ! a.u.
+     real(FAdoxy)    :: SNR_threshold_r_p              !
+     real(FAdoxy)    :: start_FWHM_r_p                 ! ACCD pixel
+     real(FAdoxy)    :: residual_error_threshold_r_p   ! a.u.
+     integer(IntAuc) :: max_iterations_Lorentz_fit_r_p !
+     real(FAdoxy)    :: FWHM_upper_threshold_r_p        ! ACCD pixel
+     real(FAdoxy)    :: FWHM_lower_threshold_r_p        ! ACCD pixel 
+     real(FAdoxy)    :: peak_height_upper_threshold_r_p ! ACCD counts
+     real(FAdoxy)    :: peak_height_lower_threshold_r_p ! ACCD counts
+     real(FAdoxy)    :: peak_location_threshold_r_p     ! ACCD pixel
+     real(FAdoxy)    :: nonlinear_opt_threshold_r_p     ! a.u.
+     integer(IntAul) :: max_iterations_nonlin_opt_r_p   ! a.u.
+     integer(IntAul) :: num_spectral_sub_samples_r_p    ! a.u.
+     logical         :: downhill_simplex_on             ! 
   END TYPE L1B_MieCorePars_ADS_type
 
   !  #]
@@ -87,22 +100,35 @@ contains
        return
     END IF
 
-    L1B_MieCorePars_ADS%gaussian_width_A            = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%peak_error_threshold        = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%max_num_iterations          = missing_indicator_IntAul
-    L1B_MieCorePars_ADS%SNR_threshold               = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%start_FWHM                  = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%residual_error_threshold    = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%max_iterations_Lorentz_fit  = missing_indicator_IntAuc
-    L1B_MieCorePars_ADS%FWHM_upper_threshold        = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%FWHM_lower_threshold        = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%peak_height_upper_threshold = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%peak_height_lower_threshold = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%peak_location_threshold     = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%nonlinear_opt_threshold     = missing_indicator_FAdoxy
-    L1B_MieCorePars_ADS%max_iterations_nonlin_opt   = missing_indicator_IntAul
-    L1B_MieCorePars_ADS%num_spectral_sub_samples    = missing_indicator_IntAul
-    L1B_MieCorePars_ADS%downhill_simplex_on         = .false.
+    L1B_MieCorePars_ADS%gaussian_width_A                = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%peak_error_threshold            = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%peak_error_threshold_r_p        = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%max_num_iterations              = missing_indicator_IntAul
+    L1B_MieCorePars_ADS%SNR_threshold                   = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%start_FWHM                      = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%residual_error_threshold        = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%max_iterations_Lorentz_fit      = missing_indicator_IntAuc
+    L1B_MieCorePars_ADS%FWHM_upper_threshold            = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%FWHM_lower_threshold            = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%peak_height_upper_threshold     = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%peak_height_lower_threshold     = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%peak_location_threshold         = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%nonlinear_opt_threshold         = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%max_iterations_nonlin_opt       = missing_indicator_IntAul
+    L1B_MieCorePars_ADS%num_spectral_sub_samples        = missing_indicator_IntAul
+    L1B_MieCorePars_ADS%SNR_threshold_r_p               = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%start_FWHM_r_p                  = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%residual_error_threshold_r_p    = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%max_iterations_Lorentz_fit_r_p  = missing_indicator_IntAuc
+    L1B_MieCorePars_ADS%FWHM_upper_threshold_r_p        = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%FWHM_lower_threshold_r_p        = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%peak_height_upper_threshold_r_p = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%peak_height_lower_threshold_r_p = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%peak_location_threshold_r_p     = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%nonlinear_opt_threshold_r_p     = missing_indicator_FAdoxy
+    L1B_MieCorePars_ADS%max_iterations_nonlin_opt_r_p   = missing_indicator_IntAul
+    L1B_MieCorePars_ADS%num_spectral_sub_samples_r_p    = missing_indicator_IntAul
+    L1B_MieCorePars_ADS%downhill_simplex_on             = .false.
 
   end subroutine Init_L1B_MieCorePars_ADS
     !  #]
@@ -152,6 +178,12 @@ contains
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%peak_error_threshold        = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%peak_error_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%peak_error_threshold_r_p    = "//trim(str_FAdoxy)
 
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
@@ -247,6 +279,92 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%num_spectral_sub_samples    = "//trim(str_IntAul)
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%SNR_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%SNR_threshold_r_p           = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%start_FWHM_r_p ,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%start_FWHM_r_p              = "//trim(str_FAdoxy)//&
+         " [ACCD pixel index]"
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%residual_error_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%residual_error_threshold_r_p    = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    call SetIntAuc_or_Missing(L1B_MieCorePars_ADS%max_iterations_Lorentz_fit_r_p,&
+                              str_IntAuc,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%max_iterations_Lorentz_fit_r_p  = "//trim(str_IntAuc)
+
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%FWHM_upper_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%FWHM_upper_threshold_r_p        = "//trim(str_FAdoxy)//&
+         " [ACCD pixel]"
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%FWHM_lower_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%FWHM_lower_threshold_r_p        = "//trim(str_FAdoxy)//&
+         " [ACCD pixel]"
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%peak_height_upper_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%peak_height_upper_threshold_r_p = "//trim(str_FAdoxy)//&
+         " [ACCD counts]"
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%peak_height_lower_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%peak_height_lower_threshold_r_p = "//trim(str_FAdoxy)//&
+         " [ACCD counts]"
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%peak_location_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%peak_location_threshold_r_p    = "//trim(str_FAdoxy)//&
+         " [ACCD pixel]"
+
+    call SetFAdoFull_or_Missing(L1B_MieCorePars_ADS%nonlinear_opt_threshold_r_p,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%nonlinear_opt_threshold_r_p    = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+
+    call SetIntAul_or_Missing(L1B_MieCorePars_ADS%max_iterations_nonlin_opt_r_p,&
+                              str_IntAul,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%max_iterations_nonlin_opt_r_p  = "//trim(str_IntAul)
+
+    call SetIntAul_or_Missing(L1B_MieCorePars_ADS%num_spectral_sub_samples_r_p,&
+                              str_IntAul,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%num_spectral_sub_samples_r_p   = "//trim(str_IntAul)
+                           
     if (L1B_MieCorePars_ADS%downhill_simplex_on) then
        str_bool = "True"
     else
@@ -293,6 +411,10 @@ contains
     call read_FAdoxy_from_bin_file(fileunit,&
          L1B_MieCorePars_ADS%peak_error_threshold,error_flag)
     IF (error_flag .ne. no_error) return
+    
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%peak_error_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return    
 
     call read_IntAul_from_bin_file(fileunit,&
          L1B_MieCorePars_ADS%max_num_iterations,error_flag)
@@ -346,6 +468,54 @@ contains
          L1B_MieCorePars_ADS%num_spectral_sub_samples,error_flag)
     IF (error_flag .ne. no_error) return
 
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%SNR_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%start_FWHM_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%residual_error_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAuc_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%max_iterations_Lorentz_fit_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%FWHM_upper_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%FWHM_lower_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%peak_height_upper_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%peak_height_lower_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%peak_location_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_FAdoxy_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%nonlinear_opt_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAul_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%max_iterations_nonlin_opt_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call read_IntAul_from_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%num_spectral_sub_samples_r_p,error_flag)
+    IF (error_flag .ne. no_error) return    
+    
     call read_Boolean_from_bin_file(fileunit,&
          L1B_MieCorePars_ADS%downhill_simplex_on,error_flag)
     IF (error_flag .ne. no_error) return
@@ -376,6 +546,10 @@ contains
     call write_FAdoxy_to_bin_file(fileunit,&
          L1B_MieCorePars_ADS%peak_error_threshold,error_flag)
     IF (error_flag .ne. no_error) return
+    
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%peak_error_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return    
 
     call write_IntAul_to_bin_file(fileunit,&
          L1B_MieCorePars_ADS%max_num_iterations,error_flag)
@@ -429,6 +603,54 @@ contains
          L1B_MieCorePars_ADS%num_spectral_sub_samples,error_flag)
     IF (error_flag .ne. no_error) return
 
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%SNR_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%start_FWHM_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%residual_error_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_IntAuc_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%max_iterations_Lorentz_fit_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%FWHM_upper_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%FWHM_lower_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%peak_height_upper_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%peak_height_lower_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%peak_location_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_FAdoxy_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%nonlinear_opt_threshold_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_IntAul_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%max_iterations_nonlin_opt_r_p,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call write_IntAul_to_bin_file(fileunit,&
+         L1B_MieCorePars_ADS%num_spectral_sub_samples_r_p,error_flag)
+    IF (error_flag .ne. no_error) return    
+    
     call write_Boolean_to_bin_file(fileunit,&
          L1B_MieCorePars_ADS%downhill_simplex_on,error_flag)
     IF (error_flag .ne. no_error) return
@@ -439,8 +661,12 @@ contains
     !  #[
     integer :: c_bytesize ! result
 
-    c_bytesize = c_bytelen_FAdoxy*2 + &
+    c_bytesize = c_bytelen_FAdoxy*3 + &
                  c_bytelen_IntAul   + &
+                 c_bytelen_FAdoxy*3 + &
+                 c_bytelen_IntAuc   + &
+                 c_bytelen_FAdoxy*6 + &
+                 c_bytelen_IntAul*2 + &
                  c_bytelen_FAdoxy*3 + &
                  c_bytelen_IntAuc   + &
                  c_bytelen_FAdoxy*6 + &
@@ -448,8 +674,8 @@ contains
                  c_bytelen_Bool
 
     ! typical sizes
-    ! memory size = 2*8 + 8 + 3*8 + 2 + 6*8 + 2*4 + 4 = 110
-    ! file   size = 2*8 + 4 + 3*8 + 1 + 6*8 + 2*4 + 1 = 102
+    ! memory size = 3*8 + 8 + 3*8 + 2 + 6*8 + 2*4 +  3*8 + 2 + 6*8 + 2*4 + 4 = 200
+    ! file   size = 3*8 + 4 + 3*8 + 1 + 6*8 + 2*4 +  3*8 + 1 + 6*8 + 2*4  +1 = 191
 
     return
 

@@ -9,7 +9,6 @@ program TestWriteL2BCdata
   !   01-Dec-2005 P. Poli     Interfaced with WriteL2Bfile
   !   19-Dec-2005 J. de Kloe  small correction on the allocatable array
   !   11-Jan-2006 J. de Kloe  removed a not used USE statement
-  !   12-May-2006 D. Tan      Null use of ParKind1 module
   !   25-Oct-2006 D. Tan      introduce L2C_flag
   !   15-Mar-2007 J. de Kloe  removed use of SummaryVars
   !   15-Mar-2007 J. de Kloe  added option to test with N_Obs_* = 0
@@ -63,7 +62,6 @@ program TestWriteL2BCdata
   !  #]
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_DS_Settings, only:   Set_Default_L2BCds_Settings, &
                                 Get_Cmdline_Options_L2BCds,  &
                                 Print_L2BCds_Settings, &
@@ -89,7 +87,7 @@ program TestWriteL2BCdata
   !USE Compiler_Features, only: newline
   USE ErrorHandler, only: no_error !, error_allocate
   USE Numerics, only: r8_
-  USE EE_CFI_Datatypes, only: IntAl, &
+  USE EE_CFI_Datatypes, only: IntAl, IntAul,&
                               DateTimeType, SetDateTime, IncrementDateTime
   !                           IntAs, IntAuc, IntAus, &
   USE Logging, only: Init_Logging,logmsg, catch_error !,log_error
@@ -123,8 +121,10 @@ program TestWriteL2BCdata
   character(len=maxlen_Baseline)        :: Baseline ! maxlen=4
 
   ! used to fill Mie_MDS, Rayleigh_MDS
-  integer :: Num_BRC, NumMieWindResults, NumRayleighWindResults
-  integer :: NumMieProfiles, NumRayleighProfiles, NumAMDprofiles
+  integer :: Num_BRC
+  integer(IntAul) :: NumMieWindResults, NumRayleighWindResults
+  integer(IntAul) :: NumMieProfiles, NumRayleighProfiles
+  integer :: NumAMDprofiles
   integer :: N_Meas, NumMieGroups, NumRayleighGroups
 
   real(r8_)        :: Sat_Track

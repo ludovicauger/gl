@@ -2,8 +2,8 @@ MODULE SURFSEB_CTL_MOD
 CONTAINS
 SUBROUTINE SURFSEB_CTL(KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
  & PTMST,PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
- & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
- & PSNS,PRSN,PHLICE, & 
+ & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,PLAMSK,&
+ & PSNM,PRSN,PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PTHKICE,PSNTICE,&
  & YDCST,YDEXC,YDVEG,YDFLAKE,YDSOIL,&
@@ -73,9 +73,7 @@ USE YOS_SOIL  , ONLY : TSOIL
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
 !      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)(K) 
-!      PSNS    :    Snow mass per unit area                    (kg/m2)
-!      PSNS    :    Snow density                               (kg/m3)
-!      PHLICE  :    Lake ice thickness                         (m) 
+!      PLAMSK  :    Skind conductivity                         (W m-2 K -1)
 
 !    Reals independent of tiles (In):
 !      PSLRFL  :    Net long wave radiation at the surface     (W/m2) 
@@ -87,6 +85,9 @@ USE YOS_SOIL  , ONLY : TSOIL
 !      PBQL    :    Bql in Ql=Aql*Jq+Bql                       (kg/kg)
 !      PTHKICE :    Sea ice thickness                          (m)
 !      PSNTICE :    Thickness of snow layer on sea ice         (m)
+!      PSNM    :    Snow mass per unit area                    (kg/m2)
+!      PSNM    :    Snow density                               (kg/m3)
+!      PHLICE  :    Lake ice thickness                         (m) 
 
 !    Reals with tile index (Out):
 !      PJS     :    Flux of dry static energy                  (W/m2)
@@ -136,15 +137,16 @@ REAL(KIND=JPRB),    INTENT(IN)  :: PALPHAS(:,:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PSSRFL(:,:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PFRTI(:,:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PTSRF(:,:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PLAMSK(:,:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PSLRFL(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PSNM(:)
+REAL(KIND=JPRB),    INTENT(IN)  :: PRSN(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PTSKRAD(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PEMIS(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PASL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PBSL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PAQL(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PBQL(:) 
-REAL(KIND=JPRB),    INTENT(IN)  :: PSNS(:)
-REAL(KIND=JPRB),    INTENT(IN)  :: PRSN(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PHLICE(:)  
 REAL(KIND=JPRB),    INTENT(IN)  :: PTHKICE(:)
 REAL(KIND=JPRB),    INTENT(IN)  :: PSNTICE(:)
@@ -225,7 +227,7 @@ ENDDO
 !         when running with long time-step (e.g. 1-hour)
  
 DO JL=KIDIA,KFDIA
-  ZSTABEXSN(JL)=PTMST/(MAX(RQSNCR,(PSNS(JL)/PRSN(JL)))*RHOCI*PRSN(JL)/RHOICE)
+  ZSTABEXSN(JL)=PTMST/(MAX(RQSNCR,(PSNM(JL)/PRSN(JL)))*RHOCI*PRSN(JL)/RHOICE)
 ENDDO 
 !      2. Prepare tile independent arrays
 
@@ -339,9 +341,9 @@ DO JT=1,KTILES
   CASE(7)
      DO JL=KIDIA,KFDIA
       IF (PTSKM1M(JL,JT) > PTSRF(JL,JT)) THEN
-        ZLAMSK(JL,JT)=RVLAMSKS(KTVH(JL))/(1+ZSTABEXSN(JL)*RVLAMSKS(KTVH(JL)))
+        ZLAMSK(JL,JT)=RVLAMSKS(KTVH(JL))/(1._JPRB+ZSTABEXSN(JL)*RVLAMSKS(KTVH(JL)))
       ELSE
-        ZLAMSK(JL,JT)=ZSNOWHVEG/(1+ZSTABEXSN(JL)*ZSNOWHVEG)
+        ZLAMSK(JL,JT)=ZSNOWHVEG/(1._JPRB+ZSTABEXSN(JL)*ZSNOWHVEG)
       ENDIF
     ENDDO
     ZFRSR=1.0_JPRB-RVTRSR(3)
@@ -360,6 +362,11 @@ DO JT=1,KTILES
   END SELECT
 
   DO JL=KIDIA,KFDIA
+!     if ( ZLAMSK(JL,JT) .NE. PLAMSK(JL,JT) ) THEN
+!       WRITE(*,*) 'SURFSEB:',JL,JT,PSNM(JL),ZSTABEXSN(JL),ZLAMSK(JL,JT),PLAMSK(JL,JT),ZLAMSK(JL,JT)-PLAMSK(JL,JT)
+!       STOP -9
+!     endif
+    ZLAMSK(JL,JT) = PLAMSK(JL,JT)
     IF (JT == 9 )  THEN                     
       ZLAM=RLVTT*ZLWAT(JL)+RLSTT*ZLICE(JL)  
     ENDIF                                   
@@ -471,6 +478,7 @@ IF ( LELWTL ) THEN
 
   ENDDO
 ENDIF 
+
 
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SURFSEB_CTL_MOD:SURFSEB_CTL',1,ZHOOK_HANDLE)

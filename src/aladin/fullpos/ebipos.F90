@@ -1,4 +1,4 @@
-SUBROUTINE EBIPOS(YDGEOMETRY)
+SUBROUTINE EBIPOS(YDQTYPE,YDGEOMETRY,KFIELDS,LDBIP,PGPP)
 
 !**** *EBIPOS * - Biperiodicization of vertically post-processed fields
 
@@ -14,7 +14,7 @@ SUBROUTINE EBIPOS(YDGEOMETRY)
 
 !     Explicit arguments :
 !     --------------------
-!        None.
+!        LDBIP : Biperiodicization indicator for all fullpos fields
 
 !     Externals.
 !     ----------
@@ -41,7 +41,7 @@ SUBROUTINE EBIPOS(YDGEOMETRY)
 !                         on humidity convergence
 !         A. Bogatchev 11-04-2013 phasing cy40, coherence with modified modules
 !                                and renamed namelists and functions
-!                                O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!         O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -49,10 +49,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP0   , ONLY : NPROC, MYPROC
-USE YOMFPDIM , ONLY : NFPGT1
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
-USE YOMAFN   , ONLY : TFP_ASMC
-USE YOMOMPDIST,ONLY : GPP
+USE TYPE_FPRQDYNS, ONLY : TYPE_FPRQDYN
 USE DISGRID_MOD, ONLY : DISGRID_SEND, DISGRID_RECV
 USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
@@ -61,12 +58,17 @@ USE DIWRGRID_MOD, ONLY : DIWRGRID_SEND, DIWRGRID_RECV
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE (TYPE_FPRQDYN),  INTENT(IN) :: YDQTYPE
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
+INTEGER(KIND=JPIM), INTENT(IN) :: KFIELDS 
+LOGICAL,        INTENT(IN) :: LDBIP(:)
+REAL(KIND=JPRB),INTENT(INOUT) :: PGPP(YDGEOMETRY%YRDIM%NPROMA,KFIELDS,YDGEOMETRY%YRDIM%NGPBLKS)
+
 INTEGER(KIND=JPIM) :: INFG  ! Global number of fields to biperiodicize
 INTEGER(KIND=JPIM) :: IPROC ! Processor id which performs the biperiodicization
 INTEGER(KIND=JPIM) :: J, IJ, JL, JF, IP, JKGLO, IST, IEND, IBL
 
-LOGICAL :: LLBI(NFPGT1) ! .TRUE. if the field should be biperiodicized
+LOGICAL :: LLBI(KFIELDS) ! .TRUE. if the field should be biperiodicized
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPL(:,:) ! Local fields to biperiodicize
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPG(:,:) ! Global fields to biperiodicize
@@ -88,17 +90,17 @@ ASSOCIATE(NPROMA=>YDGEOMETRY%YRDIM%NPROMA, NDLUXG=>YDGEOMETRY%YRDIM%NDLUXG, NDGU
 
 !       1. Select and count fields which need biperiodicization
 
-IF (NFPGT1 > 0) THEN
+IF (KFIELDS > 0) THEN
   LLBI(:)=.FALSE.
   IP=0
-  DO J=1,NFPOSDYN
-    IJ=NFPTRDYN(J)
-    SELECT CASE (QFPTYPE%ISF(IJ))
+  DO J=1,YDQTYPE%NFPOSDYN
+    IJ=YDQTYPE%NFPTRDYN(J)
+    SELECT CASE (YDQTYPE%ISF(IJ))
     CASE (1:)
-      IF (IJ == TFP_ASMC%ICOD) THEN
-        IP=QFPTYPE%IGT1(IJ,1)-1
-        DO JL=1,QFPTYPE%ILEV(IJ)
-          DO JF=1,QFPTYPE%ISKP(IJ)
+      IF (LDBIP(IJ)) THEN
+        IP=YDQTYPE%IGT1(IJ,1)-1
+        DO JL=1,YDQTYPE%ILEV(IJ)
+          DO JF=1,YDQTYPE%ISKP(IJ)
             IP=IP+1
             LLBI(IP)=.TRUE.
           ENDDO
@@ -106,7 +108,7 @@ IF (NFPGT1 > 0) THEN
       ENDIF
     END SELECT
   ENDDO
-  IF (IP > NFPGT1) CALL ABOR1('EBIPOS : INTERNAL ERROR IP')
+  IF (IP > KFIELDS) CALL ABOR1('EBIPOS : INTERNAL ERROR IP')
   INFG=COUNT(LLBI)
 ELSE
   INFG=0
@@ -126,12 +128,10 @@ IF (INFG > 0) THEN
     IBL=(JKGLO-1)/NPROMA+1
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IP=0
-    DO JF=1,NFPGT1
+    DO JF=1,KFIELDS
       IF (LLBI(JF)) THEN
         IP=IP+1
-        DO J=IST,IEND
-          ZGPL(J+JKGLO-1,IP)=GPP(J,JF,IBL)
-        ENDDO
+        ZGPL(JKGLO:JKGLO+IEND-IST,IP)=PGPP(IST:IEND,JF,IBL)
       ENDIF
     ENDDO
   ENDDO
@@ -173,11 +173,11 @@ IF (INFG > 0) THEN
     IBL=(JKGLO-1)/NPROMA+1
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IP=0
-    DO JF=1,NFPGT1
+    DO JF=1,KFIELDS
       IF (LLBI(JF)) THEN
         IP=IP+1
         DO J=IST,IEND
-          GPP(J,JF,IBL)=ZGPL(J+JKGLO-1,IP)
+          PGPP(IST:IEND,JF,IBL)=ZGPL(JKGLO:JKGLO+IEND-IST,IP)
         ENDDO
       ENDIF
     ENDDO

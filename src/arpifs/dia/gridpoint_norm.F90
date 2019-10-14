@@ -14,18 +14,18 @@ SUBROUTINE GRIDPOINT_NORM(YDGEOMETRY,YDGRID,CDGREP,LDLEVS)
 !       G.Mozdzynski  19-Sept-2008 gpnorm optimisations
 !     ------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMLUN  , ONLY: NULOUT
-USE YOMMP0  , ONLY: MYPROC
+USE GEOMETRY_MOD        , ONLY : GEOMETRY
+USE PARKIND1            , ONLY : JPIM, JPRB
+USE YOMHOOK             , ONLY : LHOOK, DR_HOOK
+USE YOMLUN              , ONLY : NULOUT
+USE YOMMP0              , ONLY : MYPROC
 USE GRIDPOINT_FIELDS_MIX, ONLY: GRIDPOINT_FIELD
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)     :: YDGEOMETRY
-TYPE(GRIDPOINT_FIELD), INTENT(IN) :: YDGRID
-CHARACTER(LEN=*), INTENT(IN) :: CDGREP
+TYPE(GEOMETRY)       ,INTENT(IN)    :: YDGEOMETRY
+TYPE(GRIDPOINT_FIELD),INTENT(IN)    :: YDGRID
+CHARACTER(LEN=*)     ,INTENT(IN)    :: CDGREP
 LOGICAL, OPTIONAL, INTENT(IN) :: LDLEVS
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:), ZNORMS(:,:)
@@ -79,7 +79,7 @@ IF (IFLDS>0) THEN
   IF (MYPROC==1) THEN
     WRITE(NULOUT,*)CDGREP,' Grid Point Norms'
     IF (LLEVS) THEN
-      WRITE(NULOUT,'(5(1X,A))') 'FLD','LEV',&
+      WRITE(NULOUT,'(5(1X,A))') ' FIELD','LEV',&
         & '       AVERAGE       ','       MINIMUM       ','       MAXIMUM       '
       JN=0
       IF (YDGRID%NG3D>0) THEN 
@@ -96,10 +96,13 @@ IF (IFLDS>0) THEN
         JN=JN+1
         WRITE(NULOUT,999)YDGRID%NGRIB2(JF),JL,ZNORMS(:,JN)
       ENDDO
+<<<<<<< HEAD
       ENDIF
+=======
+>>>>>>> mf-CY46T1_bf.02
 999   FORMAT((1X,I6),(1X,I3),3(1X,ES21.14))
     ELSE
-      WRITE(NULOUT,'(4(1X,A))') 'FLD',&
+      WRITE(NULOUT,'(4(1X,A))') ' FIELD',&
         & '       AVERAGE       ','       MINIMUM       ','       MAXIMUM       '
       JN=0
       IF (YDGRID%NG3D>0) THEN 
@@ -116,7 +119,10 @@ IF (IFLDS>0) THEN
         JN=JN+1
         WRITE(NULOUT,888)YDGRID%NGRIB2(JF),ZNORMS(:,JN)
       ENDDO
+<<<<<<< HEAD
       ENDIF
+=======
+>>>>>>> mf-CY46T1_bf.02
 888   FORMAT(1X,I6,3(1X,ES21.14))
     ENDIF
   ENDIF

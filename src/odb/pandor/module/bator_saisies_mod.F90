@@ -1,7 +1,8 @@
 MODULE BATOR_SAISIES_MOD
 
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRD
 USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
+<<<<<<< HEAD
 USE YOMCOCTP, ONLY : NSYNOP,  NAIREP,  NSATOB,  NDRIBU,   NTEMP,  NPILOT,  NSATEM, &
                    &  NPAOB,  NSCATT, &
                    & NSRSCD,  NATSCD,  NSHSCD,  NABSCD,  NSHRED,  NATSHS,  NSYRCD, &
@@ -13,10 +14,20 @@ USE YOMCOCTP, ONLY : NSYNOP,  NAIREP,  NSATOB,  NDRIBU,   NTEMP,  NPILOT,  NSATE
                    & NSTBCD,  NSTB86,  NSTB87, &
                    & NSTMCD,  NGTHRB,  NRADOH,  NRADAR,  &
                    & NSSMI,   NLIMB,   NPGPS,  NTYPHO,  NGPSRO, NDWLPCD, NLIDAR
+=======
+USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
+                   & NSATEM,  NPAOB, NSCATT, NSRSCD, NATSCD, NSHSCD, NABSCD, NSHRED,   &
+                   & NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD,   &
+                   & NBATHY, NTESAC, NLDTCD, NSHTCD, NMBTMP, NTDROP, NLDPCD, NSHPCD,   &
+                   & NSTMCD, NGTHRB, NWPPCD, NEWPPCD, NMBPLT, NRADOH, NSTB87, NRADAR,  &
+                   & NSSMI, NLIMB, NPGPS, NTYPHO, NGPSRO, NDWLPCD, NLIDAR, &
+! the following ones are only used by HIRLAM
+                   & NLBTEM, NSBTEM, NBLDPCD, NBSHPCD, NMDEHS
+! end of HIRLAM use
+>>>>>>> mf-CY46T1_bf.02
 USE YOMCMDDR
 USE PARDIMO, ONLY  : JPNOTP
 USE PARCMA, ONLY   : JPXSATS
-USE YOMVNMB, ONLY  : NVNUMB
 USE YOMDB
 USE BATOR_MODULE
 USE VARNO_MODULE, ONLY : VARNO
@@ -54,7 +65,7 @@ SUBROUTINE bator_saisieloco
 #include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, itypspe, idivers
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
 
 ! - 1 - caracteristique de l'obs NCMOCH
 !=========================================================
@@ -91,7 +102,7 @@ SUBROUTINE bator_saisieloco
         ZDATALOC(jobs,4) = INT(icodmes/100)  ! methode de calcul des vents OMM < 10
       ENDIF
       ZDATALOC(jobs,3) = itypspe             ! code producteur
-      ZDATALOC(jobs,8) = ZENTSUP(jobs,5)     ! sensor
+      ZDATALOC(jobs,8) = ZENTSUP(jobs,6)     ! sensor
       ZDATALOC(jobs,9) = idivers             ! code sous-producteur
     ELSEIF (iotp == NSATEM ) THEN
       ZDATALOC(jobs,2) = icodmes
@@ -134,10 +145,14 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 #include "bator_fonction.func.h"
 
   INTEGER(KIND=JPIM),DIMENSION(INBPOOL,JPNOTP,12), INTENT(OUT) :: KTNBDATA
+<<<<<<< HEAD
   INTEGER(KIND=JPIM),DIMENSION(JPXSATS,2)                      :: itnbsat
+=======
+  INTEGER(KIND=JPIM),DIMENSION(JPXSATS,2)                     :: itnbsat
+>>>>>>> mf-CY46T1_bf.02
   INTEGER(KIND=JPIM),DIMENSION(JPNOTP,12)                      :: itnbtot
   INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, jsat, j, iindic, ipool, jotp
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_SAISIEDDR',0,ZHOOK_HANDLE)
   KTNBDATA(:,:,:) = 0
@@ -180,6 +195,7 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
         KTNBDATA(ipool,NAIREP,2) = KTNBDATA(ipool,NAIREP,2) + 1
       ELSEIF (icodmes == NAMDAR) THEN
         KTNBDATA(ipool,NAIREP,4) = KTNBDATA(ipool,NAIREP,4) + 1
+<<<<<<< HEAD
       ELSEIF (icodmes == NACARS) THEN
         KTNBDATA(ipool,NAIREP,5) = KTNBDATA(ipool,NAIREP,5) + 1
       ELSEIF (icodmes == NWAMDAR) THEN
@@ -188,6 +204,10 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
         KTNBDATA(ipool,NAIREP,7) = KTNBDATA(ipool,NAIREP,7) + 1
       ELSEIF (icodmes == NACARSMR) THEN
         KTNBDATA(ipool,NAIREP,9) = KTNBDATA(ipool,NAIREP,9) + 1
+=======
+      ELSEIF (icodmes == NMDEHS) THEN
+        KTNBDATA(ipool,NAIREP,7) = KTNBDATA(ipool,NAIREP,7) + 1
+>>>>>>> mf-CY46T1_bf.02
       ENDIF
 
 ! - 1.3 - traitement des NSATOB
@@ -231,10 +251,18 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
         KTNBDATA(ipool,NTEMP,4) = KTNBDATA(ipool,NTEMP,4) + 1
       ELSEIF (icodmes == NTDROP) THEN
         KTNBDATA(ipool,NTEMP,5) = KTNBDATA(ipool,NTEMP,5) + 1
+<<<<<<< HEAD
+=======
+#ifdef HIRLAM
+>>>>>>> mf-CY46T1_bf.02
       ELSEIF (icodmes == NLBTEM) THEN
         KTNBDATA(ipool,NTEMP,6) = KTNBDATA(ipool,NTEMP,6) + 1
       ELSEIF (icodmes == NSBTEM) THEN
         KTNBDATA(ipool,NTEMP,7) = KTNBDATA(ipool,NTEMP,7) + 1
+<<<<<<< HEAD
+=======
+#endif
+>>>>>>> mf-CY46T1_bf.02
       ENDIF
 
 ! - 1.6 - traitement des NPILOT
@@ -252,10 +280,18 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !CP obsolete? see  sucmoctp.F90  ELSEIF (icodmes == NMBPLT) THEN
       ELSEIF (icodmes == NDWLPCD) THEN
         KTNBDATA(ipool,NPILOT,6) = KTNBDATA(ipool,NPILOT,6) + 1
+<<<<<<< HEAD
+=======
+#ifdef HIRLAM
+>>>>>>> mf-CY46T1_bf.02
       ELSEIF (icodmes == NBLDPCD) THEN
         KTNBDATA(ipool,NPILOT,7) = KTNBDATA(ipool,NPILOT,7) + 1
       ELSEIF (icodmes == NBSHPCD) THEN
         KTNBDATA(ipool,NPILOT,8) = KTNBDATA(ipool,NPILOT,8) + 1
+<<<<<<< HEAD
+=======
+#endif
+>>>>>>> mf-CY46T1_bf.02
       ENDIF
 
 ! - 1.7 - traitement des NSATEM
@@ -384,7 +420,7 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,kformat,klndiap)
   INTEGER(KIND=JPIM),DIMENSION(JPMXVNM), INTENT(OUT) :: klndiap
   INTEGER(KIND=JPIM)                                 :: icmd, jst, ival
   CHARACTER(LEN=8)                                   :: obs_ident
-  REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNDIAP',0,ZHOOK_HANDLE)
   klndiap(:) = 0
@@ -463,8 +499,8 @@ SUBROUTINE bator_saisielndiapw(klndiap,kw,klndiapw)
   INTEGER(KIND=JPIM), INTENT(OUT) :: klndiapw
   INTEGER(KIND=JPIM), INTENT(IN)  :: klndiap, kw
   INTEGER(KIND=JPIM)              :: j, inb
-  REAL(KIND=JPRB)                 :: zval
-  REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                 :: zval
+  REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -509,7 +545,7 @@ SUBROUTINE bator_saisielnloc(kaction,kotp,kcodmes,kcsid,kprod,kprod_sec,ktlnloc)
   INTEGER(KIND=JPIM), INTENT(IN)                      :: kaction, kotp, kcodmes, kprod, kprod_sec
   CHARACTER (LEN=8), INTENT(IN)                       :: kcsid
   INTEGER(KIND=JPIM)                                  :: jst,il ,i1,i2,i3
-  REAL(KIND=JPRB)                                     :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                                     :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOC',0,ZHOOK_HANDLE)
   ktlnloc(:) = 0
@@ -557,13 +593,13 @@ SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,vppp,klnlocw)
 !-------------------------------------------------------------
 
   INTEGER(KIND=JPIM), INTENT(OUT)                    :: klnlocw
-  REAL(KIND=JPRB), INTENT(IN)                        :: vppp
+  REAL(KIND=JPRD), INTENT(IN)                        :: vppp
   INTEGER(KIND=JPIM),DIMENSION(NBLOCMAX), INTENT(IN) :: ktlnloc
   INTEGER(KIND=JPIM), INTENT(IN)                     :: kvnm, kobs
   INTEGER(KIND=JPIM)                                 :: j, iln, ilnpos, inb, jl, ilnw
-  REAL(KIND=JPRB)                                    :: zlat, zlon
+  REAL(KIND=JPRD)                                    :: zlat, zlon
   LOGICAL, SAVE                                      :: print = .true.
-  REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                                    :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -683,7 +719,7 @@ SUBROUTINE bator_saisieradsta
 !--------------------------------------------------------------------------------------
 
   INTEGER(KIND=JPIM) :: ival, j, jj, ind, ios
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_SAISIERADSTA',0,ZHOOK_HANDLE)
 

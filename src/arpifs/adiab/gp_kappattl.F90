@@ -1,6 +1,6 @@
 SUBROUTINE GP_KAPPATTL(&
  ! --- INPUT --------------------------------------------------
- & YDGEOMETRY, KPROMA,KSTART,KPROF,KFLEV,&
+ & YDGEOMETRY, YDDYN,KPROMA,KSTART,KPROF,KFLEV,&
  & PDTS2,PTT05,PTT0L5,PTT0M5,PSPT05,PSPT0L5,PSPT0M5,&
  & PTT0,PTT0L,PTT0M,PSPT0,PSPT0L,PSPT0M,PSLHDA,PSLHDD0,&
  ! --- OUTPUT -------------------------------------------------
@@ -35,14 +35,14 @@ SUBROUTINE GP_KAPPATTL(&
 !          PTT0L       - zonal derivative of temperature at time t.
 !          PTT0M       - meridional derivative of temperature at time t.
 !          PSPT0       - "ln(prehyds)" at t.
-!          PSPT0L      - semi-reduced zonal derivative of "ln(prehyds)" at t.
-!          PSPT0M      - semi-reduced merid derivative of "ln(prehyds)" at t.
+!          PSPT0L      - zonal derivative of "ln(prehyds)" at t.
+!          PSPT0M      - merid derivative of "ln(prehyds)" at t.
 !          PTT05       - trajectory of temperature at time t.
 !          PTT0L5      - trajectory of zonal derivative of temperature at time t.
 !          PTT0M5      - trajectory of meridional derivative of temperature at time t.
 !          PSPT05      - trajectory of "ln(prehyds)" at t.
-!          PSPT0L5     - trajectory of semi-reduced zonal derivative of "ln(prehyds)" at t.
-!          PSPT0M5     - trajectory of semi-reduced merid derivative of "ln(prehyds)" at t.
+!          PSPT0L5     - trajectory of zonal derivative of "ln(prehyds)" at t.
+!          PSPT0M5     - trajectory of merid derivative of "ln(prehyds)" at t.
 !          PSLHDA      - Scaling factor of the deformation in f(d) function
 !                        (including the model resolution correction)
 !          PSLHDD0     - Treshold for deformation tensor enhancement
@@ -79,19 +79,20 @@ SUBROUTINE GP_KAPPATTL(&
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1     , ONLY : JPIM     ,JPRB
+USE YOMHOOK      , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDYNA  , ONLY : LSLHD_STATIC
-USE YOMDYN   , ONLY : YRDYN
-USE YOMCST   , ONLY : RKAPPA
-USE INTDYN_MOD,ONLY : YYTXYBT
+USE YOMDYNA      , ONLY : LSLHD_STATIC
+USE YOMDYN       , ONLY : TDYN
+USE YOMCST       , ONLY : RKAPPA
+USE INTDYN_MOD   , ONLY : YYTXYBT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TDYN)        ,INTENT(IN)    :: YDDYN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -138,13 +139,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GP_KAPPATTL',0,ZHOOK_HANDLE)
 ASSOCIATE(YDVAB=>YDGEOMETRY%YRVAB,YDVETA=>YDGEOMETRY%YRVETA,YDVFE=>YDGEOMETRY%YRVFE,YDSTA=>YDGEOMETRY%YRSTA, &
- & YDSTADLR=>YDGEOMETRY%YRSTADLR, &
  & YDLAP=>YDGEOMETRY%YRLAP,YDCSGLEG=>YDGEOMETRY%YRCSGLEG,YDVSPLIP=>YDGEOMETRY%YRVSPLIP,YDVSLETA=>YDGEOMETRY%YRVSLETA, &
  & YDHSLMER=>YDGEOMETRY%YRHSLMER, &
  & YDCSGEOM=>YDGEOMETRY%YRCSGEOM,YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,YDGSGEOM=>YDGEOMETRY%YRGSGEOM, &
  & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
-ASSOCIATE(SLHDA0=>YRDYN%SLHDA0, SLHDA0T=>YRDYN%SLHDA0T, SLHDBT=>YRDYN%SLHDBT, &
- & SLHDD00=>YRDYN%SLHDD00, SLHDD00T=>YRDYN%SLHDD00T, &
+ASSOCIATE(SLHDA0=>YDDYN%SLHDA0, SLHDA0T=>YDDYN%SLHDA0T, SLHDBT=>YDDYN%SLHDBT, &
+ & SLHDD00=>YDDYN%SLHDD00, SLHDD00T=>YDDYN%SLHDD00T, &
  & STPREH=>YDSTA%STPREH)
 !    --------------------------------------------------------
 
@@ -165,7 +165,7 @@ CALL GPHPRE(KPROMA,KFLEV,KSTART,KPROF,YDVAB,ZPREH5,PXYB=ZXYB5,PRESF=ZPREF5)
 CALL GPHPRETL(KPROMA,KFLEV,KSTART,KPROF,YDVAB,ZPREH,ZPREH5,PXYB5=ZXYB5,PRESF=ZPREF)
 
 ZEXN5(KSTART:KPROF,1:KFLEV)=(STPREH(KFLEV)/ZPREF5(KSTART:KPROF,1:KFLEV))**RKAPPA
-ZEXN(KSTART:KPROF,1:KFLEV)=-RKAPPA*ZEXN5(KSTART:KPROF,1:KFLEV)/ZPREF5(KSTART:KPROF,1:KFLEV) &
+ZEXN(KSTART:KPROF,1:KFLEV)=-RKAPPA*ZEXN5(KSTART:KPROF,1:KFLEV)/ZPREF5(KSTART:KPROF,1:KFLEV)&
  &  *  ZPREF(KSTART:KPROF,1:KFLEV)
 
 
@@ -180,18 +180,18 @@ ELSE
       ! compute kappa function
       ZT5 =-RKAPPA*(YDVAB%VBH(JLEV-1)+YDVAB%VBH(JLEV))*0.5_JPRB&
        & *PTT05(JROF,JLEV)*ZPREH5(JROF,KFLEV)/ZPREF5(JROF,JLEV)
-      ZT  = ZT5/PTT05(JROF,JLEV)   *PTT0 (JROF,JLEV)   &
-       & +  ZT5/ZPREH5(JROF,KFLEV) *ZPREH (JROF,KFLEV) &
+      ZT  = ZT5/PTT05(JROF,JLEV)   *PTT0 (JROF,JLEV)&
+       & +  ZT5/ZPREH5(JROF,KFLEV) *ZPREH (JROF,KFLEV)&
        & -  ZT5/ZPREF5(JROF,JLEV)  *ZPREF (JROF,JLEV) 
 
       ZTX5=ZEXN5(JROF,JLEV)*(PTT0L5(JROF,JLEV) + ZT5 * PSPT0L5(JROF))
       ZTX = ZEXN(JROF,JLEV)*(PTT0L5(JROF,JLEV) + ZT5 * PSPT0L5(JROF))&
-       & + ZEXN5(JROF,JLEV)*(PTT0L(JROF,JLEV)  + ZT  * PSPT0L5(JROF) &
+       & + ZEXN5(JROF,JLEV)*(PTT0L(JROF,JLEV)  + ZT  * PSPT0L5(JROF)&
        &                                       + ZT5 * PSPT0L(JROF) )
 
       ZTY5=ZEXN5(JROF,JLEV)*(PTT0M5(JROF,JLEV) + ZT5 * PSPT0M5(JROF))
       ZTY = ZEXN(JROF,JLEV)*(PTT0M5(JROF,JLEV) + ZT5 * PSPT0M5(JROF))&
-       & + ZEXN5(JROF,JLEV)*(PTT0M(JROF,JLEV)  + ZT  * PSPT0M5(JROF) &
+       & + ZEXN5(JROF,JLEV)*(PTT0M(JROF,JLEV)  + ZT  * PSPT0M5(JROF)&
        &                                       + ZT5 * PSPT0M(JROF) )
 
 
@@ -205,14 +205,14 @@ ELSE
       ! rescale and normalize it
       ZMAX=MAX(1.0_JPRB,ZKAPPA5(JROF,JLEV)*ZRRATD/PSLHDD0(JROF))
       ZMAXE=ZMAX**SLHDBT
-      PKAPPA(JROF,JLEV)=2.0_JPRB*ZABSDTS2*ZRATA*PSLHDA(JROF)* ( &
-       & PKAPPA(JROF,JLEV)*ZMAXE + ZKAPPA5(JROF,JLEV)*SLHDBT*(ZMAXE/ZMAX) &
-       & *(0.5_JPRB-SIGN(0.5_JPRB,1._JPRB-ZKAPPA5(JROF,JLEV)*ZRRATD/PSLHDD0(JROF))) &
+      PKAPPA(JROF,JLEV)=2.0_JPRB*ZABSDTS2*ZRATA*PSLHDA(JROF)* (&
+       & PKAPPA(JROF,JLEV)*ZMAXE + ZKAPPA5(JROF,JLEV)*SLHDBT*(ZMAXE/ZMAX)&
+       & *(0.5_JPRB-SIGN(0.5_JPRB,1._JPRB-ZKAPPA5(JROF,JLEV)*ZRRATD/PSLHDD0(JROF)))&
        & * PKAPPA(JROF,JLEV)*ZRRATD/PSLHDD0(JROF)              )
-      ZKAPPA5(JROF,JLEV)=2.0_JPRB*ZABSDTS2*ZRATA*PSLHDA(JROF) &
+      ZKAPPA5(JROF,JLEV)=2.0_JPRB*ZABSDTS2*ZRATA*PSLHDA(JROF)&
        & *ZKAPPA5(JROF,JLEV)*ZMAXE
 
-      PKAPPA(JROF,JLEV)= PKAPPA(JROF,JLEV) &
+      PKAPPA(JROF,JLEV)= PKAPPA(JROF,JLEV)&
        & /(ZKAPPA5(JROF,JLEV)+1.0_JPRB)**2._JPRB
       ZKAPPA5(JROF,JLEV)=  ZKAPPA5(JROF,JLEV)/(ZKAPPA5(JROF,JLEV)+1.0_JPRB)
 

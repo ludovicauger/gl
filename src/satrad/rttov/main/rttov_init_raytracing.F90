@@ -1,6 +1,17 @@
-SUBROUTINE rttov_init_raytracing(raytracings)
 ! Description:
-!   Initialise raytracing structure
+!> @file
+!!   Initialise internal raytracing structure.
+!
+!> @brief
+!!   Initialise internal raytracing structure.
+!!
+!! @details
+!!   This subroutine is primarily intended for use by the AD/K models
+!!   and as such only the members which are required to be initialised
+!!   by these models are set to zero.
+!!
+!! @param[in]     addsolar       flag indicating whether solar simulations are being performed
+!! @param[in,out] raytracings    raytracing structure
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,45 +22,29 @@ SUBROUTINE rttov_init_raytracing(raytracings)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-  USE rttov_types, ONLY : raytracing_Type
+SUBROUTINE rttov_init_raytracing(addsolar, raytracings)
+
+  USE rttov_types, ONLY : rttov_raytracing
+  USE parkind1, ONLY : jplm
 !INTF_OFF
   USE parkind1, ONLY : jprb
 !INTF_ON
   IMPLICIT NONE
-  TYPE(raytracing_Type), INTENT(INOUT) :: raytracings
+  LOGICAL(jplm),          INTENT(IN)    :: addsolar
+  TYPE(rttov_raytracing), INTENT(INOUT) :: raytracings
 !INTF_END
-  raytracings%LTICK    = 0._jprb
-  raytracings%HGPL     = 0._jprb
-!  raytracings%DAIR     = 0._jprb
-  raytracings%DMAIR    = 0._jprb
-  raytracings%DMAIR_R  = 0._jprb
-!  raytracings%R        = 0._jprb
-!  raytracings%RATOESUN = 0._jprb
-!  raytracings%RATOESAT = 0._jprb
-  raytracings%ZASUN    = 0._jprb
-  raytracings%ZASAT    = 0._jprb
-!  raytracings%INT      = 0._jprb
-!  raytracings%HL       = 0._jprb
-!  raytracings%PPW      = 0._jprb
-!  raytracings%DISPCO2  = 0._jprb
-  raytracings%PATHSAT  = 0._jprb
-  raytracings%PATHSUN  = 0._jprb
-  raytracings%PATHEFF  = 0._jprb
-  raytracings%CO2_CM   = 0._jprb
+
+  raytracings%ltick    = 0._jprb
+  raytracings%hgpl     = 0._jprb
+  raytracings%dmair    = 0._jprb
+  raytracings%zasat    = 0._jprb
+  raytracings%pathsat  = 0._jprb
+  raytracings%co2_cm   = 0._jprb
+  IF (addsolar) THEN
+    raytracings%zasun    = 0._jprb
+    raytracings%pathsun  = 0._jprb
+    raytracings%patheff  = 0._jprb
+  ENDIF
 END SUBROUTINE 

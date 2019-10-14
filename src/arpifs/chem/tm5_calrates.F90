@@ -1,4 +1,5 @@
-SUBROUTINE TM5_CALRATES(KIDIA, KFDIA, KLON, KL, KLEV, KAEROC, PTP, PRSF1, &
+SUBROUTINE TM5_CALRATES(YDCHEM,YDEAERSNK,YDEAERSRC,YDEAERATM,YGFL,KIDIA, KFDIA, KLON, KL, KLEV, KTRACER, &
+     & KAEROC, PTP, PRSF1, &
      & PQP, PAP, PIP, PLP, PRJ, PCLOUD_REFF, PO3, PHO2, &
      & PNH4,PNO3_A, PSO4, &
      & PAEROP,PSAD_AER,PSAD_CLD,PSAD_ICE, &
@@ -60,9 +61,9 @@ SUBROUTINE TM5_CALRATES(KIDIA, KFDIA, KLON, KL, KLEV, KAEROC, PTP, PRSF1, &
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
 USE YOMCST   , ONLY : RPI  , RMD , RD, RNAVO
-USE TM5_CHEM_MODULE , ONLY : IO3, IHO2, &
+USE TM5_CHEM_MODULE , ONLY : &
  & KNOO3,   KHO2NO,  KMO2NO,  KNO2OH,  KOHHNO3, KNO2O3,  KNONO3,  KNO2NO3, &
  & KN2O5,   KHNO4OH, KNO2HO2, KHNO4M,  KODM,    KH2OOD,  KO3HO2,  KCOOH,   &
  & KO3OH,   KHPOH,   KFRMOH,  KCH4OH,  KOHMPER, KOHROOH, KMO2HO2, KMO2MO2, &
@@ -89,8 +90,11 @@ USE TM5_CHEM_MODULE , ONLY : IO3, IHO2, &
  & XMH2O, XMAIR, NREAC
 USE TM5_PHOTOLYSIS_NEW, ONLY : NPHOTO, JO2, JO3D
 
-USE YOEAERSRC, ONLY : YREAERSRC
-USE YOEAERSNK ,ONLY : YREAERSNK
+USE YOEAERATM, ONLY : TEAERATM
+USE YOEAERSRC, ONLY : TEAERSRC
+USE YOEAERSNK ,ONLY : TEAERSNK
+USE YOMCHEM  , ONLY : TCHEM
+
 
 IMPLICIT NONE
 
@@ -98,29 +102,36 @@ IMPLICIT NONE
 !*       0.1  ARGUMENTS
 !             ---------
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON , KL, KLEV, KAEROC  
-REAL(KIND=JPRB),INTENT(IN)    :: PRSF1(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PTP(KLON,KLEV)   
-REAL(KIND=JPRB),INTENT(IN)    :: PQP(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PAP(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PIP(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PLP(KLON,KLEV)
-REAL(KIND=JPRB),INTENT(IN)    :: PCLOUD_REFF(KLON,KLEV)    
-REAL(KIND=JPRB),INTENT(IN)    :: PO3(KLON)
-REAL(KIND=JPRB),INTENT(IN)    :: PHO2(KLON)
-REAL(KIND=JPRB),INTENT(IN)    :: PNH4(KLON)
-REAL(KIND=JPRB),INTENT(IN)    :: PNO3_A(KLON)
-REAL(KIND=JPRB),INTENT(IN)    :: PSO4(KLON)
+TYPE(TCHEM),       INTENT(INOUT) :: YDCHEM
+TYPE(TEAERSNK),    INTENT(INOUT) :: YDEAERSNK
+TYPE(TEAERSRC),    INTENT(INOUT) :: YDEAERSRC
+TYPE(TEAERATM),    INTENT(INOUT) :: YDEAERATM
+TYPE(TYPE_GFLD),   INTENT(INOUT) :: YGFL
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA, KLON, KL, KLEV, KAEROC  
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTRACER(2)
+REAL(KIND=JPRB),   INTENT(IN)    :: PRSF1(KLON,KLEV)
+REAL(KIND=JPRB),   INTENT(IN)    :: PTP(KLON,KLEV)   
+REAL(KIND=JPRB),   INTENT(IN)    :: PQP(KLON,KLEV)
+REAL(KIND=JPRB),   INTENT(IN)    :: PAP(KLON,KLEV)
+REAL(KIND=JPRB),   INTENT(IN)    :: PIP(KLON,KLEV)
+REAL(KIND=JPRB),   INTENT(IN)    :: PLP(KLON,KLEV)
+REAL(KIND=JPRB),   INTENT(IN)    :: PCLOUD_REFF(KLON,KLEV)    
+REAL(KIND=JPRB),   INTENT(IN)    :: PO3(KLON)
+REAL(KIND=JPRB),   INTENT(IN)    :: PHO2(KLON)
+REAL(KIND=JPRB),   INTENT(IN)    :: PNH4(KLON)
+REAL(KIND=JPRB),   INTENT(IN)    :: PNO3_A(KLON)
+REAL(KIND=JPRB),   INTENT(IN)    :: PSO4(KLON)
 
-REAL(KIND=JPRB),INTENT(INOUT)   :: PRJ(KLON,NPHOTO)    
-REAL(KIND=JPRB),INTENT(IN)      :: PAEROP(KLON,KLEV,KAEROC)
-REAL(KIND=JPRB),INTENT(INOUT)   ::   PSAD_AER(KLON,KLEV),PSAD_CLD(KLON,KLEV),PSAD_ICE(KLON,KLEV)
+REAL(KIND=JPRB),   INTENT(INOUT) :: PRJ(KLON,NPHOTO)    
+REAL(KIND=JPRB),   INTENT(IN)    :: PAEROP(KLON,KLEV,KAEROC)
+REAL(KIND=JPRB),   INTENT(INOUT) :: PSAD_AER(KLON,KLEV), PSAD_CLD(KLON,KLEV), PSAD_ICE(KLON,KLEV)
 
-REAL(KIND=JPRB),INTENT(OUT)     :: PRR(KLON,NREAC)    
+REAL(KIND=JPRB),   INTENT(OUT)   :: PRR(KLON,NREAC)    
 
 ! * LOCAL 
 
 INTEGER(KIND=JPIM)            :: IAER,IAERH,ISSO4,INBSS,INBDU, INBBC, INBSU, INBST, INBOM
+INTEGER(KIND=JPIM)            :: IO3, IHO2
 INTEGER(KIND=JPIM)            :: IRH, JTAB
 
 ! * cloud and aerosol chemistry of n2o5, ho2 and no3
@@ -157,12 +168,12 @@ REAL(KIND=JPRB), DIMENSION(12), PARAMETER    :: ZRH_GROWTH_SS= &
          & (/1.00,1.00,1.00,1.00,1.200,1.600,1.700,1.800,2.000,2.200,2.400,2.900/)
 
 ! Assumed uptake coefficients.
-REAL(KIND=JPRB)               :: ZG_HO2_L           ! gamma (HO2) on cloud according to Thornton
-REAL(KIND=JPRB), PARAMETER    :: G_HO2_I=0.025_JPRB ! cooper & abbatt, 1996.
-REAL(KIND=JPRB), PARAMETER    :: G_HO2_L=0.06_JPRB  ! Bulk liquid uptake for HO2, Kolb et al., ACP 2010
-REAL(KIND=JPRB), PARAMETER    :: G_HO2_DD=0.06_JPRB ! Bedjanian et al., ACPD 2013 consider this as an upper limit...
-REAL(KIND=JPRB), PARAMETER    :: G_HO2 = 0.06       ! Abbatt, Lee and Thornton, Chem. Soc. Rev., 2012, 41, 6555-6581
-REAL(KIND=JPRB), PARAMETER    :: G_HO2_HIGH = 0.7   !Liang et al., ACPD 2013; valid for 'anthropogenic' aerosol
+REAL(KIND=JPRB)               :: ZG_HO2_L, ZG_HO2_AER ! gamma (HO2) on cloud according to Thornton
+REAL(KIND=JPRB), PARAMETER    :: ZG_HO2_I=0.025_JPRB ! cooper & abbatt, 1996.
+!REAL(KIND=JPRB), PARAMETER    :: ZG_HO2_L=0.06_JPRB  ! Bulk liquid uptake for HO2, Kolb et al., ACP 2010
+REAL(KIND=JPRB), PARAMETER    :: ZG_HO2_DD=0.06_JPRB ! Bedjanian et al., ACPD 2013 consider this as an upper limit...
+! REAL(KIND=JPRB), PARAMETER    :: ZG_HO2 = 0.2       ! Jacob, 2000 (but value not used)
+! REAL(KIND=JPRB), PARAMETER    :: ZG_HO2_HIGH = 0.7   !Liang et al., ACPD 2013; valid for 'anthropogenic' aerosol
 ! Specifics related to HO2 heterogeneous chemistry (Thornton et al., JGR 2008)
 REAL(KIND=JPRB):: ZDG, ZM_CLD,ZM_ICE,ZSAD_CLOUD,ZSAD_ICE,ZR_ICE,ZRHO
 REAL(KIND=JPRB):: ZCONC_HO2, ZNUM, ZDENOM, ZK_EFF
@@ -175,28 +186,31 @@ REAL(KIND=JPRB)            :: ZH_EFF      ! Effective HO2 henry constant
 REAL(KIND=JPRB), PARAMETER :: ZK1A=2.4E9, ZK1B=-2.36E3    ! Reaction rate constants
 REAL(KIND=JPRB), PARAMETER :: ZK2A=1.6E10, ZK2B=-1.51E3   ! for aq. phase HO2 ractions
 REAL(KIND=JPRB)            :: ZK1, ZK2
-REAL(KIND=JPRB), PARAMETER :: ZALPH_HO2I  = 1./ 0.5       ! Inverse of Alpha
+!REAL(KIND=JPRB), PARAMETER :: ZALPH_HO2I  = 1./ 0.5       ! Inverse of Alpha
+REAL(KIND=JPRB), PARAMETER :: ZALPH_HO2I  = 1./ 0.05      ! Inverse of Alpha. Reduced value according to Whalley
 
 
 !VH Standard settings for g_n2o5
-REAL(KIND=JPRB), PARAMETER    :: G_N2O5_I=0.02_JPRB !, g_n2o5_l=0.02_JPRB
-REAL(KIND=JPRB), PARAMETER    :: G_N2O5_SS=0.02
-REAL(KIND=JPRB), PARAMETER    :: G_N2O5_DD=0.01 ! Tang et al., ACP 2010
-REAL(KIND=JPRB), PARAMETER    :: G_N2O5_OM=0.02
-REAL(KIND=JPRB), PARAMETER    :: G_N2O5_BC=0.01 ! Tang et al., ACP 2010
-REAL(KIND=JPRB), PARAMETER    :: G_N2O5_SO4=0.02 ! e.g. Macintyre and Evans, ACP 2010
+REAL(KIND=JPRB), PARAMETER    :: ZG_N2O5_I=0.02_JPRB !, g_n2o5_l=0.02_JPRB
+REAL(KIND=JPRB), PARAMETER    :: ZG_N2O5_SS=0.02
+REAL(KIND=JPRB), PARAMETER    :: ZG_N2O5_DD=0.01 ! Tang et al., ACP 2010
+REAL(KIND=JPRB), PARAMETER    :: ZG_N2O5_OM=0.02
+REAL(KIND=JPRB), PARAMETER    :: ZG_N2O5_BC=0.01 ! Tang et al., ACP 2010
+REAL(KIND=JPRB), PARAMETER    :: ZG_N2O5_SO4=0.02 ! e.g. Macintyre and Evans, ACP 2010
 REAL(KIND=JPRB)               :: ZG_N2O5_L
 REAL(KIND=JPRB), PARAMETER    :: ZM_HO2 =  (1+2*16.)/6.02E23 *1E-3 ! HO2 mass, kg/molec
 REAL(KIND=JPRB), PARAMETER    :: ZM_N2O5 =  (2*14+5*16.)/6.02E23 *1E-3 ! N2O5 mass, kg/molec
 REAL(KIND=JPRB)               :: ZC_THERMAL_N2O5, ZC_THERMAL_HO2
 ! NO3 uptake...
-REAL(KIND=JPRB), PARAMETER    :: G_NO3 = 0.001
+REAL(KIND=JPRB), PARAMETER    :: ZG_NO3 = 0.01
 
 REAL(KIND=JPRB)               :: ZR_CLOUD
 REAL(KIND=JPRB)               :: ZSAD_AER,ZSAD_AERT
 
 ! * Reduced efficiency of heterogeneous chemistry on clouds due to subgrid scale effects
 REAL(KIND=JPRB)               :: ZCC, ZSGS_MIX_HO2,ZSGS_MIX_N2O5
+! Ratio of ambient HO2 concenrtations outside / inside cloud
+!REAL(KIND=JPRB), PARAMETER    :: ZHO2_Ratio = 10.0 
 
 
 ! * help variables
@@ -219,8 +233,14 @@ INTEGER(KIND=JPIM) :: JL
 
 IF (LHOOK) CALL DR_HOOK('TM5_CALRATES',0,ZHOOK_HANDLE )
 ASSOCIATE(NACTAERO=>YGFL%NACTAERO, YCHEM=>YGFL%YCHEM, &
- & RRHTAB=>YREAERSNK%RRHTAB, &
- & NTYPAER=>YREAERSRC%NTYPAER)
+ & RRHTAB=>YDEAERSNK%RRHTAB, RSSGROWTH_RHTAB=>YDEAERSNK%RSSGROWTH_RHTAB, &
+ & RSSDENS_RHTAB=>YDEAERSNK%RSSDENS_RHTAB, &
+ & NTYPAER=>YDEAERSRC%NTYPAER, &
+ & RSS_DRY_DIAFAC=>YDEAERATM%RSS_DRY_DIAFAC, &
+ & RSS_DRY_MASSFAC=>YDEAERATM%RSS_DRY_MASSFAC)
+
+IO3 =KTRACER(1)
+IHO2=KTRACER(2)
 
 ZRX3=0.6_JPRB
 
@@ -241,8 +261,8 @@ DO JL=KIDIA,KFDIA
     ! ZRH = max(min(ZRH,100.0_JPRB),0.0_JPRB)   !limit rh between 0-100%
 
     ZO2=0.209476*ZAIRD
-
     ZO3 = MAX(PO3(JL) / YCHEM(IO3)%RMOLMASS *ZAIRD*RMD ,0._JPRB)
+
     !
     !2.0 **** calculate three body reaction rates
     !
@@ -298,7 +318,7 @@ DO JL=KIDIA,KFDIA
     PRR(JL,KMO2HO2)=RATES_LUT(KMO2HO2,ITEMP)
     PRR(JL,KMO2MO2)=RATES_LUT(KMO2MO2,ITEMP)
     PRR(JL,KHO2OH)=RATES_LUT(KHO2OH,ITEMP)
-    PRR(JL,KHO2HO2)=(RATES_LUT(KHO2HO2A,ITEMP) + &
+    PRR(JL,KHO2HO2)=(RATES_LUT(KHO2HO2A,ITEMP) +&
       &  RATES_LUT(KHO2HO2B,ITEMP)*ZAIRD)*(1._JPRB+RATES_LUT(KHO2HO2C,ITEMP)*ZH2OX)
     PRR(JL,KC41)=RATES_LUT(KC41,ITEMP)      
     ! JEW for ALD take the average of the C2 and C3 rate co-efficients; measurements suggest
@@ -335,7 +355,7 @@ DO JL=KIDIA,KFDIA
     PRR(JL,KC84)=RATES_LUT(KC84,ITEMP)
     PRR(JL,KC85)=RATES_LUT(KC85,ITEMP)
     ! fraction rjo3d=>OH 
-    PRJ(JL,JO3D)=PRJ(JL,JO3D)*PRR(JL,KH2OOD)*ZH2OX / &        
+    PRJ(JL,JO3D)=PRJ(JL,JO3D)*PRR(JL,KH2OOD)*ZH2OX /&
       &        ( PRR(JL,KODM)*ZAIRD + PRR(JL,KH2OOD)*ZH2OX ) 
 
     ZRX1=RATES_LUT(KSO2OHA,ITEMP)*ZAIRD
@@ -346,7 +366,7 @@ DO JL=KIDIA,KFDIA
     ! dmsohb => 0.75 SO2 + 0.25 MSA
     !
     PRR(JL,KDMSOHA)=RATES_LUT(KDMSOHA,ITEMP)
-    PRR(JL,KDMSOHB)=RATES_LUT(KDMSOHB,ITEMP)*ZO2/ &
+    PRR(JL,KDMSOHB)=RATES_LUT(KDMSOHB,ITEMP)*ZO2/&
       &    (1._JPRB+RATES_LUT(KDMSOHC,ITEMP)*ZO2)
     PRR(JL,KDMSNO3)=RATES_LUT(KDMSNO3,ITEMP)
 
@@ -361,7 +381,7 @@ DO JL=KIDIA,KFDIA
     ! O3P in molecules cm3
     !
     PRR(JL,KO3PO2)=RATES_LUT(KO3PO2,ITEMP)*ZAIRD
-    PRR(JL,KO3PO3)=RATES_LUT(KO3PO3,ITEMP)
+    PRR(JL,KO3PO3)=0._JPRB
     ! JEW: Reformulated June 2012
     !
     ! Runaway O3 above 50 hPa due to missing stratopsheric chemistry
@@ -488,19 +508,26 @@ DO JL = KIDIA,KFDIA
     ZC_THERMAL_N2O5 = SQRT (8*1.38E-23 *ZTEMP /(RPI* ZM_N2O5 ) )  * 1E2 ! m/s -> cm/sec
     ZC_THERMAL_HO2  = SQRT (8*1.38E-23 *ZTEMP /(RPI* ZM_HO2  ) )  * 1E2 ! m/s -> cm/sec
     ZKT_LIQ_N2O5 =1._JPRB/(ZR_CLOUD/ZDG  + 4._JPRB/(ZC_THERMAL_N2O5*ZG_N2O5_L))
-    ZKT_ICE_N2O5 =1._JPRB/(ZR_ICE/ZDG    + 4._JPRB/(ZC_THERMAL_N2O5* G_N2O5_I))
+    ZKT_ICE_N2O5 =1._JPRB/(ZR_ICE/ZDG    + 4._JPRB/(ZC_THERMAL_N2O5* ZG_N2O5_I))
     
     ! Scaling factor accounting for subgrid-scale mixing within time step.
     ! ZSGS_MIX=0 if CC=0, and 1 if CC=1; ZSGS_MIX is lower than CC for 0<CC<1 ,reducing the effective reaction rate
 
     ZCC = MIN(0.99_JPRB,PAP(JL,KL))
 
-    ! ZSGS_MIX for HO2: beta= 0.06
-    ZSGS_MIX_HO2=ZCC * (1._JPRB - EXP(-0.08_JPRB/(1._JPRB-ZCC)))
+! Sub grid scale effects for HO2 and N2O5 - switched off i, i.e. set to 1.0 
+  ! ZSGS_MIX for HO2: inspired by Cariolle (JGR paper)
+  ! ZSGS_MIX_HO2=ZCC * (1._JPRB - EXP(-0.1_JPRB/(1._JPRB-ZCC)))
+    ZSGS_MIX_HO2=0.0
+    IF (ZCC > 1E-2_JPRB) THEN
+!      ZSGS_MIX_HO2 = ZCC / ((1.-ZCC)*ZHO2_Ratio+ZCC)
+!     no sub scale effect 
+!VH       ZSGS_MIX_HO2 = 1.0_JPRB
+      ZSGS_MIX_HO2 = ZCC
+    ENDIF
 
-    ! Apply different scaling to N2O5: beta = 0.01
-    ZSGS_MIX_N2O5=ZCC * (1._JPRB - EXP(-0.01_JPRB/(1._JPRB-ZCC)))
-
+!    No sub scale effect   
+    ZSGS_MIX_N2O5=ZCC
     ! Compute N2O5 reaction on cloud and ice:
     PRR(JL,KN2O5L)=(ZKT_LIQ_N2O5*ZSAD_CLOUD+ZKT_ICE_N2O5*ZSAD_ICE)* ZSGS_MIX_N2O5  ! Apply SGS scaling
 
@@ -517,7 +544,8 @@ DO JL = KIDIA,KFDIA
     ZK_EFF =ZNUM/ZDENOM 
     
     ! Now compute eq. 7 from Thornton et al.
-    ZCONC_HO2 = MAX(PHO2(JL) / YCHEM(IHO2)%RMOLMASS *ZAIRD*RMD ,0._JPRB)
+    ! For stability purposes introduce lower bound of concentration of 1. 
+    ZCONC_HO2 = MAX(PHO2(JL) / YCHEM(IHO2)%RMOLMASS *ZAIRD*RMD ,1.0_JPRB)
     ZNUM = 3. * ZC_THERMAL_HO2 * RNAVO
     ZDENOM = 8000. * (ZH_EFF *8.314E-2*ZTEMP)**2 * ZK_EFF * ZCONC_HO2 *ZR_CLOUD
     ZG_HO2_L=1._JPRB/( ZALPH_HO2I + ZNUM/ZDENOM  )
@@ -526,7 +554,7 @@ DO JL = KIDIA,KFDIA
     ! Apply HO2 uptake on cloud & ice?
     !VH IF (KCHEM_HET >= 2_JPIM) THEN
       ZKT_LIQ_HO2=1._JPRB/(ZR_CLOUD/ZDG+4._JPRB/(ZC_THERMAL_HO2*ZG_HO2_L))
-      ZKT_ICE_HO2=1._JPRB/((ZR_ICE/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*G_HO2_I)))
+      ZKT_ICE_HO2=1._JPRB/((ZR_ICE/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*ZG_HO2_I)))
       PRR(JL,KHO2L)=(ZKT_LIQ_HO2*ZSAD_CLOUD+ZKT_ICE_HO2*ZSAD_ICE) * ZSGS_MIX_HO2
     !VH ELSE
     !VH  PRR(JL,kho2l)=0._JPRB !cloud
@@ -562,183 +590,184 @@ DO JL = KIDIA,KFDIA
       ENDIF
     ENDDO
     
+    IF ( YDCHEM%LCHEM_AEROI ) THEN
     ! Sea salt...
-    IF (NTYPAER(1) /= 0) THEN
-      IAERH=1
-      DO IAER=1,INBSS
+      IF (NTYPAER(1) /= 0) THEN
+        IAERH=1
+        DO IAER=1,INBSS
         ! kg/kg -> g/cm^3 ...
-        ZM_AER=PAEROP(JL,KL,IAER)*ZRHO * 1E-3
+          ZM_AER=PAEROP(JL,KL,IAER)*RSS_DRY_MASSFAC*ZRHO * 1E-3
 
-        ! effective wet particle radius
-        ZR_EFF=ZR_SS(IAERH) * ZRH_GROWTH_SS(IRH)
+          ! effective wet particle radius
+          ZR_EFF=ZR_SS(IAERH)*RSS_DRY_DIAFAC * ZRH_GROWTH_SS(IRH)
 
-        ! Volume fraction dry over full aerosol particle
-        ZVFRAC = 1.0 / ZRH_GROWTH_SS(IRH)**3
+          ! Volume fraction dry over full aerosol particle
+          ZVFRAC = 1.0 / ZRH_GROWTH_SS(IRH)**3
  
-        ! particle density (combination of dry aerosol + water)
-        ZRHO_P = ZRHO_H2O*(1.0-ZVFRAC) + ZVFRAC*ZRHO_SS 
+          ! particle density (combination of dry aerosol + water)
+          ZRHO_P = ZRHO_H2O*(1.0-ZVFRAC) + ZVFRAC*ZRHO_SS 
 
-        !aerosol SAD (cm^2/cm^3)
-        ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF ) 
+          !aerosol SAD (cm^2/cm^3)
+          ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF ) 
 
-        ! accumulate total SAD
-        ZSAD_AERT=ZSAD_AERT+ZSAD_AER 
+          ! accumulate total SAD
+          ZSAD_AERT=ZSAD_AERT+ZSAD_AER 
 
-        ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*G_NO3)))
-        PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
-
-        ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*G_N2O5_SS)))
-        PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
-
-        ! Apply HO2 uptake on aerosol?
-        !VH IF (KCHEM_HET >= 1_JPIM) THEN
-          ! Loukhovitskaya, PCCP 2009
-          !VH Zg_ho2_SS=3.1E-9_JPRB*exp(3990._JPRB/ZTEMP)
-          !VH ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(2.4e4_JPRB*Zg_ho2_ss)))
-          ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*0.06_JPRB)))
-          PRR(JL,KHO2_AER) = PRR(JL,KHO2_AER) + ZKT_AER_HO2*ZSAD_AER
-        !VH ENDIF
-        IAERH=IAERH+1
-      ENDDO
-    ENDIF
-    ! Dust... (independent to RH)
-    IF (NTYPAER(2) /= 0) THEN
-      IAERH=1
-      DO IAER=INBSS+1,INBDU
-        ! kg/kg -> g/cm^3 ...
-        ZM_AER=PAEROP(JL,KL,IAER)*ZRHO * 1E-3
-        ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_DD * ZR_DD(IAERH) ) 
-        ZSAD_AERT=ZSAD_AERT+ZSAD_AER 
-        ! Only assume aged (hydrophilic ?) dust aerosol
-        ! will contain some water, 
-        ! and will contribute to uptake of HO2.
-        ! Assume aging scales with relative humidity.
-        ! apply Pozzoli et al. assumption
-        !Zg_N2O5_DD = 6.75E-4*ZRH-1.725E-2
-        !Zg_N2O5_DD = MAX(0.003_JPRB,MIN(0.03_JPRB,Zg_N2O5_DD))
-        !ZKT_AER_N2O5=1._JPRB/((ZR_DD(IAERH)/ZDG)+(4._JPRB/(2.4e4_JPRB*Zg_n2o5_DD)))
-        
-        ZKT_AER_N2O5=1._JPRB/((ZR_DD(IAERH)/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*G_N2O5_DD)))
-        PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
- 
-        ! Bedjanian et al., ACPD 2013, suggest an inverse dependency on RH...
-        ! with lower uptake with higher RH. This is not accounted for here.
-        !VH IF (KCHEM_HET >= 1_JPIM) THEN
-          ZKT_AER_HO2=1._JPRB/((ZR_DD(IAERH)/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*G_HO2_DD)))
-          PRR(JL,KHO2_AER) = PRR(JL,KHO2_AER) + ZKT_AER_HO2*ZSAD_AER
-        !VH ENDIF
-        ! only NO3 uptake on potentially wet dust aerosol
-        IF (ZRH > 50._JPRB) THEN 
-           ZKTNO3_AER=1._JPRB/((ZR_DD(IAERH)/ZDG)+(4._JPRB/(3.0E4_JPRB*G_NO3)))
+          ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*ZG_NO3)))
           PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
-        ENDIF
-        IAERH=IAERH+1
-      ENDDO
-    ENDIF
-    ! Particulate Organic Matter... (only hydrophylic...)
-    IF (NTYPAER(3) /= 0) THEN
-      IAERH=1
-      DO IAER=INBDU+1,INBDU+1
-        ! kg/kg -> g/cm^3 ...
-        ZM_AER=PAEROP(JL,KL,IAER)*ZRHO * 1E-3
-        ! Volume fraction dry over full aerosol particle
-        ZR_EFF=ZR_OM * ZRH_GROWTH_OM(IRH)
-        ZVFRAC = 1.0 / ZRH_GROWTH_OM(IRH)**3
-        ZRHO_P = ZRHO_H2O*(1.0-ZVFRAC) + ZVFRAC*ZRHO_OM 
 
-        ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF) 
-        ZSAD_AERT=ZSAD_AERT+ZSAD_AER 
+          ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*ZG_N2O5_SS)))
+          PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
 
-        ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*G_N2O5_OM)))
-        PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
-
-        ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*G_NO3)))
-        PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
-        !VH IF (KCHEM_HET >= 1_JPIM) THEN
-          ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*G_HO2)))
+        ! Following Thornton et al.
+        ! ZCONC_HO2 = MAX(PHO2(JL) / YCHEM(IHO2)%RMOLMASS *ZAIRD*RMD ,0._JPRB)
+        ! ZNUM = 3. * ZC_THERMAL_HO2 * RNAVO
+          ZDENOM = 8000. * (ZH_EFF *8.314E-2*ZTEMP)**2 * ZK_EFF * ZCONC_HO2 *ZR_EFF
+          ZG_HO2_AER=1._JPRB/( ZALPH_HO2I + ZNUM/ZDENOM  )
+          ZG_HO2_AER=MAX(1E-10_JPRB,MIN(1._JPRB,ZG_HO2_AER))
+          ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*ZG_HO2_AER)))
           PRR(JL,KHO2_AER) = PRR(JL,KHO2_AER) + ZKT_AER_HO2*ZSAD_AER
-        !VH ENDIF
-       IAERH=IAERH+1
-      ENDDO
-    ENDIF
-    ! Black Carbon... (only hydrophylic...)
-    IF (NTYPAER(4) /= 0) THEN
-      IAERH=1
-      DO IAER=INBOM+1,INBOM+1
-        ! kg/kg -> g/cm^3 ...
-        ZM_AER=PAEROP(JL,KL,IAER)*ZRHO * 1E-3
-
-        ! Volume fraction dry over full aerosol particle
-        ZR_EFF=ZR_BC * ZRH_GROWTH_BC(IRH)
-        ZVFRAC = 1.0 / ZRH_GROWTH_BC(IRH)**3
-        ZRHO_P = ZRHO_H2O*(1.0-ZVFRAC) + ZVFRAC*ZRHO_BC 
-
-        ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF) 
-        ZSAD_AERT=ZSAD_AERT+ZSAD_AER 
-        ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*G_N2O5_BC)))
-
-        !Pozzoli et al., 2008
-        ! ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(2.4e4_JPRB*0.005)))
-        ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*G_HO2)))
-        PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
-        !VH IF (KCHEM_HET >= 1_JPIM) THEN
-          !VH IF (KCHEM_HET >= 3_JPIM) THEN
-            ! Apply high HO2 uptake coefficient for anthropogenic HO2
-          !VH  ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_Thermal_HO2*g_ho2_high)))
-          !VH ELSE
-            ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*G_HO2)))
+          IAERH=IAERH+1
+        ENDDO
+      ENDIF
+    ! Dust... (independent to RH)
+      IF (NTYPAER(2) /= 0) THEN
+        IAERH=1
+        DO IAER=INBSS+1,INBDU
+          ! kg/kg -> g/cm^3 ...
+          ZM_AER=PAEROP(JL,KL,IAER)*ZRHO * 1E-3
+          ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_DD * ZR_DD(IAERH) ) 
+          ZSAD_AERT=ZSAD_AERT+ZSAD_AER 
+          ! Only assume aged (hydrophilic ?) dust aerosol
+          ! will contain some water, 
+          ! and will contribute to uptake of HO2.
+          ! Assume aging scales with relative humidity.
+          ! apply Pozzoli et al. assumption
+          !Zg_N2O5_DD = 6.75E-4*ZRH-1.725E-2
+          !Zg_N2O5_DD = MAX(0.003_JPRB,MIN(0.03_JPRB,Zg_N2O5_DD))
+          !ZKT_AER_N2O5=1._JPRB/((ZR_DD(IAERH)/ZDG)+(4._JPRB/(2.4e4_JPRB*Zg_n2o5_DD)))
+        
+          ZKT_AER_N2O5=1._JPRB/((ZR_DD(IAERH)/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*ZG_N2O5_DD)))
+          PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
+ 
+          ! Bedjanian et al., ACPD 2013, suggest an inverse dependency on RH...
+          ! with lower uptake with higher RH. This is not accounted for here.
+          ZKT_AER_HO2=1._JPRB/((ZR_DD(IAERH)/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*ZG_HO2_DD)))
+          PRR(JL,KHO2_AER) = PRR(JL,KHO2_AER) + ZKT_AER_HO2*ZSAD_AER
           !VH ENDIF
+          ! only NO3 uptake on potentially wet dust aerosol
+          IF (ZRH > 50._JPRB) THEN 
+            ZKTNO3_AER=1._JPRB/((ZR_DD(IAERH)/ZDG)+(4._JPRB/(3.0E4_JPRB*ZG_NO3)))
+            PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
+          ENDIF
+          IAERH=IAERH+1
+        ENDDO
+      ENDIF
+    ! Particulate Organic Matter... (only hydrophylic...)
+      IF (NTYPAER(3) /= 0) THEN
+        IAERH=1
+        DO IAER=INBDU+1,INBDU+1
+          ! kg/kg -> g/cm^3 ...
+          ZM_AER=PAEROP(JL,KL,IAER)*ZRHO * 1E-3
+          ! Volume fraction dry over full aerosol particle
+          ZR_EFF=ZR_OM * ZRH_GROWTH_OM(IRH)
+          ZVFRAC = 1.0 / ZRH_GROWTH_OM(IRH)**3
+          ZRHO_P = ZRHO_H2O*(1.0-ZVFRAC) + ZVFRAC*ZRHO_OM 
+
+          ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF) 
+          ZSAD_AERT=ZSAD_AERT+ZSAD_AER 
+
+          ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*ZG_N2O5_OM)))
+          PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
+
+          ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*ZG_NO3)))
+          PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
+
+         ! Following Thornton et al.
+         ! ZCONC_HO2 = MAX(PHO2(JL) / YCHEM(IHO2)%RMOLMASS *ZAIRD*RMD ,0._JPRB)
+         ! ZNUM = 3. * ZC_THERMAL_HO2 * RNAVO
+          ZDENOM = 8000. * (ZH_EFF *8.314E-2*ZTEMP)**2 * ZK_EFF * ZCONC_HO2 *ZR_EFF
+          ZG_HO2_AER=1._JPRB/( ZALPH_HO2I + ZNUM/ZDENOM  )
+          ZG_HO2_AER=MAX(1E-10_JPRB,MIN(1._JPRB,ZG_HO2_AER))
+
+          ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*ZG_HO2_AER)))
           PRR(JL,KHO2_AER) = PRR(JL,KHO2_AER) + ZKT_AER_HO2*ZSAD_AER
-        !VH ENDIF
+          IAERH=IAERH+1
+        ENDDO
+      ENDIF
+      ! Black Carbon... (only hydrophylic...)
+      IF (NTYPAER(4) /= 0) THEN
+        IAERH=1
+        DO IAER=INBOM+1,INBOM+1
+          ! kg/kg -> g/cm^3 ...
+          ZM_AER=PAEROP(JL,KL,IAER)*ZRHO * 1E-3
 
-        ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*G_NO3)))
-        PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
+          ! Volume fraction dry over full aerosol particle
+          ZR_EFF=ZR_BC * ZRH_GROWTH_BC(IRH)
+          ZVFRAC = 1.0 / ZRH_GROWTH_BC(IRH)**3
+          ZRHO_P = ZRHO_H2O*(1.0-ZVFRAC) + ZVFRAC*ZRHO_BC 
 
-        IAERH=IAERH+1
-      ENDDO
-    ENDIF
+          ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF) 
+          ZSAD_AERT=ZSAD_AERT+ZSAD_AER 
+          ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*ZG_N2O5_BC)))
+
+          !Pozzoli et al., 2008
+          ! ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(2.4e4_JPRB*0.005)))
+          PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
+
+          ! Thornton et al.
+          ZDENOM = 8000. * (ZH_EFF *8.314E-2*ZTEMP)**2 * ZK_EFF * ZCONC_HO2 *ZR_EFF
+          ZG_HO2_AER=1._JPRB/( ZALPH_HO2I + ZNUM/ZDENOM  )
+          ZG_HO2_AER=MAX(1E-10_JPRB,MIN(1._JPRB,ZG_HO2_AER))
+          ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*ZG_HO2_AER)))
+          PRR(JL,KHO2_AER) = PRR(JL,KHO2_AER) + ZKT_AER_HO2*ZSAD_AER
+
+          ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*ZG_NO3)))
+          PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
+
+          IAERH=IAERH+1
+        ENDDO
+      ENDIF
 
     ! SO4...
-    IF (NTYPAER(5) /= 0) THEN
-      ISSO4=NTYPAER(1)+NTYPAER(2)+NTYPAER(3)+NTYPAER(4)+1
-      ! kg/kg -> g/cm^3 
-      ZM_AER=PAEROP(JL,KL,ISSO4)*ZRHO * 1E-3
+      IF (NTYPAER(5) /= 0) THEN
+        ISSO4=NTYPAER(1)+NTYPAER(2)+NTYPAER(3)+NTYPAER(4)+1
+        ! kg/kg -> g/cm^3 
+        ZM_AER=PAEROP(JL,KL,ISSO4)*ZRHO * 1E-3
 
       ! Volume fraction dry over full aerosol particle
-      ZR_EFF=ZR_SO4 * ZRH_GROWTH_SO4(IRH)
-      ZVFRAC = 1.0/ ZRH_GROWTH_SO4(IRH)**3
-      ZRHO_P = ZRHO_H2O*(1.0-ZVFRAC) + ZVFRAC*ZRHO_SO4 
+        ZR_EFF=ZR_SO4 * ZRH_GROWTH_SO4(IRH)
+        ZVFRAC = 1.0/ ZRH_GROWTH_SO4(IRH)**3
+        ZRHO_P = ZRHO_H2O*(1.0-ZVFRAC) + ZVFRAC*ZRHO_SO4 
       !ZSAD_AER: Units: (cm^2/cm^3)
 
-      ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF ) 
-      ZSAD_AERT=ZSAD_AERT+ZSAD_AER
-      ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*G_N2O5_SO4)))
+        ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF ) 
+        ZSAD_AERT=ZSAD_AERT+ZSAD_AER
+        ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*ZG_N2O5_SO4)))
 
-      !Pozzoli et al.,2008  / Liao & Seinfeld, JGR 2005
-      ! ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(2.4e4_JPRB*Zg_n2o5_Liao)))
-      PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
-      !VH IF (KCHEM_HET >= 1_JPIM) THEN
-        !VH IF (KCHEM_HET >= 3_JPIM) THEN
-          ! Apply high HO2 uptake coefficient for anthropogenic HO2
-        !VH  ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_Thermal_HO2*g_ho2_high)))
-        !VH ELSE
-      ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*G_HO2)))
-        !VH ENDIF
-      PRR(JL,KHO2_AER) = PRR(JL,KHO2_AER) + ZKT_AER_HO2*ZSAD_AER
-      !VH ENDIF
+        !Pozzoli et al.,2008  / Liao & Seinfeld, JGR 2005
+        ! ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(2.4e4_JPRB*Zg_n2o5_Liao)))
+        PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
 
-      ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*G_NO3)))
-      PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
-    ENDIF
-
-    IF (NACTAERO == 0) THEN
-      !include chemical SO4 for heterogeneous reactions, as well as NO3 and NH4:
-      ! kg/kg -> g/cm^3 
-      ZM_AER=(PSO4(JL)+PNO3_A(JL)+PNH4(JL))*ZRHO * 1E-3
-    ELSE
-      ! only additionally NO3_A and NH4 aerosol... treat similar to SO4
+      ! Thornton et al.
+        ZDENOM = 8000. * (ZH_EFF *8.314E-2*ZTEMP)**2 * ZK_EFF * ZCONC_HO2 *ZR_EFF
+        ZG_HO2_AER=1._JPRB/( ZALPH_HO2I + ZNUM/ZDENOM  )
+        ZG_HO2_AER=MAX(1E-10_JPRB,MIN(1._JPRB,ZG_HO2_AER))
+        ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*ZG_HO2_AER)))
+ 
+        ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*ZG_NO3)))
+        PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
+      ENDIF
+  
+    !  additionally NO3_A and NH4 aerosol... treat similar to SO4
       ! kg/kg -> g/cm^3 
       ZM_AER=(PNO3_A(JL)+PNH4(JL))*ZRHO * 1E-3
+
+    ELSE ! LCHEM_AEROI false 
+ 
+      !include chemical SO4 for heterogeneous reactions, as well as NO3 and NH4:
+      ! kg/kg -> g/cm^3 
+       ZM_AER=(PSO4(JL)+PNO3_A(JL)+PNH4(JL))*ZRHO * 1E-3
     ENDIF
 
     ! Volume fraction dry over full aerosol particle. Assume similar to SO4...
@@ -749,22 +778,21 @@ DO JL = KIDIA,KFDIA
     ZSAD_AER=3.0_JPRB * ZM_AER / ( ZRHO_P * ZR_EFF ) 
     ZSAD_AERT=ZSAD_AERT+ZSAD_AER
     
-    ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*G_N2O5_SO4)))
+    ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_N2O5*ZG_N2O5_SO4)))
 
     ! Apply pozzoli et al. 2008:
     ! ZKT_AER_N2O5=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(2.4e4_JPRB*Zg_n2o5_Liao)))
     PRR(JL,KN2O5_AER) = PRR(JL,KN2O5_AER) + ZKT_AER_N2O5*ZSAD_AER
-    !VH IF (KCHEM_HET >= 1_JPIM) THEN
-      !VH IF (KCHEM_HET >= 3_JPIM) THEN
-        ! Apply high HO2 uptake coefficient for anthropogenic HO2
-      !VH   ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_Thermal_HO2*g_ho2_high)))
-      !VH ELSE
-    ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*G_HO2)))
-      !VH ENDIF
+
+    ZDENOM = 8000. * (ZH_EFF *8.314E-2*ZTEMP)**2 * ZK_EFF * ZCONC_HO2 *ZR_EFF
+    ZG_HO2_AER=1._JPRB/( ZALPH_HO2I + ZNUM/ZDENOM  )
+    ZG_HO2_AER=MAX(1E-10_JPRB,MIN(1._JPRB,ZG_HO2_AER))
+    ZKT_AER_HO2=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(ZC_THERMAL_HO2*ZG_HO2_AER)))
+
     PRR(JL,KHO2_AER) = PRR(JL,KHO2_AER) + ZKT_AER_HO2*ZSAD_AER
     !VH ENDIF
 
-    ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*G_NO3)))
+    ZKTNO3_AER=1._JPRB/((ZR_EFF/ZDG)+(4._JPRB/(3.0E4_JPRB*ZG_NO3)))
     PRR(JL,KNO3_AER) = PRR(JL,KNO3_AER) + ZKTNO3_AER*ZSAD_AER
    
     ! Output total aerosol SAD...

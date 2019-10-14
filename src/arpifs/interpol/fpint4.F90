@@ -1,4 +1,4 @@
-SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
+SUBROUTINE FPINT4(KASLB1,KFPROW,KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
  & KDMP,LDML,LDNRST,KBOX,KL0,PWXX,PWXY,LDMASK,PBUF,PROW,PUNDEF)
 
 !**** *FPINT4*  - FULL-POS horizontal interpolator.
@@ -27,6 +27,8 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !        --------------------
 
 !        INPUT:
+!         KASLB1   : size of interpolation buffer (core + halo)
+!         KFPROW   : number of raw adresses needed for horizontal interpolations
 !         KFIELDS  : number of fields in row.
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
@@ -80,7 +82,7 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 !     --------------
 !      R. El Khatib : 03-04-17 Fullpos improvemnts
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib  20-May-2005 YRFP%NSLWIDE moved to YOMWFPDS
+!      R. El Khatib  20-May-2005 YFPSTRUCT%NSLWIDE moved to YOMWFPDS
 !      K. Yessad (oct 2010): multi-linear interpolations.
 !      G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !      P.Marguinaud (Oct 2014): Accept undefined values in fields to be
@@ -91,12 +93,12 @@ SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,KDER, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE EINT_MOD  ,ONLY : YRFP
-
 !     -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROW
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDBUF
@@ -106,12 +108,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDER(KFIELDS)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDMP(KFLDBUF)
 LOGICAL           ,INTENT(IN)    :: LDML
 LOGICAL           ,INTENT(IN)    :: LDNRST(KFIELDS)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBOX(KFPROMA)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,YRFP%NSLWIDE+1)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXX(KGPEND,4)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXY(KGPEND,5:16)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBOX(KGPEND)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,KFPROW)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXX(KFPROMA,4)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWXY(KFPROMA,5:16)
 LOGICAL           ,INTENT(IN)    :: LDMASK(KFIELDS)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(YRFP%NASLB1*KFLDBUF)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(KASLB1*KFLDBUF)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS)
 REAL(KIND=JPRB)   ,INTENT(IN)  ,OPTIONAL :: PUNDEF
 
@@ -133,6 +135,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('FPINT4',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------------
+
+IF (KFPROW < 4) CALL ABOR1('FPINT4 : KFPROW TOO SMALL') ! because it supports also the multilinear interpolations
 
 LLIZNA = PRESENT (PUNDEF)
 
@@ -170,14 +174,14 @@ DO JF = 1, KFIELDS
 
     !*  3.1 COMPUTE INPUT FIELD ADRESS
 
-    IADD(KGPST:KGPEND)=YRFP%NASLB1*IADDFLD
+    IADD(KGPST:KGPEND)=KASLB1*IADDFLD
     IF (KDER(JF) > 1) THEN
       ! Modify gp adresses to point onto the right subdomain
       DO JDER=1,KDER(JF)
         IFLDBUF=IADDFLD+JDER
         DO JI=KGPST,KGPEND
           IF (KBOX(JI) == KDMP(IFLDBUF)) THEN
-            IADD(JI)=YRFP%NASLB1*(IADDFLD+JDER-1)
+            IADD(JI)=KASLB1*(IADDFLD+JDER-1)
           ENDIF
         ENDDO
       ENDDO

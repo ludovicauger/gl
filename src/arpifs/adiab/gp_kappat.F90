@@ -1,6 +1,6 @@
 SUBROUTINE GP_KAPPAT(&
  ! --- INPUT --------------------------------------------------
- & YDGEOMETRY, KPROMA,KSTART,KPROF,KFLEV,&
+ & YDGEOMETRY, YDDYN,KPROMA,KSTART,KPROF,KFLEV,&
  & PDTS2,PTT0,PTT0L,PTT0M,PSPT0,PSPT0L,PSPT0M,PSLHDA,PSLHDD0,&
  ! --- OUTPUT -------------------------------------------------
  & PKAPPA)
@@ -34,8 +34,8 @@ SUBROUTINE GP_KAPPAT(&
 !          PTT0L       - zonal derivative of temperature at time t.
 !          PTT0M       - meridional derivative of temperature at time t.
 !          PSPT0       - "ln(prehyds)" at t.
-!          PSPT0L      - semi-reduced zonal derivative of "ln(prehyds)" at t.
-!          PSPT0M      - semi-reduced merid derivative of "ln(prehyds)" at t.
+!          PSPT0L      - zonal derivative of "ln(prehyds)" at t.
+!          PSPT0M      - merid derivative of "ln(prehyds)" at t.
 !          PSLHDA      - Scaling factor of the deformation in f(d) function
 !                        (including the model resolution correction)
 !          PSLHDD0     - Treshold for deformation tensor enhancement
@@ -72,20 +72,21 @@ SUBROUTINE GP_KAPPAT(&
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE PARKIND1     , ONLY : JPIM     ,JPRB
+USE YOMHOOK      , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDYNA  , ONLY : LSLHD_STATIC
-USE YOMDYN   , ONLY : YRDYN
-USE YOMCST   , ONLY : RKAPPA
-USE INTDYN_MOD,ONLY : YYTXYB
+USE YOMDYNA      , ONLY : LSLHD_STATIC
+USE YOMDYN       , ONLY : TDYN
+USE YOMCST       , ONLY : RKAPPA
+USE INTDYN_MOD   , ONLY : YYTXYB
 
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TDYN)        ,INTENT(IN)    :: YDDYN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -122,13 +123,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_KAPPAT',0,ZHOOK_HANDLE)
 ASSOCIATE(YDVAB=>YDGEOMETRY%YRVAB,YDVETA=>YDGEOMETRY%YRVETA,YDVFE=>YDGEOMETRY%YRVFE,YDSTA=>YDGEOMETRY%YRSTA, &
- & YDSTADLR=>YDGEOMETRY%YRSTADLR, &
  & YDLAP=>YDGEOMETRY%YRLAP,YDCSGLEG=>YDGEOMETRY%YRCSGLEG,YDVSPLIP=>YDGEOMETRY%YRVSPLIP,YDVSLETA=>YDGEOMETRY%YRVSLETA, &
  & YDHSLMER=>YDGEOMETRY%YRHSLMER, &
  & YDCSGEOM=>YDGEOMETRY%YRCSGEOM,YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,YDGSGEOM=>YDGEOMETRY%YRGSGEOM, &
  & YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
-ASSOCIATE(SLHDA0=>YRDYN%SLHDA0, SLHDA0T=>YRDYN%SLHDA0T, SLHDBT=>YRDYN%SLHDBT, &
- & SLHDD00=>YRDYN%SLHDD00, SLHDD00T=>YRDYN%SLHDD00T, SLHDHOR=>YRDYN%SLHDHOR, &
+ASSOCIATE(SLHDA0=>YDDYN%SLHDA0, SLHDA0T=>YDDYN%SLHDA0T, SLHDBT=>YDDYN%SLHDBT, &
+ & SLHDD00=>YDDYN%SLHDD00, SLHDD00T=>YDDYN%SLHDD00T, SLHDHOR=>YDDYN%SLHDHOR, &
  & STPREH=>YDSTA%STPREH)
 !    --------------------------------------------------------
 
@@ -152,15 +152,15 @@ ZEXN(KSTART:KPROF,1:KFLEV)=(STPREH(KFLEV)/ZPREF(KSTART:KPROF,1:KFLEV))**RKAPPA
 !*     Potential temperature on half levels
 DO JLEV=1,KFLEV-1
   DO JROF=KSTART,KPROF
-    ZTHETAH(JROF,JLEV)=0.5_JPRB*(PTT0(JROF,JLEV)+PTT0(JROF,JLEV+1))* &
+    ZTHETAH(JROF,JLEV)=0.5_JPRB*(PTT0(JROF,JLEV)+PTT0(JROF,JLEV+1))*&
       &  (STPREH(KFLEV)/ZPREH(JROF,JLEV))**RKAPPA
   ENDDO
 ENDDO
  !  Boundaries, extrapolated only
 DO JROF=KSTART,KPROF
-  ZTHETAH(JROF,0)=(1.5_JPRB*PTT0(JROF,1)-0.5_JPRB*PTT0(JROF,2))* &
+  ZTHETAH(JROF,0)=(1.5_JPRB*PTT0(JROF,1)-0.5_JPRB*PTT0(JROF,2))*&
    & (STPREH(KFLEV)/MAX(1._JPRB,ZPREH(JROF,0)))**RKAPPA
-  ZTHETAH(JROF,KFLEV)=(1.5_JPRB*PTT0(JROF,KFLEV)-0.5_JPRB*PTT0(JROF,KFLEV-1))* &
+  ZTHETAH(JROF,KFLEV)=(1.5_JPRB*PTT0(JROF,KFLEV)-0.5_JPRB*PTT0(JROF,KFLEV-1))*&
    & (STPREH(KFLEV)/ZPREH(JROF,KFLEV))**RKAPPA
 ENDDO
 
@@ -193,8 +193,8 @@ ELSE
       PKAPPA(JROF,JLEV)=  SQRT(ZTX*ZTX + ZTY*ZTY)
 
       ! rescale and normalize it
-      PKAPPA(JROF,JLEV)=2.0_JPRB*ZABSDTS2* &
-        & ZRATA*PSLHDA(JROF)*PKAPPA(JROF,JLEV)* &
+      PKAPPA(JROF,JLEV)=2.0_JPRB*ZABSDTS2*&
+        & ZRATA*PSLHDA(JROF)*PKAPPA(JROF,JLEV)*&
         & (MAX(1.0_JPRB,PKAPPA(JROF,JLEV)*ZRRATD/PSLHDD0(JROF)))**SLHDBT
       PKAPPA(JROF,JLEV)= PKAPPA(JROF,JLEV)/(PKAPPA(JROF,JLEV)+1.0_JPRB)
 

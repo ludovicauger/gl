@@ -1,6 +1,6 @@
 SUBROUTINE GP_KAPPA(&
  ! --- INPUT --------------------------------------------------
- & YDVAB, KPROMA,KSTART,KPROF,KFLEV,&
+ & YDVAB, YDDYN,KPROMA,KSTART,KPROF,KFLEV,&
  & PDTS2,PUT0L,PVT0L,PVORT0,PDIVT0,&
  & PLHU0,PLHV0,PRES0,PSPT0L,PSPT0M,PRDELP,PSLHDA,PSLHDD0,&
  ! --- OUTPUT -------------------------------------------------
@@ -39,8 +39,8 @@ SUBROUTINE GP_KAPPA(&
 !          PLHU0       - zonal wind time t at half levels.
 !          PLHV0       - meridian wind time t at half levels.
 !          PRES0       - prehyds at t.
-!          PSPT0L      - semi-reduced zonal derivative of "ln(prehyds)" at t.
-!          PSPT0M      - semi-reduced merid derivative of "ln(prehyds)" at t.
+!          PSPT0L      - zonal derivative of "ln(prehyds)" at t.
+!          PSPT0M      - merid derivative of "ln(prehyds)" at t.
 !          PRDELP      - 1/(pressure depth of layers) at t.
 !          PSLHDA      - Scaling factor of the deformation in f(d) function
 !                        (including the model resolution correction)
@@ -84,18 +84,19 @@ SUBROUTINE GP_KAPPA(&
 ! End Modifications
 !     ------------------------------------------------------------------
 
-USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
+USE YOMVERT  , ONLY : TVAB
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 
 USE YOMDYNA  , ONLY : LSLHD_STATIC
-USE YOMDYN   , ONLY : YRDYN
+USE YOMDYN   , ONLY : TDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TVAB) , INTENT(INOUT) :: YDVAB
+TYPE(TVAB)        ,INTENT(IN)    :: YDVAB
+TYPE(TDYN)        ,INTENT(IN)    :: YDDYN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -126,8 +127,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GP_KAPPA',0,ZHOOK_HANDLE)
-ASSOCIATE(SLHDB=>YRDYN%SLHDB, SLHDDIV=>YRDYN%SLHDDIV, SLHDHOR=>YRDYN%SLHDHOR, &
- & SLHDRATDDIV=>YRDYN%SLHDRATDDIV)
+ASSOCIATE(SLHDB=>YDDYN%SLHDB, SLHDDIV=>YDDYN%SLHDDIV, SLHDHOR=>YDDYN%SLHDHOR, &
+ & SLHDRATDDIV=>YDDYN%SLHDRATDDIV)
 !    --------------------------------------------------------
 
 !*       0.   Basic settings
@@ -143,6 +144,7 @@ ELSE
 
   DO JLEV=1,KFLEV
     ZC=0.5_JPRB*SLHDHOR*(YDVAB%VBH(JLEV)+YDVAB%VBH(JLEV-1))
+!DEC$ IVDEP
     DO JROF=KSTART,KPROF
 
       ! diagnose wind derivatives along pressure levels (quasi horizontal)
@@ -155,10 +157,10 @@ ELSE
       ZVY=PDIVT0(JROF,JLEV)-PUT0L(JROF,JLEV)-ZAUX*PSPT0M(JROF)*ZDV
 
       ! compute kappa function
-      PKAPPA(JROF,JLEV)=(1.0_JPRB-SLHDDIV)*SQRT((ZUX-ZVY)**2+(ZVX+ZUY)**2)+ &
+      PKAPPA(JROF,JLEV)=(1.0_JPRB-SLHDDIV)*SQRT((ZUX-ZVY)**2+(ZVX+ZUY)**2)+&
        & SLHDDIV*SLHDRATDDIV*ABS(ZUX+ZVY)
-      PKAPPA(JROF,JLEV)=2.0_JPRB*ZABSDTS2* &
-        & PSLHDA(JROF)*PKAPPA(JROF,JLEV)* &
+      PKAPPA(JROF,JLEV)=2.0_JPRB*ZABSDTS2*&
+        & PSLHDA(JROF)*PKAPPA(JROF,JLEV)*&
         & (MAX(1.0_JPRB,PKAPPA(JROF,JLEV)/PSLHDD0(JROF)))**SLHDB
       PKAPPA(JROF,JLEV)=PKAPPA(JROF,JLEV)/(PKAPPA(JROF,JLEV)+1.0_JPRB)
 

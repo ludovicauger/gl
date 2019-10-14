@@ -1,10 +1,8 @@
 program TestVerbosityControl
 
   ! Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE VerbosityControl
 
   implicit none 

@@ -1,4 +1,4 @@
-SUBROUTINE TM5_CHEM_INI 
+SUBROUTINE TM5_CHEM_INI(YGFL)
 
 !**   DESCRIPTION 
 !     ----------
@@ -38,11 +38,9 @@ SUBROUTINE TM5_CHEM_INI
 
 
 
+USE YOM_YGFL , ONLY : TYPE_GFLD
 USE PARKIND1  ,ONLY : JPIM, JPRM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT 
-
 
 
 IMPLICIT NONE
@@ -55,6 +53,7 @@ IMPLICIT NONE
 
 
 ! * LOCAL 
+TYPE(TYPE_GFLD),INTENT(INOUT)   :: YGFL
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
 
@@ -68,13 +67,13 @@ REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TM5_CHEM_INI',0,ZHOOK_HANDLE )
 
 ! Some checking
- CALL TRACER_IDX_CHECK
+ CALL TRACER_IDX_CHECK(YGFL)
  
   ! Prepare / READ in photolysis table
  CALL PHOTOLYSIS_INI
 
  ! initialize table needed for budget evaluation
- CALL IFS_INI_BUDGET
+ CALL IFS_INI_BUDGET(YGFL)
 
  ! Calculate look up tables rate constants/henry coefficients:
  CALL RATES
@@ -85,13 +84,12 @@ IF (LHOOK) CALL DR_HOOK('TM5_CHEM_INI',0,ZHOOK_HANDLE )
  CALL BOUNDARY_CH4STRAT
 
 IF (LHOOK) CALL DR_HOOK('TM5_CHEM_INI',1,ZHOOK_HANDLE )
-END SUBROUTINE TM5_CHEM_INI 
 
-
+CONTAINS
 
 !       CHeck correct tracer indices
 !       -----------------------------------------------------------
-SUBROUTINE TRACER_IDX_CHECK
+SUBROUTINE TRACER_IDX_CHECK(YGFL)
 
 
 USE TM5_CHEM_MODULE    , ONLY : &
@@ -106,12 +104,13 @@ USE TM5_CHEM_MODULE    , ONLY : &
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
 IMPLICIT NONE
 
 ! Local parameters
 
 ! * counters
+TYPE(TYPE_GFLD),INTENT(INOUT):: YGFL
 INTEGER(KIND=JPIM) :: JL
 LOGICAL            :: LLFOUND
 REAL(KIND=JPRB)                :: ZHOOK_HANDLE
@@ -121,61 +120,61 @@ ASSOCIATE(NCHEM=>YGFL%NCHEM, YCHEM=>YGFL%YCHEM)
    DO JL = 1,NCHEM  
       LLFOUND = .FALSE.
      SELECT CASE ( TRIM( YCHEM(JL)%CNAME ) ) 
-       CASE ('O3')    ; LLFOUND = ( io3 == JL )
-       CASE ('NOx')   ; LLFOUND = ( inox ==  JL )
-       CASE ('H2O2')  ; LLFOUND = (ih2o2 == JL ) 
-       CASE ('CH4')   ; LLFOUND = (ich4 == JL )
-       CASE ('CO')    ; LLFOUND = (ico == JL )
-       CASE ('HNO3')  ; LLFOUND = (ihno3 == JL )
-       CASE ('CH3OOH'); LLFOUND = (ich3o2h == JL )
-       CASE ('CH2O')  ; LLFOUND = (ich2o == JL )
-       CASE ('PAR')   ; LLFOUND = (ipar == JL )
-       CASE ('ETH','C2H4')   ; LLFOUND = (ieth == JL )
-       CASE ('OLE')   ; LLFOUND = (iole == JL )
-       CASE ('ALD2')  ; LLFOUND = (iald2 == JL)
-       CASE ('PAN')   ; LLFOUND = (ipan == JL )
-       CASE ('ROOH')  ; LLFOUND = (irooh == JL)
-       CASE ('ORGNTR','ONIT'); LLFOUND = (iorgntr == JL )
-       CASE ('ISOP','C5H8')  ; LLFOUND = (iisop == JL )
-       CASE ('SO2')   ; LLFOUND = (iso2 == JL )
-       CASE ('DMS')   ; LLFOUND = (idms == JL )
-       CASE ('NH3')   ; LLFOUND = (inh3 == JL )
-       CASE ('SO4')   ; LLFOUND = (iso4 == JL )
-       CASE ('NH4')   ; LLFOUND = (inh4 == JL )
-       CASE ('MSA')   ; LLFOUND = (imsa == JL )
-       CASE ('MGLY','CH3COCHO')  ; LLFOUND = (imgly == JL )
-       CASE ('O3S')   ; LLFOUND = (io3s == JL )
-       CASE ('Rn')    ; LLFOUND = (irn222 == JL )
-       CASE ('Pb')    ; LLFOUND = (ipb210 == JL )
-       CASE ('NO')    ; LLFOUND = (ino == JL )
-       CASE ('HO2')   ; LLFOUND = (iho2 == JL )
-       CASE ('CH3O2') ; LLFOUND = (ich3o2 == JL )
-       CASE ('OH')    ; LLFOUND = (ioh == JL )
-       CASE ('NO2')   ; LLFOUND = (ino2 == JL )
-       CASE ('NO3')   ; LLFOUND = (ino3 == JL )
-       CASE ('N2O5')  ; LLFOUND = (in2o5 == JL )
-       CASE ('HNO4','HO2NO2')  ; LLFOUND = (ihno4 == JL )
-       CASE ('C2O3')  ; LLFOUND = (ic2o3 == JL )
-       CASE ('ROR')   ; LLFOUND = (iror == JL )
-       CASE ('RXPAR') ; LLFOUND = (irxpar == JL )
-       CASE ('XO2')   ; LLFOUND = (ixo2 == JL )
-       CASE ('XO2N')  ; LLFOUND = (ixo2n == JL )
-       CASE ('NH2')   ; LLFOUND = (inh2 == JL )
-       CASE ('PSC')   ; LLFOUND = (ipsc == JL )
-       CASE ('CH3OH')   ; LLFOUND = (ich3oh == JL )
-       CASE ('HCOOH')   ; LLFOUND = (ihcooh == JL )
-       CASE ('MCOOH')   ; LLFOUND = (imcooh == JL )
-       CASE ('C2H6')   ; LLFOUND = (ic2h6 == JL )
-       CASE ('ETHOH','C2H5OH')   ; LLFOUND = (iethoh == JL )
-       CASE ('C3H8')   ; LLFOUND = (ic3h8 == JL )
-       CASE ('C3H6')   ; LLFOUND = (ic3h6 == JL )
-       CASE ('TERP','C10H16')   ; LLFOUND = (iterp == JL )
-       CASE ('ISPD')   ; LLFOUND = (iispd == JL )
-       CASE ('NO3_A')  ; LLFOUND = (ino3_a == JL )
-       CASE ('ACET','CH3COCH3')    ; LLFOUND = (iacet == JL )
-       CASE ('ACO2')     ; LLFOUND = (iaco2 == JL )
-       CASE ('HYPROPO2') ; LLFOUND = (ihypropo2 == JL )
-       CASE ('IC3H7O2')  ; LLFOUND = (iIC3H7O2 == JL )
+       CASE ('O3')    ; LLFOUND = ( IO3 == JL )
+       CASE ('NOx')   ; LLFOUND = ( INOX ==  JL )
+       CASE ('H2O2')  ; LLFOUND = (IH2O2 == JL ) 
+       CASE ('CH4')   ; LLFOUND = (ICH4 == JL )
+       CASE ('CO')    ; LLFOUND = (ICO == JL )
+       CASE ('HNO3')  ; LLFOUND = (IHNO3 == JL )
+       CASE ('CH3OOH'); LLFOUND = (ICH3O2H == JL )
+       CASE ('CH2O')  ; LLFOUND = (ICH2O == JL )
+       CASE ('PAR')   ; LLFOUND = (IPAR == JL )
+       CASE ('ETH','C2H4')   ; LLFOUND = (IETH == JL )
+       CASE ('OLE')   ; LLFOUND = (IOLE == JL )
+       CASE ('ALD2')  ; LLFOUND = (IALD2 == JL)
+       CASE ('PAN')   ; LLFOUND = (IPAN == JL )
+       CASE ('ROOH')  ; LLFOUND = (IROOH == JL)
+       CASE ('ORGNTR','ONIT'); LLFOUND = (IORGNTR == JL )
+       CASE ('ISOP','C5H8')  ; LLFOUND = (IISOP == JL )
+       CASE ('SO2')   ; LLFOUND = (ISO2 == JL )
+       CASE ('DMS')   ; LLFOUND = (IDMS == JL )
+       CASE ('NH3')   ; LLFOUND = (INH3 == JL )
+       CASE ('SO4')   ; LLFOUND = (ISO4 == JL )
+       CASE ('NH4')   ; LLFOUND = (INH4 == JL )
+       CASE ('MSA')   ; LLFOUND = (IMSA == JL )
+       CASE ('MGLY','CH3COCHO')  ; LLFOUND = (IMGLY == JL )
+       CASE ('O3S')   ; LLFOUND = (IO3S == JL )
+       CASE ('Rn')    ; LLFOUND = (IRN222 == JL )
+       CASE ('Pb')    ; LLFOUND = (IPB210 == JL )
+       CASE ('NO')    ; LLFOUND = (INO == JL )
+       CASE ('HO2')   ; LLFOUND = (IHO2 == JL )
+       CASE ('CH3O2') ; LLFOUND = (ICH3O2 == JL )
+       CASE ('OH')    ; LLFOUND = (IOH == JL )
+       CASE ('NO2')   ; LLFOUND = (INO2 == JL )
+       CASE ('NO3')   ; LLFOUND = (INO3 == JL )
+       CASE ('N2O5')  ; LLFOUND = (IN2O5 == JL )
+       CASE ('HNO4','HO2NO2')  ; LLFOUND = (IHNO4 == JL )
+       CASE ('C2O3')  ; LLFOUND = (IC2O3 == JL )
+       CASE ('ROR')   ; LLFOUND = (IROR == JL )
+       CASE ('RXPAR') ; LLFOUND = (IRXPAR == JL )
+       CASE ('XO2')   ; LLFOUND = (IXO2 == JL )
+       CASE ('XO2N')  ; LLFOUND = (IXO2N == JL )
+       CASE ('NH2')   ; LLFOUND = (INH2 == JL )
+       CASE ('PSC')   ; LLFOUND = (IPSC == JL )
+       CASE ('CH3OH')   ; LLFOUND = (ICH3OH == JL )
+       CASE ('HCOOH')   ; LLFOUND = (IHCOOH == JL )
+       CASE ('MCOOH')   ; LLFOUND = (IMCOOH == JL )
+       CASE ('C2H6')   ; LLFOUND = (IC2H6 == JL )
+       CASE ('ETHOH','C2H5OH')   ; LLFOUND = (IETHOH == JL )
+       CASE ('C3H8')   ; LLFOUND = (IC3H8 == JL )
+       CASE ('C3H6')   ; LLFOUND = (IC3H6 == JL )
+       CASE ('TERP','C10H16')   ; LLFOUND = (ITERP == JL )
+       CASE ('ISPD')   ; LLFOUND = (IISPD == JL )
+       CASE ('NO3_A')  ; LLFOUND = (INO3_A == JL )
+       CASE ('ACET','CH3COCH3')    ; LLFOUND = (IACET == JL )
+       CASE ('ACO2')     ; LLFOUND = (IACO2 == JL )
+       CASE ('HYPROPO2') ; LLFOUND = (IHYPROPO2 == JL )
+       CASE ('IC3H7O2')  ; LLFOUND = (IIC3H7O2 == JL )
        CASE ('NOXA')     ; LLFOUND = .TRUE. 
        CASE ('CO_A_50')     ; LLFOUND = .TRUE. 
        CASE ('CO_A_25')     ; LLFOUND = .TRUE. 
@@ -223,11 +222,11 @@ LOGICAL                        :: LLFILEOK
 REAL(KIND=JPRB)                :: ZHOOK_HANDLE
 
 !TM5 photolysis info file
-CHARACTER(LEN=27) :: TM5_PHOTO_LOOKUP='tropo_look_up_cbmhybrid.dat'
+CHARACTER(LEN=27) :: CL_TM5_PHOTO_LOOKUP='tropo_look_up_cbmhybrid.dat'
 !TM5 extraterrestrial flux:
-CHARACTER(LEN=21) :: TM5_EXTRATERRESTRIAL='OMI.data.extraterrest'
+CHARACTER(LEN=21) :: CL_TM5_EXTRATERRESTRIAL='OMI.data.extraterrest'
 !TM5 aerosol:
-CHARACTER(LEN=18) :: TM5_AEROSOL='aerosol_reduce.dat'
+CHARACTER(LEN=18) :: CL_TM5_AEROSOL='aerosol_reduce.dat'
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('PHOTOLYSIS_INI',0,ZHOOK_HANDLE )
@@ -303,14 +302,14 @@ ENDDO
 !    Read and store temperature dependent cross-section values
 !--------------------------------------------------------------         
 LLFILEOK=.FALSE.
-INQUIRE(FILE=TRIM(TM5_PHOTO_LOOKUP),EXIST=LLFILEOK )
+INQUIRE(FILE=TRIM(CL_TM5_PHOTO_LOOKUP),EXIST=LLFILEOK )
 IF(.NOT. LLFILEOK)THEN
-  WRITE(NULOUT,*) 'ERROR tm5_chem_ini: Cannot read TM5 file '//TRIM(TM5_PHOTO_LOOKUP)
+  WRITE(NULOUT,*) 'ERROR tm5_chem_ini: Cannot read TM5 file '//TRIM(CL_TM5_PHOTO_LOOKUP)
   CALL ABOR1('tm5_chem_ini: photo inputfile does not exist.')
 ELSE
-  WRITE(NULOUT,*) 'INFO tm5_chem_ini: Opening TM5 file '//TRIM(TM5_PHOTO_LOOKUP) 
+  WRITE(NULOUT,*) 'INFO tm5_chem_ini: Opening TM5 file '//TRIM(CL_TM5_PHOTO_LOOKUP) 
   OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
-   & FILE=TRIM(TM5_PHOTO_LOOKUP))          
+   & FILE=TRIM(CL_TM5_PHOTO_LOOKUP))          
 
 READ(IUTMP,*)
 READ(IUTMP,*)  
@@ -390,14 +389,14 @@ A4_ACET=A4_ACET*1E-15_JPRB
 !    
 !----- extraterrestrial flux from input file ------------------
 LLFILEOK=.FALSE.
-INQUIRE(FILE=TRIM(TM5_EXTRATERRESTRIAL),EXIST=LLFILEOK )
+INQUIRE(FILE=TRIM(CL_TM5_EXTRATERRESTRIAL),EXIST=LLFILEOK )
 IF(.NOT. LLFILEOK)THEN
-  WRITE(NULOUT,*) 'ERROR tm5_chem_ini: Cannot read TM5 file '//TRIM(TM5_EXTRATERRESTRIAL)
+  WRITE(NULOUT,*) 'ERROR tm5_chem_ini: Cannot read TM5 file '//TRIM(CL_TM5_EXTRATERRESTRIAL)
   CALL ABOR1('tm5_chem_ini: extraterrestrial inputfile does not exist.')
 ELSE
-  WRITE(NULOUT,*) 'INFO tm5_chem_ini: Opening TM5 file '//TRIM(TM5_EXTRATERRESTRIAL) 
+  WRITE(NULOUT,*) 'INFO tm5_chem_ini: Opening TM5 file '//TRIM(CL_TM5_EXTRATERRESTRIAL) 
   OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
-   & FILE=TRIM(TM5_EXTRATERRESTRIAL))          
+   & FILE=TRIM(CL_TM5_EXTRATERRESTRIAL))          
   READ(IUTMP,*)            
   READ(IUTMP,*) FLUX
   CLOSE(IUTMP)
@@ -411,14 +410,14 @@ ENDIF
 !     No. 676        
 !************************************************************************** 
 LLFILEOK=.FALSE.
-INQUIRE(FILE=TRIM(TM5_AEROSOL),EXIST=LLFILEOK )
+INQUIRE(FILE=TRIM(CL_TM5_AEROSOL),EXIST=LLFILEOK )
 IF(.NOT. LLFILEOK)THEN
-  WRITE(NULOUT,*) 'ERROR tm5_chem_ini: Cannot read TM5 file '//TRIM(TM5_AEROSOL)
+  WRITE(NULOUT,*) 'ERROR tm5_chem_ini: Cannot read TM5 file '//TRIM(CL_TM5_AEROSOL)
   CALL ABOR1('tm5_chem_ini: aerosol inputfile does not exist.')
 ELSE
-  WRITE(NULOUT,*) 'INFO tm5_chem_ini: Opening TM5 file '//TRIM(TM5_AEROSOL) 
+  WRITE(NULOUT,*) 'INFO tm5_chem_ini: Opening TM5 file '//TRIM(CL_TM5_AEROSOL) 
   OPEN(IUTMP,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
-   & FILE=TRIM(TM5_AEROSOL))          
+   & FILE=TRIM(CL_TM5_AEROSOL))          
   DO JL = 1,4
     READ(IUTMP,*)
     DO IK = 1,8
@@ -454,7 +453,7 @@ END SUBROUTINE PHOTOLYSIS_INI
 
 
 
-SUBROUTINE IFS_INI_BUDGET
+SUBROUTINE IFS_INI_BUDGET(YGFL)
 
 !**   DESCRIPTION 
 !     ----------
@@ -467,62 +466,63 @@ SUBROUTINE IFS_INI_BUDGET
 !     ----------
 !          *IFS_INI_BUDGET* IS CALLED FROM *TM5_CHEM_INI*.
 !
-USE TM5_CHEM_MODULE    , ONLY : NRR, NREAC, IACID,IAIR,IH2O, &
- & IO3,  IH2O2,  ICH4, ICO,  &
+USE TM5_CHEM_MODULE    , ONLY : NRR, NRJ, NREAC, IACID,IAIR,IH2O, &
+ &  IO3,  IH2O2,  ICH4, ICO,  &
  &  IHNO3,  ICH3O2H,  ICH2O,  IPAR, IETH, IOLE, IALD2,  IPAN, &
- &  IROOH,  IORGNTR,  IISOP,  ISO2, IDMS, INH3, ISO4, INH4, &
- &  IMSA, IMGLY , IO3S, IRN222, INO,  IHO2, ICH3O2,&
+ &  IROOH,  IORGNTR,  IISOP,  ISO2, IDMS, INH3, &
+ &  IMGLY , IRN222, INO,  IHO2, ICH3O2,&
  &  IOH,  INO2, INO3, IN2O5,  IHNO4,  IC2O3,  IROR, IRXPAR,&
  &  IXO2, IXO2N,  INH2, ICH3OH,IHCOOH,IMCOOH,IC2H6, &
- &  IETHOH,IC3H8,IC3H6,ITERP,IISPD,IACET,IACO2,IHYPROPO2,IIC3H7O2
+ &  IETHOH,IC3H8,IC3H6,ITERP,IISPD,IACET,IACO2,IHYPROPO2,IIC3H7O2, IO2
   
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
 
 IMPLICIT NONE
 ! * LOCAL 
+TYPE(TYPE_GFLD),INTENT(INOUT)   :: YGFL
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-
-#include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('IFS_INI_BUDGET',0,ZHOOK_HANDLE )
 ASSOCIATE(NCHEM=>YGFL%NCHEM)
-
 IACID = NCHEM+1_JPIM
 IAIR  = NCHEM+2_JPIM
 IH2O  = NCHEM+3_JPIM
 
 
-NRR = RESHAPE((/ &
-&         INO ,IHO2 ,ICH3O2,INO2  ,IOH ,INO2 ,INO  ,INO2,IN2O5,IHNO4,&
-&         INO2,IHNO4,IAIR  ,IH2O  ,IO3 ,ICO  ,IO3  ,IH2O2,ICH2O,ICH4, &
-&         IOH ,IOH  ,ICH3O2,ICH3O2,IHO2,IHO2 ,IN2O5,IN2O5,IOH  ,ICH2O,&
+NRR = RESHAPE((/&
+&         INO ,IHO2 ,ICH3O2,INO2  ,IHNO3,INO2 ,INO  ,INO2,IN2O5,IHNO4,&
+&         INO2,IHNO4,IAIR  ,IH2O  ,IO3  ,ICO  ,IO3  ,IH2O2,ICH2O,ICH4,&
+&         ICH3O2H ,IROOH  ,ICH3O2,ICH3O2,IHO2,IHO2 ,IN2O5,IN2O5,IOH  ,ICH2O,&
 &         IALD2,IALD2,IC2O3,IC2O3,IPAN,IC2O3,IC2O3 ,IPAR ,IROR ,IROR,&
-&         IOH, IO3,  INO3,  IOH,  IO3,  IOH  ,IOH  ,IO3  ,INO3 ,IXO2,&
+&         IOLE, IO3,  INO3,  IETH,  IO3,  IMGLY  ,IISOP  ,IO3  ,INO3 ,IXO2,&
 &         IXO2,IXO2N,IXO2,IRXPAR,IORGNTR,IXO2N,IDMS,IDMS ,IDMS, ISO2,&
-&         INH3,INH3, INH2,  INH2,INH2,  INH2,  INH2,IOH  ,IOH  ,INO3,&
-&         INO3,INO3 ,INO3  ,IOH ,IOH   ,IOH,&
-&         IOH ,IOH  ,IO3   ,INO3,IOH  ,IO3,&
-&         INO3,IOH,IO3,INO3,IRN222, IO3,IAIR,IACET,IACO2,IACO2,IACO2,&
+&         INH3,INH3, INH2,  INH2,INH2,  INH2,  INH2,ICH3OH,IHCOOH, INO3,&
+&         INO3,INO3 ,INO3  ,IMCOOH,IC2H6,IETHOH,&
+&         IC3H8 ,IC3H6  ,IO3   ,INO3,ITERP,IO3,&
+&         INO3,IISPD,IO3,INO3,IRN222, IO3,IAIR,IACET,IACO2,IACO2,IACO2,&
 &         IACO2,IXO2,IXO2N, IN2O5 , IHO2, INO3, IHO2, IIC3H7O2, IIC3H7O2,&
 &         IHYPROPO2,IHYPROPO2,&
        !second reaction partner (if monmolecular = 0)
-&         io3   ,   ino,  ino, ioh, ihno3,  io3, ino3,  ino3,    0, ioh, &
-&         iho2  ,     0,    0,   0,  iho2,  ioh,  ioh,   ioh,  ioh,ioh, &
-&         ich3o2h,irooh, iho2,ich3o2, ioh, iho2,    0,     0,    0,ino3,&
-&         ioh  ,   ino3,  ino, ino2,    0,ic2o3, iho2,   ioh,    0,  0,&
-&         iole ,   iole, iole, ieth, ieth,imgly,iisop, iisop,iisop,ino,&
-&         ixo2 ,    ino, iho2, ipar, ioh,  iho2,  ioh,   ioh, ino3,ioh,&
-&         iacid,    ioh,  ino, ino2,  iho2,     0,  io3,ich3oh,ihcooh,iho2,&
-&         ich3o2, ic2o3, ixo2, imcooh,ic2h6,iethoh,&
-&         ic3h8,  ic3h6, ic3h6,ic3h6,iterp,iterp,&
-&         iterp,  iispd, iispd, iispd,   0,iair,0,ioh, iho2, ich3o2, ino,&
-&         ixo2,  ixo2n,  ixo2n, 0 , 0 , 0 , 0 ,ino,iho2, &
-&         ino,    iho2/),(/NREAC,2/))
+&         IO3   ,   INO,  INO, IOH, IOH,  IO3, INO3,  INO3,    0, IOH, &
+&         IHO2  ,     0,    0,   0,  IHO2,  IOH,  IOH,   IOH,  IOH,IOH, &
+&         IOH   ,IOH, IHO2,ICH3O2, IOH, IHO2,    0,     0,    0,INO3,&
+&         IOH  ,   INO3,  INO, INO2,    0,IC2O3, IHO2,   IOH,    0,  0,&
+&         IOH ,   IOLE, IOLE, IOH, IETH,IOH,IOH, IISOP,IISOP,INO,&
+&         IXO2 ,    INO, IHO2, IPAR, IOH,  IHO2,  IOH,   IOH, INO3,IOH,&
+&         IACID,    IOH,  INO, INO2,  IHO2,     0,  IO3,IOH,IOH,IHO2,&
+&         ICH3O2, IC2O3, IXO2, IOH ,IOH   ,IOH,&
+&         IOH,  IOH, IC3H6,IC3H6,IOH,ITERP,&
+&         ITERP,  IOH, IISPD, IISPD,   0,IAIR,0,IOH, IHO2, ICH3O2, INO,&
+&         IXO2,  IXO2N,  IXO2N, 0 , 0 , 0 , 0 ,INO,IHO2, &
+&         INO,    IHO2/),(/NREAC,2/))
 
-
+NRJ=(/ &
+&         IO3,INO2,IH2O2,IHNO3,IHNO4,IN2O5,ICH2O,ICH2O, &
+&         ICH3O2H,INO3,INO3,IPAN,IORGNTR,IALD2,IMGLY,IROOH, & 
+&         IO2,IISPD, IACET,IACET/)
+  
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('IFS_INI_BUDGET',1,ZHOOK_HANDLE )
 END SUBROUTINE IFS_INI_BUDGET
@@ -950,23 +950,26 @@ HENRY(IO3S,:) = HENRY(IO3,:)
 
 IF (LHOOK) CALL DR_HOOK('RATES',1,ZHOOK_HANDLE )
 
-CONTAINS
-
- FUNCTION ZFARR(PRX1,PER,PTREC) 
-    !------------------------------------------------------------------
-    !     
-    !****  ZFARR calculation of Arrhenius expression for rate constants
-    !
-    !------------------------------------------------------------------
-    !
-    IMPLICIT NONE
-    REAL(KIND=JPRB)            :: ZFARR
-    ! Note: these don't have KIND=JPRB
-    REAL(KIND=JPRB),INTENT(IN) :: PRX1,PER            
-    REAL(KIND=JPRB),INTENT(IN) :: PTREC            
-    !
-    ZFARR=PRX1*EXP(PER*PTREC)
-    !
-  END FUNCTION ZFARR
-
 END SUBROUTINE RATES
+
+
+FUNCTION ZFARR(PRX1,PER,PTREC)
+  !------------------------------------------------------------------
+  !
+  !****  ZFARR calculation of Arrhenius expression for rate constants
+  !
+  !------------------------------------------------------------------
+  !
+  IMPLICIT NONE
+  REAL(KIND=JPRB)            :: ZFARR
+  ! Note: these don't have KIND=JPRB
+  REAL(KIND=JPRB),INTENT(IN) :: PRX1,PER
+  REAL(KIND=JPRB),INTENT(IN) :: PTREC
+  !
+  ZFARR=PRX1*EXP(PER*PTREC)
+  !
+END FUNCTION ZFARR
+
+END SUBROUTINE TM5_CHEM_INI 
+
+

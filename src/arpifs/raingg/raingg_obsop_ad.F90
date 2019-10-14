@@ -1,85 +1,108 @@
-SUBROUTINE RAINGG_OBSOP_AD (KSTART, KEND, KPROMA, KLEV, &         ! in    : dimensions       
-                         & yd_raingg_phys_fw, yd_raingg_phys_ad, &
-                         & yd_raingg_rr)                          ! in/out: 2d/3d fields, FW, AD
+SUBROUTINE RAINGG_OBSOP_AD (ROBHDR, ROBODY, SATHDR, SATBODY, &       
+                          & KOBS, KLEV, YDGP5, YDGP)
 
-!**** Observation operator for 4D-Var with rain gauge observations (adjoint)
+!**** Observation operator for 4D-Var with rain gauge observations (adjoint).
 
 !     P. Lopez  ECMWF    August 2012
 
-!     1. Call adjoint of observation operator
+!     Call adjoint of observation operator.
 
-!     RAINGG_OBSOP_AD is called from CALLPARAD (ifs/phys_ec)
+!     RAINGG_OBSOP_AD is called from RAINGG_WRAPPER.
+
+! Obs status code bitfield:
+
+!     raingg_active        = 0 --> Observation active if no other bits set
+!     raingg_obs_rr        = 1 --> Observed rain amount out of bounds
+!     raingg_oro           = 2 --> Rugged terrain in model
+!     raingg_sea           = 3 --> Sea or lake point in model
+!     raingg_snow          = 4 --> Surface snowfall probable according to model 2m temp.
+!     raingg_no_obs        = 5 --> No obs for this grid point (grid point space only)
+!     raingg_fg_depar      = 6 --> FG depar outside limit
+!     raingg_contaminated  = 7 --> Obs rejected because neighbour on low-res grid rejected
+!     raingg_rr_low        = 8 --> FG or OBS rain rate below rr_min
+!     raingg_passive       = 9 --> Passive observation
 
 !     Modifications:
+
+!       P. Lopez, May 2017: Moved precip obs operator from model to obs part of IFS.
+
+!-------------------------------------------------------------------------------------
 
 !**** MODULES      
 
 !* KIND     
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK, DR_HOOK
+USE PARKIND1, ONLY : JPIM, JPRB
+USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 
 !* IFS
-USE YOMRAINGG, ONLY: RAINGG_PHYS_TYPE, RAINGG_RR_TYPE, RAINGG_OK, &
-                  & REPSLOG, NACCTOT, KACCLT, NACCST, NACCEND
-USE YOMCT3  , ONLY: NSTEP
+USE YOMRAINGG, ONLY : RAINGG_OK, REPSLOG, NACCLX, KACCL, KREPTYP 
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
+USE VARNO_MODULE, ONLY : VARNO
+USE IFS_DBASE_VIEW_MOD, ONLY : IFS_DBASE_VIEW
 
 IMPLICIT NONE
           
 !* Common variables
-INTEGER (KIND=JPIM), INTENT    (IN)    :: KSTART, KEND, KPROMA, KLEV
-
-TYPE (RAINGG_PHYS_TYPE), INTENT (INOUT) :: YD_RAINGG_PHYS_FW (KPROMA)
-TYPE (RAINGG_PHYS_TYPE), INTENT (INOUT) :: YD_RAINGG_PHYS_AD (KPROMA)
-TYPE (RAINGG_RR_TYPE)  , INTENT (INOUT) :: YD_RAINGG_RR      (KPROMA)
+TYPE(IFS_DBASE_VIEW)      , INTENT (INOUT) :: ROBHDR, ROBODY, SATHDR, SATBODY 
+INTEGER(KIND=JPIM)    , INTENT (IN)    :: KOBS, KLEV
+TYPE(TYPE_GOM_PLUS)   , INTENT (IN)    :: YDGP5
+TYPE(TYPE_GOM_PLUS)   , INTENT (INOUT) :: YDGP
 
 ! Local variables
-REAL    (KIND=JPRB) :: ZCONV, ZPREC_MMH_FW, ZPREC_MMH_AD
-INTEGER (KIND=JPIM) :: IPROF, INPROF, I, IACC
-INTEGER (KIND=JPIM), DIMENSION (KPROMA) :: JPROF
+INTEGER (KIND=JPIM) :: JOBS, IBODY, JBODY, ICMBDY, IVNM, IACC
+INTEGER (KIND=JPIM) :: IBITS_SCREEN (KOBS)
+REAL    (KIND=JPRB) :: ZPREC_MMH_FW, ZPREC_MMH_AD
+REAL    (KIND=JPRB) :: ZCONV (KOBS), ZVAL_AD (KOBS)
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
+!----------------------------------------------------------------------------------------   
 
 IF (LHOOK) CALL DR_HOOK ('RAINGG_OBSOP_AD',0,ZHOOK_HANDLE)
   
-! Loop over possible accumulations.
-DO IACC = 1, NACCTOT
-  
-  ! Conversion factor from mm over accumulation period to mm/h.
-  ZCONV=1.0_JPRB/FLOAT(KACCLT(IACC))
-  
-  ! Check whether current time step lies within rain accumulation window.
-  IF (NSTEP >= NACCST(IACC) .AND. NSTEP <= NACCEND(IACC)) THEN
+! Get data from ODB.
+! ==================
+DO JOBS = 1, KOBS
+  ! Get accumulation length from report type, to compute conversion factor from mm over 
+  ! accumulation period to mm/h.
+  DO IACC = 1, NACCLX
+    IF (ROBHDR%HDR%REPORTYPE(JOBS) == KREPTYP(IACC)) THEN
+      ZCONV (JOBS) = 1.0_JPRB / FLOAT(KACCL(IACC))
+      EXIT
+    ENDIF
+  ENDDO
 
-    !* Extract active profiles.
-    INPROF    = 0
-    JPROF (:) = 0
-    DO I = KSTART, KEND
-      IF ( RAINGG_OK (YD_RAINGG_RR (I) % SCREENAD (IACC)) ) THEN 
-        INPROF = INPROF + 1
-        JPROF (INPROF) = I
-      ENDIF
-    ENDDO
-    
-    ! Define first-guess and adjoint of surface precipitation (log-space).
-    DO IPROF = 1, INPROF
-      I = JPROF (IPROF) 
-    
-      ! Trajectory
-      ZPREC_MMH_FW = YD_RAINGG_PHYS_FW (I) % PRECSAD (IACC) * ZCONV
-    
-      ! Adjoint of forward operator
-      ZPREC_MMH_AD = YD_RAINGG_RR (I) % AD (IACC) / (ZPREC_MMH_FW + REPSLOG)
-      YD_RAINGG_RR (I) % AD (IACC) = 0.0_JPRB
-    
-      YD_RAINGG_PHYS_AD (I) % PRECSAD (IACC) = YD_RAINGG_PHYS_AD (I) % PRECSAD (IACC) &
-                                          & + ZPREC_MMH_AD * ZCONV
-    ENDDO
+  ! Initialize gom plus precipitation adjoint variable to zero.
+  YDGP % PREC_ACCUM (JOBS,IH) = 0.0_JPRB
 
-  ! Check whether current time step lies within rain accumulation window.
+  ! Get precipitation obs status flag.
+  IBITS_SCREEN (JOBS) = SATHDR%RAINGG%REPORT_RRFLAG(JOBS)
+
+  ICMBDY = ROBODY%REPORT_END_ROW(JOBS)+1 - ROBODY%REPORT_START_ROW(JOBS)
+
+  DO JBODY = 1, ICMBDY
+    IBODY = ROBODY%REPORT_START_ROW(JOBS) + (JBODY-1)
+    IVNM  = ROBODY%BODY%VARNO(IBODY)
+
+    ! Make sure we only look at precipitation body entries.
+    IF ( IVNM /= VARNO%LNPRC ) CYCLE
+
+    ! Get input adjoint gradient.
+    ZVAL_AD (JOBS) = SATBODY%RAINGG_BODY%RRVALUEAD(IBODY)
+  ENDDO
+
+ENDDO
+    
+! Define trajectory value and adjoint gradient of surface precipitation (log-space)
+DO JOBS = 1, KOBS
+  IF ( RAINGG_OK (IBITS_SCREEN (JOBS)) ) THEN
+    ZPREC_MMH_FW = YDGP5 % PREC_ACCUM (JOBS,IH) * ZCONV (JOBS)
+    ZPREC_MMH_AD = ZVAL_AD (JOBS) / (ZPREC_MMH_FW + REPSLOG)
+    ZVAL_AD (JOBS) = 0.0_JPRB
+  
+    YDGP % PREC_ACCUM (JOBS,IH) = YDGP % PREC_ACCUM (JOBS,IH) + ZPREC_MMH_AD * ZCONV (JOBS)
+    ZPREC_MMH_AD = 0.0_JPRB
   ENDIF
-
-! Loop over possible accumulation lengths.
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK ('RAINGG_OBSOP_AD',1,ZHOOK_HANDLE) 

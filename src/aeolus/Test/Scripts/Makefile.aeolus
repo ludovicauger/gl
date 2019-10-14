@@ -3,21 +3,37 @@
 #                                                      # 
 #    Written by:  Jos de Kloe                          #
 #    created:     12-Dec-2006                          #
-#    last change: 10-Jun-2015                          #
+#    last change: 30-Nov-2016                          #
 #------------------------------------------------------#
 
 # implemented tests
 # 1: run the Check_Names.sc script to check for '=' chars
-# 2: check for a proper installation of python
-# 3: run L2B_ReportGenerator.py -l LogFile
-# 4: run L2B_ReportGenerator.py JobOrder.TestReportGenerator.xml
-# 5: check the unpack_tarball script on the file long_filename_test.tar.gz
+# 2: check the unpack_tarball script on the file long_filename_test.tar.gz
+# 3: run skip_empty_lines.sc input_emptyline_test.txt
+
+# all next tests need a working python installation to run
+
+# 4: check for a proper installation of python
+# 5: run CheckForUpperCaseModuleNames.py ../../
 # 6: run the script CheckVersionNumbers.py
-# 7: run L2A_ReportGenerator.py JobOrder.07011.xml
-# 8: run L2C_ReportGenerator.py JobOrder.L2C_Test.xml
-# 9: run L2B_ReportGenerator.py JobOrder.IFS_Test.xml -IFS_Mode
-# 10: run skip_empty_lines.sc input_emptyline_test.txt
-# 11: run CheckForUpperCaseModuleNames.py ../../
+
+# 100: run L2B_ReportGenerator.py -l testlog.log
+# 101: run L2B_ReportGenerator.py -l testlog_empty.log
+# 110: run L2B_ReportGenerator.py JobOrder.TestReportGenerator.xml
+# 120: run L2B_ReportGenerator.py --ifs_mode JobOrder.IFS_Test.xml
+# 130: run L2B_ReportGenerator.py JobOrder.MissingListFile.xml
+# 131: same as 130, but dont provide a list file at all
+# 140: run L2B_ReportGenerator.py JobOrder.MissingListAndLogFile.xml
+# 190: run L2B_ReportGenerator.py --help
+# 191: run L2B_ReportGenerator.py --test
+
+# 200: run L2A_ReportGenerator.py JobOrder.07011.xml
+
+# 300: run L2C_ReportGenerator.py JobOrder.L2C_Test.xml
+
+# 400: run L1B_ReportGenerator.py JobOrder.12345.xml
+# case with crash in L1B stage
+# 401: run L1B_ReportGenerator.py JobOrder.WVM_Clean_1.xml
 
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
@@ -36,117 +52,238 @@ ROOTDIR = ../../
 
 # executable to be used for testing
 SCRIPT1  = Check_Names.sc
-SCRIPT2a = Check_Python.sc
-SCRIPT2b = Check_Python_Modules.py
-# remark: this 2b script is added for convenience here.
-# it allows to do a quick test to see if the required modules
-# for our python scripts are installed.
-# However, a warning will be printed on Finn Aidts computer
-# so don't activate this test for now.
-SCRIPT3  = L2B_ReportGenerator.py
-SCRIPT4  = L2B_ReportGenerator.py
-SCRIPT5  = unpack_tarball
+SCRIPT2  = unpack_tarball
+SCRIPT3  = skip_empty_lines.sc
+SCRIPT4a = Check_Python.sc
+SCRIPT4b = Check_Python_Modules.py
+SCRIPT5  = CheckForUpperCaseModuleNames.py
 SCRIPT6  = CheckVersionNumbers.py
-SCRIPT7  = L2A_ReportGenerator.py
-SCRIPT8  = L2C_ReportGenerator.py
-SCRIPT9  = L2B_ReportGenerator.py
-SCRIPT10 = skip_empty_lines.sc
-SCRIPT11 = CheckForUpperCaseModuleNames.py
+
+SCRIPT100  = L2B_ReportGenerator.py
+SCRIPT101  = $(SCRIPT100)
+SCRIPT110  = $(SCRIPT100)
+SCRIPT120  = $(SCRIPT100)
+SCRIPT130  = $(SCRIPT100)
+SCRIPT131  = $(SCRIPT100)
+SCRIPT140  = $(SCRIPT100)
+SCRIPT190  = $(SCRIPT100)
+SCRIPT191  = $(SCRIPT100)
+SCRIPT200  = L2A_ReportGenerator.py
+SCRIPT300  = L2C_ReportGenerator.py
+SCRIPT400  = L1B_ReportGenerator.py
+SCRIPT401  = L1B_ReportGenerator.py
 
 TESTOUTPUT1         = testoutput1.$(SCRIPT1)
-TESTOUTPUT2         = testoutput2.$(SCRIPT2a)
+TESTOUTPUT2         = testoutput2.$(SCRIPT2)
 TESTOUTPUT3         = testoutput3.$(SCRIPT3)
-TESTOUTPUT4         = testoutput4.$(SCRIPT4)
+TESTOUTPUT4a        = testoutput4a.$(SCRIPT4a)
+TESTOUTPUT4b        = testoutput4b.$(SCRIPT4b)
 TESTOUTPUT5         = testoutput5.$(SCRIPT5)
 TESTOUTPUT6         = testoutput6.$(SCRIPT6)
-TESTOUTPUT7         = testoutput7.$(SCRIPT7)
-TESTOUTPUT8         = testoutput8.$(SCRIPT8)
-TESTOUTPUT9         = testoutput9.$(SCRIPT9)
-TESTOUTPUT10        = testoutput10.$(SCRIPT10)
-TESTOUTPUT11        = testoutput10.$(SCRIPT11)
+
+TESTOUTPUT100         = testoutput100.$(SCRIPT100)
+TESTOUTPUT101         = testoutput101.$(SCRIPT101)
+TESTOUTPUT110         = testoutput110.$(SCRIPT110)
+TESTOUTPUT120         = testoutput120.$(SCRIPT120)
+TESTOUTPUT130         = testoutput130.$(SCRIPT130)
+TESTOUTPUT131         = testoutput131.$(SCRIPT131)
+TESTOUTPUT140         = testoutput140.$(SCRIPT140)
+TESTOUTPUT190         = testoutput190.$(SCRIPT190)
+TESTOUTPUT191         = testoutput191.$(SCRIPT191)
+TESTOUTPUT200         = testoutput200.$(SCRIPT200)
+TESTOUTPUT300         = testoutput300.$(SCRIPT300)
+TESTOUTPUT400         = testoutput400.$(SCRIPT400)
+TESTOUTPUT401         = testoutput401.$(SCRIPT401)
+
 EXPECTEDTESTOUTPUT1  = $(TESTOUTPUT1).expected
 EXPECTEDTESTOUTPUT2  = $(TESTOUTPUT2).expected
 EXPECTEDTESTOUTPUT3  = $(TESTOUTPUT3).expected
-EXPECTEDTESTOUTPUT4  = $(TESTOUTPUT4).expected
+EXPECTEDTESTOUTPUT4a = $(TESTOUTPUT4a).expected
+EXPECTEDTESTOUTPUT4b = $(TESTOUTPUT4b).expected
 EXPECTEDTESTOUTPUT5  = $(TESTOUTPUT5).expected
 EXPECTEDTESTOUTPUT6  = $(TESTOUTPUT6).expected
-EXPECTEDTESTOUTPUT7  = $(TESTOUTPUT7).expected
-EXPECTEDTESTOUTPUT8  = $(TESTOUTPUT8).expected
-EXPECTEDTESTOUTPUT9  = $(TESTOUTPUT9).expected
-EXPECTEDTESTOUTPUT10 = $(TESTOUTPUT10).expected
-EXPECTEDTESTOUTPUT11 = $(TESTOUTPUT11).expected
+
+EXPECTEDTESTOUTPUT100  = $(TESTOUTPUT100).expected
+EXPECTEDTESTOUTPUT101  = $(TESTOUTPUT101).expected
+EXPECTEDTESTOUTPUT110  = $(TESTOUTPUT110).expected
+EXPECTEDTESTOUTPUT120  = $(TESTOUTPUT120).expected
+EXPECTEDTESTOUTPUT130  = $(TESTOUTPUT130).expected
+EXPECTEDTESTOUTPUT131  = $(TESTOUTPUT131).expected
+EXPECTEDTESTOUTPUT140  = $(TESTOUTPUT140).expected
+EXPECTEDTESTOUTPUT190  = $(TESTOUTPUT190).expected
+EXPECTEDTESTOUTPUT191  = $(TESTOUTPUT191).expected
+EXPECTEDTESTOUTPUT200  = $(TESTOUTPUT200).expected
+EXPECTEDTESTOUTPUT300  = $(TESTOUTPUT300).expected
+EXPECTEDTESTOUTPUT400  = $(TESTOUTPUT400).expected
+EXPECTEDTESTOUTPUT401  = $(TESTOUTPUT401).expected
+
 TEST1               = test1.done
 TEST2               = test2.done
-TEST3a              = test3a.done
-TEST3b              = test3b.done
-TEST3c              = test3c.done
+TEST3               = test3.done
 TEST4a              = test4a.done
 TEST4b              = test4b.done
-TEST4c              = test4c.done
 TEST5               = test5.done
 TEST6               = test6.done
-TEST7a              = test7a.done
-TEST7b              = test7b.done
-TEST7c              = test7c.done
-TEST8a              = test8a.done
-TEST8b              = test8b.done
-TEST8c              = test8c.done
-TEST9a              = test9a.done
-TEST9b              = test9b.done
-TEST9c              = test9c.done
-TEST10              = test10.done
-TEST11              = test11.done
 
-INPUTLOGFILE        = testlog.log
-INPUTJOBORDERFILE4  = JobOrder.TestReportGenerator.xml
-INPUTJOBORDERFILE7  = JobOrder.07011.xml
-INPUTJOBORDERFILE8  = JobOrder.L2C_Test.xml
-INPUTJOBORDERFILE9  = JobOrder.IFS_Test.xml
+TEST100a            = test100a.done
+TEST100b            = test100b.done
+TEST100c            = test100c.done
+TEST101a            = test101a.done
+TEST101b            = test101b.done
+TEST101c            = test101c.done
+TEST110a            = test110a.done
+TEST110b            = test110b.done
+TEST110c            = test110c.done
+TEST120a            = test120a.done
+TEST120b            = test120b.done
+TEST120c            = test120c.done
+TEST130a            = test130a.done
+TEST130b            = test130b.done
+TEST130c            = test130c.done
+TEST131a            = test131a.done
+TEST131b            = test131b.done
+TEST131c            = test131c.done
+TEST140a            = test140a.done
+TEST140b            = test140b.done
+TEST140c            = test140c.done
+TEST190             = test190.done
+TEST191             = test191.done
+TEST200a            = test200a.done
+TEST200b            = test200b.done
+TEST200c            = test200c.done
+TEST300a            = test300a.done
+TEST300b            = test300b.done
+TEST300c            = test300c.done
+TEST400a            = test400a.done
+TEST400b            = test400b.done
+TEST400c            = test400c.done
+TEST401a            = test401a.done
+TEST401b            = test401b.done
+TEST401c            = test401c.done
+
+# files for test #2
 INPUTTARFILE        = long_filename_test.tar.gz
-OUTPUTREPORTFILE3   = DefaultProduct.REPORT
-OUTPUTLISTFILE3     = DefaultProduct.LIST
-OUTPUTREPORTFILE4   = AE_TEST_ALD_REP_2B_20070322T155943_20070322T155943_0001.EEF
-INPUTLISTFILE4      = TestReportGenerator.LIST.input
-OUTPUTLISTFILE4     = TestReportGenerator.LIST
-OUTPUTREPORTFILE7   = AE_TEST_ALD_REP_2A_20080219T142002_20080219T142413_0001.EEF
-INPUTLISTFILE7      = 07011.LIST.orig
-OUTPUTLISTFILE7     = 07011.LIST
-INPUTLISTFILE8      = L2C_Test.LIST.input
-OUTPUTREPORTFILE8   = AE_TEST_ALD_REP_2C_20081111T164721_20081111T164722_0001.EEF
-OUTPUTLISTFILE8     = L2C_Test.LIST
-INPUTLISTFILE9      = IFS_Test.LIST.input
-OUTPUTREPORTFILE9   = AE_TEST_ALD_REP_2B_20081110T152113_20081110T152114_0001.EEF
-OUTPUTLISTFILE9     = IFS_Test.LIST
-INPUTFILETEST10     = input_emptyline_test.txt
 
-EXPECTEDOUTPUTREPORTFILE3   = $(OUTPUTREPORTFILE3).expected
-EXPECTEDOUTPUTLISTFILE3     = $(OUTPUTLISTFILE3).expected
-EXPECTEDOUTPUTREPORTFILE4   = $(OUTPUTREPORTFILE4).expected
-EXPECTEDOUTPUTLISTFILE4     = $(OUTPUTLISTFILE4).expected
-EXPECTEDOUTPUTREPORTFILE7   = $(OUTPUTREPORTFILE7).expected
-EXPECTEDOUTPUTLISTFILE7     = $(OUTPUTLISTFILE7).expected
-EXPECTEDOUTPUTREPORTFILE8   = $(OUTPUTREPORTFILE8).expected
-EXPECTEDOUTPUTLISTFILE8     = $(OUTPUTLISTFILE8).expected
-EXPECTEDOUTPUTREPORTFILE9   = $(OUTPUTREPORTFILE9).expected
-EXPECTEDOUTPUTLISTFILE9     = $(OUTPUTLISTFILE9).expected
+# files for test #3
+INPUTFILETEST3      = input_emptyline_test.txt
+
+# files for test #100
+INPUTLOGFILE100     = testlog.log
+OUTPUTREPORTFILE100 = DefaultProduct_100.REPORT
+OUTPUTLISTFILE100   = DefaultProduct_100.LIST
+EXPECTEDOUTPUTREPORTFILE100 = $(OUTPUTREPORTFILE100).100.expected
+EXPECTEDOUTPUTLISTFILE100   = $(OUTPUTLISTFILE100).100.expected
 
 # REMARK:
 # the testlog.log file was produced by issuing the
 # following command in the current directory:
 # ../main/L2B_processor ../main/JobOrder.test12.xml > testlog.log
 
+# files for test #101
+INPUTLOGFILE101     = testlog_empty.log
+OUTPUTREPORTFILE101 = DefaultProduct_101.REPORT
+OUTPUTLISTFILE101   = DefaultProduct_101.LIST
+EXPECTEDOUTPUTREPORTFILE101 = $(OUTPUTREPORTFILE101).101.expected
+EXPECTEDOUTPUTLISTFILE101   = $(OUTPUTLISTFILE101).101.expected
+
+# files for test #110
+INPUTJOBORDERFILE110 = JobOrder.TestReportGenerator.xml
+OUTPUTREPORTFILE110  = AE_RPRO_ALD_REP_2B_20070322T155943_20070322T155944_0001.EEF
+INPUTLISTFILE110     = TestReportGenerator.LIST.input
+OUTPUTLISTFILE110    = TestReportGenerator.LIST
+EXPECTEDOUTPUTREPORTFILE110 = $(OUTPUTREPORTFILE110).110.expected
+EXPECTEDOUTPUTLISTFILE110   = $(OUTPUTLISTFILE110).110.expected
+
+# files for test #120
+INPUTJOBORDERFILE120  = JobOrder.IFS_Test.xml
+INPUTLISTFILE120      = IFS_Test.LIST.input
+OUTPUTREPORTFILE120   = AE_RPRO_ALD_REP_2B_20081110T152113_20081110T152115_0001.EEF
+OUTPUTLISTFILE120     = IFS_Test.LIST
+EXPECTEDOUTPUTREPORTFILE120   = $(OUTPUTREPORTFILE120).120.expected
+EXPECTEDOUTPUTLISTFILE120     = $(OUTPUTLISTFILE120).120.expected
+
+# files for test #130
+INPUTJOBORDERFILE130  = JobOrder.MissingListFile.xml
+INPUTLISTFILE130      = TestReportGenerator.LIST.input
+OUTPUTREPORTFILE130   = AE_RPRO_ALD_REP_2B_20070322T155943_20070322T155944_0001.EEF
+OUTPUTLISTFILE130     = MissingListFile.LIST
+EXPECTEDOUTPUTREPORTFILE130   = $(OUTPUTREPORTFILE130).130.expected
+EXPECTEDOUTPUTLISTFILE130     = $(OUTPUTLISTFILE130).130.expected
+
+# files for test #131
+INPUTJOBORDERFILE131  = $(INPUTJOBORDERFILE130)
+# not provided: INPUTLISTFILE131
+OUTPUTREPORTFILE131   = $(OUTPUTREPORTFILE130)
+OUTPUTLISTFILE131     = $(OUTPUTLISTFILE130)
+EXPECTEDOUTPUTREPORTFILE131   = $(OUTPUTREPORTFILE131).131.expected
+EXPECTEDOUTPUTLISTFILE131     = $(OUTPUTLISTFILE131).131.expected
+
+# files for test #140
+INPUTJOBORDERFILE140  = JobOrder.MissingListAndLogFile.xml
+INPUTLISTFILE140      = MissingListAndLogFile.LIST.input
+OUTPUTREPORTFILE140   = AE_RPRO_ALD_REP_2B_20070322T155943_20070322T155944_0001.EEF
+OUTPUTLISTFILE140     = MissingListAndLogFile.LIST
+EXPECTEDOUTPUTREPORTFILE140   = $(OUTPUTREPORTFILE140).140.expected
+EXPECTEDOUTPUTLISTFILE140     = $(OUTPUTLISTFILE140).140.expected
+
+# tests 190 and 191 take no input files
+# and produce no output files, only stdout prints
+
+# files for test #200
+INPUTJOBORDERFILE200 = JobOrder.07011.xml
+OUTPUTREPORTFILE200  = AE_TEST_ALD_REP_2A_20080219T142002_20080219T142413_0001.EEF
+INPUTLISTFILE200     = 07011.LIST.orig
+OUTPUTLISTFILE200    = 07011.LIST
+EXPECTEDOUTPUTREPORTFILE200 = $(OUTPUTREPORTFILE200).200.expected
+EXPECTEDOUTPUTLISTFILE200   = $(OUTPUTLISTFILE200).200.expected
+
 # REMARK 2:
 # the l2ap_07011.log file was generated by running the L2Ap v2.01 
 # with joborder JobOrder.07011.xml (and trimmed to only the first 44 lines
 # to prevent it from being very large)
 
+# files for test #300
+INPUTJOBORDERFILE300 = JobOrder.L2C_Test.xml
+INPUTLISTFILE300     = L2C_Test.LIST.input
+OUTPUTREPORTFILE300  = AE_RPRO_ALD_REP_2C_20081111T164721_20081111T164723_0001.EEF
+OUTPUTLISTFILE300    = L2C_Test.LIST
+EXPECTEDOUTPUTREPORTFILE300   = $(OUTPUTREPORTFILE300).300.expected
+EXPECTEDOUTPUTLISTFILE300     = $(OUTPUTLISTFILE300).300.expected
+
 # REMARK 3:
+# the input files for test #400 where taken from L1B v6.05 delivery
+# in directory: L1bP_Source_6.05/test/install/L1bP/test00[.ref]
+
+# files for test #400
+INPUTJOBORDERFILE400 = JobOrder.12345.xml
+INPUTLISTFILE400     = 12345.LIST.input
+OUTPUTREPORTFILE400  = AE_OPER_ALAPRODRPT_20160203T064833_20160203T065349_0001.EEF
+OUTPUTLISTFILE400    = 12345.LIST
+EXPECTEDOUTPUTREPORTFILE400   = $(OUTPUTREPORTFILE400).400.expected
+EXPECTEDOUTPUTLISTFILE400     = $(OUTPUTLISTFILE400).400.expected
+
+# REMARK 4:
+# the input LOG and LIST files for test #401 where send by D. Huber by
+# email to J. de Kloe (email dated 21-Mar-2016)
+
+# files for test #401
+INPUTJOBORDERFILE401 = JobOrder.WVM_Clean_1.xml
+INPUTLISTFILE401     = WVM_Clean_1.LIST.input
+OUTPUTREPORTFILE401  = AE_OPER_ALAPRODRPT_20160321T195957_20160321T200049_0001.EEF
+OUTPUTLISTFILE401    = WVM_Clean_1.LIST
+EXPECTEDOUTPUTREPORTFILE401   = $(OUTPUTREPORTFILE401).401.expected
+EXPECTEDOUTPUTLISTFILE401     = $(OUTPUTLISTFILE401).401.expected
+
+# REMARK 5:
 # the variable $(PYTHON_TESTS) contains now references to 
-# tests 2, 3a/b/c, 4a/b/c, 6, 7a/b/c, 8a/b/c, 9a/b/c and 11
+# tests 4a/b, 5, 6, 100a/b/c, 101a/b/c, 110a/b/c, 120a/b/c,
+#       130a/b/c, 131a/b/c, 140a/b/c,
+#       190, 191,
+#       200a/b/c, 300a/b/c, 400a/b/c, 401a/b/c
 # in case python is installed, or a reference
 # to dummy if python is not installed.
 
-all: $(TEST1) $(TEST5) $(TEST10) $(PYTHON_TESTS)
+all: $(TEST1) $(TEST2) $(TEST3) $(PYTHON_TESTS)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
@@ -159,37 +296,16 @@ $(TEST2): $(TESTOUTPUT2)
 	@-../compare_result $(TESTOUTPUT2) \
                   $(EXPECTEDTESTOUTPUT2) 2; touch $(TEST2)
 
-$(TEST3a): $(TESTOUTPUT3)
+$(TEST3): $(TESTOUTPUT3)
 	@-../compare_result $(TESTOUTPUT3) \
-                  $(EXPECTEDTESTOUTPUT3) 3a; touch $(TEST3a)
+                  $(EXPECTEDTESTOUTPUT3) 3; touch $(TEST3)
 
-$(TEST3b): $(OUTPUTREPORTFILE3)
-	@-mv $(OUTPUTREPORTFILE3) $(OUTPUTREPORTFILE3).tmp
-	@-cat $(OUTPUTREPORTFILE3).tmp |\
-                 grep -v Creation_Date > $(OUTPUTREPORTFILE3)
-	@-../compare_result $(OUTPUTREPORTFILE3) \
-                  $(EXPECTEDOUTPUTREPORTFILE3) 3b; touch $(TEST3b)
-
-$(TEST3c): $(OUTPUTLISTFILE3)
-	@-../compare_result $(OUTPUTLISTFILE3) \
-                  $(EXPECTEDOUTPUTLISTFILE3) 3c; touch $(TEST3c)
-
-$(TEST4a): $(TESTOUTPUT4)
-	@-../compare_result $(TESTOUTPUT4) \
-                  $(EXPECTEDTESTOUTPUT4) 4a; touch $(TEST4a)
-
-# remember that in the next test we have to remove the line containing 
-# the Creation_Date because it will be different for every run.
-
-$(TEST4b): $(OUTPUTREPORTFILE4)
-	@-cat $(OUTPUTREPORTFILE4) | \
-                 grep -v Creation_Date > $(OUTPUTREPORTFILE4).tmp
-	@-../compare_result $(OUTPUTREPORTFILE4).tmp \
-                  $(EXPECTEDOUTPUTREPORTFILE4) 4b; touch $(TEST4b)
-
-$(TEST4c): $(OUTPUTLISTFILE4)
-	@-../compare_result $(OUTPUTLISTFILE4) \
-                  $(EXPECTEDOUTPUTLISTFILE4) 4c; touch $(TEST4c)
+$(TEST4a): $(TESTOUTPUT4a)
+	@-../compare_result $(TESTOUTPUT4a) \
+                  $(EXPECTEDTESTOUTPUT4a) 4a; touch $(TEST4a)
+$(TEST4b): $(TESTOUTPUT4b)
+	@-../compare_result $(TESTOUTPUT4b) \
+                  $(EXPECTEDTESTOUTPUT4b) 4b; touch $(TEST4b)
 
 $(TEST5): $(TESTOUTPUT5)
 	@-../compare_result $(TESTOUTPUT5) \
@@ -199,79 +315,268 @@ $(TEST6): $(TESTOUTPUT6)
 	@-../compare_result $(TESTOUTPUT6) \
                   $(EXPECTEDTESTOUTPUT6) 6; touch $(TEST6)
 
+
+$(TEST100a): $(TESTOUTPUT100)
+	@-../compare_result $(TESTOUTPUT100) \
+                  $(EXPECTEDTESTOUTPUT100) 100a; touch $(TEST100a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+$(TEST100b): $(OUTPUTREPORTFILE100)
+	@-cat $(OUTPUTREPORTFILE100) |\
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE100).tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE100) |\
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE100).tmp
+	@-../compare_result $(OUTPUTREPORTFILE100).tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE100).tmp 100b; touch $(TEST100b)
+
+$(TEST100c): $(OUTPUTLISTFILE100)
+	@-../compare_result $(OUTPUTLISTFILE100) \
+                  $(EXPECTEDOUTPUTLISTFILE100) 100c; touch $(TEST100c)
+
+$(TEST101a): $(TESTOUTPUT101)
+	@-../compare_result $(TESTOUTPUT101) \
+                  $(EXPECTEDTESTOUTPUT101) 101a; touch $(TEST101a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+$(TEST101b): $(OUTPUTREPORTFILE101)
+	@-cat $(OUTPUTREPORTFILE101) |\
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE101).tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE101) |\
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE101).tmp
+	@-../compare_result $(OUTPUTREPORTFILE101).tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE101).tmp 101b; touch $(TEST101b)
+
+$(TEST101c): $(OUTPUTLISTFILE101)
+	@-../compare_result $(OUTPUTLISTFILE101) \
+                  $(EXPECTEDOUTPUTLISTFILE101) 101c; touch $(TEST101c)
+
+$(TEST110a): $(TESTOUTPUT110)
+	@-../compare_result $(TESTOUTPUT110) \
+                  $(EXPECTEDTESTOUTPUT110) 110a; touch $(TEST110a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+# note: the .110 was added to the output file because this test
+# creates an output file with identical name to what tests 130, 131
+# and 140 produce
+
+$(TEST110b): $(OUTPUTREPORTFILE110).110
+	@-cat $(OUTPUTREPORTFILE110).110 | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE110).110.tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE110) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE110).tmp
+	@-../compare_result $(OUTPUTREPORTFILE110).110.tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE110).tmp 110b; touch $(TEST110b)
+
+$(TEST110c): $(OUTPUTLISTFILE110)
+	@-../compare_result $(OUTPUTLISTFILE110) \
+                  $(EXPECTEDOUTPUTLISTFILE110) 110c; touch $(TEST110c)
+
+# The next 3 tests are ReportGenerator tests on a IFS logfile
+# using a L2B JobOrder and the --ifs_mode switch
+
+$(TEST120a): $(TESTOUTPUT120)
+	@-../compare_result $(TESTOUTPUT120) \
+                  $(EXPECTEDTESTOUTPUT120) 120a; touch $(TEST120a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+$(TEST120b): $(OUTPUTREPORTFILE120).120
+	@-cat $(OUTPUTREPORTFILE120).120 | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE120).120.tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE120) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE120).tmp
+	@-../compare_result $(OUTPUTREPORTFILE120).120.tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE120).tmp 120b; touch $(TEST120b)
+
+$(TEST120c): $(OUTPUTLISTFILE120)
+	@-../compare_result $(OUTPUTLISTFILE120).120 \
+                  $(EXPECTEDOUTPUTLISTFILE120) 120c; touch $(TEST120c)
+
+# The next 3 tests are ReportGenerator tests with a JobOrder file
+# that lacks to specify the LIST file
+
+$(TEST130a): $(TESTOUTPUT130)
+	@-../compare_result $(TESTOUTPUT130) \
+                  $(EXPECTEDTESTOUTPUT130) 130a; touch $(TEST130a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+# note: the .130 was added to the output file because this test
+# creates an output file with identical name to what tests 110 and 140 produce
+
+$(TEST130b): $(OUTPUTREPORTFILE130).130
+	@-cat $(OUTPUTREPORTFILE130).130 | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE130).130.tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE130) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE130).tmp
+	@-../compare_result $(OUTPUTREPORTFILE130).130.tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE130).tmp 130b; touch $(TEST130b)
+
+$(TEST130c): $(OUTPUTLISTFILE130).130
+	@-../compare_result $(OUTPUTLISTFILE130).130 \
+                  $(EXPECTEDOUTPUTLISTFILE130) 130c; touch $(TEST130c)
+
+# The next 3 tests are ReportGenerator tests with a JobOrder file
+# that not only lacks to specify the LIST file,
+# but also does not provide it as input to the script
+
+$(TEST131a): $(TESTOUTPUT131)
+	@-../compare_result $(TESTOUTPUT131) \
+                  $(EXPECTEDTESTOUTPUT131) 131a; touch $(TEST131a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+# note: the .131 was added to the output file because this test
+# creates an output file with identical name to what tests 110, 130
+# and 140 produce
+
+$(TEST131b): $(OUTPUTREPORTFILE131).131
+	@-cat $(OUTPUTREPORTFILE131).131 | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE131).131.tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE131) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE131).tmp
+	@-../compare_result $(OUTPUTREPORTFILE131).131.tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE131).tmp 131b; touch $(TEST131b)
+
+$(TEST131c): $(OUTPUTLISTFILE131).131
+	@-../compare_result $(OUTPUTLISTFILE131).131 \
+                  $(EXPECTEDOUTPUTLISTFILE131) 131c; touch $(TEST131c)
+
+# The next 3 tests are ReportGenerator tests with a JobOrder file
+# that lacks to specify both the LOG and LIST file
+
+$(TEST140a): $(TESTOUTPUT140)
+	@-../compare_result $(TESTOUTPUT140) \
+                  $(EXPECTEDTESTOUTPUT140) 140a; touch $(TEST140a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+# note: the .140 was added to the output file because this test
+# creates an output file with identical name to what tests 110, 130
+# and 131 produce
+
+$(TEST140b): $(OUTPUTREPORTFILE140).140
+	@-cat $(OUTPUTREPORTFILE140).140 | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE140).140.tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE140) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE140).tmp
+	@-../compare_result $(OUTPUTREPORTFILE140).140.tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE140).tmp 140b; touch $(TEST140b)
+
+$(TEST140c): $(OUTPUTLISTFILE140)
+	@-../compare_result $(OUTPUTLISTFILE140) \
+                  $(EXPECTEDOUTPUTLISTFILE140) 140c; touch $(TEST140c)
+
+# the next 2 tests run the script with the -h and -t option
+# and no output files are generated in these cases, only text to stdout
+$(TEST190): $(TESTOUTPUT190)
+	@-../compare_result $(TESTOUTPUT190) \
+                  $(EXPECTEDTESTOUTPUT190) 190; touch $(TEST190)
+
+$(TEST191): $(TESTOUTPUT191)
+	@-../compare_result $(TESTOUTPUT191) \
+                  $(EXPECTEDTESTOUTPUT191) 191; touch $(TEST191)
+
 # The next 3 tests are ReportGenerator tests on a L2A logfile
-# using an L2A JobOrder
+# using a L2A JobOrder
 # Note that since 07011.LIST will contain a valid product name in
 # this case the name of the product report is allways the same
 # and calling simplify_ReportFileName is not needed
 
-$(TEST7a): $(TESTOUTPUT7)
-	@-../compare_result $(TESTOUTPUT7) \
-                  $(EXPECTEDTESTOUTPUT7) 7a; touch $(TEST7a)
+$(TEST200a): $(TESTOUTPUT200)
+	@-../compare_result $(TESTOUTPUT200) \
+                  $(EXPECTEDTESTOUTPUT200) 200a; touch $(TEST200a)
 
 # remember that in the next test we have to remove the line containing 
 # the Creation_Date because it will be different for every run.
 
-$(TEST7b): $(OUTPUTREPORTFILE7)
-	@-mv $(OUTPUTREPORTFILE7) $(OUTPUTREPORTFILE7).tmp
-	@-cat $(OUTPUTREPORTFILE7).tmp | \
-                 grep -v Creation_Date > $(OUTPUTREPORTFILE7)
-	@-../compare_result $(OUTPUTREPORTFILE7) \
-                  $(EXPECTEDOUTPUTREPORTFILE7) 7b; touch $(TEST7b)
+$(TEST200b): $(OUTPUTREPORTFILE200)
+	@-cat $(OUTPUTREPORTFILE200) | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE200).tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE200) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE200).tmp
+	@-../compare_result $(OUTPUTREPORTFILE200).tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE200).tmp 200b; touch $(TEST200b)
 
-$(TEST7c): $(OUTPUTLISTFILE7)
-	@-../compare_result $(OUTPUTLISTFILE7) \
-                  $(EXPECTEDOUTPUTLISTFILE7) 7c; touch $(TEST7c)
+$(TEST200c): $(OUTPUTLISTFILE200)
+	@-../compare_result $(OUTPUTLISTFILE200) \
+                  $(EXPECTEDOUTPUTLISTFILE200) 200c; touch $(TEST200c)
 
 # The next 3 tests are ReportGenerator tests on a L2C logfile
-# using an L2C JobOrder
+# using a L2C JobOrder
 
-$(TEST8a): $(TESTOUTPUT8)
-	@-../compare_result $(TESTOUTPUT8) \
-                  $(EXPECTEDTESTOUTPUT8) 8a; touch $(TEST8a)
-
-# remember that in the next test we have to remove the line containing 
-# the Creation_Date because it will be different for every run.
-
-$(TEST8b): $(OUTPUTREPORTFILE8)
-	@-mv $(OUTPUTREPORTFILE8) $(OUTPUTREPORTFILE8).tmp
-	@-cat $(OUTPUTREPORTFILE8).tmp | \
-                 grep -v Creation_Date > $(OUTPUTREPORTFILE8)
-	@-../compare_result $(OUTPUTREPORTFILE8) \
-                  $(EXPECTEDOUTPUTREPORTFILE8) 8b; touch $(TEST8b)
-
-$(TEST8c): $(OUTPUTLISTFILE8)
-	@-../compare_result $(OUTPUTLISTFILE8) \
-                  $(EXPECTEDOUTPUTLISTFILE8) 8c; touch $(TEST8c)
-
-# The next 3 tests are ReportGenerator tests on a IFS logfile
-# using an L2B JobOrder and the IFS_Mode switch
-
-$(TEST9a): $(TESTOUTPUT9)
-	@-../compare_result $(TESTOUTPUT9) \
-                  $(EXPECTEDTESTOUTPUT9) 9a; touch $(TEST9a)
+$(TEST300a): $(TESTOUTPUT300)
+	@-../compare_result $(TESTOUTPUT300) \
+                  $(EXPECTEDTESTOUTPUT300) 300a; touch $(TEST300a)
 
 # remember that in the next test we have to remove the line containing 
 # the Creation_Date because it will be different for every run.
 
-$(TEST9b): $(OUTPUTREPORTFILE9)
-	@-mv $(OUTPUTREPORTFILE9) $(OUTPUTREPORTFILE9).tmp
-	@-cat $(OUTPUTREPORTFILE9).tmp | \
-                 grep -v Creation_Date > $(OUTPUTREPORTFILE9)
-	@-../compare_result $(OUTPUTREPORTFILE9) \
-                  $(EXPECTEDOUTPUTREPORTFILE9) 9b; touch $(TEST9b)
+$(TEST300b): $(OUTPUTREPORTFILE300)
+	@-cat $(OUTPUTREPORTFILE300) | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE300).tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE300) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE300).tmp
+	@-../compare_result $(OUTPUTREPORTFILE300).tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE300).tmp 300b; touch $(TEST300b)
 
-$(TEST9c): $(OUTPUTLISTFILE9)
-	@-../compare_result $(OUTPUTLISTFILE9) \
-                  $(EXPECTEDOUTPUTLISTFILE9) 9c; touch $(TEST9c)
+$(TEST300c): $(OUTPUTLISTFILE300)
+	@-../compare_result $(OUTPUTLISTFILE300) \
+                  $(EXPECTEDOUTPUTLISTFILE300) 300c; touch $(TEST300c)
 
-$(TEST10): $(TESTOUTPUT10)
-	@-../compare_result $(TESTOUTPUT10) \
-                  $(EXPECTEDTESTOUTPUT10) 10; touch $(TEST10)
+# The next 3 tests are ReportGenerator tests on a L1B logfile
+# using a L1B JobOrder
 
-$(TEST11): $(TESTOUTPUT11)
-	@-../compare_result $(TESTOUTPUT11) \
-                  $(EXPECTEDTESTOUTPUT11) 11; touch $(TEST11)
+$(TEST400a): $(TESTOUTPUT400)
+	@-../compare_result $(TESTOUTPUT400) \
+                  $(EXPECTEDTESTOUTPUT400) 400a; touch $(TEST400a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+$(TEST400b): $(OUTPUTREPORTFILE400)
+	@-cat $(OUTPUTREPORTFILE400) | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE400).tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE400) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE400).tmp
+	@-../compare_result $(OUTPUTREPORTFILE400).tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE400).tmp 400b; touch $(TEST400b)
+
+$(TEST400c): $(OUTPUTLISTFILE400)
+	@-../compare_result $(OUTPUTLISTFILE400) \
+                  $(EXPECTEDOUTPUTLISTFILE400) 400c; touch $(TEST400c)
+
+# The next 3 tests are ReportGenerator tests on a L1B logfile
+# using a L1B JobOrder, for a case where the L1B stage failed
+
+$(TEST401a): $(TESTOUTPUT401)
+	@-../compare_result $(TESTOUTPUT401) \
+                  $(EXPECTEDTESTOUTPUT401) 401a; touch $(TEST401a)
+
+# remember that in the next test we have to remove the line containing 
+# the Creation_Date because it will be different for every run.
+
+$(TEST401b): $(OUTPUTREPORTFILE401)
+	@-cat $(OUTPUTREPORTFILE401) | \
+                 grep -v Creation_Date > $(OUTPUTREPORTFILE401).tmp
+	@-cat $(EXPECTEDOUTPUTREPORTFILE401) | \
+                 grep -v Creation_Date > $(EXPECTEDOUTPUTREPORTFILE401).tmp
+	@-../compare_result $(OUTPUTREPORTFILE401).tmp \
+                  $(EXPECTEDOUTPUTREPORTFILE401).tmp 401b; touch $(TEST401b)
+
+$(TEST401c): $(OUTPUTLISTFILE401)
+	@-../compare_result $(OUTPUTLISTFILE401) \
+                  $(EXPECTEDOUTPUTLISTFILE401) 401c; touch $(TEST401c)
 
 #--------------------------------------------------------------------
 # execute the scripts to be tested 
@@ -291,52 +596,104 @@ $(TESTOUTPUT1): $(SCRIPT1)
 	@-csplit $(TESTOUTPUT1).tmp "%Recursively%" > /dev/null
 	@-mv xx00 $(TESTOUTPUT1)
 
-$(TESTOUTPUT2): $(SCRIPT2a) $(SCRIPT2b)
-	@-./$(SCRIPT2a) > $(TESTOUTPUT2).tmp
-	@-csplit $(TESTOUTPUT2).tmp "%installation%" > /dev/null
+$(TESTOUTPUT2): $(SCRIPT2) skip_empty_lines.sc
+	@-../check_datafile_exists long_filename_test.tar.gz
+	@-./$(SCRIPT2) long_filename_test.tar.gz > /dev/null
+	@-ls -R long_filename_test | grep -v "long_filename_test:" > $(TESTOUTPUT2).tmp
+	@-./skip_empty_lines.sc $(TESTOUTPUT2).tmp > $(TESTOUTPUT2).tmp2
+	@-csplit $(TESTOUTPUT2).tmp2 "%a_subdir_with_an_unusually_long_name%" > /dev/null
 	@-mv xx00 $(TESTOUTPUT2)
 
-$(TESTOUTPUT3) $(OUTPUTREPORTFILE3) $(OUTPUTLISTFILE3): $(SCRIPT3)
-	@-./$(SCRIPT3) -l $(INPUTLOGFILE) > $(TESTOUTPUT3)
+$(TESTOUTPUT3): $(SCRIPT3)
+	@-./$(SCRIPT3) $(INPUTFILETEST3) > $(TESTOUTPUT3).tmp
+	@-csplit $(TESTOUTPUT3).tmp "%a little test file%" > /dev/null
+	@-mv xx00 $(TESTOUTPUT3)
 
-$(TESTOUTPUT4) $(OUTPUTREPORTFILE4) $(OUTPUTLISTFILE4): $(SCRIPT4)
-	@-cp $(INPUTLISTFILE4) $(OUTPUTLISTFILE4)
-	@-chmod u+rw $(OUTPUTLISTFILE4)
-	@-./$(SCRIPT4) $(INPUTJOBORDERFILE4) > $(TESTOUTPUT4)
+$(TESTOUTPUT4a): $(SCRIPT4a)
+	@-./$(SCRIPT4a) > $(TESTOUTPUT4a).tmp
+	@-csplit $(TESTOUTPUT4a).tmp "%installation%" > /dev/null
+	@-mv xx00 $(TESTOUTPUT4a)
 
-$(TESTOUTPUT5): $(SCRIPT5) $(SCRIPT10)
-	@-../check_datafile_exists long_filename_test.tar.gz
-	@-./$(SCRIPT5) long_filename_test.tar.gz > /dev/null
-	@-ls -R long_filename_test | grep -v "long_filename_test:" > $(TESTOUTPUT5).tmp
-	@-./skip_empty_lines.sc $(TESTOUTPUT5).tmp > $(TESTOUTPUT5).tmp2
-	@-csplit $(TESTOUTPUT5).tmp2 "%a_subdir_with_an_unusually_long_name%" > /dev/null
-	@-mv xx00 $(TESTOUTPUT5)
+$(TESTOUTPUT4b): $(SCRIPT4b)
+	@-./$(SCRIPT4b) > $(TESTOUTPUT4b)
+
+$(TESTOUTPUT5): $(SCRIPT5)
+	@-./$(SCRIPT5) $(ROOTDIR) > $(TESTOUTPUT5)
 
 $(TESTOUTPUT6): $(SCRIPT6)
 	@-./$(SCRIPT6)  > $(TESTOUTPUT6)
 
-$(TESTOUTPUT7) $(OUTPUTREPORTFILE7) $(OUTPUTLISTFILE7): $(SCRIPT7)
-	@-cp -f $(INPUTLISTFILE7) $(OUTPUTLISTFILE7)
-	@-chmod u+rw $(OUTPUTLISTFILE7)
-	@-./$(SCRIPT7) $(INPUTJOBORDERFILE7) > $(TESTOUTPUT7)
+$(TESTOUTPUT100) $(OUTPUTREPORTFILE100) $(OUTPUTLISTFILE100): $(SCRIPT100)
+	@-touch DefaultProduct.LIST
+	@-./$(SCRIPT100) -l $(INPUTLOGFILE100) > $(TESTOUTPUT100)
+	@-mv DefaultProduct.REPORT $(OUTPUTREPORTFILE100)
+	@-mv DefaultProduct.LIST $(OUTPUTLISTFILE100)
 
-$(TESTOUTPUT8) $(OUTPUTREPORTFILE8) $(OUTPUTLISTFILE8): $(SCRIPT8)
-	@-cp -f $(INPUTLISTFILE8) $(OUTPUTLISTFILE8)
-	@-chmod u+rw $(OUTPUTLISTFILE8)
-	@-./$(SCRIPT8) $(INPUTJOBORDERFILE8) > $(TESTOUTPUT8)
+$(TESTOUTPUT101) $(OUTPUTREPORTFILE101) $(OUTPUTLISTFILE101): $(SCRIPT101)
+	@-touch DefaultProduct.LIST
+	@-./$(SCRIPT101) -l $(INPUTLOGFILE101) > $(TESTOUTPUT101)
+	@-mv DefaultProduct.REPORT $(OUTPUTREPORTFILE101)
+	@-mv DefaultProduct.LIST $(OUTPUTLISTFILE101)
 
-$(TESTOUTPUT9) $(OUTPUTREPORTFILE9) $(OUTPUTLISTFILE9): $(SCRIPT9)
-	@-cp -f $(INPUTLISTFILE9) $(OUTPUTLISTFILE9)
-	@-chmod u+rw $(OUTPUTLISTFILE9)
-	@-./$(SCRIPT9) $(INPUTJOBORDERFILE9) -IFS_Mode > $(TESTOUTPUT9)
+$(TESTOUTPUT110) $(OUTPUTREPORTFILE110).110 $(OUTPUTLISTFILE110): $(SCRIPT110)
+	@-cp $(INPUTLISTFILE110) $(OUTPUTLISTFILE110)
+	@-chmod u+rw $(OUTPUTLISTFILE110)
+	@-./$(SCRIPT110) $(INPUTJOBORDERFILE110) > $(TESTOUTPUT110)
+	@-mv $(OUTPUTREPORTFILE110) $(OUTPUTREPORTFILE110).110
 
-$(TESTOUTPUT10): $(SCRIPT10)
-	@-./$(SCRIPT10) $(INPUTFILETEST10) > $(TESTOUTPUT10).tmp
-	@-csplit $(TESTOUTPUT10).tmp "%a little test file%" > /dev/null
-	@-mv xx00 $(TESTOUTPUT10)
+$(TESTOUTPUT120) $(OUTPUTREPORTFILE120).120 $(OUTPUTLISTFILE120): $(SCRIPT120)
+	@-cp -f $(INPUTLISTFILE120) $(OUTPUTLISTFILE120)
+	@-chmod u+rw $(OUTPUTLISTFILE120)
+	@-./$(SCRIPT120) --ifs_mode $(INPUTJOBORDERFILE120) > $(TESTOUTPUT120)
+	@-mv $(OUTPUTLISTFILE120) $(OUTPUTLISTFILE120).120
+	@-mv $(OUTPUTREPORTFILE120) $(OUTPUTREPORTFILE120).120
 
-$(TESTOUTPUT11): $(SCRIPT11)
-	@-./$(SCRIPT11) $(ROOTDIR) > $(TESTOUTPUT11)
+$(TESTOUTPUT130) $(OUTPUTREPORTFILE130).130 \
+                 $(OUTPUTLISTFILE130).130: $(SCRIPT130)
+	@-cp -f $(INPUTLISTFILE130) $(OUTPUTLISTFILE130)
+	@-chmod u+rw $(OUTPUTLISTFILE130)
+	@-./$(SCRIPT130) $(INPUTJOBORDERFILE130) > $(TESTOUTPUT130)
+	@-mv $(OUTPUTLISTFILE130) $(OUTPUTLISTFILE130).130
+	@-mv $(OUTPUTREPORTFILE130) $(OUTPUTREPORTFILE130).130
+	
+$(TESTOUTPUT131) $(OUTPUTREPORTFILE131).131 \
+                 $(OUTPUTLISTFILE131).131: $(SCRIPT131)
+	@-$(RM) $(RMFLAGS) $(OUTPUTLISTFILE130)
+	@-./$(SCRIPT131) $(INPUTJOBORDERFILE131) > $(TESTOUTPUT131)
+	@-mv $(OUTPUTLISTFILE131) $(OUTPUTLISTFILE131).131
+	@-mv $(OUTPUTREPORTFILE131) $(OUTPUTREPORTFILE131).131
+	
+$(TESTOUTPUT140) $(OUTPUTREPORTFILE140).140 $(OUTPUTLISTFILE140): $(SCRIPT140)
+	@-cp -f $(INPUTLISTFILE140) $(OUTPUTLISTFILE140)
+	@-chmod u+rw $(OUTPUTLISTFILE140)
+	@-./$(SCRIPT140) $(INPUTJOBORDERFILE140) > $(TESTOUTPUT140)
+	@-mv $(OUTPUTREPORTFILE140) $(OUTPUTREPORTFILE140).140
+	
+$(TESTOUTPUT190): $(SCRIPT190)
+	@-./$(SCRIPT190) --help > $(TESTOUTPUT190)
+
+$(TESTOUTPUT191): $(SCRIPT191)
+	@-./$(SCRIPT191) --test > $(TESTOUTPUT191)
+
+$(TESTOUTPUT200) $(OUTPUTREPORTFILE200) $(OUTPUTLISTFILE200): $(SCRIPT200)
+	@-cp -f $(INPUTLISTFILE200) $(OUTPUTLISTFILE200)
+	@-chmod u+rw $(OUTPUTLISTFILE200)
+	@-./$(SCRIPT200) $(INPUTJOBORDERFILE200) > $(TESTOUTPUT200)
+
+$(TESTOUTPUT300) $(OUTPUTREPORTFILE300) $(OUTPUTLISTFILE300): $(SCRIPT300)
+	@-cp -f $(INPUTLISTFILE300) $(OUTPUTLISTFILE300)
+	@-chmod u+rw $(OUTPUTLISTFILE300)
+	@-./$(SCRIPT300) $(INPUTJOBORDERFILE300) > $(TESTOUTPUT300)
+
+$(TESTOUTPUT400) $(OUTPUTREPORTFILE400) $(OUTPUTLISTFILE400): $(SCRIPT400)
+	@-cp -f $(INPUTLISTFILE400) $(OUTPUTLISTFILE400)
+	@-chmod u+rw $(OUTPUTLISTFILE400)
+	@-./$(SCRIPT400) $(INPUTJOBORDERFILE400) > $(TESTOUTPUT400)
+
+$(TESTOUTPUT401) $(OUTPUTREPORTFILE401) $(OUTPUTLISTFILE401): $(SCRIPT401)
+	@-cp -f $(INPUTLISTFILE401) $(OUTPUTLISTFILE401)
+	@-chmod u+rw $(OUTPUTLISTFILE401)
+	@-./$(SCRIPT401) $(INPUTJOBORDERFILE401) > $(TESTOUTPUT401)
 
 #--------------------------------------------------------------------
 # make symlinks to the executables and datafiles
@@ -344,80 +701,130 @@ $(TESTOUTPUT11): $(SCRIPT11)
 $(SCRIPT1): $(TESTINGDIR)/$(SCRIPT1)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT1) .
 
-$(SCRIPT2a): $(TESTINGDIR)/$(SCRIPT2a)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT2a) .
-
-$(SCRIPT2b): $(TESTINGDIR)/$(SCRIPT2b)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT2b) .
+$(SCRIPT2): $(TESTINGDIR)/$(SCRIPT2)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT2) .
 
 $(SCRIPT3): $(TESTINGDIR)/$(SCRIPT3)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) .
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) $(SCRIPT3)
 
-# SCRIPT4 is identical to SCRIPT3, so no rule needed for that one
-#$(SCRIPT4): $(TESTINGDIR)/$(SCRIPT3)
-#	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) .
+$(SCRIPT4a): $(TESTINGDIR)/$(SCRIPT4a)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT4a) .
+
+$(SCRIPT4b): $(TESTINGDIR)/$(SCRIPT4b)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT4b) .
 
 $(SCRIPT5): $(TESTINGDIR)/$(SCRIPT5)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT5) .
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT5) $(SCRIPT5)
 
 $(SCRIPT6): $(TESTINGDIR)/$(SCRIPT6)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT6) .
 
-$(SCRIPT7): $(TESTINGDIR)/$(SCRIPT3)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) $(SCRIPT7)
 
-$(SCRIPT8): $(TESTINGDIR)/$(SCRIPT3)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) $(SCRIPT8)
+$(SCRIPT100): $(TESTINGDIR)/$(SCRIPT100)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT100) .
 
-# SCRIPT9 is identical to SCRIPT3, so no rule needed for that one
-#$(SCRIPT9): $(TESTINGDIR)/$(SCRIPT3)
-#	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT3) $(SCRIPT9)
+# SCRIPT101 is identical to SCRIPT100, so no rule needed for that one
+# SCRIPT110 is identical to SCRIPT100, so no rule needed for that one
+# SCRIPT120 is identical to SCRIPT100, so no rule needed for that one
+# SCRIPT130 is identical to SCRIPT100, so no rule needed for that one
+# SCRIPT131 is identical to SCRIPT100, so no rule needed for that one
+# SCRIPT140 is identical to SCRIPT100, so no rule needed for that one
+# SCRIPT190 is identical to SCRIPT100, so no rule needed for that one
+# SCRIPT191 is identical to SCRIPT100, so no rule needed for that one
 
-$(SCRIPT10): $(TESTINGDIR)/$(SCRIPT10)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT10) $(SCRIPT10)
+$(SCRIPT200): $(TESTINGDIR)/$(SCRIPT100)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT100) $(SCRIPT200)
 
-$(SCRIPT11): $(TESTINGDIR)/$(SCRIPT11)
-	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT11) $(SCRIPT11)
+$(SCRIPT300): $(TESTINGDIR)/$(SCRIPT100)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT100) $(SCRIPT300)
+
+$(SCRIPT400): $(TESTINGDIR)/$(SCRIPT100)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)/$(SCRIPT100) $(SCRIPT400)
+
+# SCRIPT401 is identical to SCRIPT400, so no rule needed for that one
 
 #--------------------------------------------------------------------
 # dummy code, to enable skipping the tests
 #--------------------------------------------------------------------
 dummy:
-	@echo "TEST 2 SKIPPED in directory ${PWD}"
-	@echo "TEST 2 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 3a SKIPPED in directory ${PWD}"
-	@echo "TEST 3a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 3b SKIPPED in directory ${PWD}"
-	@echo "TEST 3b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 3c SKIPPED in directory ${PWD}"
-	@echo "TEST 3c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
 	@echo "TEST 4a SKIPPED in directory ${PWD}"
 	@echo "TEST 4a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
 	@echo "TEST 4b SKIPPED in directory ${PWD}"
 	@echo "TEST 4b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 4c SKIPPED in directory ${PWD}"
-	@echo "TEST 4c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 5  SKIPPED in directory ${PWD}"
+	@echo "TEST 5  SKIPPED in directory ${PWD}" >> ${RESULTFILE}
 	@echo "TEST 6 SKIPPED in directory ${PWD}"
 	@echo "TEST 6 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 7a SKIPPED in directory ${PWD}"
-	@echo "TEST 7a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 7b SKIPPED in directory ${PWD}"
-	@echo "TEST 7b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 7c SKIPPED in directory ${PWD}"
-	@echo "TEST 7c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 8a SKIPPED in directory ${PWD}"
-	@echo "TEST 8a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 8b SKIPPED in directory ${PWD}"
-	@echo "TEST 8b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 8c SKIPPED in directory ${PWD}"
-	@echo "TEST 8c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 9a SKIPPED in directory ${PWD}"
-	@echo "TEST 9a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 9b SKIPPED in directory ${PWD}"
-	@echo "TEST 9b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 9c SKIPPED in directory ${PWD}"
-	@echo "TEST 9c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
-	@echo "TEST 11 SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 100a SKIPPED in directory ${PWD}"
+	@echo "TEST 100a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 100b SKIPPED in directory ${PWD}"
+	@echo "TEST 100b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 100c SKIPPED in directory ${PWD}"
+	@echo "TEST 100c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 101a SKIPPED in directory ${PWD}"
+	@echo "TEST 101a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 101b SKIPPED in directory ${PWD}"
+	@echo "TEST 101b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 101c SKIPPED in directory ${PWD}"
+	@echo "TEST 101c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 110a SKIPPED in directory ${PWD}"
+	@echo "TEST 110a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 110b SKIPPED in directory ${PWD}"
+	@echo "TEST 110b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 110c SKIPPED in directory ${PWD}"
+	@echo "TEST 110c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 120a SKIPPED in directory ${PWD}"
+	@echo "TEST 120a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 120b SKIPPED in directory ${PWD}"
+	@echo "TEST 120b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 120c SKIPPED in directory ${PWD}"
+	@echo "TEST 120c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 130a SKIPPED in directory ${PWD}"
+	@echo "TEST 130a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 130b SKIPPED in directory ${PWD}"
+	@echo "TEST 130b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 130c SKIPPED in directory ${PWD}"
+	@echo "TEST 130c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 131a SKIPPED in directory ${PWD}"
+	@echo "TEST 131a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 131b SKIPPED in directory ${PWD}"
+	@echo "TEST 131b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 131c SKIPPED in directory ${PWD}"
+	@echo "TEST 131c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 140a SKIPPED in directory ${PWD}"
+	@echo "TEST 140a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 140b SKIPPED in directory ${PWD}"
+	@echo "TEST 140b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 140c SKIPPED in directory ${PWD}"
+	@echo "TEST 140c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 190  SKIPPED in directory ${PWD}"
+	@echo "TEST 190  SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 191  SKIPPED in directory ${PWD}"
+	@echo "TEST 191  SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 200a SKIPPED in directory ${PWD}"
+	@echo "TEST 200a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 200b SKIPPED in directory ${PWD}"
+	@echo "TEST 200b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 200c SKIPPED in directory ${PWD}"
+	@echo "TEST 200c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 300a SKIPPED in directory ${PWD}"
+	@echo "TEST 300a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 300b SKIPPED in directory ${PWD}"
+	@echo "TEST 300b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 300c SKIPPED in directory ${PWD}"
+	@echo "TEST 300c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 400a SKIPPED in directory ${PWD}"
+	@echo "TEST 400a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 400b SKIPPED in directory ${PWD}"
+	@echo "TEST 400b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 400c SKIPPED in directory ${PWD}"
+	@echo "TEST 400c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 401a SKIPPED in directory ${PWD}"
+	@echo "TEST 401a SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 401b SKIPPED in directory ${PWD}"
+	@echo "TEST 401b SKIPPED in directory ${PWD}" >> ${RESULTFILE}
+	@echo "TEST 401c SKIPPED in directory ${PWD}"
+	@echo "TEST 401c SKIPPED in directory ${PWD}" >> ${RESULTFILE}
 	@touch dummy
 
 #--------------------------------------------------------------------
@@ -426,32 +833,54 @@ dummy:
 .PHONY : clean
 clean:
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2) $(TESTOUTPUT3)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT4) $(TESTOUTPUT5) $(TESTOUTPUT6)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT7) $(TESTOUTPUT8) $(TESTOUTPUT9)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11)
-	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE3) $(OUTPUTLISTFILE3)
-	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE4) $(OUTPUTLISTFILE4)
-	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE7) $(OUTPUTLISTFILE7)
-	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE8) $(OUTPUTLISTFILE8)
-	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE9) $(OUTPUTLISTFILE9)
-	@$(RM) $(RMFLAGS) $(TEST1)  $(TEST2)
-	@$(RM) $(RMFLAGS) $(TEST3a) $(TEST3b) $(TEST3c)
-	@$(RM) $(RMFLAGS) $(TEST4a) $(TEST4b) $(TEST4c)
-	@$(RM) $(RMFLAGS) $(TEST5)  $(TEST6)
-	@$(RM) $(RMFLAGS) $(TEST7a) $(TEST7b) $(TEST7c)
-	@$(RM) $(RMFLAGS) $(TEST8a) $(TEST8b) $(TEST8c)
-	@$(RM) $(RMFLAGS) $(TEST9a) $(TEST9b) $(TEST9c)
-	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11)
-	@$(RM) $(RMFLAGS) $(SCRIPT1) $(SCRIPT2a) $(SCRIPT2b)
-	@$(RM) $(RMFLAGS) $(SCRIPT3) $(SCRIPT5)  $(SCRIPT6)
-	@$(RM) $(RMFLAGS) $(SCRIPT7) $(SCRIPT8)  $(SCRIPT10)
-	@$(RM) $(RMFLAGS) $(SCRIPT11)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT4a) $(TESTOUTPUT4b)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT5) $(TESTOUTPUT6)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT100) $(TESTOUTPUT101)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT110) $(TESTOUTPUT120)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT130) $(TESTOUTPUT131)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT140)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT190) $(TESTOUTPUT191)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT200) $(TESTOUTPUT300)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE100) $(OUTPUTLISTFILE100)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE101) $(OUTPUTLISTFILE101)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE110) $(OUTPUTLISTFILE110)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE120) $(OUTPUTLISTFILE120)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE130) $(OUTPUTLISTFILE130)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE131) $(OUTPUTLISTFILE131)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE140) $(OUTPUTLISTFILE140)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE200) $(OUTPUTLISTFILE200)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE300) $(OUTPUTLISTFILE300)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE400) $(OUTPUTLISTFILE400)
+	@$(RM) $(RMFLAGS) $(OUTPUTREPORTFILE401) $(OUTPUTLISTFILE401)
+	@$(RM) $(RMFLAGS) *.110 *.120 *.130 *.131 *.140
+	@$(RM) $(RMFLAGS) $(TEST1)  $(TEST2)  $(TEST3)
+	@$(RM) $(RMFLAGS) $(TEST4a) $(TEST4b) $(TEST5)
+	@$(RM) $(RMFLAGS) $(TEST6)
+	@$(RM) $(RMFLAGS) $(TEST100a) $(TEST100b) $(TEST100c)
+	@$(RM) $(RMFLAGS) $(TEST101a) $(TEST101b) $(TEST101c)
+	@$(RM) $(RMFLAGS) $(TEST110a) $(TEST110b) $(TEST110c)
+	@$(RM) $(RMFLAGS) $(TEST120a) $(TEST120b) $(TEST120c)
+	@$(RM) $(RMFLAGS) $(TEST130a) $(TEST130b) $(TEST130c)
+	@$(RM) $(RMFLAGS) $(TEST131a) $(TEST131b) $(TEST131c)
+	@$(RM) $(RMFLAGS) $(TEST140a) $(TEST140b) $(TEST140c)
+	@$(RM) $(RMFLAGS) $(TEST190) $(TEST191)
+	@$(RM) $(RMFLAGS) $(TEST200a) $(TEST200b) $(TEST200c)
+	@$(RM) $(RMFLAGS) $(TEST300a) $(TEST300b) $(TEST300c)
+	@$(RM) $(RMFLAGS) $(TEST400a) $(TEST400b) $(TEST400c)
+	@$(RM) $(RMFLAGS) $(TEST401a) $(TEST401b) $(TEST401c)
+	@$(RM) $(RMFLAGS) $(SCRIPT1) $(SCRIPT2) $(SCRIPT3)
+	@$(RM) $(RMFLAGS) $(SCRIPT4a) $(SCRIPT4b)
+	@$(RM) $(RMFLAGS) $(SCRIPT5)  $(SCRIPT6)
+	@$(RM) $(RMFLAGS) $(SCRIPT100) $(SCRIPT200)
+	@$(RM) $(RMFLAGS) $(SCRIPT300) $(SCRIPT400)
 	@$(RM) $(RMFLAGS) *.tmp xx* tmp* 
 	@$(RM) $(RMFLAGS) *.tmp2
+	@$(RM) $(RMFLAGS) DefaultProduct.REPORT DefaultProduct.LIST
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2A_*.EEF
 	@$(RM) $(RMFLAGS) AE_*_RP_PRO_2A_*.EEF
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2B_*.EEF
 	@$(RM) $(RMFLAGS) AE_*_ALD_REP_2C_*.EEF
+	@$(RM) $(RMFLAGS) AE_*_ALAPRODRPT*.EEF
 	@$(RM) -rf long_filename_test
 	@$(RM) $(RMFLAGS) dummy
 #--------------------------------------------------------------------

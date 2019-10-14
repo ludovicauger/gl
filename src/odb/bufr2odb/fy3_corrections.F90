@@ -55,7 +55,7 @@ Subroutine FY3_Corrections(       &
 ! === USE statements ========
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 ! === End USE statements ====
@@ -70,11 +70,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: Instr_Number
 INTEGER(KIND=JPIM),INTENT(IN)    :: IChannel_Number
 INTEGER(KIND=JPIM),INTENT(IN)    :: ICorrection_Version
 
-REAL(KIND=JPRB)   ,INTENT(IN)   ::  ZTB
+REAL(KIND=JPRD)   ,INTENT(IN)   ::  ZTB
 
 ! argument list:  outputs
 
-REAL(KIND=JPRB)   ,INTENT(OUT)   ::  ZDelta_TB
+REAL(KIND=JPRD)   ,INTENT(OUT)   ::  ZDelta_TB
 
 
 ! local variables
@@ -84,8 +84,8 @@ INTEGER(KIND=JPIM),parameter     :: num_fy3s=2
 INTEGER(KIND=JPIM),parameter     :: num_fy3_channels=4
 INTEGER(KIND=JPIM),parameter     :: num_versions=1
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB), Dimension(1:num_fy3s,0:num_versions,3,num_fy3_channels) &
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
+REAL(KIND=JPRD), Dimension(1:num_fy3s,0:num_versions,3,num_fy3_channels) &
 &                                :: non_lin_coeffs
 
 

@@ -4,13 +4,21 @@ PROGRAM create_fcdiag
   !*** create and fill NFCDIAG fcdiag tables in ODB
   !*** tables are filled with NULL values.
   !
+<<<<<<< HEAD
   USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+  USE PARKIND1  ,ONLY : JPIM, JPRD
+>>>>>>> mf-CY46T1_bf.02
   USE odb_module
   USE MPL_MODULE
 
   implicit none
   REAL(kind=JPRD), ALLOCATABLE :: x(:,:), body_links(:,:)
+<<<<<<< HEAD
   REAL(kind=JPRB)              :: mdi ! Missing data indicator ("NULL")
+=======
+  REAL(kind=JPRD)              :: mdi ! Missing data indicator ("NULL")
+>>>>>>> mf-CY46T1_bf.02
   INTEGER(kind=JPIM)           :: myproc,nproc,npools,jp,h, jt, jrows
   INTEGER(kind=JPIM)           :: nrows_desc, ncols_desc, nrows_body, ncols_body
   INTEGER(kind=JPIM)           :: nrows_hdr, ncols_hdr

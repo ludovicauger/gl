@@ -24,12 +24,10 @@ USE YOMDB
 IMPLICIT NONE
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
-REAL(KIND=JPRB)    :: ZINFO(0)
 INTEGER(KIND=JPIM) :: IOBS, IRET, INFO(0)
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -41,7 +39,7 @@ IF (LHOOK) CALL DR_HOOK('MONITORING_SUMMARY',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'('' *** MONITORING SUMMARY '')')
 WRITE(NULOUT,*) '|    REPORTYPE    |    VARNO      |   COUNT    |'
-CALL GETDB('STAT_OBS', 3, IRET, INFO, 0, ZINFO,0,-1,-1,-1,-1,-1,-1)
+CALL GETDB('STAT_OBS', 3, IRET, INFO, 0, -1,-1,-1,-1,-1,-1)
 IF (IRET > 0) THEN
   DO IOBS=1, IRET
 ! first column contains count
@@ -50,7 +48,7 @@ IF (IRET > 0) THEN
      & ROBHDR(IOBS,MDBVNM), ROBHDR(IOBS, 1) 
   ENDDO
 ENDIF
-CALL PUTDB('STAT_OBS', 3, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('STAT_OBS', 3, IRET, INFO, 0)
 CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------

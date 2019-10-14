@@ -69,6 +69,5 @@ REAL(KIND=JPRB) :: TCDIS
 
 END TYPE TEDYN
 
-TYPE(TEDYN), POINTER :: YREDYN =>NULL()
 !     ------------------------------------------------------------------
 END MODULE YEMDYN

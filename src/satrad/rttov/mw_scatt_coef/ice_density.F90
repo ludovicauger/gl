@@ -28,7 +28,7 @@ use parkind1, only: jprb, jpim
 use mod_mie,  only: ice_a, ice_b
 
 implicit none
-	
+
 ! Interface
 integer (kind=jpim), intent ( in) :: i_type
 real    (kind=jprb), intent ( in) :: f_ghz
@@ -41,6 +41,6 @@ real (kind=jprb) :: f_thz
 
 f_thz = f_ghz / 1000.0_JPRB
 ice_density = ice_a(i_type) + f_thz * ice_b(i_type) 
-	      	
+
 return
 end function ice_density

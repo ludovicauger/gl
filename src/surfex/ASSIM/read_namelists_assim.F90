@@ -8,11 +8,18 @@ SUBROUTINE READ_NAMELISTS_ASSIM(HPROGRAM)
 !
 !---------------------------    
 !
+<<<<<<< HEAD
 USE MODD_ASSIM,           ONLY : LASSIM,CASSIM,CASSIM_SEA,CASSIM_WATER,CASSIM_ISBA,   &
                                  CASSIM_TEB,NPRINTLEV,LAROME,LECSST,                  &
                                  LAESST,LAESNM,LSWE,LALADSURF,LREAD_SST_FROM_FILE,    &
                                  CFILE_FORMAT_SST,LEXTRAP_SEA,LEXTRAP_WATER,LEXTRAP_SNOW,&
                                  LEXTRAP_NATURE,LWATERTG2,NBOUTPUT,NECHGU,XRCLIMCA,   &
+=======
+USE MODD_ASSIM,           ONLY : LASSIM,CASSIM,CASSIM_ISBA,NPRINTLEV,LAROME,LECSST,   &
+                                 LAESST,LAESNM,LALADSURF,LREAD_SST_FROM_FILE,         &
+                                 CFILE_FORMAT_SST,LEXTRAP_SEA,LEXTRAP_WATER,          &
+                                 LEXTRAP_NATURE,LWATERTG2,NBOUTPUT,NECHGU,NECHGXFU, XRCLIMCA,   &
+>>>>>>> mf-CY46T1_bf.02
                                  XRCLISST,XSIGH2MO,XSIGT2MO, XSIGWGO,XSIGWGB,XSIGW2B, &
                                  LOBSWG,LOBS2M,LIMVEG,XSPRECIP2,XRTHR_QC,XSIGWGO_MAX, &
                                  XRSCAL_JAC,LPRT,LSIM,LBEV,LBFIXED,NOBSTYPE,          &
@@ -44,9 +51,15 @@ CALL DEFAULT_ASSIM(LASSIM,CASSIM,CASSIM_SEA,CASSIM_WATER,    &
                    CASSIM_ISBA,CASSIM_TEB,NPRINTLEV,         &
                    LAROME,LECSST,LAESST,LAESNM,LSWE,         &
                    LALADSURF,LREAD_SST_FROM_FILE,            &
+<<<<<<< HEAD
                    CFILE_FORMAT_SST,LEXTRAP_SEA,LEXTRAP_WATER,&
                    LEXTRAP_NATURE,LEXTRAP_SNOW,LWATERTG2,    &
                    NBOUTPUT,NECHGU,XRCLIMCA,XRCLISST,        &
+=======
+                   CFILE_FORMAT_SST,LEXTRAP_SEA,             &
+                   LEXTRAP_WATER,LEXTRAP_NATURE,LWATERTG2,   &
+                   NBOUTPUT,NECHGU,NECHGXFU,XRCLIMCA,XRCLISST,        &
+>>>>>>> mf-CY46T1_bf.02
                    XSIGH2MO,XSIGT2MO,XSIGWGO,XSIGWGB,        &
                    XSIGW2B,LOBSWG,LOBS2M,LIMVEG,XSPRECIP2,   &
                    XRTHR_QC,XSIGWGO_MAX,XRSCAL_JAC,LPRT,     &

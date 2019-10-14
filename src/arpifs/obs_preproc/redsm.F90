@@ -42,7 +42,11 @@ SUBROUTINE REDSM(KLEN)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+<<<<<<< HEAD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP

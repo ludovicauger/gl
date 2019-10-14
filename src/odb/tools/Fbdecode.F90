@@ -4,18 +4,22 @@ PROGRAM FBDECODE
 !     Adapted for creating FBTS (FeedBackTimeSeries) ODB-database by Sami Saarinen, ECMWF
 !
 
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM, JPRD
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MPL_MODULE, ONLY : MPL_GETARG, MPL_IARGC
 USE ODB_MODULE
-USE BUFR_MODULE, ONLY : RVIND, NVIND
+USE BUFR_MOD, ONLY : RVIND, NVIND
 USE LOCAL_TRAFOS
 
 
 !!      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
 implicit none
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 !
 INTEGER(KIND=JPIM), PARAMETER :: JSUP  =     9
 INTEGER(KIND=JPIM), PARAMETER :: JSEC0 =     3
@@ -106,7 +110,7 @@ INTEGER(KIND=JPIM) :: i_entryno_body, i_press_body, i_varno_body, &
      & i_fg_depar_body, i_an_depar_body, i_flags_body, i_units_body
 
 INTEGER(KIND=JPIM) :: iseqno, ientryno, ifsize, numlev
-REAL(KIND=JPRB) :: cksum, uu, vv, wind_speed, wind_dir
+REAL(KIND=JPRD) :: cksum, uu, vv, wind_speed, wind_dir
 
 INTEGER(KIND=JPIM), PARAMETER :: bufrtype = 2 ! for temps/pilots
 INTEGER(KIND=JPIM) :: subtype, obstype, codetype ! CMA obstype,codetype
@@ -854,6 +858,7 @@ do il=1,iplevs2
 !     write(0,*) pres(1,il),LSTP
    if(LSTP) then
       do im=1,4
+<<<<<<< HEAD
          call acheck(ws(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
          call acheck(u(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
          call acheck(v(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
@@ -863,6 +868,17 @@ do il=1,iplevs2
             call acheck(sh(im,il),1000._JPRD,-1._JPRD, &
   &                  -999._JPRD/10000)
             call acheck(rh(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
+=======
+         call acheck(ws(im,il),rvind,-1._JPRD,-999._JPRD)
+         call acheck(u(im,il),rvind,-1._JPRD,-999._JPRD)
+         call acheck(v(im,il),rvind,-1._JPRD,-999._JPRD)
+         call acheck(geopot(im,il),rvind,-1._JPRD,-999._JPRD)
+         if(subtype /= 91) then 
+            call acheck(t(im,il),rvind,-1._JPRD,-999._JPRD)
+            call acheck(sh(im,il),1000._JPRD,-1._JPRD, &
+  &                  -999._JPRD/10000)
+            call acheck(rh(im,il),rvind,-1._JPRD,-999._JPRD)
+>>>>>>> mf-CY46T1_bf.02
          endif ! 
       enddo ! do im=1,4
 

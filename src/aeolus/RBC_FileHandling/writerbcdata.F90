@@ -13,7 +13,6 @@ module WriteRBCdata
   !   02-Mar-2006 J. de Kloe  adapted to changes in the XML_module
   !   07-Mar-2006 J. de Kloe  added writing of binary *.DBL file
   !   27-Mar-2006 D. Tan      added FP_DSD and quality parameters
-  !   12-May-2006 D. Tan      Null use of ParKind1 module
   !   18-Jul-2006 D. Tan      Use RBC_DS_[Name/Type]_RBC_ADS.
   !   17-Nov-2006 J. de Kloe  small interface change in Fill_DSD_items
   !   21-Nov-2006 J. de Kloe  removed filename from 1st Fill_DSD_items call
@@ -41,11 +40,11 @@ module WriteRBCdata
   !                           as required by AE-IPF-191
   !   23-Feb-2015 M. Rennie   set workaround_no_baseline to false
   !   05-Mar-2015 J. de Kloe  bug fix in error_flag handling
+  !   08-Jan-2015 M. Rennie   Accommodate AUX_RBC v3.2
   !
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_DataStructure, only: RBC_DataType, &
                                GetByteSize_RBC_DataStruct_KVT, &
                                GetByteSize_RBC_DS, Write_RBC_DS
@@ -356,6 +355,7 @@ contains
        proc_stage, proc_center, product_err, &            ! MPH inputs
        Num_P, Num_T, Num_F, Num_FP, Num_fd, Num_RR, &     ! SPH inputs
        P_min, P_max, T_min, T_max, &                      ! SPH inputs
+       FSR, USR, df, &                                    ! SPH inputs
        Laser_Freq_Offset_Start, Laser_Freq_Offset_Stop,&  ! Ditto
        Total_Num_of_Observations,&
        Total_Num_of_Measurements,&
@@ -389,6 +389,9 @@ contains
     real(r8_),          intent(in)   :: T_min  ! in [10-2K]
     real(r8_),          intent(in)   :: T_max  ! in [10-2K]
     !
+    real(FAdoxy),       intent(in)  :: FSR
+    integer(IntAus),    intent(in)  :: USR
+    integer(IntAus),    intent(in)  :: df    
     real(FAdoxy),       intent(in)  :: Laser_Freq_Offset_Start
     real(FAdoxy),       intent(in)  :: Laser_Freq_Offset_Stop
     integer(IntAl),     intent(in)  :: Total_Num_of_Observations
@@ -525,6 +528,7 @@ contains
     call Fill_RBC_SPH_items(RBC%SPH, error_flag, &
          SPH_Descriptor,Ref_RBC_Suite, Num_P, Num_T, Num_F, Num_FP, Num_fd,&
          Num_RR, iP_min, iP_max, iT_min, iT_max,&
+         FSR, USR, df, &
          Laser_Freq_Offset_Start, Laser_Freq_Offset_Stop,&
          Total_Num_of_Observations,&
          Total_Num_of_Measurements,&

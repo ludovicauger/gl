@@ -4,9 +4,13 @@ function b2o_next_message(handle, status) result(has_next)
 
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(out):: status
+    integer(b2o_int), intent(out):: status
     logical :: has_next
+<<<<<<< HEAD
     real(kind=b2o_hookt) :: hook_handle
+=======
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_next_message"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -23,9 +27,12 @@ function b2o_next_message(handle, status) result(has_next)
 
     do while (status == B2O_SKIP_MESSAGE)
 
-        call b2o_expand_message(handle, status)
+        call b2o_decode_message(handle, status)
 
-        if (status /= B2O_SUCCESS) then
+        if (status == B2O_SKIP_MESSAGE) then
+            call b2o_log(handle, B2O_DEBUG, "Message skipped...")
+            cycle
+        else if (status /= B2O_SUCCESS) then
             has_next = .false.
             if (lhook) call dr_hook(hook_label, 1, hook_handle)
             return
@@ -33,45 +40,64 @@ function b2o_next_message(handle, status) result(has_next)
 
         call b2o_convert_message(handle, status)
 
-        if (status == B2O_SKIP_MESSAGE) then
-            call b2o_log(handle, B2O_DEBUG, "Message skipped...")
+        if (status == B2O_SUCCESS .and. handle%reports == 0) then
+            call b2o_log(handle, B2O_DEBUG, "No valid reports after conversion")
+            status = B2O_SKIP_MESSAGE
         end if
 
-    end do
+        if (status == B2O_SUCCESS) then
+            call b2o_check_latlon(handle, status)
+        end if
 
-    call b2o_amend_odb_codes(handle)
-    call b2o_amend_links(handle)
-    call b2o_amend_sequence_number(handle)
-    call b2o_amend_subset_number(handle)
-    call b2o_amend_entry_number(handle)
+        if (status == B2O_SKIP_MESSAGE) then
+            call b2o_log(handle, B2O_DEBUG, "Message skipped...")
+        else if (status == B2O_SUCCESS) then
+            call b2o_amend_odb_codes(handle)
+            call b2o_amend_links(handle)
+            call b2o_amend_sequence_number(handle)
+            call b2o_amend_subset_number(handle)
+            call b2o_amend_entry_number(handle)
+        end if
+
+        call codes_release(handle%bufr_id)
+
+    end do
 
     if (lhook) call dr_hook(hook_label, 1, hook_handle)
 
 end function
 
-subroutine b2o_read_message(handle, status)
 
-    use b2o_internal, ignore => b2o_read_message
+subroutine b2o_decode_message(handle, status)
+
+    use b2o_accessor, only : b2o_new_accessor
+    use b2o_internal, ignore => b2o_decode_message
 
     implicit none
     type(b2o_handle_t), intent(inout), target :: handle
-    integer(kind=b2o_int), intent(out) :: status
+    integer(b2o_int), intent(out) :: status
 
+<<<<<<< HEAD
     integer(kind=b2o_int) :: bytes
     real(kind=b2o_hookt) :: hook_handle
     character(len=128) :: message
     character(len=*), parameter :: hook_label = "b2o_read_message"
+=======
+    integer(b2o_int) :: compressed_data
+    real(b2o_double) :: hook_handle
+    character(len=*), parameter :: hook_label = "b2o_decode_message"
+>>>>>>> mf-CY46T1_bf.02
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
-    call pbsize(handle%unit, bytes)
+    call codes_bufr_new_from_file(handle%file_id, handle%bufr_id, status)
 
-    if (bytes > handle%buffer_capacity) then
-        deallocate(handle%buffer)
-        handle%buffer_capacity = 1.5 * bytes
-        allocate(handle%buffer(handle%buffer_capacity))
+    if (status /= CODES_SUCCESS) then
+        if (lhook) call dr_hook(hook_label, 1, hook_handle)
+        return
     end if
 
+<<<<<<< HEAD
     call pbbufr(handle%unit, handle%buffer, handle%buffer_capacity, handle%buffer_size, status)
 
     select case (status)
@@ -113,77 +139,32 @@ subroutine b2o_expand_message(handle, status)
     options => handle%options
 
     status = B2O_SUCCESS
+=======
+    handle%message_number = handle%message_number + 1
+    handle%subset_number = 0
+>>>>>>> mf-CY46T1_bf.02
 
-    call b2o_read_message(handle, status)
+    call codes_set(handle%bufr_id, "unpack", 1, status)
 
-    if (status /= B2O_SUCCESS) then
+    if (status /= CODES_SUCCESS) then
+        call b2o_log(handle, B2O_WARNING, "Could not unpack BUFR message")
+        status = B2O_SKIP_MESSAGE
+        call codes_release(handle%bufr_id)
         if (lhook) call dr_hook(hook_label, 1, hook_handle)
         return
     end if
 
-    handle%ksec1(7) = 0
-    handle%message_number = handle%message_number + 1
+    call codes_get(handle%bufr_id, "dataSubCategory", handle%subtype)
+    call codes_get(handle%bufr_id, "numberOfSubsets", handle%reports)
 
-    length = handle%buffer_size / B2O_BYTES_PER_WORD + 1 ! length of BUFR message in words
+    call b2o_new_accessor(handle%bufr_id, handle%accessor)
 
-    ! Expand Section 0, Section 1 and Section 2.
-    call bus012(length, handle%buffer, handle%suplementary_info, handle%ksec0, &
-        & handle%ksec1, handle%ksec2, status)
-
-    if (status /= 0) then
-        write (message, "(a,i0)") "Call to bus012() failed with error code ", status
-        call b2o_log(handle, B2O_ERROR, message)
-        call b2o_exit(status)
-    endif
-
-    handle%kel = kelem
-    if (handle%suplementary_info(6) > 1) then ! number of subsets
-        handle%kel = jwork / handle%suplementary_info(6)
-        if (handle%kel > kelem) handle%kel = kelem
-    endif
-
-    write (message, "(a,i0,a,i0,a)") "Expanding message: ", handle%message_number, &
-       & " (", handle%buffer_size, " bytes)"
-    ! call b2o_log(context, B2O_DEBUG, message)
-
-    status = 0
-    call bufrex(length, handle%buffer, handle%suplementary_info, handle%ksec0, &
-        & handle%ksec1, handle%ksec2, handle%ksec3, handle%ksec4, &
-        & handle%kel, handle%expanded_names, handle%expanded_units, kvals, &
-        & handle%expanded_values, handle%cvals, status) 
-
-    if (status /= 0) then
-        write (message, "(a,i0,a,i0)") "Could not expand message no. ", handle%message_number, &
-            & " - bufrex() failed with error code ", status
-        call b2o_log(handle, B2O_ERROR, message)
-        call b2o_exit(status)
-    endif
-
-    call busel(handle%ktdlen, handle%ktdlst, handle%ktdexl, &
-        & handle%expanded_descriptors, status)
-
-    if (status /= 0) then
-        write (message, "(a,i0)") "Call to busel() failed: ", status
-        call b2o_log(handle, B2O_ERROR, message)
-        call b2o_exit(status)
-    endif
-
-    ! Expand local (RDB) information from Section 2.
-    call buukey(handle%ksec1, handle%ksec2, handle%rdb_info, handle%suplementary_info, status)
-
-    if (status /= 0) then
-        write (message, "(a,i0)") "Call to buukey() failed: ", status
-        call b2o_log(handle, B2O_ERROR, message)
-        call b2o_exit(status)
-    endif
-
-    handle%subtype = handle%ksec1(7)
-    handle%subsets = handle%ksec3(3)
-    handle%thinning = options%thinning
+    handle%thinning = handle%options%thinning
 
     if (lhook) call dr_hook(hook_label, 1, hook_handle)
 
 end subroutine
+
 
 function b2o_next_subset(handle) result(has_next)
 
@@ -192,33 +173,26 @@ function b2o_next_subset(handle) result(has_next)
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
     logical :: has_next
+<<<<<<< HEAD
     integer(kind=b2o_int) :: status
     real(kind=b2o_hookt) :: hook_handle
+=======
+    integer(b2o_int) :: subsets
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_next_subset"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
-    if (handle%is_first_subset) then
-
-        has_next = .true.
-        handle%is_first_subset = .false.
-
-    else if (handle%subset_number > handle%ksec3(3)) then
-
-        has_next = .false.
-
-    else if (handle%subset_number > 1) then
-
-        call b2o_unbox_subset(handle, status)
-        has_next = (status == B2O_SUCCESS)
-
-    end if
+    call codes_get(handle%bufr_id, "numberOfSubsets", subsets)
 
     handle%subset_number = handle%subset_number + 1
+    has_next = handle%subset_number <= subsets
 
     if (lhook) call dr_hook(hook_label, 1, hook_handle)
 
 end function
+<<<<<<< HEAD
 
 subroutine b2o_unbox_subset(handle, status)
 
@@ -258,3 +232,5 @@ subroutine b2o_unbox_subset(handle, status)
     if (lhook) call dr_hook(hook_label, 1, hook_handle)
 
 end subroutine
+=======
+>>>>>>> mf-CY46T1_bf.02

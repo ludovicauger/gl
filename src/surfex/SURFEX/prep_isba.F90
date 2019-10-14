@@ -45,7 +45,11 @@ SUBROUTINE PREP_ISBA (DTCO, UG, U, USS, GCP, SB, IG, IO, S, NK, NP, NPE,  &
 !!                              liquid/solid water with DIF (results don't change)
 !!                              if lglacier in input file, do not initialize again
 !!      P. Samuelsson            (10/2014): MEB
+<<<<<<< HEAD
 !!      P. Marguinaud10/2014, Support for a 2-part PREP
+=======
+!!      S. Faroux   (04/2018)   bf
+>>>>>>> mf-CY46T1_bf.02
 !!------------------------------------------------------------------
 !
 USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
@@ -142,6 +146,8 @@ REAL,             DIMENSION(U%NSIZE_NATURE)   :: ZEMIS     ! emissivity
 REAL,             DIMENSION(U%NSIZE_NATURE)   :: ZZENITH   ! solar zenithal angle
 REAL,             DIMENSION(U%NSIZE_NATURE)   :: ZTSURF     ! surface effective temperature
 !
+REAL, DIMENSION(:,:,:), POINTER :: ZDIN => NULL()
+!
 LOGICAL         :: GPERMSNOW
 LOGICAL         :: GTEMP2WGI
 LOGICAL         :: GWG
@@ -185,6 +191,7 @@ ISIZE_LMEB_PATCH=COUNT(IO%LMEB_PATCH(:))
 !
 !*      2.1    Soil Water reservoirs
 !
+<<<<<<< HEAD
  CALL PREP_HOR_ISBA_FIELD(DTCO, UG, U, USS, GCP, IG, IO, S, NK, NP, NPE, S%TTIME, &
                           HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL,GWG)
 !
@@ -192,6 +199,15 @@ ISIZE_LMEB_PATCH=COUNT(IO%LMEB_PATCH(:))
 !
  CALL PREP_HOR_ISBA_FIELD(DTCO, UG, U, USS, GCP, IG, IO, S, NK, NP, NPE, S%TTIME, &
                           HPROGRAM,'WGI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL,GWGI)
+=======
+ CALL PREP_HOR_ISBA_FIELD(DTCO, IG, I, UG, U, USS, &
+                          HPROGRAM,'WG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GWG,ZDIN)
+!
+!*      2.2    Soil ice reservoirs
+!
+ CALL PREP_HOR_ISBA_FIELD(DTCO, IG, I, UG, U, USS, &
+                          HPROGRAM,'WGI    ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GWGI,ZDIN)
+>>>>>>> mf-CY46T1_bf.02
 !
 !*      2.3    Leaves interception water reservoir
 !
@@ -200,8 +216,13 @@ ISIZE_LMEB_PATCH=COUNT(IO%LMEB_PATCH(:))
 !
 !*      2.4    Temperature profile
 !
+<<<<<<< HEAD
  CALL PREP_HOR_ISBA_FIELD(DTCO, UG, U, USS, GCP, IG, IO, S, NK, NP, NPE, S%TTIME, &
                           HPROGRAM,'TG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,YDCTL,GTG)
+=======
+ CALL PREP_HOR_ISBA_FIELD(DTCO, IG, I, UG, U, USS, &
+                          HPROGRAM,'TG     ',HATMFILE,HATMFILETYPE,HPGDFILE,HPGDFILETYPE,GTG,ZDIN)
+>>>>>>> mf-CY46T1_bf.02
 !
 !*      2.5    Snow variables
 !
@@ -511,6 +532,20 @@ IF (YDCTL%LPART6) THEN
 !
 ENDIF
 !
+<<<<<<< HEAD
+=======
+!-------------------------------------------------------------------------------------
+ NULLIFY(ZDIN)
+ CALL CLEAN_PREP_OUTPUT_GRID
+!-------------------------------------------------------------------------------------
+!
+!*      10.     Preparation of canopy air variables
+!
+!
+I%LCANOPY = LISBA_CANOPY
+IF (I%LCANOPY) CALL PREP_ISBA_CANOPY(ICP, IG)
+!
+>>>>>>> mf-CY46T1_bf.02
 IF (LHOOK) CALL DR_HOOK('PREP_ISBA',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------

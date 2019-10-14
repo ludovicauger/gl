@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     31-Aug-2006               #
-#    last change: 20-Sep-2011               #
+#    last change: 14-Apr-2017               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -48,9 +48,6 @@ include ../KVT_module/Objects.txt
 # this defines the DEP_DIRECTBINARYIO and OBJECTS_DIRECTBINARYIO variables
 include ../DirectBinaryIO/Objects.txt
 
-# include a little file defining which LiteTestData objects to use
-include ../LiteTestData/Objects.txt
-
 # include a little file defining which OpticalProperties objects to use
 include ../OpticalProperties/Objects.txt
 
@@ -71,7 +68,6 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_XML) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
@@ -91,7 +87,6 @@ DEP_OBJECTS  = $(OBJECTS_SUPPORT) \
 	       $(OBJECTS_RBC_FILE_HANDLING) \
                $(OBJECTS_XML) \
                $(OBJECTS_KVT_MODULE) \
-               $(OBJECTS_LITETESTDATA) \
                $(OBJECTS_OPTICALPROPERTIES) \
                $(OBJECTS_MOLSCAT_MODULE) \
                $(OBJECTS_DIRECTBINARYIO) \
@@ -148,9 +143,6 @@ $(OBJECTS_KVT_MODULE):
 
 $(OBJECTS_DIRECTBINARYIO):
 	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_LITETESTDATA):
-	cd $(DEP_LITETESTDATA); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_OPTICALPROPERTIES):
 	cd $(DEP_OPTICALPROPERTIES); $(MAKE) -f Makefile.aeolus

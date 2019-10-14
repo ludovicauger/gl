@@ -36,6 +36,8 @@
 # 09-Apr-2014 J. de Kloe  add --debugflags/--nodebugflags option
 # 05-Jun-2014 J. de Kloe  add else clause to instruct the user what to do
 #                         in case the getopt command is not present.
+# 20-Jan-2016 J. de Kloe  added code coverage flags
+# 01-Aug-2017 J. de Kloe  add export of settings to file
 #
 ##############################################################################
 
@@ -58,6 +60,7 @@ set TESTDATAPACKDIR   = defaultlocation
 set GETOPTCMD         = getopt
 set EECFIDIR          = ../../ee_cfi_software/
 set USEDEBUGFLAGS     = True
+set USECODECOVERAGEFLAGS = False
 
 # first make sure getopt is installed
 set USEGETOPT = False
@@ -100,8 +103,8 @@ endif
 if ( "$USEGETOPT" == "True" ) then
   echo 'using getopt'
 
-  set SHORTOPTS = "b:ef:hp:st:i:dn"
-  set LONGOPTS  = "binarydatapackdir:,eecfi,fc:,fortrancompiler:,help,prefix:,simple,testdatapackdir:,eecfidir:,debugflags,nodebugflags"
+  set SHORTOPTS = "b:ef:hp:st:i:dn,c"
+  set LONGOPTS  = "binarydatapackdir:,eecfi,fc:,fortrancompiler:,help,prefix:,simple,testdatapackdir:,eecfidir:,debugflags,nodebugflags,coverage"
 
   # TODO: other options to implement:
   # --buildonly-ee-to-bufr-converter
@@ -178,6 +181,11 @@ if ( "$USEGETOPT" == "True" ) then
       set USEDEBUGFLAGS = False
       shift
       breaksw
+    case -c:
+    case --coverage:
+      set USECODECOVERAGEFLAGS = True
+      shift
+      breaksw
     case --:
       # -- signals the end of the list of arguments
       shift
@@ -199,9 +207,20 @@ echo BINARYDATAPACKDIR = $BINARYDATAPACKDIR
 echo TESTDATAPACKDIR   = $TESTDATAPACKDIR
 echo EECFIDIR          = $EECFIDIR
 echo USEDEBUGFLAGS     = $USEDEBUGFLAGS
+echo USECODECOVERAGEFLAGS = $USECODECOVERAGEFLAGS
 
-#TODO:
-#export choices to a file for later use by the install script
+# export configure results to a settings file
+\rm -f config.settings
+set CONFSTATUS = config.settings
+echo "INSTALLDIR           = ${INSTALLDIR}"           >  ${CONFSTATUS}
+echo "USEEECFI             = ${USEEECFI}"             >> ${CONFSTATUS}
+echo "FORTRANCOMPILER      = ${FORTRANCOMPILER}"      >> ${CONFSTATUS}
+echo "BINARYDATAPACKDIR    = ${BINARYDATAPACKDIR}"    >> ${CONFSTATUS}
+echo "TESTDATAPACKDIR      = ${TESTDATAPACKDIR}"      >> ${CONFSTATUS}
+echo "GETOPTCMD            = ${GETOPTCMD}"            >> ${CONFSTATUS}
+echo "EECFIDIR             = ${EECFIDIR}"             >> ${CONFSTATUS}
+echo "USEDEBUGFLAGS        = ${USEDEBUGFLAGS}"        >> ${CONFSTATUS}
+echo "USECODECOVERAGEFLAGS = ${USECODECOVERAGEFLAGS}" >> ${CONFSTATUS}
 
 # make sure all scripts that we might need are executable
 chmod u+x ./Scripts/*
@@ -343,6 +362,8 @@ endif
 
 setenv AEOLUS2B_USEDEBUGFLAGS $USEDEBUGFLAGS
 
+setenv AEOLUS2B_USECODECOVERAGEFLAGS $USECODECOVERAGEFLAGS
+
 ./Set_Makeoptions.sc
 
 echo '-----------------------------'
@@ -428,11 +449,16 @@ usage:
   echo "                      use debug flags during the compilation stage"
   echo "                      to generate warnings about the fortran and"
   echo "                      c code (for development purposes)"
-  echo ""
+  echo "" 
   echo "    -n <dir>        :"
   echo "    --nodebugflags  :"
   echo "                      disable all debug flags during the compilation"
   echo "                      stage"
+  echo ""
+  echo "    -c              :"
+  echo "    --coverage      :"
+  echo "                      enable code coverage checking"
+  echo "                      [only available for gcc and gfortran]"
   echo ""
   exit 1
 

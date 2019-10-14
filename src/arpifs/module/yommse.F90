@@ -33,7 +33,7 @@ REAL (KIND=JPRB) :: XZSEPS = 1.E-2_JPRB ! Admitted relative difference between m
 
 END TYPE TMSE
 
-TYPE(TMSE), POINTER :: YRMSE => NULL()
+!! TYPE(TMSE), POINTER :: YRMSE => NULL()
 
 SAVE
 

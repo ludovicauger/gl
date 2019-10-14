@@ -34,19 +34,14 @@ SUBROUTINE SULUN
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      N. Bormann      : 04-12-23 Unit number for RTLIMB coeffs.
-!      V. Guidard    01-Apr-2004 unit number for Jk input
-!      K. Yessad     13-Sep-2005 add NULTRAJHR.
-!      K. Yessad     01-Mar-2006 add NULTRAJBG.
-!      C. Larsson    08-May-2006 Added unit for xmlstats
-!      M. Ko"hler    06-Jun-2006 Single Column Model option (LSCMEC)
 !      K. Yessad (Aug 2009): prune conf 912.
 !      P. Marguinaud 01-Jan-2011 IO server LUN reservation.
 !      P. Marguinaud 10-Oct-2013 Cleaning
 !      K. Yessad (Oct 2013): call to SUMPOUT moved in SUMPINI_PRT.
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (Dec 2016): Prune obsolete options.
+!      R. El Khatib : 02-Aug-2018 argument sumpout
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,7 +58,7 @@ USE YOMLUN   , ONLY :  NULOUT   ,NULNAM   ,NPOSSH   ,&
  & NULFP06  ,NULFP07  ,NULFP08  ,NULFP09  ,NULFP10  ,&
  & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
  & NULFPOS  ,NSCRTCH  ,NULERR   ,&
- & NULRAD   ,NTCSR    ,NULRTL   ,&
+ & NULRAD   ,NULRTL   ,&
  & NEGASH   ,NULTRAJHR,NULTRAJBG,&
  & NUIO_SERV_LOG
 USE YOMMP0   , ONLY : LSCMEC
@@ -91,7 +86,7 @@ NULOUT = 20 ! Note: NULOUT was set to 6 in YOMLUN_IFSAUX. Reset here.
 ! KULOUT.XML => LUN=40, OPENS IN GSTAT !
 
 IF (.NOT. LSCMEC) THEN
-  CALL SUMPOUT
+  CALL SUMPOUT('NODE')
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -142,7 +137,6 @@ WRITE(UNIT=NULOUT,FMT='(&
  & '' NULFP11 = '',I3,'' NULFP12 = '',I3,'' NULFP13 = '',I3,&
  & '' NULFP14 = '',I3,'' NULFP15 = '',I3)')&
  & NULFP11, NULFP12, NULFP13, NULFP14, NULFP15  
-WRITE(UNIT=NULOUT,FMT='('' NTCSR = '',I3)') NTCSR
 WRITE(UNIT=NULOUT,FMT='('' NEGASH = '',I3)') NEGASH
 WRITE(UNIT=NULOUT,FMT='('' NULTRAJHR = '',I3)') NULTRAJHR
 WRITE(UNIT=NULOUT,FMT='('' NULTRAJBG = '',I3)') NULTRAJBG

@@ -1,4 +1,4 @@
-SUBROUTINE SUOBS(YDGEOMETRY)
+SUBROUTINE SUOBS(YDGEOMETRY,YDODB,YDJOT)
 
 !**** SUBROUTINE SUOBS - SET-UP OBSERVATION PROCESSING
 
@@ -20,7 +20,6 @@ SUBROUTINE SUOBS(YDGEOMETRY)
 
 !        SUANCT        - ANALYSIS NUMERICAL CONSTANTS
 !        DEFRUN        - DEFINE RUN CONTROL PARAMETERS
-!        SUVNMB        - VARIABLES' NUMBERS
 !        SUSCRE0       - SET UP SCREENING
 !        SUOBSORT      - SET UP ROBSERVATION SORTING
 !        DEPERERR      - DEFINE OBS. PERSISTENCE ERRORS (COH-Lib)
@@ -54,16 +53,19 @@ SUBROUTINE SUOBS(YDGEOMETRY)
 !     P. Lopez   17/08/2012 : Introduce call to RAINGG_SETUP (rain gauges).
 !     T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !     Y.Tremolet 13/10/2014 : Split into SUOBS and SUOBSB
+!     P. Lean    17/08/2016 : Add ODB dbase object 
+!     A. Geer    28-Dec-2016  Standardised varnos; cleaned useless old CMA setups
 !     ------------------------------------------------------------------
 
+USE YOMPHY2      , ONLY : TPHY2
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDIMO  , ONLY : NACTIM
-USE YOMCMA   , ONLY : LECFIO
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : LCANARI, LSCREEN, L_SPLIT_SCREEN, L_SCREEN_CALL
 USE YOMANA   , ONLY : NANDAT
+USE JO_TABLE_MOD , ONLY : JO_TABLE
 USE YOMCST   , ONLY : RPI, RG
 USE YOMVAR   , ONLY : LAVCGL
 USE YOMSCC   , ONLY : LSRERUN
@@ -74,12 +76,15 @@ USE YOMMKODB , ONLY : LSCATINT, L_SCAT_BIASSIG, NBIASCOR,&
  & L_NEW_T_BIAS, L_NEW_RH_BIAS, LASCATSM
 USE MPL_MODULE,ONLY : MPL_END
 USE OML_MOD  , ONLY : OML_INIT_LOCK
-USE YOEPHY   , ONLY : YREPHY
-USE YOMRAINGG, ONLY : RACCPR3
 USE YOMDB
+USE DBASE_MOD, ONLY : DBASE
+
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)    :: YDGEOMETRY
+CLASS(DBASE)  , INTENT(INOUT) :: YDODB
+TYPE(JO_TABLE), INTENT(INOUT) :: YDJOT
+
 INTEGER(KIND=JPIM), EXTERNAL :: IYMD2CD
 INTEGER(KIND=JPIM) :: IANCDY&
  & ,JTSLOT, JSLOT, ITSLOT,JPOOLNO, IPOOLNO  
@@ -93,20 +98,20 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ISWEEP(:)
 LOGICAL :: LLMKCMARPL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "swapoutdb.h"
-#include "getactivedb.h"
-#include "getpoolsdb.h"
+#include "getactivedb.func.h"
+#include "getpoolsdb.func.h"
 
 #include "abor1.intfb.h"
 #include "defrun.intfb.h"
 #include "depererr.intfb.h"
+#include "get_new_rs_trh_bias.intfb.h"
+#include "get_rs_t_bias.intfb.h"
 #include "iniersca.intfb.h"
 #include "mkcmarpl.intfb.h"
 #include "obsprep.intfb.h"
 #include "preamb.intfb.h"
 #include "readoba.intfb.h"
 #include "reini.intfb.h"
-#include "setcom.intfb.h"
 #include "suamv.intfb.h"
 #include "suanct.intfb.h"
 #include "su_errors.intfb.h"
@@ -118,14 +123,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suobsort.intfb.h"
 #include "surad.intfb.h"
 #include "sureo3.intfb.h"
-#include "susatret.intfb.h"
 #include "suscre0.intfb.h"
-#include "suvnmb.intfb.h"
+#include "swapoutdb.intfb.h"
 #include "writeoba.intfb.h"
 #include "ascatsm_cdfpar.intfb.h"
-#include "gbrad_setup.intfb.h"
-#include "raingg_setup.intfb.h"
 #include "airep_flight_phase.intfb.h"
+#include "gbrad_setup.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -134,10 +137,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                 ------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUOBS',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
-  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDSTA=>YDGEOMETRY%YRSTA)
-ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, &
- & LEGBRAD=>YREPHY%LEGBRAD, LERAINGG=>YREPHY%LERAINGG)
+ASSOCIATE(YDSTA=>YDGEOMETRY%YRSTA)
 
 !*       1.0  set-up analysis constants
 CALL SUANCT
@@ -146,15 +146,10 @@ CALL SUANCT
 
 CALL SULIM
 CALL SULEVLAY
-CALL SUSATRET
 
 !*       1.2   define run
 
-CALL DEFRUN(YDSTA,YDGEOMETRY%YRDIMV)
-
-!*       1.2.1  set-up obs. (cma) array variables' numbers
-
-CALL SUVNMB(NULOUT)
+CALL DEFRUN(YDSTA,YDGEOMETRY%YRDIMV,YDJOT)
 
 !*       1.2.3  set-up observation flag constants
 
@@ -163,10 +158,6 @@ CALL SUSCRE0
 !*       1.2.4  initialize obs. sorting interface
 
 IF (.NOT.LCANARI) CALL SUOBSORT
-
-!*       1.2.5  initialize common obs. processing parameters
-
-CALL SETCOM
 
 !*       1.3   define obs. persistence errors
 
@@ -206,137 +197,132 @@ CALL PREAMB
 !                 ----------------------------
 
 WRITE(NULOUT,'(''        GET OBSERVATIONS INTO MEMORY '')')
-IF (LECFIO) THEN
-!  IF(LSCREEN .AND. LSRERUN) THEN
-!    CALL REINI
-!  ENDIF
-!ENDIF
+
 !*          2.1   IF SCREENING
 !*                1. RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
 !*                2. RUN MAKECMA REPLACEMENT
 !*                3. SAVE MAKECMA REPLACEMENT PRODUCTS
 !*                4. CLOSE DB
 
-  IF(LSCREEN) THEN
-    WRITE(NULOUT,'('' ** SCREENING RUN '')')
+IF(LSCREEN) THEN
+  WRITE(NULOUT,'('' ** SCREENING RUN '')')
 
 !*          2.1.1    RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN
 
-    IF(LSRERUN) THEN
-      IF(.NOT.L_SCREEN_CALL) THEN
-        IF(.NOT.L_SPLIT_SCREEN) THEN
-          WRITE(NULOUT,'('' ** RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN'')')
-          CALL REINI
-        ENDIF
+  IF(LSRERUN) THEN
+    IF(.NOT.L_SCREEN_CALL) THEN
+      IF(.NOT.L_SPLIT_SCREEN) THEN
+        WRITE(NULOUT,'('' ** RE-INITIALIZE FLAGS AND EVENTS IN CASE OF RE-RUN'')')
+        CALL REINI
       ENDIF
+    ENDIF
 
 !*          2.1.2    RUN MAKECMA REPLACEMENT
 
-    ELSE
-      IF(ANY(LMKCMARPL))  THEN
-        WRITE(NULOUT,'('' ** RUN MAKECMA REPLACEMENT '')')
-        CALL DATE_AND_TIME (VALUES=ITIME)
-        IMKCMARPL_TIME=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
-        IMKCMARPL_DATE=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
-        WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)')&
-         & 'MAKECMA REPLACEMENT started on ',IMKCMARPL_DATE,IMKCMARPL_TIME  
+  ELSE
+    IF(ANY(LMKCMARPL))  THEN
+      WRITE(NULOUT,'('' ** RUN MAKECMA REPLACEMENT '')')
+      CALL DATE_AND_TIME (VALUES=ITIME)
+      IMKCMARPL_TIME=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+      IMKCMARPL_DATE=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+      WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)')&
+       & 'MAKECMA REPLACEMENT started on ',IMKCMARPL_DATE,IMKCMARPL_TIME  
 
 !*          2.1.2.1 GET RS T BIAS CORRECTION COEFFICIENTS IF they are
 !                   in ODB type db
 
-        IF(LRSTBIAS_ODB) THEN
-          CALL GSTATS(1737,0)
-          CALL GET_RS_T_BIAS
-          IF(L_NEW_T_BIAS.OR.L_NEW_RH_BIAS) THEN
-            CALL GET_NEW_RS_TRH_BIAS
-          ENDIF
-          CALL GSTATS(1737,1)
+      IF(LRSTBIAS_ODB) THEN
+        CALL GSTATS(1737,0)
+        CALL GET_RS_T_BIAS
+        IF(L_NEW_T_BIAS.OR.L_NEW_RH_BIAS) THEN
+          CALL GET_NEW_RS_TRH_BIAS
         ENDIF
+        CALL GSTATS(1737,1)
+      ENDIF
         
-        IF (LRPLSWAPOUT) THEN
-         I_NPOOLS_ECMA = GETPOOLSDB()
-          POOLNO_LOOP: DO JPOOLNO = MYPROC, I_NPOOLS_ECMA, NPROC
-            TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
-              ITSLOT = JSLOT
-              IPOOLNO = JPOOLNO
-              CALL MKCMARPL(ITSLOT, IPOOLNO)
-            ENDDO TIMESLOT_LOOP
-            CLSTAR = '*'
-            CALL SWAPOUTDB(CLSTAR,IPOOLNO,.TRUE.)
-          ENDDO POOLNO_LOOP
-        ELSE ! The usual way -- and a faster one
-          IPOOLNO = -1
+      IF (LRPLSWAPOUT) THEN
+        I_NPOOLS_ECMA = GETPOOLSDB()
+        POOLNO_LOOP: DO JPOOLNO = MYPROC, I_NPOOLS_ECMA, NPROC
+          TIMESLOT_LOOP: DO JSLOT = 1, NACTIM
+            ITSLOT = JSLOT
+            IPOOLNO = JPOOLNO
+            CALL MKCMARPL(ITSLOT, IPOOLNO)
+          ENDDO TIMESLOT_LOOP
+          CLSTAR = '*'
+          CALL SWAPOUTDB(CLSTAR,IPOOLNO,.TRUE.)
+        ENDDO POOLNO_LOOP
+      ELSE ! The usual way -- and a faster one
+        IPOOLNO = -1
 
-          IF (LMKCMARPL_OPENMP) THEN
-            I_NSWEEP = 1
+        IF (LMKCMARPL_OPENMP) THEN
+          I_NSWEEP = 1
 !$          CALL OML_INIT_LOCK()
-          ELSE
-            I_NSWEEP = NACTIM
-          ENDIF
-
-          ALLOCATE(ISWEEP(I_NSWEEP+1))
-          IF (LMKCMARPL_OPENMP) THEN ! Just one sweep covers all timeslots : full OpenMP-mode
-            ISWEEP(1) = 1
-            ISWEEP(2) = NACTIM + 1
-          ELSE                  ! One-by-one
-            DO JSWEEP=1,SIZE(ISWEEP)
-              ISWEEP(JSWEEP) = JSWEEP
-            ENDDO
-          ENDIF
-
-          SWEEP_LOOP: DO JSWEEP=1,I_NSWEEP
-            JS1 = ISWEEP(JSWEEP)
-            JS2 = ISWEEP(JSWEEP+1) - 1
-            CALL GSTATS(1237,0)
-!$OMP PARALLEL PRIVATE(JSLOT, ITSLOT, ZHOOK_TS_LOOP)
-            IF (LHOOK) CALL DR_HOOK('MKCMARPL>TS_LOOP',0,ZHOOK_TS_LOOP)
-!$OMP DO SCHEDULE(DYNAMIC,1)
-            TIMESLOT_LOOP2: DO JSLOT = JS1, JS2
-              ITSLOT = JSLOT
-              CALL MKCMARPL(ITSLOT, IPOOLNO)
-            ENDDO TIMESLOT_LOOP2
-!$OMP END DO
-            IF (LHOOK) CALL DR_HOOK('MKCMARPL>TS_LOOP',1,ZHOOK_TS_LOOP)
-!$OMP END PARALLEL
-            CALL GSTATS(1237,1)
-          ENDDO SWEEP_LOOP
-          DEALLOCATE(ISWEEP)
+        ELSE
+          I_NSWEEP = NACTIM
         ENDIF
-        CALL DATE_AND_TIME (VALUES=ITIME)
-        IMKCMARPL_TIME=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
-        IMKCMARPL_DATE=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
-        WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)')&
-         & 'MAKECMA REPLACEMENT finishd on ',IMKCMARPL_DATE,IMKCMARPL_TIME  
+
+        ALLOCATE(ISWEEP(I_NSWEEP+1))
+        IF (LMKCMARPL_OPENMP) THEN ! Just one sweep covers all timeslots : full OpenMP-mode
+          ISWEEP(1) = 1
+          ISWEEP(2) = NACTIM + 1
+        ELSE                  ! One-by-one
+          DO JSWEEP=1,SIZE(ISWEEP)
+            ISWEEP(JSWEEP) = JSWEEP
+          ENDDO
+        ENDIF
+
+        SWEEP_LOOP: DO JSWEEP=1,I_NSWEEP
+          JS1 = ISWEEP(JSWEEP)
+          JS2 = ISWEEP(JSWEEP+1) - 1
+          CALL GSTATS(1237,0)
+!$OMP PARALLEL PRIVATE(JSLOT, ITSLOT, ZHOOK_TS_LOOP)
+          IF (LHOOK) CALL DR_HOOK('MKCMARPL>TS_LOOP',0,ZHOOK_TS_LOOP)
+!$OMP DO SCHEDULE(DYNAMIC,1)
+          TIMESLOT_LOOP2: DO JSLOT = JS1, JS2
+            ITSLOT = JSLOT
+            CALL MKCMARPL(ITSLOT, IPOOLNO)
+          ENDDO TIMESLOT_LOOP2
+!$OMP END DO
+          IF (LHOOK) CALL DR_HOOK('MKCMARPL>TS_LOOP',1,ZHOOK_TS_LOOP)
+!$OMP END PARALLEL
+          CALL GSTATS(1237,1)
+        ENDDO SWEEP_LOOP
+        DEALLOCATE(ISWEEP)
+      ENDIF
+      CALL DATE_AND_TIME (VALUES=ITIME)
+      IMKCMARPL_TIME=ITIME(5)*10000+ITIME(6)*100+ITIME(7)
+      IMKCMARPL_DATE=ITIME(1)*10000+ITIME(2)*100+ITIME(3)
+      WRITE(NULOUT,'(1X,A,I8.8,2X,I6.6)')&
+       & 'MAKECMA REPLACEMENT finishd on ',IMKCMARPL_DATE,IMKCMARPL_TIME  
 
 !*          2.3.2    CALCULATE Dp/Dt for AIREPs; all time slots(-1) and all pools(-1)
 
-        IF(LAIREP_DPDT) THEN
-          CALL AIREP_FLIGHT_PHASE(-1,-1)
-        ENDIF
+      IF(LAIREP_DPDT) THEN
+        CALL AIREP_FLIGHT_PHASE(-1,-1)
+      ENDIF
 
 !*          2.3.3    SAVE MAKECMA REPLACEMENT PRODUCTS
 
-        IF (LRPLSWAPOUT) THEN
-          WRITE(NULOUT,'('' * SAVE MAKECMA REPLACEMENT PRODUCTS '')')
-          LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
-          LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
-          CALL WRITEOBA(YDGEOMETRY)
-          IF (.NOT.LMKCMARPLO) CALL READOBA(YDGEOMETRY)
-        ENDIF
+      IF (LRPLSWAPOUT) THEN
+        WRITE(NULOUT,'('' * SAVE MAKECMA REPLACEMENT PRODUCTS '')')
+        LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
+        LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
+        CALL WRITEOBA(YDODB,YDGEOMETRY)
+        IF (.NOT.LMKCMARPLO) CALL READOBA(YDGEOMETRY,YDODB)
+      ENDIF
 
 !*          2.3.4    CLOSE DB
 
-        IF (LMKCMARPLO)  THEN
-          WRITE(NULOUT,'('' * MAKECMA REPLACEMENT RUN ONLY; CLOSE DB '')')
-          IF (.NOT.LRPLSWAPOUT) THEN
-            LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
-            LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
-            CALL WRITEOBA(YDGEOMETRY)
-          ENDIF
-          WRITE(NULOUT,'('' * STOP '')')
-          CALL MPL_END()
-          STOP 'MAKECMA REPLACEMENT RUN ONLY'
+      IF (LMKCMARPLO)  THEN
+        WRITE(NULOUT,'('' * MAKECMA REPLACEMENT RUN ONLY; CLOSE DB '')')
+        IF (.NOT.LRPLSWAPOUT) THEN
+          LSCREEN=.FALSE. ! prevents from accidental CCMA-creation
+          LAVCGL=.FALSE.  ! keeps LLSAVE definitely .true. in WRITEOBA
+          CALL WRITEOBA(YDODB,YDGEOMETRY)
         ENDIF
+        WRITE(NULOUT,'('' * STOP '')')
+        CALL MPL_END()
+        STOP 'MAKECMA REPLACEMENT RUN ONLY'
       ENDIF
     ENDIF
   ENDIF
@@ -348,19 +334,19 @@ ENDIF
 !*             FROM OBSVAD AND EVCOST MAY BE UN-NECESSARY.
 
 DO JTSLOT=1,NACTIM
-  CALL OBSPREP(YDGEOMETRY,JTSLOT)
+  CALL OBSPREP(YDGEOMETRY,JTSLOT,YDODB)
 ENDDO
 
 !*       2.2      Set-up for AMV/SATOBs
-CALL SUAMV
+CALL SUAMV(YDJOT)
  
 !*       2.3      Set-up for radiances
 
-IF (.NOT.LCANARI) CALL SURAD
+IF (.NOT.LCANARI) CALL SURAD(YDJOT)
 
 !*       2.4      Set-up for limb observations
 
-CALL SULIMB
+CALL SULIMB(YDJOT)
 
 
 !*       2.5      Set-up observation 'area' paramter
@@ -371,24 +357,20 @@ CALL SUOBAREA(-1)
 
 CALL SUREO3
 
-!*       2.9     Set-up for ground-based radars
+!*       2.9     Set-up for ground-based radars (moved to SUOBS_GPSPACE)
 
-IF (LEGBRAD) CALL GBRAD_SETUP
-
-!*       2.10     Set-up for rain gauges
-
-IF (LERAINGG) THEN
-  CALL RAINGG_SETUP(YDGEOMETRY%YRDIM)
-ELSE
-  ALLOCATE(RACCPR3(1,1,NGPBLKS))
-ENDIF
+!*       2.10     Set-up for rain gauges (moved to SUOBS_GPSPACE)
 
 !*       2.11      Set-up for SCATT observations
 
-CALL SUSCAT
+CALL SUSCAT(YDJOT)
+
+!*       2.12     Set-up for ground-based radars
+
+CALL GBRAD_SETUP
 
 !     ------------------------------------------------------------------
-END ASSOCIATE
+
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUOBS',1,ZHOOK_HANDLE)
 

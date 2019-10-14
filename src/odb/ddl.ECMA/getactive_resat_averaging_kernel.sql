@@ -1,0 +1,1 @@
+../ddl/getactive_resat_averaging_kernel.sql

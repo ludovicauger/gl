@@ -15,15 +15,16 @@ real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: scatt(:,:)
 real(kind=b2o_double), pointer :: scatt_body(:,:)
 
-real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: iobs, jobs, k
 integer(kind=b2o_int), parameter :: n_variables = 11
 integer(kind=b2o_int), parameter :: n_beams = 3
 character(len=16) :: statid
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -46,54 +47,46 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i5.5)') satid
-  end if
+  write (statid,'(i5.5)') b2o_get_int(handle, "satelliteIdentifier")
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = n_beams
-  hdr(iobs,i_sensor) = 150
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = n_beams
+  hdr(iobs,hdr_sensor) = 150
 
   beam_loop: do k = 1, n_beams
 
     jobs = jobs + 1
 
-    body(jobs,j_varno) = g_scatss
-    body(jobs,j_vertco_type) = g_scat_cha
-    body(jobs,j_press) = k
-    body(jobs,j_obsvalue) = b2o_get_real(handle, 021192, rank=k)
+    body(jobs,body_varno) = g_scatss
+    body(jobs,body_vertco_type) = g_scat_cha
+    body(jobs,body_vertco_reference_1) = k
+    body(jobs,body_obsvalue) = b2o_get_real(handle, "radarBackScatter", rank=k)
 
-    scatt_body(jobs,idx_scatt_body%m_azimuth) = b2o_get_real(handle, 002112, rank=k)
-    scatt_body(jobs,idx_scatt_body%m_incidence) = b2o_get_real(handle, 002111, rank=k)
-    scatt_body(jobs,idx_scatt_body%m_kp) = b2o_get_real(handle, 021193, rank=k)
-    scatt_body(jobs,idx_scatt_body%m_mpc) = b2o_get_real(handle, 021195, rank=k)
+    scatt_body(jobs,scatt_body_azimuth) = b2o_get_real(handle, "radarLookAngle", rank=k)
+    scatt_body(jobs,scatt_body_incidence) = b2o_get_real(handle, "radarIncidenceAngle", rank=k)
+    scatt_body(jobs,scatt_body_kp) = b2o_get_real(handle, "noiseFigure", rank=k)
+    scatt_body(jobs,scatt_body_mpc) = b2o_get_real(handle, "missingPacketCounter", rank=k)
 
   end do beam_loop
 
-  call convert(handle, 011011, g_dd)
-  call convert(handle, 011012, g_ff)
-  call convert(handle, 0, g_u10m)
-  call convert(handle, 0, g_v10m)
-  call convert(handle, 0, g_scatu)
-  call convert(handle, 0, g_scatv)
-  call convert(handle, 0, g_scatu)
-  call convert(handle, 0, g_scatv)
+  call append("windDirectionAt10M", g_dd)
+  call append("windSpeedAt10M", g_ff)
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = 142  ! AMI/Scatterometer ESA ERS 2 satellite
+  call append("", g_u10m)
+  call append("", g_v10m)
+  call append("", g_scatu)
+  call append("", g_scatv)
+  call append("", g_scatu)
+  call append("", g_scatv)
 
-  scatt(iobs,idx_scatt%l_wvc_qf) = b2o_get_real(handle, 021197)
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = 142  ! AMI/Scatterometer ESA ERS 2 satellite
+
+  scatt(iobs,scatt_wvc_qf) = b2o_get_int(handle, "uwiProductConfidence")
 
 end do subset_loop
 
@@ -101,6 +94,7 @@ if (lhook) call dr_hook('b2o_convert_scat',1,zhook_handle)
 
 contains
 
+<<<<<<< HEAD
 subroutine convert(handle, descriptor, varno)
 
     implicit none
@@ -109,22 +103,18 @@ subroutine convert(handle, descriptor, varno)
     integer(kind=b2o_int), intent(in) :: varno
     real(kind=b2o_double) :: obsvalue
     real(kind=b2o_hookt) :: hook_handle
+=======
+subroutine append(key, varno)
+>>>>>>> mf-CY46T1_bf.02
 
-    if (lhook) call dr_hook("b2o_convert_scat:convert", 0, hook_handle)
-
-    obsvalue = -nvind
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
 
     jobs = jobs + 1
 
-    if (descriptor /= 0) then
-        obsvalue = b2o_get_real(handle, descriptor)
-    end if
-
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_scat_cha
-    body(jobs,j_obsvalue) = obsvalue
-
-    if (lhook) call dr_hook("b2o_convert_scat:convert", 1, hook_handle)
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_scat_cha
+    body(jobs,body_obsvalue) = b2o_get_real(handle, key)
 
 end subroutine
 

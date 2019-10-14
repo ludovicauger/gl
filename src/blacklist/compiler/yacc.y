@@ -1,6 +1,6 @@
 %{
 #define THIS_IS_YACC_FILE
-#include "defs.h"
+#include "bldefs.h"
 extern int BL_nested_ifs;
 extern int BL_compile_all;
 %}

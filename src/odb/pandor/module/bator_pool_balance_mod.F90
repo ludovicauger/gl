@@ -149,7 +149,7 @@ SUBROUTINE pool_balance_init(zdataloc1)
 !**************************************************************************************************
   REAL(KIND=JPRD), INTENT(IN) :: zdataloc1(INBOBS)
   INTEGER(KIND=JPIM)  :: jpool, jpool_shift, infull_packets, ilast_packet_size, jobs, iglob
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_init',0,zhook_handle)
 
@@ -260,7 +260,7 @@ SUBROUTINE pool_balance_free
 !--------------------------------------------------------------------------------------------------
 ! History :
 !**************************************************************************************************
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_free',0,zhook_handle)
   CHECK_INITIALISED
@@ -288,7 +288,7 @@ SUBROUTINE pool_balance_printinfo
 !--------------------------------------------------------------------------------------------------
 ! History :
 !**************************************************************************************************
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_printinfo',0,zhook_handle)
 
@@ -329,7 +329,7 @@ FUNCTION pool_balance_nobs_sca(kpool)
 !**************************************************************************************************
   INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
   INTEGER(KIND=JPIM)  :: pool_balance_nobs_sca
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_nobs',0,zhook_handle)
   CHECK_INITIALISED
@@ -350,7 +350,7 @@ FUNCTION pool_balance_nobs_1D()
 ! History :
 !**************************************************************************************************
   INTEGER(KIND=JPIM)  :: pool_balance_nobs_1D(inbpool)
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_nobs_1D',0,zhook_handle)
   CHECK_INITIALISED
@@ -374,7 +374,7 @@ FUNCTION pool_balance_nwagons_bat(kpool)
 !**************************************************************************************************
   INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
   INTEGER(KIND=JPIM)  :: pool_balance_nwagons_bat
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_nwagons_bat',0,zhook_handle)
   CHECK_INITIALISED
@@ -397,7 +397,7 @@ FUNCTION pool_balance_nwagons_odb(kpool)
 !**************************************************************************************************
   INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
   INTEGER(KIND=JPIM)  :: pool_balance_nwagons_odb
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_nwagons_odb',0,zhook_handle)
   CHECK_INITIALISED
@@ -428,7 +428,7 @@ FUNCTION pool_balance_iobs_loc2global_sca(kpool, kobs)
 !**************************************************************************************************
   INTEGER(KIND=JPIM), INTENT(IN)  :: kpool, kobs
   INTEGER(KIND=JPIM)  :: pool_balance_iobs_loc2global_sca
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_iobs_loc2global_sca',0,zhook_handle)
   CHECK_INITIALISED
@@ -457,7 +457,7 @@ FUNCTION pool_balance_iobs_loc2global_1D(kpool)
   INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
   INTEGER(KIND=JPIM)  :: pool_balance_iobs_loc2global_1D(i_nobs_pool(kpool))
   INTEGER(KIND=JPIM)  :: jobs
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_iobs_loc2global_1D',0,zhook_handle)
   CHECK_INITIALISED
@@ -493,7 +493,7 @@ FUNCTION pool_balance_iwag_loc2global_off_sca(kpool, kobs)
 !**************************************************************************************************
   INTEGER(KIND=JPIM), INTENT(IN)  :: kpool, kobs
   INTEGER(KIND=JPIM)  :: pool_balance_iwag_loc2global_off_sca
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_iwag_loc2global_off_sca',0,zhook_handle)
   CHECK_INITIALISED
@@ -519,7 +519,7 @@ FUNCTION pool_balance_iwag_loc2global_off_1D(kpool)
   INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
   INTEGER(KIND=JPIM)  :: pool_balance_iwag_loc2global_off_1D(i_nobs_pool(kpool))
   INTEGER(KIND=JPIM)  :: jobs, iobs_global(i_nobs_pool(kpool))
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_iwag_loc2global_off_1D',0,zhook_handle)
   CHECK_INITIALISED
@@ -548,7 +548,7 @@ FUNCTION pool_balance_iobs_npool(kobs)
 !**************************************************************************************************
   INTEGER(KIND=JPIM), INTENT(IN)  :: kobs
   INTEGER(KIND=JPIM)  :: pool_balance_iobs_npool
-  REAL(KIND=JPRB)     :: zhook_handle
+  REAL(KIND=JPRD)     :: zhook_handle
   
   IF (LHOOK) CALL DR_HOOK('pool_balance_iobs_npool',0,zhook_handle)
   CHECK_INITIALISED

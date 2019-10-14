@@ -1,15 +1,63 @@
-!OPTION! -O nomove
-subroutine rttov_integrate(addcosmic, opts, maxnstreams, chanprof, &! in
-                           emissivity, reflectance, refl_norm, thermrefl, do_lambertian, &! in
-                           thermal, dothermal, solar, dosolar, solar_spectrum, &!in
-                           transmission_aux, transmission_scatt_ir_stream, &!in
-                           profiles, aux_prof, coef, raytracing, ircld, &! in
-                           rad, rad2, auxrad, auxrad_stream)      ! inout
-!DEC$ OPTIMIZE:1
-
 ! Description:
-! To perform integration of radiative transfer equation
-! in rttov suite, calculating radiances and brightness temperature.
+!> @file
+!!   Integrate the radiative transfer equation
+!
+!> @brief
+!!   Integrate the radiative transfer equation
+!!
+!! @details
+!!   The layer emission terms are calculated using the linear-in-tau
+!!   approximation.
+!!
+!!   Rayleigh scattering in visible channels is accounted for as a single-
+!!   scattering contribution. The extinction due to Rayleigh scattering is
+!!   included in the LBLRTM simulations used to train RTTOV (i.e. it is
+!!   effectively included in the mixed gases). The Rayleigh scattering is
+!!   calculated even when the DOM solver is used.
+!!
+!!   Eyre J.R. 1991 A fast radiative transfer model for satellite sounding
+!!   systems.  ECMWF Research Dept. Tech. Memo. 176
+!!
+!!   Saunders R.W., M. Matricardi and P. Brunel 1999 An Improved Fast Radiative
+!!   Transfer Model for Assimilation of Satellite Radiance Observations.
+!!   QJRMS, 125, 1407-1425.
+!!
+!!   Matricardi, M. 2003 RTIASI-4, a new version of the ECMWF fast radiative
+!!   transfer model for the infrared atmospheric sounding interferometer.
+!!   ECMWF Research Dept. Tech. Memo. 425
+!!
+!!   Matricardi, M. 2005 The inclusion of aerosols and clouds in RTIASI,the
+!!   ECMWF radiative transfer model for the infrared atmospheric sounding
+!!   interferometer. ECMWF Research Dept. Tech. Memo. 474
+!!
+!!
+!! @param[in]     addcosmic                   flag for inclusion of CMBR term in MW simulations
+!! @param[in]     opts                        RTTOV options structure
+!! @param[in]     maxnstreams                 largest number of cloud streams (columns) across all profiles
+!! @param[in]     chanprof                    specifies channels and profiles to simulate
+!! @param[in]     emissivity                  input/output surface emissivities
+!! @param[in]     reflectance                 input/output surface reflectances for direct solar beam
+!! @param[in]     refl_norm                   surface relfectance normalisation factors
+!! @param[in]     diffuse_refl                surface reflectance for downwelling radiation
+!! @param[in]     do_lambertian               flag indicating whether Lambertian surface is active for each channel
+!! @param[in]     thermal                     per-channel flag to indicate if emissive simulations are being performed
+!! @param[in]     dothermal                   flag to indicate if any emissive simulations are being performed
+!! @param[in]     solar                       per-channel flag to indicate if solar simulations are being performed
+!! @param[in]     dosolar                     flag to indicate if any solar simulations are being performed
+!! @param[in]     solar_spectrum              TOA solar irradiance for each channel
+!! @param[in]     transmission_aux            top-level auxiliary transmission structure
+!! @param[in]     transmission_scatt_ir       visible/IR cloud/aerosol scattering parameters
+!! @param[in]     profiles                    input atmospheric profiles and surface variables
+!! @param[in]     profiles_dry                profiles in internal units
+!! @param[in]     aux_prof                    auxiliary profile variables
+!! @param[in]     coef                        optical depth coefficients structure
+!! @param[in]     raytracing                  raytracing structure
+!! @param[in]     ircld                       computed cloud column data
+!! @param[in,out] rad                         primary output radiance structure
+!! @param[in,out] rad2                        secondary output radiance structure
+!! @param[in,out] auxrad                      Planck radiances
+!! @param[in,out] auxrad_stream               internal radiance structure
+!!
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -20,134 +68,72 @@ subroutine rttov_integrate(addcosmic, opts, maxnstreams, chanprof, &! in
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-! Eyre J.R. 1991 A fast radiative transfer model for satellite sounding
-! systems.  ECMWF Research Dept. Tech. Memo. 176 (available from the
-! librarian at ECMWF).
-!
-! Saunders R.W., M. Matricardi and P. Brunel 1999 An Improved Fast Radiative
-! Transfer Model for Assimilation of Satellite Radiance Observations.
-! QJRMS, 125, 1407-1425.
-!
-! Matricardi, M. 2003 RTIASI-4, a new version of the ECMWF fast radiative
-! transfer model for the infrared atmospheric sounding interferometer.
-! ECMWF Research Dept. Tech. Memo. 425 (available from the librarian at ECMWF).
-!
-! Matricardi, M. 2005 The inclusion of aerosols and clouds in RTIASI,the
-! ECMWF radiative transfer model for the infrared atmospheric sounding
-! interferometer.
-! ECMWF Research Dept. Tech. Memo. 474 (available from the librarian at ECMWF).
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!          25/06/91.    Original code.  J.R.EYRE    *ECMWF*
-!          21/08/00.    Emissivity and reflectivity handled separately. Steve English
-!          31/01/01.    More cloud computations. F. Chevallier
-!          23/03/01     New coef. format, new channel numbers (P. Brunel)
-!          31/01/01.    More cloud computations. F. Chevallier
-!          28/09/01     Cosmic background temp added G.Deblonde
-!          18/01/2002   Thread safe (D.Salmond)
-!  1.0     01/12/2002   New F90 code with structures (P Brunel A Smith)
-!  1.1     02/01/2003   Added comments (R Saunders)
-!  1.2     06/05/2003   Init rad%downcld to 0 in section 1 (P  Brunel)
-!  1.3     26/09/2003   Modified to allow for multiple polarisations (S English)
-!  1.4     03/09/2004   Mods. for Vectorisation (D Salmond ECMWF & BCarruthers, Cray)
-!  1.5     28/02/2005   Further mods to vectorisation (D Dent)
-!  1.6     01/06/2005   Marco Matricardi (ECMWF):
-!             --        IASI capability added.
-!             --        Linear in tau approximation for RT equation introduced.
-!             --        Solar radiation introduced for IASI and AIRS.
-!  1.7     01/06/2006   Marco Matricardi (ECMWF):
-!                       Multiple scattering in the infrared introduced for
-!                       water clouds,cirrus clouds and aerosols.
-!  1.8     26/01/2007   Removed polarisation (R Saunders)
-!  1.9     08/03/2007   Reintroduced overcast cloud (R Saunders)
-!  1.10    13/07/2007   Added extra variables requested by P. Watts(RSaunders)
-!  1.11    15/11/2007   Changed skin to surfair for overcast radiance calc (R Saunders)
-!  1.12    27/11/2007   Optimised for NEC/IBM (D. Salmond)
-!  1.13    21/12/2007   Added polarimetric option (R. Saunders)
-!  1.14    27/02/2009   Profile levels to include ToA. Distinguish between
-!                       layer arrays and level arrays - size, index labels,
-!                       looping (P. Rayer)
-!  1.15    17/04/2009   Model-top brought into calculation of source function (P.Rayer)
-!  1.16    29/06/2009   Top-layer brought into layer looping to shorten code (P.Rayer)
-!  1.17    03/11/2009   Transmittances on levels (A Geer)
-!  1.18    02/12/2009   Introduced principal component capability. Pathsat, Pathsun and
-!                       related quantities are now layer arrays (Marco Matricardi).
-!  1.19    05/07/2010   Remove addsolar flag from profiles structure (J Hocking)
-!  1.20    14/10/2010   Remove rt8_mode (J Hocking)
-!  1.21    14/12/2010   Use traj0_sta%sun array to flag channels for which solar calculations
-!                       should be performed (J Hocking)
-!  2.0     14/12/2011   Re-written (D Rundle)
-!  2.01       03/2012   Code cleaning Pascal Brunel, Philippe Marguinaud
-!  2.02    08/11/2012   Added option of MW lambertian approximation (R Saunders)
-!          11/08/2014   All radiance outputs now calculated for all-sky simulations, 
-!                       needed for cloud detection used to increase obs error (S. Migliorini)
-!!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
+subroutine rttov_integrate(addcosmic, opts, maxnstreams, chanprof, &
+                           emissivity, reflectance, refl_norm, diffuse_refl, do_lambertian, &
+                           thermal, dothermal, solar, dosolar, solar_spectrum, &
+                           transmission_aux, transmission_scatt_ir, &
+                           profiles, profiles_dry, aux_prof, coef, raytracing, ircld, &
+                           rad, rad2, auxrad, auxrad_stream)
+!DEC$ OPTIMIZE:1
 
   use parkind1, Only : jpim, jprb, jplm
 
-  use rttov_types, Only : rttov_chanprof, rttov_coef, rttov_options, profile_type, profile_aux, &
-                          transmission_type_aux, transmission_scatt_ir_type, radiance_type, radiance2_type, &
-                          ircld_type, raytracing_type, radiance_aux, rttov_emissivity, rttov_reflectance
+  use rttov_types, Only : rttov_chanprof, rttov_coef, rttov_options, rttov_profile, rttov_profile_aux, &
+                          rttov_transmission_aux, rttov_transmission_scatt_ir, rttov_radiance, rttov_radiance2, &
+                          rttov_ircld, rttov_raytracing, rttov_radiance_aux, rttov_emissivity, rttov_reflectance
 
 !INTF_OFF
   use rttov_const, Only : sensor_id_po, min_od, min_tau, pi_r, z4pi_r, &
                           deg2rad, gravity, na, Mh2o, Mair, &
                           overcast_albedo_wvn, overcast_albedo1, overcast_albedo2, &
+                          vis_scatt_dom, vis_scatt_single, ir_scatt_dom, &
                           ray_scs_wlm, ray_scs_a1, ray_scs_b1, ray_scs_c1, &
                           ray_scs_d1, ray_scs_a2, ray_scs_b2, ray_scs_c2, ray_scs_d2, ray_min_wvn
 
   use yomhook, Only : LHOOK, DR_HOOK
 !INTF_ON
 
-Implicit None
+  Implicit None
 
 !subroutine arguments:
 
-  logical(jplm),   intent(in)                   :: addcosmic   ! switch for adding cosmic background
-  type(rttov_options),  intent(in)              :: opts        ! options structure
-  integer(jpim),   intent(in)                   :: maxnstreams                !
-  type(rttov_chanprof), intent(in)              :: chanprof(:)     ! Channel indices
-  type(profile_type),   intent(in)              :: profiles(:) ! Profiles
-  type(rttov_emissivity),  intent(in), optional :: emissivity(size(chanprof))   ! surface emissivity
-  type(rttov_reflectance), intent(in), optional :: reflectance(size(chanprof))  ! surface solar reflectance
-  real(jprb),      intent(in)                   :: refl_norm(size(chanprof))
-  real(jprb),      intent(in)                   :: thermrefl(size(chanprof))    ! surface thermal reflectance
-  logical(jplm),   intent(in)                   :: do_lambertian(size(chanprof))
-  logical(jplm),   intent(in)                   :: thermal(size(chanprof))
-  logical(jplm),   intent(in)                   :: dothermal
-  logical(jplm),   intent(in)                   :: solar(size(chanprof))
-  logical(jplm),   intent(in)                   :: dosolar
-  real(jprb),      intent(in)                   :: solar_spectrum(size(chanprof)) ! ToA solar irradiance
-  type(ircld_type),     intent(in)              :: ircld
-  type(raytracing_type),intent(in)              :: raytracing
-  type(transmission_type_aux), intent(in)       :: transmission_aux               ! transmittances and single-layer od
-  type(transmission_scatt_ir_type), intent(in)  :: transmission_scatt_ir_stream
-  type(profile_aux) ,   intent(in)              :: aux_prof ! auxillary profiles info.
-  type(rttov_coef),     intent(in)              :: coef
-  type(radiance_aux),   intent(inout)           :: auxrad_stream
-  type(radiance_type),  intent(inout)           :: rad    ! radiances (mw/cm-1/ster/sq.m) and BTs
-  type(radiance2_type), intent(inout), optional :: rad2
-  type(radiance_aux),   intent(inout)           :: auxrad ! auxillary radiances
+  logical(jplm),   intent(in)                    :: addcosmic   ! switch for adding cosmic background
+  type(rttov_options),  intent(in)               :: opts        ! options structure
+  integer(jpim),   intent(in)                    :: maxnstreams                !
+  type(rttov_chanprof), intent(in)               :: chanprof(:)     ! Channel indices
+  type(rttov_profile),  intent(in)               :: profiles(:)     ! Profiles
+  type(rttov_profile),  intent(in)               :: profiles_dry(:) ! Gas profiles (ppmv dry)
+  type(rttov_emissivity),  intent(in), optional  :: emissivity(size(chanprof))   ! surface emissivity
+  type(rttov_reflectance), intent(in), optional  :: reflectance(size(chanprof))  ! surface solar reflectance
+  real(jprb),      intent(in)                    :: refl_norm(size(chanprof))
+  real(jprb),      intent(in)                    :: diffuse_refl(size(chanprof))
+  logical(jplm),   intent(in)                    :: do_lambertian(size(chanprof))
+  logical(jplm),   intent(in)                    :: thermal(size(chanprof))
+  logical(jplm),   intent(in)                    :: dothermal
+  logical(jplm),   intent(in)                    :: solar(size(chanprof))
+  logical(jplm),   intent(in)                    :: dosolar
+  real(jprb),      intent(in)                    :: solar_spectrum(size(chanprof)) ! ToA solar irradiance
+  type(rttov_ircld),    intent(in)               :: ircld
+  type(rttov_raytracing),intent(in)              :: raytracing
+  type(rttov_transmission_aux), intent(in)       :: transmission_aux               ! transmittances and single-layer od
+  type(rttov_transmission_scatt_ir), intent(in)  :: transmission_scatt_ir
+  type(rttov_profile_aux), intent(in)            :: aux_prof ! auxillary profiles info.
+  type(rttov_coef),     intent(in)               :: coef
+  type(rttov_radiance_aux), intent(inout)        :: auxrad_stream
+  type(rttov_radiance), intent(inout)            :: rad    ! radiances (mw/cm-1/ster/sq.m) and BTs
+  type(rttov_radiance2), intent(inout), optional :: rad2
+  type(rttov_radiance_aux), intent(inout)        :: auxrad ! auxillary radiances
 
 !INTF_END
 
 !module variables: 
 
-  integer(jpim)              :: i, lev, ist, lay, nchannels, nlayers, nlevels, iprof, totnstreams ! counter variables
+  integer(jpim)              :: i, lev, ist, isti, lay, nchannels, nlayers, nlevels, iprof, totnstreams ! counter variables
   real(jprb)                 :: refl, refl_norm_scat
-  logical(jplm)              :: keyradonly ! flag to indicate only calculate primary radiance outputs
+  logical(jplm)              :: keyradonly      ! flag to indicate only calculate primary radiance outputs
+  logical(jplm)              :: dom_ir, dom_vis ! flags to indicate DOM scattering requested
 
   integer(jpim), allocatable :: nstreams(:)
   integer(jpim), allocatable :: iv2lev(:), iv2lay(:), iv3lev(:), iv3lay(:)
@@ -174,8 +160,8 @@ Implicit None
 #define tau_level transmission_aux%thermal_path1%Tau_level(lay+1,ist,i)
 #define daux_lay (auxrad%air(lay+1,i) - auxrad%air(lay,i))
 #define dtau_lay (tau_layer - tau_level)
-#define od_singlelayer_r transmission_aux%thermal_path1%Od_singlelayer_r(lay,ist,i)
-#define od_singlelayer transmission_aux%thermal_path1%Od_singlelayer(lay,ist,i)
+#define od_singlelayer_r transmission_aux%thermal_path1%Od_singlelayer_r(isti,lay,i)
+#define od_singlelayer transmission_aux%thermal_path1%Od_singlelayer(isti,lay,i)
 #define fac1 transmission_aux%Fac1(lay,ist,i)
 #define fac2_thermal_path1 transmission_aux%thermal_path1%fac2(lay+1,ist,i)
 #define fac2_solar_path1 transmission_aux%solar_path1%fac2(lay+1,ist,i)
@@ -193,12 +179,62 @@ if (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATE',0_jpim,ZHOOK_HANDLE)
 !0. Initialise useful variables
 !-------------------------------------------------------------------------------
 
-call init_rttov_integrate_mod_vars(chanprof, profiles, ircld, aux_prof, coef, raytracing)
+!store calculation size
+nchannels = SIZE(chanprof)
+nlayers = profiles(1)%nlayers
+nlevels = nlayers + 1
+
+! allocate arrays
+! DAR: Will this be a problem for malloc locking for parallel users?
+allocate(nstreams(nchannels), iv2lev(nchannels), iv2lay(nchannels), iv3lev(nchannels), iv3lay(nchannels), pol_id(nchannels), &
+         cfraction(nchannels), pfraction(nchannels), sateqsun(nlayers,size(profiles)))
+
+! populate module arrays
+Do i = 1, nchannels
+   nstreams(i) = ircld%nstream(prof)
+enddo
+
+do i = 1, nchannels
+   cfraction(i) = aux_prof%s(prof)%cfraction
+   pfraction(i) = aux_prof%s(prof)%pfraction_surf
+enddo
+
+Do i = 1, nchannels
+
+! case-1: surf lies above lev=nlevels
+   iv3lev(i) = aux_prof%s(prof)%nearestlev_surf - 1   ! lowest lev above surf
+! case-2: surf lies below lev=nlevels
+   if (pfraction(i) < 0.0_JPRB) iv3lev(i) = iv3lev(i) + 1  ! iv3lev=iv2lev=lowest lev above surf
+
+   iv2lev(i) = aux_prof%s(prof)%nearestlev_surf       ! highest lev below surf
+   iv2lay(i) = iv2lev(i) - 1                          ! same layer as that numbered by  iv2 in RTTOV-9
+   iv3lay(i) = iv3lev(i) - 1                          ! same layer as that numbered by  iv3 in RTTOV-9
+End Do
+
+if(coef%id_sensor == sensor_id_po) then
+   do i = 1, nchannels
+      pol_id(i) = coef%fastem_polar(chan) + 1_jpim
+   enddo
+Else
+   pol_id(:) = 0_jpim
+Endif 
+
+if (dosolar) then
+  do iprof = 1, size(profiles)
+     do lay = 1, nlayers
+        sateqsun(lay,iprof) = .false.
+        if(raytracing%pathsat(lay,iprof) == raytracing%pathsun(lay,iprof)) sateqsun(lay,iprof) = .true.
+     enddo
+  enddo
+endif
 
 totnstreams = maxnstreams
 
-!keyradonly = opts%rt_ir%addclouds .or. opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc
-keyradonly = opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc ! all radiance outputs (particularly overcast radiance) are still needed for all-sky simulations
+dom_ir = (opts%rt_ir%addclouds .or. opts%rt_ir%addaerosl) .and. &
+         opts%rt_ir%ir_scatt_model == ir_scatt_dom
+dom_vis = (opts%rt_ir%addclouds .or. opts%rt_ir%addaerosl) .and. &
+          opts%rt_ir%addsolar .and. opts%rt_ir%vis_scatt_model == vis_scatt_dom
+keyradonly = opts%rt_ir%addaerosl .or. opts%rt_ir%pc%addpc .or. dom_ir .or. dom_vis
 
 if (present(rad2)) then
   rad2%down = 0.0_jprb
@@ -226,30 +262,33 @@ endif
 !1. calculate layer radiances
 !-------------------------------------------------------------------------------
 
-if (dothermal) call rttov_calcrad(addcosmic, chanprof, profiles,  coef, &!in
-                   auxrad) !out
+if (dothermal) call rttov_calcrad(addcosmic, chanprof, profiles, coef, thermal, auxrad)
 
 !-------------------------------------------------------------------------------
 !2. calculate atmospheric contribution from layers
 !-------------------------------------------------------------------------------
-
-if (dothermal) call calc_atmospheric_radiance(thermal, transmission_aux, auxrad, &! in
+ 
+if (dothermal .and. .not. dom_ir) &
+    call calc_atmospheric_radiance(thermal, transmission_aux, auxrad, &! in
                                auxrad_stream) ! out
 
 !---Scattering of the solar beam--------------------------------------------------
-if((opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) .AND. dosolar) &
-     call  solar_scattering_air(transmission_aux, solar, solar_spectrum, reflectance%refl_out, &
-                                raytracing, chanprof, transmission_scatt_ir_stream, auxrad_stream)
+if ((opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) .AND. dosolar .AND. &
+    opts%rt_ir%vis_scatt_model == vis_scatt_single) &
+     call  solar_scattering_air(transmission_aux, solar, solar_spectrum, diffuse_refl, &
+                                raytracing, chanprof, transmission_scatt_ir, auxrad_stream)
 
 !-------------------------------------------------------------------------------
 !2a calculate near-surface layer contribution
 !-------------------------------------------------------------------------------
 
-if (dothermal) call calc_near_surf_contribution(thermal, transmission_aux, auxrad, auxrad_stream)
+if (dothermal .and. .not. dom_ir) &
+    call calc_near_surf_contribution(thermal, transmission_aux, auxrad, auxrad_stream)
 
 !---Scattering of the solar beam---------------------------
-if((opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) .AND. dosolar) &
-     call solar_scattering_near_surf(transmission_aux, solar, reflectance%refl_out, chanprof, auxrad_stream)
+if ((opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) .AND. dosolar .AND. &
+    opts%rt_ir%vis_scatt_model == vis_scatt_single) &
+     call solar_scattering_near_surf(transmission_aux, solar, diffuse_refl, chanprof, auxrad_stream)
 
 !-------------------------------------------------------------------------------
 !2b calculate clear-sky Rayleigh scattering contribution
@@ -257,71 +296,66 @@ if((opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) .AND. dosolar) &
 
 if (dosolar) &
   call solar_rayleigh(coef, opts, solar, solar_spectrum, chanprof, raytracing, profiles, &
-                      transmission_aux, auxrad_stream)
+                      profiles_dry, transmission_aux, auxrad_stream)
 
 !-------------------------------------------------------------------------------
 ! Add thermal and solar atmospheric contributions to the clear and cloudy streams
 !-------------------------------------------------------------------------------
 do i = 1, nchannels
-  ist = 0_jpim
-  if (thermal(i))then
-    if( do_lambertian(i) )then   !Lambertian reflected downwelling option
-      rad%clear(i) = rad%clear(i) + auxrad_stream%meanrad_up(ist,i) + &
-                  auxrad_stream%meanrad_down(ist,i) * thermrefl(i) * &
-                  tau_surf_p * tau_surf
-    else                        !Specular reflected downwelling option
-      rad%clear(i) = rad%clear(i) + auxrad_stream%meanrad_up(ist,i) + &
-                  auxrad_stream%meanrad_down(ist,i) * thermrefl(i) * tau_surf**2_jpim
-    endif
+
+  if (thermal(i) .and. .not. dom_ir) then
+    do ist = 0, nstreams(i)
+      if( do_lambertian(i) )then
+        auxrad_stream%cloudy(ist,i) = &
+                            auxrad_stream%cloudy(ist,i) + auxrad_stream%meanrad_up(ist,i) + &
+                            auxrad_stream%meanrad_down(ist,i) * diffuse_refl(i) * &
+                            tau_surf_p * tau_surf
+      else
+        auxrad_stream%cloudy(ist,i) = &
+                            auxrad_stream%cloudy(ist,i) + auxrad_stream%meanrad_up(ist,i) + &
+                            auxrad_stream%meanrad_down(ist,i) * diffuse_refl(i) * &
+                            tau_surf**2_jpim
+      endif
+    enddo
+
+    ! Replace the upward radiances from the level at the bottom of the layer
+    ! containing the surface with the calculated surface->ToA radiance (only for stream 0)
+    ! (for overcast and secondary radiances)
+    auxrad_stream%up(iv2lay(i),0,i) = auxrad_stream%meanrad_up(0,i)
   endif
 
   if (solar(i)) then
-    ! For surface-reflected component, use input BRDF - but this isn't really very good (especially for sunglint).
-    ! Normalisation is cos(sat_zen_angle) for the downward scattered beam
-    refl_norm_scat = COS(profiles(prof)%zenangle * deg2rad)
+    ! Downward-scattered component: this radiation is travelling along the
+    ! satellite line-of-sight. diffuse_refl must be divided by pi to give
+    ! a BRDF and multiplied by cos(sat_zen_angle)
+    refl_norm_scat = COS(profiles(prof)%zenangle * deg2rad) * pi_r
 
-    rad%clear(i) = rad%clear(i) + auxrad_stream%meanrad_up_solar(ist,i) + &
-                   auxrad_stream%meanrad_down_solar(ist,i) * &
-                   reflectance(i)%refl_out * refl_norm_scat * &
-                   transmission_aux%solar_path1%Tau_surf(ist,i)**2_jpim
-  endif
-
-  ! These lines replace the upward radiances from the level at the bottom of the layer
-  ! containing the surface with the calculated surface->ToA radiance (only for stream 0)
-
-  if (thermal(i)) auxrad_stream%up(iv2lay(i),ist,i) = auxrad_stream%meanrad_up(ist,i)
-  if (solar(i)) auxrad_stream%up_solar(iv2lay(i),ist,i) = auxrad_stream%meanrad_up_solar(ist,i)
-
-  ! Same as above, but for each cloud stream; no lambertian approx included for cloud
-  do ist = 1, nstreams(i)
-    if (thermal(i)) auxrad_stream%cloudy(ist,i) = &
-                          auxrad_stream%cloudy(ist,i) + auxrad_stream%meanrad_up(ist,i) + &
-                          auxrad_stream%meanrad_down(ist,i) * thermrefl(i) * tau_surf**2_jpim
-
-    if (solar(i)) then
+    do ist = 0, nstreams(i)
       auxrad_stream%cloudy(ist,i) = auxrad_stream%cloudy(ist,i) + &
                                     auxrad_stream%meanrad_up_solar(ist,i) + &
                                     auxrad_stream%meanrad_down_solar(ist,i) * &
-                                    reflectance(i)%refl_out * refl_norm_scat * &
+                                    diffuse_refl(i) * refl_norm_scat * &
                                     transmission_aux%solar_path1%Tau_surf(ist,i)**2_jpim
-    endif
-  enddo
+    enddo
+
+    ! Replace the upward radiances from the level at the bottom of the layer
+    ! containing the surface with the calculated surface->ToA radiance (only for stream 0)
+    ! (for overcast and secondary radiances)
+    auxrad_stream%up_solar(iv2lay(i),0,i) = auxrad_stream%meanrad_up_solar(0,i)
+  endif
+
 enddo
 
 
 !-------------------------------------------------------------------------------
 !3. calculate surface emission contribution
 !-------------------------------------------------------------------------------
-if (dothermal) then
+if (dothermal .and. .not. dom_ir) then
 !cdir nodep
   do i = 1, nchannels
     if (thermal(i)) then
-      ist = 0_jpim
-      ! clear sky radiance without reflection term
-      rad%clear(i) = rad%clear(i) + auxrad%skin(i) * emissivity(i)%emis_out * tau_surf
-
 !cdir nodep
-      do ist = 1, nstreams(i)
+      do ist = 0, nstreams(i)
         auxrad_stream%cloudy(ist,i) = auxrad_stream%cloudy(ist,i) + &
                                       auxrad%skin(i) * emissivity(i)%emis_out * tau_surf
       enddo
@@ -331,12 +365,12 @@ endif
 
 
 !-------------------------------------------------------------------------------
-!4. Add solar surface reflected contribution
+!4. Add solar surface reflected contribution (only for clear-sky case)
 !-------------------------------------------------------------------------------
 
-if (dosolar) &
+if (dosolar .and. .not. dom_vis) &
   call solar_surface_contribution(transmission_aux, solar, solar_spectrum, reflectance%refl_out, refl_norm, &
-                                  auxrad_stream, rad)
+                                  auxrad_stream)
 
 !-------------------------------------------------------------------------------
 !5. cosmic temperature correction
@@ -345,12 +379,12 @@ if (addcosmic) then
   ist = 0
   do i = 1, nchannels
     if (do_lambertian(i)) then
-       rad%clear(i) = rad%clear(i) + thermrefl(i) * &
+       auxrad_stream%cloudy(ist,i) = auxrad_stream%cloudy(ist,i) + diffuse_refl(i) * &
                       tau_surf_p * &
                       tau_surf * &
                       auxrad%cosmic(i)
     else
-       rad%clear(i) = rad%clear(i) + thermrefl(i) * &
+       auxrad_stream%cloudy(ist,i) = auxrad_stream%cloudy(ist,i) + diffuse_refl(i) * &
                       transmission_aux%thermal_path1%Tau_surf(ist,i)**2_jpim * &
                       auxrad%cosmic(i)
     endif
@@ -378,17 +412,17 @@ if (present(rad2) .and. dothermal .and. .not. keyradonly) then
       do lay = 2, nlayers
         if (tau_level > min_tau ) Then
             rad2%down(lay,i) = auxrad_stream%down(lay,ist,i) * tau_level
-          else
+        else
             rad2%down(lay,i) = rad2%down(lay-1,i)
-          endif
+        endif
         rad2%surf(lay,i) = auxrad%air(lay+1,i)
       enddo
 
       if (tau_surf > min_tau ) Then
         rad2%down(iv2lay(i),i) = auxrad_stream%meanrad_down(ist,i) * tau_surf
-        else
+      else
         rad2%down(iv2lay(i),i) = rad2%down(iv3lay(i),i)
-            endif
+      endif
       rad2%surf(iv2lay(i),i) = auxrad%skin(i)
 
       ! clear-sky upwelling radiance (without surface reflected term)
@@ -397,18 +431,18 @@ if (present(rad2) .and. dothermal .and. .not. keyradonly) then
 
 
       ! clear-sky downwelling radiance
-      rad2%dnclear(i) = auxrad_stream%meanrad_down(ist,i) * tau_surf
+      if( do_lambertian(i) )then   !Lambertian reflected downwelling option
+        rad2%dnclear(i) = auxrad_stream%meanrad_down(ist,i) * tau_surf_p
+      else                        ! Specular reflection
+        rad2%dnclear(i) = auxrad_stream%meanrad_down(ist,i) * tau_surf
+      endif
 
       ! reflected clear-sky downwelling radiance
-      if( do_lambertian(i) )then   !Lambertian reflected downwelling option
-        rad2%refldnclear(i) = rad2%dnclear(i) * thermrefl(i) * tau_surf_p
-      else                        ! Specular reflection
-        rad2%refldnclear(i) = rad2%dnclear(i) * thermrefl(i) * tau_surf
-          endif
-        endif
+      rad2%refldnclear(i) = rad2%dnclear(i) * diffuse_refl(i) * tau_surf
+    endif
   enddo
 
-      endif
+endif
 
 
 !-------------------------------------------------------------------------------
@@ -461,14 +495,16 @@ if (.not. keyradonly) then
       if (thermal(i)) then
         lay = iv2lay(i)
         rad%overcast(lay,i) = auxrad_stream%up(lay,ist,i) + tau_surf * auxrad%surfair(i)
-        endif
-    enddo
       endif
-    endif
+    enddo
+  endif
+endif
 
 !-------------------------------------------------------------------------------
 ! 7. Calculate total radiance
 !-------------------------------------------------------------------------------
+rad%clear(1:nchannels) = auxrad_stream%cloudy(0,1:nchannels)
+
 ! The simple cloudy scheme is not applied to aerosol-affected radiances
 if (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) then
 !---------------------------------------------------
@@ -476,13 +512,18 @@ if (opts%rt_ir%addaerosl .OR. opts%rt_ir%addclouds) then
 !---------------------------------------------------
    rad%cloudy = 0._jprb
    do i = 1, nchannels
+      ! For thermal channels with DOM the whole radiance is calculated in rttov_dom.
+      ! For solar-affected channels the Rayleigh contribution and/or the solar
+      ! single-scattering are calculated here and need to be accumulated.
+      if (thermal(i) .and. dom_ir .and. .not. solar(i)) cycle
       do ist = 1, nstreams(i)
          rad%cloudy(i) = rad%cloudy(i) + &
                          auxrad_stream%cloudy(ist,i) * &
                          (ircld%xstr(ist+1,prof) - ircld%xstr(ist,prof))
       enddo
-      rad%cloudy(i) = rad%cloudy(i) + rad%clear(i) * ircld%XSTRCLR(prof)
-  end do
+
+      rad%cloudy(i) = rad%cloudy(i) + auxrad_stream%cloudy(0,i) * ircld%XSTRCLR(prof)
+   enddo
 
    rad%total(1:nchannels) = rad%cloudy(1:nchannels)
 else
@@ -492,7 +533,7 @@ else
 
   if(opts%rt_ir%pc%addpc) then
     rad%total(1:nchannels) = rad%clear(1:nchannels)
-       else
+  else
 
     ! Interpolate to given cloud-top pressures
     do i = 1, nchannels
@@ -505,8 +546,9 @@ else
     rad%total(1:nchannels) = rad%clear(1:nchannels) + &
                              cfraction(1:nchannels) * &
                             (rad%cloudy(1:nchannels) - rad%clear(1:nchannels) )
-          endif
-        endif
+  endif
+endif
+
 
 
 ! deallocate module arrays - DAR: can move these to a more useful array if they are commonly used?
@@ -528,9 +570,9 @@ subroutine calc_atmospheric_radiance(thermal, transmission_aux, auxrad, auxrad_s
   Implicit None
 
   logical(jplm), intent(in)                     :: thermal(:)
-  type(transmission_type_aux), intent(in)       :: transmission_aux
-  type(radiance_aux), intent(in)                :: auxrad
-  type(radiance_aux), intent(inout)             :: auxrad_stream
+  type(rttov_transmission_aux), intent(in)      :: transmission_aux
+  type(rttov_radiance_aux), intent(in)          :: auxrad
+  type(rttov_radiance_aux), intent(inout)       :: auxrad_stream
 
 
 ! DAR: fac and fac2 contain real 1 or 0 depending on whether a calculation should be performed or not.
@@ -544,7 +586,7 @@ subroutine calc_atmospheric_radiance(thermal, transmission_aux, auxrad, auxrad_s
 
 ! DAR: I've also removed od_singlelayer_r and added it to transmission_aux so it can be reused the TL/AD/K code when ready 
 !      and doesn't have to be recalculated - This should be faster...
-
+  
 ! DAR: Slow code path - may be faster on intel?
 
 ! If negative transmittance then do this block
@@ -554,6 +596,7 @@ subroutine calc_atmospheric_radiance(thermal, transmission_aux, auxrad, auxrad_s
       if (thermal(i)) then
         do ist = 0, nstreams(i)
           do lay = 1, nlayers
+            isti = ircld%icldarr(ist,lay,prof)
 ! DAR: As explained above, every difference is calculated
 !      explicitly as this is apparently faster on the IBM. Also, changed indices on auxrad_stream%up/down to be consistent with
 !      every other variable.
@@ -578,7 +621,7 @@ subroutine calc_atmospheric_radiance(thermal, transmission_aux, auxrad, auxrad_s
                 tau_level_r)
           enddo
         enddo
-              endif
+      endif
    enddo
 
 ! DAR: This is slow. Hopefully it'll never run and can be deleted
@@ -596,7 +639,7 @@ subroutine calc_atmospheric_radiance(thermal, transmission_aux, auxrad, auxrad_s
               endif
           enddo
         enddo
-              endif
+      endif
    enddo
 
    do i = 1,nchannels
@@ -607,9 +650,9 @@ subroutine calc_atmospheric_radiance(thermal, transmission_aux, auxrad, auxrad_s
               auxrad_stream%down(lay,ist,i) = auxrad_stream%down(lay,ist,i) + auxrad_stream%down(lay-1,ist,i)
           enddo
         enddo
-          endif
-  end do
-
+      endif
+   enddo
+   
 else ! DAR: fast code (on IBM) when no special cases. Note cumulative sum is done at same time as it's significantly quicker than 
    !      doing it later. This code is still very hard to read though.
 ! Positive transmittance so do this block
@@ -617,6 +660,7 @@ else ! DAR: fast code (on IBM) when no special cases. Note cumulative sum is don
       if (thermal(i)) then
         do ist = 0, nstreams(i)
           lay = 1
+          isti = ircld%icldarr(ist,lay,prof)
           auxrad_stream%up(lay,ist,i) = &
               fac1 * &
               (dtau_lay * &
@@ -624,7 +668,7 @@ else ! DAR: fast code (on IBM) when no special cases. Note cumulative sum is don
               daux_lay * &
               od_singlelayer_r) - &
               daux_lay * &
-              tau_level)         
+              tau_level)
          if (do_lambertian(i)) then        !Lambertian reflected downwelling option no linear-in-tau
            auxrad_stream%down(lay,ist,i) = &
              fac1 * &
@@ -647,6 +691,7 @@ else ! DAR: fast code (on IBM) when no special cases. Note cumulative sum is don
           endif
 
           DO lay = 2, nlayers
+            isti = ircld%icldarr(ist,lay,prof)
             auxrad_stream%up(lay,ist,i) = auxrad_stream%up(lay-1, ist, i) + &
               fac1 * &
               (dtau_lay * &
@@ -654,7 +699,7 @@ else ! DAR: fast code (on IBM) when no special cases. Note cumulative sum is don
               daux_lay * &
               od_singlelayer_r) - &
               daux_lay * &
-              tau_level)         
+              tau_level)
             IF (do_lambertian(i)) THEN        !Lambertian reflected downwelling option no linear-in-tau
               auxrad_stream%down(lay,ist,i) = auxrad_stream%down(lay-1, ist, i) + &
                 fac1 * &
@@ -675,12 +720,12 @@ else ! DAR: fast code (on IBM) when no special cases. Note cumulative sum is don
                 tau_layer_r)) + &
                 daux_lay * &
                 tau_level_r)
-        endif
+           endif
           enddo
         enddo
       endif
    enddo
-    endif
+endif
 
 do i=1,nchannels
   if(thermal(i)) then
@@ -688,8 +733,8 @@ do i=1,nchannels
        do lay = 1, nlayers
          auxrad_stream%down_ref(lay,ist,i) = auxrad_stream%down(lay,ist,i)
          auxrad_stream%down(lay,ist,i) = max(auxrad_stream%down_ref(lay,ist,i), 0.0_jprb)
-    end do
-  end do
+       enddo
+    enddo
   end if
 enddo
 
@@ -702,10 +747,10 @@ subroutine calc_near_surf_contribution(thermal, transmission_aux, auxrad, & !in
                                        auxrad_stream) !inout
   Implicit None
 
-  logical(jplm), intent(in)               :: thermal(:)
-  type(transmission_type_aux), intent(in) :: transmission_aux
-  type(radiance_aux), intent(in)          :: auxrad
-  type(radiance_aux),   intent(inout)     :: auxrad_stream
+  logical(jplm), intent(in)                 :: thermal(:)
+  type(rttov_transmission_aux), intent(in)  :: transmission_aux
+  type(rttov_radiance_aux), intent(in)      :: auxrad
+  type(rttov_radiance_aux),   intent(inout) :: auxrad_stream
 
 #define B1_3  auxrad%air(lev,i) * (tau_level  - tau_surf)
 #define B2_3 (auxrad%surfair(i) - auxrad%air(lev,i)) * tau_surf
@@ -714,10 +759,10 @@ subroutine calc_near_surf_contribution(thermal, transmission_aux, auxrad, & !in
 #define B2_L (auxrad%surfair(i) + auxrad%air(lev,i))
 #define B3_L ((tau_level_p_r) * (tau_surf_p_r))
 
-Do i = 1, nchannels
+  Do i = 1, nchannels
     if (thermal(i)) then
-    lay = iv3lay(i)
-    lev = iv3lev(i)
+      lay = iv3lay(i)
+      lev = iv3lev(i)
 
       do ist = 0, nstreams(i)
 
@@ -737,11 +782,11 @@ Do i = 1, nchannels
 
             if(transmission_aux%thermal_path1%od_sfrac(ist,i) < min_od .OR. &
               ((tau_level - tau_surf) < min_od)) THEN
-        ! small optical depth or optical depth change set radiance to zero
+                ! small optical depth or optical depth change set radiance to zero
                 auxrad_stream%meanrad_down(ist,i) = 0.0_JPRB
                 auxrad_stream%meanrad_up(ist,i) = 0.0_JPRB
-      else
-        ! compute linear in tau radiances
+            else
+                ! compute linear in tau radiances
                 auxrad_stream%meanrad_up(ist,i) = &
                   B1_3 - &
                   B2_3 + &
@@ -755,7 +800,7 @@ Do i = 1, nchannels
 
                  else                                ! Specular reflection option
                    auxrad_stream%meanrad_down(ist,i) = &
-                                surf_fac * & 
+                                surf_fac * &
                                 (B1_3 - &
                                 B3_3) * &
                                 tau_level_r * tau_surf_r + &
@@ -779,126 +824,116 @@ Do i = 1, nchannels
 end subroutine calc_near_surf_contribution
 
 subroutine solar_scattering_air(transmission_aux, solar, solar_spectrum, refl, raytracing, chanprof, &
-                         transmission_scatt_ir_stream, auxrad_stream)
+                         transmission_scatt_ir, auxrad_stream)
   Implicit None
 
-  type(transmission_type_aux), intent(in)       :: transmission_aux
-  type(raytracing_type), intent(in)             :: raytracing
-  type(radiance_aux), intent(inout)             :: auxrad_stream
+  type(rttov_transmission_aux), intent(in)      :: transmission_aux
+  type(rttov_raytracing), intent(in)            :: raytracing
+  type(rttov_radiance_aux), intent(inout)       :: auxrad_stream
   type(rttov_chanprof), intent(in)              :: chanprof(:)
-  type(transmission_scatt_ir_type), intent(in)  :: transmission_scatt_ir_stream
+  type(rttov_transmission_scatt_ir), intent(in) :: transmission_scatt_ir
 
   logical(jplm), intent(in)                     :: solar(:)
   real(jprb), intent(in)                        :: solar_spectrum(:)
   real(jprb), intent(in)                        :: refl(:)
   real(jprb)                                    :: temp(nlayers,0:totnstreams)
+  integer(jpim)                                 :: su
 
 ! The solar_path1 and solar_path2 quantities are completely consistent (i.e.
 ! they are based on the same optical depth regression, namely the solar one).
 ! It is important to note that solar_path2%tau_level is on the sun-surface-satellite path
 ! but solar_path2%od_single_layer is on the sun-surface path.
 
-#define fac1_2 auxrad_stream%Fac1_2(lay,ist,i)
-#define fac2_2 auxrad_stream%Fac2_2(lay,ist,i)
-#define fac3_2 auxrad_stream%Fac3_2(lay,ist,i)
-#define fac4_2 auxrad_stream%Fac4_2(lay,ist,i)
-#define fac5_2 auxrad_stream%Fac5_2(lay,ist,i)
-#define fac6_2 auxrad_stream%Fac6_2(lay,ist,i)
-#define fac7_2 auxrad_stream%Fac7_2(lay,ist,i)
+#define fac1_2 auxrad_stream%Fac1_2(isti,lay,i)
+#define fac3_2 auxrad_stream%Fac3_2(lay,i)
+#define fac4_2 auxrad_stream%Fac4_2(isti,lay,i)
+#define fac5_2 auxrad_stream%Fac5_2(isti,lay,i)
+#define fac6_2 auxrad_stream%Fac6_2(isti,lay,i)
+#define fac7_2 auxrad_stream%Fac7_2(lay,i)
 #define dfac54_2 (fac5_2 - fac4_2)
 #define tausun_layer transmission_aux%solar_path2%Tau_level(lay,ist,i)
 
+  su = 0
+  if (opts%rt_ir%addclouds) su = 1
+
   do i = 1, nchannels
-    if(solar(i)) then
+    if (.not. solar(i)) cycle
 
-        do ist = 0, nstreams(i)
-           auxrad_stream%Fac6_2(:,ist,i) = solar_spectrum(i) * z4pi_r * &
-                                           transmission_scatt_ir_stream%azphacdo(ist,i,:)
+    auxrad_stream%Fac6_2(0:su,:,i) = solar_spectrum(i) * z4pi_r * transmission_scatt_ir%azphacdo(0:su,:,i)
+    auxrad_stream%Fac1_2(0:su,:,i) = solar_spectrum(i) * z4pi_r * transmission_scatt_ir%azphacup(0:su,:,i)
 
-           auxrad_stream%Fac1_2(:,ist,i) = solar_spectrum(i) * z4pi_r * &
-                                           transmission_scatt_ir_stream%azphacup(ist,i,:)
+    auxrad_stream%Fac3_2(:,i) = raytracing%pathsat(:,prof) / raytracing%patheff(:,prof)
 
-           auxrad_stream%Fac2_2(:,ist,i) = transmission_scatt_ir_stream%ssa(ist,i,:)
-        enddo
+    auxrad_stream%Fac4_2(0:su,:,i) = exp(-transmission_aux%solar_path2%Od_singlelayer(0:su,:,i))
+    auxrad_stream%Fac5_2(0:su,:,i) = exp(-transmission_aux%solar_path1%Od_singlelayer(0:su,:,i))
 
-        do lay = 1, nlayers
-           auxrad_stream%Fac3_2(lay,:,i) = raytracing%pathsat(lay,prof) / &
-                                          (raytracing%pathsun(lay,prof) + raytracing%pathsat(lay,prof))
-        enddo
-
-        do ist = 0, nstreams(i)
-          auxrad_stream%Fac4_2(:,ist,i) = exp(-transmission_aux%solar_path2%Od_singlelayer(:,ist,i))
-          auxrad_stream%Fac5_2(:,ist,i) = exp(-transmission_aux%solar_path1%Od_singlelayer(:,ist,i))
-        enddo
-
-        do lay = 1, nlayers
-           if(.not. sateqsun(lay,prof)) then
-              auxrad_stream%Fac7_2(lay,:,i) = raytracing%pathsat(lay,prof) / &
-                                             (raytracing%pathsun(lay,prof) - raytracing%pathsat(lay,prof))
-           endif
-        enddo
+    do lay = 1, nlayers
+      if (.not. sateqsun(lay,prof)) then
+        auxrad_stream%Fac7_2(lay,i) = raytracing%pathsat(lay,prof) / &
+                                      (raytracing%pathsun(lay,prof) - raytracing%pathsat(lay,prof))
+      endif
+    enddo
 
   !----------------Upward single scattering of the solar beam-----------------------
   !
-  ! auxrad_stream has already been layer integrated so must add integrated (not single layer) flux to each layer
-        do ist=0, nstreams(i)
-          temp(:,ist) = (auxrad_stream%Fac1_2(:,ist,i) * &
-                        auxrad_stream%Fac2_2(:,ist,i) * &
-                        auxrad_stream%Fac3_2(:,ist,i) * &
-                        (transmission_aux%solar_path2%Tau_level(1:nlevels-1,ist,i) - &
-                        transmission_aux%solar_path2%Tau_level(2:nlevels,ist,i)))
-        enddo
+    do ist=0, nstreams(i)
+      do lay = 1, nlayers
+        isti = ircld%icldarr(ist,lay,prof)
+        auxrad_stream%up_solar(lay,ist,i) = &
+                      (auxrad_stream%Fac1_2(isti,lay,i) * &
+                      transmission_scatt_ir%ssa_solar(isti,lay,i) * &
+                      auxrad_stream%Fac3_2(lay,i) * &
+                      (transmission_aux%solar_path2%Tau_level(lay,ist,i) - &
+                      transmission_aux%solar_path2%Tau_level(lay+1,ist,i)))
+      enddo
+    enddo
 
-        do ist=0, nstreams(i)
-           do lay=2, nlayers
-              temp(lay,ist) = temp(lay,ist) + temp(lay-1,ist) 
-           enddo
-        enddo
-
-        do ist=0, nstreams(i)
-          auxrad_stream%up_solar(:,ist,i) = temp(:,ist)
-        enddo
+    do ist = 0, nstreams(i)
+       do lay = 2, nlayers
+          auxrad_stream%up_solar(lay,ist,i) = auxrad_stream%up_solar(lay,ist,i) + auxrad_stream%up_solar(lay-1,ist,i)
+       enddo
+    enddo
 
   !-------------------Downward single scattering of the solar beam------------------
-      ! Downward beam isn't necessary if the surface is dark
-      if (refl(i) > 0._jprb) then
+    ! Downward beam isn't necessary if the surface is dark
+    if (refl(i) > 0._jprb) then
 
-        do ist = 0, nstreams(i)
-          do lay = 1, nlayers
+      do ist = 0, nstreams(i)
+        do lay = 1, nlayers
+          isti = ircld%icldarr(ist,lay,prof)
 
-            temp(lay,ist) = fac2_solar_path1 * &
-                            fac6_2 * &
-                            fac2_2 * &
-                            tausun_layer * &
-                            transmission_aux%solar_path1%Tau_level_r(lay,ist,i) * &
-                            transmission_aux%solar_path1%Tau_level_r(lay+1,ist,i)
+          temp(lay,ist) = fac2_solar_path1 * &
+                          fac6_2 * &
+                          transmission_scatt_ir%ssa_solar(isti,lay,i) * &
+                          tausun_layer * &
+                          transmission_aux%solar_path1%Tau_level_r(lay,ist,i) * &
+                          transmission_aux%solar_path1%Tau_level_r(lay+1,ist,i)
 
-            if (.not. sateqsun(lay,prof)) then
-              temp(lay,ist) = temp(lay,ist) * &
-                              fac7_2 * &
-                              dfac54_2
-            else
-              temp(lay,ist) = temp(lay,ist) * &
-                              fac4_2 * &
-                              transmission_aux%solar_path2%Od_singlelayer(lay,ist,i)
-            endif
-          enddo
+          if (.not. sateqsun(lay,prof)) then
+            temp(lay,ist) = temp(lay,ist) * &
+                            fac7_2 * &
+                            dfac54_2
+          else
+            temp(lay,ist) = temp(lay,ist) * &
+                            fac4_2 * &
+                            transmission_aux%solar_path2%Od_singlelayer(isti,lay,i)
+          endif
         enddo
+      enddo
 
-        do ist = 0, nstreams(i)
-          lay = 1_jpim
-          auxrad_stream%down_ref_solar(lay,ist,i) = temp(lay,ist)
-          auxrad_stream%down_solar(lay,ist,i) = max(auxrad_stream%down_ref_solar(lay,ist,i), 0.0_jprb)
-          do lay = 2, nlayers
-               temp(lay,ist) = temp(lay-1,ist) + temp(lay,ist)
-               auxrad_stream%down_ref_solar(lay,ist,i) = temp(lay,ist)
-               auxrad_stream%down_solar(lay,ist,i) = max(auxrad_stream%down_ref_solar(lay,ist,i), 0.0_jprb)
-          enddo
+      do ist = 0, nstreams(i)
+        lay = 1_jpim
+        auxrad_stream%down_ref_solar(lay,ist,i) = temp(lay,ist)
+        auxrad_stream%down_solar(lay,ist,i) = max(auxrad_stream%down_ref_solar(lay,ist,i), 0.0_jprb)
+        do lay = 2, nlayers
+             temp(lay,ist) = temp(lay-1,ist) + temp(lay,ist)
+             auxrad_stream%down_ref_solar(lay,ist,i) = temp(lay,ist)
+             auxrad_stream%down_solar(lay,ist,i) = max(auxrad_stream%down_ref_solar(lay,ist,i), 0.0_jprb)
         enddo
+      enddo
 
-      endif ! refl(i) > 0.
+    endif ! refl(i) > 0.
 
-    endif !solar(i)
   enddo
 
 end subroutine solar_scattering_air
@@ -907,26 +942,21 @@ subroutine solar_scattering_near_surf(transmission_aux, solar, refl, chanprof, &
                                           auxrad_stream)
   Implicit None
 
-  type(transmission_type_aux), intent(in)    :: transmission_aux
+  type(rttov_transmission_aux), intent(in)   :: transmission_aux
   logical(jplm), intent(in)                  :: solar(:)
   real(jprb), intent(in)                     :: refl(:)
   type(rttov_chanprof), intent(in)           :: chanprof(:)
 
-  type(radiance_aux), intent(inout)          :: auxrad_stream
+  type(rttov_radiance_aux), intent(inout)    :: auxrad_stream
 
   integer(jpim) :: lay1
   real(jprb) :: temp(0:totnstreams)
 
-#define fac1_3 auxrad_stream%Fac1_3(ist,i)
-#define fac2_3 auxrad_stream%Fac2_3(ist,i)
-#define fac3_3 auxrad_stream%Fac3_3(ist,i)
 #define fac4_3 auxrad_stream%Fac4_3(ist,i)
 #define fac5_3 auxrad_stream%Fac5_3(ist,i)
-#define fac6_3 auxrad_stream%Fac6_3(ist,i)
-#define fac7_3 auxrad_stream%Fac7_3(ist,i)
 #define dfac54_3 (fac5_3 - fac4_3)
 #define dtausun_surf (transmission_aux%solar_path2%Tau_level(lev,ist,i) - transmission_aux%solar_path2%Tau_surf(ist,i))
-#define tausun_level transmission_aux%solar_path2%Tau_level(lev,ist,i) 
+#define tausun_level transmission_aux%solar_path2%Tau_level(lev,ist,i)
 
   do i=1, nchannels
      if(solar(i)) then
@@ -950,18 +980,14 @@ subroutine solar_scattering_near_surf(transmission_aux, solar, refl, chanprof, &
         auxrad_stream%Fac5_3(0:nstreams(i),i) = exp(-transmission_aux%solar_path1%od_sfrac(0:nstreams(i),i))
 
         do ist = 0, nstreams(i)
-
-           fac1_3 = fac1_2
-           fac2_3 = fac2_2
-           fac3_3 = fac3_2
+          isti = ircld%icldarr(ist,lay,prof)
 
           !--------------Upward single scattering of the solar beam-------------------------
            auxrad_stream%meanrad_up_solar(ist,i) = &
-             fac1_3 * &
-             fac2_3 * &
-             fac3_3 * &
+             fac1_2 * &
+             transmission_scatt_ir%ssa_solar(isti,lay,i) * &
+             fac3_2 * &
              dtausun_surf
-
         enddo
 
         do ist = 0, nstreams(i)
@@ -974,10 +1000,9 @@ subroutine solar_scattering_near_surf(transmission_aux, solar, refl, chanprof, &
         if (refl(i) > 0._jprb) then
 
           do ist = 0, nstreams(i)
-             fac6_3 = fac6_2
              temp(ist) = fac2_solar_path1 * &
-                         fac6_3 * &
-                         fac2_3 * &
+                         fac6_2 * &
+                         transmission_scatt_ir%ssa_solar(isti,lay,i) * &
                          tausun_level * &
                          (transmission_aux%solar_path1%Tau_level_r(lay+1,ist,i) * &
                          transmission_aux%solar_path1%Tau_surf_r(ist,i))
@@ -985,12 +1010,10 @@ subroutine solar_scattering_near_surf(transmission_aux, solar, refl, chanprof, &
 
           if(.not. sateqsun(lay1,prof))then
              do ist = 0, nstreams(i)
-                auxrad_stream%Fac7_3(ist,i) = auxrad_stream%Fac7_2(lay1,ist,i)
-
                 auxrad_stream%meanrad_down_solar(ist,i) = &
-                                                    temp(ist) * &
-                                                    fac7_3 * &
-                                                    dfac54_3
+                        temp(ist) * &
+                        auxrad_stream%Fac7_2(lay1,i) * &
+                        dfac54_3
              enddo
           else
              do ist = 0, nstreams(i)
@@ -1016,7 +1039,7 @@ subroutine solar_scattering_near_surf(transmission_aux, solar, refl, chanprof, &
 end subroutine solar_scattering_near_surf
 
 subroutine solar_rayleigh(coef, opts, solar, solar_spectrum, chanprof, raytracing, profiles, &
-                          transmission_aux, auxrad_stream)
+                          profiles_dry, transmission_aux, auxrad_stream)
 
   implicit none
 
@@ -1025,10 +1048,11 @@ subroutine solar_rayleigh(coef, opts, solar, solar_spectrum, chanprof, raytracin
   logical(jplm), intent(in)                  :: solar(:)
   real(jprb), intent(in)                     :: solar_spectrum(:)
   type(rttov_chanprof), intent(in)           :: chanprof(:)
-  type(raytracing_type), intent(in)          :: raytracing
-  type(profile_type), intent(in)             :: profiles(:)
-  type(transmission_type_aux), intent(in)    :: transmission_aux
-  type(radiance_aux), intent(inout)          :: auxrad_stream
+  type(rttov_raytracing), intent(in)         :: raytracing
+  type(rttov_profile), intent(in)            :: profiles(:)
+  type(rttov_profile), intent(in)            :: profiles_dry(:)
+  type(rttov_transmission_aux), intent(in)   :: transmission_aux
+  type(rttov_radiance_aux), intent(inout)    :: auxrad_stream
 
   real(kind=jprb) :: wlm, ss_param, v_h2o, Mwet, cosscata_term1, cosscata_term2, cosscata
   real(kind=jprb) :: ray_phase, solar_src, solar_src_updn
@@ -1062,7 +1086,10 @@ subroutine solar_rayleigh(coef, opts, solar, solar_spectrum, chanprof, raytracin
         lay = lev - 1
 
         ! Layer H2O by volume as fraction:
-        v_h2o = 0.5_jprb * (profiles(prof)%q(lev-1) + profiles(prof)%q(lev)) * 1.E-06_jprb
+        v_h2o = 0.5_jprb * (profiles_dry(prof)%q(lev-1) + profiles_dry(prof)%q(lev)) * 1.E-06_jprb
+        ! Convert ppmv dry to ppmv wet
+        v_h2o = v_h2o / (1._jprb + v_h2o)
+
         ! Average molar weight of wet air for the layer (kg)
         Mwet = ((1._jprb - v_h2o) * Mair + v_h2o * Mh2o) * 1.E-3_jprb 
 
@@ -1084,10 +1111,16 @@ subroutine solar_rayleigh(coef, opts, solar, solar_spectrum, chanprof, raytracin
         do ist = 0, nstreams(i)
           rayrad_up(lay,ist) = rayrad_up(lay-1,ist) + solar_src_updn * &
                                transmission_aux%solar_path2%Tau_level(lev-1,ist,i)
+        enddo
 
-          rayrad_dn(lay,ist) = rayrad_dn(lay-1,ist) + solar_src_updn * &
-                               transmission_aux%solar_path2%Tau_level(lev-1,ist,i) / &
-                               transmission_aux%solar_path1%Tau_level(lev-1,ist,i) ** 3_jpim
+        do ist = 0, nstreams(i)
+          if (transmission_aux%solar_path1%Tau_level(lev-1,ist,i) > min_tau) then
+            rayrad_dn(lay,ist) = rayrad_dn(lay-1,ist) + solar_src_updn * &
+                                 transmission_aux%solar_path2%Tau_level(lev-1,ist,i) / &
+                                 transmission_aux%solar_path1%Tau_level(lev-1,ist,i) ** 3_jpim
+          else
+            rayrad_dn(lay,ist) = rayrad_dn(lay-1,ist)
+          endif
         enddo
       enddo
 
@@ -1110,10 +1143,13 @@ subroutine solar_rayleigh(coef, opts, solar, solar_spectrum, chanprof, raytracin
 
       ! Layer H2O by volume as fraction:
       if (opts%rt_all%use_q2m) then
-        v_h2o = 0.5_jprb * (profiles(prof)%q(iv3lev(i)) + profiles(prof)%s2m%q) * 1.E-06_jprb
+        v_h2o = 0.5_jprb * (profiles_dry(prof)%q(iv3lev(i)) + profiles_dry(prof)%s2m%q) * 1.E-06_jprb
       else
-        v_h2o = profiles(prof)%q(iv3lev(i)) * 1.E-06_jprb
+        v_h2o = profiles_dry(prof)%q(iv3lev(i)) * 1.E-06_jprb
       endif
+      ! Convert ppmv dry to ppmv wet
+      v_h2o = v_h2o / (1._jprb + v_h2o)
+
       ! Average molar weight of wet air for the layer (kg):
       Mwet = ((1._jprb - v_h2o) * Mair + v_h2o * Mh2o) * 1.E-3_jprb
 
@@ -1134,102 +1170,39 @@ subroutine solar_rayleigh(coef, opts, solar, solar_spectrum, chanprof, raytracin
       do ist = 0, nstreams(i)
         auxrad_stream%meanrad_up_solar(ist,i) = auxrad_stream%meanrad_up_solar(ist,i) + solar_src_updn * &
                                                 transmission_aux%solar_path2%Tau_level(iv3lev(i),ist,i)
-
-        auxrad_stream%meanrad_down_solar(ist,i) = auxrad_stream%meanrad_down_solar(ist,i) + solar_src_updn * &
-                                                  transmission_aux%solar_path2%Tau_level(iv3lev(i),ist,i) / &
-                                                  transmission_aux%solar_path1%Tau_level(iv3lev(i),ist,i) ** 3_jpim
       enddo
 
-          endif
-
+      do ist = 0, nstreams(i)
+        if (transmission_aux%solar_path1%Tau_level(iv3lev(i),ist,i) > min_tau) then
+          auxrad_stream%meanrad_down_solar(ist,i) = auxrad_stream%meanrad_down_solar(ist,i) + solar_src_updn * &
+                                                    transmission_aux%solar_path2%Tau_level(iv3lev(i),ist,i) / &
+                                                    transmission_aux%solar_path1%Tau_level(iv3lev(i),ist,i) ** 3_jpim
+        endif
+      enddo
+    endif
   enddo
 
 end subroutine solar_rayleigh
 
 subroutine solar_surface_contribution(transmission_aux, solar, solar_spectrum, reflectance, &
-                                          refl_norm, auxrad_stream, rad)
+                                          refl_norm, auxrad_stream)
   Implicit None
 
-  type(transmission_type_aux), intent(in)    :: transmission_aux
+  type(rttov_transmission_aux), intent(in)   :: transmission_aux
   logical(jplm), intent(in)                  :: solar(:)
   real(jprb), intent(in)                     :: solar_spectrum(:)
-  real(jprb), intent(in)                     :: reflectance(:) ! surface reflectance
-  real(jprb), intent(in)                     :: refl_norm(:)
-  type(radiance_aux), intent(inout)          :: auxrad_stream
-  type(radiance_type), intent(inout)         :: rad
+  real(jprb), intent(in)                     :: reflectance(:) ! direct solar-satellite surface BRDF
+  real(jprb), intent(in)                     :: refl_norm(:)   ! normalisation for reflectance
+  type(rttov_radiance_aux), intent(inout)    :: auxrad_stream
 
-  real(jprb)    :: temp(0:totnstreams) ! ist
-
-Do i = 1, nchannels
-     if(solar(i)) then
-
-        temp(0:nstreams(i)) = solar_spectrum(i) * reflectance(i) * refl_norm(i) * &
-                              transmission_aux%solar_path2%Tau_surf(0:nstreams(i),i)
-
-        rad%clear(i) = rad%clear(i) + temp(0)
-        auxrad_stream%cloudy(1:nstreams(i),i)= auxrad_stream%cloudy(1:nstreams(i),i) + temp(1:nstreams(i))
-
+  Do i = 1, nchannels
+    if (solar(i)) then
+      auxrad_stream%cloudy(0:nstreams(i),i) = auxrad_stream%cloudy(0:nstreams(i),i) + &
+             solar_spectrum(i) * reflectance(i) * refl_norm(i) * &
+             transmission_aux%solar_path2%Tau_surf(0:nstreams(i),i)
     endif
   enddo
 end subroutine solar_surface_contribution
-
-subroutine init_rttov_integrate_mod_vars(chanprof, profiles, ircld, aux_prof, coef, raytracing)
-
-  type(rttov_chanprof), intent(in)              :: chanprof(:)     ! Channel indices
-  type(profile_type),   intent(in)              :: profiles(:) ! Profiles
-  type(ircld_type),     intent(in)              :: ircld
-  type(raytracing_type),intent(in)              :: raytracing
-  type(profile_aux) ,   intent(in)              :: aux_prof ! auxillary profiles info.
-  type(rttov_coef),     intent(in)              :: coef
-
-!store calculation size
-nchannels = size(chanprof)
-nlayers = profiles(1)%nlayers
-nlevels = nlayers + 1
-
-! allocate arrays
-! DAR: Will this be a problem for malloc locking for parallel users?
-allocate(nstreams(nchannels), iv2lev(nchannels), iv2lay(nchannels), iv3lev(nchannels), iv3lay(nchannels), pol_id(nchannels), &
-         cfraction(nchannels), pfraction(nchannels), sateqsun(nlayers,size(profiles)))
-
-! populate module arrays
-  Do i = 1, nchannels
-   nstreams(i) = ircld%nstream(prof)
-  enddo
-
-do i = 1, nchannels
-   cfraction(i) = aux_prof%s(prof)%cfraction
-   pfraction(i) = aux_prof%s(prof)%pfraction_surf
-  enddo
-
-Do i = 1, nchannels
-
-! case-1: surf lies above lev=nlevels
-   iv3lev(i) = aux_prof%s(prof)%nearestlev_surf - 1   ! lowest lev above surf
-! case-2: surf lies below lev=nlevels
-   if (pfraction(i) < 0.0_JPRB) iv3lev(i) = iv3lev(i) + 1  ! iv3lev=iv2lev=lowest lev above surf
-
-   iv2lev(i) = aux_prof%s(prof)%nearestlev_surf       ! highest lev below surf
-   iv2lay(i) = iv2lev(i) - 1                          ! same layer as that numbered by  iv2 in RTTOV-9
-   iv3lay(i) = iv3lev(i) - 1                          ! same layer as that numbered by  iv3 in RTTOV-9
-End Do
-
-if(coef%id_sensor == sensor_id_po) then
-   do i = 1, nchannels
-      pol_id(i) = coef%fastem_polar(chan) + 1_jpim
-    enddo
-Else
-   pol_id(:) = 0_jpim
-Endif
-
-do iprof = 1, size(profiles)
-   do lay = 1, nlayers
-      sateqsun(lay,iprof) = .false.
-      if(raytracing%pathsat(lay,iprof) == raytracing%pathsun(lay,iprof)) sateqsun(lay,iprof) = .true.
-   enddo
-enddo
-
-end subroutine init_rttov_integrate_mod_vars
 
 end subroutine rttov_integrate
 

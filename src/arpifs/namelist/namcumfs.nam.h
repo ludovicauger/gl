@@ -7,21 +7,28 @@
 !**** 
 !****  P. Lopez   06-Oct-2005   Removed microphysics parameters
 !****  P. Lopez   22-Oct-2007   Added implcitness factors
+!****  P. Lopez   10-May-2016   Added switches for rain glaciation and wet bulb 
+!****                           in snow melting as well as RHS implicitness factor
 !****
 !****--------------------------------------------------------------------
 !***
 !***  LECUMFS  : SWITCH ON SIMPLIFIED CONVECTIVE MASS-FLUX SCHEME IN TRAJECTORY
 !***  LREGCV   : SWITCH ON REGULARIZATIONS OF SIMPLIFIED CONVECTION SCHEME 
 !***             IN TANGENT-LINEAR AND ADJOINT CALCULATIONS
+!***  LMFDUDV2 : SWITCH ON CONVECTIVE MOMENTUM TRANSPORT CALCULATIONS
+!***  LMFDD2   : SWITCH ON CONVECTIVE DOWNDRAFT COMPUTATIONS
+!***  LMFWETB2 : USE WET BULB TEMPERATURE IN SNOW MELTING COMPUTATIONS
+!***  LMFGLAC2 : ADD RAIN GLACIATION CONTRIBUTION
 !***  RMFSOLUV2: implicitness factor for mass flux solver for momentum
 !***  RMFSOLTQ2: implicitness factor for mass flux solver for T and q
 !***  RMFSOLCT2: implicitness factor for chemical tracers
+!***  RMFSOLRHS2: implicitness factor for model tendency in RHS of implicit solver
 !***  RMFCFL2  : Mass-flux limiter for T and q (times CFL criterion)
 !***
 !***---------------------------------------------------------------------
-NAMELIST / NAMCUMFS / LECUMFS, LREGCV, &
-                    & RMFSOLUV2, RMFSOLTQ2, RMFSOLCT2, RMFCFL2, &
-                    & RCAPDCYCL2, RTAU02
+NAMELIST / NAMCUMFS / LECUMFS, LREGCV, LMFDUDV2, LMFDD2, LMFWETB2, LMFGLAC2, &
+                    & RMFSOLUV2, RMFSOLTQ2, RMFSOLCT2, RMFSOLRHS2, RMFCFL2, &
+                    & RCAPDCYCL2, RTAU02, RMFLIA2
 
 
 

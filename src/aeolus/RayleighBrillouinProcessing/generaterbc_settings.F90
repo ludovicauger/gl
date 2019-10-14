@@ -14,7 +14,6 @@ module GenerateRBC_Settings
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           request_program_to_stop
   !  #]

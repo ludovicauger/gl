@@ -23,8 +23,13 @@ SUBROUTINE SORTSCATIDX(KBDX,PDIR,PMLE,PMISS,KDXSORT)
 
 !---------------------------------------------------------------------------------
 
+<<<<<<< HEAD
 USE PARKIND1    ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK     ,ONLY : LHOOK  ,DR_HOOK
+=======
+USE PARKIND1    ,ONLY : JPIM, JPRD
+USE YOMHOOK     ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 USE YOMLUN      ,ONLY : NULOUT
 
 USE ECSORT_MIX  ,ONLY : KEYSORT
@@ -42,7 +47,11 @@ INTEGER(KIND=JPIM) ,DIMENSION(1:MAX(2,KBDX)) :: IDXSORT      !local sorting arra
 REAL(KIND=JPRD)    ,DIMENSION(1:KBDX)   :: ZMLEVALID ,ZDIRVALID
 REAL(KIND=JPRD)    ,DIMENSION(1:KBDX,1) :: ZSORT
 REAL(KIND=JPRD)      :: ZMXOPP
+<<<<<<< HEAD
 REAL(KIND=JPRB)      :: ZHOOK_HANDLE
+=======
+REAL(KIND=JPRD)      :: ZHOOK_HANDLE
+>>>>>>> mf-CY46T1_bf.02
 
 #include "abor1.intfb.h"
 
@@ -62,7 +71,7 @@ ENDIF
 INBIDX = 0
 BODIES_VALID : DO J=1,INBODIES
   IF (PMLE(J) == PMISS) CYCLE BODIES_VALID 
-  IF (PDIR(J) < 0._JPRB .OR. PDIR(J) > 360._JPRB) CYCLE BODIES_VALID
+  IF (PDIR(J) < 0._JPRD .OR. PDIR(J) > 360._JPRD) CYCLE BODIES_VALID
   IF (INBIDX>KBDX) EXIT BODIES_VALID
   INBIDX = INBIDX + 1                    ! nbr of (mle,dd) valid
   ZMLEVALID(INBIDX)=PMLE(J)
@@ -73,7 +82,7 @@ IF (INBIDX /= KBDX) THEN          ! no consistency nbwind/info(mle,dd)
 ENDIF
 
 ! positive sign for mle values checking
-IF (ANY(ZMLEVALID(:)<0._JPRB)) THEN
+IF (ANY(ZMLEVALID(:)<0._JPRD)) THEN
   CALL ABOR1('**ERROR SortScatIdx:  some mle values are negative, check them!')
 ENDIF
 
@@ -82,8 +91,8 @@ ZSORT(:,1)=ZMLEVALID(:)
 CALL KEYSORT(IRET,ZSORT,KBDX,KEY=1,INDEX=IDXMLE,INIT=.TRUE.)
 
 ! opp dd sort (can be itself in case kbdx=1)
-ZMXOPP=MOD(ZDIRVALID(IDXMLE(1))+180._JPRB,360._JPRB)
-ZSORT(:,1)=180._JPRB-ABS(180._JPRB-ABS(ZDIRVALID(:)-ZMXOPP))
+ZMXOPP=MOD(ZDIRVALID(IDXMLE(1))+180._JPRD,360._JPRD)
+ZSORT(:,1)=180._JPRD-ABS(180._JPRD-ABS(ZDIRVALID(:)-ZMXOPP))
 CALL KEYSORT(IRET,ZSORT,KBDX,KEY=1,INDEX=IDXOPP,INIT=.TRUE.)
 
 ! kdxsort filling

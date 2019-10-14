@@ -33,7 +33,11 @@ SUBROUTINE NGEREVE2(KREVEN2,KOBTYP,KCDTYP,KREPEV2)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+<<<<<<< HEAD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 
 USE PARCMA   , ONLY : JPMXRE2
 USE YOMLUN   , ONLY : NULOUT
@@ -48,6 +52,7 @@ INTEGER(KIND=JPIM) :: IOBTYP , ICDTYP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cmoctmap.intfb.h"
+#include "srgevent.intfb.h"
 
 #include "fcobs.func.h"
 

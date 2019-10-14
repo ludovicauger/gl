@@ -148,11 +148,18 @@ FOELHMCU ( PTARE ) =&
 !     FOEELIQ always respect to water 
 !     FOEEICE always respect to ice 
 !     (could use FOEEW and FOEEWMO, but naming convention unclear)
+!     FOELSON returns e wrt liquid water using D Sonntag (1994, Met. Zeit.)
+!      - now recommended for use with radiosonde data (WMO CIMO guide, 2014)
+!      unlike the FOEE functions does not include 1/(RETV+1.0_JPRB) factor
 
-REAL(KIND=JPRB) :: FOEEWMO, FOEELIQ, FOEEICE 
+REAL(KIND=JPRB) :: FOEEWMO, FOEELIQ, FOEEICE, FOELSON 
 FOEEWMO( PTARE ) = R2ES*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))
 FOEELIQ( PTARE ) = R2ES*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))
 FOEEICE( PTARE ) = R2ES*EXP(R3IES*(PTARE-RTT)/(PTARE-R4IES))
+FOELSON( PTARE ) = EXP( -6096.9385_JPRB/PTARE + 21.2409642_JPRB &
+	             - 2.711193E-2_JPRB * PTARE    &
+                     + 1.673952E-5_JPRB * PTARE**2 &
+		     + 2.433502_JPRB * LOG(PTARE))
 
 REAL(KIND=JPRB) :: FOEEWM_V,FOEEWMCU_V,FOELES_V,FOEIES_V
 REAL(KIND=JPRB) :: EXP1,EXP2

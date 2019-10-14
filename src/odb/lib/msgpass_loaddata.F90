@@ -5,7 +5,11 @@ SUBROUTINE msgpass_loaddata(khandle, kret)
 
 ! P. Marguinaud : 10-10-2013 : Nullify pointers
 
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM     ,JPRD,   JPIB
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use oml_mod, only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
@@ -57,8 +61,9 @@ INTEGER(KIND=JPIM), pointer     :: incore(:)
 !J---Start---
 INTEGER(KIND=JPIM), parameter   :: MMSGSND = 1000
 INTEGER(KIND=JPIM), pointer     :: jncore(:)
-INTEGER(KIND=JPIM)              :: MJNCORE = 10000000
-INTEGER(KIND=JPIM)              :: msgoff, msgsnd, njmax
+INTEGER(KIND=JPIB)              :: MJNCORE = 10000000
+INTEGER(KIND=JPIM)              :: msgoff, msgsnd 
+INTEGER(KIND=JPIB)              :: njmax
 INTEGER(KIND=JPIM)              :: jsendreq(MMSGSND)
 !J---End---
 INTEGER(KIND=JPIM), save        :: hc32(0:1) = (/0,0/) ! "HC32" & its reverse/byteswap (to be filled) 
@@ -74,7 +79,7 @@ INTEGER(KIND=JPIM)              :: fast_physproc, xfast, nfblk, irefblk
 INTEGER(KIND=JPIM)              :: imp_type
 LOGICAL                         :: L2,L3,L4
 INTEGER(KIND=JPIM)              :: nfileno
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
 
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
@@ -593,7 +598,7 @@ LOAD_TABLE: do jt=1,ntables
               if(msgoff+nw > njmax .or. msgsnd .eq. MMSGSND) then
                 if(msgsnd > 0 ) then
 !                   write(0,*)'msgsnd,MMSGSND',msgsnd,MMSGSND
-                  CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_LOADDATA Wait")
+                  CALL mpl_wait(KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_LOADDATA Wait")
                 endif
                 if(nw .gt. njmax) then
                   njmax=nw
@@ -618,7 +623,7 @@ LOAD_TABLE: do jt=1,ntables
               if (LLiomsgpasstrace) &
                 & write(0,'(i5,a,i5,a,2i12)') &
                 & ODBMP_myproc,':LOAD: Sent to ',destPE,', tag,isendreq=',itag,isendreq
-!J              if (iwrite_empty /=2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+!J              if (iwrite_empty /=2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(KREQUEST=ISENDREQ)
               if (LLiomsgpasstrace) &
                 & write(0,'(i5,a,i12)') &
                 & ODBMP_myproc,':LOAD: Wait finished on isendreq=',ISENDREQ
@@ -696,7 +701,7 @@ LOAD_TABLE: do jt=1,ntables
   enddo LOAD_LOOP
 !J---Start----
   if(msgsnd > 0 ) then
-    CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_LOADDATA Wait")
+    CALL mpl_wait(KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_LOADDATA Wait")
   endif
   msgsnd=0
   msgoff=0

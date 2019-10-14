@@ -20,4 +20,5 @@ CREATE VIEW obsort_hdr2gbrad_body AS
      AND (#gbrad_body >= 1)
      AND (gbrad_body.len@gbrad > 0)
      AND (obstype = $gbrad AND codetype = $radrr)
+     ORDERBY seqno
 ;

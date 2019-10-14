@@ -135,6 +135,7 @@ INTEGER(KIND=JPIM)                              :: GRAINE ! gaussian sampling
 INTEGER(KIND=JPIM)                              :: NVSZONE(JPNZON),KZONSTART(JPNZON),KZONEND(JPNZON) ! zones
 INTEGER(KIND=JPIM)                              :: NULNAM,NULBAS,NUMFIC ! file numbers
 INTEGER(KIND=JPIM)                              :: NSIZEPACK ! number of level packets and size of one for OpenMP
+INTEGER(KIND=JPIM)                              :: INGRIB, INPDG, INBCSP, ISTRON, IPUILA, IDMOPL, NGRIB
 ! ----------------------------
 REAL(KIND=JPRB)                                 :: RCOEFVS,RCOEFTMP
 REAL(KIND=JPRB)                                 :: RMULF(JPVECT,JPPERT)
@@ -173,6 +174,10 @@ REAL(KIND=JPRB)::PDUNF
 ! ----------------------------
 #include "abor1.intfb.h"
 #include "setran.intfb.h"
+#include "facilo.h"
+#include "faieno.h"
+#include "facilo_mt.h"
+#include "faieno_mt.h"
 ! ----------------------------
 NAMELIST/NAMDIM/KSMAX,LSETDIM
 NAMELIST/NAMENS/NBPERT,NBLEV,NBLEVL,NLEVMAX,NBVECT,LVERB,NSIZEPACK,LMIRROR,RGRADINFL,LINFLTOT
@@ -189,6 +194,7 @@ NVSZONE(:)=0_JPIM
 NULBAS = 11_JPIM
 NULNAM = 4_JPIM
 LGSPERT = .TRUE.
+NGRIB = 123_JPIM
 !
 ! ---------------------------- Read namelists (depending on the conf number)
 WRITE(NULOUT,'('' [COMBI_OPTI] NCOF  = '',I3)') NCOF
@@ -212,8 +218,11 @@ REWIND (NULNAM)
 READ(NULNAM,NAMDIM)
 CLOSE (NULNAM)
 
+<<<<<<< HEAD
 !ISEFRE=(KSMAX+1_JPIM)*(KSMAX+1_JPIM)
 
+=======
+>>>>>>> mf-CY46T1_bf.02
 IF (NBPERT <= 0_JPIM) THEN
   CALL ABOR1(' [COMBI_OPTI] /NAMENS/ NBPERT = 0. ABORT.')
 ELSE IF (NBVECT <= 0_JPIM) THEN
@@ -245,7 +254,10 @@ ENDDO
 WRITE(NULOUT,'('' [COMBI_OPTI] /NAMOPTI/ LGSPERT  = '',L2)') LGSPERT
 WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ KSMAX   = '',I8)') KSMAX
 WRITE(NULOUT,'('' [COMBI_OPTI] /NAMDIM/ LSETDIM = '',L2)') LSETDIM
+<<<<<<< HEAD
 !WRITE(NULOUT,'('' [COMBI_OPTI] ISEFRE = '',I8)') ISEFRE
+=======
+>>>>>>> mf-CY46T1_bf.02
 WRITE(NULOUT,'('' [COMBI_OPTI] NOM DES ZONES DE VECTEURS SINGULIERS = '',A)') CNOMZONE(1:NBZONE)
 WRITE(NULOUT,'('' [COMBI_OPTI] COEFF = '',F6.2)') RC(1:NBZONE)
 WRITE(NULOUT,'('' [COMBI_OPTI] COEFF VS = '',F6.2)') RCOEFVS
@@ -301,6 +313,8 @@ WRITE(NULOUT,'('' [COMBI_OPTI] '')')
 !       0.    Get software limits
 !              -------------------
 !
+CALL FAVORI(INGRIB, INPDG, INBCSP, ISTRON, IPUILA, IDMOPL)
+CALL FAGIOT(NGRIB, INPDG, INBCSP, ISTRON, IPUILA, IDMOPL)
 CALL FALIMU(IIMAXLEV,IIMAXTRUNC,IIMAXGL,IIMAXLON)
 IF (IIMAXTRUNC < KSMAX) THEN
   CALL ABOR1(' [COMBI_OPTI] : MAX. TRUNCATION IN *FA* TOO SMALL !')
@@ -320,7 +334,9 @@ WRITE(NULOUT,'('' [COMBI_OPTI] Open  input base file: name = &
 & '',A,'' / lun = '',I3,''.'')') TRIM(ADJUSTL(CNAME)), NULBAS
 CALL FAITOU(IREP,NULBAS,LDNOMM,CNAME,'OLD',LFATAL,LDIMST,0,1,INBARI,CADRE1)
 CALL FADIES(IREP,NULBAS,IDATEF)
+CALL FATCHA (IREP, CADRE1, .TRUE., ISEFRE)
 WRITE(NULOUT,'('' [COMBI_OPTI] MOIS '',I2)') IDATEF(2_JPIM)
+WRITE(NULOUT,'('' [COMBI_OPTI] ISEFRE = '',I8)') ISEFRE
 
 CALL FATCHA (IREP, CADRE1, .TRUE., ISEFRE)
 
@@ -340,7 +356,11 @@ ALLOCATE(ZOUT(ISEFRE,2_JPIM:NVAR,NLEVMAX(2_JPIM):NBLEV(2_JPIM),NBPERT))
 ALLOCATE(POUT(ISEFRE,NBPERT))
 ALLOCATE(CPREF(NLEVMAX(2_JPIM):NBLEV(2_JPIM)))
 
+<<<<<<< HEAD
 CALL FACILO(IREP,NULBAS,'SURF',1_JPIM,CVAR(1_JPIM),POUT(:,1_JPIM),LSPEC,LDUNF,PDUNF)
+=======
+CALL FACILO(IREP,NULBAS,'SURF',1_JPIM,CVAR(1_JPIM),POUT(:,1_JPIM),LSPEC)
+>>>>>>> mf-CY46T1_bf.02
 ! ----- Loop on the levels
 DO JLEV=NLEVMAX(2_JPIM),NBLEV(2_JPIM)
   WRITE(CNUM,'(I3.3)') JLEV
@@ -356,7 +376,11 @@ DO JLEV=NLEVMAX(2_JPIM),NBLEV(2_JPIM)
     ENDIF
 ! ----- Load the "base" data only once but one article at a time in "work" array
 !       Store in ZOUT
+<<<<<<< HEAD
     CALL FACILO(IREP,NULBAS,CPREF(JLEV),JLEV,CVAR(JVAR),ZOUT(:,JVAR,JLEV,1_JPIM),LSPEC,LDUNF,PDUNF)
+=======
+    CALL FACILO(IREP,NULBAS,CPREF(JLEV),JLEV,CVAR(JVAR),ZOUT(:,JVAR,JLEV,1_JPIM),LSPEC)
+>>>>>>> mf-CY46T1_bf.02
 ! ----- Close loops on levels & parameters
   END DO
 END DO
@@ -493,6 +517,10 @@ CONTAINS
     ALLOCATE (YLFA%LFI)
     CALL NEW_LFI (YLFA%LFI, IERR)
     CALL NEW_FA (YLFA, IERR, KPNXFA=1, KPNXCA=1)
+<<<<<<< HEAD
+=======
+    CALL FAGIOT(NGRIB, INPDG, INBCSP, ISTRON, IPUILA, IDMOPL)
+>>>>>>> mf-CY46T1_bf.02
     YLFA%LOPENMP = .FALSE.
     !
     ! ----- Set the "vector" logical units and file names and open them
@@ -546,7 +574,11 @@ CONTAINS
       DEALLOCATE(ZZVBH)
     ENDIF
     !
+<<<<<<< HEAD
     CALL FACILO_MT(YLFA,IERR,ITHREAD,'SURF',JLEV,CVAR(1_JPIM),PPER(:,KVEC),LSPEC,LDUNFMT,PDUNFMT)
+=======
+    CALL FACILO_MT(YLFA,IERR,ITHREAD,'SURF',JLEV,CVAR(1_JPIM),PPER(:,KVEC),LSPEC)
+>>>>>>> mf-CY46T1_bf.02
     DO JLEV=NLEVMAX(2_JPIM),NBLEV(2_JPIM)  ! ----- Loop on the levels
       DO JVAR=2_JPIM,NVAR  ! ----- Loop on the parameters (variables)
         !
@@ -562,7 +594,11 @@ CONTAINS
               &   '' * vector '',I3,''.'')') JPER,KVEC
           ENDDO
         ENDIF
+<<<<<<< HEAD
         CALL FACILO_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZPER(:,JVAR,JLEV,KVEC),LSPEC,LDUNFMT,PDUNFMT)
+=======
+        CALL FACILO_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZPER(:,JVAR,JLEV,KVEC),LSPEC)
+>>>>>>> mf-CY46T1_bf.02
       END DO  ! ----- Close loops on levels...
     END DO  !...& parameters
     !
@@ -600,6 +636,10 @@ CONTAINS
     ALLOCATE (YLFA%LFI)
     CALL NEW_LFI (YLFA%LFI, IERR)
     CALL NEW_FA (YLFA, IERR, KPNXFA=2, KPNXCA=2)
+<<<<<<< HEAD
+=======
+    CALL FAGIOT(NGRIB, INPDG, INBCSP, ISTRON, IPUILA, IDMOPL)
+>>>>>>> mf-CY46T1_bf.02
     YLFA%LOPENMP = .FALSE.
 
     CALL FAITOU_MT(YLFA,IERR,ITHREAD,LDNOMM,CNAME,'OLD',LFATAL,LDIMST,0,1,INBARI,CADRE1)
@@ -608,11 +648,19 @@ CONTAINS
 
     IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] part of ZOUT '',F36.32)') ZOUT(1000:1010,5,22,KPER)
 
+<<<<<<< HEAD
     CALL FAIENO_MT(YLFA,IERR,ITHREAD,'SURF',JLEV,CVAR(1_JPIM),POUT(:,KPER),LSPEC,LDUNFMT,PDUNFMT)
     DO JLEV=NLEVMAX(2_JPIM),NBLEV(2_JPIM)  ! ----- Loop on the levels
       DO JVAR=2_JPIM,NVAR  ! ----- Loop on the parameters (variables)
         IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] FAIENC on pert '',I2)') KPER
         CALL FAIENO_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZOUT(:,JVAR,JLEV,KPER),LSPEC,LDUNFMT,PDUNFMT)
+=======
+    CALL FAIENO_MT(YLFA,IERR,ITHREAD,'SURF',JLEV,CVAR(1_JPIM),POUT(:,KPER),LSPEC)
+    DO JLEV=NLEVMAX(2_JPIM),NBLEV(2_JPIM)  ! ----- Loop on the levels
+      DO JVAR=2_JPIM,NVAR  ! ----- Loop on the parameters (variables)
+        IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] FAIENC on pert '',I2)') KPER
+        CALL FAIENO_MT(YLFA,IERR,ITHREAD,CPREF(JLEV),JLEV,CVAR(JVAR),ZOUT(:,JVAR,JLEV,KPER),LSPEC)
+>>>>>>> mf-CY46T1_bf.02
       ENDDO  ! ----- Close loops on levels...
     END DO  !...& parameters
     IF (LVERB) WRITE(NULOUT,'('' [COMBI_OPTI] FAIRME on pert '',I2)') KPER

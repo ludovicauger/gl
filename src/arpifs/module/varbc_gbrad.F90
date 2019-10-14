@@ -23,7 +23,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE YOMLUN  , ONLY : NULOUT, NULNAM
 USE YOMANCS , ONLY : RMDI 
 USE VARBC_PRED, ONLY: JPMXNPARAM
-USE VARBC_TABLE, ONLY: CSTART_ZERO, JPMXNQCPARMS
+USE VARBC_TABLE, ONLY: JPSTART_ZERO, JPMXNQCPARMS
 
 USE YOMDB
 
@@ -102,9 +102,8 @@ NAMELIST /NAMVARBC_GBRAD/ YCONFIG, &
                       & NCSTART_GBRAD 
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -206,7 +205,7 @@ LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-NCSTART_GBRAD = CSTART_ZERO
+NCSTART_GBRAD = JPSTART_ZERO
 
 WRITE(NULOUT,'(a)') MYNAME//': Reading namelist NAMVARBC_GBRAD, first iteration'
 CALL POSNAM(NULNAM,'NAMVARBC_GBRAD')
@@ -373,7 +372,6 @@ INTEGER(KIND=JPIM) :: I_YBUFRID(SIZE(YCONFIG))
 CHARACTER(LEN=1)   :: COUT(8) 
 CHARACTER(LEN=8)   :: CLCOMPOID, CLCOMPOID_ODB
 CHARACTER(LEN=8)   :: CL_YCOMPOID(SIZE(YCONFIG))
-REAL(KIND=JPRB)    :: ZINFO(0)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_groups)'
@@ -387,8 +385,7 @@ WRITE(NULOUT,'(a)') MYNAME//': Looking for ground-based radar data groups (compo
 ! Find all radar composites in the present data 
 ! ---------------------------------------------
 
-CALL GETDB('GETGBRADID', 0, IRET, INFO, 0, ZINFO, 0, &
-          & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('GETGBRADID', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
 ! ROBSU(:,MDB_SUBTYPE_AT_HDR) contains bufrid
 ! ROBSU(:,MDB_SOURCE_AT_HDR) contains radar composite name
@@ -410,7 +407,7 @@ DO IS = 1, SIZE(YCONFIG)  ! For each type of radar composite, ..
   ENDDO
 ENDDO
 
-CALL PUTDB('GETGBRADID', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETGBRADID', 0, IRET, INFO, 0)
 
 ! Return group descriptions for VarBC
 ! -----------------------------------
@@ -569,7 +566,7 @@ CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
 INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS
 INTEGER(KIND=JPIM) :: IBUFRID, IBODY
-REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 CHARACTER(LEN=1)   :: COUT(8)
 CHARACTER(LEN=8)   :: CLCOMPOID, CLCOMPOID_ODB
 
@@ -582,7 +579,7 @@ IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:set_varbcix',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') MYNAME//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
-CALL GETDB('VARBC_GBRAD',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
+CALL GETDB('VARBC_GBRAD',0,iret,info,0, -1, -1, -1, -1, -1, -1)  
 
 ILEN = IRET
 DO JG = 1, KNG
@@ -607,7 +604,7 @@ DO JG = 1, KNG
   
 ENDDO
 
-CALL PUTDB('VARBC_GBRAD',0,iret,info,0,zinfo,0)
+CALL PUTDB('VARBC_GBRAD',0,iret,info,0)
 
 IF (LHOOK) CALL DR_HOOK('VarBC_gbrad:set_varbcix',1,ZHOOK_HANDLE)
 

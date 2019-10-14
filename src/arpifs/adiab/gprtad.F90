@@ -48,9 +48,9 @@ SUBROUTINE GPRTAD(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
 !     K. Yessad (Dec 2008): remove dummy CDLOCK
 !----------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDYN    ,ONLY : YRDYN
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOMDYNA  , ONLY : LDRY_ECMWF
 
 !----------------------------------------------------------
 
@@ -87,7 +87,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPRTAD',0,ZHOOK_HANDLE)
-ASSOCIATE(LDRY_ECMWF=>YRDYN%LDRY_ECMWF)
 
 !----------------------------------------------------------
 !---------------------------------------------------------------
@@ -131,7 +130,6 @@ DO JLEV=1,KLEV
 ENDDO
 
 !----------------------------------------------------------
-END ASSOCIATE
+
 IF (LHOOK) CALL DR_HOOK('GPRTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRTAD
-

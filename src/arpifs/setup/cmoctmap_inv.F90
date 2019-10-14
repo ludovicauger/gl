@@ -85,6 +85,7 @@ USE YOMCOCTP , ONLY :  NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
  & NSCAT3   ,NSCAT3SQ ,NLIMB    ,NLIMBSQ  ,&
  & NSYRCD   ,NSYRCDSQ ,NSCAT4   ,NSCAT4SQ ,&
  & NSCAT5   ,NSCAT5SQ ,NSCAT6   ,NSCAT6SQ ,&
+ & NSCAT7   ,NSCAT7SQ ,NSCAT8   ,NSCAT8SQ ,&
  & NEWPPCD  ,NEWPPCDSQ,NJWPPCD  ,NJWPPCDSQ          ,&
  & NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ           ,&
  & NMETAR   ,NMETARSQ ,NPGPS    ,NPGPSSQ            ,&
@@ -112,7 +113,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KOTSQNO
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KCDSQNO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abortdb.h"
+#include "abortdb.intfb.h"
 
 !*
 !-----------------------------------------------------------------------
@@ -326,12 +327,20 @@ IF(CDMAP == 'SQTOCODE' )     THEN
     ELSEIF(KCDSQNO == NDERS1SQ)       THEN
       KCDTYP  = NDERS1
 
+<<<<<<< HEAD
 !*          3.4.5 BUFR MOORED BUOY
+=======
+!*          3.4.5  ERS1 AS DRIBU
+>>>>>>> mf-CY46T1_bf.02
 
     ELSEIF(KCDSQNO == NBUOYMSQ)       THEN
       KCDTYP  = NBUOYM
 
+<<<<<<< HEAD
 !*          3.4.6  BUFR DRIFTING BUOY
+=======
+!*          3.4.6  ERS1 AS DRIBU
+>>>>>>> mf-CY46T1_bf.02
 
     ELSEIF(KCDSQNO == NBUOYDSQ)       THEN
       KCDTYP  = NBUOYD
@@ -608,6 +617,16 @@ IF(CDMAP == 'SQTOCODE' )     THEN
 
     ELSEIF(KCDSQNO == NSCAT6SQ)            THEN
       KCDTYP  = NSCAT6
+
+!*          3.9.7  SCATT. CODE TYPE 7
+
+    ELSEIF(KCDSQNO == NSCAT7SQ)            THEN
+      KCDTYP  = NSCAT7
+
+!*          3.9.8  SCATT. CODE TYPE 8
+
+    ELSEIF(KCDSQNO == NSCAT8SQ)            THEN
+      KCDTYP  = NSCAT8
 
 !*          3.9.7  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 

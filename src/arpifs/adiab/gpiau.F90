@@ -1,4 +1,4 @@
-SUBROUTINE GPIAU(KPROMA,KFLEVG,KST,KND,PGFL,PIAUGFL)
+SUBROUTINE GPIAU(YGFL,KPROMA,KFLEVG,KST,KND,PGFL,PIAUGFL)
 
 ! GPIAU - gridpoint IAU for purely grid-point GFL.
 
@@ -31,17 +31,19 @@ SUBROUTINE GPIAU(KPROMA,KFLEVG,KST,KND,PGFL,PIAUGFL)
 
 ! Modifications
 ! -------------
+!   Sept. 2018  P. Brousseau   Take care of negative humidity
 ! End Modifications
 ! -----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
 
 ! -----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TYPE_GFLD)   ,INTENT(IN)    :: YGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST
@@ -67,7 +69,8 @@ DO JGFL=1,YGFL%NUMFLDS
     IF (LLDO) THEN
       DO JLEV=1,KFLEVG
         DO JROF=KST,KND
-          PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP)=PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP) + PIAUGFL(JROF,JLEV,1)
+          PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP)=MAX(0._JPRB, &
+           & PGFL(JROF,JLEV,YGFL%YCOMP(JGFL)%MP) + PIAUGFL(JROF,JLEV,1))
         ENDDO
       ENDDO
     ENDIF

@@ -19,4 +19,5 @@ CREATE VIEW obsort_radiance_body AS
      AND  paral($pe, target)
      AND  radiance_body.len > 0
      AND  radiance_body.len == body.len
+     ORDERBY seqno
 ;

@@ -41,7 +41,6 @@ program Test_Match_AMD
   !  #]
   !  #[ modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Match_AMD_Module, only: Find_Matching_AMD_Profile
   USE L2B_Proc_Settings, only: L2BP_Settings_type, &
                                Init_L2B_Proc_Settings, &
@@ -184,8 +183,8 @@ program Test_Match_AMD
   !  #]
 
   ! print the settings defined in Set_L2B_Proc_Settings
-  ! and any changed added to them by the command line options
-  call Print_L2B_Proc_Settings(L2BP_Settings,"L2BP_Settings",error_flag)
+  ! and any changes added to them by the command line options
+  !call Print_L2B_Proc_Settings(L2BP_Settings,"L2BP_Settings",error_flag)
 
   !call Init_Logging("DEBUG","NOOP",error_flag)
   call Init_Logging(L2BP_Settings%Stdout_Log_Level,&
@@ -370,8 +369,9 @@ program Test_Match_AMD
   
   ! clean up, free allocated memory
 
-  call DeleteWorkingData(WorkingData)
-
+  call DeleteWorkingData(WorkingData, error_flag)
+  call catch_error(error_flag, "DeleteWorkingData")
+  
   call Delete_L1B_HDR_DataStructure(L1B_Headers)
   IF (associated(L1B)) THEN
      brc_loop2_L1B: DO iBRC=1,size(L1B)

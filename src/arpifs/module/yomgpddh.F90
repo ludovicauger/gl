@@ -21,7 +21,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: GMVTNDSL_DDH(:,:,:,:) !
 REAL(KIND=JPRB),ALLOCATABLE:: GFLTNDSL_DDH(:,:,:,:) !
 END TYPE TGPDDH
 
-TYPE(TGPDDH), POINTER :: YRGPDDH => NULL()
+!!TYPE(TGPDDH), POINTER :: YRGPDDH => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMGPDDH

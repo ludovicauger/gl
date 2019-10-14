@@ -1,5 +1,5 @@
-SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDQM3D,LDINTLIN,&
-  & CDSLINT)
+SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDQM3D,LDQML3D,&
+  & LDINTLIN,CDSLINT)
 
 !**** *SUCSLINT*   - Set kind of semi-Lagrangian interpolation
 !                    of GFL fields.
@@ -62,6 +62,7 @@ SUBROUTINE SUCSLINT(LDSLHD,LDCOMAD,LDVSPLIP,LDHV,LDQM,LDQMH,LDQM3D,LDINTLIN,&
 !   30-Mar-2011 S. Malardel  add LDINTLIN
 !   S. Malardel (Nov 2013): COMAD weights for SL interpolations
 !   Feb 2014    M. Diamantakis add LAITQM3D
+!   Feb 2016    M. Diamantakis add LAITQML3D
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -78,6 +79,7 @@ LOGICAL,INTENT(IN)            :: LDHV
 LOGICAL,INTENT(IN)            :: LDQM
 LOGICAL,INTENT(IN)            :: LDQMH
 LOGICAL,INTENT(IN)            :: LDQM3D
+LOGICAL,INTENT(IN)            :: LDQML3D
 LOGICAL,INTENT(IN)            :: LDINTLIN
 CHARACTER(LEN=12),INTENT(OUT) :: CDSLINT
 
@@ -129,6 +131,8 @@ ELSE
   ELSE
     IF(LDQM3D) THEN
       CDSLINT='LAITQM3D    '
+    ELSEIF(LDQML3D) THEN
+      CDSLINT='LAITQML3D   '
     ELSEIF(LDQM) THEN
       IF(LDCOMAD) THEN
         CDSLINT='LAITQM(MAD) '

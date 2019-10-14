@@ -1,6 +1,6 @@
 PROGRAM bufr2odb
 #ifdef ODB_API_SUPPORT
- USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE PARKIND1  ,ONLY : JPIM, JPRD
  USE MPL_MODULE  ,ONLY : MPL_INIT, MPL_END
 !
 !
@@ -51,7 +51,6 @@ PROGRAM bufr2odb
  USE odb_module
  USE mpl_module
  USE init_module
- USE bufr_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
     implicit none
@@ -84,12 +83,12 @@ PROGRAM bufr2odb
     character(len=12)                  :: no_mess
 
     logical                            :: LL_error, LLrepack
-    REAL(KIND=JPRB)                    :: pet, het
-    REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
-    REAL(KIND=JPRB)                    :: ZHOOK_HANDLE_OMP
+    REAL(KIND=JPRD)                    :: pet, het
+    REAL(KIND=JPRD)                    :: ZHOOK_HANDLE
+    REAL(KIND=JPRD)                    :: ZHOOK_HANDLE_OMP
     INTEGER(KIND=JPIM)                 :: number_of_pools_actual
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
-    LOGICAL                            :: lallsky
+    LOGICAL                            :: lallsky, macc, macc_206
 
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
     CALL MPL_INIT(KOUTPUT=1)
@@ -132,8 +131,10 @@ PROGRAM bufr2odb
 
     thinning=1
     lallsky=.false.
-    pet=0.1_JPRB ! degrees
-    het=5.0_JPRB ! meters
+    pet=0.1_JPRD ! degrees
+    het=5.0_JPRD ! meters
+    macc=.false.
+    macc_206=.false.
 
   subsets_per_pool_file = ""
   number_of_pools = 1
@@ -165,6 +166,11 @@ PROGRAM bufr2odb
     elseif(carg(j) == '-het' .AND. j < narg) then
        read(carg(j+1),*) het ! station height error tolerance
        j = j + 1
+    elseif(carg(j) == '-macc' .AND. j < narg) then
+       macc=.true.
+    elseif(carg(j) == '-macc-206' .AND. j < narg) then
+       macc=.true.
+       macc_206=.true.
     else
       if (myproc == 1) write(0,*) '***Error: Unrecognized arg#',j,' "'//trim(carg(j))//'"'
       LL_error = .TRUE.
@@ -245,6 +251,10 @@ PROGRAM bufr2odb
     call b2o_set_verbose(options, .true.)
     call b2o_set_position_error_tolerance(options, pet)
     call b2o_set_height_error_tolerance(options, het)
+
+    ! Tweaks for MACC/CAMS project
+    options%macc = macc
+    options%macc_206 = macc_206
 
     context => b2o_context_default()
     context%mpi_rank = myproc

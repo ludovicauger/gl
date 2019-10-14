@@ -16,7 +16,6 @@ program Test_L2b_Wind_Profiles_MDS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE l2b_wind_profiles_mds
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian, &

@@ -3,7 +3,11 @@ SUBROUTINE codb2netcdf(title, ncfile, namecfg, sql_query, &
      & idtnum, ipoolno, &
      & odb_type_tag, odb_name_tag, odb_nickname_tag)
 
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM, JPRD
+>>>>>>> mf-CY46T1_bf.02
 USE ODBNETCDF, ONLY : to_netcdf, init_cdf 
 
 implicit none
@@ -15,7 +19,7 @@ character(len=*), intent(in) :: odb_type_tag, odb_name_tag, odb_nickname_tag
 
 INTEGER(KIND=JPIM) :: itype(ncols)
 character(len=4096) types(ncols), names(ncols), nicknames(ncols)
-REAL(KIND=JPRB) :: nmdi, rmdi, mdi
+REAL(KIND=JPRD) :: nmdi, rmdi, mdi
 INTEGER(KIND=JPIM) :: istart, iend, j
 character(len=1) ODB_tag_delim, env
 logical LLnopacking, LLdebug_mode

@@ -73,6 +73,7 @@
 !!      J.-P. Chaboureau & J.-P. Pinty
 !!                  24/03/01 Update XCRIAUTI for cirrus cases
 !!      J.-P. Pinty 24/11/01 Update ICE3/ICE4 options
+!!      S. Riette 2016-11: new ICE3/ICE4 options
 !!
 !-------------------------------------------------------------------------------
 !
@@ -98,6 +99,7 @@ USE MODI_READ_XKER_SDRYG
 USE MODI_READ_XKER_RDRYG
 USE MODI_READ_XKER_SWETH
 USE MODI_READ_XKER_GWETH
+USE MODI_READ_XKER_RWETH
 !
 IMPLICIT NONE
 !
@@ -125,11 +127,13 @@ INTEGER :: J1,J2              ! Internal loop indexes
 REAL :: ZT                    ! Work variable
 REAL :: ZVTRMAX               ! Raindrop maximal fall velocity
 REAL :: ZRHO00                ! Surface reference air density
+REAL :: ZE, ZRV               ! Work array for ZRHO00 computation
 REAL :: ZRATE                 ! Geometrical growth of Lbda in the tabulated
                               ! functions and kernels
 REAL :: ZBOUND                ! XDCSLIM*Lbda_s: upper bound for the partial
                               ! integration of the riming rate of the aggregates
-REAL :: ZEGS, ZEGR, ZEHS, ZEHG! Bulk collection efficiencies
+REAL :: ZEGS, ZEGR, ZEHS, &   ! Bulk collection efficiencies
+      & ZEHG, ZEHR
 !
 INTEGER :: IND                ! Number of interval to integrate the kernels
 REAL :: ZESR                  ! Mean efficiency of rain-aggregate collection
@@ -147,19 +151,19 @@ REAL     :: ZXR     ! Value of x_r in N_r = C_r lambda_r ** x_r
 !
 INTEGER  :: KND
 INTEGER  :: KACCLBDAS,KACCLBDAR,KDRYLBDAG,KDRYLBDAS,KDRYLBDAR
-INTEGER  :: KWETLBDAS,KWETLBDAG,KWETLBDAH
+INTEGER  :: KWETLBDAS,KWETLBDAG,KWETLBDAR,KWETLBDAH
 REAL     :: PALPHAR,PALPHAS,PALPHAG,PALPHAH
 REAL     :: PNUR,PNUS,PNUG,PNUH
 REAL     :: PBR,PBS,PBG
 REAL     :: PCR,PCS,PCG,PCH
 REAL     :: PDR,PDS,PDG,PDH
-REAL     :: PESR,PEGS,PEGR,PEHS,PEHG
+REAL     :: PESR,PEGS,PEGR,PEHS,PEHG,PEHR
 REAL     :: PFDINFTY
 REAL     :: PACCLBDAS_MAX,PACCLBDAR_MAX,PACCLBDAS_MIN,PACCLBDAR_MIN
 REAL     :: PDRYLBDAG_MAX,PDRYLBDAS_MAX,PDRYLBDAG_MIN,PDRYLBDAS_MIN
 REAL     :: PDRYLBDAR_MAX,PDRYLBDAR_MIN
 REAL     :: PWETLBDAS_MAX,PWETLBDAG_MAX,PWETLBDAS_MIN,PWETLBDAG_MIN
-REAL     :: PWETLBDAH_MAX,PWETLBDAH_MIN
+REAL     :: PWETLBDAR_MAX,PWETLBDAH_MAX,PWETLBDAR_MIN,PWETLBDAH_MIN
 !-------------------------------------------------------------------------------
 !
 !
@@ -179,9 +183,9 @@ REAL     :: PWETLBDAH_MAX,PWETLBDAH_MIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('INI_RAIN_ICE',0,ZHOOK_HANDLE)
 IF (CSEDIM == 'SPLI') THEN
- IF (HCLOUD == 'ICE4') THEN
+ IF (HCLOUD == 'OLD4') THEN
   ZVTRMAX = 40.
- ELSE IF (HCLOUD == 'ICE3') THEN
+ ELSE IF (HCLOUD == 'OLD3') THEN
   ZVTRMAX = 10.
  END IF
 END IF
@@ -189,7 +193,7 @@ END IF
 !*       1.2    Compute the number of small time step integration
 !
 KSPLITR = 1
-IF (CSEDIM == 'SPLI') THEN
+IF (CSEDIM == 'SPLI' .AND. HCLOUD(1:3)=='OLD') THEN
  SPLIT : DO
   ZT = PTSTEP / FLOAT(KSPLITR)
   IF ( ZT * ZVTRMAX / PDZMIN .LT. 1.) EXIT SPLIT
@@ -389,9 +393,9 @@ XLBDAG_MAX = 100000.0
 ZCONC_MAX  = 1.E6 ! Maximal concentration for falling particules set to 1 per cc
 IF(XCCS>0. .AND. XCXS>0. )XLBDAS_MAX = ( ZCONC_MAX/XCCS )**(1./XCXS)
 !
-IF (HCLOUD == 'ICE4') THEN
+IF (HCLOUD == 'ICE4' .OR. HCLOUD == 'OLD4') THEN
   ALLOCATE( XRTMIN(7) )
-ELSE IF (HCLOUD == 'ICE3') THEN
+ELSE IF (HCLOUD == 'ICE3' .OR. HCLOUD == 'OLD3') THEN
   ALLOCATE( XRTMIN(6) )
 END IF
 !
@@ -401,7 +405,7 @@ XRTMIN(3) = 1.0E-20
 XRTMIN(4) = 1.0E-20
 XRTMIN(5) = 1.0E-15
 XRTMIN(6) = 1.0E-15
-IF (HCLOUD == 'ICE4') XRTMIN(7) = 1.0E-15
+IF (HCLOUD == 'ICE4' .OR. HCLOUD == 'OLD4') XRTMIN(7) = 1.0E-15
 !
 XCONC_SEA=1E8 ! 100/cm3
 XCONC_LAND=3E8 ! 300/cm3
@@ -418,7 +422,11 @@ XCONC_URBAN=5E8 ! 500/cm3
 XCEXVT = 0.4
 !
 IKB = 1 + JPVEXT
-ZRHO00 = XP00/(XRD*XTHVREFZ(IKB))
+!ZRHO00 = XP00/(XRD*XTHVREFZ(IKB))
+!According to Foote and Du Toit (1969) and List (1958), ZRHO00 must be computed for Hu=50%, P=101325Pa and T=293.15K
+ZE = (50./100.) * EXP(XALPW-XBETAW/293.15-XGAMW*LOG(293.15))
+ZRV = (XRD/XRV) * ZE / (101325.-ZE)
+ZRHO00 = 101325.*(1.+ZRV)/(XRD+ZRV*XRV)/293.15
 !
 !*       4.2    Constants for sedimentation
 !
@@ -437,6 +445,8 @@ XFSEDI   = (4.*XPI*900.)**(-XEXCSEDI) *                         &
            XC_I*XAI*MOMG(XALPHAI,XNUI,XBI+XDI) *                &
            ((XAI*MOMG(XALPHAI,XNUI,XBI)))**(-XEXRSEDI) *        &
            (ZRHO00)**XCEXVT
+!When we do not use computations for columns, I think we must uncomment line just below
+!XEXCSEDI = XEXCSEDI * 3. to be checked
 !
 !  Computations made for Columns
 !
@@ -625,6 +635,9 @@ XEXCRIMSG= XEXCRIMSS
 XCRIMSG  = XCRIMSS
 XSRIMCG  = XCCS*XAS*MOMG(XALPHAS,XNUS,XBS)
 XEXSRIMCG= XCXS-XBS
+XSRIMCG2 = XCCS*XAG*MOMG(XALPHAS,XNUS,XBG)
+XSRIMCG3 = XFRACM90
+XEXSRIMCG2=XCXS-XBG
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
@@ -640,11 +653,13 @@ ZRATE = EXP(LOG(XGAMINC_BOUND_MAX/XGAMINC_BOUND_MIN)/FLOAT(NGAMINC-1))
 !
 IF( .NOT.ALLOCATED(XGAMINC_RIM1) ) ALLOCATE( XGAMINC_RIM1(NGAMINC) )
 IF( .NOT.ALLOCATED(XGAMINC_RIM2) ) ALLOCATE( XGAMINC_RIM2(NGAMINC) )
+IF( .NOT.ALLOCATED(XGAMINC_RIM4) ) ALLOCATE( XGAMINC_RIM4(NGAMINC) )
 !
 DO J1=1,NGAMINC
   ZBOUND = XGAMINC_BOUND_MIN*ZRATE**(J1-1)
   XGAMINC_RIM1(J1) = GAMMA_INC(XNUS+(2.0+XDS)/XALPHAS,ZBOUND)
   XGAMINC_RIM2(J1) = GAMMA_INC(XNUS+XBS/XALPHAS      ,ZBOUND)
+  XGAMINC_RIM4(J1) = GAMMA_INC(XNUS+XBG/XALPHAS      ,ZBOUND)
 END DO
 !
 XRIMINTP1 = XALPHAS / LOG(ZRATE)
@@ -832,6 +847,8 @@ XCOLEXIG = 0.1  ! Temperature factor of the I+G collection efficiency
 WRITE (KLUOUT, FMT=*) ' NEW Constants for the cloud ice collection by the graupeln'
 WRITE (KLUOUT, FMT=*) ' XCOLIG, XCOLEXIG  = ',XCOLIG,XCOLEXIG
 XFIDRYG = (XPI/4.0)*XCOLIG*XCCG*XCG*(ZRHO00**XCEXVT)*MOMG(XALPHAG,XNUG,XDG+2.0)
+XEXFIDRYG=(XCXG-XDG-2.)/(XCXG-XBG)
+XFIDRYG2=XFIDRYG/XCOLIG*(XAG*XCCG*MOMG(XALPHAG,XNUG,XBG))**(-XEXFIDRYG)
 !
 GFLAG = .TRUE.
 IF (GFLAG) THEN
@@ -1049,10 +1066,14 @@ END IF
 !*       9.2.1  Constant for the cloud droplet and cloud ice collection
 !               by the hailstones
 !
+XCOLIH   = 0.01 ! Collection efficiency of I+H
+XCOLEXIH = 0.1  ! Temperature factor of the I+H collection efficiency
 XFWETH = (XPI/4.0)*XCCH*XCH*(ZRHO00**XCEXVT)*MOMG(XALPHAH,XNUH,XDH+2.0)
 !
 !*       9.2.2  Constants for the aggregate collection by the hailstones
 !
+XCOLSH   = 0.01 ! Collection efficiency of S+H
+XCOLEXSH = 0.1  ! Temperature factor of the S+H collection efficiency
 XFSWETH = (XPI/4.0)*XCCH*XCCS*XAS*(ZRHO00**XCEXVT)
 !
 XLBSWETH1   =    MOMG(XALPHAH,XNUH,2.)*MOMG(XALPHAS,XNUS,XBS)
@@ -1061,11 +1082,21 @@ XLBSWETH3   =                          MOMG(XALPHAS,XNUS,XBS+2.)
 !
 !*       9.2.3  Constants for the graupel collection by the hailstones
 !
+XCOLGH   = 0.01 ! Collection efficiency of G+H
+XCOLEXGH = 0.1  ! Temperature factor of the G+H collection efficiency
 XFGWETH = (XPI/4.0)*XCCH*XCCG*XAG*(ZRHO00**XCEXVT)
 !
 XLBGWETH1   =    MOMG(XALPHAH,XNUH,2.)*MOMG(XALPHAG,XNUG,XBG)
 XLBGWETH2   = 2.*MOMG(XALPHAH,XNUH,1.)*MOMG(XALPHAG,XNUG,XBG+1.)
 XLBGWETH3   =                          MOMG(XALPHAG,XNUG,XBG+2.)
+!
+!*       9.2.3 bis Constants for the rain collection by the hailstones
+!
+XFRWETH = (XPI/4.0)*XCCH*XCCR*XAR*(ZRHO00**XCEXVT)
+!
+XLBRWETH1   =    MOMG(XALPHAH,XNUH,2.)*MOMG(XALPHAR,XNUR,XBR)
+XLBRWETH2   = 2.*MOMG(XALPHAH,XNUH,1.)*MOMG(XALPHAR,XNUR,XBR+1.)
+XLBRWETH3   =                          MOMG(XALPHAR,XNUR,XBR+2.)
 !
 ! Notice: One magnitude of lambda discretized over 10 points
 !
@@ -1081,9 +1112,15 @@ XWETLBDAG_MAX = 1.0E7 ! Max value of Lbda_g to tabulate XKER_GWETH
 ZRATE = LOG(XWETLBDAG_MAX/XWETLBDAG_MIN)/FLOAT(NWETLBDAG-1)
 XWETINTP1G = 1.0 / ZRATE
 XWETINTP2G = 1.0 - LOG( XWETLBDAG_MIN ) / ZRATE
+NWETLBDAR = 40
+XWETLBDAR_MIN = 1.0E3 ! Minimal value of Lbda_r to tabulate XKER_RWETH
+XWETLBDAR_MAX = 1.0E7 ! Maximal value of Lbda_r to tabulate XKER_RWETH
+ZRATE = LOG(XWETLBDAR_MAX/XWETLBDAR_MIN)/FLOAT(NWETLBDAR-1)
+XWETINTP1R = 1.0 / ZRATE
+XWETINTP2R = 1.0 - LOG( XWETLBDAR_MIN ) / ZRATE
 NWETLBDAH = 40
-XWETLBDAH_MIN = 1.0E3 ! Min value of Lbda_h to tabulate XKER_SWETH,XKER_GWETH
-XWETLBDAH_MAX = 1.0E7 ! Max value of Lbda_h to tabulate XKER_SWETH,XKER_GWETH
+XWETLBDAH_MIN = 1.0E3 ! Min value of Lbda_h to tabulate XKER_SWETH,XKER_GWETH,XKER_RWETH
+XWETLBDAH_MAX = 1.0E7 ! Max value of Lbda_h to tabulate XKER_SWETH,XKER_GWETH,XKER_RWETH
 ZRATE = LOG(XWETLBDAH_MAX/XWETLBDAH_MIN)/FLOAT(NWETLBDAH-1)
 XWETINTP1H = 1.0 / ZRATE
 XWETINTP2H = 1.0 - LOG( XWETLBDAH_MIN ) / ZRATE
@@ -1219,6 +1256,72 @@ IF( (KWETLBDAH/=NWETLBDAH) .OR. (KWETLBDAG/=NWETLBDAG) .OR. (KND/=IND) .OR. &
                      PWETLBDAH_MAX,PWETLBDAG_MAX,PWETLBDAH_MIN,PWETLBDAG_MIN, &
                      PFDINFTY,XKER_GWETH                                      )
   WRITE(UNIT=KLUOUT,FMT='(" Read XKER_GWETH")')
+END IF
+!
+!
+IND      = 50    ! Number of interval used to integrate the dimensional
+ZEHR     = 1.0   ! distributions when computing the kernel XKER_RWETH
+ZFDINFTY = 20.0
+!
+IF( .NOT.ALLOCATED(XKER_RWETH) ) ALLOCATE( XKER_RWETH(NWETLBDAH,NWETLBDAR) )
+!
+CALL READ_XKER_RWETH (KWETLBDAH,KWETLBDAR,KND,                              &
+                   PALPHAH,PNUH,PALPHAR,PNUR,PEHR,PBR,PCH,PDH,PCR,PDR,      &
+                   PWETLBDAH_MAX,PWETLBDAR_MAX,PWETLBDAH_MIN,PWETLBDAR_MIN, &
+                   PFDINFTY                                                 )
+IF( (KWETLBDAH/=NWETLBDAH) .OR. (KWETLBDAR/=NWETLBDAR) .OR. (KND/=IND) .OR. &
+    (PALPHAH/=XALPHAH) .OR. (PNUH/=XNUH)                               .OR. &
+    (PALPHAR/=XALPHAR) .OR. (PNUR/=XNUR)                               .OR. &
+    (PEHR/=ZEHR) .OR. (PBR/=XBR)                                       .OR. &
+    (PCH/=XCH) .OR. (PDH/=XDH) .OR. (PCR/=XCR) .OR. (PDR/=XDR)         .OR. &
+    (PWETLBDAH_MAX/=XWETLBDAH_MAX) .OR. (PWETLBDAR_MAX/=XWETLBDAR_MAX) .OR. &
+    (PWETLBDAH_MIN/=XWETLBDAH_MIN) .OR. (PWETLBDAR_MIN/=XWETLBDAR_MIN) .OR. &
+    (PFDINFTY/=ZFDINFTY)                                               ) THEN
+  CALL RZCOLX ( IND, XALPHAH, XNUH, XALPHAR, XNUR,                          &
+                ZEHR, XBR, XCH, XDH, XCR, XDR,                              &
+                XWETLBDAH_MAX, XWETLBDAR_MAX, XWETLBDAH_MIN, XWETLBDAR_MIN, &
+                ZFDINFTY, XKER_RWETH                                        )
+  WRITE(UNIT=KLUOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KLUOUT,FMT='("**** UPDATE NEW SET OF RWETH KERNELS ****")')
+  WRITE(UNIT=KLUOUT,FMT='("*****************************************")')
+  WRITE(UNIT=KLUOUT,FMT='("!")')
+  WRITE(UNIT=KLUOUT,FMT='("KND=",I3)') IND
+  WRITE(UNIT=KLUOUT,FMT='("KWETLBDAH=",I3)') NWETLBDAH
+  WRITE(UNIT=KLUOUT,FMT='("KWETLBDAR=",I3)') NWETLBDAR
+  WRITE(UNIT=KLUOUT,FMT='("PALPHAH=",E13.6)') XALPHAH
+  WRITE(UNIT=KLUOUT,FMT='("PNUH=",E13.6)') XNUH
+  WRITE(UNIT=KLUOUT,FMT='("PALPHAR=",E13.6)') XALPHAR
+  WRITE(UNIT=KLUOUT,FMT='("PNUR=",E13.6)') XNUR
+  WRITE(UNIT=KLUOUT,FMT='("PEHR=",E13.6)') ZEHR
+  WRITE(UNIT=KLUOUT,FMT='("PBR=",E13.6)') XBR
+  WRITE(UNIT=KLUOUT,FMT='("PCH=",E13.6)') XCH
+  WRITE(UNIT=KLUOUT,FMT='("PDH=",E13.6)') XDH
+  WRITE(UNIT=KLUOUT,FMT='("PCR=",E13.6)') XCR
+  WRITE(UNIT=KLUOUT,FMT='("PDR=",E13.6)') XDR
+  WRITE(UNIT=KLUOUT,FMT='("PWETLBDAH_MAX=",E13.6)') &
+                                                    XWETLBDAH_MAX
+  WRITE(UNIT=KLUOUT,FMT='("PWETLBDAR_MAX=",E13.6)') &
+                                                    XWETLBDAR_MAX
+  WRITE(UNIT=KLUOUT,FMT='("PWETLBDAH_MIN=",E13.6)') &
+                                                    XWETLBDAH_MIN
+  WRITE(UNIT=KLUOUT,FMT='("PWETLBDAR_MIN=",E13.6)') &
+                                                    XWETLBDAR_MIN
+  WRITE(UNIT=KLUOUT,FMT='("PFDINFTY=",E13.6)') ZFDINFTY
+  WRITE(UNIT=KLUOUT,FMT='("!")')
+  WRITE(UNIT=KLUOUT,FMT='("IF( PRESENT(PKER_RWETH) ) THEN")')
+  DO J1 = 1 , NWETLBDAH
+    DO J2 = 1 , NWETLBDAR
+    WRITE(UNIT=KLUOUT,FMT='("PKER_RWETH(",I3,",",I3,") = ",E13.6)') &
+                        J1,J2,XKER_RWETH(J1,J2)
+    END DO
+  END DO
+  WRITE(UNIT=KLUOUT,FMT='("END IF")')
+  ELSE
+  CALL READ_XKER_RWETH (KWETLBDAH,KWETLBDAR,KND,                              &
+                     PALPHAH,PNUH,PALPHAR,PNUR,PEHR,PBR,PCH,PDH,PCR,PDR,      &
+                     PWETLBDAH_MAX,PWETLBDAR_MAX,PWETLBDAH_MIN,PWETLBDAR_MIN, &
+                     PFDINFTY,XKER_RWETH                                      )
+  WRITE(UNIT=KLUOUT,FMT='(" Read XKER_RWETH")')
 END IF
 !
 !

@@ -1,5 +1,9 @@
 MODULE odbnetcdf
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM, JPRD
+>>>>>>> mf-CY46T1_bf.02
 
 USE odbshared
 USE odbmp
@@ -26,8 +30,8 @@ INTEGER(KIND=JPIM) :: icdf_int     = -1
 INTEGER(KIND=JPIM) :: icdf_float   = -1
 INTEGER(KIND=JPIM) :: icdf_double  = -1
 INTEGER(KIND=JPIM) :: icdf_unknown = -1
-REAL(KIND=JPRB), parameter :: too_big4float = 1.7E+38_JPRB
-REAL(KIND=JPRB), parameter :: too_tiny = 1E-15_JPRB
+REAL(KIND=JPRD), parameter :: too_big4float = 1.7E+38_JPRD
+REAL(KIND=JPRD), parameter :: too_tiny = 1E-15_JPRD
 
 PUBLIC :: ODB_to_netcdf
 PUBLIC :: to_netcdf
@@ -54,15 +58,19 @@ END SUBROUTINE init_cdf
 SUBROUTINE modify_type(pd, mdi, itype, ipack, scale_factor, add_offset, pref_out, LDnopacking)
 implicit none
 REAL(KIND=JPRD), intent(in) :: pd(:)
+<<<<<<< HEAD
 REAL(KIND=JPRB), intent(in) :: mdi
+=======
+REAL(KIND=JPRD), intent(in) :: mdi
+>>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM), intent(inout) :: itype
 INTEGER(KIND=JPIM), intent(out) :: ipack
-REAL(KIND=JPRB), intent(out) :: scale_factor, add_offset, pref_out
+REAL(KIND=JPRD), intent(out) :: scale_factor, add_offset, pref_out
 logical, intent(in) :: LDnopacking
 INTEGER(KIND=JPIM) j, nrows, count_mdis, count_zeros, count_thesame, count_ints, iref
-REAL(KIND=JPRB)    :: zmin, zmax, zref
-REAL(KIND=JPRB), parameter :: rmax_byte_dist  =   127_JPRB
-REAL(KIND=JPRB), parameter :: rmax_short_dist = 32767_JPRB
+REAL(KIND=JPRD)    :: zmin, zmax, zref
+REAL(KIND=JPRD), parameter :: rmax_byte_dist  =   127_JPRD
+REAL(KIND=JPRD), parameter :: rmax_short_dist = 32767_JPRD
 ipack = 0
 scale_factor = 1
 add_offset = 0
@@ -139,7 +147,7 @@ else if (count_mdis < nrows .AND. &
     itype = icdf_short
     ipack = 2
   else if (itype /= icdf_int) then
-    scale_factor = (zmax - zmin)/(rmax_short_dist - 1.0_JPRB)
+    scale_factor = (zmax - zmin)/(rmax_short_dist - 1.0_JPRD)
     add_offset = zmin
     itype = icdf_short
     ipack = 2
@@ -157,16 +165,21 @@ character(len=*), intent(in) :: title, ncfile, namecfg, sql_query
 character(len=*), intent(in) :: odb_type(:), odb_name(:), odb_nickname(:)
 REAL(KIND=JPRD), intent(in) :: d(:,:)
 INTEGER(KIND=JPIM), intent(inout) :: itype(:)
-REAL(KIND=JPRB), intent(in) :: mdi
+REAL(KIND=JPRD), intent(in) :: mdi
 INTEGER(KIND=JPIM), intent(in) :: ipoolno
 logical, intent(in) :: LDnopacking, LDdebug_mode
 INTEGER(KIND=JPIM) i, j, nrows, ncols, iret, ncid, icnt, ios, ii_cnt
 INTEGER(KIND=JPIM) icolid(size(itype)), ipack(size(itype)), idx(size(itype))
+<<<<<<< HEAD
 REAL(KIND=JPRB) :: scale_factor(size(itype)), add_offset(size(itype))
 REAL(KIND=JPRB) :: mdi_out(size(itype)), itype_orig(size(itype))
+=======
+REAL(KIND=JPRD) :: scale_factor(size(itype)), add_offset(size(itype))
+REAL(KIND=JPRD) :: mdi_out(size(itype)), itype_orig(size(itype))
+>>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRD), allocatable :: zbuf(:)
 character(len=256), allocatable, save :: refname(:), mapname(:), long_name(:), units(:)
-REAL(KIND=JPRB), allocatable, save :: a(:), b(:)  ! for linear conversions : A * x + B
+REAL(KIND=JPRD), allocatable, save :: a(:), b(:)  ! for linear conversions : A * x + B
 character(len=4096) cline
 character(len=4096) CL_namecfg
 character(len=4096), save :: CL_namecfg_last = ' '
@@ -367,7 +380,7 @@ character(len=*), intent(in), optional :: setvars(:)
 REAL(KIND=JPRD)            , intent(in), optional :: values(:)
 ! mdi = missing data indicator
 !       if not supplied, abs(ODB_NMDI) becomes the default
-REAL(KIND=JPRB), intent(in), optional :: mdi
+REAL(KIND=JPRD), intent(in), optional :: mdi
 ! rc = return code; if  >= 0, then indicates no. of rows processed on this call
 INTEGER(KIND=JPIM) :: rc
 
@@ -379,7 +392,7 @@ character(len=maxvarlen), allocatable :: names(:), types(:), ftntypes(:)
 character(len=4096)  CL_file, CL_title, CL_namecfg
 character(len=maxvarlen)  dbname, env
 INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), idx
-REAL(KIND=JPRB) mdi_out
+REAL(KIND=JPRD) mdi_out
 logical is_table
 logical LLnopacking, LLdebug_mode
 

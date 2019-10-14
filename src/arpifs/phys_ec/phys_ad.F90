@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_AD (KLEV, KLON, &       
+SUBROUTINE PHYS_AD (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON,  PVDIFTS,&       
                  &  PT5               , & 
                  &  PQ5               , &
                  &  PP5               , &
@@ -41,17 +41,26 @@ SUBROUTINE PHYS_AD (KLEV, KLON, &
 !*     Modified (31/03/04) : New Interface w/ 1D-Var TB-Obs. operator, clean-up. P.BAUER
 !*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
 !      K. Yessad (July 2014): Move some variables.
+!      P. Lopez (Sep 2015) : Added ZCAPE in call to adjoint and corrected ZCAPE5 dimension.
 !-------------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMRIP  , ONLY: YRRIP
+USE MODEL_PHYSICS_ECMWF_MOD      , ONLY : MODEL_PHYSICS_ECMWF_TYPE
+USE MODEL_PHYSICS_SIMPLINEAR_MOD , ONLY : MODEL_PHYSICS_SIMPLINEAR_TYPE
+USE YOERAD                       , ONLY : TERAD
+USE PARKIND1                     , ONLY : JPIM, JPRB
+USE YOMHOOK                      , ONLY : LHOOK,   DR_HOOK
+USE YOMRIP                       , ONLY : TRIP
 
 !-------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TERAD)         ,INTENT(INOUT)                           :: YDERAD
+TYPE(MODEL_PHYSICS_ECMWF_TYPE),INTENT(INOUT)                 :: YDML_PHY_EC
+TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT)            :: YDML_PHY_SLIN
+TYPE(TRIP)          ,INTENT(INOUT)                           :: YDRIP
 INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KLEV, KLON
+REAL(KIND=JPRB)    ,INTENT  (IN)                             :: PVDIFTS
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV+1) :: PPH5
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV)   :: PP5, PT5, PQ5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ5, PTENT5
@@ -69,7 +78,7 @@ REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON)        :: PFLS, PFLC
 !-------------------------------------------------------------------------
 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC5, ZQPROC5, ZUPROC5, ZVPROC5
-REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU5, ZV5, ZW5, ZTENU5, ZTENV5, ZQSAT5, ZCAPE5
+REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZU5, ZV5, ZW5, ZTENU5, ZTENV5, ZQSAT5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTTENU5, ZTTENV5, ZTTENT5, ZTTENQ5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZGEOM15, ZMFUDE_RATE5, ZMFDDE_RATE5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZLU5, ZLUDE5, ZMFU5, ZMFD5 
@@ -91,6 +100,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZCOVPTOT
 
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC, ZGAW
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZCAPE5, ZCAPE
 
 REAL (KIND=JPRB) :: ZTSPHY 
 
@@ -123,7 +133,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !-------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_AD',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(TSTEP=>YDRIP%TSTEP)
 !-------------------------------------------------------------------------
 
 IIDIA  =    1
@@ -168,7 +178,7 @@ DO JL = 1, KLON
 ENDDO
 
 !* Specific humidity at saturation
-CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP5, PT5, ZQSAT5, 2)
+CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, YDML_PHY_SLIN%YREPHLI%LPHYLIN, PP5, PT5, ZQSAT5, 2)
 
 ZTENT55D(:,:)=PTENT5(:,:)
 ZTENQ55D(:,:)=PTENQ5(:,:)
@@ -181,12 +191,13 @@ ZTTENT5(:,:)=PTENT5(:,:)
 ZTTENQ5(:,:)=PTENQ5(:,:)
 ZTTENU5(:,:)=ZTENU5(:,:)
 ZTTENV5(:,:)=ZTENV5(:,:)
-CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , KLEV                     , &
+CALL CUCALLN2 (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC, &
+            &  IIDIA   , IFDIA  , KLON   , KLEV                     , &
             &  LLLAND , LLSLPHY, LLRAIN1D                           , &
-            &  ZTSPHY                                               , &
+            &  ZTSPHY  ,PVDIFTS                                     , &
             &  PT5     , PQ5    , ZU5    , ZV5                      , &
             &  ZW5     , ZDIFTQ5, ZDIFTS5, PPH5                     , &
-            &  PP5     , PPH5   , ZGEOM15, ZGEOMH5                  ,  ZGAW, &
+            &  PP5     , PPH5   , ZGEOM15, ZGEOMH5,  ZGAW           , &
             &  ZTPROC5 , ZTTENT5, PTENT5 , ZQPROC5 , ZTTENQ5, PTENQ5, &
             &  ZUPROC5 , ZTTENU5, ZTENU5 , ZVPROC5 , ZTTENV5, ZTENV5, &
             &  ZARPRC5                                              , &
@@ -211,7 +222,8 @@ ZTENU55F(:,:)=ZTENU5(:,:)
 ZTENV55F(:,:)=ZTENV5(:,:)
 
 !* Simplified cloud scheme
-CALL CLOUDST (IIDIA  , IFDIA  , KLON   , ITDIA,  KLEV, &
+CALL CLOUDST (YDML_PHY_SLIN%YREPHLI,YDML_PHY_SLIN%YRPHNC,YDML_PHY_EC%YRECLD,YDML_PHY_EC%YRECLDP, &
+            & IIDIA  , IFDIA  , KLON   , ITDIA,  KLEV, &
             & LLRAIN1D , ZTSPHY                      , &
             & PPH5   , PP5    , PQ5    , ZQSAT5, PT5 , &
             & ZLUDE5 , ZLU5                          , &
@@ -277,6 +289,8 @@ ZTPROC(:,:) = 0.0_JPRB
 ZQPROC(:,:) = 0.0_JPRB
 ZUPROC(:,:) = 0.0_JPRB
 ZVPROC(:,:) = 0.0_JPRB
+
+ZCAPE(:) = 0.0_JPRB
  
 DO JL = 1, KLON
   ZFPLSL (JL,KLEV+1) = ZFPLSL (JL,KLEV+1) + PFLS (JL)
@@ -309,7 +323,8 @@ DO JL = 1, KLON
   ENDDO
 ENDDO
 
-CALL CLOUDSTAD (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
+CALL CLOUDSTAD (YDML_PHY_SLIN,YDML_PHY_EC%YRECLD,YDML_PHY_EC%YRECLDP, &
+             &  IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
              &  LLRAIN1D , ZTSPHY                       , &
              &  PPH5   , PP5    , PQ5    , ZQSAT5 , PT5 , &
              &  ZLUDE5 , ZLU5                           , &
@@ -332,12 +347,13 @@ DO JL = 1, KLON
     ZVPROC(JL,JK) = ZVPROC(JL,JK) + ZTENV(JL,JK)
   ENDDO
 ENDDO
-CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , KLEV                     , &
+CALL CUCALLN2AD (YDML_PHY_SLIN,YDML_PHY_EC, &
+              &  IIDIA   , IFDIA   , KLON   , KLEV                     , &
               &  LLLAND , LLRAIN1D                                     , &
               &  ZTSPHY                                                , &
               &  PT5     , PQ5     , ZU5,     ZV5                      , & 
               &  ZW5     , ZDIFTQ5 , ZDIFTS5, PPH5                     , & 
-              &  PP5     , PPH5    , ZGEOM15, ZGEOMH5                  ,  ZGAW, &
+              &  PP5     , PPH5    , ZGEOM15, ZGEOMH5,  ZGAW           , &
               &  ZTPROC5 , ZTENT55D, ZQPROC5 , ZTENQ55D                , &
               &  ZUPROC5 , ZTENU55D, ZVPROC5 , ZTENV55D                , &
               &  ZTENT55F, ZTENQ55F, ZTENU55F, ZTENV55F                , &
@@ -354,6 +370,7 @@ CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , KLEV                     , &
               &  ZLU     , ZLUDE   , ZMFU   , ZMFD                     , &
               &  ZDIFCQ  , ZDIFCS  , ZFHPCL , ZFHPCN                   , &
               &  ZFPLCL  , ZFPLCN  , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &
+              &  ZCAPE   ,&
               &  ZXEN    , ZTENX )
 
 CALL SATURAD (IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5, &

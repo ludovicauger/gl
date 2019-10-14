@@ -22,7 +22,7 @@ INTEGER(KIND=JPIM) :: NGPTOT
 INTEGER(KIND=JPIM) :: NGPTOT_CAP
 INTEGER(KIND=JPIM) :: NGPTOTMX
 INTEGER(KIND=JPIM) :: NGPTOTG
-INTEGER(KIND=JPIM), POINTER :: NGPTOTL(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NGPTOTL(:,:)
 
 !     ------------------------------------------------------------------
 !*    Other horizontal geometry quantities:
@@ -65,7 +65,6 @@ REAL(KIND=JPRB) :: SLHDP
 !     NLOEN(NDGSAG:NDGENG)  : number of active points on a parallel
 !     NLOENG(NDGSAG:NDGENG) : global version of NLOEN
 !     NMEN(NDGSAG:NDGENG)   : associated cut-off wave number
-!     NMENTC(NDGSAG:NDGENG) : same as NMEN but for truncation NTCMAX.
 !     NMENG(NDGSAG:NDGENG)   : global version of NMEN
 !     NDGLU(0:MAX(NSMAX,NMSMAX)) : number of active points in an hemisphere
 !                          for a given wave number m
@@ -86,9 +85,8 @@ REAL(KIND=JPRB)    :: RCOR0
 REAL(KIND=JPRB)    :: RCOR1
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: NLOEN(:)
-INTEGER(KIND=JPIM), POINTER     :: NLOENG(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: NLOENG(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NMEN(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NMENTC(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NMENG(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NDGLU(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: NSTAGP(:)
@@ -96,7 +94,6 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: NTSTAGP(:)
 
 END TYPE TGEM
 
-!!TYPE(TGEM), POINTER :: YRGEM => NULL() !! now obsolete
 
 !     ------------------------------------------------------------------
 

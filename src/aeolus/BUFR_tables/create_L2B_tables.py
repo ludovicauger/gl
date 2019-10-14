@@ -11,7 +11,7 @@
 from pybufr_ecmwf.bufr_table import Descriptor
 from pybufr_ecmwf.bufr_table import CompositeDescriptor
 from pybufr_ecmwf.bufr_table import BufrTable
-import numpy, sys
+import numpy, sys, time
 
 # ideas:
 # ==>add C-table for FLAG TABLE definitions
@@ -51,9 +51,10 @@ import numpy, sys
 #
 
 # varname, reference, name, unit, unit_scale, unit_reference, data_width
+# do not use local ECMWF codes anymore, only the proposed WMO codes
 B_entries = [
     ('sat_id', '001007', 'SATELLITE IDENTIFIER', 'CODE TABLE 001007', 0, 0, 10),
-    ('instr_id', '002019', 'SATELLITE INSTRUMENTS', 'CODE TABLE 002019', 0, 0, 11),
+    ('instr_id', '002019', 'SATELLITE INSTRUMENT', 'CODE TABLE 002019', 0, 0, 11),
     ('orig_center', '001033', 'IDENTIFICATION OF ORIGINATING/GENERATING CENTRE', 'CODE TABLE 001033', 0, 0, 8),
     ('orig_subcenter', '001034', 'IDENTIFICATION OF ORIGINATING/GENERATING SUB-CENTRE', 'CODE TABLE 001034', 0, 0, 8),
     ('year', '004001', 'YEAR', 'YEAR', 0, 0, 12),
@@ -62,41 +63,71 @@ B_entries = [
     ('hour', '004004', 'HOUR', 'HOUR', 0, 0, 5),
     ('minute', '004005', 'MINUTE', 'MINUTE', 0, 0, 6),
     ('seconds', '004007', 'SECONDS WITHIN A MINUTE (MICROSECOND ACCURACY)', 'SECOND', 6, 0, 26),
-    ('profile_id', '005234', 'PROFILE ID NUMBER', 'NUMERIC', 0, 0, 32), # profile_id
-    ('wind_id', '005236', 'OBSERVATION IDENTIFIER', 'NUMERIC', 0, 0, 32), # wind_id
-    ('channel', '005237', 'ADM RECEIVER CHANNEL', "CODE TABLE 005237", 0, 0, 2), # Mie=0 or Rayleigh=1
-    ('binclass', '040214', 'LIDAR L2B CLASSIFICATION TYPE', 'CODE TABLE 040214', 0, 0, 4), # Clear=0 or Cloud=1 or ...
-    ('coord_label', '008201', 'COORDINATES SIGNIFICANCE', 'CODE TABLE 008201', 0, 0, 4), # see table 8201 below
+    ('profile_id', '005068', 'PROFILE ID NUMBER', 'NUMERIC', 0, 0, 16), # profile_id
+    # WMO:         '005068'
+    # LOCAL:       '005234'
+    ('wind_id', '005070', 'OBSERVATION IDENTIFIER', 'NUMERIC', 0, 0, 30), # wind_id
+    # WMO:      '005070'
+    # LOCAL:    '005236'
+    ('channel', '005069', 'ADM RECEIVER CHANNEL', "CODE TABLE 005069", 0, 0, 2), # Mie=0 or Rayleigh=1
+    # WMO:      '005069'                          "CODE TABLE 005069"
+    # LOCAL:    '005237'                          "CODE TABLE 005237"
+    ('binclass', '040036', 'LIDAR L2B CLASSIFICATION TYPE', 'CODE TABLE 040036', 0, 0, 4), # Clear=0 or Cloud=1 or ...
+    # WMO:       '040036'                                   'CODE TABLE 040036'
+    # LOCAL:     '040214'                                   'CODE TABLE 040214'
+    ('coord_label', '008091', 'COORDINATES SIGNIFICANCE', 'CODE TABLE 008091', 0, 0, 8), # see table 008091 below
+    # WMO:          '008091'                              'CODE TABLE 008091'
+    # LOCAL:        '008201'                              'CODE TABLE 008201'
     ('lat', '005001', 'LATITUDE (HIGH ACCURACY)', 'DEGREE', 5, -9000000, 25),
     ('lon', '006001', 'LONGITUDE (HIGH ACCURACY)', 'DEGREE', 5, -18000000, 26),
     ('dt', '004016', 'TIME INCREMENT', 'SECOND', 0, -4096, 13),
-    ('alt', '007200', 'HEIGHT (HIGH RESOLUTION)', 'M', 3, -10000000, 26),
+    ('alt', '007071', 'HEIGHT (HIGH RESOLUTION)', 'M', 3, -10000000, 26),
+    # WMO:  '007071'
+    # LOCAL '007200'
     ('azi', '005021', 'BEARING OR AZIMUTH', 'DEGREE TRUE', 2, 0, 16),
     ('elev', '007021', 'ELEVATION (SEE NOTE 2)', 'DEGREE', 2, -9000, 15),
-    ('satrange', '040215', 'SATELLITE RANGE', 'M', 0, 380000, 18),
-    ('int_length', '040216', 'HORIZONTAL OBSERVATION INTEGRATION LENGTH', 'M', 0, 0, 26),
-    ('HLOS_vel', '040217', 'HORIZONTAL LINE OF SIGHT WIND', 'M/S', 2, -32767, 16),
-    ('HLOS_vel_error', '040218', 'ERROR ESTIMATE OF HORIZONTAL LINE OF SIGHT WIND', 'M/S', 2, 0, 15),
-    ('validity', '017124', 'CONFIDENCE FLAG', 'CODE TABLE 017124', 0, 0, 4), # valid=0, invalid=1
+    ('satrange', '040035', 'SATELLITE RANGE', 'M', 0, 380000, 18),
+    # WMO:       '040035'
+    # LOCAL:     '040215'
+    ('int_length', '040029', 'HORIZONTAL OBSERVATION INTEGRATION LENGTH', 'M', 0, 0, 26),
+    # WMO:         '040029'
+    # LOCAL:       '040216'
+    ('HLOS_vel', '040030', 'HORIZONTAL LINE OF SIGHT WIND', 'M/S', 2, -32767, 16),
+    # WMO:       '040030'
+    # LOCAL:     '040217'
+    ('HLOS_vel_error', '040031', 'ERROR ESTIMATE OF HORIZONTAL LINE OF SIGHT WIND', 'M/S', 2, 0, 15),
+    # WMO:             '040031'
+    # LOCAL:           '040218'
+    ('validity', '025187', 'CONFIDENCE FLAG', 'CODE TABLE 025187', 0, 0, 4), # valid=0, invalid=1
+    # WMO:       '025187'                     'CODE TABLE 025187'
+    # LOCAL:     '025192'                     'CODE TABLE 025192'
     ('P', '010004', 'PRESSURE', 'PA', -1, 0, 14),
     ('T', '012001', 'TEMPERATURE', 'K', 1, 0, 12),
-    ('rho', '040219', 'BACKSCATTER RATIO', 'UNITLESS', 3, 500, 20),
-    ('dhlos_dP', '040220', 'DERIVATIVE WIND TO PRESSURE', 'M/S/PA', 3, -100000, 18),
-    ('dhlos_dT', '040221', 'DERIVATIVE WIND TO TEMPERATURE', 'M/S/K', 2, -100000, 18),
-    ('dhlos_drho', '040222', 'DERIVATIVE WIND TO BACKSCATTER RATIO', 'M/S', 2, -200000, 19),
+    ('rho', '040037', 'BACKSCATTER RATIO', 'UNITLESS', 3, 500, 20),
+    # WMO:  '040037'
+    # LOCAL:'040219'
+    ('dhlos_dP', '040032', 'DERIVATIVE WIND TO PRESSURE', 'M/S/PA', 3, -100000, 18),
+    # WMO:       '040032'
+    # LOCAL:     '040220'
+    ('dhlos_dT', '040033', 'DERIVATIVE WIND TO TEMPERATURE', 'M/S/K', 3, -100000, 18),
+    # WMO:       '040033'
+    # LOCAL:     '040221'
+    ('dhlos_drho', '040034', 'DERIVATIVE WIND TO BACKSCATTER RATIO', 'M/S', 3, -200000, 19),
+    # WMO:         '040034'
+    # LOCAL:       '040222'
     ]
 
-# Table 8201
+# Table 008091 # WMO: 008091 LOCAL: 008201
 # 0       Satellite coordinates
 # 1       Observations coordinates
 # 2       Start of observation
 # 3       End of observation
-# 4       Centre of gravity of observation
-# 5       Top of the observation
-# 6       Bottom of the observation
-# 7       Vertical centre of gravity of the observation
-# 8-14    Reserved
-# 15      Missing value
+# 4       Horizontal Centre of gravity of observation
+# 5       Vertical centre of gravity of the observation
+# 6       Top of the observation
+# 7       Bottom of the observation
+# 8-254   Reserved
+# 255     Missing value
 
 # sort on reference code (not needed after all) 
 #B_entries = sorted(B_entries,cmp=lambda a,b: a[1]>b[1])
@@ -121,7 +152,9 @@ for (varname, reference, name, unit, unit_scale,
 # reference, descriptor_list, comment
 # note: codes 348001 and above don't work as expected. No idea why.
 D_entries = [
-    ('340192',[sat_id,                # satellite id number: 48 for ADM Aeolus
+    #'340013 # WMO
+    #'340192 # LOCAL
+    ('340013',[sat_id,                # satellite id number: 48 for ADM Aeolus
                instr_id,              # instrument id number: 130 for ALADIN
                orig_center,           # originating center: 97 for ESA
                orig_subcenter,        # orig. subcenter: 98 for ECMWF
@@ -147,19 +180,19 @@ D_entries = [
                lon,           # Longitude CoG
                dt,            # Timedelta_CoG
                #
-               coord_label,   # Top of the observation => 5
+               coord_label,   # Top of the observation => 6
                alt,           # Altitude Top
                azi,           # LOS_Azimuth
                elev,          # LOS_Elevation_of_Height_bin to top
                satrange,      # Satellite_Range_of_Height_Bin to top
                #
-               coord_label,   # Bottom of the observation => 6
+               coord_label,   # Bottom of the observation => 7
                alt,           # Altitude Bottom
                azi,           # LOS_Azimuth
                elev,          # LOS_Elevation_of_Height_bin to bottom
                satrange,      # Satellite_Range_of_Height_Bin to bottom
                #
-               coord_label,   # Vertical centre of gravity of the observation => 7
+               coord_label,   # Vertical centre of gravity of the observation => 5
                alt,           # Altitude VCoG
                azi,           # LOS_Azimuth
                elev,          # LOS_Elevation_of_Height_bin to vcog
@@ -214,7 +247,9 @@ max_nr_of_profiles = 2 # 8 # 2 # 8
 num_subsets = max_nr_of_winds
 
 template = BufrTemplate()
-template.add_descriptor(D_340192) # 51 items
+template.add_descriptor(D_340013) # 51 items
+# WMO:                  D_340013
+# LOCAL:                D_340192
 
 # and use this BUFR template to create a test BUFR message
 #
@@ -225,15 +260,22 @@ from pybufr_ecmwf.bufr_interface_ecmwf import BUFRInterfaceECMWF
 bufr = BUFRInterfaceECMWF(verbose=True)
 
 # fill sections 0, 1, 2 and 3
+
+# See BUFR Table A and Common Code Table C-13 for these codes.
+bufr_obstype = 23 # Lidar (satellite)
+bufr_subtype =  0 # Lidar based missions (for wind, and ...)
+
+msg_datetime = time.localtime()
 bufr.fill_sections_0123(bufr_code_centre =  98, # ECMWF
-                        bufr_obstype     =   3, # sounding
-                        bufr_subtype     = 253, # L2B
+                        bufr_obstype     =  bufr_obstype,
+                        bufr_subtype     =  bufr_subtype,
                         bufr_table_local_version  =  2,
                         bufr_table_master         =  0,
-                        bufr_table_master_version = 24,
+                        bufr_table_master_version = 26,
                         bufr_code_subcentre = 0, # L2B processing facility
                         num_subsets = num_subsets,
-                        bufr_compression_flag = 192)
+                        bufr_compression_flag = 192,
+                        datetime=msg_datetime)
                         # 64=compression/0=no compression
                         # 128=observed data
                         # 192=compressed observed data

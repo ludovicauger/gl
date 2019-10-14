@@ -1,9 +1,21 @@
-!
-SUBROUTINE rttov_calc_solar_spec_esd(coef, chanprof, profiles, solar_spec_esd)
 ! Description:
-! To calculate top-of-atmosphere solar spectral irradiance
-!   adjusted for Earth-sun distance based on profile date.
-!   If the date is not valid the distance is taken as 1 AU.
+!> @file
+!!   Compute solar irradiance values scaled by Earth-Sun distance
+!
+!> @brief
+!!   Compute solar irradiance values scaled by Earth-Sun distance
+!!
+!! @details
+!!   The coefficient files contain top-of-atmosphere channel-integrated
+!!   solar irradiance values. For each profile with a valid date specified
+!!   this subroutine scales the solar irradiance according to the Earth-
+!!   Sun distance. If no valid date is specified the values from the
+!!   coefficient file are used without modification.
+!!
+!! @param[in]     coef             optical depth coefficient structure
+!! @param[in]     chanprof         specifies channels and profiles to simulate
+!! @param[in]     profiles         input atmospheric profiles and surface variables
+!! @param[out]    solar_spec_esd   output top-of-atmosphere solar irradiance values
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -14,49 +26,34 @@ SUBROUTINE rttov_calc_solar_spec_esd(coef, chanprof, profiles, solar_spec_esd)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2011, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method: Uses ToA solar irradiances for each channel
-!         read in from RT coefficient file.
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 1.0    12/10/2011  Created (J Hocking)
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Type Definitions:
-  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, profile_type
+SUBROUTINE rttov_calc_solar_spec_esd(coef, chanprof, profiles, solar_spec_esd)
+
+  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, rttov_profile
   USE parkind1, ONLY : jprb
 !INTF_OFF
   USE rttov_const, ONLY : pi
   USE parkind1, ONLY : jpim
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
-  TYPE(rttov_coef),     INTENT(IN)    :: coef                           ! Coefficients
-  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)                    ! Array of channel indices
-  TYPE(profile_type),   INTENT(IN)    :: profiles(:)                    ! Profiles
-  REAL(KIND=jprb),      INTENT(OUT)   :: solar_spec_esd(size(chanprof)) ! Output irradiances
+
+  TYPE(rttov_coef),     INTENT(IN)    :: coef
+  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
+  TYPE(rttov_profile),  INTENT(IN)    :: profiles(:)
+  REAL(KIND=jprb),      INTENT(OUT)   :: solar_spec_esd(SIZE(chanprof))
 !INTF_END
-!local variables:
+
   INTEGER(KIND=jpim) :: nchanprof, nprofiles
   INTEGER(KIND=jpim) :: i, chan, prof
   INTEGER(KIND=jpim) :: year, month, day, day_of_year
   INTEGER(KIND=jpim) :: days(12)
   REAL(KIND=jprb)    :: d
-  REAL(KIND=jprb)    :: esdsq_r(size(profiles))  ! Reciprocal of Earth-sun distance (in AU) squared
+  REAL(KIND=jprb)    :: esdsq_r(SIZE(profiles))  ! Reciprocal of Earth-sun distance (in AU) squared
 !- End of header ------------------------------------------------------
-  nchanprof = size(chanprof)
-  nprofiles = size(profiles)
+
+  nchanprof = SIZE(chanprof)
+  nprofiles = SIZE(profiles)
 
   days = (/31,28,31,30,31,30,31,31,30,31,30,31/)
 
@@ -84,8 +81,8 @@ SUBROUTINE rttov_calc_solar_spec_esd(coef, chanprof, profiles, solar_spec_esd)
 
           ! JAH - this approximation is common in textbooks/literature.
           d             = 2.0_jprb * pi * day_of_year/365.0_jprb
-          esdsq_r(prof) = 1.00011_jprb + 0.034221_jprb * cos(d) + 0.00128_jprb * sin(d) + &
-                          0.000719_jprb * cos(d*2.0_jprb) + 0.000077_jprb * sin(d*2.0_jprb)
+          esdsq_r(prof) = 1.00011_jprb + 0.034221_jprb * COS(d) + 0.00128_jprb * SIN(d) + &
+                          0.000719_jprb * COS(d*2.0_jprb) + 0.000077_jprb * SIN(d*2.0_jprb)
         ENDIF
       ENDIF
     ENDIF

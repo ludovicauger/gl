@@ -3,7 +3,6 @@ program TestAeolusConstants
   ! a little program to test the AeolusConstants module
   ! 
   ! Modifications:
-  !   12-May-2006  D. Tan      Null use of ParKind1 module
   !   15-Jun-2007  J. de Kloe  Removed some unused items and added some
   !                            extra prints for string and integer items
   !   30-Sep-2008  J. de Kloe  removed some unused RBC table definitions
@@ -14,7 +13,6 @@ program TestAeolusConstants
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AeolusConstants
   !  #]
   !  #[ variables

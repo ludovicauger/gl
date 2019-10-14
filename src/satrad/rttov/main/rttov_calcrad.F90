@@ -1,13 +1,31 @@
-!
-SUBROUTINE rttov_calcrad( &
-            & addcosmic,   &
-            & chanprof,    &
-            & profiles,    &
-            & coeffs,      &
-            & auxrad)
 ! Description:
-! To convert an array of atmospheric temperatures
-!   to planck radiances in many channels
+!> @file
+!!   Calculate Planck radiances from atmospheric temperatures
+!
+!> @brief
+!!   Calculate Planck radiances from atmospheric temperatures
+!!
+!! @details
+!!   The Planck function is calculated using the channel central wavenumbers
+!!   as specified in the coefficient file. To adjust for the finite spectral
+!!   bandwidth the temperatures are modified using band correction coefficients
+!!   also stored in the coefficient file.
+!!
+!!   Radiances units are mW/cm-1/ster/m2 and temperature units are Kelvin.
+!!   Radiances are not calculated for channels at wavelengths below 3m  (i.e.
+!!   with insignificant thermal emission).
+!!
+!!   Reference:
+!!   Sharp, J.C, 1983: A comparison of approximate methods for converting
+!!   between radiance and equivalent black body temperature for a radiometer
+!!   channel, Met Office technical report (see docs/ directory)
+!!
+!! @param[in]     addcosmic        flag for calculation of cosmic MW background radiance
+!! @param[in]     chanprof         specifies channels and profiles to simulate
+!! @param[in]     profiles         input atmospheric profiles and surface variables
+!! @param[in]     coef             optical depth coefficient structure
+!! @param[in]     thermal          flag to indicate channels with thermal emission
+!! @param[in,out] auxrad           auxiliary radiance structure
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -18,100 +36,76 @@ SUBROUTINE rttov_calcrad( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method: Uses band correction factors to convert T to radiance
-!         which have been precomputed for each channel and are read from
-!         the RT coefficient file.
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 1.0    01/12/2002  New F90 code with structures (P Brunel A Smith)
-!                      based on PLNCX of previous RTTOV versions
-! 1.1    02/01/2003  Comments added (R Saunders)
-! 1.2    26/09/2003  Multiple polarisations (S English)
-! 1.3    11/02/2005  Code vectorisation improved (D Dent)
-! 1.4    26/01/2007  Removed polarisation (R Saunders)
-! 1.5    15/04/2009  User defined ToA. Layers distinct from levels (P.Rayer)
-! 1.6    03/11/2009  Transmittances on levels (A Geer)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
-! Imported Type Definitions:
-  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, profile_Type, radiance_aux
+SUBROUTINE rttov_calcrad( &
+              addcosmic, &
+              chanprof,  &
+              profiles,  &
+              coef,      &
+              thermal,   &
+              auxrad)
+
+  USE rttov_types, ONLY : rttov_chanprof, rttov_coef, rttov_profile, rttov_radiance_aux
   USE parkind1, ONLY : jplm
-  
 !INTF_OFF
   USE parkind1, ONLY : jprb, jpim
   USE rttov_const, ONLY : tcosmic
   USE rttov_math_mod, ONLY : PLANCK
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
-  TYPE(profile_Type  ), INTENT(IN)    :: profiles(:) ! profiles
-  TYPE(rttov_coef    ), INTENT(IN)    :: coeffs      ! coefficients (Planck)
-  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:) ! Array of channel indices.
-  LOGICAL(KIND=jplm)  , INTENT(IN)    :: addcosmic   ! switch for adding CMB
-  TYPE(radiance_aux ),  INTENT(INOUT) :: auxrad      ! auxilary profile info
 
+  LOGICAL(KIND=jplm),       INTENT(IN)    :: addcosmic
+  TYPE(rttov_chanprof),     INTENT(IN)    :: chanprof(:)
+  TYPE(rttov_profile),      INTENT(IN)    :: profiles(:)
+  TYPE(rttov_coef),         INTENT(IN)    :: coef
+  LOGICAL(KIND=jplm),       INTENT(IN)    :: thermal(SIZE(chanprof))
+  TYPE(rttov_radiance_aux), INTENT(INOUT) :: auxrad
 !INTF_END
-! radiances are expressed in mw/cm-1/ster/sq.m
-! and temperatures in Kelvin
-!local variables:
-  INTEGER(KIND=jpim) :: chan, prof, ichan ! loop indices
-  INTEGER(KIND=jpim) :: nchannels ! Number of radiances computed
+
+  INTEGER(KIND=jpim) :: chan, prof, ichan
+  INTEGER(KIND=jpim) :: nchanprof
 !- End of header ------------------------------------------------------
 
-  nchannels = SIZE(chanprof)
-  
-  DO ichan = 1, nchannels
-     chan = chanprof(ichan)%chan
-     prof = chanprof(ichan)%prof
+  nchanprof = SIZE(chanprof)
+
+  DO ichan = 1, nchanprof
+    IF (.NOT. thermal(ichan)) CYCLE
+    chan = chanprof(ichan)%chan
+    prof = chanprof(ichan)%prof
 
 ! Calculate effective temperatures, store in auxrad
-     IF(coeffs%ff_val_bc) THEN
-       auxrad%skin_t_eff(ichan)  = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * &
-                                   profiles(prof)%skin%t
-       auxrad%surf_t_eff(ichan)  = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * &
-                                   profiles(prof)%s2m%t
-       auxrad%air_t_eff(:,ichan) = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * &
-                                   profiles(prof)%t(:)
-     ELSE
-       auxrad%skin_t_eff(ichan)  = profiles(prof)%skin%t
-       auxrad%surf_t_eff(ichan)  = profiles(prof)%s2m%t
-       auxrad%air_t_eff(:,ichan) = profiles(prof)%t(:)
-     ENDIF
-     
-     IF (addcosmic) THEN
-       auxrad%cosmic_t_eff(ichan) = tcosmic
-       IF(coeffs%ff_val_bc) auxrad%cosmic_t_eff(ichan) = coeffs%ff_bco(chan) + &
-         coeffs%ff_bcs(chan) * tcosmic
+    IF (coef%ff_val_bc) THEN
+      auxrad%skin_t_eff(ichan)  = coef%ff_bco(chan) + coef%ff_bcs(chan) * &
+                                  profiles(prof)%skin%t
+      auxrad%surf_t_eff(ichan)  = coef%ff_bco(chan) + coef%ff_bcs(chan) * &
+                                  profiles(prof)%s2m%t
+      auxrad%air_t_eff(:,ichan) = coef%ff_bco(chan) + coef%ff_bcs(chan) * &
+                                  profiles(prof)%t(:)
+    ELSE
+      auxrad%skin_t_eff(ichan)  = profiles(prof)%skin%t
+      auxrad%surf_t_eff(ichan)  = profiles(prof)%s2m%t
+      auxrad%air_t_eff(:,ichan) = profiles(prof)%t(:)
+    ENDIF
 
-       CALL PLANCK(coeffs%planck1(chan), coeffs%planck2(chan), &
-                   auxrad%cosmic_t_eff(ichan), auxrad%cosmic(ichan))
-     ELSE
-        auxrad%cosmic(ichan) = 0.0_JPRB
-     ENDIF
-        
-     CALL PLANCK(coeffs%planck1(chan), coeffs%planck2(chan), &
-                 auxrad%skin_t_eff(ichan), auxrad%skin(ichan))
+    IF (addcosmic) THEN
+      auxrad%cosmic_t_eff(ichan) = tcosmic
+      IF(coef%ff_val_bc) auxrad%cosmic_t_eff(ichan) = coef%ff_bco(chan) + &
+        coef%ff_bcs(chan) * tcosmic
 
-     CALL PLANCK(coeffs%planck1(chan), coeffs%planck2(chan), &
-                 auxrad%surf_t_eff(ichan), auxrad%surfair(ichan))
+      CALL PLANCK(coef%planck1(chan), coef%planck2(chan), &
+                  auxrad%cosmic_t_eff(ichan), auxrad%cosmic(ichan))
+    ELSE
+      auxrad%cosmic(ichan) = 0.0_jprb
+    ENDIF
 
-     CALL PLANCK(coeffs%planck1(chan), coeffs%planck2(chan), &
-                 auxrad%air_t_eff(:,ichan), auxrad%air(:,ichan))
-   ENDDO
+    CALL PLANCK(coef%planck1(chan), coef%planck2(chan), &
+                auxrad%skin_t_eff(ichan), auxrad%skin(ichan))
+
+    CALL PLANCK(coef%planck1(chan), coef%planck2(chan), &
+                auxrad%surf_t_eff(ichan), auxrad%surfair(ichan))
+
+    CALL PLANCK(coef%planck1(chan), coef%planck2(chan), &
+                auxrad%air_t_eff(:,ichan), auxrad%air(:,ichan))
+  ENDDO
 END SUBROUTINE rttov_calcrad

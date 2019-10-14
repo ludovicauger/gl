@@ -1,6 +1,6 @@
 MODULE stackdb
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 USE odbshared, only : maxvarlen
 

@@ -1,7 +1,7 @@
 
 /* Built-in, single- and multiargument functions */
 
-#include "defs.h"
+#include "bldefs.h"
 
 extern int BL_debug;
 

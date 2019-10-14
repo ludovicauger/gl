@@ -5,7 +5,7 @@
 #    Written by:  P Poli                         #
 #    from makefile in main, by J de Kloe & D Tan #
 #    created:     13-Jan-2010                    #
-#    last change: 02-Dec-2011                    #
+#    last change: 14-Jul-2017                    #
 #------------------------------------------------#
 
 # General settings and compiler options
@@ -26,10 +26,6 @@ include ../MieCoreProcessing/Objects.txt
 # include a file defining which RayleighBrillouinProcessing objects to use
 include ../RayleighBrillouinProcessing/Objects.txt
 
-# Definition of the objects for PreProcessing
-# currently not used
-#include ../Preproc_module/Objects.txt
-
 # Definition of the objects for Classification
 include ../Classification/Objects.txt
 
@@ -41,9 +37,6 @@ include ../OpticalProperties/Objects.txt
 
 # include MolScat
 include ../MolScat/Objects.txt
-
-# Definition of the objects for LiteTestData
-include ../LiteTestData/Objects.txt
 
 # include the ee_cfi library in case we wish to use it
 # this defines the LIBS_DIR and LIBS variables
@@ -62,6 +55,12 @@ include ../L2BC_file_handling/Objects.txt
 
 # Definition of the objects for RBC_FileHandling module
 include ../RBC_FileHandling/Objects.txt
+
+# Definition of the objects for AuxCAL_FileHandling module
+include ../AuxCal_file_handling/Objects.txt
+
+# Definition of the objects for AUX_MRC_FileHandling module
+include ../AUX_MRC_file_handling/Objects.txt
 
 # Definition of the objects for AMD_FileHandling module
 include ../AMD_file_handling/Objects.txt
@@ -105,10 +104,11 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS) \
               $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
               $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA) \
 	      $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
 	      $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
 	      $(MODINCFLAG)$(DEP_RBC_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_AUX_MRC_FILE_HANDLING) \
+              $(MODINCFLAG)$(DEP_AUXCAL_FILE_HANDLING) \
 	      $(MODINCFLAG)$(DEP_AMD_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_MATCH_AMD) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
@@ -135,7 +135,6 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_SELANDWEIGHMEASUREMENTS) \
               $(OBJECTS_OPTICALPROPERTIES) \
               $(OBJECTS_MOLSCAT_MODULE) \
-              $(OBJECTS_LITETESTDATA) \
               $(OBJECTS_MATCH_AMD) \
               $(OBJECTS_DIRECTBINARYIO) \
               $(OBJECTS_AUXILIARY) \
@@ -143,7 +142,9 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_L1B_FILE_HANDLING)\
               $(OBJECTS_L2BC_FILE_HANDLING) \
 	      $(OBJECTS_RBC_FILE_HANDLING) \
-	      $(OBJECTS_AMD_FILE_HANDLING) \
+      	      $(OBJECTS_AUXCAL_FILE_HANDLING) \
+              $(OBJECTS_AUX_MRC_FILE_HANDLING) \
+              $(OBJECTS_AMD_FILE_HANDLING) \
 	      $(OBJECTS_THINLAYER) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
               $(OBJECTS_INPUT_SCREENING) \
@@ -175,10 +176,6 @@ $(OBJECTS_SUPPORT):
 $(OBJECTS_XML):
 	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
 
-# currently not used
-#$(OBJECTS_PREPROC):
-#	cd $(DEP_PREPROC); $(MAKE) -f Makefile.aeolus
-
 $(OBJECTS_OPTICALPROPERTIES):
 	cd $(DEP_OPTICALPROPERTIES); $(MAKE) -f Makefile.aeolus
 
@@ -198,9 +195,6 @@ $(OBJECTS_HLOS_RETRIEVAL):
 # make the modules for Mie Core processing, if needed
 $(OBJECTS_MIECOREPROCESSING):
 	cd $(DEP_MIECOREPROCESSING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_LITETESTDATA):
-	cd $(DEP_LITETESTDATA); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_MATCH_AMD):
 	cd $(DEP_MATCH_AMD); $(MAKE) -f Makefile.aeolus
@@ -223,6 +217,12 @@ $(OBJECTS_L2BC_FILE_HANDLING):
 $(OBJECTS_RBC_FILE_HANDLING):
 	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_AUXCAL_FILE_HANDLING):
+	cd $(DEP_AUXCAL_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_AUX_MRC_FILE_HANDLING):
+	cd $(DEP_AUX_MRC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
 $(OBJECTS_AMD_FILE_HANDLING):
 	cd $(DEP_AMD_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 
@@ -240,16 +240,6 @@ $(OBJECTS_BRC_GROUPING):
 
 $(OBJECTS_MAIN):
 	cd $(DEP_MAIN); $(MAKE) -f Makefile.aeolus
-
-#--------------------------------------------------------------------
-# make symlinks to some default test datafiles
-#--------------------------------------------------------------------
-
-#--------------------------------------------------------------------
-# a line to create the symlink Preproc_module, in case it is missing
-#--------------------------------------------------------------------
-#../Preproc_module/Objects.txt:
-#	cd ..; $(MAKE) -f Makefile.aeolus Preproc_module
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

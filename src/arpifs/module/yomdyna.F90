@@ -5,7 +5,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 IMPLICIT NONE
 
 SAVE
-
 ! ----------------------------------------------------------------------
 
 !=========== VARIABLES FOR DYNAMICS: FIRST PART ===============================
@@ -17,14 +16,10 @@ SAVE
 
 ! NPDVAR : switch for type of variable used for pressure departure
 !         2: q_hat = ln(p/pi)
-!         3: Phi - B*Phi_surf
-!         4: Phi 
 
 ! NVDVAR : switch for type of variable used for pseudo vertical divergence
 !         3: d3 = -g (p/(m.Rd.T)) d_parc w/d_parc eta
 !         4: d4 = d3 + X = d3 + (p/m.R.T) nabla_phi d_parc V/d_parc eta
-!         5: gw-B*gw_s
-!         6: gw
 
 ! ND4SYS : switch for the way of treatment of term NHX in the NH d4 equation.
 !          ND4SYS=1: all contributions of D(NHX)/Dt are treated at the level
@@ -32,12 +27,6 @@ SAVE
 !          ND4SYS=2 (SL only): only the advective terms are treated at the
 !                    level of CPG_DYN+CALL_SL; additional contributions
 !                    are done in CPGLAG, and X(t+dt) is updated in CPGLAG.
-
-! LNH_PDVD: NH model with NH variables based on pressure departure and
-!           vertical divergence (i.e currently NPDVAR=2, NVDVAR=3 or 4).
-
-! LNH_GEOGW: NH model with NH variables based on geopotential and vertical
-!            velocity (i.e. currently NPDVAR=3 or 4, NVDVAR=5 or 6).
 
 ! LNHX   : variable NHX (grid-point and spectral) is needed at t.
 ! LNHXDER: horizontal derivatives of variable NHX are needed at t.
@@ -60,22 +49,26 @@ SAVE
 ! LRDBBC: .T. if S.-L. diagnostic BBC active for NH (if LSLAG=.T. only)
 !         .F. if eulerian development of NH  BBC in LSLAG.
 
-! LGWOPT1: Case LNH_GEOGW=T only. Way to compute "dver" from "gw" in the RHS
-!          of temperature equation.
-!          .F. => vertical derivative applied to "gw".
-!          .T. => vertical derivative applied to pseudo NH departure of "gw".
+! LSI_NHEE : Helmholtz eqn with DIV as unknown in the NHEE model.
+
+! LNHQE_C2: T/F: constraint C2 is ensured/not ensured in NHQE model.
+! LNHQE_SIHYD: T: use HYD SI system in NHQE model for validation, Qcha is kept unchanged from one timestep to the following one.
+! LNHEE_SVDLAPL_FIRST: controls order of calculations in RHS of (gw) and vertical divergence equation in NHEE model.
+!  T: first compute "LAPL [(pre-prehyd)/prehyd]", then compute RHS of (gw) equation.
+!  F: first compute RHS of (gw) equation, then compute "LAPL [(pre-prehyd)/prehyd]".
 
 INTEGER(KIND=JPIM) :: NPDVAR
 INTEGER(KIND=JPIM) :: NVDVAR
 INTEGER(KIND=JPIM) :: ND4SYS
-LOGICAL :: LNH_PDVD
-LOGICAL :: LNH_GEOGW
 LOGICAL :: LNHX
 LOGICAL :: LNHXDER
 LOGICAL :: LGWADV
 INTEGER(KIND=JPIM) :: NGWADVSI
 LOGICAL :: LRDBBC
-LOGICAL :: LGWOPT1
+LOGICAL :: LSI_NHEE
+LOGICAL :: LNHQE_C2
+LOGICAL :: LNHQE_SIHYD
+LOGICAL :: LNHEE_SVDLAPL_FIRST
 
 ! ------ SLHD diffusion ------------------------------------------------
 
@@ -95,6 +88,8 @@ LOGICAL :: LGWOPT1
 ! LSLHDQUAD : internal model switch indicating need to precompute quadratic weights
 ! SLHDKMIN  : minimum value for the kappa function
 ! SLHDKMAX  : maximum value for the kappa function
+! SLHDKREF:    Reference SLHDKMIN to which SLHD interpolation is relaxed
+!               in areas with increased diffusivity (0 stands for Lagrangian cubic)
 ! SLHDEPSH  : dimensionless strength of horizontal Laplacian smoothing
 ! SLHDEPSV  : dimensionless strength of vertical Laplacian smoothing
 ! LSLHDVER  : switch activating vertical dependency of SLHDEPSV to B coefficient
@@ -111,54 +106,17 @@ LOGICAL :: LSLHDQUAD
 LOGICAL :: LSLHDVER
 REAL(KIND=JPRB) :: SLHDKMIN
 REAL(KIND=JPRB) :: SLHDKMAX
+REAL(KIND=JPRB) :: SLHDKREF
 REAL(KIND=JPRB) :: SLHDEPSH
 REAL(KIND=JPRB) :: SLHDEPSV
 
 ! ------ Other diffusive processes ------------------------------------------
 
-! LRFRIC     : .T. = Rayleigh friction in horizontal (zonal) wind.
-! LRFRICISOTR: isotropic Rayleigh friction (acts on zonal and meridian horizontal wind).
 ! LGRADSP    : special switch for de-aliasing the pressure gradient term
+! LGRADGP    : use grid-point hor. derivatives
 
-LOGICAL :: LRFRIC
-LOGICAL :: LRFRICISOTR
 LOGICAL :: LGRADSP
-
-! ------ Deep-layer equations: White and Bromley formulation ---------
-
-! LVERCOR   : .T. deep layer formulation switched on.
-
-LOGICAL :: LVERCOR
-
-! ------ Deep-layer equations: Wood and Staniforth formulation ---------
-
-! The Wood and Staniforth formulation of deep-layer equations is different
-!  from the White and Bromley one (variable LVERCOR) and is well designed
-!  for the versions of the NH model present in ARPEGE/IFS.
-
-! LRWSDLW   : "w" inertia terms taken into account.
-! LRWSDLR   : metric terms taken into account (elsewhere than in the
-!             conversions between "dver" and "w").
-! LRWSDLR2  : metric terms taken into account also in the conversions
-!             between "dver" and "w" (requires LRWSDLR=T).
-! LRWSDLG   : vertical variations of "g" taken into account (requires LRWSDLR=T)
-! LCURVW    : takes account of inertial curvature term -(w/r) V in the RHS of wind equation,
-!             if "w" terms are activated in the Coriolis term.
-! NITPRHS   : number of iterations in GNH_CONV_PRHS (LRWSDLR=T) to find "r/a".
-!             not relevant if LRWSDLR=F
-! RC_PD1    : coefficient in factor of log(presim/prehyd).
-!             This quantity is used in the PDVD NH model (NPDVAR=2),
-!             for PD variable, when LRWSDLR=T.
-!             In this case, we apply a correction in order to recover
-!             a variable not too far from log(pre/prehyd).
-
-LOGICAL :: LRWSDLW
-LOGICAL :: LRWSDLR
-LOGICAL :: LRWSDLR2
-LOGICAL :: LRWSDLG
-LOGICAL :: LCURVW
-INTEGER(KIND=JPIM) :: NITPRHS
-REAL(KIND=JPRB) :: RC_PD1
+LOGICAL :: LGRADGP
 
 ! ------ 3D turbulence ------------------------------------------------------
 
@@ -195,7 +153,6 @@ LOGICAL :: LRPRSLTRJ
 ! LSETTLSV   : stable extrapolating vertical displacement in SL2TL.
 ! LSETTLS    : stable extrapolating RHS in SL2TL.
 ! LELTRA     : alternate ``elegant" calculation of horizontal and vertical displacement in SL2TL.
-! LSLINLC1   : separate linear terms from non-linear terms in continuity equation (case LRNHC1=T).
 ! LSLINLC2   : separate linear terms from non-linear terms in continuity equation (case (LGWADV,LSETTLS)=(T,T)).
 ! LSLINL     : separate linear terms from non-linear terms in other equations (case (LGWADV,LSETTLS)=(T,T)).
 
@@ -217,7 +174,6 @@ LOGICAL :: LSETTLST
 LOGICAL :: LSETTLSV
 LOGICAL :: LSETTLS
 LOGICAL :: LELTRA
-LOGICAL :: LSLINLC1
 LOGICAL :: LSLINLC2
 LOGICAL :: LSLINL
 
@@ -249,9 +205,33 @@ LOGICAL :: LRUBC
 ! LPC_FULL  : full PC scheme switch (with reiterations of trajectories)
 ! LPC_CHEAP : 'cheap PC scheme': when LPC_FULL=T and semi-Lagrangian advection,
 !             the PC update is not done on the calculation of the SL trajectory.
+! LPC_CHEAP2: alternate way to do "cheaper" FULL PC with semi-Lagragian advection.
+!             - trajectory is recomputed at each iteration
+!             - for GMV and 3D interpolations (LAITRE_GMV), linear interpolations if ncurrent_iter < nsiter
+!             - for GMV and 3D interpolations (LAITRE_GMV), high-order interpolations only for ncurrent_iter = nsiter
+!             - high order interpolations are kept for any "ncurrent_iter" for GFL and calls to LAIDDI.
+! LMIXETTLS : MIXed Extrapolation for Two Time Level Scheme,
+!             for the mixed NESC/SETTLS scheme depending on the weights calc.in LATTE_NL.
+! LMIXETTLS_PRINT : print mixed NESC/SETTLS statistics in all levels to listing
+! RMIXNL_TRH: treshold for mixed NESC/SETTLS scheme
 
 LOGICAL :: LPC_FULL
 LOGICAL :: LPC_CHEAP
+LOGICAL :: LPC_CHEAP2
+LOGICAL :: LMIXETTLS
+LOGICAL :: LMIXETTLS_PRINT
+REAL(KIND=JPRB) :: RMIXNL_TRH
+
+!     ------------------------------------------------------------------
+! LDRY_ECMWF     : .TRUE.  = COMPUTE Cp, R AND R/Cp WITHOUT Q REALTED TERMS
+! LDRY_ECMWF     : .FALSE. = COMPUTE Cp, R AND R/Cp WITH    Q REALTED TERMS
+
+LOGICAL :: LDRY_ECMWF
+
+!     ------------------------------------------------------------------
+! L_RDRY_VD      : .T.: define vertical divergence with R_dry
+!                  .F.: define vertical divergence with R_moist
+LOGICAL :: L_RDRY_VD
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

@@ -1,17 +1,17 @@
 program TestReadAuxClimData
   !  #[ Documentation
-  !     a test program for the readauxclimdata module
-  !     written by: J. de Kloe (KNMI)
+  !  a test program for the readauxclimdata module
+  !  written by: J. de Kloe (KNMI)
   !
-  !     Modifications:
-  !     12-Jun-2008 J. de Kloe initial version
-  !     02-Nov-2012 J. de Kloe remove unused use imports
-  !     27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
-  !     04-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  Modifications:
+  !  12-Jun-2008 J. de Kloe initial version
+  !  02-Nov-2012 J. de Kloe remove unused use imports
+  !  27-Feb-2014 J. de Kloe adapt to changes in DirectBinary module
+  !  04-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  03-Jun-2016 J. de Kloe correct path handling for input product
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxClim_DataStructure, only: AuxClim_DataType, &
                                    Init_AuxClim_DataStructure,&
                                    Delete_AuxClim_DataStructure,&
@@ -176,7 +176,7 @@ program TestReadAuxClimData
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitReadAuxClimFileModule")
 
-  call ReadAuxClimFile(AuxClim, filename, error_flag)
+  call ReadAuxClimFile(AuxClim, path_and_filename, error_flag)
   IF (error_flag .ne. no_error) THEN
      call Prnt_Usage_Reader_Cmdl_Options
      call program_abort(error_flag,"ReadAuxClimFile")

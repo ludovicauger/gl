@@ -12,7 +12,7 @@ touch testresult.txt
 # seems to crash when it is touching phony targets that have not explicitly
 # been made so ny the .PHONY command.
 
-set SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | cut -d/ -f1`
+set SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | grep -v templates | cut -d/ -f1`
 
 set SUBDIRS2 = ("support" ${SUBDIRS1} "main")
 

@@ -28,8 +28,6 @@ CREATE VIEW robhdr AS
          areatype UPDATED,             // possibly updated
          report_event1  UPDATED,       // possibly updated
          report_status  UPDATED,       // possibly updated
-         statid,                       // r/o
-         zenith,
          lsm           UPDATED,  // Basic surface params at obs locations, archived during screening
          seaice        UPDATED,
          orography     UPDATED,
@@ -40,7 +38,7 @@ CREATE VIEW robhdr AS
          v10m          UPDATED,
          t2m           UPDATED,
          snow_depth    UPDATED,
-  FROM   timeslot_index, index, hdr, modsurf, sat
+  FROM   timeslot_index, index, hdr, modsurf
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))
     AND  kset = $kset

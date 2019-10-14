@@ -1,4 +1,4 @@
-SUBROUTINE SUIAU
+SUBROUTINE SUIAU(YDRIP)
 
 !**** *SUIAU*  - Initialize IAU handling, plus basic tests
 
@@ -42,11 +42,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMIAU   , ONLY : LIAU     ,ALPHAIAU,NSTARTIAU, NSTOPIAU,TSTARTIAU,TSTOPIAU
 USE YOMCT0   , ONLY : NCONF    ,LELAM
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+TYPE(TRIP),INTENT(INOUT):: YDRIP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -57,7 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUIAU',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(TSTEP=>YDRIP%TSTEP)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) ' *** SUIAU : SETUP IAU Term LAM forecast'

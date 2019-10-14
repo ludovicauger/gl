@@ -11,12 +11,15 @@
       J. de Kloe  18-Apr-2014 Increase xmlns to 02.10
       M. Rennie   19-Feb-2015 Increase xmlns to 02.20
       J. de Kloe  06-Mar-2015 add schema versioning 
+      J. de Kloe  09-Jun-2016 Increase xmlns to 02.30
+      J. de Kloe  23-Jun-2017 Increase xmlns to 02.40
+      J. de Kloe  14-Jul-2017 Increase xmlns to 03.00
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
            xmlns:l2chdr="http://www.esa.int/schemas/ae/ALD_U_N_2C"
            targetNamespace="http://www.esa.int/schemas/ae/ALD_U_N_2C"
-	   version="02.20"
+	   version="03.00"
            elementFormDefault="qualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->

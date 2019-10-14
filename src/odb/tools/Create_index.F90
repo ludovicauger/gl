@@ -1,5 +1,9 @@
 program create_index
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM, JPRD
+>>>>>>> mf-CY46T1_bf.02
 use odb_module
 use mpl_module
 implicit none

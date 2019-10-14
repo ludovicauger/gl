@@ -1,4 +1,5 @@
-SUBROUTINE SUSPEC(YDGEOMETRY,YDGFL,YDGFL5,YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)  
+SUBROUTINE SUSPEC(YDGEOMETRY,YDGFL,YDML_GCONF,YDDYN,YDML_LBC,&
+           &YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR,YDMCUF)
 
 !**** *SUSPEC*  - Routine to initialize the spectral fields of the model.
 
@@ -49,42 +50,44 @@ SUBROUTINE SUSPEC(YDGEOMETRY,YDGFL,YDGFL5,YDSP,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LD
 
 !     Modifications.
 !     --------------
-!      Modified 01-04-20 by R. El Khatib : LARPEGEF + N3DINI for tests
-!      Modified 02-09-30 by P.Smolikova : d4 in NH (interface to SUSPECA)
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!      M.Hamrud      01-Dec-2005 Generalized IO scheme
-!      K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !      E.Holm        13-Nov-2008 (KFILE=12)
 !      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      P.Marguinaud  10-Oct-2014 Use SUSPECA_GP
 !      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE YOMGFL   , ONLY : TGFL
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMCT0   , ONLY : LR2D, N3DINI, LRETCFOU, LECMWF
-USE YOMARG   , ONLY : NGRIBFILE
-USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=)
+USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
+USE YOMDYN                 , ONLY : TDYN
+USE YEMLBC_MODEL             , ONLY : TELBC_MODEL
+USE GEOMETRY_MOD           , ONLY : GEOMETRY
+USE YOMGFL                 , ONLY : TGFL
+USE PARKIND1               , ONLY : JPIM, JPRB
+USE YOMHOOK                , ONLY : LHOOK, DR_HOOK
+USE YOMLUN                 , ONLY : NULOUT
+USE YOMMP0                 , ONLY : NPRINTLEV
+USE YOMCT0                 , ONLY : LR2D, N3DINI, LECMWF
+USE YOMARG                 , ONLY : NGRIBFILE
+USE SPECTRAL_FIELDS_MOD    , ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
+USE YOMMCUF                , ONLY : TMCUF
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),             INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL),                 INTENT(INOUT) :: YDGFL
-TYPE(TGFL),                 INTENT(INOUT) :: YDGFL5
-TYPE(SPECTRAL_FIELD),       INTENT(INOUT) :: YDSP
-CHARACTER(LEN=*)  ,OPTIONAL,INTENT(IN)    :: CDPATH
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFILE 
-LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDRDGRIDSP
-LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDINOR 
-LOGICAL           ,OPTIONAL,INTENT(INOUT) :: LDSPOR 
+TYPE(GEOMETRY)               ,INTENT(INOUT) :: YDGEOMETRY
+TYPE(TGFL)                   ,INTENT(INOUT) :: YDGFL
+TYPE(MODEL_GENERAL_CONF_TYPE),INTENT(IN)    :: YDML_GCONF
+TYPE(TDYN)                   ,INTENT(IN)    :: YDDYN
+TYPE(TELBC_MODEL)                ,INTENT(IN)    :: YDML_LBC
+TYPE(SPECTRAL_FIELD)         ,INTENT(INOUT) :: YDSP
+CHARACTER(LEN=*)    ,OPTIONAL,INTENT(IN)    :: CDPATH
+INTEGER(KIND=JPIM)  ,OPTIONAL,INTENT(IN)    :: KFILE 
+LOGICAL             ,OPTIONAL,INTENT(IN)    :: LDRDGRIDSP
+LOGICAL             ,OPTIONAL,INTENT(IN)    :: LDINOR 
+LOGICAL             ,OPTIONAL,INTENT(INOUT) :: LDSPOR 
+TYPE(TMCUF)         ,OPTIONAL,INTENT(INOUT) :: YDMCUF
 
 !     ------------------------------------------------------------------
 
@@ -96,7 +99,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "suspeca_gp.intfb.h"
 #include "suorog.intfb.h"
-#include "suspectcfou.intfb.h"
 #include "suspeca.intfb.h"
 #include "suspecb.intfb.h"
 #include "suspecg.intfb.h"
@@ -106,10 +108,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSPEC',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
-ASSOCIATE(NSPEC2=>YDDIM%NSPEC2, &
- & NFLEVL=>YDDIMV%NFLEVL)
-
+ASSOCIATE(YDDIMV=>YDGEOMETRY%YRDIMV)
+ASSOCIATE(NFLEVL=>YDDIMV%NFLEVL)
 !     ------------------------------------------------------------------
 
 CALL GSTATS(19,0)
@@ -135,7 +135,7 @@ ENDIF
 
 IF (LR2D) THEN
 
-  CALL SUSPECB(YDGEOMETRY,KFILE, YDSP)
+  CALL SUSPECB(YDGEOMETRY,YDML_GCONF,YDDYN,KFILE,YDSP)
   LLINOR=.TRUE.
   LLSPOR=.TRUE.
 
@@ -152,24 +152,14 @@ ELSE
 
     IF(LLRDGRIDSP) THEN
       ! fields are stored in grid-point on files.
-      CALL SUSPECA_GP(YDGEOMETRY,YDGFL,YDGFL5,KFILE,LLDATA,&
-       & YDSP%VOR(:,:),YDSP%DIV(:,:),&
-       & YDSP%T(:,:),YDSP%GFL(:,:,:),&
-       & YDSP%SP(:),YDSP%OROG(:),&
-       & YDSP%SPD(:,:),YDSP%SVD(:,:),&
-       & YDSP%UB(:),YDSP%VB(:),LLINOR)  
+      CALL SUSPECA_GP(YDGEOMETRY,YDGFL,YDML_GCONF,YDDYN,YDML_LBC,YDSP,KFILE,LLDATA,LLINOR,YDMCUF=YDMCUF)
       IF (NPRINTLEV >=2) THEN
         WRITE(NULOUT,*) ' SUSPEC: SUSPECA_GP called '
         CALL FLUSH(NULOUT)
       ENDIF
     ELSE
       ! fields are stored in spectral on files.
-      CALL SUSPECA(YDGEOMETRY,YDGFL,YDGFL5,KFILE,LLDATA,&
-       & YDSP%VOR(:,:),YDSP%DIV(:,:),&
-       & YDSP%T(:,:),YDSP%GFL(:,:,:),&
-       & YDSP%SP(:),YDSP%OROG(:),&
-       & YDSP%SPD(:,:),YDSP%SVD(:,:),&
-       & YDSP%UB(:),YDSP%VB(:),LLINOR)  
+      CALL SUSPECA(YDGEOMETRY,YDGFL,YDML_GCONF,YDDYN,YDML_LBC,YDSP,KFILE,LLDATA,LLINOR,YDMCUF=YDMCUF)
       IF (NPRINTLEV >=2) THEN
         WRITE(NULOUT,*) ' SUSPEC: SUSPECA called '
         CALL FLUSH(NULOUT)
@@ -185,46 +175,42 @@ ELSE
       CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
       ! future CALL SUGRIDSPG.
     ELSE
-      CALL SUSPECG(YDGEOMETRY,YDGFL,YDSP%SP3D,YDSP%SP2D,CDPATH,KFILE,LLINOR,LLSPOR)  
+      CALL SUSPECG(YDGEOMETRY,YDGFL,YDML_GCONF,YDSP%SP3D,YDSP%SP2D,CDPATH,KFILE,LLINOR,LLSPOR)
     ENDIF
 
   ELSEIF( N3DINI == 1 ) THEN
 
-!*       2.2   INITIALIZE SPECTRAL FIELDS FROM ARTIFICIAL DATA
+!*       2.3   INITIALIZE SPECTRAL FIELDS FROM ARTIFICIAL DATA
     IF(LLRDGRIDSP) THEN
       CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
       ! future CALL SUGRIDSPG1.
     ELSE
-      CALL SUSPECG1(YDGEOMETRY,YDSP%VOR(:,:),YDSP%DIV(:,:),&
+      CALL SUSPECG1(YDGEOMETRY,YDML_GCONF%YGFL,YDSP%VOR(:,:),YDSP%DIV(:,:),&
        & YDSP%T(:,:),YDSP%GFL(:,:,:),&
        & YDSP%SP(:),YDSP%OROG(:),&
-       & LLINOR,LDSPOR)  
+       & LLINOR,LDSPOR)
     ENDIF
 
-  ELSE
+  ELSEIF( N3DINI == 2 ) THEN
 
-    !*       2.3   INITIALIZE SPECTRAL FIELDS FOR LDYNCORE = T
+    !*    2.4   INITIALIZE SPECTRAL FIELDS FOR ACADEMIC TEST CASES
+    !              STARTING FROM ARTIFICIAL DATA (NSUPERSEDE=0 could work)
     IF(LLRDGRIDSP) THEN
       CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
       ! future CALL SUGRIDSPG2 ???
     ELSE  
-      CALL SUSPECG2(YDGEOMETRY,YDGFL,N3DINI,YDSP%SP3D,YDSP%SP2D,CDPATH,KFILE,LLINOR,LLSPOR)
+      CALL SUSPECG2(YDGEOMETRY,YDGFL,YDML_GCONF,YDSP%SP3D,YDSP%SP2D)
+      LLSPOR = .TRUE.
     ENDIF
 
+  ELSE
+      CALL ABOR1('SUSPEC: ONLY N3DINI = 0, 1 or 2 are implemented currently')
   ENDIF
 
-!*       2.3   INITIALIZE OVERDIMENSIONED SPECTRAL FIELDS
+!*       2.5   INITIALIZE OVERDIMENSIONED SPECTRAL FIELDS
 
   YDSP%SP3D(NFLEVL+1:,:,:) = 0.0_JPRB
    
-ENDIF
-
-!*       2.3  INITIALIZE TRANSMISSION COEFFICIENTS FOR SIMPLIFIED
-!             RADIATION SCHEME
-
-! * storage in Fourier coefficients.
-IF (LRETCFOU) THEN
-  CALL SUSPECTCFOU(YDGEOMETRY)
 ENDIF
 
 !     ------------------------------------------------------------------

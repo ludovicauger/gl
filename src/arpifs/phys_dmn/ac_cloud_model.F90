@@ -1,5 +1,5 @@
 SUBROUTINE AC_CLOUD_MODEL(                            &
- & KIDIA    ,KFDIA    ,KLON     ,KTDIA    ,KLEV     , &
+ & YDPHY,YDPHY3,KIDIA    ,KFDIA    ,KLON     ,KTDIA    ,KLEV     , &
  & PEPSNEB  ,PDELP    ,PNEB     ,PQI      ,PQL      , &
  & PR       ,PAPRSF   ,PT       ,PBSFSI   ,PBSFSL   , &
  & PBSFTI   ,PBSFTL   ,PEOASI   ,PEOASL   ,PEOATI   , &
@@ -64,6 +64,7 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 !
 !   2009-07, K. Yessad
 !   Remove CDLOCK + some cleanings.
+!   R. El Khatib 05-Feb-2018 fix uninitialized variables
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -73,14 +74,16 @@ USE YOMCST   , ONLY: RG
 
 USE YOMHOOK  , ONLY: LHOOK    ,DR_HOOK
 
-USE YOMPHY   , ONLY: YRPHY
+USE YOMPHY   , ONLY : TPHY
 
-USE YOMPHY3  , ONLY: YRPHY3
+USE YOMPHY3  , ONLY : TPHY3
 
 !-------------------------------------------------------------------------------
                    
 IMPLICIT NONE
 
+TYPE(TPHY)           ,INTENT(INOUT):: YDPHY
+TYPE(TPHY3)          ,INTENT(INOUT):: YDPHY3
 INTEGER(KIND = JPIM), INTENT(IN)  :: KIDIA
 INTEGER(KIND = JPIM), INTENT(IN)  :: KFDIA
 INTEGER(KIND = JPIM), INTENT(IN)  :: KLON
@@ -147,29 +150,29 @@ LOGICAL :: LLQI(KLON, KLEV), LLQL(KLON, KLEV)
 
 !-------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL',0,ZHOOK_HANDLE)
-ASSOCIATE(FCM_Q_DI=>YRPHY3%FCM_Q_DI, USAI=>YRPHY3%USAI, &
- & FCM_Q_AL=>YRPHY3%FCM_Q_AL, FCM_Q_DL=>YRPHY3%FCM_Q_DL, EODSI=>YRPHY3%EODSI, &
- & EODSN=>YRPHY3%EODSN, USAN=>YRPHY3%USAN, FCM_P_DL=>YRPHY3%FCM_P_DL, &
- & FCM_P_DI=>YRPHY3%FCM_P_DI, BSFTI=>YRPHY3%BSFTI, BSFTN=>YRPHY3%BSFTN, &
- & FCM_Q_GI=>YRPHY3%FCM_Q_GI, FCM_N_I=>YRPHY3%FCM_N_I, &
- & FCM_Q_GL=>YRPHY3%FCM_Q_GL, FCM_N_L=>YRPHY3%FCM_N_L, EODTN=>YRPHY3%EODTN, &
- & EODTI=>YRPHY3%EODTI, EOATI=>YRPHY3%EOATI, FCM_Q_AI=>YRPHY3%FCM_Q_AI, &
- & EOATN=>YRPHY3%EOATN, FCM_DEL_D=>YRPHY3%FCM_DEL_D, &
- & FCM_DEL_A=>YRPHY3%FCM_DEL_A, USBN=>YRPHY3%USBN, REXP_NEB=>YRPHY3%REXP_NEB, &
- & FCM_MU_A=>YRPHY3%FCM_MU_A, FCM_MU_D=>YRPHY3%FCM_MU_D, USBI=>YRPHY3%USBI, &
- & FCM_P_GI=>YRPHY3%FCM_P_GI, BSFSN=>YRPHY3%BSFSN, BSFSI=>YRPHY3%BSFSI, &
- & FCM_P_GL=>YRPHY3%FCM_P_GL, FCM_P_AL=>YRPHY3%FCM_P_AL, &
- & N_SPBAND=>YRPHY3%N_SPBAND,&
- & FCM_P_AI=>YRPHY3%FCM_P_AI, EOASN=>YRPHY3%EOASN, EOASI=>YRPHY3%EOASI, &
- & LCLSATUR=>YRPHY%LCLSATUR, LRNUMX=>YRPHY%LRNUMX)
+ASSOCIATE(FCM_Q_DI=>YDPHY3%FCM_Q_DI, USAI=>YDPHY3%USAI, &
+ & FCM_Q_AL=>YDPHY3%FCM_Q_AL, FCM_Q_DL=>YDPHY3%FCM_Q_DL, EODSI=>YDPHY3%EODSI, &
+ & EODSN=>YDPHY3%EODSN, USAN=>YDPHY3%USAN, FCM_P_DL=>YDPHY3%FCM_P_DL, &
+ & FCM_P_DI=>YDPHY3%FCM_P_DI, BSFTI=>YDPHY3%BSFTI, BSFTN=>YDPHY3%BSFTN, &
+ & FCM_Q_GI=>YDPHY3%FCM_Q_GI, FCM_N_I=>YDPHY3%FCM_N_I, &
+ & FCM_Q_GL=>YDPHY3%FCM_Q_GL, FCM_N_L=>YDPHY3%FCM_N_L, EODTN=>YDPHY3%EODTN, &
+ & EODTI=>YDPHY3%EODTI, EOATI=>YDPHY3%EOATI, FCM_Q_AI=>YDPHY3%FCM_Q_AI, &
+ & EOATN=>YDPHY3%EOATN, FCM_DEL_D=>YDPHY3%FCM_DEL_D, &
+ & FCM_DEL_A=>YDPHY3%FCM_DEL_A, USBN=>YDPHY3%USBN, REXP_NEB=>YDPHY3%REXP_NEB, &
+ & FCM_MU_A=>YDPHY3%FCM_MU_A, FCM_MU_D=>YDPHY3%FCM_MU_D, USBI=>YDPHY3%USBI, &
+ & FCM_P_GI=>YDPHY3%FCM_P_GI, BSFSN=>YDPHY3%BSFSN, BSFSI=>YDPHY3%BSFSI, &
+ & FCM_P_GL=>YDPHY3%FCM_P_GL, FCM_P_AL=>YDPHY3%FCM_P_AL, &
+ & N_SPBAND=>YDPHY3%N_SPBAND,&
+ & FCM_P_AI=>YDPHY3%FCM_P_AI, EOASN=>YDPHY3%EOASN, EOASI=>YDPHY3%EOASI, &
+ & LCLSATUR=>YDPHY%LCLSATUR, LRNUMX=>YDPHY%LRNUMX)
 !-------------------------------------------------------------------------------
 
 ! 1. Preliminary calculations
 ! ---------------------------
 
 ! logical keys for skipping points without cloud liquid/ice
-LLQI(:, :) = PQI(:, :) > 0._JPRB
-LLQL(:, :) = PQL(:, :) > 0._JPRB
+LLQI(KIDIA:KFDIA, :) = PQI(KIDIA:KFDIA, :) > 0._JPRB
+LLQL(KIDIA:KFDIA, :) = PQL(KIDIA:KFDIA, :) > 0._JPRB
 
 ! 2. Computation of cloud optical properties
 ! ------------------------------------------
@@ -184,6 +187,7 @@ IF ( .NOT.LCLSATUR ) THEN
 
   ! fill arrays with namelist values
   DO JLEV = KTDIA, KLEV
+!DEC$ IVDEP
     DO JLON = KIDIA, KFDIA
 
       ! absorption coefficient
@@ -244,7 +248,7 @@ ELSE
       ENDDO
       DO JLEV2 = KTDIA, KLEV
         DO JLON = KIDIA, KFDIA
-          ZGEOM(JLON, JLEV, JLEV2) = MIN( 1.0_JPRB, &
+          ZGEOM(JLON, JLEV, JLEV2) = MIN( 1.0_JPRB,&
            & ZNEB1(JLON, JLEV2)*ZRNEB1(JLON) )
         ENDDO
       ENDDO
@@ -306,9 +310,9 @@ ELSE
     ZDRYEOAL = EXP(FCM_P_AL(JB, 0))*ZRRG
     ZDRYEODI = EXP(FCM_P_DI(JB, 0))*ZRRG
     ZDRYEODL = EXP(FCM_P_DL(JB, 0))*ZRRG
-    ZDRYGI = &
+    ZDRYGI =&
       & 1.0_JPRB/( 1.0_JPRB + EXP(-2.0_JPRB*FCM_P_GI(JB, 0)) )
-    ZDRYGL = &
+    ZDRYGL =&
       & 1.0_JPRB/( 1.0_JPRB + EXP(-2.0_JPRB*FCM_P_GL(JB, 0)) )
 
 
@@ -333,7 +337,7 @@ ELSE
         IF ( LLQI(JLON, JLEV) ) THEN
           ZEOAI(JLON, JLEV) = EXP(ZEOAI(JLON, JLEV))*ZRRG
           ZEODI(JLON, JLEV) = EXP(ZEODI(JLON, JLEV))*ZRRG
-          ZGI  (JLON, JLEV) = &
+          ZGI  (JLON, JLEV) =&
             & 1.0_JPRB/( 1.0_JPRB + EXP(-2.0_JPRB*ZGI(JLON, JLEV)) )
         ELSE
           ZEOAI(JLON, JLEV) = ZDRYEOAI
@@ -343,7 +347,7 @@ ELSE
         IF ( LLQL(JLON, JLEV) ) THEN
           ZEOAL(JLON, JLEV) = EXP(ZEOAL(JLON, JLEV))*ZRRG
           ZEODL(JLON, JLEV) = EXP(ZEODL(JLON, JLEV))*ZRRG
-          ZGL  (JLON, JLEV) = &
+          ZGL  (JLON, JLEV) =&
             & 1.0_JPRB/( 1.0_JPRB + EXP(-2.0_JPRB*ZGL(JLON, JLEV)) )
         ELSE
           ZEOAL(JLON, JLEV) = ZDRYEOAL
@@ -355,8 +359,8 @@ ELSE
         ! 2.2.5 Unsaturated optical depth delta0
         ! --------------------------------------
 
-        ZDEL0(JLON, JLEV) = PDELP(JLON, JLEV)*( &
-         & PQI(JLON, JLEV)*(ZEOAI(JLON, JLEV) + ZEODI(JLON, JLEV)) + &
+        ZDEL0(JLON, JLEV) = PDELP(JLON, JLEV)*(&
+         & PQI(JLON, JLEV)*(ZEOAI(JLON, JLEV) + ZEODI(JLON, JLEV)) +&
          & PQL(JLON, JLEV)*(ZEOAL(JLON, JLEV) + ZEODL(JLON, JLEV)) )
 
       ENDDO
@@ -378,7 +382,7 @@ ELSE
 !cdir outerunroll=8
       DO JLEV2 = KTDIA, JLEV
         DO JLON = KIDIA, KFDIA
-          ZDEL0_EFF(JLON, JLEV) = ZDEL0_EFF(JLON, JLEV) + &
+          ZDEL0_EFF(JLON, JLEV) = ZDEL0_EFF(JLON, JLEV) +&
            & ZGEOM(JLON, JLEV, JLEV2)*ZDEL0(JLON, JLEV2)
         ENDDO
       ENDDO
@@ -390,7 +394,7 @@ ELSE
 !cdir outerunroll=8
       DO JLEV2 = JLEV + 1, KLEV
         DO JLON = KIDIA, KFDIA
-          ZDEL0_EFF2(JLON, JLEV) = ZDEL0_EFF2(JLON, JLEV) + &
+          ZDEL0_EFF2(JLON, JLEV) = ZDEL0_EFF2(JLON, JLEV) +&
            & ZGEOM(JLON, JLEV, JLEV2)*ZDEL0(JLON, JLEV2)
         ENDDO
       ENDDO
@@ -442,9 +446,9 @@ ELSE
           PEOASL(JLON, JLEV) = ZEOAL(JLON, JLEV)
           PEODSI(JLON, JLEV) = ZEODI(JLON, JLEV)
           PEODSL(JLON, JLEV) = ZEODL(JLON, JLEV)
-          PBSFSI(JLON, JLEV) = (4.0_JPRB + ZGI(JLON, JLEV))/ &
+          PBSFSI(JLON, JLEV) = (4.0_JPRB + ZGI(JLON, JLEV))/&
            & (8.0_JPRB + 8.0_JPRB*ZGI(JLON, JLEV))
-          PBSFSL(JLON, JLEV) = (4.0_JPRB + ZGL(JLON, JLEV))/ &
+          PBSFSL(JLON, JLEV) = (4.0_JPRB + ZGL(JLON, JLEV))/&
            & (8.0_JPRB + 8.0_JPRB*ZGL(JLON, JLEV))
 
           ! coefficients for computation of upscatter fraction
@@ -464,9 +468,9 @@ ELSE
           PEOATL(JLON, JLEV) = ZEOAL(JLON, JLEV)
           PEODTI(JLON, JLEV) = ZEODI(JLON, JLEV)
           PEODTL(JLON, JLEV) = ZEODL(JLON, JLEV)
-          PBSFTI(JLON, JLEV) = (4.0_JPRB + ZGI(JLON, JLEV))/ &
+          PBSFTI(JLON, JLEV) = (4.0_JPRB + ZGI(JLON, JLEV))/&
            & (8.0_JPRB + 8.0_JPRB*ZGI(JLON, JLEV))
-          PBSFTL(JLON, JLEV) = (4.0_JPRB + ZGL(JLON, JLEV))/ &
+          PBSFTL(JLON, JLEV) = (4.0_JPRB + ZGL(JLON, JLEV))/&
            & (8.0_JPRB + 8.0_JPRB*ZGL(JLON, JLEV))
         ENDDO
       ENDDO

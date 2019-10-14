@@ -2,6 +2,7 @@ RayleighBrillouinProcessing/Test_correction.F90
 RayleighBrillouinProcessing/calib_tenti.F90
 support/ee_lib_wrapper.c
 RayleighBrillouinProcessing/calib_grid.F90
+AMD_file_handling/Convert_E2S_xml_profile_to_AMD.F90
 AMD_file_handling/ConvertKnmiAscToAMD.F90
 AMD_file_handling/TestReadAMDdata.F90
 AMD_file_handling/TestWriteAMDdata.F90
@@ -9,6 +10,8 @@ Application_Client_Example/application_client_example.F90
 AuxClim_file_handling/TestWriteAuxClimData.F90
 auxiliary/TestAuxiliaryModule.F90
 auxiliary/TestDummyAuxiliaryModule.F90
+BUFR_file_handling/l2b_bufr_and_odb.F90
+BUFR_file_handling/L2B_bufr2odb.F90
 BUFR_file_handling/L1B_ee2bufr.F90
 BUFR_file_handling/TestL1B_ee2bufr.F90
 Classification/TestClassification.F90
@@ -108,7 +111,6 @@ support/compiler_features_hpux.F90
 support/compiler_features_necsx.F90
 support/compiler_features_pgf90.F90
 support/compiler_features_sgi_irix.F90
-support/parkind1_dummy.F90
 BUFR_file_handling/L1B_ee2bufr.F90
 BUFR_file_handling/TestL1B_ee2bufr.F90
 ee_cfi_wrapper_module/ee_xml_wrapper.c
@@ -119,7 +121,6 @@ ee_cfi_wrapper_module/xml_module.F90
 external/compute_groundtrack.c
 external/yomlun_ifsaux_dummy.F90
 external/dummy_odb_module.F90
-support/parkind1_dummy.F90
 support/GetByteSizeInt.c
 support/GetByteSizeLong.c
 AMD_file_handling/ODB_to_AMDdata.F90
@@ -135,3 +136,5 @@ BUFR_file_handling/bufr_l2b_wind.F90
 L2C_construction/append_l2c.F90
 BUFR_file_handling/L2BC_ee2bufr.F90
 ODB2_file_handling/odb2_module.F90
+external/aeolus_l2bp_setup_ec.F90
+external/aeolus_l2bp_unsetup_ec.F90

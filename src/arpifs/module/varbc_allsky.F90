@@ -18,26 +18,27 @@ MODULE VARBC_ALLSKY
 !   23-Oct-2009    WB/AJG      Add TMI (& thickness) predictor to SSMIS chs
 !   03-Mar-2011    Paul Poli   Specify quality control parameters, allsky-only coldstart
 !   03-Jan-2012    Alan Geer   New all-sky obstype
+!   01-May-2013    F. Baordo   Add SAPHIR
 !   19-Nove-2014   C. Lupu     Updates to sensors and platform lists from rttov_consts
 !   03-Jun-2014    Niels Bormann  ATMS all-sky
-!   21-Nov-2014  H. Lawrence  Add MWHS-2
+!   21-Nov-2014    H. Lawrence Add MWHS-2
+!   14-Jul-2016    P. Weston   Use extra land specific preds for AMSU-A all sky
 !-------------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 USE YOMLUN  , ONLY : NULOUT, NULNAM
 USE YOMANCS , ONLY : RMDI 
-USE YOMCOSJO, ONLY : JOT
 USE YOMCOCTP, ONLY : NALLSKY, NSSMI
 USE YOMSATS,  ONLY : SATGRP_TABLE, NSATGRP, MSENSOR_CHANCOUNT
 USE RTTOV_CONST, ONLY : INST_ID_MSU, INST_ID_AMSUA, INST_ID_AMSUB, INST_ID_SSMI, &
                    & INST_ID_MHS, INST_ID_SSMIS, INST_ID_AMSRE, INST_ID_TMI, &
                    & INST_ID_MWTS, INST_ID_MWHS, INST_ID_MWHS2, INST_ID_MWRI, &
-                   & INST_ID_ATMS, &
+                   & INST_ID_ATMS, INST_ID_SAPHIR, &
                    & INST_ID_WINDSAT, INST_ID_AMSR2, INST_ID_GMI, NINST
                   
 
-USE VARBC_TABLE, ONLY: CSTART_MODE, JPMXNQCPARMS
+USE VARBC_TABLE, ONLY: JPSTART_MODE, JPMXNQCPARMS
 USE VARBC_PRED, ONLY: JPMXNPARAM
 
 USE YOMDB
@@ -51,6 +52,7 @@ PUBLIC LBC_ALLSKY, LCOLDSTART_ALLSKY
 PUBLIC VARBC_ALLSKY_CONFIG, VARBC_ALLSKY_GROUPS
 PUBLIC VARBC_ALLSKY_VARBCIX, VARBC_ALLSKY_PRED
 PUBLIC VARBC_ALLSKY_MIN, VARBC_ALLSKY_GROUPDESCR
+PUBLIC LBC_SAPHIR
 
 INTERFACE VARBC_ALLSKY_CONFIG
   MODULE PROCEDURE CONFIG
@@ -113,11 +115,11 @@ LOGICAL            :: LBC_ALLSKY, LCOLDSTART_ALLSKY
 LOGICAL            :: LBC_MSU,  LBC_AMSUA, LBC_AMSUB, LBC_SSMI,  &
                     & LBC_MWTS, LBC_MWHS,  LBC_MWHS2, LBC_MWRI, LBC_ATMS, &
                     & LBC_MHS,  LBC_SSMIS, LBC_AMSRE, LBC_TMI,   &
-                    & LBC_WINDSAT, LBC_AMSR2, LBC_GMI
+                    & LBC_WINDSAT, LBC_AMSR2, LBC_GMI, LBC_SAPHIR
 INTEGER(KIND=JPIM) :: NBG_MSU,  NBG_AMSUA, NBG_AMSUB, NBG_SSMI,  & 
                     & NBG_MWTS, NBG_MWHS,  NBG_MWHS2, NBG_MWRI, NBG_ATMS, &
                     & NBG_MHS,  NBG_SSMIS, NBG_AMSRE, NBG_TMI,   &
-                    & NBG_WINDSAT, NBG_AMSR2, NBG_GMI
+                    & NBG_WINDSAT, NBG_AMSR2, NBG_GMI, NBG_SAPHIR
 LOGICAL            :: LCONST             ! Keep all VarBC parameters fixed
 LOGICAL            :: LMASKRS            ! Radiosonde vicinity masking
 INTEGER(KIND=JPIM) :: NCSTART_ALLSKY     ! Global cold start configuration
@@ -128,16 +130,15 @@ NAMELIST /NAMVARBC_ALLSKY/ YCONFIG, &
                       & LBC_MSU,  LBC_AMSUA, LBC_AMSUB, LBC_SSMI,  &
                       & LBC_MWTS, LBC_MWHS,  LBC_MWHS2, LBC_MWRI, LBC_ATMS, &
                       & LBC_MHS,  LBC_SSMIS, LBC_AMSRE, LBC_TMI,   & 
-                      & LBC_WINDSAT, LBC_AMSR2, LBC_GMI,           &
+                      & LBC_WINDSAT, LBC_AMSR2, LBC_GMI, LBC_SAPHIR, &
                       & NBG_MSU,  NBG_AMSUA, NBG_AMSUB, NBG_SSMI,  & 
                       & NBG_MHS,  NBG_SSMIS, NBG_AMSRE, NBG_TMI,   & 
                       & NBG_WINDSAT, NBG_AMSR2, NBG_MWHS2, NBG_ATMS, & 
-                      & NBG_GMI, LCONST, LMASKRS, NCSTART_ALLSKY 
+                      & NBG_GMI, NBG_SAPHIR, LCONST, LMASKRS, NCSTART_ALLSKY 
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -197,10 +198,16 @@ ENDDO
 
 DO IC = 1, 15
   SELECT CASE (IC)
-  CASE (1:4)
+  CASE (1:3)
     YCONFIG(INST_ID_AMSUA, IC)%NPARAM = 7
     YCONFIG(INST_ID_AMSUA, IC)%NPREDCS(1:7) = (/0,3,4,7,8,9,10/)
-  CASE (5:14)
+  CASE (4)
+    YCONFIG(INST_ID_AMSUA, IC)%NPARAM = 11
+    YCONFIG(INST_ID_AMSUA, IC)%NPREDCS(1:11) = (/0,3,4,7,8,9,10,15,16,17,18/)
+  CASE (5)
+    YCONFIG(INST_ID_AMSUA, IC)%NPARAM = 12
+    YCONFIG(INST_ID_AMSUA, IC)%NPREDCS(1:12) = (/0,1,2,5,6,8,9,10,15,16,17,18/)
+  CASE (6:14)
     YCONFIG(INST_ID_AMSUA, IC)%NPARAM = 8
     YCONFIG(INST_ID_AMSUA, IC)%NPREDCS(1:8) = (/0,1,2,5,6,8,9,10/)
   CASE (15)
@@ -356,6 +363,11 @@ DO IC = 1, 16
   END SELECT 
 ENDDO
 
+DO IC = 1, 6
+  YCONFIG(INST_ID_SAPHIR, IC)%NPARAM = 8
+  YCONFIG(INST_ID_SAPHIR, IC)%NPREDCS(1:8) = (/0,1,2,5,6,8,9,10/)
+ENDDO
+
 ! Switches by sensor:
 ! ------------------
 LBC_MSU      = .TRUE.
@@ -374,6 +386,7 @@ LBC_MWHS     = .TRUE.
 LBC_MWHS2    = .TRUE.
 LBC_MWRI     = .TRUE.
 LBC_WINDSAT  = .TRUE.
+LBC_SAPHIR   = .TRUE.
 
 ! Background error parameters by sensor:
 ! -------------------------------------
@@ -393,7 +406,7 @@ NBG_AMSR2    = 2000
 NBG_TMI      = 2000 
 NBG_GMI      = 2000
 NBG_WINDSAT  = 2000
-
+nbg_SAPHIR   = 5000
 ! Panic button:
 ! ------------
 LBC_ALLSKY = .TRUE. ! If this is false then no bias correction
@@ -412,7 +425,7 @@ LMASKRS = .FALSE.
 
 ! Cold start option:
 ! ------------------
-NCSTART_ALLSKY = CSTART_MODE
+NCSTART_ALLSKY = JPSTART_MODE
 
 WRITE(NULOUT,'(a)') MYNAME//': Reading namelist NAMVARBC_ALLSKY, first iteration'
 CALL POSNAM(NULNAM,'NAMVARBC_ALLSKY')
@@ -434,6 +447,7 @@ IF (.NOT. (LBC_ALLSKY .AND. LBC_MWHS )) YCONFIG(INST_ID_MWHS ,:)%NPARAM = 0
 IF (.NOT. (LBC_ALLSKY .AND. LBC_MWHS2)) YCONFIG(INST_ID_MWHS2,:)%NPARAM = 0
 IF (.NOT. (LBC_ALLSKY .AND. LBC_MWRI )) YCONFIG(INST_ID_MWRI ,:)%NPARAM = 0
 IF (.NOT. (LBC_ALLSKY .AND. LBC_WINDSAT  )) YCONFIG(INST_ID_WINDSAT  ,:)%NPARAM = 0
+IF (.NOT. (LBC_ALLSKY .AND. LBC_SAPHIR  )) YCONFIG(INST_ID_SAPHIR  ,:)%NPARAM = 0
 
 YCONFIG(INST_ID_MSU  ,:)%NBGSTDV = NBG_MSU     
 YCONFIG(INST_ID_AMSUA,:)%NBGSTDV = NBG_AMSUA   
@@ -451,6 +465,7 @@ YCONFIG(INST_ID_MWHS ,:)%NBGSTDV = NBG_MWHS
 YCONFIG(INST_ID_MWHS2,:)%NBGSTDV = NBG_MWHS2
 YCONFIG(INST_ID_MWRI ,:)%NBGSTDV = NBG_MWRI
 YCONFIG(INST_ID_WINDSAT  ,:)%NBGSTDV = NBG_WINDSAT  
+YCONFIG(INST_ID_SAPHIR  ,:)%NBGSTDV = NBG_SAPHIR 
 
 DO IS = 0, NINST-1
   DO IC = 1, JPMXCH_VARBC_ALLSKY
@@ -553,7 +568,7 @@ DO J = 1, NSATGRP
   IF (SATGRP_TABLE(J)%BUFRID  /=IBUFRID) CYCLE  
   IF (SATGRP_TABLE(J)%SENSOR  /=ISENSOR) CYCLE 
   WRITE(CLDESC,'(a,4x,a,4x,a,i0)') 'allsky radiance', &
-          &  TRIM(JOT(NALLSKY)%JOST(J)%SNAME), 'channel=', ICHANNL 
+          &  TRIM(SATGRP_TABLE(J)%SNAME), 'channel=', ICHANNL 
 ENDDO
 
 ILEN = LEN(CLDESC)
@@ -699,7 +714,6 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: KNS
 
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR
 INTEGER(KIND=JPIM) :: IRET, INFO(1), IC, J
-REAL(KIND=JPRB)    :: ZINFO(0)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_sensors)'
@@ -712,8 +726,7 @@ IF (LHOOK) CALL DR_HOOK('VarBC_allsky:find_sensors',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(a)') &
  &   MYNAME//': Checking ODB for available bufrid/sensor combinations'
 
-CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0, &
-          & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('GETSATID', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
 ! ROBSU(:,MDB_SATID_AT_SAT   ) contains bufrid
 ! ROBSU(:,MDBSSIA            ) contains sensor
@@ -737,7 +750,7 @@ DO ISENSOR = 0, NINST-1 ! For each sensor, ..
 ENDDO
 KNS = IC
 
-CALL PUTDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETSATID', 0, IRET, INFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('VarBC_allsky:find_sensors',1,ZHOOK_HANDLE)
 
@@ -812,7 +825,7 @@ CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
 INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS, ILEV, JLEV
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR, ICHANNL
-REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
@@ -823,7 +836,7 @@ IF (LHOOK) CALL DR_HOOK('VarBC_allsky:set_varbcix',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') MYNAME//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
-CALL GETDB('VARBC_ALLSKY',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
+CALL GETDB('VARBC_ALLSKY',0,iret,info,0, -1, -1, -1, -1, -1, -1)  
 
 ILEN = IRET
 DO JG = 1, KNG
@@ -848,7 +861,7 @@ DO JG = 1, KNG
   
 ENDDO
 
-CALL PUTDB('VARBC_ALLSKY',0,iret,info,0,zinfo,0)
+CALL PUTDB('VARBC_ALLSKY',0,iret,info,0)
 
 IF (LHOOK) CALL DR_HOOK('VarBC_allsky:set_varbcix',1,ZHOOK_HANDLE)
 

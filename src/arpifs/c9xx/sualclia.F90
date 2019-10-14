@@ -44,9 +44,13 @@ USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV     ,XPDS     ,XEXT     ,XPDL
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function 
+#endif
+
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALCLIA',0,ZHOOK_HANDLE)

@@ -11,82 +11,87 @@ module L2B_Proc_Settings
   ! Created:     09-Nov-2005
   !
   ! Modifications:
-  !    28-Nov-2005 P.Poli     Modified Get_Commandline_Options
-  !    23-Dec-2005 D.Tan      Error Quantifier Methods for Mie and Rayleigh
-  !    05-Jan-2006 J. de Kloe added switches to control backscatter ratio calc.
-  !    08-Feb-2006 J. de Kloe expanded the classify adjacent option to 2 types
-  !    11-Apr-2006 P.Poli     added command line argument -RBCfile
-  !    19-Apr-2006 J. de Kloe removed the -L2BasciiFile option since we will
-  !                           probably not use that output type anymore
-  !                           (and no tests are done on this file)
-  !    24-Apr-2006 J. de Kloe moved the Read_L2B_AuxPar_file and the
-  !                           Read_JobOrderFile routines to their own dirs
-  !                           and rearranged a bit.
-  !    09-May-2006 D.Tan      Amend default settings when JobOrder is specified
-  !    12-May-2006 D. Tan     Null use of ParKind1 module
-  !    23-Jun-2006 J. de Kloe added switches to control particle and molecular
-  !                           extinction calculation.
-  !    09-Aug-2006 J. de Kloe removed a number of commandline switches and
-  !                           activated the corresponding JobOrder or AuxPar
-  !                           items
-  !    10-Nov-2006 J. de Kloe moved Copy_JobOrderData_Items in here from 
-  !                           l2bp_module. this was needed to enable use of
-  !                           this routine from other directories than main
-  !    15-Feb-2007 J. de Kloe implemented use of L1B timerange as specified
-  !                           in the JobOrder file
-  !    01-Mar-2007 J. de Kloe implemented checks on presence of all needed
-  !                           files and filename definition
-  !    01-Mar-2007 J. de Kloe added additional command line option to enable
-  !                           use of the optional logfile
-  !    17-Apr-2007 D.Tan      Phase out AUX_???_AX.
-  !    26-Jul-2007 J. de Kloe adapted to handle multiple AMD input files
-  !    27-Jul-2007 J. de Kloe adapted to handle timeranges for the multiple 
-  !                           AMD input files, and made the timerange handling
-  !                           code generic, so it can be used for the L1B
-  !                           input file as well.
-  !    03-Oct-2007 J. de Kloe added an undocumented commandline option
-  !                           "-ExpExtAlgo" which sets the switch 
-  !                           UseExperimentalExtAlgorithm, which allows 
-  !                           Gert-Jan to use his experimental extinction 
-  !                           code more easily when he further develops it.
-  !                           And some logic to stop the program when a user
-  !                           tries to use Class_Ext_Threshold without this 
-  !                           commandline switch.
-  !    06-Dec-2007 J. de Kloe added some code to copy several additional
-  !                           JobOrder items to the settings struct, needed
-  !                           to fill some FH/MPH fields (see SPR 28)
-  !    17-Dec-2007 J. de Kloe added L2C_flag to Init_L2B_Proc_Settings
-  !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
-  !    08-Dec-2008 J. de Kloe added standalone_version switch to 
-  !                           Copy_JobOrderData_Items
-  !    10-Dec-2008 J. de Kloe excluded RBC, AuxPar, AuxClm and AuxCal
-  !                           from the standalone_version exception
-  !    01-Oct-2008 J. de Kloe make a few string truncations 
-  !                           explicit to avoid warnings with gfortran
-  !    09-Dec-2008 J. de Kloe added a few lines to allow use of the 
-  !                           experimental optical properties by Gert-Jan 
-  !                           also in combination with classification type 
-  !                           Class_Backscat_Ratio
-  !    06-May-2009 J. de Kloe added Allow_Old_L1B_FileFormats switch
-  !    17-Jul-2009 J. de Kloe adapted to allow use of -v/-h options
-  !                           without JobOrder filename as first parameter.
-  !    29-Jul-2009 J. de Kloe little bugfix in check_ee_file_presence to
-  !                           prevent array-out-of-bounds problem for
-  !                           very short input filenames (like "./")
-  !    22-Jun-2011 J. de Kloe adapted Print_Usage_Commandline_Options
-  !                           and Copy_JobOrderData_Items
-  !                           to allow use from the CreateSuperBRCs tool
-  !    21-Jul-2011 J. de Kloe remove code related to the preprocessing 
-  !                           option in the L2B_processor main program.
-  !    31-Aug-2011 J. de Kloe adapt version print message for the
-  !                           CreateSuperBRCs tool
-  !    01-Sep-2011 J. de Kloe more consistent use of N_range_gates constant
-  !    07-Sep-2011 J. de Kloe removed CreateSuperBRCs exceptions again
-  !    03-Nov-2011 J. de Kloe remove exception for old L1B files
-  !    28-Nov-2012 J. de Kloe remove unused iodd_version_L2S_N parameter
-  !    06-Feb-2014 M. Rennie  Add scientific_debug logical
-  !    20-Mar-2014 J. de Kloe introduce some logmsg calls
-  !    04-Nov-2014 J. de Kloe adapt to new baseline field in mph
+  ! 28-Nov-2005 P.Poli     Modified Get_Commandline_Options
+  ! 23-Dec-2005 D.Tan      Error Quantifier Methods for Mie and Rayleigh
+  ! 05-Jan-2006 J. de Kloe added switches to control backscatter ratio calc.
+  ! 08-Feb-2006 J. de Kloe expanded the classify adjacent option to 2 types
+  ! 11-Apr-2006 P.Poli     added command line argument -RBCfile
+  ! 19-Apr-2006 J. de Kloe removed the -L2BasciiFile option since we will
+  !                        probably not use that output type anymore
+  !                        (and no tests are done on this file)
+  ! 24-Apr-2006 J. de Kloe moved the Read_L2B_AuxPar_file and the
+  !                        Read_JobOrderFile routines to their own dirs
+  !                        and rearranged a bit.
+  ! 09-May-2006 D.Tan      Amend default settings when JobOrder is specified
+  ! 23-Jun-2006 J. de Kloe added switches to control particle and molecular
+  !                        extinction calculation.
+  ! 09-Aug-2006 J. de Kloe removed a number of commandline switches and
+  !                        activated the corresponding JobOrder or AuxPar
+  !                        items
+  ! 10-Nov-2006 J. de Kloe moved Copy_JobOrderData_Items in here from 
+  !                        l2bp_module. this was needed to enable use of
+  !                        this routine from other directories than main
+  ! 15-Feb-2007 J. de Kloe implemented use of L1B timerange as specified
+  !                        in the JobOrder file
+  ! 01-Mar-2007 J. de Kloe implemented checks on presence of all needed
+  !                        files and filename definition
+  ! 01-Mar-2007 J. de Kloe added additional command line option to enable
+  !                        use of the optional logfile
+  ! 17-Apr-2007 D.Tan      Phase out AUX_???_AX.
+  ! 26-Jul-2007 J. de Kloe adapted to handle multiple AMD input files
+  ! 27-Jul-2007 J. de Kloe adapted to handle timeranges for the multiple 
+  !                        AMD input files, and made the timerange handling
+  !                        code generic, so it can be used for the L1B
+  !                        input file as well.
+  ! 03-Oct-2007 J. de Kloe added an undocumented commandline option
+  !                        "-ExpExtAlgo" which sets the switch 
+  !                        UseExperimentalExtAlgorithm, which allows 
+  !                        Gert-Jan to use his experimental extinction 
+  !                        code more easily when he further develops it.
+  !                        And some logic to stop the program when a user
+  !                        tries to use Class_Ext_Threshold without this 
+  !                        commandline switch.
+  ! 06-Dec-2007 J. de Kloe added some code to copy several additional
+  !                        JobOrder items to the settings struct, needed
+  !                        to fill some FH/MPH fields (see SPR 28)
+  ! 17-Dec-2007 J. de Kloe added L2C_flag to Init_L2B_Proc_Settings
+  ! 16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  ! 08-Dec-2008 J. de Kloe added standalone_version switch to 
+  !                        Copy_JobOrderData_Items
+  ! 10-Dec-2008 J. de Kloe excluded RBC, AuxPar, AuxClm and AuxCal
+  !                        from the standalone_version exception
+  ! 01-Oct-2008 J. de Kloe make a few string truncations 
+  !                        explicit to avoid warnings with gfortran
+  ! 09-Dec-2008 J. de Kloe added a few lines to allow use of the 
+  !                        experimental optical properties by Gert-Jan 
+  !                        also in combination with classification type 
+  !                        Class_Backscat_Ratio
+  ! 06-May-2009 J. de Kloe added Allow_Old_L1B_FileFormats switch
+  ! 17-Jul-2009 J. de Kloe adapted to allow use of -v/-h options
+  !                        without JobOrder filename as first parameter.
+  ! 29-Jul-2009 J. de Kloe little bugfix in check_ee_file_presence to
+  !                        prevent array-out-of-bounds problem for
+  !                        very short input filenames (like "./")
+  ! 22-Jun-2011 J. de Kloe adapted Print_Usage_Commandline_Options
+  !                        and Copy_JobOrderData_Items
+  !                        to allow use from the CreateSuperBRCs tool
+  ! 21-Jul-2011 J. de Kloe remove code related to the preprocessing 
+  !                        option in the L2B_processor main program.
+  ! 31-Aug-2011 J. de Kloe adapt version print message for the
+  !                        CreateSuperBRCs tool
+  ! 01-Sep-2011 J. de Kloe more consistent use of N_range_gates constant
+  ! 07-Sep-2011 J. de Kloe removed CreateSuperBRCs exceptions again
+  ! 03-Nov-2011 J. de Kloe remove exception for old L1B files
+  ! 28-Nov-2012 J. de Kloe remove unused iodd_version_L2S_N parameter
+  ! 06-Feb-2014 M. Rennie  Add scientific_debug logical
+  ! 20-Mar-2014 J. de Kloe introduce some logmsg calls
+  ! 04-Nov-2014 J. de Kloe adapt to new baseline field in mph
+  ! 13-Aug-2015 J. de Kloe add some extra joborder sanity checks
+  ! 19-Nov-2015 J. de Kloe change log levels as suggested by PDGS
+  ! 21-Mar-2016 J. de Kloe adapt to new iterative Opt.Prop. algorithm
+  ! 19-Jul-2016 J. de Kloe add handling of optional aux cal files
+  ! 14-Jul-2017 J. de Kloe ensure BackscatterRatio_Needed is true by default
+  ! 17-Aug-2017 J. de Kloe add another case in which extinction is needed
   !
   !  #] 
   !  #[ Modules used
@@ -96,16 +101,16 @@ module L2B_Proc_Settings
        Class_No_Clouds, Class_Copy_E2S_Input, &
        Class_Ext_Threshold, Class_Cal_Mie_Threshold, Class_Rayleigh_Slope, &
        Class_Mie_Slope, Class_Backscat_Ratio, Class_Adjacent_Mie_Backscatter, &
-       Class_Adjacent_Rayl_Backscatter, Class_Tau, &
-       Scat_Ratio_from_L1B, Scat_Ratio_from_MieRayl, Scat_Ratio_from_RaylOnly,&
-       Scat_Ratio_Dont_Use
-  USE JobOrder_DataStructure, only: JobOrderData_type, Input_type
+       Class_Adjacent_Rayl_Backscatter, Class_Tau, Class_Layer_Detected, &
+       Scat_Ratio_from_L1B_Mie, Scat_Ratio_from_MieRayl, &
+       Scat_Ratio_from_RaylOnly, Scat_Ratio_Dont_Use
+  USE JobOrder_DataStructure, only: JobOrderData_type, Input_type, &
+       software_TaskName_L2B_EE2BUFR, software_TaskName_L2BP
   USE FixedHeader, only: maxlen_system, maxlen_creator, &
                          maxlen_creator_version, maxlen_notes, &
                          maxlen_file_class, systemstr_ECMWF_IFS, &
                          systemstr_ESRIN_REPR, systemstr_LOCAL_MET_INST
   USE MainProductHeader, only: maxlen_Baseline
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: FAdoxy, SetFAdoFull_or_Missing, DateTimeType,&
                               Convert_JobOrd_to_Num_DateTime, &
                               Construct_KVT_DateTime, InitDateTime, &
@@ -181,6 +186,12 @@ module L2B_Proc_Settings
      type(FileProperties) :: AuxClmfile
      type(FileProperties) :: AuxCalfile
 
+     ! optional input file information
+     type(FileProperties) :: AUX_MRC_file
+     type(FileProperties) :: AUX_RDB_file
+     type(FileProperties) :: AUX_DCMZ_file
+     type(FileProperties) :: AUX_HBE_file
+     
      ! note: the L2Bfilename is generated, so there is no need to
      !       pass it to the processor.
      ! output directory for L2B data
@@ -206,18 +217,8 @@ module L2B_Proc_Settings
   ! switches that control the processing used by the L2BP
   ! all these should be replaced by items in the L2B_AuxPar_Type
   ! or added as copied JobOrder items in the L2BP_Settings_type
-  ! defined above. (except for items that are for internal use only
-  ! like the UseExperimentalExtAlgorithm switch)
+  ! defined above.
   !-------------------------------------------------------------
-
-  ! this one is not yet added to the L2B_AuxPar definition !
-
-  ! REMARK: these variables will be set by calling the
-  !         Set_Default_L2B_Proc_Settings subroutine
-
-  ! a switch to enable the experimental extinction algorithm
-  ! in development at KNMI 
-  logical, save :: UseExperimentalExtAlgorithm
 
   !-------------------------------------------------------------
   ! derived switches
@@ -240,7 +241,7 @@ contains
     !  #[
     type(FileProperties), intent(out) :: File
 
-    file%name         = "[undefined]"
+    file%name = "[undefined]"
     call InitDateTime(file%start)
     call InitDateTime(file%stop)
 
@@ -310,6 +311,12 @@ contains
     call InitFileProperties(L2BP_Settings%L2BAuxParfile)
     call InitFileProperties(L2BP_Settings%AuxClmfile)
     call InitFileProperties(L2BP_Settings%AuxCalfile)
+
+    call InitFileProperties(L2BP_Settings%AUX_MRC_file)
+    call InitFileProperties(L2BP_Settings%AUX_RDB_file)
+    call InitFileProperties(L2BP_Settings%AUX_DCMZ_file)
+    call InitFileProperties(L2BP_Settings%AUX_HBE_file)
+
     L2BP_Settings%NumNWPfiles         = 0
     nullify(L2BP_Settings%NWPfile)
     L2BP_Settings%System              = "[undefined]"
@@ -329,14 +336,21 @@ contains
     call Init_L2B_AuxPar(L2BP_Settings%L2B_AuxPar,error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! old settings, not yet included in the L2BP_Settings_type
-    ! (TODO: to be phased out)
+    ! NOTE (JK, 06-Dec-2007)
+    ! We allways need scattering_ratio for Rayleigh processing,
+    ! so not calculating it is not an option.
+    ! TODO: Therefore the BackscatterRatio_Needed switch may be either
+    ! phased out, or we need to split it, one switch for calculating
+    ! scattering_ratio for classification (that one might be switched off), 
+    ! and another switch for calculating scattering_ratio for Rayleigh 
+    ! processing (has to be done always). But then they may come
+    ! from different sources, and must be stored in different variables,
+    ! the first one on measurement level, the second one on group level.
 
-    ! a switch to enable the experimental extinction algorithm
-    ! in development at KNMI. By default disable users unknown to 
-    ! this switch to use this code (for now)
-    UseExperimentalExtAlgorithm = .false.
-
+    ! the next 2 are redefined in Set_Derived_L2B_Proc_Settings
+    Extinction_Needed = .false.
+    BackscatterRatio_Needed = .true.
+    
   end subroutine Init_L2B_Proc_Settings
     !  #]
   subroutine Delete_L2B_Proc_Settings(L2BP_Settings)
@@ -394,8 +408,8 @@ contains
     ! the JobOrder filename
     filename_JobOrder = argument
 
-    call logmsg(log_info,"Get_JobOrderName_from_CmdLine: "//&
-                          "using JobOrder file: "//trim(filename_JobOrder))
+    call logmsg(log_progress,"Get_JobOrderName_from_CmdLine: "//&
+                "using JobOrder file: "//trim(filename_JobOrder))
 
   end subroutine Get_JobOrderName_from_CmdLine
     !  #]
@@ -445,11 +459,6 @@ contains
           END IF
           call getarg_aeolus(current_argument_nr,L2BP_Settings%LogFilename)
           print *,'using LogFile: '//trim(L2BP_Settings%LogFilename)
-          !  #]
-       CASE("-ExpExtAlgo")
-          !  #[
-          UseExperimentalExtAlgorithm = .true.
-          print *,'using experimental KNMI Extinction algorithm'
           !  #]
        CASE ("-h","--help") 
           CALL Print_Usage_Commandline_Options
@@ -502,29 +511,34 @@ contains
     Extinction_Needed       = .false.
     select case (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
                     Classification_Params%Classification_Type_Mie)
-    case(Class_Ext_Threshold,Class_Cal_Mie_Threshold)
+    case(Class_Ext_Threshold, & ! Class_Cal_Mie_Threshold this case is not implemented
+         Class_Layer_Detected)
        Extinction_Needed       = .true.
-    case(Class_Backscat_Ratio)
-       ! explicitely state that we need the backscatter ratio
-       ! even though it already is set to true
-       BackscatterRatio_Needed = .true.
     end select
 
     select case (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
                     Classification_Params%Classification_Type_Rayleigh)
-    case(Class_Ext_Threshold,Class_Cal_Mie_Threshold)
+    case(Class_Ext_Threshold, & ! Class_Cal_Mie_Threshold this case is not implemented
+         Class_Layer_Detected)
        Extinction_Needed       = .true.
-    case(Class_Backscat_Ratio)
-       ! explicitely state that we need the backscatter ratio
-       ! even though it already is set to true
-       BackscatterRatio_Needed = .true.
     end select
 
-    ! a bit of extra logic to:
-    ! -switch on the extinction calculation when Gert-Jan uses the "-ExpExtAlgo" flag
-    !  in case Class_Ext_Threshold or Class_Backscat_Ratio is used
-    ! -disable the use of this algorithm for ordinary users switching on Class_Ext_Threshold
-
+    if (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%&
+             ScatRatio_Method .eq. Scat_Ratio_from_RaylOnly         .or. &
+        L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%&
+             ScatRatio_Method2 .eq. Scat_Ratio_from_RaylOnly             ) then
+       Extinction_Needed       = .true.
+    end if
+      
+    if ( (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+         Classification_Params%Classification_Type_Mie .eq. Class_Backscat_Ratio) .or. &
+         (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+         Classification_Params%Classification_Type_Rayleigh .eq. Class_Backscat_Ratio) ) then
+       ! explicitely state that we need the backscatter ratio
+       ! even though it already is set to true by default
+       BackscatterRatio_Needed = .true.
+    end if
+    
     ! NOTE that this routine defines the following workingdata variables:
     !   WorkingData%RayleighMeas(m)%RangeGate(r)%extinction_iterative
     !   WorkingData%RayleighMeas(m)%RangeGate(r)%backscatter_ratio_iterative
@@ -532,55 +546,6 @@ contains
 
     ! NOTE also that ScatRatio_Method=Scat_Ratio_from_RaylOnly must be used to tell the 
     ! code to use backscatter_ratio_iterative rather than the L1B scattering_ratio
-
-    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-         Classification_Params%Classification_Type_Rayleigh .eq. Class_Ext_Threshold) THEN
-       IF (UseExperimentalExtAlgorithm) THEN
-          Extinction_Needed = .true.
-       ELSE
-          error_flag = error_programming
-          call logmsg(log_error,"Set_Derived_L2B_Proc_Settings: Classification_Type_Rayleigh="//&
-                                "Class_Ext_Threshold is not yet fully implemented and validated"//&
-                                " and cannot yet be used, unless you specify the additional "//&
-                                "commandline option -ExpExtAlgo")
-          return
-       END IF
-    END IF
-
-    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-         Classification_Params%Classification_Type_Rayleigh .eq. Class_Backscat_Ratio) THEN
-       IF (UseExperimentalExtAlgorithm) THEN
-          Extinction_Needed = .true.
-       END IF
-    END IF
-
-    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-             Classification_Params%Classification_Type_Mie .eq. Class_Ext_Threshold) THEN
-       IF (UseExperimentalExtAlgorithm) THEN
-          Extinction_Needed = .true.
-       ELSE
-          error_flag = error_programming
-          call logmsg(log_error,"Set_Derived_L2B_Proc_Settings: Classification_Type_Mie="//&
-                                "Class_Ext_Threshold is not yet fully implemented and validated"//&
-                                " and cannot yet be used, unless you specify the additional "//&
-                                "commandline option -ExpExtAlgo")
-          return
-       END IF
-    END IF
-
-    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-         Classification_Params%Classification_Type_Rayleigh .eq. Class_Backscat_Ratio) THEN
-       IF (UseExperimentalExtAlgorithm) THEN
-          Extinction_Needed = .true.
-       END IF
-    END IF
-
-    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-         Classification_Params%Classification_Type_Mie .eq. Class_Backscat_Ratio) THEN
-       IF (UseExperimentalExtAlgorithm) THEN
-          Extinction_Needed = .true.
-       END IF
-    END IF
 
   end subroutine Set_Derived_L2B_Proc_Settings
     !  #]
@@ -709,24 +674,24 @@ contains
     call getarg_aeolus(0,argument)
     call Split_path_and_filename(argument,path,executable_name)
 
-    call logmsg(log_info,"Possible commandline options for the "//&
+    call logmsg(log_progress,"Possible commandline options for the "//&
          trim(executable_name)//" main program are:")
-    call logmsg(log_info,"==>"//trim(executable_name)//&
+    call logmsg(log_progress,"==>"//trim(executable_name)//&
          " <JobOrderFilename.xml>")
 
     if ( (trim(executable_name) .eq. "L2B_processor") .or. &
          (trim(executable_name) .eq. "Test_L2B_Proc_Settings") ) then
-       call logmsg(log_info,"or")
-       call logmsg(log_info,"==>"//trim(executable_name)//&
+       call logmsg(log_progress,"or")
+       call logmsg(log_progress,"==>"//trim(executable_name)//&
             " <JobOrderFilename.xml>  [-LogFile <filename>]")
        ! for now undocumented (deliberately)
        !    print *,"   [-ExpExtAlgo]"
     end if
 
-    call logmsg(log_info,"or")
-    call logmsg(log_info,"==>"//trim(executable_name)//" [-h|--help]")
-    call logmsg(log_info,"or")
-    call logmsg(log_info,"==>"//trim(executable_name)//" [-v|--version]")
+    call logmsg(log_progress,"or")
+    call logmsg(log_progress,"==>"//trim(executable_name)//" [-h|--help]")
+    call logmsg(log_progress,"or")
+    call logmsg(log_progress,"==>"//trim(executable_name)//" [-v|--version]")
 
   end subroutine Print_Usage_Commandline_Options
   !  #]
@@ -740,22 +705,29 @@ contains
 
     if ( (trim(executable_name) .eq. "L2B_processor") .or. &
          (trim(executable_name) .eq. "Test_L2B_Proc_Settings") ) then
-       call logmsg(log_info,"L2B_processor software version: "//&
+       call logmsg(log_progress,"L2B_processor software version: "//&
             trim(software_version))
-       call logmsg(log_info,"This version generates L2B products with IODD"//&
+       call logmsg(log_progress, &
+            "This version generates L2B products with IODD"//&
             " version: "//trim(iodd_version_L2B_N))
-       call logmsg(log_info,"This version interfaces to L1B products with "//&
+       call logmsg(log_progress, &
+            "This version interfaces to L1B products with "//&
             "IODD version: "//trim(iodd_version_L1B_N))
-       call logmsg(log_info,"This version interfaces to AuxPar files with "//&
+       call logmsg(log_progress, &
+            "This version interfaces to AuxPar files with "//&
             "IODD version: "//trim(iodd_version_AuxPar))
-       call logmsg(log_info,"This version interfaces to AUX MET files with "//&
+       call logmsg(log_progress, &
+            "This version interfaces to AUX MET files with "//&
             "IODD version: "//trim(iodd_version_AuxMet))
-       call logmsg(log_info,"This version interfaces to AUX RBC files with "//&
+       call logmsg(log_progress, &
+            "This version interfaces to AUX RBC files with "//&
             "IODD version: "//trim(iodd_version_AuxRBC))
-       call logmsg(log_info,"This version interfaces to AuxClim files with "//&
+       call logmsg(log_progress, &
+            "This version interfaces to AuxClim files with "//&
             "IODD version: "//trim(iodd_version_AuxClim))
        ! to activate once we start using these files
-       !call logmsg(log_info,"This version interaces to AuxCal files with "//&
+       !call logmsg(log_progress, &
+       !     "This version interaces to AuxCal files with "//&
        !     "IODD version: "//trim(iodd_version_AuxCal))
      end if
 
@@ -844,13 +816,18 @@ contains
     logical :: L1Bfilename_set,     L2BAuxPar_filename_set 
     logical :: NWPfilename_set,     RBCfilename_set
     logical :: AuxClm_filename_set, AuxCal_filename_set
+    logical :: AUX_MRC_filename_set
+    logical :: AUX_RDB_filename_set
+    logical :: AUX_DCMZ_filename_set
+    logical :: AUX_HBE_filename_set
     logical :: L2Bresultdir_set
     logical :: file_missing
     character(len=256) :: missing_files
     character(len=256) :: TempCreatorString
     integer :: AllocStatus
     character(len=256) :: argument, path, executable_name
-
+    character(len=50) :: txt_s
+    
     ! init
     error_flag = no_error
 
@@ -880,18 +857,64 @@ contains
     NWPfilename_set        = .false.
     RBCfilename_set        = .false.
 
+    ! optional input files
+    AUX_MRC_filename_set = .false.
+    AUX_RDB_filename_set = .false.
+    AUX_DCMZ_filename_set = .false.
+    AUX_HBE_filename_set = .false.
+    
     ! output dir
     L2Bresultdir_set       = .false.
     
     ! a switch used to signal trouble
     file_missing           = .false.
 
+    ! the new rule for setting the fileclass is as follows (see SPR 28)
+    ! if the Test flag is set to true, File_Class="TEST",
+    ! otherwise copy the content of the Order_Type field.
+    select case (to_lowercase(trim(JobOrderData%Global_Configuration%Test)))
+    case("false")
+       L2BP_Settings%File_Class = &
+            trim(JobOrderData%Global_Configuration%Order_Type)
+    case("true")
+       L2BP_Settings%File_Class = "TEST"
+    case default
+       ! This case should never occur, since the correct filling of this
+       ! field is already tested when the JobOrder file is read
+       call logmsg(log_warn,"WARNING in Copy_JobOrderData_Items: "//&
+                   "the field JobOrderData%Global_Configuration%Test "//&
+                   "should be either TRUE or FALSE, but it seems to be: "//&
+                   trim(JobOrderData%Global_Configuration%Test))
+    end select
+
     ! loop over the inputs and fill the needed filename variables
     ! also check if the files are present, and terminate the program
     ! only after the loop, to make sure all missing files get reported.
     s = size(JobOrderData%Proc_Instructions%Input)
+
+    ! num inputs should be 6 for regular processing
+    ! and can only be larger when optional inputs for calibration files
+    ! are defined. This should only be the case for JobOrder files that
+    ! have the Test switch set to true. for now.
+    ! The Order_Type will be automatically set to TEST as well for
+    ! this type of jobs.
+    if (L2BP_Settings%File_Class .ne. "TEST") then
+       if (s .ne. 6) then
+          write(txt_s,*,err=999) s
+          call logmsg(log_error,"ERROR in Copy_JobOrderData_Items: "//&
+               "only 6 input sections are expected for the task "//&
+               "IPF2B_L1B_L2B, but currently there seem to be: "//&
+               trim(adjustl(txt_s))//" "//&
+               "In case you wish to give the processor one or more "//&
+               "optional calibration inputs, the Test switch in the "//&
+               "Ipf_Conf section of the joborder should be set to true!")
+          error_flag = error_reading_file
+          return
+       end if
+    end if
+       
     DO i=1,s
-       !  #[
+       !  #[ loop over the input sections
        select case (JobOrderData%Proc_Instructions%Input(i)%File_Type)
           ! meaning of these codes (see L1B_IODD, sec. 3.1)
           ! ALD_<u/c flag>_<proc_stage>_<prod_id>
@@ -944,7 +967,7 @@ contains
             IF (nfiles .gt. 1) THEN
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AUX_PAR_2B file can be used, but the "//&
-                    " JobOrder input sections contains more than 1 file!")
+                    " JobOrder input section contains more than 1 file!")
                error_flag = error_reading_file
                return
             END IF
@@ -976,7 +999,7 @@ contains
                return
             END IF
             !  #]
-       case("AUX_MET_12")  ! new
+       case("AUX_MET_12")
           !  #[ handle the NWP input file
           nfiles = size(JobOrderData%Proc_Instructions%Input(i)%File_Name)
           IF (.not. NWPfilename_set) THEN
@@ -1011,13 +1034,13 @@ contains
                   "expected! ignoring the extra NWP input block ...")
           END IF
           !  #]
-       case("AUX_RBC_L2")  ! new
+       case("AUX_RBC_L2")
           !  #[ handle the RBC input file
             nfiles = size(JobOrderData%Proc_Instructions%Input(i)%File_Name)
             IF (nfiles .gt. 1) THEN
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 RBC file can be used at a time, but the "//&
-                    " JobOrder input sections contains more than 1 file!")
+                    " JobOrder input section contains more than 1 file!")
                error_flag = error_reading_file
                return
             END IF
@@ -1047,13 +1070,13 @@ contains
                return
             END IF
             !  #]
-       case("AUX_CLM_L2")  ! new
+       case("AUX_CLM_L2")
           !  #[ handle the AuxClm input file
             nfiles = size(JobOrderData%Proc_Instructions%Input(i)%File_Name)
             IF (nfiles .gt. 1) THEN
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AuxClm file can be used at a time, but the "//&
-                    " JobOrder input sections contains more than 1 file!")
+                    " JobOrder input section contains more than 1 file!")
                error_flag = error_reading_file
                return
             END IF
@@ -1082,13 +1105,13 @@ contains
                return
             END IF
             !  #]
-       case("AUX_CAL_L2")  ! new
+       case("AUX_CAL_L2")
           !  #[ handle the AuxCal input file
             nfiles = size(JobOrderData%Proc_Instructions%Input(i)%File_Name)
             IF (nfiles .gt. 1) THEN
                call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
                     " only 1 AuxCal file can be used at a time, but the "//&
-                    " JobOrder input sections contains more than 1 file!")
+                    " JobOrder input section contains more than 1 file!")
                error_flag = error_reading_file
                return
             END IF
@@ -1117,6 +1140,142 @@ contains
                return
             END IF
             !  #]
+       case("AUX_MRC_1B")  ! new
+          !  #[ handle the AUX_MRC input file
+            nfiles = size(JobOrderData%Proc_Instructions%Input(i)%File_Name)
+            IF (nfiles .gt. 1) THEN
+               call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
+                    " only 1 AUX_MRC file can be used at a time, but the "//&
+                    " JobOrder input section contains more than 1 file!")
+               error_flag = error_reading_file
+               return
+            END IF
+            IF (.not. AUX_MRC_filename_set) THEN
+               AUX_MRC_filename_set = .true.
+
+               call InitFileProperties(L2BP_Settings%AUX_MRC_file)
+               L2BP_Settings%AUX_MRC_file%name = &
+                    JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
+
+               ! check if the file is present
+               call check_ee_file_presence(L2BP_Settings%AUX_MRC_file%name,&
+                                           file_missing)
+
+               call SetFileTimeInterval(L2BP_Settings%AUX_MRC_file,&
+                              JobOrderData%Proc_Instructions%Input(i),&
+                              error_flag)
+               if (error_flag .ne. no_error) return
+            ELSE
+               call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
+                    " only 1 AUX_MRC file can be used, but the "//&
+                    " JobOrder contains more than 1 input section for"//&
+                    " this filetype!")
+               error_flag = error_reading_file
+               return
+            END IF
+            !  #]
+       case("AUX_RDB_1B")  ! new
+          !  #[ handle the AUX_RDB input file
+            nfiles = size(JobOrderData%Proc_Instructions%Input(i)%File_Name)
+            IF (nfiles .gt. 1) THEN
+               call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
+                    " only 1 AUX_RDB file can be used at a time, but the "//&
+                    " JobOrder input section contains more than 1 file!")
+               error_flag = error_reading_file
+               return
+            END IF
+            IF (.not. AUX_RDB_filename_set) THEN
+               AUX_RDB_filename_set = .true.
+
+               call InitFileProperties(L2BP_Settings%AUX_RDB_file)
+               L2BP_Settings%AUX_RDB_file%name = &
+                    JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
+
+               ! check if the file is present
+               call check_ee_file_presence(L2BP_Settings%AUX_RDB_file%name,&
+                                           file_missing)
+
+               call SetFileTimeInterval(L2BP_Settings%AUX_RDB_file,&
+                              JobOrderData%Proc_Instructions%Input(i),&
+                              error_flag)
+               if (error_flag .ne. no_error) return
+            ELSE
+               call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
+                    " only 1 AUX_RDB file can be used, but the "//&
+                    " JobOrder contains more than 1 input section for"//&
+                    " this filetype!")
+               error_flag = error_reading_file
+               return
+            END IF
+            !  #]
+       case("AUX_DCMZ1B")  ! new
+          !  #[ handle the AUX_DCMZ input file
+            nfiles = size(JobOrderData%Proc_Instructions%Input(i)%File_Name)
+            IF (nfiles .gt. 1) THEN
+               call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
+                    " only 1 AUX_DCMZ file can be used at a time, but the "//&
+                    " JobOrder input section contains more than 1 file!")
+               error_flag = error_reading_file
+               return
+            END IF
+            IF (.not. AUX_DCMZ_filename_set) THEN
+               AUX_DCMZ_filename_set = .true.
+
+               call InitFileProperties(L2BP_Settings%AUX_DCMZ_file)
+               L2BP_Settings%AUX_DCMZ_file%name = &
+                    JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
+
+               ! check if the file is present
+               call check_ee_file_presence(L2BP_Settings%AUX_DCMZ_file%name,&
+                                           file_missing)
+
+               call SetFileTimeInterval(L2BP_Settings%AUX_DCMZ_file,&
+                              JobOrderData%Proc_Instructions%Input(i),&
+                              error_flag)
+               if (error_flag .ne. no_error) return
+            ELSE
+               call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
+                    " only 1 AUX_DCMZ file can be used, but the "//&
+                    " JobOrder contains more than 1 input section for"//&
+                    " this filetype!")
+               error_flag = error_reading_file
+               return
+            END IF
+            !  #]
+       case("AUX_HBE_1B")  ! new
+          !  #[ handle the AUX_HBE input file
+            nfiles = size(JobOrderData%Proc_Instructions%Input(i)%File_Name)
+            IF (nfiles .gt. 1) THEN
+               call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
+                    " only 1 AUX_HBE file can be used at a time, but the "//&
+                    " JobOrder input section contains more than 1 file!")
+               error_flag = error_reading_file
+               return
+            END IF
+            IF (.not. AUX_HBE_filename_set) THEN
+               AUX_HBE_filename_set = .true.
+
+               call InitFileProperties(L2BP_Settings%AUX_HBE_file)
+               L2BP_Settings%AUX_HBE_file%name = &
+                    JobOrderData%Proc_Instructions%Input(i)%File_Name(1)
+
+               ! check if the file is present
+               call check_ee_file_presence(L2BP_Settings%AUX_HBE_file%name,&
+                                           file_missing)
+
+               call SetFileTimeInterval(L2BP_Settings%AUX_HBE_file,&
+                              JobOrderData%Proc_Instructions%Input(i),&
+                              error_flag)
+               if (error_flag .ne. no_error) return
+            ELSE
+               call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
+                    " only 1 AUX_HBE file can be used, but the "//&
+                    " JobOrder contains more than 1 input section for"//&
+                    " this filetype!")
+               error_flag = error_reading_file
+               return
+            END IF
+            !  #]
        case default
           call logmsg(log_warn,"WARNING in  Copy_JobOrderData_Items: "//&
                "filetype: "//&
@@ -1132,7 +1291,13 @@ contains
     !       whether the time intervals are overlapping or not.
     !       -first we should decide then if this is allowed or not?
     !       -and whether they should follow each other without gaps?
-
+    ! REMARK 13-Aug-2015 JK: it has been decided now that L2A will
+    !       use AuxMet files with 30 hour forecasts, and since the files
+    !       will still be produced every 12 hours, we will have overlap.
+    !       A switch has been added to our AuxPar to handle this, and
+    !       this allows to choose to just use the first 12 hours of data
+    !       from each AuxMet file. (see the Max_Analysis_Time_Diff parameter)
+    
     ! report an error if any of the defined files is not present or empty
     IF (file_missing) THEN
        call logmsg(log_error,"ERROR in Copy_JobOrderData_Items:"//&
@@ -1176,7 +1341,8 @@ contains
             "executable name: "//trim(executable_name)//" is unknown! "//&
             "This program makes decisions based on the name of the "//&
             "executable so please do not rename it!! "//&
-            "Allowed names are: L2B_processor and Test_L2B_Proc_Settings")
+            "Allowed names are: L2B_processor, Test_L2B_Proc_Settings, "//&
+            "application_client_example and Test_Match_AMD_Module")
        error_flag = error_program_usage
        return
     end if
@@ -1218,7 +1384,7 @@ contains
     END DO
 
     ! fill some other fields that we have to use from the JobOrder file
-    ! See SPR 28 for details
+    ! See SPR 28 (filed 16-Oct-2007) for details
 
     ! the System name to be used in the FH (as requested in SPR 28)
     L2BP_Settings%System = &
@@ -1236,7 +1402,7 @@ contains
     end if
 
     ! sanity check 2:
-    ! according to the SPR the following strings are allowed for the L2B/C:
+    ! according to the SPR 28 the following strings are allowed for the L2B/C:
     ! L2PF (ECMWF), LTA (Long-term archive), LOCAL (for testing)
     select case (trim(L2BP_Settings%System))
     case(systemstr_ECMWF_IFS)      ! = "L2PF"  ! ok
@@ -1282,24 +1448,65 @@ contains
          trim(JobOrderData%Global_Configuration%Version) ! maxlen=5
     ! sanity checks
 
-    ! the new rule for setting the fileclass is as follows (see SPR 28)
-    ! if the Test flag is set to true, File_Class="TEST",
-    ! otherwise copy the content of the Order_Type field.
-    select case (to_lowercase(trim(JobOrderData%Global_Configuration%Test)))
-    case("false")
-       L2BP_Settings%File_Class = &
-            trim(JobOrderData%Global_Configuration%Order_Type)
-    case("true")
-       L2BP_Settings%File_Class = "TEST"
-    case default
-       ! This case should never occur, since the correct filling of this
-       ! field is already tested when the JobOrder file is read
-       call logmsg(log_warn,"WARNING in Copy_JobOrderData_Items: "//&
-                   "the field JobOrderData%Global_Configuration%Test "//&
-                   "should be either TRUE or FALSE, but it seems to be: "//&
-                   trim(JobOrderData%Global_Configuration%Test))
-    end select
+    ! some more sanity checks
 
+    ! check the Task Version:
+    ! SPR 28 states: [in] the Task_Version fields in the job order file will
+    ! specified the actual expected "hardcoded" version of individual
+    ! executable making up a particular processor. Each particular task
+    ! may verify the consistency between the relevant task version specified
+    ! in the job order file and its own hardcoded version and report an error
+    ! or a warning in case a discrepancy is detected.
+    !
+    ! double check this with the hardcoded processor version
+    if ( JobOrderData%Proc_Instructions%Task_Version .ne. & ! [5 chars]
+         software_version ) then
+       call logmsg(log_error,"ERROR: the current joborder file requests "//&
+            "task version: "//JobOrderData%Proc_Instructions%Task_Version//&
+            " but the current software provides version: "//software_version)
+       error_flag = error_program_usage
+    end if
+
+    if ( JobOrderData%Global_Configuration%Version .ne. & ! [5 chars]
+         software_version ) then
+       call logmsg(log_warn,"WARNING: the current joborder file requests "//&
+            "a global processor version: "// &
+            JobOrderData%Global_Configuration%Version//&
+            ". There is no requirement that this should match the task "//&
+            "version or software version, but giving a different value "//&
+            "to them has no meaning, so this is not recommended. "//&
+            "The current software provides version: "//software_version)
+    end if
+    
+    
+    ! Check the Task Name (of a subtask, i.e. L2B,RepGen,L2B-EE2BUFR)
+    ! SPR 28 states:
+    ! The following values are anticipated for the Aeolus IPF ...
+    ! L2B AE_L1B_L2B_WIND  IPF2B_L1B_L2B or IPF2B_REP_GEN
+    ! L2C AE_L2B_L2C       IPF2C_L2B_L2C
+    if ( (trim(JobOrderData%Proc_Instructions%Task_Name) .ne. & ! [15 chars]
+         software_TaskName_L2BP) .and. &
+         (trim(JobOrderData%Proc_Instructions%Task_Name) .ne. &
+         software_TaskName_L2B_EE2BUFR)                       ) then
+       call logmsg(log_error,"ERROR: the software expects a taskname of ["//&
+            software_TaskName_L2BP//"] or ["//software_TaskName_L2B_EE2BUFR//&
+            "] but the current joborder requests taskname: "//&
+            trim(JobOrderData%Proc_Instructions%Task_Name)//&
+            ". This is not implemented.")
+       error_flag = error_program_usage
+    end if
+
+    !(trim(JobOrderData%Global_Configuration%Processor_Name))
+    ! [15 chars]
+    !software_TaskName_L2BP
+    !software_TaskName_L2B_EE2BUFR
+
+    return
+
+999 call logmsg(log_error, "Could not convert integer s to text.")
+    error_flag = error_programming
+    return
+    
   end subroutine Copy_JobOrderData_Items
   !  #]
   subroutine check_ee_file_presence(filename_in,file_missing)

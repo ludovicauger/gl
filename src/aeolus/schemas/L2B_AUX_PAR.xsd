@@ -22,12 +22,18 @@
       J. de Kloe  28-Nov-2012 Increase xmlns and ref_doc to 02.00
       M. Rennie   19-Feb-2015 Increase xmlns and ref_doc to 02.20
       J. de Kloe  06-Mar-2015 add schema versioning
+      J. de Kloe  08-Jun-2016 add changes in L2B_AuxPar file format
+      J. de Kloe  21-Nov-2016 adapt to changes in L2B_AuxPar file format
+      J. de Kloe  14-Dec-2016 Add new Flag_Clear/Cloudy switches
+      J. de Kloe  23-Jun-2016 Update to new schema version 02.40
+      J. de Kloe  14-Jul-2017 Update to new schema version 03.00
+      J. de Kloe  10-Aug-2017 Update to latest modifications
 
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
            xmlns:l2bauxpar="http://www.esa.int/schemas/ae/AUX_PAR_2B"
            targetNamespace="http://www.esa.int/schemas/ae/AUX_PAR_2B"
-	   version="02.20"
+	   version="03.00"
            elementFormDefault="qualified" attributeFormDefault="unqualified">
 
 <!-- include the schema definition for the standard Earth Explorer types -->
@@ -169,6 +175,7 @@
       <xs:element ref="l2bauxpar:AMD_Matchup_Params"/>
       <xs:element ref="l2bauxpar:CLM_Matchup_Params"/>
       <xs:element ref="l2bauxpar:ZWC_Params"/>
+      <xs:element ref="l2bauxpar:RDB_Params"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element> <!-- WVM_Params -->
@@ -183,6 +190,7 @@
       <xs:element name="Max_Horizontal_Accumulation_Length_Rayleigh"   type="l2bauxpar:FAdoxy_km" />  
       <xs:element name="Max_Allowed_Gap_Between_Mie_Measurements"      type="l2bauxpar:FAdoxy_km" />  
       <xs:element name="Max_Allowed_Gap_Between_Rayleigh_Measurements" type="l2bauxpar:FAdoxy_km" />  
+      <xs:element name="num_BRCs_to_merge"                             type="l2bauxpar:IntAul"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -200,22 +208,24 @@
     <xs:sequence>
       <xs:element name="Classification_Type_Mie"             type="l2bauxpar:Class_type"          />
       <xs:element name="Classification_Type_Rayleigh"        type="l2bauxpar:Class_type"          />  
-      <xs:element name="List_of_BackscatterRatio_Thresholds" type="l2bauxpar:BackscThreshListType"/>
-      <xs:element name="List_of_Extinction_Thresholds"       type="l2bauxpar:ExtThreshListType"   />
+      <xs:element name="List_of_Mie_BackscatterRatio_Thresholds"      type="l2bauxpar:MieBackscThreshListType"/>
+      <xs:element name="List_of_Rayleigh_BackscatterRatio_Thresholds" type="l2bauxpar:RayleighBackscThreshListType"/>
+      <xs:element name="List_of_Mie_Extinction_Thresholds"       type="l2bauxpar:MieExtThreshListType"   />
+      <xs:element name="List_of_Rayleigh_Extinction_Thresholds"  type="l2bauxpar:RayleighExtThreshListType"   />
     </xs:sequence>
   </xs:complexType>
 </xs:element>
 
 <xs:simpleType name="Class_type">
   <xs:restriction base="xs:string">
-    <xs:pattern value="Class_No_Clouds|Class_Backscat_Ratio|Class_Ext_Threshold"/>
+    <xs:pattern value="Class_No_Clouds|Class_Backscat_Ratio|Class_Ext_Threshold|Class_Layer_Detected"/>
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>
 
-<xs:complexType name="BackscThreshListType">
+<xs:complexType name="MieBackscThreshListType">
   <xs:sequence>
-    <xs:element name="BackscatterRatio_Threshold" minOccurs="2" maxOccurs="999">
+    <xs:element name="Mie_BackscatterRatio_Threshold" minOccurs="2" maxOccurs="999">
       <xs:complexType>
         <xs:sequence>
           <xs:element name="Threshold_Value" type="l2bauxpar:FAdoxy"   />
@@ -227,9 +237,37 @@
   <xs:attribute name="count" use="required" type="l2bauxpar:IntAul"/>
 </xs:complexType>
 
-<xs:complexType name="ExtThreshListType">
+<xs:complexType name="RayleighBackscThreshListType">
   <xs:sequence>
-    <xs:element name="Extinction_Threshold" minOccurs="2" maxOccurs="999">
+    <xs:element name="Rayleigh_BackscatterRatio_Threshold" minOccurs="2" maxOccurs="999">
+      <xs:complexType>
+        <xs:sequence>
+          <xs:element name="Threshold_Value" type="l2bauxpar:FAdoxy"   />
+          <xs:element name="Altitude"        type="l2bauxpar:FAdoxy_km" />
+        </xs:sequence>
+      </xs:complexType>
+    </xs:element>
+  </xs:sequence>
+  <xs:attribute name="count" use="required" type="l2bauxpar:IntAul"/>
+</xs:complexType>
+
+<xs:complexType name="MieExtThreshListType">
+  <xs:sequence>
+    <xs:element name="Mie_Extinction_Threshold" minOccurs="2" maxOccurs="999">
+      <xs:complexType>
+        <xs:sequence>
+          <xs:element name="Threshold_Value" type="l2bauxpar:FAdoxy_m_1" />
+          <xs:element name="Altitude"        type="l2bauxpar:FAdoxy_km"  />
+        </xs:sequence>
+      </xs:complexType>
+    </xs:element>
+  </xs:sequence>
+  <xs:attribute name="count" use="required" type="l2bauxpar:IntAul"/>
+</xs:complexType>
+
+<xs:complexType name="RayleighExtThreshListType">
+  <xs:sequence>
+    <xs:element name="Rayleigh_Extinction_Threshold" minOccurs="2" maxOccurs="999">
       <xs:complexType>
         <xs:sequence>
           <xs:element name="Threshold_Value" type="l2bauxpar:FAdoxy_m_1" />
@@ -244,18 +282,27 @@
 <xs:element name="Optical_Properties_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="ScatRatio_Method"                    type="l2bauxpar:ScatRatio_type"  />  
-      <xs:element name="ScatRatio_Method2"                   type="l2bauxpar:ScatRatio_type"  />  
-      <xs:element name="PartExt_Method"                      type="l2bauxpar:PartExt_type"  />  
-      <xs:element name="MolExt_Method"                       type="l2bauxpar:MolExt_type"  />  
-      <xs:element name="Minimum_Altitude_for_Assuming_Rho_1" type="l2bauxpar:FAdoxy_km"  />  
+      <xs:element name="ScatRatio_Method"                    type="l2bauxpar:ScatRatio_type"  />
+      <xs:element name="ScatRatio_Method2"                   type="l2bauxpar:ScatRatio_type"  />
+      <xs:element name="PartExt_Method"                      type="l2bauxpar:PartExt_type"  />
+      <xs:element name="MolExt_Method"                       type="l2bauxpar:MolExt_type"  />
+      <xs:element name="Minimum_Altitude_for_Assuming_Rho_1" type="l2bauxpar:FAdoxy_km"  />
+      <xs:element name="k_power"                             type="l2bauxpar:FAdoxy"  />
+      <xs:element name="FP_Xtalk_factor"                     type="l2bauxpar:FAdoxy"  />
+      <xs:element name="Median_Filter_Window_Width_x"        type="l2bauxpar:IntAuc" />
+      <xs:element name="Median_Filter_Window_Width_y"        type="l2bauxpar:IntAuc" />
+      <xs:element name="Calibration_from_AuxCal"             type="l2bauxpar:Boolean" />
+      <xs:element name="Cross_Talk_from_AuxCal"              type="l2bauxpar:Boolean" />
+      <xs:element name="Apply_Median_Filter"                 type="l2bauxpar:Boolean" />
+      <xs:element name="Apply_2D_Feature_Finder"             type="l2bauxpar:Boolean" />
+      <xs:element name="FP_On_Upper_Bin_Std_Threshold"       type="l2bauxpar:FAdoxy" />
     </xs:sequence>
   </xs:complexType>
 </xs:element>
 
 <xs:simpleType name="ScatRatio_type">
   <xs:restriction base="xs:string">
-    <xs:pattern value="Scat_Ratio_from_L1B_refined|Scat_Ratio_from_L1B|Scat_Ratio_from_MieRayl|Scat_Ratio_from_RaylOnly|Scat_Ratio_One_If_No_Mie|Scat_Ratio_Dont_Use"/>
+    <xs:pattern value="Scat_Ratio_from_L1B_Mie_refined|Scat_Ratio_from_L1B_Mie|Scat_Ratio_from_MieRayl|Scat_Ratio_from_RaylOnly|Scat_Ratio_One_If_No_Mie|Scat_Ratio_Dont_Use"/>
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>
@@ -301,8 +348,9 @@
   <xs:complexType>
     <xs:sequence>
       <xs:element ref="l2bauxpar:Mie_PCD_Params"/>  
-      <xs:element ref="l2bauxpar:Mie_Core_Algorithm_Params"/>  
-      <xs:element ref="l2bauxpar:Corrupt_Data_Detection_Params"/>  
+      <xs:element name="Mie_Core_Algorithm_Params"                 type="l2bauxpar:mcalgo_params" />
+      <xs:element name="Mie_Core_Algorithm_Params_Reference_Pulse" type="l2bauxpar:mcalgo_params" />
+      <xs:element ref="l2bauxpar:Corrupt_Data_Detection_Params"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -316,24 +364,22 @@
   </xs:complexType>
 </xs:element>
 
-<xs:element name="Mie_Core_Algorithm_Params">
-  <xs:complexType>
-    <xs:sequence>
-      <xs:element name="SNR_Threshold"                         type="l2bauxpar:FAdoxy"/>
-      <xs:element name="Start_FWHM"                            type="l2bauxpar:FAdoxy_ACCD_Pixel"/>
-      <xs:element name="Residual_Error_Threshold"              type="l2bauxpar:FAdoxy_a_u"/>
-      <xs:element name="Max_Iterations_Lorentz_Fit"            type="l2bauxpar:IntAuc"/>
-      <xs:element name="FWHM_Upper_Threshold"                  type="l2bauxpar:FAdoxy_ACCD_Pixel"/>
-      <xs:element name="FWHM_Lower_Threshold"                  type="l2bauxpar:FAdoxy_ACCD_Pixel"/>
-      <xs:element name="Peak_Height_Upper_Threshold"           type="l2bauxpar:FAdoxy_ACCD_counts"/>
-      <xs:element name="Peak_Height_Lower_Threshold"           type="l2bauxpar:FAdoxy_ACCD_counts"/>
-      <xs:element name="Peak_Location_Threshold"               type="l2bauxpar:FAdoxy_ACCD_Pixel"/>
-      <xs:element name="Nonlinear_Optimization_Threshold"      type="l2bauxpar:FAdoxy_a_u"/>
-      <xs:element name="Max_Iterations_Nonlinear_Optimization" type="l2bauxpar:IntAul_a_u"/>
-      <xs:element name="Num_Spectral_Sub_Samples"              type="l2bauxpar:IntAul_a_u"/>
-    </xs:sequence>
-  </xs:complexType>
-</xs:element>
+<xs:complexType name="mcalgo_params">
+  <xs:sequence>
+    <xs:element name="SNR_Threshold"                         type="l2bauxpar:FAdoxy"/>
+    <xs:element name="Start_FWHM"                            type="l2bauxpar:FAdoxy_ACCD_Pixel"/>
+    <xs:element name="Residual_Error_Threshold"              type="l2bauxpar:FAdoxy_a_u"/>
+    <xs:element name="Max_Iterations_Lorentz_Fit"            type="l2bauxpar:IntAuc"/>
+    <xs:element name="FWHM_Upper_Threshold"                  type="l2bauxpar:FAdoxy_ACCD_Pixel"/>
+    <xs:element name="FWHM_Lower_Threshold"                  type="l2bauxpar:FAdoxy_ACCD_Pixel"/>
+    <xs:element name="Peak_Height_Upper_Threshold"           type="l2bauxpar:FAdoxy_ACCD_counts"/>
+    <xs:element name="Peak_Height_Lower_Threshold"           type="l2bauxpar:FAdoxy_ACCD_counts"/>
+    <xs:element name="Peak_Location_Threshold"               type="l2bauxpar:FAdoxy_ACCD_Pixel"/>
+    <xs:element name="Nonlinear_Optimization_Threshold"      type="l2bauxpar:FAdoxy_a_u"/>
+    <xs:element name="Max_Iterations_Nonlinear_Optimization" type="l2bauxpar:IntAul_a_u"/>
+    <xs:element name="Num_Spectral_Sub_Samples"              type="l2bauxpar:IntAul_a_u"/>
+  </xs:sequence>
+</xs:complexType>
 
 <xs:element name="Corrupt_Data_Detection_Params">
   <xs:complexType>
@@ -348,6 +394,7 @@
   <xs:complexType>
     <xs:sequence>
       <xs:element name="Copy_L1B_Mie_Core_Algorithm_Params" type="l2bauxpar:Boolean"/>
+      <xs:element name="Copy_MieCoreAlgParams_to_IntRef"    type="l2bauxpar:Boolean"/>
       <xs:element name="Mie_Height_Assignment_Method"       type="l2bauxpar:mieheightassignment_type"/>
       <xs:element name="Mie_Height_Weight_Upper"            type="l2bauxpar:FAdoxy"/>
       <xs:element name="Skip_Mie_Non_Linearity_Correction"  type="l2bauxpar:Boolean"/>
@@ -356,6 +403,7 @@
       <xs:element name="Use_Meas_Zero_Freq"                 type="l2bauxpar:Boolean"/>
       <xs:element name="Offset_Subtraction_Col20_Weight"    type="l2bauxpar:FAdoxy"/>
       <xs:element name="List_of_SNR_Thresholds"             type="l2bauxpar:SNR_ThresholdListType"/>
+      <xs:element name="Flag_Clear_Mie_Results_Invalid"     type="l2bauxpar:Boolean"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -396,13 +444,26 @@
       <xs:element name="Rayleigh_Height_Assignment_Method" type="l2bauxpar:rayleighheightassignment_type"/>
       <xs:element name="Rayleigh_Height_Weight_Upper"      type="l2bauxpar:FAdoxy"/>
       <xs:element name="Do_Mie_Decontamination"            type="l2bauxpar:Boolean"/>
+      <xs:element name="Flag_Cloudy_Rayleigh_Results_Invalid"     type="l2bauxpar:Boolean"/>
+      <xs:element name="LOS_min"                           type="l2bauxpar:FAdoxy_m_s"/>
+      <xs:element name="LOS_max"                           type="l2bauxpar:FAdoxy_m_s"/>
+      <xs:element name="LOS_ref_min"                       type="l2bauxpar:FAdoxy_m_s"/>
+      <xs:element name="LOS_ref_max"                       type="l2bauxpar:FAdoxy_m_s"/>
+      <xs:element name="dLOSdR_min"                        type="l2bauxpar:FAdoxy_m_s"/>
+      <xs:element name="dLOSdR_max"                        type="l2bauxpar:FAdoxy_m_s"/>
+      <xs:element name="dLOSdT_min"                        type="l2bauxpar:FAdoxy_m_sK"/>
+      <xs:element name="dLOSdT_max"                        type="l2bauxpar:FAdoxy_m_sK"/>
+      <xs:element name="dLOSdP_min"                        type="l2bauxpar:FAdoxy_m_shPa"/>
+      <xs:element name="dLOSdP_max"                        type="l2bauxpar:FAdoxy_m_shPa"/>
+      <xs:element name="dLOSdrho_min"                      type="l2bauxpar:FAdoxy_m_s"/>
+      <xs:element name="dLOSdrho_max"                      type="l2bauxpar:FAdoxy_m_s"/>
     </xs:sequence>
   </xs:complexType>
 </xs:element>
 
 <xs:simpleType name="rayleighheightassignment_type">
   <xs:restriction base="xs:string">
-    <xs:pattern value="use_fixed_weight|calculate_from_pressure_and_temperature"/>
+    <xs:pattern value="use_fixed_weight|calculate_from_pressure_and_temperature|calculate_from_climatological_beta_m"/>
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>
@@ -410,9 +471,10 @@
 <xs:element name="AMD_Matchup_Params">
   <xs:complexType>
     <xs:sequence>
-      <xs:element name="Matchup_Method"        type="l2bauxpar:Matchup_type"/>
-      <xs:element name="Max_Allowed_Time_Diff" type="l2bauxpar:IntAul_s"    />
-      <xs:element name="Max_Allowed_Distance"  type="l2bauxpar:IntAul_km"   />
+      <xs:element name="Matchup_Method"         type="l2bauxpar:Matchup_type"/>
+      <xs:element name="Max_Allowed_Time_Diff"  type="l2bauxpar:IntAul_s"    />
+      <xs:element name="Max_Allowed_Distance"   type="l2bauxpar:IntAul_km"   />
+      <xs:element name="Max_Analysis_Time_Diff" type="l2bauxpar:IntAul_s"   />
     </xs:sequence>
   </xs:complexType>
 </xs:element>
@@ -454,6 +516,15 @@
     <xs:whiteSpace value="collapse"/>
   </xs:restriction>
 </xs:simpleType>
+
+<xs:element name="RDB_Params">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="Do_Mie_RDB_corr"      type="l2bauxpar:Boolean" />
+      <xs:element name="Do_Rayleigh_RDB_corr" type="l2bauxpar:Boolean" />
+   </xs:sequence>
+  </xs:complexType>
+</xs:element>
 
 <xs:element name="Screening_Params">
   <xs:complexType>

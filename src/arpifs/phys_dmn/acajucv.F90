@@ -1,4 +1,4 @@
-SUBROUTINE ACAJUCV( KIDIA,  KFDIA, KLON,  KTDIA, KLEV, KLAJU,&
+SUBROUTINE ACAJUCV( YDPHY0,KIDIA,  KFDIA, KLON,  KTDIA, KLEV, KLAJU,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
 & PAPRS, PALPH, PDELP, PLNPR, &
@@ -110,12 +110,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RD       ,RCPD
 USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY0  , ONLY : TPHY0
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TPHY0)       ,INTENT(INOUT):: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN):: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN):: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN):: KLAJU
@@ -141,8 +142,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACAJUCV',0,ZHOOK_HANDLE)
-ASSOCIATE(AJ1PEPS=>YRPHY0%AJ1PEPS, NAJITER=>YRPHY0%NAJITER, &
- & AJ1MEPS=>YRPHY0%AJ1MEPS)
+ASSOCIATE(AJ1PEPS=>YDPHY0%AJ1PEPS, NAJITER=>YDPHY0%NAJITER, &
+ & AJ1MEPS=>YDPHY0%AJ1MEPS)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------

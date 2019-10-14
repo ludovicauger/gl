@@ -1,4 +1,4 @@
-SUBROUTINE SUPROCFP_DEP(YDGEOMETRY,LDFPBUF,PLA,PLO,KPROCFP)
+SUBROUTINE SUPROCFP_DEP(YDGEOMETRY,KGP,PLA,PLO,KPROCFP)
 
 !**** *SUPROCFP_DEP*  - Setup processor number - Fullpos
 
@@ -15,8 +15,7 @@ SUBROUTINE SUPROCFP_DEP(YDGEOMETRY,LDFPBUF,PLA,PLO,KPROCFP)
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !         INPUT : 
-!          LDFPBUF  : .FALSE. if model and fullpos buffer have the same
-!                     characteristics
+!          KGP      : number of points on the interpolation grid
 !          PLA, PLO : global latitudes, longitudes of all output points
 !         OUTPUT : 
 !          KPROCFP  : processor number each point belongs
@@ -81,18 +80,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
-USE YOMFPG   , ONLY : NFPRGPG_DEP
 USE YOMCST   , ONLY : RPI
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
-LOGICAL           ,INTENT(IN)    :: LDFPBUF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(NFPRGPG_DEP)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG_DEP)
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KPROCFP(NFPRGPG_DEP)
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLA(KGP)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(KGP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KPROCFP(KGP)
 
 !-----------------------------------------------------------------------
 
@@ -105,12 +103,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-
 IF (LHOOK) CALL DR_HOOK('SUPROCFP_DEP',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
-  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, &
+  & YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, &
  & YDEGEO=>YDGEOMETRY%YREGEO)
 ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDGUNG=>YDDIM%NDGUNG, NDLUNG=>YDDIM%NDLUNG, &
  & NDLUXG=>YDDIM%NDLUXG, &
@@ -119,8 +114,8 @@ ASSOCIATE(NDGLG=>YDDIM%NDGLG, NDGUNG=>YDDIM%NDGUNG, NDLUNG=>YDDIM%NDLUNG, &
  & NGLOBALPROC=>YDMP%NGLOBALPROC)
 !-----------------------------------------------------------------------
 
-!*     1. PRELIMINARY COMPUTATIONS
-!         ------------------------
+!*     2. COMPUTE KPROCFP
+!         ---------------
 
 !     1.1 Starting adress of each global latitude
 
@@ -130,62 +125,48 @@ DO JGLGLO=1,NDGLG
   IROF=IROF+NLOENG(JGLGLO)
 ENDDO
 
-!*     2. COMPUTE KPROCFP
-!         ---------------
+IF (LELAM) THEN
+  DO JJPG=1,KGP
 
-IF (LDFPBUF) THEN
+    ZFRL =PLA(JJPG)/EDELY
+    ILAG =INT(ZFRL)+NDGUNG
+    ! * IFPLANW: DM-global regular y-coordinate number situated 
+    !   immediately south of the interpolation point.
+    IFPLANW=ILAG
+    ! * IASGPLAG: DM-global regular y-coordinate number of the
+    !   model grid-point which is associated to the interpolation point.
+    IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
+    ! * IASGPLOG: x-coordinate number of the point of y-coord. number 
+    !   IASGPLAG, immediately west to the interpolation point.
+    ZFRL  =PLO(JJPG)/EDELX
+    IAXNW =INT(ZFRL)+NDLUNG
+    IASGPLOG=MAX(NDLUNG,MIN(IAXNW,NDLUXG))
 
-  IF (LELAM) THEN
-    DO JJPG=1,NFPRGPG_DEP
+    KPROCFP(JJPG)=NGLOBALPROC(ISTAGPG(IASGPLAG)+IASGPLOG-1)
 
-      ZFRL =PLA(JJPG)/EDELY
-      ILAG =INT(ZFRL)+NDGUNG
-      ! * IFPLANW: DM-global regular y-coordinate number situated 
-      !   immediately south of the interpolation point.
-      IFPLANW=ILAG
-      ! * IASGPLAG: DM-global regular y-coordinate number of the
-      !   model grid-point which is associated to the interpolation point.
-      IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
-      ! * IASGPLOG: x-coordinate number of the point of y-coord. number 
-      !   IASGPLAG, immediately west to the interpolation point.
-      ZFRL  =PLO(JJPG)/EDELX
-      IAXNW =INT(ZFRL)+NDLUNG
-      IASGPLOG=MAX(NDLUNG,MIN(IAXNW,NDLUXG))
-
-      KPROCFP(JJPG)=NGLOBALPROC(ISTAGPG(IASGPLAG)+IASGPLOG-1)
-
-    ENDDO
-  ELSE
-    DO JJPG=1,NFPRGPG_DEP
-
-      IZLATG=INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)
-      ILAG  =INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)&
-       & +NINT(SIGN(0.5_JPRB,YDCSGLEG%RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
-      ! * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
-      !   immediately north of the interpolation point.
-      IFPLANW=ILAG+1
-      ! * IASGPLAG: DM-global Gaussian/Lobatto latitude number of the
-      !   model grid-point which is associated to the interpolation point.
-      IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
-      ! * IASGPLOG: Longitude number of the point of latitude number 
-      !   IASGPLAG, immediately west to the interpolation point.
-      ZLOO = MOD(PLO(JJPG),2.0_JPRB*RPI)
-      ZLSDEPI=REAL(NLOENG(IASGPLAG),JPRB)/(2.0_JPRB*RPI)
-      IASGPLOG=INT(ZLOO*ZLSDEPI)
-      IASGPLOG=IASGPLOG+NLOENG(IASGPLAG)*MAX(0,1-ABS(IASGPLOG))
-
-      KPROCFP(JJPG)=NGLOBALPROC(ISTAGPG(IASGPLAG)+IASGPLOG-1)
-
-    ENDDO
-  ENDIF
-
+  ENDDO
 ELSE
+  DO JJPG=1,KGP
 
-  IF (SIZE(KPROCFP) /= SIZE(NGLOBALPROC)) THEN
-    CALL ABOR1('SUPROCFP_DEP : INTERNAL ERROR NFPRGPG_DEP /= NGPTOTG')
-  ENDIF
-  KPROCFP(:)=NGLOBALPROC(:)
+    IZLATG=INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)
+    ILAG  =INT(R4JP*(0.5_JPRB*RPI-PLA(JJPG))+0.75_JPRB)&
+     & +NINT(SIGN(0.5_JPRB,YDCSGLEG%RLATIG(IZLATG)-PLA(JJPG))-1.5_JPRB)  
+    ! * IFPLANW: DM-global Gaussian/Lobatto latitude number situated 
+    !   immediately north of the interpolation point.
+    IFPLANW=ILAG+1
+    ! * IASGPLAG: DM-global Gaussian/Lobatto latitude number of the
+    !   model grid-point which is associated to the interpolation point.
+    IASGPLAG=MAX(1,MIN(NDGLG,IFPLANW))
+    ! * IASGPLOG: Longitude number of the point of latitude number 
+    !   IASGPLAG, immediately west to the interpolation point.
+    ZLOO = MOD(PLO(JJPG),2.0_JPRB*RPI)
+    ZLSDEPI=REAL(NLOENG(IASGPLAG),JPRB)/(2.0_JPRB*RPI)
+    IASGPLOG=INT(ZLOO*ZLSDEPI)
+    IASGPLOG=IASGPLOG+NLOENG(IASGPLAG)*MAX(0,1-ABS(IASGPLOG))
 
+    KPROCFP(JJPG)=NGLOBALPROC(ISTAGPG(IASGPLAG)+IASGPLOG-1)
+
+  ENDDO
 ENDIF
 
 !-----------------------------------------------------------------------

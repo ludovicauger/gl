@@ -12,7 +12,6 @@ MODULE LunManager
   !
   ! Modifications:
   !
-  ! 12-May-2006 D. Tan       Null use of ParKind1 module
   ! 13-Feb-2007 J. de Kloe   added path removal in inspect_luns()
   ! 09-Mar-2007 J. de Kloe   added function get_filename()
   ! 21-Mar-2007 J. de Kloe   added inspect_luns_at_program_end()
@@ -33,7 +32,6 @@ MODULE LunManager
 
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE StringTools, only: Split_path_and_filename
   !  #]
   !  #[ Variables and parameters

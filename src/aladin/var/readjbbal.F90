@@ -1,4 +1,4 @@
-SUBROUTINE READJBBAL(YDGEOMETRY,CDLFILE,KISMAX,KMSMAX,KFLEV,PBFACT,PSDIV,PSTPS,PSHUM)
+SUBROUTINE READJBBAL(YDGEOMETRY,CDFILE,KSMAX,KMSMAX,KFLEVG,PBFACT,PSDIV,PSTPS,PSHUM)
 
 !**** *READJBBAL* - Read coefficients from stabal.bal file
 
@@ -10,9 +10,9 @@ SUBROUTINE READJBBAL(YDGEOMETRY,CDLFILE,KISMAX,KMSMAX,KFLEV,PBFACT,PSDIV,PSTPS,P
 
 !     Explicit arguments : 
 !     -------------------- 
-!        CDLFILE        : name of the stabal balance file, in general stabal96.bal
-!        KISMAX,KMSMAX : truncations
-!        KFLEV         : vertical dimension
+!        CDFILE       : name of the stabal balance file, in general stabal96.bal
+!        KSMAX,KMSMAX : truncations
+!        KFLEVG        : vertical dimension
 !        PFACT         : 
 !        PSDIV         :
 !        PSTPS         :
@@ -41,21 +41,18 @@ USE PARKIND1     , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK      , ONLY : LHOOK,   DR_HOOK
 USE YOMLUN       , ONLY : NULOUT   ,RESERVE_LUN, FREE_LUN
 USE YOMMP0       , ONLY : NPROC    ,MYPROC
-
 !     ------------------------------------------------------------------
-
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
-CHARACTER(LEN=*) , INTENT(IN)  :: CDLFILE
-INTEGER(KIND=JPIM), INTENT(INOUT):: KISMAX
+CHARACTER(LEN=*) , INTENT(IN)  :: CDFILE
+INTEGER(KIND=JPIM), INTENT(INOUT):: KSMAX
 INTEGER(KIND=JPIM), INTENT(INOUT):: KMSMAX
-INTEGER(KIND=JPIM), INTENT(INOUT):: KFLEV
+INTEGER(KIND=JPIM), INTENT(INOUT):: KFLEVG
 REAL(KIND=JPRB) ,ALLOCATABLE , INTENT(OUT) :: PBFACT(:) 
 REAL(KIND=JPRB) ,ALLOCATABLE , INTENT(OUT) :: PSDIV(:,:,:) 
 REAL(KIND=JPRB) ,ALLOCATABLE , INTENT(OUT) :: PSTPS(:,:,:) 
 REAL(KIND=JPRB) ,ALLOCATABLE , INTENT(OUT) :: PSHUM(:,:,:) 
-
 !     ------------------------------------------------------------------
 
 !        GSA file-specific data
@@ -63,9 +60,9 @@ CHARACTER :: CLID*10,CLCOM*70
 
 INTEGER(KIND=JPIM) :: ICHKWD, IDATE, IDIM1, IDIM2, ILENDEF, &
  & INBMAT, INBSET, IORIG, IPAR1, IPAR2, ISETDIST, &
- & ISPEC2, ITIME, ITRUNC, ITYPDI1, ITYPDI2, &
+ & ISPEC2, ITIME, ITYPDI1, ITYPDI2, &
  & ITYPMAT, IWEIGHT, JJ, JK, JN, IDGL, IDGUX, &
- & IDLON, IDLUX, IFLEVG, IULTMP, III
+ & IDLON, IDLUX, IULTMP, III
 
 INTEGER(KIND=JPIM), PARAMETER :: IOMASTER = 1
 
@@ -79,18 +76,12 @@ REAL(KIND=JPRD), ALLOCATABLE :: ZARR8(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "edog.intfb.h"
 #include "ecommjbbal.intfb.h"
-
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('READJBBAL',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
-     & NUMP=>YDGEOMETRY%YRDIM%NUMP, NSMAX=>YDGEOMETRY%YRDIM%NSMAX, &
-     & NMSMAX=>YDGEOMETRY%YRDIM%NMSMAX, NSPEC2G=>YDGEOMETRY%YRDIM%NSPEC2G)
-!     -----------------------------------------------------------------
-
+!     ------------------------------------------------------------------
 !  1. Setup of the statistical balance operator (J.Derber, L.Berre)
 !     -----------------------------------------------------------------
 WRITE(NULOUT,*) 'READJBBAL:: Read data for statistical balance operator'
@@ -105,7 +96,7 @@ WRITE(NULOUT,*) 'READJBBAL:: Read data for statistical balance operator'
 
 !  GSA file header
 IULTMP = RESERVE_LUN()
-OPEN(IULTMP,FILE=CDLFILE,FORM='unformatted')
+OPEN(IULTMP,FILE=CDFILE,FORM='unformatted')
 READ(IULTMP) CLID
 WRITE(NULOUT,*) 'GSA ID=',CLID
 IF(CLID/='ALADIN98') CALL ABOR1('Bad ID in GSA file')
@@ -138,8 +129,12 @@ ZLON0 = Z8LON0
 ZLAT0 = Z8LAT0
 #else
 READ(IULTMP) ZLON1,ZLAT1,ZLON2,ZLAT2,ZLON0,ZLAT0,&
+<<<<<<< HEAD
      & IDGL,IDLON,IDGUX,IDLUX,KISMAX,KMSMAX,IFLEVG,ICHKWD  
 #endif
+=======
+     & IDGL,IDLON,IDGUX,IDLUX,KSMAX,KMSMAX,KFLEVG,ICHKWD  
+>>>>>>> mf-CY46T1_bf.02
 IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
 
 !  check model geometry description
@@ -147,34 +142,27 @@ IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
 !!optional last argument set to false so that we won't abort if stabal
 !! truncature ~= guess truncature
 CALL EDOG(YDGEOMETRY,ZLON0,ZLAT0,ZLON1,ZLAT1,ZLON2,ZLAT2,&
-     & IDGL,IDLON,IDGUX,IDLUX,KISMAX,KMSMAX,IFLEVG,.FALSE.)  
-   
-ITRUNC=KISMAX
-KFLEV=IFLEVG
-!!number of coefficients in the ellipse for
-!!KISMAX,KMSMAX. We also get info. about the ellipse (NSMAX, NMSMAX)
-!!since it will be needed later (to truncate PBFACT).
-ALLOCATE(ISOREL1(0:NSMAX))
-ALLOCATE(ISIDOR1(0:NMSMAX))
-ALLOCATE(ISOREL2(0:KISMAX))
+     & IDGL,IDLON,IDGUX,IDLUX,KSMAX,KMSMAX,KFLEVG,.FALSE.)  
+
+! number of coefficients in the ellipse for KSMAX,KMSMAX.
+ALLOCATE(ISOREL2(0:KSMAX))
 ALLOCATE(ISIDOR2(0:KMSMAX))
-ISOREL1(:)=0
 ISOREL2(:)=0
-ISIDOR1(:)=0
 ISIDOR2(:)=0
-CALL ELLIPS(NSMAX,NMSMAX,ISIDOR1,ISOREL1)  !! small trunc
-CALL ELLIPS(KISMAX,KMSMAX,ISIDOR2,ISOREL2) !! large trunc
+CALL ELLIPS(KSMAX,KMSMAX,ISIDOR2,ISOREL2) !! large trunc
 ISPEC2=0
 DO III=0,KMSMAX
    ISPEC2=ISPEC2+4*(ISIDOR2(III)+1)
 ENDDO
+DEALLOCATE(ISOREL2)
+DEALLOCATE(ISIDOR2)
 
-WRITE(NULOUT,*) 'FILE GEOMETRY : NSMAX=',ITRUNC,' NFLEV=',KFLEV,' NSPECG2=',ISPEC2
+WRITE(NULOUT,*) 'FILE GEOMETRY : NSMAX=',KSMAX,' NFLEV=',KFLEVG,' NSPECG2=',ISPEC2
 
 ! Allocate 
-ALLOCATE(PSDIV(KFLEV,KFLEV,0:ITRUNC))
-ALLOCATE(PSTPS(KFLEV+1,2*KFLEV,0:ITRUNC))
-ALLOCATE(PSHUM(KFLEV,3*KFLEV+1,0:ITRUNC))
+ALLOCATE(PSDIV(KFLEVG,KFLEVG,0:KSMAX))
+ALLOCATE(PSTPS(KFLEVG+1,2*KFLEVG,0:KSMAX))
+ALLOCATE(PSHUM(KFLEVG,3*KFLEVG+1,0:KSMAX))
 ALLOCATE(PBFACT(ISPEC2))
 
 WRITE(NULOUT,9990) 'PSTPS   ',SIZE(PSTPS),SHAPE(PSTPS)
@@ -212,9 +200,10 @@ IF (MYPROC==IOMASTER) THEN
    READ(IULTMP)
    READ(IULTMP)
    IF(ITYPMAT/=5) CALL ABOR1('Not vert balance in GSA set 2')
-   IF((IDIM1/=KFLEV).OR.(IDIM2/=KFLEV))&
+   IF((IDIM1/=KFLEVG).OR.(IDIM2/=KFLEVG))&
         & CALL ABOR1('Bad vertical resolution in GSA set 2')  
    IF((IPAR1/=11).OR.(IPAR2/=15))&
+<<<<<<< HEAD
         & CALL ABOR1('Not Pb->divb operator in GSA set 2')
 #ifdef PARKIND1_SINGLE
    ALLOCATE(ZARR8(KFLEV+1,KFLEV+1))
@@ -227,6 +216,12 @@ IF (MYPROC==IOMASTER) THEN
 #else
       READ(IULTMP) ((PSDIV(JJ,JK,JN),JK=1,KFLEV),JJ=1,KFLEV),ICHKWD
 #endif
+=======
+        & CALL ABOR1('Not Pb->divb operator in GSA set 2')  
+   DO JN=0,KSMAX
+      READ(IULTMP)
+      READ(IULTMP) ((PSDIV(JJ,JK,JN),JK=1,KFLEVG),JJ=1,KFLEVG),ICHKWD
+>>>>>>> mf-CY46T1_bf.02
       IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
    ENDDO
 
@@ -237,6 +232,7 @@ IF (MYPROC==IOMASTER) THEN
    READ(IULTMP)
    READ(IULTMP)
    IF((IPAR1/=13).OR.(IPAR2/=15))&
+<<<<<<< HEAD
         & CALL ABOR1('Not Pb->Tpsb operator in GSA set 3')
    DO JN=0,ITRUNC
       READ(IULTMP)
@@ -246,6 +242,12 @@ IF (MYPROC==IOMASTER) THEN
 #else
       READ(IULTMP) ((PSTPS(JJ,JK,JN),JK=1,KFLEV),JJ=1,KFLEV+1),ICHKWD
 #endif
+=======
+        & CALL ABOR1('Not Pb->Tpsb operator in GSA set 3')  
+   DO JN=0,KSMAX
+      READ(IULTMP)
+      READ(IULTMP) ((PSTPS(JJ,JK,JN),JK=1,KFLEVG),JJ=1,KFLEVG+1),ICHKWD
+>>>>>>> mf-CY46T1_bf.02
       IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
    ENDDO
 
@@ -257,14 +259,18 @@ IF (MYPROC==IOMASTER) THEN
    READ(IULTMP)
    IF((IPAR1/=13).OR.(IPAR2/=12))&
         & CALL ABOR1('Not divu->Tpsb operator in GSA set 4')  
-   DO JN=0,ITRUNC
+   DO JN=0,KSMAX
       READ(IULTMP)
+<<<<<<< HEAD
 #ifdef PARKIND1_SINGLE
       READ(IULTMP) ((ZARR8(JJ,JK),JK=1,KFLEV),JJ=1,KFLEV+1),ICHKWD
       PSTPS(1:KFLEV+1,KFLEV+1:2*KFLEV,JN) = ZARR8(1:KFLEV+1,1:KFLEV)
 #else
       READ(IULTMP) ((PSTPS(JJ,KFLEV+JK,JN),JK=1,KFLEV),JJ=1,KFLEV+1),ICHKWD
 #endif
+=======
+      READ(IULTMP) ((PSTPS(JJ,KFLEVG+JK,JN),JK=1,KFLEVG),JJ=1,KFLEVG+1),ICHKWD
+>>>>>>> mf-CY46T1_bf.02
       IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
    ENDDO
 
@@ -276,14 +282,18 @@ IF (MYPROC==IOMASTER) THEN
    READ(IULTMP)
    IF((IPAR1/=16).OR.(IPAR2/=15))&
         & CALL ABOR1('Not Pb->qb operator in GSA set 5')  
-   DO JN=0,ITRUNC
+   DO JN=0,KSMAX
       READ(IULTMP)
+<<<<<<< HEAD
 #ifdef PARKIND1_SINGLE
       READ(IULTMP) ((ZARR8(JJ,JK),JK=1,KFLEV),JJ=1,KFLEV),ICHKWD
       PSHUM(1:KFLEV,1:KFLEV,JN) = ZARR8(1:KFLEV,1:KFLEV)
 #else
       READ(IULTMP) ((PSHUM(JJ,JK,JN),JK=1,KFLEV),JJ=1,KFLEV),ICHKWD
 #endif
+=======
+      READ(IULTMP) ((PSHUM(JJ,JK,JN),JK=1,KFLEVG),JJ=1,KFLEVG),ICHKWD
+>>>>>>> mf-CY46T1_bf.02
       IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
    ENDDO
 
@@ -295,14 +305,18 @@ IF (MYPROC==IOMASTER) THEN
    READ(IULTMP)
    IF((IPAR1/=16).OR.(IPAR2/=12))&
         & CALL ABOR1('Not divu->qb operator in GSA set 6')  
-   DO JN=0,ITRUNC
+   DO JN=0,KSMAX
       READ(IULTMP)
+<<<<<<< HEAD
 #ifdef PARKIND1_SINGLE
       READ(IULTMP) ((ZARR8(JJ,JK),JK=1,KFLEV),JJ=1,KFLEV),ICHKWD
       PSHUM(1:KFLEV,KFLEV+1:2*KFLEV,JN) = ZARR8(1:KFLEV,1:KFLEV)
 #else
       READ(IULTMP) ((PSHUM(JJ,JK+KFLEV,JN),JK=1,KFLEV),JJ=1,KFLEV),ICHKWD
 #endif
+=======
+      READ(IULTMP) ((PSHUM(JJ,JK+KFLEVG,JN),JK=1,KFLEVG),JJ=1,KFLEVG),ICHKWD
+>>>>>>> mf-CY46T1_bf.02
       IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
    ENDDO
 
@@ -314,8 +328,9 @@ IF (MYPROC==IOMASTER) THEN
    READ(IULTMP)
    IF((IPAR1/=16).OR.(IPAR2/=14))&
         & CALL ABOR1('Not Tpsu->qb operator in GSA set 7')  
-   DO JN=0,ITRUNC
+   DO JN=0,KSMAX
       READ(IULTMP)
+<<<<<<< HEAD
 #ifdef PARKIND1_SINGLE
       READ(IULTMP) ((ZARR8(JJ,JK),JK=1,KFLEV+1),JJ=1,KFLEV),ICHKWD
       PSHUM(1:KFLEV,2*KFLEV+1:3*KFLEV+1,JN) = ZARR8(1:KFLEV,1:KFLEV+1)
@@ -323,6 +338,10 @@ IF (MYPROC==IOMASTER) THEN
       READ(IULTMP) ((PSHUM(JJ,JK+2*KFLEV,JN)&
            & ,JK=1,KFLEV+1),JJ=1,KFLEV),ICHKWD  
 #endif
+=======
+      READ(IULTMP) ((PSHUM(JJ,JK+2*KFLEVG,JN)&
+           & ,JK=1,KFLEVG+1),JJ=1,KFLEVG),ICHKWD  
+>>>>>>> mf-CY46T1_bf.02
       IF(ICHKWD /= 3141592) CALL ABOR1('Bad GSA control word')
    ENDDO
    CLOSE(IULTMP)
@@ -343,11 +362,9 @@ ENDIF
 !     -----------------------------------------------------------------
 
 IF (NPROC>1) THEN
-   CALL ECOMMJBBAL(KFLEV,ITRUNC,ISPEC2,PBFACT,PSDIV,PSTPS,PSHUM)
+   CALL ECOMMJBBAL(KFLEVG,KSMAX,ISPEC2,PBFACT,PSDIV,PSTPS,PSHUM)
 ENDIF
-
 !     ------------------------------------------------------------------
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('READJBBAL',1,ZHOOK_HANDLE)
-
+!     ------------------------------------------------------------------
 END SUBROUTINE READJBBAL

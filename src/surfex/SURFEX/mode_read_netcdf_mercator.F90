@@ -421,8 +421,13 @@ character(len=80),DIMENSION(:),ALLOCATABLE :: YVARNAME
 integer ::JLOOP1,JLOOP
 integer ::ID_VARTOGET,ID_VARTOGET1,ID_VARTOGET2
 integer ::NVARDIMS
+<<<<<<< HEAD
 INTEGER, DIMENSION(1) :: NDIMID
 integer,DIMENSION(2) ::NLEN2D, NDIMID2D
+=======
+integer,DIMENSION(2) :: NVARDIMID
+integer,DIMENSION(2) ::NLEN2D
+>>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !
@@ -496,15 +501,24 @@ status=nf90_inquire_variable(kcdf_id,ID_VARTOGET,NDIMS=NVARDIMS)
 if (status/=NF90_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimensions number = ',NVARDIMS
 !
+status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID(1:NVARDIMS))
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!
 !     4.2      get the variable dimensions length
 !              ----------------------------------
 SELECT CASE (NVARDIMS)
 !CAS 1D
   CASE (1) 
     HACTION='get variable dimensions length'
+<<<<<<< HEAD
     status=nf90_inquire_variable(kcdf_id,ID_VARTOGET,DIMIDS=NDIMID)
     status=nf90_inquire_dimension(kcdf_id,NDIMID(1),LEN=KDIM)
     if (status/=NF90_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+=======
+    status=nf_inq_dimlen(kcdf_id,NVARDIMID(1),KDIM)
+    print*,'case1 ',kdim
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+>>>>>>> mf-CY46T1_bf.02
 !
 !CAS 2D
   CASE (2)
@@ -512,8 +526,14 @@ SELECT CASE (NVARDIMS)
     status=nf90_inquire_variable(kcdf_id,ID_VARTOGET,DIMIDS=NDIMID2D)
     DO JLOOP=1,NVARDIMS
       HACTION='get variable dimensions length'
+<<<<<<< HEAD
       status=nf90_inquire_dimension(kcdf_id,NDIMID2D(JLOOP),LEN=NLEN2D(JLOOP))
       if (status/=NF90_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+=======
+      status=nf_inq_dimlen(kcdf_id,NVARDIMID(JLOOP),NLEN2D(JLOOP))
+      print*,'case2 ',jloop,nlen2d(jloop)
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+>>>>>>> mf-CY46T1_bf.02
       KDIM=KDIM*NLEN2D(JLOOP)
     ENDDO
 END SELECT
@@ -661,7 +681,33 @@ if (ID_VARTOGET==0) then
   RETURN
 endif
 !
+<<<<<<< HEAD
 NILENGTH=0
+=======
+!*    4.      get the total dimension of HNCVARNAME 
+!             -------------------------------------
+!
+!     4.1      get the variable dimensions number
+!             -----------------------------------
+!
+HACTION='get variable dimensions number'
+status=nf_inq_varndims(kcdf_id,ID_VARTOGET,NVARDIMS)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!write(0,*) 'variable dimensions number = ',NVARDIMS
+ALLOCATE(NVARDIMID(NVARDIMS))
+HACTION='get variable dimensions identifiant'
+status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!
+!     4.2      get the variable dimensions length
+!              ----------------------------------
+SELECT CASE (NVARDIMS)
+!CAS 1D
+  CASE (1) 
+    HACTION='get variable dimensions length'
+    status=nf_inq_dimlen(kcdf_id,NVARDIMID(1),IDIM)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+>>>>>>> mf-CY46T1_bf.02
 !
 IF (NRANK==NPIO) THEN
   !
@@ -812,7 +858,11 @@ character(len=80),DIMENSION(:),ALLOCATABLE :: VARNAME
 integer ::JLOOP1
 integer ::ID_VARTOGET,ID_VARTOGET1,ID_VARTOGET2
 integer ::NVARDIMS
+<<<<<<< HEAD
 INTEGER, DIMENSION(1) :: NDIMID
+=======
+integer,DIMENSION(2) :: NVARDIMID
+>>>>>>> mf-CY46T1_bf.02
 integer ::NLEN
 real,DIMENSION(:),ALLOCATABLE   :: ZVALU
 real :: ZMISS
@@ -876,15 +926,23 @@ HACTION='get variable dimensions number'
 status=nf90_inquire_variable(kcdf_id,ID_VARTOGET,NDIMS=NVARDIMS)
 if (status/=NF90_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !
+status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID(1:NVARDIMS))
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!
 !     4.2      get the variable dimensions length and values
 !            ----------------------------------------------
 SELECT CASE (NVARDIMS)
 !CAS 1D
   CASE (1) 
     HACTION='get variable dimensions length'
+<<<<<<< HEAD
     status=nf90_inquire_variable(kcdf_id,ID_VARTOGET,DIMIDS=NDIMID)
     status=nf90_inquire_dimension(kcdf_id,NDIMID(1),LEN=NLEN)
     if (status/=NF90_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+=======
+    status=nf_inq_dimlen(kcdf_id,NVARDIMID(1),NLEN)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+>>>>>>> mf-CY46T1_bf.02
     ALLOCATE(ZVALU(NLEN))
     !write(0,*) 'call GET1DCDF'
     CALL GET1DCDF(kcdf_id,ID_VARTOGET,ZMISS,ZVALU)
@@ -1021,15 +1079,24 @@ status=nf90_inquire_variable(kcdf_id,ID_VARTOGET,NDIMS=NVARDIMS)
 if (status/=NF90_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
 !write(0,*) 'variable dimensions number = ',NVARDIMS
 !
+ALLOCATE(NVARDIMID(NVARDIMS))
+status=nf_inq_vardimid(kcdf_id,ID_VARTOGET,NVARDIMID)
+if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+!
 !     4.2      get the variable dimensions length and values
 !              ----------------------------------------------
 SELECT CASE (NVARDIMS)
 !CAS 1D
   CASE (1) 
     HACTION='get variable dimensions length'
+<<<<<<< HEAD
     status=nf90_inquire_variable(kcdf_id,ID_VARTOGET,DIMIDS=NDIMID)
     status=nf90_inquire_dimension(kcdf_id,NDIMID(1),LEN=NLEN)
     if (status/=NF90_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+=======
+    status=nf_inq_dimlen(kcdf_id,NVARDIMID(1),NLEN)
+    if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+>>>>>>> mf-CY46T1_bf.02
     ALLOCATE(ZVALU(NLEN))
     !write(0,*) 'call GET1DCDF'
     CALL GET1DCDF(kcdf_id,ID_VARTOGET,ZMISS,ZVALU)
@@ -1039,8 +1106,13 @@ SELECT CASE (NVARDIMS)
     status=nf90_inquire_variable(kcdf_id,ID_VARTOGET,DIMIDS=NDIMID2D)
     DO JLOOP=1,NVARDIMS
       HACTION='get variable dimensions length'
+<<<<<<< HEAD
       status=nf90_inquire_dimension(kcdf_id,NDIMID2D(JLOOP),LEN=NLEN2D(JLOOP))
       if (status/=NF90_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+=======
+      status=nf_inq_dimlen(kcdf_id,NVARDIMID(JLOOP),NLEN2D(JLOOP))
+      if (status/=NF_NOERR) CALL HANDLE_ERR_MER(status,HACTION)
+>>>>>>> mf-CY46T1_bf.02
     ENDDO
     ALLOCATE(ZVALU2D(NLEN2D(1),NLEN2D(2)))
     ALLOCATE(ZDIM1(NLEN2D(1)))
@@ -1510,3 +1582,5 @@ END SUBROUTINE READ_NETCDF_ZS_SEA
 !------------------------------------------------------------------------------
 !==============================================================================
 END MODULE MODE_READ_NETCDF_MERCATOR
+
+

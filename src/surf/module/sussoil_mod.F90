@@ -1,6 +1,6 @@
 MODULE SUSSOIL_MOD
 CONTAINS
-SUBROUTINE SUSSOIL(PTHRFRTI,LD_LEVGEN,LD_LESSRO,LD_LESN09,&
+SUBROUTINE SUSSOIL(PTHRFRTI,LD_LEVGEN,LD_LESSRO,LD_LESN09,LD_LESNML,&
  & YDDIM,YDCST,YDSOIL,PRCIMIN)
 USE PARKIND1  , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
@@ -61,6 +61,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHRFRTI
 LOGICAL           ,INTENT(IN)    :: LD_LEVGEN
 LOGICAL           ,INTENT(IN)    :: LD_LESSRO
 LOGICAL           ,INTENT(IN)    :: LD_LESN09
+LOGICAL           ,INTENT(IN)    :: LD_LESNML
 TYPE(TDIM)        ,INTENT(IN)    :: YDDIM
 TYPE(TCST)        ,INTENT(IN)    :: YDCST
 TYPE(TSOIL)       ,INTENT(INOUT) :: YDSOIL
@@ -86,8 +87,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUSSOIL_MOD:SUSSOIL',0,ZHOOK_HANDLE)
 ASSOCIATE(RPI=>YDCST%RPI, RTT=>YDCST%RTT, &
- & NCSS=>YDDIM%NCSS, &
- & LESN09=>YDSOIL%LESN09, LESSRO=>YDSOIL%LESSRO, LEVGEN=>YDSOIL%LEVGEN, &
+ & NCSS=>YDDIM%NCSS,NCSNEC=>YDDIM%NCSNEC, &
+ & LESN09=>YDSOIL%LESN09, LESNML=>YDSOIL%LESNML,LESSRO=>YDSOIL%LESSRO, LEVGEN=>YDSOIL%LEVGEN, &
  & NSOTY=>YDSOIL%NSOTY, RALAMSN=>YDSOIL%RALAMSN, RALFMAXSN=>YDSOIL%RALFMAXSN, &
  & RALFMINPSN=>YDSOIL%RALFMINPSN, RALFMINSN=>YDSOIL%RALFMINSN, &
  & RCIMIN=>YDSOIL%RCIMIN, RCONDSICE=>YDSOIL%RCONDSICE, RCWPSIS=>YDSOIL%RCWPSIS, &
@@ -133,6 +134,7 @@ LESSRO=LD_LESSRO
 !    SNOW LOGICALS
 
 LESN09=LD_LESN09
+LESNML=LD_LESNML
 IF (LESN09) RQSNCR =1.0_JPRB/10._JPRB
 
 !GPB IF(.NOT.LEVGEN) &
@@ -144,7 +146,16 @@ IF (LESN09) RQSNCR =1.0_JPRB/10._JPRB
 IF(.NOT.ALLOCATED(YDSOIL%RDAT)) ALLOCATE(YDSOIL%RDAT(NCSS))
 IF(.NOT.ALLOCATED(YDSOIL%RDAW)) ALLOCATE(YDSOIL%RDAW(NCSS))
 IF(.NOT.ALLOCATED(YDSOIL%RDAI)) ALLOCATE(YDSOIL%RDAI(NCSS))
-
+!------------------------------------------------------------!
+! 4-layers definition in cm (for a total depth of 289 cm)
+!-----------!-------------!--------------!-------------------!
+!thichness      mid-point    upper-bound     lower-bound
+!-----------!-------------!--------------!-------------------!
+!   7.0            3.5           0.0            7.0
+!  21.0           17.5           7.0           28.0
+!  72.0           64.0          28.0          100.0
+! 189.0          194.5         100.0          289.0
+!-----------!-------------!--------------!-------------------!
 IF (NCSS >= 1) YDSOIL%RDAT(1)=0.07_JPRB
 IF (NCSS >= 2) YDSOIL%RDAT(2)=0.21_JPRB
 IF (NCSS >= 3) YDSOIL%RDAT(3)=0.72_JPRB
@@ -154,6 +165,70 @@ DO I=1,NCSS
   YDSOIL%RDAI(I)=YDSOIL%RDAT(I)
 ENDDO
 
+!------------------------------------------------------------!
+! 9-layers definition in cm (for a total depth of 300 cm)
+!-----------!-------------!--------------!-------------------!
+!thichness      mid-point    upper-bound     lower-bound
+!-----------!-------------!--------------!-------------------!
+!   1.0            0.5           0.0            1.0
+!   2.0            2.5           1.0            3.0
+!   4.0            4.5           3.0            7.0
+!   8.0           11.0           7.0           15.0
+!  10.0           16.0          15.0           25.0
+!  25.0           37.5          25.0           50.0
+!  50.0           75.0          50.0          100.0
+! 100.0          150.0         100.0          200.0  
+! 100.0          250.0         200.0          300.0
+IF (NCSS == 9) THEN 
+  YDSOIL%RDAT(1)=0.01_JPRB   
+  YDSOIL%RDAT(2)=0.02_JPRB
+  YDSOIL%RDAT(3)=0.04_JPRB
+  YDSOIL%RDAT(4)=0.08_JPRB
+  YDSOIL%RDAT(5)=0.10_JPRB
+  YDSOIL%RDAT(6)=0.25_JPRB
+  YDSOIL%RDAT(7)=0.50_JPRB
+  YDSOIL%RDAT(8)=1.00_JPRB
+  YDSOIL%RDAT(9)=1.00_JPRB
+  DO I=1,NCSS
+    YDSOIL%RDAW(I)=YDSOIL%RDAT(I)
+    YDSOIL%RDAI(I)=MIN(YDSOIL%RDAT(I),0.25_JPRB)
+  ENDDO
+ENDIF
+
+
+!------------------------------------------------------------!
+! 10-layers definition in cm (for a total depth of 800 cm)
+!-----------!-------------!--------------!-------------------!
+!thichness      mid-point    upper-bound     lower-bound
+!-----------!-------------!--------------!-------------------!
+!   1.0            0.5           0.0            1.0
+!   2.0            2.5           1.0            3.0
+!   4.0            4.5           3.0            7.0
+!   8.0           11.0           7.0           15.0
+!  10.0           16.0          15.0           25.0
+!  25.0           37.5          25.0           50.0
+!  50.0           75.0          50.0          100.0
+! 100.0          150.0         100.0          200.0                         
+! 200.0          300.0         200.0          400.0
+! 400.0          600.0         400.0          800.0
+!-----------!-------------!--------------!-------------------!
+
+IF (NCSS >= 10) THEN 
+  YDSOIL%RDAT(1)=0.01_JPRB   
+  YDSOIL%RDAT(2)=0.02_JPRB
+  YDSOIL%RDAT(3)=0.04_JPRB
+  YDSOIL%RDAT(4)=0.08_JPRB
+  YDSOIL%RDAT(5)=0.10_JPRB
+  YDSOIL%RDAT(6)=0.25_JPRB
+  YDSOIL%RDAT(7)=0.50_JPRB
+  YDSOIL%RDAT(8)=1.00_JPRB
+  YDSOIL%RDAT(9)=2.00_JPRB
+  YDSOIL%RDAT(10)=4.00_JPRB
+  DO I=1,NCSS
+    YDSOIL%RDAW(I)=YDSOIL%RDAT(I)
+    YDSOIL%RDAI(I)=MIN(YDSOIL%RDAT(I),0.25_JPRB)
+  ENDDO
+ENDIF
 !     CONSTANTS FOR HYDRAULIC DIFFUSIVITY AND HYDRAULIC CONDUCTIVITY
 !GPB IF (LEVGEN) THEN
 ! VAN GENUCHTEN (MV) HYDROLOGY
@@ -422,14 +497,58 @@ RSNDTOVERC=1.8E-2_JPRB
 
 RSNDTDESTA=2.8E-6_JPRB
 RSNDTDESTB=4.2E-2_JPRB
-RSNDTDESTC=460.0_JPRB !  E.D Jan 2015 bug but still necessary instead of 0.046_JPRB
+RSNDTDESTC=0.046_JPRB !  was 460 up to CY43, and headcoded in srfsn_lwimp 
 RSNDTDESTROI=150.0_JPRB
 
 RHOMAXSN_NEW=450._JPRB
 
+IF(.NOT.ALLOCATED(YDSOIL%RLEVSNMIN)) ALLOCATE(YDSOIL%RLEVSNMIN(NCSNEC))
+IF(.NOT.ALLOCATED(YDSOIL%RLEVSNMAX)) ALLOCATE(YDSOIL%RLEVSNMAX(NCSNEC))
+
+! Defauls
+
+
+IF (NCSNEC == 1) THEN
+  YDSOIL%RLEVSNMIN=(/0.0_JPRB/)
+  YDSOIL%RLEVSNMAX=(/-1._JPRB/)
+ELSEIF(NCSNEC==2) THEN
+  YDSOIL%RLEVSNMIN=(/0.05_JPRB,0.05_JPRB/)
+  YDSOIL%RLEVSNMAX=(/0.05_JPRB,-1._JPRB/)
+ELSEIF(NCSNEC==3) THEN
+  YDSOIL%RLEVSNMIN=(/0.05_JPRB,0.05_JPRB,0.05_JPRB/)
+  YDSOIL%RLEVSNMAX=(/0.05_JPRB,-1._JPRB,0.15_JPRB/)
+ELSEIF(NCSNEC==5) THEN
+  YDSOIL%RLEVSNMIN=(/0.05_JPRB,0.05_JPRB,0.05_JPRB,0.05_JPRB,0.05_JPRB/)
+  YDSOIL%RLEVSNMAX=(/0.05_JPRB,0.1_JPRB,0.2_JPRB,-1._JPRB,0.15_JPRB/)
+ELSE
+!!  YDSOIL%RLEVSNMIN(:)=0.05_JPRB ! db fix
+!!  YDSOIL%RLEVSNMAX(:)=0.1_JPRB
+!!  YDSOIL%RLEVSNMAX(1)=0.05_JPRB
+!!  YDSOIL%RLEVSNMAX(NCSNEC-1)=-1._JPRB 
+  
+   YDSOIL%RLEVSNMIN=(/0.05_JPRB,0.05_JPRB,0.05_JPRB,0.05_JPRB,0.05_JPRB/)
+   YDSOIL%RLEVSNMAX=(/0.05_JPRB,0.1_JPRB,0.2_JPRB,0.3_JPRB,-1._JPRB/)
+  
+ENDIF
+
 ! Tiles constants
 
 RTHRFRTI=PTHRFRTI
+
+YDSOIL%LESKTI5=.FALSE.
+YDSOIL%LESKTI8=.FALSE.
+YDSOIL%LESOILCOND=.TRUE.
+
+!! Temporary Logicals 
+!! Defaults 
+YDSOIL%LEWBSOILFIX=.TRUE.
+YDSOIL%LEWBCHECK=.FALSE.
+YDSOIL%LEWBCHECKAbort=.FALSE.
+YDSOIL%LESNCHECK=.FALSE.
+YDSOIL%LESNCHECKAbort=.FALSE.
+YDSOIL%LESNWBCON=.FALSE.
+
+
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUSSOIL_MOD:SUSSOIL',1,ZHOOK_HANDLE)
 

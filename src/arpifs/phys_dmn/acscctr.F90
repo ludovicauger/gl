@@ -1,4 +1,4 @@
-SUBROUTINE ACSCCTR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACSCCTR ( YDPHY,YDPHY0,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
                     &PALPH,PAPHIF,PAPRSF,&
@@ -106,7 +106,10 @@ SUBROUTINE ACSCCTR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
+<<<<<<< HEAD
 !
+=======
+>>>>>>> mf-CY46T1_bf.02
 !      R. Brozkova, May-2018: corrections to compute net condensation and 
 !                             cleaner return to blue point following the 
 !                             proposal of L. Gerard. Removal of TKE/TTE based
@@ -116,18 +119,20 @@ SUBROUTINE ACSCCTR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY   , ONLY : TPHY
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,RDT     ,&
             &RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
             &RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    ,&
             &RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,&
             &RGAMD
-USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY0  , ONLY : TPHY0
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
+TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
@@ -179,8 +184,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctdoi.func.h"
 
 !-----------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('ACCVUD',0,ZHOOK_HANDLE)
-ASSOCIATE(NBITER=>YRPHY%NBITER, ETKE_ENTRX=>YRPHY0%ETKE_ENTRX, RDTFAC=>YRPHY0%RDTFAC)
+IF (LHOOK) CALL DR_HOOK('ACSCCTR',0,ZHOOK_HANDLE)
+ASSOCIATE(NBITER=>YDPHY%NBITER, ETKE_ENTRX=>YDPHY0%ETKE_ENTRX, RDTFAC=>YDPHY0%RDTFAC)
 !-----------------------------------------------------------------------
 
 !*
@@ -283,7 +288,7 @@ DO JLEV=KLEV-1,KTDIA,-1
 ! ZRBH      : WEIGHT OF "ZTU" AT "ZQU=ZQB" IN THE SAME THICKNESS.
 ! ZRVH      : FOR THE Q DEPENDENT CORRECTION OF ZRBH.
 
-    ZRBB(JLON)=(PLNPR(JLON,JLEV+1)-PALPH(JLON,JLEV+1))*(RD*(1.0_JPRB &
+    ZRBB(JLON)=(PLNPR(JLON,JLEV+1)-PALPH(JLON,JLEV+1))*(RD*(1.0_JPRB&
      &-ZLB(JLON))+ZRVMD*ZQB(JLON))
     ZRBH(JLON)=PALPH(JLON,JLEV)*(RD*(1.0_JPRB-ZLB(JLON))+ZRVMD*ZQB(JLON))
     ZRVH(JLON)=PALPH(JLON,JLEV)*RV
@@ -405,7 +410,11 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZQT=PQ(JLON,JLEV)+ZQC(JLON,JLEV)
     ZQTU=ZLDN(JLON,JLEV)+ZQU(JLON,JLEV)
 ! Saturation deficit/excess at full level
+<<<<<<< HEAD
     ZDELTA=FONICE(ZTU(JLON,JLEV))
+=======
+    ZDELTA=FONICE(ZTU(JLON,JLEV),YDPHY0%RDTFAC)
+>>>>>>> mf-CY46T1_bf.02
     ZEW= FOEW (ZTU(JLON,JLEV),ZDELTA)
     ZESP=ZEW/PAPRSF(JLON,JLEV)
     ZQW= FOQS (ZESP)

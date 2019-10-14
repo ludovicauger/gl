@@ -17,7 +17,6 @@ module AMD_Geoloc_ADS
   !  14-Mar-2006  D. Tan     Correct typos in two Print statements.
   !  24-Mar-2006  D. Tan     Remove Num_of_Model_Layers.
   !  09-May-2006  D. Tan     Remove offset bug compensation
-  !  12-May-2006  D. Tan     Null use of ParKind1 module
   !  31-Jul-2006  J. de Kloe renamed set_file_pointer to SetFilePointer
   !  17-Aug-2006  P. Poli    removed obsolete variables
   !  23-Apr-2007  J. de Kloe phase out fillwithzero code
@@ -34,7 +33,6 @@ module AMD_Geoloc_ADS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE EE_CFI_Datatypes, only:            c_bytelen_Bool,   &
        IntAus, maxlen_IntAus, SetIntAus, c_bytelen_IntAus, & 
@@ -44,7 +42,7 @@ module AMD_Geoloc_ADS
        write_IntAl_to_bin_file,  read_IntAl_from_bin_file,  &
        FAdoxy,                           c_bytelen_FAdoxy, &
        DateTimeType, InitDateTime, maxlen_DateTime_XML, &
-       c_bytelen_DateTime, Construct_XML_DateTime, Construct_KVT_DateTime, &
+       c_bytelen_DateTime, Construct_KVT_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
        maxlen_DateTime_KVT,DateTimeMissing, missing_indicator_IntAl
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type, &

@@ -1,0 +1,21 @@
+
+Publications arising from the super-parametrization cloud resolving model
+=========================================================================
+
+Please cite
+-----------
+
+For the CRM itself:
+
+Khairoutdinov, M. F., and D.A. Randall, 2003: Cloud-resolving modeling of the ARM summer 1997 IOP: Model formulation, results, uncertainties and sensitivities. J. Atmos. Sci., 60, 607-625.
+
+For super-parameterization as the technique:
+
+Khairoutdinov, M.F., D.A. Randall, and C. DeMotte, 2005: Simulations of the atmospheric general circulation using a cloud-resolving model as a super-parameterization of physical processes. J. Atmos. Sci., 62, 2136-2154.
+
+Authorship/acknowledgement
+--------------------------
+
+Please also consider offering Marat Khairoutdinov authorship or acknowledgement for any contribution to 
+your publication. Email: marat.khairoutdinov@stonybrook.edu
+

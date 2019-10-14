@@ -15,7 +15,6 @@ program TestWriteAMDdata
   !  31-Mar-2006  D. Tan       Remove incorrect looping
   !  03-May-2006  J. de Kloe   Removed returns (these are not allowed 
   !                            in a main program)
-  !  12-May-2006  D. Tan       Null use of ParKind1 module
   !  17-Aug-2006  P. Poli      Removed obsolete variables
   !  24-Apr-2007  J. de Kloe   phase out the SummaryVars code
   !  06-Jun-2007  P. Poli      changed num_BRC, added knmi_file,
@@ -54,7 +53,6 @@ program TestWriteAMDdata
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_
   ! not used
   ! define the date and time types

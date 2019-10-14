@@ -15,6 +15,7 @@ IMPLICIT NONE
 !                CDNOMC (Entree) ==> Nom du cadre
 !                KLONGD (Sortie) ==> Taille max. de l'entete
 !
+!   Modified  R. El Khatib 20-Feb-2019 bugfix for LAM non-packed output fields in the single precision model
 !
 
 TYPE(FA_COM)   :: FA
@@ -57,6 +58,8 @@ GOTO 1001
 
 #else
 
+
+
 CALL FANUCA_MT64 (FA, CDNOMC,IRANGC, .FALSE.)
 
 YLCADR => FA%CADRE(IRANGC)
@@ -72,6 +75,11 @@ FA%NSTROI = 1
 
 LLMLAM = YLCADR%LIMLAM
 LLLTLN = YLCADR%SINLAT(2) < 0 .AND. LLMLAM
+
+IF (LLMLAM .AND. (.NOT. LLLTLN)) THEN
+  KLONGD = 2
+  GOTO 1001
+ENDIF
 
 ! Taille d'un champ
 

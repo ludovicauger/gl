@@ -1,6 +1,6 @@
 SUBROUTINE SPCIMPFSOLVE(&
  ! --- INPUT -----------------------------------------------------------------
- & YDGEOMETRY,LDONEM,YDLAP,PSDIVP,&
+ & YDGEOMETRY,YDRIP,YDDYN,LDONEM,PSDIVP,&
  ! --- OUTPUT ----------------------------------------------------------------
  & PSPDIVP)  
 
@@ -36,23 +36,24 @@ SUBROUTINE SPCIMPFSOLVE(&
 !     --------------
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      O. Marsden (May 2016): Remove redundant geometry argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLAP   , ONLY : TLAP
-USE YOMCST   , ONLY : ROMEGA
-USE YOMDYN   , ONLY : YRDYN
-USE YOMRIP   , ONLY : YRRIP
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCST       , ONLY : ROMEGA
+USE YOMDYN       , ONLY : TDYN
+USE YOMRIP       , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TDYN)        ,INTENT(IN)    :: YDDYN
+TYPE(TRIP)        ,INTENT(IN)    :: YDRIP
 LOGICAL           ,INTENT(IN)    :: LDONEM 
-TYPE(TLAP)        ,INTENT(IN)    :: YDLAP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIVP (:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIVP(:,:)
 
@@ -82,14 +83,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPCIMPFSOLVE',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+ & YDLAP=>YDGEOMETRY%YRLAP)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC2=>YDDIM%NSPEC2, NUMP=>YDDIM%NUMP, &
  & NFLEVL=>YDDIMV%NFLEVL, NFLSUR=>YDDIMV%NFLSUR, &
- & RBT=>YRDYN%RBT, SIVP=>YRDYN%SIVP, &
+ & RBT=>YDDYN%RBT, SIVP=>YDDYN%SIVP, &
  & RSTRET=>YDGEM%RSTRET, &
  & MYLEVS=>YDMP%MYLEVS, &
- & TDT=>YRRIP%TDT)
-
+ & TDT=>YDRIP%TDT)
 !     ------------------------------------------------------------------
 
 ALLOCATE(ZSDIVP (NFLSUR,NSPEC2))

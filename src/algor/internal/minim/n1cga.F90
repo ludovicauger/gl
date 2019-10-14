@@ -12,7 +12,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND2  ,ONLY : JPRH
 
-USE CONTROL_VECTORS
+USE CONTROL_VECTORS_MOD
 
 !-----------------------------------------------------------------------------
 

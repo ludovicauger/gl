@@ -33,6 +33,8 @@ SUBROUTINE AOD_DUALCV_AD&
 !        ORIGINAL : 2005-06-17
 ! O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     A. Geer     29-Dec-2015    OOPS cleaning: remove GEMSPROF and GFL references
+!        S. Remy     16-Sep-2016    Add nitrate and ammonium
+
 
 !     PURPOSE.
 !     --------
@@ -55,15 +57,20 @@ SUBROUTINE AOD_DUALCV_AD&
 ! **** DEPENDS ON J.-J.'s choice of numbering in su_aerop.F90 !!!!!! CHECK PERIODICALLY !!!
 !-----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE PARKIND1      , ONLY : JPIM, JPRB
+USE YOMHOOK       , ONLY : LHOOK, DR_HOOK
 USE YOMDB
-USE YOMCST   , ONLY : RG
-USE YOMLUN   , ONLY : NULERR
-USE YOEAEROP , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
-USE YOEAERSNK, ONLY : YREAERSNK
-USE YOEAERSRC, ONLY : YREAERSRC
-USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
+USE YOMCST        , ONLY : RG
+USE YOMLUN        , ONLY : NULERR
+USE YOEAEROP      , ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC, ALF_NI, ALF_AM
+USE YOEAERSNK     , ONLY : YREAERSNK
+USE YOEAERSRC     , ONLY : YREAERSRC
+USE YOEAERATM     , ONLY : YREAERATM
+USE GOM_PLUS      , ONLY : TYPE_GOM_PLUS, IH
+USE YOM_GRIB_CODES, ONLY : NGRBAERMR01,NGRBAERMR02, NGRBAERMR03, NGRBAERMR04, NGRBAERMR05, &
+ & NGRBAERMR06, NGRBAERMR07, NGRBAERMR08, NGRBAERMR09, NGRBAERMR10, NGRBAERMR11, &
+ & NGRBAERMR16, NGRBAERMR17, NGRBAERMR18, NGRBAERLG, NGRBAERSM
+USE YOEPHLI       , ONLY : YREPHLI
 
 IMPLICIT NONE
 
@@ -72,12 +79,12 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEVG, KDLEN, KLEN, KMXCOUNT
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KFLEVG, KDLEN, KLEN, KMXCOUNT
 
-TYPE (TYPE_GOM_PLUS),INTENT(INOUT)  :: YDGP_AD
-TYPE (TYPE_GOM_PLUS),INTENT(IN)  :: YDGP5
+TYPE (TYPE_GOM_PLUS),INTENT(INOUT) :: YDGP_AD
+TYPE (TYPE_GOM_PLUS),INTENT(IN)    :: YDGP5
 
-REAL(KIND=JPRB), INTENT(INOUT) :: PAEROD_HAT(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH GRADIENT 
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PAEROD_HAT(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH GRADIENT 
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
@@ -110,25 +117,30 @@ REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG) :: ZAERLGMR !  coarse aer mixing ratios 
 REAL(KIND=JPRB), ALLOCATABLE :: ZFRAERSM5(:,:,:) ! fraction of mixing ratios wrt fine mass
 REAL(KIND=JPRB), ALLOCATABLE :: ZFRAERLG5(:,:,:) ! fraction of mixing ratios wrt fine mass
 
-INTEGER(KIND=JPIM), PARAMETER:: JPACTAERSM=7, JPACTAERLG=4
+INTEGER(KIND=JPIM)              :: JPACTAERSM=7, JPACTAERLG=4
 INTEGER(KIND=JPIM), ALLOCATABLE :: IACTAERSM(:), IACTAERLG(:)
 
 REAL(KIND=JPRB), DIMENSION(KDLEN,KMXCOUNT) :: ZAEROD5 ! aer optical depth
 REAL(KIND=JPRB), ALLOCATABLE :: ZALF5(:)
 REAL(KIND=JPRB)   :: ZRHCL5, ZAEREXT5
 REAL(KIND=JPRB), DIMENSION(KLEN,KFLEVG):: ZDP5 ! pressure difference from trajectory
-REAL(KIND=JPRB)   :: ZAEREXT, ZDP
+REAL(KIND=JPRB)   :: ZAEREXT, ZDP, ZFAC
 INTEGER(KIND=JPIM) :: INACTAERO, INAER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+LOGICAL :: LLPHYLIN 
 
 #include "satur.intfb.h"
 #include "abor1.intfb.h"
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AOD_DUALCV_AD',0,ZHOOK_HANDLE)
 ASSOCIATE(&
+ & RSS_RH80_MASSFAC=>YREAERATM%RSS_RH80_MASSFAC, &
  & RRHTAB=>YREAERSNK%RRHTAB, &
  & NBIN=>YREAERSRC%NBIN, NMAXTAER=>YREAERSRC%NMAXTAER, NTYP=>YREAERSRC%NTYP, &
  & NTYPAER=>YREAERSRC%NTYPAER)
+
+LLPHYLIN = YREPHLI%LPHYLIN
 
 ! Check that total number of aerosol bins is not larger than NACTAERO
 ISUM=0
@@ -154,77 +166,95 @@ ITYPE(:)=0
 DO JLEN=1,KLEN
   INAER=0
   DO JF=1,YDGP5%NGEMS
-    IF(YDGP5%GEMS_IGRIB(JF) == 210001) THEN ! Sea-salt first bin
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR01) THEN ! Sea-salt first bin
      IAER=1
      ITYPE(IAER)=1   
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210002) THEN ! Sea-salt second bin
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR02) THEN ! Sea-salt second bin
      IAER=2
      ITYPE(IAER)=1
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210003) THEN ! Sea-salt third bin
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR03) THEN ! Sea-salt third bin
      IAER=3
      ITYPE(IAER)=1
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210004) THEN ! Desert dust first bin
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR04) THEN ! Desert dust first bin
      IAER=4
      ITYPE(IAER)=2
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210005) THEN ! Desert dust second bin
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR05) THEN ! Desert dust second bin
      IAER=5
      ITYPE(IAER)=2
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210006) THEN ! Desert dust third bin
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR06) THEN ! Desert dust third bin
      IAER=6
      ITYPE(IAER)=2
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210007) THEN ! Organic matter hydrophobic 
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR07) THEN ! Organic matter hydrophobic 
      IAER=7
      ITYPE(IAER)=3
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210008) THEN ! Organic matter hydrophilic
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR08) THEN ! Organic matter hydrophilic
      IAER=8
      ITYPE(IAER)=3
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210009) THEN ! Black carbon hydrophobic
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR09) THEN ! Black carbon hydrophobic
      IAER=9
      ITYPE(IAER)=4
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210010) THEN ! Black carbon hydrophilic
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR10) THEN ! Black carbon hydrophilic
      IAER=10
      ITYPE(IAER)=4
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210011) THEN ! Sulphate  (SO4)
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR11) THEN ! Sulphate  (SO4)
      IAER=11
      ITYPE(IAER)=5
      ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
      INAER=INAER+1
     ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR16) THEN ! Nitrate bin 1
+     IAER=12
+     ITYPE(IAER)=6
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR17) THEN ! Nitrate bin 2
+     IAER=13
+     ITYPE(IAER)=6
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERMR18) THEN ! Ammonium
+     IAER=14
+     ITYPE(IAER)=7
+     ZAER5(JLEN,:,IAER) = YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
+     INAER=INAER+1
+    ENDIF
 
-    IF(YDGP5%GEMS_IGRIB(JF) == 210048) THEN ! Coarse aerosol mixing ratio and pert
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERLG) THEN ! Coarse aerosol mixing ratio and pert
       ZAERLGMR5(JLEN,:)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
     ENDIF
-    IF(YDGP5%GEMS_IGRIB(JF) == 210047) THEN ! Fine aerosol mixing ratio and pert
+    IF(YDGP5%GEMS_IGRIB(JF) == NGRBAERSM) THEN ! Fine aerosol mixing ratio and pert
       ZAERSMMR5(JLEN,:)=YDGP5%GEMS(JLEN,1:KFLEVG,IH,JF)
     ENDIF
   ENDDO ! loop over GEMS species
@@ -248,11 +278,19 @@ IACTAEROP=INACTAERO-1 ! Number of optically active aerosol species
     ZAERFT5(:,:) = 0.0_JPRB
     ZAERFT5(:,:) = ZAER5(:,:,1)+ ZAER5(:,:,4)  + ZAER5(:,:,7) +ZAER5(:,:,8)+ &
     &              ZAER5(:,:,9)+ ZAER5(:,:,10) + ZAER5(:,:,11)
+IF (NTYPAER(6)+NTYPAER(7) > 0) THEN
+ZAERFT5(:,:) = ZAERFT5(:,:) + ZAER5(:,:,13)+ZAER5(:,:,15)
+JPACTAERSM=JPACTAERSM+2
+ENDIF
 
 ! Compute coarse mode mixing ratio by summing single contributions
     ZAERCT5(:,:) = 0.0_JPRB
     ZAERCT5(:,:) = ZAER5(:,:,2)+ ZAER5(:,:,3)  + ZAER5(:,:,5) +ZAER5(:,:,6)
 
+IF (NTYPAER(6)+NTYPAER(7) > 0) THEN
+ZAERCT5(:,:) = ZAERCT5(:,:) + ZAER5(:,:,14)
+JPACTAERLG=JPACTAERLG+1
+ENDIF
 
 ! BEN the perturbations on the various species are computed from the perturbation
 ! on the total mass mixing ratio using the mass fraction assumed constant
@@ -270,11 +308,18 @@ IACTAERSM(4)=8
 IACTAERSM(5)=9
 IACTAERSM(6)=10
 IACTAERSM(7)=11
+IF (NTYPAER(6)+NTYPAER(7) > 0) THEN
+  IACTAERSM(8)=13
+  IACTAERSM(9)=15
+ENDIF
 
 IACTAERLG(1)=2
 IACTAERLG(2)=3
 IACTAERLG(3)=5
 IACTAERLG(4)=6
+IF (NTYPAER(6)+NTYPAER(7) > 0) THEN
+  IACTAERLG(5)=14
+ENDIF
 
 DO JLEN=1,KLEN
   DO JLEV=1,KFLEVG
@@ -320,7 +365,7 @@ ZPF(1:KLEN,:)= 0.0_JPRB       ! perturb
 !  & ZPF,  ZT ,  ZQSAT)
 
 IFLAG=2
-CALL SATUR (1 , KLEN , KLEN  , 1 , KFLEVG,&
+CALL SATUR (1 , KLEN , KLEN  , 1 , KFLEVG, LLPHYLIN, &
   & ZPF5, ZT5 , ZQSAT5 , IFLAG)
 
 
@@ -376,22 +421,35 @@ ENDDO
 
       DO JK=1,KFLEVG
       
+         ZFAC=1.0_JPRB
          IF (ITYP == 1) THEN
           ZALF5(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
+          ZFAC=RSS_RH80_MASSFAC
          ELSEIF (ITYP == 2) THEN
           ZALF5(JAER)=ALF_DD(IBIN,IWAVLINDEX)
          ELSEIF (ITYP == 3) THEN
           ZALF5(JAER)=ALF_OM(IRH(JL,JK),IWAVLINDEX)
-         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+         ELSEIF (ITYP == 4) THEN
           ZALF5(JAER)=ALF_BC(IWAVLINDEX)
-         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8 .OR. ITYP == 9) THEN
+         ELSEIF (ITYP == 5 .OR. ITYP == 9) THEN
           ZALF5(JAER)=ALF_SU(IRH(JL,JK),IWAVLINDEX)
+          !-- SO2 does not contribute to optical depth, only SO4 does.
+          IF (IBIN == 2) THEN
+            ZALF5(JAER)=0._JPRB
+          ENDIF
+         ELSEIF (ITYP == 6) THEN ! Nitrate
+            ZALF5(JAER)=ALF_NI(IRH(JL,JK),IWAVLINDEX,IBIN)
+         ELSEIF (ITYP == 7) THEN ! Ammonium
+            ZALF5(JAER)=ALF_AM(IRH(JL,JK),IWAVLINDEX)
+         ELSEIF (ITYP == 8) THEN ! volcanic ashes
+!-- use dust for 0.9-20 um bin
+            ZALF5(JAER)=ALF_DD(3,IWAVLINDEX)
          ENDIF
 
 ! convert units from m^2/g to m^2/kg
          ZALF5(JAER)=ZALF5(JAER)*1000._JPRB
 
-         ZAEREXT5=ZAER5(JL,JK,JAER)*ZALF5(JAER)
+         ZAEREXT5=ZAER5(JL,JK,JAER)*ZFAC*ZALF5(JAER)
          ZAERTAU5(JL,JAER)  =ZAERTAU5(JL,JAER)+ZAEREXT5 * (ZDP5(JL,JK)/RG)
  
      ENDDO  ! loop over vertical levels
@@ -449,29 +507,42 @@ DO JJ=1,KMXCOUNT
 
       DO JK=KFLEVG,1,-1
       
+         ZFAC=1.0_JPRB
          IF (ITYP == 1) THEN
           ZALF5(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
+          ZFAC=RSS_RH80_MASSFAC
          ELSEIF (ITYP == 2) THEN
           ZALF5(JAER)=ALF_DD(IBIN,IWAVLINDEX)
          ELSEIF (ITYP == 3) THEN
           ZALF5(JAER)=ALF_OM(IRH(JL,JK),IWAVLINDEX)
-         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+         ELSEIF (ITYP == 4) THEN
           ZALF5(JAER)=ALF_BC(IWAVLINDEX)
-         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8 .OR. ITYP == 9) THEN
+         ELSEIF (ITYP == 5 .OR. ITYP == 9) THEN
           ZALF5(JAER)=ALF_SU(IRH(JL,JK),IWAVLINDEX)
+          !-- SO2 does not contribute to optical depth, only SO4 does.
+          IF (IBIN == 2) THEN
+            ZALF5(JAER)=0._JPRB
+          ENDIF
+         ELSEIF (ITYP == 6) THEN ! Nitrate
+            ZALF5(JAER)=ALF_NI(IRH(JL,JK),IWAVLINDEX,IBIN)
+         ELSEIF (ITYP == 7) THEN ! Ammonium
+            ZALF5(JAER)=ALF_AM(IRH(JL,JK),IWAVLINDEX)
+         ELSEIF (ITYP == 8) THEN ! volcanic ashes
+!-- use dust for 0.9-20 um bin
+            ZALF5(JAER)=ALF_DD(3,IWAVLINDEX)
          ENDIF
 
 ! convert units from m^2/g to m^2/kg
             ZALF5(JAER)=ZALF5(JAER)*1000._JPRB
 
-            ZAEREXT5=ZAER5(JL,JK,JAER)*ZALF5(JAER)
+            ZAEREXT5=ZAER5(JL,JK,JAER)*ZFAC*ZALF5(JAER)
  
             ZAEREXT= ZAEREXT + (ZDP5(JL,JK)/RG)* ZAERTAU(JL,JAER)
             ZDP    = ZDP + ZAEREXT5/RG * ZAERTAU (JL,JAER)  
 ! For now set ZDP to zero here and avoid increments in surface pressure
 !         ZDP= 0.0_JPRB
    
-            ZAER(JL,JK,JAER) = ZAER(JL,JK,JAER) + ZALF5(JAER)* ZAEREXT
+            ZAER(JL,JK,JAER) = ZAER(JL,JK,JAER) + ZALF5(JAER)*ZFAC*ZAEREXT
             ZAEREXT= 0.0_JPRB
 
             YDGP_AD%PRESH(JL,JK,IH)   = YDGP_AD%PRESH(JL,JK,IH)  + ZDP

@@ -1,6 +1,6 @@
 SUBROUTINE ESPNHSI(&
  ! --- INPUT -----------------------------------------------------------------
- & YDGEOMETRY,YDLAP,YDLEP,KM,KMLOC,KSTA,KEND,LDONEM,&
+ & YDGEOMETRY,YDLDDH,YDRIP,YDDYN,YDEDYN,KM,KMLOC,KSTA,KEND,LDONEM,&
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG,PSPSPDG,PSPSVDG,&
  & PSPTNDSI_VORG,PSPTNDSI_DIVG,PSPTNDSI_TG,PSPTNDSI_SPDG,PSPTNDSI_SVDG)
@@ -72,7 +72,6 @@ SUBROUTINE ESPNHSI(&
 
 !     Modifications.
 !     --------------
-!        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !        K. Yessad Aug-2007: update comments and LIMPF markers according
 !            to what is done in SPNHSI.
 !        K. Yessad Aug-2007: iterative algorithm to relax the C1 constraint
@@ -84,6 +83,8 @@ SUBROUTINE ESPNHSI(&
 !                               and renamed namelists and functions
 !        B. Bochenek (Apr 2015): Phasing: move some variables.
 !        O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
+!        K. Yessad (Dec 2016): Prune obsolete options.
+!        K. Yessad (June 2017): Vertical-dependent SITRA.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -93,19 +94,20 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG
 USE YOMMP0   , ONLY : MYSETV
 USE YOMDYNA  , ONLY : NDLNPR
-USE YOMDYN   , ONLY : YRDYN
-USE YEMDYN   , ONLY : YREDYN
-USE YOMLAP   , ONLY : TLAP
-USE YEMLAP   , ONLY : TLEP
-USE YOMCVER  , ONLY : LRNHC1
-USE YOMLDDH  , ONLY : YRLDDH
-USE YOMRIP   , ONLY : YRRIP
+USE YOMDYN   , ONLY : TDYN
+USE YEMDYN   , ONLY : TEDYN
+USE YOMLDDH  , ONLY : TLDDH
+USE YOMRIP   , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN)       :: YDGEOMETRY
+TYPE(TDYN)     ,INTENT(INOUT)    :: YDDYN
+TYPE(TEDYN)    ,INTENT(INOUT)    :: YDEDYN
+TYPE(TLDDH)    ,INTENT(INOUT)    :: YDLDDH
+TYPE(TRIP)     ,INTENT(INOUT)    :: YDRIP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
@@ -122,8 +124,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_DIVG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_TG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_SPDG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTNDSI_SVDG(:,:)
-TYPE(TLAP)    ,INTENT(IN)    :: YDLAP
-TYPE(TLEP)    ,INTENT(IN)    :: YDLEP
 
 !     ------------------------------------------------------------------
 
@@ -190,35 +190,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPNHSI',0,ZHOOK_HANDLE)
-
+ASSOCIATE(YDLAP=>YDGEOMETRY%YRLAP, YDLEP=>YDGEOMETRY%YRELAP)
 ASSOCIATE( &
- & SIMO=>YRDYN%SIMO, &
- & SIMI=>YRDYN%SIMI, &
- & SIFACI=>YRDYN%SIFACI, &
- & SITR=>YRDYN%SITR, &
- & SITRA=>YRDYN%SITRA, &
- & SIVP=>YRDYN%SIVP, &
- & TDT=>YRRIP%TDT, &
- & RBTS2=>YRDYN%RBTS2, &
- & NITERHELM=>YRDYN%NITERHELM, &
- & LIMPF=>YRDYN%LIMPF, &
- & SIHEG=>YRDYN%SIHEG, &
- & SIHEG2=>YRDYN%SIHEG2, &
- & SIHEGB=>YRDYN%SIHEGB, &
- & SIHEGB2=>YRDYN%SIHEGB2, &
+ & SIMO=>YDDYN%SIMO, &
+ & SIMI=>YDDYN%SIMI, &
+ & SIFACI=>YDDYN%SIFACI, &
+ & SITR=>YDDYN%SITR, &
+ & SIVP=>YDDYN%SIVP, &
+ & TDT=>YDRIP%TDT, &
+ & RBTS2=>YDDYN%RBTS2, &
+ & NITERHELM=>YDDYN%NITERHELM, &
+ & LIMPF=>YDDYN%LIMPF, &
+ & SIHEG=>YDDYN%SIHEG, &
+ & SIHEG2=>YDDYN%SIHEG2, &
+ & SIHEGB=>YDDYN%SIHEGB, &
+ & SIHEGB2=>YDDYN%SIHEGB2, &
  & NISNAX=>YDGEOMETRY%YREDIM%NISNAX, &
  & NSMAX=>YDGEOMETRY%YRDIM%NSMAX, &
  & NPTRSV=>YDGEOMETRY%YRMP%NPTRSV, NPTRSVF=>YDGEOMETRY%YRMP%NPTRSVF, &
  & RSTRET=>YDGEOMETRY%YRGEM%RSTRET, &
- & LESIDG=>YREDYN%LESIDG, &
+ & LESIDG=>YDEDYN%LESIDG, &
  & NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG, &
- & LRSIDDH=>YRLDDH%LRSIDDH, &
+ & LRSIDDH=>YDLDDH%LRSIDDH, &
  & ESCGMAP=>YDGEOMETRY%YSPGEOM%ESCGMAP)
-
 !     ------------------------------------------------------------------
 
 ! * Case where the C1 constraint is not matched.
-LLNH_NOC1=(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+LLNH_NOC1=.NOT.(NDLNPR == 1)
 IF (LLNH_NOC1) THEN
   I_NITERHELM=NITERHELM
 ELSE
@@ -318,7 +316,7 @@ DO JITER=0,I_NITERHELM
     !   a/ - [ gamma [SITR Qcha_rhs - T_rhs] - (Rd SITR)/(SIPR) logprehyd_rhs ]
     !      in array ZSDIV.
     !   b/ (g TRSI)/(H TARSI) LLstar Qcha_rhs in array ZSVED.
-    CALL SIDD(YDGEOMETRY,1,NFLEVG,ZSDIV,ZSVED,ZZSPSPDG,ZZSPTG,ZZSPSPG,ISPCOL)
+    CALL SIDD(YDGEOMETRY,YDDYN,1,NFLEVG,ZSDIV,ZSVED,ZZSPSPDG,ZZSPTG,ZZSPSPG,ISPCOL)
 
     ! * Provides Dprim_star_star in ZSDIV.
     DO JLEV=1,NFLEVG
@@ -334,7 +332,7 @@ DO JITER=0,I_NITERHELM
   ELSE
 
     ! * Compute C**2 * COR * Mbar**2 D'(t+dt,jiter-1)
-    CALL SI_CCCOR(YDGEOMETRY,1,NFLEVG,ISPCOL,ZZSPGDIVG,ZSDIV)
+    CALL SI_CCCOR(YDGEOMETRY,YDDYN,1,NFLEVG,ISPCOL,ZZSPGDIVG,ZSDIV)
 
     ! * Multiply by beta**2 (Delta t)**2 vnabla'**2
     DO JLEV=1,NFLEVG
@@ -390,14 +388,14 @@ DO JITER=0,I_NITERHELM
 
   ! * Provides "LLstar Dprim_star_star" (mult by a constant coefficient)
   !   in ZSRHS.
-  CALL SISEVE(YDGEOMETRY,1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
+  CALL SISEVE(YDGEOMETRY,YDDYN,1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
 
   ! * Provides "Tau Dprim_star_star" (mult by a constant coefficient) in ZST.
-  CALL SITNU(YDGEOMETRY,1,NFLEVG,ZR1D,ZST,ZSP,ISPCOL)
+  CALL SITNU(YDGEOMETRY,YDDYN,1,NFLEVG,ZR1D,ZST,ZSP,ISPCOL)
 
   ! * Provides "LLstar Tau Dprim_star_star" (mult by a constant coefficient)
   !   in ZWORK.
-  CALL SISEVE(YDGEOMETRY,1,NFLEVG,ZST,ZWORK,ISPCOL)
+  CALL SISEVE(YDGEOMETRY,YDDYN,1,NFLEVG,ZST,ZWORK,ISPCOL)
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
@@ -461,7 +459,7 @@ DO JITER=0,I_NITERHELM
   DO JLEV=1,NFLEVG
 !cdir nodep
     DO JSP=KSTA,KEND
-      ZSRHS2(JLEV,JSP)=ZBTCMH*(SITR/SITRA)*&
+      ZSRHS2(JLEV,JSP)=ZBTCMH*&
        & (ZSRHS(JLEV,JSP)-ZWORK(JLEV,JSP))+&
        & ZSVED(JLEV,JSP)  
     ENDDO
@@ -564,7 +562,7 @@ DO JITER=0,I_NITERHELM
   ENDDO
 
   ! * Provides "Gamma d(t+dt)" in array ZWORK.
-  CALL SIGAM(YDGEOMETRY,1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL,NFLEVG)
+  CALL SIGAM(YDGEOMETRY,YDDYN,1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL,NFLEVG)
 
   ! * Provides
   !   " beta**2 (Delta t)**2 vnabla'**2 (- SITR Gamma + C**2) d(t+dt)
@@ -732,7 +730,7 @@ ENDIF
 
 ! * Provides some intermediate quantities allowing to compute
 !   T(t+dt) (in ZST), log(prehyds)(t+dt) (in ZSP), spd(t+dt) (in ZSNHP).
-CALL SIPTP(YDGEOMETRY,1,NFLEVG,ZWORK,ZZSPSVDG,ZSNHP,ZST,ZSP,ISPCOL)
+CALL SIPTP(YDGEOMETRY,YDDYN,1,NFLEVG,ZWORK,ZZSPSVDG,ZSNHP,ZST,ZSP,ISPCOL)
 
 ! * Provides T(t+dt) (in ZZSPTG) and spd(t+dt) (in ZZSPSPDG).
 DO JLEV=1,NFLEVG
@@ -783,6 +781,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ESPNHSI',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPNHSI

@@ -9,23 +9,25 @@ SAVE
 !     ------------------------------------------------------------------
 !*    ** *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
 !     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: NVTYPES
+TYPE TVDF
 REAL(KIND=JPRB) :: RLAM
-REAL(KIND=JPRB) :: RKAP
 REAL(KIND=JPRB) :: RVDIFTS
-REAL(KIND=JPRB) :: REPDU2
-REAL(KIND=JPRB) :: RENTR
-REAL(KIND=JPRB) :: RPAR1
 LOGICAL         :: LWDS 
 REAL(KIND=JPRB) :: REPS1WDS 
 REAL(KIND=JPRB) :: REPS2WDS 
 REAL(KIND=JPRB) :: RETAWDS 
 INTEGER(KIND=JPIM) :: NSUBST
+<<<<<<< HEAD
 REAL(KIND=JPRB) :: RFAC_TWO_COEF
 REAL(KIND=JPRB) :: RZC_H
 REAL(KIND=JPRB) :: RZL_INF
 
+=======
+!---------------------------------------------------------------------
+CONTAINS
+  PROCEDURE, PASS :: PRINT => PRINT_CONFIGURATION 
+END TYPE TVDF
+>>>>>>> mf-CY46T1_bf.02
 !*     *YOEVDF* CONTAINS CONSTANTS NEEDED BY *VDF....*
 !     FOR THE COMPUTATION OF VERTICAL DIFFUSION
 
@@ -37,17 +39,39 @@ REAL(KIND=JPRB) :: RZL_INF
 !     NAME        TYPE     DESCRIPTION
 !     ----        ----     -----------
 
-!     *NVTYPES*   INTEGER  Number of vegetation (surface cover) types
 !     *RLAM*      REAL     *ASYMPTOTIC MIXING LENGTH FOR MOMENTUM
-!     *RKAP*      REAL     *VONKARMAN CONSTANT
 !     *RVDIFTS*   REAL     *FACTOR FOR TIME STEP WEIGHTING IN *VDF....*
-!     *REPDU2*    REAL     *MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER
-!     *RENTR*     REAL     *ENTRAINMENT CONSTANT          
-!     *RPAR1*     REAL     *COEFFICIENT OF (W*)**3 IN WS  
 !     *LWDS*      LOGICAL  .T. for Wood/Diamantakis/Staniforth scheme      
 !     *REPS1WDS*  REAL     Epsilon1 in WDS       
 !     *REPS2WDS*  REAL     Epsilon2 in WDS         
 !     *RETAWDS*   REAL     Eta in WDS         
 !     *NSUBST*    INTEGER  Number of substeps in VDF           
 !     ------------------------------------------------------------------
+
+ !---------------------------------------------------------------------
+
+CONTAINS 
+  
+SUBROUTINE PRINT_CONFIGURATION(SELF, KDEPTH, KOUTNO)
+IMPLICIT NONE
+CLASS(TVDF), INTENT(IN) :: SELF
+INTEGER    , INTENT(IN) :: KDEPTH
+INTEGER    , INTENT(IN) :: KOUTNO
+
+INTEGER :: IDEPTHLOC
+
+IDEPTHLOC = KDEPTH+2
+
+WRITE(KOUTNO,*) REPEAT(' ',KDEPTH)    // 'model%yrml_phy_g%yrvdf : '
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'RLAM = ', SELF%RLAM
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'RVDIFTS = ', SELF%RVDIFTS
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'LWDS = ', SELF%LWDS
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'REPS1WDS = ', SELF%REPS1WDS
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'REPS2WDS = ', SELF%REPS2WDS
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'RETAWDS = ', SELF%RETAWDS
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NSUBST = ', SELF%NSUBST
+
+
+END SUBROUTINE PRINT_CONFIGURATION
+
 END MODULE YOEVDF

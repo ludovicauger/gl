@@ -20,6 +20,8 @@ SUBROUTINE SUALOBS
 !      A.Geer        22-Mar-2012 GOM rewrite
 !      A.Geer        12-Oct-2015 Retirement of YOMOBSET; the _THSAFE 
 !                                version lingers on for now.
+!      A.Geer        15-Mar-2016 _THSAFE eliminated. It would be great to eliminate all the
+!                                remaining ancient stuff in this routine. AJGDB
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -30,7 +32,6 @@ USE YOMCT0   , ONLY : LALLOPR
 USE YOMDIMO  , ONLY : NMXSET  
 USE YOMOBA   , ONLY : ROBDD1   ,ROBDD2   ,MOBDD1   ,&
  & MOBDD2     
-USE YOMOBSET_THSAFE
 USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
 USE OML_MOD  , ONLY : OML_MAX_THREADS
 
@@ -61,19 +62,6 @@ IF(.NOT.ALLOCATED(MOBDD1)) THEN
   ALLOCATE(ROBDD2(NLEND2R))
   IF(LLP)WRITE(IU,9) 'ROBDD2   ',SIZE(ROBDD2   ),SHAPE(ROBDD2   )
 ENDIF
-
-!    -------------------------------------------------------------------
-!*          3.1 ARRAYS FOR THREAD-SAFE OBSERVATION SETS (YOMOBSET) [NON (TOVS/SCATT)]
-!               --------------------------------------------------
-
-IMAX_THREADS = OML_MAX_THREADS()
-ALLOCATE(OBSET(IMAX_THREADS))
-DO ITID=1,IMAX_THREADS
-  ALLOCATE(OBSET(ITID)%MTYPOB (NMXSET))
-  ALLOCATE(OBSET(ITID)%MMXBDY (NMXSET))
-  ALLOCATE(OBSET(ITID)%MLNSET (NMXSET))
-  ALLOCATE(OBSET(ITID)%MTSLSET(NMXSET))
-ENDDO
 
 !    -------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

@@ -66,14 +66,8 @@ SUBROUTINE EPAK3W(KLON,KFLEV,KDIMCPL_GMV,KDIMCPL_GMVS,KDIMCPL_GFL,&
 
 !     Modifications.
 !     -------------
-!      Modified 02-09-06 : C. Moussy (JMA): tendency coupling
-!      Modified 03-04-03 : P.Termonia -> Radnoti's new coupling design
-!      Modified 03-10-01 : C.Moussy  fill GMVCPL,GMVSCPL,GFLCPL instead of
-!                          GT3BUF, and allocate and fill Z00GMV,Z00GFL, Z00GMVS
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
-!      B. Bochenek (Oct 2013): LDESWLS removed, new LBC architecture
-!                              cubic interpolation
+!      B. Bochenek (Oct 2013): LDESWLS removed, new LBC architecture, cubic interpolation
 !      --------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -97,9 +91,9 @@ LOGICAL                 ,INTENT(IN)    :: LDALLTC
 REAL(KIND=JPRB)         ,INTENT(IN)    :: PGT3GMV(:,:,:)
 REAL(KIND=JPRB)         ,INTENT(IN)    :: PGT3GMVS(:,:)
 REAL(KIND=JPRB)         ,INTENT(IN)    :: PGT3GFL(:,:,:)
-REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGMVCPL(:,:,:,:)
-REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGMVSCPL(:,:,:)
-REAL(KIND=JPRB),OPTIONAL,INTENT(INOUT) :: PGFLCPL(:,:,:,:)
+REAL(KIND=JPRB)         ,INTENT(INOUT) :: PGMVCPL(:,:,:,:)
+REAL(KIND=JPRB)         ,INTENT(INOUT) :: PGMVSCPL(:,:,:)
+REAL(KIND=JPRB)         ,INTENT(INOUT) :: PGFLCPL(:,:,:,:)
 
 !      -------------------------------------------------------------------- 
 
@@ -113,50 +107,46 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('EPAK3W',0,ZHOOK_HANDLE)
 !      --------------------------------------------------------------------
 
-!     1.     PREPARATIONS
-!            ------------
-
-!      --------------------------------------------------------------------
-
-!     2.     STORE COUPLING DATA
+!     1.     STORE COUPLING DATA
 !            -------------------
+
 IF (LDCCPL) THEN
   IF (KDD01 == 1) THEN
 
-!   first coupling file
+    ! first coupling file
     PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
     PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
     PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
   ELSEIF (KDD01 == 2) THEN
 
-!   second coupling file
+    ! second coupling file
     PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
     PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
     PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
   ELSEIF (KDD01 == 3) THEN
 
-!   third coupling file
+    ! third coupling file
     PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
     PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
     PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
   ELSEIF (KDD01 == 0) THEN
     IF (KSTEP/KEFRCL < 2) THEN
 
-!     fourth coupling file
+      ! fourth coupling file
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,4)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
       PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,4)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
       PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,4)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
 
     ELSEIF (KSTEP>=(KSTOP-KEFRCL)) THEN
 
-!     last three coupling files
+      ! last three coupling files
       PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)=PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)
       PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)=PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)
       PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)=PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,4)
 
     ELSE
 
-!     fifth and next coupling files
+      ! fifth and next coupling files
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,4)
@@ -179,14 +169,14 @@ IF (LDCCPL) THEN
 ELSEIF (LDQCPL) THEN
   IF (KDD01 == 1) THEN
 
-!   first coupling file
+    ! first coupling file
     PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
     PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,1)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
     PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,1)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
 
   ELSEIF (KDD01 == 2) THEN
 
-!   second coupling file
+    ! second coupling file
     PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
     PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,2)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
     PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,2)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)
@@ -194,7 +184,7 @@ ELSEIF (LDQCPL) THEN
   ELSEIF (KDD01 == 0) THEN
     IF (KSTEP/KEFRCL >= 2) THEN
 
-!   fourth and next coupling files
+      ! fourth and next coupling files
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,1)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,2)=PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
@@ -209,7 +199,7 @@ ELSEIF (LDQCPL) THEN
 
     ELSE
 
-!     third coupling file
+      ! third coupling file
       PGMVCPL(1:KLON,1:KFLEV,1:KDIMCPL_GMV,3)=PGT3GMV(1:KLON,1:KFLEV,1:KDIMCPL_GMV)
       PGMVSCPL(1:KLON,1:KDIMCPL_GMVS,3)=PGT3GMVS(1:KLON,1:KDIMCPL_GMVS)
       PGFLCPL(1:KLON,1:KFLEV,1:KDIMCPL_GFL,3)=PGT3GFL(1:KLON,1:KFLEV,1:KDIMCPL_GFL)

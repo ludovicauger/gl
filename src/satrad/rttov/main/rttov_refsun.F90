@@ -1,31 +1,42 @@
-!     Compute the fraction of solar radiance that is reflected by a wind
-!     roughened water surface.
-SUBROUTINE rttov_refsun( &
-            & profiles,   &
-            & coef,       &
-            & aux,        &
-            & sunglint,   &
-            & raytracing)
-!     Description:
-!     The water surface is regarded as a collection of small mirror-like facets
-!     each randomly tilted with respect to the local horizon. A time passes, the
-!     tilt of a facet varies under the influence of the wind. When the open
-!     ocean reflects the solar disk, these fluctuating facets produce a dancing
-!     pattern known as sun glint.
-!     The fraction of solar radiance reflected by a wind roughened water surface
-!     is computed assuming that the slope of the facets obey to a
-!     two-dimensional Gaussian random process  whose spectrum is specified by
-!     the Joint North Sea Wave Project (JONSWAP) wave spectral model.
-!     The total variance of the slope of the facet is obtained from the
-!     frequency spectrum of the surface wave and the inverse function of the
-!     dispersive relation of the full-gravity-capillary wave.
-!     The shadowing of the surface of the facets on the backsides of the waves
-!     and deep in the throughs between waves is considered.
-!     A coordinate system is used where the average water surface lies in the
-!     X-Y plane. The coordinate system is right-handed and is located at the
-!     reflection point. The Z axis points toward the zenith and the X axis
-!     points in the direction formed by the projection of the reflected ray
-!     on the average water surface.
+! Description:
+!> @file
+!!   Compute the fraction of solar radiance that is reflected by a wind
+!!   roughened water surface.
+!
+!> @brief
+!!   Compute the fraction of solar radiance that is reflected by a wind
+!!   roughened water surface.
+!!
+!! @details
+!!   The water surface is regarded as a collection of small mirror-like facets
+!!   each randomly tilted with respect to the local horizon. A time passes, the
+!!   tilt of a facet varies under the influence of the wind. When the open
+!!   ocean reflects the solar disk, these fluctuating facets produce a dancing
+!!   pattern known as sun glint.
+!!   The fraction of solar radiance reflected by a wind roughened water surface
+!!   is computed assuming that the slope of the facets obey to a
+!!   two-dimensional Gaussian random process  whose spectrum is specified by
+!!   the Joint North Sea Wave Project (JONSWAP) wave spectral model.
+!!   The total variance of the slope of the facet is obtained from the
+!!   frequency spectrum of the surface wave and the inverse function of the
+!!   dispersive relation of the full-gravity-capillary wave.
+!!   The shadowing of the surface of the facets on the backsides of the waves
+!!   and deep in the throughs between waves is considered.
+!!   A coordinate system is used where the average water surface lies in the
+!!   X-Y plane. The coordinate system is right-handed and is located at the
+!!   reflection point. The Z axis points toward the zenith and the X axis
+!!   points in the direction formed by the projection of the reflected ray
+!!   on the average water surface.
+!!
+!!   K. Yoshimori, K. Itoh and Y. Ichioka: 'Optical charateristics of a
+!!   wind-roughened water surface:a two dimensional theory'. Applied Optics,
+!!   Vol.34, No.27, 20 September 1995, pp.6236-6247.
+!!
+!! @param[in]     profiles       input atmospheric profiles and surface variables
+!! @param[in]     coef           optical depth coefficient structure
+!! @param[in]     aux            internal structure containing auxiliary profile variables
+!! @param[in,out] sunglint       internal structure for sea surface BRDF model variables
+!! @param[in]     raytracing     raytracing structure
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -36,111 +47,92 @@ SUBROUTINE rttov_refsun( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-!     Method:
-!     K. Yoshimori, K. Itoh and Y. Ichioka:'Optical charateristics of a
-!     wind-roughened water surface:a two dimensional theory'.Applied Optics,
-!     Vol.34,No.27,20 September 1995, pp.6236-6247.
-!
-!     Owner:
-!     EUMETSAT
-!
-!     History:
-!     Version      Date        Comment
-!     1            15/07/2003  Oroginal code. RTIASI-4. Marco Matricardi. ECMWF.
-!     2            27/02/2009  Determination of profile level index for the
-!                              surface view angles simplified (P. Rayer)
-!     3            02/12/2009  Pathsat, Pathsun and related quantities are now
-!                              layer arrays (Marco Matricardi)
-!     4            05/07/2010  Remove addsolar flag from profiles structure (J Hocking)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!     Code description:
-!       Language:              Fortran 90.
-!       Software Standards:    "European Standards for Writing and Documenting
-!                              Exchangeable Fortran 90 code".
-!
-!
-!     Module used:
-  USE rttov_types, ONLY :  &
-       & profile_aux,     &
-       & profile_Type,    &
-       & raytracing_type, &
-       & sunglint_type,   &
-       & rttov_coef
+SUBROUTINE rttov_refsun( &
+              profiles,   &
+              coef,       &
+              aux,        &
+              sunglint,   &
+              raytracing)
+
+  USE rttov_types, ONLY :   &
+         rttov_profile_aux, &
+         rttov_profile,     &
+         rttov_raytracing,  &
+         rttov_sunglint,    &
+         rttov_coef
 !INTF_OFF
-  USE rttov_const, ONLY : deg2rad, pi,           &
-       gravity, &
-       surftype_sea, &
-       max_sol_zen, min_exponent, max_exp_exponent
+  USE rttov_const, ONLY :  &
+         deg2rad, pi,      &
+         gravity,          &
+         surftype_sea,     &
+         min_windsp,       &
+         max_sol_zen,      &
+         max_exp_exponent, &
+         min_exponent
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
 !INTF_ON
   IMPLICIT NONE
-!     Subroutine arguments:
-!       Array arguments with intent in:
-! the inclusion of solar
-! radiation
-  TYPE(profile_type   ), INTENT(IN)    :: profiles(:)
-  TYPE(profile_aux    ), INTENT(IN)    :: aux
-  TYPE(raytracing_type), INTENT(IN)    :: raytracing
-  TYPE(sunglint_type  ), INTENT(INOUT) :: sunglint
-  TYPE(rttov_coef     ), INTENT(IN)    :: coef
+
+  TYPE(rttov_profile),     INTENT(IN)    :: profiles(:)
+  TYPE(rttov_coef),        INTENT(IN)    :: coef
+  TYPE(rttov_profile_aux), INTENT(IN)    :: aux
+  TYPE(rttov_sunglint),    INTENT(INOUT) :: sunglint
+  TYPE(rttov_raytracing),  INTENT(IN)    :: raytracing
 !INTF_END
-!     End of subroutine arguments
-#include "rttov_erfcx.intfb.h"
-!       Local arrays
-  REAL   (KIND=jprb) :: ff      (coef%ws_nomega)                            ! Working space
-  REAL   (KIND=jprb) :: q_shad_a(size(profiles))
-  REAL   (KIND=jprb) :: q_shad_b(size(profiles))
-!       Local scalars:
-  INTEGER(KIND=jpim) :: j, jj, i   , np, ilevsur, ilevwrt
-  REAL   (KIND=jprb) :: rqs                                                 ! Effective distribution function
-  REAL   (KIND=jprb) :: theta_fi                                            ! First order shadowing factor for the reflected
-! ray
-  REAL   (KIND=jprb) :: theta_csi                                           ! First ordesr shadowing factor for the incident
-! ray
-! surface
-  REAL   (KIND=jprb) :: omega_1                                             ! Frequency of the surface wave
+
+  REAL   (KIND=jprb) :: ff      (coef%ws_nomega)  ! Working space
+  REAL   (KIND=jprb) :: q_shad_a(SIZE(profiles))
+  REAL   (KIND=jprb) :: q_shad_b(SIZE(profiles))
+
+  INTEGER(KIND=jpim) :: j, jj, i, np, ilevsur, ilevwrt
+  REAL   (KIND=jprb) :: rqs                       ! Effective distribution function
+  REAL   (KIND=jprb) :: theta_fi                  ! First order shadowing factor for the reflected ray
+  REAL   (KIND=jprb) :: theta_csi                 ! First order shadowing factor for the incident ray surface
+  REAL   (KIND=jprb) :: omega_1                   ! Frequency of the surface wave
   REAL   (KIND=jprb) :: k
   REAL   (KIND=jprb) :: sigma_a
   REAL   (KIND=jprb) :: sigma_b
-  REAL   (KIND=jprb) :: sigma
-  REAL   (KIND=jprb) :: bb, aa, hinc, s2, s4     , sa     , sb, fac
-  INTEGER(KIND=jpim) :: nprofiles                                           ! Number of profiles
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+  REAL   (KIND=jprb) :: sigma2
+  REAL   (KIND=jprb) :: bb, aa, hinc, s2, s4, sa, sb, sqrt2pi
+  INTEGER(KIND=jpim) :: nprofiles
 
-  REAL   (KIND=JPRB) :: beta_exponent
+  REAL   (KIND=jprb) :: max_exp_exponent_4rt
+  REAL   (KIND=jprb) :: omega_1_array(coef%ws_nomega)
+  REAL   (KIND=jprb) :: omega_1_4_r(coef%ws_nomega)
+  REAL   (KIND=jprb) :: beta_exponent
 
-!      real  (Kind=jprb) :: RTTOV_ERFCX
+  REAL   (KIND=jprb) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_REFSUN', 0_jpim, ZHOOK_HANDLE)
 
-  nprofiles           = size(profiles)
-  fac = sqrt(2_jpim * pi)
+  nprofiles = SIZE(profiles)
+  sqrt2pi = SQRT(2_jpim * pi)
+  k = 3.3_jprb
+  sigma_a = 0.07_jprb
+  sigma_b = 0.09_jprb
+
+  max_exp_exponent_4rt = SQRT(SQRT(max_exp_exponent))
+
+  DO I = 1, coef%ws_nomega
+    omega_1_array(i) = (i - 1) * 0.1_jprb
+  ENDDO
+  omega_1_4_r(2:coef%ws_nomega) = 1._jprb / (omega_1_array(2:coef%ws_nomega) ** 4_jpim)
+
   sunglint%s(:)%glint = 0._jprb
   sunglint%s(:)%omega = 0._jprb
   DO j = 1, nprofiles
     IF (profiles(j)%sunzenangle >= 0.0 .AND. &
         profiles(j)%sunzenangle < max_sol_zen) THEN
-      IF (profiles(j)%skin%surftype == surftype_sea) THEN!Water surface type
+      IF (profiles(j)%skin%surftype == surftype_sea) THEN
+
+!-----------Compute the wind speed----------------------------------------------
+        sunglint%s(j)%windsp = sqrt(profiles(j)%s2m%u ** 2_jpim + profiles(j)%s2m%v ** 2_jpim)
 !---------Compute the angle between the wind direction and the U axis-------
-        IF (profiles(j)%s2m%u > 0._jprb .AND. profiles(j)%s2m%v >= 0._jprb) THEN
-          sunglint%s(j)%wangl = atan(profiles(j)%s2m%v / profiles(j)%s2m%u)
-        ELSE IF (profiles(j)%s2m%u < 0._jprb .AND. profiles(j)%s2m%v >= 0._jprb) THEN
-          sunglint%s(j)%wangl = pi + atan(profiles(j)%s2m%v / profiles(j)%s2m%u)
-        ELSE IF (profiles(j)%s2m%u < 0._jprb .AND. profiles(j)%s2m%v <= 0._jprb) THEN
-          sunglint%s(j)%wangl = pi + atan(profiles(j)%s2m%v / profiles(j)%s2m%u)
-        ELSE IF (profiles(j)%s2m%u >= 0._jprb .AND. profiles(j)%s2m%v < 0._jprb) THEN
-          sunglint%s(j)%wangl = 2._jprb * pi + atan(profiles(j)%s2m%v / profiles(j)%s2m%u)
-        ELSE IF (profiles(j)%s2m%u == 0._jprb .AND. profiles(j)%s2m%v > 0._jprb) THEN! N.B. This doesn't work
-!sunglint(j)%wangl = atan(profiles(j)%s2m%v/profiles(j)%s2m%u)   ! when u = 0.0
-          sunglint%s(j)%wangl = 0.5_jprb * pi
-        ELSE IF (profiles(j)%s2m%u == 0._jprb .AND. profiles(j)%s2m%v < 0._jprb) THEN
-!sunglint(j)%wangl    =2*pi+atan(profiles(j)%s2m%v/profiles(j)%s2m%u)
-          sunglint%s(j)%wangl = 1.5_jprb * pi
+        IF (sunglint%s(j)%windsp > min_windsp) THEN
+          sunglint%s(j)%wangl = MOD(ATAN2(profiles(j)%s2m%v, profiles(j)%s2m%u), 2._jprb * pi)
         ELSE
           sunglint%s(j)%wangl = 0._jprb
         ENDIF
@@ -149,12 +141,7 @@ SUBROUTINE rttov_refsun( &
 !           mean water surface of the surface-to-sun direction
 ! Note defn of azangle in appendix V of user guide.
 !         sunglint%s(j)%dazng = profiles(j)%sunazangle - profiles(j)%azangle
-        sunglint%s(j)%dazng = profiles(j)%azangle - profiles(j)%sunazangle
-        IF (sunglint%s(j)%dazng < 0) THEN
-          sunglint%s(j)%dazng = sunglint%s(j)%dazng + 360._jprb
-        ENDIF
-!-----------Compute the wind speed----------------------------------------------
-        sunglint%s(j)%windsp = sqrt(profiles(j)%s2m%u ** 2_jpim + profiles(j)%s2m%v ** 2_jpim)
+        sunglint%s(j)%dazng = MOD(profiles(j)%azangle - profiles(j)%sunazangle, 360._jprb)
 !-----------Find the index of the pressure level that is closest to the surface-
 ! two cases ...
 ! case-1: surf lies above profiles(j)%nlevels
@@ -185,7 +172,7 @@ SUBROUTINE rttov_refsun( &
         sunglint%s(j)%zensat = acos(1._jprb / raytracing%pathsat(ilevsur - 1, j))
 !-----------Compute the secant of the sun zenith angle at the surface-----------
         sunglint%s(j)%zensun = acos(1._jprb / raytracing%pathsun(ilevsur - 1, j))
-        IF (sunglint%s(j)%windsp == 0._jprb) THEN
+        IF (sunglint%s(j)%windsp <= min_windsp) THEN
 !-----------In absence of wind the water surface is a mirror-like surface-------
           IF (sunglint%s(j)%zensat == sunglint%s(j)%zensun .AND. sunglint%s(j)%dazng == 180.0_jprb) THEN
             sunglint%s(j)%glint = 1._jprb
@@ -198,9 +185,6 @@ SUBROUTINE rttov_refsun( &
 !------------------------------------------------------------------------------
           sunglint%s(j)%x_u     = profiles(j)%s2m%wfetc * gravity / sunglint%s(j)%windsp ** 2_jpim
           sunglint%s(j)%alfa1   = 0.076_jprb / sunglint%s(j)%x_u ** 0.22_jprb
-          k = 3.3_jprb
-          sigma_a               = 0.07_jprb
-          sigma_b               = 0.09_jprb
           sunglint%s(j)%omega_m =      &
             & 2._jprb * pi * (3.5_jprb * (gravity / sunglint%s(j)%windsp) * (1._jprb / sunglint%s(j)%x_u ** 0.33_jprb))
 !-----------Compute the total variance of the slope of the facet---------------
@@ -246,28 +230,33 @@ SUBROUTINE rttov_refsun( &
 !                                                                              |
 !------------------------------------------------------------------------------
 !-----------Compute the frequency spectrum of the surface wave------------------
-          DO I = 1, coef%ws_nomega
-            omega_1 = (i - 1) / 10._jprb
-            IF (omega_1 <= sunglint%s(j)%omega_m) sigma               = sigma_a
-            IF (omega_1 > sunglint%s(j)%omega_m ) sigma               = sigma_b
+          sunglint%psi(1, j) = 0._jprb
+          FF(1) = 0._jprb
+          DO I = 2, coef%ws_nomega
+            omega_1 = omega_1_array(i)
 
-            beta_exponent = min(&
-                 (omega_1 - sunglint%s(j)%omega_m) ** 2_jpim / &
-                 (2._jprb * sigma ** 2_jpim * sunglint%s(j)%omega_m ** 2_jpim), &
-                 max_exp_exponent)
-            sunglint%beta(i, j) = exp(-beta_exponent)
+            IF (sunglint%s(j)%omega_m < max_exp_exponent_4rt * omega_1) THEN ! stop exp overflow
 
-            IF (i == 1) THEN
-               sunglint%psi(i, j) = 0._jprb
+              IF (omega_1 <= sunglint%s(j)%omega_m) THEN
+                sigma2 = sigma_a ** 2_jpim
+              ELSE
+                sigma2 = sigma_b ** 2_jpim
+              ENDIF
+
+              beta_exponent = MIN(&
+                   (omega_1 - sunglint%s(j)%omega_m) ** 2_jpim / &
+                   (2._jprb * sigma2 * sunglint%s(j)%omega_m ** 2_jpim), &
+                   max_exp_exponent)
+              sunglint%beta(i, j) = EXP(-beta_exponent)
+
+              sunglint%psi(i, j) = (sunglint%s(j)%alfa1 * gravity ** 2_jpim / omega_1 ** 5_jpim) * &
+                   (EXP( - (5._jprb / 4._jprb) * sunglint%s(j)%omega_m ** 4_jpim * omega_1_4_r(i)))
+
+              ! stop beta underflow
+              IF (sunglint%beta(i, j) > min_exponent) sunglint%psi(i, j) = sunglint%psi(i, j) * (k ** sunglint%beta(i, j))
+
             ELSE
-               if(sunglint%s(j)%omega_m ** 4_jpim < max_exp_exponent * omega_1 ** 4_jpim) then ! stop exp overflow
-                  sunglint%psi(i, j) = (sunglint%s(j)%alfa1 * gravity ** 2_jpim / omega_1 ** 5_jpim) * &
-                       (exp( - (5._jprb / 4._jprb) * (sunglint%s(j)%omega_m / omega_1) ** 4_jpim))
-                  ! stop beta underflow
-                  if(sunglint%beta(i, j) > min_exponent) sunglint%psi(i, j) = sunglint%psi(i, j) * (k ** sunglint%beta(i, j)) 
-               else
-                  sunglint%psi(i, j) = 0._jprb
-               endif
+              sunglint%psi(i, j) = 0._jprb
             ENDIF
             FF(i) = sunglint%psi(i, j) * coef%ws_k_omega(i) ** 2_jpim
           ENDDO
@@ -295,10 +284,8 @@ SUBROUTINE rttov_refsun( &
 !------------------------------------------------------------------------------
 ! Note defn of azangle in appendix V of user guide.
 !           sunglint%s(j)%wangl    = sunglint%s(j)%wangl - profiles(j)%azangle * deg2rad
-          sunglint%s(j)%wangl    = sunglint%s(j)%wangl - mod(90.0_jprb-profiles(j)%azangle, 360.0_jprb) * deg2rad
-          IF (sunglint%s(j)%wangl < 0._jprb) THEN
-            sunglint%s(j)%wangl = sunglint%s(j)%wangl + 2._jprb * pi
-          ENDIF
+          sunglint%s(j)%wangl    = &
+              MOD(sunglint%s(j)%wangl - MOD(90.0_jprb-profiles(j)%azangle, 360.0_jprb) * deg2rad, 2._jprb * pi)
           sunglint%s(j)%gamma_o = sqrt((2 + cos(2._jprb * sunglint%s(j)%wangl)) * sunglint%s(j)%gamma_sq / 4._jprb)
           sunglint%s(j)%gamma_p = sqrt((2 - cos(2._jprb * sunglint%s(j)%wangl)) * sunglint%s(j)%gamma_sq / 4._jprb)
 !-----------Obtain angles csi and alfa------------------------------------------
@@ -337,15 +324,15 @@ SUBROUTINE rttov_refsun( &
               sunglint%s(j)%Q_shad = 1._jprb
             ELSE IF (sunglint%s(j)%zensat >= abs(sunglint%s(j)%csi)) THEN
               sunglint%s(j)%a_shad   = (1._jprb / tan(sunglint%s(j)%zensat)) / sunglint%s(j)%gamma_O
-              sunglint%s(j)%lambda_a =                                                                           &
-                & (1._jprb / (fac * sunglint%s(j)%a_shad)) * exp( - sunglint%s(j)%a_shad ** 2_jpim / 2._jprb) -  &
+              sunglint%s(j)%lambda_a = &
+                & (1._jprb / (sqrt2pi * sunglint%s(j)%a_shad)) * exp( - sunglint%s(j)%a_shad ** 2_jpim / 2._jprb) -  &
                 & 0.5_jprb * RTTOV_ERFCX(sunglint%s(j)%a_shad / sqrt(2._jprb))
               Q_shad_A(j)            = 1._jprb / (1._jprb + sunglint%s(j)%lambda_a)
               sunglint%s(j)%Q_shad   = Q_shad_A(j) * theta_fi
             ELSE IF (abs(sunglint%s(j)%csi) > sunglint%s(j)%ZENSAT) THEN
               sunglint%s(j)%b_shad   = (1._jprb / tan(abs(sunglint%s(j)%csi))) / sunglint%s(j)%gamma_O
-              sunglint%s(j)%lambda_b =                                                                           &
-                & (1._jprb / (fac * sunglint%s(j)%b_shad)) * exp( - sunglint%s(j)%b_shad ** 2_jpim / 2._jprb) -  &
+              sunglint%s(j)%lambda_b = &
+                & (1._jprb / (sqrt2pi * sunglint%s(j)%b_shad)) * exp( - sunglint%s(j)%b_shad ** 2_jpim / 2._jprb) -  &
                 & 0.5_jprb * RTTOV_ERFCX(sunglint%s(j)%b_shad / sqrt(2._jprb))
               Q_shad_B(j)            = 1._jprb / (1._jprb + sunglint%s(j)%lambda_b)
               sunglint%s(j)%Q_shad   = Q_shad_B(j) * theta_csi
@@ -353,11 +340,11 @@ SUBROUTINE rttov_refsun( &
           ELSE
             sunglint%s(j)%a_shad   = (1._jprb / tan(sunglint%s(j)%ZENSAT)) / sunglint%s(j)%gamma_O
             sunglint%s(j)%b_shad   = (1._jprb / tan(abs(sunglint%s(j)%csi))) / sunglint%s(j)%gamma_O
-            sunglint%s(j)%lambda_a =                                                                           &
-              & (1._jprb / (fac * sunglint%s(j)%a_shad)) * exp( - sunglint%s(j)%a_shad ** 2_jpim / 2._jprb) -  &
+            sunglint%s(j)%lambda_a = &
+              & (1._jprb / (sqrt2pi * sunglint%s(j)%a_shad)) * exp( - sunglint%s(j)%a_shad ** 2_jpim / 2._jprb) -  &
               & 0.5_jprb * RTTOV_ERFCX(sunglint%s(j)%a_shad / sqrt(2._jprb))
-            sunglint%s(j)%lambda_b =                                                                           &
-              & (1._jprb / (fac * sunglint%s(j)%b_shad)) * exp( - sunglint%s(j)%b_shad ** 2_jpim / 2._jprb) -  &
+            sunglint%s(j)%lambda_b = &
+              & (1._jprb / (sqrt2pi * sunglint%s(j)%b_shad)) * exp( - sunglint%s(j)%b_shad ** 2_jpim / 2._jprb) -  &
               & 0.5_jprb * RTTOV_ERFCX(sunglint%s(j)%b_shad / sqrt(2._jprb))
             sunglint%s(j)%Q_shad   = 1._jprb / (1._jprb + sunglint%s(j)%lambda_a + sunglint%s(j)%lambda_b)
             sunglint%s(j)%Q_shad   = sunglint%s(j)%Q_shad * theta_fi * theta_csi
@@ -369,15 +356,15 @@ SUBROUTINE rttov_refsun( &
 !           intersect with any other surface.                                  |
 !------------------------------------------------------------------------------
           sunglint%s(j)%c_shad      = abs(cos(sunglint%s(j)%csi) + cos(sunglint%s(j)%ZENSAT)) * sunglint%s(j)%gamma_P
-          sunglint%s(j)%p_prime     = 1._jprb / (fac * sunglint%s(j)%c_shad) *      &
+          sunglint%s(j)%p_prime     = 1._jprb / (sqrt2pi * sunglint%s(j)%c_shad) * &
             & exp( - 0.5_jprb * (tan(sunglint%s(j)%alfa) / sunglint%s(j)%c_shad) ** 2_jpim)
           sunglint%s(j)%g_shad      =      &
             & (1._jprb - tan((sunglint%s(j)%csi - sunglint%s(j)%ZENSAT) / 2._jprb) * tan(sunglint%s(j)%ZENSAT))
-          sunglint%s(j)%fac1        = 2._jprb * (cos(sunglint%s(j)%alfa)) ** 2_jpim *      &
+          sunglint%s(j)%fac1        = 2._jprb * (cos(sunglint%s(j)%alfa)) ** 2_jpim * &
             & (cos((sunglint%s(j)%csi - sunglint%s(j)%ZENSAT) / 2)) ** 2_jpim
-          sunglint%s(j)%Pxy_gammaxy = (1._jprb / (fac * sunglint%s(j)%gamma_O)) *      &
+          sunglint%s(j)%Pxy_gammaxy = (1._jprb / (sqrt2pi * sunglint%s(j)%gamma_O)) * &
             & exp( - sunglint%s(j)%gammax ** 2_jpim / (2._jprb * sunglint%s(j)%gamma_O ** 2_jpim))
-          rqs = sunglint%s(j)%Q_shad * sunglint%s(j)%g_shad * sunglint%s(j)%p_prime * sunglint%s(j)%Pxy_gammaxy /      &
+          rqs = sunglint%s(j)%Q_shad * sunglint%s(j)%g_shad * sunglint%s(j)%p_prime * sunglint%s(j)%Pxy_gammaxy / &
             & sunglint%s(j)%fac1
 !-------------------------------------------------------------------------------
           sunglint%s(j)%glint       = rqs! *pi*epsilon**2_jpim
@@ -386,4 +373,128 @@ SUBROUTINE rttov_refsun( &
     ENDIF
   ENDDO
   IF (LHOOK) CALL DR_HOOK('RTTOV_REFSUN', 1_jpim, ZHOOK_HANDLE)
-END SUBROUTINE RTTOV_REFSUN
+
+CONTAINS
+
+  FUNCTION RTTOV_ERFCX(X)
+
+!     Description:
+!     RTTOV_ERFCX - To compute complementary error function
+!
+!     Method:
+!     Chebyshev fitting
+!
+!     Owner:
+!     Argonne National Laboratory
+!
+!     History:
+!     Version      Date        Comment
+!     1            15/07/2003  Marco Matricardi. ECMWF.
+!                              Based on the routine CALREF written by
+!                              W.J.Cody, Mathematics and Computer Science
+!                              Division Argonne National Laboratory
+!                              Argonne, IL 60439
+!
+    USE parkind1, ONLY : jprb
+
+!INTF_OFF
+    USE parkind1, ONLY : jpim
+!INTF_ON
+
+    IMPLICIT NONE
+
+    REAL (KIND=jprb), INTENT(IN) :: X            ! Interpolation argument.
+    REAL (KIND=jprb)             :: RTTOV_ERFCX
+!INTF_END
+
+    REAL    (KIND=jprb) :: A(5),B(4),C(9),D(8),P(6),Q(5)
+    REAL    (KIND=jprb) :: Y,THRESH,YSQ,XSMALL,XNUM,XDEN,XBIG,SQRPI,DEL
+    INTEGER (KIND=jpim) :: I
+!-----End of header-------------------------------------------------------------
+
+    DATA A/3.16112374387056560E00_JPRB,1.13864154151050156E02_JPRB,          &
+         & 3.77485237685302021E02_JPRB,3.20937758913846947E03_JPRB,          &
+         & 1.85777706184603153E-1_JPRB/
+    DATA B/2.36012909523441209E01_JPRB,2.44024637934444173E02_JPRB,          &
+         & 1.28261652607737228E03_JPRB,2.84423683343917062E03_JPRB/
+    DATA C/5.64188496988670089E-1_JPRB,8.88314979438837594E0_JPRB,           &
+         & 6.61191906371416295E01_JPRB,2.98635138197400131E02_JPRB,          &
+         & 8.81952221241769090E02_JPRB,1.71204761263407058E03_JPRB,          &
+         & 2.05107837782607147E03_JPRB,1.23033935479799725E03_JPRB,          &
+         & 2.15311535474403846E-8_JPRB/
+    DATA D/1.57449261107098347E01_JPRB,1.17693950891312499E02_JPRB,          &
+         & 5.37181101862009858E02_JPRB,1.62138957456669019E03_JPRB,          &
+         & 3.29079923573345963E03_JPRB,4.36261909014324716E03_JPRB,          &
+         & 3.43936767414372164E03_JPRB,1.23033935480374942E03_JPRB/
+    DATA P/3.05326634961232344E-1_JPRB,3.60344899949804439E-1_JPRB,          &
+         & 1.25781726111229246E-1_JPRB,1.60837851487422766E-2_JPRB,          &
+         & 6.58749161529837803E-4_JPRB,1.63153871373020978E-2_JPRB/
+    DATA Q/2.56852019228982242E00_JPRB,1.87295284992346047E00_JPRB,          &
+         & 5.27905102951428412E-1_JPRB,6.05183413124413191E-2_JPRB,          &
+         & 2.33520497626869185E-3_JPRB/
+    DATA THRESH /0.46875_JPRB/
+    DATA XSMALL /5.96E-8_JPRB/
+    DATA XBIG   /9.194_JPRB  /
+    DATA SQRPI  /5.6418958354775628695E-1_JPRB/
+
+    Y=ABS(X)
+
+    IF (Y .LE. THRESH) THEN
+
+      YSQ = 0.
+
+      IF (Y .GT. XSMALL)THEN
+        YSQ = Y * Y
+      ENDIF
+
+      XNUM = A(5)*YSQ
+      XDEN = YSQ
+
+        DO I = 1, 3
+          XNUM = (XNUM + A(I)) * YSQ
+          XDEN = (XDEN + B(I)) * YSQ
+        ENDDO
+
+      RTTOV_ERFCX=1-X * (XNUM + A(4)) / (XDEN + B(4))
+
+    ELSE IF (Y .LE. 4.) THEN
+
+      XNUM = C(9)*Y
+      XDEN = Y
+
+      DO I = 1, 7
+        XNUM = (XNUM + C(I)) * Y
+        XDEN = (XDEN + D(I)) * Y
+      ENDDO
+
+      RTTOV_ERFCX= (XNUM + C(8)) / (XDEN + D(8))
+      YSQ = AINT(Y*16.)/16.
+      DEL = (Y-YSQ)*(Y+YSQ)
+      RTTOV_ERFCX= EXP(-YSQ*YSQ) * EXP(-DEL) *RTTOV_ERFCX
+
+    ELSE
+
+      IF (Y .GE. XBIG) THEN
+        RTTOV_ERFCX=0.
+      ELSE
+        YSQ = 1. / (Y * Y)
+        XNUM = P(6)*YSQ
+        XDEN = YSQ
+          DO I = 1, 4
+            XNUM = (XNUM + P(I)) * YSQ
+            XDEN = (XDEN + Q(I)) * YSQ
+          ENDDO
+        RTTOV_ERFCX = YSQ *(XNUM + P(5)) / (XDEN + Q(5))
+        RTTOV_ERFCX = (SQRPI -  RTTOV_ERFCX) / Y
+        YSQ = AINT(Y*16.)/16.
+        DEL = (Y-YSQ)*(Y+YSQ)
+        RTTOV_ERFCX = EXP(-YSQ*YSQ) * EXP(-DEL) * RTTOV_ERFCX
+      ENDIF
+    ENDIF
+
+    IF (X < 0)THEN
+      RTTOV_ERFCX=2.-RTTOV_ERFCX
+    ENDIF
+  END FUNCTION RTTOV_ERFCX
+
+END SUBROUTINE rttov_refsun

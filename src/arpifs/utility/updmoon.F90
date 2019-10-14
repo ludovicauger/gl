@@ -1,4 +1,4 @@
-SUBROUTINE UPDMOON
+SUBROUTINE UPDMOON(YDRIP)
 
 !     ------------------------------------------------------------------
 !**** UPDMOON* - Update moon position.
@@ -48,7 +48,7 @@ SUBROUTINE UPDMOON
 USE PARKIND1  ,ONLY : JPRB
 USE YOMCST   , ONLY : RPI, RA, RDAY
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
@@ -78,6 +78,7 @@ IMPLICIT NONE
 !                 ZDISMOON_MOY reel      distance moyenne Terre-Lune (km)
 !                 ZDISSUN_MOY  reel      distance Terre-Soleil moyenne (km)
 
+TYPE(TRIP),INTENT(INOUT):: YDRIP
 REAL(KIND=JPRB) :: ZPHASE,ZDISMOON,ZCORR,ZRAS,ZDECS,ZDISS,ZRAM,ZDECM
 REAL(KIND=JPRB) :: ZECLMOON_MOY,ZDISMOON_MOY
 REAL(KIND=JPRB) :: Z2PI,ZDISSUN_MOY
@@ -86,8 +87,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDMOON',0,ZHOOK_HANDLE)
-ASSOCIATE(RDECLU=>YRRIP%RDECLU, RIP0LU=>YRRIP%RIP0LU, RTIMTR=>YRRIP%RTIMTR, &
- & RTMOLT=>YRRIP%RTMOLT)
+ASSOCIATE(RDECLU=>YDRIP%RDECLU, RIP0LU=>YDRIP%RIP0LU, RTIMTR=>YDRIP%RTIMTR, &
+ & RTMOLT=>YDRIP%RTMOLT)
 !     ------------------------------------------------------------------
 
 !     INITIALISATIONS

@@ -19,6 +19,7 @@
 # 05-Dec-2011 M P Rennie Compile height conversion routines                #
 # 25-Feb-2014 J. de Kloe Disable some no longer used modules               #
 # 10-Apr-2014 J. de Kloe added test_f90_c_support.c                        #
+# 03-Aug-2015 J. de Kloe remove deprecated gnuplot and binning modules     #
 #                                                                          #
 #--------------------------------------------------------------------------#
 
@@ -73,9 +74,9 @@ EXECUTABLE12B = TestBufferedLogging
 EXECUTABLE13= TestProfileInterpolate
 EXECUTABLE14= TestLatLonHandling
 EXECUTABLE15= TestTempFileHandling
-EXECUTABLE16= TestGnuPlotModule
-EXECUTABLE17= TestGnuPlotModule2
-EXECUTABLE18= test_binning_1D
+# EXECUTABLE16= 
+# EXECUTABLE17= 
+# EXECUTABLE18=
 EXECUTABLE19= GetByteSizeDefaultInteger
 EXECUTABLE20= GetByteSizeLong
 EXECUTABLE21= GetByteSizeInt
@@ -83,7 +84,7 @@ EXECUTABLE21= GetByteSizeInt
 EXECUTABLE23= TestHeightConv
 
 # objects needed by each executable
-OBJECTS_COMMON = parkind1.o
+OBJECTS_COMMON =
 OBJECTS1    = $(OBJECTS_COMMON) numerics.o
 OBJECTS2    = $(OBJECTS_COMMON) datetimemod.o numerics.o errorhandler.o \
                                 compiler_features.o
@@ -120,13 +121,9 @@ OBJECTS14   = $(OBJECTS_COMMON) latlon_handling.o numerics.o errorhandler.o \
 OBJECTS15   = $(OBJECTS_COMMON) c_support.o f90_c_support.o errorhandler.o \
               tempfile_handling.o lunmanager.o stringtools.o \
               compiler_features.o numerics.o
-OBJECTS16   = $(OBJECTS_COMMON) gnuplot_module.o errorhandler.o \
-              numerics.o stringtools.o lunmanager.o \
-              c_support.o f90_c_support.o tempfile_handling.o \
-              aeolusconstants.o compiler_features.o
-OBJECTS17   = $(OBJECTS16)
-OBJECTS18   = $(OBJECTS_COMMON) binning.o numerics.o errorhandler.o \
-              lunmanager.o stringtools.o compiler_features.o
+#OBJECTS16   = 
+#OBJECTS17   = 
+#OBJECTS18   = 
 # the next 3 need no external objects
 OBJECTS19   =
 OBJECTS20   =
@@ -145,10 +142,6 @@ all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  \
      $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21) \
      $(EXECUTABLE23)
 #     $(EXECUTABLE22) 
-# phase out the binning module
-#     $(EXECUTABLE18)
-# phase out gnuplot module
-#     $(EXECUTABLE16) $(EXECUTABLE17) 
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -254,22 +247,22 @@ $(EXECUTABLE15): $(EXECUTABLE15).o $(OBJECTS15)
                 $(EXECUTABLE15).o $(OBJECTS15)
 
 # link the sixteenth executable
-$(EXECUTABLE16): $(EXECUTABLE16).o $(OBJECTS16)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE16) \
-                $(EXECUTABLE16).o $(OBJECTS16)
+#$(EXECUTABLE16): $(EXECUTABLE16).o $(OBJECTS16)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE16) \
+#                $(EXECUTABLE16).o $(OBJECTS16)
 
 # link the seventeenth executable
-$(EXECUTABLE17): $(EXECUTABLE17).o $(OBJECTS17)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE17) \
-                $(EXECUTABLE17).o $(OBJECTS17)
+#$(EXECUTABLE17): $(EXECUTABLE17).o $(OBJECTS17)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE17) \
+#                $(EXECUTABLE17).o $(OBJECTS17)
 
 # link the eighteenth executable
-$(EXECUTABLE18): $(EXECUTABLE18).o $(OBJECTS18)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE18) \
-                $(EXECUTABLE18).o $(OBJECTS18)
+#$(EXECUTABLE18): $(EXECUTABLE18).o $(OBJECTS18)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE18) \
+#                $(EXECUTABLE18).o $(OBJECTS18)
 
 $(EXECUTABLE19): $(EXECUTABLE19).o
 	$(LINK) $(LINKFLAGS) -o $(EXECUTABLE19) $(EXECUTABLE19).o
@@ -327,11 +320,11 @@ $(EXECUTABLE14).o: $(EXECUTABLE14).F90 $(OBJECTS14)
 
 $(EXECUTABLE15).o: $(EXECUTABLE15).F90 $(OBJECTS15)
 
-$(EXECUTABLE16).o: $(EXECUTABLE16).F90 $(OBJECTS16)
+#$(EXECUTABLE16).o: $(EXECUTABLE16).F90 $(OBJECTS16)
 
-$(EXECUTABLE17).o: $(EXECUTABLE17).F90 $(OBJECTS17)
+#$(EXECUTABLE17).o: $(EXECUTABLE17).F90 $(OBJECTS17)
 
-$(EXECUTABLE18).o: $(EXECUTABLE18).F90 $(OBJECTS18)
+#$(EXECUTABLE18).o: $(EXECUTABLE18).F90 $(OBJECTS18)
 
 $(EXECUTABLE19).o: $(EXECUTABLE19).F90 $(OBJECTS19)
 
@@ -370,13 +363,6 @@ aeolusconstants.o: $(OBJECTS_COMMON) aeolusconstants.F90 numerics.o
 
 tempfile_handling.o: $(OBJECTS_COMMON) c_support.o errorhandler.o \
                      lunmanager.o tempfile_handling.F90
-
-gnuplot_module.o: $(OBJECTS_COMMON) c_support.o errorhandler.o \
-                  lunmanager.o tempfile_handling.o numerics.o \
-                  stringtools.o gnuplot_module.F90
-
-binning.o: $(OBJECTS_COMMON) binning.F90 numerics.o errorhandler.o \
-           lunmanager.o stringtools.o compiler_features.o
 
 #lexer.o: lexer.F90 lunmanager.o stringtools.o
 
@@ -418,15 +404,6 @@ latlon_handling.F90:
 ee_lib_wrapper.o: ee_lib_wrapper.c
 
 #--------------------------------------------------------------------
-# create the symbolic link to the parkind1_dummy code and compile it.
-# This applies for non-ECMWF versions (i.e. standalone builds).
-#--------------------------------------------------------------------
-parkind1.o: parkind1.F90
-
-parkind1.F90: parkind1_dummy.F90
-	$(LN) $(LNFLAGS) parkind1_dummy.F90 parkind1.F90
-
-#--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing
 #--------------------------------------------------------------------
 ../Makeoptions:
@@ -459,7 +436,6 @@ clean:
 	$(RM) $(RMFLAGS) $(EXECUTABLE10) $(EXECUTABLE11) 
 	$(RM) $(RMFLAGS) $(EXECUTABLE12A) $(EXECUTABLE12B)
 	$(RM) $(RMFLAGS) $(EXECUTABLE13) $(EXECUTABLE14) $(EXECUTABLE15)
-	$(RM) $(RMFLAGS) $(EXECUTABLE16) $(EXECUTABLE17) $(EXECUTABLE18)
 	$(RM) $(RMFLAGS) $(EXECUTABLE19) $(EXECUTABLE20) $(EXECUTABLE21)
 #	$(RM) $(RMFLAGS) $(EXECUTABLE22)
 
@@ -467,5 +443,4 @@ clean:
 # but don't remove the eecfi related symlink, since that one is 
 # not regenerated at this level
 	$(RM) $(RMFLAGS) compiler_features.F90
-	$(RM) $(RMFLAGS) parkind1.F90
 #--------------------------------------------------------------------

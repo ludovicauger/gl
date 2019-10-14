@@ -17,5 +17,5 @@ NAMELIST/NAMLSFORC/                                                            &
  & NT_NUDG_FREQ, NQV_NUDG_FREQ, NUV_NUDG_FREQ, &
  & NT_NUDG_DEB, NQV_NUDG_DEB, NU_NUDG_DEB, NV_NUDG_DEB, &
  & NT_NUDG_NUM, NQV_NUDG_NUM, NUV_NUDG_NUM, &
- & LMUSCLFA
+ & LMUSCLFA, LSPS_FRC
 !       ------------------------------------------------------------------

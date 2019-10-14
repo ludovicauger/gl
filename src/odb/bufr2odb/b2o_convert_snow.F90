@@ -14,16 +14,16 @@ real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: conv(:,:)
 real(kind=b2o_double), pointer :: conv_body(:,:)
 
-real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: istationTypeID,istationID
-integer(kind=b2o_int), parameter :: n_variables=1
+integer(kind=b2o_int) :: istationTypeID, istationID
+integer(kind=b2o_int), parameter :: n_variables = 1
 integer(kind=b2o_int) :: iobs, jobs
-integer(kind=b2o_int) :: start
 character(len=16) :: statid
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -45,40 +45,29 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001102)) then
-    istationTypeID = b2o_get_int(handle, 001102) / 10**6
-    istationID = b2o_get_int(handle, 001102) - istationTypeID * 10**6
-    WRITE(statid(1:3),'(I3.3)') b2o_get_int(handle, 001101)
-    WRITE(statid(4:9),'(I6.6)') istationID ! country and national station id
+  if (b2o_is_defined(handle, "nationalStationNumber")) then
+    istationTypeID = b2o_get_int(handle, "nationalStationNumber") / 10**6
+    istationID = b2o_get_int(handle, "nationalStationNumber") - istationTypeID * 10**6
+    write (statid(1:3),'(i3.3)') b2o_get_int(handle, "stateIdentifier")
+    write (statid(4:9),'(i6.6)') istationid ! country and national station id
   end if
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = 1
-
-  if (b2o_is_present(handle, 007030)) then
-    hdr(iobs,i_stalt) = b2o_get_real(handle, 007030)
-  else
-    hdr(iobs,i_stalt) = 0.0_b2o_double
-  end if
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = 1
+  hdr(iobs,hdr_stalt) = b2o_get_real(handle, "heightOfStationGroundAboveMeanSeaLevel")
 
   ! Total snow depth
 
   jobs = jobs + 1
 
-  body(jobs,j_varno) = g_sdepth
-  body(jobs,j_vertco_type) = g_gpheight
-  body(jobs,j_press) = b2o_get_real(handle, 007030)
-  body(jobs,j_obsvalue) = b2o_get_real(handle, 013013) ! total snow depth
+  body(jobs,body_varno) = g_sdepth
+  body(jobs,body_vertco_type) = g_gpheight
+  body(jobs,body_vertco_reference_1) = b2o_get_real(handle, "heightOfStationGroundAboveMeanSeaLevel")
+  body(jobs,body_obsvalue) = b2o_get_real(handle, "totalSnowDepth")
 
 end do subset_loop
 

@@ -17,6 +17,13 @@
 #    20-Jun-2012 J. de Kloe activate compilation of the external        #
 #                           directory                                   #
 #    25-Jun-2014 J. de Kloe start using $(MAKE)                         #
+#    03-Aug-2015 J. de Kloe add an exception for the templates dir      #
+#    15-Feb-2016 J. de Kloe add coverage/coverageclean targets          #
+#    09-Jun-2016 J. de Kloe make sure Set_Permissions.sc is run before  #
+#                           running any tests                           #
+#    21-Nov-2016 J. de Kloe phase out unused Preproc_module             #
+#    01-Aug-2017 J. de Kloe add handling of the INSTALLDIR setting      #
+#    08-Aug-2017 J. de Kloe remove obsolete RemoveObsoleteDirs script   #
 #                                                                       #
 #-----------------------------------------------------------------------#
 
@@ -26,9 +33,11 @@ MAKEFILE_NAME = Makefile.aeolus
 
 # Retrieve the current software version.
 # (the Systemsettings file will also contain the software version
-# but it is only generated laterin in this makefile, so not yet
+# but it is only generated later in in this makefile, so not yet
 # available here)
 L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -f2`
+
+INSTALLDIR=`grep INSTALLDIR config.settings | cut -s -d'=' -f2`
 
 # list dirs with extension "/" (using -F option), 
 # then grep all results having "/" as last character, 
@@ -50,15 +59,14 @@ L2BP_VERSION=`grep software_version support/aeolusconstants.F90 | cut -s -d'"' -
 # no longer excluded: BUFR_install, BUFR_file_handling, BUFR_tables
 # Potential TODO: shell variable to control exclusion of BUFR_* directories
 #
-SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v lib | grep -v TempObjectsDir | grep -v Scripts | grep -v BUFR_tables | grep -v schemas | grep -v external | grep -v groundtrack | cut -d/ -f1`
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v Application_Client_Example | grep -v lib | grep -v TempObjectsDir | grep -v Scripts | grep -v BUFR_tables | grep -v schemas | grep -v external | grep -v groundtrack | grep -v templates | cut -d/ -f1`
 
 SUBDIRS2 = support ODB2_file_handling $(SUBDIRS1) main Application_Client_Example lib
 
-all: Makeoptions Systemsettings xml_module Preproc_module \
+all: Makeoptions Systemsettings xml_module \
      Scripts/TmpFiles/osname.tmpfile
 	@chmod a+x ./Scripts/Set_Permissions.sc
 	@./Scripts/Set_Permissions.sc
-	@./Scripts/RemoveObsoleteDirs
 	@-Scripts/build_echo.sc "Compiling L2BP software, version: "$(L2BP_VERSION)
 	@for name in $(SUBDIRS2); do\
         ( Scripts/build_echo.sc "Make in $$name "; \
@@ -85,17 +93,16 @@ help: Set_Makeoptions.sc
 # by a variable defined in the configure stage
 
 install:
-	@-./Scripts/install_L2BP.sc ../install
+	@-./Scripts/install_L2BP.sc ${INSTALLDIR}
 
 #--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
-clean: Preproc_module xml_module Makeoptions
+clean: xml_module Makeoptions
 	@-for name in $(SUBDIRS2); do\
         ( Scripts/build_echo.sc "Clean in $$name"; \
         cd $$name ; $(MAKE) -f $(MAKEFILE_NAME) clean ; ); \
         done 
-	@-\rm -f Preproc_module
 	@-\rm -f Scripts/running_build_script
 
 cleanmakeoptions:
@@ -112,6 +119,8 @@ cleanall: clean cleanmakeoptions cleansystemsettings
 # execute all available tests
 #--------------------------------------------------------------------
 test:
+	@chmod a+x ./Scripts/Set_Permissions.sc
+	@./Scripts/Set_Permissions.sc
 	cd Test; $(MAKE) -f $(MAKEFILE_NAME)
 	@./Scripts/Set_Permissions.sc
 
@@ -119,6 +128,8 @@ test:
 # execute the tests related to the ee2bufr tool
 #--------------------------------------------------------------------
 ee2bufrtest:
+	@chmod a+x ./Scripts/Set_Permissions.sc
+	@./Scripts/Set_Permissions.sc
 	@cd BUFR_file_handling; $(MAKE) -f $(MAKEFILE_NAME) test
 	@./Scripts/Set_Permissions.sc
 
@@ -164,10 +175,22 @@ xml_module:
 	@chmod a+x ./Scripts/use_simple_xml.sc
 	./Scripts/use_simple_xml.sc
 
-# make a symlink to the generic name Preproc_module
-# to enable local met centers to link their preprocessing code
-# into the program
-Preproc_module:
-	ln -fs src_ecmwf Preproc_module
+#--------------------------------------------------------------------
+coverage:
+	$(RM) $(RMFLAGS) code_coverage_overview*.txt
+	gcov -n -p */*.c > code_coverage_overview_c.txt
+	gcov -n -p */*.F90 > code_coverage_overview_F90.txt
+	@echo "Overall code coverage for */*.c files"
+	@tail -1 code_coverage_overview_c.txt
+	@echo "Overall code coverage for */*.F90 files"
+	@tail -1 code_coverage_overview_F90.txt
+
+coverageclean:
+	 $(RM) $(RMFLAGS) *.gcov
+	 $(RM) $(RMFLAGS) */*.gcov
+	 $(RM) $(RMFLAGS) */*.gcda
+	 $(RM) $(RMFLAGS) */*.gcno
+	 $(RM) $(RMFLAGS) code_coverage_overview*.txt
 
 #--------------------------------------------------------------------
+

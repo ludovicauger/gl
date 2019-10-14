@@ -7,7 +7,6 @@ program Testprog_AuxClim_SPH
   !       16-Jan-2008 J. de Kloe phase out integer kind i_
   !
   !  #]
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxClim_SPH, only: AuxClim_SPH_type, Init_AuxClim_SPH, &
                          Print_AuxClim_SPH, GetByteSize_AuxClim_SPH_KVT,&
                          Fill_AuxClim_SPH_items,Delete_AuxClim_SPH

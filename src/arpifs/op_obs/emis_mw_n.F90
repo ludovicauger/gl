@@ -27,10 +27,6 @@ SUBROUTINE EMIS_MW_N(K_ISENSOR,PANGL,PLS,PTS,PSN,PWS,PIC, &
 
 !     PEM - output microwave surface emissivity        
 
-!     EXTERNALS
-!     ---------
-!     * amsu_sfc  in tovscode                  
-
 !     AUTHOR
 !     ------
 !     Tony McNally - March 1998
@@ -48,6 +44,7 @@ SUBROUTINE EMIS_MW_N(K_ISENSOR,PANGL,PLS,PTS,PSN,PWS,PIC, &
 !        C. Lupu       19 Nov 2014 Updates to sensors and platform lists from rttov_consts
 !        P. Chambon    17 Sept 2015 Add GMI
 !        F. Suzat      26 Sept 2016 Add MWHS2
+!        P. Weston     25 Oct 2016 Remove AMSU_SFC calls
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB
@@ -57,7 +54,7 @@ USE YOMSATS   , ONLY : MSENSOR_CHANOFFL, MSENSOR_CHANCOUNT
 USE RTTOV_CONST   , ONLY : INST_ID_MSU, INST_ID_AMSUA, INST_ID_AMSUB, &
  & INST_ID_SSMI, INST_ID_SSMIS, INST_ID_MWTS, INST_ID_MWHS, INST_ID_MWRI, &
  & INST_ID_AMSRE, INST_ID_TMI, INST_ID_MHS, INST_ID_ATMS, INST_ID_SAPHIR, &
- & INST_ID_MWTS2, INST_ID_GMI, INST_ID_MWHS2
+ & INST_ID_MWTS2, INST_ID_GMI, INST_ID_MWHS2, INST_ID_MTVZAGY, INST_ID_AMSR2
 
 !-----------------------------------------------------------------------------
 
@@ -79,9 +76,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEM(NMXTCH)
 
 !-----------------------------------------------------------------------------
 
-REAL(KIND=JPRB) ::Z_TB_ERR(4),ZLPW,Z_ESEA,Z_ELND
-REAL(KIND=JPRB) :: ZFREQ(4),ZE_RET(4), Z_ICE, Z_COS1
-INTEGER(KIND=JPIM) ::ID_SFC,IOFF
+REAL(KIND=JPRB) ::Z_ESEA,Z_ELND
+INTEGER(KIND=JPIM) ::IOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
@@ -91,9 +87,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EMIS_MW_N',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------------
-
-ZFREQ(1:4)=(/P23R,P31R,P50R,P89R/)
-Z_COS1=COS(PANGL*3.14_JPRB/180.00_JPRB)
 
 K_ISUR_M = 0
 PEM(:) = 0.99_JPRB
@@ -110,11 +103,6 @@ IOFF=MSENSOR_CHANOFFL(K_ISENSOR)
 IF(PLS < 0.01_JPRB .AND. PIC < 0.01_JPRB) THEN
   PEM(:)=Z_ESEA
 
-  IF (K_ISENSOR == INST_ID_AMSUA) THEN
-      CALL AMSU_SFC (Z_COS1, NINT(PLS), PTS, ZFREQ, ID_SFC, Z_ICE, ZLPW, ZE_RET, Z_TB_ERR)       
-      K_ISUR_M=ID_SFC
-  ENDIF
-
   IF (K_ISENSOR == INST_ID_MSU   .OR. K_ISENSOR == INST_ID_AMSUA .OR. &
    &  K_ISENSOR == INST_ID_AMSUB .OR. K_ISENSOR == INST_ID_MHS   .OR. &
    &  K_ISENSOR == INST_ID_MWTS  .OR. K_ISENSOR == INST_ID_MWHS  .OR. &
@@ -122,7 +110,8 @@ IF(PLS < 0.01_JPRB .AND. PIC < 0.01_JPRB) THEN
    &  K_ISENSOR == INST_ID_SSMIS .OR. K_ISENSOR == INST_ID_SSMI  .OR. &
    &  K_ISENSOR == INST_ID_TMI   .OR. K_ISENSOR == INST_ID_AMSRE .OR. &
    &  K_ISENSOR == INST_ID_SAPHIR .OR. K_ISENSOR == INST_ID_MWTS2 .OR. &
-   &  K_ISENSOR == INST_ID_GMI   .OR. K_ISENSOR == INST_ID_MWHS2) THEN
+   &  K_ISENSOR == INST_ID_GMI   .OR. K_ISENSOR == INST_ID_MWHS2  .OR. &
+   &  K_ISENSOR == INST_ID_MTVZAGY .OR. K_ISENSOR == INST_ID_AMSR2 ) THEN
 
      PEM (IOFF+1:IOFF+MSENSOR_CHANCOUNT(K_ISENSOR)) = 2.0_JPRB
 
@@ -133,26 +122,6 @@ IF(PLS < 0.01_JPRB .AND. PIC < 0.01_JPRB) THEN
 
   IF (LHOOK) CALL DR_HOOK('EMIS_MW_N',1,ZHOOK_HANDLE)
   RETURN
-ENDIF
-
-! amsua ice/snow/land
-
-IF(K_ISENSOR == INST_ID_AMSUA) THEN 
- 
-  ZFREQ(1:4)=(/P23R,P31R,P50R,P89R/)
-    
-  CALL AMSU_SFC (Z_COS1, NINT(PLS), PTS, ZFREQ, ID_SFC, Z_ICE, ZLPW, ZE_RET, Z_TB_ERR)       
-
-  PEM(IOFF+1)=ZE_RET(1)
-  PEM(IOFF+2)=ZE_RET(2)
-  PEM(IOFF+3:IOFF+14)=ZE_RET(3)
-  PEM(IOFF+15)=ZE_RET(4)
-  K_ISUR_M=ID_SFC
-
-  IF (PLS >= 0.01_JPRB .AND. PLS <= 0.5_JPRB) K_ISUR_M = 12
-    
-  IF (LHOOK) CALL DR_HOOK('EMIS_MW_N',1,ZHOOK_HANDLE)
-  RETURN   
 ENDIF
 
 !     2.0 Sea ice

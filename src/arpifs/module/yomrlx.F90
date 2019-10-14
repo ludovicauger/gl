@@ -48,6 +48,8 @@ SAVE
 ! NRLXLMINU: uppermost model level for velocity variables
 ! NRLXLMAXU: lowermost model level for velocity variables
 
+! NRLXSMAX : maximum spectral resolution that is relaxed
+
 INTEGER(KIND=JPIM) :: NFRLXG, NFRLXU
 INTEGER(KIND=JPIM) :: NPRLX3D, NPRLX2D
 INTEGER(KIND=JPIM) :: NRLXAN
@@ -85,4 +87,5 @@ INTEGER(KIND=JPIM) :: NRLXLMAX
 INTEGER(KIND=JPIM) :: NRLXLMINU
 INTEGER(KIND=JPIM) :: NRLXLMAXU
 
+INTEGER(KIND=JPIM) :: NRLXSMAX 
 END MODULE YOMRLX

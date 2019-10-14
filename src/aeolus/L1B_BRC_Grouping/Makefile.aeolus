@@ -1,8 +1,8 @@
 #------------------------------------------------------------------------#
-#    makefile for the L1B_SuperBRC_creation tool                         #
+#    makefile for the L1B_BRC_Grouping directory                         #
 #                                                                        #
 #    Written by:  Jos de Kloe, KNMI                                      #
-#    created:     22-Jun-2011                                            #
+#    created:     16-Jun-2016                                            #
 #------------------------------------------------------------------------#
 #                                                                        #
 # Modifications:                                                         #
@@ -12,7 +12,7 @@
 # 24-Aug-2011 J. de Kloe added BrcGrouping.F90 module                    #
 # 02-Dec-2011 J. de Kloe renamed BrcGrouping to brcgrouping              #
 # 20-Mar-2012 J. de Kloe rename CreateSuperBRCs to TestBRCgrouping       #
-#                                                                        #
+# 16-Jun-2016 J. de Kloe remove unneeded dependencies                    #
 #------------------------------------------------------------------------#
 
 # General settings and compiler options
@@ -25,7 +25,6 @@ include ../xml_module/Objects.txt
 include ../DirectBinaryIO/Objects.txt
 include ../KVT_module/Objects.txt
 include ../L1B_file_handling/Objects.txt
-include ../ThinLayer/Objects.txt
 include ../L2B_AuxPar_file_handling/Objects.txt
 
 # include the ee_cfi library in case we wish to use it
@@ -43,7 +42,6 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
-              $(MODINCFLAG)$(DEP_THINLAYER) \
               $(MODINCFLAG)$(DEP_L2B_AUXPAR_FILE_HANDLING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
@@ -57,7 +55,6 @@ DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_KVT_MODULE) \
               $(OBJECTS_DIRECTBINARYIO) \
               $(OBJECTS_L1B_FILE_HANDLING) \
-              $(OBJECTS_THINLAYER) \
               $(OBJECTS_L2B_AUXPAR_FILE_HANDLING)
 
 # objects needed by the executables
@@ -97,9 +94,6 @@ $(OBJECTS_DIRECTBINARYIO):
 
 $(OBJECTS_L1B_FILE_HANDLING):
 	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_THINLAYER):
-	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
 	cd $(DEP_L2B_AUXPAR_FILE_HANDLING); $(MAKE) -f Makefile.aeolus

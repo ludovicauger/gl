@@ -1,96 +1,74 @@
+! Description:
+!> @file
+!!   Read ASCII coefficient file until the next section is reached.
 !
-Subroutine rttov_findnextsection( fileunit,readstatus,section )
-  ! Description:
-  ! Read file (unit fileunit) until reach next section of
-  ! coefficient file
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-  !  1.1       23/01/2006  Increased size of section array (M .Matricardi)
-  !  1.2       01/11/2007  Removed hardcoded section length (A. Geer)
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  ! Imported Parameters:
-  Use rttov_const, Only :   &
-        & lensection
+!> @brief
+!!   Read ASCII coefficient file until the next section is reached.
+!!
+!! @details
+!!   File pointer is left at the beginning of the section.
+!!
+!! @param[in]        fileunit     open fileunit for coefficient file
+!! @param[out]       readstatus   returns iostat from most recent READ
+!! @param[out]       section      returns the name of the section that was found (if any)
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
+!
+SUBROUTINE rttov_findnextsection(fileunit, readstatus, section)
 
-  Use parkind1, Only : jpim
-
+  USE rttov_const, ONLY : lensection
+  USE parkind1, ONLY : jpim
 !INTF_OFF
-Use rttov_const, Only : &
-    & nsections,&
-    & section_types
-Use parkind1, Only : jplm
+  USE rttov_const, ONLY : nsections, section_types
+  USE parkind1, ONLY : jplm
 !INTF_ON
 
+  IMPLICIT NONE
 
-  Implicit None
-
-  !subroutine arguments:
-  Integer(Kind=jpim),           Intent(in)  :: fileunit
-  Integer(Kind=jpim),           Intent(out) :: readstatus
-  Character(len=lensection),    Intent(out) :: section
-
+  INTEGER(KIND=jpim),        INTENT(IN)  :: fileunit
+  INTEGER(KIND=jpim),        INTENT(OUT) :: readstatus
+  CHARACTER(LEN=lensection), INTENT(OUT) :: section
 !INTF_END
 
-  !local variables:
-  Integer(Kind=jpim) :: i
-  Logical(Kind=jplm) :: sectionfound
-  Character(len=80) :: line
-  !- End of header --------------------------------------------------------
-
+  INTEGER(KIND=jpim) :: i
+  LOGICAL(KIND=jplm) :: sectionfound
+  CHARACTER(LEN=80)  :: line
+!- End of header --------------------------------------------------------
 
   section = ''
-  sectionfound = .False.
+  sectionfound = .FALSE.
 
-  readfile: Do
+  readfile: DO
 
-     Read( unit=fileunit,fmt='(a)',iostat=readstatus ) line
-     If ( readstatus /= 0 ) Exit
+     READ(UNIT=fileunit, FMT='(a)', IOSTAT=readstatus) line
+     IF (readstatus /= 0) EXIT
 
-     line = Adjustl(line)
-     If ( line(1:1) == '!' .Or. line == '' ) Then
-        Cycle !skip blank/comment lines
-     Else If ( .Not. sectionfound ) Then
+     line = ADJUSTL(line)
+     IF (line(1:1) == '!' .OR. line == '') THEN
+        CYCLE !skip blank/comment lines
+     ELSE IF (.NOT. sectionfound) THEN
         !check for a section name
-        Do i = 1, nsections
-           If ( section_types(i) == line ) Then
-              sectionfound = .True.
+        DO i = 1, nsections
+           IF (section_types(i) == line) THEN
+              sectionfound = .TRUE.
               section = section_types(i)
-              Exit
-           End If
-        End Do
-     Else
+              EXIT
+           ENDIF
+        ENDDO
+     ELSE
         !reposition file at the start of the line and exit
-        Backspace( fileunit )
-        Exit readfile
-     End If
+        BACKSPACE(fileunit)
+        EXIT readfile
+     ENDIF
+  ENDDO readfile
 
-  End Do readfile
-
-
-
-End Subroutine rttov_findnextsection
+END SUBROUTINE rttov_findnextsection

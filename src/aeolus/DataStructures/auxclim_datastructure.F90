@@ -1,6 +1,6 @@
 module AuxClim_DataStructure
   !  #[ Description
-  !     a module to define the datastructure needed to stiore the
+  !     a module to define the datastructure needed to store the
   !     auxiliary climatology dataset, needed to hold values for
   !     extinction-to-backscatter ratio.
   !
@@ -26,7 +26,6 @@ module AuxClim_DataStructure
   !
   !  #]
   !  #[ modules used 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, Init_FH, Fill_FH_items, &
                          AsciiWrite_FH
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
@@ -1146,7 +1145,7 @@ contains
     TYPE(AuxClim_DataType), intent(inout) :: AuxClimData ! result
 
     ! clean up the header datastructures
-    IF (associated(AuxClimData%FH)) call Delete_AuxClim_SPH(AuxClimData%SPH)
+    IF (associated(AuxClimData%SPH)) call Delete_AuxClim_SPH(AuxClimData%SPH)
 
     IF (associated(AuxClimData%FH))  deallocate(AuxClimData%FH)
     IF (associated(AuxClimData%MPH)) deallocate(AuxClimData%MPH)

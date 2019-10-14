@@ -3,11 +3,24 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #############################################################
+<<<<<<< HEAD
       SUBROUTINE INIT_TOWN_n (DTCO, OREAD_BUDGETC, UG, U, GCP, TM, GDM, GRM, DGO, DL, DLC,  &                        
                               HPROGRAM,HINIT,KI,KSV,KSW, HSV,PCO2,PRHOA,       &
                               PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,       &
                               PEMIS,PTSRAD,PTSURF,KYEAR,KMONTH,KDAY,PTIME,     &
                               HATMFILE,HATMFILETYPE,HTEST                      )  
+=======
+      SUBROUTINE INIT_TOWN_n (DTCO, DGU, UG, U, CHI, DTI, I, &
+                              TM, GDM, GRM, DGL, DST, SLT, &                        
+                                  HPROGRAM,HINIT,                            &
+                                   KI,KSV,KSW,                                &
+                                   HSV,PCO2,PRHOA,                            &
+                                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                   PEMIS,PTSRAD,PTSURF,                       &
+                                   KYEAR, KMONTH,KDAY, PTIME,YDATMTURB,       &
+                                   HATMFILE,HATMFILETYPE,                     &
+                                   HTEST                                      )  
+>>>>>>> mf-CY46T1_bf.02
 !     #############################################################
 !
 !!****  *INIT_TOWN_n* - chooses initialization routine for towns
@@ -53,7 +66,14 @@ USE MODD_GRID_CONF_PROJ_n, ONLY : GRID_CONF_PROJ_t
 USE MODD_SURFEX_n, ONLY : TEB_MODEL_t
 USE MODD_SURFEX_n, ONLY : TEB_GARDEN_MODEL_t
 USE MODD_SURFEX_n, ONLY : TEB_GREENROOF_MODEL_t
+<<<<<<< HEAD
 USE MODD_DIAG_n, ONLY : DIAG_OPTIONS_t, DIAG_t
+=======
+USE MODD_DIAG_IDEAL_n, ONLY : DIAG_IDEAL_t
+USE MODD_DST_n, ONLY : DST_t
+USE MODD_SLT_n, ONLY : SLT_t
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
+>>>>>>> mf-CY46T1_bf.02
 !
 USE MODD_CSTS,       ONLY : XTT
 !
@@ -104,6 +124,7 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
  CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -132,12 +153,24 @@ ELSE IF (U%CTOWN=='FLUX  ') THEN
                        HPROGRAM,HINIT,KI,KSV,KSW,HSV,PDIR_ALB,PSCA_ALB,  &
                        PEMIS,PTSRAD,PTSURF,'OK'                    )  
 ELSE IF (U%CTOWN=='TEB   ') THEN
+<<<<<<< HEAD
   CALL INIT_TEB_n(DTCO, UG, U, GCP, TM%CHT, TM%DTT, TM%SB, TM%G, TM%TOP,        &
                   TM%TPN, TM%TIR, TM%NT, TM%TD, TM%BDD, TM%BOP, TM%DTB, TM%NB,  &
                   GDM, GRM, HPROGRAM, HINIT, KI, KSV, KSW, HSV, PCO2,           &
                   PRHOA, PZENITH, PAZIM, PSW_BANDS, PDIR_ALB,                   &
                   PSCA_ALB, PEMIS, PTSRAD, PTSURF, KYEAR, KMONTH,               &
                   KDAY, PTIME, HATMFILE, HATMFILETYPE, 'OK'                     )
+=======
+  CALL INIT_TEB_n(DTCO, DGU, UG, U, CHI, DTI, I, &
+                  TM, GDM, GRM, DST, SLT, &
+                  HPROGRAM,HINIT,                               &
+                    KI,KSV,KSW,HSV,PCO2,PRHOA,                    &
+                    PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                    PEMIS,PTSRAD,PTSURF,                          &
+                    KYEAR,KMONTH,KDAY,PTIME,YDATMTURB,            &
+                    HATMFILE,HATMFILETYPE,                        &
+                    'OK'                                          )  
+>>>>>>> mf-CY46T1_bf.02
 END IF
 IF (LHOOK) CALL DR_HOOK('INIT_TOWN_N',1,ZHOOK_HANDLE)
 !

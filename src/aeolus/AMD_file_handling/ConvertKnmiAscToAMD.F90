@@ -21,6 +21,8 @@ program ConvertKnmiAscToAMD
   !  27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   !  04-Nov-2014  J. de Kloe  adapt to new baseline field in mph
   !  03-Jun-2015  J. de Kloe  adapt no changes in init routines
+  !  03-Sep-2015  J. de Kloe  add some REALACC tags
+  !  17-Aug-2016  M. Rennie   Options to add T and p bias to AUX_MET data
   !
   !  #]
   !  #[ Modules used
@@ -50,7 +52,6 @@ program ConvertKnmiAscToAMD
   USE MainProductHeader, only: maxlen_Baseline
 
   ! support modules
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE ErrorHandler, only: no_error, error_cmdline_options, &
        request_program_to_stop, error_allocate, error_reading_file
@@ -80,8 +81,11 @@ program ConvertKnmiAscToAMD
   logical            :: fill_off_nadir_flag
   logical            :: FillNadir, FillOffNadir
   logical            :: ForceTemperature
+  logical            :: BiasProfiles_T, BiasProfiles_P
+  integer            :: lev
   logical            :: UseProfileList
   real(FAdoxy)       :: Temperature
+  real(FAdoxy)       :: T_bias, P_bias
   character(len=maxlen_Baseline) :: Baseline
   integer            :: gfd
   type(DateTimeType) :: DateTime ! UTC
@@ -100,6 +104,10 @@ program ConvertKnmiAscToAMD
   FillOffNadir = .true.
   ForceTemperature = .false.
   Temperature      = 0._FAdoxy ! [K]
+  BiasProfiles_T = .false.
+  BiasProfiles_P = .false.
+  T_bias = 2.0_FAdoxy  ! [K]
+  P_bias = 1.02_FAdoxy  ! factor 
   UseProfileList   = .false.
   Baseline         = '0001'
   
@@ -200,6 +208,36 @@ program ConvertKnmiAscToAMD
         read(txt_temperature,"(f10.3)",err=998) Temperature
         ForceTemperature = .true.
         print *,'setting switch ForceTemperature; using T= ',Temperature
+         !  #]
+     CASE("-bT","--bias_temperature")
+        !  #[
+        current_argument_nr = current_argument_nr+1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"temperature bias (in [K]) is missing after "//&
+                trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,txt_temperature)
+        read(txt_temperature,"(f10.3)",err=998) T_bias
+        BiasProfiles_T = .true.
+        print *,'setting switch BiasProfiles_T; using T_bias= ',T_bias
+         !  #]
+     CASE("-bp","--bias_pressure")
+        !  #[
+        current_argument_nr = current_argument_nr+1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"temperature pressure fraction is missing after "//&
+                trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,txt_temperature)
+        read(txt_temperature,"(f10.3)",err=998) P_bias
+        BiasProfiles_P = .true.
+        print *,'setting switch BiasProfiles_P; using P_bias= ',P_bias
          !  #]
      CASE("-pl","--profilelist")
         !  #[
@@ -327,7 +365,7 @@ program ConvertKnmiAscToAMD
      print *,"using input file:  ",trim(knmi_file)
      print *,"trying to convert: ",num_profiles," profiles"
      print *,"skipping:          ",num_profiles_to_skip,&
-          " before starting the conversion"
+             " before starting the conversion"
      print *,"Converting ",num_profiles_to_convert," profiles"
      print *,"numbered ",prof_start," upto ",prof_end
      print *,"-------------------------------------"
@@ -384,6 +422,29 @@ program ConvertKnmiAscToAMD
         ! Force the temperature profile to a given value
         ! (usefull for testing with the E2S!)
         profiles(p)%T_nom(:) = temperature
+     end if
+
+     if (BiasProfiles_T) then
+       ! Add temperature bias to the profiles
+       ! For CoP testing purposes
+       print *, 'profiles(p)%T_nom(1:10) before bias:',profiles(p)%T_nom(1:10)
+       profiles(p)%T_nom(:) = profiles(p)%T_nom(:) + T_bias  ! add temp. bias [K]
+       print *, 'profiles(p)%T_nom(1:10) after bias:',profiles(p)%T_nom(1:10)
+     end if
+
+
+     if (BiasProfiles_P) then
+       ! Add pressure bias to the profiles
+       ! For CoP testing purposes
+
+       print *, 'profiles(p)%P_nom(1:10) before bias:',profiles(p)%P_nom(1:10)
+
+       do lev=1, profiles(p)%nlevels
+         if ((P_bias * profiles(p)%P_nom(lev)) <  1.0E38_FAdoxy) then
+           profiles(p)%P_nom(lev) = P_bias * profiles(p)%P_nom(lev)  ! add fractional bias in pressure       
+         end if
+       end do
+       print *, 'profiles(p)%P_nom(1:10) after bias:',profiles(p)%P_nom(1:10)
      end if
 
      !call Print_AMD_DataStructure(AMD(i), error_flag)
@@ -576,8 +637,10 @@ contains
     print *,'hour_txt  =['//trim(hour_txt)//']'
     print *,'minute_txt=['//trim(minute_txt)//']'
     print *,'second_txt=['//trim(second_txt)//']'
+    print *,"REALACC(12)"
     print *,'latr8 = ', latr8
     print *,'lonr8 = ', lonr8
+    print *,"ENDREALACC"
 
     read(year_txt,  *,iostat=ios) year
     if (ios .ne. 0) goto 996
@@ -592,8 +655,10 @@ contains
     read(second_txt,*,iostat=ios) second
     if (ios .ne. 0) goto 996
 
+    print *,"REALACC(12)"
     print *,'year, month, day = ', year, month, day
     print *,'hour, minute, second = ', hour, minute, second
+    print *,"ENDREALACC"
 
     call SetDateTime(DateTime,year,month,day,hour,minute,second)
     
@@ -628,6 +693,8 @@ contains
     print *,"   [-oo/--onlyoffnadir]"
     print *,"   [-fb/--fillboth    ]"
     print *,"   [-t/--temperature <T [K]>]"
+    print *,"   [-bT/--bias_temperature <T [K]>]"
+    print *,"   [-bp/--bias_pressure <factor>]"
     print *,"   [-pl/--profilelist <count> prof1 prof2 ... profx]"
     print *,"   [-ig/--insertgeolocation <geoloc_ascii.txt>]"
     print *,"   [-h/--help         ]"

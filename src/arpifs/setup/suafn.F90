@@ -1,4 +1,4 @@
-SUBROUTINE SUAFN(YDDIMV)
+SUBROUTINE SUAFN(YDNAMFPSCI,YDAFN,LDNEWCL,YGFL,KFPCONF,CDFPSFXFNAME)
 
 !**** *SUAFN*  - INITIALIZE ARPEGE FIELD DESCRIPTORS
 
@@ -12,7 +12,11 @@ SUBROUTINE SUAFN(YDDIMV)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        NONE
+!           KFPCONF : configuration of the post-processing :
+!                     0 : vertical interpolation only (<CFPFMT='MODEL'>)
+!                     1 : gridpoint post-processing, possibly with spectral filters (<NFPOS=1>)
+!                     2 : gridpoint/spectral post-processing (spectral outputs possible) (<NFPOS=2>)
+!           CDFPSFXFNAME : array of filename of surfex climatology file on target geometries
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -43,21 +47,23 @@ SUBROUTINE SUAFN(YDDIMV)
 !      R. El Khatib 17-Aug-2016 No printouts if no Fullpos
 !     ------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NFPOS
-USE YOMLUN   , ONLY : NULNAM
-USE YOMAFN
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
+USE YOM_YGFL , ONLY : TYPE_GFLD
+USE YOMAFN   , ONLY : TAFN
+USE YOMFPC   , ONLY : TNAMFPSCI
 
 IMPLICIT NONE
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+
+TYPE(TNAMFPSCI),    INTENT(IN) :: YDNAMFPSCI
+TYPE(TAFN)         ,INTENT(OUT) :: YDAFN
+LOGICAL            ,INTENT(IN) :: LDNEWCL
+TYPE(TYPE_GFLD)    ,INTENT(IN) :: YGFL
+INTEGER(KIND=JPIM), INTENT(IN) :: KFPCONF
+CHARACTER(LEN=*),   INTENT(IN), OPTIONAL :: CDFPSFXFNAME(:)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "namafn.nam.h"
-
-#include "posnam.intfb.h"
 #include "suafn1.intfb.h"
 #include "suafn2.intfb.h"
 #include "suafn3.intfb.h"
@@ -68,23 +74,17 @@ IF (LHOOK) CALL DR_HOOK('SUAFN',0,ZHOOK_HANDLE)
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-CALL SUAFN1(YDDIMV)
-
-!*       2. READ NAMELIST
-!           -------------
-
-CALL POSNAM(NULNAM,'NAMAFN')
-READ(NULNAM,NAMAFN)
+CALL SUAFN1(YDNAMFPSCI,YDAFN,LDNEWCL,YGFL,KFPCONF,CDFPSFXFNAME)
 
 !*       3. SET EQUIVALENCES
 !           ----------------
 
-CALL SUAFN2
+CALL SUAFN2(YDAFN,KFPCONF)
 
 !*       4. PRINT OUT FINAL VALUES
 !           ----------------------
 
-IF (NFPOS /= 0) CALL SUAFN3
+CALL SUAFN3(YDAFN)
 
 IF (LHOOK) CALL DR_HOOK('SUAFN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUAFN

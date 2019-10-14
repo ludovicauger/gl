@@ -1,5 +1,5 @@
 SUBROUTINE LWVTL &
- & ( KIDIA, KFDIA, KLON , KLEV , KUAER , KTRAER,&
+ & ( YDPHNC,KIDIA, KFDIA, KLON , KLEV , KUAER , KTRAER,&
  & PGA    , PGB   , PGASUR , PGBSUR, PGATOP , PGBTOP,& 
  & PABCU5 , PB5   , PBINT5 , PBSUR5, PBTOP5 , PDBSL5,&
  & PEMIS5 , PEMIW5,&
@@ -79,14 +79,15 @@ SUBROUTINE LWVTL &
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NUA
-USE YOPHNC   , ONLY : YRPHNC
+USE YOPHNC   , ONLY : TPHNC
 
 IMPLICIT NONE
 
+TYPE(TPHNC)       ,INTENT(IN)    :: YDPHNC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -156,7 +157,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                  ------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LWVTL',0,ZHOOK_HANDLE)
-ASSOCIATE(LH2OCO2=>YRPHNC%LH2OCO2)
+ASSOCIATE(LH2OCO2=>YDPHNC%LH2OCO2)
 DO JK=1,KLEV+1
   DO JL=KIDIA,KFDIA
     ZADJD (JL,JK) = 0.0_JPRB
@@ -192,20 +193,20 @@ ENDDO
 !                  ---------------------------------
 
 IF (LH2OCO2) THEN
-  CALL LWVNRTL &
+  CALL LWVNRTL&
    & ( KIDIA, KFDIA, KLON  , KLEV , KUAER,&
-   & PGA   , PGB   , PABCU5 , PDBSL5, &
+   & PGA   , PGB   , PABCU5 , PDBSL5,&
    & ZADJD5, ZADJU5, PCNTRB5, ZDBDT5, ZDWFSU5 ,&
-   & PABCU , PDBSL , &
-   & ZADJD , ZADJU , PCNTRB , ZDBDT , ZDWFSU &
+   & PABCU , PDBSL ,&
+   & ZADJD , ZADJU , PCNTRB , ZDBDT , ZDWFSU&
    & )
 ELSE
-  CALL LWVNTL &
+  CALL LWVNTL&
    & ( KIDIA, KFDIA, KLON  , KLEV , KUAER,&
-   & PGA   , PGB   , PABCU5 , PDBSL5, &
+   & PGA   , PGB   , PABCU5 , PDBSL5,&
    & ZADJD5, ZADJU5, PCNTRB5, ZDBDT5, ZDWFSU5 ,&
-   & PABCU , PDBSL , &
-   & ZADJD , ZADJU , PCNTRB , ZDBDT , ZDWFSU &
+   & PABCU , PDBSL ,&
+   & ZADJD , ZADJU , PCNTRB , ZDBDT , ZDWFSU&
    & )  
 ENDIF
 
@@ -215,20 +216,20 @@ ENDIF
 !                  ---------------------------------
 
 IF (LH2OCO2) THEN
-  CALL LWVDRTL &
+  CALL LWVDRTL&
    & ( KIDIA , KFDIA, KLON , KLEV  , KTRAER,&
    & PGA    , PGB   , PABCU5, ZDBDT5 ,&
    & PCNTRB5, ZDISD5, ZDISU5, ZDWFSU5,&
    & PABCU  , ZDBDT ,&
-   & PCNTRB , ZDISD , ZDISU , ZDWFSU &
+   & PCNTRB , ZDISD , ZDISU , ZDWFSU&
    & )
 ELSE
-  CALL LWVDTL &
+  CALL LWVDTL&
    & ( KIDIA , KFDIA, KLON , KLEV  , KTRAER,&
    & PGA    , PGB   , PABCU5, ZDBDT5 ,&
    & PCNTRB5, ZDISD5, ZDISU5, ZDWFSU5,&
    & PABCU  , ZDBDT ,&
-   & PCNTRB , ZDISD , ZDISU , ZDWFSU &
+   & PCNTRB , ZDISD , ZDISU , ZDWFSU&
    & )
 ENDIF
 
@@ -238,7 +239,7 @@ ENDIF
 !                  ----------------------------
 
 IF (LH2OCO2) THEN
-  CALL LWVBRTL &
+  CALL LWVBRTL&
    & ( KIDIA , KFDIA , KLON  , KLEV  , KUAER,&
    & PGASUR , PGBSUR , PGATOP , PGBTOP,&
    & PABCU5 , ZADJD5 , ZADJU5 ,&
@@ -248,10 +249,10 @@ IF (LH2OCO2) THEN
    & PABCU  , ZADJD  , ZADJU  ,&
    & PB     , PBINT  , PBSUR  , PBTOP ,&
    & ZDISD  , ZDISU  , PEMIS  , PEMIW ,&
-   & ZDWFSU , PFLUC  &
+   & ZDWFSU , PFLUC&
    & )
 ELSE
-  CALL LWVBTL &
+  CALL LWVBTL&
    & ( KIDIA , KFDIA , KLON  , KLEV  , KUAER,&
    & PGASUR , PGBSUR , PGATOP , PGBTOP,&
    & PABCU5 , ZADJD5 , ZADJU5 ,&
@@ -261,7 +262,7 @@ ELSE
    & PABCU  , ZADJD  , ZADJU  ,&
    & PB     , PBINT  , PBSUR  , PBTOP ,&
    & ZDISD  , ZDISU  , PEMIS  , PEMIW ,&
-   & ZDWFSU , PFLUC  &
+   & ZDWFSU , PFLUC&
    & )
 ENDIF
 

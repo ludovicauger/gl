@@ -128,6 +128,8 @@ SUBROUTINE ACTKECLS ( KIDIA,KFDIA,KLON,KLEV,&
 !      M. Dian          May-2016 New 2m interpolation in stable case.
 !      J. Masek         Sep-2016 Correct interpolation when lowest model
 !                                level is below observation height.
+!      J. Masek         Sep-2018 Always use drag coefficient based on
+!                                effective dynamical roughness.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

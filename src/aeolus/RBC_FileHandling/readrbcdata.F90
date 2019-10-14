@@ -9,7 +9,6 @@ module ReadRBCdata
   ! Modifications:
   !     02-Mar-2006  J. de Kloe  adapted to changes in the XML_module
   !                              and implemented reading the binary file
-  !     12-May-2006  D. Tan      Null use of ParKind1 module
   !     20-Jul-2006  J. de Kloe  switched use_buffered_io to .true.
   !                              this reduces runtime on my laptop for test1 
   !                              in main from 7m16s to 1m12s !!!! (I have not 
@@ -40,7 +39,6 @@ module ReadRBCdata
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: Init_FH, Get_FH_from_xml_tree, Print_FH, &
                          file_type_AuxRBC
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree, Print_MPH, &

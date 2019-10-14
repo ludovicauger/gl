@@ -1,3 +1,0 @@
-MODULE YOMMPEXTRA
-! Obsolete; to be removed
-END MODULE YOMMPEXTRA

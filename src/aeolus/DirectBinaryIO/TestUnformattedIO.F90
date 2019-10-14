@@ -11,7 +11,6 @@ program TestUnformattedIO
   !     27-Feb-2014 J. de Kloe  adapt to changes in DirectBinary module
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             Init_DirectBinaryIO_module, LittleEndian, BigEndian
   USE UnformattedIO, only: read_unf_int4arr, InitUnformattedIO

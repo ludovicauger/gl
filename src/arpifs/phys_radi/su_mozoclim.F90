@@ -1,7 +1,7 @@
 SUBROUTINE SU_MOZOCLIM
                                                             
                                                             
-!**   OZONE FROM MACC reanalysis 2003-2011                       
+!**   OZONE FROM CAMS reanalysis 2003-2014                       
                                                             
 !     PURPOSE.                                              
 !     --------                                              
@@ -38,12 +38,15 @@ SUBROUTINE SU_MOZOCLIM
                                                             
 !     MODIFICATIONS.                                        
 !     --------------                                        
-!        Same history as suecaesu                           
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning            
+!     Same history as suecaesu                           
+!     M.Hamrud      01-Oct-2003 CY28 Cleaning            
 !     R. Elkhatib 12-10-2005 Split for faster and more robus
 !     G.Mozdzynski March 2011 read constants from files
-!     ABozzo Aug 2013 ozone climatology from MACC reanalysis 2003-2011
-!      F. Vana  05-Mar-2015  Support for single precision
+!     A.Bozzo Aug 2013 ozone climatology from MACC reanalysis 2003-2011
+!     F. Vana  05-Mar-2015  Support for single precision
+!     J.Flemming and A.Bozzo Jan 2016. Ozone climatology from
+!                CAMSiRA reanalysis 2003-2014 (new binary MOZOCLIM
+!                substitutes the one created in 2013)
                                                             
 !-----------------------------------------------------------
                                                             
@@ -75,8 +78,8 @@ INTEGER(KIND=JPIM) :: IULTMP
 
 LOGICAL,SAVE :: LLFIRSTCALL = .TRUE.                        
                                                             
-CHARACTER(LEN = 80) :: CLZZZ
-CHARACTER(LEN = 80) :: CLF1
+CHARACTER(LEN = 256) :: CLZZZ
+CHARACTER(LEN = 256) :: CLF1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE                             
 
 #include "abor1.intfb.h"
@@ -95,10 +98,18 @@ IF(LLFIRSTCALL) THEN
     CALL GETENV("DATA",CLZZZ)
     IF(CLZZZ /= " ") THEN
       CLF1=TRIM(CLZZZ)//"/ifsdata/MOZOCLIM"
-      WRITE(0,*)'Reading ',CLF1
+      WRITE(0,*)'Reading ',TRIM(CLF1)
+#ifdef LITTLE_ENDIAN
+      OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000,CONVERT='BIG_ENDIAN')
+#else
       OPEN(IULTMP,FILE=CLF1,FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+#endif
     ELSE
+#ifdef LITTLE_ENDIAN
+      OPEN(IULTMP,FILE='MOZOCLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000,CONVERT='BIG_ENDIAN')
+#else
       OPEN(IULTMP,FILE='MOZOCLIM',FORM="UNFORMATTED",ACTION="READ",ERR=1000)
+#endif
     ENDIF
     READ(IULTMP,ERR=1001) ZGHG7_D
     CLOSE(IULTMP)

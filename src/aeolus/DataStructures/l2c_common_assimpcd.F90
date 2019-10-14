@@ -43,7 +43,6 @@ module L2C_Common_AssimPCD
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_parameters, only: Obs_Type_undefined, GetObsTypeText
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: IntAc, &

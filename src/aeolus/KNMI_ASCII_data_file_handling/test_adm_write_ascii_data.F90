@@ -11,7 +11,7 @@ program  test_adm_write_ascii_data
   ! Modifications:
   ! 06-Nov-2005 J. de Kloe   small fileformat change
   ! 10-Sep-2013 J. de Kloe   contributed to the L2BP software package
-  ! 10-Sep-2013 J. de Kloe   updated to use 8 byte reals and added ParKind1
+  ! 10-Sep-2013 J. de Kloe   updated to use 8 byte reals
   !
   !---------------------------------------------------
   !  #]
@@ -27,7 +27,6 @@ program  test_adm_write_ascii_data
   USE adm_write_ascii_data, only: read_all_list_items, sep_space !, sep_comma
 
   ! support modules
-  USE ParKind1, only: ! For compatability with ECMWF-IFS build.
   USE numerics, only: r8_
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

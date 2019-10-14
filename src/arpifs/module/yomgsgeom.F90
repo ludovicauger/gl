@@ -24,9 +24,9 @@ SAVE
 ! GOMVRM     : meridian component of vector "2 vec(Omega) wedge a vec(k)".
 ! GNORDL     : zonal component "gnordl" of unit vector directed towards the geographic Northern pole.
 ! GNORDM     : meridian component "gnordm" of unit vector directed towards the geographic Northern pole.
-! GNORDLCL   : zonal component of vector "rssavnabla gnordl".
-! GNORDMCL   : zonal component of vector "rssavnabla gnordm".
-! GNORDMCM   : meridian component of vector "rssavnabla gnordm".
+! GNORDLCL   : zonal component of vector "grad(gnordl)".
+! GNORDMCL   : zonal component of vector "grad(gnordm)".
+! GNORDMCM   : meridian component of vector "grad(gnordm)".
 ! GAW        : Gaussian weight.
 ! NGPLAT     : DM-global number of the Gaussian grid latitude.
 ! NUNIQUEGP  : pointer array (see computation in sugem2.F90).

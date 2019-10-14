@@ -12,7 +12,6 @@ MODULE Compiler_Features
   !
   ! Modifications:
   !    03-Apr-2006 J de Kloe  added flush_aeolus(fileunit)
-  !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !    29-Apr-2009 J. de Kloe added getenv_aeolus
   !    14-Dec-2010 J. de Kloe added exit_aeolus
@@ -21,7 +20,6 @@ MODULE Compiler_Features
 
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: i4_
   !  #]
   !  #[ Variables and parameters
@@ -107,7 +105,9 @@ CONTAINS
     end interface
     !  #]
 
-    call get_environment_variable(name,value)
+    call getenv(name,value)
+    ! could possibly be replaced by: (but needs to be tested first!)
+    !call get_environment_variable(name,value)
 
   end subroutine getenv_aeolus
     !  #]
@@ -119,7 +119,7 @@ CONTAINS
     ! NOTE: we found that the action by the STOP command is not fully
     ! compatible between the different Fortran90 compilers, and especially
     ! the Portland pgf90 compiler seems not to set the status environment
-    ! variable when a STOP command is issued followrd by a non-zero integer.
+    ! variable when a STOP command is issued followed by a non-zero integer.
     ! See this discussion: http://www.pgroup.com/userforum/viewtopic.php?p=8870
     ! It also seems this behaviour is not part of the Fortran90 standard,
     ! so we have to handle the exception ourselves.

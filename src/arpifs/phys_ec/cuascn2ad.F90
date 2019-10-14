@@ -1,5 +1,5 @@
 SUBROUTINE CUASCN2AD &
- & ( KIDIA,    KFDIA,    KLON,    KLEV,&
+ & ( YDCUMFS,YDECUMF2,KIDIA,    KFDIA,    KLON,    KLEV,&
  & LDLAND,&
  & PTEN5,    PTENH5,   PQENH5,&
  & PGEOH5,   PQEN5,    PQSEN5,&
@@ -126,6 +126,7 @@ SUBROUTINE CUASCN2AD &
 !        P.Lopez       01-Oct-2005 Changed entrainment/detrainment
 !        P.Lopez       19-Feb-2007 Added LREGCV switch
 !        P.Lopez       19-Oct-2007 Revised version to improve match to Tiedtke scheme
+!        P.Lopez       10-May-2016 Revised precipitation glaciation
 
 !----------------------------------------------------------------------
 
@@ -133,15 +134,17 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RETV,   RG,  RCPD,  RLVTT,  RLSTT,  RTT 
-USE YOECUMF2 , ONLY : YRECUMF2
+USE YOECUMF2 , ONLY : TECUMF2
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES   ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RALFDCP ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RTBER    ,RTBERCU  
-USE YOMCUMFS , ONLY : YRCUMFS
+USE YOMCUMFS , ONLY : TCUMFS
 
 IMPLICIT NONE
 
+TYPE(TCUMFS)      ,INTENT(INOUT) :: YDCUMFS
+TYPE(TECUMF2)     ,INTENT(INOUT) :: YDECUMF2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -261,7 +264,7 @@ REAL(KIND=JPRB) :: ZDMIX5
 
 ! Constants
 REAL(KIND=JPRB) :: ZAW, ZBW, ZRCPD, Z_CPRC2, ZPRCDGW, ZRG, ZFAC
-REAL(KIND=JPRB) :: ZQCMAX, Z_CLCRIT
+REAL(KIND=JPRB) :: ZQCMAX, Z_CLCRIT, ZGLAC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -273,11 +276,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUASCN2AD',0,ZHOOK_HANDLE)
-ASSOCIATE(LREGCV=>YRCUMFS%LREGCV, &
- & DETRPEN2=>YRECUMF2%DETRPEN2, ENTRORG2=>YRECUMF2%ENTRORG2, &
- & ENTSHALP2=>YRECUMF2%ENTSHALP2, NJKT22=>YRECUMF2%NJKT22, &
- & RPRCON2=>YRECUMF2%RPRCON2)
-
+ASSOCIATE(LREGCV=>YDCUMFS%LREGCV, &
+ & DETRPEN2=>YDECUMF2%DETRPEN2, ENTRORG2=>YDECUMF2%ENTRORG2, &
+ & ENTSHALP2=>YDECUMF2%ENTSHALP2, NJKT22=>YDECUMF2%NJKT22, &
+ & RPRCON2=>YDECUMF2%RPRCON2, LMFGLAC2=>YDECUMF2%LMFGLAC2)
 !*    1.           SPECIFY PARAMETERS
 !                  ------------------
 
@@ -291,6 +293,12 @@ Z_CPRC2=0.5_JPRB
 ZRCPD=1.0_JPRB/RCPD
 
 JKT2=NJKT22
+
+IF(LMFGLAC2) THEN
+  ZGLAC=1.0_JPRB
+ELSE
+  ZGLAC=0.0_JPRB
+ENDIF
 
 ZTU15(:,:)=PTU5(:,:)
 ZQU15(:,:)=PQU5(:,:)
@@ -421,7 +429,7 @@ DO JK=KLEV-1,JKT2,-1
 
   IK=JK
   ICALL=1
-  CALL CUADJTQS &
+  CALL CUADJTQS&
    & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
    &   ZPH5,     PTU5,     PQU5,    LLTEST,   ICALL)  
 
@@ -464,7 +472,7 @@ DO JK=KLEV-1,JKT2,-1
         ZD5(JL,JK)=ZZCO5(JL,JK)*ZDFI5(JL,JK)*(1.0_JPRB-ZEXP5(JL,JK))
         ZINT5(JL,JK)=EXP(-ZD5(JL,JK))
         Z1ZD5(JL,JK)=1.0_JPRB/ZD5(JL,JK)
-        ZLNEW15(JL,JK)=ZLUOLD5(JL,JK)*ZINT5(JL,JK) &
+        ZLNEW15(JL,JK)=ZLUOLD5(JL,JK)*ZINT5(JL,JK)&
                    & +ZC5(JL,JK)*Z1ZD5(JL,JK)*(1.0_JPRB-ZINT5(JL,JK))
         ZLNEW25(JL,JK)=MAX(0.0_JPRB,MIN(ZLMAX5(JL,JK),ZLNEW15(JL,JK)))
       ELSE
@@ -478,9 +486,15 @@ DO JK=KLEV-1,JKT2,-1
 
 ! frozen water
 
-      PLGLAC5(JL,JK)= ZCOND5(JL,JK)*((1.0_JPRB-FOEALFCU(PTU5(JL,JK))) &
+      PLGLAC5(JL,JK)= ZCOND5(JL,JK)*((1.0_JPRB-FOEALFCU(PTU5(JL,JK)))&
                   & -                (1.0_JPRB-FOEALFCU(PTU5(JL,JK+1))))  
                   
+! add glaciation of rain
+
+      IF (RTT > PTEN5(JL,JK)) THEN
+        PLGLAC5(JL,JK) = PLGLAC5(JL,JK) + ZGLAC*FOEALFCU(PTEN5(JL,JK))*PQPRCV5(JL,JK)
+      ENDIF
+                
 ! update dry static energy after condensation + freezing
 
       ZSUH5(JL,JK) = RCPD*(PTU5(JL,JK)+RALFDCP*PLGLAC5(JL,JK))+PGEOH5(JL,JK)
@@ -515,7 +529,7 @@ DO JK=KLEV-1,JKT2,-1
 ! Solve kinetic energy equation
 
       ZWU2H5(JL,JK) = (ZWU2H5(JL,JK+1)*(1.0_JPRB-ZBW*ZENT5(JL,JK))&
-       & + 2.0_JPRB*ZAW*ZBUOF5(JL,JK)*ZDZ5(JL,JK)) &
+       & + 2.0_JPRB*ZAW*ZBUOF5(JL,JK)*ZDZ5(JL,JK))&
        & /(1.0_JPRB+ZBW*ZENT5(JL,JK))  
 
 ! Accumulate updraught kinetic energy in the vertical
@@ -561,7 +575,7 @@ DO JK=KLEV-1,JKT2,-1
  
       ZMFU15(JL,JK)=PMFU5(JL,JK)
 
-      IF (PMFU5(JL,JK) <= 0.0_JPRB .OR. ZWU2H5(JL,JK) <= 0.0_JPRB &
+      IF (PMFU5(JL,JK) <= 0.0_JPRB .OR. ZWU2H5(JL,JK) <= 0.0_JPRB&
         & .OR. ZBUOF5(JL,JK) == 0.0_JPRB) THEN
         KCTOP(JL)=JK+1
         PMFU5(JL,JK)=0.0_JPRB
@@ -575,7 +589,7 @@ DO JK=KLEV-1,JKT2,-1
       ZDERATE5(JL,JK)=ZDET5(JL,JK)
 
 ! Organised entrainment for next level
-      LL_LTEST4(JL,JK)=(ZBUOF5(JL,JK) > -0.2_JPRB*RG*ZFACT22(JL,JK) .AND. &
+      LL_LTEST4(JL,JK)=(ZBUOF5(JL,JK) > -0.2_JPRB*RG*ZFACT22(JL,JK) .AND.&
                       & PLU5(JL,JK+1) > 0.0_JPRB)
       IF (LL_LTEST4(JL,JK)) THEN
         ZRHFACT5(JL,JK)=0.30_JPRB-(MIN(1.0_JPRB,ZRH5(JL,JK))-1.0_JPRB)
@@ -764,7 +778,7 @@ DO JK=JKT2,KLEV-1
       ZENT(JL)=ZENT(JL)+ZERATE(JL,JK)
       ZERATE(JL,JK)=0.0_JPRB
 
-      IF (ZMFU15(JL,JK) <= 0.0_JPRB .OR. ZWU2H5(JL,JK) <= 0.0_JPRB &
+      IF (ZMFU15(JL,JK) <= 0.0_JPRB .OR. ZWU2H5(JL,JK) <= 0.0_JPRB&
         & .OR. ZBUOF5(JL,JK) == 0.0_JPRB) THEN
 
         PMFU(JL,JK+1)=PMFU(JL,JK+1)+PMFUDE_RATE(JL,JK)
@@ -858,9 +872,9 @@ DO JK=JKT2,KLEV-1
 
       ZDMIX5=1.0_JPRB/(1.0_JPRB+ZBW*ZENT5(JL,JK))
 
-      ZWU2H(JL,JK+1)=ZWU2H(JL,JK+1)+ZWU2H(JL,JK) &
+      ZWU2H(JL,JK+1)=ZWU2H(JL,JK+1)+ZWU2H(JL,JK)&
        & *(1.0_JPRB-ZBW*ZENT5(JL,JK))*ZDMIX5   
-      ZENT(JL)=ZENT(JL)-ZWU2H(JL,JK)*ZBW &
+      ZENT(JL)=ZENT(JL)-ZWU2H(JL,JK)*ZBW&
        & *(ZWU2H5(JL,JK+1)+ZWU2H5(JL,JK))*ZDMIX5  
       ZBUOF=ZBUOF+ZWU2H(JL,JK)*2.0_JPRB*ZAW*ZDZ5(JL,JK)*ZDMIX5 
       ZDZ(JL)=ZDZ(JL)+ZWU2H(JL,JK)*2.0_JPRB*ZAW*ZBUOF5(JL,JK)*ZDMIX5
@@ -914,7 +928,7 @@ DO JK=JKT2,KLEV-1
       PLU(JL,JK+1)    = PLU(JL,JK+1)    - ZTVUH*PTU5(JL,JK)
       PQPRCV(JL,JK+1) = PQPRCV(JL,JK+1) - ZTVUH*PTU5(JL,JK)
       PLGLAC(JL,JK)   = PLGLAC(JL,JK)   + ZTVUH*RALFDCP
-      PTU(JL,JK)      = PTU(JL,JK)      + ZTVUH &
+      PTU(JL,JK)      = PTU(JL,JK)      + ZTVUH&
                & *(1.0_JPRB+RETV*PQU5(JL,JK)-PLU5(JL,JK+1)-PQPRCV5(JL,JK+1))
       ZTVUH=0.0_JPRB
 
@@ -925,14 +939,21 @@ DO JK=JKT2,KLEV-1
       PGEOH(JL,JK) = PGEOH(JL,JK)  + ZSUH(JL,JK)
       ZSUH(JL,JK)=0.0_JPRB
 
+! add glaciation of rain
+
+      IF (RTT > PTEN5(JL,JK)) THEN
+        PQPRCV(JL,JK) = PQPRCV(JL,JK) + ZGLAC*FOEALFCU(PTEN5(JL,JK))*PLGLAC(JL,JK) 
+        PTEN(JL,JK) = PTEN(JL,JK) + ZGLAC*PQPRCV5(JL,JK)*FOEALFCUAD(PLGLAC(JL,JK),PTEN5(JL,JK))   
+      ENDIF
+ 
 ! frozen water
 
-      PTU(JL,JK)=PTU(JL,JK)-ZCOND5(JL,JK) &
+      PTU(JL,JK)=PTU(JL,JK)-ZCOND5(JL,JK)&
               & *FOEALFCUAD(PLGLAC(JL,JK),PTU5(JL,JK))   
-      PTU(JL,JK+1)=PTU(JL,JK+1)+ZCOND5(JL,JK) &
+      PTU(JL,JK+1)=PTU(JL,JK+1)+ZCOND5(JL,JK)&
                 & *FOEALFCUAD(PLGLAC(JL,JK),PTU5(JL,JK+1))  
-      ZCOND=ZCOND+PLGLAC(JL,JK) &
-         & *( (1.0_JPRB-FOEALFCU(PTU5(JL,JK))) &
+      ZCOND=ZCOND+PLGLAC(JL,JK)&
+         & *( (1.0_JPRB-FOEALFCU(PTU5(JL,JK)))&
          & -  (1.0_JPRB-FOEALFCU(PTU5(JL,JK+1))) )  
       PLGLAC(JL,JK)=0.0_JPRB  
     
@@ -1075,10 +1096,10 @@ DO JK=JKT2,KLEV-1
   IK=JK
   ICALL=1
 
-  CALL CUADJTQSAD &
+  CALL CUADJTQSAD&
    & ( KIDIA,    KFDIA,    KLON,    KLEV,&
-   &   IK,&
-   &   ZPH5,     ZTU15,    ZQU15,&
+   & IK,&
+   & ZPH5,     ZTU15,    ZQU15,&
    &   ZPH,      PTU,      PQU,      LLTEST,   ICALL)  
 
   DO JL=KIDIA,KFDIA

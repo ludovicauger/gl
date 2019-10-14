@@ -75,8 +75,8 @@ SUBROUTINE LACONETL(KPROMA,KSTART,KPROF,KFLEV,KSTTYP,&
 !        K. Yessad: Aug 2005 : code AD+TL for variable mesh.
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 !     ------------------------------------------------------------------
 

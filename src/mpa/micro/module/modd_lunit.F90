@@ -31,6 +31,7 @@
 !             ------------
 !
 IMPLICIT NONE
+INTEGER :: ILUOUT
 CHARACTER(LEN=16),SAVE :: CLUOUT0    ! Name of output_listing file
 CHARACTER(LEN=28),SAVE :: COUTFMFILE ! name of the output FM-file being written
 CHARACTER(LEN=28),SAVE :: CPGDFILE   ! name of the PGD file for PREP_REAL_CASE

@@ -1,12 +1,11 @@
-#-----------------------------------------------#
-#    makefile for the OpticalProperties module  #
-#    for the ADM L2B processor                  #
-#                                               #
-#    Written by:  Jos de Kloe, David Tan and    #
-#                 Gert-Jan Marseille            #
-#    created:     05-Jan-2006                   #
-#    last change: 02-Dec-2011                   #
-#-----------------------------------------------#
+#---------------------------------------------------------------------------#
+#    makefile for the OpticalProperties module for the ADM L2B processor    #
+#                                                                           #
+#    Written by:  Jos de Kloe, David Tan and Gert-Jan Marseille             #
+#                                                                           #
+#    created:     05-Jan-2006                                               #
+#    last change: 13-Jun-2017                                               #
+#---------------------------------------------------------------------------#
 
 # General settings and compiler options
 include  ../Makeoptions
@@ -17,8 +16,8 @@ include ../support/Objects.txt
 # include a little file defining which DataStructures objects to use
 include ../DataStructures/Objects.txt
 
-# include a file defining which RayleighBrillouinProcessing objects to use
-#include ../RayleighBrillouinProcessing/Objects.txt
+# include a file defining which AuxCal_file_handling objects to use
+include ../AuxCal_file_handling/Objects.txt
 
 # include the ee_cfi library in case we wish to use it
 # this defines the LIBS_DIR and LIBS variables
@@ -35,13 +34,10 @@ include ../KVT_module/Objects.txt
 # include a little file defining which DirectBinaryIO objects to use
 include ../DirectBinaryIO/Objects.txt
 
-# include a little file defining which LiteTestData objects to use
-include ../LiteTestData/Objects.txt
-
 # include MolScat
 include ../MolScat/Objects.txt
 
-# Definition of the objects needed to do BRC grouping
+# include L1B_BRC_Grouping
 include ../L1B_BRC_Grouping/Objects.txt
 
 # include the dependency to the support and other modules 
@@ -51,44 +47,34 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)        \
               $(MODINCFLAG)$(DEP_XML)            \
               $(MODINCFLAG)$(DEP_KVT_MODULE)     \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA)   \
 	      $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA) \
+              $(MODINCFLAG)$(DEP_AUXCAL_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 EXECUTABLE1 = TestOpticalProperties
-EXECUTABLE2 = Test_LUT_RayCalib_handling
+EXECUTABLE2 = TestOpticalPropertiesWithLIPAS
 
 # objects needed by the executables
 DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_DATASTRUCTURES) \
                $(OBJECTS_XML) \
                $(OBJECTS_KVT_MODULE) \
-               $(OBJECTS_LITETESTDATA) \
                $(OBJECTS_DIRECTBINARYIO) \
 	       $(OBJECTS_MOLSCAT_MODULE) \
+	       $(OBJECTS_AUXCAL_FILE_HANDLING) \
                $(OBJECTS_BRC_GROUPING)
 
-OBJECTS1    = opticalproperties.o $(DEP_OBJECTS1) lut_raycalib_handling.o
+OBJECTS1 = opticalproperties.o lut_raycalib_handling.o \
+           lut_feature_detect.o $(DEP_OBJECTS1)
 
-DEP_OBJECTS2 = $(OBJECTS_SUPPORT) \
-               $(OBJECTS_DATASTRUCTURES) \
-               $(OBJECTS_MOLSCAT_MODULE) \
-               $(OBJECTS_KVT_MODULE) \
-               $(OBJECTS_DIRECTBINARYIO) \
-               $(OBJECTS_XML)
+DEP_OBJECTS2 = $(DEP_OBJECTS1)
 
-OBJECTS2    = $(DEP_OBJECTS2) lut_raycalib_handling.o opticalproperties.o
+OBJECTS2 = $(OBJECTS1)
 
-DATAFILE    = backscatterdata.dat
-#DATAFILE_SC = backscatterdata_mountains_adapted_from_amd5_to_amd8.dat
-DATAFILE_SC = backscatterdata_scene_C_convective_clouds.dat
-DATADIR     = ../input_rpt/
-
-# make all test programs when make is used without options
-all: $(EXECUTABLE1) $(DATAFILE) $(EXECUTABLE2)
+# default is to make all executables
+all: $(EXECUTABLE1) $(EXECUTABLE2)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -96,7 +82,7 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
                 $(EXECUTABLE1).o $(OBJECTS1) \
                 $(LIBS_DIR) $(LIBS)
-		
+
 # link the second executable
 $(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
 	@echo linking the program
@@ -110,11 +96,13 @@ $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 $(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
 # make the optical properties module
-opticalproperties.o: opticalproperties.F90 $(DEP_OBJECTS1) \
-                     lut_raycalib_handling.o
+opticalproperties.o: opticalproperties.F90 \
+                     lut_raycalib_handling.o lut_feature_detect.o\
+                     $(DEP_OBJECTS1)
 
-# make the raycalid lut handling module
-lut_raycalib_handling.o: lut_raycalib_handling.F90 $(DEP_OBJECTS2)
+lut_raycalib_handling.o: lut_raycalib_handling.F90 $(DEP_OBJECTS1)
+
+lut_feature_detect.o: lut_feature_detect.F90 $(DEP_OBJECTS1)
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):
@@ -133,20 +121,14 @@ $(OBJECTS_DIRECTBINARYIO):
 $(OBJECTS_XML):
 	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_LITETESTDATA):
-	cd $(DEP_LITETESTDATA); $(MAKE) -f Makefile.aeolus
-	
 $(OBJECTS_MOLSCAT_MODULE):
 	cd $(DEP_MOLSCAT_MODULE); $(MAKE) -f Makefile.aeolus
 
+$(OBJECTS_AUXCAL_FILE_HANDLING):
+	cd $(DEP_AUXCAL_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+
 $(OBJECTS_BRC_GROUPING):
 	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
-
-#--------------------------------------------------------------------
-# make a symlink to a datafile, needed for testing
-#--------------------------------------------------------------------
-$(DATAFILE): $(DATADIR)$(DATAFILE_SC)
-	$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE_SC) $(DATAFILE)
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing
@@ -169,6 +151,5 @@ clean:
 	$(RM) $(RMFLAGS) *.mod
 	$(RM) $(RMFLAGS) *.o
 	$(RM) $(RMFLAGS) *~
-	$(RM) $(RMFLAGS) $(DATAFILE)
 	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
 #--------------------------------------------------------------------

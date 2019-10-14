@@ -1,8 +1,12 @@
+<<<<<<< HEAD
 SUBROUTINE SUFPEZO(YDGEOMETRY,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,PDELY,PGELAM,PGELAT,PGM,PGNORX,PGNORY)
+=======
+SUBROUTINE SUFPEZO(PCO_EZO)
+>>>>>>> mf-CY46T1_bf.02
 
 !**** *SUFPEZO*  - Setup of variables related to postprocessing on EZONE ;
-!                  * coordinates
-!                  * map factor & compass 
+!                  * number of mpi tasks used for computation of E zone
+!                  * a threshold to ensure the virtual E-zone to be inside the model C+I area
 
 !**   INTERFACE.
 !     ----------
@@ -10,22 +14,6 @@ SUBROUTINE SUFPEZO(YDGEOMETRY,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
-!        KLUX : number of longitude in C+I
-!        KGUX : number of latitude in C+I
-!        KLON : number of longitude in C+I+E
-!        KLAT : number of latitude in C+I+E
-!        PLONC: longitude of the center of target domain (rad)
-!        PLATC: latitude of the center of target domain (rad)
-!        PLON0: longitude of the reference of target domain
-!        PLAT0: latitude of the reference of target domain
-!        PDELX: mesh size along x
-!        PDELY: mesh size along y
-!        PGELAM : longitude
-!        PGELAT : latitude
-!        PGM  : map factor
-!        PGNORX,
-!        PGNORY: compass
-!        Arrays are dimensionned for C+I+E
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -60,12 +48,17 @@ SUBROUTINE SUFPEZO(YDGEOMETRY,KLUX,KGUX,KLON,KLAT,PLONC,PLATC,PLON0,PLAT0,PDELX,
 !                              and renamed namelists and functions
 !      R. El Khatib 27-Sep-2013 Boyd periodization in Fullpos-2
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+<<<<<<< HEAD
 !      R. El Khatib 11-Dec-2018 : fix virtual location of E-zone if spline method used for biperiodicization
+=======
+!      R. El Khatib 13-Oct-2017 Abandon NSTREFP (NPROC will be used instead)
+>>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+<<<<<<< HEAD
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP0   , ONLY : NPROC
@@ -105,14 +98,29 @@ INTEGER(KIND=JPIM) :: ITO(1), ISHIFT
 REAL(KIND=JPRB), ALLOCATABLE :: ZGELAMG(:,:), ZGELATG(:,:)
 REAL(KIND=JPRB), POINTER :: ZPTRGELAM(:,:,:), ZPTRGELAT(:,:,:)
 REAL(KIND=JPRB) :: ZLONE, ZLATE, Z180SPI
+=======
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB),    INTENT(OUT) :: PCO_EZO
+
+! RCO_EZO  : number of rows to shift the virtual extension zone from the limits toward the center of the input domain
+REAL(KIND=JPRB) :: RCO_EZO ! Sorry Doctor : namelist variable
+INTEGER(KIND=JPIM) :: NSTREFP ! dummy for namelist
+
+>>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+<<<<<<< HEAD
 #include "fpbipere.h"
 #include "egath_grid.h"
 
 #include "abor1.intfb.h"
+=======
+>>>>>>> mf-CY46T1_bf.02
 #include "posnam.intfb.h"
 
 #include "nemfpezo.nam.h"
@@ -121,6 +129,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',0,ZHOOK_HANDLE)
 
+<<<<<<< HEAD
 ASSOCIATE(YDEGEO=>YDGEOMETRY%YREGEO,YDGEM=>YDGEOMETRY%YRGEM, YDDIM=>YDGEOMETRY%YRDIM)
 ASSOCIATE( &
  & NGPTOT=>YDGEM%NGPTOT, NGPTOTG=>YDGEM%NGPTOTG, &
@@ -129,27 +138,24 @@ ASSOCIATE( &
  & ELAT2=>YDEGEO%ELAT2, EDELX=>YDEGEO%EDELX, EDELY=>YDEGEO%EDELY, &
  & ELONC=>YDEGEO%ELONC, ELATC=>YDEGEO%ELATC )
 
+=======
+>>>>>>> mf-CY46T1_bf.02
 !     1. READ NAMELIST
 !        -------------
 
 !*    Set defaults
 
-NSTREFP=1
 RCO_EZO=80.0_JPRB
 
 !*    Read namelist
 
-! Useless if there is no extension zone to compute
-IF (LFPEZO) THEN
-  CALL POSNAM(NULNAM,'NEMFPEZO')
-  READ(NULNAM,NEMFPEZO)
-ENDIF
+CALL POSNAM(NULNAM,'NEMFPEZO')
+READ(NULNAM,NEMFPEZO)
 
-!*    Controls
-
-NSTREFP=MAX(1,MIN(NSTREFP,NPROC))
+PCO_EZO=RCO_EZO
 
 WRITE(NULOUT,'('' MODULE YOMFPEZO : '')')
+<<<<<<< HEAD
 WRITE(UNIT=NULOUT,FMT='('' NSTREFP = '',I5,'' RCO_EZO = '',E13.6)') NSTREFP, RCO_EZO
 
 !     2. COMPUTE E-ZONE
@@ -237,6 +243,10 @@ ENDIF
 
 END ASSOCIATE
 END ASSOCIATE
+=======
+WRITE(UNIT=NULOUT,FMT='('' RCO_EZO = '',E13.6)') RCO_EZO
+
+>>>>>>> mf-CY46T1_bf.02
 IF (LHOOK) CALL DR_HOOK('SUFPEZO',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SUFPEZO

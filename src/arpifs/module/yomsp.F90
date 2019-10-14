@@ -9,14 +9,11 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-TYPE(SPECTRAL_FIELD),TARGET :: SPA3
-
 !*    Spectral arrays
 !     SP(X) for (X)
 
 ! -   "EXTRA SPECTRAL ARRAYS FOR SAVING PURPOSES"
 
-TYPE(SPECTRAL_FIELD) :: SPASAVE
 TYPE(SPECTRAL_FIELD) :: SPAINI
 
 !     ------------------------------------------------------------------

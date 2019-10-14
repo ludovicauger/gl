@@ -1,16 +1,19 @@
-#--------------------------------------------------------#
-#    makefile to run the tests on the L2C_construction   #
-#    module for the ADM L2B processor                    #
-#--------------------------------------------------------#
-# Written by:  Blazej Krzeminski                         #
-# created:     02-Aug-2010                               #
-#                                                        #
-# Modifications:                                         #
-# J. de Kloe  01-Jun-2011 update clean target            #
-# J. de Kloe  23-Jun-2014 update to changed cmdline args #
-#                         and add new test inputfile     #
-#                                                        #
-#--------------------------------------------------------#
+#-----------------------------------------------------------------------------------#
+#    makefile to run the tests on the L2C_construction                              #
+#    module for the ADM L2B processor                                               #
+#-----------------------------------------------------------------------------------#
+# Written by:  Blazej Krzeminski                                                    #
+# created:     02-Aug-2010                                                          #
+#                                                                                   #
+# Modifications:                                                                    #
+# J. de Kloe  01-Jun-2011 update clean target                                       #
+# J. de Kloe  23-Jun-2014 update to changed cmdline args and add new test inputfile #
+# J. de Kloe  03-Jun-2016 add test for dummy mode and disable test1 for now         #
+#                         since I have no ODB input file                            #
+# J. de Kloe  16-Jun-2016 enable test1 using a dummy file                           #
+# J. de Kloe  03-Aug-2017 move L2B sample product to the input_data directory       #
+#                                                                                   #
+#-----------------------------------------------------------------------------------#
 
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
@@ -27,37 +30,48 @@ CONVTOOLDIR = ../../L2BC_file_handling/
 # executable to be used for testing
 EXECUTABLE1_COMMON          = L2C_Processor
 EXECUTABLE1                 = L2C_Processor
+EXECUTABLE1_DUMMY           = Dummy_L2C_Processor
 EXECUTABLE2                 = Write_L2BC_Text_Product
+INPUTDIR_L2B                = ../../input_data/l2bv_current_version_reference_results/
 INPUTFILE_L2B               = AE_TEST_ALD_U_N_2B_20101002T000000_20101002T000048_0001
-INPUTFILENUMBER             = 1
+INPUTFILE_ODB               = dummy
 TESTOUTPUT_L2BC             = AE_TEST_ALD_U_N_2C_20101002T000000_20101002T000048_0001
 TESTOUTPUT_L2BC_HDR         = $(TESTOUTPUT_L2BC).HDR
 TESTOUTPUT_L2BC_DBL         = $(TESTOUTPUT_L2BC).DBL
 
 TESTOUTPUT1                 = testoutput.$(EXECUTABLE1)
+TESTOUTPUT1D                = testoutput.$(EXECUTABLE1_DUMMY)
 TESTOUTPUT2A                = testoutput.$(EXECUTABLE2)
 TESTOUTPUT2B                = $(TESTOUTPUT_L2BC).TXT
 EXPECTEDTESTOUTPUT1         = $(TESTOUTPUT1).expected
+EXPECTEDTESTOUTPUT1D        = $(TESTOUTPUT1D).expected
 EXPECTEDTESTOUTPUT2A        = $(TESTOUTPUT2A).expected
 EXPECTEDTESTOUTPUT2B        = $(TESTOUTPUT2B).expected
 
-EXECUTABLE1_ARGS            = $(INPUTFILE_L2B) $(INPUTFILENUMBER)
+EXECUTABLE1_ARGS            = $(INPUTFILE_L2B) $(INPUTFILE_ODB)
+EXECUTABLE1_DUMMY_ARGS      = $(INPUTFILE_L2B)
 
 # tests for  L2C_processor
 TEST1  = test1.done
+TEST1D  = test1D.done
 TEST2a = test2a.done
 TEST2b = test2b.done
 
-all: $(TEST1) $(TEST2a) $(TEST2b)
+all: $(TEST1) $(TEST1D) $(TEST2a) $(TEST2b)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult for L2B
 #--------------------------------------------------------------------
 
 $(TEST1): $(TESTOUTPUT1)
+	@echo "==>an error is expected at this position"
 	@-../check_datafile_exists $(EXPECTEDTESTOUTPUT1)
 	@-../compare_result_reals $(TESTOUTPUT1) \
             $(EXPECTEDTESTOUTPUT1) 1; touch $(TEST1)
+$(TEST1D): $(TESTOUTPUT1D)
+	@-../check_datafile_exists $(EXPECTEDTESTOUTPUT1D)
+	@-../compare_result_reals $(TESTOUTPUT1D) \
+            $(EXPECTEDTESTOUTPUT1D) 1D; touch $(TEST1D)
 $(TEST2a): $(TESTOUTPUT2A)
 	@-../check_datafile_exists $(EXPECTEDTESTOUTPUT2A)
 	@-../compare_result_reals $(TESTOUTPUT2A) \
@@ -72,9 +86,23 @@ $(TEST2b): $(TESTOUTPUT2B)
 #--------------------------------------------------------------------
 
 # generate the output L2C files
-$(TESTOUTPUT1) $(OUTPUTFILE_L2BC_HDR) $(OUTPUTFILE_L2BC_DBL): $(EXECUTABLE1)
-	@-./$(EXECUTABLE1) $(EXECUTABLE1_ARGS) > $(TESTOUTPUT1).tmp
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput10.difftool' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
+$(TESTOUTPUT1) $(OUTPUTFILE_L2BC_HDR) $(OUTPUTFILE_L2BC_DBL): $(EXECUTABLE1) \
+                        $(INPUTFILE_L2B).DBL $(INPUTFILE_L2B).HDR
+	@-(./$(EXECUTABLE1) $(EXECUTABLE1_ARGS) > $(TESTOUTPUT1).tmp; \
+	touch $(TESTOUTPUT1).tmp)
 	@-../simplify_logging_lines $(TESTOUTPUT1).tmp $(TESTOUTPUT1) > /dev/null
+
+$(TESTOUTPUT1D) $(TESTOUTPUT_L2BC_HDR) $(TESTOUTPUT_L2BC_DBL): $(EXECUTABLE1_DUMMY) \
+                        $(INPUTFILE_L2B).DBL $(INPUTFILE_L2B).HDR
+	@-./$(EXECUTABLE1_DUMMY) $(EXECUTABLE1_DUMMY_ARGS) > $(TESTOUTPUT1D).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT1D).tmp $(TESTOUTPUT1D) > /dev/null
 
 # Note: the text output contains the creation date/time stamp which will 
 #        be different ofcourse for every call, so remove them from the ascii 
@@ -91,26 +119,39 @@ $(TESTOUTPUT2A) $(TESTOUTPUT2B): $(TESTOUTPUT_L2BC_HDR) $(TESTOUTPUT_L2BC_DBL) $
           $(TESTOUTPUT2B)
 
 #--------------------------------------------------------------------
-# make symlinks to the executables
+# make symlinks to the executables and data files
 #--------------------------------------------------------------------
 
 $(EXECUTABLE1):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
-	@-$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1_COMMON) $(EXECUTABLE1)
+	@-$(LN) $(LNFLAGS) $(TESTINGDIR)/$(EXECUTABLE1_COMMON) $(EXECUTABLE1)
+
+$(EXECUTABLE1_DUMMY):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
+	@-$(LN) $(LNFLAGS) $(TESTINGDIR)/$(EXECUTABLE1_COMMON) $(EXECUTABLE1_DUMMY)
 
 $(EXECUTABLE2):
 	@-../check_executable_exists $(CONVTOOLDIR)$(EXECUTABLE2)
-	@-$(LN) $(LNFLAGS) $(CONVTOOLDIR)$(EXECUTABLE2) $(EXECUTABLE2)
+	@-$(LN) $(LNFLAGS) $(CONVTOOLDIR)/$(EXECUTABLE2) $(EXECUTABLE2)
+
+$(INPUTFILE_L2B).HDR:
+	@-$(LN) $(LNFLAGS) $(INPUTDIR_L2B)/$(INPUTFILE_L2B).HDR $(INPUTFILE_L2B).HDR
+
+$(INPUTFILE_L2B).DBL:
+	@-$(LN) $(LNFLAGS) $(INPUTDIR_L2B)/$(INPUTFILE_L2B).DBL $(INPUTFILE_L2B).DBL
 
 #--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	@$(RM) $(RMFLAGS) $(TEST1) $(TEST2a) $(TEST2b)
-	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT2A) $(TESTOUTPUT2B)
+	@$(RM) $(RMFLAGS) $(TEST1 $(TEST1D) $(TEST2a) $(TEST2b)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE1_DUMMY)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE2)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1) $(TESTOUTPUT1D)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT2A) $(TESTOUTPUT2B)
 	@$(RM) $(RMFLAGS) $(TESTOUTPUT_L2BC_HDR) $(TESTOUTPUT_L2BC_DBL)
+	@$(RM) $(RMFLAGS) $(INPUTFILE_L2B).HDR $(INPUTFILE_L2B).DBL
 	@$(RM) $(RMFLAGS) *.tmp
 
 # Note that all executables in this directory are symlinks

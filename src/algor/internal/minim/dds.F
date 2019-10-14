@@ -11,7 +11,7 @@
 !     The access to this devise is performed via the subroutine ystbl.
 !
 !----
-      USE CONTROL_VECTORS
+      USE CONTROL_VECTORS_MOD
       IMPLICIT NONE
 !
 !         arguments

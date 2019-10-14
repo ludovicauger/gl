@@ -36,7 +36,6 @@ program TestBRCgrouping
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType, &
        Init_L1B_HDR_DataStructure, Init_L1B_BRC_DataStructure, &
        Delete_L1B_HDR_DataStructure, Delete_L1B_BRC_DataStructure, &
@@ -321,7 +320,9 @@ program TestBRCgrouping
   call delete_group_definitions_Mie()
   call delete_group_definitions_Rayl()
 
-  call DeleteWorkingData(WorkingData)
+  call DeleteWorkingData(WorkingData, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"DeleteWorkingData")
 
   call Close_Logging()
 

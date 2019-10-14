@@ -66,7 +66,6 @@ module AuxiliaryModule
   !  30-Mar-2006 D. Tan      Introduce fill_off_nadir flag.
   !  07-Apr-2006 D. Tan      Surface geopotential converted to metres
   !                          + 1st Convertor AMD_DataStructure_to_RawProfile
-  !  12-May-2006 D. Tan      Null use of ParKind1 module
   !  31-Jul-2006 J. de Kloe  renamed set_file_pointer to SetFilePointer
   !  07-Aug-2006 J. de Kloe  added delete routine for L2B_AMD_SPH
   !  17-Aug-2006 P. Poli     Removed obsolete variables
@@ -144,11 +143,14 @@ module AuxiliaryModule
   !  25-Jun-2015 J. de Kloe  ensure a warning is logged in case aux_met data
   !                          interpolation is not possible at a given altitude
   !  20-Jul-2015 M. Rennie   Set Validity_Flag for Met_Layer to -1 by default
+  !  03-Sep-2015 J. de Kloe  add a missing realacc switch in a logmsg call
+  !  06-Nov-2015 J. de Kloe  convert a warning to a science warning
+  !  14-Sep-2016 J. de Kloe  make Init_Profile complete and add units
+  !                          to profile struct definition
   !
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type
   USE MainProductHeader, only: MPH_type
   USE L2B_AMD_SPH, only: L2B_AMD_SPH_type
@@ -215,7 +217,8 @@ module AuxiliaryModule
                       WD_RayleighRangeGateType => RayleighRangeGateType
   ! WorkingDataType
   USE AeolusConstants, only: N_range_gates
-  USE Logging, only: logmsg, log_warn, log_error, log_info, log_debug
+  USE Logging, only: logmsg, log_warn, log_error, log_info, log_debug, &
+       log_science_warn
   USE Numerics, only: missing_real
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -227,42 +230,42 @@ module AuxiliaryModule
   private
 
   TYPE profile_type
-     real(r8_)                        :: lat
-     real(r8_)                        :: lon
-     TYPE(DateTimeType)               :: datetime
+     real(r8_)                        :: lat ! [degN]
+     real(r8_)                        :: lon ! [degE]
+     TYPE(DateTimeType)               :: datetime ! [UTC]
 
      ! Meteorological surface parameters
-     real(r8_)                        :: us
-     real(r8_)                        :: vs
-     real(r8_)                        :: ps
-     real(r8_)                        :: err_ps
-     real(r8_)                        :: zs
+     real(r8_)                        :: us ! [m/s]
+     real(r8_)                        :: vs ! [m/s]
+     real(r8_)                        :: ps ! [Pa]
+     real(r8_)                        :: err_ps ! [Pa]
+     real(r8_)                        :: zs ! [m]
 
      integer                          :: nlevels
      ! will we define z compared to the geoid ? In that way we can
      ! just copy it from the model output (if I remember correctly).
-     real(r8_), dimension(:), pointer :: z
-     real(r8_), dimension(:), pointer :: T_nom ! was T_nwp
-     real(r8_), dimension(:), pointer :: P_nom ! was P_nwp
+     real(r8_), dimension(:), pointer :: z     ! [m]
+     real(r8_), dimension(:), pointer :: T_nom ! [K] was T_nwp
+     real(r8_), dimension(:), pointer :: P_nom ! [Pa] was P_nwp
 
      ! Further profile parameters defined in AMD IODD
      ! Available for use in baseline L2Bp.
-     real(r8_), dimension(:), pointer :: P_base
-     real(r8_), dimension(:), pointer :: P_top
-     real(r8_), dimension(:), pointer :: z_base
-     real(r8_), dimension(:), pointer :: z_top
-     real(r8_), dimension(:), pointer :: err_T
+     real(r8_), dimension(:), pointer :: P_base ! [Pa]
+     real(r8_), dimension(:), pointer :: P_top  ! [Pa]
+     real(r8_), dimension(:), pointer :: z_base ! [m]
+     real(r8_), dimension(:), pointer :: z_top  ! [m]
+     real(r8_), dimension(:), pointer :: err_T  ! [K]
 
      ! Further profile parameters defined in AMD IODD
      ! Not for use in baseline L2Bp.
-     real(r8_), dimension(:), pointer :: u
-     real(r8_), dimension(:), pointer :: v
-     real(r8_), dimension(:), pointer :: rh
-     real(r8_), dimension(:), pointer :: err_rh
-     real(r8_), dimension(:), pointer :: q
-     real(r8_), dimension(:), pointer :: cc
-     real(r8_), dimension(:), pointer :: clwc
-     real(r8_), dimension(:), pointer :: ciwc
+     real(r8_), dimension(:), pointer :: u    ! [m/s]
+     real(r8_), dimension(:), pointer :: v    ! [m/s]
+     real(r8_), dimension(:), pointer :: rh   ! [%]
+     real(r8_), dimension(:), pointer :: err_rh ! [%]
+     real(r8_), dimension(:), pointer :: q    ! [kg/kg]
+     real(r8_), dimension(:), pointer :: cc   ! [%]
+     real(r8_), dimension(:), pointer :: clwc ! [kg/kg]
+     real(r8_), dimension(:), pointer :: ciwc ! [kg/kg]
 
      ! Provisional parameters.
      ! Geoid may be removed if present in L1B.
@@ -1409,31 +1412,51 @@ contains
 
     IF (associated(Interp_P)) THEN
        DO i=1,size(Interp_P)
-          call ProfileInterpolateDeleteProfile(Interp_P(i))
+          call ProfileInterpolateDeleteProfile(Interp_P(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_P)
     END IF
     IF (associated(Interp_T)) THEN
        DO i=1,size(Interp_T)
-          call ProfileInterpolateDeleteProfile(Interp_T(i))
+          call ProfileInterpolateDeleteProfile(Interp_T(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_T)
     END IF
     IF (associated(Interp_u)) THEN
        DO i=1,size(Interp_u)
-          call ProfileInterpolateDeleteProfile(Interp_u(i))
+          call ProfileInterpolateDeleteProfile(Interp_u(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_u)
     END IF
     IF (associated(Interp_v)) THEN
        DO i=1,size(Interp_v)
-          call ProfileInterpolateDeleteProfile(Interp_v(i))
+          call ProfileInterpolateDeleteProfile(Interp_v(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_v)
     END IF
     IF (associated(Interp_w)) THEN
        DO i=1,size(Interp_w)
-          call ProfileInterpolateDeleteProfile(Interp_w(i))
+          call ProfileInterpolateDeleteProfile(Interp_w(i), error_flag)
+          if (error_flag .ne. no_error) then
+             call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+             return
+          end if
        END DO
        deallocate(Interp_w)
     END IF
@@ -1518,7 +1541,7 @@ contains
     integer,            intent(out) :: error_flag
 
     ! local variables
-    integer :: AllocStatus
+    integer :: AllocStatus, i_layer
 
     error_flag = no_error
 
@@ -1559,12 +1582,22 @@ contains
     !---------------------------
     ! TODO: check that err_T is not needed in the baseline L2BP    
     ! (Poli, April 28 2006)
-    allocate(profile%z(n_model_layers)    ,&
-             profile%P_nom(n_model_layers),&
-             profile%T_nom(n_model_layers),&
-             profile%u(n_model_layers)    ,&
-             profile%v(n_model_layers)    ,&
-    !        profile%err_T(n_model_layers),&
+    allocate(profile%z(n_model_layers),      &
+             profile%z_base(n_model_layers), &
+             profile%z_top(n_model_layers),  &
+             profile%T_nom(n_model_layers),  &
+             profile%P_nom(n_model_layers),  &
+             profile%P_base(n_model_layers), &
+             profile%P_top(n_model_layers),  &
+             profile%err_T(n_model_layers),  &
+             profile%u(n_model_layers)      ,&
+             profile%v(n_model_layers)      ,&
+             profile%rh(n_model_layers)     ,&
+             profile%err_rh(n_model_layers) ,&
+             profile%q(n_model_layers)      ,&
+             profile%cc(n_model_layers)     ,&
+             profile%clwc(n_model_layers)   ,&
+             profile%ciwc(n_model_layers)   ,&
              STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        print *,"Allocation problem for profile in Init_Profile()"
@@ -1572,8 +1605,27 @@ contains
        return
     END IF
 
+    ! init to missing
+    do i_layer = 1, n_model_layers
+       profile%z(i_layer) = missing_indicator_real
+       profile%z_base(i_layer) = missing_indicator_real
+       profile%z_top(i_layer) = missing_indicator_real
+       profile%T_nom(i_layer) = missing_indicator_real
+       profile%P_nom(i_layer) = missing_indicator_real
+       profile%P_base(i_layer) = missing_indicator_real
+       profile%P_top(i_layer) = missing_indicator_real
+       profile%err_T(i_layer) = missing_indicator_real
+       profile%u(i_layer) = missing_indicator_real
+       profile%v(i_layer) = missing_indicator_real
+       profile%rh(i_layer) = missing_indicator_real
+       profile%err_rh(i_layer) = missing_indicator_real
+       profile%q(i_layer) = missing_indicator_real
+       profile%cc(i_layer) = missing_indicator_real
+       profile%clwc(i_layer) = missing_indicator_real
+       profile%ciwc(i_layer) = missing_indicator_real
+    end do
+       
   end subroutine Init_Profile
-
     !  #]
   subroutine Delete_Profile(profile)
     !  #[
@@ -2011,10 +2063,12 @@ contains
              return
           end if
           
-          call logmsg(log_warn,'WARNING: interpolation of meteo data '//&
+          call logmsg(log_science_warn, &
+               'WARNING: interpolation of meteo data '//&
                'failed for pressure and/or temperature at altitude: '//&
                trim(alt_txt)//&
-               ' Rayleigh processing will not be possible for this range bin')
+               ' Rayleigh processing will not be possible for this range bin',&
+               realacc_precision=12)
        end if
 
        ! disabled since these are not essential inputs for Rayleigh processing
@@ -2062,10 +2116,26 @@ contains
        
     END DO rangegate_loop
     
-    call ProfileInterpolateDeleteProfile(Interp_P_nom)
-    call ProfileInterpolateDeleteProfile(Interp_T_nom)
-    call ProfileInterpolateDeleteProfile(Interp_u)
-    call ProfileInterpolateDeleteProfile(Interp_v)
+    call ProfileInterpolateDeleteProfile(Interp_P_nom, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+       return
+    end if
+    call ProfileInterpolateDeleteProfile(Interp_T_nom, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+       return
+    end if
+    call ProfileInterpolateDeleteProfile(Interp_u, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+       return
+    end if
+    call ProfileInterpolateDeleteProfile(Interp_v, error_flag)
+    if (error_flag .ne. no_error) then
+       call logmsg(log_error, "ProfileInterpolateDeleteProfile failed")
+       return
+    end if
 
   end subroutine Interp_RawProf_to_WorkingData
     !  #]

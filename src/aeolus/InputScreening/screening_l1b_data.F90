@@ -78,11 +78,11 @@ module screening_l1b_data
   ! 11-Jun-2013 M. Rennie       fix: ensure Rayleigh GWD QC is called
   ! 06-Dec-2013 M. Rennie       fix: L1B_US_MDS_{Mie,Rayl}Meas_Screening
   !                             the flag US_invalid was incorrectly set
+  ! 06-Nov-2015 J. de Kloe      add log_science_warn logmsg calls
   !
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE screening_checks, only: CheckResultType, &
                               ThresholdCheck_IntAl, ThresholdCheck_FAdoxy
   USE L1B_DataStructure, only: L1B_BRC_DataType !, L1B_SPH_type
@@ -131,11 +131,13 @@ module screening_l1b_data
 
   USE Working_DataStructure, only: WorkingDataType, L1B_Input_Screening_type
   USE EE_CFI_Datatypes, only: IntAl, FAdoxy, IntAus, IntAuc, &
-         ee_bit_set, ee_bit_clear, ee_bit_test, missing_indicator_FAdoxy
+       ee_bit_set, ee_bit_clear, ee_bit_test, missing_indicator_FAdoxy, &
+       maxlen_IntAucFlags, SetIntAucFlags
   USE AeolusConstants, only: N_range_gates
   USE Numerics, only: r8_, missing_real8
   USE ErrorHandler, only: no_error, error_programming
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg, log_debug, log_info, log_progress, log_warn, &
+       log_error, log_science_warn
 
   !  #]  
   !  #[ Parameter/Variable/Type declarations
@@ -170,7 +172,8 @@ contains
     logical                 :: val_logical
     type(CheckResultType)   :: CheckResult
 
-    !print *,"L1B_PCD_ADS_MieMeas_Screening not yet fully implemented"
+    !call logmsg(log_debug, &
+    !            "L1B_PCD_ADS_MieMeas_Screening not yet fully implemented")
 
     ! init
     error_flag = no_error
@@ -370,7 +373,8 @@ contains
                trim(meas_string)//","//trim(bin_string)//")"
           if ( L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%&
                Ignore_Mie_Meas_Invalid_Switch) then
-             call logmsg(log_info,"Information from "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn,"Information from "//&
+                  trim(screening_type)//": "//&
                   "ignoring raised L1B flag: "//trim(string_param)//&
                   "; val= invalid or missing")
           else
@@ -378,7 +382,8 @@ contains
              ! a L1B result here, and don't draw any new conclusion.
              ! Flagged results ARE valid inputs so should not generate
              ! warnings in our log file
-             !call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             !call logmsg(log_science_warn,&
+             !     "Warning in "//trim(screening_type)//": "//&
              !     "validity check failed for "//trim(string_param)//&
              !     "; val= invalid or missing")
              
@@ -472,7 +477,8 @@ contains
     type(CheckResultType)   :: CheckResult
 
 
-    !print *,"L1B_PCD_ADS_RaylMeas_Screening not yet fully implemented"
+    !call logmsg(log_debug,&
+    !            "L1B_PCD_ADS_RaylMeas_Screening not yet fully implemented")
 
     ! init
     error_flag = no_error
@@ -631,7 +637,7 @@ contains
     
     string_param  = "Rayleigh_Emitted_Frequency_Std_Dev"
     CheckResult=ThresholdCheck_FAdoxy(val_FAdoxy,string_param,screening_type,&
-         upper_thr=val_FAdoxy_max,lower_thr=0._FAdoxy)
+         upper_thr=val_FAdoxy_thr,lower_thr=0._FAdoxy)
     if (CheckResult%error_flag .ne. no_error) return
     if (.not. CheckResult%CheckOK) then
        ! store the failed check, 
@@ -668,7 +674,8 @@ contains
           
           if ( L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%&
                Ignore_Rayl_Meas_Invalid_Switch) then
-             call logmsg(log_info,"Information from "//trim(screening_type)//": "//&
+             call logmsg(log_science_warn, &
+                  "Information from "//trim(screening_type)//": "//&
                   "ignoring raised L1B flag: "//trim(string_param)//&
                   "; val= invalid or missing")
           else
@@ -676,7 +683,8 @@ contains
              ! a L1B result here, and don't draw any new conclusion.
              ! Flagged results ARE valid inputs so should not generate
              ! warnings in our log file
-             !call logmsg(log_warn,"Warning in "//trim(screening_type)//": "//&
+             !call logmsg(log_science_warn, &
+             !     "Warning in "//trim(screening_type)//": "//&
              !     "validity check failed for "//trim(string_param)//&
              !     "; val= invalid or missing")
              
@@ -758,7 +766,8 @@ contains
     character(len=70)       :: string_param
     type(CheckResultType)   :: CheckResult
 
-    !print *,"L1B_PCD_ADS_Obs_Screening not yet fully implemented"
+    !call logmsg(log_debug,, &
+    !            "L1B_PCD_ADS_Obs_Screening not yet fully implemented")
 
     ! init
     error_flag = no_error
@@ -1376,11 +1385,15 @@ contains
     integer :: r
     integer(IntAuc) :: flags, flags_copied
     logical :: use_signal
+    character(len=50)  :: meas_string, bin_string
+    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
+    character(len=512) :: log_text
 
     ! init
     error_flag = no_error
 
-    !print *,"L1B_US_MDS_MieMeas_screening not yet fully implemented"
+    !call logmsg(log_debug, &
+    !            "L1B_US_MDS_MieMeas_screening not yet fully implemented")
 
     ! check the validity of the Data_Quality_Flag
     rangegate_loop: DO r=1,N_range_gates
@@ -1419,27 +1432,43 @@ contains
        END IF
 
        IF (.not. use_signal) then
-          print *,"Mie US data flagged as invalid !!!"
-          print *,"for measurement ",m," rangebin ",r
-          print *,"TEST: flags = ",flags
+          ! measurement value to be added to logmsg
+          write(meas_string, '(I3)') m
+          ! bin value to be added to logmsg
+          write(bin_string, '(I3)') r
+
+          call SetIntAucFlags(flags, &
+                              str_IntAucFlags,error_flag)
+          if (error_flag .ne. no_error) return
+
+          log_text(:) = ' '
+          log_text = "Mie US data flagged as invalid !!! "//&
+               "for measurement "//trim(meas_string)//" rangebin "//&
+               trim(bin_string)//" TEST: flags = "//trim(str_IntAucFlags)
+
           IF (ee_bit_test(flags,1)) &
-               print *,"bit 1 set: overall validity"
+               log_text = trim(log_text)//" bit 1 set: overall validity"
           ! disabled, see above NOTE for details
           !IF (ee_bit_test(flags,2)) &
-          !     print *,"bit 2 set: Bin-level validity spare"
+          !    log_text = trim(log_text)//" bit 2 set: Bin-level validity spare"
           IF (ee_bit_test(flags,3)) &
-               print *,"bit 3 set: Data saturation found"
+               log_text = trim(log_text)//" bit 3 set: Data saturation found"
           IF (ee_bit_test(flags,4)) &
-               print *,"bit 4 set: Data spike found"
+               log_text = trim(log_text)//" bit 4 set: Data spike found"
           IF (ee_bit_test(flags,5)) &
-               print *,"bit 5 set: Measurement-level validity spare"
+               log_text = trim(log_text)//" bit 5 set: "//&
+                          "Measurement-level validity spare"
           IF (ee_bit_test(flags,6)) &
-               print *,"bit 6 set: Source packet invalid"
+               log_text = trim(log_text)//" bit 6 set: Source packet invalid"
           IF (ee_bit_test(flags,7)) &
-               print *,"bit 7 set: Laser frequency not locked"
+               log_text = trim(log_text)//" bit 7 set: "//&
+                          "Laser frequency not locked"
           IF (ee_bit_test(flags,8)) &
-               print *,"bit 8 set: Spacecraft attitude not on target"
+               log_text = trim(log_text)//" bit 8 set: "//&
+                          "Spacecraft attitude not on target"
 
+          call logmsg(log_science_warn, trim(log_text))
+          
           ! store the result
           if (L1B_Screening%Mie_Meas%Bin_Screening(r)%Bin_QC .eq. &
               L1B_Mie_Bin_OK) &
@@ -1468,11 +1497,15 @@ contains
     integer :: r
     integer(IntAuc) :: flags, flags_copied
     logical :: use_signal
+    character(len=50)  :: meas_string, bin_string
+    character(len=maxlen_IntAucFlags) :: str_IntAucFlags
+    character(len=512) :: log_text
 
     ! init
     error_flag = no_error
 
-    !print *,"L1B_US_MDS_RaylMeas_screening not yet fully implemented"
+    !call logmsg(log_debug,&
+    !            "L1B_US_MDS_RaylMeas_screening not yet fully implemented")
 
     ! check the validity of the Data_Quality_Flag
     rangegate_loop: DO r=1,N_range_gates
@@ -1511,27 +1544,43 @@ contains
        END IF
 
        IF (.not. use_signal) then
-          print *,"Rayleigh US data flagged as invalid !!!"
-          print *,"for measurement ",m," rangebin ",r
-          print *,"TEST: flags = ",flags
+          ! measurement value to be added to logmsg
+          write(meas_string, '(I3)') m
+          ! bin value to be added to logmsg
+          write(bin_string, '(I3)') r
+
+          call SetIntAucFlags(flags, &
+                              str_IntAucFlags,error_flag)
+          if (error_flag .ne. no_error) return
+
+          log_text(:) = ' '
+          log_text = "Rayleigh US data flagged as invalid !!! "//&
+               "for measurement "//trim(meas_string)//" rangebin "//&
+               trim(bin_string)//" TEST: flags = "//trim(str_IntAucFlags)
+          
           IF (ee_bit_test(flags,1)) &
-               print *,"bit 1 set: overall validity"
+               log_text = trim(log_text)//" bit 1 set: overall validity"
           ! disabled, see above NOTE for details
           !IF (ee_bit_test(flags,2)) &
-          !     print *,"bit 2 set: Bin-level validity spare"
+          !    log_text = trim(log_text)//" bit 2 set: Bin-level validity spare"
           IF (ee_bit_test(flags,3)) &
-               print *,"bit 3 set: Data saturation found"
+               log_text = trim(log_text)//" bit 3 set: Data saturation found"
           IF (ee_bit_test(flags,4)) &
-               print *,"bit 4 set: Data spike found"
+               log_text = trim(log_text)//" bit 4 set: Data spike found"
           IF (ee_bit_test(flags,5)) &
-               print *,"bit 5 set: Measurement-level validity spare"
+               log_text = trim(log_text)//" bit 5 set: "//&
+                          "Measurement-level validity spare"
           IF (ee_bit_test(flags,6)) &
-               print *,"bit 6 set: Source packet invalid"
+               log_text = trim(log_text)//" bit 6 set: Source packet invalid"
           IF (ee_bit_test(flags,7)) &
-               print *,"bit 7 set: Laser frequency not locked"
+               log_text = trim(log_text)//" bit 7 set: "//&
+                          "Laser frequency not locked"
           IF (ee_bit_test(flags,8)) &
-               print *,"bit 8 set: Spacecraft attitude not on target"
-       
+               log_text = trim(log_text)//" bit 8 set: "//&
+                          "Spacecraft attitude not on target"
+
+           call logmsg(log_science_warn, trim(log_text))
+          
           ! store the result
           if (L1B_Screening%Rayl_Meas%Bin_Screening(r)%Bin_QC .eq. &
               L1B_Rayl_Bin_OK) &
@@ -1597,7 +1646,7 @@ contains
          error_flag)
     !  #]
     
-    !print *,"L1B_GWD_ADS_Meas_screening not fully implemented"
+    !call logmsg(log_debug,"L1B_GWD_ADS_Meas_screening not fully implemented")
     ! TODO: screen all pcd items associated with this dataset
     ! TODO: fill WorkingData items with missing_indicator when invalid
     ! (and maybe move this step into Copy_L1B_fields_to_WorkingData)
@@ -1622,14 +1671,16 @@ contains
          L1B_Screening_Params,screening_type,error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
-    !print *,"L1B_GWD_ADS_ObsMeas_screening not yet implemented"
+    !call logmsg(log_debug,"L1B_GWD_ADS_ObsMeas_screening not yet implemented")
     
-    !print *,"L1B_Meas_ADS_MieMeas_screening not yet implemented"
-    !print *,"L1B_Meas_ADS_RaylMeas_screening not yet implemented"
-    !print *,"L1B_Meas_ADS_ObsMeas_screening not yet implemented"
+    !call logmsg(log_debug,"L1B_Meas_ADS_MieMeas_screening not yet implemented")
+    !call logmsg(log_debug,&
+    !            "L1B_Meas_ADS_RaylMeas_screening not yet implemented")
+    !call logmsg(log_debug,"L1B_Meas_ADS_ObsMeas_screening not yet implemented")
     ! see todo remarks above
     
-    !print *,"L1B_US_MDS_MieMeas_screening not yet fully implemented"
+    !call logmsg(log_debug, &
+    !            "L1B_US_MDS_MieMeas_screening not yet fully implemented"
     !  #[ screen L1B US MDS Mie-measurement data
     screening_type = "L1B_US_MDS_MieMeas_Screening"
     call L1B_US_MDS_MieMeas_Screening(&
@@ -1648,12 +1699,12 @@ contains
          screening_type,&
          error_flag)
     !  #]
-    !print *,"L1B_US_MDS_ObsMeas_screening not yet implemented"
+    !call logmsg(log_debug,,"L1B_US_MDS_ObsMeas_screening not yet implemented")
     ! see todo remarks above
     
-    !print *,"L1B_WV_MDS_MieMeas_screening not yet implemented"
-    !print *,"L1B_WV_MDS_RaylMeas_screening not yet implemented"
-    !print *,"L1B_WV_MDS_ObsMeas_screening not yet implemented"
+    !call logmsg(log_debug,"L1B_WV_MDS_MieMeas_screening not yet implemented")
+    !call logmsg(log_debug,"L1B_WV_MDS_RaylMeas_screening not yet implemented")
+    !call logmsg(log_debug,"L1B_WV_MDS_ObsMeas_screening not yet implemented")
     ! see todo remarks above
     
   end subroutine Screen_L1B_Data
@@ -1691,12 +1742,6 @@ contains
     ! Because of vertical error correlation, exclude from one range gate above
     IF ( first_excluded_range_gate <= N_range_gates ) &
          first_excluded_range_gate = first_excluded_range_gate - 1
-
-    !do i = 1, size(Common_Meas_GWD%Ground_Bin_Properties)
-    !   print *, 'dt-debug: Index, ground_bin_num = ', i, Common_Meas_GWD%Ground_Bin_Properties(i)%Ground_Bin_Num
-    !enddo
-    !print *, 'dt-debug: first_excluded_range_gate = ',first_excluded_range_gate
-    !print *, '---------------------------------------------------------------------'
 
   end subroutine get_first_excluded_bin
   !  #]

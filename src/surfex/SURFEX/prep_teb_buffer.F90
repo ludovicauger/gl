@@ -3,7 +3,7 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
-SUBROUTINE PREP_TEB_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD)
+SUBROUTINE PREP_TEB_BUFFER(HPROGRAM,HSURF,KLUOUT,PFIELD,PD)
 !     #################################################################################
 !
 !!****  *PREP_TEB_BUFFER* - prepares TEB field from operational BUFFER
@@ -37,8 +37,7 @@ USE MODI_INTERP_GRID
 !
 USE MODD_PREP,       ONLY : CINTERP_TYPE
 USE MODD_GRID_BUFFER,  ONLY : NNI
-USE MODD_PREP_TEB,   ONLY : XGRID_ROAD, XGRID_WALL, XGRID_ROOF, XGRID_FLOOR, &
-                            XTI_BLD, XTI_ROAD, XHUI_BLD, XTI_BLD_DEF
+USE MODD_PREP_TEB,   ONLY : XTI_BLD, XTI_ROAD, XHUI_BLD, XTI_BLD_DEF
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 !
@@ -53,14 +52,14 @@ IMPLICIT NONE
  CHARACTER(LEN=7),   INTENT(IN)  :: HSURF     ! type of field
 INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
+REAL,DIMENSION(:,:), POINTER    :: PD
 !
 !*      0.2    declarations of local variables
 !
 TYPE (DATE_TIME)                :: TZTIME_BUF    ! current date and time
  CHARACTER(LEN=6)                :: YINMODEL ! model from which BUFFER originates
-REAL, DIMENSION(:),   POINTER   :: ZFIELD1D ! 1D field read
-REAL, DIMENSION(:,:), POINTER   :: ZFIELD   ! field read
-REAL, DIMENSION(:,:), POINTER   :: ZD             ! depth of field in the soil
+REAL, DIMENSION(:),   POINTER   :: ZFIELD1D => NULL() ! 1D field read
+REAL, DIMENSION(:,:), POINTER   :: ZFIELD  => NULL()  ! field read
 REAL                            :: ZTI_BLD  ! internal building temperature
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -70,6 +69,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ---------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_BUFFER',0,ZHOOK_HANDLE)
+!
+NULLIFY(PFIELD)
+NULLIFY(PD)
+!
  CALL PREP_BUFFER_GRID(KLUOUT,YINMODEL,TZTIME_BUF)
 !
 IF (HSURF=='T_FLOOR' .OR. HSURF=='T_WALL ' .OR. HSURF=='T_ROOF ' .OR.  HSURF=='T_WIN2 ' .OR. HSURF=='TI_BLD ' .OR. &
@@ -100,13 +103,12 @@ SELECT CASE(HSURF)
      !* reading of the profile and its depth definition
      SELECT CASE(YINMODEL)
        CASE('ALADIN')
-         CALL READ_BUFFER_TG(KLUOUT,YINMODEL,ZFIELD,ZD)
+         CALL READ_BUFFER_TG(KLUOUT,YINMODEL,PFIELD,PD)
      END SELECT
      !* if deep road temperature is prescribed
      IF (XTI_ROAD/=XUNDEF) THEN
-       ZFIELD(:,2:) = XTI_ROAD 
+       PFIELD(:,2:) = XTI_ROAD 
      END IF
-     CALL TEB_PROFILE_BUFFER(XGRID_ROAD)
 !
 !*      3.bis     Profile of temperatures in floors
 !                 --------------------------------
@@ -115,20 +117,18 @@ SELECT CASE(HSURF)
      !* reading of the profile and its depth definition
      SELECT CASE(YINMODEL)
        CASE('ALADIN')
-         CALL READ_BUFFER_TF_TEB(KLUOUT,YINMODEL,ZTI_BLD,ZFIELD,ZD)
+         CALL READ_BUFFER_TF_TEB(KLUOUT,YINMODEL,ZTI_BLD,PFIELD,PD)
      END SELECT
      !* if deep road temperature is prescribed
      IF (XTI_ROAD/=XUNDEF) THEN
-       ZFIELD(:,2:) = XTI_ROAD 
+       PFIELD(:,2:) = XTI_ROAD 
      END IF
-     CALL TEB_PROFILE_BUFFER(XGRID_FLOOR)
 
 !*      4.     Profile of temperatures in walls
 !              --------------------------------
 
   CASE('T_WALLA','T_WALLB')
-     CALL READ_BUFFER_T_TEB(KLUOUT,YINMODEL,ZTI_BLD,ZFIELD,ZD)
-     CALL TEB_PROFILE_BUFFER(XGRID_WALL)
+     CALL READ_BUFFER_T_TEB(KLUOUT,YINMODEL,ZTI_BLD,PFIELD,PD)
         
   CASE('T_WIN1 ')
     SELECT CASE (YINMODEL)
@@ -143,16 +143,25 @@ SELECT CASE(HSURF)
 !              --------------------------------
 
   CASE('T_ROOF ')    
+<<<<<<< HEAD
      CALL READ_BUFFER_T_TEB(KLUOUT,YINMODEL,ZTI_BLD,ZFIELD,ZD)
      CALL TEB_PROFILE_BUFFER(XGRID_ROOF)
+=======
+     CALL READ_BUFFER_T_TEB(KLUOUT,YINMODEL,ZTI_BLD,PFIELD,PD)
+>>>>>>> mf-CY46T1_bf.02
 
 !*      5.bis    Profile of temperatures in thermal mass
 !              -----------------------------------------
 !    
   CASE('T_MASS ')
+<<<<<<< HEAD
      ALLOCATE(PFIELD(NNI,3))
+=======
+     ALLOCATE(PFIELD(1,1))
+>>>>>>> mf-CY46T1_bf.02
      PFIELD(:,:) = ZTI_BLD
-     CALL TEB_PROFILE_BUFFER(XGRID_FLOOR)
+     ALLOCATE(PD(1,1))
+     PD = 1.
 !
 !*      6.     Canyon air temperature
 !              ----------------------
@@ -172,7 +181,7 @@ SELECT CASE(HSURF)
   CASE('Q_CAN  ')
     SELECT CASE (YINMODEL)
       CASE ('ALADIN')
-        ALLOCATE(PFIELD(NNI,1))
+        ALLOCATE(PFIELD(1,1))
         PFIELD(:,1) = 0.01
     END SELECT
 
@@ -180,14 +189,14 @@ SELECT CASE(HSURF)
 !*      9.     Deep road temperature
 !              ---------------------
 
-  CASE('TI_ROAD')    
+  CASE('TI_ROAD ')    
      IF (XTI_ROAD==XUNDEF) THEN
        CALL READ_BUFFER_T2(KLUOUT,YINMODEL,ZFIELD1D)
-       ALLOCATE(PFIELD(NNI,1))
+       ALLOCATE(PFIELD(SIZE(ZFIELD1D),1))
        PFIELD(:,1) = ZFIELD1D(:)
        DEALLOCATE(ZFIELD1D)
      ELSE
-       ALLOCATE(PFIELD(NNI,1))
+       ALLOCATE(PFIELD(1,1))
        PFIELD = XTI_ROAD
      END IF
 
@@ -196,22 +205,27 @@ SELECT CASE(HSURF)
 !              --------------------
 
   CASE('TI_BLD ')    
-     ALLOCATE(PFIELD(NNI,1))
+     ALLOCATE(PFIELD(1,1))
      PFIELD(:,:) = ZTI_BLD
 !
+<<<<<<< HEAD
   CASE('T_WIN2 ')
      ALLOCATE(PFIELD(NNI,1))
+=======
+  CASE('T_WIN2')
+     ALLOCATE(PFIELD(1,1))
+>>>>>>> mf-CY46T1_bf.02
      PFIELD(:,:) = ZTI_BLD
 
   CASE('QI_BLD ')
-     ALLOCATE(PFIELD(NNI,1))
+     ALLOCATE(PFIELD(1,1))
      PFIELD(:,1) = XUNDEF
 
 !*     10.     Other quantities (water reservoirs)
 !              ----------------
 
   CASE DEFAULT
-    ALLOCATE(PFIELD(NNI,1))
+    ALLOCATE(PFIELD(1,1))
     PFIELD = 0.
 
 END SELECT
@@ -219,35 +233,13 @@ END SELECT
 !*      4.     Interpolation method
 !              --------------------
 !
-CINTERP_TYPE='BUFFER'
+ CINTERP_TYPE='BUFFER'
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_TEB_BUFFER',1,ZHOOK_HANDLE)
-CONTAINS
 !
-!-------------------------------------------------------------------------------------
-!-------------------------------------------------------------------------------------
-SUBROUTINE TEB_PROFILE_BUFFER(PGRID)
-!-------------------------------------------------------------------------------------
-!
-REAL, DIMENSION(:),   INTENT(IN)  :: PGRID  ! destination grid
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-!
-!-------------------------------------------------------------------------------------
-!
-!* interpolation on fine vertical grid
-IF (LHOOK) CALL DR_HOOK('TEB_PROFILE_BUFFER',0,ZHOOK_HANDLE)
-ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(PGRID)))
- CALL INTERP_GRID(ZD,ZFIELD,PGRID,PFIELD)
-!
-!* end
-DEALLOCATE(ZFIELD)
-DEALLOCATE(ZD)
-IF (LHOOK) CALL DR_HOOK('TEB_PROFILE_BUFFER',1,ZHOOK_HANDLE)
-
-END SUBROUTINE TEB_PROFILE_BUFFER
 !
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_TEB_BUFFER

@@ -16,7 +16,6 @@ module ReadAMDdata
   ! 07-Apr-2006  D. Tan     Remove debug prints
   ! 21-Apr-2006  D. Tan     Explicit workaround=.false.
   ! 25-Apr-2006  D. Tan     Upgrade for IODD V1.0 (Apr 2006)
-  ! 12-May-2006  D. Tan     Null use of ParKind1 module
   ! 24-Jul-2006  D. Tan     Fill AMD%SPH from xml-tree
   ! 17-Aug-2006  P. Poli    Fixed memory leak with AMD%SPH in reading,
   !                         removed obsolete variables
@@ -52,11 +51,11 @@ module ReadAMDdata
   !                         remove all testprints, since now a user
   !                         should use AsciiWrite in stead.
   ! 08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
+  ! 19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
   !
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: FH_type, get_fh_from_xml_tree, file_type_AMD
   USE MainProductHeader, only: MPH_type, Get_MPH_from_xml_tree, &
                                Read_MPH_from_KVT
@@ -166,6 +165,8 @@ contains
        IF (ReadAll) do_ReadHeaders = .true.
     END IF
 
+    call logmsg(log_progress,"reading AMD datafile: "//trim(filename))
+    
     IF (do_ReadHeaders) THEN
        ! needs to be called just once per set of HDR/DBL files
        call ReadAMDfile_HDR(AMD_Headers, filename_hdr, error_flag)
@@ -179,6 +180,9 @@ contains
          ReadGeoloc_offnadir, ReadGeoloc_nadir, &
          ReadMet_offnadir   , ReadMet_nadir )
     IF (error_flag .ne. no_error) return
+
+    call logmsg(log_progress,"done with reading AMD datafile: "//&
+                trim(filename))
 
     return
 
@@ -212,8 +216,6 @@ contains
        error_flag = error_programming
        return
     END IF
-
-    call logmsg(log_info,"reading data from AMD header file: "//trim(filename_hdr))
 
     nullify(xml_tree)
     call xml_load_file(filename_hdr, xml_tree, error_flag)
@@ -267,9 +269,6 @@ contains
                    trim(schemaversion)//". This input file may "//&
                    "not be compatible with the current software!")
     end if
-
-    call logmsg(log_debug,"ReadAMDfile_HDR: the xml file was "//&
-                          "successfully read")
 
     !------------------------------
     ! copying the FH XML elements
@@ -356,7 +355,7 @@ contains
 !    integer :: expected_size_Met_DSR_nadir    ! never used
 
     logical, optional, intent(in)  :: Compare
-    logical :: do_Compare
+    !logical :: do_Compare ! currently not used
 
     integer(IntAus)  :: N_Model_Layers
 
@@ -370,8 +369,8 @@ contains
        return
     END IF
 
-    do_Compare = .false.
-    IF (present(Compare)) do_Compare = Compare
+    !do_Compare = .false.
+    !IF (present(Compare)) do_Compare = Compare
     
     DataSetRecord_to_read = 1 ! by default just read the 1st dataset
     IF (present(Which_DSR)) THEN
@@ -683,8 +682,8 @@ contains
           return
        END IF
 
-       call logmsg(log_info,&
-       "done reading AMD%Geoloc_ADS_off_nadir")
+       call logmsg(log_progress,&
+                   "done reading AMD%Geoloc_ADS_off_nadir")
 
        !  #]
     END IF ! do_ReadGeoloc_offnadir
@@ -740,7 +739,7 @@ contains
           return
        END IF
 
-       call logmsg(log_info,"done reading AMD%Geoloc_ADS_nadir")
+       call logmsg(log_progress, "done reading AMD%Geoloc_ADS_nadir")
 
        !  #]
     END IF ! do_ReadGeoloc_nadir
@@ -798,7 +797,7 @@ contains
           return
        END IF
 
-       call logmsg(log_info,"done reading AMD%Met_MDS_off_nadir")
+       call logmsg(log_progress, "done reading AMD%Met_MDS_off_nadir")
 
        !  #]
     END IF ! do_ReadMet_offnadir
@@ -858,15 +857,13 @@ contains
           return
        END IF
 
-       call logmsg(log_info,"done reading AMD%Met_MDS_nadir")
+       call logmsg(log_progress, "done reading AMD%Met_MDS_nadir")
 
        !  #]
     END IF ! do_ReadMet_nadir
 
     call CloseDirectBinaryFile(fileunit, error_flag)
     if (error_flag .ne. no_error) return
-
-    call logmsg(log_debug,"done with reading AMD datafile")
 
     return
 
@@ -890,9 +887,9 @@ contains
     integer(IntAl) :: num_AMD_DSR
     integer        :: Num_model_layers
 
-    call logmsg(log_info, &
-    "L2BP_primary: reading aux met data from EE(.hdr, .dbl): "// &
-    trim(NWPfilename))
+    call logmsg(log_progress, &
+                "L2BP_primary: reading aux met data from EE(.hdr, .dbl): "// &
+                trim(NWPfilename))
 
        !  #[ load a proper EE_CFI formatted AMD file
        

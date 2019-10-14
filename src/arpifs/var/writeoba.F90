@@ -1,4 +1,4 @@
-SUBROUTINE WRITEOBA(YDGEOMETRY)
+SUBROUTINE WRITEOBA(YDODB,YDGEOMETRY)
 
 !**** SUBROUTINE WRITEOBA - WRITE-OUT OF OBS. 
 
@@ -44,9 +44,12 @@ USE YOMCMA   , ONLY : NRESUPD
 USE YOMVAR   , ONLY : LMONITOR_OBSTATFC, LENDA, NUPTRA, MUPTRA
 USE YOMDB
 USE YOMCMDDR
+USE DBASE_MOD, ONLY : DBASE
+
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
+CLASS(DBASE), INTENT(INOUT)  :: YDODB
+TYPE(GEOMETRY), INTENT(IN)   :: YDGEOMETRY
 INTEGER(KIND=JPIM) :: J
 INTEGER(KIND=JPIM) :: IMXUPD
 INTEGER(KIND=JPIM) ::   IENV
@@ -61,15 +64,12 @@ INTEGER(KIND=JPIM) :: INPROCA, INPROCB, IWTMETHOD, INPES_CCMA
 LOGICAL :: LLWTINDEP, LLWTREMAP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-#include "abortdb.h"
-#include "closedb.h"
-#include "swapoutdb.h"
-#include "revmatchupdb.h"
-#include "store_enda.h"
-#include "shuffle_odb.h"
-#include "storedb.h"
+#include "closedb.intfb.h"
+#include "swapoutdb.intfb.h"
+#include "revmatchupdb.intfb.h"
+#include "store_enda.intfb.h"
+#include "shuffle_odb.intfb.h"
+#include "storedb.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -164,7 +164,7 @@ IF (LSCREEN .AND. .NOT.LMONITOR_OBSTATFC) THEN
     IMXUPD = NRESUPD
     LLWTINDEP = (MOD(IWTMETHOD,100) == 7) ! "7" stands for NSATEM number (hist.reasons)
 
-    CALL SHUFFLE_ODB(YDGEOMETRY,NULOUT, 'ECMA', 'CCMA', &
+    CALL SHUFFLE_ODB(YDODB,YDGEOMETRY,NULOUT, 'ECMA', 'CCMA', &
      & LLSAVE, LLSWAPOUT,&
      & NANDAT, NANTIM, IMXUPD,&
      & ILEFT_MARGIN, IRIGHT_MARGIN,&

@@ -23,7 +23,7 @@ USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOMANCS   , ONLY : RMDI, NMDI
 USE YOMMKODB  , ONLY : NTBMAR, NTFMAR
 USE VARBC_PRED, ONLY : JPMXNPARAM
-USE VARBC_TABLE, ONLY: CSTART_ZERO, JPMXNQCPARMS
+USE VARBC_TABLE, ONLY: JPSTART_ZERO, JPMXNQCPARMS
 USE YOMDB
 
 IMPLICIT NONE
@@ -105,9 +105,8 @@ NAMELIST /NAMVARBC_SFCOBS/ YCONFIG, &
                     & NBG_SFCOBS_NDAYS_PS,  NBG_SFCOBS_NDAYS_APD
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -155,7 +154,7 @@ YCONFIG(IC)%NPREDCS(1:1)  = (/0/)   ! available predictors for surface observati
 YCONFIG(IC)%ZPARAMS(:)    = RMDI         ! a priori parameter estimates
 YCONFIG(IC)%DFGDEP        = 3000._JPRB   ! histogram range +/- 15 hPa
 YCONFIG(IC)%QCPARMS       = (/99999.0_JPRB,3000.0_JPRB/)  ! quality control parameters
-YCONFIG(IC)%NCSTART       = CSTART_ZERO  ! cold start option
+YCONFIG(IC)%NCSTART       = JPSTART_ZERO  ! cold start option
 YCONFIG(IC)%LRESET        = .FALSE.      ! force reset
 
 IC = IC + 1
@@ -166,7 +165,7 @@ YCONFIG(IC)%NPREDCS(1:3)  = (/0,1,4/)    ! available predictors for surface obse
 YCONFIG(IC)%ZPARAMS(:)    = RMDI         ! a priori parameter estimates
 YCONFIG(IC)%DFGDEP        = 0.100_JPRB   ! histogram range +/- 0.5 m
 YCONFIG(IC)%QCPARMS       = (/99999.0_JPRB,0.100_JPRB/)  ! quality control parameters
-YCONFIG(IC)%NCSTART       = CSTART_ZERO  ! cold start option
+YCONFIG(IC)%NCSTART       = JPSTART_ZERO  ! cold start option
 YCONFIG(IC)%LRESET        = .FALSE.      ! force reset
 
 ! Force coldstart: (should only be activated occasionally, via namelist)
@@ -376,7 +375,6 @@ INTEGER(KIND=JPIM) :: IREPTYPE, IVARNO
 REAL(KIND=JPRB)    :: ZPPCODE, ZSTALT
 INTEGER(KIND=JPIM) :: IS, JS, IC, K, IRET, INFO(1)
 LOGICAL            :: LLF
-REAL(KIND=JPRB)    :: ZINFO(0)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_groups)'
@@ -391,8 +389,7 @@ IF (LBC_SFCOBS) THEN
 
   ! Find all station/subtype combinations
   ! --------------------------------------
-  CALL GETDB('GETSFCOBSID', 0, IRET, INFO, 0, ZINFO, 0, &
-            & -1, -1, -1, -1, -1, -1)
+  CALL GETDB('GETSFCOBSID', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)
 
   IC = 0
   DO JS = 1, NROWS_ROBSU ! Loop through all entries
@@ -437,7 +434,7 @@ IF (LBC_SFCOBS) THEN
   ENDDO
   KNG = IC
 
-  CALL PUTDB('GETSFCOBSID', 0, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('GETSFCOBSID', 0, IRET, INFO, 0)
 
   WRITE(NULOUT,'(a,i6,a)') myname//': ', kng, ' surface observations data groups for VarBC'
 
@@ -587,7 +584,7 @@ INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS, IBODY
 INTEGER(KIND=JPIM) :: IREPTYPE, IVARNO
 CHARACTER (LEN=LEN_STATID) :: CLSTATID
 REAL(KIND=JPRB)    :: ZPPCODE, ZSTALT
-REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
@@ -598,7 +595,7 @@ IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:SET_VARBCIX',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
-CALL GETDB('VARBC_SFCOBS',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
+CALL GETDB('VARBC_SFCOBS',0,iret,info,0, -1, -1, -1, -1, -1, -1)  
 
 ILEN = IRET
 
@@ -622,7 +619,7 @@ DO JG = 1, KNG
   ENDDO
 ENDDO
 
-CALL PUTDB('VARBC_SFCOBS',0,iret,info,0,zinfo,0)
+CALL PUTDB('VARBC_SFCOBS',0,iret,info,0)
 
 IF (LHOOK) CALL DR_HOOK('VARBC_SFCOBS:SET_VARBCIX',1,ZHOOK_HANDLE)
 

@@ -20,4 +20,5 @@ CREATE VIEW obsort_raingg_body AS
      AND  paral($pe, target)
      AND  raingg_body.len > 0
      AND  raingg_body.len == body.len
+     ORDERBY seqno
 ;

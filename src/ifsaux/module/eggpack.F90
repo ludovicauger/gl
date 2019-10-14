@@ -234,6 +234,7 @@ MODULE EGGPACK
 !                                : effect for huge domain : pb diff longitudes.
 !                                : replace reshape by do loop
 !  Modified 13-03-2009 : JD Gril : Optimization et cleanup
+!  R. El Khatib 22-Mar-2017 disable verbosity if TKOUT < 0
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! 
 
 ! ******************* Definition of parameters **********************************
@@ -249,7 +250,7 @@ MODULE EGGPACK
 #define _DEFP_ .TRUE.
 #endif
 
-USE PARKIND1  ,ONLY : JPIM,    JPRB
+USE PARKIND1  ,ONLY : JPIM,    JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 ! ******************* Loading module ********************************************
@@ -284,7 +285,7 @@ TYPE DELTA
 END TYPE DELTA
 
 TYPE RTETA
-  REAL(KIND=JPRB) :: R, TETA
+  REAL(KIND=JPRD) :: R, TETA
 END TYPE RTETA
 
 TYPE XY
@@ -294,7 +295,9 @@ END TYPE XY
 TYPE PARAM_PROJ
   SEQUENCE
   TYPE (LOLA) :: REF_PT,TZO_PT
-  REAL(KIND=JPRB) :: KL, R_EQUATEUR, POLE
+  REAL(KIND=JPRD) :: KL
+  REAL(KIND=JPRD) :: R_EQUATEUR
+  REAL(KIND=JPRB) :: POLE
   CHARACTER(LEN=1) :: TYPE_PJ
 END TYPE PARAM_PROJ
 
@@ -381,30 +384,30 @@ ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
 CALL INFO_PRINT(YD_G_INFO%INFO_PROJ,TKOUT,TPI)
-WRITE(TKOUT,*) "============================================================="
-WRITE(TKOUT,*) "===   Informations about Domain Information Structure    ===="
-WRITE(TKOUT,*) "============================================================="
-WRITE(TKOUT,*)
-WRITE(TKOUT,*) "  -Size of Domain (in points) :"
-WRITE(TKOUT,'(13X,A7,10X,A7)') " On X  "," On Y  "
-WRITE(TKOUT,'(13X,I7,10X,I7)') YD_G_INFO%G_SIZE%ONX,YD_G_INFO%G_SIZE%ONY
-WRITE(TKOUT,*) "  -Most important points informations :"
-WRITE(TKOUT,'(1X,A7,1X,"|",1X,A9,1X,"|",1X,A8,1X,"|",1X,A16)') &
+IF (TKOUT >= 0) WRITE(TKOUT,*) "============================================================="
+IF (TKOUT >= 0) WRITE(TKOUT,*) "===   Informations about Domain Information Structure    ===="
+IF (TKOUT >= 0) WRITE(TKOUT,*) "============================================================="
+IF (TKOUT >= 0) WRITE(TKOUT,*)
+IF (TKOUT >= 0) WRITE(TKOUT,*) "  -Size of Domain (in points) :"
+IF (TKOUT >= 0) WRITE(TKOUT,'(13X,A7,10X,A7)') " On X  "," On Y  "
+IF (TKOUT >= 0) WRITE(TKOUT,'(13X,I7,10X,I7)') YD_G_INFO%G_SIZE%ONX,YD_G_INFO%G_SIZE%ONY
+IF (TKOUT >= 0) WRITE(TKOUT,*) "  -Most important points informations :"
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,A7,1X,"|",1X,A9,1X,"|",1X,A8,1X,"|",1X,A16)') &
  & " Points ","Longitude","Latitude","   Map Factor   "
-WRITE(TKOUT,'(A47)') "------------------------------------------------"
-WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+IF (TKOUT >= 0) WRITE(TKOUT,'(A47)') "------------------------------------------------"
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
  & "Center ",YD_G_INFO%CT_COORD%LON,YD_G_INFO%CT_COORD%LAT,YD_G_INFO%MF_CT
-WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
  & "Refer. ",YD_G_INFO%RF_COORD%LON,YD_G_INFO%RF_COORD%LAT,YD_G_INFO%MF_RF
-WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
  & "S.West ",YD_G_INFO%SW_COORD%LON,YD_G_INFO%SW_COORD%LAT,YD_G_INFO%MF_SW
-WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
  & "S.East ",YD_G_INFO%SE_COORD%LON,YD_G_INFO%SE_COORD%LAT,YD_G_INFO%MF_SE
-WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
  & "N.East ",YD_G_INFO%NE_COORD%LON,YD_G_INFO%NE_COORD%LAT,YD_G_INFO%MF_NE
-WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
  & "N.West ",YD_G_INFO%NW_COORD%LON,YD_G_INFO%NW_COORD%LAT,YD_G_INFO%MF_NW
-WRITE(TKOUT,*) "============================================================="
+IF (TKOUT >= 0) WRITE(TKOUT,*) "============================================================="
 IF (LHOOK) CALL DR_HOOK('EGGPACK:INFO_DOMI_PRINT',1,ZHOOK_HANDLE)
 END SUBROUTINE INFO_DOMI_PRINT
 ! -------------------------------------------------------------------------------
@@ -429,28 +432,28 @@ ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
 DTR = TPI/180.0_JPRB
-WRITE(TKOUT,*) "============================================================="
-WRITE(TKOUT,*) "===  Informations about Parameters Projection Structure  ===="
-WRITE(TKOUT,*) "============================================================="
-WRITE(TKOUT,*)
-WRITE(TKOUT,*) "  -Reference Point Coordinates :"
-WRITE(TKOUT,'(13X,A7,10X,A7)') "Degrees","Radians"
-WRITE(TKOUT,'(1X,"Longitude : ",F7.2,5X,G16.10)') P_P%REF_PT%LON/DTR,P_P%REF_PT%LON
-WRITE(TKOUT,'(1X,"Latitude  : ",F7.2,5X,G16.10)') P_P%REF_PT%LAT/DTR,P_P%REF_PT%LAT
-WRITE(TKOUT,*) "  -Projection Characteristics  :"
-WRITE(TKOUT,'(13X,A16,5X,A18)') "   ERPK or KL   ","Type of Projection"
-WRITE(TKOUT,'(13X,G16.10,13X,A1)') P_P%KL,P_P%TYPE_PJ
+IF (TKOUT >= 0) WRITE(TKOUT,*) "============================================================="
+IF (TKOUT >= 0) WRITE(TKOUT,*) "===  Informations about Parameters Projection Structure  ===="
+IF (TKOUT >= 0) WRITE(TKOUT,*) "============================================================="
+IF (TKOUT >= 0) WRITE(TKOUT,*)
+IF (TKOUT >= 0) WRITE(TKOUT,*) "  -Reference Point Coordinates :"
+IF (TKOUT >= 0) WRITE(TKOUT,'(13X,A7,10X,A7)') "Degrees","Radians"
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,"Longitude : ",F7.2,5X,G16.10)') P_P%REF_PT%LON/DTR,P_P%REF_PT%LON
+IF (TKOUT >= 0) WRITE(TKOUT,'(1X,"Latitude  : ",F7.2,5X,G16.10)') P_P%REF_PT%LAT/DTR,P_P%REF_PT%LAT
+IF (TKOUT >= 0) WRITE(TKOUT,*) "  -Projection Characteristics  :"
+IF (TKOUT >= 0) WRITE(TKOUT,'(13X,A16,5X,A18)') "   ERPK or KL   ","Type of Projection"
+IF (TKOUT >= 0) WRITE(TKOUT,'(13X,G16.10,13X,A1)') P_P%KL,P_P%TYPE_PJ
 IF ((P_P%TYPE_PJ == "M").OR.(P_P%TYPE_PJ == "W")) THEN
-  WRITE(TKOUT,*) "  -Rayon of Earth (in meters) :"
+  IF (TKOUT >= 0) WRITE(TKOUT,*) "  -Rayon of Earth (in meters) :"
 ELSE
-  WRITE(TKOUT,*) "  -Distance between Equator and Pole of projection on"
-  WRITE(TKOUT,*) "   projection plane (in meters) :"
+  IF (TKOUT >= 0) WRITE(TKOUT,*) "  -Distance between Equator and Pole of projection on"
+  IF (TKOUT >= 0) WRITE(TKOUT,*) "   projection plane (in meters) :"
 ENDIF
-WRITE(TKOUT,'(13X,G16.10)') P_P%R_EQUATEUR
-WRITE(TKOUT,*) "  -Pole of projection (-1.0 for South, 1.0 for North, 0.0 for"
-WRITE(TKOUT,*) "   Mercator projection : no sense) :"
-WRITE(TKOUT,'(13X,F4.1)') P_P%POLE
-WRITE(TKOUT,*) "============================================================="
+IF (TKOUT >= 0) WRITE(TKOUT,'(13X,G16.10)') P_P%R_EQUATEUR
+IF (TKOUT >= 0) WRITE(TKOUT,*) "  -Pole of projection (-1.0 for South, 1.0 for North, 0.0 for"
+IF (TKOUT >= 0) WRITE(TKOUT,*) "   Mercator projection : no sense) :"
+IF (TKOUT >= 0) WRITE(TKOUT,'(13X,F4.1)') P_P%POLE
+IF (TKOUT >= 0) WRITE(TKOUT,*) "============================================================="
 IF (LHOOK) CALL DR_HOOK('EGGPACK:INFO_PP_PRINT',1,ZHOOK_HANDLE)
 END SUBROUTINE INFO_PP_PRINT
 ! -------------------------------------------------------------------------------
@@ -483,15 +486,16 @@ CASE(0_JPIM)   ; CL_ADD_TEXT = 'OK      : return value = '
 CASE(1_JPIM)   ; CL_ADD_TEXT = 'INFO    : return value = '
 CASE(2_JPIM:)  ; CL_ADD_TEXT = 'WARNING : return value = '
 END SELECT
-IF (YD_CODE_ERR%NUM < 0_JPIM) WRITE (TKOUT,*) "Subroutine last status when aborted : "
-WRITE (TKOUT,FMT) CL_ADD_TEXT,YD_CODE_ERR%NUM,K_NUM_TEST,YD_CODE_ERR%TXT
+IF (YD_CODE_ERR%NUM < 0_JPIM) WRITE (ABS(TKOUT),*) "Subroutine last status when aborted : "
 IF (YD_CODE_ERR%NUM < 0_JPIM) THEN
+  WRITE (ABS(TKOUT),FMT) CL_ADD_TEXT,YD_CODE_ERR%NUM,K_NUM_TEST,YD_CODE_ERR%TXT
   IF (TAS) THEN
     CALL ABOR1("Abort by EGGPACK:RETURN_PRINT") 
   ELSE
     RETURN_PRINT = .TRUE.
   ENDIF
 ELSE
+  IF (TKOUT >= 0) WRITE (TKOUT,FMT) CL_ADD_TEXT,YD_CODE_ERR%NUM,K_NUM_TEST,YD_CODE_ERR%TXT
   RETURN_PRINT = .FALSE.
 ENDIF
 IF (LHOOK) CALL DR_HOOK('EGGPACK:RETURN_PRINT',1,ZHOOK_HANDLE)
@@ -551,7 +555,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-PT_RTETA%R = P_PJ%R_EQUATEUR*((TAN((TPI/4.0_JPRB)-((P_PJ%POLE*PT_COORD%LAT)/2.0_JPRB)))**(P_PJ%KL))
+PT_RTETA%R = P_PJ%R_EQUATEUR*((TAN((TPI/4.0_JPRB)-(P_PJ%POLE*PT_COORD%LAT/2.0_JPRB)))**(P_PJ%KL))
 PT_RTETA%TETA = P_PJ%KL*DIST_2REF(PT_COORD,P_PJ%REF_PT,TPI)
 IF (LHOOK) CALL DR_HOOK('EGGPACK:STPL_LATLON_TO_RTETA_S',1,ZHOOK_HANDLE)
 END FUNCTION STPL_LATLON_TO_RTETA_S
@@ -575,7 +579,8 @@ TYPE (XY), INTENT(IN)                     :: PT_XY
 TYPE (PARAM_PROJ), INTENT(IN)             :: P_PJ
 REAL(KIND=JPRB), INTENT(IN), OPTIONAL     :: PI
 
-REAL(KIND=JPRB)     :: TPI,TATNG
+REAL(KIND=JPRB)     :: TPI
+REAL(KIND=JPRD)     :: TATNG
 REAL(KIND=JPRB)     :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('EGGPACK:STLP_XY_TO_RTETA_S',0,ZHOOK_HANDLE)
@@ -584,7 +589,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-PT_RTETA%R = SQRT((PT_XY%X*PT_XY%X)+(PT_XY%Y*PT_XY%Y))
+PT_RTETA%R = SQRT((REAL(PT_XY%X,KIND=JPRD)*REAL(PT_XY%X,KIND=JPRD))+(REAL(PT_XY%Y,KIND=JPRD)*REAL(PT_XY%Y,KIND=JPRD)))
 IF (PT_XY%Y == 0.0_JPRB) THEN
   IF (PT_XY%X == 0.0_JPRB) THEN
     TATNG = TPI
@@ -592,7 +597,7 @@ IF (PT_XY%Y == 0.0_JPRB) THEN
     TATNG = SIGN(TPI/2.0_JPRB,-P_PJ%POLE*PT_XY%X)
   ENDIF
 ELSE
-  TATNG = ATAN(-P_PJ%POLE*(PT_XY%X/PT_XY%Y))
+  TATNG = ATAN(-P_PJ%POLE*(REAL(PT_XY%X,KIND=JPRD)/REAL(PT_XY%Y,KIND=JPRD)))
 ENDIF
 PT_RTETA%TETA = TPI*SIGN(1.0_JPRB,PT_XY%X)*(SIGN(0.5_JPRB,P_PJ%POLE*PT_XY%Y)+0.5_JPRB)+TATNG
 ! This term : <-------------------------------------------------------------> modifies the value of atan() according
@@ -622,7 +627,7 @@ ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
 PT_COORD%LON = P_PJ%REF_PT%LON + PT_RTETA%TETA/P_PJ%KL
-PT_COORD%LAT = P_PJ%POLE*((TPI/2.0_JPRB)-2.0_JPRB*ATAN((PT_RTETA%R/P_PJ%R_EQUATEUR)**(1.0_JPRB/P_PJ%KL)))
+PT_COORD%LAT = P_PJ%POLE*((TPI/2.0_JPRB)-2.0_JPRB*ATAN((PT_RTETA%R/P_PJ%R_EQUATEUR)**(1.0_JPRD/P_PJ%KL)))
 IF (LHOOK) CALL DR_HOOK('EGGPACK:STLP_RTETA_TO_LATLON_S',1,ZHOOK_HANDLE)
 END FUNCTION STLP_RTETA_TO_LATLON_S
 ! -------------------------------------------------------------------------------
@@ -642,7 +647,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-PT_RTETA(:)%R = P_PJ%R_EQUATEUR*((TAN((TPI/4.0_JPRB)-((P_PJ%POLE*PT_COORD(:)%LAT)/2.0_JPRB)))**(P_PJ%KL))
+PT_RTETA(:)%R = P_PJ%R_EQUATEUR*((TAN((TPI/4.0_JPRB)-(P_PJ%POLE*PT_COORD(:)%LAT/2.0_JPRD)))**P_PJ%KL)
 PT_RTETA(:)%TETA = P_PJ%KL*DIST_2REF(PT_COORD(:),P_PJ%REF_PT,TPI)
 IF (LHOOK) CALL DR_HOOK('EGGPACK:STPL_LATLON_TO_RTETA_V',1,ZHOOK_HANDLE)
 END FUNCTION STPL_LATLON_TO_RTETA_V
@@ -669,7 +674,7 @@ REAL(KIND=JPRB), INTENT(IN), OPTIONAL             :: PI
 TYPE (RTETA), DIMENSION(SIZE(PT_XY)) :: PT_RTETA
 
 REAL(KIND=JPRB)                         :: TPI
-REAL(KIND=JPRB), DIMENSION(SIZE(PT_XY)) :: TATNG
+REAL(KIND=JPRD), DIMENSION(SIZE(PT_XY)) :: TATNG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('EGGPACK:STLP_XY_TO_RTETA_V',0,ZHOOK_HANDLE)
@@ -678,7 +683,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-PT_RTETA(:)%R = SQRT((PT_XY(:)%X*PT_XY(:)%X)+(PT_XY(:)%Y*PT_XY(:)%Y))
+PT_RTETA(:)%R = SQRT((REAL(PT_XY(:)%X,KIND=JPRD)*REAL(PT_XY(:)%X,KIND=JPRD))+(REAL(PT_XY(:)%Y,KIND=JPRD)*REAL(PT_XY(:)%Y,KIND=JPRD)))
 WHERE (PT_XY(:)%Y == 0.0_JPRB)
   WHERE (PT_XY(:)%X == 0.0_JPRB)
     TATNG = TPI
@@ -686,7 +691,7 @@ WHERE (PT_XY(:)%Y == 0.0_JPRB)
     TATNG = SIGN(TPI/2.0_JPRB,-P_PJ%POLE*PT_XY(:)%X)
   ENDWHERE
 ELSEWHERE
-  TATNG = ATAN(-P_PJ%POLE*(PT_XY(:)%X/PT_XY(:)%Y))
+  TATNG = ATAN(-P_PJ%POLE*(REAL(PT_XY(:)%X,KIND=JPRD)/REAL(PT_XY(:)%Y,KIND=JPRD)))
 ENDWHERE
 PT_RTETA(:)%TETA = TPI*SIGN(1.0_JPRB,PT_XY(:)%X)*(SIGN(0.5_JPRB,P_PJ%POLE*PT_XY(:)%Y)+0.5_JPRB)+TATNG(:)
 ! This term : <-------------------------------------------------------------------> modifies the value of atan()
@@ -715,8 +720,8 @@ IF (PRESENT(PI)) THEN
 ELSE
   TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-PT_COORD(:)%LON = P_PJ%REF_PT%LON + PT_RTETA(:)%TETA/P_PJ%KL
-PT_COORD(:)%LAT = P_PJ%POLE*((TPI/2.0_JPRB)-2.0_JPRB*ATAN((PT_RTETA(:)%R/P_PJ%R_EQUATEUR)**(1.0_JPRB/P_PJ%KL)))
+PT_COORD(:)%LON = P_PJ%REF_PT%LON + (PT_RTETA(:)%TETA/P_PJ%KL)
+PT_COORD(:)%LAT = P_PJ%POLE*((TPI/2.0_JPRB)-2.0_JPRB*ATAN((PT_RTETA(:)%R/P_PJ%R_EQUATEUR)**(1.0_JPRD/P_PJ%KL)))
 IF (LHOOK) CALL DR_HOOK('EGGPACK:STLP_RTETA_TO_LATLON_V',1,ZHOOK_HANDLE)
 END FUNCTION STLP_RTETA_TO_LATLON_V
 ! -------------------------------------------------------------------------------
@@ -1187,7 +1192,7 @@ IF (PRESENT(PI)) THEN
 ELSE
   Z_TPI = ASIN(1.0_JPRB)*2.0_JPRB
 ENDIF
-WRITE(I_TKOUT,*) "Begining of Makin Domain MAKDO subroutine"
+IF (I_TKOUT >=0 ) WRITE(I_TKOUT,*) "Begining of Makin Domain MAKDO subroutine"
 ! Validation of inputs LAT_LON coordinates or init YD_ERR_CODE to no error
 YD_ERR_CODE = YL_TAB_ERR_DEF(VAL_COORD(YD_REF_COORD,-2_JPIM,Z_TPI))
 TEST_1: IF (RETURN_PRINT(YD_ERR_CODE,1_JPIM,LL_TAS,I_TKOUT)) THEN
@@ -1288,7 +1293,7 @@ YD_GRID_INFO%MF_CT    = MAP_FACTOR(YD_CENTER_COORD,YL_P_P,Z_TPI,Z_RT)
 YD_REF_COORD          = ANGLE_DOMAIN(YD_REF_COORD,Z_TPI,'0+','R')
 YD_CENTER_COORD       = ANGLE_DOMAIN(YD_CENTER_COORD,Z_TPI,'0+','R')
 IF (LL_TLIP) CALL INFO_PRINT(YD_GRID_INFO,I_TKOUT,Z_TPI)
-WRITE (I_TKOUT,*) "Subroutine last status when finished : "
+IF (I_TKOUT >=0) WRITE (I_TKOUT,*) "Subroutine last status when finished : "
 IF (YD_ERR_CODE%NUM == 1_JPIM) YD_ERR_CODE = YL_TAB_ERR_DEF(0_JPIM)
 TEST_9: IF (RETURN_PRINT(YD_ERR_CODE,9_JPIM,LL_TAS,I_TKOUT)) THEN
   IF (LHOOK) CALL DR_HOOK('EGGPACK:MAKDO',1,ZHOOK_HANDLE) 

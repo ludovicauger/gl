@@ -262,8 +262,19 @@ IF (KTILE  ==  4) THEN
        ZQWEVAP=RQWEVAP
     ENDIF
 
-    ZF2L=MAX(RCEPSW,MIN(1.0_JPRB,(ZWROOTL-ZWPWP)*ZQWEVAP))
-    ZF2H=MAX(RCEPSW,MIN(1.0_JPRB,(ZWROOTH-ZWPWP)*ZQWEVAP))
+    IF (PTSAM1M(JL,1) <= RTT ) THEN
+!   if first soil layer temperature is freezing then shutdown transpiration
+       ZF2L=RCEPSW
+       ZF2H=RCEPSW
+    ELSE
+       ZF2L=MAX(RCEPSW,MIN(1.0_JPRB,(ZWROOTL-ZWPWP)*ZQWEVAP))
+       ZF2H=MAX(RCEPSW,MIN(1.0_JPRB,(ZWROOTH-ZWPWP)*ZQWEVAP))
+    ENDIF
+
+!    ZF2L=MAX(RCEPSW,MIN(1.0_JPRB,(ZWROOTL-ZWPWP)*ZQWEVAP))
+!    ZF2H=MAX(RCEPSW,MIN(1.0_JPRB,(ZWROOTH-ZWPWP)*ZQWEVAP))
+
+
     ZF2B=MAX(RCEPSW,MIN(1.0_JPRB,(ZLIQ(JL,1)-ZWPWP)*ZQWEVAP))
 
 !           radiation stress function (proposed by Alan Betts): ZF1 

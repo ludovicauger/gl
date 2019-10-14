@@ -20,4 +20,5 @@ CREATE VIEW obsort_hdr2gnssro_body AS
      AND (#gnssro_body >= 1)
      AND (gnssro_body.len@gnssro > 0)
      AND (obstype = $limb AND codetype = $gpsro)
+     ORDERBY seqno
 ;

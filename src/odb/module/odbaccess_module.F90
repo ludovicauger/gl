@@ -1,5 +1,5 @@
  MODULE odbaccess_module
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 
  USE odb_module, only : ODB_SIZEOF_INT
 
@@ -16,10 +16,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
  INTEGER(KIND=JPIM), allocatable :: bufr(:,:), tmpbufr(:)
  INTEGER(KIND=JPIM), allocatable :: bufrlen(:) ! BUFR message lengths
  INTEGER(KIND=JPIM), allocatable :: bufroff(:) ! BUFR message offsets
-! REAL(KIND=JPRB), allocatable :: hdr(:,:), body(:,:), errstat(:,:), update_1(:,:), update_2(:,:), update_3(:,:)
- REAL(KIND=JPRB), allocatable :: hdr(:,:), body(:,:), errstat(:,:), update(:,:,:)
- REAL(KIND=JPRB), allocatable :: resat(:,:), satob(:,:), sat(:,:), atovs(:,:), atovs_pred(:,:)
- REAL(KIND=JPRB), allocatable :: scatt(:,:), scatt_body(:,:)
+! REAL(KIND=JPRD), allocatable :: hdr(:,:), body(:,:), errstat(:,:), update_1(:,:), update_2(:,:), update_3(:,:)
+ REAL(KIND=JPRD), allocatable :: hdr(:,:), body(:,:), errstat(:,:), update(:,:,:)
+ REAL(KIND=JPRD), allocatable :: resat(:,:), satob(:,:), sat(:,:), atovs(:,:), atovs_pred(:,:)
+ REAL(KIND=JPRD), allocatable :: scatt(:,:), scatt_body(:,:)
 
 ! INTEGER(KIND=JPIM) :: nrows_bufr, nrows_hdr, nrows_body, nrows_errstat, nrows_update_1, nrows_update_2, nrows_update_3
  INTEGER(KIND=JPIM) :: nrows_bufr, nrows_hdr, nrows_body, nrows_errstat
@@ -33,7 +33,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
  INTEGER(KIND=JPIM) :: nbufrmsgs ! the actual no. of UNIQUE (multisubset) BUFR-messages
  character(len=20), save  :: cvar(3) = (/'$subtype ','$bufrtype','$satinst '/)
- REAL(KIND=JPRB) :: z(size(cvar))
+ REAL(KIND=JPRD) :: z(size(cvar))
 
  INTEGER(KIND=JPIM) :: subtype, bufrtype, satinst
  INTEGER(KIND=JPIM), allocatable :: types(:,:)

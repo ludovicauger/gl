@@ -2,7 +2,7 @@
 
 SUBROUTINE manda_print(ihandle,dtname,ROBODY,knbval,knbvar,kpool)
 
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRD
 USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE odb_module
 
@@ -15,7 +15,7 @@ real(8), intent(in) :: ROBODY(knbval,0:knbvar)
 INTEGER(KIND=JPIM) :: iret, ilen, j
 INTEGER(KIND=JPIM) :: itype(knbvar)
 character(len=maxvarlen) :: names(knbvar), types(knbvar), ftntypes(knbvar)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('MANDA_PRINT',0,ZHOOK_HANDLE)
 
@@ -79,7 +79,7 @@ END SUBROUTINE manda_print
 
 SUBROUTINE manda_prtdata(ihandle,dtname,itype,names,ROBODY,knbval,knbvar,ilen,kpool)
 
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRD
 USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE odb_module
 USE str, only : sadjustl, sadjustr
@@ -109,7 +109,7 @@ character(len=ilen) cline(5+knbval)
 CHARACTER (LEN = 13) :: ficname
 logical, allocatable :: LLskip_this(:)
 INTEGER(KIND=JPIM), allocatable :: ctrlw(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 SAVE nbtot
 

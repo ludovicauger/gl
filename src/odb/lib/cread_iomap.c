@@ -13,8 +13,13 @@ extern void create_iomap_( /* A Fortran routine in "odb/lib/create_iomap.F90" */
     cint_t *kpoolno, cint_t *kfileno, cint_t *koffset, cint_t *klength, cint_t *krows, cint_t *kcols,
     int *kret
     /* Hidden arguments */
-    , int cdfile_len, int cdtbl_len);
-
+    , long cdfile_len, long cdtbl_len);
+//FLO: this has been repaired by ECMWF ? 
+//THis problem is linked to the call abor1 NANDAT=0000 
+//cause erroneous character passed to the fortran 
+//leading to fwrite_iomap writing corrupted CCMA.iomap file at the end of screening + minims... 
+    
+    
 PUBLIC void
 cread_iomap_(const int *handle,
 	     const char *file,

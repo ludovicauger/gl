@@ -51,13 +51,13 @@ SUBROUTINE SWU15 ( KIDIA , KFDIA, KLON, KLEV, &
 !        K.Yessad (Dec 2010): cleanings
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMRAD15 , ONLY : NOVLP15
 USE YOMRDU15 , ONLY : REPSCQ15 ,REPSEC15
 USE YOMSW15  , ONLY : RPDH115  ,RPDU115  ,RPNH15   ,RPNU15   ,&
- & RTDH2O15 ,RTDUMG15 ,RTH2O15  ,RTUMG15  
+ &                    RTDH2O15 ,RTDUMG15 ,RTH2O15  ,RTUMG15  
 
 !     ------------------------------------------------------------------
 

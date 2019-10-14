@@ -32,7 +32,6 @@ SAVE
 ! CTOPBGE : 5.= BG ERROR   CLOUD SINK VARIABLE
 ! CAMTBGE : 0.01 = BG ERROR   CLOUD SINK VARIABLE
 ! LTOVSCV : .T. = SWITCH FOR TOVS CONTROL VARIABLE
-! LTSCV : .T. = SWITCH FOR TS CONTROL VARIABLE
 ! LTOVSREP: .T. = Reproducible TOVS scalar product
 ! LJC     : .T. = ADD A JC TERM IN THE COST FUNCTION
 ! LJCDFI  : .T. = compute a digital formulation of a Jc term
@@ -210,10 +209,13 @@ SAVE
 ! LUSEWAVRENORM : .F. = use renormalisation coefficients to renormalise the correlation matrix
 ! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
 ! LFAMEMBERS : .T. = read ensemble members in FA format (no need for femars/readvec anymore)
+<<<<<<< HEAD
 ! LFEMARSF   : .T. = write ARPEGE full field in GRIB format (to be used in femars)
 ! LFEMARSF_RAW:.T. = write ARPEGE full field in RAW  format (to be used in femars)
 ! LFEMARSD   : .T. = write ARPEGE difference field in GRIB format (to be used in femars)
 ! LFEMARSD_WRITERAW   : .T. = write differences in raw binary format
+=======
+>>>>>>> mf-CY46T1_bf.02
 ! LTOY42     : Small resolution 4DVAR
 ! LSUSPQLIM  : Disable SUSPQLIM calculation
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
@@ -296,6 +298,7 @@ LOGICAL :: LREFINC
 LOGICAL :: LZOWA
 LOGICAL :: LJC
 LOGICAL :: LINITCV
+LOGICAL :: LENSCV
 LOGICAL :: LMODERR
 LOGICAL :: LVARBC
 LOGICAL :: LTWANA
@@ -328,7 +331,6 @@ LOGICAL :: L_CHECK_GRADIENT
 LOGICAL :: LJCDFI
 LOGICAL :: LUSEJCDFI
 LOGICAL :: LTOVSCV
-LOGICAL :: LTSCV
 LOGICAL :: LTOVSREP
 LOGICAL :: LGCV
 LOGICAL :: LGCVJO
@@ -353,10 +355,13 @@ LOGICAL :: LCONSTANTZFCE
 LOGICAL :: LWRISB_VPROF
 LOGICAL :: LDIAG_LCT
 LOGICAL :: LFAMEMBERS
+<<<<<<< HEAD
 LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSF_RAW
 LOGICAL :: LFEMARSD
 LOGICAL :: LFEMARSD_WRITERAW
+=======
+>>>>>>> mf-CY46T1_bf.02
 LOGICAL :: LTOY42
 LOGICAL :: LSUSPQLIM
 LOGICAL :: LSPINT

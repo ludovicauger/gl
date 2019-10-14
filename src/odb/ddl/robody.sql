@@ -2,6 +2,8 @@
 //-- ODB/SQL file 'robody.sql'
 //
 //   Last updated:  08/04/2010 A. Fouilloux Remove tcwv_fg
+//   Last updated:  08/2018 F.Suzat report 43t2bf
+//   Last updated:  26/09/2018 F. Duruisseau :  add variable for Bayrad
 //
 // Yannick: hardcoded 3 in obs_diags_*
 
@@ -18,6 +20,7 @@ CREATE VIEW robody AS
          datum_event1@body UPDATED, datum_status@body UPDATED, // possibly updated
          an_depar UPDATED, fg_depar UPDATED,       // possibly updated
          actual_depar  UPDATED,                    // to pass actual departure from one subroutine to another (working ODB column)
+         actual_ndbiascorr UPDATED,      // to pass actual bias correction from one subroutine to another (work ODB column)
          hires@update[1:$NMXUPD] UPDATED,          // possibly updated
          lores@update[1:$NMXUPD] UPDATED,          // possibly updated
          qc_a UPDATED,                    // possibly updated
@@ -51,6 +54,8 @@ CREATE VIEW robody AS
          biascorr_fg,                     // possibly updated
          jacobian_peak              UPDATED, // MDB_JACOBIAN_PEAK
          jacobian_hpeak             UPDATED, // MDB_JACOBIAN_HPEAK
+         tbcorr@body,                  // possibly updated
+         wdeff_bcorr@body,             // possibly updated
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot@timeslot_index > 0) OR
 (timeslot@timeslot_index == $tslot))

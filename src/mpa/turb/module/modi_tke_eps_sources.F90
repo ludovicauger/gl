@@ -9,9 +9,11 @@ INTERFACE
                      & HTURBLEN,HTURBDIM,                               &
                      & HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,            &
                   & PTP,PRTKES,PRTHLS,PCOEF_DISS,PTDIFF,      &
-                  & PTDISS,PEDR,YDDDH)
+                  & PTDISS,PEDR,YDDDH, YDLDDH, YDMDDH)
 !
 USE DDH_MIX, ONLY : TYP_DDH
+USE YOMLDDH, ONLY : TLDDH
+USE YOMMDDH, ONLY : TMDDH
 !
 INTEGER,                 INTENT(IN)   :: KKA      !near ground array index  
 INTEGER,                 INTENT(IN)   :: KKU      !uppest atmosphere array index
@@ -49,6 +51,8 @@ REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PTDISS     ! Dissipation TKE term
 
 REAL, DIMENSION(:,:,:),  INTENT(INOUT)   ::  PEDR      ! eddy dissipation rate
 TYPE(TYP_DDH),                       INTENT(INOUT) :: YDDDH
+TYPE(TLDDH),                       INTENT(IN) :: YDLDDH
+TYPE(TMDDH),                       INTENT(IN) :: YDMDDH
 !
 !
 !

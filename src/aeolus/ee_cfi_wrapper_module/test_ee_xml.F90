@@ -7,7 +7,6 @@ program test_ee_xml
   !     created by:  J. de Kloe
   !
   !     Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     25-Jul-2006  J. de Kloe   added call to xml_tree_print()
   !     11-Jun-2007  J. de Kloe   adapted to changed xml_interface
   !     20-Jul-2007  J. de Kloe   added call to xml_tree_set_schema()
@@ -16,10 +15,10 @@ program test_ee_xml
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !     13-Jan-2011  J. de Kloe   import program_abort from Logging
   !     02-Dec-2014  J. de Kloe   add a test for xml_tree_set_schema_version
-  !
+  !     04-Sep-2015  J. de Kloe   disable second namespace
+  !     14-Sep-2015  J. de Kloe   add comment on failed schema handling call
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort
@@ -77,23 +76,25 @@ program test_ee_xml
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_namespace")
 
-  print *,"... Setting second namespace ..."
-  xml_namespace_uri="http://www.esa.int/schemas/ae/AUX_MET_12_01.01" 
-  call xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag,&
-                              xml_scope_name="xsi")
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"xml_tree_set_namespace")
+  ! no longer implemented
+  !print *,"... Setting second namespace ..."
+  !xml_namespace_uri="http://www.esa.int/schemas/ae/SECOND_NAMESPACE" 
+  !call xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag,&
+  !                            xml_scope_name="xsi")
+  !IF (error_flag .ne. no_error) &
+  !     call program_abort(error_flag,"xml_tree_set_namespace")
 
   schemaversion = "01.01"
   call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_set_schema_version")
 
-  schemaversion = "12.34"
-  call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag, &
-                                   xml_scope_name="xsi")
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"xml_tree_set_schema_version")
+  ! no longer implemented
+  !schemaversion = "12.34"
+  !call xml_tree_set_schema_version(xml_tree, schemaversion, error_flag, &
+  !                                 xml_scope_name="xsi")
+  !IF (error_flag .ne. no_error) &
+  !     call program_abort(error_flag,"xml_tree_set_schema_version")
 
 
 !  print *,"... Setting Schema ..."
@@ -168,11 +169,20 @@ program test_ee_xml
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_write")
 
+  ! regrettably, this call does NOTHING AT ALL
+  ! so we still have to revert to our own workarounds here...
+  !
+  ! fill schema attribute
+  !call xml_file_fill_schema_version(xml_tree, "test.xml", error_flag)
+  !IF (error_flag .ne. no_error) &
+  !     call program_abort(error_flag,"xml_file_fill_schema_version")
+
   ! free no longer needed memory
   print *,"... Cleaning up memory ..."
   call delete_xml_tree(xml_tree, error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"delete_xml_tree")
+
   !  #]
   !  #[ Program code for reading xml
   file_name = "simple_testdata.xml"

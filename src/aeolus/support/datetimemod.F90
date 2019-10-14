@@ -16,7 +16,6 @@ module DateTimeMod
   !                           and get_current_date_time
   ! 24-Nov-2005   J. de Kloe  adapted for use in the L2BP by making the 
   !                           seconds in time_type of type r8_
-  ! 12-May-2006   D. Tan      Null use of ParKind1 module
   ! 01-Mar-2007   J. de Kloe  fixed a small bug in time2string_sep_ms
   !                           and time2_string_ms
   ! 21-Mar-2007   J. de Kloe  fixed a small bug in local-time=>UTC correction
@@ -28,7 +27,6 @@ module DateTimeMod
   !  #]
   !  #[ Modules used: 
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE numerics, only: r8_, missing_indicator_real,    missing_real, &
                            missing_indicator_integer, missing_int
   USE ErrorHandler, only: error_invalid_date, &

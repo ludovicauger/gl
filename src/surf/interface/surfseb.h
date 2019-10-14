@@ -1,17 +1,18 @@
 INTERFACE
 SUBROUTINE SURFSEB   (YDSURF,KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
  & PTMST,PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
- & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
- & PSNS,PRSN,PHLICE, &
+ & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,PLAMSK,&
+ & PSNM,PRSN,PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PTHKICE,PSNTICE,&
  !out
  & PJS,PJQ,PSSK,PTSK,PSSH,PSLH,PSTR,PG0,&
  & PSL,PQL,&
- & LNEMOLIMTHK)
+ & LNEMOLIMTHK)  
 
 USE PARKIND1, ONLY : JPIM, JPRB
-USE, INTRINSIC :: ISO_C_BINDING
+USE ISO_C_BINDING
+
 
 !------------------------------------------------------------------------
 
@@ -37,7 +38,10 @@ USE, INTRINSIC :: ISO_C_BINDING
 
 !  REVISION HISTORY:
 !    J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!    E. Dutra/G. Balsamo  01-05-08 lake tile
 !    Linus Magnusson   10-09-28 Sea-ice 
+!    G. Balsamo/A. Beljaars 09-08-2013 snow scheme stability fix
+!      I. Sandu    24-02-2014  Lambda skin values by vegetation type instead of tile
 
 !  INTERFACE: 
 
@@ -46,8 +50,8 @@ USE, INTRINSIC :: ISO_C_BINDING
 !      KFDIA   :    End point in arrays
 !      KLON    :    Length of arrays
 !      KTILES  :    Number of tiles
-!      KTVL    :    Dominant low vegetation type
-!      KTVH    :    Dominant high vegetation type
+!      KTVL    :    Low vegetation type 
+!      KTVH    :    High vegetation type
 
 !    Reals with tile index (In): 
 !      PTMST   :    Time Step
@@ -61,10 +65,8 @@ USE, INTRINSIC :: ISO_C_BINDING
 !      PALPHAS :    multiplier of qs in moisture flux eq.      (-)
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
-!      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)  (K) 
-!      PSNS    :    Snow mass per unit area                    (kg/m2)
-!      PSNS    :    Snow density                               (kg/m3)
-!      PHLICE  :    Lake ice thickness                         (m) 
+!      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)(K) 
+!      PLAMSK  :    Skin conductivity                          ( W m-2 K
 
 !    Reals independent of tiles (In):
 !      PSLRFL  :    Net long wave radiation at the surface     (W/m2) 
@@ -74,6 +76,9 @@ USE, INTRINSIC :: ISO_C_BINDING
 !      PBSL    :    Bsl in Sl=Asl*Js+Bsl                       (J/kg)
 !      PAQL    :    Aql in Ql=Aql*Jq+Bql                       (m2s/kg)
 !      PBQL    :    Bql in Ql=Aql*Jq+Bql                       (kg/kg)
+!      PTHKICE :    Sea ice thickness                          (m)
+!      PSNTICE :    Thickness of snow layer on sea ice         (m)
+!      PSNM    :    Snow mass per unit area                    (kg/m2)
 
 !    Reals with tile index (Out):
 !      PJS     :    Flux of dry static energy                  (W/m2)
@@ -109,7 +114,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST
 
@@ -124,6 +129,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHAS(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSRF(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAMSK(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKRAD(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(:) 
@@ -131,11 +137,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PASL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBQL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNM(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJS(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJQ(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSK(:,:) 
@@ -146,7 +152,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTR(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PG0(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSL(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQL(:) 
-LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK 
+LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
 
 
 !     ------------------------------------------------------------------

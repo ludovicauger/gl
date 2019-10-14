@@ -1,4 +1,4 @@
-SUBROUTINE OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVAZIN,YD_PVAZOUT,YDVARBC)
+SUBROUTINE OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YD_PVAZIN,YD_PVAZOUT)
 
 !**** *OPK* - Computes resultant control vector for linear operator
 
@@ -48,10 +48,12 @@ SUBROUTINE OPK(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVAZIN,YD_PVAZOUT,YDVARBC)
 !      K. Yessad (Jan 2011): new architecture for LBC modules and set-up.
 !      M.Fisher 15-Feb-2013 SCALP_SRUCT
 !      K. Yessad (July 2014): Move some variables.
-!      A. Geer      27-Jul-2015   VarBC is now an object passed by argument, for OOPS
+!      A. Geer      27-Jul-2015  VarBC is now an object passed by argument, for OOPS
+!      O. Marsden   August 2016  Removed use of SPA3
 
 !     ------------------------------------------------------------------
 
+USE TYPE_MODEL   , ONLY : MODEL
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
 USE MTRAJ_MOD  , ONLY : MTRAJ
@@ -59,24 +61,21 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF, LOBS, LELAM, LOBSC1, LOBSREF, LSIMOB, NCNTVAR  
-USE YOMRIP   , ONLY : YRRIP
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : SCALP_STRUCT
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,&
  & NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,LSPTRLC0 ,&
- & LSPTRLC1 ,LNEWNORMT0,LFORCE  ,LFORCEWR, L_UNPREDICTABLE_COMPONENTS ,&
+ & LSPTRLC1 ,LNEWNORMT0,LFORCE  ,LFORCEWR, &
  & L_SOS, L_EOFS, TSTEP_STATE_4D,&
  & L_SUBSPACE_SVS,N_DIM_SUBSPACE, YV_SUBSPACE
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMJG    , ONLY : JB_STRUCT
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-USE YOMSP    , ONLY : SPA3
-USE ELBC0A_MOD,ONLY : NECRIPL  ,NECOTL   ,NECOAD
-USE CONTROL_VECTORS
+USE YEMLBC_INIT,ONLY : NECRIPL  ,NECOTL   ,NECOAD
+USE CONTROL_VECTORS_MOD
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
-USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMSPJB , ONLY : BACKGROUND
 USE YOMTRAJ , ONLY : TRAJEC
 
@@ -84,12 +83,12 @@ USE YOMTRAJ , ONLY : TRAJEC
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
-TYPE(FIELDS),         INTENT(INOUT) :: YDFIELDS
-TYPE(MTRAJ),          INTENT(INOUT) :: YDMTRAJ
-TYPE(CONTROL_VECTOR), INTENT(IN)    :: YD_PVAZIN
-TYPE(CONTROL_VECTOR), INTENT(INOUT) :: YD_PVAZOUT
-TYPE(CLASS_VARBC),    INTENT(INOUT) :: YDVARBC
+TYPE(GEOMETRY)      ,INTENT(INOUT) :: YDGEOMETRY  !! INOUT needed for call to OPM
+TYPE(FIELDS)        ,INTENT(INOUT) :: YDFIELDS
+TYPE(MTRAJ)         ,INTENT(INOUT) :: YDMTRAJ
+TYPE(MODEL)         ,INTENT(INOUT) :: YDMODEL
+TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PVAZIN
+TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PVAZOUT
 
 !     ------------------------------------------------------------------
 TYPE(CONTROL_VECTOR) :: YL_ZWEIGHTS, YL_ZZERO
@@ -109,34 +108,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cainad.intfb.h"
 #include "cainin.intfb.h"
 #include "caininad.intfb.h"
-#include "chavar.intfb.h"
-#include "chavarad.intfb.h"
-#include "chavarin.intfb.h"
-#include "chavarinad.intfb.h"
 #include "chnorm.intfb.h"
 #include "cnt3ad.intfb.h"
 #include "cnt3tl.intfb.h"
-#include "cvaru2i.intfb.h"
-#include "cvaru2iad.intfb.h"
 #include "echnorm.intfb.h"
 #include "eof_matrix.intfb.h"
 #include "esptrlcz.intfb.h"
 #include "lcnorad.intfb.h"
 #include "lcnortl.intfb.h"
-#include "lcztoifs.intfb.h"
-#include "opm.intfb.h"
 #include "scaas.intfb.h"
 #include "sptrlcz.intfb.h"
-#include "su2yom.intfb.h"
-#include "suscal.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('OPK',0,ZHOOK_HANDLE)
-ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5,YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, &
- & YDSURF=>YDFIELDS%YRSURF, YDDIM=>YDGEOMETRY%YRDIM, &
- & YDDIMV=>YDGEOMETRY%YRDIMV, YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
+ASSOCIATE(YDGFL5=>YDMTRAJ%YRGFL5, &
+ & YDGMV5=>YDMTRAJ%YRGMV5, YDGFL=>YDFIELDS%YRGFL,YDGMV=>YDFIELDS%YRGMV, YDSURF=>YDFIELDS%YRSURF, &
+ & YDDIM=>YDGEOMETRY%YRDIM, YDDIMV=>YDGEOMETRY%YRDIMV, &
+ & YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDRIP=>YDMODEL%YRML_GCONF%YRRIP)
 
-ASSOCIATE(NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
+ASSOCIATE(NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !*    0. Variable initialization
@@ -190,17 +180,15 @@ IF (L_EOFS) THEN
 
 !     EOF MATRIX  (integral over time of M M*)
 
-  CALL EOF_MATRIX(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVAZIN,YD_PVAZOUT,YDVARBC)
+  CALL EOF_MATRIX(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,YD_PVAZIN,YD_PVAZOUT)
 
-ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
+ELSEIF (NLANTYPE==1) THEN
 !     ------------------------------------------------------------------
 
 !     NLANTYPE=1: linear and adjoint integration with
 !                 - local projection operator
 !                 - initial spectral truncation
 !                 - final spectral truncation
-!     NLANTYPE=10: singular vectors of M^2 (pseudo-Hankel singular vectors)
-!     NLANTYPE=11: pseudo-Hankel balancing transformation vectors
 
 !     Solve the eigenvalue problem of the operator:
 !     E(-1/2).CN0*.S0*.L*.T*.S1*.E.S1.T.L.S0.CN0.E(-1/2)=
@@ -251,31 +239,31 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
 !     - canonical inject
 
-  CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
+  CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZX)
 
 !     - re-definition of norm at t0 
 
   IF (LNEWNORMT0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
+    CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZX)
     IF (.NOT.LELAM) THEN
-      CALL CHNORM(YDGEOMETRY,YDGFL,YL_ZVAZX,YL_ZVAZG,YDVARBC)
+      CALL CHNORM(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YL_ZVAZX,YL_ZVAZG)
     ELSE
-      CALL ECHNORM(YDGEOMETRY,YDGFL,YL_ZVAZX,YL_ZVAZG,YDVARBC)
+      CALL ECHNORM(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YL_ZVAZX,YL_ZVAZG)
     ENDIF
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
   ENDIF
 
 !     - spectral truncation
 
   IF (LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
+    CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZX)
     YL_ZVAZG=YL_ZVAZX
     IF (.NOT.LELAM) THEN
       CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
     ELSE
       CALL ESPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
     ENDIF
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
 
 !     - norm control
 
@@ -286,74 +274,50 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
   IF (LFORCE) THEN
     LFORCEWR=.TRUE.
-    CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+    CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
     LFORCEWR=.FALSE.
     CALL ALLOCATE_CTLVEC(YL_ZZERO)
     YL_ZZERO=0.0_JPRB
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZZERO,YDVARBC)
+    CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZZERO)
     CALL DEALLOCATE_CTLVEC(YL_ZZERO)
   ENDIF
 
-!     - sqrt(background covariance)
-
-  IF (L_UNPREDICTABLE_COMPONENTS) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    NCNTVAR=2
-    JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-    CALL CHAVARIN(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,YL_ZVAZG,BACKGROUND,TRAJEC(0),YDVARBC,JB_STRUCT)
-  ENDIF
 
 !     - linear integration (adjoint if calculating EOFs)
 
   N1HIS=0
-  CALL CNT3TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+  CALL CNT3TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
   N1HIS=1
 
-!     - inverse(sqrt(background covariance))
-
-  IF (L_UNPREDICTABLE_COMPONENTS) THEN
-    NCNTVAR=2
-    JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-    CALL CHAVAR(YDGEOMETRY,YDGFL,YDGMV,YDGMV5,YL_ZVAZG,BACKGROUND,TRAJEC(0),YDVARBC,JB_STRUCT)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-  IF (NLANTYPE==10 .OR. NLANTYPE==11) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    WHERE (SCALP_STRUCT%YSCALPSQRT%DATA(:)==0.0_JPRB) YL_ZVAZX%DATA(:)=0.0_JPRB
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    CALL CNT3TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-  ENDIF
-  N1HIS=1
 
 !     - norm control
 
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+  CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
   CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV2)
 
 !     - call operator to localize the output field into a defined area
 !       in gg space
 
   IF(LOCNORM) THEN
-    CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+    CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
 
 !     - norm control
 
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
     CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV3)
   ENDIF
 
 !     - spectral truncation
 
   IF (LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
+    CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZX)
     YL_ZVAZG=YL_ZVAZX
     IF (.NOT.LELAM) THEN
       CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
     ELSE
       CALL ESPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
     ENDIF
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
 
 !     - norm control
 
@@ -362,7 +326,7 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
 !     - inv of canonical inj
 
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+  CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
 
 !     - norm control
 
@@ -377,87 +341,62 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
 !     - adj of inverse of canonical injection
 
-  CALL CAININAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+  CALL CAININAD(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
 
 !     - adj of spectral truncation
 
   IF(LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
+    CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZX)
     YL_ZVAZG=YL_ZVAZX
     IF (.NOT.LELAM) THEN
       CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
     ELSE
       CALL ESPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
     ENDIF
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
   ENDIF
 
 !     - adj of localization operator
 
-  IF(LOCNORM) CALL LCNORAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+  IF(LOCNORM) CALL LCNORAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
 
-!     - adj inverse(sqrt(background covariance))
-
-  IF (L_UNPREDICTABLE_COMPONENTS) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    NCNTVAR=2
-    JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-    CALL CHAVARAD(YDGEOMETRY,YDGFL,YDGMV,YDGMV5,YL_ZVAZX,BACKGROUND,TRAJEC(0),YDVARBC,JB_STRUCT)
-  ENDIF
 
 !     - adj of linear integration (linear integration if calculating EOFs)
 
   N1HIS=0
-  CALL CNT3AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
+  CALL CNT3AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
   N1HIS=1
 
-!     - adj sqrt(background covariance)
-
-  IF (L_UNPREDICTABLE_COMPONENTS) THEN
-    YL_ZVAZX=0.0_JPRB
-    NCNTVAR=2
-    JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-    CALL CHAVARINAD(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,YL_ZVAZX,BACKGROUND,TRAJEC(0),YDVARBC,JB_STRUCT)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-  ENDIF
-
-  IF (NLANTYPE==10 .OR. NLANTYPE==11) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    WHERE (SCALP_STRUCT%YSCALPSQRT%DATA(:)==0.0_JPRB) YL_ZVAZG%DATA(:)=0.0_JPRB
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    CALL CNT3AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-  ENDIF
-  N1HIS=1
 
 !     - adj of spectral truncation
 
   IF(LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
+    CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZX)
     YL_ZVAZG=YL_ZVAZX
     IF (.NOT.LELAM) THEN
       CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
     ELSE
       CALL ESPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
     ENDIF
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
   ENDIF
 
 !     - adj of re-definition of norm at t0 
 
   IF (LNEWNORMT0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
+    CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZX)
     IF (.NOT.LELAM) THEN
-      CALL CHNORM(YDGEOMETRY,YDGFL,YL_ZVAZX,YL_ZVAZG,YDVARBC)
+      CALL CHNORM(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YL_ZVAZX,YL_ZVAZG)
     ELSE
-      CALL ECHNORM(YDGEOMETRY,YDGFL,YL_ZVAZX,YL_ZVAZG,YDVARBC)
+      CALL ECHNORM(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YDMODEL%YRML_DYN%YRDYN,YL_ZVAZX,YL_ZVAZG)
     ENDIF
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
   ENDIF
 
 !     - adj of canonical injection
 
   YL_ZVAZG=0.0_JPRB
-  CALL CAINAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+  CALL CAINAD(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
 
 !     - norm control
 
@@ -486,13 +425,13 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 
   IF (L_SOS) THEN
     YL_ZVAZX%DATA =YD_PVAZIN%DATA  * SCALP_STRUCT%YRSCALPSQRT%DATA 
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    IF (LOCNORM) CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAIN(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZX)
+    IF (LOCNORM) CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
+    CALL CAININ(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
     YL_ZVAZG%DATA = 0.5 * YL_ZVAZG%DATA
-    CALL CAININAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    IF (LOCNORM) CALL LCNORAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-    CALL CAINAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
+    CALL CAININAD(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
+    IF (LOCNORM) CALL LCNORAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL)
+    CALL CAINAD(YDGEOMETRY,YDFIELDS,YDMODEL%YRML_GCONF,YL_ZVAZG)
     YL_ZVAZX%DATA =YD_PVAZIN%DATA  * SCALP_STRUCT%YSCALPSQRT%DATA
     YD_PVAZOUT%DATA = TSTEP_STATE_4D*(YD_PVAZOUT%DATA + 0.5*YL_ZVAZG%DATA(:))
   ENDIF
@@ -542,857 +481,8 @@ ELSEIF (NLANTYPE==1 .OR. NLANTYPE==10 .OR. NLANTYPE==11) THEN
 !     WRITE(NULOUT,'(''         THETA4= '',E26.20)') ZTHETA4
 
 !     ------------------------------------------------------------------
-ELSEIF(NLANTYPE == 2) THEN
-!     ------------------------------------------------------------------
-
-!     - NLANTYPE=2: linear and adjoint integration with covariance matrix
-!                   constraint with
-!                 - local projection operator
-!                 - initial spectral truncation
-!                 - final spectral truncation
-
-!     Solve the eigenvalue problem of the operator:
-!     R(-1/2).V*.S0*.L*.T*.S1*.E.S1.T.L.S0.V.R(-1/2)
-
-!     - coord trans from real to complex [ R(-1/2) ]
-!     - canonical injection
-!     - spectral truncation [ S0 ]
-!     - coordinate transformation using covariance matrix [ V ]
-!     - linear integration [ L ]
-!     - gg localization [ T ]
-!     - spectral truncation [ S1 ]
-!     - inverse of can inj
-!     - adjoint of the inverse of the canonical injection [ E ]
-!     - adj of spectral truncation [ S1* ]
-!     - adj of gg localization [ T* ]
-!     - adj of linear integration [ L* ]
-!     - adj of coordinate transformation [ V* ]
-!     - adj of spectral truncation [ S0* ]
-!     - inverse of canonical injection
-!     - adj of coord trans from real to complex [ R(-1/2) ]
-
-!     - norm control
-
-  ZNORMV0LAN=DOT_PRODUCT(YD_PVAZIN,YD_PVAZIN)
-
-!     - coord tranf from real to complex
-
-  ITYPE=1
-  CALL LCZTOIFS(YDGEOMETRY,ITYPE,YD_PVAZIN,YL_ZVAZX)
-
-!     - canonical inject
-
-  CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-
-!     - coordinate transformation form the variables defined in the space
-!       where the pdf is isotropic, to model variables
-
-! CALL ABOR1('OPK: ALL THESE CALLS TO CVARU3.. BROKEN/MH')
-!!  CALL CVARU3I
-  CALL CVARU2I(YDGEOMETRY,JB_STRUCT)
-
-!     - norm control
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-  CALL SCAAS(IDUM,YL_ZVAZX,YL_ZVAZX,ZNORMV1)
-
-!     - spectral truncation
-
-  IF (LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV7)
-  ENDIF
-
-!     - linear integration
-
-  N1HIS=0
-  CALL CNT3TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-  N1HIS=1
-
-!     - norm control
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-  CALL SCAAS(IDUM,YL_ZVAZX,YL_ZVAZX,ZNORMV2)
-
-!     - call operator to localize the output field into a defined area
-!       in gg space
-
-  IF(LOCNORM) THEN
-    CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-
-!     - norm control
-
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV3)
-  ENDIF
-
-!     - spectral truncation
-
-  IF (LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV4)
-  ENDIF
-
-!     - inv of canonical inj
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-  CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV5)
-
-!     - adj of canonical injection
-
-  CALL CAININAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - adj of spectral truncation
-
-  IF(LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of localization operator
-
-  IF(LOCNORM) CALL LCNORAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-
-!     - adj of linear integration
-
-  N1HIS=0
-  CALL CNT3AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-  N1HIS=1
-
-!     - adj of spectral truncation
-
-  IF(LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of coordinate transf
-
-  CALL CVARU2IAD(YDGEOMETRY,JB_STRUCT)
-!  CALL CVARU3IAD
-
-!     - inv of canonical injection
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-
-!     - adj of coord tranf from real to complex
-
-  ITYPE=1
-  CALL LCZTOIFS(YDGEOMETRY,ITYPE,YL_ZVAZX,YD_PVAZOUT)
-
-!     - norm control
-
-  ZNORMV6LAN=DOT_PRODUCT(YD_PVAZOUT,YD_PVAZOUT)
-
-!     - Output the norm control
-
-  WRITE(NULOUT,'('' >> Sub OPK <<'')')
-  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
-!     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
-!     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-  WRITE(NULOUT,'('' V0: input vector '')')
-  WRITE(NULOUT,'('' V1: vector after coord transf'')')
-  WRITE(NULOUT,'('' V7: vector after SPTRLCZTL (t=0) '')')
-  WRITE(NULOUT,'('' V2: vector after CNT3TL '')')
-  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-  WRITE(NULOUT,'('' V4: vector after SPTRLCZTL (t=end) '')')
-  WRITE(NULOUT,'('' V5: vector before adj int '')')
-  WRITE(NULOUT,'('' V6: output vector '')')
-!     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
-!     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
-!     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
-!     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-  WRITE(NULOUT,'(''     |V1|2= '',E26.20)') ZNORMV1
-  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-  WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
-  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-  WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
-  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
-!     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
-!     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
-!     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
-!     WRITE(NULOUT,'(''         THETA4= '',E26.20)') ZTHETA4
-
-!     ------------------------------------------------------------------
-ELSEIF(NLANTYPE == 3) THEN
-!     ------------------------------------------------------------------
-
-!     - NLANTYPE=3: covariance matrix eigenvectors with
-!                 - local projection operator
-!                 - initial spectral truncation
-!                 - final spectral truncation
-
-!     Solve the eigenvalue problem of the operator:
-!     R(-1/2).V*.S0*.T*.S1*.E.S1.T.S0.V.R(-1/2)
-
-!     - coord transf from real to complex [ R(-1/2) ]
-!     - canonical injection
-!     - coordinate transformation [ V ]
-!     - spectr trunc [ S0 ]
-!     - gg localization [ T ]
-!     - spectr trunc [ S1 ]
-!     - inverse of can inj
-!     - adjoint of the inverse of the canonical injection [ E ]
-!     - adj of spectr trunc [ S1* ]
-!     - adj of gg localization [ T* ]
-!     - adj of spectr trunc [ S0* ]
-!     - adj of coordinate transformation [ V* ]
-!     - inverse of can inj
-!     - adj of coord transf from real to complex [ R(-1/2) ]
-
-!     - norm control
-
-  ZNORMV0LAN=DOT_PRODUCT(YD_PVAZIN,YD_PVAZIN)
-
-!     - coord tranf from real to complex
-
-  ITYPE=1
-  CALL LCZTOIFS(YDGEOMETRY,ITYPE,YD_PVAZIN,YL_ZVAZX)
-
-!     - canonical inject
-
-  CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-
-!     - coordinate transformation form the variables defined in the space
-!       where the pdf is isotropic, to model variables
-
-! CALL ABOR1('OPK: ALL THESE CALLS TO CVARU3.. BROKEN/MH')
-!  CALL CVARU3I
-  CALL CVARU2I(YDGEOMETRY,JB_STRUCT)
-
-!     - norm control
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-  CALL SCAAS(IDUM,YL_ZVAZX,YL_ZVAZX,ZNORMV1)
-
-!     - spectral truncation
-
-  IF (LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV7)
-  ENDIF
-
-!     - call operator to localize the output field into a defined area
-!       in gg space
-
-  IF(LOCNORM) THEN
-    CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-
-!     - norm control
-
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV3)
-  ENDIF
-
-!     - spectral truncation
-
-  IF (LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV4)
-  ENDIF
-
-!     - inv of canonical inj
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-  CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV5)
-
-!     - adj of canonical injection
-
-  CALL CAININAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - adj of spectral truncation
-
-  IF(LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of localization operator
-
-  IF(LOCNORM) CALL LCNORAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-
-!     - adj of spectral truncation
-
-  IF(LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of coordinate transf
-
-  CALL CVARU2IAD(YDGEOMETRY,JB_STRUCT)
-! CALL ABOR1('OPK: ALL THESE CALLS TO CVARU3.. BROKEN/MH')
-!  CALL CVARU3IAD
-
-!     - inv of canonical injection
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-
-!     - adj of coord tranf from real to complex
-
-  ITYPE=1
-  CALL LCZTOIFS(YDGEOMETRY,ITYPE,YL_ZVAZX,YD_PVAZOUT)
-
-!     - norm control
-
-  ZNORMV6LAN=DOT_PRODUCT(YD_PVAZOUT,YD_PVAZOUT)
-
-!     - Output the norm control
-
-  WRITE(NULOUT,'('' >> Sub OPK <<'')')
-  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
-!     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
-!     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-  WRITE(NULOUT,'('' V0: input vector '')')
-  WRITE(NULOUT,'('' V1: vector after coord trans'')')
-  WRITE(NULOUT,'('' V7: vector after SPTRLCZTL (t=0) '')')
-  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-  WRITE(NULOUT,'('' V4: vector after SPTRLCZTL (t=end) '')')
-  WRITE(NULOUT,'('' V5: vector before adj int '')')
-  WRITE(NULOUT,'('' V6: output vector '')')
-!     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
-!     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
-!     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
-!     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-  WRITE(NULOUT,'(''     |V1|2= '',E26.20)') ZNORMV1
-  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-  WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
-  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
-!     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
-!     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
-!     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
-!     WRITE(NULOUT,'(''         THETA4= '',E26.20)') ZTHETA4
-
-!     ------------------------------------------------------------------
-
-!     ------------------------------------------------------------------
-ELSEIF(NLANTYPE == 4) THEN
-!     ------------------------------------------------------------------
-
-!     NLANTYPE=4: adaption of nlantype=1 to run in NCONF=131
-!                 - linear and adjoint integration with
-!                 - local projection operator
-!                 - initial spectral truncation
-!                 - final spectral truncation
-
-!     Solve the eigenvalue problem of the operator:
-!     E(-1/2).S0*.L*.T*.S1*.E.S1.T.L.S0.E(-1/2)=
-!     = E(1/2).E(-1).S0*.L*.T*.S1*.E.S1.T.L.S0.E(-1/2)
-
-!     - coordinate transformation from variables normalized with respect
-!       to the canonical Euclidean product (as in the Lanczos code), to
-!       variables normalized with respect to the SCALP norm ( as in IFS)
-!       [ E(-1/2) ]
-!     - canonical injection
-!     - spectral truncation [ S0 ]
-!     - linear integration [ L ]
-!     - gg localization [ T ]
-!     - spectral truncation [ S1 ]
-!     - inv of canonical inj
-!     - adjoint of the inverse of the canonical injection [ E ]
-!     - adj of spectral truncation [ S1* ]
-!     - adj of gg localization [ T* ]
-!     - adj of linear integration [ L* ]
-!     - adj of spectral truncation [ S0* ]
-!     - adj of can inj [ E(-1) ]
-!     - inverse of coord transformation [ E(1/2) ]
-
-!     - norm control
-
-! setting in 601
-
-  L131TL=.FALSE.
-  LOBSTL=.FALSE.
-  LSIMOB=.TRUE.
-  LOBS=.FALSE.
-
-! needed for nstar2 & nstop2 & nstp
-
-  CALL SU2YOM
-
-  WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',&
-   & NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2  
-
-  NCONF=601
-  CALL SUSCAL(YDGEOMETRY,YDFIELDS,YDMTRAJ,SCALP_STRUCT,YDVARBC,JB_STRUCT)
-
-!----------------------------------------------------
-
-  ZNORMV0LAN=DOT_PRODUCT(YD_PVAZIN,YD_PVAZIN)
-
-!     - from pseudo-variables to IFS-variables in complex space
-
-  YL_ZVAZX%DATA = YD_PVAZIN%DATA * SCALP_STRUCT%YRSCALPSQRT%DATA
-
-!     - norm control
-
-  CALL SCAAS(IDUM,YL_ZVAZX,YL_ZVAZX,ZNORMV0)
-
-!     - canonical inject
-
-  CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-
-!     - re-definition of norm at t0 
-
-  IF (LNEWNORMT0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    CALL CHNORM(YDGEOMETRY,YDGFL,YL_ZVAZX,YL_ZVAZG,YDVARBC)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - spectral truncation
-
-  IF (LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV7)
-  ENDIF
-
-!     - linear integration
-
-  N1HIS=0
-  CALL CNT3TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-  N1HIS=1
-
-!     - norm control
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV2)
-
-!     - call operator to localize the output field into a defined area
-!       in gg space
-
-  IF(LOCNORM) THEN
-    CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-
-!     - norm control
-
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV3)
-  ENDIF
-
-!     - spectral truncation
-
-  IF (LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-    CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV4)
-  ENDIF
-
-!     - inv of canonical inj
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-  CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV5)
-
-!     - adj of inverse of canonical injection
-
-  CALL CAININAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - adj of spectral truncation
-
-  IF(LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of localization operator
-
-  IF(LOCNORM) CALL LCNORAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-
-!     - adj of linear integration
-
-  N1HIS=0
-  CALL CNT3AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-  N1HIS=1
-
-!     - adj of spectral truncation
-
-  IF(LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of re-definition of norm at t0 
-
-  IF (LNEWNORMT0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    CALL CHNORM(YDGEOMETRY,YDGFL,YL_ZVAZX,YL_ZVAZG,YDVARBC)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of canonical injection
-
-  YL_ZVAZG=0.0_JPRB
-  CALL CAINAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-
-!     - norm control
-
-  CALL SCAAS(IDUM,YL_ZVAZG,YL_ZVAZG,ZNORMV6)
-
-!     - from IFS-variables to pseudo-variables
-
-  YD_PVAZOUT%DATA=YL_ZVAZG%DATA*SCALP_STRUCT%YSCALPSQRT%DATA
-
-!     - norm control
-
-  ZNORMV6LAN=DOT_PRODUCT(YD_PVAZOUT,YD_PVAZOUT)
-
-!     - output the norm control
-
-  WRITE(NULOUT,'('' >> Sub OPK <<'')')
-  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
-!     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
-!     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-  WRITE(NULOUT,'('' V0: input vector '')')
-  WRITE(NULOUT,'('' V7: vector after SPTRLCZ (t=0) '')')
-  WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
-  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-  WRITE(NULOUT,'('' V4: vector after SPTRLCZ (t=end) '')')
-  WRITE(NULOUT,'('' V5: vector before adj int '')')
-  WRITE(NULOUT,'('' V6: output vector '')')
-!     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
-!     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
-!     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
-!     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-  WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
-  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-  WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
-  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-  WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
-  WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
-  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
-!     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
-!     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
-!     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
-!     WRITE(NULOUT,'(''         THETA4= '',E26.20)') ZTHETA4
-
-!     ------------------------------------------------------------------
-!     ------------------------------------------------------------------
-ELSEIF ( (NLANTYPE == 5).OR.(NLANTYPE == 6).OR.(&
-   & NLANTYPE == 8).OR.(NLANTYPE == 9)     ) THEN  
-!     ------------------------------------------------------------------
-
-!     NLANTYPE=5/6/8/9: adaption of nlantype=1 to run in control space
-!                    nlantype=5:  OPM is identity
-!                    nlantype=6:  OPM is Hessian
-!                    -linear and adjoint integration with
-!                    - local projection operator
-!                    - initial spectral truncation
-!                    - final spectral truncation
-
-!     Solve the eigenvalue problem of the operator:
-!     E(-1/2).S0*.L*.T*.S1*.E.S1.T.L.S0.E(-1/2)=
-!     = E(1/2).E(-1).S0*.L*.T*.S1*.E.S1.T.L.S0.E(-1/2)
-
-!     - coordinate transformation from variables normalized with respect
-!       to the canonical Euclidean product (as in the Lanczos code), to
-!       variables normalized with respect to the SCALP norm ( as in IFS)
-!       [ E(-1/2) ]
-!     - canonical injection
-!     - spectral truncation [ S0 ]
-!     - linear integration [ L ]
-!     - gg localization [ T ]
-!     - spectral truncation [ S1 ]
-!     - inv of canonical inj
-!     - adjoint of the inverse of the canonical injection [ E ]
-!     - adj of spectral truncation [ S1* ]
-!     - adj of gg localization [ T* ]
-!     - adj of linear integration [ L* ]
-!     - adj of spectral truncation [ S0* ]
-!     - adj of can inj [ E(-1) ]
-!     - inverse of coord transformation [ E(1/2) ]
-
-  WRITE(NULOUT,*) 'VARIATIONAL LOGICALS BEFORE OPK'
-
-  WRITE(NULOUT,'('' L131TL='',L1)') L131TL
-  WRITE(NULOUT,'('' LOBSTL='',L1)') LOBSTL
-  WRITE(NULOUT,'('' LSIMOB='',L1)') LSIMOB
-  WRITE(NULOUT,'('' LOBSREF='',L1)') LOBSREF
-  WRITE(NULOUT,'('' LOBSC1='',L1)') LOBSC1
-  WRITE(NULOUT,'('' LOBS='',L1)') LOBS
-
-  CALL ALLOCATE_CTLVEC(YL_ZVAZY)
-  CALL ALLOCATE_CTLVEC(YL_ZVAZH)
-  CALL ALLOCATE_CTLVEC(YL_ZWEIGHTS)
-
-! setting in 601
-
-  L131TL=.FALSE.
-  LOBSTL=.FALSE.
-  LSIMOB=.TRUE.
-  LOBS=.FALSE.
-
-! copy the energy inner product weights into ZWEIGHTS
-
-  NCONF=601
-  CALL SUSCAL(YDGEOMETRY,YDFIELDS,YDMTRAJ,SCALP_STRUCT,YDVARBC,JB_STRUCT)
-  YL_ZWEIGHTS = SCALP_STRUCT%YSCALP
-
-! reset SCALP to the spectral inner product
-
-  NCONF=131
-  CALL SUSCAL(YDGEOMETRY,YDFIELDS,YDMTRAJ,SCALP_STRUCT,YDVARBC,JB_STRUCT)
-
-! needed for nstar2 & nstop2 & nstp
-
-  CALL SU2YOM
-
-  WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',&
-   & NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2  
-
-!     - norm control
-
-  ZNORMV0LAN = DOT_PRODUCT(YD_PVAZIN,YD_PVAZIN)
-
-! from Euclidean inner product to spectral inner product
-
-  YL_ZVAZX%DATA = YD_PVAZIN%DATA * SCALP_STRUCT%YRSCALPSQRT%DATA
-
-  ZNORMV0 = DOT_PRODUCT(YL_ZVAZX,YL_ZVAZX,YL_ZWEIGHTS)
-
-! from control to model variables
-
-  JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-  YL_ZVAZY = YL_ZVAZX
-  CALL CHAVARIN(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,YL_ZVAZY,BACKGROUND,TRAJEC(0),YDVARBC,JB_STRUCT)
-  JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
-
-!     - zero specific humidity
-
-  SPA3%Q(:,:) = 0.0_JPRB
-
-!     - spectral truncation
-
-  IF (LSPTRLC0) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    ZNORMV7 = DOT_PRODUCT(YL_ZVAZG,YL_ZVAZG,YL_ZWEIGHTS)
-  ENDIF
-
-!     - extra projection
-
-!     - linear integration
-
-  N1HIS=0
-  NCONF=601
-  CALL CNT3TL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-  NCONF=131
-  N1HIS=1
-
-  CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ZNORMV2 = DOT_PRODUCT(YL_ZVAZG,YL_ZVAZG,YL_ZWEIGHTS)
-
-!     - call operator to localize the output field into a defined area
-!       in gg space
-
-  IF(LOCNORM) THEN
-    CALL LCNORTL(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    ZNORMV3 = DOT_PRODUCT(YL_ZVAZG,YL_ZVAZG,YL_ZWEIGHTS)
-  ENDIF
-
-!     - spectral truncation
-
-  IF (LSPTRLC1) THEN
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
-    CALL CAIN(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-    ZNORMV4 = DOT_PRODUCT(YL_ZVAZG,YL_ZVAZG,YL_ZWEIGHTS)
-  ENDIF
-
-!     - inv of canonical inj
-
-!     - adj of inverse of canonical injection
-
-  IF(NLANTYPE == 8.OR. NLANTYPE == 9) THEN
-    JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-    SPA3%Q(:,:) = 0.0_JPRB
-    CALL CHAVAR(YDGEOMETRY,YDGFL,YDGMV,YDGMV5,YL_ZVAZH,BACKGROUND,TRAJEC(0),YDVARBC,JB_STRUCT)
-    CALL CHAVARAD(YDGEOMETRY,YDGFL,YDGMV,YDGMV5,YL_ZVAZH,BACKGROUND,TRAJEC(0),YDVARBC,JB_STRUCT)
-    SPA3%Q(:,:) = 0.0_JPRB
-    JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
-  ELSE
-    CALL CAININ(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG%DATA=YL_ZVAZX%DATA*YL_ZWEIGHTS%DATA*SCALP_STRUCT%YRSCALP%DATA
-    CALL CAININAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of spectral truncation
-
-  IF(LSPTRLC1) THEN
-    CALL CAINAD(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN1,NWTRMAX1)
-    CALL CAININAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - adj of localization operator
-
-  IF(LOCNORM) CALL LCNORAD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-
-!     - adj of linear integration
-
-  N1HIS=0
-  NCONF=601
-  CALL CNT3AD(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-  NCONF=131
-  N1HIS=1
-
-!     - adjoint of extra projection
-
-!     - adj of spectral truncation
-
-  IF(LSPTRLC0) THEN
-    CALL CAINAD(YDGEOMETRY,YDGFL,YL_ZVAZX,YDVARBC)
-    YL_ZVAZG=YL_ZVAZX
-    CALL SPTRLCZ(YDGEOMETRY,YL_ZVAZG,NWTRMIN0,NWTRMAX0)
-    CALL CAININAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ENDIF
-
-!     - zero specific humidity
-
-  SPA3%Q(:,:) = 0.0_JPRB
-
-  YL_ZVAZG=0.0_JPRB
-  CALL CAINAD(YDGEOMETRY,YDGFL,YL_ZVAZG,YDVARBC)
-  ZNORMV6 = DOT_PRODUCT(YL_ZVAZG,YL_ZVAZG,YL_ZWEIGHTS)
-
-  JB_STRUCT%JB_DATA%LSUBBG=.FALSE.
-  YL_ZVAZH = 0.0_JPRB
-  CALL CHAVARINAD(YDGEOMETRY,YDMTRAJ,YDGFL,YDGMV,YL_ZVAZH,BACKGROUND,TRAJEC(0),YDVARBC,JB_STRUCT)
-  YD_PVAZOUT = YL_ZVAZH
-  JB_STRUCT%JB_DATA%LSUBBG=.TRUE.
-
-! reset some variational logicals to 131 setting
-
-  L131TL=.TRUE.
-  LOBSTL=.TRUE.
-  LSIMOB=.FALSE.
-  LOBS=.TRUE.
-
-! back to Euclidean inner product space
-
-  YD_PVAZOUT%DATA = YD_PVAZOUT%DATA * SCALP_STRUCT%YSCALPSQRT%DATA
-  ZNORMV6LAN = DOT_PRODUCT (YD_PVAZOUT,YD_PVAZOUT)
-
-  CALL DEALLOCATE_CTLVEC(YL_ZVAZY)
-  CALL DEALLOCATE_CTLVEC(YL_ZVAZH)
-  CALL DEALLOCATE_CTLVEC(YL_ZWEIGHTS)
-
-!     - output the norm control
-
-  WRITE(NULOUT,'('' >> Sub OPK <<'')')
-  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
-!     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
-!     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-  WRITE(NULOUT,'('' V0: input vector '')')
-  WRITE(NULOUT,'('' V7: vector after SPTRLCZTL (t=0) '')')
-  WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
-  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-  WRITE(NULOUT,'('' V4: vector after SPTRLCZTL (t=end) '')')
-  WRITE(NULOUT,'('' V5: vector before adj int '')')
-  WRITE(NULOUT,'('' V6: output vector '')')
-!     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
-!     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
-!     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
-!     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-  WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
-  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-  WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
-  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-  WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
-  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
-!     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
-!     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
-!     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
-!     WRITE(NULOUT,'(''         THETA4= '',E26.20)') ZTHETA4
-
-!     ------------------------------------------------------------------
-
-!     ------------------------------------------------------------------
-ELSEIF(NLANTYPE == 7) THEN
-!     ------------------------------------------------------------------
-
-!  copy of opm(NLANTYPE=6): Hessian of 3D-Var 
-
-  ILANTYPE=NLANTYPE
-  NLANTYPE=6
-
-  CALL OPM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_PVAZIN,YD_PVAZOUT,YDVARBC)
-
-  NLANTYPE=ILANTYPE
-
+ELSE
+  CALL ABOR1('OPK - UNKNOWN NLANTYP')
 ENDIF
 
 IF (.NOT.L_EOFS) THEN

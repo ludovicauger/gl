@@ -1,4 +1,4 @@
-Subroutine mwave_get_file_name (ioerr, instrument, filename)
+Subroutine mwave_get_filename (ioerr, instrument, filename)
 
 ! Description:
 !
@@ -8,7 +8,7 @@ Subroutine mwave_get_file_name (ioerr, instrument, filename)
 !
 ! This code was originally modelled after the RTTOV routine rttov_coeffname.F90.
 !
-! MWAVE_GET_FILE_NAME is called by MWAVE_READ_SAT_ERROR.
+! MWAVE_GET_FILENAME is called by MWAVE_READ_SAT_ERROR.
 !
 ! Current Code Owner: ECMWF
 !
@@ -22,6 +22,7 @@ Subroutine mwave_get_file_name (ioerr, instrument, filename)
 !   Language:           Fortran 90.
 
 ! Imported Parameters:
+!INTF_OFF
 Use rttov_const, Only :   &
    & nplatforms          ,&
    & ninst               ,&
@@ -29,7 +30,9 @@ Use rttov_const, Only :   &
    & platform_name   
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use yomlun, only : nulerr
-Use parkind1, Only : jpim     ,jprb
+Use parkind1, Only : jprb
+!INTF_ON
+Use parkind1, Only : jpim
 Implicit None
 
 ! subroutine arguments
@@ -39,6 +42,7 @@ Integer(Kind=jpim), Intent (in) :: instrument(3)  ! (platform, sat_id, inst) num
 ! scalar arguments with intent(out):
 Integer(Kind=jpim), Intent (out)  :: ioerr    ! return code  (0=good, 1=bad)
 Character (len=256), Intent (out) :: filename ! filename of the coefficient file
+!INTF_END
 
 ! Local Scalars:
 Integer(Kind=jpim) :: platform
@@ -49,7 +53,7 @@ REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 !- End of header --------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILE_NAME',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILENAME',0,ZHOOK_HANDLE)
 filename  = 'no_name' 
 ioerr = 0
 
@@ -69,7 +73,7 @@ Else
   ! ERROR and exit
   Write(nulerr,"('invalid sat_id: ', i4)") sat_id
   ioerr = 1
-  IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILE_NAME',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILENAME',1,ZHOOK_HANDLE)
   Return
 Endif
 
@@ -78,7 +82,7 @@ If( platform <= 0 .Or. platform > nplatforms ) Then
   ! ERROR and exit
   Write(nulerr,"('invalid platform number: ', i4)") platform
   ioerr = 2
-  IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILE_NAME',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILENAME',1,ZHOOK_HANDLE)
   Return
 Endif
 
@@ -87,7 +91,7 @@ If( inst < 0 .Or. inst > ninst) Then
   ! ERROR and exit
   Write(nulerr,"('invalid instrument number: ', i4)") inst
   ioerr = 3
-  IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILE_NAME',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILENAME',1,ZHOOK_HANDLE)
   Return
 Endif
 
@@ -100,6 +104,6 @@ filename = 'mwave_error_' // &
       & Trim(inst_name(inst))         // &
       & '.dat'
 
-IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILE_NAME',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('MWAVE_GET_FILENAME',1,ZHOOK_HANDLE)
 
-End Subroutine mwave_get_file_name
+End Subroutine mwave_get_filename

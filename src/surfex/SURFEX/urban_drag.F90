@@ -3,6 +3,7 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
+<<<<<<< HEAD
     SUBROUTINE URBAN_DRAG(TOP, T, B, HIMPLICIT_WIND, PTSTEP, PT_CANYON, PQ_CANYON, &
                           PU_CANYON, PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,   &
                           PTS_ROOF, PTS_ROAD, PTS_WALL, PTS_GARDEN,                &
@@ -14,6 +15,30 @@
                           PAC_ROOF_WAT, PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP, &
                           PAC_GARDEN, PRI, PUW_ROAD, PUW_ROOF, PDUWDU_ROAD,        &
                           PDUWDU_ROOF, PUSTAR_TOWN, PAC_WIN ) 
+=======
+    SUBROUTINE URBAN_DRAG(HZ0H, HIMPLICIT_WIND, PTSTEP,                     &
+                          PT_CANYON, PQ_CANYON, PU_CANYON,                  &
+                          PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,       &
+                          PTS_ROOF, PTS_ROAD, PTS_WALL, PTS_GARDEN,         &
+                          PDELT_SNOW_ROOF, PDELT_SNOW_ROAD,                 &
+                          PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,               &
+                          PZREF, PUREF, PVMOD,                              &
+                          PZ0_TOWN,                                         &
+                          PBLD, PGARDEN, PROAD,                             &
+                          PBLD_HEIGHT, PCAN_HW_RATIO,                       &
+                          PWALL_O_GRND,                                     &
+                          PWS_ROOF, PWS_ROAD,                               &
+                          PWS_ROOF_MAX, PWS_ROAD_MAX,                       &
+                          PPEW_A_COEF, PPEW_B_COEF,                         &
+                          PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN, YDATMTURB, &
+                          PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,   &
+                          PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
+                          PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
+                          PAC_GARDEN, PRI,                                  &
+                          PUW_ROAD, PUW_ROOF, PDUWDU_ROAD, PDUWDU_ROOF,     &
+                          PUSTAR_TOWN, OCANOPY, PTS_WIN, PAC_WIN, HCH_BEM,  &
+                          PROUGH_ROOF, PROUGH_WALL                          ) 
+>>>>>>> mf-CY46T1_bf.02
 !   ##########################################################################
 !
 !!****  *URBAN_DRAG*  
@@ -74,6 +99,7 @@ USE MODD_BEM_n, ONLY : BEM_t
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_CSTS,ONLY : XLVTT, XPI, XCPD, XG, XKARMAN
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 !USE MODE_SBLS
 USE MODE_THERMOS
@@ -128,6 +154,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF    ! implicit coefficients (m2s
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF    ! for wind coupling     (m/s)
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF_LOWCAN ! implicit coefficients for wind coupling (m2s/kg)
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF_LOWCAN ! between low canyon wind and road (m/s)
+!
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT_ROOF     ! qsat(Ts)
 REAL, DIMENSION(:), INTENT(OUT)   :: PQSAT_ROAD     ! qsat(Ts)
@@ -310,10 +338,17 @@ ENDDO
 !*      5.     Momentum drag coefficient
 !              -------------------------
 !
+<<<<<<< HEAD
 IF (.NOT. TOP%LCANOPY) THEN
   CALL URBAN_EXCH_COEF(TOP%CZ0H, ZZ0_O_Z0H, ZTS_TOWN, ZQ_TOWN, PEXNS, PEXNA, PTA, PQA,     &
                        PZREF+ T%XBLD_HEIGHT/3., PUREF+T%XBLD_HEIGHT/3., PVMOD, T%XZ0_TOWN, &
                        PRI, PCD, PCDN, ZAC, ZRA, ZCH                              )
+=======
+IF (.NOT. OCANOPY) THEN
+  CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, ZTS_TOWN, ZQ_TOWN, PEXNS, PEXNA, PTA, PQA, &
+                        PZREF+ PBLD_HEIGHT/3.,PUREF+PBLD_HEIGHT/3.,PVMOD,PZ0_TOWN, &
+                        YDATMTURB, PRI, PCD, PCDN, ZAC, ZRA, ZCH                   )
+>>>>>>> mf-CY46T1_bf.02
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -326,9 +361,15 @@ IF (TOP%CCH_BEM == "DOE-2") THEN
    ZCHTCS_ROOF = CHTC_SMOOTH_WIND_DOE(ZCHTCN_ROOF, PVMOD)
    PAC_ROOF = CHTC_ROUGH_DOE(ZCHTCN_ROOF, ZCHTCS_ROOF, T%XROUGH_ROOF) / PRHOA / XCPD
 ELSE
+<<<<<<< HEAD
    CALL URBAN_EXCH_COEF(TOP%CZ0H, ZZ0_O_Z0H, PTS_ROOF, ZQ_ROOF, PEXNS, PEXNA, PTA, PQA, &
                         PZREF, PUREF, PVMOD, ZZ0_ROOF, ZRI, ZCD, ZCDN, PAC_ROOF,        &
                         ZRA_ROOF, ZCH_ROOF               )
+=======
+   CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, PTS_ROOF, ZQ_ROOF, PEXNS, PEXNA, PTA, PQA, &
+                        PZREF, PUREF, PVMOD, ZZ0_ROOF, YDATMTURB,                    &
+                        ZRI, ZCD, ZCDN, PAC_ROOF, ZRA_ROOF, ZCH_ROOF               )
+>>>>>>> mf-CY46T1_bf.02
 ENDIF
 !
 !
@@ -352,10 +393,18 @@ ENDDO
 !* Because air/air exchanges are considered, roughness length for heat is set
 !  equal to roughness length for momentum.
 !
+<<<<<<< HEAD
 IF (.NOT. TOP%LCANOPY) THEN
   CALL URBAN_EXCH_COEF('MASC95', 1., PT_CANYON, PQ_CANYON, PEXNS, PEXNA, PTA, PQA,    &
                         PZREF+T%XBLD_HEIGHT-PZ_LOWCAN, PUREF+T%XBLD_HEIGHT-PZ_LOWCAN, &
                         PVMOD, ZZ0_TOP,  ZRI, ZCD, ZCDN, PAC_TOP, ZRA_TOP, ZCH_TOP  )
+=======
+IF (.NOT. OCANOPY) THEN
+  CALL URBAN_EXCH_COEF('MASC95', 1., PT_CANYON, PQ_CANYON, PEXNS, PEXNA, PTA, PQA, &
+                        PZREF+PBLD_HEIGHT-PZ_LOWCAN,PUREF+PBLD_HEIGHT-PZ_LOWCAN,   &
+                        PVMOD, ZZ0_TOP, YDATMTURB,                                 &
+                        ZRI, ZCD, ZCDN, PAC_TOP, ZRA_TOP, ZCH_TOP                  )
+>>>>>>> mf-CY46T1_bf.02
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -390,10 +439,18 @@ DO JLOOP=1,3
   ZW_CAN(:)   = ZW_STAR(:)
   !
   !
+<<<<<<< HEAD
   CALL URBAN_EXCH_COEF(TOP%CZ0H, ZZ0_O_Z0H, PTS_ROAD, PQ_LOWCAN, PEXNS, PEXNA,  &
                        PT_LOWCAN, PQ_LOWCAN, PZ_LOWCAN, PZ_LOWCAN,              &
                        PU_LOWCAN+ZW_CAN, ZZ0_ROAD, ZRI, ZCD_ROAD, ZCDN,         &
                        PAC_ROAD, ZRA_ROAD, ZCH_ROAD   )
+=======
+  CALL URBAN_EXCH_COEF(HZ0H, ZZ0_O_Z0H, PTS_ROAD, PQ_LOWCAN, PEXNS, PEXNA,  &
+                        PT_LOWCAN, PQ_LOWCAN,                               &
+                        PZ_LOWCAN, PZ_LOWCAN, PU_CANYON+ZW_CAN, ZZ0_ROAD,   &
+                        YDATMTURB,                                          &
+                        ZRI, ZCD_ROAD, ZCDN, PAC_ROAD, ZRA_ROAD, ZCH_ROAD   )
+>>>>>>> mf-CY46T1_bf.02
   !
   DO JJ=1,SIZE(PTA)
 

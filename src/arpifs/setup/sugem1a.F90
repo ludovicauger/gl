@@ -1,4 +1,4 @@
-SUBROUTINE SUGEM1A(YDGEOMETRY)
+SUBROUTINE SUGEM1A(YDGEOMETRY,KSUPERSEDE)
 
 !**** *SUGEM1A*  - Initialize geometry parameters - first part
 
@@ -35,9 +35,6 @@ SUBROUTINE SUGEM1A(YDGEOMETRY)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib 05-02-25 Bugfix after the dimension of NUMEN
-!      F. Bouyssel 05-03-01 REFLRHC
 !      K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
 !      K. Yessad (Sept 2008): Prune conf 951.
 !      K. Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
@@ -46,13 +43,14 @@ SUBROUTINE SUGEM1A(YDGEOMETRY)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMARG   , ONLY : NUMEN, NSUPERSEDE
-USE YOMCT0   , ONLY : LALLOPR, LECMWF, LRETCFOU, LWRTCFOU
+USE YOMCT0   , ONLY : LALLOPR, LECMWF
 USE YOMMP0   , ONLY : NPRINTLEV, LOUTPUT
 USE YOMLUN   , ONLY : NULOUT
 
@@ -61,12 +59,17 @@ USE YOMLUN   , ONLY : NULOUT
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KSUPERSEDE
 INTEGER(KIND=JPIM) :: IDGLU(0:YDGEOMETRY%YRDIM%NSMAX,YDGEOMETRY%YRDIM%NDGSAG:YDGEOMETRY%YRDIM%NDGNH)
 INTEGER(KIND=JPIM) :: IDIF(1:(YDGEOMETRY%YRDIM%NDGLG+1)/2)
 INTEGER(KIND=JPIM) :: IISMAX,JGL,JM
-LOGICAL :: LL_FROM_CL, LL_RECOMPUTE_NMENG, LLP
+LOGICAL :: LL_FROM_CL, LL_RECOMPUTE_NMENG, LLP, LLSUPERSEDE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+#ifdef __INTEL_COMPILER
+INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape function
+#endif
+
 
 !     ------------------------------------------------------------------
 
@@ -91,10 +94,6 @@ IISMAX = NSMAX
 
 ALLOCATE(YDGEM%NMEN   (NDGSAG:NDGENG))
 IF(LLP)WRITE(NULOUT,9) 'NMEN     ',SIZE(YDGEM%NMEN     ),SHAPE(YDGEM%NMEN     )
-IF (LRETCFOU.OR.LWRTCFOU) THEN
-  ALLOCATE(YDGEM%NMENTC (NDGSAG:NDGENG))
-  IF(LLP)WRITE(NULOUT,9) 'NMENTC   ',SIZE(YDGEM%NMENTC   ),SHAPE(YDGEM%NMENTC   )
-ENDIF
 ALLOCATE(YDGEM%NMENG  (NDGSAG:NDGENG))
 IF(LLP)WRITE(NULOUT,9) 'NMENG    ',SIZE(YDGEM%NMENG    ),SHAPE(YDGEM%NMENG    )
 ALLOCATE(YDGEM%NDGLU  (0:IISMAX))
@@ -119,7 +118,13 @@ ENDIF
 !*       2.    Correct NMENG and NDGLU from file frame if required.
 !              ------------------------------------------------------
 
-LL_FROM_CL=(.NOT.LECMWF .AND. (NSUPERSEDE == 1))
+IF (PRESENT(KSUPERSEDE)) THEN
+  LLSUPERSEDE=(KSUPERSEDE == 1)
+ELSE
+  LLSUPERSEDE=(NSUPERSEDE == 1)
+ENDIF
+
+LL_FROM_CL=(.NOT.LECMWF .AND. LLSUPERSEDE)
 
 IF (LL_FROM_CL) THEN
 

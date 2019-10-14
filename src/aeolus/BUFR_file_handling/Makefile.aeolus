@@ -15,6 +15,9 @@
 # 20-Mar-2014 J. de Kloe  add thinlayer dependency and rename                #
 #                         L2BC_bufr2ee to L2B_bufr2ee                        #
 # 31-Mar-2014 J. de Kloe  remove obsolete files                              #
+# 03-Aug-2015 J. de Kloe  check if verify dir exists before cleaning it      #
+# 15-Jun-2017 J. de Kloe  disable compilation of L1B bufr converter          #
+# 07-Aug-2017 J. de Kloe  add adm_bufr_descr_codes dependency to bufrwrapper #
 #                                                                            #
 #----------------------------------------------------------------------------#
 
@@ -63,22 +66,21 @@ include ../ThinLayer/Objects.txt
 MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
               $(MODINCFLAG)$(DEP_XML) \
-              $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_L2BC_FILE_HANDLING) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
               $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
               $(MODINCFLAG)$(DEP_THINLAYER) \
               ${CPPDEF}$(XMLSETTING)
+#              $(MODINCFLAG)$(DEP_L1B_FILE_HANDLING) \
 
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 # todo: renumber them
 EXECUTABLE4 = TestBufrWrapper
-EXECUTABLE1 = L1B_ee2bufr
-# todo: merge these next 2
-EXECUTABLE2 = TestL1B_ee2bufr
-EXECUTABLE3 = L1B_bufr2ee
+# EXECUTABLE1 = L1B_ee2bufr
+# EXECUTABLE2 = TestL1B_ee2bufr
+# EXECUTABLE3 = L1B_bufr2ee
 EXECUTABLE5 = L2B_ee2bufr
 #todo: EXECUTABLE6 = L2B_bufr2ee
 
@@ -86,17 +88,17 @@ EXECUTABLE5 = L2B_ee2bufr
 DEP_OBJECTS = $(OBJECTS_SUPPORT) \
               $(OBJECTS_DATASTRUCTURES) \
               $(OBJECTS_XML) \
-              $(OBJECTS_L1B_FILE_HANDLING) \
               $(OBJECTS_L2BC_FILE_HANDLING) \
               $(OBJECTS_KVT_MODULE) \
               $(OBJECTS_DIRECTBINARYIO)
+#              $(OBJECTS_L1B_FILE_HANDLING) \
 
-OBJECTS1    = L1B_BufrUtil.o bufrwrapper.o \
-              adm_bufr_descr_codes.o $(DEP_OBJECTS) \
-              bufr_ee_code_tables.o \
-              verify_bufr_interface.o
-OBJECTS2    = $(OBJECTS1)
-OBJECTS3    = $(OBJECTS1)
+#OBJECTS1    = l1b_bufrutil.o bufrwrapper.o \
+#              adm_bufr_descr_codes.o $(DEP_OBJECTS) \
+#              bufr_ee_code_tables.o \
+#              verify_bufr_interface.o
+#OBJECTS2    = $(OBJECTS1)
+#OBJECTS3    = $(OBJECTS1)
 OBJECTS4    = bufrwrapper.o $(OBJECTS_SUPPORT) \
               $(OBJECTS_DIRECTBINARYIO) \
               adm_bufr_descr_codes.o \
@@ -110,30 +112,30 @@ OBJECTS5    = bufrwrapper.o \
 #              bufr_ee_hdr.o
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3) $(EXECUTABLE4) \
-     $(EXECUTABLE5)
+all: $(EXECUTABLE4) $(EXECUTABLE5)
+# $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 #     $(EXECUTABLE6)
 
 # link the first executable
-$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) $(BUFR_LIB)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
-                $(EXECUTABLE1).o $(OBJECTS1) \
-                $(LIBS_DIR) $(LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
+#$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) $(BUFR_LIB)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+#                $(EXECUTABLE1).o $(OBJECTS1) \
+#                $(LIBS_DIR) $(LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
 
 # link the second executable
-$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2) $(BUFR_LIB)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
-                $(EXECUTABLE2).o $(OBJECTS2) \
-                $(LIBS_DIR) $(LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
+#$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2) $(BUFR_LIB)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+#                $(EXECUTABLE2).o $(OBJECTS2) \
+#                $(LIBS_DIR) $(LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
 
 # link the third executable
-$(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3) $(BUFR_LIB)
-	@echo linking the program
-	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
-                $(EXECUTABLE3).o $(OBJECTS3) \
-                $(LIBS_DIR) $(LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
+#$(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3) $(BUFR_LIB)
+#	@echo linking the program
+#	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
+#                $(EXECUTABLE3).o $(OBJECTS3) \
+#                $(LIBS_DIR) $(LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
 
 # link the fourth executable
 $(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4) $(BUFR_LIB)
@@ -150,25 +152,26 @@ $(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5) $(BUFR_LIB)
                 $(LIBS_DIR) $(LIBS) -L$(BUFR_INSTALL_DIR) -lbufr
 
 # make all needed object files
-$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1) 
+#$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1) 
 
-$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
+#$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
-$(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
+#$(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
 
 $(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
 
 $(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
 
-L1B_BufrUtil.o: L1B_BufrUtil.F90 adm_bufr_descr_codes.o \
-                bufrwrapper.o bufr_ee_code_tables.o $(DEP_OBJECTS)
+#l1b_bufrutil.o: l1b_bufrutil.F90 adm_bufr_descr_codes.o \
+#                bufrwrapper.o bufr_ee_code_tables.o $(DEP_OBJECTS)
 
-bufr_ee_hdr.o: bufr_ee_hdr.F90 bufrwrapper.o adm_bufr_descr_codes.o \
-               bufr_ee_code_tables.o $(DEP_OBJECTS)
+#bufr_ee_hdr.o: bufr_ee_hdr.F90 bufrwrapper.o adm_bufr_descr_codes.o \
+#               bufr_ee_code_tables.o $(DEP_OBJECTS)
 
 bufr_ee_code_tables.o: bufr_ee_code_tables.F90
 
-bufrwrapper.o: bufrwrapper.F90 $(DEP_OBJECTS) verify_bufr_interface.o
+bufrwrapper.o: bufrwrapper.F90 $(DEP_OBJECTS) verify_bufr_interface.o \
+               adm_bufr_descr_codes.o
 
 adm_bufr_descr_codes.o: adm_bufr_descr_codes.F90 $(OBJECTS_SUPPORT)
 
@@ -205,8 +208,8 @@ $(OBJECTS_SUPPORT):
 $(OBJECTS_XML):
 	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_L1B_FILE_HANDLING):
-	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+#$(OBJECTS_L1B_FILE_HANDLING):
+#	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_L2BC_FILE_HANDLING):
 	cd $(DEP_L2BC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
@@ -241,9 +244,9 @@ clean:
 	@$(RM) $(RMFLAGS)  *~
 	@$(RM) $(RMFLAGS)  config options
 	@$(RM) $(RMFLAGS)  verify/*
-	@rmdir verify
-	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
+	@-if [ -e verify ] ; then ( rmdir verify; ); fi
 	@$(RM) $(RMFLAGS) $(EXECUTABLE4) $(EXECUTABLE5)
+#	@$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2) $(EXECUTABLE3)
 # $(EXECUTABLE6)
 #	cd $(BUFR_INSTALL_DIR); $(MAKE) -f Makefile.aeolus clean
 

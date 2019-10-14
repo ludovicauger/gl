@@ -7,7 +7,6 @@ program Test_L2B_Proc_Settings
   ! Created:     09-11-2005
   !
   ! Modifications:
-  !      12-May-2006  D. Tan      Null use of ParKind1 module
   !      09-Aug-2006  J. de Kloe  interface changes: added parameter
   !                               L2BP_Settings and split get_from_commandline 
   !      16-Aug-2006  D. Tan      Allow a particular error code as an exception
@@ -16,7 +15,6 @@ program Test_L2B_Proc_Settings
   !
   !  #] 
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Proc_Settings, only: L2BP_Settings_type, &
                                Init_L2B_Proc_Settings, &
                                Delete_L2B_Proc_Settings, &

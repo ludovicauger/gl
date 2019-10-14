@@ -662,6 +662,7 @@ ZPEQ_B_COEF(:) = PQ_LOWCAN(:)
 !*      8.2    Call ISBA for green areas
 !              -------------------------
 !
+<<<<<<< HEAD
 IF (TOP%LGARDEN) THEN
 !
   CALL GARDEN(DTCO, G, T, TOP, TIR, GDM%DTV, GDM%GB, GDDK, GDDEK, GDDMK,                &
@@ -673,6 +674,23 @@ IF (TOP%LGARDEN) THEN
               ZALBNIR_TSOIL_GD, ZALBVIS_TSOIL_GD, ZRN_GD, ZH_GD, ZLE_GD, ZGFLUX_GD,     &
               ZSFCO2_GD, ZEVAP_GD, ZUW_GD, ZRUNOFF_GD, PAC_GD, ZQSAT_GD, ZTSRAD_GD,     &
               ZAC_AGG_GD, ZHU_AGG_GD, DMT%XIRRIG_GARDEN )  
+=======
+IF (OGARDEN) THEN
+!
+  CALL GARDEN(DTCO, DTI, IG, I, TM%TG, TM%T, TM%TOP, GRM%DTGR, GRM%TGRO, GDM,  &
+              HIMPLICIT_WIND, TPTIME, PTSUN, PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN, &
+              ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF, TM%AT,            &
+              PTSTEP, PZ_LOWCAN,                                                   &
+              PT_LOWCAN, PQ_LOWCAN, PEXNS, PRHOA, PCO2, PPS, PRR, PSR, PZENITH,    &
+              ZREC_SW_GARDEN, ZREC_LW_GARDEN, PU_LOWCAN,                           &
+              ZALBNIR_TVEG_GARDEN, ZALBVIS_TVEG_GARDEN,                            &
+              ZALBNIR_TSOIL_GARDEN, ZALBVIS_TSOIL_GARDEN,                          &
+              PRN_GARDEN,PH_GARDEN,PLE_GARDEN,PGFLUX_GARDEN, ZSFCO2_GARDEN,        &
+              ZEVAP_GARDEN, ZUW_GARDEN,PRUNOFF_GARDEN,                             &
+              PAC_GARDEN,ZQSAT_GARDEN,ZTS_GARDEN,                                  &
+              ZAC_AGG_GARDEN, ZHU_AGG_GARDEN,                                      &
+              PDRAIN_GARDEN, PIRRIG_GARDEN                                         )  
+>>>>>>> mf-CY46T1_bf.02
 
   PAC_GD_WAT(:) = PAC_GD(:)
   DMT%XABS_SW_GARDEN(:) = (1.-ZALB_GD(:)) * ZREC_SW_GD
@@ -722,9 +740,29 @@ IF (TOP%LGREENROOF) THEN
                  PAC_GR, ZQSAT_GR, ZTSRAD_GR, ZAC_AGG_GR, ZHU_AGG_GR,                &
                  DMT%XG_GREENROOF_ROOF, DMT%XIRRIG_GREENROOF ) 
   !
+<<<<<<< HEAD
   PAC_GR_WAT(:) = PAC_GR(:)
   DMT%XABS_SW_GREENROOF(:) = (1.-ZALB_GR(:)) * ZREC_SW_RF
   DMT%XABS_LW_GREENROOF(:) = ZEMIS_GR * ZREC_LW_RF - XSTEFAN * ZEMIS_GR * ZTSRAD_GR**4
+=======
+  CALL GREENROOF(DTCO, DTI, IG, I, TM%TG, TM%T, TM%TOP, GDM%TVG, GDM%DTGD, GDM%TIR, GRM, &
+                 HIMPLICIT_WIND, TPTIME, PTSUN, PPEW_A_COEF, PPEW_B_COEF,            &
+                ZPET_A_COEF, ZPEQ_A_COEF, ZPET_B_COEF, ZPEQ_B_COEF, TM%AT,            &
+                PTSTEP, PZREF, PUREF,                                                &
+                PTA, PQA, PEXNS, PEXNA,PRHOA, PCO2, PPS, PRR, PSR, PZENITH,          &
+                ZREC_SW_ROOF, ZREC_LW_ROOF, PVMOD,                                   &
+                ZALBNIR_TVEG_GREENROOF, ZALBVIS_TVEG_GREENROOF,                      &
+                ZALBNIR_TSOIL_GREENROOF, ZALBVIS_TSOIL_GREENROOF,                    &                
+                PRN_GREENROOF,PH_GREENROOF,PLE_GREENROOF,PGFLUX_GREENROOF,           &
+                ZSFCO2_GREENROOF,ZEVAP_GREENROOF, ZUW_GREENROOF,                     &
+                PAC_GREENROOF,ZQSAT_GREENROOF,ZTS_GREENROOF,                         &
+                ZAC_AGG_GREENROOF, ZHU_AGG_GREENROOF,PG_GREENROOF_ROOF,              &
+                PRUNOFF_GREENROOF, PDRAIN_GREENROOF, PIRRIG_GREENROOF                )  
+!
+  PAC_GREENROOF_WAT(:) = PAC_GREENROOF(:)
+  PABS_SW_GREENROOF(:) = (1.-ZALB_GREENROOF(:)) * ZREC_SW_ROOF
+  PABS_LW_GREENROOF(:) = ZEMIS_GREENROOF * ZREC_LW_ROOF - XSTEFAN * ZEMIS_GREENROOF * ZTS_GREENROOF**4
+>>>>>>> mf-CY46T1_bf.02
 
 ELSE
   !
@@ -760,6 +798,7 @@ SUBROUTINE TEB_GARDEN3
 !*     9.      Treatment of built covers
 !              -------------------------
 !
+<<<<<<< HEAD
   CALL TEB  (TOP, T, BOP, B, TIR, DMT, HIMPLICIT_WIND,                             &
              PTSUN, PT_CAN, PQ_CAN, PU_CAN, PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,       &
              PZ_LOWCAN, PPEW_A_COEF, PPEW_B_COEF, PPEW_A_COEF_LOWCAN,              &
@@ -779,6 +818,104 @@ SUBROUTINE TEB_GARDEN3
              ZLW_R_TO_WIN, ZLW_S_TO_WIN, ZLW_WIN_TO_WA, ZLW_WIN_TO_WB,             &
              ZLW_WIN_TO_R, ZLW_WIN_TO_NR, KDAY, PEMIT_LW_FAC, ZEMIT_LW_RD,         &
              PT_RAD_IND, PHU_BLD, PTIME, ZE_SHADING )
+=======
+  CALL TEB  (HZ0H, HIMPLICIT_WIND, HWALL_OPT, HBEM, TPTIME, PTSUN,    &
+             PT_CANYON, PQ_CANYON, PU_CANYON,                         &
+             PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,              &
+             PTI_BLD,                                                 &
+             PT_ROOF, PT_ROAD, PT_WALL_A, PT_WALL_B,                  &
+             PWS_ROOF, PWS_ROAD,                                      &
+             HSNOW_ROOF,                                              &
+             PWSNOW_ROOF, PTSNOW_ROOF, PRSNOW_ROOF, PASNOW_ROOF,      &
+             PTSSNOW_ROOF, PESNOW_ROOF,                               &
+             HSNOW_ROAD,                                              &
+             PWSNOW_ROAD, PTSNOW_ROAD, PRSNOW_ROAD, PASNOW_ROAD,      &
+             PTSSNOW_ROAD, PESNOW_ROAD,                               &
+             PPEW_A_COEF, PPEW_B_COEF,                                &
+             PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,TM%AT,            &
+             PPS, PPA, PEXNS, PEXNA,                                  &
+             PTA, PQA, PRHOA,                                         &
+             PLW_RAD,                                                 &
+             PRR, PSR,                                                &
+             PZREF, PUREF, PVMOD,                                     &
+             PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
+             PTSTEP,                                                  &
+             PZ0_TOWN,                                                &
+             PBLD, PGARDEN, PROAD, PFRAC_GR,                          &
+             PBLD_HEIGHT, PWALL_O_HOR, PCAN_HW_RATIO, PWALL_O_GRND,   &
+             ZDF_ROOF, ZDN_ROOF, ZDF_ROAD, ZDN_ROAD,                  &
+             ZQSAT_ROOF, ZQSAT_ROAD, ZDELT_ROOF, ZDELT_ROAD,          &
+             PEMIS_ROOF,                                              &
+             PHC_ROOF,PTC_ROOF,PD_ROOF,                               &
+             PEMIS_ROAD,                                              &
+             PHC_ROAD,PTC_ROAD,PD_ROAD,                               &
+             PEMIS_WALL,                                              &
+             ZTS_GARDEN,                                              &
+             PHC_WALL,PTC_WALL,PD_WALL,                               &
+             PRN_ROOF, PH_ROOF, PLE_ROOF, PLEW_ROOF, PGFLUX_ROOF,     &
+             PRUNOFF_ROOF,                                            &
+             PRN_GREENROOF, PH_GREENROOF, PLE_GREENROOF,              &
+             PGFLUX_GREENROOF, ZUW_GREENROOF,                         &
+             PRUNOFF_GREENROOF, PDRAIN_GREENROOF,                     &
+             PRN_STRLROOF, PH_STRLROOF, PLE_STRLROOF, PGFLUX_STRLROOF,&
+             PRUNOFF_STRLROOF,                                        &
+             PRN_ROAD, PH_ROAD, PLE_ROAD, PLEW_ROAD, PGFLUX_ROAD,     &
+             PRUNOFF_ROAD,                                            &
+             PRN_WALL_A, PH_WALL_A, PLE_WALL_A, PGFLUX_WALL_A,        &
+             PRN_WALL_B, PH_WALL_B, PLE_WALL_B, PGFLUX_WALL_B,        &
+             PRN_BLT,PH_BLT,PLE_BLT,PGFLUX_BLT,                       &
+             PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
+             PMELT_ROOF,                                              &
+             PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
+             PMELT_ROAD,                                              &
+             PG_GREENROOF_ROOF,                                       &
+             ZUW_ROAD, PUW_ROOF, ZDUWDU_ROAD, PDUWDU_ROOF,            &
+             PUSTAR_TOWN, PCD, PCDN, PCH_TOWN, PRI_TOWN,              &
+             PRESA_TOWN, PDQS_TOWN, PQF_TOWN, PQF_BLD, PFLX_BLD,      &
+             ZAC_ROOF, PAC_ROAD, ZAC_WALL, ZAC_TOP, PAC_GARDEN,       &
+             ZAC_ROOF_WAT, PAC_ROAD_WAT,                              &
+             PABS_SW_ROOF, PABS_LW_ROOF,                              &
+             PABS_SW_SNOW_ROOF, PABS_LW_SNOW_ROOF,                    &
+             PABS_SW_ROAD, PABS_LW_ROAD,                              &
+             PABS_SW_SNOW_ROAD, PABS_LW_SNOW_ROAD,                    &
+             PABS_SW_WALL_A, PABS_LW_WALL_A,                          &
+             PABS_SW_WALL_B, PABS_LW_WALL_B,                          &
+             ZLW_WA_TO_WB,                                            &
+             ZLW_WA_TO_R, ZLW_WB_TO_R,                                &
+             ZLW_WA_TO_NR, ZLW_WB_TO_NR,                              &
+             ZLW_R_TO_WA, ZLW_R_TO_WB,                                &
+             ZLW_G_TO_WA, ZLW_G_TO_WB,                                &
+             ZLW_S_TO_WA, ZLW_S_TO_WB, ZLW_S_TO_R,                    &
+             ZLW_S_TO_NR, ZLW_NR_TO_WA, ZLW_NR_TO_WB,                 &
+             ZLW_NR_TO_WIN, ZLW_WA_TO_WIN, ZLW_WB_TO_WIN,             &
+             ZLW_G_TO_WIN,                                            &
+             ZLW_R_TO_WIN, ZLW_S_TO_WIN, ZLW_WIN_TO_WA, ZLW_WIN_TO_WB,&
+             ZLW_WIN_TO_R, ZLW_WIN_TO_NR,                             &
+             HNATVENT,                                                &
+             HCOOL_COIL, PF_WATER_COND, HHEAT_COIL,                   &
+             .FALSE., KDAY, PAUX_MAX, PT_FLOOR,                       & 
+             PT_MASS, PH_BLD_COOL, PT_BLD_COOL,                       &    
+             PH_BLD_HEAT, PLE_BLD_COOL, PLE_BLD_HEAT,                 &
+             PH_WASTE, PLE_WASTE, PF_WASTE_CAN, PHVAC_COOL,           &
+             PHVAC_HEAT, PCUR_QIN, PQIN_FRAD, PQIN_FLAT,              &
+             PGR, PEFF_HEAT, PINF, PCUR_TCOOL_TARGET,                 &
+             PCUR_THEAT_TARGET, PHR_TARGET, PT_WIN2, PQI_BLD,         &
+             PV_VENT, PCAP_SYS_HEAT, PCAP_SYS_RAT, PT_ADP,            &
+             PM_SYS_RAT, PCOP_RAT, PCAP_SYS, PM_SYS, PCOP,            &
+             PQ_SYS, PT_SYS, PTR_SW_WIN, PFAN_POWER, PHC_FLOOR,       &
+             PTC_FLOOR, PD_FLOOR, PT_WIN1, PABS_SW_WIN, PABS_LW_WIN,  &
+             PUGG_WIN, PEMIT_LW_FAC, ZEMIT_LW_ROAD, PT_RAD_IND,       &
+             PHU_BLD, PTIME, ZE_SHADING, ONATVENT_NIGHT,              &
+             PN_FLOOR, PWALL_O_BLD, PGLAZ_O_BLD,                      &
+             PMASS_O_BLD, PFLOOR_HW_RATIO,                            &
+             PF_FLOOR_MASS, PF_FLOOR_WALL, PF_FLOOR_WIN,              &
+             PF_FLOOR_ROOF, PF_WALL_FLOOR, PF_WALL_MASS, PF_WALL_WIN, &
+             PF_WIN_FLOOR, PF_WIN_MASS, PF_WIN_WALL, PF_MASS_FLOOR,   &
+             PF_MASS_WALL, PF_MASS_WIN, OCANOPY,                      &
+             HCH_BEM, PROUGH_ROOF, PROUGH_WALL, PF_WIN_WIN,           &
+             OPAR_RD_IRRIG, PRD_START_MONTH, PRD_END_MONTH,           &
+             PRD_START_HOUR, PRD_END_HOUR, PRD_24H_IRRIG, PIRRIG_ROAD )
+>>>>>>> mf-CY46T1_bf.02
 !
 !-------------------------------------------------------------------------------
 !

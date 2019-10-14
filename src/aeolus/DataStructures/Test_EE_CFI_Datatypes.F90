@@ -12,7 +12,6 @@ program TestEE_CFI_Datatypes
   !
   !  #]
   !  #[ modules used
-  use ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use EE_CFI_Datatypes
   use Logging, only: CheckIfFatalErrorOccurred, GetFatalError
   use ErrorHandler, only: get_error_text
@@ -23,6 +22,7 @@ program TestEE_CFI_Datatypes
   type(DateTimeType) :: DateTime, DateTime2
   character(len=maxlen_DateTime_XML) :: DateTime_XML
   character(len=maxlen_DateTime_KVT) :: DateTime_KVT
+  character(len=19) :: datetimestring
   real(r8_) :: duration, time_increment
 
   integer :: error_flag
@@ -160,6 +160,32 @@ program TestEE_CFI_Datatypes
   DateTime = get_averaged_datetime(DateTime,DateTime2)
   DateTime_KVT = Construct_KVT_DateTime(DateTime)
   print *,"DateTime(avg) = ",DateTime_KVT
+  print *,"---"
+
+  ! test cases for rounding upwards/downwards by DateTime2String()
+  print *,'Tests for DateTime2String() needed by FH xml:'
+  
+  call SetDateTime(DateTime, 2015,10,7,11,12,0.123456_r8_)
+  ! round to whole seconds, as required by xml in fixed header
+  datetimestring = DateTime2String(DateTime,sep_date='-',sep_time=':')
+  print *,"datetimestring 1: "//trim(datetimestring)
+  datetimestring = DateTime2String(DateTime,sep_date='-',sep_time=':', &
+                                   round_floor=.true.)
+  print *,"datetimestring 2: "//trim(datetimestring)
+  datetimestring = DateTime2String(DateTime,sep_date='-',sep_time=':', &
+                                   round_ceil=.true.)
+  print *,"datetimestring 3: "//trim(datetimestring)
+
+  ! now set microseconds to exactly zero and test again
+  DateTime%microseconds = 0
+  datetimestring = DateTime2String(DateTime,sep_date='-',sep_time=':')
+  print *,"datetimestring 4: "//trim(datetimestring)
+  datetimestring = DateTime2String(DateTime,sep_date='-',sep_time=':', &
+                                   round_floor=.true.)
+  print *,"datetimestring 5: "//trim(datetimestring)
+  datetimestring = DateTime2String(DateTime,sep_date='-',sep_time=':', &
+                                   round_ceil=.true.)
+  print *,"datetimestring 6: "//trim(datetimestring)
   print *,"---"
   !  #]
 

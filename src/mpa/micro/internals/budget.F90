@@ -1,6 +1,6 @@
 !     ######spl
 !     #####################################
-      SUBROUTINE BUDGET(PVARS,KBUDN,HBUVAR,YDDDH)
+      SUBROUTINE BUDGET(PVARS,KBUDN,HBUVAR,YDDDH, YDLDDH, YDMDDH)
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #####################################
@@ -47,8 +47,16 @@
 !!    AUTHOR
 !!    ------
 !!      O.Riviere   17/07/08     * Meteo France *
+<<<<<<< HEAD
 !!      F.Voitus    18/07/17   Introduction of new DDH structure YDDH 
 !!
+=======
+!!      
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      F.Voitus    16/05/17  : Introduction of new DDH superstructure for budget
+>>>>>>> mf-CY46T1_bf.02
 !!
 !-------------------------------------------------------------------------------
 
@@ -57,7 +65,15 @@
 USE MODDB_INTBUDGET,ONLY:TAB_VARMULT,TVARSM,CVARNAME,NLON
 USE DDH_MIX, ONLY:NFLEVGDDH,NPROMADDH,ADD_FIELD_3D,  &
                  & TYP_DDH, NEW_ADD_FIELD_3D ! reference is Arpege
+<<<<<<< HEAD
 USE YOMLDDH, ONLY : YRLDDH
+=======
+USE OML_MOD, ONLY : OML_MY_THREAD
+USE YOMLDDH, ONLY : TLDDH
+USE YOMMDDH, ONLY : TMDDH
+
+
+>>>>>>> mf-CY46T1_bf.02
 IMPLICIT NONE
 !
 !
@@ -68,6 +84,8 @@ INTEGER               , INTENT(IN) :: KBUDN    ! variable number
 
 CHARACTER (LEN=*)     , INTENT(IN) :: HBUVAR   ! Identifier of the Budget
 TYPE(TYP_DDH)         , INTENT(INOUT) :: YDDDH
+TYPE(TLDDH)           , INTENT(IN)    :: YDLDDH
+TYPE(TMDDH)           , INTENT(IN)    :: YDMDDH
 
 
 !*       0.2   Declaration of local variables:
@@ -76,11 +94,18 @@ LOGICAL :: LINST,LDDH
 INTEGER::IINCR,JLON,JLEV,IFDIA,IOFF
 CHARACTER (LEN=4) :: CLPROC
 CHARACTER (LEN=11) :: CLDDH
+<<<<<<< HEAD
 
+=======
+>>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('BUDGET',0,ZHOOK_HANDLE)
 
+<<<<<<< HEAD
+=======
+
+>>>>>>> mf-CY46T1_bf.02
 IFDIA=SIZE(PVARS,1)
 ZVARS(:,:)=0.
 IF (SIZE(PVARS,3)==NFLEVGDDH+2) THEN
@@ -90,22 +115,30 @@ ELSE
 ENDIF
 
 CLPROC=HBUVAR(1:4)
+<<<<<<< HEAD
 
 IF (YRLDDH%LDDH_OMP) THEN
+=======
+IF (YDLDDH%LDDH_OMP) THEN
+>>>>>>> mf-CY46T1_bf.02
   CLDDH='T'//YDDDH%YVARMULT(KBUDN)%CNAME//CLPROC
 ELSE
   CLDDH='T'//CVARNAME(KBUDN)//CLPROC
 ENDIF
 
 ! depi not stored through call to budget but add_field
-IF (CLPROC=='DEPI') THEN
+IF ((CLPROC=='DEPI').OR.(CLPROC=='CEDS')) THEN
   IF (LHOOK) CALL DR_HOOK('BUDGET',1,ZHOOK_HANDLE)
   RETURN
 ENDIF
 
 !1. Substraction of value at previous process and updates PVARSM
 
+<<<<<<< HEAD
 IF (YRLDDH%LDDH_OMP) THEN
+=======
+IF (YDLDDH%LDDH_OMP) THEN
+>>>>>>> mf-CY46T1_bf.02
   IF (CLPROC=='INIF') THEN
     DO JLEV=1,NFLEVGDDH
       DO JLON=1,IFDIA
@@ -147,7 +180,11 @@ ENDIF
 !3. CONVERSION
 ! converting to desired budget variables
 
+<<<<<<< HEAD
 IF (YRLDDH%LDDH_OMP) THEN
+=======
+IF (YDLDDH%LDDH_OMP) THEN
+>>>>>>> mf-CY46T1_bf.02
   ZVARS(:,:)=ZVARS(:,:)*YDDDH%YVARMULT(KBUDN)%RVAL(:,:)
 ELSE
   ZVARS(:,:)=ZVARS(:,:)*TAB_VARMULT(KBUDN)%VARMULT(:,:)
@@ -162,10 +199,10 @@ LINST=.TRUE.
 ! saves ZVARS with NAME HBUVAR as a Tendency from AROME
 ! and it is an INSTantaneous field
 IF (CLPROC/='INIF') THEN
-  IF (YRLDDH%LDDH_OMP) THEN
-    CALL NEW_ADD_FIELD_3D(ZVARS,CLDDH,YDDDH)
+  IF (YDLDDH%LDDH_OMP) THEN
+    CALL NEW_ADD_FIELD_3D(YDMDDH,ZVARS,CLDDH,YDDDH)
   ELSE
-    CALL ADD_FIELD_3D(ZVARS,CLDDH,'T','AROME',LINST,LDDH)
+    CALL ADD_FIELD_3D(YDLDDH,ZVARS,CLDDH,'T','AROME',LINST,LDDH)
   ENDIF
 ENDIF
 

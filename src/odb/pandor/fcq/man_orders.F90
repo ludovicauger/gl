@@ -4,14 +4,14 @@
 !  sous-programme de tri developpe par Le Genie des Carpates
 !--------------------------------------------------------------------------
 
-      USE PARKIND1, ONLY : JPRB
+      USE PARKIND1, ONLY : JPRD
       USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
       IMPLICIT NONE
 
       INTEGER :: KNBELT
       INTEGER (KIND=8)  ::  KTAB(KNBELT),IA
-      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+      REAL(KIND=JPRD) :: ZHOOK_HANDLE
       INTEGER KMODE,KSTACK(KNBELT),KINDEX(KNBELT)
       INTEGER I,INDEXT,IR,ITEMP,IJ,IK,IL,ISTACK,J,JJ
 

@@ -16,7 +16,7 @@ PROGRAM controdb
 
 !  - 0 -  Declaration et initialisation des variables
 
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRD
 USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 USE YOMDB
 implicit none
@@ -32,7 +32,7 @@ implicit none
   INTEGER(KIND=JPIM) :: nbv0(4), nbval(2000,4), inbobs(2000)
   INTEGER(KIND=JPIM) :: iobstype, itsum(2000,3)
   INTEGER(KIND=JPIM),PARAMETER :: NSATEM=7, NSATOB=3, NSCATT=9
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
@@ -217,14 +217,14 @@ END PROGRAM controdb
 !----------------------------------------------------------------------------
 SUBROUTINE open_ctr(NULOUT,kdate,kheure,kerr)
 
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRD
 USE YOMHOOK, ONLY : DR_HOOK, LHOOK
 
 implicit none
   INTEGER(KIND=JPIM), INTENT(IN) :: NULOUT,kdate, kheure
   INTEGER(KIND=JPIM), INTENT(INOUT) :: kerr
   character*15 nomfic
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('OPEN_CTR',0,ZHOOK_HANDLE)
   nomfic='CTR_O_MESS'

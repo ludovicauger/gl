@@ -13,7 +13,6 @@ module ErrorHandler
   !
   !     Modifications:
   !     19-Apr-2006 J. de Kloe  added errortype error_diff_tool_syntax_error
-  !     12-May-2006 D. Tan      Null use of ParKind1 module
   !     27-Jul-2006 J. de Kloe  added errors for c_support
   !     19-Sep-2006 J. de Kloe  added error_program_usage error type
   !     24-Nov-2006 J. de Kloe  added error_numerics_charsize
@@ -40,11 +39,11 @@ module ErrorHandler
   !     26-Feb-2014 J. de Kloe  disable MPI related errors
   !     26-Feb-2015 J. de Kloe  implement request_exit_code function
   !     09-Jun-2015 J. de Kloe  update error_xml definition
+  !     08-Jun-2017 J. de Kloe  added error_illegal_algorithm_input
   !
   !  #]
   !  #[ Modules used
   USE Compiler_Features, only: exit_aeolus
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ parameters
   implicit none
@@ -73,7 +72,8 @@ module ErrorHandler
   integer, parameter :: error_phased_out          = 12
   integer, parameter :: error_out_of_valid_range  = 13
   integer, parameter :: error_no_data_selected    = 14
-
+  integer, parameter :: error_illegal_algorithm_input = 15
+  
   ! error codes used by specific support modules       ! used in which module:
   integer, parameter :: error_invalid_date  = 50001 ! datetime module
   integer, parameter :: error_invalid_time  = 50002 ! datetime module
@@ -193,6 +193,9 @@ contains
     case(error_no_data_selected)
        error_text = trim(error_text)//&
             "error; no input data was selected; this is not allowed."
+    case(error_illegal_algorithm_input)
+       error_text = trim(error_text)//&
+            "error; the algorithm was provided with illegal input."
        !  #]
        !  #[ error codes used by the datetime module
     case(error_invalid_date)
@@ -353,7 +356,8 @@ contains
        code = 128 ! file related trouble
     case(error_allocate,error_deallocate)
        code = 129 ! allocation related trouble
-    case(error_cmdline_options,error_program_usage)
+    case(error_cmdline_options,error_program_usage,&
+         error_illegal_algorithm_input)
        code = 130 ! wrong program usage
     case(error_programming,error_not_yet_implemented,error_phased_out)
        code = 131 ! programming related
@@ -404,7 +408,8 @@ contains
        call exit_aeolus(128) ! file related trouble
     case(error_allocate,error_deallocate)
        call exit_aeolus(129) ! allocation related trouble
-    case(error_cmdline_options,error_program_usage)
+    case(error_cmdline_options,error_program_usage, &
+         error_illegal_algorithm_input)
        call exit_aeolus(130) ! wrong program usage
     case(error_programming,error_not_yet_implemented,error_phased_out)
        call exit_aeolus(131) ! programming related

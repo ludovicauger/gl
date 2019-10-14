@@ -1,4 +1,4 @@
-subroutine hop_decide_required_sqls(iobstype, icodetype, cl_dbname, &
+subroutine hop_decide_required_sqls(iobstype, icodetype, isensor, cl_dbname, &
                                   & ll_robhdr, ll_robody, ll_sathdr, ll_satbody, ll_robsu, & 
                                   & cl_robhdr_sql, cl_robody_sql, cl_sathdr_sql, cl_satbody_sql, cl_robsu_sql)
 
@@ -9,16 +9,17 @@ subroutine hop_decide_required_sqls(iobstype, icodetype, cl_dbname, &
 !****
 
 use parkind1, only                 : jpim, jprb
-use yomct0,   only                 : nconf
+use yomct0,   only                 : nconf, LCANARI
 use yomcoctp, only                 : nsatob, nsatem, nallsky, nscatt, ngthrb, nstresat, nssmi, &
-                                   & nsmos, ntcwc, ntemp, nlimb, nlrad, nlimb, ngpsro, nradar, &
+                                   & nsmos, ntcwc, nlimb, nlrad, ngpsro, nradar, &
                                    & ngbrad, nsynop, ndribu, ntemp, npilot, nairep, nraingg, &
                                    & ndwlpcd, nlidar
 use yomhook,  only                 : lhook, dr_hook
+use yomvar,   only                 : lcldsink
 
 implicit none
 
-integer(kind=jpim), intent(in)    :: iobstype,icodetype
+integer(kind=jpim), intent(in)    :: iobstype,icodetype,isensor
 character(len=20),  intent(in)    :: cl_dbname
 logical, intent(inout)            :: ll_robhdr,ll_robody,ll_sathdr,ll_satbody,ll_robsu
 character(len=128), intent(out)   :: cl_robhdr_sql,cl_robody_sql,cl_sathdr_sql,cl_satbody_sql,cl_robsu_sql
@@ -61,11 +62,13 @@ lltcwv      = .false.
 
 llecma       = (trim(cl_dbname) == "ECMA")
 
+! Obstype
 llsatob      = (iobstype == nsatob)
 llsatem      = (iobstype == nsatem)
 llallsky     = (iobstype == nallsky)
 llscatt      = (iobstype == nscatt)
 
+! Codetype
 if (llsatem) then
   llrad1c    = (icodetype == ngthrb)
   llresat    = (icodetype == nstresat)
@@ -104,6 +107,7 @@ ll_robsu   = .false.
 ll_robhdr  = .true.
 ll_robody  = .true.
 cl_robhdr_sql = 'robhdr'
+cl_robsu_sql   = ''
 if (llmin) then
     ! Minimisation
     cl_robody_sql = 'robody_min'
@@ -117,13 +121,20 @@ if (llrad1c) then
         cl_sathdr_sql  = 'sat_atovs_min'
         cl_satbody_sql = 'satbody_atovs_min'
     else
-        cl_sathdr_sql  = 'sat_atovs'
+       !Thib: to switch on in order to use AVHRR collocated pixels
+       !if (isensor==16 .or. isensor==27) then
+       !   cl_sathdr_sql  = 'sat_atovs_hyper'
+       !else
+          cl_sathdr_sql  = 'sat_atovs'
+       !end if
         cl_satbody_sql = 'satbody_atovs'
     endif
-    cl_robsu_sql   = 'sathdr_cloud_sink'
+    if (lcldsink) then
+      cl_robsu_sql   = 'sathdr_cloud_sink'
+      ll_robsu       = .true.
+    endif
     ll_sathdr      = .true.
     ll_satbody     = .true.
-    ll_robsu       = .true.
 else if (llsatob) then
     cl_sathdr_sql  = 'sat_satob'
     ll_sathdr      = .true.
@@ -175,6 +186,12 @@ else if (llsmos) then
     cl_sathdr_sql  = 'sat_smos'
     ll_sathdr      = .true.
 end if
+
+if (LCANARI) then
+    cl_robhdr_sql='canari_'//trim(cl_robhdr_sql)
+    cl_robody_sql='canari_'//trim(cl_robody_sql)
+    cl_robsu_sql='canari_'//trim(cl_robsu_sql)
+endif
 
 if (lhook) call dr_hook('hop_decide_required_sqls',1,zhook_handle)
 

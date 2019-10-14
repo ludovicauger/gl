@@ -39,6 +39,7 @@ INTEGER (KIND=JPLIKM)  IJLENF                                 !   OUT
 INTEGER (KIND=JPLIKM)  ICPACK                                 !   OUT
 INTEGER (KIND=JPLIKM)  ISCALP                                 !   OUT
 INTEGER (KIND=JPLIKM)  IERR                                   !   OUT
+INTEGER (KIND=JPLIKM)  j
 ! Local reals
 REAL (KIND=JPDBLD)     ZFDATA     (KLENF)                     !   OUT
 REAL (KIND=JPDBLD)     ZVERT      (KLENV)                     !   OUT
@@ -59,6 +60,7 @@ IF (JPDBLR == JPDBLD) THEN
 
 ELSE
 
+  ZFDATA(:)=0._JPDBLD ! avoids FPE in the conversion to real(4) below. REK
   CALL DECOGA                                                     &
   &           (ZFDATA, ILENF, IBITS, INBIT, IB1PAR, IB2PAR,       &
   &            ZVERT, ILENV, KGRIB, ILENG, IWORD, IJLENV, IJLENF, &

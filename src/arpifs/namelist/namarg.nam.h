@@ -1,3 +1,3 @@
 !    ------------------------------------------------------------------
-NAMELIST/NAMARG/LELAM,NCONF,LECMWF,CNMEXP,LSLAG,TSTEP,UTSTEP,CUSTOP,NSUPERSEDE,NFPSERVER
+NAMELIST/NAMARG/LELAM,NCONF,LECMWF,CNMEXP,LSLAG,NSUPERSEDE,NFPSERVER
 !     ------------------------------------------------------------------

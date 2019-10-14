@@ -1,4 +1,4 @@
-SUBROUTINE SEKF_PREP_SMOS(YDDIM)
+SUBROUTINE SEKF_PREP_SMOS(YDDIM,YDRIP)
 
 !**** *SEKF_PREP_SMOS*  - match SMOS soil moisture 'observations' with the corresponding model time step
 
@@ -49,9 +49,9 @@ SUBROUTINE SEKF_PREP_SMOS(YDDIM)
 !     ------------------------------------------------------------------
 
 USE YOMDIM  , ONLY : TDIM
-USE PARKIND1 ,ONLY : JPIM ,JPRB
+USE PARKIND1 ,ONLY : JPIM ,JPRB, JPRD
 USE YOMHOOK  ,ONLY : LHOOK,  DR_HOOK
-USE YOMRIP   ,ONLY : YRRIP
+USE YOMRIP   ,ONLY : TRIP
 USE YOMLUN   ,ONLY : NULOUT, NULERR
 USE YOMDB
 USE YOMANCS  ,ONLY : RMDI, NMDI, RADIANS, RDEGREES 
@@ -66,7 +66,9 @@ USE YOMSEKF  ,ONLY : NOBS_SMOS,&
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TDIM) , INTENT(IN) :: YDDIM
+TYPE(TRIP)  ,INTENT(INOUT):: YDRIP
+
 INTEGER(KIND=JPIM)              :: JBLOCK, JL, JOBS, IROF
 INTEGER(KIND=JPIM)              :: II, JJ, IND
 INTEGER(KIND=JPIM)              :: INFO(0), ILEN
@@ -76,23 +78,23 @@ INTEGER(KIND=JPIM)              :: IPOL, IANG, ISMOSPOL
 REAL(KIND=JPRB)                 :: ZSMOSANG
 REAL(KIND=JPRB)                 :: ZOBS_LAT, ZOBS_LON
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
-REAL(KIND=JPRB)                 :: ZINFO(1)
 REAL(KIND=JPRB)                 :: ZOBSBC
-REAL(KIND=JPRB)                 :: KANG_MIN, KANG_MAX
+REAL(KIND=JPRD)                 :: KANG_MIN, KANG_MAX
 !REAL(KIND=JPRB)                 :: smos_min_ang, smos_max_ang
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-!#include "getactivedb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
+
+!#include "getactivedb.func.h"
 
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SEKF_PREP_SMOS',0,ZHOOK_HANDLE)
 ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, &
- & NSTART=>YRRIP%NSTART, NSTOP=>YRRIP%NSTOP)
+ & NSTART=>YDRIP%NSTART, NSTOP=>YDRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
@@ -124,7 +126,7 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
     WRITE(NULOUT,*) "*****max angle for assimilation is=",KANG_MAX
     !old_smos_max = ODB_setval(h,'$smos_max_ang',smos_max_ang,viewname='robody_smos_sekf')
     
-    CALL GETDB('SMOS_SEKF',1, ILEN, INFO, 0, ZINFO, 0, &
+    CALL GETDB('SMOS_SEKF',1, ILEN, INFO, 0,&
                & -1, -1, -1, -1, -1, -1, KANG_MIN=KANG_MIN, KANG_MAX=KANG_MAX)
 
      WRITE(NULERR,*) 'SMOS_SEKF: ILEN, NSTART, NSTOP=',ILEN, NSTART, NSTOP
@@ -177,14 +179,14 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
           DO IANG=1,NANG_MAX
             ISMOSPOL=ROBODY(JOBS,MDB_POLARISATION_AT_SMOS)
             ZSMOSANG=ROBODY(JOBS,MDB_TB_ANG_SMOS)
-            IF (ISMOSPOL==IPOL .AND. ((ZSMOSANG >= NSMOS_ANG(IANG)-DELTA_ANG) .AND. &
+            IF (ISMOSPOL==IPOL .AND. ((ZSMOSANG >= NSMOS_ANG(IANG)-DELTA_ANG) .AND.&
                                      & ZSMOSANG <= NSMOS_ANG(IANG)+DELTA_ANG)) THEN
                !
-               IF ((ASMOS(IND,IPOL,IANG) /= RMDI).AND.(BSMOS(IND,IPOL,IANG) /= RMDI) .AND. &
+               IF ((ASMOS(IND,IPOL,IANG) /= RMDI).AND.(BSMOS(IND,IPOL,IANG) /= RMDI) .AND.&
                                                  & (BSMOS(IND,IPOL,IANG) /= 0)) THEN
                   ZOBSBC=BSMOS(IND,IPOL,IANG)*ROBODY(JOBS,MDBVAR)+ASMOS(IND,IPOL,IANG)
                   ROBODY(JOBS,MDBTORB)=-ROBODY(JOBS,MDBVAR)+ZOBSBC
-                  WRITE(NULOUT,*) 'obsvalue,a,b,bias,mdbtorb=',ROBODY(JOBS,MDBVAR),ASMOS(IND,IPOL,IANG),& 
+                  WRITE(NULOUT,*) 'obsvalue,a,b,bias,mdbtorb=',ROBODY(JOBS,MDBVAR),ASMOS(IND,IPOL,IANG),&
                   & BSMOS(IND,IPOL,IANG), -ROBODY(JOBS,MDBVAR)+ZOBSBC,ROBODY(JOBS,MDBTORB),MDBTORB
                ENDIF
                !
@@ -212,7 +214,7 @@ WRITE(NULOUT,*) 'START SEKF_PREP_SMOS'
   DEALLOCATE(BSMOS)
  
   !Close database
-  CALL PUTDB('SMOS_SEKF', 1, IRET, INFO, 0, ZINFO, 0)
+  CALL PUTDB('SMOS_SEKF', 1, IRET, INFO, 0)
 
 
 CALL FLUSH(NULOUT)

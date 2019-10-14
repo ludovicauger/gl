@@ -67,7 +67,7 @@ INTEGER(KIND=JPIM) :: ikey, ndtypes, istart, ilimit, iaggrcols, icols_aux, i2nd,
 logical, allocatable :: LLswap(:), LLmask(:)
 character(len=maxvarlen), allocatable :: CLdtypes(:)
 INTEGER(KIND=JPIM) :: fast_physproc, xfast
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK(GEN_GETNAME,0,ZHOOK_HANDLE)
 
@@ -891,7 +891,7 @@ INTEGER(KIND=JPIM) :: joppo, noppo, loopcnt, jloop, ipoolptr1, ipoolptr2, ndata
 INTEGER(KIND=JPIM) :: fast_physproc, xfast
 INTEGER(KIND=JPIM) :: ipoolno_save
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK(GEN_PUTNAME,0,ZHOOK_HANDLE)
 
 is_table = .FALSE.
@@ -1330,7 +1330,7 @@ GEN_TYPE , allocatable :: zbuf(:)
 INTEGER(KIND=JPIM) :: rc, j, imaxcol, inumcols, jj, inumt
 INTEGER(KIND=JPIM), external :: get_max_threads
 logical :: LLomp_okay
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHOOK_HANDLE_OMP
+REAL(KIND=JPRD) :: ZHOOK_HANDLE, ZHOOK_HANDLE_OMP
 IF (LHOOK) CALL DR_HOOK(GEN_CTRLW_SORTNAME,0,ZHOOK_HANDLE)
 if (nrows_in > 0) then
   allocate(ctrlw(nrows_in), ctrlw_index(nrows_in))

@@ -32,6 +32,7 @@ SUBROUTINE READ_GRIDTYPE_GAUSS (HPROGRAM,KGRID_PAR,KLU,OREAD,KSIZE,PGRID_PAR,KRE
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      F. Suzat    08/2018 report 43t2 bf to make canari running again 
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -41,6 +42,7 @@ USE MODI_READ_SURF
 USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_GAUSS
+USE MODD_SURF_PAR
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
 !
@@ -55,12 +57,12 @@ IMPLICIT NONE
 !              -------------------------
 !
  CHARACTER(LEN=6),       INTENT(IN)    :: HPROGRAM   ! calling program
-INTEGER,                INTENT(INOUT) :: KGRID_PAR  ! real size of PGRID_PAR
-INTEGER,                INTENT(IN)    :: KLU        ! number of points
-LOGICAL,                INTENT(IN)    :: OREAD      ! flag to read the grid
-INTEGER,                INTENT(IN)    :: KSIZE      ! estimated size of PGRID_PAR
-REAL, DIMENSION(KSIZE), INTENT(OUT)   :: PGRID_PAR  ! parameters defining this grid
-INTEGER,                INTENT(OUT)   :: KRESP      ! error return code
+INTEGER,                 INTENT(INOUT) :: KGRID_PAR  ! real size of PGRID_PAR
+INTEGER,                 INTENT(IN)    :: KLU        ! number of points
+LOGICAL,                 INTENT(IN)    :: OREAD      ! flag to read the grid
+INTEGER,                 INTENT(IN)    :: KSIZE      ! estimated size of PGRID_PAR
+REAL, DIMENSION(KSIZE),  INTENT(OUT)   :: PGRID_PAR  ! parameters defining this grid
+INTEGER,                 INTENT(OUT)   :: KRESP      ! error return code
  CHARACTER(LEN=1),       INTENT(IN)    :: HDIR       ! reading directive
 !                                                   ! 'A' : all field
 !                                                   ! 'H' : field on this processor only
@@ -87,13 +89,22 @@ REAL,    DIMENSION(KLU) :: ZLONINF     ! Grid corner Longitude  Inf
 !
 INTEGER :: IVERSION
 INTEGER                 :: ILUOUT
+INTEGER                 :: IVERSION
 !---------------------------------------------------------------------------
 REAL, DIMENSION(:),   POINTER     :: ZGRID_PAR=>NULL()
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !---------------------------------------------------------------------------
-!
+
+IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
+
+!*       0.    Reading version of surfex
+!              -------------------------
+
+ CALL READ_SURF(HPROGRAM,'VERSION',IVERSION,KRESP,HDIR=HDIR)
+
 !*       1.    Reading of projection parameters
 !              --------------------------------
+<<<<<<< HEAD
 !
 IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
 !
@@ -101,10 +112,17 @@ IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_GAUSS',0,ZHOOK_HANDLE)
  CALL READ_SURF(HPROGRAM,'LOPO',ZLOPO,KRESP,HDIR=HDIR)
  CALL READ_SURF(HPROGRAM,'CODIL',ZCODIL,KRESP,HDIR=HDIR)
 !
+=======
+
+ CALL READ_SURF(HPROGRAM,'LAPO',ZLAPO, KRESP,HDIR=HDIR)                
+ CALL READ_SURF(HPROGRAM,'LOPO',ZLOPO,KRESP,HDIR=HDIR)                
+ CALL READ_SURF(HPROGRAM,'CODIL',ZCODIL,KRESP,HDIR=HDIR)
+
+>>>>>>> mf-CY46T1_bf.02
 !---------------------------------------------------------------------------
-!
 !*       2.    Reading parameters of the grid
 !              ------------------------------
+<<<<<<< HEAD
 !
  CALL READ_SURF(HPROGRAM,'NLATI',INLATI,KRESP,HDIR=HDIR)
 ALLOCATE(INLOPA(INLATI))
@@ -133,6 +151,36 @@ ELSE
   ZLATSUP(:) = XUNDEF
 ENDIF
 !
+=======
+
+ CALL READ_SURF(HPROGRAM,'NLATI',INLATI,KRESP,HDIR=HDIR)
+                
+ ALLOCATE(INLOPA(INLATI))
+ IF (HDIR=='A') THEN
+   CALL READ_SURF(HPROGRAM,'NLOPA',INLOPA(:),KRESP,HDIR=HDIR)                
+ ELSE
+   CALL READ_SURF(HPROGRAM,'NLOPA',INLOPA(:),KRESP,HDIR='-')                
+ ENDIF
+ CALL READ_SURF(HPROGRAM,'LATGAUSS',ZLAT(:),KRESP,HDIR=HDIR)                
+ CALL READ_SURF(HPROGRAM,'LONGAUSS',ZLON(:),KRESP,HDIR=HDIR)                
+ CALL READ_SURF(HPROGRAM,'LAT_G_XY',ZLAT_XY(:),KRESP,HDIR=HDIR)                
+ CALL READ_SURF(HPROGRAM,'LON_G_XY',ZLON_XY(:),KRESP,HDIR=HDIR)                
+ CALL READ_SURF(HPROGRAM,'MESHGAUSS',ZMESH_SIZE(:),KRESP,HDIR=HDIR)
+                                               
+! IF (IVERSION>=8) THEN
+!   CALL READ_SURF(HPROGRAM,'LONINF',ZLONINF(:),KRESP,HDIR=HDIR)                
+!   CALL READ_SURF(HPROGRAM,'LATINF',ZLATINF(:),KRESP,HDIR=HDIR)                
+!   CALL READ_SURF(HPROGRAM,'LONSUP',ZLONSUP(:),KRESP,HDIR=HDIR)                
+!   CALL READ_SURF(HPROGRAM,'LATSUP',ZLATSUP(:),KRESP,HDIR=HDIR)
+! ELSE
+   ZLONINF(:) = XUNDEF
+   ZLATINF(:) = XUNDEF
+   ZLONSUP(:) = XUNDEF
+   ZLATSUP(:) = XUNDEF
+! ENDIF
+
+               
+>>>>>>> mf-CY46T1_bf.02
 !---------------------------------------------------------------------------
 !
 !*       4.    All this information stored into pointer PGRID_PAR

@@ -47,7 +47,7 @@ character(len=256) CLtmp
 character(len=20) CLenv
 logical, save :: first_time = .TRUE.
 INTEGER(KIND=JPIM), save :: imax = 0
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE2_NAME,0,ZHOOK_HANDLE)
 
 ldimto   = size(to, dim=1)

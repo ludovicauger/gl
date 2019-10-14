@@ -1,12 +1,12 @@
-SUBROUTINE SUNHHEG(YDGEOMETRY)
+SUBROUTINE SUNHHEG(YDGEOMETRY,YDDYN)
 
 !**** *SUNHHEG*   - Initialize the solver of the Helmholz equation
-!                   for NH model.
 
 !     Purpose.    Initialize the solver of the Helmholz equation
 !     --------    in the semi-implicit, in case of stretching and
 !                 use of geographical divergence (LSIDG=.T.).
-!                 For NH model.
+!                 Cases where the unknown is "dver" or "d4" in the Helmholz equation.
+
 !                 This code is valid only for a triangular truncation.
 !                 (the condition "n is in [m,NSMAX]" is explicitly used).
 
@@ -41,12 +41,13 @@ SUBROUTINE SUNHHEG(YDGEOMETRY)
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
+!   K. Yessad (June 2017): vertical-dependent SITRA.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYN   , ONLY : YRDYN
+USE YOMDYN   , ONLY : TDYN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RD, RCPD, RCVD
 
@@ -54,7 +55,9 @@ USE YOMCST   , ONLY : RD, RCPD, RCVD
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
+TYPE(TDYN)     ,INTENT(INOUT):: YDDYN
+
 REAL(KIND=JPRB) :: ZD(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
 REAL(KIND=JPRB) :: ZE(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
 REAL(KIND=JPRB) :: ZF(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
@@ -77,17 +80,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUNHHEG',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
-  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
+ & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC=>YDDIM%NSPEC, NUMP=>YDDIM%NUMP, &
  & NFLEVG=>YDDIMV%NFLEVG, &
- & LSIDG=>YRDYN%LSIDG, RBTS2=>YRDYN%RBTS2, SIHEG=>YRDYN%SIHEG, &
- & SIHEG2=>YRDYN%SIHEG2, SIHEGB=>YRDYN%SIHEGB, SIHEGB2=>YRDYN%SIHEGB2, &
- & SITIME=>YRDYN%SITIME, SITR=>YRDYN%SITR, SIVP=>YRDYN%SIVP, &
+ & LSIDG=>YDDYN%LSIDG, RBTS2=>YDDYN%RBTS2, SIHEG=>YDDYN%SIHEG, &
+ & SIHEG2=>YDDYN%SIHEG2, SIHEGB=>YDDYN%SIHEGB, SIHEGB2=>YDDYN%SIHEGB2, &
+ & SITIME=>YDDYN%SITIME, SITR=>YDDYN%SITR, SIVP=>YDDYN%SIVP, &
  & MYMS=>YDLAP%MYMS, NSE0L=>YDLAP%NSE0L, RLAPDI=>YDLAP%RLAPDI, &
  & RLAPIN=>YDLAP%RLAPIN, &
  & SCGMAP=>YDSPGEOM%SCGMAP)
-
-
 !     ------------------------------------------------------------------
 
 ! Contrary to the hydrostatic case (SUHEG), the test on SITIME
@@ -96,7 +97,7 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC=>YDDIM%NSPEC, NUMP=>YDDIM%NUMP, &
 
 WRITE(NULOUT,*) ' SUNHHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
  & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
- & ,' REDUCED DIVERGENCE (LSIDG=.T.): NH model.'  
+ & ,' REDUCED DIVERGENCE (LSIDG=.T.): NHEE model.'  
 
 !     ------------------------------------------------------------------
 

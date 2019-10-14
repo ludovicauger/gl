@@ -1,4 +1,4 @@
-SUBROUTINE ACDNSHF(KIDIA, KFDIA, KLON, &
+SUBROUTINE ACDNSHF(YDPHY,YDPHY1,KIDIA, KFDIA, KLON, &
  & KTDIA, KLEV, &
  !---------------------------------------------------------------------
  ! - INPUT .
@@ -92,18 +92,20 @@ SUBROUTINE ACDNSHF(KIDIA, KFDIA, KLON, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : YRPHY
+USE YOMPHY   , ONLY : TPHY
 USE YOMCST   , ONLY :  RSIGMA   ,RCPD     ,RV       ,&
  & RCPV     ,RCW      ,RCS      ,&
  & RBETW    ,RGAMW    ,&
  & RBETD    ,RGAMD    ,&
  & RTT , RLVTT, RLSTT, RALPW, RGAMS, RBETS, RALPS, RALPD, RETV  
-USE YOMPHY1  , ONLY : YRPHY1
+USE YOMPHY1  , ONLY : TPHY1
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TPHY)        ,INTENT(INOUT) :: YDPHY
+TYPE(TPHY1)       ,INTENT(INOUT) :: YDPHY1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -134,8 +136,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACDNSHF',0,ZHOOK_HANDLE)
-ASSOCIATE(TMERGL=>YRPHY1%TMERGL, &
- & LNEIGE=>YRPHY%LNEIGE)
+ASSOCIATE(TMERGL=>YDPHY1%TMERGL, &
+ & LNEIGE=>YDPHY%LNEIGE)
 !     ------------------------------------------------------------------
 
 !* ca2 PB 22/11/96 Calcul de dQ/dT

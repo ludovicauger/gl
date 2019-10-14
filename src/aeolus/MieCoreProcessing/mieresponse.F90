@@ -16,7 +16,6 @@ module MieResponse
   !    
   !  27-mar-2006 D. Huber,   initial version, only empty frame
   !  22-may-2006 D. Huber,   all subroutines coded
-  !  24-may-2006 D. Tan,     Uncomment null use of ParKind1 module
   !  16-jun-2006 J. de Kloe, added REALACC/ENDREALACC commands
   !  10-jul-2006 P. Poli     added output OffsetSub
   !  17-Aug-2006 P. Poli     Removed obsolete variables and fixed precision
@@ -46,13 +45,14 @@ module MieResponse
   !  27-Feb-2014 M. Rennie   Modify to match L1Bp in AE-IPF-161.  Different
   !                          meaning to Residual Error Threshold
   !  17-Mar-2014 M. Rennie   Add a refined SNR calculation
-  !  07-Apr-2014 J. de Kloe  phase out verbosity module and add some REALACC keywords
+  !  07-Apr-2014 J. de Kloe  phase out verbosity module and add some
+  !                          REALACC keywords
+  !  08-Aug-2017 J. de Kloe  split one error into 3 separate errors
   !
   !---------------------------------------------------
   !  #]
   !  #[ Modules used
   !
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ErrorHandler, only: no_error, error_programming, error_allocate
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, FAdoxy
   !  #]
@@ -143,11 +143,18 @@ contains
        print *, "accdLocal           = ", accd
        print *, "ENDREALACC"
     END IF    
-    IF ( isNearZero(SUM(accd)) .OR. &
-         isNearZero(SUM(tobs)) .OR. &
-         (NumSpecSubSamp .LE. 0)) THEN
-       print *,"ERROR:mieresponse: sum(accd) or sum(tobs) is "//&
-            "near zero or NumSpecSubSamp<0"
+    IF ( isNearZero(SUM(accd)) ) THEN
+       print *,"ERROR:mieresponse: sum(accd) is near zero"
+       error_flag = error_programming
+       return
+    END IF
+    IF ( isNearZero(SUM(tobs)) ) THEN
+       print *,"ERROR:mieresponse: sum(tobs) is near zero"
+       error_flag = error_programming
+       return
+    END IF
+    IF (NumSpecSubSamp .LE. 0) THEN
+       print *,"ERROR:mieresponse: NumSpecSubSamp<0"
        error_flag = error_programming
        return
     END IF

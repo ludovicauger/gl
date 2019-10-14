@@ -87,7 +87,7 @@ tar uf $tarfile odb/aux/*.{c,F90}
 set tarfile=$tar_6
 echo "Creating `basename ${tarfile}`.gz : IFS & OBSPROC modules for ODB/IFS interfaces ..." | tee -a $logfile
 tar cf $tarfile ifs/module/{parcma,pardimo,yomdb,yomdbaux}.F90
-tar uf $tarfile ifs/module/{yomcmddr,yomcmhdr,yomcmbdy,yomcma,yomvnmb}.F90
+tar uf $tarfile ifs/module/{yomcmddr,yomcmhdr,yomcmbdy,yomcma}.F90
 tar uf $tarfile ifs/module/{yomcoctp,yomct0,yomvar,yomlun,yomobset,yomoba,yomdimo,yomcosjo}.F90
 tar uf $tarfile obsproc/module/{parnumc,parbufr}.F90
 tar uf $tarfile obsproc/module/{comsec1,comkey,comsup,yomglp,yomnumc,combufr}.F90

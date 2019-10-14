@@ -1,8 +1,21 @@
-!
-SUBROUTINE rttov_calcsatrefl_ad(chanprof, profiles, solar_spectrum, thermal, solar, rad_ad)
 ! Description:
-! To convert an array of radiances in many channels
-! to reflectance values.
+!> @file
+!!   AD of top-of-atmosphere reflectance calculation
+!
+!> @brief
+!!   AD of top-of-atmosphere reflectance calculation
+!!
+!! @details
+!!   Currently this subroutine is never actually used: for the AD and K models
+!!   the input increments are always provided in radiance (never reflectance)
+!!   for visible/near-IR channels.
+!!
+!! @param[in]     chanprof         specifies channels and profiles to simulate
+!! @param[in]     profiles         input atmospheric profiles and surface variables
+!! @param[in]     solar_spectrum   top-of-atmosphere solar irradiance values
+!! @param[in]     thermal          flag to indicate channels with thermal emission
+!! @param[in]     solar            flag to indicate channels with solar radiation
+!! @param[in,out] rad_ad           radiance increments
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -13,55 +26,36 @@ SUBROUTINE rttov_calcsatrefl_ad(chanprof, profiles, solar_spectrum, thermal, sol
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2011, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method: Uses ToA solar irradiances for each channel
-!         read in from RT coefficient file.
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 1.0    07/10/2011  Created (J Hocking)
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Type Definitions:
-  USE rttov_types, ONLY : rttov_chanprof, profile_type, radiance_type
+SUBROUTINE rttov_calcsatrefl_ad(chanprof, profiles, solar_spectrum, thermal, solar, rad_ad)
+
+  USE rttov_types, ONLY : rttov_chanprof, rttov_profile, rttov_radiance
   USE parkind1, ONLY : jprb, jplm
 !INTF_OFF
   USE rttov_const, ONLY : pi_r, deg2rad
   USE parkind1, ONLY : jpim
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
+
   TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
-  TYPE(profile_type),   INTENT(IN)    :: profiles(:)
-  REAL(KIND=jprb),      INTENT(IN)    :: solar_spectrum(size(chanprof))
-  LOGICAL(KIND=jplm),   INTENT(IN)    :: thermal(size(chanprof))
-  LOGICAL(KIND=jplm),   INTENT(IN)    :: solar(size(chanprof))
-  TYPE(radiance_type),  INTENT(INOUT) :: rad_ad
+  TYPE(rttov_profile),  INTENT(IN)    :: profiles(:)
+  REAL(KIND=jprb),      INTENT(IN)    :: solar_spectrum(SIZE(chanprof))
+  LOGICAL(KIND=jplm),   INTENT(IN)    :: thermal(SIZE(chanprof))
+  LOGICAL(KIND=jplm),   INTENT(IN)    :: solar(SIZE(chanprof))
+  TYPE(rttov_radiance), INTENT(INOUT) :: rad_ad
 !INTF_END
-! radiances are expressed in mw/cm-1/ster/sq.m
-! reflectances have no unit
-!local variables:
   REAL   (KIND=jprb) :: toarad_norm
   INTEGER(KIND=jpim) :: nchanprof
   INTEGER(KIND=jpim) :: i, prof
 !- End of header ------------------------------------------------------
-  nchanprof = size(chanprof)
+  nchanprof = SIZE(chanprof)
 
   DO i = 1, nchanprof
     IF (solar(i) .AND. .NOT. thermal(i)) THEN
       prof = chanprof(i)%prof
 
-      toarad_norm = solar_spectrum(i) * pi_r * cos(profiles(prof)%sunzenangle * deg2rad)
+      toarad_norm = solar_spectrum(i) * pi_r * COS(profiles(prof)%sunzenangle * deg2rad)
 
       rad_ad%clear(i) = rad_ad%refl_clear(i) / toarad_norm
       rad_ad%total(i) = rad_ad%refl(i) / toarad_norm

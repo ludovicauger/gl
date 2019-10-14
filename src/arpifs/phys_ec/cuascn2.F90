@@ -1,5 +1,5 @@
 SUBROUTINE CUASCN2 &
- & ( KIDIA,  KFDIA,    KLON,    KLEV,&
+ & ( YDECUMF2,YDEPHLI,KIDIA,  KFDIA,    KLON,    KLEV,&
  & LDRAIN1D, LDLAND,   PTEN,    PTENH,    PQENH,&
  & PGEOH,    PQEN,     PQSEN,&
  & PAPH,&
@@ -82,6 +82,7 @@ SUBROUTINE CUASCN2 &
 !    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS           KG/(M2*S)
 !    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS             KG/(M2*S)
 !    *PLUDE*        DETRAINED LIQUID WATER                       KG/(M2*S)
+!    *PLGLAC*       FROZEN CLOUD WATER/RAIN CONTENT              KG/KG
 !    *PDMFUP*       FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS       KG/(M2*S)
 !    *PMFUDE_RATE*  UPDRAFT DETRAINMENT RATE                     KG/(M2*S)
 !    *PWMEAN*       MEAN UPDRAFT VELOCITY                         M/S
@@ -99,6 +100,7 @@ SUBROUTINE CUASCN2 &
 !        P.Lopez       01-Oct-2005 Changed entrainment/detrainment 
 !        P.Lopez       19-Oct-2007 Revised version to improve match to Tiedtke scheme
 !        A.Geer        01-Oct-2008 LDRAIN1D name change to reflect usage
+!        P.Lopez       10-May-2016 Revised precipitation glaciation
 
 !----------------------------------------------------------------------
 
@@ -107,15 +109,17 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RETV,   RG,     RCPD,&
                     & RLVTT,  RLSTT, RTT  
-USE YOECUMF2 , ONLY : YRECUMF2
+USE YOECUMF2 , ONLY : TECUMF2
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES   ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RALFDCP ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RTBER    ,RTBERCU  
-USE YOEPHLI  , ONLY : YREPHLI
+USE YOEPHLI  , ONLY : TEPHLI
 
 IMPLICIT NONE
 
+TYPE(TECUMF2)     ,INTENT(INOUT) :: YDECUMF2
+TYPE(TEPHLI)      ,INTENT(INOUT) :: YDEPHLI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -176,7 +180,7 @@ REAL(KIND=JPRB) :: ZLCRIT, ZDFI, ZDT1, ZLCRITI, ZCBFI, ZEXP, ZSQRT
 REAL(KIND=JPRB) :: ZFACT2, ZFACT22, ZFACT3, ZFACT4, ZFACT7
 REAL(KIND=JPRB) :: ZD, ZCOND, ZINT, ZLNEW, ZCBF, ZWU, ZWU0, Z1ZD
 REAL(KIND=JPRB) :: ZQCMAX, ZLMAX, ZTVENH, ZTVUH, ZFAC, ZRHFACT
-REAL(KIND=JPRB) :: ZOCUDET, ZRATW, ZSQRATW, ZDETNEW
+REAL(KIND=JPRB) :: ZOCUDET, ZRATW, ZSQRATW, ZDETNEW, ZGLAC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -187,11 +191,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUASCN2',0,ZHOOK_HANDLE)
-ASSOCIATE(DETRPEN2=>YRECUMF2%DETRPEN2, ENTRORG2=>YRECUMF2%ENTRORG2, &
- & ENTSHALP2=>YRECUMF2%ENTSHALP2, NJKT22=>YRECUMF2%NJKT22, &
- & RPRCON2=>YRECUMF2%RPRCON2, &
- & LPHYLIN=>YREPHLI%LPHYLIN)
-
+ASSOCIATE(DETRPEN2=>YDECUMF2%DETRPEN2, ENTRORG2=>YDECUMF2%ENTRORG2, &
+ & ENTSHALP2=>YDECUMF2%ENTSHALP2, NJKT22=>YDECUMF2%NJKT22, &
+ & RPRCON2=>YDECUMF2%RPRCON2, LMFGLAC2=>YDECUMF2%LMFGLAC2, &
+ & LPHYLIN=>YDEPHLI%LPHYLIN)
 !*    1.           SPECIFY PARAMETERS
 !                  ------------------
 
@@ -206,6 +209,12 @@ ZRG=1.0_JPRB/RG
 ZCONS1=3.0_JPRB/1.5E+04_JPRB
 
 JKT2=NJKT22
+
+IF(LMFGLAC2) THEN
+  ZGLAC=1.0_JPRB
+ELSE
+  ZGLAC=0.0_JPRB
+ENDIF
 
 !----------------------------------------------------------------------
 
@@ -316,14 +325,12 @@ DO JK=KLEV-1,JKT2,-1
   IK=JK
   IF (LPHYLIN .OR. LDRAIN1D) THEN
     ICALL=1
-    CALL CUADJTQS &
+    CALL CUADJTQS&
      & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
      &   ZPH,      PTU,      PQU,     LLTEST,   ICALL)  
   ELSE
     ICALL=1
-    CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,    KLEV,     IK,&
-     &   ZPH,      PTU,      PQU,     LLTEST,   ICALL)  
+    CALL CUADJTQ(YDEPHLI,KIDIA,KFDIA,KLON,KLEV,IK,ZPH,PTU,PQU,LLTEST,ICALL)
   ENDIF
 
   DO JL=KIDIA,KFDIA
@@ -377,6 +384,12 @@ DO JK=KLEV-1,JKT2,-1
 
       PLGLAC(JL,JK)=ZCOND*((1.0_JPRB-FOEALFCU(PTU(JL,JK)))&
                  & -(1.0_JPRB-FOEALFCU(PTU(JL,JK+1))))   
+
+! add glaciation of rain
+
+      IF (RTT > PTEN(JL,JK)) THEN
+        PLGLAC(JL,JK) = PLGLAC(JL,JK) + ZGLAC*FOEALFCU(PTEN(JL,JK))*PQPRCV(JL,JK)
+      ENDIF
                 
 ! update dry static energy after condensation + freezing
 
@@ -384,7 +397,7 @@ DO JK=KLEV-1,JKT2,-1
       
 ! Buoyancy on half and full levels
          
-      ZTVUH        = PTU(JL,JK)*(1.0_JPRB+RETV*PQU(JL,JK)-PLU(JL,JK+1) &
+      ZTVUH        = PTU(JL,JK)*(1.0_JPRB+RETV*PQU(JL,JK)-PLU(JL,JK+1)&
                  & - PQPRCV(JL,JK+1)) + RALFDCP*PLGLAC(JL,JK)
       ZTVENH       = PTENH(JL,JK)*(1.0_JPRB+RETV*PQENH(JL,JK)) 
       ZFACT2 = 1.0_JPRB/ZTVENH
@@ -444,7 +457,7 @@ DO JK=KLEV-1,JKT2,-1
         ENDIF
       ENDIF
  
-      IF (PMFU(JL,JK) <= 0.0_JPRB .OR. ZWU2H(JL,JK) <= 0.0_JPRB &
+      IF (PMFU(JL,JK) <= 0.0_JPRB .OR. ZWU2H(JL,JK) <= 0.0_JPRB&
         & .OR. ZBUOF == 0.0_JPRB) THEN
         KCTOP(JL)=JK+1
         PMFU(JL,JK)=0.0_JPRB
@@ -458,7 +471,7 @@ DO JK=KLEV-1,JKT2,-1
       ZDERATE(JL,JK)=ZDET(JL)
 
 ! Organised entrainment for next level
-      IF (ZBUOF > -0.2_JPRB*RG*ZFACT22 .AND. &
+      IF (ZBUOF > -0.2_JPRB*RG*ZFACT22 .AND.&
         & PLU(JL,JK+1) > 0.0_JPRB) THEN
         ZRHFACT=0.30_JPRB-(MIN(1.0_JPRB,ZRH(JL))-1.0_JPRB)
         ZEPSORG(JL)=ENTRORG2*ZRHFACT*ZDZ(JL)*ZFACTQS(JL)

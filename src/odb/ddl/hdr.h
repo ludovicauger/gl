@@ -4,6 +4,7 @@
 CREATE TABLE hdr AS (
   seqno                  pk1int,              // OBSERVATION SEQUENCE
   subseqno               pk1int,              // OBSERVATION SEQUENCE for SUB-WINDOWS
+  reportno               pk1int,              // report number, unique per pool (e.g. radiosonde profile)
   bufrtype               pk1int,              // BUFR-type
   subtype                pk1int,              // BUFR subtype for reference
   subsetno               pk9int,              // Multisubset number in BUFR-msg (=0 for single subset) useful for odb2bufr

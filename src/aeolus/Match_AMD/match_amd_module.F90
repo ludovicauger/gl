@@ -33,10 +33,13 @@ module Match_AMD_Module
   !                           for the Matchup_* definitions
   !   20-Jun-2012 J. de Kloe  fix a small typo in Matchup_Failed_timeanddistance
   !   06-Feb-2014 M. Rennie   Control for prints
+  !   23-Jul-2015 M. Rennie   Bug fix, Fortran runtime error: End of record
+  !   19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
+  !   09-May-2016 J. de Kloe  bugfix for AE-IPF-274
+  !   10-Jun-2016 J. de Kloe  remove excess spaces in warning log msgs
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_DataStructure, only: AMD_BRC_DataType
   USE ReadAMDdata, only: ReadAMDfile
   USE L1B_Geoloc_ADS, only: Rangebin_Meas_Geoloc_type, &
@@ -54,7 +57,7 @@ module Match_AMD_Module
                               SetFAdoFull_or_Missing, &
                               missing_indicator_FAdoxy, &
                               DateTimeType, get_time_difference
-  USE Logging, only: logmsg, &
+  USE Logging, only: logmsg, log_science_warn, &
                      log_debug,log_info,log_progress,log_warn,log_error
 
   USE ErrorHandler, only: no_error, error_programming, &
@@ -173,7 +176,7 @@ contains
     !character(len=maxlen_DateTime_KVT) :: txt_DateTime_KVT
     character(len=50)                  :: txt_val1, txt_val2
     character(len=5000)                :: txt
-    character(len=20)                  :: txt_i
+    character(len=50)                  :: txt_i
 
     ! some arrays to store the matchup result for each AMD profile
     ! for a given L1B BRC, to allow constructing some fancy
@@ -416,16 +419,19 @@ contains
                 if (profile_in_range(i)) then
                    count_cases = count_cases + 1
                    write(txt_i,*,err=998) i
-                   txt = trim(txt)//' '//trim(txt_i)
+                   txt = trim(txt)//' '//trim(adjustl(txt_i))
                    call SetFAdoFull_or_Missing(&
                         profile_distance(i),txt_val1,error_flag)
-                   txt = trim(txt)//' (dist = '//trim(txt_val1)//' km;'
+                   txt = trim(txt)//' (dist = '//&
+                        trim(adjustl(txt_val1))//' km;'
                    call SetFAdoFull_or_Missing(&
                         profile_time_diff(i),txt_val1,error_flag)
-                   txt = trim(txt)//' timediff = '//trim(txt_val1)//' s)'
+                   txt = trim(txt)//' timediff = '//&
+                        trim(adjustl(txt_val1))//' s)'
 
                    if (count_cases .eq. max_cases) then
-                      txt = trim(txt)//' [more cases remain, not printing them]'
+                      txt = trim(txt)//&
+                           ' [more cases remain, not printing them]'
                       exit rangeloop
                    end if
                 end if
@@ -437,15 +443,18 @@ contains
                 if (profile_in_timewindow(i)) then
                    count_cases = count_cases + 1
                    write(txt_i,*,err=998) i
-                   txt = trim(txt)//' '//trim(txt_i)
+                   txt = trim(txt)//' '//trim(adjustl(txt_i))
                    call SetFAdoFull_or_Missing(&
                         profile_distance(i),txt_val1,error_flag)
-                   txt = trim(txt)//' (dist = '//trim(txt_val1)//' km;'
+                   txt = trim(txt)//' (dist = '//&
+                        trim(adjustl(txt_val1))//' km;'
                    call SetFAdoFull_or_Missing(&
                         profile_time_diff(i),txt_val1,error_flag)
-                   txt = trim(txt)//' timediff = '//trim(txt_val1)//' s)'
+                   txt = trim(txt)//' timediff = '//&
+                        trim(adjustl(txt_val1))//' s)'
                    if (count_cases .eq. max_cases) then
-                      txt = trim(txt)//' [more cases remain, not printing them]'
+                      txt = trim(txt)//&
+                           ' [more cases remain, not printing them]'
                       exit timewindowloop
                    end if
                 end if
@@ -460,7 +469,8 @@ contains
           ! to allow the test suite to compare the 2 different latlon handlers
           ! that we have implemented. These typically produce differences
           ! in the order of 0.5% so REALACC(2) should cover this.
-          call logmsg(log_warn,"Warning in Find_Matching_AMD_Profile: "//&
+          call logmsg(log_science_warn, &
+               "Warning in Find_Matching_AMD_Profile: "//&
                "Could not find matching AMD profile. "//&
                trim(txt),realacc_precision=2)
 

@@ -14,6 +14,7 @@ CREATE VIEW obstatfc_16 AS
     seqno, entryno, 
     an_depar,
     fc_depar UPDATED,
+    fc_step UPDATED,
     FROM   timeslot_index, index, hdr, body, fcdiagnostic, fcdiagnostic_body[min(16,$nmxfcdiag)]
     WHERE  (($tslot == -1 AND timeslot@timeslot_index > 0) OR (timeslot@timeslot_index == $tslot))
     AND  kset = $kset

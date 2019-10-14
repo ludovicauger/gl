@@ -1,4 +1,4 @@
-SUBROUTINE SUGEOMETRY(YDGEOMETRY)
+SUBROUTINE SUGEOMETRY(YDGEOMETRY,KSUPERSEDE)
 
 !**** *SUGEOMETRTRY*  - SETUP MODEL GEOMETRY
 
@@ -34,15 +34,16 @@ SUBROUTINE SUGEOMETRY(YDGEOMETRY)
 
 !     MODIFICATIONS.
 !     --------------
+!     O. Marsden  Aug 2016 Transmit MYLEVS array to trans library, necessary for call to FSPGLH
+!     K. Yessad (Feb 2018): remove deep-layer formulations.
+!     R. El Khatib 14-May-2018 move allocation of yrorog from suorog/sueorog
 !     ------------------------------------------------------------------
 
 USE TYPE_GEOMETRY , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM,JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LELAM
-USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMDYNCORE,ONLY : LDYNCORE
+USE YOMCT0   , ONLY : LELAM, LNHDYN
 USE YOMVV1   , ONLY : DVALH, DVBH
 USE YOMVERT  , ONLY : VP00
 USE SPGEOM_MOD,ONLY : SUSPGEOM
@@ -53,18 +54,21 @@ USE IOSTREAM_MIX, ONLY : INI_IOSTREAM
 IMPLICIT NONE
 
 TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+INTEGER(KIND=JPIM), INTENT(IN), OPTIONAL :: KSUPERSEDE
 REAL(KIND=JPRB), ALLOCATABLE :: ZGM(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGNORX(:,:), ZGNORY(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGELAM(:,:), ZGELAT(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:), ZVBH(:)
 
 INTEGER(KIND=JPIM) :: JLEV
+INTEGER(KIND=JPIM) :: JKGLO, IEND, IBL
 CHARACTER(LEN=35)  ::  CLINE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "suatlas_mesh.intfb.h"
 #include "sudim.intfb.h"
 #include "suegem_naml.intfb.h"
 #include "suegem1a.intfb.h"
@@ -85,11 +89,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suelega.intfb.h"
 #include "sump.intfb.h"
 #include "susta.intfb.h"
-#include "sustadlr.intfb.h"
 #include "sutrans.intfb.h"
 #include "suvert.intfb.h"
 #include "suvert2.intfb.h"
-#include "suvertdlr.intfb.h"
 #include "suvv1.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -98,9 +100,8 @@ IF (LHOOK) CALL DR_HOOK('SUGEOMETRY',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP,  &
  & YDSPGEOM=>YDGEOMETRY%YSPGEOM, YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB,  &
  & YDGSGEOM=>YDGEOMETRY%YRGSGEOM, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB, YDHSLMER=>YDGEOMETRY%YRHSLMER,  &
- & YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, YDSTA=>YDGEOMETRY%YRSTA, YDSTADLR=>YDGEOMETRY%YRSTADLR,  &
- & YDVAB=>YDGEOMETRY%YRVAB, &
-  & YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE, YDVSLETA=>YDGEOMETRY%YRVSLETA, YDVSPLIP=>YDGEOMETRY%YRVSPLIP)
+ & YDLAP=>YDGEOMETRY%YRLAP, YDCSGLEG=>YDGEOMETRY%YRCSGLEG, YDSTA=>YDGEOMETRY%YRSTA, &
+ & YDVSLETA=>YDGEOMETRY%YRVSLETA, YDVSPLIP=>YDGEOMETRY%YRVSPLIP)
 ASSOCIATE(NDGENG=>YDDIM%NDGENG, NDGLG=>YDDIM%NDGLG, NDGSAG=>YDDIM%NDGSAG, &
  & NDLSUR=>YDDIM%NDLSUR, &
  & NFLEVG=>YDDIMV%NFLEVG, NIOLEVG=>YDDIMV%NIOLEVG)
@@ -111,11 +112,11 @@ CLINE='----------------------------------'
 
 !*    Initialize geometry dimensions
 WRITE(NULOUT,*) '------ Set up geometry dimensions  ------',CLINE
-CALL SUDIM(YDGEOMETRY)
+CALL SUDIM(YDGEOMETRY,KSUPERSEDE)
 
 !*    Allocate and initialize vertical coordinate
 WRITE(NULOUT,*) '---- Set up vertical coordinate -------',CLINE
-CALL SUVV1(YDGEOMETRY)
+CALL SUVV1(YDGEOMETRY,KSUPERSEDE)
 
 !*    Initialize geometry (namelist variables); read NAMGEM and NEMGEO
 IF (LELAM) THEN
@@ -125,10 +126,10 @@ IF (LELAM) THEN
   ALLOCATE(ZGNORY(0:NDLSUR,NDGSAG:NDGENG))
   ALLOCATE(ZGELAM(0:NDLSUR,NDGSAG:NDGENG))
   ALLOCATE(ZGELAT(0:NDLSUR,NDGSAG:NDGENG))
-  CALL SUEGEM_NAML(YDGEOMETRY,ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
+  CALL SUEGEM_NAML(YDGEOMETRY,ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT,KSUPERSEDE)
 ELSE
   WRITE(NULOUT,*) '---- Set up geometry, (namelist variables) for global model -----',CLINE
-  CALL SUGEM_NAML(YDGEOMETRY)
+  CALL SUGEM_NAML(YDGEOMETRY,KSUPERSEDE)
 ENDIF
 
 !*    Setup transforms for this resolution
@@ -145,7 +146,7 @@ IF (LELAM) THEN
   CALL SUEGEM1A(YDGEOMETRY)
 ELSE
   WRITE(NULOUT,*) '---- Set up geometry, part 1a for global model -----',CLINE
-  CALL SUGEM1A(YDGEOMETRY)
+  CALL SUGEM1A(YDGEOMETRY,KSUPERSEDE)
 ENDIF
 
 !*    Initialize distributed memory partitioning parameters
@@ -183,12 +184,12 @@ IF (NIOLEVG == 1 .AND. NFLEVG == 1) THEN
   ! for example: 2D models (LR2D=T), conf 923,931,932.
   CALL SUVERT2(YDGEOMETRY)
 
-  CALL INI_IOSTREAM(PVAH=YDVAB%VAH(0:1),PVBH=YDVAB%VBH(0:1))
+  CALL INI_IOSTREAM(PVAH=YDGEOMETRY%YRVAB%VAH(0:1),PVBH=YDGEOMETRY%YRVAB%VBH(0:1))
 ELSE
   CALL SUVERT(YDGEOMETRY)
 
   IF (NIOLEVG == NFLEVG) THEN
-    CALL INI_IOSTREAM(PVAH=YDVAB%VAH(:),PVBH=YDVAB%VBH(:))
+    CALL INI_IOSTREAM(PVAH=YDGEOMETRY%YRVAB%VAH(:),PVBH=YDGEOMETRY%YRVAB%VBH(:))
   ELSE
     ! This case is general ; but the case above is kept for safety
     ALLOCATE(ZVALH(0:NIOLEVG))
@@ -205,13 +206,6 @@ ENDIF
 !*    Initialize standard atmosphere
 WRITE(NULOUT,*) '---- Set up standard atmosphere -----',CLINE
 CALL SUSTA(YDGEOMETRY)
-IF(LRWSDLR) CALL SUSTADLR(YDGEOMETRY)
-
-!*    Reset vertical geometry for NH deep-layer model and small planet
-IF (LRWSDLR.AND.LDYNCORE) THEN
-  WRITE(NULOUT,*) '---- Reset vertical geometry (NH deep-layer) -------',CLINE
-  IF (LRWSDLR.AND.LDYNCORE) CALL SUVERTDLR(YDGEOMETRY)
-ENDIF
 
 !*    Initialize horizontal geometry (part 1b) and Legendre polynomials
 IF (LELAM) THEN
@@ -247,6 +241,26 @@ CALL SUGEM3(YDGEOMETRY)
 !*    Initialize vertical interpolator
 WRITE(NULOUT,*) '---- Set up vertical interpolator -------',CLINE
 CALL SUINTERPOLATOR(YDGEOMETRY)
+
+
+WRITE(NULOUT,*) '---- Set up ATLAS mesh -------',CLINE
+CALL SUATLAS_MESH(YDGEOMETRY)
+
+!* Allocate orography and derivatives (moved from suorog)
+WRITE(NULOUT,*) '---- Allocate orography and derivatives -------',CLINE
+ALLOCATE(YDGEOMETRY%YROROG(YDGEOMETRY%YRDIM%NGPBLKS))
+DO JKGLO=1,YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIM%NPROMA
+  IEND=MIN(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRGEM%NGPTOT-JKGLO+1)
+  IBL=(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA+1
+  ALLOCATE(YDGEOMETRY%YROROG(IBL)%OROG (1:IEND))
+  ALLOCATE(YDGEOMETRY%YROROG(IBL)%OROGL(1:IEND))
+  ALLOCATE(YDGEOMETRY%YROROG(IBL)%OROGM(1:IEND))
+  IF(LNHDYN) THEN
+    ALLOCATE(YDGEOMETRY%YROROG(IBL)%OROGLL(1:IEND))
+    ALLOCATE(YDGEOMETRY%YROROG(IBL)%OROGLM(1:IEND))
+    ALLOCATE(YDGEOMETRY%YROROG(IBL)%OROGMM(1:IEND))
+  ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 subroutine fodb_propagate_env(kenforce, kverbose)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 use odb_module ! , only : ODB_distribute, ODBMP_myproc, ODBMP_nproc, ODBMP_global
 use mpl_module, only : MPL_BUFFER_METHOD, MPL_MBX_SIZE, MPL_METHOD
@@ -14,7 +14,7 @@ logical LLfirst_time, LLenforce, LLverbose
 character(len=8192) env, oldenv
 character(len=1024) pwd, home, file, deffile
 character(len=80)   cpid
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('FODB_PROPAGATE_ENV',0,ZHOOK_HANDLE)
 

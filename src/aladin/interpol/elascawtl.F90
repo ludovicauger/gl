@@ -1,11 +1,11 @@
 SUBROUTINE ELASCAWTL(&
  ! --- INPUT -------------------------------------------------
- & YDSL,KPROMB,KST,KPROF,KFLEV,&
+ & YDDYN,YDSL,KPROMB,KST,KPROF,KFLEV,&
  & KFLDN,KSTABUF,KWIS,KHOR,&
  & LDSLHD,LDSLHDQUAD,LDSLHD_OLD,&
  & PLON,PLAT,PLEV,&
  & PLON5,PLAT5,PLEV5,&
- & PVETAF,KVAUT,&
+ & PVETA,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA,PKAPPA5,PKAPPAT,PKAPPAT5,&
  ! --- OUTPUT ------------------------------------------------
  & PDLAT,PCLA,PCLASLD,PCLASLT,PDLO,PCLO,PCLOSLD,PCLOSLT,&
@@ -34,6 +34,7 @@ SUBROUTINE ELASCAWTL(&
 !        --------------------
 
 !        INPUT:
+!          YDDYN   - structure containing dynamics
 !          YDSL    - SL_STRUCT definition
 !          KPROMB  - horizontal dimension for interpolation point quantities.
 !          KST     - first element of arrays where computations are performed.
@@ -63,7 +64,7 @@ SUBROUTINE ELASCAWTL(&
 !                    (in the fractional system <NDGSAG;NDGENG>)
 !          PLEV5   - vertical coordinate of the interpolation point.
 !  -----------------------------------------------------------------
-!          PVETAF  - Values of ETA at full levels
+!          PVETA   - Values of ETA.
 !          KVAUT   - Help table for vertical box search: gives the number
 !                    of the layer or interlayer immediately above eta.
 !          PVCUICO - Denominators of the vertical cubic interpolation coefficients
@@ -132,20 +133,20 @@ SUBROUTINE ELASCAWTL(&
 !     -------
 !        F. VANA, being inspired by LASCAWTL
 !        * ALADIN/LACE *
+!        Original : JUNE 2006.
 
 !     Modifications.
 !     --------------
-!        Original : JUNE 2006.
-!        Modifications:
-!        Modified 04-Sep-2006 : F. Vana - optim. reducing bank conflicts
 !        Modified 02-Jun-2008 : A. Bogatchev - USE YOMLASCAW et c.
 !        Modified 13-May-2008 : F. Vana - weights driven interpolation
 !        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !        K. Yessad (Feb 2009): split loops, rewrite in a shorter way.
 !        G.Mozdzynski (Jan 2011): OOPS cleaning, use of derived type SL_STRUCT
 !        B. Bochenek (Apr 2015): Phasing: move some variables and update
+!        K. Yessad (March 2017): simplify level numbering.
 !     ------------------------------------------------------------------
 
+USE YOMDYN   , ONLY : TDYN
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
@@ -158,6 +159,7 @@ USE EINT_MOD , ONLY : SL_STRUCT,JPDUP
 
 IMPLICIT NONE
 
+TYPE(TDYN)        ,INTENT(IN)    :: YDDYN
 TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -177,7 +179,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETA(0:KFLEV+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
@@ -227,7 +229,7 @@ REAL(KIND=JPRB) :: ZFAC
 LOGICAL :: LLT_SLHD(3),LLSLHD,LLSLHDQUAD,LLSLHD_OLD
 
 INTEGER(KIND=JPIM) :: IADDR_(JPDUP,YDSL%NDGSAH:YDSL%NDGENH)
-REAL(KIND=JPRB)    :: ZVETAF_(JPDUP,0:KFLEV+1) 
+REAL(KIND=JPRB)    :: ZVETA_(JPDUP,0:KFLEV+1) 
 REAL(KIND=JPRB)    :: ZVCUICO_(JPDUP,4,0:KFLEV-1)
 REAL(KIND=JPRB)    :: ZVSLD_(JPDUP,3,0:KFLEV-1)
 REAL(KIND=JPRB)    :: ZVSLDW_(JPDUP,3,3,0:KFLEV-1)
@@ -269,7 +271,7 @@ DO J_ = 1, JPDUP
   IADDR_(J_,YDSL%NDGSAH:YDSL%NDGENH)=IADDR(YDSL%NDGSAH:YDSL%NDGENH)
 ENDDO
 DO J_ = 1, JPDUP
-  ZVETAF_ (J_,0:KFLEV+1)  =PVETAF (0:KFLEV+1)
+  ZVETA_ (J_,0:KFLEV+1)  =PVETA (0:KFLEV+1)
   ZVCUICO_(J_,2,0:KFLEV-1)=PVCUICO(2,0:KFLEV-1)
   ZVCUICO_(J_,3,0:KFLEV-1)=PVCUICO(3,0:KFLEV-1)
   ZVCUICO_(J_,4,0:KFLEV-1)=PVCUICO(4,0:KFLEV-1)
@@ -313,7 +315,7 @@ IDLUX1=YDSL%NDLUXG-1
 
 IF (KWIS == 101) THEN
 
-  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZFAC=PVRLEVX/(PVETA(KFLEV+1)-PVETA(0))
 
   DO JLEV=1,KFLEV
 
@@ -338,13 +340,13 @@ IF (KWIS == 101) THEN
 
       ILEV  =KVAUT(INT(PLEV5(JROF,JLEV)*ZFAC))-1
       IF(ILEV < IFLVM2.AND.&
-       & (PLEV5(JROF,JLEV)-ZVETAF_(IJ_,ILEV+2)) > 0.0_JPRB) ILEV=ILEV+1  
+       & (PLEV5(JROF,JLEV)-ZVETA_(IJ_,ILEV+2)) > 0.0_JPRB) ILEV=ILEV+1  
 
       KLEV(JROF,JLEV)=ILEV
 
-      PDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETAF_(IJ_,ILEV+1))/&
-       & (ZVETAF_(IJ_,ILEV+2)-ZVETAF_(IJ_,ILEV+1))  
-      PDVER(JROF,JLEV)=PLEV(JROF,JLEV)/(ZVETAF_(IJ_,ILEV+2)-ZVETAF_(IJ_,ILEV+1))  
+      PDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETA_(IJ_,ILEV+1))/&
+       & (ZVETA_(IJ_,ILEV+2)-ZVETA_(IJ_,ILEV+1))  
+      PDVER(JROF,JLEV)=PLEV(JROF,JLEV)/(ZVETA_(IJ_,ILEV+2)-ZVETA_(IJ_,ILEV+1))  
 
       ILA1=ILA+1
       ILA1=MIN(MAX(ILA1,YDSL%NDGSAH),YDSL%NDGUXG-YDSL%NFRSTLOFF)
@@ -385,7 +387,7 @@ ENDIF
 
 IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
-  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+  ZFAC=PVRLEVX/(PVETA(KFLEV+1)-PVETA(0))
 
   DO JLEV=1,KFLEV
     IF (KHOR == 0) ILEV=JLEV
@@ -413,12 +415,12 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
       ILEVV=KVAUT(INT(PLEV5(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
-       & (PLEV5(JROF,JLEV)-ZVETAF_(IJ_,ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1  
+       & (PLEV5(JROF,JLEV)-ZVETA_(IJ_,ILEVV+2)) > 0.0_JPRB) ILEVV=ILEVV+1  
 
       KLEV(JROF,JLEV)=ILEVV
-      PDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETAF_(IJ_,ILEVV+1))/&
-       & (ZVETAF_(IJ_,ILEVV+2)-ZVETAF_(IJ_,ILEVV+1))  
-      PDVER(JROF,JLEV)=PLEV(JROF,JLEV)/(ZVETAF_(IJ_,ILEVV+2)-ZVETAF_(IJ_,ILEVV+1))  
+      PDVER5(JROF,JLEV)=(PLEV5(JROF,JLEV)-ZVETA_(IJ_,ILEVV+1))/&
+       & (ZVETA_(IJ_,ILEVV+2)-ZVETA_(IJ_,ILEVV+1))  
+      PDVER(JROF,JLEV)=PLEV(JROF,JLEV)/(ZVETA_(IJ_,ILEVV+2)-ZVETA_(IJ_,ILEVV+1))  
 
       ILA1=ILA+1
       ILA1=MIN(MAX(ILA1,YDSL%NDGSAH),YDSL%NDGUXG-YDSL%NFRSTLOFF)
@@ -473,26 +475,26 @@ IF (KWIS == 103 .OR. KWIS == 104 .OR. KWIS == 105) THEN
 
   ! * Calculation of PCLA and PCLASLD
   !   + calculation of PCLA5 and PCLASLD5:
-  CALL LASCAW_CLO_TL(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
+  CALL LASCAW_CLO_TL(YDDYN,KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
    & PDLAT,PKAPPA,PKAPPAT,PDLAT5,PKAPPA5,PKAPPAT5,&
    & PCLA,PCLASLD,PCLASLT,PCLA5,PCLASLD5,PCLASLT5)
 
   ! * Calculation of PCLO and PCLOSLD
   !   + calculation of PCLO5 and PCLOSLD5:
-  CALL LASCAW_CLO_TL(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
+  CALL LASCAW_CLO_TL(YDDYN,KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
    & PDLO(:,:,1),PKAPPA,PKAPPAT,&
    & PDLO5(:,:,1),PKAPPA5,PKAPPAT5,&
    & PCLO(:,:,:,1),PCLOSLD(:,:,:,1),PCLOSLT(:,:,:,1),&
    & PCLO5(:,:,:,1),PCLOSLD5(:,:,:,1),PCLOSLT5(:,:,:,1))
-  CALL LASCAW_CLO_TL(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
+  CALL LASCAW_CLO_TL(YDDYN,KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
    & PDLO(:,:,2),PKAPPA,PKAPPAT,&
    & PDLO5(:,:,2),PKAPPA5,PKAPPAT5,&
    & PCLO(:,:,:,2),PCLOSLD(:,:,:,2),PCLOSLT(:,:,:,2),&
    & PCLO5(:,:,:,2),PCLOSLD5(:,:,:,2),PCLOSLT5(:,:,:,2))
   ! * Calculation of PVINTW and PVINTWSLD
   !   + calculation of PVINTW5 and PVINTWSLD5:
-  CALL LASCAW_VINTW_TL(KPROMB,KFLEV,1,KST,KPROF,LLT_SLHD,KLEV,&
-   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETAF,ZVCUICO_,ZVSLD_,ZVSLDW_,&
+  CALL LASCAW_VINTW_TL(YDDYN,KPROMB,KFLEV,KST,KPROF,LLT_SLHD,KLEV,&
+   & PLEV,PDVER,PKAPPA,PKAPPAT,PVETA,ZVCUICO_,ZVSLD_,ZVSLDW_,&
    & PLEV5,PDVER5,PKAPPA5,PKAPPAT5,&
    & PVINTW,PVINTWSLD,PVINTWSLT,&
    & PVINTW5,PVINTWSLD5,PVINTWSLT5)
@@ -641,18 +643,18 @@ IF (KWIS == 203) THEN
 
   ! * Calculation of PCLA and PCLASLD
   !   + calculation of PCLA5 and PCLASLD5:
-  CALL LASCAW_CLO_TL(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
+  CALL LASCAW_CLO_TL(YDDYN,KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
    & PDLAT,PKAPPA,PKAPPAT,PDLAT5,PKAPPA5,PKAPPAT5,&
    & PCLA,PCLASLD,PCLASLT,PCLA5,PCLASLD5,PCLASLT5)
 
   ! * Calculation of PCLO and PCLOSLD
   !   + calculation of PCLO5 and PCLOSLD5:
-  CALL LASCAW_CLO_TL(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
+  CALL LASCAW_CLO_TL(YDDYN,KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
    & PDLO(:,:,1),PKAPPA,PKAPPAT,&
    & PDLO5(:,:,1),PKAPPA5,PKAPPAT5,&
    & PCLO(:,:,:,1),PCLOSLD(:,:,:,1),PCLOSLT(:,:,:,1),&
    & PCLO5(:,:,:,1),PCLOSLD5(:,:,:,1),PCLOSLT5(:,:,:,1))
-  CALL LASCAW_CLO_TL(KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
+  CALL LASCAW_CLO_TL(YDDYN,KFLEV,KPROMB,KST,KPROF,LLT_SLHD,&
    & PDLO(:,:,2),PKAPPA,PKAPPAT,&
    & PDLO5(:,:,2),PKAPPA5,PKAPPAT5,&
    & PCLO(:,:,:,2),PCLOSLD(:,:,:,2),PCLOSLT(:,:,:,2),&

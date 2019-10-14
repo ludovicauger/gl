@@ -4,13 +4,11 @@ program Test_RBC_DataStructure
   !     created:     15-Feb-2006, by: J. de Kloe
   !
   !     Modifications:
-  !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      16-Jan-2008 J. de Kloe phase out integer kind i_
   !      05-Jul-2011 J. de Kloe adapt to changes in rbc_datastructure.F90
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_DataStructure, only: RBC_DataType, Init_RBC_DataStructure,&
        Print_RBC_DataStructure, Delete_RBC_DataStructure, &
        GetByteSize_RBC_DataStruct_KVT, &

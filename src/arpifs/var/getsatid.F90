@@ -6,7 +6,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 
 ! PURPOSE.
 ! --------
-!   ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE SURAD TO RELATE
+!   Routine CALLED BY IFS OBSERVATION SCREENING MODULE SURAD TO RELATE
 !   BUFR SATELLITE IDS TO THE RTTOV SERIES/PLATFORM AND SATELLITE ID.
 !   NAMELIST INPUT FROM NAMSATS CAN BE USED TO OVERWRITE THE IMPLEMENTED
 !   LOOK-UP TABLE FOR SATELLITE IDS, OR TO ALLOW FOR NEW SATELLITES.
@@ -43,6 +43,8 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KSERIESID,KSATNO)
 ! LF Meunier, P Chambon  (Nov 2013)  Add SAPHIR
 ! C. Lupu       (Nov 2014) Updates to sensors and platform lists from rttov_consts
 ! V. Guidard    (Spt 2015) Add HIMAWARI
+! J. Letertre-Danczak (Oct 2015) add AHI
+! J. Letertre-Danczak (Feb 2016) add MSG4
 ! F Suzat   (Fev 2016) Add SSMIS F19
 ! J. Letertre-Danczak (Feb 2016) add MSG4
 ! V. Guidard(May 2018) Add Meteosat 11
@@ -55,7 +57,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE RTTOV_CONST, ONLY : PLATFORM_ID_NOAA, PLATFORM_ID_DMSP, PLATFORM_ID_EOS, PLATFORM_ID_METOP,  &
  & PLATFORM_ID_METEOSAT, PLATFORM_ID_MTSAT, PLATFORM_ID_FY2, PLATFORM_ID_TRMM, PLATFORM_ID_GOES,  &
  & PLATFORM_ID_GMS, PLATFORM_ID_FY3, PLATFORM_ID_CORIOLIS, PLATFORM_ID_JPSS, PLATFORM_ID_GCOMW, &
- & PLATFORM_ID_MEGHATR, PLATFORM_ID_GPM, PLATFORM_ID_HIMAWARI, NPLATFORMS, PLATFORM_NAME
+ & PLATFORM_ID_MEGHATR, PLATFORM_ID_GPM, PLATFORM_ID_HIMAWARI, PLATFORM_ID_METEORM, NPLATFORMS, PLATFORM_NAME
 USE SATS_MIX , ONLY : JPMXSATIDS, YLSATID_TABLE, SUSATS
 
 ! ----------------------------------------------------------------------
@@ -145,6 +147,8 @@ DO JS = 1, NPLATFORMS
        ISATIDS(17,1:2) = (/ 208,17 /)
        ISATIDS(18,1:2) = (/ 209,18 /)
        ISATIDS(19,1:2) = (/ 223,19 /)
+       ISATIDS(20,1:2) = (/ 225,20 /)
+       ISATIDS(21,1:2) = (/ 226,21 /)
       
        ISERIES = PLATFORM_ID_NOAA
 
@@ -179,7 +183,11 @@ DO JS = 1, NPLATFORMS
        ISATIDS(10,1:2) = (/ 56, 9 /)   ! MSG-2 (operational status)
        ISATIDS(11,1:2) = (/ 73, 10 /)   ! MSG-3 (pre operational status)
        ISATIDS(12,1:2) = (/ 57, 10 /)   ! MSG-3 (operational status)
+<<<<<<< HEAD
        ISATIDS(13,1:2) = (/ 70, 11 /)   ! MSG-4 Meteosat-11
+=======
+       ISATIDS(13,1:2) = (/ 70, 11 /)   ! MSG-4 (operational status)
+>>>>>>> mf-CY46T1_bf.02
 
        ISERIES = PLATFORM_ID_METEOSAT
 
@@ -192,6 +200,10 @@ DO JS = 1, NPLATFORMS
        ISATIDS( 6,1:2) = (/ 257,13 /)
        ISATIDS( 7,1:2) = (/ 258,14 /)
        ISATIDS( 8,1:2) = (/ 259,15 /)
+       ISATIDS( 9,1:2) = (/ 270,16 /)
+       ISATIDS(10,1:2) = (/ 271,17 /)
+       ISATIDS(11,1:2) = (/ 272,18 /)
+       ISATIDS(12,1:2) = (/ 273,19 /)
 
        ISERIES = PLATFORM_ID_GOES
 
@@ -210,6 +222,7 @@ DO JS = 1, NPLATFORMS
        ISATIDS( 1,1:2) = (/ 520, 1 /)
        ISATIDS( 2,1:2) = (/ 521, 2 /)
        ISATIDS( 3,1:2) = (/ 522, 3 /)
+       ISATIDS( 4,1:2) = (/ 523, 4 /)
 
        ISERIES = PLATFORM_ID_FY3
 
@@ -244,7 +257,7 @@ DO JS = 1, NPLATFORMS
        ISERIES = PLATFORM_ID_MTSAT
 
     CASE ('himawari')
-       ISATIDS( 1,1:2) = (/ 173, 8/)
+       ISATIDS( 1,1:2) = (/ 173, 8 /)
 
        ISERIES = PLATFORM_ID_HIMAWARI
 
@@ -265,6 +278,12 @@ DO JS = 1, NPLATFORMS
        ISATIDS( 1,1:2) = (/ 440, 1 /)
 
        ISERIES = PLATFORM_ID_MEGHATR
+    
+    CASE ('meteor-m')
+
+       ISATIDS( 1,1:2) = (/ 320, 2 /)
+
+       ISERIES = PLATFORM_ID_METEORM
 
 
     CASE ('gcom-w')

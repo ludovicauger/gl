@@ -11,7 +11,6 @@ program TestReadJobOrderData
   !
   !  #]
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE JobOrder_DataStructure, only: JobOrderData_type, Init_JobOrderData, &
                                     Print_JobOrderData, Delete_JobOrderData
   USE ReadJobOrderData, only: ReadJobOrderFile

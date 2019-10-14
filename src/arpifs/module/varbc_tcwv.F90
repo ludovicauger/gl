@@ -21,10 +21,9 @@ USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE YOMCOCTP  , ONLY : NSATEM, NTCWC
-USE YOMCOSJO  , ONLY : JOT
 USE YOMSATS   , ONLY : SATGRP_TABLE, NSATGRP 
 USE VARBC_PRED, ONLY : JPMXNPARAM
-USE VARBC_TABLE,ONLY : CSTART_ZERO, JPMXNQCPARMS
+USE VARBC_TABLE,ONLY : JPSTART_ZERO, JPMXNQCPARMS
 USE YOMDB
 
 IMPLICIT NONE
@@ -107,9 +106,8 @@ NAMELIST /NAMVARBC_TCWV/ YCONFIG, &
                       & LCONST, NCSTART_TCWV
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -181,7 +179,7 @@ LCONST = .FALSE.
 
 ! Cold start option:
 ! ------------------
-NCSTART_TCWV = CSTART_ZERO
+NCSTART_TCWV = JPSTART_ZERO
 
 WRITE(NULOUT,'(a)') myname//': Reading namelist NAMVARBC_TCWV, first iteration'
 CALL POSNAM(NULNAM,'NAMVARBC_TCWV')
@@ -288,7 +286,7 @@ DO J = 1, NSATGRP
   IF (SATGRP_TABLE(J)%BUFRID  /=IBUFRID) CYCLE  
   IF (SATGRP_TABLE(J)%SENSOR  /=ISENSOR) CYCLE 
   WRITE(CLDESC,'(a,4x,a,4x,a,f0.2)') 'TCWV', &
-          & TRIM(JOT(NSATEM)%JOST(J)%SNAME)
+          & TRIM(SATGRP_TABLE(J)%SNAME)
 ENDDO
 
 ILEN = LEN(CLDESC)
@@ -373,7 +371,6 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: KNS
 
 INTEGER(KIND=JPIM) :: IBUFRID, IS, ISENSOR
 INTEGER(KIND=JPIM) :: IRET, INFO(1), IC, J
-REAL(KIND=JPRB)    :: ZINFO(0)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (find_sensors)'
@@ -386,8 +383,7 @@ IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:FIND_SENSORS',0,ZHOOK_HANDLE)
 WRITE(NULOUT,'(a)') &
  &   myname//': Checking ODB for available bufrid/sensor combinations'
 
-CALL GETDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0, &
-          & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('GETSATID', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
 ! ROBSU(:,MDB_SATID_AT_SAT   ) contains bufrid
 ! ROBSU(:,MDBSSIA            ) contains sensor
@@ -412,7 +408,7 @@ DO IS = 1, SIZE(YCONFIG) ! For each sensor, ..
 ENDDO
 KNS = IC
 
-CALL PUTDB('GETSATID', 0, IRET, INFO, 0, ZINFO, 0)
+CALL PUTDB('GETSATID', 0, IRET, INFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:FIND_SENSORS',1,ZHOOK_HANDLE)
 
@@ -533,7 +529,7 @@ CHARACTER(LEN=*)  , INTENT(IN) :: CDKEYS(KNG)
 
 INTEGER(KIND=JPIM) :: IRET, ILEN, JG, INFO(1), JOBS, IBODY
 INTEGER(KIND=JPIM) :: IBUFRID, ISENSOR
-REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
@@ -543,7 +539,7 @@ IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:SET_VARBCIX',0,ZHOOK_HANDLE)
 
 WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
-CALL GETDB('VARBC_TCWV',0,iret,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)  
+CALL GETDB('VARBC_TCWV',0,iret,info,0, -1, -1, -1, -1, -1, -1)  
 
 ILEN = IRET
 DO JG = 1, KNG
@@ -564,7 +560,7 @@ DO JG = 1, KNG
   
 ENDDO
 
-CALL PUTDB('VARBC_TCWV',0,iret,info,0,zinfo,0)
+CALL PUTDB('VARBC_TCWV',0,iret,info,0)
 
 IF (LHOOK) CALL DR_HOOK('VARBC_TCWV:SET_VARBCIX',1,ZHOOK_HANDLE)
 

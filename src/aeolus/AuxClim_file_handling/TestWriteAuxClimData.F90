@@ -18,7 +18,6 @@ program TestWriteAuxClimData
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE WriteAuxClimData, only: InitWriteAuxClimFileModule,&
                               WriteAuxClimFile,Fill_AuxClim_Headers
   USE AuxClim_DataStructure, only: AuxClim_DataType, &

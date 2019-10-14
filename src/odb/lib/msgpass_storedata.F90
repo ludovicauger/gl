@@ -5,8 +5,13 @@ SUBROUTINE msgpass_storedata(khandle, kret)
 
 ! P. Marguinaud : 10-10-2013 : Nullify pointers
 
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE PARKIND1  ,ONLY : JPIM, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 use oml_mod   ,only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
 USE mpl_module
@@ -58,8 +63,9 @@ INTEGER(KIND=JPIM), pointer     :: incore(:)
 !J---Start---
 INTEGER(KIND=JPIM), parameter   :: MMSGSND = 1000
 INTEGER(KIND=JPIM), pointer     :: jncore(:)
-INTEGER(KIND=JPIM)              :: MJNCORE = 20000000
-INTEGER(KIND=JPIM)              :: msgoff, msgsnd, njmax, j1, j2, jreset
+INTEGER(KIND=JPIB)              :: MJNCORE = 20000000
+INTEGER(KIND=JPIB)              :: njmax
+INTEGER(KIND=JPIM)              :: msgoff, msgsnd, j1, j2, jreset
 INTEGER(KIND=JPIM)              :: jsendreq(MMSGSND)
 !J---End---
 INTEGER(KIND=JPIM), save        :: hc32(0:1) = (/0,0/) ! "HC32" & its reverse/byteswap (to be filled) 
@@ -73,13 +79,13 @@ REAL(KIND=JPRD), external       :: util_walltime  ! now [23/1/04] from ifsaux/su
 INTEGER(KIND=JPIM)              :: fast_physproc, xfast, nfblk, irefblk
 INTEGER(KIND=JPIM)              :: imp_type
 LOGICAL                         :: L2,L3,L4
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
-real(KIND=JPRB)                 :: t0,timef,ttab,tloop,ttloop
-real(KIND=JPRB)                 :: tprebar,tpostbar
-real(KIND=JPRB), allocatable    :: ttwrite(:),ttsend(:),ttrecv(:),ttwait(:),ttclose(:)
-real(KIND=JPRB), allocatable    :: tbar(:), ttable(:), ttcomm(:)
-real(KIND=JPRB), allocatable    :: sendmb(:),recvmb(:)
+real(KIND=JPRD)                 :: t0,timef,ttab,tloop,ttloop
+real(KIND=JPRD)                 :: tprebar,tpostbar
+real(KIND=JPRD), allocatable    :: ttwrite(:),ttsend(:),ttrecv(:),ttwait(:),ttclose(:)
+real(KIND=JPRD), allocatable    :: tbar(:), ttable(:), ttcomm(:)
+real(KIND=JPRD), allocatable    :: sendmb(:),recvmb(:)
 integer(kind=JPIM), allocatable :: sendcnt(:),recvcnt(:)
 integer(kind=JPIM)              :: JWRITE=0
 
@@ -539,7 +545,7 @@ STORE_TABLE: do jt=1,ntables
             else
               if(msgsnd .gt. 0) then
                 if(JWRITE>0) t0=timef()
-                  CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_STOREDATA Wait")
+                  CALL mpl_wait(KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_STOREDATA Wait")
                 if(JWRITE>0) ttwait(jt)=ttwait(jt)+timef()-t0
               endif
               msgsnd=0
@@ -562,7 +568,7 @@ STORE_TABLE: do jt=1,ntables
           if (LLiomsgpasstrace) &
             & write(0,'(i5,a,i5,a,2i12)') &
             & ODBMP_myproc,':STORE: Sent to ',destPE,', tag,isendreq=',itag,isendreq
-!J          if (iwrite_empty /= 2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(incore, KREQUEST=ISENDREQ)
+!J          if (iwrite_empty /= 2 .and. imp_type == JP_NON_BLOCKING_STANDARD) CALL mpl_wait(KREQUEST=ISENDREQ)
 !J      endif  ! Am sending always
       endif
     endif ! if (nbytes > 0 .OR. (nbytes <= 0 .AND. ...
@@ -655,7 +661,7 @@ STORE_TABLE: do jt=1,ntables
   enddo STORE_WHILE
   if(msgsnd.ge.1) then
     if(JWRITE>0) t0=timef()
-    CALL mpl_wait(jncore, KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_STOREDATA Wait")
+    CALL mpl_wait(KREQUEST=JSENDREQ(1:msgsnd),CDSTRING="MSGPASS_STOREDATA Wait")
     if(JWRITE>0) ttwait(jt)=ttwait(jt)+timef()-t0
     msgsnd=0
     msgoff=0

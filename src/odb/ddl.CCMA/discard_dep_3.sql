@@ -1,0 +1,1 @@
+../ddl/discard_dep_3.sql

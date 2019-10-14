@@ -1,7 +1,7 @@
 SUBROUTINE CUCALLN2 &
- & (  KIDIA,    KFDIA,    KLON,   KLEV,&
+ & (  YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,KIDIA,    KFDIA,    KLON,   KLEV,&
  & LDLAND, LDSLPHY, LDRAIN1D, &
- & PTSPHY,&
+ & PTSPHY,PVDIFTS,&
  & PTM1,     PQM1,     PUM1,     PVM1,&
  & PVERVEL,  PQHFL,    PAHFS,    PAPHM1,&
  & PAP,      PAPH,     PGEO,     PGEOH, PGAW,&
@@ -159,28 +159,31 @@ SUBROUTINE CUCALLN2 &
 !        A. Geer       10-01-2008  LDRAIN1D name change to reflect usage
 !        F. Vana       18-May-2012 Cleaning
 !        F. Vana       Oct-2013    Bug fix maintaining symetry with the NL scheme
+!        P. Lopez      10-05-2016  Changed tendency computations to match full scheme
 
 !-------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE MODEL_PHYSICS_ECMWF_MOD      , ONLY : MODEL_PHYSICS_ECMWF_TYPE
+USE MODEL_PHYSICS_SIMPLINEAR_MOD , ONLY : MODEL_PHYSICS_SIMPLINEAR_TYPE
+USE YOERAD                       , ONLY : TERAD
+USE PARKIND1                     , ONLY : JPIM     ,JPRB
+USE YOMHOOK                      , ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
- & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
- & RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
- & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
- & R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
- & RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
-USE YOECUMF2 , ONLY : YRECUMF2
-USE YOEPHY   , ONLY : YREPHY
-USE YOEPHLI  , ONLY : YREPHLI
-USE YOPHNC   , ONLY : YRPHNC
-USE YOMCT3   , ONLY : NSTEP
+USE YOMCST                       , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
+ &                                        RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
+ &                                        RTT      ,RALPW    ,RBETW    ,RGAMW    ,RALPS    ,&
+ &                                        RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+USE YOETHF                       , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
+ &                                        R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,&
+ &                                        R5ALSCP  ,RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,&
+ &                                        RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
+USE YOMCT3                       , ONLY : NSTEP
 
 IMPLICIT NONE
 
+TYPE(TERAD)                        ,INTENT(INOUT) :: YDERAD
+TYPE(MODEL_PHYSICS_ECMWF_TYPE)     ,INTENT(INOUT) :: YDML_PHY_EC
+TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT) :: YDML_PHY_SLIN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
@@ -190,6 +193,7 @@ LOGICAL           ,INTENT(IN)    :: LDLAND(KLON)
 LOGICAL           ,INTENT(IN)    :: LDSLPHY 
 LOGICAL           ,INTENT(IN)    :: LDRAIN1D 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDIFTS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM1(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV) 
@@ -256,11 +260,7 @@ REAL(KIND=JPRB) :: ZCP1(KLON,KLEV,KTRAC)
 
 !-----------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZQEA(KLON,KLEV)&
- & ,  ZTEA(KLON,KLEV)&
- & ,  ZVEA(KLON,KLEV)&
- & ,  ZUEA(KLON,KLEV)&
- & ,  ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
+REAL(KIND=JPRB) :: ZENTHD(KLON,KLEV),ZENTHS(KLON,KLEV)  
 REAL(KIND=JPRB) :: ZCONDFLL(KLON),ZCONDFLN(KLON)
 
 INTEGER(KIND=JPIM) :: IFLAG, JK, JL, JN
@@ -286,11 +286,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*                 ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUCALLN2',0,ZHOOK_HANDLE)
-ASSOCIATE(NJKT22=>YRECUMF2%NJKT22, &
- & LPHYLIN=>YREPHLI%LPHYLIN, RLPTRC=>YREPHLI%RLPTRC, &
- & LEPCLD=>YREPHY%LEPCLD, LMFTRAC=>YREPHY%LMFTRAC, &
- & LENCLD2=>YRPHNC%LENCLD2)
-
+ASSOCIATE(NJKT22=>YDML_PHY_SLIN%YRECUMF2%NJKT22, &
+ & LPHYLIN=>YDML_PHY_SLIN%YREPHLI%LPHYLIN, RLPTRC=>YDML_PHY_SLIN%YREPHLI%RLPTRC, &
+ & LEPCLD=>YDML_PHY_EC%YREPHY%LEPCLD, LMFTRAC=>YDML_PHY_EC%YREPHY%LMFTRAC, &
+ & LENCLD2=>YDML_PHY_SLIN%YRPHNC%LENCLD2)
 ! Setup of tendencies
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -298,15 +297,6 @@ DO JK=1,KLEV
     PTENT(JL,JK)=PTTENT(JL,JK)
     PTENV(JL,JK)=PTTENV(JL,JK)
     PTENU(JL,JK)=PTTENU(JL,JK)
-  ENDDO
-ENDDO
-
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    ZQEA(JL,JK)=PTENQ(JL,JK)
-    ZTEA(JL,JK)=PTENT(JL,JK)
-    ZVEA(JL,JK)=PTENV(JL,JK)
-    ZUEA(JL,JK)=PTENU(JL,JK)
     ZENTHD(JL,JK)=0.0_JPRB
     ZENTHS(JL,JK)=0.0_JPRB
   ENDDO
@@ -365,7 +355,7 @@ IF (LDRAIN1D) THEN
   CALL SATUR_1D (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
    & PAP   , ZTP1  , ZQSAT )  
 ELSE
-  CALL SATUR (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
+  CALL SATUR (KIDIA , KFDIA , KLON  , NJKT22 , KLEV, YDML_PHY_SLIN%YREPHLI%LPHYLIN, &
    & PAP   , ZTP1  , ZQSAT , IFLAG  ) 
 ENDIF 
 
@@ -382,7 +372,7 @@ ENDDO
 !*           ---------------------------------------------- 
 
 CALL CUMASTRN2 &
- & (  KIDIA,    KFDIA,    KLON,    KLEV,&
+ & (  YDML_PHY_SLIN,YDML_PHY_EC,  KIDIA,    KFDIA,    KLON,    KLEV,&
  & LDLAND,   LDRAIN1D, PTSPHY,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&
@@ -403,7 +393,7 @@ CALL CUMASTRN2 &
 !               -------------------------------------------------------
 
 CALL CUCCDIA &
- & (  KIDIA,    KFDIA,    KLON,   KLEV,&
+ & (  YDERAD,YDML_PHY_SLIN%YREPHLI,YDML_PHY_EC%YREPHY, KIDIA,    KFDIA,    KLON,   KLEV,&
  & NSTEP,    KCBOT,    KCTOP,&
  & LDCUM,    ZQU,      PLU,      PMFU,    ZRAIN,&
  & PARPRC,   KTOPC,    KBASEC                   )  
@@ -412,23 +402,34 @@ CALL CUCCDIA &
 ! SECTION 4 IS ONLY REQUIRED IF THE DIAGNOSTIC CLOUD SCHEME IS USED :
 ! I.E., LEPCLD=.FALSE.
 
+!*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS
+!                  -------------------------------------------------
+
 LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2) &
        & .AND..NOT.LDRAIN1D
 
 IF (LLTEST) THEN
-!---------------------------------------------------------------------
-
-!*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS
-!                  -------------------------------------------------
 
   CALL CUSTRAT &
-   & (  KIDIA,    KFDIA,    KLON,   KLEV,&
-   & LDCUM,    PTSPHY,&
+   & (  YDML_PHY_SLIN%YREPHLI, KIDIA,    KFDIA,    KLON,   KLEV,&
+   & LDCUM,    PTSPHY,   PVDIFTS,&
    & PAP,      PAPH,     PGEO,&
    & ZTP1,     ZQP1,     ZQSAT,   ZENTHS,&
    & PTENT,    PTENQ)  
 
 ENDIF
+
+!---------------------------------------------------------------------
+
+! Extraction of tendencies
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PTENQ(JL,JK)=PTENQ(JL,JK)-PTTENQ(JL,JK)
+    PTENT(JL,JK)=PTENT(JL,JK)-PTTENT(JL,JK)
+    PTENV(JL,JK)=PTENV(JL,JK)-PTTENV(JL,JK)
+    PTENU(JL,JK)=PTENU(JL,JK)-PTTENU(JL,JK)
+  ENDDO
+ENDDO
 
 !-----------------------------------------------------------------------
 
@@ -458,18 +459,18 @@ DO JK=1,KLEV
     ZGDPH   = -RG/(      PAPHM1(JL,JK+1)-PAPHM1(JL,JK) )
 !...increment in dry static energy is converted to flux of d.s.e.
     ZCP=RCPD*(1+RVTMP2*ZQP1(JL,JK))
-    PDIFCS(JL,JK+1)=(PTENT(JL,JK)-ZTEA(JL,JK))/ZGDPH*ZCP+ PDIFCS(JL,JK)
-!...increments in U,V
-    PSTRCU(JL,JK+1)=(PTENU(JL,JK)-ZUEA(JL,JK))/ZGDPH + PSTRCU(JL,JK)
-    PSTRCV(JL,JK+1)=(PTENV(JL,JK)-ZVEA(JL,JK))/ZGDPH + PSTRCV(JL,JK)
-
+    PDIFCS(JL,JK+1)=PTENT(JL,JK)/ZGDPH*ZCP+ PDIFCS(JL,JK)
 !...increment in Q
-    PDIFCQ(JL,JK+1)=(PTENQ(JL,JK)-ZQEA(JL,JK))/ZGDPH + PDIFCQ(JL,JK)
+    PDIFCQ(JL,JK+1)=PTENQ(JL,JK)/ZGDPH + PDIFCQ(JL,JK)
+!...increments in U,V
+    PSTRCU(JL,JK+1)=PTENU(JL,JK)/ZGDPH + PSTRCU(JL,JK)
+    PSTRCV(JL,JK+1)=PTENV(JL,JK)/ZGDPH + PSTRCV(JL,JK)
 
   ENDDO
 ENDDO
 
 DO JK=1,KLEV
+!DEC$ IVDEP
   DO JL=KIDIA,KFDIA
 !... enthalpy flux due to precipitations
 
@@ -490,16 +491,6 @@ DO JK=1,KLEV
      & - ZCONDFLL(JL) - ZCONDFLN(JL)  
     PFCQLF(JL,JK+1)=ZCONDFLL(JL)
     PFCQIF(JL,JK+1)=ZCONDFLN(JL)
-  ENDDO
-ENDDO
-
-! Extraction of tendencies
-DO JK=1,KLEV
-  DO JL=KIDIA,KFDIA
-    PTENQ(JL,JK)=PTENQ(JL,JK)-PTTENQ(JL,JK)
-    PTENT(JL,JK)=PTENT(JL,JK)-PTTENT(JL,JK)
-    PTENV(JL,JK)=PTENV(JL,JK)-PTTENV(JL,JK)
-    PTENU(JL,JK)=PTENU(JL,JK)-PTTENU(JL,JK)
   ENDDO
 ENDDO
 

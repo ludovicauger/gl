@@ -18,6 +18,7 @@ SAVE
 !     RZDSELG : distance aux OBS. selectionnees
 !     RZDOROG : diference d'altitude  - fct corr Mesan
 !     RZDLSMG : diference mask terre-mer - fct corr Mesan
+!     MUTILW  : number of uses in CANARI for each observed parameter
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NINSELG(:,:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NIASELG(:,:,:)
@@ -25,6 +26,8 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NIASELG(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RZDSELG(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RZDOROG(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RZDLSMG(:,:,:)
+
+INTEGER(KIND=JPIM),ALLOCATABLE:: MUTILW(:)
 
 !****-------------------------------------------------------------------
 END MODULE QANADA

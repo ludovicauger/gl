@@ -1,5 +1,4 @@
-SUBROUTINE SUVPOS(YDDIMV,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
- & KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF)
+SUBROUTINE SUVPOS(YDQTYPE,YD3D,YD2D,YDAFN,KFPCONF,CDVER,CDHOR,LDSURF,LDLOWPASS,LDSP,LDSORT)
 
 !**** *SUVPOS*  - INITIALIZE COMMON YOMVPOS
 
@@ -18,26 +17,19 @@ SUBROUTINE SUVPOS(YDDIMV,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        CDCONF : configuration of work
-!        PPLEV  : values of post-processing levels
-!        KPPLEV : number of post-processing levels
-!        KI2FLD : 2D-field pointers 
-!        KN2FLD : number of 2D-fields
-!        KI3FLD : 3D-field pointers 
-!        KN3FLD : number of 3D-fields
-!        KINDLEV: post-processing level pointers for each field
-!        KLEVS  : number of post-processing levels for each field
-!        KSDO2  : number of subdomains for each 2D field
-!        KSDO3  : number of subdomains for each level of each 3D field
-!        KSDP2  : subdomain indexes for each 2D field
-!        KSDP3  : subdomain indexes for each level of each 3D field
+!           KFPCONF : configuration of the post-processing :
+!                     0 : vertical interpolation only (<CFPFMT='MODEL'>)
+!                     1 : gridpoint post-processing, possibly with spectral filters (<NFPOS=1>)
+!                     2 : gridpoint/spectral post-processing (spectral outputs possible) (<NFPOS=2>)
+!        CDVER : configuration of vertical interpolations
+!        CDHOR : configuration of horizontal interpolations
 !        LDSURF : .TRUE. to compute surface fields in this scan
+!        LDLOWPASS  : .T. if any low-pass filter active
+!        LDSP : enable/disable spectral output representation
+!        LDSORT : sort output fields following the user request (T) or use the internal post-processing order (F)
 
 !          OUTPUT
 !     ==== 3D VARIABLES ===
-
-!     PLEV    : values of post-processing levels
-!     KFPLEV  : number of post-processing levels
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -64,7 +56,7 @@ SUBROUTINE SUVPOS(YDDIMV,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV
 !      R. El Khatib : 01-05-07 control HUn,HUx
 !      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      R. El Khatib : 03-04-17 Fullpos improvments
-!      R. El Khatib : 03-11-13 Fix on QFPTYPE%ISPD
+!      R. El Khatib : 03-11-13 Fix on YDQTYPE%ISPD
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      R. El Khatib: 19-Jul-2012 LFIT* => NFIT* + NFITS, NFITH, NSPFIL*
 !      R. El Khatib: 22-Aug-2012 Replace tests on cfpfmt
@@ -74,56 +66,41 @@ SUBROUTINE SUVPOS(YDDIMV,CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV
 !      R. El Khatib : 07-Jul-2014 remove exception on filtering U,V,Psi,Khi for PV surfaces
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
 !      R. El Khatib 26-Nov-2014 Bugfix for isothermic levels when Vor or Div are in the request list
+!      R. El Khatib 07-Mar-2018 Optional arguments LDSP and LDSORT
 !     ------------------------------------------------------------------
-USE YOMDIMV  , ONLY : TDIMV
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARFPOS  , ONLY : JPOSDYN
+USE YOMAFN   , ONLY : TAFN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMAFN   , ONLY : TFP_DYNDS ,TFP_PSI  ,TFP_KHI  ,&
- & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,TFP_HUX  ,&
- & TFP_SMC  ,TFP_ASMC
-USE YOMFPC   , ONLY : NFPDOM   ,NFPXLEV  ,LTRACEFP
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
-USE YOMCT0   , ONLY : NFPOS
-USE YOMMP0   , ONLY : MYSETV   ,NPRTRV
-USE YOMFPF   , ONLY : LFPFIL
-USE YOMFPG   , ONLY : LHPOS
+USE YOMFPC   , ONLY : LTRACEFP
+USE TYPE_FPRQDYNS, ONLY : TYPE_FPRQDYN
+USE YOM4FPOS , ONLY : TRQ3FP, TRQ2FP
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPPLEV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KN2FLD
-INTEGER(KIND=JPIM),INTENT(IN)    :: KN3FLD
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPLEV(KPPLEV)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KI2FLD(KN2FLD)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KI3FLD(KN3FLD)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KINDLEV(KPPLEV,KN3FLD)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS(KN3FLD)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV(NFPXLEV)
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPLEV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO3(KPPLEV,KN3FLD)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDO2(KN2FLD)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP3(NFPDOM,KPPLEV,KN3FLD)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSDP2(NFPDOM,KN2FLD)
+TYPE (TYPE_FPRQDYN),  INTENT(INOUT) :: YDQTYPE
+TYPE(TRQ3FP),      INTENT(IN) :: YD3D
+TYPE(TRQ2FP),      INTENT(IN) :: YD2D
+TYPE (TAFN),       INTENT(IN)    :: YDAFN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFPCONF
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDVER
+CHARACTER(LEN=1)  ,INTENT(IN)    :: CDHOR
 LOGICAL           ,INTENT(IN)    :: LDSURF
-INTEGER(KIND=JPIM) :: JDOM, J, JLEV, ICOD, I, IB, JJ, IJ, IVSET, ISPREAD, IU, IV
+LOGICAL           ,INTENT(IN)    :: LDLOWPASS
+LOGICAL           ,INTENT(IN), OPTIONAL :: LDSP
+LOGICAL           ,INTENT(IN), OPTIONAL :: LDSORT
 
-INTEGER(KIND=JPIM) :: IVCOUNT(NPRTRV) ! Number of fields for each V-set in spectral transform
-INTEGER(KIND=JPIM) :: IVPTR(NPRTRV)   ! Pointer of fields for each V-set in output array
-INTEGER(KIND=JPIM) :: ISFPPLEV        ! Filter indicator of the current pp. level
-INTEGER(KIND=JPIM) :: ILOC(1)
+INTEGER(KIND=JPIM) :: JDOM, J, JLEV, ICOD, I, IB, JJ, IU, IV, ISFPPLEV
+
+! ISFPPLEV : Filter indicator of the current pp. level
 
 LOGICAL :: LLSUPL  ! a supplementary condition
-LOGICAL :: LLSPECTRAL ! .T. if post-processing written out as spectral coefficients
-LOGICAL :: LLOWPASS  ! .T. if any low-pass filter active
-INTEGER(KIND=JPIM) :: IFIT   ! Overwriting of the attribute fit/no-fit
+LOGICAL :: LLSP, LLSORT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sufpfit.intfb.h"
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -131,233 +108,220 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              --------------
 
 IF (LHOOK) CALL DR_HOOK('SUVPOS',0,ZHOOK_HANDLE)
-ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG)
+ASSOCIATE(TFP=>YDAFN%TFP, TFP_DYNDS=>YDAFN%TFP_DYNDS)
 
-CALL SUFPFIT(CDCONF,IFIT,ISFPPLEV)
-LLSPECTRAL = (NFPOS==2)
-LLOWPASS=ANY(LFPFIL(:))
+LLSP=.TRUE.
+IF (PRESENT(LDSP)) THEN
+  LLSP=LDSP
+ENDIF
 
-QFPTYPE%LL(:)=.FALSE.
+LLSORT=.FALSE.
+IF (PRESENT(LDSORT)) THEN
+  LLSORT=LDSORT
+ENDIF
+
+YDQTYPE%LL(:)=.FALSE.
 
 !*       2.    SETUP REQUEST
 !              -------------
 
-IF (CDCONF /= 'M') THEN
-
-!        2.1 post-processing levels
-
-  KFPLEV=KPPLEV
-  DO JLEV=1,KPPLEV
-    PLEV(JLEV)=PPLEV(JLEV)
-  ENDDO
-
 !*       2.2  Request on 2D fields
 
   IF (LDSURF) THEN
-    DO J=1,KN2FLD
-      ICOD=KI2FLD(J)
+    DO J=1,YD2D%NPPFIELDG
+      ICOD=YD2D%ICOD(J)
 !     The next line enable to remove automatically the uncomputable fields
 !     We give a chance to surface fields if .not.lhpos because any pp level
 !     should be suitable
-      QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR..NOT.LHPOS
+      YDQTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDVER) == 0).OR.(CDHOR == '0')
 !       The next block is for debugging purpose
         IF (LTRACEFP .AND. .FALSE.) THEN
-          IF (QFPTYPE%LL(ICOD)) THEN
+          IF (YDQTYPE%LL(ICOD)) THEN
             WRITE(NULOUT,'(''SUVPOS : POST-PROCESSING ON FIELD '',A16, &
-             & '' FOR CONFIGURATION '',A1)') TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF
+             & '' FOR CONFIGURATION '',A1)') TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER
           ELSE 
             WRITE(NULOUT,'(''SUVPOS : MISSED FIELD '',A16, '' FOR CONFIGURATION '',A1,L2,L2)') &
-             & TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF,(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0)
+             & TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER,(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDVER) == 0)
           ENDIF
         ENDIF
-      SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
-      CASE (.TRUE.)
-        IF (ICOD == TFP_ASMC%ICOD .OR. ICOD == TFP_SMC%ICOD) THEN
-!         Force spectral fit
-          QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
+      IF (TFP_DYNDS(ICOD)%LLGP .OR. .NOT.LLSP) THEN
+        IF (ICOD == TFP%ASMC%ICOD .OR. ICOD == TFP%SMC%ICOD .OR. ICOD == TFP%VSMC%ICOD) THEN
+          IF (LLSP) THEN
+            ! Force spectral fit
+            YDQTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
+          ELSE
+            ! there is a potential confusion between spectral fit and spectral output here :
+            ! spectral fit is needed to build these fields 
+            ! better remove them for now :
+            YDQTYPE%LL(ICOD)=.FALSE.
+            WRITE(NULOUT,'(''SUVPOS : MISSED FIELD '',A16, '' FOR CONFIGURATION '',A1,L2,L2, '' LLSP = '',L2)') &
+             & TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER,(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDVER) == 0),LLSP
+          ENDIF
         ELSE
 !         No spectral fit
-          QFPTYPE%ISF(ICOD)=0
+          YDQTYPE%ISF(ICOD)=0
         ENDIF
-      CASE DEFAULT
-        QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
-        IF (QFPTYPE%ISF(ICOD) == 3 .AND. .NOT.LLOWPASS) THEN
-          QFPTYPE%ISF(ICOD)=1
+      ELSE
+        YDQTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
+        IF (YDQTYPE%ISF(ICOD) == 3 .AND. .NOT.LDLOWPASS) THEN
+          YDQTYPE%ISF(ICOD)=1
         ENDIF
 !       Monitoring of the spectral fit on 2D fields :
         IF (LTRACEFP) THEN
-          IF (QFPTYPE%LL(ICOD) .AND. QFPTYPE%ISF(ICOD) > 1) THEN
+          IF (YDQTYPE%LL(ICOD) .AND. YDQTYPE%ISF(ICOD) > 1) THEN
             WRITE(NULOUT,'(''SUVPOS : SPECTRAL FILTER ACTIVE (ISF='',I1,'') ON FIELD '',A16, &
              & '' FOR CONFIGURATION '',A1)') &
-             & QFPTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF
+             & YDQTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER
           ENDIF
         ENDIF
-      END SELECT
-      QFPTYPE%ILEV(ICOD)=1
-      QFPTYPE%ILVP(1,ICOD)=1
-      QFPTYPE%IDOM(1,ICOD)=KSDO2(J)
+      ENDIF
+      YDQTYPE%ILEV(ICOD)=1
+      YDQTYPE%ILVP(1,ICOD)=1
+      YDQTYPE%IDOM(1,ICOD)=YD2D%IDOM(J)
     ENDDO
-    DO J=1,KN2FLD
-      ICOD=KI2FLD(J)
-      DO JDOM=1,KSDO2(J)
-        QFPTYPE%IDMP(JDOM,1,ICOD)=KSDP2(JDOM,J)
+    DO J=1,YD2D%NPPFIELDG
+      ICOD=YD2D%ICOD(J)
+      DO JDOM=1,YD2D%IDOM(J)
+        YDQTYPE%IDMP(JDOM,1,ICOD)=YD2D%IDMP(JDOM,J)
       ENDDO
     ENDDO
   ENDIF
 
 !*       2.3  Request on 3D fields 
 
+  YDQTYPE%IFIT=YD3D%NFIT
+
 ! Low-pass and gaussian filters are exclusive
-  IF (ISFPPLEV== 3 .AND. .NOT.LLOWPASS) THEN
+  IF (YD3D%NSPFIL== 3 .AND. .NOT.LDLOWPASS) THEN
     ISFPPLEV=1
+  ELSE
+    ISFPPLEV=YD3D%NSPFIL
   ENDIF
 
-  DO J=1,KN3FLD
-    ICOD=KI3FLD(J)
-!   The next line enable to remove automatically the uncomputable fields
-    QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0)
-    SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
-    CASE (.TRUE.)
-!       No spectral fit
-      QFPTYPE%ISF(ICOD)=0
-    CASE DEFAULT
-      SELECT CASE (IFIT)
+  DO J=1,YD3D%NPPFIELDG
+    ICOD=YD3D%ICOD(J)
+!   The next line enables to remove automatically the uncomputable fields
+    YDQTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDVER) == 0)
+    IF (TFP_DYNDS(ICOD)%LLGP .OR. .NOT.LLSP) THEN
+!     No spectral fit
+      YDQTYPE%ISF(ICOD)=0
+    ELSE
+      SELECT CASE (YDQTYPE%IFIT)
       CASE (1,2)
-        QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
-        IF (QFPTYPE%ISF(ICOD)==3 .AND. .NOT.LLOWPASS) THEN
-          QFPTYPE%ISF(ICOD)=1
+        YDQTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
+        IF (YDQTYPE%ISF(ICOD)==3 .AND. .NOT.LDLOWPASS) THEN
+          YDQTYPE%ISF(ICOD)=1
         ENDIF
       CASE DEFAULT
 !       The filter is switched off
-        QFPTYPE%ISF(ICOD)=0
+        YDQTYPE%ISF(ICOD)=0
       END SELECT
       IF (LTRACEFP) THEN
-        IF (QFPTYPE%LL(ICOD) .AND. QFPTYPE%ISF(ICOD) > 1) THEN
+        IF (YDQTYPE%LL(ICOD) .AND. YDQTYPE%ISF(ICOD) > 1) THEN
           WRITE(NULOUT,'(''SUVPOS : SPECTRAL FILTER ACTIVE (ISF='',I1,'') ON FIELD '',A16, &
            & '' FOR CONFIGURATION '',A1)') &
-           & QFPTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDCONF
+           & YDQTYPE%ISF(ICOD),TFP_DYNDS(ICOD)%CLNAME(1:16),CDVER
         ENDIF
       ENDIF
-    END SELECT
-    QFPTYPE%ILEV(ICOD)=KLEVS(J)
+    ENDIF
+    YDQTYPE%ILEV(ICOD)=YD3D%NPPLEVG(J)
   ENDDO
-  DO J=1,KN3FLD
-    ICOD=KI3FLD(J)
-    DO JLEV=1,QFPTYPE%ILEV(ICOD)
-      QFPTYPE%ILVP(JLEV,ICOD)=KINDLEV(JLEV,J)
-      QFPTYPE%IDOM(JLEV,ICOD)=KSDO3(JLEV,J)
+  DO J=1,YD3D%NPPFIELDG
+    ICOD=YD3D%ICOD(J)
+    DO JLEV=1,YDQTYPE%ILEV(ICOD)
+      YDQTYPE%ILVP(JLEV,ICOD)=YD3D%ILEV(JLEV,J)
+      YDQTYPE%IDOM(JLEV,ICOD)=YD3D%IDOM(JLEV,J)
     ENDDO
   ENDDO
-  DO J=1,KN3FLD
-    ICOD=KI3FLD(J)
-    DO JLEV=1,KLEVS(J)
-      DO JDOM=1,QFPTYPE%IDOM(JLEV,ICOD)
-        QFPTYPE%IDMP(JDOM,JLEV,ICOD)=KSDP3(JDOM,JLEV,J)
+  DO J=1,YD3D%NPPFIELDG
+    ICOD=YD3D%ICOD(J)
+    DO JLEV=1,YD3D%NPPLEVG(J)
+      DO JDOM=1,YDQTYPE%IDOM(JLEV,ICOD)
+        YDQTYPE%IDMP(JDOM,JLEV,ICOD)=YD3D%IDMP(JDOM,JLEV,J)
       ENDDO
     ENDDO
   ENDDO
 
-ELSE
+!        3.4   Special difficulties related to spectral space :
 
-!*       2.4 Request of model primitive variables for the post-processing
+  ! Khi, Psi can be computed only in spectral space :
+  I=TFP%KHI%ICOD
+  YDQTYPE%LL(I)=YDQTYPE%LL(I).AND.(YDQTYPE%IFIT >= 1)
+  I=TFP%PSI%ICOD
+  YDQTYPE%LL(I)=YDQTYPE%LL(I).AND.(YDQTYPE%IFIT >= 1)
+  ! Vor and Div can be computed from U and V if spectral space is possible
+  I=TFP%VOR%ICOD
+  YDQTYPE%LL(I)=YDQTYPE%LL(I).AND. ((YDQTYPE%IFIT == 2).OR.(CDHOR /= 'I'))
+  I=TFP%DIV%ICOD
+  YDQTYPE%LL(I)=YDQTYPE%LL(I).AND. ((YDQTYPE%IFIT == 2).OR.(CDHOR /= 'I'))
+  ! Omega vertical velocity may be computed if no horizontal interpolations on surface-dependent levels
+  I=TFP%VV%ICOD
+  YDQTYPE%LL(I)=YDQTYPE%LL(I).AND. (CDHOR /= 'I')
 
-  KFPLEV=NFLEVG
-  DO JLEV=1,NFLEVG
-    PLEV(JLEV)=REAL(JLEV,JPRB)
-  ENDDO
-  DO J=1, JPOSDYN
-    QFPTYPE%LL(J)=(TFP_DYNDS(J)%ILMOD > 0)
-    QFPTYPE%ISF(J)=0
-    QFPTYPE%ILEV(J)=TFP_DYNDS(J)%ILMOD
-  ENDDO
-  DO J=1, JPOSDYN
-    DO JLEV=1,QFPTYPE%ILEV(J)
-      QFPTYPE%ILVP(JLEV,J)=JLEV
-      QFPTYPE%IDOM(JLEV,J)=1
-      QFPTYPE%IDMP(1,JLEV,J)=1
-    ENDDO
-  ENDDO
-
-ENDIF
-
-!*       3.    CONTROL REQUESTS
-!              ----------------
-
-!        3.1 Tensor aspects
-
-QFPTYPE%ILED(:)=0
-! Vorticities, divergence :
-QFPTYPE%ILED(TFP_ABS%ICOD)=2
-QFPTYPE%ILED(TFP_VOR%ICOD)=2
-QFPTYPE%ILED(TFP_DIV%ICOD)=3
-! Psi and Khi are computed from U and V in spectral space :
-QFPTYPE%ILED(TFP_KHI%ICOD)=1
-QFPTYPE%ILED(TFP_PSI%ICOD)=-TFP_KHI%ICOD
-! Surface Moisture Convergence is computed as DIV(q.Ucls,q.Vcls) ;
-QFPTYPE%ILED(TFP_SMC%ICOD)=3
-QFPTYPE%ILED(TFP_ASMC%ICOD)=3
-! Vectors :
-DO J=1,JPOSDYN
-  IF (TFP_DYNDS(J)%IORDR < 0) THEN
-!   V => find U :
-    DO JJ=1,JPOSDYN
-      IF (TFP_DYNDS(JJ)%CLPAIR == TFP_DYNDS(J)%CLPAIR .AND. JJ /= J) THEN
-        QFPTYPE%ILED(JJ)=1
-        QFPTYPE%ILED(J)=-JJ
-        EXIT
+  IF (KFPCONF /= 1) THEN
+  ! Absolute Vorticity as spectral field would need to add the Coriolis parameter
+  ! just before writing out to file and thus extra spectral transforms.
+  ! Better remove it for the time being :
+  ! ?? Not very convincing ...
+    I=TFP%ABS%ICOD
+    YDQTYPE%LL(I)=YDQTYPE%LL(I).AND.(YDQTYPE%ISF(I) == 0)
+  ! Computation of Extrema are out of object since cls fields are available (??)
+    YDQTYPE%LL(TFP%TX%ICOD)=.FALSE.
+    YDQTYPE%LL(TFP%TN%ICOD)=.FALSE.
+    YDQTYPE%LL(TFP%HUX%ICOD)=.FALSE.
+    YDQTYPE%LL(TFP%HUN%ICOD)=.FALSE.
+  ! Moisture convergence as a gridpoint field would need
+  ! an extra inverse spectral transform. Better remove it for the time being :
+    I=TFP%SMC%ICOD
+    YDQTYPE%LL(I)=YDQTYPE%LL(I).AND.(YDQTYPE%ISF(I) >= 1)
+    I=TFP%ASMC%ICOD
+    YDQTYPE%LL(I)=YDQTYPE%LL(I).AND.(YDQTYPE%ISF(I) >= 1)
+    I=TFP%VSMC%ICOD
+    YDQTYPE%LL(I)=YDQTYPE%LL(I).AND.(YDQTYPE%ISF(I) >= 1)
+  ELSE
+    ! Vectors : add missing components (for spectral fit or compass)
+    DO J=1,JPOSDYN
+      IF (TFP_DYNDS(J)%IORDR == 1) THEN
+        ! U => find V :
+        DO JJ=1,JPOSDYN
+          IF (TFP_DYNDS(JJ)%CLPAIR == TFP_DYNDS(J)%CLPAIR .AND. JJ /= J) THEN
+            IU=J
+            IV=JJ
+            LLSUPL=.FALSE.
+            IF (YDQTYPE%LL(IU).AND..NOT.YDQTYPE%LL(IV)) THEN
+              I=IU
+              IB=IV
+              LLSUPL=.TRUE.
+            ELSEIF(YDQTYPE%LL(IV).AND..NOT.YDQTYPE%LL(IU)) THEN
+              IB=IU
+              I=IV
+              LLSUPL=.TRUE.
+            ENDIF
+            IF (LLSUPL) THEN
+              YDQTYPE%LL(IB)=.TRUE.
+              YDQTYPE%ISF(IB)=YDQTYPE%ISF(I)
+              YDQTYPE%ILEV(IB)=YDQTYPE%ILEV(I)
+              DO JLEV=1,YDQTYPE%ILEV(I)
+                YDQTYPE%ILVP(JLEV,IB)=YDQTYPE%ILVP(JLEV,I)
+                YDQTYPE%IDOM(JLEV,IB)=0
+              ENDDO
+            ENDIF
+            EXIT
+          ENDIF
+        ENDDO
       ENDIF
     ENDDO
   ENDIF
-ENDDO
 
-!        3.2 The case of auxilary fields
-
-QFPTYPE%LLXR(:)=.FALSE.
-
-IF (LLSPECTRAL) THEN
-! Vectors will be considered as individual "scalars" if fitted
-! because nothing else follows 
-  DO J=1,JPOSDYN
-    IF (ABS(TFP_DYNDS(J)%IORDR) == 1) THEN
-      QFPTYPE%ILED(J)=QFPTYPE%ILED(J)*(1-MIN(QFPTYPE%ISF(J),1))
-    ENDIF
-  ENDDO
-ELSE
-! Add missing components (for spectral fit or compass)
-  DO J=1,JPOSDYN
-    IF (QFPTYPE%ILED(J) < 0) THEN
-      IU=J
-      IV=-QFPTYPE%ILED(J)
-      LLSUPL=.FALSE.
-      SELECT CASE (QFPTYPE%LL(IU))
-      CASE (.TRUE.)
-        IF (.NOT.QFPTYPE%LL(IV)) THEN
-          I=IU
-          IB=IV
-          LLSUPL=.TRUE.
-        ENDIF
-      CASE DEFAULT
-        IF (QFPTYPE%LL(IV)) THEN
-          IB=IU
-          I=IV
-          LLSUPL=.TRUE.
-        ENDIF
-      END SELECT
-      IF (LLSUPL) THEN
-        QFPTYPE%LL(IB)=.TRUE.
-        QFPTYPE%LLXR(IB)=.TRUE.
-        QFPTYPE%ISF(IB)=QFPTYPE%ISF(I)
-        QFPTYPE%ILEV(IB)=QFPTYPE%ILEV(I)
-        DO JLEV=1,QFPTYPE%ILEV(I)
-          QFPTYPE%ILVP(JLEV,IB)=QFPTYPE%ILVP(JLEV,I)
-          QFPTYPE%IDOM(JLEV,IB)=QFPTYPE%IDOM(JLEV,I)
-        ENDDO
-        DO JLEV=1,QFPTYPE%ILEV(I)
-          DO JDOM=1,QFPTYPE%IDOM(JLEV,I)
-            QFPTYPE%IDMP(JDOM,JLEV,IB)=QFPTYPE%IDMP(JDOM,JLEV,I)
-          ENDDO
-        ENDDO
+  IF (LLSORT) THEN
+    I=0
+    DO J=1,YD3D%NPPFIELDG
+      ICOD=YD3D%ICOD(J)
+      IF (YDQTYPE%LL(ICOD)) THEN
+        I=I+1
+        YDQTYPE%NFPTRDYN(I)=ICOD
       ENDIF
+<<<<<<< HEAD
     ENDIF
   ENDDO
 ENDIF
@@ -459,46 +423,30 @@ IF (NPRTRV > 1) THEN
             QFPTYPE%ISET(JLEV,I)=IVSET
             IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(I)
           ENDIF
+=======
+    ENDDO
+    IF (LDSURF) THEN
+      DO J=1,YD2D%NPPFIELDG
+        ICOD=YD2D%ICOD(J)
+        IF (YDQTYPE%LL(ICOD)) THEN
+          I=I+1
+          YDQTYPE%NFPTRDYN(I)=ICOD
+>>>>>>> mf-CY46T1_bf.02
         ENDIF
       ENDDO
     ENDIF
-  ENDDO
-  DO J=1,NFPOSDYN
-    IJ=NFPTRDYN(J)
-    IF (QFPTYPE%ISF(IJ) >= 1 .AND. QFPTYPE%ISKP(IJ) == 1) THEN
-      DO JLEV=1,QFPTYPE%ILEV(IJ)
-        IF (QFPTYPE%ILED(IJ) /= 1) THEN
-!         Any field but U-vector momenta in direct transforms :
-          ILOC=MINLOC(IVCOUNT)
-          IVSET=ILOC(1)
-          QFPTYPE%ISET(JLEV,IJ)=IVSET
-          IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(IJ)
-          IF (QFPTYPE%ILED(IJ) < 0) THEN
-!           V-vector momenta => put counterpart U on the same set
-            I=-QFPTYPE%ILED(IJ)
-            QFPTYPE%ISET(JLEV,I)=IVSET
-            IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(I)
-          ENDIF
-        ENDIF
-      ENDDO
+    YDQTYPE%NFPOSDYN=COUNT(YDQTYPE%LL(:).EQV..TRUE.)
+    IF (YDQTYPE%NFPOSDYN /= I) THEN
+      CALL ABOR1('SUVPOS: SORTING FIELDS HAS FAILED BECAUSE CERTAIN FIELDS WERE REJECTED')
     ENDIF
-  ENDDO
-ENDIF
-
-QFPTYPE%ILOC(:,:)=0
-IVPTR(:)=0
-DO J=1,NFPOSDYN
-  IJ=NFPTRDYN(J)
-  IF (QFPTYPE%ISF(IJ) >= 1) THEN
-    DO JLEV=1,QFPTYPE%ILEV(IJ)
-      IVSET=QFPTYPE%ISET(JLEV,IJ)
-      IVPTR(IVSET)=IVPTR(IVSET)+1
-      QFPTYPE%ILOC(JLEV,IJ)=IVPTR(IVSET)
+  ELSE
+    DO J=1,JPOSDYN
+      IF (YDQTYPE%LL(J)) THEN
+        YDQTYPE%NFPOSDYN=YDQTYPE%NFPOSDYN+1
+        YDQTYPE%NFPTRDYN(YDQTYPE%NFPOSDYN)=J
+      ENDIF
     ENDDO
   ENDIF
-ENDDO
-
-MYSFSET=MYSETV
 
 !     ------------------------------------------------------------------
 

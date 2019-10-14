@@ -1,7 +1,7 @@
 SUBROUTINE CUBASEN &
- & ( KIDIA,    KFDIA,    KLON,     KLEV,   KINDEX,  LDMIXS,&
+ & ( YDEPHLI,YDECLDP,YDECUMF,KIDIA,    KFDIA,    KLON,     KLEV, KSPPN2D,   KINDEX,  LDMIXS,&
  & PTENH,    PQENH,    PGEOH,    PAPH,&
- & PQHFL,    PAHFS,    PKMFL,&
+ & PQHFL,    PAHFS,    PGP2DSPP, PKMFL,&
  & PTEN,     PQEN,     PQSEN,    PGEO,&
  & PTU,      PQU,      PLU,      PWU2H,  PWUBASE,&
  & KLAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
@@ -36,6 +36,7 @@ SUBROUTINE CUBASEN &
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
 !    *KLEV*         NUMBER OF LEVELS
+!    *KSPPN2D*      Number of 2D patterns in SPP scheme
 !    *KINDEX*       TOP INDEX FOR OUTER VERTICAL LOOP
 
 !    INPUT PARAMETERS (LOGICAL):
@@ -61,6 +62,7 @@ SUBROUTINE CUBASEN &
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        KG/(SM2)
 !    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
+!    *PGP2DSPP*     Standard stochastic variable (mean=0, SD=1)
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -106,23 +108,31 @@ SUBROUTINE CUBASEN &
 !      03-07-03 : Tuning for p690     J. Hague
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      N.Semane+P.Bechtold    04-10-2012 Add RPLRG/RPLDARE factors for small planet
+!      M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
+!      S.-J. Lock (01 Nov 2016) SPP bug fix for ENTRORG perturbations
 !----------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCST   , ONLY : RCPD, RETV, RD, RG, RLVTT, RLSTT, RTT  
-USE YOEVDF   , ONLY : RKAP
-USE YOECUMF  , ONLY : YRECUMF
-USE YOECLDP  , ONLY : YRECLDP
-USE YOETHF   , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
- & R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RALFDCP, RTWAT, RTICE, RTICECU, &
- & RTWAT_RTICECU_R, RTWAT_RTICE_R  
-USE YOMDYNCORE,ONLY : RPLRG, RPLDARE
+USE YOEPHLI   , ONLY : TEPHLI
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMCST    , ONLY : RCPD, RETV, RD, RG, RLVTT, RLSTT, RTT  
+USE PARPHY    , ONLY : RKAP
+USE YOECUMF   , ONLY : TECUMF
+USE YOECLDP   , ONLY : TECLDP
+USE YOETHF    , ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES, &
+ &                     R5ALVCP, R5ALSCP, RALVDCP, RALSDCP, RALFDCP, RTWAT, RTICE, RTICECU, &
+ &                     RTWAT_RTICECU_R, RTWAT_RTICE_R  
+USE YOMDYNCORE, ONLY : RPLRG, RPLDARE
+USE SPP_MOD   , ONLY : YSPP_CONFIG, YSPP
 
 IMPLICIT NONE
 
+TYPE(TECLDP)      ,INTENT(INOUT) :: YDECLDP
+TYPE(TECUMF)      ,INTENT(INOUT) :: YDECUMF
+TYPE(TEPHLI)      ,INTENT(INOUT) :: YDEPHLI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPPN2D
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINDEX
@@ -133,6 +143,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQHFL(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSPP(KLON,KSPPN2D)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKMFL(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN(KLON,KLEV) 
@@ -161,7 +172,8 @@ LOGICAL ::         LL_LDBASE(KLON),&
  & LLDSC(KLON),     LLFIRST(KLON)  
 LOGICAL ::     LLRESET,        LLRESETJL(KLON)
 
-INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB ! ,IKB
+INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB
+INTEGER(KIND=JPIM) :: IPENTRORG
 
 REAL(KIND=JPRB)    :: ZS(KLON,KLEV), ZSENH(KLON,KLEV+1), ZQENH(KLON,KLEV+1), ZSUH (KLON,KLEV),&
  & ZBUOH(KLON,KLEV), ZWU2H(KLON,KLEV) 
@@ -186,9 +198,9 @@ REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K
 REAL(KIND=JPRB) :: ZLGLAC    ! UPDRAFT LIQUID WATER FROZEN IN ONE LAYER
 REAL(KIND=JPRB) :: ZQSU, ZCOR, ZDQ, ZALFAW, ZFACW, ZFACI, ZFAC,&
  & ZESDP, ZDQSDT, ZDTDP, ZDP,ZPDIFFTOP,ZPDIFFBOT,ZSF,ZQF,ZAW,ZBW  
-REAL(KIND=JPRB) :: ZTVEN1(KLON), ZTVEN2, ZTVU1(KLON), ZTVU2 ! pseudoadiabatique T_v
 REAL(KIND=JPRB) :: ZWORK1, ZWORK2! work arrays for T and w perturbations
 REAL(KIND=JPRB) :: ZRCPD, ZRG, ZTMP
+REAL(KIND=JPRB) :: ZXENTRORG, ZMU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -200,9 +212,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUBASEN',0,ZHOOK_HANDLE)
-ASSOCIATE(RLMIN=>YRECLDP%RLMIN, &
- & ENTRORG=>YRECUMF%ENTRORG, ENTSTPC1=>YRECUMF%ENTSTPC1, &
- & ENTSTPC2=>YRECUMF%ENTSTPC2, NJKT2=>YRECUMF%NJKT2, RDEPTHS=>YRECUMF%RDEPTHS)
+ASSOCIATE(RLMIN=>YDECLDP%RLMIN, &
+ & ENTRORG=>YDECUMF%ENTRORG, ENTSTPC1=>YDECUMF%ENTSTPC1, &
+ & ENTSTPC2=>YDECUMF%ENTSTPC2, NJKT2=>YDECUMF%NJKT2, RDEPTHS=>YDECUMF%RDEPTHS)
 ZAW    = 1.0_JPRB
 ZBW    = 1.0_JPRB
 
@@ -227,6 +239,15 @@ DO JK=1,KLEV
     ZCAPE(JL,JK)= 0.0_JPRB
   ENDDO
 ENDDO
+
+IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ENTRORG) THEN
+  IPENTRORG=YSPP%MPENTRORG
+  IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_ENTRORG) THEN
+    ZMU = -0.5_JPRB * (YSPP_CONFIG%CMPERT_ENTRORG * YSPP_CONFIG%SDEV)**2  
+  ELSE
+    ZMU = 0._JPRB
+  ENDIF  
+ENDIF
 
 !----------------------------------------------------------------------
 !       -----------------------------------------------------------
@@ -270,6 +291,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
 
     IF(JKK == KLEV) THEN
 
+      ZTEXC=0.2_JPRB
+      ZQEXC=1.E-4_JPRB
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
           ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
@@ -281,8 +304,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           IF( ZKHVFL < 0.0_JPRB ) THEN
             ZWS =1.2_JPRB*ZWS**.3333_JPRB
             ILAB(JL,JKK)= 1
-            ZTEX(JL)   = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD*RPLRG*RPLDARE),0.1_JPRB)
-            ZQEX(JL)   = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS*RPLRG*RPLDARE),0.0_JPRB)
+            ZTEX(JL)   = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD*RPLRG*RPLDARE),ZTEXC)
+            ZQEX(JL)   = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS*RPLRG*RPLDARE),ZQEXC)
             ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEX(JL)
             ZSUH (JL,JKK)= ZSENH(JL,JKK) + RCPD*ZTEX(JL)
             ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD + ZTEX(JL)
@@ -292,7 +315,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         !
         !  determine buoyancy at lowest half level
         !
-            ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
+            ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK))&
              & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD  
             ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
             ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
@@ -343,7 +366,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       !
       !  determine buoyancy at lowest half level
       !
-          ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
+          ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK))&
            & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD  
           ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
           ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
@@ -366,7 +389,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
   DO JK=JKK-1,JKT2,-1
     IS=0
 
-    IF(JKK==KLEV) THEN ! 1/z mixing for shallow
+    IF(JKK==KLEV.OR.KINDEX==KLEV-1) THEN ! 1/z mixing for shallow
 
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
@@ -389,21 +412,17 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
 
     ELSE
 
-      IF(LDMIXS) THEN
-         DO JL=KIDIA,KFDIA
-           IF (LLGO_ON(JL)) THEN
-             ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-             ZMIX(JL)=0.4_JPRB*ENTRORG*ZDZ(JL)*MIN(1.0_JPRB,(PQSEN(JL,JK)/PQSEN(JL,KLEV))**3)
-           ENDIF
-         ENDDO
-      ELSE
-         DO JL=KIDIA,KFDIA
-           IF (LLGO_ON(JL)) THEN
-            ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
-            ZMIX(JL)=ENTRORG*ZDZ(JL)*MIN(1.0_JPRB,(PQSEN(JL,JK)/PQSEN(JL,KLEV))**4)
-           ENDIF
-         ENDDO
-      ENDIF
+      ZXENTRORG=ENTRORG
+      DO JL=KIDIA,KFDIA
+        IF (LLGO_ON(JL)) THEN
+          !SPP: perturb ENTRORG parameter
+          IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_ENTRORG) THEN
+            ZXENTRORG=ZXENTRORG*EXP(ZMU+YSPP_CONFIG%CMPERT_ENTRORG*PGP2DSPP(JL, IPENTRORG))
+          ENDIF
+          ZDZ(JL)    = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+          ZMIX(JL)=0.4_JPRB*ZXENTRORG*ZDZ(JL)*MIN(1.0_JPRB,(PQSEN(JL,JK)/PQSEN(JL,KLEV))**3)
+        ENDIF
+      ENDDO
 
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
@@ -426,9 +445,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
     IK=JK
     ICALL=1
      
-    CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,    KLEV,      IK,&
-     &   ZPH,      ZTU,      ZQU,     LLGO_ON,   ICALL)  
+    CALL CUADJTQ(YDEPHLI,KIDIA,KFDIA,KLON,KLEV,IK,ZPH,ZTU,ZQU,LLGO_ON,ICALL)
    
    !DIR$ IVDEP
    !OCL NOVREC
@@ -449,17 +466,18 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
    
    ! pseudo-microphysics
    
-     IF(KINDEX<KLEV-1)   ZLU(JL,JK)=0.5_JPRB*ZLU(JL,JK) 
+        ZLU(JL,JK)=0.5_JPRB*ZLU(JL,JK) 
    
    ! update dry static energy after condensation + freezing
    
-        ZSUH(JL,JK)    = RCPD*(ZTU(JL,JK)+RALFDCP*ZLGLAC)+PGEOH(JL,JK)
+        ZTU(JL,JK)     = ZTU(JL,JK)+RALFDCP*ZLGLAC
+        ZSUH(JL,JK)    = RCPD*ZTU(JL,JK)+PGEOH(JL,JK)
          
    ! Buoyancy on half and full levels
             
         ZTVUH           = (1.0_JPRB+RETV*ZQU(JL,JK)-ZLU(JL,JK))*ZTU(JL,JK)&
          & +RALFDCP*ZLGLAC  
-        ZTVENH          = (1.0_JPRB+RETV*ZQENH(JL,JK)) &
+        ZTVENH          = (1.0_JPRB+RETV*ZQENH(JL,JK))&
          & *(ZSENH(JL,JK)-PGEOH(JL,JK))*ZRCPD  
         ZBUOH(JL,JK)   = (ZTVUH-ZTVENH)*RG/ZTVENH
         ZBUOF          = (ZBUOH(JL,JK) + ZBUOH(JL,JK+1))*0.5_JPRB
@@ -474,19 +492,9 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
            PWU2H(JL,JK) = ZWU2H(JL,JK) !save surface parcel KE
         ENDIF
    
-   ! compute pseudoadiabatique CAPE for diagnostics
+   ! compute CAPE for diagnostics
    
-        ZTVU2 = ZTU(JL,JK)  *(1.0_JPRB+RETV*ZQU(JL,JK))
-        ZTVEN2= PTENH(JL,JK)*(1.0_JPRB+RETV*PQENH(JL,JK))
-        IF (JK == JKK-1) THEN
-          ZTVU1(JL)  = ZTVU2
-          ZTVEN1(JL) = ZTVEN2
-        ENDIF
-        ZBUOF = (ZTVU2+ZTVU1(JL)-ZTVEN1(JL)-ZTVEN2)/ZTVEN2
-        ZBUOF = ZBUOF*ZDZ(JL)*RG
-        ZCAPE(JL,JKK)  = ZCAPE(JL,JKK) + MAX(0.0_JPRB,ZBUOF)
-        ZTVU1(JL)=ZTVU2
-        ZTVEN1(JL)=ZTVEN2
+        ZCAPE(JL,JKK)  = ZCAPE(JL,JKK) + MAX(0.0_JPRB,ZBUOF*ZDZ(JL))
    
    ! first layer with liquid water - find exact cloud base
    
@@ -494,6 +502,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
            
           IK=JK+1
           ZQSU=FOEEWM(ZTU(JL,IK))/PAPH(JL,IK)
+          ZESDP=ZQSU
           ZQSU=MIN(0.5_JPRB,ZQSU)
           ZCOR=1.0_JPRB/(1.0_JPRB-RETV  *ZQSU)
           ZQSU=ZQSU*ZCOR
@@ -502,7 +511,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZFACW=R5LES/((ZTU(JL,IK)-R4LES)**2)
           ZFACI=R5IES/((ZTU(JL,IK)-R4IES)**2)
           ZFAC=ZALFAW*ZFACW+(1.-ZALFAW)*ZFACI
-          ZESDP=FOEEWM(ZTU(JL,IK))/PAPH(JL,IK)
           ZCOR=1.0_JPRB/(1.0_JPRB-RETV*ZESDP)
           ZDQSDT=ZFAC*ZCOR*ZQSU
           ZDTDP=RD*ZTU(JL,IK)/(RCPD*PAPH(JL,IK))
@@ -530,7 +538,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             IBOTSC(JL) =JK
             ICBOT(JL)  =JK
           ENDIF
-          JKB=ICBOT(JL)
    
         ENDIF
    

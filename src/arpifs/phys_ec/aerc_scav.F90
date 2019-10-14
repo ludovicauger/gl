@@ -1,7 +1,7 @@
 SUBROUTINE AERC_SCAV &
- & ( KIDIA , KFDIA  , KLON , KLEV , KAER , KAER_SCAV, KSTEP, PTSPHY, &
+ & ( YDMODEL,KIDIA , KFDIA  , KLON , KLEV , KAER , KAER_SCAV, KSTEP, PTSPHY, &
  &   PRSF1, PDP , PTP, PFLXR, PFLXS, PCLCOV, PCLWAT, PCLICE, PRAIN, PSNOW, PCEN, PTENC0, &
- &   PTENC1, PPRCOV  )
+ &   PTENC1, PFAERO, PPRCOV  )
 
 !*** * AERC_SCAV* - IN-CLOUD AND BELOW CLOUD SCAVENGING OF TRACERS
 !      CALLED SEPARATELY FOR CONVECTIVE AND LARGE-SCALE PRECIP. 
@@ -55,14 +55,11 @@ SUBROUTINE AERC_SCAV &
 !        J. Flemming : use stratifrom rain and snow water content: 2013-6-13 
 !-----------------------------------------------------------------------
 
+USE TYPE_MODEL , ONLY : MODEL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    ,ONLY : RG, RD, RLVTT ,RLSTT ,RTT 
 USE YOMLUN   , ONLY : NULOUT
-USE YOEDBUG   ,ONLY : YREDBUG
-USE YOM_YGFL , ONLY : YGFL
-USE YOECLDP  , ONLY : YRECLDP 
-USE YOMCHEM  , ONLY : YRCHEM 
 USE YOETHF   , ONLY :  R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,&
@@ -77,6 +74,7 @@ IMPLICIT NONE
 !*       0.1  ARGUMENTS
 !             ---------
 
+TYPE(MODEL)       ,INTENT(INOUT):: YDMODEL
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV, KAER, KAER_SCAV, KSTEP
 
 REAL(KIND=JPRB),INTENT(IN)    :: PDP(KLON,KLEV) , PRSF1(KLON,KLEV) , PTP(KLON,KLEV)   
@@ -87,17 +85,18 @@ REAL(KIND=JPRB),INTENT(IN)    :: PTENC0(KLON,KLEV,KAER), PCEN(KLON,KLEV,KAER)
 REAL(KIND=JPRB),INTENT(IN)    :: PTSPHY
 
 REAL(KIND=JPRB),INTENT(OUT)   :: PTENC1(KLON,KLEV,KAER)
+REAL(KIND=JPRB),INTENT(OUT)   :: PFAERO(KLON,KAER)
 
 !*       0.5   LOCAL VARIABLES
 !              ---------------
 
 INTEGER(KIND=JPIM), PARAMETER :: IMODE = 1 ! Choice of parameter scheme. Scheme 2 is optimized for TM5
-INTEGER(KIND=JPIM) :: JK, JL, JT, IWETDEP
+INTEGER(KIND=JPIM) :: JK, JL, JT, IWETDEP,ITYP,IBIN
 
 REAL(KIND=JPRB) :: ZSCAV
 REAL(KIND=JPRB) :: ZBETA,  ZBETAR
 REAL(KIND=JPRB) :: ZDP, ZDX, ZDZ, ZFRAC, ZFUNC, ZRHO
-REAL(KIND=JPRB) :: ZEPSQLIQ, ZEPSFLX
+REAL(KIND=JPRB) :: ZEPSQLIQ, ZEPSFLX, ZEPSQLIQ2
 REAL(KIND=JPRB) :: ZRD, ZLMMR2VMR, ZH2R, ZRET, ZHNRYEFT, ZHNRYEF    
 REAL(KIND=JPRB) :: ZLIQ2TOT, ZICE2TOT, ZLIQ2GAS, ZICE2GAS, ZRAINW, ZFALLSP
 REAL(KIND=JPRB) :: ZPRCOV, ZCLCOV, ZFLXR, ZFLXS,ZFLXRB, ZFLXSB,  ZCLWAT, ZCLICE,ZCLTOT, ZMINCLCOV, ZMINPRCOV 
@@ -114,25 +113,28 @@ REAL(KIND=JPRB)            :: ZRL      ! composite factor of Rgas and liquid wat
                                        ! rgas (8.314 J/mol/K) ---> 0.08314 atm/(mol/l)/K
                                        ! 1e-6 corresponds to 1 g/m3 dimensionless 
 REAL(KIND=JPRB)   :: ZWLOSS(KLON,KAER)
+REAL(KIND=JPRB)   :: ZSCAVEFF
+
 LOGICAL :: LLWDAER 
 LOGICAL :: LLPRINT, LLCHEM_WDFR, LLCONV
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!DIR$ VFUNCTION EXPHF
 #include "fcttre.func.h"
 !#include "fccld.h"
 
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AERC_SCAV',0,ZHOOK_HANDLE)
-ASSOCIATE(YAERO=>YGFL%YAERO, &
- & LCHEM_WDFR=>YRCHEM%LCHEM_WDFR, &
- & RCOVPMIN=>YRECLDP%RCOVPMIN, &
- & KSTPDBG=>YREDBUG%KSTPDBG, NSTPDBG=>YREDBUG%NSTPDBG)
-
-
-
+ASSOCIATE(YGFL=>YDMODEL%YRML_GCONF%YGFL,YDECLDP=>YDMODEL%YRML_PHY_EC%YRECLDP,YDCHEM=>YDMODEL%YRML_CHEM%YRCHEM, &
+ & YDEAERSNK=>YDMODEL%YRML_PHY_AER%YREAERSNK,YDEAERSRC=>YDMODEL%YRML_PHY_AER%YREAERSRC)
+ASSOCIATE(YCHEM=>YGFL%YCHEM,YAERO=>YGFL%YAERO, &
+ & LCHEM_WDFR=>YDCHEM%LCHEM_WDFR, &
+ & RCOVPMIN=>YDECLDP%RCOVPMIN, &
+ & NINDAER=>YDEAERSRC%NINDAER, &
+ & RFRAER=>YDEAERSNK%RFRAER, RFRBC=>YDEAERSNK%RFRBC, RFRDD=>YDEAERSNK%RFRDD, &
+ & RFRIF=>YDEAERSNK%RFRIF, RFROM=>YDEAERSNK%RFROM, RFRSO4=>YDEAERSNK%RFRSO4, &
+ & RFRSS=>YDEAERSNK%RFRSS)
 LLPRINT=.FALSE.
 LLCHEM_WDFR=LCHEM_WDFR
 LLCONV=.FALSE.
@@ -146,14 +148,9 @@ IF (.NOT. PRESENT(PPRCOV) )  LLCONV=.TRUE.
 !* set flux to zero 
 ZWLOSS(:,:)=0._JPRB
 
-DO JL=1,NSTPDBG
-  IF (KSTEP == KSTPDBG(JL)) THEN
-    LLPRINT=.TRUE.
-  ENDIF
-ENDDO
-
 ZEPSFLX =1.E-18_JPRB
-ZEPSQLIQ=1.E-18_JPRB
+ZEPSQLIQ=2.E-6_JPRB
+ZEPSQLIQ2=2.E-7_JPRB
 
 !* mini cloud cover and precip cover
 ZMINCLCOV=0.001_JPRB
@@ -166,6 +163,7 @@ ZFALLSP = 5.0_JPRB
 ZRD=1000.0_JPRB * RD * 9.8692_JPRB / 1000000.0_JPRB
 ZRD=0.082_JPRB
 ZRL=RG/1E2_JPRB*1E-6_JPRB 
+PFAERO(:,:)=0._JPRB
 
 !* initialisation    
 !* re-evaporation fraction to account for drop shrinking without releasing species
@@ -201,11 +199,12 @@ DO JK=1,KLEV
 !* use effective flux and cloud cover for liquid water content
       IF (.NOT. LLCONV ) THEN
         ZPRCOV = MIN(MAX(RCOVPMIN,PPRCOV(JL,JK)),1.0_JPRB)  ! grid scale precip
+        ZCLCOV = MIN(1.0_JPRB,MAX(0.0_JPRB,PCLCOV(JL,JK)))
       ELSE
         ZPRCOV = 0.05    ! convective precip  
-        ZPRCOV = 0.1    ! convective precip  
+        ZCLCOV = 0.05    ! convective precip  
+       ! ZPRCOV = 0.1    ! convective precip  
       ENDIF  
-      ZCLCOV = MIN(1.0_JPRB,MAX(0.0_JPRB,PCLCOV(JL,JK)))
       IF (ZPRCOV >= ZMINPRCOV) THEN
         ZFLXR =  ZFLXR / ZPRCOV 
         ZFLXS =  ZFLXS / ZPRCOV  
@@ -241,6 +240,21 @@ DO JK=1,KLEV
 
        LLWDAER=.TRUE. 
        IWETDEP=IWETDEP+1
+        ITYP=NINDAER(JT)/10
+       IBIN=NINDAER(JT)-ITYP*10
+       IF (ITYP == 1) THEN
+          ZSCAVEFF=RFRSS(IBIN)
+       ELSEIF (ITYP == 2) THEN
+          ZSCAVEFF=RFRDD(IBIN)
+       ELSEIF (ITYP == 3) THEN
+          ZSCAVEFF=RFROM(IBIN)
+       ELSEIF (ITYP == 4) THEN
+          ZSCAVEFF=RFRBC(IBIN)
+       ELSEIF (ITYP == 5) THEN
+          ZSCAVEFF=RFRSO4(IBIN)
+       ELSEIF (ITYP == 6) THEN
+          ZSCAVEFF=RFRIF
+       ENDIF
        IF ( YAERO(JT)%CNAME == 'Sulphate_SO2'  ) THEN
           LLWDAER = .FALSE.
 !* Retention coefficient for mixed clouds
@@ -283,27 +297,28 @@ DO JK=1,KLEV
 !* Rain-out in Cloud
        IF (ZCLTOT > ZEPSQLIQ .AND. ZBETA > 0.0_JPRB ) THEN
 !* relative water loss due to precip formation
-          ZBETAR=ZBETA / ( ZDP * ZCLTOT / RG ) ! in s-1
+          ZBETAR=ZBETA / ( ZCLTOT*ZDP / RG ) ! in s-1
 !* safety check
-          ZBETAR=MAX( ZBETAR, 0._JPRB )
+          !ZBETAR=MAX( ZBETAR, 0._JPRB )
+          ZBETAR=MIN( 200._JPRB, MAX( ZBETAR, 0._JPRB ))
 
 !* scavenging coefficient  in s-1 
  !In-cloud scavenging is different for aerosol than for gas-phase 
         IF ( LLWDAER ) THEN
 !         ! aerosol: use interstitial fraction 
            ZSCAV=(1.0_JPRB-ZINTERST_FR)*ZBETAR
+           !ZSCAV=ZBETAR
         ELSE
           ZSCAV=(ZRET*ZLIQ2TOT + ZICE2TOT)*ZBETAR
         ENDIF  
 !
-        ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
-        ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB) * ZCLCOV      ! in kg kg-1
+        ZFUNC=EXP(-ZSCAV*ZSCAVEFF*PTSPHY)                     ! N.D.       (N.D.)
+        IF (.NOT. LLCONV) THEN
+          ZFUNC=MAX(0.95_JPRB, ZFUNC)
+        ENDIF
+        ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB) * ZPRCOV      ! in kg kg-1
         PTENC1 (JL,JK,JT) = PTENC1(JL,JK,JT) + ZDX/PTSPHY                ! in kg kg-1 s-1
         ZWLOSS(JL,IWETDEP) = ZWLOSS(JL,IWETDEP) - ZDX/PTSPHY * ZDP/RG             ! in kg m-2 s-1
-        IF (LLPRINT .AND. ZBETA > 0._JPRB) THEN
-          WRITE(UNIT=NULOUT,FMT='(1x,''ZSCAV2'',5I3,(9E10.3))')&
-&         KSTEP,JL,JK,PCEN(JL,JK,JT),PTENC1(JL,JK,JT),PTENC0(JL,JK,JT),ZBETA,ZFUNC,ZDX,ZWLOSS(JL,IWETDEP)
-        ENDIF
       ENDIF
 
 !* reevaporation  ! bottom flux smaller and top flux above limit
@@ -339,67 +354,90 @@ DO JK=1,KLEV
            ZRAINW = (PRAIN(JL,JK)+PSNOW(JL,JK)) / ZPRCOV ! + PSNOW(JL,JK) ! use prognostic variable from input 
          ENDIF
 
+         ZDX=0._JPRB
          IF ( LLWDAER  ) THEN
-!* rain out limted by mass transfer (Aerosols and HNO3) 
-           ZSCAV=ZFLXR*0.1_JPRB ! exponent of eq 14, k'i=1 cm-1 = 0.1 mm-1
+           ZSCAV=(8.4E-6_JPRB*(ZFLXR*3600_JPRB)**0.79_JPRB ) ! from H.Webster and Thomson,2014
            ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
-           ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
+           ZDX = PCEN(JL,JK,JT)*(ZFUNC -1._JPRB)*ZPRCOV   ! in kg kg-1
+           ZFUNC=MAX(0.97_JPRB, ZFUNC)
+        IF (ZFLXR > 0._JPRB .AND. JK==KLEV .AND. JT==2) THEN
+         WRITE(*,*) "AERC_SCAVBC1",&
+&         KSTEP,LLCONV,ZFLXR,ZSCAV,ZFUNC,ZDX
+        ENDIF
+! snow
+           ZSCAV=(8.E-6_JPRB*(ZFLXS*3600_JPRB)**0.305_JPRB ) ! from H.Webster and Thomson,2014
+           ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
+           ZDX = ZDX + PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
+           ZFUNC=MAX(0.97_JPRB, ZFUNC)
+        IF (ZFLXS > 0._JPRB .AND. JK==KLEV .AND. JT==2) THEN
+         WRITE(*,*) "AERC_SCAVBC2",&
+&         KSTEP,LLCONV,ZFLXS,ZSCAV,ZFUNC,ZDX
+        ENDIF
+
          ELSE
  !* liquid phase to gas phase fraction - henry's law
            ZLIQ2GAS=ZHNRYEFT*ZRAINW*ZRD*PTP(JL,JK)*ZLMMR2VMR 
 !* liquid phase to total fraction for Henry equilibrium ! used if Henry limited
            ZLIQ2TOT=ZLIQ2GAS/(1.0_JPRB+ZLIQ2GAS)  ! eq 15.
 !  dissolved fraction is flux from above (ZWLOSS) + disolved rain water content ! eq 17  minus delta m_i_top      
-           ZDX = MIN(0.0_JPRB, (1.0_JPRB - ZLIQ2TOT) * ( ZWLOSS(JL,IWETDEP) * PTSPHY) / & 
+           ZDX = MIN(0.0_JPRB, (1.0_JPRB - ZLIQ2TOT) * ( ZWLOSS(JL,IWETDEP) * PTSPHY) /&
                  & (ZDP/RG) - ZLIQ2TOT * PCEN(JL,JK,JT) * ZPRCOV )   ! in kg kg-1
         ENDIF
         PTENC1 (JL,JK,JT) = PTENC1(JL,JK,JT) + ZDX/PTSPHY                ! in kg kg-1 s-1
         ZWLOSS(JL,IWETDEP) = ZWLOSS(JL,IWETDEP) - ZDX/PTSPHY * ZDP/RG             ! in kg m-2 s-1
 ! TM5 mode
-!         ELSEIF (IMODE == 2 ) THEN
-!           !Roelofs and Lelieveld, 1995
-!           ! vol mixing ratio
-!           ZRLWC  = 72._JPRB*((ZFLXR*3600)**0.88)*1.e-9_JPRB
-!           ! Droplet radius [cm]
-!           ZRDRAD = 0.1_JPRB*0.3659_JPRB*(((ZFLXR+ZFLXS)*3600)**0.21_JPRB)
-!           !*******************************************
-!           ! ZRU: Terminal velocity  in cm/s
-!           ! ZNRE: Reynolds number
-!           ! ZNSH: Sherwood number
-!           ! ZNSC: Schmidt number
-!           !*******************************************
-!           ZRU    = 100.*9.58*(1.-exp(-(ZRDRAD*10./0.885)**1.147))
-!           ! see Seinfeld (1986)
-!           ZNRE  = 2.*ZRDRAD*ZRU/ZDGAIR
-!!!           ZNSC  = (ZDGAIR/ZDGHNO3)**(1./3.)
-!           ZNSH  = 1.+0.3*(ZNRE**0.5)*ZNSC
-!           ZKG   = ZDGHNO3/ZRDRAD*ZNSH
-!           ! this loss rate corresponds to HNO3
-!           ZBETAR= 3.*ZKG*ZRLWC/ZRDRAD
-!           ! Adapt for any species
-!           ZBETAR = ZBETAR * SQRT(ZXMHNO3/YCHEM(JT)%RMOLMASS  )    
-!!* scavenging rate 
-!           ZSCAV= ZLIQ2TOT*ZBETAR 
-!           IF (LLWDAER ) THEN
-!! Assume a wash-out coefficient of 0.05 mm^-1 (raindepth)
-!           ! (Dana and Hales, Atmos. Env. 1976, pp. 45-50)
-!! Note that units of ZFLXR (kg/m2/s) corresponds to mm / s 
-!             ZSCAV = 0.05 * ZFLXR
-!             ZSCAV = MAX(ZSCAV, 0._JPRB)
-!           ENDIF
-!           ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
-!           ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
-!           PTENC1 (JL,JK,JT) = PTENC1(JL,JK,JT) + ZDX/PTSPHY                ! in kg kg-1 s-1
-!           ZWLOSS(JL,IWETDEP) = ZWLOSS(JL,IWETDEP) - ZDX/PTSPHY * ZDP/RG             ! in kg m-2 s-1
+         ELSEIF (IMODE == 2 ) THEN
+           !Roelofs and Lelieveld, 1995
+           ! vol mixing ratio
+           ZRLWC  = 72._JPRB*((ZFLXR*3600)**0.88)*1.E-9_JPRB
+           ! Droplet radius [cm]
+           ZRDRAD = 0.1_JPRB*0.3659_JPRB*(((ZFLXR+ZFLXS)*3600)**0.21_JPRB)
+           !*******************************************
+           ! ZRU: Terminal velocity  in cm/s
+           ! ZNRE: Reynolds number
+           ! ZNSH: Sherwood number
+           ! ZNSC: Schmidt number
+           !*******************************************
+           ZRU    = 100.*9.58*(1.-EXP(-(ZRDRAD*10./0.885)**1.147))
+           ! see Seinfeld (1986)
+           ZNRE  = 2.*ZRDRAD*ZRU/ZDGAIR
+!!           ZNSC  = (ZDGAIR/ZDGHNO3)**(1./3.)
+           ZNSH  = 1.+0.3*(ZNRE**0.5)*ZNSC
+           ZKG   = ZDGHNO3/ZRDRAD*ZNSH
+           ! this loss rate corresponds to HNO3
+           ZBETAR= 3.*ZKG*ZRLWC/ZRDRAD
+           ! Adapt for any species
+           ZBETAR = ZBETAR * SQRT(ZXMHNO3/YCHEM(JT)%RMOLMASS  )    
+!* scavenging rate 
+           ZSCAV= ZLIQ2TOT*ZBETAR 
+           IF (LLWDAER ) THEN
+! Assume a wash-out coefficient of 0.05 mm^-1 (raindepth)
+           ! (Dana and Hales, Atmos. Env. 1976, pp. 45-50)
+! Note that units of ZFLXR (kg/m2/s) corresponds to mm / s 
+             ZSCAV = 0.05 * ZFLXR
+             ZSCAV = MAX(ZSCAV, 0._JPRB)
+           ENDIF
+           ZFUNC=EXP(-ZSCAV*PTSPHY)                     ! N.D.       (N.D.)
+           ZDX = PCEN(JL,JK,JT)*(ZFUNC - 1._JPRB)*ZPRCOV   ! in kg kg-1
+           PTENC1 (JL,JK,JT) = PTENC1(JL,JK,JT) + ZDX/PTSPHY                ! in kg kg-1 s-1
+           ZWLOSS(JL,IWETDEP) = ZWLOSS(JL,IWETDEP) - ZDX/PTSPHY * ZDP/RG             ! in kg m-2 s-1
          ENDIF 
      ENDIF  ! rainout
     ENDDO
   ENDDO
 ENDDO
+ !* LOOP OVER LAYERS  
+DO JK=1,KLEV
+  DO JL=KIDIA,KFDIA
+    PFAERO(JL,:) = PFAERO(JL,:) -(PTENC1(JL,JK,:)-PTENC0(JL,JK,:))*(PDP(JL,JK))/RG
+  ENDDO
+ENDDO
+
 
 !! debug undo anything  
 ! PTENC1(KIDIA:KFDIA,1:KLEV,1:KCHEM) =PTENC0(KIDIA:KFDIA,1:KLEV,1:KCHEM)
 !-----------------------------------------------------------------------
+END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('AERC_SCAV',1,ZHOOK_HANDLE)
 END SUBROUTINE AERC_SCAV 

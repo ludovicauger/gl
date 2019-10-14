@@ -1,6 +1,6 @@
 SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
  ! --- INPUT --------------------------------------------------
- & KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,PRDLR,&
+ & YDML_DYN,KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,PMIXNL,&
  ! --- INPUT/OUTPUT -------------------------------------------
  & PGWS,PGMVS,PGMV,&
  ! --- OUTPUT -------------------------------------------------
@@ -8,8 +8,7 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 
 !------------------------------------------------------------------------------
 !**** *LATTE_BBC*   Semi-Lagrangian scheme for NH model.
-!                   Computation of the t and t-dt useful quantities
-!                   at grid-points.
+!                   Computation of the t and t-dt useful quantities at grid-points.
 !                   Additional variables required in the NH
 !                   vertical divergence variable when (LRDBBC,LGWADV)=(T,F).
 
@@ -34,14 +33,14 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 !                   time-integration steps of a leap-frog scheme.
 !     PESGP       - (1 + uncentering factor).
 !     PESGM       - (1 - uncentering factor).
-!     PDBBC       - [D (r**2/a**2) (Gw)_surf / Dt]_adiab if lrwsdlr.and.lrwsdlr2=T.
-!                   [D (Gw)_surf / Dt]_adiab otherwise.
-!     PRDPHI      - pre/(Rd T prehyd [Delta log(prehyd)]) at t.
-!     PRDLR       - array containing "r/a", "a/r", "grad(r/a)".
+!     PDBBC       - [D (Gw)_surf / Dt]_adiab.
+!     PRDPHI      - NHEE: contains pre/(R T prehyd [Delta log(prehyd)]) at t.
+!                   NHQE: contains 1/(R Tt [Delta log(prehyd)]) at t.
+!                   "R" is the version of R (may be Rdry or Rmoist) used in the definition of vertical divergence "dver".
+!     PMIXNL      - extrapolation control variable for mixed NESC/SETTLS scheme.
 
 !   INPUT/OUTPUT:
-!     PGWS        - (r**2/a**2)_surf [Gw]_surf at t if lrwsdlr.and.lrwsdlr2=T
-!                   [Gw]_surf at t otherwise (LRDBBC only).
+!     PGWS        - [Gw]_surf at t (LRDBBC only).
 !     PGMVS       - GMVS variables at t-dt and t.
 !     PGMV        - GMV variables at t-dt and t.
 
@@ -67,40 +66,33 @@ SUBROUTINE LATTE_BBC(YDGEOMETRY,YDGMV, &
 
 ! Modifications
 ! -------------
-!   01-Oct-2003 M. Hamrud  CY28 Cleaning
-!   09-Jun-2004 J. Masek   NH cleaning (LFULLIMP)
-!   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   12-Jan-2005 K. Yessad
-!    - memory transfer PGWS <-> PGWST9 moved from LACDYN to LATTE_BBC.
-!    - test (.NOT.LGWADV) moved in LACDYN.
-!    - some other cleanings.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Aug 2008): simplify XIDT treatment with PC + cleanings
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !   K. Yessad (Dec 2009): LRWSDLR=T in NH model for LGWADV=F.
 !   K. Yessad (Oct 2013): allow NESC without ICI-PC scheme.
 !   K. Yessad (July 2014): Move some variables, rename some variables.
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
+!   J. Vivoda (July 2018): mixed NESC/SETTLS scheme.
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE YOMGMV   , ONLY : TGMV
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LTWOTL
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : YRDYN
-USE YOMDYNA  , ONLY : LRWSDLR, LRWSDLR2, LPC_FULL, LPC_CHEAP, LNESC, LSETTLS
-USE PTRSLB1  , ONLY : YRPTRSLB1
-USE PTRSLB2  , ONLY : YRPTRSLB2
-USE PAR_RDLR , ONLY : JP_RSAF, JP_DIMR
+USE MODEL_DYNAMICS_MOD , ONLY : MODEL_DYNAMICS_TYPE
+USE GEOMETRY_MOD       , ONLY : GEOMETRY
+USE YOMGMV             , ONLY : TGMV
+USE PARKIND1           , ONLY : JPIM, JPRB
+USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
+USE YOMCT0             , ONLY : LTWOTL
+USE YOMCT3             , ONLY : NSTEP
+USE YOMDYNA            , ONLY : LPC_FULL, LPC_CHEAP, LNESC, LSETTLS
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGMV) , INTENT(INOUT) :: YDGMV
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV
+TYPE(MODEL_DYNAMICS_TYPE),INTENT(IN):: YDML_DYN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2 
@@ -108,38 +100,35 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(YDGEOMETRY%YRDIM%NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDLR(YDGEOMETRY%YRDIM%NPROMDLR,0:YDGEOMETRY%YRDIMV%NFLEVG,JP_DIMR)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMIXNL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(YDGEOMETRY%YRDIM%NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(YDGEOMETRY%YRDIM%NPROMA,YDGMV%NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(YDGEOMETRY%YRDIM%NPROMA,YRPTRSLB1%NFLDSLB1)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(YDGEOMETRY%YRDIM%NPROMA,YRPTRSLB2%NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(YDGEOMETRY%YRDIM%NPROMA,YDML_DYN%YRPTRSLB1%NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(YDGEOMETRY%YRDIM%NPROMA,YDML_DYN%YRPTRSLB2%NFLDSLB2)
 !     -------------------------------------------------------
 INTEGER(KIND=JPIM) :: JLEV,JROF
 
 LOGICAL :: LLCT,LLCTC
 REAL(KIND=JPRB) :: ZRDPHI(YDGEOMETRY%YRDIM%NPROMNH,YDGEOMETRY%YRDIMV%NFLEVG) 
+REAL(KIND=JPRB) :: ZMIXNL, ZSETTLS, ZNESC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('LATTE_BBC',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
-ASSOCIATE(NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, &
+ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
+  & YDMP=>YDGEOMETRY%YRMP, YDDYN=>YDML_DYN%YRDYN,YDPTRSLB1=>YDML_DYN%YRPTRSLB1,YDPTRSLB2=>YDML_DYN%YRPTRSLB2)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, &
  & NPROMNH=>YDDIM%NPROMNH, &
  & NFLEVG=>YDDIMV%NFLEVG, NFLSA=>YDDIMV%NFLSA, &
- & NCURRENT_ITER=>YRDYN%NCURRENT_ITER, &
+ & NCURRENT_ITER=>YDDYN%NCURRENT_ITER, &
  & NDIMGMV=>YDGMV%NDIMGMV, NDIMGMVS=>YDGMV%NDIMGMVS, YT9=>YDGMV%YT9, &
- & MSLB1DBBC9=>YRPTRSLB1%MSLB1DBBC9, MSLB1DPHI9=>YRPTRSLB1%MSLB1DPHI9, &
- & MSLB1GWS9=>YRPTRSLB1%MSLB1GWS9, NFLDSLB1=>YRPTRSLB1%NFLDSLB1, &
- & MSLB2DBBC1=>YRPTRSLB2%MSLB2DBBC1, MSLB2DPHI1=>YRPTRSLB2%MSLB2DPHI1, &
- & NFLDSLB2=>YRPTRSLB2%NFLDSLB2)
-
+ & MSLB1DBBC9=>YDPTRSLB1%MSLB1DBBC9, MSLB1DPHI9=>YDPTRSLB1%MSLB1DPHI9, &
+ & MSLB1GWS9=>YDPTRSLB1%MSLB1GWS9, NFLDSLB1=>YDPTRSLB1%NFLDSLB1, &
+ & MSLB2DBBC1=>YDPTRSLB2%MSLB2DBBC1, MSLB2DPHI1=>YDPTRSLB2%MSLB2DPHI1, &
+ & NFLDSLB2=>YDPTRSLB2%NFLDSLB2)
 !     ------------------------------------------------------------------
 
 !*       1.   Preliminary initializations.
@@ -147,18 +136,8 @@ ASSOCIATE(NPROMA=>YDDIM%NPROMA, NPROMDLR=>YDDIM%NPROMDLR, &
 LLCT = LPC_FULL .AND. NCURRENT_ITER > 0  ! corrector step
 LLCTC= LPC_CHEAP .AND. NCURRENT_ITER > 0
 
-IF (LRWSDLR.AND..NOT.LRWSDLR2) THEN
-  ! compute "(r**2/a**2) pre / (Rd T prehyd delta)" in ZRDPHI.
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KPROF
-      ZRDPHI(JROF,JLEV)=&
-       & PRDLR(JROF,JLEV,JP_RSAF)*PRDLR(JROF,JLEV,JP_RSAF)*PRDPHI(JROF,JLEV)
-    ENDDO
-  ENDDO
-ELSE
-  ! compute "pre / (Rd T prehyd delta)" in ZRDPHI.
-  ZRDPHI(KST:KPROF,1:NFLEVG)=PRDPHI(KST:KPROF,1:NFLEVG)
-ENDIF
+! compute "pre / (R T prehyd delta)" in ZRDPHI.
+ZRDPHI(KST:KPROF,1:NFLEVG)=PRDPHI(KST:KPROF,1:NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -175,14 +154,6 @@ IF (LTWOTL) THEN
     !     or case NSITER=0.
     !############################################
 
-    IF (LPC_CHEAP.AND.(.NOT.LNESC)) THEN
-      ! LPC_CHEAP=T is currently coded for LNESC only
-      !  (for LNESC=F interpolated quantities are not the same ones
-      !  at the predictor and corrector steps, and the LPC_CHEAP code
-      !  currently assumes that they are identical).
-      CALL ABOR1('LATTE_BBC: If LPC_CHEAP=T, LNESC should be T')
-    ENDIF
-
     ! * Save PGWS in PGMVS(.,YT9%MGWS):
     IF (LPC_FULL) PGMVS(KST:KPROF,YT9%MGWS)=PGWS(KST:KPROF)
 
@@ -195,10 +166,10 @@ IF (LTWOTL) THEN
     ELSE
       ! * remaining case: lsettls=false, lnesc=false.
       DO JROF=KST,KPROF
-        PB2(JROF,MSLB2DPHI1)=PESGP* &
+        PB2(JROF,MSLB2DPHI1)=PESGP*&
          & (1.5_JPRB*ZRDPHI(JROF,NFLEVG)-0.5_JPRB*PGMV(JROF,NFLEVG,YT9%MDPHI))
-        PB2(JROF,MSLB2DBBC1)=PESGP* &
-         & (1.5_JPRB*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,NFLEVG)) &
+        PB2(JROF,MSLB2DBBC1)=PESGP*&
+         & (1.5_JPRB*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,NFLEVG))&
          & -0.5_JPRB*PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,NFLEVG,YT9%MDPHI))
       ENDDO
     ENDIF
@@ -208,27 +179,31 @@ IF (LTWOTL) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
           PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*ZRDPHI(JROF,JLEV)
-          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=&
            & PESGM*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV)
         ENDDO
       ENDDO
     ELSEIF (LSETTLS) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
-          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=(1.0_JPRB+PESGM)*ZRDPHI(JROF,JLEV)&
-           & -PGMV(JROF,JLEV,YT9%MDPHI)
-          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
-           & (1.0_JPRB+PESGM)*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV) &
-           & -PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI)
+          ZMIXNL  = PMIXNL(JROF,JLEV)
+          ZNESC   = PESGM*ZRDPHI(JROF,JLEV)
+          ZSETTLS = (1.0_JPRB+PESGM)*ZRDPHI(JROF,JLEV)-PGMV(JROF,JLEV,YT9%MDPHI)
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=ZMIXNL*ZSETTLS+(1.0_JPRB-ZMIXNL)*ZNESC
+
+          ZNESC   = PESGM*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV)
+          ZSETTLS = (1.0_JPRB+PESGM)*PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV)&
+                   & -PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI) 
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=ZMIXNL*ZSETTLS+(1.0_JPRB-ZMIXNL)*ZNESC 
         ENDDO
       ENDDO
     ELSE
       ! * remaining case: lsettls=false, lnesc=false.
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
-          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM* &
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*&
            & (1.5_JPRB*ZRDPHI(JROF,JLEV)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MDPHI))
-          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=PESGM* &
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=PESGM*&
            & (1.5_JPRB*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV))&
            & -0.5_JPRB*PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI))
         ENDDO
@@ -263,7 +238,7 @@ IF (LTWOTL) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF
           PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*PGMV(JROF,JLEV,YT9%MDPHI)
-          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=&
            & PESGM*PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI)
         ENDDO
       ENDDO
@@ -296,7 +271,7 @@ IF (.NOT.LTWOTL) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
         PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*ZRDPHI(JROF,JLEV)
-        PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
+        PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=&
          & PESGM*(PDTS2*PDBBC(JROF)*ZRDPHI(JROF,JLEV))
       ENDDO
     ENDDO

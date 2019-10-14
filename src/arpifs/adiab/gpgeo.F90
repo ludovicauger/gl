@@ -1,4 +1,4 @@
-SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
+SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH,PVGEOM)
 
 !**** *GPGEO* - Computes half and full level geopotential height "gz".
 
@@ -53,6 +53,7 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 !          PLNPR  : term "delta" on layers                           (input)
 !                   (= logarithm of ratio of pressure if "ndlnpr=0")
 !          PALPH  : term "alpha" on layers                           (input)
+!          PVGEOM : vertical geometry from the model                 (input)
 
 !        Implicit arguments :    None.
 !        --------------------
@@ -74,44 +75,41 @@ SUBROUTINE GPGEO(KPROMA,KSTART,KPROF,KFLEV,PHI,PHIF,PT,PR,PLNPR,PALPH)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMVERT  , ONLY : YRVETA, YRVFE !! TVETA, TVFE  !! YRVETA, YRVFE
-USE YOMCVER  , ONLY : LVERTFE, LVFE_INTB
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMVERT  , ONLY : TVERTICAL_GEOM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHI(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KPROMA 
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM)  ,INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)     ,INTENT(INOUT) :: PHI(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)     ,INTENT(OUT)   :: PHIF(KPROMA,KFLEV) 
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
+TYPE(TVERTICAL_GEOM),INTENT(IN)    :: PVGEOM
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZPHI(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZPHI(KPROMA,0:KFLEV+1)
 REAL(KIND=JPRB) :: ZOUT(KPROMA,0:KFLEV)
-REAL(KIND=JPRB) :: ZIN2(KPROMA,0:KFLEV+1)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!!TYPE(TVETA) :: YRVETA !! OLIVIER temporary addition just to compile
-!!TYPE(TVFE)  :: YRVFE  !! OLIVIER temporary addition just to compile
-
 !     ------------------------------------------------------------------
 
-#include "verint.intfb.h"
+#include "verdisint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -126,19 +124,13 @@ IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
     DO JLON=KSTART,KPROF
       ZPHI(JLON,JLEV)=-PR(JLON,JLEV)*PT(JLON,JLEV)*&
-       & PLNPR(JLON,JLEV)*YRVETA%VFE_RDETAH(JLEV)  
+       & PLNPR(JLON,JLEV)*PVGEOM%YRVETA%VFE_RDETAH(JLEV)  
     ENDDO
   ENDDO
-  IF( LVFE_INTB )THEN
-    DO JLON=KSTART,KPROF
-      ZIN2(JLON,0)=0.0_JPRB
-      ZIN2(JLON,1:KFLEV)=ZPHI(JLON,1:KFLEV)
-      ZIN2(JLON,KFLEV+1)=0.0_JPRB
-    ENDDO
-    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV+2,KFLEV+1,YRVFE%RINTBF11,ZIN2,ZOUT,1)
-  ELSE
-    CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,KFLEV+1,YRVFE%RINTE,ZPHI,ZOUT,1)
-  ENDIF
+  ZPHI(KSTART:KPROF,0)=0.0_JPRB
+  ZPHI(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+  CALL VERDISINT(PVGEOM%YRVFE,'IBOT','11',KPROMA,KSTART,KPROF,KFLEV,ZPHI,ZOUT)
+
   DO JLEV=1,KFLEV
     DO JLON=KSTART,KPROF
       PHIF(JLON,JLEV) =ZOUT(JLON,JLEV-1)+PHI(JLON,KFLEV)

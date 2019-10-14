@@ -1,11 +1,11 @@
 #ifdef VPP
 !OCL SCALAR
 #endif
-SUBROUTINE SUNHSI(YDGEOMETRY,KULOUT,LDEB)
+SUBROUTINE SUNHSI(YDGEOMETRY,YDRIP,YDDYN,YDEDYN,KULOUT,LDEB)
 
 !**** *SUNHSI*   - Initialize constants and control for the dynamics:
 !                  Semi-implicit scheme operators.
-!                  NH model.
+!                  NHEE model.
 
 !     Purpose.
 !     --------
@@ -19,8 +19,8 @@ SUBROUTINE SUNHSI(YDGEOMETRY,KULOUT,LDEB)
 !        * The eigenvectors of B are stored in array SIMO.
 !        * The inverse of SIMO is stored in array SIMI.
 !        * The inverse of B is stored in array SIBI.
-!        * The call to SUHEG or SUNHHEG fills the arrays SIHEG and SIHEG2.
-!        In the NH model, all these quantities depend on Delta t.
+!        * The call to SUNHHEG fills the arrays SIHEG and SIHEG2.
+!        In the NHEE model, all these quantities depend on Delta t.
 
 !**   Interface.
 !     ----------
@@ -61,27 +61,32 @@ SUBROUTINE SUNHSI(YDGEOMETRY,KULOUT,LDEB)
 !   P. Smolikova and J. Vivoda (Oct 2013): new options for VFE-NH
 !   K. Yessad (July 2014): Move some variables.
 !   K. Yessad (Sept 2014): Add printing of ZCOR2.
+!   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
+!   J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 USE YOMMP0   , ONLY : NPRINTLEV
-USE YOMDYNA  , ONLY : NDLNPR   ,LNH_PDVD ,LNH_GEOGW
-USE YOMDYN   , ONLY : YRDYN
-USE YEMDYN   , ONLY : YREDYN
+USE YOMDYNA  , ONLY : NDLNPR
+USE YOMDYN   , ONLY : TDYN
+USE YEMDYN   , ONLY : TEDYN
 USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
-USE YOMCVER  , ONLY : LRNHC1
 USE INTDYN_MOD,ONLY : YYTXYB
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
-INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
-LOGICAL,INTENT(IN)               :: LDEB
+TYPE(GEOMETRY)    ,INTENT(IN)  :: YDGEOMETRY
+TYPE(TDYN)        ,INTENT(INOUT):: YDDYN
+TYPE(TEDYN)       ,INTENT(INOUT):: YDEDYN
+TYPE(TRIP)        ,INTENT(INOUT):: YDRIP
+INTEGER(KIND=JPIM),INTENT(IN)  :: KULOUT
+LOGICAL           ,INTENT(IN)  :: LDEB
 
 !     ------------------------------------------------------------------
 
@@ -90,23 +95,19 @@ PARAMETER(JPLL=1)
 
 REAL(KIND=JPRB) :: ZPRES(JPLL,0:YDGEOMETRY%YRDIMV%NFLEVG),ZPRESF(JPLL,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZXYB(JPLL,YDGEOMETRY%YRDIMV%NFLEVG,YYTXYB%NDIM)
-REAL(KIND=JPRB) :: ZWORK(2*YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZWO(YDGEOMETRY%YRDIMV%NFLEVG+1),ZA(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG),&
  & ZFR(YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZFI(YDGEOMETRY%YRDIMV%NFLEVG),ZMO(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZFN(YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZID(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG),&
  & ZCOR(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG),ZCOR2(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB) :: ZDIAG(YDGEOMETRY%YRDIMV%NFLEVG,YDGEOMETRY%YRDIMV%NFLEVG)
 
 INTEGER(KIND=JPIM) :: IWO(YDGEOMETRY%YRDIMV%NFLEVG+1)
 INTEGER(KIND=JPIM) :: IER, ISIGN, JL1, JL2, JLEV, JLON, J
 
-REAL(KIND=JPRB) :: ZDET, ZEPS, ZSUM, ZTES, ZTER
-REAL(KIND=JPRB) :: ZDIAG_AVG
+REAL(KIND=JPRB) :: ZDET, ZSUM, ZTES, ZTER
 
 LOGICAL :: LLNH_NOC1C2
-LOGICAL :: LLSI
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -114,14 +115,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "eigsol.h"
+#include "minv_caller.h"
 #include "gphpre.intfb.h"
 #include "scordo.intfb.h"
 #include "si_cccor.intfb.h"
-#include "sueheg.intfb.h"
 #include "suenhheg.intfb.h" 
-#include "suheg.intfb.h"
 #include "sunhbmat.intfb.h"
-#include "sunhbmat_geogw.intfb.h"
 #include "sunhheg.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -130,15 +129,13 @@ IF (LHOOK) CALL DR_HOOK('SUNHSI',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, &
   & YDMP=>YDGEOMETRY%YRMP, YDVAB=>YDGEOMETRY%YRVAB, YDVETA=>YDGEOMETRY%YRVETA, YDVFE=>YDGEOMETRY%YRVFE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
- & LSIDG=>YRDYN%LSIDG, SIALPH=>YRDYN%SIALPH, SIB=>YRDYN%SIB, SIBI=>YRDYN%SIBI, &
- & SIDELP=>YRDYN%SIDELP, SIDPHI=>YRDYN%SIDPHI, SILNPR=>YRDYN%SILNPR, &
- & SIMI=>YRDYN%SIMI, SIMO=>YRDYN%SIMO, SIPR=>YRDYN%SIPR, SIRDEL=>YRDYN%SIRDEL, &
- & SITIME=>YRDYN%SITIME, SITLAF=>YRDYN%SITLAF, SITLAH=>YRDYN%SITLAH, &
- & SITR=>YRDYN%SITR, SIVP=>YRDYN%SIVP, VNORM=>YRDYN%VNORM, &
- & LESIDG=>YREDYN%LESIDG, &
- & TDT=>YRRIP%TDT)
-
-
+ & LSIDG=>YDDYN%LSIDG, SIALPH=>YDDYN%SIALPH, SIB=>YDDYN%SIB, SIBI=>YDDYN%SIBI, &
+ & SIDELP=>YDDYN%SIDELP, SIDPHI=>YDDYN%SIDPHI, SILNPR=>YDDYN%SILNPR, &
+ & SIMI=>YDDYN%SIMI, SIMO=>YDDYN%SIMO, SIPR=>YDDYN%SIPR, SIRDEL=>YDDYN%SIRDEL, &
+ & SITIME=>YDDYN%SITIME, SITLAF=>YDDYN%SITLAF, SITLAH=>YDDYN%SITLAH, &
+ & SITR=>YDDYN%SITR, SITRAM=>YDDYN%SITRAM, SIVP=>YDDYN%SIVP, VNORM=>YDDYN%VNORM, &
+ & LESIDG=>YDEDYN%LESIDG, &
+ & TDT=>YDRIP%TDT)
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE SEMI-IMPLICIT AND VERTICAL NORMAL MODES
@@ -155,8 +152,7 @@ IF (LDEB) THEN
     ZPRES(JLON,NFLEVG)=SIPR
   ENDDO
 
-  LLSI=.TRUE.
-  CALL GPHPRE(JPLL,NFLEVG,JPLL,JPLL,YDVAB,ZPRES,LDSI=LLSI,PXYB=ZXYB,PRESF=ZPRESF)
+  CALL GPHPRE(JPLL,NFLEVG,JPLL,JPLL,YDVAB,ZPRES,PXYB=ZXYB,PRESF=ZPRESF)
 
   DO JLEV=1,NFLEVG
     SIDELP(JLEV)=ZXYB(1,JLEV,YYTXYB%M_DELP)
@@ -169,6 +165,7 @@ IF (LDEB) THEN
     SITLAF(JLEV)=ZXYB(1,JLEV,YYTXYB%M_DELP)/ZXYB(1,JLEV,YYTXYB%M_LNPR)
     SIDPHI(JLEV)=RD*SITR*ZXYB(1,JLEV,YYTXYB%M_LNPR)
   ENDDO
+
   DO JLEV=1,NFLEVG
     WRITE(UNIT=KULOUT,FMT='('' JLEV = '',I3.3,&
      & '' SITLAF = '',E14.8,'' SIDPHI = '',E14.8)')&
@@ -180,18 +177,17 @@ IF (LDEB) THEN
   SITIME=-1.0_JPRB
 
   ! * Case where the C1 or C2 constraints are not matched.
-  LLNH_NOC1C2=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+  LLNH_NOC1C2=.NOT.(NDLNPR == 1)
   IF (LLNH_NOC1C2) THEN
 
-    ! * Compute COR * I = (C**2 * COR) * ( (1/C**2) * I )
-    !   Additionally, compute ZCOR2=(g**2/(N**2 C**2)) Lv* A2
+    ! * Compute COR * I = -RT* A1
+    !   Additionally, compute COR2 * I = (g**2/(N**2 C**2))(1/r) Lv* A2 = (Cv/rR) Lv* A2
     DO JLEV=1,NFLEVG
       DO JLON=1,NFLEVG
         ZID(JLON,JLEV)=1.0_JPRB-MIN(ABS(REAL(JLON-JLEV,JPRB)),1.0_JPRB)
-        ZID(JLON,JLEV)=ZID(JLON,JLEV)*RCVD/(RD*RCPD*SITR)
       ENDDO
     ENDDO
-    CALL SI_CCCOR(YDGEOMETRY,1,NFLEVG,NFLEVG,ZID,ZCOR,POU2=ZCOR2)
+    CALL SI_CCCOR(YDGEOMETRY,YDDYN,1,NFLEVG,NFLEVG,ZID,ZCOR,POU2=ZCOR2)
 
     IF (NPRINTLEV > 0) THEN
       WRITE(KULOUT,'(A)') ''
@@ -225,6 +221,11 @@ IF (LDEB) THEN
     WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of COR:', MAXVAL(ZFN)
 
     ! * Compute the eigenvalues of COR2-Id.
+    DO JLEV=1,NFLEVG
+      DO JLON=1,NFLEVG
+        ZID(JLON,JLEV)=ZID(JLON,JLEV)*SITR/SITRAM(JLEV)
+      ENDDO
+    ENDDO
     CALL EIGSOL(NFLEVG,NFLEVG,ZCOR2-ZID,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
 
     DO JLEV=1,NFLEVG
@@ -232,7 +233,7 @@ IF (LDEB) THEN
     ENDDO
 
     WRITE(KULOUT,'(A)') ''
-    WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of ZCOR2 - I:', MAXVAL(ZFN)
+    WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of COR2 - I:', MAXVAL(ZFN)
 
   ENDIF
 
@@ -245,52 +246,8 @@ IF(SITIME /= TDT)THEN
 
   !*       1.2   INITIALIZE MATRIX B (SIB)
 
-  IF (LNH_GEOGW) THEN
-    CALL SUNHBMAT_GEOGW(YDGEOMETRY,ZDIAG)
-  ELSEIF (LNH_PDVD) THEN
-    CALL SUNHBMAT(YDGEOMETRY)
-  ENDIF
+  CALL SUNHBMAT(YDGEOMETRY,YDDYN)
 
-  ! For Phi-gw NH model, check that -BB1 and BB4**-1 BB2 BB3 - BB1
-  !  have real positive eigenvalues. This is a necessary (but not
-  !  sufficient) condition to be able to invert the Helmholtz
-  !  equation for a large range of values of BETADT and TSTEP.
-
-  IF (LNH_GEOGW) THEN
-
-    ! * Checkings on matrix -BB1.
-
-    WRITE(KULOUT,*)
-    WRITE(KULOUT,*) ' Checkings on matrix -BB1:'
-
-    IER=0
-    ZTES=0.0_JPRB
-
-    ZA(1:NFLEVG,1:NFLEVG)=ZDIAG(1:NFLEVG,1:NFLEVG)
-    CALL EIGSOL(NFLEVG,NFLEVG,ZA,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
-    IF(IER /= 0)THEN
-      CALL ABOR1('SUNHSI: ABORT 1.2a IN SUNHSI AFTER CALL TO RG')
-    ENDIF
-    CALL SCORDO(NFLEVG,ZFR,ZFI,ZMO,ZA)
-
-    ZTES=MAXVAL(ZFI)
-    WRITE(KULOUT,482) ZTES
-    IF (ZTES > 0.0_JPRB) THEN
-      WRITE(KULOUT,*) '  -BB1 has not real eigenvalues!! '
-    ENDIF
-
-    ZTES=MINVAL(ZFR)
-    IF (ZTES <= 0.0_JPRB) THEN
-      WRITE(KULOUT,*) '  -BB1 has some real eigenvalues < or = 0!! '
-    ENDIF
-
-    WRITE(UNIT=KULOUT,FMT='(''  -BB1: REAL PARTS OF EIGENVALUES'')')
-    WRITE(KULOUT,FMT='(7(1X,E9.3))')(ZFR(NFLEVG+1-J),J=1,NFLEVG)
-    WRITE(UNIT=KULOUT,FMT='(''  -BB1: IMAGINARY PARTS OF EIGENVALUES'')')
-    WRITE(KULOUT,FMT='(7(1X,E9.3))')(ZFI(NFLEVG+1-J),J=1,NFLEVG)
-
-  ENDIF
-  
   !*       1.3   SOLVE EIGEN PROBLEM
 
   IER=0
@@ -360,41 +317,7 @@ IF(SITIME /= TDT)THEN
 
   !*       1.6   INVERSE MODE MATRIX
 
-  !* for more than 83 levels it is not possible to pass through MINV
-  !  and therefore matrix has to be rescaled before inversion
-  !  and than set back. We use average absolute value on diagonal
-  !  ZDIAG_AVG to rescale matrix
-  ZDIAG_AVG=0.0_JPRB
-  DO JL1=1,NFLEVG
-    ZDIAG_AVG = ZDIAG_AVG + ABS(ZMO(JL1,JL1))
-  ENDDO
-  ZDIAG_AVG = ZDIAG_AVG/REAL(NFLEVG,JPRB)
-  ! rescaling
-  IF( ZDIAG_AVG > 0.0_JPRB )THEN
-    DO JL1=1,NFLEVG
-      DO JL2=1,NFLEVG
-        ZMO(JL1,JL2)=ZMO(JL1,JL2)/ZDIAG_AVG
-      ENDDO
-    ENDDO
-  ENDIF
-
-  ZEPS=100.0_JPRB*TINY(1.0_JPRB)
-  CALL MINV(ZMO,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
-
-  ! rescaling back to original values
-  IF( ZDIAG_AVG > 0.0_JPRB )THEN
-    DO JL1=1,NFLEVG
-      DO JL2=1,NFLEVG
-        ZMO(JL1,JL2)=ZMO(JL1,JL2)/ZDIAG_AVG
-      ENDDO
-    ENDDO
-  ENDIF
-
-  DO JL1=1,NFLEVG
-    DO JL2=1,NFLEVG
-      SIMI(JL1,JL2) = ZMO(JL1,JL2)
-    ENDDO
-  ENDDO
+  CALL MINV_CALLER(.TRUE.,NFLEVG,SIMO,SIMI)
 
   !*       1.7   PRINT OUT INFORMATION ON VERTICAL MODES
 
@@ -420,7 +343,7 @@ IF(SITIME /= TDT)THEN
       ENDIF
     ENDDO
     WRITE(UNIT=KULOUT,FMT='(1X)')
-    CALL ABOR1(' SUNHSI: Eigenvalues of B are not all real > 0')
+    WRITE(KULOUT,*) " WARNING: SUNHSI: Eigenvalues of B are not all real > 0"
   ELSE
     IF (ZTER <= 0.0_JPRB) THEN
       WRITE(KULOUT,*) ' SUNHSI: B has some real eigenvalues < or = 0! Linear system may be unstable! '
@@ -432,55 +355,16 @@ IF(SITIME /= TDT)THEN
   !*       1.8   SOLVE INVERSE HELMOLTZ EQUATION IF LSIDG=.T.
 
   IF (LSIDG) THEN
-    IF (LNH_GEOGW) THEN
-      CALL SUHEG(YDGEOMETRY)
-    ELSEIF (LNH_PDVD) THEN
-      CALL SUNHHEG(YDGEOMETRY)
-    ENDIF
+    CALL SUNHHEG(YDGEOMETRY,YDDYN)
   ENDIF
 
   IF (LESIDG) THEN
-    IF (LNH_GEOGW) THEN
-      CALL SUEHEG(YDGEOMETRY)
-    ELSEIF (LNH_PDVD) THEN
-      CALL SUENHHEG(YDGEOMETRY)
-    ENDIF
+    CALL SUENHHEG(YDGEOMETRY,YDDYN,YDEDYN)
   ENDIF
 
   !*       1.9   CALCULATE INVERSE OF THE B MATRIX.
 
-  DO JL1=1,NFLEVG
-    DO JL2=1,NFLEVG
-      SIBI(JL1,JL2) = SIB(JL1,JL2)
-    ENDDO
-  ENDDO
-
-  !* rescaling with ZDIAG_AVG: see comment above.
-  ZDIAG_AVG=0.0_JPRB
-  DO JL1=1,NFLEVG
-    ZDIAG_AVG = ZDIAG_AVG + ABS(SIBI(JL1,JL1))
-  ENDDO
-  ZDIAG_AVG = ZDIAG_AVG/REAL(NFLEVG,JPRB)
-  ! rescaling
-  IF( ZDIAG_AVG > 0.0_JPRB )THEN
-    DO JL1=1,NFLEVG
-      DO JL2=1,NFLEVG
-        SIBI(JL1,JL2)=SIBI(JL1,JL2)/ZDIAG_AVG
-      ENDDO
-    ENDDO
-  ENDIF
-
-  ZEPS=100.0_JPRB*TINY(1.0_JPRB)
-  CALL MINV(SIBI,NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
-
-  ! rescaling back to original values
-  IF( ZDIAG_AVG > 0.0_JPRB )THEN
-    DO JL1=1,NFLEVG
-      DO JL2=1,NFLEVG
-        SIBI(JL1,JL2)=SIBI(JL1,JL2)/ZDIAG_AVG
-      ENDDO
-    ENDDO
-  ENDIF
+  CALL MINV_CALLER(.TRUE.,NFLEVG,SIB,SIBI)
 
 ENDIF
 

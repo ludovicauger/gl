@@ -1,8 +1,10 @@
-SUBROUTINE CANTIK
+SUBROUTINE CANTIK(YDODB)
 !-----------------------------------------------------------------------
 !  CANTIK : Statistiques sommaires a l'issue du controle de qualite
 
 !      called by CANARI
+! Modifications :
+!   D.Puech     03/2019  Cleaning 
 !-----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -12,20 +14,22 @@ USE QAPAVU   , ONLY : JPNVX
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDB
-USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NCQFCO   ,NCQFPC   ,&
- & NCQFPI   ,NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,&
- & NCQEIN   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,&
- & NCLNIN  
+USE QAKEKI   , ONLY : NFLFINAL  ,NFLFG    ,NFLDEPAR   , NFLBLACK  
 USE QAVARA   , ONLY : NVXINV
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI
 USE VARNO_MODULE, ONLY : VARNO
 USE YOMMP0   , ONLY : MYPROC
+USE DBASE_MOD, ONLY : DBASE
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
+USE LL_MOD,    ONLY : LL
 
 IMPLICIT NONE
 
-CHARACTER :: CLONE(0:JPNVX)*8,CLLINO(JPNOTP,7)*8
+CLASS(DBASE),        INTENT(INOUT) :: YDODB   ! Observation database object
+TYPE(IFS_DBASE_VIEW)      :: ROBHDR, ROBODY
+TYPE(LL)              :: WHERE_CONDS
+CHARACTER :: CLONE(0:JPNVX)*8,CLLINO(JPNOTP,7)*8, CLFORM*350
 INTEGER(KIND=JPIM) :: IWTOTL(JPNOTP,0:JPNVX),IWCORL(JPNOTP,0:JPNVX)
 INTEGER(KIND=JPIM) :: IWCQ1L(JPNOTP,0:JPNVX),IWCQ2L(JPNOTP,0:JPNVX)
 INTEGER(KIND=JPIM) :: IWCQ3L(JPNOTP,0:JPNVX),IWCQ4L(JPNOTP,0:JPNVX)
@@ -48,46 +52,30 @@ REAL(KIND=JPRB) :: ZWINC5(JPNOTP,0:JPNVX)
 REAL(KIND=JPRB) :: ZTOTW(0:JPNVX),ZCORW(0:JPNVX)
 REAL(KIND=JPRB) :: ZINCW1(0:JPNVX),ZINCW2(0:JPNVX),ZINCW3(0:JPNVX)
 REAL(KIND=JPRB) :: ZINCW4(0:JPNVX),ZINCW5(0:JPNVX)
-REAL(KIND=JPRB) :: ZINFO(1)
 
 INTEGER(KIND=JPIM) :: IADH, IADQ, IADT, IADU, IADV, IADW,&
- & IBPF, ICCFCO, ICCK, ICCKCO, ICCKIN, ICCKPC, &
- & ICCKPI, ICFORC, ICLINO, ICPRET, &
- & ICRECO, ICREIN, ICREPC, ICREPI, IDIM, IFLAG, &
+ & IBPF, ICCFCO, ICCKG, ICCK(4),  &
+ & ICFORC, ICLINO, ICPRET, &
+ & IFL, ICRE(4), IDIM, &
  & IFLG, IHFLG, IHQF, ILEBON, INBH, INBQ, &
- & INBT, INBU, INBV, INBWAG, INFO(1), IOLN, IPAR, IQFLG, &
- & IRDFL, IRET, ITFLG, ITQF, IUFLG, IUN, IUQF1, &
- & IUQF2, IUQF3, IUQF4, IUQFL, IVFLG, IVNM, &
- & IVQF1, IVQF2, IVQF3, IVQF4, IVQFL, IWH, IWT, &
- & IWU, IWV, IZERO, J1, J2, JO, JT, JW, JWH, &
+ & INBT, INBU, INBV, IRETB, IOLN, IPAR, IQFLG, &
+ & IRDFL, IRET, ITFLG, ITQF, IUFLG, IUQF(4), &
+ & IUQFL, IVFLG, IVNM, &
+ & IVQF(4), IVQFL, IWH, IWT, &
+ & IWU, IWV, J1, J2, JO, JT, JW, JWH, &
  & JWT, JWU, JWV  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "qabitu.func.h"
-#include "getdb.h"
-#include "putdb.h"
 
 #include "casnd1.intfb.h"
-
-#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CANTIK',0,ZHOOK_HANDLE)
-CLONE(0) = ' divers '
-CLONE(1) = ' geopot.'
-CLONE(2) = ' tempe. '
-CLONE(3) = ' vent U '
-CLONE(4) = ' vent V '
-CLONE(5) = ' Epais. '
-CLONE(6) = ' HU     '
-CLONE(7) = ' SST    '
-CLONE(8) = ' snow/RR'
-CLONE(9) = ' QQ     '
-CLONE(10)= ' T2m    '
-CLONE(11)= ' Hu2m   '
-CLONE(12)= ' u10m   '
-CLONE(13)= ' v10m   '
+CLONE(0:13)=(/' divers ', ' geopot.', ' tempe. ', ' vent U ', ' vent V ', &
+            & ' Epais. ', ' HU     ', ' SST    ', ' snow/RR', ' QQ     ', &
+            & ' T2m    ', ' Hu2m   ', ' u10m   ', ' v10m   ' /)
 IOBSLNL = 0
 IWTOTL  = 0
 IWCORL  = 0
@@ -119,10 +107,12 @@ ZINCW2  = 0.0_JPRB
 ZINCW3  = 0.0_JPRB
 ZINCW4  = 0.0_JPRB
 ZINCW5  = 0.0_JPRB
-IZERO   = 0
-IUN     = 1
 
-CALL GETDB('CANTIK', 0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1, -1)
+IRET = YDODB%SELECT('cantik_robhdr',  ROBHDR,  PARAMS_LL=WHERE_CONDS)
+IRET = YDODB%SELECT('cantik_robody',  ROBODY,  PARAMS_LL=WHERE_CONDS)
+CALL ROBHDR%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_COL_POINTERS()
+CALL ROBODY%SETUP_REPORT_INDICES()
 
 !-----------------------------------------------------------------------
 !  - 1 -  Ecriture du flag "code final" au niveau parametre
@@ -133,8 +123,8 @@ DO JT = 1 , JPNOTP
   IF ( MNBOTP(JT) == 0 ) CYCLE
   DO JO = 1 , NOBTOT
 
-    IF ( ROBHDR(JO,MDBOTP) /= JT ) CYCLE
-    IF ( LELAM .AND. ROBHDR(JO,MDBTLA) == RMDI ) CYCLE
+    IF ( ROBHDR%HDR%OBSTYPE(JO) /= JT ) CYCLE
+    IF ( LELAM .AND. ROBHDR%HDR%TRLAT(JO) == RMDI ) CYCLE
 
     IOLN   = 0
 
@@ -158,105 +148,85 @@ DO JT = 1 , JPNOTP
     INBU   = 0
     INBV   = 0
 
-    INBWAG = MLNKH2B(JO+1)-MLNKH2B(JO)
-
-    DO JW = 1 , INBWAG
-      IADW = MLNKH2B(JO)+JW-1
-      IVNM = ROBODY(IADW,MDBVNM)
+    DO IADW = ROBODY%REPORT_START_ROW(JO),ROBODY%REPORT_END_ROW(JO)
+      IVNM = ROBODY%BODY%VARNO(IADW)
+      JW = IADW - ROBODY%REPORT_START_ROW(JO) + 1
       IF ( IVNM == VARNO%RH .OR. IVNM == VARNO%RH2M ) THEN
         INBH        = INBH + 1
         IADWH(INBH) = JW
-        ZPPPH(INBH) = ROBODY(IADW,MDBPPP)
+        ZPPPH(INBH) = ROBODY%BODY%VERTCO_REFERENCE_1(IADW)
       ELSEIF ( IVNM == VARNO%Q ) THEN
         INBQ        = INBQ + 1
         IADWQ(INBQ) = JW
-        ZPPPQ(INBQ) = ROBODY(IADW,MDBPPP)
+        ZPPPQ(INBQ) = ROBODY%BODY%VERTCO_REFERENCE_1(IADW)
       ELSEIF ( IVNM == VARNO%T .OR. IVNM == VARNO%T2M ) THEN
         INBT        = INBT + 1
         IADWT(INBT) = JW
-        ZPPPT(INBT) = ROBODY(IADW,MDBPPP)
+        ZPPPT(INBT) = ROBODY%BODY%VERTCO_REFERENCE_1(IADW)
       ELSEIF ( IVNM == VARNO%U .OR. IVNM == VARNO%U10M ) THEN
         INBU        = INBU + 1
         IADWU(INBU) = JW
-        ZPPPU(INBU) = ROBODY(IADW,MDBPPP)
+        ZPPPU(INBU) = ROBODY%BODY%VERTCO_REFERENCE_1(IADW)
       ELSEIF ( IVNM == VARNO%V .OR. IVNM == VARNO%V10M ) THEN
         INBV        = INBV + 1
         IADWV(INBV) = JW
-        ZPPPV(INBV) = ROBODY(IADW,MDBPPP)
+        ZPPPV(INBV) = ROBODY%BODY%VERTCO_REFERENCE_1(IADW)
       ELSE
         CYCLE
       ENDIF
     ENDDO
 
-    DO JW = 1 , INBWAG
+  DO IADW = ROBODY%REPORT_START_ROW(JO),ROBODY%REPORT_END_ROW(JO)
       ICFORC = 0
       ICPRET = 0
-      ICRECO = 0
-      ICREPC = 0
-      ICREPI = 0
-      ICREIN = 0
-      ICCKCO = 0
-      ICCKPC = 0
-      ICCKPI = 0
-      ICCKIN = 0
       ICLINO = 0
-      IADW = MLNKH2B(JO)+JW-1
-      IVNM = ROBODY(IADW,MDBVNM)
+      IVNM = ROBODY%BODY%VARNO(IADW)
       IF ( IVNM == VARNO%Q ) CYCLE
       IPAR   = NVXINV( IVNM )
-      IRDFL  = ROBODY(IADW,MDBRDFL)
-      IFLG   = ROBODY(IADW,MDBFLG)
-      ICFORC = KBITLU(IRDFL,NDBPAF,1)
-      ICPRET = KBITLU(IRDFL,NDBPACQ,2)
-      ICRECO = KBITLU(IFLG,NCQECO,1)
-      ICREPC = KBITLU(IFLG,NCQEPC,1)
-      ICREPI = KBITLU(IFLG,NCQEPI,1)
-      ICREIN = KBITLU(IFLG,NCQEIN,1)
-      ICCKCO = KBITLU(IFLG,NCQKCO,1)
-      ICCKPC = KBITLU(IFLG,NCQKPC,1)
-      ICCKPI = KBITLU(IFLG,NCQKPI,1)
-      ICCKIN = KBITLU(IFLG,NCQKIN,1)
-      ICLINO = KBITLU(IFLG,NCLNIN,1)
-      ICCK   = ICCKCO + ICCKPC + ICCKPI + ICCKIN
+      IRDFL  = ROBODY%BODY%DATUM_RDBFLAG(IADW) ! datum_rdbflag
+      IFLG   = ROBODY%BODY%DATUM_ANFLAG(IADW) ! datum_anflag
+      ICFORC = KBITLU(IRDFL,18,1) ! datum_rdbflag.varno_override
+      ICPRET = KBITLU(IRDFL,19,2) ! datum_rdbflag.varno_flag
+      DO IFL=1,4
+        ICRE(IFL) = KBITLU(IFLG,NFLFG+IFL,1)
+        ICCK(IFL) = KBITLU(IFLG,NFLDEPAR+IFL,1)
+      ENDDO
+      ICLINO = KBITLU(IFLG,NFLBLACK+4,1)
+      ICCKG  = SUM(ICCK)
       IF ( ICLINO == 1 ) IOLN = 1
 
 !  ecriture du code final au niveau parametre
 !  ------------------------------------------
 
-      IFLAG = 0
-      IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFCO)
-      IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFPC)
-      IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFPI)
-      IFLG  = KBIT1OU0(IFLG,IFLAG,NCQFIN)
-      IFLAG = 1
-      IBPF  = NCQFPI
+      CALL MVBITS(0,0,4,IFLG,NFLFINAL)
+      IBPF  = NFLFINAL+3 ! final probablement not ok
       IF ( ICFORC == 1 ) THEN
-        IBPF = NCQFCO
+        IBPF = NFLFINAL+1 ! final ok
       ELSEIF ( ICLINO == 1 ) THEN
-        IBPF = NCQFIN
-      ELSEIF ( ICREIN == 1 ) THEN
-        IBPF = NCQFIN
-      ELSEIF ( ICCKCO == 1 ) THEN
-        IBPF = NCQFCO
-      ELSEIF ( ICCKPI == 1 ) THEN
-        IBPF = NCQFPI
-      ELSEIF ( ICCKIN == 1.OR. ICCKPC == 1.OR. ICCK == 0 ) THEN
-        IF ( ICRECO == 1 ) THEN
-          IBPF = NCQFCO
-        ELSEIF ( ICREPI == 1 ) THEN
-          IBPF = NCQFPI
-        ELSEIF ( ICREPC == 1 ) THEN
+        IBPF = NFLFINAL+4 ! final not ok
+      ELSEIF ( ICRE(4) == 1 ) THEN
+        IBPF = NFLFINAL+4 ! final not ok
+      ELSEIF ( ICCK(1) == 1 ) THEN
+        IBPF = NFLFINAL+1 ! final ok
+      ELSEIF ( ICCK(3) == 1 ) THEN
+        IBPF = NFLFINAL+3 ! final probablement not ok
+      ELSEIF ( ICCK(4) == 1.OR. ICCK(2) == 1.OR. ICCKG == 0 ) THEN
+        IF ( ICRE(1) == 1 ) THEN
+          IBPF = NFLFINAL+1 ! final ok
+        ELSEIF ( ICRE(3) == 1 ) THEN
+          IBPF = NFLFINAL+3 ! final probablement not ok
+        ELSEIF ( ICRE(2) == 1 ) THEN
           IF ( ICPRET <= 1 ) THEN
-            IBPF = NCQFCO
+            IBPF = NFLFINAL+1 ! final ok
           ELSE
-            IBPF = NCQFPI
+            IBPF = NFLFINAL+3 ! final probablement not ok
           ENDIF
         ELSE
-          IBPF = NCQFPI
+          IBPF = NFLFINAL+3 ! final probablement not ok
         ENDIF
       ENDIF
-      IFLG = KBIT1OU0(IFLG,IFLAG,IBPF)
-      ROBODY(IADW,MDBFLG) = IFLG
+      IFLG = KBIT1OU0(IFLG,1,IBPF)
+      ROBODY%BODY%DATUM_ANFLAG(IADW) = IFLG
     ENDDO
 
 !  controle coherence des codes qualite sur les composantes du vent
@@ -264,7 +234,7 @@ DO JT = 1 , JPNOTP
 
     IF ( INBV > INBU ) THEN
       DO JW = 1,INBV
-        IADV = MLNKH2B(JO)+IADWV(JW)-1
+        IADV = ROBODY%REPORT_START_ROW(JO)+IADWV(JW)-1
         IWU  = 0
         IF ( JW <= INBU .AND. &
            & NINT(ZPPPV(JW)*0.1_JPRB) == NINT(ZPPPU(JW)*0.1_JPRB) ) THEN  
@@ -276,24 +246,21 @@ DO JT = 1 , JPNOTP
           ENDDO
         ENDIF
         IF ( IWU == 0 ) THEN
-          IVFLG = ROBODY(IADV,MDBFLG)
-          IVFLG = KBIT1OU0(IVFLG,0,NCQFCO)
-          IVFLG = KBIT1OU0(IVFLG,0,NCQFPC)
-          IVFLG = KBIT1OU0(IVFLG,0,NCQFPI)
-          IVFLG = KBIT1OU0(IVFLG,1,NCQFIN)
-          ROBODY(IADV,MDBFLG) = IVFLG
+          IVFLG = ROBODY%BODY%DATUM_ANFLAG(IADV)
+          CALL MVBITS(0,0,3,IVFLG,NFLFINAL)
+          IVFLG = KBIT1OU0(IVFLG,1,NFLFINAL+4) ! not ok
+          ROBODY%BODY%DATUM_ANFLAG(IADV) = IVFLG
         ENDIF
       ENDDO
     ENDIF
 
     DO JW = 1,INBU
-      IADU  = MLNKH2B(JO)+IADWU(JW)-1
-      IUFLG = ROBODY(IADU,MDBFLG)
-      IUQF1 = KBITLU(IUFLG,NCQFCO,1)
-      IUQF2 = KBITLU(IUFLG,NCQFPC,1)
-      IUQF3 = KBITLU(IUFLG,NCQFPI,1)
-      IUQF4 = KBITLU(IUFLG,NCQFIN,1)
-      IUQFL = IUQF1*1000 + IUQF2*100 + IUQF3*10 + IUQF4
+      IADU  = ROBODY%REPORT_START_ROW(JO)+IADWU(JW)-1
+      IUFLG = ROBODY%BODY%DATUM_ANFLAG(IADU)
+      DO IFL=1,4
+        IUQF(IFL) = KBITLU(IUFLG,NFLFINAL+IFL,1)
+      ENDDO
+      IUQFL = IUQF(1)*1000 + IUQF(2)*100 + IUQF(3)*10 + IUQF(4)
       IWV   = 0
       IF ( JW <= INBV .AND. &
          & NINT(ZPPPU(JW)*0.1_JPRB) == NINT(ZPPPV(JW)*0.1_JPRB) ) THEN  
@@ -305,44 +272,39 @@ DO JT = 1 , JPNOTP
         ENDDO
       ENDIF
       IF ( IWV /= 0 ) THEN
-        IADV  = MLNKH2B(JO)+IADWV(IWV)-1
-        IVFLG = ROBODY(IADV,MDBFLG)
-        IVQF1 = KBITLU(IVFLG,NCQFCO,1)
-        IVQF2 = KBITLU(IVFLG,NCQFPC,1)
-        IVQF3 = KBITLU(IVFLG,NCQFPI,1)
-        IVQF4 = KBITLU(IVFLG,NCQFIN,1)
-        IVQFL = IVQF1*1000 + IVQF2*100 + IVQF3*10 + IVQF4
+        IADV  = ROBODY%REPORT_START_ROW(JO)+IADWV(IWV)-1
+        IVFLG = ROBODY%BODY%DATUM_ANFLAG(IADV)
+        DO IFL=1,4
+          IVQF(IFL) = KBITLU(IVFLG,NFLFINAL+IFL,1)
+        ENDDO
+        IVQFL = IVQF(1)*1000 + IVQF(2)*100 + IVQF(3)*10 + IVQF(4)
         IF ( IUQFL == IVQFL ) THEN
           CYCLE
         ELSEIF ( IUQFL > IVQFL ) THEN
-          IUFLG = KBIT1OU0(IUFLG,IVQF1,NCQFCO)
-          IUFLG = KBIT1OU0(IUFLG,IVQF2,NCQFPC)
-          IUFLG = KBIT1OU0(IUFLG,IVQF3,NCQFPI)
-          IUFLG = KBIT1OU0(IUFLG,IVQF4,NCQFIN)
-          ROBODY(IADU,MDBFLG) = IUFLG
+          DO IFL=1,4
+            IUFLG = KBIT1OU0(IUFLG,IVQF(IFL),NFLFINAL+IFL)
+          ENDDO
+          ROBODY%BODY%DATUM_ANFLAG(IADU) = IUFLG
         ELSEIF ( IUQFL < IVQFL ) THEN
-          IVFLG = KBIT1OU0(IVFLG,IUQF1,NCQFCO)
-          IVFLG = KBIT1OU0(IVFLG,IUQF2,NCQFPC)
-          IVFLG = KBIT1OU0(IVFLG,IUQF3,NCQFPI)
-          IVFLG = KBIT1OU0(IVFLG,IUQF4,NCQFIN)
-          ROBODY(IADV,MDBFLG) = IVFLG
+          DO IFL=1,4
+            IVFLG = KBIT1OU0(IVFLG,IUQF(IFL),NFLFINAL+IFL)
+          ENDDO
+          ROBODY%BODY%DATUM_ANFLAG(IADV) = IVFLG
         ENDIF
       ELSE
-        IUFLG = KBIT1OU0(IUFLG,0,NCQFCO)
-        IUFLG = KBIT1OU0(IUFLG,0,NCQFPC)
-        IUFLG = KBIT1OU0(IUFLG,0,NCQFPI)
-        IUFLG = KBIT1OU0(IUFLG,1,NCQFIN)
-        ROBODY(IADU,MDBFLG) = IUFLG
+        CALL MVBITS(0,0,3,IUFLG,NFLFINAL)
+        IUFLG = KBIT1OU0(IUFLG,1,NFLFINAL+4)
+        ROBODY%BODY%DATUM_ANFLAG(IADU) = IUFLG
       ENDIF
     ENDDO
 
 !  saisie des codes qualite pour les humidites specifiques
 !  -------------------------------------------------------
-!   si NCQFCO vaut 1 pour T et Hu, NCQFCO est mis a 1 pour q
-!   sinon NCQFPI vaut 1 pour q
+!   si datum_anflag.final bit1 vaut 1 pour T et Hu, datum_anflag.final bit1 est mis a 1 pour q
+!   sinon datum_anflag.final bit4 vaut 1 pour q
 
     DO JW = 1,INBQ
-      IADQ   = MLNKH2B(JO)+IADWQ(JW)-1
+      IADQ   = ROBODY%REPORT_START_ROW(JO)+IADWQ(JW)-1
       IWH    = 0
       IWT    = 0
       ILEBON = 0
@@ -365,27 +327,22 @@ DO JT = 1 , JPNOTP
         ENDDO
       ENDIF
       IF ( IWH /= 0.AND. IWT /= 0 ) THEN
-        IADH  = MLNKH2B(JO)+IADWH(IWH)-1
-        IHFLG = ROBODY(IADH,MDBFLG)
-        IHQF  = KBITLU(IHFLG,NCQFCO,1)
-        IADT  = MLNKH2B(JO)+IADWT(IWT)-1
-        ITFLG = ROBODY(IADT,MDBFLG)
-        ITQF  = KBITLU(ITFLG,NCQFCO,1)
+        IADH = ROBODY%REPORT_START_ROW(JO)+IADWH(IWH)-1
+        IHFLG = ROBODY%BODY%DATUM_ANFLAG(IADH)
+        IHQF  = KBITLU(IHFLG,NFLFINAL+1,1)
+        IADT = ROBODY%REPORT_START_ROW(JO)+IADWT(IWT)-1
+        ITFLG = ROBODY%BODY%DATUM_ANFLAG(IADT)
+        ITQF  = KBITLU(ITFLG,NFLFINAL+1,1)
         IF ( IHQF+ITQF == 2 ) ILEBON = 1
       ENDIF
-      IQFLG = ROBODY(IADQ,MDBFLG)
+      IQFLG = ROBODY%BODY%DATUM_ANFLAG(IADQ)
+      CALL MVBITS(0,0,4,IQFLG,NFLFINAL)
       IF ( ILEBON == 1 ) THEN
-        IQFLG = KBIT1OU0(IQFLG,IUN  ,NCQFCO)
-        IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPC)
-        IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPI)
-        IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFIN)
+        IQFLG = KBIT1OU0(IQFLG,1,NFLFINAL+1) ! ok
       ELSE
-        IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFCO)
-        IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFPC)
-        IQFLG = KBIT1OU0(IQFLG,IUN  ,NCQFPI)
-        IQFLG = KBIT1OU0(IQFLG,IZERO,NCQFIN)
+        IQFLG = KBIT1OU0(IQFLG,1,NFLFINAL+3) ! probablement not ok
       ENDIF
-      ROBODY(IADQ,MDBFLG) = IQFLG
+      ROBODY%BODY%DATUM_ANFLAG(IADQ) = IQFLG
     ENDDO
 
 !  statistiques sommaires sur les parametres hors liste noire
@@ -397,46 +354,33 @@ DO JT = 1 , JPNOTP
 !  ...4 : parametres incorrects vis-a-vis de l'ebauche
 !  ...5 : parametres non controles spatialement
 
-    DO JW = 1 , INBWAG
+   DO IADW = ROBODY%REPORT_START_ROW(JO),ROBODY%REPORT_END_ROW(JO)
       ICFORC = 0
       ICPRET = 0
-      ICRECO = 0
-      ICREPC = 0
-      ICREPI = 0
-      ICREIN = 0
-      ICCKCO = 0
-      ICCKPC = 0
-      ICCKPI = 0
-      ICCKIN = 0
       ICLINO = 0
-      IADW   = MLNKH2B(JO)+JW-1
-      IVNM   = ROBODY(IADW,MDBVNM)
+      IVNM   = ROBODY%BODY%VARNO(IADW)
       IPAR   = NVXINV( IVNM )
-      IRDFL  = ROBODY(IADW,MDBRDFL)
-      IFLG   = ROBODY(IADW,MDBFLG)
-      ICFORC = KBITLU(IRDFL,NDBPAF,1)
-      ICPRET = KBITLU(IRDFL,NDBPACQ,2)
-      ICRECO = KBITLU(IFLG,NCQECO,1)
-      ICREPC = KBITLU(IFLG,NCQEPC,1)
-      ICREPI = KBITLU(IFLG,NCQEPI,1)
-      ICREIN = KBITLU(IFLG,NCQEIN,1)
-      ICCKCO = KBITLU(IFLG,NCQKCO,1)
-      ICCKPC = KBITLU(IFLG,NCQKPC,1)
-      ICCKPI = KBITLU(IFLG,NCQKPI,1)
-      ICCKIN = KBITLU(IFLG,NCQKIN,1)
-      ICLINO = KBITLU(IFLG,NCLNIN,1)
-      ICCFCO = KBITLU(IFLG,NCQFCO,1)
-      ICCK   = ICCKCO + ICCKPC + ICCKPI + ICCKIN
+      IRDFL  = ROBODY%BODY%DATUM_RDBFLAG(IADW)
+      IFLG   = ROBODY%BODY%DATUM_ANFLAG(IADW)
+      ICFORC = KBITLU(IRDFL,18,1) ! datum_rdbflag.varno_override
+      ICPRET = KBITLU(IRDFL,19,2) ! datum_rdbflag.varno_flag
+      DO IFL=1,4
+        ICRE(IFL) = KBITLU(IFLG,NFLFG+IFL,1)
+        ICCK(IFL) = KBITLU(IFLG,NFLDEPAR+IFL,1)
+      ENDDO
+      ICLINO = KBITLU(IFLG,NFLBLACK+4,1)
+      ICCFCO = KBITLU(IFLG,NFLFINAL+1,1)
+      ICCKG  = SUM(ICCK)
       IF ( ICLINO == 1 ) IOLN = 1
       IF ( ICLINO /= 1 ) THEN
-        IF ( ICCK == 0 ) IWCQ5L(JT,IPAR) = IWCQ5L(JT,IPAR)+1
+        IF ( ICCKG == 0 ) IWCQ5L(JT,IPAR) = IWCQ5L(JT,IPAR)+1
         IF ( ICCFCO == 1 ) THEN
           IWCORL(JT,IPAR) = IWCORL(JT,IPAR) + 1
-          IF ( ICREPI == 1 )IWCQ3L(JT,IPAR) = IWCQ3L(JT,IPAR) + 1
+          IF ( ICRE(3) == 1 )IWCQ3L(JT,IPAR) = IWCQ3L(JT,IPAR) + 1
         ELSE
-          IF ( ICREIN == 1 ) THEN
+          IF ( ICRE(4) == 1 ) THEN
             IWCQ1L(JT,IPAR) =  IWCQ1L(JT,IPAR) + 1
-          ELSEIF ( ICREPI == 1 ) THEN
+          ELSEIF ( ICRE(3) == 1 ) THEN
             IWCQ4L(JT,IPAR) =  IWCQ4L(JT,IPAR) + 1
           ELSE
             IWCQ2L(JT,IPAR) =  IWCQ2L(JT,IPAR) + 1
@@ -467,7 +411,8 @@ DO JT = 1 , JPNOTP
   ENDDO
 ENDDO
 
-CALL PUTDB('CANTIK', 0, IRET, INFO, 0, ZINFO, 0)
+IRET = YDODB%PUT(ROBHDR)
+IRETB = YDODB%PUT(ROBODY)
 
 IDIM=JPNOTP*(JPNVX+1)
 CALL CASND1(IWCORL,IWCORG,IDIM,1)
@@ -537,61 +482,39 @@ IF (MYPROC == 1) THEN
 !  - 2 -  Impressions
 !         -----------
 
-  WRITE (NULOUT,301)
+  CLFORM="(/,'  ',64('*'),/,'  *  Statistiques sur les observations rejetees  ( s/p CANTIK )  *', &
+    & /,'  ',64('*'),/,14x,'SYNOP',8x,'AIREP',8x,'SATOB',8x,'DRIBU',8x,'TEMP',9x,'PILOT',8x, &
+    & 'SATEM',8x,'SCATT',9x,'total ',/)"  
+  WRITE (NULOUT,CLFORM)
+  CLFORM="(A8,8(I7,F6.1),I8,F6.1,2x,10a)"
   DO J1 = 0 , JPNVX
-    WRITE (NULOUT,302) CLONE(J1),&
-     & (IWTOTG(JT,J1),ZWTOT(JT,J1),JT = 1,7),&
-     & IWTOTG(9,J1),ZWTOT(9,J1), ITOTW(J1),ZTOTW(J1)  
-    WRITE (NULOUT,304) (IWCQ1G(JT,J1),ZWINC1(JT,J1),JT = 1,7),&
-     & IWCQ1G(9,J1),ZWINC1(9,J1), IINCW1(J1),ZINCW1(J1)  
-    WRITE (NULOUT,310) (IWCQ4G(JT,J1),ZWINC4(JT,J1),JT = 1,7),&
-     & IWCQ4G(9,J1),ZWINC4(9,J1), IINCW4(J1),ZINCW4(J1)  
-    WRITE (NULOUT,305) (IWCQ2G(JT,J1),ZWINC2(JT,J1),JT = 1,7),&
-     & IWCQ2G(9,J1),ZWINC2(9,J1), IINCW2(J1),ZINCW2(J1)  
-    WRITE (NULOUT,303) (IWCORG(JT,J1),ZWCOR(JT,J1),JT = 1,7),&
-     & IWCORG(9,J1),ZWCOR(9,J1), ICORW(J1),ZCORW(J1)  
-    WRITE (NULOUT,309) (IWCQ3G(JT,J1),ZWINC3(JT,J1),JT = 1,7),&
-     & IWCQ3G(9,J1),ZWINC3(9,J1), IINCW3(J1),ZINCW3(J1)  
-    WRITE (NULOUT,311) (IWCQ5G(JT,J1),ZWINC5(JT,J1),JT = 1,7),&
-     & IWCQ5G(9,J1),ZWINC5(9,J1), IINCW5(J1),ZINCW5(J1)  
-    IF ( J1 /= JPNVX ) WRITE (NULOUT,306)
+    WRITE (NULOUT,CLFORM) CLONE(J1),(IWTOTG(JT,J1),ZWTOT(JT,J1),JT = 1,7),&
+     & IWTOTG(9,J1),ZWTOT(9,J1), ITOTW(J1),ZTOTW(J1),'total'  
+    WRITE (NULOUT,CLFORM) ' ',(IWCQ1G(JT,J1),ZWINC1(JT,J1),JT = 1,7),&
+     & IWCQ1G(9,J1),ZWINC1(9,J1), IINCW1(J1),ZINCW1(J1),'no use' 
+    WRITE (NULOUT,CLFORM) ' ',(IWCQ4G(JT,J1),ZWINC4(JT,J1),JT = 1,7),&
+     & IWCQ4G(9,J1),ZWINC4(9,J1), IINCW4(J1),ZINCW4(J1),'rejet FG'  
+    WRITE (NULOUT,CLFORM) ' ',(IWCQ2G(JT,J1),ZWINC2(JT,J1),JT = 1,7),&
+     & IWCQ2G(9,J1),ZWINC2(9,J1), IINCW2(J1),ZINCW2(J1),'rejet loc'  
+    WRITE (NULOUT,CLFORM) ' ',(IWCORG(JT,J1),ZWCOR(JT,J1),JT = 1,7),&
+     & IWCORG(9,J1),ZWCOR(9,J1), ICORW(J1),ZCORW(J1),'good' 
+    WRITE (NULOUT,CLFORM) ' ',(IWCQ3G(JT,J1),ZWINC3(JT,J1),JT = 1,7),&
+     & IWCQ3G(9,J1),ZWINC3(9,J1), IINCW3(J1),ZINCW3(J1),'rachat' 
+    WRITE (NULOUT,CLFORM) ' ',(IWCQ5G(JT,J1),ZWINC5(JT,J1),JT = 1,7),&
+     & IWCQ5G(9,J1),ZWINC5(9,J1), IINCW5(J1),ZINCW5(J1),'no control'  
+    IF ( J1 /= JPNVX ) WRITE (NULOUT,"(1X,130('-'))")
   ENDDO
 
-  WRITE (NULOUT,307) ((CLLINO(JT,JW),JT = 1,7),CLLINO(9,JW),JW = 1,7)
-  WRITE (NULOUT,308) (IOBSLNG(JT),JT = 1,7),IOBSLNG(9)
+  CLFORM="(//,' LISTE NOIRE',7x,'SYNOP',8x,'AIREP',8x,'SATOB',8x,'DRIBU',9x,'TEMP',8x, &
+   & 'PILOT',8x,'SATEM',8x,'SCATT  ',/' geopotentiel ',8(A9,4X),/,&
+   & ' vent         ',8(A9,4X),/,' temperature  ',8(A9,4X),/,&
+   & ' humidite     ',8(A9,4X),/,' epaisseur    ',8(A9,4X),/,&
+   & ' SST          ',8(A9,4X),/,' autres       ',8(A9,4X))"  
+  WRITE (NULOUT,CLFORM) ((CLLINO(JT,JW),JT = 1,7),CLLINO(9,JW),JW = 1,7)
+  WRITE (NULOUT,"(/,' stations     ',8(I9,4X),//)") (IOBSLNG(JT),JT = 1,7),IOBSLNG(9)
 
 ENDIF
 
-!--------------------------------------------------------------------
-!  - 3 -  Formats
-!         -------
-
-301 FORMAT(/,'  **********************************************',&
- & '******************',/,'  *  Statistiques sur les ob',&
- & 'servations rejetees  ( s/p CANTIK )  *',/,'  ******',&
- & '***************************************************',&
- & '*******',/,'              SYNOP        AIREP',&
- & '        SATOB        DRIBU        TEMP         PILO',&
- & 'T        SATEM        SCATT         total ',/)  
-302 FORMAT(A8,8(I7,F6.1),I8,F6.1,'  total')
-303 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  good')
-304 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  no use')
-305 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rejet loc')
-309 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rachat')
-310 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rejet FG')
-311 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  no control')
-306 FORMAT(1X,130('-'))
-307 FORMAT(//,' LISTE NOIRE       SYNOP        AIREP  ',&
- & '      SATOB        DRIBU         TEMP        PILOT ',&
- & '       SATEM        SCATT  ',/' geopotentiel ',8(A9,4X),/,&
- & ' vent         ',8(A9,4X),/,' temperature  ',8(A9,4X),/,&
- & ' humidite     ',8(A9,4X),/,' epaisseur    ',8(A9,4X),/,&
- & ' SST          ',8(A9,4X),/,' autres       ',8(A9,4X))  
-308 FORMAT(/,' stations     ',8(I9,4X),//)
-
-!--------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANTIK',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CANTIK

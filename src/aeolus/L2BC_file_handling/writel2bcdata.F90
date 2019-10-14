@@ -17,7 +17,6 @@ module WriteL2BCdata
   ! 30-Mar-2006 J. de Kloe Set M_Meas in
   !                        L2B_SPH, pending further merges from
   !                        nl8_aeolus0004_L2BtoTXT2
-  ! 12-May-2006 D. Tan     Null use of ParKind1 module
   ! 13-Jul-2006 D. Tan     Re-order DSDs, remove 4 unnecessary messages
   ! 17-Jul-2006 D. Tan     Add DSDs for L1B_Product and CLM_Product,
   !                        and RBC_ADS becomes RBC_Product
@@ -93,11 +92,11 @@ module WriteL2BCdata
   ! 28-Feb-2014 J. de Kloe apply directbinaryio fileunits to allow buffering
   !                        (and remove inquire statements as a bonus)
   ! 02-Dec-2014 J. de Kloe split schema namespace and version (AE-IPF-191)
+  ! 19-Nov-2015 J. de Kloe change log levels as suggested by PDGS
   !
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType, &
                                 set_L2BC_string
   USE FixedHeader, only: Copy_FH_to_xml_tree, file_type_L2B_N, file_type_L2C_N
@@ -280,8 +279,8 @@ contains
 
     L2BC_string=set_L2BC_string(L2C_flag_local)
 
-    call logmsg(log_info,"WriteL2BCfile: Writing "//L2BC_string//&
-                         " output file...")
+    call logmsg(log_progress,"WriteL2BCfile: Writing "//L2BC_string//&
+                " output file...")
 
     ! Write the DBL file including MPH, SPH, and data and figure out size
 

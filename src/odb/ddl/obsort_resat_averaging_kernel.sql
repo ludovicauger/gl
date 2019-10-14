@@ -19,4 +19,5 @@ CREATE VIEW obsort_resat_averaging_kernel AS
      AND  paral($pe, target)
      AND  resat_averaging_kernel.len > 0
      AND  resat_averaging_kernel.len == body.len
+     ORDERBY seqno
 ;

@@ -17,7 +17,6 @@ module RBC_DataStructure
   !     13-Mar-2006 J. de Kloe  added error_flag to Print_RBC_SPH routine
   !     24-Mar-2006 D. Tan      Add spare for error parameter (IODD V1.0)
   !     03-May-2006 D. Tan      Rename T1_FP to TA_FP, T2_FP to TB_FP.
-  !     12-May-2006 D. Tan      Null use of ParKind1 module
   !     16-Jun-2006 J. de Kloe  added some REALACC/ENDREALACC commands
   !     22-Jun-2006 P. Poli     Adding Na_Fd and Nb_Fd, Fint_R
   !     22-Aug-2006 D. Tan      IODD order for Na_Fd and Nb_Fd i/o
@@ -35,7 +34,6 @@ module RBC_DataStructure
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE FixedHeader, only: FH_type, Init_FH, AsciiWrite_FH, Fill_FH_items
   USE MainProductHeader, only: MPH_type, Init_MPH, AsciiWrite_MPH, &

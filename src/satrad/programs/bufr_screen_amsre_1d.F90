@@ -1,8 +1,8 @@
       PROGRAM BUFR_SCREEN_AMSRE_1d
       
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
 !     USE YOMLUN    ,ONLY : NULOUT, NULERR
-      USE BUFR_MODULE
+      USE BUFR_MOD
 
       IMPLICIT NONE
 
@@ -35,9 +35,9 @@
 !     03-Aug-2007   Alan Geer     Increase speed 8x  
 !     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
 
-      REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
+      REAL    (KIND=JPRD), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
-      REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM, ZT6H
+      REAL    (KIND=JPRD) :: ZLAT, ZLON, ZDUM, ZT6H
       INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ

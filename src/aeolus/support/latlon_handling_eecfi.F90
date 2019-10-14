@@ -44,7 +44,6 @@ module LatLon_Handling
 
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE c_support, only: convert_string_c_to_fortran
   USE StringTools, only: chararray2string
   USE Numerics, only: r8_,i2_,i4_,i8_,nbytes_i4_,nbytes_i8_,&

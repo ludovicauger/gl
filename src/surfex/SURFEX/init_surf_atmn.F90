@@ -7,8 +7,15 @@ SUBROUTINE INIT_SURF_ATM_n (YSC, HPROGRAM,HINIT, OLAND_USE,             &
                             KI,KSV,KSW, HSV,PCO2,PRHOA,                 &
                              PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
                              PEMIS,PTSRAD,PTSURF,                       &
+<<<<<<< HEAD
                              KYEAR, KMONTH,KDAY, PTIME, TPDATE_END,     &
                              HATMFILE,HATMFILETYPE, HTEST               )  
+=======
+                             KYEAR, KMONTH,KDAY, PTIME,                 &
+                             YDATMTURB,                                 &
+                             HATMFILE,HATMFILETYPE,                     &
+                             HTEST                                      )  
+>>>>>>> mf-CY46T1_bf.02
 !#############################################################
 !
 !!****  *INIT_SURF_ATM_n* - routine to initialize GROUND
@@ -63,7 +70,7 @@ USE MODD_TYPE_DATE_SURF, ONLY : DATE
 !
 USE MODD_SURFEX_n, ONLY : SURFEX_t
 !
-USE MODD_SURF_ATM,       ONLY : XCO2UNCPL
+USE MODD_SURF_ATM,       ONLY : XCO2UNCPL, LDRAG_COEF_ARP
 !
 USE MODD_READ_NAMELIST,  ONLY : LNAM_READ
 USE MODD_SURF_CONF,      ONLY : CPROGNAME
@@ -84,6 +91,8 @@ USE MODD_SURFEX_OMP, ONLY : NBLOCKTOT
 !
 USE MODD_MASK, ONLY: NMASK_FULL
 USE MODN_PREP_SURF_ATM, ONLY : LWRITE_EXTERN
+!
+USE MODD_SURF_ATM_TURB_N, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_SSO
@@ -170,7 +179,11 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
+<<<<<<< HEAD
 TYPE(DATE), INTENT(INOUT) :: TPDATE_END
+=======
+TYPE(SURF_ATM_TURB_t),            INTENT(IN)  :: YDATMTURB    ! atmospheric turbulence parameters
+>>>>>>> mf-CY46T1_bf.02
 !
  CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -278,6 +291,15 @@ IF(XCO2UNCPL/=XUNDEF)THEN
   WRITE(ILUOUT,*)'!!!                                           !!!'
   WRITE(ILUOUT,*)'!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'        
 ENDIF
+
+! check consistency between ALARO and SURFEX
+IF (YDATMTURB%LPTKE .OR. YDATMTURB%LCOEFKTKE) THEN
+  IF ( .NOT. YSC%DGU%LCOEF) &
+   & CALL ABOR1_SFX('ALARO+SURFEX requires LCOEF=.TRUE. in NAM_DIAG_SURFn')
+  IF ( .NOT. LDRAG_COEF_ARP) &
+   & CALL ABOR1_SFX('ALARO+SURFEX requires LDRAG_COEF_ARP=.TRUE. in NAM_SURF_ATM')
+ENDIF
+
 !
 !        1.2. Date
 !
@@ -346,7 +368,14 @@ ENDIF
 IF (.NOT. LCLIM_LAI .AND. YSC%U%TTIME%TDATE%YEAR >= NECO2_START_YEAR &
                     .AND. YSC%U%TTIME%TDATE%YEAR <= NECO2_END_YEAR   ) YSC%DTCO%NYEAR=YSC%U%TTIME%TDATE%YEAR
  CALL INI_DATA_COVER(YSC%DTCO, YSC%U)
+<<<<<<< HEAD
  CALL READ_ECO2_IRRIG(YSC%DTCO, HPROGRAM)
+=======
+ CALL READ_ECO2_IRRIG(&
+                      YSC%DTCO, &
+                      HPROGRAM)
+
+>>>>>>> mf-CY46T1_bf.02
 !
 !*       2.     Cover fields and grid:
 !               ---------------------
@@ -544,7 +573,8 @@ IF (YSC%U%NDIM_SEA>0) &
                   HSV,ZP_CO2,ZP_RHOA,                                &
                   ZP_ZENITH,ZP_AZIM,PSW_BANDS,ZP_DIR_ALB,ZP_SCA_ALB, &
                   ZP_EMIS,ZP_TSRAD,ZP_TSURF,                         &
-                  KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
+                  KYEAR,KMONTH,KDAY,PTIME, YDATMTURB,                &
+                  HATMFILE,HATMFILETYPE,                             &
                   'OK'                                               )  
 !
 !
@@ -573,7 +603,8 @@ IF (YSC%U%NDIM_WATER>0) &
                            HSV,ZP_CO2,ZP_RHOA,                                &
                            ZP_ZENITH,ZP_AZIM,PSW_BANDS,ZP_DIR_ALB,ZP_SCA_ALB, &
                            ZP_EMIS,ZP_TSRAD,ZP_TSURF,                         &
-                           KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
+                           KYEAR,KMONTH,KDAY,PTIME, YDATMTURB,                &
+                           HATMFILE,HATMFILETYPE,                             &
                            'OK'                                               )
 !
  CALL UNPACK_SURF_INIT_ARG(JTILE,YSC%U%NSIZE_WATER,YSC%U%NR_WATER)
@@ -602,8 +633,14 @@ IF (YSC%U%NDIM_NATURE>0) &
                      KSV,KSW, HSV,ZP_CO2,ZP_RHOA,                       &
                      ZP_ZENITH,ZP_AZIM,PSW_BANDS,ZP_DIR_ALB,ZP_SCA_ALB, &
                      ZP_EMIS,ZP_TSRAD,ZP_TSURF,                         &
+<<<<<<< HEAD
                      KYEAR,KMONTH,KDAY,PTIME,TPDATE_END,                &
                      HATMFILE,HATMFILETYPE,'OK'      )
+=======
+                     KYEAR,KMONTH,KDAY,PTIME, YDATMTURB,                &
+                     HATMFILE,HATMFILETYPE,                             &
+                     'OK'                                               )
+>>>>>>> mf-CY46T1_bf.02
 !
 !
  CALL UNPACK_SURF_INIT_ARG(JTILE,YSC%U%NSIZE_NATURE,YSC%U%NR_NATURE)  
@@ -630,7 +667,8 @@ IF (YSC%U%NDIM_TOWN>0) &
                    HSV,ZP_CO2,ZP_RHOA,                                &
                    ZP_ZENITH,ZP_AZIM,PSW_BANDS,ZP_DIR_ALB,ZP_SCA_ALB, &
                    ZP_EMIS,ZP_TSRAD,ZP_TSURF,                         &
-                   KYEAR,KMONTH,KDAY,PTIME, HATMFILE,HATMFILETYPE,    &
+                   KYEAR,KMONTH,KDAY,PTIME, YDATMTURB,                &
+                   HATMFILE,HATMFILETYPE,                             &
                    'OK'                                               )  
 !
 !

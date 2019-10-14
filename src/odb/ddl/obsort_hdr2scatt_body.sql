@@ -20,4 +20,5 @@ CREATE VIEW obsort_hdr2scatt_body AS
      AND (#scatt_body >= 1)
      AND (scatt_body.len@scatt > 0)
      AND obstype = $scatt
+     ORDERBY seqno
 ;

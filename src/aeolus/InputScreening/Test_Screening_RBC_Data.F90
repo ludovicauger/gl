@@ -9,7 +9,6 @@ program Test_Screening_RBC_Data
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_DataStructure, only: RBC_DataType, &
                                Init_RBC_DataStructure, Delete_RBC_DataStructure
   USE ReadRBCdata, only: ReadRBCfile, InitReadRBCfileModule

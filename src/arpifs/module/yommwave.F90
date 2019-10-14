@@ -10,7 +10,7 @@ MODULE YOMMWAVE
       
 USE PARKIND1, ONLY: JPIM, JPRB
 USE PARMWAVE, ONLY: NMWAVE_DIAG, NMWAVE_P, NMWAVE_GNRM, NMAX_CHAN
-USE RTTOV_CONST  , ONLY: INST_ID_AMSUA, INST_ID_MHS, INST_ID_MWHS2, INST_ID_ATMS
+USE RTTOV_CONST  , ONLY: INST_ID_AMSUA
 USE YOMANCS  , ONLY: RADIANS
 
 IMPLICIT NONE
@@ -78,7 +78,6 @@ TYPE MWAVE_RAD_TYPE
   REAL    (KIND=JPRB) :: CPROX (NMWAVE_P)       ! cloud proxy for obs error   
   REAL    (KIND=JPRB) :: LANDSI (NMWAVE_P)      ! scattering index over land
 
-  REAL    (KIND=JPRB) :: ZENITH                 ! satellite zenith angle (degrees)
   REAL    (KIND=JPRB) :: AZIMUTH                ! satellite azimuth angle (degrees,clockwise from N)
   REAL    (KIND=JPRB) :: NVANG                  ! satellite nadir view angle (degrees)
   INTEGER (KIND=JPIM) :: SCANPOS                ! satellite scan position 
@@ -101,6 +100,7 @@ TYPE MWAVE_RAD_TYPE
   REAL    (KIND=JPRB) :: TL   (NMAX_CHAN)       ! modelled radiances, perturbation (K/?)
   REAL    (KIND=JPRB) :: AD   (NMAX_CHAN)       ! modelled radiances, gradient (?)
   REAL    (KIND=JPRB) :: OERR (NMAX_CHAN)       ! observation error (K)
+  REAL    (KIND=JPRB) :: ZENITH (NMAX_CHAN)     ! Satellite zenith angle (degress); only channel-dependent for GMI & Windsat
 
   REAL    (KIND=JPRB) :: JACOBIAN_PEAK (NMAX_CHAN) ! peak pressure of weighting function (Pa)
   REAL    (KIND=JPRB) :: JACOBIAN_HPEAK (NMAX_CHAN)! half-width of weighting function (Pa)
@@ -127,7 +127,7 @@ TYPE MWAVE_IDS
   INTEGER (KIND=JPIM) :: CPROX_TYPE_LAND  ! Type of cloud-proxy (37 GHz, LWP, SI...)
   INTEGER (KIND=JPIM) :: CPROX_TYPE_OCEAN !
   INTEGER (KIND=JPIM) :: I19V, I19H, I22V, I37V, I37H, I50V, I50H, I91V, I91H, I150H, & ! channel indices 
-   &                     i183pm1, i183pm1_8, i183pm3, i183pm4_5, i183pm7
+   &                     I183PM0_2, I183PM1, I183PM1_8, I183PM3, I183PM4_5, I183PM7, I183PM11
 
   REAL    (KIND=JPRB) :: RTOT_ERR_CLR(NMAX_CHAN) ! Total error by channel (clear sky)  [K]
   REAL    (KIND=JPRB) :: RTOT_ERR_CLD(NMAX_CHAN) ! Total error by channel (cloud/rain) [K]
@@ -139,9 +139,14 @@ TYPE MWAVE_IDS
   REAL    (KIND=JPRB) :: SI_CLR  (NMAX_CHAN)     ! Scattering index definition of `low scattering'  
   REAL    (KIND=JPRB) :: SI_CLD  (NMAX_CHAN)     ! Scattering index definition of `hig scattering'  
   REAL    (KIND=JPRB) :: RCWN        (NMAX_CHAN) ! Central wavenmuber of channel [cm-1]
+  REAL    (KIND=JPRB) :: ALPHA_SEA  (NMAX_CHAN)  ! fraction of cloudy error variance going to R (as opposed to HBHt)
+  REAL    (KIND=JPRB) :: ALPHA_LAND  (NMAX_CHAN) ! fraction of cloudy error variance going to R (as opposed to HBHt)
   REAL    (KIND=JPRB) :: BETA_SEA  (NMAX_CHAN)   ! linear or quadratic error model over sea (=1 quad =0 lin)
   REAL    (KIND=JPRB) :: BETA_LAND  (NMAX_CHAN)  ! linear or quadratic error model over land (=1 quad =0 lin)
+  LOGICAL             :: LCLEAR     (NMAX_CHAN)  ! normally false; TRUE simulates "clear-sky" assimilation in this channel
   INTEGER (KIND=JPIM) :: CHANTYPE    (NMAX_CHAN) ! Channel classification (see below)
+  REAL    (KIND=JPRB) :: GENERIC_CPROX_CLR_SEA   ! maximum cloud proxy indicating "clear" (sea)  for "clear" diags
+  REAL    (KIND=JPRB) :: GENERIC_CPROX_CLR_LAND  ! maximum cloud proxy indicating "clear" (land) for "clear" diags
 END TYPE MWAVE_IDS
 
 TYPE (MWAVE_IDS), ALLOCATABLE :: MWAVE_ID (:)  ! Sensor Information Array
@@ -192,7 +197,8 @@ INTEGER (KIND=JPIM), PARAMETER :: &
  & MWAVE_EXCESS_SI       = 23, & ! SI over land too big
  & MWAVE_TAU             = 24, & ! Transmittance screening over land
  & MWAVE_SEA_ICE_ASSIM   = 25, & ! Sea-ice surface type being assimilated
- & MWAVE_SNOW_ASSIM      = 26    ! Possible-snow surface type being assimilated
+ & MWAVE_SNOW_ASSIM      = 26, & ! Possible-snow surface type being assimilated
+ & MWAVE_CLOUD_SCREENING = 27    ! Used in the rare case of a "clear-sky" assimilation strategy
 
 ! Signalling flags don't indicate a failure
 INTEGER (KIND=JPIM), PARAMETER :: SIGNALLING = &
@@ -208,7 +214,8 @@ INTEGER (KIND=JPIM), PARAMETER :: NOTSERIOUS = SIGNALLING &
  & + IBSET(0,MWAVE_IFS_SEA_ICE) + IBSET(0,MWAVE_OBS_SEA_ICE) &
  & + IBSET(0,MWAVE_TSFC)        + IBSET(0,MWAVE_NEW_COLD_SECTOR) &
  & + IBSET(0,MWAVE_OROG)        + IBSET(0,MWAVE_EXCESS_SI)       &
- & + IBSET(0,MWAVE_TAU)
+ & + IBSET(0,MWAVE_TAU)         + IBSET(0,MWAVE_CLOUD_SCREENING) &
+ & + IBSET(0,MWAVE_COAST)
 
 ! The following list contains statuses for which no departures should be
 ! calculated, but which should not cause rejection of the whole
@@ -224,8 +231,9 @@ INTEGER (KIND=JPIM), PARAMETER :: NOREJECTOBS = &
 
 ! Each individual record (analysis or first guess) looks like this:
 
-! Bits |  >3       | 3 to 2                    | 1 to 0                        |
-!      |  spare    | rain test (37v-37h < 40K) | cloud test (LWP > 0.01 kgm-2) |
+! Bits | >5    | 5 to 4                   | 3 to 2          | 1 to 0             |
+!      | spare | generic hydrometeor test | rain test       | cloud test         |
+!      |       | based on cloud proxy     | (37v-37h < 40K) | (LWP > 0.01 kgm-2) |
 
 ! And each two-bit test field looks like this:
 
@@ -241,6 +249,7 @@ INTEGER (KIND=JPIM), PARAMETER :: NOREJECTOBS = &
 INTEGER (KIND=JPIM), PARAMETER :: CLDBIT_SHIFT = 16 
 INTEGER (KIND=JPIM), PARAMETER :: CLDBIT_CLOUD = 0 
 INTEGER (KIND=JPIM), PARAMETER :: CLDBIT_RAIN  = 2
+INTEGER (KIND=JPIM), PARAMETER :: CLDBIT_HYDRO = 4
  
 ! ---------------------------------------------------------------------
 
@@ -368,6 +377,7 @@ LOGICAL, OPTIONAL,  INTENT(IN) :: LDLAND  ! .true. = if obs are over land
 REAL(KIND=JPRB)                :: MWAVE_ERROR_MODEL ! Error [K]
 
 REAL(KIND=JPRB) :: ZCLR_TOT, ZCLD_TOT, ZCLR_CPROX, ZCLD_CPROX, ZBETA
+REAL(KIND=JPRB) :: ZALPHA
 REAL(KIND=JPRB) :: ZREMAINS, ZTOT_ERR, ZERR_LIN, ZERR_QUAD
 REAL(KIND=JPRB) :: ZCLR_OBS, ZCLR_FG,  ZCLD_OBS, ZCLD_FG
 REAL(KIND=JPRB) :: ZSCALE, ZCPROX_SQ
@@ -391,12 +401,14 @@ IF (LLOBSOVERLAND) THEN
   ZCLD_TOT   = MWAVE_ID (KSAT) % RTOT_ERR_SI_CLD(KCH) 
   ZCLR_CPROX = MWAVE_ID (KSAT) % SI_CLR(KCH)
   ZCLD_CPROX = MWAVE_ID (KSAT) % SI_CLD(KCH)
+  ZALPHA     = MWAVE_ID (KSAT) % ALPHA_LAND(KCH)
   ZBETA      = MWAVE_ID (KSAT) % BETA_LAND(KCH)
 ELSE  
-ZCLR_TOT = MWAVE_ID (KSAT) % RTOT_ERR_CLR(KCH)
-ZCLD_TOT = MWAVE_ID (KSAT) % RTOT_ERR_CLD(KCH) 
-ZCLR_CPROX = MWAVE_ID (KSAT) % RCPROX_CLR(KCH)
-ZCLD_CPROX = MWAVE_ID (KSAT) % RCPROX_CLD(KCH)
+  ZCLR_TOT = MWAVE_ID (KSAT) % RTOT_ERR_CLR(KCH)
+  ZCLD_TOT = MWAVE_ID (KSAT) % RTOT_ERR_CLD(KCH) 
+  ZCLR_CPROX = MWAVE_ID (KSAT) % RCPROX_CLR(KCH)
+  ZCLD_CPROX = MWAVE_ID (KSAT) % RCPROX_CLD(KCH)
+  ZALPHA     = MWAVE_ID (KSAT) % ALPHA_SEA(KCH)
   ZBETA      = MWAVE_ID (KSAT) % BETA_SEA(KCH)
 ENDIF
 
@@ -447,8 +459,8 @@ ZCLR_OBS = SQRT( MAX(ZCLR_TOT**2 - ZCLR_FG**2, 0.0_JPRB))
 ! Additional contribution from cloudy sky FG & obs errors is split
 ! between FG and obs 
 ZREMAINS = MAX( ZTOT_ERR**2 - ZCLR_FG**2 - ZCLR_OBS**2, 0.0_JPRB )
-ZCLD_FG  = SQRT( (1.0_JPRB - RSPLIT_OBS_ERR) * ZREMAINS )
-ZCLD_OBS = SQRT(             RSPLIT_OBS_ERR  * ZREMAINS )
+ZCLD_FG  = SQRT( (1.0_JPRB - ZALPHA) * ZREMAINS )
+ZCLD_OBS = SQRT(             ZALPHA  * ZREMAINS )
 
 ! Current FG & obs errors
 ZCLD_FG  = SQRT(  ZCLR_FG**2 +  ZCLD_FG**2 )

@@ -17,16 +17,20 @@ module screening_rbc_data
   ! 10-Feb-2014 J. de Kloe  adapt floor/ceiling statements to F90 standard
   ! 30-Apr-2014 J. de Kloe  prevent comparing 2 reals
   ! 27-Jun-2014 J. de Kloe  add several realacc_precision switches
+  ! 06-Nov-2015 J. de Kloe  change log type into log_science_warn for some
+  !                         warnings
+  ! 19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
+  ! 11-Jan-2016 M. Rennie   Stop using hardcoded FSR, USR and df - get 
+  !                         from AUX_RBC SPH, v3.2
+  ! 21-Jan-2016 M. Rennie   Change length of TA/TB text to allow for -ve val
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE screening_checks,  only: CheckResultType, &
                                ThresholdCheck_IntAl, ThresholdCheck_FAdoxy
   USE RBC_DataStructure, only: RBC_DataType, Spec_Grid_PTF_type, &
                                Fcalib_PTR_type, Nab_PTFd_type
   USE RBC_SPH,           only: RBC_SPH_type
-  USE RBC_Table_Dimensions, only: FSR, USR, df
   USE EE_CFI_Datatypes,  only: IntAs,  GetIntAs,  SetIntAs,  maxlen_IntAs,  &
                                IntAus, GetIntAus, SetIntAus, maxlen_IntAus, &
                                IntAul, GetIntAul, SetIntAul, maxlen_IntAul, &
@@ -34,11 +38,12 @@ module screening_rbc_data
                                missing_indicator_IntAus,&
                                missing_indicator_IntAul,&
                                missing_indicator_IntAd,&
-                               FAdoxy, SetFAdoFull_or_Missing
+                               FAdoxy, SetFAdoFull_or_Missing, GetFAdoxy
   USE Numerics, only: r8_, missing_real
   USE ErrorHandler, only: no_error, error_programming, error_reading_file, &
                           error_writing_file
-  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
+  USE Logging, only: logmsg, log_debug, log_info, log_progress, log_warn, &
+       log_error, log_science_warn
   !  #]  
   !  #[ Parameter/Variable/Type declarations
   implicit none
@@ -88,7 +93,7 @@ contains
     if (size(P_Grid) .ne. value_Num_P) then
        call logmsg(log_error,"RBC_SPH%Num_P inconsistent with actual size "//&
             "of data array P_Grid. This points to a programming error in "//&
-            "the RBC reading routines...")
+            "the RBC reading routines ...")
        error_flag = error_programming
        return
     end if
@@ -115,7 +120,7 @@ contains
     if (P_grid(1) .gt. value_P_min+eps) then
        call SetIntAul(P_grid(1),txtval_P_grid,error_flag)
        if (error_flag .ne. no_error) return
-       call logmsg(log_warn,"RBC_SPH%P_min inconsistent with actual "//&
+       call logmsg(log_science_warn,"RBC_SPH%P_min inconsistent with actual "//&
             "content of data array P_Grid!"//&
             " P_min= "//trim(adjustl(RBC_SPH%P_min))//&
             " [Pa] but P_grid(1)= "//trim(adjustl(txtval_P_grid))//" [Pa]", &
@@ -126,7 +131,7 @@ contains
     if (P_grid(value_Num_P) .lt. value_P_max-eps) then
        call SetIntAul(P_grid(value_Num_P),txtval_P_grid,error_flag)
        if (error_flag .ne. no_error) return
-       call logmsg(log_warn,"RBC_SPH%P_max inconsistent with actual "//&
+       call logmsg(log_science_warn,"RBC_SPH%P_max inconsistent with actual "//&
             "content of data array P_Grid!"//&
             " P_max= "//trim(adjustl(RBC_SPH%P_max))//&
             " [Pa] but P_grid(num_P)= "//trim(adjustl(txtval_P_grid))//&
@@ -207,7 +212,7 @@ contains
     if (size(T_Grid) .ne. value_Num_T) then
        call logmsg(log_error,"RBC_SPH%Num_T inconsistent with actual size "//&
             "of data array T_Grid. This points to a programming error in "//&
-            "the RBC reading routines...")
+            "the RBC reading routines ...")
        error_flag = error_programming
        return
     end if
@@ -234,7 +239,7 @@ contains
     if (T_grid(1) .gt. value_T_min+eps) then
        call SetIntAus(T_grid(1),txtval_T_grid,error_flag)
        if (error_flag .ne. no_error) return
-       call logmsg(log_warn,"RBC_SPH%T_min inconsistent with actual "//&
+       call logmsg(log_science_warn,"RBC_SPH%T_min inconsistent with actual "//&
             "content of data array T_Grid!"//&
             " T_min= "//trim(adjustl(RBC_SPH%T_min))//&
             " [10-2K] but T_grid(1)= "//&
@@ -246,7 +251,7 @@ contains
     if (T_grid(value_Num_T) .lt. value_T_max-eps) then
        call SetIntAus(T_grid(value_Num_T),txtval_T_grid,error_flag)
        if (error_flag .ne. no_error) return
-       call logmsg(log_warn,"RBC_SPH%T_max inconsistent with actual "//&
+       call logmsg(log_science_warn,"RBC_SPH%T_max inconsistent with actual "//&
             "content of data array T_Grid!"//&
             " T_max= "//trim(adjustl(RBC_SPH%T_max))//&
             " [10-2K] but T_grid(num_T)= "//&
@@ -303,6 +308,9 @@ contains
     ! local variables
     integer        :: i, eps
     integer(IntAs) :: value_Num_F
+    integer(IntAus):: value_USR, value_df
+    real(FAdoxy)   :: value_FSR
+    real(r8_)      :: local_FSR, local_USR, local_df
     integer(IntAd) :: value_F_min, value_F_max, step, prev_step
     character(maxlen_IntAd) :: txtval_F_grid, txtval_F_min, txtval_F_max
     character(maxlen_IntAd) :: txtval_step, txtval_prev_step
@@ -320,17 +328,30 @@ contains
     call GetIntAs(RBC_SPH%Num_F,value_Num_F,error_flag)
     if (error_flag .ne. no_error) return
 
+    call GetIntAus(RBC_SPH%USR,value_USR,error_flag)
+    if (error_flag .ne. no_error) return
+
+    call GetIntAus(RBC_SPH%df,value_df,error_flag)
+    if (error_flag .ne. no_error) return
+
+    call GetFAdoxy(RBC_SPH%FSR,value_FSR,error_flag)
+    if (error_flag .ne. no_error) return
+
+    local_FSR=value_FSR*1.e9_r8_  ! convert from [GHz] to [Hz]
+    local_USR=real(value_USR,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
+    local_df=real(value_df,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
+
     ! min/max value for F_grid are not stored in the RBC file
-    ! but are derived from FSR and USR stored in rbc_table_dimensions.F90
+    ! but are derived from FSR, USR and df from RBC SPH
     ! Note:
     ! The multiplications by 1e-4 are needed to prevent integer overflow
     ! in the floor/ceiling operations
-    value_F_min = int(floor(  -1.0_r8_ * FSR*1.e-4_r8_ - &
-                               0.5_r8_ * USR*1.e-4_r8_ - &
-                               0.5_r8_ * df *1.e-4_r8_   ),IntAd)*10000_IntAd
-    value_F_max = int(ceiling(           FSR*1.e-4_r8_ + &
-                               0.5_r8_ * USR*1.e-4_r8_ + &
-                               0.5_r8_ * df *1.e-4_r8_    ),IntAd)*10000_IntAd
+    value_F_min = int(floor(  -1.0_r8_ * local_FSR*1.e-4_r8_ - &
+                               0.5_r8_ * local_USR*1.e-4_r8_ - &
+                               0.5_r8_ * local_df *1.e-4_r8_   ),IntAd)*10000_IntAd
+    value_F_max = int(ceiling(           local_FSR*1.e-4_r8_ + &
+                               0.5_r8_ * local_USR*1.e-4_r8_ + &
+                               0.5_r8_ * local_df *1.e-4_r8_   ),IntAd)*10000_IntAd
 
     ! integrety check of the datastructure itself
     if (size(F_Grid) .ne. value_Num_F) then
@@ -370,7 +391,7 @@ contains
        call SetIntAd(value_F_min,txtval_F_min,error_flag)
        if (error_flag .ne. no_error) return
 
-       call logmsg(log_warn,"F_min inconsistent with actual "//&
+       call logmsg(log_science_warn,"F_min inconsistent with actual "//&
             "content of data array F_Grid!"//&
             " F_min= "//trim(adjustl(txtval_F_min))//&
             " [Hz] but F_Gridtmp(1)= "//trim(adjustl(txtval_F_grid))//&
@@ -384,7 +405,7 @@ contains
        call SetIntAd(value_F_max,txtval_F_max,error_flag)
        if (error_flag .ne. no_error) return
 
-       call logmsg(log_warn,"F_max inconsistent with actual "//&
+       call logmsg(log_science_warn,"F_max inconsistent with actual "//&
             "content of data array F_Grid!"//&
             " F_max= "//trim(adjustl(txtval_F_max))//&
             " [Hz] but F_Gridtmp(num_F)= "//trim(adjustl(txtval_F_grid))//&
@@ -511,7 +532,8 @@ contains
                 ! (typical range I get is -2.8e-16 upto 3.2e-10)
 
                 !call logmsg(log_error,"negative spectral response value "//&
-                call logmsg(log_warn,"negative spectral response value "//&
+                call logmsg(log_science_warn, &
+                     "negative spectral response value "//&
                      "found in array "//&
                      "Spec_Grid_PTF(i)%Spec_Grid_TF(j)%Spec_Grid_F(k) ... "//&
                      " for i= "//trim(adjustl(txt_i))//&
@@ -527,9 +549,6 @@ contains
           end do
        end do
     end do
-
-    !print *,"testjos: maxsp=",maxsp
-    !print *,"testjos: minsp=",minsp
 
     return
 
@@ -558,6 +577,9 @@ contains
     ! local variables
     integer        :: i, eps
     integer(IntAs) :: value_Num_FP, error_count
+    integer(IntAus):: value_USR, value_df
+    real(FAdoxy)   :: value_FSR
+    real(r8_)      :: local_FSR, local_df ! local_USR, 
     integer(IntAd) :: value_F_FP_min, value_F_FP_max, step, prev_step
     character(maxlen_IntAd) :: txtval_F_FP, txtval_F_FP_min, txtval_F_FP_max
     character(maxlen_IntAd) :: txtval_step, txtval_prev_step
@@ -577,15 +599,28 @@ contains
     call GetIntAs(RBC_SPH%Num_FP,value_Num_FP,error_flag)
     if (error_flag .ne. no_error) return
 
+    call GetIntAus(RBC_SPH%USR,value_USR,error_flag)
+    if (error_flag .ne. no_error) return
+
+    call GetIntAus(RBC_SPH%df,value_df,error_flag)
+    if (error_flag .ne. no_error) return
+
+    call GetFAdoxy(RBC_SPH%FSR,value_FSR,error_flag)
+    if (error_flag .ne. no_error) return
+
+    local_FSR=value_FSR*1.e9_r8_  ! convert from [GHz] to [Hz]
+    ! local_USR=real(value_USR,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
+    local_df=real(value_df,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
+
     ! min/max value for F_FP are not stored in the RBC file
-    ! but are derived from FSR stored in rbc_table_dimensions.F90
+    ! but are derived from FSR and df from the RBC SPH
     ! Note:
     ! The multiplications by 1e-4 are needed to prevent integer overflow
     ! in the floor/ceiling operations
-    value_F_FP_min = int(floor(  -1._r8_*FSR*1.e-4_r8_ - &
-                                         df *1.e-4_r8_    ),IntAd)*10000_IntAd
-    value_F_FP_max = int(ceiling(        FSR*1.e-4_r8_ + &
-                                         df *1.e-4_r8_    ),IntAd)*10000_IntAd
+    value_F_FP_min = int(floor(  -1._r8_*local_FSR*1.e-4_r8_ - &
+                                         local_df *1.e-4_r8_    ),IntAd)*10000_IntAd
+    value_F_FP_max = int(ceiling(        local_FSR*1.e-4_r8_ + &
+                                         local_df *1.e-4_r8_    ),IntAd)*10000_IntAd
 
     ! integrety check of the datastructure itself
     if (size(F_FP) .ne. value_Num_FP) then
@@ -615,9 +650,9 @@ contains
                "F_FP_max= "//trim(adjustl(txtval_F_FP_max))//" [Hz] "//&
                "but F_FP(i)= "//trim(adjustl(txtval_F_FP))//" [Hz]"
           if (gsov_workaround) then
-             if (error_count .eq. 1) call logmsg(log_warn,msg)
+             if (error_count .eq. 1) call logmsg(log_science_warn,msg)
           else
-             call logmsg(log_error,msg, realacc_precision=5)
+             call logmsg(log_error, msg, realacc_precision=5)
              error_flag = error_reading_file
              return
           end if
@@ -630,7 +665,7 @@ contains
           if (error_flag .ne. no_error) return
           msg = "[the above warning was repeated "//trim(txtval_error_count)//&
                " times]"
-          call logmsg(log_warn,msg)
+          call logmsg(log_science_warn,msg)
        end if
     end if
 
@@ -641,7 +676,7 @@ contains
        call SetIntAd(value_F_FP_min,txtval_F_FP_min,error_flag)
        if (error_flag .ne. no_error) return
 
-       call logmsg(log_warn,"F_FP_min inconsistent with actual "//&
+       call logmsg(log_science_warn,"F_FP_min inconsistent with actual "//&
             "content of data array F_FP! F_FP_min="//&
             trim(adjustl(txtval_F_FP_min))//&
             " [Hz] but F_FP(1)="//trim(adjustl(txtval_F_FP))//" [Hz]", &
@@ -655,7 +690,7 @@ contains
        call SetIntAd(value_F_FP_max,txtval_F_FP_max,error_flag)
        if (error_flag .ne. no_error) return
 
-       call logmsg(log_warn,"F_FP_max inconsistent with actual "//&
+       call logmsg(log_science_warn,"F_FP_max inconsistent with actual "//&
             "content of data array F_FP!"//&
             " F_FP_max= "//trim(adjustl(txtval_F_FP_max))//&
             " [Hz] but F_FP(num_FP)= "//trim(adjustl(txtval_F_FP))//" [Hz]", &
@@ -697,7 +732,7 @@ contains
                 " prev_Step= "//trim(adjustl(txtval_prev_step))
           if (gsov_workaround) then
              if (error_count .eq. 1) &
-                  call logmsg(log_warn,msg, realacc_precision=5)
+                  call logmsg(log_science_warn, msg, realacc_precision=5)
           else
              call logmsg(log_error,msg, realacc_precision=5)
              error_flag = error_reading_file
@@ -715,7 +750,7 @@ contains
           if (error_flag .ne. no_error) return
           msg = "[the above warning was repeated "//trim(txtval_error_count)//&
                " times]"
-          call logmsg(log_warn,msg)
+          call logmsg(log_science_warn,msg)
        end if
     end if
 
@@ -730,8 +765,8 @@ contains
     ! local variables
     integer        :: i, ios
     integer(IntAs) :: value_Num_FP
-    character(maxlen_IntAd) :: txt_val
-    character(len=30)       :: txt_i
+    character(len=30) :: txt_val
+    character(len=30) :: txt_i
 
     ! init
     error_flag = no_error
@@ -768,7 +803,8 @@ contains
           ! For consistency, do the same in routine Screen_TB_FP
           
           !call logmsg(log_error,"negative spectral response value "//&
-          call logmsg(log_warn,"negative spectral response value "//&
+          call logmsg(log_science_warn,&
+                      "negative spectral response value "//&
                       "found in array TA_FP(i) ... "//&
                       " for i= "//trim(adjustl(txt_i))//&
                       " val= "//trim(adjustl(txt_val)),&
@@ -800,8 +836,8 @@ contains
     ! local variables
     integer        :: i, ios
     integer(IntAs) :: value_Num_FP
-    character(maxlen_IntAd) :: txt_val
-    character(len=30)       :: txt_i
+    character(len=30) :: txt_val
+    character(len=30) :: txt_i
 
     ! init
     error_flag = no_error
@@ -835,7 +871,7 @@ contains
           ! routine Screen_TA_FP
           
           !call logmsg(log_error,"negative spectral response value "//&
-          call logmsg(log_warn,"negative spectral response value "//&
+          call logmsg(log_science_warn,"negative spectral response value "//&
                       "found in array TB_FP(i) ... "//&
                       " for i= "//trim(adjustl(txt_i))//&
                       " val= "//trim(adjustl(txt_val)),&
@@ -867,6 +903,8 @@ contains
     ! local variables
     integer        :: i, eps
     integer(IntAs) :: value_Num_Fd
+    integer(IntAus):: value_USR, value_df
+    real(r8_)      :: local_USR, local_df
     integer(IntAd) :: value_Fd_min, value_Fd_max, step, prev_step
     character(maxlen_IntAd) :: txtval_Fd, txtval_Fd_min, txtval_Fd_max
     character(maxlen_IntAd) :: txtval_step, txtval_prev_step
@@ -884,10 +922,19 @@ contains
     call GetIntAs(RBC_SPH%Num_Fd,value_Num_Fd,error_flag)
     if (error_flag .ne. no_error) return
 
+    call GetIntAus(RBC_SPH%USR,value_USR,error_flag)
+    if (error_flag .ne. no_error) return
+
+    call GetIntAus(RBC_SPH%df,value_df,error_flag)
+    if (error_flag .ne. no_error) return
+
+    local_USR=real(value_USR,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
+    local_df=real(value_df,r8_)*1.e6_r8_ ! convert from [MHz] to [Hz]
+
     ! min/max value for Fd are not stored in the RBC file
-    ! but are derived from USR stored in rbc_table_dimensions.F90
-    value_Fd_min = int(floor(  -0.5_r8_*USR-0.5_r8_*df),IntAd)
-    value_Fd_max = int(ceiling( 0.5_r8_*USR+0.5_r8_*df),IntAd)
+    ! but are derived from USR and df stored in the RBC SPH
+    value_Fd_min = int(floor(  -0.5_r8_*local_USR - 0.5_r8_*local_df),IntAd)
+    value_Fd_max = int(ceiling( 0.5_r8_*local_USR + 0.5_r8_*local_df),IntAd)
 
     ! integrety check of the datastructure itself
     if (size(Fd) .ne. value_Num_Fd) then
@@ -927,7 +974,7 @@ contains
        call SetIntAd(value_Fd_min,txtval_Fd_min,error_flag)
        if (error_flag .ne. no_error) return
 
-       call logmsg(log_warn,"Fd_min inconsistent with actual "//&
+       call logmsg(log_science_warn,"Fd_min inconsistent with actual "//&
             "content of data array Fd!"//&
             " Fd_min= "//trim(adjustl(txtval_Fd_min))//&
             " [Hz] but Fd(1)= "//trim(adjustl(txtval_Fd))//" [Hz]", &
@@ -941,7 +988,7 @@ contains
        call SetIntAd(value_Fd_max,txtval_Fd_max,error_flag)
        if (error_flag .ne. no_error) return
 
-       call logmsg(log_warn,"Fd_max inconsistent with actual "//&
+       call logmsg(log_science_warn,"Fd_max inconsistent with actual "//&
             "content of data array Fd!"//&
             " Fd_max= "//trim(adjustl(txtval_Fd_max))//&
             " [Hz] but Fd(num_Fd)= "//trim(adjustl(txtval_Fd))//" [Hz]", &
@@ -979,7 +1026,6 @@ contains
                "occur. step= "//trim(adjustl(txtval_step))//&
                " prev_Step= "//trim(adjustl(txtval_prev_step)), &
                realacc_precision=5)
-          !print *,"TESTJOS: Fd(:) = ",1.e-6_r8_*Fd(:)
           error_flag = error_reading_file
           return
        end if
@@ -1042,7 +1088,7 @@ contains
                 " for i= "//trim(adjustl(txt_i))//&
                 " RR(i)= "//trim(adjustl(txt_val))
           if (gsov_workaround) then
-             call logmsg(log_warn,msg,realacc_precision=12)
+             call logmsg(log_science_warn,msg,realacc_precision=12)
           else
              call logmsg(log_error,msg,realacc_precision=12)
              error_flag = error_programming
@@ -1064,7 +1110,7 @@ contains
              " range! expected_RR_min= "//trim(adjustl(txt_val2))//&
              " but actual_RR_min= "//trim(adjustl(txt_val))
        if (gsov_workaround) then
-          call logmsg(log_warn,msg,realacc_precision=12)
+          call logmsg(log_science_warn,msg,realacc_precision=12)
        else
           call logmsg(log_error,msg,realacc_precision=12)
           error_flag = error_reading_file
@@ -1081,7 +1127,7 @@ contains
              " range! expected_RR_max= "//trim(adjustl(txt_val2))//&
              " but actual_RR_max= "//trim(adjustl(txt_val))
        if (gsov_workaround) then
-          call logmsg(log_warn,msg,realacc_precision=12)
+          call logmsg(log_science_warn,msg,realacc_precision=12)
        else
           call logmsg(log_error,msg,realacc_precision=12)
           error_flag = error_reading_file
@@ -1273,11 +1319,6 @@ contains
        end do
     end do
 
-    !print *,"testjos: maxfc=",maxfc
-    !print *,"testjos: minfc=",minfc
-    !print *,"testjos: maxfce=",maxfce
-    !print *,"testjos: minfce=",minfce
-
     return
 
 996 call logmsg(log_error,"could not convert integer i to a text string")
@@ -1409,7 +1450,6 @@ contains
 
     ! check with allowed range
 !    do i=1,value_Num_RR
-!       print *,"testjos: i=",i," Fint_R=",Fint_R(i)
 !       if ( (Fint_R(i) .lt. value_Fint_R_min-eps) .or. &
 !            (Fint_R(i) .gt. value_Fint_R_max+eps)       )then
 !          call SetIntAd(Fint_R(i),txtval_Fint_R,error_flag)
@@ -1463,7 +1503,8 @@ contains
           ! is filled with -MaxIntAd and partly with 0 ...
 
           if (.not. stepping_warning_issued) then
-          call logmsg(log_warn,"stepping in array Fint_R is inconsistent!"//&
+             call logmsg(log_science_warn, &
+                         "stepping in array Fint_R is inconsistent!"//&
           !call logmsg(log_error,"stepping in array Fint_R is inconsistent!"//&
                " positive/negative steps are mixed or a zero step did"//&
                " occur. step= "//trim(adjustl(txtval_step))//&
@@ -1487,7 +1528,7 @@ contains
 
     error_flag = no_error
 
-    call logmsg(log_info,"RBC screening starting")
+    call logmsg(log_progress, "RBC screening starting")
 
     call Screen_P_grid(RBC%RBC_DS%P_grid,RBC%SPH,error_flag)
     if (error_flag .ne. no_error) return
@@ -1537,7 +1578,7 @@ contains
     if (error_flag .ne. no_error) return
     call logmsg(log_debug,"screening RBC%RBC_DS%Fint_R done")
 
-    call logmsg(log_info,"RBC screening done")
+    call logmsg(log_progress, "RBC screening done")
 
   end subroutine Screen_RBC_Data
     !  #]

@@ -27,6 +27,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original       01/2004
+!!      Modified       04/2018 S. Faroux bf
 !
 !*       0.   DECLARATIONS
 !             ------------
@@ -47,7 +48,10 @@ REAL                                :: XLOP    ! Longitude of stretching pole
 REAL                                :: XCOEF   ! Stretching coefficient
 !
 REAL, DIMENSION(:), ALLOCATABLE    :: XILATARRAY! latitudes values array
+<<<<<<< HEAD
 REAL, DIMENSION(:), ALLOCATABLE :: XLAT, XLON
+=======
+>>>>>>> mf-CY46T1_bf.02
 !
 END MODULE MODD_GRID_GAUSS
 

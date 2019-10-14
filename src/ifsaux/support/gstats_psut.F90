@@ -27,7 +27,11 @@ IF(NPROC_STATS > 1) THEN
     ILBUF = 2
   ENDIF
   DO JROC=2,NPROC_STATS
+<<<<<<< HEAD
    IF (MYPROC_STATS .EQ. JROC ) THEN
+=======
+   IF (MYPROC_STATS .eq. jroc ) THEN
+>>>>>>> mf-CY46T1_bf.02
     ZTBUF(1) = ZCLOCKB
     ZTBUF(2) = ZCLOCK
     ILSEND = 2

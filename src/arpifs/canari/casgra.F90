@@ -1,4 +1,4 @@
-SUBROUTINE CASGRA (KTYPA,KTYPO,KNBPH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR,KMXGSL)
+SUBROUTINE CASGRA (ROBHDR,KTYPA,KTYPO,KNBPH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR,KMXGSL)
 !-------------------------------------------------------------------
 !    CASGRA : Extraction des observations dans le rayon PDISTR
 !    ------   (sur la sphere reelle) autour du point (PLAT,PLON)
@@ -34,6 +34,7 @@ SUBROUTINE CASGRA (KTYPA,KTYPO,KNBPH,KTSK,PLAT,PLON,PMORO,PMLSM,PDISTR,KMXGSL)
 !   R. El Khatib  16-Aug-2011 Optimizations
 !   F. Taillefer  21-Feb-2012 Blacklisted obs no use (MDBRBLE)
 !   C. Soci       28-Feb-2012 Orog + lsm diff for Mesan corr fct
+!   D.Puech     03/2019  Cleaning 
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,14 +42,15 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE QAPABO   , ONLY : NBONBT
 USE YOMCST   , ONLY : RA
-USE YOMDB
 USE YOMCOCTP , ONLY : NTEMP    ,NSATEM
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG  ,RZDOROG  , RZDLSMG
 USE QALORI   , ONLY : LMESCAN
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 
 IMPLICIT NONE
 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT) :: ROBHDR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPO
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPH
@@ -72,30 +74,18 @@ INTEGER(KIND=JPIM) :: IBOITE, IDEC, ILNBB, INBOBS, JB, JOB, JTYPO, JH, IMXGSL
 
 REAL(KIND=JPRB) :: ZD, ZDORO, ZDLSM
 REAL(KIND=JPRB) :: ZDISTR2
-REAL(KIND=JPRB) :: ZLAT, ZLON, ZLN, ZLNR, ZMORO, ZMLSM
-
-CHARACTER(LEN=20) :: CL_DBNAME
+REAL(KIND=JPRB) :: ZLAT, ZLON, ZLN, ZMORO, ZMLSM
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cachbu.intfb.h"
 
 #include "qadits.func.h"
-#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASGRA',0,ZHOOK_HANDLE)
 
-! test type base
-CALL GET_ENVIRONMENT_VARIABLE('ODB_CMA', CL_DBNAME)
-
-IF (CL_DBNAME == 'CCMA') THEN
-  ZLNR=-1._JPRB
-ELSE
-  ZLNR=1._JPRB
-ENDIF
-
-DO JH = 1 , KNBPH
+DO JH = 1 , KNBPH ! nb pts // kset
 
 !-----------------------------------------------------------------------
 !  - 0 -  Initializations
@@ -117,7 +107,9 @@ DO JH = 1 , KNBPH
 !         ------------------------------------------------------------
 
   ILNBB = 0
-  CALL CACHBU (PLAT(JH), PLON(JH), PDISTR, INUMB, ILNBB)
+  ! INUMB = numeros des boites  
+  ! INUMB(NBONBT) NBONBT <- qapabo nb total de boites cf canali
+ CALL CACHBU (PLAT(JH), PLON(JH), PDISTR, INUMB, ILNBB)
 
 !-----------------------------------------------------------------------
 !  - 2 -  Extraction des observations
@@ -128,18 +120,14 @@ DO JH = 1 , KNBPH
     INBOBS = MNBOBO(IBOITE,KTYPO)
     DO JOB = 1 , INBOBS
       IAD = MPROBO(IBOITE,KTYPO)+JOB-1
-      IF (ZLNR > 0._JPRB) THEN
-        ZLN = ROBHDR(IAD,MDBRBLE)
-      ELSE
-        ZLN = 0._JPRB
-      ENDIF
+      ZLN = ROBHDR%HDR%REPORT_BLACKLIST(IAD)
       IF ( ZLN < 0.5_JPRB ) THEN
-        ZLAT = ROBHDR(IAD,MDBLAT)
-        ZLON = ROBHDR(IAD,MDBLON)
+        ZLAT = ROBHDR%HDR%LAT(IAD)
+        ZLON = ROBHDR%HDR%LON(IAD)
         ZD = CADIT2(ZLAT,ZLON,PLAT(JH),PLON(JH))
 
-        ZMORO = ROBHDR(IAD,MDB_OROGRAPHY)
-        ZMLSM = ROBHDR(IAD,MDB_LSM)
+        ZMORO = ROBHDR%MODSURF%OROGRAPHY(IAD)
+        ZMLSM = ROBHDR%MODSURF%LSM(IAD)
         ZDORO = ABS(PMORO(JH)-ZMORO)
         ZDLSM = ABS(PMLSM(JH)-ZMLSM)
         IF ( (LLTYP.OR.ZD > 0.0_JPRB) .AND. ZD <= ZDISTR2 ) THEN
@@ -163,7 +151,5 @@ KMXGSL=MAXVAL(NINSELG(KTYPO,1:KNBPH,KTSK))
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CASGRA',1,ZHOOK_HANDLE)
-
-#include "openmp_obs_undef.h"
 
 END SUBROUTINE CASGRA

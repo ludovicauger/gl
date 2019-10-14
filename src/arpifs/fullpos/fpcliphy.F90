@@ -1,4 +1,4 @@
-SUBROUTINE FPCLIPHY(KFLD,KST,KEND,KFPROMA,KFLDCLI,PCLI,PROW,LDCLI)
+SUBROUTINE FPCLIPHY(YDRQCLI,YDGFP,KFLD,KCOD,KST,KEND,KFPROMA,PCLI,PROW,LDCLI)
 
 !**** *FPCLIPHY*  - FULL-POS writer of the output climatology
 
@@ -15,13 +15,11 @@ SUBROUTINE FPCLIPHY(KFLD,KST,KEND,KFPROMA,KFLDCLI,PCLI,PROW,LDCLI)
 !        --------------------
 
 !        INPUT:
+!         YDRQCLI: fields descriptors in climatology row
 !         KFLD   : number of fields in output row.
 !         KST    : first output point in row.
 !         KEND   : last output point in row.
 !         KFPROMA: length of the output row.
-!         KFLDCLI: total number of fields in climatology row
-
-!        INPUT/OUTPUT:
 !         PCLI   : output climatology row
 
 !        OUTPUT:
@@ -64,21 +62,21 @@ SUBROUTINE FPCLIPHY(KFLD,KST,KEND,KFPROMA,KFLDCLI,PCLI,PROW,LDCLI)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PTRFP4   , ONLY : YRQGFP
-USE YOMRFPDS , ONLY : MOFPTR
-USE YOMAFN   , ONLY : GFP_SDOG ,GFP_ACOT ,GFP_DPAT ,GFP_PADOU,GFP_PADOV, &
- & GFP_ST   ,GFP_DST  ,GFP_SD
+USE YOMFP4L, ONLY : TRQFP, IFPSEARCH
+USE YOMAFN   , ONLY : ALL_FPDSPHY_TYPES
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE (TRQFP),  INTENT(IN) :: YDRQCLI
+TYPE(ALL_FPDSPHY_TYPES),  INTENT(IN) :: YDGFP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLD 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD(KFLD) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDCLI 
-REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PCLI(KFPROMA,0:KFLDCLI) 
+REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PCLI(KFPROMA,0:YDRQCLI%NFIELDG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)  , OPTIONAL :: PROW(KFPROMA,KFLD) 
 LOGICAL           ,INTENT(OUT)  , OPTIONAL :: LDCLI(KFLD) 
 
@@ -97,9 +95,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cvlaniso.intfb.h"
 
 !     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('FPCLIPHY',0,ZHOOK_HANDLE)
-
 !     ------------------------------------------------------------------
 
 !*       1. Initializations
@@ -112,7 +108,7 @@ ELSE
   LLC=.FALSE.
 ENDIF
 
-! Compute PROW and use/modify PCLI:
+! Compute PROW and use PCLI:
 IF (PRESENT(PCLI).AND.(.NOT.PRESENT(PROW))) THEN
   CALL ABOR1(' FPCLIPHY: PCLI present => PROW should be present ')
 ELSEIF (PRESENT(PROW).AND.(.NOT.PRESENT(PCLI))) THEN
@@ -123,9 +119,9 @@ ELSE
   LLR=.FALSE.
 ENDIF
 
-ISDOG=MOFPTR(GFP_SDOG%ICOD)
-IDPAT=MOFPTR(GFP_DPAT%ICOD)
-IACOT=MOFPTR(GFP_ACOT%ICOD)
+ISDOG=IFPSEARCH(YDRQCLI,YDGFP%SDOG%ICOD)
+IDPAT=IFPSEARCH(YDRQCLI,YDGFP%DPAT%ICOD)
+IACOT=IFPSEARCH(YDRQCLI,YDGFP%ACOT%ICOD)
 
 !     ------------------------------------------------------------------
 
@@ -134,13 +130,13 @@ IACOT=MOFPTR(GFP_ACOT%ICOD)
 
 DO JF=1,KFLD
 
-  ICOD=YRQGFP%ICOD(JF)
-  IPTR=MOFPTR(ICOD)
+  ICOD=KCOD(JF)
+  IPTR=IFPSEARCH(YDRQCLI,ICOD)
 
   IF (IPTR > 0) THEN
     ! Climatology exists for this field :
-    IF (ICOD == GFP_ST%ICOD .OR. ICOD == GFP_DST%ICOD .OR. &
-     & ICOD == GFP_SD%ICOD) THEN  
+    IF (ICOD == YDGFP%ST%ICOD .OR. ICOD == YDGFP%DST%ICOD .OR. &
+     & ICOD == YDGFP%SD%ICOD) THEN  
       ! Actually Ts, Td, Snow depth are pronostic fields
       IF (LLC) LDCLI(JF)=.FALSE.
     ELSE
@@ -151,7 +147,7 @@ DO JF=1,KFLD
   ELSE
     ! No actual climatology for this field :
     IF (IACOT*IDPAT*ISDOG > 0 .AND.  &
-     & (ICOD == GFP_PADOU%ICOD .OR. ICOD == GFP_PADOV%ICOD)) THEN  
+     & (ICOD == YDGFP%PADOU%ICOD .OR. ICOD == YDGFP%PADOV%ICOD)) THEN  
       ! Climatology exists indirectly for the vector of anisotropy,
       ! defined by its circular coordinates :
       ! module = (sigma**2)*(1-gamma)/(1+gamma) ; angle  = 2*alpha
@@ -160,11 +156,10 @@ DO JF=1,KFLD
       ! alpha = Direction of the principal axis of the topography
       IF (LLR) THEN
         LL=.TRUE.
-        CALL CVLANISO(KST,KEND,KFPROMA,LL,LL,LL,PCLI(1,IACOT),PCLI(1,IDPAT), &
-         & ZU,ZV,PCLI(1,ISDOG))  
-        IF (ICOD == GFP_PADOU%ICOD) THEN
+        CALL CVLANISO(KST,KEND,KFPROMA,LL,LL,PCLI(1,IACOT),PCLI(1,IDPAT),ZU,ZV,PCLI(1,ISDOG))  
+        IF (ICOD == YDGFP%PADOU%ICOD) THEN
           PROW(KST:KEND,JF)=ZU(KST:KEND)
-        ELSEIF (ICOD == GFP_PADOV%ICOD) THEN
+        ELSEIF (ICOD == YDGFP%PADOV%ICOD) THEN
           PROW(KST:KEND,JF)=ZV(KST:KEND)
         ENDIF
       ENDIF

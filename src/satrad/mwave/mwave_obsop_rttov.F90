@@ -1,7 +1,7 @@
-    SUBROUTINE mwave_obsop_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles, max/ #channels 
+    SUBROUTINE mwave_obsop_rttov (kflevg, kproma, kchannels, & ! in: levels, profiles, max/ #channels
+      &  luse_channel, &  ! in: which channels to do computations for
       &  ksat        , &  ! in: satellite index
       &  kcol        , &  ! in: number of independent columns (1 = normal RTTOV-SCATT; >1 is not compatible with TL/AD)
-      &  lrevised_azimuth, & ! in: M. Kazumori revised rwd for FASTEM-5
       &  phys_p_fw   , &  ! in: pressure
       &  phys_ph_fw  , &  ! in: pressure half levels
       &  phys_t_fw   , &  ! in: temperature
@@ -57,12 +57,12 @@
 !     01-Feb-2013   F. Baordo   allow rttov emis out
 !     01-May-2013   F. Baordo   take out trasmittance from surface (clear column) from rttov
 !     24-Jun-2013   Cristina Lupu RTTOV-11
+!     13-Jan-2015   Alan Geer   Possibility of multiple zenith angles (Windsat, GMI)
+!     28-Feb-2017   C. Lupu RTTOV 12.1 updates
 
 !**** MODULES
+!INTF_OFF
     use yomlun     , only: nulout, nulerr      
-
-!* KIND     
-    use parkind1   , only: jpim, jprb, jplm
     use yomhook    , only: lhook,   dr_hook
     use yomancs    , only: RMDI
 
@@ -72,25 +72,35 @@
 
     use mod_cparam, only: default_ocean_salinity
     
-    use rttov_const, only: errorstatus_success , errorstatus_fatal, &
-                         & npolar_return       , npolar_compute, &
-                         & q_mixratio_to_ppmv  , watertype_ocean_water
+    use rttov_const, only: errorstatus_success,    &
+                          & errorstatus_fatal,     &
+                          & npolar_return,         &
+                          & npolar_compute,        &
+                          & watertype_ocean_water, &
+                          & gas_id_watervapour,    &
+                          & mair,                  &
+                          & gas_mass,              & 
+                          & gas_unit_specconc
 
     use rttov_types, only: rttov_coefs         , &
                          & rttov_options_scatt , &
                          & rttov_emissivity    , &
                          & rttov_scatt_coef    , &
-                         & profile_type        , &
-                         & profile_cloud_type  , &
-                         & radiance_type , &
-                         & transmission_type,&
+                         & rttov_profile       , &
+                         & rttov_profile_cloud,  &
+                         & rttov_radiance ,      &
+                         & rttov_transmission,   &
                          & rttov_chanprof
-  
+!* KIND     
+!INTF_ON
+    use parkind1   , only: jpim, jprb, jplm
+
     implicit none
          
 !**** VARIABLES
 !* IN/OUTPUT
     integer (kind=jpim), intent    (in) :: kflevg, kproma, kchannels
+    logical            , intent    (in) :: luse_channel(kproma,kchannels)
     integer (kind=jpim), intent    (in) :: ksat 
     integer (kind=jpim), intent    (in) :: kcol  
        
@@ -100,20 +110,21 @@
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
                                                                       &  phys_u10_fw , phys_v10_fw, phys_lsm , &
                                                                       &  phys_tsfc_fw, phys_lat, phys_elevation       
-    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_zen, prad_azi  
+    real    (kind=jprb), intent    (in), dimension (kproma,kchannels) :: prad_zen
+    real    (kind=jprb), intent    (in), dimension (kproma)           :: prad_azi
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw, prad_tb_clr   
     real    (kind=jprb), intent   (in),  dimension (kproma,kchannels) :: prad_ee_fw 
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_ee_out
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tausfc_clr
     real    (kind=jprb), intent   (in), dimension (kproma)             :: pcfrac_fw   
-    real    (kind=jprb), intent   (out), dimension (kproma,kchannels,kflevg+1) :: ptau  
-    logical (kind=jplm), intent   (in)                                 :: lrevised_azimuth
-   
+    real    (kind=jprb), intent   (out), dimension (kproma,kchannels,kflevg+1) :: ptau 
+!INTF_END
+
 !* RTTOV/RTTOVSCATT   
     type (rttov_options_scatt)       :: opts_scatt
-    type (profile_type)              :: profiles_fw     (kproma)
-    type (profile_cloud_type)        :: cld_profiles_fw (kproma)
-    type (radiance_type)             :: radiance_fw   
+    type (rttov_profile)              :: profiles_fw     (kproma)
+    type (rttov_profile_cloud)        :: cld_profiles_fw (kproma)
+    type (rttov_radiance)             :: radiance_fw   
               
     type (rttov_coefs     ), pointer :: coef_pointer         
     type (rttov_scatt_coef), pointer :: scatt_coef_pointer   
@@ -130,15 +141,18 @@
     real (Kind=jprb), target :: cp__ciw  (kflevg,kproma)
     real (Kind=jprb), target :: cp__rain (kflevg,kproma)
     real (Kind=jprb), target :: cp__sp   (kflevg,kproma)
- 
-    integer (kind=jpim) :: nchannels
-   
+
+    integer (kind=jpim) :: nchannels, nchannels_max
 
     real    (kind=jprb), allocatable :: ztau(:,:) 
     type (rttov_emissivity), allocatable :: emissivity_fw(:) 
     real    (kind=jprb), allocatable :: tausfc(:) 
     integer (kind=jpim), allocatable :: frequencies(:)
     logical            , allocatable :: calcemiss(:)
+
+    real (kind=jprb) :: zunique_zenith(kproma), znext_zenith(kproma)
+    logical (kind=jplm), dimension (kproma,kchannels) :: luse
+    logical (kind=jplm) :: lcall_rttov
 
 !* OTHER    
     integer (kind=jpim), parameter :: iallocate = 1, ideallocate = 0
@@ -162,6 +176,7 @@
 !*  RTTOV/RTTOVSCATT arrays
 
     do i_proma = 1, kproma
+       profiles_fw (i_proma) % gas_units = gas_unit_specconc
        profiles_fw (i_proma) % nlevels = kflevg 
        profiles_fw (i_proma) % nlayers = kflevg-1
        profiles_fw (i_proma) % p   => p__p   (:,i_proma)  
@@ -184,10 +199,10 @@
  
        profiles_fw (i_proma) % p (1:kflevg) = phys_p_fw (i_proma,1:kflevg) / 100.0_JPRB
        profiles_fw (i_proma) % t (1:kflevg) = phys_t_fw (i_proma,1:kflevg)
-       profiles_fw (i_proma) % q (1:kflevg) = phys_q_fw (i_proma,1:kflevg) * q_mixratio_to_ppmv
+       profiles_fw (i_proma) % q (1:kflevg) = phys_q_fw (i_proma,1:kflevg) 
 
        profiles_fw (i_proma) % s2m % p = phys_ph_fw  (i_proma,kflevg+1) / 100.0_JPRB
-       profiles_fw (i_proma) % s2m % q = phys_q2m_fw (i_proma) * q_mixratio_to_ppmv
+       profiles_fw (i_proma) % s2m % q = phys_q2m_fw (i_proma) 
        profiles_fw (i_proma) % s2m % o = 0.0_JPRB   ! Unused
        profiles_fw (i_proma) % s2m % t = phys_t2m_fw (i_proma) 
        profiles_fw (i_proma) % s2m % u = phys_u10_fw (i_proma) 
@@ -204,7 +219,6 @@
        profiles_fw (i_proma) % ctp        = 500.0_JPRB  ! default value
        profiles_fw (i_proma) % cfraction  =   0.0_JPRB  ! default value
 
-       profiles_fw (i_proma) % zenangle   = prad_zen(i_proma)
        profiles_fw (i_proma) % azangle    = prad_azi(i_proma)
        profiles_fw (i_proma) % sunzenangle= rmdi       ! Unused (solar computations only) 
        profiles_fw (i_proma) % sunazangle = rmdi       ! Unused (solar computations only)
@@ -213,8 +227,9 @@
        profiles_fw (i_proma) % longitude  = 0.0_JPRB
        profiles_fw (i_proma) % elevation  = phys_elevation(i_proma)/1000.0_JPRB ! km
 
-       profiles_fw (i_proma) % snow_frac  = 0.0_JPRB
-       profiles_fw (i_proma) % soil_moisture  = 0.0_JPRB
+       profiles_fw (i_proma) % skin % snow_fraction  = 0.0_JPRB
+       profiles_fw (i_proma) % skin % soil_moisture  = 0.0_JPRB
+       profiles_fw (i_proma) % skin % foam_fraction  = 0.0_JPRB
        profiles_fw (i_proma) % be  = 0.0_JPRB
        profiles_fw (i_proma) % cosbk  = 0.0_JPRB
 
@@ -229,108 +244,141 @@
     end do    
 
     !* Calculate RTTOV "all channels" dimension and setup index arrays
-    nchannels = kproma * kchannels
+    nchannels_max = count(luse_channel)
 
-    allocate( emissivity_fw(nchannels), frequencies(nchannels), calcemiss  (nchannels), &
-              chanprof(nchannels), tausfc(nchannels) )
+    allocate( emissivity_fw(nchannels_max), frequencies(nchannels_max), calcemiss  (nchannels_max), &
+              chanprof(nchannels_max), tausfc(nchannels_max) )
 
-    call rttov_scatt_setupindex (kproma, kchannels, coef_pointer % coef, &
-      & nchannels, chanprof, frequencies)       
-
-    ! Emissivity 
-    do i_btout = 1, nchannels
-       i_proma = chanprof(i_btout) % prof
-       i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
-
-       emissivity_fw(i_btout) % emis_in  = prad_ee_fw (i_proma,i_chan)
-       emissivity_fw(i_btout) % emis_out = rmdi
-       tausfc(i_btout)         = rmdi
-
-    end do    
-
-   Do jj = 1,nchannels
-     calcemiss(jj) = .false.
-     If( emissivity_fw(jj) % emis_in  > 1.5_JPRB ) calcemiss(jj) = .true.
-     If( emissivity_fw(jj) % emis_in  < .01_JPRB ) calcemiss(jj) = .true.
-   End Do
-
-! Allocate radiance results arrays
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg-1, iallocate)
-    if ( erroralloc /= errorstatus_success ) then
-      call ABOR1('MWAVE_OBSOP_RTTOV: memory allocation failed')
-    endif 
-    allocate( ztau(nchannels,kflevg+1) )
-
-!* RTTOVSCATT
-    prad_tb_fw      (:,:) = 0.0_JPRB   
-    prad_ee_out     (:,:) = 0.0_JPRB   
-    prad_tausfc_clr (:,:) = 0.0_JPRB   
+    prad_tb_fw      (:,:) = 0.0_JPRB
+    prad_ee_out     (:,:) = 0.0_JPRB
+    prad_tausfc_clr (:,:) = 0.0_JPRB
     ptau(:,:,:) = 0.0_JPRB
 
-    do icol = 1, kcol
+    ! Call RTTOV once for each unique zenith angle (but currently, only Windsat and GMI have more than one angle)
+    zunique_zenith = -1.0_JPRB
+    lcall_rttov=.true.
+    do while(lcall_rttov)
 
-      if (kcol > 1) then
-        do i_proma = 1, kproma
-
-          ! Overwrite hydro profiles to simulate multiple independent columns
-          call rttov_distribute_hydro(kcol, icol, kflevg, phys_cwc_fw(i_proma,:), &
-            & phys_cic_fw(i_proma,:), phys_cc_fw(i_proma,:), &
-            & phys_rain_fw(i_proma,:), phys_snow_fw(i_proma,:), phys_crain_fw(i_proma,:), phys_csnow_fw(i_proma,:), &
-            & 0.05_JPRB, cld_profiles_fw(i_proma)) ! AJGDB 0.05
-
+      ! Find next unique zenith angle
+      znext_zenith = 75.0_JPRB ! max safe angle
+      do i_proma = 1,kproma
+        do i_chan = 1,kchannels
+          if(prad_zen(i_proma,i_chan) > zunique_zenith(i_proma) .and. &
+           & prad_zen(i_proma,i_chan) < znext_zenith(i_proma)) then
+            znext_zenith(i_proma) = prad_zen(i_proma,i_chan)
+          endif
         enddo
-      endif 
+        zunique_zenith(i_proma) = znext_zenith(i_proma)
+        luse(i_proma,:) = prad_zen(i_proma,:) == zunique_zenith(i_proma) .and. luse_channel(i_proma,:)
+      enddo
+      nchannels = count(luse)
 
-    errorstatus = errorstatus_success
-      opts_scatt%lusercfrac=.true.
-      opts_scatt%revised_azimuth=lrevised_azimuth
-    call rttov_scatt (errorstatus,          & ! out 
-                      & opts_scatt,           &! in
-                    & kflevg,               & ! in
-                    & chanprof,             & ! in
-                    & frequencies,          & ! in
-                    & profiles_fw,          & ! in  
-                    & cld_profiles_fw,      & ! in
-                    & coef_pointer      ,   & ! in
-                    & scatt_coef_pointer,   & ! in
-                    & calcemiss,            & ! in
-                    & emissivity_fw,        & ! inout
-                    & radiance_fw,          & ! inout 
-                    & ptau = ztau,          & ! out, optional
-                    & tausfc_clr = tausfc)    ! out optional transmittance from surface Clear Column
+      if(nchannels > 0) then
 
-    if (errorstatus == errorstatus_fatal) then
-       write (nulerr,*) 'MWAVE_OBSOP_RTTOV: rttov_scatt error'
-    endif        
+        do i_proma = 1, kproma
+          profiles_fw (i_proma) % zenangle = zunique_zenith(i_proma)
+        enddo
 
-    do i_btout = 1, nchannels
-       i_proma = chanprof(i_btout) % prof
-       i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
-    
-        prad_tb_fw  (i_proma,i_chan) = prad_tb_fw  (i_proma,i_chan) + radiance_fw % bt (i_btout)    
-        prad_tb_clr (i_proma,i_chan) = radiance_fw % bt_clear (i_btout)  ! The same for all independent columns        
-        prad_ee_out (i_proma,i_chan) = prad_ee_out (i_proma,i_chan) + emissivity_fw(i_btout) % emis_out
-        prad_tausfc_clr (i_proma,i_chan) = prad_tausfc_clr (i_proma,i_chan) + tausfc(i_btout)       
+        call rttov_scatt_setupindex (kproma, kchannels, coef_pointer, &
+          & nchannels, chanprof(1:nchannels), frequencies(1:nchannels), lchannel_subset=luse)
 
-        ! Pass out transmittances and average
-        ptau(i_proma,i_chan,:) = ptau(i_proma,i_chan,:) + ztau(i_btout,:)
+        ! Emissivity
+        do i_btout = 1, nchannels
+          i_proma = chanprof(i_btout) % prof
+          i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
 
-      enddo    
-    end do    
-    
-    prad_tb_fw(:,:)  = prad_tb_fw(:,:) / kcol
-    prad_ee_out(:,:) = prad_ee_out(:,:) / kcol
-    prad_tausfc_clr(:,:) = prad_tausfc_clr(:,:) / kcol
-    ptau(:,:,:) =  ptau(:,:,:) / kcol
+          emissivity_fw(i_btout) % emis_in  = prad_ee_fw (i_proma,i_chan)
+          emissivity_fw(i_btout) % emis_out = rmdi
+          tausfc(i_btout)         = rmdi
+        end do
 
-    ! De-allocate radiance results arrays 
-    call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg-1, ideallocate)
-    if ( erroralloc /= errorstatus_success ) then
-      call ABOR1('ONEDVAR_OBSOP_RTTOV: memory deallocation failed')
-    endif 
- 
+        Do jj = 1,nchannels
+          calcemiss(jj) = .false.
+          If( emissivity_fw(jj) % emis_in  > 1.5_JPRB ) calcemiss(jj) = .true.
+          If( emissivity_fw(jj) % emis_in  < .01_JPRB ) calcemiss(jj) = .true.
+        End Do
+
+        ! Allocate radiance results arrays
+        call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg, iallocate)
+        if ( erroralloc /= errorstatus_success ) then
+          call ABOR1('MWAVE_OBSOP_RTTOV: memory allocation failed')
+        endif 
+        allocate( ztau(nchannels,kflevg+1) )
+
+        do icol = 1, kcol
+
+          if (kcol > 1) then
+            do i_proma = 1, kproma
+
+              ! Overwrite hydro profiles to simulate multiple independent columns
+              call rttov_distribute_hydro(kcol, icol, kflevg, phys_cwc_fw(i_proma,:), &
+                & phys_cic_fw(i_proma,:), phys_cc_fw(i_proma,:), &
+                & phys_rain_fw(i_proma,:), phys_snow_fw(i_proma,:), phys_crain_fw(i_proma,:), phys_csnow_fw(i_proma,:), &
+                & 0.05_JPRB, cld_profiles_fw(i_proma)) ! AJGDB 0.05
+
+            enddo
+          endif 
+
+          errorstatus = errorstatus_success
+          opts_scatt%lusercfrac=.true.
+          call rttov_scatt (errorstatus,      & ! out
+                      & opts_scatt,           & ! in
+                      & kflevg,               & ! in
+                      & chanprof(1:nchannels),& ! in
+                      & frequencies(1:nchannels), & ! in
+                      & profiles_fw,          & ! in  
+                      & cld_profiles_fw,      & ! in
+                      & coef_pointer      ,   & ! in
+                      & scatt_coef_pointer,   & ! in
+                      & calcemiss(1:nchannels), & ! in
+                      & emissivity_fw(1:nchannels), & ! inout
+                      & radiance_fw,          & ! inout 
+                      & ptau = ztau,          & ! out, optional
+                      & tausfc_clr = tausfc(1:nchannels)) ! out optional transmittance from surface Clear Column
+
+          if (errorstatus == errorstatus_fatal) then
+            write (nulerr,*) 'MWAVE_OBSOP_RTTOV: rttov_scatt error'
+          endif
+
+          do i_btout = 1, nchannels
+            i_proma = chanprof(i_btout) % prof
+            i_chan  = chanprof(i_btout) % chan   ! does not work for RTTOV-8 coeff. files b/c nchannels=nfrequencies!!!
+
+            prad_tb_fw  (i_proma,i_chan) = prad_tb_fw  (i_proma,i_chan) + radiance_fw % bt (i_btout)    
+            prad_tb_clr (i_proma,i_chan) = radiance_fw % bt_clear (i_btout)  ! The same for all independent columns        
+            prad_ee_out (i_proma,i_chan) = prad_ee_out (i_proma,i_chan) + emissivity_fw(i_btout) % emis_out
+            prad_tausfc_clr (i_proma,i_chan) = prad_tausfc_clr (i_proma,i_chan) + tausfc(i_btout)       
+
+            ! Pass out transmittances and average
+            ptau(i_proma,i_chan,:) = ptau(i_proma,i_chan,:) + ztau(i_btout,:)
+
+          enddo
+        end do
+
+        ! Average over any multiple independent columns
+        do i_btout = 1, nchannels
+          i_proma = chanprof(i_btout) % prof
+          i_chan  = chanprof(i_btout) % chan 
+          prad_tb_fw(i_proma,i_chan)  = prad_tb_fw(i_proma,i_chan) / kcol
+          prad_ee_out(i_proma,i_chan) = prad_ee_out(i_proma,i_chan) / kcol
+          prad_tausfc_clr(i_proma,i_chan) = prad_tausfc_clr(i_proma,i_chan) / kcol
+          ptau(i_proma,i_chan,:) =  ptau(i_proma,i_chan,:) / kcol
+        enddo
+
+        ! De-allocate radiance results arrays
+        call rttov_alloc_rad ( erroralloc, nchannels, radiance_fw, kflevg, ideallocate)
+        if ( erroralloc /= errorstatus_success ) then
+          call ABOR1('ONEDVAR_OBSOP_RTTOV: memory deallocation failed')
+        endif
+        deallocate(ztau)
+
+      else
+        lcall_rttov=.false.
+      endif
+    enddo
+
     deallocate( emissivity_fw, frequencies, calcemiss, chanprof, tausfc)
-       
+
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV',1,zhook_handle)        
-    
+
     END SUBROUTINE mwave_obsop_rttov

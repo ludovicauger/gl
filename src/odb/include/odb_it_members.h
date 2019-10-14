@@ -213,6 +213,10 @@ real(kind=jprd), pointer                   :: rank_cld_at_radiance_body => null(
 real(kind=jprd), pointer                   :: tausfc_at_radiance_body => null()
 real(kind=jprd), pointer                   :: skintemp_retr_at_radiance_body => null()
 real(kind=jprd), pointer                   :: tbclear_at_radiance_body => null()
+<<<<<<< HEAD
+=======
+real(kind=jprd), pointer                   :: zenith_by_channel_at_radiance_body => null()
+>>>>>>> mf-CY46T1_bf.02
 real(kind=jprd), pointer                   :: emis_rtin_at_radiance_body => null()
 real(kind=jprd), pointer                   :: emis_atlas_at_radiance_body => null()
 real(kind=jprd), pointer                   :: emis_atlas_error_at_radiance_body => null()
@@ -414,6 +418,10 @@ real(kind=jprd), pointer                   :: wdeff_bcorr_at_body => null()
 real(kind=jprd), pointer                   :: an_depar_at_body => null()
 real(kind=jprd), pointer                   :: fg_depar_at_body => null()
 real(kind=jprd), pointer                   :: actual_depar_at_body => null()
+<<<<<<< HEAD
+=======
+real(kind=jprd), pointer                   :: actual_ndbiascorr_at_body => null()
+>>>>>>> mf-CY46T1_bf.02
 real(kind=jprd), pointer                   :: qc_a_at_body => null()
 real(kind=jprd), pointer                   :: qc_l_at_body => null()
 real(kind=jprd), pointer                   :: qc_pge_at_body => null()

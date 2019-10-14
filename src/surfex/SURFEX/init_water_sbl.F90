@@ -3,8 +3,14 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
+<<<<<<< HEAD
     SUBROUTINE INIT_WATER_SBL(SB, PPA, PPS, PTA, PQA, PRHOA, PU, PV, PRAIN, PSNOW,     &
                               PSFTH, PSFTQ, PZREF, PUREF, PTS, PZ0 )
+=======
+    SUBROUTINE INIT_WATER_SBL(KLVL, PPA, PPS, PTA, PQA, PRHOA, PU, PV, PRAIN, PSNOW,     &
+                              PSFTH, PSFTQ, PZREF, PUREF, PTS, PZ0, PZ, YDATMTURB,       &
+                              PT, PQ, PWIND, PTKE, PP)
+>>>>>>> mf-CY46T1_bf.02
 !     #################################################################################
 !
 !!****  *INIT_WATER_SBL* - inits water SBL profiles
@@ -32,6 +38,7 @@ USE MODD_CANOPY_n, ONLY : CANOPY_t
 !
 USE MODD_CSTS,             ONLY : XCPD, XRD, XP00, XTT, XG
 USE MODD_CANOPY_TURB,      ONLY : XALPSBL
+USE MODD_SURF_ATM_TURB_n,  ONLY : SURF_ATM_TURB_t
 !
 USE MODI_CLS_WIND
 USE MODI_CLS_TQ
@@ -60,6 +67,7 @@ REAL, DIMENSION(:), INTENT(IN)  :: PUREF     ! height of wind forcing           
 REAL, DIMENSION(:), INTENT(IN)  :: PTS       ! surface temperature
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PZ0       ! roughness length
+TYPE(SURF_ATM_TURB_t), INTENT(IN )   :: YDATMTURB ! atmospheric turbulence parameters
 REAL, DIMENSION(:), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PSFTQ     ! flux of water vapor                   (kg/m2/s)
 !
@@ -110,7 +118,7 @@ ZWIND(:) = SQRT(PU**2+PV**2)
 DO J=1,5
   CALL WATER_FLUX(PZ0, PTA, ZEXNA, PRHOA, PTS, ZEXNS, ZQA, PRAIN, &
                   PSNOW, XTT, ZWIND, PZREF, PUREF,                &
-                  PPS, GHANDLE_SIC, ZQSAT,  PSFTH, PSFTQ, ZUSTAR, &
+                  PPS, GHANDLE_SIC, ZQSAT, YDATMTURB, PSFTH, PSFTQ, ZUSTAR, &
                   ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )
 ENDDO
 !

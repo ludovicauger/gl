@@ -6,13 +6,11 @@ program TestAMD_DataStructure
   !
   !     Modifications
   !      31-Jan-2006 D. Tan      Original version
-  !      12-May-2006 D. Tan      Null use of ParKind1 module
   !      19-Oct-2007 P. Poli     split AMD_DataType in two parts:
   !                              AMD_HDR_DataType and AMD_BRC_DataType
   !      16-Jan-2008 J. de Kloe  phase out integer kind i_
   !
   !  #]
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_Datastructure
   USE Logging, only: program_abort
   USE ErrorHandler, only: no_error

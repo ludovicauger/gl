@@ -28,6 +28,7 @@ CREATE TABLE body AS (
   an_depar              pk9real,                     // OBSERVED MINUS ANALYSED VALUE
   fg_depar              pk9real,                     // OBSERVED MINUS FIRST GUESS VALUE
   actual_depar          pk9real,                     // We store the actual departure during the minimization
+  actual_ndbiascorr     pk9real,                     // Store the actual normalised bias difference during minimisation
   qc_a                  pk9real,                     // VAR QC prior probability of gross error (by variable and obstype) 
   qc_l                  pk9real,                     // VAR QC width of the distribution
   qc_pge                pk9real,                     // VAR QC a posteriori probability of gross error

@@ -1,6 +1,7 @@
 MODULE YOMDPHY
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE ISO_C_BINDING
 IMPLICIT NONE
 SAVE
 
@@ -28,7 +29,6 @@ SAVE
 !     NCOM : number of levels in OCEAN MIXED LAYER   !KPP
 !     NCSS : number of levels in SOILB
 !     NCSV : number of levels in VEGET
-!     NCSN : number of levels in SNOWC
 !     NCWV : number of levels in WAVES
 !     NCXP : number of levels in EXTRP
 !     NCSI : number of sea-ice levels
@@ -120,7 +120,6 @@ INTEGER(KIND=JPIM) :: NCOM
 INTEGER(KIND=JPIM) :: NCSS
 INTEGER(KIND=JPIM) :: NSOTY
 INTEGER(KIND=JPIM) :: NCSV
-INTEGER(KIND=JPIM) :: NCSN
 INTEGER(KIND=JPIM) :: NCWV
 INTEGER(KIND=JPIM) :: NCXP
 INTEGER(KIND=JPIM) :: NCSI
@@ -179,5 +178,7 @@ REAL(KIND=JPRB),ALLOCATABLE:: DZLAT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: DZLON(:)
 
 INTEGER(KIND=JPIM) :: NVLA ! ENDUTRA
+
+TYPE(C_PTR)      :: YDSURF
 !     ------------------------------------------------------------------
 END MODULE YOMDPHY

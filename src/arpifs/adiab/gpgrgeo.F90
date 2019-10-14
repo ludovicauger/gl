@@ -1,10 +1,16 @@
 !OCL  NOEVAL
-SUBROUTINE GPGRGEO(YDGEOMETRY,LDNHDYN,KPROMA,KD,KF,KFLEV,&
- & PREHYDSPRE,PT,PR,PRTL,PRTM,&
+SUBROUTINE GPGRGEO(&
+ ! --- INPUT -----------------------------------------------------------------
+ & YDGEOMETRY,KPROMA,KD,KF,KFLEV,&
+ & PRT,PRTL,PRTM,&
  & PLNPR,PALPH,PXYBDER,&
- & PQCHAL,PQCHAM,&
  & POROGL,POROGM,&
- & PHIFL,PHIFM,PHIHL,PHIHM,PNH1L,PNH1M)  
+ ! --- OUTPUT ----------------------------------------------------------------
+ & PHIFL,PHIFM,PHIHL,PHIHM,&
+ ! --- OPTIONAL INPUT --------------------------------------------------------
+ & LDNHEE,PRNHPPI,PQCHAL,PQCHAM,&
+ ! --- OPTIONAL OUTPUT -------------------------------------------------------
+ & PNH1L,PNH1M)  
 
 !**** *GPGRGEO* - Computes half and full level gradient of geopotential height "gz".
 
@@ -14,20 +20,20 @@ SUBROUTINE GPGRGEO(YDGEOMETRY,LDNHDYN,KPROMA,KD,KF,KFLEV,&
 !      Expression of this term is:
 
 !       grad (gz) = grad Phi_s
-!       + vnabla {int[prehyd'=prehyds to prehyd] (-RT/pre) d prehyd'}
+!       + grad {int[prehyd'=prehyds to prehyd] (-RT/pre) d prehyd'}
 
 !      where: 
-!       - "grad" is the semi-reduced horizontal gradient operator.
-!         (grad = (rs/a) vnabla = M vnabla').
 !       - "Phi_s = g z[surf]" is the surface orography.
 !       - "prehyd" is the hydrostatic pressure.
 !       - "pre" is the total pressure including non-hydrostatic effects.
 !       - "prehyds" is the surface hydrostatic pressure.
 !       - "R" is the air constant (including water contribution).
 !       - "T" is the temperature.
-!       - "rs" is the pseudo-radius (for more details see routine "gpvcrs").
 
-!      Discretisation of the semi-reduced gradient of geopotential height yields:
+!      For the NHQE and the HYD model, pre is replaced by prehyd, some terms disappear.
+!      For the NHQE model, T is a modified temperature
+
+!      Discretisation of the gradient of geopotential height yields:
 
 !      * "grad (gz)" at half level "lbar":
 
@@ -37,10 +43,6 @@ SUBROUTINE GPGRGEO(YDGEOMETRY,LDNHDYN,KPROMA,KD,KF,KFLEV,&
 !        + sum[k=L to l+1] (prehyd/pre)[k] R[k] T[k] delta[k]
 !          { (grad(prehyd)/prehyd)[k] - (grad(pre)/pre)[k] }
 
-!        Term "sum[k=L to l+1] (prehyd/pre)[k] R[k] T[k] delta[k]
-!          { (grad(prehyd)/prehyd)[k] - (grad(pre)/pre)[k] }"
-!        is zero in the hydrostatic model.
-
 !      * "grad (gz)" at full level "l":
 
 !        (grad (gz))[l] = (grad (gz))[lbar]
@@ -49,23 +51,6 @@ SUBROUTINE GPGRGEO(YDGEOMETRY,LDNHDYN,KPROMA,KD,KF,KFLEV,&
 !        + (prehyd/pre)[l] R[l] T[l] alpha[l]
 !          { (grad(prehyd)/prehyd)[l] - (grad(pre)/pre)[l] }
 
-!        Term "(prehyd/pre)[l] R[l] T[l] alpha[l]
-!          { (grad(prehyd)/prehyd)[l] - (grad(pre)/pre)[l] }"
-!        is zero in the hydrostatic model.
-
-!      "alpha[l]" and "delta[l]" are computed in routine "gpxyb" and
-!      have discretisations depending on the integer variable "NDLNPR".
-
-!      "(grad (alpha))[l]" and "(grad (delta))[l]"
-!      are computed in routine "gpgrxyb" and
-!      have discretisations depending on the integer variable "NDLNPR".
-
-!      "(grad(prehyd)/prehyd)[l]" is computed in routine "gpxyb" and
-!      has discretisations depending on the integer variable "NDLNPR".
-
-!      "(grad(pre)/pre)[l]" is computed in routine "gnhgrpre".
-!      It is used only in the NH model.
-
 !**   Interface.
 !     ----------
 !        *CALL* *GPGRGEO(...)
@@ -73,23 +58,17 @@ SUBROUTINE GPGRGEO(YDGEOMETRY,LDNHDYN,KPROMA,KD,KF,KFLEV,&
 !        Explicit arguments :
 !        --------------------
 !         * INPUT:
-!           LDNHDYN      : .F./.T.: hydrostatic/non hydrostatic model.
+!           YDGEOMETRY   : structure containing all geometry
 !           KPROMA       : horizontal dimension
 !           KD           : start of work
 !           KF           : working length
 !           KFLEV        : number of levels
-!           PREHYDSPRE   : "prehyd/pre" at full levels. Contains "1" if hydrostatic
-!           PR           : "R(air)" at full levels
-!           PT           : temperature "T" at full levels
+!           PRT          : (RT) at full levels
 !           PRTL         : zonal component of "grad (RT)" at full levels
 !           PRTM         : meridian component of "grad (RT)" at full levels
-!           PLNPR        : "delta" at full levels (is equal to
-!                          "log(prehyd[lbar]/prehyd[lbar-1])" if "ndlnpr=0")
+!           PLNPR        : "delta" at full levels
 !           PALPH        : "alpha" at full levels
 !           PXYBDER      : contains grad(delta), grad(alpha), grad(alpha + log prehyd)
-!           PQCHAL,PQCHAM: zonal and meridian components of
-!                          "grad(log(pre/prehyd))=(grad pre)/pre - (grad(prehyd))/prehyd"
-!                          at full levels
 !           POROGL       : zonal component of "grad(surf orography)"
 !           POROGM       : meridian component of "grad(surf orography)"
 
@@ -99,9 +78,16 @@ SUBROUTINE GPGRGEO(YDGEOMETRY,LDNHDYN,KPROMA,KD,KF,KFLEV,&
 !           PHIHL        : zonal component of "grad (gz)" at half levels
 !           PHIHM        : merid component of "grad (gz)" at half levels
 
+!         * INPUT OPTIONAL:
+!           LDNHEE       : .T.: fully elastic non hydrostatic (NHEE) model.
+!                          .F.: hydrostatic or NHQE model.
+!           PRNHPPI      : "prehyd/pre" at full levels.
+!           PQCHAL,PQCHAM: zonal and meridian components at full levels of
+!                          "grad(log(pre/prehyd))=(grad pre)/pre - (grad(prehyd))/prehyd"
+
 !         * OUTPUT OPTIONAL:
-!           PNH1L        : zonal comp of RT grad(log(prehyd/pre)) at full layers
-!           PNH1M        : merid comp of RT grad(log(prehyd/pre)) at full layers
+!           PNH1L        : zonal comp of RT grad(log(prehyd/pre)) at full levels
+!           PNH1M        : merid comp of RT grad(log(prehyd/pre)) at full levels
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -120,21 +106,21 @@ SUBROUTINE GPGRGEO(YDGEOMETRY,LDNHDYN,KPROMA,KD,KF,KFLEV,&
 !     Author.
 !     -------
 !      K. YESSAD
-!      Original : 00-08-11
+!      Original : 2000-08-11
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. YESSAD: Mar 2006: Save some quantities in optional arg for TL/AD.
 !      K. Yessad (Dec 2008): remove dummy CDLOCK
 !      K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
+!      K. Yessad (June 2017): Introduce NHQE model.
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCVER  , ONLY : LVERTFE, LVFE_INTB
-USE INTDYN_MOD,ONLY : YYTXYBDER
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
+USE YOMCVER      , ONLY : LVERTFE
+USE INTDYN_MOD   , ONLY : YYTXYBDER
 
 !     ------------------------------------------------------------------
 
@@ -143,25 +129,24 @@ IMPLICIT NONE
 TYPE(GEOMETRY),    INTENT(IN)    :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-LOGICAL           ,INTENT(IN)    :: LDNHDYN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDSPRE(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXYBDER(KPROMA,KFLEV,YYTXYBDER%NDIM)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIFM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIHL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIHM(KPROMA,0:KFLEV) 
+LOGICAL,OPTIONAL,INTENT(IN)          :: LDNHEE
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)  :: PRNHPPI(KPROMA,KFLEV) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)  :: PQCHAL(KPROMA,KFLEV) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)  :: PQCHAM(KPROMA,KFLEV) 
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PNH1L(KPROMA,KFLEV)
 REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PNH1M(KPROMA,KFLEV)
 
@@ -169,15 +154,16 @@ REAL(KIND=JPRB),OPTIONAL,INTENT(OUT) :: PNH1M(KPROMA,KFLEV)
 
 REAL(KIND=JPRB) :: ZNH1L(KPROMA,KFLEV), ZNH1M(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZGPHL(KPROMA,0:KFLEV), ZGPHM(KPROMA,0:KFLEV)
-REAL(KIND=JPRB) :: ZINL(KPROMA,KFLEV) , ZINM(KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZIN(KPROMA,0:KFLEV+1)
+REAL(KIND=JPRB) :: ZINL(KPROMA,0:KFLEV+1), ZINM(KPROMA,0:KFLEV+1)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
+LOGICAL         :: LLNHEE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "verint.intfb.h"
+#include "abor1.intfb.h"
+#include "verdisint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -185,15 +171,30 @@ IF (LHOOK) CALL DR_HOOK('GPGRGEO',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IF (PRESENT(LDNHEE)) THEN
+  LLNHEE=LDNHEE
+ELSE
+  LLNHEE=.FALSE.
+ENDIF
+
+! Remarks:
+!  if LLNHEE=T: PRNHPPI, PQCHAL and PQCHAM are used and should be present
+!  if LLNHEE=F: PRNHPPI, PQCHAL and PQCHAM should not be used
+IF ( LLNHEE.AND. .NOT.(PRESENT(PRNHPPI).AND.PRESENT(PQCHAL).AND.PRESENT(PQCHAM)) ) THEN
+  CALL ABOR1(' GPGRGEO: missing input PRNHPPI, PQCHAL, PQCHAM !!!')
+ENDIF
+
+!     ------------------------------------------------------------------
+
 !*    1. Computation of term:
 !        R[l] T[l] {(grad(prehyd)/prehyd)[l] - (grad(pre)/pre)[l]}
-!        according to "lnhdyn".
+!        according to "llnhee".
 
-IF (LDNHDYN) THEN
+IF (LLNHEE) THEN
 
   DO JLEV=1,KFLEV
-    ZNH1L(KD:KF,JLEV)=-PR(KD:KF,JLEV)*PT(KD:KF,JLEV)*PQCHAL(KD:KF,JLEV)
-    ZNH1M(KD:KF,JLEV)=-PR(KD:KF,JLEV)*PT(KD:KF,JLEV)*PQCHAM(KD:KF,JLEV)
+    ZNH1L(KD:KF,JLEV)=-PRT(KD:KF,JLEV)*PQCHAL(KD:KF,JLEV)
+    ZNH1M(KD:KF,JLEV)=-PRT(KD:KF,JLEV)*PQCHAM(KD:KF,JLEV)
   ENDDO
 
 ELSE
@@ -216,67 +217,101 @@ DO JROF=KD,KF
   PHIHM(JROF,KFLEV)=POROGM(JROF)
 ENDDO
 
-DO JLEV=KFLEV,1,-1
-  DO JROF=KD,KF
-    PHIHL(JROF,JLEV-1)= PHIHL(JROF,JLEV)&
-     & +PLNPR(JROF,JLEV)*PREHYDSPRE(JROF,JLEV)*&
-     & (PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
-     & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*PREHYDSPRE(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV)  
-    PHIHM(JROF,JLEV-1)= PHIHM(JROF,JLEV)&
-     & +PLNPR(JROF,JLEV)*PREHYDSPRE(JROF,JLEV)*&
-     & (PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
-     & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*PREHYDSPRE(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV)  
+IF (LLNHEE) THEN
+  DO JLEV=KFLEV,1,-1
+    DO JROF=KD,KF
+      PHIHL(JROF,JLEV-1)= PHIHL(JROF,JLEV)&
+       & +PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)*(PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
+       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*PRNHPPI(JROF,JLEV)*PRT(JROF,JLEV)
+      PHIHM(JROF,JLEV-1)= PHIHM(JROF,JLEV)&
+       & +PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)*(PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
+       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*PRNHPPI(JROF,JLEV)*PRT(JROF,JLEV)
+    ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO JLEV=KFLEV,1,-1
+    DO JROF=KD,KF
+      PHIHL(JROF,JLEV-1)= PHIHL(JROF,JLEV)&
+       & +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*PRT(JROF,JLEV)
+      PHIHM(JROF,JLEV-1)= PHIHM(JROF,JLEV)&
+       & +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*PRT(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
 
 !*    2.2 Calculation of "grad (gz)" at half levels.
 !         "alpha" and "grad alpha" terms contributions.
 
 IF(LVERTFE) THEN
-  DO JLEV=1,KFLEV
-    DO JROF=KD,KF
-      ZINL(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PREHYDSPRE(JROF,JLEV)*&
-       & (PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
-       & -PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*PREHYDSPRE(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV))&
-       & *YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)  
-      ZINM(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PREHYDSPRE(JROF,JLEV)*&
-       & (PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
-       & -PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*PREHYDSPRE(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV))&
-       & *YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)  
+
+  IF (LLNHEE) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KD,KF
+        ZINL(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)*&
+         & (PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
+         & -PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*PRNHPPI(JROF,JLEV)*PRT(JROF,JLEV))&
+         & *YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)  
+        ZINM(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRNHPPI(JROF,JLEV)*&
+         & (PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
+         & -PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*PRNHPPI(JROF,JLEV)*PRT(JROF,JLEV))&
+         & *YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)  
+      ENDDO
     ENDDO
-  ENDDO
-  IF ( LVFE_INTB ) THEN
-    ZIN(KD:KF,0) = 0.0_JPRB
-    ZIN(KD:KF,KFLEV+1) = 0.0_JPRB
-
-    ZIN(KD:KF,1:KFLEV) = ZINL(KD:KF,1:KFLEV)
-    CALL VERINT(KPROMA,KD,KF,KFLEV+2,KFLEV+1,YDGEOMETRY%YRVFE%RINTBF11,ZIN,ZGPHL,1)
-
-    ZIN(KD:KF,1:KFLEV) = ZINM(KD:KF,1:KFLEV)
-    CALL VERINT(KPROMA,KD,KF,KFLEV+2,KFLEV+1,YDGEOMETRY%YRVFE%RINTBF11,ZIN,ZGPHM,1)
   ELSE
-    CALL VERINT(KPROMA,KD,KF,KFLEV,KFLEV+1,YDGEOMETRY%YRVFE%RINTE,ZINL,ZGPHL,1)
-    CALL VERINT(KPROMA,KD,KF,KFLEV,KFLEV+1,YDGEOMETRY%YRVFE%RINTE,ZINM,ZGPHM,1)
+    DO JLEV=1,KFLEV
+      DO JROF=KD,KF
+        ZINL(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+         & -PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRL)*PRT(JROF,JLEV))&
+         & *YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)
+        ZINM(JROF,JLEV)=(-PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+         & -PXYBDER(JROF,JLEV,YYTXYBDER%M_LNPRM)*PRT(JROF,JLEV))&
+         & *YDGEOMETRY%YRVETA%VFE_RDETAH(JLEV)
+      ENDDO
+    ENDDO
   ENDIF
+
+  ZINL(KD:KF,0)=0.0_JPRB
+  ZINL(KD:KF,KFLEV+1)=0.0_JPRB
+  ZINM(KD:KF,0)=0.0_JPRB
+  ZINM(KD:KF,KFLEV+1)=0.0_JPRB
+  CALL VERDISINT(YDGEOMETRY%YRVFE,'IBOT','11',KPROMA,KD,KF,KFLEV,ZINL,ZGPHL)
+  CALL VERDISINT(YDGEOMETRY%YRVFE,'IBOT','11',KPROMA,KD,KF,KFLEV,ZINM,ZGPHM)
+
   DO JLEV=1,KFLEV
     DO JROF=KD,KF
       PHIFL(JROF,JLEV)=ZGPHL(JROF,JLEV-1)+POROGL(JROF)
       PHIFM(JROF,JLEV)=ZGPHM(JROF,JLEV-1)+POROGM(JROF)
     ENDDO
   ENDDO  
+
 ELSE
-  DO JLEV=1,KFLEV
-    DO JROF=KD,KF
-      PHIFL(JROF,JLEV)= PHIHL(JROF,JLEV)&
-       & +PALPH(JROF,JLEV)*PREHYDSPRE(JROF,JLEV)*&
-       & (PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
-       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHL)*PREHYDSPRE(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV)  
-      PHIFM(JROF,JLEV)= PHIHM(JROF,JLEV)&
-       & +PALPH(JROF,JLEV)*PREHYDSPRE(JROF,JLEV)*&
-       & (PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
-       & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHM)*PREHYDSPRE(JROF,JLEV)*PR(JROF,JLEV)*PT(JROF,JLEV)  
+
+  IF (LLNHEE) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KD,KF
+        PHIFL(JROF,JLEV)= PHIHL(JROF,JLEV)&
+         & +PALPH(JROF,JLEV)*PRNHPPI(JROF,JLEV)*(PRTL(JROF,JLEV)+ZNH1L(JROF,JLEV))&
+         & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHL)*PRNHPPI(JROF,JLEV)*PRT(JROF,JLEV)
+        PHIFM(JROF,JLEV)= PHIHM(JROF,JLEV)&
+         & +PALPH(JROF,JLEV)*PRNHPPI(JROF,JLEV)*(PRTM(JROF,JLEV)+ZNH1M(JROF,JLEV))&
+         & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHM)*PRNHPPI(JROF,JLEV)*PRT(JROF,JLEV)
+      ENDDO
     ENDDO
-  ENDDO
+  ELSE
+    DO JLEV=1,KFLEV
+      DO JROF=KD,KF
+        PHIFL(JROF,JLEV)= PHIHL(JROF,JLEV)&
+         & +PALPH(JROF,JLEV)*PRTL(JROF,JLEV)&
+         & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHL)*PRT(JROF,JLEV)
+        PHIFM(JROF,JLEV)= PHIHM(JROF,JLEV)&
+         & +PALPH(JROF,JLEV)*PRTM(JROF,JLEV)&
+         & +PXYBDER(JROF,JLEV,YYTXYBDER%M_ALPHM)*PRT(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
 ENDIF
 
 !     ------------------------------------------------------------------

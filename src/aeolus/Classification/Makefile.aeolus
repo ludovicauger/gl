@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     08-Apr-2005               #
-#    last change: 19-Jul-2011               #
+#    last change: 06-Apr-2017               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -32,16 +32,21 @@ include ../KVT_module/Objects.txt
 include ../DirectBinaryIO/Objects.txt
 
 # include a little file defining which LiteTestData objects to use
-include ../LiteTestData/Objects.txt
+#include ../LiteTestData/Objects.txt
 
 # include a little file defining which OpticalProperties objects to use
-include ../OpticalProperties/Objects.txt
+#include ../OpticalProperties/Objects.txt
 
 # include MolScat
-include ../MolScat/Objects.txt
+#include ../MolScat/Objects.txt
 
 # Definition of the objects for Meas_Selection_Weighting
-include ../Meas_Selection_Weighting/Objects.txt
+#include ../Meas_Selection_Weighting/Objects.txt
+
+# include L1B_BRC_Grouping
+#include ../L1B_BRC_Grouping/Objects.txt
+
+
 
 # include the dependency to the support and other modules 
 # in the compiler options
@@ -49,31 +54,33 @@ MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT) \
               $(MODINCFLAG)$(DEP_DATASTRUCTURES) \
               $(MODINCFLAG)$(DEP_XML) \
               $(MODINCFLAG)$(DEP_KVT_MODULE) \
-              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) \
-              $(MODINCFLAG)$(DEP_LITETESTDATA) \
-              $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
-              $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
-              $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS)
+              $(MODINCFLAG)$(DEP_DIRECTBINARYIO) 
+#              $(MODINCFLAG)$(DEP_LITETESTDATA) \
+#              $(MODINCFLAG)$(DEP_OPTICALPROPERTIES) \
+#              $(MODINCFLAG)$(DEP_MOLSCAT_MODULE) \
+#              $(MODINCFLAG)$(DEP_SELANDWEIGHMEASUREMENTS) \
+#	      $(MODINCFLAG)$(DEP_BRC_GROUPING)
 MYLINKFLAGS = $(MYF90FLAGS)
 
 # executables to be made by this script
 EXECUTABLE1 = TestClassification
+EXECUTABLE2 = TestConstructObs
 
 # objects needed by the executable
 DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
                $(OBJECTS_DATASTRUCTURES) \
                $(OBJECTS_XML) \
                $(OBJECTS_KVT_MODULE) \
-               $(OBJECTS_DIRECTBINARYIO) \
-               $(OBJECTS_LITETESTDATA) \
-               $(OBJECTS_OPTICALPROPERTIES) \
-               $(OBJECTS_MOLSCAT_MODULE) \
-               $(OBJECTS_SELANDWEIGHMEASUREMENTS)
+               $(OBJECTS_DIRECTBINARYIO)
+
+DEP_OBJECTS2 = $(DEP_OBJECTS1)
 
 OBJECTS1    = classification.o construct_obs.o $(DEP_OBJECTS1)
 
+OBJECTS2    = construct_obs.o $(DEP_OBJECTS2)
+
 # make all test programs when make is used without options
-all: $(EXECUTABLE1)
+all: $(EXECUTABLE1) $(EXECUTABLE2)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
@@ -82,8 +89,17 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
                 $(EXECUTABLE1).o $(OBJECTS1) \
                 $(LIBS_DIR) $(LIBS)
 
+# link the second executable
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS2) \
+                $(LIBS_DIR) $(LIBS)
+
 # make all needed object files
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
 
 # make the classification module
 classification.o: classification.F90 $(DEP_OBJECTS1)
@@ -119,6 +135,9 @@ $(OBJECTS_MOLSCAT_MODULE):
 
 $(OBJECTS_SELANDWEIGHMEASUREMENTS):
 	cd $(DEP_SELANDWEIGHMEASUREMENTS); $(MAKE) -f Makefile.aeolus
+
+$(OBJECTS_BRC_GROUPING):
+	cd $(DEP_BRC_GROUPING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

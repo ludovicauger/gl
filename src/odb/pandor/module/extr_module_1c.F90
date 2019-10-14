@@ -10,7 +10,7 @@
 
 MODULE EXTR_MODULE_1C
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 implicit none
 
 
@@ -33,7 +33,7 @@ INTEGER(KIND=JPIM) :: NBRESM, NBSAT, NTSAT(JP_NBSAT), NTNBOBSAT(JP_NBSAT)
 !  CD CONST : comdeck des constantes
 !-----------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: NULOUT, NULNAM0, NULTOVS, NULARCH, NMDI
-REAL(KIND=JPRB) :: RMDI, PI
+REAL(KIND=JPRD) :: RMDI, PI
 
 !  CD REFSAT : comdeck des parametres satellites du CMAFOC
 !         NTINDSAT(x,1)="adresse" identifiant 
@@ -46,8 +46,8 @@ INTEGER(KIND=JPIM) :: NBSATCMA, NTINDSAT(JP_NBSAT,2)
 INTEGER(KIND=JPIM), PARAMETER :: JP_NBPRED=4
 TYPE DATA_TOVS
 INTEGER(KIND=JPIM) :: ndate, nheur, nciel, npos, nscan
-REAL(KIND=JPRB) :: vzsurf, vlat, vlon
-REAL(KIND=JPRB) :: vozo, prede(JP_NBPRED)
+REAL(KIND=JPRD) :: vzsurf, vlat, vlon
+REAL(KIND=JPRD) :: vozo, prede(JP_NBPRED)
 END TYPE DATA_TOVS
 
 !   Definition du type ref_reseau  

@@ -32,6 +32,7 @@ SUBROUTINE INIT_PGD_SURF_ATM (YSC, HPROGRAM,HINIT,HATMFILE,HATMFILETYPE, &
 !
 !
 USE MODD_SURFEX_n, ONLY : SURFEX_t
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODD_TYPE_DATE_SURF, ONLY : DATE
 !
@@ -71,6 +72,7 @@ REAL,             DIMENSION(0,1):: ZSCA_ALB  ! diffuse albedo for each band
 REAL,             DIMENSION(0)  :: ZEMIS     ! emissivity
 REAL,             DIMENSION(0)  :: ZTSRAD    ! radiative temperature
 REAL,             DIMENSION(0)  :: ZTSURF    ! radiative temperature
+TYPE(SURF_ATM_TURB_t) :: YLATMTURB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-------------------------------------------------------------------------------------
 !
@@ -86,7 +88,11 @@ TDATE_END%DAY = KDAY
                       0,0,1,YSV,ZCO2,ZRHOA,                      &
                       ZZENITH,ZAZIM,ZSW_BANDS,ZDIR_ALB,ZSCA_ALB, &
                       ZEMIS,ZTSRAD,ZTSURF,                       &
+<<<<<<< HEAD
                       KYEAR, KMONTH, KDAY, PTIME, TDATE_END,     &
+=======
+                      KYEAR, KMONTH, KDAY, PTIME,YLATMTURB,      &
+>>>>>>> mf-CY46T1_bf.02
                       HATMFILE,HATMFILETYPE, 'OK'                )  
 !
 IF (LHOOK) CALL DR_HOOK('INIT_PGD_SURF_ATM',1,ZHOOK_HANDLE)

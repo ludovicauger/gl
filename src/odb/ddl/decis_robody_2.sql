@@ -10,7 +10,7 @@ SET $kset = 0;
 SET $tslot = -1;
 
 CREATE VIEW decis_robody_2 AS
-  SELECT seqno,                        // r/o; MUST BECOME FIRST
+  SELECT seqno,                        // r/o; MUST COME FIRST
          entryno,                      // r/o
          datum_event1@body  UPDATED,         // possibly updated (in ECMA)
          datum_status@body  UPDATED,         // possibly updated (in ECMA)

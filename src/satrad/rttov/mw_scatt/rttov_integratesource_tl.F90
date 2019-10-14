@@ -67,8 +67,8 @@ Subroutine rttov_integratesource_tl (&
   ! Imported Type Definitions:
 
   Use rttov_types, Only :    &
-       & profile_scatt_aux    ,&
-       & geometry_Type 
+       & rttov_profile_scatt_aux    ,&
+       & rttov_geometry 
 
   Use parkind1, Only : jpim     ,jprb
 !INTF_OFF
@@ -84,9 +84,9 @@ Subroutine rttov_integratesource_tl (&
   Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of channels*profiles=radiances
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (profile_scatt_aux), Intent(in) :: scatt_aux         ! Auxiliary profile variables for RTTOV_SCATT
-  Type (profile_scatt_aux), Intent(in) :: scatt_aux_tl      ! Auxiliary profile variables for RTTOV_SCATT
-  Type (geometry_Type),     Intent(in) :: angles (nprofiles)! Zenith angles  
+  Type (rttov_profile_scatt_aux), Intent(in) :: scatt_aux         ! Auxiliary profile variables for RTTOV_SCATT
+  Type (rttov_profile_scatt_aux), Intent(in) :: scatt_aux_tl      ! Auxiliary profile variables for RTTOV_SCATT
+  Type (rttov_geometry),          Intent(in) :: angles (nprofiles)! Zenith angles
 
   Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dp       ! D+ for boundary conditions
   Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dm       ! D- for boundary conditions
@@ -250,8 +250,7 @@ Subroutine rttov_integratesource_tl (&
 
         if(lstable) then
 
-          jd_tl =  ( (scatt_aux_tl % ext (ichan,ilayer) * (-1.0_JPRB) * scatt_aux % lambda (ichan,ilayer) * &
-                & angles (iprof) % coszen &
+          jd_tl =  ( (scatt_aux_tl % ext (ichan,ilayer) * (-1.0_JPRB) * scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen &
                 & + scatt_aux_tl % lambda (ichan,ilayer) * scatt_aux % ext (ichan,ilayer) * angles (iprof) % coszen ) &
                 & * (1.0_JPRB/ztmp - scatt_aux % tau (ichan,ilayer) ) &
                 & / (scatt_aux % ext (ichan,ilayer) - scatt_aux % lambda (ichan,ilayer) * angles (iprof) % coszen) &
@@ -267,7 +266,7 @@ Subroutine rttov_integratesource_tl (&
                 & - scatt_aux % dz (iprof,ilayer) * scatt_aux % ext (ichan,ilayer) * ztmp_tl / ztmp &
                 & + scatt_aux % ext (ichan,ilayer) * scatt_aux_tl % dz (iprof,ilayer) ) &
                 & / (ztmp * angles (iprof) % coszen)
-          jd    = scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer) / (ztmp * angles (iprof) % coszen) 
+          jd    = scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer) / (ztmp * angles (iprof) % coszen)
   
         endif
 

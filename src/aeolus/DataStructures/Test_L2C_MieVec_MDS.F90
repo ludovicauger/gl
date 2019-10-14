@@ -21,7 +21,6 @@ program TestL2C_MieVec_MDS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2C_MieVec_MDS, only: L2C_MieVec_MDS_type, Init_L2C_MieVec_MDS, &
        Print_L2C_MieVec_MDS, &
        Get_ByteSize_L2C_Height_Bin_VW, Get_ByteSize_L2C_MieVec_MDS

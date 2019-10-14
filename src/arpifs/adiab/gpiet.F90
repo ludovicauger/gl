@@ -1,13 +1,13 @@
-SUBROUTINE GPIET(KPROMA,KSTART,KPROF,KFLEV,PQT0,PTT0,PCP,PRPRESF,PTETAE)
+SUBROUTINE GPIET(YDPHY,KPROMA,KSTART,KPROF,KFLEV,PQT0,PTT0,PCP,PRPRESF,PTETAE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY :  RD       ,RV       ,RCPD     ,RCPV     ,RETV     ,&
- & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,RATM     ,&
- & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
- & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMPHY   , ONLY : YRPHY
+ &                     RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,RATM     ,&
+ &                     RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
+ &                     RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+USE YOMPHY   , ONLY : TPHY
 
 !**** *GPIET*    Compute the isobaric equivalent temperature on model levels
 
@@ -47,6 +47,7 @@ USE YOMPHY   , ONLY : YRPHY
 
 IMPLICIT NONE
 
+TYPE(TPHY)        ,INTENT(IN)    :: YDPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -72,8 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPIET',0,ZHOOK_HANDLE)
-ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
-
+ASSOCIATE(LNEIGE=>YDPHY%LNEIGE)
 !     ------------------------------------------------------------------
 
 !*       1.COMPUTE ISOBARIC EQUIVALENT POT TEMPERATURE ON MODEL LEVELS

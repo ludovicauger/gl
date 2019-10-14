@@ -6,7 +6,11 @@ USE PARERR   , ONLY : JPMXESLV
 USE PARCMA   , ONLY : JPMXTOCH, JPMXOCT, JP_NUMEV 
 USE RTTOV_CONST  , ONLY : NINST
 USE YOM_YGFL , ONLY : JPGHG, JPCHEM_ASSIM
+<<<<<<< HEAD
 USE PARERSCA , ONLY : JPQCELL,JPICELL,JPHCELL,JPRCELL,JPSCELL
+=======
+USE PARERSCA , ONLY : JPQCELL,JPICELL,JPHCELL,JPRCELL,JPSCELL,JPFCELL,JPWCELL
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE VARNO_MODULE  , ONLY : NVNUMAX
 
@@ -20,8 +24,6 @@ SAVE
 !     D. VASILJEVIC    90/02/21  ECMWF
 
 !     modif. M.Jurasek 04/05/12  added radar reflectivity
-!            C.Payan   07/04/27  added WSCAT5_FAC (reduction factor for
-!            Quikscat)
 !            K. Scipal 08/05/05 added scat soil moisture
 !        Y.Tremolet    29-May-2008 Print Jo table by bins
 !        C.Payan       Feb-2011 37t1 SIGMAO_COEF defined now by obstype
@@ -30,7 +32,9 @@ SAVE
 !        C.Payan       06-Mar-2012 37t1_bf.04/38_main LSCATT_UPWDFLAG added
 !        C. Lupu       19-Nov-2014  Updates to sensors and platform lists from rttov_consts
 !        C.Payan       27-Apr-2015 Hscat and Rscat handling
-
+!        N. Bormann    1-Aug-2016 CVarBC
+!        F.Suzat       4/4/18 add Td2m for canari
+!        G. De Chiara  25-Apr-2017 FSCAT and WSCAT handling
 !*
 
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_U  = 1
@@ -81,6 +85,18 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_SMN=46 !normalised soil moisture
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_SFR=47 !L-band brightness temperature
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LRR=48 !log transform of precipitation
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LBS=49 !aerosol lidar backscatter
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_TD2=50 !2m td
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_N  =51 !n 
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_PMSL=52 !Mean sea-level pressure (Pa) 
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_PTEND=53 !Pressure tendency 
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_DU=54 !wind shear (du)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_DV=55 !wind shear (dv)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_VT=56 !virtual temperature (vt)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_TD=57 !upper air dew point (td)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_W =58 !past weather  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_WW =59 !present weather  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_VSP=66 !verticalspeed (vsp)  
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_TSTS=73 !sea water temperature (tsts)  
 
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  &  NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
@@ -92,7 +108,8 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_LRA,NVAR_CHEM,NVAR_GHG,NVAR_COD&
  & ,NVAR_RAO,NVAR_RFA,NVAR_ODA&
  & ,NVAR_DOW&
- & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS /)
+ & ,NVAR_SM, NVAR_SMN, NVAR_SFR, NVAR_LRR, NVAR_LBS&
+ & ,NVAR_TD2,NVAR_N,NVAR_PMSL /)
 
 CHARACTER(LEN=10), PARAMETER  :: &
  & CVAR_CHEM(JPCHEM_ASSIM)=(/'NO2       ',    'SO2       ',    'CO        ',    'CH2O      ',    'O3        '  /)
@@ -109,25 +126,21 @@ CHARACTER(LEN=10), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  & ,    'RFL       ',    'APD       ',    'RO        ',    'HLS       ',    'AOD       '&
  & ,    'LRA       ',CVAR_CHEM       ,CVAR_GHG        ,    'COD       ',    'RAO       '&
  & ,    'RFA       ',    'ODA       ',    'DOW       ',    'SM        ',    'SMN       '&
- & ,    'SFR       ',    'LRR       ',    'LBS       ' /)
+ & ,    'SFR       ',    'LRR       ',    'LBS       ',    'TD2       ',    'N         '&
+ & ,    'PMSL      '/)
 
 INTEGER(KIND=JPIM) , DIMENSION(NVNUMAX  ,JPNOTP  ) :: NOTVAR
 
 !*       1.3.2 ARRAY HOLDING SUB-OBS. TYPES POINTERS
 
-!     LQSCATT     L    .T.=>Scatterometer cost is quadratic.
+!                      Scatterometer cost is quadratic.
 !                      Only the ambiguous wind nearer the
 !                      high resolution first guess is used.
 !     LSCATT_UPWDFLAG     L    .T.=>depar2big flag updated at each trajectory!
 !                        Useful for Jo and other diagnostics (trHK,...)
 !                        default value .F. in defrun
-!     WSCAT5_FAC  R    reduction factor for NSCAT5 (Qscat data),used in hjo 
-!                      default (historical) value WSCAT5_FAC=0.25_jprb in defrun
-!     WSCAT6_FAC  R    reduction factor for NSCAT6 (Oscat/Hscat/Rscat data),used in hjo 
-!                      default (historical) value WSCAT6_FAC=0.25_jprb in defrun
 
-LOGICAL :: LQSCATT ,LSCATT_UPWDFLAG
-REAL(KIND=JPRB) :: WSCAT5_FAC,WSCAT6_FAC
+LOGICAL :: LSCATT_UPWDFLAG
 
 !* Variational Quality Control
 !     NITERQC     I    ITERATION NO. AT WHICH VARQC KICKS IN
@@ -137,9 +150,12 @@ REAL(KIND=JPRB) :: WSCAT5_FAC,WSCAT6_FAC
 !     RBGQC_RAD1C R    BACKG. CHECK LIMITS FOR 1C RADIANCES
 !     ROERR_RAD1C R    OBSERVATION ERRORS FOR 1C RADIANCES
 !     ROERR_QSCAT R    OBSERVATION ERRORS FOR QUIKSCAT WINDS
-!     ROERR_OSCAT R    OBSERVATION ERRORS FOR OCEANSAT-2 WINDS
-!     ROERR_HSCAT R    OBSERVATION ERRORS FOR HSCAT (HY-2A) WINDS
+!     ROERR_OSCAT R    OBSERVATION ERRORS FOR OCEANSAT-2/3 WINDS
+!     ROERR_HSCAT R    OBSERVATION ERRORS FOR HSCAT (HY-2B) WINDS
 !     ROERR_RSCAT R    OBSERVATION ERRORS FOR RapidSCAT WINDS
+!     ROERR_SSCAT R    OBSERVATION ERRORS FOR ScatSAT-1 WINDS
+!     ROERR_FSCAT R    OBSERVATION ERRORS FOR CFOSAT RFSCAT WINDS
+!     ROERR_WSCAT R    OBSERVATION ERRORS FOR FY-3E WindRAD WINDS
 !     LVARQCG     L    SWITCH VARIATIONAL QC ON/OFF GLOBALLY
 !     LQVARQC     L    SWITCH QUADRATIC VARIATIONAL QC ON/OFF
 !     LVARQC      L    SWITCH VARIATIONAL QC ON/OFF BY VAR. AND OBS-TYPE
@@ -158,6 +174,11 @@ REAL(KIND=JPRB) :: ROERR_OSCAT(JPICELL)
 REAL(KIND=JPRB) :: ROERR_HSCAT(JPHCELL)
 REAL(KIND=JPRB) :: ROERR_RSCAT(JPRCELL)
 REAL(KIND=JPRB) :: ROERR_SSCAT(JPSCELL)
+<<<<<<< HEAD
+=======
+REAL(KIND=JPRB) :: ROERR_FSCAT(JPFCELL)
+REAL(KIND=JPRB) :: ROERR_WSCAT(JPWCELL)
+>>>>>>> mf-CY46T1_bf.02
 LOGICAL :: LVARQCG
 LOGICAL :: LQVARQC
 LOGICAL :: LVARQC(JPXVAR,JPNOTP)
@@ -328,9 +349,10 @@ REAL(KIND=JPRB),ALLOCATABLE:: RTCLQC(:)
 !     ------------------------------------------------------------------
 !     JO TABLES
 !     FJOS is the actual one (reproducible)
-!     JOT is for diagnostics only.
+!     JO_TABLE in (jo_table_mod.F90) is for diagnostics only.
 
 REAL(KIND=JPRB), ALLOCATABLE :: FJOS(:)
+REAL(KIND=JPRB), ALLOCATABLE :: FJCVARBC(:) ! Contribution to the CVARBC cost function per hdr-entry
 REAL(KIND=JPRB), ALLOCATABLE :: FJOADJ(:)
 REAL(KIND=JPRB), ALLOCATABLE :: TIMEADJ(:)
 
@@ -339,35 +361,10 @@ INTEGER(KIND=JPIM) :: MOBSENS=0
 
 INTEGER(KIND=JPIM), PARAMETER :: JPST = 4       ! number of basic statuses (AJGDB!)
 
-!       JOT JO table, derived type
-TYPE JOTSUB_T
-  CHARACTER(LEN=32) :: SNAME                    ! name of sub-table
-  REAL(KIND=JPRB)   , POINTER :: COST(:,:)      ! cost function value
-  INTEGER(KIND=JPIM), POINTER :: COUNT(:,:)     ! data count (where fg_depar /= RMDI)
-  INTEGER(KIND=JPIM), POINTER :: COUNTALL(:,:)  ! data count (ALL data)
-  REAL(KIND=JPRB)   , POINTER :: OBIMPACT(:,:)  ! obs impact
-  REAL(KIND=JPRB)             :: OBSERR(JPXVAR) ! Sum of (obs error)**2
-  REAL(KIND=JPRB)             :: BGERR(JPXVAR)  ! Sum of (bg error)**2
-  INTEGER(KIND=JPIM)          :: CODETYPE       ! obs codetype from ODB
-  INTEGER(KIND=JPIM)          :: STATUS(JPXVAR,JPST) ! datum status summary 
-  INTEGER(KIND=JPIM), POINTER :: EVENT1(:,:)    ! datum event1 summary 
-END TYPE JOTSUB_T
-
-TYPE JOT_T
-  CHARACTER(LEN=32)       :: NAME               ! name of table entry
-  INTEGER(KIND=JPIM)      :: SIZE               ! size of sub-table
-  TYPE(JOTSUB_T), POINTER :: JOST(:)            ! Jo sub-table
-END TYPE JOT_T
-
-TYPE(JOT_T) :: JOT(JPNOTP)                      ! Jo-table
-
-INTEGER(KIND=JPIM) :: NJOTTSZ                   ! Total size of cost and count
-INTEGER(KIND=JPIM) :: NJOTISZ                   ! Size of table per item
-INTEGER(KIND=JPIM) :: NPRTBINS                  ! Number of bins for Jo prints
-
 !     ------------------------------------------------------------------
 PUBLIC ALLOCATE_OBSCOR_AUX, DEALLOCATE_OBSCOR_AUX
 CONTAINS
+
 
 SUBROUTINE ALLOCATE_OBSCOR_AUX(YDOBSCOR_AUX,KCOUNT)
 TYPE (OBSCOR_AUX_T), INTENT(OUT)  :: YDOBSCOR_AUX

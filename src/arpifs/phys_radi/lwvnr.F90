@@ -55,11 +55,11 @@ SUBROUTINE LWVNR &
 !      M.Janiskova   22-Nov-2006 reduced version for H2O and CO2 based on lwvn
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOELW    , ONLY : NSIL     ,NIPD     ,NTRA     ,NUA      ,&
- & NG1      ,NG1P1    ,WG1  
+ &                    NG1      ,NG1P1    ,WG1  
 
 IMPLICIT NONE
 

@@ -1,5 +1,9 @@
 module odbstat
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB,JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM,JPIB,JPRD
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE odbutil, only : odb_getnames
 USE odbshared, only : ODB_NMDI
@@ -38,7 +42,7 @@ INTEGER(KIND=JPIM) ndtypes, j
 character(len=64) CLdtypes(ncols)
 logical LLmask
 INTEGER(KIND=JPIM) jc, nrows_out, ncols_out
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 if (.not.present(stat)) return
 if (size(stat) == 0) return
 IF (LHOOK) CALL DR_HOOK('ODBSTAT:ODB_COLLECTSTAT',0,ZHOOK_HANDLE)
@@ -83,7 +87,7 @@ REAL(KIND=JPRD), intent(out)   :: final_stat(:,:)
 REAL(KIND=JPRD), intent(in)    :: stat(:,:)
 REAL(KIND=JPRD) rnn, avg
 INTEGER(KIND=JPIM) jc, nrows_out, ncols_out
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBSTAT:ODB_MAKESTAT',0,ZHOOK_HANDLE)
 nrows_out = min(nrows, size(final_stat,dim=1), size(stat,dim=1))
 ncols_out = min(ncols, size(final_stat,dim=2), size(stat,dim=2))

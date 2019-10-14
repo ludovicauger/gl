@@ -1,4 +1,4 @@
-SUBROUTINE EVARJKAD(YDMP)
+SUBROUTINE EVARJKAD(YDMP,YDSP)
 
 !**** *EVARJKAD*  - adds the gradient to SP arrays.                
 
@@ -35,14 +35,15 @@ SUBROUTINE EVARJKAD(YDMP)
 USE YOMMP    , ONLY : TMP
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMSP    , ONLY : SPA3
 USE YEMJK    , ONLY : VAJKGRASP,VAJKGRAVOR,VAJKGRADIV,VAJKGRAT,VAJKGRAQ
+USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(TMP)  , INTENT(INOUT) :: YDMP
+TYPE(SPECTRAL_FIELD), INTENT(INOUT)  :: YDSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -54,13 +55,13 @@ ASSOCIATE( &
 !*       1.    Add  the gradient
 !              ------------------
 
-SPA3%VOR(:,:) = SPA3%VOR(:,:) + VAJKGRAVOR(:,:)
-SPA3%DIV(:,:) = SPA3%DIV(:,:) + VAJKGRADIV(:,:)
-SPA3%T  (:,:) = SPA3%T(:,:)   + VAJKGRAT(:,:)
-SPA3%Q  (:,:) = SPA3%Q(:,:)   + VAJKGRAQ(:,:)
+YDSP%VOR(:,:) = YDSP%VOR(:,:) + VAJKGRAVOR(:,:)
+YDSP%DIV(:,:) = YDSP%DIV(:,:) + VAJKGRADIV(:,:)
+YDSP%T  (:,:) = YDSP%T(:,:)   + VAJKGRAT(:,:)
+YDSP%Q  (:,:) = YDSP%Q(:,:)   + VAJKGRAQ(:,:)
 
 IF(NPSP == 1) THEN
-  SPA3%SP(:) = SPA3%SP(:) + VAJKGRASP(:)
+  YDSP%SP(:) = YDSP%SP(:) + VAJKGRASP(:)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -13,26 +13,29 @@ real(kind=b2o_double), pointer :: body(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: rad(:,:)
+real(kind=b2o_double), pointer :: rad_body(:,:)
 
-real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int), parameter :: channels = 16
-integer(kind=b2o_int) :: iobs, jobs, k
+integer(kind=b2o_int), parameter :: n_channels = 16
+integer(kind=b2o_int) :: iobs, jobs, k, k_band
 character(len=16) :: statid
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_windsat',0,zhook_handle)
 
-call b2o_reserve(handle, channels)
+call b2o_reserve(handle, n_channels)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
 rad => b2o_use_table(handle, "radiance")
 body => b2o_use_table(handle, "body")
+rad_body => b2o_use_table(handle, "radiance_body")
 errstat => b2o_use_table(handle, "errstat")
 
 iobs = 0
@@ -43,50 +46,51 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i5.5)') satid
-  end if
+  write (statid,'(i5.5)') b2o_get_int(handle, "satelliteIdentifier")
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  hdr(iobs,hdr_distribtype) = 2 ! call grid_nearest but don't redistribute on model grid
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = n_channels
+  hdr(iobs,hdr_sensor) = 30 ! RTTOV id for windsat
 
-  hdr(iobs,i_distribtype) = 2 ! call grid_nearest but not redistribte on model grid
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = channels
-  hdr(iobs,i_sensor) = 30 ! RTTOV id for windsat
-
-  channel_loop: do k = 1, channels
+  k_band = 0
+  channel_loop: do k = 1, n_channels
 
     jobs = jobs + 1
 
-    body(jobs,j_varno) = g_rawbt
-    body(jobs,j_vertco_type) = g_tovs_cha
-    body(jobs,j_press) = b2o_get_real(handle, 005042, rank=k)
-    body(jobs,j_obsvalue) = b2o_get_real(handle, 012201, rank=k) ! brightness temperature
+    body(jobs,body_varno) = g_rawbt
+    body(jobs,body_vertco_type) = g_tovs_cha
+    body(jobs,body_vertco_reference_1) = b2o_get_real(handle, "channelNumber", rank=k)
+    body(jobs,body_obsvalue) = b2o_get_real(handle, "brightnessTemperatureOrStokesParameter", rank=k)
+
+    if (mod(k,2) == 1) then
+      ! Nasty compact logic to map windsat channels to frequency band
+      if (k /= 5 .and. k /= 9 .and. k /= 15) then
+        k_band = k_band + 1
+      endif
+    endif
+
+    ! Zenith angle, per frequency band
+    rad_body(jobs,radiance_body_zenith_by_channel) = b2o_get_real(handle, "incidenceAngle", rank=k_band)
 
   end do channel_loop
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = b2o_get_real(handle, 002019) ! Windsat polarimetric microwave radiometer (953)
-  ! Convert satellite azimuth view angle to satellite azimuth angle
-  sat(iobs,k_azimuth) = b2o_get_real(handle, 025207)
-  sat(iobs,k_azimuth) = sat(iobs,k_azimuth) + 180.d0
-  if (sat(iobs,k_azimuth) >= 360.d0) then
-     sat(iobs,k_azimuth) = b2o_get_real(handle, 025207) - 180.d0
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = b2o_get_int(handle, "satelliteInstruments") ! Windsat polarimetric microwave radiometer (953)
+  sat(iobs,sat_azimuth) = b2o_get_real(handle, "compassAzimuthAngle")
+  sat(iobs,sat_azimuth) = sat(iobs,sat_azimuth) + 180.d0 ! Convert satellite azimuth view angle to satellite azimuth angle
+  if (sat(iobs,sat_azimuth) >= 360.d0) then
+     sat(iobs,sat_azimuth) = b2o_get_real(handle, "compassAzimuthAngle") - 180.d0
   end if
 
-  rad(iobs,idx_rad%r_orbit) = b2o_get_int(handle, 005040)
-  rad(iobs,idx_rad%r_scanline) = b2o_get_int(handle, 005041)
-  rad(iobs,idx_rad%r_scanpos) = b2o_get_int(handle, 005043)
-  rad(iobs,idx_rad%r_typesurf) = b2o_get_int(handle, 020253)
+  rad(iobs,radiance_orbit) = b2o_get_int(handle, "orbitNumber")
+  rad(iobs,radiance_scanline) = b2o_get_int(handle, "scanLineNumber")
+  rad(iobs,radiance_scanpos) = b2o_get_int(handle, "fieldOfViewNumber")
+  rad(iobs,radiance_typesurf) = b2o_get_int(handle, "surfaceType")
 
 end do subset_loop
 

@@ -88,13 +88,23 @@ module Working_DataStructure
   !  29-Apr-2014 J. de Kloe rename IncAngle to IncAngle_bottom/vcog/top
   !  13-Nov-2014 M. Rennie  Increased list of possible AMD errors
   !  13-May-2015 M. Rennie  Include radiometric gains
+  !  07-Oct-2015 J. de Kloe add a Measurement_Length variable
+  !  21-Mar-2016 J. de Kloe add variables needed to report results for the
+  !                         new iterative Optical properties algorithm
+  !  03-Oct-2016 M. Rennie  Include RDB coefficients
+  !  18-Nov-2016 J. de Kloe fix mistake with REALACC commands in subroutine
+  !                         AsciiWrite_L1B_File_Level_Data
+  !  09-Mar-2017 J. de Kloe add laser_energy_per_measurement parameter
+  !                         needed by the new Opt.Properties code
+  !  16-Jun-2017 J. de Kloe make sure all *_id variables have type IntAul
+  !  08-Aug-2017 J. de Kloe add Mie_Core_Pars_To_Use_rp
+  !
   !
   !  #]
   !  #[ modules used
   USE L2B_Meas_PCD_ADS, only: L1B_Input_Screening_Type,&
        Init_L1B_Input_Screening, AsciiWrite_L1B_Input_Screening, &
        Matchup_Undefined, Matchup_QC_to_String
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_parameters, only: not_yet_classified, GetClassTypeText, &
        Obs_Type_undefined, GetObsTypeText, &
        classified_as_cloud, classified_as_no_cloud
@@ -185,9 +195,18 @@ module Working_DataStructure
      ! Radiometric gain factors copied from L1B CAL ADS
      real(FAdoxy) :: Mie_Radiometric_Gain
      real(FAdoxy) :: Ray_Radiometric_Gain
+
+     ! Range dependent bias (RDB) coefficients from L1B CAL ADS
+     real(FAdoxy) :: Rayleigh_Slope_OffNadir ! [MHz/km]
+     real(FAdoxy) :: Mie_Slope_OffNadir      ! [MHz/km] 
+     real(FAdoxy) :: Rayleigh_Slope_Nadir    ! [MHz/km]
+     real(FAdoxy) :: Mie_Slope_Nadir         ! [MHz/km]
+     real(FAdoxy) :: Zero_Reference_Range_OffNadir ! [km]
+     real(FAdoxy) :: Zero_Reference_Range_Nadir    ! [km]
      
      ! actual Mie Core parameters used
      TYPE(Mie_Core_Pars_Type) :: Mie_Core_Pars_To_Use
+     TYPE(Mie_Core_Pars_Type) :: Mie_Core_Pars_To_Use_rp ! copy for ref.pulse
      !  #]
   END type L1B_File_Level_Data_Type
 
@@ -236,6 +255,12 @@ module Working_DataStructure
      real(FAdoxy)       :: Mie_ch_tot_zero_wind_corr       ! [m/s]
      real(FAdoxy)       :: Rayl_ch_tot_zero_wind_corr      ! [m/s]
      !
+     ! needed to estimate integration length for wind results
+     ! based on a single measurement
+     ! Since this number depends on the N,P settings, it may change
+     ! along the orbit between BRC's
+     real(FAdoxy) :: Measurement_Length
+     
   END type BRC_Level_Data_Type
      !  #]
 
@@ -298,6 +323,12 @@ module Working_DataStructure
      real(FAdoxy) :: attenuation_this_bin
      real(FAdoxy) :: extinction
 
+     ! Information taken from Rayleigh Channel as derived by the
+     ! Iterative Optical Properties algorithm by G.J. Marseille
+     logical      :: Layer_present
+     real(FAdoxy) :: layer_top
+     real(FAdoxy) :: layer_bottom
+
      ! actual value to be used for further processing
      real(FAdoxy) :: selected_scattering_ratio 
 
@@ -310,7 +341,7 @@ module Working_DataStructure
 
      ! keep a reference to which L2B WindResult ID this rangebin for this
      ! measurement was assigned
-     integer :: Which_L2B_wind_result_id
+     integer(IntAul) :: Which_L2B_wind_result_id
 
   END TYPE MieRangeGateType
      !  #]
@@ -380,9 +411,19 @@ module Working_DataStructure
      real(FAdoxy) :: selected_scattering_ratio
      ! save the method used to determine the scattering_ratio
      integer(IntAuc) :: Applied_ScatRatio_Method
+
+     ! results from the Optical Properties algorithm by G.J. Marseille
      real(FAdoxy) :: extinction_iterative
      real(FAdoxy) :: scattering_ratio_iterative
      logical      :: Xtalk_detected
+     !real(FAdoxy) :: layer_size    ! Layer_Bin_fraction(i)*rangegate_size(i)*cos_incidence_angle
+     real(FAdoxy) :: layer_top     ! Layer_Loc(r,1) = layer_top = bin_center + 0.5_r8_*layer_size(r)
+     real(FAdoxy) :: layer_bottom  ! Layer_Loc(r,2) = layer_bottom = bin_center - 0.5_r8_*layer_size(r)
+     !integer :: layer_cost   ! Flag(r,3) = Flag_Cost
+     integer ::  layer_nbins  ! Flag(r,1) = nbins
+     integer ::  layer_method ! Flag(r,2) = Flag_Method
+     real(FAdoxy) :: tau_aerosol_rangegate ! old name: tau_aerosol_rangegate_2d
+     real(FAdoxy) :: tau_layer_bin         ! old name: tau_layer_bin_2d
      !
      integer      :: class ! classification result
      ! can be: cloud, no_cloud (later also: dust? or others?)
@@ -390,7 +431,7 @@ module Working_DataStructure
 
      ! keep a reference to which L2B windResult ID this rangebin for this
      ! measurement was assigned
-     integer :: Which_L2B_wind_result_id
+     integer(IntAul) :: Which_L2B_wind_result_id
 
   END TYPE RayleighRangeGateType
      !  #]
@@ -435,16 +476,19 @@ module Working_DataStructure
      integer :: surface_range_bin_mie
      integer :: surface_range_bin_rayleigh
      !
-     integer :: nr_of_pulses        ! in each measurement
+     real(FAdoxy) :: laser_energy_per_measurement ! [mJ]
+     !
+     integer :: nr_of_pulses ! in each measurement
      integer :: Which_L1B_BRC                  ! refers to input L1B file
      integer :: Which_L1B_Meas_within_this_BRC ! refers to input L1B file
+
   END type Meas_Level_Data_Type
      !  #]
 
   TYPE MieWindResultType ! range bin wind result data
      !  #[
      ! unique L2B wind result id for this L1B file
-     integer :: wind_result_id
+     integer(IntAul) :: wind_result_id
 
      ! store the range bin number this wind result belongs to
      integer :: which_range_bin
@@ -547,7 +591,7 @@ module Working_DataStructure
   TYPE MieProfileType ! profile data
      !  #[
      ! unique L2B profile id for this L1B file
-     integer :: profile_id
+     integer(IntAul) :: profile_id
      integer :: num_winds_in_profile
      TYPE(MieWindResultPointer), dimension(N_range_gates) :: wrp
      TYPE(MieProfileType), pointer :: next_profile
@@ -557,7 +601,7 @@ module Working_DataStructure
   TYPE RayleighWindResultType ! range bin wind result data
      !  #[
      ! unique L2B wind result id for this L1B file
-     integer :: wind_result_id
+     integer(IntAul) :: wind_result_id
      
      ! store the range bin number this wind result belongs to
      integer :: which_range_bin
@@ -641,7 +685,7 @@ module Working_DataStructure
   TYPE RayleighProfileType ! profile data
      !  #[
      ! unique L2B profile id for this L1B file
-     integer :: profile_id
+     integer(IntAul) :: profile_id
      integer :: num_winds_in_profile
      TYPE(RayleighWindResultPointer), dimension(N_range_gates) :: wrp
      TYPE(RayleighProfileType), pointer :: next_profile
@@ -676,6 +720,11 @@ module Working_DataStructure
      integer :: reason_to_end_this_group
      integer :: rangebin_causing_group_to_end
 
+     ! some calibration results from optical properties code for this group
+     real(FAdoxy) :: calibration_and_solid_angle
+     real(FAdoxy) :: FP_On_Upper_Bin_mean
+     real(FAdoxy) :: FP_On_Upper_Bin_stdv
+     
      integer :: nr_of_wind_results
      TYPE(RayleighWindResultType), pointer :: first_wind_result
      TYPE(RayleighWindResultType), pointer :: last_wind_result
@@ -727,12 +776,12 @@ module Working_DataStructure
      
      ! highest used value for (mie/rayleigh) wind_result_id
      ! (accumulated over all profiles)
-     integer :: last_used_mie_wind_result_id
-     integer :: last_used_rayl_wind_result_id
+     integer(IntAul) :: last_used_mie_wind_result_id
+     integer(IntAul) :: last_used_rayl_wind_result_id
  
      ! highest used value for (mie/rayleigh) profile_id
-     integer :: last_used_mie_profile_id
-     integer :: last_used_rayl_profile_id
+     integer(IntAul) :: last_used_mie_profile_id
+     integer(IntAul) :: last_used_rayl_profile_id
 
   END TYPE WorkingDataType
      !  #]
@@ -895,7 +944,19 @@ contains
     L1B_File_Level_Data%Ref_Pulse_Mean_Sensitivity  = missing_indicator_FAdoxy
     L1B_File_Level_Data%Meas_Mean_Sensitivity       = missing_indicator_FAdoxy
 
+    L1B_File_Level_Data%Mie_Radiometric_Gain = missing_indicator_FAdoxy
+    L1B_File_Level_Data%Ray_Radiometric_Gain = missing_indicator_FAdoxy
+
+    L1B_File_Level_Data%Rayleigh_Slope_OffNadir     = missing_indicator_FAdoxy
+    L1B_File_Level_Data%Mie_Slope_OffNadir          = missing_indicator_FAdoxy
+    L1B_File_Level_Data%Rayleigh_Slope_Nadir        = missing_indicator_FAdoxy
+    L1B_File_Level_Data%Mie_Slope_Nadir             = missing_indicator_FAdoxy
+    L1B_File_Level_Data%Zero_Reference_Range_OffNadir = missing_indicator_FAdoxy
+    L1B_File_Level_Data%Zero_Reference_Range_Nadir   = missing_indicator_FAdoxy
+
+
     call Init_Mie_Core_Pars(L1B_File_Level_Data%Mie_Core_Pars_To_Use)
+    call Init_Mie_Core_Pars(L1B_File_Level_Data%Mie_Core_Pars_To_Use_rp)
 
   end subroutine Init_L1B_File_Level_Data
     !  #]
@@ -1007,12 +1068,64 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Meas_Mean_Sensitivity = "//trim(str_FAdoxy)
 
-    write(fileunit,"(a)",err=999) "ENDREALACC"
+    call SetFAdoFull_or_Missing(L1B_File_Level_Data%Mie_Radiometric_Gain,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Radiometric_Gain = "//trim(str_FAdoxy)
 
+    call SetFAdoFull_or_Missing(L1B_File_Level_Data%Ray_Radiometric_Gain,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Ray_Radiometric_Gain = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(L1B_File_Level_Data%Rayleigh_Slope_OffNadir,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_Slope_OffNadir = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(L1B_File_Level_Data%Mie_Slope_OffNadir,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Slope_OffNadir = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(L1B_File_Level_Data%Rayleigh_Slope_Nadir,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Rayleigh_Slope_Nadir = "//trim(str_FAdoxy)
+    
+    call SetFAdoFull_or_Missing(L1B_File_Level_Data%Mie_Slope_Nadir,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Mie_Slope_Nadir = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(L1B_File_Level_Data%Zero_Reference_Range_OffNadir,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Reference_Range_OffNadir = "//trim(str_FAdoxy)
+    
+    call SetFAdoFull_or_Missing(L1B_File_Level_Data%Zero_Reference_Range_Nadir,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Zero_Reference_Range_Nadir = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     call AsciiWrite_MieCorePars(L1B_File_Level_Data%Mie_Core_Pars_To_Use, &
          fileunit, &
          prefix=trim(prefix)//"%Mie_Core_Pars_To_Use", error_flag=error_flag)
+    if (error_flag .ne. no_error) return
+
+    call AsciiWrite_MieCorePars(L1B_File_Level_Data%Mie_Core_Pars_To_Use_rp, &
+         fileunit, &
+         prefix=trim(prefix)//"%Mie_Core_Pars_To_Use_rp", error_flag=error_flag)
     if (error_flag .ne. no_error) return
 
     return
@@ -1029,18 +1142,22 @@ contains
 
   end subroutine AsciiWrite_L1B_File_Level_Data
     !  #]
-  subroutine Delete_L1B_File_Level_Data(L1B_File_Level_Data)
+  subroutine Delete_L1B_File_Level_Data(L1B_File_Level_Data, error_flag)
     !  #[
     type(L1B_File_Level_Data_Type), &
          intent(inout) :: L1B_File_Level_Data ! to be deleted
+    integer, intent(out) :: error_flag
     
+    error_flag = no_error
     if (associated(L1B_File_Level_Data%mie_meas_nonlin_correct_data)) then
-       call delete_profile(L1B_File_Level_Data%mie_meas_nonlin_correct_data)
+       call delete_profile(L1B_File_Level_Data%mie_meas_nonlin_correct_data,&
+                           error_flag)
        deallocate(L1B_File_Level_Data%mie_meas_nonlin_correct_data)
     end if
 
     if (associated(L1B_File_Level_Data%mie_intref_nonlin_correct_data)) then
-       call delete_profile(L1B_File_Level_Data%mie_intref_nonlin_correct_data)
+       call delete_profile(L1B_File_Level_Data%mie_intref_nonlin_correct_data,&
+                           error_flag)
        deallocate(L1B_File_Level_Data%mie_intref_nonlin_correct_data)
     end if
 
@@ -1140,6 +1257,8 @@ contains
     BRC_level_data%HBE_Rayl_grnd_corr_vel         = missing_indicator_FAdoxy
     BRC_level_data%Mie_ch_tot_zero_wind_corr      = missing_indicator_FAdoxy
     BRC_level_data%Rayl_ch_tot_zero_wind_corr     = missing_indicator_FAdoxy
+
+    BRC_level_data%Measurement_Length = missing_indicator_FAdoxy
 
   end subroutine Init_BRC_level_data
     !  #]
@@ -1277,6 +1396,12 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Rayl_ch_tot_zero_wind_corr = "//trim(str_FAdoxy)
     
+    call SetFAdoFull_or_Missing(BRC_level_data%Measurement_Length, &
+                                str_FAdoxy, error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%Measurement_Length        = "//trim(str_FAdoxy)
+
     write(fileunit,"(a)",err=999) "ENDREALACC"
 
     return
@@ -1363,11 +1488,15 @@ contains
     MieRangegate%attenuation_this_bin = missing_indicator_FAdoxy
     MieRangegate%extinction           = missing_indicator_FAdoxy
 
+    MieRangegate%Layer_present        = .false.
+    MieRangegate%layer_top            = missing_indicator_FAdoxy
+    MieRangegate%layer_bottom         = missing_indicator_FAdoxy
+    
     MieRangegate%selected_scattering_ratio = missing_indicator_FAdoxy
     MieRangegate%Applied_ScatRatio_Method  = Scat_Ratio_Undefined
     MieRangegate%class                     = not_yet_classified
     MieRangegate%weight                    = missing_indicator_FAdoxy
-    MieRangegate%Which_L2B_wind_result_id  = -1
+    MieRangegate%Which_L2B_wind_result_id  = 0
 
   end subroutine InitMieRangeGate
     !  #]
@@ -1593,6 +1722,24 @@ contains
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%extinction                = "//trim(str_FAdoxy)
 
+    if (MieRangegate%Layer_present) then
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"Layer_present              = .true."
+    else
+       write(fileunit,"(a)",err=999) &
+            trim(prefix)//"Layer_present              = .false."
+    end if
+    
+    call SetFAdoFull_or_Missing(MieRangegate%layer_top,str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_top                 = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(MieRangegate%layer_bottom,str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_bottom              = "//trim(str_FAdoxy)
+    
     call SetFAdoFull_or_Missing(MieRangegate%selected_scattering_ratio,&
                                 str_FAdoxy,error_flag)
     if (error_flag .ne. no_error) return
@@ -1649,9 +1796,10 @@ contains
     character(len=1)                  :: c           ! result
 
     ! local variables
-    integer :: nmeas, this_id, m1, m2
+    integer :: nmeas, m1, m2
+    integer(IntAul) :: this_id
     integer :: AllocStatus, code_to_use
-    integer, dimension(:), allocatable :: id_array, id_counts_array
+    integer(IntAul), dimension(:), allocatable :: id_array, id_counts_array
 
     ! Which_L2B_wind_result_id can have much higher numbers than the
     ! old style Observation counter, so may easily run out of the range 
@@ -1841,10 +1989,18 @@ contains
     RayleighRangegate%Applied_ScatRatio_Method   = Scat_Ratio_Undefined
     RayleighRangegate%extinction_iterative       = missing_indicator_FAdoxy
     RayleighRangegate%scattering_ratio_iterative = missing_indicator_FAdoxy
+
     RayleighRangeGate%Xtalk_detected             = .false.
+    RayleighRangeGate%layer_top    = missing_indicator_FAdoxy
+    RayleighRangeGate%layer_bottom = missing_indicator_FAdoxy
+    RayleighRangeGate%layer_nbins  = -1
+    RayleighRangeGate%layer_method = -1
+    RayleighRangeGate%tau_aerosol_rangegate = missing_indicator_FAdoxy
+    RayleighRangeGate%tau_layer_bin         = missing_indicator_FAdoxy
+    
     RayleighRangegate%class                      = not_yet_classified
     RayleighRangegate%weight                     = missing_indicator_FAdoxy
-    RayleighRangegate%Which_L2B_wind_result_id   = -1
+    RayleighRangegate%Which_L2B_wind_result_id   = 0
 
   end subroutine InitRayleighRangeGate
     !  #]
@@ -2071,6 +2227,40 @@ contains
        write(fileunit,"(a)",err=999) &
             trim(prefix)//"%Xtalk_detected              = .false."
     end if
+    
+    call SetFAdoFull_or_Missing(RayleighRangegate%layer_top,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_top                   = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%layer_bottom,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_bottom                = "//trim(str_FAdoxy)
+    
+    write(str_integer,*,err=997) RayleighRangegate%layer_nbins
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_nbins                 = "//&
+         trim(adjustl(str_integer))
+
+    write(str_integer,*,err=997) RayleighRangegate%layer_method
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%layer_method                = "//&
+         trim(adjustl(str_integer))
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%tau_aerosol_rangegate,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%tau_aerosol_rangegate       = "//trim(str_FAdoxy)
+
+    call SetFAdoFull_or_Missing(RayleighRangegate%tau_layer_bin,&
+                                str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%tau_layer_bin               = "//trim(str_FAdoxy)
 
     class_str = GetClassTypeText(RayleighRangegate%class)
     write(fileunit,"(a)",err=999) &
@@ -2112,9 +2302,10 @@ contains
     character(len=1)                  :: c           ! result
 
     ! local variables
-    integer :: nmeas, this_id, m1, m2
+    integer :: nmeas, m1, m2
+    integer(IntAul) :: this_id
     integer :: AllocStatus, code_to_use
-    integer, dimension(:), allocatable :: id_array, id_counts_array
+    integer(IntAul), dimension(:), allocatable :: id_array, id_counts_array
 
     ! Which_L2B_wind_result_id can have much higher numbers than the
     ! old style Observation counter, so may easily run out of the range 
@@ -2128,6 +2319,15 @@ contains
     nmeas = size(WorkingData%Meas_Level_Data)
     allocate(id_array(nmeas),&
              id_counts_array(nmeas), stat=AllocStatus)
+    ! deactivated for now, because it is not easy to export
+    ! the error_flag as result of this function
+    !if (AllocStatus .ne. 0) then
+    !   call logmsg(log_error,"Allocation failure in subroutine "//&
+    !               "RaylRangeGate_WhichL2BObs2Char")
+    !   error_flag = error_allocate
+    !   return
+    !end if
+    
     id_array(:) = -1
     id_counts_array(:) = 0
     do m1=1,nmeas
@@ -2372,6 +2572,8 @@ contains
     Meas_Level_Data%surface_range_bin_mie          = 0
     Meas_Level_Data%surface_range_bin_rayleigh     = 0
 
+    Meas_Level_Data%laser_energy_per_measurement = missing_indicator_FAdoxy
+
     Meas_Level_Data%nr_of_pulses                   = 0
     Meas_Level_Data%Which_L1B_BRC                  = 0
     Meas_Level_Data%Which_L1B_Meas_within_this_BRC = 0
@@ -2452,6 +2654,15 @@ contains
          trim(prefix)//"%surface_range_bin_rayleigh     = "//&
          trim(adjustl(str_integer))
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing(Meas_Level_Data%laser_energy_per_measurement, &
+                                str_FAdoxy, error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%laser_energy_per_measurement = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
 
     write(str_integer,*,err=998) Meas_Level_Data%nr_of_pulses
     write(fileunit,"(a)",err=999) &
@@ -2487,8 +2698,8 @@ contains
     !  #[
     TYPE(MieWindResultType), intent(out) :: MieWindResult
 
-    MieWindResult%wind_result_id    = -1
-    MieWindResult%which_range_bin   = -1
+    MieWindResult%wind_result_id    = 0
+    MieWindResult%which_range_bin   = 0
     MieWindResult%observation_type  = Obs_Type_undefined
 
     MieWindResult%alt_bottom_from_geoid = missing_indicator_FAdoxy
@@ -2579,7 +2790,6 @@ contains
     character(len=256)                 :: obs_type_str
 
     error_flag = no_error
-
 
     write(str_Int,*,err=998) MieWindResult%wind_result_id
     write(fileunit,"(a)",err=999) &
@@ -2920,7 +3130,7 @@ contains
 
     error_flag = no_error
 
-    MieProfile%profile_id = -1
+    MieProfile%profile_id = 0
 
     MieProfile%num_winds_in_profile = 0
 
@@ -3022,8 +3232,8 @@ contains
     !  #[
     TYPE(RayleighWindResultType), intent(out) :: RayleighWindResult
 
-    RayleighWindResult%wind_result_id  = -1
-    RayleighWindResult%which_range_bin = -1
+    RayleighWindResult%wind_result_id  = 0
+    RayleighWindResult%which_range_bin = 0
 
     RayleighWindResult%observation_type  = Obs_Type_undefined
 
@@ -3812,6 +4022,11 @@ contains
     Rayleigh_Group_Results%reason_to_end_this_group = ENDGRP_undefined
     Rayleigh_Group_Results%rangebin_causing_group_to_end = 0
 
+    Rayleigh_Group_Results%calibration_and_solid_angle = &
+         missing_indicator_FAdoxy
+    Rayleigh_Group_Results%FP_On_Upper_Bin_mean = missing_indicator_FAdoxy
+    Rayleigh_Group_Results%FP_On_Upper_Bin_stdv = missing_indicator_FAdoxy
+    
     Rayleigh_Group_Results%nr_of_wind_results = 0
     nullify(Rayleigh_Group_Results%first_wind_result)
     nullify(Rayleigh_Group_Results%last_wind_result)
@@ -3881,6 +4096,7 @@ contains
     ! local variables
     integer            :: wind_result_counter, profile_counter
     character(len=35)  :: str_Integer
+    character(len=maxlen_FAdoxy_full)  :: str_FAdoxy
     character(len=6)   :: str_cntr
     character(len=256) :: ENDGRP_text
     type(RayleighWindResultType), pointer :: this_wind_result
@@ -3914,6 +4130,29 @@ contains
          trim(prefix)//"%rangebin_causing_group_to_end = "//&
          trim(adjustl(str_Integer))
 
+    write(fileunit,"(a)",err=999) "REALACC(12)"
+
+    call SetFAdoFull_or_Missing( &
+         Rayleigh_Group_Results%calibration_and_solid_angle,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%calibration_and_solid_angle = "//trim(str_FAdoxy)
+    
+    call SetFAdoFull_or_Missing(Rayleigh_Group_Results%FP_On_Upper_Bin_mean,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%FP_On_Upper_Bin_mean        = "//trim(str_FAdoxy)
+    
+    call SetFAdoFull_or_Missing(Rayleigh_Group_Results%FP_On_Upper_Bin_stdv,&
+         str_FAdoxy,error_flag)
+    if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%FP_On_Upper_Bin_stdv        = "//trim(str_FAdoxy)
+
+    write(fileunit,"(a)",err=999) "ENDREALACC"
+    
     write(str_Integer,*,err=998) &
          Rayleigh_Group_Results%nr_of_wind_results
     write(fileunit,"(a)",err=999) &
@@ -4284,15 +4523,17 @@ contains
     
   end subroutine AllocateRaylGroupResults
     !  #]
-  subroutine DeleteWorkingData(WorkingData)
+  subroutine DeleteWorkingData(WorkingData, error_flag)
     !  #[
 
     TYPE(WorkingDataType), intent(out) :: WorkingData ! input/output
-
+    integer, intent(out) :: error_flag
+    
     ! local variable
     integer :: i
 
-    call Delete_L1B_File_Level_Data(WorkingData%L1B_File_Level_Data)
+    call Delete_L1B_File_Level_Data(WorkingData%L1B_File_Level_Data, &
+                                    error_flag)
 
     if (associated(WorkingData%AMD_InputScreening)) then
        deallocate(WorkingData%AMD_InputScreening)

@@ -6,7 +6,7 @@ SUBROUTINE cma_flperr( &
  & woff,  &
  & inf, itiny, inan) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 #ifdef NAG
@@ -16,14 +16,14 @@ use f90_unix_io, only: flush
 implicit none
 INTEGER(KIND=JPIM), intent(in) :: io, nd, nf, onlyinv, maxdump
 INTEGER(KIND=JPIM), intent(in) :: flag(nf)
-REAL(KIND=JPRB),    intent(in) :: d(nd)
+REAL(KIND=JPRD),    intent(in) :: d(nd)
 INTEGER(KIND=JPIM), intent(in) :: woff, inf, itiny, inan, mode
 character(len=*), intent(in) :: name, filename
 character(len=3) ::  star
 character(len=20) ::  cmode
 INTEGER(KIND=JPIM) :: j, jj, iflag
 INTEGER(KIND=JPIM) :: itmp(3)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CMA_FLPERR',0,ZHOOK_HANDLE)
 cmode = 'processing'

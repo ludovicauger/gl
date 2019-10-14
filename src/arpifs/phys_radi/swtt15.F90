@@ -53,8 +53,8 @@ SUBROUTINE SWTT15 (KIDIA,KFDIA,KLON,KNU,KA,PU,PTR)
 
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMSW15  , ONLY : APAD15   ,BPAD15   ,D15
 

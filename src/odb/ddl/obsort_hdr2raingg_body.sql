@@ -21,4 +21,5 @@ CREATE VIEW obsort_hdr2raingg_body AS
      AND (#raingg_body >= 1)
      AND (raingg_body.len@raingg > 0)
      AND (obstype = $raingg AND codetype = $radrr)
+     ORDERBY seqno
 ;

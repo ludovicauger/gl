@@ -192,7 +192,11 @@ SUBROUTINE ACTKEHMT ( KIDIA,KFDIA,KLON,KLEV,LDZ0H,&
 !                                     new surface handling.
 !       J. Masek           Dec-2016 : Correct interpolation for lowest
 !                                     model level below observation height.
+<<<<<<< HEAD
 !       May-2018, J. Masek:
+=======
+!       J. Masek           Sep-2018 :
+>>>>>>> mf-CY46T1_bf.02
 !       Bug corrections and updates in LZ0HSREL=T branch: consistent
 !       snow fraction for roughness and albedo; single value of dynamical
 !       roughness; quadratic averaging. Corrected also thermal roughness
@@ -322,11 +326,14 @@ REAL(KIND=JPRB) :: ZMRIFPP(KLON),ZCHI3TA(KLON),ZPHI3TA(KLON),&
 REAL(KIND=JPRB) :: ZCDNH(KLON) 
 REAL(KIND=JPRB) :: ZETKE_R(KLON),ZETKE_P(KLON)
 REAL(KIND=JPRB) :: ZCPVMD,ZRVMD,ZGZ0N,ZWFC,ZWS,ZDEW,ZRZD,ZRZH,Z0CR,ZUZ0CN
+<<<<<<< HEAD
 #ifdef PARKIND1_SINGLE
 REAL(KIND=JPRB),PARAMETER :: ZBIG = 1.0E+35_JPRB
 #else
 REAL(KIND=JPRB),PARAMETER :: ZBIG = 1.0E+99_JPRB
 #endif
+=======
+>>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------

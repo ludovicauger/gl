@@ -16,6 +16,7 @@ module L2B_Mie_Wind_PCD_ADS
   !  28-Mar-2012 J. de Kloe     implement AsciiWrite for flags
   !  06-Dec-2012 J. de Kloe     correct typo in AsciiWrite_Mie_Wind_QC
   !  03-Mar-2014 J. de Kloe     move to buffering file IO for binary files
+  !  14-Dec-2016 J. de Kloe     define bit 8 of flags3
   !
   !  #]
   !  #[ Modules used
@@ -47,7 +48,6 @@ module L2B_Mie_Wind_PCD_ADS
                           error_writing_file
   USE LunManager, only: fileunit_stdout, get_filename
   USE AeolusConstants, only: N_range_gates
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ parameter and type definitions
   implicit none
@@ -100,7 +100,13 @@ module L2B_Mie_Wind_PCD_ADS
   ! flags2=>flag 8: flag_PeakLocThresh_ref
   !
   ! flags3=>flag 1: SNR threshold test failed! signal too low."
-
+  ! flags3=>flag 2: t.b.d.
+  ! flags3=>flag 3: t.b.d.
+  ! flags3=>flag 4: t.b.d.
+  ! flags3=>flag 5: t.b.d.
+  ! flags3=>flag 6: t.b.d.
+  ! flags3=>flag 7: t.b.d.
+  ! flags3=>flag 8: flag as untrusted at user request
      !  #]
 
   TYPE L2B_Mie_Wind_PCD_ADS_type 
@@ -395,10 +401,10 @@ contains
 
     if (ee_bit_test(Mie_Wind_QC%flags3,8)) &
          write(fileunit,"(a)",err=999) &
-         trim(prefix)//"%flags3"//"; bit 8 set: "
-
-    ! etc.
-
+         trim(prefix)//"%flags3"//"; bit 8 set: the wind was flagged "//&
+         "invalid because the classification clear is not trusted for "//&
+         "the Mie channel (the user has set Flag_Clear_Mie_Results_Invalid "//&
+         "to True)"
 
     return
 

@@ -1,5 +1,5 @@
 SUBROUTINE AER_SSALT &
-  &( KIDIA, KFDIA, KLON, KBINSS, &
+  &( YDEAERATM,YDEAERSRC,KIDIA, KFDIA, KLON, KBINSS, &
   &  PCI  , PLSM , PWIND, &
   &  PFLXSS & 
   &)
@@ -22,13 +22,16 @@ SUBROUTINE AER_SSALT &
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2004-05-11
+!        Samuel Rémy, 2016-06-17 : adjust to dry sea-salt emissions (was 80% RH
+!        SS emissions)
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERSRC ,ONLY : YREAERSRC
+USE YOEAERATM, ONLY : TEAERATM
+USE YOEAERSRC ,ONLY : TEAERSRC
 
 IMPLICIT NONE
 
@@ -37,6 +40,8 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
+TYPE(TEAERATM)    ,INTENT(INOUT) :: YDEAERATM
+TYPE(TEAERSRC)    ,INTENT(INOUT) :: YDEAERSRC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
@@ -57,7 +62,8 @@ REAL(KIND=JPRB) :: ZFROC, ZOCEA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_SSALT',0,ZHOOK_HANDLE)
-ASSOCIATE(RSSFLX=>YREAERSRC%RSSFLX)
+ASSOCIATE(RSSFLX=>YDEAERSRC%RSSFLX, &
+ & RSS_RH80_MASSFAC=>YDEAERATM%RSS_RH80_MASSFAC)
 
 ! N.B.: RSSFLX in mg m-2 s-1 so PFLXSS is in g cm-2 s-1 after x by 1.E-3 x 1.E-4
 ! N.B.: RSSFLX in mg m-2 s-1 so PFLXSS is in kg m-2 s-1 after x by         1.E-6
@@ -69,7 +75,8 @@ DO JBIN=1,KBINSS
     ZFROC= ZOCEA*(1._JPRB-PCI(JL))
 !-- flux is considered only over full ocean grids, and for their open ocean fraction
     IF (PLSM(JL) == 0._JPRB) THEN
-      PFLXSS(JL,JBIN) = ZFROC * RSSFLX(JBIN) * (PWIND(JL)**3.41_JPRB) * 1.E-06_JPRB
+      PFLXSS(JL,JBIN) = ZFROC * RSSFLX(JBIN) * (PWIND(JL)**3.41_JPRB) &
+      & * 1.E-06_JPRB / RSS_RH80_MASSFAC
     ENDIF
   ENDDO
 ENDDO

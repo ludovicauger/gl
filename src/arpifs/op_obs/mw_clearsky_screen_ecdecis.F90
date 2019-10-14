@@ -1,4 +1,4 @@
-SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, & 
+SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(SATHDR, & 
                                     & KOBS,KSENSOR,PLAT,PLS5,PCI5,PTS5, &
                                     & PFGDEP, POBS, KREJECT)
 
@@ -29,15 +29,21 @@ SUBROUTINE MW_CLEARSKY_SCREEN_ECDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     LF. Meunier   26-Aug-2013 Derived from MW_CLEARSKY_SCREEN
 !     H. Lawrence   12-Feb-2014 ATMS over land
 !     C. Lupu      19-Nov-2011 Updates to sensors and platform lists from rttov_consts
+!     P. Weston     25-Oct-2016 Treat missing AMSU-A channels 1,2 or 15 properly
+!     P. Weston     06-Dec-2016 Treat missing cloud lwp properly
 !
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+<<<<<<< HEAD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 
 USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
-USE ODB_INTERFACE, ONLY: AVIEW
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 USE RTTOV_CONST  , ONLY : INST_ID_AMSUA, INST_ID_ATMS, INST_ID_AMSUB, INST_ID_MHS,&
  &                    INST_ID_MWHS, INST_ID_MWTS, INST_ID_MWTS2
 
@@ -47,7 +53,7 @@ IMPLICIT NONE
 
 ! Arguments
 
-TYPE(AVIEW), INTENT(INOUT)     :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT) :: SATHDR 
 INTEGER(KIND=JPIM), INTENT(IN) :: KOBS     ! Observation index
 INTEGER(KIND=JPIM), INTENT(IN) :: KSENSOR  ! Sensor ID
 REAL(KIND=JPRB), INTENT(IN)    :: PLAT     ! Latitude (degrees)
@@ -107,43 +113,45 @@ SELECT CASE (KSENSOR)
       ENDIF
 
       ! channels 6 -8
-      IF(SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_23_89_AT_RADIANCE) /= RMDI .AND. SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) /= RMDI)THEN      
+      IF(SATHDR%RADIANCE%SCATTERINDEX_23_89(KOBS) /= RMDI .AND. &
+         SATHDR%RADIANCE%LWP_OBS(KOBS) /= RMDI ) THEN
     
         ! use scatterindex combined with lwp filter if available
         IF(ABS(PLAT) > 30.0_JPRB)THEN
-          IF(SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_23_89_AT_RADIANCE) > 5_JPRB)THEN
+          IF(SATHDR%RADIANCE%SCATTERINDEX_23_89(KOBS) > 5_JPRB)THEN
             KREJECT(6:7) = ND1EVENT%CONTAM_CLD_FLAG
           ENDIF
         ELSE
-          IF(SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_23_89_AT_RADIANCE) > 5_JPRB)THEN
+          IF(SATHDR%RADIANCE%SCATTERINDEX_23_89(KOBS) > 5_JPRB)THEN
             KREJECT(6:8) = ND1EVENT%CONTAM_CLD_FLAG
           ENDIF
         ENDIF
 
       ELSE 
-       ! use old fg dep screening if no scatterindex or lwp
-      IF(ABS(PLAT) > 30.0_JPRB)THEN
-        IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
-            KREJECT(6:7) = ND1EVENT%CONTAM_CLD_FLAG
+        ! use old fg dep screening if no scatterindex or lwp
+        IF(ABS(PLAT) > 30.0_JPRB)THEN
+          IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
+              KREJECT(6:7) = ND1EVENT%CONTAM_CLD_FLAG
+          ENDIF
+        ELSE
+          IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
+              KREJECT(6:8) = ND1EVENT%CONTAM_CLD_FLAG
+          ENDIF
+        ENDIF
+
+      ENDIF
+
+      ! Reject if LWP is too large (over open sea)
+
+      IF(SATHDR%RADIANCE%LWP_OBS(KOBS) /= RMDI)THEN
+        IF(SATHDR%RADIANCE%LWP_OBS(KOBS) > 0.3_JPRB )THEN
+          KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
+          KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
       ELSE
-        IF(ABS(PFGDEP(3)) > 3.0_JPRB)THEN
-            KREJECT(6:8) = ND1EVENT%CONTAM_CLD_FLAG
-        ENDIF
+        KREJECT(5:6)   = ND1EVENT%BAD_PRACTICE
       ENDIF
-
-    ENDIF
-
-
        
-    ENDIF
-    ! Reject if LWP is too large (over open sea)
-
-    IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) /= RMDI)THEN
-      IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) > 0.3_JPRB )THEN
-        KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
-        KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
-      ENDIF
     ENDIF
 
     ! Reject if scatter index is too large (over snow-free land)    
@@ -152,13 +160,16 @@ SELECT CASE (KSENSOR)
       ! The following lines are adapted from the old surface classifications,
       ! and are intended to identify snow-free surfaces
       ! LFM                                    Bug here ? | should be POBS(15) ?
-      IF(POBS(1) /= RMDI .AND. POBS(2) /= RMDI .AND. POBS(3) /= RMDI &
-       &  .AND. ( POBS(1) - POBS(2) <= 1.0_JPRB .OR. POBS(15) >= 230.0_JPRB) &
+      IF(POBS(1) /= RMDI .AND. POBS(2) /= RMDI .AND. POBS(15) /= RMDI) THEN
+        IF(( POBS(1) - POBS(2) <= 1.0_JPRB .OR. POBS(15) >= 230.0_JPRB) &
       ! LFM       | I think there is a .OR. statement missing (see mw_clearsky_screen_mfdecis.F90)
        &  .AND. ( POBS(1) >= 258.0_JPRB) &
-       &  .AND. SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_23_89_AT_RADIANCE) > 3.0_JPRB)THEN
-        KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
-        KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
+       &  .AND. SATHDR%RADIANCE%SCATTERINDEX_23_89(KOBS) > 3.0_JPRB)THEN
+          KREJECT(1:6) = ND1EVENT%CONTAM_CLD_FLAG
+          KREJECT(15)  = ND1EVENT%CONTAM_CLD_FLAG
+        ENDIF
+      ELSE
+        KREJECT(5:6)   = ND1EVENT%BAD_PRACTICE
       ENDIF
     ENDIF
 
@@ -244,12 +255,12 @@ SELECT CASE (KSENSOR)
     ! Reject if LWP is too large (over open sea)
 
     IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-      IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) /= RMDI)THEN
-        IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) > 0.12_JPRB )THEN
+      IF(SATHDR%RADIANCE%LWP_OBS(KOBS) /= RMDI)THEN
+        IF(SATHDR%RADIANCE%LWP_OBS(KOBS) > 0.12_JPRB )THEN
           KREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
           KREJECT(16:18) = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
-        IF(SATHDR%DATA(KOBS,SATHDR%LWP_OBS_AT_RADIANCE) > 0.15_JPRB )THEN
+        IF(SATHDR%RADIANCE%LWP_OBS(KOBS) > 0.15_JPRB )THEN
           KREJECT(8) = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
       ELSE
@@ -261,8 +272,8 @@ SELECT CASE (KSENSOR)
     ! Reject if scatter index is too large 
 
     IF(PLS5 < 0.01_JPRB .AND. PCI5 < 0.01_JPRB)THEN
-      IF(SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_89_157_AT_RADIANCE) /= RMDI)THEN
-        IF(SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_89_157_AT_RADIANCE) > 10.0_JPRB)THEN
+      IF(SATHDR%RADIANCE%SCATTERINDEX_89_157(KOBS) /= RMDI)THEN
+        IF(SATHDR%RADIANCE%SCATTERINDEX_89_157(KOBS) > 10.0_JPRB)THEN
           KREJECT(16:22) = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF
       ELSE
@@ -277,10 +288,10 @@ SELECT CASE (KSENSOR)
       ! classifications, and are intended to identify snow-free surfaces
       ! LFM: I still think there is a bug (see remarks for AMSU-A)
       IF(POBS(1) /= RMDI .AND. POBS(2) /= RMDI .AND. POBS(3) /= RMDI &
-       &  .AND. SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_23_89_AT_RADIANCE) /= RMDI)THEN
+       &  .AND. SATHDR%RADIANCE%SCATTERINDEX_23_89(KOBS) /= RMDI)THEN
         IF(       ( POBS(1) - POBS(2) <= 1.0_JPRB .OR. POBS(16) >= 230.0_JPRB) &
          &  .AND. ( POBS(1) >= 258.0_JPRB) &
-         &  .AND. SATHDR%DATA(KOBS,SATHDR%SCATTERINDEX_23_89_AT_RADIANCE) > 3.0_JPRB)THEN
+         &  .AND. SATHDR%RADIANCE%SCATTERINDEX_23_89(KOBS) > 3.0_JPRB)THEN
           KREJECT(1:7) = ND1EVENT%CONTAM_CLD_FLAG
           KREJECT(16)  = ND1EVENT%CONTAM_CLD_FLAG
         ENDIF

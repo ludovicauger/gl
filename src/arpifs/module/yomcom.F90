@@ -42,12 +42,42 @@ LOGICAL :: LOMLDTH
 
 ! TRAFLX         : correction flux for transports.
 REAL(KIND=JPRB),ALLOCATABLE:: TRAFLX(:)
-
+ !---------------------------------------------------------------------
+CONTAINS
+  
+  PROCEDURE, PASS :: PRINT => PRINT_CONFIGURATION 
+ 
 END TYPE TCOM
+!======================================================================
+!!TYPE(TCOM), POINTER :: YRCOM => NULL()
 
-TYPE(TCOM), POINTER :: YRCOM => NULL()
+CONTAINS 
+  
+SUBROUTINE PRINT_CONFIGURATION(SELF, KDEPTH, KOUTNO)
+IMPLICIT NONE
+CLASS(TCOM), INTENT(IN) :: SELF
+INTEGER    , INTENT(IN) :: KDEPTH
+INTEGER    , INTENT(IN) :: KOUTNO
 
+INTEGER :: IDEPTHLOC 
 
+IDEPTHLOC = KDEPTH + 2
+
+WRITE(KOUTNO,*) REPEAT(' ',KDEPTH) // 'model%yrml_aoc%yrcom : '
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NVCOM = ', SELF%NVCOM
+IF (ALLOCATED(SELF%OMLDTH)) WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'OMLDTH allocated of shape ',SHAPE(SELF%OMLDTH), &
+ &       ' sum ',SUM(SELF%OMLDTH)
+IF (ALLOCATED(SELF%GTTLIN)) WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'GTTLIN allocated of shape ',SHAPE(SELF%GTTLIN), &
+ &       ' sum ',SUM(SELF%GTTLIN)
+IF (ALLOCATED(SELF%SSTPRE)) WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'SSTPRE allocated of shape ',SHAPE(SELF%SSTPRE), &
+ &       ' sum ',SUM(SELF%SSTPRE)
+IF (ALLOCATED(SELF%SSTMSK)) WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'SSTMSK allocated of shape ',SHAPE(SELF%SSTMSK), &
+ &       ' sum ',SUM(SELF%SSTMSK)
+WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'LOMLDTH = ', SELF%LOMLDTH
+IF (ALLOCATED(SELF%TRAFLX)) WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'TRAFLX allocated of shape ',SHAPE(SELF%TRAFLX), &
+ &       ' sum ',SUM(SELF%TRAFLX)
+
+END SUBROUTINE PRINT_CONFIGURATION
 
 !     -----------------------------------------------------------------
 END MODULE YOMCOM

@@ -1,5 +1,5 @@
 %{
-#include "defs.h"
+#include "bldefs.h"
 
 #if defined(YYLMAX)
 #undef YYLMAX

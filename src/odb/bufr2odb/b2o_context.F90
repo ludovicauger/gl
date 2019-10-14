@@ -5,8 +5,13 @@ function b2o_context_default() result(context)
     implicit none
     type(b2o_context_t), pointer :: context
     character(len=32) :: s_log_level, s_debug
+<<<<<<< HEAD
     integer(kind=b2o_int) :: log_level, invalid_log_level
     real(kind=b2o_hookt) :: hook_handle
+=======
+    integer(b2o_int) :: log_level, invalid_log_level
+    real(b2o_double) :: hook_handle
+>>>>>>> mf-CY46T1_bf.02
 
     if (lhook) then
         call dr_hook('b2o_context_default', 0, hook_handle)

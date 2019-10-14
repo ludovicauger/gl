@@ -4,7 +4,6 @@ program TestL1B_DataStructure
   !     created:     11-07-2005, by: J. de Kloe, KNMI
   !
   ! Modifications:
-  !   12-May-2006  D. Tan      Null use of ParKind1 module
   !   28-Aug-2007  D. Tan      Phase out obsolete Init routine
   !   04-Sep-2007  P. Poli     change L1B_DataType to L1B_BRC_DataType
   !                            and L1B_HDR_DataType
@@ -23,7 +22,6 @@ program TestL1B_DataStructure
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_Datastructure
   USE L1B_Geoloc_ADS
   USE L1B_PCD_ADS

@@ -17,6 +17,7 @@ CHARACTER(LEN=4)   :: CMICRO      ! Microphysics scheme (ICE3 or ICE4)
 CHARACTER(LEN=4)   :: CSEDIM      ! Microphysics sedimentation scheme
                                   ! (SPLI or STAT)
 INTEGER(KIND=JPIM) :: NSPLITR     ! Time splitting for Eulerian sedimentation
+INTEGER(KIND=JPIM) :: NSPLITG     ! Time splitting for Eulerian sedimentation
 INTEGER(KIND=JPIM) :: NRR, NRRL, NRRI   !number of microphysical species
 INTEGER(KIND=JPIM) :: NSV         !number of passiv variables in MesoNH,
                                   ! always 0 in AROME
@@ -43,8 +44,12 @@ INTEGER(KIND=JPIM) :: MSWDIR      !pointer on SW direct surface flux
 INTEGER(KIND=JPIM) :: MSWDIF      !pointer on SW surface diffuse flux
 INTEGER(KIND=JPIM) :: MFRTHDS     !pointer on IR downward surface flux
 INTEGER(KIND=JPIM) :: MLSM        !pointer on land-sea mask
+<<<<<<< HEAD
 INTEGER(KIND=JPIM) :: MCD         !pointer on momentum drag coefficient
 INTEGER(KIND=JPIM) :: MCH         !pointer on heat drag coefficient
+=======
+INTEGER(KIND=JPIM) :: MCD         !pointer on drag coefficient
+>>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
 ! for ext. surface scheme
@@ -75,6 +80,7 @@ CHARACTER (LEN=4)  :: CMF_CLOUD  ! type of cloud scheme associated with MF Schem
                                      ! 'NONE', 'DIRE' or 'STAT'
 LOGICAL            :: LMIXUV    ! True if mixing of momentum
 
+<<<<<<< HEAD
 LOGICAL            :: LLCRIT    ! True if temperature dependent
                                 ! critical condensation in EDMFm
 LOGICAL            :: LTOTPREC  ! True if precipitation tendencies
@@ -82,6 +88,15 @@ LOGICAL            :: LTOTPREC  ! True if precipitation tendencies
                                 ! added to the total precip tendencies.
 LOGICAL            :: LHGT_QS   ! Switch for height dependent VQSIGSAT
 ! Tuning variables for MF scheme
+=======
+LOGICAL            :: LLCRIT    ! True if temperature dependent 
+                                ! critical condensation in EDMFm 
+LOGICAL            :: LTOTPREC  ! True if precipitation tendencies
+                                ! from the sub-grid scheme are
+                                ! added to the total precip tendencies.
+
+! Tuning variables for MF scheme 
+>>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB) :: XALP_PERT    ! coefficient for the perturbation of
                                 ! theta_l and r_t at the first level of
@@ -151,10 +166,33 @@ LOGICAL :: LHARATU !  if true RACMO turbulence is used
 CHARACTER (LEN=4) :: CSUBG_AUCV_RC ! type of rc->rr autoconversion scheme
 CHARACTER(LEN=80) :: CSUBG_RC_RR_ACCR ! type of rc rc autoconversion
 CHARACTER(LEN=80) :: CSUBG_RR_EVAP ! type of evaporation scheme
-CHARACTER(LEN=80) :: CSUBG_RPR_PDF ! PDF chosen for rain production
+CHARACTER(LEN=80) :: CSUBG_PR_PDF ! PDF chosen for precipitation production
 !* for autoconversion qi,qc
 REAL(KIND=JPRB) :: RCRIAUTI, RCRIAUTC, RT0CRIAUTI
 LOGICAL :: LCRIAUTI ! to activate use of namelists parameters
+REAL(KIND=JPRB) :: XTSTEP_TS ! Approximative time step for microphysics time-splitting (0 for no time-splitting)
+REAL(KIND=JPRB) :: XMRSTEP ! Maximum mixing ratio change before computing again microèphysical tendencies
+INTEGER(KIND=JPIM) :: NMAXITER_MICRO ! Maximum number of iterations for mixing ratio or time splitting
+!* for the snow riming
+CHARACTER (LEN=4) :: CSNOWRIMING ! choice of the snow riming parameterisation
+REAL(KIND=JPRB) :: XFRACM90 ! Fraction used for the Murakami 1990 formulation
+!* for the graupel and the hail growth
+LOGICAL :: LNULLWETG  ! When .TRUE. graupel wet growth is activated with null rate (to allow water shedding)
+LOGICAL :: LWETGPOST  ! When .TRUE. graupel wet growth is activated with positive temperature (to allow water shedding)
+LOGICAL :: LNULLWETH  ! Same as LNULLWETG but for hail
+LOGICAL :: LWETHPOST  ! Same as LWETGPOST but for hail
+!
+LOGICAL :: LFEEDBACKT ! When .TRUE. feed back on temperature is taken into account
+LOGICAL :: LEVLIMIT   ! When .TRUE. water vapour pressure is limited by saturation
+LOGICAL :: LCONVHG ! TRUE to allow the conversion from hail to graupel
+!
+LOGICAL :: LCRFLIMIT !True to limit rain contact freezing to possible heat exchange
+CHARACTER(LEN=1) :: CFRAC_ICE_ADJUST ! Rule to compute ice/liquid fraction in adjustments
+CHARACTER(LEN=1) :: CFRAC_ICE_SHALLOW_MF ! Rule to compute ice/liquid fraction in shallow_mf
+LOGICAL :: LSEDIM_AFTER !Sedimentation done after microphysics (.TRUE.) or before (.FALSE.)
+!
+REAL(KIND=JPRB) :: XSPLIT_MAXCFL ! Maximum CFL number allowed for SPLIT sedimentation scheme
+!
 !* For total cumulative 3D prec flux for MOCAGE
 LOGICAL :: LFPREC3D
 REAL(KIND=JPRB) :: XCQVR ! reduction factor of water vapour used for radiation computation.
@@ -164,7 +202,7 @@ LOGICAL :: LQVTOP ! to activate modification of qv in input to radiation.
 
 END TYPE TPARAR
 
-TYPE(TPARAR), POINTER :: YRPARAR => NULL()
+!!TYPE(TPARAR), POINTER :: YRPARAR => NULL()
 
 
 !     ------------------------------------------------------------------

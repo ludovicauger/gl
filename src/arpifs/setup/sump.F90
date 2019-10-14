@@ -34,9 +34,6 @@ SUBROUTINE SUMP(YDGEOMETRY)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
-!      M.Hamrud      01-May-2006 Generalized IO scheme
 !      K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad (Jan 2011): remove NPROMT.
@@ -45,6 +42,7 @@ SUBROUTINE SUMP(YDGEOMETRY)
 !                             (printing and setup in the same routine).
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -53,8 +51,8 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMMP0   , ONLY : LOUTPUT, NPRTRW, MYSETW, NPRTRNS, NPRTRV, MYSETV,&
  & MY_REGION_NS, MY_REGION_EW, NGPSET2PE, N_REGIONS_NS, N_REGIONS, NPRINTLEV
-USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCT0   , ONLY : LNHDYN, LWRTCFOU
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMDYNA  , ONLY : LNHX
 USE OML_MOD, ONLY : OML_MAX_THREADS
 USE IOSTREAM_MIX , ONLY : INI_IOSTREAM
@@ -380,14 +378,6 @@ ALLOCATE(YDGEOMETRY%YRMP%NLATGPP(NPROMA,NGPBLKS))
 
 NGPTOT_CAP=NGPTOT
 
-! * Test that NPROMA=NGPTOTMX when using option LWRTCFOU with DM.
-IF (LWRTCFOU.AND.(NPROMA /= NGPTOTMX)) THEN
-  WRITE(NULERR,'(1X,A,A)') ' SUMP: when LWRTCFOU=T ',&
-   & ' NPROMA must be equal to NGPTOTMX.'  
-  WRITE(NULERR,'(1X,A,I7)') '       Relaunch job with NPROMA=',NGPTOTMX
-  CALL ABOR1(' SUMP: ABOR1 CALLED')
-ENDIF
-
 !  Allocate more pointer arrays that depend on distributed dimensions
 
 CALL SUALMP2(YDGEOMETRY)
@@ -473,8 +463,8 @@ IF (IGPBLKS /= NGPBLKS) CALL ABOR1("SUMP: CONFLICT IN NGPBLKS")
 IF (LOUTPUT) THEN
   WRITE(NULOUT,'(/'' OUTPUT FROM ROUTINE SUMP - PART 2:''/)')
   WRITE(NULOUT,'('' NGPBLKS ='',I8)') NGPBLKS
-  WRITE(UNIT=NULOUT,FMT='('' NGPTOT NGPTOTMX NGPTOTG NGPTOT_CAP '')')
-  WRITE(UNIT=NULOUT,FMT='(4(1X,I7))') NGPTOT, NGPTOTMX, NGPTOTG, NGPTOT_CAP
+  WRITE(UNIT=NULOUT,FMT='(''     NGPTOT   NGPTOTMX    NGPTOTG NGPTOT_CAP '')')
+  WRITE(UNIT=NULOUT,FMT='(4(1X,I10))') NGPTOT, NGPTOTMX, NGPTOTG, NGPTOT_CAP
 ENDIF
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'(/'' OUTPUT FROM ROUTINE SUMP - PART 2:''/)')

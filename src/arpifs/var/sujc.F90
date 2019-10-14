@@ -1,4 +1,4 @@
-SUBROUTINE SUJC
+SUBROUTINE SUJC(YDDIMF)
 
 !**** *SUJC*   - Routine to initialize cost function common - YOMCOSJC
 !*               weak constraint
@@ -40,11 +40,12 @@ SUBROUTINE SUJC
 
 USE PARKIND1 , ONLY : JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDIMF  , ONLY : YRDIMF
+USE YOMDIMF  , ONLY : TDIMF
 USE YOMCOSJC , ONLY : FJCCOST, RINCLJC
 
 IMPLICIT NONE
 
+TYPE(TDIMF),INTENT(INOUT):: YDDIMF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 
@@ -52,7 +53,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              -------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJC',0,ZHOOK_HANDLE)
-ASSOCIATE(NF3D=>YRDIMF%NF3D)
+ASSOCIATE(NF3D=>YDDIMF%NF3D)
 FJCCOST(:,:)=0.0_JPRB
 
 !      -----------------------------------------------------------

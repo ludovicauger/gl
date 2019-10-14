@@ -13,7 +13,6 @@ program TestL2B_Wind_PCD_ADS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Mie_Wind_PCD_ADS, only: Mie_Wind_QC_Type, &
        L2B_Mie_Wind_PCD_ADS_type,&
        Init_Mie_Wind_QC, Write_Mie_Wind_QC, Read_Mie_Wind_QC, &

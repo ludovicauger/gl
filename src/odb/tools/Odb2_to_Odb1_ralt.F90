@@ -1,12 +1,16 @@
 PROGRAM odb2odb1_ralt
 #ifdef ODB_API_SUPPORT
+<<<<<<< HEAD
  USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+ USE PARKIND1  ,ONLY : JPIM, JPRD
+>>>>>>> mf-CY46T1_bf.02
  USE odb_module
  USE mpl_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
  use iso_c_binding
  use odb_c_binding
- use odbi
+ use odbi_ralt
 
 
   implicit none
@@ -34,7 +38,7 @@ PROGRAM odb2odb1_ralt
   INTEGER(KIND=JPIM)                 :: myproc,nproc, pid
   INTEGER(KIND=JPIM)                 :: jj, j, kk, ll
   INTEGER(KIND=JPIM)                 :: current_poolno
-  REAL(KIND=JPRB)                    :: nmdi, rmdi
+  REAL(KIND=JPRD)                    :: nmdi, rmdi
   character(len=100)                 :: pool_string
   character(len=100)                 :: program_name
   character(len=100)                 :: obsgroup
@@ -50,7 +54,7 @@ PROGRAM odb2odb1_ralt
  
 
 
-    REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+    REAL(KIND=JPRD)                    :: ZHOOK_HANDLE
     INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
 
     IF (LHOOK) CALL DR_HOOK('ODB2ODB1_RALT',0,ZHOOK_HANDLE)
@@ -239,7 +243,7 @@ CALL pcma_get_mdis(nmdi, rmdi)
 contains
 
 function is_body_table(tblname) RESULT(rc)
- USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE PARKIND1  ,ONLY : JPIM, JPRD
  USE odb_module
  USE mpl_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -263,7 +267,7 @@ function is_body_table(tblname) RESULT(rc)
 end function
 
 function existing_table(tblname, ltables) RESULT(rc)
- USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE PARKIND1  ,ONLY : JPIM, JPRD
  USE odb_module
  USE mpl_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -277,7 +281,7 @@ function existing_table(tblname, ltables) RESULT(rc)
   type(t_odb2odb1), pointer, intent(inout)  :: ltables
 
   logical                                   :: rc
-  REAL(KIND=JPRB)                           :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                           :: ZHOOK_HANDLE
   type(t_odb2odb1), pointer                 :: llist
 
   IF (LHOOK) CALL DR_HOOK('EXISTING_TABLE',0,ZHOOK_HANDLE)
@@ -294,7 +298,7 @@ function existing_table(tblname, ltables) RESULT(rc)
 end function existing_table
 
 subroutine write_info_dataset(ltables)
- USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE PARKIND1  ,ONLY : JPIM, JPRD
  USE odb_module
  USE mpl_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -306,7 +310,7 @@ subroutine write_info_dataset(ltables)
 
   type(t_odb2odb1), pointer, intent(in)  :: ltables
 
-  REAL(KIND=JPRB)                        :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                        :: ZHOOK_HANDLE
   integer(kind=JPIM)                     :: jj
   type(t_odb2odb1), pointer              :: ltp
 
@@ -325,7 +329,7 @@ subroutine write_info_dataset(ltables)
 end subroutine write_info_dataset
 
 subroutine create_info_dataset(handle, ncols, ltables)
- USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE PARKIND1  ,ONLY : JPIM, JPRD
  USE odb_module
  USE mpl_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -342,7 +346,7 @@ subroutine create_info_dataset(handle, ncols, ltables)
   character(len=128)              :: prev_table, current_table
   type(C_PTR)                     :: ptr_colname
   type(t_odb2odb1), pointer       :: lcurtables
-  REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
   integer(kind=JPIM), parameter                       :: max_varlen=64
   character(kind=C_CHAR,len=1), dimension(:), pointer :: f_ptr_colname
@@ -434,7 +438,7 @@ subroutine create_info_dataset(handle, ncols, ltables)
 end subroutine create_info_dataset
 
 subroutine delete_info_dataset(ltables)
- USE PARKIND1  ,ONLY : JPIM, JPRB
+ USE PARKIND1  ,ONLY : JPIM, JPRD
  USE odb_module
  USE mpl_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -445,7 +449,7 @@ subroutine delete_info_dataset(ltables)
 
  type(t_odb2odb1), pointer, intent(inout)  :: ltables
 
- REAL(KIND=JPRB)                           :: ZHOOK_HANDLE
+ REAL(KIND=JPRD)                           :: ZHOOK_HANDLE
  type(t_odb2odb1), pointer                 :: current_ltables
 
  IF (LHOOK) CALL DR_HOOK('DELETE_INFO_DATASET',0,ZHOOK_HANDLE)

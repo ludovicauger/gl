@@ -20,6 +20,7 @@
 #   31-Oct-2012 adapted to handle the installtest package as well
 #   28-Nov-2012 add check on unhandled files in the tarball
 #   04-Dec-2012 fix bug that occurred during rename stage at ecgate
+#   14-Apr-2017 ensure produced filelist is sorted
 #
 #  #]
 #  #[ imported modules
@@ -246,7 +247,7 @@ else:
 try:
     fd = open(listing_file,'wt')
     if subprocess_loaded:
-        for n in list_of_names:
+        for n in sorted(list_of_names):
             fd.write(n+'\n')
     else:
         fd.write('could not extract filelist because in this python '+\

@@ -1,10 +1,10 @@
 #ifdef RS6K
 @PROCESS NOSTRICT
 #endif
-SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PZ0MM  , &
+SUBROUTINE VDFEXCU(YDEGWD,YDEPHY,KIDIA  , KFDIA  , KLON   , KLEV   , KSPPN2D, PLAM,PZ0MM  , &
                   &PHRLW  , PHRSW  , PUM1   , PVM1   , PTM1   , PQM1   , &
                   &PAPHM1 , PGEOM1 , PGEOH  , PGELAT , PCPTGZ , &
-                  &PKMFL  , PKHFL  , PKQFL  , PCFM   , PCFH   , &
+                  &PKMFL  , PKHFL  , PKQFL  , PGP2DSPP,PCFM   , PCFH   , &
                   &PZINV  , PKH    , PZCLDBASE , KPBLTYPE )
 !     ------------------------------------------------------------------
 
@@ -28,6 +28,7 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PZ0MM  , &
 !     *KFDIA*        END POINT
 !     *KLEV*         NUMBER OF LEVELS
 !     *KLON*         NUMBER OF GRID POINTS PER PACKET
+!     *KSPPN2D*      Number of 2D patterns in SPP scheme
 
 !     INPUT PARAMETERS (REAL):
 
@@ -41,6 +42,7 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PZ0MM  , &
 !     *PKMFL*        KINEMATIC MOMENTUM FLUX
 !     *PKHFL*        KINEMATIC HEAT FLUX
 !     *PKQFL*        KINEMATIC MOISTURE FLUX
+!     *PGP2DSPP*     Standard stochastic variable (mean=0, SD=1)
 !     *PZINV*        INVERSION HEIGHT                  [M]
 !     *PKH*          TURB. DIFF. COEFF. FOR HEAT ABOVE SURF. LAY.  (M2/S)
 
@@ -78,25 +80,31 @@ SUBROUTINE VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , PZ0MM  , &
 !                              height within stable boundary layers and equal to 30m in free-shear layers,
 !                              removed non-resolved shear term
 !      F. Vana  05-Mar-2015  Support for single precision
+!      F. Vana  17-Dec-2015  More support for single precision
+!      M. Leutbecher & S.-J. Lock (Jan 2016) Introduced SPP scheme (LSPP)
 !     -----------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RD, RCPD, RETV
-USE YOEVDF   , ONLY : RKAP, REPDU2, RLAM
+USE PARPHY   , ONLY : RKAP,REPDU2
 USE YOEVDFS  , ONLY : RCHBA, RCHBB, RCHBD, RCHB23A, RCHBBCD, RCHBCD, &
  & RCHETA, RCHETB, RCDHALF, RCDHPI2
-USE YOEGWD   , ONLY : YREGWD
-USE YOEPHY   , ONLY : YREPHY
-USE YOMJFH   , ONLY : N_VMASS
+USE YOEGWD   , ONLY : TEGWD
+USE YOEPHY   , ONLY : TEPHY
 USE YOMDYNCORE,ONLY : RPLRG, RPLDARE
+USE SPP_MOD  , ONLY : YSPP_CONFIG, YSPP
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+TYPE(TEGWD)       ,INTENT(INOUT) :: YDEGWD
+TYPE(TEPHY)       ,INTENT(INOUT) :: YDEPHY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSPPN2D 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAM
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0MM(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHRLW(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHRSW(KLON,KLEV) 
@@ -109,6 +117,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZ(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSPP(KLON,KSPPN2D)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKMFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKHFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKQFL(KLON) 
@@ -119,12 +128,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZCLDBASE(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPBLTYPE(KLON) 
 
-REAL(KIND=JPRB) ::    ZRI(KLON),ZMGEOM(KLON),ZUST(KLON),&
+REAL(KIND=JPRD) ::    ZRI(KLON),ZMGEOM(KLON),ZUST(KLON),&
                     & ZDTV(KLON),ZKHVFL(KLON),ZL(KLON),ZPHIM(KLON),&
-                    & ZPHIH(KLON)  
-REAL(KIND=JPRB) ::    ZDU2(KLON+MAX(N_VMASS,0))
+                    & ZPHIH(KLON)
+REAL(KIND=JPRB) ::    ZP(KLON), ZDU2(KLON)
 
-INTEGER(KIND=JPIM) :: JK, JL, JLEN
+INTEGER(KIND=JPIM) :: JK, JL
+INTEGER(KIND=JPIM) :: IPVDEXC
 INTEGER(KIND=JPIM) :: INDX(KFDIA-KIDIA+1), JJ, JJJ
 REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, ZKLEN2, &
                     & ZCB, ZCD, ZCFNC1, ZCONS13, ZRG, &
@@ -133,14 +143,13 @@ REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, ZKLEN2, &
                     & ZZ, ZWTVENTR, ZKH, ZCFHNEW, &
                     & ZML, ZBASE, ZVSC, ZKCLD, ZDRADFLX(KLON), &
                     & ZREPUST,ZRA, ZLAT
+REAL(KIND=JPRB) ::    ZMU
 REAL(KIND=JPRB) ::    ZZH, ZIFLTGM, ZIFLTGH, ZIFMOM(KLON), ZIFMOH(KLON), ZDUDZ(KLON)
 LOGICAL ::            LLDONE(KLON)
+LOGICAL ::            LLPERT
 REAL(KIND=JPRB) ::    ZPBLHEIGHT(KLON),ZRIB(KLON),ZSVBOT(KLON),ZRILEV,&
                     & ZRICRI,ZKLENT(KLON,KLEV),ZSV
 
-REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1)
-REAL(KIND=JPRB) ::    ZTMP4(KFDIA-KIDIA+1)
-REAL(KIND=JPRB) ::    ZTMP5(KFDIA-KIDIA+1)
 REAL(KIND=JPRB) ::    ZEPSILON
 
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
@@ -166,16 +175,11 @@ ZCB       = 5.0_JPRB
 ZEPS      = 1.E-10_JPRB
 ZRICRI   = 0.25_JPRB
 
-CALL SURF_INQ(YREPHY%YSURF,PREPUST=ZREPUST)
+CALL SURF_INQ(YDEPHY%YSURF,PREPUST=ZREPUST)
 
 ! optimization
 ZRG       = 1.0_JPRB/RG
 ZCONS13   = 1.0_JPRB/3._JPRB
-
-IF(N_VMASS > 0) THEN
-  JLEN=KFDIA-KIDIA+1
-ENDIF
-
 
 !     ------------------------------------------------------------------
 
@@ -183,10 +187,12 @@ ENDIF
 !                 --------------------------------------------
 
 DO JL=KIDIA,KFDIA
+  ZL(JL)  = 1._JPRD
   ZUST  (JL)=MAX(SQRT(PKMFL(JL)),ZREPUST)
   ZKHVFL(JL)=(PKHFL(JL)+RETV*PTM1(JL,KLEV)*PKQFL(JL))/(RPLRG*RPLDARE)
   IF (ZKHVFL(JL)  <  0.0_JPRB) THEN
     ZL(JL)  = ZUST (JL)**3*PTM1(JL,KLEV)/(RKAP*RG*(ZKHVFL(JL)-ZEPS))
+    ZL(JL)  = SIGN(MAX(ZEPSILON,ABS(ZL(JL))),ZL(JL))
   ENDIF
 ENDDO
 
@@ -264,6 +270,20 @@ DO JK = KLEV, 1, -1
   ENDDO
 ENDDO
 
+LLPERT=YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_VDEXC_LEN_STABLE_BL
+IF (LLPERT.AND.(YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_VDEXC_LEN_STABLE_BL)) THEN
+  ZMU = -0.5_JPRB * (YSPP_CONFIG%CMPERTLENBL * YSPP_CONFIG%SDEV)**2  
+ELSE
+  ZMU = 0._JPRB
+ENDIF
+
+IF (LLPERT) THEN
+  IPVDEXC=YSPP%MPVDEXC
+  DO JL=KIDIA,KFDIA
+    ZP(JL)= EXP(ZMU+YSPP_CONFIG%CMPERTLENBL*PGP2DSPP(JL, IPVDEXC))
+  ENDDO
+ENDIF
+
 !***
 DO JK = KLEV-1, 1, -1
 !***
@@ -274,53 +294,24 @@ DO JK = KLEV-1, 1, -1
     PKH(JL,JK) =0.0_JPRB
   ENDDO
 
-  IF(N_VMASS <= 0) THEN   ! efficiency of exponentials
 
 !          COMPUTE RI-NUMBER
 
-    DO JL=KIDIA,KFDIA
-      ZMGEOM(JL)=PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
-      ZDU2(JL)=MAX(REPDU2,(PUM1(JL,JK)-PUM1(JL,JK+1))**2&
-                       & +(PVM1(JL,JK)-PVM1(JL,JK+1))**2)
-      ZDUDZ(JL)= SQRT(ZDU2(JL)) /ZMGEOM(JL)*RG
+  DO JL=KIDIA,KFDIA
+    ZMGEOM(JL)=PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
+    ZDU2(JL)=MAX(REPDU2,(PUM1(JL,JK)-PUM1(JL,JK+1))**2&
+                     & +(PVM1(JL,JK)-PVM1(JL,JK+1))**2)
+    ZDUDZ(JL)= SQRT(ZDU2(JL)) /ZMGEOM(JL)*RG
 
-      ZDRORO= 2.0_JPRB * (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
-       & / ( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
-       &   - PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
-       & + RETV*(PQM1(JL,JK)-PQM1(JL,JK+1))
-      ZDTV(JL)=( (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
-       & + RETV*0.5_JPRB * (PQM1(JL,JK)-PQM1(JL,JK+1))&
-       & * (PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)) ) * (1.0_JPRB/RCPD)  
-      ZRI(JL)=ZMGEOM(JL)*ZDRORO/ZDU2(JL)
-    ENDDO
-
-  ELSE
-
-    DO JL=KIDIA,KFDIA
-      ZMGEOM(JL)=PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
-      ZDU2(JL)=MAX(REPDU2,(PUM1(JL,JK)-PUM1(JL,JK+1))**2&
-                       & +(PVM1(JL,JK)-PVM1(JL,JK+1))**2)
-      ZDUDZ(JL)= SQRT(ZDU2(JL)) /ZMGEOM(JL)*RG
-
-      ZTMP2(JL-KIDIA+1)= PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
-                      & -PGEOM1(JL,JK)-PGEOM1(JL,JK+1)
-      ZDTV(JL)=( (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
-       & +RETV*0.5_JPRB* (PQM1(JL,JK)-PQM1(JL,JK+1))&
-       & *(PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)) ) * (1.0_JPRB/RCPD)
-    ENDDO
-
-    CALL VREC(ZTMP4,ZDU2(KIDIA),JLEN)
-    CALL VREC(ZTMP5,ZTMP2,JLEN)
-
-    DO JL=KIDIA,KFDIA
-      ZDRORO= 2.0_JPRB * (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
-       & *ZTMP5(JL-KIDIA+1)&
-       & +RETV*(PQM1(JL,JK)-PQM1(JL,JK+1))  
-      ZRI(JL)=ZMGEOM(JL)*ZDRORO*ZTMP4(JL-KIDIA+1)
-    ENDDO
-
-  ENDIF
-
+    ZDRORO= 2.0_JPRB * (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
+     & / ( PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)&
+     & - PGEOM1(JL,JK)-PGEOM1(JL,JK+1))&
+     & + RETV*(PQM1(JL,JK)-PQM1(JL,JK+1))
+    ZDTV(JL)=( (PCPTGZ(JL,JK)-PCPTGZ(JL,JK+1))&
+     & + RETV*0.5_JPRB * (PQM1(JL,JK)-PQM1(JL,JK+1))&
+     & * (PCPTGZ(JL,JK)+PCPTGZ(JL,JK+1)) ) * (1.0_JPRB/RCPD)  
+    ZRI(JL)=ZMGEOM(JL)*ZDRORO/ZDU2(JL)
+  ENDDO
 
   DO JL = KIDIA, KFDIA
 
@@ -334,7 +325,11 @@ DO JK = KLEV-1, 1, -1
     IF ( ZRI(JL) > 0.0_JPRB ) THEN
 !     ASYMPTOTIC MIXING LENGTH FOR STABLE SITUATIONS
       IF (PGEOM1(JL,JK)*ZRG <= ZPBLHEIGHT(JL)) THEN
-      ZKLENT(JL,JK)=MAX(30.0_JPRB,0.1_JPRB*ZPBLHEIGHT(JL)*RPLRG)
+        IF (LLPERT) THEN
+          ZKLENT(JL,JK)=MAX(30.0_JPRB,ZP(JL)*0.1_JPRB*ZPBLHEIGHT(JL)*RPLRG)
+        ELSE
+          ZKLENT(JL,JK)=MAX(30.0_JPRB,0.1_JPRB*ZPBLHEIGHT(JL)*RPLRG)
+        ENDIF
       ZKLENT(JL,JK)=MIN(300.0_JPRB,ZKLENT(JL,JK))
       ELSE
       ZKLENT(JL,JK)=30.0_JPRB
@@ -355,7 +350,7 @@ DO JK = KLEV-1, 1, -1
 
     ELSE
 !     ASYMPTOTIC MIXING LENGTH FOR UNSTABLE SITUATIONS
-    ZKLENT(JL,JK)=RLAM
+    ZKLENT(JL,JK)=PLAM
     ZKLEN2  = RKAP * ZZH * ZKLENT(JL,JK) / ( RKAP * ZZH + ZKLENT(JL,JK) )
 
 !          COMPUTE STABILITY FUNCTIONS
@@ -375,7 +370,7 @@ DO JK = KLEV-1, 1, -1
     IF (PGEOH(JL,JK-1)*ZRG <= PZINV(JL) ) THEN  ! up to level below entr. level
 
       ZZ     = PGEOH(JL,JK)*ZRG
-      ZDH    = ZZ/PZINV(JL)
+      ZDH    = ZZ/MAX(ZEPSILON,PZINV(JL))
       ZDL    = ZZ/ZL(JL)
       ZETA   = ZZ/ZL(JL)
       ZPHIKH = (1-39._JPRB*ZDL)**(-ZCONS13)
@@ -396,8 +391,8 @@ DO JK = KLEV-1, 1, -1
 
       IF ( KPBLTYPE(JL) == 2  .AND.  ZZ >= ZBASE  .AND.  ZZ <= PZINV(JL) ) THEN  
         ZVSC  = ( RG / PTM1(JL,JK) * ZML * ZDRADFLX(JL) ) ** ZCONS13 
-        ZKCLD = 0.85_JPRB * RKAP * ZVSC &
-            & * (ZZ-ZBASE) ** 2 / ZML &
+        ZKCLD = 0.85_JPRB * RKAP * ZVSC&
+            & * (ZZ-ZBASE) ** 2 / ZML&
             & * ( 1 - (ZZ-ZBASE) / ZML ) ** 0.5_JPRB  
         PCFH(JL,JK) = PCFH(JL,JK) + ZKCLD
         PCFM(JL,JK) = PCFM(JL,JK) + ZKCLD * 0.75_JPRB
@@ -436,8 +431,8 @@ DO JK = KLEV-1, 1, -1
     PCFM(JL,JK) = MIN( PCFM(JL,JK), 1000000.0_JPRB )
 
 
-    IF(YREGWD%LRDIFF_STRATO) THEN
-      IF(YREGWD%NDIFF_STRATO.EQ.1) THEN
+    IF(YDEGWD%LRDIFF_STRATO) THEN
+      IF(YDEGWD%NDIFF_STRATO == 1) THEN
 ! Reduced diffusion in stratosphere just a function of pressure (quadratic from 80-120hPa)
         IF (ZRI(JL) > 0.25_JPRB) THEN
           IF(PAPHM1(JL,JK)>8000.0_JPRB) THEN
@@ -449,7 +444,7 @@ DO JK = KLEV-1, 1, -1
           PCFH(JL,JK) = PCFH(JL,JK)*ZRA
           PCFM(JL,JK) = PCFM(JL,JK)*ZRA
         ENDIF
-      ELSEIF(YREGWD%NDIFF_STRATO.EQ.2) THEN
+      ELSEIF(YDEGWD%NDIFF_STRATO == 2) THEN
 ! Reduced diffusion in stratosphere only in tropical lower stratosphere
         IF(ABS(PGELAT(JL))<0.5_JPRB) THEN
         IF (ZRI(JL) > 0.25_JPRB) THEN
@@ -467,7 +462,7 @@ DO JK = KLEV-1, 1, -1
           PCFM(JL,JK) = PCFM(JL,JK)*ZRA
         ENDIF
         ENDIF
-      ELSEIF(YREGWD%NDIFF_STRATO.EQ.5) THEN
+      ELSEIF(YDEGWD%NDIFF_STRATO == 5) THEN
 ! Reduced diffusion in tropical lower stratosphere, smooth function of latitude
         IF (ZRI(JL) > 0.25_JPRB) THEN
           IF(PAPHM1(JL,JK)>12000.0_JPRB) THEN
@@ -483,9 +478,9 @@ DO JK = KLEV-1, 1, -1
           ENDIF
 ! Restrict reduction to tropics (in extratropics, shear associated with wave activity and noise)
           ZLAT=ABS(PGELAT(JL))*57.296_JPRB
-          IF(ZLAT.LT.20.0_JPRB) THEN
+          IF(ZLAT < 20.0_JPRB) THEN
             ZRA=ZRA
-          ELSEIF(ZLAT.LT.30.0_JPRB) THEN
+          ELSEIF(ZLAT < 30.0_JPRB) THEN
             ZRA=1.0_JPRB-(1.0_JPRB-0.01_JPRB*(ZLAT-20.0_JPRB)*(ZLAT-20.0_JPRB))*(1.0_JPRB-ZRA)
           ELSE
             ZRA=1.0
@@ -505,7 +500,7 @@ DO JK = KLEV-1, 1, -1
 
     ZCFNC1 = RG * PAPHM1(JL,JK)&
          & /( 0.5_JPRB*RD * ZMGEOM(JL)&
-         &    *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
+         & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
          &    +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1)))) 
     PCFH(JL,JK) = PCFH(JL,JK) * ZCFNC1 * RPLDARE
     PCFM(JL,JK) = PCFM(JL,JK) * ZCFNC1 * RPLDARE

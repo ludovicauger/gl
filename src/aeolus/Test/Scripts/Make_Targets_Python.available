@@ -1,8 +1,13 @@
-PYTHON_TESTS = $(TEST2) \
-               $(TEST3a) $(TEST3b) $(TEST3c) \
-               $(TEST4a) $(TEST4b) $(TEST4c) \
-               $(TEST6) \
-               $(TEST7a) $(TEST7b) $(TEST7c) \
-               $(TEST8a) $(TEST8b) $(TEST8c) \
-               $(TEST9a) $(TEST9b) $(TEST9c) \
-               $(TEST11)
+PYTHON_TESTS = $(TEST4a) $(TEST4b) $(TEST5) $(TEST6) \
+               $(TEST100a) $(TEST100b) $(TEST100c) \
+               $(TEST101a) $(TEST101b) $(TEST101c) \
+               $(TEST110a) $(TEST110b) $(TEST110c) \
+               $(TEST120a) $(TEST120b) $(TEST120c) \
+               $(TEST130a) $(TEST130b) $(TEST130c) \
+               $(TEST131a) $(TEST131b) $(TEST131c) \
+               $(TEST140a) $(TEST140b) $(TEST140c) \
+               $(TEST190)  $(TEST191) \
+               $(TEST200a) $(TEST200b) $(TEST200c) \
+               $(TEST300a) $(TEST300b) $(TEST300c) \
+               $(TEST400a) $(TEST400b) $(TEST400c) \
+               $(TEST401a) $(TEST401b) $(TEST401c)

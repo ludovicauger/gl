@@ -1,4 +1,4 @@
-SUBROUTINE SUMPOUT
+SUBROUTINE SUMPOUT(CDNODE)
 
 !**** *SUMPOUT*   - Additional printings for basic distributed memory environment
 
@@ -11,6 +11,7 @@ SUBROUTINE SUMPOUT
 
 !        explicit arguments :
 !        --------------------
+!              CDNODE : output filename prefix. Should depend of nulout to avoid concurrent disk access in write mode
 
 !        implicit arguments :
 !        --------------------
@@ -39,6 +40,7 @@ SUBROUTINE SUMPOUT
 !        T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !        R. El Khatib : 01-Dec-2014 (re)move call to DATE_AND_TIME
 !        R. El Khatib : 18-Mar-2015 EC_LISTING_PATH
+!        R. El Khatib : 02-Aug-2018 CDNODE
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB
@@ -49,6 +51,8 @@ USE YOMLUN   , ONLY : NULOUT
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+CHARACTER (LEN = *), INTENT(IN) :: CDNODE
 
 CHARACTER (LEN = 6) :: CLOUT
 CHARACTER (LEN = 256) ::  CLENV
@@ -63,9 +67,9 @@ IF (LOUTPUT) THEN
   CALL GET_ENVIRONMENT_VARIABLE('EC_LISTING_PATH', CLENV)
   WRITE(CLOUT,'(I3.3,A1,I2.2)') MYSETA,'_',MYSETB
   IF (CLENV == ' ') THEN
-    OPEN (UNIT=NULOUT, FILE='NODE.'//CLOUT)  !,ACTION='WRITE',STATUS='REPLACE')
+    OPEN (UNIT=NULOUT, FILE=TRIM(CDNODE)//'.'//CLOUT)  !,ACTION='WRITE',STATUS='REPLACE')
   ELSE
-    OPEN (UNIT=NULOUT, FILE=TRIM(CLENV)//'/'//'NODE.'//CLOUT)  !,ACTION='WRITE',STATUS='REPLACE')
+    OPEN (UNIT=NULOUT, FILE=TRIM(CLENV)//'/'//TRIM(CDNODE)//'.'//CLOUT)  !,ACTION='WRITE',STATUS='REPLACE')
   ENDIF
   WRITE(NULOUT,'(/A,I4,A)')&
    & '--- Start of IFS output from processor ',&

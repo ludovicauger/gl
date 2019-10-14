@@ -70,7 +70,7 @@
         IOFF=KOFF
       ENDIF
 !     Vector machines use preferably GSBITE_MF :
-#if  defined ( NECSX ) || defined ( VPP ) || defined ( CRAY )
+#if  defined ( NECSX ) || defined ( VPP ) || defined ( _CRAYFTN ) || defined (__INTEL_COMPILER )
       IF (K.GT.JPSHOR.OR.K.LE.0) THEN
         CALL GSBITE_MF (KS,KD,KOFF,KSIZE,KSKBTW,K,KBPW,IMASKS,CDADIR)
       ELSEIF (CDADIR.EQ.'D') THEN

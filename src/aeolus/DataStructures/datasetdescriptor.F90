@@ -26,7 +26,6 @@ module DataSetDescriptor
   !    30-Mar-2006  J. de Kloe Adapted Init_DSD to use -1 as missing indicator
   !                            (can be replaced later by NMDI if needed)
   !    18-Apr-2006  J. de Kloe Added the missing_indicator_bytes* parameters
-  !    12-May-2006  D. Tan     Null use of ParKind1 module
   !    17-Jul-2006  D. Tan     added name and type for L1B_Product and 
   !                            CLM_Product, revise names of L2B DataSets
   !    31-Jul-2006  J. de Kloe made Write_DSD_to_KVT_Jos_buff generic
@@ -57,10 +56,10 @@ module DataSetDescriptor
   !    23-Feb-2012  J. de Kloe added subroutine do_ds_distance_check
   !    03-Feb-2014  J. de Kloe make seek_dataset more generic
   !    19-Nov-2014  J. de Kloe introduce WarnOnly switch (for debugging)
-  !
+  !    06-Oct-2015  J. de Kloe split extension from filenames stored in DSD's
+  !                            as required by AE-IPF-239
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, max_str_len, &
                         ee_vh_name, ee_sph_name, &
                         xml_tree_set_string_node_value, xml_tree_add_child, &
@@ -86,8 +85,8 @@ module DataSetDescriptor
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
   USE c_support, only: get_filesize
-  USE StringTools, only: Split_path_and_filename
-
+  USE StringTools, only: Split_path_and_filename, Split_filename_and_extension
+  
   !  #]
   !  #[ Type definitions and parameters
   implicit none
@@ -861,6 +860,8 @@ contains
     character(len=256) :: path
     character(len=256) :: filename_without_path
     character(len=10)  :: txt_maxlen, txt_len
+    character(len=256) :: bare_filename
+    character(len=256) :: extension
 
     ! init
     error_flag = no_error
@@ -906,19 +907,25 @@ contains
        ! split path from filename
        call Split_path_and_filename(Filename,path,filename_without_path)
 
+       ! split extension from filename
+       bare_filename(:) = ' '
+       extension(:)    = ' '
+       call Split_filename_and_extension(filename_without_path, &
+                                         bare_filename, extension)
+       
        ! check length of Filename
-       if (len_trim(filename_without_path) .gt. maxlen_Filename) then
+       if (len_trim(bare_filename) .gt. maxlen_Filename) then
           write(txt_maxlen,"(i10)",err=998) maxlen_Filename
-          write(txt_len,   "(i10)",err=999) len_trim(filename_without_path)
+          write(txt_len,   "(i10)",err=999) len_trim(bare_filename)
           call logmsg(log_warn,"WARNING in Fill_DSD_items(): "//&
                "filename to be stored in this DSD is too long: "//&
-               trim(filename_without_path)//&
+               trim(bare_filename)//&
                ". This name has length: "//trim(txt_len)//&
                " but the max. length is "//trim(txt_maxlen)//&
                " The name will be truncated in the output file.")
        end if
        ! store the result
-       DSD%Filename = filename_without_path(1:maxlen_Filename)
+       DSD%Filename = bare_filename(1:maxlen_Filename)
     END IF
 
     DSD%derived_values%start_of_ds = Ds_Offset+1
@@ -1350,7 +1357,7 @@ contains
           call logmsg(log_error,"ERROR in Read_DSD_from_KVT: "//&
                "the DSD%FILENAME field can only have a value for "//&
                "DS_TYPE=R, but this DSD with type: "//trim(DSD%DS_TYPE)//&
-               "has FILENAME=["//trim(kvt_value)//"]")
+               " has FILENAME=["//trim(kvt_value)//"]")
           error_flag = error_reading_file
           return
        END IF

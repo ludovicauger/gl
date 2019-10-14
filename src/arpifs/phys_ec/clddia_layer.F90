@@ -1,5 +1,5 @@
 SUBROUTINE CLDDIA_LAYER(YDSURF, &
-  & KDIM,PAUX,STATE,AUXL,PDIAG, PSURF,PRAD)
+  & YDEPHLI,YDECLD,KDIM,PAUX,STATE,AUXL,PDIAG, PSURF,PRAD)
 
 !**** *CLDDIA_LAYER* - Layer routine calling cloud computation for radiation when prognostics cloud scheme is on
 
@@ -46,6 +46,8 @@ SUBROUTINE CLDDIA_LAYER(YDSURF, &
 
 !-----------------------------------------------------------------------
 
+USE YOECLD             , ONLY : TECLD
+USE YOEPHLI            , ONLY : TEPHLI
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -58,6 +60,8 @@ USE YOMPHYDER ,ONLY : DIMENSION_TYPE, STATE_TYPE, AUX_RAD_TYPE, AUX_TYPE, &
 IMPLICIT NONE
 
 TYPE(TSURF), INTENT(INOUT) :: YDSURF
+TYPE(TECLD) ,INTENT(INOUT) :: YDECLD
+TYPE(TEPHLI),INTENT(INOUT) :: YDEPHLI
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (AUX_TYPE)                , INTENT (IN)   :: PAUX
 TYPE (STATE_TYPE)              , INTENT (IN)   :: STATE
@@ -70,19 +74,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
-#include "cloud.intfb.h"
+#include "ccloud.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CLDDIA_LAYER',0,ZHOOK_HANDLE)
 ASSOCIATE(YSD_VD=>YDSURF%YSD_VD, YSD_VN=>YDSURF%YSD_VN)
-
 !     ------------------------------------------------------------------
 
 !*         1.     UNROLL THE DERIVED STRUCTURES AND CALL CLOUD
 
-CALL  CLOUD &
-  & ( KDIM%KIDIA , KDIM%KFDIA , KDIM%KLON   , KDIM%KLEV,&
+CALL  CCLOUD &
+  & ( YDEPHLI, YDECLD,  KDIM%KIDIA , KDIM%KFDIA , KDIM%KLON   , KDIM%KLEV,&
   & AUXL%IBASC , AUXL%ITOPC,&
   & PAUX%PAPRSF, PSURF%PSD_VN(:,YSD_VN%YACPR%MP),&
   & STATE%Q    , PDIAG%PQSAT , STATE%T     , PAUX%PVERVEL,&

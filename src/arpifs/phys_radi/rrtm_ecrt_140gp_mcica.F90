@@ -1,5 +1,5 @@
 SUBROUTINE RRTM_ECRT_140GP_MCICA&
- &(YDDIMV, KIDIA, KFDIA, KLON, KLEV, KCOLS ,&
+ &(YDDIMV, YDEAERATM,YDERAD,YGFL,KIDIA, KFDIA, KLON, KLEV, KCOLS ,&
  &PAER , PAPH , PAP , PAERTAUL, PAERASYL, PAEROMGL,&
  &PTS  , PTH  , PT  ,&
  &PEMIS, PEMIW,&
@@ -29,17 +29,20 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG
 USE PARRRTM  , ONLY : JPBAND, JPXSEC, JPINPX  
-USE YOERAD   , ONLY : YRERAD
+USE YOERAD   , ONLY : TERAD
 USE YOESW    , ONLY : RAER
-USE YOEAERATM, ONLY : YREAERATM
-USE YOM_YGFL , ONLY : YGFL
+USE YOEAERATM, ONLY : TEAERATM
+USE YOM_YGFL , ONLY : TYPE_GFLD
 USE YOMDYNCORE,ONLY : RPLRG
 
 !------------------------------Arguments--------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
+TYPE(TEAERATM)    ,INTENT(INOUT) :: YDEAERATM
+TYPE(TERAD)       ,INTENT(INOUT) :: YDERAD
+TYPE(TYPE_GFLD)   ,INTENT(INOUT) :: YGFL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON! Number of atmospheres (longitudes) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV! Number of atmospheric layers 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA 
@@ -158,10 +161,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RRTM_ECRT_140GP_MCICA',0,ZHOOK_HANDLE)
 ASSOCIATE(NACTAERO=>YGFL%NACTAERO, &
  & NFLEVG=>YDDIMV%NFLEVG, &
- & LAERCSTR=>YREAERATM%LAERCSTR, LAERRRTM=>YREAERATM%LAERRRTM, &
- & LAERADCLI=>YRERAD%LAERADCLI, NAERMACC=>YRERAD%NAERMACC, &
- & NSPMAPL=>YRERAD%NSPMAPL)
-
+ & LAERCSTR=>YDEAERATM%LAERCSTR, LAERRRTM=>YDEAERATM%LAERRRTM, &
+ & LAERADCLI=>YDERAD%LAERADCLI, NAERMACC=>YDERAD%NAERMACC, &
+ & NSPMAPL=>YDERAD%NSPMAPL)
 ZGRAVIT=(RG/RPLRG)*1.E2_JPRB
 
 DO JL = KIDIA, KFDIA
@@ -248,14 +250,16 @@ ENDDO
 
 !- If prognostic aerosols with proper RRTM optical properties, 
 !  or alternatively if MACC-aerosol climatology is to be used, 
-!  fill the RRTM aerosol arrays without or with stratospheric 
-!  aerosol contributions.
+!  fill the RRTM aerosol arrays without. Stratospheric/tropospheric
+!  background types are added in aer_rrtm when LAERCSRT=F. If 
+!  LAERCSRT=T, only the climatological stratospheric background
+!  is consedered and this is added to the sullphates type in
+!  radlswr.
 !  AB added multiplication by (1-omega) to PAERTAUL 
 !  to compute the absorption optical thickness
 !  (otherwise the extinction is used)
 
 IF (LAERRRTM .OR. LAERADCLI) THEN
-  IF (LAERCSTR) THEN
     DO JLW=1,16
       DO JK=1,KLEV
         IKL=KLEV-JK+1
@@ -264,24 +268,6 @@ IF (LAERRRTM .OR. LAERADCLI) THEN
           ENDDO
       ENDDO
     ENDDO
-
-  ELSEIF (.NOT.LAERCSTR .OR. NAERMACC == 1) THEN
-    DO JLW=1,16
-      DO JK=1,KLEV
-        IKL=KLEV-JK+1
-        DO JL=KIDIA,KFDIA
-          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW)) &
- &                           +RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL) &
- &                           +RAER(NSPMAPL(JLW),1)*PAER(JL,1,IKL) !tropospheric background
-!here for the BC climatology Tegen is used
-!          PTAUAERL(JL,JK,JLW)=PAERTAUL(JL,IKL,JLW)*(1.0_JPRB-PAEROMGL(JL,IKL,JLW)) &
-! &                           +RAER(NSPMAPL(JLW),6)*PAER(JL,6,IKL) &
-! &                           +RAER(NSPMAPL(JLW),1)*PAER(JL,1,IKL) & !tropospheric background
-! &                           +RAER(NSPMAPL(JLW),4)*PAER(JL,4,IKL) !BC
-        ENDDO
-      ENDDO
-    ENDDO
-  ENDIF
 
 ELSEIF (.NOT.LAERRRTM .AND. .NOT.LAERADCLI) THEN
 

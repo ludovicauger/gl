@@ -37,7 +37,7 @@ USE GEOMETRY_MOD, ONLY : GEOMETRY
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN) :: YDGEOMETRY
 REAL(KIND=JPRB),INTENT(IN) :: PTRUNC
 REAL(KIND=JPRB),INTENT(INOUT) :: PSP(:,:)
 LOGICAL, INTENT(IN) :: LD_COS_SQUARED

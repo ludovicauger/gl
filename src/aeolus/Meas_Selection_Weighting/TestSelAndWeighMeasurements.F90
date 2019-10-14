@@ -23,12 +23,12 @@ program TestSelAndWeighMeasurements
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Select_And_Weigh_Measurements, only: &
        Select_And_Weigh_Rayleigh_Meas, Select_And_Weigh_Mie_Meas, &
        LogWrite_RayleighSelectionMap,  LogWrite_MieSelectionMap
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
-       Scat_Ratio_from_L1B, Scat_Ratio_One_If_No_Mie, Class_Backscat_Ratio, &
+       Scat_Ratio_from_L1B_Mie, Scat_Ratio_One_If_No_Mie, &
+       Class_Backscat_Ratio, &
        Init_L2B_AuxPar_Data, Init_L2B_AuxPar, Delete_L2B_AuxPar
   USE Working_DataStructure, only: WorkingDataType, InitWorkingData, &
        AllocateMeasLevelData, AllocateRaylGroupResults, &
@@ -113,10 +113,10 @@ program TestSelAndWeighMeasurements
 
         WorkingData%Meas_Level_Data(m)%&
              RayleighMeas%RangeGate(r)%&
-             Applied_ScatRatio_Method = Scat_Ratio_from_L1B
+             Applied_ScatRatio_Method = Scat_Ratio_from_L1B_Mie
         WorkingData%Meas_Level_Data(m)%&
              MieMeas%RangeGate(r)%&
-             Applied_ScatRatio_Method = Scat_Ratio_from_L1B
+             Applied_ScatRatio_Method = Scat_Ratio_from_L1B_Mie
         if ( (r .eq. 1) .or. (r .eq. 2) ) then
            WorkingData%Meas_Level_Data(m)%&
                 RayleighMeas%RangeGate(r)%&
@@ -185,7 +185,9 @@ program TestSelAndWeighMeasurements
 
   !  #]
   !  #[ clean up
-  call DeleteWorkingData(WorkingData)
+  call DeleteWorkingData(WorkingData, error_flag)
+  call catch_error(error_flag, "DeleteWorkingData")
+  
   call Delete_L2B_AuxPar(L2B_AuxPar)
   !  #]
   print *,"done"

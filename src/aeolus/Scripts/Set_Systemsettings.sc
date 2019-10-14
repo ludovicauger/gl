@@ -32,7 +32,10 @@
 #                         that modify the shell environment before running a
 #                         test executable (as is needed on the CRAY machine
 #                         at ECMWF)
+# J. de Kloe, 09-Jun-2016 add python handling for Test/Scripts2
+# J. de Kloe, 09-Aug-2016 move to new BUFRDC version 000409
 #
+
 ##############################################################
 # set some variables for settings and paths needed during compilation
 ##############################################################
@@ -93,7 +96,7 @@ endif
 #NOTE: use as alternative libxml, libxml2, libxml-devel, libxml2-devel
 
 # directories should be relative to the BUFR_file_handling 
-set BUFR_VERSION=000400
+set BUFR_VERSION=000409
 set BUFR_INSTALL_DIR=../BUFR_install
 set BUFR_TABLE_DIR=../BUFR_tables
 
@@ -176,14 +179,8 @@ default:
 endsw
 
 ##############################################################
-# check to see if a proper python version is available
+# check to see if a proper python2 version is available
 ##############################################################
-
-# NOTE: on the ancient sgi-irix machine bgowm3 at KNMI we still
-# have installed python v1.2 as default, which does not support
-# the -V option to retrieve its version number.
-# However, I don't think we need to adapt our scripting to 
-# handle this kind of ancient software versions ....
 
 set PYTHON_VERSION = `python -V |& cut -d' ' -f2`
 set PYTHON_MAJOR_VERSION = `echo ${PYTHON_VERSION} | cut -d'.' -f1`
@@ -230,6 +227,20 @@ endsw
 #endif
 
 cd Test/Scripts/
+\rm -f Make_Targets_Python
+
+if ( "${PYTHON_AVAILABLE}" == "1") then
+  #echo "python is available"
+  # this symlink activates testing the python tests in our test suite
+  ln -s Make_Targets_Python.available Make_Targets_Python
+else
+  echo "python is NOT available"
+  # this symlink disables testing the python tests in our test suite
+  ln -s Make_Targets_Python.dummy Make_Targets_Python
+endif
+cd ../..
+
+cd Test/Scripts2/
 \rm -f Make_Targets_Python
 
 if ( "${PYTHON_AVAILABLE}" == "1") then

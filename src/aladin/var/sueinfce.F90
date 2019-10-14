@@ -1,0 +1,275 @@
+SUBROUTINE SUEINFCE(YDGEOMETRY,YD_JB_STRUCT)
+
+!**** *SUEINFCE*
+!****
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!     CALL SUEINFCE
+
+!     Method.
+!     -------
+!     The LAM version of SUINFCE (but quite different). 
+!     Background error standard deviations are read,
+!     interpolated to HR and stored as mean/deviations.
+
+!     Externals.
+!     ----------   
+!     SC2WRG: write into buffer
+!     EREADSIGMAB: read/interpolate LAM sigmabs from grib file
+!     HORIZ_AVG: spatial averages
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!     Y. Michel, 27th April 2016.
+
+!     Modifications.
+!     --------------
+!     Y. Michel. 15-03-2017. Use new buffer FCERENBUF rather than ANEBUF
+!     A. Ambar, Feb-2018: CY46, Coherence with modified modules (FCEREN%BUF)
+!-----------------------------------------------------------------------
+USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE PARKIND1 , ONLY : JPIM, JPRB
+USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMJG, ONLY : TYPE_JB_STRUCT
+USE YOMCST   , ONLY : RPI
+USE YOMCVA   , ONLY : CVA_DATA
+USE YOMVAR   , ONLY : NOANEF
+USE YOM_GRIB_CODES,  ONLY : NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBUCDV,NGRBUCTP,&
+     & NGRBU,NGRBV,NGRBUCLN,NGRBLNSP
+!* -----------------------------------------------------------------------
+IMPLICIT NONE
+!* -----------------------------------------------------------------------
+TYPE(GEOMETRY), INTENT(IN)       :: YDGEOMETRY
+TYPE(TYPE_JB_STRUCT), INTENT(INOUT) :: YD_JB_STRUCT
+!* -----------------------------------------------------------------------
+INTEGER(KIND=JPIM),ALLOCATABLE :: IGRB3(:), IGRB2(:)
+INTEGER(KIND=JPIM) :: JLEV,JFIELD,IOFF,IPTJB,IBL,JVAR,JKGLO,IFLEVG
+INTEGER(KIND=JPIM) :: I3D,I2D,ISTC,IENDC,JROF,JK
+
+REAL(KIND=JPRB),ALLOCATABLE :: ZGP3STD(:,:,:,:),ZGP2STD(:,:,:),ZFCE(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZAVGSIGB3(:,:), ZAVGSIGB2(:),ZGPSIGB(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZAVGVAR3(:,:), ZAVGVAR2(:),ZGPVARB(:)
+
+REAL(KIND=JPRB) :: ZRATIO_DYN,ZRATIO_T,ZRATIO_Q,ZRATIO_SP
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+CHARACTER(LEN=1000) :: CLFILE
+
+!* ------------------------------------------------------------------
+#include "ereadsigmab.intfb.h"
+#include "horiz_avg.intfb.h"
+!* ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUEINFCE',0,ZHOOK_HANDLE)
+!* ------------------------------------------------------------------
+ASSOCIATE(NPROMA=>YDGEOMETRY%YRDIM%NPROMA, &
+     & NGPBLKS=>YDGEOMETRY%YRDIM%NGPBLKS, &
+     & NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT, &
+     & NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG)
+!* ------------------------------------------------------------------
+!* 1.0 Read sigmab from gridpoint file and compute domain average
+!* ------------------------------------------------------------------
+WRITE(NULOUT,*) '===> SUEINFCE: Read sigmab from gridpoint file'
+!* Memory allocation
+ALLOCATE(ZGP3STD(NPROMA,NFLEVG,CVA_DATA%NVA3D,NGPBLKS))
+ALLOCATE(ZGP2STD(NPROMA,CVA_DATA%NVA2D,NGPBLKS))
+ALLOCATE(ZFCE(NPROMA,YD_JB_STRUCT%JB_DATA%NOFCEF))
+ALLOCATE(ZGPVARB(1:NGPTOT))
+!* Setup which variable we work with, and GRIB codes
+I3D=4
+I2D=1
+!* GRIB indices
+ALLOCATE(IGRB3(I3D))
+ALLOCATE(IGRB2(I2D))
+!* Full variables/wind in LELAM
+IGRB3(1)=NGRBU
+IGRB3(2)=NGRBV
+IGRB3(3)=NGRBT
+IGRB3(4)=NGRBQ
+IGRB2(1)=NGRBLNSP
+!* decode sigmab from EDA_AROME (3.8km)
+CLFILE='filtered_std_ens'
+CALL EREADSIGMAB(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3STD,ZGP2STD,TRIM(CLFILE))
+!!$!* re-encode for debugging (1.3km)
+!!$CLFILE='filtered_std_ens_hr'
+!!$CALL EWRITESTD(YDGEOMETRY,I3D,I2D,IGRB3,IGRB2,ZGP3STD,ZGP2STD,TRIM(CLFILE))
+
+!* Average variance
+ALLOCATE(ZAVGVAR3(I3D,NFLEVG))
+ALLOCATE(ZAVGVAR2(I2D))
+DO JFIELD=1,I3D
+   DO JLEV=1,NFLEVG
+      !* 2D to 1D
+      DO JKGLO=1,NGPTOT,NPROMA
+         ISTC=1
+         IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+         IBL=(JKGLO-1)/NPROMA+1
+         DO JROF=ISTC,IENDC
+            ZGPVARB(JKGLO-1+JROF)=ZGP3STD(JROF,JLEV,JFIELD,IBL)**2
+         ENDDO
+      ENDDO
+      CALL HORIZ_AVG(YDGEOMETRY,ZGPVARB,ZAVGVAR3(JFIELD,JLEV))
+      WRITE(NULOUT,*) '3D VAR:',JFIELD,' LEV:',JLEV,' AVG SIGB:',SQRT(ZAVGVAR3(JFIELD,JLEV))
+   ENDDO
+ENDDO
+DO JFIELD=1,I2D
+   !* 2D to 1D
+   DO JKGLO=1,NGPTOT,NPROMA
+      ISTC=1
+      IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      DO JROF=ISTC,IENDC
+         ZGPVARB(JKGLO-1+JROF)=ZGP2STD(JROF,JFIELD,IBL)**2
+      ENDDO
+   ENDDO
+   CALL HORIZ_AVG(YDGEOMETRY,ZGPVARB,ZAVGVAR2(JFIELD))
+   WRITE(NULOUT,*) '2D VAR:',JFIELD,' AVG SIGB:',SQRT(ZAVGVAR2(JFIELD))
+ENDDO
+!* ------------------------------------------------------------------
+!* 2.0 Setup YD_JB_STRUCT%JB_DATA%FCEMN
+!* ------------------------------------------------------------------
+WRITE(NULOUT,*) 'SUINFCE : Setup JB_STRUCT%JB_DATA%FCEMN3D/FCEMN2D'
+DO JLEV=1,NFLEVG
+   !*vor,div,u,v
+   ZRATIO_DYN=YD_JB_STRUCT%CONFIG%REDNMC*(ZAVGVAR3(1,JLEV)*ZAVGVAR3(2,JLEV))**0.25_JPRB/YD_JB_STRUCT%FCEMN%U(JLEV)
+   YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,1)=YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,1)*ZRATIO_DYN
+   YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,2)=YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,2)*ZRATIO_DYN
+   !* t
+   ZRATIO_T=YD_JB_STRUCT%CONFIG%REDNMC*SQRT(ZAVGVAR3(3,JLEV))/YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,3)
+   YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,3)=YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,3)*ZRATIO_T
+   !* q
+   ZRATIO_Q=YD_JB_STRUCT%CONFIG%REDNMC*SQRT(ZAVGVAR3(4,JLEV))/YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,4)
+   YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,4)=YD_JB_STRUCT%JB_DATA%FCEMN3D(JLEV,4)*ZRATIO_Q
+   WRITE(NULOUT,FMT='(A,I4,A,3F12.4)') 'SUINFCE: LEV ',JLEV,' scale FCEMN3D by ',ZRATIO_DYN,ZRATIO_T,ZRATIO_Q
+ENDDO
+!* sp
+ZRATIO_SP=YD_JB_STRUCT%CONFIG%REDNMC*SQRT(ZAVGVAR2(1))/YD_JB_STRUCT%JB_DATA%FCEMN2D(1)
+YD_JB_STRUCT%JB_DATA%FCEMN2D(1)=YD_JB_STRUCT%JB_DATA%FCEMN2D(1)*ZRATIO_SP
+WRITE(NULOUT,FMT='(A,F14.6)') 'SUINFCE: scale FCEMN2D in sp by ',ZRATIO_SP
+!* Free
+DEALLOCATE(ZAVGVAR3)
+DEALLOCATE(ZAVGVAR2)
+!* ------------------------------------------------------------------
+!* 3.0  Deviations of sigmabs for full vars into buffer
+!* ------------------------------------------------------------------
+!* Average sigmab
+ALLOCATE(ZAVGSIGB3(I3D,NFLEVG))
+ALLOCATE(ZAVGSIGB2(I2D))
+ALLOCATE(ZGPSIGB(1:NGPTOT))
+DO JFIELD=1,I3D
+   DO JLEV=1,NFLEVG
+      !* 2D to 1D
+      DO JKGLO=1,NGPTOT,NPROMA
+         ISTC=1
+         IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+         IBL=(JKGLO-1)/NPROMA+1
+         DO JROF=ISTC,IENDC
+            ZGPSIGB(JKGLO-1+JROF)=ZGP3STD(JROF,JLEV,JFIELD,IBL)
+         ENDDO
+      ENDDO
+      CALL HORIZ_AVG(YDGEOMETRY,ZGPSIGB,ZAVGSIGB3(JFIELD,JLEV))
+      WRITE(NULOUT,*) '3D VAR:',JFIELD,' LEV:',JLEV,' AVG SIGB:',ZAVGSIGB3(JFIELD,JLEV)
+   ENDDO
+ENDDO
+DO JFIELD=1,I2D
+   !* 2D to 1D
+   DO JKGLO=1,NGPTOT,NPROMA
+      ISTC=1
+      IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      DO JROF=ISTC,IENDC
+         ZGPSIGB(JKGLO-1+JROF)=ZGP2STD(JROF,JFIELD,IBL)
+      ENDDO
+   ENDDO
+   CALL HORIZ_AVG(YDGEOMETRY,ZGPSIGB,ZAVGSIGB2(JFIELD))
+   WRITE(NULOUT,*) '2D VAR:',JFIELD,' AVG SIGB:',ZAVGSIGB2(JFIELD)
+ENDDO
+!* ------------------------------------------------------------------
+WRITE(NULOUT,*) 'SUEINFCE: Put deviations of sigmabs into buffer'
+DO JFIELD=1,I3D
+   SELECT CASE (IGRB3(JFIELD))
+   CASE (NGRBU)
+      IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(1)%IPTFCE-1
+      WRITE(NULOUT,*) 'NGRBU, IOFF=',IOFF
+   CASE (NGRBV)
+      IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(2)%IPTFCE-1
+      WRITE(NULOUT,*) 'NGRBV, IOFF=',IOFF
+   CASE (NGRBT)
+      IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(3)%IPTFCE-1
+      WRITE(NULOUT,*) 'NGRBT, IOFF=',IOFF
+   CASE (NGRBQ)
+      IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(5)%IPTFCE-1
+      WRITE(NULOUT,*) 'NGRBQ, IOFF=',IOFF
+   CASE DEFAULT
+      CALL ABOR1("SUEINFCE: BEHAVIOUR NOT DEFINED FOR THIS VARIABLE")
+   END SELECT
+ENDDO
+DO JFIELD=1,I2D
+   SELECT CASE (IGRB2(JFIELD))
+   CASE (NGRBLNSP)
+      IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(4)%IPTFCE-1
+   CASE DEFAULT
+      CALL ABOR1("SUEINFCE: BEHAVIOUR NOT DEFINED FOR THIS VARIABLE")
+   END SELECT
+   WRITE(NULOUT,*) 'NGRBLNSP, IOFF=',IOFF
+ENDDO
+!* Store deviations of sigmabs
+DO JKGLO=1,NGPTOT,NPROMA
+   ISTC=1
+   IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)
+   IBL=(JKGLO-1)/NPROMA+1
+   DO JFIELD=1,I3D
+      SELECT CASE (IGRB3(JFIELD))
+      CASE (NGRBU)
+         IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(1)%IPTFCE-1
+      CASE (NGRBV)
+         IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(2)%IPTFCE-1
+      CASE (NGRBT)
+         IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(3)%IPTFCE-1
+      CASE (NGRBQ)
+         IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(5)%IPTFCE-1
+      CASE DEFAULT
+         CALL ABOR1("SUEINFCE: BEHAVIOUR NOT DEFINED FOR THIS VARIABLE")
+      END SELECT
+      DO JLEV=1,NFLEVG
+         DO JROF=ISTC,IENDC
+            ZFCE(JROF,JLEV+IOFF)=ZGP3STD(JROF,JLEV,JFIELD,IBL)/ZAVGSIGB3(JFIELD,JLEV)
+         ENDDO
+      ENDDO
+   ENDDO
+   DO JFIELD=1,I2D
+      SELECT CASE (IGRB2(JFIELD))
+      CASE (NGRBLNSP)
+         IOFF  = YD_JB_STRUCT%SPJB_VARS_INFO(4)%IPTFCE-1
+      CASE DEFAULT
+         CALL ABOR1("SUEINFCE: BEHAVIOUR NOT DEFINED FOR THIS VARIABLE")
+      END SELECT
+      DO JROF=ISTC,IENDC
+         ZFCE(JROF,1+IOFF)=ZGP2STD(JROF,JFIELD,IBL)/ZAVGSIGB2(JFIELD)
+      ENDDO
+   ENDDO
+   YD_JB_STRUCT%JB_DATA%FCEREN%BUF(:,:,1+(JKGLO-1)/YDGEOMETRY%YRDIM%NPROMA) = ZFCE
+ENDDO
+WRITE(NULOUT,*) '<=== SUEINFCE'
+!* Memory deallocation
+DEALLOCATE(IGRB3)
+DEALLOCATE(IGRB2)
+DEALLOCATE(ZGP3STD)
+DEALLOCATE(ZGP2STD)
+DEALLOCATE(ZFCE)
+DEALLOCATE(ZGPSIGB)
+DEALLOCATE(ZAVGSIGB3)
+DEALLOCATE(ZAVGSIGB2)
+!* ------------------------------------------------------------------
+END ASSOCIATE
+IF (LHOOK) CALL DR_HOOK('SUEINFCE',1,ZHOOK_HANDLE)
+!* ------------------------------------------------------------------
+
+END SUBROUTINE SUEINFCE

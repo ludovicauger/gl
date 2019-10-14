@@ -19,7 +19,7 @@
 !   Check if ONE and ZERO have valid values, else ABORT
 !
       IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)                                 &
-     &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
+     &     CALL ABOR1(' INVALID ARGUMENTS IN SGEMMX CALL')
 
       IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
@@ -245,7 +245,7 @@
 !   Check if ONE and ZERO have valid values, else ABORT
 !
       IF (ONE.NE.1.0D0.OR.ZER.NE.0.0D0)                                 &
-     &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
+     &     CALL ABOR1(' INVALID ARGUMENTS IN SGEMMX CALL')
 !
       IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
@@ -319,7 +319,7 @@
 !   Check if ONE and ZERO have valid values, else ABORT
 !
       IF (ONE.NE.1.0_JPRB.OR.ZER.NE.0.0_JPRB)                           &
-     &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
+     &     CALL ABOR1(' INVALID ARGUMENTS IN SGEMMX CALL')
 
       IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
@@ -576,7 +576,7 @@
 !   Check if ONE and ZERO have valid values, else ABORT
 !
       IF(ONE.NE.1.0_JPRB.OR.ZER.NE.0.0_JPRB)                            &
-     &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
+     &     CALL ABOR1(' INVALID ARGUMENTS IN SGEMMX CALL')
 !
       IF(NCP.EQ.0) THEN
         IF (LHOOK) CALL DR_HOOK('SGEMMX',1,ZHOOK_HANDLE)
@@ -811,7 +811,7 @@
 !   Check if ONE and ZERO have valid values, else ABORT
 !
       IF(ONE.NE.1.0_JPRB.OR.ZER.NE.0.0_JPRB)                            &
-     &     CALL ABOR1(' UNVALID ARGUMENTS IN SGEMMX CALL')
+     &     CALL ABOR1(' INVALID ARGUMENTS IN SGEMMX CALL')
 !  Initialize product
       DO 120 K=1,NCP
        DO 110 I=1,NRP
@@ -837,3 +837,38 @@
       RETURN
       END SUBROUTINE SGEMMX
 #endif
+
+      SUBROUTINE FPEOFF_SGEMM(TRANSA, TRANSB, M, N, K, 
+     $     ALPHA, A, LDA, B, LDB, BETA, C, LDC)
+      USE PARKIND1, ONLY : JPIM, JPRM
+      use, intrinsic :: ieee_exceptions
+      IMPLICIT NONE
+      CHARACTER(LEN=1),INTENT(IN) :: TRANSA,TRANSB
+      INTEGER(KIND=JPIM),INTENT(IN) :: M,N,K,LDA,LDB,LDC
+      REAL(KIND=JPRM),INTENT(IN) :: ALPHA,BETA
+      REAL(KIND=JPRM),INTENT(IN) :: A(LDA,*), B(LDB,*)
+      REAL(KIND=JPRM),INTENT(INOUT) :: C(LDC,*)
+      LOGICAL :: HALT_INVALID, HALT_OVERFLOW, HALT_DIVZERO
+      call ieee_get_halting_mode(ieee_invalid,HALT_INVALID)
+!      call ieee_get_halting_mode(ieee_overflow,HALT_OVERFLOW)
+!      call ieee_get_halting_mode(ieee_divide_by_zero,HALT_DIVZERO)
+      if (HALT_INVALID)
+     $     call ieee_set_halting_mode(ieee_invalid,.false.)
+!      if (HALT_OVERFLOW) 
+!     $     call ieee_set_halting_mode(ieee_overflow,.false.)
+!      if (HALT_DIVZERO) 
+!     $     call ieee_set_halting_mode(ieee_divide_by_zero,.false.)
+
+!-- WARNING: Keep the following "sgemm" symbol ALWAYS *lowercase*
+!   Then we can have -DSGEMM=FPEOFF_SGEMM if necessary and avoid recursion
+
+      CALL sgemm(TRANSA, TRANSB, M, N, K, 
+     $     ALPHA, A, LDA, B, LDB, BETA, C, LDC)
+      if (HALT_INVALID)
+     $     call ieee_set_halting_mode(ieee_invalid,.true.)
+!      if (HALT_OVERFLOW)
+!     $     call ieee_set_halting_mode(ieee_overflow,.true.)
+!      if (HALT_DIVZERO)
+!     $     call ieee_set_halting_mode(ieee_divide_by_zero,.true.)
+      END
+

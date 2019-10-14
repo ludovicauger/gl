@@ -8,7 +8,6 @@ module c_support
   ! Modifications:
   !   27-Oct-2005 J. de Kloe added this module to the L2BP (copy from genscat)
   !   03-Apr-2006 J. de Kloe added wrappers for gethostname and get_process_id
-  !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   27-Jul-2006 J. de Kloe added wrappers for the remove() function
   !   22-Nov-2006 J. de Kloe added function convert_string_c_to_fortran
   !   10-Oct-2007 J. de Kloe added a few missing intents
@@ -24,7 +23,6 @@ module c_support
   !-------------------------------------------
   !  #]
   !  #[ use statements
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE StringTools, only: string2chararray, chararray2string
   USE numerics, only: i2_, i4_, i8_, nbytes_i4_, nbytes_i8_
   USE ErrorHandler, only: error_programming, error_c_interface, &

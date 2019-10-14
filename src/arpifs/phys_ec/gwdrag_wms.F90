@@ -1,7 +1,7 @@
-SUBROUTINE GWDRAG_WMS(YDSTA,KIDIA,  KFDIA,   KLON,  KLEV,   KLAUNCH, PTSTEP,&
+SUBROUTINE GWDRAG_WMS(YDSTA,YDEGWD,YDEGWWMS,KIDIA,  KFDIA,   KLON,  KLEV,   KLAUNCH, PTSTEP,&
                      &PTM1 ,  PUM1,    PVM1,  PAPM1,  PAPHM1, PGEO1 ,&
-                     &PGELAT, PPRECIP,&
-                     &PTENU, PTENV,   PFLUXU, PFLUXV)
+                     &PGELAT, PGAW,    PPRECIP,&
+                     &PTENU,  PTENV,   PFLUXU, PFLUXV)
 
 !**** *GWDRAG_WMS*  MASTER ROUTINE FOR CUMULUS MASSFLUX-SCHEME
 
@@ -36,39 +36,44 @@ SUBROUTINE GWDRAG_WMS(YDSTA,KIDIA,  KFDIA,   KLON,  KLEV,   KLAUNCH, PTSTEP,&
 !           October 2008 : Cleaning and full adaptation   P. Bechtold/JJMorcrette
 !                          Optimisation+bug corrections   P. Bechtold
 !           November 2012: possibility of different ZGAM transform T. Stockdale
+!           November 2015: resolution scaling for octahedral grid  P. Bechtold
 ! ---------------------------------------------------------------------------------
 
 
 USE YOMSTA     , ONLY : TSTA
 USE PARKIND1,    ONLY : JPIM, JPRB
-USE YOEGWWMS,    ONLY : YREGWWMS
-USE YOMCST,      ONLY : RG, RD, RCPD, RPI
+USE YOEGWWMS,    ONLY : TEGWWMS
+USE YOMCST,      ONLY : RG, RD, RCPD, RPI, RA
 USE YOMHOOK,     ONLY : LHOOK,   DR_HOOK
-USE YOEGWD,      ONLY : YREGWD
+USE YOEGWD,      ONLY : TEGWD
 
 IMPLICIT NONE
 
 !in
-TYPE(TSTA) , INTENT(INOUT) :: YDSTA
+TYPE(TSTA)        ,INTENT(IN) :: YDSTA
+TYPE(TEGWD)       ,INTENT(INOUT):: YDEGWD
+TYPE(TEGWWMS)     ,INTENT(INOUT):: YDEGWWMS
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA
-INTEGER(KIND=JPIM),INTENT(IN) :: KLON              ! horizontal dimension
-INTEGER(KIND=JPIM),INTENT(IN) :: KLEV              ! vertical levels
-INTEGER(KIND=JPIM),INTENT(IN) :: KLAUNCH           ! index for launch level 
-REAL(KIND=JPRB),INTENT(IN) :: PTSTEP               !model time step
-REAL(KIND=JPRB),INTENT(IN) :: PUM1(KLON,KLEV)      !full model level zonal velocity (t-dt)
-REAL(KIND=JPRB),INTENT(IN) :: PVM1(KLON,KLEV)      !full model level meridional velocity (t-dt)
-REAL(KIND=JPRB),INTENT(IN) :: PTM1(KLON,KLEV)      !full model level temperature (t-dt)
-REAL(KIND=JPRB),INTENT(IN) :: PAPM1(KLON,KLEV)     !full model level pressure (t-dt)
-REAL(KIND=JPRB),INTENT(IN) :: PAPHM1(KLON,KLEV+1)  !half-model level pressure (t-dt)
-REAL(KIND=JPRB),INTENT(IN) :: PGEO1(KLON,KLEV)     !full model level geopotential
-REAL(KIND=JPRB),INTENT(IN) :: PGELAT(KLON)         !latitude
-REAL(KIND=JPRB),INTENT(IN) :: PPRECIP(KLON)        !total surface precipitation
+INTEGER(KIND=JPIM),INTENT(IN) :: KLON                 ! horizontal dimension
+INTEGER(KIND=JPIM),INTENT(IN) :: KLEV                 ! vertical levels
+INTEGER(KIND=JPIM),INTENT(IN) :: KLAUNCH              ! index for launch level 
+REAL(KIND=JPRB)   ,INTENT(IN) :: PTSTEP               ! model time step
+REAL(KIND=JPRB)   ,INTENT(IN) :: PUM1(KLON,KLEV)      ! full model level zonal velocity (t-dt)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PVM1(KLON,KLEV)      ! full model level meridional velocity (t-dt)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PTM1(KLON,KLEV)      ! full model level temperature (t-dt)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PAPM1(KLON,KLEV)     ! full model level pressure (t-dt)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PAPHM1(KLON,KLEV+1)  ! half-model level pressure (t-dt)
+REAL(KIND=JPRB)   ,INTENT(IN) :: PGEO1(KLON,KLEV)     ! full model level geopotential
+REAL(KIND=JPRB)   ,INTENT(IN) :: PGELAT(KLON)         ! latitude
+REAL(KIND=JPRB)   ,INTENT(IN) :: PGAW(KLON)           ! normalised gaussian quadrature weight/number of longitude points
+                                                      ! local sub-area == 4*RPI*RA**2 * PGAW
+REAL(KIND=JPRB)   ,INTENT(IN) :: PPRECIP(KLON)        ! total surface precipitation
 
 !out
-REAL(KIND=JPRB),INTENT(OUT):: PTENU(KLON,KLEV)     !full-model level zonal momentum tendency
-REAL(KIND=JPRB),INTENT(OUT):: PTENV(KLON,KLEV)     !full-model level meridional momentum tendency
-REAL(KIND=JPRB),INTENT(OUT):: PFLUXU(KLON,KLEV+1)  != zonal component of vertical momentum flux (Pa)  
-REAL(KIND=JPRB),INTENT(OUT):: PFLUXV(KLON,KLEV+1)  != meridional component of vertical momentum flux (Pa)
+REAL(KIND=JPRB)   ,INTENT(OUT):: PTENU(KLON,KLEV)     ! full-model level zonal momentum tendency
+REAL(KIND=JPRB)   ,INTENT(OUT):: PTENV(KLON,KLEV)     ! full-model level meridional momentum tendency
+REAL(KIND=JPRB)   ,INTENT(OUT):: PFLUXU(KLON,KLEV+1)  ! = zonal component of vertical momentum flux (Pa)  
+REAL(KIND=JPRB)   ,INTENT(OUT):: PFLUXV(KLON,KLEV+1)  ! = meridional component of vertical momentum flux (Pa)
 !work
 INTEGER(KIND=JPIM), PARAMETER  :: IAZIDIM=4     !number of azimuths
 INTEGER(KIND=JPIM), PARAMETER  :: INCDIM=20     !number of discretized c spectral elements in launch spectrum  
@@ -100,7 +105,7 @@ INTEGER(KIND=JPIM) :: ILAUNCH                   !model level from which GW spect
 INTEGER(KIND=JPIM) :: INC, JK, JL, IAZI
 REAL(KIND=JPRB) :: ZRADTODEG, ZGELATDEG
 REAL(KIND=JPRB) :: ZCIMIN, ZCIMAX
-REAL(KIND=JPRB) :: ZGAM, ZPEXP, ZXMAX, ZXMIN, ZXRAN, ZDX, ZX1, ZX2
+REAL(KIND=JPRB) :: ZGAM, ZPEXP, ZXMAX, ZXMIN, ZXRAN, ZDX, ZX1, ZX2, ZDXA, ZDXB, ZDXS
 REAL(KIND=JPRB) :: ZANG, ZAZ_FCT, ZNORM, ZANG1, ZTX
 REAL(KIND=JPRB) :: ZU, ZCIN, ZCPEAK
 REAL(KIND=JPRB) :: ZCIN4, ZBVFL4, ZCIN2, ZBVFL2, ZCIN3, ZBVFL3, ZCINC
@@ -116,13 +121,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GWDRAG_WMS',0,ZHOOK_HANDLE)
-ASSOCIATE(GSSEC=>YREGWD%GSSEC, &
- & GCOEFF=>YREGWWMS%GCOEFF, GCSTAR=>YREGWWMS%GCSTAR, &
- & GFLUXLAUNL=>YREGWWMS%GFLUXLAUNL, GGAUSSA=>YREGWWMS%GGAUSSA, &
- & GGAUSSB=>YREGWWMS%GGAUSSB, GMSTAR_L=>YREGWWMS%GMSTAR_L, &
- & GPTWO=>YREGWWMS%GPTWO, LGACALC=>YREGWWMS%LGACALC, LGINDL=>YREGWWMS%LGINDL, &
- & LGSATL=>YREGWWMS%LGSATL, LOZPR=>YREGWWMS%LOZPR, NGAUSS=>YREGWWMS%NGAUSS, &
- & NLAUNCHL=>YREGWWMS%NLAUNCHL, NSLOPE=>YREGWWMS%NSLOPE, &
+ASSOCIATE(GSSEC=>YDEGWD%GSSEC, &
+ & GCOEFF=>YDEGWWMS%GCOEFF, GCSTAR=>YDEGWWMS%GCSTAR, &
+ & GFLUXLAUNL=>YDEGWWMS%GFLUXLAUNL, GGAUSSA=>YDEGWWMS%GGAUSSA, &
+ & GGAUSSB=>YDEGWWMS%GGAUSSB, GMSTAR_L=>YDEGWWMS%GMSTAR_L, &
+ & GPTWO=>YDEGWWMS%GPTWO, LGACALC=>YDEGWWMS%LGACALC, LGINDL=>YDEGWWMS%LGINDL, &
+ & LGSATL=>YDEGWWMS%LGSATL, LOZPR=>YDEGWWMS%LOZPR, NGAUSS=>YDEGWWMS%NGAUSS, &
+ & NLAUNCHL=>YDEGWWMS%NLAUNCHL, NSLOPE=>YDEGWWMS%NSLOPE, &
  & STPHI=>YDSTA%STPHI, STPREH=>YDSTA%STPREH, STTEM=>YDSTA%STTEM)
 !--------------------------------------------------------------------------
 
@@ -393,24 +398,29 @@ ENDDO
 ! Also other options to alter tropical values
 
 ! A=ZFNORM in Scinocca 2003.  A is independent of height.
+ZDXA=1.0_JPRB/29.E3_JPRB
+ZDXB=1.0_JPRB/3.5E3_JPRB
 DO JL=KIDIA,KFDIA       
-  ZFLUXLAUN(JL)=ZFLUXGLOB
+  ZDX=MAX(1.E2_JPRB,2*RA*SQRT(RPI*PGAW(JL))) !grid resolution (m)
+   !Scaling factor for launch flux depending on grid resolution
+   ! smooth reduction below 30 km
+  ZDXS=1.0_JPRB-MIN(1.0_JPRB,ATAN((MAX(1.0_JPRB/ZDX,ZDXA)-ZDXA)/(ZDXB-ZDXA)))
+  ZFLUXLAUN(JL)=ZFLUXGLOB*ZDXS
   ZFNORM(JL)=ZFLUXLAUN(JL)/ZPU(JL,ILAUNCH,1)
 ENDDO
 
-! If LOZPR=TRUR then increase EPLAUNCH over tropics      
+! If LOZPR=TRUR then vary EPLAUNCH over tropics      
 IF (LOZPR) THEN
   IF (NGAUSS==1) THEN
     DO JL=KIDIA,KFDIA       
-       ZFLUXLAUN(JL)=ZFLUXGLOB*(1.0_JPRB+MIN(0.5_JPRB,GCOEFF*PPRECIP(JL)))     !precip
-    !  ZFLUXLAUN(JL)=ZFLUXGLOB*(1.0_JPRB+MIN(0.5_JPRB,1.0E-3_JPRB*PPRECIP(JL)))!cape
+       ZFLUXLAUN(JL)=ZFLUXLAUN(JL)*(1.0_JPRB+MIN(0.5_JPRB,GCOEFF*PPRECIP(JL)))     !precip
        ZFNORM(JL)=ZFLUXLAUN(JL)/ZPU(JL,ILAUNCH,1)
     ENDDO
   ELSEIF (NGAUSS==2) THEN           
     DO JL=KIDIA,KFDIA       
       ZGELATDEG=PGELAT(JL)*ZRADTODEG 
       ZGAUSS(JL)=ZGAUSSB*EXP((-ZGELATDEG*ZGELATDEG)/(2*GGAUSSA*GGAUSSA))
-      ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*ZFLUXGLOB
+      ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*ZFLUXLAUN(JL)
       ZFNORM(JL)=ZFLUXLAUN(JL)/ZPU(JL,ILAUNCH,1)
     ENDDO
   ELSEIF (NGAUSS==4) THEN           
@@ -419,7 +429,7 @@ IF (LOZPR) THEN
     DO JL=KIDIA,KFDIA       
       ZGELATDEG=PGELAT(JL)*ZRADTODEG-Z50S
       ZGAUSS(JL)=ZGAUSSB*EXP((-ZGELATDEG*ZGELATDEG)/(2*GGAUSSA*GGAUSSA))
-      ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*ZFLUXGLOB
+      ZFLUXLAUN(JL)=(1.0_JPRB+ZGAUSS(JL))*ZFLUXLAUN(JL)
       ZFNORM(JL)=ZFLUXLAUN(JL)/ZPU(JL,ILAUNCH,1)
     ENDDO
   ENDIF

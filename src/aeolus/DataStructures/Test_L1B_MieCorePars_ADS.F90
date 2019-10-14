@@ -8,7 +8,6 @@ program Test_L1B_MieCorePars_ADS
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_MieCorePars_ADS
   USE ErrorHandler, only: no_error
   USE Logging, only: program_abort

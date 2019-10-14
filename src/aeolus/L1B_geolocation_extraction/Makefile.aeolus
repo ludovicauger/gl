@@ -10,7 +10,8 @@
 #   19-Jul-2011 J. de Kloe  change XML_LIBS_DIR/XML_LIBS        #
 #                           to LIBS_DIR/LIBS                    #
 #   15-Dec-2011 J. de Kloe  added l1b_data_extraction module    #
-#                                                               #
+#   16-Jun-2016 J. de Kloe  remove unneeded dependency          #
+#   21-Nov-2016 J. de Kloe  remove unneeded dependencies        #
 #---------------------------------------------------------------#
 
 # General settings and compiler options
@@ -36,9 +37,6 @@ include ../L1B_file_handling/Objects.txt
 
 # Definition of the objects for DirectBinaryIO module
 include ../DirectBinaryIO/Objects.txt
-
-# Definition of the objects for auxiliary module
-include ../auxiliary/Objects.txt
 
 # Definition of the objects for KVT_module
 include ../KVT_module/Objects.txt
@@ -111,29 +109,14 @@ $(OBJECTS_SUPPORT):
 $(OBJECTS_XML):
 	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
 
-$(OBJECTS_MATCH_AMD):
-	cd $(DEP_MATCH_AMD); $(MAKE) -f Makefile.aeolus
-
 $(OBJECTS_DIRECTBINARYIO):
 	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_AUXILIARY):
-	cd $(DEP_AUXILIARY); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_KVT_MODULE):
 	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
 
 $(OBJECTS_L1B_FILE_HANDLING): 
 	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_AMD_FILE_HANDLING):
-	cd $(DEP_AMD_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_THINLAYER):
-	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
-
-$(OBJECTS_INPUT_SCREENING):
-	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # a rule to create the Makeoptions file, in case it is missing

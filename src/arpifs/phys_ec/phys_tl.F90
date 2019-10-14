@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_TL (KLEV, KLON, &       
+SUBROUTINE PHYS_TL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON, PVDIFTS,&       
                  &  PT5               , & 
                  &  PQ5               , &
                  &  PP5               , &
@@ -42,17 +42,26 @@ SUBROUTINE PHYS_TL (KLEV, KLON, &
 !*     Modified (31/03/04) : New Interface w/ 1D-Var TB-Obs. operator, clean-up. P.BAUER
 !*     Modified (01/10/08) : LLRAIN1D name change to reflect usage. AGEER
 !      K. Yessad (July 2014): Move some variables.
+!      P. Lopez (Sep 2015) : Added CAPE variable in call to CUCALLN2TL.
 ! -----------------------------------------------------------------------
 
+USE MODEL_PHYSICS_ECMWF_MOD , ONLY : MODEL_PHYSICS_ECMWF_TYPE
+USE MODEL_PHYSICS_SIMPLINEAR_MOD , ONLY : MODEL_PHYSICS_SIMPLINEAR_TYPE
+USE YOERAD , ONLY : TERAD
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMRIP  , ONLY: YRRIP
+USE YOMRIP  , ONLY : TRIP
 
 ! -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TERAD)         ,INTENT(INOUT)                           :: YDERAD
+TYPE(MODEL_PHYSICS_ECMWF_TYPE),INTENT(INOUT)                 :: YDML_PHY_EC
+TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT)            :: YDML_PHY_SLIN
+TYPE(TRIP)          ,INTENT(INOUT)                           :: YDRIP
 INTEGER (KIND=JPIM), INTENT   ( IN)                          :: KLEV, KLON
+REAL(KIND=JPRB)    ,INTENT  (IN)                             :: PVDIFTS
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV+1) :: PPH5
 REAL    (KIND=JPRB), INTENT   ( IN), DIMENSION (KLON,KLEV)   :: PP5, PT5, PQ5
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ5, PTENT5
@@ -92,6 +101,7 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC5, ZQPROC5, ZUPROC5, ZVPROC5
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV)   :: ZTPROC , ZQPROC , ZUPROC , ZVPROC
 
 REAL (KIND=JPRB), DIMENSION (KLON)        :: ZARPRC5, ZGAW
+REAL (KIND=JPRB), DIMENSION (KLON)        :: ZCAPE5, ZCAPE
 
 REAL (KIND=JPRB) :: ZTSPHY 
 
@@ -117,7 +127,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_TL',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(TSTEP=>YDRIP%TSTEP)
 ! -----------------------------------------------------------------------
 
 IIDIA  =    1
@@ -184,12 +194,13 @@ ENDDO
 CALL SATURTL(IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5, &
                                       &  PP , PT , ZQSAT )
 ITRAC=0
-CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON   , KLEV                     , &
+CALL CUCALLN2TL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC%YRECLDP,YDML_PHY_EC%YREPHY, &
+              &  IIDIA  , IFDIA  , KLON   , KLEV                     , &
               &  LLLAND , LLRAIN1D                                   , &
-              &  ZTSPHY                                              , &
+              &  ZTSPHY , PVDIFTS                                    , &
               &  PT5    , PQ5,     ZU5,     ZV5                      , &
               &  ZW5    , ZDIFTQ5, ZDIFTS5, PPH5                     , &
-              &  PP5    , PPH5   , ZGEOM15, ZGEOMH5                  ,  ZGAW, &
+              &  PP5    , PPH5   , ZGEOM15, ZGEOMH5,  ZGAW           , &
               &  ZTPROC5,  PTENT5, ZQPROC5,  PTENQ5                  , &
               &  ZUPROC5,  ZTENU5, ZVPROC5,  ZTENV5, ZARPRC5         , &
               &  ITOPC  , IBASC  , JTYPE                             , &
@@ -197,6 +208,7 @@ CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON   , KLEV                     , &
               &  ZLU5   , ZLUDE5 , ZMFU5  , ZMFD5                    , &
               &  ZDIFCQ5, ZDIFCS5, ZFHPCL5, ZFHPCN5                  , &
               &  ZFPLCL5, ZFPLCN5, ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5, &
+              &  ZCAPE5 ,&
               &  ITRAC  , ZCEN5  , ZTENC5 , ZSCAV5                   , &
               &  PT     , PQ     , ZU ,     ZV                       , &
               &  ZW     , ZDIFTQ , ZDIFTS , PPH                      , &
@@ -206,6 +218,7 @@ CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON   , KLEV                     , &
               &  ZLU    , ZLUDE  , ZMFU   , ZMFD                     , &
               &  ZDIFCQ , ZDIFCS , ZFHPCL , ZFHPCN                   , &
               &  ZFPLCL , ZFPLCN , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &
+              &  ZCAPE  ,&
               &  ZXEN5  , ZTENX5)
 PTENT (:,:) = PTENT (:,:) + ZTPROC (:,:)
 PTENQ (:,:) = PTENQ (:,:) + ZQPROC (:,:)
@@ -217,7 +230,8 @@ ZTENU5(:,:) = ZTENU5(:,:) + ZUPROC5(:,:)
 ZTENV5(:,:) = ZTENV5(:,:) + ZVPROC5(:,:)
 
        
-CALL CLOUDSTTL (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
+CALL CLOUDSTTL (YDML_PHY_SLIN,YDML_PHY_EC%YRECLD,YDML_PHY_EC%YRECLDP, &
+             &  IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
              &  LLRAIN1D, ZTSPHY                        , &
              &  PPH5   , PP5    , PQ5    , ZQSAT5 , PT5 , &
              &  ZLUDE5 , ZLU5                           , &

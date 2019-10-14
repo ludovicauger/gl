@@ -1,5 +1,5 @@
 SUBROUTINE PPGEOP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
- & PRES,PLNPRES,LDBELO,LDBELS,LDBLOW,LDBLES,LDEXTR,POROG,&
+ & PRES,PLNPRES,LDBELO,LDBELS,LDBLOW,LDBLES,LDEXTR,POROG,PVERT_GEOM,&
  & PRXP,PRXPD,PTSTAR,PR0,PLNPR,PALPH,&
  & PTF,PZPP,PSTTF,PRRED)  
 
@@ -12,15 +12,6 @@ SUBROUTINE PPGEOP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
 !       MODEL CO-ORDINATE LEVEL. ALSO EXTRAPOLATES GEOPOTENTIAL
 !       IF SO REQUESTED. THE INTERPOLATION IS DONE IN TERMS OF
 !       GEOPOTENTIAL DEPARTURES FROM THE ICAO STANDARD ATMOSPHERE.
-
-!       This routine is designed to work in an hydrostatic model or a
-!       thin-layer NH model. When called in a LRWSDLR=T deep-layer NH
-!       model, conversions are assumed to have been done before entering
-!       this routine (pressures, PLNPR,PALPH) in order this routine
-!       ignores deep-layer effects and works with true pressure based
-!       quantities (for ex PRES should contain "prehyd" and not "presim",
-!       PLNPR should contain delta(log(prehyd)) and not delta(log(presim)).
-!       This assumption also allows to keep the call to GPGEO.
 
 !**   INTERFACE.
 !     ----------
@@ -49,6 +40,7 @@ SUBROUTINE PPGEOP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
 !                                    AT LEAST ONE .TRUE.               (INPUT-C)
 !        LDEXTR                    - .TRUE. IF EXTRAPOLATION REQUESTED (INPUT-C)
 !        POROG(KPROMA)             - MODEL OROGRAPHY.                  (INPUT-C)
+!        PVERT_GEOM                - model vertical geometry profiles  (INPUT-C)
 !        PRXP(KPROMA,0:KFLEV,KPPM) - HALF,FULL AND LN HALF,FULL LEVEL
 !                                    PRESSURES (SEE PPINIT)            (INPUT)
 !        PRXPD(KPROMA,0:KFLEV,KPPM)- 1./D(P) AND 1./D(LN(P))           (INPUT)
@@ -83,11 +75,9 @@ SUBROUTINE PPGEOP(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KPPM,KLEVB,&
 
 !     MODIFICATIONS.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!      R. El Khatib  28-Sep-2004 optional arg. PSTTF
 !      K.Yessad (may 2009): merge PPGEOP_OLD and PPGEOP
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -95,37 +85,39 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG, RD
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCT0   , ONLY : LOLDPP
+USE YOMVERT  , ONLY : TVERTICAL_GEOM
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLOLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPPM
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVB(KPROMA,KLEVP,KPPM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KPROMA,KLEVP) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRES(KPROMA,KLEVP) 
-LOGICAL           ,INTENT(IN)    :: LDBELO(KPROMA,KLEVP) 
-LOGICAL           ,INTENT(IN)    :: LDBELS(KPROMA,KLEVP) 
-LOGICAL           ,INTENT(IN)    :: LDBLOW(KLEVP) 
-LOGICAL           ,INTENT(IN)    :: LDBLES(KLEVP) 
-LOGICAL           ,INTENT(IN)    :: LDEXTR 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,KPPM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXPD(KPROMA,0:KFLEV,KPPM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTAR(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZPP(KPROMA,KLEVP) 
-REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PSTTF(KPROMA,0:KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN), OPTIONAL :: PRRED(KPROMA,KFLEV)
+INTEGER(KIND=JPIM)  ,INTENT(IN)           :: KPROMA 
+INTEGER(KIND=JPIM)  ,INTENT(IN)           :: KFLEV 
+INTEGER(KIND=JPIM)  ,INTENT(IN)           :: KLEVP 
+INTEGER(KIND=JPIM)  ,INTENT(IN)           :: KSTART 
+INTEGER(KIND=JPIM)  ,INTENT(IN)           :: KPROF 
+INTEGER(KIND=JPIM)  ,INTENT(IN)           :: KLOLEV 
+INTEGER(KIND=JPIM)  ,INTENT(IN)           :: KPPM
+INTEGER(KIND=JPIM)  ,INTENT(IN)           :: KLEVB(KPROMA,KLEVP,KPPM) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PRES(KPROMA,KLEVP) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PLNPRES(KPROMA,KLEVP) 
+LOGICAL             ,INTENT(IN)           :: LDBELO(KPROMA,KLEVP) 
+LOGICAL             ,INTENT(IN)           :: LDBELS(KPROMA,KLEVP) 
+LOGICAL             ,INTENT(IN)           :: LDBLOW(KLEVP) 
+LOGICAL             ,INTENT(IN)           :: LDBLES(KLEVP) 
+LOGICAL             ,INTENT(IN)           :: LDEXTR 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: POROG(KPROMA) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PRXP(KPROMA,0:KFLEV,KPPM) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PRXPD(KPROMA,0:KFLEV,KPPM) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PTSTAR(KPROMA) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PR0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PLNPR(KPROMA,KFLEV) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PALPH(KPROMA,KFLEV) 
+REAL(KIND=JPRB)     ,INTENT(IN)           :: PTF(KPROMA,KFLEV) 
+TYPE(TVERTICAL_GEOM),INTENT(IN)           :: PVERT_GEOM
+REAL(KIND=JPRB)     ,INTENT(INOUT)        :: PZPP(KPROMA,KLEVP) 
+REAL(KIND=JPRB)     ,INTENT(IN), OPTIONAL :: PSTTF(KPROMA,0:KFLEV)
+REAL(KIND=JPRB)     ,INTENT(IN), OPTIONAL :: PRRED(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 
@@ -185,7 +177,7 @@ DO JL=KSTART,KPROF
 ENDDO
 ! ky: this is surely ZRRED there to take properly account of NH effects.
 CALL GPGEO(KPROMA,KSTART,KPROF,KFLEV,ZFLDH,ZFLDF(1,1),ZSTTF(1,1),&
- & ZRRED,PLNPR,PALPH)  
+ & ZRRED,PLNPR,PALPH, PVERT_GEOM)  
 
 IF (LOLDPP) THEN
   ! PROVISIONAL DEFINITION OF ZFLDF(-,0) FOR HIGH LEVEL INTERPOLATION

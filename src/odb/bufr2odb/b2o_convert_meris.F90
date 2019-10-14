@@ -13,22 +13,23 @@ real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
 
-real(kind=b2o_double) :: lat, lon
 
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: iobs, jobs
-integer(kind=b2o_int), parameter :: variables = 2
+integer(kind=b2o_int), parameter :: n_variables = 2
 
 character(len=16) :: statid
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_meris',0,zhook_handle)
 
-call b2o_reserve(handle, variables)
+call b2o_reserve(handle, n_variables)
 
 hdr => b2o_use_table(handle, "hdr")
 sat => b2o_use_table(handle, "sat")
@@ -43,56 +44,41 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i8)') satid
-  end if
+  write (statid,'(i8)') b2o_get_int(handle, "satelliteIdentifier")
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = 1
+  hdr(iobs,hdr_sensor) = b2o_get_int(handle, "satelliteInstruments")
 
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = 1
-  hdr(iobs,i_sensor) = b2o_get_int(handle, 002019)
-
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = 174
-  sat(iobs,k_zenith) = b2o_get_real(handle, 010080)
-  sat(iobs,k_azimuth) = b2o_get_real(handle, 027080)
-  sat(iobs,k_solar_zenith) = b2o_get_real(handle, 007025)
-  sat(iobs,k_solar_azimuth) = b2o_get_real(handle, 005022)
-
-  if (.not.b2o_is_present(handle, 007004)) then
-    call b2o_log(handle, B2O_WARNING, "There is no pressure vertical coordinate")
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = 174
+  sat(iobs,sat_zenith) = b2o_get_real(handle, "viewingZenithAngle")
+  sat(iobs,sat_azimuth) = b2o_get_real(handle, "viewingAzimuthAngle")
+  sat(iobs,sat_solar_zenith) = b2o_get_real(handle, "solarZenithAngle")
+  sat(iobs,sat_solar_azimuth) = b2o_get_real(handle, "solarAzimuth")
 
   ! Cloud optical thickness
 
   jobs = jobs + 1
 
-  body(jobs,j_varno) = g_cod
-  body(jobs,j_vertco_type) = g_pressure
-  body(jobs,j_press) = b2o_get_real(handle, 007004)
-  body(jobs,j_obsvalue) = b2o_get_real(handle, 013093)
+  body(jobs,body_varno) = g_cod
+  body(jobs,body_vertco_type) = g_pressure
+  body(jobs,body_vertco_reference_1) = b2o_get_real(handle, "pressure")
+  body(jobs,body_obsvalue) = b2o_get_real(handle, "cloudOpticalThickness")
      
   ! Total column water vapour
 
   jobs = jobs + 1
 
-  body(jobs,j_varno) = g_pwc
-  body(jobs,j_vertco_type) = g_pressure
-  body(jobs,j_press) = b2o_get_real(handle, 007004, rank=2)
-  body(jobs,j_press_rl) = b2o_get_real(handle, 007004, rank=3)
-  body(jobs,j_obsvalue) = b2o_get_real(handle, 013095)
+  body(jobs,body_varno) = g_pwc
+  body(jobs,body_vertco_type) = g_pressure
+  body(jobs,body_vertco_reference_1) = b2o_get_real(handle, "pressure", rank=2)
+  body(jobs,body_vertco_reference_2) = b2o_get_real(handle, "pressure", rank=3)
+  body(jobs,body_obsvalue) = b2o_get_real(handle, "totalColumnWaterVapour")
 
 end do subset_loop
 

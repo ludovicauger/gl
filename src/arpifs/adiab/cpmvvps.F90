@@ -1,7 +1,7 @@
 !OCL  NOEVAL
-SUBROUTINE CPMVVPS(YDVAB,LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
+SUBROUTINE CPMVVPS(YDVAB,KPROMA,KSTART,KPROF,KFLEV,PDT,&
  !  Variables 2D Input
- & PVCASRSH, PFP,&
+ & PFP,&
  !  Variables 1D Input
  & PRES, PFEVL, PFEVN,&
  !  Variables 2D In/Out
@@ -17,13 +17,7 @@ SUBROUTINE CPMVVPS(YDVAB,LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 
 !     ARGUMENTS D ENTREE.
 !     ------------------.
-!       LDVERCOR: .T./.F.:
-!                 pas hypothese de couche mince/hypothese de couche mince.
-!                 thin layer hypothesis relaxed/applied.
 !       KPROMA : DIMENSION HORIZONTALE.
-!       KPROMVC: horizontal dimension for arrays used only if "lvercor=T".
-!                Dimension horizontale pour les tableaux qui ne sont utilises
-!                que si "lvercor=T".
 !       KSTART : DEBUT DE LA BOUCLE HORIZONTALE.
 !       KPROF : BORNE HORIZONTALE DES CALCULS.
 !       KFLEV : DIMENSION ET BORNE VERTICALE.
@@ -31,8 +25,6 @@ SUBROUTINE CPMVVPS(YDVAB,LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 
 ! --- INPUT 2D.
 !     --------.
-!       PVCASRSH: "a/rs" sur les intercouches.
-!                 "a/rs" on interlayers.
 !       PFP : FLUX TOTAL DE PRECIPITATIONS LIQUIDES ET NEIGEUSES.
 
 ! --- INPUT 1D.
@@ -62,15 +54,12 @@ SUBROUTINE CPMVVPS(YDVAB,LDVERCOR,KPROMA,KPROMVC,KSTART,KPROF,KFLEV,PDT,&
 
 !     Modifications:
 !     --------------
-!      R. El Khatib : 01-08-07 Pruning options
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. Yessad and Y. Seity : Apr 2005 : reformulation of delta m=1 for 
-!                                          barycentric system.
 !      K. Yessad (Dec 2008): remove dummy CDLOCK and useless dummy arg
 !      K. Yessad (Jan 2011): remove useless calculations.
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
 !    ------------------------------------------------------------------
 
-USE YOMVERT  , ONLY : TVAB, TVETA, TVFE
+USE YOMVERT  , ONLY : TVAB
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG
@@ -79,15 +68,12 @@ USE YOMCST   , ONLY : RG
 
 IMPLICIT NONE
 
-TYPE(TVAB) , INTENT(INOUT) :: YDVAB
+TYPE(TVAB)        ,INTENT(IN)    :: YDVAB
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-LOGICAL           ,INTENT(IN)    :: LDVERCOR 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRSH(KPROMVC,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFP(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFEVL(KPROMA) 
@@ -125,39 +111,16 @@ ZFE(KSTART:KPROF,0:KFLEV-1)=0.0_JPRB
 
 ! * 1.1 Surface/bottom values:
 
-IF (LDVERCOR) THEN
-  DO JROF = KSTART, KPROF
-    PEVEL(JROF,KFLEV) = PEVEL(JROF,KFLEV) &
-     & + RG*PVCASRSH(JROF,KFLEV)*PVCASRSH(JROF,KFLEV)*ZEVELS(JROF)  
-  ENDDO
-ELSE
-  DO JROF = KSTART, KPROF
-    PEVEL(JROF,KFLEV) = PEVEL(JROF,KFLEV) + RG*ZEVELS(JROF)
-  ENDDO
-ENDIF
 DO JROF = KSTART, KPROF
+  PEVEL(JROF,KFLEV) = PEVEL(JROF,KFLEV) + RG*ZEVELS(JROF)
   PSDVBC(JROF,KFLEV) = PSDVBC(JROF,KFLEV) + RG*ZEVELS(JROF)
 ENDDO
 
 ! * 1.2 Other levels:
 
-IF (LDVERCOR) THEN
-  DO JLEV = 1, KFLEV-1
-    DO JROF = KSTART, KPROF
-      PEVEL(JROF,JLEV) = PEVEL(JROF,JLEV) + RG*(&
-       & PVCASRSH(JROF,KFLEV)*PVCASRSH(JROF,KFLEV)*YDVAB%VBH(JLEV)*ZEVELS(JROF) )
-    ENDDO
-  ENDDO
-ELSE
-  DO JLEV = 1, KFLEV-1
-    DO JROF = KSTART, KPROF
-      PEVEL(JROF,JLEV) = PEVEL(JROF,JLEV) + RG*( YDVAB%VBH(JLEV)* ZEVELS(JROF) )  
-    ENDDO
-  ENDDO
-ENDIF
-
 DO JLEV = 1, KFLEV-1
   DO JROF = KSTART, KPROF
+    PEVEL(JROF,JLEV) = PEVEL(JROF,JLEV) + RG*( YDVAB%VBH(JLEV)* ZEVELS(JROF) )  
     PSDVBC(JROF,JLEV)= PSDVBC(JROF,JLEV) + RG*( YDVAB%VBH(JLEV)* ZEVELS(JROF) )
   ENDDO
 ENDDO
@@ -166,18 +129,9 @@ ENDDO
 !     2. - ADD PHYSICS TO PSPT1.
 !    ------------------------------------------------------------------
 
-IF (LDVERCOR) THEN
-  DO JROF = KSTART, KPROF
-    PSPT1(JROF)=PSPT1(JROF) &
-     & -PDT*RG*PVCASRSH(JROF,KFLEV)*PVCASRSH(JROF,KFLEV) &
-     & *(PFP(JROF,KFLEV)+ZFE(JROF,KFLEV))/PRES(JROF)  
-  ENDDO
-ELSE
-  DO JROF = KSTART, KPROF
-    PSPT1(JROF)=PSPT1(JROF) &
-     & -PDT*RG*(PFP(JROF,KFLEV)+ZFE(JROF,KFLEV))/PRES(JROF)  
-  ENDDO
-ENDIF
+DO JROF = KSTART, KPROF
+  PSPT1(JROF)=PSPT1(JROF)-PDT*RG*(PFP(JROF,KFLEV)+ZFE(JROF,KFLEV))/PRES(JROF)  
+ENDDO
 
 !     ------------------------------------------------------------------
 

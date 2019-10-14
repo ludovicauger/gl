@@ -3,8 +3,16 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
+<<<<<<< HEAD
     SUBROUTINE INIT_ISBA_SBL(IO, K, NP, NPE, SB, PTSTEP, PPA, PPS, PTA, PQA, PRHOA, PU, PV, &
                              PDIR_SW, PSCA_SW, PSW_BANDS, PRAIN, PSNOW, PZREF, PUREF, PSSO_SLOPE )  
+=======
+    SUBROUTINE INIT_ISBA_SBL(HISBA, HCPSURF, KLVL, PTSTEP, PPA, PPS, PTA, PQA, PRHOA, PU, PV,   &
+                               PDIR_SW, PSCA_SW, PSW_BANDS, PRAIN, PSNOW,                       &
+                               PZREF, PUREF, PTG, PPATCH, PWG, PWGI, PZ0, PSSO_SLOPE,           &
+                               PRESA, PVEG, PLAI, PWR, PRGL, PRSMIN, PGAMMA, PWRMAX_CF,         &
+                               PZ0_O_Z0H, PWFC, PWSAT, PTSNOW, PZ, YDATMTURB, PT, PQ, PWIND, PTKE, PP)  
+>>>>>>> mf-CY46T1_bf.02
 !     #################################################################################
 !
 !!****  *INIT_WATER_SBL* - inits water SBL profiles
@@ -39,6 +47,7 @@ USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_CSTS,             ONLY : XCPD, XRD, XP00, XG, XLVTT
 USE MODD_SURF_ATM,         ONLY : LNOSOF
 USE MODD_CANOPY_TURB,      ONLY : XALPSBL
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_CLS_TQ
 USE MODI_ISBA_SNOW_FRAC
@@ -79,6 +88,33 @@ REAL, DIMENSION(:), INTENT(IN)  :: PZREF     ! height of T,q forcing            
 REAL, DIMENSION(:), INTENT(IN)  :: PUREF     ! height of wind forcing                (m)
 REAL, DIMENSION(:), INTENT(IN)  :: PSSO_SLOPE! slope of S.S.O.                         (-)
 !                                            ! canopy       
+<<<<<<< HEAD
+=======
+REAL, DIMENSION(:,:), INTENT(IN):: PRGL      ! maximum solar radiation
+!                                            ! usable in photosynthesis                (W/m2)
+REAL, DIMENSION(:,:), INTENT(IN):: PRSMIN    ! minimum stomatal resistance             (s/m)
+REAL, DIMENSION(:,:), INTENT(IN):: PGAMMA    ! coefficient for the calculation
+!                                            ! of the surface stomatal
+!                                            ! resistance
+REAL, DIMENSION(:,:), INTENT(IN):: PWRMAX_CF ! coefficient for maximum water 
+!                                            ! interception 
+!                                            ! storage capacity on the vegetation      (-)
+REAL, DIMENSION(:,:), INTENT(IN):: PZ0_O_Z0H ! ratio of surface roughness lengths
+!                                            ! (momentum to heat)                      (-)
+REAL, DIMENSION(:,:), INTENT(IN):: PWFC      ! field capacity volumetric water content
+!                                            ! profile                                 (m3/m3)
+REAL, DIMENSION(:,:), INTENT(IN):: PWSAT     ! porosity profile                        (m3/m3) 
+TYPE(SURF_SNOW)     , INTENT(IN):: PTSNOW    ! snow state
+REAL, DIMENSION(:,:), INTENT(IN):: PZ        ! height of middle of each level grid   (m)
+!
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
+!
+REAL, DIMENSION(:,:), INTENT(OUT) :: PT   ! temperature at each level in SBL      (m/s)
+REAL, DIMENSION(:,:), INTENT(OUT) :: PQ   ! humidity    at each level in SBL      (kg/m3)
+REAL, DIMENSION(:,:), INTENT(OUT) :: PWIND! wind        at each level in SBL      (m/s)
+REAL, DIMENSION(:,:), INTENT(OUT) :: PTKE ! Tke         at each level in SBL      (m2/s2)
+REAL, DIMENSION(:,:), INTENT(OUT) :: PP   ! pressure    at each level in SBL      (kg/m3)
+>>>>>>> mf-CY46T1_bf.02
 !
 !*      0.2    declarations of local variables
 !
@@ -364,12 +400,23 @@ ZP_SLOPE_COS(:) = 1./SQRT(1.+PSSO_SLOPE(:)**2)
 IF (LNOSOF) ZP_SLOPE_COS(:) = 1.0
 !
 !We compute ZCD, ZCH and ZRI
+<<<<<<< HEAD
  CALL DRAG(IO%CISBA, PEK%TSNOW%SCHEME, IO%CCPSURF,  PTSTEP, ZTS, ZWG, ZWGI, &
            ZEXNS, ZEXNA, PTA, ZWIND, ZQA, PRAIN, PSNOW, PPS, ZRS, ZVEG,    &
            ZZ0, ZZ0EFF, ZZ0H, K%XWFC(:,1), K%XWSAT(:,1), ZPSNG, ZPSNV,   &
            PZREF, PUREF, ZP_SLOPE_COS, ZDELTA, ZF5, ZRESA, ZCH, ZCD, ZCDN, &
            ZRI, ZHUG, ZHUGI, ZHV, ZHU, ZCPS, ZQS, ZFFG, ZFFV, ZFF, ZFFGNOS,&
            ZFFVNOS, ZLEG_DELTA, ZLEGI_DELTA, ZWR, PRHOA, ZLVTT            )  
+=======
+ CALL DRAG(HISBA, PTSNOW%SCHEME, HCPSURF,  PTSTEP,                            &
+          ZTS, ZWG, ZWGI, ZEXNS, ZEXNA, PTA,                                  &
+          ZWIND, ZQA, PRAIN, PSNOW, PPS, ZRS,                                 &
+          ZVEG, ZZ0, ZZ0EFF, ZZ0H, PWFC(:,1), PWSAT(:,1),                     &
+          ZPSNG, ZPSNV, PZREF, PUREF, ZP_SLOPE_COS, ZDELTA, ZF5,YDATMTURB,    &
+          ZRESA, ZCH, ZCD, ZCDN, ZRI, ZHUG, ZHUGI, ZHV, ZHU, ZCPS,            &
+          ZQS, ZFFG, ZFFV, ZFF, ZFFGNOS, ZFFVNOS, ZLEG_DELTA, ZLEGI_DELTA,    &
+          ZWR, PRHOA, ZLVTT                                                   )  
+>>>>>>> mf-CY46T1_bf.02
 !
 !Initialisation of T, Q, Wind and TKE on all canopy levels
 DO JL=1,SB%NLVL

@@ -9,7 +9,6 @@ program Test_AuxCal_DataStructure
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxCal_DataStructure
   USE EE_CFI_Datatypes, only: IntAl, IntAs
   USE Logging, only: program_abort

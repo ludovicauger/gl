@@ -1,12 +1,14 @@
-SUBROUTINE SUHEG(YDGEOMETRY)
+SUBROUTINE SUHEG(YDGEOMETRY,YDRIP,YDDYN)
 
 !**** *SUHEG*   - Initialize the solver of the Helmholz equation
 
 !     Purpose.    Initialize the solver of the Helmholz equation
 !     --------    in the semi-implicit, in case of stretching and
 !                 use of geographical divergence (LSIDG=.T.).
-!                 - Hydrostatic model
-!                 - Phi-gw NH model
+!                 Cases where the unknown is DIV in the Helmholz equation.
+
+!                 This code is valid only for a triangular truncation.
+!                 (the condition "n is in [m,NSMAX]" is explicitly used).
 
 !**   Interface.
 !     ----------
@@ -35,27 +37,30 @@ SUBROUTINE SUHEG(YDGEOMETRY)
 
 !     Modifications.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !      K. Yessad and A. Mary (Feb 2012): new SPGEOM_MOD; optimisations.
 !      K. Yessad (July 2014): Move some variables.
+!      K. Yessad (Dec 2016): Prune obsolete options.
+!      K. Yessad (June 2017): Introduce NHQE model.
+!      K. Yessad (June 2018): Alternate NHEE SI scheme elimination.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LNH_GEOGW
-USE YOMDYN   , ONLY : YRDYN
+USE YOMCT0   , ONLY : LNHDYN, LNHEE, LNHQE
+USE YOMDYNA  , ONLY : LSI_NHEE
+USE YOMDYN   , ONLY : TDYN
 USE YOMLUN   , ONLY : NULOUT
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
+TYPE(TDYN)     ,INTENT(INOUT):: YDDYN
+TYPE(TRIP)     ,INTENT(INOUT):: YDRIP
+
 REAL(KIND=JPRB) :: ZD(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
 REAL(KIND=JPRB) :: ZE(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
 REAL(KIND=JPRB) :: ZF(YDGEOMETRY%YRDIMV%NFLEVG,0:YDGEOMETRY%YRDIM%NSMAX)
@@ -77,33 +82,47 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUHEG',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM, &
-  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, YDLAP=>YDGEOMETRY%YRLAP, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
+  & YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
+  & YDLAP=>YDGEOMETRY%YRLAP, YDSPGEOM=>YDGEOMETRY%YSPGEOM)
 ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC=>YDDIM%NSPEC, NUMP=>YDDIM%NUMP, &
  & NFLEVG=>YDDIMV%NFLEVG, &
- & LSIDG=>YRDYN%LSIDG, RBTS2=>YRDYN%RBTS2, SIHEG=>YRDYN%SIHEG, &
- & SIHEG2=>YRDYN%SIHEG2, SITIME=>YRDYN%SITIME, SIVP=>YRDYN%SIVP, &
+ & LSIDG=>YDDYN%LSIDG, RBTS2=>YDDYN%RBTS2, SIHEG=>YDDYN%SIHEG, &
+ & SIHEG2=>YDDYN%SIHEG2, SITIME=>YDDYN%SITIME, SIVP=>YDDYN%SIVP, &
  & MYMS=>YDLAP%MYMS, NSE0L=>YDLAP%NSE0L, RLAPDI=>YDLAP%RLAPDI, &
  & RLAPIN=>YDLAP%RLAPIN, &
- & TDT=>YRRIP%TDT, &
+ & TDT=>YDRIP%TDT, &
  & SCGMAP=>YDSPGEOM%SCGMAP)
-
 !      ----------------------------------------------------------------
 
-IF((.NOT.LNHDYN) .AND. (SITIME /= TDT))THEN
-  SITIME=TDT
-  LLCOMPSIHEG=.TRUE.
-  WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
-   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
-   & ,' REDUCED DIVERGENCE (LSIDG=.T.): HYDROSTATIC MODEL'  
-ELSEIF (LNHDYN .AND. LNH_GEOGW) THEN
-  ! in this case SITIME has been already updated in the caller.
-  ! (cf. SUNHHEG).
-  LLCOMPSIHEG=.TRUE.
-  WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
-   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
-   & ,' REDUCED DIVERGENCE (LSIDG=.T.): Phi-gw NH MODEL'  
-ELSE
+IF (.NOT.LNHDYN) THEN
+  IF (SITIME /= TDT) THEN
+    SITIME=TDT
+    LLCOMPSIHEG=.TRUE.
+    WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+     & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+     & ,' REDUCED DIVERGENCE (LSIDG=.T.): HYDROSTATIC MODEL'  
+  ELSE
+    LLCOMPSIHEG=.FALSE.
+  ENDIF
+ELSEIF (LNHEE.AND.(.NOT.LSI_NHEE)) THEN
+  ! Contrary to the hydrostatic case, the test on SITIME
+  ! and the resetting of SITIME is already done in SUNHSI, so it has not to be redone there.
+  ! For the time being, SUHEG should not be called in this case, but that may change in the future.
   LLCOMPSIHEG=.FALSE.
+ELSEIF (LNHEE.AND.LSI_NHEE) THEN
+  ! Contrary to the hydrostatic case, the test on SITIME
+  ! and the resetting of SITIME is already done in SUNHEESI, so it has not to be redone there.
+  LLCOMPSIHEG=.TRUE.
+  WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+   & ,' REDUCED DIVERGENCE (LSIDG=.T.): NHEE MODEL'
+ELSEIF (LNHQE) THEN
+  ! Contrary to the hydrostatic case, the test on SITIME
+  ! and the resetting of SITIME is already done in SUNHQESI, so it has not to be redone there.
+  LLCOMPSIHEG=.TRUE.
+  WRITE(NULOUT,*) ' SUHEG: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
+   & ,' IN CASE OF SEMI-IMPLICIT SCHEME IN NOT'&
+   & ,' REDUCED DIVERGENCE (LSIDG=.T.): NHQE MODEL'  
 ENDIF
 
 IF(LLCOMPSIHEG)THEN

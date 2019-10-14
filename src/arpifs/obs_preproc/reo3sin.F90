@@ -53,15 +53,19 @@ SUBROUTINE REO3SIN(KTSP ,&
 !        A.Benedetti   18-Mar-2005 Included aerosol optical depth 
 !        A.Dethof      09-May-2005 Include CHEM variables
 !        R.Engelen     20-Jun-2006 Include GHG variables
+!     29-Dec-2016  Alan Geer       Obs cleaning: Use varnos 
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+<<<<<<< HEAD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 USE YOMDB
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES ,RADIANS  ,EPSMAC   ,RUPMLIM  ,RDWMLIM  
 USE YOMCST   , ONLY : RTT      
-USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMCOD , ONLY : NPRESVC
 USE YOMMKODB , ONLY : LTOTREM
 USE YOETHF   , ONLY : RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
@@ -682,9 +686,9 @@ ENDDO PWC_LOOP
 !*          4.5         GHG
 GHG_LOOP: DO JGHG=1,JPGHG
   GHG_VAR_LOOP: DO JGHGVAR   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
-    IF(ROBODY(JGHGVAR  ,MDBVNM) == NVNUMB(  93+JGHG )) THEN
+    IF(ANY(ROBODY(JGHGVAR  ,MDBVNM) == (/VARNO%GHG1,VARNO%GHG2,VARNO%GHG3/))) THEN
       IGHG  = JGHGVAR
-      IVNM  = NVNUMB(  93+JGHG )
+      IVNM  = ROBODY(JGHGVAR  ,MDBVNM)
 
 !*          4.4.0       SET/GET
 
@@ -726,6 +730,11 @@ GHG_LOOP: DO JGHG=1,JPGHG
         ! IASI CH4
         IF ((INSTYP == 221)  .AND. (IVNM == 188)) THEN 
           ZGHGOERR = ZGHGOERR * RCOEFIASICH4
+          IF ( (ABS(ZLAT) > 30._JPRB) .AND. (ABS(ZLAT) <= 60._JPRB)) THEN 
+            ZGHGOERR = ZGHGOERR * ABS(ZLAT) / 30._JPRB
+          ELSE IF ( ABS(ZLAT) > 60._JPRB ) THEN
+            ZGHGOERR = ZGHGOERR * 2._JPRB
+          ENDIF
         ENDIF
         ! SCIAMACHY CO2
         IF ((INSTYP == MSENSOR_SCIAMACHY)  .AND. (IVNM == 186)) THEN 
@@ -777,9 +786,9 @@ ENDDO GHG_LOOP
 
 CHEM_LOOP: DO JCHEM=1,JPCHEM_ASSIM
   CHEM_VAR_LOOP: DO JCHEMVAR   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
-    IF(ROBODY(JCHEMVAR  ,MDBVNM) == NVNUMB( 79+JCHEM)) THEN
+    IF(ROBODY(JCHEMVAR  ,MDBVNM) == 180+JCHEM) THEN
       ICHEM  = JCHEMVAR
-      IVNM  = NVNUMB( 79+JCHEM)
+      IVNM  = 180+JCHEM
 
 !*          4.5.1       SET/GET
 

@@ -42,18 +42,12 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "posnam.intfb.h"
-
-#include "namjfh.nam.h"
-
 !-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUJFH',0,ZHOOK_HANDLE)
 !-----------------------------------------------------------------------------
 
 IF (LOPT_RS6K.AND.(.NOT.LELAM)) THEN
   N_VMASS=8
-  CALL POSNAM(NULNAM,'NAMJFH')
-  READ(NULNAM,NAMJFH)
 ELSE
 #ifdef NECSX
   N_VMASS=0

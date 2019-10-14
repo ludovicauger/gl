@@ -1,17 +1,29 @@
-!
-SUBROUTINE rttov_calcemis_ir_tl( &
-            & profiles,      &
-            & profiles_tl,   &
-            & coef,          &
-            & addpc,         &
-            & coef_pccomp,   &
-            & thermal,       &
-            & chanprof,      &
-            & calcemis,      &
-            & emissivity_tl)
 ! Description:
-! To compute IR surface emissivities for all channels and all
-! profiles if desired
+!> @file
+!!   TL of IR surface emissivity calculation.
+!
+!> @brief
+!!   TL of IR surface emissivity calculation.
+!!
+!! @details
+!!   For land and sea-ice surface types and for sea
+!!   surfaces when ISEM is used the TL is not modified:
+!!   the user can supply an input emissivity TL if required.
+!!
+!!   For sea surfaces where the physically-based emissivity
+!!   model is used, the emissivity TL is calculated from
+!!   the input profile perturbations in wind speed and
+!!   where applicable Tskin.
+!!
+!! @param[out]    err            status on exit
+!! @param[in]     opts           options to configure the simulations
+!! @param[in]     chanprof       specifies channels and profiles to simulate
+!! @param[in]     profiles       input atmospheric profiles and surface variables
+!! @param[in]     profiles_tl    input atmospheric profile and surface variable perturbations
+!! @param[in]     coefs          coefficients structure for instrument to simulate
+!! @param[in]     thermal        flag to indicate channels with thermal emission
+!! @param[in]     calcemis       flags for internal RTTOV surface emissivity calculation
+!! @param[in,out] emissivity_tl  updated with surface emissivity TL on exit
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -22,129 +34,157 @@ SUBROUTINE rttov_calcemis_ir_tl( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-! Method:
-! RTTOV-6 IR surface emissivity report, V. Sherlock at:
-! http://www.metoffice.com/research/interproj/nwpsaf/rtm/papers/isem6.pdf
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-!  1.1       02/01/2003  Comments added (R Saunders)
-!  1.2       29/03/2005  Add end of header comment (J. Cameron)
-!  1.3       02/12/2009  Introduced RTIASI emissivity model to be used with
-!                        principal components. Marco Matricardi. ECMWF
-!  1.4       18/10/2010  Always compute emissivity for PC-RTTOV regardless
-!                        of calcemis (J Hocking)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-! Imported Parameters:
-! Imported Type Definitions:
-  USE rttov_types, ONLY :  &
-       & rttov_chanprof,    &
-       & rttov_coef,        &
-       & rttov_coef_pccomp, &
-       & profile_Type
-  USE parkind1, ONLY : jprb, jplm
+SUBROUTINE rttov_calcemis_ir_tl( &
+              err,         &
+              opts,        &
+              chanprof,    &
+              profiles,    &
+              profiles_tl, &
+              coefs,       &
+              thermal,     &
+              calcemis,    &
+              emissivity_tl)
 !INTF_OFF
-  USE rttov_const, ONLY : surftype_sea
+#include "throw.h"
+!INTF_ON
+  USE rttov_types, ONLY :  &
+       rttov_options,      &
+       rttov_chanprof,     &
+       rttov_coefs,        &
+       rttov_profile
+  USE parkind1, ONLY : jprb, jpim, jplm
+!INTF_OFF
+  USE rttov_const, ONLY :     &
+       surftype_sea,        &
+       surftype_land,       &
+       surftype_seaice,     &
+       errorstatus_success, &
+       errorstatus_fatal
   USE yomhook, ONLY : LHOOK, DR_HOOK
-  USE parkind1, ONLY : jpim
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
-  LOGICAL(KIND=jplm)     , INTENT(IN)    :: addpc
-  TYPE(rttov_chanprof   ), INTENT(IN)    :: chanprof   (:)
-  TYPE(profile_Type     ), INTENT(IN)    :: profiles_tl(:)
-  TYPE(profile_Type     ), INTENT(IN)    :: profiles   (:)
-  TYPE(rttov_coef       ), INTENT(IN)    :: coef
-  TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
-  LOGICAL(KIND=jplm)     , INTENT(IN)    :: thermal(size(chanprof))
-  LOGICAL(KIND=jplm)     , INTENT(IN)    :: calcemis     (size(chanprof))
-  REAL(KIND=jprb)        , INTENT(INOUT) :: emissivity_tl(size(chanprof))
+  INTEGER(KIND=jpim),   INTENT(OUT)   :: err
+  TYPE(rttov_options),  INTENT(IN)    :: opts
+  TYPE(rttov_chanprof), INTENT(IN)    :: chanprof(:)
+  TYPE(rttov_profile),  INTENT(IN)    :: profiles(:)
+  TYPE(rttov_profile),  INTENT(IN)    :: profiles_tl(:)
+  TYPE(rttov_coefs),    INTENT(IN)    :: coefs
+  LOGICAL(KIND=jplm),   INTENT(IN)    :: thermal(SIZE(chanprof))
+  LOGICAL(KIND=jplm),   INTENT(IN)    :: calcemis(SIZE(chanprof))
+  REAL(KIND=jprb),      INTENT(INOUT) :: emissivity_tl(SIZE(chanprof))
 !INTF_END
-!local variables:
-! Type(profile_Type),  Pointer   :: prof
   INTEGER(KIND=jpim) :: j, chan, iprof
-  REAL   (KIND=jprb) :: windsp
-  REAL   (KIND=jprb) :: windsp_tl
-  REAL   (KIND=jprb) :: aems(size(chanprof))
-  REAL   (KIND=jprb) :: bems(size(chanprof))
-  REAL   (KIND=jprb) :: cems(size(chanprof))
-  REAL   (KIND=jprb) :: expf
-  REAL   (KIND=jprb) :: fac
-  REAL   (KIND=jprb) :: aems_tl(size(chanprof))
-  REAL   (KIND=jprb) :: bems_tl(size(chanprof))
-  REAL   (KIND=jprb) :: cems_tl(size(chanprof))
-  INTEGER(KIND=jpim) :: nchannels              ! Number of radiances computed (channels used * profiles)
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=jprb)    :: windsp, aems, bems, cems
+  REAL(KIND=jprb)    :: windsp_tl, aems_tl, bems_tl, cems_tl
+  REAL(KIND=jprb)    :: expf, fac
+  INTEGER(KIND=jpim) :: nchannels
+  REAL(KIND=jprb)    :: ZHOOK_HANDLE
 !- End of header --------------------------------------------------------
-! Loop on all channels
+
+  TRY
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR_TL', 0_jpim, ZHOOK_HANDLE)
-  nchannels = size(chanprof)
+  nchannels = SIZE(chanprof)
   DO j = 1, nchannels
 
     IF (.NOT. thermal(j)) CYCLE
+    ! CYCLE if emissivity_tl non-zero regardless of calcemis to allow
+    ! calculation of Jacobian using the TL in rttov_k_tl
+    IF (.NOT. (calcemis(j) .AND. emissivity_tl(j) == 0.0_jprb)) CYCLE
 
     chan  = chanprof(j)%chan
     iprof = chanprof(j)%prof
 
-    IF (addpc) THEN
+    IF (opts%rt_ir%pc%addpc .AND. profiles(iprof)%skin%surftype == surftype_sea) THEN
 
-      IF (profiles(iprof)%skin%surftype == surftype_sea) THEN
-        !------------------------------------------------------------------
-        !1. Over sea, emissivity is computed using RTIASI model
-        !------------------------------------------------------------------
-        windsp = sqrt(profiles(iprof)%s2m%u ** 2_jpim + profiles(iprof)%s2m%v ** 2_jpim)
-        IF (profiles(iprof)%s2m%u /= 0._jprb .OR. profiles(iprof)%s2m%v /= 0._jprb) THEN
-          windsp_tl = (profiles_tl(iprof)%s2m%u * profiles(iprof)%s2m%u + &
-                       profiles_tl(iprof)%s2m%v * profiles(iprof)%s2m%v) / windsp
+      windsp = SQRT(profiles(iprof)%s2m%u ** 2_jpim + profiles(iprof)%s2m%v ** 2_jpim)
+      IF (profiles(iprof)%s2m%u /= 0._jprb .OR. profiles(iprof)%s2m%v /= 0._jprb) THEN
+        windsp_tl = (profiles_tl(iprof)%s2m%u * profiles(iprof)%s2m%u + &
+                     profiles_tl(iprof)%s2m%v * profiles(iprof)%s2m%v) / windsp
+      ELSE
+        windsp_tl = (profiles_tl(iprof)%s2m%u + profiles_tl(iprof)%s2m%v) / SQRT(2._jprb)
+      ENDIF
+      aems    = coefs%coef_pccomp%emiss_c1(chan) + coefs%coef_pccomp%emiss_c2(chan) * windsp + &
+                coefs%coef_pccomp%emiss_c3(chan) * windsp ** 2_jpim
+      aems_tl = coefs%coef_pccomp%emiss_c2(chan) * windsp_tl + &
+                2._jprb * coefs%coef_pccomp%emiss_c3(chan) * windsp * windsp_tl
+      bems    = coefs%coef_pccomp%emiss_c4(chan) + coefs%coef_pccomp%emiss_c5(chan) * windsp + &
+                coefs%coef_pccomp%emiss_c6(chan) * windsp ** 2_jpim
+      bems_tl = coefs%coef_pccomp%emiss_c5(chan) * windsp_tl + &
+                2._jprb * coefs%coef_pccomp%emiss_c6(chan) * windsp * windsp_tl
+      cems    = coefs%coef_pccomp%emiss_c7(chan) + coefs%coef_pccomp%emiss_c8(chan) * windsp
+      cems_tl = coefs%coef_pccomp%emiss_c8(chan) * windsp_tl
+      expf    = EXP( ((coefs%coef_pccomp%emiss_c9(chan) - 60._jprb) ** 2_jpim - &
+                      (profiles(iprof)%zenangle - coefs%coef_pccomp%emiss_c9(chan)) ** 2_jpim) / cems )
+      fac     = - ((coefs%coef_pccomp%emiss_c9(chan) - 60._jprb) ** 2_jpim - &
+                   (profiles(iprof)%zenangle - coefs%coef_pccomp%emiss_c9(chan)) ** 2_jpim) / cems ** 2_jpim
+      emissivity_tl(j) = aems_tl + (bems_tl - aems_tl) * expf + &
+                         cems_tl * (bems - aems) * expf * fac
+
+    ELSE ! Not using PC-RTTOV sea surface emissivity model
+
+      IF (profiles(iprof)%skin%surftype == surftype_land .OR. &
+          profiles(iprof)%skin%surftype == surftype_seaice) THEN
+
+        ! User can provide input emissivity TL if required
+!         emissivity_tl(j) = 0._jprb
+
+      ELSE
+
+        IF (opts%rt_ir%ir_sea_emis_model == 2) THEN
+
+          windsp = SQRT(profiles(iprof)%s2m%u ** 2_jpim + profiles(iprof)%s2m%v ** 2_jpim)
+          IF (profiles(iprof)%s2m%u /= 0._jprb .OR. profiles(iprof)%s2m%v /= 0._jprb) THEN
+            windsp_tl = (profiles_tl(iprof)%s2m%u * profiles(iprof)%s2m%u + &
+                         profiles_tl(iprof)%s2m%v * profiles(iprof)%s2m%v) / windsp
+          ELSE
+            windsp_tl = (profiles_tl(iprof)%s2m%u + profiles_tl(iprof)%s2m%v) / SQRT(2._jprb)
+          ENDIF
+
+          aems    = coefs%coef%iremis_coef(1,chan) + coefs%coef%iremis_coef(2,chan) * windsp + &
+                    coefs%coef%iremis_coef(3,chan) * windsp ** 2_jpim
+          aems_tl = coefs%coef%iremis_coef(2,chan) * windsp_tl + &
+                    2._jprb * coefs%coef%iremis_coef(3,chan) * windsp * windsp_tl
+          bems    = coefs%coef%iremis_coef(4,chan) + coefs%coef%iremis_coef(5,chan) * windsp + &
+                    coefs%coef%iremis_coef(6,chan) * windsp ** 2_jpim
+          bems_tl = coefs%coef%iremis_coef(5,chan) * windsp_tl + &
+                    2._jprb * coefs%coef%iremis_coef(6,chan) * windsp * windsp_tl
+          cems    = coefs%coef%iremis_coef(7,chan) + coefs%coef%iremis_coef(8,chan) * windsp
+          cems_tl = coefs%coef%iremis_coef(8,chan) * windsp_tl
+          expf    = EXP( ((coefs%coef%iremis_coef(9,chan) - coefs%coef%iremis_angle0) ** 2_jpim - &
+                          (profiles(iprof)%zenangle - coefs%coef%iremis_coef(9,chan)) ** 2_jpim) / cems )
+          fac     = - ((coefs%coef%iremis_coef(9,chan) - coefs%coef%iremis_angle0) ** 2_jpim - &
+                       (profiles(iprof)%zenangle - coefs%coef%iremis_coef(9,chan)) ** 2_jpim) / cems ** 2_jpim
+          emissivity_tl(j) = aems_tl + (bems_tl - aems_tl) * expf + &
+                             cems_tl * (bems - aems) * expf * fac
+
+          IF (coefs%coef%iremis_ncoef > 9) THEN
+            IF (ABS(coefs%coef%iremis_coef(10,chan)) > 0._jprb .AND. &
+                ABS(coefs%coef%iremis_coef(11,chan)) > 0._jprb) THEN
+              emissivity_tl(j) = emissivity_tl(j) + &
+                  profiles_tl(iprof)%skin%t * &
+                  (coefs%coef%iremis_coef(10,chan) + &
+                    EXP(coefs%coef%iremis_coef(11,chan) * profiles(iprof)%zenangle**2 / coefs%coef%iremis_angle0**2))
+            ENDIF
+          ENDIF
+
+        ELSE IF (opts%rt_ir%ir_sea_emis_model == 1) THEN
+
+          ! ISEM6
+          ! User can provide input emissivity TL if required
+!           emissivity_tl(j) = 0._jprb
+
         ELSE
-          windsp_tl = (profiles_tl(iprof)%s2m%u + profiles_tl(iprof)%s2m%v) / sqrt(2._jprb)
+          err = errorstatus_fatal
+          THROWM(err.NE.0,'Unknown IR sea surface emissivity model')
         ENDIF
-        aems(j)    = coef_pccomp%emiss_c1(chan) + coef_pccomp%emiss_c2(chan) * windsp + &
-                     coef_pccomp%emiss_c3(chan) * windsp ** 2_jpim
-        aems_tl(j) = coef_pccomp%emiss_c2(chan) * windsp_tl + &
-                     2._jprb * coef_pccomp%emiss_c3(chan) * windsp * windsp_tl
-        bems(j)    = coef_pccomp%emiss_c4(chan) + coef_pccomp%emiss_c5(chan) * windsp + &
-                     coef_pccomp%emiss_c6(chan) * windsp ** 2_jpim
-        bems_tl(j) = coef_pccomp%emiss_c5(chan) * windsp_tl + &
-                     2._jprb * coef_pccomp%emiss_c6(chan) * windsp * windsp_tl
-        cems(j)    = coef_pccomp%emiss_c7(chan) + coef_pccomp%emiss_c8(chan) * windsp
-        cems_tl(j) = coef_pccomp%emiss_c8(chan) * windsp_tl
-        expf       = exp( ((coef_pccomp%emiss_c9(chan) - 60._jprb) ** 2_jpim - &
-                                (profiles(iprof)%zenangle - coef_pccomp%emiss_c9(chan)) ** 2_jpim) / cems(j) )
-        fac        = - ((coef_pccomp%emiss_c9(chan) - 60._jprb) ** 2_jpim - &
-                        (profiles(iprof)%zenangle - coef_pccomp%emiss_c9(chan)) ** 2_jpim) / cems(j) ** 2_jpim
-        emissivity_tl(J) = Aems_tl(j) + Bems_tl(j) * EXPF - Aems_tl(j) * EXPF + &
-                           cems_tl(j) * Bems(j) * EXPF * FAC - cems_tl(j) * Aems(j) * EXPF * FAC
-!          emissivity_tl(J)= aems(j)+ (bems(j)-aems(j))*                                &
-!                         Exp(( (coef_pccomp%emiss_c9(chan)-60.)**2_jpim-                     &
-!                         (profiles(iprof)  % zenangle-coef_pccomp%emiss_c9(chan))**2_jpim )/ &
-!                         cems(j))
-      END IF
 
-    ELSE ! Not PC-RTTOV
+      ENDIF
 
-      IF (.NOT. calcemis(j)) CYCLE
-
-! In the manual, it is written that the user give RTTOV an emissivity variation "around"
-! the calculated value
-!         emissivity_tl(J) = 0._jprb
     ENDIF
   ENDDO
+  IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR_TL', 1_jpim, ZHOOK_HANDLE)
+  CATCH
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR_TL', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_calcemis_ir_tl

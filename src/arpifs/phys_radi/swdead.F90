@@ -68,8 +68,8 @@ SUBROUTINE SWDEAD &
 !      08-03-26 M.Janiskova - code optimization and cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOERDU   , ONLY : REPLOG
 USE YOMJFH   , ONLY : N_VMASS

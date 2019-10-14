@@ -3,12 +3,24 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !#############################################################
+<<<<<<< HEAD
 SUBROUTINE INIT_ISBA_n (DTCO, OREAD_BUDGETC, UG, U, USS, GCP, IM, DTZ,&
                         NDST, SLT, SV, HPROGRAM, HINIT, OLAND_USE,    &
                         KI, KSV, KSW, HSV, PCO2, PRHOA, PZENITH,      &
                         PAZIM, PSW_BANDS, PDIR_ALB, PSCA_ALB, PEMIS,  &
                         PTSRAD, PTSURF, KYEAR, KMONTH, KDAY, PTIME,   &
                         TPDATE_END, HATMFILE, HATMFILETYPE, HTEST      )
+=======
+SUBROUTINE INIT_ISBA_n (DTCO, DGU, UG, U, IM, DTZ, DST, SLT, SV, &
+                            HPROGRAM,HINIT,OLAND_USE,                    &
+                             KI,KSV,KSW,                                &
+                             HSV,PCO2,PRHOA,                            &
+                             PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                             PEMIS,PTSRAD, PTSURF,                      &
+                             KYEAR, KMONTH,KDAY, PTIME,YDATMTURB,       &
+                             HATMFILE,HATMFILETYPE,                     &
+                             HTEST                                      )  
+>>>>>>> mf-CY46T1_bf.02
 !#############################################################
 !
 !!****  *INIT_ISBA_n* - routine to initialize ISBA
@@ -70,6 +82,7 @@ USE MODD_DATA_TSZ0_n, ONLY : DATA_TSZ0_t
 USE MODD_DST_n, ONLY : DST_NP_t
 USE MODD_SLT_n, ONLY : SLT_t
 USE MODD_SV_n, ONLY : SV_t
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODD_TYPE_DATE_SURF, ONLY : DATE
 !
@@ -171,7 +184,11 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
+<<<<<<< HEAD
 TYPE(DATE), INTENT(INOUT) :: TPDATE_END
+=======
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
+>>>>>>> mf-CY46T1_bf.02
 !
  CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -480,6 +497,7 @@ IF ( IM%O%CSNOWRAD=="TAR" .OR. IM%O%CSNOWRAD=="TA1" .OR.  IM%O%CSNOWRAD=="TA2" )
   CALL INIT_TARTES()
 END IF
 !
+<<<<<<< HEAD
 IF (HINIT=='ALL') THEN 
   YSNOW_SCHEME = IM%NPE%AL(1)%TSNOW%SCHEME
   ISNOW_NLAYER = IM%NPE%AL(1)%TSNOW%NLAYER
@@ -528,6 +546,16 @@ ELSE
   ALLOCATE(IM%S%TDATE_WR(0,1))
 
 ENDIF
+=======
+!
+!-------------------------------------------------------------------------------
+!
+!*       3.     atmospheric turbulence parameters
+!               ---------------------------------
+!
+IM%AT=YDATMTURB
+!CALL ABOR1('asdf')
+>>>>>>> mf-CY46T1_bf.02
 !
 IF (LHOOK) CALL DR_HOOK('INIT_ISBA_N',1,ZHOOK_HANDLE)
 !

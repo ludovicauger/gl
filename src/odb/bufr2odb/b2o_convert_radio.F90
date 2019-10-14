@@ -7,6 +7,7 @@ type(b2o_handle_t), intent(inout) :: handle
 integer(kind=b2o_int), intent(inout) :: status
 
 real(kind=b2o_double) :: to_double
+real(kind=b2o_double) :: zprofile_confidence  ! used in HARMONIE
 
 real(kind=b2o_double), pointer :: hdr(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
@@ -14,31 +15,22 @@ real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: gnssro(:,:)
 
-real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: iobs, jobs, k
 integer(kind=b2o_int) :: n_levels
-integer(kind=4) :: satinst
-character(len=128) :: message
+integer(kind=b2o_int) :: report_event1
 character(len=16) :: statid
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_radio',0,zhook_handle)
 
-satinst = b2o_get_int(handle, 002019)
-
-select case (satinst)
-case (102,103,202,287) ! radio occultation
-  n_levels = b2o_get_int(handle, 031002)
-case default
-  write(message, "(a,i4.4)") "Unexpected satellite instrument: ", satinst
-  call b2o_log(handle, B2O_ERROR, message)
-  call b2o_exit(2)
-end select
+n_levels = b2o_get_int(handle, "extendedDelayedDescriptorReplicationFactor")
 
 call b2o_reserve(handle, n_levels)
 
@@ -56,48 +48,47 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i8)') satid
+  write (statid,'(i8)') b2o_get_int(handle, "satelliteIdentifier")
+
+  if (b2o_is_defined(handle, "FIXME(Bjarne): 033007")) then
+    zprofile_confidence = b2o_get_real(handle, "FIXME(Bjarne): 033007")
+    if (zprofile_confidence <= 99.9) then
+!      status = B2O_SKIP_MESSAGE
+!      exit subset_loop
+      hdr(iobs,hdr_report_event1) = b2o_set_bits(1, 7, 1)
+    endif
   end if
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = n_levels
+  hdr(iobs,hdr_retrtype) = b2o_get_int(handle, "radioOccultationDataQualityFlags")
 
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = n_levels
-  hdr(iobs,i_retrtype) = b2o_get_int(handle, 033039)
-
-  level_loop: do k=1,n_levels
+  level_loop: do k = 1, n_levels
 
     ! Use only bending angles which mean frequency is == 0
 
-    if (b2o_get_int(handle, 002121, rank=k) /= 0) cycle level_loop
+    if (b2o_get_int(handle, "meanFrequency", rank=k) /= 0) cycle level_loop
 
     ! Bending angle
 
     jobs = jobs + 1
     
-    body(jobs,j_varno) = g_bend_angle
-    body(jobs,j_vertco_type) = g_imp_param
-    body(jobs,j_press) = b2o_get_real(handle, 007040, rank=k)
-    body(jobs,j_obsvalue) = b2o_get_real(handle, 015037, rank=k)
+    body(jobs,body_varno) = g_bend_angle
+    body(jobs,body_vertco_type) = g_imp_param
+    body(jobs,body_vertco_reference_1) = b2o_get_real(handle, "impactParameter", rank=k)
+    body(jobs,body_obsvalue) = b2o_get_real(handle, "bendingAngle", rank=k)
 
   end do level_loop
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = satinst
-  sat(iobs,k_azimuth) = b2o_get_int(handle, 005021)
-
-  gnssro(iobs,idx_gnssro%g_radcurv) = b2o_get_int(handle, 010035)
-  gnssro(iobs,idx_gnssro%g_undulation) = b2o_get_int(handle, 010036)
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = b2o_get_int(handle, "satelliteInstruments")
+  sat(iobs,sat_azimuth) = b2o_get_int(handle, "bearingOrAzimuth")
+  gnssro(iobs,gnssro_radcurv) = b2o_get_int(handle, "earthLocalRadiusOfCurvature")
+  gnssro(iobs,gnssro_undulation) = b2o_get_int(handle, "geoidUndulation")
 
 end do subset_loop
 

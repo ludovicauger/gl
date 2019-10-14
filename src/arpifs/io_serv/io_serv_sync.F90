@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_SYNC (YDIOS, KTYPE, CDNAME, LDSTOP)
+SUBROUTINE IO_SERV_SYNC(YDIOS,KTYPE,CDNAME,LDSTOP,PTSTEP)
 
 !**** *IO_SERV_SYNC*  - Send a sync signal to the IO server
 
@@ -20,8 +20,9 @@ SUBROUTINE IO_SERV_SYNC (YDIOS, KTYPE, CDNAME, LDSTOP)
 !     --------------
 !      P. Marguinaud : 10-10-2014 : Do not access model structures anymore 
 !                                   (this caused the IO server to fail)
+!      F. Vana         17-Dec-2015: Support for single precision
 
-USE PARKIND1,        ONLY : JPIM, JPRB
+USE PARKIND1,        ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK,         ONLY : LHOOK, DR_HOOK
 USE YOMIO_SERV,      ONLY : IO_SERV,               &
                           & NIO_SERV_PROCESS_RECV
@@ -29,8 +30,8 @@ USE YOMIO_SERV_HDR,  ONLY : IO_SERV_HDR1,          &
                           & NIO_SERV_HDR1_SIZE,    &
                           & IO_SERV_FREEZE_HDR1,   &
                           & NIO_SERV_HDR_TYPE_STO
-USE MPL_MPIF,        ONLY : MPI_REAL8
 USE MPL_SEND_MOD,    ONLY : MPL_SEND
+USE MPL_MODULE,      ONLY : JP_BLOCKING_SYNCHRONOUS
 
 IMPLICIT NONE
 
@@ -38,6 +39,7 @@ TYPE (IO_SERV),      INTENT (INOUT) :: YDIOS
 INTEGER (KIND=JPIM), INTENT (IN)    :: KTYPE
 CHARACTER (LEN=*),   INTENT (IN)    :: CDNAME
 LOGICAL, OPTIONAL,   INTENT (IN)    :: LDSTOP
+REAL(KIND=JPRB),     INTENT (IN), OPTIONAL  :: PTSTEP
 
 #include "io_serv_log.intfb.h"
 #include "io_serv_hdr1_init.intfb.h"
@@ -63,10 +65,10 @@ ITAG=YDIOS%NIO_SERV_TAG
 IF (PRESENT (LDSTOP)) THEN
   LLSTOP = LDSTOP
 ELSE
-  LLSTOP = KTYPE == NIO_SERV_HDR_TYPE_STO
+  LLSTOP = (KTYPE == NIO_SERV_HDR_TYPE_STO)
 ENDIF
 
-CALL IO_SERV_HDR1_INIT (YDIOS, YLH1, LDSDAT=.NOT. LLSTOP)
+CALL IO_SERV_HDR1_INIT(YDIOS,YDHDRS=YLH1,PTSTEP=PTSTEP,LDSDAT=.NOT.LLSTOP)
 
 YLH1%NTYPE  = KTYPE
 
@@ -79,18 +81,18 @@ IF (YDIOS%NPROCESS_LEVEL >= NIO_SERV_PROCESS_RECV) THEN
 
   DO IPROC = 1, YDIOS%NPROC_IO 
     IF (LLSTOP) THEN
-! MPL has been shutdown, hence no buffer space is available; 
-! send in synchronous mode with direct MPI
-      CALL MPI_SSEND (ZM, NIO_SERV_HDR1_SIZE, MPI_REAL8, &
-                    & YDIOS%MYPROCS_IO(IPROC)-1, ITAG,   &
-                    & YDIOS%NCOMM_WRIO, IERR)
+! MPL has *not* been shutdown, but we prefer sync send here
+      CALL MPL_SEND (ZM, KCOMM=YDIOS%NCOMM_WRIO,&
+                   & KDEST=YDIOS%MYPROCS_IO(IPROC),&
+                   & KTAG=ITAG, CDSTRING='IO_SERV_SYNC(ssend)',&
+                   & KMP_TYPE=JP_BLOCKING_SYNCHRONOUS)
     ELSE
-      CALL MPL_SEND (ZM, KCOMM=YDIOS%NCOMM_WRIO,        &
-                   & KDEST=YDIOS%MYPROCS_IO(IPROC),     &
-                   & KTAG=ITAG, CDSTRING='IO_SERV_SYNC')
+      CALL MPL_SEND (ZM, KCOMM=YDIOS%NCOMM_WRIO,&
+                   & KDEST=YDIOS%MYPROCS_IO(IPROC),&
+                   & KTAG=ITAG, CDSTRING='IO_SERV_SYNC(send)')
     ENDIF
 
-ENDDO
+  ENDDO
 
 ENDIF
 

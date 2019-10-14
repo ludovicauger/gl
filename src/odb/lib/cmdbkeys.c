@@ -193,7 +193,6 @@ cmdb_name_(const char *colname,
     COPY_2_FTN_CHAR(mdbname);
     FREE_FTN_CHAR(colname);
 
-    if (rc < 0 && !is_formula) RAISE(SIGABRT);
   } /* if (mdbname_len > 0) */
 
   *retcode = rc;
@@ -451,11 +450,12 @@ cmdb_set_(const char *colname,
   } /* while (p && p->colname) */
 
   if (count == 0) {
+/*
     fprintf(stderr,
             "cmdb_set_: Column '%*s' not registered for it#%d\n",
             colname_len, colname, it);
+*/
     rc = -2;
-    RAISE(SIGABRT);
     goto finish; /* Column not found */
   }
 

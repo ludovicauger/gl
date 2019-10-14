@@ -3,7 +3,7 @@ SUBROUTINE int_collect(log_io,&
     &k_vstart, local_len_v,&
     &pseudo_root)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 
 IMPLICIT NONE
 

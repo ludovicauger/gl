@@ -1,7 +1,7 @@
 SUBROUTINE odb_darray_dump(khandle, dump_name, viewname, colname, colflag, mdbname, ncolname, &
  & iu, d, nra, nrows, ncols, ncol_start) 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 #ifdef NAG
@@ -15,16 +15,16 @@ implicit none
 INTEGER(KIND=JPIM), intent(in) :: khandle, ncolname, iu, nra, nrows, ncols, ncol_start
 character(len=*), intent(in) :: dump_name, viewname, colname(ncolname), mdbname(ncolname)
 logical, intent(in)   :: colflag(ncolname)
-REAL(KIND=JPRB), intent(in)   :: d(nra, ncol_start:ncols)
+REAL(KIND=JPRD), intent(in)   :: d(nra, ncol_start:ncols)
 INTEGER(KIND=JPIM), parameter :: jinc = 100
 logical :: LLoutput, LLstatid, LLsame
 INTEGER(KIND=JPIM) :: jrow, jcol, maxrows, j1, j2
 INTEGER(KIND=JPIM), allocatable :: rownum(:), poolno(:)
 INTEGER(KIND=JPIB), external :: loc_addr
-REAL(KIND=JPRB) :: refval
-REAL(KIND=JPRB) ::    dbuf(jinc)
+REAL(KIND=JPRD) :: refval
+REAL(KIND=JPRD) ::    dbuf(jinc)
 INTEGER(KIND=JPIM) :: ibuf(jinc * 2)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 EQUIVALENCE (dbuf,ibuf)  ! Yeah, I know this is bad, Mats, but it is just for STATID diagnostix !
 
 IF (LHOOK) CALL DR_HOOK('ODB_DARRAY_DUMP',0,ZHOOK_HANDLE)

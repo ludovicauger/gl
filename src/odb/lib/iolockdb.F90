@@ -1,5 +1,5 @@
 SUBROUTINE iolockdb(konoff)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odbshared, only : haveiolock
 USE odbmp    , only : ODBMP_locking

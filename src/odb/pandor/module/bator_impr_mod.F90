@@ -1,7 +1,7 @@
 MODULE BATOR_IMPR_MOD
 
 USE YOMHOOK, ONLY  : LHOOK,   DR_HOOK
-USE PARKIND1, ONLY : JPIM, JPRB
+USE PARKIND1, ONLY : JPIM, JPRD
 USE PARDIMO, ONLY  : JPNOTP
 USE BATOR_MODULE
 
@@ -24,7 +24,7 @@ SUBROUTINE bator_imprinit
   USE YOMCST, ONLY   : RG
  
   INTEGER(KIND=jpim) :: j, jj
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
 
   IF (LHOOK) CALL DR_HOOK('BATOR_IMPRINIT',0,ZHOOK_HANDLE)
     WRITE (BATOUT,1001)
@@ -126,7 +126,7 @@ END SUBROUTINE bator_imprinit
 SUBROUTINE bator_imprblack
 
   INTEGER(KIND=JPIM) :: jl, inb, j, jaction, iecr
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)    :: ZHOOK_HANDLE
   CHARACTER(LEN=3)   :: chprod, chvarno
   CHARACTER(LEN=180) :: cformat
   CHARACTER(LEN=50)  :: chaine, chaine0
@@ -201,7 +201,11 @@ SUBROUTINE bator_imprdata (ktnbtot)
                      & NSSMI, NLIMB
  
   INTEGER(KIND=JPIM), DIMENSION(JPNOTP,12),INTENT(IN) :: ktnbtot
+<<<<<<< HEAD
   REAL(KIND=JPRB)                                    :: ZHOOK_HANDLE
+=======
+  REAL(KIND=JPRD)                                     :: ZHOOK_HANDLE
+>>>>>>> mf-CY46T1_bf.02
 
   IF (LHOOK) CALL DR_HOOK('BATOR_IMPRDATA',0,ZHOOK_HANDLE)
 
@@ -214,20 +218,29 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'synor               ',ktnbtot(NSYNOP,4)
     WRITE(BATOUT,102) 'radome              ',ktnbtot(NSYNOP,5)
     WRITE(BATOUT,102) 'gps sol             ',ktnbtot(NSYNOP,6)
+<<<<<<< HEAD
     WRITE(BATOUT,102) 'bufr synop de surf  ',ktnbtot(NSYNOP,7)
     WRITE(BATOUT,102) 'bufr synop ship     ',ktnbtot(NSYNOP,8)
+=======
+>>>>>>> mf-CY46T1_bf.02
     WRITE(BATOUT,102) 'autres              ',ktnbtot(NSYNOP,1)-SUM(ktnbtot(NSYNOP,2:12))
   ENDIF
 ! impression airep
   IF (ktnbtot(NAIREP,1) > 0) THEN
     WRITE(BATOUT,101) 'airep ', ktnbtot(NAIREP,1)
     WRITE(BATOUT,102) 'airep               ',ktnbtot(NAIREP,2)
+<<<<<<< HEAD
     WRITE(BATOUT,102) 'amdar               ',ktnbtot(NAIREP,4)
     WRITE(BATOUT,102) 'acar                ',ktnbtot(NAIREP,5)
     WRITE(BATOUT,102) 'wigos amdar         ',ktnbtot(NAIREP,6)
     WRITE(BATOUT,102) 'mode-s ehs          ',ktnbtot(NAIREP,7)
     WRITE(BATOUT,102) 'tamdar              ',ktnbtot(NAIREP,8)
     WRITE(BATOUT,102) 'acars w mr          ',ktnbtot(NAIREP,9)
+=======
+    WRITE(BATOUT,102) 'amdar               ',ktnbtot(NAIREP,3)
+    WRITE(BATOUT,102) 'acar                ',ktnbtot(NAIREP,4)
+    WRITE(BATOUT,102) 'mode-s ehs          ',ktnbtot(NAIREP,7)
+>>>>>>> mf-CY46T1_bf.02
     WRITE(BATOUT,102) 'autres              ',ktnbtot(NAIREP,1)-SUM(ktnbtot(NAIREP,2:12))
   ENDIF
 ! impression satob
@@ -244,8 +257,11 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'dribu/buoy          ',ktnbtot(NDRIBU,2)
     WRITE(BATOUT,102) 'bathy               ',ktnbtot(NDRIBU,3)
     WRITE(BATOUT,102) 'tesac               ',ktnbtot(NDRIBU,4)
+<<<<<<< HEAD
     WRITE(BATOUT,102) 'bufr moored buoy    ',ktnbtot(NDRIBU,5)
     WRITE(BATOUT,102) 'bufr drifter buoy   ',ktnbtot(NDRIBU,6)
+=======
+>>>>>>> mf-CY46T1_bf.02
     WRITE(BATOUT,102) 'autres              ',ktnbtot(NDRIBU,1)-SUM(ktnbtot(NDRIBU,2:12))
   ENDIF
 ! impression temp
@@ -255,8 +271,15 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'temp ship           ',ktnbtot(NTEMP,3)
     WRITE(BATOUT,102) 'temp mobile         ',ktnbtot(NTEMP,4)
     WRITE(BATOUT,102) 'temp drop           ',ktnbtot(NTEMP,5)
+<<<<<<< HEAD
     WRITE(BATOUT,102) 'bufr land temp      ',ktnbtot(NTEMP,6)
     WRITE(BATOUT,102) 'bufr ship temp      ',ktnbtot(NTEMP,7)
+=======
+#ifdef HIRLAM
+    WRITE(BATOUT,102) 'bufr land temp      ',ktnbtot(NTEMP,6)
+    WRITE(BATOUT,102) 'bufr ship temp      ',ktnbtot(NTEMP,7)
+#endif
+>>>>>>> mf-CY46T1_bf.02
     WRITE(BATOUT,102) 'autres              ',ktnbtot(NTEMP,1)-SUM(ktnbtot(NTEMP,2:12))
   ENDIF
 ! impression pilot
@@ -268,8 +291,15 @@ SUBROUTINE bator_imprdata (ktnbtot)
     WRITE(BATOUT,102) 'profileur euro.     ',ktnbtot(NPILOT,5)
 ! obsolete?    WRITE(BATOUT,102) 'pilot mobile        ',ktnbtot(NPILOT,6)
     WRITE(BATOUT,102) 'doppler wind lidar  ',ktnbtot(NPILOT,6)
+<<<<<<< HEAD
     WRITE(BATOUT,102) 'bufr land pilot     ',ktnbtot(NPILOT,7)
     WRITE(BATOUT,102) 'bufr ship pilot     ',ktnbtot(NPILOT,8)
+=======
+#ifdef HIRLAM
+    WRITE(BATOUT,102) 'bufr land pilot     ',ktnbtot(NPILOT,7)
+    WRITE(BATOUT,102) 'bufr ship pilot     ',ktnbtot(NPILOT,8)
+#endif
+>>>>>>> mf-CY46T1_bf.02
     WRITE(BATOUT,102) 'autres              ',ktnbtot(NPILOT,1)-SUM(ktnbtot(NPILOT,2:12))
   ENDIF
 ! impression satem

@@ -3,6 +3,7 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !   ##########################################################################
+<<<<<<< HEAD
     SUBROUTINE TEB  (TOP, T, BOP, B, TIR, DMT, HIMPLICIT_WIND, PTSUN,                   &
                      PT_CANYON, PQ_CANYON, PU_CANYON, PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,  &
                      PZ_LOWCAN, PPEW_A_COEF, PPEW_B_COEF, PPEW_A_COEF_LOWCAN,           &
@@ -22,6 +23,86 @@
                      PLW_G_TO_WIN, PLW_R_TO_WIN, PLW_S_TO_WIN, PLW_WIN_TO_WA,           &
                      PLW_WIN_TO_WB, PLW_WIN_TO_R, PLW_WIN_TO_NR, KDAY, PEMIT_LW_FAC,    &
                      PEMIT_LW_RD, PT_RAD_IND, PHU_BLD, PTIME, PE_SHADING )
+=======
+    SUBROUTINE TEB  (HZ0H, HIMPLICIT_WIND, HWALL_OPT, HBEM, TPTIME, PTSUN,     &
+                     PT_CANYON, PQ_CANYON, PU_CANYON,                          &
+                     PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN, PTI_BLD,      &
+                     PT_ROOF, PT_ROAD, PT_WALL_A, PT_WALL_B,PWS_ROOF, PWS_ROAD,&
+                     HSNOW_ROOF, PWSNOW_ROOF, PTSNOW_ROOF, PRSNOW_ROOF,        &
+                     PASNOW_ROOF, PTSSNOW_ROOF, PESNOW_ROOF,                   &
+                     HSNOW_ROAD, PWSNOW_ROAD, PTSNOW_ROAD, PRSNOW_ROAD,        &
+                     PASNOW_ROAD, PTSSNOW_ROAD, PESNOW_ROAD,                   &
+                     PPEW_A_COEF, PPEW_B_COEF,                                 &
+                     PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,                   &
+                     YDATMTURB,                                                &
+                     PPS, PPA, PEXNS, PEXNA, PTA, PQA, PRHOA, PLW_RAD,         &
+                     PRR, PSR, PZREF, PUREF,                                   &
+                     PVMOD, PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,&
+                     PTSTEP, PZ0_TOWN, PBLD, PGARDEN, PROAD, PFRAC_GR,         &
+                     PBLD_HEIGHT, PWALL_O_HOR, PCAN_HW_RATIO, PWALL_O_GRND,    &
+                     PDF_ROOF, PDN_ROOF, PDF_ROAD,                             &
+                     PDN_ROAD, PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD, &
+                     PEMIS_ROOF, PHC_ROOF, PTC_ROOF, PD_ROOF,                  &
+                     PEMIS_ROAD, PHC_ROAD, PTC_ROAD,                           &
+                     PD_ROAD, PEMIS_WALL, PTS_GARDEN,                          &
+                     PHC_WALL, PTC_WALL, PD_WALL, PRN_ROOF, PH_ROOF, PLE_ROOF, &
+                     PLEW_ROOF, PGFLUX_ROOF, PRUNOFF_ROOF,                     &
+                     PRN_GREENROOF, PH_GREENROOF, PLE_GREENROOF,               &
+                     PGFLUX_GREENROOF, PUW_GREENROOF,                          &
+                     PRUNOFF_GREENROOF, PDRAIN_GREENROOF,                      &
+                     PRN_STRLROOF, PH_STRLROOF, PLE_STRLROOF, PGFLUX_STRLROOF, &
+                     PRUNOFF_STRLROOF,                                         &
+                     PRN_ROAD, PH_ROAD,                                        &
+                     PLE_ROAD, PLEW_ROAD, PGFLUX_ROAD, PRUNOFF_ROAD,           &
+                     PRN_WALL_A, PH_WALL_A, PLE_WALL_A, PGFLUX_WALL_A,         &
+                     PRN_WALL_B, PH_WALL_B, PLE_WALL_B, PGFLUX_WALL_B,         &
+                     PRN_BLT, PH_BLT, PLE_BLT, PGFLUX_BLT,                     &
+                     PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,     &
+                     PMELT_ROOF,                                               &
+                     PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,     &
+                     PMELT_ROAD,                                               &
+                     PG_GREENROOF_ROOF,                                        &
+                     PUW_ROAD, PUW_ROOF, PDUWDU_ROAD, PDUWDU_ROOF,             &
+                     PUSTAR_TOWN, PCD, PCDN, PCH_TOWN, PRI_TOWN,               &
+                     PRESA_TOWN, PDQS_TOWN, PQF_TOWN, PQF_BLD, PFLX_BLD,       &
+                     PAC_ROOF, PAC_ROAD, PAC_WALL, PAC_TOP, PAC_GARDEN,        &
+                     PAC_ROOF_WAT, PAC_ROAD_WAT, PABS_SW_ROOF, PABS_LW_ROOF,   &
+                     PABS_SW_SNOW_ROOF, PABS_LW_SNOW_ROOF, PABS_SW_ROAD,       &
+                     PABS_LW_ROAD, PABS_SW_SNOW_ROAD, PABS_LW_SNOW_ROAD,       &
+                     PABS_SW_WALL_A,PABS_LW_WALL_A,                            &
+                     PABS_SW_WALL_B,PABS_LW_WALL_B,                            &
+                     PLW_WA_TO_WB,                                             &
+                     PLW_WA_TO_R, PLW_WB_TO_R,                                 &
+                     PLW_WA_TO_NR, PLW_WB_TO_NR,                               &
+                     PLW_R_TO_WA, PLW_R_TO_WB,                                 &
+                     PLW_G_TO_WA, PLW_G_TO_WB,                                 &
+                     PLW_S_TO_WA, PLW_S_TO_WB, PLW_S_TO_R,                     &
+                     PLW_S_TO_NR, PLW_NR_TO_WA, PLW_NR_TO_WB,                  &
+                     PLW_NR_TO_WIN, PLW_WA_TO_WIN, PLW_WB_TO_WIN, PLW_G_TO_WIN,&
+                     PLW_R_TO_WIN, PLW_S_TO_WIN, PLW_WIN_TO_WA, PLW_WIN_TO_WB, &
+                     PLW_WIN_TO_R, PLW_WIN_TO_NR,                              &
+                     HNATVENT,                                                 &
+                     HCOOL_COIL, PF_WATER_COND, HHEAT_COIL, OAUTOSIZE,         &
+                     KDAY, PAUX_MAX, PT_FLOOR, PT_MASS, PH_BLD_COOL,           &
+                     PT_BLD_COOL, PH_BLD_HEAT, PLE_BLD_COOL, PLE_BLD_HEAT,     &
+                     PH_WASTE, PLE_WASTE, PF_WASTE_CAN, PHVAC_COOL, PHVAC_HEAT,&
+                     PQIN, PQIN_FRAD, PQIN_FLAT, PGR, PEFF_HEAT,               &
+                     PINF, PTCOOL_TARGET, PTHEAT_TARGET, PHR_TARGET, PT_WIN2,  &
+                     PQI_BLD, PV_VENT, PCAP_SYS_HEAT, PCAP_SYS_RAT, PT_ADP,    &
+                     PM_SYS_RAT, PCOP_RAT, PCAP_SYS, PM_SYS, PCOP,  PQ_SYS,    &
+                     PT_SYS, PTR_SW_WIN, PFAN_POWER, PHC_FLOOR, PTC_FLOOR,     &
+                     PD_FLOOR,                                                 &
+                     PT_WIN1, PABS_SW_WIN, PABS_LW_WIN, PUGG_WIN, PEMIT_LW_FAC,&
+                     PEMIT_LW_ROAD, PT_RAD_IND, PHU_BLD, PTIME, PE_SHADING,    &
+                     ONATVENT_NIGHT, PN_FLOOR, PWALL_O_BLD, PGLAZ_O_BLD, PMASS_O_BLD, &
+                     PFLOOR_HW_RATIO, PF_FLOOR_MASS, PF_FLOOR_WALL,            &
+                     PF_FLOOR_WIN, PF_FLOOR_ROOF, PF_WALL_FLOOR, PF_WALL_MASS, &
+                     PF_WALL_WIN, PF_WIN_FLOOR, PF_WIN_MASS, PF_WIN_WALL,      &
+                     PF_MASS_FLOOR, PF_MASS_WALL, PF_MASS_WIN, OCANOPY,        &
+                     HCH_BEM, PROUGH_ROOF, PROUGH_WALL, PF_WIN_WIN,            &
+                     OPAR_RD_IRRIG, PRD_START_MONTH, PRD_END_MONTH,            &
+                     PRD_START_HOUR, PRD_END_HOUR, PRD_24H_IRRIG, PIRRIG_ROAD  )
+>>>>>>> mf-CY46T1_bf.02
 !   ##########################################################################
 !
 !!****  *TEB*  
@@ -190,6 +271,7 @@ USE MODD_CSTS,         ONLY : XTT, XSTEFAN, XCPD, XLVTT
 USE MODD_SURF_PAR,     ONLY : XUNDEF
 USE MODD_SNOW_PAR,     ONLY : XEMISSN, XANSMAX_ROOF, &
                           XANSMAX_ROAD,XWCRN_ROOF,XWCRN_ROAD
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODE_THERMOS
 USE MODE_SURF_SNOW_FRAC
@@ -236,6 +318,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF   ! implicit coefficients
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF   ! for wind coupling
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF_LOWCAN ! implicit coefficients for wind coupling
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF_LOWCAN ! between low canyon wind and road
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 REAL, DIMENSION(:), INTENT(IN)    :: PPS           ! pressure at the surface
 REAL, DIMENSION(:), INTENT(IN)    :: PPA           ! pressure at the first atmospheric level
 REAL, DIMENSION(:), INTENT(IN)    :: PEXNS         ! surface exner function
@@ -514,6 +597,7 @@ ZWS_RD_MAX(:) = ZWS_RD_MAX(:) * PDF_RD(:)
 !*      3.     Surface drag
 !              ------------
 !
+<<<<<<< HEAD
  CALL URBAN_DRAG(TOP, T, B, HIMPLICIT_WIND, PTSTEP, PT_CANYON, PQ_CANYON, &
                  PU_CANYON, PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN, &
                  ZTS_RF, ZTS_RD, ZTS_WL, PTS_GARDEN, PDN_RF, PDN_RD,    &
@@ -524,6 +608,29 @@ ZWS_RD_MAX(:) = ZWS_RD_MAX(:) * PDF_RD(:)
                  PAC_RF, PAC_RF_WAT, PAC_WL, PAC_RD, PAC_RD_WAT,        &
                  PAC_TOP, PAC_GARDEN, PRI_TWN, PUW_RD, PUW_RF,          &
                  PDUWDU_RD, PDUWDU_RF, PUSTAR_TWN, ZAC_WIN    )
+=======
+ CALL URBAN_DRAG(HZ0H, HIMPLICIT_WIND, PTSTEP, PT_CANYON, PQ_CANYON,  &
+                PU_CANYON, PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,          &
+                PZ_LOWCAN, ZTS_ROOF, ZTS_ROAD, ZTS_WALL,             &
+                PTS_GARDEN, PDN_ROOF, PDN_ROAD,                      &
+                PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,                  &
+                PZREF, PUREF, PVMOD,                                 &
+                PZ0_TOWN,                                            &
+                PBLD, PGARDEN, PROAD,                                &
+                PBLD_HEIGHT, PCAN_HW_RATIO,                          &
+                PWALL_O_GRND,                                        &
+                PWS_ROOF, PWS_ROAD,                                  &
+                ZWS_ROOF_MAX, ZWS_ROAD_MAX,                          &
+                PPEW_A_COEF, PPEW_B_COEF,                            &
+                PPEW_A_COEF_LOWCAN, PPEW_B_COEF_LOWCAN,YDATMTURB,    &
+                PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,      &
+                PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                   &
+                PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,           &
+                PAC_GARDEN, PRI_TOWN,                                &
+                PUW_ROAD, PUW_ROOF, PDUWDU_ROAD, PDUWDU_ROOF,        &
+                PUSTAR_TOWN, OCANOPY, PT_WIN1,  ZAC_WIN, HCH_BEM,    &
+                PROUGH_ROOF, PROUGH_WALL                             )
+>>>>>>> mf-CY46T1_bf.02
 !
 !* area-averaged heat transfer coefficient
 !

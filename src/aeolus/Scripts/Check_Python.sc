@@ -47,6 +47,7 @@ else
   echo "python version okay"
 endif
 
-./Check_Python_Modules.py
+# this code is now a separate test: TEST4b
+# ./Check_Python_Modules.py
 
 echo "python check finished"

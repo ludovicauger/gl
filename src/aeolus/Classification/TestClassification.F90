@@ -16,7 +16,6 @@ program TestClassification
   !  created:     08-04-2005, by: J. de Kloe, KNMI
   !
   !  Modifications:
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  23-Jun-2006 J. de Kloe adapted to interface changes in 
   !                         OpticalProperties
   !  09-Aug-2006 J. de Kloe updated to changes in the Classification module
@@ -50,59 +49,39 @@ program TestClassification
   !  23-Feb-2012 J. de Kloe adapted to interface changes
   !  27-Feb-2012 J. de Kloe cleanup L2B_AuxPar usage
   !  02-Nov-2012 J. de Kloe remove unused use imports
+  !  06-Nov-2015 J. de Kloe adapt to new Opt.Prop. code by GJM
+  !  15-Mar-2017 J. de Kloe adapt to modified interface of Opt.Prop. code
+  !  06-Apr-2017 J. de Kloe largely rewritten and added several tests
+  !  16-Jun-2017 J. de Kloe fix a small memory leak
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE LiteDataModule, only: Fill_WorkingData_With_Lite_Data
-  USE OpticalProperties, only: InitOpticalProperties,&
-                               CloseOpticalProperties,&
-                               Calc_Extinction, Calc_BackscatterRatio,&
-                               Copy_Extinction_Rayl_to_Mie, &
-                               Copy_Backsc_Ratio_Rayl_to_Mie, &
-                               PrintBackscatterRatio, &
-                               Match_Mie_And_Rayleigh_Bins
   USE Classification, only: InitClassification, &
-                            Classify_Mie_Meas_No_Clouds, &
-                            Classify_Rayl_Meas_No_Clouds, &
-                            Classify_Mie_Meas_Backsc_Ratio, &
-                            Classify_Rayl_Meas_Backsc_Ratio
-  USE Select_And_Weigh_Measurements, only: Select_And_Weigh_Rayleigh_Meas,&
-                                           Select_And_Weigh_Mie_Meas
+       Classify_Mie_Meas_No_Clouds, Classify_Rayl_Meas_No_Clouds, &
+       Classify_Mie_Meas_Backsc_Ratio, Classify_Rayl_Meas_Backsc_Ratio, &
+       Classify_Mie_Ext_Threshold, Classify_Rayl_Ext_Threshold, &
+       Classify_Rayl_Using_OptProp, Classify_Mie_Using_OptProp
   USE Construct_Obs, only:  Construct_Rayleigh_Obs, Construct_Mie_Obs, &
                             Print_Constr_Obs_Rayleigh, Print_Constr_Obs_Mie
-  ! a routine to define the globally used L1B data struct
-  USE L1B_DataStructure, only: L1B_BRC_DataType, Init_L1B_BRC_DataStructure, &
-                               Delete_L1B_BRC_DataStructure
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
-                               Init_L2B_AuxPar_Data, &
-  !                             Scat_Ratio_from_L1B, &
-                               Scat_Ratio_Dont_Use, &
-                               Scat_Ratio_from_MieRayl,&
-  !                             PartExt_Method_Undefined, &
-                               PartExt_Method_Old, &
-  !                             PartExt_Method_Iterative, &
-                               MolExt_Method_Proper
-  !                             MolExt_Method_Undefined, 
-  !                             MolExt_Method_Parametrised
+                                      Init_L2B_AuxPar_Data
   USE Working_DataStructure, only: WorkingDataType,InitWorkingData, &
        DeleteWorkingData, AllocateMeasLevelData, &
        AllocateMieGroupResults, AllocateRaylGroupResults, &
-       AsciiWrite_WhichL2BObs_Map
-  USE EE_CFI_Datatypes, only: IntAuc, IntAus, & !, IntAul
-                              missing_indicator_FAdoxy
-  USE MolScat,  only: get_ref_mol_scat
-
+       AsciiWrite_WhichL2BObs_Map, &
+       MieRangeGateType, RayleighRangeGateType
+  USE EE_CFI_Datatypes, only: missing_indicator_FAdoxy
+ !                             IntAuc, IntAus, & !, IntAul
+  
   ! support modules
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
-!  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE numerics, only: r8_
   USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options
   USE ProfileInterpolate, only: profile_type, init_profile, delete_profile, &
                                 interp_type_linear, extrap_type_linear
   USE Logging, only: Init_Logging, program_abort, catch_error
   USE lunmanager, only: fileunit_stdout
-  USE AeolusConstants, only: Mie_Channel, Rayleigh_Channel
+  USE AeolusConstants, only: N_range_gates
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
@@ -110,51 +89,42 @@ program TestClassification
   implicit none
 
   ! variables
-  character(len=256) :: filename
-!  real(r8_)          :: alt_mid
+  integer :: class_algo
+
+  integer, parameter :: undefined_algo = 0
+  integer, parameter :: no_clouds      = 1
+  integer, parameter :: scatratio      = 2
+  integer, parameter :: extiontion     = 3
+  integer, parameter :: optprop        = 4
+  
 !  real(r8_)          :: Threshold_BackscatterRatio ! never used
   integer            :: error_flag
-  integer            :: nr_BRCs_available
-  integer            :: read_which_BRC
   integer            :: AllocStatus
-  integer            :: m !,r
-  integer(IntAus)    :: N_meas
+  integer            :: m, r
   integer            :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
-  logical            :: use_noclouds
-  integer(IntAuc)    :: ScatRatio_Method, ScatRatio_Method2
-  real(r8_)          :: Min_Altitude_for_Assuming_Rho_1
-
+  
   ! define how the measurements are organised
-  ! (in 67 profiles consisting of 24 range gates each)
-  integer(IntAus), parameter :: N_meas_max    = 67 ! max used nr of meas.
+  ! (test using 3 measurements consisting of 24 range gates each)
+  integer, parameter :: N_meas = 3
 
   ! a struct to hold all necessary data for the processor
-  TYPE(L1B_BRC_DataType)     :: L1B
   TYPE(WorkingDataType)      :: WorkingData
-  TYPE(profile_type)         :: BackscRatio_Thresh_Profile
+  TYPE(profile_type)         :: BackscRatio_Thresh_Profile, Extinction_Thresh_Profile
   TYPE(L2B_AuxPar_Type)      :: L2B_AuxPar
 
-  logical   :: calibr_on_upper_bin
-  real(r8_) :: calibration_and_solid_angle
-
+  type(MieRangeGateType),      pointer :: WD_MieRangeGate
+  type(RayleighRangeGateType), pointer :: WD_RayleighRangeGate
   !  #]
   !  #[ program code
   print *,"running testprogram: TestClassification"
 
   ! init
-  N_meas = N_meas_max
   error_flag = no_error
-  use_noclouds = .false.
-
+  class_algo = undefined_algo
+  
   call Init_Logging("DEBUG","NOOP",error_flag)
   call catch_error(error_flag,"Init_Logging")
-
-  ! set defaults
-  ScatRatio_Method  = Scat_Ratio_from_MieRayl
-  ScatRatio_Method2 = Scat_Ratio_Dont_Use
-  
-  Min_Altitude_for_Assuming_Rho_1 = 10. ! [km]
 
   ! read commandline arguments
   nr_of_arguments = iargc_aeolus()
@@ -164,36 +134,43 @@ program TestClassification
      current_argument_nr = current_argument_nr+1
      call getarg_aeolus(current_argument_nr,current_argument)
      SELECT CASE (trim(current_argument))
-     CASE ("-30") 
-        print *,"using only 30 measurements"
-        N_meas = 30
-     CASE ("-nocloud")
-        print *,"using no_cloud (dummy) classification"
-        use_noclouds = .true.
+     CASE ("-noclouds") 
+        print *,"using the noclouds classification"
+        class_algo = no_clouds
+     CASE ("-scatratio")
+        print *,"using scatratio threshold classification"
+        class_algo = scatratio
+     CASE ("-extinction")
+        print *,"using extiontion threshold classification"
+        class_algo = extiontion
+     CASE ("-optprop")
+        print *,"using optical properties based classification"
+        class_algo = optprop
      CASE DEFAULT
         print *,"commandline argument not recognised: ",trim(current_argument)
+        call print_usage()
         error_flag = error_cmdline_options
         call program_abort(error_flag,"TestClassification")
      END SELECT
      !  #]
   END DO
 
+  if (class_algo .eq. undefined_algo) then
+     print *,'You are required to select one algorithm using a commandline switch.'
+     call print_usage()
+     error_flag = error_cmdline_options
+     call program_abort(error_flag,"TestClassification")
+  end if
+
   ! initialise the modules used by the program
 
-  call InitOpticalProperties(PartExt_Method = PartExt_Method_Old, &
-                             error_flag     = error_flag)
-  call catch_error(error_flag,"InitOpticalProperties")
+  ! note: in the actual processor this next init routine copies the different threshold
+  ! profiles from the AUX_PAR datastructure into the specific profiles to be used.
+  ! Since this test program defines its own threshold profiles, this step is not needed.
+  !call InitClassification(ChoosenVerbosity=VerbosityError)
 
   ! initialise the data structures used by the program
 
-  ! note: the L1B is only a dummy structure here.
-  ! it is only used by Calc_Extinction when PartExt_Method_Iterative
-  ! is selected, but here we use PartExt_Method_Old
-  ! also it is only used in Calc_BackscatterRatio when Scat_Ratio_from_L1B
-  ! or Scat_Ratio_from_L1B_refined is selected,
-  ! but here we use Scat_Ratio_from_MieRayl
-  call Init_L1B_BRC_DataStructure(L1B)
-  
   call Init_L2B_AuxPar(L2B_AuxPar, error_flag)
   call catch_error(error_flag,"Init_L2B_AuxPar")
 
@@ -204,13 +181,8 @@ program TestClassification
   call Init_L2B_AuxPar_Data(L2B_AuxPar%Data, error_flag)
   call catch_error(error_flag,"Init_L2B_AuxPar_Data")
 
-  !call InitClassification(ChoosenVerbosity=VerbosityError)
-
-  filename = "backscatterdata.dat"
-
+  
   ! define a dummy threshold profile with value 2.0 everywhere
-  ! to get the same results as the old 
-  ! Threshold_BackscatterRatio = 2.0 setting.
   call init_profile(BackscRatio_Thresh_Profile,&
        (/0._r8_,30.e3_r8_/),(/2._r8_,2._r8_/),2, &
        "BackscRatio_Thresh_Profile", error_flag, &
@@ -218,177 +190,144 @@ program TestClassification
        extrapolation_type_down = extrap_type_linear,&
        extrapolation_type_up   = extrap_type_linear)
   call catch_error(error_flag,"init_profile")
+  
+  ! define a dummy threshold profile with value 0.5 everywhere
+  call init_profile(Extinction_Thresh_Profile,&
+       (/0._r8_,30.e3_r8_/),(/0.5_r8_,0.5_r8_/),2, &
+       "Extinction_Thresh_Profile", error_flag, &
+       interpolation_type      = interp_type_linear,&
+       extrapolation_type_down = extrap_type_linear,&
+       extrapolation_type_up   = extrap_type_linear)
+  call catch_error(error_flag,"init_profile")
+  
+  call InitWorkingData(WorkingData)
+  
+  call AllocateMeasLevelData(WorkingData, N_Meas, error_flag)
+  call catch_error(error_flag,"AllocateMeasLevelData")
+  
+  DO m=1,N_meas
+     DO r=1,N_range_gates
+        WD_RayleighRangeGate => WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)
+        WD_MieRangeGate      => WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)
+        
+        ! fill working data fields with dummy data
+        ! needed to run the different classification algorithms
 
-  ! TODO: either adapt to use grouping here as well,
-  ! or make explicit that this example is simplified
-  ! so we don't get confused over what happens here.
+        ! 0.5 km bins between 0 and 12 km
+        WD_MieRangeGate%alt_bottom_from_geoid      = 0.5_r8_*(r-1)
+        WD_MieRangeGate%alt_top_from_geoid         = 0.5_r8_*r
+        
+        ! 1.0 km bins between 0 and 24 km
+        WD_RayleighRangeGate%alt_bottom_from_geoid = 1._r8_*(r-1)
+        WD_RayleighRangeGate%alt_top_from_geoid    = 1._r8_*r
+        
+        ! (for m=1) linear increase from 1.15 upto 2.30 in steps of 0.05
+        WD_MieRangeGate%selected_scattering_ratio      = 1._r8_ + 0.1_r8_*m + 0.05_r8_*r
+        ! (for m=1) linear increase from 1.3 upto 3.6 in steps of 0.1
+        WD_RayleighRangeGate%selected_scattering_ratio = 1._r8_ + 0.2_r8_*m + 0.1_r8_*r
 
-  ! loop over all BRCs in the file
-  read_which_BRC = 1
-  brc_loop: DO
+        ! (for m=1) linear increase from 0.24 upto 0.70 in steps of 0.02
+        WD_MieRangeGate%extinction      = 0.2_r8_ + 0.02_r8_*m + 0.02_r8_*r
+        ! (for m=1) linear increase from 0.14 upto 0.6 in steps of 0.02
+        WD_RayleighRangeGate%extinction = 0.1_r8_ + 0.02_r8_*m + 0.02_r8_*r
 
-     ! WorkingData must be initialized/deleted every BRC so that
-     ! working values from a previous BRC are not retained 
-     call InitWorkingData(WorkingData)
+        WD_MieRangeGate%Layer_present    = .false.
+        WD_RayleighRangeGate%layer_nbins = 0
 
-     call AllocateMeasLevelData(WorkingData, int(N_Meas), error_flag)
-     call catch_error(error_flag,"AllocateMeasLevelData")
-
-     call AllocateMieGroupResults(WorkingData, 1, error_flag)
-     call catch_error(error_flag,"AllocateMieGroupResults")
-
-     call AllocateRaylGroupResults(WorkingData, 1, error_flag)
-     call catch_error(error_flag,"AllocateRaylGroupResults")
-
-     ! define a dummy grouping result
-     WorkingData%Mie_Group_Results(1)%first_Meas = 1
-     WorkingData%Mie_Group_Results(1)%last_Meas  = N_Meas
-     WorkingData%Rayleigh_Group_Results(1)%first_Meas = 1
-     WorkingData%Rayleigh_Group_Results(1)%last_Meas  = N_Meas
-     
-     call Fill_WorkingData_With_Lite_Data(WorkingData, filename, &
-                      read_which_BRC, nr_BRCs_available, error_flag)
-     call catch_error(error_flag,"Fill_WorkingData_With_Lite_Data")
-
-     DO m=1,N_meas
-        call Match_Mie_And_Rayleigh_Bins(WorkingData, m, error_flag)
-        call catch_error(error_flag,"Match_Mie_And_Rayleigh_Bins")
+        ! manually insert a layer as test
+        if ( (r+2*m .gt. 10) .and. (r+2*m .lt. 15) ) then
+           WD_MieRangeGate%Layer_present    = .true.
+           WD_RayleighRangeGate%layer_nbins = 1
+        end if
+        
+        ! insert some missing input values to test correct handling of these
+        if ((m .eq. 2) .and. (r .eq. 1)) then
+           WD_MieRangeGate%selected_scattering_ratio      = missing_indicator_FAdoxy
+           WD_RayleighRangeGate%selected_scattering_ratio = missing_indicator_FAdoxy
+           WD_MieRangeGate%extinction                     = missing_indicator_FAdoxy
+           WD_RayleighRangeGate%extinction                = missing_indicator_FAdoxy
+        end if
      END DO
+  END DO
 
-     calibr_on_upper_bin = .true.
+  !
+ 
+  DO m=1,N_meas
 
-     ! ====  1.  FP calibration on upper bin
-     calibration_and_solid_angle = missing_indicator_FAdoxy
-     !IF (calibr_on_upper_bin) THEN
-     !   IF (PartExt_Method .eq. PartExt_Method_Iterative)  THEN
-     !      call Calibration_FP_On_Upper_Bin( &
-     !              WorkingData, &
-     !              MolExt_Method_Proper, &
-     !              calibration_and_solid_angle, &
-     !              error_flag)
-     !   END IF
-     !ELSE ! no calibration on upper bin
-     !   ! this should be copied from the instrument calibration
-     !   ! but set it to 1 for now
-     !   calibration_and_solid_angle = 1._r8_
-     !   !print *,"JK: calibration placeholder for: ",&
-     !   !     "calibration_and_solid_angle"
-     !END IF
-     
-     DO m=1,N_meas
-        call Calc_Extinction(WorkingData, m,                             &
-                             MolExt_Method       = MolExt_Method_Proper, &
-                             PartExt_Method      = PartExt_Method_Old,   &
-                             error_flag          = error_flag,           &
-                             calibr_on_upper_bin = calibr_on_upper_bin,  &
-                  calibration_and_solid_angle=calibration_and_solid_angle)
-        call catch_error(error_flag,"Calc_Extinction")
+     select case(class_algo)
+     case(no_clouds)
+        ! switch to no-clouds for all rangebins
+        call Classify_Mie_Meas_No_Clouds(WorkingData, m)
+        call Classify_Rayl_Meas_No_Clouds(WorkingData, m)
+     case(scatratio)
+        call Classify_Mie_Meas_Backsc_Ratio(WorkingData, m, &
+                                            BackscRatio_Thresh_Profile, &
+                                            error_flag)
+        call catch_error(error_flag,"Classify_Mie_Meas_Backsc_Ratio")
+        call Classify_Rayl_Meas_Backsc_Ratio(WorkingData, m, &
+                                             BackscRatio_Thresh_Profile, &
+                                             error_flag)
+        call catch_error(error_flag,"Classify_Rayl_Meas_Backsc_Ratio")
+     case(extiontion)
+        call Classify_Mie_Ext_Threshold(WorkingData, m, &
+                                        Extinction_Thresh_Profile,&
+                                        error_flag)
+        call catch_error(error_flag,"Classify_Mie_Ext_Threshold")
+        call Classify_Rayl_Ext_Threshold(WorkingData, m, &
+                                         Extinction_Thresh_Profile,&
+                                         error_flag)
+        call catch_error(error_flag,"Classify_Rayl_Ext_Threshold")
+     case(optprop)
+        call Classify_Rayl_Using_OptProp(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Classify_Rayl_Using_OptProp")
+        call Classify_Mie_Using_OptProp(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Classify_Mie_Using_OptProp")
+     end select
 
-        call Copy_Extinction_Rayl_to_Mie(WorkingData, m)
-        
-        call Calc_BackscatterRatio(WorkingData, m, error_flag,         &
-                                   Method         = ScatRatio_Method,  &
-                                   FallbackMethod = ScatRatio_Method2, &
-                                   Min_Altitude_for_Assuming_Rho_1 =   &
-                                   Min_Altitude_for_Assuming_Rho_1 )
-        call catch_error(error_flag,"Calc_BackscatterRatio")
-        
-        call Copy_Backsc_Ratio_Rayl_to_Mie(WorkingData, m, error_flag)
-        call catch_error(error_flag,"Copy_Backsc_Ratio_Rayl_to_Mie")
-
-        IF (use_noclouds) THEN
-           ! switch to no-clouds for all rangebins as test     
-           call Classify_Mie_Meas_No_Clouds(WorkingData, m)
-           call Classify_Rayl_Meas_No_Clouds(WorkingData, m)
-        ELSE
-           call Classify_Mie_Meas_Backsc_Ratio(WorkingData, m, &
-                                               BackscRatio_Thresh_Profile, &
-                                               error_flag)
-           call catch_error(error_flag,"Classify_Meas")
-           call Classify_Rayl_Meas_Backsc_Ratio(WorkingData, m, &
-                                                BackscRatio_Thresh_Profile, &
-                                                error_flag)
-           call catch_error(error_flag,"Classify_Meas")
-        END IF
-
-        ! debug prints
-        !write(fileunit_stdout,"(a,i2)",advance="no") "Mie,  m=",m
-        !DO r=1,24
-        !   write(fileunit_stdout,"(1x,i1)",advance="no") &
-        !        WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)%class
-        !END DO
-        !print *,""
-        !
-        !write(fileunit_stdout,"(a,i2)",advance="no") "Rayl, m=",m
-        !DO r=1,24
-        !   write(fileunit_stdout,"(1x,i1)",advance="no") &
-        !        WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%class
-        !END DO
-        !print *,""
-
-        call Select_And_Weigh_Rayleigh_Meas(WorkingData, m, error_flag)
-        call catch_error(error_flag,"Select_And_Weigh_Rayleigh_Meas")
-        
-        call Select_And_Weigh_Mie_Meas(WorkingData, m, error_flag)
-        call catch_error(error_flag,"Select_And_Weigh_Mie_Meas")
-        
+     ! print the results
+     write(fileunit_stdout,"(a,i2,1x,a)",advance="no") "Mie,  m=",m, "class="
+     DO r=1,24
+        write(fileunit_stdout,"(1x,i1)",advance="no") &
+             WorkingData%Meas_Level_Data(m)%MieMeas%RangeGate(r)%class
      END DO
+     print *,""
+     
+     write(fileunit_stdout,"(a,i2,1x,a)",advance="no") "Rayl, m=",m, "class="
+     DO r=1,24
+        write(fileunit_stdout,"(1x,i1)",advance="no") &
+             WorkingData%Meas_Level_Data(m)%RayleighMeas%RangeGate(r)%class
+     END DO
+     print *,""
+     
+  END DO
 
-     call Construct_Rayleigh_Obs(WorkingData, 1, error_flag)
-     call catch_error(error_flag,"Construct_Rayleigh_Obs")
-
-     call Construct_Mie_Obs(WorkingData, 1, error_flag)
-     call catch_error(error_flag,"Construct_Mie_Obs")
-
-     ! print classification counts for this BRC
-     call Print_Constr_Obs_Mie(WorkingData,1,error_flag)
-     call catch_error(error_flag,"Print_Constr_Obs_Mie")
-
-     call Print_Constr_Obs_Rayleigh(WorkingData,1,error_flag)
-     call catch_error(error_flag,"Print_Constr_Obs_Rayleigh")
-
-     ! print BackscatterRatio, Extinction and classification
-     ! result for a single Measurement
-     call PrintBackscatterRatio(WorkingData,Meas_Nr=1,PrintClass=.true.)
-!     call PrintBackscatterRatio(WorkingData,&
-!                                Meas_Nr=WorkingData%nr_of_measurements,&
-!                                PrintClass=.true.)
-
-     ! print the Map describing which measurement contributed
-     ! to which observation for the Rayleigh channel
-     print *,"Map of Rayleigh L1B measurements used:"
-     call AsciiWrite_WhichL2BObs_Map(WorkingData,fileunit_stdout,&
-                                     Rayleigh_channel,log_write=.true.,&
-                                     error_flag=error_flag)
-     call catch_error(error_flag,"AsciiWrite_WhichL2BObs_Map")
-
-     print *,"Map of Mie L1B measurements used:"
-     call AsciiWrite_WhichL2BObs_Map(WorkingData,fileunit_stdout,&
-                                     Mie_channel,log_write=.false.,&
-                                     error_flag=error_flag)
-     call catch_error(error_flag,"AsciiWrite_WhichL2BObs_Map")
-
-     ! delete the WorkingData structure, it will be allocated again for
-     ! the next BRC after reading the next BRC from the L1B file.
-     call DeleteWorkingData(WorkingData)
-
-     ! as test, just loop once
-     ! exit brc_loop
-
-     read_which_BRC =  read_which_BRC + 1
-     IF (read_which_BRC .gt. nr_BRCs_available) exit brc_loop
-  END DO brc_loop
-
-  print *,"=================================="
-  print *,"nr of processed BRC's was: ",nr_BRCs_available
-  print *,"=================================="
-
+  ! reminder:
+  print *,'not_yet_classified         = 0'
+  print *,'classified_as_cloud        = 1'
+  print *,'classified_as_no_cloud     = 2'
+  print *,'no_classification_possible = 9'
+  
   ! free allocated memory when done
-  call Delete_L1B_BRC_DataStructure(L1B)
-  call DeleteWorkingData(WorkingData)
-  call delete_profile(BackscRatio_Thresh_Profile)
+  call DeleteWorkingData(WorkingData, error_flag)
+  call catch_error(error_flag,"DeleteWorkingData")
+
+  call delete_profile(BackscRatio_Thresh_Profile, error_flag)
+  call catch_error(error_flag,"delete_profile")
+
+  call delete_profile(Extinction_Thresh_Profile, error_flag)
+  call catch_error(error_flag,"delete_profile")
+  
   deallocate(L2B_AuxPar%Data)
-  call CloseOpticalProperties
 
   !  #]
+contains
+  subroutine print_usage()
+    !  #[ print available command line options
+    print *,"Possible values are:"
+    print *,"   -noclouds"
+    print *,"   -scatratio"
+    print *,"   -extinction"
+    print *,"   -optprop"
+  end subroutine print_usage
+    !  #]
 end program TestClassification

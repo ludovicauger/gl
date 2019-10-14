@@ -1,75 +1,54 @@
+! Description:
+!> @file
+!!   Delete comments (starting '!') from a character string.
 !
-Subroutine rttov_DeleteComment (String)
-  ! Description:
-  ! Routine delete comments from string
-  !
-  !
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !
-  ! Purpose:
-  !   Delete comments and adjust left inside a character string
-  !   Comments are starting by a '!' sign
-  !
-  ! Method:
-  !   Check position of character !
-  !   If found, change all characters starting at! position to the lenght
-  !   of string by a space.
-  !   Returns modifyed string adjusted left
-  !
-  ! Current Code Owner: P. Brunel
-  !
-  ! History:
-  ! Version  Date      Comment
-  !  1.0    08/03/01  F90 Original P. Brunel
-  !
-  ! Code Description:
-  !   FORTRAN 90
-  !
-  ! Declarations
-
+!> @brief
+!!   Delete comments (starting '!') from a character string.
+!!
+!! @details
+!!   Comments begin '!'. Every character from '!' (if present) to the end of
+!!   the string is replaced by a space. Finally string is adjusted left.
+!!
+!! @param[in,out]    string       string to modify
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
+!
+SUBROUTINE rttov_deletecomment(string)
 !INTF_OFF
-  use parkind1, Only : jpim
+  USE parkind1, ONLY : jpim
 !INTF_ON
-  
-  Implicit None
-  !
-  ! Global variables:
-  !
-  ! Subroutine arguments
-  !   Scalar arguments with intent(in/out):
-  Character (len=*) , Intent (inout) :: string    ! ..to check
 
+  IMPLICIT NONE
+  CHARACTER(LEN=*) , INTENT(INOUT) :: string
 !INTF_END
 
-  ! Local variables
-  Character (len=1) :: comment = '!'  ! character for starting comment
-  Integer(Kind=jpim) :: pos_mark      ! position of character '!' in current string
-  Integer(Kind=jpim) :: lenght        ! lenght of string
-  Integer(Kind=jpim) :: i             ! loop indice
-  !- End of header
+  CHARACTER(LEN=1)   :: comment = '!' ! character for starting comment
+  INTEGER(KIND=jpim) :: pos_mark      ! position of character '!' in current string
+  INTEGER(KIND=jpim) :: length        ! length of string
+  INTEGER(KIND=jpim) :: i             ! loop indice
+!- End of header
 
   ! find position of comment character in string
-  pos_mark = Scan(string,comment)
-  lenght = Len(string)
+  pos_mark = SCAN(string, comment)
+  length = LEN(string)
 
   ! if comment is present, replace comment by spaces
-  If(pos_mark > 0) Then
-     Do i = pos_mark, lenght
-        string(i:i) = ' '
-     End Do
-  End If
+  IF (pos_mark > 0) THEN
+    DO i = pos_mark, length
+      string(i:i) = ' '
+    ENDDO
+  ENDIF
 
   ! Adjust left string
-  string = Adjustl(string)
+  string = ADJUSTL(string)
 
-
-
-End Subroutine rttov_DeleteComment
+END SUBROUTINE rttov_deletecomment

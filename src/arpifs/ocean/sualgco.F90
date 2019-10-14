@@ -1,5 +1,5 @@
 !OCL  NOPREEX
-SUBROUTINE SUALGCO(YDGEM)
+SUBROUTINE SUALGCO(YDGEM,YDDPHY)
 
 !**** *SUALGCO*  - Allocate arrays for coupled fields diagnostics
 
@@ -53,13 +53,14 @@ USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
  & FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
  & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL     ,&
  & XPUQ     ,XPVQ     ,FCRFTH   ,FCRFSO
-USE YOMDPHY  , ONLY : YRDPHY
+USE YOMDPHY  , ONLY : TDPHY
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TGEM) , INTENT(INOUT) :: YDGEM
+TYPE(TGEM) , INTENT(IN) :: YDGEM
+TYPE(TDPHY) ,INTENT(INOUT):: YDDPHY
 INTEGER(KIND=JPIM) :: IU
 LOGICAL :: LLP
 
@@ -67,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALGCO',0,ZHOOK_HANDLE)
-ASSOCIATE(NTSSG=>YRDPHY%NTSSG, &
+ASSOCIATE(NTSSG=>YDDPHY%NTSSG, &
  & NGPTOT=>YDGEM%NGPTOT)
 !     ------------------------------------------------------------------
 

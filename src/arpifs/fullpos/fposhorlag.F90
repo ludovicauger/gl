@@ -1,6 +1,6 @@
-SUBROUTINE FPOSHORLAG(YDSTA,PFP,CDCONF,PAUX)
+SUBROUTINE FPOSHORLAG(YDQTYPE,YDNAMFPSCI,YDAFN,YDFPGEO,KFLDOUT,PFP)
 
-!**** *FPOSHORLAG*  - HORIZONTAL POST-PROCESSING - Lagged part
+!**** *FPOSHORLAG*  - HORIZONTAL POST-PROCESSING - Lagged part for dynamical fields
 
 !     PURPOSE.
 !     --------
@@ -14,19 +14,10 @@ SUBROUTINE FPOSHORLAG(YDSTA,PFP,CDCONF,PAUX)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
+!          PFP    : post-processed fields 
 
-!     All dummy arguments are input ones.
-
-!     PFP    : post-processed fields 
-!     CDCONF : configuration of work
-!              A : vertically interpolated fields
-!              P : surface physical fields & fluxes
-!              I : model fields
-!              G : auxilary surface gridpoint fields
-!     PAUX   : auxilary fields 
-
-!        IMPLICIT ARGUMENTS
-!        ------------------
+!     IMPLICIT ARGUMENTS
+!     ------------------
 
 !     METHOD.
 !     -------
@@ -52,132 +43,66 @@ SUBROUTINE FPOSHORLAG(YDSTA,PFP,CDCONF,PAUX)
 !      R. El Khatib 28-Jul-2016 Recode LWIDER_DOM
 !     ------------------------------------------------------------------
 
-USE YOMSTA   , ONLY : TSTA
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND
-USE YOMRFPDS , ONLY : NRFPOS   ,MFPGMO   ,MFPGNXO  ,MFPGNYO
-USE YOMFPC   , ONLY : NFPCLI   ,NFPINPHY
-USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPG   , ONLY : LFPOSHOR
-USE YOMRFPB  , ONLY : RFPBUF
-USE YOMFPDIM , ONLY : NFPBFOUT
+USE YOMFPGEO , ONLY : TFPGEO
+USE YOMAFN   , ONLY : TAFN
+USE YOMFPC   , ONLY : TNAMFPSCI
+USE TYPE_FPRQDYNS, ONLY : TYPE_FPRQDYN
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TSTA) , INTENT(INOUT) :: YDSTA
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFP(NFPROMA,NFPBFOUT,NFPBLOCS)
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PAUX(:,:,:)
+TYPE (TYPE_FPRQDYN),  INTENT(IN) :: YDQTYPE
+TYPE(TNAMFPSCI)   , INTENT(IN) :: YDNAMFPSCI
+TYPE(TAFN)        , INTENT(IN) :: YDAFN
+TYPE(TFPGEO)      , INTENT(IN) :: YDFPGEO
+INTEGER(KIND=JPIM), INTENT(IN) :: KFLDOUT
+REAL(KIND=JPRB)   , INTENT(INOUT) :: PFP(YDFPGEO%NFPROMA,KFLDOUT,YDFPGEO%NFPBLOCS)
 
 !     ------------------------------------------------------------------
 
-!     * output climatology and geometry:
-REAL(KIND=JPRB) :: ZNORDM(NFPROMA),ZNORDL(NFPROMA),Z1SGM2(NFPROMA),ZAUX(0,0)
-
+! output geometry:
+REAL(KIND=JPRB) :: Z1SGM2(YDFPGEO%NFPROMA)
 INTEGER(KIND=JPIM) :: IEND, IST, JBLOC, JFP
-
-LOGICAL :: LLAUX    ! auxilary row available
-LOGICAL :: LLINTER  ! .TRUE. if actual interpolation on physical fields
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "fpcliphy.intfb.h"
 #include "fpcordyn.intfb.h"
-#include "fpcorphy.intfb.h"
 #include "fpgeo.intfb.h"
-#include "fpnilphy.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPOSHORLAG',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-CALL GSTATS(1911,0)
-
-!     ------------------------------------------------------------------
+ASSOCIATE(TFP=>YDAFN%TFP, TFP_DYNDS=>YDAFN%TFP_DYNDS, &
+ & NFPBLOCS=>YDFPGEO%NFPBLOCS, NFPROMA=>YDFPGEO%NFPROMA, NFPEND=>YDFPGEO%NFPEND, &
+ & RFPGM=>YDFPGEO%RFPGM, RFPNORX=>YDFPGEO%RFPNORX, RFPNORY=>YDFPGEO%RFPNORY)
 
 !*       1. CORRECTION OF INTERPOLATED/BIPERIODICIZED DATA 
 !           ----------------------------------------------
 
+CALL GSTATS(1911,0)
+
 DO JBLOC=1,NFPBLOCS
-
-  IST =NFPSTART(JBLOC)
+  IST =1
   IEND=NFPEND(JBLOC)
-
-  IF (NRFPOS > 0) THEN
-    IF (MFPGMO > 0) THEN
-      DO JFP=IST,IEND
-        Z1SGM2(JFP)=1.0_JPRB/(RFPBUF(JFP,MFPGMO,JBLOC)**2)
-      ENDDO
-    ENDIF
-    IF (MFPGNXO > 0.AND.MFPGNYO > 0) THEN
-      DO JFP=IST,IEND
-        ZNORDM(JFP)=RFPBUF(JFP,MFPGNYO,JBLOC)
-        ZNORDL(JFP)=RFPBUF(JFP,MFPGNXO,JBLOC)
-      ENDDO
-    ENDIF
-  ENDIF
-
-  IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
-
-    IF (LFPOSHOR) THEN
-      ! Corrections afer interpolations : 
-      CALL FPCORDYN(NFPBFOUT,IST,IEND,PFP(:,:,JBLOC),NFPROMA)
-      ! Go to output geometry : 
-      CALL FPGEO(IST,IEND,NFPROMA,ZNORDL,ZNORDM,Z1SGM2,NFPBFOUT,PFP(:,:,JBLOC),CDCONF)
-    ENDIF
-
-  ELSE
-
-    ! Overwrite constant fields with climatology : 
-    IF (NFPCLI > 0) THEN
-      CALL FPCLIPHY(NFPBFOUT,IST,IEND,NFPROMA,NRFPOS,PCLI=RFPBUF(:,:,JBLOC),PROW=PFP(:,:,JBLOC))
-    ENDIF
-
-    LLAUX = CDCONF=='P' .AND. NFPVT0 > 0 .AND. (PRESENT(PAUX))
-
-    ! Compute pronostic fields : 
-    IF (LFPOSHOR) THEN
-      ! Compute fields that cannot be interpolated : 
-      LLINTER=NFPINPHY > 0
-      IF (LLAUX) THEN
-        CALL FPNILPHY(NFPBFOUT,IST,IEND,NFPROMA,NFPVT0,LLINTER,PAUX=PAUX(:,:,JBLOC),&
-         & PROW=PFP(:,:,JBLOC))
-      ELSE
-        CALL FPNILPHY(NFPBFOUT,IST,IEND,NFPROMA,NFPVT0,LLINTER,PROW=PFP(:,:,JBLOC))
-      ENDIF
-    ENDIF
-
-    ! Corrections after interpolations or climatology usage : 
-    IF (LFPOSHOR.OR.NFPCLI > 0) THEN
-      IF (LLAUX) THEN
-        CALL FPCORPHY(YDSTA,JBLOC,IST,IEND,NFPROMA,NFPBFOUT,PFP(:,:,JBLOC),NFPVT0,PAUX(:,:,JBLOC),NRFPOS,&
-         & RFPBUF(:,:,JBLOC),LLAUX)
-      ELSE
-        CALL FPCORPHY(YDSTA,JBLOC,IST,IEND,NFPROMA,NFPBFOUT,PFP(:,:,JBLOC),NFPVT0,ZAUX,NRFPOS,&
-         & RFPBUF(:,:,JBLOC),LLAUX)
-      ENDIF
-    ENDIF
-
-    ! Go to output geometry
-    IF (LFPOSHOR) THEN
-      CALL FPGEO(IST,IEND,NFPROMA,ZNORDL,ZNORDM,Z1SGM2,NFPBFOUT,PFP(:,:,JBLOC),CDCONF)
-    ENDIF
-
-  ENDIF
-
+  DO JFP=IST,IEND
+    Z1SGM2(JFP)=1.0_JPRB/(RFPGM(JFP,JBLOC)**2)
+  ENDDO
+  ! Corrections afer interpolations : 
+  CALL FPCORDYN(YDQTYPE,YDNAMFPSCI,TFP,KFLDOUT,IST,IEND,PFP(:,:,JBLOC),NFPROMA)
+  ! Go to output geometry : 
+  CALL FPGEO(YDQTYPE,IST,IEND,NFPROMA,RFPNORX(:,JBLOC),RFPNORY(:,JBLOC),Z1SGM2,KFLDOUT,TFP_DYNDS(:)%IORDR,PFP(:,:,JBLOC))
 ENDDO
 
 CALL GSTATS(1911,1)
 
 !-----------------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FPOSHORLAG',1,ZHOOK_HANDLE)
 END SUBROUTINE FPOSHORLAG

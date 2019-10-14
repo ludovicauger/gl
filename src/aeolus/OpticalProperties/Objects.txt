@@ -1,4 +1,5 @@
 DEP_OPTICALPROPERTIES= ../OpticalProperties/
 OBJECTS_OPTICALPROPERTIES = \
    $(DEP_OPTICALPROPERTIES)opticalproperties.o \
-   $(DEP_OPTICALPROPERTIES)lut_raycalib_handling.o
+   $(DEP_OPTICALPROPERTIES)lut_raycalib_handling.o \
+   $(DEP_OPTICALPROPERTIES)lut_feature_detect.o

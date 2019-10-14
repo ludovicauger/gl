@@ -24,10 +24,11 @@ subroutine mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
 !     Alan Geer      09-Aug-2013    More channels located and passed back
 !     Alan Geer      02-May-2014    Issues with MHS (RTTOV mixes it up with an AMSU-B)
 !     Alan Geer      15-Jan-2015    Dealing with SSMIS F-16 50v / F-17-on 50h channel.
+!     Cristina Lupu  28-Feb-2017    RTTOV 12.1 updates
 !
+!INTF_OFF
 #include "throw.h"
 !* MODULES
-use parkind1   , only: jpim, jprb 
 use yomhook    , only: lhook,   dr_hook
       
 use yomlun     , only: nulout, nulerr
@@ -37,12 +38,15 @@ use mwave_const, only: coef_rttov, coef_scatt, cwn_19, cwn_24, cwn_37, cwn_50, c
 use rttov_const, only: errorstatus_fatal    ,&
                            & errorstatus_success  ,&
                            & default_err_unit
-use rttov_types, only: rttov_options   
+use rttov_types, only: rttov_options,  rttov_options_scatt   
 use rttov_distribute_mod, ONLY: rttov_distribute
 #ifdef NECSX
 use rttov_options_default_mod
 #endif
                        
+!INTF_ON
+use parkind1   , only: jpim, jprb
+
 implicit none                       
       
 !* RTTOV/RTTOVSCATT 
@@ -66,7 +70,9 @@ integer (kind=jpim), intent (out), dimension (knsat) :: i91v
 integer (kind=jpim), intent (out), dimension (knsat) :: i91h
 integer (kind=jpim), intent (out), dimension (knsat) :: i150h
  
-real    (kind=jprb), intent (out), dimension (knsat,kmaxchan) :: ff_cwn  ! Central wavenumber (cm-1) of channel 
+real    (kind=jprb), intent (out), dimension (knsat,kmaxchan) :: ff_cwn  ! Central wavenumber (cm-1) of channel
+!INTF_END
+
 integer (kind=jpim) :: Err_Unit                                             ! Logical error unit (<0 for default)
 integer (kind=jpim) :: verbosity_level                                      ! (< 0 for default)            
 integer (kind=jpim) :: i_coef, errorstatus, ioproc, isat, err
@@ -77,6 +83,7 @@ real (kind=jprb) :: zhook_handle
 Integer(Kind=jpim) :: instrument(3)  ! (platform, sat_id, inst) numbers
 Integer(Kind=jpim) :: i_chan, ipol
 type(rttov_options) :: opts
+type(rttov_options_scatt) :: opts_scatt
 
 
 !* INTERFACES
@@ -118,11 +125,11 @@ kerror          =  0
 errorstatus     = errorstatus_success
    
 call rttov_errorhandling (Err_unit)
-         
+
 !* Allocate RTTOV coefficient storage
 allocate( coef_rttov(knsat) )
 allocate( coef_scatt(knsat) )
-
+         
 ff_cwn(:,:) = -1_jpim
 
 !* Read RTTOV coef file for gaseous absorption
@@ -161,6 +168,7 @@ do isat = 1,knsat
   
   Endif
 
+
   do i_chan = 1, coef_rttov(isat) % coef % fmv_chn
   
     !* Determine locations of useful channels. It's not possible to automatically determine the 183 GHz channels 
@@ -195,14 +203,14 @@ do isat = 1,knsat
 
       ioproc=1
   if (kmyproc == ioproc) then
-    call rttov_read_scattcoeffs(errorstatus, coef_rttov (isat) % coef, coef_scatt (isat))
+    call rttov_read_scattcoeffs(errorstatus, opts_scatt, coef_rttov(isat), coef_scatt(isat))
   endif
 
   if (knproc > 0) call rttov_distribute(ioproc, errorstatus)
 
   THROWM(errorstatus /= errorstatus_success,'rttov_readscattcoeffs fatal error')
 
-  if( knproc > 0) call rttov_distribute_scattcoeffs(ioproc, coef_scatt (isat))
+  if( knproc > 0) call rttov_distribute_scattcoeffs(ioproc, coef_scatt(isat))
       
       write (nulout,*) 'MWAVE_GET_RTCOEFF: Read scattering coefficients'
       

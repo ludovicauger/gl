@@ -10,24 +10,24 @@ module MolScat
   !            sun measurements with a filter instrument"
   !          (see my collection, article nr. 56)
   !
-  !    Written by:  Jos de Kloe, KNMI
-  !    created:     03-03-2005
+  ! Written by:  Jos de Kloe, KNMI
+  ! created:     03-03-2005
   !
-  !    Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
-  !     12-Dec-2008  J. de Kloe   make all real constants 8 byte precision
-  !     13-Nov-2013  M. Rennie    Alternative molecular scattering formula
-  !     19-Nov-2013  M. Rennie    Add cloud extinction calc and another
-  !                               alternative molecular scattering calc
+  ! Modifications:
+  !  12-Dec-2008  J. de Kloe   make all real constants 8 byte precision
+  !  13-Nov-2013  M. Rennie    Alternative molecular scattering formula
+  !  19-Nov-2013  M. Rennie    Add cloud extinction calc and another
+  !                            alternative molecular scattering calc
+  !  14-Apr-2017  J. de Kloe   phase out verbosity code and add a safety
+  !                            check to prevent double initialisation
   !---------------------------------------------------
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AeolusConstants, only: pi
   USE AeolusConstants, only: adm_laser_wavelength => lambda
   USE AeolusConstants, only: kb ! the Boltzmann constant in [J/K]
 
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
+  !  USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE numerics, only: r8_,missing_real, missing_indicator_real
   USE Logging,  only: logmsg,log_info
 
@@ -58,7 +58,7 @@ module MolScat
                                       (6._r8_-7._r8_*rho_n) ) ! eq 4.5
                                 ! = 1.05500611126177
   ! module variables
-  integer, public, save :: Verbosity = VerbosityError 
+ !  integer, public, save :: Verbosity = VerbosityError 
   logical,   save :: is_initialised = .false.
   real(r8_), save :: lambda_mu,  lambda_cm, lambda_nm
   real(r8_), save :: lmt, m_s, l4, sigma_z_mol
@@ -66,16 +66,18 @@ module MolScat
   !  #]
 contains
   !-----------------------------------
-  subroutine InitMolScatModule(ChoosenVerbosity)
+  subroutine InitMolScatModule() !ChoosenVerbosity)
     !  #[
-    integer, optional, intent(in) :: ChoosenVerbosity
+ !    integer, optional, intent(in) :: ChoosenVerbosity
 
+    if (is_initialised) return ! nothing to do
+    
     call logmsg(log_info,"Initialising MolScat Module")
 
     is_initialised = .true.
 
     ! set verbosity if needed
-    IF (present(ChoosenVerbosity)) Verbosity = ChoosenVerbosity
+ !    IF (present(ChoosenVerbosity)) Verbosity = ChoosenVerbosity
 
     lambda_mu = adm_laser_wavelength*1e6_r8_ ! laser wavelength in micro-meter
     lambda_cm = adm_laser_wavelength*1e2_r8_ ! laser wavelength in [cm]
@@ -97,15 +99,15 @@ contains
     factor2 = ((m_s*m_s-1._r8_)**2/(m_s*m_s+2)**2) ! eq 4.5
     sigma_z_mol = factor1*factor2*factor3          ! eq 4.5
 
-    IF (Verbosity .ge. VerbosityReport) THEN
-                                            ! values for 355 nm
-       print *,"m_s         = ",m_s         ! 1.00028569773896
-       print *,"l4          = ",l4          ! 1.58823001594309E-18
-       print *,"factor1     = ",factor1     ! 7.22009605405709E-19
-       print *,"factor2     = ",factor2     ! 3.62735209265506E-8
-       print *,"factor3     = ",factor3     ! 1.05500611126177
-       print *,"sigma_z_mol = ",sigma_z_mol ! 2.76304312629617E-26
-    END IF
+ !   IF (Verbosity .ge. VerbosityReport) THEN
+ !                                           ! values for 355 nm
+ !      print *,"m_s         = ",m_s         ! 1.00028569773896
+ !      print *,"l4          = ",l4          ! 1.58823001594309E-18
+ !      print *,"factor1     = ",factor1     ! 7.22009605405709E-19
+ !      print *,"factor2     = ",factor2     ! 3.62735209265506E-8
+ !      print *,"factor3     = ",factor3     ! 1.05500611126177
+ !      print *,"sigma_z_mol = ",sigma_z_mol ! 2.76304312629617E-26
+ !   END IF
 
   end subroutine InitMolScatModule
     !  #]
@@ -165,7 +167,6 @@ contains
 
   end function calc_molecular_backscatter
     !  #]
-    !  #]
   function calc_molecular_backscatter2(p,t) result(beta_m)
     !  #[
     ! alternative calculation based on 
@@ -218,8 +219,6 @@ contains
 
   end function calc_molecular_backscatter3
     !  #]
-
-  !  #]
   function calc_cloud_extinction(p,t,clwc,ciwc) result(sigma_c)
     !  #[
     ! calculate the extinction coefficient for cloud, both liquid droplets
@@ -290,7 +289,6 @@ contains
 
   end function calc_cloud_extinction
     !  #]
-
 
   !-----------------------------------
   ! climatological only based on z

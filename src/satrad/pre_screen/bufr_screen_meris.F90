@@ -1,7 +1,7 @@
       PROGRAM BUFR_SCREEN_MERIS       
       
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
-      USE BUFR_MODULE
+      USE BUFR_MOD
 
       IMPLICIT NONE
 

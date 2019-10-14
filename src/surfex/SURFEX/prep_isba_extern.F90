@@ -3,8 +3,13 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
+<<<<<<< HEAD
 SUBROUTINE PREP_ISBA_EXTERN (DTCO, IO, U, GCP, &
                              HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD,OKEY)
+=======
+SUBROUTINE PREP_ISBA_EXTERN (DTCO, I, U, &
+                             HPROGRAM,HSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,KLUOUT,PFIELD,PD,OKEY)
+>>>>>>> mf-CY46T1_bf.02
 !     #################################################################################
 !
 !!****  *PREP_ISBA_EXTERN* - initializes ISBA fields from operational GRIB
@@ -36,7 +41,7 @@ USE MODD_GRID_CONF_PROJ_n, ONLY : GRID_CONF_PROJ_t
 !
 USE MODD_SURFEX_MPI, ONLY : NRANK,NPIO
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
-USE MODD_PREP_ISBA,      ONLY : XGRID_SOIL, XWR_DEF
+USE MODD_PREP_ISBA,      ONLY : XWR_DEF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 !
 USE MODE_READ_EXTERN
@@ -44,7 +49,6 @@ USE MODE_READ_EXTERN
 USE MODI_MAKE_CHOICE_ARRAY
 USE MODI_PREP_GRID_EXTERN
 USE MODI_READ_SURF
-USE MODI_INTERP_GRID_NAT
 USE MODI_OPEN_AUX_IO_SURF
 USE MODI_CLOSE_AUX_IO_SURF
 !
@@ -71,19 +75,24 @@ TYPE(GRID_CONF_PROJ_t),INTENT(INOUT) :: GCP
  CHARACTER(LEN=6),   INTENT(IN)  :: HFILEPGDTYPE ! type of input file
 INTEGER,            INTENT(IN)   :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:,:), POINTER   :: PFIELD    ! field to interpolate horizontally (on final soil grid)
+REAL,DIMENSION(:,:,:), POINTER   :: PD
 LOGICAL, OPTIONAL,  INTENT(INOUT):: OKEY
 !
 !*      0.2    declarations of local variables
 !
-CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
+ CHARACTER(LEN=12) :: YRECFM         ! Name of the article to be read
 INTEGER           :: IRESP          ! reading return code
 INTEGER           :: INI            ! total 1D dimension
 INTEGER           :: IPATCH         ! number of patch
 LOGICAL           :: GGLACIER
-CHARACTER(LEN=3)  :: YPHOTO
+ CHARACTER(LEN=3)  :: YPHOTO
 !
+<<<<<<< HEAD
 REAL, DIMENSION(:,:,:), POINTER     :: ZFIELD=>NULL()         ! field read on initial MNH vertical soil grid, all patches
 REAL, DIMENSION(:,:,:), POINTER     :: ZD=>NULL()            ! layer thicknesses
+=======
+REAL, DIMENSION(:,:), ALLOCATABLE   :: ZOUT           !
+>>>>>>> mf-CY46T1_bf.02
 REAL, DIMENSION(:), ALLOCATABLE     :: ZMASK
 INTEGER                             :: JP, JL       ! loop counter for patch
 INTEGER :: IVERSION, IBUGFIX
@@ -162,6 +171,7 @@ SELECT CASE(HSURF)
 !
   CASE('TG    ','WG    ','WGI   ')
 !* reading of the profile and its depth definition
+<<<<<<< HEAD
      CALL READ_EXTERN_ISBA(U, DTCO, GCP, IO, HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
                            KLUOUT,INI,HSURF,HSURF,ZFIELD,ZD,OKEY)
 ! 
@@ -181,6 +191,22 @@ SELECT CASE(HSURF)
     !
     DEALLOCATE(ZFIELD)
     DEALLOCATE(ZD)
+=======
+     CALL READ_EXTERN_ISBA(U, &
+                           DTCO, I, &
+                           HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
+                           KLUOUT,INI,HSURF,HSURF,PFIELD,PD,OKEY)
+! 
+     DO JPATCH=1,SIZE(PFIELD,3)
+       DO JL=1,SIZE(PFIELD,2)
+         WHERE (ZMASK(:)==0.) 
+           PFIELD(:,JL,JPATCH) = XUNDEF
+           PD    (:,JL,JPATCH) = XUNDEF
+         END WHERE
+       ENDDO
+     ENDDO
+     !
+>>>>>>> mf-CY46T1_bf.02
 !
 !--------------------------------------------------------------------------
 !

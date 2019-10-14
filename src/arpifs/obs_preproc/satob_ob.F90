@@ -74,14 +74,12 @@ INTEGER(KIND=JPIM) ::  JOBS
 
 LOGICAL :: LLMESAGE, LLTAKEN
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "satamin.intfb.h"
@@ -98,8 +96,7 @@ IF (LHOOK) CALL DR_HOOK('SATOB_OB',0,ZHOOK_HANDLE)
 !*          1.1   INITIALIZE DB (LOCALL; ALL CONV REPs)
 
 IRET = 0
-CALL GETDB('SATOB',1,IRET,INFO,0,ZINFO,0,&
- & -1, KTSLOT, KPOOLNO, -1, -1, -1)  
+CALL GETDB('SATOB',1,IRET,INFO,0, -1, KTSLOT, KPOOLNO, -1, -1, -1)  
 IF(IRET == 0) THEN
   WRITE(NULOUT,'(''     NO REPORTS (SATOB) AVAILABLE '')')
 ELSE
@@ -155,7 +152,7 @@ ENDDO OBS_LOOP
 
 !           1.3   PUT THE DB AWAY
 
-CALL PUTDB('SATOB',1,IRET,INFO,0,ZINFO,0)
+CALL PUTDB('SATOB',1,IRET,INFO,0)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SATOB_OB',1,ZHOOK_HANDLE)

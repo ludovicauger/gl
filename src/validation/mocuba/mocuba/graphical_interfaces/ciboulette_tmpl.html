@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<head>
+<!-- 
+<script src="d3.local/d3.min.js"></script>
+inspired from https://bl.ocks.org/dahis39/f28369f0b17b456ac2f1fa9b937c5002
+-->
+<script src="https://d3js.org/d3.v4.min.js"></script>
+<script>
+// version 1.0.0
+var inlined_data =
+${inlined_data}
+</script>
+</head>
+
+
+
+<style>
+    .link {
+        fill: none;
+        stroke: #555;
+        stroke-opacity: 0.4;
+        stroke-width: 1px;
+    }
+    text {
+        font-family: "Arial Black", Gadget, sans-serif;
+        fill: black;
+
+        font-size: 14px
+    }
+    .xAxis .tick text{
+        fill: black;
+    }
+    .grid .tick line{
+        stroke: grey;
+        stroke-dasharray: 5, 10;
+        opacity: 0.7;
+    }
+    .grid path{
+        stroke-width: 0;
+    }
+    .node circle {
+        fill: #999;
+    }
+    .node--internal circle {
+        fill: #555;
+    }
+    .node--internal text {
+        font-size: 16px;
+        text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff;
+        cursor: pointer;
+    }
+    .node--leaf text {
+        fill: black;
+    }
+    .ballG text {
+        fill: white;
+    }
+    .shadow {
+        -webkit-filter: drop-shadow( -1.5px -1.5px 1.5px #000 );
+        filter: drop-shadow( -1.5px -1.5px 1.5px #000 );
+        cursor: pointer;
+    }
+    #main-title{
+        text-align:center;
+        font-size:40px;
+        font-style: oblique;
+    }
+    #main-subtitle{
+        text-align:center;
+        font-size:15px;
+        color:#868686;
+    }
+    .main-menu{
+        border:2px #000 solid;
+        padding:10px;
+        border-radius: 8px; 
+    }
+    .menu-choice{
+        display:inline-block;
+        vertical-align:top;
+        width:30%;
+        padding:10px;
+    }
+    .menu-choice h3{
+        color:#868686;
+    }
+    #menu-header {
+        border: 2px #999 solid;
+		background-color: #e0e0e0;
+		width: 30%;
+		font-size: 17px;
+		border-radius: 8px;
+		display: inline-block;
+        text-align: center;
+		padding-block-start: 20px;
+        padding-block-end: 20px;
+    }
+</style>
+
+
+
+<body>
+<h1 id="main-title"> <b>${title}</b></h1>
+<h2 id="main-subtitle">${subtitle}</h2>
+
+<div class="main-menu">
+  <div id="menu-header">
+  <h2>${validation_of}</h2>
+  </div>
+  <div class="menu-choice">
+    <h3>Sort colors by level:</h3>
+      <select name="colorbylevel" id="colorbylevel" style="width: 270px;">
+	      <option value="1">1 (type of model: GM, GE, L1, L2, L3)</option>
+	      <option value="2" selected="selected">2 (config type: FCST, C401, C923...)</option>
+	      <option value="3">3 </option>
+	      <option value="4">4 </option>
+	      <option value="5">5 </option>
+	      <option value="6">6 </option>
+	      <option value="7">7 </option>
+	      <option value="8">8 </option>
+	      <option value="9">9 </option>
+	      <option value="10">10 </option>
+      </select>
+  </div>
+  <div class="menu-choice">
+    <h3>Filter:</h3>
+    <input name="filterwithkey" id="filterwithkey" onSubmit="return" style="width: 150px;">
+  </div>
+</div>
+    <svg width="1570" height="500"></svg>
+    
+<div class="main-menu">
+    <h2>About Ciboulette</h2>
+    
+    Ciboulette is a scorecard of jobs, aiming at having a quick and summarized view of the jobs validation status.
+    It does not definitely judge a job; suspicious jobs need their outputs to be manually compared.<br><br>
+    
+    <hr>
+    
+    By "number of # digits" is meant the number of different digits between two floats printed on 15 digits, e.g.
+    0.123456789012345 E+nn, starting from the right;<br><br>
+    
+    The number of different digits of each job is the worst norm comparison of whole output
+    (among spectral/gridpoint norms, among all variables, at all time steps).<br><br>
+    
+    Number of # digits = 0 hence means bit-reproducibility.<br><br>
+    
+    C401 score is not a norm-comparison, but
+    log10(| &lt F(X) , Y &gt - &lt X , F*(Y) &gt |/epsilon)
+    where epsilon is the zero of the machine;<br><br>
+    
+    C501 score is not a norm-comparison, but
+    -log10(|1.0-RAT|)
+    where RAT is the ratio computed in the TL test : RAT = (M(x+dx)-M(x))/M'(dx)<br>
+     
+    
+    <h2>Tips</h2>
+    
+    Click on a node's key of the tree to filter jobs, restraining to the according key.<br><br>
+    
+    Click on the tree top (MIT) to remove filter.<br><br>
+    
+    Click on the coloured bar of a job to open the detailed interpretated results
+    (if the scorecard file has not been moved).<br>
+    
+    Click on the moving ball to list the paths of the compared outputs.<br><br> 
+    
+</div>
+
+</body>
+
+
+
+<script>
+	
+	// CONSTANTS
+	// values
+	var maxvalue = 15
+    // var crashed_value = ${crashed_value}
+    var crashed_test_value = ${crashed_test_value}
+    var crashed_ref_value = ${crashed_ref_value}
+    var crashed_both_value = ${crashed_both_value}
+    // var missing_output = ${missing_output}
+    var missing_test_output = ${missing_test_output}
+    var missing_ref_output = ${missing_ref_output}
+    var missing_both_output = ${missing_both_output}
+    // found NaN
+    var found_nan_intest = ${found_nan_intest}
+    var found_nan_inref = ${found_nan_inref}
+    var found_nan_inboth = ${found_nan_inboth}
+    var unknown_status = ${unknown_status}
+    // dimensions
+    var yoffset = 180
+    var xoffset = 20
+    var xaxis_offset = 40
+    var stats_offset = 40
+    var bar_chart_width = 670
+    var bars_width = 500 // to let room for the balls
+    var bar_height = 30
+    var xmargin_safe = 200 // to let space on the right for readability
+
+
+    // MAIN SVG
+    var svg = d3.select("svg"),
+        width = +svg.attr("width"),
+        height = +svg.attr("height"),
+        g = svg.append("g").attr("transform", "translate("+xoffset+","+yoffset+")"); // move right and down
+    var autowidth = window.innerWidth
+                    || document.documentElement.clientWidth
+                    || document.body.clientWidth;
+    width = autowidth - xoffset - xmargin_safe // margin 
+    svg.attr("width", width)
+    
+	
+	// GRAPHICAL FEATURES
+    // pattern (from http://stackoverflow.com/questions/17568858/simple-hash-pattern-svg-in-d3js)
+    var defs = svg.append('defs');
+    var ptns = defs.append("pattern").attr('id', 'hash')
+							         .attr('patternUnits', 'userSpaceOnUse')
+							         .attr('width', '20')
+							         .attr('height', '20')
+							         .append("g").style("fill", "none")
+							                     .style("stroke", "black")
+							                     .style("stroke-width", 1);
+    ptns.append("path").attr("d", "M0,0 l20,20");
+    ptns.append("path").attr("d", "M20,0 l-20,20");
+    
+    // scalings
+    var xScale = d3.scaleLinear()
+                   .domain([0,maxvalue])
+                   .range([0, bars_width]);
+    var xAxis = d3.axisTop()
+                  .scale(xScale)
+                  .ticks(maxvalue)
+    function compute_height(n){return n * (5+bar_height+5) + yoffset;};
+    // color mapping
+    var color_level = 2 // default level to color with
+    var colormap = d3.scaleOrdinal(d3.schemeCategory20)
+    var family = function(d, level) {return d.id.split('_')[level];}
+    var colorby = function(d, level) {if (d.depth-1 >= level) return colormap(family(d, level)); // color by family of name level
+                                      else return "grey"};
+    var update_colors = function() {g.selectAll(".shadow").style('fill',
+                                                                 function(d){return colorby(d,color_level);});
+                                    };
+
+
+	// HANDLE DATA
+	// csv fmt: id,value,test_cycle,test_mdir,test_numid,ref_cycle,ref_mdir,ref_numid
+    function row(d)
+        {
+        return {id: d.id,
+                jobid: d.id.substring(d.id.indexOf("_") + 1, d.id.indexOf("_job")),
+                lastkey: d.id.substring(d.id.lastIndexOf("_") + 1),
+                value: +d.value,
+                test_cycle: d.test_cycle,
+                test_mdir: d.test_mdir,
+                test_numid: d.test_numid,
+                ref_cycle: d.ref_cycle,
+                ref_mdir: d.ref_mdir,
+                ref_numid: d.ref_numid};
+        };
+    // parse the csv inlined in header
+    function readcsv(csv_as_string){return d3.csvParse(csv_as_string, row);};
+    // This D3 API method gives csv file flat data array dimensions.
+    var stratify = d3.stratify()
+                     .parentId(function(d) {return d.id.substring(0, d.id.lastIndexOf("_"));});
+    // build tree
+    function build_tree(data)
+        {
+        // build parents/children relations
+        var tree = stratify(data);
+        // then compute number of children
+        var branches_and_leaves = tree.descendants();
+        var leaves = branches_and_leaves.filter(function(d){return !d.children});
+		var njobs = leaves.length;
+		// and height of the graph
+		height = njobs * (5+bar_height+5) + yoffset;
+		svg.attr("height", height);
+		// This D3 API method setup the Dendrogram datum position.
+		var dendro = d3.cluster()
+                       .size([height-yoffset, width - bar_chart_width]);
+		// compute positions
+		dendro(tree)
+        return tree
+        };
+    // information functions for processing each job
+    var test_path = function(d){return d.data.test_cycle + '/' + d.data.test_mdir + 
+                                       '/O' + d.data.jobid + '.o' + d.data.test_numid;}
+    var ref_path  = function(d){return d.data.ref_cycle  + '/' + d.data.ref_mdir  +
+                                       '/O' + d.data.jobid + '.o' + d.data.ref_numid;}
+    var diff = function(d){i = d.data.ref_cycle.lastIndexOf("/");
+                           if (i != 0) i += 1;
+                           if (d.data.id.lastIndexOf('C501') >= 0) {suffix = '.png'}
+                           else {suffix = ''};
+                           return d.data.test_cycle  + '/' + d.data.test_mdir  +
+                                  '/d.' + d.data.jobid + '.' + d.data.test_numid + 
+                                  '-' + d.data.ref_cycle.substring(i) +
+                                  '.' + d.data.ref_numid + suffix;}
+    var compared_ok = function(d){return (d.data.value != crashed_test_value &&
+										  d.data.value != crashed_ref_value &&
+										  d.data.value != crashed_both_value &&
+                                          d.data.value != unknown_status &&
+                                          d.data.value != missing_test_output &&
+                                          d.data.value != missing_ref_output &&
+                                          d.data.value != missing_both_output
+                                          );}
+    var scaled_bar = function(d){return (d.data.value != crashed_test_value &&
+										 d.data.value != crashed_ref_value &&
+										 d.data.value != crashed_both_value &&
+                                         d.data.value != unknown_status &&
+                                         d.data.value != missing_test_output &&
+                                         d.data.value != missing_ref_output &&
+                                         d.data.value != missing_both_output &&
+                                         d.data.value != found_nan_intest &&
+                                         d.data.value != found_nan_inref &&
+                                         d.data.value != found_nan_inboth
+                                         );}
+    var job_title = function(d){out = "Test output:\n" + test_path(d) + '\n' +
+                                      "Ref output:\n" + ref_path(d) + '\n';
+                                if (compared_ok(d)) {out += "Diff:\n" + diff(d)};
+                                return out}
+    var status_decode = function(d){if (d.data.value == crashed_test_value) return "Crashed test job !"
+                                    else if (d.data.value == crashed_ref_value) return "Crashed ref job !"
+                                    else if (d.data.value == crashed_both_value) return "Crashed test & ref job !"
+                                    else if (d.data.value == unknown_status) return "Unknown status of job:\n"+
+                                                                                    "unable to compute differences to reference.\n"+
+                                                                                    "Check manually !"
+                                    else if (d.data.value == missing_test_output) return "Missing test output !"
+                                    else if (d.data.value == missing_ref_output) return "Missing ref output !"
+                                    else if (d.data.value == missing_both_output) return "Missing test & ref output !"
+                                    else if (d.data.value == found_nan_intest) return "Found NaN in test !\nClick to open diff..."
+                                    else if (d.data.value == found_nan_inref) return "Found NaN in ref !\nClick to open diff..."
+                                    else if (d.data.value == found_nan_inboth) return "Found NaN in test & ref !\nClick to open diff..."
+                                    }
+    
+    
+    // CONTROL LEVEL
+    function empty(){g.selectAll('*').remove();
+                     svg.select('.ballG').remove();
+                     svg.select('.stats').remove();}
+    function main()
+        {
+        var rawdata = readcsv(inlined_data);
+	    var tree = build_tree(rawdata);
+	    plot_chart(tree, '')
+	    // Inputs from html
+	    // change the way of coloring the jobs by category 
+        d3.select("#colorbylevel") 
+	      .on("change", function(){colormap = d3.scaleOrdinal(d3.schemeCategory20); // set up a brand new colormap object each time
+                                   color_level = +this.value; // update the color level
+                                   update_colors();})
+        // filter the jobs
+        d3.select("#filterwithkey")
+          .on("change", function(){update_chart(tree, this.value);});
+        }
+    function update_chart(tree, filtering_key)
+        {
+        empty();
+        plot_chart(tree, filtering_key);
+        }
+    function plot_chart(tree, filtering_key)
+        {
+        // 0. INITIALISATIONS
+        max_depth = tree.height;
+        // local functions
+        function inv_y(d) {return (width - bar_chart_width)/max_depth * (d.depth)};
+        function rev_y(d) {return (max_depth - d.depth) * (width - bar_chart_width)/max_depth};
+        function filterkey(d)
+            {
+            if (filtering_key) {if (d.children) return true;
+                           	    else return (d.data.id.lastIndexOf(filtering_key) >= 0);}
+            else return true;
+            };
+     
+        // 1. Draw every datum a line connecting to its parent.
+        link = g.selectAll(".link")
+                .data(tree.descendants().slice(1))
+                .enter().append("path")
+		                .attr("class", "link")
+		                .attr("d",
+		                      function(d) {if (d.children) return "M" + inv_y(d) + "," + d.x +
+		                            		                "C" + (inv_y(d.parent) - 10) + "," + d.x +
+		                                                    " " + (inv_y(d.parent) + 10) + "," + d.parent.x +
+		                                                    " " + inv_y(d.parent) + "," + d.parent.x;
+		                                   else return "M" + d.y + "," + d.x +
+		                                         "C" + (inv_y(d.parent) - 10) + "," + d.x +
+		                                         " " + (inv_y(d.parent) + 10) + "," + d.parent.x +
+		                                         " " + inv_y(d.parent) + "," + d.parent.x;
+                                           });
+
+        // 2. Setup position for every datum; Applying different css classes to parents and leafs.
+        var node = g.selectAll(".node")
+                .data(tree.descendants())
+                .enter().append("g")
+                .attr("class", function(d) { return "node" + (d.children ? " node--internal" : " node--leaf"); })
+                .attr("transform", function(d) { return "translate(" + inv_y(d) + "," + d.x + ")"; });
+        g.selectAll(".node--leaf")
+                .attr("transform", function(d) {return "translate(" + d.y + "," + d.x + ")"; });
+        
+        // 3. Draw every datum a small circle.
+        node.append("circle")
+                .attr("r", 4);
+
+        // 4. Attach axis on top of the first leaf datum.
+        var firstEndNode = g.select(".node--leaf");
+            firstEndNode.insert("g")
+                    .attr("class","xAxis")
+                    .attr("transform", "translate(" + (xaxis_offset + 7) + "," + -18 + ")")
+                    .call(xAxis);
+            g.select(".xAxis").insert("text")
+                    .style("text-anchor", "start")
+                    .style("font-weight", "bold")
+                    .text("Number of # digits")
+                    //.attr("transform", "translate("+0+","+(-yoffset/2)+")");
+                    .attr("transform", "translate("+0+","+(-25)+")");
+            // tick mark for x-axis
+            firstEndNode.insert("g")
+                    .attr("class", "grid")
+                    .attr("transform", "translate("+(xaxis_offset+7)+"," + (height - 19) + ")")
+                    .call(d3.axisBottom()
+                            .scale(xScale)
+                            .ticks(maxvalue)
+                            .tickSize(-height+19, 0, 0)
+                            .tickFormat(""));
+        // emphasize the y-axis baseline.
+        svg.selectAll(".grid").select("line")
+                .style("stroke-dasharray","20,1")
+                .style("stroke","black");
+
+        // 5. Setup G for every leaf datum.
+        var leafNodeG = g.selectAll(".node--leaf")
+                .append("g")
+                .attr("class", "node--leaf-g")
+                .attr("transform", "translate(" + 8 + "," + -13 + ")");
+        leafNodeG.filter(filterkey).append("rect")
+                .attr("class","shadow")
+                .style("fill", function (d) {return colorby(d, color_level);})
+                .attr("width", 2)
+                .attr("height", bar_height)
+                .attr("rx", 2)
+                .attr("ry", 2)
+                .transition()
+                    .duration(800)
+                    .attr("width", function (d) {if (!scaled_bar(d)) return xScale(maxvalue)+xaxis_offset;
+                                                 else return xScale(d.data.value) + xaxis_offset;});
+        leafNodeG.append("title")
+                    .text(function(d){if (scaled_bar(d)) {return "click to open diff..."}
+                                      else return status_decode(d);});
+
+        // 6. Emphasize crashed/unknown ones
+        crashed = g.selectAll(".node--leaf-g").filter(filterkey)
+                .filter(function(d){return !scaled_bar(d)});
+        crashed.append("rect")
+                .attr("class","crashed")
+                .style("fill", "url(#hash)")
+                .attr("width", function (d) {return xScale(maxvalue)+xaxis_offset;})
+                .attr("height", bar_height)
+                .attr("rx", 2)
+                .attr("ry", 2);
+        crashed.append("rect")
+                .attr("class","crashed_dot")
+                .style("fill", function(d){if (d.data.value == crashed_test_value) return "#FF0000"
+                                           else if (d.data.value == crashed_ref_value) return "#FF0000"
+                                           else if (d.data.value == crashed_both_value) return "#FF0000"
+                                           else if (d.data.value == unknown_status) return "#2E64FE"
+                                           else if (d.data.value == missing_test_output) return "#9A2EFE"
+                                           else if (d.data.value == missing_ref_output) return "#9A2EFE"
+                                           else if (d.data.value == missing_both_output) return "#9A2EFE"
+                                           else if (d.data.value == found_nan_intest) return "#FFAE00"
+                                           else if (d.data.value == found_nan_inref) return "#FFAE00"
+                                           else if (d.data.value == found_nan_inboth) return "#FFAE00"
+                                           })
+                .attr("height", 20)
+                .attr("width", 20)
+                .attr("rx", 2)
+                .attr("ry", 2)
+                .attr("transform", function (d) {return "translate(" + (xScale(maxvalue) +xaxis_offset+80) +","+0+") rotate(45)";});
+        g.selectAll('.crashed_dot').append("title")
+                .text(function(d){return status_decode(d)});
+        crashed.append("text")
+                .style("text-anchor", "middle")
+                .attr("transform", function (d) {return "translate(" + (xScale(maxvalue) +xaxis_offset+80) +","+(bar_height*0.6)+")";})
+                .text(function(d){if (d.data.value == crashed_test_value) return "T"
+                                  else if (d.data.value == crashed_ref_value) return "R"
+                                  else if (d.data.value == crashed_both_value) return "T&R"
+                                  else if (d.data.value == unknown_status) return "?"
+                                  else if (d.data.value == missing_test_output) return "T" 
+                                  else if (d.data.value == missing_ref_output) return "R"
+                                  else if (d.data.value == missing_both_output) return "T&R"
+                                  else if (d.data.value == found_nan_intest) return "T"
+                                  else if (d.data.value == found_nan_inref) return "R"
+                                  else if (d.data.value == found_nan_inboth) return "T&R"
+                                  });
+        
+        // 7. Append job name
+        leafNodeG.filter(filterkey).append("text")
+                .attr("class", "jobname")
+                .attr("dy", 19.5)
+                .attr("x", 8)
+                .style("text-anchor", "start")
+                .text(function (d) {return d.data.jobid;})
+                .style("fill", function(d) {if (!scaled_bar(d)) return '#424242'; else return "black";});
+        
+        // 8. Write down text for every parent datum
+        var internalNode = g.selectAll(".node--internal");
+        internalNode.append("text")
+                .attr("y", -10)
+                .style("text-anchor", "middle")
+                .text(function (d) {return d.data.lastkey;})
+                .on("click", function(d){var k = d.data.lastkey;
+                                         if (k == 'MIT') d3.select('#filterwithkey').property("value", '');
+                                         else d3.select('#filterwithkey').property("value", k);
+                                         update_chart(tree, k);
+                                         });
+
+        // 9. The moving ball
+        var ballG = svg.insert("g")
+                .attr("class","ballG")
+                .attr("transform", "translate(" + width*1.5 + "," + 0 + ")");
+        ballG.insert("circle")
+                .attr("class","shadow")
+                .style("fill","steelblue")
+                .attr("r", 5);
+        ballG.insert("text")
+                .style("text-anchor", "middle")
+                .attr("dy",5)
+                .text("0.0");
+        ballG.attr("title", "click to show files...");
+        ballG.on("click", function(b){alert(this.getAttribute('label'))});
+
+        // Animation functions for mouse on and off events.
+        d3.selectAll(".node--leaf-g")
+                .on("mouseover", handleMouseOver)
+                .on("mouseout", handleMouseOut)
+          //.selectAll(".shadow")
+          .filter(compared_ok)
+                .attr("cursor", "pointer")
+                .on("click", function(d){window.open(diff(d),'_blank');});
+        function handleMouseOver(d) {
+            var leafG = d3.select(this);
+            leafG.select("rect")
+                    .attr("stroke","#4D4D4D")
+                    .attr("stroke-width","2");
+            var ballGMovement = ballG.transition()
+                    .duration(400)
+                    .attr("transform", "translate("
+                            + (d.y
+                            + xScale((d.data.value == crashed_test_value ||
+                                      d.data.value == crashed_ref_value ||
+                                      d.data.value == crashed_both_value ||
+                                      d.data.value == unknown_status ||
+                                      d.data.value == missing_test_output ||
+                                      d.data.value == missing_ref_output ||
+                                      d.data.value == missing_both_output ||
+                                      d.data.value == found_nan_intest ||
+                                      d.data.value == found_nan_inref ||
+                                      d.data.value == found_nan_inboth
+                                      ) ? maxvalue : d.data.value) + xaxis_offset + 60)
+                            + ","
+                            + (d.x + 1.5 + yoffset) + ")");
+            ballGMovement.select("circle")
+                    .style("fill", colorby(d, color_level))
+                    .attr("r", 18);
+            ballG.attr("label", job_title(d));
+            ballGMovement.select("text")
+                    .delay(300)
+                    .text(Number(d.data.value).toFixed(0));
+        							 };
+        function handleMouseOut() {
+            var leafG = d3.select(this);
+            leafG.select("rect").attr("stroke-width","0");
+        						   };
+        
+        // 10. Statistics on jobs
+		stats = svg.append('g')
+		        .attr("class", 'stats')
+                .attr("transform",'translate(0,' + (stats_offset) + ')');
+        stats.append('text')
+                .text(function(){leaves = tree.descendants();
+                                 njobs = leaves.filter(function(d){return !d.children}).length
+                                 return 'Number of jobs: '+ njobs;
+                                 });
+        stats.append('text')
+                 .attr("transform",'translate(0,20)')
+                   .text(function(){leaves = tree.descendants();
+	                   				njobs = leaves.filter(function(d){return !d.children}).length
+	                                bitrepro = leaves.filter(function(d){return (!d.children && d.data.value == 0)}).length
+	                                compared = leaves.filter(function(d){return (!d.children &&
+	                                                                             ((d.data.value >= 0 && d.data.value <= maxvalue) ||
+	                                                                              d.data.value == found_nan_intest ||
+	                                                                              d.data.value == found_nan_inref ||
+	                                                                              d.data.value == found_nan_inboth
+	                                                                              ))}).length
+	                                numdiff = compared - bitrepro
+	                                var txt = 'Compared: ' + compared + '  ||  ';
+	                                txt += 'Num differences: ' + numdiff + '  |  ';
+	                                txt += 'Bit-repro: ' + bitrepro;
+	                                return txt
+	                                });
+	    stats.append('text')
+                 .attr("transform",'translate(0,40)')
+                   .text(function(){leaves = tree.descendants();
+	                                unknown = leaves.filter(function(d){return d.data.value == unknown_status}).length
+	                                var txt = 'Unknown status: ' + unknown;
+	                                return txt
+	                                });
+	    stats.append('text')
+                 .attr("transform",'translate(0,60)')
+                   .text(function(){leaves = tree.descendants();
+                                    crashed = leaves.filter(function(d){return d.data.value == crashed_test_value ||
+	                                                                           d.data.value == crashed_ref_value ||
+	                                                                           d.data.value == crashed_both_value}).length
+	                                test = leaves.filter(function(d){return d.data.value == crashed_test_value ||
+	                                                                        d.data.value == crashed_both_value}).length
+	                                ref = leaves.filter(function(d){return d.data.value == crashed_ref_value ||
+	                                                                       d.data.value == crashed_both_value}).length
+	                                both = leaves.filter(function(d){return d.data.value == crashed_both_value}).length
+	                                var txt = 'Crashed: ' + crashed + '  ||  ';
+	                                txt += 'Test: ' + test + '  |  ';
+	                                txt += 'Ref: ' + ref + '  |  ';
+	                                txt += '(Both: ' + both + ')';
+	                                return txt
+	                                });
+	    stats.append('text')
+                 .attr("transform",'translate(0,80)')
+                   .text(function(){leaves = tree.descendants();
+                                    missing = leaves.filter(function(d){return d.data.value == missing_test_output ||
+                                                                               d.data.value == missing_ref_output ||
+                                                                               d.data.value == missing_both_output}).length
+                                    test = leaves.filter(function(d){return d.data.value == missing_test_output ||
+                                                                            d.data.value == missing_both_output}).length
+	                                ref = leaves.filter(function(d){return d.data.value == missing_ref_output ||
+                                                                           d.data.value == missing_both_output}).length
+	                                both = leaves.filter(function(d){return d.data.value == missing_both_output}).length
+	                                var txt = 'Missing outputs: ' + missing + '  ||  ';
+	                                txt += 'Test: ' + test + '  |  ';
+	                                txt += 'Ref: ' + ref + '  |  ';
+	                                txt += '(Both: ' + both + ')';
+	                                return txt
+	                                });
+        };
+    
+    // start main()
+    main()
+    
+</script>

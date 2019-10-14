@@ -29,7 +29,13 @@ SUBROUTINE MWAVE_SCREEN (ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     21-Nov-2014     H. Lawrence add MWHS-2
 !     22-Oct-2014     A. Geer   Remove sensitivity test as it's never used
 !     16-Dec-2014     A. Geer   More generic treatment of cloud-proxy computation
-!     28-Jul-2015    Alan Geer  Pre-OOPS cleaning: VarBC refactoring
+!     28-Jul-2015     Alan Geer Pre-OOPS cleaning: VarBC refactoring
+!     30-Jun-2016     P. Weston Remove check on missing AMSU-A channel 5 to allow assimilation of Aqua observations
+!     05-Aug-2016     P. Weston Remove deprecated AMSU-A sea ice routines
+!     18-Aug-2016     P. Weston Correct MWHS2 118GHz orography screening
+!     23-Aug-2016     P. Weston Add orography screening for AMSU-A
+!     07-Sep-2016     P. Weston Replace AMSU-A channel check with more general checks based on cloud proxies
+!     14-Oct-2016     P. Weston Relax coast screening for sounder channels
 
 !**** MODULES      
 
@@ -42,22 +48,22 @@ USE VARBC_CLASS, ONLY : CLASS_VARBC
 USE YOMMWAVE, ONLY: MWAVE_ID, RLIMIT_LAT, MWAVE_PHYS_TYPE, MWAVE_RAD_TYPE, &
  & MWAVE_MISSING, &
  & MWAVE_OBS_TB,  MWAVE_NEGATIVE_Q, MWAVE_TSFC, MWAVE_LAND, MWAVE_OCEAN, MWAVE_COAST,         &
- & MWAVE_IFS_SEA_ICE, MWAVE_OBS_SEA_ICE, MWAVE_LATITUDE, MWAVE_ACTIVE, MWAVE_OROG, MWAVE_TAU, &
+ & MWAVE_IFS_SEA_ICE, MWAVE_LATITUDE, MWAVE_ACTIVE, MWAVE_OROG, MWAVE_TAU, &
  & MWAVE_OK, MWAVE_SEA_ICE_ASSIM, MWAVE_SNOW_ASSIM, &
  & MWAVE_MISSING_TB, LDMWAVE_LAND, &
  & MWAVE_CHAN_IMAGER, MWAVE_CHAN_TROP, LUSE_TAU_SCREENING, &
- & CPROX_TYPE_P37, CPROX_TYPE_SI   
+ & CPROX_TYPE_P37, CPROX_TYPE_SI, CPROX_TYPE_LWP   
 USE PARMWAVE, ONLY: RMWAVE_NO_EMIS, RMOSTLY_LAND
 USE RTTOV_CONST,  ONLY: INST_ID_AMSUA, INST_ID_MWHS2
 USE YOMANCS,  ONLY: RMDI, RADIANS, RDEGREES
 USE YOMCST,   ONLY: RG
 USE GOM_PLUS, ONLY: TYPE_GOM_PLUS
-USE ODB_INTERFACE, ONLY: AVIEW
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
 
 IMPLICIT NONE
 
 !* Common variables
-TYPE(AVIEW), INTENT(INOUT)                :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(IFS_DBASE_VIEW), INTENT(INOUT)           :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
 INTEGER (KIND=JPIM), INTENT (IN)       :: KOBS, KLEV, KMAXCHANNELS
 
 TYPE (MWAVE_PHYS_TYPE), INTENT (INOUT) :: YD_MWAVE_PHYS (KOBS)
@@ -67,12 +73,10 @@ TYPE(CLASS_VARBC), INTENT(IN) :: YDVARBC
 
 !* Local variables
 
-! AMSU-A surface emissivity parameters
-REAL(KIND=JPRB) :: ZFREQ(4), ZE_RET(4), Z_TB_ERR(4)
-REAL(KIND=JPRB) :: ZLPW, Z_ICE, Z_OROG
-INTEGER (KIND=JPIM)  :: ID_SFC
+! Orography
+REAL(KIND=JPRB) :: Z_OROG
 
-INTEGER (KIND=JPIM) :: I, ICHAN, JSAT, INCHAN, ICHAN_GRODY
+INTEGER (KIND=JPIM) :: I, ICHAN, JSAT
 
 ! Adjustment variables
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
@@ -102,14 +106,14 @@ DO I = 1, KOBS
   ENDDO
 
   !* Check important channels and if data is missing or bad, reject whole obs
-  IF ( MWAVE_ID(JSAT) % SENSID == INST_ID_AMSUA ) THEN 
+  IF (  MWAVE_ID(JSAT) % CPROX_TYPE_OCEAN == CPROX_TYPE_LWP ) THEN
 
-    ! AMSU-A: for observation error (1-2), sea-ice detection (1,2,3,15), snow scattering (5) 
-    IF (     (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (1 ))) &
-      & .OR. (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (2 ))) &
-      & .OR. (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (3 ))) &
-      & .OR. (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (5 ))) &
-      & .OR. (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (15))) ) THEN
+    IF (MWAVE_ID(JSAT) % I22V /= -1 .AND. MWAVE_ID(JSAT) % I37V /= -1) THEN
+      IF (     (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (MWAVE_ID(JSAT) % I22V))) &
+        & .OR. (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (MWAVE_ID(JSAT) % I37V)))) THEN 
+        YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_MISSING)
+      ENDIF
+    ELSE
       YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_MISSING)
     ENDIF
 
@@ -118,10 +122,18 @@ DO I = 1, KOBS
   IF (  MWAVE_ID(JSAT) % CPROX_TYPE_OCEAN == CPROX_TYPE_SI .OR. &
      & (MWAVE_ID(JSAT) % CPROX_TYPE_LAND  == CPROX_TYPE_SI .AND. MWAVE_ID(JSAT) % OBS_OVER_LAND) ) THEN 
    
-    ! Scattering index to drive obs error needs these channels
-    IF ( MWAVE_ID(JSAT) % I91H /= -1 .AND. MWAVE_ID(JSAT) % I150H /= -1) THEN
+    IF (MWAVE_ID(JSAT) % I91H /= -1 .AND. MWAVE_ID(JSAT) % I150H /= -1) THEN
       IF (     (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (MWAVE_ID(JSAT) % I91H))) &
         & .OR. (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (MWAVE_ID(JSAT) % I150H)))) THEN 
+        YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_MISSING)
+      ENDIF
+    ELSEIF (MWAVE_ID(JSAT) % I183PM11 /= -1) THEN
+      IF (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (MWAVE_ID(JSAT) % I183PM11))) THEN 
+        YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_MISSING)
+      ENDIF
+    ELSEIF (MWAVE_ID(JSAT) % I22V /= -1 .AND. MWAVE_ID(JSAT) % I91V /= -1) THEN
+      IF (     (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (MWAVE_ID(JSAT) % I22V))) &
+        & .OR. (.NOT. MWAVE_OK( YD_MWAVE_RAD (I) % SCREEN (MWAVE_ID(JSAT) % I91V)))) THEN 
         YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_MISSING)
       ENDIF
     ELSE
@@ -148,28 +160,37 @@ DO I = 1, KOBS
   IF (ANY (YD_MWAVE_PHYS (I) % Q (1:KLEV) < 0.0_JPRB)) &
    & YD_MWAVE_RAD  (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_NEGATIVE_Q)
 
-  ! Classify surface type: land-ocean
-  IF ( (LDMWAVE_LAND) .AND. (MWAVE_ID(JSAT) % OBS_OVER_LAND) ) THEN
-
-    ! Obs is considered over land if lsm > rmostly_land
-    IF ( (YD_MWAVE_PHYS (I) % LSM /= 0.0_JPRB) .AND. (YD_MWAVE_PHYS (I) % LSM <= RMOSTLY_LAND) ) THEN
-      YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
-    ELSEIF (YD_MWAVE_PHYS (I) % LSM > RMOSTLY_LAND) THEN
-      YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_LAND)   
-    ELSE 
-      YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_OCEAN)
-    ENDIF
-
-  ELSE
-
-    ! mwave_coast here signifies coast OR land; both are unwanted
-    IF (YD_MWAVE_PHYS (I) % LSM /=  0.0_JPRB) &
-      &  YD_MWAVE_RAD (I) % SCREEN(:) = IBSET (YD_MWAVE_RAD (I) % SCREEN(:), MWAVE_COAST)
-
-  ENDIF
-
   DO ICHAN = 1, MWAVE_ID(JSAT) % NCHANNELS
  
+    ! Classify surface type: land-ocean
+    IF ( (LDMWAVE_LAND) .AND. (MWAVE_ID(JSAT) % OBS_OVER_LAND) ) THEN
+
+      ! For sounder channels obs are considered land if lsm>0.01
+      IF (MWAVE_ID(JSAT) % CHANTYPE(ICHAN) >= MWAVE_CHAN_TROP) THEN
+        IF (YD_MWAVE_PHYS (I) % LSM > 0.01_JPRB) THEN
+          YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_LAND)   
+        ELSE 
+          YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_OCEAN)
+        ENDIF
+      ! For imager channels obs are considered over land if lsm > rmostly_land
+      ELSE
+        IF ( (YD_MWAVE_PHYS (I) % LSM /= 0.0_JPRB) .AND. (YD_MWAVE_PHYS (I) % LSM <= RMOSTLY_LAND) ) THEN
+          YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_COAST)
+        ELSEIF (YD_MWAVE_PHYS (I) % LSM > RMOSTLY_LAND) THEN
+          YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_LAND)   
+        ELSE 
+          YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_OCEAN)
+        ENDIF
+      ENDIF
+
+    ELSE
+
+    ! mwave_coast here signifies coast OR land; both are unwanted
+      IF (YD_MWAVE_PHYS (I) % LSM /=  0.0_JPRB) &
+        &  YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_COAST)
+
+    ENDIF
+
     ! Latitude check (only for imager/very low peaking channels)
     IF ( MWAVE_ID(JSAT) % CHANTYPE(ICHAN) == MWAVE_CHAN_IMAGER ) THEN
 
@@ -178,7 +199,7 @@ DO I = 1, KOBS
 
     ENDIF
  
-    IF ( .NOT. BTEST(YD_MWAVE_RAD (I) % SCREEN(1), MWAVE_LAND) ) THEN
+    IF ( .NOT. BTEST(YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_LAND) ) THEN
 
       ! Obs over ocean
 
@@ -230,6 +251,14 @@ DO I = 1, KOBS
 
         ENDIF
 
+        ! Over possible snow or sea ice reject sounding channels over coastal areas
+        IF ( (YD_MWAVE_PHYS (I) % TSK < 278.0_JPRB) .OR. (YD_MWAVE_PHYS (I) % SIM /=  0.0_JPRB) ) THEN
+          IF ( (YD_MWAVE_PHYS (I) % LSM /= 0.0_JPRB) .AND. (YD_MWAVE_PHYS (I) % LSM <= RMOSTLY_LAND) &
+            & .AND. ( MWAVE_ID(JSAT) % CHANTYPE(ICHAN) >= MWAVE_CHAN_TROP ) ) THEN
+            YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_COAST)
+          ENDIF
+        ENDIF
+
         ! OROGRAPHY
         Z_OROG = YD_MWAVE_PHYS (I) % OROG / RG  !convert to metres
 
@@ -251,9 +280,31 @@ DO I = 1, KOBS
         ! 118GHz channel orography screening
         IF ( MWAVE_ID(JSAT) % SENSID == INST_ID_MWHS2 ) THEN
 
-          IF( ABS(YD_MWAVE_RAD (I) % LAT) <= 30.0_JPRB ) THEN
+          IF( ABS(YD_MWAVE_RAD (I) % LAT) > 30.0_JPRB ) THEN
 
             IF ( (Z_OROG > 500.0_JPRB) .AND. (ICHAN >= 7 .AND. ICHAN <= 9) ) &
+              & YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_OROG)
+
+            IF ( (Z_OROG > 1500.0_JPRB) .AND. (ICHAN == 5 .OR. ICHAN == 6) ) & 
+            & YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_OROG)
+
+          ELSE
+
+            IF ( (Z_OROG > 1000.0_JPRB) .AND. (ICHAN >= 7 .AND. ICHAN <= 9) ) &
+            & YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_OROG)
+
+            IF ( (Z_OROG > 2000.0_JPRB) .AND. (ICHAN == 5 .OR. ICHAN == 6) ) & 
+            & YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_OROG)
+
+          ENDIF
+        ENDIF
+
+        ! AMSU-A orography screening
+        IF ( MWAVE_ID(JSAT) % SENSID == INST_ID_AMSUA ) THEN
+
+          IF( ABS(YD_MWAVE_RAD (I) % LAT) > 30.0_JPRB ) THEN
+
+            IF ( (Z_OROG > 500.0_JPRB) .AND. (ICHAN == 5) ) &
               & YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_OROG)
 
             IF ( (Z_OROG > 1500.0_JPRB) .AND. (ICHAN == 6) ) & 
@@ -261,7 +312,7 @@ DO I = 1, KOBS
 
           ELSE
 
-            IF ( (Z_OROG > 1000.0_JPRB) .AND. (ICHAN >= 7 .AND. ICHAN <= 9) ) &
+            IF ( (Z_OROG > 1000.0_JPRB) .AND. (ICHAN == 5) ) &
             & YD_MWAVE_RAD (I) % SCREEN(ICHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(ICHAN), MWAVE_OROG)
 
             IF ( (Z_OROG > 2000.0_JPRB) .AND. (ICHAN == 6) ) & 
@@ -316,63 +367,12 @@ ENDIF
 
 DO I = 1, KOBS
 
-  JSAT = YD_MWAVE_RAD (I) % ISAT 
-  INCHAN = MWAVE_ID(JSAT) % NCHANNELS
-
-  IF ( MWAVE_ID(JSAT) % SENSID == INST_ID_AMSUA .AND. ABS(YD_MWAVE_RAD (I) % LAT) > 45.0_JPRB .AND. &
-        & .NOT. BTEST(YD_MWAVE_RAD (I) % SCREEN(1), MWAVE_LAND) ) THEN
-
-    ! AMSU-A - check for sea-ice in observations and compute sea ice emissivity from them (as emis_mw_n.F90)
-    ! (NB latitude restriction beacuse in tropical and midlat oceans this identifies deep 
-    ! convection as sea-ice, which is undesirable)
-    ZFREQ(1:4) = (/ YD_MWAVE_RAD (I) % OBS(1), YD_MWAVE_RAD (I) % OBS(2), &
-               &    YD_MWAVE_RAD (I) % OBS(3), YD_MWAVE_RAD (I) % OBS(15) /)
-
-    CALL AMSU_SFC ( COS(YD_MWAVE_RAD (I) % ZENITH * RADIANS), NINT(YD_MWAVE_PHYS (I) % LSM), &
-               &    YD_MWAVE_PHYS (I) % TSK, ZFREQ, ID_SFC, Z_ICE, ZLPW, ZE_RET, Z_TB_ERR)       
-
-    IF( Z_ICE > 0.5_JPRB ) THEN 
-
-      ! Snow over sea-ice surfaces and sea-ice border regions also included
-      WHERE( MWAVE_ID(JSAT) % CHANTYPE(1:INCHAN) <= MWAVE_CHAN_TROP )
-        YD_MWAVE_RAD (I) % SCREEN (1:INCHAN) = IBSET (YD_MWAVE_RAD (I) % SCREEN(1:INCHAN), MWAVE_OBS_SEA_ICE)
-      ENDWHERE
-
-    ENDIF
-  ENDIF
+  JSAT = YD_MWAVE_RAD (I) % ISAT
 
   ! Further emissivity assignments - AJGDB - tidy all the emissivity assignment
   DO ICHAN = 1, MWAVE_ID(JSAT) % NCHANNELS
 
-    IF( BTEST(YD_MWAVE_RAD (I) % SCREEN(ICHAN),  MWAVE_OBS_SEA_ICE) ) THEN
-
-      ! AMSU-A specific sea-ice processing
-      IF (Z_ICE > 0.5_JPRB) THEN
-
-        ! Use Grody sea-ice / snow surface emissivity estimate
-        SELECT CASE (ICHAN)
-          CASE (1)
-            ICHAN_GRODY=1
-          CASE (2)
-            ICHAN_GRODY=2
-          CASE (3:14)
-            ICHAN_GRODY=3
-          CASE (15)
-            ICHAN_GRODY=4
-          CASE DEFAULT
-            ICHAN_GRODY=1
-        END SELECT
-        YD_MWAVE_RAD (I) % EMIS_RTIN (ICHAN) = ZE_RET(ICHAN_GRODY)
-
-      ELSE
-
-        ! "Open ocean" - force RTTOV to compute sea surface emissivity   
-        ! AJGDB for consistency with clear-sky behaviour, but should actually deal with fractional ice...   
-        YD_MWAVE_RAD (I) % EMIS_RTIN (ICHAN) = RMWAVE_NO_EMIS
-
-      ENDIF
-
-    ELSEIF( BTEST(YD_MWAVE_RAD (I) % SCREEN(ICHAN),  MWAVE_IFS_SEA_ICE) ) THEN 
+    IF( BTEST(YD_MWAVE_RAD (I) % SCREEN(ICHAN),  MWAVE_IFS_SEA_ICE) ) THEN 
 
       IF (YD_MWAVE_PHYS (I) % SIM > 0.5_JPRB) THEN 
         ! Use a default sea ice emissivity if none has been set so far

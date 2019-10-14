@@ -6,7 +6,11 @@ SUBROUTINE msgpass_loadobs(khandle, kret)
 ! P. Marguinaud : 10-10-2013 : Nullify pointers
 ! P. Lean       : 25-11-2014 : Code refactor to allow greater parallelism in io for improved scalability.
 
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM     ,JPRD,    JPIB
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod, only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
@@ -45,7 +49,8 @@ INTEGER(KIND=JPIM)              :: this_io_grpsize, n_tables_read,prev_fblk,prev
 INTEGER(KIND=JPIM)              :: nactive_tables, jtact
 INTEGER(KIND=JPIM), pointer     :: incore(:)
 INTEGER(KIND=JPIM), pointer     :: jncore(:)
-INTEGER(KIND=JPIM)              :: msgoff, nsent
+INTEGER(KIND=JPIB)              :: msgoff  ! use JPIB to avoid integer overflow with large data volumes
+INTEGER(KIND=JPIM)              :: nsent
 INTEGER(KIND=JPIM), allocatable :: jsendreq(:)
 INTEGER(KIND=JPIM), save        :: hc32(0:1) = (/0,0/) ! "HC32" & its reverse/byteswap (to be filled) 
 INTEGER(KIND=JPIM), pointer     :: ioaid(:,:,:) ! A shorthand notation
@@ -58,7 +63,7 @@ LOGICAL, allocatable            :: LL_poolmask(:), LL_filemask(:), LL_lastpool(:
 INTEGER(KIND=JPIM)              :: fast_physproc, xfast, n_messages_required
 INTEGER(KIND=JPIM)              :: imp_type
 INTEGER(KIND=JPIM)              :: nfileno
-REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
+REAL(KIND=JPRD)                 :: ZHOOK_HANDLE
 
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK('MSGPASS_LOADOBS',0,ZHOOK_HANDLE)
@@ -103,7 +108,8 @@ call ODBMP_sync()
 !***************************************************************
 ! Output diagnostics: database info
 !***************************************************************
-call output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,CLmode,io_filesize,io_filesize_default,io_grpsize,hc32,LL_first_time)
+call output_db_diagnostics(waltim,CL_called_from,khandle,dbname,LLiotrace,CLmode,io_filesize,io_filesize_default, &
+                           io_grpsize,hc32,LL_first_time)
 ! Initialize a few variables
 datavolume(:) = 0
 nfiles = 0 ! no. of opened files on this PE
@@ -222,7 +228,8 @@ call ODBMP_global('MAX', istat)
 !************************************************************
 allocate(iope_map(npools+1,nactive_tables))
 iope_map(:,:) = -1 ! Means: Any PE
-call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, global_pool_offset, LL_include_tbl, ntables, active_table_id, .TRUE.)
+call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, global_pool_offset, LL_include_tbl, &
+                  ntables, active_table_id, .TRUE.)
 
 
 !************************************************************
@@ -230,7 +237,8 @@ call assign_iopes(iope_map, ioaid, istat, io_filesize, this_io_grpsize, npools, 
 !************************************************************
 allocate(data_bytes(nactive_tables))
 data_bytes(:) = 0
-call calculate_table_sizes(dbname, cltable, ioaid, istat, data_bytes, npools, ntables, LL_include_tbl, LL_mypool, LLiotrace, LLiomsgpasstrace, maxbytes, active_table_id)
+call calculate_table_sizes(dbname, cltable, ioaid, istat, data_bytes, npools, ntables, LL_include_tbl, LL_mypool, &
+                           LLiotrace, LLiomsgpasstrace, maxbytes, active_table_id)
 
 !-- Make data_bytes-information available for PE#1
 call ODBMP_global('SUM', data_bytes, LDREPROD=.false., root=1)
@@ -278,7 +286,8 @@ do jt=1,ntables
               if (fast_physproc(iope_map(j,jtact))==ODBMP_myproc) then ! If this task is an iope for this pool/table
   
                 nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
-                msgoff = msgoff + nw ! Add up total volume of data that needs to be sent by this PE as required for jncore allocation
+                msgoff = msgoff + nw ! Add up total volume of data that needs to be sent by this
+                                     ! PE as required for jncore allocation
                 n_messages_required = n_messages_required + 1
               endif
             !endif
@@ -362,7 +371,8 @@ do jt=1,ntables
     if (maxval(ioaid(1:npools,jt,IOAID_LENGTH),dim=1)>0) then
       do j=1,npools
         pe = fast_physproc(iope_map(j,jtact))   ! Source PE
-        if (pe /= ODBMP_myproc)then ! If source pe is not this PE, then receive message, otherwise the data has already been put incore so do nothing
+        if (pe /= ODBMP_myproc)then ! If source pe is not this PE, then receive message,
+                                    ! otherwise the data has already been put incore so do nothing
           if (LL_mypool(j)) then
             nw = ioaid(j,jt,IOAID_LENGTH)/sizeof_int
             if (LL_poolmask(j) .AND. nw > 0) then

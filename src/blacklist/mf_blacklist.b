@@ -41,6 +41,15 @@
 !    12/02/2016  F. Suzat: Add MWHS2, SSMIS F19
 !    12/07/2016  C.Payan: SATZA used for satob (instead of lat/lon masks), GOES-16(R) added
 !    11/07/2017  C.Payan: ScatSat-1 added, base 43t2
+<<<<<<< HEAD
+=======
+!    05/07/2018  D.Raspaud: blacklisting of FY-3C GPSRO data in the lower troposphere + prepare METOP-C 
+!    25/09/2018  F. Suzat, P. Chambon: add AMSR2, NOAA20/ATMS, METOP-C/AMUA and MHS
+!    26/09/2018  F. Duruisseau: add bayrad data selection
+!    27/09/2018  C.Payan: METOP-C, CFOSAT, OceanSat-3, HY-2B, scatt section, added
+!    28/09/2018  C.Payan: GOES-17, METOP-3(C), section satob, added
+!    14/11/2018  M. Martet: add Ajaccio radar (07760)
+>>>>>>> mf-CY46T1_bf.02
 
 ! FAILCODE :
 const monthly = 1;
@@ -105,8 +114,12 @@ const cris = 27;
 const envisat  = 60;
 const msg = 21;
 const msg_hr = 29;
+const abi = 44;
 const ahi = 56;
 const mwhs2 = 73;
+const mtvzagy = 76;
+const amsr2 = 63;
+const mwri = 43;
 
 ! INSTRM :
 const gome = 170;
@@ -331,6 +344,7 @@ external elevation is SPECIAL;     !12) = 'ELEVATION'    ! antenna elevation for
 external winchan_dep2 is SPECIAL;  !13) = 'WINCHAN_DEP2' ! alternative window channel dep
 external tausfc is SPECIAL;        !14) = 'TAUSFC'       ! channel surface transmittance
 external csr_pclear is SPECIAL;    !15) = 'CSR_PCLEAR'   !
+external azimuth is SPECIAL;       !16) = 'AZIMUTH'      ! azimuth for radar
 
 !===========================================================================
 !
@@ -455,8 +469,9 @@ endif;
 
 if (OBSTYP = scatt) then
 !  002 - ERS-2
-!  004 - METOP 2(A), 003 - METOP 1(B)
+!  004 - METOP 2(A), 003 - METOP 1(B), 005 - METOP 3(C),
 !  281 - QUIKSCAT
+<<<<<<< HEAD
 !  421 - OCEANSAT-2, 422 - SCATSAT-1
 !  502 - HY-2A
 !  801 - ISS
@@ -464,6 +479,17 @@ if (OBSTYP = scatt) then
     !if STATID notin ("     002","     004","     003" !CP TORM after testing
     !                ,"     281","     421","     502","     801") then fail (CONSTANT); endif;
     if (SATELLITE_IDENTIFIER) notin (2,4,3,281,421,422,502,801) then fail (CONSTANT); endif;
+=======
+!  421 - OCEANSAT-2, 422 - SCATSAT-1, 423 - OCEANSAT-3
+!  502 - HY-2A, 503 -  HY-2B, !to confirm 524 - FY-3E
+!  801 - ISS, 802 - CFOSAT 
+
+    if (SATELLITE_IDENTIFIER) notin (2,4,3,5
+                                    ,281
+                                    ,421,422,423
+                                    ,502,503
+                                    ,801,802) then fail (CONSTANT); endif;
+>>>>>>> mf-CY46T1_bf.02
 
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
 
@@ -485,8 +511,9 @@ if (OBSTYP = satem) then
        if (OBS_VALUE-FG_DEPARTURE < 50) or (OBS_VALUE-FG_DEPARTURE > 350) then 
                fail(CONSTANT); endif;
      else
-       if (OBS_VALUE < 150) or (OBS_VALUE > 350) then fail(CONSTANT); endif;
-       if (OBS_VALUE-FG_DEPARTURE < 150) or (OBS_VALUE-FG_DEPARTURE > 350) then 
+!F Suzat: in low frequency channel there is some time very low value on ocean
+       if (OBS_VALUE < 50) or (OBS_VALUE > 350) then fail(CONSTANT); endif;
+       if (OBS_VALUE-FG_DEPARTURE < 50) or (OBS_VALUE-FG_DEPARTURE > 350) then 
                fail(CONSTANT); endif;
      endif;
      if (abs(FG_DEPARTURE) > 20) then fail(CONSTANT); endif;
@@ -580,6 +607,70 @@ if (OBSTYP = satem) then
 
     endif;     ! SENSOR mwhs2
 
+!    MTVZAGY selection -------------------------------------------------
+
+    if (SENSOR = mtvzagy) then
+
+      if RLSMASK > 0.01 then ! Land
+	fail(CONSTANT);  ! chan25 89ghz is KO -> 37ghz is used for cloud Screening, valid over sea only
+        ! Blacklist sounding channels depending on the model orography
+        if (PRESS in (15,16,17))  and (MODORO > 500)  then fail(CONSTANT); endif;
+        if (PRESS in (18,19))  and (MODORO > 1500) then fail(CONSTANT); endif;
+        if (PRESS in (27,28)) and (MODORO > 1000) then fail(CONSTANT); endif;
+        if (PRESS in (29))   and (MODORO > 1500) then fail(CONSTANT); endif;
+
+        ! Avoid snow covered lands for near surface H2O sounding channels
+        ! and for QC window channels
+        if ((abs(LAT) > 55. or MODTS < 278.)) and (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29))
+           then fail(CONSTANT); endif;
+
+        ! Remove coasts
+        if (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29)) and (RLSMASK < 0.5) then fail(CONSTANT); endif;
+
+      else ! Sea and Sea Ice
+
+        ! Avoid sea-ice and cold sea for SSMI like surface channels
+        if ((MODTS < 278.) or (abs(LAT) > 55.) ) and (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29))
+           then fail(CONSTANT); endif;
+
+      endif;
+
+      if (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14)) then fail(CONSTANT); endif;
+    !flo disable mtvzagy 
+      if (PRESS in (1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29)) then fail(EXPERIMENTAL); endif;
+    endif;     ! SENSOR mtvzagy
+
+!    AMSR2 selection -------------------------------------------------
+
+    if (SENSOR = amsr2) then
+
+      if RLSMASK > 0.01 then ! Land
+	     fail(CONSTANT);
+      else ! Sea and Sea Ice
+        ! Avoid sea-ice and cold sea for SSMI like surface channels
+        if ((MODTS < 278.) or (abs(LAT) > 55.) ) then 
+            fail(CONSTANT);
+        else
+            fail(EXPERIMENTAL);
+        endif;
+      endif;
+    endif;     ! SENSOR amsr2
+
+!    MWRI selection -------------------------------------------------
+
+    if (SENSOR = mwri) then
+
+      if RLSMASK > 0.01 then ! Land
+             fail(CONSTANT);
+      else ! Sea and Sea Ice
+        ! Avoid sea-ice and cold sea for SSMI like surface channels
+        if ((MODTS < 278.) or (abs(LAT) > 55.) ) then
+            fail(CONSTANT);
+        else
+            fail(EXPERIMENTAL);
+        endif;
+      endif;
+    endif;     ! SENSOR mwri
 
 !      SSMI selection ----------------------------------------------------
 
@@ -801,9 +892,14 @@ if (OBSTYP = satem) then
 !       AMSU-A selection -------------------------------------------------------
 
     if (SENSOR = amsua) then
+<<<<<<< HEAD
 
         if (STATID = "     003") and (PRESS in (7))               then fail(CONSTANT); endif;
         if (STATID = "     004") and (PRESS in (7,8))             then fail(CONSTANT); endif;
+=======
+               
+        if (STATID = "     004") and (PRESS in (7))               then fail(CONSTANT); endif;
+>>>>>>> mf-CY46T1_bf.02
         if (STATID = "     206") and (PRESS in (6,11))            then fail(CONSTANT); endif;
         if (STATID = "     207") and (PRESS in (5,6,7,8,9,10,12)) then fail(CONSTANT); endif;
         if (STATID = "     222") and (PRESS in (7))               then fail(CONSTANT); endif;
@@ -958,7 +1054,7 @@ if (OBSTYP = satem) then
            if (MODTS < 271.45) and PRESS in (4,5,6,7,8) then fail(CONSTANT); endif;
         endif;
 
-        if PRESS in (5) then fail(EXPERIMENTAL); endif;
+        if PRESS in (5,7) then fail(EXPERIMENTAL); endif;
 
     endif;
 
@@ -972,7 +1068,21 @@ if (OBSTYP = satem) then
           if (MODTS < 271.45) and PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
         endif;
 
-        if PRESS in (5,6,7,8,9,10) then fail(EXPERIMENTAL); endif;
+        if PRESS in (5,6,7,9) then fail(EXPERIMENTAL); endif;
+
+    endif;
+
+    if (SENSOR = abi) then
+
+        if PRESS in (1,11,12) then fail(CONSTANT); endif;
+
+        if (RLSMASK >= 0.1) then  ! terre
+          if PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
+        else
+          if (MODTS < 271.45) and PRESS in (5,6,7,8,9,10) then fail(CONSTANT); endif;
+        endif;
+
+        if PRESS in (5,6,7,9) then fail(EXPERIMENTAL); endif;
 
     endif;
 
@@ -986,8 +1096,6 @@ if (OBSTYP = satem) then
            if (MODTS < 271.45) and PRESS in (3,4) then fail(CONSTANT); endif;
         endif;
  
-        if PRESS in (3,4) then fail(EXPERIMENTAL); endif;
-
     endif;
 
 endif;
@@ -997,12 +1105,12 @@ endif;
 if (OBSTYP = satob) then
     if VARIAB notin (u,v) then fail(CONSTANT); endif;
 
-!  004 - METOP 2(A), 003 - METOP 1(B), 852 - dualMETOP
+!  004 - METOP 2(A), 003 - METOP 1(B), 005 - METOP 3(C), 852 - dualMETOP
 !  052 - MET 5,      053 - MET 6,      054 - MET 7
 !  055 - MET 8,      056 - MET 9,      057 - MET 10,    070 - MET 11
 !  171 - MTSAT 1R    172 - MTSAT 2,    173 - Himawari 8 174 - Himawari 9
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
-!  258 - GOES 14,    259 - GOES 15,    270 - GOES 16(R)
+!  258 - GOES 14,    259 - GOES 15,    270 - GOES 16(R),    271 - GOES 17(S)
 !  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19,  224 - NPP
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
@@ -1023,6 +1131,7 @@ if (OBSTYP = satob) then
 !  Blacklist channels by satellites
     if (SATELLITE_IDENTIFIER =   4) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER =   3) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER =   5) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 852) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER =  53) and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER =  54) and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
@@ -1040,6 +1149,7 @@ if (OBSTYP = satob) then
     if (SATELLITE_IDENTIFIER = 258) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 259) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 270) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 271) and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 783) and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 784) and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 206) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
@@ -1065,7 +1175,11 @@ if (OBSTYP = satob) then
 
             if (CODTYP = 90) then ! winds in BUFR: QI-blacklist
 
+<<<<<<< HEAD
                 if (SATELLITE_IDENTIFIER) in (224,270) then
+=======
+                if (SATELLITE_IDENTIFIER) in (224,270,271) then
+>>>>>>> mf-CY46T1_bf.02
                   if (QI_NOFC>100) then fail(MONTHLY); endif;
                   qi = QI_NOFC - 5;
                 else
@@ -1118,11 +1232,20 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
    ! blacklist very high measurements
    if (PRESS_RL >= 50000.) then fail(CONSTANT); endif;
 
-   ! blacklist METOP/GRAS measurements, METOP-A and METOP-B
-   if STATID in ("     004","     003") then
+   ! blacklist METOP/GRAS measurements, METOP-A and METOP-B, METOP-C 
+   if STATID in ("     004","     003","     005") then
       ! remove all data below 8 km
       if (PRESS_RL < 8000.) then fail(CONSTANT); endif;
    endif;
+
+   ! blacklist FY3-C/GNOS measurements 
+   if STATID in ("     522") then
+      ! in tropics remove data below 10 km
+      if (abs(LAT) <= 20.) and (PRESS_RL < 10000.) then fail(CONSTANT); endif;
+      ! in extra-tropical regions remove data below 8 km
+      if (abs(LAT) > 20.) and (PRESS_RL < 8000.) then fail(CONSTANT); endif;
+   endif;
+
 
 endif;  ! GPSRO
 
@@ -1130,6 +1253,7 @@ endif;  ! GPSRO
 
 if (SENSOR = iasi) then
 
+<<<<<<< HEAD
        if (PRESS >= 0) then
           if (RLSMASK >= 0.1) then ! land
              if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173,  180,  185,
@@ -1142,6 +1266,37 @@ if (SENSOR = iasi) then
 !             else
 !                fail(EXPERIMENTAL);
 !             endif;
+=======
+   ! AROME
+   if (MODTOP > arometop_thld) then
+
+      ! channels assimilated whatever the surface type
+      if (PRESS notin (2701,2910,2991,2993,3002,3008,3014,3027)) then
+         if (RLSMASK >= 0.1) then ! land
+            if PRESS notin (327,345,350,356,375,383,386,398,401,404,407,410,414,426,428,432,434,439,445,457,515,1191,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
+               fail(CONSTANT);
+            endif;
+         else ! sea
+            if (MODTS < 271.45) then ! seaice
+               fail(CONSTANT);
+            else ! open sea
+               if PRESS notin (327,345,350,356,375,383,386,398,401,404,407,410,414,426,428,432,434,439,445,457,515,1191,1194,1271,2951,2958,3049,3058,3105,5368,5383,5397,5401,5403,5405,5483) then ! not assimilated
+                fail(CONSTANT);
+               endif;
+            endif;
+         endif;
+      endif;
+
+   ! ARPEGE / ALADIN
+   else
+
+      ! channels assimilated whatever the surface type
+       if (PRESS notin (49,51,55,57,59,61,63,66,79,81,83,85,87,104,109,111,113,116,122,125,128,131,133,135,138,141,144,146,148,151,154,157,159,161,163,167,170,173,176,179,180,185,187,193,199,205,207,210,212,214,217,219,222,224,226,230,232,239,242,246,254,260,265,267,269,275,280,282,294,296,299,306,2701,2910,2991,2993,3002,3008,3014,3027)) then
+          if (RLSMASK >= 0.1) then ! land
+             if PRESS notin (323, 327,329, 345,347, 350,354, 356,360, 366, 373, 375,383,386, 398,401,404,407,410,414, 426, 428,432,434,439,445,457,515, 1191,1271,2951,2958,3049,3058,3105,3577,5368,5383,5397,5401,5403,5405,5483,1479,1587,1626,1643,1652) then ! not assimilated
+                fail(CONSTANT);
+             endif;
+>>>>>>> mf-CY46T1_bf.02
           else ! sea
              if (MODTS < 271.45) then ! seaice
                 if PRESS notin (51,  63,   85,   104,  109,  167,  173, 180,  185,  193,
@@ -1222,8 +1377,19 @@ if (OBSTYP = radar)  then
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
+<<<<<<< HEAD
 
        if (elevation < 1) then  fail(EXPERIMENTAL); endif;
+=======
+       if (statid ='   07760') then 
+         ! pour elevation 0.4
+         if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
+         ! pour elevation 0.8
+         if (elevation>0.6) and (elevation<=1.1) and (azimuth>=14) and (azimuth<=113) then fail(CONSTANT); endif;
+         ! pour elevation 1.4
+         if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
+       endif; ! fin Ajaccio
+>>>>>>> mf-CY46T1_bf.02
     endif;
 
  ! remove humitity from radar
@@ -1240,8 +1406,19 @@ if (OBSTYP = radar)  then
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
+<<<<<<< HEAD
 
        if (elevation < 1) then  fail(EXPERIMENTAL); endif;
+=======
+       if (statid ='   07760') then 
+         ! pour elevation 0.4
+         if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
+         ! pour elevation 0.8
+         if (elevation>0.6) and (elevation<=1.1) and (azimuth>=14) and (azimuth<=113) then fail(CONSTANT); endif;
+         ! pour elevation 1.4
+         if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
+       endif; ! fin Ajaccio
+>>>>>>> mf-CY46T1_bf.02
     endif;
 
  ! remove bad stations for doppler wind
@@ -1259,6 +1436,7 @@ if (OBSTYP = radar)  then
       if (statid ='   07606') and (elevation < 1.2) then  fail(CONSTANT); endif; ! Momuy
 !      if (statid ='   07471') then fail(CONSTANT); endif;
 !      if (statid ='   07572') then  fail(CONSTANT); endif;
+<<<<<<< HEAD
 
       if (statid ='   02606') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
       if (statid ='   02666') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
@@ -1287,6 +1465,17 @@ if (OBSTYP = radar)  then
       ! All winds are in passive mode!
       fail(EXPERIMENTAL);
      endif;
+=======
+       if (statid ='   07760') then 
+         ! pour elevation 0.4
+         if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
+         ! pour elevation 0.8
+         if (elevation>0.6) and (elevation<=1.1) and (azimuth>=14) and (azimuth<=113) then fail(CONSTANT); endif;
+         ! pour elevation 1.4
+         if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
+       endif; ! fin Ajaccio
+    endif;
+>>>>>>> mf-CY46T1_bf.02
 
 !  if ( NANDAT = 20071207 and NANTIM = 210000  )  then
 !   if ( VARIAB = rad_wind ) then
@@ -1300,6 +1489,37 @@ if (OBSTYP = radar)  then
 
 endif;  ! RADAR
 
+!-------------------- BAYRAD DATA SELECTION ------------------------
+! diseable data exp
+if (OBSTYP = satem) then
+  if ( VARIAB > 500   ) then fail(CONSTANT); endif; 
+endif;  ! BAYRAD
+
+! saphir
+if (OBSTYP = satem) and (SENSOR = saphir) and ((VARIAB = 2) or (VARIAB = 7) or (VARIAB = 29)) then
+  ! only on sea
+  if (RLSMASK >= 0.01) then ! land
+    fail(CONSTANT);
+  endif;
+  if ( abs(LAT) > 30. ) then ! tropics only
+    fail(CONSTANT);
+  endif;
+endif;
+
+
+! mhs
+if (OBSTYP = satem) and (SENSOR = mhs) and ((VARIAB = 2) or (VARIAB = 7) or (VARIAB = 29)) then
+  ! only on sea
+  if (RLSMASK >= 0.01) then ! land
+    fail(CONSTANT);
+  endif;
+  if ( abs(LAT) > 30. ) then ! tropics only
+    fail(CONSTANT);
+  endif;
+endif;
+
 !===========================================================================
+
+
 
 

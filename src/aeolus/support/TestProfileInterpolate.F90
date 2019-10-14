@@ -8,7 +8,6 @@ program TestProfileInterpolate
   ! created:     11-Nov-2004
   !
   ! Modifications:
-  ! 30-Jun-2006  D. Tan       Null use of ParKind1 module
   ! 16-Oct-2007  J. de Kloe   added tests for handling cases with 
   !                           zero or 1 valid datapoints in the profile
   ! 14-Aug-2009  J. de Kloe   add some explicit spaces between numbers
@@ -18,13 +17,13 @@ program TestProfileInterpolate
   ! 02-Nov-2012  J. de Kloe   remove unused use imports
   ! 25-Feb-2014  J. de Kloe   move a print statement to suppress
   !                           a gfortran warning
+  ! 19-Nov-2015  J. de Kloe   add error_flag to delete_profile
   !
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ProfileInterpolate, only: init_profile
-  USE ProfileInterpolate, only: interpolate, print_profile
+  USE ProfileInterpolate, only: interpolate, PrintProfile
   USE ProfileInterpolate, only: profile_type
   USE ProfileInterpolate, only: delete_profile
   USE ProfileInterpolate, only: interp_type_log, interp_type_linear, &
@@ -126,7 +125,8 @@ program TestProfileInterpolate
   IF (error_flag .ne. no_error) &
        call program_abort1(error_flag,"init_profile")
 
-  !call print_profile(pressure_profile3)
+  !call PrintProfile(pressure_profile3,"pressure",PrintAll=.true.,&
+  !                  error_flag)=error_flag))
 
 ! TODO: an accuracy of 12 seems to much for now, I have to investigate why. 
 !       Probably some constants are not yet r8_ type. JK
@@ -168,9 +168,15 @@ program TestProfileInterpolate
   close(fileunit)
   call free_lun(fileunit)
 
-  call delete_profile(pressure_profile1)
-  call delete_profile(pressure_profile2)
-  call delete_profile(pressure_profile3)
+  call delete_profile(pressure_profile1,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
+  call delete_profile(pressure_profile2,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
+  call delete_profile(pressure_profile3,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
 
   ! a test for a totally artificial profile
 
@@ -259,7 +265,8 @@ program TestProfileInterpolate
   print *,"ENDREALACC"
 
   print *,"testprint artificial_profile6:"
-  call print_profile(artificial_profile6)
+  call PrintProfile(artificial_profile6, "artificial_profile6", &
+                    PrintAll=.true., error_flag=error_flag)
 
   call convert_log_to_normal(artificial_profile1, error_flag, &
                              below_this_is_zero=-1._r8_)
@@ -268,12 +275,24 @@ program TestProfileInterpolate
 
   print *,"succesfully called convert_log_to_normal()"
 
-  call delete_profile(artificial_profile1)
-  call delete_profile(artificial_profile2)
-  call delete_profile(artificial_profile3)
-  call delete_profile(artificial_profile4)
-  call delete_profile(artificial_profile5)
-  call delete_profile(artificial_profile6)
+  call delete_profile(artificial_profile1,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
+  call delete_profile(artificial_profile2,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
+  call delete_profile(artificial_profile3,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
+  call delete_profile(artificial_profile4,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
+  call delete_profile(artificial_profile5,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
+  call delete_profile(artificial_profile6,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
 
   ! a test for a totally artificial profile
   ! consisting of missing numbers only
@@ -297,7 +316,8 @@ program TestProfileInterpolate
        call program_abort1(error_flag,"init_profile")
 
 !  print *,"testprint missing_only_profile:"
-!  call print_profile(artificial_profile1)
+  call PrintProfile(artificial_profile1, "missing_only_profile", &
+                    PrintAll=.true., error_flag=error_flag)
 
   print *,"REALACC(12)"
   wanted_z = 0.5_r8_
@@ -309,7 +329,9 @@ program TestProfileInterpolate
 
   print *,"ENDREALACC"
 
-  call delete_profile(artificial_profile1)
+  call delete_profile(artificial_profile1, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
 
   ! a test for a totally artificial profile 
   ! consisting of just a single number
@@ -336,23 +358,30 @@ program TestProfileInterpolate
        call program_abort1(error_flag,"init_profile")
 
 !  print *,"testprint single_point_profile:"
-!  call print_profile(artificial_profile1)
+  call PrintProfile(artificial_profile1, "single_point_profile", &
+                    PrintAll=.true., error_flag=error_flag)
 
-  print *,"REALACC(12)"
   wanted_z = 0.5_r8_
   val1 = interpolate(artificial_profile1,wanted_z)
+
+  print *,"REALACC(12)"
   print *,"wanted_z = ",wanted_z," val1 = ",val1
+  print *,"ENDREALACC"
 
 !  print *,"testprint single_point_profile:"
-!  call print_profile(artificial_profile1)
+  call PrintProfile(artificial_profile1, "single_point_profile", &
+                    PrintAll=.true., error_flag=error_flag)
 
   wanted_z = 1.5_r8_
   val1 = interpolate(artificial_profile1,wanted_z)
-  print *,"wanted_z = ",wanted_z," val1 = ",val1
 
+  print *,"REALACC(12)"
+  print *,"wanted_z = ",wanted_z," val1 = ",val1
   print *,"ENDREALACC"
 
-  call delete_profile(artificial_profile1)
+  call delete_profile(artificial_profile1, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort1(error_flag,"delete_profile")
 
   goto 111 
 

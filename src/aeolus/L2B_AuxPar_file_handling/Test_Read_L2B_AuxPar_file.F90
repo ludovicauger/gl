@@ -10,7 +10,6 @@ program TestReadL2BauxPar
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Read_L2B_AuxPar_data, only: InitRead_L2B_AuxPar_fileModule,&
                                   Read_L2B_AuxPar_file
   USE L2B_AuxPar_DataStructure, only: Init_L2B_AuxPar, L2B_AuxPar_Type, &

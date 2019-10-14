@@ -15,16 +15,19 @@ subroutine mwave_share_rtcoeff (conv_rain, conv_snow, ksat)
 !  2.0      24/09/2007   Copied for use with MWAVE   (P. Bauer)
 
 ! Imported Parameters:
+!INTF_OFF
 use rttov_const, only: rho_rain, rho_snow
 use mwave_const, only: coef_rttov, coef_scatt
 
 use yomhook , only : lhook, dr_hook
+!INTF_ON
 use parkind1, only : jprb, jpim
 
 implicit none
 
 real (kind=jprb),    intent (out), dimension (2) :: conv_rain, conv_snow
 integer (kind=jpim), intent (in)                 :: ksat  ! Satellite index
+!INTF_END
 
 !* Local variables
 real (kind=jprb) :: zhook_handle

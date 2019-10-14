@@ -1,5 +1,5 @@
 !OCL NOEVAL
-SUBROUTINE TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
+SUBROUTINE TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX,YDSP)
 
 !* TRANSDIR_NHCONV - Conversion of NH variables (model to file and vice-versa)
 !                    Direct spectral transforms.
@@ -14,6 +14,9 @@ SUBROUTINE TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 !    PSPD            : NH pressure departure variable
 !    PSVD            : NH vertical divergence variable
 !    PSNHX           : NH "X" part of the total divergence.     
+!
+!  * OUTPUT: 
+!    YDSP            : spectral variable in which transformed information is written
 
 ! Externals
 ! ---------
@@ -33,6 +36,7 @@ SUBROUTINE TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 ! -------------
 !   18-Jul-2005 R. Brozkova: old VDAUX => "X" term         
 !   13-Oct-2005 K. Yessad  : B-level parallelisation.
+!      Aug 2016 O. Marsden : Removed use of SPA3, replaced by explicit spectral argument
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -40,18 +44,18 @@ USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : LNHX
-USE YOMSP    , ONLY : SPA3
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
-LOGICAL,INTENT(IN)         :: LDMODEL_TO_FILE 
-REAL(KIND=JPRB),INTENT(IN) :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSVD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
-REAL(KIND=JPRB),INTENT(IN) :: PSNHX(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+LOGICAL             ,INTENT(IN)    :: LDMODEL_TO_FILE 
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSPD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSVD(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB)     ,INTENT(IN)    :: PSNHX(YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSP
 
 !------------------------------------------------------------------------------
 
@@ -74,16 +78,16 @@ ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, NFLSUR=>YDDIMV%NFLSUR, &
 !     ------------------------------------------
 
 ! * pressure departure variable
-CALL REESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SPD,PSPD)
+CALL REESPE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%SPD,PSPD)
 
 ! * pseudo vertical divergence variable
-CALL REESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%SVD,PSVD)
+CALL REESPE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%SVD,PSVD)
 
 ! * transform only if transformation
 !   from file to model (to initialize NHX variable)
 IF ( LNHX.AND.(.NOT.LDMODEL_TO_FILE) ) THEN
   ! "X" part of the total divergence
-  CALL REESPE(YDGEOMETRY,NFLSUR,NFLEVG,SPA3%NHX,PSNHX)
+  CALL REESPE(YDGEOMETRY,NFLSUR,NFLEVG,YDSP%NHX,PSNHX)
 ENDIF
 
 !------------------------------------------------------------------------------

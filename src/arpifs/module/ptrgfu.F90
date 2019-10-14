@@ -10,6 +10,8 @@ SAVE
 
 !*    Pointers for cumulated fluxes diagnostics (CFU).
 
+TYPE TCFUPTR
+
 INTEGER(KIND=JPIM) :: MSTRDU  ! pointer for "U-wind gravity wave stress" flux
 INTEGER(KIND=JPIM) :: MSTRDV  ! pointer for "V-wind gravity wave stress" flux
 INTEGER(KIND=JPIM) :: MSTRCU  ! pointer for "contribution of convection to U" flux
@@ -52,6 +54,7 @@ INTEGER(KIND=JPIM) :: MFRTHC0 ! pointer for "top clear sky longwave radiative" f
 INTEGER(KIND=JPIM) :: MFRSOC1 ! pointer for "surface clear sky shortwave radiative" flux
 INTEGER(KIND=JPIM) :: MFRTHC1 ! pointer for "surface clear sky longwave radiative" flux
 INTEGER(KIND=JPIM) :: MFRSDNI ! pointer for "surface direct normal irradiance" flux
+INTEGER(KIND=JPIM) :: MFRSGNI ! pointer for "surface global normal irradiance" flux
 INTEGER(KIND=JPIM) :: MFRSOPS ! pointer for "surface parallel solar" flux
 INTEGER(KIND=JPIM) :: MFRSOPT ! pointer for "top parallel solar" flux
 INTEGER(KIND=JPIM) :: MFRSOLU ! pointer for "surface downward moon radiation" flux
@@ -76,6 +79,8 @@ INTEGER(KIND=JPIM) :: MNEBBAS ! pointer for "low cloud cover"
 INTEGER(KIND=JPIM) :: MFGEL   ! pointer for "deep frost" flux
 INTEGER(KIND=JPIM) :: MFGELS  ! pointer for "surface frost" flux
 INTEGER(KIND=JPIM) :: MFDUTP  ! pointer for "filtered duration of total precipitations" flux
+
+END TYPE TCFUPTR
 
 !     -----------------------------------------------------------------
 END MODULE PTRGFU

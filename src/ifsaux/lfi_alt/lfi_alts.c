@@ -2035,3 +2035,6 @@ void lfi_alts_size_ (integer64 * KREP, character * CDNOMF1, integer64 * KSIZE, c
   lfi_alts_pack (KREP, CDNOMF1, CDNOMF2, CDNOMF1_len, CDNOMF2_len, FH_KIND_RECORD, &offset);
   *KSIZE = offset;
 }
+
+
+

@@ -15,9 +15,6 @@ real(kind=b2o_double), pointer :: sat(:,:)
 real(kind=b2o_double), pointer :: scatt(:,:)
 real(kind=b2o_double), pointer :: scatt_body(:,:)
 
-real(kind=b2o_double) :: lat, lon
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: iobs, jobs, k
 
 integer(kind=b2o_int), parameter :: n_solutions = 4
@@ -25,7 +22,11 @@ integer(kind=b2o_int), parameter :: n_variables = 4
 
 character(len=16) :: statid
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -48,40 +49,31 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i5.5)') satid
-  end if
+  write (statid,'(i5.5)') b2o_get_int(handle, "satelliteIdentifier")
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = n_solutions
-  hdr(iobs,i_sensor) = 313
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = n_solutions
+  hdr(iobs,hdr_sensor) = 313
 
   solution_loop: do k = 1, n_solutions
 
-    call convert(handle, 011011, g_dd, k)
-    call convert(handle, 011012, g_ff, k)
-    call convert(handle, 0, g_scatu, k)
-    call convert(handle, 0, g_scatv, k)
+    call append("windDirectionAt10M", g_dd, k)
+    call append("windSpeedAt10M", g_ff, k)
+    call append("", g_scatu, k)
+    call append("", g_scatv, k)
 
   end do solution_loop
 
-  sat(iobs,k_satid) = satid
-  sat(iobs,k_satinst) = 313  ! SeaWinds (002019)
+  sat(iobs,sat_satellite_identifier) = b2o_get_int(handle, "satelliteIdentifier")
+  sat(iobs,sat_satellite_instrument) = 313  ! SeaWinds (002019)
 
-  scatt(iobs,idx_scatt%l_cellno) = b2o_get_real(handle, 006034)
-  scatt(iobs,idx_scatt%l_nretr_amb) = b2o_get_int(handle, 021101)
-  scatt(iobs,idx_scatt%l_prodflag) = b2o_get_real(handle, 021109)
+  scatt(iobs,scatt_cellno) = b2o_get_int(handle, "crossTrackCellNumber")
+  scatt(iobs,scatt_nretr_amb) = b2o_get_int(handle, "numberOfVectorAmbiguities")
+  scatt(iobs,scatt_prodflag) = b2o_get_int(handle, "seawindsWindVectorCellQuality")
 
 end do subset_loop
 
@@ -89,6 +81,7 @@ if (lhook) call dr_hook('b2o_convert_qscat',1,zhook_handle)
 
 contains
 
+<<<<<<< HEAD
 subroutine convert(handle, descriptor, varno, k)
 
     implicit none
@@ -98,24 +91,21 @@ subroutine convert(handle, descriptor, varno, k)
     integer(kind=b2o_int), intent(in) :: k
     real(kind=b2o_double) :: obsvalue
     real(kind=b2o_hookt) :: hook_handle
+=======
+subroutine append(key, varno, k)
+>>>>>>> mf-CY46T1_bf.02
 
-    if (lhook) call dr_hook("b2o_convert_qscat:convert", 0, hook_handle)
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
+    integer(b2o_int), intent(in) :: k
 
     jobs = jobs + 1
-    obsvalue = -nvind
 
-    if (descriptor /= 0) then
-        obsvalue = b2o_get_real(handle, descriptor, rank=k)
-    end if
-
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_scat_cha
-    body(jobs,j_press) = k
-    body(jobs,j_obsvalue) = obsvalue
-
-    scatt_body(jobs,idx_scatt_body%m_invresid) = b2o_get_real(handle, 021104, rank=k)
-
-    if (lhook) call dr_hook("b2o_convert_qscat:convert", 1, hook_handle)
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_scat_cha
+    body(jobs,body_vertco_reference_1) = k
+    body(jobs,body_obsvalue) = b2o_get_real(handle, key, rank=k)
+    scatt_body(jobs,scatt_body_invresid) = b2o_get_real(handle, "likelihoodComputedForSolution", rank=k)
 
 end subroutine
 

@@ -1,4 +1,4 @@
-SUBROUTINE TM5_IBUD(KIDIA, KFDIA, KLON, PRR, PRJ, PY, PCR2, PCR3)
+SUBROUTINE TM5_IBUD(YGFL,KIDIA,KFDIA,KLON,PRR,PRJ,PY,PCR2,PCR3)
 
 !**   DESCRIPTION 
 !     ----------
@@ -48,7 +48,7 @@ SUBROUTINE TM5_IBUD(KIDIA, KFDIA, KLON, PRR, PRJ, PY, PCR2, PCR3)
 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOM_YGFL , ONLY : YGFL
+USE YOM_YGFL , ONLY : TYPE_GFLD
 USE TM5_CHEM_MODULE , ONLY : NRJ, NRR, NREAC
 USE TM5_PHOTOLYSIS_NEW , ONLY : NPHOTO
 
@@ -58,6 +58,7 @@ IMPLICIT NONE
 !*       0.1  ARGUMENTS
 !             ---------
 
+TYPE(TYPE_GFLD)   ,INTENT(INOUT):: YGFL
 INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA , KFDIA , KLON
 REAL(KIND=JPRB),INTENT(IN)    :: PY(KLON,YGFL%NCHEM+3)  ! concentrations
 REAL(KIND=JPRB),INTENT(IN)    :: PRJ(KLON,NPHOTO)  ! photolysis reaction rates at specific level
@@ -77,27 +78,27 @@ INTEGER(KIND=JPIM) :: JL, JR, J1, J2
 
 IF (LHOOK) CALL DR_HOOK('TM5_IBUD',0,ZHOOK_HANDLE )
 
-      DO JR=1_JPIM,NPHOTO !photolysis rates
-         J1=NRJ(JR)
-         DO JL=KIDIA,KFDIA
-               IF(J1 > 0_JPIM) PCR2(JL,JR)=PCR2(JL,JR)+PRJ(JL,JR)*PY(JL,J1)
-         ENDDO
-      ENDDO!JR=1,nj
+ DO JR=1_JPIM,NPHOTO !photolysis rates
+    J1=NRJ(JR)
+    DO JL=KIDIA,KFDIA
+      IF(J1 > 0_JPIM) PCR2(JL,JR)=PCR2(JL,JR)+PRJ(JL,JR)*PY(JL,J1)
+    ENDDO
+ ENDDO!JR=1,nj
 
 
-      DO JR=1_JPIM,NREAC !reactions
-         J1=NRR(JR,1) !make sure J1 > 0
-         J2=NRR(JR,2)
-         IF (J2 > 0_JPIM) THEN
-           DO JL=KIDIA,KFDIA
-             PCR3(JL,JR)= PCR3(JL,JR)+PY(JL,J1)*PY(JL,J2)*PRR(JL,JR)
-           ENDDO
-         ELSE
-           DO JL=KIDIA,KFDIA
-             PCR3(JL,JR)= PCR3(JL,JR)+PY(JL,J1)*PRR(JL,JR)
-           ENDDO
-         ENDIF
-      ENDDO  !JR=1,nreac
+ DO JR=1_JPIM,NREAC !reactions
+    J1=NRR(JR,1) !make sure J1 > 0
+    J2=NRR(JR,2)
+    IF (J2 > 0_JPIM) THEN
+      DO JL=KIDIA,KFDIA
+        PCR3(JL,JR)= PCR3(JL,JR)+PY(JL,J1)*PY(JL,J2)*PRR(JL,JR)
+      ENDDO
+    ELSE
+      DO JL=KIDIA,KFDIA
+        PCR3(JL,JR)= PCR3(JL,JR)+PY(JL,J1)*PRR(JL,JR)
+      ENDDO
+    ENDIF
+ ENDDO  !JR=1,nreac
 
 
 

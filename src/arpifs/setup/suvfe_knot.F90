@@ -1,31 +1,33 @@
-SUBROUTINE SUVFE_KNOT(KNTYPE,KN,KC,KFLEV_IN,PETA_IN,PX)
+SUBROUTINE SUVFE_KNOT(YDVFE,LDFIX_ORDER, KTBC, KBBC, KBASIS, KORDER, &
+ & KFLEV, PETA, PKNOT)
 
-!**** *SUVFE_KNOT*  - define VFE vertical operator (B-splines): compute knots
+!**** *SUVFE_KNOT*  - Routine to Set Up Vertical Finite Element scheme:
+!                     compute KNOTs used for basis definition.
+
+!     Purpose.
+!     --------
+!           Calculates the sequence of knots used for basis definition in FE.
 
 !**   Interface.
 !     ----------
-
 !     *CALL* SUVFE_KNOT
 
 !     Explicit arguments :
 !     --------------------
-!      * INPUT:
-!        KNTYPE     : type.
-!                     KNTYPE = 1   -  knots are regular in eta (full levels ingnored)
-!                     KNTYPE = 2   -  knots concide with model full levels except close to boundaries 
-!                     KNTYPE = 3   -  knots computed as a average in between full model levels (this is very stable method
-!                                     but model full levels are not identical with knots
-!        KN         : number of basis functions to compute
-!        KC         : order of spline (C=2 is linear basis)
-!        KFLEV_IN   : dimension for PETA_IN
-!        PETA_IN    : full level eta coordinates (option)
-
-!      * OUTPUT:
-!        PX         : knots computed as expected by routine basis (regular knots for the time being)
+!   * INPUT:
+!     LDFIX_ORDER  : T/F = fixed spline order/fixed knots
+!     KTBC/KBBC    : type of top/bottom boundary conditions
+!                    (=0 -> f=0; =n>0 -> all derivative up to nth order are 0)
+!     KBASIS       : number of basis functions to compute
+!     KORDER       : order of spline (KORDER=2 is linear basis)
+!     KFLEV        : number of vertical levels on the input
+!     PETA         : full level eta coordinates on the input
+!   * OUTPUT: 
+!     PKNOT        : computed knots (regular for now)basis
 
 !     Method.
 !     -------
-!        - traditional addition of multiple knots at the corners 
+!        - traditional addition of multiple knots at the boundary
 !        - uniform resolution
 !        - domain size <0,1>
 
@@ -34,135 +36,183 @@ SUBROUTINE SUVFE_KNOT(KNTYPE,KN,KC,KFLEV_IN,PETA_IN,PX)
 
 !     Reference.
 !     ----------
-!        LACE/SHMU/ZAMG
+!        ALADIN/LACE documentation on NH dynamics.
 
 !     Author.
 !     -------
-!        Jozef Vivoda, SHMU/LACE 
+!        Jozef Vivoda, SHMU/LACE/ALADIN 
 !        Original : 2010-09
 
 !     Modifications.
 !     --------------
 !      K. Yessad (July 2014): Move some variables.
+!      J. Vivoda and P. Smolikova (Sep 2017): new options for VFE-NH
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMMP0   , ONLY : LOUTPUT, NPRINTLEV
 USE YOMLUN   , ONLY : NULOUT
+USE YOMVERT  , ONLY : TVFE
+USE YOMCVER  , ONLY : LVFE_VERBOSE, NVFE_INTERNALS, NVFE_BC
 
 !-------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN) :: KN
-INTEGER(KIND=JPIM),INTENT(IN) :: KC
-INTEGER(KIND=JPIM),INTENT(IN) :: KNTYPE
-INTEGER(KIND=JPIM),INTENT(IN) :: KFLEV_IN
-REAL(KIND=JPRB),INTENT(IN)    :: PETA_IN(KFLEV_IN)
-REAL(KIND=JPRB),INTENT(OUT)   :: PX(KN+KC)
+TYPE(TVFE)        , INTENT(INOUT) :: YDVFE
+LOGICAL           , INTENT(IN)  :: LDFIX_ORDER
+INTEGER(KIND=JPIM), INTENT(IN)  :: KTBC(2), KBBC(2)
+INTEGER(KIND=JPIM), INTENT(IN)  :: KBASIS
+INTEGER(KIND=JPIM), INTENT(IN)  :: KORDER
+INTEGER(KIND=JPIM), INTENT(IN)  :: KFLEV
+REAL   (KIND=JPRB), INTENT(IN)  :: PETA(KFLEV)
+REAL   (KIND=JPRB), INTENT(OUT) :: PKNOT(KBASIS+KORDER)
 
 !-------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IKNOTS, JI, JJ, IK, INTERNALS, IAVE
-REAL(KIND=JPRB), ALLOCATABLE :: ZK(:)
-INTEGER(KIND=JPIM) :: IFRST
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+REAL(KIND=JPRB)    :: ZK(KFLEV+KORDER), ZDK
+
+INTEGER(KIND=JPIM) :: IKNOTS_BC, INTERNALS_BC
+INTEGER(KIND=JPIM) :: ITBC, IBBC, IOFF
+INTEGER(KIND=JPIM) :: II, IJ, IK
+INTEGER(KIND=JPIM) :: IKNOTS, INTERNALS, IFRST
 
 !-------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVFE_KNOT',0,ZHOOK_HANDLE)
 !-------------------------------------------------
 
-ALLOCATE( ZK(KFLEV_IN) )
-
 ! number of knots
-IKNOTS = KN + KC
+IKNOTS_BC = KBASIS + KORDER
 
 ! number of internal nodes
-INTERNALS = KN - KC
+INTERNALS_BC = KBASIS - KORDER
 
-IF( INTERNALS < 0 )THEN
-  WRITE(NULOUT,*) "Error in SUVFE_KNOT. Order of splines is too high"
-  WRITE(NULOUT,*) "Error in SUVFE_KNOT. Maximum allowed is:", KN
-  CALL ABOR1("ERROR IN SUVFE_KNOT")
-ENDIF
-   
-! multiple first node 
-! order of multiplicity = KC
-DO JI=1,KC
-  PX(JI) = 0.0_JPRB
-ENDDO
+IF( LDFIX_ORDER )THEN
 
-! multiple last node
-DO JI=1,KC
-  PX(KC + INTERNALS + JI) = 1.0_JPRB
-ENDDO
+  !-----------------------------------
+  ! KNOTS WITHOUT IMPLICIT CONDITIONS
+  !-----------------------------------
 
-IF( KNTYPE == 3 )THEN
+  ! number of knots
+  IKNOTS = KFLEV + KORDER
 
-  IAVE = KFLEV_IN - INTERNALS + 1
-  
-  IF( IAVE <= 0 )THEN
-    WRITE(NULOUT,*) "(ERR) NOT POSSIBLE TO COMPUTE KNOTS FROM ETA_FULL"
-    WRITE(NULOUT,*) "(ERR) DIFFERENT METHOD MUST BE IMPLEMENTED       "
-    CALL EXIT(-1)
-  ELSE
-    ZK(1:KFLEV_IN) = PETA_IN
+  ! number of internal nodes
+  INTERNALS = KFLEV - KORDER
+
+  IF( INTERNALS < 0 )THEN 
+    CALL ABOR1("(KNOTS) ERROR IN KNOTS. DECREASE ORDER OF SPLINES NVFE_ORDER.")
   ENDIF
 
-ENDIF
+  ! first full level to be used as a knot
+  IFRST = MAX(INT((KFLEV - INTERNALS) / 2), 1)
 
-! first full level to be used as a knot
-IFRST = INT( (KFLEV_IN - INTERNALS)/2 )
-
-DO JI=1,INTERNALS
-
-  IK = JI+KC
-
-  IF( KNTYPE == 1 )THEN
-
-    ! regular distribution of knots
-    PX(IK) = REAL(JI,JPRB)/REAL(INTERNALS+1,JPRB)
-
-  ELSEIF( KNTYPE == 2 )THEN
-
-    PX(IK) = PETA_IN(IFRST+JI)
-
-  ELSEIF( KNTYPE == 3 )THEN
-
-    ! nonregular internal nodes based on full levels distribution
-    PX(IK) = 0.0_JPRB
-    DO JJ = 1,IAVE
-      PX(IK) = PX(IK) + ZK(JI+JJ-1)
-    ENDDO
-    PX(IK) = PX(IK)/REAL(IAVE,JPRB)
-    WRITE(NULOUT,*) "(DBG) KNOT"
-
-  ELSE
-  
-    CALL ABOR1("(E) unknown definition of knot distribution in VFE (SUBROUTINE SUVFE_KNOT)")
-
-  ENDIF
-
-ENDDO
-
-! debugging I/O
-IF( KNTYPE == 1 )THEN
-  WRITE(NULOUT,*) "SUVFE_KNOT: REGULAR KNOT SEQUENCE"
-ELSEIF( KNTYPE == 2 )THEN
-  WRITE(NULOUT,*) "SUVFE_KNOT: FULL LEVELS EXCEPT CLOSE TO BOUNDARIES"
-ELSEIF( KNTYPE == 3 )THEN
-  WRITE(NULOUT,*) "SUVFE_KNOT: AVERAGING OF ",IAVE," LEVELS"
-ENDIF
-
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
-  WRITE(NULOUT,*) "SUVFE_KNOT: SEQUENCE"
-  DO JI=1,IKNOTS-1
-    WRITE(NULOUT,'(I3.3,1X,2F10.5)') JI,PX(JI),PX(JI+1)-PX(JI)
+  ! multiple knots at material boundaries
+  DO II = 1, KORDER
+    ZK(II) = 0.0_JPRB
+    ZK(KFLEV+II) = 1.0_JPRB
   ENDDO
-  WRITE(NULOUT,'(I3.3,1X,2F10.5)') IKNOTS,PX(IKNOTS)
+
+  DO II=1,INTERNALS
+    IK = II + KORDER
+    IJ = II + IFRST
+    IF( PETA(IJ) == 1.0_JPRB )THEN
+      ZK(IK) = (1.0_JPRB + PETA(IJ - 1)) * 0.5_JPRB
+    ELSEIF( PETA(IJ) == 0.0_JPRB )THEN
+      ZK(IK) = (0.0_JPRB + PETA(IJ + 1)) * 0.5_JPRB
+    ELSE
+      IF(MOD(KORDER,2)==0)THEN
+        ZK(IK) = PETA(IJ)
+      ELSE
+        ZK(IK) = (PETA(IJ) + PETA(IJ + 1)) * 0.5_JPRB
+      ENDIF
+    ENDIF
+  ENDDO
+
+  !-----------------------------------
+  ! INJECT BCs KNOTS
+  !-----------------------------------
+  ITBC = KTBC(1) + KTBC(2)
+  IBBC = KBBC(1) + KBBC(2)
+
+  IF( ( ITBC + IBBC ) > 0 )THEN
+    PKNOT(1:KORDER) = ZK(1:KORDER)
+    IOFF = KORDER
+    DO II = 1, ITBC
+      IK = II + IOFF
+      IJ = II + IFRST - ITBC
+      IF( NVFE_BC == 0 )THEN
+        ! use input levels as boundary knots
+        IF(MOD(KORDER,2)==0)THEN
+          PKNOT(IK) = PETA(IJ)
+        ELSE
+          PKNOT(IK) = (PETA(IJ) + PETA(IJ + 1)) * 0.5_JPRB
+        ENDIF
+      ELSEIF( NVFE_BC == 1 )THEN
+        ! regular distribution of boundary knots
+        ZDK  = (ZK(KORDER + 1) - ZK(KORDER)) / REAL(ITBC + 1, JPRB)
+        PKNOT(IK) = ZDK * REAL(II, JPRB)
+      ELSEIF( NVFE_BC == 2 )THEN
+        PKNOT(IK) = ZK(KORDER + 1)
+      ELSE
+        CALL ABOR1("SUVFE_KNOT: unknown NVFE_BC")
+      ENDIF
+    ENDDO
+
+    IOFF = IOFF + ITBC
+    PKNOT(IOFF + 1 : IOFF + INTERNALS) = ZK(KORDER + 1 : KORDER + INTERNALS)
+    IOFF = IOFF + INTERNALS
+
+    DO II = 1, IBBC
+      IK = II + IOFF
+      IJ = II + IFRST + INTERNALS
+      IF( NVFE_BC == 0 )THEN
+        IF(PETA(IJ) == 1.0_JPRB)THEN
+          ZDK = (1.0_JPRB - PKNOT(IJ - 1)) / 2.0_JPRB
+          PKNOT(IK) = PKNOT(IJ - 1) + ZDK
+        ELSE
+          IF(MOD(KORDER,2)==0)THEN
+            PKNOT(IK) = PETA(IJ)
+          ELSE
+            PKNOT(IK) = (PETA(IJ) + PETA(IJ + 1)) * 0.5_JPRB
+          ENDIF
+        ENDIF
+      ELSEIF( NVFE_BC == 1 )THEN
+        ZDK      = (ZK(KFLEV + 1) - ZK(KFLEV)) / REAL(IBBC + 1, JPRB)
+        PKNOT(IK) = ZK(KFLEV) + ZDK * REAL(II, JPRB)
+      ELSEIF( NVFE_BC == 2 )THEN
+        PKNOT(IK) = ZK(KORDER+INTERNALS)
+      ELSE
+        CALL ABOR1("SUVFE_KNOT: unknown NVFE_BC")
+      ENDIF
+    ENDDO
+
+    IOFF = IOFF + IBBC
+    PKNOT(IOFF + 1 : IOFF + KORDER) = ZK(KFLEV + 1 : KFLEV + KORDER)
+
+  ELSE
+    PKNOT = ZK 
+  ENDIF
+
+ELSE ! LDFIX_ORDER
+
+  IF( INTERNALS_BC /= NVFE_INTERNALS )THEN
+    CALL ABOR1("(KNOT) INCONSISTENT DIMENSIONS IN KNOT FOR  &
+     & LVFE_FIX_ORDER=.FALSE - FIXED KNOTS")
+  ENDIF
+  PKNOT(1       :KORDER) = 0.0_JPRB
+  PKNOT(KORDER+1:KBASIS) = YDVFE%VFE_KNOT
+  PKNOT(KBASIS+1:IKNOTS_BC) = 1.0_JPRB
+
+ENDIF ! LDFIX_ORDER
+
+IF (LVFE_VERBOSE) THEN
+  WRITE(NULOUT,*) "(KNOT) SEQUENCE"
+  DO II = 1, IKNOTS_BC - 1
+    WRITE(NULOUT,'(I3.3,1X,2F10.5)') II, PKNOT(II), PKNOT(II + 1) - PKNOT(II)
+  ENDDO
+  WRITE(NULOUT,'(I3.3,1X,2F10.5)') IKNOTS_BC, PKNOT(IKNOTS_BC)
 ENDIF
 
-!-------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVFE_KNOT',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVFE_KNOT

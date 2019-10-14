@@ -1,6 +1,6 @@
 SUBROUTINE AER_RRTM &
- & ( KIDIA   , KFDIA   , KLON    , KLEV    , KACTAERO, KSTART  , KSTEP , KCLIM, &
- &   PAPH    , PAEROK  , PRHCL   , &
+ & ( YDEAERATM,YDML_PHY_AER,YDML_GCONF,KIDIA   , KFDIA   , KLON    , KLEV    , KACTAERO, KSTART  , KSTEP , KCLIM, &
+ &   PAPH    , PAEROK  , PAER, PRHCL   , &
  &   PAERTAUL, PAERASYL, PAEROMGL, PAERTAUS, PAERASYS, PAEROMGS, &
  &   PAERTAULJ,PAERTAUSJ)
 
@@ -31,6 +31,8 @@ SUBROUTINE AER_RRTM &
 
 !-----------------------------------------------------------------------
 
+USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
+USE MODEL_PHYSICS_AEROSOL_MOD , ONLY : MODEL_PHYSICS_AEROSOL_TYPE
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG
@@ -40,14 +42,11 @@ USE YOEAEROP , ONLY : &
   & , OMGS_SU, OMGS_OM, OMGS_DD, OMGS_SS, OMGS_BC &
   & , ALFL_SU, ALFL_OM, ALFL_DD, ALFL_SS, ALFL_BC &
   & , ASYL_SU, ASYL_OM, ASYL_DD, ASYL_SS, ASYL_BC &
-  & , OMGL_SU, OMGL_OM, OMGL_DD, OMGL_SS, OMGL_BC
-USE YOEAERSNK, ONLY : YREAERSNK
-USE YOEAERSRC, ONLY : YREAERSRC
-USE YOM_YGFL , ONLY : YGFL
-USE YOEAERVOL, ONLY : YREAERVOL
+  & , OMGL_SU, OMGL_OM, OMGL_DD, OMGL_SS, OMGL_BC &
+  & , ALF_OM, ALF_SU
+USE YOEAERATM, ONLY : TEAERATM
 
 USE YOMLUN    ,ONLY : NULOUT
-USE YOMRIP    ,ONLY : YRRIP
 USE YOMCT3    ,ONLY : NSTEP
 
 IMPLICIT NONE
@@ -57,6 +56,9 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
+TYPE(TEAERATM)    ,INTENT(INOUT):: YDEAERATM
+TYPE(MODEL_GENERAL_CONF_TYPE),INTENT(INOUT):: YDML_GCONF
+TYPE(MODEL_PHYSICS_AEROSOL_TYPE),INTENT(INOUT):: YDML_PHY_AER
 INTEGER(KIND=JPIM),INTENT(IN)  :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)  :: KFDIA 
@@ -67,6 +69,8 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: KCLIM
 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PAPH(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PAEROK(KLON,KLEV,KACTAERO)
+!old aerosol AOT here used only to pass the background type (1 and 6)
+REAL(KIND=JPRB)   ,INTENT(IN)  :: PAER(KLON,6,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: PRHCL(KLON,KLEV)
 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERTAUL(KLON,KLEV,16), PAERASYL(KLON,KLEV,16), &
@@ -82,21 +86,24 @@ REAL(KIND=JPRB)   ,INTENT(OUT) :: PAERTAUS(KLON,KLEV,14), PAERASYS(KLON,KLEV,14)
 
 INTEGER(KIND=JPIM) :: IAER, IBIN, IEFRH, IIRH, ICAER, ITAER, ITYP, IMAXTAER
 INTEGER(KIND=JPIM) :: JAER, JK, JL, JTAB, JWAVL
-INTEGER(KIND=JPIM) :: INAER(15), IRH(KLON,KLEV), ITYPAER(8)
+INTEGER(KIND=JPIM) :: INAER(18), IRH(KLON,KLEV), ITYPAER(9)
 
 REAL(KIND=JPRB) :: ZALF(KACTAERO), ZAERMSS(KLON,KLEV,KACTAERO)
 REAL(KIND=JPRB) :: ZASY(KACTAERO), ZOMG(KACTAERO), ZDP(KLON,KLEV)
 REAL(KIND=JPRB) :: ZAERTAUL      , ZAERTAUS      , ZEPSAER
 
+REAL(KIND=JPRB) :: ZTAU_TROP_BKGR, ZTAU_STRAT_BKGR
+REAL(KIND=JPRB) :: ZOMG_TROP_BKGR, ZOMG_STRAT_BKGR
+REAL(KIND=JPRB) :: ZASY_TROP_BKGR, ZASY_STRAT_BKGR
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('AER_RRTM',0,ZHOOK_HANDLE)
-ASSOCIATE(NAERO=>YGFL%NAERO, &
- & RRHTAB=>YREAERSNK%RRHTAB, &
- & NMAXTAER=>YREAERSRC%NMAXTAER, NTYPAER=>YREAERSRC%NTYPAER, &
- & NVOLOPTP=>YREAERVOL%NVOLOPTP, &
- & NSTART=>YRRIP%NSTART)
-
+ASSOCIATE(NAERO=>YDML_GCONF%YGFL%NAERO, &
+ & RRHTAB=>YDML_PHY_AER%YREAERSNK%RRHTAB, &
+ & NMAXTAER=>YDML_PHY_AER%YREAERSRC%NMAXTAER, NTYPAER=>YDML_PHY_AER%YREAERSRC%NTYPAER, &
+ & NVOLOPTP=>YDML_PHY_AER%YREAERVOL%NVOLOPTP, &
+ & NSTART=>YDML_GCONF%YRRIP%NSTART, LAERCSTR=>YDEAERATM%LAERCSTR)
 ZEPSAER=1.E-20_JPRB
 
 !*  --------------------------------------------------------------------
@@ -151,7 +158,12 @@ PAERASYS(KIDIA:KFDIA,1:KLEV,1:14)=0._JPRB
 ZALF(:)=0._JPRB
 ZOMG(:)=0._JPRB
 ZASY(:)=0._JPRB
-
+ZTAU_TROP_BKGR=0._JPRB
+ZTAU_STRAT_BKGR=0._JPRB
+ZOMG_TROP_BKGR=1._JPRB
+ZOMG_STRAT_BKGR=1._JPRB
+ZASY_TROP_BKGR=0._JPRB
+ZASY_STRAT_BKGR=0._JPRB
 
 !-- inputs PAEROK is aerosol mass mixing ratio in kg kg-1 
 
@@ -241,7 +253,7 @@ DO JWAVL=1,16
           ZALF(JAER)=ALFL_BC(JWAVL)
           ZOMG(JAER)=OMGL_BC(JWAVL)
           ZASY(JAER)=ASYL_BC(JWAVL)
-        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN
+        ELSEIF (ITYP == 5 .OR. ITYP == 9) THEN
           ZALF(JAER)=ALFL_SU(IIRH,JWAVL)
           ZOMG(JAER)=OMGL_SU(IIRH,JWAVL)
           ZASY(JAER)=ASYL_SU(IIRH,JWAVL)
@@ -252,7 +264,7 @@ DO JWAVL=1,16
             ZASY(JAER)=0._JPRB
           ENDIF
 !-- possibility of choosing what optical properties are given to the the volcanic ash
-        ELSEIF (ITYP == 6) THEN
+        ELSEIF (ITYP == 8) THEN
           IF (NVOLOPTP == 1) THEN
 !-- use sulphate optical properties at 20% RH
             IIRH=IEFRH
@@ -276,10 +288,10 @@ DO JWAVL=1,16
           ZASY(JAER)=0._JPRB
         ENDIF
  
-        IF (NSTEP == NSTART .AND. (ZALF(JAER) < 0._JPRB & 
+        IF (NSTEP == NSTART .AND. (ZALF(JAER) < 0._JPRB&
   &         .OR. ZAERMSS(JL,JK,JAER) < 0._JPRB) ) THEN
 
-          WRITE(NULOUT,FMT='(" AER_RRTM LW JAER ZALF ",2I4,4E12.5)') &
+          WRITE(NULOUT,FMT='(" AER_RRTM LW JAER ZALF ",2I4,4E12.5)')&
   &             JAER,IIRH,ZALF(JAER),ZOMG(JAER),ZASY(JAER),ZAERMSS(JL,JK,JAER)
         ENDIF
 
@@ -297,6 +309,31 @@ ENDIF
 
   ENDDO
 
+!add tropospheric and stratospheric background species. 
+!Based on organic ar 20% UR and sulphate at 20% UR
+!the factor 1e3 cancel during the division/multiplication
+!sulphates type and no tropospheric bkg is considered
+!conversion AOT->mass is done at 550 nm
+
+  IF (.NOT.LAERCSTR) THEN
+  DO JK=1,KLEV
+     DO JL=KIDIA,KFDIA
+        ZTAU_TROP_BKGR=PAER(JL,1,JK)/ALF_OM(3,9)* ALFL_OM(3,JWAVL)
+        ZTAU_STRAT_BKGR=PAER(JL,6,JK)/ALF_SU(3,9)* ALFL_SU(3,JWAVL)
+        ZOMG_TROP_BKGR=ZTAU_TROP_BKGR*OMGL_OM(3,JWAVL)
+        ZOMG_STRAT_BKGR=ZTAU_STRAT_BKGR*OMGL_SU(3,JWAVL)
+        ZASY_TROP_BKGR=ZTAU_TROP_BKGR*OMGL_OM(3,JWAVL)*ASYL_OM(3,JWAVL)
+        ZASY_STRAT_BKGR=ZTAU_STRAT_BKGR*OMGL_SU(3,JWAVL)*ASYL_SU(3,JWAVL)
+
+        PAERTAUL(JL,JK,JWAVL) = PAERTAUL(JL,JK,JWAVL)&
+        & + ZTAU_TROP_BKGR + ZTAU_STRAT_BKGR
+        PAEROMGL(JL,JK,JWAVL) = PAEROMGL(JL,JK,JWAVL)&
+        & + ZOMG_TROP_BKGR + ZOMG_STRAT_BKGR
+        PAERASYL(JL,JK,JWAVL) = PAERASYL(JL,JK,JWAVL)&
+        & + ZASY_TROP_BKGR + ZASY_STRAT_BKGR
+     ENDDO
+  ENDDO
+  ENDIF
 !-- total optical thickness in each longwave spectral interval: as sum over all 
 !     individual aerosol optical thicknesses
   DO JK=1,KLEV
@@ -343,6 +380,8 @@ DO JWAVL=1,14
           ZOMG(JAER)=OMGS_DD(IBIN,JWAVL)
           ZASY(JAER)=ASYS_DD(IBIN,JWAVL)
         ELSEIF (ITYP == 3) THEN
+!-- for bin 2 (hydrophobic), use the 20% value of the OM optical properties
+          IF (IBIN == 2) IIRH=IEFRH
           ZALF(JAER)=ALFS_OM(IIRH,JWAVL)
           ZOMG(JAER)=OMGS_OM(IIRH,JWAVL)
           ZASY(JAER)=ASYS_OM(IIRH,JWAVL)
@@ -350,7 +389,7 @@ DO JWAVL=1,14
           ZALF(JAER)=ALFS_BC(JWAVL)
           ZOMG(JAER)=OMGS_BC(JWAVL)
           ZASY(JAER)=ASYS_BC(JWAVL)
-        ELSEIF (ITYP == 5 .OR. ITYP == 7) THEN
+        ELSEIF (ITYP == 5 .OR. ITYP == 9) THEN
           ZALF(JAER)=ALFS_SU(IIRH,JWAVL)
           ZOMG(JAER)=OMGS_SU(IIRH,JWAVL)
           ZASY(JAER)=ASYS_SU(IIRH,JWAVL)
@@ -361,7 +400,7 @@ DO JWAVL=1,14
             ZASY(JAER)=0._JPRB
           ENDIF
 !-- possibility of choosing what optical properties are given to the the volcanic ash
-        ELSEIF (ITYP == 6) THEN
+        ELSEIF (ITYP == 8) THEN
           IF (NVOLOPTP == 1) THEN
 !-- use sulphate optical properties at 20% RH
             IIRH=IEFRH
@@ -385,9 +424,9 @@ DO JWAVL=1,14
           ZASY(JAER)=0._JPRB
         ENDIF
 
-        IF (NSTEP == NSTART .AND. (ZALF(JAER) < 0._JPRB &
+        IF (NSTEP == NSTART .AND. (ZALF(JAER) < 0._JPRB&
   &         .OR. ZAERMSS(JL,JK,JAER) < 0._JPRB) ) THEN 
-          WRITE(NULOUT,FMT='(" AER_RRTM SW JAER ZALF ",2I4,4E12.5)') &
+          WRITE(NULOUT,FMT='(" AER_RRTM SW JAER ZALF ",2I4,4E12.5)')&
   &             JAER,IIRH,ZALF(JAER),ZOMG(JAER),ZASY(JAER),ZAERMSS(JL,JK,JAER) 
         ENDIF
 
@@ -405,6 +444,35 @@ ENDIF
     ENDDO
 
   ENDDO
+
+
+!add tropospheric and stratospheric background species. 
+!Based on organic ar 20% UR and sulphate at 20% UR
+!the factor 1e3 cancel during the division/multiplication
+!if LAERCSTR is T the strat aer is added in radlswr to the
+!sulphates type and no tropospheric bkg is considered
+!conversion AOT->mass is done at 550 nm
+
+  IF (.NOT.LAERCSTR) THEN
+  DO JK=1,KLEV
+     DO JL=KIDIA,KFDIA
+        ZTAU_TROP_BKGR=PAER(JL,1,JK)/ALF_OM(3,9)* ALFS_OM(3,JWAVL)
+        ZTAU_STRAT_BKGR=PAER(JL,6,JK)/ALF_SU(3,9)* ALFS_SU(3,JWAVL)
+        ZOMG_TROP_BKGR=ZTAU_TROP_BKGR*OMGS_OM(3,JWAVL)
+        ZOMG_STRAT_BKGR=ZTAU_STRAT_BKGR*OMGS_SU(3,JWAVL)
+        ZASY_TROP_BKGR=ZTAU_TROP_BKGR*OMGS_OM(3,JWAVL)*ASYS_OM(3,JWAVL)
+        ZASY_STRAT_BKGR=ZTAU_STRAT_BKGR*OMGS_SU(3,JWAVL)*ASYS_SU(3,JWAVL)
+
+        PAERTAUS(JL,JK,JWAVL) = PAERTAUS(JL,JK,JWAVL)&
+        & + ZTAU_TROP_BKGR + ZTAU_STRAT_BKGR
+        PAEROMGS(JL,JK,JWAVL) = PAEROMGS(JL,JK,JWAVL)&
+        & + ZOMG_TROP_BKGR + ZOMG_STRAT_BKGR
+        PAERASYS(JL,JK,JWAVL) = PAERASYS(JL,JK,JWAVL)&
+        & + ZASY_TROP_BKGR + ZASY_STRAT_BKGR
+     ENDDO
+  ENDDO
+  ENDIF
+
 
 !-- total optical thickness in each shortwave spectral interval: as sum over all 
 !     individual aerosol optical thicknesses

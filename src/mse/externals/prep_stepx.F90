@@ -20,11 +20,11 @@ USE MODD_IO_SURF_ARO, ONLY : &
                            & SURFEX_FIELD_BUF_DEALLOC,              &
                            & YSCCA => YSURFEX_CACHE_IN_AUX_IO_SURF, &
                            & YSURFEX_CACHE_IN, CMODE,               &
-                           & NINDX1, NINDX2, NKPROMA,               &
+                           & NINDX1, NINDX2, NKPROMA,NBLOCKTOT,     &
                            & YSCCI => YSURFEX_CACHE_IN_IO_SURF
 USE MODD_OFF_SURFEX_n
 USE MODD_PREP_CTL, ONLY : PREP_CTL
-USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_CUR
+USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_CUR, YSURFEX_ARO_ALL
 
 IMPLICIT NONE
 
@@ -39,7 +39,7 @@ LOGICAL,             INTENT (IN) :: LDHISFWR
 #include "ini_prep_surfex_aroc.h"
 #include "prep_surf_aro.h"
 
-INTEGER (KIND=JPIM) :: IGPTOT
+INTEGER (KIND=JPIM) :: IGPTOT, JBLOCK
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -76,7 +76,15 @@ CALL PREP_SURF_ARO (YDCTL, LDPGDFWR=LDPGDFWR, LDHISFWR=LDHISFWR, CDHOST='AROME',
 
 ! Deallocate SURFEX data
 
+<<<<<<< HEAD
 CALL SURFEX_DEALLO_LIST
+=======
+DO JBLOCK = 1, NBLOCKTOT
+  CALL DEALLOC_SURF_ATM_N(YSURFEX_ARO_ALL(JBLOCK))
+ENDDO
+DEALLOCATE (YSURFEX_ARO_ALL)
+CALL DEALLOC_SURFEX
+>>>>>>> mf-CY46T1_bf.02
 
 ! Dealloc input MSE data
 

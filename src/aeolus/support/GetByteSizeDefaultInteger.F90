@@ -11,7 +11,6 @@ program GetByteSizeDefaultInteger
   !
   !  #]
   !  #[ modules used
-!  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   !  #]
   !  #[ variables
   ! implicit none

@@ -1,4 +1,5 @@
-SUBROUTINE IO_SERV_MAP_RECV_PART1 (YDIOS, YDGEOMETRY, YDFLDSC, KTAG, YDIOSMPP, KDOM_TYPE, PIOPROC1, PIOPROC2, PTIME)
+SUBROUTINE IO_SERV_MAP_RECV_PART1(YDIOS,KSIZEL,KSIZEG,YDFLDSC,PTSTEP,KTAG,YDIOSMPP,&
+                          & KDOM_TYPE,PIOPROC1,PIOPROC2,PTIME)
 
 !**** *IO_SERV_MAP_RECV_PART1*  - Prepare field distributions on IO tasks
 
@@ -8,42 +9,43 @@ SUBROUTINE IO_SERV_MAP_RECV_PART1 (YDIOS, YDGEOMETRY, YDFLDSC, KTAG, YDIOSMPP, K
 !      Original : 18-02-2014
 
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+USE PARKIND1           , ONLY : JPIM, JPRB
+USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
 
 USE YOMIO_SERV_MAP_PLAN, ONLY : IO_SERV_RECV_PLAN
 
-USE IOFLDDESC_MOD, ONLY : IOFLDDESC,          &
-                        & NIOFLDDESC_SIZE,    &
-                        & IOFLDDESC_FREEZE
+USE IOFLDDESC_MOD      , ONLY : IOFLDDESC,          &
+                              & NIOFLDDESC_SIZE,    &
+                              & IOFLDDESC_FREEZE
 
-USE YOMIO_SERV, ONLY : IO_SERV
+USE YOMIO_SERV         , ONLY : IO_SERV
 
-USE IOMULTIBUF_MOD, ONLY : IOMULTIBUF
+USE IOMULTIBUF_MOD     , ONLY : IOMULTIBUF
 
-USE YOMIO_SERV_HDR, ONLY : NIO_SERV_HDRG_SIZE,     &
-                         & NIO_SERV_HDR_IDOM_MDL,  &
-                         & NIO_SERV_HDR_TYPE_RFL,  &
-                         & IO_SERV_FREEZE_HDRG,    &
-                         & IO_SERV_HDRG
+USE YOMIO_SERV_HDR     , ONLY : NIO_SERV_HDRG_SIZE,     &
+                              & NIO_SERV_HDR_IDOM_MDL,  &
+                              & NIO_SERV_HDR_TYPE_RFL,  &
+                              & IO_SERV_FREEZE_HDRG,    &
+                              & IO_SERV_HDRG
 
-USE YOMMP0, ONLY : MYPROC, NPRINTLEV
-USE YOMLUN, ONLY : NULOUT
+USE YOMMP0             , ONLY : MYPROC, NPRINTLEV
+USE YOMLUN             , ONLY : NULOUT
 
-USE MPL_MPIF, ONLY : MPI_REQUEST_NULL
+USE MPL_MPIF           , ONLY : MPI_REQUEST_NULL
 
 IMPLICIT NONE
 
-TYPE (IO_SERV),               INTENT (INOUT)           :: YDIOS           ! IO server
-TYPE (GEOMETRY),              INTENT (IN)              :: YDGEOMETRY
-TYPE (IOFLDDESC),             INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
-INTEGER (KIND=JPIM),          INTENT (IN)              :: KTAG            ! Tag
-TYPE (IO_SERV_RECV_PLAN),     INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
-INTEGER (KIND=JPIM),          INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
-REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PIOPROC1        
-REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PIOPROC2        
-REAL (KIND=JPRB),             INTENT (IN),    OPTIONAL :: PTIME
+TYPE (IO_SERV),           INTENT (INOUT)           :: YDIOS           ! IO server
+INTEGER (KIND=JPIM),  INTENT (IN)                      :: KSIZEL ! local size
+INTEGER (KIND=JPIM),  INTENT (IN)                      :: KSIZEG ! global size
+TYPE (IOFLDDESC),         INTENT (IN)              :: YDFLDSC (:)     ! Field descriptors
+TYPE (IO_SERV_RECV_PLAN), INTENT (INOUT)           :: YDIOSMPP        ! Distribution plan
+REAL (KIND=JPRB),         INTENT (IN)              :: PTSTEP          ! timestep
+INTEGER (KIND=JPIM),      INTENT (IN)              :: KTAG            ! Tag
+INTEGER (KIND=JPIM),      INTENT (IN),    OPTIONAL :: KDOM_TYPE       ! Domain type (model/fullpos)
+REAL (KIND=JPRB),         INTENT (IN),    OPTIONAL :: PIOPROC1        
+REAL (KIND=JPRB),         INTENT (IN),    OPTIONAL :: PIOPROC2        
+REAL (KIND=JPRB),         INTENT (IN),    OPTIONAL :: PTIME
 
 #include "io_serv_make_chunks.intfb.h"
 #include "io_serv_dist_flddesc.intfb.h"
@@ -89,7 +91,7 @@ ENDIF
 
 ! Init header 1
 
-CALL IO_SERV_HDR1_INIT (YDIOS, YLHDR%YH1, PTIME=PTIME)
+CALL IO_SERV_HDR1_INIT(YDIOS,YDHDRS=YLHDR%YH1,PTSTEP=PTSTEP,PTIME=PTIME)
 
 IF (PRESENT (KDOM_TYPE)) THEN
   IDOM_TYPE = KDOM_TYPE
@@ -102,7 +104,7 @@ YLHDR%YH1%IDOM  = IDOM_TYPE
 
 ! Init header 2
 
-CALL IO_SERV_HDR2_INIT (YDIOS, YDGEOMETRY, YDFLDSC(1)%LSPEC, &
+CALL IO_SERV_HDR2_INIT (YDIOS, KSIZEL, KSIZEG, YDFLDSC(1)%LSPEC, &
                       & YLHDR%YH1%IDOM, YLHDR%YH2)
 
 YLHDR%YH2%IHASFLDSC = 1

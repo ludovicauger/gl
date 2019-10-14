@@ -43,11 +43,19 @@ SUBROUTINE RADOZV ( KIDIA , KFDIA , KLON , KLEV,&
 !     Shuting Yang  EC-Earth 9/02/2010
 !     (after RADOZC, J.-J. MORCRETTE  E.C.M.W.F. 95/01/25)
 
+!     MODIFICATIONS.
+!     --------------
+!     C. Roberts/R. Senan 26/01/2017 Support for CMIP6 forcings
+
 !-----------------------------------------------------------------------
 
+USE YOMLUN   , ONLY : NULOUT
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOECMIP5 , ONLY : NLON1, NLAT1, NLV1, RLONCLI, RSINC1, ROZT1, RPROC1
+USE YOECMIP  , ONLY : RLONCLI, RSINC1, ROZT1, RPROC1, &
+  & NLON1_CMIP5, NLAT1_CMIP5, NLV1_CMIP5, &
+  & NLON1_CMIP6, NLAT1_CMIP6, NLV1_CMIP6, &
+  & NO3CMIP
 
 IMPLICIT NONE
 
@@ -72,9 +80,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: POZON(KDLON,KLEV)
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
-REAL(KIND=JPRB) :: ZOZLT(KDLON,0:NLV1+1) , ZOZON(KDLON,KLEV+1)
-REAL(KIND=JPRB) :: ZRRR(0:NLV1)
-REAL(KIND=JPRB) :: ZWLON(KDLON)
+REAL(KIND=JPRB), ALLOCATABLE :: ZOZLT(:,:) ! ozone on external data vertical coordinate
+REAL(KIND=JPRB), ALLOCATABLE :: ZRRR(:)    ! 1/dp for external data vertical coordinate 
+REAL(KIND=JPRB) :: ZWLON(KDLON), ZOZON(KDLON,KLEV+1)
 
 INTEGER(KIND=JPIM) :: IL, INLA, JC, JK, JL, JIR
 INTEGER(KIND=JPIM) :: IINLO1(KDLON), IINLO2(KDLON)
@@ -82,11 +90,31 @@ INTEGER(KIND=JPIM) :: IINLO1(KDLON), IINLO2(KDLON)
 REAL(KIND=JPRB) :: ZPMR, ZSILAT, ZSIN, ZDLONR, ZLON, ZOZLT1, ZOZLT2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM) :: NLON1, NLAT1 ,NLV1
+
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
+
+
+IF (NO3CMIP == 6) THEN ! CMIP6
+  NLON1=NLON1_CMIP6
+  NLAT1=NLAT1_CMIP6
+  NLV1=NLV1_CMIP6
+ELSE IF (NO3CMIP == 5) THEN ! CMIP5 
+  NLON1=NLON1_CMIP5
+  NLAT1=NLAT1_CMIP5
+  NLV1=NLV1_CMIP5
+ELSE
+  WRITE(NULOUT,*)"NO3CMIP:",NO3CMIP
+  CALL ABOR1('RADOZV: Value of NO3CMIP not supported')
+ENDIF
+
+IF (.NOT. ALLOCATED(ZOZLT))   ALLOCATE(ZOZLT(KDLON,0:NLV1+1))
+IF (.NOT. ALLOCATED(ZRRR))    ALLOCATE(ZRRR(0:NLV1))
+
 
 !*         1.     LATITUDE INDEX WITHIN OZONE CLIMATOLOGY
 !                 ---------------------------------------
@@ -206,6 +234,10 @@ DO JL=KIDIA,KFDIA,KRINT
      & *(ZOZON(IL,JK)+ZOZON(IL,JK+1))*0.5_JPRB  
   ENDDO
 ENDDO
+
+! deallocate local arrays
+DEALLOCATE(ZOZLT)
+DEALLOCATE(ZRRR)
 
 !     -----------------------------------------------------------
 

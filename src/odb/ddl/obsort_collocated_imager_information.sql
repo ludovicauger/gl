@@ -22,4 +22,5 @@ CREATE VIEW obsort_collocated_imager_information AS
      AND  paral($pe, target)
      AND collocated_imager_information.len > 0
      AND collocated_imager_information.len == radiance.len
+     ORDERBY seqno
 ;

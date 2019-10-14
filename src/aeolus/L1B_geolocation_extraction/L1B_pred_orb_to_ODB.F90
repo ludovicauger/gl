@@ -27,10 +27,10 @@ program L1B_pred_orb_to_ODB
   ! 17-Feb-2014  M. Rennie   Make it run a bit faster
   ! 27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   ! 15-Apr-2014  J. de Kloe  clean-ups to prevent real comparison warnings
+  ! 17-Nov-2016  J. de Kloe  add a note on a possible rounding problem
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
   USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType, &
        Init_L1B_HDR_DataStructure, Init_L1B_BRC_DataStructure, &
@@ -529,6 +529,11 @@ contains
               else
                 ODB_settings%one_row(34) = real(lev,ODB_C_DOUBLE)
               endif
+              ! JK: note that gfortran sees a possible problem here,
+              ! since the missing value of 2147483647_r8_ gets converted
+              ! to a 4 byte real which has only 6 significant digits
+              ! (or is this just a mistake in our dummy definition of
+              !  ODB_C_DOUBLE in ../ODB2_file_handling/dummy_odb2_module.F90 ?)
               ODB_settings%one_row(8:22) = real(missing_int_real,ODB_C_DOUBLE)  !missing value for rest of @aeolus_auxmet
         
               call ODB2_write_row(ODB_settings, odb_error)
@@ -693,6 +698,11 @@ contains
             else
               ODB_settings%one_row(34)  = real(lev,ODB_C_DOUBLE)
             endif
+            ! JK: note that gfortran sees a possible problem here,
+            ! since the missing value of 2147483647_r8_ gets converted
+            ! to a 4 byte real which has only 6 significant digits
+            ! (or is this just a mistake in our dummy definition of
+            !  ODB_C_DOUBLE in ../ODB2_file_handling/dummy_odb2_module.F90 ?)
             ODB_settings%one_row(8:22) = real(missing_int_real,ODB_C_DOUBLE)  !missing value for rest of @aeolus_auxmet
 
             call ODB2_write_row(ODB_settings, odb_error)

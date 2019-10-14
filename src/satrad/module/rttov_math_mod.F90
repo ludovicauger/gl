@@ -1,4 +1,17 @@
-MODULE rttov_math_mod
+! Description:
+!> @file
+!!   Defines various mathematical operations on arrays
+!
+!> @brief
+!!   Defines various mathematical operations on arrays
+!!
+!! @details
+!!   This module contains a number of functions which perform common
+!!   mathematical operations on arrays of various sizes. TL/AD versions
+!!   are also included where relevant. This allows for optimised code
+!!   to be implemented in one place (for example, compiler-specific
+!!   optimised library calls).
+!
 ! Copyright:
 !    This software was developed within the context of
 !    the EUMETSAT Satellite Application Facility on
@@ -8,9 +21,9 @@ MODULE rttov_math_mod
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2013, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Current Code Owner: SAF NWP
+MODULE rttov_math_mod
 
 !#ifdef RTTOV_INTEL_MKL
 !  USE mkl95_blas
@@ -58,74 +71,75 @@ MODULE rttov_math_mod
   INTERFACE DIVIDE
      MODULE PROCEDURE DIVIDE_1D
      MODULE PROCEDURE DIVIDE_2D
-   END INTERFACE
+  END INTERFACE
 
   INTERFACE PLANCK
      MODULE PROCEDURE PLANCK_1D
      MODULE PROCEDURE PLANCK_1D_NU
      MODULE PROCEDURE PLANCK_SCALAR
      MODULE PROCEDURE PLANCK_SCALAR_NU
-   END INTERFACE
+  END INTERFACE
 
-   INTERFACE PLANCK_TL
-     MODULE PROCEDURE PLANCK_1D_TL
-     MODULE PROCEDURE PLANCK_SCALAR_TL
-     MODULE PROCEDURE PLANCK_SCALAR_NU_TL
-   END INTERFACE
+  INTERFACE PLANCK_TL
+    MODULE PROCEDURE PLANCK_1D_TL
+    MODULE PROCEDURE PLANCK_SCALAR_TL
+    MODULE PROCEDURE PLANCK_SCALAR_NU_TL
+  END INTERFACE
 
-   INTERFACE PLANCK_AD
-     MODULE PROCEDURE PLANCK_1D_AD
-     MODULE PROCEDURE PLANCK_SCALAR_AD
-   END INTERFACE
+  INTERFACE PLANCK_AD
+    MODULE PROCEDURE PLANCK_1D_AD
+    MODULE PROCEDURE PLANCK_SCALAR_AD
+  END INTERFACE
 
-   INTERFACE INV_PLANCK
-     MODULE PROCEDURE INV_PLANCK_SCALAR
-     MODULE PROCEDURE INV_PLANCK_SCALAR_NU
-   END INTERFACE
+  INTERFACE INV_PLANCK
+    MODULE PROCEDURE INV_PLANCK_SCALAR
+    MODULE PROCEDURE INV_PLANCK_SCALAR_NU
+  END INTERFACE
 
-   INTERFACE INV_PLANCK_TL
-     MODULE PROCEDURE INV_PLANCK_SCALAR_TL
-   END INTERFACE
+  INTERFACE INV_PLANCK_TL
+    MODULE PROCEDURE INV_PLANCK_SCALAR_TL
+  END INTERFACE
 
-   INTERFACE INV_PLANCK_AD
-     MODULE PROCEDURE INV_PLANCK_SCALAR_AD
-   END INTERFACE
+  INTERFACE INV_PLANCK_AD
+    MODULE PROCEDURE INV_PLANCK_SCALAR_AD
+  END INTERFACE
 
-   INTERFACE SINTOSEC
-     MODULE PROCEDURE SINTOSEC_2D
-   END INTERFACE
+  INTERFACE SINTOSEC
+    MODULE PROCEDURE SINTOSEC_2D
+  END INTERFACE
 
-   INTERFACE SINTOSEC_TL
-     MODULE PROCEDURE SINTOSEC_2D_TL
-   END INTERFACE
+  INTERFACE SINTOSEC_TL
+    MODULE PROCEDURE SINTOSEC_2D_TL
+  END INTERFACE
 
-   INTERFACE SINTOSEC_AD
-     MODULE PROCEDURE SINTOSEC_2D_AD
-   END INTERFACE
+  INTERFACE SINTOSEC_AD
+    MODULE PROCEDURE SINTOSEC_2D_AD
+  END INTERFACE
 
-   INTERFACE SINTOSEC_K
-     MODULE PROCEDURE SINTOSEC_2D_K
-   END INTERFACE
+  INTERFACE SINTOSEC_K
+    MODULE PROCEDURE SINTOSEC_2D_K
+  END INTERFACE
 
-   INTERFACE INVSQRT
-     MODULE PROCEDURE INVSQRT_2D
-   END INTERFACE
+  INTERFACE INVSQRT
+    MODULE PROCEDURE INVSQRT_2D
+  END INTERFACE
 
-   INTERFACE INVSQRT_TL
-     MODULE PROCEDURE INVSQRT_1D_TL
-     MODULE PROCEDURE INVSQRT_2D_TL
-   END INTERFACE
+  INTERFACE INVSQRT_TL
+    MODULE PROCEDURE INVSQRT_1D_TL
+    MODULE PROCEDURE INVSQRT_2D_TL
+  END INTERFACE
 
-   INTERFACE INVSQRT_AD
-     MODULE PROCEDURE INVSQRT_1D_AD
-     MODULE PROCEDURE INVSQRT_2D_AD
-   END INTERFACE
+  INTERFACE INVSQRT_AD
+    MODULE PROCEDURE INVSQRT_1D_AD
+    MODULE PROCEDURE INVSQRT_2D_AD
+  END INTERFACE
 
-   INTERFACE SQRT_TL
-     MODULE PROCEDURE SQRT_2D_TL
-   END INTERFACE
+  INTERFACE SQRT_TL
+    MODULE PROCEDURE SQRT_2D_TL
+  END INTERFACE
 
    INTERFACE SQRT_AD
+     MODULE PROCEDURE SQRT_1D_AD
      MODULE PROCEDURE SQRT_2D_AD
    END INTERFACE
 
@@ -212,7 +226,7 @@ CONTAINS
     out = 1._JPRB / in
 #endif
 
-    IF(PRESENT(scale)) out = out * scale
+    IF (PRESENT(scale)) out = out * scale
     
   END SUBROUTINE reciprocal_2d
 
@@ -229,7 +243,7 @@ CONTAINS
     out = 1._JPRB / in
 #endif
 
-    IF(PRESENT(scale)) out = out * scale
+    IF (PRESENT(scale)) out = out * scale
   END SUBROUTINE reciprocal_1d
 
   SUBROUTINE reciprocal_1d_tl(x,x_tl,y_tl)
@@ -251,7 +265,7 @@ CONTAINS
     REAL(jprb), INTENT(inout) :: x_ad(:)
     LOGICAL(jplm), INTENT(IN) :: acc
     
-    IF(acc) THEN
+    IF (acc) THEN
       x_ad = x_ad - x**2 * y_ad
     ELSE
       x_ad = - x**2 * y_ad
@@ -263,26 +277,27 @@ CONTAINS
     REAL(jprb), INTENT(inout) :: x_ad(:,:)
     LOGICAL(jplm), INTENT(IN) :: acc
 
-    IF(acc) THEN
+    IF (acc) THEN
       x_ad = x_ad - x**2 * y_ad
     ELSE
       x_ad = - x**2 * y_ad
     ENDIF
   END SUBROUTINE reciprocal_2d_ad
 
-  SUBROUTINE reciprocal_2d_k(x,x_k,y_k, acc, map, prof_stat)
+  SUBROUTINE reciprocal_2d_k(x,x_k,y_k, acc, map, prof_stat, limits)
     REAL(jprb), INTENT(in) :: x(:,:), y_k(:,:)
     REAL(jprb), INTENT(inout) :: x_k(:,:)
     LOGICAL(jplm), INTENT(IN) :: acc
     INTEGER(jpim), INTENT(IN) :: map(:,:)
-    INTEGER(jplm), INTENT(IN) :: prof_stat
+    INTEGER(jpim), INTENT(IN) :: prof_stat
+    INTEGER(jpim), INTENT(IN), OPTIONAL :: limits(:,:)
 
-    INTEGER(jpim) :: loc, lb, ub, prof, i
+    INTEGER(jpim) :: loc, lb, ub, prof, i, ul, ll
     REAL(jprb) :: z(SIZE(x(:,1)))
     
     loc = 1
 
-    IF(prof_stat >= 0) THEN
+    IF (prof_stat >= 0) THEN
       DO prof = 1, MAXVAL(map(:,1))
         lb = loc
         ub = lb
@@ -297,21 +312,37 @@ CONTAINS
 
         z(:) = -x(:,prof) * x(:,prof)
         
-        IF(acc) THEN
-          DO i=lb,ub
-            x_k(:,i) = x_k(:,i) + z(:) * y_k(:,i)
-          ENDDO
+        IF (PRESENT(limits)) THEN
+          IF (acc) THEN
+            DO i=lb,ub
+              ul = limits(2,map(i,2))
+              ll = limits(1,map(i,2))
+              x_k(ll:ul,i) = x_k(ll:ul,i) + z(ll:ul) * y_k(ll:ul,i)
+            ENDDO
+          ELSE
+            DO i=lb,ub
+              ul = limits(2,map(i,2))
+              ll = limits(1,map(i,2))
+              x_k(ll:ul,i) = z(ll:ul) * y_k(ll:ul,i)
+            ENDDO
+          ENDIF
         ELSE
-          DO i=lb,ub
-            x_k(:,i) = z(:) * y_k(:,i)
-          ENDDO
+          IF (acc) THEN
+            DO i=lb,ub
+              x_k(:,i) = x_k(:,i) + z(:) * y_k(:,i)
+            ENDDO
+          ELSE
+            DO i=lb,ub
+              x_k(:,i) = z(:) * y_k(:,i)
+            ENDDO
+          ENDIF
         ENDIF
       ENDDO
       
-    ELSE IF(prof_stat .EQ. -1) THEN
+    ELSE IF (prof_stat .EQ. -1) THEN
       DO i = 1, SIZE(y_k(1,:))
         prof = map(i,1)
-        IF(acc) THEN
+        IF (acc) THEN
           x_k(:,i) = x_k(:,i) - x(:, prof)**2 * y_k(:,i)
         ELSE
           x_k(:,i) = -x(:, prof)**2 * y_k(:,i)
@@ -342,7 +373,7 @@ CONTAINS
       CALL vdiv(out, a, b, SIZE(a))
     ENDIF
 #else
-    IF(acc) THEN 
+    IF (acc) THEN
       out = out + (a / b)
     ELSE
       out = a / b
@@ -373,7 +404,7 @@ CONTAINS
       CALL vdiv(out, a, b, SIZE(a))
     ENDIF
 #else
-    IF(acc) THEN 
+    IF (acc) THEN
       out = out + (a / b)
     ELSE
       out = a / b
@@ -415,7 +446,7 @@ CONTAINS
     REAL(jprb), INTENT(inout) :: x_ad(:)
     LOGICAL(jplm), INTENT(in) :: acc
 
-    IF(acc) THEN   
+    IF (acc) THEN
       x_ad = x_ad - 0.5_jprb * x**3_jpim * y_ad
     ELSE
       x_ad = -0.5_jprb * x**3_jpim * y_ad
@@ -427,26 +458,27 @@ CONTAINS
     REAL(jprb), INTENT(inout) :: x_ad(:,:)
     LOGICAL(jplm), INTENT(in) :: acc
 
-    IF(acc) THEN   
+    IF (acc) THEN
       x_ad = x_ad - 0.5_jprb * x**3_jpim * y_ad
     ELSE
       x_ad = -0.5_jprb * x**3_jpim * y_ad
     ENDIF
   END SUBROUTINE INVSQRT_2D_AD
 
-  SUBROUTINE invsqrt_K(x,x_k,y_k, acc, map, prof_stat)
+  SUBROUTINE invsqrt_K(x,x_k,y_k, acc, map, prof_stat, limits)
     REAL(jprb), INTENT(in) :: x(:,:), y_k(:,:)
     REAL(jprb), INTENT(inout) :: x_k(:,:)
     LOGICAL(jplm), INTENT(IN) :: acc
     INTEGER(jpim), INTENT(IN) :: map(:,:)
-    INTEGER(jplm), INTENT(IN) :: prof_stat
+    INTEGER(jpim), INTENT(IN) :: prof_stat
+    INTEGER(jpim), INTENT(IN), OPTIONAL :: limits(:,:)
 
-    INTEGER(jpim) :: loc, lb, ub, prof, i
+    INTEGER(jpim) :: loc, lb, ub, prof, i, ll, ul
     REAL(jprb) :: z(SIZE(x(:,1)))
     
     loc = 1
 
-    IF(prof_stat >= 0) THEN
+    IF (prof_stat >= 0) THEN
       DO prof = 1, MAXVAL(map(:,1))
         lb = loc
         ub = lb
@@ -461,21 +493,37 @@ CONTAINS
 
         z(:) = - 0.5_jprb * x(:,prof)**3_jpim
        
-        IF(acc) THEN
-          DO i=lb,ub
-            x_k(:,i) = x_k(:,i) + z(:) * y_k(:,i)
-          ENDDO
+        IF (PRESENT(limits)) THEN
+          IF (acc) THEN
+            DO i=lb,ub
+              ul = limits(2,map(i,2))
+              ll = limits(1,map(i,2))
+              x_k(ll:ul,i) = x_k(ll:ul,i) + z(ll:ul) * y_k(ll:ul,i)
+            ENDDO
+          ELSE
+            DO i=lb,ub
+              ul = limits(2,map(i,2))
+              ll = limits(1,map(i,2))
+              x_k(ll:ul,i) = z(ll:ul) * y_k(ll:ul,i)
+            ENDDO
+          ENDIF
         ELSE
-          DO i=lb,ub
-            x_k(:,i) = z(:) * y_k(:,i)
-          ENDDO
+          IF (acc) THEN
+            DO i=lb,ub
+              x_k(:,i) = x_k(:,i) + z(:) * y_k(:,i)
+            ENDDO
+          ELSE
+            DO i=lb,ub
+              x_k(:,i) = z(:) * y_k(:,i)
+            ENDDO
+          ENDIF
         ENDIF
       ENDDO
       
-    ELSE IF(prof_stat .EQ. -1) THEN
+    ELSE IF (prof_stat .EQ. -1) THEN
       DO i = 1, SIZE(y_k(1,:))
         prof = map(i,1)
-        IF(acc) THEN
+        IF (acc) THEN
           x_k(:,i) = x_k(:,i) - 0.5_jprb * x(:,prof)**3_jpim * y_k(:,i)
         ELSE
           x_k(:,i) = - 0.5_jprb * x(:,prof)**3_jpim * y_k(:,i)
@@ -488,7 +536,7 @@ CONTAINS
     REAL(jprb), INTENT(in) :: x(:,:), x_tl(:,:)
     REAL(jprb), INTENT(out) :: y_tl(:,:)
 
-    CALL divide_2d(0.5_jprb * x_tl, x, y_tl, acc=.FALSE.)
+    CALL divide_2d(0.5_jprb * x_tl, x, y_tl, acc = .FALSE._jplm)
 
   END SUBROUTINE SQRT_2d_TL
 
@@ -501,19 +549,29 @@ CONTAINS
 
   END SUBROUTINE SQRT_2d_AD
 
-  SUBROUTINE sqrt_K(x,x_k,y_k, acc, map, prof_stat)
+  SUBROUTINE SQRT_1d_AD(x, x_ad, y_ad, acc)
+    REAL(jprb), INTENT(in) :: x(:), y_ad(:)
+    REAL(jprb), INTENT(inout) :: x_ad(:)
+    LOGICAL(jplm), INTENT(in) :: acc
+
+    CALL divide_1d(0.5_jprb * y_ad, x, x_ad, acc = acc)
+
+  END SUBROUTINE SQRT_1d_AD
+
+  SUBROUTINE sqrt_K(x,x_k,y_k, acc, map, prof_stat, limits)
     REAL(jprb), INTENT(in) :: x(:,:), y_k(:,:)
     REAL(jprb), INTENT(inout) :: x_k(:,:)
     LOGICAL(jplm), INTENT(IN) :: acc
     INTEGER(jpim), INTENT(IN) :: map(:,:)
-    INTEGER(jplm), INTENT(IN) :: prof_stat
+    INTEGER(jpim), INTENT(IN) :: prof_stat
+    INTEGER(jpim), INTENT(IN), OPTIONAL :: limits(:,:)
 
-    INTEGER(jpim) :: loc, lb, ub, prof, i
+    INTEGER(jpim) :: loc, lb, ub, prof, i, ll, ul
     REAL(jprb) :: z(SIZE(x(:,1)))
     
     loc = 1
 
-    IF(prof_stat >= 0) THEN
+    IF (prof_stat >= 0) THEN
       DO prof = 1, MAXVAL(map(:,1))
         lb = loc
         ub = lb
@@ -528,24 +586,40 @@ CONTAINS
         
         CALL reciprocal(x(:,prof), z(:))
       
-        IF(acc) THEN
-          DO i=lb,ub
-            x_k(:,i) = x_k(:,i) + 0.5_jprb * z(:) * y_k(:,i)
-          ENDDO
+        IF (PRESENT(limits)) THEN
+          IF (acc) THEN
+            DO i=lb,ub
+              ul = limits(2,map(i,2))
+              ll = limits(1,map(i,2))
+              x_k(ll:ul,i) = x_k(ll:ul,i) + 0.5_jprb * z(ll:ul) * y_k(ll:ul,i)
+            ENDDO
+          ELSE
+            DO i=lb,ub
+              ul = limits(2,map(i,2))
+              ll = limits(1,map(i,2))
+              x_k(ll:ul,i) = 0.5_jprb * z(ll:ul) * y_k(ll:ul,i)
+            ENDDO
+          ENDIF
         ELSE
-          DO i=lb,ub
-            x_k(:,i) = 0.5_jprb * z(:) * y_k(:,i)
-          ENDDO
+          IF (acc) THEN
+            DO i=lb,ub
+              x_k(:,i) = x_k(:,i) + 0.5_jprb * z(:) * y_k(:,i)
+            ENDDO
+          ELSE
+            DO i=lb,ub
+              x_k(:,i) = 0.5_jprb * z(:) * y_k(:,i)
+            ENDDO
+          ENDIF
         ENDIF
       ENDDO
       
-    ELSE IF(prof_stat .EQ. -1) THEN
+    ELSE IF (prof_stat .EQ. -1) THEN
       DO i = 1, SIZE(y_k(1,:))
         prof = map(i,1)
 
         CALL reciprocal(x(:,prof), z(:))
 
-        IF(acc) THEN
+        IF (acc) THEN
           x_k(:,i) = x_k(:,i) + 0.5_jprb * z(:) * y_k(:,i)
         ELSE
           x_k(:,i) = 0.5_jprb * z(:) * y_k(:,i)
@@ -583,7 +657,7 @@ CONTAINS
     REAL(jprb), INTENT(inout) :: x_ad(:,:)
     LOGICAL(jplm), INTENT(IN) :: acc
     
-    IF(acc) THEN
+    IF (acc) THEN
       x_ad = x_ad + y ** 3 * x * y_ad
     ELSE
       x_ad = y ** 3 * x * y_ad
@@ -596,14 +670,14 @@ CONTAINS
     REAL(jprb), INTENT(inout) :: x_k(:,:)
     LOGICAL(jplm), INTENT(IN) :: acc
     INTEGER(jpim), INTENT(IN) :: map(:,:)
-    INTEGER(jplm), INTENT(IN) :: prof_stat
+    INTEGER(jpim), INTENT(IN) :: prof_stat
 
     INTEGER(jpim) :: loc, lb, ub, prof, i
     REAL(jprb) :: z(SIZE(y(:,1)))
 
     loc = 1
 
-    IF(prof_stat >= 0) THEN
+    IF (prof_stat >= 0) THEN
       DO prof = 1, MAXVAL(map(:,1))
         lb = loc
         ub = lb
@@ -618,7 +692,7 @@ CONTAINS
 
         z(:) = y(:,prof)**3 * x(:,prof)
         
-        IF(acc) THEN        
+        IF (acc) THEN
           DO i=lb,ub
             x_k(:,i) = x_k(:,i) + y_k(:,i) * z(:)
           ENDDO
@@ -636,7 +710,7 @@ CONTAINS
     ELSEIF (prof_stat == -1) THEN
       DO i = 1, SIZE(y_k(1,:))
         prof = map(i,1)
-        IF(acc) THEN 
+        IF (acc) THEN
           x_k(:,i) = x_k(:,i) + y(:, prof)**3 * x(:, prof) * y_k(:,i)
         ELSE
           x_k(:,i) = y(:, prof)**3 * x(:, prof) * y_k(:,i)
@@ -790,13 +864,13 @@ CONTAINS
     REAL(jprb) :: z(SIZE(t)), y(SIZE(t))
     y = t**2
     CALL vdiv(z, B, y, SIZE(t))
-    IF(acc) THEN
+    IF (acc) THEN
       t_ad = t_ad + (c2 + (c2/c1)*B) * z * B_ad
     ELSE
       t_ad = (c2 + (c2/c1)*B) * z * B_ad
     ENDIF
 #else
-    IF(acc) THEN
+    IF (acc) THEN
       t_ad = t_ad + ((c2 * B * (c1 + B)) / (c1 * t**2)) * B_ad
     ELSE
       t_ad = ((c2 * B * (c1 + B)) / (c1 * t**2)) * B_ad

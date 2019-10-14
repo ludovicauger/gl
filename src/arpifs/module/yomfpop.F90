@@ -1,22 +1,26 @@
 MODULE YOMFPOP
 
-USE PARFPOS, ONLY : JPOSDOM
+USE YOMFPIOS  , ONLY : TNAMFPIOS
+USE TYPE_FAOPH, ONLY : TFAOPH
+USE TYPE_FPOFN, ONLY : TFPOFN
 
 IMPLICIT NONE
 
 SAVE
 
-!     ------------------------------------------------------------------
+! I/O handling for Fullpos
 
-! CFPFN : pfn for output files
-! CFPCA : names of output frames
-! CFPFNBG : pfn for background files while bogussing
-! CFPCABG : names of background frames while bogussing
+TYPE TFPIOH
 
-CHARACTER :: CFPFN(JPOSDOM)*180
-CHARACTER :: CFPCA(JPOSDOM)*16
-CHARACTER :: CFPFNBG(JPOSDOM)*180
-CHARACTER :: CFPCABG(JPOSDOM)*16
+! General I/O control parameters
+TYPE(TNAMFPIOS) :: YNAMFPIOS
 
-!     ------------------------------------------------------------------
+! FA I/O parameters
+TYPE (TFAOPH), ALLOCATABLE :: YFPOPH(:)
+
+! Filenames
+TYPE (TFPOFN), ALLOCATABLE :: YFPOFN(:)
+
+END TYPE TFPIOH
+
 END MODULE YOMFPOP

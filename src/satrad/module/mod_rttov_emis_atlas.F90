@@ -1,48 +1,57 @@
+! Description:
+!> @file
+!!   Global module for RTTOV emissivity atlases
+!
+!> @brief
+!!   Global module for RTTOV emissivity atlases
+!!
+!! @details
+!!   This module defines the rttov_emis_atlas_data type
+!!   which contains data for a loaded emissivity atlas.
+!!
+!!   A variable of this type should be defined for each
+!!   set of atlas data the user requires. The variable
+!!   is passed into subroutines to initialise, read and
+!!   deallocate the atlases.
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
 MODULE mod_rttov_emis_atlas
-  ! Description:
-  !   module for emissivity atlas.
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2010, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0      02/06/2010  Created (J. Hocking)
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  !
+
   USE parkind1, Only : jpim, jplm
-  
-  ! Disable implicit typing
+
+  USE mod_uwiremis_atlas, ONLY : uwiremis_atlas_data
+  USE mod_camel_atlas,    ONLY : camel_atlas_data
+  USE mod_mwatlas_m2,     ONLY : telsem2_atlas_data
+  USE mod_cnrm_mw_atlas,  ONLY : cnrm_mw_atlas_data
+
   IMPLICIT NONE
 
-  ! Atlas version is set up by rttov_atlas_setup 
-  INTEGER(KIND=jpim) :: ir_atlas_version   ! Version of atlas for IR
+  INTEGER(jpim), PARAMETER :: atlas_type_mw = 1
+  INTEGER(jpim), PARAMETER :: atlas_type_ir = 2
 
-  INTEGER(KIND=jpim) :: mw_atlas_version   ! Version of atlas for MW
+  INTEGER(jpim), PARAMETER :: uwiremis_atlas_id = 1
+  INTEGER(jpim), PARAMETER :: camel_atlas_id    = 2
+  INTEGER(jpim), PARAMETER :: telsem2_atlas_id  = 1
+  INTEGER(jpim), PARAMETER :: cnrm_mw_atlas_id  = 2
 
-  ! Flags to indicate whether atlases have been initialised
-  LOGICAL(KIND=jplm) :: ir_atlas_init = .FALSE.
-  LOGICAL(KIND=jplm) :: mw_atlas_init = .FALSE.
-  
+  TYPE rttov_emis_atlas_data
+    LOGICAL(jplm) :: init = .FALSE.
+    LOGICAL(jplm) :: is_mw
+    INTEGER(jpim) :: atlas_id = 1
+    TYPE(uwiremis_atlas_data) :: uwiremis_atlas
+    TYPE(camel_atlas_data)    :: camel_atlas
+    TYPE(telsem2_atlas_data)  :: telsem2_atlas
+    TYPE(cnrm_mw_atlas_data)  :: cnrm_mw_atlas
+  ENDTYPE rttov_emis_atlas_data
+
 END MODULE  mod_rttov_emis_atlas

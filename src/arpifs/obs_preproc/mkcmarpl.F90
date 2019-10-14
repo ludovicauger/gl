@@ -98,18 +98,6 @@ IF (ANY(LMKCMARPL(:,NSATOBSQ))) THEN
         CALL SATOB_OB       (KTSLOT, KPOOLNO)
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       3.       TOVS/RTOVS OBS
-!                 --------------
-
-!if part active again, control by LMKCMARPL(?,satemsq) (like the other obstypes)
-        !!WRITE(NULOUT,'(''     GET TOVS/RTOVS OBS'')')
-        !!CALL FLUSH(NULOUT)
-        !!CALL TOVSRTOVS_OB   (KTSLOT, KPOOLNO)
-
-!     ------------------------------------------------------------------
-
 !*       4.       LEVEL 1C/GEOS OBS
 !                 -----------------
 
@@ -141,18 +129,6 @@ IF (ANY(LMKCMARPL(:,NSCATTSQ))) THEN
         CALL SCAT_OB        (KTSLOT, KPOOLNO)
 ENDIF
 
-!     ------------------------------------------------------------------
-
-!*       7.       SSMI/TRMM OBS
-!                 -------------
-
-!ssmi -- awaits for new SSM/I implementation from Peter Bauer/Deborah Salmond
-#ifdef OLD_SSMI_IMPLEMENTATION
-WRITE(NULOUT,'(''     GET SSMI/TRMM OBS'')')
-CALL FLUSH(NULOUT)
-!if part active again, control by LMKCMARPL(?,?) (like the other obstypes)
-!--CALL SSMITRMM_OB    (KTSLOT, KPOOLNO)
-#endif
 
 !*
 !     ------------------------------------------------------------------

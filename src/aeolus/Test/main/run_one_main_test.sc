@@ -19,11 +19,13 @@
 # 25-Aug-2011 J. de kloe  reorder statements a bit to have usefull output
 #                         even in case of processor failure
 # 25-Feb-2014 J. de Kloe  make loglevel an input setting
+# 03-Jun-2016 J. de Kloe  capital "P" in Dummy_L2C_Processor
+# 12-Aug-2016 J. de Kloe  allow use of optional AUXMRC input
 #
 ####################################################################
 
 set L2B_PROCESSOR       = L2B_processor
-set DUMMY_L2C_PROCESSOR = Dummy_L2C_processor
+set DUMMY_L2C_PROCESSOR = Dummy_L2C_Processor
 set ASCIICONVERTER      = Write_L2BC_Text_Product
 set MAKEOPTIONSFILE     = ../../Makeoptions
 set L2B_OPTIONS         =
@@ -32,50 +34,29 @@ set RM_command = `grep '^RM ' ${MAKEOPTIONSFILE} | awk '{print $3}'`
 set RM_flags   = `grep '^RMFLAGS ' ${MAKEOPTIONSFILE} | awk '{print $3}'`
 
 # filename without extension
-set TESTNAME      = $1
-set L1B_FILE      = $2
-set AMD_FILE      = $3
-set RBC_FILE      = $4
-set AUXPAR_FILE   = $5
-set AUXCLM_FILE   = $6
-set AUXCAL_FILE   = $7
-set TESTOUTPUT    = $8
-set OUTPUTFILE    = $9
-set STARTDATETIME = $10
-set STOPDATETIME  = $11
-set STDOUT_LOG_LEVEL = $12
-set N_ARGS      = $#argv
+set TESTNAME         = $1
+set L1B_FILE         = $2
+set AMD_FILE         = $3
+set RBC_FILE         = $4
+set AUXPAR_FILE      = $5
+set AUXCLM_FILE      = $6
+set AUXCAL_FILE      = $7
+set OPT_AUXMRC_FILE  = $8
+set TESTOUTPUT       = $9
+set OUTPUTFILE       = $10
+set STARTDATETIME    = $11
+set STOPDATETIME     = $12
+set STDOUT_LOG_LEVEL = $13
+set N_ARGS           = $#argv
 
-# quick and dirty workaround to allow old format L1B files for test 106
-#if ( ${TESTNAME} == "test106" ) then
-#    set L2B_OPTIONS     = -AllowOldL1Bfiles
-#endif
+set N_INPUT_FILES = 6
 
-# test prints
-#echo "settings inside: run_one_main_test"
-#echo "L2B_PROCESSOR       = ${L2B_PROCESSOR}"
-#echo "L2B_OPTIONS         = ${L2B_OPTIONS}"
-#echo "DUMMY_L2C_PROCESSOR = ${DUMMY_L2C_PROCESSOR}"
-#echo "ASCIICONVERTER      = ${ASCIICONVERTER}"
-#echo "MAKEOPTIONSFILE     = ${MAKEOPTIONSFILE}"
-#echo "RM_command          = ${RM_command}"
-#echo "RM_flags            = ${RM_flags}"
-#echo "Arguments:"
-#echo " 1: TESTNAME      = ${TESTNAME}"
-#echo " 2: L1B_FILE      = ${L1B_FILE}"
-#echo " 3: AMD_FILE      = ${AMD_FILE}"
-#echo " 4: RBC_FILE      = ${RBC_FILE}"
-#echo " 5: AUXPAR_FILE   = ${AUXPAR_FILE}"
-#echo " 6: AUXCLM_FILE   = ${AUXCLM_FILE}"
-#echo " 7: AUXCAL_FILE   = ${AUXCAL_FILE}"
-#echo " 8: TESTOUTPUT    = ${TESTOUTPUT}"
-#echo " 9: OUTPUTFILE    = ${OUTPUTFILE}"
-#echo "10: STARTDATETIME = ${STARTDATETIME}"
-#echo "11: STOPDATETIME  = ${STOPDATETIME}"
-#echi "12: STDOUT_LOG_LEVEL = ${STDOUT_LOG_LEVEL}"
-#echo "N_ARGS     = ${N_ARGS}"
+if ( ${OPT_AUXMRC_FILE} != "NONE" ) then
+  # OPT_AUXMRC_FILE
+  set N_INPUT_FILES = 7
+endif
 
-if ( "${N_ARGS}" != "12" ) then
+if ( "${N_ARGS}" != "13" ) then
   echo "ERROR: nr. of arguments differs from the expected 12\!\!\!"
   goto usage
 endif
@@ -117,6 +98,13 @@ set AUXCAL_FILE_DBL = "${AUXCAL_FILE}.DBL"
 set STATUS_AUXCAL_HDR = ${status}
 ../check_datafile_exists ${AUXCAL_FILE_DBL}
 set STATUS_AUXCAL_DBL = ${status}
+
+# check the optional input OPT_AUXMRC_FILE
+if ( ${OPT_AUXMRC_FILE} != "NONE" ) then
+  ../check_datafile_exists ${OPT_AUXMRC_FILE}
+  set STATUS_AUXMRC_FILE = ${status}
+  if ( ${STATUS_AUXMRC_FILE}   != "0" ) goto filemissing
+endif
 
 if ( ${STATUS_L1B_FILE_HDR} != "0" ) goto filemissing
 if ( ${STATUS_L1B_FILE_DBL} != "0" ) goto filemissing
@@ -165,6 +153,28 @@ set VAL_JO_AUXRBCFILE    = `echo ${RBC_FILE}    | sed -e 's/\//\\\//g' `
 set VAL_JO_AUXCLMFILE    = `echo ${AUXCLM_FILE} | sed -e 's/\//\\\//g' `
 set VAL_JO_AUXCALFILE    = `echo ${AUXCAL_FILE} | sed -e 's/\//\\\//g' `
 
+set VAL_JO_N_INPUT_FILES = ${N_INPUT_FILES}
+
+if ( ${OPT_AUXMRC_FILE} != "NONE" ) then
+  set JOBORDER_INP_SECTION_TEMPLATEFILE = JobOrder.template_input_section.xml
+  set JOBORDER_INP_SECTION              = JobOrder.input_section.${TESTNAME}.xml
+
+  echo "Creating JobOrder input section file: ${JOBORDER_INP_SECTION}"
+  \rm -f ${JOBORDER_INP_SECTION}
+
+  set VAL_OPT_AUXMRC_FILE = `echo ${OPT_AUXMRC_FILE} | sed -e 's/\//\\\//g' `
+  set VAL_JO_FILETYPE = AUX_MRC_1B
+  set VAL_JO_FILENAMETYPE = Physical
+
+  cat ${JOBORDER_INP_SECTION_TEMPLATEFILE} | \
+        sed -e "s/JO_FILETYPE/${VAL_JO_FILETYPE}/g"            | \
+        sed -e "s/JO_FILENAMETYPE/${VAL_JO_FILENAMETYPE}/g"    | \
+        sed -e "s/JO_INPUTFILENAME/${VAL_OPT_AUXMRC_FILE}/g"   | \
+        sed -e "s/JO_STARTDATETIME/${VAL_JO_STARTDATETIME}/g"  | \
+        sed -e "s/JO_ENDDATETIME/${VAL_JO_ENDDATETIME}/g"      | \
+        sed -e "s/JO_N_INPUT_FILES/${VAL_JO_N_INPUT_FILES}/g" > ${JOBORDER_INP_SECTION}
+endif
+
 set JOBORDERTEMPLATEFILE = JobOrder.template.xml
 set JOBORDER             = JobOrder.${TESTNAME}.xml
 
@@ -181,7 +191,18 @@ cat ${JOBORDERTEMPLATEFILE} | \
       sed -e "s/JO_AUXMETFILENAME/${VAL_JO_AUXMETFILE}/g" | \
       sed -e "s/JO_AUXRBCFILENAME/${VAL_JO_AUXRBCFILE}/g" | \
       sed -e "s/JO_AUXCLMFILENAME/${VAL_JO_AUXCLMFILE}/g" | \
-      sed -e "s/JO_AUXCALFILENAME/${VAL_JO_AUXCALFILE}/g" > ${JOBORDER}
+      sed -e "s/JO_AUXCALFILENAME/${VAL_JO_AUXCALFILE}/g" | \
+      sed -e "s/JO_N_INPUT_FILES/${VAL_JO_N_INPUT_FILES}/g" > ${JOBORDER}
+
+if ( ${OPT_AUXMRC_FILE} != "NONE" ) then
+  csplit -s ${JOBORDER} "/JO_PLACEHOLDER_FOR_OPTIONAL_INPUT_FILES/"
+  mv xx00 part1
+  mv xx01 part2
+  mv ${JOBORDER} ${JOBORDER}.tmp
+  cat part1 ${JOBORDER_INP_SECTION} part2 |\
+    grep -v "/JO_PLACEHOLDER_FOR_OPTIONAL_INPUT_FILES/" > ${JOBORDER}
+  ${RM_command} ${RM_flags} part1 part2 xx00 xx01
+endif
 
 # cleanup any old results
 ${RM_command} ${RM_flags} ${TESTOUTPUT}
@@ -219,7 +240,7 @@ if ( ${STATUS_TEST_RUN} != "0" ) goto testfailed
 echo "executing command: ${ASCIICONVERTER} ${OUTPUTFILE}"
 ./${ASCIICONVERTER} ${OUTPUTFILE} > /dev/null
 
-# run the dummy L2C processor on the L2B product file
+# run the dummy L2C Processor on the L2B product file
 echo "executing command: ${DUMMY_L2C_PROCESSOR} ${OUTPUTFILE}"
 ${RM_command} ${RM_flags} ${L2C_TESTOUTPUT}.tmp
 ./${DUMMY_L2C_PROCESSOR} ${OUTPUTFILE} > ${L2C_TESTOUTPUT}.tmp
@@ -394,17 +415,19 @@ usage:
   echo "RM_flags            = ${RM_flags}"
   echo ""
   echo "Argument values:"
-  echo " 1: TESTNAME      = ${TESTNAME}"
-  echo " 2: L1B_FILE      = ${L1B_FILE}"
-  echo " 3: AMD_FILE      = ${AMD_FILE}"
-  echo " 4: RBC_FILE      = ${RBC_FILE}"
-  echo " 5: AUXPAR_FILE   = ${AUXPAR_FILE}"
-  echo " 6: AUXCLM_FILE   = ${AUXCLM_FILE}"
-  echo " 7: AUXCAL_FILE   = ${AUXCAL_FILE}"
-  echo " 8: TESTOUTPUT    = ${TESTOUTPUT}"
-  echo " 9: OUTPUTFILE    = ${OUTPUTFILE}"
-  echo "10: STARTDATETIME = ${STARTDATETIME}"
-  echo "11: STOPDATETIME  = ${STOPDATETIME}"
+  echo " 1: TESTNAME         = ${TESTNAME}"
+  echo " 2: L1B_FILE         = ${L1B_FILE}"
+  echo " 3: AMD_FILE         = ${AMD_FILE}"
+  echo " 4: RBC_FILE         = ${RBC_FILE}"
+  echo " 5: AUXPAR_FILE      = ${AUXPAR_FILE}"
+  echo " 6: AUXCLM_FILE      = ${AUXCLM_FILE}"
+  echo " 7: AUXCAL_FILE      = ${AUXCAL_FILE}"
+  echo " 8: OPT_AUXMRC_FILE  = ${OPT_AUXMRC_FILE}"
+  echo " 9: TESTOUTPUT       = ${TESTOUTPUT}"
+  echo "10: OUTPUTFILE       = ${OUTPUTFILE}"
+  echo "11: STARTDATETIME    = ${STARTDATETIME}"
+  echo "12: STOPDATETIME     = ${STOPDATETIME}"
+  echo "13: STDOUT_LOG_LEVEL = ${STDOUT_LOG_LEVEL}"
   echo "N_ARGS     = ${N_ARGS}"
   echo ""
   echo "aborting script"

@@ -1,3 +1,86 @@
+! Description:
+!> @file
+!!   Runs RTTOV-SCATT direct model
+!
+!> @brief
+!!   Runs RTTOV-SCATT direct model
+!!
+!! @details
+!!   Computes microwave multi-channel radiances and brightness
+!!   temperatures for many profiles per call in a cloudy and/or rainy sky.
+!!
+!!   The same profiles structure as standard RTTOV is used to input the
+!!   pressure, temperature, water vapour and surface variables. The additional
+!!   cloud and hydrometeor profiles are input via the cld_profiles structure:
+!!   these profiles specify the the constituent amounts on the "full" pressure
+!!   levels defined in the profiles structure and they apply to a domain
+!!   bounded by "half" pressure levels defined in the cld_profiles%ph(:) array.
+!!   The half-pressure levels lie between the full pressure levels with the
+!!   top-most half-pressure typically being zero (space) and the last half-
+!!   pressure being the surface pressure, giving (nlevels+1) half-pressures
+!!   in total.
+!!
+!!   RTTOV-SCATT allows a limited number of options to be set in the opts_scatt
+!!   argument which configure the simulations.
+!!
+!!   The chanprof and frequencies arguments should be populated by calling the
+!!   rttov_scatt_setupindex subroutine. Both should be allocated with size equal
+!!   to the total number of channels being simulated.
+!!
+!!   The optional cfrac argument can be used to return the cloud fractions used
+!!   by RTTOV-SCATT. These are calculated internally unless opts_scatt%lusercfrac
+!!   is true in which case cfrac contains the input cloud fractions on exit.
+!!
+!!
+!!   The methodology and validation is described in the following:
+!!
+!!   Bauer, P., 2002: Microwave radiative transfer modeling in clouds and precipitation.
+!!     Part I: Model description.
+!!     NWP SAF Report No. NWPSAF-EC-TR-005, 21 pp.
+!!
+!!   Moreau, E., P. Bauer and F. Chevallier, 2002: Microwave radiative transfer modeling in clouds and precipitation.
+!!     Part II: Model evaluation.
+!!     NWP SAF Report No. NWPSAF-EC-TR-006, 27 pp.
+!!
+!!   Chevallier, F., and P. Bauer, 2003:
+!!     Model rain and clouds over oceans:comparison with SSM/I observations. Mon. Wea. Rev., 131, 1240-1255.
+!!
+!!   Smith, E. A., P. Bauer, F. S. Marzano, C. D. Kummerow, D. McKague, A. Mugnai, G. Panegrossi, 2002:
+!!     Intercomparison of microwave radiative transfer models for precipitating clouds.
+!!     IEEE Trans. Geosci. Remote Sens. 40, 541-549.
+!!
+!!   Bauer, P., Moreau, E., Chevallier, F., O'Keeffe, U., 2006:
+!!     Multiple-scattering microwave radiative transfer for data assimilation applications
+!!     Quart. J. R. Meteorol. Soc. 132, 1259-1281
+!!
+!!   Geer, A.J., Bauer, P. and O'Dell, C.W., 2009:
+!!     A Revised Cloud Overlap Scheme for Fast Microwave Radiative Transfer in Rain and Cloud.
+!!     Journal of Applied Meteorology and Climatology. 48, 2257-2270
+!!
+!! @param[out]    errorstatus    status on exit
+!! @param[in]     opts_scatt     RTTOV-SCATT options to configure the simulations
+!! @param[in]     nlevels        number of levels in profiles structure
+!! @param[in]     chanprof       specifies channels and profiles to simulate
+!! @param[in]     frequencies    frequency indices for each channel
+!! @param[in]     profiles       input atmospheric profiles and surface variables
+!! @param[in]     cld_profiles   input cloud and hydrometeor profiles
+!! @param[in]     coef_rttov     RTTOV coefficients structure
+!! @param[in]     coef_scatt     RTTOV-SCATT Mietable structure
+!! @param[in]     calcemis       flags for internal RTTOV surface emissivity calculation
+!! @param[in,out] emissivity     input/output surface emissivities
+!! @param[in,out] radiance       output radiances and corresponding BTs
+!! @param[out]    cfrac          cloud fraction used by RTTOV-SCATT, optional
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
 Subroutine rttov_scatt(   &
       & errorstatus,       &! out
@@ -9,7 +92,7 @@ Subroutine rttov_scatt(   &
       & cld_profiles,      &! in
       & coef_rttov,        &! in
       & coef_scatt,        &! in
-      & calcemiss,         &! in
+      & calcemis,          &! in
       & emissivity,        &! inout
       & radiance,          &! inout 
       & ptau,              &! all-sky transmittance out, optional 
@@ -18,43 +101,6 @@ Subroutine rttov_scatt(   &
       & emis_retr,         & ! out, optional
       & tausfc_clr)          ! out, optional
 
-  ! Description:
-  ! to compute microwave multi-channel radiances and brightness
-  ! temperatures for many profiles per call in a cloudy and/or rainy sky.
-  !
-  ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
-  !    Copyright 2002, EUMETSAT, All Rights Reserved.
-  !
-  ! Method / Validation :
-  ! --------------------
-  ! - Bauer, P., 2002: Microwave radiative transfer modeling in clouds and precipitation.
-  !     Part I: Model description.
-  !     NWP SAF Report No. NWPSAF-EC-TR-005, 21 pp.
-  ! - Moreau, E., P. Bauer and F. Chevallier, 2002: Microwave radiative transfer modeling in clouds and precipitation.
-  !     Part II: Model evaluation.
-  !     NWP SAF Report No. NWPSAF-EC-TR-006, 27 pp.
-  ! - Chevallier, F., and P. Bauer, 2003:
-  !     Model rain and clouds over oceans:comparison with SSM/I observations. Mon. Wea. Rev., 131, 1240-1255.
-  ! - Smith, E. A., P. Bauer, F. S. Marzano, C. D. Kummerow, D. McKague, A. Mugnai, G. Panegrossi, 2002:
-  !     Intercomparison of microwave radiative transfer models for precipitating clouds.
-  !     IEEE Trans. Geosci. Remote Sens. 40, 541-549.
-  ! - Bauer, P., Moreau, E., Chevallier, F., O'Keeffe, U., 2006:
-  !     Multiple-scattering microwave radiative transfer for data assimilation applications
-  !     Quart. J. R. Meteorol. Soc. 132, 1259-1281
-  ! - Geer, A.J., Bauer, P. and O'Dell, C.W., 2009: 
-  !     A Revised Cloud Overlap Scheme for Fast Microwave Radiative Transfer in Rain and Cloud.
-  !     Journal of Applied Meteorology and Climatology. 48, 2257-2270
-  !
-  ! Current Code Owner: SAF NWP
-  !
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
@@ -76,37 +122,29 @@ Subroutine rttov_scatt(   &
   !   1.14   08/2010      Fix for polarimetric channels until they can be 
   !                       hanled properly by RTTOV_SCATT (W. Bell)
   !   1.15   12/2010      Return transmittances (A. Geer)
-  !   1.15   11/2012      RTTOV11; remove "old cloud fraction" approach (A. Geer)
-  !   1.16   02/2013      Emissivity estimation from satellite observation + rttov emis out (F. Baordo)
+  !   1.16   11/2012      RTTOV11; remove "old cloud fraction" approach (A. Geer)
+  !   1.17   02/2013      Emissivity estimation from satellite observation + rttov emis out (F. Baordo)
+  !   1.18   06/2015      Allow foam_fraction input (L-F Meunier)
   !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !   Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  ! Imported Parameters:
-  
   Use rttov_types, Only :    &
-        & rttov_coefs          ,&
-        & rttov_scatt_coef     ,&
-        & profile_Type         ,&
-        & profile_cloud_Type   ,&
-        & radiance_Type        ,&
-       & radiance2_Type        ,&
-        & rttov_chanprof       ,&
+       & rttov_coefs          ,&
+       & rttov_scatt_coef     ,&
+       & rttov_profile        ,&
+       & rttov_profile_cloud  ,&
+       & rttov_radiance       ,&
+       & rttov_chanprof       ,&
        & rttov_emissivity     ,&
-       & rttov_options_scatt
+       & rttov_options_scatt  ,&
+       & rttov_radiance2
 
   Use parkind1, Only : jpim, jprb, jplm
 !INTF_OFF
-  Use rttov_types, Only :    &
-       & geometry_Type        ,&
-        & profile_scatt_aux    ,&
-        & transmission_Type    ,&
-        & rttov_options, &
-        & eddington_sfc_type
+  Use rttov_types, Only :            &
+       & rttov_geometry             ,&
+       & rttov_profile_scatt_aux    ,&
+       & rttov_transmission         ,&
+       & rttov_options,&
+       & eddington_sfc_type
 
   Use rttov_const, Only :   &
        & errorstatus_success ,&
@@ -123,22 +161,22 @@ use rttov_options_default_mod
 
 !* Subroutine arguments:
   Type(rttov_options_scatt), Intent(in) :: opts_scatt  ! RTTOV-SCATT options
-  Integer (Kind=jpim), Intent (in)  :: nlevels ! Number of levels
-  Type(rttov_chanprof), Intent (in) :: chanprof(:) ! Channel and profile indices
-  Type (profile_Type),  Intent (in) :: profiles(:)  
-  Integer (Kind=jpim), Intent (in)  :: frequencies (size(chanprof)) ! Frequency indices
-  Integer (Kind=jpim), Intent (out) :: errorstatus                  ! Error return flag
+  Integer (Kind=jpim), Intent (in)      :: nlevels     ! Number of levels
+  Type(rttov_chanprof), Intent (in)     :: chanprof(:) ! Channel and profile indices
+  Type(rttov_profile),  Intent (in)     :: profiles(:)
+  Integer (Kind=jpim), Intent (in)      :: frequencies (size(chanprof)) ! Frequency indices
+  Integer (Kind=jpim), Intent (out)     :: errorstatus                  ! Error return flag,&
   Real    (Kind=jprb), optional, Intent (out)  :: ptau(size(chanprof),nlevels+1) ! Transmittance to space on half levels
 
-  Logical (Kind=jplm), Intent (in)  :: calcemiss     (size(chanprof))  ! Switch for emmissivity calculation
+  Logical (Kind=jplm), Intent (in)  :: calcemis    (size(chanprof))  ! Switch for emmissivity calculation
   Type(rttov_emissivity), Intent (inout) :: emissivity (size(chanprof))  ! Surface emissivity 
   Real    (Kind=jprb), optional, Intent (out) :: emis_retr (size(chanprof))  ! Surface emissivity retrieved over land
   Real    (Kind=jprb), optional, Intent (out) :: tausfc_clr(size(chanprof))  ! Trasmittance from surface Clear Column
 
   Type (rttov_coefs),         Intent (in)    :: coef_rttov               ! RTTOV Coefficients
   Type (rttov_scatt_coef),    Intent (in)    :: coef_scatt               ! RTTOV_SCATT Coefficients
-  Type (profile_cloud_Type),  Intent (in)    :: cld_profiles (size(profiles)) ! Cloud profiles 
-  Type (radiance_Type),       Intent (inout) :: radiance                 ! Radiances
+  Type (rttov_profile_cloud), Intent (in)    :: cld_profiles (size(profiles)) ! Cloud profiles
+  Type (rttov_radiance),      Intent (inout) :: radiance                 ! Radiances
  
   Real (Kind=jprb), optional, Intent (out)  :: cfrac (size(profiles))  ! Cloud fraction (diagnostic)
 
@@ -204,10 +242,10 @@ use rttov_options_default_mod
   ! Variables for emissivity calculations
   Logical (Kind=jplm) :: lret_emis
   Type (eddington_sfc_type) :: sfc_terms ! Downward radiance source terms, Upward radiance source terms, Total transmittancs
-  Type (radiance2_type)    :: radiance2               
-  Type (transmission_type) :: transmission  
-  Type (geometry_type)     :: angles (size(profiles))
-  Type (profile_scatt_aux) :: scatt_aux  
+  Type (rttov_radiance2)    :: radiance2               
+  Type (rttov_transmission) :: transmission  
+  Type (rttov_geometry)     :: angles (size(profiles))
+  Type (rttov_profile_scatt_aux) :: scatt_aux  
                          
   Type(rttov_options)  :: opts
 
@@ -296,17 +334,17 @@ use rttov_options_default_mod
 
   ! Profiles will be interpolated from model/RTTOV-SCATT levels to 
   ! RTTOV coefficient levels within RTTOV itself.
-  opts%interpolation%addinterp  = .true.
-  opts%rt_ir%addclouds          = .false.
-  opts%rt_ir%addsolar           = .false.
-  opts%rt_ir%addaerosl          = .false.
-  opts%rt_ir%pc%addpc           = .false.
-  opts%rt_ir%pc%addradrec       = .false.
-  
-  opts%rt_mw%fastem_version     = opts_scatt%fastem_version
-  opts%rt_mw%revised_azimuth    = opts_scatt%revised_azimuth
-  opts%rt_all%use_q2m           = opts_scatt%use_q2m
-  opts%config                   = opts_scatt%config
+  opts%interpolation%addinterp   = .true.
+  opts%rt_ir%addclouds           = .false.
+  opts%rt_ir%addsolar            = .false.
+  opts%rt_ir%addaerosl           = .false.
+  opts%rt_ir%pc%addpc            = .false.
+  opts%rt_ir%pc%addradrec        = .false.
+
+  opts%rt_mw%fastem_version           = opts_scatt%fastem_version
+  opts%rt_mw%supply_foam_fraction     = opts_scatt%supply_foam_fraction
+  opts%rt_all%use_q2m                 = opts_scatt%use_q2m
+  opts%config                         = opts_scatt%config
   opts%interpolation%interp_mode      = opts_scatt%interp_mode
   opts%interpolation%reg_limit_extrap = opts_scatt%reg_limit_extrap
 
@@ -318,8 +356,8 @@ use rttov_options_default_mod
          & coef_rttov,         &! in
          & transmission,       &! inout
          & radiance,           &! inout
-         & radiancedata2 = radiance2, &! inout 
-         & calcemis   = calcemiss, &! in
+         & radiance2 = radiance2, &! inout 
+         & calcemis   = calcemis, &! in
          & emissivity = emissivity) ! inout
 
   If ( errorstatus == errorstatus_fatal ) Then
@@ -346,7 +384,7 @@ use rttov_options_default_mod
          & coef_rttov%coef,   &! in  
          & coef_scatt,        &! in  
          & transmission,      &! in
-         & calcemiss,         &! in
+         & calcemis,         &! in
          & opts_scatt%lusercfrac, &! in
          & angles,            &! out
          & scatt_aux)          ! inout   

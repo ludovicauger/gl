@@ -53,6 +53,7 @@
 !                                 New algorithm to compute snow grid for 6-L or 12-L
 !     A. Boone          10/2014 - Added snow thermal conductivity routines
 !     B. Decharme       01/2015 - Added optical snow grain size diameter
+!                       04/2018 - Avoid compilation bug
 !----------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -1165,6 +1166,7 @@ ELSE !(INLVLS>=10 and /=12)
 !
 ENDIF
 !
+<<<<<<< HEAD
 DO JJ=1,INLVLS
    DO JI=1,INI
       IF(PSNOW(JI)==XUNDEF)THEN
@@ -1173,7 +1175,17 @@ DO JJ=1,INLVLS
          PSNOWDZ(JI,JJ)=PSNOWDZ_OLD(JI,JJ)
       ENDIF      
    ENDDO
+=======
+DO JI=1,INI
+  IF(PSNOW(JI)==XUNDEF) PSNOWDZ(JI,:) = XUNDEF
+>>>>>>> mf-CY46T1_bf.02
 ENDDO
+!
+IF (PRESENT(PSNOWDZ_OLD)) THEN
+  DO JI=1,INI
+    IF (.NOT.GREGRID(JI)) PSNOWDZ(JI,:)=PSNOWDZ_OLD(JI,:) 
+  ENDDO
+ENDIF
 !
 IF (LHOOK) CALL DR_HOOK('MODE_SNOW3L:SNOW3LGRID_2D',1,ZHOOK_HANDLE)
 !

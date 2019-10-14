@@ -1,5 +1,5 @@
 !OPTIONS XOPT(HSFUN)
-SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
+SUBROUTINE VDFPARCELHL (YDEPHLI,YDPARAR,KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
                     & PGEOH   , PGEOM1  , PAPHM1  , &
                     & PUM1    , PVM1    , PQTM1   , PSLGM1  , PTVEN   , &
                     & PUUH    , PVUH    , PSLGUH  , PQTUH   , PWU2H   , PQCUH  , PBUOF , & 
@@ -116,6 +116,7 @@ SUBROUTINE VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
 
 !#include "tsmbkind.h"
 
+USE YOEPHLI  , ONLY : TEPHLI
 USE PARKIND1  ,ONLY : JPIM     , JPRB
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -127,7 +128,7 @@ USE YOETHF   , ONLY : R2ES     , R3LES    , R3IES    , &
                      &RTWAT_RTICE_R       , RTWAT_RTICECU_R
                      
 USE YOMCST   , ONLY : RG  , RLSTT , RCPD , RLVTT , RETV ,RTT         
-USE YOMPARAR , ONLY : YRPARAR
+USE YOMPARAR , ONLY : TPARAR
 
 
 IMPLICIT NONE
@@ -135,41 +136,43 @@ IMPLICIT NONE
 
 !*         0.1    GLOBAL VARIABLES
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDRAFT
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KD
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KPLCL(KLON,KDRAFT)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KPTOP(KLON,KDRAFT)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KPLZB(KLON,KDRAFT)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPBLTYPE(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUM1(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVM1(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQTM1 (KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLGM1(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVEN(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUUH(KLON,0:KLEV,KDRAFT)
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PVUH(KLON,0:KLEV,KDRAFT)
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PSLGUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQTUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PWU2H(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQCUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PQUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTUH(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PEPS(KLON,0:KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPTOP(KLON,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PZPLCL(KLON,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(IN)      :: PTAUEPS(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)      :: PW2THRESH
-LOGICAL           ,INTENT(INOUT)   :: LDLDONE(KLON,KDRAFT)
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PBUOF(KLON,KLEV,KDRAFT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENL(KLON,KLEV,KDRAFT)
-REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PUPGENN(KLON,KLEV,KDRAFT)
+TYPE(TEPHLI)       ,INTENT(INOUT) :: YDEPHLI
+TYPE(TPARAR),TARGET,INTENT(INOUT) :: YDPARAR
+INTEGER(KIND=JPIM) ,INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM) ,INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM) ,INTENT(IN)    :: KDRAFT
+INTEGER(KIND=JPIM) ,INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM) ,INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM) ,INTENT(IN)    :: KD
+INTEGER(KIND=JPIM) ,INTENT(INOUT) :: KPLCL(KLON,KDRAFT)
+INTEGER(KIND=JPIM) ,INTENT(INOUT) :: KPTOP(KLON,KDRAFT)
+INTEGER(KIND=JPIM) ,INTENT(INOUT) :: KPLZB(KLON,KDRAFT)
+INTEGER(KIND=JPIM) ,INTENT(IN)    :: KPBLTYPE(KLON)
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PGEOH(KLON,0:KLEV) 
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PGEOM1(KLON,KLEV) 
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PAPHM1(KLON,0:KLEV) 
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PUM1(KLON,KLEV)
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PVM1(KLON,KLEV)
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PQTM1 (KLON,KLEV)
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PSLGM1(KLON,KLEV)
+REAL(KIND=JPRB)    ,INTENT(IN)    :: PTVEN(KLON,KLEV)
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PUUH(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PVUH(KLON,0:KLEV,KDRAFT)
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PSLGUH(KLON,0:KLEV,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PQTUH(KLON,0:KLEV,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PWU2H(KLON,0:KLEV,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PQCUH(KLON,0:KLEV,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PQUH(KLON,0:KLEV,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PTUH(KLON,0:KLEV,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PEPS(KLON,0:KLEV,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PZPTOP(KLON,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PZPLCL(KLON,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(IN)      :: PTAUEPS(KLON)
+REAL(KIND=JPRB)    ,INTENT(IN)      :: PW2THRESH
+LOGICAL            ,INTENT(INOUT)   :: LDLDONE(KLON,KDRAFT)
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PBUOF(KLON,KLEV,KDRAFT) 
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PUPGENL(KLON,KLEV,KDRAFT)
+REAL(KIND=JPRB)    ,INTENT(INOUT)   :: PUPGENN(KLON,KLEV,KDRAFT)
 
 !*         0.2    LOCAL VARIABLES
 
@@ -211,7 +214,7 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('VDFPARCELHL',0,ZHOOK_HANDLE)
 
-LLCRIT => YRPARAR%LLCRIT
+LLCRIT => YDPARAR%LLCRIT
 
 !__________________________________________________________________________
 ! Take vertical velocity equations constants as found in literature, i.e.
@@ -280,10 +283,10 @@ ENDDO
     LLDOIT(JL)         = .NOT. LDLDONE(JL,KD)
     ZPH(JL)            = PAPHM1(JL,JKMAX+1)
   ENDDO
-  CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KLEV,&
-     &   JKMAX+1,&
-     &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4) 
+  CALL CUADJTQ&
+     & (YDEPHLI,KIDIA,KFDIA,KLON,KLEV,&
+     & JKMAX+1,&
+     &   ZPH,ZTTEMP,ZQTEMP,LLDOIT,4)
 
 
 
@@ -337,10 +340,15 @@ DO IITER=1,INITER
 
             IF (JK+1 >= IITOP ) THEN
                ! below inversion; fixes at top of ~ 1 / 40. better numerics
+<<<<<<< HEAD
                   PEPS(JL,JK+1,KD)= &
                   & 0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)  &
                   & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV)) &
                   & -ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 1._JPRB) )
+=======
+               PEPS(JL,JK+1,KD)=0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))&
+               & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV))-ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
+>>>>>>> mf-CY46T1_bf.02
             ELSE 
                   !  something has to be done if z > z_dry inversion (lcl,or blt); 
                   !  take eps(jk+1)=eps(jk+2) ie constant with height 
@@ -354,18 +362,29 @@ DO IITER=1,INITER
 !   return to original formulation as the refinement reduces the convective
 !   activity in the beginning (high eps means low convective activity)
 !
+<<<<<<< HEAD
 !            ZEPS_LCL = MAX(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
 !      &              -PGEOH(JL,KLEV))))
 !            ZEPS_LCL = MIN(0.05_JPRB,ZEPS_LCL)
              ZEPS_LCL = 0.002_JPRB
+=======
+            ZEPS_LCL = MAX(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))&
+      &              -PGEOH(JL,KLEV))))
+            ZEPS_LCL = MIN(0.05_JPRB,ZEPS_LCL)
+>>>>>>> mf-CY46T1_bf.02
   
             IF (JK+1 > KPLCL(JL,IPARCEL) ) THEN  
 
              ! below LCL; take quad. profile
-              ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
+              ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))&
         &      -PGEOH(JL,KLEV)))/1.45_JPRB
+<<<<<<< HEAD
                PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)  &
         &   +1._JPRB/(MAX(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))-PGEOH(JL,KLEV))- &
+=======
+               PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))&
+        &   +1._JPRB/(MAX(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))-PGEOH(JL,KLEV))-&
+>>>>>>> mf-CY46T1_bf.02
         &   ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)),0._JPRB) + ZCOR ) )
 
 !  values are set to sub cloud values for safety
@@ -401,13 +420,13 @@ DO IITER=1,INITER
 
  
         ZMIX(JL,JK+1) = EXP( - ZDZ * PEPS(JL,JK+1,KD) )
-        PQTUH(JL,JK,KD)  = ( PQTUH (JL,JK+1,KD) - PQTM1 (JL,JK+1) ) * ZMIX(JL,JK+1) &
+        PQTUH(JL,JK,KD)  = ( PQTUH (JL,JK+1,KD) - PQTM1 (JL,JK+1) ) * ZMIX(JL,JK+1)&
                     & + PQTM1 (JL,JK+1)
-        PSLGUH(JL,JK,KD) = ( PSLGUH(JL,JK+1,KD) - PSLGM1(JL,JK+1) ) * ZMIX(JL,JK+1) &
+        PSLGUH(JL,JK,KD) = ( PSLGUH(JL,JK+1,KD) - PSLGM1(JL,JK+1) ) * ZMIX(JL,JK+1)&
                     & + PSLGM1(JL,JK+1)
-        PUUH(JL,JK,KD)   = ( PUUH (JL,JK+1,KD)  - PUM1  (JL,JK+1) ) * ZMIX(JL,JK+1) &
+        PUUH(JL,JK,KD)   = ( PUUH (JL,JK+1,KD)  - PUM1  (JL,JK+1) ) * ZMIX(JL,JK+1)&
                     & + PUM1 (JL,JK+1)
-        PVUH(JL,JK,KD)   = ( PVUH (JL,JK+1,KD)  - PVM1  (JL,JK+1) ) * ZMIX(JL,JK+1) &
+        PVUH(JL,JK,KD)   = ( PVUH (JL,JK+1,KD)  - PVM1  (JL,JK+1) ) * ZMIX(JL,JK+1)&
                     & + PVM1 (JL,JK+1)
                     
 
@@ -427,7 +446,7 @@ DO IITER=1,INITER
 !         ZQCUH(JL,JK)= PQTUH(JL,JK) - ZQUH(JL,JK+1)
 !       ENDIF
 
-        PTUH(JL,JK,KD)   = ( PSLGUH(JL,JK,KD) - PGEOH(JL,JK) + RLVTT*PQCUH(JL,JK,KD) ) &
+        PTUH(JL,JK,KD)   = ( PSLGUH(JL,JK,KD) - PGEOH(JL,JK) + RLVTT*PQCUH(JL,JK,KD) )&
                     & / RCPD      ! assume liquid phase!
         ZPH(JL)       = PAPHM1(JL,JK)
         ZQTEMP(JL,JK) = PQUH(JL,JK,KD)
@@ -446,10 +465,10 @@ DO IITER=1,INITER
     ENDDO
 
 
-    CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KLEV,&
-     &   JK,&
-     &   ZPH,      ZTTEMP,   ZQTEMP,   LLDOIT,  4)  
+    CALL CUADJTQ&
+     & (YDEPHLI,KIDIA,KFDIA,KLON,KLEV,&
+     & JK,&
+     &   ZPH,ZTTEMP,ZQTEMP,LLDOIT,4)
 
 
     DO JL=KIDIA,KFDIA
@@ -461,7 +480,7 @@ DO IITER=1,INITER
         ELSE                          !case where qv(initial)<qt but qv(final)>qt
           PQUH(JL,JK,KD) = PQTUH(JL,JK,KD)  !(unusual!)
           PQCUH(JL,JK,KD)= 0.0_JPRB
-          PTUH(JL,JK,KD) = ( PSLGUH(JL,JK,KD) - PGEOH(JL,JK) + RLVTT*PQCUH(JL,JK,KD) ) &
+          PTUH(JL,JK,KD) = ( PSLGUH(JL,JK,KD) - PGEOH(JL,JK) + RLVTT*PQCUH(JL,JK,KD) )&
                     & / RCPD
         ENDIF
       ENDIF
@@ -504,7 +523,7 @@ DO IITER=1,INITER
         !adjust the associated updraft state variables (integrate tendency over layer)
         PQCUH(JL,JK,KD)  = PQCUH(JL,JK,KD)  - ZPGENUP * ZDZ
         PQTUH(JL,JK,KD)  = PQTUH(JL,JK,KD)  - ZPGENUP * ZDZ
-        PSLGUH(JL,JK,KD) = PSLGUH(JL,JK,KD) + ZDZ * &
+        PSLGUH(JL,JK,KD) = PSLGUH(JL,JK,KD) + ZDZ *&
            & (RLVTT * PUPGENL(JL,JK+1,KD) + RLSTT * PUPGENN(JL,JK+1,KD) )
 
        ENDIF
@@ -560,12 +579,12 @@ DO IITER=1,INITER
         ENDIF
         
         ZQUF          = ZQTUF - ZQCUF
-        ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1) & ! preliminary estimate:
+        ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1)&! preliminary estimate:
                     & + RLVTT * ZQCUF ) / RCPD       ! all liquid 
         ZALFAW        = FOEALFA( ZTUF )
         ZQLUF         = ZALFAW            * ZQCUF
         ZQIUF         = (1.0_JPRB-ZALFAW) * ZQCUF
-        ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1) &
+        ZTUF          = ( ZSLGUF - PGEOM1(JL,JK+1)&
                     & + RLVTT * ZQLUF + RLSTT * ZQIUF ) / RCPD  
         ZTVUF         = ZTUF * ( 1.0_JPRB + RETV * ZQUF - ZQCUF )  
         PBUOF(JL,JK+1,KD) = RG * ( ZTVUF - PTVEN(JL,JK+1) ) / PTVEN(JL,JK+1)
@@ -586,11 +605,11 @@ DO IITER=1,INITER
  
 ! including buoyancy reduction (Simpson & Wiggert) for cloudy layer
 
-       ZTEMP           = (ZBUOYRED(JL) * PBUOF(JL,JK+1,KD)) / &
+       ZTEMP           = (ZBUOYRED(JL) * PBUOF(JL,JK+1,KD)) /&
                        & (ZB(JL)*PEPS(JL,JK+1,KD))
-       ZMIXW(JL,JK+1)  = EXP( - ZDZ * (ZB(JL)*PEPS(JL,JK+1,KD)) / &
+       ZMIXW(JL,JK+1)  = EXP( - ZDZ * (ZB(JL)*PEPS(JL,JK+1,KD)) /&
                        & (1._JPRB - 2._JPRB*ZMU(JL)) )
-       PWU2H(JL,JK,KD) = ( PWU2H(JL,JK+1,KD) - ZTEMP ) * &
+       PWU2H(JL,JK,KD) = ( PWU2H(JL,JK+1,KD) - ZTEMP ) *&
                        & ZMIXW(JL,JK+1)**2 + ZTEMP
 
 !*         3.8  Inversion height at w=0  (lin. interpolation in w^2)
@@ -599,7 +618,7 @@ DO IITER=1,INITER
         
           ! set top level to last level with positive w
           KPTOP(JL,KD)   = JK+1           
-          PZPTOP(JL,KD)   = (PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) * ZRG &
+          PZPTOP(JL,KD)   = (PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) * ZRG&
                     & + ZDZ * PWU2H(JL,JK+1,KD) / ( PWU2H(JL,JK+1,KD) - PWU2H(JL,JK,KD) )                     
                      
         ENDIF

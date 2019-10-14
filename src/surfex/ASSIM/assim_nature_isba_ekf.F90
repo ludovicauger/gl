@@ -47,8 +47,11 @@ USE PARKIND1,           ONLY : JPRB
 !
 USE MODI_ABOR1_SFX
 USE MODI_ADD_FORECAST_TO_DATE_SURF
+<<<<<<< HEAD
 !
 USE MODE_EKF
+=======
+>>>>>>> mf-CY46T1_bf.02
 !
 ! -----------------------------------------------------------
 !

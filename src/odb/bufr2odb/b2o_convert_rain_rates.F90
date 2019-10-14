@@ -12,23 +12,24 @@ real(kind=b2o_double), pointer :: hdr(:,:)
 real(kind=b2o_double), pointer :: errstat(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 
-real(kind=b2o_double) :: lat, lon
 
-integer(kind=b2o_int) :: date, time
 integer(kind=b2o_int) :: n_variables
 integer(kind=b2o_int) :: iobs, jobs
-integer(kind=b2o_int) :: time_period
 integer(kind=b2o_int) :: retrtype
 
-character(len=8) :: station_id, radar_composite_name
+character(len=20) :: station_id, radar_composite_name
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_rain_rates',0,zhook_handle)
 
-n_variables=2
+n_variables = 2
 
 call b2o_reserve(handle, n_variables)
 
@@ -43,66 +44,49 @@ subset_loop: do while (b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-  call b2o_get_string(handle, 001015, station_id)
-  call b2o_get_string(handle, 001220, radar_composite_name)
+  call b2o_get_string(handle, "stationOrSiteName", station_id)
+  call b2o_get_string(handle, "radarCompositeName", radar_composite_name)
 
   retrtype = ODB_MISSING_INT
   if (radar_composite_name == "STAGE IV") retrtype = 1
   if (radar_composite_name == "OPERA")    retrtype = 2
 
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
-  hdr(iobs,i_distribtype) = 1 ! distribute on model grid
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_retrtype) = retrtype
-  hdr(iobs,i_source) = transfer(radar_composite_name, to_double)
-  hdr(iobs,i_statid) = transfer(station_id, to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = 1
-
-  if (b2o_is_present(handle, 007001)) then
-    hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
-  else
-    hdr(iobs,i_stalt) = 0.0_JPRB
-  end if
+!LLL  hdr(iobs,hdr_distribtype) = 1 ! distribute on model grid
+  hdr(iobs,hdr_distribtype) = 0
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle)
+  hdr(iobs,hdr_retrtype) = retrtype
+  hdr(iobs,hdr_source) = transfer(radar_composite_name, to_double)
+  hdr(iobs,hdr_statid) = transfer(station_id, to_double)
+  hdr(iobs,hdr_numlev) = 1
+  hdr(iobs,hdr_stalt) = b2o_get_real(handle, "heightOfStation")
 
   ! Radar rain rates in m/s
 
   jobs = jobs + 1
 
-  body(jobs,j_varno) = g_prc
-  body(jobs,j_vertco_type) = g_gpheight
-
-  if (b2o_is_present(handle, 007001)) then
-    body(jobs,j_press) = b2o_get_real(handle, 007001)
-  else
-    body(jobs,j_press) = 0.0_JPRB
-  end if
-
-  body(jobs,j_obsvalue) = b2o_get_real(handle, 021036)
+  body(jobs,body_varno) = g_prc
+  body(jobs,body_vertco_type) = g_gpheight
+  body(jobs,body_vertco_reference_1) = hdr(iobs,hdr_stalt)
+  body(jobs,body_obsvalue) = b2o_get_real(handle, "radarRainfallIntensity")
 
   ! Add ln (RR(mm/h) + repslog) ; repslog = 1.0 
 
   jobs = jobs + 1
 
-  body(jobs,j_varno) = g_lnprc
-  body(jobs,j_vertco_type) = g_gpheight
+  body(jobs,body_varno) = g_lnprc
+  body(jobs,body_vertco_type) = g_gpheight
+  body(jobs,body_vertco_reference_1) = hdr(iobs,hdr_stalt)
 
-  if (b2o_is_present(handle, 007001)) then
-    body(jobs,j_press) = b2o_get_real(handle, 007001)
-  else
-    body(jobs,j_press) = 0.0_JPRB
-  end if
-
-
+<<<<<<< HEAD
   if (.not.b2o_is_missing(handle, 021036)) then
      body(jobs,j_obsvalue) = LOG(b2o_get_real(handle, 021036) * 3.6_JPRB * 1.0e6_JPRB + 1._JPRB)
+=======
+  if (.not.b2o_is_missing(handle, "radarRainfallIntensity")) then
+     body(jobs,body_obsvalue) = log(b2o_get_real(handle, "radarRainfallIntensity") * 3.6_B2O_DOUBLE * 1.0e6_B2O_DOUBLE + 1._B2O_DOUBLE)
+>>>>>>> mf-CY46T1_bf.02
   end if
 
 end do subset_loop

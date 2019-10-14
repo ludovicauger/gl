@@ -28,6 +28,7 @@ SUBROUTINE PREP_VER_ISBA (IO, NPE, PZS, NP)
 !!      Modified by B. Decharme  (01/2009), Optional Arpege deep soil temperature initialization
 !!      S. Riette   04/2010 Modification of XTG corrections after freezing
 !!      Y. Seity    02/2016 Add limits in Force-Restore case (WG2 contains WG1)
+!!      E. Bazile   05/2019 Soil temperature controlled by frozen soil only for DIF
 !!------------------------------------------------------------------
 !
 USE MODD_ISBA_OPTIONS_n, ONLY : ISBA_OPTIONS_t
@@ -192,8 +193,27 @@ DO JP = 1,IO%NPATCH
         PEK%XWGI(:,JL) = ZWGTOT(:) - XWGMIN
       END WHERE
       !
+<<<<<<< HEAD
       WHERE(PEK%XWGI(:,JL)>0.0.AND.PEK%XWGI(:,JL)/=XUNDEF)
         PEK%XTG(:,JL) = MIN(XTT,PEK%XTG(:,JL))
+=======
+    END WHERE
+    !
+  END DO
+  !
+END DO
+!
+!  Soil temperature controlled by frozen soil only for DIF
+IF (I%CISBA=='DIF') THEN
+DO JP=1,SIZE(I%XWG,3)
+  !
+  DO JL=1,IWORK
+    !
+    WHERE(I%XTG(:,JL,JP)/=XUNDEF)
+      !
+      WHERE(I%XWGI(:,JL,JP)>0.0.AND.I%XWGI(:,JL,JP)/=XUNDEF)
+        I%XTG(:,JL,JP) = MIN(XTT,I%XTG(:,JL,JP))
+>>>>>>> mf-CY46T1_bf.02
       ELSEWHERE
         PEK%XTG(:,JL) = MAX(XTT,PEK%XTG(:,JL))
       ENDWHERE
@@ -202,6 +222,7 @@ DO JP = 1,IO%NPATCH
     !
   END DO
   !
+<<<<<<< HEAD
   !
   !* limits in force-restore case
   !
@@ -244,6 +265,10 @@ DO JP = 1,IO%NPATCH
   DEALLOCATE(ZTG_LS, ZZS, ZZS_LS)
   !
 END DO
+=======
+END DO
+ENDIF
+>>>>>>> mf-CY46T1_bf.02
 !
 !
 !-------------------------------------------------------------------------------------

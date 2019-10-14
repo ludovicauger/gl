@@ -1,30 +1,28 @@
 program TestSimpleXML
   !  #[ Description:
 
-  !     A testprogram for the SimpleXML module
-  !     -it creates an xml file containing ee_cfi formatted
-  !     orbit_change data
+  !  A testprogram for the SimpleXML module
+  !  -it creates an xml file containing ee_cfi formatted
+  !  orbit_change data
   !
-  !     created:     21-05-2005, by: J. de Kloe
+  !  created:     21-05-2005, by: J. de Kloe
   !
-  !     Modifications:
-  !     12-May-2006  D. Tan     Null use of ParKind1 module
-  !     06-Jun-2007  J. de Kloe added path parameter to xml_set_fixed_header
-  !     20-Jul-2007  J. de Kloe added xml_schema_ref in call to 
-  !                             xml_tree_create_header()
-  !     19-Oct-2007  J. de Kloe added a nullify statement
-  !     01-Nov-2007  J. de Kloe added tests for xml_tree_set_namespace,
-  !                             xml_tree_set_schemalocation and
-  !                             xml_tree_set_no_ns_schemaloc
-  !                             remove the test for xml_tree_set_schema
-  !     16-Jan-2008  J. de Kloe phase out integer kind i_
-  !     17-Mar-2014  J. de Kloe phase out verbosity module
-  !     09-Apr-2014  J. de Kloe add missing use for xml_tree_print
-  !     02-Dec-2014  J. de Kloe add test for xml_tree_set_schema_version
-  !
+  !  Modifications:
+  !  06-Jun-2007  J. de Kloe added path parameter to xml_set_fixed_header
+  !  20-Jul-2007  J. de Kloe added xml_schema_ref in call to 
+  !                          xml_tree_create_header()
+  !  19-Oct-2007  J. de Kloe added a nullify statement
+  !  01-Nov-2007  J. de Kloe added tests for xml_tree_set_namespace,
+  !                          xml_tree_set_schemalocation and
+  !                          xml_tree_set_no_ns_schemaloc
+  !                          remove the test for xml_tree_set_schema
+  !  16-Jan-2008  J. de Kloe phase out integer kind i_
+  !  17-Mar-2014  J. de Kloe phase out verbosity module
+  !  09-Apr-2014  J. de Kloe add missing use for xml_tree_print
+  !  02-Dec-2014  J. de Kloe add test for xml_tree_set_schema_version
+  !  18-Jan-2016  J. de Kloe add some tests for very short tagnames
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use XML_module, only: Init_XML, xml_node_type, max_str_len, &
        xml_tree_create_header, ee_root_name, xml_load_file, xml_tree_write, &
        xml_node_get_string, xml_tree_read_string_attribute, delete_xml_tree, &
@@ -33,7 +31,7 @@ program TestSimpleXML
        xml_tree_add_and_set_attribute, add_ee_orbit_change, close_xml, &
        xml_tree_print, xml_tree_set_schema_version
   USE ErrorHandler, only: no_error, error_reading_file, error_allocate
-  USE logging, only: program_abort
+  USE logging, only: program_abort, FatalErrorOccurred
   !  #]
   !  #[ variables
 
@@ -83,6 +81,9 @@ program TestSimpleXML
   character(len=max_str_len) :: utc_of_anx
   character(len=max_str_len) :: ut1_of_anx
 
+  character(len=max_str_len) :: node_value
+
+  !logical, parameter :: debug=.true.
   logical, parameter :: debug=.false.
 
   !  #]
@@ -102,6 +103,26 @@ program TestSimpleXML
        call program_abort(error_reading_file,"xml_load_file")
   print *,"the xml file was successfully read"
 
+  path = "/Earth_Explorer_File/ZZZ"
+  call xml_node_get_string(xml_tree,path,node_value,error_flag)
+  print *,'Path: '//trim(path)//' Value: ['//trim(node_value)//']'
+
+  path = "/Earth_Explorer_File/YY"
+  call xml_node_get_string(xml_tree,path,node_value,error_flag)
+  print *,'Path: '//trim(path)//' Value: ['//trim(node_value)//']'
+
+  path = "/Earth_Explorer_File/X"
+  call xml_node_get_string(xml_tree,path,node_value,error_flag)
+  print *,'Path: '//trim(path)//' Value: ['//trim(node_value)//']'
+
+  ! this one should not exist
+  path = "/Earth_Explorer_File/X1"
+  call xml_node_get_string(xml_tree,path,node_value,error_flag)
+  print *,'errof_flag = ', error_flag
+  error_flag = no_error
+  FatalErrorOccurred = .false.
+  print *,'Path: '//trim(path)//' Value: ['//trim(node_value)//']'
+  
   IF (debug) THEN
      print *,"==================="
      call xml_tree_print(xml_tree, error_flag)
@@ -237,6 +258,27 @@ program TestSimpleXML
                                       error_flag)
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"xml_tree_add_and_set_attribute")
+
+  ! test tagname of 3 chars
+  path = "/Earth_Explorer_File"
+  name = "ZZZ"
+  call xml_tree_add_child(xml_tree,path,name,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_add_child")
+
+  ! test tagname of 2 chars
+  path = "/Earth_Explorer_File"
+  name = "YY"
+  call xml_tree_add_child(xml_tree,path,name,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_add_child")
+
+  ! test tagname of 1 char
+  path = "/Earth_Explorer_File"
+  name = "X"
+  call xml_tree_add_child(xml_tree,path,name,error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_add_child")
 
   ! level 3
   path = "/Earth_Explorer_File/Data_Block"

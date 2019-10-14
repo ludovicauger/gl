@@ -23,14 +23,14 @@ SUBROUTINE fcqodb_init_0
 
 !  - 0 -  Declaration des variables
 !----------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE FCQODB_MODULE
 implicit none
 
 #include "abor1.intfb.h"
 
-REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+REAL(KIND=JPRD)    :: ZHOOK_HANDLE
 INTEGER(KIND=jpim) :: iret
 
 #include "fcqodb_namelist.nam.h"
@@ -40,8 +40,8 @@ IF (LHOOK) CALL DR_HOOK('FCQODB_INIT_0',0,ZHOOK_HANDLE)
 NULOUT =  6
 NULCQ  = 11
 NULNAM =  4
-RMDI   = -2147483647_JPRB
-RADDEG = 180._JPRB /(2._JPRB * asin(1._JPRB))
+RMDI   = -2147483647_JPRD
+RADDEG = 180._JPRD /(2._JPRD * asin(1._JPRD))
 
 ! initialisation qakeki
 NCUT2M = 24
@@ -66,9 +66,6 @@ LBiasCorr   = .TRUE.     ! avec correction de biais si = .TRUE.
     CALL Abor1('fcqodb_init_0 : cannot open NAMELIST file')
   ENDIF
 
-! initialisation NVNUMB
-  call suvnmb(NULOUT)
-
   IF (LHOOK) CALL DR_HOOK('FCQODB_INIT_0',1,ZHOOK_HANDLE)
 
 END SUBROUTINE fcqodb_init_0
@@ -83,12 +80,12 @@ SUBROUTINE fcqodb_init_1
 
 !  - 0 -  Declaration des variables
 !----------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE FCQODB_MODULE
 implicit none
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FCQODB_INIT_1',0,ZHOOK_HANDLE)
 IPOS(:,:) = 20
 

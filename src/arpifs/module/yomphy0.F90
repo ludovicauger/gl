@@ -94,6 +94,8 @@ TYPE TPHY0
 !               : VALEUR MINIMALE OMEGA POUR MODIFIER PDIFTQ DANS ACCVIMP
 !       GCVOMGS : OMEGA MINIMUM VALUE FOR PDIFTS MODIFICATION IN ACCVIMP.
 !               : VALEUR MINIMALE OMEGA POUR MODIFIER PDIFTS DANS ACCVIMP.
+!       GCVTURB : MINIMUM TURBULENCE FOR STATISTICAL CLOUD SCHEME
+!                 TURBULENCE MINIMALE POUR SCHEMA STATISTIQUE DE NUAGE 
 !       GCCSV   : CHOIX DU CRITERE DE STABILITE VERTICALE.
 !               : VERTICAL STABILITY CRITERIA CHOICE.
 !       GCVALFA : COEFFICIENT RELIANT LA FLOTTABILITE NUAGEUSE
@@ -542,6 +544,13 @@ REAL(KIND=JPRB) :: GCVIMPT
 REAL(KIND=JPRB) :: GCVOMGE
 REAL(KIND=JPRB) :: GCVOMGQ
 REAL(KIND=JPRB) :: GCVOMGS
+REAL(KIND=JPRB) :: GCVTURB
+REAL(KIND=JPRB) :: GCVOMDPS
+REAL(KIND=JPRB) :: GCVOMGSX
+REAL(KIND=JPRB) :: GCVRHMIN
+REAL(KIND=JPRB) :: GCVRHMAX
+REAL(KIND=JPRB) :: GCVOMCA
+REAL(KIND=JPRB) :: GCVOMCC
 REAL(KIND=JPRB) :: GDDEVA
 REAL(KIND=JPRB) :: GDDSDE
 REAL(KIND=JPRB) :: GDDFREVS
@@ -993,9 +1002,13 @@ LOGICAL :: LADVLIM
 ! GCVFNEO: Fraction of NEbulosity: Omega threshold governing the transition from no reduction to GCVFNER reduction.
 ! GCVFNEP1, GCVFNEP2: Fraction of NEbulosity: Pressure at which detrained condensates are "close" to the updraft.
 ! GRBCC: Reduction of Buoyant Convective Condensation.
+<<<<<<< HEAD
 ! NCAPEMOD : To set the kind of "CAPE-model"
 ! WCAPEMOD : A threshold for the maximum of vertical wind 
 ! RENTRMOD : the lateral entrainment to be used in FPCINCAPE called in ACMTUD
+=======
+! GTOPDEPTH : Minimal depth (m) to compute top of convection (diagnostic) in ACNPART
+>>>>>>> mf-CY46T1_bf.02
 
 LOGICAL :: LGDDD
 LOGICAL :: LCVNHD
@@ -1058,6 +1071,8 @@ REAL(KIND=JPRB)   :: GTDCL
 REAL(KIND=JPRB)   :: GSINHD,GSINHR
 REAL(KIND=JPRB)   :: GCVFNER,GCVFNEO,GCVFNEP1,GCVFNEP2,GRBCC
 
+REAL(KIND=JPRB)   :: GTOPDEPTH
+
 ! GNHDTAU: time response pour NHD effet in updraft.
 REAL(KIND=JPRB)   :: GNHDTAU
 
@@ -1078,16 +1093,22 @@ REAL(KIND=JPRB) :: GCHECKMV_TMIN ! Check Model Variables: minimal value for T di
 REAL(KIND=JPRB) :: GCHECKMV_TMAX ! Check Model Variables: maximal value for T difference.
 REAL(KIND=JPRB) :: GCHECKMV_QVMIN ! Check Model Variables: minimal value for qv.
 REAL(KIND=JPRB) :: GCHECKMV_QVMAX ! Check Model Variables: maximal value for qv.
+<<<<<<< HEAD
 REAL(KIND=JPRB) :: GCHECKTE_TTMAX ! Check Model TEndencies: maximal value for T Tendency.
+=======
+>>>>>>> mf-CY46T1_bf.02
 LOGICAL :: LGPRONI1 ! PROtection against Non-linear Instability: integrate fluxes vertically.
 INTEGER(KIND=JPIM) :: NPRONI ! PROtection against Non-linear Instability: check massflux CFL.
 REAL(KIND=JPRB) :: GPRONI ! PROtection against Non-linear Instability: check massflux CFL.
 REAL(KIND=JPRB)    :: RNEBCX ! MAXIMUM CONVECTIVE CLOUDINESS.
+<<<<<<< HEAD
 
 INTEGER (KIND=JPIM) :: NCAPEMOD ! To set the kind of "CAPE-model"
 REAL    (KIND=JPRB) :: WCAPEMOD ! A threshold for the maximum of vertical wind
 REAL    (KIND=JPRB) :: RENTRMOD ! the lateral entrainment (in FPCINCAPE called in ACMTUD)
 
+=======
+>>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 
 !*    * Defining the transformed sphere: physics input

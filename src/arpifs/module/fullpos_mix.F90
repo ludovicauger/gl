@@ -9,7 +9,7 @@ MODULE FULLPOS_MIX
 !     - %IBITS  : the number of bits for packing before writing out to file,
 !     - %INTER  : the kind of horizontal interpolation
 !                 (quadratic, bilinear, nearest point)
-!     - %IORDR  : the horizontal derivative order of the field 
+!     - %IORDR  : (INTERNAL) the horizontal derivative order of the field 
 !                  0=scalar, 
 !                  1=vector/U component,
 !                 -1=vector/V component,
@@ -30,9 +30,10 @@ MODULE FULLPOS_MIX
 !                 all fields
 !     - %CLNIL  : the INTERNAL list of STEPO(5:5) configurations not working
 !                 for this field
-!     - %ILMOD  : an INTERNAL code number telling whether or not the field is
-!                 primitive or not for the post-processing, and if so : 
-!                 whether it is a surface field or not.
+!     - %LLBIP  : (INTERNAL) tells if the field needs to be made biperiodic
+!                 between the vertical and the horizontal interpolations.
+!                 This is the case for such fields as moisture convergence
+!                 which is build by the spectral transforms package as a field of divergence
          
 ! Interface :
 ! ---------
@@ -74,25 +75,28 @@ PRIVATE
 PUBLIC FULLPOS_TYPE, TFP_SU, CTRL_TFP
 
 TYPE FULLPOS_TYPE 
-INTEGER(KIND=JPIM) :: IGRIB
-INTEGER(KIND=JPIM) :: IBITS
-INTEGER(KIND=JPIM) :: INTER
-INTEGER(KIND=JPIM) :: IORDR
-INTEGER(KIND=JPIM) :: ISF
-INTEGER(KIND=JPIM) :: ILMOD
-INTEGER(KIND=JPIM) :: ICOD
-REAL(KIND=JPRB)    :: ZFK
-LOGICAL   :: LLGP
-LOGICAL   :: LLSRF
-CHARACTER(LEN=16) :: CLNIL
-CHARACTER(LEN=16) :: CLNAME 
-CHARACTER(LEN=8)  :: CLPAIR
+
+INTEGER(KIND=JPIM) :: IGRIB = -99999
+INTEGER(KIND=JPIM) :: IBITS = 99
+INTEGER(KIND=JPIM) :: INTER = -9
+INTEGER(KIND=JPIM) :: IORDR = 0
+INTEGER(KIND=JPIM) :: ISF = 0
+INTEGER(KIND=JPIM) :: ICOD = 0
+REAL(KIND=JPRB)    :: ZFK = 0._JPRB
+LOGICAL            :: LLGP = .TRUE.
+LOGICAL            :: LLSRF
+LOGICAL            :: LLBIP =.FALSE.
+CHARACTER(LEN=16) :: CLNIL= ' '
+CHARACTER(LEN=16) :: CLNAME = ' '
+CHARACTER(LEN=8)  :: CLPAIR = ' '
+
 ! Levels with hollow fields
 INTEGER(KIND=JPIM) :: ILEVHOLI(2) = (/ -1_JPIM, -1_JPIM /) ! First levels
 INTEGER(KIND=JPIM) :: ILEVHOLF(2) = (/ -1_JPIM, -1_JPIM /) ! End levels
 ! For hollow fields, compaction parameters
 INTEGER(KIND=JPIM) :: ICPLSIZE = 10_JPIM
 INTEGER(KIND=JPIM) :: ICPLBITS = -1_JPIM
+
 END TYPE FULLPOS_TYPE
 
 CONTAINS
@@ -100,23 +104,25 @@ CONTAINS
 !-----------------------------------------------------------------------------
 
 TYPE(FULLPOS_TYPE) FUNCTION TFP_SU &
- & (LDSRF,CDNAME,KGRIB,KBITS,KBITG,KNTER,LDGP,KSF,PFK,KORDR,CDPAIR)  
+ & (LDSRF,CDNAME,KGRIB,KBITS,KBITG,KNTER,LDGP,KSF,PFK,KORDR,CDPAIR,LDBIP)
 
 ! Purpose :
 ! -------
 !    To set default values to the type
 
-CHARACTER(LEN=*), INTENT(IN) :: CDNAME
-CHARACTER(LEN=*), INTENT(IN) :: CDPAIR
+LOGICAL,            INTENT(IN) :: LDSRF
+CHARACTER(LEN=*),   INTENT(IN) :: CDNAME
 INTEGER(KIND=JPIM), INTENT(IN) :: KGRIB
 INTEGER(KIND=JPIM), INTENT(IN) :: KBITS
 INTEGER(KIND=JPIM), INTENT(IN) :: KBITG
 INTEGER(KIND=JPIM), INTENT(IN) :: KNTER
-INTEGER(KIND=JPIM), INTENT(IN) :: KORDR
+LOGICAL,            INTENT(IN) :: LDGP
 INTEGER(KIND=JPIM), INTENT(IN) :: KSF
-LOGICAL,   INTENT(IN) :: LDGP
-LOGICAL,   INTENT(IN) :: LDSRF
 REAL(KIND=JPRB),    INTENT(IN) :: PFK
+INTEGER(KIND=JPIM), INTENT(IN) :: KORDR
+CHARACTER(LEN=*),   INTENT(IN) :: CDPAIR
+LOGICAL,            INTENT(IN), OPTIONAL :: LDBIP
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('FULLPOS_MIX:TFP_SU',0,ZHOOK_HANDLE)
@@ -129,7 +135,6 @@ TFP_SU%LLGP=LDGP
 TFP_SU%LLSRF=LDSRF
 TFP_SU%ICOD=0
 TFP_SU%CLNIL=' '
-TFP_SU%ILMOD=0
 SELECT CASE (LDGP)
 CASE (.TRUE.)
   TFP_SU%ISF=0
@@ -140,47 +145,50 @@ CASE DEFAULT
   TFP_SU%ZFK=MAX(0.0_JPRB,PFK)
   TFP_SU%IBITS=KBITS
 END SELECT 
+IF (PRESENT(LDBIP)) THEN
+  TFP_SU%LLBIP=LDBIP
+ENDIF
 IF (LHOOK) CALL DR_HOOK('FULLPOS_MIX:TFP_SU',1,ZHOOK_HANDLE)
 
 END FUNCTION TFP_SU
 
 !-----------------------------------------------------------------------------
 
-SUBROUTINE CTRL_TFP(YD_YFP_X,KCOD,CDNIL,LDSF,YD_YFP_DYNDS,KMAX)
+SUBROUTINE CTRL_TFP(YDFP_X,KCOD,CDNIL,LDSF,YDFP_DYNDS,KMAX)
 
 ! LDSF : .FALSE. to disable spectral filters.
 
 INTEGER(KIND=JPIM),          INTENT(IN)    :: KMAX
 INTEGER(KIND=JPIM),          INTENT(INOUT) :: KCOD
-TYPE(FULLPOS_TYPE), INTENT(INOUT) :: YD_YFP_X
-TYPE(FULLPOS_TYPE), INTENT(INOUT) :: YD_YFP_DYNDS(KMAX) ! A single element is modified
+TYPE(FULLPOS_TYPE), INTENT(INOUT) :: YDFP_X
+TYPE(FULLPOS_TYPE), INTENT(INOUT) :: YDFP_DYNDS(KMAX) ! A single element is modified
 LOGICAL,            INTENT(IN)    :: LDSF
 CHARACTER(LEN=*),   INTENT(IN)    :: CDNIL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('FULLPOS_MIX:CTRL_TFP',0,ZHOOK_HANDLE)
-SELECT CASE (YD_YFP_X%LLGP)
+SELECT CASE (YDFP_X%LLGP)
 CASE (.TRUE.)
-  YD_YFP_X%ISF=0
-  YD_YFP_X%ZFK=0.0_JPRB
+  YDFP_X%ISF=0
+  YDFP_X%ZFK=0.0_JPRB
 CASE DEFAULT
   SELECT CASE (LDSF)
   CASE (.TRUE.)
-    YD_YFP_X%ISF=MAX(1,MIN(3,YD_YFP_X%ISF))
-    YD_YFP_X%ZFK=MAX(0.0_JPRB,YD_YFP_X%ZFK)
+    YDFP_X%ISF=MAX(1,MIN(3,YDFP_X%ISF))
+    YDFP_X%ZFK=MAX(0.0_JPRB,YDFP_X%ZFK)
   CASE DEFAULT
-    YD_YFP_X%ISF=MIN(1,YD_YFP_X%ISF)
-    YD_YFP_X%ZFK=0.0_JPRB
+    YDFP_X%ISF=MIN(1,YDFP_X%ISF)
+    YDFP_X%ZFK=0.0_JPRB
   END SELECT 
 END SELECT
 
-YD_YFP_X%CLNIL=CDNIL
+YDFP_X%CLNIL=CDNIL
 
 IF (KCOD >= 0) THEN
   KCOD=KCOD+1
-  YD_YFP_X%ICOD=KCOD
+  YDFP_X%ICOD=KCOD
   IF (KCOD <= KMAX) THEN
-    YD_YFP_DYNDS(KCOD)=YD_YFP_X
+    YDFP_DYNDS(KCOD)=YDFP_X
   ENDIF
 ENDIF
 IF (LHOOK) CALL DR_HOOK('FULLPOS_MIX:CTRL_TFP',1,ZHOOK_HANDLE)

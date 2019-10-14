@@ -27,6 +27,7 @@
 !!    -------------
 !!      Original    04/12/95
 !!       J.-P. Pinty   29/11/02 add ICE4
+!!       S. Riette 11/2016: new ICE3/ICE4 processes
 !!
 !-------------------------------------------------------------------------------
 !
@@ -71,6 +72,8 @@ REAL,SAVE :: XDCSLIM,XCOLCS,                   & ! Constants for the riming of
              XEXCRIMSS,XCRIMSS,                & ! the aggregates : RIM
              XEXCRIMSG,XCRIMSG,                & !
              XEXSRIMCG,XSRIMCG,                & !
+             XEXSRIMCG2,XSRIMCG2,              & !
+             XSRIMCG3,                         & !
              XGAMINC_BOUND_MIN,                & ! Min val. of Lbda_s for RIM
              XGAMINC_BOUND_MAX,                & ! Max val. of Lbda_s for RIM
              XRIMINTP1,XRIMINTP2                 ! Csts for lin. interpol. of
@@ -78,7 +81,8 @@ REAL,SAVE :: XDCSLIM,XCOLCS,                   & ! Constants for the riming of
 INTEGER,SAVE :: NGAMINC                          ! Number of tab. Lbda_s
 REAL, DIMENSION(:), SAVE, ALLOCATABLE          &
                        :: XGAMINC_RIM1,        & ! Tab. incomplete Gamma funct.
-                          XGAMINC_RIM2           ! for XDS+2 and for XBS
+                          XGAMINC_RIM2,        & ! for XDS+2 and for XBS
+                          XGAMINC_RIM4           ! and for 2+XDS+XBS-XBG
 !
 REAL,SAVE :: XFRACCSS,                         & ! Constants for the accretion
              XLBRACCS1,XLBRACCS2,XLBRACCS3,    & ! raindrops onto the aggregates
@@ -109,6 +113,7 @@ REAL,SAVE :: XCOLIR,                           & ! Constants for rain contact
 !
 REAL,SAVE :: XFCDRYG,                          & ! Constants for the dry growth
              XCOLIG,XCOLEXIG,XFIDRYG,          & ! of the graupeln : DRY
+             XFIDRYG2, XEXFIDRYG,              &
              XCOLSG,XCOLEXSG,XFSDRYG,          & !   processes RCDRYG
              XLBSDRYG1,XLBSDRYG2,XLBSDRYG3,    & !             RIDRYG
              XFRDRYG,                          & !             RSDRYG
@@ -139,28 +144,43 @@ REAL,SAVE :: XFSEDH,XEXSEDH                      ! Constants for sedimentation
 !
 REAL,SAVE :: X0DEPH,X1DEPH,XEX0DEPH,XEX1DEPH     ! Constants for deposition
 !
+REAL,SAVE :: XCOLIH, XCOLEXIH,                 & ! Constants for the dry growth
+           & XCOLSH, XCOLEXSH,                 & ! of the hail
+           & XCOLGH, XCOLEXGH                    !
+!
 REAL,SAVE :: XFWETH,XFSWETH,                   & ! Constants for the wet growth
              XLBSWETH1,XLBSWETH2,XLBSWETH3,    & ! of the hailstones : WET
              XFGWETH,                          & !   processes RSWETH
              XLBGWETH1,XLBGWETH2,XLBGWETH3,    & !             RGWETH
+             XFRWETH,                          & !             RRWETH
+             XLBRWETH1,XLBRWETH2,XLBRWETH3,    & !
              XWETLBDAS_MIN,                    & ! Min val. of Lbda_s for WET
              XWETLBDAS_MAX,                    & ! Max val. of Lbda_s for WET
              XWETLBDAG_MIN,                    & ! Min val. of Lbda_g for WET
              XWETLBDAG_MAX,                    & ! Max val. of Lbda_g for WET
+             XWETLBDAR_MIN,                    & ! Min val. of Lbda_r for WET
+             XWETLBDAR_MAX,                    & ! Max val. of Lbda_r for WET
              XWETLBDAH_MIN,                    & ! Min val. of Lbda_h for WET
              XWETLBDAH_MAX,                    & ! Max val. of Lbda_h for WET
              XWETINTP1S,XWETINTP2S,            & ! Csts for bilin. interpol. of
-             XWETINTP1G,XWETINTP2G,            & ! Lbda_r, Lbda_s and Lbda_g in
-             XWETINTP1H,XWETINTP2H               ! the XKER_SWETH and XKER_GWETH
-                                                 !            tables
+             XWETINTP1G,XWETINTP2G,            & ! Lbda_r, Lbda_s, Lbda_g
+             XWETINTP1R,XWETINTP2R,            & ! and Lbda_h in
+             XWETINTP1H,XWETINTP2H               ! the XKER_SWETH, XKER_GWETH
+                                                 ! and XKER_RWETH tables
 INTEGER,SAVE :: NWETLBDAS,                     & ! Number of Lbda_s,
-                NWETLBDAG,                     & !        of Lbda_g and
+                NWETLBDAG,                     & !        of Lbda_g,
+                NWETLBDAR,                     & !        of Lbda_r and
                 NWETLBDAH                        !        of Lbda_h values in
-                                                 ! the XKER_SWETH and XKER_GWETH
-                                                 !            tables
+                                                 ! the XKER_SWETH, XKER_GWETH
+                                                 ! and XKER_RWETH tables
 REAL,DIMENSION(:,:), SAVE, ALLOCATABLE         &
                          :: XKER_SWETH,        & ! Normalized kernel for SWETH
+<<<<<<< HEAD
                             XKER_GWETH           ! Normalized kernel for GWETH
 REAL,SAVE :: XFRMIN(40)                          ! Parmeters to modify melt and growth of graupels etc.
+=======
+                            XKER_GWETH,        & ! Normalized kernel for GWETH
+                            XKER_RWETH           ! Normalized kernel for RWETH
+>>>>>>> mf-CY46T1_bf.02
 !
 END MODULE MODD_RAIN_ICE_PARAM

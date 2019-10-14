@@ -4,7 +4,11 @@
 
 MODULE odbprint
 
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB,JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM, JPIB, JPRD
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE odbshared
@@ -80,7 +84,7 @@ REAL(KIND=JPRD), external :: util_walltime  ! from ifsaux/support/drhook.c
 REAL(KIND=JPRD) :: RAD2DEG, x
 REAL(KIND=JPRD) :: RPI, RADIANS, RDEGREE
 RAD2DEG(x) = RDEGREE * x
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBPRINT:ODB_PRINT',0,ZHOOK_HANDLE)
 
 !-- Consistent with obsproc/control/sunumc.F90
@@ -561,10 +565,13 @@ character(len=*), parameter :: newline = char(10)
 character(len=1) colon_char
 INTEGER(KIND=JPIM) :: icolon_len
 INTEGER(KIND=JPIM), parameter :: jpfirst = 6
-!!character(len=ilen) cline(jpfirst+nrows+1)
+#if __GNUC__ == 5
+character(len=ilen) cline(jpfirst+nrows+1) ! workaround for regression in GNU 5.x (see ODB-231)
+#else
 !start workaround for gfortran! character(len=ilen), allocatable :: cline(:)
 character(len=ilen), pointer :: cline(:)
 !end workaround for gfortran!
+#endif
 INTEGER(KIND=JPIM) :: nlines, trace_info(6), len_statbuf, size_statbuf
 logical, allocatable :: LLskip_this(:)
 INTEGER(KIND=JPIM), parameter :: iprint_mdi_def = 1 ! print NULL=1 (def), print the value itself=0
@@ -572,7 +579,7 @@ INTEGER(KIND=JPIM), parameter :: iprint_pdt_def = 0 ! pretty date/time=1, the us
 INTEGER(KIND=JPIM) iprint_mdi, iprint_pdt, iprtimm, imod, ilim
 INTEGER(KIND=JPIM), allocatable :: poolnos(:), rownums(:)
 logical LLprint_mdi, LLprint_pdt, LLprint_imm
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ODBPRINT:PRTDATA',0,ZHOOK_HANDLE)
 
@@ -618,11 +625,13 @@ iprtimm = 0
 if (ODBMP_nproc == 1) iprtimm = 1
 LLprint_imm = (iprtimm == 1)
 
+#if __GNUC__ != 5
 if (LLprint_imm) then
   allocate(cline(jpfirst+1))
 else
   allocate(cline(jpfirst+nrows+1))
 endif
+#endif
 
 if (.not. LLfill) goto 9999
 
@@ -991,9 +1000,11 @@ if (LLio .and. .not.LLprint_imm) then
 endif
 
 if (allocated(LLskip_this)) deallocate(LLskip_this)
+#if __GNUC__ != 5
 !start workaround for gfortran! if (allocated(cline)) deallocate(cline)
 if (associated(cline)) deallocate(cline) ; nullify(cline)
 !end workaround for gfortran!
+#endif
 if (allocated(poolnos)) deallocate(poolnos)
 if (allocated(rownums)) deallocate(rownums)
 

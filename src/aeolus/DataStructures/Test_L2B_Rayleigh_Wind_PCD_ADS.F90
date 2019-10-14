@@ -14,7 +14,6 @@ program TestL2B_Wind_PCD_ADS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Rayleigh_Wind_PCD_ADS, only: Rayleigh_Wind_QC_Type, &
        L2B_Rayleigh_Wind_PCD_ADS_type,&
        Init_Rayleigh_Wind_QC, Write_Rayleigh_Wind_QC, Read_Rayleigh_Wind_QC, &

@@ -33,6 +33,7 @@
 !!    -------------
 !!      Original    01/2004 
 !!      A.Alias    10/2010 - XLATC/XLONC added to save the XLATCEN/XLONCEN values for FA
+!!      A. Mary      07/2018 : width of I and E zones
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -47,7 +48,10 @@ USE MODE_POS_SURF
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_GET_LUOUT
+<<<<<<< HEAD
 USE MODI_READ_AND_SEND_MPI
+=======
+>>>>>>> mf-CY46T1_bf.02
 USE MODI_ABOR1_SFX
 !
 USE MODE_GRIDTYPE_CONF_PROJ
@@ -106,6 +110,11 @@ INTEGER :: NIMAX    ! number of points in I direction
 INTEGER :: NJMAX    ! number of points in J direction
 INTEGER :: ILATE    ! size of extension zone
 INTEGER :: ILONE    ! size of extension zone
+<<<<<<< HEAD
+=======
+INTEGER :: IWIDTH_I_X ! width of I zone
+INTEGER :: IWIDTH_I_Y ! width of I zone
+>>>>>>> mf-CY46T1_bf.02
 REAL    :: XDX      ! increment in X direction (in meters)
 REAL    :: XDY      ! increment in Y direction (in meters)
 !
@@ -115,7 +124,11 @@ LOGICAL :: GFOUND
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 NAMELIST/NAM_CONF_PROJ/XLAT0, XLON0, XRPK, XBETA
+<<<<<<< HEAD
 NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY,ILONE,ILATE
+=======
+NAMELIST/NAM_CONF_PROJ_GRID/NIMAX,NJMAX,XLATCEN,XLONCEN,XDX,XDY,ILONE,ILATE,IWIDTH_I_X,IWIDTH_I_Y
+>>>>>>> mf-CY46T1_bf.02
 !
 !------------------------------------------------------------------------------
 !
@@ -144,6 +157,11 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_CONF_PROJ)
  CALL POSNAM(ILUNAM,'NAM_CONF_PROJ_GRID',GFOUND,ILUOUT)
  ILONE=0
  ILATE=0
+<<<<<<< HEAD
+=======
+ IWIDTH_I_X=8
+ IWIDTH_I_Y=8
+>>>>>>> mf-CY46T1_bf.02
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_CONF_PROJ_GRID)
 !
 !---------------------------------------------------------------------------
@@ -229,7 +247,12 @@ ENDIF
 !
  CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR,XLAT0,XLON0,XRPK,XBETA,    &
                               ZLATOR(1),ZLONOR(1),NIMAX,NJMAX,     &
+<<<<<<< HEAD
                               ZX,ZY,ZDX,ZDY,ILATE,ILONE            )  
+=======
+                              ZX,ZY,ZDX,ZDY,&
+                              ILATE,ILONE,IWIDTH_I_X,IWIDTH_I_Y)  
+>>>>>>> mf-CY46T1_bf.02
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(ZX)

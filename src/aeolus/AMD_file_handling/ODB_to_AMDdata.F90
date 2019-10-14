@@ -18,10 +18,13 @@ program ODB_to_AMDdata
   ! 19-Dec-2014  M. Rennie   Add model resolution and timestep as arguments
   ! 03-Jun-2015  J. de Kloe  adapt no changes in init routines
   ! 09-Jun-2015  J. de Kloe  adapt to changed missing_datetime handling
+  ! 07-Sep-2015  M. Rennie   Validity period to come from available data
+  ! 17-May-2016  M. Rennie   Option to pass Baseline as argument
+  ! 17-Nov-2016  J. de Kloe  prevent rounding warnings with gfortran
+  ! 21-Jun-2017  M. Rennie   Make more robust to ODB missing values
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_, missing_indicator_real
   USE AeolusConstants, only: pi
   ! define the date and time types
@@ -70,7 +73,7 @@ program ODB_to_AMDdata
 
   ! ODB-2 wrapper module
   USE odb2_module, only: ODB2_type,ODB2_read_setup, ODB2_read_row, &
-                         ODB2_read_close 
+                         ODB2_read_close
 
   !  #]
   !  #[ local variables and parameters
@@ -84,11 +87,17 @@ program ODB_to_AMDdata
   TYPE(time_type)     :: time_point, time_real_an
   TYPE(DateTimeType)  :: datetime_point, fake_an_datetime, real_an_datetime
   real(r8_)   :: time_change
+  integer(kind=8)     :: date_time_int, max_date_time, min_date_time
+  TYPE(DateTimeType)  :: max_date_time_struc
+  TYPE(DateTimeType)  :: min_date_time_struc
 
   character(len=maxlen_Baseline)      :: Baseline
 
   TYPE(DateTimeType)                  :: ForceDateTimeStart ! struct(YYYY,MM,DD)
   TYPE(DateTimeType)                  :: ForceDateTimeStop  ! struct(YYYY,MM,DD)
+  logical                             :: ForceDateTimeStart_set
+  logical                             :: ForceDateTimeStop_set
+
   character(len=maxlen_Ref_NWP_Suite) :: ForceRef_NWP_Suite_txt
   character(len=maxlen_System)        :: ForceSystemString
   integer                             :: ForceResol
@@ -156,6 +165,7 @@ program ODB_to_AMDdata
   END DO
   count_input_dsd_filenames = 0
 
+  ! initiate baseline value
   Baseline         = '0001'
 
   ! init to missing
@@ -170,13 +180,15 @@ program ODB_to_AMDdata
   if (error_flag .ne. no_error) &
        call program_abort(error_flag,"InitAuxiliaryModule")
 
-
   call SetDateTime(ForceDateTimeStart,2004,12,01,00,00,00.0_r8_)
   call SetDateTime(ForceDateTimeStop ,2004,12,01,00,29,59.999000_r8_)
   ForceRef_NWP_Suite_txt = "CY31R1_hlosdir_reint"
   ForceSystemString = systemstr_LOCAL_MET_INST
   ForceResol = 399
   ForceTimeStep = 1800  
+
+  ForceDateTimeStart_set=.false.
+  ForceDateTimeStop_set=.false.
 
   ! num_expected_L1B_obs is set to 1542 for the 12-hour assimilation
   ! window used at ECMWF
@@ -275,6 +287,7 @@ program ODB_to_AMDdata
      CASE ("-ForceDateTimeStart")
         !  #[
         ! read a datetime from the commandline and store in ForceDateTimeStart
+        ForceDateTimeStart_set=.true.
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
@@ -296,6 +309,7 @@ program ODB_to_AMDdata
      CASE ("-ForceDateTimeStop")
         !  #[
         ! read a datetime from the commandline and store in ForceDateTimeStop
+        ForceDateTimeStop_set=.true.
         current_argument_nr = current_argument_nr + 1
         IF (current_argument_nr .gt. nr_of_arguments) THEN
            print *,"============================================"
@@ -381,6 +395,24 @@ program ODB_to_AMDdata
         ForceSystemString = trim(arg_value(1:maxlen_System))
         !  #]
         
+     CASE ("-Baseline")
+        !  #[
+        ! read the Baseline value from the commandline and 
+        ! store in Baseline
+        current_argument_nr = current_argument_nr + 1
+        IF (current_argument_nr .gt. nr_of_arguments) THEN
+           print *,"============================================"
+           print *,"Baseline <string_without_spaces> "//&
+                "is missing after "//trim(current_argument)//" option !!!"
+           print *,"============================================"
+           goto 999
+        END IF
+        call getarg_aeolus(current_argument_nr,arg_value)
+        print *,"Using Baseline: "//&
+             trim(arg_value(1:maxlen_Baseline))
+        Baseline = trim(arg_value(1:maxlen_Baseline))
+        !  #]
+
      CASE ("-InputDSDfilename")
         !  #[
         ! read a filename from the commandline and store in input_dsd_filenames
@@ -471,6 +503,9 @@ program ODB_to_AMDdata
   ! 21= antime@desc, 22= error_t@aeolus_auxmet, 23= error_rh@aeolus_auxmet,24= error_p@aeolus_auxmet, 
   ! 25= aeolus_hdrflag@aeolus_hdr
 
+  !initialise
+  min_date_time=INT(999999999*1.0E6_r8_,8)
+  max_date_time=INT(-999999999*1.0E6_r8_,8)
 
   do  nprof=1,Num_ecmwf_profiles 
 
@@ -492,8 +527,7 @@ program ODB_to_AMDdata
             profiles(nprof)%cc(    num_model_layers), &
             profiles(nprof)%clwc(  num_model_layers), &
             profiles(nprof)%ciwc(  num_model_layers))
-
-
+ 
     ! looping down from top of atmosphere to bottom
     do nlev=1,Num_model_layers+1
       !read next row of odb
@@ -507,16 +541,42 @@ program ODB_to_AMDdata
 
         ! variables defined once per profile
         profiles(nprof)%nlevels = Num_model_layers
-        profiles(nprof)%lat=ODB_settings%one_row(2)*(180.0_r8_/pi)  !degrees
-        profiles(nprof)%lon=ODB_settings%one_row(3)*(180.0_r8_/pi)  !degrees -180->180 deg E
+
+        if (missing_real_odb(ODB_settings%one_row(2))) then
+          profiles(nprof)%lat  = missing_indicator_real
+        else
+          profiles(nprof)%lat=ODB_settings%one_row(2)*(180.0_r8_/pi)  !degrees
+        endif
+
+        if (missing_real_odb(ODB_settings%one_row(3))) then
+          profiles(nprof)%lon  = missing_indicator_real
+        else
+          profiles(nprof)%lon=ODB_settings%one_row(3)*(180.0_r8_/pi)  !degrees -180->180 deg E
+        endif
     
         !Time information
-        date_point=convert_int_to_date(INT(ODB_settings%one_row(18)))
+        date_point=convert_int_to_date(INT(ODB_settings%one_row(18)))      
         time_point=convert_HHMMSS_to_time(real(ODB_settings%one_row(19),r8_))
-    
+
         call SetDateTime(datetime_point,&
                         date_point%year,date_point%month,date_point%day,&
                         time_point%hour,time_point%minute,time_point%second)
+
+        ! Construct an integer from the time information for finding earliest/latest date-time
+        !43210987654321
+        !yyyymmddhhmmss
+        date_time_int = INT(ODB_settings%one_row(18)*1.0E6,8) + INT(ODB_settings%one_row(19),8)
+
+        ! get values for use in HDR, i.e. validity start/stop
+        if (date_time_int .lt. min_date_time) then
+          min_date_time = date_time_int
+          min_date_time_struc=datetime_point
+        endif
+       
+        if (date_time_int .gt. max_date_time) then
+          max_date_time = date_time_int
+          max_date_time_struc=datetime_point
+        endif
 
         !if FakeAnDate is set
         if ( .NOT. DateTimeMissing(FakeAnDate) ) then               
@@ -581,19 +641,43 @@ program ODB_to_AMDdata
 
         !Surface level data:    
         !pressure data
-        profiles(nprof)%ps = ODB_settings%one_row(6)
-        profiles(nprof)%P_base(Num_model_layers) = ODB_settings%one_row(6)
-    
+
+        if (missing_real_odb(ODB_settings%one_row(6))) then
+          profiles(nprof)%ps  = missing_indicator_real
+          profiles(nprof)%P_base(Num_model_layers) = missing_indicator_real
+        else
+          profiles(nprof)%ps = ODB_settings%one_row(6)
+          profiles(nprof)%P_base(Num_model_layers) = ODB_settings%one_row(6)
+        endif
+
         !height data
-        profiles(nprof)%zs = ODB_settings%one_row(8)
-        profiles(nprof)%z_base(Num_model_layers) = ODB_settings%one_row(8)
+        if (missing_real_odb(ODB_settings%one_row(8))) then
+          profiles(nprof)%zs  = missing_indicator_real
+          profiles(nprof)%z_base(Num_model_layers) = missing_indicator_real
+        else
+          profiles(nprof)%zs = ODB_settings%one_row(8)
+          profiles(nprof)%z_base(Num_model_layers) = ODB_settings%one_row(8)
+        endif
     
         !wind data
-        profiles(nprof)%us = ODB_settings%one_row(9)
-        profiles(nprof)%vs = ODB_settings%one_row(10)
+        if (missing_real_odb(ODB_settings%one_row(9))) then
+          profiles(nprof)%us = missing_indicator_real
+        else
+          profiles(nprof)%us = ODB_settings%one_row(9)
+        endif
+
+        if (missing_real_odb(ODB_settings%one_row(10))) then
+          profiles(nprof)%vs = missing_indicator_real
+        else
+          profiles(nprof)%vs = ODB_settings%one_row(10)
+        endif
     
         !error data
-        profiles(nprof)%err_ps = ODB_settings%one_row(24)
+        if (missing_real_odb(ODB_settings%one_row(24))) then
+          profiles(nprof)%err_ps  = missing_indicator_real
+        else
+          profiles(nprof)%err_ps = ODB_settings%one_row(24)
+        endif
 
 !         print *, 'lat',profiles(nprof)%lat
 !         print *, 'lon',profiles(nprof)%lon
@@ -607,36 +691,102 @@ program ODB_to_AMDdata
         !upper-air level
         
         !pressure data
-        if ( nlev .gt. 1 ) profiles(nprof)%P_base(nlev - 1) = ODB_settings%one_row(5)
-        profiles(nprof)%P_top(nlev)  = ODB_settings%one_row(5)
-        profiles(nprof)%P_nom(nlev)  = ODB_settings%one_row(6)
+        if (missing_real_odb(ODB_settings%one_row(5))) then
+          profiles(nprof)%P_top(nlev)  = missing_indicator_real
+          if ( nlev .gt. 1 ) profiles(nprof)%P_base(nlev - 1) = missing_indicator_real
+        else
+          profiles(nprof)%P_top(nlev)  = ODB_settings%one_row(5)
+          if ( nlev .gt. 1 ) profiles(nprof)%P_base(nlev - 1) = ODB_settings%one_row(5)
+        endif
+
+        if (missing_real_odb(ODB_settings%one_row(6))) then
+          profiles(nprof)%P_nom(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%P_nom(nlev)  = ODB_settings%one_row(6)
+        endif
     
         !height data
-        if ( nlev .gt. 1 ) profiles(nprof)%z_base(nlev - 1) = ODB_settings%one_row(7)
-        profiles(nprof)%z_top(nlev)  = ODB_settings%one_row(7)
-        profiles(nprof)%z(nlev)      = ODB_settings%one_row(8)
+        if (missing_real_odb(ODB_settings%one_row(7))) then
+          profiles(nprof)%z_top(nlev)  = missing_indicator_real
+          if ( nlev .gt. 1 ) profiles(nprof)%z_base(nlev - 1) = missing_indicator_real
+        else
+          profiles(nprof)%z_top(nlev)  = ODB_settings%one_row(7)
+          if ( nlev .gt. 1 ) profiles(nprof)%z_base(nlev - 1) = ODB_settings%one_row(7)
+        endif
+
+        if (missing_real_odb(ODB_settings%one_row(8))) then
+          profiles(nprof)%z(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%z(nlev)  = ODB_settings%one_row(8)
+        endif
     
         !wind data
-        profiles(nprof)%u(nlev)  = ODB_settings%one_row(9)
-        profiles(nprof)%v(nlev)  = ODB_settings%one_row(10)
+        if (missing_real_odb(ODB_settings%one_row(9))) then
+          profiles(nprof)%u(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%u(nlev)  = ODB_settings%one_row(9)
+        endif
+
+        if (missing_real_odb(ODB_settings%one_row(10))) then
+          profiles(nprof)%v(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%v(nlev)  = ODB_settings%one_row(10)
+        endif
     
         !temperature data
-        profiles(nprof)%T_nom(nlev)  = ODB_settings%one_row(11)
-    
+        if (missing_real_odb(ODB_settings%one_row(11))) then
+          profiles(nprof)%T_nom(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%T_nom(nlev)  = ODB_settings%one_row(11)
+        endif
+
         !humidity data
-        profiles(nprof)%rh(nlev)  = ODB_settings%one_row(12)
-        profiles(nprof)%q(nlev)   = ODB_settings%one_row(13)
+        if (missing_real_odb(ODB_settings%one_row(12))) then
+          profiles(nprof)%rh(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%rh(nlev)  = ODB_settings%one_row(12)
+        endif
+
+        if (missing_real_odb(ODB_settings%one_row(13))) then
+          profiles(nprof)%q(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%q(nlev)  = ODB_settings%one_row(13)
+        endif
     
         !cloud data
-        profiles(nprof)%cc(nlev)    = ODB_settings%one_row(14)
-        profiles(nprof)%clwc(nlev)  = ODB_settings%one_row(15)
-        profiles(nprof)%ciwc(nlev)  = ODB_settings%one_row(16)
+        if (missing_real_odb(ODB_settings%one_row(14))) then
+          profiles(nprof)%cc(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%cc(nlev)  = ODB_settings%one_row(14)
+        endif
+
+        if (missing_real_odb(ODB_settings%one_row(15))) then
+          profiles(nprof)%clwc(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%clwc(nlev)  = ODB_settings%one_row(15)
+        endif
+
+        if (missing_real_odb(ODB_settings%one_row(16))) then
+          profiles(nprof)%ciwc(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%ciwc(nlev)  = ODB_settings%one_row(16)
+        endif
     
         !error data
-        profiles(nprof)%err_T(nlev)  = ODB_settings%one_row(22)
-        profiles(nprof)%err_rh(nlev) = ODB_settings%one_row(23)
+        if (missing_real_odb(ODB_settings%one_row(22))) then
+          profiles(nprof)%err_T(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%err_T(nlev)  = ODB_settings%one_row(22)
+        endif 
+        
+        if (missing_real_odb(ODB_settings%one_row(23))) then
+          profiles(nprof)%err_rh(nlev)  = missing_indicator_real
+        else
+          profiles(nprof)%err_rh(nlev)  = ODB_settings%one_row(23)
+        endif
+ 
         !profiles(nprof)%err_p(nlev)  = ODB_settings%one_row(24)
-    
+
 !         print *, 'nlev,z_nom',nlev,profiles(nprof)%z(nlev)
 !         print *, 'nlev,T_nom',nlev,profiles(nprof)%T_nom(nlev)
 !         print *, 'nlev,P_nom',nlev,profiles(nprof)%P_nom(nlev)
@@ -651,6 +801,44 @@ program ODB_to_AMDdata
     
     enddo
   enddo
+
+  ! Check on first profile
+  print *, 'profiles(1)%nlevels', profiles(1)%nlevels
+  print *, 'profiles(1)%lat', profiles(1)%lat
+  print *, 'profiles(1)%lon', profiles(1)%lon
+  print *, 'profiles(1)%datetime', profiles(1)%datetime
+  print *, 'profiles(1)%OffNadir', profiles(1)%OffNadir
+  print *, 'profiles(1)%Computed_L1B_Location',profiles(1)%Computed_L1B_Location
+  print *, 'profiles(1)%geoid_ground_level',profiles(1)%geoid_ground_level
+  print *, 'profiles(1)%ellipsoid_ground_level',profiles(1)%ellipsoid_ground_level
+  print *, 'profiles(1)%ps',profiles(1)%ps
+  print *, 'profiles(1)%zs',profiles(1)%zs
+  print *, 'profiles(1)%us',profiles(1)%us
+  print *, 'profiles(1)%vs',profiles(1)%vs
+  print *, 'profiles(1)%err_ps',profiles(1)%err_ps
+  print *, 'profiles(1)%z(:)', profiles(1)%z(:)
+  print *, 'profiles(1)%T_nom(:)',profiles(1)%T_nom(:)
+  print *, 'profiles(1)%P_nom(:)',profiles(1)%P_nom(:)
+  print *, 'profiles(1)%P_base(:)',profiles(1)%P_base(:)
+  print *, 'profiles(1)%P_top(:)',profiles(1)%P_top(:)
+  print *, 'profiles(1)%z_base(:)',profiles(1)%z_base(:)
+  print *, 'profiles(1)%z_top(:)',profiles(1)%z_top(:)
+  print *, 'profiles(1)%err_T(:)',profiles(1)%err_T(:)
+  print *, 'profiles(1)%u(:)',profiles(1)%u(:)
+  print *, 'profiles(1)%v(:)',profiles(1)%v(:)
+  print *, 'profiles(1)%rh(:)',profiles(1)%rh(:)
+  print *, 'profiles(1)%err_rh(:)',profiles(1)%err_rh(:)
+  print *, 'profiles(1)%q(:)',profiles(1)%q(:)
+  print *, 'profiles(1)%cc(:)',profiles(1)%cc(:)
+  print *, 'profiles(1)%clwc(:)',profiles(1)%clwc(:)
+  print *, 'profiles(1)%ciwc(:)',profiles(1)%ciwc(:)
+
+  print *, 'max_date_time', max_date_time
+  print *, 'min_date_time', min_date_time
+
+  ! Use the max/min date times for the validity period of the file
+  if ( .NOT. ForceDateTimeStart_set ) ForceDateTimeStart = min_date_time_struc
+  if ( .NOT. ForceDateTimeStop_set )  ForceDateTimeStop  = max_date_time_struc
 
   call ODB2_read_close(ODB_settings, odb_error)
 
@@ -800,10 +988,12 @@ program ODB_to_AMDdata
   IF (error_flag .ne. no_error) call program_abort(error_flag,"WriteAMDfile")
 
   ! clean the used memory
-  DO i=1,size(AMD)
-     call Delete_AMD_BRC_DataStructure(AMD(i))
-  END DO
-  deallocate(AMD)
+  IF (ALLOCATED(AMD)) THEN
+    DO i=1,size(AMD)
+      call Delete_AMD_BRC_DataStructure(AMD(i))
+    END DO
+    deallocate(AMD)
+  ENDIF
   call Delete_AMD_HDR_DataStructure(AMD_Headers)
 
   call DeallocAuxiliaryData(profiles)
@@ -853,8 +1043,20 @@ contains
     print *,"   [-ForceSystemString      <text_without_spaces> ]"
     print *,"   [-ForceResol <text_without_spaces> ]"
     print *,"   [-ForceTimeStep <text_without_spaces> ]"
+    print *,"   [-Baseline <text_without_spaces> ]"
     print *,"   [ [-InputDSDfilename     <text_without_spaces> ] ... ]"
     print *,""
   end subroutine Print_Usage_ODB_to_AMDdata
   !  #]
+  function missing_real_odb(x) result(m)
+    !  #[
+    real(r8_) :: x
+    logical   :: m
+    real(r8_), parameter :: ODB_missing=-2147483647.0_r8_ ! ODB missing real
+    real(r8_), parameter :: eps = 1.e-5_r8_
+
+    m=.false.
+    if (abs(x - ODB_missing) .lt. eps) m=.true.
+  end function missing_real_odb
+
 end program ODB_to_AMDdata

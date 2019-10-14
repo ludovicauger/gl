@@ -7,7 +7,6 @@ program TestMieResponse
   !    created:     April-2006
   !---------------------------------------------------
   ! Modifications:
-  !   23-May-2006  D. Tan     Null use of ParKind1 module
   !   24-May-2006  D. Tan     Upgrade datatypes for full Mie core algorithm
   !   25-May-2006  D. Tan     Simple input params, tobs and accd values
   !   14-Feb-2007  P. Poli    Remove tobs input
@@ -23,7 +22,6 @@ program TestMieResponse
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE MieResponse, only: ComputeMieResponse, numACCDCols, numUsefulACCDCols
   USE ErrorHandler, only: no_error, & !error_programming,
                           error_cmdline_options, error_reading_file

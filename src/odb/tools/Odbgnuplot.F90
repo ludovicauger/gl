@@ -40,7 +40,7 @@ program odbgnuplot
 !  Pools are controlled via ODB_PERMANENT_POOLMASK_<dbname> or ODB_PERMANENT_POOLMASK
 !
 
-USE PARKIND1  ,ONLY : JPIM,JPRB
+USE PARKIND1  ,ONLY : JPIM
 use odb_module
 use mpl_module
 implicit none

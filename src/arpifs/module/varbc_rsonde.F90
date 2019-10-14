@@ -20,7 +20,7 @@ USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMLUN    , ONLY : NULOUT, NULNAM
 USE VARBC_PRED, ONLY : JPMXNPARAM
-USE VARBC_TABLE, ONLY: CSTART_ZERO
+USE VARBC_TABLE, ONLY: JPSTART_ZERO
 USE YOMANCS   , ONLY : RMDI
 USE YOMMKODB  , ONLY : NTBMAR, NTFMAR
 
@@ -94,9 +94,8 @@ NAMELIST /NAMVARBC_RSONDE/ YCONFIG                   , &
 
 !-----------------------------------------------------------------------
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "posnam.intfb.h"
 
 ! ========
@@ -135,7 +134,7 @@ SUBROUTINE CONFIG
   LCONST            = .FALSE.         ! If true  keep all VarBC parameters fixed
   LMODE             = .FALSE.         ! Correct mode rather than mean
   LCOLDSTART_RSONDE = .FALSE.         ! If this is true, then force cold-start
-  NCSTART_RSONDE    = CSTART_ZERO     ! Cold start option
+  NCSTART_RSONDE    = JPSTART_ZERO     ! Cold start option
 
 
 ! Overwrite defaults at will via the namelist
@@ -233,7 +232,7 @@ SUBROUTINE FIND_GROUPS (CDKEYS, KNG)
   CHARACTER(LEN=*)  , INTENT(OUT) :: CDKEYS(:)
   INTEGER(KIND=JPIM), INTENT(OUT) :: KNG
 
-  REAL(KIND=JPRB)              :: ZHOOK_HANDLE,ZINFO(0)
+  REAL(KIND=JPRB)              :: ZHOOK_HANDLE
   CHARACTER(LEN=*), PARAMETER  :: MYNAME = MODNAME//' (find_groups)'
   CHARACTER(LEN=8)             :: CLSTATID
   CHARACTER(LEN=80)            :: CLKEY
@@ -243,7 +242,7 @@ SUBROUTINE FIND_GROUPS (CDKEYS, KNG)
   IF (LHOOK) CALL DR_HOOK('VARBC_RSONDE:FIND_GROUPS',0,ZHOOK_HANDLE)
   WRITE(NULOUT,'(a)') myname//': Looking for radiosonde data groups..'
 
-  CALL GETDB('GETRSONDEID', 0, iret, info, 0, zinfo, 0, -1, -1, -1, -1, -1, -1)
+  CALL GETDB('GETRSONDEID', 0, iret, info, 0, -1, -1, -1, -1, -1, -1)
   IC = 0
   DO J = 1, NROWS_ROBSU
     CLSTATID = TRANSFER(ROBSU(J,MDBSID       ), CLSTATID)
@@ -261,7 +260,7 @@ SUBROUTINE FIND_GROUPS (CDKEYS, KNG)
     CDKEYS(IC)=TRIM(CLKEY)
   ENDDO
   KNG = IC
-  CALL PUTDB('GETRSONDEID', 0, iret, info, 0, zinfo, 0)
+  CALL PUTDB('GETRSONDEID', 0, iret, info, 0)
 
   IF (LHOOK) CALL DR_HOOK('VARBC_RSONDE:FIND_GROUPS',1,ZHOOK_HANDLE)
 END SUBROUTINE FIND_GROUPS
@@ -351,7 +350,7 @@ SUBROUTINE SET_VARBCIX (CDKEYS, KIX, KNG)
   INTEGER(KIND=JPIM) :: ILEN, JG, INFO(1), JOBS, IBODY, IRTYPE, ISONDE
   CHARACTER(LEN=8)   :: CLSTATID
   CHARACTER(LEN=80)  :: CLKEY
-  REAL(KIND=JPRB)    :: ZINFO(0), ZHOOK_HANDLE
+  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
   CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (set_varbcix)'
 
@@ -361,7 +360,7 @@ SUBROUTINE SET_VARBCIX (CDKEYS, KIX, KNG)
 
   WRITE (NULOUT,'(/,a)') myname//': Setting VarBC group indices (varbc_ix@body) in ODB'
 
-  CALL GETDB('VARBC_RSONDE',0,ilen,info,0,zinfo,0, -1, -1, -1, -1, -1, -1)
+  CALL GETDB('VARBC_RSONDE',0,ilen,info,0, -1, -1, -1, -1, -1, -1)
   DO JOBS = 1, ILEN
       DO IBODY = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
         IF (ROBODY(IBODY,MDBVAR)==RMDI ) CYCLE
@@ -379,7 +378,7 @@ SUBROUTINE SET_VARBCIX (CDKEYS, KIX, KNG)
         ROBODY(IBODY,MDB_VARBC_IX_AT_BODY) = KIX(JG)
       ENDDO
   ENDDO
-  CALL PUTDB('VARBC_RSONDE',0,ilen,info,0,zinfo,0)
+  CALL PUTDB('VARBC_RSONDE',0,ilen,info,0)
 
   IF (LHOOK) CALL DR_HOOK('VARBC_RSONDE:SET_VARBCIX',1,ZHOOK_HANDLE)
 END SUBROUTINE SET_VARBCIX

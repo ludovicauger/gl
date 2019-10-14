@@ -1,0 +1,1 @@
+../ddl/getactive_scatt_body.sql

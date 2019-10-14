@@ -1,6 +1,6 @@
-SUBROUTINE FPGEO(KST,KEND,KFPROMA,PGNXO,PGNYO,PGMO,KFIELDS,PROW,CDCONF)
+SUBROUTINE FPGEO(YDQTYPE,KST,KEND,KFPROMA,PGNXO,PGNYO,PGMO,KFIELDS,KORDER,PROW)
 
-!**** *FPGEO*  - Full- POS geometry of output
+!**** *FPGEO*  - Full- POS geometry of output dynamical fields
 
 !     PURPOSE.
 !     --------
@@ -20,7 +20,7 @@ SUBROUTINE FPGEO(KST,KEND,KFPROMA,PGNXO,PGNYO,PGMO,KFIELDS,PROW,CDCONF)
 !     PGNYO  : output Y-component of rotation matrix devided by map factor
 !     PGMO   : output map factor **2
 !     KFIELDS: number of fields in row
-!     CDCONF : configuration of work
+!     KORDER : order of derivative of all fullpos fields
 !       INPUT/OUTPUT : 
 !     PROW   : modified output row
 
@@ -51,27 +51,28 @@ SUBROUTINE FPGEO(KST,KEND,KFPROMA,PGNXO,PGNYO,PGMO,KFIELDS,PROW,CDCONF)
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY   : JPIM     ,JPRB
+USE YOMHOOK  , ONLY   : LHOOK,   DR_HOOK
 
-USE YOMAFN   , ONLY : TFP_DYNDS,GFP_PHYDS
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
-USE PTRFP4   , ONLY : YRQGFP
+USE TYPE_FPRQDYNS, ONLY : TYPE_FPRQDYN
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNXO(KFPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNYO(KFPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMO(KFPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PROW(KFPROMA,KFIELDS) 
-CHARACTER         ,INTENT(IN)    :: CDCONF 
-REAL(KIND=JPRB) :: ZROW(KFPROMA,KFIELDS) ! provisional copy of PROW
+TYPE (TYPE_FPRQDYN),  INTENT(IN) :: YDQTYPE
+INTEGER(KIND=JPIM), INTENT(IN) :: KST 
+INTEGER(KIND=JPIM), INTENT(IN) :: KEND 
+INTEGER(KIND=JPIM), INTENT(IN) :: KFPROMA 
+REAL(KIND=JPRB)   , INTENT(IN) :: PGNXO(KFPROMA) 
+REAL(KIND=JPRB)   , INTENT(IN) :: PGNYO(KFPROMA) 
+REAL(KIND=JPRB)   , INTENT(IN) :: PGMO(KFPROMA) 
+INTEGER(KIND=JPIM), INTENT(IN) :: KFIELDS 
+INTEGER(KIND=JPIM), INTENT(IN) :: KORDER(:)
+REAL(KIND=JPRB)   , INTENT(INOUT) :: PROW(KFPROMA,KFIELDS) 
 
-INTEGER(KIND=JPIM) :: IORDER, IJ, IPTR, INC, IU, IV, JF, JL, JF2, IJ2, IPTR2, JI
+! provisional copy of PROW. Needed because U/V in same row !! but could be optimized.
+REAL(KIND=JPRB) :: ZROW(KFPROMA,KFIELDS)
+
+INTEGER(KIND=JPIM) :: IJ, IPTR, INC, IU, IV, JF, JL, JF2, IJ2, IPTR2, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -79,90 +80,45 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPGEO',0,ZHOOK_HANDLE)
+
 ZROW(KST:KEND,:)=PROW(KST:KEND,:)
 
-SELECT CASE (CDCONF)
-
-CASE('A','I') ! Dynamics
-
-  IPTR=1
-  DO JF=1,NFPOSDYN
-    IJ=NFPTRDYN(JF)
-    IORDER=TFP_DYNDS(IJ)%IORDR
-    INC   =QFPTYPE%ILEV(IJ)
-    SELECT CASE (IORDER)
-    CASE (2)
-!         2nd order derivative => multiply with square map factor
-      DO JL=IPTR,IPTR+INC-1
-        DO JI=KST,KEND
-          PROW(JI,JL)=ZROW(JI,JL)*PGMO(JI)
-        ENDDO
+IPTR=1
+DO JF=1,YDQTYPE%NFPOSDYN
+  IJ=YDQTYPE%NFPTRDYN(JF)
+  INC   =YDQTYPE%ILEV(IJ)
+  SELECT CASE (KORDER(IJ))
+  CASE (2)
+    ! 2nd order derivative => multiply with square map factor
+    DO JL=IPTR,IPTR+INC-1
+      DO JI=KST,KEND
+        PROW(JI,JL)=ZROW(JI,JL)*PGMO(JI)
       ENDDO
-    CASE (1)
-!         Vector/U => apply compass & map factor for both momenta
-!         Find second momentum :
-      IPTR2=1   
-      DO JF2=1,NFPOSDYN
-        IJ2=NFPTRDYN(JF2)
-        IF (QFPTYPE%ILED(IJ2) == -IJ) THEN
-          EXIT
-        ELSE
-          IPTR2=IPTR2+QFPTYPE%ILEV(IJ2)
-        ENDIF
+    ENDDO
+  CASE (1)
+    ! Vector/U => apply compass & map factor for both momenta
+    ! Find second momentum :
+    IPTR2=1   
+    DO JF2=1,YDQTYPE%NFPOSDYN
+      IJ2=YDQTYPE%NFPTRDYN(JF2)
+      IF (YDQTYPE%ILED(IJ2) == -IJ) THEN
+        EXIT
+      ELSE
+        IPTR2=IPTR2+YDQTYPE%ILEV(IJ2)
+      ENDIF
+    ENDDO
+    IU=IPTR
+    IV=IPTR2
+    DO JL=0,INC-1
+      DO JI=KST,KEND
+        PROW(JI,IU+JL)=ZROW(JI,IU+JL)*PGNYO(JI)+ZROW(JI,IV+JL)*PGNXO(JI)
+        PROW(JI,IV+JL)=ZROW(JI,IV+JL)*PGNYO(JI)-ZROW(JI,IU+JL)*PGNXO(JI)
       ENDDO
-      IU=IPTR
-      IV=IPTR2
-      DO JL=0,INC-1
-        DO JI=KST,KEND
-          PROW(JI,IU+JL)=ZROW(JI,IU+JL)*PGNYO(JI)+ZROW(JI,IV+JL)*PGNXO(JI)
-          PROW(JI,IV+JL)=ZROW(JI,IV+JL)*PGNYO(JI)-ZROW(JI,IU+JL)*PGNXO(JI)
-        ENDDO
-      ENDDO
-    END SELECT
-    IPTR=IPTR+INC
-  ENDDO
-  IF (IPTR-1 /= KFIELDS) CALL ABOR1('FPGEO : INTERNAL ERROR 1')
-
-CASE('P','G') ! physics
-
-  IPTR=1
-  DO JF=1, KFIELDS
-    IJ    =YRQGFP%ICOD(JF)
-    IORDER=GFP_PHYDS(IJ)%IORDR
-    INC   =YRQGFP%ILEV(JF)
-    SELECT CASE (IORDER)
-    CASE (2)
-!         2nd order derivative => multiply with square map factor
-      DO JL=IPTR,IPTR+INC-1
-        DO JI=KST,KEND
-          PROW(JI,JL)=ZROW(JI,JL)*PGMO(JI)
-        ENDDO
-      ENDDO
-    CASE (1)
-!         Vector/U => apply compass & map factor for both momenta
-!         Find second momentum :
-      IPTR2=1
-      DO JF2=1, KFIELDS
-        IF (YRQGFP%IVEC(JF2) == -JF) THEN
-          EXIT
-        ELSE
-          IPTR2=IPTR2+YRQGFP%ILEV(JF2)
-        ENDIF
-      ENDDO
-      IU=IPTR
-      IV=IPTR2
-      DO JL=0,INC-1
-        DO JI=KST,KEND
-          PROW(JI,IU+JL)=ZROW(JI,IU+JL)*PGNYO(JI)+ZROW(JI,IV+JL)*PGNXO(JI)
-          PROW(JI,IV+JL)=ZROW(JI,IV+JL)*PGNYO(JI)-ZROW(JI,IU+JL)*PGNXO(JI)
-        ENDDO
-      ENDDO
-    END SELECT
-    IPTR=IPTR+INC
-  ENDDO
-  IF (IPTR-1 /= KFIELDS) CALL ABOR1('FPGEO : INTERNAL ERROR 2')
-
-END SELECT
+    ENDDO
+  END SELECT
+  IPTR=IPTR+INC
+ENDDO
+IF (IPTR-1 /= KFIELDS) CALL ABOR1('FPGEO : INTERNAL ERROR 1')
 
 !     ------------------------------------------------------------------
 

@@ -4,14 +4,14 @@ SUBROUTINE SURFEXCDRIVER    (YDSURF, CDCONF &
  & , KLEVSN, KLEVI, KDHVTLS, KDHFTLS, KDHVTSS, KDHFTSS &
  & , KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, K_VMASS &
  & , KDHVCO2S,KDHFCO2S,KDHVVEGS,KDHFVEGS &
- & , PTSTEP &
+ & , PTSTEP,PTSTEPF &
 ! input data, non-tiled
  & , KTVL, KTVH, PCVL, PCVH &
  & , PLAIL, PLAIH &
- & , PMSN , PDSN &
- & , PMU0,  PCARDI &
+ & , PSNM , PRSN &
+ & , PMU0 , PCARDI &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
- & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
+ & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSN &
  & , PHLICE,PTLICE,PTLWML & 
  & , PTHKICE,PSNTICE &
  & , PWLMX, PUCURR, PVCURR, PI10FGCV &
@@ -26,20 +26,22 @@ SUBROUTINE SURFEXCDRIVER    (YDSURF, CDCONF &
  & , PZ0M, PZ0H &
 ! output data, tiled
  & , PSSRFLTI, PQSTI, PDQSTI, PCPTSTI, PCFHTI, PCFQTI, PCSATTI, PCAIRTI &
- & , PCPTSTIU, PCSATTIU, PCAIRTIU &
+ & , PCPTSTIU, PCSATTIU, PCAIRTIU,PTSRF,PLAMSK &
 ! output data, non-tiled
  & , PKHLEV, PCFMLEV, PKMFL, PKHFL, PKQFL, PEVAPSNW &
  & , PZ0MW, PZ0HW, PZ0QW, PBLENDPP, PCPTSPP, PQSAPP, PBUOMPP, PZDLPP &
 ! output data, non-tiled CO2
- & , PAN,PAG,PRD,PRSOIL_STR,PRECO,PCO2FLUX &
+ & , PAN,PAG,PRD,PRSOIL_STR,PRECO,PCO2FLUX&
 ! output data, diagnostics
  & , PDHTLS, PDHTSS, PDHTTS, PDHTIS &
  & , PDHVEGS, PDHCO2S &
  & , PRPLRG &
- & , LNEMOLIMTHK)
+ & , LSICOUP &
+ & )
 
 USE PARKIND1, ONLY : JPIM, JPRB
-USE, INTRINSIC :: ISO_C_BINDING
+USE ISO_C_BINDING
+
 
 !------------------------------------------------------------------------
 
@@ -61,7 +63,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !    E. Dutra/G. Balsamo May 2008 Add lake tile
 !    S. Boussetta/G.Balsamo May 2009 Add lai
 !    S. Boussetta/G.Balsamo May 2010 Add CTESSEL
-!    N. Semane            04-10-2012  Include small planet PRPLRG
+!    N. Semane  04-10-2012  Include small planet PRPLRG
 !    Linus Magnusson     10-09-28 Sea-ice
 
 !  INTERFACE: 
@@ -106,13 +108,12 @@ USE, INTRINSIC :: ISO_C_BINDING
 !      PLAIL    :    Low vegetation LAI
 !      PLAIH    :    High vegetation LAI
 
-!     PMSN      :       SNOW MASS (per unit area)                   kg/m**2
-!     PDSN      :      SNOW DENSITY                                 kg/m**3
+!     PSNM      :       SNOW MASS (per unit area)                      kg/m**2
+!     PRSN      :      SNOW DENSITY                                   kg/m**3
 
 !      PMU0          : COS SOLAR angle
 !      PCARDI        : CONCENTRATION ATMOSPHERIC CO2
-!      PRPLRG    : GRAVITY FACTOR FOR SMALL PLANET
-
+!      PRPLRG    :   ! GRAVITY SMALL PLANET FACTOR 
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -139,7 +140,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !      PTSAM1M  :    SURFACE TEMPERATURE                              K
 !      PWSAM1M  :    SOIL MOISTURE ALL LAYERS                         m**3/m**3
 !      PTICE    :    Ice temperature, top slab                        K
-!      PTSNOW   :    Snow temperature                                 K
+!      PTSN     :    Snow temperature                                 K
 !      PHLICE   :    Lake ice thickness                               m
 !      PTLICE   :    Lake ice temperature                             K
 !      PTLWML   :    Lake mean water temperature                      K
@@ -148,6 +149,7 @@ USE, INTRINSIC :: ISO_C_BINDING
 !      PWLMX    :    Maximum interception layer capacity              kg/m**2
 !      PUCURR   :    u component of ocean surface current             m/s
 !      PVCURR   :    v component of ocean surface current             m/s
+!      PI10FGCV :    gust velocity from deep convection               m/s
 
 !    Reals with tile index (In/Out):
 !      PUSTRTI  :    SURFACE U-STRESS                                 N/m2 
@@ -159,7 +161,6 @@ USE, INTRINSIC :: ISO_C_BINDING
 !    	UPDATED PARAMETERS FOR VEGETATION TYPES (REAL):
 !      PANDAYVT :    DAILY NET CO2 ASSIMILATION OVER CANOPY           kg_CO2/m**2
 !      PANFMVT  :    MAXIMUM LEAF ASSIMILATION                        kg_CO2/kg_Air m/s
-
 
 !    Reals independent of tiles (In/Out):
 !      PZ0M     :    AERODYNAMIC ROUGHNESS LENGTH                     m
@@ -178,7 +179,10 @@ USE, INTRINSIC :: ISO_C_BINDING
 !                      LEVEL FOR SURFACE FLUX COMPUTATION
 !      PCPTSTIU :    AS PCPTSTI FOR UNSTRESSED LOW VEGETATION         J/kg
 !      PCSATTIU :    AS PCSATTI FOR UNSTRESSED LOW VEGETATION         -
-!      PCAIRTIU :    AS PCAIRTI FOR UNSTRESSED LOW VEGETATION         -
+!      PCAIRTIU :    AS PCAIRTI FOR UNSTRESSED LOW VEGETATION         - 
+!      PTSRF    :    Tiled surface temperature for each tile 
+!                    Boundary condition in surfseb                    K
+!      PLAMSK   :    Tiled skin layer conductivity                    W m-2 K-1
 
 !    Reals independent of tiles (Out):
 !      PKHLEV   :    SURFACE LAYER: CH*U                              m/s
@@ -209,7 +213,6 @@ USE, INTRINSIC :: ISO_C_BINDING
 !     *PDHVEGS*      Diagnostic array for vegetation (see module yomcdh) 
 !     *PDHCO2S*      Diagnostic array for CO2 (see module yomcdh)
 
-
 !     EXTERNALS.
 !     ----------
 
@@ -230,7 +233,7 @@ IMPLICIT NONE
 
 ! Declaration of arguments
 
-TYPE(C_PTR)       ,INTENT(IN)    :: YDSURF
+TYPE(C_PTR),                  INTENT(IN)  :: YDSURF
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 
@@ -253,19 +256,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTIS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_VMASS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEPF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVCO2S
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFCO2S
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVVEGS
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFVEGS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFVEGS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAIH(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMSN(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSN(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNM(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMU0(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCARDI
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
@@ -287,7 +291,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSN(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:) 
@@ -300,7 +304,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANDAYVT(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PANFMVT(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0M(:) 
@@ -316,6 +320,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSTIU(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTIU(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTIU(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSRF(:,:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAMSK(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL(:)
@@ -343,7 +349,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTSS(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTTS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPLRG
-LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
+
+LOGICAL           ,INTENT(IN)    :: LSICOUP
 
 !------------------------------------------------------------------------
 

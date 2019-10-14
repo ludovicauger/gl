@@ -1,4 +1,4 @@
-SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
+SUBROUTINE FGCHK(KNCHEM_ASSIM,KOBS,KBODY,KGRP)
 
 !**** SUBROUTINE FGCHK - FIRST GUESS CHECK FOR FOLLOWING VARIABLES:
 !                        Z/PS/DZ/T/Q/RH/RH2M/ZRL/DOW
@@ -51,8 +51,12 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     23-09-11 R. Dragani - More strict FG check for O3 using a max FGdep of 30DU 
 !     14-01-13 A. Inness  - Introduce CHEM fields
 !     05-02-13 P.Marguinaud - Move allocation of ZFGERR in fgchk_setup.F90
+!     15-09-16 S. Healy - tighten the GPS-RO FG-CHECK
+!     29-Dec-2016  Alan Geer      Obs cleaning: Use varnos 
+!     25-09-18 F. Duruisseau - allow to manage pseudo-RH or Q or T within SATEM obs
 !     -------------------------------------------------------------------------
 
+<<<<<<< HEAD
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
@@ -69,18 +73,37 @@ USE YOMCOSJO , ONLY : RBGQC, RBGQC_RAD1C, NVAR_T, NVAR_Z, &
  & LHUBERBGQC, & 
  & RHUBERBGQC_SONDEGOOD, RHUBERBGQC_SONDEOK, RHUBERBGQC, &
  & FGERRGROWTH
+=======
+USE YOM_YGFL    , ONLY : JPCHEM_ASSIM
+USE PARKIND1    , ONLY : JPIM, JPRB, JPRD
+USE YOMHOOK     , ONLY : LHOOK, DR_HOOK
+USE YOMLUN      , ONLY : NULOUT, NULERR
+USE YOMCOCTP    , ONLY : NGTHRB, NSTRESAT, NSSMI, NTEMP, NPILOT, NSATEM
+USE YOMCT0      , ONLY : LECMWF
+USE YOMANCS     , ONLY : RMDI, NMDI, RDEGREES
+USE YOMNMEV     , ONLY : ND1EVENT
+USE YOMCOSJO    , ONLY : RBGQC, RBGQC_RAD1C, NVAR_T, NVAR_Z, &
+ &                       NVAR_PS, NVAR_DZ, NVAR_Q, NVAR_H, &
+ &                       NVAR_RAD, NVAR_PWC ,NVAR_TO3, NVAR_APD, NVAR_RO, NVAR_AOD, NVAR_LRA, NVAR_CHEM, &
+ &                       NVAR_GHG,NVAR_COD, NVAR_RAO, NVAR_RFA, NVAR_ODA, NVAR_RFL, NVAR_DOW,  NVAR_LRR, &
+ &                       NVAR_HLS, NVAR_LBS, NHLSFGOPT, ZHLSFGOPT, &
+ &                       LHUBERBGQC, & 
+ &                       RHUBERBGQC_SONDEGOOD, RHUBERBGQC_SONDEOK, RHUBERBGQC, &
+ &                       FGERRGROWTH
+>>>>>>> mf-CY46T1_bf.02
 USE YOMDB
-USE YOM_YGFL , ONLY : YGFL, JPCHEM_ASSIM
-USE YOMCMBDY , ONLY : NCMAGFOC, NCMAGFBP
-USE YOMSCREE , ONLY : NDFLMX, NDFLMN, NFLLIM
-USE YOMMKODB , ONLY : NTBMAR, NTFMAR
+USE YOMCMBDY    , ONLY : NCMAGFOC, NCMAGFBP
+USE YOMSCREE    , ONLY : NDFLMX, NDFLMN, NFLLIM
+USE YOMMKODB    , ONLY : NTBMAR, NTFMAR
 USE VARNO_MODULE, ONLY : VARNO
-USE YOMFGCHK, ONLY : ZFGERR
+USE YOMFGCHK    , ONLY : ZFGERR
+USE SATS_MIX , ONLY : BAYRAD_TABLE
  
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KNCHEM_ASSIM
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBODY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGRP 
@@ -96,6 +119,8 @@ REAL(KIND=JPRB) :: Z, ZDEP, ZFAC, ZFG, ZFGE, ZFOE, ZLEFT, &
 INTEGER(KIND=JPIM) :: IOBDATE, IOBTIME
 REAL(KIND=JPRB) :: ZFOELIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZLAT
+LOGICAL :: LLBAY_RADIF
 
 !     -------------------------------------------------------------------------
 
@@ -107,8 +132,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FGCHK',0,ZHOOK_HANDLE)
-ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM)
-
 !     -------------------------------------------------------------------------
 !*
 !     ------------------------------------------------------------------
@@ -117,6 +140,7 @@ ASSOCIATE(NCHEM_ASSIM=>YGFL%NCHEM_ASSIM)
 !                 ----------
 
 ICDTYP = ROBHDR(KOBS,MDB_CODETYPE_AT_HDR)
+ZLAT   = ROBHDR(KOBS ,MDBLAT) * RDEGREES
 
 !*
 !     ------------------------------------------------------------------
@@ -137,6 +161,10 @@ IOBTYP = ROBHDR(KOBS,MDBOTP)
 
 ISENSOR = NMDI
 IF(ICDTYP == NGTHRB .OR. ICDTYP == NSSMI) ISENSOR = ROBHDR(KOBS,MDBSSIA)
+
+LLBAY_RADIF = .FALSE.
+IF (IOBTYP==NSATEM) LLBAY_RADIF = ((.NOT.LECMWF).AND. BAYRAD_TABLE(ISENSOR)%LBAY)
+
 !*
 !              2.2.2   OBSERVATION
 
@@ -148,7 +176,8 @@ ZFG  = Z - ZDEP                     ! FIRST GUESS VALUE
 IVCO = ROBODY(KBODY,MDBVCO)         ! VERTICAL COORDINATE TYPE
 ZPPP = ROBODY(KBODY,MDBPPP)         ! VERTICAL COORDINATE / PRESSURE
 
-IF(ICDTYP == NGTHRB .AND. .NOT. LECMWF ) THEN
+IF(ICDTYP == NGTHRB .AND. .NOT. LECMWF .AND. & 
+   & .NOT. ((LLBAY_RADIF) .AND. (ICMVNM /= VARNO%RAWBT)) ) THEN
   IF(ZFGERR(ISENSOR,NINT(ZPPP)) /= RMDI) THEN
     ZFGE = ZFGERR(ISENSOR,NINT(ZPPP))
   ENDIF
@@ -163,9 +192,9 @@ IF(ICDTYP == NSTRESAT .AND. ICMVNM == VARNO%PWC) THEN
   ZFGE = 0.50_JPRB*ZFG            ! FIRST GUESS ERROR 
 ENDIF
 
-!           2.2.5   FOR GPSRO set fg-error = 2*obs-error
+!           2.2.5   FOR GPSRO set fg-error = 0.75*obs-error
 IF(ICMVNM == VARNO%BEND_ANGLE .AND. LECMWF) THEN
-  ZFGE = 2.0_JPRB*ZFOE            ! FIRST GUESS ERROR sbh
+  ZFGE = 0.75_JPRB*ZFOE            ! FIRST GUESS ERROR sbh
 ENDIF
 
 !           2.2.6   FOR limb radiances set fg-error = 2.0*obs-error
@@ -180,9 +209,9 @@ IF(ICMVNM == VARNO%REFL) THEN
 ENDIF
 
 !           2.2.8   FOR CHEM variables set fg-error = 0.2*fgvalue
-IF(NCHEM_ASSIM>0) THEN
+IF(KNCHEM_ASSIM>0) THEN
   DO JCHEM=1,JPCHEM_ASSIM
-    IF(ICMVNM == NVNUMB(79+JCHEM)) THEN
+    IF(ICMVNM == 180+JCHEM) THEN
       ZFGE = 0.2_JPRB*ZFG            ! FIRST GUESS ERROR
   !    IF(ICMVNM == VARNO%CHEM3) ZFGE=0.10_JPRB*ZFG  !CO test
     ENDIF
@@ -191,10 +220,10 @@ ENDIF
 
 !           2.2.8   For reo3 GHG set fg-error = 0.50*ZFG
 IF(ICMVNM == VARNO%GHG1) THEN
-  ZFGE = 0.02_JPRB*ZFG            ! CO2 FIRST GUESS ERROR
+  ZFGE = 0.01_JPRB*ZFG            ! CO2 FIRST GUESS ERROR
 ENDIF
 IF(ICMVNM == VARNO%GHG2) THEN
-  ZFGE = 0.10_JPRB*ZFG            ! CH4 FIRST GUESS ERROR
+  ZFGE = 0.02_JPRB*ZFG            ! CH4 FIRST GUESS ERROR
 ENDIF
 
 !           2.2.9   For aerosol optical depth set fg-error = 0.20*ZFG
@@ -388,10 +417,21 @@ FLAG_LOOP: DO JFLAG = 1, 3
 !              3.2.23   GHG1: CO2   
   ELSEIF(ICMVNM == VARNO%GHG1) THEN
     IVAR=NVAR_GHG(1)
+    ZFAC = 1.20E-10_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !    about 8 ppm
 
 !              3.2.24   GHG2: CH4   
   ELSEIF(ICMVNM == VARNO%GHG2) THEN
     IVAR=NVAR_GHG(2)
+    ZFAC = 2.50E-15_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !       about 50 ppb
+!    IF ( ABS(ZLAT) < 30._JPRB) THEN
+!      ZFAC = 0.4E-15_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !       about 20 ppb
+!    ELSEIF ( ABS(ZLAT) >= 30._JPRB .AND. ABS(ZLAT) < 60._JPRB) THEN
+!          ZFAC = (0.4E-15_JPRB &
+!            & + (2.50E-15_JPRB - 0.4E-15_JPRB) * (ABS(ZLAT) - 30._JPRB) / 30._JPRB) &
+!            & / (ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !       linear interpolation
+!    ELSEIF (ABS(ZLAT) >= 60._JPRB) THEN 
+!      ZFAC = 2.50E-15_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  !       about 50 ppb
+!    ENDIF
 
 !              3.2.25  HLoS (LINE-OF-SIGHT) WIND COMPONENT
   ELSEIF(ICMVNM == VARNO%LOS) THEN
@@ -425,7 +465,8 @@ FLAG_LOOP: DO JFLAG = 1, 3
 !*
 !           3.3   MODIFY FLAG LIMITS
 
-  IF(ICDTYP == NGTHRB .OR. ICDTYP == NSSMI) THEN
+  IF(((ICDTYP == NGTHRB .OR. ICDTYP == NSSMI).AND.(.NOT.LLBAY_RADIF)).OR. &
+     &(LLBAY_RADIF.AND.(ICMVNM == VARNO%RAWBT))) THEN
     ICHAN = NINT(ZPPP)
     ZRHSIDE = ZRIGHT*RBGQC_RAD1C(ISENSOR,ICHAN,JFLAG)
   ELSE 
@@ -445,7 +486,7 @@ FLAG_LOOP: DO JFLAG = 1, 3
 ! Good sondes: VIZ (10,11,14,21,31,38,49,51), SIPPICAN (82,83,84,85,86,87),
 !              VAISALA RS92 (78,79,80,81), VAISALA RS90 (71,72,73,74,78),  
 !              MEISEI (22,47,55)     
-        IF (ANY(ISONDETYPE == (/10,11,14,21,31,38,49,51,82,83,84,85,86,87, &
+        IF (ANY(ISONDETYPE == (/10,11,14,21,31,38,49,51,82,83,84,85,86,87,&
                               & 78,79,80,81,71,72,73,74,78,22,47,55/))) THEN
           ZRHSIDE = ZRIGHT*RHUBERBGQC_SONDEGOOD(IVAR,IOBTYP,IHULEV,JFLAG)*ZFAC
         ELSE
@@ -499,7 +540,6 @@ ENDIF
 
 !     -------------------------------------------------------------------------
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FGCHK',1,ZHOOK_HANDLE)
 
 #include "openmp_obs_undef.h"

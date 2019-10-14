@@ -1,3 +1,32 @@
+! Description:
+!> @file
+!!   AD of MW surface emissivity calculation
+!
+!> @brief
+!!   AD of MW surface emissivity calculation
+!!
+!! @param[in]     opts                options to configure the simulations
+!! @param[in]     profiles            input atmospheric profiles and surface variables
+!! @param[in,out] profiles_ad         profile increments
+!! @param[in]     geometry            internal geometry structure
+!! @param[in]     coef                optical depth coefficients structure
+!! @param[in]     chanprof            specifies channels and profiles to simulate
+!! @param[in]     transmission_aux    RTTOV internal auxiliary transmission structure
+!! @param[in,out] transmission_aux_ad auxiliary transmission increments
+!! @param[in]     calcemis            flags for internal RTTOV surface emissivity calculation
+!! @param[in,out] emissivity_ad       gradient wrt surface emissivities
+!! @param[in,out] reflectivity_ad     gradient wrt surface reflectances
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
 SUBROUTINE rttov_calcemis_mw_ad( &
             & opts,                &
@@ -11,65 +40,14 @@ SUBROUTINE rttov_calcemis_mw_ad( &
             & calcemis,            &
             & emissivity_ad,       &
             & reflectivity_ad)
-!
-! Description:
-! Adjoint of rttov_calcemis_mw
-! To compute MW surface emissivities for all channels and all
-! profiles if desired
-!
-! Copyright:
-!    This software was developed within the context of
-!    the EUMETSAT Satellite Application Facility on
-!    Numerical Weather Prediction (NWP SAF), under the
-!    Cooperation Agreement dated 25 November 1998, between
-!    EUMETSAT and the Met Office, UK, by one or more partners
-!    within the NWP SAF. The partners in the NWP SAF are
-!    the Met Office, ECMWF, KNMI and MeteoFrance.
-!
-!    Copyright 2002, EUMETSAT, All Rights Reserved.
-!
-! Method:
-! FASTEM-1 English and Hewison 1998.
-! FASTEM-2 Deblonde and English 2001.
-! FASTEM-3 English 2003.
-! http://www.metoffice.com/research/interproj/nwpsaf/rtm/evalfastems.pdf
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-!  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
-!  1.1       02/01/2003  Comments added (R Saunders)
-!  1.2       26/09/2003  Polarimetric code and Fastem-3 (S. English)
-!  1.3       18/08/2004  Fixed bug in adjoint (S English)
-!  1.4       29/03/2005  Add end of header comment (J. Cameron)
-!  1.5       14/10/2005  Reintroduce -r 122:123 changes, see -r 133:134).
-!                        Fixing bug in azimuth angles > 270 (J Cameron)
-!  1.6       09/02/2007  Removed polarisation (R Saunders)
-!  1.7       14/03/2007  Added abs to windratio (R Saunders)
-!  1.8       08/10/2008  Fixed adjoint/k bug for v < 0.0001; tidied (A Geer)
-!  1.9       08/09/2014  Fix Fastem-3 adjoint for zenith angles > 60 (LF Meunier)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
-!
-! Declarations:
-! Modules used:
-!
-! Imported Parameters:
-! Imported Type Definitions:
+
   USE rttov_types, ONLY :  &
-       & rttov_options,         &
-       & rttov_chanprof,        &
-       & rttov_coef,            &
-       & profile_Type,          &
-       & transmission_Type_aux, &
-       & geometry_Type
+       & rttov_options,          &
+       & rttov_chanprof,         &
+       & rttov_coef,             &
+       & rttov_profile,          &
+       & rttov_transmission_aux, &
+       & rttov_geometry
   USE parkind1, ONLY : jprb, jplm
 !INTF_OFF
   USE rttov_const, ONLY : &
@@ -80,23 +58,23 @@ SUBROUTINE rttov_calcemis_mw_ad( &
        & pol_s3,          &
        & max_fastem_version
   USE yomhook, ONLY : LHOOK, DR_HOOK
-  USE YOMANCS, ONLY : RMDI
   USE parkind1, ONLY : jpim
   USE mod_rttov_fastem3_coef, ONLY : fastem3_coef
+  USE rttov_tessem_mod, ONLY : rttov_tessem_ad
 !INTF_ON
   IMPLICIT NONE
 !subroutine arguments:
-  TYPE(rttov_options        ), INTENT(IN)            :: opts
-  TYPE(rttov_chanprof       ), INTENT(IN)            :: chanprof(:)
-  TYPE(profile_Type         ), INTENT(IN)   , TARGET :: profiles(:)
-  TYPE(geometry_Type        ), INTENT(IN)   , TARGET :: geometry(size(profiles))
-  TYPE(rttov_coef           ), INTENT(IN)            :: coef
-  TYPE(transmission_Type_aux), INTENT(IN)            :: transmission_aux
-  LOGICAL(KIND=jplm)         , INTENT(IN)            :: calcemis   (size(chanprof))
-  TYPE(profile_Type         ), INTENT(INOUT), TARGET :: profiles_ad(size(profiles))
-  TYPE(transmission_Type_aux), INTENT(INOUT)         :: transmission_aux_ad
-  REAL(KIND=jprb)            , INTENT(INOUT)         :: emissivity_ad  (size(chanprof))
-  REAL(KIND=jprb)            , INTENT(INOUT)         :: reflectivity_ad(size(chanprof))
+  TYPE(rttov_options),          INTENT(IN)            :: opts
+  TYPE(rttov_chanprof),         INTENT(IN)            :: chanprof(:)
+  TYPE(rttov_profile),          INTENT(IN)   , TARGET :: profiles(:)
+  TYPE(rttov_geometry),         INTENT(IN)   , TARGET :: geometry(size(profiles))
+  TYPE(rttov_coef),             INTENT(IN)            :: coef
+  TYPE(rttov_transmission_aux), INTENT(IN)            :: transmission_aux
+  LOGICAL(KIND=jplm),           INTENT(IN)            :: calcemis   (size(chanprof))
+  TYPE(rttov_profile),          INTENT(INOUT), TARGET :: profiles_ad(size(profiles))
+  TYPE(rttov_transmission_aux), INTENT(INOUT)         :: transmission_aux_ad
+  REAL(KIND=jprb),              INTENT(INOUT)         :: emissivity_ad  (size(chanprof))
+  REAL(KIND=jprb),              INTENT(INOUT)         :: reflectivity_ad(size(chanprof))
 !INTF_END
 
 #include "rttov_fastem5_ad.intfb.h"
@@ -164,9 +142,9 @@ SUBROUTINE rttov_calcemis_mw_ad( &
   INTEGER(KIND=jpim) :: pol_id                               ! polarisation indice
   INTEGER(KIND=jpim) :: i_freq      , j_stokes, ich          ! indices used in azimuthal emissivity model
   INTEGER(KIND=jpim) :: jcof        , jcofm1
-  TYPE(profile_Type ), POINTER :: prof
-  TYPE(profile_Type ), POINTER :: prof_ad
-  TYPE(geometry_Type), POINTER :: geom
+  TYPE(rttov_profile),  POINTER :: prof
+  TYPE(rttov_profile),  POINTER :: prof_ad
+  TYPE(rttov_geometry), POINTER :: geom
   REAL   (KIND=jprb) :: tcelsius_ad
   REAL   (KIND=jprb) :: tcelsius_sq_ad
   REAL   (KIND=jprb) :: tcelsius_cu_ad
@@ -208,7 +186,6 @@ SUBROUTINE rttov_calcemis_mw_ad( &
   COMPLEX(KIND=jprb) :: perm1_ad         , perm2_ad
   COMPLEX(KIND=jprb) :: rhth_ad          , rvth_ad
   COMPLEX(KIND=jprb) :: permittivity_ad
-  INTEGER(KIND=jpim) :: wanted_fastem_ver                      ! user fastem version request
   REAL   (KIND=jprb) :: test_variance
 ! rttov_fastem4
   REAL   (KIND=jprb) :: Zenith_Angle     , Salinity         , Transmittance, Rel_Azimuth, Wind_Speed
@@ -219,19 +196,12 @@ SUBROUTINE rttov_calcemis_mw_ad( &
   INTEGER(KIND=jpim) :: nchannels   ! Number of radiances computed (channels used * profiles)
   REAL   (KIND=JPRB) :: ZHOOK_HANDLE
 !- End of header --------------------------------------------------------
-! If the coefficent file contains FASTEM 2 it contains also FASTEM 1 but
-! the version choosen is given by coef % fastem_ver value
+! The rttov_check_options subroutine guarantees the selected FASTEM version is valid
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_AD', 0_jpim, ZHOOK_HANDLE)
   nchannels         = size(chanprof)
-  IF (opts%rt_mw%fastem_version >= 1 .AND. opts%rt_mw%fastem_version <= max_fastem_version) THEN
-    wanted_fastem_ver = opts%rt_mw%fastem_version
-  ELSE
-    wanted_fastem_ver = coef%fastem_ver
-  ENDIF
+
 !If a TL value of emissivity is passed to the routine
 !Loop over channels
-  phi_ad            = 0.0_JPRB
-  efixed_ad(:,:,:)  = 0.0_JPRB
   DO i = 1, nchannels
     IF (.NOT. calcemis(i)) CYCLE
     chan  = chanprof(i)%chan
@@ -286,7 +256,15 @@ SUBROUTINE rttov_calcemis_mw_ad( &
       ENDIF
       windangle        = atan(abs(windratio))
       wind10_direction = quadcof(iquadrant, 1) * pi + windangle * quadcof(iquadrant, 2)
-      SELECT CASE (wanted_fastem_ver)
+      SELECT CASE (opts%rt_mw%fastem_version)
+      CASE (0)
+        emissstokes_ad(i,:) = emissstokes_ad(i,:) - reflectstokes_ad(i,:)
+        emissstokes_ad(i,3:4) = 0._jprb
+        CALL rttov_tessem_ad(freq_ghz, prof%zenangle, wind10, prof%skin%t, prof%skin%salinity, &
+                             wind10_ad, prof_ad%skin%t, prof_ad%skin%salinity, &
+                             emissstokes_ad(i,2), emissstokes_ad(i,1))
+        wind10_sq_ad = 0._jprb
+        wind10_direction_ad = 0._jprb
       CASE (1:3)
 !Set values for temperature polynomials (convert from kelvin to celsius)
         windsec        = wind10 * geom%seczen
@@ -349,7 +327,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 !Point to correct coefficients for this version. There are 36 altogether.
 !Those for FASTEM-2/3 are stored in section 24:59 of the array, those for
 !FASTEM1 in section 60:95.
-        IF (wanted_fastem_ver == 2 .OR. wanted_fastem_ver == 3) THEN
+        IF (opts%rt_mw%fastem_version == 2 .OR. opts%rt_mw%fastem_version == 3) THEN
           c => fastem3_coef(24:59)
         ELSE
           c => fastem3_coef(60:95)
@@ -369,21 +347,22 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         large_rough_cor(4) = 0.0_JPRB
 ! Introduce emiss_v_save and emiss_h_save arrays to be able
 ! to simplify further AD code
-        IF (wanted_fastem_ver <= 2.0_JPRB .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) THEN
-          emiss_save(:)      = 1.0 - fresnel(:) * small_rough_cor + large_rough_cor(:)
-        ELSE
-          emiss_save(:)      = 1.0 - fresnel(:)
-        ENDIF
+        emiss_save(:)      = 1.0 - fresnel(:) * small_rough_cor + large_rough_cor(:)
 !Apply foam correction
-        foam_cor(1)        = c(22) * (wind10 ** c(23))
-        foam_cor(2)        = c(22) * (wind10 ** c(23))
+        IF (.NOT. opts%rt_mw%supply_foam_fraction) THEN
+          foam_cor(1)        = c(22) * (wind10 ** c(23))
+          foam_cor(2)        = c(22) * (wind10 ** c(23))
+        ELSE
+          foam_cor(1)        = prof%skin%foam_fraction
+          foam_cor(2)        = prof%skin%foam_fraction
+        ENDIF
 !Currently ignore foam effects on 3rd and 4th elements.
         foam_cor(3)        = 0.0_JPRB
         foam_cor(4)        = 0.0_JPRB
         emissstokes(i, :)  = emiss_save(:) - foam_cor(:) * emiss_save(:) + foam_cor(:)
         emissstokes(i, 3)  = 0.0_JPRB
         emissstokes(i, 4)  = 0.0_JPRB
-        IF (wanted_fastem_ver == 3 .and. prof % azangle /= rmdi) THEN
+        IF (opts%rt_mw%fastem_version == 3) THEN
 ! Add azimuthal component from Fuzhong Weng (NOAA/NESDIS) based on work by Dr. Gene Poe (NRL)
 ! Angle between wind direction and satellite azimuthal view angle
 ! Assume 19m wind = 10m wind for now (fix later).
@@ -433,7 +412,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
             emissstokes(i, istokes) = emissstokes(i, istokes) + azimuthal_emiss
           ENDDO
         ENDIF
-        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
+        IF ((opts%rt_mw%fastem_version == 2 .OR. (opts%rt_mw%fastem_version == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
           & transmission_aux%thermal_path1%tau_surf(0, i) < 0.9999_JPRB .AND. &
           & transmission_aux%thermal_path1%tau_surf(0, i) > 0.00001_JPRB) THEN
 !Convert windspeed to slope variance using the Cox and Munk model
@@ -481,7 +460,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
 ! * Now run adjoint code of fastem
 !
 ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees
-        IF ((wanted_fastem_ver == 2 .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
+        IF ((opts%rt_mw%fastem_version == 2 .OR. (opts%rt_mw%fastem_version == 3 .AND. geom%seczen <= 2.0_JPRB)) .AND. &
           & transmission_aux%thermal_path1%tau_surf(0, i) < 0.9999_JPRB .AND. &
           & transmission_aux%thermal_path1%tau_surf(0, i) > 0.00001_JPRB) THEN
           zreflmod_v_ad                      = reflectstokes_ad(i, 1) * (1.0_JPRB - emissstokes(i, 1))
@@ -555,7 +534,7 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         ELSE
           emissstokes_ad(i, :) = emissstokes_ad(i, :) - reflectstokes_ad(i, :)
         ENDIF
-        IF (wanted_fastem_ver == 3) THEN
+        IF (opts%rt_mw%fastem_version == 3) THEN
           azimuthal_emiss_ad = 0.0_JPRB
           phi_ad             = 0.0_JPRB
           DO istokes = 1, 4
@@ -622,23 +601,19 @@ SUBROUTINE rttov_calcemis_mw_ad( &
           emissstokes_ad(i, Ich) = emissstokes_ad(i, ich) * (1.0_JPRB - foam_cor(ich))
         ENDDO
 !Apply foam correction
-        wind10_ad             = wind10_ad + foam_cor_ad * c(22) * c(23) * (wind10 ** (c(23) - 1.0_JPRB))
+        IF (.NOT. opts%rt_mw%supply_foam_fraction) THEN
+          wind10_ad             = wind10_ad + foam_cor_ad * c(22) * c(23) * (wind10 ** (c(23) - 1.0_JPRB))
+        ELSE
+          prof_ad%skin%foam_fraction = prof_ad%skin%foam_fraction + foam_cor_ad
+        ENDIF
 !1.3.3) Large scale geometric correction
 !------
-        IF (wanted_fastem_ver <= 2.0_JPRB .OR. (wanted_fastem_ver == 3 .AND. geom%seczen <= 2.0_JPRB)) THEN
-          fresnel_v_ad          =  - emissstokes_ad(i, 1) * small_rough_cor
-          small_rough_cor_ad    =  - emissstokes_ad(i, 1) * fresnel(1)
-          large_rough_cor_ad(1) = emissstokes_ad(i, 1)
-          fresnel_h_ad          =  - emissstokes_ad(i, 2) * small_rough_cor
-          small_rough_cor_ad    = small_rough_cor_ad - emissstokes_ad(i, 2) * fresnel(2)
-          large_rough_cor_ad(2) = emissstokes_ad(i, 2)
-        ELSE
-          fresnel_v_ad          =  - emissstokes_ad(i, 1)
-          small_rough_cor_ad    = 0._JPRB
-          large_rough_cor_ad(1) = 0._JPRB
-          fresnel_h_ad          =  - emissstokes_ad(i, 2)
-          large_rough_cor_ad(2) = 0._JPRB
-        ENDIF
+        fresnel_v_ad          =  - emissstokes_ad(i, 1) * small_rough_cor
+        small_rough_cor_ad    =  - emissstokes_ad(i, 1) * fresnel(1)
+        large_rough_cor_ad(1) = emissstokes_ad(i, 1)
+        fresnel_h_ad          =  - emissstokes_ad(i, 2) * small_rough_cor
+        small_rough_cor_ad    = small_rough_cor_ad - emissstokes_ad(i, 2) * fresnel(2)
+        large_rough_cor_ad(2) = emissstokes_ad(i, 2)
         windsec_ad            = large_rough_cor_ad(2) * zc(12) / 100._JPRB
         wind10_sq_ad          = large_rough_cor_ad(2) * zc(11) / 100._JPRB
         wind10_ad             = wind10_ad + large_rough_cor_ad(2) * zc(10) / 100._JPRB
@@ -716,18 +691,14 @@ SUBROUTINE rttov_calcemis_mw_ad( &
         Transmittance       = transmission_aux%thermal_path1%tau_surf(0, i)
         Wind_Speed          = wind10
 ! relative azimuth angle in degree
-        If(prof %azangle /=rmdi)Then
         Rel_Azimuth         = (wind10_direction * 180.0_JPRB / pi - prof%azangle)
-        Else
-        Rel_Azimuth         = 400.0_JPRB ! azimuth will be ignored in fastem-4
-        EndIf
         Rel_Azimuth_ad      = 0.0_JPRB
         Transmittance_ad    = 0.0_JPRB
         Temperature_ad      = 0.0_JPRB
         Wind_Speed_ad       = 0.0_JPRB
         Salinity_ad         = 0.0_JPRB
         CALL rttov_fastem5_AD( &
-              & wanted_fastem_ver,&
+              & opts%rt_mw%fastem_version,&
               & freq_ghz,         &
               & Zenith_Angle,     &
               & prof%skin%t,      &
@@ -742,17 +713,19 @@ SUBROUTINE rttov_calcemis_mw_ad( &
               & jreflectivity,    &
               & Transmittance,    &
               & Rel_Azimuth,      &
-              & opts%rt_mw%revised_azimuth, &
               & Transmittance_ad, &
-              & Rel_Azimuth_ad)! Output
+              & Rel_Azimuth_ad,   & ! Output
+              & Supply_Foam_Fraction = opts%rt_mw%supply_foam_fraction, &
+              & Foam_Fraction = prof%skin%foam_fraction, &
+              & Foam_Fraction_ad = prof_ad%skin%foam_fraction)
         prof_ad%skin%salinity              = prof_ad%skin%salinity + Salinity_ad
         tcelsius_ad                        = tcelsius_ad + Temperature_ad
         wind10_ad                          = wind10_ad + Wind_Speed_ad
         wind10_sq_ad                       = 0.0_JPRB
-        wind10_direction_ad                = wind10_direction_ad + Rel_Azimuth_ad * 180.0_JPRB / pi
+        wind10_direction_ad              = wind10_direction_ad + Rel_Azimuth_ad * 180.0_JPRB / pi
         transmission_aux_ad%thermal_path1%tau_surf(0, i) = transmission_aux_ad%thermal_path1%tau_surf(0, i) + Transmittance_ad
       END SELECT
-      prof_ad%skin%t = prof_ad%skin%t + tcelsius_ad
+      IF (opts%rt_mw%fastem_version > 0) prof_ad%skin%t = prof_ad%skin%t + tcelsius_ad
       windangle_ad   = wind10_direction_ad * quadcof(iquadrant, 2)
       windratio_ad   = 0.0_JPRB
       windratio_ad   = windangle_ad / (1.0_JPRB + windratio * windratio)
@@ -876,6 +849,6 @@ SUBROUTINE rttov_calcemis_mw_ad( &
       prof_ad%skin%fastem(5) = prof_ad%skin%fastem(5) + large_rough_ad
     ENDIF
   ENDDO
-  emissivity_ad(:) = emissivity_ad(:) - reflectivity_ad(:)
+  WHERE (calcemis) emissivity_ad(:) = emissivity_ad(:) - reflectivity_ad(:)
   IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW_AD', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_calcemis_mw_ad

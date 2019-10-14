@@ -19,4 +19,5 @@ CREATE VIEW obsort_ssmi_body AS
      AND  paral($pe, target)
      AND  ssmi_body.len > 0
      AND  ssmi_body.len == body.len
+     ORDERBY seqno
 ;

@@ -92,20 +92,6 @@ SAVE
 
 ! CSCRIPT_LAMRTC : absolute script name for Limited Area Model Real Time Coupling
 
-! ----- use of transmission coefficients stored in Fourier or spectral space:
-! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
-!              for simplified physics.
-! LWRTCFOU   : .T. = writing Fourier transmission coefficients on file.
-! LRFOUTCNORM: activates diagnostics on Fourier transmission coefficients.
-!              - LRFOUTCNORM(1)=.T.: global statistics.
-!              - LRFOUTCNORM(2)=.T.: statistics per latitude.
-!              - LRFOUTCNORM(3)=.T.: statistics per layer.
-!              - LRFOUTCNORM(4)=.T.: statistics per wavenumber.
-! LRGPTCNORM : activates diagnostics on grid-point transmission coefficients.
-!              - LRGPTCNORM(1)=.T.: global statistics.
-!              - LRGPTCNORM(2)=.T.: statistics per latitude.
-!              - LRGPTCNORM(3)=.T.: statistics per layer.
-
 ! ----- other variables:
 ! LNF        : .T. = start, .F. = restart
 ! LSMSSIG    : .T. = send signals to SMS (ECMWF supervisor)
@@ -147,19 +133,19 @@ SAVE
 ! NQUAD     : 1 ====> GAUSS
 
 ! ----- type of equations:
-! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
+! LNHQE     : T if NHQE model.
+! LNHEE     : T if NHEE model.
+! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active (NHEE or NHQE)
 
-! ----- split ECMWF physics:
-! LSLPHY    : for split physics (one part at t-Dt, one part at t+Dt);
-!             can be used only at ECMWF with the ECMWF package.
 
 ! ----- way of computing initial state:
 ! N2DINI    : 1 initialization for 2D with Haurwitz wave
 !           : 2 initialization for 2D with real fields
-! N3DINI    : 1 initialization for 3D with standard atmosphere
+! N3DINI    : 0 initialization for 3D with real fields
+!           : 1 initialization for 3D with standard atmosphere
 !             (not available since cycle 12)
-!           : 0 initialization for 3D with real fields
-
+!           : 2 initialization for 3D of academic test cases
+!               which do not need data from a file
 ! ----- control of variables which are transformed in spectral space:
 ! LSPRT     : .T.: if R*T/Rd "virtual temperature" as spectral variable
 
@@ -208,10 +194,8 @@ SAVE
 !========== ASSIMILATION SWITCHES =============================================
 
 ! L4DVAR  : .T. => 4DVAR (occurs only if NSTOP>1 and NCONF=131)
-! LNOBGON : .F. if eq. .T. no stop if unsuccessful reading of CMA files
 ! LCANARI : .T. = term to control French OI
 ! NTASKS_CANARI : Number of tasks for CANARI.
-! LCASIG  : .T. = interpolation of the model errors (French OI)
 ! LGUESS  : .T. = term of first guess included
 ! LOBS    : .T. = term of observations included
 ! LSIMOB  : .T. = if simulated observations
@@ -317,10 +301,6 @@ CHARACTER (LEN = 120) ::  CFDIRLST
 CHARACTER (LEN = 120) ::  CNPPATH
 CHARACTER (LEN = 120) ::  CSCRIPT_PPSERVER
 CHARACTER (LEN = 120) ::  CSCRIPT_LAMRTC
-LOGICAL :: LRETCFOU
-LOGICAL :: LWRTCFOU
-LOGICAL :: LRFOUTCNORM(4)
-LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 CHARACTER (LEN = 25) :: CEVENT
@@ -344,8 +324,9 @@ LOGICAL :: LTWOTL
 LOGICAL :: LREGETA
 LOGICAL :: LVFE_REGETA
 INTEGER(KIND=JPIM) :: NQUAD
+LOGICAL :: LNHEE
+LOGICAL :: LNHQE
 LOGICAL :: LNHDYN
-LOGICAL :: LSLPHY
 INTEGER(KIND=JPIM) :: N2DINI
 INTEGER(KIND=JPIM) :: N3DINI
 LOGICAL :: LSPRT
@@ -379,10 +360,8 @@ INTEGER(KIND=JPIM) :: NDHPTS(0:JPNPST)
 
 ! * Assimilation:
 LOGICAL :: L4DVAR=.FALSE.
-LOGICAL :: LNOBGON
 LOGICAL :: LCANARI
 INTEGER(KIND=JPIM) :: NTASKS_CANARI
-LOGICAL :: LCASIG
 LOGICAL :: LGUESS
 LOGICAL :: LOBS
 LOGICAL :: LSIMOB
@@ -403,6 +382,9 @@ INTEGER(KIND=JPIM) :: NINTERPINCR
 LOGICAL :: LINFLAT
 LOGICAL :: LINFLP9
 LOGICAL :: LINFLF1
+
+! * IFS code called from OOPS
+LOGICAL :: L_OOPS
 
 ! * ECMWF / METEO-FRANCE:
 LOGICAL :: LECMWF

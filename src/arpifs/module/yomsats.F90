@@ -2,6 +2,7 @@ MODULE YOMSATS
 
 USE PARKIND1, ONLY : JPIM, JPRB
 USE RTTOV_CONST, ONLY: NINST
+USE YOMDYNCORE,ONLY : RPLRADI
 
 IMPLICIT NONE
 
@@ -46,6 +47,7 @@ SAVE
 ! H Lawrence (Feb 2015) Add index for AMSU-A instruments to SATGRP_TABLE, 
 !                       for clearsky observation error definition
 ! A Geer (July 2015) Pre-OOPS cleaning
+! C.Lupu (Feb 2017) : RTTOV 12.1 updates
 
 !   COMMENTS:
 !   --------
@@ -59,10 +61,6 @@ SAVE
 !     O3CLRT_N: OZONE climatology profile (numer of levels).
 !     O3CLRT_P: OZONE climatology profile (pressure).
 !     O3CLRT  : OZONE climatology profile.
-!     TOVSCVBG: TOVS control variable, background
-!     TOVSCVER: TOVS control variable, standard deviation of error in bg
-!     TOVSCVX : TOVS control variable, value
-!     TOVSCVX5: TOVS control variable, trajectory
 !     NVATOVINDX: Index to TOVS data in control variable
 !     NVATOVOFF:  Offset to TOVS data in control variable
 !     NVATOVLEN:  Local length TOVS data in control variable
@@ -85,10 +83,6 @@ SAVE
 
 REAL(KIND=JPRB),ALLOCATABLE:: RADPRE(:)
 
-REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVBG(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVER(:,:)
-REAL(KIND=JPRB),ALLOCATABLE, TARGET :: TOVSCVX(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: TOVSCVX5(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVATOVINDX(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVATOVOFF(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NVATOVLENP(:)
@@ -114,7 +108,7 @@ CHARACTER(LEN=9), PARAMETER :: CHAMV_VC(0:MXAMV_VC,0:1) = RESHAPE(&
   & (/'METOP    ','JAPAN-POL','NOAA     ','METEOR   ','INDIA-POL','FY-POLAR ',&
   &   'METOP    ','MODIS    ','POL-undef','Reserved ','dual-MTOP',&
   &   'METEOSAT ','HIMAWARI ','GOES     ','ELECTRO  ','INSAT    ','FY-GEO   ',&
-  &   'METEOSAT ','GOES     ','GEO-undef','Reserved ','Undefined'/),&
+  &   'METEOSAT ','GOES     ','COMS     ','Reserved ','Undefined'/),&
   &   (/MXAMV_VC+1,2/))
 
 ! Diagnostic logical: T - RTSETUP has been called
@@ -134,7 +128,8 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_OCO2     =432
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:NINST-1)= &
  & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
  &   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
- &   0,0,0,0,0,0,0,0,0,0,0,0/)  
+ &   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
+ &   0,0,0,0/)  
 
 ! Define channel counts by sensor (AIRS and IASI are channel subsets): 
 INTEGER(KIND=JPIM), PARAMETER :: M__NUMAIRSCHANS = 324
@@ -147,7 +142,8 @@ INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:NINST-1)= &
  & (/20,4,3,15,5,3,7,8,8,9,24,M__NUMAIRSCHANS,0,0,0,5,-999, &
  &   12,18,22,2,8,4,0,4,4,0,-999,0,8,16, &
  &   0,0,0,6,0,0,0,0,0,4,5,20,10,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,14, &
- &   0,0,0,0,0,0,0,13,13,15,0,0/)
+ &   0,0,0,0,0,0,0,13,13,15,0,0,29,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0, &
+ &   0,0,0,0/)
 
 ! Define usable AIRS channels
 INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NUMAIRSCHANS) = &
@@ -211,9 +207,15 @@ INTEGER(KIND=JPIM),POINTER :: VARBC_IX(:)              ! Bias parameter table in
 INTEGER(KIND=JPIM)         :: NTOPLEVELS               ! Number of RTTOV levels above IFS model top
 INTEGER(KIND=JPIM)         :: RTCOEF_POS_COLLOC        ! RT coefficient index of a collocated sensor
 INTEGER(KIND=JPIM)         :: IOBSERR_IX               ! index for observation error definition 
+CHARACTER(LEN=32)          :: SNAME                    ! name of sub-table
 END TYPE SATGRP_T
 TYPE(SATGRP_T), ALLOCATABLE :: SATGRP_TABLE(:)         ! Sat data group admin table
 INTEGER(KIND=JPIM) :: NSATGRP                          ! Size of SATGRP_TABLE
+
+!   Horizontal extent of plane used for slant-path calculations [m]
+
+REAL(KIND=JPRB), PARAMETER:: RDXMAX_SLANT = 160000._JPRB
+
 
 ! Define table for administration of SATOB sat-ID, codetype...
 TYPE SATOBGRP_T

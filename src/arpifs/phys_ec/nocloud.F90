@@ -1,6 +1,6 @@
-SUBROUTINE NOCLOUD(KDIM, KEYMASK, &
+SUBROUTINE NOCLOUD(YDECLDP,KDIM, KEYMASK, &
  ! Output quantities
- &  FLUX, tendency_loc)
+ &  FLUX, PDIAG, tendency_loc)
 
 !**** *NOCLOUD* - Routine called when cloud schemes are by-passed
 
@@ -18,6 +18,7 @@ SUBROUTINE NOCLOUD(KDIM, KEYMASK, &
 
 !     ==== Input/Output ====
 ! FLUX     : Derived variable for fluxes
+! PDIAG    : Derived variable for diagnostics
 
 !     ==== Output ====
 ! tendency_loc :  local tendencies from cloud
@@ -41,21 +42,25 @@ SUBROUTINE NOCLOUD(KDIM, KEYMASK, &
 
 !     MODIFICATIONS.
 !     --------------
+!      F. Vana  08-Apr-2016
 
 !-----------------------------------------------------------------------
 
+USE YOECLDP  , ONLY : TECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMPHYDER, ONLY : DIMENSION_TYPE, FLUX_TYPE, STATE_TYPE, MASK_GFL_TYPE
-USE YOECLDP  , ONLY : YRECLDP, NCLDQR, NCLDQS, NCLDQI, NCLDQL
+USE YOMPHYDER, ONLY : DIMENSION_TYPE, FLUX_TYPE, STATE_TYPE, MASK_GFL_TYPE, &
+ &                    AUX_DIAG_TYPE
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TECLDP)                   , INTENT(INOUT) :: YDECLDP
 TYPE (DIMENSION_TYPE)          , INTENT (IN)   :: KDIM
 TYPE (MASK_GFL_TYPE)           , INTENT (IN)   :: KEYMASK
 TYPE (FLUX_TYPE)               , INTENT(INOUT) :: FLUX
+TYPE (AUX_DIAG_TYPE)           , INTENT(INOUT) :: PDIAG
 TYPE (STATE_TYPE)              , INTENT(INOUT) :: TENDENCY_LOC
 
 !-----------------------------------------------------------------------
@@ -80,6 +85,9 @@ DO JK=0,KDIM%KLEV
     FLUX%PFPLSN(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
+
+PDIAG%PPRECTYPE(KDIM%KIDIA:KDIM%KFDIA) = 0._JPRB
+PDIAG%PFZRA    (KDIM%KIDIA:KDIM%KFDIA) = 0._JPRB
 
 ! zeroing process tendencies
 DO JK=1,KDIM%KLEV

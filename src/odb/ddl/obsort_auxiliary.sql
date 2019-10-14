@@ -17,4 +17,5 @@ CREATE VIEW obsort_auxiliary AS
      AND  paral($pe, target)
      AND  auxiliary.len > 0
      AND  auxiliary.len == body.len
+     ORDERBY seqno
 ;

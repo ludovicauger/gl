@@ -16,7 +16,6 @@ program Test_L2C_Common_AssimPCD
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2C_Common_AssimPCD, only: &
        HLOS_Observation_Errors_type, Assimilation_Model_PCD_type, &
        Init_HLOS_Observation_Errors, AsciiWrite_HLOS_Obs_Errors, &

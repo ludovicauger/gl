@@ -1,4 +1,4 @@
-SUBROUTINE SUEJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_JB_STRUCT)
+SUBROUTINE SUEJBCOV(YDGEOMETRY,YDFIELDS,YD_TRAJ,YD_JB_STRUCT)
 
 !**** *SUEJBCOV* - Setup of the background error constraint Jb for ALADIN
 
@@ -35,12 +35,10 @@ SUBROUTINE SUEJBCOV(YDGEOMETRY,YDFIELDS,YDMTRAJ,YD_JB_STRUCT)
 !      T. Montmerle: May 2011      oopsimization
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE FIELDS_MOD , ONLY : FIELDS
-USE MTRAJ_MOD  , ONLY : MTRAJ
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -55,9 +53,9 @@ IMPLICIT NONE
 
 !       Type of Jb setup (use it to maintain self-consistent options !)
 !       Shall depend only on namelist variables
-TYPE(GEOMETRY), INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY), INTENT(INOUT)   :: YDGEOMETRY
 TYPE(FIELDS), INTENT(INOUT)  :: YDFIELDS
-TYPE(MTRAJ), INTENT(INOUT)   :: YDMTRAJ
+TYPE(FIELDS), INTENT(INOUT)   :: YD_TRAJ
 TYPE(TYPE_JB_STRUCT), INTENT(IN) :: YD_JB_STRUCT
 
 CHARACTER :: CLJBTYPE*10
@@ -127,7 +125,7 @@ ENDIF
 CALL SUEJBCOR(YDGEOMETRY,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
  & SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 !     Set up standard error profiles
-CALL SUEJBSTD(YDGEOMETRY,YDFIELDS,YDMTRAJ,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
+CALL SUEJBSTD(YDGEOMETRY,YDFIELDS,YD_TRAJ,CLJBTYPE,YD_JB_STRUCT%CONFIG%NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
  & SIZE(ZCOVP,1),SIZE(ZCOVP,3))  
 
 !  4 routines bellow are NOT DEVELOPPED for ALADIN yet !
@@ -156,6 +154,10 @@ WRITE(NULOUT,*) ' '
 !        4. Debugging
 !     Test the correctness of Jb code (activate by hand)
 
+<<<<<<< HEAD
+=======
+!CP call abor1 commented but suejbtest no more tested!
+>>>>>>> mf-CY46T1_bf.02
 !CALL ABOR1('SUEJBCOV : Test the correctness of Jb code disabled. Do we really need it ? REK')
 !IF (YD_JB_STRUCT%CONFIG%LJBTEST) CALL SUEJBTEST(YDGEOMETRY,YDMTRAJ,YDFIELDS%YRGFL,YDFIELDS%YRGMV,&
 !    & YD_JB_STRUCT%CONFIG%NJBVERB,YDVARBC)

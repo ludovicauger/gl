@@ -121,6 +121,12 @@ DO II=1,JITER
   ZT(:)=PTH(:)*ZEXN(:)
 
   !Computation of liquid/ice fractions
+  PFRAC_ICE(:) = 0.
+  DO J=1, SIZE(PFRAC_ICE, 1)
+    IF(PRL(J)+PRI(J) > 1.E-20) THEN
+      PFRAC_ICE(J) = PRI(J) / (PRL(J)+PRI(J))
+    ENDIF
+  ENDDO
   CALL COMPUTE_FRAC_ICE(HFRAC_ICE,PFRAC_ICE(:),ZT(:))
 
   !Computation of Rvsat and dRsat/dT

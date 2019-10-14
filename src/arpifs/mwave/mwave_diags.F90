@@ -54,6 +54,7 @@ REAL    (KIND=JPRB), PARAMETER :: ZEM3 = 0.001_JPRB
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gprh.intfb.h"
+#include "mwave_share_rtcoeff.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK ('MWAVE_DIAGS',0,ZHOOK_HANDLE)
 
@@ -82,7 +83,8 @@ JP = JJ(1)
 IF ( JP .EQ. KLEV ) THEN
   PDIAG (IMWAVE_THETA700) = YD_MWAVE_PHYS % T(KLEV) * (100000.0_JPRB/YD_MWAVE_PHYS % P(KLEV)) ** (2.0_JPRB/7.0_JPRB) ! (rd/rcpd) = 2/7
 ELSE
-  PDIAG (IMWAVE_THETA700) = (YD_MWAVE_PHYS % T (JP) + (70000.0_JPRB - YD_MWAVE_PHYS % P (JP))/(YD_MWAVE_PHYS % P (JP+1) - YD_MWAVE_PHYS % P (JP)) &
+  PDIAG (IMWAVE_THETA700) = (YD_MWAVE_PHYS % T (JP) + (70000.0_JPRB - YD_MWAVE_PHYS % P (JP)) &
+                                                     & /(YD_MWAVE_PHYS % P (JP+1) - YD_MWAVE_PHYS % P (JP)) &
     & * (YD_MWAVE_PHYS % T (JP+1) - YD_MWAVE_PHYS % T (JP))) * (100000.0_JPRB/70000.0_JPRB) ** (2.0_JPRB/7.0_JPRB) ! (rd/rcpd) = 2/7
 END IF
 

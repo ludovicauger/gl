@@ -273,10 +273,21 @@ IF (IO%LCANOPY) THEN
 !
 !       1.2.1  First time step canopy initialisation
 !
+<<<<<<< HEAD
   IF(ANY(SB%XT(:,:) == XUNDEF)) THEN
     CALL INIT_ISBA_SBL(IO, K, NP, NPE, SB, &
                        PTSTEP, PPA, PPS, PTA, PQA, PRHOA, PU, PV, PDIR_SW,  &
                        PSCA_SW, PSW_BANDS, PRAIN, PSNOW, PZREF, PUREF, ISS%XSSO_SLOPE )
+=======
+  IF(ANY(IM%ICP%XT(:,:) == XUNDEF)) THEN
+    CALL INIT_ISBA_SBL(IM%I%CISBA, IM%I%CCPSURF, IM%ICP%NLVL, PTSTEP, PPA, PPS, PTA, PQA, PRHOA, PU, PV,   &
+                       PDIR_SW, PSCA_SW, PSW_BANDS, PRAIN, PSNOW,                         &
+                       PZREF, PUREF, IM%I%XTG(:,1,:), IM%I%XPATCH, IM%I%XWG(:,1,:), IM%I%XWGI(:,1,:),       &
+                       IM%I%XZ0, IM%I%XSSO_SLOPE, IM%I%XRESA, IM%I%XVEG, IM%I%XLAI, &
+                       IM%I%XWR, IM%I%XRGL, IM%I%XRSMIN, IM%I%XGAMMA, IM%I%XWRMAX_CF, IM%I%XZ0_O_Z0H, &
+                       IM%I%XWFC, IM%I%XWSAT, IM%I%TSNOW, IM%ICP%XZ, IM%AT,              &
+                       IM%ICP%XT, IM%ICP%XQ, IM%ICP%XU, IM%ICP%XTKE, IM%ICP%XP)
+>>>>>>> mf-CY46T1_bf.02
   ENDIF
 !
 !*      1.3    Allocations

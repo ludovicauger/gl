@@ -13,9 +13,15 @@ SUBROUTINE PREP_HOR_SNOW_FIELD (DTCO, G, U, GCP, HPROGRAM,      &
                                 PUNIF_TSNOW, PUNIF_LWCSNOW,     &
                                 PUNIF_ASNOW, OSNOW_IDEAL,       &
                                 PUNIF_SG1SNOW, PUNIF_SG2SNOW,   &
+<<<<<<< HEAD
                                 PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,   &
                                 PVEGTYPE_PATCH, PPATCH,         &
                                 KSIZE_P, KR_P, PDEPTH  )
+=======
+                                PUNIF_HISTSNOW,PUNIF_AGESNOW,   &                                
+                                PF,PDEPTH_IN, PDEPTH_OUT,PVEGTYPE,             &
+                                PVEGTYPE_PATCH,PPATCH           )
+>>>>>>> mf-CY46T1_bf.02
 !     #######################################################
 !
 !!****  *PREP_HOR_SNOW_FIELD* - reads, interpolates and prepares a snow field
@@ -42,7 +48,11 @@ SUBROUTINE PREP_HOR_SNOW_FIELD (DTCO, G, U, GCP, HPROGRAM,      &
 !!      M. Lafaysse 11/2012, snow liquid water content
 !!      B. Decharme  04/2014, external init with FA files
 !!                            new init for ES
+<<<<<<< HEAD
 !!      P. Marguinaud10/2014, Support for a 2-part PREP
+=======
+!!      S. Faroux   04/2018   bf
+>>>>>>> mf-CY46T1_bf.02
 !!------------------------------------------------------------------
 !
 USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
@@ -60,10 +70,13 @@ USE MODD_GRID_GRIB, ONLY : CINMODEL
 USE MODD_SURFEX_MPI, ONLY : NRANK, NPIO, NCOMM, NPROC
 !
 USE MODD_CSTS,           ONLY : XTT
-USE MODD_PREP_SNOW,      ONLY : XGRID_SNOW
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, NVT_SNOW
+<<<<<<< HEAD
 USE MODD_PREP,           ONLY : LINTERP,CINTERP_TYPE,CINGRID_TYPE, CMASK
+=======
+USE MODD_PREP,           ONLY : LINTERP, CINTERP_TYPE
+>>>>>>> mf-CY46T1_bf.02
 !
 USE MODD_SNOW_PAR, ONLY : XANSMAX
 !
@@ -83,6 +96,8 @@ USE MODI_PUT_ON_ALL_VEGTYPES
 USE MODE_SNOW3L, ONLY : SNOW3LGRID
 !
 USE MODI_ABOR1_SFX
+!
+USE MODE_SNOW3L
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -126,6 +141,18 @@ REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_SG1SNOW !
 REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_SG2SNOW ! 
 REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_HISTSNOW ! 
 REAL, DIMENSION(:), INTENT(IN)  :: PUNIF_AGESNOW ! 
+<<<<<<< HEAD
+=======
+
+REAL,DIMENSION(:,:,:),  INTENT(OUT),OPTIONAL :: PF     ! output field (x,kpatch)
+!
+REAL,DIMENSION(:,:,:), INTENT(IN), OPTIONAL :: PDEPTH_OUT
+REAL,DIMENSION(:,:,:), POINTER, OPTIONAL :: PDEPTH_IN ! thickness
+!
+REAL,DIMENSION(:,:),  INTENT(IN), OPTIONAL :: PVEGTYPE ! fraction of each vegtype
+REAL,DIMENSION(:,:,:),  INTENT(IN), OPTIONAL :: PVEGTYPE_PATCH ! fraction of each vegtype per patch
+REAL,DIMENSION(:,:),  INTENT(IN), OPTIONAL :: PPATCH ! fraction of each patch
+>>>>>>> mf-CY46T1_bf.02
 !
 REAL,DIMENSION(:,:,:),  INTENT(IN) :: PVEGTYPE_PATCH ! fraction of each vegtype per patch
 REAL,DIMENSION(:,:),  INTENT(IN) :: PPATCH ! fraction of each patch
@@ -136,6 +163,7 @@ REAL,DIMENSION(:,:,:),INTENT(IN), OPTIONAL :: PDEPTH ! thickness of each snow la
 !
 !*      0.2    declarations of local variables
 !
+<<<<<<< HEAD
 TYPE FOUT
   REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUT
 END TYPE FOUT
@@ -159,6 +187,19 @@ TYPE (DATE_TIME)              :: TZTIME_GRIB    ! current date and time
 INTEGER                       :: JP, IP    ! loop on patches
 INTEGER                       :: JL    ! loop on layers
 INTEGER :: INFOMPI, INL, INP, ISNOW_NLAYER, IMASK, JI
+=======
+REAL, POINTER, DIMENSION(:,:,:)     :: ZFIELDIN  ! field to interpolate horizontally
+REAL, POINTER, DIMENSION(:,:)       :: ZFIELD ! field to interpolate horizontally
+REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZFIELDOUT ! field interpolated   horizontally
+REAL, ALLOCATABLE, DIMENSION(:,:)   :: ZD        ! snow depth (x, kpatch)
+REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZW        ! work array (x, fine   snow grid, kpatch)
+REAL, ALLOCATABLE, DIMENSION(:,:,:) :: ZHEAT     ! work array (x, output snow grid, kpatch)
+!
+LOGICAL                       :: GSNOW_IDEAL
+INTEGER                       :: JPATCH    ! loop on patches
+INTEGER                       :: JVEGTYPE  ! loop on vegtypes
+INTEGER                       :: JLAYER, ISIZE    ! loop on layers
+>>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
 !
@@ -173,6 +214,7 @@ ISNOW_NLAYER = TNPSNOW%AL(1)%NLAYER
 !
 !*      2.     Reading of input  configuration (Grid and interpolation type)
 !
+<<<<<<< HEAD
 NULLIFY (ZFIELDIN, ZFIELDOUTP, ZFIELDOUTV)
 !
 IF (YDCTL%LPART1) THEN
@@ -195,15 +237,61 @@ IF (YDCTL%LPART1) THEN
     CALL ABOR1_SFX('PREP_HOR_SNOW_FIELD: data file type not supported : '//HFILETYPE)
   END IF
 ENDIF
+=======
+IF (OUNIF) THEN
+  GSNOW_IDEAL = OSNOW_IDEAL
+  CALL PREP_SNOW_UNIF(KLUOUT,HSNSURF,ZFIELDIN, TPTIME, GSNOW_IDEAL,       &
+                      PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW,              &
+                      PUNIF_LWCSNOW, PUNIF_ASNOW, PUNIF_SG1SNOW,          &
+                      PUNIF_SG2SNOW, PUNIF_HISTSNOW, PUNIF_AGESNOW,       &
+                      TPSNOW%NLAYER                                       )
+ELSE IF (HFILETYPE=='GRIB  ') THEN
+  CALL PREP_SNOW_GRIB(HPROGRAM,HSNSURF,HFILE,KLUOUT,TPSNOW%NLAYER,ZFIELDIN)
+ELSE IF (HFILETYPE=='MESONH' .OR. HFILETYPE=='ASCII ' .OR. HFILETYPE=='LFI   '.OR. HFILETYPE=='FA    ' .OR. HFILETYPE=='AROME ') THEN
+  GSNOW_IDEAL = OSNOW_IDEAL
+  CALL PREP_SNOW_EXTERN(&
+                        HPROGRAM,HSNSURF,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,&
+                        KLUOUT,ZFIELDIN,GSNOW_IDEAL,TPSNOW%NLAYER,KTEB_PATCH)
+ELSE IF (HFILETYPE=='BUFFER') THEN
+  CALL PREP_SNOW_BUFFER(IG, U, &
+                        HPROGRAM,HSNSURF,KLUOUT,TPSNOW%NLAYER,ZFIELDIN)
+ELSE
+  CALL ABOR1_SFX('PREP_HOR_SNOW_FIELD: data file type not supported : '//HFILETYPE)
+END IF
+>>>>>>> mf-CY46T1_bf.02
+!
+IF (SIZE(ZFIELDIN,1)==1) CINTERP_TYPE = "UNIF"
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 !*      3.     Horizontal interpolation
 !
+<<<<<<< HEAD
 CALL PREP_CTL_INT_PART2 (YDCTL, HSNSURF, 'SNOW', CMASK, ZFIELDIN)
+=======
+ALLOCATE(ZFIELDOUT(KL,SIZE(ZFIELDIN,2),SIZE(ZFIELDIN,3)))
+ALLOCATE(ZFIELD(SIZE(ZFIELDIN,1),SIZE(ZFIELDIN,2)))
+!
+DO JVEGTYPE = 1, SIZE(ZFIELDIN,3)
+  !* horizontal interpolation
+  ZFIELD=ZFIELDIN(:,:,JVEGTYPE)
+  IF(PRESENT(PVEGTYPE).AND.SIZE(ZFIELDIN,3)==NVEGTYPE) LINTERP(:) = (PVEGTYPE(:,JVEGTYPE) > 0.)
+  IF(PRESENT(PDEPTH_OUT)) THEN
+     JPATCH = 1
+     IF (KPATCH>1) JPATCH = VEGTYPE_TO_PATCH(JVEGTYPE,KPATCH)
+     LINTERP(:) = (LINTERP(:).AND.PDEPTH_OUT(:,1,JPATCH)>0..AND.PDEPTH_OUT(:,1,JPATCH)<XUNDEF)
+  ENDIF
+  !
+  CALL HOR_INTERPOL(DTCO, U, &
+                    KLUOUT,ZFIELD,ZFIELDOUT(:,:,JVEGTYPE))
+  !
+  LINTERP(:) = .TRUE.
+END DO
+>>>>>>> mf-CY46T1_bf.02
 !
 IF (YDCTL%LPART3) THEN
 !
+<<<<<<< HEAD
   IF (NRANK==NPIO) THEN
     INL = SIZE(ZFIELDIN,2)
     INP = SIZE(ZFIELDIN,3)
@@ -269,6 +357,34 @@ IF (YDCTL%LPART3) THEN
   IF (PRESENT(PDEPTH)) DEALLOCATE(ZDEPTH)
   !
 ENDIF
+=======
+ALLOCATE(ZW (SIZE(ZFIELDOUT,1),SIZE(ZFIELDOUT,2),KPATCH))
+!
+ZW = 0.
+IF (SIZE(ZFIELDOUT,3)==NVEGTYPE.AND.SIZE(PVEGTYPE_PATCH,2)==NVEGTYPE) THEN
+  CALL VEGTYPE_GRID_TO_PATCH_GRID(KPATCH,PVEGTYPE_PATCH,PPATCH,ZFIELDOUT,ZW)
+ELSE
+  DO JPATCH=1,KPATCH
+    ZW(:,:,JPATCH) = ZFIELDOUT(:,:,1)
+  END DO
+END IF
+!
+!- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+!*      5.     Defines normalized output grid, if depths of snow layers are present
+!
+IF (.NOT.PRESENT(PDEPTH_OUT) .AND. .NOT.GSNOW_IDEAL) THEN
+!
+    IF (HSNSURF(1:3)=='RHO'.OR.HSNSURF(1:3)=='HEA'.OR.HSNSURF(1:3)=='AGE'.OR.HSNSURF(1:3)=='HIS'.OR.&
+        HSNSURF(1:3)=='SG1'.OR.HSNSURF(1:3)=='SG2' ) THEN
+
+    WRITE(KLUOUT,*) 'when interpolation profiles of snow pack quantities,'
+    WRITE(KLUOUT,*) 'depth of snow layers must be given'
+    CALL ABOR1_SFX('PREP_HOR_SNOW_FIELD: DEPTH OF SNOW LAYERS NEEDED')
+    
+  END IF
+END IF
+>>>>>>> mf-CY46T1_bf.02
 !
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
@@ -287,6 +403,7 @@ IF (YDCTL%LPART5) THEN
     !
     !*      6.     Transformation from vegtype grid to patch grid
     !
+<<<<<<< HEAD
     DEALLOCATE(ZFIELDOUTP)
     !
     DO JP = 1,KPATCH
@@ -309,9 +426,80 @@ IF (YDCTL%LPART5) THEN
       CALL PACK_SAME_RANK(KR_P(1:KSIZE_P(JP),JP),ZFIELDOUTP(:,:,1),ZW%AL(JP)%ZOUT)
       !
     ENDDO    
+=======
+    ALLOCATE(PDEPTH_IN(SIZE(ZFIELDOUT,1),SIZE(ZW,2),KPATCH))
+    PDEPTH_IN(:,:,:) = ZW(:,:,:)
+    !
+    ALLOCATE(ZD(SIZE(ZFIELDOUT,1),KPATCH))
+    !
+    !* total snow depth
+    ZD(:,:)=0.
+    DO JLAYER = 1,SIZE(PDEPTH_IN,2)
+      WHERE (PDEPTH_IN(:,JLAYER,:)/=XUNDEF) ZD(:,:) = ZD(:,:) + PDEPTH_IN(:,JLAYER,:)
+    END DO
+    !
+    !* cumulate depths
+    IF(SIZE(PDEPTH_IN,2)>1) THEN
+      DO JLAYER = 2,SIZE(PDEPTH_IN,2)
+        PDEPTH_IN(:,JLAYER,:) = PDEPTH_IN(:,JLAYER-1,:) + PDEPTH_IN(:,JLAYER,:)
+      ENDDO
+    ENDIF
+    !
+    ! * normalized grid
+    DO JLAYER=1,SIZE(PDEPTH_IN,2)
+      WHERE (ZD(:,:)/=0.)
+        PDEPTH_IN(:,JLAYER,:) = PDEPTH_IN(:,JLAYER,:) / ZD(:,:)
+      ELSEWHERE
+        PDEPTH_IN(:,JLAYER,:) = 0.0  !1.0
+      END WHERE
+    END DO
+    !
+    IF (GSNOW_IDEAL) THEN
+      PF(:,:,:) = ZW(:,:,:)
+    ELSE
+      DO JPATCH = 1,KPATCH
+        CALL SNOW3LGRID(PF(:,:,JPATCH),ZD(:,JPATCH))
+      ENDDO
+    ENDIF
+    !
+    DEALLOCATE(ZD)
+    !
+    IF (PRESENT(PPATCH)) THEN
+      DO JLAYER = 1,TPSNOW%NLAYER
+        WHERE(PPATCH(:,:)==0.)
+          PF(:,JLAYER,:) = XUNDEF
+        END WHERE
+      ENDDO
+    ENDIF
+  !
+  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  !
+  CASE('RHO') 
+    !
+    IF (GSNOW_IDEAL) THEN
+      TPSNOW%RHO(:,:,:) = ZW(:,:,:)
+    ELSEIF(SIZE(ZW,2)==TPSNOW%NLAYER)THEN
+      TPSNOW%RHO(:,:,:) = ZW(:,:,:)      
+    ELSE
+      !* interpolation on snow levels
+      CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%RHO)
+    ENDIF
+    !
+    !* mask for areas where there is no snow
+    DO JPATCH=1,KPATCH
+      DO JLAYER=1,TPSNOW%NLAYER
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%RHO(:,JLAYER,JPATCH) = XUNDEF
+      END DO
+    END DO
+  !
+  !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  !
+  CASE('ALB')
+>>>>>>> mf-CY46T1_bf.02
     !
   ELSE
     !
+<<<<<<< HEAD
     DO JP = 1,KPATCH
       !
       ALLOCATE(ZW%AL(JP)%ZOUT(KSIZE_P(JP),INL))
@@ -326,11 +514,18 @@ IF (YDCTL%LPART5) THEN
   !
 
   !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+=======
+    !* mask for areas where there is no snow
+    DO JPATCH=1,KPATCH
+      WHERE(PDEPTH_OUT(:,1,JPATCH)==0. .OR. PDEPTH_OUT(:,1,JPATCH)==XUNDEF)  TPSNOW%ALB(:,JPATCH) = XUNDEF
+    END DO
+>>>>>>> mf-CY46T1_bf.02
   !
   !*      5.     Defines normalized output grid, if depths of snow layers are present
   !
   IF ( PRESENT(PDEPTH) .AND. .NOT.OSNOW_IDEAL ) THEN
     !
+<<<<<<< HEAD
     ALLOCATE(ZD(SIZE(PDEPTH,1)))
     !
     ALLOCATE(ZGRID(SIZE(PDEPTH,1),ISNOW_NLAYER,KPATCH))
@@ -340,25 +535,60 @@ IF (YDCTL%LPART5) THEN
       ZD(:)=0.
       DO JL = 1,ISNOW_NLAYER
         WHERE (PDEPTH(1:KSIZE_P(JP),JL,JP)/=XUNDEF) ZD(1:KSIZE_P(JP)) = ZD(1:KSIZE_P(JP)) + PDEPTH(1:KSIZE_P(JP),JL,JP)
+=======
+    IF (TPSNOW%SCHEME=='3-L' .OR. TPSNOW%SCHEME=='CRO') THEN
+      !
+      IF (GSNOW_IDEAL) THEN
+        TPSNOW%HEAT(:,:,:) = ZW(:,:,:)
+      ELSEIF(SIZE(ZW,2)==TPSNOW%NLAYER)THEN
+        TPSNOW%HEAT(:,:,:) = ZW(:,:,:)
+      ELSE
+        !* interpolation of heat on snow levels
+        CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%HEAT)
+      ENDIF
+      !
+      !* mask for areas where there is no snow
+      DO JPATCH=1,KPATCH
+        DO JLAYER=1,TPSNOW%NLAYER
+          WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%HEAT(:,JLAYER,JPATCH) = XUNDEF
+        END DO
+>>>>>>> mf-CY46T1_bf.02
       END DO
       !
       !* grid at center of layers
       !
+<<<<<<< HEAD
       ZGRID(1:KSIZE_P(JP),1,JP) = PDEPTH(1:KSIZE_P(JP),1,JP)
       IF(ISNOW_NLAYER>1) THEN
         DO JL = 2,ISNOW_NLAYER
           ZGRID(1:KSIZE_P(JP),JL,JP) = ZGRID(1:KSIZE_P(JP),JL-1,JP) + PDEPTH(1:KSIZE_P(JP),JL,JP)
         ENDDO
+=======
+      IF (GSNOW_IDEAL) THEN
+        ZHEAT(:,:,:) = ZW(:,:,:)
+      ELSEIF(SIZE(ZW,2)==TPSNOW%NLAYER)THEN
+        ZHEAT(:,:,:) = ZW(:,:,:)
+      ELSE
+        CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,ZHEAT)
+>>>>>>> mf-CY46T1_bf.02
       ENDIF
       !
       ! * normalized grid
       !
+<<<<<<< HEAD
       DO JL=1,ISNOW_NLAYER
         WHERE (ZD(1:KSIZE_P(JP))/=0.)
           ZGRID(1:KSIZE_P(JP),JL,JP) = ZGRID(1:KSIZE_P(JP),JL,JP) / ZD(1:KSIZE_P(JP))
         ELSEWHERE
           ZGRID(1:KSIZE_P(JP),JL,JP) = 1.0
         END WHERE
+=======
+      !* mask for areas where there is no snow
+      DO JPATCH=1,KPATCH
+        DO JLAYER=1,TPSNOW%NLAYER
+          WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%T(:,JLAYER,JPATCH) = XUNDEF
+        END DO
+>>>>>>> mf-CY46T1_bf.02
       END DO
       !
     ENDDO
@@ -375,6 +605,7 @@ IF (YDCTL%LPART5) THEN
   !
   !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
   !
+<<<<<<< HEAD
   !*      6.     Return to historical variable
   !
   DO JP = 1,KPATCH
@@ -576,6 +807,83 @@ IF (YDCTL%LPART5) THEN
         END DO
         !
     END SELECT
+=======
+  CASE('SG1')
+    !
+    IF (GSNOW_IDEAL) THEN
+      TPSNOW%GRAN1(:,:,:) = ZW(:,:,:)
+    ELSEIF(SIZE(ZW,2)==TPSNOW%NLAYER)THEN
+      TPSNOW%GRAN1(:,:,:) = ZW(:,:,:)
+    ELSE
+      !* interpolation of heat on snow levels
+      CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%GRAN1)
+    ENDIF
+    !
+    !* mask for areas where there is no snow
+    DO JPATCH=1,KPATCH
+      DO JLAYER=1,TPSNOW%NLAYER
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%GRAN1(:,JLAYER,JPATCH) = XUNDEF
+      END DO
+    END DO
+    !
+  CASE('SG2')
+    !
+    IF (GSNOW_IDEAL) THEN
+      TPSNOW%GRAN2(:,:,:) = ZW(:,:,:)
+    ELSEIF(SIZE(ZW,2)==TPSNOW%NLAYER)THEN
+      TPSNOW%GRAN2(:,:,:) = ZW(:,:,:)
+    ELSE
+      !* interpolation of heat on snow levels
+      CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%GRAN2)
+    ENDIF
+    !
+    !* mask for areas where there is no snow
+    DO JPATCH=1,KPATCH
+      DO JLAYER=1,TPSNOW%NLAYER
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%GRAN2(:,JLAYER,JPATCH) = XUNDEF
+      END DO
+    END DO
+    !
+  CASE('HIS')
+    !
+    IF (GSNOW_IDEAL) THEN
+      TPSNOW%HIST(:,:,:) = ZW(:,:,:)
+    ELSEIF(SIZE(ZW,2)==TPSNOW%NLAYER)THEN
+      TPSNOW%HIST(:,:,:) = ZW(:,:,:)
+    ELSE
+      !* interpolation of heat on snow levels
+      CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%HIST)
+    ENDIF
+    !
+    !* mask for areas where there is no snow
+    DO JPATCH=1,KPATCH
+      DO JLAYER=1,TPSNOW%NLAYER
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%HIST(:,JLAYER,JPATCH) = XUNDEF
+      END DO
+    END DO
+    !
+  CASE('AGE')
+    !
+    IF (TPSNOW%SCHEME=='3-L'.AND.(.NOT.GSNOW_IDEAL).AND.(.NOT.OUNIF))THEN
+       TPSNOW%AGE(:,:,:) = 0.0
+    ELSE
+      IF (GSNOW_IDEAL) THEN
+        TPSNOW%AGE(:,:,:) = ZW(:,:,:)
+      ELSEIF(SIZE(ZW,2)==TPSNOW%NLAYER)THEN
+        TPSNOW%AGE(:,:,:) = ZW(:,:,:)
+      ELSE
+        !* interpolation of heat on snow levels
+        CALL INIT_FROM_REF_GRID(PDEPTH_IN,ZW,PDEPTH_OUT,TPSNOW%AGE)
+      ENDIF
+    ENDIF
+    !
+    !* mask for areas where there is no snow
+    DO JPATCH=1,KPATCH
+      DO JLAYER=1,TPSNOW%NLAYER
+        WHERE(PDEPTH_OUT(:,JLAYER,JPATCH)==0. .OR. PDEPTH_OUT(:,JLAYER,JPATCH)==XUNDEF) TPSNOW%AGE(:,JLAYER,JPATCH) = XUNDEF
+      END DO
+    END DO
+>>>>>>> mf-CY46T1_bf.02
     !
   ENDDO
 !
@@ -583,6 +891,7 @@ IF (YDCTL%LPART5) THEN
 !
 !*      7.     Deallocations
 !
+<<<<<<< HEAD
   IF (PRESENT(PDEPTH) .AND. .NOT.OSNOW_IDEAL) DEALLOCATE(ZGRID    )
   DO JP =1,KPATCH
     DEALLOCATE(ZW%AL(JP)%ZOUT)
@@ -591,18 +900,24 @@ IF (YDCTL%LPART5) THEN
 !
 ENDIF
 !
+=======
+DEALLOCATE(ZFIELDIN )
+DEALLOCATE(ZFIELDOUT)
+DEALLOCATE(ZW       )
+>>>>>>> mf-CY46T1_bf.02
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELD',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------------
 !
-CONTAINS
+ CONTAINS
 !
 !-------------------------------------------------------------------------------------
 !
-SUBROUTINE INIT_FROM_REF_GRID(PGRID1,PT1,PD2,PT2)
+SUBROUTINE INIT_FROM_REF_GRID(PD1,PT1,PD2,PT2)
 !
 USE MODI_INTERP_GRID_NAT
 !
+<<<<<<< HEAD
 REAL, DIMENSION(:,:), INTENT(IN)  :: PT1    ! variable profile
 REAL, DIMENSION(:),     INTENT(IN)  :: PGRID1 ! normalized grid
 REAL, DIMENSION(:,:), INTENT(IN)  :: PD2    ! output layer thickness
@@ -611,6 +926,15 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PT2    ! variable profile
 INTEGER                                  :: JL, JL1  ! loop counter
 REAL, DIMENSION(SIZE(PT1,1),SIZE(PGRID1)) :: ZT1
 REAL, DIMENSION(SIZE(PT1,1),SIZE(PGRID1)) :: ZD1 ! input grid
+=======
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PT1    ! variable profile
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PD1    ! normalized grid
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PD2    ! output layer thickness
+REAL, DIMENSION(:,:,:), INTENT(OUT) :: PT2    ! variable profile
+!
+INTEGER                                  :: JL  ! loop counter
+REAL, DIMENSION(SIZE(PD1,1),SIZE(PD1,2)) :: ZD1 ! input grid
+>>>>>>> mf-CY46T1_bf.02
 REAL, DIMENSION(SIZE(PD2,1),SIZE(PD2,2)) :: ZD2 ! output grid
 INTEGER                       :: JP    ! loop on patches
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -618,10 +942,21 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
 IF (LHOOK) CALL DR_HOOK('INIT_FROM_REF_GRID',0,ZHOOK_HANDLE)
+<<<<<<< HEAD
 !
 ZD2(:,:) = 0.
 DO JL=1,SIZE(ZD2,2)
   ZD2(:,JL) = PD2(:,JL)
+=======
+
+
+
+DO JPATCH=1,KPATCH
+  !
+  ZD1(:,:) = NINT(PD1(:,:,JPATCH)*1.0E+8)/1.0E+8
+  ZD2(:,:) = NINT(PD2(:,:,JPATCH)*1.0E+8)/1.0E+8
+  CALL INTERP_GRID_NAT(ZD1(:,:),PT1(:,:,JPATCH),ZD2(:,:),PT2(:,:,JPATCH))
+>>>>>>> mf-CY46T1_bf.02
 END DO
 !
 DO JL=1,SIZE(PGRID1)

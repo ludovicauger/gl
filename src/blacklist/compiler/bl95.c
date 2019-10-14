@@ -1,7 +1,7 @@
 
 /* main.c */
 
-#include "defs.h"
+#include "bldefs.h"
 
 PUBLIC int BL_debug = 0;
 PUBLIC int BL_print_symbol_table = 0;

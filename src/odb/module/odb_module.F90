@@ -1,6 +1,6 @@
 MODULE odb_module
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRD
 
 !
 ! Interface to ODB

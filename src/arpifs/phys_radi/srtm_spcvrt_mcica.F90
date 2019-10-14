@@ -2,7 +2,7 @@
 @PROCESS HOT(NOVECTOR) NOSTRICT
 #endif
 SUBROUTINE SRTM_SPCVRT_MCICA&
- & (YDDIMV, KIDIA   , KFDIA   , KLEV    , KSW    , KCOLS  , PONEMINUS,&
+ & (YDDIMV, YDERAD,YDERDI,KIDIA   , KFDIA   , KLEV    , KSW    , KCOLS  , PONEMINUS,&
  & PALBD   , PALBP,&
  & PFRCL   , PTAUC   , PASYC  , POMGC  , PTAUA    , PASYA   , POMGA , PRMU0,&
  & KLAYTROP,&
@@ -66,6 +66,7 @@ SUBROUTINE SRTM_SPCVRT_MCICA&
 !                             solar flux. This impacts the computation
 !                             of sunshine hours (in radheatn)
 !        RJHogan       20140627 Store downwelling surface fluxes in each band
+!        RJHogan       20151218 Weight bands properly in calculation of PAR
 !     ------------------------------------------------------------------
 
 USE YOMDIMV  , ONLY : TDIMV
@@ -74,9 +75,9 @@ USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE PARSRTM  , ONLY : JPB1, JPB2
 USE YOESRTM  , ONLY : JPGPT
 USE YOESRTWN , ONLY : NGC, NMPSRTM
-USE YOERDI   , ONLY : YRERDI
+USE YOERDI   , ONLY : TERDI
 USE YOESRTAB , ONLY : BPADE, TRANS, RODLOW, RTBLINT
-USE YOERAD   , ONLY : YRERAD
+USE YOERAD   , ONLY : TERAD
 
 IMPLICIT NONE
 
@@ -85,7 +86,9 @@ IMPLICIT NONE
 !*       0.1   ARGUMENTS
 !              ---------
 
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TDIMV)       ,INTENT(IN)    :: YDDIMV
+TYPE(TERAD)       ,INTENT(INOUT) :: YDERAD
+TYPE(TERDI)       ,INTENT(INOUT) :: YDERDI
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCOLS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA, KFDIA
@@ -134,8 +137,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBBCDIR(KIDIA:KFDIA,YDDIMV%NFLEVG+1)
 ! Surface diffuse and direct downwelling shortwave flux in each
 ! shortwave albedo band, used in RADINTG to update the surface fluxes
 ! accounting for high-resolution albedo information
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIFFUSEBAND(KIDIA:KFDIA,YRERAD%NSW)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIRECTBAND(KIDIA:KFDIA,YRERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIFFUSEBAND(KIDIA:KFDIA,YDERAD%NSW)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSWDIRECTBAND(KIDIA:KFDIA,YDERAD%NSW)
 
 !     ------------------------------------------------------------------
 
@@ -172,7 +175,21 @@ INTEGER(KIND=JPIM) :: INDEX(KIDIA:KFDIA)
 REAL(KIND=JPRB) :: ZDBTMC(KIDIA:KFDIA), ZDBTMO(KIDIA:KFDIA), ZF(KIDIA:KFDIA)
 ! REAL(KIND=JPRB) :: ZARG1(KIDIA:KFDIA), ZARG2(KIDIA:KFDIA)
 REAL(KIND=JPRB) :: ZINCFLUX(KIDIA:KFDIA), ZWF(KIDIA:KFDIA)
-REAL(KIND=JPRB) :: ZCOEFVS
+
+! Photosynthetically active radiation is the downwelling flux in the
+! range 400-700 nm.  The relevant SRTM bands are:
+!  band 24: 12850-16000 cm-1 (625-778 nm)
+!  band 25: 16000-22650 cm-1 (442-625 nm)
+!  band 26: 22650-29000 cm-1 (345-442 nm)
+! The "simple" weights assume constant spectral flux with wavenumber:
+!REAL(KIND=JPRB), PARAMETER :: ZPAR_WEIGHTS(24:26) = (/ 0.544_JPRB, 1.0_JPRB, 0.370_JPRB /)
+! Better results are obtained by considering the spectral variation of
+! flux within each band, in particular for band 26 whose surface flux
+! is strongly weighted towards the low-wavenumber side. Using Case 1
+! from CIRC (continual intercomparison of radiation codes), which
+! provides the high spectral resolution downwelling flux in a
+! particular clear-sky atmosphere, the following weights are obtained:
+REAL(KIND=JPRB), PARAMETER :: ZPAR_WEIGHTS(24:26) = (/ 0.5417_JPRB, 1.0_JPRB, 0.5662_JPRB /)
 
 !-- Output of SRTM_TAUMOLn routines
 
@@ -216,9 +233,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT_MCICA',0,ZHOOK_HANDLE)
 ASSOCIATE(NFLEVG=>YDDIMV%NFLEVG, &
- & LAPPROXSWUPDATE=>YRERAD%LAPPROXSWUPDATE, NSW=>YRERAD%NSW, &
- & REPCLC=>YRERDI%REPCLC)
-
+ & LAPPROXSWUPDATE=>YDERAD%LAPPROXSWUPDATE, NSW=>YDERAD%NSW, &
+ & REPCLC=>YDERDI%REPCLC)
 ZEPSILON=100._JPRB*TINY(ZEPSILON)
 
 !-- Two-stream model 1: Eddington, 2: PIFM, Zdunkowski et al., 3: discrete ordinates
@@ -258,10 +274,6 @@ IF (LAPPROXSWUPDATE) THEN
     ENDDO
   ENDDO
 ENDIF
-
-
-!-- fraction of visible (to 0.69 um) in interval 0.6250-0.7782 um
-ZCOEFVS = 0.42425_JPRB
 
 JB=IB1-1
 DO JB = IB1, IB2
@@ -669,19 +681,20 @@ DO JB = IB1, IB2
     ENDDO
     DO IC=1,ICOUNT
       JL=INDEX(IC)
+      ! Ultraviolet: sum the contributions from bands 26-28
       IF ( JB >= 26 .AND. JB <= 28 ) THEN
         PFUVF(JL) = PFUVF(JL) + ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))
         PFUVC(JL) = PFUVC(JL) + ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))
       ENDIF
-      IF ( JB == 23) THEN
-        PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))*ZCOEFVS
-        PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))*ZCOEFVS 
+      ! Photosynthetically active radiation: weighted sum of bands
+      ! 24-26
+      IF ( JB >= 24 .AND. JB <= 26) THEN
+        PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))&
+             &                 *ZPAR_WEIGHTS(JB)
+        PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))&
+             &                 *ZPAR_WEIGHTS(JB)
       ENDIF
-      IF ( JB == 24) THEN
-        PPARF(JL) = PPARF(JL)+ ZINCFLX(JL,IW(JL))*ZFD(JL,KLEV+1,IW(JL))
-        PPARCF(JL)=PPARCF(JL)+ ZINCFLX(JL,IW(JL))*ZCD(JL,KLEV+1,IW(JL))
-      ENDIF
-!-- like the following it'd be the same as PBBCDIR(JL,JKLEV+1)
+!-- like the following it'd be the same as PBBFDIR(JL,JKLEV+1)
 !-- because ZINCFLX(JL,IW(JL))=ZSFLXZEN*COS(SZA)
 !      PSUDU(JL) = PSUDU(JL)  + ZINCFLX(JL,IW(JL))*ZTDBT(JL,KLEV+1)
 !fixed the previous line using ZSFLXZEN instead of ZSFLXZEN*COS(SZA)

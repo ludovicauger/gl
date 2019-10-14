@@ -1,0 +1,23 @@
+FUNCTION array_bounds_db(POBSAR,KSIZE,KADDR,CDFILE,KLINE) RESULT(z)
+
+USE PARKIND1  ,ONLY : JPIM, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+USE odbshared, only : ODB_abort
+implicit none
+INTEGER(KIND=JPIM), INTENT(IN)        :: KSIZE,KADDR,KLINE
+REAL(KIND=JPRD), INTENT(IN)           :: POBSAR(*)
+CHARACTER(len=*), INTENT(IN) :: CDFILE
+REAL(KIND=JPRD) :: z
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('ARRAY_BOUNDS_DB',0,ZHOOK_HANDLE)
+if (KADDR < 1 .or. KADDR > KSIZE) then
+  write(0,*) &
+   & '*** Error: Invalid POBSAR(1:',KSIZE,') address ',KADDR,&
+   & ' in "'//trim(CDFILE)//'", line = ',KLINE 
+  CALL ODB_abort('ARRAY_BOUNDS_DB', 'Invalid POBSAR-address', KADDR)
+endif
+
+z = POBSAR(KADDR)
+IF (LHOOK) CALL DR_HOOK('ARRAY_BOUNDS_DB',1,ZHOOK_HANDLE)
+END FUNCTION array_bounds_db

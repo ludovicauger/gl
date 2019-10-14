@@ -3,6 +3,7 @@ MODULE YOMXFU
 USE PARKIND1  ,ONLY : JPIM, JPRB
 
 USE TYPE_FLUXES, ONLY : FLUXES_DESCRIPTOR
+USE PTRXFU, ONLY : TXFUPTR
 
 IMPLICIT NONE
 
@@ -12,7 +13,11 @@ SAVE
 
 !*    Contains variables to control activation of instantaneous fluxes.
 
+<<<<<<< HEAD
 INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=250  ! maximum number of timesteps where XFU can be activated
+=======
+INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240  ! maximum number of timesteps where XFU can be activated
+>>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=201 ! maximum number of XFU fields
 
 TYPE :: TXFU
@@ -24,6 +29,12 @@ INTEGER(KIND=JPIM) :: MEANPERIOD             ! period (in seconds) for the mean 
 INTEGER(KIND=JPIM) :: NMEANSTEPS             ! number of timesteps involved in mean calculation
 INTEGER(KIND=JPIM) :: NXGSTPERIOD            ! period for maximum gusts
 INTEGER(KIND=JPIM) :: NXGSTPERIOD2           ! period for second maximum gusts
+<<<<<<< HEAD
+=======
+INTEGER(KIND=JPIM) :: NVISIPERIOD            ! period for visibilities
+INTEGER(KIND=JPIM) :: NVISIPERIOD2           ! period for second visibilities
+INTEGER(KIND=JPIM) :: NXGSTTS                ! number of timesteps involved in max gust calculation
+>>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM) :: NTYPXFU                ! number of fluxes types in buffer
 INTEGER(KIND=JPIM) :: NXFUTS(0:JPFUXT)       ! array containing flux accumulation write-up steps
 INTEGER(KIND=JPIM) :: NFRXFU                 ! frequency of write up of flux diagnostics
@@ -36,6 +47,13 @@ LOGICAL :: LXFU                              ! controls switch on/off all XFU
 LOGICAL :: LRESET                            ! reset extreme temperatures to zero
 LOGICAL :: LRESET_GST                        ! reset Gust calculation
 LOGICAL :: LRESET_GST2                       ! reset Gust2 calculation
+<<<<<<< HEAD
+=======
+LOGICAL :: LRESET_PRECIP                     ! reset Precips type calcultation
+LOGICAL :: LRESET_PRECIP2                    ! reset Precips type calcultation
+LOGICAL :: LRESET_VISI                       ! reset visibilities calculations
+LOGICAL :: LRESET_VISI2                      ! reset visibilities calculations
+>>>>>>> mf-CY46T1_bf.02
 
 LOGICAL :: LREAXFU                           ! read first input on historic file if .T.
 LOGICAL :: LXTRD                             ! activates gravity wave drag momentum XFU if .T.
@@ -55,6 +73,7 @@ LOGICAL :: LXMWINDCLS                        ! activates mean of U and V at 10 m
 LOGICAL :: LXNUVCLS                          ! activates neutral U and V at 10 m (time t-dt) if .T.
 LOGICAL :: LXTTCLS                           ! activates extreme temperatures at 2 m if .T.
 LOGICAL :: LXHHCLS                           ! activates extreme relative moistures at 2 m if .T
+LOGICAL :: LXTPWCLS                          ! activates T'w at 2 m if .T
 LOGICAL :: LXSOIL                            ! activates soil XFU if .T.
 LOGICAL :: LTXTRD                            ! activates gravity wave drag momentum XFU at all levels if .T.
 LOGICAL :: LTXTRC                            ! activates contribution of convection to U, V, q and (cp T) XFU if .T.
@@ -65,6 +84,7 @@ LOGICAL :: LTXQICE                           ! total ice water content at all le
 LOGICAL :: LTXQLI                            ! total liquid water content at all levels
 LOGICAL :: LXICV                             ! activates indices of convection
                                              ! (CAPE and moisture convergence) XFU at all levels if .T.
+LOGICAL :: LXCTOP                            ! activates pressure of top deep convection
 LOGICAL :: LXCLP                             ! activates height (in meters) of PBL XFU at all levels if .T.
 LOGICAL :: LXVEIN                            ! activates ventilation index
 LOGICAL :: LXTGST                            ! activates gusts as U and V components XFU at all levels if .T.
@@ -73,9 +93,18 @@ LOGICAL :: LXXGST2                           ! activates extreme gusts2 as U and
 LOGICAL :: LXQCLS                            ! activates specific moisture at 2 meters
 LOGICAL :: LXTHW                             ! activates "theta'_w" surface flux
 LOGICAL :: LXXDIAGH                          ! activates extreme value of hail diagnostic
+LOGICAL :: LXMRT                             ! activates mean radiant temperature
+LOGICAL :: LXVISI                            ! activates visibilities diagnostic
+LOGICAL :: LXVISI2                           ! activates visibilities diagnostic
+
+
+TYPE(TXFUPTR) :: YXFUPT
+
+REAL (KIND=JPRB), ALLOCATABLE :: XFUBUF(:,:,:)  ! Buffer for instantaneous diagnostics
+
 END TYPE TXFU
 
-TYPE(TXFU), POINTER :: YRXFU => NULL()
+!!TYPE(TXFU), POINTER :: YRXFU => NULL()
 
 !     ------------------------------------------------------------
 END MODULE YOMXFU

@@ -44,6 +44,8 @@ SUBROUTINE FLAKEENE                                                      &
 !  Set lake shape factor to constant 0.65 value for safety (instability issues)
 ! 1.03       11.11.2010     G. Balsamo 
 !  Fixes for coupled atmospheric runs
+!            17.12.2015     F. Vana
+!  Support for single precision
 
 !
 ! Code Description:
@@ -56,7 +58,7 @@ SUBROUTINE FLAKEENE                                                      &
 !
 ! Modules used:
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOS_FLAKE, ONLY : TFLAKE
 
@@ -128,53 +130,53 @@ LOGICAL:: LL_ICE_MELTABOVE  ! Switch, .TRUE. = snow/ice melting from above takes
 INTEGER (KIND = JPIM):: I, JL  ! Loop indexes
 
 !  Local variables of type REAL
-REAL (KIND = JPRB):: ZD_T_MNW_DT      ! Time derivative of T_mnw [K s^{-1}] 
-REAL (KIND = JPRB):: ZD_T_ICE_DT      ! Time derivative of T_ice [K s^{-1}] 
-REAL (KIND = JPRB):: ZD_T_BOT_DT      ! Time derivative of T_bot [K s^{-1}] 
-REAL (KIND = JPRB):: ZD_H_ICE_DT      ! Time derivative of h_ice [m s^{-1}]
-REAL (KIND = JPRB):: ZD_H_ML_DT       ! Time derivative of h_ML [m s^{-1}]
-REAL (KIND = JPRB):: ZD_C_T_DT        ! Time derivative of C_T [s^{-1}]
+REAL (KIND = JPRD):: ZD_T_MNW_DT      ! Time derivative of T_mnw [K s^{-1}] 
+REAL (KIND = JPRD):: ZD_T_ICE_DT      ! Time derivative of T_ice [K s^{-1}] 
+REAL (KIND = JPRD):: ZD_T_BOT_DT      ! Time derivative of T_bot [K s^{-1}] 
+REAL (KIND = JPRD):: ZD_H_ICE_DT      ! Time derivative of h_ice [m s^{-1}]
+REAL (KIND = JPRD):: ZD_H_ML_DT       ! Time derivative of h_ML [m s^{-1}]
+REAL (KIND = JPRD):: ZD_C_T_DT        ! Time derivative of C_T [s^{-1}]
 
 !  Local variables of type REAL
-REAL (KIND = JPRB):: ZN_T_MEAN            ! The mean buoyancy frequency in the thermocline [s^{-1}] 
-REAL (KIND = JPRB):: ZM_H_SCALE           ! The ZM96 equilibrium SBL depth scale [m] 
-REAL (KIND = JPRB):: ZCONV_EQUIL_H_SCALE  ! The equilibrium CBL depth scale [m]
+REAL (KIND = JPRD):: ZN_T_MEAN            ! The mean buoyancy frequency in the thermocline [s^{-1}] 
+REAL (KIND = JPRD):: ZM_H_SCALE           ! The ZM96 equilibrium SBL depth scale [m] 
+REAL (KIND = JPRD):: ZCONV_EQUIL_H_SCALE  ! The equilibrium CBL depth scale [m]
 
 !  Local variables of type REAL
 
-REAL (KIND = JPRB):: ZH_ICE_THRESHOLD  ! If h_ice<ZH_ICE_THRESHOLD, use quasi-equilibrium ice model 
-REAL (KIND = JPRB):: ZFLK_STR_1        ! Help storage variable
-REAL (KIND = JPRB):: ZFLK_STR_2        ! Help storage variable
-REAL (KIND = JPRB):: ZR_H_ICESNOW      ! Dimensionless ratio, used to store intermediate results
-REAL (KIND = JPRB):: ZR_RHO_C_ICESNOW  ! Dimensionless ratio, used to store intermediate results
-REAL (KIND = JPRB):: ZR_TI_ICESNOW     ! Dimensionless ratio, used to store intermediate results
-REAL (KIND = JPRB):: ZR_TSTAR_ICESNOW  ! Dimensionless ratio, used to store intermediate results
+REAL (KIND = JPRD):: ZH_ICE_THRESHOLD  ! If h_ice<ZH_ICE_THRESHOLD, use quasi-equilibrium ice model 
+REAL (KIND = JPRD):: ZFLK_STR_1        ! Help storage variable
+REAL (KIND = JPRD):: ZFLK_STR_2        ! Help storage variable
+REAL (KIND = JPRD):: ZR_H_ICESNOW      ! Dimensionless ratio, used to store intermediate results
+REAL (KIND = JPRD):: ZR_RHO_C_ICESNOW  ! Dimensionless ratio, used to store intermediate results
+REAL (KIND = JPRD):: ZR_TI_ICESNOW     ! Dimensionless ratio, used to store intermediate results
+REAL (KIND = JPRD):: ZR_TSTAR_ICESNOW  ! Dimensionless ratio, used to store intermediate results
 
 !  The shape factor(s) at the previous time step ("p") and the updated value(s) ("n") 
-REAL (KIND = JPRB):: ZC_TT_FLK       ! Dimensionless parameter (thermocline)
-REAL (KIND = JPRB):: ZC_Q_FLK        ! Shape factor with respect to the heat flux (thermocline)
-REAL (KIND = JPRB):: ZC_I_FLK        ! Shape factor (ice)
+REAL (KIND = JPRD):: ZC_TT_FLK       ! Dimensionless parameter (thermocline)
+REAL (KIND = JPRD):: ZC_Q_FLK        ! Shape factor with respect to the heat flux (thermocline)
+REAL (KIND = JPRD):: ZC_I_FLK        ! Shape factor (ice)
 
 !  Derivatives of the shape functions
-REAL (KIND = JPRB):: ZPHI_T_PR0_FLK  ! d\Phi_T(0)/d\zeta   (thermocline)
-REAL (KIND = JPRB):: ZPHI_I_PR0_FLK  ! d\Phi_I(0)/d\zeta_I (ice)
-REAL (KIND = JPRB):: ZPHI_I_PR1_FLK  ! d\Phi_I(1)/d\zeta_I (ice)
+REAL (KIND = JPRD):: ZPHI_T_PR0_FLK  ! d\Phi_T(0)/d\zeta   (thermocline)
+REAL (KIND = JPRD):: ZPHI_I_PR0_FLK  ! d\Phi_I(0)/d\zeta_I (ice)
+REAL (KIND = JPRD):: ZPHI_I_PR1_FLK  ! d\Phi_I(1)/d\zeta_I (ice)
 
 !  Heat and radiation fluxes
-REAL (KIND = JPRB):: ZQ_BOT_FLK      ! Heat flux through the water-bottom sediment interface [W m^{-2}]
-REAL (KIND = JPRB):: ZQ_STAR_FLK     ! A generalized heat flux scale [W m^{-2}]
+REAL (KIND = JPRD):: ZQ_BOT_FLK      ! Heat flux through the water-bottom sediment interface [W m^{-2}]
+REAL (KIND = JPRD):: ZQ_STAR_FLK     ! A generalized heat flux scale [W m^{-2}]
 
 !  Velocity scales
-REAL (KIND = JPRB):: ZW_STAR_SFC_FLK ! Convective velocity scale, 
+REAL (KIND = JPRD):: ZW_STAR_SFC_FLK ! Convective velocity scale, 
                                      ! using a generalized heat flux scale [m s^{-1}]
 
-REAL (KIND = JPRB):: ZFLAKE_BUOYPAR  ! Buoyancy parameter
+REAL (KIND = JPRD):: ZFLAKE_BUOYPAR  ! Buoyancy parameter
 REAL (KIND = JPRB):: ZT_WATER        ! Temperature of water
-REAL (KIND = JPRB):: ZDEPTH_W(KLON)  ! Depth really used in the calculation
-REAL (KIND = JPRB):: ZDEPTH_W_MAX    ! Maximum lake depth allowed
-REAL (KIND = JPRB):: ZDEPTH_W_MIN    ! Minimum lake depth allowed
-REAL (KIND = JPRB):: ZC_T_CON        ! Mean lake shape factor
-REAL (KIND = JPRB):: ZD_C_T_DT_MAX   ! Maximum abs lake shape factor tendency
+REAL (KIND = JPRD):: ZDEPTH_W(KLON)  ! Depth really used in the calculation
+REAL (KIND = JPRD):: ZDEPTH_W_MAX    ! Maximum lake depth allowed
+REAL (KIND = JPRD):: ZDEPTH_W_MIN    ! Minimum lake depth allowed
+REAL (KIND = JPRD):: ZC_T_CON        ! Mean lake shape factor
+REAL (KIND = JPRD):: ZD_C_T_DT_MAX   ! Maximum abs lake shape factor tendency
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -205,10 +207,10 @@ ASSOCIATE(RC_CBL_1=>YDFLAKE%RC_CBL_1, RC_CBL_2=>YDFLAKE%RC_CBL_2, &
 !  Start calculations
 !------------------------------------------------------------------------------
 
-ZDEPTH_W_MAX = 50.0_JPRB              ! Maximum lake depth simulated by FLAKE
-ZDEPTH_W_MIN =  2.0_JPRB              ! Minimum lake depth simulated by FLAKE
-ZC_T_CON=(RC_T_MAX+RC_T_MIN)/2._JPRB  ! Average lake shape factor
-ZD_C_T_DT_MAX=(RC_T_MAX-RC_T_MIN)/(86400._JPRB*30._JPRB) ! Maximum abs C_T tendency
+ZDEPTH_W_MAX = 50.0_JPRD              ! Maximum lake depth simulated by FLAKE
+ZDEPTH_W_MIN =  2.0_JPRD              ! Minimum lake depth simulated by FLAKE
+ZC_T_CON=(RC_T_MAX+RC_T_MIN)/2._JPRD  ! Average lake shape factor
+ZD_C_T_DT_MAX=(RC_T_MAX-RC_T_MIN)/(86400._JPRD*30._JPRD) ! Maximum abs C_T tendency
 
 !_dm 
 ! Security. Set time-rate-of-change of prognostic variables to zero.
@@ -242,12 +244,12 @@ PT_MNW_N_FLK(JL) = MAX(PT_MNW_N_FLK(JL),RTPL_T_F)
 PT_BOT_N_FLK(JL) = MAX(PT_BOT_N_FLK(JL),RTPL_T_F)  
 PT_ICE_N_FLK(JL) = MIN(PT_ICE_N_FLK(JL),RTPL_T_F) 
 
-ZD_T_MNW_DT   = 0._JPRB 
-ZD_T_ICE_DT   = 0._JPRB 
-ZD_T_BOT_DT   = 0._JPRB 
-ZD_H_ICE_DT   = 0._JPRB 
-ZD_H_ML_DT    = 0._JPRB 
-ZD_C_T_DT     = 0._JPRB 
+ZD_T_MNW_DT   = 0._JPRD 
+ZD_T_ICE_DT   = 0._JPRD 
+ZD_T_BOT_DT   = 0._JPRD 
+ZD_H_ICE_DT   = 0._JPRD 
+ZD_H_ML_DT    = 0._JPRD 
+ZD_C_T_DT     = 0._JPRD 
 
 !------------------------------------------------------------------------------
 !  Compute fluxes, using variables from the previous time step.
@@ -269,17 +271,17 @@ IF(PH_ICE_P_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
     PQ_W_FLK(JL) = -RTPL_KAPPA_W*(PT_BOT_P_FLK(JL)-PT_WML_P_FLK(JL))/ &
    & ZDEPTH_W(JL)                             ! Flux with linear T(z) 
     ZPHI_T_PR0_FLK = RPHI_T_PR0_1*PC_T_P_FLK(JL)-RPHI_T_PR0_2         ! d\Phi(0)/d\zeta (thermocline)
-    PQ_W_FLK(JL)   = PQ_W_FLK(JL)*MAX(ZPHI_T_PR0_FLK, 1._JPRB)      ! Account for an increased d\Phi(0)/d\zeta 
+    PQ_W_FLK(JL)   = PQ_W_FLK(JL)*MAX(ZPHI_T_PR0_FLK, 1._JPRD)      ! Account for an increased d\Phi(0)/d\zeta 
   ELSE                    
-    PQ_W_FLK(JL)   = 0._JPRB                  ! Mixed-layer depth is greater than zero, set flux to zero
+    PQ_W_FLK(JL)   = 0._JPRD                  ! Mixed-layer depth is greater than zero, set flux to zero
   END IF   
 END IF   
 
 ! A generalized heat flux scale 
-ZQ_STAR_FLK = PQ_W_FLK(JL) + PI_W_FLK(JL) + PI_H_FLK(JL) - 2._JPRB*PI_INTM_0_H_FLK(JL)
+ZQ_STAR_FLK = PQ_W_FLK(JL) + PI_W_FLK(JL) + PI_H_FLK(JL) - 2._JPRD*PI_INTM_0_H_FLK(JL)
 
 ! Heat flux through the water-bottom sediment interface
-ZQ_BOT_FLK = 0._JPRB   ! The bottom-sediment scheme is not used
+ZQ_BOT_FLK = 0._JPRD   ! The bottom-sediment scheme is not used
 
 
 
@@ -302,21 +304,21 @@ LL_ICE_MELTABOVE = .FALSE.
 ICE_EXIST: IF(PH_ICE_P_FLK(JL).LT.RH_ICE_MIN_FLK) THEN   ! Ice does not exist 
 
   LL_ICE_CREATE = PT_WML_P_FLK(JL).LE.(RTPL_T_F+RC_SMALL_FLK).AND. &
- & PQ_W_FLK(JL).LT.0._JPRB
+ & PQ_W_FLK(JL).LT.0._JPRD
   IF(LL_ICE_CREATE) THEN                            ! Ice does not exist but should be created
     ZD_H_ICE_DT = -PQ_W_FLK(JL)/RTPL_RHO_I/RTPL_L_F
     PH_ICE_N_FLK(JL) = PH_ICE_P_FLK(JL) + ZD_H_ICE_DT*PDEL_TIME   ! Advance h_ice 
     PT_ICE_N_FLK(JL) = RTPL_T_F + PH_ICE_N_FLK(JL)*PQ_W_FLK(JL)/ &
    & RTPL_KAPPA_I/RPHI_I_PR0_LIN                                    ! Ice temperature
     ZPHI_I_PR1_FLK = RPHI_I_PR1_LIN                              & 
-                   + RPHI_I_AST_MR*MIN(1._JPRB, PH_ICE_N_FLK(JL)/RH_ICE_MAX) ! d\Phi_I(1)/d\zeta_I (ice)
+                   + RPHI_I_AST_MR*MIN(1._JPRD, PH_ICE_N_FLK(JL)/RH_ICE_MAX) ! d\Phi_I(1)/d\zeta_I (ice)
   END IF
 
 ELSE ICE_EXIST                                     ! Ice exists
 
   MELTING: IF(PT_ICE_P_FLK(JL).GE.(RTPL_T_F-RC_SMALL_FLK)) THEN    ! T_sfc = T_f, check for melting from above
       ZFLK_STR_1 = PQ_ICE_FLK(JL) + PI_ICE_FLK(JL) - PI_W_FLK(JL) - PQ_W_FLK(JL)  ! Atmospheric forcing + heating from the water
-    IF(ZFLK_STR_1.GE.0._JPRB) THEN  ! Melting of ice from above, snow accumulation may occur
+    IF(ZFLK_STR_1.GE.0._JPRD) THEN  ! Melting of ice from above, snow accumulation may occur
       LL_ICE_MELTABOVE = .TRUE.
       ZD_H_ICE_DT  = -ZFLK_STR_1/RTPL_L_F/RTPL_RHO_I 
     END IF 
@@ -330,16 +332,16 @@ ELSE ICE_EXIST                                     ! Ice exists
   NO_MELTING: IF(.NOT.LL_ICE_MELTABOVE) THEN                 ! No melting from above
     
     ZPHI_I_PR0_FLK = PH_ICE_P_FLK(JL)/RH_ICE_MAX                          ! h_ice relative to its maximum value
-    ZC_I_FLK = RC_I_LIN - RC_I_MR*(1._JPRB+RPHI_I_AST_MR)*ZPHI_I_PR0_FLK    ! Shape factor (ice)
+    ZC_I_FLK = RC_I_LIN - RC_I_MR*(1._JPRD+RPHI_I_AST_MR)*ZPHI_I_PR0_FLK    ! Shape factor (ice)
     ZPHI_I_PR1_FLK = RPHI_I_PR1_LIN + RPHI_I_AST_MR*ZPHI_I_PR0_FLK         ! d\Phi_I(1)/d\zeta_I (ice)
     ZPHI_I_PR0_FLK = RPHI_I_PR0_LIN - ZPHI_I_PR0_FLK                      ! d\Phi_I(0)/d\zeta_I (ice)
 
-    ZH_ICE_THRESHOLD = MAX(1._JPRB, 2._JPRB*ZC_I_FLK*RTPL_C_I*(RTPL_T_F-PT_ICE_P_FLK(JL))/ &
+    ZH_ICE_THRESHOLD = MAX(1._JPRD, 2._JPRD*ZC_I_FLK*RTPL_C_I*(RTPL_T_F-PT_ICE_P_FLK(JL))/ &
    & RTPL_L_F)
     ZH_ICE_THRESHOLD = ZPHI_I_PR0_FLK/ZC_I_FLK*RTPL_KAPPA_I/RTPL_RHO_I/RTPL_C_I* &
    & ZH_ICE_THRESHOLD
-    ZH_ICE_THRESHOLD = SQRT(MAX(0.0_JPRB,ZH_ICE_THRESHOLD*PDEL_TIME))     ! Threshold value of h_ice
-    ZH_ICE_THRESHOLD = MIN(0.9_JPRB*RH_ICE_MAX, MAX(ZH_ICE_THRESHOLD, RH_ICE_MIN_FLK))
+    ZH_ICE_THRESHOLD = SQRT(MAX(0.0_JPRD,ZH_ICE_THRESHOLD*PDEL_TIME))     ! Threshold value of h_ice
+    ZH_ICE_THRESHOLD = MIN(0.9_JPRD*RH_ICE_MAX, MAX(ZH_ICE_THRESHOLD, RH_ICE_MIN_FLK))
                                                                           ! h_ice(threshold) < 0.9*RH_Ice_max
 
     IF(PH_ICE_P_FLK(JL).LT.ZH_ICE_THRESHOLD) THEN  ! Use a quasi-equilibrium ice model
@@ -358,14 +360,14 @@ ELSE ICE_EXIST                                     ! Ice exists
       PH_ICE_N_FLK(JL) = PH_ICE_P_FLK(JL)  + ZD_H_ICE_DT*PDEL_TIME  ! Advance h_ice
 
       ZR_TI_ICESNOW = RTPL_C_I*(RTPL_T_F-PT_ICE_P_FLK(JL))/RTPL_L_F   ! Dimensionless parameter
-      ZR_TSTAR_ICESNOW = 1._JPRB - ZC_I_FLK                        ! Dimensionless parameter
+      ZR_TSTAR_ICESNOW = 1._JPRD - ZC_I_FLK                        ! Dimensionless parameter
       ZR_TSTAR_ICESNOW = ZR_TSTAR_ICESNOW*ZR_TI_ICESNOW            ! Dimensionless parameter
 
       ZFLK_STR_2 = PQ_ICE_FLK(JL)+PI_ICE_FLK(JL)-PI_W_FLK(JL)      ! Atmospheric fluxes
       ZFLK_STR_1  = ZC_I_FLK*PH_ICE_P_FLK(JL)
-      ZD_T_ICE_DT = 0._JPRB
+      ZD_T_ICE_DT = 0._JPRD
       ZD_T_ICE_DT = ZD_T_ICE_DT + RTPL_KAPPA_I*(RTPL_T_F-PT_ICE_P_FLK(JL))/ &
-     & PH_ICE_P_FLK(JL)*ZPHI_I_PR0_FLK * (1._JPRB-ZR_TSTAR_ICESNOW)  ! Add flux due to heat conduction
+     & PH_ICE_P_FLK(JL)*ZPHI_I_PR0_FLK * (1._JPRD-ZR_TSTAR_ICESNOW)  ! Add flux due to heat conduction
       ZD_T_ICE_DT = ZD_T_ICE_DT - ZR_TSTAR_ICESNOW*PQ_W_FLK(JL)      ! Add flux from water to ice
       ZD_T_ICE_DT = ZD_T_ICE_DT + ZFLK_STR_2                         ! Add atmospheric fluxes
       ZD_T_ICE_DT = ZD_T_ICE_DT/RTPL_RHO_I/RTPL_C_I                    ! Total forcing
@@ -373,7 +375,7 @@ ELSE ICE_EXIST                                     ! Ice exists
       PT_ICE_N_FLK(JL) = PT_ICE_P_FLK(JL) + ZD_T_ICE_DT*PDEL_TIME    ! Advance T_ice
     END IF
 
-    ZPHI_I_PR1_FLK = MIN(1._JPRB, PH_ICE_N_FLK(JL)/RH_ICE_MAX)        ! h_ice relative to its maximum value
+    ZPHI_I_PR1_FLK = MIN(1._JPRD, PH_ICE_N_FLK(JL)/RH_ICE_MAX)        ! h_ice relative to its maximum value
     ZPHI_I_PR1_FLK = RPHI_I_PR1_LIN + RPHI_I_AST_MR*ZPHI_I_PR1_FLK     ! d\Phi_I(1)/d\zeta_I (ice)
 
   END IF NO_MELTING
@@ -387,11 +389,11 @@ PH_ICE_N_FLK(JL) = MIN(PH_ICE_N_FLK(JL), RH_ICE_MAX)
 PT_ICE_N_FLK(JL) = MIN(PT_ICE_N_FLK(JL),  RTPL_T_F)    
 
 ! Security, avoid too low values (these constraints are used for debugging purposes)
-PT_ICE_N_FLK(JL) = MAX(PT_ICE_N_FLK(JL),  73.15_JPRB)    
+PT_ICE_N_FLK(JL) = MAX(PT_ICE_N_FLK(JL),  73.15_JPRD)    
 
 ! Remove too thin ice and/or snow
 IF(PH_ICE_N_FLK(JL).LT.RH_ICE_MIN_FLK)  THEN        ! Check ice
-  PH_ICE_N_FLK(JL) = 0._JPRB       ! Ice is too thin, remove it, and
+  PH_ICE_N_FLK(JL) = 0._JPRD       ! Ice is too thin, remove it, and
   PT_ICE_N_FLK(JL) = RTPL_T_F       ! set T_ice to the freezing point.
   LL_ICE_CREATE    = .FALSE.       ! "Exotic" case, ice has been created but proved to be too thin
 END IF
@@ -401,7 +403,7 @@ END IF
 !  Compute the mean temperature of the water column.
 !------------------------------------------------------------------------------
 
-IF(LL_ICE_CREATE) PQ_W_FLK(JL) = 0._JPRB     ! Ice has just been created, set Q_w to zero
+IF(LL_ICE_CREATE) PQ_W_FLK(JL) = 0._JPRD     ! Ice has just been created, set Q_w to zero
 ZD_T_MNW_DT = (PQ_W_FLK(JL) - ZQ_BOT_FLK + PI_W_FLK(JL) - PI_BOT_FLK(JL))/ &
 & RTPL_RHO_W_R/RTPL_C_W/ZDEPTH_W(JL)
 PT_MNW_N_FLK(JL) = PT_MNW_P_FLK(JL) + ZD_T_MNW_DT*PDEL_TIME   ! Advance T_mnw
@@ -422,7 +424,7 @@ HTC_WATER: IF(PH_ICE_N_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
 
   IF(LL_ICE_CREATE) THEN                       ! Ice has just been created 
     IF(PH_ML_P_FLK(JL).GE.ZDEPTH_W(JL)-RH_ML_MIN_FLK) THEN    ! h_ML=D when ice is created 
-      PH_ML_N_FLK(JL) = 0._JPRB                ! Set h_ML to zero 
+      PH_ML_N_FLK(JL) = 0._JPRD                ! Set h_ML to zero 
       PC_T_N_FLK(JL)  = ZC_T_CON               ! Set C_T to constant value
     ELSE                                       ! h_ML<D when ice is created 
       PH_ML_N_FLK(JL) = PH_ML_P_FLK(JL)        ! h_ML remains unchanged 
@@ -432,7 +434,7 @@ HTC_WATER: IF(PH_ICE_N_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
 
       PT_BOT_N_FLK(JL) = PT_WML_N_FLK(JL) - &
    & (PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/PC_T_N_FLK(JL)/ &
-   & (1._JPRB-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))    ! Update the bottom temperature 
+   & (1._JPRD-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))    ! Update the bottom temperature 
     ENDIF
   ELSE IF(PT_BOT_P_FLK(JL).LT.RTPL_T_R) THEN   ! Ice exists and T_bot < T_r, molecular heat transfer 
     PH_ML_N_FLK(JL) = PH_ML_P_FLK(JL)          ! h_ML remains unchanged 
@@ -441,15 +443,15 @@ HTC_WATER: IF(PH_ICE_N_FLK(JL).GE.RH_ICE_MIN_FLK) THEN    ! Ice exists
 
       PT_BOT_N_FLK(JL) = PT_WML_N_FLK(JL) - &
    & (PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/PC_T_N_FLK(JL)/ &
-   & (1._JPRB-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))    ! Update the bottom temperature 
+   & (1._JPRD-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))    ! Update the bottom temperature 
     ENDIF
   ELSE                                         ! Ice exists and T_bot = T_r, convection due to bottom heating 
     PT_BOT_N_FLK(JL) = RTPL_T_R                ! T_bot is equal to the temperature of maximum density 
     IF(PH_ML_P_FLK(JL).GE.RC_SMALL_FLK) THEN   ! h_ML > 0 
       PC_T_N_FLK(JL) = PC_T_P_FLK(JL)          ! C_T (thermocline) remains unchanged 
-      PH_ML_N_FLK(JL) = ZDEPTH_W(JL)*(1._JPRB-(PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/ &
+      PH_ML_N_FLK(JL) = ZDEPTH_W(JL)*(1._JPRD-(PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/ &
      & (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL))/PC_T_N_FLK(JL))
-      PH_ML_N_FLK(JL) = MAX(PH_ML_N_FLK(JL), 0._JPRB) ! Update the mixed-layer depth  
+      PH_ML_N_FLK(JL) = MAX(PH_ML_N_FLK(JL), 0._JPRD) ! Update the mixed-layer depth  
     ELSE                                       ! h_ML = 0 
       PH_ML_N_FLK(JL) = PH_ML_P_FLK(JL)        ! h_ML remains unchanged 
       PC_T_N_FLK(JL)  = (PT_WML_N_FLK(JL)-PT_MNW_N_FLK(JL))/ &
@@ -470,10 +472,10 @@ ELSE HTC_WATER                                      ! Open water
 ! Generalised buoyancy flux scale and convective velocity scale
   ZFLK_STR_1 = ZFLAKE_BUOYPAR(PT_WML_P_FLK(JL))*ZQ_STAR_FLK/RTPL_RHO_W_R/RTPL_C_W
 ! Fix for PH_ML_P_FLK(JL) negative
-  IF(ZFLK_STR_1.LT.0._JPRB .AND. PH_ML_P_FLK(JL)>0._JPRB) THEN       
-    ZW_STAR_SFC_FLK = (-ZFLK_STR_1*PH_ML_P_FLK(JL))**(1._JPRB/3._JPRB)  ! Convection     
+  IF(ZFLK_STR_1.LT.0._JPRD .AND. PH_ML_P_FLK(JL)>0._JPRD) THEN       
+    ZW_STAR_SFC_FLK = (-ZFLK_STR_1*PH_ML_P_FLK(JL))**(1._JPRD/3._JPRD)  ! Convection     
   ELSE 
-    ZW_STAR_SFC_FLK = 0._JPRB                                           ! Neutral or stable stratification
+    ZW_STAR_SFC_FLK = 0._JPRD                                           ! Neutral or stable stratification
   END IF 
 
 !_dm
@@ -484,22 +486,22 @@ ELSE HTC_WATER                                      ! Open water
 !_dm
 
   ZCONV_EQUIL_H_SCALE = -PQ_W_FLK(JL)/MAX(PI_W_FLK(JL), RC_SMALL_FLK)
-  IF(ZCONV_EQUIL_H_SCALE.GT.0._JPRB .AND. ZCONV_EQUIL_H_SCALE.LT.1._JPRB  &
+  IF(ZCONV_EQUIL_H_SCALE.GT.0._JPRD .AND. ZCONV_EQUIL_H_SCALE.LT.1._JPRD  &
     .AND. PT_WML_P_FLK(JL).GT.RTPL_T_R) THEN       ! The equilibrium CBL depth scale is only used above T_r
-    ZCONV_EQUIL_H_SCALE = SQRT(6._JPRB*ZCONV_EQUIL_H_SCALE)                 &
-                       + 2._JPRB*ZCONV_EQUIL_H_SCALE/(1._JPRB-ZCONV_EQUIL_H_SCALE)
+    ZCONV_EQUIL_H_SCALE = SQRT(6._JPRD*ZCONV_EQUIL_H_SCALE)                 &
+                       + 2._JPRD*ZCONV_EQUIL_H_SCALE/(1._JPRD-ZCONV_EQUIL_H_SCALE)
     ZCONV_EQUIL_H_SCALE = MIN(ZDEPTH_W(JL), ZCONV_EQUIL_H_SCALE/PEXTINCOEF_WATER_TYP)
   ELSE
-    ZCONV_EQUIL_H_SCALE = 0._JPRB       ! Set the equilibrium CBL depth to zero
+    ZCONV_EQUIL_H_SCALE = 0._JPRD       ! Set the equilibrium CBL depth to zero
   END IF
 
 ! Mean buoyancy frequency in the thermocline
   ZN_T_MEAN = ZFLAKE_BUOYPAR(0.5_JPRB*(PT_WML_P_FLK(JL)+PT_BOT_P_FLK(JL)))* &
  & (PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))
   IF(PH_ML_P_FLK(JL).LE.ZDEPTH_W(JL)-RH_ML_MIN_FLK) THEN
-    ZN_T_MEAN = SQRT(MAX(ZN_T_MEAN/(ZDEPTH_W(JL)-PH_ML_P_FLK(JL)),0._JPRB))  ! Compute N
+    ZN_T_MEAN = SQRT(MAX(ZN_T_MEAN/(ZDEPTH_W(JL)-PH_ML_P_FLK(JL)),0._JPRD))  ! Compute N
   ELSE 
-    ZN_T_MEAN = 0._JPRB                            ! h_ML=D, set N to zero
+    ZN_T_MEAN = 0._JPRD                            ! h_ML=D, set N to zero
   END IF 
 
 ! The rate of change of C_T
@@ -512,9 +514,9 @@ ELSE HTC_WATER                                      ! Open water
 ! using different formulations for convection and wind mixing
 
   ZC_TT_FLK = RC_TT_1*PC_T_P_FLK(JL)-RC_TT_2       ! C_TT, using C_T at the previous time step
-  ZC_Q_FLK = 2._JPRB*ZC_TT_FLK/PC_T_P_FLK(JL)      ! C_Q using C_T at the previous time step
+  ZC_Q_FLK = 2._JPRD*ZC_TT_FLK/PC_T_P_FLK(JL)      ! C_Q using C_T at the previous time step
 
-  MIXING_REGIME: IF(ZFLK_STR_1.LT.0._JPRB) THEN    ! Convective mixing 
+  MIXING_REGIME: IF(ZFLK_STR_1.LT.0._JPRD) THEN    ! Convective mixing 
   
     IF ( ABS (ZD_C_T_DT) .GT. ZD_C_T_DT_MAX ) ZD_C_T_DT=SIGN(ZD_C_T_DT_MAX,ZD_C_T_DT)
     PC_T_N_FLK(JL) = PC_T_P_FLK(JL) + ZD_C_T_DT*PDEL_TIME                ! Update C_T, assuming dh_ML/dt>0
@@ -527,24 +529,24 @@ ELSE HTC_WATER                                      ! Open water
         ZD_H_ML_DT = RC_CBL_1/RC_CBL_2*MAX(ZW_STAR_SFC_FLK, RC_SMALL_FLK)
       ELSE                                   ! Use a complete entrainment equation 
         ZR_H_ICESNOW     = ZDEPTH_W(JL)/PH_ML_P_FLK(JL)
-        ZR_RHO_C_ICESNOW = ZR_H_ICESNOW-1._JPRB
+        ZR_RHO_C_ICESNOW = ZR_H_ICESNOW-1._JPRD
         ZR_TI_ICESNOW    = PC_T_P_FLK(JL)/ZC_TT_FLK
-        ZR_TSTAR_ICESNOW = (ZR_TI_ICESNOW/2._JPRB-1._JPRB)*ZR_RHO_C_ICESNOW + 1._JPRB
-        ZD_H_ML_DT = -ZQ_STAR_FLK*(ZR_TSTAR_ICESNOW*(1._JPRB+RC_CBL_1)-1._JPRB) - ZQ_BOT_FLK
+        ZR_TSTAR_ICESNOW = (ZR_TI_ICESNOW/2._JPRD-1._JPRD)*ZR_RHO_C_ICESNOW + 1._JPRD
+        ZD_H_ML_DT = -ZQ_STAR_FLK*(ZR_TSTAR_ICESNOW*(1._JPRD+RC_CBL_1)-1._JPRD) - ZQ_BOT_FLK
         ZD_H_ML_DT = ZD_H_ML_DT/RTPL_RHO_W_R/RTPL_C_W           ! Q_* and Q_b flux terms
         ZFLK_STR_2 = (ZDEPTH_W(JL)-PH_ML_P_FLK(JL))*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))* &
        & RC_TT_2/ZC_TT_FLK*ZD_C_T_DT 
         ZD_H_ML_DT = ZD_H_ML_DT + ZFLK_STR_2                    ! Add dC_T/dt term
-        ZFLK_STR_2 = PI_BOT_FLK(JL) + (ZR_TI_ICESNOW-1._JPRB)*PI_H_FLK(JL) - &
+        ZFLK_STR_2 = PI_BOT_FLK(JL) + (ZR_TI_ICESNOW-1._JPRD)*PI_H_FLK(JL) - &
        & ZR_TI_ICESNOW*PI_INTM_H_D_FLK(JL)
-        ZFLK_STR_2 = ZFLK_STR_2 + (ZR_TI_ICESNOW-2._JPRB)*ZR_RHO_C_ICESNOW* &
+        ZFLK_STR_2 = ZFLK_STR_2 + (ZR_TI_ICESNOW-2._JPRD)*ZR_RHO_C_ICESNOW* &
        & (PI_H_FLK(JL)-PI_INTM_0_H_FLK(JL))
         ZFLK_STR_2 = ZFLK_STR_2/RTPL_RHO_W_R/RTPL_C_W
         ZD_H_ML_DT = ZD_H_ML_DT + ZFLK_STR_2                    ! Add radiation terms
         ZFLK_STR_2 = -RC_CBL_2*ZR_TSTAR_ICESNOW*ZQ_STAR_FLK/RTPL_RHO_W_R/RTPL_C_W/ &
        & MAX(ZW_STAR_SFC_FLK, RC_SMALL_FLK)
         ZFLK_STR_2 = ZFLK_STR_2 + PC_T_P_FLK(JL)*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))
-        ZD_H_ML_DT = ZD_H_ML_DT/ZFLK_STR_2                      ! dh_ML/dt = r.h.s.
+        ZD_H_ML_DT = ZD_H_ML_DT/SIGN(MAX(ABS(ZFLK_STR_2),RC_SMALL_FLK),ZFLK_STR_2) ! dh_ML/dt = r.h.s.
       END IF 
 !_dm
 ! Notice that dh_ML/dt may appear to be negative  
@@ -615,11 +617,11 @@ ELSE HTC_WATER                                      ! Open water
 
     IF(PH_ML_N_FLK(JL).GT.PH_ML_P_FLK(JL)) THEN   ! Mixed-layer deepening 
       ZR_H_ICESNOW     = PH_ML_P_FLK(JL)/ZDEPTH_W(JL)
-      ZR_RHO_C_ICESNOW = 1._JPRB-ZR_H_ICESNOW 
-      ZR_TI_ICESNOW    = 0.5_JPRB*PC_T_P_FLK(JL)*ZR_RHO_C_ICESNOW+ZC_TT_FLK* &
-     & (2._JPRB*ZR_H_ICESNOW-1._JPRB)
-      ZR_TSTAR_ICESNOW = (0.5_JPRB+ZC_TT_FLK-ZC_Q_FLK)/ZR_TI_ICESNOW
-      ZR_TI_ICESNOW    = (1._JPRB-PC_T_P_FLK(JL)*ZR_RHO_C_ICESNOW)/ZR_TI_ICESNOW
+      ZR_RHO_C_ICESNOW = 1._JPRD-ZR_H_ICESNOW 
+      ZR_TI_ICESNOW    = 0.5_JPRD*PC_T_P_FLK(JL)*ZR_RHO_C_ICESNOW+ZC_TT_FLK* &
+     & (2._JPRD*ZR_H_ICESNOW-1._JPRD)
+      ZR_TSTAR_ICESNOW = (0.5_JPRD+ZC_TT_FLK-ZC_Q_FLK)/ZR_TI_ICESNOW
+      ZR_TI_ICESNOW    = (1._JPRD-PC_T_P_FLK(JL)*ZR_RHO_C_ICESNOW)/ZR_TI_ICESNOW
      
       ZD_T_BOT_DT = (PQ_W_FLK(JL)-ZQ_BOT_FLK+PI_W_FLK(JL)-PI_BOT_FLK(JL))/ &
      & RTPL_RHO_W_R/RTPL_C_W
@@ -627,27 +629,27 @@ ELSE HTC_WATER                                      ! Open water
      & ZD_H_ML_DT
       ZD_T_BOT_DT = ZD_T_BOT_DT*ZR_TSTAR_ICESNOW/ZDEPTH_W(JL) ! Q+I fluxes and dh_ML/dt term
 
-      ZFLK_STR_2 = PI_INTM_H_D_FLK(JL) - (1._JPRB-ZC_Q_FLK)*PI_H_FLK(JL) - &
+      ZFLK_STR_2 = PI_INTM_H_D_FLK(JL) - (1._JPRD-ZC_Q_FLK)*PI_H_FLK(JL) - &
      & ZC_Q_FLK*PI_BOT_FLK(JL)
       ZFLK_STR_2 = ZFLK_STR_2*ZR_TI_ICESNOW/(ZDEPTH_W(JL)-PH_ML_P_FLK(JL))/ &
      & RTPL_RHO_W_R/RTPL_C_W
       ZD_T_BOT_DT = ZD_T_BOT_DT + ZFLK_STR_2       ! Add radiation-flux term
 
-      ZFLK_STR_2 = (1._JPRB-RC_TT_2*ZR_TI_ICESNOW)/PC_T_P_FLK(JL)
+      ZFLK_STR_2 = (1._JPRD-RC_TT_2*ZR_TI_ICESNOW)/PC_T_P_FLK(JL)
       ZFLK_STR_2 = ZFLK_STR_2*(PT_WML_P_FLK(JL)-PT_BOT_P_FLK(JL))*ZD_C_T_DT
       ZD_T_BOT_DT = ZD_T_BOT_DT + ZFLK_STR_2       ! Add dC_T/dt term
       
     ELSE                                ! Mixed-layer retreat or stationary state
-      ZD_T_BOT_DT = 0._JPRB             ! dT_bot/dt=0
+      ZD_T_BOT_DT = 0._JPRD             ! dT_bot/dt=0
     END IF
 
     PT_BOT_N_FLK(JL) = PT_BOT_P_FLK(JL) + ZD_T_BOT_DT*PDEL_TIME  ! Update T_bot  
     PT_BOT_N_FLK(JL) = MAX(PT_BOT_N_FLK(JL), RTPL_T_F)           ! Security, limit T_bot by the freezing point
     ZFLK_STR_2 = (PT_BOT_N_FLK(JL)-RTPL_T_R)*ZFLAKE_BUOYPAR(PT_MNW_N_FLK(JL))
-    IF(ZFLK_STR_2.LT.0._JPRB) PT_BOT_N_FLK(JL) = RTPL_T_R        ! Security, avoid T_r crossover 
-    PT_WML_N_FLK(JL) = PC_T_N_FLK(JL)*(1._JPRB-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))
+    IF(ZFLK_STR_2.LT.0._JPRD) PT_BOT_N_FLK(JL) = RTPL_T_R        ! Security, avoid T_r crossover 
+    PT_WML_N_FLK(JL) = PC_T_N_FLK(JL)*(1._JPRD-PH_ML_N_FLK(JL)/ZDEPTH_W(JL))
     PT_WML_N_FLK(JL) = (PT_MNW_N_FLK(JL)-PT_BOT_N_FLK(JL)*PT_WML_N_FLK(JL))/ &
-   & (1._JPRB-PT_WML_N_FLK(JL))
+   & (1._JPRD-PT_WML_N_FLK(JL))
     PT_WML_N_FLK(JL) = MAX(PT_WML_N_FLK(JL), RTPL_T_F)           ! Security, limit T_wML by the freezing point
 
   ELSE                                                           ! Mixing down to the lake bottom 
@@ -667,7 +669,7 @@ END IF HTC_WATER
 
 ! In case of unstable stratification, force mixing down to the bottom
 ZFLK_STR_2 = (PT_WML_N_FLK(JL)-PT_BOT_N_FLK(JL))*ZFLAKE_BUOYPAR(PT_MNW_N_FLK(JL))
-IF(ZFLK_STR_2.LT.0._JPRB) THEN 
+IF(ZFLK_STR_2.LT.0._JPRD) THEN 
   PH_ML_N_FLK(JL)  = ZDEPTH_W(JL)
   PT_WML_N_FLK(JL) = PT_MNW_N_FLK(JL)
   PT_BOT_N_FLK(JL) = PT_MNW_N_FLK(JL)

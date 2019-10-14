@@ -1,4 +1,4 @@
-SUBROUTINE ECOPTRA(YDDIMV,CDCONF)
+SUBROUTINE ECOPTRA(YDDIMV,YDRIP,CDCONF,YDSP)
 
 !**** *ECOPTRA*  - copies the trajectory of the model
 !                     the mean for ALADIN
@@ -52,17 +52,19 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
    
 USE YOMCT3   , ONLY : NSTEP
-USE YOMRIP   , ONLY : YRRIP
-USE YOMSP    , ONLY : SPA3
+USE YOMRIP   , ONLY : TRIP
 USE YOMSPT7  , ONLY : SPA1T7
 USE YOMVAR   , ONLY : LTRREF
+USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
+TYPE(TRIP)  ,INTENT(INOUT) :: YDRIP
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+TYPE(SPECTRAL_FIELD), INTENT(IN)  :: YDSP
 
 !     ------------------------------------------------------------------
 
@@ -76,7 +78,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ECOPTRA',0,ZHOOK_HANDLE)
 ASSOCIATE( &
- & NFLEVG=>YDDIMV%NFLEVG, NSTART=>YRRIP%NSTART)
+ & NFLEVG=>YDDIMV%NFLEVG, NSTART=>YDRIP%NSTART)
 !     ------------------------------------------------------------------
 
 IF(NSTEP==-999) THEN
@@ -95,7 +97,7 @@ IF(LTRREF)THEN
   IF(CDCONF == 'T')THEN
     DO JVAR=1,2
       DO JLEV=1,NFLEVG
-        SPA1T7(JLEV,JVAR,ISTEP)=SPA3%SP1D(JLEV,JVAR)
+        SPA1T7(JLEV,JVAR,ISTEP)=YDSP%SP1D(JLEV,JVAR)
       ENDDO
     ENDDO
 

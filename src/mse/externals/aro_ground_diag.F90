@@ -246,9 +246,11 @@ ELSE !must be KORDER=-1
   IBOT=KLEV
   ITOP=1
 ENDIF
+<<<<<<< HEAD
+=======
 
 ILEVEL=IBOT
-
+!While there are XUNDEF values and we aren't at model's top
 DO WHILE(ILEVEL/=ITOP)
 
   !Where interpolation is needed and possible
@@ -283,6 +285,47 @@ ELSE WHERE
   PV10M = 0._JPRB
 END WHERE
 
+>>>>>>> mf-CY46T1_bf.02
+
+ILEVEL=IBOT
+
+<<<<<<< HEAD
+DO WHILE(ILEVEL/=ITOP)
+
+  !Where interpolation is needed and possible
+  !(10m is between ILEVEL and ILEVEL+KORDER or 10m is below the bottom level)
+  WHERE(PHEIGHT(:,ILEVEL)<=10._JPRB .AND. &
+                                PHEIGHT(:,ILEVEL+KORDER)>10._JPRB)
+
+    !Interpolation between ILEVEL and ILEVEL+KORDER
+    ZU10M=PUM(:,ILEVEL) + &
+          (PUM(:,ILEVEL+KORDER)-PUM(:,ILEVEL)) * &
+          (10._JPRB-PHEIGHT(:,ILEVEL)) / &
+          (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
+    ZV10M=PVM(:,ILEVEL) + &
+          (PVM(:,ILEVEL+KORDER)-PVM(:,ILEVEL)) * &
+          (10._JPRB-PHEIGHT(:,ILEVEL)) / &
+          (PHEIGHT(:,ILEVEL+KORDER)-PHEIGHT(:,ILEVEL))
+  END WHERE
+  ILEVEL=ILEVEL+KORDER !level just higher
+END DO
+
+ZVMOD10=SQRT(ZU10M**2 + ZV10M**2)
+ZVMODM = &
+          SQRT(PUM(:,IBOT)**2 + PVM(:,IBOT)**2)
+
+WHERE (ZVMODM>0._JPRB)
+  PU10M = PUM(:,IBOT) * &
+                         ZVMOD10 / ZVMODM
+  PV10M = PVM(:,IBOT) * &
+                         ZVMOD10 / ZVMODM
+ELSE WHERE
+  PU10M = 0._JPRB
+  PV10M = 0._JPRB
+END WHERE
+
+=======
+>>>>>>> mf-CY46T1_bf.02
 ! Radiative budget between ARP and SURFEX
 PBUDLW = ZSURFLWNET - PLWNET
 PBUDSW = ZSURFSWNET - PSWNET

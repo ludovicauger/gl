@@ -4,7 +4,6 @@ program TestBuffering
   !     written by: J. de Kloe
   !
   !     Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     18-Oct-2007  J. de Kloe   added a nullify statement
   !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !     11-Mar-2008  J. de Kloe   phase out the verbosity module
@@ -34,7 +33,6 @@ program TestBuffering
   !          Direct:   155.94 s 80.95 s 
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Buffering
   USE DirectBinaryIO, only: OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             Init_DirectBinaryIO_module, &

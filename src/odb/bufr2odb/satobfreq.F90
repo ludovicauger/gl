@@ -1,5 +1,5 @@
 SUBROUTINE SATOBFREQ(SATID,FREQ,ID_FREQ)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
@@ -44,18 +44,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     06/2005 C. PAYAN : GOES11, Meteosat-9 added, sorted by increasing satid
 
 INTEGER(KIND=JPIM), INTENT(IN)  :: SATID
-REAL(KIND=JPRB), INTENT(IN)     :: FREQ                  ! Hz
+REAL(KIND=JPRD), INTENT(IN)     :: FREQ                  ! Hz
 INTEGER(KIND=JPIM), INTENT(OUT) :: ID_FREQ
-REAL(KIND=JPRB),parameter       :: epsilon=0.00001D+15 ! Hz
+REAL(KIND=JPRD),parameter       :: epsilon=0.00001D+15 ! Hz
 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 !--------------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
 
          ID_FREQ=0
-         if ((SATID == 55) .or. (SATID == 56) .or. (SATID == 57)) then ! Meteosat-8, Meteosat-9, Meteosat-10
+         if ((SATID == 55) .or. (SATID == 56) .or. (SATID == 57) .or. & ! Meteosat-8, Meteosat-9, Meteosat-10
+          &  (SATID == 70)) then !Meteosat-11
             if(FREQ .gt. 0.4721142137D15-epsilon     .and. FREQ .lt. 0.4721142137D15+epsilon ) then
                ID_FREQ=1        ! VIS1
             elseif(FREQ .gt. 0.399723D15-epsilon .and. FREQ .lt. 0.399723D15+epsilon ) then
@@ -96,6 +97,24 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
 !               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
             endif
          endif
+         
+         if ((SATID == 270)) then ! GOES-16
+            if(FREQ .gt. 0.4684257D15-epsilon     .and. FREQ .lt. 0.4684257D15+epsilon ) then
+               ID_FREQ=1        ! VIS1 (0.64um)
+            elseif(FREQ .gt. 0.408437D14-epsilon .and. FREQ .lt. 0.408437D14+epsilon ) then
+               ID_FREQ=1        ! WV1 (7.4um)
+            elseif(FREQ .gt. 0.431356D14-epsilon .and. FREQ .lt. 0.431356D14+epsilon ) then
+               ID_FREQ=2        ! WV2 (7.0um)
+            elseif(FREQ .gt. 0.484317D14-epsilon .and. FREQ .lt. 0.484317D14+epsilon ) then
+               ID_FREQ=3        ! WV3 (6.15um)
+            elseif(FREQ .gt. 0.267672D14-epsilon .and. FREQ .lt. 0.267672D14+epsilon ) then 
+               ID_FREQ=1        ! IR1 (11.2um)
+            elseif(FREQ .gt. 0.768699D14-epsilon .and. FREQ .lt. 0.768699D14+epsilon ) then 
+               ID_FREQ=2        ! IR2 (3.9um)
+            else 
+               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
+            endif
+         endif
 
          if (SATID == 471) then ! INSAT-3D AMVs
             if(FREQ .gt. 0.4357D14-epsilon .and. FREQ .lt. 0.4357D14+epsilon ) then
@@ -115,6 +134,22 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
             ID_FREQ=1
             if(FREQ .gt. 0.8D14-epsilon .and. FREQ .lt. 0.8D14+epsilon ) then
                ID_FREQ=2        ! IR2 (3.75um)
+            endif
+         endif
+
+         if ((SATID == 173)) then ! Himawari-8
+            if(FREQ .gt. 0.46842570D15-epsilon     .and. FREQ .lt.  0.46842570D15+epsilon ) then
+               ID_FREQ=1        ! VIS1
+            elseif(FREQ .gt. 0.41067400D14-epsilon .and. FREQ .lt. 0.41067400D14+epsilon ) then
+               ID_FREQ=1        ! WV1
+            elseif(FREQ .gt. 0.43448100D14-epsilon .and. FREQ .lt.  0.43448100D14+epsilon ) then
+               ID_FREQ=2        ! WV2
+            elseif(FREQ .gt. 0.48353600D14-epsilon .and. FREQ .lt.  0.48353600D14+epsilon ) then
+               ID_FREQ=3        ! WV3
+            elseif(FREQ .gt. 0.28826100D14-epsilon .and. FREQ .lt. 0.28826100D14+epsilon ) then 
+               ID_FREQ=1        ! IR1
+            else 
+               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
             endif
          endif
 

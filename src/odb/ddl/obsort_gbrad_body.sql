@@ -19,4 +19,5 @@ CREATE VIEW obsort_gbrad_body AS
      AND  paral($pe, target)
      AND  gbrad_body.len > 0
      AND  gbrad_body.len == body.len
+     ORDERBY seqno
 ;

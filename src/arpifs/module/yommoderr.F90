@@ -32,6 +32,7 @@ REAL(KIND=JPRB) :: WEAK4D_INTERV    ! Time interval between components (hours)
 REAL(KIND=JPRB) :: TSTEP_ERR        ! Forcing time-step
 LOGICAL :: LFGMODERR                ! Use first guess for model error
 LOGICAL :: LSCALERR                 ! Scale model error for I/O
+LOGICAL :: LTAPERERR                ! Taper model error
 
 INTEGER(KIND=JPIM) :: NCOMP_MODERR  ! Number of components in model error
 INTEGER(KIND=JPIM) :: NSTEP_MODERR  ! Number of intervals  in model error
@@ -47,6 +48,9 @@ INTEGER(KIND=JPIM) :: NVE3GP        ! Number of model error 3D GP fields
 INTEGER(KIND=JPIM) :: NVE2GP        ! Number of model error 2D GP fields
 
 INTEGER(KIND=JPIM) :: NPRTMODERR    ! Printing level for diagnostics
+
+INTEGER(KIND=JPIM) :: TAPERERR_INI  ! Start of tapering
+INTEGER(KIND=JPIM) :: TAPERERR_END  ! End of tapering
 
 TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPMODERR(:)   ! Gridpoint model error
 TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPFGMODERR(:) ! Grid point ME first guess
@@ -66,6 +70,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MERRSP2(:)       ! Index model error in SPA2
 INTEGER(KIND=JPIM), ALLOCATABLE :: MERRSP3(:)       ! Index model error in SPA3
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: MSTEPERR(:)      ! Index model error steps
+REAL(KIND=JPRB), ALLOCATABLE    :: TSTEPERR(:)      ! Taper coefficient
 REAL(KIND=JPRB), ALLOCATABLE    :: FSTEPERR(:,:)    ! Coef. periodic forcing
 LOGICAL, ALLOCATABLE :: LOVERLAPPING4D(:)           ! Overlapping steps
 INTEGER(KIND=JPIM) :: N_COUPLED_WINDOWS             ! Number of coupled (sub)windows

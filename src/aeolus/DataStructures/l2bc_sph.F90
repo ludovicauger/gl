@@ -21,7 +21,6 @@ module L2BC_SPH
   !   13-Mar-2006 J. de Kloe  added Read_L2B_SPH_from_KVT and 
   !                           GetByteSize_L2B_SPH_KVT routines
   !   26-Apr-2006 D. Tan      Update for IODD Draft 1.0D
-  !   12-May-2006 D. Tan      Null use of ParKind1 module
   !   13-Jul-2006 D. Tan      Re-order DSDs
   !   17-Jul-2006 D. Tan      New L2B DSDs (Aeolus_Level_1B_Product 
   !                           and Clim_Product)
@@ -81,11 +80,11 @@ module L2BC_SPH
   !   27-Nov-2012 J. de Kloe  use uppercase KVT tagnames
   !   24-Sep-2012 J. de Kloe  remove old debug print
   !   03-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !   12-Jul-2016 M. Rennie   Change NumMeasurements to IntAul 
   !
   !  #] 
   !  #[ Modules used
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
                         check_length_xml_item, &
                         check_string_length, xml_tree_set_string_node_value, &
@@ -236,11 +235,13 @@ module L2BC_SPH
      ! Spare_1
      ! these next 8 numbers are needed to allocate the L2BC datastructure
      ! before the actual binary data can be read
-     character(len=maxlen_IntAus) :: NumMeasurements
+     character(len=maxlen_IntAul) :: NumMeasurements
      character(len=maxlen_IntAus) :: NumMieGroups
      character(len=maxlen_IntAus) :: NumRayleighGroups
      character(len=maxlen_IntAul) :: NumMieWindResults
      character(len=maxlen_IntAul) :: NumRayleighWindResults
+     ! TODO: to make things consistent, the next 2 should have type IntAul
+     ! since the profile_id also has this data type
      character(len=maxlen_IntAus) :: NumMieProfiles
      character(len=maxlen_IntAus) :: NumRayleighProfiles
      character(len=maxlen_IntAus) :: NumAMDprofiles
@@ -360,7 +361,7 @@ contains
     !
     ! Spare_1
     !
-    call SetIntAus(missing_indicator_IntAus,&
+    call SetIntAul(missing_indicator_IntAul,&
          L2BC_SPH%NumMeasurements,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
@@ -993,7 +994,7 @@ contains
 
     TYPE(L2BC_SPH_type), pointer  :: L2BC_SPH       ! filled on output
     character(len=*), intent(in)  :: SPH_Descriptor
-    integer(IntAus),  intent(in)  :: NumMeasurements
+    integer(IntAul),  intent(in)  :: NumMeasurements
     integer(IntAus),  intent(in)  :: NumMieGroups
     integer(IntAus),  intent(in)  :: NumRayleighGroups
     integer(IntAul),  intent(in)  :: NumMieWindResults
@@ -1051,12 +1052,12 @@ contains
     !  #]
     !  #[ NumMeasurements
     IF (NumMeasurements .lt. 0) THEN
-       call SetIntAus(NumMeasurements,txt_IntAus,error_flag)
+       call SetIntAul(NumMeasurements,txt_IntAul,error_flag)
        IF (error_flag .ne. no_error) return
        call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value NumMeasurements = "//trim(txt_IntAus))
+            "unlikely value NumMeasurements = "//trim(txt_IntAul))
     END IF
-    call SetIntAus(NumMeasurements,L2BC_SPH%NumMeasurements,error_flag)
+    call SetIntAul(NumMeasurements,L2BC_SPH%NumMeasurements,error_flag)
     IF (error_flag .ne. no_error) return
     !  #]
     !  #[ NumMieGroups
@@ -1094,7 +1095,7 @@ contains
        call SetIntAul(NumRayleighWindResults,txt_IntAul,error_flag)
        IF (error_flag .ne. no_error) return
        call logmsg(log_warn,"WARNING in Fill_L2BC_SPH_items(): "//&
-            "unlikely value NumRayleighWindResults = "//trim(txt_IntAus))
+            "unlikely value NumRayleighWindResults = "//trim(txt_IntAul))
     END IF
     call SetIntAul(NumRayleighWindResults,L2BC_SPH%NumRayleighWindResults,&
                    error_flag)
@@ -2758,7 +2759,7 @@ contains
     !  #[ NumMeasurements
     var_name="NUMMEASUREMENTS"
     var_value=L2BC_SPH%NumMeasurements
-    max_value_length=maxlen_IntAus
+    max_value_length=maxlen_IntAul
     call write_kvt_string(fileunit,var_name,var_value,&
                           max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
@@ -4966,7 +4967,7 @@ contains
          !                                                    or len(quotes)
          int(len("Sph_Descriptor")         + 1 + maxlen_SPH_Descriptor + 2         + 1 + &
              40+1+& ! spare_1
-             len("NumMeasurements")        + 1 + maxlen_IntAus                     + 1 + &
+             len("NumMeasurements")        + 1 + maxlen_IntAul                     + 1 + &
              len("NumMieGroups")           + 1 + maxlen_IntAus                     + 1 + &
              len("NumRayleighGroups")      + 1 + maxlen_IntAus                     + 1 + &
              len("NumMieWindResults")      + 1 + maxlen_IntAul                     + 1 + &
@@ -5028,11 +5029,11 @@ contains
   subroutine Get_NumMeasurements(L2BC_SPH,NumMeasurements,error_flag)
     !  #[
     TYPE(L2BC_SPH_type), intent(in)  :: L2BC_SPH        ! input
-    integer(IntAus),     intent(out) :: NumMeasurements ! output
+    integer(IntAul),     intent(out) :: NumMeasurements ! output
     integer,             intent(out) :: error_flag      ! output
 
     error_flag = no_error
-    call GetIntAus(L2BC_SPH%NumMeasurements,NumMeasurements,error_flag)
+    call GetIntAul(L2BC_SPH%NumMeasurements,NumMeasurements,error_flag)
     IF (error_flag .ne. no_error) return
 
   end subroutine Get_NumMeasurements

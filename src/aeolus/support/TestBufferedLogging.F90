@@ -7,7 +7,6 @@ PROGRAM TestBufferedLogging ! main program
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Logging
   USE ErrorHandler, only: no_error
   !  #]

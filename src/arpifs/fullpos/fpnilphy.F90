@@ -1,4 +1,4 @@
-SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,KFPROMA,KFLDAUX,LDINTER,PAUX,PROW,LDNIL)
+SUBROUTINE FPNILPHY(YDRQCLI,YDAFN,KFIELDS,KCOD,KST,KEND,KFPROMA,KFLDAUX,LDINTER,YDRQAUX,PAUX,PROW,LDNIL)
 
 !**** *FPNILPHY*  - FULL-POS writer of the non-interpolatable fields
 
@@ -22,6 +22,7 @@ SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,KFPROMA,KFLDAUX,LDINTER,PAUX,PROW,LDNIL)
 !         KFPROMA: length of the output row.
 !         KFLDAUX: total number of fields in auxilary fields row
 !         LDINTER: .TRUE. if horizontal interpolation active
+!         YDRQAUX : pointer of fields in auxilary row
 
 !        INPUT/OUTPUT:
 !         PAUX   : auxilary fields row
@@ -43,7 +44,7 @@ SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,KFPROMA,KFLDAUX,LDINTER,PAUX,PROW,LDNIL)
 
 !     EXTERNALS.
 !     ----------
-!      CVLANISO
+!      DECVLANISO
 
 !     REFERENCE.
 !     ----------
@@ -67,24 +68,24 @@ SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,KFPROMA,KFLDAUX,LDINTER,PAUX,PROW,LDNIL)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE PTRFP4   , ONLY : YRQGFP
-USE PTRFPB2  , ONLY : MAFPTR
-USE YOMRFPDS , ONLY : MOFPTR
-USE YOMAFN   , ONLY : GFP_SDOG ,GFP_PADOU,GFP_PADOV,GFP_ACOT ,GFP_ALS  , &
- & GFP_ALV ,GFP_DPAT ,GFP_RSMIN,GFP_ARG  ,GFP_SAB  ,GFP_D2   , &
- & GFP_IVEG,GFP_LAI  ,GFP_Z0H  ,GFP_BSR  ,GFP_BAAL ,GFP_PHYDS
+USE YOMFP4L, ONLY : TRQFP, IFPSEARCH
+USE YOMAFN   , ONLY : TAFN
 USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE (TRQFP),  INTENT(IN) :: YDRQCLI
+TYPE (TAFN),       INTENT(IN)    :: YDAFN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIELDS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOD(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDAUX 
 LOGICAL           ,INTENT(IN)    :: LDINTER 
+TYPE (TRQFP),  INTENT(IN), OPTIONAL :: YDRQAUX
 REAL(KIND=JPRB)   ,INTENT(IN)   , OPTIONAL :: PAUX(KFPROMA,KFLDAUX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PROW(KFPROMA,KFIELDS) 
 LOGICAL           ,INTENT(OUT)  , OPTIONAL :: LDNIL(KFIELDS) 
@@ -97,17 +98,18 @@ REAL(KIND=JPRB) :: ZU(KFPROMA), ZV(KFPROMA), ZSDO(KFPROMA)
 INTEGER(KIND=JPIM) :: IERR, JFLD, ICOD, JI
 INTEGER(KIND=JPIM) :: IASDO, IADOU, IADOV
 
-LOGICAL :: LLALFA, LLCONV, LLGAMA, LLN, LLR
+LOGICAL :: LLALFA, LLGAMA, LLN, LLR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "cvlaniso.intfb.h"
+#include "decvlaniso.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPNILPHY',0,ZHOOK_HANDLE)
+ASSOCIATE(GFP=>YDAFN%GFP, GFP_PHYDS=>YDAFN%GFP_PHYDS)
 
 !     ------------------------------------------------------------------
 
@@ -117,9 +119,6 @@ IF (LHOOK) CALL DR_HOOK('FPNILPHY',0,ZHOOK_HANDLE)
 LLN=PRESENT(LDNIL)
 LLR=(PRESENT(PROW).AND.PRESENT(PAUX))
 
-IASDO=MAFPTR(GFP_SDOG%ICOD)
-IADOU=MAFPTR(GFP_PADOU%ICOD)
-IADOV=MAFPTR(GFP_PADOV%ICOD)
 
 !     ------------------------------------------------------------------
 
@@ -130,15 +129,23 @@ IERR=0
 
 DO JFLD=1,KFIELDS
 
-  ICOD=YRQGFP%ICOD(JFLD)
-  IF (MOFPTR(ICOD) <= 0) THEN
+  ICOD=KCOD(JFLD)
+  IF (IFPSEARCH(YDRQCLI,ICOD) <= 0) THEN
 
-    IF (ICOD == GFP_ACOT%ICOD) THEN    
+    IF (ICOD == GFP%ACOT%ICOD) THEN    
       ! Anisotropy of orography
       !  => Deconvolution of vector (sigma**2)*(1-gamma)/(1+gamma)
+      IF (PRESENT(YDRQAUX)) THEN
+        IASDO=IFPSEARCH(YDRQAUX,GFP%SDOG%ICOD)
+        IADOU=IFPSEARCH(YDRQAUX,GFP%PADOU%ICOD)
+        IADOV=IFPSEARCH(YDRQAUX,GFP%PADOV%ICOD)
+      ELSE
+        IASDO=0
+        IADOU=0
+        IADOV=0
+      ENDIF
       IF (IASDO > 0.AND.IADOU > 0.AND.IADOV > 0) THEN
         IF (LLR) THEN
-          LLCONV=.FALSE.
           LLGAMA=.TRUE.
           LLALFA=.FALSE.
           DO JI=KST,KEND
@@ -146,26 +153,34 @@ DO JFLD=1,KFIELDS
             ZV(JI)=PAUX(JI,IADOV)
             ZSDO(JI)=PAUX(JI,IASDO)
           ENDDO
-          CALL CVLANISO(KST,KEND,KFPROMA,LLCONV,LLGAMA,LLALFA,PROW(1,JFLD), &
+          CALL DECVLANISO(KST,KEND,KFPROMA,LLGAMA,LLALFA,PROW(1,JFLD), &
            & ZDUMM,ZU,ZV,ZSDO)  
         ENDIF
         IF (LLN) LDNIL(JFLD)=.TRUE.
       ELSE
         CALL ABOR1('FPNILPHY : INTERNAL ERROR IASDO/IADOU/IADOV')
       ENDIF
-    ELSEIF(ICOD == GFP_DPAT%ICOD) THEN
+    ELSEIF(ICOD == GFP%DPAT%ICOD) THEN
       ! Main axis of orography
       !  => Deconvolution of vector (sigma**2)*(1-gamma)/(1+gamma)
+      IF (PRESENT(YDRQAUX)) THEN
+        IASDO=IFPSEARCH(YDRQAUX,GFP%SDOG%ICOD)
+        IADOU=IFPSEARCH(YDRQAUX,GFP%PADOU%ICOD)
+        IADOV=IFPSEARCH(YDRQAUX,GFP%PADOV%ICOD)
+      ELSE
+        IASDO=0
+        IADOU=0
+        IADOV=0
+      ENDIF
       IF (IADOU > 0.AND.IADOV > 0) THEN
         IF (LLR) THEN
-          LLCONV=.FALSE.
           LLGAMA=.FALSE.
           LLALFA=.TRUE.
           DO JI=KST,KEND
             ZU(JI)=PAUX(JI,IADOU)
             ZV(JI)=PAUX(JI,IADOV)
           ENDDO
-          CALL CVLANISO(KST,KEND,KFPROMA,LLCONV,LLGAMA,LLALFA,ZDUMM, &
+          CALL DECVLANISO(KST,KEND,KFPROMA,LLGAMA,LLALFA,ZDUMM, &
            & PROW(1,JFLD),ZU,ZV,ZDUMM)  
         ENDIF
         IF (LLN) LDNIL(JFLD)=.TRUE.
@@ -173,17 +188,17 @@ DO JFLD=1,KFIELDS
         CALL ABOR1('FPNILPHY : INTERNAL ERROR IADOU/IADOV')
       ENDIF
     ELSEIF(LDINTER.AND.GFP_PHYDS(ICOD)%INTER > 0) THEN
-      IF (ICOD == GFP_IVEG%ICOD  .OR. &
-         & ICOD == GFP_RSMIN%ICOD .OR. &
-         & ICOD == GFP_ARG%ICOD   .OR. &
-         & ICOD == GFP_SAB%ICOD   .OR. &
-         & ICOD == GFP_D2%ICOD    .OR. &
-         & ICOD == GFP_LAI%ICOD   .OR. &
-         & ICOD == GFP_BSR%ICOD   .OR. &
-         & ICOD == GFP_BAAL%ICOD  .OR. &
-         & ICOD == GFP_ALS%ICOD   .OR. &
-         & ICOD == GFP_ALV%ICOD   .OR. &
-         & ICOD == GFP_Z0H%ICOD) THEN  
+      IF (ICOD == GFP%IVEG%ICOD  .OR. &
+         & ICOD == GFP%RSMIN%ICOD .OR. &
+         & ICOD == GFP%ARG%ICOD   .OR. &
+         & ICOD == GFP%SAB%ICOD   .OR. &
+         & ICOD == GFP%D2%ICOD    .OR. &
+         & ICOD == GFP%LAI%ICOD   .OR. &
+         & ICOD == GFP%BSR%ICOD   .OR. &
+         & ICOD == GFP%BAAL%ICOD  .OR. &
+         & ICOD == GFP%ALS%ICOD   .OR. &
+         & ICOD == GFP%ALV%ICOD   .OR. &
+         & ICOD == GFP%Z0H%ICOD) THEN  
         WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON FIELD '',A16,&
          & ''. TRY AGAIN WITH THE NEW OPTION NFPCLI=2'')') GFP_PHYDS(ICOD)%CLNAME  
         IERR=IERR+1
@@ -199,5 +214,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
+END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('FPNILPHY',1,ZHOOK_HANDLE)
 END SUBROUTINE FPNILPHY

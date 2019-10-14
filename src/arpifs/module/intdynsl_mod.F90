@@ -36,8 +36,7 @@ MODULE INTDYNSL_MOD
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA  , ONLY : LVSPLIP
-USE YOM_YGFL , ONLY : YGFL
-USE YOMDYN   , ONLY : JPSLDIMK, YRDYN
+USE YOMDYN   , ONLY : JPSLDIMK
 
 IMPLICIT NONE
 SAVE
@@ -58,6 +57,11 @@ INTEGER(KIND=JPIM) :: M_WDLOMAD     ! WDLO for LCOMADH
 INTEGER(KIND=JPIM) :: M_WDLAMAD     ! WDLAT for LCOMADH
 INTEGER(KIND=JPIM) :: M_WDVERMAD    ! WDVER for LCOMADV
 INTEGER(KIND=JPIM) :: NDIM          ! total number of fields allocated
+
+CONTAINS
+  
+PROCEDURE, PASS :: PRINT => PRINT_TLSCAW_CONFIGURATION 
+    
 END TYPE TLSCAW
 
 ! Other weights:
@@ -78,6 +82,11 @@ INTEGER(KIND=JPIM) :: M_WVINTWS            ! vertical spline interpolation weigh
 INTEGER(KIND=JPIM) :: M_WVDERW             ! weights to compute vertical derivatives (Hermite cubic vertical interpolation)
 INTEGER(KIND=JPIM) :: M_WHVW               ! Hermite vertical cubic interpolation weights
 INTEGER(KIND=JPIM) :: NDIM                 ! total number of fields allocated
+
+CONTAINS
+  
+PROCEDURE, PASS :: PRINT => PRINT_TRSCAW_CONFIGURATION 
+
 END TYPE TRSCAW
 
 !      1.12  Types TSCO and TCCO: pointers for coordinates computed in the SL scheme.
@@ -100,6 +109,11 @@ INTEGER(KIND=JPIM) :: M_SINLA
 INTEGER(KIND=JPIM) :: M_COPHI
 ! total number of fields allocated.
 INTEGER(KIND=JPIM) :: NDIM
+
+CONTAINS
+  
+PROCEDURE, PASS :: PRINT => PRINT_TSCO_CONFIGURATION 
+
 END TYPE TSCO
 
 TYPE TCCO
@@ -108,6 +122,11 @@ INTEGER(KIND=JPIM) :: M_RLAT ! computational sphere latitude of interpolation po
 INTEGER(KIND=JPIM) :: M_RQX  ! first element of the wind displacement matrix (p,q)
 INTEGER(KIND=JPIM) :: M_RQY  ! second element of the wind displacement matrix (p,q)
 INTEGER(KIND=JPIM) :: NDIM   ! total number of fields allocated
+
+CONTAINS
+  
+PROCEDURE, PASS :: PRINT => PRINT_TCCO_CONFIGURATION 
+
 END TYPE TCCO
 
 !=============================================================================
@@ -117,15 +136,15 @@ END TYPE TCCO
 
 !      2.11  Types TLSCAW and TRSCAW.
 
-TYPE(TLSCAW), POINTER :: YYTLSCAW  => NULL()    ! at full levels
-TYPE(TLSCAW), POINTER :: YYTLSCAWH => NULL()    ! at half levels
-TYPE(TRSCAW), POINTER :: YYTRSCAW  => NULL()    ! at full levels
-TYPE(TRSCAW), POINTER :: YYTRSCAWH => NULL()    ! at half levels
+!TYPE(TLSCAW), POINTER :: YYTLSCAW  => NULL()    ! at full levels
+!TYPE(TLSCAW), POINTER :: YYTLSCAWH => NULL()    ! at half levels
+!TYPE(TRSCAW), POINTER :: YYTRSCAW  => NULL()    ! at full levels
+!TYPE(TRSCAW), POINTER :: YYTRSCAWH => NULL()    ! at half levels
 
 !      2.12  Types TSCO and TCCO.
 
-TYPE(TSCO), POINTER :: YYTSCO => NULL()
-TYPE(TCCO), POINTER :: YYTCCO => NULL()
+!TYPE(TSCO), POINTER :: YYTSCO => NULL()
+!TYPE(TCCO), POINTER :: YYTCCO => NULL()
 
 !=============================================================================
 
@@ -135,7 +154,7 @@ CONTAINS
 
 !      3.00  General set-up.
 
-SUBROUTINE SUINTDYNSL
+SUBROUTINE SUINTDYNSL(YDDYN,YGFL,YDTLSCAW,YDTLSCAWH,YDTRSCAW,YDTRSCAWH,YDTSCO,YDTCCO)
 
 !--------------------------------------------------------------------------
 ! Sets-up internal dynamics structures used under CALL_SL
@@ -144,6 +163,18 @@ SUBROUTINE SUINTDYNSL
 
 !--------------------------------------------------------------------------
 
+USE YOMDYN   , ONLY : TDYN
+USE YOM_YGFL , ONLY : TYPE_GFLD
+
+TYPE(TDYN)      , INTENT(INOUT) :: YDDYN
+TYPE(TYPE_GFLD) , INTENT(INOUT) :: YGFL
+TYPE(TLSCAW)    , INTENT(INOUT) :: YDTLSCAW   ! at full levels
+TYPE(TLSCAW)    , INTENT(INOUT) :: YDTLSCAWH  ! at half levels
+TYPE(TRSCAW)    , INTENT(INOUT) :: YDTRSCAW   ! at full levels
+TYPE(TRSCAW)    , INTENT(INOUT) :: YDTRSCAWH  ! at half levels
+TYPE(TSCO)      , INTENT(INOUT) :: YDTSCO 
+TYPE(TCCO)      , INTENT(INOUT) :: YDTCCO 
+
 LOGICAL :: LLHVI,LLVINTWS
 INTEGER(KIND=JPIM) :: JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -151,12 +182,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INTDYNSL_MOD:SUINTDYNSL',0,ZHOOK_HANDLE)
 ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
- & NSLDIMK=>YRDYN%NSLDIMK)
+ & NSLDIMK=>YDDYN%NSLDIMK)
 !--------------------------------------------------------------------------
 
 ! Types TLSCAW and TRSCAW:
-CALL SUPTR_TLSCAW(YYTLSCAW)
-CALL SUPTR_TLSCAW(YYTLSCAWH)
+CALL SUPTR_TLSCAW(YDTLSCAW)
+CALL SUPTR_TLSCAW(YDTLSCAWH)
 LLHVI=.FALSE.
 DO JGFL=1,NUMFLDS
   IF(YCOMP(JGFL)%CSLINT == 'LAIHVT      ' .OR. &
@@ -166,17 +197,18 @@ DO JGFL=1,NUMFLDS
   ENDIF
 ENDDO
 LLVINTWS=LVSPLIP
-CALL SUPTR_TRSCAW(NSLDIMK,LLVINTWS,LLHVI,YYTRSCAW)
-CALL SUPTR_TRSCAW(NSLDIMK,.FALSE.,.FALSE.,YYTRSCAWH)
+CALL SUPTR_TRSCAW(YDDYN,NSLDIMK,LLVINTWS,LLHVI,YDTRSCAW)
+CALL SUPTR_TRSCAW(YDDYN,NSLDIMK,.FALSE.,.FALSE.,YDTRSCAWH)
 
 ! Types TSCO and TCCO:
-CALL SUPTR_TSCO(YYTSCO)
-CALL SUPTR_TCCO(YYTCCO)
+CALL SUPTR_TSCO(YDTSCO)
+CALL SUPTR_TCCO(YDTCCO)
 
 !--------------------------------------------------------------------------
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('INTDYNSL_MOD:SUINTDYNSL',1,ZHOOK_HANDLE)
 END SUBROUTINE SUINTDYNSL
+
 
 !      3.11  Set-up for types TLSCAW and TRSCAW.
 
@@ -188,7 +220,7 @@ SUBROUTINE SUPTR_TLSCAW(YD)
 ! YD       : contains pointers.
 !--------------------------------------------------------------------------
 
-TYPE(TLSCAW),               INTENT(OUT)   :: YD
+TYPE(TLSCAW),    INTENT(OUT)   :: YD
 
 !--------------------------------------------------------------------------
 
@@ -219,7 +251,7 @@ YD%NDIM=INCR-1
 IF (LHOOK) CALL DR_HOOK('INTDYNSL_MOD:SUPTR_TLSCAW',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPTR_TLSCAW
 
-SUBROUTINE SUPTR_TRSCAW(KSLDIMK,LDVINTWS,LDHVI,YD)
+SUBROUTINE SUPTR_TRSCAW(YDDYN,KSLDIMK,LDVINTWS,LDHVI,YD)
 
 !--------------------------------------------------------------------------
 ! Sets-up pointers for TRSCAW structure
@@ -230,10 +262,12 @@ SUBROUTINE SUPTR_TRSCAW(KSLDIMK,LDVINTWS,LDHVI,YD)
 ! YD       : contains pointers.
 !--------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),         INTENT(IN)    :: KSLDIMK
-LOGICAL,                    INTENT(IN)    :: LDVINTWS
-LOGICAL,                    INTENT(IN)    :: LDHVI
-TYPE(TRSCAW),               INTENT(OUT)   :: YD
+USE YOMDYN , ONLY : TDYN
+TYPE(TDYN)        , INTENT(INOUT) :: YDDYN
+INTEGER(KIND=JPIM), INTENT(IN)    :: KSLDIMK
+LOGICAL,            INTENT(IN)    :: LDVINTWS
+LOGICAL,            INTENT(IN)    :: LDHVI
+TYPE(TRSCAW),       INTENT(OUT)   :: YD
 
 !--------------------------------------------------------------------------
 
@@ -259,7 +293,7 @@ DO JS=1,KSLDIMK
   YD%M_WCLOSLD(JS)=INCR
   INCR=INCR+6
 ENDDO
-IF (YRDYN%LSLHDHEAT) THEN
+IF (YDDYN%LSLHDHEAT) THEN
   YD%M_WCLOSLT=INCR
   INCR=INCR+6
 ELSE
@@ -269,7 +303,7 @@ DO JS=1,KSLDIMK
   YD%M_WCLASLD(JS)=INCR
   INCR=INCR+3
 ENDDO
-IF (YRDYN%LSLHDHEAT) THEN
+IF (YDDYN%LSLHDHEAT) THEN
   YD%M_WCLASLT=INCR
   INCR=INCR+3
 ELSE
@@ -277,7 +311,7 @@ ELSE
 ENDIF
 YD%M_WVINTWSLD=INCR
 INCR=INCR+3
-IF(YRDYN%LSLHDHEAT) THEN
+IF(YDDYN%LSLHDHEAT) THEN
   YD%M_WVINTWSLT=INCR
   INCR=INCR+3
 ELSE
@@ -327,7 +361,7 @@ SUBROUTINE SUPTR_TSCO(YD)
 ! YD       : contains pointers.
 !--------------------------------------------------------------------------
 
-TYPE(TSCO),                  INTENT(OUT)   :: YD
+TYPE(TSCO),  INTENT(OUT)   :: YD
 
 !--------------------------------------------------------------------------
 
@@ -355,7 +389,7 @@ SUBROUTINE SUPTR_TCCO(YD)
 ! YD       : contains pointers.
 !--------------------------------------------------------------------------
 
-TYPE(TCCO),                  INTENT(OUT)   :: YD
+TYPE(TCCO), INTENT(OUT)   :: YD
 
 !--------------------------------------------------------------------------
 
@@ -375,6 +409,97 @@ YD%NDIM=4
 IF (LHOOK) CALL DR_HOOK('INTDYNSL_MOD:SUPTR_TCCO',1,ZHOOK_HANDLE)
 END SUBROUTINE SUPTR_TCCO
 
+!=============================================================================
+SUBROUTINE PRINT_TLSCAW_CONFIGURATION(SELF, KDEPTH, KOUTNO, CNAME)
+  IMPLICIT NONE
+  CLASS(TLSCAW)   , INTENT(IN) :: SELF
+  INTEGER         , INTENT(IN) :: KDEPTH
+  INTEGER         , INTENT(IN) :: KOUTNO
+  CHARACTER(LEN=*), INTENT(IN) :: CNAME
+
+  INTEGER :: IDEPTHLOC
+
+  IDEPTHLOC = KDEPTH+2
+  
+  WRITE(KOUTNO,*) REPEAT(' ',KDEPTH   ) // 'model%yrml_dyn%' // CNAME // ' : '
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WDLO = ', SELF%M_WDLO    
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WDLAT = ', SELF%M_WDLAT   
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WDVER = ', SELF%M_WDVER   
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WDLOMAD = ', SELF%M_WDLOMAD 
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WDLAMAD = ', SELF%M_WDLAMAD 
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WDVERMAD = ', SELF%M_WDVERMAD
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NDIM = ', SELF%NDIM      
+
+END SUBROUTINE PRINT_TLSCAW_CONFIGURATION
+!=============================================================================
+SUBROUTINE PRINT_TRSCAW_CONFIGURATION(SELF, KDEPTH, KOUTNO, CNAME)
+  IMPLICIT NONE
+  CLASS(TRSCAW)   , INTENT(IN) :: SELF
+  INTEGER         , INTENT(IN) :: KDEPTH
+  INTEGER         , INTENT(IN) :: KOUTNO
+  CHARACTER(LEN=*), INTENT(IN) :: CNAME
+
+  INTEGER :: IDEPTHLOC
+
+  IDEPTHLOC = KDEPTH+2
+  
+!!  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NDIM = ', SELF%NDIM      
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) //'SUM(M_WCLO) = ', SUM(SELF%M_WCLO)
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'SUM(M_WCLA) = ', SUM(SELF%M_WCLA)
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WVINTW = ',  SELF%M_WVINTW
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'SUM(M_WCLOSLD) = ', SUM(SELF%M_WCLOSLD)  
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'SUM(M_WCLASLD) = ', SUM(SELF%M_WCLASLD)  
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WCLOSLT = ', SELF%M_WCLOSLT            
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WCLASLT = ', SELF%M_WCLASLT           
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WVINTWSLD = ', SELF%M_WVINTWSLD
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WVINTWSLT = ', SELF%M_WVINTWSLT   
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'SUM(M_WCLOMAD) = ', SUM(SELF%M_WCLOMAD)
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'SUM(M_WCLAMAD) = ', SUM(SELF%M_WCLAMAD)
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WVINTWMAD = ', SELF%M_WVINTWMAD
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WVINTWS = ', SELF%M_WVINTWS   
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WVDERW = ', SELF%M_WVDERW     
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_WHVW = ', SELF%M_WHVW
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NDIM = ', SELF%NDIM
+
+END SUBROUTINE PRINT_TRSCAW_CONFIGURATION
+!=============================================================================
+SUBROUTINE PRINT_TSCO_CONFIGURATION(SELF, KDEPTH, KOUTNO)
+  IMPLICIT NONE
+  CLASS(TSCO) , INTENT(IN) :: SELF
+  INTEGER     , INTENT(IN) :: KDEPTH
+  INTEGER     , INTENT(IN) :: KOUTNO
+
+  INTEGER :: IDEPTHLOC
+
+  IDEPTHLOC = KDEPTH+2
+  
+  WRITE(KOUTNO,*) REPEAT(' ',KDEPTH   ) // 'model%yrml_dyn%yytsco : '
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_COSCO = ', SELF%M_COSCO
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_SINCO = ', SELF%M_SINCO   
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_SINLA = ', SELF%M_SINLA   
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_COPHI = ', SELF%M_COPHI
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NDIM = ', SELF%NDIM      
+
+END SUBROUTINE PRINT_TSCO_CONFIGURATION
+!=============================================================================
+SUBROUTINE PRINT_TCCO_CONFIGURATION(SELF, KDEPTH, KOUTNO)
+  IMPLICIT NONE
+  CLASS(TCCO) , INTENT(IN) :: SELF
+  INTEGER     , INTENT(IN) :: KDEPTH
+  INTEGER     , INTENT(IN) :: KOUTNO
+
+  INTEGER :: IDEPTHLOC
+
+  IDEPTHLOC = KDEPTH+2
+  
+  WRITE(KOUTNO,*) REPEAT(' ',KDEPTH   ) // 'model%yrml_dyn%yytcco : '
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_RLON = ',SELF%M_RLON
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_RLAT = ',SELF%M_RLAT
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_RQX = ',SELF%M_RQX
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'M_RQY = ',SELF%M_RQY
+  WRITE(KOUTNO,*) REPEAT(' ',IDEPTHLOC) // 'NDIM = ',SELF%NDIM
+
+END SUBROUTINE PRINT_TCCO_CONFIGURATION
 !=============================================================================
 
 END MODULE INTDYNSL_MOD

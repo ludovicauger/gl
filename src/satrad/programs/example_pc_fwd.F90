@@ -9,16 +9,14 @@ PROGRAM example_pc_fwd
   !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
   !
-  !    Copyright 2010, EUMETSAT, All Rights Reserved.
+  !    Copyright 2016, EUMETSAT, All Rights Reserved.
   !
   !     *************************************************************
   !
   !     TEST PROGRAM FOR PC-RTTOV FORWARD MODEL
-  !          RTTOV VERSION 11
+  !          RTTOV VERSION 12
   !
-  ! To run this program you must have the following files
-  ! either resident in the same directory or set up as a
-  ! symbolic link:
+  ! This program requires the following files:
   !   the file containing input profiles (e.g. prof.dat)
   !   the file containing the list of channels for which
   !      to reconstruct radiances (e.g. radrec.dat) - optional
@@ -36,31 +34,24 @@ PROGRAM example_pc_fwd
   !     !======Read ===== end ===========
   !     !================================
   !
-  ! Current Code Owner: SAF NWP
-  !
-  ! Code Description:
-  !   Language:          Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
 
   ! rttov_const contains useful RTTOV constants
   USE rttov_const, ONLY :     &
-       & errorstatus_success, &
-       & errorstatus_fatal,   &
-       & inst_name,           &
-       & surftype_sea
+         errorstatus_success, &
+         errorstatus_fatal,   &
+         inst_name,           &
+         surftype_sea
 
   ! rttov_types contains definitions of all RTTOV data types
   USE rttov_types, ONLY :     &
-       & rttov_options,       &
-       & rttov_coefs,         &
-       & profile_type,        &
-       & transmission_type,   &
-       & radiance_type,       &
-       & rttov_chanprof,      &
-       & rttov_emissivity,    &
-       & rttov_pccomp
+         rttov_options,       &
+         rttov_coefs,         &
+         rttov_profile,       &
+         rttov_transmission,  &
+         rttov_radiance,      &
+         rttov_chanprof,      &
+         rttov_emissivity,    &
+         rttov_pccomp
 
   ! jpim, jprb and jplm are the RTTOV integer, real and logical KINDs
   USE parkind1, ONLY : jpim, jprb, jplm
@@ -69,17 +60,11 @@ PROGRAM example_pc_fwd
 
   IMPLICIT NONE
 
-#ifdef NECSX
-use rttov_options_default_mod
-#endif
-
 #include "rttov_direct.intfb.h"
+#include "rttov_parallel_direct.intfb.h"
 #include "rttov_read_coefs.intfb.h"
 #include "rttov_dealloc_coefs.intfb.h"
-#include "rttov_alloc_rad.intfb.h"
-#include "rttov_alloc_transmission.intfb.h"
-#include "rttov_alloc_pccomp.intfb.h"
-#include "rttov_alloc_prof.intfb.h"
+#include "rttov_alloc_direct.intfb.h"
 #include "rttov_user_options_checkinput.intfb.h"
 #include "rttov_get_pc_predictindex.intfb.h"
 #include "rttov_print_opts.intfb.h"
@@ -93,26 +78,27 @@ use rttov_options_default_mod
 
   ! RTTOV variables/structures
   !====================
-  TYPE(rttov_options)                  :: opts           ! Options structure
-  TYPE(rttov_coefs)                    :: coefs          ! Coefficients structure
-  TYPE(rttov_chanprof),    ALLOCATABLE :: chanprof(:)    ! Input channel/profile list
-  TYPE(profile_type),      ALLOCATABLE :: profiles(:)    ! Input profiles
-  LOGICAL(KIND=jplm),      ALLOCATABLE :: calcemis(:)    ! Flag to indicate calculation of emissivity within RTTOV
-  TYPE(rttov_emissivity),  ALLOCATABLE :: emissivity(:)  ! Input/output surface emissivity
-  TYPE(transmission_type)              :: transmission   ! Output transmittances
-  TYPE(radiance_type)                  :: radiance       ! Output radiances
-  TYPE(rttov_pccomp)                   :: pccomp         ! Output PC structure
-  INTEGER(KIND=jpim),      ALLOCATABLE :: channelsrec(:) ! Reconstructed radiance channel list
+  TYPE(rttov_options)             :: opts                     ! Options structure
+  TYPE(rttov_coefs)               :: coefs                    ! Coefficients structure
+  TYPE(rttov_chanprof),   POINTER :: chanprof(:)    => NULL() ! Input channel/profile list
+  LOGICAL(KIND=jplm),     POINTER :: calcemis(:)    => NULL() ! Flag to indicate calculation of emissivity within RTTOV
+  TYPE(rttov_emissivity), POINTER :: emissivity(:)  => NULL() ! Input/output surface emissivity
+  TYPE(rttov_profile),    POINTER :: profiles(:)    => NULL() ! Input profiles
+  TYPE(rttov_transmission)        :: transmission             ! Output transmittances
+  TYPE(rttov_radiance)            :: radiance                 ! Output radiances
+  TYPE(rttov_pccomp)              :: pccomp                   ! Output PC structure
+  INTEGER(KIND=jpim),     POINTER :: channelsrec(:) => NULL() ! Reconstructed radiance channel list
 
-  INTEGER(KIND=jpim)                   :: errorstatus    ! Return error status of RTTOV subroutine calls
+  INTEGER(KIND=jpim)              :: errorstatus              ! Return error status of RTTOV subroutine calls
 
-  INTEGER(KIND=jpim) :: alloc_status(10)
+  INTEGER(KIND=jpim) :: alloc_status
   CHARACTER(LEN=14)  :: NameOfRoutine = 'example_pc_fwd'
 
   ! variables for input
   !====================
   CHARACTER(LEN=256) :: coef_filename, pccoef_filename
   CHARACTER(LEN=256) :: prof_filename, radrec_filename
+  INTEGER(KIND=jpim) :: nthreads
   INTEGER(KIND=jpim) :: nlevels
   INTEGER(KIND=jpim) :: nprof
   INTEGER(KIND=jpim) :: ipcbnd, ipcreg, npcscores
@@ -120,7 +106,6 @@ use rttov_options_default_mod
   INTEGER(KIND=jpim) :: nchannels
   INTEGER(KIND=jpim) :: nchannelsrec
   INTEGER(KIND=jpim) :: nchanprof
-  INTEGER(KIND=jpim) :: asw
   LOGICAL(KIND=jplm) :: exists
   ! loop variables
   INTEGER(KIND=jpim) :: j, lo, hi
@@ -132,18 +117,18 @@ use rttov_options_default_mod
   ! The usual steps to take when running RTTOV are as follows:
   !   1. Specify required RTTOV options
   !   2. Read coefficients
-  !   3. Set up the chanprof array with the channels/profiles to simulate
-  !   4. Allocate RTTOV profile, radiance and transmittance structures
+  !   3. Allocate RTTOV input and output structures
+  !   4. Set up the chanprof array with the channels/profiles to simulate
   !   5. Read input profile(s)
   !   6. Set up surface emissivity and/or reflectance
   !   7. Call rttov_direct and store results
   !   8. Deallocate all structures and arrays
 
   ! In addition the following considerations apply to PC-RTTOV:
-  !   - can only run for profiles over sea
-  !   - surface emissivity must be calculated within RTTOV (calcemis TRUE)
-  !   - clear atmosphere or cloudy with maritime and ice clouds only (not
-  !     Baran scheme)
+  !   - some coefficients can only run for profiles over sea (unless filename includes "landsea")
+  !   - sea surface emissivity must be calculated within RTTOV (calcemis TRUE), land surface
+  !     emissivity should be provided by the UW IR emissivity atlas
+  !   - clear atmosphere only
   !   - channels for PC predictors are stored in chanprof and are fixed
   !     according to the instrument and number of predictors
   !   - number of predictors is a function of the regression set (ipcbnd, ipcreg)
@@ -155,18 +140,22 @@ use rttov_options_default_mod
   !     the ipcbnd selected for IASI
   ! See user guide for more details on these points.
 
+  ! If nthreads is greater than 1 the parallel RTTOV interface is used.
+  ! To take advantage of multi-threaded execution you must have compiled
+  ! RTTOV with openmp enabled. See the user guide and the compiler flags.
+
   errorstatus     = 0_jpim
-  alloc_status(:) = 0_jpim
 
   !=====================================================
   !========== Interactive inputs == start ==============
-  WRITE(0,*) 'enter name of rtcoef coefficient file (in current directory)'
+
+  WRITE(0,*) 'enter path of rtcoef coefficient file'
   READ(*,*) coef_filename
-  WRITE(0,*) 'enter name of PC coefficient file (in current directory)'
+  WRITE(0,*) 'enter path of PC coefficient file'
   READ(*,*) pccoef_filename
-  WRITE(0,*) 'enter name of file containing profile data (in current directory)'
+  WRITE(0,*) 'enter path of file containing profile data'
   READ(*,*) prof_filename
-  WRITE(0,*) 'enter name of file containing reconstructed channel list (in current directory)'
+  WRITE(0,*) 'enter path of file containing reconstructed channel list'
   READ(*,*) radrec_filename
   WRITE(0,*) 'enter number of profiles'
   READ(*,*) nprof
@@ -178,40 +167,43 @@ use rttov_options_default_mod
   READ(*,*) ipcreg
   WRITE(0,*) 'enter number of pcscores (1-400)'
   READ(*,*) npcscores
+  WRITE(0,*) 'enter number of threads to use'
+  READ(*,*) nthreads
 
 
   ! --------------------------------------------------------------------------
   ! 1. Initialise RTTOV options structure
   ! --------------------------------------------------------------------------
 
-! Compiler workaround. REK (11-Apr-2012)
-#ifdef NECSX
-  call rttov_options_default(opts)
-#endif
-  opts % rt_ir % pc % addpc         = .TRUE.  ! Use PC-RTTOV
-  opts % rt_ir % pc % ipcbnd        = ipcbnd
-  opts % rt_ir % pc % ipcreg        = ipcreg
+  opts % rt_ir % pc % addpc          = .TRUE.  ! Use PC-RTTOV
+  opts % rt_ir % pc % ipcbnd         = ipcbnd
+  opts % rt_ir % pc % ipcreg         = ipcreg
 
   ! In this example we reconstruct radiances if there is an input file
   ! containing a channel list
   INQUIRE(file=radrec_filename, exist=exists)
   IF (exists) THEN
-    opts % rt_ir % pc % addradrec     = .TRUE.
+    opts % rt_ir % pc % addradrec    = .TRUE.
   ELSE
-    opts % rt_ir % pc % addradrec     = .FALSE.
+    opts % rt_ir % pc % addradrec    = .FALSE.
   ENDIF
 
-  opts % interpolation % addinterp  = .TRUE.  ! Allow interpolation of input profile
-  opts % rt_all % addrefrac         = .TRUE.  ! Include refraction in path calc (always for PC)
-  opts % rt_ir % addclouds          = .FALSE. ! Don't include cloud effects
-  opts % rt_ir % addaerosl          = .FALSE. ! Don't include aerosol effects
-  opts % rt_ir % ozone_data         = .TRUE.  ! We have an ozone profile
-  opts % rt_ir % co2_data           = .FALSE. ! We do not have profiles
-  opts % rt_ir % n2o_data           = .FALSE. !   for any other constituents
-  opts % rt_ir % ch4_data           = .FALSE. !
-  opts % rt_ir % co_data            = .FALSE. !
-  opts % rt_mw % clw_data           = .FALSE. !
-  opts % rt_ir % addsolar           = .FALSE. ! Do not include solar radiation
+  opts % interpolation % addinterp   = .TRUE.  ! Allow interpolation of input profile
+  opts % interpolation % interp_mode = 1       ! Set interpolation method
+  opts % rt_all % addrefrac          = .TRUE.  ! Include refraction in path calc (always for PC)
+  opts % rt_ir % addclouds           = .FALSE. ! Don't include cloud effects
+  opts % rt_ir % addaerosl           = .FALSE. ! Don't include aerosol effects
+  opts % rt_ir % addsolar            = .FALSE. ! Do not include solar radiation
+
+  opts % rt_ir % ozone_data          = .TRUE.  ! We have an ozone profile
+  opts % rt_ir % co2_data            = .FALSE. ! We do not have profiles
+  opts % rt_ir % n2o_data            = .FALSE. !   for any other constituents
+  opts % rt_ir % ch4_data            = .FALSE. !
+  opts % rt_ir % co_data             = .FALSE. !
+  opts % rt_ir % so2_data            = .FALSE. !
+  opts % rt_mw % clw_data            = .FALSE. !
+
+  opts % config % verbose            = .TRUE.  ! Enable printing of warnings
 
   !========== Interactive inputs == end ==============
   !===================================================
@@ -220,7 +212,7 @@ use rttov_options_default_mod
   ! --------------------------------------------------------------------------
   ! 2. Read coefficients
   ! --------------------------------------------------------------------------
-  CALL rttov_read_coefs(errorstatus, coefs, opts, form_coef='formatted', &
+  CALL rttov_read_coefs(errorstatus, coefs, opts, &
                         file_coef=coef_filename, file_pccoef=pccoef_filename)
   IF (errorstatus /= errorstatus_success) THEN
     WRITE(*,*) 'fatal error reading coefficients'
@@ -236,11 +228,12 @@ use rttov_options_default_mod
 
 
   ! --------------------------------------------------------------------------
-  ! 3. Build the list of profile/channel indices in chanprof
+  ! 3. Allocate RTTOV input and output structures
   ! --------------------------------------------------------------------------
 
-  ! The channel list in chanprof is the set of predictor channels for the PC scheme.
+  ! Determine the size of the chanprof array (the number of PC-RTTOV predictor channels).
   ! This is determined by ipcbnd and ipcreg and is the same for all simulated profiles.
+  ! The channel list in chanprof is the set of predictor channels for the PC scheme.
   ! The channel list may be obtained using the rttov_get_pc_predictindex subroutine:
 
   NULLIFY(predictindex)
@@ -252,17 +245,12 @@ use rttov_options_default_mod
   nchannels = SIZE(predictindex)
   nchanprof = nchannels * nprof  ! Size of chanprof array is total number of channels over all profiles
 
-  ! Pack channels
-  ALLOCATE(chanprof(nchanprof))
-  DO j = 1, nprof
-    lo = (j - 1) * nchannels + 1
-    hi = lo + nchannels - 1
-    chanprof(lo:hi)%prof = j
-    chanprof(lo:hi)%chan = predictindex(:)
-  ENDDO
 
-  ! Read list of channels for which to reconstruct radiances
+  ! Determine the number of reconstructed radiances per profile (nchannels_rec)
+  nchannelsrec = 0
   IF (opts % rt_ir % pc % addradrec) THEN
+
+    ! Read list of channels for which to reconstruct radiances
     OPEN(iup, file=TRIM(radrec_filename), status='old', iostat=ios)
     IF (ios /= 0) THEN
       WRITE(*,*) 'error opening radrec file ios= ', ios
@@ -297,87 +285,46 @@ use rttov_options_default_mod
     CLOSE(iup)
   ENDIF
 
+  ! Ensure we don't have unassociated pointers below when addradrec is FALSE
+  IF (nchannelsrec <= 0) ALLOCATE(channelsrec(0))
+
+
+  ! Allocate structures for rttov_direct
+  CALL rttov_alloc_direct(                  &
+        errorstatus,                        &
+        1_jpim,                             &  ! 1 => allocate
+        nprof,                              &
+        nchanprof,                          &
+        nlevels,                            &
+        chanprof,                           &
+        opts,                               &
+        profiles,                           &
+        coefs,                              &
+        transmission,                       &
+        radiance,                           &
+        calcemis=calcemis,                  &
+        emissivity=emissivity,              &
+        npcscores=npcscores * nprof,        &
+        nchannels_rec=nchannelsrec * nprof, &
+        pccomp=pccomp,                      &
+        init=.TRUE._jplm)
+  IF (errorstatus /= errorstatus_success) THEN
+    WRITE(*,*) 'allocation error for rttov_direct structures'
+    CALL rttov_exit(errorstatus)
+  ENDIF
+
 
   ! --------------------------------------------------------------------------
-  ! 4. Allocate profiles, radiance and transmittance structures
+  ! 4. Build the list of profile/channel indices in chanprof
   ! --------------------------------------------------------------------------
 
-  asw = 1 ! Switch for allocation passed into RTTOV subroutines
-
-  ! Allocate input profile arrays
-  ALLOCATE(profiles(nprof), stat=alloc_status(1))
-  IF (ANY(alloc_status /= 0)) THEN
-    WRITE(*,*) 'mem allocation error for profile array'
-    CALL rttov_exit(errorstatus_fatal)
-  ENDIF
-  CALL rttov_alloc_prof(         &
-      & errorstatus,             &
-      & nprof,                   &
-      & profiles,                &
-      & nlevels,                 &
-      & opts,                    &
-      & asw,                     &
-      & coefs=coefs,             &
-      & init=.TRUE._jplm         )
-  IF (errorstatus /= errorstatus_success) THEN
-    WRITE(*,*) 'allocation error for profile arrays'
-    CALL rttov_exit(errorstatus)
-  ENDIF
-
-  ! Allocate output radiance arrays
-  CALL rttov_alloc_rad( &
-      & errorstatus,    &
-      & nchanprof,      &
-      & radiance,       &
-      & nlevels-1_jpim, &
-      & asw)
-  IF (errorstatus /= errorstatus_success) THEN
-    WRITE(*,*) 'allocation error for radiance arrays'
-    CALL rttov_exit(errorstatus)
-  ENDIF
-
-  ! Allocate transmittance structure
-  CALL rttov_alloc_transmission( &
-      & errorstatus,             &
-      & transmission,            &
-      & nlevels-1_jpim,          &
-      & nchanprof,               &
-      & asw,                     &
-      & init=.TRUE._jplm)
-  IF (errorstatus /= errorstatus_success) THEN
-    WRITE(*,*) 'allocation error for transmission arrays'
-    CALL rttov_exit(errorstatus)
-  ENDIF
-
-  ! Allocate pccomp structure for output PC scores and reconstructed radiances
-  IF (opts % rt_ir % pc % addradrec) THEN
-    CALL rttov_alloc_pccomp(  &
-        & errorstatus,        &
-        & pccomp,             &
-        & npcscores * nprof,  &
-        & asw,                &
-        & init = .TRUE._jplm, &
-        & nchannels_rec = nchannelsrec * nprof)
-  ELSE
-    CALL rttov_alloc_pccomp( &
-        & errorstatus,       &
-        & pccomp,            &
-        & npcscores * nprof, &
-        & asw,               &
-        & init = .TRUE._jplm)
-  ENDIF
-  IF (errorstatus /= errorstatus_success) THEN
-    WRITE(*,*) 'allocation error for pccomp arrays'
-    CALL rttov_exit(errorstatus)
-  ENDIF
-
-  ! Allocate arrays for surface emissivity
-  ALLOCATE(calcemis(nchanprof), stat=alloc_status(1))
-  ALLOCATE(emissivity(nchanprof), stat=alloc_status(2))
-  IF (ANY(alloc_status /= 0)) THEN
-    WRITE(*,*) 'mem allocation error for emissivity arrays'
-    CALL rttov_exit(errorstatus_fatal)
-  ENDIF
+  ! Populate chanprof using the channel list obtained above in predictindex(:)
+  DO j = 1, nprof
+    lo = (j - 1) * nchannels + 1
+    hi = lo + nchannels - 1
+    chanprof(lo:hi)%prof = j
+    chanprof(lo:hi)%chan = predictindex(:)
+  ENDDO
 
 
   ! --------------------------------------------------------------------------
@@ -385,7 +332,8 @@ use rttov_options_default_mod
   ! --------------------------------------------------------------------------
 
   !===============================================
-  !========== READ profiles == start =============
+  !========== Read profiles == start =============
+
   OPEN(iup, file=TRIM(prof_filename), status='old', iostat=ios)
   IF (ios /= 0) THEN
     WRITE(*,*) 'error opening profile file ios= ', ios
@@ -393,10 +341,15 @@ use rttov_options_default_mod
   ENDIF
   CALL rttov_skipcommentline(iup, errorstatus)
 
+  ! Read gas units for profiles
+  READ(iup,*) profiles(1) % gas_units
+  profiles(:) % gas_units = profiles(1) % gas_units
+  CALL rttov_skipcommentline(iup, errorstatus)
+
   ! Loop over all profiles and read data for each one
   DO iprof = 1, nprof
 
-    ! READ pressure (hPa), temp (K), WV (ppmv), O3 (ppmv)
+    ! Read pressure (hPa), temp (K), WV, O3 (gas units ppmv or kg/kg - as read above)
     READ(iup,*) profiles(iprof) % p(:)
     CALL rttov_skipcommentline(iup, errorstatus)
     READ(iup,*) profiles(iprof) % t(:)
@@ -408,11 +361,10 @@ use rttov_options_default_mod
 
     ! 2 meter air variables
     READ(iup,*) profiles(iprof) % s2m % t, &
-              & profiles(iprof) % s2m % q, &
-              & profiles(iprof) % s2m % p, &
-              & profiles(iprof) % s2m % u, &
-              & profiles(iprof) % s2m % v, &
-              & profiles(iprof) % s2m % wfetc
+                profiles(iprof) % s2m % q, &
+                profiles(iprof) % s2m % p, &
+                profiles(iprof) % s2m % u, &
+                profiles(iprof) % s2m % v
     CALL rttov_skipcommentline(iup, errorstatus)
 
     ! Skin temperature
@@ -421,14 +373,15 @@ use rttov_options_default_mod
 
     ! Elevation and latitude
     READ(iup,*) profiles(iprof) % elevation, &
-              & profiles(iprof) % latitude
+                profiles(iprof) % latitude
     CALL rttov_skipcommentline(iup, errorstatus)
 
     ! Satellite zenith angle
     READ(iup,*) profiles(iprof) % zenangle
     CALL rttov_skipcommentline(iup, errorstatus)
 
-    ! Surface type must be sea
+    ! Set surface type (for land surfaces the UW IR emissivity
+    ! atlas is recommended - see example_atlas_fwd.F90)
     profiles(iprof) % skin % surftype = surftype_sea
 
   ENDDO
@@ -442,7 +395,7 @@ use rttov_options_default_mod
   ! 6. Specify surface emissivity
   ! --------------------------------------------------------------------------
 
-  ! For PC-RTTOV calcemis must be true
+  ! For PC-RTTOV calcemis must be true for sea surfaces
   emissivity(:) % emis_in = 0._jprb
   calcemis(:) = .TRUE.
 
@@ -450,32 +403,33 @@ use rttov_options_default_mod
   ! --------------------------------------------------------------------------
   ! 7. Call RTTOV forward model
   ! --------------------------------------------------------------------------
-  IF (opts % rt_ir % pc % addradrec) THEN
+  IF (nthreads <= 1) THEN
     CALL rttov_direct(                 &
-          & errorstatus,               &! out   error flag
-          & chanprof,                  &! in    channel and profile index structure
-          & opts,                      &! in    options structure
-          & profiles,                  &! in    profile array
-          & coefs,                     &! in    coefficients strucutre
-          & transmission,              &! inout computed transmittances for predictors
-          & radiance,                  &! inout computed radiances for predictors
-          & calcemis     = calcemis,   &! in    flag for internal emissivity calcs
-          & emissivity   = emissivity, &! inout input/output emissivities per channel
-          & pccomp       = pccomp,     &! inout computed PC scores
-          & channels_rec = channelsrec) ! in    reconstructed channel list
-
+            errorstatus,               &! out   error flag
+            chanprof,                  &! in    channel and profile index structure
+            opts,                      &! in    options structure
+            profiles,                  &! in    profile array
+            coefs,                     &! in    coefficients structure
+            transmission,              &! inout computed transmittances for predictors
+            radiance,                  &! inout computed radiances for predictors
+            calcemis     = calcemis,   &! in    flag for internal emissivity calcs
+            emissivity   = emissivity, &! inout input/output emissivities per channel
+            pccomp       = pccomp,     &! inout computed PC scores
+            channels_rec = channelsrec) ! in    reconstructed channel list
   ELSE
-    CALL rttov_direct(                &
-          & errorstatus,              &! out   error flag
-          & chanprof,                 &! in    channel and profile index structure
-          & opts,                     &! in    options structure
-          & profiles,                 &! in    profile array
-          & coefs,                    &! in    coefficients strucutre
-          & transmission,             &! inout computed transmittances for predictors
-          & radiance,                 &! inout computed radiances for predictors
-          & calcemis    = calcemis,   &! in    flag for internal emissivity calcs
-          & emissivity  = emissivity, &! inout input/output emissivities per channel
-          & pccomp      = pccomp)      ! inout computed PC scores
+    CALL rttov_parallel_direct(        &
+            errorstatus,               &! out   error flag
+            chanprof,                  &! in    channel and profile index structure
+            opts,                      &! in    options structure
+            profiles,                  &! in    profile array
+            coefs,                     &! in    coefficients structure
+            transmission,              &! inout computed transmittances for predictors
+            radiance,                  &! inout computed radiances for predictors
+            calcemis     = calcemis,   &! in    flag for internal emissivity calcs
+            emissivity   = emissivity, &! inout input/output emissivities per channel
+            pccomp       = pccomp,     &! inout computed PC scores
+            channels_rec = channelsrec,&! in    reconstructed channel list
+            nthreads     = nthreads)    ! in    number of threads to use
   ENDIF
 
   IF (errorstatus /= errorstatus_success) THEN
@@ -501,9 +455,6 @@ use rttov_options_default_mod
 
   DO iprof = 1, nprof
 
-    !
-    !     OUTPUT RESULTS
-    !
     WRITE(ioout,*)' '
     WRITE(ioout,*)' Profile ', iprof
 
@@ -527,7 +478,7 @@ use rttov_options_default_mod
       WRITE(ioout, '(10(G15.6E3))') pccomp % total_pccomp (lo:hi)
       WRITE(ioout,*) ')'
 
-     WRITE(ioout,*)' '
+      WRITE(ioout,*)' '
       WRITE(ioout,*) 'Brightness temp equivalent to radiances reconstructed using PCs'
       WRITE(ioout, '(A," = (")' ) 'PCCOMP%BT_PCCOMP'
       WRITE(ioout, '(10(G15.6E3))') pccomp % bt_pccomp (lo:hi)
@@ -550,43 +501,37 @@ use rttov_options_default_mod
   ! --------------------------------------------------------------------------
   ! 8. Deallocate all RTTOV arrays and structures
   ! --------------------------------------------------------------------------
-  DEALLOCATE (chanprof,    stat=alloc_status(1))
-  DEALLOCATE (emissivity,  stat=alloc_status(2))
-  DEALLOCATE (calcemis,    stat=alloc_status(3))
-  IF (ALLOCATED(channelsrec))   DEALLOCATE (channelsrec, stat=alloc_status(4))
-  IF (ASSOCIATED(predictindex)) DEALLOCATE (predictindex, stat=alloc_status(5))
-  IF (ANY(alloc_status /= 0)) THEN
+  IF (ASSOCIATED(predictindex)) DEALLOCATE (predictindex, stat=alloc_status)
+  IF (alloc_status /= 0) THEN
     WRITE(*,*) 'mem dellocation error'
   ENDIF
 
-  asw = 0 ! Switch for deallocation passed into RTTOV subroutines
-
-  ! Deallocate radiance arrays
-  CALL rttov_alloc_rad(errorstatus, nchannels, radiance, nlevels-1_jpim, asw)
-  IF(errorstatus /= errorstatus_success) THEN
-    WRITE(*,*) 'radiance deallocation error'
+  IF (ASSOCIATED(channelsrec)) DEALLOCATE (channelsrec, stat=alloc_status)
+  IF (alloc_status /= 0) THEN
+    WRITE(*,*) 'mem dellocation error'
   ENDIF
 
-  ! Deallocate transmission arrays
-  CALL rttov_alloc_transmission(errorstatus, transmission, nlevels-1_jpim, nchannels, asw)
+  ! Deallocate structures for rttov_direct
+  CALL rttov_alloc_direct(                  &
+        errorstatus,                        &
+        0_jpim,                             &  ! 0 => deallocate
+        nprof,                              &
+        nchanprof,                          &
+        nlevels,                            &
+        chanprof,                           &
+        opts,                               &
+        profiles,                           &
+        coefs,                              &
+        transmission,                       &
+        radiance,                           &
+        calcemis=calcemis,                  &
+        emissivity=emissivity,              &
+        npcscores=npcscores * nprof,        &
+        nchannels_rec=nchannelsrec * nprof, &
+        pccomp=pccomp)
   IF (errorstatus /= errorstatus_success) THEN
-    WRITE(*,*) 'transmission deallocation error'
-  ENDIF
-
-  ! Deallocate pccomp arrays
-  CALL rttov_alloc_pccomp(errorstatus, pccomp, npcscores * nprof, asw)
-  IF(errorstatus /= errorstatus_success) THEN
-    WRITE(*,*) 'pccomp deallocation error'
-  ENDIF
-
-  ! Deallocate profile arrays
-  CALL rttov_alloc_prof(errorstatus, nprof, profiles, nlevels, opts, asw)
-  IF (errorstatus /= errorstatus_success .or. alloc_status(1) /= 0) THEN
-    WRITE(*,*) 'profile deallocation error'
-  ENDIF
-  DEALLOCATE(profiles, stat=alloc_status(1))
-  IF (alloc_status(1) /= 0) THEN
-    WRITE(*,*) 'mem deallocation error for profile array'
+    WRITE(*,*) 'deallocation error for rttov_direct structures'
+    CALL rttov_exit(errorstatus)
   ENDIF
 
   CALL rttov_dealloc_coefs(errorstatus, coefs)

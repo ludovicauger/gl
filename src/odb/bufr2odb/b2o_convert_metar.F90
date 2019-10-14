@@ -14,20 +14,19 @@ real(kind=b2o_double), pointer :: conv(:,:)
 real(kind=b2o_double), pointer :: conv_body(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 
-real(kind=b2o_double) :: lat, lon
+real(kind=b2o_double) :: station_height
 
-integer(kind=b2o_int) :: satid
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int) :: g_bias
 integer(kind=b2o_int), parameter :: n_variables = 8
-integer(kind=b2o_int) :: rdbflag
+integer(kind=b2o_int) :: report_rdbflag, datum_rdbflag
 integer(kind=b2o_int) :: iobs, jobs
-integer(kind=b2o_int) :: start
-integer(kind=b2o_int) :: time_period
 
 character(len=16) :: statid
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -48,67 +47,41 @@ subset_loop: do while(b2o_next_subset(handle))
 
   iobs = iobs + 1
 
-  call b2o_get_string(handle, 001063, statid)
+  call b2o_get_string(handle, "icaoLocationIndicator", statid)
 
-  rdbflag = 0
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon, rdbflag)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-  call b2o_get_rdbflag(handle, 007001, 3, rdbflag)
+  report_rdbflag = b2o_get_rdbflag(handle, "heightOfStation", 3, 0)
 
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_rdbflag) = rdbflag
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = 1
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle, report_rdbflag)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle, report_rdbflag)
+  hdr(iobs,hdr_report_rdbflag) = report_rdbflag
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_numlev) = 1
 
-  if (b2o_is_present(handle, 007001)) then
-    hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
-  else
-    hdr(iobs,i_stalt) = 0.0_b2o_double
-  end if
+  station_height = b2o_get_real(handle, "heightOfStation")
 
-  conv(iobs,idx_conv%n_station_type) = b2o_get_real(handle, 002001)
+  hdr(iobs,hdr_stalt) = station_height
+  conv(iobs,conv_station_type) = b2o_get_real(handle, "stationType")
+
+  datum_rdbflag = b2o_get_rdbflag(handle, "heightOfStation", 27, 0)
 
   ! Station level pressure
 
-  jobs = jobs + 1
+  call append("nonCoordinatePressure", g_ps)
 
-  rdbflag = 0
-  if (b2o_is_present(handle, 007001)) then
-    body(jobs,j_press) = b2o_get_real(handle, 007001)
-    call b2o_get_rdbflag(handle, 007001, 27, rdbflag)
-  else
-    body(jobs,j_press) = 0.0_b2o_double
-  end if
+  ! Temperature, dew point and (reserved) 2m relative humidity
 
-  call b2o_get_rdbflag(handle, 010004, 12, rdbflag)
-
-  body(jobs,j_varno) = g_ps
-  body(jobs,j_vertco_type) = g_gpheight
-  body(jobs,j_rdbflag) = rdbflag
-  body(jobs,j_obsvalue) = b2o_get_real(handle, 010004)
-  conv_body(jobs,idx_conv_body%n_ppcode) = 1
-
-  g_bias = b2o_find_group(handle, 225000, index=4, value=40, last=.true.)
-  body(jobs,j_biascorr) = b2o_get_real(handle, 010004, group=g_bias)
-
-  ! Temperature, dew point and (reserved) relative humidity at 2m
-
-  call set_variable(handle, 012001, g_t2m) 
-  call set_variable(handle, 012003, g_td2m) 
-  call set_variable(handle, 0, g_rh2m) 
+  call append("airTemperature", g_t2m)
+  call append("dewpointTemperature", g_td2m)
+  call append("", g_rh2m)
 
   ! Wind direction, speed and (reserved) u/v components
 
-  call set_variable(handle, 011001, g_dd)
-  call set_variable(handle, 011002, g_ff)
-  call set_variable(handle, 0, g_u10m) 
-  call set_variable(handle, 0, g_v10m) 
+  call append("windDirection", g_dd)
+  call append("windSpeed", g_ff)
+  call append("", g_u10m)
+  call append("", g_v10m)
 
 end do subset_loop
 
@@ -116,6 +89,7 @@ if (lhook) call dr_hook('b2o_convert_metar',1,zhook_handle)
 
 contains
 
+<<<<<<< HEAD
 subroutine set_variable(handle, descriptor, varno)
 
     implicit none
@@ -127,35 +101,29 @@ subroutine set_variable(handle, descriptor, varno)
     real(kind=b2o_double) :: press
     real(kind=b2o_double) :: obsvalue
     real(kind=b2o_hookt) :: hook_handle
+=======
+subroutine append(key, varno)
+>>>>>>> mf-CY46T1_bf.02
 
-    if (lhook) call dr_hook("b2o_convert_metar:set_variable", 0, hook_handle)
-
-    ppcode = 0
-    rdbflag = 0
-    press = 0.0_b2o_double
-    obsvalue = -nvind
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
 
     jobs = jobs + 1
 
-    if (b2o_is_present(handle, 007001)) then
-      call b2o_get_rdbflag(handle, 007001, 27, rdbflag)
-      press = b2o_get_real(handle, 007001)
-      ppcode = 1
+    body(jobs,body_varno) = varno
+    body(jobs,body_vertco_type) = g_gpheight
+    body(jobs,body_vertco_reference_1) = station_height
+    body(jobs,body_datum_rdbflag) = b2o_get_rdbflag(handle, key, 12, datum_rdbflag)
+    body(jobs,body_obsvalue) = b2o_get_real(handle, key)
+    conv_body(jobs,conv_body_ppcode) = 1
+
+    ! Pressure bias correction
+
+    if (varno == g_ps) then
+        if (b2o_is_defined(handle, "nonCoordinatePressure->differenceStatisticalValue")) then
+            body(jobs,body_biascorr) = b2o_get_real(handle, "nonCoordinatePressure->differenceStatisticalValue", nesting=-1)
+        end if
     end if
-
-    if (descriptor /= 0) then
-        call b2o_get_rdbflag(handle, descriptor, 12, rdbflag)
-        obsvalue = b2o_get_real(handle, descriptor)
-    end if
-
-    body(jobs,j_varno) = varno
-    body(jobs,j_vertco_type) = g_gpheight
-    body(jobs,j_press) = press
-    body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_obsvalue) = obsvalue
-    conv_body(jobs,idx_conv_body%n_ppcode) = ppcode
-
-    if (lhook) call dr_hook("b2o_convert_metar:set_variable", 1, hook_handle)
 
 end subroutine
 

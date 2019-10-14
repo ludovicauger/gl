@@ -1,4 +1,4 @@
-SUBROUTINE RDFA2GP (YDGEOMETRY, KFIELDG, PBUF, YDFLDSC, KUNIT, KFILE)
+SUBROUTINE RDFA2GP (YDGEOMETRY, YDRIP, KFIELDG, PBUF, YDFLDSC, KUNIT, KFILE, YDML_LBC)
 
 !**** *RDFA2GP*  - Read fields from one or several FA files and 
 !                  distribute
@@ -13,35 +13,39 @@ SUBROUTINE RDFA2GP (YDGEOMETRY, KFIELDG, PBUF, YDFLDSC, KUNIT, KFILE)
 !      P. Marguinaud : 10-10-2013 : Use DIST_GRID & EDIST_GRID
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
-!     P. Marguinaud : 10-10-2014 : Read fields in file order
+!      P. Marguinaud : 10-10-2014 : Read fields in file order
+!      O. Marsden      April 2017 : Add YDML_LBC argument for accessing TEFRLC and NEN2
 !------------------------------------------------------------------------------
 
+USE YOMRIP       , ONLY : TRIP
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMHOOK, ONLY : LHOOK, DR_HOOK
+USE PARKIND1     , ONLY : JPIM, JPRB
+USE YOMHOOK      , ONLY : LHOOK, DR_HOOK
 
-USE YOMCT0, ONLY : LELAM
-USE YOMMP0, ONLY : NPROC, MYPROC, NSTRIN, NPRINTLEV
-USE YOMLUN, ONLY : NULOUT, NULERR
+USE YOMCT0       , ONLY : LELAM
+USE YOMMP0       , ONLY : NPROC, MYPROC, NSTRIN, NPRINTLEV
+USE YOMLUN       , ONLY : NULOUT, NULERR
 
 USE IOFLDDESC_MOD, ONLY : IOFLDDESC
-USE FA_MOD,        ONLY : FA_COM, FA_COM_DEFAULT
-USE FADUP_MOD,     ONLY : FADUPN1, FADUPN2, FADUPN3, FADUPN4,&
-                        & FADUP_PARAMS
-USE MFIOOPTS_MOD, ONLY : MFIOOPTS_GETOPTS, MFIOOPTS
-USE OML_MOD, ONLY : OML_NUM_THREADS, OML_MY_THREAD
-USE ELBC0B_MOD,ONLY : YRELBC0B
+USE FA_MOD       , ONLY : FA_COM, FA_COM_DEFAULT
+USE FADUP_MOD    , ONLY : FADUPN1, FADUPN2, FADUPN3, FADUPN4,&
+ &                        FADUP_PARAMS
+USE MFIOOPTS_MOD , ONLY : MFIOOPTS_GETOPTS, MFIOOPTS
+USE OML_MOD      , ONLY : OML_NUM_THREADS, OML_MY_THREAD
+USE YEMLBC_MODEL   , ONLY : TELBC_MODEL
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE (GEOMETRY),     INTENT (IN)  :: YDGEOMETRY
+TYPE (GEOMETRY)    , INTENT (IN)  :: YDGEOMETRY
+TYPE (TRIP)        , INTENT (IN)  :: YDRIP
 INTEGER (KIND=JPIM), INTENT (IN)  :: KFIELDG 
-REAL (KIND=JPRB),    INTENT (OUT) :: PBUF (YDGEOMETRY%YRGEM%NGPTOT, KFIELDG, 1)
-TYPE (IOFLDDESC),    INTENT (IN)  :: YDFLDSC (:) 
+REAL (KIND=JPRB)   , INTENT (OUT) :: PBUF (YDGEOMETRY%YRGEM%NGPTOT, KFIELDG, 1)
+TYPE (IOFLDDESC)   , INTENT (IN)  :: YDFLDSC (KFIELDG) 
 INTEGER (KIND=JPIM), INTENT (IN),  OPTIONAL :: KUNIT           ! Used if present
 INTEGER (KIND=JPIM), INTENT (IN),  OPTIONAL :: KFILE           ! Used if present and KUNIT not present
+TYPE (TELBC_MODEL),  INTENT (IN),  OPTIONAL :: YDML_LBC 
 
 !------------------------------------------------------------------------------
 
@@ -102,12 +106,12 @@ LLCHKF = .TRUE.
 IF (PRESENT (KUNIT)) THEN
   IUNIT = KUNIT
 ELSEIF (PRESENT (KFILE)) THEN
-  CALL OPENFA(YDGEOMETRY,KFILE, IUNIT)
+  CALL OPENFA (YDGEOMETRY, YDRIP, KFILE, IUNIT, YDML_LBC=YDML_LBC)
   SELECT CASE (KFILE)
     CASE (9) ! Lateral coupling
      LLFULL = .FALSE.
      LLCHKF = .TRUE.
-    CASE (13, 14) ! SURFEX initial conditions (YRELBC0B is not ready when these files are read)
+    CASE (13, 14) ! SURFEX initial conditions (YRML_LBC is not ready when these files are read)
      LLFULL = .TRUE.
      LLCHKF = .FALSE.
   END SELECT
@@ -197,11 +201,15 @@ IF (IPFLD (MYPROC) > 0) THEN
     IF (ILONG > 0) THEN
 
       IF (LLCHKF) THEN
-        CALL FANION_MT (YLFA, IREP, IUNIT, YLFLDSC(JFLDG)%CPREF, ILEV, &
+        CALL FANION_MT (YLFA, IREP, IUNIT, YLFLDSC(JFLDG)%CPREF, ILEV,&
                       & YLFLDSC(JFLDG)%CSUFF, LLEXIS, LLCOSP, INGRIB, IARG1, IARG2, IARG3)
         
         IF (INGRIB == 4) THEN
+<<<<<<< HEAD
           IF (ILEV <= YRELBC0B%NEN2 .OR. LLFULL) THEN
+=======
+          IF (ILEV <= YDML_LBC%NEN2 .OR. LLFULL) THEN
+>>>>>>> mf-CY46T1_bf.02
 !$OMP CRITICAL
             WRITE (NULOUT, *) 'RDFA2GP: FIELD '//TRIM (CLNOMA (1:ILNOMA))//' SHOULD NOT BE HOLLOW'
             WRITE (NULERR, *) 'RDFA2GP: FIELD '//TRIM (CLNOMA (1:ILNOMA))//' SHOULD NOT BE HOLLOW'
@@ -213,8 +221,9 @@ IF (IPFLD (MYPROC) > 0) THEN
      
 ! Field was found
 
-      CALL FACILO_MT (YLFA, IREP, IUNIT, YLFLDSC(JFLDG)%CPREF, ILEV,&
-                    & YLFLDSC(JFLDG)%CSUFF, ZFIELDBUF(:,JFLDL), .FALSE.)
+      CALL FACILO_MT (YLFA, IREP, IUNIT, YLFLDSC(JFLDG)%CPREF, ILEV,     &
+                    & YLFLDSC(JFLDG)%CSUFF, ZFIELDBUF(:,JFLDL), .FALSE., &
+                    & YLFLDSC(JFLDG)%LUNDF, YLFLDSC(JFLDG)%XUNDF)
 
     ELSEIF (.NOT. LLABORT) THEN
 

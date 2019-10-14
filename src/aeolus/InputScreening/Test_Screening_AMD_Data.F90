@@ -11,10 +11,10 @@ program Test_Screening_AMD_Data
   ! 27-Feb-2014  J. de Kloe  adapt to changes in DirectBinary module
   ! 13-Nov-2014  M. Rennie   Now reads in Aux_par AMD screening params
   !                          and calls updated Screen_AMD_data
+  ! 22-Aug-2016  M. Rennie   Fix issue for checking if nadir/off-nadir available
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_DataStructure, only: AMD_HDR_DataType, &
                                AMD_BRC_DataType, &
                                Init_AMD_HDR_DataStructure, &
@@ -144,6 +144,11 @@ program Test_Screening_AMD_Data
   IF (error_flag .ne. no_error) &
        call program_abort(error_flag,"AllocateAMDinputScreening")
 
+  ! fill DSR_info
+  DSR_info(1)=nr_of_AMD_profiles
+  DSR_info(2)=Temp_Num_AMD_BRC_DS1
+  DSR_info(3)=Temp_Num_AMD_BRC_DS2
+
   do i=1,nr_of_AMD_profiles
      ! init this AMD DSR
      Num_Model_Layers = 0 ! For initialization purposes
@@ -181,18 +186,18 @@ program Test_Screening_AMD_Data
      END IF
 
      print *, 'TEST: i',i
-     DSR_info(1)=i
-     DSR_info(2)=Temp_Num_AMD_BRC_DS1
-     DSR_info(3)=Temp_Num_AMD_BRC_DS2
+
      ! call the the AMD screening
      call Screen_AMD_Data(AMD(i), AMD_Headers, &
                           L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params, &
-                          WorkingData%AMD_InputScreening(i), DSR_info, error_flag)
+                          WorkingData%AMD_InputScreening(i), i, DSR_info, error_flag)
 
   end do
 
   ! clean up
-  call DeleteWorkingData(WorkingData)
+  call DeleteWorkingData(WorkingData, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"DeleteWorkingData")
 
   IF (associated(AMD)) THEN
      DO i = 1, size(AMD)

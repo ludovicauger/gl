@@ -645,7 +645,7 @@ INTEGER(KIND=JPIM), intent(in) :: nrows, target
 GEN_TYPE, intent(inout) :: a(:,:)  ! Not actually updated
 INTEGER(KIND=JPIM), intent(in) , optional :: group_by(:), idx(:)
 GEN_TYPE,intent(out), optional :: grplist(:,:)
-REAL(KIND=JPRB),  intent(out), optional :: result(:)
+REAL(KIND=JPRD),  intent(out), optional :: result(:)
 INTEGER(KIND=JPIM), allocatable :: nidx(:)
 INTEGER(KIND=JPIM) n, ngrp, ncols, rc, j, nkeys, i, i1, ndupl
 logical LL_count, LL_sum, LL_avg, LL_max, LL_min

@@ -1,5 +1,5 @@
 !OPTION! -O nomove
-SUBROUTINE SUGRCLIA (YDGEOMETRY, YDSURF, LDINT, KLI)
+SUBROUTINE SUGRCLIA(YDGEOMETRY,YDSURF,YDMCC,YDRIP,YDML_LBC,LDINT,KLI,KINITMONTH)
 
 !**** *SUGRCLIA*  - Initialize the clim. gridpoint fields from *FA*
 
@@ -15,6 +15,7 @@ SUBROUTINE SUGRCLIA (YDGEOMETRY, YDSURF, LDINT, KLI)
 !        ------------------
 !         LDINT   - .TRUE. to make time interpolated fields
 !         KLI     - Number of climatology files actually read
+!         KINITMONTH : month of the initial file ; used to control the climatology, if provided in the interface
 
 !        Implicit arguments :
 !        --------------------
@@ -54,32 +55,39 @@ SUBROUTINE SUGRCLIA (YDGEOMETRY, YDSURF, LDINT, KLI)
 !        P. Marguinaud: 10-Oct-2014 Cleaning
 !     ------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
+USE YOMMCC             , ONLY : TMCC
+USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMMP0   , ONLY : MYPROC
-USE YOMRIP0  , ONLY : NINDAT
-USE QACLIM   , ONLY : LCLIM
-USE MPL_MODULE, ONLY : MPL_BROADCAST
+USE YOMRIP             , ONLY : TRIP
+USE PARKIND1           , ONLY : JPIM, JPRB
+USE YOMHOOK            , ONLY : LHOOK, DR_HOOK
+USE YOMLUN             , ONLY : NULOUT
+USE YOMMP0             , ONLY : MYPROC
+USE YOMRIP0            , ONLY : NINDAT
+USE QACLIM             , ONLY : LCLIM
+USE MPL_MODULE         , ONLY : MPL_BROADCAST
 
-USE IOGRCLIA_MOD, ONLY :&
-                        & NIOGRCLIACT_READ,   &
-                        & IOGRCLIA_COUNT,     &
-                        & IOGRCLIA_SELECTD,   &
-                        & IOGRCLIA_SELECTF
-
-USE IOFLDDESC_MOD, ONLY : IOFLDDESC
+USE IOGRCLIA_MOD       , ONLY :&
+                               & NIOGRCLIACT_READ,   &
+                               & IOGRCLIA_COUNT,     &
+                               & IOGRCLIA_SELECTD,   &
+                               & IOGRCLIA_SELECTF
+USE YEMLBC_MODEL         , ONLY : TELBC_MODEL
+USE IOFLDDESC_MOD      , ONLY : IOFLDDESC
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),    INTENT(IN)    :: YDGEOMETRY
-TYPE(TSURF),       INTENT(INOUT) :: YDSURF
+TYPE(GEOMETRY)    ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
+TYPE(TMCC)        ,INTENT(INOUT) :: YDMCC
+TYPE(TRIP)        ,INTENT(INOUT) :: YDRIP
+TYPE(TELBC_MODEL) ,INTENT(IN)    :: YDML_LBC
 LOGICAL           ,INTENT(IN)    :: LDINT 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLI 
+INTEGER(KIND=JPIM),INTENT(IN), OPTIONAL :: KINITMONTH
+
 !     ------------------------------------------------------------------
 INTEGER(KIND=JPIM) :: IREP, J
 INTEGER(KIND=JPIM) :: IDIM                      ! Number of files to read
@@ -114,7 +122,7 @@ KLI = 0
 LCLIM = .FALSE.
 
 IFNUM = 0
-CALL IOGRCLIA_COUNT(YDGEOMETRY,YDSURF,NIOGRCLIACT_READ, IFNUM)
+CALL IOGRCLIA_COUNT(YDGEOMETRY,YDSURF,YDMCC,NIOGRCLIACT_READ,IFNUM)
 
 IF (IFNUM > 0) THEN
 
@@ -122,15 +130,18 @@ IF (IFNUM > 0) THEN
     IDIM = 2
     IFILE (1) = 17_JPIM
     IFILE (2) = 18_JPIM
+    DO J = 1, IDIM
+      CALL OPENFA (YDGEOMETRY, YDRIP, IFILE(J), IUNTIN(J), &
+                 & KDATE=IDATEF(:,J), YDML_LBC=YDML_LBC)
+    ENDDO
   ELSE
     IDIM = 1
     IFILE = 10
+    CALL OPENFA (YDGEOMETRY, YDRIP, IFILE(1), IUNTIN(1), YDML_LBC=YDML_LBC, &
+               & KDATE=IDATEF(:,1),KINITMONTH=KINITMONTH)
   ENDIF
 
-  DO J = 1, IDIM
-    CALL OPENFA(YDGEOMETRY,IFILE(J), IUNTIN(J), KDATE=IDATEF(:,J))
-  ENDDO
-
+  WRITE(NULOUT,*) 'CB SUGRCLIA IDIM = ',IDIM,' LDINT = ',LDINT
   IF (MYPROC == 1) THEN
 
 ! Compute ZALFA
@@ -149,9 +160,9 @@ IF (IFNUM > 0) THEN
       CALL SUTIMINCLI (NDD(NINDAT), NMM(NINDAT), NCCAA(NINDAT),&
                      & IMMCLI, NULOUT, LLFILE, ZALFA)
     ELSE
-      LLFILE = .TRUE.
+      LLFILE(:) = .TRUE.
     ENDIF
-    
+    WRITE(NULOUT,*) 'CB SUGRCLIA (1) LLFILE = ',LLFILE
   ENDIF
 
 ! Broadcast parameters computed by #1
@@ -162,16 +173,18 @@ IF (IFNUM > 0) THEN
 
   KLI = COUNT (LLFILE)
 
+  WRITE(NULOUT,*) 'CB SUGRCLIA (2) LLFILE = ',LLFILE
 ! Get fields ids
 
   ALLOCATE (YLFLDSC (IFNUM), ZGPBUFL (YDGEOMETRY%YRGEM%NGPTOT, IFNUM, IDIM))
 
-  CALL IOGRCLIA_SELECTD (YDGEOMETRY, YDSURF, NIOGRCLIACT_READ, YLFLDSC)
+  CALL IOGRCLIA_SELECTD(YDGEOMETRY,YDSURF,YDMCC,NIOGRCLIACT_READ,YLFLDSC)
 
 ! Read & distribute
   DO J = 1, IDIM
     IF (LLFILE (J)) THEN
-      CALL RDFA2GP (YDGEOMETRY, IFNUM, ZGPBUFL (:,:,J), YLFLDSC, KUNIT=IUNTIN (J))
+      CALL RDFA2GP (YDGEOMETRY, YDRIP, IFNUM, ZGPBUFL(:,:,J), &
+                  & YLFLDSC, KUNIT=IUNTIN(J), YDML_LBC=YDML_LBC)
     ENDIF
   ENDDO
 
@@ -192,12 +205,16 @@ IF (IFNUM > 0) THEN
     LCLIM = .FALSE.
   ENDIF
 
-  CALL IOGRCLIA_SELECTF (YDGEOMETRY, YDSURF, NIOGRCLIACT_READ, ZGPBUFL12, YLFLDSC)
+  CALL IOGRCLIA_SELECTF(YDGEOMETRY,YDSURF,YDMCC,NIOGRCLIACT_READ,ZGPBUFL12,YLFLDSC)
 
   DEALLOCATE (YLFLDSC, ZGPBUFL)
 
+  WRITE(NULOUT,*) 'CB SUGRCLIA(3) IDIM = ',IDIM
   DO J = 1, IDIM
-    CALL FAIRME (IREP, IUNTIN(J), 'KEEP')
+    WRITE(NULOUT,*) 'CB SUGRCLIA(4) LLFILE = ',LLFILE(J)
+    !IF (LLFILE (J)) THEN
+      CALL FAIRME (IREP, IUNTIN(J), 'KEEP')
+    !ENDIF
   ENDDO
 
 ENDIF

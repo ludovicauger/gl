@@ -1,5 +1,7 @@
 SUBROUTINE GPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
- & PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH)  
+ & PRHMAX,PRHMIN,PQ,PT,PRESF,PES,PRH,&  
+ ! --- OPTIONAL INPUT --------------------------------------------------------
+ & LDSONNTAG)
 
 !**** *GPRH* - COMPUTES ES AND RH FROM T AND Q
 
@@ -26,6 +28,9 @@ SUBROUTINE GPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
 
 !        PES(KPROMA,KFLEV)    - SATURATION PRESSURE                    (OUTPUT)
 !        PRH(KPROMA,KFLEV)    - RELATIVE HUMIDITY                      (OUTPUT)
+
+!   * OPTIONAL INPUT:
+!        LDSONNTAG - Use Sonntag(1994) equation (for comparison with sondes)
 
 !        IMPLICIT ARGUMENTS :   PHYSICAL CONSTANTS FROM COMMONS YOMCST
 !        --------------------   AND YOMPHY, FUNCTIONS FROM FCTTRM.
@@ -54,17 +59,15 @@ SUBROUTINE GPRH(LDWMORH,KPROMA,KSTART,KPROF,KFLEV,&
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
- & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
- & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
- & RALPD    ,RBETD    ,RGAMD  
+ &                    RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+ &                    RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+ &                    RALPD    ,RBETD    ,RGAMD  
 USE YOMPHY   , ONLY : YRPHY
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP ,R5ALSCP  ,&
- & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+ &                    R4IES    ,R5LES    ,R5IES    ,R5ALVCP ,R5ALSCP  ,&
+ &                    RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE   ,RTICECU,&
+ &                    RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOMCT0   , ONLY : LECMWF
-USE YOMDYNCORE,ONLY : LAQUA, LDYNCORE
-
 
 !     ------------------------------------------------------------------
 
@@ -82,10 +85,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PES(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRH(KPROMA,KFLEV) 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSONNTAG
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JL, JLEV
+LOGICAL :: LLSONNTAG
 
 REAL(KIND=JPRB) :: ZDELTA, ZRH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -98,6 +103,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRH',0,ZHOOK_HANDLE)
 ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
+IF (PRESENT(LDSONNTAG)) THEN
+  LLSONNTAG=LDSONNTAG
+ELSE
+  LLSONNTAG=.FALSE.
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES ES AND RH.
@@ -105,7 +115,11 @@ ASSOCIATE(LNEIGE=>YRPHY%LNEIGE)
 
 DO JLEV=1,KFLEV
   IF(LECMWF) THEN
-    IF(LDWMORH) THEN
+    IF(LLSONNTAG) THEN
+      DO JL=KSTART,KPROF
+        PES(JL,JLEV)=FOELSON(PT(JL,JLEV))
+      ENDDO
+    ELSEIF(LDWMORH) THEN
       DO JL=KSTART,KPROF
         PES(JL,JLEV)=(RETV+1.0_JPRB)*FOEEWMO(PT(JL,JLEV))
       ENDDO
@@ -128,17 +142,11 @@ DO JLEV=1,KFLEV
     ENDIF
   ENDIF
 
-  IF( LDYNCORE.AND..NOT.LAQUA ) THEN
-    DO JL=KSTART,KPROF
-      PRH(JL,JLEV)=0.0_JPRB
-    ENDDO
-  ELSE
-    DO JL=KSTART,KPROF
-      ZRH=(PRESF(JL,JLEV)*PQ(JL,JLEV)*(RETV+1.0_JPRB))&
-       & /((1.0_JPRB+RETV*PQ(JL,JLEV))*PES(JL,JLEV))  
-      PRH(JL,JLEV)=MAX(PRHMIN,MIN(ZRH,PRHMAX))
-    ENDDO
-  ENDIF
+  DO JL=KSTART,KPROF
+    ZRH=(PRESF(JL,JLEV)*PQ(JL,JLEV)*(RETV+1.0_JPRB))&
+     & /((1.0_JPRB+RETV*PQ(JL,JLEV))*PES(JL,JLEV))  
+    PRH(JL,JLEV)=MAX(PRHMIN,MIN(ZRH,PRHMAX))
+  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------

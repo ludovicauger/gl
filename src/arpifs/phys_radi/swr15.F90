@@ -53,8 +53,8 @@ SUBROUTINE SWR15 ( KIDIA,KFDIA,KLON, KLEV, KNU,&
 
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMRAD15 , ONLY : NOVLP15
 USE YOMRDU15 , ONLY : REPSEC15

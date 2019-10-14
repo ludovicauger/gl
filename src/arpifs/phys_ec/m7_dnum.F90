@@ -1,4 +1,4 @@
-SUBROUTINE M7_DNUM(KIDIA , KFDIA  , KLON  , KLEV , &
+SUBROUTINE M7_DNUM(YDPHY2,KIDIA , KFDIA  , KLON  , KLEV , &
   &                PSO4G , PAERML , PAERNL, PTP1 , &
   &                PAPP1 , PRELHUM, PM6RP , PRHOP, &
   &                PSO4_5, PSO4_6 , PSO4_7, PDZ    )
@@ -52,7 +52,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YO_AERO_M7,ONLY : NAERMOD, NMOD,  LSNUCL, LSCOAG
-USE YOMPHY2   ,ONLY : YRPHY2
+USE YOMPHY2   ,ONLY : TPHY2
 
   IMPLICIT NONE
 
@@ -99,8 +99,9 @@ USE YOMPHY2   ,ONLY : YRPHY2
 
   !--- Parameters:
 
-!!no_diag INTEGER(KIND=JPIM),INTENT(IN) :: kidia, kfdia, klon, klev, krow
-INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA, KFDIA, KLON, KLEV
+!!no_diag INTEGER(KIND=JPIM),INTENT(IN)    :: kidia, kfdia, klon, klev, krow
+TYPE(TPHY2)        ,INTENT(INOUT) :: YDPHY2
+INTEGER(KIND=JPIM) ,INTENT(IN)    :: KIDIA, KFDIA, KLON, KLEV
 
 REAL(KIND=JPRB),INTENT(IN) :: PTP1(KLON ,KLEV),           &
   &                           PAPP1(KLON ,KLEV),          PRELHUM(KLON ,KLEV),              &
@@ -135,8 +136,7 @@ REAL(KIND=JPRB) :: ZCOM(KLON ,KLEV,NMOD,NMOD)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('M7_DNUM',0,ZHOOK_HANDLE)
-ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
-
+ASSOCIATE(TSPHY=>YDPHY2%TSPHY)
   !--- 0) Initialisations: ----------------------------------------------
 
   ZA4DELT(:,:,:) = 0._JPRB  ! Mode 1 changed by m7_nuck if lsnucl=TRUE .
@@ -350,7 +350,8 @@ ASSOCIATE(TSPHY=>YRPHY2%TSPHY)
   ENDIF !(lscoag)
   !
   !
-  CALL M7_DELCOA(KIDIA   , KFDIA , KLON    , KLEV    , PAERML,   &
+  CALL M7_DELCOA(YDPHY2,  &
+    &            KIDIA   , KFDIA , KLON    , KLEV    , PAERML,   &
     &            PAERNL  , PM6RP , ZA4DELT , ZANEW   , &
     &            ZA      , ZB    , ZBFRACT1, ZBFRACT2, &
     &            ZBFRACT5, PSO4_5, PSO4_6  , PSO4_7    )

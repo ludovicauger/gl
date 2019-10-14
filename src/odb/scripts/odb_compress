@@ -2,7 +2,7 @@
 trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15 
 #begin
 #
-# odb_compress  -i input_database_path         : location of source database (dbname figured out from .dd-file)
+# odbcompress   -i input_database_path         : location of source database (dbname figured out from .dd-file)
 #               -o output_database_path        : location of destination database
 #              [-a]                            : to append to the existing database (output_db)
 #              [-l output_db_data_layout_file] : must be provided, unless -a option is used
@@ -238,12 +238,12 @@ fi
 
 #-- create executable --
 
-obj=$($ODB_AR t $ODB_LIBPATH/libodbmain.a | grep Odb_compress)
+obj=$($ODB_AR t $ODB_LIBPATH/libodbmain.a | grep Odbcompress)
 $ODB_AR x $ODB_LIBPATH/libodbmain.a $obj
 
 create_odbglue ${input_db} ${output_db}
 
-odbf90 $obj -o $thisdir/odb_compress.x \
+odbf90 $obj -o $thisdir/odbcompress.x \
        -L${input_db_dir} -l${input_db} \
        -L${output_db_dir} -l${output_db}
 
@@ -277,7 +277,7 @@ if [[ $trace -eq 1 ]] ; then # turn ODB-tracing on
   export ODB_TRACE_FLUSH_FREQ=1
 fi
 
-cmd="$thisdir/odb_compress.x -i ${input_db} -o ${output_db} -m $membytes $konvert $append_arg $verbose"
+cmd="$thisdir/odbcompress.x -i ${input_db} -o ${output_db} -m $membytes $konvert $append_arg $verbose"
 
 if [[ "$ODB_ARCH" = "nectx" ]] ; then
   echo "$cmd" | odbqsub -N odbcmprs$$ || exit $?
@@ -314,4 +314,4 @@ echo "=== Size comparison: input vs. output in kilobytes:"
 du -sk $input_db_dir
 du -sk $output_db_dir
 
-\rm -f $IOASSIGN $thisdir/odb_compress.x
+\rm -f $IOASSIGN $thisdir/odbcompress.x

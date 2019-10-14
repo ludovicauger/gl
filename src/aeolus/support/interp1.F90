@@ -7,7 +7,6 @@ MODULE INTERP1
   !    Jun 2005 Paul Poli    Original code
   !    Nov 2005 J. de Kloe   corrected bug in Hunt_Nearest
   !    Jan 2006 Paul Poli    Changed routines to public source
-  ! 12-May-2006 D. Tan       Null use of ParKind1 module
   !    May 2006 J. de Kloe   added interpolate() function wrapper
   !    Oct 2007 P. Poli      added extrapolation option for finterp1
   ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
@@ -17,10 +16,10 @@ MODULE INTERP1
   ! 28-Apr-2009 D. Tan       Real exponent a**2._r8_ -> a*a
   ! 28-Apr-2014 J. de Kloe   implement Hunt_JdK to replace the old HUNT_NR
   !                          which is copyright numerical recipes
+  ! 07-Aug-2015 J. de Kloe   delete the old HUNT_NR code from this file
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Numerics, only: r8_,missing_indicator_real_r8
   USE ErrorHandler, only: no_error,error_programming
   IMPLICIT NONE
@@ -31,86 +30,6 @@ MODULE INTERP1
   !  #]
 CONTAINS
   !------------------------
-  SUBROUTINE HUNT_NR(n,xx,x,jlo) ! no longer used; [to be deleted]
-    !  #[ original numerical recipes version
-    integer,   intent(in)    :: n
-    integer,   intent(inout) :: jlo
-    real(r8_), intent(in)    :: x,xx(1:n)
-    
-    !
-    ! Given an array xx(1:n) and given a value x returns a value jlo
-    ! such that x is between xx(jlo) and xx(jlo+1). xx(1:n) must be monotonic,
-    ! either increasing or decreasing. jlo=0 or jlo=n is returned to indicate
-    ! that x is out of range.jlo on input is taken as the initial guess 
-    ! for jlo on output. 
-    !
-    ! See numerical recipes, page 112, on:
-    ! http://apps.nrbook.com/fortran/index.html
-    !
-    ! 2003 Paul Poli   First F90 version
-    ! 
-    
-    integer :: inc,jhi,jm
-    logical ::  ascnd
-    
-    ascnd=xx(n).ge.xx(1)
-    !True if ascending order of table,false otherwise. 
-    
-    if (jlo.le.0.or.jlo.gt.n) then
-       !Input guess not useful.Go immediately to bisection. 
-       jlo=0 
-       jhi=n+1 
-       goto 3 
-    endif
-    
-    inc=1
-    !Set the hunting increment. 
-    
-    if (x.ge.xx(jlo).eqv.ascnd) then
-       !Hunt up: 
-1      jhi=jlo+inc 
-       if (jhi.gt.n) then
-          !Done hunting,since off end of table
-          jhi=n+1
-       else if (x.ge.xx(jhi).eqv.ascnd) then
-          ! not done hunting
-          jlo=jhi
-          inc=inc+inc ! double step size
-          goto 1
-       endif
-    else
-       jhi=jlo
-2      jlo=jhi-inc
-       if (jlo.lt.1) then
-          !Done hunting,since off end of table
-          jlo=0
-       else if (x.lt.xx(jlo).eqv.ascnd) then
-          ! not done hunting
-          jhi=jlo
-          inc=inc+inc ! double step size
-          goto 2
-       endif
-    endif
-3   if (jhi-jlo .eq. 1) then
-       if (ascnd) then
-          if (x.ge.xx(n)) jlo=n-1
-          if (x.le.xx(1)) jlo=1
-       else
-          if (x.le.xx(n)) jlo=n-1
-          if (x.ge.xx(1)) jlo=1
-       end if
-       return
-    endif
-    jm=(jhi+jlo)/2
-    if (x.ge.xx(jm).eqv.ascnd) then
-       jlo=jm
-    else
-       jhi=jm
-    endif
-    goto 3
-    
-  END SUBROUTINE HUNT_NR
-    !  #]
   SUBROUTINE HUNT_JdK(n,xx,x,jlo)
     !  #[ rewritten to prevent copyright trouble with numercial recipes
     integer,   intent(in)    :: n

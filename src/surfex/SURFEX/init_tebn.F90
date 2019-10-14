@@ -3,12 +3,25 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #############################################################
+<<<<<<< HEAD
       SUBROUTINE INIT_TEB_n (DTCO, UG, U, GCP, CHT, DTT, SB, TG, TOP, TPN,    &
                              TIR, NT, TD, BDD, BOP, DTB, NB, GDM, GRM,        &
                              HPROGRAM, HINIT, KI, KSV, KSW, HSV, PCO2,        &
                              PRHOA, PZENITH, PAZIM, PSW_BANDS, PDIR_ALB,      &
                              PSCA_ALB, PEMIS, PTSRAD, PTSURF, KYEAR, KMONTH,  &
                              KDAY, PTIME, HATMFILE, HATMFILETYPE, HTEST )  
+=======
+      SUBROUTINE INIT_TEB_n (DTCO, DGU, UG, U, CHI, DTI, I, &
+                             TM, GDM, GRM, DST, SLT, &
+                                  HPROGRAM,HINIT,                            &
+                                 KI,KSV,KSW,                                &
+                                 HSV,PCO2,PRHOA,                            &
+                                 PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                 PEMIS,PTSRAD,PTSURF,                       &
+                                 KYEAR, KMONTH,KDAY, PTIME,YDATMTURB,       &
+                                 HATMFILE,HATMFILETYPE,                     &
+                                 HTEST                                      )  
+>>>>>>> mf-CY46T1_bf.02
 !     #############################################################
 !
 !!****  *INIT_TEB_n* - routine to initialize TEB
@@ -48,6 +61,7 @@
 USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
 USE MODD_SURF_ATM_GRID_n, ONLY : SURF_ATM_GRID_t
 USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
+<<<<<<< HEAD
 USE MODD_GRID_CONF_PROJ_n, ONLY : GRID_CONF_PROJ_t
 !
 USE MODD_CH_TEB_n, ONLY : CH_TEB_t
@@ -63,6 +77,17 @@ USE MODD_BLD_DESCRIPTION_n, ONLY : BLD_DESC_t
 USE MODD_BEM_OPTION_n, ONLY : BEM_OPTIONS_t
 USE MODD_DATA_BEM_n, ONLY : DATA_BEM_t
 USE MODD_BEM_n, ONLY : BEM_NP_t
+=======
+USE MODD_CH_ISBA_n, ONLY : CH_ISBA_t
+USE MODD_DATA_ISBA_n, ONLY : DATA_ISBA_t
+USE MODD_ISBA_n, ONLY : ISBA_t
+USE MODD_SURFEX_n, ONLY : TEB_MODEL_t
+USE MODD_SURFEX_n, ONLY : TEB_GARDEN_MODEL_t
+USE MODD_SURFEX_n, ONLY : TEB_GREENROOF_MODEL_t
+USE MODD_DST_n, ONLY : DST_t
+USE MODD_SLT_n, ONLY : SLT_t
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
+>>>>>>> mf-CY46T1_bf.02
 !
 USE MODD_IO_SURF_ASC,ONLY: CMASK
 USE MODD_SNOW_PAR, ONLY : XEMISSN
@@ -170,6 +195,7 @@ INTEGER,                            INTENT(IN)  :: KMONTH      ! current month (
 INTEGER,                            INTENT(IN)  :: KDAY        ! current day (UTC)
 REAL,                               INTENT(IN)  :: PTIME       ! current time since
                                                                !  midnight (UTC, s)
+TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
  CHARACTER(LEN=28),                  INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                   INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -618,6 +644,14 @@ END IF
 DO JP=1,TOP%NTEB_PATCH
   CALL DIAG_MISC_TEB_INIT_n(TD%NDMTC%AL(JP), TD%NDMT%AL(JP), TD%MTO, TOP, ILU, ISWB)
 END DO ! end of loop on patches
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*       12.     atmospheric turbulence parameters
+!               ---------------------------------
+!
+TM%AT=YDATMTURB
 !
 !-------------------------------------------------------------------------------
 !

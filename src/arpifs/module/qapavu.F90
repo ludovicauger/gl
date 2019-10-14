@@ -9,7 +9,6 @@ MODULE QAPAVU
 !*** ****************************************************************
 !***  JPNVX  : nombre de types de predictants possibles
 !***  JPNVY  : nombre de types de predicteurs possibles
-!***  JPNINV : valeur maximale dans NVNUMB. Dimensionne NVXINV et NVYINV
 !***  JPPX#  : numero du modele stat associe au predictant #
 !***  JPPY#  : numero du modele stat associe au predicteur #
 !****----------------------------------------------------------------
@@ -22,7 +21,6 @@ SAVE
 
 INTEGER(KIND=JPIM), PARAMETER :: JPNVX=13
 INTEGER(KIND=JPIM), PARAMETER :: JPNVY=13
-INTEGER(KIND=JPIM), PARAMETER :: JPNINV=200
 
 INTEGER(KIND=JPIM), PARAMETER :: JPPXZ=1
 INTEGER(KIND=JPIM), PARAMETER :: JPPXT=2

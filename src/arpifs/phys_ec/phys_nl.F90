@@ -1,4 +1,4 @@
-SUBROUTINE PHYS_NL (KLEV, KLON, &        
+SUBROUTINE PHYS_NL (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC,YDRIP,KLEV, KLON, PVDIFTS, &        
                  &  PT                , &
                  &  PQ                , &
                  &  PP                , &
@@ -31,15 +31,23 @@ SUBROUTINE PHYS_NL (KLEV, KLON, &
 !      K. Yessad (July 2014): Move some variables.
 !------------------------------------------------------------------------
 
-USE PARKIND1, ONLY: JPIM, JPRB
-USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMRIP  , ONLY: YRRIP
+USE MODEL_PHYSICS_ECMWF_MOD      , ONLY : MODEL_PHYSICS_ECMWF_TYPE
+USE MODEL_PHYSICS_SIMPLINEAR_MOD , ONLY : MODEL_PHYSICS_SIMPLINEAR_TYPE
+USE YOERAD                       , ONLY : TERAD
+USE PARKIND1                     , ONLY : JPIM, JPRB
+USE YOMHOOK                      , ONLY : LHOOK,   DR_HOOK
+USE YOMRIP                       , ONLY : TRIP
 
 !------------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TERAD)                        ,INTENT(INOUT)            :: YDERAD
+TYPE(MODEL_PHYSICS_ECMWF_TYPE)     ,INTENT(INOUT)            :: YDML_PHY_EC
+TYPE(MODEL_PHYSICS_SIMPLINEAR_TYPE),INTENT(INOUT)            :: YDML_PHY_SLIN
+TYPE(TRIP)                         ,INTENT(INOUT)            :: YDRIP
 INTEGER (KIND=JPIM), INTENT ( IN)                            :: KLEV, KLON
+REAL(KIND=JPRB)    ,INTENT  (IN)                             :: PVDIFTS
 REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV)   :: PP, PT, PQ
 REAL    (KIND=JPRB), INTENT ( IN),   DIMENSION (KLON,KLEV+1) :: PPH
 REAL    (KIND=JPRB), INTENT (INOUT), DIMENSION (KLON,KLEV)   :: PTENQ, PTENT
@@ -85,7 +93,7 @@ REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PHYS_NL',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
+ASSOCIATE(TSTEP=>YDRIP%TSTEP)
 !------------------------------------------------------------------------
 
 IIDIA  =    1
@@ -128,7 +136,7 @@ DO JL = 1, KLON
 ENDDO
 
 !* Specific humidity at saturation
-CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, PP, PT, ZQSAT, 2)
+CALL SATUR (IIDIA, IFDIA, KLON, ITDIA, KLEV, YDML_PHY_SLIN%YREPHLI%LPHYLIN, PP, PT, ZQSAT, 2)
 
 !* Simplified convection scheme     
 !!! this is set to a constant appropriate for T799, needs fixing !!!
@@ -139,9 +147,10 @@ ZTTENT(:,:)=PTENT(:,:)
 ZTTENQ(:,:)=PTENQ(:,:)
 ZTTENU(:,:)=ZTENU(:,:)
 ZTTENV(:,:)=ZTENV(:,:)
-CALL CUCALLN2 (IIDIA  , IFDIA , KLON  , KLEV                  , &
+CALL CUCALLN2 (YDERAD,YDML_PHY_SLIN,YDML_PHY_EC, &
+            &  IIDIA  , IFDIA , KLON  , KLEV                  , &
             &  LLLAND, LLSLPHY, LLRAIN1D                      , &
-            &  ZTSPHY                                         , &
+            &  ZTSPHY  ,  PVDIFTS                             , &
             &  PT     , PQ    , ZU    , ZV                    , &
             &  ZW     , ZDIFTQ, ZDIFTS, PPH                   , &
             &  PP     , PPH   , ZGEOM1, ZGEOMH                ,  ZGAW, &
@@ -161,7 +170,8 @@ ZTENU(:,:)=ZTENU(:,:)+ZUPROC(:,:)
 ZTENV(:,:)=ZTENV(:,:)+ZVPROC(:,:)
 
 !* Simplified clouds scheme
-CALL CLOUDST (IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
+CALL CLOUDST (YDML_PHY_SLIN%YREPHLI,YDML_PHY_SLIN%YRPHNC,YDML_PHY_EC%YRECLD,YDML_PHY_EC%YRECLDP, &
+            & IIDIA,  IFDIA,  KLON,    ITDIA, KLEV, &
             & LLRAIN1D, ZTSPHY                    , &
             & PPH    , PP  ,    PQ,    ZQSAT, PT  , &
             & ZLUDE  , ZLU                        , &

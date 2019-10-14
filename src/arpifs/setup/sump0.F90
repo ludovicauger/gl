@@ -6,8 +6,6 @@ SUBROUTINE SUMP0(KULOUT,KULNAM)
 !     --------
 !       * Define basic distributed memory variables:
 !         YOMMP0 variables which are in NAMPAR1
-!       * Additionally, sets up the following variables of YOMIO:
-!         NPPBUFLEN, NPPFILES, LPPTSF.
 
 !**   Interface.
 !     ----------
@@ -37,10 +35,6 @@ SUBROUTINE SUMP0(KULOUT,KULNAM)
 
 !     modifications.
 !     --------------
-!      A. Bogatchev 03-04-13 : Removing protection of aladin LSPLIT 
-!                              after G.R. b-level work
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      R. El Khatib  11-May-2007 LSLONDEM=.T. as default
 !      Y. Seity      31-Aug-2007 LSYNC_SLCOM LSYNC_TRANS
 !      K. Yessad (Jan 2010): remove useless variables.
@@ -52,21 +46,22 @@ SUBROUTINE SUMP0(KULOUT,KULNAM)
 !      T. Wilhelmsson and K. Yessad (Oct 2013) Geometry and setup refactoring.
 !      K. Yessad (July 2014): Move some variables.
 !      R. El Khatib  15-Sep-2016 Setup of NOUTTYPE
+!      K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM , JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : NCONF, LFDBOP, LALLOPR, LWRTCFOU, LECMWF, LELAM, LARPEGEF
+USE YOMCT0   , ONLY : NCONF, LFDBOP, LALLOPR, LECMWF, LELAM, LARPEGEF
 USE YOMMP0   , ONLY : NPROC, LSPLIT, LSPLITOUT, NWRTOUT, NSTRIN, NSTROUT, &
  & NFLDIN, NSLPAD, NOUTTYPE, LEQ_REGIONS, NCOMBFLEN, &
  & LSYNC_SLCOM, LSYNC_TRANS, M_BARRINC_DIWRGRID, L_GATHERV_WRGP, LSLDEBUG, &
- & NDISTIO, LUSEWRGRIDALL, NPRINTLEV, NPRTRW, MYSETW, NPRTRV, MYSETV
-USE YOMGRIB  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP, NGRBZ, &
+ & NDISTIO, LUSEWRGRIDALL, NPRINTLEV, NPRTRW, MYSETW, NPRTRV, MYSETV,&
+ & LSLONDEM,NTRANS_SYNC_LEVEL, NSLCOMM_SYNC_LEVEL
+USE YOM_GRIB_CODES  , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP, NGRBZ, &
  & NGRBCLWC, NGRBCIWC, NGRB118, NGRB119
-USE YOMIO    , ONLY : NPPBUFLEN, NPPFILES, LPPTSF
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE EINT_MOD , ONLY : YRSL, YRAD
 USE SPECTRAL_FIELDS_MOD, ONLY : SETUP_SPEC
+USE YOMACV   , ONLY : MGRBACV
 
 !     ------------------------------------------------------------------
 
@@ -81,7 +76,6 @@ INTEGER(KIND=JPIM), EXTERNAL :: IINITFDB_VPP
 
 INTEGER(KIND=JPIM) :: ISTAT, IU
 LOGICAL :: LLP
-LOGICAL :: LSLONDEM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -103,11 +97,7 @@ IF (LHOOK) CALL DR_HOOK('SUMP0',0,ZHOOK_HANDLE)
 IF(NCONF/100 == 1) THEN
   LSPLIT=.FALSE.
 ELSE
-  IF (LWRTCFOU) THEN
-    LSPLIT=.FALSE.
-  ELSE
-    LSPLIT=.TRUE.
-  ENDIF
+  LSPLIT=.TRUE.
 ENDIF
 LSLONDEM=.TRUE.
 LSPLITOUT=.FALSE.
@@ -121,7 +111,6 @@ IF(LFDBOP) THEN
 ELSE
   NWRTOUT=NPROC
 ENDIF
-LPPTSF=.TRUE.
 NSLPAD=0
 IF (LARPEGEF) THEN
   NOUTTYPE=1
@@ -139,8 +128,6 @@ ENDIF
 
 ! set ncombflen (in words) to a value less than the mailbox size (in bytes).
 NCOMBFLEN=1800000
-NPPBUFLEN=100000
-NPPFILES=0
 
 LSYNC_SLCOM=.FALSE.
 LSYNC_TRANS=.FALSE.
@@ -179,16 +166,6 @@ IF (NDISTIO(1) == 1) THEN
   WRITE (KULOUT, *)
 ENDIF
 
-! * Test that LSPLIT=.F. when using option LWRTCFOU with DM.
-IF (LWRTCFOU.AND.LSPLIT) THEN
-  WRITE(KULOUT,'(1X,A)') ' SUMP0: when LWRTCFOU=T, LSPLIT must be equal to .FALSE. .'
-  WRITE(KULOUT,'(1X,A)') '        Relaunch job with LSPLIT = .FALSE.'
-  CALL FLUSH(KULOUT)
-  CALL ABOR1(' SUMP0: ABOR1 CALLED')
-ENDIF
-
-YRSL%LSLONDEM=LSLONDEM
-YRAD%LSLONDEM=LSLONDEM
 
 IF( NOUTTYPE > 0) THEN
   IF(NOUTTYPE == 2) THEN
@@ -220,7 +197,7 @@ ENDIF
 
 CALL SETUP_SPEC(NPRTRV, NPRTRW, MYSETV, MYSETW, LELAM, NULOUT, &
  & NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP, NGRBZ, &
- & NGRBCLWC, NGRBCIWC, NGRB118, NGRB119, -99)
+ & NGRBCLWC, NGRBCIWC, NGRB118, NGRB119, -99, MGRBACV)
 
 !     ------------------------------------------------------------------
 
@@ -235,8 +212,7 @@ WRITE(IU,'('' NDISTIO = '',30I2)') NDISTIO
 WRITE(IU,'('' NCOMBFLEN = '',I12)') NCOMBFLEN
 WRITE(IU,'('' LSYNC_SLCOM = '',L2)') LSYNC_SLCOM
 WRITE(IU,'('' LSYNC_TRANS = '',L2)') LSYNC_TRANS
-WRITE(IU,'('' YRSL%LSLONDEM = '',L2)')YRSL%LSLONDEM
-WRITE(IU,'('' YRAD%LSLONDEM = '',L2)')YRAD%LSLONDEM
+WRITE(IU,'('' LSLONDEM = '',L2)')LSLONDEM
 WRITE(IU,'('' NSTRIN = '',I4,'' NSTROUT = '',I4)') NSTRIN,NSTROUT  
 WRITE(IU,'('' NOUTTYPE = '',I2)') NOUTTYPE
 WRITE(IU,'('' NFLDIN = '',I4)') NFLDIN

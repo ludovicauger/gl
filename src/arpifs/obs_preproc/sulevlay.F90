@@ -27,13 +27,13 @@ SUBROUTINE SULEVLAY
 !**   MODIFICTIONS
 !     ------------
 !        K. Yessad (Jan 2010): remove useless variables.
+!        A. Geer   (Dec 2016): remove useless variables
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLVLY  , ONLY : NMXSTLV  ,NOTHLAY  ,&
- & STPRELV  ,STPRELVL ,TTHLAY   ,BTHLAY   ,NMXLAYER  
+USE YOMLVLY  , ONLY : NMXSTLV , STPRELV  ,STPRELVL ,NMXLAYER  
 USE YOMCOSJO , ONLY : NBDLAYER, NTROPOP
 USE YOMLUN   , ONLY : NULOUT
 
@@ -85,78 +85,6 @@ NTROPOP  = 9
 DO JLN = 1 , NMXSTLV
   STPRELVL(JLN) = LOG(STPRELV(JLN))
 ENDDO
-!*
-!-----------------------------------------------------------------------
-
-!        2.       LAYERS
-!                 ------
-
-!*          2.1   NO. OF LAYERS
-
-!IF(.NOT.LFEEDBAC)   THEN
-NOTHLAY  = 15
-!ENDIF
-
-!*          2.2   STANDARD PRESSURE LAYERS
-
-!*          2.2.1 THICKNESS
-
-BTHLAY( 1) = 100000._JPRB
-TTHLAY( 1) =  85000._JPRB
-
-BTHLAY( 2) =  85000._JPRB
-TTHLAY( 2) =  70000._JPRB
-
-BTHLAY( 3) =  70000._JPRB
-TTHLAY( 3) =  50000._JPRB
-
-BTHLAY( 4) =  50000._JPRB
-TTHLAY( 4) =  40000._JPRB
-
-BTHLAY( 5) =  40000._JPRB
-TTHLAY( 5) =  30000._JPRB
-
-BTHLAY( 6) =  30000._JPRB
-TTHLAY( 6) =  25000._JPRB
-
-BTHLAY( 7) =  25000._JPRB
-TTHLAY( 7) =  20000._JPRB
-
-BTHLAY( 8) =  20000._JPRB
-TTHLAY( 8) =  15000._JPRB
-
-BTHLAY( 9) =  15000._JPRB
-TTHLAY( 9) =  10000._JPRB
-
-BTHLAY(10) =  10000._JPRB
-TTHLAY(10) =   7000._JPRB
-
-BTHLAY(11) =   7000._JPRB
-TTHLAY(11) =   5000._JPRB
-
-BTHLAY(12) =   5000._JPRB
-TTHLAY(12) =   3000._JPRB
-
-BTHLAY(13) =   3000._JPRB
-TTHLAY(13) =   2000._JPRB
-
-BTHLAY(14) =   2000._JPRB
-TTHLAY(14) =   1000._JPRB
-
-!*
-!-----------------------------------------------------------------------
-
-!        3.       OVERWRITE SOME VALUES
-!                 ---------------------
-
-!IF(.NOT.LFEEDBAC)   THEN
-!  CALL READNL('NAMLVLY')
-!ENDIF
-!*
-!-----------------------------------------------------------------------
-
-!        4.       SETUP DONE
-!                 ----------
 
 WRITE(NULOUT,'(''0LEVEL/LAYER STRUCTURE SETUP'')')
 

@@ -1,7 +1,7 @@
       PROGRAM BUFR_SCREEN_GMI_1d
       
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
-      USE BUFR_MODULE
+      USE PARKIND1  ,ONLY : JPIM     ,JPRD
+      USE BUFR_MOD
 
       IMPLICIT NONE
 
@@ -37,9 +37,9 @@
 !     17-Apr-2010  R. El Khatib   dynamic allocation for bufr arrays
 !     19-Sep-2012  Alan Geer      Change land threshold to avoid deep convection appearing as land 
 
-      REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
+      REAL    (KIND=JPRD), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
       
-      REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM, ZT10H
+      REAL    (KIND=JPRD) :: ZLAT, ZLON, ZDUM, ZT10H
       INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN, I_SWATH
       INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC
       INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
@@ -48,12 +48,12 @@
       INTEGER (KIND=JPIM) :: I_IN, I_OUT
 
 !     Satellite azimuth angle calc.
-      REAL    (KIND=JPRB) :: LAT_SCAN
-      REAL    (KIND=JPRB) :: LON_SCAN
-      REAL    (KIND=JPRB) :: LAT_SPACECRAFT
-      REAL    (KIND=JPRB) :: LON_SPACECRAFT
-      REAL    (KIND=JPRB) :: DEG2RAD = 3.14159265359/180.0
-      REAL    (KIND=JPRB), ALLOCATABLE :: ZTB(:)
+      REAL    (KIND=JPRD) :: LAT_SCAN
+      REAL    (KIND=JPRD) :: LON_SCAN
+      REAL    (KIND=JPRD) :: LAT_SPACECRAFT
+      REAL    (KIND=JPRD) :: LON_SPACECRAFT
+      REAL    (KIND=JPRD) :: DEG2RAD = 3.14159265359/180.0
+      REAL    (KIND=JPRD), ALLOCATABLE :: ZTB(:)
       INTEGER (KIND=JPIM), ALLOCATABLE :: IQUALITY(:)
 
       CHARACTER(LEN=1)    :: SWATH
@@ -135,7 +135,7 @@
                       ZT10H = VALUES (IOFF+33)
                     ELSE
                       ! Easy land/sea discrimination not possible in S2
-                      ZT10H = 200.0_JPRB
+                      ZT10H = 200.0_JPRD
                     ENDIF
 
                     IF( .NOT. ALLOCATED(ZTB) ) THEN

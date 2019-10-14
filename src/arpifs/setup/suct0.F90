@@ -38,19 +38,6 @@ SUBROUTINE SUCT0(KULOUT)
 
 ! Modifications
 ! -------------
-!   26-Feb-2004 C. Fischer  some extra default initialization for yemct0
-!   09-Jun-2004 J. Masek    NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
-!   07-Jul-2004 K. Yessad   LPC_XIDT has moved in YOMDYN/SUDYN.
-!   21-Jan-2004 C. Temperton Fix for SWE
-!   21-Dec-2004 S. Saarinen Introduced LSCREEN_OPENMP
-!   15-Mar-2005 R. El Khatib Setup N_VMASS moved to SUJFH
-!   25-Nov-2004 Y. Seity Init. LAROME key
-!   G. Desroziers and K. Yessad (sept 2005):
-!    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
-!    - adapt option LTRAJHR to METEO-FRANCE configurations.
-!   16-Jan-2006 A. Alias Init. CLIMATE (NFRCORM)
-!   06-Jun-2006 M. Ko"hler  Single Column Model option (LSCMEC) 
-!   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   23-Oct-2008 R. El Khatib CFPATH now a directory ending with a '/'
 !   K. Yessad (Sep 2008): prune conf 951.
@@ -80,18 +67,22 @@ SUBROUTINE SUCT0(KULOUT)
 !   P. Marguinaud : 10-Oct-2014 Add LGRIB_API
 !   R. El Khatib : 03-Dec-2014 skeleton of the configuration 903
 !   R. El Khatib : 06-Mar-2015 script name for pp server and real time LAM coupling in namelist
-!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
+!   R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
 !   R. El Khatib 07-Mar-2016 Pruning of ISP
-!      R. El Khatib : 23-Aug-2016 more interoperability
+!   R. El Khatib : 23-Aug-2016 more interoperability
+!   O. Marsden   :    Oct 2016 added L_OOPS(YOMCT0) setup
+!   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
+!   R. El Khatib  03-Sep-2018 new configuration 904 which is a test program for change of resolution of an object FIELDS
 ! End Modifications
 !      ----------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMARG   , ONLY : NUCONF=>NCONF      ,NUSTOP             ,NUECMWF=>NECMWF, &
+USE YOMARG   , ONLY : NUCONF=>NCONF      ,NUECMWF=>NECMWF, &
  &                    NUSLAG=>NSLAG      ,CUNMEXP=>CNMEXP    ,LUELAM=>LELAM  , &
- &                    UTSTEP             ,UGEMU              ,NSUPERSEDE, NGRIBFILE, NFPSERVER
+ &                    UGEMU              ,NSUPERSEDE, NGRIBFILE, NFPSERVER
 USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,NDHPTS   , &
  &                    NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,CTYPE    , &
@@ -101,7 +92,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    NSPPR    ,NFRPOS   ,NFRHIS   ,N3DINI   , &
  &                    NFRGDI   ,NFRSDI   ,NCNTVAR  ,NFRDHFG  ,NFRDHFZ  , &
  &                    NFRDHFD  ,NFRDHP   ,NFRCO    , &
- &                    NFRMASSCON,N6BINS  ,LNF      ,LFDBOP   ,LGRBOP   , &
+ &                    NFRMASSCON,N6BINS  ,LNF      ,LFDBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,CMETER   ,CEVENT   ,LSLAG    ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
  &                    NFPOS    ,LOPDIS   ,LREGETA  ,LSPRT    , &
@@ -110,9 +101,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    LFBDAP   ,LBACKG   ,LMINIM   ,LSCREEN  ,LREFOUT  , &
  &                    LMONITORING, CSCRIPT_PPSERVER,CSCRIPT_LAMRTC     , &
  &                    L_SCREEN_CALL, L_SPLIT_SCREEN,LINFLAT  ,LINFLP9  , &
- &                    LINFLF1  ,LALLOPR  ,LNOBGON  ,LREFGEN  , &
- &                    LCASIG   ,LRETCFOU ,LWRTCFOU ,           &
- &                    LRFOUTCNORM        ,LRGPTCNORM         , &
+ &                    LINFLF1  ,LALLOPR  ,LREFGEN  , &
  &                    LIFSTRAJ ,LIFSMIN  , &
  &                    LAROME   ,LECFPOS  , &
  &                    NINTERPTRAJ, NINTERPINCR     ,LSCREEN_OPENMP,&
@@ -122,7 +111,11 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NGDITS   , &
  &                    LCALLSFX,LSFXLSM,LR3D,LR2D,LRSHW,LRVEQ,LIOLEVG,LECMWF,&
  &                    LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV,&
  &                    NHISTSMIN, NSFXHISTSMIN, NPOSTSMIN, LGRIB_API,&
+<<<<<<< HEAD
  &                    NUNDEFLD, LCOUPLO4, LSLPHY, L4DVAR, LMSGINIT
+=======
+ &                    NUNDEFLD, LCOUPLO4, L4DVAR, L_OOPS, LNHEE, LNHQE
+>>>>>>> mf-CY46T1_bf.02
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMLUN   , ONLY : NULNAM   
 USE YOMMP0   , ONLY : NPROC, NPRGPEW, LSCMEC, NPRINTLEV
@@ -135,7 +128,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !      ----------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: J,ICONF,INSTOP
+INTEGER(KIND=JPIM) :: J,ICONF  !,INSTOP !! suct0 can't know about time yet
 INTEGER(KIND=JPIM) :: IERR
 LOGICAL :: LL_CONF_EXISTS,LL_CONF_ONEPROCONLY
 REAL(KIND=JPRB) :: ZUNIT
@@ -160,6 +153,9 @@ IF (LHOOK) CALL DR_HOOK('SUCT0',0,ZHOOK_HANDLE)
 IF (NCONF < 1) NCONF=1
 LSLAG=.TRUE.
 LMSGINIT=.FALSE.
+
+! called from OOPS
+L_OOPS=.FALSE.
 
 ! Forcing
 LSFORC=.FALSE.
@@ -210,11 +206,11 @@ IF(NUCONF == 302) THEN
 ENDIF
 
 ! Number of time steps
-IF(NSUPERSEDE > 0 .AND. NUSTOP >= 0) THEN
-  INSTOP=NUSTOP
-ELSE
-  INSTOP=2
-ENDIF
+!IF(NSUPERSEDE > 0 .AND. NUSTOP >= 0) THEN
+!  INSTOP=NUSTOP
+!ELSE
+!  INSTOP=2
+!ENDIF
 
 ! Advection scheme
 IF(NUSLAG >= 0) LSLAG=(NUSLAG==3)
@@ -229,7 +225,8 @@ NFRGDI=1
 NFRHIS=1
 NFRPOS=1
 NFRSDI=1
-NFRMASSCON=INSTOP+999999
+!!NFRMASSCON=INSTOP+999999  !! this is a silly initialisation, right? olivier
+NFRMASSCON=999999
 NMASSCONS(:)=0
 
 LSCREEN =.FALSE.
@@ -263,12 +260,11 @@ IF (LECMWF) THEN
   LOLDPP  =.TRUE.
   LTWOTL=.TRUE.
   LSPRT =.TRUE.
-  LNHDYN=.FALSE.
+  LNHEE=.FALSE.
+  LNHQE=.FALSE.
   LTRAJNH=.FALSE.
   LOBSC1=.FALSE.
   LOBS  =.FALSE.
-  LSLPHY=.TRUE.
-  IF (NCONF == 501 .OR. NCONF == 131) LSLPHY=.FALSE.
   NFRSFXHIS=1
   NSFXHISTS(:)=0
   IF(NUCONF == 2) THEN
@@ -304,8 +300,9 @@ IF (LECMWF) THEN
   N2DINI=1
   N3DINI=0
   NSPPR =0
-  NFRPOS=INSTOP
-  NFRHIS=INSTOP
+!!  NFRPOS=INSTOP
+!!  NFRHIS=INSTOP   !! olivier
+  NFRPOS = -1       !! initialise to -1; if not written over by namelist, correct default value will be provided in suarg_datetime
   NFRCO =0
   NFRGDI=1
   NFRSDI=24
@@ -325,7 +322,6 @@ IF (LECMWF) THEN
     NDHPTS(J)=0
   ENDDO
   LCANARI=.FALSE.
-  LNOBGON=.FALSE.
   IF (NCONF==131) THEN
     LGUESS=.TRUE.
   ELSE
@@ -373,10 +369,10 @@ ELSE
     LOBSC1=.FALSE.
     LOBS=.FALSE.
   ENDIF
-  LSLPHY=.FALSE.
   LTWOTL=.TRUE.
   LSPRT =.FALSE.
-  LNHDYN=.FALSE.
+  LNHEE=.FALSE.
+  LNHQE=.FALSE.
   LTRAJNH=.FALSE.
   NFRSFXHIS=1
   NSFXHISTS(:)=0
@@ -512,8 +508,6 @@ ELSE
   NCNTVAR = 2
 ENDIF
 
-LCASIG=.FALSE.
-
 NFRCORM=0
 L4DVAR=.FALSE.
 
@@ -556,14 +550,7 @@ CFPNCF='ncf927'
 CFDIRLST=' '
 CNPPATH=' '
 
-!     1.4 Transmission coefficients treatment
-
-LRETCFOU=.FALSE.
-LWRTCFOU=.FALSE.
-LRFOUTCNORM=.FALSE.
-LRGPTCNORM=.FALSE.
-
-!     1.5 Script files
+!     1.4 Script files
 
 IF (NFPSERVER == 0) THEN
   CSCRIPT_PPSERVER='cnt3_wait'
@@ -585,25 +572,27 @@ READ(NULNAM,NAMCT0)
 !*       3.    RESET VALUES AND TEST.
 !              ----------------------
 
+LNHDYN=(LNHEE.OR.LNHQE)
+
 IERR=0
 
 !     3.1 General 0-level control variables, control of outputs, assimilation
 
-IF (NSUPERSEDE > 0 .AND. NCONF /= 903) THEN
-  ZUNIT=3600._JPRB
-  IF ((UTSTEP > 0.0_JPRB).AND.(NFRPOS < 0)) THEN
-    NFRPOS=NINT((REAL(-NFRPOS,JPRB)*ZUNIT)/UTSTEP)
-  ENDIF
-  IF ((UTSTEP > 0.0_JPRB).AND.(NFRHIS < 0)) THEN
-    NFRHIS=NINT((REAL(-NFRHIS,JPRB)*ZUNIT)/UTSTEP)
-  ENDIF
-  IF ((UTSTEP > 0.0_JPRB).AND.(NFRSFXHIS < 0)) THEN
-    NFRSFXHIS=NINT((REAL(-NFRSFXHIS,JPRB)*ZUNIT)/UTSTEP)
-  ENDIF
-  IF ((UTSTEP > 0.0_JPRB).AND.(NFRSDI < 0)) THEN
-    NFRSDI=NINT((REAL(-NFRSDI,JPRB)*ZUNIT)/UTSTEP)
-  ENDIF
-ENDIF
+!!**IF (NSUPERSEDE > 0) THEN
+!!**  ZUNIT=3600._JPRB
+!!**  IF ((TSTEP > 0.0_JPRB).AND.(NFRPOS < 0)) THEN
+!!**    NFRPOS=NINT((REAL(-NFRPOS,JPRB)*ZUNIT)/TSTEP)
+!!**  ENDIF
+!!**  IF ((TSTEP > 0.0_JPRB).AND.(NFRHIS < 0)) THEN
+!!**    NFRHIS=NINT((REAL(-NFRHIS,JPRB)*ZUNIT)/TSTEP)
+!!**  ENDIF
+!!**  IF ((TSTEP > 0.0_JPRB).AND.(NFRSFXHIS < 0)) THEN
+!!**    NFRSFXHIS=NINT((REAL(-NFRSFXHIS,JPRB)*ZUNIT)/TSTEP)
+!!**  ENDIF
+!!**  IF ((TSTEP > 0.0_JPRB).AND.(NFRSDI < 0)) THEN
+!!**    NFRSDI=NINT((REAL(-NFRSDI,JPRB)*ZUNIT)/TSTEP)
+!!**  ENDIF
+!!**ENDIF
 
 ICONF=NCONF/100
 
@@ -624,13 +613,29 @@ ELSE
   LOBSREF = .FALSE.
 ENDIF
 
-LR3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
- & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801.OR.NCONF == 903)
-LR2D=(NCONF/100 == 2 .OR. NCONF/10 == 42 .OR. NCONF/10 == 52)
-LRSHW=(NCONF == 201.OR.NCONF == 421.OR.NCONF == 521)
-LRVEQ=(NCONF == 202.OR.NCONF == 422.OR.NCONF == 522)
+IF (NCONF == 903) THEN
+  NFPOS=MAX(NFPOS,1)
+ENDIF
 
-! * Ask for non-existing configuration?
+IF (NCONF == 201.OR.NCONF == 421.OR.NCONF == 521) THEN
+  LRSHW=.TRUE.
+  LRVEQ=.FALSE.
+  LR3D=.FALSE.
+ELSEIF (NCONF == 202.OR.NCONF == 422.OR.NCONF == 522) THEN
+  LRSHW=.FALSE.
+  LRVEQ=.TRUE.
+  LR3D=.FALSE.
+ELSEIF (NCONF==701 .OR. NCONF==901 .OR. NCONF==923 .OR. NCONF==931 .OR. NCONF==932) THEN
+  LRSHW=.FALSE.
+  LRVEQ=.FALSE.
+  LR3D=.FALSE.
+ELSE
+  LRSHW=.FALSE.
+  LRVEQ=.FALSE.
+  LR3D=.TRUE.
+ENDIF
+LR2D=LRSHW.OR.LRVEQ
+
 LL_CONF_EXISTS=(NCONF == 1) &
  & .OR.(NCONF == 131) &
  & .OR.(NCONF == 201).OR.(NCONF == 202) &
@@ -642,6 +647,7 @@ LL_CONF_EXISTS=(NCONF == 1) &
  & .OR.(NCONF == 801) &
  & .OR.(NCONF == 901) &
  & .OR.(NCONF == 903) &
+ & .OR.(NCONF == 904) &
  & .OR.(NCONF == 923) &
  & .OR.(NCONF == 931).OR.(NCONF == 932)
 IF (.NOT.LL_CONF_EXISTS) THEN
@@ -680,15 +686,8 @@ IF (.NOT.LSLAG) THEN
   IF (.NOT.LSCMEC) THEN
     LTWOTL=.FALSE.
   ENDIF
-  LSLPHY=.FALSE.
 ENDIF
 
-! Following line should be  uncommented to activate LSLPHY in conf 131/501.
-! It can't be done instantly as it would affect the defaults for ECMWF assim.
-!IF ( LSLPHY.AND.(NCONF /= 1.AND.NCONF /=302 .AND. NCONF /= 501 .AND. NCONF /= 131)) THEN
-IF ( LSLPHY.AND.(NCONF /= 1.AND.NCONF /=302 )) THEN
-  LSLPHY=.FALSE.
-ENDIF
 ICONF=NCONF/100
 LIFSMIN=ANY(SPREAD(ICONF,1,5) ==(/1,4,5,6,8/))
 !LIFSMIN=ANY(SPREAD(ICONF,1,6) ==(/1,3,4,5,6,8/))
@@ -699,12 +698,6 @@ IF (.NOT.LECMWF) THEN
   WRITE (KULOUT,*)' SUCT0 : LIFSTRAJ=(NCONF==1) ',LIFSTRAJ
 ENDIF
 
-! * Use unavailable LSLPHY=T for leap-frog advection schemes?
-IF ( LSLPHY.AND..NOT.LTWOTL ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
-  WRITE (KULOUT,*)' LSLPHY ONLY ALLOWED WITH TWO-TIME-LEVEL SCHEME!'
-ENDIF
 
 ! * Ask for TL or AD code of NH model?
 IF (LNHDYN.AND. (ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN  
@@ -720,6 +713,25 @@ ENDIF
 
 ! * Reset L4DVAR:
 IF (NCONF /= 131) L4DVAR=.FALSE.
+
+! * Consistency between NH keys:
+IF ((LNHEE.OR.LNHQE).AND.(.NOT.LNHDYN)) THEN
+  ! ky: this testing is probably now useless.
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
+  WRITE (KULOUT,*) ' If (LNHEE.OR.LNHQE), LNHDYN should be T'
+ENDIF
+IF (LNHDYN.AND..NOT.(LNHEE.OR.LNHQE)) THEN
+  ! ky: this testing is probably now useless.
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
+  WRITE (KULOUT,*) ' LNHDYN=T assumes that LNHEE=T or LNHQE=T'
+ENDIF
+IF (LNHEE.AND.LNHQE) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
+  WRITE (KULOUT,*) ' LNHEE=T or LNHQE=T but both cannot be T at the same time'
+ENDIF
 
 !     3.2 File kind or content
 
@@ -745,29 +757,15 @@ IF (LARPEGEF_RDGP_TRAJBG.AND.(.NOT.LARPEGEF_TRAJBG)) THEN
   WRITE (KULOUT,*) ' If LARPEGEF_RDGP_TRAJBG=.TRUE., LARPEGEF_TRAJBG must be set to .TRUE.'
 ENDIF
 
-!     3.3 General FULL-POS keys
-
-IF (.NOT.LECMWF.AND.NFPOS==0) THEN
-  CNPPATH=' '
-ENDIF
-
 ! * Restricted usage of Fullpos by ECMWF :
 LECFPOS=LECMWF.AND.(NFPOS /= 0).AND..NOT.LARPEGEF
 
-!     3.4 Transmission coefficients treatment
-
-! * Use both LRETCFOU=T and LWRTCFOU=T?
-IF (LRETCFOU.AND.LWRTCFOU) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUCT0: ERROR NR ',IERR,' !!!'
-  WRITE (KULOUT,*) ' LRETCFOU and LWRTCFOU cannot be both to TRUE.'
-ENDIF
 
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUCT0: ABOR1 CALLED')
 ENDIF
-
+NCYCLE=149
 !      -----------------------------------------------------------
 
 !*       4.    PRINT FINAL VALUES.
@@ -783,8 +781,8 @@ WRITE(UNIT=KULOUT,FMT='('' CNMEXP = '',A16)') CNMEXP
 WRITE(UNIT=KULOUT,FMT='('' LSLAG = '',L2,'' LTWOTL = '',L2)') LSLAG,LTWOTL
 WRITE(UNIT=KULOUT,FMT='('' LNF    = '',L2)') LNF
 WRITE(UNIT=KULOUT,FMT='('' NCYCLE = '',I6 )') NCYCLE
-WRITE(UNIT=KULOUT,FMT='('' LSLPHY = '',L2)') LSLPHY
 WRITE(UNIT=KULOUT,FMT='('' LSPRT = '',L2,'' LNHDYN = '',L2,'' LTRAJNH = '',L2)') LSPRT,LNHDYN,LTRAJNH
+WRITE(UNIT=KULOUT,FMT='('' LNHEE = '',L2,'' LNHQE = '',L2)') LNHEE,LNHQE
 WRITE(UNIT=KULOUT,FMT='('' LSFORC = '',L2)') LSFORC
 WRITE(UNIT=KULOUT,FMT='('' NQUAD  = '',I6)') NQUAD
 WRITE(UNIT=KULOUT,FMT='('' N2DINI = '',I6)') N2DINI
@@ -807,11 +805,11 @@ WRITE(UNIT=KULOUT,FMT='('' L4DVAR = '',L2)') L4DVAR
 WRITE(UNIT=KULOUT,FMT='('' NTASKS_CANARI = '',I6)') NTASKS_CANARI
 WRITE(UNIT=KULOUT,FMT='('' NINTERPTRAJ = '',I2, &
  & '' NINTERPINCR = '',I2)') NINTERPTRAJ, NINTERPINCR
-WRITE(UNIT=KULOUT,FMT='('' LCANARI= '',L2,'' LCASIG= '',L2 &
+WRITE(UNIT=KULOUT,FMT='('' LCANARI= '',L2 &
  & ,'' LGUESS = '',L2,'' LOBSC1 = '',L2 &
  & ,'' LOBSREF= '',L2,'' LOBS = '',L2 &
  & ,'' LSIMOB = '',L2 )')& 
- & LCANARI,LCASIG,LGUESS,LOBSC1,LOBSREF,LOBS,LSIMOB
+ & LCANARI,LGUESS,LOBSC1,LOBSREF,LOBS,LSIMOB
 WRITE(UNIT=KULOUT,FMT='('' LSCREEN = '',L2,'' L_SCREEN_CALL = '',L2, &
  & '' L_SPLIT_SCREEN = '',L2,'' LBACKG = '',L2,'' LMINIM = '',L2)') &
  & LSCREEN,L_SCREEN_CALL,L_SPLIT_SCREEN,LBACKG,LMINIM
@@ -834,7 +832,6 @@ IF (NCONF/100 == 1.OR.NCONF == 801) THEN
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' LIFSTRAJ ='',L2)') LIFSTRAJ
 WRITE(UNIT=KULOUT,FMT='('' LIFSMIN ='',L2)') LIFSMIN
-WRITE(UNIT=KULOUT,FMT='('' LNOBGON = '',L2)') LNOBGON
 WRITE(UNIT=KULOUT,FMT='('' LMONITORING = '',L2)') LMONITORING
 WRITE(UNIT=KULOUT,FMT='('' LINFLAT ='',L2)') LINFLAT
 WRITE(UNIT=KULOUT,FMT='('' LINFLP9 ='',L2)') LINFLP9
@@ -881,17 +878,6 @@ WRITE(UNIT=KULOUT,FMT='('' LSUSPECA_GP_UV = '',L2)') LSUSPECA_GP_UV
 
 WRITE(KULOUT,*) '* SUCT0: General FULL-POS keys.'
 WRITE(UNIT=KULOUT,FMT='('' NFPOS = '',I3, '' LECFPOS = '',L2)') NFPOS, LECFPOS
-WRITE(UNIT=KULOUT,FMT='('' CFPNCF = '',A6)') CFPNCF
-
-WRITE(KULOUT,*) '* SUCT0: Transmission coefficients treatment.'
-WRITE(UNIT=KULOUT,FMT='(A,L2,A,L2)') ' LRETCFOU = ',LRETCFOU,' ; LWRTCFOU = ',LWRTCFOU
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(1) = ',LRFOUTCNORM(1)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(2) = ',LRFOUTCNORM(2)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(3) = ',LRFOUTCNORM(3)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRFOUTCNORM(4) = ',LRFOUTCNORM(4)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(1) = ',LRGPTCNORM(1)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(2) = ',LRGPTCNORM(2)
-WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(3) = ',LRGPTCNORM(3)
 
 WRITE(KULOUT,*) '* SUCT0: Script filenames.'
 WRITE(UNIT=KULOUT,FMT='('' CSCRIPT_LAMRTC  = '',A,'' CSCRIPT_PPSERVER = '',A)') TRIM(CSCRIPT_LAMRTC), TRIM(CSCRIPT_PPSERVER)

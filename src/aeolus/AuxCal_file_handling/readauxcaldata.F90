@@ -17,10 +17,10 @@ module ReadAuxCaldata
   !                         as required by AE-IPF-191
   ! 05-Mar-2015 J. de Kloe  bug fix in error_flag handling
   ! 08-Jul-2015 J. de Kloe  add cross_check_fh_mph_datetimes
+  ! 19-Nov-2015 J. de Kloe  change log levels as suggested by PDGS
   !
   !  #]
   !  #[ Modules used:
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE FixedHeader, only: Init_FH, Get_FH_from_xml_tree, Print_FH, &
                          file_type_AuxCal
   USE MainProductHeader, only: Init_MPH, Get_MPH_from_xml_tree, Print_MPH, &
@@ -100,8 +100,8 @@ contains
 
     error_flag = no_error
     IF (.not. module_is_initialised) THEN
-       print *,"Error in ReadAuxCalfile():"
-       print *,"the ReadAuxCaldata module must be initialised before use ..."
+       call logmsg(log_error, "Error in ReadAuxCalfile(): "//&
+            "the ReadAuxCaldata module must be initialised before use ...")
        error_flag = error_programming
        return
     END IF
@@ -142,7 +142,7 @@ contains
 
     ! to check later if: AuxCal%FH%File_Name .eq. filename
 
-    call logmsg(log_debug,"Reading AuxCal header file...")
+    call logmsg(log_progress,"Reading AuxCal header file...")
 
     nullify(xml_tree)
     call xml_load_file(filename_hdr, xml_tree, error_flag)
@@ -196,8 +196,8 @@ contains
                    "not be compatible with the current software!")
     end if
 
-    call logmsg(log_debug,"ReadAuxCalfile_HDR: the xml file was "//&
-                          "successfully read")
+    call logmsg(log_progress,"ReadAuxCalfile_HDR: the xml file was "//&
+                "successfully read")
 
     IF (debug) THEN
        print *,"==================="
@@ -211,7 +211,8 @@ contains
     !------------------------------
     allocate(AuxCal%FH,AuxCal%MPH,AuxCal%SPH,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine ReadAuxCalfile_HDR"
+       call logmsg(log_error, &
+            "Allocation failure in subroutine ReadAuxCalfile_HDR")
        error_flag = error_allocate
        return
     END IF
@@ -225,7 +226,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    print *,"copying items to the FH datastructure"
+    call logmsg(log_info, "copying items to the FH datastructure")
     path = "/"//ee_h_name
     call Get_FH_from_xml_tree(xml_tree, path, AuxCal%FH, error_flag)
     IF (error_flag .ne. no_error) return
@@ -233,7 +234,7 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    print *,"copying items to the MPH datastructure"
+    call logmsg(log_info, "copying items to the MPH datastructure")
     call Get_MPH_from_xml_tree(xml_tree, path, AuxCal%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -244,7 +245,7 @@ contains
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    print *,"copying items to the SPH datastructure"
+    call logmsg(log_info, "copying items to the SPH datastructure")
     call Get_AuxCal_SPH_from_xml_tree(xml_tree, path, AuxCal%SPH, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -274,7 +275,7 @@ contains
     call delete_xml_tree(xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    call logmsg(log_debug,"done with reading AuxCal header file")
+    call logmsg(log_progress,"done with reading AuxCal header file")
 
     return
 
@@ -303,7 +304,8 @@ contains
     ! init
     error_flag = no_error
 
-    call logmsg(log_debug,"Reading AuxCal binary file: "//trim(filename_dbl))
+    call logmsg(log_progress, &
+                "Reading AuxCal binary file: "//trim(filename_dbl))
 
     call OpenDirectBinaryFile(filename_dbl,"read",fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 999
@@ -316,7 +318,8 @@ contains
        ! without reading the HDR files.
        allocate(AuxCal%MPH,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine ReadAuxCalfile_DBL"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine ReadAuxCalfile_DBL")
           error_flag = error_allocate
           goto 999
        END IF
@@ -341,7 +344,8 @@ contains
        ! without reading the HDR files.
        allocate(AuxCal%SPH,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation failure in subroutine ReadAuxCalfile_DBL"
+          call logmsg(log_error, &
+               "Allocation failure in subroutine ReadAuxCalfile_DBL")
           error_flag = error_allocate
           goto 999
        END IF
@@ -368,7 +372,8 @@ contains
 
     allocate(AuxCal%CAL_DS,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine ReadAuxCalfile_DBL"
+       call logmsg(log_error, &
+            "Allocation failure in subroutine ReadAuxCalfile_DBL")
        error_flag = error_allocate
        goto 999
     END IF
@@ -413,7 +418,7 @@ contains
        goto 999
     END IF
 
-    call logmsg(log_debug,"done with reading AuxCal binary file")
+    call logmsg(log_progress, "done with reading AuxCal binary file")
 
     !------------------------------
     ! a few sanity checks

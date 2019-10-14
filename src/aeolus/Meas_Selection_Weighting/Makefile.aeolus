@@ -4,7 +4,7 @@
 #                                              #
 #    Written by:  Jos de Kloe                  #
 #    created:     04-Oct-2007                  #
-#    last change: 19-Jul-2011                  #
+#    last change: 21-Nov-2016                  #
 #----------------------------------------------#
 
 # General settings and compiler options
@@ -53,7 +53,7 @@ DEP_OBJECTS1 = $(OBJECTS_SUPPORT) \
 OBJECTS1    = select_and_weigh_measurements.o $(DEP_OBJECTS1)
 
 # make all test programs when make is used without options
-all: $(EXECUTABLE1) $(EXECUTABLE2)
+all: $(EXECUTABLE1)
 
 # link the first executable
 $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)

@@ -1,6 +1,12 @@
-SUBROUTINE rttov_nullify_optpar_ir(optp)
 ! Description:
-!   Nullify the IR optical parameter coefficient structure
+!> @file
+!!   Nullify/zero a VIS/IR cloud optical properties structure.
+!
+!> @brief
+!!   Nullify/zero a VIS/IR cloud optical properties structure.
+!!
+!!
+!! @param[in,out]  optp     the cloud/aerosol optical properties structure to nullify/zero
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -11,22 +17,10 @@ SUBROUTINE rttov_nullify_optpar_ir(optp)
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-! Method:
-!
-! Current Code Owner: SAF NWP
-!
-! History:
-! Version   Date     Comment
-! -------   ----     -------
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!
-! Code Description:
-!   Language:           Fortran 90.
-!   Software Standards: "European Standards for Writing and
-!     Documenting Exchangeable Fortran 90 Code".
+SUBROUTINE rttov_nullify_optpar_ir(optp)
+
   USE rttov_types, ONLY : rttov_optpar_ir
   IMPLICIT NONE
   TYPE(rttov_optpar_ir), INTENT(INOUT) :: optp

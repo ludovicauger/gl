@@ -1,14 +1,17 @@
-!     Compute the number of streams,the area coverage of each stream and
-!     the cloud distribution in each stream.
-SUBROUTINE rttov_cldstr_tl( &
-            & opts,        &
-            & profiles,    &
-            & profiles_tl, &
-            & ircld,       &
-            & ircld_tl)
-!     Description:
-!     To set up profile-dependent variables for subsequent
-!     rt calculations by other subroutines of RTIASI.
+! Description:
+!> @file
+!!   TL of cloud stream (column) computation for visible/IR scattering simulations
+!
+!> @brief
+!!   TL of cloud stream (column) computation for visible/IR scattering simulations
+!!
+!!
+!! @param[in]     opts_rt_ir          visible/IR-specific options structure
+!! @param[in]     profiles            input atmospheric profiles and surface variables
+!! @param[in]     profiles_tl         atmospheric profile perturbations
+!! @param[in]     profiles_int        input atmospheric profiles converted to RTTOV internal units
+!! @param[in,out] ircld               cloud column data
+!! @param[in,out] ircld_tl            cloud column perturbations
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -19,84 +22,47 @@ SUBROUTINE rttov_cldstr_tl( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2015, EUMETSAT, All Rights Reserved.
 !
-!     Method:
-!
-!     Owner:
-!     EUMETSAT
-!
-!     History:
-!     Version      Date        Comment
-!     1           30/7/2004    Marco Matricardi. ECMWF.
-!     2           24/03/2006   Marco Matricardi. ECMWF.
-!                              A bug has been fixed tha caused
-!                              the computation of a wrong number of
-!                              streams in some situation.Also, a new feature
-!                              has been introduced that allow to reduce the
-!                              number of streams by considering only those
-!                              streams whose weight is larger than
-!                              cldstr_threshold. cldstr_threshold is pecified
-!                              in the module rttov_const. By setting
-!                              cldstr_threshold to a negative number,
-!                              all the streams will be processed.
-!                              This feature is used with caution.
-!                              In fact, the sum of the weights of all streams
-!                              (including the clear one) must be equal to 1.
-!                              If some streams are not considered,
-!                              this means that the weight of the clear stream
-!                              has to be adjusted. As a consequence, if a too
-!                              large value is used for cldstr_threshold,
-!                              this can have serious implications for the
-!                              accuracy of the results. In conclusion, only
-!                              very small values should be used for
-!                              cldstr_threshold just to remove the streams
-!                              with a very small weight.
-!     3           15/07/2009   User defined ToA. Layers distinct from levels (P.Rayer)
-!     4           02/12/2009   All variables stored as layer arrays (Marco Matricardi)
-!     5           23/06/2014   ircld_tl%XSTR initialized to zero to avoid being undefined in clear sky (S. Migliorini)
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!     Code description:
-!       Language:              Fortran 90.
-!       Software Standards:    "European Standards for Writing and Documenting
-!                              Exchangeable Fortran 90 code".
-!
-!     Module used:
-  USE rttov_types, ONLY : profile_Type, ircld_type, rttov_options
+SUBROUTINE rttov_cldstr_tl( &
+              opts_rt_ir,   &
+              profiles,     &
+              profiles_tl,  &
+              profiles_int, &
+              ircld,        &
+              ircld_tl)
+
+  USE rttov_types, ONLY : rttov_profile, rttov_ircld, rttov_opts_rt_ir
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
+  USE rttov_const, ONLY : cldstr_low_cloud_top
 !INTF_ON
   IMPLICIT NONE
-!       Arguments with intent in:
-  TYPE(RTTOV_OPTIONS),INTENT(IN)    :: opts
-  TYPE(profile_type), INTENT(IN)    :: profiles   (:)
-  TYPE(profile_type), INTENT(IN)    :: profiles_tl(size(profiles))
-!       Arguments with intent inout:
-  TYPE(ircld_type  ), INTENT(INOUT) :: ircld
-  TYPE(ircld_type  ), INTENT(INOUT) :: ircld_tl
+
+  TYPE(rttov_opts_rt_ir), INTENT(IN)    :: opts_rt_ir
+  TYPE(rttov_profile),    INTENT(IN)    :: profiles(:)
+  TYPE(rttov_profile),    INTENT(IN)    :: profiles_tl(SIZE(profiles))
+  TYPE(rttov_profile),    INTENT(IN)    :: profiles_int(SIZE(profiles))
+  TYPE(rttov_ircld),      INTENT(INOUT) :: ircld
+  TYPE(rttov_ircld),      INTENT(INOUT) :: ircld_tl
 !INTF_END
-!     End of subroutine arguments
-!       Local scalars:
-  INTEGER(KIND=jpim) :: I, J, ISTR, IJSTR, ILAY
-  INTEGER(KIND=jpim) :: nprofiles                    ! Number of profiles
+
+  INTEGER(KIND=jpim) :: i, j, istr, ijstr, ilay
+  INTEGER(KIND=jpim) :: nprofiles
   INTEGER(KIND=jpim) :: ibdy_layer(1), imax_cfrac(1)
   REAL   (KIND=jprb) :: cfrac_max, cloud_tot(profiles(1)%nlayers)
-!       Local tangent linear arrays:
   REAL   (KIND=jprb) :: cfrac_max_tl 
-  REAL   (KIND=jprb) :: NTOT  (profiles(1)%nlevels)
-!       Local direct arrays arrays:
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+  REAL   (KIND=jprb) :: ntot(profiles(1)%nlevels)
+  REAL   (KIND=jprb) :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
 !      ircld_tl(:)%XSTRCLR=0._jprb
 !---------Compute number of streams and cloud distribution in each stream-------
   IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_TL', 0_jpim, ZHOOK_HANDLE)
-  nprofiles = size(profiles)
+  nprofiles = SIZE(profiles)
 
-  if (opts%rt_ir%cldstr_simple) then
-   
+  IF (opts_rt_ir%cldstr_simple) THEN
+
     ! A simpler, faster, but quite approximate "Cmax" single-stream approach. 
     ! Main benefit is that it is much more memory efficient. Intended mainly
     ! for mid- and upper-tropospheric channels.
@@ -104,37 +70,37 @@ SUBROUTINE rttov_cldstr_tl( &
 
       ! Find maximum cloud fraction and cloud amount above the boundary layer
       ! NB pressure is on levels, cloud in layers, so p(1:nlevels-1) is the top of the layer
-      ibdy_layer = MINLOC(abs(profiles(j)%p(1:profiles(j)%nlevels-1) - 750.0_JPRB))
+      ibdy_layer = MINLOC(ABS(profiles(j)%p(1:profiles(j)%nlevels-1) - cldstr_low_cloud_top))
       imax_cfrac = MAXLOC(profiles(j)%cfrac(1:ibdy_layer(1)))
       cfrac_max  = profiles(j)%cfrac(imax_cfrac(1))
       cfrac_max_tl = profiles_tl(j)%cfrac(imax_cfrac(1))
-      cloud_tot(:) = sum(profiles(j)%cloud(:,:),dim=1)
+      cloud_tot(:) = SUM(profiles_int(j)%cloud(:,:), DIM=1)
 
       ! Ignoring trivial amounts of cloud and precip
-      if(any(cloud_tot(1:ibdy_layer(1)) > 1e-6_JPRB) .and. cfrac_max > 1e-3) then
+      IF (ANY(cloud_tot(1:ibdy_layer(1)) > 1E-6_jprb) .AND. cfrac_max > 1E-3) THEN
 
-        ! Cloudy stream required         
+        ! Cloudy stream required
         ircld_tl%XSTR(1, J)     = 0._jprb
         ircld_tl%XSTR(2, J)     = cfrac_max_tl
         ircld_tl%XSTRCLR(J)     = -1._jprb*cfrac_max_tl
-      
-      else
- 
+
+      ELSE
+
         ! Pure clear-sky
         ircld_tl%XSTR(1:2, J)   = 0._jprb
         ircld_tl%XSTRCLR(J)     = 0._jprb
 
-      endif
+      ENDIF
 
     ENDDO
 
-  else
+  ELSE
 
     DO J = 1, NPROFILES
       ircld_tl%CLDCFR(:, j)  = 0._jprb
       ircld_tl%XSTRMIN(:, j) = 0._jprb
       ircld_tl%XSTRMAX(:, j) = 0._jprb
-      ircld_tl%XSTR(:, j) = 0._jprb ! SM - important when there is no cloud, as it would be undefined otherwise
+      ircld_tl%XSTR(:, j) = 0._jprb ! important when there is no cloud, as it would be undefined otherwise
       ntot = 0._jprb
       DO ilay = 1, profiles(1)%nlayers
         IF (profiles(j)%cfrac(ilay) > 0.) THEN
@@ -212,7 +178,7 @@ SUBROUTINE rttov_cldstr_tl( &
           ENDIF
         ENDDO INNER
       ENDDO OUTER
-  !---------Comppute the weight of the clear stream------------------------------
+  !---------Compute the weight of the clear stream------------------------------
       ircld_tl%XSTRCLR(J) =  - ircld_tl%XSTR(ircld%NSTREAMREF(J) + 1, J) + ircld_tl%XSTR(1, J)
   !---------Consider only the streams whose weight is greater than cldstr_threshold-------
       IF (ircld%NSTREAMREF(J) /= 0_jpim) THEN
@@ -232,7 +198,7 @@ SUBROUTINE rttov_cldstr_tl( &
       ENDIF
     ENDDO
 
-  endif
+  ENDIF
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_CLDSTR_TL', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE rttov_cldstr_tl

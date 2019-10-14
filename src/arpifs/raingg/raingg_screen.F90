@@ -1,104 +1,113 @@
-SUBROUTINE RAINGG_SCREEN (KSTART, KEND, KPROMA, KLEV, &   ! in    : dimensions        
-                       & yd_raingg_phys, yd_raingg_rr)     ! in/out: 2d/3d fields
+SUBROUTINE RAINGG_SCREEN (ROBHDR, ROBODY, SATHDR, SATBODY, &       
+                        & KOBS, KLEV, YDGP)
 
 
 !**** Observation screening for 4D-Var with rain gauge observations
 
 !     P. Lopez  ECMWF    August 2012
 
-!     1. Pre-screening        
+!     Pre-screening.        
 
-!     raingg_screen is called from CALLPAR (ifs/phys_ec)
+!     RAINGG_SCREEN is called from RAINGG_WRAPPER.
 
 !     Modifications:
+
+!       P. Lopez, June 2017: Moved precip obs operator from model to obs part of IFS.
+!                            Moved first-guess departure check to RAINGG_OBSOP.
+
+!-------------------------------------------------------------------------------------
 
 !**** MODULES      
 
 !* KIND     
-USE PARKIND1, ONLY: JPIM, JPRB
+USE PARKIND1, ONLY: JPIM, JPRB, JPRD
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 
-!* IFS
-USE YOMRAINGG, ONLY: RAINGG_PHYS_TYPE, RAINGG_RR_TYPE, RAINGG_NO_OBS, &
-                   & RAINGG_OBS_RR, RAINGG_SNOW, RAINGG_SEA, &
-                   & RAINGG_ORO, RAINGG_FG_DEPAR, RAINGG_ACTIVE, &
-                   & NACCLX, KACCL 
-USE YOMCST  , ONLY: RTT
-   
+   !* IFS
+USE YOMCST   , ONLY : RTT
+USE YOMRAINGG, ONLY : RAINGG_OK, RAINGG_NO_OBS, RAINGG_OBS_RR, RAINGG_SNOW, RAINGG_SEA, &
+                    & RAINGG_ORO, RAINGG_ACTIVE   
+USE YOMNMEV  , ONLY : NR1EVENT
+USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
+USE VARNO_MODULE, ONLY : VARNO
+USE IFS_DBASE_VIEW_MOD, ONLY : IFS_DBASE_VIEW
+
 IMPLICIT NONE
          
 !* Common variables
-INTEGER (KIND=JPIM), INTENT (IN) :: KSTART, KEND, KPROMA, KLEV
-
-TYPE (RAINGG_PHYS_TYPE), INTENT (INOUT) :: YD_RAINGG_PHYS (KPROMA)
-TYPE (RAINGG_RR_TYPE)  , INTENT (INOUT) :: YD_RAINGG_RR   (KPROMA)
+TYPE(IFS_DBASE_VIEW)    , INTENT (INOUT) :: ROBHDR, ROBODY, SATHDR, SATBODY
+INTEGER(KIND=JPIM)  , INTENT (IN)    :: KOBS, KLEV
+TYPE(TYPE_GOM_PLUS) , INTENT (IN)    :: YDGP
 
 !* Local variables
-INTEGER (KIND=JPIM) :: I, IACCL
-
-LOGICAL :: LLFOUND_ACTIVE, LLTEST(KPROMA)
+INTEGER (KIND=JPIM) :: JOBS, IBODY, JBODY, ICMBDY, IVNM
+INTEGER (KIND=JPIM) :: IBITS_SCREEN (KOBS)
+REAL (KIND=JPRB)    :: ZOBSVAL (KOBS)
 
 ! Adjustment variables
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
     
-!* INTERFACES
-#include "raingg_obsop.intfb.h"
+#include "fcobs.func.h"
+
+!----------------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK ('RAINGG_SCREEN',0,ZHOOK_HANDLE)
 
-! Loop over possible accumulation lengths
-DO IACCL = 1, NACCLX
+! Get data from ODB.
+! ==================
+DO JOBS = 1, KOBS
+  ! Initializations.
+  ZOBSVAL (JOBS) = 0.0_JPRB
+  IBITS_SCREEN (JOBS) = IBSET(0,RAINGG_ACTIVE)
 
-  !* Loop over active profiles
-  DO I = KSTART, KEND
-  
-    !* Skip grid points that are not related to an observation
-    IF ( BTEST( YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_NO_OBS ) ) CYCLE
-  
-    !* RR limits (in log[RR+repslog] space)
-    IF (YD_RAINGG_RR (I) % OBS (IACCL) < 0.0_JPRB .OR. YD_RAINGG_RR (I) % OBS (IACCL) > 5.0_JPRB) &
-      & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_OBS_RR)
-  
-    !* Check for sea points
-    IF (YD_RAINGG_PHYS (I) % LSM < 0.05_JPRB) &
-      & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_SEA)
-  
-    !* Reject points where ground snowfall is likely to occur (T2m < +2 deg C)
-    IF (YD_RAINGG_PHYS (I) % T2M < (RTT + 2.0_JPRB)) &
-      & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_SNOW)
-  
-    !* Reject points where standard deviation of filtered subgrid scale orography is > 100 m.
-    IF (YD_RAINGG_PHYS (I) % SDO > 100.0_JPRB) &
-      & YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_ORO)
-  
-  ENDDO  ! i-loop
+  ICMBDY = ROBODY%REPORT_END_ROW(JOBS)+1 - ROBODY%REPORT_START_ROW(JOBS)
 
-! Loop over possible accumulation lengths
-ENDDO
+  DO JBODY = 1, ICMBDY
+    IBODY = ROBODY%REPORT_START_ROW(JOBS) + (JBODY-1)
+    IVNM  = ROBODY%BODY%VARNO(IBODY)
 
-! Look for active observations.
-LLFOUND_ACTIVE = .FALSE.
-DO IACCL = 1, NACCLX
-  LLTEST (KSTART:KEND) = BTEST(YD_RAINGG_RR (KSTART:KEND) % SCREEN (IACCL), RAINGG_ACTIVE)
-  LLFOUND_ACTIVE = LLFOUND_ACTIVE .OR. ANY(LLTEST(KSTART:KEND))
-ENDDO
+    ! Make sure we only look at precipitation body entries.
+    IF ( IVNM /= VARNO%LNPRC ) CYCLE
 
-IF (LLFOUND_ACTIVE) THEN
-
-  !* Call forward operator
-  CALL RAINGG_OBSOP (KSTART, KEND, KPROMA, KLEV, YD_RAINGG_PHYS, YD_RAINGG_RR)
-
-  !* Check whether FG-departures are not too large
-  DO IACCL = 1, NACCLX
-    DO I = KSTART, KEND
-      IF ( BTEST(YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_ACTIVE) ) THEN    
-        IF (ABS (YD_RAINGG_RR (I) % OBS (IACCL) - YD_RAINGG_RR (I) % FW (IACCL)) > 1.5_JPRB ) &
-          &   YD_RAINGG_RR (I) % SCREEN (IACCL) = IBSET (YD_RAINGG_RR (I) % SCREEN (IACCL), RAINGG_FG_DEPAR)
-      ENDIF 
-    ENDDO
+    ! Get obs value.
+    ZOBSVAL (JOBS) = ROBODY%BODY%OBSVALUE(IBODY)
   ENDDO
 
-ENDIF
+ENDDO
+
+! Screening.
+! ==========
+DO JOBS = 1, KOBS
+!LLL    !* Skip grid points that are not related to an observation
+!LLL    IF ( BTEST( IBITS_SCREEN (JOBS), RAINGG_NO_OBS ) ) CYCLE
+
+  !* RR limits (in log[RR+repslog] space).
+  IF (ZOBSVAL (JOBS) < 0.0_JPRB .OR. ZOBSVAL (JOBS) > 5.0_JPRB) &
+    & IBITS_SCREEN (JOBS) = IBSET (IBITS_SCREEN (JOBS), RAINGG_OBS_RR)
+
+  !* Check for sea points.
+  IF (YDGP % LS (JOBS,IH) < 0.05_JPRB) &
+    & IBITS_SCREEN (JOBS) = IBSET (IBITS_SCREEN (JOBS), RAINGG_SEA)
+
+  !* Reject points where ground snowfall is likely to occur (T2m < +2 deg C).
+  IF (YDGP % T2M (JOBS,IH) < (RTT + 2.0_JPRB)) &
+    & IBITS_SCREEN (JOBS) = IBSET (IBITS_SCREEN (JOBS), RAINGG_SNOW)
+
+  !* Reject points where standard deviation of filtered subgrid scale orography is > 100 m.
+  IF (YDGP % SDFOR (JOBS,IH) > 100.0_JPRB) &
+    & IBITS_SCREEN (JOBS) = IBSET (IBITS_SCREEN (JOBS), RAINGG_ORO)
+ENDDO
+
+! Put data to ODB.
+! ================
+DO JOBS = 1, KOBS
+  SATHDR%RAINGG%REPORT_RRFLAG(JOBS) = IBITS_SCREEN(JOBS)
+  
+  IF (.NOT. RAINGG_OK (IBITS_SCREEN (JOBS))) THEN 
+    ROBHDR%HDR%REPORT_STATUS(JOBS) = ZCHSTAT_REJECT(ROBHDR%HDR%REPORT_STATUS(JOBS))
+    ROBHDR%HDR%REPORT_EVENT1(JOBS) = ZCHEV1(ROBHDR%HDR%REPORT_EVENT1(JOBS),NR1EVENT%QC_FAILED)
+  ENDIF
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK ('RAINGG_SCREEN',1,ZHOOK_HANDLE)
 

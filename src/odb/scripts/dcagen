@@ -50,6 +50,8 @@ set -eu
 #=======================================================================
 #end
 
+OMP_NUM_THREADS=1
+
 cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 thisdir=$(pwd)
 

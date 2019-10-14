@@ -46,8 +46,13 @@
 !
 USE MODI_READ_SURF
 !
+<<<<<<< HEAD
 USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, &
                             XCOEF, XLAP, XLOP, XILATARRAY
+=======
+USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, XCOEF, XLAP, XLOP, &
+        XILATARRAY
+>>>>>>> mf-CY46T1_bf.02
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARKIND1  ,ONLY : JPRB
@@ -72,8 +77,13 @@ INTEGER           :: IRESP
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZLAT    ! latitudes
 REAL, DIMENSION(:), ALLOCATABLE :: ZW ! work array
+REAL, DIMENSION(:), ALLOCATABLE :: ZLAT
 !
+<<<<<<< HEAD
 INTEGER :: JL, ICPT        ! loop counter
+=======
+INTEGER :: ICPT
+>>>>>>> mf-CY46T1_bf.02
 INTEGER :: INLATI  ! number of pseudo-latitudes
 INTEGER :: INLATI2 ! number of half pseudo-latitudes
 REAL    :: ZLAPO   ! latitude of the rotated pole  (deg)
@@ -119,7 +129,11 @@ ALLOCATE(ZLAT(KNI))
  CALL READ_SURF(HFILETYPE,'LAT_G_XY',ZLAT(:),IRESP,HDIR='-')
 !
 IF (ALLOCATED(XILATARRAY)) DEALLOCATE(XILATARRAY)
+<<<<<<< HEAD
 ALLOCATE(XILATARRAY(INLATI))
+=======
+ALLOCATE(XILATARRAY(INLATI+1))
+>>>>>>> mf-CY46T1_bf.02
 XILATARRAY(1) = ZLAT(1)
 ICPT = 1
 DO JL = 2,KNI
@@ -128,8 +142,15 @@ DO JL = 2,KNI
     XILATARRAY(ICPT) = ZLAT(JL)
   ENDIF
 ENDDO
+<<<<<<< HEAD
 !
 DEALLOCATE(ZLAT)
+=======
+XILATARRAY(INLATI+1) = XILATARRAY(INLATI) + XILATARRAY(INLATI)-XILATARRAY(INLATI-1)
+!
+DEALLOCATE(ZLAT)
+!
+>>>>>>> mf-CY46T1_bf.02
 !-----------------------------------------------------------------------
 !
 !*   3 Computes additional quantities used in interpolation
@@ -144,6 +165,7 @@ XCOEF    = ZCODIL
 !
 NINLO(:) = INLOPA(:)
 !
+!
 !* type of transform
 IF (ZLAPO>89.99 .AND. ABS(ZLOPO)<0.00001) THEN
   LROTPOLE = .FALSE.
@@ -151,8 +173,14 @@ ELSE
   LROTPOLE = .TRUE.
 ENDIF
 !
+<<<<<<< HEAD
 !XILA1=90.0*(1.0-1.0/(REAL(INLATI)))
 !XILA2=-90.0*(1.0-1.0/(REAL(INLATI)))
+=======
+!XILA1=90.0*(1.0-0.5/REAL(INLATI))
+!XILO1=0.0
+!XILA2=-90.0*(1.0-0.5/REAL(INLATI))
+>>>>>>> mf-CY46T1_bf.02
 XILA1 = XILATARRAY(1)
 XILA2 = XILATARRAY(INLATI)
 XILO1=0.0

@@ -75,13 +75,11 @@ LOGICAL :: LLPSORZ
 
 INTEGER(KIND=JPIM) :: JJ, IRECVCOUNTS(NPROC)
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSENDBUF(:), ZRECVBUF(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "abor1.intfb.h"
 #include "reftim.intfb.h"
 
@@ -99,8 +97,7 @@ IF (LHOOK) CALL DR_HOOK('SETTC',0,ZHOOK_HANDLE)
 IF((LSCREEN .OR. .NOT.LTC) .AND. LHOOK) CALL DR_HOOK('SETTC',1,ZHOOK_HANDLE)
 IF(LSCREEN .OR. .NOT.LTC) RETURN
 
-CALL GETDB('SETTC', 0, IRET, INFO, 0,ZINFO,0, &
- & -1, -1, -1, -1, -1, -1)  
+CALL GETDB('SETTC', 0, IRET, INFO, 0, -1, -1, -1, -1, -1, -1)  
 
 !IF (IRET == 0) RETURN
 
@@ -563,7 +560,7 @@ ENDIF
 
 !*          5.2   RETURN
 
-CALL PUTDB('SETTC', 0, IRET, INFO, 0,ZINFO,0)
+CALL PUTDB('SETTC', 0, IRET, INFO, 0)
 
 IF (LHOOK) CALL DR_HOOK('SETTC',1,ZHOOK_HANDLE)
 

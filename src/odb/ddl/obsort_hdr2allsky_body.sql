@@ -20,4 +20,5 @@ CREATE VIEW obsort_hdr2allsky_body AS
      AND (#allsky_body >= 1)
      AND (allsky_body.len@allsky > 0)
      AND (obstype = $allsky AND codetype = $ssmi)
+     ORDERBY seqno
 ;

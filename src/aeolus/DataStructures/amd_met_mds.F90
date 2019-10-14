@@ -17,7 +17,6 @@ module AMD_Met_MDS
   !  14-Mar-2006  D. Tan     Enable request of Which_dsr.
   !  24-Mar-2006  D. Tan     Remove Num_of_Model_Layers
   !  09-May-2006  D. Tan     Remove offset bug compensation
-  !  12-May-2006  D. Tan     Null use of ParKind1 module
   !  31-Jul-2006  J. de Kloe renamed set_file_pointer to SetFilePointer
   !  23-Apr-2007  J. de Kloe phase out fillwithzeros code
   !  24-Apr-2007  J. de Kloe Annotated GetByteSize routines
@@ -38,10 +37,14 @@ module AMD_Met_MDS
   !  06-Feb-2014  M. Rennie  Control prints with scientific_debug
   !  04-Mar-2014  J. de Kloe move to buffering file IO for binary files
   !  03-Jun-2015  J. de Kloe implement AsciiWrite routines
+  !  22-Dec-2015  M. Rennie  Clarify that AUX_MET heights are now geometric
+  !                          heights above EGM96 geoid according to IODD
+  !  07-Apr-2016  M. Rennie  Correct meanings for Validity_Flag in AsciiWrite
+  !  21-Jun-2016  M. Rennie  For AsciiWrite make sure missing p values checked
+  !  20-Jun-2017  J. de Kloe bugfix in Met_MDS size calculation
   !
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DataSetDescriptor, only: DSD_type, get_start_of_dsr, get_end_of_dsr
   USE EE_CFI_Datatypes, only:            c_bytelen_Bool,   &
        IntAuc, maxlen_IntAuc, SetIntAuc, c_bytelen_IntAuc, &
@@ -52,14 +55,15 @@ module AMD_Met_MDS
        write_IntAs_to_bin_file,  read_IntAs_from_bin_file,  &
        IntAus, maxlen_IntAus, SetIntAus, c_bytelen_IntAus, & 
        write_IntAus_to_bin_file, read_IntAus_from_bin_file,  &
-       IntAul, maxlen_IntAul, SetIntAul, c_bytelen_IntAul, &
+       IntAul, maxlen_IntAul, SetIntAul, SetIntAul_or_missing, &
+       c_bytelen_IntAul, &
        write_IntAul_to_bin_file,  read_IntAul_from_bin_file,  &
        IntAl,  maxlen_IntAl,  SetIntAl,  c_bytelen_IntAl,  &
        write_IntAl_to_bin_file,  read_IntAl_from_bin_file,  &
        FAdoxy,                           c_bytelen_FAdoxy, &
        write_FAdoxy_to_bin_file, read_FAdoxy_from_bin_file,  &
        DateTimeType, InitDateTime, maxlen_DateTime_XML, &
-       c_bytelen_DateTime, Construct_XML_DateTime, Construct_KVT_DateTime, &
+       c_bytelen_DateTime, Construct_KVT_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
        maxlen_DateTime_KVT, maxlen_FAdoxy, &
        missing_indicator_IntAuc, missing_indicator_IntAs, &
@@ -91,9 +95,9 @@ module AMD_Met_MDS
      integer(IntAul) :: pbase     ! pressure at base of layer in Pa
      integer(IntAul) :: ptop      ! pressure at top  of layer in Pa
      integer(IntAul) :: pnom      ! nominal pressure of layer in Pa
-     integer(IntAl)  :: zbase     ! height at base of layer in cm
-     integer(IntAl)  :: ztop      ! height at top  of layer in cm
-     integer(IntAl)  :: znom      ! nominal height of layer in cm
+     integer(IntAl)  :: zbase     ! geometric height (above EGM96 geoid) at base of layer in cm
+     integer(IntAl)  :: ztop      ! geometric height (above EGM96 geoid)at top  of layer in cm
+     integer(IntAl)  :: znom      ! geometric nominal height (above EGM96 geoid) of layer in cm
      integer(IntAus) :: T         ! temperature at pnom in 0.01K
      integer(IntAus) :: err_T     ! Std error for T in 0.01K
      integer(IntAs)  :: u         ! east-west wind in cm/s
@@ -123,7 +127,7 @@ module AMD_Met_MDS
      integer(IntAs)  :: vs     ! north-south "surface" wind in cm/s
      integer(IntAul) :: ps     ! surface pressure in Pa
      real(FAdoxy)    :: err_ps ! error for surface pressure in Pa
-     integer(IntAl)  :: zs     ! surface geopotential height in cm
+     integer(IntAl)  :: zs     ! surface geometric height (above EGM96 geoid) in cm
      !
      ! spare_2 (2 bytes)
      !
@@ -144,7 +148,7 @@ contains
     !  #[
     TYPE(AMD_Met_Layer_type), intent(out) :: Met_Layer ! output
 
-    Met_Layer%Validity_Flag = 0_IntAc ! .false.
+    Met_Layer%Validity_Flag = -2_IntAc ! Not valid
 
     Met_Layer%pbase  = missing_indicator_IntAul
     Met_Layer%ptop   = missing_indicator_IntAul
@@ -186,26 +190,37 @@ contains
 
     error_flag = no_error
 
-    if (Met_Layer%Validity_Flag .eq. 1_IntAc) then
+    ! Validity_Flag options from IODD:
+    ! 0 for a valid level with a complete set of
+    ! AMD data with all parameters extracted from
+    ! the NWP model ; -1 for an incomplete level
+    ! containing at least valid temperature, valid
+    ! pressures, and valid heights ; -2 otherwise.
+
+    if (Met_Layer%Validity_Flag .eq. 0_IntAc) then
        write(fileunit,"(a)",err=999) trim(prefix)//"%Validity_Flag  = Valid"
-    else
+    else if (Met_Layer%Validity_Flag .eq. -1_IntAc) then
+       write(fileunit,"(a)",err=999) trim(prefix)//"%Validity_Flag  = T, p and z Valid"
+    else if (Met_Layer%Validity_Flag .eq. -2_IntAc) then
        write(fileunit,"(a)",err=999) trim(prefix)//"%Validity_Flag  = Not Valid"
+    else
+       write(fileunit,"(a)",err=999) trim(prefix)//"%Validity_Flag  = Unrecognised value"
     endif
 
     write(fileunit,"(a)",err=999) "REALABSACC(1.1)"
 
-    call SetIntAul(Met_Layer%pbase,str_IntAul,error_flag)
+    call SetIntAul_or_missing(Met_Layer%pbase,str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%pbase          = "//trim(str_IntAul)//" [Pa]"
 
-    call SetIntAul(Met_Layer%ptop,str_IntAul,error_flag)
+    call SetIntAul_or_missing(Met_Layer%ptop,str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%ptop           = "//trim(str_IntAul)//" [Pa]"
 
-    call SetIntAul(Met_Layer%pnom,str_IntAul,error_flag)
+    call SetIntAul_or_missing(Met_Layer%pnom,str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%pnom           = "//trim(str_IntAul)//" [Pa]"
@@ -620,8 +635,11 @@ contains
              1*c_bytelen_FAdoxy    + &
              1*c_bytelen_IntAl     + &
              2                     + & ! spare bytes
-             size(Met_MDS%Met_Layer)*GetByteSize_AMD_Met_Layer() + &
              2                         ! spare bytes
+    if (associated(Met_MDS%Met_Layer)) then
+       c_bytesize = c_bytesize + &
+            size(Met_MDS%Met_Layer)*GetByteSize_AMD_Met_Layer()
+    end if
 
     ! typical size:
     ! fortran size = 2+2*2+8+8+4+2+60*99+2 = 5970 bytes

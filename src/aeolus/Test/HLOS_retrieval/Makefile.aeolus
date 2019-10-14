@@ -1,15 +1,25 @@
-#------------------------------------------------------#
-#    makefile to run the tests on the HLOS_retrieval   #
-#    module for the ADM L2B processor                  #
-#                                                      #
-#    Written by:  Jos de Kloe/David Tan                #
-#    created:     31-Aug-2006                          #
-#    last change: 01-Jun-2011                          #
-#------------------------------------------------------#
+#------------------------------------------------------------#
+#    makefile to run the tests on the HLOS_retrieval         #
+#    module for the ADM L2B processor                        #
+#                                                            #
+#    Written by:  Jos de Kloe, KNMI                          #
+#                                                            #
+#    Modifications:                                          #
+#    06-Apr-2017 J. de Kloe  Initial version                 #
+#    14-Apr-2017 J. de Kloe  Added vcog and gndcorr tests    #
+#    09-May-2017 J. de Kloe  Added rayl proc test            #
+#    01-Jun-2017 J. de Kloe  Added mie proc test             #
+#                                                            #
+#------------------------------------------------------------#
 
 # implemented tests:
-# run the Test_HLOS_Retrieval program with 
-# a single simple JobOrder (Classify as no_cloud)
+# run the Test_HLOS_Retrieval program with these options:
+#  [none]
+#  --vcog
+#  --raygndcorr
+#  --miegndcorr
+#  --raylproc
+#  --mieproc
 
 # remark: the @ makes the commands silent
 #         the - makes the makefile continue, also in case of errors
@@ -23,59 +33,124 @@ TESTINGDIR  = ../../HLOS_retrieval/
 # executable to be used for testing
 EXECUTABLE1 = Test_HLOS_Retrieval
 
-# data files to be used for testing
-DATADIR     = ../../input_rpt/
-DATAFILE    = backscatterdata.dat
+# RBC datafile used for testing
+DATADIR = ../../input_data/aux_rbc/
+RBCDATAFILE = AE_TEST_AUX_RBC_L2_20101002T000000_20101002T002912_0001
+RBCDATAFILEDBL = $(RBCDATAFILE).DBL
+RBCDATAFILEHDR = $(RBCDATAFILE).HDR
 
 #----------------------------------------------------------------------------
-# run the simple test on the multiple BRC datafiles introduced in view amd9
-# these datafiles have differing rangebin definition for Mie and Rayleigh
+# run the test ...
 #----------------------------------------------------------------------------
 
-DATAFILE8   = backscatterdata_scene_S_desertdust.dat
+TESTOUTPUT01 = testoutput.$(EXECUTABLE1).wrong_cmdline_input
+TESTOUTPUT02 = testoutput.$(EXECUTABLE1).vcog
+TESTOUTPUT03 = testoutput.$(EXECUTABLE1).raygndcorr
+TESTOUTPUT04 = testoutput.$(EXECUTABLE1).miegndcorr
+TESTOUTPUT05 = testoutput.$(EXECUTABLE1).raylproc
+TESTOUTPUT06 = testoutput.$(EXECUTABLE1).mieproc
 
-TESTOUTPUT10        = testoutput.$(EXECUTABLE1).scene_S_desertdust_no_clouds
+EXPECTEDTESTOUTPUT01 = $(TESTOUTPUT01).expected
+EXPECTEDTESTOUTPUT02 = $(TESTOUTPUT02).expected
+EXPECTEDTESTOUTPUT03 = $(TESTOUTPUT03).expected
+EXPECTEDTESTOUTPUT04 = $(TESTOUTPUT04).expected
+EXPECTEDTESTOUTPUT05 = $(TESTOUTPUT05).expected
+EXPECTEDTESTOUTPUT06 = $(TESTOUTPUT06).expected
 
-EXPECTEDTESTOUTPUT10 = $(TESTOUTPUT10).expected
+OPTIONS01 = 
+OPTIONS02 = --vcog
+OPTIONS03 = --raygndcorr
+OPTIONS04 = --miegndcorr
+OPTIONS05 = --raylproc
+OPTIONS06 = --mieproc
 
-TEST10 = test10.done
+TEST01 = test01.done
+TEST02 = test02.done
+TEST03 = test03.done
+TEST04 = test04.done
+TEST05 = test05.done
+TEST06 = test06.done
 
-all:  $(TEST10)
+all:  $(TEST01) $(TEST02) $(TEST03) $(TEST04) $(TEST05) $(TEST06)
 
 #--------------------------------------------------------------------
 # compare the new testresult with the expected testresult
 #--------------------------------------------------------------------
-$(TEST10): $(TESTOUTPUT10)
-	@-../compare_result_reals $(TESTOUTPUT10) $(EXPECTEDTESTOUTPUT10) 10; \
-          touch $(TEST10)
+$(TEST01): $(TESTOUTPUT01)
+	@-../compare_result_reals $(TESTOUTPUT01) $(EXPECTEDTESTOUTPUT01) 01; \
+          touch $(TEST01)
+
+$(TEST02): $(TESTOUTPUT02)
+	@-../compare_result_reals $(TESTOUTPUT02) $(EXPECTEDTESTOUTPUT02) 02; \
+          touch $(TEST02)
+
+$(TEST03): $(TESTOUTPUT03)
+	@-../compare_result_reals $(TESTOUTPUT03) $(EXPECTEDTESTOUTPUT03) 03; \
+          touch $(TEST03)
+
+$(TEST04): $(TESTOUTPUT04)
+	@-../compare_result_reals $(TESTOUTPUT04) $(EXPECTEDTESTOUTPUT04) 04; \
+          touch $(TEST04)
+
+$(TEST05): $(TESTOUTPUT05)
+	@-../compare_result_reals $(TESTOUTPUT05) $(EXPECTEDTESTOUTPUT05) 05; \
+          touch $(TEST05)
+
+$(TEST06): $(TESTOUTPUT06)
+	@-../compare_result_reals $(TESTOUTPUT06) $(EXPECTEDTESTOUTPUT06) 06; \
+          touch $(TEST06)
 
 #--------------------------------------------------------------------
-# execute the executable to be tested (for each testfile)
+# execute the executable to be tested
 #--------------------------------------------------------------------
-$(TESTOUTPUT10): $(EXECUTABLE1)
-	@$(LN) $(LNFLAGS) $(DATAFILE8) $(DATAFILE)
-	@-./$(EXECUTABLE1) -nocloud > $(TESTOUTPUT10).tmp
-	@-../simplify_logging_lines $(TESTOUTPUT10).tmp $(TESTOUTPUT10)
+$(TESTOUTPUT01): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) $(OPTIONS01) > $(TESTOUTPUT01).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT01).tmp $(TESTOUTPUT01)
+
+$(TESTOUTPUT02): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) $(OPTIONS02) > $(TESTOUTPUT02).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT02).tmp $(TESTOUTPUT02)
+
+$(TESTOUTPUT03): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) $(OPTIONS03) > $(TESTOUTPUT03).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT03).tmp $(TESTOUTPUT03)
+
+$(TESTOUTPUT04): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) $(OPTIONS04) > $(TESTOUTPUT04).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT04).tmp $(TESTOUTPUT04)
+
+$(TESTOUTPUT05): $(EXECUTABLE1) $(RBCDATAFILEDBL) $(RBCDATAFILEHDR)
+	@-./$(EXECUTABLE1) $(OPTIONS05) > $(TESTOUTPUT05).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT05).tmp $(TESTOUTPUT05)
+
+$(TESTOUTPUT06): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) $(OPTIONS06) > $(TESTOUTPUT06).tmp
+	@-../simplify_logging_lines $(TESTOUTPUT06).tmp $(TESTOUTPUT06)
 
 #--------------------------------------------------------------------
-# make symlinks to the executables and datafiles
+# make symlinks to the executable and data file
 #--------------------------------------------------------------------
-$(EXECUTABLE1): $(DATAFILE8)
+$(EXECUTABLE1):
 	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
-$(DATAFILE8):
-	@-../check_datafile_exists $(DATADIR)$(DATAFILE8)
-	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE8) $(DATAFILE8)
+
+$(RBCDATAFILEDBL) $(RBCDATAFILEHDR):
+	@-../check_datafile_exists $(DATADIR)/$(RBCDATAFILEDBL)
+	@$(LN) $(LNFLAGS) $(DATADIR)/$(RBCDATAFILEDBL) .
+	@-../check_datafile_exists $(DATADIR)/$(RBCDATAFILEHDR)
+	@$(LN) $(LNFLAGS) $(DATADIR)/$(RBCDATAFILEHDR) .
 
 #--------------------------------------------------------------------
 # some code to clean up 
 #--------------------------------------------------------------------
 .PHONY : clean
 clean:
-	@$(RM) $(RMFLAGS) $(TESTOUTPUT10)
-	@$(RM) $(RMFLAGS) $(TEST10) 
-	@$(RM) $(RMFLAGS) $(DATAFILE8)
-	@$(RM) $(RMFLAGS) $(DATAFILE)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT01) $(TESTOUTPUT02)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT03) $(TESTOUTPUT04)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT05) $(TESTOUTPUT06)
+	@$(RM) $(RMFLAGS) $(TEST01) $(TEST02) $(TEST03) $(TEST04)
+	@$(RM) $(RMFLAGS) $(TEST05) $(TEST06)
 	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) $(RBCDATAFILEDBL) $(RBCDATAFILEHDR)
 	@$(RM) $(RMFLAGS) *.tmp
 #--------------------------------------------------------------------

@@ -85,6 +85,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSYNOPSQ ,NSRSCD   ,NSRSCDSQ ,&
  & NSCAT3   ,NSCAT3SQ ,NLIMB    ,NLIMBSQ  ,&
  & NSYRCD   ,NSYRCDSQ ,NSCAT4   ,NSCAT4SQ ,&
  & NSCAT5   ,NSCAT5SQ ,NSCAT6   ,NSCAT6SQ ,&
+ & NSCAT7   ,NSCAT7SQ ,NSCAT8   ,NSCAT8SQ ,&
  & NEWPPCD  ,NEWPPCDSQ,NJWPPCD  ,NJWPPCDSQ          ,&
  & NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ           ,&
  & NMETAR   ,NMETARSQ ,NPGPS    ,NPGPSSQ            ,&
@@ -115,7 +116,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KOTSQNO
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KCDSQNO 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abortdb.h"
+#include "abortdb.intfb.h"
 
 !*
 !-----------------------------------------------------------------------
@@ -623,6 +624,16 @@ IF(CDMAP == 'CODETOSQ' )       THEN
     ELSEIF(KCDTYP == NSCAT6)            THEN
       KCDSQNO = NSCAT6SQ
 
+!*          1.9.7  SCATTEROMETER CODE 7
+
+    ELSEIF(KCDTYP == NSCAT7)            THEN
+      KCDSQNO = NSCAT7SQ
+
+!*          1.9.8  SCATTEROMETER CODE 8
+
+    ELSEIF(KCDTYP == NSCAT8)            THEN
+      KCDSQNO = NSCAT8SQ
+      
 !*          1.9.7  UNKNOWN CMA CODE TYPE
 
     ELSE

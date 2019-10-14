@@ -1,4 +1,4 @@
-SUBROUTINE UPDOBS(KSLOT)
+SUBROUTINE UPDOBS(YDRIP)
 
 !**** SUBROUTINE UPDOBS - UPDATE OBS. (CMA) DDR
 
@@ -29,10 +29,14 @@ SUBROUTINE UPDOBS(KSLOT)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+<<<<<<< HEAD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 
 USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,LOBSC1   ,LOBSREF
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP   , ONLY : TRIP
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NSIM4DL  ,NUPTRA
 USE YOMOBA   , ONLY : MOBDD1   ,MOBDD2   ,COBDD1
 USE YOMCMDDR , ONLY : NCD1NUP  ,NCD1CON  ,NCD1NST  ,NCD1EN1  ,NCD1EN16 ,NCD2NS  
@@ -41,12 +45,7 @@ USE YOMANCS  , ONLY : NMDI
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
-
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOT 
-
-!     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: ISLOT
+TYPE(TRIP),INTENT(INOUT):: YDRIP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -55,13 +54,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('UPDOBS',0,ZHOOK_HANDLE)
-ASSOCIATE(NSTOP=>YRRIP%NSTOP)
 !     ------------------------------------------------------------------
 
 !        1.       FIRST DDR.
 !                 ----------
 
-ISLOT=KSLOT
 !*          1.1  NO. OF UPDATES 
 
 MOBDD1(NCD1NUP) = NUPTRA
@@ -76,7 +73,7 @@ MOBDD1(NCD1CON) = NCONF
 
 !*          1.4  NSTOP
 
-MOBDD1(NCD1NST) = NSTOP
+MOBDD1(NCD1NST) = YDRIP%NSTOP
 
 !     ------------------------------------------------------------------
 
@@ -96,7 +93,6 @@ IF(MOBDD2(NCD2NS) /= NMDI)                  THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('UPDOBS',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDOBS
 

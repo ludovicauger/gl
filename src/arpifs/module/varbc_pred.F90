@@ -21,16 +21,16 @@ MODULE VARBC_PRED
 !   LF. Meunier  09-Jan-2014 Add predictor's #30 (for SSMIS sounding channels)
 !   A. Geer      27-Jul-2015 Pre-OOPS: encapsulate VarBC object, use GOM_PLUS,
 !                               and standardise predictor computation
+!   P.Chambon    25/09/2018 !bf nullify predictors XX-YYhPa thickness if they are above the model top
 !------------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
-USE YOMCT0    , ONLY : LIFSTRAJ, LECMWF
-!USE YOMOBSET  , ONLY : MLNSET, NSETOT ! AJGDB lrepro4dvar currently broken
+USE YOMCT0    , ONLY : LECMWF
 USE YOMANCS   , ONLY : RMDI, RDEGREES 
 USE YOMCST    , ONLY : RG, RPI
 USE YOMVAR    , ONLY : LREPRO4DVAR, LTOY42
-USE YOMLUN    , ONLY : NULOUT
+USE YOMLUN    , ONLY : NULOUT, NULERR
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 USE VARBC_TABLE, ONLY : TYPE_VARBC
 USE ORDER_INDEPENDENT_SUMMATION_MOD , ONLY : ORDER_INDEP_GLOBAL_SUM2
@@ -42,13 +42,10 @@ IMPLICIT NONE
 SAVE
 
 PRIVATE
-PUBLIC VARBC_PREDICTORS, VARBC_BODY_PREDICTORS, PRED_STATS, &
+PUBLIC VARBC_PREDICTORS, VARBC_BODY_PREDICTORS, PRED_STATS, ZERO_PREDS,&
         & PREDICTORS_SETUP, VARBC_ACCUM_STATS, TYPE_VARBC_PRED, &
         & JPMXNPRED, JPMXNPARAM, JPREDNAME
-PUBLIC NMIXBUF_LEN, NMIXBUF_CNT, NAPREDBUF_LEN, NAPREDBUF_CNT, MIXBUF, APREDBUF
 
-
-CHARACTER(LEN=*), PARAMETER :: MODNAME = 'VarBC_pred'
 
 ! Predictor information:
 ! ---------------------
@@ -75,21 +72,14 @@ TYPE TYPE_VARBC_PRED
 !  LOGICAL            :: LMAP(5)
   INTEGER(KIND=JPIM) :: IMAP(5)=(/-1,-1,-1,-1,-1/) 
   LOGICAL            :: LMAP(5)=(/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
-  INTEGER(KIND=JPIM), PRIVATE, POINTER :: ID(:)   => NULL()
-  REAL(KIND=JPRB), POINTER :: VALUE(:,:) => NULL()
+  INTEGER(KIND=JPIM), PRIVATE, ALLOCATABLE :: ID(:)  
+  REAL(KIND=JPRB), ALLOCATABLE :: VALUE(:,:)
 CONTAINS
   PROCEDURE :: SETUP => VARBC_EXTRA_PRED_SETUP
 #if !defined (__GFORTRAN__)
   FINAL :: VARBC_EXTRA_PRED_DESTROY
 #endif
 END TYPE 
-
-! Extra arrays for computing reproducible predictor statistics
-! AJGDB - these are global arrays and incompatible with OOPS and the VarBC object
-! ------------------------------------------------------------
-INTEGER(KIND=JPIM) :: NMIXBUF_LEN, NMIXBUF_CNT, NAPREDBUF_LEN, NAPREDBUF_CNT
-INTEGER(KIND=JPIM), ALLOCATABLE :: MIXBUF(:)
-REAL(KIND=JPRB),    ALLOCATABLE :: APREDBUF(:)
 
 !-----------------------------------------------------------------------
 
@@ -104,7 +94,7 @@ SUBROUTINE VARBC_EXTRA_PRED_SETUP(THIS, KDLEN, KID)
   INTEGER(KIND=JPIM), INTENT(IN) :: KDLEN, KID(:)
 
   INTEGER(KIND=JPIM)::I
-  IF(ASSOCIATED(THIS%ID) .OR. ASSOCIATED(THIS%VALUE)) THEN
+  IF(ALLOCATED(THIS%ID) .OR. ALLOCATED(THIS%VALUE)) THEN
     CALL ABOR1('VARBC_EXTRA_PRED_SETUP: was already setup')
   ENDIF
   ALLOCATE(THIS%ID(SIZE(KID)))
@@ -121,24 +111,24 @@ END SUBROUTINE VARBC_EXTRA_PRED_SETUP
 SUBROUTINE VARBC_EXTRA_PRED_DESTROY(THIS)
   TYPE(TYPE_VARBC_PRED), INTENT(INOUT) :: THIS
 
-  IF(ASSOCIATED(THIS%ID)) DEALLOCATE(THIS%ID)
-  IF(ASSOCIATED(THIS%VALUE)) DEALLOCATE(THIS%VALUE)
+  IF(ALLOCATED(THIS%ID)) DEALLOCATE(THIS%ID)
+  IF(ALLOCATED(THIS%VALUE)) DEALLOCATE(THIS%VALUE)
 
 END SUBROUTINE VARBC_EXTRA_PRED_DESTROY
 
-SUBROUTINE PREDICTORS_SETUP(CPREDDESC,PPREDNORM,KMXNPRED,KMXNPARAM,KMXBODYPRED,KBODYPREDSTART)
+SUBROUTINE PREDICTORS_SETUP(CDPREDDESC,PPREDNORM,KMXNPRED,KMXNPARAM,KMXBODYPRED,KBODYPREDSTART)
 
-CHARACTER(LEN=JPREDNAME), POINTER, INTENT(OUT) :: CPREDDESC(:) ! predictor descriptions
-REAL(KIND=JPRB), POINTER, INTENT(OUT)   :: PPREDNORM(:,:) ! predictor normalization: global mean, stdv
+CHARACTER(LEN=JPREDNAME), ALLOCATABLE, INTENT(OUT) :: CDPREDDESC(:) ! predictor descriptions
+REAL(KIND=JPRB), ALLOCATABLE, INTENT(OUT)   :: PPREDNORM(:,:) ! predictor normalization: global mean, stdv
 INTEGER(KIND=JPIM), INTENT(OUT) :: KMXNPRED,KMXNPARAM,KMXBODYPRED,KBODYPREDSTART
 
 ! Different setup for ECMWF and METEO-FRANCE
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:predictors_setup',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:PREDICTORS_SETUP',0,ZHOOK_HANDLE)
 
-ALLOCATE(CPREDDESC(0:JPMXNPRED)) ! predictor descriptions
+ALLOCATE(CDPREDDESC(0:JPMXNPRED)) ! predictor descriptions
 ALLOCATE(PPREDNORM(2,0:JPMXNPRED)) ! predictor normalization: global mean, stdv
 KMXNPRED=JPMXNPRED
 KMXNPARAM=JPMXNPARAM ! max number of parameters per group
@@ -146,7 +136,7 @@ KMXBODYPRED=JPMXBODYPRED
 KBODYPREDSTART=JBODYPREDSTART
 
 IF(LECMWF)THEN
-  CPREDDESC(0:JPMXNPRED) = &
+  CDPREDDESC(0:JPMXNPRED) = &
                                & (/ '1 (constant)         ', &
                                &    '1000-300hPa thickness', &
                                &    '200-50hPa thickness  ', &
@@ -226,7 +216,7 @@ IF(LECMWF)THEN
                                & (/ 2, JPMXNPRED+1 /) )
 ELSE ! METEO-FRANCE
 
-  CPREDDESC(0:JPMXNPRED) = &
+  CDPREDDESC(0:JPMXNPRED) = &
                                & (/ '1 (constant)         ', &
                                &    '1000-300hPa thickness', &
                                &    '200-50hPa thickness  ', &
@@ -307,7 +297,7 @@ ELSE ! METEO-FRANCE
 
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:predictors_setup',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:PREDICTORS_SETUP',1,ZHOOK_HANDLE)
 
 END SUBROUTINE PREDICTORS_SETUP
 
@@ -338,7 +328,7 @@ INTEGER(KIND=JPIM),INTENT(IN)   :: KOBTIME(YDGP%NDLEN) ! Observation time as rea
 REAL(KIND=JPRB),INTENT(IN)      :: PLAT(YDGP%NDLEN)    ! Observation latitude  [degrees]
 REAL(KIND=JPRB),INTENT(IN)      :: PLON(YDGP%NDLEN)    ! Observation longitude [degrees]
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRED(0:JPMXNPRED,YDGP%NDLEN) 
-TYPE(TYPE_VARBC_PRED), INTENT(IN) :: YDEXTRA_PRED 
+TYPE(TYPE_VARBC_PRED), TARGET,INTENT(IN) :: YDEXTRA_PRED 
 LOGICAL, INTENT(IN) :: LD_MWAVE ! AJGDB Q profile previously treated different in RAD vs ALLSKY - stupid, but preserve for bitrep
 
 REAL(KIND=JPRB) :: ZSOLHOUR(YDGP%NDLEN), ZSOLAR_ELEVATION(YDGP%NDLEN) 
@@ -363,12 +353,12 @@ REAL(KIND=JPRB)    :: ZEXPO
 
 INTEGER(KIND=JPIM) :: ILEV, IYEAR, IMONTH, IDAY, IHOUR
 INTEGER(KIND=JPIM) :: I, IPF, J
-LOGICAL::LSOLZEN
+LOGICAL::LLSOLZEN
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 #include "diurnal.intfb.h"
 
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:varbc_predictors',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:VARBC_PREDICTORS',0,ZHOOK_HANDLE)
 
 PRED(0,:) = 1.0_JPRB
 
@@ -468,10 +458,10 @@ DO IPF = 1, YDGP%NDLEN
   CALL DIURNAL ( IMONTH, IDAY, IHOUR, PLAT(IPF), PLON(IPF), ZSOLAR_ELEVATION(IPF))
 
   ! AJGDB to be rationalised (Is this elevation (to3) vs zen (rad) the same?)
-  LSOLZEN=.FALSE.
+  LLSOLZEN=.FALSE.
   IF(YDEXTRA_PRED%LMAP(YDEXTRA_PRED%SOLZEANG))THEN
     PSOLZEANG=>YDEXTRA_PRED%VALUE(:,YDEXTRA_PRED%IMAP(YDEXTRA_PRED%SOLZEANG))
-    LSOLZEN=.TRUE.
+    LLSOLZEN=.TRUE.
     IF (PSOLZEANG(IPF) /= RMDI)THEN
       IF(PSOLZEANG(IPF) < 90._JPRB .AND. PSOLZEANG(IPF) > -90._JPRB)THEN
         PRED(12,IPF) = COS(PSOLZEANG(IPF) / RDEGREES)
@@ -482,7 +472,7 @@ DO IPF = 1, YDGP%NDLEN
     ENDIF
   ENDIF
 
-  IF(.NOT.LSOLZEN) THEN
+  IF(.NOT.LLSOLZEN) THEN
     IF (ZSOLAR_ELEVATION(IPF) /= RMDI)THEN
       IF(ZSOLAR_ELEVATION(IPF) < 90._JPRB .AND. ZSOLAR_ELEVATION(IPF) > -90._JPRB)THEN
         PRED(12,IPF) = COS(ZSOLAR_ELEVATION(IPF) / RDEGREES)
@@ -526,10 +516,14 @@ DO IPF = 1, YDGP%NDLEN
     PDPDT=>YDEXTRA_PRED%VALUE(:,YDEXTRA_PRED%IMAP(YDEXTRA_PRED%DPDT))
     PRED(25,IPF) =  0.0_JPRB
     PRED(26,IPF) =  0.0_JPRB
-    IF(PDPDT(IPF) < 0.0_JPRB) THEN
-      PRED(25,IPF) = -1.0_JPRB*PDPDT(IPF)
-    ELSEIF(PDPDT(IPF) > 0.0_JPRB) THEN
-      PRED(26,IPF) =  1.0_JPRB*PDPDT(IPF)
+    ! Only fix this bug for LREPRO4DVAR until Lars is happy to take it
+    !!!IF(PDPDT(IPF) /= RMDI .OR. .NOT. LREPRO4DVAR) THEN
+    IF(PDPDT(IPF) /= RMDI) THEN
+      IF(PDPDT(IPF) < 0.0_JPRB) THEN
+        PRED(25,IPF) = -1.0_JPRB*PDPDT(IPF)
+      ELSEIF(PDPDT(IPF) > 0.0_JPRB) THEN
+        PRED(26,IPF) =  1.0_JPRB*PDPDT(IPF)
+      ENDIF
     ENDIF
   ENDIF
 
@@ -571,6 +565,9 @@ DO I = 1, JPMXNPRED
       ELSEIF (I==27) THEN
         !we want this predictor to be 0 over land/sea ice after normalization
         PRED(I,IPF) = ((PRED(I,IPF)-PPREDNORM(1,I))/PPREDNORM(2,I))*(1._JPRB-MAX(YDGP%LS(IPF,IH),YDGP%CI(IPF,IH)))
+      ELSEIF (I>=5 .AND. I<=6 .AND. ZP(1) > ZPLEV(1)) THEN
+        !we want these predictors to be 0 if they are above the model top
+        PRED(I,IPF) = 0.0_JPRB
       ELSE
         PRED(I,IPF) = (PRED(I,IPF)-PPREDNORM(1,I))/PPREDNORM(2,I)
       ENDIF
@@ -578,7 +575,7 @@ DO I = 1, JPMXNPRED
   ENDDO
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:varbc_predictors',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:VARBC_PREDICTORS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE VARBC_PREDICTORS
 
@@ -621,14 +618,12 @@ FUNCTION PWEIGHT(PRES,PC)
  REAL(KIND=JPRB),INTENT( IN)  :: PRES, PC(4)
  REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 
- CHARACTER(LEN=*), PARAMETER :: MYNAME =MODNAME//' (pweight)'
-
- IF (LHOOK) CALL DR_HOOK(MYNAME,0,ZHOOK_HANDLE)
+ IF (LHOOK) CALL DR_HOOK('VARBC_PRED:PWEIGHT',0,ZHOOK_HANDLE)
 
 !-First some QC on input corners
  IF (PC(1)>PC(2) .OR. PC(2)>PC(3) .OR. PC(3)> PC(4)) THEN
-    WRITE(NULOUT,*)MYNAME//' : corners not ordered',PC
-    CALL ABOR1(MYNAME//' : corner points not ordered')
+    WRITE(NULOUT,*) 'VARBC_PRED:PWEIGHT : corners not ordered',PC
+    CALL ABOR1('VARBC_PRED:PWEIGHT: corner points not ordered')
  ENDIF
 
  IF     (PRES<PC(1)) THEN ;  PWEIGHT=0.
@@ -638,7 +633,7 @@ FUNCTION PWEIGHT(PRES,PC)
  ELSE                     ;  PWEIGHT=0.
  ENDIF
 
- IF (LHOOK) CALL DR_HOOK(MYNAME,1,ZHOOK_HANDLE)
+ IF (LHOOK) CALL DR_HOOK('VARBC_PRED:PWEIGHT',1,ZHOOK_HANDLE)
 
 END FUNCTION PWEIGHT
 
@@ -680,7 +675,7 @@ REAL(KIND=JPRB)    :: ZN(4) ! corners for night-time      predictors
 DATA ZC/-1._JPRB, 0._JPRB,  3000._JPRB,  6000._JPRB, 10000._JPRB, 20000._JPRB, 70000._JPRB, 85000._JPRB/
 DATA ZT/-1._JPRB, 0._JPRB, 10000._JPRB, 20000._JPRB/
 
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:body_predictors',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:BODY_PREDICTORS',0,ZHOOK_HANDLE)
 
 ! Constants that shape the predictor functions
 I1=5 ! window from 100 to 850 hPa
@@ -717,7 +712,11 @@ DO IBODY = 1, KDBDY
       ELSE
         PBODYPRED(33-JBODYPREDSTART+1,IPF,IBODY) = 0._JPRB
         PBODYPRED(34-JBODYPREDSTART+1,IPF,IBODY) = 0._JPRB
-        IF(ZP>0.)PBODYPRED(35-JBODYPREDSTART+1,IPF,IBODY) = PWEIGHT(LOG(ZP),ZN) ! window from 10  to 200 hPa
+        IF(ZP>0.)THEN
+          PBODYPRED(35-JBODYPREDSTART+1,IPF,IBODY) = PWEIGHT(LOG(ZP),ZN) ! window from 10  to 200 hPa
+        ELSE
+          PBODYPRED(35-JBODYPREDSTART+1,IPF,IBODY) = RMDI
+        ENDIF
       ENDIF
 
     ELSE
@@ -743,7 +742,7 @@ DO IBODY = 1, KDBDY
   ENDDO
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:body_predictors',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:BODY_PREDICTORS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE VARBC_BODY_PREDICTORS
 
@@ -752,129 +751,153 @@ END SUBROUTINE VARBC_BODY_PREDICTORS
 
 !-----------------------------------------------------------------------
 
-SUBROUTINE VARBC_ACCUM_STATS (YDVARBC, KOBGROUP, PRED, PBODYPRED, KIX, KNPRED, KLEN, KBDLEN )
+SUBROUTINE VARBC_ACCUM_STATS (YDVARBC, KOBGROUP, PRED, PBODYPRED, KIX, KLEN, KBDLEN )
 
 !  Accumulate bias predictor statistics
 
 !   Input arguments: 
 !      pred   = predictor values
 !      kix    = VarBC obs group ID for each obs
-!      knpred = number of predictors required
 !      klen   = actual number of obs (profiles)
 !      kbdlen = max number of body entries
 
 TYPE(TYPE_VARBC), INTENT(INOUT) :: YDVARBC(:)
 INTEGER(KIND=JPIM),INTENT(IN) :: KOBGROUP 
-INTEGER(KIND=JPIM),INTENT(IN) :: KNPRED 
 INTEGER(KIND=JPIM),INTENT(IN) :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN) :: KBDLEN 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PRED(0:JPMXNPRED,KLEN) 
 REAL(KIND=JPRB), POINTER, INTENT(IN) :: PBODYPRED(:,:,:) !(JPMXBODYPRED,KLEN,KBDLEN) 
 INTEGER(KIND=JPIM),INTENT(IN) :: KIX(KLEN,KBDLEN)
 
-INTEGER(KIND=JPIM) :: I, IPF, J, IX, IBD, INPRED, IP, JP, IPB, JPB
+INTEGER(KIND=JPIM) :: I, IPF, J, IX, IC, JC, II, IBD, IP, JP, IPB, JPB
 LOGICAL            :: LL_MASK_KIX(KLEN)
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (varbc_accum_stats)'
-
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:varbc_accum_stats',0,ZHOOK_HANDLE)
-
-IF (.NOT. LREPRO4DVAR) THEN
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:VARBC_ACCUM_STATS',0,ZHOOK_HANDLE)
 
 !$OMP ORDERED
-  DO IX = 1, KOBGROUP
-    ASSOCIATE(AQREDMEAN=>YDVARBC(IX)%APREDMEAN,MQREDXCNT=>YDVARBC(IX)%MPREDXCNT,&
-   &          AQREDXCOV=>YDVARBC(IX)%APREDXCOV,  NQREDCS=>YDVARBC(IX)%NPREDCS)
+DO IX = 1, KOBGROUP
 
-    !-See if any pred data applies to this obgroup
-    LL_MASK_KIX(:) = .FALSE.
-    DO IBD=1, KBDLEN
-      LL_MASK_KIX(:) = LL_MASK_KIX(:) .OR. (KIX(:,IBD) == IX)
-    ENDDO
-    IF( .NOT. ANY( LL_MASK_KIX ) ) CYCLE
+  !-See if any pred data applies to this obgroup
+  LL_MASK_KIX(:) = .FALSE.
+  DO IBD=1, KBDLEN
+    LL_MASK_KIX(:) = LL_MASK_KIX(:) .OR. (KIX(:,IBD) == IX)
+  ENDDO
+  IF( .NOT. ANY( LL_MASK_KIX ) ) CYCLE
 
-    INPRED=YDVARBC(IX)%NPARAM
-    DO I = 1, INPRED
-      IP=NQREDCS(I)
-      IF(IP >= JBODYPREDSTART .AND. IP <= JBODYPREDSTART+JPMXBODYPRED-1) THEN
+  ASSOCIATE(YD=>YDVARBC(IX))
 
-        ! Body predictors 
-        ! AJGDB Cross-correlations with non-body predictors not yet allowed,
-        ! just as in HHack - relying on the fact that only ERA radiosonde use body predictors as yet. 
-        ! AJGDB definitely improving on HHack but could be better...
-        ! AJGDB ... long term aim is to make all predictors "body" but to store only the relevant
-        !       predictor in a single PRED array.
-        ! AJGDB SIGSEGV intended if this pointer isn't allocated - if you're using body predictors it should be!
-        IPB = IP-JBODYPREDSTART+1
+  IF (LREPRO4DVAR) THEN
+!$OMP ATOMIC READ
+    IC = YD%MCOMP
+  ENDIF
 
-        AQREDMEAN(I) = AQREDMEAN(I) + &
-         & SUM( PBODYPRED(IPB,:,:), MASK = (PBODYPRED(IPB,:,:)/=RMDI) .AND. (KIX(:,:)==IX))
+  DO I = 1, YD%NPARAM
+    IP=YD%NPREDCS(I)
+    IF(IP >= JBODYPREDSTART .AND. IP <= JBODYPREDSTART+JPMXBODYPRED-1) THEN
+
+      ! Body predictors 
+      ! AJGDB Cross-correlations with non-body predictors not yet allowed,
+      ! just as in HHack - relying on the fact that only ERA radiosonde use body predictors as yet. 
+      ! AJGDB definitely improving on HHack but could be better...
+      ! AJGDB ... long term aim is to make all predictors "body" but to store only the relevant
+      !       predictor in a single PRED array.
+      ! AJGDB SIGSEGV intended if this pointer isn't allocated - if you're using body predictors it should be!
+      IPB = IP-JBODYPREDSTART+1
+      
+      IF (.NOT. LREPRO4DVAR) THEN
+        YD%APREDMEAN(I) = YD%APREDMEAN(I) + &
+          & SUM( PBODYPRED(IPB,:,:), MASK = (PBODYPRED(IPB,:,:)/=RMDI) .AND. (KIX(:,:)==IX))
  
         DO J = I, JPMXBODYPRED
-          JP=NQREDCS(J)
+          JP=YD%NPREDCS(J)
           JPB=JP-JBODYPREDSTART+1
-          MQREDXCNT(I,J) = MQREDXCNT(I,J) + &
+          YD%MPREDXCNT(I,J) = YD%MPREDXCNT(I,J) + &
             & COUNT((PBODYPRED(IPB,:,:)/=RMDI) .AND. (PBODYPRED(JPB,:,:)/=RMDI) .AND. (KIX(:,:)==IX))
-          AQREDXCOV(I,J) = AQREDXCOV(I,J) + SUM(PBODYPRED(IPB,:,:)*PBODYPRED(JPB,:,:), &
-            &  MASK= (PBODYPRED(IPB,:,:)/=RMDI) .AND. (PBODYPRED(JPB,:,:)/=RMDI) .AND. (KIX(:,:)==IX))
+          YD%APREDXCOV(I,J) = YD%APREDXCOV(I,J) + SUM(PBODYPRED(IPB,:,:)*PBODYPRED(JPB,:,:), &
+            &  MASK=(PBODYPRED(IPB,:,:)/=RMDI) .AND. (PBODYPRED(JPB,:,:)/=RMDI) .AND. (KIX(:,:)==IX))
         ENDDO
-
       ELSE
-
-        ! Ordinary predictors (not varying by body entry)
-        AQREDMEAN(I) = AQREDMEAN(I) + &
-         & SUM( PRED(IP,:), MASK = (PRED(IP,:)/=RMDI) .AND. LL_MASK_KIX)
- 
-        DO J = I, INPRED
-          JP=NQREDCS(J)
-          MQREDXCNT(I,J) = MQREDXCNT(I,J) + &
-            & COUNT((PRED(IP,:)/=RMDI) .AND. (PRED(JP,:)/=RMDI) .AND. LL_MASK_KIX)
-          AQREDXCOV(I,J) = AQREDXCOV(I,J) + SUM(PRED(IP,:)*PRED(JP,:), &
-            &  MASK= (PRED(IP,:)/=RMDI) .AND. (PRED(JP,:)/=RMDI) .AND. LL_MASK_KIX)
+        II = 0
+        DO JC = 1, KLEN
+          IF (LL_MASK_KIX(JC)) THEN
+            II = II + 1
+            YD%APREDMEAN_COMP(I,IC+II) = &
+              & SUM( PBODYPRED(IPB,JC,:), MASK = (PBODYPRED(IPB,JC,:)/=RMDI) .AND. (KIX(JC,:)==IX))
+            DO J = I, JPMXBODYPRED
+              JP=YD%NPREDCS(J)
+              JPB=JP-JBODYPREDSTART+1
+              YD%MPREDXCNT(I,J) = YD%MPREDXCNT(I,J) + &
+                & COUNT((PBODYPRED(IPB,JC,:)/=RMDI) .AND. (PBODYPRED(JPB,JC,:)/=RMDI) .AND. (KIX(JC,:)==IX))
+              YD%APREDXCOV_COMP(I,J,IC+II) = SUM(PBODYPRED(IPB,JC,:)*PBODYPRED(JPB,JC,:), &
+                & MASK=(PBODYPRED(IPB,JC,:)/=RMDI) .AND. (PBODYPRED(JPB,JC,:)/=RMDI) .AND. (KIX(JC,:)==IX))
+            ENDDO
+          ENDIF
         ENDDO
-
       ENDIF
 
-    ENDDO
-    END ASSOCIATE
+    ELSE
+
+      ! Ordinary predictors (not varying by body entry)
+      IF (.NOT. LREPRO4DVAR) THEN  
+        YD%APREDMEAN(I) = YD%APREDMEAN(I) + &
+          & SUM( PRED(IP,:), MASK = (PRED(IP,:)/=RMDI) .AND. LL_MASK_KIX)
+        DO J = I, YD%NPARAM
+          JP=YD%NPREDCS(J)
+          YD%MPREDXCNT(I,J) = YD%MPREDXCNT(I,J) + &
+            & COUNT((PRED(IP,:)/=RMDI) .AND. (PRED(JP,:)/=RMDI) .AND. LL_MASK_KIX)
+          YD%APREDXCOV(I,J) = YD%APREDXCOV(I,J) + SUM(PRED(IP,:)*PRED(JP,:), &
+            &  MASK=(PRED(IP,:)/=RMDI) .AND. (PRED(JP,:)/=RMDI) .AND. LL_MASK_KIX)
+        ENDDO
+      ELSE
+        II = 0
+        DO JC = 1, KLEN
+          IF (LL_MASK_KIX(JC)) THEN
+            II = II + 1
+            IF (PRED(IP,JC)/=RMDI) THEN
+              YD%APREDMEAN_COMP(I,IC+II) = PRED(IP,JC)
+            ELSE
+              YD%APREDMEAN_COMP(I,IC+II) = 0.0_JPRB
+            ENDIF
+            DO J = I, YD%NPARAM
+              JP=YD%NPREDCS(J)
+              IF ((PRED(IP,JC)/=RMDI) .AND. (PRED(JP,JC)/=RMDI)) THEN
+                YD%MPREDXCNT(I,J) = YD%MPREDXCNT(I,J) + 1
+                YD%APREDXCOV_COMP(I,J,IC+II) = PRED(IP,JC)*PRED(JP,JC)
+              ELSE
+                YD%APREDXCOV_COMP(I,J,IC+II) = 0.0_JPRB
+              ENDIF
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDIF
+
+    ENDIF
   ENDDO
+  If (LREPRO4DVAR) THEN
+!$OMP ATOMIC WRITE
+    YD%MCOMP = IC+II
+
+    IF (YD%MCOMP > YD%NCOMP) THEN
+      WRITE(NULERR,*) 'IX ',IX,' MCOMP ',YD%MCOMP,' NCOMP ',YD%NCOMP
+      CALL ABOR1('VARBC_PRED:VARBC_ACCUM_STATS: MCOMP /= NCOMP')
+    ENDIF
+  ENDIF
+END ASSOCIATE
+ENDDO
 
 !$OMP END ORDERED
 
-ELSE
 
- ! AJGDB - repro version needs to be updated after the pre-OOPS VarBC changes
- ! note that it probably won't work in OOPS - uses all kind of globals :)
-
-!$OMP CRITICAL
-  DO I = 1, KLEN
-    IF (NMIXBUF_CNT+2+KBDLEN > NMIXBUF_LEN) &
-      & CALL ABOR1(MYNAME//': nmixbuf_len too small')
-    IF (NAPREDBUF_CNT+KNPRED+1 > NAPREDBUF_LEN) &
-      & CALL ABOR1(MYNAME//': napredbuf_len too small')
-
-    MIXBUF(NMIXBUF_CNT+1) = KBDLEN
-    MIXBUF(NMIXBUF_CNT+2) = KNPRED
-    MIXBUF(NMIXBUF_CNT+3:NMIXBUF_CNT+3+KBDLEN-1) = KIX(I,1:KBDLEN)
-    NMIXBUF_CNT = NMIXBUF_CNT + 2 + KBDLEN
-
-    APREDBUF(NAPREDBUF_CNT+1:NAPREDBUF_CNT+1+KNPRED) = PRED(0:KNPRED,I)
-    NAPREDBUF_CNT = NAPREDBUF_CNT + KNPRED + 1
-  ENDDO
-!$OMP END CRITICAL
-
-ENDIF
-
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:varbc_accum_stats',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:VARBC_ACCUM_STATS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE VARBC_ACCUM_STATS
 
 !-----------------------------------------------------------------------
 
-SUBROUTINE PRED_STATS(YDVARBC, CPREDDESC, PPREDNORM, KOBGROUP)
+SUBROUTINE PRED_STATS(YDVARBC, CDPREDDESC, PPREDNORM, KOBGROUP)
 !-----------------------------------------------------------------------
-!   PRINT_STATS - Finalize and print bias predictor statistics
+!   PRED_STATS - Finalize and print bias predictor statistics
 
 !   Purpose. 
 !   --------
@@ -893,53 +916,48 @@ SUBROUTINE PRED_STATS(YDVARBC, CPREDDESC, PPREDNORM, KOBGROUP)
 !-----------------------------------------------------------------------
 
 TYPE(TYPE_VARBC), INTENT(INOUT) :: YDVARBC(:)
-CHARACTER(LEN=JPREDNAME), INTENT(IN) :: CPREDDESC(0:) ! predictor descriptions
+CHARACTER(LEN=JPREDNAME), INTENT(IN) :: CDPREDDESC(0:) ! predictor descriptions
 REAL(KIND=JPRB), INTENT(IN)   :: PPREDNORM(:,0:) ! predictor normalization: global mean, stdv
 INTEGER(KIND=JPIM),INTENT(IN) :: KOBGROUP 
 
-INTEGER(KIND=JPIM)              :: I_NW  
-INTEGER(KIND=JPIM)              :: I_NW2 
+INTEGER(KIND=JPIM)              :: INW  
+INTEGER(KIND=JPIM)              :: INW2 
 REAL(KIND=JPRB)                 :: ZCORR
 REAL(KIND=JPRB)   , ALLOCATABLE :: ZWORK_COV(:), ZWORK_MEAN(:), ZXCOV(:,:), ZMEAN(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IWORK_CNT(:),IXCNT(:,:)
-REAL(KIND=JPRB)   , ALLOCATABLE :: ZPREDS(:,:), ZPREDXCOV(:,:), ZPREDXCOVG(:)
+REAL(KIND=JPRB)   , ALLOCATABLE :: ZPREDXCOV(:,:), ZPREDXCOVG(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IPREDXCNT(:), INL(:)
-INTEGER(KIND=JPIM)              :: I, J, I_K, II, JJ, I_KK, I_KKG
-INTEGER(KIND=JPIM)              :: IX, ICOUNT, INPRED, INOBS, INPARAM
-INTEGER(KIND=JPIM)              :: IMIXBUF_IDX, IAPREDBUF_IDX
-INTEGER(KIND=JPIM)              :: IXS(SIZE(YDVARBC))
+INTEGER(KIND=JPIM)              :: I, J, II, JJ
+INTEGER(KIND=JPIM)              :: IX, INPARAM, INCOMP, INCOMPG
 CHARACTER(LEN=3)                :: CLPRED(0:JPMXNPRED)
 CHARACTER(LEN=8)                :: CLCORR(0:JPMXNPRED)
 REAL(KIND=JPRB)                 :: ZHOOK_HANDLE
 
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (print_stats)'
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:PRED_STATS',0,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:print_stats',0,ZHOOK_HANDLE)
+WRITE(NULOUT,'(/,a)') 'VARBC_PRED:PRED_STATS Gather and print predictor statistics'
 
-WRITE(NULOUT,'(/,a)') MYNAME//': Gather and print predictor statistics'
-
-IF (LIFSTRAJ) THEN
-  IF (.NOT. LREPRO4DVAR) THEN  
+IF (.NOT. LREPRO4DVAR) THEN  
 
     ! Size of packed arrays for message passing
-    I_NW =0
-    I_NW2=0
-    DO IX=1,KOBGROUP
-       I_NW = I_NW + YDVARBC(IX)%NPARAM
-       I_NW2= I_NW2+ YDVARBC(IX)%NPARAM*(1+YDVARBC(IX)%NPARAM)/2
-    ENDDO
+  INW =0
+  INW2=0
+  DO IX=1,KOBGROUP
+    INW = INW + YDVARBC(IX)%NPARAM
+    INW2= INW2+ YDVARBC(IX)%NPARAM*(1+YDVARBC(IX)%NPARAM)/2
+  ENDDO
 
-    ALLOCATE( IWORK_CNT(I_NW2) )
-    ALLOCATE( ZWORK_COV(I_NW2), ZWORK_MEAN(I_NW) )
-
+  ALLOCATE( IWORK_CNT(INW2) )
+  ALLOCATE( ZWORK_COV(INW2), ZWORK_MEAN(INW) )
+  
     ! Sum across processors
     ! ---------------------
-    II = 0
-    JJ = 0
-    DO IX = 1,KOBGROUP
-      ASSOCIATE(YD => YDVARBC(IX))
-       INPARAM=YD%NPARAM
-       DO I = 1, INPARAM
+  II = 0
+  JJ = 0
+  DO IX = 1,KOBGROUP
+    ASSOCIATE(YD => YDVARBC(IX))
+      INPARAM=YD%NPARAM
+      DO I = 1, INPARAM
         II = II + 1
         ZWORK_MEAN(II) = YD%APREDMEAN(I)
         DO J = I, INPARAM
@@ -947,22 +965,22 @@ IF (LIFSTRAJ) THEN
           IWORK_CNT(JJ) = YD%MPREDXCNT(I,J)
           ZWORK_COV(JJ) = YD%APREDXCOV(I,J)
         ENDDO
-       ENDDO
-      END ASSOCIATE
-    ENDDO
+      ENDDO
+    END ASSOCIATE
+  ENDDO
 
-    CALL GSTATS(308,0)
-    CALL MPL_ALLREDUCE(IWORK_CNT, 'sum',LDREPROD=.FALSE.,CDSTRING='VARBC_PRED:PRINT_STATS')
-    CALL MPL_ALLREDUCE(ZWORK_MEAN,'sum',LDREPROD=.TRUE. ,CDSTRING='VARBC_PRED:PRINT_STATS')
-    CALL MPL_ALLREDUCE(ZWORK_COV, 'sum',LDREPROD=.TRUE. ,CDSTRING='VARBC_PRED:PRINT_STATS')
-    CALL GSTATS(308,1)
+  CALL GSTATS(308,0)
+  CALL MPL_ALLREDUCE(IWORK_CNT, 'sum',LDREPROD=.FALSE.,CDSTRING='VARBC_PRED:PRED_STATS')
+  CALL MPL_ALLREDUCE(ZWORK_MEAN,'sum',LDREPROD=.TRUE. ,CDSTRING='VARBC_PRED:PRED_STATS')
+  CALL MPL_ALLREDUCE(ZWORK_COV, 'sum',LDREPROD=.TRUE. ,CDSTRING='VARBC_PRED:PRED_STATS')
+  CALL GSTATS(308,1)
 
-    II = 0
-    JJ = 0
-    DO IX = 1,KOBGROUP
-      ASSOCIATE(YD => YDVARBC(IX))
-       INPARAM=YD%NPARAM
-       DO I = 1, INPARAM
+  II = 0
+  JJ = 0
+  DO IX = 1,KOBGROUP
+    ASSOCIATE(YD => YDVARBC(IX))
+      INPARAM = YD%NPARAM
+      DO I = 1, INPARAM
         II = II + 1
         YD%APREDMEAN(I) = ZWORK_MEAN(II)
         DO J = I, INPARAM
@@ -970,117 +988,73 @@ IF (LIFSTRAJ) THEN
           YD%MPREDXCNT(I,J) = IWORK_CNT(JJ)
           YD%APREDXCOV(I,J) = ZWORK_COV(JJ)
         ENDDO
-       ENDDO
-      END ASSOCIATE
-    ENDDO
-
-    DEALLOCATE( IWORK_CNT )
-    DEALLOCATE( ZWORK_COV, ZWORK_MEAN )
-
-  ELSE
-
-    CALL ABOR1('AJGDB: lrepro4dvar currently broken')
-
-! AJGDB lrepro4dvar currently broken    INOBS = SUM(MLNSET(1:NSETOT)) + NSETOT + 1
-    I_NW  = (JPMXNPRED+1) * (JPMXNPRED+2)/2 ! triangular
-    I_NW2 = JPMXNPRED+1
-
-    ALLOCATE( ZPREDS(INOBS+1,0:JPMXNPRED) )
-    ALLOCATE( IPREDXCNT(I_NW) )
-    ALLOCATE( ZPREDXCOV(INOBS+1,I_NW) )
-    ALLOCATE( ZPREDXCOVG(I_NW) )
-    ALLOCATE( INL(I_NW) )
-    ALLOCATE( IXCNT(0:JPMXNPRED,0:JPMXNPRED) )
-    ALLOCATE( ZXCOV(0:JPMXNPRED,0:JPMXNPRED) )
-    ALLOCATE( ZMEAN(0:JPMXNPRED            ) )
-    
-    DO IX = 1,KOBGROUP
-      IMIXBUF_IDX = 0
-      IAPREDBUF_IDX = 0
-      I_KK = 0
-      DO I = 1, INOBS
-        ZPREDS(I_KK+1,0:JPMXNPRED) = 0.0_JPRB
-        IF (IMIXBUF_IDX >= NMIXBUF_CNT) GOTO 100
-        ICOUNT = MIXBUF(IMIXBUF_IDX+1)
-        INPRED = MIXBUF(IMIXBUF_IDX+2)        
-        IF (ICOUNT > SIZE(YDVARBC)) &
-        & CALL ABOR1(MYNAME//': too many groups')
-        IF (INPRED > JPMXNPRED) &
-        & CALL ABOR1(MYNAME//': too many preds')
-        IXS(1:ICOUNT) = MIXBUF(IMIXBUF_IDX+3:IMIXBUF_IDX+3+ICOUNT-1)
-        IMIXBUF_IDX = IMIXBUF_IDX + 2 + ICOUNT
-        ZPREDS(I_KK+1,0:INPRED) = APREDBUF(IAPREDBUF_IDX+1:IAPREDBUF_IDX+1+INPRED)
-        IAPREDBUF_IDX = IAPREDBUF_IDX + INPRED + 1
-        IF (ANY(IXS(1:ICOUNT) == IX)) I_KK = I_KK + 1
       ENDDO
+    END ASSOCIATE
+  ENDDO
 
-      PRINT *, 'Not enough inobs',inobs
-      CALL ABOR1(MYNAME//': more observations than inobs')
+  DEALLOCATE( IWORK_CNT )
+  DEALLOCATE( ZWORK_COV, ZWORK_MEAN )
 
-100   CONTINUE
+ELSE
 
-      I_KKG = I_KK
-      CALL GSTATS(308,0)
-      CALL MPL_ALLREDUCE(I_KKG,'sum',LDREPROD=.FALSE.,CDSTRING='VARBC_PRED:PRINT_STATS')
-      CALL GSTATS(308,1)
-
-      IF (I_KKG == 0) CYCLE
-
-      IPREDXCNT(:) = 0
-      ZPREDXCOV(:,:) = 0.0_JPRB
-
-      IF (I_KK > 0) THEN
-        JJ = 0
-          DO I = 0, JPMXNPRED
-            DO J = I, INPRED
-            JJ = JJ + 1
-            DO I_K = 1, I_KK
-              IF ((ZPREDS(I_K,I) /= RMDI) .AND. ZPREDS(I_K,J) /= RMDI) THEN
-                ZPREDXCOV(I_K,JJ) = ZPREDS(I_K,I)*ZPREDS(I_K,J)             
-                IPREDXCNT(JJ)   = IPREDXCNT(JJ) + 1
-              ENDIF
-            ENDDO
-          ENDDO
-        ENDDO
+  DO IX = 1,KOBGROUP
+    ASSOCIATE(YD => YDVARBC(IX))
+      
+      IF (YD%MCOMP > YD%NCOMP) THEN
+        WRITE(NULERR,*) 'IX ',IX,' MCOMP ',YD%MCOMP,' NCOMP ',YD%NCOMP
+        CALL ABOR1('VARBC_PRED:PRED_STATS: MCOMP > NCOMP')
       ENDIF
 
+      INPARAM = YD%NPARAM
+      INCOMP  = YD%MCOMP 
 
-      INL(:) = I_KK
-      CALL ORDER_INDEP_GLOBAL_SUM2(ZPREDS(1:I_KK,:),ZMEAN,I_NW2,1,INL(1:I_NW2))
-      CALL ORDER_INDEP_GLOBAL_SUM2(ZPREDXCOV(1:I_KK,:),ZPREDXCOVG,I_NW,1,INL(1:I_NW))
-      CALL MPL_ALLREDUCE(IPREDXCNT(:),'sum',LDREPROD=.FALSE.,CDSTRING='VARBC_PRED:PRINT_STATS')
-
+      INCOMPG = YD%MCOMP 
       CALL GSTATS(308,0)
-      JJ = 0
-      DO I = 0, JPMXNPRED
-        DO J = I, JPMXNPRED
-          JJ = JJ + 1
-          IXCNT(I,J) = IPREDXCNT(JJ)
-          ZXCOV(I,J) = ZPREDXCOVG(JJ)
+      CALL MPL_ALLREDUCE(INCOMPG,'sum',LDREPROD=.FALSE.,CDSTRING='VARBC_PRED:PRED_STATS')
+      CALL GSTATS(308,1)
+
+      IF (INCOMPG == 0) CYCLE
+
+      ! Size of packed arrays for message passing
+      INW2 = YD%NPARAM*(1+YD%NPARAM)/2
+
+      ALLOCATE(IPREDXCNT(INW2), ZPREDXCOV(INW2,INCOMP), ZPREDXCOVG(INW2), INL(MAX(INPARAM,INW2)))
+
+      ! Sum across processors
+      ! ---------------------
+      II = 0
+      DO I = 1, INPARAM
+        DO J = I, INPARAM
+          II = II + 1
+          IPREDXCNT(II) = YD%MPREDXCNT(I,J)
+          DO JJ = 1, INCOMP
+            ZPREDXCOV(II,JJ) = YD%APREDXCOV_COMP(I,J,JJ)
+          ENDDO
         ENDDO
       ENDDO
 
-      ASSOCIATE(YD => YDVARBC(IX))
-      DO I = 1, YD%NPARAM
-         II=YD%NPREDCS(I)
-         DO J = I, YD%NPARAM
-           JJ=YD%NPREDCS(J)
-           YD%MPREDXCNT(I,J) = IXCNT(II,JJ)
-           YD%APREDXCOV(I,J) = ZXCOV(II,JJ)
-         ENDDO
-         YD%APREDMEAN(I) = ZMEAN(II)
-      ENDDO
-      END ASSOCIATE
-      CALL GSTATS(308,1)
-    ENDDO
+      INL(:) = INCOMP
 
-    DEALLOCATE( ZPREDS )
-    DEALLOCATE( IPREDXCNT )
-    DEALLOCATE( ZPREDXCOV )
-    DEALLOCATE( ZPREDXCOVG )
-    DEALLOCATE( INL )
-    DEALLOCATE( IXCNT,ZXCOV,ZMEAN )
-  ENDIF
+
+      CALL ORDER_INDEP_GLOBAL_SUM2(YD%APREDMEAN_COMP,YD%APREDMEAN,INPARAM,2,INL(1:INPARAM))
+      CALL ORDER_INDEP_GLOBAL_SUM2(ZPREDXCOV,ZPREDXCOVG,INW2,2,INL(1:INW2))
+      CALL MPL_ALLREDUCE(IPREDXCNT(:),'sum',LDREPROD=.FALSE.,CDSTRING='VARBC_PRED:PRED_STATS')
+
+      II = 0
+      DO I = 1, INPARAM
+        DO J = I, INPARAM
+          II = II + 1
+          YD%MPREDXCNT(I,J) = IPREDXCNT(II)
+          YD%APREDXCOV(I,J) = ZPREDXCOVG(II)
+        ENDDO
+      ENDDO
+
+      DEALLOCATE(IPREDXCNT, ZPREDXCOV, ZPREDXCOVG, INL)
+      DEALLOCATE(YD%APREDMEAN_COMP,YD%APREDXCOV_COMP)
+    END ASSOCIATE
+  ENDDO
+
+ENDIF
 
   ! Compute predictor means and covariances
   ! ---------------------------------------
@@ -1113,7 +1087,6 @@ IF (LIFSTRAJ) THEN
    END ASSOCIATE
   ENDDO
 
-ENDIF
 
 ! Print predictor descriptions and statistics
 ! ------------------------------------------- 
@@ -1125,14 +1098,14 @@ DO I = 0, JPMXNPRED
     WRITE(CLPRED(I),'(a1,i2)') 'p', I
   ENDIF
   IF (I==0) THEN
-     WRITE(NULOUT,'(3a)') CLPRED(0), ': ', CPREDDESC(0)
+     WRITE(NULOUT,'(3a)') CLPRED(0), ': ', CDPREDDESC(0)
   ELSE
     IF (SIZE(PPREDNORM,1)==1) &
      & WRITE(NULOUT,'(4a,f8.1)') &
-     & CLPRED(I), ': ', CPREDDESC(I), ' divided by ', PPREDNORM(1,I)
+     & CLPRED(I), ': ', CDPREDDESC(I), ' divided by ', PPREDNORM(1,I)
     IF (SIZE(PPREDNORM,1)==2) &
      & WRITE(NULOUT,'(4a,f10.1,a,f10.1)') &
-     & CLPRED(I), ': ', CPREDDESC(I), ' minus ', PPREDNORM(1,I), &
+     & CLPRED(I), ': ', CDPREDDESC(I), ' minus ', PPREDNORM(1,I), &
      &                               ' divided by ', PPREDNORM(2,I)
   ENDIF
 ENDDO
@@ -1196,10 +1169,25 @@ ENDIF
 
 WRITE(NULOUT,'(/)')
 
-IF (LHOOK) CALL DR_HOOK('VarBC_pred:print_stats',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('VARBC_PRED:PRED_STATS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE PRED_STATS
 
 !-----------------------------------------------------------------------
 
+SUBROUTINE ZERO_PREDS(YDVARBC,KOBGROUP)
+TYPE(TYPE_VARBC), INTENT(INOUT) :: YDVARBC(:)
+INTEGER(KIND=JPIM),INTENT(IN) :: KOBGROUP 
+
+INTEGER(KIND=JPIM) :: IX
+
+DO IX = 1,KOBGROUP
+  ASSOCIATE(YD => YDVARBC(IX))
+    YD%APREDMEAN(:) = 0.0_JPRB
+    YD%MPREDXCNT(:,:) = 0.0_JPRB
+    YD%APREDXCOV(:,:) = 0.0_JPRB
+  END ASSOCIATE
+ENDDO
+
+END SUBROUTINE ZERO_PREDS
 END MODULE VARBC_PRED

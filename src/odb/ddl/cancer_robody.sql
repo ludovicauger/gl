@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'cancer_robody.sql'
 //
-//   Last updated:  10-Oct-2001
+//   Last updated:  8-Apr-2018 (F.Suzat, add obsvalue)
 //
 
 READONLY;
@@ -17,9 +17,9 @@ CREATE VIEW cancer_robody AS
          an_depar,
          fg_depar,
          mf_stddev,
-         fg_error,
+         fg_error UPDATED,
          final_obs_error,
-         qc_l UPDATED,
+         qc_l,
          qc_a@body UPDATED,
          qc_pge@body UPDATED,
   FROM   index, hdr, body, errstat

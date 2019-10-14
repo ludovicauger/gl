@@ -1,19 +1,17 @@
-SUBROUTINE SUFP_CTL(YDDIMV)
+SUBROUTINE SUFP_CTL
 
-!**** *SUFP_CTL*  - CONTROL FULL POST PROCESSING OPTIONS WITH RESPECT TO THE MODEL SETUP
+!**** *SUFP_CTL*  - INITIALIZE FULL POST PROCESSING MODULE
 
 !     PURPOSE.
 !     --------
-!        CHECKS THAT POST PROCESSING OPTIONS AND FIELDS REQUEST ARE CONSISTANT WITH THE MODEL
-!        + COMPUTE INTERNAL VARIABLES
+!        Initialize variables of post-porcessing shared by all post-processors objects
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *SUFP_CTL
+!       *CALL* *SUFP_CTL(...)
 
-!        EXPLICIT ARGUMENTS
-!        ------------------
-!
+!        EXPLICIT ARGUMENTS  
+!         -------------------
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -32,51 +30,16 @@ SUBROUTINE SUFP_CTL(YDDIMV)
 !     AUTHOR.
 !     -------
 !      RYAD EL KHATIB *METEO-FRANCE*
-!      ORIGINAL : 94-04-08
+!      ORIGINAL : 06-Nov-2017 - reconversion of the former subroutine
 
 !     MODIFICATIONS.
 !     --------------
-!    R. El Khatib : 01-05-07 control HUn,HUx
-!    R. El Khatib : 01-06-14 LFPLAKE => NFPLAKE
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-08-25 gfl
-!    O.Spaniel    : 03-04-15 cleaning - a same named entity from modules
-!    R. El Khatib : 03-04-17 Fullpos improvments
-!    R. El Khatib : 03-09-03 LTRACEFP active per default if not LECMWF
-!    M.Hamrud      01-Oct-2003 CY28 Cleaning
-!    D. Paradis & R. El Khatib : 04-07-22 GRIBEX
-!    G. Hello     : 05-04-25 lground specificities (Arome + ee927)
-!    R. El Khatib : 05-03-23 NFPSURFEX NFPMASK
-!    S. Serrar    : 05-06-23 GFP_PHYDS include parameters from table 210
-!    Y. Seity     : 06-07-10 LMSE = T in case NFPSURFEX=1
-!    R. El Ouaraini : 03-Oct-2006 NFPGRIB= -1,0,1,2,3 (Before: NFPGRIB=0,1,2,3)
-!    Y. Seity     : 07-03-06 Tests if LNEIGE for Graupel and Hail.
-!    F. Bouyssel  : 08-02-15 LPUTZS
-!    P. Marquet   : 09-01-16 (RENTR->RENTRA by ??) ; allow NFPCAPE=5 ;
-!                            print the final value for RENTRA
-!    K.Maynard    : 09-07-01 LFPISOPV new diagnostic of iso-PV level
-!                            NITERPV nb of vertical iter for this diagnostic
-!    F. Bouyssel  : 09-07-15 LFPCAPEX
-!    K. Yessad (Aug 2009): add FPRHMAX et FPRHMIN.
-!    G. Kerdraon  : 10-09-02 add L_READ_MODEL_DATE
-!    K. Yessad (oct 2010): multi-linear interpolations, organigramme simplification.
-!    T. Aspelien  : 11-04-11 Add LCRITSNOWTEMP
-!      R. El Khatib : 01-Mar-2012 (LFPOS,LFPSPEC) => NFPOS
-!    D. Degrauwe (Feb 2012) : Boyd periodization
-!    R. El Khatib : 19-Jul-2012 LFIT* => NFIT* + NFITH, NFITS + control with NFPOS
-!                               Control of CFPFMT with NFPOS
-!      R. El Khatib 17-Jul-2013 FABEC post-processing
-!      R. El Khatib 27-Sep-2013 Flexible location of biperiodicization (temporary)
-!      R. El Khatib 17-Apr-2014 Split from sufpc
-!      R. El Khatib 08-Dec-2015 Interoperability GRIB2 vs FA
-!      R. El Khatib 17-Aug-2016 Better interoperability GRIB2 vs FA
 !     ------------------------------------------------------------------
 
-USE YOMDIMV  , ONLY : TDIMV
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+<<<<<<< HEAD
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE PARFPOS  , ONLY : JPOSPHY  ,JPOSDYN
 USE YOMFPC   , ONLY : CFP3DF   ,CFP2DF   ,CFPPHY   ,CFPCFU   ,CFPXFU   ,&
@@ -104,177 +67,17 @@ USE YOMCT0   , ONLY : LARPEGEF
 
 !     ------------------------------------------------------------------
 
+=======
+>>>>>>> mf-CY46T1_bf.02
 IMPLICIT NONE
-
-!     ------------------------------------------------------------------
-
-TYPE(TDIMV), INTENT(INOUT) :: YDDIMV
-INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
-
-INTEGER(KIND=JPIM) :: IERR, IND, IWARN, J, JFLD, JVAR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SUFP_CTL',0,ZHOOK_HANDLE)
-ASSOCIATE(LMSE=>YRARPHY%LMSE, &
- & NFLEVG=>YDDIMV%NFLEVG, &
- & LSOLV=>YRPHY%LSOLV, LHMTO=>YRPHY%LHMTO, LNEIGE=>YRPHY%LNEIGE, &
- & LMPHYS=>YRPHY%LMPHYS, LOZONE=>YRPHY%LOZONE, &
- & LEPHYS=>YREPHY%LEPHYS)
-!     ------------------------------------------------------------------
-
-!*       3. COMPUTE INTERNAL VARIABLES
-!           --------------------------
-
-IF (LARPEGEF) THEN
-
-  CFP3DFS(1:NFP3DFS)=CFP3DF(1:NFP3DF)
-  C1FP3DFS(1:12*NFP3DFS)=C1FP3DF(1:12*NFP3DF)
-
-  CFP3DFP(1:NFP3DFP)=CFP3DF(1:NFP3DF)
-  C1FP3DFP(1:12*NFP3DFP)=C1FP3DF(1:12*NFP3DF)
-
-  CFP3DFH(1:NFP3DFH)=CFP3DF(1:NFP3DF)
-  C1FP3DFH(1:12*NFP3DFH)=C1FP3DF(1:12*NFP3DF)
-
-  CFP3DFT(1:NFP3DFT)=CFP3DF(1:NFP3DF)
-  C1FP3DFT(1:12*NFP3DFT)=C1FP3DF(1:12*NFP3DF)
-
-  CFP3DFV(1:NFP3DFV)=CFP3DF(1:NFP3DF)
-  C1FP3DFV(1:12*NFP3DFV)=C1FP3DF(1:12*NFP3DF)
-
-  CFP3DFI(1:NFP3DFI)=CFP3DF(1:NFP3DF)
-  C1FP3DFI(1:12*NFP3DFI)=C1FP3DF(1:12*NFP3DF)
-
-  CFP3DFF(1:NFP3DFF)=CFP3DF(1:NFP3DF)
-  C1FP3DFF(1:12*NFP3DFF)=C1FP3DF(1:12*NFP3DF)
-
-ELSE
-
-  DO J=1, NFP3DFS
-    IND=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFS(J))
-    IF (IND <= JPOSDYN) THEN
-      CFP3DFS(J)=TFP_DYNDS(IND)%CLNAME(1:12)
-      C1FP3DFS(12*(J-1)+1:12*J) = CFP3DFS(J)(1:12)
-      C1FP3DF (12*(J-1)+1:12*J) = CFP3DFS(J)(1:12)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP3DFS(J)
-    ENDIF
-  ENDDO
-  DO J=1, NFP3DFP
-    IND=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFP(J))
-    IF (IND <= JPOSDYN) THEN
-      CFP3DFP(J)=TFP_DYNDS(IND)%CLNAME(1:12)
-      C1FP3DFP(12*(J-1)+1:12*J) = CFP3DFP(J)(1:12)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP3DFP(J)
-    ENDIF
-  ENDDO
-  DO J=1, NFP3DFH
-    IND=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFH(J))
-    IF (IND <= JPOSDYN) THEN
-      CFP3DFH(J)=TFP_DYNDS(IND)%CLNAME(1:12)
-      C1FP3DFH(12*(J-1)+1:12*J) = CFP3DFH(J)(1:12)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP3DFH(J)
-    ENDIF
-  ENDDO
-  DO J=1, NFP3DFT
-    IND=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFT(J))
-    IF (IND <= JPOSDYN) THEN
-      CFP3DFT(J)=TFP_DYNDS(IND)%CLNAME(1:12)
-      C1FP3DFT(12*(J-1)+1:12*J) = CFP3DFT(J)(1:12)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP3DFT(J)
-    ENDIF
-  ENDDO
-  DO J=1, NFP3DFV
-    IND=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFV(J))
-    IF (IND <= JPOSDYN) THEN
-      CFP3DFV(J)=TFP_DYNDS(IND)%CLNAME(1:12)
-      C1FP3DFV(12*(J-1)+1:12*J) = CFP3DFV(J)(1:12)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP3DFV(J)
-    ENDIF
-  ENDDO
-  DO J=1, NFP3DFI
-    IND=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFI(J))
-    IF (IND <= JPOSDYN) THEN
-      CFP3DFI(J)=TFP_DYNDS(IND)%CLNAME(1:12)
-      C1FP3DFI(12*(J-1)+1:12*J) = CFP3DFI(J)(1:12)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP3DFI(J)
-    ENDIF
-  ENDDO
-  DO J=1, NFP3DFF
-    IND=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP3DFF(J))
-    IF (IND <= JPOSDYN) THEN
-      CFP3DFF(J)=TFP_DYNDS(IND)%CLNAME(1:12)
-      C1FP3DFF(12*(J-1)+1:12*J) = CFP3DFF(J)(1:12)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP3DFF(J)
-    ENDIF
-  ENDDO
-
-  DO J=1, NFP2DF
-    IND=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP2DF(J))
-    IF (IND <= JPOSDYN) THEN
-      CFP2DF(J)=TFP_DYNDS(IND)%CLNAME(1:16)
-      C1FP2DF(16*(J-1)+1:16*J) = CFP2DF(J)(1:16)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFP2DF(J)
-    ENDIF
-  ENDDO
-
-  DO J=1, NFPPHY
-    IND=ISRCHEQ(JPOSPHY,GFP_PHYDS%IGRIB,1,MFPPHY(J))
-    IF (IND <= JPOSPHY) THEN
-!     Replace surface temperature and soil wetness by level 1 variables
-      IF ( GFP_PHYDS(IND)%IGRIB == GFP_ST%IGRIB ) THEN
-        CFPPHY(J)=GFP_STL1%CLNAME
-      ELSEIF ( GFP_PHYDS(IND)%IGRIB == GFP_SSW%IGRIB ) THEN
-        CFPPHY(J)=GFP_SWL1%CLNAME
-      ELSE
-        CFPPHY(J)=GFP_PHYDS(IND)%CLNAME
-      ENDIF
-      C1FPPHY(16*(J-1)+1:16*J) = CFPPHY(J)(1:16)
-    ELSE
-      WRITE(NULOUT,*) 'WARNING: GRIBCODE UNKNOWN ',MFPPHY(J)
-    ENDIF
-    IF(GFP_PHYDS(IND)%IGRIB < 1 .OR. MOD(GFP_PHYDS(IND)%IGRIB,1000) > 255) THEN
-      WRITE(NULOUT,*) 'SUFP_CTL: ILLEGAL GRIB CODE FOR PHYSICS FIELD NO',&
-       & J,GFP_PHYDS(IND)%IGRIB
-      WRITE(NULERR,*) 'SUFP_CTL: ILLEGAL GRIB CODE FOR PHYSICS FIELD NO',&
-       & J,GFP_PHYDS(IND)%IGRIB
-      CALL ABOR1('SUFP_CTL: ILLEGAL GRIB CODE FOR PHYSICS FIELD')
-    ENDIF
-  ENDDO
-
-ENDIF
-
-
-LFPNHPD=INDEX(C1FP3DF,TFP_PD%CLNAME(1:12)) > 0
-LFPNHVD=INDEX(C1FP3DF,TFP_VD%CLNAME(1:12)) > 0
-LFPNHVW=INDEX(C1FP3DF,TFP_VW%CLNAME(1:12)) > 0
-
-! Attribute TFP_..%ILMOD:
-IF (LFPNHPD) THEN
-  ! NH Pressure departure
-  TFP_PD%ILMOD=NFLEVG ; TFP_DYNDS(TFP_PD%ICOD)%ILMOD=NFLEVG
-ENDIF
-IF (LFPNHVD.OR.LFPNHVW) THEN
-  ! True vertical velocity ON UPPER HALF LEVELS +  True vertical velocity ON SURFACE
-  TFP_VW%ILMOD=NFLEVG ; TFP_DYNDS(TFP_VW%ICOD)%ILMOD=NFLEVG
-  TFP_WWS%ILMOD=1 ; TFP_DYNDS(TFP_WWS%ICOD)%ILMOD=1
-ENDIF
+#include "sufpc.intfb.h"
 
 !     ------------------------------------------------------------------
 
+<<<<<<< HEAD
 !*       4.1 Fatal errors
 
 IF (.NOT.LARPEGEF) THEN
@@ -586,37 +389,11 @@ IF (NFPXFU > 0) THEN
      & (J,CFPXFU(J), J=1,NFPXFU)
   ENDIF
 ENDIF
+=======
+IF (LHOOK) CALL DR_HOOK('SUFP_CTL',0,ZHOOK_HANDLE)
+>>>>>>> mf-CY46T1_bf.02
 
-!     ------------------------------------------------------------------
+CALL SUFPC(LDMODULE=.TRUE.,LDPRINT=.TRUE.)
 
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFP_CTL',1,ZHOOK_HANDLE)
-
-CONTAINS
-
-SUBROUTINE GRIB_CHECK(KDIM,KGRIB,CDNAME)
-
-! Control GRIB setup against FA setup
-
-INTEGER(KIND=JPIM), INTENT(IN) :: KDIM
-INTEGER(KIND=JPIM), INTENT(IN) :: KGRIB(KDIM)
-CHARACTER(LEN=*),   INTENT(IN) :: CDNAME(KDIM)
-
-INTEGER(KIND=JPIM) :: IND, J, JVAR
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-IF (LHOOK) CALL DR_HOOK('SUFP_CTL:GRIB_CHECK',0,ZHOOK_HANDLE)
-DO J=1, KDIM
-  DO JVAR=1,JPOSDYN
-    IF (.NOT.TFP_DYNDS(JVAR)%LLSRF.AND.TFP_DYNDS(JVAR)%IGRIB==KGRIB(J)) EXIT
-  ENDDO
-  IND=JVAR
-  IF (IND > JPOSDYN) THEN
-    WRITE(NULOUT,'('' UNKNOWN FIELD CODE '',I6.6)') KGRIB(J)
-    IERR=IERR+1
-  ENDIF
-ENDDO
-IF (LHOOK) CALL DR_HOOK('SUFP_CTL:GRIB_CHECK',1,ZHOOK_HANDLE)
-END SUBROUTINE GRIB_CHECK
-
 END SUBROUTINE SUFP_CTL

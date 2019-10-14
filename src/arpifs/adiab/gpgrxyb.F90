@@ -29,7 +29,7 @@ SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,LDCOEF,YDVAB,PREL,PREM,PXYB,PXYBDER)
 !      "(grad(prehyd)/prehyd)[l]" from
 !      "(grad(alpha))[l] + (grad(prehyd)/prehyd)[l]"
 
-!     For LVERTFE=.F., NDLNPR=1, discretisations are:
+!     For LVERTFE=.F., NDLNPR=1 or 2, discretisations are:
 
 !      (grad(delta))[l] =
 !      - delta[l] * (A[lbar]*B[lbar-1]-A[lbar-1]*B[lbar])
@@ -59,8 +59,8 @@ SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,LDCOEF,YDVAB,PREL,PREM,PXYB,PXYBDER)
 !      grad(alpha) is useless in this case.
 
 !     Notations:
-!      - "grad" is the semi-reduced horizontal gradient operator.
-!        (grad X = (rs/a) vnabla X = M vnabla' X)
+!      - "grad" is the horizontal gradient operator.
+!        (grad X = vnabla X = M vnabla' X)
 !      - "prehyd" is the hydrostatic pressure.
 !      - "prehyds" is the surface hydrostatic pressure.
 
@@ -100,25 +100,22 @@ SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,LDCOEF,YDVAB,PREL,PREM,PXYB,PXYBDER)
 !     Author.
 !     -------
 !        K. YESSAD
+!        Original : 00-08-11
 
 !     Modifications.
 !     --------------
-!        Original : 00-08-11
-!        K. YESSAD: May 2002: bugs and comments correction for LVERTFE=T
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K. YESSAD: Dec 2004: bug correction for NDLNPR=1 + cleanings.
-!        K. YESSAD: Mar 2006: Save some quantities in optional arg for TL/AD.
 !        K. Yessad (Dec 2008): remove dummy CDLOCK
 !        K. Yessad (Jan 2011): introduce INTDYN_MOD structures.
 !        K. Yessad (Dec 2011): use YDVAB.
+!        K. Yessad (June 2017): introduce NDLNPR=2 (for NHQE model).
 !     ------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMDYNA  , ONLY : NDLNPR
-USE YOMCVER  , ONLY : LVERTFE 
-USE YOMVERT  , ONLY : TVAB
-USE INTDYN_MOD,ONLY : YYTXYB, YYTXYBDER
+USE PARKIND1  , ONLY : JPIM, JPRB
+USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
+USE YOMDYNA   , ONLY : NDLNPR
+USE YOMCVER   , ONLY : LVERTFE 
+USE YOMVERT   , ONLY : TVAB
+USE INTDYN_MOD, ONLY : YYTXYB, YYTXYBDER
 
 !     ------------------------------------------------------------------
 
@@ -189,7 +186,7 @@ IF(.NOT.LVERTFE) THEN
       IF (LDCOEF) PXYBDER(KD:KF,JLEV,YYTXYBDER%M_COEFA)=ZCOEFA(KD:KF)
       IF (LDCOEF) PXYBDER(KD:KF,JLEV,YYTXYBDER%M_COEFAPL)=ZCOEFAPL(KD:KF)
     ENDDO
-  ELSEIF(NDLNPR == 1) THEN
+  ELSEIF(NDLNPR == 1 .OR. NDLNPR == 2) THEN
     DO JLEV=1,KFLEV
       DO JROF=KD,KF
         ZCOEFA(JROF)=-YDVAB%VC(JLEV)*PXYB(JROF,JLEV,YYTXYB%M_RPP)*PXYB(JROF,JLEV,YYTXYB%M_ALPH) &

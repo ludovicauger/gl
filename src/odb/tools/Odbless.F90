@@ -9,7 +9,7 @@ program odbless
 !   Pools controlled via ODB_PERMANENT_POOLMASK_<dbname> or ODB_PERMANENT_POOLMASK
 !
 
-USE PARKIND1  ,ONLY : JPIM,JPRB,JPIB
+USE PARKIND1  ,ONLY : JPIM,JPRD,JPIB
 use odb_module
 use mpl_module
 implicit none

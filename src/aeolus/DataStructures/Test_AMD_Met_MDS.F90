@@ -7,7 +7,6 @@ program TestAMD_Met_MDS
   !  Modifications
   !  01-Feb-2006 D. Tan     Original version
   !  02-Feb-2006 D. Tan     Change IntAs to IntAus for Num_Model_Layers.
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  16-Jan-2008 J. de Kloe phase out integer kind i_
   !  17-Jan-2008 J. de Kloe removed a last few 64bit incompatibilities
   !  16-Feb-2012 J. de Kloe simplify Get_ByteSize* functions
@@ -16,7 +15,6 @@ program TestAMD_Met_MDS
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AMD_Met_MDS, only: AMD_Met_MDS_type, Init_AMD_Met_MDS, &
                          Print_AMD_Met_MDS, Delete_AMD_Met_MDS,&
                          GetByteSize_AMD_Met_Layer, &

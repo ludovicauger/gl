@@ -56,7 +56,7 @@ SUBROUTINE FLAKE_DRIVER( KIDIA, KFDIA, KLON,         &
 !
 ! Modules used:
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOS_CST  , ONLY : TCST
 USE YOS_FLAKE, ONLY : TFLAKE, ROPTICPAR_MEDIUM
@@ -156,6 +156,7 @@ REAL (KIND = JPRB) :: ZQ_STAR_FLK     (KLON) ! A generalized heat flux scale [W 
 REAL (KIND = JPRB) :: ZU_STAR_W_FLK   (KLON) ! Friction velocity in the surface layer of lake water [m s^{-1}]
 REAL (KIND = JPRB) :: ZW_STAR_SFC_FLK (KLON) ! Convective velocity scale, using a generalized heat flux scale [m s^{-1}]
 
+REAL (KIND = JPRB) :: ZPLDEPT (KLON),ZPTSTP ! double precision lake depth 
 INTEGER (KIND = JPIM) :: JL                  ! Loop index 
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -182,8 +183,10 @@ ASSOCIATE(RDAY=>YDCST%RDAY, RPI=>YDCST%RPI, &
 !------------------------------------------------------------------------------
 !  Set initial values
 !------------------------------------------------------------------------------
-
+  ZPTSTP = PTSTP
   DO JL = KIDIA, KFDIA
+    ZPLDEPT(JL) = PLDEPT(JL)
+   
     ZT_ICE_P_FLK  (JL) = PTLICEM1M    (JL)
     ZT_MNW_P_FLK  (JL) = PTLMNWM1M    (JL)
     ZT_WML_P_FLK  (JL) = PTLWMLM1M    (JL)
@@ -199,7 +202,7 @@ ASSOCIATE(RDAY=>YDCST%RDAY, RPI=>YDCST%RPI, &
       ZQ_MOMENTUM   (JL) = SQRT(PUSTRTI(JL)**2+PVSTRTI(JL)**2)
       ZU_STAR_W_FLK (JL) = SQRT(ZQ_MOMENTUM(JL)/RTPL_RHO_W_R)
   
-      ZPAR_CORIOLIS (JL) = 1.D-4 !2_JPRB*(2_JPRB*RPI/RDAY)*PGEMU(JL)
+      ZPAR_CORIOLIS (JL) = 1.E-4_JPRB !2_JPRB*(2_JPRB*RPI/RDAY)*PGEMU(JL)
 
 !------------------------------------------------------------------------------
 !  Compute heat fluxes Q_snow_flk, Q_ice_flk, Q_w_flk
@@ -234,7 +237,7 @@ ASSOCIATE(RDAY=>YDCST%RDAY, RPI=>YDCST%RPI, &
 
   CALL FLAKERAD                                            &
     & (KIDIA        , KFDIA           , LDLAKEPOINT     ,  &
-    &  PLDEPT       , ZOPTICPAR_WATER , ZOPTICPAR_ICE   ,  &
+    &  ZPLDEPT       , ZOPTICPAR_WATER , ZOPTICPAR_ICE   ,  &
     &  YDFLAKE      , &
     &  ZI_ATM_FLK   , ZH_ICE_P_FLK    , ZH_ML_P_FLK     ,  &
 
@@ -245,12 +248,11 @@ ASSOCIATE(RDAY=>YDCST%RDAY, RPI=>YDCST%RPI, &
 !------------------------------------------------------------------------------
 !  Advance FLake variables
 !------------------------------------------------------------------------------
-
   CALL FLAKEENE                                                                      &
     &  (KIDIA              , KFDIA                  , KLON                    ,      &
-    &   PLDEPT             , ZPAR_CORIOLIS          , LDLAKEPOINT             ,      &
+    &   ZPLDEPT             , ZPAR_CORIOLIS          , LDLAKEPOINT             ,      &
     &   ZOPTICPAR_WATER%REXTINCOEF_OPTIC(1)         , YDFLAKE                 ,      &
-    &   PTSTP              , ZT_SFC_P               , ZT_ICE_P_FLK            ,      &
+    &   ZPTSTP              , ZT_SFC_P               , ZT_ICE_P_FLK            ,      &
     &   ZT_WML_P_FLK       , ZT_MNW_P_FLK           , ZT_BOT_P_FLK            ,      &
     &   ZH_ICE_P_FLK       , ZH_ML_P_FLK            , ZC_T_P_FLK              ,      &
     &   ZQ_W_FLK           , ZQ_ICE_FLK             , ZU_STAR_W_FLK           ,      &

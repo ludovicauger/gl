@@ -1,19 +1,17 @@
-SUBROUTINE SPNH_CONV_NHVAR(YDGEOMETRY,LDMODEL_TO_FILE)
+SUBROUTINE SPNH_CONV_NHVAR(YDGEOMETRY,YDML_GCONF,LDMODEL_TO_FILE,YDSP)
 
 !* SPNH_CONV_NHVAR - Conversion of NH variables (model to file and vice-versa)
 
 ! Purpose
 ! -------
-!   Converts NH pressure departure and pseudovertical divergence
-!   between model and file. Variables are scaled in model,
-!   unscaled in file. Modifies spectral buffers:
-!     SPSPD
-!     SPSVD
-!     SPNHX (only for d4 + file ---> model conversion)
+!   Convertions between "model variables" and "file variables" in the NH model.
 
 ! Interface
 ! ---------
+!   YDGEOMETRY      - structure containing geometry
+!   YDML_GCONF      -
 !   LDMODEL_TO_FILE - switch for model to file / file to model conversion
+!   YDSP            - structure containing spectral fields
 
 ! Externals
 ! ---------
@@ -31,38 +29,35 @@ SUBROUTINE SPNH_CONV_NHVAR(YDGEOMETRY,LDMODEL_TO_FILE)
 
 ! Modifications
 ! -------------
-!   31-Mar-2002 P. Smolikova  option NVDVAR=4
-!   31-Jan-2003 P. Smolikova  cleaning, bf in GNHX calls
-!   19-Sep-2003 G. Hello      cleaning and use of pointers
-!   01-Oct-2003 M. Hamrud     CY28 Cleaning
-!   23-Mar-2004 G. Hello      Bug correction in file to model part
-!   03-Jun-2004 J. Masek      NH cleaning (NPDVAR, NVDVAR)
-!   25-Nov-2004 Y. Seity      new arguments to GNHX for R and CP calc.
-!   27-Jan-2005 K. Yessad     GNHPDVDCONV-> SPNH_CONV_NHVAR + modularisation
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   O. Marsden   August 2016 : Added explicit spectral argument, to replace use of SPA3 in routines called
+!   K. Yessad (Dec 2016): Prune obsolete options.
+!   K. Yessad (June 2017): Introduce NHQE model.
 ! End Modifications
 !------------------------------------------------------------------------------
 
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB
-USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN, LELAM
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMDYNA  , ONLY : NVDVAR, LNH_PDVD, LNH_GEOGW
-USE YOMLUN   , ONLY : NULOUT
-USE YOM_YGFL , ONLY : YGFL
+USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
+USE GEOMETRY_MOD           , ONLY : GEOMETRY
+USE PARKIND1               , ONLY : JPIM, JPRB
+USE YOMHOOK                , ONLY : LHOOK, DR_HOOK
+USE YOMCT0                 , ONLY : LNHDYN, LELAM, LNHEE, LNHQE
+USE YOMLUN                 , ONLY : NULOUT
+USE SPECTRAL_FIELDS_MOD    , ONLY : SPECTRAL_FIELD
 
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY), INTENT(IN) :: YDGEOMETRY
-LOGICAL,INTENT(IN) :: LDMODEL_TO_FILE 
+TYPE(GEOMETRY)               ,INTENT(IN)    :: YDGEOMETRY
+TYPE(MODEL_GENERAL_CONF_TYPE),INTENT(IN)    :: YDML_GCONF
+LOGICAL                      ,INTENT(IN)    :: LDMODEL_TO_FILE 
+TYPE(SPECTRAL_FIELD)         ,INTENT(INOUT) :: YDSP
 
 !------------------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZU     (YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZV     (YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
+REAL(KIND=JPRB) :: ZDIV   (YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZT     (YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZTL    (YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
 REAL(KIND=JPRB) :: ZTM    (YDGEOMETRY%YRGEM%NGPTOT,YDGEOMETRY%YRDIMV%NFLEVG)
@@ -97,18 +92,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "etransdir_nhconv.intfb.h"
 #include "etransinv_nhconv.intfb.h"
 #include "gnh_conv_nhvar.intfb.h"
-#include "gnh_conv_nhvar_geogw.intfb.h"
+#include "gnhqe_conv_nhvar.intfb.h"
 #include "transdir_nhconv.intfb.h"
 #include "transinv_nhconv.intfb.h"
 
 !------------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPNH_CONV_NHVAR',0,ZHOOK_HANDLE)
-ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP)
-ASSOCIATE(YI=>YGFL%YI, YL=>YGFL%YL, YQ=>YGFL%YQ, &
- & LSPT=>YRDIMF%LSPT, &
- & NFLEVG=>YDDIMV%NFLEVG, &
- & NGPTOT=>YDGEM%NGPTOT)
+ASSOCIATE(LSPT=>YDML_GCONF%YRDIMF%LSPT, &
+ & NFLEVG=>YDGEOMETRY%YRDIMV%NFLEVG,NGPTOT=>YDGEOMETRY%YRGEM%NGPTOT,YGFL=>YDML_GCONF%YGFL)
 
 !------------------------------------------------------------------------------
 
@@ -121,10 +113,6 @@ IF ( .NOT.LNHDYN ) THEN
 ELSEIF ( .NOT.LSPT ) THEN
   WRITE(NULOUT,*) 'LSPT=.F. => CANNOT TRANSFORM NH VARIABLES!'
   CALL ABOR1('SPNH_CONV_NHVAR: ABOR1 CALLED!')
-ELSEIF ( (YQ%LGP.OR.YL%LGP.OR.YI%LGP) .AND. NVDVAR == 4 ) THEN
-!  WRITE(NULOUT,*) &
-!   & 'CANNOT TRANSFORM NH VARIABLES (GP specific humidity and NVDVAR=4)'  
-!  CALL ABOR1('SPNH_CONV_NHVAR: ABOR1 CALLED!')
 ENDIF
 
 !------------------------------------------------------------------------------
@@ -134,12 +122,12 @@ ENDIF
 
 IF (LELAM) THEN
   CALL ETRANSINV_NHCONV(&
-   & YDGEOMETRY,ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
+   & YDGEOMETRY,YGFL,YDSP,ZU,ZV,ZDIV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
    & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG&
    &)
 ELSE
   CALL TRANSINV_NHCONV(&
-   & YDGEOMETRY,ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
+   & YDGEOMETRY,YGFL,YDSP,ZU,ZV,ZDIV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
    & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG&
    &)
 ENDIF
@@ -149,13 +137,16 @@ ENDIF
 !* 3. GRID POINT COMPUTATIONS
 !     -----------------------
 
-IF (LNH_PDVD) THEN
-  CALL GNH_CONV_NHVAR(YDGEOMETRY,LDMODEL_TO_FILE,&
+IF (LNHEE) THEN
+  ! * fully elastic non-hydrostatic model
+  CALL GNH_CONV_NHVAR(YDGEOMETRY,YGFL,LDMODEL_TO_FILE,&
    & ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
    & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG,ZNHX)
-ELSEIF (LNH_GEOGW) THEN
-  CALL GNH_CONV_NHVAR_GEOGW(YDGEOMETRY,LDMODEL_TO_FILE,&
-   & ZU,ZV,ZT,ZTL,ZTM,ZPD,ZVD,ZSP,ZQ,ZQL,ZQM,ZL,ZI,ZR,ZS,ZG)
+ELSEIF (LNHQE) THEN
+  ! * quasi elastic non-hydrostatic model
+  CALL GNHQE_CONV_NHVAR(YDGEOMETRY,YGFL,LDMODEL_TO_FILE,&
+   & ZU,ZV,ZDIV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM,&
+   & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG,ZNHX)
 ENDIF
 
 !------------------------------------------------------------------------------
@@ -164,14 +155,13 @@ ENDIF
 !     ------------------------------------------
 
 IF (LELAM) THEN
-  CALL ETRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,ZPD,ZVD,ZNHX)
+  CALL ETRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,ZPD,ZVD,ZNHX,YDSP)
 ELSE
-  CALL TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,ZPD,ZVD,ZNHX)
+  CALL TRANSDIR_NHCONV(YDGEOMETRY,LDMODEL_TO_FILE,ZPD,ZVD,ZNHX,YDSP)
 ENDIF
 
 !------------------------------------------------------------------------------
 
-END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SPNH_CONV_NHVAR',1,ZHOOK_HANDLE)
 

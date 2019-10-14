@@ -1,6 +1,10 @@
 MODULE odb
 
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM, JPRD
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE MPL_MODULE, ONLY : MPL_GETARG
 USE OML_MOD    ,ONLY : OML_IN_PARALLEL, OML_NUM_THREADS
@@ -82,7 +86,7 @@ logical :: is_table, all_tables
 INTEGER(KIND=JPIM) :: ntables, rc, jt, using_it
 INTEGER(KIND=JPIM) :: info(8)
 character(len=256) clinfo
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETINDICES',0,ZHOOK_HANDLE)
 
 nrows = 0
@@ -207,7 +211,7 @@ logical :: is_table, all_tables
 INTEGER(KIND=JPIM) :: ntables, rc, jt, using_it
 INTEGER(KIND=JPIM) :: info(8)
 character(len=256) clinfo
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_PUTINDICES',0,ZHOOK_HANDLE)
 
 if (odbHcheck(handle,'ODB_putindices')) then
@@ -312,7 +316,7 @@ INTEGER(KIND=JPIM), intent(out), optional :: myproc, nproc, pid
 INTEGER(KIND=JPIM), intent(out), optional :: tid, ntid
 INTEGER(KIND=JPIM), external :: get_max_threads, get_thread_id
 INTEGER(KIND=JPIM) :: rc
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_INIT',0,ZHOOK_HANDLE)
 rc = 0
 if (.not. db_initialized) CALL init_db()
@@ -330,7 +334,7 @@ END FUNCTION ODB_init
 FUNCTION ODB_end() RESULT(rc)
 implicit none
 INTEGER(KIND=JPIM) :: rc
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_END',0,ZHOOK_HANDLE)
 rc = ODBMP_end()
 99999 continue
@@ -353,12 +357,10 @@ INTEGER(KIND=JPIM) :: iprevious_numt
 INTEGER(KIND=JPIM), external :: get_max_threads
 INTEGER(KIND=JPIM) :: use_new_msgpass
 character(len=dbnamelen) dbname
-REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
-REAL(KIND=JPRB), allocatable :: zdv(:)
+REAL(KIND=JPRD) ZHOOK_HANDLE
 character(len=maxvarlen), allocatable :: CLtables(:)
 INTEGER(KIND=JPIM), allocatable :: io_order(:)
 logical :: LLsave
-REAL(KIND=JPRB), external    :: util_walltime
 
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_CLOSE',0,ZHOOK_HANDLE)
 
@@ -592,7 +594,7 @@ character(len=1024)             :: pwd, env_ioassign
 INTEGER(KIND=JPIM) :: idummy, idummy_arr(2)
 character(len=2048) clinfo
 character(len=maxstrlen) a_out
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_OPEN',0,ZHOOK_HANDLE)
 
 handle = get_handle()
@@ -898,7 +900,7 @@ logical,   intent(in), optional :: sync
 INTEGER(KIND=JPIM) :: rc, ipoolno, iret, rcsave
 INTEGER(KIND=JPIM) :: idummy_arr(2), io_method
 INTEGER(KIND=JPIM), parameter :: enforce = 0
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_STORE',0,ZHOOK_HANDLE)
 
 rc = 0
@@ -936,7 +938,7 @@ INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical,   intent(in), optional :: sync
 INTEGER(KIND=JPIM) :: rc, ipoolno, iret
 INTEGER(KIND=JPIM) :: idummy_arr(2), io_method
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_LOAD',0,ZHOOK_HANDLE)
 
 rc = 0
@@ -967,7 +969,7 @@ character(len=*), intent(in)  :: dtname
 INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical LLcheck, is_table
 INTEGER(KIND=JPIM) ipoolno, rc
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_REMOVE',0,ZHOOK_HANDLE)
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -1006,7 +1008,11 @@ character(len=*), intent(in)  :: dtname
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, npes_override, using
 character(len=*), intent(in), optional :: PEvar
 character(len=*), intent(in), optional :: setvars(:)
+<<<<<<< HEAD
 REAL(KIND=JPRD)            , intent(in), optional :: values(:)
+=======
+REAL(KIND=JPRD), intent(in), optional :: values(:)
+>>>>>>> mf-CY46T1_bf.02
 logical,   intent(in), optional :: sync, recursion, inform_progress
 logical has_PEvar, has_vars, is_table, LLcheck, is_replicate
 logical present_PEvar, present_replicate_PE
@@ -1024,7 +1030,7 @@ INTEGER(KIND=JPIM) :: glbNpools, i_inform_progress
 INTEGER(KIND=JPIM) :: idummy, idummy_arr(0)
 character(len=256) clinfo
 INTEGER(KIND=JPIM), external :: get_thread_id
-REAL(KIND=JPRB) ZHOOK_HANDLE, ZHOOK_OMP
+REAL(KIND=JPRD) ZHOOK_HANDLE, ZHOOK_OMP
 
 LLrecursion = .FALSE.
 if (present(recursion)) LLrecursion = recursion
@@ -1346,7 +1352,7 @@ character(len=*), intent(in)  :: dtname
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, using
 logical, intent(in), optional :: delete_intermed
 INTEGER(KIND=JPIM) :: rc, ipoolno, info(4), idel, using_it
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_CANCEL',0,ZHOOK_HANDLE)
 
 rc = 0
@@ -1393,7 +1399,7 @@ character(len=maxvarlen), allocatable :: cltable(:)
 character(len=maxvarlen) CLname
 character(len=maxstrlen) CL_str
 INTEGER(KIND=JPIM), parameter :: enforce = 0
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_SWAPOUT',0,ZHOOK_HANDLE)
 
 is_table = .FALSE.
@@ -1520,7 +1526,7 @@ FUNCTION ODB_distribute_vecreal8(s, target) RESULT(rc)
 REAL(KIND=JPRD), intent(inout) :: s(:)
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc, recip
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_VECREAL8',0,ZHOOK_HANDLE)
 if (.not. db_initialized) CALL init_db()
 if (present(target)) then
@@ -1547,7 +1553,11 @@ REAL(KIND=JPRD), intent(inout) :: s
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc
 REAL(KIND=JPRD) tmp(1)
+<<<<<<< HEAD
 REAL(KIND=JPRB) ZHOOK_HANDLE
+=======
+REAL(KIND=JPRD) ZHOOK_HANDLE
+>>>>>>> mf-CY46T1_bf.02
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_REAL8',0,ZHOOK_HANDLE)
 tmp(1) = s
 rc = ODB_distribute(tmp, target)
@@ -1561,7 +1571,7 @@ FUNCTION ODB_distribute_vecint(s, target) RESULT(rc)
 INTEGER(KIND=JPIM), intent(inout) :: s(:)
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc, recip
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_VECINT',0,ZHOOK_HANDLE)
 if (.not. db_initialized) CALL init_db()
 if (present(target)) then
@@ -1589,7 +1599,7 @@ INTEGER(KIND=JPIM), intent(inout) :: s
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc
 INTEGER(KIND=JPIM) itmp(1)
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_INT',0,ZHOOK_HANDLE)
 itmp(1) = s
 rc = ODB_distribute(itmp, target)
@@ -1603,7 +1613,7 @@ character(len=*), intent(inout) :: s
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc, recip, lens
 external cODB_idistribute
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_STR',0,ZHOOK_HANDLE)
 if (.not. db_initialized) CALL init_db()
 if (present(target)) then
@@ -1630,7 +1640,7 @@ character(len=*), intent(inout) :: s(:)
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc, recip, lens
 external cODB_idistribute
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_VECSTR',0,ZHOOK_HANDLE)
 if (.not. db_initialized) CALL init_db()
 if (present(target)) then
@@ -1677,12 +1687,19 @@ INTEGER(KIND=JPIM) :: tmp(2), ichunk, iadd_vars
 INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
 INTEGER(KIND=JPIM) :: inumt, iprevious_numt
 INTEGER(KIND=JPIM) :: use_new_msgpass
+<<<<<<< HEAD
 REAL(KIND=JPRB) ZHOOK_HANDLE  !!, zwaltim(2), zsum_datavolume
 !!REAL(KIND=JPRB), allocatable :: zdv(:)
 INTEGER(KIND=JPIM), allocatable :: io_order(:)
 INTEGER(KIND=JPIM), allocatable :: iconsider(:)
 character(len=maxvarlen), allocatable :: CLtables(:)
 !!REAL(KIND=JPRB), external    :: util_walltime
+=======
+REAL(KIND=JPRD) ZHOOK_HANDLE
+INTEGER(KIND=JPIM), allocatable :: io_order(:)
+INTEGER(KIND=JPIM), allocatable :: iconsider(:)
+character(len=maxvarlen), allocatable :: CLtables(:)
+>>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM), external :: get_max_threads
 logical :: LLrewrite_flags
 INTEGER(KIND=JPIM) idummy
@@ -1966,7 +1983,7 @@ implicit none
 INTEGER(KIND=JPIM), intent(in) :: handle, iounit
 INTEGER(KIND=JPIM) :: ioddl, rc
 character(len=256) clinfo
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:METADDL_WRITE',0,ZHOOK_HANDLE)
 if (db(handle)%newdb .AND. ODBMP_myproc == 1) then
   CALL cODB_write_metadata(&
@@ -2056,7 +2073,7 @@ INTEGER(KIND=JPIM) :: j1, j2, j3, istart, iadd_vars
 logical ldummy, LL_copied
 INTEGER(KIND=JPIM), allocatable :: tmp2(:,:)
 INTEGER(KIND=JPIM), allocatable :: ioaid(:,:,:)
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_ADDPOOLS',0,ZHOOK_HANDLE)
 
 ldummy = odbHcheck(handle, 'ODB_addpools')
@@ -2250,7 +2267,7 @@ INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)    :: dtname
 INTEGER(KIND=JPIM), intent(in), optional :: poolno
 INTEGER(KIND=JPIM) :: rc, ipoolno, ipack
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_PACK',0,ZHOOK_HANDLE)
 rc = 0
 ipack = 1
@@ -2275,7 +2292,7 @@ INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)    :: dtname
 INTEGER(KIND=JPIM), intent(in), optional :: poolno
 INTEGER(KIND=JPIM) :: rc, ipoolno, ipack
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_UNPACK',0,ZHOOK_HANDLE)
 rc = 0
 if (odbHcheck(handle, 'ODB_unpack')) then
@@ -2301,7 +2318,7 @@ INTEGER(KIND=JPIM), intent(in), optional :: poolno
 logical, intent(in), optional :: delete_intermed
 INTEGER(KIND=JPIM) :: rc, ipoolno, glbNpools, j
 INTEGER(KIND=JPIM) :: fast_physproc, xfast
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRD) ZHOOK_HANDLE
 fast_physproc(xfast) = mod(xfast-1,ODBMP_nproc)+1
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_RELEASE',0,ZHOOK_HANDLE)
 rc = 0

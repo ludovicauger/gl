@@ -14,7 +14,6 @@ program Extract_Geolocation
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE ReadL1Bdata, only: ReadL1Bfile, InitReadL1BfileModule
   USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType, &
        Init_L1B_HDR_DataStructure, Init_L1B_BRC_DataStructure, &

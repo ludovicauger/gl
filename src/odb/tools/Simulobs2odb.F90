@@ -2,7 +2,11 @@ PROGRAM Simulobs2odb
 !
 ! A program to create ODBs from tabulated text-file inputs
 !
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
+=======
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
+>>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 use odb_module
 use odbmap_reportype
@@ -24,7 +28,7 @@ REAL(KIND=JPRD) :: rblank8, mdi
 character(len=8), parameter :: cblank8 = '        '
 character(len=maxstrlen) :: cvarall
 logical, allocatable :: LL_offset(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SIMULOBS2ODB',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------------------

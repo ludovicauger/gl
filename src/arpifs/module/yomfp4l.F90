@@ -1,6 +1,7 @@
 MODULE YOMFP4L
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
@@ -8,55 +9,81 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!*    "lagged" variables needed to write out post-processed fields
+!     Descriptors of a post-processing request
 
-! === GRID POINT ARRAY ===
+! === ALL FIELDS ===
 
-!     NDYNFPL: number of fields
-!     NFLDFPL: field codes
-!     RLEVFPL: level values
-!     NDOMFPL: number of subdomains for each field
-!     NINDFPL: indexes of subdomains for each field
-!     LFPSRFL: dimension aspects (ua/srf)
-!     CFPGPREF : Kind of level / FA prefix name of each field
-!     CFPGSUFF : FA suffix name of each field
-!     NFPGGRIB : GRIB code of each field
+!     NFIELDG : number of fields
+!     ICOD    : internal field codes
+!     ZLEV    : level values
+!     LLSURF  : Surface / upper-air 
+!     CLPREF  : Kind of level / FA prefix name of each field
+!     CLNAME  : FA suffix name of each field
+!     IGRIB   : GRIB code of each field
 
-! === SPECTRAL ARRAYS ===
+! === GRID POINT FIELDS ONLY ===
 
-!     NFPSPBL  : local number of fields
-!     NFPSPBG  : global number of fields
-!     NFPSFLDG : global field codes
-!     RFPSLEVG : global level values
-!     LFPSSRFG : global dimension aspects (ua/srf)
-!     NFPSSETG : V-set for each field (global)
-!     NFPSLOCG : Local field adress for each field
-!     CFPSPREF : Kind of level / FA prefix name of each field
-!     CFPSSUFF : FA suffix name of each field
-!     NFPSGRIB : GRIB code of each field
+!     IDOM : number of subdomains for each field
+!     IDMP : indexes of subdomains for each field
 
-INTEGER(KIND=JPIM) :: NDYNFPL
-INTEGER(KIND=JPIM), ALLOCATABLE :: NFLDFPL(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NDOMFPL(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NINDFPL(:,:)
-LOGICAL,   ALLOCATABLE :: LFPSRFL(:)
-REAL(KIND=JPRB),    ALLOCATABLE :: RLEVFPL(:)
+! === SPECTRAL FIELDS ONLY ===
 
-INTEGER(KIND=JPIM) :: NFPSPBL
-INTEGER(KIND=JPIM) :: NFPSPBG
-INTEGER(KIND=JPIM), ALLOCATABLE :: NFPSFLDG(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NFPSSETG(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NFPSLOCG(:)
-LOGICAL,   ALLOCATABLE :: LFPSSRFG(:)
-REAL(KIND=JPRB),    ALLOCATABLE :: RFPSLEVG(:)
+!     NFIELDL : local number of fields in the "Vertical" distribution 
+!     IVSETG  : V-set for each field (global)
+!     IVLOCG  : Local field adress for each field
 
-CHARACTER(LEN=8),  ALLOCATABLE :: CFPSPREF(:)
-CHARACTER(LEN=12), ALLOCATABLE :: CFPSSUFF(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NFPSGRIB(:)
 
-CHARACTER(LEN=8),  ALLOCATABLE :: CFPGPREF(:)
-CHARACTER(LEN=12), ALLOCATABLE :: CFPGSUFF(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: NFPGGRIB(:)
+TYPE TRQFP
+
+! All fields
+INTEGER(KIND=JPIM) :: NFIELDG = 0
+INTEGER(KIND=JPIM), ALLOCATABLE :: ICOD(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IGRIB(:)
+LOGICAL,            ALLOCATABLE :: LLSURF(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IVEC(:)
+REAL(KIND=JPRB),    ALLOCATABLE :: ZLEV(:)
+CHARACTER(LEN=12),  ALLOCATABLE :: CLNAME(:)
+CHARACTER(LEN=8),   ALLOCATABLE :: CLPREF(:)
+
+! Gridpoint fields only (however ...)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDOM(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDMP(:,:)
+
+! Spectral fields only
+
+INTEGER(KIND=JPIM) :: NFIELDL = 0
+INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETG(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IVLOCG(:)
+
+END TYPE TRQFP
+
+
+CONTAINS
+
+INTEGER(KIND=JPIM) FUNCTION IFPSEARCH(YDTYPE,KCOD)
+
+! Search for KCOD in YDTYPE%ICOD. Return 0 if not found.
+
+TYPE(TRQFP), INTENT(IN) :: YDTYPE
+INTEGER(KIND=JPIM), INTENT(IN) :: KCOD
+
+INTEGER(KIND=JPIM) :: J
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('YOMFP4L:IFPSEARCH',0,ZHOOK_HANDLE)
+
+IFPSEARCH=0
+
+DO J=1,YDTYPE%NFIELDG
+  IF (YDTYPE%ICOD(J)==KCOD) THEN
+    IFPSEARCH=J
+    EXIT
+  ENDIF
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('YOMFP4L:IFPSEARCH',1,ZHOOK_HANDLE)
+
+END FUNCTION IFPSEARCH
 
 !     ------------------------------------------------------------------
 END MODULE YOMFP4L

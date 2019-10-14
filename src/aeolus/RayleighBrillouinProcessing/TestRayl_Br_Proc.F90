@@ -16,7 +16,6 @@ program Test_Rayl_Br_Proc
   !                               in a single module named TentiSpectrum
   !     09-Nov-2005  J. de Kloe   simplified the interface
   !     23-Dec-2005  D. Tan       Add dwind/dR
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     30-Jul-2007  P. Poli Make RBC dataflow explicit
   !     18-Oct-2007  J. de Kloe   added a nullify statement
   !     19-Dec-2007  P. Poli      added a nullify statement
@@ -27,13 +26,15 @@ program Test_Rayl_Br_Proc
   !     08-Feb-2014  J. de Kloe   remove an unused variable
   !     10-Apr-2014  M. Rennie    df/dR_int_ref included
   !     06-Feb-2015  M. Rennie    add freq_to_wind_fac
+  !     30-Sep-2016  M. Rennie    Allow control of RB Mie correction via AUX_PAR
+  !     10-May-2017  J. de Kloe   load RBC file here in stead of in the
+  !                               subroutine Rayl_Brill_Proc
   !
   !  #]
   !  #[ modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE RBC_DataStructure, only: RBC_DataType
   USE RayleighBrillouinProcessing, only: Rayl_Brill_Proc,&
-                                         Unload_Rayl_Brill_Tables
+       Load_Rayl_Brill_Tables, Unload_Rayl_Brill_Tables
 
   USE Numerics,      only: r8_ ! ,missing_indicator_real_r8
   USE ErrorHandler,  only: no_error
@@ -49,8 +50,10 @@ program Test_Rayl_Br_Proc
   real(r8_), dimension(:), pointer :: Pmod,Tmod,RRmes,rho,freq_to_wind_fac,&
                                       corr0,corr0dR,corr0dR_RefPulse,corr0dT,&
                                       corr0dP,corr0drho
+  logical                          :: do_Mie_corr
   integer                          :: error_flag
-  TYPE(RBC_DataType)               :: RBC         ! input/output
+  TYPE(RBC_DataType)               :: RBC
+  character(len=256)               :: filename
   !  #]
   !  #[ program code
   ! init 
@@ -58,7 +61,14 @@ program Test_Rayl_Br_Proc
   nullify(Pmod,Tmod,RRmes,rho,freq_to_wind_fac,corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho)
   nullify(RBC%RBC_DS)
 
-  ! setup input profiles
+  print *,'loading RBC file:'
+  filename(:) = ' '
+  filename = 'AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001'
+  call Load_Rayl_Brill_Tables(RBC, filename, error_flag)
+  if (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Load_Rayl_Brill_Tables")
+
+  print *,'setting up input profiles'
   n=3
   allocate(RR_RefPulse(n),corr0_RefPulse(n))
   allocate(Pmod(n),Tmod(n),RRmes(n),rho(n),freq_to_wind_fac(n))
@@ -82,9 +92,11 @@ program Test_Rayl_Br_Proc
   ! call the subroutine Rayl_Brill_Proc whichn loads all tables at the first
   ! call and then calls correction()
   error_flag = no_error
+  do_Mie_corr=.true.  ! switch on Mie correction
+  print *,'Calling Rayl_Brill_Proc'
   call Rayl_Brill_Proc(RBC,&
                        RR_RefPulse,&
-                       Pmod,Tmod,RRmes,rho,freq_to_wind_fac,&
+                       Pmod,Tmod,RRmes,rho,freq_to_wind_fac, do_Mie_corr,&
                        corr0_RefPulse,&
                        corr0,corr0dR,corr0dR_RefPulse,&
                        corr0dT,corr0dP,corr0drho,error_flag)
@@ -105,6 +117,8 @@ program Test_Rayl_Br_Proc
   deallocate(RR_RefPulse,corr0_RefPulse)
   deallocate(Pmod,Tmod,RRmes,rho,freq_to_wind_fac,corr0,corr0dR,corr0dR_RefPulse,corr0dT,corr0dP,corr0drho)
   call Unload_Rayl_Brill_Tables(RBC)
+
+  print *,'done'
   !  #]
 end program Test_Rayl_Br_Proc
 

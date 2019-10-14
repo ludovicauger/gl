@@ -1,7 +1,7 @@
 SUBROUTINE SURFSEB   (YDSURF,KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
  & PTMST,PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
- & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
- & PSNS,PRSN,PHLICE, & 
+ & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,PLAMSK,&
+ & PSNM,PRSN,PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PTHKICE,PSNTICE,&
  !out
@@ -74,9 +74,7 @@ USE SURFSEB_CTL_MOD
 !      PSSRFL  :    Net short wave radiation at the surface    (W/m2)
 !      PFRTI   :    Fraction of surface area of each tile      (-)
 !      PTSRF   :    Surface temp. below skin (e.g. Soil or SST)(K) 
-!      PSNS    :    Snow mass per unit area                    (kg/m2)
-!      PSNS    :    Snow density                               (kg/m3)
-!      PHLICE  :    Lake ice thickness                         (m) 
+!      PLAMSK  :    Skin conductivity                          ( W m-2 K
 
 !    Reals independent of tiles (In):
 !      PSLRFL  :    Net long wave radiation at the surface     (W/m2) 
@@ -88,6 +86,7 @@ USE SURFSEB_CTL_MOD
 !      PBQL    :    Bql in Ql=Aql*Jq+Bql                       (kg/kg)
 !      PTHKICE :    Sea ice thickness                          (m)
 !      PSNTICE :    Thickness of snow layer on sea ice         (m)
+!      PHLICE  :    Lake ice thickness                         (m) 
 
 !    Reals with tile index (Out):
 !      PJS     :    Flux of dry static energy                  (W/m2)
@@ -138,6 +137,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHAS(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSRF(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAMSK(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKRAD(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(:) 
@@ -145,11 +145,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PASL(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBSL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAQL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBQL(:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNS(:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHLICE(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHKICE(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNTICE(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSNM(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSN(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJS(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PJQ(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSK(:,:) 
@@ -160,6 +160,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTR(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PG0(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSL(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQL(:) 
+
 LOGICAL           ,INTENT(IN)    :: LNEMOLIMTHK
 
 !ifndef INTERFACE
@@ -295,6 +296,14 @@ IF(UBOUND(PTSRF,2) < KTILES) THEN
   CALL ABORT_SURF('SURFSEB:: SECOND DIMENSION OF PTSRF TOO SHORT!')
 ENDIF
 
+IF(UBOUND(PLAMSK,1) < KLON) THEN
+  CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PLAMSK TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PLAMSK,2) < KTILES) THEN
+  CALL ABORT_SURF('SURFSEB:: SECOND DIMENSION OF PLAMSK TOO SHORT!')
+ENDIF
+
 IF(UBOUND(PTHKICE,1) < KLON) THEN
   CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PTHKICE TOO SHORT!')
 ENDIF
@@ -371,8 +380,8 @@ IF(UBOUND(PHLICE,1) < KLON) THEN
   CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PHLICE TOO SHORT!')
 ENDIF
 
-IF(UBOUND(PSNS,1) < KLON) THEN
-  CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PSNS TOO SHORT!')
+IF(UBOUND(PSNM,1) < KLON) THEN
+  CALL ABORT_SURF('SURFSEB:: FIRST DIMENSION OF PSNM TOO SHORT!')
 ENDIF
 
 IF(UBOUND(PRSN,1) < KLON) THEN
@@ -381,8 +390,8 @@ ENDIF
 
 CALL SURFSEB_CTL      (KIDIA,KFDIA,KLON,KTILES,KTVL,KTVH,&
  & PTMST,PSSKM1M,PTSKM1M,PQSKM1M,PDQSDT,PRHOCHU,PRHOCQU,&
- & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,&
- & PSNS,PRSN,PHLICE, & 
+ & PALPHAL,PALPHAS,PSSRFL,PFRTI,PTSRF,PLAMSK,&
+ & PSNM,PRSN,PHLICE, & 
  & PSLRFL,PTSKRAD,PEMIS,PASL,PBSL,PAQL,PBQL,&
  & PTHKICE,PSNTICE,&
  & YSURF%YCST,YSURF%YEXC,YSURF%YVEG,YSURF%YFLAKE,YSURF%YSOIL,&

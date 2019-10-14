@@ -32,7 +32,10 @@ MODULE SATS_MIX
 !  K. Yessad (July 2014): Move some variables.
 !  19-Nove-2014  C. Lupu        Updates to sensors and platform lists from rttov_consts
 !  M.Hamrud (Feb 2015) : LRTCALC_HRETR to true for MWHS (need Jacobian peak calc.)
+!  J. Letertre-Danczak (Oct 2015) : Activate AHI
 !  R. El Khatib 12-Aug-2016 NJPPF in namelist
+!  C.Lupu (Feb 2017) : RTTOV 12.1 updates
+!  F. Duruisseau 24-Sept-2018: Add BAYRAD namelist
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -85,14 +88,24 @@ LOGICAL :: LRTCALC_HRETR(0:NINST-1)= &
  &   .TRUE.,.TRUE.,.FALSE.,.FALSE.,.FALSE. ,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .TRUE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE., &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
 
 ! Define for which sensors cloudy radiance calculations should be performed in hretr
 LOGICAL :: LCLD_RTCALC_SCREEN(0:NINST-1)= &
  & (/.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
@@ -125,7 +138,63 @@ LOGICAL :: LCLD_RTCALC_ASSIM(0:NINST-1)= &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)
+
+! Define table/namelists for BAYRAD
+!
+
+TYPE INV_ERROR_MOD_PTS
+  INTEGER(KIND=JPIM)        :: CHAN = -1
+  REAL(KIND=JPRB)           :: E_CLR = 1._JPRB
+  REAL(KIND=JPRB)           :: E_SAT = 10._JPRB
+  REAL(KIND=JPRB)           :: T_CLR = 230._JPRB
+  REAL(KIND=JPRB)           :: T_SAT = 220._JPRB
+  INTEGER(KIND=JPIM)        :: N = -1
+END TYPE INV_ERROR_MOD_PTS
+
+
+TYPE RH_ERROR_MOD_PTS
+  REAL(KIND=JPRB),DIMENSION(2)    :: L_HIGH=(/-10._JPRB, 1._JPRB/)
+  REAL(KIND=JPRB),DIMENSION(2)    :: L_LOW= (/ -2._JPRB, 1._JPRB/)
+  REAL(KIND=JPRB),DIMENSION(2)    :: R_LOW= (/  2._JPRB, 1._JPRB/)
+  REAL(KIND=JPRB),DIMENSION(2)    :: R_HIGH=(/ 10._JPRB, 1._JPRB/)
+END TYPE RH_ERROR_MOD_PTS
+
+
+TYPE OBS_ERR_TYPE
+  LOGICAL                         :: LMODEL =  .FALSE.
+  REAL(KIND=JPRB),DIMENSION(50)   :: LIST   =  -1._JPRB  ! Observation Error
+END TYPE OBS_ERR_TYPE
+
+
+TYPE SAT_BAY_RAD_TABLE_T
+  LOGICAL                          :: LBAY =  .FALSE.           ! Active bay rad inv.
+  INTEGER(KIND=JPIM)               :: KPROF=  1                 ! Nb profiles to perform
+  INTEGER(KIND=JPIM)               :: NPLEV=  0                 ! Nb pressure levels for T Q
+  INTEGER(KIND=JPIM),DIMENSION(90) :: BPLEV= -1                 ! Pressure levels
+  INTEGER(KIND=JPIM)               :: NCHAN=  0                 ! Nb channels for T Q
+  INTEGER(KIND=JPIM),DIMENSION(50) :: BCHAN= -1                 ! Channels selection for bay rad inv
+  TYPE(OBS_ERR_TYPE)               :: VERR(999)
+  REAL(KIND=JPRB)                  :: RETAC=  1._JPRB           ! Max ratio ABS(OBS-PSEUDO_OBS)/ABS(OBS-GUESS_SCATT)
+  LOGICAL                          :: LINVMOD  = .FALSE.        ! Inversion Error Model
+  LOGICAL                          :: LSCATTQC = .FALSE.        ! Active QC based on scattering simulations
+  REAL(KIND=JPRB)                  :: RMIND = 0._JPRB
+  REAL(KIND=JPRB)                  :: RFIND = 0._JPRB
+  TYPE(INV_ERROR_MOD_PTS)          :: INV_ERR_M(50)
+  TYPE(RH_ERROR_MOD_PTS)           :: RH_ERR_M(50)
+  INTEGER(KIND=JPIM)               :: NSCATT_PARTICLES = 0      ! 0: Default way, >=1 : enable multi-particle simulation
+  CHARACTER(LEN=256)               :: ISCATT_NAMES(50) = 'NONE'
+END TYPE SAT_BAY_RAD_TABLE_T
+
+TYPE(SAT_BAY_RAD_TABLE_T) :: BAYRAD_TABLE(0:JPMXSATIDS)
+
+!--------------------------------
+
 
 !     LCO2_DIAG_AIRS: switch for CO2-slicing on AIRS data
 LOGICAL :: LCO2_DIAG_AIRS = .FALSE.

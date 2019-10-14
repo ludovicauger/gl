@@ -59,6 +59,8 @@ LOGICAL :: LLTL, LLAD, LLMMR
 ! adjustment variables
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "mwave_share_rtcoeff.intfb.h"
+
 IF (LHOOK) CALL DR_HOOK ('MWAVE_FLUX_TO_MMR',0,ZHOOK_HANDLE)
 
 ! Decide if TL or AD behaviour

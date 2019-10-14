@@ -1,22 +1,23 @@
-#-----------------------------------------------------------------#
-#    makefile to run the tests on the Tools directory             #
-#    for the ADM L2B processor                                    #
-#                                                                 #
-#    Written by:  Jos de Kloe/David Tan                           #
-#    created:     24-Aug-2005                                     #
-#-----------------------------------------------------------------#
-#                                                                 #
-# Modifications:                                                  #
-# 07-Dec-2010 J. de Kloe  ensure all tests are compared now using #
-#                         our own difftool                        #
-# 29-Apr-2011 J. de Kloe  moved all test input files into the     #
-#                         Test/Tools directory                    #
-# 02-May-2011 J. de Kloe  added new test nr 14                    #
-# 22-Dec-2011 J. de Kloe  added 2 calls to simplify_logging_lines #
-# 19-Feb-2014 J. de Kloe  take out OS dependent expected output   #
-#                         for test #0                             #
-#                                                                 #
-#-----------------------------------------------------------------#
+#-------------------------------------------------------------------#
+#    makefile to run the tests on the Tools directory               #
+#    for the ADM L2B processor                                      #
+#                                                                   #
+#    Written by:  Jos de Kloe/David Tan                             #
+#    created:     24-Aug-2005                                       #
+#-------------------------------------------------------------------#
+#                                                                   #
+# Modifications:                                                    #
+# 07-Dec-2010 J. de Kloe  ensure all tests are compared now using   #
+#                         our own difftool                          #
+# 29-Apr-2011 J. de Kloe  moved all test input files into the       #
+#                         Test/Tools directory                      #
+# 02-May-2011 J. de Kloe  added new test nr 14                      #
+# 22-Dec-2011 J. de Kloe  added 2 calls to simplify_logging_lines   #
+# 19-Feb-2014 J. de Kloe  take out OS dependent expected output     #
+#                         for test #0                               #
+# 03-Aug-2015 J. de Kloe  suppress unwanted error message on stdout #
+#                                                                   #
+#-------------------------------------------------------------------#
 
 # implemented tests:
 # run the difftool program on several testfiles
@@ -53,10 +54,14 @@ DATAFILE5   = testfile2.difftool2.txt
 DATAFILE8   = testfile_necsx1.txt
 DATAFILE9   = testfile_regular.txt
 
+# trigger an error by using a malformed REALACC command
 DATAFILE10a = testfile3.difftool1.txt
 DATAFILE10b = testfile3.difftool2.txt
+
+# trigger an error by using a malformed ENDREALACC command
 DATAFILE11a = testfile4.difftool1.txt
 DATAFILE11b = testfile4.difftool2.txt
+
 DATAFILE12a = testfile5.difftool1.txt
 DATAFILE12b = testfile5.difftool2.txt
 DATAFILE13a = testfile6.difftool1.txt
@@ -231,18 +236,36 @@ $(TESTOUTPUT8): $(EXECUTABLE1)
 $(TESTOUTPUT9): $(EXECUTABLE3)
 	@-./$(EXECUTABLE3) > $(TESTOUTPUT9)
 
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput10.difftool' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
 $(TESTOUTPUT10): $(EXECUTABLE1)
+	@echo "==>an error is expected at this position"
 	@-echo "------------------------------------------" >  \
         $(TESTOUTPUT10).tmp
-	@-./$(EXECUTABLE1) $(DATAFILE10a) $(DATAFILE10b)    >> \
-        $(TESTOUTPUT10).tmp
+	@-(./$(EXECUTABLE1) $(DATAFILE10a) $(DATAFILE10b)    >> \
+        $(TESTOUTPUT10).tmp; touch $(TESTOUTPUT10).tmp ; );
 	@-../simplify_logging_lines $(TESTOUTPUT10).tmp $(TESTOUTPUT10)
+
+# note: added this trick with extra brackets "()" and a touch command
+#       to force the command to run in a subshell, followed by a touch
+#       command that does not normally fail.
+#       This suppresses the annoying
+#           "recipe for target 'testoutput11.difftool' failed"
+#       message that is normally issued here by the make tool on the stdout
+#       stream in stead of the stderr stream.
 $(TESTOUTPUT11): $(EXECUTABLE1)
+	@echo "==>an error is expected at this position"
 	@-echo "------------------------------------------" >  \
         $(TESTOUTPUT11).tmp
-	@-./$(EXECUTABLE1) $(DATAFILE11a) $(DATAFILE11b)    >> \
-        $(TESTOUTPUT11).tmp
+	@-(./$(EXECUTABLE1) $(DATAFILE11a) $(DATAFILE11b)    >> \
+        $(TESTOUTPUT11).tmp; touch $(TESTOUTPUT11).tmp ; );
 	@-../simplify_logging_lines $(TESTOUTPUT11).tmp $(TESTOUTPUT11)
+
 $(TESTOUTPUT12): $(EXECUTABLE1)
 	@-echo "------------------------------------------" >  $(TESTOUTPUT12)
 	@-./$(EXECUTABLE1) $(DATAFILE12a) $(DATAFILE12b)    >> $(TESTOUTPUT12)

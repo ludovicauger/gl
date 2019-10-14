@@ -34,4 +34,5 @@ CREATE VIEW obsort_hdr2resat_averaging_kernel AS
 // (d) data is *REALLY* resat-related (see obsort_resat.sql)
 
      AND (obstype = $satem) AND (codetype = $resat)
+     ORDERBY seqno
 ;

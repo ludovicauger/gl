@@ -8,7 +8,6 @@ program Testprog_L2B_AuxPar_SPH
   !
   !  #]
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_AuxPar_SPH, only: L2B_AuxPar_SPH_type, Init_L2B_AuxPar_SPH, &
                             Print_L2B_AuxPar_SPH
   USE ErrorHandler, only: no_error

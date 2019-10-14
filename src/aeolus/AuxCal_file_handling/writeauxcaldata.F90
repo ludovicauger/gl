@@ -17,11 +17,11 @@ module WriteAuxCaldata
   !   02-Dec-2014 J. de Kloe  split schema namespace and version as
   !                           required by AE-IPF-191
   !   05-Mar-2015 J. de Kloe  bug fix in error_flag handling
+  !   15-Jul-2016 J. de Kloe  Update to CAL IODD v3.3, dd. 30-Jun-2016
   !
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE AuxCal_DataStructure, only: AuxCal_DataType, &
        GetByteSize_AuxCal_DataStr_KVT, GetByteSize_CAL_DS, Write_CAL_DS
   USE FixedHeader, only: Init_FH, Copy_FH_to_xml_tree, &
@@ -41,7 +41,6 @@ module WriteAuxCaldata
                      AUXCAL_DS_Name_CAL_ADS, AUXCAL_DS_Type_CAL_ADS, &
                      AUXCAL_DS_Name_PAR_ADS, AUXCAL_DS_Type_PAR_ADS, &
                      AUXCAL_DS_Name_CSR_ADS, AUXCAL_DS_Type_CSR_ADS, &
-                     AUXCAL_DS_Name_ISR_ADS, AUXCAL_DS_Type_ISR_ADS, &
                      AUXCAL_DS_Name_RRC_ADS, AUXCAL_DS_Type_RRC_ADS, &
                      AUXCAL_DS_Name_MRC_ADS, AUXCAL_DS_Type_MRC_ADS, &
                      AUXCAL_DS_Name_MT1_ADS, AUXCAL_DS_Type_MT1_ADS, &
@@ -69,7 +68,7 @@ module WriteAuxCaldata
   USE LunManager, only: get_lun, free_lun
   USE Compiler_Features, only: newline
   USE EE_CFI_Datatypes, only: IntAd, IntAul, IntAl, IntAs, IntAus, FAdoxy, &
-                              FAdoxy_to_IntAl, FAdoxy_to_IntAus
+                 FAdoxy_to_IntAl, FAdoxy_to_IntAus, FAdoxy_to_IntAul
 
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, &
                               SetDateTime, PrintDateTime
@@ -388,7 +387,7 @@ contains
     character(len=maxlen_SPH_Descriptor) :: SPH_Descriptor
     character(len=maxlen_Ref_CAL_Suite)  :: Ref_CAL_Suite
     integer(IntAus) :: iP_Min ! in [Pa]
-    integer(IntAus) :: iP_Max ! in [Pa]
+    integer(IntAul) :: iP_Max ! in [Pa]
     integer(IntAus) :: iT_Min ! in [10^-2 K]
     integer(IntAus) :: iT_Max ! in [10^-2 K]
     integer(IntAl)  :: iFd_Min ! in [10^6 Hz]
@@ -481,7 +480,7 @@ contains
     SPH_Descriptor = "AuxCal look-up table file"
     Ref_CAL_Suite  = "Test AuxCal suite"
     iP_Min         = FAdoxy_to_IntAus(P_Min) ! in [Pa]
-    iP_Max         = FAdoxy_to_IntAus(P_Max) ! in [Pa]
+    iP_Max         = FAdoxy_to_IntAul(P_Max) ! in [Pa]
     iT_Min         = FAdoxy_to_IntAus(T_Min,scale=100._r8_) ! in [10^-2 K]
     iT_Max         = FAdoxy_to_IntAus(T_Max,scale=100._r8_) ! in [10^-2 K]
     iFd_Min        = FAdoxy_to_IntAl(Fd_Min,scale=1.e-6_r8_) ! in [10^6 Hz]
@@ -557,27 +556,6 @@ contains
     Dsr_Size   = 0
     
     call Fill_DSD_items(AuxCal%SPH%CSR_ADS_DSD, &
-         DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
-    !  #]
-    !  #[ *** set the ISR Data Set Descriptor ***
-    allocate(AuxCal%SPH%ISR_ADS_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation problem in Fill_AuxCal_Headers"
-       error_flag = error_allocate
-       return
-    END IF
-    
-    call Init_DSD(AuxCal%SPH%ISR_ADS_DSD, error_flag)
-    IF (error_flag .ne. no_error) return
-    
-    DS_Name    = AUXCAL_DS_Name_ISR_ADS
-    DS_Type    = AUXCAL_DS_Type_ISR_ADS
-    Filename(:) = 'ISR_file'
-    Ds_Offset  = Ds_Offset + Dsr_Size
-    Num_Dsr    = 1_IntAl
-    Dsr_Size   = 0
-    
-    call Fill_DSD_items(AuxCal%SPH%ISR_ADS_DSD, &
          DS_Name, DS_Type, DS_Offset, Num_Dsr, Dsr_Size, error_flag, Filename)
     !  #]
     !  #[ *** set the RRC Data Set Descriptor ***

@@ -3,20 +3,20 @@ SUBROUTINE ckeysort(pa, kra, krows, kcols, &
                    & kidx, k_nidx, k_init_idx, &
                    & kret)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE ECSORT_MIX    ,ONLY : KEYSORT
 
 implicit none
 
 INTEGER(KIND=JPIM), intent(in)    :: kra, krows, kcols, k_nkeys, k_nidx, k_init_idx
-REAL(KIND=JPRB), intent(inout)    :: pa(kra, kcols)
+REAL(KIND=JPRD), intent(inout)    :: pa(kra, kcols)
 INTEGER(KIND=JPIM), intent(in)    :: keys(k_nkeys)
 INTEGER(KIND=JPIM), intent(inout) :: kidx(k_nidx)
 INTEGER(KIND=JPIM), intent(out)   :: kret
 
 logical :: LLinit, LLdescending
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CKEYSORT',0,ZHOOK_HANDLE)
 

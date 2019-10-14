@@ -3,7 +3,11 @@ MODULE SPP_MOD
 ! Purpose :
 ! -------
 !    Define types for the SPP scheme, which represents model uncertainties
+<<<<<<< HEAD
 !    with stochastically perturbed parameterisations.
+=======
+!    with Stochastically Perturbed Parameterisations.
+>>>>>>> mf-CY46T1_bf.02
 
 ! Interface :
 ! ---------
@@ -22,13 +26,21 @@ MODULE SPP_MOD
 
 ! Author :
 ! ------
+<<<<<<< HEAD
 !    M. Leutbecher (ECMWF)
+=======
+!    M. Leutbecher & S.-J. Lock (ECMWF)
+>>>>>>> mf-CY46T1_bf.02
 !    Original : December 2014
 
 ! Modifications :
 ! -------------
 !    
 !    SJ Lock : Jan-2016   Enabled SPP perturbations of clear-skies heating rates
+<<<<<<< HEAD
+=======
+!     S Lang : Jan-2017   Enable output of pattern and absolute time rnd number seed
+>>>>>>> mf-CY46T1_bf.02
 !  
 !-----------------------------------------------------------------------------
 
@@ -40,7 +52,11 @@ USE GRIDPOINT_FIELDS_MIX, ONLY : GRIDPOINT_FIELD
 IMPLICIT NONE
 SAVE
 
+<<<<<<< HEAD
 INTEGER(KIND=JPIM), PARAMETER :: JPSPPLABLEN=16
+=======
+INTEGER(KIND=JPIM), PARAMETER :: JPSPPLABLEN=16, NWRMAX=255
+>>>>>>> mf-CY46T1_bf.02
 !=============================================================================
 
 !      1.    TYPE DEFINITIONS
@@ -48,6 +64,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPSPPLABLEN=16
 
 !      1.1   TYPE holding the configuration of the spp scheme     
 TYPE TSPP_CONFIG
+<<<<<<< HEAD
 
   ! General settings
 
@@ -151,6 +168,9 @@ TYPE TSPP_CONFIG
 
   ! ECMWF specific settings
 
+=======
+  LOGICAL :: LSPP=.FALSE.        !> activates stochastically perturbed parameterisation scheme
+>>>>>>> mf-CY46T1_bf.02
   LOGICAL :: LPERT_CFM           !> perturb transfer coefficient for momentum
   LOGICAL :: LPERT_TOFDC         !> perturb drag coefficient in turbulent orographic form drag scheme
   LOGICAL :: LPERT_HSDT          !> perturb stdev of subgrid orography
@@ -180,6 +200,10 @@ TYPE TSPP_CONFIG
   LOGICAL :: LPERT_ZHS_VDAERO    !> perturb scale height of normalised vertical distribution of aerosol
   LOGICAL :: LPERT_DELTA_AERO    !> perturb 2D distribution of optical thickness of aerosol
 
+<<<<<<< HEAD
+=======
+  LOGICAL :: LLNN_MEAN1=.TRUE.   !> adjust mean of log-normal distribution to 1.
+>>>>>>> mf-CY46T1_bf.02
   LOGICAL :: LLNN_MEAN1_ZSIGQCW=.FALSE.   !> force mean of log-normal distribution to 1 for perturbations of ZSIGQCW regardless of LLNN_MEAN1
   LOGICAL :: LLNN_MEAN1_CFM=.FALSE.
   LOGICAL :: LLNN_MEAN1_TOFDC=.FALSE.
@@ -205,6 +229,25 @@ TYPE TSPP_CONFIG
 
   LOGICAL :: LRAMIDLIMIT1        !> limit perturbed value of RAMID to be <=1.
 
+<<<<<<< HEAD
+=======
+  LOGICAL :: LUSE_SETRAN=.TRUE.  !> use setran to randomize seed depending on start date, ensemble member number, ...
+  LOGICAL :: LNSEED_OFFS0        !> set all seed offsets to 0 regardless of NSEED_OFFS_* given below
+
+  ! write out pattern and reset seed
+  LOGICAL            :: LRDPATINIT 
+  LOGICAL            :: LWRPATTRUN
+  INTEGER(KIND=JPIM) :: NWRPATTRUN
+  INTEGER(KIND=JPIM), DIMENSION(NWRMAX) :: NHOUR_PATTRUN
+  INTEGER(KIND=JPIM), DIMENSION(NWRMAX) :: NSTEP_PATTRUN
+  LOGICAL            :: LRESETSEED 
+  LOGICAL            :: LABSTIMSEED 
+  INTEGER(KIND=JPIM) :: RESETSEEDFRQ
+  CHARACTER(LEN=256) :: SPP_RDPATINIT
+  CHARACTER(LEN=256) :: SPP_WRPATTRUN
+
+  INTEGER(JPIM) :: NSEEDFAC      !> seed factor for random numbers
+>>>>>>> mf-CY46T1_bf.02
   INTEGER(JPIM) :: NSEED_OFFS_CFM         =0
   INTEGER(JPIM) :: NSEED_OFFS_TOFDC       =2** 8  
   INTEGER(JPIM) :: NSEED_OFFS_HSDT        =2** 9  
@@ -263,10 +306,18 @@ TYPE TSPP_CONFIG
 
   REAL(KIND=JPRB) :: XPRESS_PHR_ST      !> pressure defining level of stratosphere, for heating rate perturbations
 
+<<<<<<< HEAD
+=======
+  REAL(KIND=JPRB) :: TAU         !> correlation time scale of patterns
+  REAL(KIND=JPRB) :: SDEV        !> standard deviation of patterns
+  REAL(KIND=JPRB) :: XLCOR       !> correlation length scale of patterns
+
+>>>>>>> mf-CY46T1_bf.02
 END TYPE TSPP_CONFIG
 
 !     1.2    TYPE holding the data of the spp scheme
 TYPE TSPP_DATA
+<<<<<<< HEAD
 
   INTEGER(JPIM) :: N2D     !> number of 2D patterns
   INTEGER(JPIM) :: N2DRAD  !> number of 2D patterns for McICA
@@ -290,6 +341,11 @@ TYPE TSPP_DATA
  
   ! ECMWF specific settings
 
+=======
+  INTEGER(JPIM) :: N2D     !> number of 2D patterns
+  INTEGER(JPIM) :: N2DRAD  !> number of 2D patterns for McICA
+
+>>>>>>> mf-CY46T1_bf.02
   ! stochastic drag
   INTEGER(JPIM) :: MPCFM   !> index referring to CFM pattern
   INTEGER(JPIM) :: MPTOFDC !> index referring to TOFDC pattern
@@ -327,8 +383,14 @@ TYPE TSPP_DATA
   INTEGER(JPIM) :: MP_RAD0      !> first index for radiation related pattern in GP_ARP, ..
   INTEGER(JPIM) :: MP_RAD1      !> last  index for radiation related pattern in GP_ARP, ..
 
+<<<<<<< HEAD
   TYPE (SPECTRAL_ARP),    DIMENSION(:), POINTER :: SP_ARP  !> array with patterns
   TYPE (SPECTRAL_ARP),  DIMENSION(:,:), POINTER :: SP_ARP_SPG  !> array with aux. patterns for SPG
+=======
+  INTEGER, DIMENSION(:), ALLOCATABLE :: IGRIBCODE !> array with grib codes of pattern
+
+  TYPE (SPECTRAL_ARP),    DIMENSION(:), POINTER :: SP_ARP  !> array with patterns
+>>>>>>> mf-CY46T1_bf.02
   TYPE (GRIDPOINT_FIELD), DIMENSION(:), POINTER :: GP_ARP  !> array with grid-point fields
   CHARACTER(LEN=JPSPPLABLEN)     , DIMENSION(:), POINTER :: LAB_ARP !> label to refer to ARP
 END TYPE TSPP_DATA
@@ -344,7 +406,11 @@ TYPE(TSPP_DATA)   :: YSPP
 
 contains
 
+<<<<<<< HEAD
 FUNCTION KGET_SEED_SPP( YDCONF, CDLABEL, KMEMBER , LDVERBOSE)
+=======
+FUNCTION KGET_SEED_SPP( YDCONF, CDLABEL, KMEMBER, LABSTIME, LDVERBOSE, PTSTEP)
+>>>>>>> mf-CY46T1_bf.02
 
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -354,10 +420,18 @@ INTEGER(KIND=JPIM)                       :: KGET_SEED_SPP
 TYPE(TSPP_CONFIG), INTENT(IN)            :: YDCONF
 CHARACTER(LEN=JPSPPLABLEN), INTENT(IN)   :: CDLABEL
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KMEMBER
+<<<<<<< HEAD
 LOGICAL, OPTIONAL, INTENT(IN)            :: LDVERBOSE
 
 
 LOGICAL :: LLVERBOSE=.false.
+=======
+LOGICAL, OPTIONAL, INTENT(IN)            :: LDVERBOSE, LABSTIME
+REAL(KIND=JPRB), OPTIONAL, INTENT(IN)    :: PTSTEP
+
+
+LOGICAL :: LLVERBOSE=.false., LLABSTIME=.false.
+>>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM) :: IMEMBER=0
 INTEGER(KIND=JPIM) :: ISEEDIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -369,12 +443,17 @@ IF (LHOOK) CALL DR_HOOK('SPP_MOD:KGET_SEED_SPP',0,ZHOOK_HANDLE)
 
 IF (PRESENT(KMEMBER))   IMEMBER  =KMEMBER
 IF (PRESENT(LDVERBOSE)) LLVERBOSE=LDVERBOSE
+<<<<<<< HEAD
+=======
+IF (PRESENT(LABSTIME))  LLABSTIME=LABSTIME
+>>>>>>> mf-CY46T1_bf.02
 
 IF (YDCONF%LNSEED_OFFS0) THEN
   KGET_SEED_SPP=0
 ELSE
 
   SELECT CASE (CDLABEL)
+<<<<<<< HEAD
   CASE ("PSIGQSAT")
     KGET_SEED_SPP=YDCONF%NSEED_OFFS_PSIGQSAT 
   CASE ("CLDDPTH")
@@ -403,6 +482,8 @@ ELSE
     KGET_SEED_SPP=YDCONF%NSEED_OFFS_RSWINHF
   CASE ("RLWINHF")
     KGET_SEED_SPP=YDCONF%NSEED_OFFS_RLWINHF
+=======
+>>>>>>> mf-CY46T1_bf.02
   CASE ("CFM")
     KGET_SEED_SPP=YDCONF%NSEED_OFFS_CFM 
   CASE ("TOFDC")
@@ -459,7 +540,11 @@ KGET_SEED_SPP=KGET_SEED_SPP + YDCONF%NSEEDFAC + IMEMBER
 
 IF (YDCONF%LUSE_SETRAN) THEN
   ISEEDIN=KGET_SEED_SPP
+<<<<<<< HEAD
   CALL SETRAN( ISEEDIN, KOUTSEED=KGET_SEED_SPP)
+=======
+  CALL SETRAN( ISEEDIN, KOUTSEED=KGET_SEED_SPP, LABSTIME=LLABSTIME)
+>>>>>>> mf-CY46T1_bf.02
 ELSE
   ISEEDIN=0
 ENDIF

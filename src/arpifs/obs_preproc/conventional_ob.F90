@@ -59,13 +59,11 @@ INTEGER(KIND=JPIM) ::  JOBS
 
 LOGICAL :: LLMESAGE, LLTAKEN
 
-REAL(KIND=JPRB) :: ZINFO(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-#include "getdb.h"
-#include "putdb.h"
-
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 #include "cmoctmap.intfb.h"
 #include "tempinmf.intfb.h"
 
@@ -78,8 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONVENTIONAL_OB',0,ZHOOK_HANDLE)
 IRET = 0
-CALL GETDB('CONVENTIONAL',1,IRET,INFO,0,ZINFO,0,&
- & -1, KTSLOT, KPOOLNO, -1, -1, -1, &
+CALL GETDB('CONVENTIONAL',1,IRET,INFO,0, -1, KTSLOT, KPOOLNO, -1, -1, -1, &
 !-- Replacing in SQLs' WHERE obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob) :
 !   See SQLs : odb/ddl/conventional_rob(hdr|ody)_1.sql
  &  KOBSTYPE_V = (/NTEMP/))
@@ -116,7 +113,7 @@ ENDDO OBS_LOOP_CONV
 
 !           1.3   PUT THE DB AWAY
 
-CALL PUTDB('CONVENTIONAL',1,IRET,INFO,0,ZINFO,0)
+CALL PUTDB('CONVENTIONAL',1,IRET,INFO,0)
 
 !*
 !     ------------------------------------------------------------------

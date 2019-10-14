@@ -67,8 +67,8 @@ Subroutine rttov_integratesource_ad (&
   ! Imported Type Definitions:
 
   Use rttov_types, Only :    &
-       & profile_scatt_aux    ,&
-       & geometry_Type 
+       & rttov_profile_scatt_aux    ,&
+       & rttov_geometry 
 
   Use parkind1, Only : jpim     ,jprb
 !INTF_OFF
@@ -85,9 +85,9 @@ Subroutine rttov_integratesource_ad (&
   Integer (Kind=jpim), Intent (in) :: nprofilesad  ! Number of profiles in adjoint
   Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (profile_scatt_aux), Intent (in)    :: scatt_aux          ! Auxiliary profile variables for RTTOV_SCATT
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad       ! Auxiliary profile variables for RTTOV_SCATT
-  Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles  
+  Type (rttov_profile_scatt_aux), Intent (in)    :: scatt_aux          ! Auxiliary profile variables for RTTOV_SCATT
+  Type (rttov_profile_scatt_aux), Intent (inout) :: scatt_aux_ad       ! Auxiliary profile variables for RTTOV_SCATT
+  Type (rttov_geometry),          Intent (in)    :: angles (nprofiles) ! Zenith angles
 
   Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dp       ! D+ for boundary conditions
   Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dm       ! D- for boundary conditions
@@ -169,17 +169,17 @@ Subroutine rttov_integratesource_ad (&
                & - scatt_aux % tau (ichan,ii) * scatt_aux % dz (iprof,ii) 
 
         lstable = abs(scatt_aux % ext (ichan,ii) - scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen) > 1E-7_JPRB
-        if (lstable) then	
+        if (lstable) then
           ztmp  = exp (scatt_aux % dz (iprof,ii) * (scatt_aux % lambda (ichan,ii) - scatt_aux % ext (ichan,ii) / &
             &angles (iprof) % coszen))
           jc1   = scatt_aux % ext (ichan,ii) &
             & / (scatt_aux % lambda (ichan,ii) * angles (iprof) % coszen - scatt_aux % ext (ichan,ii)) *&
-            & (ztmp - 1.0_JPRB)	 
+            & (ztmp - 1.0_JPRB)
         else
           ! Numerically unstable case needs an alternative formulation, valid only for very small dz*(lambda-ext/coszen)
-          jc1   = scatt_aux % ext (ichan,ii) * scatt_aux % dz (iprof,ii) / angles (iprof) % coszen 	  
-	endif
-	
+          jc1   = scatt_aux % ext (ichan,ii) * scatt_aux % dz (iprof,ii) / angles (iprof) % coszen
+        endif
+
         ztmp  = exp (scatt_aux % dz (iprof,ii) * (scatt_aux % lambda (ichan,ii) + scatt_aux % ext (ichan,ii) / &
          &angles (iprof) % coszen))
         jd1   = scatt_aux % ext (ichan,ii) &

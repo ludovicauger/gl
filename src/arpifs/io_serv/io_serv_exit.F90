@@ -1,4 +1,4 @@
-SUBROUTINE IO_SERV_EXIT (YDIOS)
+SUBROUTINE IO_SERV_EXIT(YDIOS)
 
 !**** *IO_SERV_EXIT*  - Shutdown io_serv & deallocate all data
 
@@ -55,7 +55,7 @@ IF (YDIOS%NPROC_IO > 0) THEN
     CALL IO_SERV_FLUSH (YDIOS)
 
 ! stop the server
-    CALL IO_SERV_SYNC (YDIOS, NIO_SERV_HDR_TYPE_STO, 'exit')
+    CALL IO_SERV_SYNC(YDIOS,NIO_SERV_HDR_TYPE_STO,'exit')
 
   ENDIF
 

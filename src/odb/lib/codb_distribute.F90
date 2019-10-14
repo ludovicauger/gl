@@ -2,7 +2,7 @@
 ! E. Sevault 18-May-2009 : SX9 compiler de-optimisation for safety reasons.
 
 SUBROUTINE cODB_idistribute(s, slen, with, rc)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE odbmp, only : ODBMP_distribute
 implicit none
 INTEGER(KIND=JPIM), intent(in)    :: slen, with
@@ -12,7 +12,7 @@ CALL ODBMP_distribute(s, slen, with, rc)
 END SUBROUTINE cODB_idistribute
 
 SUBROUTINE codb_distribute_str(s, func, with, rc)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE odbshared, only : ODB_SIZEOF_INT
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: with
@@ -33,7 +33,7 @@ if (rc == xlen) rc = slen
 END SUBROUTINE codb_distribute_str
 
 SUBROUTINE codb_distribute_vecstr(s, func, with, dim2len, rc)
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE odbshared, only : ODB_SIZEOF_INT
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: with, dim2len

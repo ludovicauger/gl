@@ -29,7 +29,6 @@
 
 module lexer
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
 
   implicit none
 

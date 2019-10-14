@@ -59,8 +59,8 @@ SUBROUTINE SW15 ( KIDIA,KFDIA,KLON,KLEV,&
 !        K.Yessad (Dec 2010): cleanings
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK,   DR_HOOK
 
 USE YOMRDU15 , ONLY : RCDAY15
 

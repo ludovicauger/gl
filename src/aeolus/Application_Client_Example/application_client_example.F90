@@ -12,49 +12,52 @@ program application_client_example
   !     purposes are to stop the program if an error occurs
   !
   ! Modifications:
-  !   18-Dec-2007 P. Poli     Initial version
-  !   16-Jan-2008 J. de Kloe  phase out integer kind i_
-  !   12-Mar-2008 J. de Kloe  adapted to changed interface of DirectBinaryIO
-  !   11-Aug-2008 Tan/Poli    Optional args for 
-  !                           aeolus_l2bp_import_one_[AMD/L1B]_BRC
-  !   13-Feb-2009 J. de Kloe  add the now obliged standalone_version parameter
-  !                           to the aeolus_l2bp_unsetup call
-  !   13-Feb-2009 J. de Kloe  add a print at the end to catch problems with 
-  !                           crashing executable after the last print in the
-  !                           future (this should make our testsuite 
-  !                           sensitive to this)
-  !   22-Jun-2009 J. de Kloe  added workaround to allow reading old format 
-  !                           L1B files
-  !   23-Mar-2010 J. de Kloe  changed handling of AuxCal and AuxClm filenames
-  !   08-Jul-2010 J. de Kloe  changed again handling of AuxCal and AuxClm 
-  !                           filenames
-  !   23-Mar-2011 J. de Kloe  removed Allow_Old_L1B_FileFormats workaround
-  !                           and reformatted the white-space in this file
-  !   26-Aug-2011 J. de Kloe  adapted to changed L2BP_primary interface
-  !   01-Sep-2011 J. de Kloe  adapted to several interface changes
-  !   13-Sep-2011 J. de Kloe  adapted to several interface changes
-  !   22-Sep-2011 J. de Kloe  adapted to several interface changes
-  !   15-Dec-2011 J. de Kloe  adapt to use of grouping algorithm
-  !   04-Jan-2012 J. de Kloe  adapted to several interface changes
-  !   11-Jan-2011 J. de Kloe  update to new workingdata structure
-  !   26-Jan-2012 J. de Kloe  adapted to workingdata changes
-  !   03-Feb-2012 J. de Kloe  adapted to workingdata changes
-  !   12-Mar-2012 J. de Kloe  fully adapted to changed L2BC datastructure
-  !   20-Mar-2012 J. de Kloe  update filling of WorkingData%*_Group_Results
-  !   22-Mar-2012 J. de Kloe  remove some obsolete variables
-  !   14-Nov-2012 J. de Kloe  remove unused use imports
-  !   11-Feb-2014 J. de Kloe  make method types consistent
-  !   14-Feb-2014 J. de Kloe  Call Classify,Select_And_Weigh_*_Meas once
-  !   15-Apr-2014 J. de Kloe  remove standalone_version parameter in call
-  !                           to L2BP_primary
-  !   13-Nov-2014 M. Rennie  Update AMD screening part
+  ! 18-Dec-2007 P. Poli    Initial version
+  ! 16-Jan-2008 J. de Kloe phase out integer kind i_
+  ! 12-Mar-2008 J. de Kloe adapted to changed interface of DirectBinaryIO
+  ! 11-Aug-2008 Tan/Poli   Optional args for 
+  !                        aeolus_l2bp_import_one_[AMD/L1B]_BRC
+  ! 13-Feb-2009 J. de Kloe add the now obliged standalone_version parameter
+  !                        to the aeolus_l2bp_unsetup call
+  ! 13-Feb-2009 J. de Kloe add a print at the end to catch problems with 
+  !                        crashing executable after the last print in the
+  !                        future (this should make our testsuite 
+  !                        sensitive to this)
+  ! 22-Jun-2009 J. de Kloe added workaround to allow reading old format 
+  !                        L1B files
+  ! 23-Mar-2010 J. de Kloe changed handling of AuxCal and AuxClm filenames
+  ! 08-Jul-2010 J. de Kloe changed again handling of AuxCal and AuxClm 
+  !                        filenames
+  ! 23-Mar-2011 J. de Kloe removed Allow_Old_L1B_FileFormats workaround
+  !                        and reformatted the white-space in this file
+  ! 26-Aug-2011 J. de Kloe adapted to changed L2BP_primary interface
+  ! 01-Sep-2011 J. de Kloe adapted to several interface changes
+  ! 13-Sep-2011 J. de Kloe adapted to several interface changes
+  ! 22-Sep-2011 J. de Kloe adapted to several interface changes
+  ! 15-Dec-2011 J. de Kloe adapt to use of grouping algorithm
+  ! 04-Jan-2012 J. de Kloe adapted to several interface changes
+  ! 11-Jan-2011 J. de Kloe update to new workingdata structure
+  ! 26-Jan-2012 J. de Kloe adapted to workingdata changes
+  ! 03-Feb-2012 J. de Kloe adapted to workingdata changes
+  ! 12-Mar-2012 J. de Kloe fully adapted to changed L2BC datastructure
+  ! 20-Mar-2012 J. de Kloe update filling of WorkingData%*_Group_Results
+  ! 22-Mar-2012 J. de Kloe remove some obsolete variables
+  ! 14-Nov-2012 J. de Kloe remove unused use imports
+  ! 11-Feb-2014 J. de Kloe make method types consistent
+  ! 14-Feb-2014 J. de Kloe Call Classify,Select_And_Weigh_*_Meas once
+  ! 15-Apr-2014 J. de Kloe remove standalone_version parameter in call
+  !                        to L2BP_primary
+  ! 13-Nov-2014 M. Rennie  Update AMD screening part
+  ! 21-Mar-2016 J. de Kloe change order of opticalProperties and
+  !                        grouping algorithms
+  ! 15-Aug-2016 J. de Kloe add reading of optional AUX_MRC file
+  ! 22-Aug-2016 M. Rennie  Fix for Screen_AMD_Data
+  ! 15-Mar-2017 J. de Kloe adapt to modified interface of Opt.Prop. code
+  ! 13-Jul-2017 J. de Kloe introduce handle_optical_properties
   !
   !  #]
   !  #[ modules used
 
-  ! ParKind1 contains the integer/float variable type definitions
-  USE ParKind1
-  
   ! L2BP_module contains high-level points-of-entry/exit for the processor
   USE L2BP_module,            only:L2BP_primary, &
                                    aeolus_l2bp_setup, &
@@ -75,7 +78,8 @@ program application_client_example
                                    aeolus_l2bp_clear_vdas, &
                                    Format_and_Copy_WD_to_L2B_Outp, &
                                    Copy_L1B_fields_to_WorkingData, &
-                                   Copy_L1B_Calib_to_WorkingData
+                                   Copy_L1B_Calib_to_WorkingData, &
+                                   Copy_MRC_to_WorkingData
   USE L2B_Proc_Settings,      only:L2BP_Settings_type, Extinction_Needed
   USE ReadAMDdata,            only:Load_All_AMD_Profiles
   USE JobOrder_DataStructure, only:JobOrderData_type
@@ -90,14 +94,18 @@ program application_client_example
   USE AMD_DataStructure,      only:AMD_HDR_DataType, &
                                    AMD_BRC_DataType
   USE RBC_DataStructure,      only:RBC_DataType
+  USE AuxCal_DataStructure, only: AuxCal_DataType, &
+       Init_AuxCal_DataStructure
+  
+  USE AUX_MRC_DataStructure,  only: AUX_MRC_DataType
   USE Working_DataStructure, only: WorkingDataType, InitWorkingData, &
        AllocateMeasLevelData, AllocateAMDinputScreening, DeleteWorkingData, &
        AllocateMieGroupResults, AllocateRaylGroupResults, &
        DetermineLatLonDateTimeRanges
   USE Screening_AMD_Data, only: Screen_AMD_Data
   USE Screening_L1B_Data, only: Screen_L1B_Data
-  USE EE_CFI_DataTypes, only:DateTimeType, & !IntAuc, IntAus, IntAl, &
-       FAdoxy, missing_indicator_FAdoxy, CheckWithinTimeRange
+  USE EE_CFI_DataTypes, only:DateTimeType, IntAul, & !IntAuc, IntAus, IntAl, &
+       FAdoxy, CheckWithinTimeRange ! , missing_indicator_FAdoxy
   USE BrcGrouping, only: meas_group_type, init_meas_grouping, &
        find_grouping_possibilities_Mie, find_grouping_possibilities_Ray, &
        get_next_Mie_group, get_next_Rayleigh_group, &
@@ -105,11 +113,9 @@ program application_client_example
        Mie_channel, Rayleigh_channel, delete_group_definitions_Mie, &
        delete_group_definitions_Rayl, get_maxnum_meas_in_all_groups, &
         rewind_Mie_grouplist, rewind_Rayleigh_grouplist
-  USE L2B_AuxPar_DataStructure, only: PartExt_Method_Iterative
-       !grouping_method_classic, grouping_method_advanced, &
-  USE OpticalProperties, only: Calc_BackscatterRatio, &
-       Calc_Extinction, Calibration_FP_On_Upper_Bin, &
-       Match_Mie_And_Rayleigh_Bins
+  !USE L2B_AuxPar_DataStructure, only: PartExt_Method_Iterative
+  !grouping_method_classic, grouping_method_advanced, &
+  USE OpticalProperties, only: handle_optical_properties
 
   USE Classification, only: CloseClassification, Classify
   USE Select_And_Weigh_Measurements, only: Select_And_Weigh_Rayleigh_Meas,&
@@ -121,11 +127,11 @@ program application_client_example
 
   ! support modules
   USE ErrorHandler, only: no_error, error_allocate, & ! error_deallocate, &
-       error_no_data_selected
+       error_no_data_selected, error_reading_file
   USE LunManager, only: fileunit_stdout
   USE AeolusConstants, only:signal_unused_file
   USE logging, only: catch_error, logmsg, log_info, log_error, &
-                     log_debug, program_abort ! log_progress, log_warn
+                     log_debug, program_abort, log_progress !, log_warn
   !  #]
   !  #[ Variables
 
@@ -140,9 +146,8 @@ program application_client_example
   real(FAdoxy)             :: lat_start, lat_stop, lon_start, lon_stop
   character(len=256)       :: filename_JobOrder
   character(len=256)       :: filename_AuxClm
-  character(len=256)       :: filename_AuxCal
+  character(len=30)        :: group_count_txt
   !logical                  :: AuxClmFileUsed
-  !logical                  :: AuxCalFileUsed
   type(DateTimeType)       :: DateTimeStart, DateTimeStop
   logical                  :: do_standalone_processing
   integer :: first_BRC_to_process, last_BRC_to_process
@@ -155,12 +160,11 @@ program application_client_example
   integer :: mie_group_count, nr_of_Mie_groups
   integer :: rayleigh_group_count, nr_of_Rayl_groups
 
-  ! variables needed by optical properties calculations
-  logical :: calibr_on_upper_bin
-  ! this should be imported from the calibration datasets
-  ! but for now calculate it in here
-  real(FAdoxy) :: calibration_and_solid_angle
-
+  ! This switch is intended to allow u,v input wind into the
+  ! Optical Properties algorithms. For now this is only intended
+  ! for testing purposes, hence it is hardcoded to .false. here.
+  logical, parameter :: allow_use_of_model_wind = .false.
+  
   ! a structure to hold the JobOrder settings
   TYPE(JobOrderData_type)  :: JobOrderData
   ! a structure to hold all processor settings
@@ -179,12 +183,21 @@ program application_client_example
   TYPE(AMD_HDR_DataType)   :: AMD_Headers
   ! a struct to hold all RBC data
   TYPE(RBC_DataType)       :: RBC
+  ! a pointer to struct to (optionally) hold all MRC data
+  TYPE(AUX_MRC_DataType), pointer :: MRC
   ! a struct to hold all WorkingData
   TYPE(WorkingDataType)    :: WorkingData
+
+  ! TODO: to be added later:
+  ! a struct to hold all AuxClim data
+  !TYPE(AuxClim_DataType) :: AuxClim
+
+  ! a struct to hold all AuxCal data
+  TYPE(AuxCal_DataType) :: Cal
   
   integer :: NumMeasurements
-  integer :: NumMieWindResults, NumRayleighWindResults
-  integer :: NumMieProfiles, NumRayleighProfiles
+  integer(IntAul) :: NumMieWindResults, NumRayleighWindResults
+  integer(IntAul) :: NumMieProfiles, NumRayleighProfiles
   integer :: NumAMDprofiles
   integer :: NumMieGroups, NumRayleighGroups
   integer :: first_meas, last_meas
@@ -197,6 +210,8 @@ program application_client_example
   do_standalone_processing=.FALSE.
   nullify(L1B)
   nullify(AMD)
+  nullify(MRC)
+  
   ! note: the name of the JobOrder file to be used for this application
   ! client example is hardcoded to be 'JobOrder.AeolusL2BP.xml'
   ! and filled in aeolus_l2bp_setup (which is defined in l2bp_module.F90)
@@ -204,7 +219,7 @@ program application_client_example
 
   ! 1.1 L2BP initialization, get L2BP settings and filenames
   call aeolus_l2bp_setup (filename_JobOrder, JobOrderData, L2BP_Settings, &
-          RBC, error_flag, &
+          RBC, MRC, CAL, error_flag, &
           standalone_version=do_standalone_processing)
   call catch_error(error_flag,"aeolus_l2bp_setup")
 
@@ -224,8 +239,9 @@ program application_client_example
   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   ! 2.0 loop on all the AMD files
   AMD_file_loop: DO AMD_file = 1, L2BP_Settings%NumNWPfiles
-  !  #[
+     !  #[
 
+     !  #[ load the current AMD file
      ! 2.1 prepare processing for AMD file number AMD_file: 
      ! get L1B_Headers, allocate L2B array, and read AMD data
 
@@ -263,11 +279,13 @@ program application_client_example
         call Screen_AMD_Data(AMD(AMD_profile_nr),AMD_Headers, &
              L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params, &
              WorkingData%AMD_InputScreening(AMD_profile_nr), &
+             AMD_profile_nr, &
              DSR_info,error_flag)
 
         call catch_error(error_flag,"Screen_AMD_Data")
      END DO amd_loop
-
+     !  #]
+     
      ! allocate the L1B structure array
      allocate (L1B(Num_BRC),stat=AllocStatus)
      IF (AllocStatus.ne.0) error_flag=error_allocate
@@ -296,9 +314,16 @@ program application_client_example
      ! use here. Any valid BRC number will do. 
      ! For simplicity, just take the first one.
      call Copy_L1B_Calib_to_WorkingData(L1B(1),&
-                      L2BP_Settings%L2B_AuxPar,WorkingData,error_flag)
+                      L2BP_Settings%L2B_AuxPar, WorkingData, error_flag)
      call catch_error(error_flag,"Copy_L1B_Calib_to_WorkingData")
-  
+
+     ! if a specific optional MRC file was loaded, use that one
+     if (associated(MRC)) then
+        call Copy_MRC_to_WorkingData(MRC, L2BP_Settings%L2B_AuxPar, &
+                                     WorkingData, error_flag)
+        call catch_error(error_flag, "Copy_MRC_to_WorkingData")
+     end if
+     
      !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
      ! 2.2a loop over all BRCs to find which BRCs are within the
      !      timerange defined in the JobOrder file on the L1B, AMD, AuxPar, 
@@ -354,13 +379,13 @@ program application_client_example
         !  #]
 
         !  #[ check the timerange used on the current AuxRBC file
-        call CheckWithinTimeRange &
-             (L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime, &
-             L2BP_Settings%RBCfile%start, &
-             L2BP_Settings%RBCfile%stop, &
-             IsWithinTimeRange, error_flag)
-        call catch_error(error_flag,"CheckWithinTimeRange L1B vs RBC")
-        IF (.not.(IsWithinTimeRange)) ProcessBRC=.FALSE.
+        !call CheckWithinTimeRange &
+        !     (L1B(iBRC)%Geoloc_ADS%start_of_obs_datetime, &
+        !     L2BP_Settings%RBCfile%start, &
+        !     L2BP_Settings%RBCfile%stop, &
+        !     IsWithinTimeRange, error_flag)
+        !call catch_error(error_flag,"CheckWithinTimeRange L1B vs RBC")
+        !IF (.not.(IsWithinTimeRange)) ProcessBRC=.FALSE.
         !  #]
 
         !  #[ check the timerange used on the current AuxClm file
@@ -474,127 +499,6 @@ program application_client_example
      END DO brc_loop_L1B_4
      deallocate(L1B)
 
-     ! the matchup needs to be done before the extinction and backscatter
-     ! steps, since copying over these results from Mie to Rayleigh
-     ! channel depends on the bin matchup information
-     meas_loop1: DO m=1,size(WorkingData%Meas_Level_Data)
-        call Match_Mie_And_Rayleigh_Bins(WorkingData, m, error_flag)
-        call catch_error(error_flag,"Match_Mie_And_Rayleigh_Bins")
-     end DO meas_loop1
-
-     ! compare Rayleigh result to NWP/Climatological profiles
-     ! to obtain an estimate of the extinction
-     IF (Extinction_Needed) THEN
-        !  #[
-        ! note: Calibration_FP_On_Upper_Bin currently accumulates the
-        ! upper rangebin data over a full BRC to estimate the FP calibration
-        ! so extracting the meas loop from this one probably needs some 
-        ! special care.
-        
-        calibr_on_upper_bin = .true.
-        
-        ! ====  1.  FP calibration on upper bin
-        calibration_and_solid_angle = missing_indicator_FAdoxy
-        IF (calibr_on_upper_bin) THEN
-           IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                   Optical_Properties_Params%PartExt_Method .eq. &
-                PartExt_Method_Iterative)  THEN
-! TODO: modify this one to take only a limited number of measurements
-! (at the moment it uses all measurements available, so the full L1B file)
-              call Calibration_FP_On_Upper_Bin( &
-                   WorkingData, &
-                   L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                       Optical_Properties_Params%MolExt_Method,&
-                   calibration_and_solid_angle, &
-                   error_flag)
-           END IF
-        ELSE ! no calibration on upper bin
-           ! this should be copied from the instrument calibration
-           ! but set it to 1 for now
-           calibration_and_solid_angle = 1._FAdoxy
-           !print *,"JK: calibration placeholder for: ",&
-           !     "calibration_and_solid_angle"
-        END IF
-        
-        meas_loop2: DO m=1,size(WorkingData%Meas_Level_Data)
-           call Calc_Extinction(WorkingData, m, &
-                L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                        Optical_Properties_Params%MolExt_Method,&
-                L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                        Optical_Properties_Params%PartExt_Method,&
-                error_flag, &
-                calibr_on_upper_bin, calibration_and_solid_angle)
-           if (error_flag .ne. no_error) then
-              call logmsg(log_error,"aborted Calc_Extinction")
-              call program_abort(error_flag,"Calc_Extinction")
-           end if
-        END DO meas_loop2
-
-        ! for testing only!
-        ! todo: remove this stop when code is fully implemented
-        if (int(L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-             Optical_Properties_Params%PartExt_Method) .eq. &
-             PartExt_Method_Iterative) &
-             stop 1
-        
-        ! at this point a second and better(?) vcog determination
-        ! can be done, using the extinction derived above
-        ! then with these new vcog values we could redefine the p,T
-        ! values for all range gates of all measurements
-        ! as stored in the WorkingData structure
-        
-        !  #]
-     END IF
-
-     !  #[ derive the backscatter ratio
-     meas_loop3: do m=1,size(WorkingData%Meas_Level_Data)
-        call Calc_BackscatterRatio( &
-               WorkingData, m, error_flag,        &
-               Method         = L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                                Optical_Properties_Params%ScatRatio_Method, &
-               FallbackMethod = L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                                Optical_Properties_Params%ScatRatio_Method2, &
-               Min_Altitude_for_Assuming_Rho_1 = &
-                    L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
-                    Optical_Properties_Params%Min_Altitude_for_Assuming_Rho_1)
-        if (error_flag .ne. no_error) then
-           call logmsg(log_error,"aborted Calc_BackscatterRatio")
-           call program_abort(error_flag,"Calc_BackscatterRatio")
-        end if
-    end do meas_loop3
-    !  #]
-
-     !Moved from L2BP_primary to here, only needs to run once
-     call logmsg(log_debug,"calling: Classify")
-     meas_loop4: DO m=1,size(WorkingData%Meas_Level_Data)
-        call Classify(WorkingData, m, &
-                      L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params, &
-                      error_flag)
-        call catch_error(error_flag,"Classify")
-     END DO meas_loop4
- 
-     call logmsg(log_debug,"calling: Select_And_Weigh_Rayleigh_Meas")
-     meas_loop5: DO m=1,size(WorkingData%Meas_Level_Data)
-        call Select_And_Weigh_Rayleigh_Meas(WorkingData, m, error_flag)
-        call catch_error(error_flag,"Select_And_Weigh_Rayleigh_Meas")
-     END DO meas_loop5
- 
-     call LogWrite_RayleighSelectionMap(WorkingData, L2BP_Settings%L2B_AuxPar, &
-                                        "Rayleigh selection result",error_flag)
-     call catch_error(error_flag,"LogWrite_RayleighSelectionMap")
- 
- 
-     call logmsg(log_debug,"calling: Select_And_Weigh_Mie_Meas")
-     meas_loop6: DO m=1,size(WorkingData%Meas_Level_Data)
-        call Select_And_Weigh_Mie_Meas(WorkingData, m, error_flag)
-        call catch_error(error_flag,"Select_And_Weigh_Mie_Meas")
-     END DO meas_loop6
- 
-     call LogWrite_MieSelectionMap(WorkingData, L2BP_Settings%L2B_AuxPar, &
-                                   "Mie selection result",error_flag)
-     call catch_error(error_flag,"LogWrite_MieSelectionMap")
- 
-
      ! 2.2b construct the BRC grouping if required
      !      (in case the classic grouping method is used, each
      !       group will be equivalent to a single BRC)
@@ -609,7 +513,6 @@ program application_client_example
      call find_grouping_possibilities_Ray(WorkingData, error_flag)
      call catch_error(error_flag,"find_grouping_possibilities_Ray")
         
-
      nr_of_Mie_groups  = get_nr_of_defined_Mie_groups()
      nr_of_Rayl_groups = get_nr_of_defined_Rayl_groups()
      
@@ -683,6 +586,65 @@ program application_client_example
                                       WorkingData, error_flag)
      call catch_error(error_flag,"aeolus_l2bp_prepare_primary")
 
+     ! compare Rayleigh result to NWP/Climatological profiles
+     ! to obtain an estimate of the extinction
+
+     !  #[ derive optical properties
+     !  loop over all Rayleigh groups in the L1B file
+     ! for each group the handle routine below loops over all measurements
+     ! so each Rayl. measurement should be reached
+     rayl_group_loop1: do rayl_group_nr=1,WorkingData%nr_of_Rayleigh_groups
+        !  #[
+        write(group_count_txt,*,err=993) rayl_group_nr
+        call logmsg(log_progress, "starting optical properties calculation "//&
+             "for L2B Rayleigh group nr.: "//trim(adjustl(group_count_txt)))
+        
+        call handle_optical_properties(WorkingData, rayl_group_nr, &
+             L2BP_Settings%L2B_AuxPar%Data%WVM_Params% &
+                           Optical_Properties_Params, CAL, &
+             Extinction_Needed, BackscatterRatio_Needed=.true., &
+             allow_use_of_model_wind=allow_use_of_model_wind, &
+             error_flag=error_flag)
+        call catch_error(error_flag,"handle_optical_properties")
+        
+        call logmsg(log_progress,"finished optical properties calculation "//&
+             "for L2B Rayleigh group nr.: "//trim(adjustl(group_count_txt)))
+        !  #]
+     end do rayl_group_loop1
+     !  #]
+
+     !Moved from L2BP_primary to here, only needs to run once
+     call logmsg(log_debug,"calling: Classify")
+     meas_loop4: DO m=1,size(WorkingData%Meas_Level_Data)
+        call Classify(WorkingData, m, &
+                      L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params, &
+                      error_flag)
+        call catch_error(error_flag,"Classify")
+     END DO meas_loop4
+ 
+     call logmsg(log_debug,"calling: Select_And_Weigh_Rayleigh_Meas")
+     meas_loop5: DO m=1,size(WorkingData%Meas_Level_Data)
+        call Select_And_Weigh_Rayleigh_Meas(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Select_And_Weigh_Rayleigh_Meas")
+     END DO meas_loop5
+ 
+     call LogWrite_RayleighSelectionMap(WorkingData, L2BP_Settings%L2B_AuxPar, &
+                                        "Rayleigh selection result",error_flag)
+     call catch_error(error_flag,"LogWrite_RayleighSelectionMap")
+ 
+ 
+     call logmsg(log_debug,"calling: Select_And_Weigh_Mie_Meas")
+     meas_loop6: DO m=1,size(WorkingData%Meas_Level_Data)
+        call Select_And_Weigh_Mie_Meas(WorkingData, m, error_flag)
+        call catch_error(error_flag,"Select_And_Weigh_Mie_Meas")
+     END DO meas_loop6
+ 
+     call LogWrite_MieSelectionMap(WorkingData, L2BP_Settings%L2B_AuxPar, &
+                                   "Mie selection result",error_flag)
+     call catch_error(error_flag,"LogWrite_MieSelectionMap")
+ 
+
+     
      ! !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
      ! 2.2c loop over all Mie BRC groups in the L1B file
      !      for this AMD file and process the Mie channel only
@@ -841,16 +803,13 @@ program application_client_example
      ! 2.4 write the L2B data to file
 
      !AuxClmFileUsed = .false.
-     !AuxCalFileUsed = .false.
      filename_AuxClm = signal_unused_file
-     filename_AuxCal = signal_unused_file
      
-     ! These file types are currently not used by the L2BP
-     ! so signal this in the corresponding reference DSD's by filling
-     ! the filename fields with "NOT USED" (this string is defined as 
+     ! This file type is currently not used by the L2BP
+     ! so signal this in the corresponding reference DSD by filling
+     ! the filename field with "NOT USED" (this string is defined as 
      ! the constant string parameter signal_unused_file)
      !if (AuxClmFileUsed) filename_AuxClm = L2BP_Settings%AuxClm_filename
-     !if (AuxCalFileUsed) filename_AuxCal = L2BP_Settings%AuxCal_filename
      
      ! 2.4 write the L2B data to file
      call WriteL2BCfile (L2B_Headers, L2B, &
@@ -860,8 +819,7 @@ program application_client_example
           RBCfilename=L2BP_Settings%RBCfile%name, &
           CLMfilename=filename_AuxClm,&
           !CLMfilename   = L2BP_Settings%AuxClmfile%name, &
-          CALfilename=filename_AuxCal, &
-          !CALfilename   = L2BP_Settings%AuxCalfile%name, &
+          CALfilename   = L2BP_Settings%AuxCalfile%name, &
           ParamFilename=L2BP_Settings%L2BAuxParfile%name, &
           error_flag=error_flag)
      call catch_error(error_flag,"WriteL2BCfile")
@@ -890,7 +848,8 @@ program application_client_example
      call catch_error(error_flag,"aeolus_l2bp_export_AMD_Headers")
 
      ! cleanup the working data structure
-     call DeleteWorkingData(WorkingData)
+     call DeleteWorkingData(WorkingData, error_flag)
+     call catch_error(error_flag,"DeleteWorkingData")
     
      ! clean grouping results
      call delete_group_definitions_Mie()
@@ -908,7 +867,7 @@ program application_client_example
 
   !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
   ! 3.0 clean-up remaining items from memory
-  call aeolus_l2bp_unsetup (JobOrderData, L2BP_Settings, RBC, &
+  call aeolus_l2bp_unsetup (JobOrderData, L2BP_Settings, RBC, CAL, &
        error_flag, &
        standalone_version=do_standalone_processing)
   call catch_error(error_flag,"aeolus_l2bp_unsetup")
@@ -920,7 +879,16 @@ program application_client_example
   ! if you manage to get there, you (probably) did not encounter 
   ! any visible error... good for you!
   print *,"end of application_client_example"
+  !  #]
+  !  #[ Error handlers
+  goto 111
 
+993 call logmsg(log_error,"Error in application_client_example: "//&
+                "Could not convert integer rayl_group_nr to a string")
+  call program_abort(error_reading_file,"application_client_example")
+  ! note: this abort call contains a stop command and will stop the program
+
+111 continue
   !  #]
 end program application_client_example
 

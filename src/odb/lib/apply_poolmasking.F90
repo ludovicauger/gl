@@ -5,8 +5,13 @@ SUBROUTINE apply_poolmasking(khandle, kversion, &
 
 !-- Please make sure that this routine is called under OpenMP CRITICAL-section
 
+<<<<<<< HEAD
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+=======
+USE PARKIND1  ,ONLY : JPIM, JPRD
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+>>>>>>> mf-CY46T1_bf.02
 
 USE odb_module
 
@@ -62,7 +67,7 @@ logical, allocatable, save :: poolmask_table_exist(:) ! maxhandle from odbshared
 logical, allocatable, save :: existence_tested(:) ! maxhandle from odbshared.F90
 INTEGER(KIND=JPIM) :: it, inumt
 INTEGER(KIND=JPIM), external :: get_max_threads, get_thread_id
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',0,ZHOOK_HANDLE)
 if ((khandle < 0 .OR. khandle > maxhandle) .AND. LHOOK) CALL DR_HOOK('APPLY_POOLMASKING',1,ZHOOK_HANDLE)
@@ -300,7 +305,7 @@ implicit none
 logical, save :: first_time_here = .TRUE.
 INTEGER(KIND=JPIM), parameter :: ipm_debug_def = 0
 INTEGER(KIND=JPIM), save      :: ipm_debug = 0
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PM_DEBUG_OUT',0,ZHOOK_HANDLE)
 if (first_time_here) then

@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACCLPH ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+SUBROUTINE ACCLPH ( YDPHY0,YDPHY2,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PTHETAV,PAPHI,PAPHIF,PU,PV,&
@@ -107,13 +107,15 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG
-USE YOMPHY0  , ONLY : YRPHY0
-USE YOMPHY2  , ONLY : YRPHY2
+USE YOMPHY0  , ONLY : TPHY0
+USE YOMPHY2  , ONLY : TPHY2
 
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TPHY0)       ,INTENT(IN)    :: YDPHY0
+TYPE(TPHY2)       ,INTENT(IN)    :: YDPHY2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -150,8 +152,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACCLPH',0,ZHOOK_HANDLE)
-ASSOCIATE(GPBLHRA=>YRPHY0%GPBLHRA, GPBLHK0=>YRPHY0%GPBLHK0, &
- & LRAFTUR=>YRPHY2%LRAFTUR)
+ASSOCIATE(GPBLHRA=>YDPHY0%GPBLHRA, GPBLHK0=>YDPHY0%GPBLHK0, &
+ & LRAFTUR=>YDPHY2%LRAFTUR)
 !-----------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
@@ -208,6 +210,7 @@ ENDDO
 !-------------------------------------------------
 
 DO JLEV=KLEV,KTDIA,-1
+!DEC$ IVDEP
   DO JLON=KIDIA,KFDIA
     !
     !-------------------------------------------------
@@ -215,7 +218,7 @@ DO JLEV=KLEV,KTDIA,-1
     ! THETAV INTEGRAL.
     !-------------------------------------------------
     !
-    ZINT(JLON)=ZINT(JLON)+(ZPHI(JLON,JLEV)-ZPHI(JLON,JLEV+1)) &
+    ZINT(JLON)=ZINT(JLON)+(ZPHI(JLON,JLEV)-ZPHI(JLON,JLEV+1))&
      & *0.5_JPRB*(ZTHETAVS(JLON,JLEV)+ZTHETAVS(JLON,JLEV+1))  
     !
     !-------------------------------------------------
@@ -285,7 +288,7 @@ ENDDO
 !cdir unroll=8
 DO JLEV=KLEV,KTDIA,-1
   DO JLON=KIDIA,KFDIA
-    ZPSI=MAX(0.0_JPRB,MIN(1.0_JPRB,(PCLPH(JLON)+PAPHI(JLON,KLEV)-ZPHI(JLON,JLEV+1)) &
+    ZPSI=MAX(0.0_JPRB,MIN(1.0_JPRB,(PCLPH(JLON)+PAPHI(JLON,KLEV)-ZPHI(JLON,JLEV+1))&
      & /(ZPHI(JLON,JLEV)-ZPHI(JLON,JLEV+1))))  
     ZCLPU(JLON)=ZPSI*PU(JLON,JLEV)+(1.0_JPRB-ZPSI)*ZCLPU(JLON)
     ZCLPV(JLON)=ZPSI*PV(JLON,JLEV)+(1.0_JPRB-ZPSI)*ZCLPV(JLON)

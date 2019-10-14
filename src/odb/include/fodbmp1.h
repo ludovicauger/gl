@@ -42,7 +42,7 @@ INTEGER(KIND=JPIM) :: ireq(1+ncols), nreq
 INTEGER(KIND=JPIM) :: ireq_zerodata(1+ncols), nreq_zerodata
 GEN_TYPE :: zerodata(0)
 logical LLsuppress_send, LLsuppress_recv
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE1_NAME,0,ZHOOK_HANDLE)
 
 nreq=0
@@ -222,10 +222,10 @@ if (LDdebug) then
   call flush(6)
 endif
 if (nreq > 0) then
-     call MPL_WAIT(from(1:nrows, 1), krequest=ireq(1:nreq), cdstring=GEN_XCHANGE1_NAME//' : wait for send data')
+     call MPL_WAIT(krequest=ireq(1:nreq), cdstring=GEN_XCHANGE1_NAME//' : wait for send data')
 end if
 if (nreq_zerodata > 0) then
-    call MPL_WAIT(zerodata, krequest=ireq_zerodata(1:nreq_zerodata), cdstring=GEN_XCHANGE1_NAME//' : wait for send zerodata')
+    call MPL_WAIT(krequest=ireq_zerodata(1:nreq_zerodata), cdstring=GEN_XCHANGE1_NAME//' : wait for send zerodata')
 end if
 
 IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE1_NAME,1,ZHOOK_HANDLE)

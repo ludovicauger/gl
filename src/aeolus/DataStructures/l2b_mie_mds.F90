@@ -22,7 +22,6 @@ module L2B_Mie_MDS
   !  10-Jan-2006 P. Poli    Added reading routines (NOT tested yet)
   !  11-Jan-2006 J. de Kloe introduced use of the new DateTime type
   !  26-Jan-2006 P. Poli    Removed N_Obs_Max from Mie_MDS
-  !  12-May-2006 D. Tan     Null use of ParKind1 module
   !  23-Feb-2007 J. de Kloe reintroduced the old AsciiWrite routines
   !                         originally written for the L2BtoTXT
   !                         branch of 15-Mar-2006
@@ -53,10 +52,10 @@ module L2B_Mie_MDS
   !  01-Mar-2012 J. de Kloe clean-up use of logical1 from DirectBinaryIO
   !  05-Mar-2012 J. de Kloe added new N_Meas_in_class field
   !  03-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !  20-Jan-2016 J. de Kloe add REALABSACC around the integration_length print
   ! 
   !  #]
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: DirectBinaryIO_fileunit_type
   USE EE_CFI_Datatypes, only: &
        IntAuc, maxlen_IntAuc, SetIntAuc_or_missing, c_bytelen_IntAuc, &
@@ -222,9 +221,11 @@ contains
     call SetIntAul_or_missing(MieWindResult%Integration_Length,&
                   str_IntAul,error_flag)
     if (error_flag .ne. no_error) return
+    write(fileunit,"(a)",err=999) 'REALABSACC(1.1)'
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Integration_Length = "//trim(str_IntAul)//&
          " [m]"
+    write(fileunit,"(a)",err=999) 'ENDREALABSACC'
 
     call SetIntAus_or_missing(MieWindResult%N_Meas_in_class,&
                   str_IntAus,error_flag)

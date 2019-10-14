@@ -111,6 +111,7 @@ INTEGER(KIND=JPIM) :: ILEVBC_AUX(NO_T_BIAS_LEVELS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "diurnal.intfb.h"
+#include "get_rs_t_bias.intfb.h"
 #include "pnterp.intfb.h"
 #include "rs_bias_validity.intfb.h"
 

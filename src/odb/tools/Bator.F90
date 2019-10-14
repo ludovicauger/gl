@@ -30,7 +30,7 @@ PROGRAM Bator
 !          02/10/2017 F. Guillaume       : call to InitHdf5 and ReadHdf5Config
 !***************************************************************************************************
 
-USE PARKIND1,           ONLY : jpim, jprb, jpib
+USE PARKIND1,           ONLY : jpim, jprd, jpib
 USE YOMHOOK,            ONLY : lhook, Dr_Hook
 USE BATOR_MODULE
 USE BATOR_DECODBUFR_MOD
@@ -49,7 +49,7 @@ USE CONTEXT,            ONLY : mctx_debug_proc
 USE PARDIMO,            ONLY : jpnotp
 USE MPL_MODULE
 USE ODB_MODULE
-USE BUFR_MODULE
+USE BUFR_MOD
 USE BATOR_DATETIME_MOD, ONLY : TDate, NewDate, PrintDate
 USE BATOR_DECODHDF5_BALT
 
@@ -57,9 +57,9 @@ IMPLICIT NONE
 
 ! 00 declarations et initialisations
 !-----------------------------------
-#include "opendb.h"
-#include "swapoutdb.h"
-#include "closedb.h"
+#include "opendb.intfb.h"
+#include "swapoutdb.intfb.h"
+#include "closedb.intfb.h"
 
 ! 00a declarations bator
 !----------------------
@@ -98,8 +98,8 @@ IMPLICIT NONE
  INTEGER(KIND=jpib)                              :: CenterLen   ! variables d'environnement
  CHARACTER(LEN=1)                                :: cdname
 
- REAL(KIND=JPRB)                                 :: ZMEANZENT,ZMEANZWAGON
- REAL(KIND=jprb)                                 :: zhook_handle
+ REAL(KIND=jprd)                                 :: ZMEANZENT,ZMEANZWAGON
+ REAL(KIND=jprd)                                 :: zhook_handle
 
  IF (lhook) CALL Dr_Hook('BATOR',0,zhook_handle)
 
@@ -259,6 +259,7 @@ IMPLICIT NONE
      CALL Bator_LecObsoul0(numfic)
    CASE('BUFR')
      if (INbTypeBufr > 0) CALL Bator_LecBufr0(numfic)
+<<<<<<< HEAD
    CASE('GRIB')
      CALL Bator_LecGrib0(numfic)
    CASE('NETCDF')
@@ -266,6 +267,11 @@ IMPLICIT NONE
    CASE('HDF5BALT') 
      CALL bator_lechdf50(numfic)
   CASE('HDF5')
+=======
+   CASE('NETCDF')
+     if (INbTypeNetcdf > 0) CALL PrefetchNetcdf(numfic)
+   CASE('HDF5')
+>>>>>>> mf-CY46T1_bf.02
      if (INbTypeHdf5 > 0) CALL PrefetchHdf5(numfic)
    CASE DEFAULT
      WRITE (cl_error,FMT='("** ERROR - BATOR : ",A,".",A," has unknown type.")') TRIM(TREF_FICOBS(numfic)%format),&
@@ -331,17 +337,23 @@ IMPLICIT NONE
        WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
        CALL ExpandBufrFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
      endif
+<<<<<<< HEAD
    CASE('GRIB')
      WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
      CALL bator_lecgrib(numfic,trim(nomfic),jobs,jw,AnalysisDate)
+=======
+>>>>>>> mf-CY46T1_bf.02
    CASE('NETCDF')
      IF (TREF_FICOBS(numfic)%Valide) THEN
        WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic
        CALL ExpandNetcdfFile(TRIM(nomfic),jobs,jw,jfic,TabSlots,iret)
      ENDIF
+<<<<<<< HEAD
    CASE('HDF5BALT') 
      WRITE(batout,'(/,"*** INFO - BATOR : reading baltrad data from ",A/)') nomfic     
      CALL bator_lechdf5(numfic,jobs,jw)
+=======
+>>>>>>> mf-CY46T1_bf.02
    CASE('HDF5')
      IF (TREF_FICOBS(numfic)%Valide) THEN
        WRITE(batout,'(/,"*** INFO - BATOR : reading data from ",A/)') nomfic

@@ -55,6 +55,7 @@ SUBROUTINE SUESTAONL(KMEDIAP,KRESTM,LDWEIGHTED_DISTR,PWEIGHT,PMEDIAP,KPROCAGP)
 !        O.Spaniel     Oct-2004 phasing for AL29
 !        A.Bogatchev   Sep-2010 phasing for AL37
 !        R. El Khatib 09-Aug-2013 Allow LEQ_REGIONS
+!        R. El Khatib 26-Apr-2018 vectorization
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,7 +99,7 @@ INTEGER(KIND=JPIM) :: JJ, ILENG(NPROC), IOFF(NPROC)
 LOGICAL :: LLABORT
 LOGICAL :: LLP1,LLP2
 
-REAL(KIND=JPRB) ::  ZLAT, ZLAT1, ZCOMP
+REAL(KIND=JPRB) ::  ZLAT, ZLAT1(R%NDGL), ZCOMP
 REAL(KIND=JPRB) :: ZDIVID(R%NDGL),ZXPTLAT(R%NDGL)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -202,25 +203,26 @@ DO JB=1,N_REGIONS(MY_REGION_NS)
 
   DO JNPTSRE=1,IPTSRE
     ZLAT  = 1._JPRB
-    ZLAT1 = 1._JPRB
-      DO JGL=1,ILEN
-        IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
-          ZLAT1  = (ZXPTLAT(JGL)-1.0_JPRB)*ZDIVID(JGL)
-          IF (ZLAT1 < ZLAT) THEN
-           ZLAT=ZLAT1
-           INXLAT = JGL
-          ENDIF
+    DO JGL=1,ILEN
+      ZLAT1(JGL)  = (ZXPTLAT(JGL)-1.0_JPRB)*ZDIVID(JGL)
+    ENDDO
+    DO JGL=1,ILEN
+      IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
+        IF (ZLAT1(JGL) < ZLAT) THEN
+         ZLAT=ZLAT1(JGL)
+         INXLAT = JGL
         ENDIF
-      ENDDO
-      IF (INXLAT >= I1 .AND. INXLAT <= I2) THEN
-        IGL=D%NPTRFLOFF+INXLAT
-        IF (D%NSTA(IGL,JB) == 0) THEN
-          D%NSTA(IGL,JB) = IXPTLAT(INXLAT)
-        ENDIF
-        D%NONL(IGL,JB) = D%NONL(IGL,JB)+1
       ENDIF
-      IXPTLAT(INXLAT) = IXPTLAT(INXLAT)+1
-      ZXPTLAT(INXLAT) = REAL(IXPTLAT(INXLAT),JPRB)
+    ENDDO
+    IF (INXLAT >= I1 .AND. INXLAT <= I2) THEN
+      IGL=D%NPTRFLOFF+INXLAT
+      IF (D%NSTA(IGL,JB) == 0) THEN
+        D%NSTA(IGL,JB) = IXPTLAT(INXLAT)
+      ENDIF
+      D%NONL(IGL,JB) = D%NONL(IGL,JB)+1
+    ENDIF
+    IXPTLAT(INXLAT) = IXPTLAT(INXLAT)+1
+    ZXPTLAT(INXLAT) = REAL(IXPTLAT(INXLAT),JPRB)
   ENDDO
 
  ELSE
@@ -229,13 +231,13 @@ DO JB=1,N_REGIONS(MY_REGION_NS)
 
       IGPTS = IGPTS + 1
       ZLAT  = 1._JPRB
-      ZLAT1 = 1._JPRB
-
+      DO JGL=1,ILEN
+        ZLAT1(JGL) = (ZXPTLAT(JGL)-1.0_JPRB)*ZDIVID(JGL)
+      ENDDO
       DO JGL=1,ILEN
         IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
-          ZLAT1 = (ZXPTLAT(JGL)-1.0_JPRB)*ZDIVID(JGL)
-          IF (ZLAT1 < ZLAT) THEN
-            ZLAT   = ZLAT1
+          IF (ZLAT1(JGL) < ZLAT) THEN
+            ZLAT   = ZLAT1(JGL)
             INXLAT = JGL
           ENDIF
         ENDIF

@@ -22,6 +22,7 @@ SUBROUTINE rttov_distribute_optpar_ir(ioproc, optp)
 ! -------   ----     -------
 ! 2011/01 Initial version Tomas Wilhelmsson
 ! 2014/03 Dangling pointers fixed - Alan Geer
+! 2017/02 RTTOV-12.1 updates C Lupu & T Wilhelmsson
 !
 !
 ! Code Description:
@@ -44,12 +45,12 @@ SUBROUTINE rttov_distribute_optpar_ir(ioproc, optp)
 #include "rttov_nullify_coef_scatt_ir.intfb.h"
 
   INTEGER(KIND=JPIM) :: n, ndim, err
+  LOGICAL :: loptpicl
   REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
   TRY
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_OPTPAR_IR', 0_jpim, ZHOOK_HANDLE)
-
 
   IF (ASSOCIATED(optp%optpaer)) THEN
     ndim = UBOUND(optp%optpaer,DIM=1)
@@ -89,26 +90,19 @@ SUBROUTINE rttov_distribute_optpar_ir(ioproc, optp)
     ENDDO
   ENDIF
 
-  IF (ASSOCIATED(optp%optpicl)) THEN
-    ndim = UBOUND(optp%optpicl,DIM=1)
-  ELSE
-    ndim = -1
-  ENDIF
-  CALL rttov_distribute(ioproc, ndim)
-  IF (NDIM > 0) THEN
+  loptpicl = ASSOCIATED(optp%optpicl)
+  CALL rttov_distribute(ioproc, loptpicl)
+  IF (loptpicl) THEN
     IF (.NOT. ASSOCIATED(optp%optpicl)) THEN
-      ALLOCATE (optp%optpicl(ndim), STAT = ERR)
-      THROWM( ERR .NE. 0, "allocation of optp %optpicl arrays")
-      DO n = 1, ndim
-        call rttov_nullify_coef_scatt_ir(optp%optpicl(n))
-      ENDDO
+      ALLOCATE (optp%optpicl, STAT = ERR)
+      THROWM( ERR .NE. 0, "allocation of optp %optpicl")
+      CALL rttov_nullify_coef_scatt_ir(optp%optpicl)
     ENDIF
-    DO n = 1, ndim
-      CALL rttov_distribute_coef_scatt_ir(ioproc, optp%optpicl(n))
-    ENDDO
+    CALL rttov_distribute_coef_scatt_ir(ioproc, optp%optpicl)
   ENDIF
     
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_OPTPAR_IR', 1_jpim, ZHOOK_HANDLE)
   CATCH
   IF (LHOOK) CALL DR_HOOK('RTTOV_DISTRIBUTE_OPTPAR_IR', 1_jpim, ZHOOK_HANDLE)
 END SUBROUTINE 
+

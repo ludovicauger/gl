@@ -29,7 +29,11 @@
       J. de Kloe  06-Mar-2015 add a missing value for the DateTime type
                               to be used in the MPH for missing 
                               Sensing_Start/Stop entries in AUX_PAR files
-
+      J. de Kloe  13-Jul-2016 adapt to updated AUX_RBC file format
+      J. de Kloe  21-Nov-2016 adapt to changes in L2B_AuxPar file format
+      J. de Kloe  07-Dec-2016 add relaxed booleans and some extra unit types
+      J. de Kloe  12-Dec-2016 add a remark on an xmllint bug
+      
 ==========================================================================-->
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
 	   elementFormDefault="qualified" attributeFormDefault="unqualified">
@@ -74,6 +78,13 @@
   <xs:simpleType name="Boolean">
     <xs:restriction base="xs:string">
       <xs:pattern value="True|true|False|false"/>
+      <xs:whiteSpace value="collapse"/>
+    </xs:restriction>
+  </xs:simpleType>
+  
+  <xs:simpleType name="RelaxedBoolean">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="True|true|TRUE|False|false|FALSE"/>
       <xs:whiteSpace value="collapse"/>
     </xs:restriction>
   </xs:simpleType>
@@ -130,6 +141,14 @@
       <xs:whiteSpace value="collapse"/>
     </xs:restriction>
   </xs:simpleType>
+
+  <!--
+      WARNING: it seems the current libxml2 / xmllint has a bug
+      and does not properly remove whitespace around numbers.
+      As consequence a value like " 42" is not considered valid
+      for a field of type IntAl!
+      See: https://bugzilla.gnome.org/show_bug.cgi?id=726766
+  -->
   
   <xs:simpleType name="IntAl">
     <xs:restriction base="xs:long">
@@ -205,6 +224,51 @@
     </xs:simpleContent>
   </xs:complexType>
 
+  <!-- IntAus simple type with 10-2K unit attribute -->
+  <xs:complexType name="IntAus_10_2K">
+    <xs:simpleContent>
+      <xs:extension base="IntAus">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="10-2K"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- IntAus simple type with MHz unit attribute -->
+  <xs:complexType name="IntAus_MHz">
+    <xs:simpleContent>
+      <xs:extension base="IntAus">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="MHz"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  
+  <!-- IntAl simple type with MHz unit attribute -->
+  <xs:complexType name="IntAl_MHz">
+    <xs:simpleContent>
+      <xs:extension base="IntAl">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="MHz"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  
   <!-- IntAs simple type with PixelLevel unit attribute -->
   <xs:complexType name="IntAs_PixelLevel">
     <xs:simpleContent>
@@ -273,6 +337,36 @@
           <xs:simpleType>
             <xs:restriction base="xs:string">
               <xs:pattern value="A.U."/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- IntAul simple type with Pa unit attribute -->
+  <xs:complexType name="IntAul_Pa">
+    <xs:simpleContent>
+      <xs:extension base="IntAul">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="Pa"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- IntAus simple type with Pa unit attribute -->
+  <xs:complexType name="IntAus_Pa">
+    <xs:simpleContent>
+      <xs:extension base="IntAus">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="Pa"/>
             </xs:restriction>
           </xs:simpleType>
         </xs:attribute>
@@ -354,7 +448,22 @@
       </xs:extension>
     </xs:simpleContent>
   </xs:complexType>
-
+  
+  <!-- FAdoxy simple type with MHz unit attribute -->
+  <xs:complexType name="FAdoxy_MHz">
+    <xs:simpleContent>
+      <xs:extension base="FAdoxy">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="MHz"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  
   <!-- FAdoxy simple type with m unit attribute -->
   <xs:complexType name="FAdoxy_m">
     <xs:simpleContent>
@@ -535,6 +644,36 @@
     </xs:simpleContent>
   </xs:complexType>
 
+  <!-- FAdoxy simple type with m/s/K unit attribute -->
+  <xs:complexType name="FAdoxy_m_sK">
+    <xs:simpleContent>
+      <xs:extension base="FAdoxy">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="m/sK"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <!-- FAdoxy simple type with m/s/hPa unit attribute -->
+  <xs:complexType name="FAdoxy_m_shPa">
+    <xs:simpleContent>
+      <xs:extension base="FAdoxy">
+        <xs:attribute name="unit" use="required">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:pattern value="m/shPa"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  
   <!-- FAdoxy simple type with A.U. unit attribute -->
   <xs:complexType name="FAdoxy_a_u">
     <xs:simpleContent>

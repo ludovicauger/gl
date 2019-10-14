@@ -5,7 +5,11 @@ SUBROUTINE FACODEGA                                            &
 &           KSCALP, KERR, PMIN, PMAX, LDARPE)
 USE LFI_PRECISION
 IMPLICIT NONE
+<<<<<<< HEAD
 ! Arguments 
+=======
+! Arguments
+>>>>>>> mf-CY46T1_bf.02
 INTEGER (KIND=JPLIKB)  KLENF                                  ! IN   
 REAL (KIND=JPDBLR)     PFDATA     (KLENF)                     ! IN   
 INTEGER (KIND=JPLIKB)  KBITS                                  ! IN   

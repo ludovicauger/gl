@@ -1,0 +1,145 @@
+SUBROUTINE FIELDS_FP_CHANGE_RESOL(YDFPDATA,YDFIELDS_IN,YDFIELDS_OUT,YDFIELDS_BASE)
+
+!**** *FIELDS_FP_CHANGE_RESOL*  - Fullpos Change Resolution
+
+!     Purpose.
+!     --------
+!         To change the resolution of a FIELDS object, possibly containing increments of fields
+!         ("Fullpos-TL of the poor" in the latter case)
+
+!**   Interface.
+!     ----------
+!        *CALL* *FIELDS_FP_CHANGE_RESOL
+
+!        Explicit arguments :
+!        --------------------
+!          YDFPDATA     : post-processor
+!          YDFIELDS_IN  : input FIELDS object (increments if present(YDFIELDS_BASE))
+!          YDFIELDS_OUT : ouput FIELDS object (increments if present(YDFIELDS_BASE))
+!          YDFIELDS_BASE : input FIELDS object, plain fields, base of the increments if present
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+!        OUT = chresol(IN) = chresol((BASE+IN)-BASE) 
+!        approximated by : chresol((BASE+IN)) - chresol(BASE)
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!      R. El Khatib *METEO-FRANCE* 15-Jun-2018
+
+!     Modifications.
+!     ------------------------------------------------------------------
+
+USE PARKIND1      , ONLY : JPIM, JPRB
+USE YOMHOOK       , ONLY : LHOOK,   DR_HOOK
+USE FULLPOS       , ONLY : TFPDATA
+USE YOMLUN        , ONLY : NULOUT
+USE FIELDS_MOD    , ONLY : FIELDS, FIELDS_CREATE, FIELDS_DELETE, FIELDS_ZEROS
+USE SURFACE_FIELDS_MIX, ONLY : COPY_SURF, AXPBY_SURF
+
+IMPLICIT NONE
+
+TYPE(TFPDATA)     ,INTENT(IN)    :: YDFPDATA
+TYPE(FIELDS)      ,INTENT(IN)    :: YDFIELDS_IN
+TYPE(FIELDS)      ,INTENT(INOUT) :: YDFIELDS_OUT
+TYPE(FIELDS)      ,INTENT(INOUT), OPTIONAL :: YDFIELDS_BASE ! INOUT because of %MODEL in fields_create :-(
+
+TYPE(FIELDS) :: YLFIELDS, YLFIELDS_OUT
+INTEGER(KIND=JPIM) :: IBL
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fpchresol.intfb.h"
+!      -----------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('FIELDS_FP_CHANGE_RESOL',0,ZHOOK_HANDLE)
+
+IF (.NOT.PRESENT(YDFIELDS_BASE)) THEN
+
+  !*       0.    CHANGE RESOLUTION OF PLAIN FIELDS OBJECT
+  !              ----------------------------------------
+
+  CALL FPCHRESOL(YDFPDATA,YDFIELDS_IN,YDFIELDS_OUT)
+
+ELSE
+
+  WRITE(NULOUT,'('' FIELDS_FP_CHANGE_RESOL : CHANGE RESOLUTION OF THE BASE+INCR '')')
+
+  !*       1.    CHANGE RESOLUTION OF THE BASE+INCR
+  !              ----------------------------------
+
+  CALL FIELDS_CREATE(YLFIELDS,YDFIELDS_BASE%GEOM,YDFIELDS_BASE%STATE_MODEL,YDFIELDS_BASE%VARS)
+!$OMP PARALLEL DO PRIVATE(IBL)
+  DO IBL = 1, SIZE(YDFIELDS_BASE%YRGFL%GFL,DIM=4)
+    YLFIELDS%YRGMV%GMV(:,:,:,IBL) = YDFIELDS_BASE%YRGMV%GMV(:,:,:,IBL) + YDFIELDS_IN%YRGMV%GMV(:,:,:,IBL)
+    YLFIELDS%YRGMV%GMVS (:,:,IBL) = YDFIELDS_BASE%YRGMV%GMVS (:,:,IBL) + YDFIELDS_IN%YRGMV%GMVS (:,:,IBL)
+    YLFIELDS%YRGFL%GFL(:,:,:,IBL) = YDFIELDS_BASE%YRGFL%GFL(:,:,:,IBL) + YDFIELDS_IN%YRGFL%GFL(:,:,:,IBL)
+  ENDDO
+!$OMP END PARALLEL DO
+  CALL COPY_SURF(YLFIELDS%YRSURF,YDFIELDS_BASE%YRSURF)
+  CALL AXPBY_SURF(YLFIELDS%YRSURF,1.0_JPRB,YDFIELDS_IN%YRSURF,1.0_JPRB)
+
+  CALL FIELDS_CREATE(YLFIELDS_OUT,YDFIELDS_OUT%GEOM,YDFIELDS_OUT%STATE_MODEL,YDFIELDS_OUT%VARS)
+  CALL FIELDS_ZEROS(YLFIELDS_OUT)
+  CALL FPCHRESOL(YDFPDATA,YLFIELDS,YLFIELDS_OUT)
+  CALL FIELDS_DELETE(YLFIELDS)
+
+  !*       2.    CHANGE RESOLUTION OF THE BASE
+  !              -----------------------------
+
+  WRITE(NULOUT,'('' FIELDS_FP_CHANGE_RESOL : CHANGE RESOLUTION OF THE BASE '')')
+  CALL FIELDS_CREATE(YLFIELDS,YDFIELDS_OUT%GEOM,YDFIELDS_OUT%STATE_MODEL,YDFIELDS_OUT%VARS)
+  CALL FIELDS_ZEROS(YLFIELDS)
+  CALL FPCHRESOL(YDFPDATA,YDFIELDS_BASE,YLFIELDS)
+
+  !*       3.    COMPUTE OUTPUT INCREMENTS FIELDS OBJECT
+  !              ---------------------------------------
+
+  WRITE(NULOUT,'('' FIELDS_FP_CHANGE_RESOL : COMPUTE OUTPUT INCREMENTS FIELDS OBJECT '')')
+!$OMP PARALLEL PRIVATE(IBL)
+!$OMP DO
+  DO IBL = 1, SIZE(YLFIELDS_OUT%YRGFL%GFL,DIM=4)
+    YDFIELDS_OUT%YRGMV%GMV(:,:,:,IBL) = YLFIELDS_OUT%YRGMV%GMV(:,:,:,IBL) - YLFIELDS%YRGMV%GMV(:,:,:,IBL)
+    YDFIELDS_OUT%YRGMV%GMVS (:,:,IBL) = YLFIELDS_OUT%YRGMV%GMVS (:,:,IBL) - YLFIELDS%YRGMV%GMVS (:,:,IBL)
+    YDFIELDS_OUT%YRGFL%GFL(:,:,:,IBL) = YLFIELDS_OUT%YRGFL%GFL(:,:,:,IBL) - YLFIELDS%YRGFL%GFL  (:,:,:,IBL)
+  ENDDO
+!$OMP END DO NOWAIT
+!$OMP DO
+  DO IBL = 1, SIZE(YDFIELDS_OUT%YRSPEC%SP3D,DIM=3)
+    YDFIELDS_OUT%YRSPEC%SP3D(:,:,IBL) = YLFIELDS_OUT%YRSPEC%SP3D(:,:,IBL) - YLFIELDS%YRSPEC%SP3D(:,:,IBL)
+  ENDDO
+!$OMP END DO NOWAIT
+!$OMP DO
+  DO IBL = 1, SIZE(YDFIELDS_OUT%YRSPEC%SP2D,DIM=2)
+    YDFIELDS_OUT%YRSPEC%SP2D(:,IBL) = YLFIELDS_OUT%YRSPEC%SP2D(:,IBL) - YLFIELDS%YRSPEC%SP2D(:,IBL)
+  ENDDO
+!$OMP END DO 
+!$OMP END PARALLEL
+  CALL COPY_SURF(YDFIELDS_OUT%YRSURF,YLFIELDS_OUT%YRSURF)
+  CALL AXPBY_SURF(YDFIELDS_OUT%YRSURF,1.0_JPRB,YLFIELDS%YRSURF,-1.0_JPRB)
+
+
+  !*       5.    RELEASE WORK FIELDS OBJECTS
+  !              ---------------------------
+
+  WRITE(NULOUT,'('' FIELDS_FP_CHANGE_RESOL : RELEASE WORK FIELDS OBJECTS '')')
+  CALL FIELDS_DELETE(YLFIELDS)
+  CALL FIELDS_DELETE(YLFIELDS_OUT)
+
+ENDIF
+
+IF (LHOOK) CALL DR_HOOK('FIELDS_FP_CHANGE_RESOL',1,ZHOOK_HANDLE)
+!      -----------------------------------------------------------------
+
+END SUBROUTINE FIELDS_FP_CHANGE_RESOL

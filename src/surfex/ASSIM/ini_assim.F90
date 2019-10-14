@@ -65,7 +65,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*   1.1  Constantes
 !
-! NECHGU : ECHEANCE DU GUESS EN HEURES (0 A 30).
 !
 IF (LHOOK) CALL DR_HOOK('INI_ASSIM',0,ZHOOK_HANDLE)
 !
@@ -295,7 +294,6 @@ NIDJ     = 12                      ! day duration
 !
 XREPSM   = 0.409093                ! obliquity
 XRCDTR   = 24./360.
-! ITRAD (half assimilation window in sec) --> dependant from NECHGU --> set in OI_MAIN
 !
 IF (LHOOK) CALL DR_HOOK('INI_ASSIM',1,ZHOOK_HANDLE)
 !

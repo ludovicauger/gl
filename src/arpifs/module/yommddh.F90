@@ -305,7 +305,7 @@ INTEGER(KIND=JPIM) :: NFIELDS2D_OFFSET
 
 END TYPE TMDDH
 
-TYPE(TMDDH), POINTER :: YRMDDH => NULL()
+!!TYPE(TMDDH), POINTER :: YRMDDH => NULL()
 
 !     ------------------------------------------------------------------
 END MODULE YOMMDDH

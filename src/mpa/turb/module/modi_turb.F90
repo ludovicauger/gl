@@ -22,10 +22,12 @@ INTERFACE
               & PDRUS_TURB,PDRVS_TURB,                                &
               & PDRTHLS_TURB,PDRRTS_TURB,PDRSVS_TURB,                 &
               & PFLXZTHVMF,PWTH,PWRC,PWSV,PDP,PTP,PTPMF,PTDIFF,       &
-              & PTDISS,PEDR,YDDDH)
+              & PTDISS,PEDR,YDDDH,YDLDDH,YDMDDH)
 
 !
 USE DDH_MIX, ONLY : TYP_DDH
+USE YOMLDDH, ONLY  : TLDDH
+USE YOMMDDH, ONLY  : TMDDH
 !
 INTEGER,                INTENT(IN)   :: KKA           !near ground array index  
 INTEGER,                INTENT(IN)   :: KKU           !uppest atmosphere array index
@@ -147,6 +149,9 @@ REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PLENGTHH
 !
 
 TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
+TYPE(TLDDH),   INTENT(IN)    :: YDLDDH
+TYPE(TMDDH),   INTENT(IN)    :: YDMDDH
+
 !
 !-------------------------------------------------------------------------------
 !

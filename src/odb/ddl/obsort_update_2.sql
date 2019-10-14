@@ -17,4 +17,5 @@ CREATE VIEW obsort_update_2 AS
 //   AND update_2.len > 0
 //   AND update_2.len == body.len
      AND  paral($pe, target)
+     ORDERBY seqno
 ;

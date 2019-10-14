@@ -26,6 +26,8 @@ SUBROUTINE SUSFLAKE(LD_LEFLAKE,YDFLAKE)
 !  Initial release 
 ! !VERSION!  !DATE!     <Your name>
 !  <Modification comments>
+!            17-Dec-2015 F. Vana
+!    Single precision support
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -37,7 +39,7 @@ SUBROUTINE SUSFLAKE(LD_LEFLAKE,YDFLAKE)
 !
 ! Modules used:
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOS_FLAKE, ONLY : TFLAKE, NBAND_OPTIC_MAX, ROPTICPAR_MEDIUM
 
@@ -130,7 +132,7 @@ RU_STAR_MIN_FLK = 1.0E-6_JPRB          ! Minimum value of the surface friction v
 
 !  Security constant(s)
 
-RC_SMALL_FLK    = 1.0E-10_JPRB         ! A small number
+RC_SMALL_FLK    = 100._JPRB*EPSILON(RC_SMALL_FLK)  ! A small number
 
 !  Thermodynamic parameters
 
@@ -153,7 +155,8 @@ RTPSF_L_EVAP       = 2.501E+06_JPRB   ! Specific heat of evaporation [J kg^{-1}]
 
 ROPTICPAR_WATER_REF = ROPTICPAR_MEDIUM(1,                          & ! Water (reference)
 & (/1._JPRB, (0._JPRB    , J=2,NBAND_OPTIC_MAX)/),               &
-& (/3._JPRB, (1.E+10_JPRB, J=2,NBAND_OPTIC_MAX)/))
+& (/3._JPRB, (1.E+10_JPRB, J=2,NBAND_OPTIC_MAX)/))                  ! 0.5 m-1 in Lemoigne, 2015, (pers. comm.) 1.0 m-1 in Mironov 2015 (pers.comm.)
+!& (/1._JPRB, (1.E+10_JPRB, J=2,NBAND_OPTIC_MAX)/))
 ROPTICPAR_WATER_TRANS = ROPTICPAR_MEDIUM(2,                        & ! Transparent Water (two-band)
 & (/0.10_JPRB, 0.90_JPRB, (0._JPRB    , J=3,NBAND_OPTIC_MAX)/),  &
 & (/2.0_JPRB , 0.20_JPRB, (1.E+10_JPRB, J=3,NBAND_OPTIC_MAX)/))

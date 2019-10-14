@@ -1,4 +1,4 @@
-SUBROUTINE GPHPRETL(KPROMA,KFLEV,KSTART,KPROF,YDVAB,PRESH,PRESH5,LDSI,PXYB,PXYB5,PRESF)
+SUBROUTINE GPHPRETL(KPROMA,KFLEV,KSTART,KPROF,YDVAB,PRESH,PRESH5,PXYB,PXYB5,PRESF)
 
 !**** *GPHPRETL* - Computes half and full level pressure (TL code)
 !                  Modern version of former GPPREHTL+GPXYBTL+GPPREFTL
@@ -21,7 +21,6 @@ SUBROUTINE GPHPRETL(KPROMA,KFLEV,KSTART,KPROF,YDVAB,PRESH,PRESH5,LDSI,PXYB,PXYB5
 !          YDVAB     : contains information about hybrid vertical coordinate  (in)
 !          PRESH     : half level pressure                                    (inout)
 !          PRESH5    : half level pressure (trajectory)                       (in)
-!          LDSI      : if routine is called in the SI NH scheme               (opt in)
 !          PXYB      : contains pressure depth, "delta", "alpha"              (opt out)
 !          PXYB5     : contains pressure depth, "delta", "alpha" (trajectory) (opt in)
 !          PRESF     : full level pressure                                    (opt out)
@@ -46,12 +45,13 @@ SUBROUTINE GPHPRETL(KPROMA,KFLEV,KSTART,KPROF,YDVAB,PRESH,PRESH5,LDSI,PXYB,PXYB5
 
 !     Modifications.
 !     --------------
+!   K. Yessad (Dec 2016): Prune obsolete options.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM, JPRB
 USE YOMHOOK   , ONLY : LHOOK, DR_HOOK
 USE YOMDYNA   , ONLY : LAPRXPK, NDLNPR
-USE YOMCVER   , ONLY : LVERTFE, LRNHC1
+USE YOMCVER   , ONLY : LVERTFE
 USE YOMCST    , ONLY : RD, RCVD
 USE YOMVERT   , ONLY : TVAB, TOPPRES
 USE INTDYN_MOD, ONLY : YYTXYB
@@ -67,15 +67,13 @@ INTEGER(KIND=JPIM)         ,INTENT(IN)    :: KPROF
 TYPE(TVAB)                 ,INTENT(IN)    :: YDVAB
 REAL(KIND=JPRB)            ,INTENT(INOUT) :: PRESH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)            ,INTENT(IN)    :: PRESH5(KPROMA,0:KFLEV)
-LOGICAL,OPTIONAL           ,INTENT(IN)    :: LDSI
 REAL(KIND=JPRB),OPTIONAL   ,INTENT(OUT)   :: PXYB(KPROMA,KFLEV,YYTXYB%NDIM)
 REAL(KIND=JPRB),OPTIONAL   ,INTENT(IN)    :: PXYB5(KPROMA,KFLEV,YYTXYB%NDIM)
 REAL(KIND=JPRB),OPTIONAL   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IFIRST, INDLNPR, JLEV, JLON
-LOGICAL :: LLVFE
+INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
 REAL(KIND=JPRB) :: ZPRESF,ZPRESFD,ZPRESF5,ZPRESF5D,ZMUL
 REAL(KIND=JPRB) :: ZXYB(KPROMA,KFLEV,YYTXYB%NDIM)
 
@@ -89,19 +87,6 @@ IF (LHOOK) CALL DR_HOOK('GPHPRETL',0,ZHOOK_HANDLE)
 !              ------------------------
 
 IF ((PRESENT(PXYB).AND.PRESENT(PXYB5)).OR.(PRESENT(PRESF).AND.PRESENT(PXYB5))) THEN
-
-  IF (PRESENT(LDSI)) THEN
-    IF (LDSI.AND.LRNHC1) THEN
-      LLVFE=.FALSE.
-      INDLNPR=1
-    ELSE
-      LLVFE=LVERTFE
-      INDLNPR=NDLNPR
-    ENDIF
-  ELSE
-    LLVFE=LVERTFE
-    INDLNPR=NDLNPR
-  ENDIF
 
   ! This is introduced to get rid of the implicit
   ! assumption that the top level input for pressure is 0 hPa.
@@ -141,7 +126,7 @@ IF ((PRESENT(PXYB).AND.PRESENT(PXYB5)).OR.(PRESENT(PRESF).AND.PRESENT(PXYB5))) T
 
   ZXYB(:,:,:)=0.0_JPRB
 
-  IF(LLVFE) THEN
+  IF(LVERTFE) THEN
 
     DO JLEV=1,KFLEV
       DO JLON=KSTART,KPROF
@@ -163,7 +148,7 @@ IF ((PRESENT(PXYB).AND.PRESENT(PXYB5)).OR.(PRESENT(PRESF).AND.PRESENT(PXYB5))) T
 
   ELSE
 
-    IF(INDLNPR == 0) THEN
+    IF(NDLNPR == 0) THEN
 
       DO JLEV=IFIRST,KFLEV
         DO JLON=KSTART,KPROF
@@ -200,7 +185,7 @@ IF ((PRESENT(PXYB).AND.PRESENT(PXYB5)).OR.(PRESENT(PRESF).AND.PRESENT(PXYB5))) T
         ENDDO
       ENDDO
 
-    ELSEIF(INDLNPR == 1) THEN
+    ELSEIF(NDLNPR == 1) THEN
 
       DO JLEV=IFIRST,KFLEV
         DO JLON=KSTART,KPROF
@@ -237,9 +222,9 @@ IF ((PRESENT(PXYB).AND.PRESENT(PXYB5)).OR.(PRESENT(PRESF).AND.PRESENT(PXYB5))) T
         ENDDO
       ENDDO
 
-    ENDIF ! INDLNPR
+    ENDIF ! NDLNPR
 
-  ENDIF ! LLVFE
+  ENDIF ! LVERTFE
 
   IF (PRESENT(PXYB)) PXYB(:,:,:)=ZXYB(:,:,:)
 
@@ -252,12 +237,12 @@ ENDIF
 
 IF (PRESENT(PRESF).AND.PRESENT(PXYB5)) THEN
 
-  IF (LLVFE) THEN
+  IF (LVERTFE) THEN
     DO JLEV=1,KFLEV
       PRESF(KSTART:KPROF,JLEV)=YDVAB%VBF(JLEV)*PRESH(KSTART:KPROF,KFLEV)
     ENDDO
   ELSE
-    IF (INDLNPR == 0) THEN
+    IF (NDLNPR == 0) THEN
       IF (LAPRXPK) THEN
         DO JLEV=1,KFLEV
           DO JLON=KSTART,KPROF
@@ -272,7 +257,7 @@ IF (PRESENT(PRESF).AND.PRESENT(PXYB5)) THEN
           ENDDO
         ENDDO
       ENDIF
-    ELSEIF (INDLNPR == 1) THEN
+    ELSEIF (NDLNPR == 1) THEN
       DO JLEV=IFIRST,KFLEV
         DO JLON=KSTART,KPROF
           PRESF(JLON,JLEV)=(1.0_JPRB-PXYB5(JLON,JLEV,YYTXYB%M_ALPH))*PRESH(JLON,JLEV) &
@@ -285,8 +270,8 @@ IF (PRESENT(PRESF).AND.PRESENT(PXYB5)) THEN
           PRESF(JLON,JLEV)=PRESH(JLON,JLEV)*ZMUL
         ENDDO
       ENDDO
-    ENDIF ! INDLNPR
-  ENDIF ! LLVFE
+    ENDIF ! NDLNPR
+  ENDIF ! LVERTFE
 
 ENDIF
 

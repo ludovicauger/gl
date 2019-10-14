@@ -72,16 +72,14 @@ USE YOMDIM   , ONLY : TDIM
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN_IFSAUX, ONLY : NULOUT
-! arp/ifs dependencies to be solved later.
-USE YOMMP0   , ONLY : LSLDEBUG
 USE EINT_MOD , ONLY : SL_STRUCT
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
-TYPE(SL_STRUCT),   INTENT(INOUT) :: YDSL
+TYPE(TDIM)        ,INTENT(IN)    :: YDDIM
+TYPE(SL_STRUCT)   ,INTENT(IN)    :: YDSL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFIXFLD(2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
@@ -102,7 +100,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "check_sl_struct.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLEXTPOL',0,ZHOOK_HANDLE)
@@ -352,8 +349,6 @@ ENDIF
 IF (KTYP == 1) CALL GSTATS(1133,1)
 IF (KTYP == 2) CALL GSTATS(1131,1)
 IF (KTYP == 3) CALL GSTATS(1834,1)
-
-IF( LSLDEBUG) CALL CHECK_SL_STRUCT(YDSL,'SLEXTPOL')
 
 !     ------------------------------------------------------------------
 

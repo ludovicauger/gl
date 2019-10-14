@@ -14,34 +14,36 @@ real(kind=b2o_double), pointer :: conv(:,:)
 real(kind=b2o_double), pointer :: conv_body(:,:)
 real(kind=b2o_double), pointer :: body(:,:)
 
-real(kind=b2o_double) :: lat, lon
-
-integer(kind=b2o_int) :: statid_aux, ios
-integer(kind=b2o_int) :: date, time
-integer(kind=b2o_int), parameter :: variables = 9
-integer(kind=b2o_int) :: rdbflag
-integer(kind=b2o_int) :: iobs, jobs, k, g
-integer(kind=b2o_int) :: levels
+integer(kind=b2o_int), parameter :: n_variables = 9
+integer(kind=b2o_int) :: report_rdbflag, datum_rdbflag
+integer(kind=b2o_int) :: iobs, jobs, k
+integer(kind=b2o_int) :: n_levels
 integer(kind=b2o_int) :: level_flags
+integer(kind=b2o_int) :: significance
 character(len=16) :: statid
 real(kind=b2o_double) :: v
+real(kind=b2o_double) :: pressure
 
+<<<<<<< HEAD
 real(kind=b2o_hookt) :: ZHOOK_HANDLE
+=======
+real(kind=b2o_double) :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
 if (lhook) call dr_hook('b2o_convert_temp',0,zhook_handle)
 
-levels = b2o_get_int(handle, 031001)
+n_levels = b2o_get_int(handle, "delayedDescriptorReplicationFactor")
 
-if (levels <= 0 .or. levels == ODB_MISSING_INT) then
+if (n_levels <= 0 .or. n_levels == ODB_MISSING_INT) then
   call b2o_log(handle, B2O_WARNING, "Invalid number of levels")
   status = B2O_SKIP_MESSAGE
   if (lhook) call dr_hook("b2o_convert_temp", 1, zhook_handle)
   return
 end if
 
-call b2o_reserve(handle, variables * levels)
+call b2o_reserve(handle, n_variables * n_levels)
 
 hdr => b2o_use_table(handle, "hdr")
 conv => b2o_use_table(handle, "conv")
@@ -57,80 +59,66 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-  if (b2o_is_present(handle, 001001)) then
-!        Check for missing block and station number
-    if (b2o_any_missing(handle, (/001001, 001002/))) then
-      call b2o_log(handle, B2O_WARNING, "Missing block or station number")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    else if (b2o_get_real(handle, 001001) > 99. .or. b2o_get_real(handle, 001002) > 999.) then
-      call b2o_log(handle, B2O_WARNING, "Block/station number greater than 99/999")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    end if
-    statid_aux = b2o_get_int(handle, 001001) * 1000 + b2o_get_int(handle, 001002)
-    write(statid,'(i5.5)',iostat=ios) statid_aux
-    if (ios /= 0) then
-      call b2o_log(handle, B2O_WARNING, "Invalid format of station identifier")
-      status = B2O_SKIP_MESSAGE
-      exit subset_loop
-    end if
-  else if (b2o_is_present(handle, 001011)) then ! ship temp
-    call b2o_get_string(handle, 001011, statid)
-  else if (b2o_is_present(handle, 001194)) then ! drop sonde
-    call b2o_get_string(handle, 001194, statid)
+  if (b2o_is_defined(handle, "blockNumber")) then
+    statid = b2o_get_station_id(handle, status)
+    if (status /= B2O_SUCCESS) exit subset_loop
+  else if (b2o_is_defined(handle, "shipOrMobileLandStationIdentifier")) then ! ship temp
+    call b2o_get_string(handle, "shipOrMobileLandStationIdentifier", statid)
+  else if (b2o_is_defined(handle, "carrierBalloonOrAircraftIdentifier")) then ! drop sonde
+    call b2o_get_string(handle, "carrierBalloonOrAircraftIdentifier", statid)
   end if
 
   call b2o_log(handle, B2O_DEBUG, "Converting radiosonde '" // trim(statid) // "'")
 
-  rdbflag=0
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon, rdbflag)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
+  report_rdbflag = 0
 
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_rdbflag) = rdbflag
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_stalt) = b2o_get_real(handle, 007001)
-  hdr(iobs,i_numlev) = levels
+  hdr(iobs,hdr_date) = b2o_get_date(handle)
+  hdr(iobs,hdr_time) = b2o_get_time(handle)
+  hdr(iobs,hdr_lat) = b2o_get_lat(handle, report_rdbflag)
+  hdr(iobs,hdr_lon) = b2o_get_lon(handle, report_rdbflag)
+  hdr(iobs,hdr_report_rdbflag) = report_rdbflag
+  hdr(iobs,hdr_statid) = transfer(statid,to_double)
+  hdr(iobs,hdr_stalt) = b2o_get_real(handle, "heightOfStation")
+  hdr(iobs,hdr_numlev) = n_levels
 
-  conv(iobs,idx_conv%n_sonde_type) = b2o_get_real(handle, 002011)
+  conv(iobs,conv_sonde_type) = b2o_get_real(handle, "radiosondeType")
 
-  level_loop: do k = 1, levels
+  level_loop: do k = 1, n_levels
 
-    level_flags = b2o_get_sounding_level(handle, rank=k)
+    pressure = b2o_get_real(handle, "pressure", rank=k)
+    datum_rdbflag  = b2o_get_rdbflag(handle, "pressure", 27, 0, rank=k)
+
+    if (pressure <= 0._B2O_DOUBLE) then
+        call b2o_log(handle, B2O_WARNING, "Found zero or negative pressure -- resetting to missing value")
+        pressure = ODB_MISSING_REAL
+    end if
+
+    significance = b2o_get_int(handle, "verticalSoundingSignificance", rank=k)
+    level_flags = b2o_flag_8001(pressure, significance)
 
     ! Geopotential
 
-    v = b2o_get_real(handle, 010003, rank=k)
-    g = b2o_find_group(handle, 223000)
-
-    if (g == 3) then
-      if (.not.b2o_is_missing(handle, 010003, rank=k, group=g)) then
-        v = b2o_get_real(handle, 010003, rank=k, group=g)
-      end if
+    if (b2o_is_defined(handle, "nonCoordinateGeopotential->substitutedValue", rank=k)) then
+      v = b2o_get_real(handle, "nonCoordinateGeopotential->substitutedValue", rank=k)
+    else
+      v = b2o_get_real(handle, "nonCoordinateGeopotential", rank=k)
     end if
 
-    call convert(handle, 010003, g_z, obsvalue=v)
+    call append("nonCoordinateGeopotential", g_z, obsvalue=v)
 
     ! Temperature, dew point and (reserved) relative and specific humidity
 
-    call convert(handle, 012001, g_t)
-    call convert(handle, 012003, g_td)
-    call convert(handle, 0, g_rh)
-    call convert(handle, 0, g_q)
+    call append("airTemperature", g_t)
+    call append("dewpointTemperature", g_td)
+    call append("", g_rh)
+    call append("", g_q)
 
     ! Wind direction, speed and (reserved) u/v components
 
-    call convert(handle, 011001, g_dd)
-    call convert(handle, 011002, g_ff)
-    call convert(handle, 0, g_u)
-    call convert(handle, 0, g_v)
+    call append("windDirection", g_dd)
+    call append("windSpeed", g_ff)
+    call append("", g_u)
+    call append("", g_v)
 
   end do level_loop
 
@@ -140,6 +128,7 @@ if (lhook) call dr_hook('b2o_convert_temp',1,zhook_handle)
 
 contains
 
+<<<<<<< HEAD
 subroutine convert(handle, descriptor, varno, obsvalue)
 
     implicit none
@@ -150,35 +139,29 @@ subroutine convert(handle, descriptor, varno, obsvalue)
     integer(kind=b2o_int) :: rdbflag
     real(kind=b2o_double) :: obsvalue_
     real(kind=b2o_hookt) :: hook_handle
+=======
+subroutine append(key, varno, obsvalue)
+>>>>>>> mf-CY46T1_bf.02
 
-    if (lhook) call dr_hook("b2o_convert_temp:convert", 0, hook_handle)
+    character(len=*), intent(in) :: key
+    integer(b2o_int), intent(in) :: varno
+    real(b2o_double), intent(in), optional :: obsvalue
+    real(b2o_double) :: obsvalue_
 
     jobs = jobs + 1
 
-    rdbflag = 0
-    obsvalue_ = ODB_MISSING_REAL
-
-    if (b2o_is_present(handle, 007004, rank=k)) then
-        body(jobs,j_vertco_type) = g_pressure
-        body(jobs,j_press) = b2o_get_real(handle, 007004, rank=k)
-        call b2o_get_rdbflag(handle, 007004, 27, rdbflag, rank=k)
+    if (present(obsvalue)) then
+        obsvalue_ = obsvalue
+    else
+        obsvalue_ = b2o_get_real(handle, key, rank=k)
     end if
 
-    if (descriptor /= 0) then
-        call b2o_get_rdbflag(handle, descriptor, 12, rdbflag, rank=k)
-        if (present(obsvalue)) then
-            obsvalue_ = obsvalue
-        else
-            obsvalue_ = b2o_get_real(handle, descriptor, rank=k)
-        end if
-    end if
-
-    body(jobs,j_varno) = varno
-    body(jobs,j_rdbflag) = rdbflag
-    body(jobs,j_obsvalue) = obsvalue_
-    conv_body(jobs,idx_conv_body%n_level) = level_flags ! from outer scope
-
-    if (lhook) call dr_hook("b2o_convert_temp:convert", 1, hook_handle)
+    body(jobs,body_varno) = varno
+    body(jobs,body_datum_rdbflag) = b2o_get_rdbflag(handle, key, 12, datum_rdbflag, rank=k)
+    body(jobs,body_vertco_type) = g_pressure
+    body(jobs,body_vertco_reference_1) = pressure
+    body(jobs,body_obsvalue) = obsvalue_
+    conv_body(jobs,conv_body_level) = level_flags
 
 end subroutine
 

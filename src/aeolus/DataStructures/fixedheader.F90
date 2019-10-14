@@ -24,7 +24,6 @@ module FixedHeader
   !   02-Mar-2006 J. de Kloe adapted to changes in XML_module
   !   13-Mar-2006 J. de Kloe added the AsciiWrite_FH routine
   !   26-Apr-2006 D. Tan     New file_type_AMD = AUX_MET_12.
-  !   12-May-2006 D. Tan     Null use of ParKind1 module
   !   25-Oct-2006 D. Tan     Add file_type_2C_[N,R,T].
   !   03-Nov-2006 P. Poli    upgrade to L1BP v1.04
   !   05-Mar-2007 J. de Kloe updated check on value of file_version
@@ -67,10 +66,10 @@ module FixedHeader
   !                          Fill_FH_items subroutine
   !   22-Jun-2011 J. de Kloe added subroutine Change_File_Type
   !   08-Jul-2015 J. de Kloe added Convert_FH_XML_to_Num_DateTime
+  !   22-Jul-2016 J. de Kloe added file_type_AUX_MRC
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: max_str_len, xml_node_type, xml_node_get_string, &
                         xml_set_fixed_header, check_length_xml_item, &
                         ee_fh_name
@@ -139,6 +138,9 @@ module FixedHeader
   character(len=10), parameter :: file_type_AuxClim = "AUX_CLM_L2"
   character(len=10), parameter :: file_type_AuxCal  = "AUX_CAL_L2"
 
+  ! for the optional auxiliary files
+  character(len=10), parameter :: file_type_AUX_MRC = "AUX_MRC_1B"
+  
   ! max length for systemstr is 12 characters
   ! changed to values mentioned in SPR 28
   character(len=6), parameter :: systemstr_ECMWF_IFS      = "L2PF"

@@ -3,7 +3,13 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
+<<<<<<< HEAD
 SUBROUTINE PREP_HOR_OCEAN_FIELD (DTCO, UG, U, GCP, O, OR, KLAT, HPROGRAM,   &
+=======
+SUBROUTINE PREP_HOR_OCEAN_FIELD (DTCO, UG, U, &
+                                 S, O, OR, SG, &
+                                 HPROGRAM,                       &
+>>>>>>> mf-CY46T1_bf.02
                                  HFILE,HFILETYPE,KLUOUT,OUNIF,   &
                                  HSURF,HNCVARNAME                )
 !     #######################################################
@@ -39,11 +45,22 @@ USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
 !
 USE MODD_OCEAN_n, ONLY : OCEAN_t
 USE MODD_OCEAN_REL_n, ONLY : OCEAN_REL_t
+<<<<<<< HEAD
 !
 USE MODD_CSTS,           ONLY : XTT
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_OCEAN_GRID,   ONLY : NOCKMIN,NOCKMAX
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
+=======
+USE MODD_SEAFLUX_GRID_n, ONLY : SEAFLUX_GRID_t
+USE MODD_SEAFLUX_n, ONLY : SEAFLUX_t
+!
+USE MODD_CSTS,           ONLY : XTT
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_OCEAN_GRID,   ONLY : NOCKMIN,NOCKMAX,XZHOC
+USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE, XLAT_OUT, XLON_OUT,&
+                                XX_OUT, XY_OUT, LINTERP
+>>>>>>> mf-CY46T1_bf.02
 !
 USE MODI_PREP_OCEAN_UNIF
 USE MODI_PREP_OCEAN_NETCDF
@@ -66,7 +83,12 @@ TYPE(GRID_CONF_PROJ_t),INTENT(INOUT) :: GCP
 !
 TYPE(OCEAN_t), INTENT(INOUT) :: O
 TYPE(OCEAN_REL_t), INTENT(INOUT) :: OR
+<<<<<<< HEAD
 INTEGER, INTENT(IN) :: KLAT
+=======
+TYPE(SEAFLUX_GRID_t), INTENT(INOUT) :: SG
+TYPE(SEAFLUX_t), INTENT(INOUT) :: S
+>>>>>>> mf-CY46T1_bf.02
 !
  CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
  CHARACTER(LEN=28),  INTENT(IN)  :: HFILE     ! file name
@@ -114,8 +136,15 @@ ALLOCATE(ZFIELDOUT  (KLAT,SIZE(ZFIELDIN,2),SIZE(ZFIELDIN,3)) )
 ALLOCATE(ZFIELD(SIZE(ZFIELDIN,1),SIZE(ZFIELDIN,3)))
 !
 DO JLEV=1,SIZE(ZFIELDIN,2)
+  WHERE (S%XSEABATHY(:)-XZHOC(JLEV)>0.) LINTERP(:) = .FALSE.
   ZFIELD(:,:)=ZFIELDIN(:,JLEV,:)
+<<<<<<< HEAD
   CALL HOR_INTERPOL(DTCO, U, GCP, KLUOUT,ZFIELD,ZFIELDOUT(:,JLEV,:))
+=======
+  CALL HOR_INTERPOL(DTCO, U, &
+                    KLUOUT,ZFIELD,ZFIELDOUT(:,JLEV,:))
+  LINTERP(:) = .TRUE.
+>>>>>>> mf-CY46T1_bf.02
 ENDDO
 !
 !*      5.     Return to historical variable
@@ -182,3 +211,5 @@ DEALLOCATE(ZFIELDOUT)
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_OCEAN_FIELD',1,ZHOOK_HANDLE)
 !
 END SUBROUTINE PREP_HOR_OCEAN_FIELD
+
+

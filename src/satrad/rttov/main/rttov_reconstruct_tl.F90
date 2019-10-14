@@ -1,13 +1,15 @@
-!    Reconstruc radiances from principal component scores
-SUBROUTINE rttov_reconstruct_tl( &
-            & opts,        &
-            & chanprof_in, &
-            & chanprof_pc, &
-            & pccomp,      &
-            & pccomp_tl,   &
-            & coef_pccomp)
-!     Description:
-!     Reconstructs radiances from principal component scores
+! Description:
+!> @file
+!!   TL of reconstructed radiance calculation for PC-RTTOV simulations
+!
+!> @brief
+!!   TL of reconstructed radiance calculation for PC-RTTOV simulations
+!!
+!! @param[in]     opts            options to configure the simulations
+!! @param[in]     chanprof_in     internal chanprof structure for reconstructed radiances
+!! @param[in]     chanprof_pc     internal chanprof structure for PC predictor radiances
+!! @param[in,out] pccomp_tl       PC scores and reconstructed radiance perturbations
+!! @param[in]     coef_pccomp     PC-RTTOV coefficient structure
 !
 ! Copyright:
 !    This software was developed within the context of
@@ -18,53 +20,34 @@ SUBROUTINE rttov_reconstruct_tl( &
 !    within the NWP SAF. The partners in the NWP SAF are
 !    the Met Office, ECMWF, KNMI and MeteoFrance.
 !
-!    Copyright 2010, EUMETSAT, All Rights Reserved.
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
-!     Method:
-!     See: User's manual and scientific report for PC_RTTOV
-!          (Available from EUMETSAT)
-!
-!     Owner:
-!     EUMETSAT
-!
-!     History:
-!     Version      Date        Comment
-!     1           02/12/2009   Orginal version: Marco Matricardi. ECMWF.
-!     ----        12/10/2013   Optimised version - DAR
+SUBROUTINE rttov_reconstruct_tl( &
+             opts,        &
+             chanprof_in, &
+             chanprof_pc, &
+             pccomp_tl,   &
+             coef_pccomp)
 
-!
-! 2010/03 Code cleaning Pascal Brunel, Philippe Marguinaud
-!
-!     Code description:
-!       Language:              Fortran 90.
-!       Software Standards:    "European Standards for Writing and Documenting
-!                              Exchangeable Fortran 90 code".
-!
-!     Module used:
   USE rttov_types, ONLY : rttov_chanprof, rttov_pccomp, rttov_coef_pccomp, rttov_options
 !INTF_OFF
   USE yomhook, ONLY : LHOOK, DR_HOOK
   USE parkind1, ONLY : jpim, jprb
 !INTF_ON
   IMPLICIT NONE
-!subroutine arguments:
-  TYPE(rttov_options    ), INTENT(IN)    :: opts
-  TYPE(rttov_chanprof   ), INTENT(IN)    :: chanprof_in(:)! Channel indices
-  TYPE(rttov_chanprof   ), INTENT(IN)    :: chanprof_pc(:)
-  TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp_tl
-  TYPE(rttov_pccomp     ), INTENT(INOUT) :: pccomp
+  TYPE(rttov_options),     INTENT(IN)    :: opts
+  TYPE(rttov_chanprof),    INTENT(IN)    :: chanprof_in(:)
+  TYPE(rttov_chanprof),    INTENT(IN)    :: chanprof_pc(:)
+  TYPE(rttov_pccomp),      INTENT(INOUT) :: pccomp_tl
   TYPE(rttov_coef_pccomp), INTENT(IN)    :: coef_pccomp
 !INTF_END
   INTEGER(KIND=jpim) :: i, j, k, prof, chan
-  REAL   (KIND=jprb) :: rad_tl
-  INTEGER(KIND=jpim) :: nchannels_rec, nchannels_rec_p ! Number of output radiances
+  INTEGER(KIND=jpim) :: nchannels_rec, nchannels_rec_p
   INTEGER(KIND=jpim) :: npcscores, npcscores_p
   INTEGER(KIND=jpim) :: nprofiles
-  REAL   (KIND=JPRB) :: ZHOOK_HANDLE
+  REAL(KIND=jprb)    :: rad_tl
+  REAL(KIND=jprb)    :: ZHOOK_HANDLE
 !-----End of header-------------------------------------------------------------
-!-------------------------------------------------------------------------------
-!         1.   CALCULATE PRINCIPAL COMPONENT SCORES
-!-------------------------------------------------------------------------------
   IF (LHOOK) CALL DR_HOOK('RTTOV_RECONSTRUCT_TL', 0_jpim, ZHOOK_HANDLE)
 
   nchannels_rec = SIZE(chanprof_in)
@@ -87,7 +70,7 @@ SUBROUTINE rttov_reconstruct_tl( &
       ENDDO
 
       pccomp_tl%total_pccomp(k) = rad_tl * coef_pccomp%noise_in(chan)
-      k = k+1
+      k = k + 1
     ENDDO
   ENDDO
   IF (LHOOK) CALL DR_HOOK('RTTOV_RECONSTRUCT_TL', 1_jpim, ZHOOK_HANDLE)

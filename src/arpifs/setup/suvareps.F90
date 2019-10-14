@@ -1,4 +1,4 @@
-SUBROUTINE SUVAREPS
+SUBROUTINE SUVAREPS(YDRIP)
 
 !**** *SUVAREPS*   - Routine to initialize variables that control 
 !                    VARiable Resolution EPS (VAREPS)
@@ -48,31 +48,33 @@ USE YOMVAREPS, ONLY : NFCHO_TRUNC_INI, NFCLENGTH_INI, NST_FCLENGTH_INI,&
                     & NFCHO_TRUNC, NST_TRUNC, NST_TRUNC_INI,&
                     & NAFVAREPSMAX,NAFVAREPS,NAFVAREPSGC,&
                     & LVAREPS
-USE YOMGRIB  , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
+USE YOM_GRIB_CODES , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
                     & NGRBSF   ,NGRBFZRA ,NGRBBLD  ,NGRBSSHF ,NGRBSLHF ,&
                     & NGRBSSRD ,NGRBSTRD  ,NGRBSSR  ,NGRBSTR  , NGRBTSR ,&
                     & NGRBTTR  ,NGRBEWSS ,NGRBNSSS ,&
                     & NGRBE    ,NGRBSUND ,NGRBLGWS ,NGRBMGWS ,NGRBGWD  ,&
                     & NGRBPEV  ,NGRBRO   ,NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,&
                     & NGRBSTRC ,NGRBTP   ,NGRBCSF  ,NGRBLSF  ,&
-                    & NGRBSRO  ,NGRBSSRO ,NGRBFDIR ,NGRBCDIR ,&
+                    & NGRBSRO  ,NGRBSSRO ,NGRBFDIR ,NGRBCDIR , NGRBDSRP,&
                     & NGRBPARCS,NGRBUVB  ,NGRBPAR  ,NGRBTISR ,&
                     & NGRBVIMD ,NGRBSSRDC,NGRBSTRDC,&
                     & NGRBNEE  ,NGRBGPP  ,NGRBREC
-USE YOMRIP   , ONLY : YRRIP
-USE YOMFPC   , ONLY : MFPPHY, NFPPHY
-USE CONTROL_VECTORS
+USE YOMRIP   , ONLY : TRIP
+USE YOMFPC   , ONLY : TNAMFPL
 
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
+TYPE(TRIP),INTENT(INOUT):: YDRIP
 INTEGER(KIND=JPIM) :: ISECS
 INTEGER(KIND=JPIM) :: JAF,JSFC,IAFAF,IAFGC(NAFVAREPSMAX)
+TYPE(TNAMFPL) :: YLNAMFPC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
+#include "sufpc.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "namvareps.nam.h"
@@ -80,8 +82,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAREPS',0,ZHOOK_HANDLE)
-ASSOCIATE(TSTEP=>YRRIP%TSTEP)
-
+ASSOCIATE(TSTEP=>YDRIP%TSTEP,MFPPHY=>YLNAMFPC%MFPPHY, NFPPHY=>YLNAMFPC%NFPPHY)
 !     -----------------------------------------------------------------
 
 !*    1. Set default values.
@@ -107,6 +108,8 @@ ENDDO
 
 CALL POSNAM(NULNAM,'NAMVAREPS')
 READ(NULNAM,NAMVAREPS)
+
+CALL SUFPC(YDNAMFPL=YLNAMFPC,LDPRINT=.FALSE.)
 
 ISECS=3600.0
 IF( (NFCLENGTH_INI-NFCHO_TRUNC_INI) >= 0 ) THEN
@@ -168,6 +171,7 @@ IF(LVAREPS) THEN
   IAFGC(44)=NGRBGPP
   IAFGC(45)=NGRBREC
   IAFGC(46)=NGRBFZRA
+  IAFGC(47)=NGRBDSRP
 
 
 ! Check whether any of the post-processed surface fields is an accumulated one,

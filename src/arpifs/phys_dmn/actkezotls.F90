@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACTKEZOTLS ( KIDIA,KFDIA,KLON,KLEV,&
+SUBROUTINE ACTKEZOTLS ( YDPHY0,KIDIA,KFDIA,KLON,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,PAPHIF,PAPRS,PR,PT,&
@@ -7,7 +7,11 @@ SUBROUTINE ACTKEZOTLS ( KIDIA,KFDIA,KLON,KLEV,&
  & PGZ0,PGZ0H,&
  & PTS,PQS,&
  ! - OUTPUT 1D .
+<<<<<<< HEAD
  & PCDN,PCDNH,PCPS,PRTI,PRS, PGWDCS)
+=======
+ & PCDN,PCDNH,PCPS,PRTI,PRS)
+>>>>>>> mf-CY46T1_bf.02
 
 !**** *ACTKEZOTLS   * - DETERMINATION DES CARACTERISTIQUES DE SURFACE.
 
@@ -104,7 +108,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RD       ,RV       ,&
  & RCPD     ,RCPV     ,RKAPPA
-USE YOMPHY0  , ONLY : YRPHY0
+USE YOMPHY0  , ONLY : TPHY0
 
 !-----------------------------------------------------------------------
 
@@ -114,6 +118,7 @@ USE YOMPHY0  , ONLY : YRPHY0
 
 IMPLICIT NONE
 
+TYPE(TPHY0)       ,INTENT(INOUT) :: YDPHY0
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -132,8 +137,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCPS(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDNH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTI(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRS(KLON)
+<<<<<<< HEAD
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWDCS(KLON) 
 
+=======
+>>>>>>> mf-CY46T1_bf.02
 !-----------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZDPHI(KLON)
@@ -146,7 +154,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ACTKEZOTLS',0,ZHOOK_HANDLE)
-ASSOCIATE(VKARMN=>YRPHY0%VKARMN, C3TKEFREE=>YRPHY0%C3TKEFREE)
+ASSOCIATE(VKARMN=>YDPHY0%VKARMN, C3TKEFREE=>YDPHY0%C3TKEFREE)
 !-----------------------------------------------------------------------
 
 !*
@@ -180,7 +188,7 @@ ENDDO
 
 !          EFFECTIVE CALCULATIONS OF THE SURFACE CHARACTERISTICS.
 
-
+!DEC$ IVDEP
 DO JLON=KIDIA,KFDIA
 
 
@@ -222,10 +230,13 @@ DO JLON=KIDIA,KFDIA
 
   PRTI(JLON)=2.0_JPRB/(PR(JLON,KLEV)*PT(JLON,KLEV)+RKAPPA*ZDPHI(JLON)&
    & +PRS(JLON)*PTS(JLON))  
+<<<<<<< HEAD
 
 ! drag density
   PGWDCS(JLON)=PAPRS(JLON,KLEV)*PRTI(JLON)
   
+=======
+>>>>>>> mf-CY46T1_bf.02
 ENDDO
 
 #undef FZH

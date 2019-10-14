@@ -1,4 +1,4 @@
-SUBROUTINE SPACONVERT(YDGEOMETRY,YDGFL,YDGFL5,LDMODEL_TO_FILE, YDSPEC)
+SUBROUTINE SPACONVERT(YDGEOMETRY,YDGFL,YDML_GCONF,LDMODEL_TO_FILE,YDSPEC)
 
 !**** *SPACONVERT*  - Spectral array conversion
 
@@ -37,32 +37,31 @@ SUBROUTINE SPACONVERT(YDGEOMETRY,YDGFL,YDGFL5,LDMODEL_TO_FILE, YDSPEC)
 !     Author.
 !     -------
 !        R. El Khatib  *METEO-FRANCE*
+!        Original : 98-03-30
 
 !     Modifications.
 !     --------------
-!   Original : 98-03-30
-!   M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-!   R. El Khatib   08-Dec-2004 upgrade NH fields conversion
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   R. El Khatib   04-Sep-2008 T-RT conversion
+!   O. Marsden     August 2016 Cleanups due to removal of SPA3
+!   K. Yessad (Feb 2018): remove deep-layer formulations.
 !     ------------------------------------------------------------------
 
+USE MODEL_GENERAL_CONF_MOD , ONLY : MODEL_GENERAL_CONF_TYPE
 USE GEOMETRY_MOD , ONLY : GEOMETRY
 USE YOMGFL   , ONLY : TGFL
 USE PARKIND1 , ONLY : JPRB, JPIM
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LELAM, LNHDYN, LSPRT
-USE YOMDYNA  , ONLY : LRWSDLR
 USE SPECTRAL_FIELDS_MOD, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 
 IMPLICIT NONE
 
-TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
-TYPE(TGFL),           INTENT(INOUT) :: YDGFL
-TYPE(TGFL),           INTENT(INOUT) :: YDGFL5
-LOGICAL,              INTENT(IN)    :: LDMODEL_TO_FILE 
-TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
+TYPE(GEOMETRY)      ,INTENT(IN)    :: YDGEOMETRY
+TYPE(TGFL)          ,INTENT(INOUT) :: YDGFL
+TYPE(MODEL_GENERAL_CONF_TYPE),INTENT(IN):: YDML_GCONF
+LOGICAL             ,INTENT(IN)    :: LDMODEL_TO_FILE 
+TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YDSPEC
 
 !     ------------------------------------------------------------------
 
@@ -73,7 +72,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "espconvert.intfb.h"
 #include "spconvert.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
-#include "spnh_conv_prhs.intfb.h"
 #include "especrt.intfb.h"
 #include "specrt.intfb.h"
 
@@ -88,24 +86,22 @@ IF (LDMODEL_TO_FILE) THEN
   IF (LELAM) THEN
 !   Convert RT to T if relevent
     IF (LSPRT) THEN
-      CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,1)
+      CALL ESPECRT(YDGEOMETRY,YDGFL,YDML_GCONF%YGFL,1,YDSPEC)
     ENDIF
 !   Scale NH variable AFTER RT->T conversion because it uses T not RT
     IF (LNHDYN) THEN
-      CALL SPNH_CONV_NHVAR(YDGEOMETRY,.TRUE.)
-      IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,.TRUE.)
+      CALL SPNH_CONV_NHVAR(YDGEOMETRY,YDML_GCONF,.TRUE.,YDSPEC)
     ENDIF
 !   Convert (vor,div,mean-U,mean-V) to geographical (U,V) at the end
-    CALL ESPCONVERT(YDGEOMETRY,.TRUE.)
+    CALL ESPCONVERT(YDGEOMETRY,.TRUE.,YDSPEC)
   ELSE
 !   Convert RT to T if relevent
     IF (LSPRT) THEN
-      CALL SPECRT(YDGEOMETRY,YDGFL,YDGFL5,1,YDSPEC)
+      CALL SPECRT(YDGEOMETRY,YDGFL,YDML_GCONF%YGFL,1,YDSPEC)
     ENDIF
 !   Scale NH variable AFTER RT->T conversion because it uses T not RT
     IF (LNHDYN) THEN
-      CALL SPNH_CONV_NHVAR(YDGEOMETRY,.TRUE.)
-      IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,.TRUE.)
+      CALL SPNH_CONV_NHVAR(YDGEOMETRY,YDML_GCONF,.TRUE.,YDSPEC)
     ENDIF
 !   Convert (vor,div) to (psi,khi) at the end
     CALL SPCONVERT(YDGEOMETRY,.TRUE., YDSPEC)
@@ -115,27 +111,25 @@ ELSE
 ! From file to model :
   IF (LELAM) THEN
 !   Convert geographical (U,V) to (vor,div,mean-U,mean-V) first
-    CALL ESPCONVERT(YDGEOMETRY,.FALSE.)
+    CALL ESPCONVERT(YDGEOMETRY,.FALSE.,YDSPEC)
 !   Unscale NH variable BEFORE T->RT conversion because it uses T not RT
     IF (LNHDYN) THEN
-      IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,.FALSE.)
-      CALL SPNH_CONV_NHVAR(YDGEOMETRY,.FALSE.)
+      CALL SPNH_CONV_NHVAR(YDGEOMETRY,YDML_GCONF,.FALSE.,YDSPEC)
     ENDIF
 !   Convert T to RT if relevent
     IF (LSPRT) THEN
-      CALL ESPECRT(YDGEOMETRY,YDGFL,YDGFL5,0)
+      CALL ESPECRT(YDGEOMETRY,YDGFL,YDML_GCONF%YGFL,0,YDSPEC)
     ENDIF
   ELSE
 !   Convert (psi,khi) to (vor,div) first
     CALL SPCONVERT(YDGEOMETRY,.FALSE., YDSPEC)
 !   Unscale NH variable BEFORE T->RT conversion because it uses T not RT
     IF (LNHDYN) THEN
-      IF (LRWSDLR) CALL SPNH_CONV_PRHS(YDGEOMETRY,.FALSE.)
-      CALL SPNH_CONV_NHVAR(YDGEOMETRY,.FALSE.)
+      CALL SPNH_CONV_NHVAR(YDGEOMETRY,YDML_GCONF,.FALSE.,YDSPEC)
     ENDIF
 !   Convert T to RT if relevent
     IF (LSPRT) THEN
-      CALL SPECRT(YDGEOMETRY,YDGFL,YDGFL5,0,YDSPEC)
+      CALL SPECRT(YDGEOMETRY,YDGFL,YDML_GCONF%YGFL,0,YDSPEC)
     ENDIF
   ENDIF
 ENDIF

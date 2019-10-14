@@ -52,7 +52,7 @@ USE GEOMETRY_MOD, ONLY : GEOMETRY
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
-TYPE(GEOMETRY),INTENT(INOUT) :: YDGEOMETRY
+TYPE(GEOMETRY),INTENT(IN) :: YDGEOMETRY
 INTEGER(KIND=JPIM),INTENT(IN) :: K3D
 INTEGER(KIND=JPIM),INTENT(IN) :: K2D
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KGRB3(:)

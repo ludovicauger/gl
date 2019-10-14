@@ -36,7 +36,8 @@ SUBROUTINE SUEJBBAL(YDGEOMETRY,CDJBTYPE,YD_JB_STRUCT)
 !      T. Montmerle (May 2011) : oopsimization
 !      B. Bochenek 11-04-2013 - Phasing cy40, coherence with modified modules
 !      O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
-!      Y. Michel   28-10-2015 : Reading GSA files in ext. Merging spectral Bs.
+!      Y. Michel   28-10-2015 : Reading GSA files in ext.
+!      Y. Michel   25-08-2017 : NETCDF IO of stabal/cv files.
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
@@ -70,14 +71,11 @@ REAL(KIND=JPRB) :: ZTRUNC, ZALPHA
 
 CHARACTER(LEN=25) :: CLFILE
 
-LOGICAL :: LLMERGECOV=.FALSE.
-
 !     ------------------------------------------------------------------
-
 #include "abor1.intfb.h"
 #include "readjbbal.intfb.h"
+#include "readjbbal_nc.intfb.h"
 #include "suejbbalbeta.intfb.h"
-
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEJBBAL',0,ZHOOK_HANDLE)
 
@@ -99,9 +97,13 @@ ENDIF
 !  1. Read stabal file -> external routine readjbbal
 
 WRITE(NULOUT,*) 'Read data for statistical balance operator'
-CLFILE='stabal96.bal'
-CALL READJBBAL(YDGEOMETRY,CLFILE,IISMAX,IMSMAX,IFLEV,ZBFACT,ZSDIV,ZSTPS,ZSHUM)
-
+IF (YD_JB_STRUCT%CONFIG%LJB_NETCDF_IO) THEN
+   CLFILE='stabal96_bal.nc'
+   CALL READJBBAL_NC(YDGEOMETRY,CLFILE,IISMAX,IMSMAX,IFLEV,ZBFACT,ZSDIV,ZSTPS,ZSHUM)
+ELSE
+   CLFILE='stabal96.bal'
+   CALL READJBBAL(YDGEOMETRY,CLFILE,IISMAX,IMSMAX,IFLEV,ZBFACT,ZSDIV,ZSTPS,ZSHUM)
+ENDIF
 !! lets us initialize some variables and allocate a few arrays
 YD_JB_STRUCT%CONFIG%NSMAX_JB=IISMAX
 YD_JB_STRUCT%CONFIG%NMSMAX_JB=IMSMAX
@@ -119,7 +121,6 @@ IF (NSMAX<ITRUNC) WRITE(NULOUT,*) 'Truncating balance'
 YD_JB_STRUCT%JB_DATA%SDIV(:,:,:)=ZSDIV(:,:,0:NSMAX)
 YD_JB_STRUCT%JB_DATA%STPS(:,:,:)=ZSTPS(:,:,0:NSMAX)
 YD_JB_STRUCT%JB_DATA%SHUM(:,:,:)=ZSHUM(:,:,0:NSMAX)
-
 
 !  2.3 Distribute ZBFACT
 !!number of coefficients in the ellipse for
@@ -184,38 +185,6 @@ IF (ALLOCATED(ISOREL1)) DEALLOCATE(ISOREL1)
 IF (ALLOCATED(ISIDOR1)) DEALLOCATE(ISIDOR1)
 IF (ALLOCATED(ISOREL2)) DEALLOCATE(ISOREL2)
 IF (ALLOCATED(ISIDOR2)) DEALLOCATE(ISIDOR2)
-
-!     -----------------------------------------------------------------
-!   3.   Optionnally, merge covariance matrices with the ensemble one
-
-CLFILE='stabal96_ens.bal'
-INQUIRE(FILE=TRIM(CLFILE),EXIST=LLMERGECOV)
-IF (LLMERGECOV) THEN   
-   WRITE(NULOUT,*) 'SUEJBBAL:: merge covariance matrices with the ensemble one'
-
-   ! 3.1 read ensemble file, with lower truncation
-   CALL READJBBAL(YDGEOMETRY,CLFILE,IISMAX,IMSMAX,IFLEV,ZBFACT,ZSDIV,ZSTPS,ZSHUM)
-   
-   ! 3.2 Tests on model geometry
-   IF (IFLEV/=NFLEVG) CALL ABOR1(' Vertical balance interpol not implemented')
-   ITRUNC=MIN(NSMAX,IISMAX)
-
-   ! 3.4 hybrid covs (not done for zbfact yet)
-   ZTRUNC=REAL(ITRUNC,JPRB)
-   DO JI=0,ITRUNC
-      ZALPHA=COS(0.5_JPRB*RPI*MIN(REAL(JI,JPRB),ZTRUNC)/ZTRUNC)**2
-      WRITE(NULOUT,*)' SUEJBBAL: ITRUNC=',JI,' ZALPHA=',ZALPHA
-      YD_JB_STRUCT%JB_DATA%SDIV(:,:,JI)=(1.0_JPRB-ZALPHA)*YD_JB_STRUCT%JB_DATA%SDIV(:,:,JI)+ZALPHA*ZSDIV(:,:,JI)
-      YD_JB_STRUCT%JB_DATA%STPS(:,:,JI)=(1.0_JPRB-ZALPHA)*YD_JB_STRUCT%JB_DATA%STPS(:,:,JI)+ZALPHA*ZSTPS(:,:,JI)
-      YD_JB_STRUCT%JB_DATA%SHUM(:,:,JI)=(1.0_JPRB-ZALPHA)*YD_JB_STRUCT%JB_DATA%SHUM(:,:,JI)+ZALPHA*ZSHUM(:,:,JI)
-   ENDDO
-
-   ! 3.5 deallocate (allocation done in readjbbal)
-   IF (ALLOCATED(ZSTPS)) DEALLOCATE(ZSTPS)
-   IF (ALLOCATED(ZSDIV)) DEALLOCATE(ZSDIV)
-   IF (ALLOCATED(ZSHUM)) DEALLOCATE(ZSHUM)
-   IF (ALLOCATED(ZBFACT)) DEALLOCATE(ZBFACT)
-ENDIF
 !     ------------------------------------------------------------------
 END ASSOCIATE
 

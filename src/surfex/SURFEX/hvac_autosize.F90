@@ -34,9 +34,13 @@ USE MODD_SFX_GRID_n, ONLY : GRID_t
 USE MODD_TEB_IRRIG_n, ONLY : TEB_IRRIG_t
 USE MODD_TEB_n, ONLY : TEB_t
 USE MODD_TEB_OPTION_n, ONLY : TEB_OPTIONS_t
+<<<<<<< HEAD
 USE MODD_TEB_IRRIG_n, ONLY : TEB_IRRIG_t, TEB_IRRIG_INIT
 USE MODD_DIAG_MISC_TEB_n, ONLY : DIAG_MISC_TEB_t, DIAG_MISC_TEB_INIT
 USE MODD_DIAG_MISC_TEB_OPTIONS_n, ONLY : DIAG_MISC_TEB_OPTIONS_t, DIAG_MISC_TEB_OPTIONS_INIT
+=======
+USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
+>>>>>>> mf-CY46T1_bf.02
 !
 USE MODD_CSTS,  ONLY : XCPD, XPI, XP00, XRD, XSTEFAN
 !
@@ -304,6 +308,8 @@ REAL, DIMENSION(KI) :: ZLE_GR
 REAL, DIMENSION(KI) :: ZGFLUX_GR
 REAL, DIMENSION(KI) :: ZRUNOFF_GR 
 REAL, DIMENSION(KI) :: ZDRAIN_GR 
+!
+TYPE(SURF_ATM_TURB_t) :: YLATMTURB   ! atmospheric turbulence parameters
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -644,6 +650,7 @@ DO JFORC_STEP= 1,INB_STEP_ATM
 !*      B.3     TEB simulation
 !               -------------
 !
+<<<<<<< HEAD
   CALL TEB  (TOP, T, BOP, B, YIR, YDMT, YIMPLICIT_WIND, ZTSUN,               &
              ZT_CAN, ZQ_CAN, ZU_CAN, ZT_CAN, ZQ_CAN, ZU_CAN, ZZ_LOWCAN,      &
              ZPEW_A_COEF, ZPEW_B_COEF, ZPEW_A_COEF, ZPEW_B_COEF, ZPS, ZPA,   &
@@ -664,6 +671,89 @@ DO JFORC_STEP= 1,INB_STEP_ATM
              ZLW_S_TO_WIN, ZLW_WIN_TO_WA, ZLW_WIN_TO_WB, ZLW_WIN_TO_R,       &
              ZLW_WIN_TO_NR, IDAY, ZEMIT_LW_FAC, ZEMIT_LW_RD, ZT_RAD_IND,     &
              ZHU_BLD, ZTIME, ZE_SHADING  )
+=======
+    CALL TEB  (HZ0H, HIMPLICIT_WIND, TOP%CWALL_OPT, YBEM,                 &
+             TOP%TTIME, ZTSUN,                                            &
+             ZT_CANYON, ZQ_CANYON, ZU_CANYON,                         &
+             ZT_CANYON, ZQ_CANYON, ZU_CANYON, ZZ_LOWCAN, ZTI_BLD,     &
+             ZT_ROOF, ZT_ROAD, ZT_WALL_A, ZT_WALL_B,                  &
+             ZWS_ROOF, ZWS_ROAD,                                      &
+             HSNOW_ROOF, ZWSNOW_ROOF, ZTSNOW_ROOF, ZRSNOW_ROOF,       &
+             ZASNOW_ROOF, ZTSSNOW_ROOF, ZESNOW_ROOF,                  &
+             HSNOW_ROAD, ZWSNOW_ROAD, ZTSNOW_ROAD, ZRSNOW_ROAD,       &
+             ZASNOW_ROAD, ZTSSNOW_ROAD, ZESNOW_ROAD,                  &
+             ZPEW_A_COEF, ZPEW_B_COEF,                                &
+             ZPEW_A_COEF, ZPEW_B_COEF,                                &
+             YLATMTURB,                                               &
+             ZPS, ZPA, ZEXNS, ZEXNA, ZTA, ZQA, ZRHOA, ZLW_RAD,        &
+             ZRR, ZSR, ZZREF, ZZREF, ZU_CANYON,                       &
+             T%CUR%XH_TRAFFIC, T%CUR%XLE_TRAFFIC, T%CUR%XH_INDUSTRY, T%CUR%XLE_INDUSTRY,      &
+             PPTSTEP, T%CUR%XZ0_TOWN, T%CUR%XBLD, ZGARDEN, T%CUR%XROAD, T%CUR%XGREENROOF,     &
+             T%CUR%XBLD_HEIGHT, T%CUR%XWALL_O_HOR, T%CUR%XCAN_HW_RATIO, T%CUR%XWALL_O_GRND,   &
+             ZDF_ROOF, ZDN_ROOF, ZDF_ROAD,                            &
+             ZDN_ROAD, ZQSAT_ROOF, ZQSAT_ROAD, ZDELT_ROOF, ZDELT_ROAD,&
+             T%CUR%XEMIS_ROOF, T%CUR%XHC_ROOF, T%CUR%XTC_ROOF, T%CUR%XD_ROOF,                 &
+             T%CUR%XEMIS_ROAD, T%CUR%XHC_ROAD, T%CUR%XTC_ROAD,                          &
+             T%CUR%XD_ROAD, T%CUR%XEMIS_WALL, ZTS_GARDEN,                         &
+             T%CUR%XHC_WALL, T%CUR%XTC_WALL, T%CUR%XD_WALL, ZRN_ROOF, ZH_ROOF, ZLE_ROOF,&
+             ZLEW_ROOF, ZGFLUX_ROOF, ZRUNOFF_ROOF,                    &
+             ZRN_GREENROOF, ZH_GREENROOF, ZLE_GREENROOF,              &
+             ZGFLUX_GREENROOF, ZUW_GREENROOF,                         &
+             ZRUNOFF_GREENROOF,ZDRAIN_GREENROOF,                      &
+             ZRN_STRLROOF, ZH_STRLROOF, ZLE_STRLROOF, ZGFLUX_STRLROOF,&
+             ZRUNOFF_STRLROOF,                                        &
+             ZRN_ROAD, ZH_ROAD,                                       &
+             ZLE_ROAD, ZLEW_ROAD, ZGFLUX_ROAD, ZRUNOFF_ROAD,          &
+             ZRN_WALL_A, ZH_WALL_A, ZLE_WALL_A, ZGFLUX_WALL_A,        &
+             ZRN_WALL_B, ZH_WALL_B, ZLE_WALL_B, ZGFLUX_WALL_B,        &
+             ZRN_BLT, ZH_BLT, ZLE_BLT, ZGFLUX_BLT,                    &
+             ZRNSNOW_ROOF, ZHSNOW_ROOF, ZLESNOW_ROOF, ZGSNOW_ROOF,    &
+             ZMELT_ROOF,                                              &
+             ZRNSNOW_ROAD, ZHSNOW_ROAD, ZLESNOW_ROAD, ZGSNOW_ROAD,    &
+             ZMELT_ROAD,                                              &
+             ZG_GREENROOF_ROOF,                                       &
+             ZUW_ROAD, ZUW_ROOF, ZDUWDU_ROAD, ZDUWDU_ROOF,            &
+             ZUSTAR_TOWN, ZCD, ZCDN, ZCH_TOWN, ZRI_TOWN,              &
+             ZRESA_TOWN, ZDQS_TOWN, ZQF_TOWN, ZQF_BLD, ZFLX_BLD,      &
+             ZAC_ROOF, ZAC_ROAD, ZAC_WALL, ZAC_TOP, ZAC_GARDEN,       &
+             ZAC_ROOF_WAT, ZAC_ROAD_WAT, ZABS_SW_ROOF, ZABS_LW_ROOF,  &
+             ZABS_SW_SNOW_ROOF, ZABS_LW_SNOW_ROOF, ZABS_SW_ROAD,      &
+             ZABS_LW_ROAD, ZABS_SW_SNOW_ROAD, ZABS_LW_SNOW_ROAD,      &
+             ZABS_SW_WALL_A, ZABS_LW_WALL_A,                          &
+             ZABS_SW_WALL_B, ZABS_LW_WALL_B,                          &
+             ZLW_WA_TO_WB,                                            &
+             ZLW_WA_TO_R, ZLW_WB_TO_R,                                &
+             ZLW_WA_TO_NR, ZLW_WB_TO_NR,                              &
+             ZLW_R_TO_WA, ZLW_R_TO_WB,                                &
+             ZLW_G_TO_WA, ZLW_G_TO_WB,                                &
+             ZLW_S_TO_WA, ZLW_S_TO_WB, ZLW_S_TO_R,                    &
+             ZLW_S_TO_NR, ZLW_NR_TO_WA, ZLW_NR_TO_WB,                 &
+             ZLW_NR_TO_WIN, ZLW_WA_TO_WIN, ZLW_WB_TO_WIN,             &
+             ZLW_G_TO_WIN,                                            &
+             ZLW_R_TO_WIN, ZLW_S_TO_WIN, ZLW_WIN_TO_WA, ZLW_WIN_TO_WB,&
+             ZLW_WIN_TO_R, ZLW_WIN_TO_NR,                             &
+             YNATVENT,                                                &
+             YCOOL_COIL, ZF_WATER_COND, YHEAT_COIL, BOP%LAUTOSIZE,        &
+             IDAY, ZAUX_MAX, ZT_FLOOR, ZT_MASS, ZH_BLD_COOL,          &
+             ZT_BLD_COOL, ZH_BLD_HEAT, ZLE_BLD_COOL, ZLE_BLD_HEAT,    &
+             ZH_WASTE, ZLE_WASTE, B%CUR%XF_WASTE_CAN, ZHVAC_COOL, ZHVAC_HEAT,&
+             B%CUR%XQIN, B%CUR%XQIN_FRAD, B%CUR%XQIN_FLAT, B%CUR%XGR, B%CUR%XEFF_HEAT,              &
+             B%CUR%XINF, B%CUR%XTCOOL_TARGET, B%CUR%XTHEAT_TARGET, B%CUR%XHR_TARGET, ZT_WIN2, &
+             ZQI_BLD, B%CUR%XV_VENT, B%CUR%XCAP_SYS_HEAT, B%CUR%XCAP_SYS_RAT, B%CUR%XT_ADP,   &
+             B%CUR%XM_SYS_RAT, B%CUR%XCOP_RAT, ZCAP_SYS, ZM_SYS, ZCOP, ZQ_SYS,    &
+             ZT_SYS, ZTR_SW_WIN, ZFAN_POWER, B%CUR%XHC_FLOOR, B%CUR%XTC_FLOOR,    &
+             B%CUR%XD_FLOOR, ZT_WIN1, ZABS_SW_WIN, ZABS_LW_WIN,             &
+             B%CUR%XUGG_WIN, ZEMIT_LW_FAC,                                  &
+             ZEMIT_LW_ROAD, ZT_RAD_IND, ZHU_BLD, ZTIME, ZE_SHADING,    &
+             GNATVENT_NIGHT(:), B%CUR%XN_FLOOR, T%CUR%XWALL_O_BLD, B%CUR%XGLAZ_O_BLD,    &
+             B%CUR%XMASS_O_BLD, B%CUR%XFLOOR_HW_RATIO, B%CUR%XF_FLOOR_MASS, B%CUR%XF_FLOOR_WALL, &
+             B%CUR%XF_FLOOR_WIN, B%CUR%XF_FLOOR_ROOF, B%CUR%XF_WALL_FLOOR, B%CUR%XF_WALL_MASS, &
+             B%CUR%XF_WALL_WIN, B%CUR%XF_WIN_FLOOR, B%CUR%XF_WIN_MASS, B%CUR%XF_WIN_WALL,      &
+             B%CUR%XF_MASS_FLOOR, B%CUR%XF_MASS_WALL, B%CUR%XF_MASS_WIN, GCANOPY, YCH_BEM, &
+             T%CUR%XROUGH_ROOF, T%CUR%XROUGH_WALL, B%CUR%XF_WIN_WIN,                     &
+             GPAR_RD_IRRIG, ZRD_START_MONTH, ZRD_END_MONTH,            &
+             ZRD_START_HOUR, ZRD_END_HOUR, ZRD_24H_IRRIG, ZIRRIG_ROAD  )
+>>>>>>> mf-CY46T1_bf.02
 ! 
 !   Time update
   ZTIME = ZTIME + ZTSTEP

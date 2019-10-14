@@ -3,7 +3,7 @@ MODULE RTTOV_CHAIN
   !
   ! Description:
   ! Builds and handles chained list of data 
-  ! based on profile_type
+  ! based on rttov_profile
   !
   ! Copyright:
   !    This software was developed within the context of
@@ -17,13 +17,10 @@ MODULE RTTOV_CHAIN
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   ! Current Code Owner: SAF NWP
   !
-  !          
-  ! History:
-  ! 14/08/2008 Add profile members %be and %cosbk
 
 
 USE PARKIND1, ONLY: JPIM, JPRB, JPLM
-USE RTTOV_TYPES, ONLY: PROFILE_TYPE, S2M_TYPE, SSKIN_TYPE
+USE RTTOV_TYPES, ONLY: RTTOV_PROFILE, RTTOV_S2M, RTTOV_SKIN
 USE RTTOV_CONST, ONLY : ERRORSTATUS_FATAL
 
 IMPLICIT NONE
@@ -355,26 +352,26 @@ ENDDO
 END SUBROUTINE
 
 
-SUBROUTINE chain_profile_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p1, p2, p3, p4, p5, p6, p7 )
+SUBROUTINE chain_rttov_profile( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p1, p2, p3, p4, p5, p6, p7 )
   INTEGER(KIND=JPIM),                    INTENT(OUT)   :: err
   TYPE(chain),                           INTENT(INOUT) :: chn
   CHARACTER,                             INTENT(IN)    :: name*( * )
-  TYPE(profile_type), OPTIONAL, TARGET,  INTENT(IN)    :: a0
-  TYPE(profile_type), OPTIONAL, TARGET,  INTENT(IN)    :: a1(:)
-  TYPE(profile_type), OPTIONAL, TARGET,  INTENT(IN)    :: a2(:,:)
-  TYPE(profile_type), OPTIONAL, TARGET,  INTENT(IN)    :: a3(:,:,:)
-  TYPE(profile_type), OPTIONAL, TARGET,  INTENT(IN)    :: a4(:,:,:,:)
-  TYPE(profile_type), OPTIONAL, TARGET,  INTENT(IN)    :: a5(:,:,:,:,:)
-  TYPE(profile_type), OPTIONAL, TARGET,  INTENT(IN)    :: a6(:,:,:,:,:,:)
-  TYPE(profile_type), OPTIONAL, TARGET,  INTENT(IN)    :: a7(:,:,:,:,:,:,:)
-  TYPE(profile_type), OPTIONAL, POINTER                :: p0
-  TYPE(profile_type), OPTIONAL, POINTER                :: p1(:)
-  TYPE(profile_type), OPTIONAL, POINTER                :: p2(:,:)
-  TYPE(profile_type), OPTIONAL, POINTER                :: p3(:,:,:)
-  TYPE(profile_type), OPTIONAL, POINTER                :: p4(:,:,:,:)
-  TYPE(profile_type), OPTIONAL, POINTER                :: p5(:,:,:,:,:)
-  TYPE(profile_type), OPTIONAL, POINTER                :: p6(:,:,:,:,:,:)
-  TYPE(profile_type), OPTIONAL, POINTER                :: p7(:,:,:,:,:,:,:)
+  TYPE(rttov_profile), OPTIONAL, TARGET, INTENT(IN)    :: a0
+  TYPE(rttov_profile), OPTIONAL, TARGET, INTENT(IN)    :: a1(:)
+  TYPE(rttov_profile), OPTIONAL, TARGET, INTENT(IN)    :: a2(:,:)
+  TYPE(rttov_profile), OPTIONAL, TARGET, INTENT(IN)    :: a3(:,:,:)
+  TYPE(rttov_profile), OPTIONAL, TARGET, INTENT(IN)    :: a4(:,:,:,:)
+  TYPE(rttov_profile), OPTIONAL, TARGET, INTENT(IN)    :: a5(:,:,:,:,:)
+  TYPE(rttov_profile), OPTIONAL, TARGET, INTENT(IN)    :: a6(:,:,:,:,:,:)
+  TYPE(rttov_profile), OPTIONAL, TARGET, INTENT(IN)    :: a7(:,:,:,:,:,:,:)
+  TYPE(rttov_profile), OPTIONAL, POINTER               :: p0
+  TYPE(rttov_profile), OPTIONAL, POINTER               :: p1(:)
+  TYPE(rttov_profile), OPTIONAL, POINTER               :: p2(:,:)
+  TYPE(rttov_profile), OPTIONAL, POINTER               :: p3(:,:,:)
+  TYPE(rttov_profile), OPTIONAL, POINTER               :: p4(:,:,:,:)
+  TYPE(rttov_profile), OPTIONAL, POINTER               :: p5(:,:,:,:,:)
+  TYPE(rttov_profile), OPTIONAL, POINTER               :: p6(:,:,:,:,:,:)
+  TYPE(rttov_profile), OPTIONAL, POINTER               :: p7(:,:,:,:,:,:,:)
   INTEGER(KIND=JPIM)                                   :: nargs
   INTEGER(KIND=JPIM)                                   :: lbounda(7)
   INTEGER(KIND=JPIM)                                   :: ubounda(7)
@@ -385,7 +382,7 @@ SUBROUTINE chain_profile_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p
   INTEGER(KIND=JPIM)                                   :: i5
   INTEGER(KIND=JPIM)                                   :: i6
   INTEGER(KIND=JPIM)                                   :: i7
-  TYPE(profile_type),           POINTER                :: p
+  TYPE(rttov_profile),           POINTER               :: p
   CHARACTER                                            :: str*128
   err   = 0
   nargs = 0
@@ -526,29 +523,13 @@ SUBROUTINE chain_profile_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p
                   WRITE( UNIT = str, FMT = "(A,'(',I4,',',I4,',',I4,',',I4,',',I4,',',I4,',',I4,')')" ) trim( name ),& 
                    & i1, i2, i3, i4, i5, i6, i7
                 ENDIF
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%COSBK", a0 = p%cosbk )
-                IF( err .NE. 0 ) RETURN
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%BE", a0 = p%be )
-                IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%CFRACTION", a0 = p%cfraction )
                 IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%CTP", a0 = p%ctp )
                 IF( err .NE. 0 ) RETURN
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%LATITUDE", a0 = p%latitude )
+                CALL chain_rttov_s2m( err, chn, trim( str ) // "%S2M", a0 = p%s2m )
                 IF( err .NE. 0 ) RETURN
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%ELEVATION", a0 = p%elevation )
-                IF( err .NE. 0 ) RETURN
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%SUNAZANGLE", a0 = p%sunazangle )
-                IF( err .NE. 0 ) RETURN
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%SUNZENANGLE", a0 = p%sunzenangle )
-                IF( err .NE. 0 ) RETURN
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%AZANGLE", a0 = p%azangle )
-                IF( err .NE. 0 ) RETURN
-                CALL chain_real_JPRB( err, chn, trim( str ) // "%ZENANGLE", a0 = p%zenangle )
-                IF( err .NE. 0 ) RETURN
-                CALL chain_s2m_type( err, chn, trim( str ) // "%S2M", a0 = p%s2m )
-                IF( err .NE. 0 ) RETURN
-                CALL chain_sskin_type( err, chn, trim( str ) // "%SKIN", a0 = p%skin )
+                CALL chain_rttov_skin( err, chn, trim( str ) // "%SKIN", a0 = p%skin )
                 IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%CFRAC", p1 = p%cfrac )
                 IF( err .NE. 0 ) RETURN
@@ -561,6 +542,8 @@ SUBROUTINE chain_profile_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%CLW", p1 = p%clw )
                 IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%CH4", p1 = p%ch4 )
+                IF( err .NE. 0 ) RETURN
+                CALL chain_real_JPRB( err, chn, trim( str ) // "%SO2", p1 = p%so2 )
                 IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%CO", p1 = p%co )
                 IF( err .NE. 0 ) RETURN
@@ -586,7 +569,7 @@ SUBROUTINE chain_profile_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p
   RETURN
   999 CONTINUE
   err = errorstatus_fatal
-END SUBROUTINE chain_profile_type
+END SUBROUTINE chain_rttov_profile
 SUBROUTINE chain_real_JPRB( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p1, p2, p3, p4, p5, p6, p7 )
   INTEGER(KIND=JPIM),                 INTENT(OUT)   :: err
   TYPE(chain),                        INTENT(INOUT) :: chn
@@ -677,26 +660,26 @@ SUBROUTINE chain_real_JPRB( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, 
   999 CONTINUE
   err = errorstatus_fatal
 END SUBROUTINE chain_real_JPRB
-SUBROUTINE chain_sskin_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p1, p2, p3, p4, p5, p6, p7 )
+SUBROUTINE chain_rttov_skin( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p1, p2, p3, p4, p5, p6, p7 )
   INTEGER(KIND=JPIM),                  INTENT(OUT)   :: err
   TYPE(chain),                         INTENT(INOUT) :: chn
   CHARACTER,                           INTENT(IN)    :: name*( * )
-  TYPE(sskin_type), OPTIONAL, TARGET,  INTENT(IN)    :: a0
-  TYPE(sskin_type), OPTIONAL, TARGET,  INTENT(IN)    :: a1(:)
-  TYPE(sskin_type), OPTIONAL, TARGET,  INTENT(IN)    :: a2(:,:)
-  TYPE(sskin_type), OPTIONAL, TARGET,  INTENT(IN)    :: a3(:,:,:)
-  TYPE(sskin_type), OPTIONAL, TARGET,  INTENT(IN)    :: a4(:,:,:,:)
-  TYPE(sskin_type), OPTIONAL, TARGET,  INTENT(IN)    :: a5(:,:,:,:,:)
-  TYPE(sskin_type), OPTIONAL, TARGET,  INTENT(IN)    :: a6(:,:,:,:,:,:)
-  TYPE(sskin_type), OPTIONAL, TARGET,  INTENT(IN)    :: a7(:,:,:,:,:,:,:)
-  TYPE(sskin_type), OPTIONAL, POINTER                :: p0
-  TYPE(sskin_type), OPTIONAL, POINTER                :: p1(:)
-  TYPE(sskin_type), OPTIONAL, POINTER                :: p2(:,:)
-  TYPE(sskin_type), OPTIONAL, POINTER                :: p3(:,:,:)
-  TYPE(sskin_type), OPTIONAL, POINTER                :: p4(:,:,:,:)
-  TYPE(sskin_type), OPTIONAL, POINTER                :: p5(:,:,:,:,:)
-  TYPE(sskin_type), OPTIONAL, POINTER                :: p6(:,:,:,:,:,:)
-  TYPE(sskin_type), OPTIONAL, POINTER                :: p7(:,:,:,:,:,:,:)
+  TYPE(rttov_skin), OPTIONAL, TARGET,  INTENT(IN)    :: a0
+  TYPE(rttov_skin), OPTIONAL, TARGET,  INTENT(IN)    :: a1(:)
+  TYPE(rttov_skin), OPTIONAL, TARGET,  INTENT(IN)    :: a2(:,:)
+  TYPE(rttov_skin), OPTIONAL, TARGET,  INTENT(IN)    :: a3(:,:,:)
+  TYPE(rttov_skin), OPTIONAL, TARGET,  INTENT(IN)    :: a4(:,:,:,:)
+  TYPE(rttov_skin), OPTIONAL, TARGET,  INTENT(IN)    :: a5(:,:,:,:,:)
+  TYPE(rttov_skin), OPTIONAL, TARGET,  INTENT(IN)    :: a6(:,:,:,:,:,:)
+  TYPE(rttov_skin), OPTIONAL, TARGET,  INTENT(IN)    :: a7(:,:,:,:,:,:,:)
+  TYPE(rttov_skin), OPTIONAL, POINTER                :: p0
+  TYPE(rttov_skin), OPTIONAL, POINTER                :: p1(:)
+  TYPE(rttov_skin), OPTIONAL, POINTER                :: p2(:,:)
+  TYPE(rttov_skin), OPTIONAL, POINTER                :: p3(:,:,:)
+  TYPE(rttov_skin), OPTIONAL, POINTER                :: p4(:,:,:,:)
+  TYPE(rttov_skin), OPTIONAL, POINTER                :: p5(:,:,:,:,:)
+  TYPE(rttov_skin), OPTIONAL, POINTER                :: p6(:,:,:,:,:,:)
+  TYPE(rttov_skin), OPTIONAL, POINTER                :: p7(:,:,:,:,:,:,:)
   INTEGER(KIND=JPIM)                                 :: nargs
   INTEGER(KIND=JPIM)                                 :: lbounda(7)
   INTEGER(KIND=JPIM)                                 :: ubounda(7)
@@ -707,7 +690,7 @@ SUBROUTINE chain_sskin_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0,
   INTEGER(KIND=JPIM)                                 :: i5
   INTEGER(KIND=JPIM)                                 :: i6
   INTEGER(KIND=JPIM)                                 :: i7
-  TYPE(sskin_type),           POINTER                :: p
+  TYPE(rttov_skin),           POINTER                :: p
   CHARACTER                                          :: str*128
   err   = 0
   nargs = 0
@@ -850,6 +833,8 @@ SUBROUTINE chain_sskin_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0,
                 ENDIF
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%FASTEM", a1 = p%fastem )
                 IF( err .NE. 0 ) RETURN
+                CALL chain_real_JPRB( err, chn, trim( str ) // "%FOAM_FRACTION", a0 = p%foam_fraction )
+                IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%SALINITY", a0 = p%salinity )
                 IF( err .NE. 0 ) RETURN
                 CALL chain_real_JPRB( err, chn, trim( str ) // "%T", a0 = p%t )
@@ -864,27 +849,27 @@ SUBROUTINE chain_sskin_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0,
   RETURN
   999 CONTINUE
   err = errorstatus_fatal
-END SUBROUTINE chain_sskin_type
-SUBROUTINE chain_s2m_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p1, p2, p3, p4, p5, p6, p7 )
+END SUBROUTINE chain_rttov_skin
+SUBROUTINE chain_rttov_s2m( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p1, p2, p3, p4, p5, p6, p7 )
   INTEGER(KIND=JPIM),                INTENT(OUT)   :: err
   TYPE(chain),                       INTENT(INOUT) :: chn
   CHARACTER,                         INTENT(IN)    :: name*( * )
-  TYPE(s2m_type), OPTIONAL, TARGET,  INTENT(IN)    :: a0
-  TYPE(s2m_type), OPTIONAL, TARGET,  INTENT(IN)    :: a1(:)
-  TYPE(s2m_type), OPTIONAL, TARGET,  INTENT(IN)    :: a2(:,:)
-  TYPE(s2m_type), OPTIONAL, TARGET,  INTENT(IN)    :: a3(:,:,:)
-  TYPE(s2m_type), OPTIONAL, TARGET,  INTENT(IN)    :: a4(:,:,:,:)
-  TYPE(s2m_type), OPTIONAL, TARGET,  INTENT(IN)    :: a5(:,:,:,:,:)
-  TYPE(s2m_type), OPTIONAL, TARGET,  INTENT(IN)    :: a6(:,:,:,:,:,:)
-  TYPE(s2m_type), OPTIONAL, TARGET,  INTENT(IN)    :: a7(:,:,:,:,:,:,:)
-  TYPE(s2m_type), OPTIONAL, POINTER                :: p0
-  TYPE(s2m_type), OPTIONAL, POINTER                :: p1(:)
-  TYPE(s2m_type), OPTIONAL, POINTER                :: p2(:,:)
-  TYPE(s2m_type), OPTIONAL, POINTER                :: p3(:,:,:)
-  TYPE(s2m_type), OPTIONAL, POINTER                :: p4(:,:,:,:)
-  TYPE(s2m_type), OPTIONAL, POINTER                :: p5(:,:,:,:,:)
-  TYPE(s2m_type), OPTIONAL, POINTER                :: p6(:,:,:,:,:,:)
-  TYPE(s2m_type), OPTIONAL, POINTER                :: p7(:,:,:,:,:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, TARGET,  INTENT(IN)   :: a0
+  TYPE(rttov_s2m), OPTIONAL, TARGET,  INTENT(IN)   :: a1(:)
+  TYPE(rttov_s2m), OPTIONAL, TARGET,  INTENT(IN)   :: a2(:,:)
+  TYPE(rttov_s2m), OPTIONAL, TARGET,  INTENT(IN)   :: a3(:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, TARGET,  INTENT(IN)   :: a4(:,:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, TARGET,  INTENT(IN)   :: a5(:,:,:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, TARGET,  INTENT(IN)   :: a6(:,:,:,:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, TARGET,  INTENT(IN)   :: a7(:,:,:,:,:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, POINTER               :: p0
+  TYPE(rttov_s2m), OPTIONAL, POINTER               :: p1(:)
+  TYPE(rttov_s2m), OPTIONAL, POINTER               :: p2(:,:)
+  TYPE(rttov_s2m), OPTIONAL, POINTER               :: p3(:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, POINTER               :: p4(:,:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, POINTER               :: p5(:,:,:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, POINTER               :: p6(:,:,:,:,:,:)
+  TYPE(rttov_s2m), OPTIONAL, POINTER               :: p7(:,:,:,:,:,:,:)
   INTEGER(KIND=JPIM)                               :: nargs
   INTEGER(KIND=JPIM)                               :: lbounda(7)
   INTEGER(KIND=JPIM)                               :: ubounda(7)
@@ -895,7 +880,7 @@ SUBROUTINE chain_s2m_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p
   INTEGER(KIND=JPIM)                               :: i5
   INTEGER(KIND=JPIM)                               :: i6
   INTEGER(KIND=JPIM)                               :: i7
-  TYPE(s2m_type),           POINTER                :: p
+  TYPE(rttov_s2m),           POINTER               :: p
   CHARACTER                                        :: str*128
   err   = 0
   nargs = 0
@@ -1060,7 +1045,7 @@ SUBROUTINE chain_s2m_type( err, chn, name, a0, a1, a2, a3, a4, a5, a6, a7, p0, p
   RETURN
   999 CONTINUE
   err = errorstatus_fatal
-END SUBROUTINE chain_s2m_type
+END SUBROUTINE chain_rttov_s2m
 
 
 END MODULE

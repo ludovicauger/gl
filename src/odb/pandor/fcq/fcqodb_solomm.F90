@@ -12,15 +12,14 @@ SUBROUTINE fcqodb_solomm(CD_NOMBASE)
 
 !  - 0 -  Declaration des variables
 !----------------------------------
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
 USE FCQODB_MODULE
 USE VARNO_MODULE, ONLY : VARNO
-USE YOMVNMB, ONLY   : NVNUMB
 implicit none
-#include "getdb.h"
-#include "putdb.h"
+#include "getdb.intfb.h"
+#include "putdb.intfb.h"
 
 CHARACTER(LEN=4) ,INTENT(IN) :: CD_NOMBASE 
 INTEGER(KIND=JPIM)           :: icq(30), ilela(30)
@@ -28,11 +27,11 @@ INTEGER(KIND=JPIM)           :: info(2), I_NBOBS, jobs, jw, ip, idecod, ictyp(6)
 INTEGER(KIND=JPIM)           :: idatobs, iheurobs, iamend, ipass
 INTEGER(KIND=JPIM)           :: ivnm, iflg, idsta, idev1, icln, icql, icu 
 INTEGER(KIND=jpim)           :: NbObsValid
-REAL(KIND=JPRB)              :: zinfo(0), zlat, zlon
+REAL(KIND=JPRD)              :: zlat, zlon
 CHARACTER(LEN=54)            :: CL_CENTETE
 CHARACTER(LEN=8)             :: clindic
 CHARACTER(LEN=20)            :: cdata(6)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRD) :: ZHOOK_HANDLE
 
 #include "fcqodb_fonction.func.h"
 #include "openmp_obs.h"
@@ -52,7 +51,7 @@ cdata(6) = 'SOLOMM              ' ; ictyp(6) = 24
 boucle_data : do jdata=1,6
   info(:) = 0
   I_NBOBS = 0
-  call getdb('FCQ',0,I_NBOBS,info,0,zinfo,0,-1,-1,-1,1,ictyp(jdata),-1)  
+  call getdb('FCQ',0,I_NBOBS,info,0,-1,-1,-1,1,ictyp(jdata),-1)  
   if(I_NBOBS == 0) GOTO 100
   NbObsValid = count(ROBHDR(1:I_NBOBS,MDB_BUFRTYPE_AT_HDR) /= rmdi)
   if (NbObsValid == 0) GOTO 100
@@ -158,7 +157,7 @@ boucle_data : do jdata=1,6
 
   enddo boucle_obs
 100 continue
-  call putdb('FCQ',0,I_NBOBS,info,0,zinfo,0)
+  call putdb('FCQ',0,I_NBOBS,info,0)
 enddo boucle_data
 
 IF (LHOOK) CALL DR_HOOK('FCQODB_SOLOMM',1,ZHOOK_HANDLE)

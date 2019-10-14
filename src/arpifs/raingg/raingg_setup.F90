@@ -1,4 +1,4 @@
-SUBROUTINE RAINGG_SETUP(YDDIM)
+SUBROUTINE RAINGG_SETUP(YDDIM,YDRIP)
 
 !**** Set up constants for rain gauge assimilation
 
@@ -21,23 +21,26 @@ USE PARKIND1, ONLY : JPIM, JPRB
 !* others
 USE YOMHOOK , ONLY : LHOOK,   DR_HOOK
 USE YOMRAINGG, ONLY : RLIMIT_SD, RR_MIN, REPSLOG,&
-                   & NACCLX, KACCL, KACCLT, NACCP, NACCST, NACCEND, NACCTOT,&
-                   & KREPTYP, RACCPR3
-USE YOMRIP  , ONLY : YRRIP
+                    & NACCLX, KACCL, KACCLT, NACCP, NACCST, NACCEND, NACCTOT,&
+                    & KREPTYP, RACCPR3
+USE YOMRIP  , ONLY : TRIP
 USE YOMLUN  , ONLY : NULOUT
 
 ! -------------------------------------------------------------------------
 
 IMPLICIT NONE      
 
-TYPE(TDIM) , INTENT(INOUT) :: YDDIM
+TYPE(TDIM), INTENT(IN) :: YDDIM
+TYPE(TRIP) ,INTENT(INOUT):: YDRIP
+
 INTEGER (KIND=JPIM) :: IACC, IACCL, IACCP, ITCONV, IWINDOW_4D
 
 REAL (KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('RAINGG_SETUP',0,ZHOOK_HANDLE)
-ASSOCIATE(NPROMA=>YDDIM%NPROMA, NGPBLKS=>YDDIM%NGPBLKS)
+ASSOCIATE(NPROMA=>YDDIM%NPROMA, NGPBLKS=>YDDIM%NGPBLKS,&
+        & TSTEP=>YDRIP%TSTEP, NSTOP=>YDRIP%NSTOP)
 ! -------------------------------------------------------------------------
 
 !* Set default constants
@@ -59,7 +62,7 @@ KREPTYP = (/39003, 39004, 39005/)
 NACCTOT=0
 NACCP(:)=0
 ! Length of 4D-Var window (in hours)
-IWINDOW_4D = YRRIP%NSTOP * INT(YRRIP%TSTEP) / 3600
+IWINDOW_4D = NSTOP * INT(TSTEP) / 3600
 DO IACCL=1,NACCLX
   IF (KACCL(IACCL) <= IWINDOW_4D) THEN
     NACCP(IACCL) = KACCL(IACCL) * (IWINDOW_4D / KACCL(IACCL) - 1) + 1
@@ -74,7 +77,7 @@ ENDDO
 
 ! Determine first and last model time steps and length (in hours) 
 ! of each rain accumulation period.
-ITCONV=INT(3600._JPRB/YRRIP%TSTEP)
+ITCONV=INT(3600._JPRB/TSTEP)
 IACC=0
 WRITE (NULOUT,*) '      iacc    naccst   naccend    kacclt'
 IF (NACCTOT > 0) THEN
@@ -95,7 +98,7 @@ ENDIF
 ! Allocate global array for precipitation accumulations in NL 
 ! and their associated perturbations in TL & AD.
 IF (.NOT.ALLOCATED(RACCPR3)) THEN
-  ALLOCATE(RACCPR3(NPROMA,NACCTOT,NGPBLKS))
+  ALLOCATE(RACCPR3(NPROMA,NSTOP,NGPBLKS))
   WRITE (NULOUT,*) 'Allocated array RACCPR3 ',SIZE(RACCPR3),SHAPE(RACCPR3)
   RACCPR3 (:,:,:) = 0.0_JPRB
 ENDIF

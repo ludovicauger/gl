@@ -15,7 +15,7 @@
 
 MODULE bator_datetime_mod
 
-USE PARKIND1, ONLY     : jprb,jpib,jpim
+USE PARKIND1, ONLY     : jprb,jpib,jpim, jprd
 USE YOMHOOK , ONLY     : lhook, Dr_Hook
 
 IMPLICIT NONE
@@ -58,7 +58,7 @@ CONTAINS
 FUNCTION NewDateFromArray(date)
 TYPE(TDate)                      :: NewDateFromArray
 INTEGER,DIMENSION(6),INTENT(IN)  :: date
-REAL(KIND=jprb)                  :: zhook_handle
+REAL(KIND=jprd)                  :: zhook_handle
 
 IF (lhook) CALL dr_hook('New_DateFromArray',0,zhook_handle)
 
@@ -73,7 +73,7 @@ IF (lhook) CALL dr_hook('NewDateFromArray',1,zhook_handle)
 END FUNCTION
 
 
-! Fonctions d'initialisation d'un objet date à partir de chaines
+! Fonctions d'initialisation d'un objet date a partir de chaines
 ! --------------------------------------------------------------------------------------------------
 
 FUNCTION NewDateFromString(date,time)
@@ -82,7 +82,7 @@ CHARACTER(LEN=*),INTENT(IN)      :: date
 CHARACTER(LEN=*),INTENT(IN)      :: time
 INTEGER,DIMENSION(6)             :: dateout
 INTEGER                          :: ret1, ret2
-REAL(KIND=jprb)                  :: zhook_handle
+REAL(KIND=jprd)                  :: zhook_handle
 
 IF (lhook) CALL dr_hook('NewDateFromString',0,zhook_handle)
 
@@ -111,7 +111,7 @@ INTEGER(KIND=jpim),INTENT(IN)    :: date
 INTEGER(KIND=jpim),INTENT(IN)    :: time
 INTEGER,DIMENSION(6)             :: dateout
 INTEGER                          :: ret1, ret2
-REAL(KIND=jprb)                  :: zhook_handle
+REAL(KIND=jprd)                  :: zhook_handle
 
 IF (lhook) CALL dr_hook('NewDateFromInteger',0,zhook_handle)
 
@@ -136,7 +136,7 @@ FUNCTION DateToJulien(date)
 INTEGER                         :: DateToJulien
 INTEGER,DIMENSION(6),INTENT(IN) :: date
 INTEGER                         :: AA,MM,JJ,CC
-REAL(KIND=jprb)                 :: zhook_handle
+REAL(KIND=jprd)                 :: zhook_handle
 
 IF (lhook) CALL dr_hook('DateToJulien',0,zhook_handle)
 
@@ -164,7 +164,7 @@ END FUNCTION
 FUNCTION HeureToSeconds(date)
 INTEGER                         :: HeureToSeconds
 INTEGER,DIMENSION(6),INTENT(IN) :: date
-REAL(KIND=jprb)                 :: zhook_handle
+REAL(KIND=jprd)                 :: zhook_handle
 
 IF (lhook) CALL dr_hook('HeureToSeconds',0,zhook_handle)
 
@@ -181,7 +181,7 @@ END FUNCTION
 FUNCTION DateToSeconds(jj,hh)
 INTEGER(Big)       :: DateToSeconds
 INTEGER,INTENT(IN) :: jj,hh
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('DateToSeconds',0,zhook_handle)
 
@@ -198,7 +198,7 @@ END FUNCTION
 FUNCTION IsBissextile(an)
 INTEGER             :: IsBissextile
 INTEGER, INTENT(IN) :: an
-REAL(KIND=jprb)     :: zhook_handle
+REAL(KIND=jprd)     :: zhook_handle
 
 IF (lhook) CALL dr_hook('IsBissextile',0,zhook_handle)
 
@@ -219,7 +219,7 @@ END FUNCTION IsBissextile
 FUNCTION IsInIntervalle(x,BorneInf,BorneSup)
 LOGICAL            :: IsInIntervalle
 INTEGER,INTENT(IN) :: x, BorneInf, BorneSup
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('IsInIntervalle',0,zhook_handle)
 
@@ -240,7 +240,7 @@ END FUNCTION IsInIntervalle
 FUNCTION NbreJourMois(mo,an)
 INTEGER             :: NbreJourMois
 INTEGER, INTENT(IN) :: mo,an
-REAL(KIND=jprb)     :: zhook_handle
+REAL(KIND=jprd)     :: zhook_handle
 
 IF (lhook) CALL dr_hook('NbreJourMois',0,zhook_handle)
 
@@ -265,7 +265,7 @@ FUNCTION DateTabVerify(date)
 LOGICAL                         :: DateTabVerify
 INTEGER,DIMENSION(6),INTENT(IN) :: date
 INTEGER                         :: jo,mo,an,he,mi,se
-REAL(KIND=jprb)                 :: zhook_handle
+REAL(KIND=jprd)                 :: zhook_handle
 
 IF (lhook) CALL dr_hook('DateTabVerify',0,zhook_handle)
 
@@ -290,7 +290,7 @@ END FUNCTION
 FUNCTION DateTDateVerify(date)
 LOGICAL                ::DateTDateVerify
 TYPE(TDate),INTENT(IN) :: date
-REAL(KIND=jprb)        :: zhook_handle
+REAL(KIND=jprd)        :: zhook_handle
 
 IF (lhook) CALL dr_hook('DateTDateVerify',0,zhook_handle)
 
@@ -311,7 +311,7 @@ END FUNCTION
 FUNCTION YearVerify(an)
 LOGICAL            :: YearVerify
 INTEGER,INTENT(IN) :: an
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('YearVerify',0,zhook_handle)
 
@@ -325,7 +325,7 @@ END FUNCTION
 FUNCTION MonthVerify(mo)
 LOGICAL             :: MonthVerify
 INTEGER, INTENT(IN) :: mo
-REAL(KIND=jprb)     :: zhook_handle
+REAL(KIND=jprd)     :: zhook_handle
 
 IF (lhook) CALL dr_hook('MonthVerify',0,zhook_handle)
 
@@ -339,7 +339,7 @@ END FUNCTION
 FUNCTION DayVerify(jo,mo,an)
 LOGICAL             :: DayVerify
 INTEGER, INTENT(IN) :: jo,mo,an
-REAL(KIND=jprb)     :: zhook_handle
+REAL(KIND=jprd)     :: zhook_handle
 
 IF (lhook) CALL dr_hook('DayVerify',0,zhook_handle)
 
@@ -353,7 +353,7 @@ END FUNCTION
 FUNCTION HourVerify(he)
 LOGICAL            :: HourVerify
 INTEGER,INTENT(IN) :: he
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('HourVerify',0,zhook_handle)
 
@@ -367,7 +367,7 @@ END FUNCTION
 FUNCTION MinSecVerify(MiSe)
 LOGICAL            :: MinSecVerify
 INTEGER,INTENT(IN) :: MiSe
-REAL(KIND=jprb)    :: zhook_handle
+REAL(KIND=jprd)    :: zhook_handle
 
 IF (lhook) CALL dr_hook('MinSecVerify',0,zhook_handle)
 
@@ -385,7 +385,7 @@ SUBROUTINE JulienToDate(xdate,jj,mm,an)
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER,INTENT(OUT)    :: jj,mm,an
 INTEGER                :: Z,A,B,C,D,E
-REAL(KIND=jprb)        :: zhook_handle
+REAL(KIND=jprd)        :: zhook_handle
 
 IF (lhook) CALL dr_hook('JulienToDate',0,zhook_handle)
 
@@ -418,7 +418,7 @@ SUBROUTINE SecondsToHeure(xdate,he,mi,se)
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER,INTENT(OUT)    :: he,mi,se
 INTEGER                :: sec
-REAL(KIND=jprb)        :: zhook_handle
+REAL(KIND=jprd)        :: zhook_handle
 
 IF (lhook) CALL dr_hook('SecondsToHeure',0,zhook_handle)
 
@@ -439,7 +439,7 @@ FUNCTION AddDate(date,seconds)
 TYPE(TDate)                   :: AddDate
 TYPE(TDate),INTENT(IN)        :: date
 INTEGER(KIND=jpib),INTENT(IN) :: seconds
-REAL(KIND=jprb)               :: zhook_handle
+REAL(KIND=jprd)               :: zhook_handle
 
 IF (lhook) CALL dr_hook('AddDate',0,zhook_handle)
 
@@ -465,7 +465,7 @@ END FUNCTION
 FUNCTION DiffDate(date1, date2)
 INTEGER(KIND=jpib)    :: DiffDate
 TYPE(TDate),INTENT(IN):: date1, date2
-REAL(KIND=jprb)       :: zhook_handle
+REAL(KIND=jprd)       :: zhook_handle
 
 IF (lhook) CALL dr_hook('Diff_Date',0,zhook_handle)
 
@@ -481,7 +481,7 @@ END FUNCTION
 SUBROUTINE PrintDate(xdate)
 TYPE(TDate),INTENT(IN) :: xdate
 INTEGER                :: jo,mo,an,he,mi,se
-REAL(KIND=jprb)        :: zhook_handle
+REAL(KIND=jprd)        :: zhook_handle
 
 IF (lhook) CALL dr_hook('PrintDate',0,zhook_handle)
 
@@ -501,7 +501,7 @@ END SUBROUTINE PrintDate
 FUNCTION ReturnDateArray(xdate)
 TYPE(TDate),INTENT(IN)           :: xdate
 INTEGER,DIMENSION(6)             :: ReturnDateArray
-REAL(KIND=jprb)                  :: zhook_handle
+REAL(KIND=jprd)                  :: zhook_handle
 
 IF (lhook) CALL dr_hook('ReturnDateArray',0,zhook_handle)
 
@@ -527,7 +527,11 @@ TYPE(TDate)                          :: WinBegin, WinEnd, CenterBegin, CenterEnd
 INTEGER(KIND=jpim)                   :: NbSlotsBefore, NbSlotsAfter, ReliquatBefore, ReliquatAfter
 INTEGER(KIND=jpib)                   :: StdLen, LastLen
 INTEGER(KIND=jpim)                   :: i
+<<<<<<< HEAD
 REAL(KIND=jprb)                      :: zhook_handle
+=======
+REAL(KIND=jprd)                      :: zhook_handle
+>>>>>>> mf-CY46T1_bf.02
 
 IF (LHOOK) CALL DR_HOOK('CREATEFICDATE',0,ZHOOK_HANDLE)
 
@@ -597,7 +601,7 @@ FUNCTION VerifDate(kdate,TabSlots)
   TYPE(TDate),DIMENSION(:),INTENT(IN) :: TabSlots
   INTEGER(KIND=JPIM), INTENT(IN)      :: kdate(6)
   TYPE(TDate)                         :: ObsDate
-  REAL(KIND=JPRB)                     :: ZHOOK_HANDLE
+  REAL(KIND=JPRD)                     :: ZHOOK_HANDLE
   IF (LHOOK) CALL DR_HOOK('VERIFDATE',0,ZHOOK_HANDLE)
 
   VerifDate = .TRUE.

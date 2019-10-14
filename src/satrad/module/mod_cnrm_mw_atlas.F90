@@ -1,887 +1,379 @@
+! Description:
+!> @file
+!!   Subroutines for METEO-FRANCE CNRM MW emissivity atlas
+!
+!> @brief
+!!   Subroutines for METEO-FRANCE CNRM MW emissivity atlas
+!!
+!! @details
+!!   It is intended that this atlas be used via the RTTOV interface
+!!   rather than by calling these subroutines directly.
+!!
+!!   Atlas data are stored in HDF5 files, one file per month/year/instrument
+!!
+!!   References:
+!!   Karbou, F., E.Gerard, and F. Rabier, 2006: Microwave land emissivity and
+!!   skin temperature for AMSU-A and -B assimilation over land, Q.J.R.
+!!   Meteorol. Soc. 132, No. 620, Part A, pp. 2333-2355(23), doi:10.1256/qj.05.216
+!!
+!!   Karbou, F., E. Gerard, and F. Rabier, 2010: Global 4DVAR assimilation and
+!!   forecast experiments using AMSU observations over land. Part I: Impacts of
+!!   various land surface emissivity parameterizations. Wea. Forecasting, 25, 5-19.
+!!
+!
+! Copyright:
+!    This software was developed within the context of
+!    the EUMETSAT Satellite Application Facility on
+!    Numerical Weather Prediction (NWP SAF), under the
+!    Cooperation Agreement dated 25 November 1998, between
+!    EUMETSAT and the Met Office, UK, by one or more partners
+!    within the NWP SAF. The partners in the NWP SAF are
+!    the Met Office, ECMWF, KNMI and MeteoFrance.
+!
+!    Copyright 2016, EUMETSAT, All Rights Reserved.
 !
 MODULE mod_cnrm_mw_atlas
-  ! Description:
-  !   Data and routines for MW emissivity atlas METEO-FRANCE CNRM.
-  ! 
-  !   Following hypothesis is done:
-  !   Altas is ordered in latitude, longitude:
-  !     all longitudes for a given latitude, next latitude etc...
-  !
-  ! Karbou, F., E. Gérard, and F. Rabier, 2006, 
-  ! Microwave land emissivity and skin temperature for AMSU-A and -B assimilation over land,
-  ! Q. J. R.Meteorol. Soc., vol. 132, No. 620, Part A, pp.2333-2355(23). 
-  !
-  ! Copyright:
-  !    This software was developed within the context of
-  !    the EUMETSAT Satellite Application Facility on
-  !    Numerical Weather Prediction (NWP SAF), under the
-  !    Cooperation Agreement dated 25 November 1998, between
-  !    EUMETSAT and the Met Office, UK, by one or more partners
-  !    within the NWP SAF. The partners in the NWP SAF are
-  !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !
-  !    Copyright 2010, EUMETSAT, All Rights Reserved.
-  !
-  ! Method:
-  !
-  ! Current Code Owner: SAF NWP
-  !
-  ! History:
-  ! Version   Date     Comment
-  ! -------   ----     -------
-  !  1.0      27/05/2010  Created, based on IFS/Arpege code (J. Hocking P. Brunel)
-  !           22/11/2010  Change 30deg zenith angle threshold to 40deg (P. Brunel)
-  !           21/05/2014  Rename subroutines LAND_SSMI(S) to ATLAS_LAND_SSMI(S)
-  !                       (norm checker problem)
-  !
-  ! Code Description:
-  !   Language:           Fortran 90.
-  !   Software Standards: "European Standards for Writing and
-  !     Documenting Exchangeable Fortran 90 Code".
-  !
-  ! Declarations:
-  ! Modules used:
-  !
+
 #include "throw.h"
 
-  USE parkind1, Only : jpim, jprb, jplm
-  Use rttov_types, Only : rttov_coef
-  Use rttov_const, Only :  &
+  USE parkind1, ONLY : jpim, jpis, jprb, jplm
+  USE rttov_types, ONLY : rttov_coef
+  USE rttov_const, ONLY :  &
         errorstatus_fatal, &
         inst_id_amsua,     &
         inst_id_amsub,     &
         inst_id_mhs,       &
         inst_id_ssmi,      &
         inst_id_ssmis,     &
+        inst_id_atms,      &
         inst_name
 
-  ! Disable implicit typing
+#ifdef _RTTOV_HDF
+  USE hdf5
+  USE rttov_hdf_mod, ONLY : &
+    open_hdf,             &
+    close_hdf,            &
+    is_hdf_open,          &
+    is_hdf_64bit_reals
+#endif
+
   IMPLICIT NONE
 
 #include "rttov_errorreport.intfb.h"
 
-  INTEGER(KIND=jpim) :: mw_atlas_version=200   ! Version of atlas
-  
-  ! Atlas constants (extracted from MODULE YOMEMIS of IFS/ARPEGE cy36)
-   
-  ! Emissivity from an atlas
-  ! - low angles (an1) and high angles (an2)
-  ! the parameters should be updated in case the emissivity atlases change
- 
-  INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_AN1 = 352207
-  REAL(KIND=JPRB) ,DIMENSION(12,TOT_EM_AN1)   ::  DATA_EMIS_AN1
-  integer(KIND=JPIM) :: lat_offset_an1(-90:90)
- 
-  INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_AN2 = 352207
-  REAL(KIND=JPRB) ,DIMENSION(12,TOT_EM_AN2)   ::  DATA_EMIS_AN2
-  integer(KIND=JPIM) :: lat_offset_an2(-90:90)
+  TYPE cnrm_mw_atlas_data
+    PRIVATE
+    INTEGER(KIND=jpis), POINTER :: emissivity(:,:,:,:)
+    REAL(KIND=jprb),    POINTER :: frequencies(:)
+    INTEGER(KIND=jpim), POINTER :: polarisation(:)
+    REAL(KIND=jprb),    POINTER :: freq_range_min(:)
+    REAL(KIND=jprb),    POINTER :: freq_range_max(:)
+    REAL(KIND=jprb),    POINTER :: zenith_angles(:)
+    REAL(KIND=jprb)             :: emis_offset
+    REAL(KIND=jprb)             :: emis_scale
+    REAL(KIND=jprb)             :: lat_start
+    REAL(KIND=jprb)             :: lat_step
+    REAL(KIND=jprb)             :: lat_stop
+    REAL(KIND=jprb)             :: lon_start
+    REAL(KIND=jprb)             :: lon_step
+    REAL(KIND=jprb)             :: lon_stop
+    INTEGER(KIND=jpim)          :: month
+    INTEGER(KIND=jpim)          :: version_id
+    INTEGER(KIND=jpim)          :: inst_id
+    INTEGER(KIND=jpim)          :: year
+    CHARACTER(LEN=32)           :: instrument
+  END TYPE cnrm_mw_atlas_data
 
-  INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_SSMIS = 186198
-  REAL(KIND=JPRB) ,DIMENSION(20,TOT_EM_SSMIS)   ::  ATLAS_SSMIS
-  integer(KIND=JPIM) :: lat_offset_ssmis(-90:90)
-
-  INTEGER(KIND=JPIM) , PARAMETER :: TOT_EM_SSMI = 322156
-  REAL(KIND=JPRB) ,DIMENSION(18,TOT_EM_SSMI)   ::  ATLAS_SSMI
-  integer(KIND=JPIM) :: lat_offset_ssmi(-90:90)
- 
 CONTAINS
 
 !------------------------------------------
 ! Routines for initialising database
 !------------------------------------------
-  
+
   SUBROUTINE rttov_cnrmmwemis_init( &
-        &             path,       &! in
-        &             imonth,     &! in
-        &             coef,       &! in
-        &             err         )! out
-                   
-    Implicit None
-#include "rttov_opencoeff.intfb.h"
+                      path,       &! in
+                      imonth,     &! in
+                      year,       &! in
+                      atlas,      &! inout
+                      coef,       &! in
+                      verbose,    &! in
+                      err         )! out
 
-    Character (len=*),  Intent(in)  :: path
-    Integer(Kind=jpim), Intent(in)  :: imonth
-    TYPE(rttov_coef),   INTENT(IN)  :: coef
-    Integer(Kind=jpim), Intent(out) :: err
+   USE rttov_unix_env, ONLY : rttov_upper_case
 
-    
-    Integer(Kind=jpim) ::  file_id
-    Character (len=300) :: fn
-    Character (len=2) :: cmonth
+    CHARACTER(LEN=*),         INTENT(IN)    :: path
+    INTEGER(KIND=jpim),       INTENT(IN)    :: imonth
+    INTEGER(KIND=jpim),       INTENT(IN)    :: year
+    TYPE(cnrm_mw_atlas_data), INTENT(INOUT) :: atlas
+    TYPE(rttov_coef),         INTENT(IN)    :: coef
+    LOGICAL(KIND=jplm),       INTENT(IN)    :: verbose
+    INTEGER(KIND=jpim),       INTENT(OUT)   :: err
 
-    Logical(Kind=jplm) :: file_exists
-TRY
-    write(cmonth,"(i2.2)") imonth
-     
-    !----------------------------------------------------------------------------
+    CHARACTER(LEN=300) :: fn
+    CHARACTER(LEN=2)   :: cmonth
+    CHARACTER(LEN=4)   :: cyear
+    CHARACTER(LEN=9)   :: iname
+    CHARACTER(LEN=256) :: msg
 
-    IF ( coef%id_inst == inst_id_amsua .or. &
-       & coef%id_inst == inst_id_amsub .or. &
-       & coef%id_inst == inst_id_mhs   ) THEN
+    LOGICAL(KIND=jplm) :: file_exists
+#ifdef _RTTOV_HDF
+    LOGICAL(KIND=jplm) :: hdf_was_open, hdf_was_64bit_reals
+#endif
+    TRY
+    CALL rttov_cnrm_nullify_pointers(atlas)
 
-      fn=path//'AMSU_CNRM_'//cmonth//'_atlas_an1.dat'
-      Inquire(FILE=fn, EXIST=file_exists)
-      If ( .Not. file_exists ) err = errorstatus_fatal
-      THROWM( ERR .NE. 0, "CNRM Atlas file"//TRIM(fn)//" not found" )
+#ifdef _RTTOV_HDF
+    hdf_was_open = is_hdf_open
+    hdf_was_64bit_reals = is_hdf_64bit_reals
+    CALL open_hdf(.TRUE._jplm, err)
+    THROW(err.NE.0)
+#else
+    err = errorstatus_fatal
+    THROWM(err.NE.0,'RTTOV must be compiled with HDF5 to use the CNRM atlas')
+#endif
 
-      file_id = 0
-      Call rttov_opencoeff ( ERR, fn, file_id ) 
-      THROWM( ERR .NE. 0, "Open CNRM Atlas file"//TRIM(fn) )
+    IF (coef%id_inst == inst_id_amsua .OR. &
+        coef%id_inst == inst_id_amsub .OR. &
+        coef%id_inst == inst_id_mhs   .OR. &
+        coef%id_inst == inst_id_ssmis .OR. &
+        coef%id_inst == inst_id_atms) THEN
 
-      INFO( "Using CNRM means "//TRIM(fn))
+      IF (year > 1970) THEN
+        WRITE(cyear, '(i4)') year
+      ELSE
+        cyear = '2015'
+      ENDIF
+      WRITE(cmonth, '(i2.2)') imonth
+      CALL rttov_upper_case(iname, inst_name(coef%id_inst))
+      IF (TRIM(iname) == 'MHS') iname = 'AMSUB'
 
-      READ(file_id,*, iostat=ERR) DATA_EMIS_AN1
-      THROWM(err.ne.0,"io status while reading DATA_EMIS_AN1 ")
+      !----------------------------------------------------------------------------
+      ! reading the data of CNRM MW Land Surface Global Emissivity
+      !----------------------------------------------------------------------------
+      fn = TRIM(path)//'CNRM_MWEMIS_'//TRIM(iname)//'_'//cyear//cmonth//'.H5'
+      INQUIRE(FILE=fn, EXIST=file_exists)
+      IF (file_exists) THEN
+#ifdef _RTTOV_HDF
+        CALL rttov_cnrm_read_coefs(err, TRIM(fn), atlas)
+#endif
+        THROW(err.NE.0)
+      ELSE
+        err = errorstatus_fatal
+        THROWM(err.NE.errorstatus_success,'CNRM atlas file not found: '//TRIM(fn))
+      ENDIF
+      IF (verbose) INFO('Using CNRM coefs: '//TRIM(fn))
 
-      CLOSE (unit=file_id)
-
-      call rttov_cnrmmwemis_lat_limits ( data_emis_an1, lat_offset_an1 ) 
-
-
-      fn=path//'AMSU_CNRM_'//cmonth//'_atlas_an2.dat'
-      Inquire(FILE=fn, EXIST=file_exists)
-      If ( .Not. file_exists ) err = errorstatus_fatal
-      THROWM( ERR .NE. 0, "CNRM Atlas file"//TRIM(fn)//" not found" )
-
-      file_id = 0
-      Call rttov_opencoeff ( ERR, fn, file_id ) 
-      THROWM( ERR .NE. 0, "Open CNRM Atlas file"//TRIM(fn) )
-
-      INFO( "Using CNRM means "//TRIM(fn))
-
-      READ(file_id,*, iostat=ERR) DATA_EMIS_AN2
-      THROWM(err.ne.0,"io status while reading DATA_EMIS_AN2 ")
-
-      CLOSE (unit=file_id)
-
-      call rttov_cnrmmwemis_lat_limits ( data_emis_an2, lat_offset_an2 )
- 
-
-    ELSE IF ( coef%id_inst == inst_id_ssmi  ) THEN
-
-      fn=path//'SSMI_CNRM_'//cmonth//'_atlas_ssmi.dat'
-      Inquire(FILE=fn, EXIST=file_exists)
-      If ( .Not. file_exists ) err = errorstatus_fatal
-      THROWM( ERR .NE. 0, "CNRM Atlas file"//TRIM(fn)//" not found" )
-
-      file_id = 0
-      Call rttov_opencoeff ( ERR, fn, file_id ) 
-      THROWM( ERR .NE. 0, "Open CNRM Atlas file"//TRIM(fn) )
-
-      INFO( "Using CNRM means "//TRIM(fn))
-
-      READ(file_id,*, iostat=ERR) ATLAS_SSMI
-      THROWM(err.ne.0,"io status while reading ATLA_SSMI ")
-
-      CLOSE (unit=file_id)
-
-      call rttov_cnrmmwemis_lat_limits ( atlas_ssmi, lat_offset_ssmi )
-
-
-!    ELSE IF ( coef%id_inst == inst_id_ssmis  ) THEN
-!
-!      fn=path//'SSMIS_CNRM_'//cmonth//'_atlas_ssmis.dat'
-!      Inquire(FILE=fn, EXIST=file_exists)
-!      If ( .Not. file_exists ) err = errorstatus_fatal
-!      THROWM( ERR .NE. 0, "CNRM Atlas file"//TRIM(fn)//" not found" )
-!
-!      file_id = 0
-!      Call rttov_opencoeff ( ERR, fn, file_id ) 
-!      THROWM( ERR .NE. 0, "Open CNRM Atlas file"//TRIM(fn) )
-!
-!      INFO( "Using CNRM means "//TRIM(fn))
-!
-!      READ(file_id,*, iostat=ERR) ATLAS_SSMIS
-!      THROWM(err.ne.0,"io status while reading ATLA_SSMIS ")
-!
-!      CLOSE (unit=file_id)
-!
-!      call rttov_cnrmmwemis_lat_limits ( atlas_ssmis, lat_offset_ssmis )
-
-
+      IF (atlas%inst_id .NE. coef%id_inst .AND. &
+        .NOT. (coef%id_inst == inst_id_mhs .AND. atlas%inst_id == inst_id_amsub)) THEN
+        err = errorstatus_fatal
+        WRITE(msg,'(a)') 'Atlas instrument does not match coefficients: '// &
+                         TRIM(inst_name(coef%id_inst))//'  '//TRIM(inst_name(atlas%inst_id))
+        THROWM(err.NE.0,msg)
+      ENDIF
     ELSE
-
-      ERR = 1
-      THROWM(err.ne.0,"Instrument not supported "//Trim(inst_name(coef%id_inst)))
-
+      err = errorstatus_fatal
+      THROWM(err.NE.0,'Instrument not supported '//TRIM(inst_name(coef%id_inst)))
     END IF
 
-
-CATCH
-  END SUBROUTINE rttov_cnrmmwemis_init
-  
-  SUBROUTINE rttov_cnrmmwemis(    &
-                & ERR,            &
-                & id_inst,        &! in
-                & nchan,          &! in 
-                & latitude,       &! in 
-                & longitude_in,   &! in
-                & zenangle,       &! in
-                & ori_chn,        &! in 
-                & emis_out,       &! out 
-                & pbats_veg)       ! out 
-    Implicit None
-
-    Integer(Kind=jpim), Intent(out) :: err         ! Error code
-    Integer(Kind=jpim), Intent(in)  :: id_inst     ! ID instrument
-    Integer(Kind=jpim), Intent(in)  :: nchan       ! number of channels
-    Real(Kind=jprb),    Intent(in)  :: latitude    ! degrees
-    Real(Kind=jprb),    Intent(in)  :: longitude_in   ! degrees
-    Real(Kind=jprb),    Intent(in)  :: zenangle    ! zenith angle (degrees)
-    Integer(Kind=jpim), Intent(in)  :: ori_chn(:)  ! instrument channel numbers
-    Real(Kind=jprb),    Intent(out) :: emis_out(:) ! emissivity values 
-    Real(Kind=jprb),    Intent(out) :: pbats_veg   ! vegetation
-   
-    Real(Kind=jprb)    :: longitude ! in ]-180,180]
-
-    Real(Kind=jprb)    :: emis_amsua(15)
-    Real(Kind=jprb)    :: emis_amsub(5)
-    Real(Kind=jprb)    :: emis_ssmi(7)
-    Real(Kind=jprb)    :: emis_ssmis(24)
-
-    Real(Kind=jprb)    :: ze_ret3(4)
-    Real(Kind=jprb)    :: ze_ret1
-    Real(Kind=jprb)    :: zssmi_eret(7)
-    Real(Kind=jprb)    :: zssmis_eret(8)
-TRY
-
-    IF (longitude_in .gt. 180.0_jprb) Then
-      longitude = longitude_in - 360.0_jprb
-    ELSEIF (longitude_in .le. -180.0_jprb) Then
-      longitude = longitude_in + 360.0_jprb
+#ifdef _RTTOV_HDF
+    ! If HDF5 lib was open before rttov_read_coefs was called, make sure the real
+    ! kind is the same as it was previously. Otherwise close the library.
+    IF (hdf_was_open) THEN
+      CALL open_hdf(hdf_was_64bit_reals, err)
+      THROW(err.NE.0)
     ELSE
-      longitude = longitude_in
+      CALL close_hdf(err)
+      THROW(err.NE.0)
+    ENDIF
+#endif
+
+    CATCH
+  END SUBROUTINE rttov_cnrmmwemis_init
+
+
+#ifdef _RTTOV_HDF
+
+  SUBROUTINE rttov_cnrm_read_coefs(err, fn, atlas)
+
+    ! Description:
+    ! read the 0.05 degree resolution MEASURES cnrm Global Emissivty data
+    ! from the HDF5 file into memory.
+
+    INTEGER(KIND=jpim),       INTENT(OUT)   :: err
+    CHARACTER(LEN=*),         INTENT(IN)    :: fn     ! filename including full path
+    TYPE(cnrm_mw_atlas_data), INTENT(INOUT) :: atlas
+
+#include "rttov_hdf_load.intfb.h"
+    TRY
+
+    CALL rttov_hdf_load(err, fn, "/", sname="EMISSIVITY", PIS4=atlas%emissivity)
+    THROWM(err.NE.0,"Cannot load cnrm emissivity from "//TRIM(fn))
+
+    CALL rttov_hdf_load(err, fn, "/", sname="FREQUENCIES", PR1=atlas%frequencies)
+    THROWM(err.NE.0,"Cannot load cnrm FREQUENCIES from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="FREQ_RANGE_MIN", PR1=atlas%freq_range_min)
+    THROWM(err.NE.0,"Cannot load cnrm FREQUENCY RANGE MIN from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="FREQ_RANGE_MAX", PR1=atlas%freq_range_max)
+    THROWM(err.NE.0,"Cannot load cnrm FREQUENCY RANGE MAX from "//TRIM(fn))
+
+    CALL rttov_hdf_load(err, fn, "/", sname="POLARISATION", PI1=atlas%polarisation)
+    THROWM(err.NE.0,"Cannot load cnrm POLARISATION from "//TRIM(fn))
+
+    CALL rttov_hdf_load(err, fn, "/", sname="ZENITH_ANGLES", PR1=atlas%zenith_angles)
+    THROWM(err.NE.0,"Cannot load cnrm ZENITH_ANGLES from "//TRIM(fn))
+
+    CALL rttov_hdf_load(err, fn, "/", sname="EMIS_OFFSET", R0=atlas%emis_offset)
+    THROWM(err.NE.0,"Cannot load cnrm EMIS_OFFSET from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="EMIS_SCALE", R0=atlas%emis_scale)
+    THROWM(err.NE.0,"Cannot load cnrm EMIS_SCALE from "//TRIM(fn))
+
+    CALL rttov_hdf_load(err, fn, "/", sname="INSTRUMENT", C0=atlas%instrument)
+    THROWM(err.NE.0,"Cannot load cnrm INSTRUMENT from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="INST_ID", I0=atlas%inst_id)
+    THROWM(err.NE.0,"Cannot load cnrm INST_ID from "//TRIM(fn))
+
+    CALL rttov_hdf_load(err, fn, "/", sname="LAT_START", R0=atlas%lat_start)
+    THROWM(err.NE.0,"Cannot load cnrm LAT_START from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="LAT_STEP", R0=atlas%lat_step)
+    THROWM(err.NE.0,"Cannot load cnrm LAT_STEP from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="LAT_STOP", R0=atlas%lat_stop)
+    THROWM(err.NE.0,"Cannot load cnrm LAT_STOP from "//TRIM(fn))
+
+    CALL rttov_hdf_load(err, fn, "/", sname="LON_START", R0=atlas%lon_start)
+    THROWM(err.NE.0,"Cannot load cnrm LON_START from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="LON_STEP", R0=atlas%lon_step)
+    THROWM(err.NE.0,"Cannot load cnrm LON_STEP from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="LON_STOP", R0=atlas%lon_stop)
+    THROWM(err.NE.0,"Cannot load cnrm LON_STOP from "//TRIM(fn))
+
+    CALL rttov_hdf_load(err, fn, "/", sname="MONTH", I0=atlas%month)
+    THROWM(err.NE.0,"Cannot load cnrm MONTH from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="VERSION_ID", I0=atlas%version_id)
+    THROWM(err.NE.0,"Cannot load cnrm VERSION_ID from "//TRIM(fn))
+    CALL rttov_hdf_load(err, fn, "/", sname="YEAR", I0=atlas%year)
+    THROWM(err.NE.0,"Cannot load cnrm YEAR from "//TRIM(fn))
+
+    CATCH
+  END SUBROUTINE rttov_cnrm_read_coefs
+#endif
+
+  SUBROUTINE rttov_cnrmmwemis(    &
+                  err,            &! out
+                  id_inst,        &! in
+                  nchan,          &! in
+                  freq,           &! in
+                  polar,          &! in
+                  atlas,          &! in
+                  latitude,       &! in
+                  longitude_in,   &! in
+                  zenangle,       &! in
+                  emis_out)        ! out
+
+    INTEGER(KIND=jpim),       INTENT(OUT) :: err             ! Error code
+    INTEGER(KIND=jpim),       INTENT(IN)  :: id_inst         ! ID instrument
+    INTEGER(KIND=jpim),       INTENT(IN)  :: nchan           ! number of channels
+    REAL(KIND=jprb),          INTENT(IN)  :: freq(nchan)     ! channel frequencies (GHz)
+    INTEGER(KIND=jpim),       INTENT(IN)  :: polar(nchan)    ! channel polarisation (FASTEM convention)
+    TYPE(cnrm_mw_atlas_data), INTENT(IN)  :: atlas           ! atlas data
+    REAL(KIND=jprb),          INTENT(IN)  :: latitude        ! degrees
+    REAL(KIND=jprb),          INTENT(IN)  :: longitude_in    ! degrees
+    REAL(KIND=jprb),          INTENT(IN)  :: zenangle        ! zenith angle (degrees)
+    REAL(KIND=jprb),          INTENT(OUT) :: emis_out(nchan) ! emissivity values
+
+    REAL(KIND=jprb)    :: longitude ! in (-180,180]
+    INTEGER(KIND=jpim) :: ilat, ilon, izen, ifreq, iz, ifr, ic
+
+    TRY
+
+    IF (id_inst .NE. atlas%inst_id .AND. &
+        .NOT. (id_inst == inst_id_mhs .AND. atlas%inst_id == inst_id_amsub)) THEN
+      err = errorstatus_fatal
+      THROWM(err.NE.0,"Atlas data initialised for different instrument to coefficients")
     ENDIF
 
-    IF ( id_inst == inst_id_amsua ) THEN
-      IF (zenangle > 40) THEN
-        CALL LAND_AMSUA_AN2(latitude,longitude,ZE_RET3,PBATS_VEG)
-      ELSE
-        CALL LAND_AMSUA_AN1(latitude,longitude,ZE_RET3,PBATS_VEG)
+    longitude = MODULO(longitude_in, 360._jprb)
+    IF (longitude > 180._jprb) longitude = longitude - 360._jprb
+
+    emis_out(:) = 0.0_jprb
+
+    ilat = NINT((latitude  - atlas%lat_start) / atlas%lat_step + 1_jpim)
+    ilon = NINT((longitude - atlas%lon_start) / atlas%lon_step + 1_jpim)
+
+    izen = 0
+    DO iz = 2, SIZE(atlas%zenith_angles)
+      IF (zenangle >= atlas%zenith_angles(iz-1) .AND. zenangle < atlas%zenith_angles(iz)) THEN
+        izen = iz - 1
       ENDIF
+    ENDDO
 
-      emis_amsua(1)    = ZE_RET3(1)
-      emis_amsua(2)    = ZE_RET3(2)
-      emis_amsua(3:14) = ZE_RET3(3)
-      emis_amsua(15)   = ZE_RET3(4)
+    IF (izen > 0) THEN
+      DO ic = 1, nchan
+        ifreq = 0
+        DO ifr = 1, SIZE(atlas%frequencies)
+          IF (atlas%polarisation(ifr) < 0_jpim) THEN
+            ! no test for polarisation
+            IF (freq(ic) >= atlas%freq_range_min(ifr) .AND. &
+                freq(ic) <= atlas%freq_range_max(ifr)) THEN
+              ifreq = ifr
+            ENDIF
+          ELSE
+            IF (freq(ic)  >= atlas%freq_range_min(ifr) .AND. &
+                freq(ic)  <= atlas%freq_range_max(ifr) .AND. &
+                polar(ic) == atlas%polarisation(ifr)) THEN
+              ifreq = ifr
+            ENDIF
+          ENDIF
+        ENDDO
+        IF (ifreq > 0) THEN
+          emis_out(ic) = atlas%emissivity(ifreq, izen, ilon, ilat) * 1._jprb / atlas%emis_scale - atlas%emis_offset
+        ENDIF
+      ENDDO
+    ENDIF
 
-      emis_out(1:nchan) = emis_amsua(ori_chn(1:nchan))
-
-    ELSE IF ( id_inst == inst_id_amsub .or. &
-            & id_inst == inst_id_mhs   ) THEN
-      IF (zenangle > 40) THEN
-        CALL LAND_AMSUB_AN2 (latitude,longitude,ZE_RET1,PBATS_VEG) 
-      ELSE
-        CALL LAND_AMSUB_AN1 (latitude,longitude,ZE_RET1,PBATS_VEG) 
-      ENDIF
-
-      emis_amsub(:) = ZE_RET1
-
-      emis_out(1:nchan) = emis_amsub(ori_chn(1:nchan))
-
-    ELSE IF ( id_inst == inst_id_ssmi  ) THEN
-      CALL ATLAS_LAND_SSMI(latitude,longitude,ZSSMI_ERET,PBATS_VEG)
-
-      emis_ssmi(:)  = ZSSMI_ERET(:)
-
-      emis_out(1:nchan) = emis_ssmi(ori_chn(1:nchan))
-      
-    ELSE IF ( id_inst == inst_id_ssmis  ) THEN
-      CALL ATLAS_LAND_SSMIS(latitude,longitude,ZSSMIS_ERET,PBATS_VEG)
-
-      emis_ssmis(1:7)   = ZSSMIS_ERET(6)
-      emis_ssmis(8:11)  = ZSSMIS_ERET(8)
-      emis_ssmis(12)    = ZSSMIS_ERET(2)
-      emis_ssmis(13)    = ZSSMIS_ERET(1)
-      emis_ssmis(14)    = ZSSMIS_ERET(3)
-      emis_ssmis(15)    = ZSSMIS_ERET(5)
-      emis_ssmis(16)    = ZSSMIS_ERET(4)
-      emis_ssmis(17)    = ZSSMIS_ERET(7)
-      emis_ssmis(18)    = ZSSMIS_ERET(8)
-      emis_ssmis(19:24) = ZSSMIS_ERET(6)
-
-      emis_out(1:nchan) = emis_ssmis(ori_chn(1:nchan))
-
-    ELSE
-
-      ERR = 1
-      THROWM(err.ne.0,"Instrument not supported "//Trim(inst_name(id_inst)))
-
-    END IF
-
-CATCH
-
+    CATCH
   END SUBROUTINE rttov_cnrmmwemis
 
-  SUBROUTINE rttov_cnrmmwemis_lat_limits ( data_emis, lat_offset )
-  ! calculates the offset in the data_emis array
-  ! for all interger latitude value
-    Implicit None
-    real(kind=jprb),    intent(in)  :: data_emis(:,:)
-    integer(kind=jpim), intent(out) :: lat_offset(-90:90)
-    integer :: last_lat, new_lat, jj
+!------------------------------------
+! Routine to deallocate atlas arrays
+!------------------------------------
+  SUBROUTINE rttov_cnrm_close_atlas(atlas)
+    TYPE(cnrm_mw_atlas_data), INTENT(INOUT) :: atlas
+
+    IF (ASSOCIATED(atlas%emissivity   )) DEALLOCATE(atlas%emissivity)
+    IF (ASSOCIATED(atlas%frequencies  )) DEALLOCATE(atlas%frequencies)
+    IF (ASSOCIATED(atlas%zenith_angles)) DEALLOCATE(atlas%zenith_angles)
+    IF (ASSOCIATED(atlas%freq_range_min)) DEALLOCATE(atlas%freq_range_min)
+    IF (ASSOCIATED(atlas%freq_range_max)) DEALLOCATE(atlas%freq_range_max)
+    IF (ASSOCIATED(atlas%polarisation  )) DEALLOCATE(atlas%polarisation)
+
+    CALL rttov_cnrm_nullify_pointers(atlas)
+
+  END SUBROUTINE rttov_cnrm_close_atlas
+
+  SUBROUTINE rttov_cnrm_nullify_pointers(atlas)
+    TYPE(cnrm_mw_atlas_data), INTENT(INOUT) :: atlas
+
+    NULLIFY(atlas%emissivity)
+    NULLIFY(atlas%frequencies)
+    NULLIFY(atlas%freq_range_min)
+    NULLIFY(atlas%freq_range_max)
+    NULLIFY(atlas%zenith_angles)
+    NULLIFY(atlas%polarisation)
+
+    atlas%emis_offset = 0.0_jprb
+    atlas%emis_scale  = 0.0_jprb
+    atlas%instrument  = "xxxx"
+    atlas%lat_start   = 0.0_jprb
+    atlas%lat_step    = 0.0_jprb
+    atlas%lat_stop    = 0.0_jprb
+    atlas%lon_start   = 0.0_jprb
+    atlas%lon_step    = 0.0_jprb
+    atlas%lon_stop    = 0.0_jprb
+    atlas%month       = 0_jpim
+    atlas%version_id  = 0_jpim
+    atlas%inst_id     = 0_jpim
+    atlas%year        = 0_jpim
+
+  END SUBROUTINE rttov_cnrm_nullify_pointers
 
-    lat_offset(:) = 1_jpim
-    last_lat      = -90_jpim
-
-    do jj = 1, SIZE(DATA_EMIS(1,:))
-      new_lat = int(DATA_EMIS(2,jj) + 90.0_jprb) -90_jpim
-      if( new_lat > last_lat ) then
-        lat_offset(last_lat+1:new_lat) = jj
-        last_lat = new_lat
-      end if
-    end do
-
-    if (last_lat < 90_jpim ) then
-    lat_offset(last_lat+1:) = lat_offset(last_lat) 
-    end if
-
-  END SUBROUTINE rttov_cnrmmwemis_lat_limits
-
-!=======================================================================
-!
-! Following are IFS/ARPEGE routines cleaned for:
-! Dr_HOOK 
-! Unused variables and arguments
-! Commented code
-! efficient loops with latitude limits (use of lat_offset_xxx)
-!
-!=======================================================================
-!
-SUBROUTINE LAND_AMSUA_AN1 (PLAT,PLON,E_RET,PBATS_VEG)
-
-! ROUTINE.
-! --------
-!    LAND_MF_AN1
-
-! PURPOSE.
-! --------
-!     ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE TO 
-!     INTERPOLATE SURFACE EMISSIVITY FROM AN ATLAS
-
-! INPUT.
-! ------
-!     
-!     PLAT - observation latitude
-!     PLON - observation longitude
-
-
-! OUTPUT.
-! -------
-!     E_RET- surface emissivity     
-!     PBATS_VEG- BATS vegetation type
-
-! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies   
-! should be modified according to the emissivity atlas file format
-    
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-       
-IMPLICIT NONE
-      
-REAL(KIND=JPRB), INTENT(IN)  :: PLAT
-REAL(KIND=JPRB), INTENT(IN)  :: PLON
-REAL(KIND=JPRB), INTENT(OUT) :: E_RET (4)
-REAL(KIND=JPRB), INTENT(OUT) :: PBATS_VEG
- 
-INTEGER(KIND=JPIM) indice, jj
-INTEGER(KIND=JPIM) lo, hi
-REAL(KIND=JPRB) r1,r2,r3,r4,dx,dy
-          
-! find within AMSU mean emissivity map the closet emissivity sets to the observation
-! 
-          
-r1 = 0.0
-r2 = 0.0
-r3 = 0.0
-r4 = 0.0
-indice=0
-
-lo = 1
-hi = SIZE(DATA_EMIS_AN1(1,:)) 
-if ( nint(plat) > -90 ) lo = lat_offset_an1( nint(plat)-1 )
-if ( nint(plat) <  90 ) hi = lat_offset_an1( nint(plat)+1 )
-
-do jj = lo, hi
-
-  dx = abs(DATA_EMIS_AN1(1,jj)-PLON)
-  dy = abs(DATA_EMIS_AN1(2,jj)-PLAT)
-        
-  IF ((dx <= 0.5).and.(dy <= 0.5)) then
-    IF ((DATA_EMIS_AN1(3,jj) > 0).AND.(DATA_EMIS_AN1(5,jj) > 0).AND. &
-      & (DATA_EMIS_AN1(7,jj) > 0).AND.(DATA_EMIS_AN1(9,jj) > 0)) THEN
-       indice = indice+1
-       PBATS_VEG=DATA_EMIS_AN1(11,jj)
-       IF (PBATS_VEG == 21) PBATS_VEG=14
-       r1 = r1 + DATA_EMIS_AN1(3,jj)
-       r2 = r2 + DATA_EMIS_AN1(5,jj)
-       r3 = r3 + DATA_EMIS_AN1(7,jj)
-       r4 = r4 + DATA_EMIS_AN1(9,jj)
-    endif
- ENDIF
-
-enddo
-if (indice > 0) then
-  E_RET(1)=(r1/indice)
-  E_RET(2)=(r2/indice)
-  E_RET(3)=(r3/indice)
-  E_RET(4)=(r4/indice)   
-
-else
-  PBATS_VEG=-9.09
-  if (abs(PLAT).gt.78) THEN
-    E_RET(1)=0.75
-    E_RET(2)=0.75
-    E_RET(3)=0.75
-    E_RET(4)=0.75
-  else
-    E_RET(1)=0.95005
-    E_RET(2)=0.95005
-    E_RET(3)=0.95005
-    E_RET(4)=0.95005
-  end if      
-endif
-
-END SUBROUTINE LAND_AMSUA_AN1
-
-SUBROUTINE LAND_AMSUA_AN2 (PLAT,PLON,E_RET,PBATS_VEG)
-
-! ROUTINE.
-! --------
-!    LAND_MF_AN1
-
-! PURPOSE.
-! --------
-!     ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE TO 
-!     INTERPOLATE SURFACE EMISSIVITY FROM AN ATLAS
-
-! INPUT.
-! ------
-!     
-!     PLAT - observation latitude
-!     PLON - observation longitude
-
-
-! OUTPUT.
-! -------
-!     E_RET- surface emissivity     
-!     PBATS_VEG- BATS vegetation type
-
-! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies   
-! should be modified according to the emissivity atlas file format
-         
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-       
-IMPLICIT NONE
-      
-REAL(KIND=JPRB), INTENT(IN)  :: PLAT
-REAL(KIND=JPRB), INTENT(IN)  :: PLON
-REAL(KIND=JPRB), INTENT(OUT) :: PBATS_VEG
-REAL(KIND=JPRB), INTENT(OUT) :: E_RET (4)
-     
-INTEGER(KIND=JPIM) indice, jj
-INTEGER(KIND=JPIM) lo, hi
-
-REAL(KIND=JPRB) r1,r2,r3,r4,dx,dy
-
-
-! find within AMSU mean emissivity map the closet emissivity sets to the observation
-! 
-r1 = 0.0
-r2 = 0.0
-r3 = 0.0
-r4 = 0.0
-indice=0
-
-lo = 1
-hi = SIZE(DATA_EMIS_AN2(1,:)) 
-if ( nint(plat) > -90 ) lo = lat_offset_an1( nint(plat)-1 )
-if ( nint(plat) <  90 ) hi = lat_offset_an1( nint(plat)+1 )
-
-do jj = lo, hi
-          
-  dx = abs(DATA_EMIS_AN2(1,jj)-PLON)
-  dy = abs(DATA_EMIS_AN2(2,jj)-PLAT)
-
-  IF ((dx <= 0.5).and.(dy <= 0.5)) then
-     IF ((DATA_EMIS_AN2(3,jj) > 0).AND.(DATA_EMIS_AN2(5,jj) > 0).AND. &
-       & (DATA_EMIS_AN2(7,jj) > 0).AND.(DATA_EMIS_AN2(9,jj) > 0)) THEN
-        indice = indice+1
-        PBATS_VEG=DATA_EMIS_AN2(11,jj)
-        IF (PBATS_VEG == 21) PBATS_VEG=14
-        r1 = r1 + DATA_EMIS_AN2(3,jj)
-        r2 = r2 + DATA_EMIS_AN2(5,jj)
-        r3 = r3 + DATA_EMIS_AN2(7,jj)
-        r4 = r4 + DATA_EMIS_AN2(9,jj)
-      ENDIF
-  ENDIF
-enddo
-if (indice > 0) then
-  E_RET(1)=(r1/indice)
-  E_RET(2)=(r2/indice)
-  E_RET(3)=(r3/indice)
-  E_RET(4)=(r4/indice)       
-else
-  PBATS_VEG=-9.09
-  if (abs(PLAT).gt.78) THEN
-    E_RET(1)=0.75
-    E_RET(2)=0.75
-    E_RET(3)=0.75
-    E_RET(4)=0.75
-
-  else
-    E_RET(1)=0.95005
-    E_RET(2)=0.95005
-    E_RET(3)=0.95005
-    E_RET(4)=0.95005
-
-  end if                
-endif         
-
-
-END SUBROUTINE LAND_AMSUA_AN2
-
-SUBROUTINE LAND_AMSUB_AN1 (PLAT,PLON,E_RET1,PBATS_VEG)
-
-! ROUTINE.
-! --------
-!    LAND_AMSUB_AN1
-
-! PURPOSE.
-! --------
-!     ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE TO 
-!     INTERPOLATE SURFACE EMISSIVITY FROM AN ATLAS
-
-! INPUT.
-! ------
-!     
-!     PLAT - observation latitude
-!     PLON - observation longitude
-
-
-! OUTPUT.
-! -------
-!     E_RET- surface emissivity     
-!     PBATS_VEG- BATS vegetation type
-
-! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies   
-! should be modified accoring to the emissivity atlas file format
-          
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-
-       
-IMPLICIT NONE
-      
-REAL(KIND=JPRB), INTENT(IN)  :: PLAT
-REAL(KIND=JPRB), INTENT(IN)  :: PLON
-
-REAL(KIND=JPRB), INTENT(OUT) :: PBATS_VEG
-REAL(KIND=JPRB), INTENT(OUT) :: E_RET1
-
-
-INTEGER(KIND=JPIM) indice, jj
-INTEGER(KIND=JPIM) lo, hi
-
-REAL(KIND=JPRB) r1,dx,dy
-
-
-r1 = 0.0
-indice=0
-
-lo = 1
-hi = SIZE(DATA_EMIS_AN1(1,:)) 
-if ( nint(plat) > -90 ) lo = lat_offset_an1( nint(plat)-1 )
-if ( nint(plat) <  90 ) hi = lat_offset_an1( nint(plat)+1 )
-
-do jj = lo, hi
-          
-  dx = abs(DATA_EMIS_AN1(1,jj)-PLON)
-  dy = abs(DATA_EMIS_AN1(2,jj)-PLAT)
-        
-  if ((dx <= 0.5).and.(dy <= 0.5)) then
-     IF (DATA_EMIS_AN1(9,jj) > 0) THEN
-       indice = indice+1
-       PBATS_VEG=DATA_EMIS_AN1(11,jj)
-       IF (PBATS_VEG == 21) PBATS_VEG=14
-       r1 = r1 + DATA_EMIS_AN1(9,jj)
-     ENDIF
-  endif
-
-enddo
-if (indice > 0) then
-  E_RET1=(r1/indice)
-else
-  PBATS_VEG=-9.09
-  if (abs(PLAT).gt.78) THEN
-     E_RET1=0.75
-  else
-     E_RET1=0.95005
-  end if
-endif
-
-
-END SUBROUTINE LAND_AMSUB_AN1
-
-SUBROUTINE LAND_AMSUB_AN2 (PLAT,PLON,E_RET1,PBATS_VEG)
-
-! ROUTINE.
-! --------
-!    LAND_AMSUA_AN2
-
-! PURPOSE.
-! --------
-!     ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE TO 
-!     INTERPOLATE SURFACE EMISSIVITY FROM AN ATLAS
-
-! INPUT.
-! ------
-!     
-!     PLAT - observation latitude
-!     PLON - observation longitude
-
-
-! OUTPUT.
-! -------
-!     E_RET- surface emissivity     
-!     PBATS_VEG- BATS vegetation type
-
-! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies   
-! should be modified according to the emissivity atlas file format    
-      
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-
-
-IMPLICIT NONE
-      
-REAL(KIND=JPRB), INTENT(IN)  :: PLAT
-REAL(KIND=JPRB), INTENT(IN)  :: PLON
-REAL(KIND=JPRB), INTENT(OUT) :: PBATS_VEG
-REAL(KIND=JPRB), INTENT(OUT) :: E_RET1
-
-INTEGER(KIND=JPIM) indice, jj
-INTEGER(KIND=JPIM) lo, hi
-
-REAL(KIND=JPRB) r1,dx,dy
-            
-
-r1 = 0.0
-indice=0
-
-lo = 1
-hi = SIZE(DATA_EMIS_AN2(1,:)) 
-if ( nint(plat) > -90 ) lo = lat_offset_an1( nint(plat)-1 )
-if ( nint(plat) <  90 ) hi = lat_offset_an1( nint(plat)+1 )
-
-do jj = lo, hi
-          
-  dx = abs(DATA_EMIS_AN2(1,jj)-PLON)
-  dy = abs(DATA_EMIS_AN2(2,jj)-PLAT)
-        
-  IF ((dx <= 0.5).and.(dy <= 0.5)) THEN
-    IF (DATA_EMIS_AN2(9,jj) > 0) THEN
-      indice = indice+1
-      PBATS_VEG=DATA_EMIS_AN2(11,jj)
-      IF (PBATS_VEG == 21) PBATS_VEG=14   
-      r1 = r1 + DATA_EMIS_AN2(9,jj)                 
-    ENDIF
-  ENDIF
-enddo
-if (indice > 0) then
-  E_RET1=(r1/indice)
-else
-  PBATS_VEG=-9.09
-  if (abs(PLAT).gt.78) THEN
-    E_RET1=0.75
-  else
-    E_RET1=0.95005
-  end if
-endif
-
-
-END SUBROUTINE LAND_AMSUB_AN2
-
-SUBROUTINE ATLAS_LAND_SSMI (PLAT,PLON,E_RET, PBATS_VEG)
- 
-! ROUTINE.
-! --------
-!    LAND_MF_AN1
-
-! PURPOSE.
-! --------
-!     ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE TO 
-!     INTERPOLATE SURFACE EMISSIVITY FROM AN ATLAS
-
-! INPUT.
-! ------
-!     
-!     PLAT - observation latitude
-!     PLON - observation longitude
-
-
-! OUTPUT.
-! -------
-!     E_RET- surface emissivity     
-!     PBATS_VEG- BATS vegetation type
-
-! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies
-! should be modified according to the atlas file format
-     
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-       
-IMPLICIT NONE
-      
-REAL(KIND=JPRB), INTENT(IN)  :: PLAT
-REAL(KIND=JPRB), INTENT(IN)  :: PLON
-REAL(KIND=JPRB), INTENT(OUT) :: PBATS_VEG
-REAL(KIND=JPRB), INTENT(OUT) :: E_RET(7)
-
-INTEGER(KIND=JPIM) indice, jj
-INTEGER(KIND=JPIM) lo, hi
-
-REAL(KIND=JPRB) r19h,r19v,dx,dy,r22v,r37v,r37h,r91v,r91h
-
-r19v = 0.0
-r19h = 0.0
-r22v = 0.0
-r37v = 0.0
-r37h = 0.0
-r91h = 0.0
-r91v = 0.0
-  
-indice=0
-
-lo = 1
-hi = SIZE(ATLAS_SSMI(1,:)) 
-if ( nint(plat) > -90 ) lo = lat_offset_an1( nint(plat)-1 )
-if ( nint(plat) <  90 ) hi = lat_offset_an1( nint(plat)+1 )
-
-do jj = lo, hi
-          
-  dx = abs(ATLAS_SSMI(1,jj)-PLON)
-  dy = abs(ATLAS_SSMI(2,jj)-PLAT)
-        
-  if ((dx <= 0.5).and.(dy <= 0.5)) then
-     indice = indice+1
-     PBATS_VEG=ATLAS_SSMI(17,jj)
-              
-     r19v = r19v + ATLAS_SSMI(3,jj)
-     r19h = r19h + ATLAS_SSMI(5,jj)
-     r22v = r22v + ATLAS_SSMI(7,jj)
-     r37v = r37v + ATLAS_SSMI(9,jj)
-     r37h = r37h + ATLAS_SSMI(11,jj)
-     r91v = r91v + ATLAS_SSMI(13,jj)
-     r91h = r91h + ATLAS_SSMI(15,jj) 
-                          
-   endif
-enddo
-if (indice > 0) then
-  E_RET(1)=r19v/indice
-  E_RET(2)=r19h/indice
-  E_RET(3)=r22v/indice
-  E_RET(4)=r37v/indice
-  E_RET(5)=r37h/indice
-  E_RET(6)=r91v/indice
-  E_RET(7)=r91h/indice     
-else
-  PBATS_VEG=-9.09
-  E_RET(:)=-9.09       
-endif
-
-
-END SUBROUTINE ATLAS_LAND_SSMI
-
-SUBROUTINE ATLAS_LAND_SSMIS (PLAT,PLON,E_RET, PBATS_VEG)
- 
-! ROUTINE.
-! --------
-!    LAND_MF_AN1
-
-! PURPOSE.
-! --------
-!     ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE TO 
-!     INTERPOLATE SURFACE EMISSIVITY FROM AN ATLAS
-
-! INPUT.
-! ------
-!     
-!     PLAT - observation latitude
-!     PLON - observation longitude
-
-
-! OUTPUT.
-! -------
-!     E_RET- surface emissivity     
-!     PBATS_VEG- BATS vegetation type
-
-! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies
-! should be modified according to the atlas file format
-   
-USE PARKIND1  ,ONLY : JPIM     ,JPRB 
-       
-IMPLICIT NONE
-      
-REAL(KIND=JPRB), INTENT(IN)  :: PLAT
-REAL(KIND=JPRB), INTENT(IN)  :: PLON
-REAL(KIND=JPRB), INTENT(OUT) :: PBATS_VEG
-REAL(KIND=JPRB), INTENT(OUT) :: E_RET(8)
-
-INTEGER(KIND=JPIM) indice, jj
-INTEGER(KIND=JPIM) lo, hi
-
-REAL(KIND=JPRB) r19h,r19v,dx,dy,r22v,r37v,r37h,r50v,r91v,r91h
-
-
-r19v = 0.0
-r19h = 0.0
-r22v = 0.0
-r37v = 0.0
-r37h = 0.0
-r50v = 0.0
-r91h = 0.0
-r91v = 0.0
-  
-indice=0
-
-lo = 1
-hi = SIZE(ATLAS_SSMIS(1,:)) 
-if ( nint(plat) > -90 ) lo = lat_offset_an1( nint(plat)-1 )
-if ( nint(plat) <  90 ) hi = lat_offset_an1( nint(plat)+1 )
-
-do jj = lo, hi
-          
-  dx = abs(ATLAS_SSMIS(1,jj)-PLON)
-  dy = abs(ATLAS_SSMIS(2,jj)-PLAT)
-        
-  if ((dx <= 0.5).and.(dy <= 0.5)) then
-     indice = indice+1
-     PBATS_VEG=ATLAS_SSMIS(3,jj)
-              
-     r19v = r19v + ATLAS_SSMIS(4,jj)
-     r19h = r19h + ATLAS_SSMIS(6,jj)
-     r22v = r22v + ATLAS_SSMIS(8,jj)
-     r37v = r37v + ATLAS_SSMIS(10,jj)
-     r37h = r37h + ATLAS_SSMIS(12,jj)
-     r50v = r50v + ATLAS_SSMIS(14,jj)
-     r91v = r91v + ATLAS_SSMIS(16,jj)
-     r91h = r91h + ATLAS_SSMIS(18,jj) 
-                          
-   endif
-enddo
-if (indice > 0) then
-  E_RET(1)=r19v/indice
-  E_RET(2)=r19h/indice
-  E_RET(3)=r22v/indice
-  E_RET(4)=r37v/indice
-  E_RET(5)=r37h/indice
-  E_RET(6)=r50v/indice
-  E_RET(7)=r91v/indice
-  E_RET(8)=r91h/indice     
-else
-  PBATS_VEG=-9.09
-  E_RET(:)=-9.09       
-endif
-
-
-END SUBROUTINE ATLAS_LAND_SSMIS
-
-  
 END MODULE mod_cnrm_mw_atlas

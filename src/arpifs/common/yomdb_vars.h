@@ -330,6 +330,7 @@ INTEGER(KIND=JPIM) :: mdbper ! 'pers_error@errstat'
 INTEGER(KIND=JPIM) :: mdbfge ! 'fg_error@errstat'
 INTEGER(KIND=JPIM) :: mdb_eda_spread ! 'eda_spread@errstat'
 INTEGER(KIND=JPIM) :: mdb_actual_depar ! 'actual_depar@body'
+INTEGER(KIND=JPIM) :: mdb_actual_ndbiascorr ! 'actual_ndbiascorr@body'
 INTEGER(KIND=JPIM) :: mdb_obscorev_at_errstat(jp_numev) ! 'obs_corr_ev[$NUMEV]@errstat'
 INTEGER(KIND=JPIM) :: mdb_obscormask_at_errstat ! 'obs_corr_mask@errstat'
 INTEGER(KIND=JPIM) :: mdb_qc_a! 'qc_a@body'
@@ -670,6 +671,7 @@ INTEGER(KIND=JPIM) :: mdb_zenith_at_sat          ! zenith@sat
 INTEGER(KIND=JPIM) :: mdb_azimuth_at_sat         ! azimuth@sat
 INTEGER(KIND=JPIM) :: mdb_solar_zenith_at_sat    ! solar_zenith@sat
 INTEGER(KIND=JPIM) :: mdb_solar_azimuth_at_sat   ! solar_azimuth@sat
+INTEGER(KIND=JPIM) :: mdb_zenith_by_channel      ! zenith_by_channel@radiance_body
 !*** AF [07/04/2010]  New entries in allsky
 INTEGER(KIND=JPIM) :: mdb_fg_rain_rate          ! fg_rain_rate@allsky
 INTEGER(KIND=JPIM) :: mdb_fg_snow_rate          ! fg_snow_rate@allsky
@@ -780,3 +782,6 @@ INTEGER(KIND=JPIM) :: mdb_uid_at_conv      ! 'unique_identifier@conv'
 !*** New entry for reanalysis [25/06/2012] - added by Paul Poli
 INTEGER(KIND=JPIM) :: mdb_tsix_at_conv     ! 'timeseries_index@conv'
 INTEGER(KIND=JPIM) :: mdb_biasvolatility   ! 'bias_volatility@body'
+
+!*** New entry for radiosonde drift by Tomas Kral [27/02/2017]
+INTEGER(KIND=JPIM) :: mdb_reportno_at_hdr  ! 'reportno@hdr'

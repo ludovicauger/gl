@@ -17,7 +17,11 @@
 
 MODULE BUFR_GRID_SCREEN_KEEP
 
+<<<<<<< HEAD
 USE PARKIND1,      ONLY: JPIS, JPIM, JPRM, JPRB, JPRD
+=======
+USE PARKIND1,      ONLY: JPIS, JPIM, JPRM, JPRD
+>>>>>>> mf-CY46T1_bf.02
 USE YOMLUN_IFSAUX, ONLY: NULERR 
 USE RTTOV_CONST,   ONLY: PI, DEG2RAD
 
@@ -200,7 +204,7 @@ END FUNCTION
 
 FUNCTION MEAN_OBS( KPT, KTIMESLOT, YD_NEW, PVALUES, PMEAN, LNOSUPER, LSUPERLATLON, YDLOC )
 
-USE BUFR_MODULE, ONLY : RVIND, BUFR_VALID_DATA
+USE BUFR_MOD, ONLY : RVIND, BUFR_VALID_DATA
 USE MOD_GRID_SCREEN, ONLY: YLOC_INFO
 
 INTEGER (KIND=JPIM), INTENT(IN)    :: KPT, KTIMESLOT
@@ -263,7 +267,8 @@ IF ( NFOUND >= MMIN ) THEN
       ! Keep a running total, but preserve missing data flags and take the value
       ! of the centremost observation for any "No Superob" quantities like azimuth angle 
       DO I = 1, NVAL
-        IF( BUFR_VALID_DATA(YM_VALUES(KPT, KTIMESLOT) % ZP(I)) .AND. BUFR_VALID_DATA(PVALUES(I))) THEN
+        IF( BUFR_VALID_DATA(REAL(YM_VALUES(KPT, KTIMESLOT) % ZP(I),JPRD)) .AND. &
+          & BUFR_VALID_DATA(REAL(PVALUES(I),JPRD))) THEN
           IF( LNOSUPER(I) ) THEN
             ! Take central observation
             IF( IOBS == IBESTOBS(1) ) YM_VALUES(KPT, KTIMESLOT) % ZP(I) = PVALUES(I)
@@ -290,7 +295,7 @@ IF ( NFOUND >= MMIN ) THEN
 
       ! Compute the mean, but preserve missing data flags and "No superob" quantitites
       DO I = 1, NVAL
-        IF( BUFR_VALID_DATA(YM_VALUES(KPT, KTIMESLOT) % ZP(I)) ) THEN
+        IF( BUFR_VALID_DATA(REAL(YM_VALUES(KPT, KTIMESLOT) % ZP(I),JPRD)) ) THEN
           IF( LNOSUPER(I) ) THEN
             ! Take central observation
             PMEAN(I) = YM_VALUES(KPT, KTIMESLOT) % ZP(I)
@@ -361,7 +366,11 @@ REAL (KIND=JPRD), INTENT(IN)   :: PCARTESIAN(3)
 REAL (KIND=JPRD), INTENT(OUT)  :: PLAT
 REAL (KIND=JPRD), INTENT(OUT)  :: PLON
 
+<<<<<<< HEAD
 PLAT = ASIN(MIN(1.0_jprd,MAX(-1.0_JPRD,PCARTESIAN(3))))
+=======
+PLAT = ASIN(MIN(1.0_JPRD,MAX(-1.0_JPRD,PCARTESIAN(3))))
+>>>>>>> mf-CY46T1_bf.02
 
 IF(PCARTESIAN(3) == 1.0_JPRD)THEN
   PLON = 0.0_JPRD

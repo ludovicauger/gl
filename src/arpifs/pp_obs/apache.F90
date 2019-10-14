@@ -1,6 +1,7 @@
-SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
+SUBROUTINE APACHE(LDNEIGE,KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
  & LDPDEP,LDWHALF,LDWFULL,LDGFL,LDOBS,LDSPCH,PRHBNDS,&
  & PORO1,PORO2,PDPBLC,PTS1,PTS2,PEPS2,PEPR2F,PEPR2H,&
+ & YDVERT_GEOM,&
  & PT1,PU1,PV1,PSPD1,PWW1,PGFL1,&
  & PRES1H,PRES1F,PLNPR1,PALPH1,PR1,PKAPA1,PRHF1,&
  & PT2,PU2,PV2,PSPD2,PWH2,PWF2,PGFL2,PFI2,PRH2,PEORG)
@@ -45,6 +46,7 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !        PEPS2     : Surface Pressure 2
 !        PEPR2F    : "FULL" Pressures 2
 !        PEPR2H    : "HALF" Pressures 2
+!        YDVERT_GEOM : model vertical geometry profiles
 
 !        * INPUT (output for jlev=0 for 3D arrays PT1,PU1,PV1,PSPD1,PGFL1):
 !        PT1       : Temperature 1
@@ -94,43 +96,37 @@ SUBROUTINE APACHE(KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 
 !     MODIFICATIONS.
 !     --------------
-!      M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      R. El Khatib : 01-08-07 Pruning options
-!      Y. Bouteloup : 28-01-05 Introduction of precipitation
-!      G. Hello : 05-01-27 snow, rain, graupel and tke
 !      N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!      Y. Seity : 07-12-20 hail
 !      K. Yessad (Aug 2009): rewrite vertical interpolator in post-processing.
 !      K. Yessad (Dec 2011): use GPHPRE.
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      A. Geer        Dec 2015    PP routines no longer take 0:KFLEVG but 1:KFLEVG
+<<<<<<< HEAD
 !      M. Derkova : 14-04-2016 : fix FP inconsistency for RH (after UAndrae)
+=======
+!      K. Yessad (Feb 2018): remove deep-layer formulations.
+>>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 
-!!USE GEOMETRY_MOD , ONLY : GEOMETRY
-!!USE YOMVERT  , ONLY : TVAB 
 USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RATM, RV, RCPV, RETV, RCW, RCS, RLVTT, RLSTT, RTT,&
  & RALPW, RBETW, RGAMW, RALPS, RBETS, RGAMS, RALPD, RBETD, RGAMD, RG
-USE YOMDYNA  , ONLY : LRWSDLR    
-USE YOMDYNCORE,ONLY : LDYNCORE
 USE YOMLUN   , ONLY : NULOUT
-USE YOMPHY   , ONLY : YRPHY
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMPPVI  , ONLY : LESCALE  ,LESCALE_T, LESCALE_Q, LESCALE_U,&
  & LESCALE_PD, LESCALE_GFL, LPPVIVX  ,RPPVIVX  ,RPPVIVP 
 USE TYPE_GFLFLDS, ONLY : TYPE_IGFLFLD
 USE INTDYN_MOD,ONLY : YYTXYB
 
-USE YOMVERT  , ONLY : YRVAB  !! TEMPORARY OLIVIER
+USE YOMVERT  , ONLY : TVERTICAL_GEOM
 
 !     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
-!!TYPE(GEOMETRY), INTENT(INOUT)    :: YDGEOMETRY
+LOGICAL           ,INTENT(IN)    :: LDNEIGE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
@@ -154,6 +150,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS2(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS2(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPR2F(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPR2H(KPROMA,KOPLEV,0:1)
+<<<<<<< HEAD
+=======
+TYPE(TVERTICAL_GEOM), INTENT(IN) :: YDVERT_GEOM
+>>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRB)   ,INTENT(IN) :: PT1(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PU1(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PV1(KPROMA,KLEV) 
@@ -232,7 +232,6 @@ INTEGER(KIND=JPIM) :: IPROF, IST, JLEV, JROF, JVAR, ISLCT, JH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!!TYPE(TVAB) :: YDVAB !! OLIVIER temporary addition just to compile
 
 !     -----------------------------------------------------------------
 
@@ -254,7 +253,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)
-ASSOCIATE(LNEIGE=>YRPHY%LNEIGE, YDVAB=>YRVAB)
+ASSOCIATE(YDVAB=>YDVERT_GEOM%YRVAB)
 !     -----------------------------------------------------------------
 
 !*       1.    PRELIMINARY CALCULATIONS.
@@ -267,33 +266,6 @@ IF(LDOBS.AND.LDSPCH) THEN
   CALL ABOR1(' APACHE 1.1a: Case LDOBS.AND.LDSPCH not supported in APACHE')
 ENDIF
 
-IF ((LRWSDLR.AND.LESCALE).AND.LDYNCORE) THEN
-  ! ky: this configuration cannot work properly in this case because
-  !  part 3 waits for "presims" in input PEPS2, and PEPS2 actually
-  !  contains a post-processed value of "prehyds".
-  ! In LDYNCORE configurations, like small planet configurations,
-  !  "presims" may be very different from "prehyds" and there is no
-  !  simple algorithm to convert "prehyds" into "presims"
-  !  (the only clean solution would be to use the iterative algorithm
-  !  coded in GHN_CONV_PRHS, and adapted to arrays of length KPROMA
-  !  which may be different from NPROMA or NGPTOT).
-  WRITE (NULOUT,*) ' APACHE: not properly adapted for LRWSDLR=T!!'
-  CALL ABOR1(' APACHE 1.1b: Case not supported in APACHE')
-ENDIF
-
-IF ((LRWSDLR.AND.LESCALE).AND. .NOT.LDYNCORE) THEN
-  ! ky: NH deep-layer model on a real planet.
-  !  "presims" is assumed to be sufficiently close to "prehyds", in
-  !  order to allow to call GPHPRE with "prehyds" instead
-  !  of "presims". Difference presim-prehyd is neglected in calculations
-  !  done in part 3. See remarks in ENDPOS.
-  ! Calculations done in part 3 ignore LRWSDLR=T deep-layer effects.
-  WRITE (NULOUT,*) ''
-  WRITE (NULOUT,*) ' APACHE: calculations in part 3 are only approximative for LRWSDLR=T'
-  WRITE (NULOUT,*) ' Configurations calling APACHE are not recommended for LRWSDLR=T'
-  WRITE (NULOUT,*) ''
-ENDIF
-
 IST = KSTART
 IPROF = KPROF
 ZDTDZSG=-RDTDZ1/RG
@@ -302,7 +274,7 @@ ZEPS1(IST:IPROF)=PRES1H(IST:IPROF,KLEV)
 ! compute (pre1/prehyd1)*PR1 for input to PPGEOP.
 DO JLEV=1,KLEV
   DO JROF=IST,IPROF
-    ZRRED1(JROF,JLEV)= &
+    ZRRED1(JROF,JLEV)=&
      & (1.0_JPRB+PSPD1(JROF,JLEV)/PRES1F(JROF,JLEV))*PR1(JROF,JLEV)
   ENDDO
 ENDDO
@@ -430,7 +402,7 @@ IF(LESCALE) THEN
 
     DO JLEV=1,KLEV
       DO JROF=IST,IPROF
-        IF(LNEIGE) THEN
+        IF(LDNEIGE) THEN
           ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PT1(JROF,JLEV)))
         ELSE
           ZDELTA=0.0_JPRB
@@ -444,7 +416,7 @@ IF(LESCALE) THEN
 
     DO JLEV=1,KLEV
       DO JROF=IST,IPROF
-        IF(LNEIGE) THEN
+        IF(LDNEIGE) THEN
           ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZTE(JROF,JLEV)))
         ELSE
           ZDELTA=0.0_JPRB
@@ -489,7 +461,7 @@ IF(LESCALE) THEN
   ! (preE/prehydE)*ZRE (for input to PPGEOP).
   DO JLEV=1,KLEV
     DO JROF=IST,IPROF
-      ZRREDE(JROF,JLEV)= &
+      ZRREDE(JROF,JLEV)=&
        & (1.0_JPRB+ZSPDE(JROF,JLEV)/ZPESCF(JROF,JLEV))*ZRE(JROF,JLEV)
     ENDDO
   ENDDO
@@ -572,9 +544,9 @@ ENDIF
 IF(LDOBS) THEN
   LLEXTR = .TRUE.
   CALL PPGEOP(KPROMA,IST,IPROF,KLEV,KOPLEV,1,KPPM,ILEVB,&
-   & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO1,&
-   & ZPXP1,ZPXPD1,ZTSTAR1,PR1,PLNPR1,PALPH1,PT1,PFI2,&
-   & PSTTF=ZSTTF,PRRED=ZRRED1)
+   & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO1,YDVERT_GEOM,&
+   & ZPXP1,ZPXPD1,ZTSTAR1,PR1,PLNPR1,PALPH1,PT1,&
+   & PFI2,PSTTF=ZSTTF,PRRED=ZRRED1)
 ENDIF
 
 ! relative humidity
@@ -636,7 +608,7 @@ IF(LESCALE) THEN
     ZEPS=1.E-04_JPRB
     DO JLEV=1,KOPLEV
       DO JROF=IST,IPROF
-        ZZ1=MAX(0.0_JPRB,SIGN(1.0_JPRB,PEPR2F(JROF,JLEV)-RPPVIVP)) &
+        ZZ1=MAX(0.0_JPRB,SIGN(1.0_JPRB,PEPR2F(JROF,JLEV)-RPPVIVP))&
          & +RPPVIVX/SQRT(ZEPS+PU2(JROF,JLEV)**2+PV2(JROF,JLEV)**2)
         ZZ2=MIN(1.0_JPRB,ZZ1)
         PU2(JROF,JLEV)=ZZ2*PU2(JROF,JLEV)
@@ -708,9 +680,9 @@ IF(LESCALE) THEN
   IF(LDOBS) THEN
     LLEXTR=.TRUE.
     CALL PPGEOP(KPROMA,IST,IPROF,KLEV,KOPLEV,1,KPPM,ILEVB,&
-     & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO2,&
-     & ZPXES,ZPXDES,PTS2,ZRE,ZXYBE(:,:,YYTXYB%M_LNPR),ZXYBE(:,:,YYTXYB%M_ALPH),ZTE,ZWORK,&
-     & PSTTF=ZSTTF,PRRED=ZRREDE)
+     & PEPR2F,ZLNP2F,LLBELO,LLBELS,LLBLOW,LLBLS,LLEXTR,PORO2,YDVERT_GEOM,&
+     & ZPXES,ZPXDES,PTS2,ZRE,ZXYBE(:,:,YYTXYB%M_LNPR),ZXYBE(:,:,YYTXYB%M_ALPH),ZTE,&
+     & ZWORK,PSTTF=ZSTTF,PRRED=ZRREDE)
     DO JROF=IST,IPROF
       ZCINT(JROF)=0.0_JPRB
       ZSUM (JROF)=0.0_JPRB
@@ -750,7 +722,7 @@ IF(LESCALE) THEN
       ENDDO
       DO JLEV=1,KOPLEV
         DO JROF=IST,IPROF
-          IF(LNEIGE) THEN
+          IF(LDNEIGE) THEN
             ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PT2(JROF,JLEV)))
           ELSE
             ZDELTA=0.0_JPRB
@@ -772,7 +744,7 @@ IF(LESCALE) THEN
       ENDDO
       DO JLEV=1,KOPLEV
         DO JROF=IST,IPROF
-          IF(LNEIGE) THEN
+          IF(LDNEIGE) THEN
             ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PT2(JROF,JLEV)))
           ELSE
             ZDELTA=0.0_JPRB

@@ -37,8 +37,6 @@ EQUIVALENCE (KAC(1,1,1),ABSA(1,1)), (KBC(1,13,1),ABSB(1,1))
 !     J.-J. MORCRETTE       E.C.M.W.F.      02/10/29
 !     M. J. IACONO          AER             12/09/03
 
-!     C. Labadie/Y.Bouteloup  10/11/2016 : Increased size of ABSA to avoid overflow
-
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
 ! KA      : REAL     absorption coefficient of major absorber

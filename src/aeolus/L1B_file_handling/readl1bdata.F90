@@ -19,7 +19,6 @@ module ReadL1Bdata
   !   02-Mar-2006  J. de Kloe  adapted to changed XML_module
   !   28-Mar-2006  P. Poli     Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
   !   09-May-2006  D. Tan      Generalize size checks to any N_Meas
-  !   12-May-2006  D. Tan      Null use of ParKind1 module
   !   31-Jul-2006  J. de Kloe  renamed set_file_pointer to SetFilePointer
   !                            and advance_file_pointer to AdvanceFilePointer
   !   17-Aug-2006  P. Poli     Removed obsolete variables
@@ -94,11 +93,11 @@ module ReadL1Bdata
   !   06-Jul-2015 J. de Kloe   remove no longer needed switch
   !                            Allow_Old_L1B_FileFormats
   !   08-Jul-2015 J. de Kloe   add cross_check_fh_mph_datetimes
+  !   19-Nov-2015 J. de Kloe   change log levels as suggested by PDGS
   !
   !  #]
   !  #[ Modules used:
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_DataStructure, only: L1B_HDR_DataType, L1B_BRC_DataType
   USE DataSetDescriptor, only: verify_dataset_nbytes, seek_dataset, &
        get_size_of_one_dsr, get_start_of_ds, get_end_of_ds, &
@@ -265,7 +264,7 @@ contains
                                     filename=l1b_file_bare_name)
        IF (trim(L1B_Headers%FH%File_Name) .ne. trim(l1b_file_bare_name)) THEN
           call logmsg(log_warn,"Warning in ReadL1Bfile: L1B filename "//&
-               "differs from the name specified in the Fixed Header."//&
+               "differs from the name specified in the Fixed Header. "//&
                "Possibly this file was renamed?")
        END IF
     END IF
@@ -312,7 +311,7 @@ contains
        return
     END IF
 
-    call logmsg(log_debug,"ReadL1Bfile_HDR: Reading L1B header file...")
+    call logmsg(log_progress, "ReadL1Bfile_HDR: Reading L1B header file...")
 
     call xml_load_file(filename_hdr, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
@@ -374,7 +373,7 @@ contains
     !------------------------------
     ! copying the FH XML elements
     !------------------------------
-    call logmsg(log_debug,"copying items to the FH datastructure")
+    call logmsg(log_info,"copying items to the FH datastructure")
     IF (.not. associated(L1B_Headers%FH)) THEN
        call logmsg(log_error,"Error in ReadL1Bfile_DBL: "//&
             "L1B_Headers%FH seems not associated ! "//&
@@ -389,7 +388,7 @@ contains
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
-    call logmsg(log_debug,"copying items to the MPH datastructure")
+    call logmsg(log_info,"copying items to the MPH datastructure")
 
     IF (.not. associated(L1B_Headers%MPH)) THEN
        call logmsg(log_error,"Error in ReadL1Bfile_DBL: "//&
@@ -411,7 +410,7 @@ contains
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    call logmsg(log_debug,"copying items to the L1B SPH datastructure")
+    call logmsg(log_info,"copying items to the L1B SPH datastructure")
 
     IF (.not. associated(L1B_Headers%SPH)) THEN
        call logmsg(log_error,"Error in ReadL1Bfile_DBL: "//&
@@ -432,7 +431,7 @@ contains
     call delete_xml_tree(xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    call logmsg(log_info,"done with reading L1B header file")
+    call logmsg(log_progress, "done with reading L1B header file")
 
   end subroutine ReadL1Bfile_HDR
     !  #]
@@ -557,8 +556,8 @@ contains
     ENDIF
 
     write(dsr_txt,*,err=998) DataSetRecord_to_read
-    call logmsg(log_info,"Reading DSR #"//trim(adjustl(dsr_txt))//&
-         " from L1B datafile: "//trim(filename_dbl))
+    call logmsg(log_progress, "Reading DSR #"//trim(adjustl(dsr_txt))//&
+                " from L1B datafile: "//trim(filename_dbl))
 
     !------------------------------
     ! open the binaryfile
@@ -1188,7 +1187,8 @@ contains
 
     call CloseDirectBinaryFile(fileunit, error_flag)
     if (error_flag .ne. no_error) goto 999
-    call logmsg(log_progress,"done reading L1B datafile")
+    call logmsg(log_progress, "Done reading DSR #"//trim(adjustl(dsr_txt))//&
+                " from L1B datafile: "//trim(filename_dbl))
 
     return
 

@@ -31,7 +31,6 @@ subroutine aeolus_l2bp_unsetup_ec(error_flag)
   USE L2BP_module,            ONLY: aeolus_l2bp_unsetup
 
 ! Declarations from IFSAUX project
-  USE ParKind1,               only: ! For compatability with ECMWF-IFS build.
 
   IMPLICIT NONE
 

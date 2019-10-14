@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH)
+=======
+SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH,LD_TLEVOL)
+>>>>>>> mf-CY46T1_bf.02
 
 !****-------------------------------------------------------------------
 !**** *SLCOMM* - Interpolation buffer communication
@@ -26,6 +30,7 @@ SUBROUTINE SLCOMM(YDSL,KFIXFLD,KFLDSLB,LDINC,KTYP,PB1A,LDSLCOMM,LDSWITCH)
 !                           KFIXFLD(2)=index into interpolation buffer for the
 !                                      last level of the last fixed field
 !          LDINC          - increment flag for interpolation buffer
+!          LD_TLEVOL      - switch for tl evolution of perturbation run
 !          KTYP           - type of communication.
 !                           0 = cf. old CY35 version of SLCOMM
 !                           1 = cf. old CY35 version of SLCOMM1
@@ -99,7 +104,10 @@ USE YOMMP0       , ONLY : NPRCIDS, LSYNC_SLCOM
 USE YOMTAG       , ONLY : MTAGSLAG
 USE YOMVAR       , ONLY : NSIM4D, LSLADREP
 USE EINT_MOD     , ONLY : SL_STRUCT
+<<<<<<< HEAD
 USE YOEPHLI      , ONLY : YREPHLI
+=======
+>>>>>>> mf-CY46T1_bf.02
 
 !     ------------------------------------------------------------------
 
@@ -113,6 +121,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTYP
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB) 
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSLCOMM(YDSL%NSLPROCS)
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSWITCH
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LD_TLEVOL
 
 !     ------------------------------------------------------------------
 
@@ -128,6 +137,8 @@ LOGICAL            :: LLSLCOMM(YDSL%NSLPROCS), LLSWITCH
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
+
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SLCOMM',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
@@ -135,7 +146,10 @@ IF (LHOOK) CALL DR_HOOK('SLCOMM',0,ZHOOK_HANDLE)
 !     1/ Preliminary calculations.
 
 IF(PRESENT(LDSLCOMM))THEN
-  IF((NSIM4D > 0).AND.(.NOT. YREPHLI%LTLEVOL)) THEN
+  IF (.NOT. PRESENT(LD_TLEVOL) ) THEN
+    CALL ABOR1('Calling SLCOMM with LDSLCOMM and no LD_TLEVOL is not allowed')
+  ENDIF
+  IF((NSIM4D > 0).AND.(.NOT. LD_TLEVOL)) THEN
     LLSLCOMM(:)=LDSLCOMM(:)
   ELSE
     LLSLCOMM(:)=.TRUE.
@@ -186,7 +200,11 @@ IF( .NOT.LLSWITCH )THEN
 
   CALL SLCOMM_INT(YDSL,YDSL%NSLRPT,YDSL%NSLSPT,YDSL%NSLRECVPOS,YDSL%NSLSENDPOS,&
                  & YDSL%NSLRECVPTR,YDSL%NSLSENDPTR,&
+<<<<<<< HEAD
                  & IFIXFLD,KFLDSLB,LDINC,KTYP,PB1A)  
+=======
+                 & IFIXFLD,KFLDSLB,LDINC,KTYP,PB1A)
+>>>>>>> mf-CY46T1_bf.02
 
 ELSE
 
@@ -209,7 +227,11 @@ ELSE
 
   CALL SLCOMM_INT(YDSL,YDSL%NSLSPT,YDSL%NSLRPT,YDSL%NSLSENDPOS,YDSL%NSLRECVPOS,&
                  & YDSL%NSLSENDPTR,YDSL%NSLRECVPTR,&
+<<<<<<< HEAD
                  & IFIXFLD,KFLDSLB,LDINC,KTYP,PB1A)  
+=======
+                 & IFIXFLD,KFLDSLB,LDINC,KTYP,PB1A)
+>>>>>>> mf-CY46T1_bf.02
 ENDIF
 
 
@@ -237,8 +259,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1A(YDSL%NASLB1,KFLDSLB)
 
 REAL(KIND=JPRB) :: ZSENDBUF(0:I_MSENDTOT*INUMFIELDS)
 REAL(KIND=JPRB) :: ZRECVBUF(0:I_MRECVTOT*INUMFIELDS)
+<<<<<<< HEAD
 
 REAL(KIND=JPRB) :: ZDUM(2)
+=======
+>>>>>>> mf-CY46T1_bf.02
 
 INTEGER(KIND=JPIM) :: IREQ_RCV (YDSL%NSLPROCS)
 INTEGER(KIND=JPIM) :: IREQINDX (YDSL%NSLPROCS)
@@ -366,7 +391,11 @@ ENDIF
 IF (LDINC) THEN
   ! Do not use mpi_waitany because we want the order of summation to remain the same for bitwise reproducibility reason
   DO JNR=1,IRRCV
+<<<<<<< HEAD
     CALL MPL_WAIT(ZDUM,KREQUEST=IREQ_RCV(JNR),CDSTRING='SLCOMM:SLCOMM_INT WAIT FOR RECVS')  
+=======
+    CALL MPL_WAIT(KREQUEST=IREQ_RCV(JNR),CDSTRING='SLCOMM:SLCOMM_INT WAIT FOR RECVS')
+>>>>>>> mf-CY46T1_bf.02
     J=IREQINDX(JNR)
     IBEG=KSLRECVPTR(J)
     IEND=KSLRECVPTR(J)+ZRECVBUF(IRECV_POS(J))-1
@@ -407,7 +436,7 @@ ENDIF
 !     7/ Wait for all outstanding sends.
 
 IF(IRSND > 0) THEN
-  CALL MPL_WAIT(ZDUM,KREQUEST=IREQ_SND(1:IRSND),CDSTRING='SLCOMM:SLCOMM_INT WAIT FOR SENDS')  
+  CALL MPL_WAIT(KREQUEST=IREQ_SND(1:IRSND),CDSTRING='SLCOMM:SLCOMM_INT WAIT FOR SENDS')
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SLCOMM:SLCOMM_INT',1,ZHOOK_HANDLE)

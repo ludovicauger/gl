@@ -12,7 +12,6 @@ program TestMainProductHeader
 
   !  #] 
 
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                GetByteSize_MPH_KVT
   USE ErrorHandler, only: no_error

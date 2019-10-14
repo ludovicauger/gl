@@ -1,28 +1,26 @@
-SUBROUTINE HRETR_AEOLUS(YDGP5,YDSET)
+SUBROUTINE HRETR_AEOLUS(YDODB,YDGP5,YDSET)
 
-!**** *HRETR_AEOLUS* - Retrievals from Aeolus L2B Processor
+!**** *HRETR_AEOLUS* - Generate the Aeolus AUX_MET product, which is an input 
+!                      for the Aeolus L2B processor
 
-!     B.KRZEMINSKI             ECMWF          15/Oct/2010
+!     Original version by B.KRZEMINSKI             ECMWF          15/Oct/2010
 !     Based on HRETR from CY36R4
 
 !     PURPOSE
 !     -------
 
-!     Treats one set of observations and performs the following tasks:
-!   1. Prepare for interpolation in vertical
-!   2. Convert height vertical coordinates to pressure
-!   3. Check contents of observation array, for consistency, or reject
-!   4. Aeolus retrievals
-!      4.1 Prepare AUXMET data
-!      4.2 Compute L2B retrievals
-!      4.3 Store retrievals in ODB
-
+!     Extract model profiles at Aeolus pseudo-ob geolocations i.e. geolocation 
+!     data from predicted ground-track/or L1B data:
+!     1.  Open ODB
+!     2.  Compute some extra model fields (RH and 10 m wind)
+!     3.  Call AEOLUS_GETAMD to write model profiles to ODB
+!     4.  Close ODB
+!
 !**   INTERFACE
 !     ---------
-!     *CALL* *HRETR_AEOLUS(KDLEN,KDBDY,KSET)*
-!     WHERE KDLEN = First dimension: Max number of observations, this set
-!           KDBDY = Second dimension: Max number of bodies, this set
-!           KSET  = Number (numero) of the obs set to be treated (INPUT)
+!     *CALL* *HRETR_AEOLUS(YDGP5,YDSET)*
+!     WHERE YDGP5 = Model profiles at obs locations 
+!           YDSET = Information on this set of NDLEN observations 
 
 !        HRETR_AEOLUS is called from TASKOB
 
@@ -46,21 +44,25 @@ SUBROUTINE HRETR_AEOLUS(YDGP5,YDSET)
 !     O. Marsden: June 2015 CY42 YRGMV, YRGFL, YRSURF, YRGMV5, and YRGFL5 are now passed by argument
 !     Alan Geer         12-Oct-2015  Encapsulate observation sets
 !     C. Payan          15-Dec-2015: Obs operator oopsification
+!     M. Rennie         24-Feb-2016: Bugfix for robhdr sql name and update comments
 !     ------------------------------------------------------------------------
 
-USE PARKIND1 , ONLY : JPIM, JPRB
+USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCST   , ONLY : RG
 USE YOMCOCTP , ONLY : NDWLPCD
 USE YOMDB
 USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI
-USE ODB_INTERFACE, ONLY: AVIEW, WHERE_CONDITION, DBASE
+USE DBASE_MOD, ONLY : DBASE
+USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
+USE LL_MOD, ONLY    : LL
 USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, IH
 USE OBSOP_SETS, ONLY : TYPE_SET_INFO
 
 IMPLICIT NONE
 
+CLASS(DBASE),     INTENT(INOUT) :: YDODB
 TYPE(TYPE_GOM_PLUS) ,INTENT(IN) :: YDGP5
 TYPE(TYPE_SET_INFO) ,INTENT(IN) :: YDSET
 
@@ -79,18 +81,16 @@ INTEGER(KIND=JPIM), DIMENSION(YDGP5%NDLEN) :: ICOUNT
 ! Other local variables
 INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,IGRP,&
  & IRET,ITSLOT,ISENSOR_GETDB
-
-! end of adding variables for reflectivities
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-TYPE(DBASE)           :: ODB
-TYPE(AVIEW)           :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
-TYPE(WHERE_CONDITION) :: WHERE_CONDS
-INTEGER(KIND=JPIM)    :: IHANDLE, IRC, IREQ_INDEX, IX
-CHARACTER(LEN=20)     :: CL_DBNAME
+TYPE(IFS_DBASE_VIEW)      :: ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU 
+TYPE(LL)              :: WHERE_CONDS
+INTEGER(KIND=JPIM)    :: IRC, IX
+CHARACTER(LEN=128)    :: CL_ROBHDR_SQL, CL_AUXMET_SQL
 
-#include "abortdb.h"
-#include "getactivedb.h"
+#include "getactivedb.func.h"
+
+#include "abortdb.intfb.h"
 #include "aeolus_getamd.intfb.h"
 #include "ppnew.intfb.h"
 
@@ -99,39 +99,30 @@ CHARACTER(LEN=20)     :: CL_DBNAME
 
 IF (LHOOK) CALL DR_HOOK('HRETR_AEOLUS',0,ZHOOK_HANDLE)
 
-!*          1.0   Parameters of this set
+!*    1.   Parameters of this set
 ILEN     = YDSET%LNSET
 IOBSTYPE = YDSET%OBSTYPE
 IGRP     = YDSET%GROUP
 ITSLOT   = YDSET%TSLOT
 
-!           1.0.1 Get actual series and satid number
+!    Get actual series and satid number
 
 ISENSOR_GETDB = -1
 
-!*          1.0.2 Initialize ODB
+CALL WHERE_CONDS%APPEND('$kset',     REAL(YDSET%ID,JPRD))
+CALL WHERE_CONDS%APPEND('$tslot',    REAL(ITSLOT,JPRD))
+CALL WHERE_CONDS%APPEND('$obstype',  REAL(IOBSTYPE,JPRD))
+CALL WHERE_CONDS%APPEND('$codetype', REAL(NDWLPCD,JPRD))
+CALL WHERE_CONDS%APPEND('$sensor',   REAL(ISENSOR_GETDB,JPRD))
 
-IHANDLE = GETACTIVEDB()
-DO IX=1,JPMAXSIMDB
-    IF(NHANDLEDB(IX) == IHANDLE) IREQ_INDEX = IX
-ENDDO
-CL_DBNAME = TRIM(COPENDB(IREQ_INDEX))
+CL_ROBHDR_SQL='robhdr'
+CL_AUXMET_SQL='sathdr_screen_aeolus_auxmet'
 
-CALL ODB%INITIALIZE()
-IRC = ODB%USE_EXISTING_DBHANDLE(IHANDLE,CL_DBNAME,"w")
+IRC = YDODB%SELECT(TRIM(CL_ROBHDR_SQL), ROBHDR, PARAMS_LL=WHERE_CONDS)
+IRC = YDODB%SELECT(TRIM(CL_AUXMET_SQL), SATHDR, PARAMS_LL=WHERE_CONDS)
 
-WHERE_CONDS%POOLNO = -1
-WHERE_CONDS%KSET = YDSET%ID
-WHERE_CONDS%TSLOT = ITSLOT
-WHERE_CONDS%OBSTYPE = IOBSTYPE
-WHERE_CONDS%CODETYPE = NDWLPCD
-WHERE_CONDS%SENSOR = ISENSOR_GETDB
-
-CALL ODB%GET_DATA('robhdr_screen', ROBHDR, WHERE_CONDITIONS=WHERE_CONDS)
-CALL ODB%GET_DATA('sathdr_screen_aeolus_auxmet', SATHDR, WHERE_CONDITIONS=WHERE_CONDS)
-
-CALL ROBHDR%COMPATIBILITY_MODE()
-CALL SATHDR%COMPATIBILITY_MODE()
+CALL ROBHDR%SETUP_COL_POINTERS()
+CALL SATHDR%SETUP_COL_POINTERS()
 
 IRET = ROBHDR%NROWS
 
@@ -141,9 +132,7 @@ IF (IRET /= ILEN) THEN
   CALL ABORTDB('HRETR_AEOLUS', 'INCONSISTENCIES FROM GETDB', IRET)
 ENDIF
 
-!*          1.2.4 Aeolus Level-2B processing
-
-
+!*  2. Some steps to get derived model data
 ! Compute RH and 10-m wind etc
 
 !   Compute relative humidity
@@ -162,15 +151,16 @@ ZINTHUV(:,:) = 10._JPRB*RG
 ICOUNT(1:ILEN)=IC
 CALL PPNEW(YDGP5,ZINTHUV,ICOUNT,ZUV10M5,CDPAR='U10')
 
-! Load arrays into odb
-CALL AEOLUS_GETAMD(YDGP5%NFLEVG,ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,&
+!  3.  Write the model profile data at Aeolus-pseudo locations to ODB
+!  for later use in AUX_MET product generation
+CALL AEOLUS_GETAMD(YDGP5%NFLEVG,ROBHDR,SATHDR,&
     & YDGP5,ZRHF5(:,:,1),ZUV10M5(:,1,:),&
     & ILEN,YDGP5%NDLEN)
 
-!*         14.2    Say good-bye to ODB
+!*  4.    Say good-bye to ODB
 
-IRET = ODB%PUT_DATA(ROBHDR)
-IRET = ODB%PUT_DATA(SATHDR)
+IRET = YDODB%PUT(ROBHDR)
+IRET = YDODB%PUT(SATHDR)
 
 IF (LHOOK) CALL DR_HOOK('HRETR_AEOLUS',1,ZHOOK_HANDLE)
 

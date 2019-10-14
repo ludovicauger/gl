@@ -20,7 +20,6 @@ module RBC_SPH
   !                           added error_flag to Print_DSD routine
   !    29-Mar-2006 D. Tan     Add FP_DSD + quality params (L2B IODD Version 1.0)
   !    11-Apr-2006 P. Poli    changed Start/Stop laser freq offset to FAdo56
-  !    12-May-2006 D. Tan     Null use of ParKind1 module
   !    17-Aug-2006 P. Poli    Fixed bug in assignment of 
   !                           Total_Num_of_Corrupt_*_RefP
   !    09-Mar-2007 D. Tan     Use ee_sph_name.
@@ -36,24 +35,27 @@ module RBC_SPH
   !                           and adapt to AuxRBC version 2.0
   !    27-Nov-2012 J. de Kloe use uppercase KVT tagnames
   !    21-Jan-2014 J. de Kloe remove workaround for lowercase KVT tag names
-  !    04-Mar-2014 J. de Kloe  move to buffering file IO for binary files
+  !    04-Mar-2014 J. de Kloe move to buffering file IO for binary files
+  !    08-Jan-2016 M. Rennie  Adapt to AUX_RBC version 3.2
+  !    13-Jul-2016 J. de Kloe Some more version 3.2 changes (unit attributes)
   !
   !  #] 
   !  #[ Modules used
-  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE XML_module, only: xml_node_type, &
-                    max_str_len, xml_node_get_string, &
-                    check_length_xml_item, check_string_length, &
-                    xml_tree_set_string_node_value, xml_tree_add_child, &
-                    ee_vh_name, ee_sph_name, xml_add_SPH_item, &
-                    xml_tree_add_and_set_attribute
-  USE EE_CFI_Datatypes, only: IntAs,  maxlen_IntAs,  SetIntAs,  &
-                              IntAus, maxlen_IntAus, SetIntAus, &
-                              IntAl,  maxlen_IntAl,  SetIntAl,  &
-                              IntAul, maxlen_IntAul, SetIntAul, &
-                              IntAd, &
-                              FAdoxy, maxlen_FAdo36, maxlen_FAdo56, &
-                              SetFAdoxy, Remove_Plus_Sign
+       max_str_len, xml_node_get_string, &
+       check_length_xml_item, check_string_length, &
+       xml_tree_set_string_node_value, xml_tree_add_child, &
+       ee_vh_name, ee_sph_name, xml_add_SPH_item, &
+       xml_tree_add_and_set_attribute, xml_tree_read_string_attribute
+  USE EE_CFI_Datatypes, only: &
+       IntAs,  maxlen_IntAs,  SetIntAs,  &
+       IntAus, maxlen_IntAus, SetIntAus, &
+       IntAl,  maxlen_IntAl,  SetIntAl,  &
+       IntAul, maxlen_IntAul, SetIntAul, &
+       IntAd, &
+       FAdoxy, maxlen_FAdo36, maxlen_FAdo56, &
+       maxlen_FAdo23, SetFAdoxy, Remove_Plus_Sign, &
+       Check_Unit_from_xml_tree
   USE DataSetDescriptor, only: DSD_type, Init_DSD, AsciiWrite_DSD, &
                                Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
                                Get_DSD_from_xml_tree, GetByteSize_DSD_KVT, &
@@ -114,8 +116,11 @@ module RBC_SPH
      character(len=maxlen_IntAus)         :: T_min ! in [10^-2 K]
      character(len=maxlen_IntAus)         :: T_max ! in [10^-2 K]
      !
-     character(len=maxlen_FAdo56)         :: Laser_Freq_Offset_Start
-     character(len=maxlen_FAdo56)         :: Laser_Freq_Offset_Stop
+     character(len=maxlen_FAdo23)         :: FSR   ! in [GHz]
+     character(len=maxlen_IntAus)         :: USR   ! in [MHz]
+     character(len=maxlen_IntAus)         :: df    ! in [MHz]
+     character(len=maxlen_FAdo56)         :: Laser_Freq_Offset_Start ! in [MHz]
+     character(len=maxlen_FAdo56)         :: Laser_Freq_Offset_Stop ! in [MHz]
      character(len=maxlen_IntAl)          :: Total_Num_of_Observations
      character(len=maxlen_IntAl)          :: Total_Num_of_Measurements
      character(len=maxlen_IntAl)          :: Total_Num_of_Reference_Pulses
@@ -170,6 +175,9 @@ contains
     RBC_SPH%T_min  = ' '
     RBC_SPH%T_max  = ' '
     !
+    RBC_SPH%FSR    = ' '
+    RBC_SPH%USR    = ' '
+    RBC_SPH%df     = ' '
     RBC_SPH%Laser_Freq_Offset_Start       = ' '
     RBC_SPH%Laser_Freq_Offset_Stop        = ' '
     RBC_SPH%Total_Num_of_Observations     = ' '
@@ -280,6 +288,24 @@ contains
          trim(prefix)//"%T_max          = "//trim(txt)//" <10-2K>"
 
     !
+    txt = RBC_SPH%FSR
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%FSR       = "//&
+         trim(txt)//" <GHz>"
+
+    txt = RBC_SPH%USR
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%USR       = "//&
+         trim(txt)//" <MHz>"
+
+    txt = RBC_SPH%df
+    IF (len_trim(txt).eq.0) txt = "[empty]"
+    write(fileunit,"(a)",err=999) &
+         trim(prefix)//"%df       = "//&
+         trim(txt)//" <MHz>"
+
     txt = RBC_SPH%Laser_Freq_Offset_Start
     IF (len_trim(txt).eq.0) txt = "[empty]"
     write(fileunit,"(a)",err=999) &
@@ -375,7 +401,7 @@ contains
     !  #]
   subroutine Fill_RBC_SPH_items(RBC_SPH, error_flag, &
        SPH_Descriptor, Ref_RBC_Suite, Num_P, Num_T, Num_F, Num_FP, Num_Fd,&
-       Num_RR, P_min, P_max, T_min, T_max,&
+       Num_RR, P_min, P_max, T_min, T_max, FSR, USR, df,&
        Laser_Freq_Offset_Start, Laser_Freq_Offset_Stop,&
        Total_Num_of_Observations,&
        Total_Num_of_Measurements,&
@@ -406,6 +432,9 @@ contains
     integer(IntAus),    intent(in)  :: T_min
     integer(IntAus),    intent(in)  :: T_max
     !
+    real(FAdoxy),       intent(in)  :: FSR
+    integer(IntAus),    intent(in)  :: USR
+    integer(IntAus),    intent(in)  :: df
     real(FAdoxy),       intent(in)  :: Laser_Freq_Offset_Start
     real(FAdoxy),       intent(in)  :: Laser_Freq_Offset_Stop
     integer(IntAl),     intent(in)  :: Total_Num_of_Observations
@@ -464,6 +493,15 @@ contains
     call SetIntAus(T_max,RBC_SPH%T_max,error_flag)
     IF (error_flag .ne. no_error) return
 
+    call SetFAdoxy(FSR,2,3,RBC_SPH%FSR,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAus(USR,RBC_SPH%USR,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    call SetIntAus(df,RBC_SPH%df,error_flag)
+    IF (error_flag .ne. no_error) return
+
     call SetFAdoxy(Laser_Freq_Offset_Start,5,6,RBC_SPH%Laser_Freq_Offset_Start,error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -511,7 +549,7 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: path_dsd
-
+    
     error_flag = no_error
 
     ! add the <Specific_Product_Header></Specific_Product_Header> tags
@@ -561,30 +599,49 @@ contains
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "P_min",&
-                          Remove_Plus_Sign(RBC_SPH%P_min),error_flag )
+                          Remove_Plus_Sign(RBC_SPH%P_min),error_flag,&
+                          phys_unit='Pa')
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "P_max",&
-                          Remove_Plus_Sign(RBC_SPH%P_max),error_flag )
+                          Remove_Plus_Sign(RBC_SPH%P_max),error_flag,&
+                          phys_unit='Pa')
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "T_min",&
-                          Remove_Plus_Sign(RBC_SPH%T_min),error_flag )
+                          Remove_Plus_Sign(RBC_SPH%T_min),error_flag,&
+                          phys_unit='10-2K')
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "T_max",&
-                          Remove_Plus_Sign(RBC_SPH%T_max),error_flag )
+                          Remove_Plus_Sign(RBC_SPH%T_max),error_flag,&
+                          phys_unit='10-2K')
     IF (error_flag .ne. no_error) return
 
     !
+    call xml_add_SPH_item(xml_tree, path_in, "FSR",&
+                          Remove_Plus_Sign(RBC_SPH%FSR),error_flag,&
+                          phys_unit='GHz')
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "USR",&
+                          Remove_Plus_Sign(RBC_SPH%USR),error_flag,&
+                          phys_unit='MHz')
+    IF (error_flag .ne. no_error) return
+
+    call xml_add_SPH_item(xml_tree, path_in, "df",&
+                          Remove_Plus_Sign(RBC_SPH%df),error_flag,&
+                          phys_unit='MHz')
+    IF (error_flag .ne. no_error) return
+
     call xml_add_SPH_item(xml_tree, path_in, "Laser_Freq_Offset_Start",&
                           Remove_Plus_Sign(RBC_SPH%Laser_Freq_Offset_Start),&
-                          error_flag )
+                          error_flag, phys_unit='MHz')
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Laser_Freq_Offset_Stop",&
                           Remove_Plus_Sign(RBC_SPH%Laser_Freq_Offset_Stop),&
-                          error_flag )
+                          error_flag, phys_unit='MHz' )
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Total_Num_of_Observations",&
@@ -669,7 +726,10 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
+    character(len=max_str_len) :: attr_value
     integer                    :: AllocStatus
+    character(len=10)          :: expected_unit
+    character(len=2)           :: expected_dsd_count
 
     ! init
     error_flag = no_error
@@ -759,12 +819,24 @@ contains
          check_length_xml_item(text,path,maxlen_IntAul,&
                                "Get_RBC_SPH_from_xml_tree")
 
+    ! check the unit
+    expected_unit = 'Pa'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/P_max"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     RBC_SPH%P_max = &
          check_length_xml_item(text,path,maxlen_IntAul,&
                                "Get_RBC_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = 'Pa'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/T_min"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -773,12 +845,66 @@ contains
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_RBC_SPH_from_xml_tree")
 
+    ! check the unit
+    expected_unit = '10-2K'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/T_max"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     RBC_SPH%T_max = &
          check_length_xml_item(text,path,maxlen_IntAus,&
                                "Get_RBC_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = '10-2K'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/FSR"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    RBC_SPH%FSR = &
+         check_length_xml_item(text,path,maxlen_FAdo23,&
+                               "Get_RBC_SPH_from_xml_tree")
+
+    ! check the unit
+    expected_unit = 'GHz'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/USR"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    RBC_SPH%USR = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
+                               "Get_RBC_SPH_from_xml_tree")
+    
+    ! check the unit
+    expected_unit = 'MHz'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/df"
+    call xml_node_get_string(xml_tree,path,text,error_flag)
+    IF (error_flag .ne. no_error) return
+    RBC_SPH%df = &
+         check_length_xml_item(text,path,maxlen_IntAus,&
+                               "Get_RBC_SPH_from_xml_tree")
+    
+    ! check the unit
+    expected_unit = 'MHz'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Laser_Freq_Offset_Start"
@@ -788,6 +914,12 @@ contains
          check_length_xml_item(text,path,maxlen_FAdo56,&
                                "Get_RBC_SPH_from_xml_tree")
 
+    ! check the unit
+    expected_unit = 'MHz'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Laser_Freq_Offset_Stop"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -795,7 +927,13 @@ contains
     RBC_SPH%Laser_Freq_Offset_Stop = &
          check_length_xml_item(text,path,maxlen_FAdo56,&
                                "Get_RBC_SPH_from_xml_tree")
-
+    
+    ! check the unit
+    expected_unit = 'MHz'
+    call Check_Unit_from_xml_tree(xml_tree,path,&
+                                  expected_unit, error_flag)
+    IF (error_flag .ne. no_error) return
+    
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Total_Num_of_Observations"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -869,6 +1007,22 @@ contains
                                "Get_RBC_SPH_from_xml_tree")
 
     ! Spare_3: no need to read this one
+
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
+         "/List_of_Dsds"
+    call xml_tree_read_string_attribute(xml_tree,path,"count",attr_value,&
+                                        error_flag)
+    IF (error_flag .ne. no_error) return
+    
+    expected_dsd_count = '3'
+    if (trim(attr_value) .ne. trim(expected_dsd_count)) then
+       call logmsg(log_error,"ERROR in count attribute for List_of_Dsds:"//&
+            "expected count ["//trim(expected_dsd_count)//&
+            "] differs from actual count ["//trim(attr_value)//"]")
+       error_flag = error_reading_file
+       return
+    end if
+    
     allocate(RBC_SPH%RBC_DSD,STAT=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
        error_flag = error_allocate
@@ -1053,6 +1207,30 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     !
+    varname          = "FSR"
+    value            = RBC_SPH%FSR
+    phys_unit        = "GHz"
+    max_value_length = maxlen_FAdo23
+    call write_kvt_string(fileunit,varname,value,max_value_length,&
+                          error_flag, phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+
+    varname          = "USR"
+    value            = RBC_SPH%USR
+    phys_unit        = "MHz"
+    max_value_length = maxlen_IntAus
+    call write_kvt_string(fileunit,varname,value,max_value_length,&
+                          error_flag, phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+
+    varname          = "DF"
+    value            = RBC_SPH%DF
+    phys_unit        = "MHz"
+    max_value_length = maxlen_IntAus
+    call write_kvt_string(fileunit,varname,value,max_value_length,&
+                          error_flag, phys_unit=phys_unit)
+    IF (error_flag .ne. no_error) goto 998
+
     varname          = "LASER_FREQ_OFFSET_START"
     value            = RBC_SPH%Laser_Freq_Offset_Start
     phys_unit        = "MHz"
@@ -1440,6 +1618,60 @@ contains
     END IF
 
     !
+    ! read the FSR
+    exp_val_length = len(RBC_SPH%FSR)
+    exp_name       = "FSR"
+    exp_phys_unit  = "GHz"
+    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+         expected_value_length=exp_val_length,&
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%FSR, &
+            value, "RBC_SPH%FSR",&
+            error_flag,CompareAsReal=.true.,WarnOnly=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       RBC_SPH%FSR = value(1:maxlen_FAdo23)
+    END IF
+
+    ! read the USR
+    exp_val_length = len(RBC_SPH%USR)
+    exp_name       = "USR"
+    exp_phys_unit  = "MHz"
+    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+         expected_value_length=exp_val_length,&
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%USR, &
+            value, "RBC_SPH%USR",&
+            error_flag,CompareAsReal=.true.,WarnOnly=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       RBC_SPH%USR = value(1:maxlen_IntAus)
+    END IF
+
+    ! read the df
+    exp_val_length = len(RBC_SPH%df)
+    exp_name       = "DF"
+    exp_phys_unit  = "MHz"
+    call read_kvt_string(fileunit,exp_name,value,error_flag,&
+         expected_value_length=exp_val_length,&
+         expected_phys_unit=exp_phys_unit, is_numerical=.true.)
+    IF (error_flag .ne. no_error) goto 998
+         
+    IF (do_Compare) THEN
+       call Compare_XML_to_KVT_item_Repl(RBC_SPH%df, &
+            value, "RBC_SPH%df",&
+            error_flag,CompareAsReal=.true.,WarnOnly=.true.)
+       IF (error_flag .ne. no_error) goto 998
+    ELSE
+       RBC_SPH%df = value(1:maxlen_IntAus)
+    END IF
+
     ! read the Laser_Freq_Offset_Start
     exp_val_length = len(RBC_SPH%Laser_Freq_Offset_Start)
     exp_name       = "LASER_FREQ_OFFSET_START"
@@ -1745,7 +1977,10 @@ contains
              len("T_max")          + 1 + maxlen_IntAus + len("<10-2K>") + 1   ,IntAl)
 !
     KVT_bytesize = KVT_bytesize + &
-         int(len("Laser_Freq_Offset_Start")       + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
+         int(len("FSR")                           + 1 + maxlen_FAdo23 + len("<GHz>") + 1 + &
+             len("USR")                           + 1 + maxlen_IntAus + len("<MHz>") + 1 + &
+             len("df")                            + 1 + maxlen_IntAus + len("<MHz>") + 1 + &
+             len("Laser_Freq_Offset_Start")       + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
              len("Laser_Freq_Offset_Stop")        + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
              len("Total_Num_of_Observations")     + 1 + maxlen_IntAl                 + 1 + &
              len("Total_Num_of_Measurements")     + 1 + maxlen_IntAl                 + 1 + &
