@@ -1,17 +1,9 @@
-<<<<<<< HEAD:src/algor/external/minim/m1qn3.F
-      SUBROUTINE M1QN3 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,            &
-     &                  SIMUL,PROSCA,CTONB,CTCAB,                       &
-     &                  N,X,F,G,DXMIN,DF1,                              &
-     &                  EPSG,IMPRES,IO,MODE,NITER,NSIM,IZ,M,MMEMO,      &
-     &                  RZDIAG, YBAR,SBAR)
-=======
       SUBROUTINE M1QN3 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SIMUL,      &
      &                  PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,           &
      &                  EPSG,IMPRES,IO,MODE,NITER,NSIM,IZ,M,MMEMO,      &
      &                  RZDIAG,YBAR,SBAR,YDJOT,                         &
      &                  YDVARBC,YDTCV5,YDGOM,                           &
      &                  YDTCV,YDTCV_BGC,YDGOM5,YDODB)
->>>>>>> mf-CY46T1_bf.02:src/algor/external/minim/m1qn3.F90
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -87,9 +79,6 @@
       USE FIELDS_MOD , ONLY : FIELDS
       USE MTRAJ_MOD  , ONLY : MTRAJ
       USE VARBC_CLASS,ONLY: CLASS_VARBC
-<<<<<<< HEAD:src/algor/external/minim/m1qn3.F
-
-=======
       USE TYPE_MODEL         , ONLY : MODEL
       USE TOVSCV_MOD         , ONLY : TOVSCV
       USE TOVSCV_BGC_MOD     , ONLY : TOVSCV_BGC
@@ -98,7 +87,6 @@
       USE DBASE_MOD          , ONLY : DBASE
       USE CONTROL_VECTORS_MOD
 !
->>>>>>> mf-CY46T1_bf.02:src/algor/external/minim/m1qn3.F90
       IMPLICIT NONE
 !
 !         arguments
@@ -117,8 +105,6 @@
       REAL(KIND=JPRB) :: DF1
       REAL(KIND=JPRB) :: EPSG
       EXTERNAL :: SIMUL,PROSCA,CTONB,CTCAB
-<<<<<<< HEAD:src/algor/external/minim/m1qn3.F
-=======
       TYPE(GEOMETRY),   INTENT(INOUT) :: YDGEOMETRY
       TYPE(FIELDS),     INTENT(INOUT) :: YDFIELDS
       TYPE(MTRAJ),      INTENT(INOUT) :: YDMTRAJ
@@ -130,7 +116,6 @@
       TYPE(TOVSCV)     ,INTENT(INOUT) :: YDTCV
       TYPE(TOVSCV_BGC) ,INTENT(INOUT) :: YDTCV_BGC
       CLASS(DBASE)     ,INTENT(INOUT) :: YDODB
->>>>>>> mf-CY46T1_bf.02:src/algor/external/minim/m1qn3.F90
       TYPE (CONTROL_VECTOR) :: X
       TYPE (CONTROL_VECTOR) :: G
       TYPE (CONTROL_VECTOR),DIMENSION(MMEMO) :: YBAR
@@ -292,20 +277,12 @@
 !
 !---- call the optimization code
 !
-<<<<<<< HEAD:src/algor/external/minim/m1qn3.F
-      CALL M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,                 &
-     &             SIMUL,PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,EPSG,     &
-     &             IMPRES,IO,MODE,NITER,NSIM,INMEMO,IZ(3),IZ(4),IZ(5),  &
-     &             RZD,RZGG,RZDIAG,RZAUX,ALPHA,                         &
-     &             YBAR,SBAR)
-=======
       CALL M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SIMUL,PROSCA,    &
      &             CTONB,CTCAB,N,X,F,G,DXMIN,DF1,EPSG,                  &
      &             IMPRES,IO,MODE,NITER,NSIM,INMEMO,IZ(3),IZ(4),IZ(5),  &
      &             RZD,RZGG,RZDIAG,RZAUX,ALPHA,                         &
      &             YBAR,SBAR,YDJOT,YDVARBC,YDTCV5,YDGOM,YDTCV,YDTCV_BGC,&
      &             YDGOM5,YDODB)
->>>>>>> mf-CY46T1_bf.02:src/algor/external/minim/m1qn3.F90
 
 !=========== uncomment the following if you require m1qn3 to
 !=========== input and output the (y,s) pairs w.r.t. the prosca inner

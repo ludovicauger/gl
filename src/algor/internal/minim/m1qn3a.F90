@@ -1,16 +1,9 @@
-<<<<<<< HEAD:src/algor/internal/minim/m1qn3a.F
-      SUBROUTINE M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,           &
-     &                   SIMUL,PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,    &
-     &                   EPSG,IMPRES,IO,MODE,NITER,NSIM,INMEMO,M,JMIN,  &
-     &                   JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR)
-=======
       SUBROUTINE M1QN3A (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,SIMUL,     &
      &                   PROSCA,CTONB,CTCAB,N,X,F,G,DXMIN,DF1,          &
      &                   EPSG,IMPRES,IO,MODE,NITER,NSIM,INMEMO,M,JMIN,  &
      &                   JMAX,D,GG,DIAG,AUX,ALPHA,YBAR,SBAR,YDJOT,      &
      &                   YDVARBC,YDTCV5,YDGOM,                          &
      &                   YDTCV,YDTCV_BGC,YDGOM5,YDODB)
->>>>>>> mf-CY46T1_bf.02:src/algor/internal/minim/m1qn3a.F90
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -251,17 +244,11 @@
       T=1.
       R1=HP0
 !
-<<<<<<< HEAD:src/algor/internal/minim/m1qn3a.F
-      CALL MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,                  &
-     &            N,SIMUL,PROSCA,X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1,        &
-     &            IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER,ZTEMP)
-=======
       CALL MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,N,SIMUL,PROSCA,   &
      &            X,F,R1,T,TMIN,TMAX,D,G,RM2,RM1,                       &
      &            IMPRES,IO,MODERL,ISIM,NSIM,AUX,NITER,ZTEMP,           &
      &            YDJOT,YDVARBC,YDTCV5,YDGOM,                           &
      &            YDTCV,YDTCV_BGC,YDGOM5,YDODB)
->>>>>>> mf-CY46T1_bf.02:src/algor/internal/minim/m1qn3a.F90
 !
 !         --- mlis0 renvoie les nouvelles valeurs de x, f et g
 !

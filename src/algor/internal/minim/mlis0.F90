@@ -1,14 +1,8 @@
-<<<<<<< HEAD:src/algor/internal/minim/mlis0.F
-      SUBROUTINE MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC,            &
-     &                  N,SIMUL,PROSCA,XN,FN,FPN,T,TMIN,TMAX,D,G,       &
-     &                  AMD,AMF,IMP,IO,LOGIC,NAP,NAPMAX,X,NITER,ZTEMP)
-=======
       SUBROUTINE MLIS0 (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,N,SIMUL,    &
      &                  PROSCA,XN,FN,FPN,T,TMIN,TMAX,D,G,AMD,AMF,IMP,IO,&
      &                  LOGIC,NAP,NAPMAX,X,NITER,ZTEMP,YDJOT,YDVARBC,   &
      &                  YDTCV5,YDGOM,YDTCV,YDTCV_BGC,YDGOM5,YDODB)
 
->>>>>>> mf-CY46T1_bf.02:src/algor/internal/minim/mlis0.F90
 !AUTOPROMOTE
       USE PARKIND1, ONLY : JPIM, JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -38,13 +32,6 @@
       USE FIELDS_MOD , ONLY : FIELDS
       USE MTRAJ_MOD  , ONLY : MTRAJ
       USE VARBC_CLASS,ONLY: CLASS_VARBC
-<<<<<<< HEAD:src/algor/internal/minim/mlis0.F
-
-      IMPLICIT NONE
-
-
-
-=======
       USE TYPE_MODEL         , ONLY : MODEL
       USE TOVSCV_MOD         , ONLY : TOVSCV
       USE TOVSCV_BGC_MOD     , ONLY : TOVSCV_BGC
@@ -54,7 +41,6 @@
       USE CONTROL_VECTORS_MOD
 !
       IMPLICIT NONE
->>>>>>> mf-CY46T1_bf.02:src/algor/internal/minim/mlis0.F90
 !
 ! --- arguments
 !
@@ -73,12 +59,6 @@
       REAL(KIND=JPRB) :: TMAX
       REAL(KIND=JPRB) :: AMD
       REAL(KIND=JPRB) :: AMF
-<<<<<<< HEAD:src/algor/internal/minim/mlis0.F
-      TYPE(GEOMETRY),       INTENT(INOUT) :: YDGEOMETRY
-      TYPE(FIELDS),         INTENT(INOUT) :: YDFIELDS
-      TYPE(MTRAJ),          INTENT(INOUT) :: YDMTRAJ
-      TYPE(CLASS_VARBC),    INTENT(INOUT) :: YDVARBC
-=======
       TYPE(GEOMETRY),    INTENT(INOUT) :: YDGEOMETRY
       TYPE(FIELDS),      INTENT(INOUT) :: YDFIELDS
       TYPE(MTRAJ),       INTENT(INOUT) :: YDMTRAJ
@@ -90,7 +70,6 @@
       TYPE(TOVSCV)     , INTENT(INOUT) :: YDTCV
       TYPE(TOVSCV_BGC) , INTENT(INOUT) :: YDTCV_BGC
       CLASS(DBASE)     , INTENT(INOUT) :: YDODB
->>>>>>> mf-CY46T1_bf.02:src/algor/internal/minim/mlis0.F90
       TYPE (CONTROL_VECTOR) :: XN
       TYPE (CONTROL_VECTOR) :: D
       TYPE (CONTROL_VECTOR) :: G
@@ -173,15 +152,10 @@
 !
 !     --- appel simulateur
 !
-<<<<<<< HEAD:src/algor/internal/minim/mlis0.F
-      CALL SIMUL(YDGEOMETRY,YDFIELDS,YDMTRAJ,                           &
-     & INDIC,N,X,F,G,NITER,YDVARBC)
-=======
       CALL SIMUL (YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL,INDIC,            &
      &            N,X,F,G,NITER,YDJOT,YDVARBC,YDTCV5,YDGOM,             &
      &            YDTCV,YDTCV_BGC,YDGOM5,YDODB)
 
->>>>>>> mf-CY46T1_bf.02:src/algor/internal/minim/mlis0.F90
       IF(INDIC.EQ.0) THEN
 !
 !         --- arret demande par l'utilisateur
