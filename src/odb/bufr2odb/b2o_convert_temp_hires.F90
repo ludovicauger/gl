@@ -50,11 +50,7 @@ real(kind=b2o_double), allocatable :: timePeriods(:)
 real(kind=b2o_double), allocatable :: latitudeDisplacements(:), longitudeDisplacements(:)
 real(kind=b2o_double), allocatable :: seconds(:), lats(:), lons(:)
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -340,17 +336,7 @@ function distinct(array, global_mask) result(mask)
     call b2o_log(handle, B2O_DEBUG, "Found " // trim(s_distinct_levels) // &
         & " distinct levels out of the total " // trim(s_levels) // " levels")
 
-<<<<<<< HEAD
-    implicit none
-    type(b2o_handle_t), intent(in) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double) :: press
-    real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_hookt) :: hook_handle
-=======
 end function
->>>>>>> mf-CY46T1_bf.02
 
 function thin(array, global_mask) result(mask)
 

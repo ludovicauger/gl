@@ -35,11 +35,7 @@ character(len=24) :: units
 logical :: is_high_station
 logical :: is_tac
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -362,29 +358,6 @@ if (lhook) call dr_hook('b2o_convert_synop_land',1,zhook_handle)
 
 contains
 
-<<<<<<< HEAD
-subroutine set_variable(handle, descriptor, varno, obsvalue, vertco, press, ppcode, has_bias, offset)
-
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double), intent(in), optional :: obsvalue
-    integer(kind=b2o_int), intent(in), optional :: vertco
-    real(kind=b2o_double), intent(in), optional :: press
-    integer(kind=b2o_int), intent(in), optional :: ppcode
-    integer(kind=b2o_int), intent(in), optional :: offset
-    logical,  intent(in), optional :: has_bias
-    integer(kind=b2o_int) :: vertco_
-    integer(kind=b2o_int) :: ppcode_
-    integer(kind=b2o_int) :: offset_
-    integer(kind=b2o_int) :: rdbflag
-    real(kind=b2o_double) :: press_
-    real(kind=b2o_double) :: obsvalue_
-    real(kind=b2o_hookt) :: hook_handle
-
-    if (lhook) call dr_hook("b2o_convert_synop_land:set_variable", 0, hook_handle)
-=======
 subroutine append(key, varno, obsvalue, vertco, press, ppcode, rank)
 
     character(len=*), intent(in) :: key
@@ -400,7 +373,6 @@ subroutine append(key, varno, obsvalue, vertco, press, ppcode, rank)
     integer(b2o_int) :: datum_rdbflag
     real(b2o_double) :: press_
     real(b2o_double) :: obsvalue_
->>>>>>> mf-CY46T1_bf.02
 
     jobs = jobs + 1
 

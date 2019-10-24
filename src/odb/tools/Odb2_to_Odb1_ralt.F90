@@ -1,10 +1,6 @@
 PROGRAM odb2odb1_ralt
 #ifdef ODB_API_SUPPORT
-<<<<<<< HEAD
- USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
  USE PARKIND1  ,ONLY : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02
  USE odb_module
  USE mpl_module
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK

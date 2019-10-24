@@ -22,11 +22,7 @@ integer(kind=b2o_int) :: iobs, jobs
 
 character(len=16) :: statid
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -89,21 +85,7 @@ if (lhook) call dr_hook('b2o_convert_metar',1,zhook_handle)
 
 contains
 
-<<<<<<< HEAD
-subroutine set_variable(handle, descriptor, varno)
-
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    integer(kind=b2o_int) :: ppcode
-    integer(kind=b2o_int) :: rdbflag
-    real(kind=b2o_double) :: press
-    real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_hookt) :: hook_handle
-=======
 subroutine append(key, varno)
->>>>>>> mf-CY46T1_bf.02
 
     character(len=*), intent(in) :: key
     integer(b2o_int), intent(in) :: varno

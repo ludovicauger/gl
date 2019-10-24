@@ -35,13 +35,9 @@ integer(kind=b2o_int) :: significance
 
 character(len=64) :: k_vertco, k_levels, k_significance
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 logical :: is_tac
 
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -219,24 +215,10 @@ contains
 
 subroutine append(key, varno, scale_factor)
 
-<<<<<<< HEAD
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double), intent(in), optional :: scale_factor
-    integer(kind=b2o_int) :: rdbflag
-    real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_hookt) :: hook_handle
-    character(len=*), parameter :: hook_label = "b2o_convert_pilot:convert"
-
-    if (lhook) call dr_hook(hook_label, 0, hook_handle)
-=======
     character(len=*), intent(in) :: key
     integer(b2o_int), intent(in) :: varno
     real(b2o_double), intent(in), optional :: scale_factor
     real(b2o_double) :: obsvalue
->>>>>>> mf-CY46T1_bf.02
 
     jobs = jobs + 1
 

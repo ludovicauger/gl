@@ -60,11 +60,7 @@ subroutine b2o_check(status)
 
     integer(b2o_int), intent(in) :: status
     character(len=124) :: handle
-<<<<<<< HEAD:src/odb/bufr2odb/b2o_log.F90
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02:src/odb/module/b2o_log_mod.F90
     character(len=128), parameter :: hook_label = &
         & "b2o_internal:b2o_check"
 

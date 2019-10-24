@@ -3,11 +3,7 @@
 module b2o_common
 
 #ifdef B2O_HAVE_IFSAUX
-<<<<<<< HEAD
-use parkind1, only : JPIM, JPRB, JPRD
-=======
 use parkind1, only : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02
 #endif
 
 use yomhook, only : lhook, dr_hook
@@ -17,16 +13,9 @@ use eccodes
 implicit none
 
 #ifdef B2O_HAVE_IFSAUX
-<<<<<<< HEAD
-private :: JPIM, JPRB, JPRD
-integer, parameter :: B2O_INT = JPIM
-integer, parameter :: B2O_DOUBLE = JPRD
-integer, parameter :: B2O_HOOKT = JPRB
-=======
 private :: JPIM, JPRD
 integer, parameter :: B2O_INT = JPIM
 integer, parameter :: B2O_DOUBLE = JPRD
->>>>>>> mf-CY46T1_bf.02
 #else
 integer, parameter :: B2O_INT = selected_int_kind(9)
 integer, parameter :: B2O_DOUBLE = selected_real_kind(13, 300)

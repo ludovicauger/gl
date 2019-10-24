@@ -5,13 +5,8 @@ SUBROUTINE msgpass_storedata(khandle, kret)
 
 ! P. Marguinaud : 10-10-2013 : Nullify pointers
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE PARKIND1  ,ONLY : JPIM, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 use oml_mod   ,only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
 USE mpl_module

@@ -23,11 +23,7 @@ integer(kind=b2o_int) :: n_channels
 character(len=128) :: message
 character(len=16) :: statid
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 LOGICAL :: lallsky
 

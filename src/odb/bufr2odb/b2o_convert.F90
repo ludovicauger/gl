@@ -6,11 +6,7 @@ subroutine b2o_convert_message(handle, status)
     type(b2o_handle_t), intent(inout), target :: handle
     integer(b2o_int), intent(out) :: status
     character(len=64) :: message
-<<<<<<< HEAD
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_convert_message"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -37,25 +33,14 @@ subroutine b2o_convert_proc(handle, status)
 #ifdef WMONUMB
     integer(b2o_int) :: bufrtype, subtype1, subtype2
 #endif
-<<<<<<< HEAD
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_convert_proc"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
 
     status = B2O_SUCCESS
 
-<<<<<<< HEAD
-#ifdef WMONUMB 
-!
-! or pseudo
-!
-=======
 #ifdef WMONUMB
->>>>>>> mf-CY46T1_bf.02
     bufrtype = handle%ksec1(6)
     subtype1 = handle%subtype
     subtype2 = handle%ksec1(17)

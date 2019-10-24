@@ -20,11 +20,7 @@ integer(kind=b2o_int), parameter :: n_variables = 11
 integer(kind=b2o_int), parameter :: n_beams = 3
 character(len=16) :: statid
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -94,18 +90,7 @@ if (lhook) call dr_hook('b2o_convert_scat',1,zhook_handle)
 
 contains
 
-<<<<<<< HEAD
-subroutine convert(handle, descriptor, varno)
-
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double) :: obsvalue
-    real(kind=b2o_hookt) :: hook_handle
-=======
 subroutine append(key, varno)
->>>>>>> mf-CY46T1_bf.02
 
     character(len=*), intent(in) :: key
     integer(b2o_int), intent(in) :: varno

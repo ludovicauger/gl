@@ -40,13 +40,8 @@ program merge_gmi_swaths
     integer, parameter  :: nchans=13
     integer             :: n_matches
     integer             :: nhdr_rows_s1,nbody_rows_s1, nhdr_rows_s2, nbody_rows_s2
-<<<<<<< HEAD
-    integer             :: mdb_lat,mdb_lon,mdb_obsvalue, mdb_time, mdb_vertco_reference_1
-    real(kind=jprd),allocatable :: hdr(:,:),body(:,:),sat(:,:),radiance(:,:),new_data(:,:)
-=======
     integer             :: mdb_lat,mdb_lon,mdb_obsvalue, mdb_time, mdb_vertco_reference_1, mdb_zenith_by_channel
-    real(8),allocatable :: hdr(:,:),body(:,:),sat(:,:),radiance(:,:),new_data(:,:),radiance_body(:,:)
->>>>>>> mf-CY46T1_bf.02
+    real(kind=jprd),allocatable :: hdr(:,:),body(:,:),sat(:,:),radiance(:,:),new_data(:,:),radiance_body(:,:)
 
     real, allocatable   :: latlontime_s1(:,:), latlontime_s2(:,:)
     real, allocatable   :: ch1_obsvalues(:)

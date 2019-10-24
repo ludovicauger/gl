@@ -1,10 +1,6 @@
 MODULE odb
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE MPL_MODULE, ONLY : MPL_GETARG
 USE OML_MOD    ,ONLY : OML_IN_PARALLEL, OML_NUM_THREADS
@@ -1008,11 +1004,7 @@ character(len=*), intent(in)  :: dtname
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, npes_override, using
 character(len=*), intent(in), optional :: PEvar
 character(len=*), intent(in), optional :: setvars(:)
-<<<<<<< HEAD
-REAL(KIND=JPRD)            , intent(in), optional :: values(:)
-=======
 REAL(KIND=JPRD), intent(in), optional :: values(:)
->>>>>>> mf-CY46T1_bf.02
 logical,   intent(in), optional :: sync, recursion, inform_progress
 logical has_PEvar, has_vars, is_table, LLcheck, is_replicate
 logical present_PEvar, present_replicate_PE
@@ -1553,11 +1545,7 @@ REAL(KIND=JPRD), intent(inout) :: s
 INTEGER(KIND=JPIM), intent(in), optional :: target
 INTEGER(KIND=JPIM) :: rc
 REAL(KIND=JPRD) tmp(1)
-<<<<<<< HEAD
-REAL(KIND=JPRB) ZHOOK_HANDLE
-=======
 REAL(KIND=JPRD) ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_DISTRIBUTE_REAL8',0,ZHOOK_HANDLE)
 tmp(1) = s
 rc = ODB_distribute(tmp, target)
@@ -1687,19 +1675,10 @@ INTEGER(KIND=JPIM) :: tmp(2), ichunk, iadd_vars
 INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
 INTEGER(KIND=JPIM) :: inumt, iprevious_numt
 INTEGER(KIND=JPIM) :: use_new_msgpass
-<<<<<<< HEAD
-REAL(KIND=JPRB) ZHOOK_HANDLE  !!, zwaltim(2), zsum_datavolume
-!!REAL(KIND=JPRB), allocatable :: zdv(:)
-INTEGER(KIND=JPIM), allocatable :: io_order(:)
-INTEGER(KIND=JPIM), allocatable :: iconsider(:)
-character(len=maxvarlen), allocatable :: CLtables(:)
-!!REAL(KIND=JPRB), external    :: util_walltime
-=======
 REAL(KIND=JPRD) ZHOOK_HANDLE
 INTEGER(KIND=JPIM), allocatable :: io_order(:)
 INTEGER(KIND=JPIM), allocatable :: iconsider(:)
 character(len=maxvarlen), allocatable :: CLtables(:)
->>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM), external :: get_max_threads
 logical :: LLrewrite_flags
 INTEGER(KIND=JPIM) idummy

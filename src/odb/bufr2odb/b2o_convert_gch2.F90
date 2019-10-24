@@ -35,11 +35,7 @@ character(len=8) :: s_max_ak_levels
 character(len=8) :: s_species
 character(len=16) :: statid
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -64,33 +60,6 @@ subset_loop: do while (b2o_next_subset(handle))
   iobs = iobs + 1
 
   statid = ' '
-<<<<<<< HEAD
-  if (b2o_is_present(handle, 001007)) then
-    satid = b2o_get_int(handle, 001007)
-    write(statid,'(i8)') satid
-  end if
-
-  if (.not.b2o_get_datetime(handle, date, time) .or. &
-    & .not.b2o_get_location(handle, lat, lon)) then
-    status = B2O_SKIP_MESSAGE
-    exit subset_loop
-  end if
-
-  hdr(iobs, i_retrtype) = 1 ! averaging kernels
-  hdr(iobs,i_date) = date
-  hdr(iobs,i_time) = time
-  hdr(iobs,i_statid) = transfer(statid,to_double)
-  hdr(iobs,i_lat) = lat
-  hdr(iobs,i_lon) = lon
-  hdr(iobs,i_numlev) = n_levels
-  hdr(iobs,i_sensor) = b2o_get_real(handle, 002019)
-
-  number_of_ak_levels = b2o_get_int(handle, 015043)
-
-  if (number_of_ak_levels .gt. MAX_AK_LEVELS) then
-     write(s_ak_levels, "(i2.2)") number_of_ak_levels
-     write(s_max_ak_levels, "(i2.2)") MAX_AK_LEVELS
-=======
   write (statid,'(i8)') b2o_get_int(handle, "satelliteIdentifier")
 
   hdr(iobs,hdr_retrtype) = 1 ! averaging kernels
@@ -107,7 +76,6 @@ subset_loop: do while (b2o_next_subset(handle))
   if (n_ak_levels .gt. MAX_AK_LEVELS) then
      write (s_ak_levels, "(i2.2)") n_ak_levels
      write (s_max_ak_levels, "(i2.2)") MAX_AK_LEVELS
->>>>>>> mf-CY46T1_bf.02
      call b2o_log(handle, B2O_ERROR, &
          & "Number of averaging kernel levels (" // trim(s_ak_levels) // &
          & ") is greater than allowed maximum of " // trim(s_max_ak_levels))

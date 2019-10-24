@@ -19,11 +19,7 @@ integer(kind=b2o_int) :: retrtype
 
 character(len=20) :: station_id, radar_composite_name
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -80,13 +76,8 @@ subset_loop: do while (b2o_next_subset(handle))
   body(jobs,body_vertco_type) = g_gpheight
   body(jobs,body_vertco_reference_1) = hdr(iobs,hdr_stalt)
 
-<<<<<<< HEAD
-  if (.not.b2o_is_missing(handle, 021036)) then
-     body(jobs,j_obsvalue) = LOG(b2o_get_real(handle, 021036) * 3.6_JPRB * 1.0e6_JPRB + 1._JPRB)
-=======
   if (.not.b2o_is_missing(handle, "radarRainfallIntensity")) then
      body(jobs,body_obsvalue) = log(b2o_get_real(handle, "radarRainfallIntensity") * 3.6_B2O_DOUBLE * 1.0e6_B2O_DOUBLE + 1._B2O_DOUBLE)
->>>>>>> mf-CY46T1_bf.02
   end if
 
 end do subset_loop

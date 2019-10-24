@@ -40,13 +40,8 @@ function b2o_table_new(context, tables, table_name, column_names, column_types) 
     character(len=*), dimension(:), intent(in) :: column_types
     type(b2o_table_t), pointer :: new_table
     type(b2o_table_t), pointer :: table
-<<<<<<< HEAD:src/odb/bufr2odb/b2o_table.F90
-    integer(kind=b2o_int) :: i, n
-    real(kind=b2o_hookt) :: hook_handle
-=======
     integer(b2o_int) :: i, n
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02:src/odb/module/b2o_table.F90
     character(len=*), parameter :: hook_label = "b2o_table_new"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -115,11 +110,7 @@ subroutine b2o_table_init(table)
     use varindex_module, only : hdr_distribtype
 
     type(b2o_table_t), intent(inout) :: table
-<<<<<<< HEAD:src/odb/bufr2odb/b2o_table.F90
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02:src/odb/module/b2o_table.F90
     character(len=*), parameter :: hook_label = "b2o_table_init"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -143,11 +134,7 @@ subroutine b2o_table_finalize(table_list)
 
     type(b2o_table_t), pointer :: table_list
     type(b2o_table_t), pointer :: table, next_table
-<<<<<<< HEAD:src/odb/bufr2odb/b2o_table.F90
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02:src/odb/module/b2o_table.F90
     character(len=*), parameter :: hook_label = "b2o_table_finalize"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -200,11 +187,7 @@ function b2o_table_lookup(tables, name, used_only) result(table)
     logical, intent(in), optional :: used_only
     type(b2o_table_t), pointer :: table
     logical :: found
-<<<<<<< HEAD:src/odb/bufr2odb/b2o_table.F90
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02:src/odb/module/b2o_table.F90
     character(len=*), parameter :: hook_label = "b2o_table_lookup"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -238,11 +221,7 @@ subroutine b2o_table_resize(table, rows, init)
     integer(b2o_int), intent(in) :: rows
     logical, intent(in), optional :: init
     logical :: init_
-<<<<<<< HEAD:src/odb/bufr2odb/b2o_table.F90
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02:src/odb/module/b2o_table.F90
     character(len=*), parameter :: hook_label = "b2o_table_resize"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

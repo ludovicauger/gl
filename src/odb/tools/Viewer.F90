@@ -1,9 +1,5 @@
 PROGRAM viewer
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -23,11 +19,7 @@ SUBROUTINE obsplot(h, dbname, pid, myproc, nproc, poolno, j1, j2, &
                     LLrad2deg, &
                     latitude, longitude, color, llc_idx, &
                     nickname3, value_min, value_max, scale)
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
->>>>>>> mf-CY46T1_bf.02
 implicit none
 INTEGER(KIND=JPIM),        intent(in) :: h, pid, myproc, nproc, poolno, j1, j2
 INTEGER(KIND=JPIM),        intent(in) :: numsetvar
@@ -1072,11 +1064,7 @@ SUBROUTINE obsplot(h, dbname, pid, myproc, nproc, poolno, j1, j2, &
                     LLrad2deg, &
                     latitude, longitude, color, llc_idx, &
                     nickname3, value_min,value_max, scale)
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPRM
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -1121,21 +1109,12 @@ CHARACTER(len=1) :: CLmode
 INTEGER(KIND=JPIM), save :: nrows_accu = 0
 REAL(KIND=JPRD) :: zwall(2)
 REAL(KIND=JPRD), external :: util_walltime  ! from ifsaux/support/drhook.c
-<<<<<<< HEAD
-REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
-! REAL_B rad2deg, deg2rad, x
-! rad2deg(x) = 0.01745329251994329512_JPRB * x
-! deg2rad(x) = 57.295779513082323_JPRB * x
-REAL(KIND=JPRD) :: RAD2DEG, x
-!RAD2DEG(x) = 57.295779513082323_JPRB * x
-=======
 REAL(KIND=JPRD)                    :: ZHOOK_HANDLE
 ! REAL_B rad2deg, deg2rad, x
 ! rad2deg(x) = 0.01745329251994329512_JPRD * x
 ! deg2rad(x) = 57.295779513082323_JPRD * x
 REAL(KIND=JPRD) :: RAD2DEG, x
 !RAD2DEG(x) = 57.295779513082323_JPRD * x
->>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRD) :: RPI, RADIANS, RDEGREE
 RAD2DEG(x) = RDEGREE * x
 

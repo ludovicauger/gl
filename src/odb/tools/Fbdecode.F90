@@ -4,11 +4,7 @@ PROGRAM FBDECODE
 !     Adapted for creating FBTS (FeedBackTimeSeries) ODB-database by Sami Saarinen, ECMWF
 !
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MPL_MODULE, ONLY : MPL_GETARG, MPL_IARGC
 USE ODB_MODULE
@@ -858,7 +854,6 @@ do il=1,iplevs2
 !     write(0,*) pres(1,il),LSTP
    if(LSTP) then
       do im=1,4
-<<<<<<< HEAD
          call acheck(ws(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
          call acheck(u(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
          call acheck(v(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
@@ -868,17 +863,6 @@ do il=1,iplevs2
             call acheck(sh(im,il),1000._JPRD,-1._JPRD, &
   &                  -999._JPRD/10000)
             call acheck(rh(im,il),real(rvind,jprd),-1._JPRD,-999._JPRD)
-=======
-         call acheck(ws(im,il),rvind,-1._JPRD,-999._JPRD)
-         call acheck(u(im,il),rvind,-1._JPRD,-999._JPRD)
-         call acheck(v(im,il),rvind,-1._JPRD,-999._JPRD)
-         call acheck(geopot(im,il),rvind,-1._JPRD,-999._JPRD)
-         if(subtype /= 91) then 
-            call acheck(t(im,il),rvind,-1._JPRD,-999._JPRD)
-            call acheck(sh(im,il),1000._JPRD,-1._JPRD, &
-  &                  -999._JPRD/10000)
-            call acheck(rh(im,il),rvind,-1._JPRD,-999._JPRD)
->>>>>>> mf-CY46T1_bf.02
          endif ! 
       enddo ! do im=1,4
 

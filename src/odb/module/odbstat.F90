@@ -1,9 +1,5 @@
 module odbstat
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB,JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM,JPIB,JPRD
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE odbutil, only : odb_getnames
 USE odbshared, only : ODB_NMDI

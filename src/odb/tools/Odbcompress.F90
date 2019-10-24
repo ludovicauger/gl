@@ -32,11 +32,7 @@ PROGRAM odbcompress
 ! 02-Dec-2005 : Initial version by Sami Saarinen
 !
 
-<<<<<<< HEAD:src/odb/tools/Odb_compress.F90
-USE PARKIND1  ,ONLY : JPIM,JPRB,JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM,JPRD
->>>>>>> mf-CY46T1_bf.02:src/odb/tools/Odbcompress.F90
 USE odb_module
 USE mpl_module
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK

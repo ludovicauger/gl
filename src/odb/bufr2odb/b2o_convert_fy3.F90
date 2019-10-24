@@ -27,15 +27,11 @@ integer(kind=b2o_int) :: satinst, sensor
 character(len=8) :: s_satinst
 character(len=16) :: statid
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
 
 ! External function
 
 real(kind=b2o_double) :: DATASTREAM
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------                                                                                         
 if (lhook) call dr_hook('b2o_convert_fy3',0,zhook_handle)

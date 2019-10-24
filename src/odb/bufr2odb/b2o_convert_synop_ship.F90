@@ -25,11 +25,7 @@ integer(kind=b2o_int) :: iobs, jobs
 character(len=64) :: k_t2m, k_td2m, k_tsts, k_dd, k_ff, k_rr
 character(len=16) :: statid
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -196,23 +192,6 @@ contains
 
 subroutine append(key, varno, obsvalue, ppcode, rank)
 
-<<<<<<< HEAD
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double), intent(in), optional :: obsvalue
-    integer(kind=b2o_int), intent(in), optional :: ppcode
-    integer(kind=b2o_int), intent(in), optional :: offset
-    logical,  intent(in), optional :: bias
-    integer(kind=b2o_int) :: ppcode_
-    integer(kind=b2o_int) :: offset_
-    integer(kind=b2o_int) :: rdbflag
-    real(kind=b2o_double) :: obsvalue_
-    real(kind=b2o_hookt) :: hook_handle
-
-    if (lhook) call dr_hook("b2o_convert_synop_ship:set_variable", 0, hook_handle)
-=======
     character(len=*), intent(in) :: key
     integer(b2o_int), intent(in) :: varno
     real(b2o_double), intent(in), optional :: obsvalue
@@ -221,7 +200,6 @@ subroutine append(key, varno, obsvalue, ppcode, rank)
     integer(b2o_int) :: ppcode_
     integer(b2o_int) :: rank_
     real(b2o_double) :: obsvalue_
->>>>>>> mf-CY46T1_bf.02
 
     jobs = jobs + 1
 

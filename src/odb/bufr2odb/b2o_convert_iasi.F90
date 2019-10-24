@@ -77,11 +77,7 @@ character(len=16) :: statid
 logical :: found, found_imager
 logical :: read_channels = .true.
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 save I__channels, I__number_of_channels, read_channels
 

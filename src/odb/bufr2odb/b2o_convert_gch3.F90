@@ -22,11 +22,7 @@ integer(kind=b2o_int) :: species
 character(len=16) :: statid
 character(len=4) :: s_species
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 

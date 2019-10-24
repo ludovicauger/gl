@@ -1,11 +1,7 @@
 MODULE odbio_msgpass
 ! A module used by both msgpass_loaddata and msgpass_storedata 
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD,    JPIB
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE odb_module
 USE MPL_MODULE
@@ -584,11 +580,7 @@ CHARACTER(len=1), intent(in)              :: CLmode
 INTEGER(KIND=JPIM)                        :: imsgpass_time,imsgpass_date
 REAL(KIND=JPRD)                           :: sum_datavolume
 INTEGER(KIND=JPIM)                        :: itime(8)
-<<<<<<< HEAD
-REAL(KIND=JPRB)                           :: ZHOOK_HANDLE
-=======
 REAL(KIND=JPRD)                           :: ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRD), external                 :: util_walltime  ! now [23/1/04] from ifsaux/support/drhook.c
 
 IF (LHOOK) CALL DR_HOOK('OUTPUT_DIAGNOSTICS_FINAL',0,ZHOOK_HANDLE)

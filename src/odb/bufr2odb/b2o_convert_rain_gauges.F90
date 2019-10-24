@@ -15,13 +15,9 @@ real(kind=b2o_double), pointer :: body(:,:)
 integer(kind=b2o_int) :: n_variables
 integer(kind=b2o_int) :: iobs, jobs
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 character(len=20) :: statid, source
 
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -72,13 +68,8 @@ subset_loop: do while (b2o_next_subset(handle))
   body(jobs,body_vertco_type) = g_gpheight
   body(jobs,body_vertco_reference_1) = hdr(iobs,hdr_stalt)
 
-<<<<<<< HEAD
-  if (.not.b2o_is_missing(handle, 021036)) then
-     body(jobs,j_obsvalue) = LOG(b2o_get_real(handle, 021036) * 3.6_JPRB * 1.0e6_JPRB + 1.0_JPRB)
-=======
   if (.not.b2o_is_missing(handle, "radarRainfallIntensity")) then
      body(jobs,body_obsvalue) = log(b2o_get_real(handle, "radarRainfallIntensity") * 3.6_B2O_DOUBLE * 1.0e6_B2O_DOUBLE + 1.0_B2O_DOUBLE)
->>>>>>> mf-CY46T1_bf.02
   end if
      
   ! Rain gauge wind-induced bias correction (in RR space).

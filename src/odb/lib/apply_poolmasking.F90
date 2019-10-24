@@ -5,13 +5,8 @@ SUBROUTINE apply_poolmasking(khandle, kversion, &
 
 !-- Please make sure that this routine is called under OpenMP CRITICAL-section
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE PARKIND1  ,ONLY : JPIM, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 
 USE odb_module
 

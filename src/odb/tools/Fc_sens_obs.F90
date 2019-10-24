@@ -2,11 +2,7 @@ PROGRAM fc_sens_obs
 !*** fc_sens_obs.F90 ***
 USE odb_module
 use mpl_module
-<<<<<<< HEAD
-USE parkind1, only : JPIM, JPRB, JPRD
-=======
 USE parkind1, only : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02
 implicit none
 type ListSeqno
   integer(kind=JPIM)       :: poolno

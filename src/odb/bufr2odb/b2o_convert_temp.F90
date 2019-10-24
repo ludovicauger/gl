@@ -24,11 +24,7 @@ character(len=16) :: statid
 real(kind=b2o_double) :: v
 real(kind=b2o_double) :: pressure
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 
@@ -128,20 +124,7 @@ if (lhook) call dr_hook('b2o_convert_temp',1,zhook_handle)
 
 contains
 
-<<<<<<< HEAD
-subroutine convert(handle, descriptor, varno, obsvalue)
-
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=b2o_int), intent(in) :: descriptor
-    integer(kind=b2o_int), intent(in) :: varno
-    real(kind=b2o_double), intent(in), optional :: obsvalue
-    integer(kind=b2o_int) :: rdbflag
-    real(kind=b2o_double) :: obsvalue_
-    real(kind=b2o_hookt) :: hook_handle
-=======
 subroutine append(key, varno, obsvalue)
->>>>>>> mf-CY46T1_bf.02
 
     character(len=*), intent(in) :: key
     integer(b2o_int), intent(in) :: varno

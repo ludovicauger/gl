@@ -23,11 +23,7 @@ integer(kind=b2o_int) :: n_levels
 character(len=64) :: k_levels
 real(kind=b2o_double) :: height
 
-<<<<<<< HEAD
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-=======
 real(kind=b2o_double) :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 !--------------------------------------------------------------------------------------
 

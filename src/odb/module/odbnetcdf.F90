@@ -1,9 +1,5 @@
 MODULE odbnetcdf
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02
 
 USE odbshared
 USE odbmp
@@ -58,11 +54,7 @@ END SUBROUTINE init_cdf
 SUBROUTINE modify_type(pd, mdi, itype, ipack, scale_factor, add_offset, pref_out, LDnopacking)
 implicit none
 REAL(KIND=JPRD), intent(in) :: pd(:)
-<<<<<<< HEAD
-REAL(KIND=JPRB), intent(in) :: mdi
-=======
 REAL(KIND=JPRD), intent(in) :: mdi
->>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM), intent(inout) :: itype
 INTEGER(KIND=JPIM), intent(out) :: ipack
 REAL(KIND=JPRD), intent(out) :: scale_factor, add_offset, pref_out
@@ -170,13 +162,8 @@ INTEGER(KIND=JPIM), intent(in) :: ipoolno
 logical, intent(in) :: LDnopacking, LDdebug_mode
 INTEGER(KIND=JPIM) i, j, nrows, ncols, iret, ncid, icnt, ios, ii_cnt
 INTEGER(KIND=JPIM) icolid(size(itype)), ipack(size(itype)), idx(size(itype))
-<<<<<<< HEAD
-REAL(KIND=JPRB) :: scale_factor(size(itype)), add_offset(size(itype))
-REAL(KIND=JPRB) :: mdi_out(size(itype)), itype_orig(size(itype))
-=======
 REAL(KIND=JPRD) :: scale_factor(size(itype)), add_offset(size(itype))
 REAL(KIND=JPRD) :: mdi_out(size(itype)), itype_orig(size(itype))
->>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRD), allocatable :: zbuf(:)
 character(len=256), allocatable, save :: refname(:), mapname(:), long_name(:), units(:)
 REAL(KIND=JPRD), allocatable, save :: a(:), b(:)  ! for linear conversions : A * x + B

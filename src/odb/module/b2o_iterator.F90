@@ -23,11 +23,7 @@ subroutine b2o_iterator_initialize(iterator, handle)
     implicit none
     type(b2o_iterator_t), intent(inout) :: iterator
     type(b2o_handle_t), intent(in), target :: handle
-<<<<<<< HEAD
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_iterator_initialize"
 
     if (lhook) then
@@ -53,11 +49,7 @@ subroutine b2o_iterator_finalize(iterator)
 
     implicit none
     type(b2o_iterator_t), intent(inout) :: iterator
-<<<<<<< HEAD
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_iterator_finalize"
 
     if (lhook) then
@@ -83,11 +75,7 @@ subroutine c_b2o_iterator_new(c_iterator, c_handle) bind (c, name="b2o_iterator_
     type(c_ptr) :: c_handle
     type(b2o_iterator_t), pointer :: iterator
     type(b2o_handle_t), pointer :: handle
-<<<<<<< HEAD
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "c_b2o_iterator_new"
 
     if (lhook) then
@@ -113,11 +101,7 @@ subroutine c_b2o_iterator_delete(c_iterator) bind (c, name="b2o_iterator_delete"
     implicit none
     type(c_ptr) :: c_iterator
     type(b2o_iterator_t), pointer :: iterator
-<<<<<<< HEAD
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "c_b2o_iterator_delete"
 
     if (lhook) then
@@ -141,15 +125,9 @@ function b2o_iterator_next(iterator, row) result(status)
 
     implicit none
     type(b2o_iterator_t), intent(inout) :: iterator
-<<<<<<< HEAD
-    real(kind=b2o_double), dimension(*), intent(inout) :: row
-    integer(kind=b2o_int) :: status
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double), dimension(*), intent(inout) :: row
     integer(b2o_int) :: status
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_iterator_next"
 
     if (lhook) then
@@ -184,17 +162,10 @@ function c_b2o_iterator_next(c_iterator, row) result(status) &
 
     implicit none
     type(c_ptr) :: c_iterator
-<<<<<<< HEAD
     real(kind=b2o_double), dimension(*) :: row
-    integer(kind=c_int) :: status
-    type(b2o_iterator_t), pointer :: iterator
-    real(kind=b2o_hookt) :: hook_handle
-=======
-    real(c_double), dimension(*) :: row
     integer(c_int) :: status
     type(b2o_iterator_t), pointer :: iterator
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "c_b2o_iterator_next"
 
     if (lhook) then
@@ -219,13 +190,8 @@ subroutine b2o_iterator_populate(iterator, status)
     type(b2o_handle_t), pointer :: handle
     type(b2o_table_t), pointer :: table
     type(b2o_context_t), pointer :: context
-<<<<<<< HEAD
-    integer(kind=b2o_int) :: i, j, k, n, offset, entries
-    real(kind=b2o_hookt) :: hook_handle
-=======
     integer(b2o_int) :: i, j, k, n, offset, entries_count
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_iterator_populate"
 
     if (lhook) then

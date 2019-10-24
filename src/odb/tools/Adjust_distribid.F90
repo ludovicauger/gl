@@ -7,11 +7,7 @@ PROGRAM adjust_distribid
 ! Author: Anne Fouilloux, ECMWF, 15-Jun-2009
 !
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02
 USE ODB_MODULE
 USE MPL_MODULE
 

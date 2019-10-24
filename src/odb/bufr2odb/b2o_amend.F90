@@ -67,13 +67,8 @@ subroutine b2o_amend_odb_codes(handle)
     integer(b2o_int) :: length
     logical :: opened
     logical :: has_sat_table
-<<<<<<< HEAD
-    real(kind=b2o_double), dimension(:,:), pointer :: hdr, sat
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double), dimension(:,:), pointer :: hdr, sat
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_amend_odb_codes"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -232,13 +227,8 @@ subroutine b2o_amend_sequence_number(handle)
     type(b2o_handle_t), intent(inout), target :: handle
     type(b2o_context_t), pointer :: context
     type(b2o_table_t), pointer :: table
-<<<<<<< HEAD
-    integer(kind=b2o_int) :: i, seqno, seqno_offset
-    real(kind=b2o_hookt) :: hook_handle
-=======
     integer(b2o_int) :: i, seqno_offset
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_amend_sequence_number"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -281,15 +271,9 @@ subroutine b2o_amend_entry_number(handle)
     implicit none
     type(b2o_handle_t), intent(inout) :: handle
     type(b2o_table_t), pointer :: table
-<<<<<<< HEAD
-    integer(kind=b2o_int) :: entryno
-    integer(kind=b2o_int) :: i, j, k
-    real(kind=b2o_hookt) :: hook_handle
-=======
     integer(b2o_int) :: entryno
     integer(b2o_int) :: i, j, k
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_amend_entry_number"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -322,11 +306,7 @@ subroutine b2o_amend_subset_number(handle)
     type(b2o_table_t), pointer :: table
     integer(b2o_int) :: i, n_input_subsets
     logical :: already_set
-<<<<<<< HEAD
-    real(kind=b2o_hookt) :: hook_handle
-=======
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_amend_subset_number"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)
@@ -361,13 +341,8 @@ subroutine b2o_amend_links(handle)
     type(b2o_handle_t), intent(inout) :: handle
     type(b2o_table_t), pointer :: parent, child
     type(b2o_link_t), pointer :: link
-<<<<<<< HEAD
-    integer(kind=b2o_int) :: j, length, last_length
-    real(kind=b2o_hookt) :: hook_handle
-=======
     integer(b2o_int) :: j
     real(b2o_double) :: hook_handle
->>>>>>> mf-CY46T1_bf.02
     character(len=*), parameter :: hook_label = "b2o_amend_links"
 
     if (lhook) call dr_hook(hook_label, 0, hook_handle)

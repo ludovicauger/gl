@@ -23,18 +23,11 @@ integer(kind=b2o_int), parameter :: n_variables = 5
 integer(kind=b2o_int) :: rdbflag
 integer(kind=b2o_int) :: iobs, jobs
 character(len=16) :: statid
-<<<<<<< HEAD
-integer(kind=b2o_int) :: ID_FREQ
-integer(kind=b2o_int) :: idataproc
-real(kind=b2o_hookt) :: ZHOOK_HANDLE
-real(kind=b2o_double) , parameter :: epsilon = 0.00001D+15 ! Hz
-=======
 integer(kind=b2o_int) :: id_freq
 integer(kind=b2o_int) :: dataproc
 integer(kind=b2o_int) :: master_table
 real(kind=b2o_double) :: zhook_handle
 real(b2o_double) , parameter :: epsilon = 0.00001D+15 ! Hz
->>>>>>> mf-CY46T1_bf.02
 
 ! External function
 
@@ -220,23 +213,7 @@ if (lhook) call dr_hook('b2o_convert_satob',1,zhook_handle)
 
 contains
 
-<<<<<<< HEAD
-subroutine set_variable(handle, descriptor, varno, obsvalue)
-
-    implicit none
-    type(b2o_handle_t), intent(inout) :: handle
-    integer(kind=4), intent(in) :: descriptor
-    integer(kind=4), intent(in) :: varno
-    real(kind=b2o_double), intent(in), optional :: obsvalue
-    integer(kind=4) :: vertco_type
-    integer(kind=4) :: vertco_desc
-    integer(kind=4) :: rdbflag
-    real(kind=b2o_double) :: press
-    real(kind=b2o_double) :: obsvalue_
-    real(kind=b2o_hookt) :: hook_handle
-=======
 subroutine append(key, varno, obsvalue)
->>>>>>> mf-CY46T1_bf.02
 
     character(len=*), intent(in) :: key
     integer(b2o_int), intent(in) :: varno

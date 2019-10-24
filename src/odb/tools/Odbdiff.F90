@@ -1,11 +1,7 @@
 program odbdiff
 ! This program opens two ODB databases DB1 & DB2
 ! and apply a query on both to find out data differences
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM,JPIB,JPRB,JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM,JPIB,JPRD
->>>>>>> mf-CY46T1_bf.02
 use odb_module
 use mpl_module
 USE str, only : toupper, sadjustr
@@ -31,11 +27,7 @@ INTEGER(KIND=JPIM), allocatable :: pick1(:), pick2(:), xrossref(:)
 character(len=64) , allocatable :: names1(:), names2(:), types(:)
 logical :: LLmatch, LLddl, LLrad2deg(2), LLmemopt, LLfirst, LLlast
 logical, allocatable :: LLstring(:), LLint(:), LLmask(:)
-<<<<<<< HEAD
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZH1(3), ZH2(5)
-=======
 REAL(KIND=JPRD) :: ZHOOK_HANDLE, ZH1(3), ZH2(5)
->>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRD) :: RAD2DEG, x, rlatinc, lat0, lat1, lat2
 REAL(KIND=JPRD) :: RPI, RADIANS, RDEGREE
 RAD2DEG(x) = RDEGREE * x

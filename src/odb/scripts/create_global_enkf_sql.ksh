@@ -76,7 +76,6 @@ READONLY;
 
 CREATE VIEW global_enkf_body_$numstr AS
   SELECT
-<<<<<<< HEAD
     lat,
     lon,
     date,
@@ -104,31 +103,9 @@ CREATE VIEW global_enkf_body_$numstr AS
     obsvalue,
     jacobian_peak,
     jacobian_hpeak,
-    hprior@enkf[1:min(\$NMXENKF,$numstr)],
+    hprior@enkf[1:min(\$NMXENKF,$numstr)], //enkf
    FROM hdr,body,errstat,modsurf,ensemble, enkf[1:min(\$NMXENKF,$numstr)]
    WHERE datum_status.passive = 0
-=======
-    varno,    //body
-    vertco_reference_1,  //body
-    vertco_reference_2,  //body
-    fg_depar,  //body
-    an_depar  UPDATED,  //body
-    biascorr_fg,  //body
-    biascorr,  //body
-    obs_error,  //errstat
-    final_obs_error  UPDATED, //errstat
-    qc_a,  //body
-    qc_l,  //body
-    qc_pge  UPDATED,  //body
-    datum_anflag   UPDATED, //body
-    datum_status   UPDATED, //body
-    datum_event1   UPDATED, //body
-    obsvalue, //body
-    jacobian_peak,  //body
-    jacobian_hpeak, //body
-    hprior@enkf[1:min(\$NMXENKF,$numstr)], //enkf
-   FROM body,errstat, ensemble,enkf[1:min(\$NMXENKF,$numstr)]
->>>>>>> mf-CY46T1_bf.02
 ;
 
 EOF

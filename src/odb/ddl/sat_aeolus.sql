@@ -15,9 +15,5 @@ CREATE VIEW sat_aeolus AS
      AND kset = $kset
      AND obstype = $lidar
      AND codetype = 187
-<<<<<<< HEAD
    ORDER BY seqno
-=======
-  ORDERBY seqno
->>>>>>> mf-CY46T1_bf.02
 ;

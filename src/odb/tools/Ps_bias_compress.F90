@@ -15,11 +15,7 @@ PROGRAM ps_bias_compress
 !                                 23-Oct-2006 : Method#1
 !
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM,JPRB,JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM,JPRD
->>>>>>> mf-CY46T1_bf.02
 USE odb_module
 USE mpl_module
 USE YOMHOOK, ONLY : LHOOK, DR_HOOK
@@ -242,11 +238,7 @@ INTEGER(KIND=JPIM) :: nrows_x, ncols_x
 logical :: LLerror, LLsave
 REAL(KIND=JPRD), parameter :: threshold = 5.0_JPRD
 REAL(KIND=JPRD), allocatable :: links(:,:), body(:,:)
-<<<<<<< HEAD
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-=======
 REAL(KIND=JPRD) :: ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02
 IF (LHOOK) CALL DR_HOOK('PS_BIAS_COMPRESS:METHOD_1',0,ZHOOK_HANDLE)
 write(0,*)'Begin method#1'
 
