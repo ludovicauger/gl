@@ -149,17 +149,10 @@ ENDIF
 
 IST =1 !CP actually might be removed (replaced by 1)
 CALL GSTATS(1038,0)
-<<<<<<< HEAD
-!$OMP PARALLEL DO SCHEDULE(STATIC) &
-!$OMP&PRIVATE(JKGLO,IEND,JLEV,JL,IBL,ZR)
-!CP PRIVATE(ZR) may cause some trouble (IFC1601, BULL machine 2017)
-! "stack smashing" with compiling option "-fp-stack-check" but is correct (bounds check tested)
-=======
 
 !$OMP PARALLEL PRIVATE(JKGLO,IST,IEND,JLEV,JL,IBL,ZR)
 ALLOCATE(ZR(NPROMA,NFLEVG))
 !$OMP DO SCHEDULE(STATIC)
->>>>>>> mf-CY46T1_bf.02
 DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IBL=(JKGLO-1)/NPROMA+1

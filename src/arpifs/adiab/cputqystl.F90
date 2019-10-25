@@ -86,14 +86,9 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMCT0   , ONLY : LSLAG, LTWOTL
 USE YOMCST   , ONLY : RG, RCPD, RCPV
-<<<<<<< HEAD
-USE YOM_YGFL , ONLY : YGFL
-USE PTRSLB1  , ONLY : YRPTRSLB1
 USE YOMLCZ   , ONLY : LFORCE
-=======
 USE YOM_YGFL , ONLY : TYPE_GFLD
 USE PTRSLB1  , ONLY : TPTRSLB1
->>>>>>> mf-CY46T1_bf.02
 
 ! -------------------------------------------------------------------
 
