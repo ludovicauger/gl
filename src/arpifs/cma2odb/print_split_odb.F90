@@ -4,13 +4,8 @@ SUBROUTINE print_split_odb(log_io,&
  & split_box, number_of_obs_per_box,&
  & box_weight) 
 
-<<<<<<< HEAD:src/odb/cma2odb/print_split_odb.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE PARKIND1  ,ONLY : JPIM, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/print_split_odb.F90
 
 USE PARCONST , ONLY : MAXFILENAME_LEN,ONE_MILLION
 USE YOMPARALLEL, ONLY : MYPROC, NPROC
@@ -44,13 +39,8 @@ character :: ch_box_nobs*7, ch_timeslot*11
 INTEGER(KIND=JPIM) :: page, page_offset, last_page
 CHARACTER (LEN = 80) ::  headers(2 + vnprocA*vnprocB)
 REAL(KIND=JPRD) :: latswap, arg
-<<<<<<< HEAD:src/odb/cma2odb/print_split_odb.F90
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-latswap(arg) = 180._JPRB*one_million - arg
-=======
 REAL(KIND=JPRD) :: ZHOOK_HANDLE
 latswap(arg) = 180._JPRD*one_million - arg
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/print_split_odb.F90
 
 IF (LHOOK) CALL DR_HOOK('PRINT_SPLIT_ODB',0,ZHOOK_HANDLE)
 write(log_io,9009) message, timeslot,&

@@ -3,11 +3,7 @@ SUBROUTINE dotransf(LDfwd, KPOOLNO)
 !-- LDfwd == .TRUE.  i.e. degrees to radians & right shift of statid
 !            .FALSE. i.e. reverse above
 
-<<<<<<< HEAD:src/odb/cma2odb/dotransf.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/dotransf.F90
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yomdb
@@ -29,11 +25,7 @@ character(len=8) :: CLstatid
 
 !**   From radians to degrees & degrees to radians
 REAL(KIND=JPRD) :: RAD2DEG, DEG2RAD, ZARG
-<<<<<<< HEAD:src/odb/cma2odb/dotransf.F90
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-=======
 REAL(KIND=JPRD) :: ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/dotransf.F90
 DEG2RAD(ZARG) = RADIANS * ZARG
 RAD2DEG(ZARG) = RDEGREE * ZARG
 

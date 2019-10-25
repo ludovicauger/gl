@@ -22,11 +22,7 @@ SUBROUTINE ctxgetdb(khandle, kctxid, cdhook, &
 use f90_unix_io, only: flush
 #endif
 
-<<<<<<< HEAD:src/odb/cma2odb/ctxgetdb.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPIB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD     ,JPIB
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/ctxgetdb.F90
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE yomdb

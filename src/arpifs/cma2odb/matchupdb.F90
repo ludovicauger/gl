@@ -457,12 +457,7 @@ AEOLUS_L2C_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-<<<<<<< HEAD:src/odb/cma2odb/matchupdb.F90
-  CALL GETDB('MATCHUP_AEOLUS_L2C', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
-=======
   CALL GETDB('MATCHUP_AEOLUS_L2C', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/matchupdb.F90
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -486,12 +481,7 @@ AEOLUS_L2C_LOOP: do jt=jt1,jt2
   iret = 0
   info(1) = iprocid_offset
   info(2) = npools_ecma
-<<<<<<< HEAD:src/odb/cma2odb/matchupdb.F90
-  CALL GETDB('MATCHUP_AEOLUS_L2C', 0, iret, info, 2, ZINFO, 0, &
-   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
-=======
   CALL GETDB('MATCHUP_AEOLUS_L2C', 0, iret, info, 2, MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/matchupdb.F90
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_AEOLUS_L2C'
@@ -503,19 +493,11 @@ AEOLUS_L2C_LOOP: do jt=jt1,jt2
     nullify(ROBSU)
   endif
   iret = 0
-<<<<<<< HEAD:src/odb/cma2odb/matchupdb.F90
-  CALL PUTDB('MATCHUP_AEOLUS_L2C', 0, iret, info, 0, ZINFO, 0)
-
- enddo AEOLUS_L2C_LOOP
-
-
-=======
   CALL PUTDB('MATCHUP_AEOLUS_L2C', 0, iret, info, 0)
 
  enddo AEOLUS_L2C_LOOP
 
  
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/matchupdb.F90
  !== UPDATE-table(s) contributions
 
  iupd = imxupd
@@ -1061,72 +1043,6 @@ IF (LHOOK) CALL DR_HOOK('MATCHUP_ALLSKY_BODY',1,ZHOOK_HANDLE)
 END SUBROUTINE matchup_allsky_body
 
 SUBROUTINE matchup_aeolus_l2c()
-<<<<<<< HEAD:src/odb/cma2odb/matchupdb.F90
-implicit none
-INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
-INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBODY,4)
-INTEGER(KIND=JPIM) :: jCcma, jEcma, mkeys(2), icount, jrow, jcol
-REAL(KIND=JPRB) :: ZHOOK_HANDLE, Z
-
-IF (LHOOK) CALL DR_HOOK('MATCHUP_AEOLUS_L2C',0,ZHOOK_HANDLE)
-mkeys(1) = 1
-mkeys(2) = 2
-
-do jCcma=1,NROWS_ROBSU
-  seqno_Ccma(jCcma,1) = ROBSU(jCcma, MDBONM) ! seqno
-  seqno_Ccma(jCcma,2) = ROBSU(jCcma, MDBESQN)! entryno
-  seqno_Ccma(jCcma,3) = jCcma
-enddo
-
-CALL keysort(iret, seqno_Ccma, size(seqno_Ccma,dim=1), &
- & multikey=mkeys(1:2)) 
-
-do jEcma=1,NROWS_ROBODY
-  seqno_Ecma(jEcma,1) = ROBODY(jEcma, MDBONM)
-  seqno_Ecma(jEcma,2) = ROBODY(jEcma, MDBESQN)
-  seqno_Ecma(jEcma,3) = jEcma
-  seqno_Ecma(jEcma,4) = 0
-enddo
-
-CALL keysort(iret, seqno_Ecma, size(seqno_Ecma,dim=1), &
- & multikey=mkeys(1:2)) 
-
-jEcma = 0
-do jCcma=1,NROWS_ROBSU
-  INNER: do while (jEcma < NROWS_ROBODY)
-    jEcma = jEcma + 1
-    if (seqno_Ccma(jCcma,1) == seqno_Ecma(jEcma,1) .AND. &
-       & seqno_Ccma(jCcma,2) == seqno_Ecma(jEcma,2)) then 
-      seqno_Ecma(jEcma,4) = seqno_Ccma(jCcma,3)
-      exit INNER
-    endif
-  enddo INNER
-enddo
-
-icount = count(seqno_Ecma(:,4) > 0)
-
-do jcol=1,NCOLS_ROBODY
-!*AF Change to allow matchup of any ODB columns except seqno and entryno
-!*AF Be careful to have only bitfield as we ior
-  if (jcol /= MDBONM .and. jcol /= MDBESQN) then
-!    seqno@hdr        entryno@body          
-!OCL NOVREC
-    do jrow=1,NROWS_ROBODY
-      jEcma = seqno_Ecma(jrow,3)
-      jCcma = seqno_Ecma(jrow,4)
-      if (jCcma > 0) then
-        ROBODY(jEcma,jcol) = ROBSU(jCcma,jcol)
-      endif
-    enddo
-  endif
-enddo
-IF (LHOOK) CALL DR_HOOK('MATCHUP_AEOLUS_L2C',1,ZHOOK_HANDLE)
-END SUBROUTINE matchup_aeolus_l2c
-
-
-SUBROUTINE matchup_body()
-=======
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/matchupdb.F90
 implicit none
 INTEGER(KIND=JPIM) :: seqno_Ccma(NROWS_ROBSU,3)
 INTEGER(KIND=JPIM) :: seqno_Ecma(NROWS_ROBODY,4)

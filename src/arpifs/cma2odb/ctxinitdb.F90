@@ -1009,10 +1009,7 @@ elseif (LLECMA) then
   enddo
 
   CALL next_context('MATCHUP_HPRIOR')
-<<<<<<< HEAD:src/odb/cma2odb/ctxinitdb.F90
   if (ODBMP_myproc == 1) write(0,*) 'NSIZE_ENSEMBLE ',NSIZE_ENSEMBLE
-=======
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/ctxinitdb.F90
   do it=1,inumt_actual
     CALL append_num(ctx(idctx,it)%view(1)%name, 'matchup_hprior_', NSIZE_ENSEMBLE);
 !    ctx(idctx,it)%view(1)%name = 'matchup_hprior'

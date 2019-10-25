@@ -4,11 +4,7 @@ SUBROUTINE check_duplicates_odb(log_io,&
  & duplicates_exist) 
 
 
-<<<<<<< HEAD:src/odb/cma2odb/check_duplicates_odb.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/check_duplicates_odb.F90
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPARALLEL, ONLY : MYPROC

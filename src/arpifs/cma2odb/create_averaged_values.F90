@@ -1,9 +1,5 @@
 SUBROUTINE create_averaged_values(myproc, kobs_averaged)
-<<<<<<< HEAD:src/odb/cma2odb/create_averaged_values.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/create_averaged_values.F90
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE mpl_module

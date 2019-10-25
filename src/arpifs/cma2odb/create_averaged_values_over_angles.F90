@@ -1,9 +1,5 @@
 SUBROUTINE create_averaged_values_over_angles
-<<<<<<< HEAD:src/odb/cma2odb/create_averaged_values_over_angles.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/create_averaged_values_over_angles.F90
 USE YOMHOOK,   ONLY : LHOOK, DR_HOOK
 USE odb_module
 USE mpl_module
@@ -46,11 +42,7 @@ INTEGER(KIND=JPIM)                 :: rc
 INTEGER(KIND=JPIM)                 :: nmypools, ipoolno, jpool
 INTEGER(KIND=JPIM)                 :: nra, ncols
 REAL(KIND=JPRD)                    :: old_hdr_min, old_hdr_max, hdr_min,hdr_max
-<<<<<<< HEAD:src/odb/cma2odb/create_averaged_values_over_angles.F90
-REAL(KIND=JPRB)                    :: old_polarisation
-=======
 REAL(KIND=JPRD)                    :: old_polarisation
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/create_averaged_values_over_angles.F90
 INTEGER(KIND=JPIM)                 :: jangle
 INTEGER(KIND=JPIM)                 :: nb_averaged
 integer(kind=jpim)                 :: jobs, start_jobs
@@ -58,19 +50,11 @@ REAL(KIND=JPRD)                    :: lat_ref,lon_ref
 integer(kind=jpim)                 :: pred_date, pred_time
 REAL(KIND=JPRD)                    :: ref_tdiff=1200       ! expected time difference 
 REAL(KIND=JPRD)                    :: tdiff           ! time difference between two rows
-<<<<<<< HEAD:src/odb/cma2odb/create_averaged_values_over_angles.F90
-REAL(KIND=JPRB)                    :: avg_obsvalue
-REAL(KIND=JPRB)                    :: new_obsvalue
-REAL(KIND=JPRB)                    :: avg_incidence_angle
-REAL(KIND=JPRB)                    :: avg_rad_acc_pure, avg_faradey_rot_angle, avg_pixel_rot_angle
-REAL(KIND=JPRB)                    :: variance
-=======
 REAL(KIND=JPRD)                    :: avg_obsvalue
 REAL(KIND=JPRD)                    :: new_obsvalue
 REAL(KIND=JPRD)                    :: avg_incidence_angle
 REAL(KIND=JPRD)                    :: avg_rad_acc_pure, avg_faradey_rot_angle, avg_pixel_rot_angle
 REAL(KIND=JPRD)                    :: variance
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/create_averaged_values_over_angles.F90
 integer(kind=jpim)                 :: jpol
 
 integer(kind=jpim)                 :: nb_values

@@ -4,11 +4,7 @@ SUBROUTINE print_obs_odb(log_io,&
  & obs, number_of_obs,&
  & title, is_hollerith) 
 
-<<<<<<< HEAD:src/odb/cma2odb/print_obs_odb.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/print_obs_odb.F90
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE

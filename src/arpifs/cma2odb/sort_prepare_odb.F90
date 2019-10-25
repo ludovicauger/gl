@@ -1,10 +1,6 @@
 SUBROUTINE sort_prepare_odb(log_io, LDtransform)
 
-<<<<<<< HEAD:src/odb/cma2odb/sort_prepare_odb.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/sort_prepare_odb.F90
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !== This routine assumes that ROBHDR & ROBSU (formerly mobhdr) are present
@@ -37,11 +33,7 @@ REAL(KIND=JPRD)    :: rlat, rlon
 
 !**   From radians to degrees & degrees to radians
 REAL(KIND=JPRD) :: RAD2DEG, DEG2RAD, ZARG
-<<<<<<< HEAD:src/odb/cma2odb/sort_prepare_odb.F90
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-=======
 REAL(KIND=JPRD) :: ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/sort_prepare_odb.F90
 DEG2RAD(ZARG) = RADIANS * ZARG
 RAD2DEG(ZARG) = RDEGREE * ZARG
 

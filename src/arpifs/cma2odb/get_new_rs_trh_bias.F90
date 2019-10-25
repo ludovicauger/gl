@@ -40,11 +40,7 @@ SUBROUTINE GET_NEW_RS_TRH_BIAS
 !     MODIFICATIONS
 !     -------------
 
-<<<<<<< HEAD:src/odb/cma2odb/get_new_rs_trh_bias.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/get_new_rs_trh_bias.F90
 
 USE ODB_MODULE
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

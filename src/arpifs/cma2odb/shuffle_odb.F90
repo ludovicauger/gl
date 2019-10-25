@@ -89,12 +89,8 @@ INTEGER(KIND=JPIM) :: IDISTRIBTYPE_DB
 INTEGER(KIND=JPIM), ALLOCATABLE :: MYPOOLS(:)
 LOGICAL :: OPENED_HERE, IS_WRITABLE, LLTRANSFORM, LLSHUFFLE, LLDDR_INIT, LLMAKE_TSLOTINDEX
 LOGICAL :: LLFEEDBACK
-<<<<<<< HEAD:src/odb/cma2odb/shuffle_odb.F90
 LOGICAL :: LL_ECMWF
-REAL(KIND=JPRB) :: ZINFO(0)
-=======
 LOGICAL :: LL_LOADBALANCE_OUTDB
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/shuffle_odb.F90
 CHARACTER(LEN=30) :: CLTRANSMODE
 CHARACTER(LEN=64) ::  CDNAME
 CHARACTER(LEN=100) :: ENV
@@ -116,13 +112,10 @@ IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',0,ZHOOK_HANDLE)
 
 CALL GSTATS(1773,0)
 
-<<<<<<< HEAD:src/odb/cma2odb/shuffle_odb.F90
 LL_ECMWF= .TRUE.
-=======
 LL_loadbalance_outdb = .true.
 CALL util_igetenv('ODB_LOADBALANCE_CCMA', 1, i_loadbalance)
 LL_loadbalance_outdb = (i_loadbalance == 1)
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/shuffle_odb.F90
 
 !===================================================================
 WRITE (LOG_IO,*) 'shuffle_odb called with kandat=',KANDAT,&

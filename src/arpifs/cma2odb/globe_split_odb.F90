@@ -5,11 +5,7 @@ SUBROUTINE globe_split_odb(log_io, tslot, kwtmethod, LDprint_obs_distribution_in
  & split_box, number_of_obs_per_box, LDrememba, &
  & box_weight) 
 
-<<<<<<< HEAD:src/odb/cma2odb/globe_split_odb.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/globe_split_odb.F90
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE parconst, ONLY : ONE_MILLION,NW_LAT, NW_LON, SE_LAT, SE_LON
@@ -33,11 +29,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), intent(in)    :: log_io, tslot, kwtmethod
 INTEGER(KIND=JPIM), intent(in)    :: min_obstype_used, max_obstype_used
 INTEGER(KIND=JPIM), intent(in)    :: number_of_obs
-<<<<<<< HEAD:src/odb/cma2odb/globe_split_odb.F90
 REAL(KIND=JPRD),    intent(inout) :: obs(:, 0:)
-=======
-REAL(KIND=JPRD), intent(inout)    :: obs(:, 0:)
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/globe_split_odb.F90
 INTEGER(KIND=JPIM), intent(out)   :: split_box(4, vnprocA, vnprocB)
 INTEGER(KIND=JPIM), intent(inout) :: number_of_obs_per_box(vnprocA, vnprocB)
 logical           , intent(in)    :: LDrememba, LDprint_obs_distribution_info

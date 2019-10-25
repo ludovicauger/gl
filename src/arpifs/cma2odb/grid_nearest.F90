@@ -31,11 +31,7 @@ SUBROUTINE GRID_NEAREST(YDGEOMETRY, LDTRANSFORM)
 !     ------------------------------------------------------------------
 
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-<<<<<<< HEAD:src/odb/cma2odb/grid_nearest.F90
-  USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
-=======
   USE PARKIND1 , ONLY : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/grid_nearest.F90
   USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
   USE YOMDB
   USE YOMOBS

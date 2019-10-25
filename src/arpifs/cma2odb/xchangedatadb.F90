@@ -3,11 +3,7 @@ SUBROUTINE xchangedatadb(cdwhat, cdtable, cdview, &
  & khandle_in, khandle_out, &
  & kall, ktype, kpools, kpoolids, kpes, LL_loadbalance_outdb) 
 
-<<<<<<< HEAD:src/odb/cma2odb/xchangedatadb.F90
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
->>>>>>> mf-CY46T1_bf.02:src/arpifs/cma2odb/xchangedatadb.F90
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE oml_mod
 USE context, only : ctx
