@@ -1,13 +1,8 @@
 
 PROGRAM GEOS_SCREEN
 !-------------------------------------------------------------------------------
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-USE BUFR_MODULE, ONLY : BUFR_ROUND
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRD
 USE BUFR_MOD, ONLY : BUFR_ROUND
->>>>>>> mf-CY46T1_bf.02
 !
 !**** *BUFR*
 !
