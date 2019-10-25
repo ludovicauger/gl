@@ -26,11 +26,7 @@ MODULE BATOR_UTIL_MOD
 !           31/01/2019 R. El Khatib : fix for single precision compilation
 !**************************************************************************************************
 
-<<<<<<< HEAD
-USE PARKIND1, ONLY           : JPIM, JPRB, JPIB, JPRD
-=======
 USE PARKIND1, ONLY           : JPIM, JPRD, JPIB, JPRB
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY       :  &
                              & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
@@ -84,11 +80,7 @@ SUBROUTINE UVCOM(zdd,zff,zuu,zvv)
 
   REAL(KIND=JPRD), INTENT(IN) :: zdd, zff
   REAL(KIND=JPRD), INTENT(OUT) :: zuu, zvv
-<<<<<<< HEAD
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-=======
   REAL(KIND=JPRD) :: ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02
 
   IF (LHOOK) CALL DR_HOOK('UVCOM',0,ZHOOK_HANDLE)
 
@@ -274,11 +266,7 @@ SUBROUTINE bator_lamflag
   ZEXTX = 1000.0_JPRD*Z_CANZONE/EFDELX
   ZEXTY = 1000.0_JPRD*Z_CANZONE/EFDELY 
 
-<<<<<<< HEAD
-!  IF (.NOT.LVAR) REDZONE = 0.0_JPRB
-=======
 !  IF (.NOT.LVAR) REDZONE = 0.0_JPRD
->>>>>>> mf-CY46T1_bf.02
  
 ! Either actual values were read from namelist, or we reset defaults to redzone
 !--------------------------------------------
@@ -545,11 +533,7 @@ SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
   INTEGER(KIND=JPIM), PARAMETER  :: COEFMEDIAN = 50
   REAL(KIND=JPRD), ALLOCATABLE   :: PTAB_FILTRE(:,:)
   REAL(KIND=JPRD), ALLOCATABLE   :: PTAB_LOC(:), PSORT_TAB_LOC(:)
-<<<<<<< HEAD
-  REAL(KIND=JPRB)                :: ZHOOK_HANDLE
-=======
   REAL(KIND=JPRD)                :: ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02
   INTEGER(KIND=JPIM),ALLOCATABLE :: NBWAG(:,:)
   INTEGER(KIND=JPIM)             :: NELT, II, JJ, KI, KJ, KK, IMIN, IMAX, JMIN, JMAX
   INTEGER(KIND=JPIM)             :: ICOUNT, iobs, iw, ioff, iret, iretalloc
@@ -706,11 +690,7 @@ SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN
   INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=5
   REAL(KIND=JPRD)   ,ALLOCATABLE  :: PTAB(:,:)
   REAL(KIND=JPRD) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
-<<<<<<< HEAD
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
-=======
   REAL(KIND=JPRD) :: ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02
   INTEGER(KIND=JPIM),ALLOCATABLE   :: NBWAG(:,:)
   INTEGER(KIND=JPIM) ::  II,JJ,KI,KJ,KK
   INTEGER(KIND=JPIM) ::  ptab_obs_init, ptab_obs_final
@@ -1000,8 +980,6 @@ if ((sensor == 288) .and. (satid == 422 ) .and. (obstype == 9) .and. (codetype =
   reportype = 9010
   satinst = sensor
 endif
-<<<<<<< HEAD
-=======
 if ((sensor == 190) .and. (satid == 5 ) .and. (obstype == 9) .and. (codetype == 139)) then
   groupid = 10
   reportype = 9011
@@ -1027,7 +1005,6 @@ endif
 !  reportype = 9015
 !  satinst = sensor
 !endif
->>>>>>> mf-CY46T1_bf.02
 
 ! AMSUB & MHS
 if ((sensor == 15) .and. (satid == 223) .and. (obstype ==  7) .and. (codetype == 210)) then 
@@ -1190,11 +1167,7 @@ if ((satid ==  57) .and. (obstype ==  3) .and. (codetype ==  90)) then
   groupid   =    9
   reportype = 8031
 end if
-<<<<<<< HEAD
-if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then 
-=======
 if ((satid ==  70) .and. (obstype ==  3) .and. (codetype ==  90)) then
->>>>>>> mf-CY46T1_bf.02
   groupid   =    9
   reportype = 8056
 end if
@@ -1383,11 +1356,7 @@ if ((sensor == 21) .and. (satid ==  57) .and. (obstype ==  7) .and. (codetype ==
   reportype = 4016
   satinst   =  207
 end if
-<<<<<<< HEAD
-if ((sensor == 21) .and. (satid ==  70) .and. (obstype ==  7) .and. (codetype == 210)) then 
-=======
 if ((sensor == 21) .and. (satid ==  70) .and. (obstype ==  7) .and. (codetype == 210)) then
->>>>>>> mf-CY46T1_bf.02
   groupid   =    5
   reportype = 4023
   satinst   =  207
@@ -1533,13 +1502,10 @@ if ((obstype ==  5) .and. (codetype ==  111)) then
   groupid   =    17
   reportype = 16046
 endif
-<<<<<<< HEAD
 if ((obstype ==  5) .and. (codetype ==  230)) then
   groupid   =    17
   reportype = 16086
 endif
-=======
->>>>>>> mf-CY46T1_bf.02
 
 if ((obstype ==  6) .and. (codetype ==  32)) then
   groupid   =    17

@@ -17,11 +17,7 @@ MODULE BATOR_DECODNETCDF_MOD
 !              GetVariable
 !**************************************************************************************************
 
-<<<<<<< HEAD
-USE PARKIND1, ONLY          : jpim , jprb, jpib
-=======
 USE PARKIND1, ONLY          : jpim , jprd, jpib
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK , ONLY          : lhook, Dr_Hook
 USE VARNO_MODULE, ONLY      : Varno
 USE YOMCOCTP, ONLY          : NSATEM,NGTHRB
@@ -41,17 +37,10 @@ TYPE var
   integer(kind=jpim)                                   :: VarId   = -1
   integer(kind=jpim)                                   :: NDims   = 0
   integer, dimension(nf90_max_var_dims)                :: DimIds  = 0
-<<<<<<< HEAD
-  real(kind=jprb)                                      :: Scale   = 1._jprb
-  real(kind=jprb)                                      :: Offset  = 0._jprb
-  real(kind=jprb)                                      :: Missing = 0._jprb
-  real(kind=jprb), dimension(:,:), pointer             :: Values => NULL()
-=======
   real(kind=jprd)                                      :: Scale   = 1._jprd
   real(kind=jprd)                                      :: Offset  = 0._jprd
   real(kind=jprd)                                      :: Missing = 0._jprd
   real(kind=jprd), dimension(:,:), pointer             :: Values => NULL()
->>>>>>> mf-CY46T1_bf.02
 END TYPE var
 
 CONTAINS
@@ -77,11 +66,7 @@ SUBROUTINE PrefetchNetcdf(kfic)
   integer(kind=jpim)             :: FoundAttributes,FoundDimensions,FoundVariables
   character(len=nf90_max_name)   :: sat
   character(len=17)              :: nomfic
-<<<<<<< HEAD
-  real(kind=jprb)                :: ZHOOK_HANDLE
-=======
   real(kind=jprd)                :: ZHOOK_HANDLE
->>>>>>> mf-CY46T1_bf.02
 
   if (LHOOK) call DR_HOOK('PrefetchNetcdf',0,ZHOOK_HANDLE)
 
@@ -208,11 +193,7 @@ subroutine ExpandNetcdfFile(filename,kobs,kw,kfic,TabSlots,err)
   integer(kind=jpib),intent(inout) :: kw
   integer(kind=jpim)               :: iret, ncid
   integer(kind=jpim),dimension(50) :: iterr
-<<<<<<< HEAD
-  real(kind=jprb)                  :: zhook_handle
-=======
   real(kind=jprd)                  :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('ExpandNetcdfFile',0,zhook_handle)
 
@@ -249,11 +230,7 @@ SUBROUTINE PrintMessages(sensor,iterr)
 
   character(len=16),                 intent(in) :: sensor
   integer(kind=jpim), dimension(50), intent(in) :: iterr
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('PrintMessages',0,zhook_handle)
 
@@ -266,10 +243,7 @@ SUBROUTINE PrintMessages(sensor,iterr)
     if (iterr(5) > 0) write(batout,'(5X,"WARNING - Incorrect Lat/lon :",15X,I9)') iterr(5)
     if (iterr(6) > 0) write(batout,'(5X,"values outside [100,500] :",18X,I9)') iterr(6)
     if (iterr(7) > 0) write(batout,'("** WARNING - BATOR : file skipped.")')
-<<<<<<< HEAD
-=======
     if (iterr(8) > 0) write(batout,'(5X,"WARNING - Sat zenith angle >75 :",13X,I9)') iterr(8)
->>>>>>> mf-CY46T1_bf.02
   case default
   end select
 
@@ -294,11 +268,7 @@ SUBROUTINE PrintSatSel(struct,sid,iret)
   integer(kind=jpim),intent(inout) :: iret
   integer(kind=jpim),intent(in)    :: sid
   integer(kind=jpim)               :: i
-<<<<<<< HEAD
-  real(kind=jprb)                  :: zhook_handle
-=======
   real(kind=jprd)                  :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call Dr_Hook('PrintSatSel',0,zhook_handle)
 
@@ -347,13 +317,8 @@ SUBROUTINE GetVariableAtt(ncid,variable,typef)
   TYPE(var),intent(inout)          :: variable
   integer(kind=jpim),intent(in)    :: typef,ncid
   integer(kind=jpim)               :: iret
-<<<<<<< HEAD
-  real(kind=jprb)                  :: tampon
-  real(kind=jprb)                  :: zhook_handle
-=======
   real(kind=jprd)                  :: tampon
   real(kind=jprd)                  :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call Dr_Hook('GetVariableAtt',0,zhook_handle)
 
@@ -418,13 +383,8 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
   TYPE(TDATE)                                            :: ObsDate
   LOGICAL                                                :: VarOK = .FALSE., ChanOK = .FALSE., GattOK = .FALSE.
   LOGICAL                                                :: DatOK = .FALSE.
-<<<<<<< HEAD
-  real(kind=jprb)                                        :: DateOffset, tampon
-  real(kind=jprb)                                        :: zhook_handle
-=======
   real(kind=jprd)                                        :: DateOffset, tampon
   real(kind=jprd)                                        :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   
   TYPE canaux
     TYPE(var), pointer                                   :: p => NULL()
@@ -437,11 +397,6 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
   TYPE(var), pointer                                     :: Lon => NULL()
   TYPE(var), pointer                                     :: SatAzimuth => NULL()
   TYPE(var), pointer                                     :: SatZenith => NULL()
-<<<<<<< HEAD
-=======
-  TYPE(var), pointer                                     :: SolAzimuth => NULL()
-  TYPE(var), pointer                                     :: SolZenith => NULL()
->>>>>>> mf-CY46T1_bf.02
   TYPE(var), pointer                                     :: CTP => NULL()
   TYPE(var), pointer                                     :: CT => NULL()
   TYPE(var), pointer                                     :: CTPQ => NULL()
@@ -489,15 +444,6 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
         elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSatZenith) then
           call GetVariable(ncid,Tvar(i))
           SatZenith => Tvar(i)
-<<<<<<< HEAD
-=======
-        elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSolAzimuth) then
-          call GetVariable(ncid,Tvar(i))
-          SolAzimuth => Tvar(i)
-        elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSolZenith) then
-          call GetVariable(ncid,Tvar(i))
-          SolZenith => Tvar(i)
->>>>>>> mf-CY46T1_bf.02
         elseif (NetConfig%Variable(i) == NSeviri(sid)%NamCT) then
           call GetVariable(ncid,Tvar(i))
           CT => Tvar(i)
@@ -533,20 +479,6 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
     iret = nf90_get_att(ncid,nf90_global,trim(NSeviri(sid)%NcmlName),NcmlVers)
     iret = nf90_get_att(ncid,nf90_global,trim(NSeviri(sid)%NwcSafName),NwcSafVers)
     select case (trim(NcmlVers)//':'//trim(NwcSafVers))
-<<<<<<< HEAD
-    case('2.2:3.0')
-      where(nint(CT%values) == 14) CT%values = 18._jprb
-      where(nint(CT%values) == 15) CT%values = 18._jprb
-      where(nint(CT%values) == 13) CT%values = 17._jprb
-      where(nint(CT%values) == 12) CT%values = 16._jprb
-      where(nint(CT%values) == 11) CT%values = 15._jprb
-      where(nint(CT%values) == 10) CT%values = 19._jprb
-      where(nint(CT%values) ==  9) CT%values = 14._jprb
-      where(nint(CT%values) ==  8) CT%values = 12._jprb
-      where(nint(CT%values) ==  7) CT%values = 10._jprb
-      where(nint(CT%values) ==  6) CT%values =  8._jprb
-      where(nint(CT%values) ==  5) CT%values =  6._jprb
-=======
     case('1.2:3.0')
     case('2.2:3.0')
       where(CT%values == rabsi)    CT%values =255._jprd ! compatible gfortran
@@ -562,7 +494,6 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
       where(nint(CT%values) ==  6) CT%values =  8._jprd
       where(nint(CT%values) ==  5) CT%values =  6._jprd
       where(CT%values == 255._jprd)    CT%values = rabsi ! compatible gfortran
->>>>>>> mf-CY46T1_bf.02
       allocate (InputCtQ(size(CTQ%Values,1),size(CTQ%Values,2)),STAT=iretalloc)
       allocate (OutputCtQ(size(CTQ%Values,1),size(CTQ%Values,2)),STAT=iretalloc)
       OutputCtQ = 0
@@ -600,36 +531,24 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
       scl : do j= NSeviri(sid)%saut, size(Lat%values,2), NSeviri(sid)%saut !ny
 
 ! --- controle lat/lon
-<<<<<<< HEAD
-        if (abs(lat%values(i,j)) > 90._jprb .or. abs(lon%values(i,j)) > 180._jprb) then
-=======
         if (abs(lat%values(i,j)) > 90._jprd .or. abs(lon%values(i,j)) > 180._jprd) then
->>>>>>> mf-CY46T1_bf.02
           iterr(5) = iterr(5) + 1
           CYCLE scl
         endif
 
 ! --- controle valeur 
         do k=1, size(channels)
-<<<<<<< HEAD
-          if (channels(k)%p%values(i,j) < 100._jprb .or. channels(k)%p%values(i,j) > 500._jprb) then
-=======
           if (channels(k)%p%values(i,j) < 100._jprd .or. channels(k)%p%values(i,j) > 500._jprd) then
->>>>>>> mf-CY46T1_bf.02
             iterr(6) = iterr(6) + 1
             CYCLE scl
           endif
         enddo
-<<<<<<< HEAD
-=======
 
 ! --- controle SatZenith
         if (SatZenith%values(i,j) > 75.0_jprd) then
           iterr(8) = iterr(8) + 1
           CYCLE scl
         endif
-
->>>>>>> mf-CY46T1_bf.02
 
         kobs = kobs + 1
 
@@ -644,21 +563,13 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
         ZENT(kobs,NCILAT) = lat%values(i,j)                         ! Latitude
         ZENT(kobs,NCILON) = lon%values(i,j)                         ! Longitude
         ZENT(kobs,NCINLV) = NSeviri(sid)%NbChannels                 ! Channels number
-<<<<<<< HEAD
-        ZENTSUP(kobs,1)   = 29                                      ! SEVIRI sensor number (MDBSSIA)
-=======
         ZENTSUP(kobs,1)   = NSeviri(sid)%Sensor                     ! SEVIRI sensor number (MDBSSIA)
->>>>>>> mf-CY46T1_bf.02
         ZENTSUP(kobs,2)   = j/NSeviri(sid)%saut                     ! Scan line (MDB_SCANLINE_AT_RADIANCE)
         ZENTSUP(kobs,3)   = i/NSeviri(sid)%saut                     ! Field of view (MDB_SCANPOS_AT_RADIANCE)
         ZENTSUP(kobs,4)   = CT%values(i,j)                          ! Cloud type (MDBCLDNE_1)
         ZENTSUP(kobs,6)   = SatZenith%values(i,j)                   ! Zenithal angle (MDBSAZA)
         ZENTSUP(kobs,7)   = SatAzimuth%values(i,j)                  ! Azimuthal angle (MDBSABA)
         ZENTSUP(kobs,8)   = CTQ%values(i,j)                         ! Cloud type QF (MDBCLDNE_2)
-<<<<<<< HEAD
-        ZENTSUP(kobs,9)   = SatZenith%values(i,j)                   ! Solar zenith (MDBSOZA)
-        ZENTSUP(kobs,10)  = SatAzimuth%values(i,j)                  ! Solar azimuth (MDBSOBA)
-=======
         if (associated(SolZenith) .and. associated(SolAzimuth)) then
           ZENTSUP(kobs,9)   = SolZenith%values(i,j)                   ! Solar zenith (MDBSOZA)
           ZENTSUP(kobs,10)  = SolAzimuth%values(i,j)                  ! Solar azimuth (MDBSOBA)
@@ -666,7 +577,6 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
           ZENTSUP(kobs,9)   = SatZenith%values(i,j)                   ! Solar zenith (MDBSOZA)
           ZENTSUP(kobs,10)  = SatAzimuth%values(i,j)                  ! Solar azimuth (MDBSOBA)
         endif
->>>>>>> mf-CY46T1_bf.02
         ZENTSUP(kobs,11)  = CTP%values(i,j)                         ! Cloud Top Pressure (MDBCLDTOP_1)
         ZENTSUP(kobs,12)  = CTPQ%values(i,j)                        ! Cloud Top Pressure QF (MDBCLDTOP_2)
 
@@ -683,15 +593,10 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
     iterr(7)  = iterr(7) + 1
   endif
 
-<<<<<<< HEAD
-  nullify(time, lat, lon, SatZenith, SatAzimuth, CTP, CT, CTPQ, CTQ)
-  do i=1, NetConfig%NbChannels
-=======
   if (associated(SolZenith)) nullify(SolZenith)
   if (associated(SolAzimuth)) nullify(SolAzimuth)
   nullify(time, lat, lon, SatZenith, SatAzimuth, CTP, CT, CTPQ, CTQ)
   do i=1, nseviri(sid)%NbChannels
->>>>>>> mf-CY46T1_bf.02
     nullify(channels(i)%p)
   enddo
   deallocate(channels)
@@ -723,11 +628,7 @@ subroutine GetVariable(ncid,Tvar)
   integer, dimension(nf90_max_var_dims) :: Length
   character(len=256)                    :: cl_error
   integer(kind=jpim)                    :: typef
-<<<<<<< HEAD
-  real(kind=jprb)                       :: zhook_handle
-=======
   real(kind=jprd)                       :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('GetVariable',0,zhook_handle)
   
@@ -737,10 +638,6 @@ subroutine GetVariable(ncid,Tvar)
     do j=1, TVar%NDims
       iret = nf90_inquire_dimension(ncid,TVar%DimIds(j),len=Length(j))
     enddo
-<<<<<<< HEAD
-!    write(batout,'("dimensions du tableau : ",I5.5," x ",I5.5)') Length(1),Length(2)
-=======
->>>>>>> mf-CY46T1_bf.02
     allocate(TVar%values(length(1),length(2)),STAT=iretalloc)
     if (iretalloc /=0) then
       write(cl_error,'("** ERROR : Seviri() cannot allocate Tvar%values")')
@@ -765,13 +662,8 @@ subroutine GetVariable(ncid,Tvar)
   endif
   call GetVariableAtt(ncid,TVar,typef)
   if (associated(Tvar%values)) then
-<<<<<<< HEAD
-    where (TVar%values(:,:) /= TVar%missing) TVar%values(:,:) = TVar%values(:,:)*TVar%scale+TVar%offset
-    where (Tvar%values(:,:) == TVar%missing) TVar%values(:,:) = rabsi
-=======
     where (Tvar%values(:,:) == TVar%missing) TVar%values(:,:) = rabsi
     where (TVar%values(:,:) /= rabsi) TVar%values(:,:) = TVar%values(:,:)*TVar%scale+TVar%offset
->>>>>>> mf-CY46T1_bf.02
   endif
 
   if (lhook) call dr_hook('GetVariable',1,zhook_handle)

@@ -9,20 +9,13 @@ USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CR
                        & inbobs, zdataloc, inbpool, nciotp, zsampl_radar, &
                        & abor1, NetConfig, INbTypeNetcdf, hdfconfig, INbTypeHdf5,&
                        & INbTypeBufr, tconfig, TS_Gpssol,INbAllowedGpssol,GpssolMethod,&
-<<<<<<< HEAD
                        & SynopPsMethod,&
-=======
->>>>>>> mf-CY46T1_bf.02
                        & zent, ncinlv, ncioch, zwagon, ncivnm, &
                        & batnam, batout,  inbslot, ndate, MinSeviriSatid,MaxSeviriSatid, &
                        & MinMtvzaSatid, MaxMtvzaSatid, &
                        & idatdeb, idatfin, nreso, ncietm, ncidat, itnbopo, &
                        & inbotp, sigmao_coef, NScaWSolMax_DcdAscat, NReadMode_SatobFreq, LSCAT_REORDER,&
-<<<<<<< HEAD
-                       & llprint, ectero, nfreq_sev, nfreqvert_tphr, nlon_grib, nlat_grib, &
-=======
                        & llprint, ectero, nfreqvert_tphr, &
->>>>>>> mf-CY46T1_bf.02
                        & lscat_uvbycell, ecterr_ascat25_uvbycell, ecterr_oscat50_uvbycell, &
                        & ecterr_hscat50_uvbycell, ecterr_rscat50_uvbycell, ecterr_sscat50_uvbycell,&
                        & nulobi, nulfln, ipactif, ippassif, nabsi, rabsi, ratmsz, ratmsz, &
@@ -102,15 +95,9 @@ SUBROUTINE bator_initloc
 !-------------------------------------------------------------
 
 
-<<<<<<< HEAD
-  REAL(KIND=JPRB)     :: Z_VAL
-  REAL(KIND=JPRB)     :: ZHOOK_HANDLE
-  INTEGER(KIND=JPIM)  :: xx, iretalloc, iret
-=======
   REAL(KIND=jprd)     :: Z_VAL
   REAL(KIND=jprd)     :: ZHOOK_HANDLE
   INTEGER(KIND=JPIM)  :: xx, iretalloc, iret,JLEV
->>>>>>> mf-CY46T1_bf.02
 
 #include "bator_namelist.nam.h"
 
@@ -268,7 +255,6 @@ SUBROUTINE bator_initloc
 ! ECTERO(iotp, istp, ivnm, niveau)   istp=1,2 pour synop   1 � 5 pour satob  cf ecrerrstat
 ! SYNOP : variables initialisees 1, 11, 39, 41, 42, 58, 80, 92 - non init. 7, 91
   ECTERO(NSYNOP,:,1,1)=Z_VAL                                         ! geopotentiel    itsp=1 ou 2 (ship)
-<<<<<<< HEAD
   ECTERO(NSYNOP,:,39,1)=1.4_JPRB                                     ! temperatures    itsp=1 ou 2 (ship)
   ECTERO(NSYNOP,1,41:42,1)=2.0_JPRB                                  ! vents  itsp=1
   ECTERO(NSYNOP,2,41:42,1)=3.0_JPRB                                  ! vents  itsp=2 (ship)
@@ -276,14 +262,6 @@ SUBROUTINE bator_initloc
   ECTERO(NSYNOP,:,80,1)=0.1_JPRB ; ECTERO(NSYNOP,:,92,1)=0.1_JPRB    ! RR, q neige     itsp=1 ou 2 (ship)
   ECTERO(NSYNOP,:,11,1)=1.5_JPRB                                     ! Ts  itsp=1 ou 2 (ship)
   ECTERO(NSYNOP,:,110,1)=80.0_JPRB                                   ! Ps:itsp=1 ou 2 (ship)
-=======
-  ECTERO(NSYNOP,:,39,1)=1.4_JPRD                                     ! temperatures    itsp=1 ou 2 (ship)
-  ECTERO(NSYNOP,1,41:42,1)=2.0_JPRD                                  ! vents  itsp=1
-  ECTERO(NSYNOP,2,41:42,1)=3.0_JPRD                                  ! vents  itsp=2 (ship)
-  ECTERO(NSYNOP,:,58,1)=0.1_JPRD                                     ! humidite        itsp=1 ou 2 (ship)
-  ECTERO(NSYNOP,:,80,1)=0.1_JPRD ; ECTERO(NSYNOP,:,92,1)=0.1_JPRD    ! RR, q neige     itsp=1 ou 2 (ship)
-  ECTERO(NSYNOP,:,11,1)=1.5_JPRD                                     ! Ts  itsp=1 ou 2 (ship)
->>>>>>> mf-CY46T1_bf.02
 
 ! AIREP : variables initialisees 2, 3, 4
   ECTERO(NAIREP,1,2,1:19)=(/ 1.4_JPRD, 1.3_JPRD, 1.2_JPRD, 1.1_JPRD, &    ! airep tempe
@@ -317,16 +295,10 @@ SUBROUTINE bator_initloc
 
 ! DRIBU (buoy) : variables initialisees 1, 11, 39, 41, 42
   ECTERO(NDRIBU,1,1,1)=Z_VAL                                       ! geopotentiel    buoy
-<<<<<<< HEAD
   ECTERO(NDRIBU,1,39,1)=1.4_JPRB                                   ! temperature
   ECTERO(NDRIBU,1,41:42,1)=3.0_JPRB                                ! vents
   ECTERO(NDRIBU,1,11,1)=1.5_JPRB                                   ! Ts
   ECTERO(NDRIBU,1,110,1)=80.0_JPRB                                 ! Ps
-=======
-  ECTERO(NDRIBU,1,39,1)=1.4_JPRD                                   ! temperature
-  ECTERO(NDRIBU,1,41:42,1)=3.0_JPRD                                ! vents
-  ECTERO(NDRIBU,1,11,1)=1.5_JPRD                                   ! Ts
->>>>>>> mf-CY46T1_bf.02
 
 ! TEMP : variables initialisees 1, 2, 3, 4, 11, 29, 39, 41, 42, 58   non initialise : 7, 11
   ECTERO(NTEMP,1,1,1:19)=(/  8.0_JPRD,  8.2_JPRD,  8.6_JPRD, &            ! geopotentiel
@@ -369,11 +341,7 @@ SUBROUTINE bator_initloc
 
 ! SCATT : variables initialization 125, 124
  !DEFAULT
-<<<<<<< HEAD
-  ECTERO(NSCATT,:,124:125,:)    = 1.80_JPRB !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
-=======
   ECTERO(NSCATT,:,124:125,:)    = 1.80_JPRD !default sigmao value from global tuning; only for (u/v) onwards cy37t1_bf 
->>>>>>> mf-CY46T1_bf.02
   LSCAT_UVBYCELL(:)=.FALSE.
  !ASCAT wind errors, NSCAT3, 1st idx of last dim of ECTERO
   !mean errors depending on u/v components (ARPEGE frame)
@@ -416,23 +384,13 @@ SUBROUTINE bator_initloc
   !ECTERO(NSCATT,NSCAT6SQ,125,3) = TBD by namelist, depending on the application !u
   !ECTERO(NSCATT,NSCAT6SQ,124,3) = idem !v
   !ratio(error(u)) = f(cellno), cellno=1,21,1
-<<<<<<< HEAD
-  ECTERR_RSCAT50_UVBYCELL(:,125) = 1.00_JPRB !default values:
-  ECTERR_RSCAT50_UVBYCELL(:,124) = 1.00_JPRB !  no cross-track modulation
- !SSCAT wind errors, NSCAT6, 4th idx of last dim of ECTERO
-=======
   ECTERR_RSCAT50_UVBYCELL(:,125) = 1.00_JPRD !default values:
   ECTERR_RSCAT50_UVBYCELL(:,124) = 1.00_JPRD !  no cross-track modulation
  !OSCAT2 (ScatSat-1) wind errors, NSCAT6, 4th idx of last dim of ECTERO
->>>>>>> mf-CY46T1_bf.02
   !mean errors depending on u/v components
   !ECTERO(NSCATT,NSCAT6SQ,125,4) = TBD by namelist, depending on the application !u
   !ECTERO(NSCATT,NSCAT6SQ,124,4) = idem !v
   !ratio(error(u)) = f(cellno), cellno=1,38,1
-<<<<<<< HEAD
-  ECTERR_SSCAT50_UVBYCELL(:,125) = 1.00_JPRB !default values:
-  ECTERR_SSCAT50_UVBYCELL(:,124) = 1.00_JPRB !  no cross-track modulation
-=======
   ECTERR_SSCAT50_UVBYCELL(:,125) = 1.00_JPRD !default values:
   ECTERR_SSCAT50_UVBYCELL(:,124) = 1.00_JPRD !  no cross-track modulation
  !OSCAT3 (OceanSat-3) wind errors, NSCAT6, 5th idx of last dim of ECTERO
@@ -450,7 +408,6 @@ SUBROUTINE bator_initloc
   !mean errors depending on u/v components
   !ECTERO(NSCATT,NSCAT8SQ,125,1) = TBD by namelist, depending on the application !u
   !ECTERO(NSCATT,NSCAT8SQ,124,1) = idem !v
->>>>>>> mf-CY46T1_bf.02
 ! RADAR : 
 ! RADAR : 
   ECTERO(NRADAR,1,192,:) = 1.5_JPRD
@@ -483,15 +440,12 @@ SUBROUTINE bator_initloc
   INbTypeBufr      = 0     ! nombre de blocs de donnees BUFR contenus dans param.cfg par defaut
   INbTypeNetcdf    = 0     ! nombre de blocs de donnees NETCDF contenus dans param.cfg par defaut
   InbTypeHdf5      = 0     ! nombre de blocs de donnees HDF5 contenus dans param.cfg par defaut
-<<<<<<< HEAD
 
   SynopPsMethod    = 'ANY' ! method to select SYNOP pressure :
                            !'ANY'  read Ps, PMSL in that order
                            !'SFC'  read Ps only
                            !'MSL'  read PMSL only
 
-=======
->>>>>>> mf-CY46T1_bf.02
 !  INbAllowedGpssol = 500   ! nombre de GPSSOL autorise par defaut dans list.gpssol
   GpssolMethod     = 'NULL'! methode de selection des Gpssol : 'MEAN' pour moyenne/Timeslot,
                            !'CENT' pour l'obs la plus proche du centre du timeslot
@@ -636,7 +590,6 @@ SUBROUTINE bator_initloc
       write(batout,'("*** INFO - BATOR : lecture namelist BUFR OK.")')
     end select
     
-<<<<<<< HEAD
     if ( .NOT. ANY(SynopPsMethod == (/'ANY','SFC','MSL'/))) then
       CALL Abor1("** ERROR : SynopPsMethod incorrect")
     endif
@@ -651,8 +604,6 @@ SUBROUTINE bator_initloc
     case default
       write(batout,'("*** INFO - BATOR : lecture namelist GRIB OK.")')
     end select
-=======
->>>>>>> mf-CY46T1_bf.02
   endif
   CLOSE(batnam)
 
@@ -668,7 +619,6 @@ SUBROUTINE bator_initloc
   ECTERO(NPILOT,1,41:42,1:19) = ECTERO(NPILOT,1,41:42,1:19) * SIGMAO_COEF(NPILOT)
   ECTERO(NSCATT,NSCAT3SQ,124:125,1) = ECTERO(NSCATT,NSCAT3SQ,124:125,1) * SIGMAO_COEF(NSCATT)
   ECTERO(NSCATT,NSCAT6SQ,124:125,1:4) = ECTERO(NSCATT,NSCAT6SQ,124:125,1:4) * SIGMAO_COEF(NSCATT) !CP 1:OSCAT,2:HSCAT,3:RSCAT,4:SSCAT
-<<<<<<< HEAD
 
   IF (INbTypeBufr > 0) THEN
    ALLOCATE(tconfig(INbTypeBufr),STAT=iretalloc)
@@ -689,28 +639,6 @@ SUBROUTINE bator_initloc
     WRITE(batout,'("*WARNING - BATOR : No HDF5 file will be decoded. INbTypeHdf5 = 0")')
   ENDIF
 
-=======
-
-  IF (INbTypeBufr > 0) THEN
-   ALLOCATE(tconfig(INbTypeBufr),STAT=iretalloc)
-    IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
-  ELSE
-    WRITE(batout,'("*WARNING - BATOR : No BUFR file will be decoded. INbTypeBufr = 0")')
-  ENDIF
-  IF (INbTypeNetcdf > 0) THEN
-    ALLOCATE(netconfig(INbTypeNetcdf),STAT=iretalloc)
-    IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate netconfig(:)")
-  ELSE
-    WRITE(batout,'("*WARNING - BATOR : No NETCDF file will be decoded. INbTypeNetcdf = 0")')
-  ENDIF
-  IF (INbTypeHdf5 > 0) THEN
-    ALLOCATE(hdfconfig(INbTypeHdf5),STAT=iretalloc)
-    IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate hdfconfig(:)")
-  ELSE
-    WRITE(batout,'("*WARNING - BATOR : No HDF5 file will be decoded. INbTypeHdf5 = 0")')
-  ENDIF
-
->>>>>>> mf-CY46T1_bf.02
 !  ALLOCATE(tconfig(INbTypeBufr),STAT=iretalloc)
 !  IF (iretalloc /=0) CALL Abor1("** ERROR : bator_initloc can't allocate tconfig(:)")
 !  ALLOCATE(netconfig(INbTypeNetcdf),STAT=iretalloc)
@@ -1176,17 +1104,6 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
         CALL Abor1(TRIM(cl_error))
     END SELECT
-<<<<<<< HEAD
-  ELSEIF (TRIM(kcdata) == 'NETCDF') THEN
-    SELECT CASE (kctype)
-      CASE ('seviri')
-        knbw   =  maxval(NSEVIRI(:)%NbChannels)
-        kilsup = maxval(NSEVIRI(:)%NbSupp)
-        kilw   =  7
-      CASE DEFAULT
-        WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
-        CALL Abor1(TRIM(cl_error))
-    END SELECT
   ELSEIF (TRIM(kcdata) == 'HDF5') THEN
     SELECT CASE (trim(kctype))
       CASE ('odim')
@@ -1199,8 +1116,6 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = maxval(HMTVZA(:)%NbSupp)
       CASE DEFAULT
         WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
-        CALL Abor1(TRIM(cl_error))
-    END SELECT
   ELSEIF (TRIM(kcdata) == 'HDF5BALT') THEN
     SELECT CASE (trim(kctype))
       CASE ('baltrad')
@@ -1210,20 +1125,6 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kcoobs = 262144
       CASE DEFAULT
         WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
-=======
-  ELSEIF (TRIM(kcdata) == 'HDF5') THEN
-    SELECT CASE (trim(kctype))
-      CASE ('odim')
-        knbw = HODIM%NbWagon
-        kilsup = HODIM%NbSupp
-        kilw = 12
-      CASE ('mtvza')
-        kilw = 7
-        knbw  = maxval(HMTVZA(:)%NbWagon)
-        kilsup = maxval(HMTVZA(:)%NbSupp)
-      CASE DEFAULT
-        WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
->>>>>>> mf-CY46T1_bf.02
         CALL Abor1(TRIM(cl_error))
     END SELECT
   ENDIF

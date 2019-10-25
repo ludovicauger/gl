@@ -4,15 +4,6 @@ USE PARKIND1, ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK, ONLY  : LHOOK, DR_HOOK
 USE PARDIMO, ONLY  : JPNOTP
 USE PARERSCA, ONLY : JPAMETOPA,JPAMETOPB,JPAMETOPC, &
-<<<<<<< HEAD
-                   & JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1
-USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
-USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
-                   & NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT, NSHSCD, NATSHS, NSSMI , NLIMB, &
-                   & NBSSCD, &
-                   & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP,&
-                   & NSCAT3 ,NSCAT6, NMDEHS, NLIDAR
-=======
                    & JPOOCEANSAT2,JPHHY2A,JPRISS,JPOSCATSAT1,JPOOCEANSAT3, &
                    & JPFCFOSAT,JPHHY2B,JPWFY3E
 USE YOMCMA, ONLY   : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
@@ -21,9 +12,9 @@ USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NWPPCD, NEWPPCD, NDWLPCD, NSHRED, NABSCD, NAIREP, NPAOB, MSQBYCTP, &
                    & NSCAT3 ,NSCAT6, NLIDAR, &
 ! the following ones are only used by HIRLAM
+                   & NBSSCD, &
                    & NMDEHS
 !end of HIRLAM use
->>>>>>> mf-CY46T1_bf.02
 USE YOMDB
 USE CONTEXT, ONLY  : mctx_debug_proc
 USE YOMERSCA, ONLY : ASCAT_XYGRID
@@ -146,13 +137,8 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       ROBHDR(j,MDBSSIA) = INT(ZDATALOC(jobs,8))       ! sensor@hdr
     ENDIF
     IF (icodmes==NDWLPCD) THEN 
-<<<<<<< HEAD
-    ROBHDR(j,MDBRST)              =  ZENTSUP(jobs,7)     ! STATUS_t:report_status@hdr
-    ROBHDR(j,MDBREV1)             =  ZENTSUP(jobs,8)     ! report_event1@hdr     
-=======
       ROBHDR(j,MDBRST)              =  ZENTSUP(jobs,7)     ! STATUS_t:report_status@hdr
       ROBHDR(j,MDBREV1)             =  ZENTSUP(jobs,8)     ! report_event1@hdr     
->>>>>>> mf-CY46T1_bf.02
     ENDIF
     IF ((iotp == NSYNOP).and.((icodmes >= NSHSCD).AND.(icodmes <= NATSHS).OR.icodmes == NBSSCD)) then !ship  !*DP*
       IF (ZENT(jobs,NCIALT) > 0) ROBHDR(j,MDBALT) = RABSO
@@ -679,39 +665,12 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
     ! table sat
     iret    = 0
     info(:) = 0
-<<<<<<< HEAD
-    CALL getdb('BATOR_HDR',7,iret,info,0,zinfo,0,-1,-1,kpool,-1,-1,-1)
-=======
     CALL getdb('BATOR_HDR',7,iret,info,0,-1,-1,kpool,-1,-1,-1)
->>>>>>> mf-CY46T1_bf.02
     IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'bator_hdr AEOLUS : ',UBOUND(ROBHDR,1),UBOUND(ROBHDR,2)
     josat   = 0
     boucle_obs_aeolus: DO j=1,pool_balance_nobs(kpool)
       jobs = iobs_glob(j)
       iotp = INT(ZENT(jobs,NCIOTP))
-<<<<<<< HEAD
-      icodmes = INT(ZDATALOC(jobs,2))
-      IF (icodmes /= NDWLPCD ) CYCLE boucle_obs_aeolus
-      josat = josat + 1
-      READ(CLSID(jobs),'(i8)') isat
-      ROBHDR(josat,MDB_SATID_AT_SAT) = isat
-      ROBHDR(josat,MDB_AZIMUTH_AT_SAT)= ZENTSUP(jobs,9)        ! satellite azimuth angle
-    ENDDO boucle_obs_aeolus
-    CALL putdb('BATOR_HDR',7,iret,info,0,zinfo,0)
-
-    ! table aeolus_auxmet
-    info(1) = inbosat
-    info(2) = NUMPOOL
-    CALL getatdb('@AEOLUS_AUXMET',-1,info,2)   ! allocate SATHDR
-    IF (mctx_debug_proc > 0) WRITE(BATOUT,*) 'creation table AEOLUS_AUXMET : ',info(1)
-    josat   = 0
-    boucle_auxmet_aeolus: DO j=1,pool_balance_nobs(kpool)
-      jobs = iobs_glob(j)
-      iotp = INT(ZENT(jobs,NCIOTP))
-      icodmes = INT(ZDATALOC(jobs,2))
-      IF (icodmes /= NDWLPCD ) CYCLE boucle_auxmet_aeolus
-      josat = josat + 1
-=======
       icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes /= NDWLPCD ) CYCLE boucle_obs_aeolus
       josat = josat + 1
@@ -733,7 +692,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       icodmes = INT(ZDATALOC(jobs,2))
       IF (icodmes /= NDWLPCD ) CYCLE boucle_auxmet_aeolus
       josat = josat + 1
->>>>>>> mf-CY46T1_bf.02
       SATHDR(josat,:) = RABSO  
     ENDDO boucle_auxmet_aeolus
     CALL putatdb('@AEOLUS_AUXMET',-1,info,2)
@@ -753,10 +711,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
       SATHDR(josat,:) = RABSO
     ENDDO boucle_l2c_aeolus
     CALL putatdb('@AEOLUS_L2C',-1,info,2)
-<<<<<<< HEAD
-
-=======
->>>>>>> mf-CY46T1_bf.02
 
   ENDIF
 
@@ -969,11 +923,7 @@ SUBROUTINE bator_ecrbody(kpool)
 ! - I.2.3 - codes liste noire (NCMFLG et NCMDSTA)
 !---------------------------------------------------------
       idsta   = 0
-<<<<<<< HEAD
- ! -- cas AEOLUS ou le status est préestimé dans bator_decodbufr
-=======
       ! -- cas AEOLUS ou le status est préestimé dans bator_decodbufr
->>>>>>> mf-CY46T1_bf.02
       if (iovnm == VARNO%LOS) idsta = ZWAGON(iw0+jw,6)  ! 6 datum_status
       iflg = 0
       idsta = KBITEC(idsta,IPACTIF(iovnm),1)
@@ -1626,20 +1576,12 @@ SUBROUTINE bator_ecrerrstat(kpool)
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBFOE) * SIGMAO_COEF(iotp)
         CYCLE boucle_wagon
       ENDIF
-<<<<<<< HEAD
-
-=======
->>>>>>> mf-CY46T1_bf.02
 ! AEOLUS LIDAR WHLOS
       IF (iovnm ==  VARNO%LOS) THEN    ! WHLOS AEOLUS
         ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)   ! pk9real:obs_error@errstat
         ROBODY(iwagon,MDBFOE) = ZDATAWAG(iwagon,3)   ! pk9real:final_obs_error@errstat
         CYCLE boucle_wagon
       ENDIF
-<<<<<<< HEAD
-
-=======
->>>>>>> mf-CY46T1_bf.02
 ! GROUND-BASED GPS
       IF (iovnm == VARNO%APDSS) THEN
         ROBODY(iwagon,MDBOER) = ZDATAWAG(iwagon,3)
@@ -1659,35 +1601,6 @@ SUBROUTINE bator_ecrerrstat(kpool)
         IF (inumsat==JPHHY2A) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,2)
         IF (inumsat==JPRISS) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,3)
         IF (inumsat==JPOSCATSAT1) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,4)
-<<<<<<< HEAD
-        ! ASCAT and KUSCAT cases: cellno dependency
-        llscat_uvbycell=LSCAT_UVBYCELL(MSQBYCTP(icodmes)) 
-        IF (llscat_uvbycell) icell=NINT(ZENTSUP(jobs,3))
-        IF (llscat_uvbycell .AND. icodmes == NSCAT3) THEN
-          IF (ASCAT_XYGRID==25000._JPRB) &
-            & ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-                & ECTERR_ASCAT25_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)), &
-                                            & UBOUND(ECTERR_ASCAT25_UVBYCELL,DIM=1)),iovnm)
-        ELSEIF (llscat_uvbycell .AND. icodmes == NSCAT6) THEN
-          !IF ((/OSCAT_XGRID,OSCAT_YGRID/)==(/50000._JPRB,50000._JPRB/)) & !to activate if several resolutions later
-          IF (inumsat==JPOOCEANSAT2) &
-          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-            & ECTERR_OSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)), &
-                                        & UBOUND(ECTERR_OSCAT50_UVBYCELL,DIM=1)),iovnm)
-          IF (inumsat==JPHHY2A) &
-          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-            & ECTERR_HSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_HSCAT50_UVBYCELL,DIM=1)), &
-                                        & UBOUND(ECTERR_HSCAT50_UVBYCELL,DIM=1)),iovnm)
-          IF (inumsat==JPRISS) &
-          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-            & ECTERR_RSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)), &
-                                        & UBOUND(ECTERR_RSCAT50_UVBYCELL,DIM=1)),iovnm)
-          IF (inumsat==JPOSCATSAT1) &
-          ROBODY(iwagon,MDBOER) = ROBODY(iwagon,MDBOER) * &
-            & ECTERR_SSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)), &
-                                        & UBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)),iovnm)
-=======
-        IF (inumsat==JPOOCEANSAT3) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,5)
         IF (inumsat==JPHHY2B) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,6)
         IF (inumsat==JPFCFOSAT) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1)
         IF (inumsat==JPWFY3E) ROBODY(iwagon,MDBOER) =  ECTERO(NSCATT,MSQBYCTP(icodmes),iovnm,1)
@@ -1719,7 +1632,6 @@ SUBROUTINE bator_ecrerrstat(kpool)
               & ECTERR_SSCAT50_UVBYCELL(MIN(MAX(icell,LBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)), &
                                           & UBOUND(ECTERR_SSCAT50_UVBYCELL,DIM=1)),iovnm)
           ENDIF
->>>>>>> mf-CY46T1_bf.02
         ENDIF
         ROBODY(iwagon,MDBOER)=ANINT(ROBODY(iwagon,MDBOER)*PPSCAT_ECTERO_PRECIS)/PPSCAT_ECTERO_PRECIS
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)
@@ -1990,10 +1902,6 @@ SUBROUTINE bator_tables_sat(KPOOL,KTNBDATA,knbosat)
     CALL putatdb('@SATHDR',-1,info,3)
   ENDIF
 
-<<<<<<< HEAD
-
-=======
->>>>>>> mf-CY46T1_bf.02
 !  initialisation table SATOB
 !=========================================================
   IF (KTNBDATA(kpool,NSATOB,1)  > 0) THEN
@@ -2079,10 +1987,6 @@ SUBROUTINE bator_tables_sat(KPOOL,KTNBDATA,knbosat)
     CALL putatdb('@RADIANCE',-1,info,2)
   ENDIF
 
-<<<<<<< HEAD
-=======
-
->>>>>>> mf-CY46T1_bf.02
   DEALLOCATE(iobs_glob)
 
 #include "openmp_obs_undef.h"

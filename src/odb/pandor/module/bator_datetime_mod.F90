@@ -527,11 +527,7 @@ TYPE(TDate)                          :: WinBegin, WinEnd, CenterBegin, CenterEnd
 INTEGER(KIND=jpim)                   :: NbSlotsBefore, NbSlotsAfter, ReliquatBefore, ReliquatAfter
 INTEGER(KIND=jpib)                   :: StdLen, LastLen
 INTEGER(KIND=jpim)                   :: i
-<<<<<<< HEAD
-REAL(KIND=jprb)                      :: zhook_handle
-=======
 REAL(KIND=jprd)                      :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
 IF (LHOOK) CALL DR_HOOK('CREATEFICDATE',0,ZHOOK_HANDLE)
 

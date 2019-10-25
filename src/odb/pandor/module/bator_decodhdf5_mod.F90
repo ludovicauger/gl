@@ -38,17 +38,12 @@ MODULE BATOR_DECODHDF5_MOD
 !              Mtvza                  : decode hdf5 mtvza files
 !              maps                   : maps bins to get a profile
 !**************************************************************************************************
-<<<<<<< HEAD
-
-USE PARKIND1, ONLY           : jpim, jpib, jprb, jprd
-=======
 ! History: 
 !            2018/07/02 E.Wattrelot   : build ODB bases from ODIM files reading
 !
 !
 
 USE PARKIND1, ONLY           : jpim, jpib, jprd
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY            : lhook, Dr_Hook
 USE VARNO_MODULE, ONLY       : Varno
 USE YOMCOCTP, ONLY           : NRADAR, NRADA1, NSATEM, NGTHRB
@@ -103,13 +98,8 @@ CONTAINS
 !**************************************************************************************************
 SUBROUTINE InitHdf5(Fct)
   integer(kind=jpim),intent(in) :: Fct
-<<<<<<< HEAD
-  integer(kind=jpim)            :: MajNum, MinNum, RelNum, Error, Iversion
-  real(kind=jprb)               :: zhook_handle
-=======
   integer(kind=jpim)            :: MajNum, MinNum, RelNum, Error
   real(kind=jprd)               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('InitHdf5',0,zhook_handle)
 
@@ -162,11 +152,7 @@ SUBROUTINE PrefetchHdf5(Kfic)
   integer(kind=jpim)                       :: WaitedAtomic, WaitedRank, NMembers, ObjectType
   integer(kind=jpib)                       :: XValues, YValues, ZValues     
   logical                                  :: Available
-<<<<<<< HEAD
-  real(kind=jprb)                          :: zhook_handle
-=======
   real(kind=jprd)                          :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   character(len=LabelLength)               :: NomMembre, NomGrpData
   character(len=17)                        :: NomFic
 
@@ -208,24 +194,12 @@ SUBROUTINE PrefetchHdf5(Kfic)
             if (ObjectType == H5G_GROUP_F .and. Error == 0)   NGrp  = NGrp + 1
             if (ObjectType == H5G_DATASET_F .and. Error == 0) NDset = NDset + 1
           enddo
-<<<<<<< HEAD
-=======
           if (NGrp > 0 .and. .not.associated(hdfconfig(i)%Group)) tref_ficobs(Kfic)%Valide = .FALSE.
           if (NDset > 0 .and. .not.associated(hdfconfig(i)%Dataset)) tref_ficobs(Kfic)%Valide = .FALSE.
->>>>>>> mf-CY46T1_bf.02
         endif
       endif
   
       if (tref_ficobs(Kfic)%Valide) then
-<<<<<<< HEAD
-        do k=1, size(hdfconfig(i)%GenAttrib(:))
-          call h5aexists_f(FileId,hdfconfig(i)%GenAttrib(k)%Label,Available,Error)
-          if (Available .and. Error == 0) then
-            FoundAttributes = FoundAttributes + 1
-          endif
-        enddo
-        if (FoundAttributes /= NAtt) tref_ficobs(Kfic)%Valide = .FALSE.
-=======
         if (associated(hdfconfig(i)%GenAttrib)) then
           do k=1, size(hdfconfig(i)%GenAttrib(:))
             call h5aexists_f(FileId,hdfconfig(i)%GenAttrib(k)%Label,Available,Error)
@@ -237,7 +211,6 @@ SUBROUTINE PrefetchHdf5(Kfic)
         else
           tref_ficobs(Kfic)%Valide = .FALSE.
         endif
->>>>>>> mf-CY46T1_bf.02
       endif
 
       if (tref_ficobs(Kfic)%Valide) then
@@ -360,11 +333,7 @@ SUBROUTINE ValidOdim(IdIn,NomMembre,MaxRays,MaxLength,ElevationsList)
   integer(kind=jpim)                         :: WaitedAtomic, WaitedRank
   integer(kind=jpim)                         :: NBins
   real(kind=jprd)                            :: RScale
-<<<<<<< HEAD
-  real(kind=jprb)                            :: zhook_handle
-=======
   real(kind=jprd)                            :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('ValidOdim',0,zhook_handle)
 
@@ -439,11 +408,7 @@ SUBROUTINE ExpandHdf5File(Filename,Kobs,Kw,Kfic,TabSlots,AnalysisDate)
   integer(kind=HID_T)                 :: FileId
   integer(kind=jpim), dimension(50)   :: iterr
   logical                             :: Conformity
-<<<<<<< HEAD
-  real(kind=jprb)                     :: zhook_handle
-=======
   real(kind=jprd)                     :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('ExpandHdf5File',0,zhook_handle)
 
@@ -479,11 +444,7 @@ END SUBROUTINE ExpandHdf5File
 SUBROUTINE PrintMessages(sensor,iterr)
   character(len=16),                 intent(in) :: sensor
   integer(kind=jpim), dimension(50), intent(in) :: iterr
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('PrintMessages',0,zhook_handle)
 
@@ -523,11 +484,7 @@ SUBROUTINE GetData(IdIn,DataName,WaitedRank,WaitedAtomic,Iret)
   integer(kind=HSIZE_T),dimension(:),allocatable :: Dimensions
   integer(kind=HSIZE_T),dimension(:),allocatable :: MaxDimensions
   logical                                        :: IsSimple
-<<<<<<< HEAD
-  real(kind=jprb)                                :: zhook_handle
-=======
   real(kind=jprd)                                :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
  
   if (lhook) call dr_hook('GetData',0,zhook_handle)
   Iret = 0
@@ -601,11 +558,7 @@ SUBROUTINE GetDatasetDataspace(IdIn,DatasetName,XValues,YValues,ZValues,Iret)
   integer(kind=HSIZE_T),dimension(:),allocatable :: Dimensions
   integer(kind=HSIZE_T),dimension(:),allocatable :: MaxDimensions
   logical                                        :: IsSimple
-<<<<<<< HEAD
-  real(kind=jprb)                                :: zhook_handle
-=======
   real(kind=jprd)                                :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('GetDatasetDataspace',0,zhook_handle)
   XValues = 0
@@ -672,32 +625,20 @@ END SUBROUTINE GetDatasetDataspace
 !**************************************************************************************************
 SUBROUTINE ReadDataInt1(IdIn,Inte1Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret)   ! scalar or 1D
   integer(kind=jpim),intent(inout)              :: Iret
-<<<<<<< HEAD
-  integer(kind=HID_T),intent(in)                :: IdIn
-=======
   integer(HID_T),intent(in)                     :: IdIn
->>>>>>> mf-CY46T1_bf.02
   integer(kind=jpim),intent(in)                 :: WaitedAtomic
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
   integer(kind=jpib),dimension(:),pointer       :: Inte1Buf
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadDataInt1',0,zhook_handle)
   allocate(Inte1Buf(Dimensions(1)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte1Buf(:)")
   FortPtr = C_LOC(Inte1Buf(1))
-<<<<<<< HEAD
-!!  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:1),Error)
-=======
   call h5dread_f(IdIn,HdfIntKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (WaitedAtomic == nabso) then
     allocate(Real1Buf(Dimensions(1)),STAT=Error)
@@ -716,22 +657,14 @@ SUBROUTINE ReadDataInt2(IdIn,Inte2Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpib),dimension(:,:),pointer     :: Inte2Buf
   integer(kind=jpim)                            :: Error
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadDataInt2',0,zhook_handle)
   allocate(Inte2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte2Buf(:)")
   FortPtr = C_LOC(Inte2Buf(1,1))
-<<<<<<< HEAD
-!!  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:2),Error)
-=======
   call h5dread_f(IdIn,HdfIntKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (WaitedAtomic == nabso) then
     allocate(Real2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
@@ -750,22 +683,14 @@ SUBROUTINE ReadDataInt3(IdIn,Inte3Buf,Dimensions,MaxDimensions,WaitedAtomic,Iret
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpib),dimension(:,:,:),pointer   :: Inte3Buf
   integer(kind=jpim)                            :: Error
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadDataInt3',0,zhook_handle)
   allocate(Inte3Buf(Dimensions(1),Dimensions(2),Dimensions(3)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte3Buf(:)")
   FortPtr = C_LOC(Inte3Buf(1,1,1))
-<<<<<<< HEAD
-!!  call h5dread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:3),Error)
-=======
   call h5dread_f(IdIn,HdfIntKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (WaitedAtomic == nabso) then
     allocate(Real3Buf(Dimensions(1),Dimensions(2),Dimensions(3)),STAT=Error)
@@ -795,22 +720,14 @@ SUBROUTINE ReadDataReal1(IdIn,Real1Buf,Dimensions,MaxDimensions,Iret)   ! scalar
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
   real(kind=jprd),dimension(:),pointer          :: Real1Buf
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadDataReal1',0,zhook_handle)
   allocate(Real1Buf(Dimensions(1)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real1Buf(:)")
   FortPtr = C_LOC(Real1Buf(1))
-<<<<<<< HEAD
-!!  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:1),Error)
-=======
   call h5dread_f(IdIn,HdfRealKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadDataReal1',1,zhook_handle)
 END SUBROUTINE ReadDataReal1
@@ -822,22 +739,14 @@ SUBROUTINE ReadDataReal2(IdIn,Real2Buf,Dimensions,MaxDimensions,Iret)   ! 2D
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
   real(kind=jprd),dimension(:,:),pointer        :: Real2Buf
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadDataReal2',0,zhook_handle)
   allocate(Real2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real2Buf(:)")
   FortPtr = C_LOC(Real2Buf(1,1))
-<<<<<<< HEAD
-!!  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:2),Error)
-=======
   call h5dread_f(IdIn,HdfRealKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadDataReal2',1,zhook_handle)
 END SUBROUTINE ReadDataReal2
@@ -849,22 +758,14 @@ SUBROUTINE ReadDataReal3(IdIn,Real3Buf,Dimensions,MaxDimensions,Iret)   ! 3D
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
   real(kind=jprd),dimension(:,:,:),pointer      :: Real3Buf
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadDataReal3',0,zhook_handle)
   allocate(Real3Buf(Dimensions(1),Dimensions(2),Dimensions(3)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real3Buf(:)")
   FortPtr = C_LOC(Real3Buf(1,1,1))
-<<<<<<< HEAD
-!!  call h5dread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:3),Error)
-=======
   call h5dread_f(IdIn,HdfRealKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadDataReal3',1,zhook_handle)
 END SUBROUTINE ReadDataReal3
@@ -894,11 +795,7 @@ SUBROUTINE GetAttribute(IdIn,AttribName,WaitedRank,WaitedAtomic,Iret)
   integer(kind=HID_T)                            :: SpaceId
   integer(kind=HSIZE_T),dimension(:),allocatable :: Dimensions
   integer(kind=HSIZE_T),dimension(:),allocatable :: MaxDimensions
-<<<<<<< HEAD
-  real(kind=jprb)                                :: zhook_handle
-=======
   real(kind=jprd)                                :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   logical                                        :: IsSimple
 
   if (lhook) call dr_hook('GetAttribute',0,zhook_handle)
@@ -973,11 +870,7 @@ SUBROUTINE ReadAttributeStr1(IdIn,TypeId,String1Buf,Dimensions,MaxDimensions,Ire
   integer(SIZE_T)                                 :: Longueur
   integer(kind=jpim)                              :: TypeString
   integer(kind=jpim)                              :: Error
-<<<<<<< HEAD
-  real(kind=jprb)                                 :: zhook_handle
-=======
   real(kind=jprd)                                 :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('ReadAttributeStr1',0,zhook_handle)
   allocate(String1Buf(Dimensions(1)),STAT=Error)
@@ -985,11 +878,7 @@ SUBROUTINE ReadAttributeStr1(IdIn,TypeId,String1Buf,Dimensions,MaxDimensions,Ire
   call h5tget_size_f(TypeId,Longueur,Error)
   call h5tget_strpad_f(TypeId,TypeString,Error)
   if (TypeString == 0) Longueur = Longueur - 1
-<<<<<<< HEAD
-!!  call h5aread_f(IdIn,TypeId,String1Buf,Dimensions(1:1),Error)
-=======
   call h5aread_f(IdIn,TypeId,String1Buf,Dimensions,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0 .or. Longueur > LabelLength) then
     Iret = 3
   else
@@ -1009,11 +898,7 @@ SUBROUTINE ReadAttributeStr2(IdIn,TypeId,String2Buf,Dimensions,MaxDimensions,Ire
   character(len=LabelLength),dimension(:,:),pointer :: String2Buf
   integer(kind=jpim)                                :: TypeString
   integer(kind=jpim)                                :: Error
-<<<<<<< HEAD
-  real(kind=jprb)                                   :: zhook_handle
-=======
   real(kind=jprd)                                   :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('ReadAttributeStr2',0,zhook_handle)
   allocate(String2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
@@ -1021,11 +906,7 @@ SUBROUTINE ReadAttributeStr2(IdIn,TypeId,String2Buf,Dimensions,MaxDimensions,Ire
   call h5tget_size_f(TypeId,Longueur,Error)
   call h5tget_strpad_f(TypeId,TypeString,Error)
   if (TypeString == 0) Longueur = Longueur - 1
-<<<<<<< HEAD
-!!  call h5aread_f(IdIn,TypeId,String2Buf,Dimensions(1:2),Error)
-=======
   call h5aread_f(IdIn,TypeId,String2Buf,Dimensions,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0 .or. Longueur > LabelLength) then
     Iret = 3
   else
@@ -1052,22 +933,14 @@ SUBROUTINE ReadAttributeInt1(IdIn,Inte1Buf,Dimensions,MaxDimensions,Iret)   ! sc
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadAttributeInt1',0,zhook_handle)
   allocate(Inte1Buf(Dimensions(1)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte1Buf(:)")
   FortPtr = C_LOC(Inte1Buf(1))
-<<<<<<< HEAD
-!!  call h5aread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:1),Error)
-=======
   call h5aread_f(IdIn,HdfIntKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadAttributeInt1',1,zhook_handle)
 END SUBROUTINE ReadAttributeInt1
@@ -1080,22 +953,14 @@ SUBROUTINE ReadAttributeInt2(IdIn,Inte2Buf,Dimensions,MaxDimensions,Iret)   ! 2D
   integer(kind=HSIZE_T),dimension(:),intent(in) :: Dimensions
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadAttributeInt2',0,zhook_handle)
   allocate(Inte2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Inte2Buf(:)")
   FortPtr = C_LOC(Inte2Buf(1,1))
-<<<<<<< HEAD
-!!  call h5aread_f(IdIn,HdfIntKindType,FortPtr,Dimensions(1:2),Error)
-=======
   call h5aread_f(IdIn,HdfIntKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadAttributeInt2',1,zhook_handle)
 END SUBROUTINE ReadAttributeInt2
@@ -1118,22 +983,14 @@ SUBROUTINE ReadAttributeReal1(IdIn,Real1Buf,Dimensions,MaxDimensions,Iret)   ! s
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
   real(kind=jprd),dimension(:),pointer          :: Real1Buf
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadAttributeReal1',0,zhook_handle)
   allocate(Real1Buf(Dimensions(1)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real1Buf(:)")
   FortPtr = C_LOC(Real1Buf(1))
-<<<<<<< HEAD
-!!  call h5aread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:1),Error)
-=======
   call h5aread_f(IdIn,HdfRealKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadAttributeReal1',1,zhook_handle)
 END SUBROUTINE ReadAttributeReal1
@@ -1146,22 +1003,14 @@ SUBROUTINE ReadAttributeReal2(IdIn,Real2Buf,Dimensions,MaxDimensions,Iret)   ! 2
   integer(kind=HSIZE_T),dimension(:),intent(in) :: MaxDimensions
   integer(kind=jpim)                            :: Error
   real(kind=jprd),dimension(:,:),pointer        :: Real2Buf
-<<<<<<< HEAD
-  real(kind=jprb)                               :: zhook_handle
-=======
   real(kind=jprd)                               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(C_PTR)                                   :: FortPtr
 
   if (lhook) call dr_hook('ReadAttributeReal2',0,zhook_handle)
   allocate(Real2Buf(Dimensions(1),Dimensions(2)),STAT=Error)
   if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate Real2Buf(:)")
   FortPtr = C_LOC(Real2Buf(1,1))
-<<<<<<< HEAD
-!!  call h5aread_f(IdIn,HdfRealKindType,FortPtr,Dimensions(1:2),Error)
-=======
   call h5aread_f(IdIn,HdfRealKindType,FortPtr,Error)
->>>>>>> mf-CY46T1_bf.02
   if (Error /= 0) Iret = 3
   if (lhook) call dr_hook('ReadAttributeReal2',1,zhook_handle)
 END SUBROUTINE ReadAttributeReal2
@@ -1180,11 +1029,7 @@ END SUBROUTINE ReadAttributeReal2
 function Hdf5Type(WaitedAtomic)
   integer(kind=jpim)            :: Hdf5Type
   integer(kind=jpim),intent(in) :: WaitedAtomic
-<<<<<<< HEAD
-  real(kind=jprb)               :: zhook_handle
-=======
   real(kind=jprd)               :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('Hdf5Type',0,zhook_handle)
   select case (WaitedAtomic)
@@ -1238,11 +1083,7 @@ SUBROUTINE Mtvza(FileId,TabSlots,Kobs,Kw,iterr,Conformity)
   real(kind=jprd),dimension(:,:),allocatable     :: SunAzimuth
   real(kind=jprd),dimension(:,:),allocatable     :: SunZenith
   real(kind=jprd)                                :: TbMin,TbMax
-<<<<<<< HEAD
-  real(kind=jprb)                                :: zhook_handle
-=======
   real(kind=jprd)                                :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
   type(TDate)                                    :: BeginDate
   type canal
     real(kind=jprd),dimension(:,:),pointer       :: Values      => NULL()
@@ -1427,12 +1268,9 @@ END SUBROUTINE Mtvza
 ! Global Variables : 
 !--------------------------------------------------------------------------------------------------
 ! History : prototype - en cours de reecriture
-<<<<<<< HEAD
-=======
 !           E. Wattrelot : build ODB bases from ODIM radar files reading
 !         - 11/2018 Martet M. : modification of the threshold calculation
 !         - 07/2019 Martet M. : add specific treatments for Meteo France radar product 
->>>>>>> mf-CY46T1_bf.02
 !**************************************************************************************************
 SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   TYPE(TDate),intent(in)                         :: AnalysisDate
@@ -1456,23 +1294,14 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   integer(kind=jpim)                             :: ispindir, kobs0, ilw, nb_obs, inlv, iobs
   integer(kind=jpim)                            ::  ifreq, icol, irow, iobs1
   integer(kind=jpim)                             :: i0, i1
-<<<<<<< HEAD
-  integer(kind=jpib)                             :: zaz_offset, nbw, iw, kw0
-=======
   integer(kind=jpib)                             :: zaz_offset, nbw, iw, kw0,i_indic
->>>>>>> mf-CY46T1_bf.02
   real(kind=jpib)                                :: zconst,zsensib
   real(kind=jprd)                                :: zdimhpiy, RAE, zlat, zlon, zalt
   real(kind=jprd)                                :: zalpha, zdx, zdy, zphi
   real(kind=jprd)                                :: zthreshold
-<<<<<<< HEAD
-  real(kind=jprd),dimension(:,:),allocatable     :: ztent, ztwag
-  real(kind=jprd),dimension(:),allocatable       :: zazim, zdist
-=======
   real(kind=jprd),dimension(:,:),allocatable     :: ztent, ztwag, distcrit,zunkm
   real(kind=jprd),dimension(:,:,:),allocatable   :: dbzh_inter  
   real(kind=jprd),dimension(:),allocatable       :: zazim, zdist, distcritmin,zunkmparelev
->>>>>>> mf-CY46T1_bf.02
   logical,dimension(:,:),allocatable             :: zthmask
   logical                                        :: empty  ! .FALSE. = doppler radar --> wind available
  
@@ -1490,10 +1319,7 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
     integer(kind=jpim)                           :: NRays     = nabsi
     real(kind=jprd)                              :: RScale    = rabsi
     real(kind=jprd)                              :: Rstart    = rabsi
-<<<<<<< HEAD
-=======
     real(kind=jprd)                              :: NyquistVel= rabsi 
->>>>>>> mf-CY46T1_bf.02
     character(len=LabelLength)                   :: Task      = '?'
   END TYPE GAttributes
   TYPE GrpData
@@ -1523,11 +1349,8 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
     TYPE(GrpData),pointer                        :: VRAD => NULL()
     integer(kind=jpib)                           :: VRadDeltaTime = 86400
     TYPE(GrpQual),pointer                        :: FLAG => NULL()
-<<<<<<< HEAD
-=======
     TYPE(GrpData),pointer                        :: TE => NULL()
     integer(kind=jpib)                           :: TEDeltaTime = 86400
->>>>>>> mf-CY46T1_bf.02
   END TYPE FilteredElangle
   TYPE(FilteredElangle),dimension(:),allocatable :: SelectedElangles
 
@@ -1538,10 +1361,7 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
     real(kind=jprd)                              :: Lon     = rabsi
     real(kind=jprd)                              :: Alt     = rabsi
     real(kind=jprd)                              :: BeamWidth = 1._jprd
-<<<<<<< HEAD
-=======
     real(kind=jprd)                              :: MinDetect = rabsi
->>>>>>> mf-CY46T1_bf.02
     integer(kind=jpim)                           :: NPoints = nabsi
     integer(kind=jpim)                           :: NRayons = nabsi
     TYPE(GAttributes)                            :: Attrib
@@ -1553,11 +1373,7 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   integer(kind=jpim),dimension(:,:),allocatable  :: NRaysPopulation
   integer(kind=jpim)                             :: NbSelectedElangles
 
-<<<<<<< HEAD
-  real(kind=jprb)                                :: zhook_handle
-=======
   real(kind=jprd)                                :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('Odim',0,zhook_handle)
 
@@ -1691,8 +1507,6 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
       endif
     endif
   endif
-<<<<<<< HEAD
-=======
   if (Conformity) then
     WaitedRank   = 0
     WaitedAtomic = Hdf5Type(2)
@@ -1706,7 +1520,6 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
     endif
   endif
 
->>>>>>> mf-CY46T1_bf.02
   call h5gclose_f(GroupId,Error)
 
 ! get top-level standard attributes (same list as in dataset & data groups)
@@ -1792,11 +1605,8 @@ write (Batout,'("*** INFO - BATOR : nrays",16x,": ",I4)')        FullDatasetList
 write (Batout,'("*** INFO - BATOR : nbins",16x,": ",I4)')        FullDatasetList(NumGDataset)%Attrib%nbins
 write (Batout,'("*** INFO - BATOR : rscale",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%Attrib%rscale
 write (Batout,'("*** INFO - BATOR : rstart",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%Attrib%rstart
-<<<<<<< HEAD
 write (Batout,'("*** INFO - BATOR : beamwidth",12x,": ",F11.6)') FullDatasetList(NumGDataset)%Attrib%beamwidth
-=======
 write (Batout,'("*** INFO - BATOR : NI",19x,": ",F11.6)')        FullDatasetList(NumGDataset)%Attrib%NyquistVel
->>>>>>> mf-CY46T1_bf.02
 #endif
           do j=1,size(FullDatasetList(NumGDataset)%GData)
             call GetDAttributes(FileId,FullDatasetList(NumGDataset)%GData(j)%Label,FullDatasetList(NumGDataset)%GData(j)%Attrib)
@@ -1814,11 +1624,8 @@ write (Batout,'("*** INFO - BATOR : nrays",16x,": ",I4)')        FullDatasetList
 write (Batout,'("*** INFO - BATOR : nbins",16x,": ",I4)')        FullDatasetList(NumGDataset)%GData(j)%Attrib%nbins
 write (Batout,'("*** INFO - BATOR : rscale",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%GData(j)%Attrib%rscale
 write (Batout,'("*** INFO - BATOR : rstart",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%GData(j)%Attrib%rstart
-<<<<<<< HEAD
 write (Batout,'("*** INFO - BATOR : beamwidth",12x,": ",F11.6)') FullDatasetList(NumGDataset)%GData(j)%Attrib%beamwidth
-=======
 write (Batout,'("*** INFO - BATOR : NI",19x,": ",F11.6)')        FullDatasetList(NumGDataset)%GData(j)%Attrib%NyquistVel
->>>>>>> mf-CY46T1_bf.02
 #endif
             call BuildAttributesList(Radar%Attrib,FullDatasetList(NumGDataset)%Attrib,FullDatasetList(NumGDataset)%GData(j)%Attrib)
 #ifdef DEBUG
@@ -1835,11 +1642,8 @@ write (Batout,'("*** INFO - BATOR : nrays",16x,": ",I4)')        FullDatasetList
 write (Batout,'("*** INFO - BATOR : nbins",16x,": ",I4)')        FullDatasetList(NumGDataset)%GData(j)%Attrib%nbins
 write (Batout,'("*** INFO - BATOR : rscale",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%GData(j)%Attrib%rscale
 write (Batout,'("*** INFO - BATOR : rstart",15x,": ",F11.6)')    FullDatasetList(NumGDataset)%GData(j)%Attrib%rstart
-<<<<<<< HEAD
 write (Batout,'("*** INFO - BATOR : beamwidth",12x,": ",F11.6)') FullDatasetList(NumGDataset)%GData(j)%Attrib%beamwidth
-=======
 write (Batout,'("*** INFO - BATOR : NI",19x,": ",F11.6)')        FullDatasetList(NumGDataset)%GData(j)%Attrib%NyquistVel
->>>>>>> mf-CY46T1_bf.02
 #endif
           enddo
           do j=1,size(FullDatasetList(NumGDataset)%GQuality)
@@ -1869,11 +1673,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     NBConcernedData      = 0
     do i=1, size(FullDatasetlist)
       do j=1, size(FullDatasetList(i)%GData)
-<<<<<<< HEAD
-        if (any((/'TH   ','DBZH ','VRAD ','VRADH'/) == trim(FullDatasetList(i)%GData(j)%Attrib%Quantity))) then
-=======
         if (any((/'TH   ','DBZH ','VRAD ','VRADH','CLASS'/) == trim(FullDatasetList(i)%GData(j)%Attrib%Quantity))) then
->>>>>>> mf-CY46T1_bf.02
           if (any(NraysPopulation(:,1) == FullDatasetList(i)%GData(j)%Attrib%NRays)) then
             do k=1, NbNrays 
               if (NraysPopulation(k,1) == FullDatasetList(i)%GData(j)%Attrib%NRays) NraysPopulation(k,2) = NraysPopulation(k,2)+1
@@ -1896,10 +1696,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
           FullDatasetList(i)%GData(j)%Attrib%NRays     = nabsi
           FullDatasetList(i)%GData(j)%Attrib%RScale    = rabsi
           FullDatasetList(i)%GData(j)%Attrib%Rstart    = rabsi
-<<<<<<< HEAD
-=======
           FullDatasetList(i)%GData(j)%Attrib%NyquistVel= rabsi
->>>>>>> mf-CY46T1_bf.02
           FullDatasetList(i)%GData(j)%Attrib%Task      = '?'
         endif
       enddo
@@ -1911,13 +1708,8 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
       SelectedNRays(2) = NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),1)
       if (mod(maxval(SelectedNRays),minval(SelectedNRays)) /= 0) then
         SelectedNRays(2) = 0
-<<<<<<< HEAD
-        NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),2) = 0
-        NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),1) = nabsi
-=======
         NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),1) = nabsi
         NraysPopulation(maxloc(NraysPopulation(:,2),DIM=1),2) = 0
->>>>>>> mf-CY46T1_bf.02
       else
          NbConcernedData = NbConcernedData + maxval(NraysPopulation(:,2))
       endif
@@ -1967,10 +1759,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
                 SelectedElangles(k)%TH => FullDatasetList(i)%GData(j)
                 MaxRayLength  = max(RayLength,MaxRayLength)
               endif
-<<<<<<< HEAD
-              if ((FullDatasetList(i)%GData(j)%Attrib%Quantity=="VRAD" .or. FullDatasetList(i)%GData(j)%Attrib%Quantity=="VRADH") &
-                 & .and. DeltaTime < SelectedElangles(k)%VRadDeltaTime) then
-=======
 #ifdef DEBUG
               write(Batout,'("*** INFO - BATOR : NI dataset= ",F11.6)') FullDatasetList(i)%Attrib%NyquistVel
               write(Batout,'("*** INFO - BATOR : NI= ",F11.6)') Radar%Attrib%NyquistVel
@@ -1978,19 +1766,15 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 #endif DEBUG
               if ((FullDatasetList(i)%GData(j)%Attrib%Quantity=="VRAD" .or. FullDatasetList(i)%GData(j)%Attrib%Quantity=="VRADH") &
                  & .and. DeltaTime < SelectedElangles(k)%VRadDeltaTime ) then
->>>>>>> mf-CY46T1_bf.02
                 SelectedElangles(k)%VRadDeltaTime = DeltaTime
                 SelectedElangles(k)%VRAD => FullDatasetList(i)%GData(j)
                 MaxRayLength  = max(RayLength,MaxRayLength)
               endif
-<<<<<<< HEAD
-=======
               if (FullDatasetList(i)%GData(j)%Attrib%Quantity == "CLASS" .and. DeltaTime < SelectedElangles(k)%TEDeltaTime) then
                 SelectedElangles(k)%TEDeltaTime = DeltaTime
                 SelectedElangles(k)%TE => FullDatasetList(i)%GData(j)
                 MaxRayLength  = max(RayLength,MaxRayLength)
               endif
->>>>>>> mf-CY46T1_bf.02
             endif
           enddo
         endif
@@ -2085,8 +1869,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 #endif
         if (associated(real2buf)) deallocate(real2buf)
       endif
-<<<<<<< HEAD
-=======
       if (associated(Radar%FinalElev(i)%TE)) then 
         call h5gopen_f(FileId,Radar%FinalElev(i)%TE%Label,GroupId,Error)
         WaitedRank   = 2
@@ -2113,7 +1895,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 #endif
         if (associated(real2buf)) deallocate(real2buf)
       endif
->>>>>>> mf-CY46T1_bf.02
       if (associated(Radar%FinalElev(i)%FLAG)) then
         call h5gopen_f(FileId,Radar%FinalElev(i)%FLAG%Label,GroupId,Error)
         WaitedRank   = 2
@@ -2158,8 +1939,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 !    i_indic = TREF_RADAR(JPXRADS)%ident
 !    write(batout,*),"i_indic vaut",i_indic
 
-<<<<<<< HEAD
-=======
     if (.not.allocated(dbzh_inter)) allocate(dbzh_inter(NbSelectedElangles,Radar%NPoints,Radar%NRayons),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate dbzh_inter(:,:,:)")
     if (.not.allocated(distcrit)) allocate(distcrit(NbSelectedElangles,Radar%NPoints),STAT=Error)
@@ -2171,7 +1950,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     if (.not.allocated(distcritmin)) allocate(distcritmin(NbSelectedElangles),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate distcritmin(:)")
 
->>>>>>> mf-CY46T1_bf.02
     if (.not.allocated(ztent)) allocate(ztent(nb_obs,ncilet),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate ztent(:,:)")
     if (.not.allocated(ztwag)) allocate(ztwag(nbw,ilw),STAT=Error)
@@ -2184,8 +1962,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     ztent(:,ncinlv) = 0
     ztwag(:,:)      =rabso
     zazim(:)        =rabso
-<<<<<<< HEAD
-=======
 !! statistic computation of threshold of radar detection !!
     do i= 1, Radar%NRayons 
         do j= 1, Radar%NPoints
@@ -2221,7 +1997,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
       endif ! associated
     enddo ! Elangles
 !! end of defining distcritmin(l) for threshold
->>>>>>> mf-CY46T1_bf.02
 
     do i= 1, Radar%NRayons
       do j= 1, Radar%NPoints
@@ -2231,11 +2006,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
           if (l == 1) then
 !           zdist(iobs) = (radar%Elevations(l)%rscale1 * (j - 0.5) + &
 !                       & radar%Elevations(l)%rstart1)**2 
-<<<<<<< HEAD
-            zdist(iobs) = (1000. * (j - 0.5))**2
-=======
             zdist(iobs) = (HODIM%Resolution * (j - 0.5))**2
->>>>>>> mf-CY46T1_bf.02
             zazim(iobs) = ispindir * zdimhpiy * (i - 0.5) + zaz_offset
             zalt        = RA + sin(Radar%FinalElev(l)%Elangle*RADIANS) * sqrt(zdist(iobs)) + zdist(iobs)/2./RAE
             if (abs((RA**2 + zalt**2 - zdist(iobs)) / (2. * RA * zalt)) <= 1.) then
@@ -2259,14 +2030,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
           endif
 
 ! Detection threshold
-<<<<<<< HEAD
-          zsensib    = -110
-          zconst     =  -71
-          zthreshold = zsensib - zconst + 40 +20.0*log10(sqrt(zdist(iobs))/100000.)
-          if (associated(Radar%FinalElev(l)%DBZH) .and. associated(Radar%FinalElev(l)%TH) .and. &
-            & Radar%FinalElev(l)%DBZH%Values(j,i) /= rabso .and. Radar%FinalElev(l)%TH%Values(j,i) /= rabso) then ! rabsi ou rabso
-            if ((sqrt(zdist(iobs))<160000.) .and. (Radar%FinalElev(l)%DBZH%Values(j,i) <= 100.)) then
-=======
           if (associated(Radar%FinalElev(l)%TE) .and. Radar%Nod(1:2)=="fr") then ! Meteo France in-house product
             zthreshold = Radar%MinDetect + 40 +20.0*log10(sqrt(zdist(iobs))/100000.)
           else 
@@ -2281,91 +2044,12 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
           IF (associated(Radar%FinalElev(l)%TE) .and. Radar%Nod(1:2)=="fr") then ! Meteo France in-house product
            IF  (Radar%FinalElev(l)%DBZH%Values(j,i) /= rabso) then ! rabsi ou rabso
             IF ((sqrt(zdist(iobs))<160000.) .and. (Radar%FinalElev(l)%DBZH%Values(j,i) <= 100.)) then
->>>>>>> mf-CY46T1_bf.02
               iw          = 3*((l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1))+1
               ztwag(iw,1) = Varno%refl
               ztwag(iw,2) = Radar%FinalElev(l)%Elangle
               ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
               ztwag(iw,5) = zazim(iobs) 
               ztwag(iw,9) = sqrt(zdist(iobs))
-<<<<<<< HEAD
-              if (associated(Radar%FinalElev(l)%FLAG) .and. Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso ) then
-                inlv        = inlv + 1
-                ztwag(iw,4) = Radar%FinalElev(l)%DBZH%Values(j,i)
-                if (Radar%FinalElev(l)%FLAG%Values(j,i) >= 0.7) then 
-                  if (Radar%FinalElev(l)%DBZH%Values(j,i) == -rabsi .and. Radar%FinalElev(l)%TH%Values(j,i) == -rabsi) then
-!                  IF  (radar%Elevations(l)%dbzh1(j,i) == -rabsi) THEN 
-                    ztwag(iw,8)   = 0.
-                    ztwag(iw+1,8) = 0.
-                    ztwag(iw,4)   = zthreshold
-                  elseif (Radar%FinalElev(l)%DBZH%Values(j,i) > (Radar%FinalElev(l)%TH%Values(j,i) - 3.))  then 
-                    ztwag(iw,8)   = 8.
-                    ztwag(iw+1,8) = 8.
-                  endif
-                elseif (Radar%FinalElev(l)%FLAG%Values(j,i) < 0.7) then ! flag < 0.7
-                  ztwag(iw,8)   = 1.
-                  ztwag(iw+1,8) = 1.
-                endif
-!           IF  (radar%Elevations(l)%dbzh1(j,i) /= & 
-!&              radar%Elevations(l)%th1(j,i)) THEN
-!               zwagon(kw,8)=1.
-!           ENDIF
-        ! RH if Z valid   
-                inlv        = inlv + 1
-                iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+2
-                ztwag(iw,1) = Varno%rh
-                ztwag(iw,2) = Radar%FinalElev(l)%Elangle
-                ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
-                ztwag(iw,4) = 0.
-              endif
-!           IF (radar%Elevations(l)%flag1(j,i) /= rabsi) THEN
-!           zwagon(kw,8) = radar%Elevations(l)%flag1(j,i)
-!           ELSE 
-!           zwagon(kw,8) = 0.
-!           ENDIF
-            endif ! if dist < 160 km and dbzh1<=100
-
-    ! associated dbzh and not th -- qu'est-ce que le i_indic ????
-          elseif (associated(Radar%FinalElev(l)%DBZH) .and. Radar%FinalElev(l)%DBZH%Values(j,i) /= rabso) then
-!&                  .not.(associated(radar%Elevations(l)%Th1)) .AND. &
-!          write(*,'("- station indicateur            : ",I5.5)') i_indic
-            if ((sqrt(zdist(iobs)) < 160000.) .and. (Radar%FinalElev(l)%DBZH%Values(j,i) <= 100.)) then
-              iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+1
-              ztwag(iw,1) = Varno%refl
-              ztwag(iw,2) = Radar%FinalElev(l)%Elangle
-              ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
-              ztwag(iw,5) = zazim(iobs)
-              ztwag(iw,9) = sqrt(zdist(iobs))
-              if  (associated(Radar%FinalElev(l)%FLAG) .and. Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso ) then !flag exist
-                inlv        = inlv + 1
-                ztwag(iw,4) = Radar%FinalElev(l)%DBZH%Values(j,i)
-                if (Radar%FinalElev(l)%FLAG%Values(j,i) >= 0.7) then
-                  if (Radar%FinalElev(l)%DBZH%Values(j,i) == -rabsi ) then ! rain..
-                    ztwag(iw,8) = 0.
-                    ztwag(iw,4) = zthreshold
-                  else
-                    ztwag(iw,8)=8.
-                    ztwag(iw+1,8)=8.
-                  endif ! rain or no rain
-                elseif (Radar%FinalElev(l)%FLAG%Values(j,i) < 0.7) then ! flag < 0.7
-                  ztwag(iw,8)   = 3.
-                  ztwag(iw+1,8) = 3.
-                endif
-       ! RH if Z valid
-                inlv        = inlv + 1
-                iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+2
-                ztwag(iw,1) = Varno%rh
-                ztwag(iw,2) = Radar%FinalElev(l)%Elangle
-                ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
-                ztwag(iw,4) = 0.
-              endif ! flag exist
-            endif ! if dist < 160 km and dbzh1 <=100
-          endif ! if associated dbzh1 and not th1
-
-          if (associated(Radar%FinalElev(l)%VRAD)) then
-!        IF ( associated(radar%Elevations(l)%vrad1) .and. &
-!& radar%Elevations(l)%vrad1(j,i) /= rabso ) THEN
-=======
               !if (associated(Radar%FinalElev(l)%TE)) then
                 inlv        = inlv + 1
                 ztwag(iw,4) = Radar%FinalElev(l)%DBZH%Values(j,i)
@@ -2463,33 +2147,11 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
           if (associated(Radar%FinalElev(l)%VRAD) .and. &
               & Radar%FinalElev(l)%VRAD%Attrib%NyquistVel>=HODIM%NIlimit .and. & 
               & Radar%FinalElev(l)%VRAD%Attrib%NyquistVel/=rabsi) then
->>>>>>> mf-CY46T1_bf.02
             iw          = 3*( (l-1) + NbSelectedElangles*(Radar%NPoints*(i-1)+j-1) )+3
             ztwag(iw,1) = Varno%dopp
             ztwag(iw,2) = Radar%FinalElev(l)%Elangle
             ztwag(iw,3) = zalt - RA + TREF_RADAR(JPXRADS)%stalt
             if ((sqrt(zdist(iobs)) < 150000.) .and. (abs(Radar%FinalElev(l)%VRAD%Values(j,i)) <= 100.)) then
-<<<<<<< HEAD
-!           iw = 3*( (l-1) + NbElangles*(radar%head%NPixels*(i-1)+j-1) )+3
-!           ztwag(iw,1) = 195
-!           ztwag(iw,2) = radar%Elevations(l)%elangle
-              ztwag(iw,4) = -Radar%FinalElev(l)%VRAD%Values(j,i)
-              inlv        = inlv + 1
-              if (associated(Radar%FinalElev(l)%FLAG) .and. &
-                & Radar%FinalElev(l)%FLAG%Values(j,i) /= rabso .and. Radar%FinalElev(l)%FLAG%Values(j,i) >= 0.7) then
-                ztwag(iw,8) = 8
-              else       
-                ztwag(iw,8) = 2
-              endif ! associated flag1 for radial wind
-            endif ! condition on value and range from the radar
-          else ! associated radial wind: nothing
-          endif ! associated radial wind         
-!         IF (associated(radar%Elevations(l)%dbzh1) .AND. &
-!&                  associated(radar%Elevations(l)%Th1)==.false. .AND. &
-!&                  radar%Elevations(l)%dbzh1(j,i)/=rabsi THEN 
-        enddo 
-!     IF (inlv /=0) THEN
-=======
               ztwag(iw,4) = -1.*Radar%FinalElev(l)%VRAD%Values(j,i)  ! Change sign because of PANT convention
               inlv        = inlv + 1
               if (associated(Radar%FinalElev(l)%TE) .and. Radar%Nod(1:2)=="fr") then ! Meteo FRance in-house product
@@ -2523,8 +2185,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
       
         enddo ! end elevations
 
-
->>>>>>> mf-CY46T1_bf.02
         ztent(iobs,ncinlv) = inlv    ! all elevations in the same time: not
                                      ! NCINLV to add before
         ztent(iobs,NCILAT) = zlat    ! Pixel latitude
@@ -2532,15 +2192,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
         ztent(iobs,NCIOTP) = NRADAR
         ztent(iobs,NCIRFL) = 11111    ! Flag
         ztent(iobs,NCIOCH) = NRADA1        ! ODB codetype
-<<<<<<< HEAD
-        ztent(iobs,NCIDAT) = Radar%DateOpt(1)*10000 + Radar%DateOpt(2)*100 + Radar%DateOpt(3)   ! Observation date
-        ztent(iobs,NCIETM) = Radar%DateOpt(4)*10000 + Radar%DateOpt(5)*100 + Radar%DateOpt(6)   ! Observation heure
-!     ELSE       
-!        iobs = iobs - 1   
-!     ENDIF
-      enddo
-    enddo
-=======
         ztent(iobs,NCIALT) = Radar%Alt    ! Station height
         ztent(iobs,NCIDAT) = Radar%DateOpt(1)*10000 + Radar%DateOpt(2)*100 + Radar%DateOpt(3)   ! Observation date
         ztent(iobs,NCIETM) = Radar%DateOpt(4)*10000 + Radar%DateOpt(5)*100 + Radar%DateOpt(6)   ! Observation heure
@@ -2548,7 +2199,6 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 
       enddo ! end Npoints
     enddo ! end Nrayons
->>>>>>> mf-CY46T1_bf.02
 
 ! Spatial Filtering of DOW
 !-------------------------
@@ -2665,10 +2315,7 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     if (associated(SelectedElangles(i)%TH))   nullify(SelectedElangles(i)%TH)
     if (associated(SelectedElangles(i)%VRAD)) nullify(SelectedElangles(i)%VRAD)
     if (associated(SelectedElangles(i)%FLAG)) nullify(SelectedElangles(i)%FLAG)
-<<<<<<< HEAD
-=======
     if (associated(SelectedElangles(i)%TE)) nullify(SelectedElangles(i)%TE)
->>>>>>> mf-CY46T1_bf.02
   enddo
   do i=1,size(Radar%FinalElev)
     if (associated(Radar%FinalElev(i)%DBZH)) deallocate(Radar%FinalElev(i)%DBZH%Values)
@@ -2679,11 +2326,8 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     nullify(Radar%FinalElev(i)%VRAD)
     if (associated(Radar%FinalElev(i)%FLAG)) deallocate(Radar%FinalElev(i)%FLAG%Values)
     nullify(Radar%FinalElev(i)%FLAG)
-<<<<<<< HEAD
-=======
     if (associated(Radar%FinalElev(i)%TE)) deallocate(Radar%FinalElev(i)%TE%Values)
     nullify(Radar%FinalElev(i)%TE)
->>>>>>> mf-CY46T1_bf.02
   enddo
   if (allocated(FullDatasetList))  deallocate(FullDatasetList)
   if (associated(Radar%FinalElev)) deallocate(Radar%FinalElev)
@@ -2706,11 +2350,7 @@ SUBROUTINE GetDAttributes(IdIn,NomMembre,Attributes)
   integer(kind=HID_T)                   :: GroupId
   integer(kind=jpim)                    :: Error, Iret
   integer(kind=jpim)                    :: WaitedAtomic, WaitedRank
-<<<<<<< HEAD
-  real(kind=jprb)                       :: zhook_handle
-=======
   real(kind=jprd)                       :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('GetDAttributes',0,zhook_handle)
 
@@ -2808,8 +2448,6 @@ SUBROUTINE GetDAttributes(IdIn,NomMembre,Attributes)
     call h5gclose_f(GroupId,Error)
   endif
 
-<<<<<<< HEAD
-=======
 ! Ajout lecture how pour vitesse Nyquist
   call h5gopen_f(IdIn,trim(NomMembre)//"/"//trim(HODIM%GrpHowName),GroupId,Error)
   if (Error == 0) then
@@ -2822,9 +2460,6 @@ SUBROUTINE GetDAttributes(IdIn,NomMembre,Attributes)
     endif
   endif
 
-
-
->>>>>>> mf-CY46T1_bf.02
   if (lhook) call dr_hook('GetDAttributes',1,zhook_handle)
 END SUBROUTINE GetDAttributes
 
@@ -2835,11 +2470,7 @@ SUBROUTINE GetFAttributes(IdIn,NomMembre,Attributes)
   integer(kind=HID_T)                   :: GroupId
   integer(kind=jpim)                    :: Error, Iret
   integer(kind=jpim)                    :: WaitedAtomic, WaitedRank
-<<<<<<< HEAD
-  real(kind=jprb)                       :: zhook_handle
-=======
   real(kind=jprd)                       :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('GetFAttributes',0,zhook_handle)
   
@@ -2881,11 +2512,7 @@ SUBROUTINE BuildAttributesList(RootAttributes,DatasetAttributes,DataAttributes)
   type(GAttributes),intent(in)          :: RootAttributes
   type(GAttributes),intent(inout)       :: DatasetAttributes
   type(GAttributes),intent(inout)       :: DataAttributes
-<<<<<<< HEAD
-  real(kind=jprb)                       :: zhook_handle
-=======
   real(kind=jprd)                       :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('BuildAttributesList',0,zhook_handle)
   
@@ -2975,8 +2602,6 @@ SUBROUTINE BuildAttributesList(RootAttributes,DatasetAttributes,DataAttributes)
       DataAttributes%RStart = DatasetAttributes%RStart
     endif
   endif
-<<<<<<< HEAD
-=======
   if (DataAttributes%NyquistVel == rabsi) then
     if (DatasetAttributes%NyquistVel == rabsi) then
       DataAttributes%NyquistVel = RootAttributes%NyquistVel
@@ -2984,7 +2609,6 @@ SUBROUTINE BuildAttributesList(RootAttributes,DatasetAttributes,DataAttributes)
       DataAttributes%NyquistVel = DatasetAttributes%NyquistVel
     endif
   endif
->>>>>>> mf-CY46T1_bf.02
   if (trim(DataAttributes%Task) == '?') then
     if (trim(DatasetAttributes%Task) == '?') then
       DataAttributes%Task = RootAttributes%Task
@@ -3004,11 +2628,7 @@ SUBROUTINE Maps(rscale,rstart,elangle,arrayin,elevation)
   real(kind=jprd),dimension(:,:),pointer    :: elevation
   integer(kind=jpim)                        :: nraysin, nraysout, nbinsin, ratio, i, j, x, y, indice
   real(kind=jprd)                           :: distance, CurrentDist, LesserDist, RadElev
-<<<<<<< HEAD
-  real(kind=jprb)                           :: zhook_handle
-=======
   real(kind=jprd)                           :: zhook_handle
->>>>>>> mf-CY46T1_bf.02
 
   if (lhook) call dr_hook('Maps',0,zhook_handle)
 

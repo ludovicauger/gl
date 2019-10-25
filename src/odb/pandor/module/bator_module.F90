@@ -40,17 +40,11 @@ MODULE BATOR_MODULE
 !          28/07/2017 F. Guillaume : changing INbTypeObs in INbtypeBufr
 !          20/12/2017 V. Pourret   : adding aeolus tables
 !          15/02/2018 F. Guillaume : add TS_MWRI
-<<<<<<< HEAD
-!**************************************************************************************************
-
-USE PARKIND1, ONLY : JPIM, JPRB, JPIB, JPRD
-=======
 !          26/09/2018 F. Duruisseau : Add BAYRAD namelist in SATOBSSEL
 !          05/07/2019 M. Martet    : add variables for odim-hdf5 radar data
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRD, JPIB
->>>>>>> mf-CY46T1_bf.02
 USE PARDIMO,  ONLY : JPNOTP
 USE YOMLUN,   ONLY : NULOUT, NULNAM
 USE NETCDF
@@ -115,22 +109,11 @@ INTEGER(KIND=JPIM)              :: NULOBI, NULOBO, NULFLN, BATOUT, BATNAM
 ! valeurs manquantes
 INTEGER(KIND=JPIM),PARAMETER    :: NABSI = -2147483647
 INTEGER(KIND=JPIM),PARAMETER    :: NABSO =  2147483647
-<<<<<<< HEAD
 REAL(KIND=JPRD),PARAMETER       :: RABSI =  1.7000E+38_JPRD
 REAL(KIND=JPRD),PARAMETER       :: RABSO = -2147483647_JPRD
-=======
-REAL(KIND=jprd),PARAMETER       :: RABSI =  1.7000E+38_jprd
-REAL(KIND=jprd),PARAMETER       :: RABSO = -2147483647_jprd
->>>>>>> mf-CY46T1_bf.02
-
 
 ! namelist
 LOGICAL                         :: LLPRINT
-<<<<<<< HEAD
-INTEGER(KIND=JPIM)              :: NFREQ_SEV
-INTEGER(KIND=JPIM)              :: NLON_GRIB,NLAT_GRIB
-=======
->>>>>>> mf-CY46T1_bf.02
 
 ! zsampl_radar : First arbitrary sampling of radar data (in m)
 REAL(KIND=JPRD)    :: zsampl_radar
@@ -142,21 +125,12 @@ INTEGER(KIND=jpim) :: nsatidata
 INTEGER(KIND=JPIM) :: NScaWSolMax_DcdAscat
 LOGICAL,DIMENSION(JPEOTO) :: LSCAT_REORDER ,LSCAT_UVBYCELL 
 ! UVBYCELL ECTERR arrays declaration (last R for ratio)
-<<<<<<< HEAD
-REAL(KIND=JPRB),DIMENSION( 1:42,124:125) :: ECTERR_ASCAT25_UVBYCELL
-REAL(KIND=JPRB),DIMENSION( 1:36,124:125) :: ECTERR_OSCAT50_UVBYCELL
-REAL(KIND=JPRB),DIMENSION( 1:38,124:125) :: ECTERR_HSCAT50_UVBYCELL
-REAL(KIND=JPRB),DIMENSION( 1:21,124:125) :: ECTERR_RSCAT50_UVBYCELL
-REAL(KIND=JPRB),DIMENSION( 1:38,124:125) :: ECTERR_SSCAT50_UVBYCELL
-REAL(KIND=JPRB),PARAMETER :: PPSCAT_ECTERO_PRECIS=100._JPRB
-=======
 REAL(KIND=JPRD),DIMENSION( 1:42,124:125) :: ECTERR_ASCAT25_UVBYCELL
 REAL(KIND=JPRD),DIMENSION( 1:36,124:125) :: ECTERR_OSCAT50_UVBYCELL
 REAL(KIND=JPRD),DIMENSION( 1:38,124:125) :: ECTERR_HSCAT50_UVBYCELL
 REAL(KIND=JPRD),DIMENSION( 1:21,124:125) :: ECTERR_RSCAT50_UVBYCELL
 REAL(KIND=JPRD),DIMENSION( 1:38,124:125) :: ECTERR_SSCAT50_UVBYCELL
 REAL(KIND=JPRD),PARAMETER :: PPSCAT_ECTERO_PRECIS=100._JPRD
->>>>>>> mf-CY46T1_bf.02
 
 ! for gps data
 LOGICAL            :: LVARBC_APD
@@ -271,10 +245,7 @@ TYPE T_gpssol
 END TYPE T_gpssol
 TYPE(T_Gpssol), DIMENSION(:),POINTER       :: TS_Gpssol
 INTEGER(KIND=jpim)                         :: INbAllowedGpssol = 0
-<<<<<<< HEAD
 CHARACTER(LEN=3)                           :: SynopPsMethod    ! method to read SYNOP pressure
-=======
->>>>>>> mf-CY46T1_bf.02
 CHARACTER(LEN=4)                           :: GpssolMethod     ! méthode de sélection des Gpssol
 
 ! definitions des parametres pour la selection des observations BUFR
@@ -308,10 +279,7 @@ TYPE NSevSel
   integer(kind=JPIM)                                   :: NbChannels     =  0
   integer(kind=jpim),dimension(NbMaxSevChan)           :: Channels       = -9
   integer(kind=jpim)                                   :: NbSupp         =  0
-<<<<<<< HEAD
-=======
   integer(kind=jpim)                                   :: Sensor         = -9
->>>>>>> mf-CY46T1_bf.02
   character(len=nf90_max_name),dimension(NbMaxSevChan) :: NamChannels    = ''
   character(len=nf90_max_name)                         :: NcmlName       = ''
   character(len=nf90_max_name)                         :: NwcSafName     = ''
@@ -320,11 +288,8 @@ TYPE NSevSel
   character(len=nf90_max_name)                         :: NamTime        = ''
   character(len=nf90_max_name)                         :: NamSatAzimuth  = ''
   character(len=nf90_max_name)                         :: NamSatZenith   = ''
-<<<<<<< HEAD
-=======
   character(len=nf90_max_name)                         :: NamSolAzimuth  = ''
   character(len=nf90_max_name)                         :: NamSolZenith   = ''
->>>>>>> mf-CY46T1_bf.02
   character(len=nf90_max_name)                         :: NamCT          = ''
   character(len=nf90_max_name)                         :: NamCTQ         = ''
   character(len=nf90_max_name)                         :: NamCTP         = ''
@@ -383,13 +348,9 @@ END TYPE HMtvzaSel
 TYPE(HMtvzaSel),dimension(:),allocatable               :: HMtvza
 
 TYPE HRadarSel
-<<<<<<< HEAD
-  real(kind=jprb)                                      :: Resolution         =  rabsi
-=======
   real(kind=jprd)                                      :: Resolution         =  rabsi
   real(kind=jprd)                                      :: DOWThreshold       =  rabsi
   real(kind=jprd)                                      :: NIlimit            =  rabsi
->>>>>>> mf-CY46T1_bf.02
   integer(kind=jpim)                                   :: Sample             =  1000
   character(len=LabelLength)                           :: ChoosenTask        = '?'
   character(len=LabelLength)                           :: GrpElevName        = '?'
@@ -424,11 +385,8 @@ TYPE HRadarSel
   character(len=LabelLength)                           :: SiteLonName        = '?'
   character(len=LabelLength)                           :: TaskName           = '?'
   character(len=LabelLength)                           :: BeamWidthName      = '?'
-<<<<<<< HEAD
-=======
   character(len=LabelLength)                           :: MinDetectName      = '?'
   character(len=LabelLength)                           :: NyquistVelName     = '?'
->>>>>>> mf-CY46T1_bf.02
   logical                                              :: LPrint             = .TRUE.
 END TYPE HRadarSel
 TYPE(HRadarSel)                                        :: HOdim
@@ -549,20 +507,11 @@ LOGICAL :: LAMSUB_MANDATORY_AVG
 LOGICAL :: LSAPHIR_MANDATORY_AVG
 
 ! aeolus declarations V. Pourret 12/2017
-<<<<<<< HEAD
-REAL(KIND=JPRB),allocatable :: aeolus_hdr(:,:)
-REAL(KIND=JPRB),allocatable :: aeolus_auxmet(:,:)
-REAL(KIND=JPRB),allocatable :: aeolus_body(:,:)
-REAL(KIND=JPRB),allocatable :: aeolus_errstat(:,:)
-REAL(KIND=JPRB),allocatable :: aeolus_sat(:,:)
-=======
 REAL(KIND=JPRD),allocatable :: aeolus_hdr(:,:)
 REAL(KIND=JPRD),allocatable :: aeolus_auxmet(:,:)
 REAL(KIND=JPRD),allocatable :: aeolus_body(:,:)
 REAL(KIND=JPRD),allocatable :: aeolus_errstat(:,:)
 REAL(KIND=JPRD),allocatable :: aeolus_sat(:,:)
->>>>>>> mf-CY46T1_bf.02
-
 
 ! aeolus declarations
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_channel  =  2
@@ -575,16 +524,9 @@ INTEGER(KIND=JPIM),PARAMETER :: naeolus_tripod_corr  =  16
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_frequency_step =  60 ! Not a constant; can be changed via ODB_getval()
 INTEGER(KIND=JPIM),PARAMETER :: naeolus_variable = 1
 
-<<<<<<< HEAD
-
-REAL(KIND=JPRB),allocatable :: aeolus_hdr_cal(:,:)
-REAL(KIND=JPRB),allocatable :: aeolus_1b(:,:)
-REAL(KIND=JPRB),allocatable :: aeolus_2b(:,:)
-=======
 REAL(KIND=JPRD),allocatable :: aeolus_hdr_cal(:,:)
 REAL(KIND=JPRD),allocatable :: aeolus_1b(:,:)
 REAL(KIND=JPRD),allocatable :: aeolus_2b(:,:)
->>>>>>> mf-CY46T1_bf.02
 
 ! types spécifiques aeolus
 type aeolus_hdr_t

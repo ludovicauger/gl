@@ -24,11 +24,7 @@ MODULE BATOR_RAD_POSTPROC_MOD
 !   LF Meunier    29-01-2015  V2 of averaging files (averaging can be performed on a rectangle)
 !**************************************************************************************************
 
-<<<<<<< HEAD
-USE PARKIND1, ONLY            : JPIM, JPRB, JPIB, JPRD
-=======
 USE PARKIND1, ONLY            : JPIM, JPRD, JPIB
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK, ONLY             : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY        : BATOUT, ZENT, ZENTSUP, ZWAGON, CLSID, &
                               & NCIOCH, NCIDAT, NCIETM, NCINLV, NCILON, NCILAT, &
