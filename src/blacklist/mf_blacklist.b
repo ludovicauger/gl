@@ -41,15 +41,12 @@
 !    12/02/2016  F. Suzat: Add MWHS2, SSMIS F19
 !    12/07/2016  C.Payan: SATZA used for satob (instead of lat/lon masks), GOES-16(R) added
 !    11/07/2017  C.Payan: ScatSat-1 added, base 43t2
-<<<<<<< HEAD
-=======
 !    05/07/2018  D.Raspaud: blacklisting of FY-3C GPSRO data in the lower troposphere + prepare METOP-C 
 !    25/09/2018  F. Suzat, P. Chambon: add AMSR2, NOAA20/ATMS, METOP-C/AMUA and MHS
 !    26/09/2018  F. Duruisseau: add bayrad data selection
 !    27/09/2018  C.Payan: METOP-C, CFOSAT, OceanSat-3, HY-2B, scatt section, added
 !    28/09/2018  C.Payan: GOES-17, METOP-3(C), section satob, added
 !    14/11/2018  M. Martet: add Ajaccio radar (07760)
->>>>>>> mf-CY46T1_bf.02
 
 ! FAILCODE :
 const monthly = 1;
@@ -471,15 +468,6 @@ if (OBSTYP = scatt) then
 !  002 - ERS-2
 !  004 - METOP 2(A), 003 - METOP 1(B), 005 - METOP 3(C),
 !  281 - QUIKSCAT
-<<<<<<< HEAD
-!  421 - OCEANSAT-2, 422 - SCATSAT-1
-!  502 - HY-2A
-!  801 - ISS
-
-    !if STATID notin ("     002","     004","     003" !CP TORM after testing
-    !                ,"     281","     421","     502","     801") then fail (CONSTANT); endif;
-    if (SATELLITE_IDENTIFIER) notin (2,4,3,281,421,422,502,801) then fail (CONSTANT); endif;
-=======
 !  421 - OCEANSAT-2, 422 - SCATSAT-1, 423 - OCEANSAT-3
 !  502 - HY-2A, 503 -  HY-2B, !to confirm 524 - FY-3E
 !  801 - ISS, 802 - CFOSAT 
@@ -489,7 +477,6 @@ if (OBSTYP = scatt) then
                                     ,421,422,423
                                     ,502,503
                                     ,801,802) then fail (CONSTANT); endif;
->>>>>>> mf-CY46T1_bf.02
 
     if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
 
@@ -892,14 +879,9 @@ if (OBSTYP = satem) then
 !       AMSU-A selection -------------------------------------------------------
 
     if (SENSOR = amsua) then
-<<<<<<< HEAD
 
         if (STATID = "     003") and (PRESS in (7))               then fail(CONSTANT); endif;
         if (STATID = "     004") and (PRESS in (7,8))             then fail(CONSTANT); endif;
-=======
-               
-        if (STATID = "     004") and (PRESS in (7))               then fail(CONSTANT); endif;
->>>>>>> mf-CY46T1_bf.02
         if (STATID = "     206") and (PRESS in (6,11))            then fail(CONSTANT); endif;
         if (STATID = "     207") and (PRESS in (5,6,7,8,9,10,12)) then fail(CONSTANT); endif;
         if (STATID = "     222") and (PRESS in (7))               then fail(CONSTANT); endif;
@@ -1175,11 +1157,7 @@ if (OBSTYP = satob) then
 
             if (CODTYP = 90) then ! winds in BUFR: QI-blacklist
 
-<<<<<<< HEAD
-                if (SATELLITE_IDENTIFIER) in (224,270) then
-=======
                 if (SATELLITE_IDENTIFIER) in (224,270,271) then
->>>>>>> mf-CY46T1_bf.02
                   if (QI_NOFC>100) then fail(MONTHLY); endif;
                   qi = QI_NOFC - 5;
                 else
@@ -1253,20 +1231,6 @@ endif;  ! GPSRO
 
 if (SENSOR = iasi) then
 
-<<<<<<< HEAD
-       if (PRESS >= 0) then
-          if (RLSMASK >= 0.1) then ! land
-             if PRESS notin (38,   51,   63,   85,  104,  109,  167,  173,  180,  185,
-                            193,  199,  205,  207,  212,  224,  230,  236,  239,  242,
-                            243,  249,  296,  345,  386,  389,  432, 2701, 2819, 2910,
-                           2919, 2991, 2993, 3002, 3098, 3281, 3309, 3442, 3484, 3491,
-                           3499, 3506, 3575, 3582, 3658, 4032) then ! not assimilated
-                fail(CONSTANT);
-             endif;
-!             else
-!                fail(EXPERIMENTAL);
-!             endif;
-=======
    ! AROME
    if (MODTOP > arometop_thld) then
 
@@ -1296,7 +1260,6 @@ if (SENSOR = iasi) then
              if PRESS notin (323, 327,329, 345,347, 350,354, 356,360, 366, 373, 375,383,386, 398,401,404,407,410,414, 426, 428,432,434,439,445,457,515, 1191,1271,2951,2958,3049,3058,3105,3577,5368,5383,5397,5401,5403,5405,5483,1479,1587,1626,1643,1652) then ! not assimilated
                 fail(CONSTANT);
              endif;
->>>>>>> mf-CY46T1_bf.02
           else ! sea
              if (MODTS < 271.45) then ! seaice
                 if PRESS notin (51,  63,   85,   104,  109,  167,  173, 180,  185,  193,
@@ -1377,10 +1340,6 @@ if (OBSTYP = radar)  then
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
-<<<<<<< HEAD
-
-       if (elevation < 1) then  fail(EXPERIMENTAL); endif;
-=======
        if (statid ='   07760') then 
          ! pour elevation 0.4
          if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
@@ -1389,7 +1348,6 @@ if (OBSTYP = radar)  then
          ! pour elevation 1.4
          if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
        endif; ! fin Ajaccio
->>>>>>> mf-CY46T1_bf.02
     endif;
 
  ! remove humitity from radar
@@ -1406,10 +1364,6 @@ if (OBSTYP = radar)  then
        if (statid ='   07745') and (elevation < 2.8) then  fail(CONSTANT); endif;
        if (statid ='   07629') and (elevation < 2.6) then  fail(CONSTANT); endif;
        if (statid ='   07572') then  fail(CONSTANT); endif;
-<<<<<<< HEAD
-
-       if (elevation < 1) then  fail(EXPERIMENTAL); endif;
-=======
        if (statid ='   07760') then 
          ! pour elevation 0.4
          if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
@@ -1418,7 +1372,6 @@ if (OBSTYP = radar)  then
          ! pour elevation 1.4
          if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
        endif; ! fin Ajaccio
->>>>>>> mf-CY46T1_bf.02
     endif;
 
  ! remove bad stations for doppler wind
@@ -1436,36 +1389,6 @@ if (OBSTYP = radar)  then
       if (statid ='   07606') and (elevation < 1.2) then  fail(CONSTANT); endif; ! Momuy
 !      if (statid ='   07471') then fail(CONSTANT); endif;
 !      if (statid ='   07572') then  fail(CONSTANT); endif;
-<<<<<<< HEAD
-
-      if (statid ='   02606') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02666') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02588') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02570') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02600') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02451') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02430') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02334') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02200') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02262') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02032') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   02092') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-
-      if (statid ='   01018') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01042') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01079') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01104') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01136') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01206') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01247') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01405') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01438') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-      if (statid ='   01498') and (elevation < 1) then  fail(EXPERIMENTAL); endif;
-
-      ! All winds are in passive mode!
-      fail(EXPERIMENTAL);
-     endif;
-=======
        if (statid ='   07760') then 
          ! pour elevation 0.4
          if (elevation<=0.6) and ((azimuth>=0) and (azimuth<=134) or (azimuth>=358)) then fail(CONSTANT); endif;
@@ -1475,7 +1398,6 @@ if (OBSTYP = radar)  then
          if (elevation>1.1) and (elevation<=1.6) and (azimuth>=18) and (azimuth<=105) then fail(CONSTANT); endif;
        endif; ! fin Ajaccio
     endif;
->>>>>>> mf-CY46T1_bf.02
 
 !  if ( NANDAT = 20071207 and NANTIM = 210000  )  then
 !   if ( VARIAB = rad_wind ) then
