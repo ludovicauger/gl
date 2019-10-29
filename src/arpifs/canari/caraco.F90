@@ -64,15 +64,9 @@ IF (IRET > 0) THEN
 
 !  - 2.1 -  calcul des numeros de boite pour chaque observation
 
-<<<<<<< HEAD
-  IABOX = 0
-  CALL CABOTU (REAL(ROBHDR(JO,MDBLAT),JPRB),REAL(ROBHDR(JO,MDBLON),JPRB),IABOX)
-  ROBHDR(JO,MDBBOX) = IABOX
-=======
     IABOX = 0
     CALL CABOTU (REAL(ROBHDR%HDR%LAT(JOBS),JPRB),REAL(ROBHDR%HDR%LON(JOBS),JPRB),IABOX)
     ROBHDR%HDR%SORTBOX(JOBS) = IABOX
->>>>>>> mf-CY46T1_bf.02
 
 !  - 2.2 -  alimentation tableau MNBOTP (nb obs par type - version locale)
 

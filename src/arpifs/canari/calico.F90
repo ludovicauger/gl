@@ -40,23 +40,13 @@ USE YOMDIMO  , ONLY : NOBTOT
 USE YOMANCS  , ONLY : RMDI
 USE QAETEO   , ONLY : ECTERO, JPEOTO  
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,NRADOH   ,&
-<<<<<<< HEAD
- & NABSCD   ,NSHRED   ,NATSHS   ,NSYRCD   ,NAIREP   ,&
- & NBSSCD   ,&
- & NSATOB   ,NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD  
-USE YOMLUN   , ONLY : NULOUT
-USE QAKEKI   , ONLY : NDBCVF   ,NCQFCO   ,NCQFPC   ,NCQFPI   ,&
- & NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,NCQEIN   ,&
- & NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,NCUPS    ,&
- & NCUUVT   ,NCUHU    ,NCUT2M   ,NCUH2M   ,NCUV10   ,&
- & NCURR    ,NCUSN    ,NCUSST  
-USE VARNO_MODULE, ONLY : VARNO
-=======
  & NABSCD   ,NSHRED   ,NATSHS   ,NSYRCD, NDRIBU  
+ & NBSSCD   ,&
+ & NSATOB   ,&
+ & NSATEM   ,NSTMCD  
 USE YOMLUN   , ONLY : NULOUT, NULNAM, NULERR
 USE QAKEKI   , ONLY : NDBCVF, NFLFINAL, NFLFG, NFLDEPAR, NFLCAN   
 USE VARNO_MODULE, ONLY : VARNO, NVNUMAX
->>>>>>> mf-CY46T1_bf.02
 USE QACTEX   , ONLY : LVERAL
 USE YOMCST   , ONLY : RG
 USE PARDIMO  , ONLY : JPNOTP
@@ -153,7 +143,6 @@ IF (IRET > 0) THEN
 !  - 3 -  Recherche du sous-type d'observation
 !         ------------------------------------
 
-<<<<<<< HEAD
   IOSTYP = 1
   IF ( IOBTYP == NSYNOP ) THEN
     IF ( ICDT == NSRSCD .OR. ICDT == NATSCD .OR.&
@@ -184,19 +173,6 @@ IF (IRET > 0) THEN
       LLSATEM = .TRUE.
     ELSE
       LLSATEM = .FALSE.
-=======
-    IOSTYP = 1
-    IF ( IOBTYP == NSYNOP ) THEN
-      IF ( ICDT == NSRSCD .OR. ICDT == NATSCD .OR.&
-         & ICDT == NSYRCD .OR. ICDT == NRADOH      ) THEN  
-        IOSTYP = 1
-      ELSEIF ( ICDT == NSHSCD .OR. ICDT == NABSCD .OR.&
-         & ICDT == NSHRED .OR. ICDT == NATSHS      ) THEN  
-        IOSTYP = 2
-      ELSE
-        IOSTYP = 2
-      ENDIF
->>>>>>> mf-CY46T1_bf.02
     ENDIF
 
 !--------------------------------------------------------------------

@@ -164,21 +164,16 @@ DO JOBS = 1 , NOBTOT
 
 !  recuperation du residu (MDBOMF ou MDBOMN)
 !  -----------------------------------------
-<<<<<<< HEAD
-    ZRES  = ROBODY(IBODY,IRESECR)
-    IVNM  = ROBODY(IBODY,MDBVNM)
-    INM   = NVMXINV(IVNM)
-    IF ( INM < 0.OR. INM > JPMXVAR ) CALL ABOR1('CANCER')
-    IF ( INM == 0 ) CYCLE
-=======
     IF (NRESECR == 1) THEN
       ZRES  = ROBODY%BODY%FG_DEPAR(JBODY)
     ELSE
       ZRES  = ROBODY%BODY%AN_DEPAR(JBODY)
     ENDIF
     IVNM  = ROBODY%BODY%VARNO(JBODY)
->>>>>>> mf-CY46T1_bf.02
     INMS  = NVXINV(IVNM)
+! EOIN WHELAN: DO WE NEED THIS FROM CY43?
+!EW    IF ( INMS < 0.OR. INMS > JPMXVAR ) CALL ABOR1('CANCER')
+!EW    IF ( INMS == 0 ) CYCLE
     IBAD  = 0
 
 !  elimination des parametres visiblement mauvais
@@ -267,17 +262,10 @@ DO JOBS = 1 , NOBTOT
       IBAD=1
       IRG=24
       IFLGLNB=1
-<<<<<<< HEAD
-      IFLG = KBIT1OU0(IFLG,IFLGLNB,NCLNIN)
-    ENDIF
-
-    INBCLL(INM,ITY(JOBS),IRG) = INBCLL(INM,ITY(JOBS),IRG) + 1
-=======
       IFLG = KBIT1OU0(IFLG,IFLGLNB,NFLBLACK+4)
     ENDIF
 
     INBCLL(IVNM,ITY,IRG) = INBCLL(IVNM,ITY,IRG) + 1
->>>>>>> mf-CY46T1_bf.02
 
     IF ( ZRG >= RCOEFK(ITY,INMS) ) &
      & IREJL(IVNM,ITY,IFLGLNB) = IREJL(IVNM,ITY,IFLGLNB)+1  
@@ -396,15 +384,11 @@ CALL CASND1(IREJL,IREJG,IIDIM,13)
 
 IF (MYPROC == 1) THEN
 
-<<<<<<< HEAD
-  WRITE (NULOUT,411) IWAG,MYPROC
-=======
   CL_FMT="(/,'   ******************************************',/,&
            & '   * Impression des diagnostics des residus *',/,&
            & '   ******************************************',//,&
            & ' nombre total de wagons : ',I8,/)"
   WRITE (NULOUT,CL_FMT) IRETB
->>>>>>> mf-CY46T1_bf.02
 
   DO JTY = 1 , JPNOTP
     IF ( .NOT.LLTYP(JTY) ) CYCLE
@@ -468,33 +452,8 @@ ENDIF ! myproc==1
 !  - 5 - Mise a jour ODB.
 !        ---------------
 
-<<<<<<< HEAD
-CALL PUTDB('CANCER', 0, IRET, INFO, 0, ZINFO, 0)
-
-!-----------------------------------------------------------------------
-!  - 6 - Formats.
-!        -------
-
-411 FORMAT(/,'   ******************************************',/,&
- & '   * Impression des diagnostics des residus *',/,&
- & '   ******************************************',//,&
- & ' nombre total de wagons : ',I8,' MYPROC = ',I3/)  
-412 FORMAT(/,12X,'Type d''observations numero ',I2,/)
-413 FORMAT(1X)
-414 FORMAT(/,' Elimination des SYNOP sur relief:',/,&
- & '    altitude station trop haute: ',I5,/,&
- & '    relief modele trop eloigne:  ',I5,/,1X)  
-415 FORMAT(/,' Statistiques supplementaires ',/,1X,28('-'))
-416 FORMAT(/' Fin de l''impression des statistiques supplementaires',&
- & ' de CANCER ',/,1X,62('-'),//)  
-417 FORMAT(2X,A32,A11,F8.3,A9,F8.3,A2,I5.5,A1)
-419 FORMAT(1X,A,I4,A,F5.1,A,I4,A,F5.1,A,I4,A,I4,A,I4,A,F5.1,A)
-420 FORMAT(22(1X,I5))
-421 FORMAT(22(1X,F5.1))
-=======
 IRET = YDODB%PUT(ROBHDR)
 IRETB = YDODB%PUT(ROBODY)
->>>>>>> mf-CY46T1_bf.02
 
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CANCER',1,ZHOOK_HANDLE)
