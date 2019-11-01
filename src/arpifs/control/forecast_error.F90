@@ -180,52 +180,6 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, NUMP=>YDDIM%NUMP, &
  & NALLMS=>YDMP%NALLMS, NPSURF=>YDMP%NPSURF, NPTRLL=>YDMP%NPTRLL, &
  & NPTRMS=>YDMP%NPTRMS, NUMLL=>YDMP%NUMLL)
 IF (LBACKG) THEN
-<<<<<<< HEAD
-  IF (LBACKGECV) THEN
-    WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-     & 'error variance of control variables from ensemble vectors --'
-    CALL SUJBVARENS(YDGEOMETRY)
-  ELSE
-     IF (JB_STRUCT%CONFIG%LINFLATCALC .AND. LELAM) THEN
-        CALL EINFLATION_CALC(YDGEOMETRY,YDGFL,YDGFL5,YDSURF)
-     ELSE
-        IF (LBACKGE) THEN
-           WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-                & 'error variance of full variables from ensemble vectors ---'
-           CALL BGEVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-           IF(LWRISIGB) THEN 
-              CALL WRITESD(YDGEOMETRY,'sigmab_ens_fullv','eb')
-              IF(LDIAG_LCT) THEN
-                 CALL WRITELCT(YDGEOMETRY,'lctz_ens_fullv','eb','Z')
-                 CALL WRITELCT(YDGEOMETRY,'lctm_ens_fullv','eb','M')
-                 CALL WRITELCT(YDGEOMETRY,'lctzm_ens_fullv','eb','C')
-              ENDIF
-           ENDIF
-        ENDIF
-!
-        WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
-             & 'error setup ----------------------------'
-        LBACKGE=.FALSE.
-        CALL BGVECS(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDVARBC)
-        IF(LWRISIGB) THEN 
-           CALL WRITESD(YDGEOMETRY,CFNSIGB,'eb')
-           IF(LDIAG_LCT) THEN
-              CALL WRITELCT(YDGEOMETRY,'lctz_b_fullv','eb','Z')
-              CALL WRITELCT(YDGEOMETRY,'lctm_b_fullv','eb','M')
-              CALL WRITELCT(YDGEOMETRY,'lctzm_b_fullv','eb','C')
-           ENDIF
-        ENDIF
-        IF (JB_STRUCT%CONFIG%LINFLATCALC) THEN
-           CALL INFLCALC(YDDIMV)
-        ENDIF
-     ENDIF
-  ENDIF
-  IF(LBACKGERENORM) THEN 
-     WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
-      & 'for the wavelet correlation matrix  -------------------'
-     CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
-  ENDIF
-=======
    IF(JB_STRUCT%CONFIG%LJB_PSOT) THEN
       WRITE(NULOUT,*) '--- Variational job : Diagnose background ',&
            & 'error covariance by pseudo single obs test --'
@@ -273,7 +227,6 @@ IF (LBACKG) THEN
            & 'for the wavelet correlation matrix  -------------------'
       CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
    ENDIF
->>>>>>> mf-CY46T1_bf.02
 ENDIF
 
 IF (.NOT. LECMWF .AND. (NITER <= 1) ) THEN
