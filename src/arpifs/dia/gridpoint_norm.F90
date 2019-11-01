@@ -96,10 +96,6 @@ IF (IFLDS>0) THEN
         JN=JN+1
         WRITE(NULOUT,999)YDGRID%NGRIB2(JF),JL,ZNORMS(:,JN)
       ENDDO
-<<<<<<< HEAD
-      ENDIF
-=======
->>>>>>> mf-CY46T1_bf.02
 999   FORMAT((1X,I6),(1X,I3),3(1X,ES21.14))
     ELSE
       WRITE(NULOUT,'(4(1X,A))') ' FIELD',&
@@ -119,10 +115,6 @@ IF (IFLDS>0) THEN
         JN=JN+1
         WRITE(NULOUT,888)YDGRID%NGRIB2(JF),ZNORMS(:,JN)
       ENDDO
-<<<<<<< HEAD
-      ENDIF
-=======
->>>>>>> mf-CY46T1_bf.02
 888   FORMAT(1X,I6,3(1X,ES21.14))
     ENDIF
   ENDIF

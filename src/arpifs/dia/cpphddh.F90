@@ -155,15 +155,10 @@ SUBROUTINE CPPHDDH( &
 !   T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !   K. Yessad (July 2014): Move some variables.
 !   R. El Khatib 02-May-2016 Optimizations (make use of memcpy)
-<<<<<<< HEAD
-!   R. Brozkova (May 2018): fix of swapped convective and resolved precipitation
-!                           enthalpy
-=======
 !   K. Yessad (Feb 2018): remove deep-layer formulations.
 !   R. El Khatib 05-Feb-2018 Fix uninitialized variables
 !   R. Brozkova (Sep 2018): fix of swapped convective and resolved
 !                           precipitation enthalpy
->>>>>>> mf-CY46T1_bf.02
 !-------------------------------------------------------------------------------
 
 USE MODEL_DIAGNOSTICS_MOD , ONLY : MODEL_DIAGNOSTICS_TYPE
