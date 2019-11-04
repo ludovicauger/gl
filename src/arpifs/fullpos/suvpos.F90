@@ -321,109 +321,6 @@ YDQTYPE%LL(:)=.FALSE.
         I=I+1
         YDQTYPE%NFPTRDYN(I)=ICOD
       ENDIF
-<<<<<<< HEAD
-    ENDIF
-  ENDDO
-ENDIF
-
-!        3.3   Number of fields needed in gridpoint space :
-
-QFPTYPE%ISKP(:)=1
-
-! Vor and Div can be computed from U and V if spectral fit is active
-I=TFP_VOR%ICOD
-QFPTYPE%LL(I)=QFPTYPE%LL(I).AND. &
-            & ((IFIT == 2).OR. &
-            & (CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='D'.AND.CDCONF/='L'))
-I=TFP_DIV%ICOD
-QFPTYPE%LL(I)=QFPTYPE%LL(I).AND. &
-            & ((IFIT == 2).OR. &
-            & (CDCONF/='Z'.AND.CDCONF/='E'.AND.CDCONF/='D'.AND.CDCONF/='L'))
-QFPTYPE%ISKP(TFP_ABS%ICOD)=1+MIN(QFPTYPE%ISF(TFP_ABS%ICOD),1)
-QFPTYPE%ISKP(TFP_VOR%ICOD)=1+MIN(QFPTYPE%ISF(TFP_VOR%ICOD),1)
-QFPTYPE%ISKP(TFP_DIV%ICOD)=1+MIN(QFPTYPE%ISF(TFP_DIV%ICOD),1)
-
-! Surface Moisture Convergence is computed as DIV(q.Ucls,q.Vcls) ;
-QFPTYPE%ISKP(TFP_SMC%ICOD)=2
-QFPTYPE%ISKP(TFP_ASMC%ICOD)=2
-
-!        3.4   Special difficulties related to spectral space :
-
-! Khi, Psi can be computed only in spectral space :
-I=TFP_KHI%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(IFIT >= 1)
-I=TFP_PSI%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(IFIT >= 1)
-
-IF (LLSPECTRAL) THEN
-
-! Absolute Vorticity as spectral field would need to add the Coriolis parameter
-! just before writing out to file and thus extra spectral transforms.
-! Better remove it for the time being :
-! ?? Not very convincing ...
-  I=TFP_ABS%ICOD ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) == 0)
-
-! Computation of Extrema are out of object since cls fields are at disposal :
-! ??
-  QFPTYPE%LL(TFP_TX%ICOD)=.FALSE.
-  QFPTYPE%LL(TFP_TN%ICOD)=.FALSE.
-  QFPTYPE%LL(TFP_HUX%ICOD)=.FALSE.
-  QFPTYPE%LL(TFP_HUN%ICOD)=.FALSE.
-
-! Moisture convergence as a gridpoint field would need
-! an extra inverse spectral transform. Better remove it for the time being :
-  I=TFP_SMC%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
-  I=TFP_ASMC%ICOD ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
-
-ENDIF
-
-!        3.5   Nullify dimensions for non-requested fields and count requested ones
-
-NFPOSDYN=0
-DO J=1,JPOSDYN
-  IF (.NOT.QFPTYPE%LL(J)) THEN
-    QFPTYPE%ISF(J)=0
-    QFPTYPE%ISKP(J)=0
-    QFPTYPE%ILED(J)=0
-    QFPTYPE%ILEV(J)=0
-  ELSE
-    NFPOSDYN=NFPOSDYN+1
-    NFPTRDYN(NFPOSDYN)=J
-  ENDIF
-ENDDO
-
-!        3.6 Count how many arrays fields are spread over
-
-QFPTYPE%ISPD(:,:)=0
-DO J=1,NFPOSDYN
-  IJ=NFPTRDYN(J)
-  ISPREAD=MAX(0,QFPTYPE%ISF(IJ)-2)
-  DO JLEV=1,QFPTYPE%ILEV(IJ)
-    QFPTYPE%ISPD(JLEV,IJ)=ISPREAD*(QFPTYPE%IDOM(JLEV,IJ))+(1-ISPREAD)
-  ENDDO
-ENDDO
-
-!        3.7 "B-level" distribution (balanced here for direct transforms)
-
-QFPTYPE%ISET(:,:)=1
-IF (NPRTRV > 1) THEN
-  IVCOUNT(:)=0
-! Make 2 scans to improve balance : first those which have more that 1 field : 
-  DO J=1,NFPOSDYN
-    IJ=NFPTRDYN(J)
-    IF (QFPTYPE%ISF(IJ) >= 1 .AND. QFPTYPE%ISKP(IJ) > 1) THEN
-      DO JLEV=1,QFPTYPE%ILEV(IJ)
-        IF (QFPTYPE%ILED(IJ) /= 1) THEN
-!         Any field but U-vector momenta in direct transforms :
-          ILOC=MINLOC(IVCOUNT)
-          IVSET=ILOC(1)
-          QFPTYPE%ISET(JLEV,IJ)=IVSET
-          IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(IJ)
-          IF (QFPTYPE%ILED(IJ) < 0) THEN
-!           V-vector momenta => put counterpart U on the same set
-            I=-QFPTYPE%ILED(IJ)
-            QFPTYPE%ISET(JLEV,I)=IVSET
-            IVCOUNT(IVSET)=IVCOUNT(IVSET)+QFPTYPE%ISKP(I)
-          ENDIF
-=======
     ENDDO
     IF (LDSURF) THEN
       DO J=1,YD2D%NPPFIELDG
@@ -431,7 +328,6 @@ IF (NPRTRV > 1) THEN
         IF (YDQTYPE%LL(ICOD)) THEN
           I=I+1
           YDQTYPE%NFPTRDYN(I)=ICOD
->>>>>>> mf-CY46T1_bf.02
         ENDIF
       ENDDO
     ENDIF

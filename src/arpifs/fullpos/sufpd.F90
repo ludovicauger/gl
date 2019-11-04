@@ -82,21 +82,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-<<<<<<< HEAD
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NFPDOM   ,LTRACEFP, NFPBOYD
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,RDELX    ,RDELY    ,&
- & RFPMS    ,NFPLUX   ,NFPGUX   ,&
- & RLONW    ,RLONE    ,RLATS    ,RLATN    ,&
- & NFPBWX, NFPBLX, NFPBUX, NFPBEX,&
- & NFPBWY, NFPBLY, NFPBUY, NFPBEY, RFPBSCAL,&
- & NFPNOEXTZG, NFPNOEXTZL, NFPBZONL, NFPBZONG,&
- & NFPRLX, NFPRLY, NFPRUX, NFPRUY
-USE YEMGEO   , ONLY : TEGEO
-USE YOMCT0   , ONLY : LELAM, LRPLANE, NFPOS
-=======
 USE YOMFPD   , ONLY : TNAMFPD
 USE YOMCT0   , ONLY : LELAM, LRPLANE
->>>>>>> mf-CY46T1_bf.02
 USE YOMCST   , ONLY : RPI      ,RA
 
 !     ------------------------------------------------------------------
@@ -447,22 +434,14 @@ ELSEIF (CDFPFMT == 'LALON') THEN
       RLATC(J)=0._JPRB
       RDELX(J)=0.5_JPRB
       RDELY(J)=0.5_JPRB
-<<<<<<< HEAD
-    ELSEIF (CFPDOM(J) == 'GLOB025') THEN
-=======
     ELSEIF (CDFPDOM(J) == 'GLOB025') THEN
->>>>>>> mf-CY46T1_bf.02
       NLAT(J)=721
       NLON(J)=1440
       RLONC(J)=179.875_JPRB
       RLATC(J)=0._JPRB
       RDELX(J)=0.25_JPRB
       RDELY(J)=0.25_JPRB
-<<<<<<< HEAD
-    ELSEIF (CFPDOM(J) == 'ATOUR05') THEN
-=======
     ELSEIF (CDFPDOM(J) == 'ATOUR05') THEN
->>>>>>> mf-CY46T1_bf.02
       NLAT(J)=241
       NLON(J)=401
       RLONC(J)=0._JPRB
@@ -619,210 +598,11 @@ NFPRLY=0
 NFPRUX=0
 NFPRUY=0
 
-NFPRLX=0
-NFPRLY=0
-NFPRUX=0
-NFPRUY=0
-
 !*       2. READ NAMELIST
 !           -------------
 
-<<<<<<< HEAD
-IF (CFPFMT /= 'MODEL') THEN
-  CALL POSNAM(NULNAM,'NAMFPD')
-  READ(NULNAM,NAMFPD)
-  IF (CFPFMT /= 'LELAM') THEN
-    NFPLUX=0
-    NFPGUX=0
-    NFPBWX=0
-    NFPBWY=0
-  ENDIF
-  IF (NFPBOYD /= 0) THEN
-    NFPBEX=NLON(1)-NFPLUX
-    NFPBEY=NLAT(1)-NFPGUX
-    NFPBLX=NFPBWX+1
-    NFPBLY=NFPBWY+1
-    NFPBUX=NFPBWX+NFPLUX
-    NFPBUY=NFPBWY+NFPGUX
-  ELSE
-!   Ignore a possible window. => interpolation and target grids will be identical,
-!   with a dummy E zone in the interpolation grid
-    NFPBWX=0
-    NFPBWY=0
-    NFPBEX=NLON(1)-NFPLUX
-    NFPBEY=NLAT(1)-NFPGUX
-    NFPBLX=1
-    NFPBLY=1
-    NFPBUX=NFPLUX
-    NFPBUY=NFPGUX
-  ENDIF
-ENDIF
-
-!     Compute RFPMS:
-IF (.NOT.LELAM.AND.(CFPFMT == 'MODEL')) THEN
-  ! * Arrival grid = departure grid = same Gaussian grid
-  RFPMS(1)=RPI*RA/REAL(NDGLG,JPRB)
-ELSEIF (.NOT.LELAM.AND.(CFPFMT == 'GAUSS')) THEN
-  ! * Arrival grid and departure grid are Gaussian grids
-  RFPMS(1)=RPI*RA/REAL(NLAT(1),JPRB)
-ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
-  ! * Arrival grid = LELAM grid
-  RFPMS(1)=SQRT(0.5_JPRB*(RDELX(1)*RDELX(1)+RDELY(1)*RDELY(1)))
-ELSEIF (.NOT.LELAM.AND.CFPFMT == 'LELAM') THEN
-  ! * Arrival grid = LELAM grid
-  RFPMS(1)=SQRT(0.5_JPRB*(RDELX(1)*RDELX(1)+RDELY(1)*RDELY(1)))
-ELSEIF (LELAM.AND.CFPFMT == 'GAUSS') THEN
-  ! * Arrival grid = Gaussian grid
-  RFPMS(1)=(RPI*RA/180._JPRB)*SQRT(0.5_JPRB*(RDELX(1)*RDELX(1)+RDELY(1)*RDELY(1)))
-ELSE
-  ! * Arrival grid = LALON grid
-  DO J=1, NFPDOM
-    RFPMS(J)=(RPI*RA/180._JPRB)*SQRT(0.5_JPRB*(RDELX(J)*RDELX(J)+RDELY(J)*RDELY(J)))
-  ENDDO
-ENDIF
-
-!     Calculate corners whenever appropriate
-IF (CFPFMT == 'LALON') THEN
-  DO J=1,NFPDOM
-    RLATS(J)=RLATC(J)-RDELY(J)*0.5_JPRB*REAL(NLAT(J)-1,JPRB)
-    RLATN(J)=RLATC(J)+RDELY(J)*0.5_JPRB*REAL(NLAT(J)-1,JPRB)
-    RLONW(J)=MOD(RLONC(J)-RDELX(J)*0.5_JPRB*REAL(NLON(J)-1,JPRB),360._JPRB)
-    RLONE(J)=MOD(RLONC(J)+RDELX(J)*0.5_JPRB*REAL(NLON(J)-1,JPRB),360._JPRB)
-    IF (RLONW(J) >= 360._JPRB) RLONW(J)=RLONW(J)-360._JPRB
-    IF (RLONE(J) >= 360._JPRB) RLONE(J)=RLONE(J)-360._JPRB
-  ENDDO
-ENDIF
-
-!*       3. CHECK VALUES
-!           ------------
-
-IERR=0
-CL=' '
-DO J=1, NFPDOM
-  IF ((RLATC(J) < (-90._JPRB-ZEPS)).OR.(RLATC(J) > (90._JPRB+ZEPS))) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='('' RLATC('',I2,'') = '',F6.1,&
-     & '' OUT OF [-90.,90.]'')') J, RLATC(J)  
-    WRITE(NULERR,*) CL
-  ENDIF
-  IF ((RLONC(J) < (-360._JPRB-ZEPS)).OR.(RLONC(J) > (360._JPRB+ZEPS)))THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='('' RLONC('',I2,'') = '',F6.1,&
-     & '' OUT OF [-360.,360.]'')') J, RLONC(J)  
-    WRITE(NULERR,*) CL
-  ENDIF
-  IF (CFPFMT == 'LALON') THEN
-    IF (RLATS(J) < (-90._JPRB-ZEPS) .OR. RLATS(J) > (90._JPRB+ZEPS)) THEN
-      IERR=IERR+1
-      WRITE(UNIT=CL,FMT='('' MINIMUM LATITUDE '',F6.1,'' OF DOMAIN '',I2,&
-       & '' OUT OF [-90.,90.]'')') RLATS(J), J  
-      WRITE(NULERR,*) CL
-    ENDIF
-    IF (RLATN(J) < (-90._JPRB-ZEPS) .OR. RLATN(J) > (90._JPRB+ZEPS)) THEN
-      IERR=IERR+1
-      WRITE(UNIT=CL,FMT='('' MAXIMUM LATITUDE '',F6.1,'' OF DOMAIN '',I2,&
-       & '' OUT OF [-90.,90.]'')') RLATN(J), J  
-      WRITE(NULERR,*) CL
-    ENDIF
-    IF (RLONW(J) < (-360._JPRB-ZEPS) .OR. RLONW(J) > (360._JPRB+ZEPS)) THEN
-      IERR=IERR+1
-      WRITE(UNIT=CL,FMT='('' MINIMUM LONGITUDE '',F6.1,'' OF DOMAIN '',I2,&
-       & '' OUT OF [-360.,360.]'')') RLONW(J), J  
-      WRITE(NULERR,*) CL
-    ENDIF
-    IF (RLONE(J) < (-360._JPRB-ZEPS) .OR. RLONE(J) > (360._JPRB+ZEPS)) THEN
-      IERR=IERR+1
-      WRITE(UNIT=CL,FMT='('' MAXIMUM LONGITUDE '',F6.1,'' OF DOMAIN '',I2,&
-       & '' OUT OF [-360.,360.]'')') RLONE(J), J  
-      WRITE(NULERR,*) CL
-    ENDIF
-  ENDIF
-ENDDO
-
-CL=' '
-DO J=1, NFPDOM
-  IF (NLAT(J) < 1) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='('' NLAT('',I2,'') = '',I5,&
-     & '' LESS THAN 1 !'')') J,NLAT(J)  
-    WRITE(NULERR,*) CL
-  ENDIF
-  IF (NLON(J) < 1) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='('' NLON('',I2,'') = '',I5,&
-     & '' LESS THAN 1 !'')') J,NLON(J)  
-    WRITE(NULERR,*) CL
-  ENDIF
-ENDDO
-
-CL=' '
-IF (CFPFMT == 'LELAM') THEN
-  DO J=1, NFPDOM
-    IF (NFPGUX > NLAT(J)) THEN
-      IERR=IERR+1
-      WRITE(UNIT=CL,FMT='(''ERROR : NFPGUX > NLAT('',I2,'')'')') J
-      WRITE(NULERR,*) CL
-    ENDIF
-    IF (NFPLUX > NLON(J)) THEN
-      IERR=IERR+1
-      WRITE(UNIT=CL,FMT='(''ERROR : NFPLUX > NLON('',I2,'')'')') J
-      WRITE(NULERR,*) CL
-    ENDIF
-  ENDDO
-ENDIF
-
-IF (NFPBOYD /= 0) THEN
-  IF (NFPBEX /= NFPBEY) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : WITH BOYD, WIDTH OF EXTENSION ZONE SHOULD BE THE SAME IN BOTH DIRECTIONS'')')
-    WRITE(NULERR,*) CL
-  ENDIF
-ENDIF
-
-IF (NFPBOYD == 1) THEN
-  IF (NFPBEX /= NFPBEY) THEN
-    IERR=IERR+1
-    WRITE(UNIT=CL,FMT='(''ERROR : WITH BOYD, WIDTH OF EXTENSION ZONE SHOULD BE THE SAME IN BOTH DIRECTIONS'')')
-    WRITE(NULERR,*) CL
-  ENDIF
-ENDIF
-
-!*       4. PRINT OUT FINAL VALUES
-!           ----------------------
-
-IF(LTRACEFP) THEN
-  WRITE(NULOUT,*) ' '
-  WRITE(UNIT=NULOUT,FMT='('' --- Printings in SUFPD (module YOMFPD)'')')
-  WRITE(UNIT=NULOUT,FMT='('' Angles RLATN, RLATS, RLONW, RLONE, RLONC, RLATC are in degrees '')')
-  IF (NFPDOM > 0) THEN
-    IF (CFPFMT == 'LALON') THEN
-      WRITE(UNIT=NULOUT,FMT='('' &
-       & ( J CFPDOM      RLATN   RLATS   RLONW   RLONE  NLAT NLON  RLONC  &
-       & RLATC      RDELX     RDELY     RFPMS)'')')  
-      DO J=1,NFPDOM
-        WRITE(UNIT=NULOUT,FMT='('' ('',I2,1X,A9,4F8.2,2I5,2F8.2,3F10.2'')'')')&
-         & J,CFPDOM(J),RLATN(J),RLATS(J),RLONW(J),RLONE(J),NLAT(J),NLON(J),&
-         & RLONC(J),RLATC(J),RDELX(J),RDELY(J),RFPMS(J)
-      ENDDO
-    ELSE
-      WRITE(UNIT=NULOUT,FMT='('' &
-       & ( J CFPDOM      NLAT NLON   RLONC   RLATC      RDELX     RDELY     RFPMS)'')')  
-      WRITE(UNIT=NULOUT,FMT='('' ('',I2,1X,A10,2I5,2F8.2,3F10.2'')'')')&
-       & (J,CFPDOM(J),NLAT(J),NLON(J),RLONC(J),RLATC(J),RDELX(J),RDELY(J),RFPMS(J),&
-       & J=1,NFPDOM)  
-    ENDIF
-    WRITE(UNIT=NULOUT,FMT='('' NFPLUX = '',I4,'' NFPGUX = '',I4, &
-     & '' NFPNOEXTZL = '',I4,'' NFPNOEXTZG = '',I4)') NFPLUX,NFPGUX,NFPNOEXTZL,NFPNOEXTZG
-    WRITE (NULOUT,*) 'NFPBWX = ',NFPBWX,'; NFPBLX = ',NFPBLX,'; NFPBUX = ',NFPBUX,'; NFPBEX = ',NFPBEX
-    WRITE (NULOUT,*) 'NFPBWY = ',NFPBWY,'; NFPBLY = ',NFPBLY,'; NFPBUY = ',NFPBUY,'; NFPBEY = ',NFPBEY
-  ENDIF
-ENDIF
-
-IF (IERR > 0) CALL ABOR1('SUFPD: ABOR1 CALLED')
-=======
 CALL POSNAM(NULNAM,'NAMFPD')
 READ(NULNAM,NAMFPD)
->>>>>>> mf-CY46T1_bf.02
 
 !     ------------------------------------------------------------------
 
@@ -830,9 +610,3 @@ END ASSOCIATE
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('SUFPD',1,ZHOOK_HANDLE)
 END SUBROUTINE SUFPD
-<<<<<<< HEAD
-
-
-
-=======
->>>>>>> mf-CY46T1_bf.02

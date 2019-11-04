@@ -70,13 +70,8 @@ SUBROUTINE FPCICA(YDML_PHY_MF,KST,KEND,KPROMA,KLEV,KCAPETYPE,PENTRA,PTCLS,PRPCLS
 !                      KCAPETYPE=5 !!
 !   2010-03-09, J.M. Piriou: change definition of GCAPEPSD.    
 !        P.Marguinaud  10-Aug-2010 Run without SURFEX
-<<<<<<< HEAD
-!   2018-09, R. Brozkova: Fix for CIN/CAPE calculated from most unstable layer
-!                         (before the result depended on NPROC).
-=======
 !   2018-09, R. Brozkova: Added convective temperature; fixed CIN/CAPE
 !     calculation from most unstable layer (no dependence on NPROC).
->>>>>>> mf-CY46T1_bf.02
 ! --------------------------------------------------------------
 
 USE MODEL_PHYSICS_MF_MOD , ONLY : MODEL_PHYSICS_MF_TYPE
@@ -86,14 +81,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
-<<<<<<< HEAD
- & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMCAPE  , ONLY : GCAPEPSD  ,NCAPEPSD
-USE YOMMSE   , ONLY : YRMSE
-=======
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD    ,RKAPPA
 USE YOMCAPE  , ONLY : NCAPEPSD
->>>>>>> mf-CY46T1_bf.02
 
 IMPLICIT NONE
 
@@ -198,22 +187,14 @@ CALL FPCINCAPE(YDML_PHY_MF%YRTOPH,KST,KEND,KPROMA,KLEV,KLEV,PENTRA,PT,PRP,PQV,PC
 !============================
 
 !    - 2) CAPE for the most unstable parcel
-<<<<<<< HEAD
-
 ! for how many levels CAPE should be computed
-=======
->>>>>>> mf-CY46T1_bf.02
   ILEV=NCAPEPSD
   DO JLEV=KLEV,ILEV,-1
     CALL FPCINCAPE(YDML_PHY_MF%YRTOPH,KST,KEND,KPROMA,KLEV,JLEV,PENTRA,PT,PRP,PQV,&
      & ZCAPE(:,JLEV),ZCIN(:,JLEV),&
      & ILCL(:,JLEV),IFCL(:,JLEV),IEL(:,JLEV))
     DO JLON=KST,KEND
-<<<<<<< HEAD
-      ZCAPE(JLON,JLEV)=ZCAPE(JLON,JLEV)*MAX(0.0_JPRB,SIGN(1.0_JPRB,REAL(JLEV-NCAPEPSD,JPRB)))
-=======
       ZCAPE(JLON,JLEV)=ZCAPE(JLON,JLEV)*MAX(0.0_JPRB,SIGN(1.0_JPRB,REAL(JLEV-NCAPEPSD,KIND=JPRB)))
->>>>>>> mf-CY46T1_bf.02
     ENDDO
   ENDDO
   DO JLON=KST,KEND
@@ -297,11 +278,7 @@ CALL FPCINCAPE(YDML_PHY_MF%YRTOPH,KST,KEND,KPROMA,KLEV,KLEV,PENTRA,PT,PRP,PQV,PC
      & ZCAPE(:,JLEV),ZCIN(:,JLEV),&
      & ILCL(:,JLEV),IFCL(:,JLEV),IEL(:,JLEV))
     DO JLON=KST,KEND
-<<<<<<< HEAD
-      ZCAPE(JLON,JLEV)=ZCAPE(JLON,JLEV)*MAX(0.0_JPRB,SIGN(1.0_JPRB,REAL(JLEV-NCAPEPSD,JPRB)))
-=======
       ZCAPE(JLON,JLEV)=ZCAPE(JLON,JLEV)*MAX(0.0_JPRB,SIGN(1.0_JPRB,REAL(JLEV-NCAPEPSD,KIND=JPRB)))
->>>>>>> mf-CY46T1_bf.02
     ENDDO
   ENDDO
 

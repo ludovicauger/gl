@@ -63,35 +63,6 @@ SUBROUTINE VPOS(YDQTYPE,YDNAMFPSCI,YDAFN,LDHPOS,YDFPVAB,YDGEOMETRY,YDSURF,YDXFU,
 !      R. El Khatib 13-Dec-2012 Fullpos buffers reshaping
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      R. El Khatib 04-Aug-2014 Pruning of the conf. 927/928
-<<<<<<< HEAD
-!      09-2018 R. Brozkova, A. Bucanek: MOCON diagnostics in offline fullpos
-!     ------------------------------------------------------------------
-
-USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE SURFACE_FIELDS_MIX , ONLY : TSURF
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMDYNA  , ONLY : LRWSDLR
-USE YOMDIMF  , ONLY : YRDIMF
-USE YOMFPDIM , ONLY : NFPGT1   ,NFPAUXB
-USE YOMPHY   , ONLY : YRPHY
-USE YOMCST   , ONLY : RG
-USE YOMSTA   , ONLY : RDTDZ1,NLEXTRAP
-USE YOMXFUB  , ONLY : XFUBUF
-USE YOMXFU   , ONLY : YRXFU
-USE PTRXFU   , ONLY : MXRHCLS  ,MXTCLS  ,MXUCLS   ,MXVCLS &
- & ,MXNUCLS  ,MXNVCLS ,MXQCLS
-USE YOMFPG   , ONLY : FPVALH   ,FPVBH    ,NFPLEV
-USE YOMVPOS  , ONLY : XFPLEV   ,NXFPLEV
-USE YOMOMPDIST , ONLY : GPP
-USE YOMMCUF  , ONLY : RMCUFGP  ,NCUFNR
-USE TYPE_GFLFLDS, ONLY: TYPE_IGFLFLDD,TYPE_LGFLFLDD
-USE TYPE_GMVS, ONLY : TYPE_T0
-USE YOMGSGEOM, ONLY : TGSGEOM
-USE YOMOROG  , ONLY : TOROG
-USE INTDYN_MOD,ONLY : YYTXYB
-=======
 !      K. Yessad (June 2017): Introduce NHQE model.
 !      R. El Khatib 11-Oct-2017 Optimization (use pointers rather than copies)
 !      K. Yessad (Feb 2018): remove deep-layer formulations.
@@ -118,7 +89,6 @@ USE PARDIM                 , ONLY : JPNPPM
 USE YOMAFN                 , ONLY : TAFN
 USE YOMFPC                 , ONLY : TNAMFPSCI
 USE TYPE_FPRQDYNS          , ONLY : TYPE_FPRQDYN
->>>>>>> mf-CY46T1_bf.02
 
 !     ------------------------------------------------------------------
 
@@ -290,16 +260,6 @@ ELSE
   ZGRHL(:,:)=0._JPRB
 ENDIF
 
-<<<<<<< HEAD
-CALL PHYMFPOS(YDGEOMETRY,YDSURF,NPROMA,NPROMDLR,KST,KEND,NFPAUXB,NFPGT1,KGFL,YDIN_GFL,YDGFL,&
- & ZOROG,ZGM,ZGEMU,ZGELAM,PGMV(1,1,YDIN_GMV%MU),PGMV(1,1,YDIN_GMV%MV),&
- & PGMV(1,1,YDIN_GMV%MDIV),PGMV(1,1,YDIN_GMV%MT),PGMV(1,1,YDIN_GMV%MSPD),&
- & ZGRHL,PGFL,PGMVS(1,YDIN_GMV%MSP),&
- & SP_RR(:,:,IBL),SP_SG(:,:,IBL),SD_VF(:,:,IBL),SD_VV(:,:,IBL),&
- & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),ZXFU(1,MXQCLS),&
- & ZXFU(1,MXUCLS),ZXFU(1,MXVCLS),ZXFU(1,MXNUCLS),ZXFU(1,MXNVCLS),& 
- & PAUX,GPP(:,:,IBL))
-=======
 ZXDUMM(:)=HUGE(1._JPRB)
 IF (MXTCLS > 0) THEN
   ZXTCLS => YDXFU%XFUBUF(:,MXTCLS,IBL)
@@ -353,7 +313,6 @@ ELSE
   DEALLOCATE(ZGRHL)
 ENDIF
 NULLIFY(ZGRHL)
->>>>>>> mf-CY46T1_bf.02
 
 !     ------------------------------------------------------------------
 END ASSOCIATE
