@@ -10,29 +10,6 @@ USE MPL_MODULE, ONLY : MPL_MYRANK
 CHARACTER*80 MESSAGE
 LOGICAL :: DONE_TRACEBACK = .FALSE.
 INTEGER :: MYPROC,MYTHREAD
-<<<<<<< HEAD
-#if defined(_OPENMP)
-INTEGER,EXTERNAL :: OMP_GET_THREAD_NUM
-#endif
-
-IF(DONE_TRACEBACK) THEN
-  WRITE(0,*) "INTEL_TRBK already called"
-  RETURN
-ENDIF
-
-MYPROC=MPL_MYRANK()
-#if defined(_OPENMP)
-MYTHREAD=OMP_GET_THREAD_NUM() + 1
-#else
-MYTHREAD=1
-#endif
-
-#ifndef BOM
-  WRITE(MESSAGE,'(A,I4,A,I2,A)') &
-  &           "Process ",MYPROC," thread ",MYTHREAD, &
-  &           " calling tracebackqq from intel_trbk()"
-#ifndef __INTEL_COMPILER
-=======
 !$ INTEGER,EXTERNAL :: OMP_GET_THREAD_NUM
 
 IF(DONE_TRACEBACK) THEN
@@ -43,7 +20,6 @@ ELSE
 !$ MYTHREAD=OMP_GET_THREAD_NUM() + 1
   WRITE(MESSAGE,'(A,I4,A,I2,A)') "Process ",MYPROC," thread ",MYTHREAD, &
    &           " calling tracebackqq from intel_trbk()"
->>>>>>> mf-CY46T1_bf.02
   CALL TRACEBACKQQ(MESSAGE, USER_EXIT_CODE=-1)
   DONE_TRACEBACK=.TRUE.
 ENDIF

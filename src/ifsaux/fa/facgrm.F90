@@ -827,8 +827,6 @@ IF (LLGRIB1) THEN
   ENDIF
 ELSE
   CALL IGRIB_GET_VALUE (KGRIBH, 'productDefinitionTemplateNumber', ITRI)
-<<<<<<< HEAD
-=======
   CALL IGRIB_GET_VALUE (KGRIBH, 'typeOfGeneratingProcess', ITYPGP)
     !IF (ITYPGP==2) THEN
     !  IF (IDATEF(15)==0) THEN
@@ -839,7 +837,6 @@ ELSE
     !   CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
     !  END IF
     !END IF
->>>>>>> mf-CY46T1_bf.02
 
   IF (ITRI /= 0 .AND. ISTCUM == 0) THEN
     CALL FAGRIB_SETTIME ('startStep', IDATEF (16), CTERMU)
@@ -847,8 +844,6 @@ ELSE
   ELSEIF (ITRI /= 0 .AND. ISTCUM == 1) THEN
     CALL FAGRIB_SETTIME ('startStep',           0_JPLIKB, CTERMU)
     CALL FAGRIB_SETTIME ('endStep',   IDATEF (15), CTERMU)
-<<<<<<< HEAD
-=======
     !CALL IGRIB_SET_VALUE (KGRIBH, 'typeOfProcessedData', 1)
     CALL IGRIB_GET_VALUE (KGRIBH, 'indicatorOfUnitOfTimeRange', IUNITRANGE)
     IF (IUNITRANGE==1) THEN
@@ -887,7 +882,6 @@ ELSE
     END IF
   ELSEIF (ITRI == 0 .AND. IDATEF (15) == 0) THEN
     CALL FAGRIB_SETTIME ('endStep',   IDATEF (15), CTERMU)
->>>>>>> mf-CY46T1_bf.02
   ELSEIF (ITRI == 0) THEN
     CALL FAGRIB_SETTIME ('endStep',   IDATEF (15), CTERMU)
   ELSE
@@ -920,11 +914,7 @@ SELECT CASE (CDUNIT)
   CASE ('30Y')
     IVALUE = KSECS / ( 30 * 365 * 24 * 60 * 60)
   CASE ('C')
-<<<<<<< HEAD
-    IVALUE = KSECS / (100_JPLIKB * 365_JPLIKB * 24_JPLIKB * 60_JPLIKB * 60_JPLIKB)
-=======
     IVALUE = KSECS / (100 * 365 * 24 * 60 * 60)
->>>>>>> mf-CY46T1_bf.02
   CASE ('h')
     IVALUE = KSECS / (  1 *   1 *  1 * 60 * 60)
   CASE ('3h')

@@ -1,10 +1,5 @@
-<<<<<<< HEAD:src/odb/module/bufr_module.F90
-MODULE BUFR_MODULE
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 MODULE BUFR_MOD
-USE PARKIND1  ,ONLY : JPIM, JPRD
->>>>>>> mf-CY46T1_bf.02:src/ifsaux/module/bufr_mod.F90
+USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
 
        implicit none
 
@@ -21,11 +16,7 @@ end interface
 
     REAL(KIND=JPRD)   , parameter      :: rvind=1.7E38_JPRD
     REAL(KIND=JPRD)   , parameter      :: eps  =1.0E-3_JPRD
-<<<<<<< HEAD:src/odb/module/bufr_module.F90
     REAL(KIND=JPRD)   , parameter      :: xround = 100000._JPRD
-=======
-    REAL(KIND=JPRD)   , parameter      :: xround = 100000. 
->>>>>>> mf-CY46T1_bf.02:src/ifsaux/module/bufr_mod.F90
     INTEGER(KIND=JPIM), parameter      :: nvind=2147483647
 
     INTEGER(KIND=JPIM), parameter :: jsup =   9
@@ -108,13 +99,8 @@ function bufr_round(x)
 
 REAL(KIND=JPRD) :: bufr_round
 REAL(KIND=JPRD) :: x
-<<<<<<< HEAD:src/odb/module/bufr_module.F90
 if (abs(x) .lt. 10000000._JPRD) then 
   bufr_round= real(nint(xround*x),jprd)/xround
-=======
-if (abs(x) .lt. 10000000.) then 
-  bufr_round= (anint(xround*x))/xround
->>>>>>> mf-CY46T1_bf.02:src/ifsaux/module/bufr_mod.F90
 else
   bufr_round=x
 endif
