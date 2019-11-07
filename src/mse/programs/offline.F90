@@ -114,11 +114,7 @@ USE MODD_SLOPE_EFFECT, ONLY: XZS_THREAD,XZS_XY_THREAD,XSLOPANG_THREAD,&
 !
 USE MODD_SFX_OASIS, ONLY : LOASIS, XRUNTIME
 !
-<<<<<<< HEAD
 USE MODD_XIOS, ONLY : LXIOS, TXIOS_CONTEXT, LXIOS_DEF_CLOSED, LADD_DIM=>LALLOW_ADD_DIM, NTIMESTEP
-=======
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
->>>>>>> mf-CY46T1_bf.02
 !
 USE MODE_POS_SURF
 !
@@ -711,25 +707,11 @@ XTIME0 = MPI_WTIME()
 !
 CALL GOTO_MODEL(1)
 !
-<<<<<<< HEAD
  CALL INIT_SURF_ATM_n(YSC, CSURF_FILETYPE, YINIT, LLAND_USE, INI, NSCAL, IBANDS,  &
                       CSV,XCO2(:),XRHOA(:),  XZENITH(:),XAZIM(:),XSW_BANDS,  &
                       XDIR_ALB(:,:), XSCA_ALB(:,:), XEMIS(:), XTSRAD(:),     &
                       XTSURF(:), IYEAR, IMONTH, IDAY, ZTIME, TDATE_END,      &
                       YATMFILE, YATMFILETYPE, YTEST                          )
-=======
- CALL INIT_SURF_ATM_n(YSURF_CUR, &
-                            CSURF_FILETYPE, YINIT, LLAND_USE,                      &
-                     INKPROMA, NSCAL, IBANDS,                               &
-                     CSV,XCO2(NINDX1SFX:NINDX2SFX),XRHOA(NINDX1SFX:NINDX2SFX),          &
-                     XZENITH(NINDX1SFX:NINDX2SFX),XAZIM(NINDX1SFX:NINDX2SFX),XSW_BANDS, &
-                     XDIR_ALB(NINDX1SFX:NINDX2SFX,:), XSCA_ALB(NINDX1SFX:NINDX2SFX,:),  &
-                     XEMIS(NINDX1SFX:NINDX2SFX), XTSRAD(NINDX1SFX:NINDX2SFX),           &
-                     XTSURF(NINDX1SFX:NINDX2SFX),                           &
-                     IYEAR, IMONTH, IDAY, ZTIME,                            &
-                     YLATMTURB,                                             &
-                     YATMFILE, YATMFILETYPE, YTEST                          )
->>>>>>> mf-CY46T1_bf.02
 !
 ! initialization routines to compute shadows
 IF (GSHADOWS) THEN

@@ -1,5 +1,5 @@
 SUBROUTINE AROINI_SURFC (KSV, KSWB, PCO2, PMU0, PDIR_ALB, PSCA_ALB, PEMIS, &
-                       & PTSRAD, PSW_BANDS, OMCC03, PITM, YDSURF_ATM_TURB, LDOUT)
+                       & PTSRAD, PSW_BANDS, OMCC03, PITM, LDOUT)
 USE PARKIND1, ONLY : JPRB, JPIM
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     #######################################################
@@ -63,6 +63,7 @@ USE MODD_SURF_PAR,   ONLY   : XUNDEF, NUNDEF
 USE MODD_TYPE_DATE_SURF, ONLY : DATE
 !
 USE MODD_IO_SURF_ARO, ONLY : NGPTOT, NPROMA, NBLOCKTOT, NGPTOT_CAP, &
+                           & SURFEX_FIELD_BUF_RESET,                &
                            & SURFEX_FIELD_BUF_DEALLOC,              &
                            & YSURFEX_CACHE_IN,                      &
                            & NDATE_IN, XTIME_IN,          MYPROC
@@ -72,19 +73,9 @@ USE MODD_FROMMPA,  ONLY   : CSV_MSE, NSV_CHEMBEG_MSE, NSV_CHEMEND_MSE, &
                             NSV_DSTBEG_MSE, NSV_DSTEND_MSE,            &
                             NSV_DSTDEPBEG_MSE, NSV_DSTDEPEND_MSE,      &
                             NSV_CO2_MSE
-<<<<<<< HEAD
 USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,XF_PATCH,&
                           & NNCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
                           & XAHU2M_ISBA,CVAR,COBS
-=======
-#ifdef USE_SODA
-USE MODD_ASSIM,      ONLY : LASSIM,CASSIM_ISBA,XF,YF_PATCH,&
-                          & INCV,NVAR,NOBSTYPE,XAT2M_ISBA,&
-                          & XAHU2M_ISBA,XVAR,XOBS
-#endif
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
-USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP
->>>>>>> mf-CY46T1_bf.02
 USE MODI_GET_FRAC_N
 USE MODI_READ_ALL_NAMELISTS
 USE MODI_INI_CSTS
@@ -112,7 +103,6 @@ REAL (KIND=JPRB),       INTENT (OUT), OPTIONAL         :: PTSRAD    (:)   !   (N
 REAL (KIND=JPRB),       INTENT (IN),  OPTIONAL, TARGET :: PSW_BANDS (:)   !   (KSWB)        ! centers of spectral bands
 REAL (KIND=JPRB),       INTENT (OUT), OPTIONAL         :: PITM      (:)   !   (NGPTOT)      ! land-sea mask
 LOGICAL,                INTENT (IN),  OPTIONAL         :: OMCC03                            ! Oceanic variables are given by the coupler
-TYPE (SURF_ATM_TURB_t), INTENT (IN),  OPTIONAL         :: YDSURF_ATM_TURB                   ! Atmospheric turbulence parameters
 LOGICAL,                INTENT (IN),  OPTIONAL         :: LDOUT
 !
 !*       0.2   Declarations of local variables
@@ -143,11 +133,7 @@ REAL, TARGET  :: ZMU00 (NGPTOT)
 REAL          :: ZCO20
 INTEGER,SAVE  :: ZIVAR=0 
 INTEGER       :: IRESP
-<<<<<<< HEAD
 TYPE(DATE)    :: TDATE_END
-=======
-TYPE(SURF_ATM_TURB_t) :: YLSURF_ATM_TURB
->>>>>>> mf-CY46T1_bf.02
 !
 !-------------------------------------------------------------------------------
 
@@ -202,10 +188,6 @@ ZZENITH (:) = ACOS( ZMU0 (:) )
 !
 ZAZIM   (:) = 0. !Azimuthal angle is not used in SURFEX
 !
-YLSURF_ATM_TURB%LPTKE=.FALSE.      ! default: don't use Pseudo-TKE
-YLSURF_ATM_TURB%LCOEFKTKE=.FALSE.  ! default: don't use TOUCANS turbulence
-IF (PRESENT(YDSURF_ATM_TURB)) YLSURF_ATM_TURB=YDSURF_ATM_TURB  ! atmospheric turbulence parameters
-
 ! Externalised Surface Initialisation
 !
 ! fixed options : SIZE(CSV_MSE,1) passive scalar
@@ -249,11 +231,10 @@ ZNATURE = 0.
 ZWATER  = 0.
 ZTOWN   = 0.
 
-IF (NBLOCKTOT >= 1) THEN
-  CALL PROCESS_SURFEX_BLOCK (1)
-ENDIF
+CALL PROCESS_SURFEX_BLOCK (1)
 
 DO IBLOCK = 2, NBLOCKTOT
+  CALL SURFEX_FIELD_BUF_RESET (YSURFEX_CACHE_IN)
   CALL PROCESS_SURFEX_BLOCK (IBLOCK)
 END DO
 
@@ -262,9 +243,7 @@ IF (LLOUT .AND. PRESENT (PITM)) &
 
 DEALLOCATE(YSV)
 
-IF (NBLOCKTOT >= 1) THEN
-  YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
-ENDIF
+YSURFEX_ARO_CUR => YSURFEX_ARO_ALL (1)
 
 IF (LHOOK) CALL DR_HOOK('AROINI_SURFC',1,ZHOOK_HANDLE)
 
@@ -279,21 +258,18 @@ REAL, DIMENSION(NPROMA,ISWB) :: ZW1, ZW2
 REAL, DIMENSION(NPROMA)      :: ZW3, ZW4, ZW5
 INTEGER                           :: IIVAR
 INTEGER                           :: IOBS
-<<<<<<< HEAD
-REAL                              :: ZDURATION       ! duration of run (s)
-
-! Set a "dummy" duration of run corresponding to 32 days just to cover the
-! need for climate runs which normally run one month at the time. 
-  ZDURATION = 86400.0*32.0
-=======
 INTEGER                           :: ILAYER
+REAL                              :: ZDURATION       ! duration of run (s)
 
   ZW1 = 0._JPRB
   ZW2 = 0._JPRB
   ZW3 = 0._JPRB
   ZW4 = 0._JPRB
   ZW5 = 0._JPRB
->>>>>>> mf-CY46T1_bf.02
+
+! Set a "dummy" duration of run corresponding to 32 days just to cover the
+! need for climate runs which normally run one month at the time. 
+  ZDURATION = 86400.0*32.0
 
   ICURRENT_MODEL = NBLOCK
 
@@ -315,12 +291,7 @@ INTEGER                           :: ILAYER
                       & ZZENITH(NINDX1:NINDX2), ZAZIM(NINDX1:NINDX2), ZSW_BANDS,                    &
                       & ZW1(1:NKPROMA,1:ISWB), ZW2(1:NKPROMA,1:ISWB),                               &
                       & ZW3(1:NKPROMA),        ZW4(1:NKPROMA),        ZW5(1:NKPROMA),               &
-<<<<<<< HEAD
                       & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN, TDATE_END,                 &
-=======
-                      & NDATE_IN(1), NDATE_IN(2), NDATE_IN(3), XTIME_IN,                            &
-                      & YLSURF_ATM_TURB,                                                            &
->>>>>>> mf-CY46T1_bf.02
                       & '                            ','      ',  'OK')
 
   IF (LLOUT) THEN
@@ -392,6 +363,4 @@ INTEGER                           :: ILAYER
 END SUBROUTINE PROCESS_SURFEX_BLOCK
 
 END SUBROUTINE AROINI_SURFC
-
-
 
