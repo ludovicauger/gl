@@ -85,80 +85,11 @@ type, public :: class_obsop_sets
 
 end type
 
-<<<<<<< HEAD
-!#include "castor.intfb.h"
-=======
->>>>>>> mf-CY46T1_bf.02
 #include "ecset.intfb.h"
 
 contains
 
 !------------------------------------------------------------------------
-<<<<<<< HEAD
-subroutine generate_sets(this,ktslotno,kobtot,kofftot)
-
-type(class_obsop_sets), intent(inout) :: this
-integer(kind=jpim),intent(in)    :: ktslotno
-integer(kind=jpim),intent(in)    :: kobtot 
-integer(kind=jpim),intent(in)    :: kofftot 
-
-integer(kind=jpim) :: kset
-
-!    -------------------------------------------------------------------
-!*          3. ARRAYS FOR OBSERVATION SETS (YOMOBSET) [NON (TOVS/SCATT)]
-!              --------------------------------------
-
-allocate(this%mtypob(nmxset))
-allocate(this%mmxbdy(nmxset))
-allocate(this%mlnset(nmxset))
-allocate(this%mtslset(nmxset))
-
-!if(lcanari)then
-!  call castor(this%mtypob,this%mlnset,this%ntotal_sets,this%mmxbdy)
-!else
-  call ecset(ktslotno,kobtot,kofftot,this%ntotal_sets,& 
-    this%mtypob,this%mlnset,this%mmxbdy,this%mtslset,this%mmapomm)
-!endif
-
-allocate(this%yset_info(this%ntotal_sets))
-
-do kset=1,this%ntotal_sets 
-  associate(info=>this%yset_info(kset))
-
-  info%id    = kset
-  info%lnset = this%mlnset(kset)
-  info%mxbdy = this%mmxbdy(kset)
-  info%tslot = this%mtslset(kset)
-  info%obstype = mod(this%mtypob(kset),100)
-  info%group = mod(this%mtypob(kset)/100,100)
-
-  if(.not. lcanari .and. &
-   & (info%obstype == nsatem .or. info%obstype == nallsky)) then
-    info%codetype_sat = satgrp_table(info%group)%codetype
-  elseif(info%obstype == nsatob)then
-    info%codetype_sat = satobgrp_table(info%group)%codetype
-  elseif(info%obstype == nlidar .and. (info%group == 1 ))then ! aeolus dwl
-    info%codetype_sat = ndwlpcd  
-  elseif(info%obstype == nlimb)then
-    info%codetype_sat = y_limbgrp_table(info%group)%codetype  
-  else
-    info%codetype_sat=-1
-  endif
-
-  info%sensor = -1
-  if ( any(info%codetype_sat == (/ngthrb,nssmi,ntcwc/)) ) info%sensor=satgrp_table(info%group)%sensor
-
-  info%sensor_safe=1
-  if((info%obstype == nsatem .or. info%obstype == nallsky)) &
-   & info%sensor_safe=satgrp_table(info%group)%sensor_safe
-
-  info%mapomm=>this%mmapomm(1:info%lnset,kset)
-
-  end associate
-enddo
-
-end subroutine generate_sets
-=======
 subroutine make_sets(this,ydodb,ktslotno,kobtot,kofftot,ldthsafe_replication)
   class(class_obsop_sets), intent(inout) :: this
   class(dbase), intent(inout)      :: ydodb
@@ -246,7 +177,6 @@ subroutine make_sets(this,ydodb,ktslotno,kobtot,kofftot,ldthsafe_replication)
 
   if (lhook) call dr_hook('make_sets%class_obsop_sets',1,zhook_handle)
 end subroutine make_sets
->>>>>>> mf-CY46T1_bf.02
 
 !------------------------------------------------------------------------
 function inform(this,kset)

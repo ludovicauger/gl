@@ -83,10 +83,7 @@ INTEGER(KIND=JPIM) :: NFPRUX
 INTEGER(KIND=JPIM) :: NFPRLY
 INTEGER(KIND=JPIM) :: NFPRUY
 
-<<<<<<< HEAD
-=======
 END TYPE TNAMFPD
->>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 END MODULE YOMFPD
 

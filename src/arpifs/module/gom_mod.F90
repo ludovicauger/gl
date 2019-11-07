@@ -123,30 +123,6 @@ PUBLIC GOM_INITIALISE, GOM_DESTROY, &
   & GOM_SELF_CHECKSUM, NHASH
 
 ! Interpolation strategy 
-<<<<<<< HEAD
-type type_gom_interp
-  integer(kind=jpim) :: default               ! One of the following two, according to obshor:  
-  integer(kind=jpim) :: bilinear_4point       ! laidliobs (NOBSHOR=201)
-  integer(kind=jpim) :: bidimensional_12point ! laiddiobs (NOBSHOR=203)
-  integer(kind=jpim) :: bilinear_4point_lsm   ! LSM dependent mode for Canari
-  integer(kind=jpim) :: bilinear_4point_ocean ! Ocean-only mode for Canari
-  integer(kind=jpim) :: nearest_neighbour     ! laidlic   
-  integer(kind=jpim) :: nearest_neighbour_lsm ! laidlic with LSM dependence   
-  integer(kind=jpim) :: set_zero   
-  integer(kind=jpim) :: set_one    
-end type
-
-integer(kind=jpim), parameter :: ngomvar = 69 ! Number of GOM variables (GOM**1)
- 
-type type_gvar
-  character(len=10)  :: var_name
-  integer(kind=jpim) :: ndims
-end type
-
-type type_gom_index
-
-  private
-=======
 TYPE TYPE_GOM_INTERP
   INTEGER(KIND=JPIM) :: DEFAULT               ! One of the following two, according to obshor:  
   INTEGER(KIND=JPIM) :: BILINEAR_4POINT       ! laidliobs (NOBSHOR=201)
@@ -172,7 +148,6 @@ END TYPE
 TYPE TYPE_GOM_INDEX
 
   PRIVATE
->>>>>>> mf-CY46T1_bf.02
 
   ! For one observation: indexes in the storage area plus other configuration.
   INTEGER(KIND=JPIM) :: ISTART_OBS           ! Start point of the observation record
@@ -260,17 +235,6 @@ END TYPE
 TYPE(TYPE_GOM_INTERP), PARAMETER :: GINTERP=TYPE_GOM_INTERP(1,2,3,4,5,6,7,8,9,10,11)
 
 ! One ID name for each variable in the GOMS. (GOM**2)
-<<<<<<< HEAD
-type type_gom_id
-  integer(kind=jpim) :: u, v, t, q, o3, l, i, a, ghg,  aero, phys, s, r, g,  &
-    & ul, vl, tl, ql, sp, orog, cori, gnordl, gnordm, sb_q, sg_f, rr_t, rr_w, rr_ic, &
-    & cl_tcls, cl_hucls, cl_ucls, cl_vcls, cl_nucls, cl_nvcls, &
-    & x2_prwa, x2_prsn, vf_z0f, vf_albf, vf_emisf, vf_lsm, vf_veg, vf_cvl, &
-    & vf_cvh, vf_tvl, vf_tvh, vf_ci, vf_ucur, vf_vcur, vv_arg, vv_sab, vv_hv, vv_z0h, &
-    & ws_char, vd_10nu, vd_10nv, vd_upd, vd_z0f, vx_oro, vx_tsc, vx_sno, est, esn, et2, eh2, &
-    & ev1, ez, eh, rr_t_ocean, chem_assim
-end type
-=======
 TYPE TYPE_GOM_ID
 !LLL  INTEGER(KIND=JPIM) :: LAT, LON, U, V, T, Q, O3, L, I, A, GHG,  AERO, PHYS, S, R, G,  &
   INTEGER(KIND=JPIM) :: LAT, LON, U, V, T, Q, O3, L, I, A, GHG,  AERO, PHYS, S, R, G, PREC_ACCUM,  &
@@ -282,19 +246,13 @@ TYPE TYPE_GOM_ID
     & WS_CHAR, VD_10NU, VD_10NV, VD_UPD, VD_Z0F, VD_2T, VX_ORO, VX_TSC, VX_SNO, EST, ESN, ET2, EH2, &
     & EV1, EZ, EH, RR_T_OCEAN, CHEM_ASSIM, L_SUM, I_SUM, R_SUM, S_SUM
 END TYPE
->>>>>>> mf-CY46T1_bf.02
 
 ! (GOM**3) ID pointers for the GOM variables (F95 allows default initialisations
 ! in the type definition above, e.g. u=1, v=2 etc. which would be better)
 TYPE(TYPE_GOM_ID), PARAMETER :: GID=TYPE_GOM_ID(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,&
   & 16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,&
-<<<<<<< HEAD
-  & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,&
-  & 66,67,68,69)
-=======
   & 43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,&
   & 70,71,72,73,74,75,76,77,78)
->>>>>>> mf-CY46T1_bf.02
 
 ! GOM**4 GOM names and number of dimensions
 ! NOTE: due to Fortran 90 rules, each string here must be padded to 10 characters.
@@ -343,21 +301,12 @@ TYPE(TYPE_GVAR), PARAMETER :: GVAR(NGOMVAR) = (/&
   & TYPE_GVAR('rr_w      ',1),&! Superficial reservoir water content (Ws) (group RR=RESVR)
   & TYPE_GVAR('rr_ic     ',1),&! Superficial reservoir ice (group RR=RESVR)
   ! Group CL
-<<<<<<< HEAD
-  & type_gvar('cl_tcls   ',1), & ! 2m temperature (group CL=CLS)
-  & type_gvar('cl_hucls  ',1), & ! 2m humidity (group CL=CLS)
-  & type_gvar('cl_ucls   ',1), & ! 10m u-wind (group CL=CLS)
-  & type_gvar('cl_vcls   ',1), & ! 10m v-wind (group CL=CLS)
-  & type_gvar('cl_nucls  ',1), & ! 10m neutral u-wind (group CL=CLS)
-  & type_gvar('cl_nvcls  ',1), & ! 10m neutral v-wind (group CL=CLS)
-=======
   & TYPE_GVAR('cl_tcls   ',1),&! 2m temperature (group CL=CLS)
   & TYPE_GVAR('cl_hucls  ',1),&! 2m humidity (group CL=CLS)
   & TYPE_GVAR('cl_ucls   ',1),&! 10m u-wind (group CL=CLS)
   & TYPE_GVAR('cl_vcls   ',1),&! 10m v-wind (group CL=CLS)
   & TYPE_GVAR('cl_nucls  ',1),&! 10m neutral u-wind (group CL=CLS)
   & TYPE_GVAR('cl_nvcls  ',1),&! 10m neutral v-wind (group CL=CLS)
->>>>>>> mf-CY46T1_bf.02
   ! Group X2
   & TYPE_GVAR('x2_prwa   ',1),&! Liquid precipitation fields in CANARI (group X2=XTRP2)
   & TYPE_GVAR('x2_prsn   ',1),&! Solid precipitation fields in CANARI (group X2=XTRP2)

@@ -36,16 +36,12 @@ MODULE YEMLBC_MODEL
 ! F. Taillefer (Aug 2015)  Add control of no coupling at all in canari by namelist
 ! M. Hortal (Dec 2014): Upper boundary relaxation
 ! P. Marguinaud (Oct 2016) : Port to single precision
-<<<<<<< HEAD:src/arpifs/module/elbc0b_mod.F90
-! J. Vivoda   (Mar 2017): Fixing bug in options LQCPL and LCCPL
-=======
 ! J. Vivoda (Mar 2017): Fixing bug in options LQCPL and LCCPL
 ! WARNING! The bug is in swapping LBC buffers P*CPL entering ESC2R. Fix does
 ! not remove it, but adjusts interpolation weights EWB accordingly. Clean
 ! solution is to correct swapping of LBC buffers, otherwise the code will
 ! remain difficult to understand.
 ! H. Dhouioui (Sep 2017) renamed from elbc0b_mod.F90
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/yemlbc_model.F90
 !-----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
@@ -203,17 +199,10 @@ INTEGER(KIND=JPIM) :: JFLD, JK, JA, JIA, JJA, JLON, JGL
 INTEGER(KIND=JPIM) :: INSTEP, ICANCPL, JLEV
 
 REAL(KIND=JPRB) :: ZA, ZE, ZO, ZRZONG, ZRZONL, ZXA, ZYA, ZDIV, ZREM, ZYAOXA
-<<<<<<< HEAD:src/arpifs/module/elbc0b_mod.F90
-REAL(KIND=JPRB) :: ZEPS=1.E-4_JPRB
-REAL(KIND=JPRB) :: ZEPS2=1.E-10_JPRB
-INTEGER(KIND=JPIM) :: INEFRCLDFI, INEFRCLDFIA, ISWP
-REAL(KIND=JPRB) :: ZT, ZT1, ZT2, ZT3, ZT4
-=======
 REAL(KIND=JPRB) :: ZT, ZT1, ZT2, ZT3, ZT4
 REAL(KIND=JPRB) :: ZEPS=1.E-4_JPRB
 REAL(KIND=JPRB) :: ZEPS2=1.E-10_JPRB
 INTEGER(KIND=JPIM) :: INEFRCLDFI, INEFRCLDFIA, ISWP
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/yemlbc_model.F90
 
 !----POINTERS FOR ASSOCIATION --------------------------
 INTEGER(KIND=JPIM),POINTER :: NEFRSPCPL,NEK0,NEK1,NEN1,NEN2
@@ -351,18 +340,6 @@ IF ((NSTOP/=0).AND.(YDML_LBC%NEFRCL/=0)) THEN
         YDML_LBC%EWB(INSTEP,1,9)=YDML_LBC%EWB(INSTEP,1,0)+1.0_JPRB/REAL(YDML_LBC%NEFRCL,JPRB)
         YDML_LBC%EWB(INSTEP,2,9)=YDML_LBC%EWB(INSTEP,2,0)-1.0_JPRB/REAL(YDML_LBC%NEFRCL,JPRB)
       ELSE
-<<<<<<< HEAD:src/arpifs/module/elbc0b_mod.F90
-        ISWP = MOD(INSTEP, YRELBC0B%NEFRCL) + 1
-
-        ZT  = REAL(    ISWP, JPRB)
-        ZT1 = REAL(-1*YRELBC0B%NEFRCL, JPRB)
-        ZT2 = REAL( 0*YRELBC0B%NEFRCL, JPRB)
-        ZT3 = REAL(+1*YRELBC0B%NEFRCL, JPRB)
-
-        YRELBC0B%EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
-        YRELBC0B%EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
-        YRELBC0B%EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
-=======
         ISWP=MOD(INSTEP,YDML_LBC%NEFRCL)+1
         ZT  =REAL(              ISWP,JPRB)
         ZT1 =REAL(-1*YDML_LBC%NEFRCL,JPRB)
@@ -375,7 +352,6 @@ IF ((NSTOP/=0).AND.(YDML_LBC%NEFRCL/=0)) THEN
          &                      ((ZT2-ZT1)*(ZT2-ZT3))
         YDML_LBC%EWB(INSTEP,3,1)=(ZT -ZT1)*(ZT -ZT2)/ &
          &                      ((ZT3-ZT1)*(ZT3-ZT2))
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/yemlbc_model.F90
       ENDIF
     ENDDO
   ELSEIF (LCCPL) THEN
@@ -394,51 +370,6 @@ IF ((NSTOP/=0).AND.(YDML_LBC%NEFRCL/=0)) THEN
 
 
         ! KTIMLEV=9
-<<<<<<< HEAD:src/arpifs/module/elbc0b_mod.F90
-        YRELBC0B%EWB(INSTEP,1,9)=YRELBC0B%EWB(INSTEP,1,0)+1.0_JPRB/REAL(YRELBC0B%NEFRCL,JPRB)
-        YRELBC0B%EWB(INSTEP,2,9)=YRELBC0B%EWB(INSTEP,2,0)-1.0_JPRB/REAL(YRELBC0B%NEFRCL,JPRB)
-
-      ELSEIF (INSTEP<(2*YRELBC0B%NEFRCL))THEN
-
-        ISWP = MOD(INSTEP, YRELBC0B%NEFRCL) + 1
-
-        ZT  = REAL(    ISWP, JPRB)
-        ZT1 = REAL(-1*YRELBC0B%NEFRCL, JPRB)
-        ZT2 = REAL( 0*YRELBC0B%NEFRCL, JPRB)
-        ZT3 = REAL(+1*YRELBC0B%NEFRCL, JPRB)
-
-        YRELBC0B%EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
-        YRELBC0B%EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
-        YRELBC0B%EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
-
-      ELSE
-        ISWP = MOD(INSTEP, YRELBC0B%NEFRCL) + 1
-
-        ZT  = REAL(     ISWP, JPRB)
-
-        IF(INSTEP>=(NSTOP-YRELBC0B%NEFRCL))THEN
-
-            ZT1 = REAL(-1*YRELBC0B%NEFRCL, JPRB)
-            ZT2 = REAL( 0*YRELBC0B%NEFRCL, JPRB)
-            ZT3 = REAL(+1*YRELBC0B%NEFRCL, JPRB)
-
-            YRELBC0B%EWB(INSTEP,1,1)= 0.0_JPRB
-            YRELBC0B%EWB(INSTEP,2,1)=          (ZT-ZT2)*(ZT-ZT3) / (          (ZT1-ZT2)*(ZT1-ZT3))
-            YRELBC0B%EWB(INSTEP,3,1)= (ZT-ZT1)         *(ZT-ZT3) / ((ZT2-ZT1)          *(ZT2-ZT3))
-            YRELBC0B%EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)          / ((ZT3-ZT1)*(ZT3-ZT2)          )
-
-        ELSE
-
-            ZT1 = REAL(-1*YRELBC0B%NEFRCL, JPRB)
-            ZT2 = REAL( 0*YRELBC0B%NEFRCL, JPRB)
-            ZT3 = REAL(+1*YRELBC0B%NEFRCL, JPRB)
-            ZT4 = REAL(+2*YRELBC0B%NEFRCL, JPRB)
-
-            YRELBC0B%EWB(INSTEP,1,1)=          (ZT-ZT2)*(ZT-ZT3)*(ZT-ZT4) / (          (ZT1-ZT2)*(ZT1-ZT3)*(ZT1-ZT4))
-            YRELBC0B%EWB(INSTEP,2,1)= (ZT-ZT1)         *(ZT-ZT3)*(ZT-ZT4) / ((ZT2-ZT1)          *(ZT2-ZT3)*(ZT2-ZT4))
-            YRELBC0B%EWB(INSTEP,3,1)= (ZT-ZT1)*(ZT-ZT2)         *(ZT-ZT4) / ((ZT3-ZT1)*(ZT3-ZT2)          *(ZT3-ZT4))
-            YRELBC0B%EWB(INSTEP,4,1)= (ZT-ZT1)*(ZT-ZT2)*(ZT-ZT3)          / ((ZT4-ZT1)*(ZT4-ZT2)*(ZT4-ZT3)          )
-=======
         YDML_LBC%EWB(INSTEP,1,9)=YDML_LBC%EWB(INSTEP,1,0)+1.0_JPRB/REAL(YDML_LBC%NEFRCL,JPRB)
         YDML_LBC%EWB(INSTEP,2,9)=YDML_LBC%EWB(INSTEP,2,0)-1.0_JPRB/REAL(YDML_LBC%NEFRCL,JPRB)
 
@@ -484,7 +415,6 @@ IF ((NSTOP/=0).AND.(YDML_LBC%NEFRCL/=0)) THEN
            &                      ((ZT3-ZT1)*(ZT3-ZT2)*(ZT3-ZT4))
           YDML_LBC%EWB(INSTEP,4,1)=(ZT -ZT1)*(ZT -ZT2)*(ZT -ZT3)/ &
            &                      ((ZT4-ZT1)*(ZT4-ZT2)*(ZT4-ZT3))
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/yemlbc_model.F90
         ENDIF
       ENDIF
     ENDDO
@@ -1210,10 +1140,4 @@ END SUBROUTINE DEALLOCATE_ELBC0B
 
 !=============================================================================
 
-<<<<<<< HEAD:src/arpifs/module/elbc0b_mod.F90
-END MODULE ELBC0B_MOD
-
-
-=======
 END MODULE YEMLBC_MODEL
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/yemlbc_model.F90

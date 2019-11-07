@@ -962,7 +962,6 @@ REAL(KIND=JPRB)    :: ZWORK(JPMXNPARAM*JPMXNPARAM)
 REAL(KIND=JPRB)    :: BIASERR_CON
 LOGICAL :: LLVERBOSE
 
-<<<<<<< HEAD
 #ifdef PARKIND1_SINGLE
 #define _LAPACK_SYTRD SSYTRD
 #define _LAPACK_STEQR SSTEQR
@@ -971,12 +970,7 @@ LOGICAL :: LLVERBOSE
 #define _LAPACK_STEQR DSTEQR
 #endif
 
-CHARACTER(LEN=*), PARAMETER :: MYNAME = MODNAME//' (setup_min)'
-
-IF (LHOOK) CALL DR_HOOK('VarBCsetup:setup_min',0,ZHOOK_HANDLE)
-=======
 IF (LHOOK) CALL DR_HOOK('VARBC_SETUP:SETUP_MIN',0,ZHOOK_HANDLE)
->>>>>>> mf-CY46T1_bf.02
 
 CALL GSTATS(1979,0)
 
@@ -1183,23 +1177,13 @@ DO IX = 1, KOBGROUP
       CALL _LAPACK_SYTRD('U',INPARAM,ZHESSIAN,JPMXNPARAM,ZEIGNVAL,ZSUBDIAG,&
                  &    ZTAU,ZWORK,JPMXNPARAM*JPMXNPARAM,INFO(1))
       IF (INFO(1)/=0) THEN
-<<<<<<< HEAD
-        WRITE(NULERR,*) MYNAME//': info = ', INFO(1), ' on return from [SD]SYTRD'
-        CALL ABOR1(MYNAME//': problem with [SD]SYTRD')
-=======
         WRITE(NULERR,*) 'VARBC_SETUP:SETUP_MIN: info = ', INFO(1), ' on return from DSYTRD'
         CALL ABOR1('VARBC_SETUP:SETUP_MIN: problem with DSYTRD')
->>>>>>> mf-CY46T1_bf.02
       ENDIF
       CALL _LAPACK_STEQR('I',INPARAM,ZEIGNVAL,ZSUBDIAG,ZEIGNVEC,JPMXNPARAM,ZWORK,INFO(1))
       IF (INFO(1)/=0) THEN
-<<<<<<< HEAD
-        WRITE(NULERR,*) MYNAME//': info = ', INFO(1), ' on return from [SD]STEQR'
-        CALL ABOR1(MYNAME//': problem with [SD]STEQR')
-=======
         WRITE(NULERR,*) 'VARBC_SETUP:SETUP_MIN: info = ', INFO(1), ' on return from DSTEQR'
         CALL ABOR1('VARBC_SETUP:SETUP_MIN: problem with DSTEQR')
->>>>>>> mf-CY46T1_bf.02
       ENDIF
       IF (ANY(ZEIGNVAL(1:INPARAM)<=0)) THEN
         WRITE(NULERR,*) 'VARBC_SETUP:SETUP_MIN: group ', IX, ' eigenvalues: ', ZEIGNVAL(1:INPARAM)

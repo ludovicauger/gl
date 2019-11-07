@@ -13,11 +13,7 @@ SAVE
 
 !*    Contains variables to control activation of instantaneous fluxes.
 
-<<<<<<< HEAD
 INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=250  ! maximum number of timesteps where XFU can be activated
-=======
-INTEGER(KIND=JPIM), PARAMETER :: JPFUXT=240  ! maximum number of timesteps where XFU can be activated
->>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM), PARAMETER :: JPMXXFU=201 ! maximum number of XFU fields
 
 TYPE :: TXFU
@@ -29,12 +25,9 @@ INTEGER(KIND=JPIM) :: MEANPERIOD             ! period (in seconds) for the mean 
 INTEGER(KIND=JPIM) :: NMEANSTEPS             ! number of timesteps involved in mean calculation
 INTEGER(KIND=JPIM) :: NXGSTPERIOD            ! period for maximum gusts
 INTEGER(KIND=JPIM) :: NXGSTPERIOD2           ! period for second maximum gusts
-<<<<<<< HEAD
-=======
 INTEGER(KIND=JPIM) :: NVISIPERIOD            ! period for visibilities
 INTEGER(KIND=JPIM) :: NVISIPERIOD2           ! period for second visibilities
 INTEGER(KIND=JPIM) :: NXGSTTS                ! number of timesteps involved in max gust calculation
->>>>>>> mf-CY46T1_bf.02
 INTEGER(KIND=JPIM) :: NTYPXFU                ! number of fluxes types in buffer
 INTEGER(KIND=JPIM) :: NXFUTS(0:JPFUXT)       ! array containing flux accumulation write-up steps
 INTEGER(KIND=JPIM) :: NFRXFU                 ! frequency of write up of flux diagnostics
@@ -47,13 +40,10 @@ LOGICAL :: LXFU                              ! controls switch on/off all XFU
 LOGICAL :: LRESET                            ! reset extreme temperatures to zero
 LOGICAL :: LRESET_GST                        ! reset Gust calculation
 LOGICAL :: LRESET_GST2                       ! reset Gust2 calculation
-<<<<<<< HEAD
-=======
 LOGICAL :: LRESET_PRECIP                     ! reset Precips type calcultation
 LOGICAL :: LRESET_PRECIP2                    ! reset Precips type calcultation
 LOGICAL :: LRESET_VISI                       ! reset visibilities calculations
 LOGICAL :: LRESET_VISI2                      ! reset visibilities calculations
->>>>>>> mf-CY46T1_bf.02
 
 LOGICAL :: LREAXFU                           ! read first input on historic file if .T.
 LOGICAL :: LXTRD                             ! activates gravity wave drag momentum XFU if .T.

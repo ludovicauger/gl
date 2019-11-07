@@ -41,10 +41,6 @@ SAVE
 !            Updates for RapiSCAT and HY-2A Scat sensors 
 !        CHRIS PAYAN       MF         11/12/2014
 !            base 40_op2, LHSCAT_OUTERSWATH_REJ, LRSCAT_OUTERSWATH_REJ added (H/RSCAT)
-<<<<<<< HEAD
-!        CHRIS PAYAN       MF         11/07/2017
-!            base 43t2, updates for ScatSat-1 Scat sensor
-=======
 !        CHRIS PAYAN       MF         13/09/2017
 !            base 43t2, LSSCAT_OUTERSWATH_REJ added for ScatSAT-1
 !        CHRIS PAYAN       MF         11/07/2017
@@ -52,7 +48,6 @@ SAVE
 !        GIOVANNA DE CHIARA           04/2018
 !            base 45r1, LFSCAT_OUTERSWATH_REJ and LWSCAT_OUTERSWATH_REJ added for CFOSAT and WindRAD
 !                       HY-2B with HY-2A !CP update 10/18   
->>>>>>> mf-CY46T1_bf.02
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -93,28 +88,18 @@ SAVE
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
 !     NSCAWSOLMAX - Maximum allowed number or ambigious scatterometer wind solutions
 !     LQSCATAZI   - if T, perform QC on azimuth diversity for QuikSCAT
-<<<<<<< HEAD
-!     LOSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
-!     LHSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
-!     LRSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
-!     LSSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2
-=======
 !     LOSCATAZI   - if T, perform QC on azimuth diversity for OCEANSAT2/3
 !     LHSCATAZI   - if T, perform QC on azimuth diversity for HY-2A/B Scatterometer
 !     LRSCATAZI   - if T, perform QC on azimuth diversity for RapidSCAT
 !     LSSCATAZI   - if T, perform QC on azimuth diversity for ScatSAT
 !     LFSCATAZI   - if T, perform QC on azimuth diversity for RFSCAT
 !     LWSCATAZI   - if T, perform QC on azimuth diversity for WindRAD
->>>>>>> mf-CY46T1_bf.02
 !     LOSCAT_OUTERSWATH_REJ - if T, OSCAT wvc 1,2,3,4 and 33,34,35,36 rejected
 !     LHSCAT_OUTERSWATH_REJ - if T, HSCAT wvc 1,2,3,4 and 35,36,37,38 rejected
 !     LRSCAT_OUTERSWATH_REJ - if T, RSCAT wvc 1,2 and 20,21 rejected
 !     LSSCAT_OUTERSWATH_REJ - if T, SSCAT wvc 1,2,3,4 and 35,36,37,38 rejected
-<<<<<<< HEAD
-=======
 !     LFSCAT_OUTERSWATH_REJ - if T, FSCAT wvc 1,2,3,4 and 35,36,37,38 rejected !GDC for testing purposes
 !     LWSCAT_OUTERSWATH_REJ - if T, WSCAT wvc 1,2,3,4 and 35,36,37,38 rejected !GDC for testing purposes
->>>>>>> mf-CY46T1_bf.02
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     LDFS - if T, perturbation of all observations (active + passive) in order to perturbate also radar reflecivity data for AROME analysis
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
@@ -147,21 +132,15 @@ LOGICAL :: LOSCATAZI
 LOGICAL :: LHSCATAZI
 LOGICAL :: LRSCATAZI
 LOGICAL :: LSSCATAZI
-<<<<<<< HEAD
-=======
 LOGICAL :: LFSCATAZI
 LOGICAL :: LWSCATAZI
->>>>>>> mf-CY46T1_bf.02
 LOGICAL :: LOSCAT_OUTERSWATH_REJ
 LOGICAL :: LHSCAT_OUTERSWATH_REJ
 LOGICAL :: LRSCAT_OUTERSWATH_REJ
 LOGICAL :: LSSCAT_OUTERSWATH_REJ
-<<<<<<< HEAD
-=======
 LOGICAL :: LFSCAT_OUTERSWATH_REJ
 LOGICAL :: LWSCAT_OUTERSWATH_REJ
 LOGICAL :: LDFS
->>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB) :: RMIND_TOV
 REAL(KIND=JPRB) :: RFIND_TOV

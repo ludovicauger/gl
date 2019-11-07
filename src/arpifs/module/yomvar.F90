@@ -209,13 +209,12 @@ SAVE
 ! LUSEWAVRENORM : .F. = use renormalisation coefficients to renormalise the correlation matrix
 ! LWRISB_VPROF:.T. = write vertical profile of sigmab from writesd/fltbgerr (in bgvecs and bgevecs)
 ! LFAMEMBERS : .T. = read ensemble members in FA format (no need for femars/readvec anymore)
-<<<<<<< HEAD
+#ifdef FEMARS_OR_NOT
 ! LFEMARSF   : .T. = write ARPEGE full field in GRIB format (to be used in femars)
 ! LFEMARSF_RAW:.T. = write ARPEGE full field in RAW  format (to be used in femars)
 ! LFEMARSD   : .T. = write ARPEGE difference field in GRIB format (to be used in femars)
 ! LFEMARSD_WRITERAW   : .T. = write differences in raw binary format
-=======
->>>>>>> mf-CY46T1_bf.02
+#endif
 ! LTOY42     : Small resolution 4DVAR
 ! LSUSPQLIM  : Disable SUSPQLIM calculation
 ! LSPINT     : .T. = the low resolution fg and analyses will be directly read into
@@ -355,13 +354,12 @@ LOGICAL :: LCONSTANTZFCE
 LOGICAL :: LWRISB_VPROF
 LOGICAL :: LDIAG_LCT
 LOGICAL :: LFAMEMBERS
-<<<<<<< HEAD
+#ifdef FEMARS_OR_NOT
 LOGICAL :: LFEMARSF
 LOGICAL :: LFEMARSF_RAW
 LOGICAL :: LFEMARSD
 LOGICAL :: LFEMARSD_WRITERAW
-=======
->>>>>>> mf-CY46T1_bf.02
+#endif
 LOGICAL :: LTOY42
 LOGICAL :: LSUSPQLIM
 LOGICAL :: LSPINT

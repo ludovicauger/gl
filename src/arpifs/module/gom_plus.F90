@@ -492,38 +492,6 @@ real(kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook('gom_plus_fill',0,zhook_handle)
 
-<<<<<<< HEAD
-lltl = present(g5) 
-
-! Rotation of winds on grids that don't align with N and E axes
-! AJGDB As per above note, this should not really be done here but in the GOMS
-! The need to reference NSIM4D to make sure this is done only once is 
-! not nice - there needs to be a mechanism in the GOMS themselves to rotate once
-! and once only.
-if ( ydgem%nsttyp > 1 .or. lelam ) then
-  if (gom_is_interpolated(g,gid%u,kobtype) .or. &
-   & gom_is_interpolated(g,gid%ul,kobtype) .or. &
-   & gom_is_interpolated(g,gid%cl_ucls,kobtype) .or. &
-   & gom_is_interpolated(g,gid%cl_nucls,kobtype)) then
-    if(.not.lltl) then
-      !AJGDB this can be called once in traj or multiple times in min; it should work 
-      !in both places but may not - more evidence this rotate needs doing elsewhere
-      if (nsim4d==0) call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g)
-    else
-      call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g,g5)
-    endif
-  endif
-endif
-
-!CP zrtfreezice/zrvcov initialisations
-!CP normally plays the former behaviour (until cy42, pre-oops), splitted in preints/preintr routines
-!CP to note that surf_inq returns zrtfreezsice=271.46_jprb (cy43)
-call surf_inq(yrephy%ysurf,prtfreezsice=zrtfreezsice)
-if ( ld_surf .and. &
- & (YRPHY%lmphys .or. yrephy%lephys) .and. &
- & (YRPHY%lrayfm15 .or. .not. YRPHY%lray) ) &
- & call surf_inq(yrephy%ysurf,prvcov=zrvcov)
-=======
 zrtfreezsice = 271.46_jprb
 !CP to check if "if..." is really required. Seems ok side MF in 43t2
 !if ((ydphy%lmphys .or. ydephy%lephys).and.&
@@ -531,7 +499,6 @@ zrtfreezsice = 271.46_jprb
 call surf_inq(ydephy%ysurf,knvtypes=ivtypes)
 allocate(zrvcov(0:ivtypes))
 call surf_inq(ydephy%ysurf,prtfreezsice=zrtfreezsice,prvcov=zrvcov)
->>>>>>> mf-CY46T1_bf.02
 
 do jobs = 1,gp%ndlen
 
@@ -575,35 +542,6 @@ do jobs = 1,gp%ndlen
     gp%z0(jobs,:)=gp%z0(jobs,:)/rg
   endif
 
-<<<<<<< HEAD
-  ! lsm and sea ice 
-  !CP shifted after ts initialization as it is required for gp%ci (MF recipe)
-  !CP I agree, MF should implement the EC's way (but the seaice field is still missing)
-  if(.not.lltl) then
-    llgot = gom_get(g, kposm(jobs), gid%vf_lsm,  gp%ls(jobs,:))
-    if (lecmwf) then
-      llgot = gom_get(g, kposm(jobs), gid%vf_ci, gp%ci(jobs,:))
-    else
-      gp%ci(jobs,:)=0.0_jprb
-      ! AJGDB preserving old behaviour of preintr.F90 vs. preints.F90
-      ! AJGDB this really should not be here anyway (best solution:
-      ! get the seaice from the model through the GOM...)
-      if( .not. ld_surf) then 
-        where(gp%ts(jobs,:) < zrtfreezsice) gp%ci(jobs,:) = 1._jprb - gp%ls(jobs,:)
-      else
-        where(gp%ts(jobs,:) < zrtfreezsice) gp%ci(jobs,:) = 1._jprb
-      endif
-    endif
-  else
-    ! AJGDB no TL usage in hoptl but foremerly set to zero anyway. Ultimately these should 
-    ! be null pointers if TL, if not interpolated with GOM!
-    gp%ls(jobs,:) = 0.0_jprb
-    gp%ci(jobs,:) = 0.0_jprb
-  endif
-
-  if(.not.lltl) then
-    gp%wl(jobs,:) = 1.0_jprb ! gom modernisation: this used to be done in the old cobs.f90 but seemed rather pointless
-=======
 
   ! lsm and sea ice
   !CP shifted after ts initialization as it is required for gp%ci (MF recipe)
@@ -611,7 +549,6 @@ do jobs = 1,gp%ndlen
   llgot = gom_get(g, kposm(jobs), gid%vf_lsm,  gp%ls(jobs,:))
   if (lecmwf) then
     llgot = gom_get(g, kposm(jobs), gid%vf_ci, gp%ci(jobs,:))
->>>>>>> mf-CY46T1_bf.02
   else
     gp%ci(jobs,:)=0.0_jprb
     !CP Old .not. ld_surf case preferred: 
@@ -633,10 +570,6 @@ do jobs = 1,gp%ndlen
   llgot = gom_get(g, kposm(jobs), gid%cl_vcls, gp%vcls(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%cl_nucls, gp%nucls(jobs,:))
   llgot = gom_get(g, kposm(jobs), gid%cl_nvcls, gp%nvcls(jobs,:))
-<<<<<<< HEAD
-
-=======
->>>>>>> mf-CY46T1_bf.02
 
   llgot = gom_get(g, kposm(jobs),   gid%rr_t_ocean, gp%sst(jobs,:)) 
   if (.not.llgot) then
@@ -950,17 +883,6 @@ do  jobs = 1,gp%ndlen
 
 enddo
 
-<<<<<<< HEAD
-if ( ydgem%nsttyp > 1 .or. lelam ) then
-  if (gom_is_interpolated(g,gid%u,kobtype) .or. &
-   & gom_is_interpolated(g,gid%ul,kobtype) .or. &
-   & gom_is_interpolated(g,gid%cl_ucls,kobtype) .or. &
-   & gom_is_interpolated(g,gid%cl_nucls,kobtype)) then
-    call rotate_uv(gp%ndlen,gp%nflevg,gp%nhoriz,kposm,g,g5,ld_ad=.true.)
-  endif
-endif
-=======
->>>>>>> mf-CY46T1_bf.02
 
 if (lhook) call dr_hook('gom_plus_fill_ad',1,zhook_handle)
 end subroutine gom_plus_fill_ad
@@ -1512,51 +1434,6 @@ call gom_plus_destroy(gp)
 ! Number of components must be managed manually by people adding new
 ! fields to the gom_plus: (AJGDB - all this could be done more elegantly 
 ! and safely in future using "fields" code to manage these pointers)
-<<<<<<< HEAD
-insfc = 40
-allocate(gp%store_sfc(kdlen, khoriz, insfc))
-
-gp%orog => gp%store_sfc(:,:,1)
-gp%al   => gp%store_sfc(:,:,2)
-gp%tstar=> gp%store_sfc(:,:,3)
-gp%t0   => gp%store_sfc(:,:,4)
-gp%ts   => gp%store_sfc(:,:,5)
-gp%ls   => gp%store_sfc(:,:,6)
-gp%ci   => gp%store_sfc(:,:,7)
-gp%ws   => gp%store_sfc(:,:,8)
-gp%sn   => gp%store_sfc(:,:,9)
-gp%u10n => gp%store_sfc(:,:,10)
-gp%v10n => gp%store_sfc(:,:,11)
-gp%u0   => gp%store_sfc(:,:,12)
-gp%v0   => gp%store_sfc(:,:,13)
-gp%chn  => gp%store_sfc(:,:,14)
-gp%tcls => gp%store_sfc(:,:,15)
-gp%hucls=> gp%store_sfc(:,:,16)
-gp%z0   => gp%store_sfc(:,:,17)
-gp%wl   => gp%store_sfc(:,:,18)
-gp%sst  => gp%store_sfc(:,:,19)
-gp%veg  => gp%store_sfc(:,:,20)
-gp%cptgz=> gp%store_sfc(:,:,21)
-gp%wet  => gp%store_sfc(:,:,22)
-gp%qs   => gp%store_sfc(:,:,23)
-gp%cpts => gp%store_sfc(:,:,24)  
-gp%ri   => gp%store_sfc(:,:,25)  
-gp%bn   => gp%store_sfc(:,:,26)  
-gp%bm   => gp%store_sfc(:,:,27)  
-gp%bh   => gp%store_sfc(:,:,28) 
-gp%upd  => gp%store_sfc(:,:,29) 
-gp%arg  => gp%store_sfc(:,:,30) 
-gp%hv   => gp%store_sfc(:,:,31) 
-gp%z0h  => gp%store_sfc(:,:,32) 
-gp%wsi  => gp%store_sfc(:,:,33) 
-gp%rrr  => gp%store_sfc(:,:,34) 
-gp%rsn  => gp%store_sfc(:,:,35) 
-gp%es   => gp%store_sfc(:,:,36) 
-gp%ucls => gp%store_sfc(:,:,37) 
-gp%vcls => gp%store_sfc(:,:,38) 
-gp%nucls => gp%store_sfc(:,:,39) 
-gp%nvcls => gp%store_sfc(:,:,40) 
-=======
 !LLL insfc = 38
 insfc = 51!(canari)45
 allocate(gp%store_sfc(kdlen, khoriz, insfc))
@@ -1616,7 +1493,6 @@ gp%et2        => gp%store_sfc(:,:,49)
 gp%eh2        => gp%store_sfc(:,:,50) 
 gp%ev1        => gp%store_sfc(:,:,51) 
 !canari
->>>>>>> mf-CY46T1_bf.02
 
 inua0 = 2
 allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))
@@ -2168,52 +2044,6 @@ do iobs = 1, gpfull5%ndlen
       z_hgt  = 0.0_jprb
     endif
 
-<<<<<<< HEAD
-    ! convert (rotate) ucls,vcls (1 level)
-    llgot_u = gom_get(g, kposm(jobs), gid%cl_ucls, zul)
-    llgot_v = gom_get(g, kposm(jobs), gid%cl_vcls, zvl)
-    if (llgot_u .and. llgot_v) then
-      if(.not.llad) then
-        zdl2(:) = zul(:) * zgnordm(:) - zvl(:) * zgnordl(:)
-        zdm2(:) = zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
-      else
-        zdl2(:) = zul(:) * zgnordm(:) + zvl(:) * zgnordl(:)
-        zdm2(:) = - zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
-      endif
-      zul(:) = zdl2(:)
-      zvl(:) = zdm2(:)
-      llgot_u = gom_set(g, kposm(jobs), gid%cl_ucls, zul)
-      llgot_v = gom_set(g, kposm(jobs), gid%cl_vcls, zvl)
-    endif
-
-    ! convert (rotate) nucls,nvcls (1 level)
-    llgot_u = gom_get(g, kposm(jobs), gid%cl_nucls, zul)
-    llgot_v = gom_get(g, kposm(jobs), gid%cl_nvcls, zvl)
-    if (llgot_u .and. llgot_v) then
-      if(.not.llad) then
-        zdl2(:) = zul(:) * zgnordm(:) - zvl(:) * zgnordl(:)
-        zdm2(:) = zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
-      else
-        zdl2(:) = zul(:) * zgnordm(:) + zvl(:) * zgnordl(:)
-        zdm2(:) = - zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
-      endif
-      zul(:) = zdl2(:)
-      zvl(:) = zdm2(:)
-      llgot_u = gom_set(g, kposm(jobs), gid%cl_nucls, zul)
-      llgot_v = gom_set(g, kposm(jobs), gid%cl_nvcls, zvl)
-    endif
-
-    ! convert (rotate) ul,vl (1 level)
-    llgot_u = gom_get(g, kposm(jobs), gid%ul, zul)
-    llgot_v = gom_get(g, kposm(jobs), gid%vl, zvl)
-    if (llgot_u .and. llgot_v) then
-      if(.not.llad) then
-        zdl2(:) = zul(:) * zgnordm(:) - zvl(:) * zgnordl(:)
-        zdm2(:) = zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
-      else
-        zdl2(:) = zul(:) * zgnordm(:) + zvl(:) * zgnordl(:)
-        zdm2(:) = - zul(:) * zgnordl(:) + zvl(:) * zgnordm(:)
-=======
     do ilev = gpfull5%nflevg, 1, -1          ! Loop from bottom to top.
 
       zxloc5 =  z_hgt5 * tan(pzenith(iobs) * rpi / 180.0_jprb)
@@ -2277,7 +2107,6 @@ do iobs = 1, gpfull5%ndlen
         z_hgt5 = zw1_5 * gpfull5%hgt(iobs,ilev-1,ix1) + zw2_5 * gpfull5%hgt(iobs,ilev-1,ix2)
         z_hgt  = zw1_5 * gpfull%hgt(iobs,ilev-1,ix1)  + zw2_5 * gpfull%hgt(iobs,ilev-1,ix2)&
          &     + zw1   * gpfull5%hgt(iobs,ilev-1,ix1) + zw2   * gpfull5%hgt(iobs,ilev-1,ix2)
->>>>>>> mf-CY46T1_bf.02
       endif
    enddo
  
@@ -2348,19 +2177,6 @@ if(ld_alloc)then
   call gom_plus_zero(gpslant)
 else
 
-<<<<<<< HEAD
-    ! convert (rotate) u,v (jlev loop)
-    llgot_u = gom_get(g, kposm(jobs), gid%u, zu)
-    llgot_v = gom_get(g, kposm(jobs), gid%v, zv)
-    if (llgot_u .and. llgot_v) then
-      do jlev = 1 , kflevg
-        if(.not.llad) then
-          zdl2(:) = zu(jlev,:) * zgnordm(:) - zv(jlev,:) * zgnordl(:)
-          zdm2(:) = zu(jlev,:) * zgnordl(:) + zv(jlev,:) * zgnordm(:)
-        else
-          zdl2(:) = zu(jlev,:) * zgnordm(:) + zv(jlev,:) * zgnordl(:)
-          zdm2(:) = - zu(jlev,:) * zgnordl(:) + zv(jlev,:) * zgnordm(:)
-=======
   ! Loop through observations and derive the slant path
 
   do iobs = 1, gpfull%ndlen
@@ -2476,7 +2292,6 @@ else
 
         if(zw2_5a(ilev) <= 1.0_jprb)then
           zxloc = zxloc + zw2/zdx
->>>>>>> mf-CY46T1_bf.02
         endif
         zw2 = 0.0_jprb
 

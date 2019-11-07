@@ -44,12 +44,8 @@ INTEGER(KIND=JPIM) :: MSWDIR      !pointer on SW direct surface flux
 INTEGER(KIND=JPIM) :: MSWDIF      !pointer on SW surface diffuse flux
 INTEGER(KIND=JPIM) :: MFRTHDS     !pointer on IR downward surface flux
 INTEGER(KIND=JPIM) :: MLSM        !pointer on land-sea mask
-<<<<<<< HEAD
 INTEGER(KIND=JPIM) :: MCD         !pointer on momentum drag coefficient
 INTEGER(KIND=JPIM) :: MCH         !pointer on heat drag coefficient
-=======
-INTEGER(KIND=JPIM) :: MCD         !pointer on drag coefficient
->>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
 ! for ext. surface scheme
@@ -80,23 +76,14 @@ CHARACTER (LEN=4)  :: CMF_CLOUD  ! type of cloud scheme associated with MF Schem
                                      ! 'NONE', 'DIRE' or 'STAT'
 LOGICAL            :: LMIXUV    ! True if mixing of momentum
 
-<<<<<<< HEAD
-LOGICAL            :: LLCRIT    ! True if temperature dependent
-                                ! critical condensation in EDMFm
-LOGICAL            :: LTOTPREC  ! True if precipitation tendencies
-                                ! from the sub-grid scheme are
-                                ! added to the total precip tendencies.
-LOGICAL            :: LHGT_QS   ! Switch for height dependent VQSIGSAT
-! Tuning variables for MF scheme
-=======
 LOGICAL            :: LLCRIT    ! True if temperature dependent 
                                 ! critical condensation in EDMFm 
 LOGICAL            :: LTOTPREC  ! True if precipitation tendencies
                                 ! from the sub-grid scheme are
                                 ! added to the total precip tendencies.
+LOGICAL            :: LHGT_QS   ! Switch for height dependent VQSIGSAT
 
 ! Tuning variables for MF scheme 
->>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB) :: XALP_PERT    ! coefficient for the perturbation of
                                 ! theta_l and r_t at the first level of

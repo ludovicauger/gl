@@ -13,15 +13,11 @@
 !!    AUTHOR
 !!    ------
 !!    O.Riviere   *Meteo France*
-<<<<<<< HEAD:src/ifsaux/module/ddh_mix.F90
-!!    F.Voitus, D. Degrauwe 14/09/17
-=======
 !!
 !!    Modifications :
 !!    --------------
 !!    F.Voitus     18/09/17 : New DDH flexible structure for OpenMP
   
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/ddh_mix.F90
 !-------------------------------------------------------------------------------
 
 
@@ -54,21 +50,13 @@ END TYPE DDHFLEX
 ! structure for vertical profile
 TYPE TYP_FIELD3D
   REAL(KIND=JPRB), POINTER  :: RVAL(:,:)   ! values (domains x vertical)
-<<<<<<< HEAD:src/ifsaux/module/ddh_mix.F90
   CHARACTER(LEN=16)         :: CNAME     ! name
-=======
-  CHARACTER(LEN=16)        :: CNAME     ! name
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/ddh_mix.F90
   CHARACTER(LEN=1)          :: CTYPE     ! indicate wether it's a flux, variable or tendency
 END TYPE TYP_FIELD3D
 
 TYPE TYP_FIELD2D
   REAL(KIND=JPRB), POINTER  :: RVAL(:)   ! values (domains)
-<<<<<<< HEAD:src/ifsaux/module/ddh_mix.F90
   CHARACTER(LEN=16)         :: CNAME     ! name
-=======
-  CHARACTER(LEN=16)        :: CNAME     ! name
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/ddh_mix.F90
   CHARACTER(LEN=1)          :: CTYPE     ! indicate wether it's a flux, variable or tendency
 END TYPE TYP_FIELD2D
 
@@ -77,10 +65,7 @@ TYPE TYP_BUVAR
   CHARACTER(LEN=2)          :: CNAME     ! name
 END TYPE TYP_BUVAR
 
-<<<<<<< HEAD:src/ifsaux/module/ddh_mix.F90
-=======
 
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/ddh_mix.F90
 ! structure containing fields, weights for horizontal averaging, etc.
 TYPE TYP_DDH
   INTEGER(KIND=JPIM)          :: NLEV                  ! vertical dimension
@@ -114,10 +99,7 @@ TYPE TYP_DDH
   REAL(KIND=JPRB), POINTER    :: WEIGHT(:)             ! weights inside one NPROMA block
   INTEGER(KIND=JPIM), POINTER :: NDDHI(:)              ! cfr. KDDHI in cpg_dia
 
-<<<<<<< HEAD:src/ifsaux/module/ddh_mix.F90
-=======
 
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/ddh_mix.F90
   TYPE(TYP_BUVAR), POINTER    :: YVARMULT(:)           ! array of fields
   REAL(KIND=JPRB), POINTER    :: RVARSM(:,:,:,:)       ! auxiliary array for fast 
                                                        ! (automatic) allocation
@@ -695,11 +677,7 @@ END SUBROUTINE NEW_ADD_FIELD_2D
 
 !====================================================================
 
-<<<<<<< HEAD:src/ifsaux/module/ddh_mix.F90
-SUBROUTINE SETDDH(YDDDH,KST,KEND,KPROMA,KLEV,PXW,KDDHI,PAUX3D,PAUX2D,PAUXSM)
-=======
 SUBROUTINE SETDDH(YDMDDH,YDDDH,KST,KEND,KPROMA,KLEV,KITER,PXW,KDDHI,PAUX3D,PAUX2D,PAUXSM)
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/ddh_mix.F90
 
   ! initialize the DDH superstructure
 
@@ -775,40 +753,6 @@ USE YOMMDDH , ONLY : TMDDH
    ! check dimensions of PAUX
    IF ( SIZE(PAUX3D,1) /= KLEV+1 ) CALL ABOR1("dimension of PAUX should be 0:KLEV")
 
-<<<<<<< HEAD:src/ifsaux/module/ddh_mix.F90
-  ! automatically allocated auxiliary array
-  YDDDH%RVAL3D=>PAUX3D
-  YDDDH%RVAL2D=>PAUX2D
-  YDDDH%RVARSM=>PAUXSM
-
-  ! start counting at zero ...
-  YDDDH%NFIELDS3D=0
-  YDDDH%NFIELDS2D=0
-
-  ! ... but with an offset
-  YDDDH%NFIELDS3D_OFFSET=YRMDDH%NFIELDS3D_OFFSET
-  YDDDH%NFIELDS2D_OFFSET=YRMDDH%NFIELDS2D_OFFSET
-
-  ! set weights
-  YDDDH%WEIGHT=>PXW
-
-  ! set domains
-  YDDDH%NDDHI=>KDDHI
-
-  ! set dimensions
-  YDDDH%NLEV=KLEV
-  YDDDH%NPROMA=KPROMA
-  YDDDH%KST=KST
-  YDDDH%KEND=KEND
-
-  ! allocate space for metadata
-  ALLOCATE(YDDDH%YFIELD3D(SIZE(PAUX3D,3)))
-  ALLOCATE(YDDDH%YFIELD2D(SIZE(PAUX2D,2)))
-  ALLOCATE(YDDDH%YVARMULT(SIZE(PAUXSM,4)))  
-
-  ! check dimensions of PAUX
-  IF ( SIZE(PAUX3D,1) /= KLEV+1 ) CALL ABOR1("dimension of PAUX should be 0:KLEV")
-=======
   ELSE
     
     ! set dimensions
@@ -822,7 +766,6 @@ USE YOMMDDH , ONLY : TMDDH
     YDDDH%NFIELDS2D_OFFSET= 0
 
   END IF   
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/ddh_mix.F90
 
   IF (LHOOK) CALL DR_HOOK('DDH_MIX:SETDDH',1,ZHOOK_HANDLE)
 
@@ -887,35 +830,12 @@ USE YOMTDDH , ONLY : TTDDH
    YDDDH%NFIELDS3D_AUTO=MAX(YDDDH%NFIELDS3D,YDDDH%NFIELDS3D_AUTO)
    YDDDH%NFIELDS2D_AUTO=MAX(YDDDH%NFIELDS2D,YDDDH%NFIELDS2D_AUTO)
 
-<<<<<<< HEAD:src/ifsaux/module/ddh_mix.F90
-  ! deallocate manually allocated fields
-  DO JFLD=SIZE(YDDDH%RVAL3D,3)+1,YDDDH%NFIELDS3D
-    DEALLOCATE(YDDDH%YFIELD3D(JFLD)%RVAL)
-  ENDDO
-  DO JFLD=SIZE(YDDDH%RVAL2D,2)+1,YDDDH%NFIELDS2D
-    DEALLOCATE(YDDDH%YFIELD2D(JFLD)%RVAL)
-  ENDDO
-
-  ! deallocate array of fields
-  DEALLOCATE(YDDDH%YFIELD3D)
-  DEALLOCATE(YDDDH%YFIELD2D)
-  DEALLOCATE(YDDDH%YVARMULT)
-
-  ! nullify pointers for safety
-  YDDDH%RVAL3D=>NULL()
-  YDDDH%YFIELD3D=>NULL()
-  YDDDH%RVAL2D=>NULL()
-  YDDDH%YFIELD2D=>NULL()
-  YDDDH%RVARSM=>NULL()
-  YDDDH%YVARMULT=>NULL()
-=======
   ELSE
 
    YDDDH%NFIELDS3D= NTOTFIELD  
    YDDDH%NFIELDS2D= NTOTSURF
    YDDDH%NFIELDS3D_OFFSET= 0
    YDDDH%NFIELDS2D_OFFSET= 0
->>>>>>> mf-CY46T1_bf.02:src/arpifs/module/ddh_mix.F90
 
   END IF 
 
