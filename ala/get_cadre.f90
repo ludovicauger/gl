@@ -320,6 +320,9 @@ SUBROUTINE get_cadre(geo,key)
        CALL ABORT
      END SELECT 
 
+   ELSE
+     stepunits='h'
+     endstep = icad7(7)
    ENDIF
     
    key = grib_api_key('#','#','#','#','#','#',  &
