@@ -27,7 +27,6 @@
 !        < 0        contrainte implicite active
 !
 ! ----
-      USE CONTROL_VECTORS
       USE GEOMETRY_MOD , ONLY : GEOMETRY
       USE FIELDS_MOD , ONLY : FIELDS
       USE MTRAJ_MOD  , ONLY : MTRAJ
