@@ -90,8 +90,9 @@
      &        VPBL(JPHOR,NLEV),    PETA(JPHOR,NLEV),                    &
      &       PUETA(JPHOR,NLEV),   PVETA(JPHOR,NLEV),                    &
      &         PEH(JPHOR,NLEV+1),  PEHL(JPHOR,NLEV+1),                  &
-     &          RH(JPHOR,NLEV),      FI(JPHOR,NLEV+1),                  &
-     &        JBLTXX(JPHOR)
+     &          RH(JPHOR,NLEV),      FI(JPHOR,NLEV+1)
+
+      INTEGER(KIND=jpim) :: JBLTXX(JPHOR)
 #endif
 !
 !

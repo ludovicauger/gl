@@ -7,15 +7,15 @@
       use glkind, only: jpim,jprb
       implicit none
 !
-      integer(kind=jpim) nhor,nlev_in,nlev_out
-      real(kind=jprb)   logp_full_in(nhor,nlev_in),                     &
-     &       logp_half_in(nhor,nlev_in+1)
+      integer(kind=jpim) nhor,nlev_in(nhor),nlev_out
+      real(kind=jprb)   logp_full_in(maxlev_ilev  ,nhor),               &
+     &                  logp_half_in(maxlev_ilev+1,nhor)
       real(kind=jprb)  logp_full_out(nhor,nlev_out),                    &
-     &      logp_half_out(nhor,nlev_out+1)
+     &                 logp_half_out(nhor,nlev_out+1)
       integer(kind=jpim) maxlev_ilev
       integer(kind=jpim) mlev_out(nhor,nlev_out),                       &
-     &        ilev_out(nhor,nlev_out,maxlev_ilev)
-      real(kind=jprb) weights_out(nhor,nlev_out,maxlev_ilev)
+     &        ilev_out(maxlev_ilev,nhor,nlev_out)
+      real(kind=jprb) weights_out(maxlev_ilev,nhor,nlev_out)
 !
 !-------------------------------------------------------------------------------
 !
@@ -31,27 +31,27 @@
       ilev_out(:,:,:)    = 0
       weights_out(:,:,:) = 0._jprb
 !
-      do jhor=1,nhor
+      do jlev_out=1,nlev_out
 !
-         do jlev_out=1,nlev_out
+         do jhor=1,nhor
 !
             logp_up_out = logp_half_out(jhor,jlev_out)
             logp_dn_out = logp_half_out(jhor,jlev_out+1)
 !
-            do jlev_in=1,nlev_in
+            do jlev_in=1,nlev_in(jhor)
 !
                l_infl_middle = .false.
                l_infl_above  = .false.
                l_infl_below  = .false.
 !
-               logp_up_in = logp_half_in(jhor,jlev_in)
-               logp_dn_in = logp_half_in(jhor,jlev_in+1)
+               logp_up_in = logp_half_in(jlev_in  ,jhor)
+               logp_dn_in = logp_half_in(jlev_in+1,jhor)
 !
 !-------------------------------------------------------------------------------
 !
 !  Case I : Extrapolation downwards
 !
-               if( jlev_in.eq.nlev_in .and.                             &
+               if( jlev_in.eq.nlev_in(jhor) .and.                       &
      &             logp_up_out.ge.logp_dn_in      ) then
 !
                   l_infl_middle = .true.
@@ -82,7 +82,7 @@
                      wgt_middle = wgt_middle +                          &
      &                  ( logp_up_in  - logp_up_out )/                  &
      &                  ( logp_dn_out - logp_up_out )
-                  else if( jlev_in.eq.nlev_in ) then
+                  else if( jlev_in.eq.nlev_in(jhor) ) then
                      wgt_middle = wgt_middle +                          &
      &                  ( logp_dn_out - logp_dn_in  )/                  &
      &                  ( logp_dn_out - logp_up_out )
@@ -103,31 +103,31 @@
                      else
                         wgt_middle =                                    &
      &                        ( logp_full_out(jhor,jlev_out) -          &
-     &                          logp_full_in(jhor,jlev_in-1)  )/        &
-     &                        ( logp_full_in(jhor,jlev_in) -            &
-     &                          logp_full_in(jhor,jlev_in-1)  )
+     &                          logp_full_in(jlev_in-1,jhor)  )/        &
+     &                        ( logp_full_in(jlev_in  ,jhor) -            &
+     &                          logp_full_in(jlev_in-1,jhor)  )
                         l_infl_above = .true.
                         wgt_above =                                     &
-     &                        ( logp_full_in(jhor,jlev_in) -            &
+     &                        ( logp_full_in(jlev_in,jhor) -            &
      &                          logp_full_out(jhor,jlev_out)  )/        &
-     &                        ( logp_full_in(jhor,jlev_in) -            &
-     &                          logp_full_in(jhor,jlev_in-1)  )
+     &                        ( logp_full_in(jlev_in  ,jhor) -            &
+     &                          logp_full_in(jlev_in-1,jhor)  )
                      end if
                   else
-                     if( jlev_in.eq.nlev_in ) then
+                     if( jlev_in.eq.nlev_in(jhor) ) then
                         wgt_middle = 1._jprb
                      else
                         wgt_middle =                                    &
-     &                        ( logp_full_in(jhor,jlev_in+1) -          &
+     &                        ( logp_full_in(jlev_in+1,jhor) -          &
      &                          logp_full_out(jhor,jlev_out) )/         &
-     &                        ( logp_full_in(jhor,jlev_in+1) -          &
-     &                          logp_full_in(jhor,jlev_in)   )
+     &                        ( logp_full_in(jlev_in+1,jhor) -          &
+     &                          logp_full_in(jlev_in  ,jhor)   )
                         l_infl_below = .true.
                         wgt_below =                                     &
      &                        ( logp_full_out(jhor,jlev_out) -          &
-     &                          logp_full_in(jhor,jlev_in)   )/         &
-     &                        ( logp_full_in(jhor,jlev_in+1) -          &
-     &                          logp_full_in(jhor,jlev_in)   )
+     &                          logp_full_in(jlev_in  ,jhor)   )/         &
+     &                        ( logp_full_in(jlev_in+1,jhor) -          &
+     &                          logp_full_in(jlev_in  ,jhor)   )
                      end if
                   end if
 !
@@ -147,7 +147,7 @@
      &                                    logp_dn_in    )
 !
                   if( logp_ave_layer.lt.                                &
-     &                     logp_full_in(jhor,jlev_in) ) then
+     &                     logp_full_in(jlev_in,jhor) ) then
                      if( jlev_in .eq. 1 ) then
                         wgt_middle =                                    &
      &                        (logp_dn_in - logp_up_out  )/             &
@@ -157,20 +157,20 @@
      &                        (logp_dn_in - logp_up_out     )/          &
      &                        (logp_dn_out - logp_up_out    )*          &
      &                        (logp_ave_layer -                         &
-     &                         logp_full_in(jhor,jlev_in-1) )/          &
-     &                        (logp_full_in(jhor,jlev_in) -             &
-     &                         logp_full_in(jhor,jlev_in-1) )
+     &                         logp_full_in(jlev_in-1,jhor) )/          &
+     &                        (logp_full_in(jlev_in  ,jhor) -             &
+     &                         logp_full_in(jlev_in-1,jhor) )
                         l_infl_above = .true.
                         wgt_above =                                     &
      &                        (logp_dn_in - logp_up_out     )/          &
      &                        (logp_dn_out - logp_up_out    )*          &
-     &                        (logp_full_in(jhor,jlev_in) -             &
+     &                        (logp_full_in(jlev_in,jhor) -             &
      &                         logp_ave_layer               )/          &
-     &                        (logp_full_in(jhor,jlev_in) -             &
-     &                         logp_full_in(jhor,jlev_in-1) )
+     &                        (logp_full_in(jlev_in  ,jhor) -             &
+     &                         logp_full_in(jlev_in-1,jhor) )
                      end if
                   else
-                     if( jlev_in.eq.nlev_in ) then
+                     if( jlev_in.eq.nlev_in(jhor) ) then
                         wgt_middle =                                    &
      &                        (logp_dn_in - logp_up_out    )/           &
      &                        (logp_dn_out  - logp_up_out  )
@@ -178,22 +178,22 @@
                         wgt_middle =                                    &
      &                        (logp_dn_in - logp_up_out    )/           &
      &                        (logp_dn_out - logp_up_out   )*           &
-     &                        (logp_full_in(jhor,jlev_in+1)-            &
+     &                        (logp_full_in(jlev_in+1,jhor)-            &
      &                         logp_ave_layer              )/           &
-     &                        (logp_full_in(jhor,jlev_in+1)-            &
-     &                         logp_full_in(jhor,jlev_in)  )
+     &                        (logp_full_in(jlev_in+1,jhor)-            &
+     &                         logp_full_in(jlev_in  ,jhor)  )
                         l_infl_below = .true.
                         wgt_below =                                     &
      &                        (logp_dn_in - logp_up_out    )/           &
      &                        (logp_dn_out - logp_up_out   )*           &
      &                        (logp_ave_layer -                         &
-     &                         logp_full_in(jhor,jlev_in)  )/           &
-     &                        (logp_full_in(jhor,jlev_in+1)-            &
-     &                         logp_full_in(jhor,jlev_in)  )
+     &                         logp_full_in(jlev_in  ,jhor)  )/           &
+     &                        (logp_full_in(jlev_in+1,jhor)-            &
+     &                         logp_full_in(jlev_in  ,jhor)  )
                      end if
                   end if
 !
-                  if( jlev_in.eq.nlev_in ) then
+                  if( jlev_in.eq.nlev_in(jhor) ) then
                      wgt_middle = wgt_middle +                          &
      &               ( logp_dn_out - logp_dn_in  )/                     &
      &               ( logp_dn_out - logp_up_out )
@@ -223,20 +223,20 @@
      &                        (logp_dn_out - logp_up_in     )/          &
      &                        (logp_dn_out - logp_up_out    )*          &
      &                        (logp_ave_layer-                          &
-     &                         logp_full_in(jhor,jlev_in-1) )/          &
-     &                        (logp_full_in(jhor,jlev_in) -             &
-     &                         logp_full_in(jhor,jlev_in-1) )
+     &                         logp_full_in(jlev_in-1,jhor) )/          &
+     &                        (logp_full_in(jlev_in  ,jhor) -           &
+     &                         logp_full_in(jlev_in-1,jhor) )
                         l_infl_above = .true.
                         wgt_above =                                     &
      &                        (logp_dn_out - logp_up_in     )/          &
      &                        (logp_dn_out - logp_up_out    )*          &
-     &                        (logp_full_in(jhor,jlev_in) -             &
+     &                        (logp_full_in(jlev_in,jhor) -             &
      &                         logp_ave_layer               )/          &
-     &                        (logp_full_in(jhor,jlev_in) -             &
-     &                         logp_full_in(jhor,jlev_in-1) )
+     &                        (logp_full_in(jlev_in  ,jhor) -           &
+     &                         logp_full_in(jlev_in-1,jhor) )
                      end if
                   else
-                     if( jlev_in.eq.nlev_in ) then
+                     if( jlev_in.eq.nlev_in(jhor) ) then
                         wgt_middle =                                    &
      &                        (logp_dn_out - logp_up_in  )/             &
      &                        (logp_dn_out - logp_up_out )
@@ -244,18 +244,18 @@
                         wgt_middle =                                    &
      &                        (logp_dn_out -    logp_up_in   )/         &
      &                        (logp_dn_out -    logp_up_out  )*         &
-     &                        (logp_full_in(jhor,jlev_in+1) -           &
+     &                        (logp_full_in(jlev_in+1,jhor) -           &
      &                         logp_ave_layer                )/         &
-     &                        (logp_full_in(jhor,jlev_in+1) -           &
-     &                         logp_full_in(jhor,jlev_in)    )
+     &                        (logp_full_in(jlev_in+1,jhor) -           &
+     &                         logp_full_in(jlev_in  ,jhor)    )
                         l_infl_below = .true.
                         wgt_below =                                     &
      &                        (logp_dn_out -    logp_up_in   )/         &
      &                        (logp_dn_out -    logp_up_out  )*         &
      &                        (logp_ave_layer -                         &
-     &                         logp_full_in(jhor,jlev_in)    )/         &
-     &                        (logp_full_in(jhor,jlev_in+1) -           &
-     &                         logp_full_in(jhor,jlev_in)    )
+     &                         logp_full_in(jlev_in  ,jhor)    )/       &
+     &                        (logp_full_in(jlev_in+1,jhor) -           &
+     &                         logp_full_in(jlev_in  ,jhor)    )
                      end if
                   end if
                   if( jlev_in .eq. 1 ) then
@@ -273,8 +273,8 @@
                   do klev=1,mlev_out(jhor,jlev_out)
                      if( jlev_in.eq.                                    &
      &                   ilev_out(jhor,jlev_out,klev) ) then
-                        weights_out(jhor,jlev_out,klev) =               &
-     &                  weights_out(jhor,jlev_out,klev) +               &
+                        weights_out(klev,jhor,jlev_out) =               &
+     &                  weights_out(klev,jhor,jlev_out) +               &
      &                  wgt_middle
                         l_added = .true.
                      end if
@@ -283,8 +283,8 @@
                      mlev_out(jhor,jlev_out) =                          &
      &               mlev_out(jhor,jlev_out) + 1
                      klev = mlev_out(jhor,jlev_out)
-                     ilev_out(jhor,jlev_out,klev) = jlev_in
-                     weights_out(jhor,jlev_out,klev) = wgt_middle
+                     ilev_out(klev,jhor,jlev_out) = jlev_in
+                     weights_out(klev,jhor,jlev_out) = wgt_middle
                   end if
                end if
                if( l_infl_above ) then
@@ -292,8 +292,8 @@
                   do klev=1,mlev_out(jhor,jlev_out)
                      if( (jlev_in-1).eq.                                &
      &                   ilev_out(jhor,jlev_out,klev) ) then
-                        weights_out(jhor,jlev_out,klev) =               &
-     &                  weights_out(jhor,jlev_out,klev) +               &
+                        weights_out(klev,jhor,jlev_out) =               &
+     &                  weights_out(klev,jhor,jlev_out) +               &
      &                  wgt_above
                         l_added = .true.
                      end if
@@ -302,17 +302,17 @@
                      mlev_out(jhor,jlev_out) =                          &
      &               mlev_out(jhor,jlev_out) + 1
                      klev = mlev_out(jhor,jlev_out)
-                     ilev_out(jhor,jlev_out,klev) = jlev_in - 1
-                     weights_out(jhor,jlev_out,klev) = wgt_above
+                     ilev_out(klev,jhor,jlev_out) = jlev_in - 1
+                     weights_out(klev,jhor,jlev_out) = wgt_above
                   end if
                end if
                if( l_infl_below ) then
                   l_added = .false.
                   do klev=1,mlev_out(jhor,jlev_out)
                      if( (jlev_in+1).eq.                                &
-     &                   ilev_out(jhor,jlev_out,klev) ) then
-                        weights_out(jhor,jlev_out,klev) =               &
-     &                  weights_out(jhor,jlev_out,klev) +               &
+     &                   ilev_out(klev,jhor,jlev_out) ) then
+                        weights_out(klev,jhor,jlev_out) =               &
+     &                  weights_out(klev,jhor,jlev_out) +               &
      &                  wgt_below
                         l_added = .true.
                      end if
@@ -321,8 +321,8 @@
                      mlev_out(jhor,jlev_out) =                          &
      &               mlev_out(jhor,jlev_out) + 1
                      klev = mlev_out(jhor,jlev_out)
-                     ilev_out(jhor,jlev_out,klev) = jlev_in + 1
-                     weights_out(jhor,jlev_out,klev) = wgt_below
+                     ilev_out(klev,jhor,jlev_out) = jlev_in + 1
+                     weights_out(klev,jhor,jlev_out) = wgt_below
                   end if
                end if
 !

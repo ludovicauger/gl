@@ -44,7 +44,7 @@ MODULE integration
 !
 !-------------------------------------------------------------------------------
 !
-      integer(kind=jpim) nlev_in,nlev_out
+      integer(kind=jpim) nlev_in(kdim1),nlev_out
       integer(kind=jpim) maxlev_ilev
 !
       real(kind=jprb) ah(nlev+1),bh(nlev+1),ahec(nlevec+1),bhec(nlevec+1)
@@ -53,19 +53,30 @@ MODULE integration
 !
 !-------------------------------------------------------------------------------
 !
-      nlev_in     = nlevec
+
+      nlev_in(:)  = nlevec
       nlev_out    = nlev
       maxlev_ilev = nlevec
+      ! Pau Escriba, AEMET, 2019: Make weights computation allow host model in p-levels
+      ! This is done by taking only the input levels above the ground in each grid point
+      do jhor=1,kdim1
+         inner: do jlev=maxlev_ilev,1,-1
+            if (afec(jlev)+bfec(jlev)*psec(jhor).lt.psec(jhor) ) then
+               nlev_in(jhor)=jlev
+               exit inner
+            endif
+         end do inner
+      end do
 !
       if ( .not. do_prep_vintgr ) call clear_vintgr
 !
-      allocate(logp_full_in(kdim1,nlev_in))
-      allocate(logp_half_in(kdim1,nlev_in+1))
+      allocate(logp_full_in(maxlev_ilev  ,kdim1))
+      allocate(logp_half_in(maxlev_ilev+1,kdim1))
       allocate(logp_full_out(kdim1,nlev_out))
       allocate(logp_half_out(kdim1,nlev_out+1))
       allocate(mlev_out(kdim1,nlev_out))
-      allocate(ilev_out(kdim1,nlev_out,maxlev_ilev))
-      allocate(weights_out(kdim1,nlev_out,maxlev_ilev))
+      allocate(ilev_out(maxlev_ilev,kdim1,nlev_out))
+      allocate(weights_out(maxlev_ilev,kdim1,nlev_out))
 !
       ah(nlev_out+1) = 0._jprb
       bh(nlev_out+1) = 1._jprb
@@ -78,15 +89,22 @@ MODULE integration
       ah(1) = af(1)/sqrt(2._jprb)
       bh(1) = 0._jprb
 !
-      ahec(nlev_in+1) = 0._jprb
-      bhec(nlev_in+1) = 1._jprb
-      do jlev=nlev_in,2,-1
-         ahec(jlev) = 0.5_jprb*(afec(jlev) + afec(jlev-1))
-         bhec(jlev) = 0.5_jprb*(bfec(jlev) + bfec(jlev-1))
-      end do
+      do jhor=1,kdim1
+         ahec(nlev_in(jhor)+1) = 0._jprb
+         bhec(nlev_in(jhor)+1) = 1._jprb
+         do jlev=nlev_in(jhor),2,-1
+            ahec(jlev) = 0.5_jprb*(afec(jlev) + afec(jlev-1))
+            bhec(jlev) = 0.5_jprb*(bfec(jlev) + bfec(jlev-1))
+         end do
 !
-      ahec(1) = afec(1)/sqrt(2._jprb)
-      bhec(1) = 0._jprb
+         ahec(1) = afec(1)/sqrt(2._jprb)
+         bhec(1) = 0._jprb
+!
+         do jlev=1,nlev_in(jhor)+1
+            logp_half_in(jlev,jhor) = log(ahec(jlev)+bhec(jlev)*psec(jhor) )
+         end do
+!
+      end do
 !
       do jlev=1,nlev_out
          do jhor=1,kdim1
@@ -100,15 +118,9 @@ MODULE integration
          end do
       end do
 !
-      do jlev=1,nlev_in
-         do jhor=1,kdim1
-            logp_full_in(jhor,jlev) = log(afec(jlev)+bfec(jlev)*psec(jhor) )
-         end do
-      end do
-!
-      do jlev=1,nlev_in+1
-         do jhor=1,kdim1
-            logp_half_in(jhor,jlev) = log(ahec(jlev)+bhec(jlev)*psec(jhor) )
+      do jhor=1,kdim1
+         do jlev=1,nlev_in(jhor)
+            logp_full_in(jlev,jhor) = log(afec(jlev)+bfec(jlev)*psec(jhor) )
          end do
       end do
 !
@@ -158,20 +170,20 @@ SUBROUTINE vintgr(kdim1,nlev,nlevec,t,tec)
          call abort
       endif
 !
-      do jhor=1,kdim1
-         do jlev=1,nlev
+      do jlev=1,nlev
+          do jhor=1,kdim1
             t(jhor,jlev) = 0._jprb
             do ilev=1,mlev_out(jhor,jlev)
                t(jhor,jlev) = t(jhor,jlev) +               &
-                  weights_out(jhor,jlev,ilev)*             &
-                  tec(jhor,ilev_out(jhor,jlev,ilev))
+                  weights_out(ilev,jhor,jlev)*             &
+                  tec(jhor,ilev_out(ilev,jhor,jlev))
             end do
          end do
       end do
 !
       return
 
- END SUBROUTINE vintgr
+END SUBROUTINE vintgr
  ! ----------------------------------------------
  ! ----------------------------------------------
  ! ----------------------------------------------
