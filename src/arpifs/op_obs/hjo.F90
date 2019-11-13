@@ -66,14 +66,8 @@ SUBROUTINE HJO(ROBHDR,ROBODY, &
 !     End Modifications
 !  -----------------------------------------------------------------------------
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-USE PARDIMO  , ONLY : JPXVAR
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRB   ,JPRD
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 USE YOMCT0   , ONLY : LOBSREF  ,LOBSC1 ,LSCREEN
 USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI ,NMDI
 USE YOMLUN   , ONLY : NULERR   ,NULOUT

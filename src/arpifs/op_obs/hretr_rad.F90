@@ -11,13 +11,9 @@ SUBROUTINE HRETR_RAD(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,YDSET,YDGP5,YDTCV5,YDJOT
 !     A. Geer     05-Oct-2015     First version, extracted from old HRETR
 !     A. Geer     05-Aug-2016     Separate hsatang and hradp
 !     V. Guidard  10-Oct-2016     Separate CO2slicing from surface retrievals + IASI Ts
-<<<<<<< HEAD
-!     V. Guidard  04-Apr-2018     Catch-up AIRS and SSMIS stuff 
-=======
 !     P. Weston   25-Oct-2016     Set dummy emissivity over sea ice when dynamic emissivity retrieval fails
 !     V. Guidard  28-Sep-2018     New cloud screening for CSR
 !     F. Duruiss  07-Jan-2019     Allow to keep CC, CLW and CIW for Bayrad
->>>>>>> mf-CY46T1_bf.02
 
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
@@ -984,11 +980,7 @@ IF ( (ISENSOR==INST_ID_AIRS.AND.LCO2_DIAG_AIRS).OR.&
     & YDGP5, ZQN,ZO3F_UPDATED,&
     & ZPS5,ZTS5_UPDATED(:),ZT2M_TOVS5,ZQ2M_TOVS5,&
     & ZCTOP_TOVS5,ZCAMT_TOVS5,ZEM5,&
-<<<<<<< HEAD
-    & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV,&
-=======
     & ZTBCLR, ZTBTOT, ZTAU, ZRADCLDLEV,YDJOT,&
->>>>>>> mf-CY46T1_bf.02
     & POBS=ZOBS, PTAUSFC=ZTAUSFC, PVAROUT=ZVAROUT,&
     & LDCO2SLICING=.TRUE.)
 
@@ -1511,34 +1503,13 @@ IF (LRTCALC_HRETR(ISENSOR)) THEN
 
               IF ((ISENSOR == INST_ID_AIRS).AND.LCO2_DIAG_AIRS) THEN
                 IF((ZEFF_NE(JOBS,3)<1._JPRB) .OR. &
-<<<<<<< HEAD
-                  & (ZEFF_PTOP(JOBS,3)<600_JPRB).OR.(ZEFF_PTOP(JOBS,3)>950_JPRB) .OR.&
-                  & (YDGP5%LS(JOBS,IH) >= 0.1_JPRB) .OR.&
-                  & ((YDGP5%LS(JOBS,IH) < 0.1_JPRB).AND.(ZTS5_UPDATED(JOBS) < 275.))) THEN
-=======
                   & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB) .OR.&
                   & (YDGP5%LS(JOBS,IH) >= 0.1_JPRB) .OR.&! land
                   & ((YDGP5%LS(JOBS,IH) < 0.1_JPRB).AND.(ZTS5_UPDATED(JOBS)<275.))) THEN
->>>>>>> mf-CY46T1_bf.02
                     ! Nothing, we are in the case we do not want to modify anything
                   SATHDR%DATA(JOBS,IDX_CLDPTOP_2)= 500._JPRB
                   SATHDR%DATA(JOBS,IDX_CLDNE_2)= 0._JPRB
                 ELSE
-<<<<<<< HEAD
-                  SATHDR%DATA(JOBS,SATHDR%CLDPTOP_2_AT_RADIANCE)=ZEFF_PTOP(JOBS,3)
-                  SATHDR%DATA(JOBS,SATHDR%CLDNE_2_AT_RADIANCE)=ZEFF_NE(JOBS,3)
-                  IF (ICHAN > 251) THEN
-                      ! Nothing, we are in the case we do not want to modify
-                      ! anything
-                    ELSE
-                    IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
-                      ! White-list activation of cloud-affected radiance
-                      ROBODY%DATA(IBODY,ROBODY%DATUM_EVENT1_AT_BODY) = &
-                        & ZCHEV1(ROBODY%DATA(IBODY,ROBODY%DATUM_EVENT1_AT_BODY),&
-                        & ND1EVENT%ASSIM_CLD_FLAG)
-                      ROBODY%DATA(IBODY,ROBODY%DATUM_STATUS_AT_BODY)&
-                        &  = ZCHSTAT_UNREJECT(ROBODY%DATA(IBODY,ROBODY%DATUM_STATUS_AT_BODY))
-=======
                   SATHDR%DATA(JOBS,IDX_CLDPTOP_2)=ZEFF_PTOP(JOBS,3)
                   SATHDR%DATA(JOBS,IDX_CLDNE_2)=ZEFF_NE(JOBS,3)
                   IF (ICHAN>251) THEN
@@ -1551,7 +1522,6 @@ IF (LRTCALC_HRETR(ISENSOR)) THEN
                         & ZCHEV1(ROBODY%BODY%DATUM_EVENT1(IBODY),&
                         & ND1EVENT%ASSIM_CLD_FLAG)
                       ROBODY%BODY%DATUM_STATUS(IBODY) = ZCHSTAT_UNREJECT(ROBODY%BODY%DATUM_STATUS(IBODY))
->>>>>>> mf-CY46T1_bf.02
                     ENDIF
                   ENDIF
                 ENDIF
@@ -1671,14 +1641,8 @@ ENDIF ! IF (LRTCALC_HRETR(ISENSOR)) THEN ...
 IF (ALLOCATED(ZVPOBS)) DEALLOCATE(ZVPOBS)
 
 ! FOR AVERAGED OBS. CHECK STANDARD DEVIATION
-<<<<<<< HEAD
-IF( .NOT.LECMWF .AND. ((ISENSOR == INST_ID_ATMS).OR.&
-     & (ISENSOR == INST_ID_SSMIS)) ) THEN
-  CALL SAT_AVG_STDEV_FILTER(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU,&
-=======
 IF( .NOT.LECMWF .AND. ISENSOR == INST_ID_ATMS ) THEN
   CALL SAT_AVG_STDEV_FILTER(ROBODY,SATBODY,&
->>>>>>> mf-CY46T1_bf.02
                           & JOBS,ISENSOR)
 ENDIF
 

@@ -41,11 +41,7 @@ SUBROUTINE RAD1COBE(ROBODY, &
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 USE YOMCOSJO , ONLY : ROERR_RAD1C
 USE YOMANCS  , ONLY : RMDI
 USE VARNO_MODULE, ONLY : VARNO

@@ -36,11 +36,7 @@ SUBROUTINE HQSCATT(ROBODY, &
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 
 USE YOMCOCTP , ONLY : NSCATT
 USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW

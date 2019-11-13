@@ -32,11 +32,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     F. Duruisseau 26-sep-2018 Add first guess scatt in MW_CLEARSKY_SCREEN_MFDECIS call
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 
 USE YOMANCS  , ONLY : RMDI, RADIANS
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS

@@ -40,11 +40,7 @@ SUBROUTINE MW_CLEARSKY_SCREEN_MFDECIS(ROBHDR,ROBODY,SATHDR,SATBODY,ROBSU, &
 !     F. Duruisseau 26-sep-2018 Improve clearsky test with first guess scatt use in BAYRAD
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 USE YOMANCS  , ONLY : RMDI
 USE YOMEMIS  , ONLY : RTSTH_ICE, RISTH, RLSTH_EMIS
 USE YOMNMEV  , ONLY : ND1EVENT
@@ -373,8 +369,6 @@ SELECT CASE (KSENSOR)
     ! Reject if window channel first guess dep is too big
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN1_CH, ZWIN1_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/))
     CALL FLAG_WINCH(IREJECT, PFGDEP, IWIN2_CH, ZWIN2_T, (/1,2,3,4,5,6,7,8,9,10,11,12,13,14,15/))
-<<<<<<< HEAD
-=======
 
     !Reject if TB_clear-TB_scatt is too big
     IF (LLSCATSCREEN) &
@@ -434,7 +428,6 @@ SELECT CASE (KSENSOR)
     CALL FLAG_WINCH(IREJECT, PFGDEP, 6, 15.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10/))
     CALL FLAG_WINCH(IREJECT, PFGDEP, 8, 5.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10/))
     CALL FLAG_WINCH(IREJECT, PFGDEP, 10,20.0_JPRB, (/ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10/))
->>>>>>> mf-CY46T1_bf.02
 
 END SELECT
 

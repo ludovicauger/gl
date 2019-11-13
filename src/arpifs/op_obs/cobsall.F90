@@ -169,14 +169,9 @@ ELSE
       & PSP_SB=PSP_SB(:,:,:,IBL),PSP_SG=PSP_SG(:,:,IBL),PSP_RR=PSP_RR(:,:,IBL),&
       & PSP_CL=PSP_CL(:,:,IBL),PSP_X2=PSP_X2(:,:,IBL),PSP_CI=PSP_CI(:,:,IBL),&
       & PSD_VF=PSD_VF(:,:,IBL),PSD_VV=PSD_VV(:,:,IBL),PSD_VD=PSD_VD(:,:,IBL),&
-<<<<<<< HEAD
-      & PSD_WS=PSD_WS(:,:,IBL),PSD_VX=PSD_VX(:,:,IBL),&
-      & PESIG=ESIG(:,IOFF:IOFF-1+ICEND))
-=======
 !LLL      & PSD_WS=PSD_WS(:,:,IBL),PSD_VX=PSD_VX(:,:,IBL),&
       & PSD_WS=PSD_WS(:,:,IBL),PSD_VX=PSD_VX(:,:,IBL),PSD_VN=PSD_VN(:,:,IBL),&
       & PESIG=ESIG(:,IOFF:IOFF-1+NPROMA))
->>>>>>> mf-CY46T1_bf.02
   ENDDO
 !$OMP END PARALLEL DO
 ENDIF

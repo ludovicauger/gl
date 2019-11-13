@@ -33,11 +33,7 @@ SUBROUTINE CH4BCOR(ROBODY, &
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 
 USE YOM_REO3_BCOR, ONLY : CH4BC_INFO,NCH4BC_INFO
 USE YOMLUN   , ONLY : NULOUT   

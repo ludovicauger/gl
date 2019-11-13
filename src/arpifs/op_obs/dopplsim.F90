@@ -146,13 +146,9 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 
 !* Final radial wind
             PXPP(JLEN,JCOUNT)= - ZTEMP1/ZTEMP2
-<<<<<<< HEAD
 !            WRITE(NULOUT,*) "Vr_1:",PXPP(JLEN,JCOUNT)
          ENDIF
          IF (IMIN > IMAX) THEN
-=======
-         ELSE
->>>>>>> mf-CY46T1_bf.02
             WRITE(NULOUT,*)"!!!! PB Calcul IMIN IMAX !!!!!!!!!!!!!!"
             WRITE(NULOUT,*)"IMIN=",IMIN, "IMAX=",IMAX
             !WRITE(NULOUT,*)"JLEN:",JLEN,"JCOUNT:",JCOUNT,"ZTEMP1=",ZTEMP1, "ZTEMP2=",ZTEMP2

@@ -39,13 +39,9 @@ SUBROUTINE BGOBS(YDGEOMETRY,YDMODEL,CDCONF,KLEN,KCH,KNRCH,&
 !        A. Geer       14-May-2015  Pre-OOPS cleaning - use GOM_PLUS
 !        A. Geer       02-Nov-2015  Reinstate call to hradp_ml_tl
 !        A. Geer       30-Dec-2015  OOPS: convert to ppnew and remove gemsprofs
-<<<<<<< HEAD
-!        V. Guidard    04-Apr-2018  Temporary fix for ozone
-=======
 !        N. Bormann     1-Feb-2016  Modifications for slant-path radiative transfer
 !        F.Suzat        1-jun-2018  Report cy43t2 bugfixes
 !        V. Guidard    28-Sep-2018  Set Ozone to missing if not present
->>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 ! FLO report 43t2_bf modif 
 USE TYPE_MODEL   , ONLY : MODEL
@@ -63,20 +59,10 @@ USE RTTOV_CONST, ONLY : INST_ID_HIRS, INST_ID_MSU, INST_ID_SSU,&
 USE YOMANCS  , ONLY : RMDI, RDEGREES
 USE YOMANEB  , ONLY : NANERADS
 USE YOMJG    , ONLY : JB_STRUCT
-<<<<<<< HEAD
-USE YOMGRIB  , ONLY : NGRBO3, NGRBAERLG, NGRBAERSM
-USE YOM_YGFL , ONLY : YGFL, JPGHG, JPAERO, JPCHEM_ASSIM
-USE GOM_MOD  , ONLY : TYPE_GOM, GOM_MISSING_VALUE
-USE YOEAERLID, ONLY : YREAERLID
-USE INTDYN_MOD,ONLY : YYTXYB
-USE YOEPHY   , ONLY : YREPHY
-USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, GOM_PLUS_CREATE, GOM_PLUS_DESTROY,&
-=======
 USE YOM_GRIB_CODES  , ONLY : NGRBO3, NGRBAERLG, NGRBAERSM
 USE TOVSCV_MOD         , ONLY : TOVSCV
 USE SUPERGOM_CLASS, ONLY : CLASS_SUPERGOM
 USE GOM_PLUS , ONLY : TYPE_GOM_PLUS, GOM_PLUS_DIM_ALLOC, GOM_PLUS_BGOBS, GOM_PLUS_DESTROY,&
->>>>>>> mf-CY46T1_bf.02
   & GEMS_TYPE_GHG, GEMS_TYPE_CHEM, GEMS_TYPE_AERO, IH
 USE GOM_MOD  , ONLY : GOM_MISSING_VALUE
 USE IFS_DBASE_VIEW_MOD, ONLY: IFS_DBASE_VIEW
@@ -334,10 +320,6 @@ ZLON = PLON(1:KLEN) * RDEGREES
 !YGP5%TF(:,0,IH) = YGP5%TF(:,1,IH)
 !YGP5%QF(:,0,IH) = YGP5%QF(:,1,IH)
 !IF(LLO3) YGP5%O3F(:,0,IH) = YGP5%O3F(:,1,IH)
-<<<<<<< HEAD
-
-=======
->>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 
 !*       3. OBSERVATION OPERATORS

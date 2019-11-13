@@ -74,11 +74,6 @@ IVNUMB(:)=-1
 
 KIMPLIED_VARNO=NMDI
 
-<<<<<<< HEAD
-CLV(:)='XXXXXXXXXX'
-IVARL(:)=NMDI
-=======
->>>>>>> mf-CY46T1_bf.02
 
 CLV(1)='U'
 IVARL(01)=NVAR_U
@@ -349,13 +344,10 @@ IF(LLFOUND) THEN
   ! Return the relevant character code and nvar number
   CDLV = CLV(IMPLIED_VARNO)
   KVARL = IVARL(IMPLIED_VARNO)
-<<<<<<< HEAD
-=======
   KIMPLIED_VARNO = IMPLIED_VARNO
 ELSE
     CDLV='XXXXXXXXXX'
     KVARL=NMDI
->>>>>>> mf-CY46T1_bf.02
 ENDIF
 
 !WRITE (*,*) 'MAP_VARNO_TO_NVAR',KVARNO, KVARL, CDLV, KIMPLIED_VARNO
