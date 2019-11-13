@@ -55,11 +55,7 @@ SUBROUTINE SATEMIS(KINS,KDPT,KSTID,KI3,KI4,KI2I2,KI1,KIS   )
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 USE YOMANCS  , ONLY : NMDI     ,NBITS    ,RADIANS  ,RTT      ,&
  & R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
  & RTWAT    ,RTICE    ,EPSMAC  

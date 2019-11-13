@@ -32,12 +32,8 @@ SUBROUTINE SUFGLIM
 !      G. De Chiara (Nov 2011)  - Add OSCAT, backphased on 38t1_op by CP (under LECWMF key)
 !                     Tuning by namelist NAMTHLIM added
 !      C.Payan 2014-12 : base 40_op2, HSCAT and RSCAT added
-<<<<<<< HEAD
-!      C.Payan 2017-07 : base 43t2, SSCAT added
-=======
 !      C.Payan / G. De Chiara Sep 2017 : SSCAT added, based on 43R3
 !      G. De Chiara Apr 2018 : HY-2B, CFOSAT, FY-3E scatterometers added 
->>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -46,20 +42,12 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
  & RH3700   ,RP500    ,RP700    ,RP850    ,RP1000  
-<<<<<<< HEAD
-USE YOMTHLIM , ONLY : RSCAWLI  ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS ,RREDTSL,&
- & RSHIDIS  ,RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
- & RSCATDIS ,RASCADIS ,NNSCAWVC ,RNSCADIS ,NQSCAWVC ,RQSCADIS ,NOSCAWVC ,ROSCADIS ,&
- & NHSCAWVC ,RHSCADIS ,NRSCAWVC ,RRSCADIS ,NSSCAWVC, RSSCADIS 
-
-=======
 USE YOMTHLIM , ONLY : RSCAWLI  ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS,RSCAWLF,RSCAWLW, &
  & RREDTSL  ,RSHIDIS  ,&
  & RSCAFAC  ,NSCATWVC ,NASCAWVC  ,NSCAMIN  ,&
  & RSCATDIS ,RASCADIS ,NNSCAWVC ,RNSCADIS ,NQSCAWVC ,RQSCADIS ,NOSCAWVC ,ROSCADIS ,&
  & NHSCAWVC ,RHSCADIS ,NRSCAWVC ,RRSCADIS ,NSSCAWVC ,RSSCADIS , &
  & NFSCAWVC ,RFSCADIS ,NWSCAWVC ,RWSCADIS
->>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -71,11 +59,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 ! Namelist
 !     ------------------------------------------------------------------
-<<<<<<< HEAD
-NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS,NASCAWVC
-=======
-NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS, RSCAWLF ,RSCAWLW
->>>>>>> mf-CY46T1_bf.02
+NAMELIST /NAMTHLIM/ RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS, &
+ & RSCAWLF ,RSCAWLW, NASCAWVC
 
 #include "posnam.intfb.h"
 
@@ -140,7 +125,8 @@ RSCAWLO = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLH = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLR = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 RSCAWLS = 25._JPRB !may also be changed by namelist (NAMTHLIM)
-<<<<<<< HEAD
+RSCAWLF = 25._JPRB !may also be changed by namelist (NAMTHLIM)
+RSCAWLW = 25._JPRB !may also be changed by namelist (NAMTHLIM)
 
 !*          4.1.2   LIMIT FOR ASCAT AVERAGE MLE
 
@@ -160,10 +146,6 @@ WRITE(NULOUT,&
  & '('' NASCAWVC ='',I5)') NASCAWVC
 !     ------------------------------------------------------------------
 
-=======
-RSCAWLF = 25._JPRB !may also be changed by namelist (NAMTHLIM)
-RSCAWLW = 25._JPRB !may also be changed by namelist (NAMTHLIM)
->>>>>>> mf-CY46T1_bf.02
 
 !*          4.2   SEA ICE CONCENTRATION LIMIT FOR USE OF SCATT. WIND
 
@@ -265,10 +247,6 @@ RRSCADIS(:) = 50.0_JPRB
 NSSCAWVC    = 38
 ALLOCATE(RSSCADIS(NSSCAWVC))
 WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RSSCADIS ),SHAPE(RSSCADIS )
-<<<<<<< HEAD
-
-RSSCADIS(:) = 50.0_JPRB
-=======
 
 RSSCADIS(:) = 50.0_JPRB
 
@@ -287,7 +265,6 @@ ALLOCATE(RWSCADIS(NWSCAWVC))
 WRITE(NULOUT,9990) 'RRSCMLE  ',SIZE(RWSCADIS ),SHAPE(RWSCADIS )
 
 RWSCADIS(:) = 50.0_JPRB
->>>>>>> mf-CY46T1_bf.02
 
 !     ------------------------------------------------------------------
 
@@ -300,14 +277,9 @@ READ(NULNAM,NAMTHLIM)
 WRITE(NULOUT,'('' NAMELIST NAMTHLIM READ'')')
 CALL FLUSH(NULOUT)
 WRITE(NULOUT,&
-<<<<<<< HEAD
- & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2,'' RSCAWLS ='',F6.2)')&
- & RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS
-=======
  & '('' RSCAWLI ='',F6.2,'' RSCAWLO ='',F6.2,'' RSCAWLH ='',F6.2,'' RSCAWLR ='',F6.2,'' RSCAWLS ='',F6.2,&
  &  '' RSCAWLF ='',F6.2,'' RSCAWLW ='',F6.2)')&
  &  RSCAWLI ,RSCAWLO ,RSCAWLH ,RSCAWLR ,RSCAWLS,RSCAWLF ,RSCAWLW
->>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 
 !        5.       RETURN

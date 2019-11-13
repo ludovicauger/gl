@@ -31,11 +31,7 @@ SUBROUTINE NGEREVE(KCMREV1,KEVENT,KLIST)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 
 IMPLICIT NONE
 

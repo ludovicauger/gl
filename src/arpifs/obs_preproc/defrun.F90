@@ -167,14 +167,9 @@ USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,RMIND_TOV,RFIND_TOV,&
  & RMIND_GPSRO,RFIND_GPSRO,RMIND_RADAR, RFIND_RADAR,&
  & RDUPD_SURF, RDUPD_BTEM, RDUPT_BTEM, NBTEMDUP, RFACV_BTEM,&
  & FL_MAXSPEED,LTARGDROP, NSCAT5_RQC, NSCAWSOLMAX,&
-<<<<<<< HEAD
- & LQSCATAZI,LOSCATAZI,LHSCATAZI,LRSCATAZI,LSSCATAZI,&
- & LOSCAT_OUTERSWATH_REJ, LHSCAT_OUTERSWATH_REJ ,LRSCAT_OUTERSWATH_REJ, LSSCAT_OUTERSWATH_REJ,&
-=======
  & LQSCATAZI,LOSCATAZI,LHSCATAZI,LRSCATAZI,LSSCATAZI,LFSCATAZI,LWSCATAZI,&
  & LOSCAT_OUTERSWATH_REJ, LHSCAT_OUTERSWATH_REJ,LRSCAT_OUTERSWATH_REJ,LSSCAT_OUTERSWATH_REJ,&
  & LFSCAT_OUTERSWATH_REJ, LWSCAT_OUTERSWATH_REJ,&
->>>>>>> mf-CY46T1_bf.02
  & LPERTURB, NAENSEMBLE, NAEMEMBER, LPERT_SATOB_CORR, SELAIREPPRE,&
  & RAIREPTHIN, RAIREPPCENTTHIN, RAIREPTOPPRES,&
  & NSATAM_THINPRODLST, NSATAM_CHOSENQIBYPROD, RGPSROTHIN, BC_QCSAPHIR, LDFS
@@ -209,15 +204,8 @@ USE YOMANA   , ONLY : NANDAT   ,NANTIM   ,NANMIN
 USE YOMMP0   , ONLY : MYPROC, NPROC 
 USE YOM_YGFL , ONLY : JPGHG,JPCHEM_ASSIM
 USE MPL_MODULE
-<<<<<<< HEAD
-USE YOMTS    , ONLY : TSCVER
-USE ENKF_MIX , ONLY : LENKF,NOFFSET_OBS
-USE PARERSCA , ONLY : JPQCELL,JPICELL,JPHCELL,JPRCELL,JPSCELL
-USE YOMPHY   , ONLY : YRPHY
-=======
 USE ENKF_MIX , ONLY : LENKF
 USE PARERSCA , ONLY : JPQCELL,JPICELL,JPHCELL,JPRCELL,JPSCELL,JPFCELL,JPWCELL
->>>>>>> mf-CY46T1_bf.02
 USE YOMEMIS  , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, MEMIS_CHAN
 USE SATS_MIX , ONLY : LCLD_RTCALC_ASSIM, SUSATS, BAYRAD_TABLE
 !     ------------------------------------------------------------------
@@ -1898,24 +1886,17 @@ LQSCATAZI = .TRUE.      ! perform QC on azimuth diversity for QuikSCAT
 LOSCATAZI = .TRUE.      ! perform QC on azimuth diversity for OCEANSAT-2/3
 LHSCATAZI = .TRUE.      ! perform QC on azimuth diversity for HY-2A/B scat
 LRSCATAZI = .TRUE.      ! perform QC on azimuth diversity for RapidSCAT
-<<<<<<< HEAD
-LSSCATAZI = .TRUE.      ! perform QC on azimuth diversity for ScatSat-1
-=======
 LSSCATAZI = .TRUE.      ! perform QC on azimuth diversity for ScatSAT-1
 LFSCATAZI = .TRUE.      ! perform QC on azimuth diversity for RFSCAT
 LWSCATAZI = .TRUE.      ! perform QC on azimuth diversity for WindRAD
->>>>>>> mf-CY46T1_bf.02
 
 LOSCAT_OUTERSWATH_REJ = .TRUE. !can be changed by namelist (MF)
 LHSCAT_OUTERSWATH_REJ = .TRUE. !can be changed by namelist (MF)
 LRSCAT_OUTERSWATH_REJ = .TRUE. !can be changed by namelist (MF)
 LSSCAT_OUTERSWATH_REJ = .TRUE. !can be changed by namelist (MF)
-<<<<<<< HEAD
-=======
 LFSCAT_OUTERSWATH_REJ = .TRUE. !can be changed by namelist (MF)
 LWSCAT_OUTERSWATH_REJ = .TRUE. !can be changed by namelist (MF)
 
->>>>>>> mf-CY46T1_bf.02
 
 LPERTURB = .FALSE.      ! RANDOM PERTURBATION OF OBSERVATIONS
 NAENSEMBLE = 0
@@ -2056,11 +2037,7 @@ IF(JPHCELL /= 38 ) THEN
   CALL ABOR1('SUBROUTINE DEFRUN')
 ENDIF
 
-<<<<<<< HEAD
-! ROERR_HSCAT(1:38) TDB
-=======
 ! ROERR_HSCAT(1:38) TBD
->>>>>>> mf-CY46T1_bf.02
 
 !*          1.11.9 Preset RapidSCAT (RSCAT) obs error,
 !                  Will be reset later to 2.0_JPRB in case LRSCATAZI=.T.
@@ -2072,11 +2049,7 @@ ENDIF
 
 ! ROERR_RSCAT(1:21) TBD
 
-<<<<<<< HEAD
-!*          1.11.10 Preset ScatSat-1 (SSCAT) obs error,
-=======
 !*          1.11.9.2 Preset ScatSat-1 (SSCAT) obs error,
->>>>>>> mf-CY46T1_bf.02
 !                  Will be reset later to 2.0_JPRB in case LSSCATAZI=.T.
 
 IF(JPSCELL /= 38 ) THEN
@@ -2084,9 +2057,6 @@ IF(JPSCELL /= 38 ) THEN
   CALL ABOR1('SUBROUTINE DEFRUN')
 ENDIF
 
-<<<<<<< HEAD
-! ROERR_SSCAT(1:21) TBD
-=======
 ! ROERR_SSCAT(1:38) TBD
 
 
@@ -2110,7 +2080,6 @@ IF(JPWCELL /= 38 ) THEN
 ENDIF
 
 ! ROERR_WSCAT(1:38) TBD   !!! GDC test number
->>>>>>> mf-CY46T1_bf.02
 
 
 
@@ -2393,16 +2362,6 @@ IF (LPERTURB) THEN
   ROERR_RAD1C(INST_ID_MHS,1:2) = 2.0_JPRB
 ENDIF
 
-<<<<<<< HEAD
-!*          2.5   Reset obs errors for QuikSCAT, OCEANSAT-2, HY-2A, RapidSCAT, ScatSat-1
-!CP: reset used only if LMKCMARPL(,) is true (under SCAT_OB routine)
-
-IF (LQSCATAZI) ROERR_QSCAT(:)=2.0_JPRB
-IF (LOSCATAZI) ROERR_OSCAT(:)=2.0_JPRB
-IF (LHSCATAZI) ROERR_HSCAT(:)=2.0_JPRB
-IF (LRSCATAZI) ROERR_RSCAT(:)=2.0_JPRB
-IF (LSSCATAZI) ROERR_RSCAT(:)=2.0_JPRB
-=======
 !*          2.5   Reset obs errors for QuikSCAT, OCEANSAT-2/3, HY-2A/B, RapidSCAT, ScatSat-1
 !CP: reset used only if LMKCMARPL(,) is true (under SCAT_OB routine)
 
@@ -2414,7 +2373,6 @@ IF (LSSCATAZI) ROERR_SSCAT(:)=4.0_JPRB
 IF (LFSCATAZI) ROERR_FSCAT(:)=4.0_JPRB
 IF (LWSCATAZI) ROERR_WSCAT(:)=4.0_JPRB
 
->>>>>>> mf-CY46T1_bf.02
 IF (LSCREEN) THEN
     WRITE(NULOUT,'(''   LQSCATAZI= '',L8         )')LQSCATAZI
     IF (LMKCMARPL(NSCAT5SQ,NSCATTSQ)) WRITE(NULOUT,'('' ROERR_QSCAT='' ,38(1X,F8.3))')ROERR_QSCAT(1:38)
@@ -2427,13 +2385,10 @@ IF (LSCREEN) THEN
     WRITE(NULOUT,'(''   LRSCAT_OUTERSWATH_REJ= '',L8         )')LRSCAT_OUTERSWATH_REJ
     WRITE(NULOUT,'(''   LSSCATAZI= '',L8         )')LSSCATAZI
     WRITE(NULOUT,'(''   LSSCAT_OUTERSWATH_REJ= '',L8         )')LSSCAT_OUTERSWATH_REJ
-<<<<<<< HEAD
-=======
     WRITE(NULOUT,'(''   LFSCATAZI= '',L8         )')LFSCATAZI
     WRITE(NULOUT,'(''   LFSCAT_OUTERSWATH_REJ= '',L8         )')LFSCAT_OUTERSWATH_REJ
     WRITE(NULOUT,'(''   LWSCATAZI= '',L8         )')LWSCATAZI
     WRITE(NULOUT,'(''   LWSCAT_OUTERSWATH_REJ= '',L8         )')LWSCAT_OUTERSWATH_REJ
->>>>>>> mf-CY46T1_bf.02
 ENDIF
 
 !*          2.6   Modification of sigmaos with coefficient SIGMAO_COEF

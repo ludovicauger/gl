@@ -32,13 +32,8 @@ SUBROUTINE REJMV(KOBS,KOBTYP,KCMONM)
 
 !     ------------------------------------------------------------------
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE PARKIND1  ,ONLY : JPIM , JPRB, JPRD
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 
 USE YOMLUN   , ONLY : NULERR
 USE YOMNMEV  , ONLY : NR1EVENT

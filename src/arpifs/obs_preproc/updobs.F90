@@ -29,11 +29,7 @@ SUBROUTINE UPDOBS(YDRIP)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 
 USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,LOBSC1   ,LOBSREF
 USE YOMRIP   , ONLY : TRIP

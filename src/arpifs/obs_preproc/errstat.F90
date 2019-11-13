@@ -54,13 +54,7 @@ SUBROUTINE ERRSTAT(KOBTYP,KOBSQNO,KCDTYP,KCDSQNO,PLAT,PLON,PTIMDIF,&
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARCMA   , ONLY : JPMXVAR
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 USE YOMANCS  , ONLY :      RMDI     ,RADIANS  ,RMINPHOU ,RREDPERR,EPSMAC   ,&
  & RTICE    ,RTWAT    ,R2ES     ,R3IES    ,&
  & R3LES    ,R4IES    ,R4LES    ,RTT  

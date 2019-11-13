@@ -298,11 +298,8 @@ IF(LLSCAQC) THEN
   CALL SCAQC(ILEN,'HSCAT')
   CALL SCAQC(ILEN,'RSCAT')
   CALL SCAQC(ILEN,'SSCAT')
-<<<<<<< HEAD
-=======
   CALL SCAQC(ILEN,'FSCAT')
   CALL SCAQC(ILEN,'WSCAT') !!! GDC update after launch
->>>>>>> mf-CY46T1_bf.02
 ENDIF
 
 !           4.2.4 PUT THE DB AWAY

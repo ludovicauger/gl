@@ -41,11 +41,7 @@ SUBROUTINE REDGPS(KLEN)
 
 !     ------------------------------------------------------------------
 
-<<<<<<< HEAD
-USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-=======
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRD
->>>>>>> mf-CY46T1_bf.02
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY : NSYNOP   ,NPAOB    ,NPGPS   

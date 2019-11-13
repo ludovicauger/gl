@@ -49,11 +49,7 @@ SUBROUTINE PRE_PRSTA(YDOBSET,KLEN,YDJOT)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 
 USE PARDIMO  , ONLY : JPXVAR
 USE JO_TABLE_MOD , ONLY : JO_TABLE

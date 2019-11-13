@@ -51,11 +51,7 @@ SUBROUTINE UPECMA(KLEN)
 !*   ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 USE YOMCT0   , ONLY : LECMWF
 USE PARCMA   , ONLY : JPMXRE2, JPMXDE2
 USE YOMLUN   , ONLY : NULOUT, NULERR

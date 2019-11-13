@@ -41,10 +41,6 @@ SUBROUTINE PRECH(YDGP5,YDSETINFO)
 
 !     ------------------------------------------------------------------
 
-<<<<<<< HEAD
-USE YOMDIMV  , ONLY : TDIMV
-=======
->>>>>>> mf-CY46T1_bf.02
 USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
