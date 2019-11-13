@@ -102,11 +102,8 @@ SUBROUTINE APACHE(LDNEIGE,KPROMA,KSTART,KPROF,KLEV,KOPLEV,KPPGFL,KPPM,YDKC,&
 !      Y. Seity :01-2012 : add independant options per variable for LESCALE
 !      T. Wilhelmsson (Sept 2013) Geometry and setup refactoring.
 !      A. Geer        Dec 2015    PP routines no longer take 0:KFLEVG but 1:KFLEVG
-<<<<<<< HEAD
 !      M. Derkova : 14-04-2016 : fix FP inconsistency for RH (after UAndrae)
-=======
 !      K. Yessad (Feb 2018): remove deep-layer formulations.
->>>>>>> mf-CY46T1_bf.02
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -150,10 +147,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS2(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS2(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPR2F(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPR2H(KPROMA,KOPLEV,0:1)
-<<<<<<< HEAD
-=======
 TYPE(TVERTICAL_GEOM), INTENT(IN) :: YDVERT_GEOM
->>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRB)   ,INTENT(IN) :: PT1(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PU1(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN) :: PV1(KPROMA,KLEV) 
