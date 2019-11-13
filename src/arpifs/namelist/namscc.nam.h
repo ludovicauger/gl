@@ -45,11 +45,6 @@
 !            BC_QCSAPHIR: add fixed bias correction coefficient for SAPHIR quality control    
 !        BRUCE INGLEBY       ECMWF     25/04/2014
 !            BTEM/SURF thinning variables added
-<<<<<<< HEAD
-!        C. PAYAN MF                   11/07/2017
-!            LSSCATAZI  : T perform QC on azimuth diversity for ScatSat-1 scat
-!            LSSCAT_OUTERSWATH_REJ added
-=======
 !        C. PAYAN MF / G De Chiara  EC         11/07/2017
 !            LSSCATAZI  : T perform QC on azimuth diversity for ScatSat-1 scat
 !            LSSCAT_OUTERSWATH_REJ added
@@ -58,7 +53,6 @@
 !            LFSCAT_OUTERSWATH_REJ added
 !            LWSCATAZI  : T perform QC on azimuth diversity for FY-3E WindRad 
 !            LWSCAT_OUTERSWATH_REJ added
->>>>>>> mf-CY46T1_bf.02
 
 
 NAMELIST/NAMSCC/&
@@ -72,15 +66,10 @@ NAMELIST/NAMSCC/&
 &RDUPD_SURF,  RDUPD_BTEM,  RDUPT_BTEM, NBTEMDUP, RFACV_BTEM, &
 &RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NSCAT5_RQC, NSCAWSOLMAX,&
 &LQSCATAZI, LOSCATAZI, LHSCATAZI, LRSCATAZI, LSSCATAZI,&
-<<<<<<< HEAD
-&LOSCAT_OUTERSWATH_REJ, LHSCAT_OUTERSWATH_REJ,&
-&LRSCAT_OUTERSWATH_REJ, LSSCAT_OUTERSWATH_REJ,&
-=======
 &LFSCATAZI, LWSCATAZI,&
 &LOSCAT_OUTERSWATH_REJ, LHSCAT_OUTERSWATH_REJ,&
 &LRSCAT_OUTERSWATH_REJ, LSSCAT_OUTERSWATH_REJ,&
 &LFSCAT_OUTERSWATH_REJ, LWSCAT_OUTERSWATH_REJ,&
->>>>>>> mf-CY46T1_bf.02
 &LPERTURB, NAENSEMBLE, NAEMEMBER, LPERT_SATOB_CORR,&
 &RAIREPTHIN, RAIREPPCENTTHIN,&
 &RAIREPTOPPRES,NSATAM_THINPRODLST,NSATAM_CHOSENQIBYPROD,&

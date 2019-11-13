@@ -29,13 +29,7 @@ NAMELIST/NAMCT0/LFDBOP,LFBDAP &
               &,LREFGEN &
               &,LTRAJNH &
               &,LBACKG,LSPBSBAL,LAROME &
-<<<<<<< HEAD
-              &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT&
-              &,LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV&
-              &,LGRIB_API,LCOUPLO4, L4DVAR,LMSGINIT
-=======
               &,NFRCORM,LSFORC,LSFORCS,LCALLSFX,LSFXLSM,CMETER,CEVENT &
               &,LWRSPECA_GP,LSUSPECA_GP,LWRSPECA_GP_UV,LSUSPECA_GP_UV &
-              &,LGRIB_API,LCOUPLO4, L4DVAR, L_OOPS
->>>>>>> mf-CY46T1_bf.02
+              &,LGRIB_API,LCOUPLO4, L4DVAR, LMSGINIT, L_OOPS
 !     ------------------------------------------------------------------
