@@ -7,12 +7,11 @@
       use glkind, only: jpim,jprb
       implicit none
 !
-      integer(kind=jpim) nhor,nlev_in(nhor),nlev_out
+      integer(kind=jpim) nhor,nlev_in(nhor),nlev_out,maxlev_ilev
       real(kind=jprb)   logp_full_in(maxlev_ilev  ,nhor),               &
      &                  logp_half_in(maxlev_ilev+1,nhor)
       real(kind=jprb)  logp_full_out(nhor,nlev_out),                    &
      &                 logp_half_out(nhor,nlev_out+1)
-      integer(kind=jpim) maxlev_ilev
       integer(kind=jpim) mlev_out(nhor,nlev_out),                       &
      &        ilev_out(maxlev_ilev,nhor,nlev_out)
       real(kind=jprb) weights_out(maxlev_ilev,nhor,nlev_out)
@@ -97,7 +96,7 @@
 !
                   l_infl_middle = .true.
                   if( logp_full_out(jhor,jlev_out).lt.                  &
-     &                logp_full_in(jhor,jlev_in)       ) then
+     &                logp_full_in(jlev_in,jhor)       ) then
                      if( jlev_in .eq. 1 ) then
                         wgt_middle = 1._jprb
                      else
@@ -213,7 +212,7 @@
      &                                     logp_up_in   )
 !
                   if( logp_ave_layer.lt.                                &
-     &                    logp_full_in(jhor,jlev_in) ) then
+     &                    logp_full_in(jlev_in,jhor) ) then
                      if( jlev_in .eq. 1 ) then
                         wgt_middle =                                    &
      &                        (logp_dn_out - logp_up_in  )/             &
@@ -272,7 +271,7 @@
                   l_added = .false.
                   do klev=1,mlev_out(jhor,jlev_out)
                      if( jlev_in.eq.                                    &
-     &                   ilev_out(jhor,jlev_out,klev) ) then
+     &                   ilev_out(klev,jhor,jlev_out) ) then
                         weights_out(klev,jhor,jlev_out) =               &
      &                  weights_out(klev,jhor,jlev_out) +               &
      &                  wgt_middle
@@ -291,7 +290,7 @@
                   l_added = .false.
                   do klev=1,mlev_out(jhor,jlev_out)
                      if( (jlev_in-1).eq.                                &
-     &                   ilev_out(jhor,jlev_out,klev) ) then
+     &                   ilev_out(klev,jhor,jlev_out) ) then
                         weights_out(klev,jhor,jlev_out) =               &
      &                  weights_out(klev,jhor,jlev_out) +               &
      &                  wgt_above

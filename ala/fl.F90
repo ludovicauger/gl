@@ -71,7 +71,7 @@ SUBROUTINE fl(fid)
  !      Open LFI file and set diagnostics
  !
 
- CALL openfa(klun,glist(fid)%fname,geo,key,knrec,hnrec)
+ CALL glopenfa(klun,glist(fid)%fname,geo,key,knrec,hnrec)
  CALL get_cadre_vlev(fid)
 
  ALLOCATE(gpwrk(geo%nlon*geo%nlat))

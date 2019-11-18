@@ -330,6 +330,10 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
     alt_ps%levtype   = 'surface'
     alt_geo%level    = 0
     alt_geo%levtype  = 'surface'
+  CASE('parp')
+    readkey(iis:iie)%shortname = (/'sp','h '/)
+    readkey(iis:iie)%level     = 0
+    readkey(iis:iie)%levtype   = 'surface'
   CASE('hir','racmo')
     readkey(iis:iie)%shortname = (/'pres','z   '/)
     readkey(iis:iie)%level     = 0

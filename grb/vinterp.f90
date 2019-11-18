@@ -11,9 +11,10 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key,geometry
- USE namelist_control, ONLY : mlevkey,printlev,nplev,plev,lpert,ne2ealg
+ USE namelist_control, ONLY : mlevkey,printlev,nplev,plev,lpert,ne2ealg, &
+                              input_source 
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
- USE konstants,        ONLY : refpres
+ USE konstants,        ONLY : refpres,gravit
 
  IMPLICIT NONE
 
@@ -179,6 +180,12 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  fiin =>  allfld(:,:,fikey%pos)
  ii_geo = fikey%pos
 
+ ! Scale orography if necessary
+ SELECT CASE(TRIM(input_source))
+  CASE('parp')
+   fiin = fiin * gravit
+ END SELECT
+
  !
  ! Interpolate
  !
@@ -213,6 +220,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
              intpm)
  elseif (ne2ealg == 2) then
     write(6,*) 'Using etaeta algorithm: 2 ("pvs")'
+#ifdef ALADIN
     CALL etaeta_pvs(intpgeo%nlon,intpgeo%nlat,nsca,       &
              'A',intpgeo%dlon,intpgeo%dlat,               &
              nlevin,inafull,inbfull,fiin,psin,            &
@@ -220,6 +228,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
              intpgeo%nlev,outafull,outbfull,              &
              fiout,psout,tout,uout,vout,qout,mlev_scaout, &
              .FALSE.,intpgeo%nlon/2,intpgeo%nlat/2,6)
+#endif
  else
     write(6,*) 'Bad eta2eta algorithm number: ', ne2ealg
     CALL abort

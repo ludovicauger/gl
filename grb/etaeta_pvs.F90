@@ -1,4 +1,5 @@
 ! -*- f90 -*-
+#ifdef ALADIN
 SUBROUTINE etaeta_pvs(nx,ny,nsca, &
      &                arakawa,delx,dely, &
      &                nzin,afin,bfin,fisin,psin,tin,uin,vin,qin,scain, &
@@ -357,3 +358,4 @@ if( lprint ) THEN
 endif
 
 END SUBROUTINE ETAETA_PVS
+#endif

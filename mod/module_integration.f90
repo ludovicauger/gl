@@ -61,7 +61,7 @@ MODULE integration
       ! This is done by taking only the input levels above the ground in each grid point
       do jhor=1,kdim1
          inner: do jlev=maxlev_ilev,1,-1
-            if (afec(jlev)+bfec(jlev)*psec(jhor).lt.psec(jhor) ) then
+            if (afec(jlev)+bfec(jlev)*psec(jhor).le.psec(jhor) ) then
                nlev_in(jhor)=jlev
                exit inner
             endif

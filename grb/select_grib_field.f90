@@ -8,14 +8,13 @@ SUBROUTINE select_grib_field(gid,i)
 
  USE glkind,           ONLY : jpim
  USE typez,            ONLY : grib_api_key
- USE grib_api_list,    ONLY : glist,pertnum_in_index
+ USE grib_api_list,    ONLY : glist
  USE namelist_control, ONLY : lignore_shortname
  USE grib_api, ONLY : grib_index_select
 
  IMPLICIT NONE
 
  INTEGER(KIND=jpim), INTENT(IN   ) :: gid,i
- INTEGER(KIND=jpim) :: pdtn
  CHARACTER(LEN=10) :: cmember
 
  !------------------------------------------------
@@ -31,19 +30,17 @@ SUBROUTINE select_grib_field(gid,i)
    CALL grib_index_select(glist(gid)%idx,'shortName',           glist(gid)%key(i)%shortname)
  ENDIF
 
- IF ( pertnum_in_index ) THEN
-   cmember= ''
-   SELECT CASE(glist(gid)%key(i)%member)
-    CASE(0:9)
-     WRITE(cmember(1:1),'(I1.1)') glist(gid)%key(i)%member
-    CASE(10:99)
-     WRITE(cmember(1:2),'(I2.2)') glist(gid)%key(i)%member
-    CASE(100:999)
-     WRITE(cmember(1:3),'(I3.3)') glist(gid)%key(i)%member
-    CASE DEFAULT
-    cmember = 'undef'
-   END SELECT
-   CALL grib_index_select(glist(gid)%idx,'perturbationNumber'  , cmember)
- ENDIF
+ cmember= ''
+ SELECT CASE(glist(gid)%key(i)%member)
+  CASE(0:9)
+   WRITE(cmember(1:1),'(I1.1)') glist(gid)%key(i)%member
+  CASE(10:99)
+   WRITE(cmember(1:2),'(I2.2)') glist(gid)%key(i)%member
+  CASE(100:999)
+   WRITE(cmember(1:3),'(I3.3)') glist(gid)%key(i)%member
+  CASE DEFAULT
+  cmember = 'undef'
+ END SELECT
+ CALL grib_index_select(glist(gid)%idx,'perturbationNumber'  , cmember)
 
 END SUBROUTINE select_grib_field

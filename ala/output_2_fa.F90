@@ -83,7 +83,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
    outgeo%nlat_e = 11
    outgeo%nlon_i = 8
    outgeo%nlat_i = 8
-   call openfa(outgeounit,trim(outgeofile),outgeo,dumkey,dumnrec,dumhrec)
+   call glopenfa(outgeounit,trim(outgeofile),outgeo,dumkey,dumnrec,dumhrec)
  ENDIF
 
  ! Set truncation if not done already
