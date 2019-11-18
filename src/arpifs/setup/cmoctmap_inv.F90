@@ -327,20 +327,12 @@ IF(CDMAP == 'SQTOCODE' )     THEN
     ELSEIF(KCDSQNO == NDERS1SQ)       THEN
       KCDTYP  = NDERS1
 
-<<<<<<< HEAD
 !*          3.4.5 BUFR MOORED BUOY
-=======
-!*          3.4.5  ERS1 AS DRIBU
->>>>>>> mf-CY46T1_bf.02
 
     ELSEIF(KCDSQNO == NBUOYMSQ)       THEN
       KCDTYP  = NBUOYM
 
-<<<<<<< HEAD
 !*          3.4.6  BUFR DRIFTING BUOY
-=======
-!*          3.4.6  ERS1 AS DRIBU
->>>>>>> mf-CY46T1_bf.02
 
     ELSEIF(KCDSQNO == NBUOYDSQ)       THEN
       KCDTYP  = NBUOYD

@@ -54,7 +54,9 @@ SUBROUTINE SURAND2(YDGEOMETRY,YDECUCONVCA,YDML_PHY_STOCH,KSTEP)
 
 USE MODEL_PHYSICS_STOCHAST_MOD , ONLY : MODEL_PHYSICS_STOCHAST_TYPE
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
+!EOIN: DO WE NEED THIS ANYMORE?
+!USE PARKIND1 , ONLY : JPIM, JPRB, JPRD
+USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE RANDOM_NUMBERS_MIX , ONLY : UNIFORM_DISTRIBUTION, GAUSSIAN_DISTRIBUTION
 USE YOMLUN   , ONLY : NULOUT
@@ -100,7 +102,6 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZRAND_UNI_T(:)
 REAL(KIND=JPRB)    :: ZPHI_T, ZABS_T, ZRT_T
 REAL(KIND=JPRB) :: ZMUL_T
 REAL(KIND=JPRB) :: ZRAND_NOS_RE_T, ZRAND_NOS_IM_T
-REAL(KIND=JPRB) :: ZTINY
 
 #include "updcelaut.intfb.h"
 
@@ -141,33 +142,14 @@ ASSOCIATE(NSMAX=>YDDIM%NSMAX, NSPEC2=>YDDIM%NSPEC2, NSPEC2G=>YDDIM%NSPEC2G, &
  & SPTEMP=>YDSTOPH%SPTEMP, SQRTCORR=>YDSTOPH%SQRTCORR, &
  & TAPER_FACT=>YDSTOPH%TAPER_FACT)
 ZCONV = 45._JPRB/ATAN(1.0_JPRB)
-<<<<<<< HEAD
-ZEPS  = 1000._JPRB*TINY(Z)
-IF (JPRB==JPRD) THEN
-  ZTINY=1.0E-250_JPRB
-ELSE
-  ZTINY=ZEPS
-ENDIF
-
-
-IF (LSTOPH .AND. MOD(KSTEP,NFRSTOPH) == 0) THEN
-
-!     --------------------------------------------------
-!*    1.  STOCHASTIC DIABATIC TENDENCIES
-!     --------------------------------------------------
-
-!     A random number r, 0<=r<1, is generated for each box with
-!     dimension ADLONSTOPH,ADLATSTOPH, and then used for all the
-!     grid points inside that box.
-
-!*    1.  Generate random numbers for stochastic physics
-!     --------------------------------------------------
-!     1.1 A random number is generated for each box
-=======
 ZEPS1 = 1000._JPRB*TINY(ZEPS1)
 ZEPS2 = 100._JPRB*EPSILON(ZEPS2)
->>>>>>> mf-CY46T1_bf.02
-
+!EOIN: DO WE NEED THIS ANYMORE?
+!IF (JPRB==JPRD) THEN
+!  ZTINY=1.0E-250_JPRB
+!ELSE
+!  ZTINY=ZEPS
+!ENDIF
 
 
 IF (LSTOPH_CASBS .AND. (.NOT. LCUCONV_CA)) THEN
@@ -314,15 +296,9 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
           ILEVGPTR=(JI-1)*NSPEC2G
           ZRT=ZRAND_UNI((ILEVGPTR+INDSP2G_IM_RAN)/2)
 
-<<<<<<< HEAD
-          IF ( ZRT > ZTINY ) THEN   !to avoid infinit LOG(0) -> there are for sure better ways to do that
-             ZRT=ZRT-0.5
-             ZRT=SIGN(1._JPRB,ZRT)*LOG(1-2*ABS(ZRT))
-=======
           IF ( ZRT > ZEPS1) THEN   !to avoid infinit LOG(0) -> there are for sure better ways to do that
              ZRT=ZRT-0.5_JPRB
              ZRT=SIGN(1._JPRB,ZRT)*LOG(MAX(1._JPRB-2._JPRB*ABS(ZRT),ZEPS1))
->>>>>>> mf-CY46T1_bf.02
           ELSE
               ZRT=0._JPRB
           ENDIF
@@ -336,15 +312,9 @@ IF (LSTOPH_SPBS .AND. MOD(KSTEP,NFRSTOPH_SPBS_PAT) == 0) THEN
           IF (LSTOPH_SPBS_T) THEN
             ZRT_T=ZRAND_UNI_T((ILEVGPTR+INDSP2G_IM_RAN)/2)
 
-<<<<<<< HEAD
-            IF ( ZRT_T > ZTINY ) THEN   !to avoid infinit LOG(0) -> there are for sure better ways to do that
-              ZRT_T=ZRT_T-0.5
-              ZRT_T=SIGN(1._JPRB,ZRT_T)*LOG(1-2*ABS(ZRT_T))
-=======
             IF ( ZRT_T > ZEPS1 ) THEN   !to avoid infinit LOG(0) -> there are for sure better ways to do that
               ZRT_T=ZRT_T-0.5_JPRB
               ZRT_T=SIGN(1._JPRB,ZRT_T)*LOG(MAX(1._JPRB-2._JPRB*ABS(ZRT_T),ZEPS1))
->>>>>>> mf-CY46T1_bf.02
             ELSE
               ZRT_T=0._JPRB
             ENDIF
