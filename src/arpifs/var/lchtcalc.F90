@@ -46,17 +46,6 @@ SUBROUTINE LCHTCALC(YDGEOMETRY,YDMODEL,YDSP,K3D,K2D,PSP3MEAN,PGP3STD,PGP2STD,PGP
 !                 2015-07-21 Yann Michel: option for normalizing perturbations
 !                 16-04-21 Y. Michel - change for wind variables in LAM
 !-----------------------------------------------------------------------
-<<<<<<< HEAD
-USE PARKIND1, ONLY : JPIM, JPRB
-USE YOMHOOK,  ONLY : LHOOK, DR_HOOK
-USE YOMLUN,   ONLY : NULOUT   
-USE YOMJG,    ONLY : JB_STRUCT
-USE YOM_GRIB_CODES,  ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ
-USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=)
-USE YOMCT0   , ONLY : LELAM
-USE YOMVAR   , ONLY : LFAMEMBERS
-USE GEOMETRY_MOD, ONLY : GEOMETRY
-=======
 USE GEOMETRY_MOD       , ONLY : GEOMETRY
 USE TYPE_MODEL         , ONLY : MODEL
 USE PARKIND1           , ONLY : JPIM, JPRB
@@ -67,7 +56,6 @@ USE YOM_GRIB_CODES     , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ
 USE SPECTRAL_FIELDS_MOD, ONLY : ASSIGNMENT(=), SPECTRAL_FIELD
 USE YOMCT0             , ONLY : LELAM
 USE YOMVAR             , ONLY : LFAMEMBERS
->>>>>>> mf-CY46T1_bf.02
 !-----------------------------------------------------------------------
 IMPLICIT NONE
 !-----------------------------------------------------------------------
@@ -195,17 +183,10 @@ DO IMEMBER=1,NMEMBERS
    !* Read background member
    IF (LELAM) THEN
       !* Member loading using SUENSMEM
-<<<<<<< HEAD
-      CALL SUENSMEM(YDGEOMETRY,IMEMBER,ZSP3(:,:,1:K3D),ZSP2(:,1:K2D),ZU,ZV)
-   ELSEIF (LFAMEMBERS) THEN
-      !* Member loading using SUENSMEM
-      CALL SUENSMEM(YDGEOMETRY,IMEMBER,ZSP3(:,:,1:K3D),ZSP2(:,1:K2D))
-=======
       CALL SUENSMEM(YDGEOMETRY,YDMODEL,YDSP,IMEMBER,ZSP3(:,:,1:4),ZSP2(:,1:1),ZU,ZV)
    ELSEIF (LFAMEMBERS) THEN
       !* Member loading using SUENSMEM
       CALL SUENSMEM(YDGEOMETRY,YDMODEL,YDSP,IMEMBER,ZSP3(:,:,1:4),ZSP2(:,1:1))
->>>>>>> mf-CY46T1_bf.02
    ELSE
       !* Member loading using READVEC
       CLFILE=JB_STRUCT%WJBCONF%CINBGSTATES

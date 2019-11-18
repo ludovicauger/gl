@@ -40,11 +40,7 @@ SUBROUTINE SETQCCMA(KDIM1,KDIM2,KDIM3,&
 !-----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM, JPRB, JPRD
-<<<<<<< HEAD
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-=======
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
->>>>>>> mf-CY46T1_bf.02
 USE YOMLUN   , ONLY : NULERR 
 USE YOMCT0   , ONLY : NCONF    ,LOBSREF  ,LOBSC1
 USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL  ,NUPTRA

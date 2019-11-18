@@ -183,11 +183,7 @@ DO JS = 1, NPLATFORMS
        ISATIDS(10,1:2) = (/ 56, 9 /)   ! MSG-2 (operational status)
        ISATIDS(11,1:2) = (/ 73, 10 /)   ! MSG-3 (pre operational status)
        ISATIDS(12,1:2) = (/ 57, 10 /)   ! MSG-3 (operational status)
-<<<<<<< HEAD
-       ISATIDS(13,1:2) = (/ 70, 11 /)   ! MSG-4 Meteosat-11
-=======
        ISATIDS(13,1:2) = (/ 70, 11 /)   ! MSG-4 (operational status)
->>>>>>> mf-CY46T1_bf.02
 
        ISERIES = PLATFORM_ID_METEOSAT
 
