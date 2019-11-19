@@ -133,10 +133,7 @@ DO JK = 1, I_NLAYERS
       !        If the pressure is less than ~100mb, perform a different
       !        set of species interpolations.
 
-<<<<<<< HEAD
-=======
 !      IF (Z_PLOG <= 4.56) GO TO 5300
->>>>>>> mf-CY46T1_bf.02
       IF (KJP(JL,JK) >= 13) GO TO 5300
       KLAYTROP(JL) =  KLAYTROP(JL) + 1
 

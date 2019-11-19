@@ -610,15 +610,6 @@ IF (LSRTM .AND. NMCICA /= 0) THEN
    LLREDURAD=.TRUE.
 ENDIF
 
-<<<<<<< HEAD
-=======
-IF ((LSRTM.OR.LRAY).AND.(RADGR > 0 .OR. RADSN > 0)) THEN
-   WRITE(UNIT=KULOUT,&
-        & FMT='('' WITH LRAY OR LSRTM, AVOID RADGR, RADSN > 0'',&
-        & '' CALL ABORT'')')
-   CALL ABOR1(' ABOR1 CALLED SUECRAD')
-ENDIF
-
 ! Default in-cloud water content fractional standard deviation
 RCLOUD_FRAC_STD = 1.0_JPRB
 
@@ -627,7 +618,6 @@ RCLOUD_FRAC_STD = 1.0_JPRB
 ! value. Set to TRUE to leave this bug in.
 LFU_LW_ICE_OPTICS_BUG = .TRUE.
 
->>>>>>> mf-CY46T1_bf.02
 !- Inhomogeneity factors in LW and SW (0=F, 1=0.7 in both, 2=Barker's, 3=Cairns)
 NINHOM = 0          ! before 32R1 default=1
 NLAYINH= 0
