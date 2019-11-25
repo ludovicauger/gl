@@ -175,12 +175,8 @@ INTEGER,SAVE :: NWETLBDAS,                     & ! Number of Lbda_s,
                                                  ! and XKER_RWETH tables
 REAL,DIMENSION(:,:), SAVE, ALLOCATABLE         &
                          :: XKER_SWETH,        & ! Normalized kernel for SWETH
-<<<<<<< HEAD
                             XKER_GWETH           ! Normalized kernel for GWETH
-REAL,SAVE :: XFRMIN(40)                          ! Parmeters to modify melt and growth of graupels etc.
-=======
-                            XKER_GWETH,        & ! Normalized kernel for GWETH
                             XKER_RWETH           ! Normalized kernel for RWETH
->>>>>>> mf-CY46T1_bf.02
+REAL,SAVE :: XFRMIN(40)                          ! Parmeters to modify melt and growth of graupels etc.
 !
 END MODULE MODD_RAIN_ICE_PARAM

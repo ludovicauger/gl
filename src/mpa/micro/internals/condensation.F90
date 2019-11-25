@@ -2,12 +2,9 @@
     SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,         &
        HFRAC_ICE,                                                                      &
        PPABS, PZZ, PT, PRV, PRC, PRI, PRS, PRG, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,&
-<<<<<<< HEAD
-       OSIGMAS, OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT, &
-       YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT )
-=======
-       OSIGMAS, OCND2, PSIGQSAT, PLV, PLS, PCPH  )
->>>>>>> mf-CY46T1_bf.02
+       OSIGMAS, OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT,        &
+       YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT,                                                  &
+       PLV, PLS, PCPH  )
     USE PARKIND1, ONLY : JPRB
     USE MODD_SPP_TYPE
     USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -70,14 +67,10 @@
 !!                              Set ZCOND to zero if PCLDFR==0
 !!                              Safety limitation to .99*Pressure for saturation vapour pressure
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-<<<<<<< HEAD
-!!      2014-11 K.I Ivarsson: add possibility to run with OCND2 option
-!!      2018-02 K.I Ivarsson: Some modificatons of OCND2 option, mainly for optimation - new outputs
-!!      2019-06 W.C. de Rooy: Mods for new set up statistical cloud scheme
-=======
 !!      2014-11 K.I Ivarsson add possibility to run with OCND2 option
 !!      2016-11 S. Riette: use HFRAC_ICE, output adjusted state
->>>>>>> mf-CY46T1_bf.02
+!!      2018-02 K.I Ivarsson: Some modificatons of OCND2 option, mainly for optimation - new outputs
+!!      2019-06 W.C. de Rooy: Mods for new set up statistical cloud scheme
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -90,7 +83,7 @@ USE MODD_TIWMX
 USE MODD_RAIN_ICE_PARAM
 USE MODI_ICECLOUD
 USE MODI_TIWMX
-USE YOMPARAR  ,ONLY : YRPARAR
+USE MODD_CTURB, ONLY : LSTATNW
 
 !
 IMPLICIT NONE
@@ -152,13 +145,6 @@ REAL, DIMENSION(KIU,KJU,KKU), OPTIONAL, INTENT(IN)    :: PCPH
 INTEGER  :: JI, JJ, JK, JKP, JKM, IKTB, IKTE    ! loop index
 REAL, DIMENSION(KIU,KJU,KKU) :: ZTLK, ZRT       ! work arrays for T_l and total water mixing ratio
 REAL, DIMENSION(KIU,KJU,KKU) :: ZL              ! length scale
-<<<<<<< HEAD
-INTEGER, DIMENSION(KIU,KJU)  :: ITPL            ! top levels of troposphere
-REAL,    DIMENSION(KIU,KJU)  :: ZTMIN           ! minimum Temp. related to ITPL
-!
-REAL :: ZTEMP, ZLV, ZLS, ZPV, ZQSL, ZPIV, ZQSI, ZFRAC, ZCOND, ZCPD ! thermodynamics
-REAL :: ZLL, DZZ, ZZZ                           ! used for length scales
-=======
 REAL, DIMENSION(KIU,KJU,KKU) :: ZFRAC           ! Ice fraction
 INTEGER, DIMENSION(KIU,KJU)  :: ITPL            ! top levels of troposphere 
 REAL,    DIMENSION(KIU,KJU)  :: ZTMIN           ! minimum Temp. related to ITPL
@@ -166,7 +152,6 @@ REAL,    DIMENSION(KIU,KJU)  :: ZTMIN           ! minimum Temp. related to ITPL
 REAL, DIMENSION(KIU,KJU,KKU) :: ZLV, ZLS, ZCPD
 REAL :: ZTEMP, ZPV, ZQSL, ZPIV, ZQSI, ZCOND, ZLVS ! thermodynamics
 REAL :: ZLL, DZZ, ZZZ                           ! used for length scales 
->>>>>>> mf-CY46T1_bf.02
 REAL :: ZAH, ZA, ZB, ZSBAR, ZQ1, ZSIGMA, ZDRW, ZDTL, ZSIG_CONV ! related to computation of Sig_s
 REAL :: ZRIOLD
 
@@ -210,11 +195,6 @@ REAL :: ZINC,ZMU,ZVAL
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CONDENSATION',0,ZHOOK_HANDLE)
-<<<<<<< HEAD
-ASSOCIATE(LSTATNW=>YRPARAR%LSTATNW)
-=======
-
->>>>>>> mf-CY46T1_bf.02
 IKTB=1+JPVEXT
 IKTE=KKU-JPVEXT
 
@@ -417,9 +397,9 @@ DO JK=IKTB,IKTE
                ZDZFACT= MAX(0.5,MIN(1.5,((PZZ(JI,JJ,JK-1) - PZZ(JI,JJ,JK)))*0.8/ZDZREF))
             ENDIF
           IF (LSTATNW) THEN
-               ZSIGMA = SQRT((PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZDZFACT*ZQSL*ZA)**2)
+               ZSIGMA = SQRT((PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JI)*ZDZFACT*ZQSL*ZA)**2)
           ELSE
-               ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (PSIGQSAT*ZDZFACT*ZQSL*ZA)**2)
+               ZSIGMA = SQRT((2*PSIGS(JI,JJ,JK))**2 + (ZSIGQSAT(JI)*ZDZFACT*ZQSL*ZA)**2)
           ENDIF
         ELSE
           IF (LSTATNW) THEN
@@ -434,19 +414,11 @@ DO JK=IKTB,IKTE
         ZDRW   =  ZRT(JI,JJ,JKP) - ZRT(JI,JJ,JKM)
         ZDTL   =  ZTLK(JI,JJ,JKP) - ZTLK(JI,JJ,JKM) + XG/ZCPD(JI,JJ,JK) * DZZ
         ZLL = ZL(JI,JJ,JK)
-<<<<<<< HEAD
-! standard deviation due to convection
-        ZSIG_CONV =0.
-        IF( SIZE(PMFCONV) /= 0) &
-             ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA
-! zsigma should be of order 4.e-4 in lowest 5 km of atmosphere
-=======
         ! standard deviation due to convection   
         ZSIG_CONV =0.
         IF( SIZE(PMFCONV) /= 0) &
              ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA 
         ! zsigma should be of order 4.e-4 in lowest 5 km of atmosphere
->>>>>>> mf-CY46T1_bf.02
         ZSIGMA =  SQRT( MAX( 1.E-25, ZCSIGMA * ZCSIGMA * ZLL*ZLL/(DZZ*DZZ)*(&
              ZA*ZA*ZDRW*ZDRW - 2.*ZA*ZB*ZDRW*ZDTL + ZB*ZB*ZDTL*ZDTL) + &
              ZSIG_CONV * ZSIG_CONV ) )
@@ -480,21 +452,12 @@ DO JK=IKTB,IKTE
       ZRCOLD=PRC(JI,JJ,JK)
       ZRIOLD=PRI(JI,JJ,JK)
 
-<<<<<<< HEAD
-      PRC(JI,JJ,JK) = (1.-ZFRAC) * ZCOND ! liquid condensate
-      IF(.NOT.OCND2) PRI(JI,JJ,JK) = ZFRAC * ZCOND   ! solid condensate
-
-      ZLWINC = PRC(JI,JJ,JK) - ZRCOLD
-      IF(OCND2)THEN
-
-=======
       IF(.NOT. OCND2) THEN
         PRC(JI,JJ,JK) = (1.-ZFRAC(JI,JJ,JK)) * ZCOND ! liquid condensate
         PRI(JI,JJ,JK) = ZFRAC(JI,JJ,JK) * ZCOND   ! solid condensate
       ELSE
          PRC(JI,JJ,JK) = (1.-ZFRAC(JI,JJ,JK)) * ZCOND ! liquid condensate
          !
->>>>>>> mf-CY46T1_bf.02
 !        This check is mainly for noise reduction :
 !        -------------------------
          IF(ABS(ZLWINC)>1.0E-12  .AND.  ESATW(PT(JI,JJ,JK)) < PPABS(JI,JJ,JK)*0.5 )THEN
@@ -537,8 +500,6 @@ DO JK=IKTB,IKTE
          PCLDFR(JI,JJ,JK) = MIN(1., ZDUM2 + (0.5*ZDUM3+0.5)*ZDUM4) ! Rad cloud
       ENDIF ! End OCND2
 
-<<<<<<< HEAD
-=======
          ZDUM4 = MAX(0.,MIN(1.,1.5*ZDUM4*SQRT(ZZZ)/ZQSI)) ! clould ice+solid 
                                                             ! precip. water factor 
          PCLDFR(JI,JJ,JK) = MIN(1., ZDUM2 + (0.9*ZDUM3+0.1)*ZDUM4) ! Rad cloud
@@ -550,7 +511,6 @@ DO JK=IKTB,IKTE
                                   & /ZCPD(JI,JJ,JK)
       PRV(JI,JJ,JK) = ZRT(JI,JJ,JK) - PRC(JI,JJ,JK) - PRI(JI,JJ,JK)*ZPRIFACT
      
->>>>>>> mf-CY46T1_bf.02
 ! s r_c/ sig_s^2
 !    PSIGRC(JI,JJ,JK) = PCLDFR(JI,JJ,JK)  ! use simple Gaussian relation
 !
@@ -569,6 +529,5 @@ DO JK=IKTB,IKTE
   END DO
 END DO
 !
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('CONDENSATION',1,ZHOOK_HANDLE)
 END SUBROUTINE CONDENSATION

@@ -1,26 +1,16 @@
 !     ##########################################################################
-<<<<<<< HEAD
-      SUBROUTINE ICE_ADJUST (KKA,KKU,KKL,KRR, KMI, HFMFILE, HLUOUT, HRAD,      &
-                             HTURBDIM, OSUBG_COND, OSIGMAS, OCND2,  LHGT_QS,   &
-                             PTSTEP, PSIGQSAT,                                 &
-                             YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT,                   &
-                             PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
-                             PCF_MF,PRC_MF,PRI_MF,PICLDFR, PWCLDFR,            &
-                             PSSIO, PSSIU, PIFR,                               &
-                             PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
-                             PRRT, PRRS, PRIT, PRIS, PRST,PRSS, PRGT, PRGS,    &
-                             YDDDH,PRHT, PRHS       )
-=======
       SUBROUTINE ICE_ADJUST (KKA, KKU, KKL, KRR, HFRAC_ICE,                    &
-                             HBUNAME, OSUBG_COND, OSIGMAS, OCND2,              &
+                             HBUNAME, OSUBG_COND, OSIGMAS, OCND2, LHGT_QS,     &
                              PTSTEP, PSIGQSAT,                                 &
+                             YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT,                  &
                              PRHODJ, PEXNREF, PSIGS, PMFCONV, PPABST, PZZ,     &
                              PEXN, PCF_MF, PRC_MF, PRI_MF,                     &
+                             PICLDFR, PWCLDFR,                                 &
+                             PSSIO, PSSIU, PIFR,                               & 
                              PRV, PRC, PRVS, PRCS, PTH, PTHS, PSRCS, PCLDFR,   &
                              PRR, PRI, PRIS, PRS, PRG,                         &
                              PRH, POUT_RV, POUT_RC, POUT_RI, POUT_TH,          &
                              YDDDH, YDLDDH, YDMDDH)
->>>>>>> mf-CY46T1_bf.02
       USE PARKIND1, ONLY : JPRB
       USE MODD_SPP_TYPE
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
@@ -101,16 +91,13 @@
 !!      J.Pergaud and S.Malardel Add EDKF case
 !!      S. Riette ice for EDKF
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-<<<<<<< HEAD
-!!      2018-02 K.I.Ivarsson : More outputs for OCND2 option
-=======
 !!      2016-07 S. Riette: adjustement is now realized on state variables (PRV, PRC, PRI, PTH)
 !!                         whereas tendencies are still applied on S variables.
 !!                         This modification allows to call ice_adjust on T variable
 !!                         or to call it on S variables
 !!      2016-11 S. Riette: all-or-nothing adjustment now uses condensation
+!!      2018-02 K.I.Ivarsson : More outputs for OCND2 option
 !!
->>>>>>> mf-CY46T1_bf.02
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -135,18 +122,8 @@ INTEGER,                  INTENT(IN)    :: KKA  !near ground array index
 INTEGER,                  INTENT(IN)    :: KKU  !uppest atmosphere array index
 INTEGER,                  INTENT(IN)    :: KKL  !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)    :: KRR      ! Number of moist variables
-<<<<<<< HEAD
-INTEGER,                  INTENT(IN)    :: KMI      ! Model index 
-CHARACTER(LEN=*),         INTENT(IN)    :: HFMFILE  ! Name of the output FM-file
-CHARACTER(LEN=*),         INTENT(IN)    :: HLUOUT   ! Output-listing name for
-                                                    ! model n
-CHARACTER(LEN=4),         INTENT(IN)    :: HTURBDIM ! Dimensionality of the
-                                                    ! turbulence scheme
-CHARACTER(LEN=4),         INTENT(IN)    :: HRAD     ! Radiation scheme name
-=======
 CHARACTER*1,              INTENT(IN)    :: HFRAC_ICE
 CHARACTER*4,              INTENT(IN)    :: HBUNAME  ! Name of the budget
->>>>>>> mf-CY46T1_bf.02
 LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid 
                                                     ! Condensation
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
@@ -184,6 +161,13 @@ REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PSRCS   ! Second-order flux
                                                    ! s'rc'/2Sigma_s2 at time t+1
                                                    ! multiplied by Lambda_3
 REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PCLDFR  ! Cloud fraction          
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PICLDFR ! ice cloud fraction
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PWCLDFR ! water or mixed-phase cloud fraction
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIO  ! Super-saturation with respect to ice in the  
+                                                      ! supersaturated fraction
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIU  ! Sub-saturation with respect to ice in the  
+                                                      ! subsaturated fraction 
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PIFR   ! ! Ratio cloud ice moist part to dry part 
 !
 REAL, DIMENSION(:,:,:),  INTENT(INOUT)::  PRIS ! Cloud ice  m.r. at t+1
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRR  ! Rain water m.r. to adjust
@@ -196,20 +180,8 @@ REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_RC ! Adjusted value
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_RI ! Adjusted value
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_TH ! Adjusted value
 TYPE(TYP_DDH)         , INTENT(INOUT) ::  YDDDH
-<<<<<<< HEAD
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHT ! Hail       m.r. at t
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHS ! Hail       m.r. at t+1
-REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PICLDFR ! ice cloud fraction
-REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PWCLDFR ! water or mixed-phase cloud fraction
-REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIO  ! Super-saturation with respect to ice in the  
-                                                      ! supersaturated fraction
-REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIU  ! Sub-saturation with respect to ice in the  
-                                                      ! subsaturated fraction 
-REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PIFR   ! ! Ratio cloud ice moist part to dry part 
-=======
 TYPE(TLDDH)         , INTENT(IN) ::  YDLDDH
 TYPE(TMDDH)         , INTENT(IN) ::  YDMDDH
->>>>>>> mf-CY46T1_bf.02
 !
 !*       0.2   Declarations of local variables :
 !
@@ -307,26 +279,13 @@ DO JITER =1,ITERMAX
 !       ZW8(:,:,1) =  ZW2(:,:,1)                       ! but don't do this for the lowest model
 !       ZW8(:,:,2) =  ZW2(:,:,2)                       ! level (Hail not concidered yet)
  
-<<<<<<< HEAD
-       CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL,               &
-            PPABST, PZZ, ZT, ZW3, ZW1, ZW2, ZW4, ZW5, PSIGS, PMFCONV, PCLDFR, PSRCS,      &
-            .TRUE., OSIGMAS, OCND2 ,LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,        &
-            PSIGQSAT, YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT )
-!*       3.2    compute the variation of mixing ratio
-!
-                                                      !         Rc - Rc*
-    ZW1(:,:,:) = (ZW1(:,:,:)/PTSTEP) - PRCS(:,:,:)       ! Pcon = ----------
-                                                      !         2 Delta t
-
-    ZW2(:,:,:) = (ZW2(:,:,:)/PTSTEP) - PRIS(:,:,:)       ! idem ZW1 but for Ri
-
-=======
        CALL CONDENSATION(IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL, &
          HFRAC_ICE,                                                        &
          PPABST, PZZ, ZT, ZRV, ZRC, ZRI, PRS, PRG, PSIGS, PMFCONV, PCLDFR, &
          PSRCS, .TRUE., OSIGMAS,                                           &
-         OCND2, PSIGQSAT, PLV=ZLV, PLS=ZLS, PCPH=ZCPH)
->>>>>>> mf-CY46T1_bf.02
+         OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,             &
+         PSIGQSAT, YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT,                         &
+         PLV=ZLV, PLS=ZLS, PCPH=ZCPH)
   ELSE
     !
     !*       4.     ALL OR NOTHING CONDENSATION SCHEME
@@ -337,7 +296,9 @@ DO JITER =1,ITERMAX
          HFRAC_ICE,                                                        &
          PPABST, PZZ, ZT, ZRV, ZRC, ZRI, PRS, PRG, ZSIGS, PMFCONV, PCLDFR, &
          PSRCS, .TRUE., OSIGMAS=.TRUE.,                                    &
-         OCND2=OCND2, PSIGQSAT=0., PLV=ZLV, PLS=ZLS, PCPH=ZCPH)
+         OCND2=OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,       &
+         PSIGQSAT=0., YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT, &
+         PLV=ZLV, PLS=ZLS, PCPH=ZCPH)
   ENDIF
 ENDDO         ! end of the iterative loop
 !

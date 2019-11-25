@@ -47,16 +47,11 @@
 !!    AUTHOR
 !!    ------
 !!      O.Riviere   17/07/08     * Meteo France *
-<<<<<<< HEAD
-!!      F.Voitus    18/07/17   Introduction of new DDH structure YDDH 
-!!
-=======
 !!      
 !!
 !!    MODIFICATIONS
 !!    -------------
 !!      F.Voitus    16/05/17  : Introduction of new DDH superstructure for budget
->>>>>>> mf-CY46T1_bf.02
 !!
 !-------------------------------------------------------------------------------
 
@@ -65,15 +60,11 @@
 USE MODDB_INTBUDGET,ONLY:TAB_VARMULT,TVARSM,CVARNAME,NLON
 USE DDH_MIX, ONLY:NFLEVGDDH,NPROMADDH,ADD_FIELD_3D,  &
                  & TYP_DDH, NEW_ADD_FIELD_3D ! reference is Arpege
-<<<<<<< HEAD
-USE YOMLDDH, ONLY : YRLDDH
-=======
 USE OML_MOD, ONLY : OML_MY_THREAD
 USE YOMLDDH, ONLY : TLDDH
 USE YOMMDDH, ONLY : TMDDH
 
 
->>>>>>> mf-CY46T1_bf.02
 IMPLICIT NONE
 !
 !
@@ -94,18 +85,10 @@ LOGICAL :: LINST,LDDH
 INTEGER::IINCR,JLON,JLEV,IFDIA,IOFF
 CHARACTER (LEN=4) :: CLPROC
 CHARACTER (LEN=11) :: CLDDH
-<<<<<<< HEAD
-
-=======
->>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('BUDGET',0,ZHOOK_HANDLE)
 
-<<<<<<< HEAD
-=======
-
->>>>>>> mf-CY46T1_bf.02
 IFDIA=SIZE(PVARS,1)
 ZVARS(:,:)=0.
 IF (SIZE(PVARS,3)==NFLEVGDDH+2) THEN
@@ -115,12 +98,8 @@ ELSE
 ENDIF
 
 CLPROC=HBUVAR(1:4)
-<<<<<<< HEAD
 
-IF (YRLDDH%LDDH_OMP) THEN
-=======
 IF (YDLDDH%LDDH_OMP) THEN
->>>>>>> mf-CY46T1_bf.02
   CLDDH='T'//YDDDH%YVARMULT(KBUDN)%CNAME//CLPROC
 ELSE
   CLDDH='T'//CVARNAME(KBUDN)//CLPROC
@@ -134,11 +113,7 @@ ENDIF
 
 !1. Substraction of value at previous process and updates PVARSM
 
-<<<<<<< HEAD
-IF (YRLDDH%LDDH_OMP) THEN
-=======
 IF (YDLDDH%LDDH_OMP) THEN
->>>>>>> mf-CY46T1_bf.02
   IF (CLPROC=='INIF') THEN
     DO JLEV=1,NFLEVGDDH
       DO JLON=1,IFDIA
@@ -180,11 +155,7 @@ ENDIF
 !3. CONVERSION
 ! converting to desired budget variables
 
-<<<<<<< HEAD
-IF (YRLDDH%LDDH_OMP) THEN
-=======
 IF (YDLDDH%LDDH_OMP) THEN
->>>>>>> mf-CY46T1_bf.02
   ZVARS(:,:)=ZVARS(:,:)*YDDDH%YVARMULT(KBUDN)%RVAL(:,:)
 ELSE
   ZVARS(:,:)=ZVARS(:,:)*TAB_VARMULT(KBUDN)%VARMULT(:,:)

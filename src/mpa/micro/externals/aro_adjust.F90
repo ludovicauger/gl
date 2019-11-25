@@ -1,25 +1,16 @@
 !     ######spl
-<<<<<<< HEAD
-      SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT,  &
-                                  NGFL_EZDIAG, &
-                                  OSUBG_COND, OSIGMAS, OCND2, LHGT_QS, &
-=======
       SUBROUTINE  ARO_ADJUST(KKA,KKU,KKL,KLON,KLEV,  KRR,  &
+                                  NGFL_EZDIAG, &
                                   HFRAC_ICE, OSUBG_COND, OSIGMAS, &
-                                  CMICRO, OCND2, &
->>>>>>> mf-CY46T1_bf.02
+                                  CMICRO, OCND2, LHGT_QS, &
                                   PTSTEP, PSIGQSAT, &
                                   PZZF, PRHODJ, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PMFCONV, PRC_MF, PRI_MF, PCF_MF, &
-<<<<<<< HEAD
-                                  PTHS, PRS,  PSRCS, PCLDFR, &
-                                  PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, YDDDH, &
-                                  PGP2DSPP,PEZDIAG)
-=======
                                   PTHS, PRS,  PSRCS, PCLDFR,&
+                                  PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, &
+                                  PGP2DSPP,PEZDIAG, &
                                   YDDDH,YDLDDH,YDMDDH)
->>>>>>> mf-CY46T1_bf.02
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -84,12 +75,9 @@
 !!      T. Kovacic  11-05-05, Call to budgets for NEGA1_
 !!      S. Riette ice for EDKF
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
-<<<<<<< HEAD
-!!      2018-02 K.I Ivarsson : More outputs from OCND2 option
-=======
 !!      2016-11 S. Riette: new ice_adjust interface, add OLD3/OLD4 schemes
+!!      2018-02 K.I Ivarsson : More outputs from OCND2 option
 !!
->>>>>>> mf-CY46T1_bf.02
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -124,12 +112,8 @@ INTEGER,                  INTENT(IN)   :: KKL    !vert. levels type 1=MNH -1=ARO
 INTEGER,                  INTENT(IN)   :: KLON     !NPROMA under CPG
 INTEGER,                  INTENT(IN)   :: KLEV     !Number of vertical levels
 INTEGER,                  INTENT(IN)   :: KRR      ! Number of moist variables
-<<<<<<< HEAD
-INTEGER,                  INTENT(IN)   :: KTCOUNT  ! Temporal loop counter
 INTEGER,                  INTENT(IN)   :: NGFL_EZDIAG  ! Diagnostic array dimension
-=======
 CHARACTER*1,              INTENT(IN)   :: HFRAC_ICE
->>>>>>> mf-CY46T1_bf.02
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 LOGICAL,                  INTENT(IN)   :: OSIGMAS  ! Switch for Sigma_s:
                                         ! use values computed in CONDENSATION
@@ -181,20 +165,7 @@ TYPE(TMDDH), INTENT(IN) :: YDMDDH
 !
 !*       0.2   Declarations of local variables :
 
-<<<<<<< HEAD
-CHARACTER(LEN=4)          :: HCLOUD   ! kind of cloud
-                                                   ! paramerization
-
-INTEGER                   :: KMI      ! Model index
-CHARACTER(LEN=4)          :: HFMFILE  ! Name of the output FM-file
-CHARACTER(LEN=4)          :: HLUOUT   ! Output-listing name for
-                                                   ! model n
-CHARACTER(LEN=4)          :: HRAD     ! Radiation scheme name
-CHARACTER(LEN=4)          :: HTURBDIM ! Dimensionality of the
-                                                   ! turbulence scheme
-=======
 CHARACTER*4               :: HBUNAME  ! Name of the budget
->>>>>>> mf-CY46T1_bf.02
 !
 INTEGER :: JRR           ! Loop index for the moist and scalar variables
 !
@@ -208,7 +179,7 @@ REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZZZ
 !REAL  :: ZMASSPOS                   ! total mass  for one water category
 !                                    ! after removing the negative values
 !REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
-
+!
 TYPE(TSPP_CONFIG_MPA) :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 !
 !
@@ -219,14 +190,6 @@ TYPE(TSPP_CONFIG_MPA) :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_ADJUST',0,ZHOOK_HANDLE)
-
-<<<<<<< HEAD
-HCLOUD='ICE3'
-HFMFILE=' '
-HLUOUT= ' '
-HRAD='NONE'
-HTURBDIM='1DIM'
-KMI=1
 
 ! Copy SPP settings
 IF ( YSPP_CONFIG%LSPP ) THEN
@@ -253,10 +216,7 @@ IF ( YSPP_CONFIG%LSPP ) THEN
 
 ENDIF 
 
-
-=======
 HBUNAME='DEPI'
->>>>>>> mf-CY46T1_bf.02
 !
 !*       2.     TRANSFORMATION INTO PHYSICAL TENDENCIES
 !               ---------------------------------------
@@ -383,20 +343,6 @@ END SELECT
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & OCND2=OCND2,  LHGT_QS=LHGT_QS, &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
-<<<<<<< HEAD
-        & YSPP_PSIGQSAT=YSPP_PSIGQSAT, &
-        & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &
-        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
-        & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
-        & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
-        & PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
-        & PIFR=PIFR, PSSIO=PSSIO, PSSIU=PSSIU  , & 
-        & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
-        & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
-        & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
-        & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6) ,YDDDH=YDDDH)
-=======
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PEXN=PEXNREF, PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
@@ -407,29 +353,15 @@ END SELECT
         & PRI=PRS(:,:,:,4)*2*PTSTEP, PRIS=PRS(:,:,:,4), &
         & PRS=PRS(:,:,:,5)*2*PTSTEP, &
         & PRG=PRS(:,:,:,6)*2*PTSTEP, &
+        & YSPP_PSIGQSAT=YSPP_PSIGQSAT, &
+        & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &
         & YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
->>>>>>> mf-CY46T1_bf.02
     ELSE
       CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,&
         & HFRAC_ICE=HFRAC_ICE, HBUNAME=HBUNAME,    &
         & OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
         & OCND2=OCND2, LHGT_QS=LHGT_QS,  &
         & PTSTEP=2*PTSTEP,PSIGQSAT=PSIGQSAT, &
-<<<<<<< HEAD
-        & YSPP_PSIGQSAT=YSPP_PSIGQSAT, &
-        & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &
-        & PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
-        & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
-        & PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
-        & PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
-        & PIFR=PIFR, PSSIO=PSSIO, PSSIU=PSSIU, & 
-        & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
-        & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
-        & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
-        & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
-        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6), YDDDH=YDDDH,       &
-        & PRHT=PRT(:,:,:,7), PRHS=PRS(:,:,:,7) )
-=======
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PEXN=PEXNREF, PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
@@ -441,8 +373,9 @@ END SELECT
         & PRS=PRS(:,:,:,5)*2*PTSTEP, &
         & PRG=PRS(:,:,:,6)*2*PTSTEP, &
         & PRH=PRS(:,:,:,7)*2*PTSTEP, &
+        & YSPP_PSIGQSAT=YSPP_PSIGQSAT, &
+        & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &
         & YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
->>>>>>> mf-CY46T1_bf.02
     ENDIF
 
  CALL CLEAR_SPP_TYPE(YSPP_PSIGQSAT)

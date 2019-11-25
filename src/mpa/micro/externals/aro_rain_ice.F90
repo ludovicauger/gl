@@ -1,11 +1,7 @@
 !     ######spl
       SUBROUTINE  ARO_RAIN_ICE(KKA,KKU,KKL,KLON,KLEV,  KRR, KTCOUNT, KSPLITR,&
-<<<<<<< HEAD
                                   KEZDIAG, &
-                                  OSUBG_COND, CSUBG_AUCV_RC,OSEDIC, CSEDIM, &
-=======
                                   OSUBG_COND, CSUBG_AUCV_RC,OSEDIC, CSEDIM, CMICRO, &
->>>>>>> mf-CY46T1_bf.02
                                   PTSTEP, PDZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS,PCLDFR, &
                                   PTHS, PRS, PEVAP,  &
@@ -14,13 +10,8 @@
                                   OCND2, LKOGAN, LMODICEDEP,&
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH,PFPR,     &
-<<<<<<< HEAD
-                                  CSUBG_RC_RR_ACCR, CSUBG_RR_EVAP, CSUBG_RPR_PDF, YDDDH, &
-                                  PGP2DSPP,PEZDIAG)
-
-=======
+                                  PGP2DSPP,PEZDIAG, &
                                   YDDDH, YDLDDH, YDMDDH)
->>>>>>> mf-CY46T1_bf.02
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ##########################################################################
@@ -86,12 +77,9 @@
 !!      2012-02 Y. Seity,  add possibility to run with reversed vertical levels
 !!      2013-11, D. Degrauwe: Export upper-air precipitation fluxes PFPR.
 !!      2013-11 S. Riette, subgrid precipitation
-<<<<<<< HEAD
-!!      2018-02 K.I: Ivarsson: More inputs to OCND2-option for saving computing time.
-=======
 !!      2014-11 S. Riette, ICE3/ICE4 modified, old versions under OLD3/OLD4
+!!      2018-02 K.I: Ivarsson: More inputs to OCND2-option for saving computing time.
 !!
->>>>>>> mf-CY46T1_bf.02
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -108,12 +96,10 @@ USE MODD_BUDGET
 USE MODI_BUDGET
 !
 USE MODI_RAIN_ICE
-<<<<<<< HEAD
+!
 USE SPP_MOD, ONLY : YSPP_CONFIG,YSPP
-
-=======
+!
 USE MODI_RAIN_ICE_OLD
->>>>>>> mf-CY46T1_bf.02
 !
 USE DDH_MIX , ONLY : TYP_DDH
 USE YOMLDDH , ONLY : TLDDH
@@ -193,15 +179,8 @@ REAL, DIMENSION(KLON,1), INTENT(OUT)       :: PINPRG! Graupel instant precip
 REAL, DIMENSION(KLON,1), INTENT(OUT)       :: PINPRH! Hail instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
 REAL, DIMENSION(KLON,1,KLEV,KRR), INTENT(INOUT) :: PFPR ! upper-air precip
-<<<<<<< HEAD
-CHARACTER*80, INTENT(IN) :: CSUBG_RC_RR_ACCR
-CHARACTER*80, INTENT(IN) :: CSUBG_RR_EVAP
-CHARACTER*80, INTENT(IN) :: CSUBG_RPR_PDF
 REAL, DIMENSION(KLON,YSPP%N2D), TARGET, INTENT(INOUT) :: PGP2DSPP
 REAL, DIMENSION(KLON,KLEV,KEZDIAG), INTENT(INOUT) :: PEZDIAG
-
-=======
->>>>>>> mf-CY46T1_bf.02
 !
 TYPE(TYP_DDH), INTENT(INOUT) :: YDDDH
 TYPE(TLDDH), INTENT(IN) :: YDLDDH
@@ -223,12 +202,9 @@ REAL  :: ZMASSPOS                   ! total mass  for one water category
                                     ! after removing the negative values
 REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 
-<<<<<<< HEAD
 TYPE(TSPP_CONFIG_MPA) :: YSPP_ICENU,YSPP_KGN_ACON,YSPP_KGN_SBGR
 
-=======
 LOGICAL, DIMENSION(KLON, 1, KLEV) :: LLMICRO !mask to limit computation
->>>>>>> mf-CY46T1_bf.02
 !
 !
 !------------------------------------------------------------------------------
@@ -241,7 +217,6 @@ IF (LHOOK) CALL DR_HOOK('ARO_RAIN_ICE',0,ZHOOK_HANDLE)
 ZINPRC=0.
 PINPRH=0.
 
-<<<<<<< HEAD
 ! Copy SPP settings
 IF ( YSPP_CONFIG%LSPP ) THEN
 
@@ -274,8 +249,6 @@ IF ( YSPP_CONFIG%LSPP ) THEN
 
 ENDIF
 
-
-=======
 !Mask to limit computation
 IF ( KRR == 7 ) THEN
   LLMICRO(:,:,:)=                          &
@@ -293,7 +266,6 @@ ELSE IF( KRR == 6 ) THEN
                 PRT(:,:,:,5)>XRTMIN(5) .OR. &
                 PRT(:,:,:,6)>XRTMIN(6)
 END IF
->>>>>>> mf-CY46T1_bf.02
 
 
 !
@@ -418,14 +390,6 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH',YDDDH
 !
 !
 !
-<<<<<<< HEAD
-IF (KRR==7) THEN
-    CALL RAIN_ICE( OSEDIC=OSEDIC, OCND2=OCND2, LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
-                 &  HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
-                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
-                 &  PTSTEP=2*PTSTEP, &
-                 &  KMI=KMI, KRR=KRR,                            &
-=======
 IF (CMICRO=='ICE4') THEN
     CALL RAIN_ICE(  KLON, 1, KLEV, COUNT(LLMICRO), &
                  &  OSEDIC=OSEDIC, OCND2=OCND2, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
@@ -469,47 +433,18 @@ ELSEIF (CMICRO=='OLD4') THEN
     CALL RAIN_ICE_OLD( OSEDIC=OSEDIC, OCND2=OCND2, LGRSN=LGRSN, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, KRR=KRR,                              &
->>>>>>> mf-CY46T1_bf.02
                  &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
-<<<<<<< HEAD
-                 &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
-                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
-                 &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
-                 &  PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
-                 &  PSSIO=PSSIO, PSSIU=PSSIU, PIFR=PIFR,   & 
-=======
                  &  PRRT=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5), &
                  &  PRGT=PRT(:,:,:,6),       &
->>>>>>> mf-CY46T1_bf.02
                  &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
                  &  PRRS=PRS(:,:,:,3),&
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
                  &  PINPRC=ZINPRC,PINPRR=PINPRR,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
-<<<<<<< HEAD
-                 &  PRHM=PRT(:,:,:,7),PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
-                 &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF,YDDDH=YDDDH, &
-                 &  YSPP_ICENU=YSPP_ICENU, &
-                 &  YSPP_KGN_ACON=YSPP_KGN_ACON, &
-                 &  YSPP_KGN_SBGR=YSPP_KGN_SBGR)
-ELSE
-      CALL RAIN_ICE ( OSEDIC=OSEDIC, OCND2=OCND2, LKOGAN=LKOGAN, LMODICEDEP=LMODICEDEP, &
-                 &  HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
-                 &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
-                 &  PTSTEP=2*PTSTEP, &
-                 &  KMI=KMI, KRR=KRR,                             &
-                 &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
-                 &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
-                 &  PRAINFR=ZRAINFR, PHLC_HCF=ZHLC_HCF, PHLC_LCF=ZHLC_LCF, &
-                 &  PHLC_HRC=ZHLC_HRC, PHLC_LRC=ZHLC_LRC, &
-                 &  PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
-                 &  PSSIO=PSSIO, PSSIU=PSSIU, PIFR=PIFR,   & 
-=======
                  &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
                  &  YDDDH=YDDDH,YDLDDH=YDLDDH,YDMDDH=YDMDDH )
 ELSE
@@ -518,7 +453,6 @@ ELSE
                  &  PTSTEP=2*PTSTEP, KRR=KRR,                              &
                  &  PDZZ=PDZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
                  &  PPABST=PPABSM, PCIT=PCIT, PCLDFR=PCLDFR,  &
->>>>>>> mf-CY46T1_bf.02
                  &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
                  &  PRRT=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5), &
@@ -529,15 +463,7 @@ ELSE
                  &  PINPRC=ZINPRC,PINPRR=PINPRR,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &          
-<<<<<<< HEAD
-                 &  HSUBG_RC_RR_ACCR=CSUBG_RC_RR_ACCR, HSUBG_RR_EVAP=CSUBG_RR_EVAP, &
-                 &  HSUBG_RPR_PDF=CSUBG_RPR_PDF,YDDDH=YDDDH, &
-                 &  YSPP_ICENU=YSPP_ICENU, &
-                 &  YSPP_KGN_ACON=YSPP_KGN_ACON, &
-                 &  YSPP_KGN_SBGR=YSPP_KGN_SBGR)
-=======
                  &  YDDDH=YDDDH,YDLDDH=YDLDDH,YDMDDH=YDMDDH )
->>>>>>> mf-CY46T1_bf.02
 ENDIF
 !add ZINPRC in PINPRR
 PINPRR=PINPRR+ZINPRC

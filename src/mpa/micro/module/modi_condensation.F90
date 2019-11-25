@@ -7,13 +7,9 @@ INTERFACE
        SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE, KKL,&
           HFRAC_ICE, &
           PPABS, PZZ, PT, PRV, PRC, PRI, PRS, PRG, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI,&
-<<<<<<< HEAD
           OSIGMAS, OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR, PSIGQSAT,&
-          YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT )
-USE MODD_SPP_TYPE
-=======
-          OSIGMAS, OCND2, PSIGQSAT, PLV, PLS, PCPH)
->>>>>>> mf-CY46T1_bf.02
+          YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT,&
+          PLV, PLS, PCPH)
 !
 INTEGER,                      INTENT(IN)    :: KIU    ! horizontal dimension in x
 INTEGER,                      INTENT(IN)    :: KJU    ! horizontal dimension in y
@@ -57,13 +53,9 @@ REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PSSIU  ! Sub-saturation with resp
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PIFR   ! Ratio cloud ice moist part
 !REAL, DIMENSION(KIU,KJU), INTENT(IN)        :: PPBL   ! PBL top above ground (m)
 REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PSIGRC ! s r_c / sig_s^2
-<<<<<<< HEAD
-
-=======
 REAL, DIMENSION(KIU,KJU,KKU), OPTIONAL, INTENT(IN)    :: PLV
 REAL, DIMENSION(KIU,KJU,KKU), OPTIONAL, INTENT(IN)    :: PLS
 REAL, DIMENSION(KIU,KJU,KKU), OPTIONAL, INTENT(IN)    :: PCPH
->>>>>>> mf-CY46T1_bf.02
 END SUBROUTINE CONDENSATION
 !
 END INTERFACE

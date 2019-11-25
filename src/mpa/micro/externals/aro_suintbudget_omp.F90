@@ -12,10 +12,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !     ----------
 !
 
-<<<<<<< HEAD
-=======
 
->>>>>>> mf-CY46T1_bf.02
 !        Explicit arguments :
 !        --------------------
 !       KLON
@@ -49,10 +46,7 @@ USE YOMHOOK , ONLY : LHOOK, DR_HOOK
 !*       0.    DECLARATIONS
 !              ------------
 !
-<<<<<<< HEAD
-=======
 USE MODDB_INTBUDGET,ONLY: NLON
->>>>>>> mf-CY46T1_bf.02
 USE DDH_MIX,ONLY: NPROMADDH, TYP_DDH
 !
 IMPLICIT NONE
@@ -82,10 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_SUINTBUDGET',0,ZHOOK_HANDLE)
 
 NPROMADDH=KLON
-<<<<<<< HEAD
-=======
 NLON=KLON
->>>>>>> mf-CY46T1_bf.02
 
 !
 !*       2.     STORES PRHODJ,PQDM AND PEXNREFM INTO MODULE
@@ -97,22 +88,6 @@ YDDDH%RVARSM(:,:,:,:) = 0.0_JPRB
 !--------------------------------------------------------
 ! 1=U,2=V,3=W,4=TH,5=TKE,6=RV,7=RC,8=RR,9=RI,10=RS,11=RG,12=RH,13=SV
 
-<<<<<<< HEAD
-YDDDH%YVARMULT(1)%CNAME  = "UU"
-YDDDH%YVARMULT(2)%CNAME  = "VV"
-YDDDH%YVARMULT(3)%CNAME  = "WW"
-YDDDH%YVARMULT(4)%CNAME  = "CT"
-YDDDH%YVARMULT(5)%CNAME  = "KK"
-YDDDH%YVARMULT(6)%CNAME  = "QV"
-YDDDH%YVARMULT(7)%CNAME  = "QL"
-YDDDH%YVARMULT(8)%CNAME  = "QR"
-YDDDH%YVARMULT(9)%CNAME  = "QI"
-YDDDH%YVARMULT(10)%CNAME = "QS"
-YDDDH%YVARMULT(11)%CNAME = "QG"
-YDDDH%YVARMULT(12)%CNAME = "QH"
-YDDDH%YVARMULT(13)%CNAME = "SV"
-=======
->>>>>>> mf-CY46T1_bf.02
 
 DO JVAR=1,3
   YDDDH%YVARMULT(JVAR)%RVAL=>PCON1(:,:)
