@@ -53,7 +53,6 @@ USE MODI_COMPUTE_FUNCTION_THERMO_MF
 !
 USE PARKIND1, ONLY : JPRB
 USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-USE YOMPARAR  ,ONLY : YRPARAR
 !
 IMPLICIT NONE
 !
@@ -89,7 +88,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*                    0.2 initialisation
 !
 IF (LHOOK) CALL DR_HOOK('COMPUTE_MF_CLOUD_STAT',0,ZHOOK_HANDLE)
-ASSOCIATE(LSTATNW=>YRPARAR%LSTATNW)
 !
 !----------------------------------------------------------------------------
 !

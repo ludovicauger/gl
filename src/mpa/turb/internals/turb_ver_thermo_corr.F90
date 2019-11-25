@@ -16,8 +16,7 @@
                       PTHLP,PRP,MFMOIST,PSIGS                  )
       USE PARKIND1, ONLY : JPRB
       USE YOMHOOK , ONLY : LHOOK, DR_HOOK
-      USE MODD_CTURB, ONLY : LHARAT
-      USE YOMPARAR  ,ONLY : YRPARAR
+      USE MODD_CTURB, ONLY : LHARAT,LSTATNW
 
 
 !     ###############################################################
@@ -360,7 +359,6 @@ LOGICAL :: GFTHR    ! flag to use w'th'r'
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TURB_VER_THERMO_CORR',0,ZHOOK_HANDLE)
-ASSOCIATE(LSTATNW=>YRPARAR%LSTATNW)
 
 PSIGS=0.0
 
