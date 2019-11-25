@@ -340,7 +340,6 @@ ENDIF
 !-------------------------------------------------------------------------------
 !*    7.10   Cv
 !            --
-<<<<<<< HEAD
 IF (PRESENT(PCV)) THEN
   IF (LARP_PN) THEN 
     PCV(:,:)=0.8E-5 
@@ -360,24 +359,6 @@ IF (PRESENT(PCV)) THEN
     ENDIF
   ENDIF
 ENDIF    
-=======
-    IF (PRESENT(PCV)) THEN
-      IF (LARP_PN) THEN
-        PCV(JLOOP,:)=0.8E-5
-      ELSE
-        PCV(JLOOP,:)=2.E-5
-        IF(PTYPE(JLOOP,NVT_TEBD)>0. )  PCV(JLOOP,NVT_TEBD)= 1.E-5
-        IF(PTYPE(JLOOP,NVT_TRBD)>0. )  PCV(JLOOP,NVT_TRBD)= 1.E-5
-        IF(PTYPE(JLOOP,NVT_TEBE)>0. )  PCV(JLOOP,NVT_TEBE)= 1.E-5
-        IF(PTYPE(JLOOP,NVT_BOBD)>0. )  PCV(JLOOP,NVT_BOBD)= 1.E-5
-        IF(PTYPE(JLOOP,NVT_SHRB)>0. )  PCV(JLOOP,NVT_SHRB)= 1.E-5
-        IF(PTYPE(JLOOP,NVT_BONE)>0. )  PCV(JLOOP,NVT_BONE)= 1.E-5
-        IF(PTYPE(JLOOP,NVT_TENE)>0. )  PCV(JLOOP,NVT_TENE)= 1.E-5
-        IF(PTYPE(JLOOP,NVT_BOND)>0. )  PCV(JLOOP,NVT_BOND)= 1.E-5
-        IF(PTYPE(JLOOP,NVT_TRBE)>0. )  PCV(JLOOP,NVT_TRBE)= 1.E-5 
-      ENDIF    
-    ENDIF    
->>>>>>> mf-CY46T1_bf.02
 !-------------------------------------------------------------------------------
 !*    7.11   mesophyll conductance (m s-1)
 !            -----------------------------

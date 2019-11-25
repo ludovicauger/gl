@@ -2197,7 +2197,7 @@ ALLOCATE(PD(SIZE(ZFIELD),3))
 !
 PT(:,1) = ZFIELD
 DEALLOCATE(ZFIELD)
-PD(:,1) = 0.25
+PD(:,1) = 0.
 !
 PT(:,2) = PTI
 PD(:,2) = 0.5         ! deep temperature depth assumed at half of wall or roof
@@ -2261,7 +2261,7 @@ DEALLOCATE(ZFIELD)
 !     -----------------------
 !
 PTF(:,1) = PTI
-PD (:,1) = 0.25
+PD (:,1) = 0.
 !
 ! 3.  Assumes uniform temperature profile below
 !     -----------------------------------------

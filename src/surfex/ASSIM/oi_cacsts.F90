@@ -19,7 +19,6 @@
 !        M.Hamrud      01-Jul-2006  Revised surface fields
 !        A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
 !        F. Bouyssel    27-Mar-2011  Use of REPS2 instead of REPS3 for ZNEI
-!        Y. Seity     19-Feb-2018 : Add ZECHGXFU  
 !****---------------------------------------------------------------------------
 !
 SUBROUTINE OI_CACSTS(KNBPT,PT2INC,PH2INC,PWGINC,PWS_O,                      &
@@ -131,7 +130,7 @@ REAL, DIMENSION(KNBPT) :: ZIVEG
 REAL, DIMENSION(KNBPT) :: ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT
 REAL, DIMENSION(KNBPT) :: ZDWG_DWG, ZDWG_DW2
 !
-REAL :: ZECHGU, ZECHGXFU, ZNEI, ZCLI, ZPD, ZCLIMCA
+REAL :: ZECHGU, ZNEI, ZCLI, ZPD, ZCLIMCA
 REAL :: ZTSC, ZTPC, ZWSC, ZWPC, ZSNC
 REAL :: ZV10M, ZPRECIP, ZWPI, ZDACW, ZDACW2, ZMU0, ZMU0M
 !
@@ -153,7 +152,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OI_CACSTS',0,ZHOOK_HANDLE)
 !
 ZECHGU = REAL(NECHGU) * 3600.
-ZECHGXFU = REAL(NECHGXFU) * 3600.
 !
 !**  1.1 Initialization of raw polynomials and reference fields.   
 !
@@ -281,7 +279,7 @@ DO JROF = 1,KNBPT
 ! coefficients : depend on the nebulosity
 !
     IF ( XANEBUL>XREPS3 ) THEN
-      ZPD = 1.0 - XANEBUL*(PATMNEB(JROF)/ZECHGXFU)**NNEBUL
+      ZPD = 1.0 - XANEBUL*(PATMNEB(JROF)/ZECHGU)**NNEBUL
     ELSE
       ZPD = 1.0
     ENDIF

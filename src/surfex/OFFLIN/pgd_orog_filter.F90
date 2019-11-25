@@ -73,15 +73,8 @@ TYPE(SURF_ATM_GRID_t), INTENT(INOUT) :: UG
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
-<<<<<<< HEAD
 REAL, DIMENSION(:), ALLOCATABLE :: ZZS, ZSEA
-=======
-INTEGER                  :: NOPTFILTER  ! filtering option
->>>>>>> mf-CY46T1_bf.02
 INTEGER                  :: NZSFILTER   ! number of orographic spatial filter iterations
-REAL(KIND=JPRB)          :: RCOFILTER   ! filtering coefficient
-REAL(KIND=JPRB)          :: RTHFILTER   ! filtering threshold
-
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 !-------------------------------------------------------------------------------
@@ -96,14 +89,13 @@ IF (LHOOK) CALL DR_HOOK('PGD_OROGRAPHY',0,ZHOOK_HANDLE)
 !*    2.      Reading of namelist
 !             -------------------
 !
- CALL READ_NAM_PGD_OROG_FILTER(HPROGRAM, NOPTFILTER,NZSFILTER,RCOFILTER,RTHFILTER)  
+ CALL READ_NAM_PGD_OROG_FILTER(HPROGRAM, NZSFILTER )  
 !
 !-------------------------------------------------------------------------------
 !
 !*   11.      Filtering of orography
 !             ----------------------
 !
-<<<<<<< HEAD
 IF (NRANK==NPIO) THEN
   ALLOCATE(ZZS (U%NDIM_FULL))
   ALLOCATE(ZSEA(U%NDIM_FULL))
@@ -119,9 +111,6 @@ IF (NRANK==NPIO) CALL OROGRAPHY_FILTER(CGRID, UG%XGRID_FULL_PAR, ZSEA, NZSFILTER
  CALL READ_AND_SEND_MPI(ZZS,U%XZS)
 !
 DEALLOCATE(ZZS,ZSEA)
-=======
- CALL OROGRAPHY_FILTER(HPROGRAM,CGRID, XGRID_PAR, U%XSEA, NOPTFILTER,NZSFILTER,RCOFILTER,RTHFILTER,U%XZS)
->>>>>>> mf-CY46T1_bf.02
 !
 IF (LHOOK) CALL DR_HOOK('PGD_OROG_FILTER',1,ZHOOK_HANDLE)
 !-------------------------------------------------------------------------------

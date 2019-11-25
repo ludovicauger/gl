@@ -3,38 +3,12 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
-<<<<<<< HEAD
       SUBROUTINE ISBA_SNOW_AGR(KK, PK, PEK, DMK, DK, DEK, &
                                OMEB, OMEB_LITTER, PEXNS, PEXNA, PTA, PQA,  &
                                PZREF, PUREF, PDIRCOSZW, PVMOD, PRR, PSR,   &
                                PEMIS, PALB, PUSTAR, PLES3L, PLEL3L,        &
                                PEVAP3L, PQS3L, PALB3L, PGSFCSNOW,          &
                                PZGRNDFLUX, PFLSN_COR, PEMIST, PPALPHAN )
-=======
-      SUBROUTINE ISBA_SNOW_AGR( HSNOW_ISBA, OMEB,                                &
-                         PEXNS, PEXNA, PTA, PQA, PZREF, PUREF, PDIRCOSZW, PVMOD, &
-                         PZ0EFF, PZ0, PZ0H, PRR, PSR,YDATMTURB,                  &
-                         PEMIS, PALB, PPSN, PPSNG, PPSNV,                        &
-                         PRN, PH, PLE, PLEI, PLEG, PLEGI, PLEV, PLES, PLER,      &
-                         PLETR, PEVAP, PSUBL, PGFLUX, PLVTT, PLSTT,              &
-                         PUSTAR,                                                 &
-                         PLES3L, PLEL3L, PEVAP3L,                                &
-                         PSWNET_V, PSWNET_G, PLWNET_V, PLWNET_G, PH_V, PH_G,     &
-                         PLEV_V_C, PLETR_V_C, PLES_V_C,                          &
-                         PQS3L, PALB3L,                                          &
-                         PRNSNOW, PHSNOW, PHPSNOW,                               &
-                         PSWNETSNOW, PSWNETSNOWS, PLWNETSNOW,                    &
-                         PGFLUXSNOW, PGSFCSNOW, PUSTARSNOW,                      &
-                         PZGRNDFLUX, PFLSN_COR, PGRNDFLUX, PLESL,                &
-                         PEMISNOW,                                               &
-                         PSNOWTEMP, PTS_RAD, PTS, PRI, PQS, PHU,                 &
-                         PCD, PCDN, PCH, PSNOWHMASS,                             &
-                         PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
-                         PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
-                         PLEI_ISBA, PGFLUX_ISBA, PMELTADV, PTG,                  &
-                         PEMIST, PALBT, PLE_FLOOD, PLEI_FLOOD,                   &
-                         PFFG, PFFV, PFF, PPALPHAN, PTC                          )
->>>>>>> mf-CY46T1_bf.02
 !     ##########################################################################
 !
 !
@@ -77,15 +51,10 @@
 !
 !*       0.     DECLARATIONS
 !               ------------
-<<<<<<< HEAD
 USE MODD_ISBA_n, ONLY : ISBA_K_t, ISBA_P_t, ISBA_PE_t
 USE MODD_DIAG_n, ONLY : DIAG_t
 USE MODD_DIAG_EVAP_ISBA_n, ONLY : DIAG_EVAP_ISBA_t
 USE MODD_DIAG_MISC_ISBA_n, ONLY : DIAG_MISC_ISBA_t
-=======
-USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
->>>>>>> mf-CY46T1_bf.02
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
@@ -126,7 +95,6 @@ REAL, DIMENSION(:), INTENT(IN)  :: PDIRCOSZW ! Cosinus of the angle between the 
 REAL, DIMENSION(:), INTENT(IN)  :: PVMOD     ! module of the horizontal wind
 REAL, DIMENSION(:), INTENT(IN)  :: PRR       ! Rain rate (in kg/m2/s)
 REAL, DIMENSION(:), INTENT(IN)  :: PSR       ! Snow rate (in kg/m2/s)
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 !* surface parameters
 !  ------------------
@@ -391,13 +359,8 @@ ZVMOD = WIND_THRESHOLD(PVMOD,PUREF)
 ! * Drag coefficient for heat and momentum
 !
 IF (LDRAG_COEF_ARP) THEN
-<<<<<<< HEAD
    CALL SURFACE_CDCH_1DARP(PZREF, DK%XZ0EFF, DK%XZ0H, ZVMOD, PTA, PEK%XTG(:,1), &
                              PQA, DK%XQS, DK%XCD, DK%XCDN, DK%XCH              )
-=======
-   CALL SURFACE_CDCH_1DARP(PZREF, PZ0EFF, PZ0H, ZVMOD, PTA, PTG, &
-                             PQA, PQS, YDATMTURB, PCD, PCDN, PCH, PRI         )
->>>>>>> mf-CY46T1_bf.02
 ELSE
    CALL SURFACE_AERO_COND(DK%XRI, PZREF, PUREF, ZVMOD, DK%XZ0, DK%XZ0H, ZAC, ZRA, DK%XCH)
    CALL SURFACE_CD(DK%XRI, PZREF, PUREF, DK%XZ0EFF, DK%XZ0H, DK%XCD, DK%XCDN)

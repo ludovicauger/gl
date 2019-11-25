@@ -36,6 +36,8 @@ SUBROUTINE PREP_SNOW_UNIF(KLUOUT,HSURF,PFIELD, TPTIME,  &
 !!      2012-11-19 M. Lafaysse initialization of liquid water content
 !!------------------------------------------------------------------
 !
+USE MODE_SNOW3L
+!
 USE MODD_TYPE_DATE_SURF, ONLY : DATE_TIME
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
@@ -73,6 +75,7 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZTSNOW, ZRSNOW
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZLWCSNOW !(kg/m2)
 !
 REAL, DIMENSION(1) :: ZD
+INTEGER            :: JVEGTYPE       ! loop counter on vegtypes
 !
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
@@ -87,11 +90,7 @@ IF (OSNOW_IDEAL) THEN
   ALLOCATE(ZRSNOW  (1,SIZE(PUNIF_WSNOW),1))
   ALLOCATE(ZLWCSNOW(1,SIZE(PUNIF_WSNOW),1))
 ELSE
-<<<<<<< HEAD
   ALLOCATE(PFIELD  (1,1,1))
-=======
-    ALLOCATE(PFIELD(1,1,1))
->>>>>>> mf-CY46T1_bf.02
   ALLOCATE(ZTSNOW  (1,1,1))
   ALLOCATE(ZRSNOW  (1,1,1))
   ALLOCATE(ZLWCSNOW(1,1,1))
@@ -112,39 +111,25 @@ SELECT CASE(HSURF(1:3))
 !
   CASE('WWW')
     IF (OSNOW_IDEAL) THEN
-<<<<<<< HEAD
       PFIELD(1,:,1) = PUNIF_WSNOW(:)
     ELSE
       PFIELD(1,:,1) = PUNIF_WSNOW(1)
-=======
-          PFIELD(1,:,1) = PUNIF_WSNOW(:)
-    ELSE
-          PFIELD(1,:,1) = PUNIF_WSNOW(1)
->>>>>>> mf-CY46T1_bf.02
     ENDIF
 !    
   CASE('DEP')
     IF (OSNOW_IDEAL) THEN
-<<<<<<< HEAD
       PFIELD(1,:,1) = PUNIF_WSNOW(:)/PUNIF_RSNOW(:)
-=======
-          PFIELD(1,:,1) = PUNIF_WSNOW(:)/PUNIF_RSNOW(:)
->>>>>>> mf-CY46T1_bf.02
     ELSE
        IF(PUNIF_RSNOW(1)>0.0)THEN
-         PFIELD(1,:,1)=PUNIF_WSNOW(1)/PUNIF_RSNOW(1)
+         ZD(1)=PUNIF_WSNOW(1)/PUNIF_RSNOW(1)
        ELSE
-         PFIELD(1,:,1)=0.0
+         ZD(1)=0.0
        ENDIF
-<<<<<<< HEAD
        CALL SNOW3LGRID(PFIELD(:,:,1),ZD(:))
-=======
->>>>>>> mf-CY46T1_bf.02
     ENDIF
 !
   CASE('RHO')
     IF (OSNOW_IDEAL) THEN
-<<<<<<< HEAD
       PFIELD(1,:,1) = PUNIF_RSNOW(:)
     ELSE
       PFIELD(1,:,1) = PUNIF_RSNOW(1)
@@ -166,80 +151,35 @@ SELECT CASE(HSURF(1:3))
       PFIELD(1,:,1) = PUNIF_SG1SNOW(:)
     ELSE
       PFIELD(1,:,1) = PUNIF_SG1SNOW(1)
-=======
-          PFIELD(1,:,1) = PUNIF_RSNOW(:)
-    ELSE
-          PFIELD(1,:,1) = PUNIF_RSNOW(1)
-    ENDIF
-!
-  CASE('ALB')
-       PFIELD(1,:,1) = PUNIF_ASNOW
-!
-  CASE('HEA')
-    IF (OSNOW_IDEAL) THEN
-          ZRSNOW (1,:,1) = PUNIF_RSNOW(:)
-          ZTSNOW (1,:,1) = PUNIF_TSNOW(:)
-         ZLWCSNOW(1,:,1) = PUNIF_LWCSNOW(:) ! kg/m3
-    ELSE
-          ZRSNOW  (1,:,1) = PUNIF_RSNOW  (1)
-          ZTSNOW  (1,:,1) = PUNIF_TSNOW  (1)
-          ZLWCSNOW(1,:,1) = PUNIF_LWCSNOW(1) ! kg/m3
-    ENDIF
-    CALL SNOW_T_WLIQ_TO_HEAT(PFIELD,ZRSNOW,ZTSNOW,ZLWCSNOW)
-!
-  CASE('SG1')
-    IF (OSNOW_IDEAL) THEN
-          PFIELD(1,:,1) = PUNIF_SG1SNOW(:)
-    ELSE
-          PFIELD(1,:,1) = PUNIF_SG1SNOW(1)
->>>>>>> mf-CY46T1_bf.02
     ENDIF
 !
   CASE('SG2')
     IF (OSNOW_IDEAL) THEN
-<<<<<<< HEAD
       PFIELD(1,:,1) = PUNIF_SG2SNOW(:)
     ELSE
       PFIELD(1,:,1) = PUNIF_SG2SNOW(1)
-=======
-          PFIELD(1,:,1) = PUNIF_SG2SNOW(:)
-    ELSE
-          PFIELD(1,:,1) = PUNIF_SG2SNOW(1)
->>>>>>> mf-CY46T1_bf.02
     ENDIF
 !
   CASE('HIS')
     IF (OSNOW_IDEAL) THEN
-<<<<<<< HEAD
       PFIELD(1,:,1) = PUNIF_HISTSNOW(:)
     ELSE
       PFIELD(1,:,1) = PUNIF_HISTSNOW(1)
-=======
-          PFIELD(1,:,1) = PUNIF_HISTSNOW(:)
-    ELSE
-          PFIELD(1,:,1) = PUNIF_HISTSNOW(1)
->>>>>>> mf-CY46T1_bf.02
     ENDIF    
 !
   CASE('AGE')
     IF (OSNOW_IDEAL) THEN
-<<<<<<< HEAD
       PFIELD(1,:,1) = PUNIF_AGESNOW(:)
     ELSE
       PFIELD(1,:,1) = PUNIF_AGESNOW(1)
-=======
-          PFIELD(1,:,1) = PUNIF_AGESNOW(:)
-    ELSE
-          PFIELD(1,:,1) = PUNIF_AGESNOW(1)
->>>>>>> mf-CY46T1_bf.02
     ENDIF           
   !
 END SELECT
-
+!
 !*      2.     Interpolation method
 !              --------------------
 !
- CINTERP_TYPE='UNIF  '
+CINTERP_TYPE='UNIF  '
 DEALLOCATE(ZTSNOW)
 DEALLOCATE(ZRSNOW)
 DEALLOCATE(ZLWCSNOW)

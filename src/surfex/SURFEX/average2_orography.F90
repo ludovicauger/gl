@@ -41,14 +41,9 @@
 !
 USE MODD_SSO_n, ONLY : SSO_t
 !
-<<<<<<< HEAD
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_SURFEX_MPI, ONLY : NRANK
 USE MODD_PGDWORK,       ONLY : NSIZE, XSUMVAL, LSSQO, XSSQO, NSSO, XPREC
-=======
-USE MODD_PGDWORK,       ONLY : NSIZE, XSUMVAL, XSUMVAL2, LSSQO, XSSQO, NSSO,&
-                               NFSSQO, XFSSQO, LORORAD
->>>>>>> mf-CY46T1_bf.02
 !
 !
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -108,7 +103,6 @@ DO JL=1,SIZE(USS%XSIL_ZS)
                         + SUM(ZMAXY(:),MASK=GSEGY(:)) / COUNT(GSEGY(:)) )  
   
 END DO
-<<<<<<< HEAD
 !
 !
 DO JI = 1,SIZE(USS%XAVG_ZS)
@@ -131,20 +125,6 @@ DO JI = 1,SIZE(USS%XAVG_ZS)
 
 ENDDO
 !    
-=======
-
-IF (LORORAD) THEN
-!
-!----------------------------------------------------------------------------
-!
-!*    4.     Orographic radiation parameters
-!            -------------------------------
-!
-  WHERE(NFSSQO(:,:,:) /= 0)
-    XFSSQO(:,:,:) = XFSSQO(:,:,:) / NFSSQO(:,:,:)
-  END WHERE
-ENDIF
->>>>>>> mf-CY46T1_bf.02
 IF (LHOOK) CALL DR_HOOK('AVERAGE2_OROGRAPHY',1,ZHOOK_HANDLE)
 !
 !-------------------------------------------------------------------------------

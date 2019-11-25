@@ -3,25 +3,12 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #############################################################
-<<<<<<< HEAD
       SUBROUTINE INIT_SEAFLUX_n (DTCO, OREAD_BUDGETC, UG, U, GCP, SM, &
                                  HPROGRAM,HINIT,KI,KSV,KSW,                 &
                                  HSV,PCO2,PRHOA,PZENITH,PAZIM,PSW_BANDS,    &
                                  PDIR_ALB,PSCA_ALB, PEMIS,PTSRAD,PTSURF,    &
                                  KYEAR, KMONTH,KDAY,PTIME,                  &
                                  HATMFILE,HATMFILETYPE,HTEST                )  
-=======
-      SUBROUTINE INIT_SEAFLUX_n (DTCO, DGU, UG, U, SM, &
-                                 HPROGRAM,HINIT,                            &
-                                  KI,KSV,KSW,                                &
-                                  HSV,PCO2,PRHOA,                            &
-                                  PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                  PEMIS,PTSRAD,PTSURF,                       &
-                                  KYEAR, KMONTH,KDAY, PTIME,                 &
-                                  YDATMTURB,                                 &
-                                  HATMFILE,HATMFILETYPE,                     &
-                                  HTEST                                      )  
->>>>>>> mf-CY46T1_bf.02
 !     #############################################################
 !
 !!****  *INIT_SEAFLUX_n* - routine to initialize SEAFLUX
@@ -84,8 +71,6 @@ USE MODN_PREP_SEAFLUX,   ONLY : CPREP_SEAICE_SCHEME => CSEAICE_SCHEME
 USE ICE_GELATO
 USE ICE_SICE
 USE ICE_NONE
-!
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_CH_DEP
@@ -156,7 +141,6 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                            !  midnight (UTC, s)
-TYPE(SURF_ATM_TURB_t),            INTENT(IN) :: YDATMTURB  ! atmospheric turbulence parameteres
 !
 CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
 CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -475,24 +459,12 @@ IF(.NOT.(SM%S%LHANDLE_SIC.OR.LCPL_SEAICE))THEN
   SM%SD%DMI%LDIAG_MISC_SEAICE=.FALSE.
 ENDIF
 !
-<<<<<<< HEAD
  CALL DIAG_SEAFLUX_INIT_n(SM%SD%GO, SM%SD%O, SM%SD%D, SM%SD%DC, OREAD_BUDGETC, SM%S, &
                           HPROGRAM,ILU,KSW)
 IF (SM%S%LHANDLE_SIC.OR.LCPL_SEAICE) &
         CALL DIAG_SEAICE_INIT_n(SM%SD%O, SM%SD%DI, SM%SD%DIC, SM%SD%DMI, &
                                OREAD_BUDGETC, SM%S, HPROGRAM,ILU,KSW)
                  
-=======
-CALL DIAG_SEAFLUX_INIT_n(&
-                         SM%DGO, SM%DGS, SM%DGSI, DGU, SM%S, &
-                         HPROGRAM,ILU,KSW)
-!-------------------------------------------------------------------------------
-!
-!*       9.     atmospheric turbulence parameters
-!               ---------------------------------
-!
-SM%AT=YDATMTURB
->>>>>>> mf-CY46T1_bf.02
 !
 !-------------------------------------------------------------------------------
 !

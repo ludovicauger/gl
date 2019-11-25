@@ -26,7 +26,6 @@
 !!    ------------
 !!
 !!    Original    03/2004
-!!    A. Mary      07/2018 : width of I and E zones
 !!
 !----------------------------------------------------------------------------
 !
@@ -81,11 +80,6 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZDY2     ! Y grid mesh size
 INTEGER                           :: IL1        ! number of points of input grid
 INTEGER                           :: ILONE      ! extension zone
 INTEGER                           :: ILATE      ! extension zone
-<<<<<<< HEAD
-=======
-INTEGER                           :: IWIDTH_I_X ! width of I zone
-INTEGER                           :: IWIDTH_I_Y ! width of I zone
->>>>>>> mf-CY46T1_bf.02
 REAL, DIMENSION(:), POINTER       :: ZGRID_PAR2 ! parameters of output grid
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------------
@@ -103,13 +97,7 @@ ALLOCATE(ZDY1(IL1))
 !
  CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR1,ZLAT0,ZLON0,ZRPK,ZBETA,&
                               ZLATOR,ZLONOR,IIMAX,IJMAX,        &
-<<<<<<< HEAD
                               ZX1,ZY1,ZDX1,ZDY1,KLATE=ILATE,KLONE=ILONE)  
-=======
-                              ZX1,ZY1,ZDX1,ZDY1, &
-                              KLATE=ILATE, KLONE=ILONE, &
-                              KWIDTH_I_X=IWIDTH_I_X, KWIDTH_I_Y=IWIDTH_I_Y)
->>>>>>> mf-CY46T1_bf.02
 !
 ALLOCATE(ZX2 (KMASK_SIZE))
 ALLOCATE(ZY2 (KMASK_SIZE))
@@ -128,12 +116,7 @@ DEALLOCATE(ZDY1)
 !
  CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR2,ZLAT0,ZLON0,ZRPK,ZBETA,&
                               ZLATOR,ZLONOR,IIMAX,IJMAX,        &
-<<<<<<< HEAD
                               ZX2,ZY2,ZDX2,ZDY2,ILATE,ILONE     )  
-=======
-                              ZX2,ZY2,ZDX2,ZDY2,&
-                              ILATE,ILONE,IWIDTH_I_X,IWIDTH_I_Y)  
->>>>>>> mf-CY46T1_bf.02
 !
 IF (OPACK) THEN
   PGRID_PAR2(:) = ZGRID_PAR2(:)

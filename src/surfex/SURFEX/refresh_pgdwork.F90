@@ -35,12 +35,7 @@
 !!    Original    09/2008
 !!
 !
-<<<<<<< HEAD
 USE MODD_PGDWORK,  ONLY : XSSO_ALL, NSSO_ALL, XSUMVAL, XEXT_ALL, NSIZE_ALL, XALL
-=======
-USE MODD_PGDWORK,  ONLY : XSSQO, LSSQO, XSUMVAL, XSUMVAL2, XSUMCOVER, NSIZE,&
-&                         XFSSQO, NFSSQO
->>>>>>> mf-CY46T1_bf.02
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
 !
@@ -82,7 +77,6 @@ END IF
 !*    3.     Subgrid arrays
 !            --------------
 !
-<<<<<<< HEAD
 IF (ALLOCATED(XSSO_ALL) .AND. ALLOCATED(NSSO_ALL)) THEN
   IF (HSUBROUTINE=='A_OROG') THEN
     XSSO_ALL(:,:,:) = -XUNDEF
@@ -91,16 +85,6 @@ IF (ALLOCATED(XSSO_ALL) .AND. ALLOCATED(NSSO_ALL)) THEN
   ENDIF
   NSSO_ALL(:,:,:) = 0
 ENDIF
-=======
-IF (ALLOCATED(LSSQO)) THEN
-  XSSQO(:,:,:) = -99999.
-  LSSQO(:,:,:) = .FALSE.
-END IF
-IF (ALLOCATED(XFSSQO)) THEN
-  XFSSQO(:,:,:) = 0.
-  NFSSQO(:,:,:) = 0
-END IF
->>>>>>> mf-CY46T1_bf.02
 IF (LHOOK) CALL DR_HOOK('REFRESH_PGDWORK',1,ZHOOK_HANDLE)
 !
 !----------------------------------------------------------------------------

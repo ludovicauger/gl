@@ -282,19 +282,10 @@ ZSFM(:) = 0.
 !
 IF (F%CFLK_FLUX=='DEF  ') THEN
 !
-<<<<<<< HEAD
     CALL WATER_FLUX(F%XZ0, PTA, ZEXNA, PRHOA, F%XTS, ZEXNS, PQA, &
                     PRAIN, PSNOW, XTT, ZWIND, PZREF, PUREF,      &
                     PPS, GHANDLE_SIC, ZQSAT, PSFTH, PSFTQ, ZUSTAR,&
                     ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H        )  
-=======
-    CALL WATER_FLUX(FM%F%XZ0,                                             &
-                    PTA, ZEXNA, PRHOA, FM%F%XTS, ZEXNS, PQA,PRAIN, PSNOW, &
-                    XTT, ZWIND, PZREF, PUREF,                        &
-                    PPS, GHANDLE_SIC, ZQSAT, FM%AT,                   &
-                    PSFTH, PSFTQ, ZUSTAR,                            &
-                    ZCD, ZCDN, ZCH, ZRI, ZRESA_WATER, ZZ0H           )  
->>>>>>> mf-CY46T1_bf.02
 !                  
     WHERE (F%XTS(:)<XTT)
       ZLE  (:) = PSFTQ(:) * XLSTT

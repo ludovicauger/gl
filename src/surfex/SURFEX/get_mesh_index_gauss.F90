@@ -21,7 +21,6 @@
 !!    ------------
 !!
 !!    Original    12/09/95
-!!    Modified    04/04/18  S. Faroux   bf
 !!
 !----------------------------------------------------------------------------
 !
@@ -183,7 +182,6 @@ ELSE
 ENDIF
 !
 ISIZE_DLAT = SIZE(PLAT)/INBLINES
-<<<<<<< HEAD
 !
 ! case where the grid is not regular: all points are considered independently
 IF (KNBLINES==0) THEN
@@ -191,16 +189,7 @@ IF (KNBLINES==0) THEN
 ELSE
   ISIZE_LON = ISIZE_DLAT
 ENDIF
-=======
->>>>>>> mf-CY46T1_bf.02
 !
-! case where the grid is not regular: all points are considered independently
-IF (KNBLINES==0) THEN
-  ISIZE_LON = INBLINES
-ELSE
-  ISIZE_LON = ISIZE_DLAT
-ENDIF
-
 IF (ALLOCATED(XLON)) THEN
   IF ( ISIZE_LON/=SIZE(XLON) .OR. INBLINES/=SIZE(XLAT) ) THEN
     DEALLOCATE(XLON)

@@ -3,7 +3,6 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
-<<<<<<< HEAD
       SUBROUTINE ISBA_MEB(IO, KK, PK, PEK, DK, DEK, DMK, G, AG,                     &
                           TPTIME, OMEB, OSHADE, HIMPLICIT_WIND, PTSTEP,             &
                           PSOILHCAPZ, PSOILCONDZ, PFROZEN1, PPS, PZENITH,           &
@@ -19,56 +18,6 @@
                           PDELHEATN, PDELHEATN_SFC, PRESTOREN, PTDEEP_A, PDEEP_FLUX,&
                           PRISNOW, PSNOW_THRUFAL, PSNOW_THRUFAL_SOIL, PEVAPCOR,     &
                           PSUBVCOR, PLITCOR, PSNOWSFCH, PQSNOW)
-=======
-      SUBROUTINE ISBA_MEB(TPTIME, OMEB, OMEB_LITTER, PGNDLITTER, OFORC_MEASURE, OGLACIER, &
-        OTR_ML, OAGRI_TO_GRASS, OSHADE, OSTRESSDEF,                            &
-        OSNOWDRIFT, OSNOWDRIFT_SUBLIM, OSNOW_ABS_ZENITH, OIRRIGATE, OIRRIDAY,  &
-        HSNOWMETAMO, HSNOWRAD, HPHOTO,                                         &           
-        HISBA, HCPSURF, HRAIN, HSNOW_ISBA, HSNOWRES, HIMPLICIT_WIND,           &
-        KWG_LAYER, PTSTEP, PVEGTYPE, PLAT, PLON,                               &
-        PTHRESHOLD, PWATSUP, PIRRIG, PIRRIG_FLUX,                              &
-        PSOILHCAPZ, PSOILCONDZ, PFROZEN1,                                      &
-        PPS, PZENITH, PSCA_SW, PSW_RAD, PVMOD, PRR, PSR, PRHOA, PTA, PQA,      &
-        PH_VEG, PDIRCOSZW,                                                     &
-        PEXNS, PEXNA, PPET_A_COEF, PPET_B_COEF, PPEQ_A_COEF, PPEQ_B_COEF,      &
-        PPEW_A_COEF, PPEW_B_COEF, YDATMTURB,                                   &
-        PZREF, PUREF, PCH, PCD, PCDN, PRI, PRESA, PHUG, PHV, PHU, PQS,         &
-        PZ0G_WITHOUT_SNOW,                                                     &
-        PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,                                      &
-        PZ0_MEBN, PZ0H_MEBN, PZ0EFF_MEBN,                                      &
-        PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PZ0EFF,                                 &
-        PTV, PTL, PTG, PTC, PQC, PWR, PWRL, PWRLI, PWRVN, PWG, PWGI,           &
-        PWRMAX_CF, PRGL, PRSMIN, PGAMMA, PRS,                                  &
-        PALBNIR_TVEG, PALBVIS_TVEG,PALBNIR_TSOIL, PALBVIS_TSOIL, PFALB,        &
-        PSNOWALB, PSNOWALBVIS, PSNOWALBNIR, PSNOWALBFIR,                       &
-        PABC, PFAPARC, PFAPIRC, PMUS, PLAI_EFFC,                               &
-        PIACAN, PFAPAR, PFAPIR, PFAPAR_BS, PFAPIR_BS,                          &
-        PAH, PBH, PF2I, PDMAX, PPOI, PCSP, PFZERO, PEPSO,                      &
-        PGAMM, PQDGAMM, PGMES, PGC, PQDGMES, PT1GMES, PT2GMES,                 &  
-        PAMAX, PQDAMAX, PT1AMAX, PT2AMAX,                                      &
-        PAN, PANDAY, PANFM, PGPP, PANF, PRESP_BIOMASS_INST,                    &
-        PFF, PPSN, PPALPHAN, PLAI, PF2,                                        &
-        PWSAT, PWFC,                                                           &
-        PSNOWGRAN1, PSNOWGRAN2, PSNOWHIST,PSNOWAGE,                            &
-        PSNOWRHO, PSNOWSWE, PSNOWHEAT, PSNOWTEMP, PSNOWDZ, PSNOWLIQ, PFEMIS,   &
-        PSWNET_N, PSWNET_V, PSWNET_G, PSWNET_NS, PALBT, PSWDOWN_GN,            &
-        PLW_RAD, PLWNET_N, PLWNET_V, PLWNET_G, PLWDOWN_GN,                     &
-        PLEV_V_C, PLES_V_C, PH_V_C, PH_G_C, PLETR_V_C, PLER_V_C, PH_C_A,       &
-        PH_N_C, PLE_V_C, PLE_G_C, PLE_C_A, PLE_N_C, PEVAP_N_C, PEVAP_G_C,      &
-        PSR_GN, PMELTCV, PFRZCV, PMELTADV,                                     &
-        PLE_FLOOD, PLEI_FLOOD,                                                 &
-        PLE, PH, PRN, PLEI, PLEGI, PLEG,PLELITTERI,PLELITTER,PDRIPLIT,PRRLIT,  &
-        PLEV, PLER, PLETR, PEVAP,                                              &
-        PSUBL, PRESTORE, PGRNDFLUX, PFLSN_COR, PUSTAR,                         &
-        PHPSNOW, PSNOWHMASS, PRNSNOW, PHSNOW, PGFLUXSNOW,                      &
-        PUSTARSNOW, PSRSFC, PRRSFC, PEMISNOW, PCDSNOW, PCHSNOW,                &
-        PEMIST, PTS_RAD, PHU_AGG, PAC_AGG,                                     &
-        PDELHEATV_SFC, PDELHEATG_SFC, PDELHEATG,                               &
-        PDELHEATN, PDELHEATN_SFC, PRESTOREN,                                   &
-        PD_G, PDZG, PCPS, PLVTT, PLSTT, PCT, PCV, PCG, PFFROZEN,               &
-        PTDEEP_A, PTDEEP_B, PDEEP_FLUX, PMUF, PDRIP, PRRVEG,                   &
-        PRISNOW, PSNOW_THRUFAL, PEVAPCOR, PSUBVCOR, PSNOWSFCH, PSNDRIFT, PQSNOW)
->>>>>>> mf-CY46T1_bf.02
 !     ##########################################################################
 !
 !                             
@@ -133,7 +82,6 @@ USE MODD_ISBA_PAR,       ONLY : XRS_MAX, XLIMH
 USE MODD_DATA_COVER_PAR, ONLY : NVT_SNOW
 !
 USE MODD_TYPE_DATE_SURF, ONLY : DATE_TIME
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODE_THERMOS
 USE MODE_MEB,            ONLY : SNOW_INTERCEPT_EFF
@@ -246,24 +194,6 @@ REAL, DIMENSION(:),   INTENT(IN)    :: PTDEEP_A          ! Deep soil temperature
 !                                                         ! (prescribed)     
 !                                      PTDEEP_A = Deep soil temperature
 !                                                 coefficient depending on flux
-<<<<<<< HEAD
-=======
-!                                      PTDEEP_B = Deep soil temperature (prescribed)
-!                                                 which models heating/cooling from
-!                                                 below the diurnal wave penetration
-!                                                 (surface temperature) depth. If it
-!                                                 is FLAGGED as undefined, then the zero
-!                                                 flux lower BC is applied.
-!                                                 Tdeep = PTDEEP_B + PTDEEP_A * PDEEP_FLUX
-!                                                 (with PDEEP_FLUX in W/m2)
-!
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
-!
-REAL, DIMENSION(:),   INTENT(IN)    :: PTHRESHOLD, PWATSUP, PIRRIG
-!                                      PTHRESHOLD = threshold water level for irrigation (-)
-!                                      PWATSUP    = irrigation water need to maintain a given moisture thresold (kg/m2)
-!                                      PIRRIG     = irrigation mask (-)
->>>>>>> mf-CY46T1_bf.02
 !
 ! ISBA-Ags parameters
 ! (see also parameters with 'Ags:' in comments)
@@ -863,7 +793,6 @@ LOOP_TIME_SPLIT_EB: DO JDT=1,JTSPLIT_EB
 !*      7.1    Aerodynamic drag and heat transfer coefficients
 !              -----------------------------------------------
 !
-<<<<<<< HEAD
    CALL DRAG_MEB(IO, PEK, DMK, DK,  &
                  ZTGL(:,1), ZTA_IC,  ZQA_IC, ZVMOD, ZWSFC, ZWISFC,   &
                  ZWSAT(:,1), ZWFC(:,1), PEXNS, PEXNA, PPS, PRR, PSR, &
@@ -876,28 +805,6 @@ LOOP_TIME_SPLIT_EB: DO JDT=1,JTSPLIT_EB
                  ZFLXC_CA, ZFLXC_N_A, ZFLXC_GV, ZFLXC_GN,            &
                  ZFLXC_VG_C, ZFLXC_VN_C, ZFLXC_MOM, ZQSATG, ZQSATV,  &
                  ZQSATC, ZQSATN, ZDELTAVK )
-=======
-   CALL DRAG_MEB(OFORC_MEASURE,                                         &
-              ZTGL(:,1), PTC, PTV, PSNOWTEMP(:,1),                      &
-              ZTA_IC, PQC, ZQA_IC, ZVMOD,                               &
-              ZWSFC, ZWISFC, ZWSAT(:,1), ZWFC(:,1),                     & 
-              PEXNS, PEXNA, PPS,                                        &
-              PRR, PSR, PRHOA, PZ0G_WITHOUT_SNOW,                       &
-              PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,                         &
-              PZ0_MEBN, PZ0H_MEBN, PZ0EFF_MEBN,                         &
-              PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PZ0EFF,                    &
-              ZSNOWSWE(:,1),                                            &
-              PWR, ZCHIP, ZTSTEP, ZRS, ZRSN,                            &
-              PPSN, PPALPHAN, PZREF, PUREF, PH_VEG, PDIRCOSZW,          &
-              ZPSNCV, ZDELTA, PLAI, OMEB_LITTER,YDATMTURB,              &
-              PCH, PCD, PCDN, PRI, PRESA, ZVELC,                        &
-              PCDSNOW, PCHSNOW, PRISNOW, ZUSTAR2SNOW,                   &
-              PHUG, ZHUGI, PHV, ZHVG, ZHVN, PHU, PQS, PRS,              &
-              ZLEG_DELTA, ZLEGI_DELTA, ZHSGL, ZHSGF,                    &
-              ZFLXC_C_A, ZFLXC_N_A, ZFLXC_G_C, ZFLXC_N_C,               &    
-              ZFLXC_VG_C, ZFLXC_VN_C, ZFLXC_MOM,                        &
-              ZQSATG, ZQSATV, ZQSATC, ZQSATN, ZDELTAVK                  )
->>>>>>> mf-CY46T1_bf.02
 !
    ZKVN(:) = SNOW_INTERCEPT_EFF(ZCHIP,ZVELC,ZWRVNMAX)
 

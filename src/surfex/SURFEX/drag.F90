@@ -3,7 +3,6 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
-<<<<<<< HEAD
     SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF, PTSTEP, PTG, PWG, PWGI,  &
                     PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR, PPS, PRS,   &
                     PVEG, PZ0, PZ0EFF, PZ0H, PWFC, PWSAT, PPSNG, PPSNV,  &
@@ -11,18 +10,6 @@
                     PCDN, PRI, PHUG, PHUGI, PHV, PHU, PCPS, PQS, PFFG,   &
                     PFFV, PFF, PFFG_NOSNOW, PFFV_NOSNOW, PLEG_DELTA,     &
                     PLEGI_DELTA, PWR, PRHOA, PLVTT, PQSAT  )  
-=======
-    SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF, PTSTEP,                  &
-                      PTG, PWG, PWGI,                                    &
-                      PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,           &
-                      PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0H,                 &
-                      PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,           &
-                      PDIRCOSZW, PDELTA, PF5, YDATMTURB, PRA,            &
-                      PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
-                      PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF,              &
-                      PFFG_NOSNOW, PFFV_NOSNOW,                          &
-                      PLEG_DELTA, PLEGI_DELTA, PWR, PRHOA, PLVTT, PQSAT  )  
->>>>>>> mf-CY46T1_bf.02
 !   ############################################################################
 !
 !!****  *DRAG*  
@@ -96,7 +83,6 @@ USE MODD_CSTS,     ONLY : XPI, XCPD, XCPV
 USE MODD_ISBA_PAR, ONLY : XWGMIN, XRS_MAX
 USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP, LRRGUST_ARP, XRRSCALE,   &
                             XRRGAMMA, XUTILGUST, LCPL_ARP  
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_AERO_COND
@@ -172,9 +158,6 @@ REAL, DIMENSION(:), INTENT(INOUT) :: PDELTA
 REAL, DIMENSION(:), INTENT(IN)    :: PF5
 !                                     PF5 = water stress function for Hv
 REAL, DIMENSION(:), INTENT(IN)    :: PDIRCOSZW 
-!
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
-!
 ! Cosinus of the angle between the normal to the surface and the vertical
 REAL, DIMENSION(:), INTENT(INOUT) :: PRA
 !                                      aerodynamic surface resistance
@@ -381,7 +364,7 @@ CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,                    &
 IF (LDRAG_COEF_ARP) THEN
 
    CALL SURFACE_CDCH_1DARP(PZREF, PZ0EFF, PZ0H, ZVMOD, PTA, PTG, &
-                             PQA, PQS, YDATMTURB, PCD, PCDN, PCH, PRI         )  
+                             PQA, PQS, PCD, PCDN, PCH              )  
    PRA(:) = 1. / ( PCH(:) * ZVMOD(:) )
 
 ELSE

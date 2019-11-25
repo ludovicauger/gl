@@ -3,7 +3,6 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #############################################################
-<<<<<<< HEAD
       SUBROUTINE INIT_NATURE_n (DTCO, OREAD_BUDGETC, UG, U, USS, GCP, IM, &
                                 DTZ, DGO, DL, DLC, NDST, SLT, SV,         &
                                 HPROGRAM,HINIT,OLAND_USE, KI,KSV,KSW,     &
@@ -11,18 +10,6 @@
                                 PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PTSURF,    &
                                 KYEAR, KMONTH,KDAY, PTIME, TPDATE_END,    &
                                 HATMFILE,HATMFILETYPE,HTEST              )  
-=======
-      SUBROUTINE INIT_NATURE_n (DTCO, DGU, UG, U, IM, DTZ, DGL, &
-                                DST, SLT, SV, &
-                                  HPROGRAM,HINIT,OLAND_USE,                    &
-                                   KI,KSV,KSW,                                &
-                                   HSV,PCO2,PRHOA,                            &
-                                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                   PEMIS,PTSRAD,PTSURF,                       &
-                                   KYEAR, KMONTH,KDAY, PTIME,YDATMTURB,       &
-                                   HATMFILE,HATMFILETYPE,                     &
-                                   HTEST                                      )  
->>>>>>> mf-CY46T1_bf.02
 !     #############################################################
 !
 !!****  *INIT_NATURE_n* - routine to choose initialization of vegetation scheme
@@ -75,7 +62,6 @@ USE MODD_DATA_TSZ0_n, ONLY : DATA_TSZ0_t
 USE MODD_DST_n, ONLY : DST_NP_t
 USE MODD_SLT_n, ONLY : SLT_t
 USE MODD_SV_n, ONLY : SV_t
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODD_CSTS,       ONLY : XTT
 !
@@ -128,11 +114,7 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
-<<<<<<< HEAD
 TYPE(DATE), INTENT(INOUT) :: TPDATE_END
-=======
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
->>>>>>> mf-CY46T1_bf.02
 !
  CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -160,7 +142,6 @@ ELSE IF (U%CNATURE=='FLUX  ') THEN
                        KI, KSV, KSW, HSV, PDIR_ALB, PSCA_ALB, PEMIS,   &
                        PTSRAD, PTSURF, 'OK'    )  
 ELSE IF (U%CNATURE=='ISBA  ' .OR. U%CNATURE=='TSZ0') THEN
-<<<<<<< HEAD
   CALL INIT_ISBA_n(DTCO, OREAD_BUDGETC, UG, U, USS, GCP, &
                    IM, DTZ, NDST, SLT, SV, &
                    HPROGRAM, HINIT, OLAND_USE, KI, KSV, KSW, HSV, &
@@ -168,15 +149,6 @@ ELSE IF (U%CNATURE=='ISBA  ' .OR. U%CNATURE=='TSZ0') THEN
                    PDIR_ALB, PSCA_ALB, PEMIS, PTSRAD, PTSURF,     &
                    KYEAR, KMONTH, KDAY, PTIME, TPDATE_END,        &
                    HATMFILE, HATMFILETYPE, 'OK'     )  
-=======
-  CALL INIT_ISBA_n(DTCO, DGU, UG, U, IM, DTZ, DST, SLT, SV, &
-                   HPROGRAM,HINIT,OLAND_USE,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                     PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                     PEMIS,PTSRAD,PTSURF,                          &
-                     KYEAR,KMONTH,KDAY,PTIME,YDATMTURB,            &
-                     HATMFILE,HATMFILETYPE,                        &
-                     'OK'                                          )  
->>>>>>> mf-CY46T1_bf.02
 END IF
 IF (LHOOK) CALL DR_HOOK('INIT_NATURE_N',1,ZHOOK_HANDLE)
 !

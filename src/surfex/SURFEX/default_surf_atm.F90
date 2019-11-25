@@ -11,11 +11,7 @@
                                     PVZIUSTAR0, ORRGUST_ARP, PRRSCALE, PRRGAMMA,        &
                                     PUTILGUST, OCPL_ARP, OQVNPLUS, OVERTSHIFT,          &
                                     OVSHIFT_LW, OVSHIFT_PRCP,                           &
-<<<<<<< HEAD
                                     PCO2UNCPL, OARP_PN                                  )
-=======
-                                    PCO2UNCPL,OARP_PN                                   )
->>>>>>> mf-CY46T1_bf.02
 !     ########################################################################
 !
 !!****  *DEFAULT_SURF_ATM* - routine to set default values for the choice of surface schemes
@@ -93,11 +89,7 @@ REAL,              INTENT(OUT) :: PRRSCALE
 REAL,              INTENT(OUT) :: PRRGAMMA
 REAL,              INTENT(OUT) :: PUTILGUST
 LOGICAL,           INTENT(OUT) :: OCPL_ARP
-<<<<<<< HEAD
 LOGICAL,           INTENT(OUT) :: OARP_PN
-=======
-LOGICAL,           INTENT(OUT) :: OARP_PN   ! Flag to change Cv and TAUICE
->>>>>>> mf-CY46T1_bf.02
 LOGICAL,           INTENT(OUT) :: OQVNPLUS
 LOGICAL,           INTENT(OUT) :: OCPL_GCM  ! Flag used to Read/Write some field from/into the restart file for coupling with ARPEGE/ALADIN
 REAL,              INTENT(OUT) :: PCO2UNCPL ! geochemical CO2 for photsynthesis (ppmv)

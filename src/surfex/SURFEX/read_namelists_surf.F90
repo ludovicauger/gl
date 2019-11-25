@@ -19,11 +19,7 @@ USE MODD_SURF_ATM,       ONLY : XCISMIN, XVMODMIN, LALDTHRES,               &
                                    XRZHZ0M, XVZIUSTAR0, LRRGUST_ARP,        &
                                    XRRSCALE, XRRGAMMA, XUTILGUST, LCPL_ARP, &
                                    LQVNPLUS, LVERTSHIFT, LVSHIFT_LW,        &
-<<<<<<< HEAD
                                    LVSHIFT_PRCP, LARP_PN,                   &
-=======
-                                   LVSHIFT_PRCP,LARP_PN,                    &
->>>>>>> mf-CY46T1_bf.02
                                    XCO2UNCPL   
 !
 USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_CANOPY, LNOWRITE_TEXFILE, LSPLIT_PATCH                                    
@@ -63,11 +59,7 @@ IF (LHOOK) CALL DR_HOOK('READ_NAMELISTS_SURF',0,ZHOOK_HANDLE)
                          XRZHZ0M, XVZIUSTAR0, LRRGUST_ARP,        &
                          XRRSCALE, XRRGAMMA,XUTILGUST, LCPL_ARP,  &
                          LQVNPLUS, LVERTSHIFT, LVSHIFT_LW,        &
-<<<<<<< HEAD
                          LVSHIFT_PRCP, XCO2UNCPL, LARP_PN         )
-=======
-                         LVSHIFT_PRCP, XCO2UNCPL,LARP_PN          )
->>>>>>> mf-CY46T1_bf.02
 !                       
  CALL DEFAULT_WRITE_SURF_ATM(LNOWRITE_CANOPY, LNOWRITE_TEXFILE, LSPLIT_PATCH)
 !

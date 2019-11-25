@@ -38,7 +38,6 @@ CONTAINS
 !!    -------------
 !!      Original    01/2004
 !!      (B. Decharme) 2008 multiples changes
-!!      (S. Faroux  ) 2018 bf
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -584,7 +583,6 @@ SUBROUTINE XY_GAUSS(PCODIL,KSIZE_DLAT,KSIZE_LON,PNODATA,PVALUE,PLAT_XY,PLON_XY)
   !!     MODIFICATION
   !!     ------------
   !!       Original  10/2005
-  !        Modified  04/2018
   !
   !-------------------------------------------------------------------------------
   !
@@ -618,11 +616,8 @@ SUBROUTINE XY_GAUSS(PCODIL,KSIZE_DLAT,KSIZE_LON,PNODATA,PVALUE,PLAT_XY,PLON_XY)
   !*     1.     Preliminary calculations
   !             ------------------------
   !
-<<<<<<< HEAD
   !
 !
-=======
->>>>>>> mf-CY46T1_bf.02
 !$OMP PARALLEL PRIVATE(ZHOOK_HANDLE_OMP)
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',0,ZHOOK_HANDLE_OMP)
 !$OMP DO PRIVATE(IDN,IDT,ZCOS1, ZV1, ZLAT1, ZCOS2, ZLON1, ZINVC, &
@@ -680,15 +675,9 @@ IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',0,ZHOOK_HANDLE_OMP)
     !
   ENDDO
 !$OMP END DO
-<<<<<<< HEAD
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',1,ZHOOK_HANDLE_OMP)  
 !$OMP END PARALLEL
 !---------------------------------------------------------------------------------
-=======
-  IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_GAUSS:XY_GAUSS',1,ZHOOK_HANDLE_OMP)  
-!$OMP END PARALLEL
-    !---------------------------------------------------------------------------------
->>>>>>> mf-CY46T1_bf.02
   END SUBROUTINE XY_GAUSS
   !---------------------------------------------------------------------------------
   !############################################################################

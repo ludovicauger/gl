@@ -19,14 +19,8 @@ CONTAINS
 !############################################################################
 !     ####################################################################
       SUBROUTINE PUT_GRIDTYPE_CONF_PROJ(PGRID_PAR,PLAT0,PLON0,PRPK,PBETA,&
-<<<<<<< HEAD
                                           PLATOR,PLONOR,KIMAX,KJMAX,       &
                                           PX,PY,PDX,PDY,KLATE,KLONE        )  
-=======
-                                        PLATOR,PLONOR,KIMAX,KJMAX,       &
-                                        PX,PY,PDX,PDY, &
-                                        KLATE,KLONE,KWIDTH_I_X,KWIDTH_I_Y)  
->>>>>>> mf-CY46T1_bf.02
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_CONF_PROJ* - routine to store in PGRID_PAR the horizontal grid
@@ -37,15 +31,10 @@ CONTAINS
 !!
 !!    MODIFICATIONS
 !!    -------------
-<<<<<<< HEAD
 !!      Original    01/2004
 !!        M.Moge    06/2015 broadcast the space step to all MPI processes (necessary for reproductibility)
 !!      24-Sep-2015 : P.Marguinaud : DX and DY may be nul in AROME extension zone; 
 !!                    take first non-null value for DX and DY 
-=======
-!!      Original    01/2004 
-!!     A. Mary      07/2018 : width of I and E zones
->>>>>>> mf-CY46T1_bf.02
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -82,15 +71,8 @@ REAL, DIMENSION(:), INTENT(IN)  :: PY       ! Y conformal coordinate of bottom b
 REAL, DIMENSION(:), INTENT(IN)  :: PDX      ! X grid mesh size
 REAL, DIMENSION(:), INTENT(IN)  :: PDY      ! Y grid mesh size
 REAL, DIMENSION(:), POINTER     :: PGRID_PAR! parameters defining this grid
-<<<<<<< HEAD
 INTEGER,            INTENT(IN)  :: KLATE
 INTEGER,            INTENT(IN)  :: KLONE
-=======
-INTEGER,            INTENT(IN)  :: KLATE    ! size of extension zone
-INTEGER,            INTENT(IN)  :: KLONE    ! size of extension zone
-INTEGER,            INTENT(IN)  :: KWIDTH_I_X ! size of I zone
-INTEGER,            INTENT(IN)  :: KWIDTH_I_Y ! size of I zone
->>>>>>> mf-CY46T1_bf.02
 !
 !
 !*       0.2   Declarations of local variables
@@ -117,17 +99,10 @@ IL = SIZE(PX)
 !
 IF (GFULL) THEN
   !* entire grid : one can store only X and Y cooridnate arrays in each direction
-<<<<<<< HEAD
   ALLOCATE(PGRID_PAR(14+KIMAX+KJMAX))
 ELSE
   !* only some points are present : one store the coordinates of all points
   ALLOCATE(PGRID_PAR(14+2*IL))
-=======
-  ALLOCATE(PGRID_PAR(16+KIMAX+KJMAX))
-ELSE
-  !* only some points are present : one store the coordinates of all points
-  ALLOCATE(PGRID_PAR(16+2*IL))
->>>>>>> mf-CY46T1_bf.02
 END IF
 !
 PGRID_PAR(1) = PLAT0
@@ -139,7 +114,6 @@ PGRID_PAR(6) = PLONOR
 PGRID_PAR(7) = FLOAT(KIMAX)
 PGRID_PAR(8) = FLOAT(KJMAX)
 IF (IL>0) THEN
-<<<<<<< HEAD
   PGRID_PAR(9) = PDX(1)
   PGRID_PAR(10)= PDY(1)
 ENDIF
@@ -179,30 +153,12 @@ ENDIF
 #endif
 !
 IF (IL<=0) THEN
-=======
-  PGRID_PAR( 9) = 0.
-  DO JJ = 1, SIZE (PDX)
-    IF (PDX (JJ) > 0. .AND. PDX (JJ) /= XUNDEF) THEN
-      PGRID_PAR( 9) = PDX (JJ)
-      EXIT
-    ENDIF
-  ENDDO
-  PGRID_PAR(10) = 0.
-  DO JJ = 1, SIZE (PDY)
-    IF (PDY (JJ) > 0. .AND. PDY (JJ) /= XUNDEF) THEN
-      PGRID_PAR(10) = PDY (JJ)
-      EXIT
-    ENDIF
-  ENDDO
-ELSE
->>>>>>> mf-CY46T1_bf.02
   PGRID_PAR(9) = XUNDEF
   PGRID_PAR(10)= XUNDEF
 END IF
 PGRID_PAR(11) = SIZE(PX)
 PGRID_PAR(12) = FLOAT(KLONE)
 PGRID_PAR(13) = FLOAT(KLATE)
-<<<<<<< HEAD
 IF (GFULL) THEN
   PGRID_PAR(14) = 1
 ELSE
@@ -218,25 +174,6 @@ ELSE
   IF (IL>0) THEN
     PGRID_PAR(14     +1:14+  IL) = PX(:)
     PGRID_PAR(14+  IL+1:14+2*IL) = PY(:)
-=======
-PGRID_PAR(14) = FLOAT(KWIDTH_I_X)
-PGRID_PAR(15) = FLOAT(KWIDTH_I_Y)
-IF (GFULL) THEN
-  PGRID_PAR(16) = 1
-ELSE
-  PGRID_PAR(16) = 0
-END IF
-!
-IF (GFULL) THEN
-  PGRID_PAR(16     +1:16+KIMAX) = PX(1:KIMAX)
-  DO JJ=1,KJMAX
-    PGRID_PAR(16+KIMAX+JJ) = PY(1+(JJ-1)*KIMAX)
-  END DO
-ELSE
-  IF (IL>0) THEN
-    PGRID_PAR(16     +1:16+  IL) = PX(:)
-    PGRID_PAR(16+  IL+1:16+2*IL) = PY(:)
->>>>>>> mf-CY46T1_bf.02
   END IF
 END IF
 IF (LHOOK) CALL DR_HOOK('MODE_GRIDTYPE_CONF_PROJ:PUT_GRIDTYPE_CONF_PROJ',1,ZHOOK_HANDLE)
@@ -247,14 +184,8 @@ END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !############################################################################
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,PLAT0,PLON0,PRPK,PBETA,&
-<<<<<<< HEAD
                                           PLATOR,PLONOR,KIMAX,KJMAX,       &
                                           PX,PY,PDX,PDY,KL,KLATE,KLONE     )  
-=======
-                                        PLATOR,PLONOR,KIMAX,KJMAX,       &
-                                        PX,PY,PDX,PDY,KL,KLATE,KLONE, &
-                                        KWIDTH_I_X,KWIDTH_I_Y)  
->>>>>>> mf-CY46T1_bf.02
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_CONF_PROJ* - routine to get from PGRID_PAR the horizontal grid
@@ -266,14 +197,11 @@ END SUBROUTINE PUT_GRIDTYPE_CONF_PROJ
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
-!!     A. Mary      07/2018 : width of I and E zones
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SURF_PAR,     ONLY :  XUNDEF
-
 IMPLICIT NONE
 !
 !
@@ -301,11 +229,6 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PDY      ! Y grid mesh size
 INTEGER,            INTENT(OUT), OPTIONAL :: KL       ! number of points
 INTEGER,            INTENT(OUT), OPTIONAL :: KLATE    ! size of extension zone
 INTEGER,            INTENT(OUT), OPTIONAL :: KLONE    ! size of extension zone
-<<<<<<< HEAD
-=======
-INTEGER,            INTENT(OUT), OPTIONAL :: KWIDTH_I_X ! size of I zone
-INTEGER,            INTENT(OUT), OPTIONAL :: KWIDTH_I_Y ! size of I zone
->>>>>>> mf-CY46T1_bf.02
 !
 !
 !*       0.2   Declarations of local variables
@@ -336,54 +259,29 @@ IF (PRESENT(PDY))    PDY(:)= PGRID_PAR(10)
 IF (PRESENT(KL))     KL    = IL
 IF (PRESENT(KLONE))  KLONE = NINT (PGRID_PAR (12))
 IF (PRESENT(KLATE))  KLATE = NINT (PGRID_PAR (13))
-<<<<<<< HEAD
 !
 GFULL = (PGRID_PAR(14)==1)
-=======
-IF (PRESENT(KWIDTH_I_X))  KWIDTH_I_X = NINT (PGRID_PAR (14))
-IF (PRESENT(KWIDTH_I_Y))  KWIDTH_I_Y = NINT (PGRID_PAR (15))
-!
-GFULL = (PGRID_PAR(16)==1)
->>>>>>> mf-CY46T1_bf.02
 !
 IF (PRESENT(PX)) THEN
   IF (GFULL) THEN
     DO JJ=1,IJMAX
       DO JI=1,IIMAX
-<<<<<<< HEAD
         PX(JI+(JJ-1)*IIMAX) = PGRID_PAR(14+JI)
       END DO
     END DO
   ELSE
     PX(:) = PGRID_PAR(14+1:14+IL)
-=======
-        PX(JI+(JJ-1)*IIMAX) = PGRID_PAR(16+JI)
-      END DO
-    END DO
-  ELSE
-    PX(:) = PGRID_PAR(16+1:16+IL)
-    WHERE(PX(:)==XUNDEF) PX(:)=0.
->>>>>>> mf-CY46T1_bf.02
   END IF        
 END IF
 IF (PRESENT(PY)) THEN
   IF (GFULL) THEN
     DO JJ=1,IJMAX
       DO JI=1,IIMAX
-<<<<<<< HEAD
         PY(JI+(JJ-1)*IIMAX) = PGRID_PAR(14+IIMAX+JJ)
       END DO
     END DO
   ELSE
     PY(:) = PGRID_PAR(14+IL+1:14+2*IL)
-=======
-        PY(JI+(JJ-1)*IIMAX) = PGRID_PAR(16+IIMAX+JJ)
-      END DO
-    END DO
-  ELSE
-    PY(:) = PGRID_PAR(16+IL+1:16+2*IL)
-    WHERE(PY(:)==XUNDEF) PY(:)=0.
->>>>>>> mf-CY46T1_bf.02
   END IF        
 END IF
 !

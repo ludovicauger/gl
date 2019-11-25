@@ -3,7 +3,7 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #########
-SUBROUTINE PREP_ISBA_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD,PD,OKEY)
+SUBROUTINE PREP_ISBA_GRIB(HPROGRAM,HSURF,HFILE,KLUOUT,PFIELD,OKEY)
 !     #################################################################################
 !
 !!****  *PREP_ISBA_GRIB* - initializes ISBA fields from operational GRIB
@@ -32,16 +32,9 @@ USE MODE_READ_GRIB
 !
 USE MODD_TYPE_DATE_SURF
 !
-<<<<<<< HEAD
 USE MODI_INTERP_GRID_NAT
 !
 USE MODD_PREP_ISBA,      ONLY : XGRID_SOIL, XWR_DEF, XWRV_DEF,     &
-=======
-USE MODI_PREP_GRIB_GRID
-!
-USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
-USE MODD_PREP_ISBA,      ONLY : XWR_DEF, XWRV_DEF,     &
->>>>>>> mf-CY46T1_bf.02
                                 XWRVN_DEF, XQC_DEF
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_GRID_GRIB,      ONLY : CGRIB_FILE, NNI, CINMODEL
@@ -56,12 +49,11 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
- CHARACTER(LEN=6),   INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
- CHARACTER(LEN=7),   INTENT(IN)    :: HSURF     ! type of field
- CHARACTER(LEN=28),  INTENT(IN)    :: HFILE     ! name of file
+CHARACTER(LEN=6),   INTENT(IN)    :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=7),   INTENT(IN)    :: HSURF     ! type of field
+CHARACTER(LEN=28),  INTENT(IN)    :: HFILE     ! name of file
 INTEGER,            INTENT(IN)    :: KLUOUT    ! logical unit of output listing
 REAL,DIMENSION(:,:,:), POINTER    :: PFIELD    ! field to interpolate horizontally
-REAL,DIMENSION(:,:,:), POINTER    :: PD
 LOGICAL, OPTIONAL,  INTENT(INOUT) :: OKEY
 !
 !*      0.2    declarations of local variables
@@ -139,11 +131,11 @@ SELECT CASE(HSURF)
 !*      3.4    Water content intercepted on leaves, LAI
 !
   CASE('WR     ')
-     ALLOCATE(PFIELD(1,1,1))
+     ALLOCATE(PFIELD(NNI,1,1))
      PFIELD(:,:,:) = XWR_DEF
 !
   CASE('LAI    ')
-     ALLOCATE(PFIELD(1,1,1))
+     ALLOCATE(PFIELD(NNI,1,1))
      PFIELD(:,:,:) = XUNDEF
 !
 !
@@ -156,26 +148,21 @@ SELECT CASE(HSURF)
      DEALLOCATE(ZFIELD1D)
 !
   CASE('ICE_STO')
-     ALLOCATE(PFIELD(1,1,1))
+     ALLOCATE(PFIELD(NNI,1,1))
      PFIELD(:,:,:) = 0.0
 !
 !*      3.6    MEB fields
 !
-<<<<<<< HEAD
   CASE('WRV    ','WRL    ','WRLI   ')
      ALLOCATE(PFIELD(NNI,1,1))
-=======
-  CASE('WRV    ')
-     ALLOCATE(PFIELD(1,1,1))
->>>>>>> mf-CY46T1_bf.02
      PFIELD(:,:,:) = XWRV_DEF
 !
   CASE('WRVN   ')
-     ALLOCATE(PFIELD(1,1,1))
+     ALLOCATE(PFIELD(NNI,1,1))
      PFIELD(:,:,:) = XWRVN_DEF
 !
   CASE('QC     ')
-     ALLOCATE(PFIELD(1,1,1))
+     ALLOCATE(PFIELD(NNI,1,1))
      PFIELD(:,:,:) = XQC_DEF
 !
   CASE('TV     ','TC     ','TL     ')
@@ -204,34 +191,35 @@ DEALLOCATE(ZMASK)
 !*      4.     Interpolation method
 !              --------------------
 !
-<<<<<<< HEAD
-=======
- CINTERP_TYPE='HORIBL'
-!
->>>>>>> mf-CY46T1_bf.02
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 !
 IF (LHOOK) CALL DR_HOOK('PREP_ISBA_GRIB',1,ZHOOK_HANDLE)
- CONTAINS
+CONTAINS
 !
 !-------------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------------
 SUBROUTINE SOIL_PROFILE_GRIB
 !-------------------------------------------------------------------------------------
 !
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZOUT   ! work array
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
-!* extends definition to all vegtypes.
-ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(ZFIELD,2),1))
-PFIELD(:,:,1)=ZFIELD(:,:)
-ALLOCATE(PD(SIZE(ZD,1),SIZE(ZD,2),1))
-PD(:,:,1)=ZD(:,:)
-!    
-!* end
-DEALLOCATE(ZFIELD)
-DEALLOCATE(ZD)
+!-------------------------------------------------------------------------------------
 !
+     !
+     !* interpolation on fine vertical grid
+     IF (LHOOK) CALL DR_HOOK('SOIL_PROFILE_GRIB',0,ZHOOK_HANDLE)
+     ALLOCATE(ZOUT  (SIZE(ZFIELD,1),SIZE(XGRID_SOIL)))
+     CALL INTERP_GRID_NAT(ZD,ZFIELD,XGRID_SOIL,ZOUT)
+     !
+     !* extends definition to all vegtypes.
+     ALLOCATE(PFIELD(SIZE(ZFIELD,1),SIZE(XGRID_SOIL),1))
+     PFIELD(:,:,1)=ZOUT(:,:)
+     !* end
+     DEALLOCATE(ZOUT)
+     DEALLOCATE(ZFIELD)
+     DEALLOCATE(ZD)
 IF (LHOOK) CALL DR_HOOK('SOIL_PROFILE_GRIB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SOIL_PROFILE_GRIB

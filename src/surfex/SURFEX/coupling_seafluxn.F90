@@ -346,7 +346,6 @@ ELSE
   ISIZE_ICE   = SIZE(S%XSST) - ISIZE_WATER
 ENDIF
 !
-<<<<<<< HEAD
 SELECT CASE (S%CSEA_FLUX)
 CASE ('DIRECT')
 CALL WATER_FLUX(S%XZ0, PTA, ZEXNA, PRHOA, ZSST, ZEXNS, ZQA, &
@@ -371,44 +370,6 @@ CALL COARE30_SEAFLUX(S, ZMASK, ISIZE_WATER, ISIZE_ICE,        &
               PSNOW, ZWIND, PZREF, PUREF, PPS, ZQSAT,         &
               ZSFTH, ZSFTQ, ZUSTAR,                           &
               ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, ZZ0H       )  
-=======
-SELECT CASE (SM%S%CSEA_FLUX)
-  CASE ('DIRECT')
-    CALL WATER_FLUX(SM%S%XZ0,                                              &
-                      PTA, ZEXNA, PRHOA, ZSST, ZEXNS, ZQA, PRAIN,     &
-                      PSNOW, XTTS,                                    &
-                      ZWIND, PZREF, PUREF,                            &
-                      PPS, SM%S%LHANDLE_SIC, ZQSAT,SM%AT,             &
-                      ZSFTH, ZSFTQ, ZUSTAR,                           &
-                      ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )  
-  CASE ('ITERAT')
-    CALL MR98      (SM%S%XZ0,                                              &
-                      PTA, ZEXNA, PRHOA, SM%S%XSST, ZEXNS, ZQA,            &
-                      XTTS,                                           &
-                      ZWIND, PZREF, PUREF,                            &
-                      PPS, ZQSAT,                                     &
-                      ZSFTH, ZSFTQ, ZUSTAR,                           &
-                      ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA, ZZ0H            )  
-
-  CASE ('ECUME ','ECUME6')
-    CALL ECUME_SEAFLUX(SM%S%XZ0, ZMASK, ISIZE_WATER, ISIZE_ICE,            &
-                      PTA, ZEXNA ,PRHOA, ZSST, SM%S%XSSS, ZEXNS, ZQA,      &
-                      PRAIN, PSNOW,                                   &
-                      ZWIND, PZREF, PUREF, PPS, PPA,                  &
-                      SM%S%XICHCE, SM%S%LPRECIP, SM%S%LPWEBB, SM%S%LPWG, SM%S%NZ0,             &
-                      SM%S%LHANDLE_SIC, ZQSAT, SM%AT, ZSFTH, ZSFTQ, ZUSTAR,       &
-                      ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, ZZ0H,      &
-                      SM%S%LPERTFLUX, SM%S%XPERTFLUX, SM%S%CSEA_FLUX                 )
-  CASE ('COARE3')
-    CALL COARE30_SEAFLUX(SM%S, &
-                         ZMASK, ISIZE_WATER, ISIZE_ICE,          &
-                      PTA, ZEXNA ,PRHOA, ZSST, ZEXNS, ZQA, PRAIN,     &
-                      PSNOW,                                          &
-                      ZWIND, PZREF, PUREF,                            &
-                      PPS, ZQSAT, SM%AT,                              &
-                      ZSFTH, ZSFTQ, ZUSTAR,                           &
-                      ZCD, ZCDN, ZCH, ZCE, ZRI, ZRESA_SEA, ZZ0H       )  
->>>>>>> mf-CY46T1_bf.02
 END SELECT
 !
 !-------------------------------------------------------------------------------------
@@ -436,7 +397,6 @@ END IF
 !seaice scheme)
 !-------------------------------------------------------------------------------------
 !
-<<<<<<< HEAD
 IF(LCPL_SEAICE.OR.S%LHANDLE_SIC)THEN
 CALL S%ICE%COUPLING_ICEFLUX(KI, PTA, ZEXNA, PRHOA, S%XTICE, ZEXNS, &
              ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF,     &
@@ -444,15 +404,6 @@ CALL S%ICE%COUPLING_ICEFLUX(KI, PTA, ZEXNA, PRHOA, S%XTICE, ZEXNS, &
              S%LHANDLE_SIC, ZMASK, ZQSAT_ICE, ZZ0_ICE,   &
              ZUSTAR_ICE, ZCD_ICE, ZCDN_ICE, ZCH_ICE,   &
              ZRI_ICE, ZRESA_SEA_ICE, ZZ0H_ICE          )
-=======
-IF(LCPL_SEAICE.OR.SM%S%LHANDLE_SIC)THEN
-  CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, SM%S%XTICE, ZEXNS, &
-                     ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF,   &
-                     PPS, SM%S%XSST, XTTS, SM%AT, ZSFTH_ICE, ZSFTQ_ICE,    &  
-                     SM%S%LHANDLE_SIC, ZMASK, ZQSAT_ICE, ZZ0_ICE,   &
-                     ZUSTAR_ICE, ZCD_ICE, ZCDN_ICE, ZCH_ICE,   &
-                     ZRI_ICE, ZRESA_SEA_ICE, ZZ0H_ICE          )
->>>>>>> mf-CY46T1_bf.02
 ENDIF
 !
 IF (S%LHANDLE_SIC) CALL COMPLEMENT_EACH_OTHER_FLUX

@@ -8,13 +8,8 @@
                                OAROME,OECSST,OAESST,OAESNM,OSWE,            &
                                OALADSURF,OREAD_SST_FROM_FILE,               &
                                HFILE_FORMAT_SST,OEXTRAP_SEA,                &
-<<<<<<< HEAD
                                OEXTRAP_WATER,OEXTRAP_NATURE,OEXTRAP_SNOW,   &
                                OWATERTG2,KBOUTPUT,KECHGU,PRCLIMCA,          &
-=======
-                               OEXTRAP_WATER,OEXTRAP_NATURE,                &
-                               OWATERTG2,KBOUTPUT,KECHGU,KECHGXFU,PRCLIMCA, &
->>>>>>> mf-CY46T1_bf.02
                                PRCLISST,PSIGH2MO,PSIGT2MO,PSIGWGO,          &
                                PSIGWGB,PSIGW2B,OOBSWG,OOBS2M,OIMVEG,        &
                                PSPRECIP2,PRTHR_QC,PSIGWGO_MAX,              &
@@ -97,7 +92,6 @@ LOGICAL,           INTENT(OUT) :: OWATERTG2
 INTEGER,           INTENT(OUT) :: KBOUTPUT
 !
 INTEGER,           INTENT(OUT) :: KECHGU
-INTEGER,           INTENT(OUT) :: KECHGXFU
 REAL,              INTENT(OUT) :: PRCLIMCA
 REAL,              INTENT(OUT) :: PRCLISST
 REAL,              INTENT(OUT) :: PSIGH2MO
@@ -191,7 +185,6 @@ OWATERTG2      = .FALSE.
 KBOUTPUT = 1
 !
 KECHGU = 6
-KECHGXFU = 6
 !  RCLIMCA : coef. de rappel vers la climatologie des champs de surface
 !  RCLISST : coef. de rappel vers la climatologie de SST
 !PRCLIMCA=0.045

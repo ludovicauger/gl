@@ -27,11 +27,7 @@ SUBROUTINE PREP_HOR_ISBA_CC_FIELD (DTCO, U, GCP, KLAT, IO, S, NK, NP, NPE,  &
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    05/2014
-<<<<<<< HEAD
 !!      P. Marguinaud10/2014, Support for a 2-part PREP
-=======
-!!      Modified    04/2018 S. Faroux  bf
->>>>>>> mf-CY46T1_bf.02
 !!------------------------------------------------------------------
 !
 USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
@@ -133,8 +129,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_ISBA_CC_FIELD',0,ZHOOK_HANDLE)
 !
 !*      1.     Reading of input file name and type
-!
-NULLIFY (ZFIELDIN)
 !
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !

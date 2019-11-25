@@ -8,70 +8,11 @@
                       PTA, PQA, PEXNA, PRHOA, PPS, PEXNS, PRR, PSR, PZENITH,     &
                       PSCA_SW, PSW_RAD, PLW_RAD, PVMOD, PPEW_A_COEF, PPEW_B_COEF,&
                       PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,        &
-<<<<<<< HEAD
                       PALBNIR_TVEG, PALBVIS_TVEG, PALBNIR_TSOIL, PALBVIS_TSOIL,  &
                       PPALPHAN, PZ0G_WITHOUT_SNOW, PZ0_MEBV, PZ0H_MEBV,          &
                       PZ0EFF_MEBV, PZ0_MEBN, PZ0H_MEBN, PZ0EFF_MEBN, PTDEEP_A,   &
                       PCSP, PFFG_NOSNOW, PFFV_NOSNOW, PEMIST, PUSTAR, PAC_AGG,   &
                       PHU_AGG, PRESP_BIOMASS_INST, PDEEP_FLUX, PIRRIG_GR     )
-=======
-                      YDATMTURB, PRSMIN,                                         &
-                      PRGL, PGAMMA, PCV, PRUNOFFD, PSOILWGHT, KLAYER_HORT,       &
-                      KLAYER_DUN, PALBNIR_TVEG, PALBVIS_TVEG, PALBNIR_TSOIL,     &
-                      PALBVIS_TSOIL, PALB, PWRMAX_CF, PVEG, PLAI, PEMIS,         &
-                      PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PVEGTYPE, PZ0EFF,           &
-                      PRGLCV, PGAMMACV, PRSMINCV,                                &
-                      PROOTFRACCV, PWRMAX_CFCV, PLAIV,                           &
-                      PBSLAI,PLAIMIN,PH_VEG,PPALPHAN,                            &
-                      PZ0G_WITHOUT_SNOW,                                         &
-                      PZ0_MEBV,PZ0H_MEBV,PZ0EFF_MEBV,                            &
-                      PZ0_MEBN,PZ0H_MEBN,PZ0EFF_MEBN,                            &
-                      PGNDLITTER, PRUNOFFB,                                      &
-                      PCGSAT, PC1SAT, PC2REF, PC3, PC4B, PC4REF, PACOEF, PPCOEF, &
-                      PTAUICE, PWDRAIN, PTDEEP_A, PTDEEP_B, PGAMMAT,             &
-                      PPSN, PPSNG, PPSNV,                                        &
-                      PPSNV_A, PSNOWFREE_ALB_VEG, PSNOWFREE_ALB_SOIL, PIRRIG,    &
-                      PWATSUP, PTHRESHOLD, LIRRIGATE, LIRRIDAY, OSTRESSDEF, PGC, &
-                      PF2I, PDMAX, PAH, PBH, PCSP, PGMES, PPOI, PFZERO, PEPSO,   &
-                      PGAMM, PQDGAMM, PQDGMES, PT1GMES, PT2GMES, PAMAX, PQDAMAX, &
-                      PT1AMAX, PT2AMAX, PABC, PD_G, PDZG, PDZDIF, KWG_LAYER,     &
-                      PROOTFRAC, PWFC, PWWILT, PWSAT, PBCOEF, PCONDSAT,          &
-                      PMPOTSAT, PHCAPSOIL, PCONDDRY, PCONDSLD, PD_ICE, PKSAT_ICE,&
-                      PMUF, PFF, PFFG, PFFV, PFFG_NOSNOW, PFFV_NOSNOW, PFFROZEN, &
-                      PFALB, PFEMIS, PFFLOOD, PPIFLOOD, PIFLOOD, PPFLOOD,        &
-                      PLE_FLOOD, PLEI_FLOOD,  PSODELX, PLAT, PLON, PTG, PWG,     &
-                      PWGI, PCPS, PLVTT, PLSTT, PWR,                             &
-                      PWRL,PWRLI,PWRVN,PTV, PTL,                                 &
-                      PRESA, PANFM, PFSAT,                                       &
-                      PSNOWALB, PSNOWALBVIS, PSNOWALBNIR, PSNOWALBFIR,           &
-                      PSNOWSWE, PSNOWHEAT, PSNOWRHO, PSNOWGRAN1,                 &
-                      PSNOWGRAN2, PSNOWHIST, PSNOWAGE, PGRNDFLUX, PHPSNOW,       &
-                      PSNOWHMASS, PRNSNOW, PHSNOW, PGFLUXSNOW,                   &
-                      PUSTARSNOW, PSRSFC, PRRSFC, PLESL, PEMISNOW, PCDSNOW,      &
-                      PCHSNOW, PTS_RAD, PTS, PHV, PQS, PSNOWTEMP, PSNOWLIQ,      &
-                      PSNOWDZ, PCG, PC1, PC2, PWGEQ, PCT, PCH, PCD, PCDN, PRI,   &
-                      PHU, PHUG, PEMIST, PALBT, PRS, PLE, PRN, PH, PLEI, PLEGI,  &
-                      PLEG, PLEV, PLES, PLER, PLETR, PEVAP, PGFLUX, PRESTORE,    &
-                      PUSTAR, PDRAIN, PRUNOFF, PMELT, PMELTADV,                  &
-                      PTC, PQC, PRN_ISBA,                                        &
-                      PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA, PLETR_ISBA,     &
-                      PUSTAR_ISBA, PLER_ISBA, PLE_ISBA, PLEI_ISBA, PGFLUX_ISBA,  &
-                      PHORT, PDRIP, PRRVEG, PAC_AGG, PHU_AGG, PFAPARC, PFAPIRC,  &
-                      PMUS, PLAI_EFFC, PAN, PANDAY, PRESP_BIOMASS_INST, PIACAN,  &
-                      PANF, PGPP, PFAPAR, PFAPIR, PFAPAR_BS, PFAPIR_BS,          &
-                      PIRRIG_FLUX, PDEEP_FLUX,                                   & 
-                      PSWNET_V, PSWNET_G, PSWNET_N, PSWNET_NS,                   &
-                      PLWNET_V, PLWNET_G, PLWNET_N,                              &
-                      PLEV_V_C, PLES_V_C, PH_V_C, PH_G_C,                        &
-                      PLETR_G_C, PLETR_V_C, PLER_G_C, PLELITTER,PLELITTERI,      &
-                      PDRIPLIT,PRRLIT, PLER_V_C, PH_C_A, PH_N_C,                 &
-                      PLE_C_A, PLE_V_C, PLE_G_C, PLE_N_C,                        &
-                      PEVAP_N_C, PEVAP_G_C,                                      & 
-                      PSR_GN, PMELTCV, PFRZCV,                                   &
-                      PSWDOWN_GN, PLWDOWN_GN,                                    &                     
-                      PIRRIG_GR, PTOPQS, PQSB, PSUBL,                            &
-                      PFWTD, PWTD, PSNDRIFT                                      )
->>>>>>> mf-CY46T1_bf.02
 !     ##########################################################################
 !
 !
@@ -182,8 +123,6 @@ USE MODD_MEB_PAR,        ONLY : XSW_WGHT_VIS, XSW_WGHT_NIR
 !
 USE MODD_TYPE_DATE_SURF, ONLY : DATE_TIME
 !
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
-!
 USE MODI_SOIL
 USE MODI_SOILDIF
 USE MODI_SOILSTRESS
@@ -283,7 +222,6 @@ REAL, DIMENSION(:), INTENT(IN)  :: PPEW_A_COEF, PPEW_B_COEF, &
 !                                  PPET_B_COEF ! B-air temperature coefficient
 !                                  PPEQ_A_COEF ! A-air specific humidity coefficient
 !                                  PPEQ_B_COEF ! B-air specific humidity coefficient
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
 !* vegetation parameters
 !  ---------------------
@@ -531,7 +469,6 @@ CALL SOILSTRESS(IO%CISBA, ZF2, KK, PK, PEK, ZF2WGHT, ZF5 )
 !              ---------------------------------
 !
 IF(OMEB)THEN
-<<<<<<< HEAD
    CALL ISBA_MEB(IO, KK, PK, PEK, DK, DEK, DMK, G, AG,                &
                  TPTIME, OMEB, GSHADE, HIMPLICIT_WIND, PTSTEP,        &
                  ZSOILHCAPZ, ZSOILCONDZ, ZFROZEN1, PPS, PZENITH,      &
@@ -547,56 +484,6 @@ IF(OMEB)THEN
                  ZDELHEATN, ZDELHEATN_SFC, ZGSFCSNOW, PTDEEP_A, PDEEP_FLUX, &
                  ZRI3L, ZSNOW_THRUFAL, ZSNOW_THRUFAL_SOIL, ZEVAPCOR, ZSUBVCOR, &
                  ZLITCOR, ZSNOWSFCH, ZQS3L   )
-=======
-   CALL ISBA_MEB(TPTIME, OMEB, OMEB_LITTER,PGNDLITTER, OFORC_MEASURE, OGLACIER,&
-        OTR_ML, OAGRI_TO_GRASS, GSHADE, OSTRESSDEF,                            &
-        OSNOWDRIFT, OSNOWDRIFT_SUBLIM, OSNOW_ABS_ZENITH, LIRRIGATE, LIRRIDAY,  &
-        HSNOWMETAMO, HSNOWRAD, HPHOTO,                                         &   
-        HISBA, HCPSURF, HRAIN, HSNOW_ISBA, HSNOWRES, HIMPLICIT_WIND,           &
-        KWG_LAYER, PTSTEP, PVEGTYPE, PLAT, PLON,                               &
-        PTHRESHOLD, PWATSUP, PIRRIG, PIRRIG_FLUX,                              &
-        ZSOILHCAPZ, ZSOILCONDZ, ZFROZEN1,                                      &
-        PPS, PZENITH, PSCA_SW, PSW_RAD, PVMOD, PRR, PSR, PRHOA, PTA, PQA,      &
-        PH_VEG, PDIRCOSZW,                                                     &
-        PEXNS, PEXNA, PPET_A_COEF, PPET_B_COEF, PPEQ_A_COEF, PPEQ_B_COEF,      &
-        PPEW_A_COEF, PPEW_B_COEF, YDATMTURB,                                   &
-        PZREF, PUREF, PCH, PCD, PCDN, PRI, PRESA, PHUG, PHV, PHU, PQS,         &
-        PZ0G_WITHOUT_SNOW,                                                     &
-        PZ0_MEBV, PZ0H_MEBV, PZ0EFF_MEBV,                                      &
-        PZ0_MEBN, PZ0H_MEBN, PZ0EFF_MEBN,                                      &
-        PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PZ0EFF,                                 &
-        PTV, PTL, PTG, PTC, PQC, PWR, PWRL,PWRLI, PWRVN, PWG, PWGI,            &
-        PWRMAX_CF, PRGL, PRSMIN, PGAMMA, PRS,                                  &
-        PALBNIR_TVEG, PALBVIS_TVEG,PALBNIR_TSOIL, PALBVIS_TSOIL, PFALB,        &
-        PSNOWALB, PSNOWALBVIS, PSNOWALBNIR, PSNOWALBFIR,                       &
-        PABC, PFAPARC, PFAPIRC, PMUS, PLAI_EFFC,                               &
-        PIACAN, PFAPAR, PFAPIR, PFAPAR_BS, PFAPIR_BS,                          &
-        PAH, PBH, PF2I, PDMAX, PPOI, PCSP, PFZERO, PEPSO,                      &
-        PGAMM, PQDGAMM, PGMES, PGC, PQDGMES, PT1GMES, PT2GMES,                 &  
-        PAMAX, PQDAMAX, PT1AMAX, PT2AMAX,                                      &
-        PAN, PANDAY, PANFM, PGPP, PANF, PRESP_BIOMASS_INST,                    &
-        PFF, PPSN, PPALPHAN, PLAI, ZF2,                                        &
-        PWSAT, PWFC,                                                           &
-        PSNOWGRAN1, PSNOWGRAN2, PSNOWHIST,PSNOWAGE,                            &
-        PSNOWRHO, PSNOWSWE, PSNOWHEAT, PSNOWTEMP, PSNOWDZ, PSNOWLIQ, PFEMIS,   &
-        PSWNET_N, PSWNET_V, PSWNET_G, PSWNET_NS, PALBT, PSWDOWN_GN,            &
-        PLW_RAD, PLWNET_N, PLWNET_V, PLWNET_G, PLWDOWN_GN,                     &
-        PLEV_V_C, PLES_V_C, PH_V_C, PH_G_C, PLETR_V_C, PLER_V_C, PH_C_A,       &
-        PH_N_C, PLE_V_C, PLE_G_C, PLE_C_A, PLE_N_C, PEVAP_N_C, PEVAP_G_C,      &
-        PSR_GN, PMELTCV, PFRZCV, PMELTADV,                                     &
-        PLE_FLOOD, PLEI_FLOOD,                                                 &
-        PLE, PH, PRN, PLEI, PLEGI, PLEG,PLELITTERI,PLELITTER,PDRIPLIT,PRRLIT,  &
-        PLEV, PLER, PLETR, PEVAP,                                              &
-        PSUBL, PRESTORE, ZGRNDFLUX, ZFLSN_COR, PUSTAR,                         &
-        PHPSNOW, PSNOWHMASS, PRNSNOW, PHSNOW, PGFLUXSNOW,                      &
-        PUSTARSNOW, PSRSFC, PRRSFC, PEMISNOW, PCDSNOW, PCHSNOW,                &
-        ZEMIST, PTS_RAD, PHU_AGG, PAC_AGG,                                     &
-        ZDELHEATV_SFC, ZDELHEATG_SFC, ZDELHEATG,                               &
-        ZDELHEATN, ZDELHEATN_SFC, ZGSFCSNOW,                                   &
-        PD_G, PDZG, PCPS, PLVTT, PLSTT, PCT, PCV, PCG, PFFROZEN,               &
-        PTDEEP_A, PTDEEP_B, PDEEP_FLUX, PMUF, PDRIP, PRRVEG,                   &
-        ZRI3L, ZSNOW_THRUFAL, ZEVAPCOR, ZSUBVCOR, ZSNOWSFCH, PSNDRIFT, ZQS3L   )
->>>>>>> mf-CY46T1_bf.02
 
 ELSE
 !
@@ -658,7 +545,6 @@ ELSE
 !*      9.0    ISBA Composit Energy Budget
 !              -----------------------------------------------
 !
-<<<<<<< HEAD
   CALL ISBA_CEB(IO, KK, PK, PEK, DK, DEK, DMK,                      &
                 HIMPLICIT_WIND, PTSTEP, PPEW_A_COEF,                &
                 PPEW_B_COEF, PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, &
@@ -668,25 +554,6 @@ ELSE
                 ZSOILCONDZ, ZSOILHCAPZ, ZFROZEN1, PTDEEP_A,         &
                 ZGRNDFLUX, ZFLSN_COR, ZSNOW_THRUFAL_SOIL, ZDELTA, ZHUGI, &
                 ZALBT, ZEMIST, PDEEP_FLUX, PUSTAR, PAC_AGG, PHU_AGG )
-=======
-  CALL ISBA_CEB(HISBA, HSNOW_ISBA, HCPSURF, OFLOOD, OTEMP_ARP, HIMPLICIT_WIND, &
-                PTSTEP, PSODELX, PPEW_A_COEF, PPEW_B_COEF, PPET_A_COEF,        &
-                PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF, PSNOWALB,               &
-                PSW_RAD, PLW_RAD, PWG, PWGI, PEXNS, PEXNA, PTA, PVMOD,         &
-                PQA, PRR, PSR, PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF,          &
-                PZ0H_WITH_SNOW, PWFC, PWSAT, PPSN, PPSNG, PPSNV, PZREF,        &
-                PUREF, PDIRCOSZW, ZF5, PFFG, PFFV, PFF, PFFG_NOSNOW,           &
-                PFFV_NOSNOW, PWR, PRHOA, PEMIS, PALB, PCT, ZCS, PCG,           &
-                PD_G, PDZG, PDZDIF, ZSOILCONDZ, ZSOILHCAPZ,  ZFROZEN1,         &
-                PTDEEP_A, PTDEEP_B, PGAMMAT,  PPSNV_A, PSNOWFREE_ALB_VEG,      &
-                PSNOWFREE_ALB_SOIL, ZGRNDFLUX, ZFLSN_COR, ZSNOW_THRUFAL,       &
-                PFFROZEN, PFALB, PFEMIS, PSNOWSWE(:,1), PSRSFC, YDATMTURB,     &
-                PTG, PRESA, PLVTT, PLSTT, PCPS, ZDELTA, PCH, PCD, PCDN,        &
-                PRI, PHUG, ZHUGI, PHV, PHU, PQS, ZALBT, ZEMIST, PDEEP_FLUX,    &
-                PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR, PEVAP,     &
-                PGFLUX, PMELTADV, PMELT, PRESTORE, PUSTAR, PLE_FLOOD,          &
-                PLEI_FLOOD, PSNOWTEMP(:,1), PAC_AGG, PHU_AGG                   )
->>>>>>> mf-CY46T1_bf.02
 !
 ENDIF
 !
@@ -716,38 +583,12 @@ CALL HYDRO(IO, KK, PK, PEK, AG, DEK, DMK,                      &
 !* add snow component to output radiative parameters and fluxes in case 
 !  of ES or CROCUS snow schemes
 !
-<<<<<<< HEAD
 CALL ISBA_SNOW_AGR(KK, PK, PEK, DMK, DK, DEK,                    &
                    OMEB, IO%LMEB_LITTER, PEXNS, PEXNA, PTA, PQA, &
                    PZREF, PUREF, PDIRCOSZW, PVMOD, PRR, PSR,  &
                    ZEMIST, ZALBT, PUSTAR, ZLES3L, ZLEL3L,     &
                    ZEVAP3L, ZQS3L, ZALB3L, ZGSFCSNOW,         &
                    ZGRNDFLUX, ZFLSN_COR, PEMIST, PPALPHAN    )  
-=======
-CALL ISBA_SNOW_AGR( HSNOW_ISBA, OMEB,                             &
-          PEXNS, PEXNA, PTA, PQA, PZREF, PUREF, PDIRCOSZW, PVMOD, &
-          PZ0EFF, PZ0_WITH_SNOW, PZ0H_WITH_SNOW, PRR, PSR,YDATMTURB,  &
-          ZEMIST, ZALBT, PPSN, PPSNG, PPSNV,                      &
-          PRN, PH, PLE, PLEI, PLEG, PLEGI, PLEV, PLES, PLER,      &
-          PLETR, PEVAP, PSUBL, PGFLUX, PLVTT, PLSTT,              &
-          PUSTAR,                                                 &
-          ZLES3L, ZLEL3L, ZEVAP3L,                                &
-          PSWNET_V, PSWNET_G, PLWNET_V, PLWNET_G, PH_V_C, PH_G_C, &
-          PLEV_V_C, PLETR_V_C, PLES_V_C,                          &
-          ZQS3L, ZALB3L,                                          &
-          PRNSNOW, PHSNOW, PHPSNOW,                               &
-          PSWNET_N, PSWNET_NS, PLWNET_N,                          &
-          PGFLUXSNOW, ZGSFCSNOW, PUSTARSNOW,                      &
-          ZGRNDFLUX, ZFLSN_COR, PGRNDFLUX, PLESL,                 &
-          PEMISNOW,                                               &
-          PSNOWTEMP(:,1), PTS_RAD, PTS, PRI, PQS, PHU,            &
-          PCD, PCDN, PCH, PSNOWHMASS,                             &
-          PRN_ISBA, PH_ISBA, PLEG_ISBA, PLEGI_ISBA, PLEV_ISBA,    &
-          PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
-          PLEI_ISBA, PGFLUX_ISBA, PMELTADV, PTG(:,1),             &
-          PEMIST, PALBT, PLE_FLOOD, PLEI_FLOOD,                   &
-          PFFG, PFFV, PFF, PPALPHAN, PTC                          )  
->>>>>>> mf-CY46T1_bf.02
 !
 !***************************************************************************
 ! All output fluxes and radiative variables have recovered the same physical

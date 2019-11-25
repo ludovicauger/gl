@@ -6,15 +6,8 @@
     SUBROUTINE ECUME_SEAFLUX(S,PMASK,KSIZE_WATER,KSIZE_ICE,       &
                               PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,     &
                               PRAIN,PSNOW,PVMOD,PZREF,PUREF,PPS,PPA,   &
-<<<<<<< HEAD
                               PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,       &
                               PCDN,PCH,PCE,PRI,PRESA,PZ0HSEA      ) 
-=======
-                              PICHCE,OPRECIP,OPWEBB,OPWG,KZ0,          &
-                              OHANDLE_SIC,PQSAT,YDATMTURB,PSFTH,PSFTQ,PUSTAR,PCD,&
-                              PCDN,PCH,PCE,PRI,PRESA,PZ0HSEA,          &
-                              OPERTFLUX,PPERTFLUX,HECUME               ) 
->>>>>>> mf-CY46T1_bf.02
 !     #######################################################################
 !
 !
@@ -63,7 +56,6 @@
 USE MODD_SEAFLUX_n, ONLY : SEAFLUX_t
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !!
 USE MODI_ICE_SEA_FLUX
 USE MODI_ECUMEV6_FLUX
@@ -95,23 +87,6 @@ REAL, DIMENSION(:), INTENT(IN)    :: PPS   ! air pressure at sea surface (Pa)
 REAL, DIMENSION(:), INTENT(IN)    :: PPA   ! air pressure at atm. level (Pa)
 REAL, DIMENSION(:), INTENT(IN)    :: PRAIN ! precipitation rate (kg/s/m2)
 REAL, DIMENSION(:), INTENT(IN)    :: PSNOW ! snow rate (kg/s/m2)
-<<<<<<< HEAD
-=======
-REAL, DIMENSION(:), INTENT(IN)    :: PPERTFLUX   ! stochastic flux perturbation pattern
-!
-REAL,               INTENT(IN)    :: PICHCE ! 
-LOGICAL,            INTENT(IN)    :: OPRECIP! 
-LOGICAL,            INTENT(IN)    :: OPWEBB ! 
-LOGICAL,            INTENT(IN)    :: OPWG   ! 
-LOGICAL,            INTENT(IN)    :: OPERTFLUX !
-INTEGER,            INTENT(IN)    :: KZ0
-LOGICAL,            INTENT(IN)    :: OHANDLE_SIC ! Do we weight seaice and open sea fluxes
-CHARACTER(LEN=6),   INTENT(IN)    :: HECUME      ! type of ecume scheme
-!
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
-!
-REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
->>>>>>> mf-CY46T1_bf.02
 !                                                                                 
 !  surface fluxes : latent heat, sensible heat, friction fluxes
 REAL, DIMENSION(:), INTENT(OUT)      :: PSFTH ! heat flux (W/m2)
@@ -278,7 +253,7 @@ IF (YTYPE=='W') THEN
 ELSEIF ( (YTYPE=='I') .AND. (.NOT. S%LHANDLE_SIC)) THEN
   !
   CALL ICE_SEA_FLUX(ZW_Z0SEA,ZW_TA,ZW_EXNA,ZW_RHOA,ZW_SST,ZW_EXNS,ZW_QA,ZW_RAIN,ZW_SNOW,  &
-          ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_QSAT,YDATMTURB,ZW_SFTH,ZW_SFTQ,ZW_USTAR,ZW_CD, &
+          ZW_VMOD,ZW_ZREF,ZW_UREF,ZW_PS,ZW_QSAT,ZW_SFTH,ZW_SFTQ,ZW_USTAR,ZW_CD, &
           ZW_CDN,ZW_CH,ZW_RI,ZW_RESA,ZW_Z0HSEA)   
   !
 ENDIF

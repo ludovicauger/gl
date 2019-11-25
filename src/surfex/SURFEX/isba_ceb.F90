@@ -3,7 +3,6 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !#########
-<<<<<<< HEAD
 SUBROUTINE ISBA_CEB(IO, KK, PK, PEK, DK, DEK, DMK,      &
                     HIMPLICIT_WIND, PTSTEP, PPEW_A_COEF,   &
                     PPEW_B_COEF, PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,&
@@ -13,26 +12,6 @@ SUBROUTINE ISBA_CEB(IO, KK, PK, PEK, DK, DEK, DMK,      &
                     PSOILCONDZ, PSOILHCAPZ, PFROZEN1, PTDEEP_A,        &
                     PGRNDFLUX, PFLSN_COR, PSNOW_THRUFAL, PDELTA, PHUGI,&
                     PALBT, PEMIST, PDEEP_FLUX, PUSTAR, PAC_AGG, PHU_AGG )
-=======
-SUBROUTINE ISBA_CEB(HISBA, HSNOW_ISBA, HCPSURF, OFLOOD, OTEMP_ARP, HIMPLICIT_WIND, &
-                    PTSTEP, PSODELX, PPEW_A_COEF, PPEW_B_COEF, PPET_A_COEF,        &
-                    PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF, PSNOWALB,               &
-                    PSW_RAD, PLW_RAD, PWG, PWGI, PEXNS, PEXNA, PTA, PVMOD,         &
-                    PQA, PRR, PSR, PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF,          &
-                    PZ0H_WITH_SNOW, PWFC, PWSAT, PPSN, PPSNG, PPSNV, PZREF,        &
-                    PUREF, PDIRCOSZW, PF5, PFFG, PFFV, PFF, PFFG_NOSNOW,           &
-                    PFFV_NOSNOW, PWR, PRHOA, PEMIS, PALB, PCT, PCS, PCG,           &
-                    PD_G, PDZG, PDZDIF, PSOILCONDZ, PSOILHCAPZ,  PFROZEN1,         &
-                    PTDEEP_A, PTDEEP_B, PGAMMAT,  PPSNV_A, PSNOWFREE_ALB_VEG,      &
-                    PSNOWFREE_ALB_SOIL, PGRNDFLUX, PFLSN_COR,                      &
-                    PSNOW_THRUFAL, PFFROZEN, PFALB, PFEMIS, PSNOWSWE, PSRSFC,      &
-                    YDATMTURB,                                                     &
-                    PTG, PRESA, PLVTT, PLSTT, PCPS, PDELTA, PCH, PCD, PCDN,        &
-                    PRI, PHUG, PHUGI, PHV, PHU, PQS, PALBT, PEMIST, PDEEP_FLUX,    &
-                    PRN, PH, PLE, PLEG, PLEGI, PLEV, PLES, PLER, PLETR, PEVAP,     &
-                    PGFLUX, PMELTADV, PMELT, PRESTORE, PUSTAR, PLE_FLOOD,          &
-                    PLEI_FLOOD, PSNOWTEMP, PAC_AGG, PHU_AGG                        )
->>>>>>> mf-CY46T1_bf.02
 !     ##########################################################################
 !
 !
@@ -81,7 +60,6 @@ USE MODD_DIAG_MISC_ISBA_n, ONLY : DIAG_MISC_ISBA_t
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODD_SURF_ATM,   ONLY : LCPL_ARP
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
 !
 USE MODI_DRAG
 USE MODI_E_BUDGET
@@ -172,40 +150,6 @@ REAL, DIMENSION(:), INTENT(IN)    :: PFROZEN1
 REAL, DIMENSION(:), INTENT(IN)     :: PTDEEP_A
 !                                      PTDEEP_A = Deep soil temperature
 !                                                 coefficient depending on flux
-<<<<<<< HEAD
-=======
-!                                      PTDEEP_B = Deep soil temperature (prescribed)
-!                                               which models heating/cooling from
-!                                               below the diurnal wave penetration
-!                                               (surface temperature) depth. If it
-!                                               is FLAGGED as undefined, then the zero
-!                                               flux lower BC is applied.
-!                                      Tdeep = PTDEEP_B + PTDEEP_A * PDEEP_FLUX
-!                                              (with PDEEP_FLUX in W/m2)
-!                                     PGAMMAT  = Deep soil heat transfer coefficient:
-!                                                assuming homogeneous soil so that
-!                                                this can be prescribed in units of 
-!                                                (1/days): associated time scale with
-!                                                PTDEEP.
-!
-REAL, DIMENSION(:), INTENT(IN)      :: PSNOWFREE_ALB_VEG  !snow free albedo of vegetation for EBA
-REAL, DIMENSION(:), INTENT(IN)      :: PSNOWFREE_ALB_SOIL !snow free albedo of soil for EBA option
-REAL, DIMENSION(:), INTENT(IN)      :: PPSNV_A !fraction of the the vegetation covered by snow for EBA scheme
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PFALB, PFEMIS, PFFROZEN
-!                                   PFALB = Floodplain albedo
-!                                   PFEMIS= Floodplain emis
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PSNOWSWE
-!                                   PSNOWSWE = equivalent water content of
-!                                              the D95 snow reservoir (kg m-2)
-!
-REAL, DIMENSION(:), INTENT(IN)   :: PSRSFC  ! Snow rate falling outside of snow
-!                                             covered grid area [kg/(m2 s)]
-!
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
-!
->>>>>>> mf-CY46T1_bf.02
 !inout
 !
 REAL, DIMENSION(:),   INTENT(INOUT) :: PDELTA
@@ -445,7 +389,6 @@ DO JSPLIT=1,ITSPLIT
 !
 !*      3.0    Aerodynamic drag and heat transfer coefficients
 !              -----------------------------------------------
-<<<<<<< HEAD
 ! 
 !  In DRAG, we use the timestep of ISBA (PTSTEP) and not the split time step (ZTSTEP)
 !  because diagnostic canopy evaporation (Er) must be consistent with PWR water
@@ -458,18 +401,6 @@ DO JSPLIT=1,ITSPLIT
              DK%XCH, DK%XCD, DK%XCDN, DK%XRI, DK%XHUG, PHUGI, DMK%XHV, DK%XHU,     &
              PK%XCPS, DK%XQS, KK%XFFG, KK%XFFV, KK%XFF, PFFG_NOSNOW, PFFV_NOSNOW, &
              ZLEG_DELTA, ZLEGI_DELTA, PEK%XWR, PRHOA, PK%XLVTT, PQSAT=ZQSAT ) 
-=======
-!  
-   CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF, ZTSTEP,                                         &
-             PTG(:,1), PWG(:,1), PWGI(:,1), PEXNS, PEXNA, PTA, PVMOD, PQA, PRR, PSR,     &
-             PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF, PZ0H_WITH_SNOW,                      &
-             PWFC(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,                          &
-             PDIRCOSZW, PDELTA, PF5, YDATMTURB, PRESA,  PCH, PCD, PCDN, PRI, PHUG, PHUGI,           &
-             PHV, PHU, PCPS, PQS, PFFG, PFFV, PFF, PFFG_NOSNOW, PFFV_NOSNOW,             &
-             ZLEG_DELTA, ZLEGI_DELTA, PWR, PRHOA, PLVTT, PQSAT=ZQSAT                     )  
-!
-!
->>>>>>> mf-CY46T1_bf.02
 !
 !*      4.0    Resolution of the surface and soil energy budget
 !              ------------------------------------------------

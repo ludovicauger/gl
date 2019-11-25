@@ -104,11 +104,8 @@ ENDIF
 !         1.   Reads the namelists
 !              --------------------
 !
-<<<<<<< HEAD
 ! Removed by MF NWP team:
 !WRITE(ILUOUT,*) 'Debut init_surf_topo_n'
-=======
->>>>>>> mf-CY46T1_bf.02
 !
 IF (LCOUPL_TOPD) THEN
   !

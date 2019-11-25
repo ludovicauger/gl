@@ -255,15 +255,9 @@ CALL ADD_FORECAST_TO_DATE_SURF(W%TTIME%TDATE%YEAR,W%TTIME%TDATE%MONTH,W%TTIME%TD
 !--------------------------------------------------------------------------------------
 !
 !
-<<<<<<< HEAD
 CALL WATER_FLUX(W%XZ0, PTA, ZEXNA, PRHOA, W%XTS, ZEXNS, ZQA, PRAIN,  &
                 PSNOW, XTT, ZWIND, PZREF, PUREF, PPS, GHANDLE_SIC,   &
                 ZQSAT, PSFTH, PSFTQ, ZUSTAR, ZCD, ZCDN, ZCH, ZRI,    &
-=======
-CALL WATER_FLUX(WM%W%XZ0, PTA, ZEXNA, PRHOA, WM%W%XTS, ZEXNS, ZQA, PRAIN,    &
-                PSNOW, XTT, ZWIND, PZREF, PUREF, PPS, GHANDLE_SIC, &
-                ZQSAT, WM%AT, PSFTH, PSFTQ, ZUSTAR, ZCD, ZCDN, ZCH, ZRI,  &
->>>>>>> mf-CY46T1_bf.02
                 ZRESA_WATER, ZZ0H                                  )  
 !
 !-------------------------------------------------------------------------------------
@@ -286,15 +280,9 @@ ZTRAD  = W%XTS
 !-------------------------------------------------------------------------------------
 !
 IF(LCPL_SEAICE)THEN   
-<<<<<<< HEAD
   CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, W%XTICE, ZEXNS,  &
                           ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF, &
                           PPS, W%XTS, XTT, ZSFTH_ICE, ZSFTQ_ICE     )  
-=======
-  CALL COUPLING_ICEFLUX_n(KI, PTA, ZEXNA, PRHOA, WM%W%XTICE, ZEXNS,      &
-                            ZQA, PRAIN, PSNOW, ZWIND, PZREF, PUREF, &
-                            PPS, WM%W%XTS, XTT, WM%AT, ZSFTH_ICE, ZSFTQ_ICE     )  
->>>>>>> mf-CY46T1_bf.02
 ENDIF
 !
 !-------------------------------------------------------------------------------------

@@ -249,13 +249,8 @@ ELSE
 !
 ! Degree of saturation of soil:
 !
-<<<<<<< HEAD
 ! Changed by MF NWP team    ZSATDEG(JJ)   = MAX(0.1, (PEK%XWGI(JJ,2)+PEK%XWG(JJ,2))/KK%XWSAT(JJ,1))
     ZSATDEG(JJ)   = MAX(0.1, PEK%XWG(JJ,2)/KK%XWSAT(JJ,1))
-=======
-!    ZSATDEG(JJ)   = MAX(0.1, (PWGI(JJ,2)+PWG(JJ,2))/PWSAT(JJ))
-    ZSATDEG(JJ)   = MAX(0.1, (PWG(JJ,2))/PWSAT(JJ))
->>>>>>> mf-CY46T1_bf.02
 !
 ! Kersten number:
 !
@@ -454,13 +449,8 @@ ENDIF
 !               --------------
 ! Including vertical diffusion limiting factor for surface soil ice:
 !
-<<<<<<< HEAD
 ! Changed by MF NWP team IF(IO%CKSAT=='SGH' .OR. IO%CKSAT=='EXP')THEN
 IF(IO%CKSAT=='SGH')THEN
-=======
-!IF(HKSAT=='SGH' .OR. HKSAT=='EXP')THEN
-IF(HKSAT=='SGH')THEN
->>>>>>> mf-CY46T1_bf.02
 !
 ! Adjusted root-zone soil water content
 !

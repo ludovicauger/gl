@@ -118,29 +118,18 @@ LOGICAL,                INTENT(OUT), OPTIONAL :: OKEY
 !
 TYPE(SURF_SNOW), POINTER :: SK
  CHARACTER(LEN=10)                   :: YSNSURF   ! type of field
-<<<<<<< HEAD
 REAL,ALLOCATABLE,DIMENSION(:)     :: ZWRHO     ! total snow content from rho profile alone
 REAL,ALLOCATABLE,DIMENSION(:,:,:) :: ZDEPTH    ! snow depth of each layer
 REAL,ALLOCATABLE,DIMENSION(:)     :: ZDTOT     ! total snow depth
 INTEGER, DIMENSION(KPATCH) :: ISIZE_P
 INTEGER,DIMENSION(KL,KPATCH) :: IR_P    ! fraction of each patch
 REAL,DIMENSION(KL,KPATCH)         :: ZPATCH    ! fraction of each patch
-=======
-REAL,ALLOCATABLE,DIMENSION(:,:,:)   :: ZW        ! total snow content
-REAL,ALLOCATABLE,DIMENSION(:,:)     :: ZWRHO     ! total snow content from rho profile alone
-REAL,ALLOCATABLE,DIMENSION(:,:,:)   :: ZD        ! total snow depth
-REAL, POINTER, DIMENSION(:,:,:) :: ZDEPTH_IN => NULL()
-REAL,ALLOCATABLE,DIMENSION(:,:,:) :: ZDEPTH_OUT
-REAL,ALLOCATABLE,DIMENSION(:,:)     :: ZDTOT     ! total snow depth
-REAL,DIMENSION(KL,KPATCH)           :: ZPATCH    ! fraction of each patch
-REAL,DIMENSION(:,:),   ALLOCATABLE  :: ZVEGTYPE          ! fraction of each patch
->>>>>>> mf-CY46T1_bf.02
 REAL,DIMENSION(:,:,:), ALLOCATABLE  :: ZVEGTYPE_PATCH    ! fraction of each vegtype per patch
 !
 INTEGER                             :: JP, ISNOW_NLAYER    ! loop counter on patches
 INTEGER                             :: JL, JI, ISIZE   ! loop counter on layers
 INTEGER                             :: IVERSION  ! surface version
- CHARACTER(LEN=16)                   :: YRECFM    ! record name
+CHARACTER(LEN=16)                   :: YRECFM    ! record name
 INTEGER                             :: IRESP     ! error return code
 LOGICAL                             :: GGLACIER
 !
@@ -180,13 +169,9 @@ ENDIF
 !
 !*      1.     Allocation of output field
 !
-<<<<<<< HEAD
 DO JP = 1,KPATCH
   CALL ALLOCATE_GR_SNOW(TNPSNOW%AL(JP),ISIZE_P(JP))
 ENDDO
-=======
- CALL ALLOCATE_GR_SNOW(TPSNOW,KL,KPATCH)
->>>>>>> mf-CY46T1_bf.02
 !
 !---------------------------------------------------------------------------
 !
@@ -221,12 +206,7 @@ ENDIF
 !*      3.     Treatment of total snow content (kg/m2)
 !
 YSNSURF='WWW'//HSURF
-<<<<<<< HEAD
 CALL PREP_HOR_SNOW_FIELD(DTCO, G, U, GCP, &
-=======
- CALL PREP_HOR_SNOW_FIELD(DTCO, &
-                         IG, U, &
->>>>>>> mf-CY46T1_bf.02
                          HPROGRAM, HFILE, HFILETYPE, HFILEPGD, HFILEPGDTYPE,  &
                          KLUOUT, OUNIF, YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME,  &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,&
@@ -243,17 +223,11 @@ DO JP = 1,KPATCH
 ENDDO
 !
 YSNSURF='DEP'//HSURF
-<<<<<<< HEAD
 CALL PREP_HOR_SNOW_FIELD(DTCO, G, U, GCP, &
-=======
- CALL PREP_HOR_SNOW_FIELD(DTCO, &
-                         IG, U, &
->>>>>>> mf-CY46T1_bf.02
                          HPROGRAM, HFILE, HFILETYPE, HFILEPGD, HFILEPGDTYPE,  &
                          KLUOUT, OUNIF, YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME,  &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,&
                          PUNIF_ASNOW, OSNOW_IDEAL, PUNIF_SG1SNOW,             &
-<<<<<<< HEAD
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,  &
                          ZVEGTYPE_PATCH, ZPATCH, ISIZE_P, IR_P        )
 !
@@ -280,51 +254,6 @@ ENDDO
 DO JP = 1,KPATCH
   DEALLOCATE(TNPSNOW%AL(JP)%DEPTH)
 ENDDO
-=======
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,         &
-                         PF=ZD, PVEGTYPE=ZVEGTYPE,                            &
-                         PVEGTYPE_PATCH=ZVEGTYPE_PATCH, PPATCH=ZPATCH, PDEPTH_IN=ZDEPTH_IN         )
-!
-!* snow layer thickness definition
-!
-ALLOCATE(ZDEPTH_OUT(KL,TPSNOW%NLAYER,KPATCH))
-!
-DO JPATCH = 1,KPATCH
-  !
-  ZDEPTH_OUT(:,:,JPATCH) = ZD(:,:,JPATCH)
-  !
-  ALLOCATE(ZDTOT(SIZE(ZDEPTH_OUT,1),1))
-  !
-  !* total snow depth
-  ZDTOT(:,1)=0.
-  DO JLAYER = 1,TPSNOW%NLAYER
-    WHERE (ZDEPTH_OUT(:,JLAYER,JPATCH)/=XUNDEF) 
-      ZDTOT(:,1) = ZDTOT(:,1) + ZDEPTH_OUT(:,JLAYER,JPATCH)
-    END WHERE
-  END DO
-  !
-  !* cumulate depths
-  IF(TPSNOW%NLAYER>1) THEN
-    DO JLAYER = 2,TPSNOW%NLAYER
-      ZDEPTH_OUT(:,JLAYER,JPATCH) = ZDEPTH_OUT(:,JLAYER-1,JPATCH) + ZDEPTH_OUT(:,JLAYER,JPATCH)
-    ENDDO
-  ENDIF
-  !
-  ! * normalized grid
-  DO JLAYER=1,TPSNOW%NLAYER
-    WHERE (ZDTOT(:,1)/=0.)
-      ZDEPTH_OUT(:,JLAYER,JPATCH) = ZDEPTH_OUT(:,JLAYER,JPATCH) / ZDTOT(:,1)
-    ELSEWHERE
-      ZDEPTH_OUT(:,JLAYER,JPATCH) = 0.0 !1.0
-    END WHERE
-  END DO
-  !
-  DEALLOCATE(ZDTOT) 
-  ! 
-ENDDO
-!
-DEALLOCATE(ZD      )
->>>>>>> mf-CY46T1_bf.02
 !
 !----------------------------------------------------------------------------
 !
@@ -333,25 +262,13 @@ DEALLOCATE(ZD      )
 !
 !* density profile
 YSNSURF='RHO'//HSURF
-<<<<<<< HEAD
 CALL PREP_HOR_SNOW_FIELD(DTCO, G, U, GCP, &
-=======
- CALL PREP_HOR_SNOW_FIELD(DTCO, &
-                         IG, U, &
->>>>>>> mf-CY46T1_bf.02
                          HPROGRAM,HFILE,HFILETYPE,HFILEPGD,HFILEPGDTYPE,           &
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME, &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,     &
                          PUNIF_ASNOW, OSNOW_IDEAL, PUNIF_SG1SNOW,                  &
-<<<<<<< HEAD
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,       &
                          ZVEGTYPE_PATCH, ZPATCH, ISIZE_P, IR_P, PDEPTH=ZDEPTH  )  
-=======
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,              &
-                         PVEGTYPE=ZVEGTYPE,                         &
-                         PVEGTYPE_PATCH=ZVEGTYPE_PATCH, PPATCH=ZPATCH, &
-                         PDEPTH_OUT=ZDEPTH_OUT, PDEPTH_IN=ZDEPTH_IN              )  
->>>>>>> mf-CY46T1_bf.02
 !
 !----------------------------------------------------------------------------
 !
@@ -363,7 +280,6 @@ IF (.NOT.OSNOW_IDEAL) THEN
   ALLOCATE(ZWRHO(KL))
   ALLOCATE(ZDTOT(KL))
   !
-<<<<<<< HEAD
   DO JP = 1,KPATCH
     !
     SK => TNPSNOW%AL(JP)
@@ -377,24 +293,9 @@ IF (.NOT.OSNOW_IDEAL) THEN
     DO JL=1,ISNOW_NLAYER
       WHERE (ZPATCH(1:ISIZE,JP)>0. .AND. SK%RHO(:,JL)/=XUNDEF)
         ZWRHO(1:ISIZE) = ZWRHO(1:ISIZE) + SK%RHO(:,JL) * ZDEPTH(1:ISIZE,JL,JP)
-=======
-ELSE
-  !
-  ALLOCATE(ZWRHO(SIZE(TPSNOW%WSNOW,1),KPATCH))
-  ALLOCATE(ZDTOT(SIZE(TPSNOW%WSNOW,1),KPATCH))
-  ZWRHO(:,:) = 0.0
-  ZDTOT(:,:) = 0.0
-  !
-  !* snow depth estimated from rho profile
-  DO JPATCH=1,KPATCH
-    DO JLAYER=1,TPSNOW%NLAYER
-      WHERE (ZPATCH(:,JPATCH)>0. .AND. TPSNOW%RHO(:,JLAYER,JPATCH)/=XUNDEF)
-        ZWRHO(:,JPATCH) = ZWRHO(:,JPATCH) + TPSNOW%RHO(:,JLAYER,JPATCH) * ZDEPTH_OUT(:,JLAYER,JPATCH)
->>>>>>> mf-CY46T1_bf.02
       ELSEWHERE
         ZWRHO(1:ISIZE) = XUNDEF
       END WHERE
-<<<<<<< HEAD
     ENDDO
     !
     DO JL = 1,ISNOW_NLAYER
@@ -417,28 +318,6 @@ ELSE
         SK%WSNOW(:,JL) = SK%RHO(:,JL) * ZDEPTH(1:ISIZE,JL,JP)
       ELSEWHERE(ZPATCH(1:ISIZE,JP)>0..AND.(SK%RHO(:,JL)==XUNDEF.OR.ZDTOT(1:ISIZE)==0.0))
         SK%WSNOW(:,JL) = 0.0
-=======
-    END DO
-  END DO
-  !
-  !* modification of snow depth: coherence between rho profile, total snow and total depth
-  DO JPATCH=1,KPATCH
-    DO JLAYER=1,TPSNOW%NLAYER
-      WHERE(ZPATCH(:,JPATCH)>0. .AND. ZWRHO(:,JPATCH)/=0. .AND. ZWRHO(:,JPATCH)/=XUNDEF .AND. ZW(:,1,JPATCH)>0.0)
-        ZDTOT(:,JPATCH) = ZDTOT(:,JPATCH) + ZDEPTH_OUT(:,JLAYER,JPATCH) * ZW(:,1,JPATCH) / ZWRHO(:,JPATCH)
-      ENDWHERE
-    END DO
-    CALL SNOW3LGRID(ZDEPTH_OUT(:,:,JPATCH),ZDTOT(:,JPATCH))
-  END DO
-  !
-  !* snow content profile for each grid level
-  DO JPATCH=1,KPATCH
-    DO JLAYER=1,TPSNOW%NLAYER
-      WHERE(ZPATCH(:,JPATCH)>0..AND.TPSNOW%RHO(:,JLAYER,JPATCH)/=XUNDEF.AND.ZDTOT(:,JPATCH)>0.)
-        TPSNOW%WSNOW(:,JLAYER,JPATCH) = TPSNOW%RHO(:,JLAYER,JPATCH) * ZDEPTH_OUT(:,JLAYER,JPATCH)
-      ELSEWHERE(ZPATCH(:,JPATCH)>0..AND.(TPSNOW%RHO(:,JLAYER,JPATCH)==XUNDEF.OR.ZDTOT(:,JPATCH)==0.0))
-        TPSNOW%WSNOW(:,JLAYER,JPATCH) = 0.0
->>>>>>> mf-CY46T1_bf.02
       ELSEWHERE
         SK%WSNOW(:,JL) = XUNDEF
       END WHERE
@@ -463,15 +342,8 @@ YSNSURF='ALB'//HSURF
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME, &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,    &
                          PUNIF_ASNOW, OSNOW_IDEAL, PUNIF_SG1SNOW,                 &
-<<<<<<< HEAD
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,      &
                          ZVEGTYPE_PATCH, ZPATCH, ISIZE_P, IR_P, PDEPTH=ZDEPTH  ) 
-=======
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,             &
-                         PVEGTYPE=ZVEGTYPE,                        &
-                         PVEGTYPE_PATCH=ZVEGTYPE_PATCH, PPATCH=ZPATCH, &
-                         PDEPTH_OUT=ZDEPTH_OUT, PDEPTH_IN=ZDEPTH_IN             ) 
->>>>>>> mf-CY46T1_bf.02
 !
 IF (TNPSNOW%AL(1)%SCHEME/='D95') THEN
   !
@@ -482,15 +354,8 @@ IF (TNPSNOW%AL(1)%SCHEME/='D95') THEN
                            KLUOUT,OUNIF,YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME, &
                            PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,    &
                            PUNIF_ASNOW, OSNOW_IDEAL, PUNIF_SG1SNOW,                 &
-<<<<<<< HEAD
                            PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,      &
                            ZVEGTYPE_PATCH, ZPATCH, ISIZE_P, IR_P, PDEPTH=ZDEPTH    )
-=======
-                           PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,             &
-                           PVEGTYPE=ZVEGTYPE,                        &
-                           PVEGTYPE_PATCH=ZVEGTYPE_PATCH, PPATCH=ZPATCH, &
-               PDEPTH_OUT=ZDEPTH_OUT, PDEPTH_IN=ZDEPTH_IN             )
->>>>>>> mf-CY46T1_bf.02
   !
 ENDIF
 !
@@ -503,15 +368,8 @@ IF (TNPSNOW%AL(1)%SCHEME=='CRO'.OR. TNPSNOW%AL(1)%SCHEME=='3-L') THEN
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME,  &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,    &
                          PUNIF_ASNOW, OSNOW_IDEAL, PUNIF_SG1SNOW,                 &
-<<<<<<< HEAD
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,      &
                          ZVEGTYPE_PATCH, ZPATCH, ISIZE_P, IR_P, PDEPTH=ZDEPTH  )   
-=======
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,             &
-                         PVEGTYPE=ZVEGTYPE,                        &
-                         PVEGTYPE_PATCH=ZVEGTYPE_PATCH, PPATCH=ZPATCH, &
-              PDEPTH_OUT=ZDEPTH_OUT, PDEPTH_IN=ZDEPTH_IN            )   
->>>>>>> mf-CY46T1_bf.02
   !
   DO JP = 1,KPATCH
     WHERE(TNPSNOW%AL(JP)%WSNOW(:,1)>0.0 .AND. TNPSNOW%AL(JP)%WSNOW(:,1)/=XUNDEF .AND. &
@@ -535,15 +393,8 @@ IF (TNPSNOW%AL(1)%SCHEME=='CRO') THEN
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME,   &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,    &
                          PUNIF_ASNOW, OSNOW_IDEAL, PUNIF_SG1SNOW,                 &
-<<<<<<< HEAD
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,      &
                          ZVEGTYPE_PATCH, ZPATCH, ISIZE_P, IR_P, PDEPTH=ZDEPTH )   
-=======
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,             &
-                         PVEGTYPE=ZVEGTYPE,                        &
-                         PVEGTYPE_PATCH=ZVEGTYPE_PATCH, PPATCH=ZPATCH, &
-              PDEPTH_OUT=ZDEPTH_OUT, PDEPTH_IN=ZDEPTH_IN            )   
->>>>>>> mf-CY46T1_bf.02
   !
   YSNSURF='SG2'//HSURF
   CALL PREP_HOR_SNOW_FIELD(DTCO, G, U, GCP, &
@@ -551,15 +402,8 @@ IF (TNPSNOW%AL(1)%SCHEME=='CRO') THEN
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME,  &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,    &
                          PUNIF_ASNOW, OSNOW_IDEAL, PUNIF_SG1SNOW,                 &
-<<<<<<< HEAD
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,      &
                          ZVEGTYPE_PATCH, ZPATCH, ISIZE_P, IR_P, PDEPTH=ZDEPTH  )   
-=======
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,             &
-                         PVEGTYPE=ZVEGTYPE,                        &
-                         PVEGTYPE_PATCH=ZVEGTYPE_PATCH, PPATCH=ZPATCH, &
-             PDEPTH_OUT=ZDEPTH_OUT, PDEPTH_IN=ZDEPTH_IN             )   
->>>>>>> mf-CY46T1_bf.02
   !
   YSNSURF='HIS'//HSURF
   CALL PREP_HOR_SNOW_FIELD(DTCO, G, U, GCP, &
@@ -567,28 +411,14 @@ IF (TNPSNOW%AL(1)%SCHEME=='CRO') THEN
                          KLUOUT,OUNIF,YSNSURF, KPATCH, KTEB_PATCH, KL, TNPSNOW, TPTIME, &
                          PUNIF_WSNOW, PUNIF_RSNOW, PUNIF_TSNOW, PUNIF_LWCSNOW,    &
                          PUNIF_ASNOW, OSNOW_IDEAL, PUNIF_SG1SNOW,                 &
-<<<<<<< HEAD
                          PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW, YDCTL,      &
                          ZVEGTYPE_PATCH, ZPATCH, ISIZE_P, IR_P, PDEPTH=ZDEPTH  )   
-=======
-                         PUNIF_SG2SNOW, PUNIF_HISTSNOW,PUNIF_AGESNOW,             &
-                         PVEGTYPE=ZVEGTYPE,                        &
-                         PVEGTYPE_PATCH=ZVEGTYPE_PATCH, PPATCH=ZPATCH, &
-             PDEPTH_OUT=ZDEPTH_OUT, PDEPTH_IN=ZDEPTH_IN             )   
->>>>>>> mf-CY46T1_bf.02
   !
 ENDIF
 !
 !*      8.     Deallocations
 !
-<<<<<<< HEAD
 DEALLOCATE(ZDEPTH  )
-=======
-DEALLOCATE(ZW      )
-DEALLOCATE(ZDEPTH_IN  )
-DEALLOCATE(ZDEPTH_OUT)
-DEALLOCATE(ZVEGTYPE)
->>>>>>> mf-CY46T1_bf.02
 DEALLOCATE(ZVEGTYPE_PATCH)
 !
 IF (LHOOK) CALL DR_HOOK('PREP_HOR_SNOW_FIELDS',1,ZHOOK_HANDLE)

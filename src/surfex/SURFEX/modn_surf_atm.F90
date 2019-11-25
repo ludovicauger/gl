@@ -35,11 +35,7 @@ USE MODD_SURF_ATM, ONLY : XCISMIN, XVMODMIN, LALDTHRES, &
                             XRRSCALE, XRRGAMMA,           &
                             XUTILGUST, LCPL_ARP, LQVNPLUS,&
                             LVSHIFT_LW, LVSHIFT_PRCP,     &
-<<<<<<< HEAD
                             XCO2UNCPL, LARP_PN
-=======
-                            XCO2UNCPL,LARP_PN         
->>>>>>> mf-CY46T1_bf.02
 !
 !-----------------------------------------------------------------------------
 !
@@ -59,10 +55,6 @@ NAMELIST /NAM_SURF_ATM/XCISMIN, XVMODMIN, LALDTHRES, &
                          XRRSCALE, XRRGAMMA,           &
                          XUTILGUST, LCPL_ARP, LQVNPLUS,&
                          LVSHIFT_LW, LVSHIFT_PRCP,     &
-<<<<<<< HEAD
                          XCO2UNCPL, LARP_PN
-=======
-                         XCO2UNCPL,LARP_PN         
->>>>>>> mf-CY46T1_bf.02
 !
 END MODULE MODN_SURF_ATM

@@ -228,16 +228,9 @@ IF (S%LSBL) THEN
 !*     1.2     Initialisation at first time step
 !              ---------------------------------
 !
-<<<<<<< HEAD
   IF(ANY(SB%XT(:,:) == XUNDEF)) THEN
     CALL INIT_WATER_SBL(SB, PPA, PPS, PTA, PQA, PRHOA, PU, PV, PRAIN, PSNOW,  &
                         PSFTH, PSFTQ, PZREF, PUREF, S%XSST, S%XZ0 )
-=======
-  IF(ANY(SM%SSB%XT(:,:) == XUNDEF)) THEN
-    CALL INIT_WATER_SBL(SM%SSB%NLVL, PPA, PPS, PTA, PQA, PRHOA, PU, PV, PRAIN, PSNOW,  &
-                        PSFTH, PSFTQ, PZREF, PUREF, SM%S%XSST, SM%S%XZ0, SM%SSB%XZ, SM%AT, &
-                        SM%SSB%XT, SM%SSB%XQ, SM%SSB%XU, SM%SSB%XTKE, SM%SSB%XP)
->>>>>>> mf-CY46T1_bf.02
   ENDIF
 !
 !

@@ -145,13 +145,8 @@ IF (LHOOK) CALL DR_HOOK('READ_GRIDTYPE_CONF_PROJ',0,ZHOOK_HANDLE)
 #else
  CALL PUT_GRIDTYPE_CONF_PROJ(ZGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
                               ZLATORI,ZLONORI,IIMAX,IJMAX,     &
-<<<<<<< HEAD
                               ZX,ZY,ZDX,ZDY,0,0                )  
 #endif 
-=======
-                              ZX,ZY,ZDX,ZDY,&
-                              0,0,8,8) ! these dimensions have no meaning in this case
->>>>>>> mf-CY46T1_bf.02
 !
 !---------------------------------------------------------------------------
 IF (OREAD) THEN

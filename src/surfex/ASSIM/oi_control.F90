@@ -42,13 +42,8 @@ SUBROUTINE OI_CONTROL (YSC, &
 !   (09/2010)  : More parameters to goto_surfex
 !   (03/2011)  : Initialization of ZEVAPTR (F.Bouyssel)
 !   (03/2013)  : Use 10m wind from upperair instead surfex one (F.Taillefer)
-<<<<<<< HEAD
 !   (10/2017)  : Bugfix to update sea or lake surface temperature in case XNATURE=0 and ITM>0.5 (F.Bouyssel)
 !
-=======
-!   (04/2018)  : Report 43t2modifs to make canari running again
-!   (09/2018)  : use NECHGXFU for ZEVAP (Y. Seity)
->>>>>>> mf-CY46T1_bf.02
 ! ******************************************************************************************
 ! ------------------------------------------------------------------------------------------
 !
@@ -71,14 +66,12 @@ USE MODN_IO_OFFLINE, ONLY : NAM_IO_OFFLINE, CNAMELIST, CSURF_FILETYPE
 USE MODD_IO_SURF_FA, ONLY : CFILEIN_FA, CFILEIN_FA_SAVE, CDNOMC, &
                             NDGUX,  NDLUX,  PERPK,  PELON0, PELAT0, &
                             PEDELX, PEDELY, PELON1, PELAT1, PEBETA
-<<<<<<< HEAD
 #ifdef SFX_ARO
-=======
->>>>>>> mf-CY46T1_bf.02
 USE MODD_IO_SURF_ARO,ONLY : NGPTOT, NGPTOT_CAP, NPROMA, NINDX1, NINDX2, NBLOCK, NKPROMA, &
                                                              YSURFEX_CACHE_OUT,          &
                             SURFEX_FIELD_BUF_PREALLOC, SURFEX_FIELD_BUF_SET_RECORD
 USE MODD_SURFEX_ARO, ONLY : YSURFEX_ARO_ALL, YSURFEX_ARO_CUR
+#endif
 
 USE MODE_POS_SURF,  ONLY : POSNAM
 
@@ -172,10 +165,7 @@ LOGICAL :: GFOUND
 REAL                               :: PLAT0,PLON0,PRPK,PLATOR,PLONOR,DELX,DELY,PBETA,ZTHRES
 REAL(KIND=JPRB)                    :: Z1S2PI, ZPIS180, ZSCAL, ZRTCLS
 
-<<<<<<< HEAD
 INTEGER :: ISIZE_FULL
-=======
->>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ----------------------------------------------------------------------------------
@@ -187,7 +177,6 @@ PRINT *,'|                             ENTER OI_ASSIM                           
 PRINT *,'|                                                                        |'
 PRINT *,'--------------------------------------------------------------------------'
 
-<<<<<<< HEAD
 ! Patrick Samuelsson (SMHI)
 ! Next four lines are commented in MF NWP bf4 for cy43t. Hmhm, avoid these
 ! comments here since I don't know the reason...
@@ -212,26 +201,6 @@ YSURFEX_ARO_CUR => YSURFEX_ARO_ALL(NBLOCK)
 ICURRENT_MODEL = 1
 
 
-=======
-!CALL OPEN_NAMELIST('ASCII ',ILUNAM,CNAMELIST)
-!CALL POSNAM(ILUNAM,'NAM_IO_OFFLINE',GFOUND)
-!IF (GFOUND) READ (UNIT=ILUNAM,NML=NAM_IO_OFFLINE)
-!CALL CLOSE_NAMELIST('ASCII ',ILUNAM)
-
-!CALL READ_ALL_NAMELISTS(YSC,CSURF_FILETYPE,'ALL',.FALSE.)
-
-
-YPROGRAM = 'AROME'
-IGPCOMP = MIN (NGPTOT, NGPTOT_CAP)  
-NBLOCK   = 1
-NINDX1   = 1 + (NBLOCK - 1) * NPROMA
-NINDX2   = MIN (NBLOCK * NPROMA, IGPCOMP)
-NKPROMA  = NINDX2 - NINDX1 + 1
-YSURFEX_ARO_CUR => YSURFEX_ARO_ALL(NBLOCK)
-
-ICURRENT_MODEL = 1
-
->>>>>>> mf-CY46T1_bf.02
 LLKEEPEXTZONE = .FALSE.
 
 Z1S2PI=1.0_JPRB/(2.0_JPRB*XPI)
@@ -573,13 +542,8 @@ INOBS = 0
 
 CALL OI_BC_SOIL_MOISTURE(ISIZE,PSM_O,PSAB,PWS_O)
 
-<<<<<<< HEAD
 PSNC(:) = P__SURFRESERV_NEIGE (1:ISIZE)
 
-=======
-
-PSNC(:) = P__SURFRESERV_NEIGE (1:ISIZE)
->>>>>>> mf-CY46T1_bf.02
 
 PLAT(:) = P__LAT (1:ISIZE)
 PLON(:) = P__LON (1:ISIZE)
@@ -660,7 +624,7 @@ DO JJ = 1, ISIZE
   PGEMU(JJ)    = SIN(PLAT(JJ)*ZPIS180)
 ENDDO
 
-ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGXFU*3600.) ! conversion W/m2 -> mm/day
+ZEVAP(:)   =  (PEVAP(:)/XLVTT*XDAY)/(NECHGU*3600.) ! conversion W/m2 -> mm/day
 ZEVAPTR(:) =  PEVAPTR(:)*XDAY
 ZSNS(:)    =  PSNS(:,1)
 
@@ -761,10 +725,7 @@ DO JJ = 1, ISIZE
       PSST(JJ) = PTS_O(JJ)
     ELSE
       IF (YSC%U%XNATURE(JJ)>0.0_JPRB) PSST(JJ) = PTP(JJ,1)
-<<<<<<< HEAD
       IF (YSC%U%XNATURE(JJ)==0.0_JPRB) PSST(JJ) = PSST(JJ) + ZRTCLS*(PTCLS(JJ)-PSST(JJ)) 
-=======
->>>>>>> mf-CY46T1_bf.02
     ENDIF
   ENDIF
   IF (YSC%U%XWATER(JJ)>0.0_JPRB) THEN
@@ -772,10 +733,7 @@ DO JJ = 1, ISIZE
       PLST(JJ) = PTS_O(JJ)
     ELSE
       IF (YSC%U%XNATURE(JJ)>0.0_JPRB) PLST(JJ) = PTP(JJ,1)
-<<<<<<< HEAD
       IF (YSC%U%XNATURE(JJ)==0.0_JPRB) PLST(JJ) = PLST(JJ) + ZRTCLS*(PTCLS(JJ)-PLST(JJ))
-=======
->>>>>>> mf-CY46T1_bf.02
     ENDIF
   ENDIF
 ENDDO
@@ -790,18 +748,10 @@ END WHERE
 
 PRINT *, '---------------------------------------------------------------'
 
-<<<<<<< HEAD
  CALL FLAG_UPDATE(YSC%IM%ID%O, YSC%DUO, .FALSE.,.FALSE.,.TRUE.,.FALSE.)
 CALL INIT_IO_SURF_n(YSC%DTCO, YSC%U, YPROGRAM,'FULL  ','SURF  ','WRITE')
 
 #ifdef SFX_ARO
-=======
- CALL FLAG_UPDATE(YSC%IM%DGI, YSC%DGU, &
-                  .FALSE.,.FALSE.,.TRUE.,.FALSE.)
-CALL INIT_IO_SURF_n(YSC%DTCO, YSC%DGU, YSC%U, &
-                        YPROGRAM,'FULL  ','SURF  ','WRITE')
-
->>>>>>> mf-CY46T1_bf.02
 ! Count 2D fields in MSE
 ! NINDX1, NINDX2, NKPROMA already set 
   CALL SURFEX_FIELD_BUF_SET_RECORD (YSURFEX_CACHE_OUT, .FALSE.)
@@ -811,27 +761,12 @@ CALL INIT_IO_SURF_n(YSC%DTCO, YSC%DGU, YSC%U, &
   CALL SURFEX_FIELD_BUF_PREALLOC (YSURFEX_CACHE_OUT)
   CALL SURFEX_FIELD_BUF_SET_RECORD (YSURFEX_CACHE_OUT, .TRUE.)
 
-<<<<<<< HEAD
 #endif
-=======
->>>>>>> mf-CY46T1_bf.02
  CALL WRITE
 
 CALL END_IO_SURF_n(YPROGRAM)
 CALL IO_BUFF_CLEAN
 
-<<<<<<< HEAD
-=======
-DEALLOCATE(NWORK)
-DEALLOCATE(XWORK)
-DEALLOCATE(NWORK2)
-DEALLOCATE(XWORK2)
-DEALLOCATE(XWORK3)
-DEALLOCATE(NWORK_FULL)
-DEALLOCATE(XWORK_FULL)
-DEALLOCATE(NWORK2_FULL)
-DEALLOCATE(XWORK2_FULL)
->>>>>>> mf-CY46T1_bf.02
 
 ! -------------------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL', 1, ZHOOK_HANDLE)
@@ -923,15 +858,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL:DD', 0, ZHOOK_HANDLE)
 
-<<<<<<< HEAD
 #ifdef SFX_ARO
 IF (LHOOK) CALL DR_HOOK ('OI_CONTROL:DD', 1, ZHOOK_HANDLE)
 RETURN
 #endif
-=======
-IF (LHOOK) CALL DR_HOOK ('OI_CONTROL:DD', 1, ZHOOK_HANDLE)
-RETURN
->>>>>>> mf-CY46T1_bf.02
 JN = COUNT (.NOT. LD_MASKEXT)
 ZX (1:JN) = PACK (PX, .NOT. LD_MASKEXT)
 

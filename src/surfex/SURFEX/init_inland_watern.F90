@@ -3,24 +3,12 @@
 !SFX_LIC version 1. See LICENSE, CeCILL-C_V1-en.txt and CeCILL-C_V1-fr.txt  
 !SFX_LIC for details. version 1.
 !     #############################################################
-<<<<<<< HEAD
       SUBROUTINE INIT_INLAND_WATER_n (DTCO, OREAD_BUDGETC, UG, U, WM, FM,     &
                                       DGO, DL, DLC, HPROGRAM,HINIT, KI, KSV,&
                                       KSW, HSV, PCO2, PRHOA, PZENITH, PAZIM,  &
                                       PSW_BANDS, PDIR_ALB, PSCA_ALB, PEMIS,   &
                                       PTSRAD, PTSURF, KYEAR, KMONTH, KDAY,    &
                                       PTIME, HATMFILE, HATMFILETYPE, HTEST   )  
-=======
-      SUBROUTINE INIT_INLAND_WATER_n (DTCO, DGU, UG, U, WM, FM, DGL,     &
-                                      HPROGRAM,HINIT,                         &
-                                   KI,KSV,KSW,                                &
-                                   HSV,PCO2,PRHOA,                            &
-                                   PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                   PEMIS,PTSRAD,PTSURF,                       &
-                                   KYEAR, KMONTH,KDAY, PTIME,YDATMTURB,        &
-                                   HATMFILE,HATMFILETYPE,                     &
-                                   HTEST                                      )  
->>>>>>> mf-CY46T1_bf.02
 !     #############################################################
 !
 !!****  *INIT_INLAND_WATER_n* - routine to initialize inland water
@@ -62,12 +50,7 @@ USE MODD_SURFEX_n, ONLY : WATFLUX_MODEL_t
 USE MODD_DATA_COVER_n, ONLY : DATA_COVER_t
 USE MODD_SURF_ATM_GRID_n, ONLY : SURF_ATM_GRID_t
 USE MODD_SURF_ATM_n, ONLY : SURF_ATM_t
-<<<<<<< HEAD
 USE MODD_DIAG_n, ONLY : DIAG_OPTIONS_t, DIAG_t
-=======
-USE MODD_DIAG_IDEAL_n, ONLY : DIAG_IDEAL_t
-USE MODD_SURF_ATM_TURB_n, ONLY : SURF_ATM_TURB_t
->>>>>>> mf-CY46T1_bf.02
 !
 !
 USE MODD_CSTS,       ONLY : XTT
@@ -119,7 +102,6 @@ INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
 INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
 REAL,                             INTENT(IN)  :: PTIME     ! current time since
                                                           !  midnight (UTC, s)
-TYPE(SURF_ATM_TURB_t), INTENT(IN) :: YDATMTURB ! atmospheric turbulence parameters
 !
  CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
  CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
@@ -146,7 +128,6 @@ ELSE IF (U%CWATER=='FLUX  ') THEN
                        KI, KSV, KSW, HSV, PDIR_ALB, PSCA_ALB, PEMIS,   &
                        PTSRAD, PTSURF, 'OK'     )  
 ELSE IF (U%CWATER=='WATFLX') THEN
-<<<<<<< HEAD
   CALL INIT_WATFLUX_n(DTCO, OREAD_BUDGETC, UG, U, WM, &
                       HPROGRAM, HINIT, KI, KSV, KSW, HSV, PCO2, PRHOA,&
                       PZENITH, PAZIM, PSW_BANDS, PDIR_ALB, PSCA_ALB,  &
@@ -158,23 +139,6 @@ ELSE IF (U%CWATER=='FLAKE ') THEN
                     PZENITH, PAZIM, PSW_BANDS, PDIR_ALB, PSCA_ALB,   &
                     PEMIS, PTSRAD, PTSURF, KYEAR, KMONTH, KDAY,      &
                     PTIME, HATMFILE, HATMFILETYPE, 'OK')          
-=======
-  CALL INIT_WATFLUX_n(DTCO, DGU, UG, U, WM, &
-                      HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,     &
-                        PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                        PEMIS,PTSRAD,PTSURF,                          &
-                        KYEAR,KMONTH,KDAY,PTIME,YDATMTURB,            &
-                        HATMFILE,HATMFILETYPE,                        &
-                        'OK'                                          )  
-ELSE IF (U%CWATER=='FLAKE ') THEN
-  CALL INIT_FLAKE_n(DTCO, DGU, UG, U, FM, &
-                    HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,         &
-                        PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
-                        PEMIS,PTSRAD,PTSURF,                          &
-                        KYEAR,KMONTH,KDAY,PTIME,                      &
-                        YDATMTURB,HATMFILE,HATMFILETYPE,              &
-                        'OK')          
->>>>>>> mf-CY46T1_bf.02
 END IF
 IF (LHOOK) CALL DR_HOOK('INIT_INLAND_WATER_N',1,ZHOOK_HANDLE)
 !
