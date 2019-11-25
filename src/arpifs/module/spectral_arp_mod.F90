@@ -606,10 +606,14 @@ END SUBROUTINE EVOLVE_ARP
 !
 !
 !
-SUBROUTINE EVOLVE_ARP_SPG(YDARP,YDARPP1,YDARPP2,YDARPP3,KARP,LDINIT)
+SUBROUTINE EVOLVE_ARP_SPG(YDMODEL,YDARP,YDARPP1,YDARPP2,YDARPP3,KARP,LDINIT)
 ! ----------------------------------------------------------------------
 ! evolve the SPG field by nsubteps
 ! ----------------------------------------------------------------------
+
+USE TYPE_MODEL         , ONLY : MODEL
+
+TYPE(MODEL)         , INTENT(INOUT) :: YDMODEL
 TYPE (SPECTRAL_ARP),          INTENT(INOUT) :: YDARP
 TYPE (SPECTRAL_ARP),OPTIONAL, INTENT(INOUT) :: YDARPP1,YDARPP2,YDARPP3
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN)    :: KARP
@@ -698,7 +702,7 @@ DO JSTEP=1, ISTEPS
           SPGPREV1=YDARPP1%SF%SP2D( INM, JFLD )
           SPGPREV2=YDARPP2%SF%SP2D( INM, JFLD )
           SPGPREV3=YDARPP3%SF%SP2D( INM, JFLD )
-          CALL SPGSOLVER (LLINIT,JN,IM,JIR,INN,YDARP%SF%NSMAX,YDARP%SF%NMSMAX,MAXSUBSTEPS,&
+          CALL SPGSOLVER (YDMODEL%YRML_GCONF%YRRIP,LLINIT,JN,IM,JIR,INN,YDARP%SF%NSMAX,YDARP%SF%NMSMAX,MAXSUBSTEPS,&
                &  YDARP%SPGQ,YDARP%SPGSIGMA,YDARP%SPGLAMBDA,&
                &  YDARP%SPGMU,YDARP%SPGA_DT_MAX,YDARP%SPGA_DT_MIN,ZNOISE(1:MAXSUBSTEPS),&
                &  SPGPREV1,SPGPREV2,SPGPREV3)            
@@ -719,7 +723,7 @@ DO JSTEP=1, ISTEPS
           SPGREN=YDARPP1%SF%SP2D( YDARP%SF%NESM0(IM)+JN*4+1, JFLD)
           SPGIMP=YDARPP1%SF%SP2D( YDARP%SF%NESM0(IM)+JN*4+2, JFLD)
           SPGIMN=YDARPP1%SF%SP2D( YDARP%SF%NESM0(IM)+JN*4+3, JFLD)
-          CALL SPGTRANS (JN,IM,JIR,INN,YDARP%SF%NSMAX,YDARP%SF%NMSMAX,&
+          CALL SPGTRANS (YDMODEL%YRML_GCONF%YRRIP,JN,IM,JIR,INN,YDARP%SF%NSMAX,YDARP%SF%NMSMAX,&
              & YDARP%SPGQ,YDARP%SPGLAMBDA,YDARP%SPGMU,YDARP%SPGA_DT_MAX,YDARP%SPGA_DT_MIN, &
              & SPGNUMBER,SPGREP,SPGREN,SPGIMP,SPGIMN)
           YDARP%SF%SP2D( INM, JFLD ) = SPGNUMBER
@@ -788,9 +792,11 @@ END SUBROUTINE SUM_ARPS
 
 !
 !
-SUBROUTINE spgsolver (llinit,jn,im,jir,inn,spgnmax,spgmmax,maxsubsteps,q,sigma,lambda,mu,a_dt_max,a_dt_min,randnum,p1,p2,p3)
+SUBROUTINE spgsolver (YDRIP,llinit,jn,im,jir,inn,spgnmax,spgmmax,maxsubsteps,q,sigma,lambda,mu,a_dt_max,a_dt_min,randnum,p1,p2,p3)
 
-USE YOMRIP   , ONLY : YRRIP
+USE YOMRIP       , ONLY : TRIP
+
+TYPE (TRIP)        , INTENT(INOUT) :: YDRIP
 
 LOGICAL, OPTIONAL          , INTENT(IN)   :: llinit
 INTEGER(KIND=JPIM)         , INTENT(IN)   :: jn, im, jir, inn   ! 3-dimensional index
@@ -820,7 +826,7 @@ Real(KIND=JPRB) :: kappa                     ! parameter of the inegrated equati
 Real(KIND=JPRB) :: c1, c2             ! correlation for 1 step and for 2 steps of integration
 
 
-ASSOCIATE(TDT=>YRRIP%TDT)
+ASSOCIATE(TDT=>YDRIP%TDT)
 
 spggamma=real(spgmmax)/real(spgnmax)
 maxwn=sqrt((real(spgmmax))**2+(real(spgnmax))**2)
@@ -899,10 +905,12 @@ end SUBROUTINE spgsolver
 !
 !
 !
-SUBROUTINE spgtrans (jn,im,jir,inn,spgnmax,spgmmax,q,lambda,mu,a_dt_max,a_dt_min,a1,rep,ren,imp,imn)
+SUBROUTINE spgtrans (YDRIP,jn,im,jir,inn,spgnmax,spgmmax,q,lambda,mu,a_dt_max,a_dt_min,a1,rep,ren,imp,imn)
 
-USE YOMRIP   , ONLY : YRRIP
 USE YOMCST   , ONLY : RPI
+USE YOMRIP       , ONLY : TRIP
+
+TYPE (TRIP)        , INTENT(INOUT) :: YDRIP
 
 INTEGER(KIND=JPIM)         , INTENT(IN)   :: jn, im, jir, inn   ! 3-dimensional index
 INTEGER(KIND=JPIM)         , INTENT(IN)   :: spgnmax,spgmmax
@@ -921,7 +929,7 @@ Real(KIND=JPRB)    :: discr_corr        ! we multiply our field by this factor b
                              ! is different from variance of the field, obtained
                              ! from our discrete integration scheme
 
-ASSOCIATE(TDT=>YRRIP%TDT)
+ASSOCIATE(TDT=>YDRIP%TDT)
 
 if (jir==0) then
   if (im==0.or.jn==0) then

@@ -145,7 +145,6 @@ TYPE TSPP_CONFIG
   INTEGER(JPIM) :: NSEED_OFFS_PHRLW       =2**28
   INTEGER(JPIM) :: NSEED_OFFS_PHRSW       =2**29
 
-
   REAL(KIND=JPRB) :: CMPERTOC    !> rel. magn. of perturb. of turb. transfer coeff. Ocean
   REAL(KIND=JPRB) :: CMPERTLA    !> rel. magn. of perturb. of turb. transfer coeff. Land
   REAL(KIND=JPRB) :: CMPERTTOFD  !> rel. magn. of perturb. of drag coeff. of TOFD scheme
@@ -182,6 +181,95 @@ TYPE TSPP_CONFIG
   REAL(KIND=JPRB) :: TAU         !> correlation time scale of patterns
   REAL(KIND=JPRB) :: SDEV        !> standard deviation of patterns
   REAL(KIND=JPRB) :: XLCOR       !> correlation length scale of patterns
+
+  REAL(KIND=JPRB) :: SPGMU       !>
+  REAL(KIND=JPRB) :: SPGLAMBDA   !>
+  REAL(KIND=JPRB) :: SPGSIGMA    !>
+  REAL(KIND=JPRB) :: SPGQ        !>
+  REAL(KIND=JPRB) :: SPGADTMIN   !>
+  REAL(KIND=JPRB) :: SPGADTMAX   !>
+  REAL(KIND=JPRB) :: SPGTDT      !>
+
+  INTEGER :: IEZDIAG_POS         !> location in EZDIAG for diagnostic fields
+
+  ! AROME specific settings
+
+  LOGICAL :: LPERT_PSIGQSAT     !> perturb saturation limit sensitivity VSIGQSAT
+  LOGICAL :: LPERT_CLDDPTH      !> perturb threshold cloud thickness for stratocumulus/cumulus transition RFRMIN(19)
+  LOGICAL :: LPERT_CLDDPTHDP    !> perturb threshold cloud thickness used in shallow/deep convection decision RFRMIN(20)
+  LOGICAL :: LPERT_ICE_CLD_WGT  !> perturb cloud ice content impact on cloud thickness RFRMIN(21)
+  LOGICAL :: LPERT_ICENU        !> perturb ice nuclei RFRMIN(9)
+  LOGICAL :: LPERT_KGN_ACON     !> perturb Kogan autoconversion speed RFRMIN(10)
+  LOGICAL :: LPERT_KGN_SBGR     !> perturb Kogan subgrid scale (cloud fraction) sensitivity RFRMIN(11)
+  LOGICAL :: LPERT_RADGR        !> perturb graupel impact on radiation
+  LOGICAL :: LPERT_RADSN        !> perturb snow impact on radiation
+  LOGICAL :: LPERT_RFAC_TWOC    !> perturb top entrainment
+  LOGICAL :: LPERT_RZC_H        !> perturb stable condition length scale
+  LOGICAL :: LPERT_RZL_INF      !> perturb asymptotic free atmospheric length scale 
+  LOGICAL :: LPERT_RSWINHF      !> perturb SW radiation inomogeniety factor
+  LOGICAL :: LPERT_RLWINHF      !> perturb LW radiation inomogeniety factor
+
+  LOGICAL :: LLNN_MEAN1_PSIGQSAT=.FALSE.
+  LOGICAL :: LLNN_MEAN1_CLDDPTH=.FALSE.
+  LOGICAL :: LLNN_MEAN1_CLDDPTHDP=.FALSE.
+  LOGICAL :: LLNN_MEAN1_ICE_CLD_WGT=.FALSE.
+  LOGICAL :: LLNN_MEAN1_ICENU=.FALSE.
+  LOGICAL :: LLNN_MEAN1_KGN_ACON=.FALSE.
+  LOGICAL :: LLNN_MEAN1_KGN_SBGR=.FALSE.
+  LOGICAL :: LLNN_MEAN1_RADGR=.FALSE.
+  LOGICAL :: LLNN_MEAN1_RADSN=.FALSE.
+  LOGICAL :: LLNN_MEAN1_RFAC_TWOC=.FALSE.
+  LOGICAL :: LLNN_MEAN1_RZC_H=.FALSE.
+  LOGICAL :: LLNN_MEAN1_RZL_INF=.FALSE.
+  LOGICAL :: LLNN_MEAN1_RSWINHF=.FALSE.
+  LOGICAL :: LLNN_MEAN1_RLWINHF=.FALSE.
+
+  INTEGER(JPIM) :: NSEED_OFFS_PSIGQSAT       =0
+  INTEGER(JPIM) :: NSEED_OFFS_CLDDPTH        =2**1
+  INTEGER(JPIM) :: NSEED_OFFS_CLDDPTHDP      =2**2
+  INTEGER(JPIM) :: NSEED_OFFS_ICE_CLD_WGT    =2**3
+  INTEGER(JPIM) :: NSEED_OFFS_ICENU          =2**4
+  INTEGER(JPIM) :: NSEED_OFFS_KGN_ACON       =2**5
+  INTEGER(JPIM) :: NSEED_OFFS_KGN_SBGR       =2**6
+  INTEGER(JPIM) :: NSEED_OFFS_RADGR          =2**7
+  INTEGER(JPIM) :: NSEED_OFFS_RADSN          =2**8
+  INTEGER(JPIM) :: NSEED_OFFS_RFAC_TWOC      =2**9
+  INTEGER(JPIM) :: NSEED_OFFS_RZC_H          =2**10
+  INTEGER(JPIM) :: NSEED_OFFS_RZL_INF        =2**12
+  INTEGER(JPIM) :: NSEED_OFFS_RSWINHF        =2**13
+  INTEGER(JPIM) :: NSEED_OFFS_RLWINHF        =2**14
+
+  REAL(KIND=JPRB) :: CMPERT_PSIGQSAT, &
+                     CMPERT_CLDDPTH, &
+                     CMPERT_CLDDPTHDP, &
+                     CMPERT_ICE_CLD_WGT, &
+                     CMPERT_ICENU, &
+                     CMPERT_KGN_ACON, &
+                     CMPERT_KGN_SBGR, &
+                     CMPERT_RADGR, &
+                     CMPERT_RADSN, &
+                     CMPERT_RFAC_TWOC, &
+                     CMPERT_RZC_H, &
+                     CMPERT_RZL_INF,&
+                     CMPERT_RSWINHF,&
+                     CMPERT_RLWINHF
+
+  REAL(KIND=JPRB) :: CLIP_PSIGQSAT(2), &
+                     CLIP_CLDDPTH(2), &
+                     CLIP_CLDDPTHDP(2), &
+                     CLIP_ICE_CLD_WGT(2), &
+                     CLIP_ICENU(2), &
+                     CLIP_KGN_ACON(2), &
+                     CLIP_KGN_SBGR(2), &
+                     CLIP_RADGR(2), &
+                     CLIP_RADSN(2), &
+                     CLIP_RFAC_TWOC(2), &
+                     CLIP_RZC_H(2), &
+                     CLIP_RZL_INF(2), &
+                     CLIP_RSWINHF(2), &
+                     CLIP_RLWINHF(2)
+
+
 
 END TYPE TSPP_CONFIG
 
