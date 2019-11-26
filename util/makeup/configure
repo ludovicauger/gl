@@ -527,7 +527,7 @@ grep_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("|%s",$i)}')"
 case_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("%s%s",(i > 1) ? "|" : "", $i)}')"
 
 #PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin blacklist mpa mse surfex biper satrad utilities odb aeo"}
-PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin coupling blacklist mpa mse surfex biper satrad ifsobs utilities odb odbport odbdummy odbmain mpi_serial $ODBS"}
+PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs crm radiation aladin coupling blacklist mpa mse surfex biper satrad ifsobs utilities odb odbport odbdummy odbmain mpi_serial $ODBS"}
 
 [[ $emosetc -eq 0 ]] || PROJ="rgb gribex bufr $PROJ"
 [[ $utilgl -eq 0  ]] || PROJ="$PROJ utilgl"
