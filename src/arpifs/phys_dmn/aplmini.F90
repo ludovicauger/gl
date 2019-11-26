@@ -100,12 +100,8 @@ SUBROUTINE APLMINI ( YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        08-10, Passing q vapour as argument to ACEVMEL - B. Catry
 !        K. Yessad (Jul 2009): remove CDLOCK + some cleanings
-<<<<<<< HEAD
-!        J. Masek  (Dec 2016): Exponential-random cloud overlap with variable
-=======
 !        J. Van den Bergh: adapting for prognostic graupel 
 !        J. Masek  (Apr 2016): Exponential-random cloud overlap with variable
->>>>>>> mf-CY46T1_bf.02
 !                              decorrelation depth.
 !-----------------------------------------------------------------------
 

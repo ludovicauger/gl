@@ -153,14 +153,9 @@ IF(ILEV > 0) THEN
   WRITE(NULERR,*) 'Time of error: '
   WRITE(NULERR,*) '  NINDAT=',NINDAT
   WRITE(NULERR,*) '  KSTEP=',KSTEP
-<<<<<<< HEAD
-  WRITE(NULERR,*) '  TSPHY (physical time step)=',YRPHY2%TSPHY
-  WRITE(NULERR,*) '  RSTATI (time in hours since model integration start)=',RSTATI/3600._JPRB
-=======
   WRITE(NULERR,*) '  TSPHY (physical time step)=',YDPHY2%TSPHY
   WRITE(NULERR,*) '  RSTATI (time in seconds since model integration start)=',RSTATI
   WRITE(NULERR,*) '  RHGMT (GMT time in seconds between 0 and 86400)=',RHGMT
->>>>>>> mf-CY46T1_bf.02
   WRITE(NULERR,*) '  GMT time (in hours)=',RHGMT/3600._JPRB
   !
   !-------------------------------------------------
@@ -168,7 +163,7 @@ IF(ILEV > 0) THEN
   ! The constant 0.261799387 rad is 15 degrees (the Earth rotates 15 degrees per hour).
   !-------------------------------------------------
   !
-  ZLOCST=MODULO(RHGMT+PGELAM(ILON)/0.261799387_JPRB,86400._JPRB)/3600.
+  ZLOCST=MODULO(RHGMT,86400._JPRB)/3600.+PGELAM(ILON)/0.261799387_JPRB
   WRITE(NULERR,*) '  Local solar time (in hours)=',ZLOCST
   !
   !-------------------------------------------------
@@ -189,7 +184,7 @@ IF(ILEV > 0) THEN
   ZLON=PGELAM(ILON)*ZCONRD
   IF(ZLON > 180._JPRB) ZLON=ZLON-360._JPRB
   ZLAT=ZCONRD*ASIN(PGEMU(ILON))
-  WRITE(NULERR,FMT='(2(A,F10.4))') '  Latitude, Longitude (in degrees) : ',ZLAT,' , ',ZLON
+  WRITE(NULERR,*) '  Latitude, Longitude (in degrees) : ',ZLAT,' , ',ZLON
   WRITE(NULERR,*) '  PMU0 (cosine of Sun zenithal angle)=',PMU0(ILON)
   !
   !-------------------------------------------------
