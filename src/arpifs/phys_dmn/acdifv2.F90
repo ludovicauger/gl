@@ -148,12 +148,8 @@ SUBROUTINE ACDIFV2 ( YGFL,YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        Y. Bouteloup (July 2016) rename LEDKFI in LEDMFI
 !        Y. Bouteloup (August 2016) Split between turbulent and convectif fluxes
 !                           in LEDMFI case
-<<<<<<< HEAD
-!        2016-12, removed incorrect protection of shear term - R. Brozkova
-=======
 !        2017-09, removed incorrect protection of shear term - R. Brozkova
 !        2018-09, R. Roehrig: add PKQROV,PKQLROV + LNODIFQC + LDIFQL (from JF Guérémy)
->>>>>>> mf-CY46T1_bf.02
 !-----------------------------------------------------------------------
 
 USE MODEL_PHYSICS_MF_MOD , ONLY : MODEL_PHYSICS_MF_TYPE

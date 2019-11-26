@@ -74,14 +74,11 @@ SUBROUTINE ACNPART(YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !
 !   2018-09, J. Masek
 !   Fix of convective cloud cover when WMXOV or RDECRDRED differ from 1.
-<<<<<<< HEAD
-=======
 !
 !   2018-07, O. Jaron
 !   Introduction of CONV_BASE_TOP to diagnose base and top of convective
 !   clouds. (Base desactivated)
 !
->>>>>>> mf-CY46T1_bf.02
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -166,14 +163,11 @@ ELSE
   PCLCT_RAD(:)=PCLCT(:)
 ENDIF
 
-<<<<<<< HEAD
-=======
 ! convective top
 IF (PRESENT(PTOPC).AND. LPTOPC) THEN
   CALL CONV_BASE_TOP(PNEBC,PAPRSF,PAPHIF,PTOPC)
 ENDIF
 
->>>>>>> mf-CY46T1_bf.02
 END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('ACNPART',1,ZHOOK_HANDLE)
 

@@ -135,13 +135,8 @@ SUBROUTINE ACMRIP( YDML_PHY_MF,KIDIA,KFDIA,KLON,KTDIA,KLEV,KSTEP,&
 !                                    and correction.
 !      R. Brozkova, June-2014 : major rewriting.
 !      I. Bastak-Duran, Oct-2014: corrections of Newton loop for SCQ and at the surface.
-<<<<<<< HEAD
-!      R. Brozkova, April-2016: mass flux option for non precipitating convection.
-!      R. Brozkova, Dec-2017: fixed calculation of moist Richardson number at
-=======
 !      R. Brozkova, Apr-2016: mass flux option for non precipitating convection.
 !      R. Brozkova, Sep-2017: fixed calculation of moist Richardson number at
->>>>>>> mf-CY46T1_bf.02
 !                             lowest model level in case of mass flux scheme.
 !      R. Brozkova, May-2018: corrections in the mass flux option.
 !-----------------------------------------------------------------------
@@ -274,14 +269,9 @@ REAL(KIND=JPRB) :: ZS_DC(KLON,0:KLEV),ZS_NX4(KLON,0:KLEV),ZS_B3X(KLON,0:KLEV),&
 REAL(KIND=JPRB) :: ZRSTRIS(KLON,0:KLEV),ZQUUDEF(KLON,KLEV),ZQBOXDEF(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDQL,ZRSB(KLON),ZNSD(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZQLDN(KLON,KLEV)
-<<<<<<< HEAD
-REAL(KIND=JPRB) :: ZSIGSTAB(KLON),ZINCL1,ZRSH,ZCLEAR
-REAL(KIND=JPRB) :: ZWDEPTH,ZNTOP(KLON),ZCLEAL(KLON),ZINCL(KLON),ZCOUNT(KLON) 
-=======
 REAL(KIND=JPRB) :: ZINCL1,ZRSH,ZCLEAR,ZWDEPTH
 REAL(KIND=JPRB) :: ZSIGSTAB(KLON)
 REAL(KIND=JPRB) :: ZNTOP(KLON),ZCLEAL(KLON),ZINCL(KLON),ZCOUNT(KLON)
->>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB) :: ZCP
 REAL(KIND=JPRB) :: ZS_A,ZS_B,ZS_C,  &
@@ -922,36 +912,11 @@ IF(LCOEFK_MSC) THEN
   ENDDO
 
 ! shallow convection limitation
-<<<<<<< HEAD
-  ZWDEPTH=2500._JPRB * RG
-=======
   ZWDEPTH=2500._JPRB*RG
->>>>>>> mf-CY46T1_bf.02
   DO JLEV=KLEV-1,KTDIA,-1
     DO JLON=KIDIA,KFDIA
 
       ! ZS_NSAT is the squared saturated BV frequency*z/g
-<<<<<<< HEAD
-      ZCLEAR=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZS_NSAT(JLON,JLEV)&
-       & - ZEPS8 ))
-! ZSIG is zero only at the top of a stable layer
-      ZSIG=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZCLEAR-ZCLEAL(JLON)))
-! ZINCL1 is 1 only at the base of a stable layer
-      ZINCL1=MAX(0.0_JPRB,SIGN(1.0_JPRB, &
-       & ZCLEAR-ZCLEAL(JLON) -0.5_JPRB))
-! Memorize the base of current stable layer in ZINCL (back to zero at top)
-      ZINCL(JLON)=ZSIG*(MAX(ZINCL(JLON),ZINCL1*JLEV))
-! Accumulate thickness of the stable layer
-      ZCOUNT(JLON)=ZSIG*(ZCOUNT(JLON)+ZCLEAR*ZDPHIA(JLON,JLEV))
-! zsigstab goes to 1 once the stable layer has reached zwdepth:
-! after this do not account for any further instability above
-      ZSIGSTAB(JLON)=MAX(ZSIGSTAB(JLON),&
-       & MAX(0.0_JPRB,SIGN(1.0_JPRB,ZCOUNT(JLON)-ZWDEPTH )) )
-! if a thick stable layer starts at the surface, still zntop will
-! prevent the equivalent mass flux scheme to work
-! i.e. this is not a 'top inversion', no shallow convection
-! ZNTOP passes from 0 to ZINCL as soon as ZSIGSTAB=1
-=======
       ZCLEAR=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZS_NSAT(JLON,JLEV)-ZEPS8))
       ! ZSIG is zero only at the top of a stable layer
       ZSIG=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZCLEAR-ZCLEAL(JLON)))
@@ -970,7 +935,6 @@ IF(LCOEFK_MSC) THEN
       ! prevent the equivalent mass flux scheme to work
       ! i.e. this is not a 'top inversion', no shallow convection
       ! ZNTOP passes from 0 to ZINCL as soon as ZSIGSTAB=1
->>>>>>> mf-CY46T1_bf.02
       ZNTOP(JLON)=MAX(ZNTOP(JLON),ZINCL(JLON)*ZSIGSTAB(JLON))
       ZCLEAL(JLON)=ZCLEAR
 
@@ -1018,16 +982,9 @@ IF(LCOEFK_MSC) THEN
       ! first guess of Qhat for numerical reasons when smaller than ZEPS4
       ! must be set to zero (underflow otherwise when computing C)
       PNEBQ(JLON,JLEV)=ZRSTRIS(JLON,JLEV)
-<<<<<<< HEAD
-      ZSIG= MAX(0.0_JPRB,SIGN(1.0_JPRB,PNEBQ(JLON,JLEV)-ZEPS4) )
-
-      PNEBQ(JLON,JLEV)=min(1.0_JPRB,PNEBQ(JLON,JLEV)*ZSIG)
-     ! Logical mask for non zero Qhat
-=======
       ZSIG=MAX(0.0_JPRB,SIGN(1.0_JPRB,PNEBQ(JLON,JLEV)-ZEPS4))
       PNEBQ(JLON,JLEV)=MIN(1.0_JPRB,PNEBQ(JLON,JLEV)*ZSIG)
       ! Logical mask for non-zero Qhat
->>>>>>> mf-CY46T1_bf.02
       LLQ(JLON,JLEV) = PNEBQ(JLON,JLEV) > 0.0_JPRB
     ENDDO
   ENDDO
