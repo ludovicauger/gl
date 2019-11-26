@@ -10,6 +10,7 @@
 
 !****
 !****--------------------------------------------------------------------
-NAMELIST / NAMVDF / RLAM, NSUBST, LWDS, RVDIFTS
+NAMELIST / NAMVDF / RLAM, NSUBST, LWDS, RVDIFTS &
+  &,RFAC_TWO_COEF, RZC_H, RZL_INF
 
 

@@ -24,17 +24,11 @@ SUBROUTINE VDFHGHTNHL (YDVDF,YDEPHLI,YDECUMF,YDEPHY,YDPARAR,KIDIA   , KFDIA   , 
 !     Wim de Rooy/Geert Lenderink  13/06/2008 and 21/09/2010 Updates to combine TKE turbulence
 !                                              with dual updraft EDMF. Lateral mixing according
 !                                              to de Rooy & Siebesma MWR 2008 and QJRMS 2010
-<<<<<<< HEAD
 !     Wim de Rooy                  July /2015  Implementation LHARATU in Harmonie
 !     Lisa Bengtsson               Feb /2017   Introduce LTOTPREC option
 !     Karl-Ivar Ivarsson           Feb /2018   Code optimation
 !     Wim de Rooy                  June / 2019 Modifications among which energy
 !                                              energy cascade term
-=======
-!     Wim de Rooy                  July /2015  Implementation LHARATU in Harmonie 
-!     Lisa Bengtsson               Feb /2017   Introduce LTOTPREC option
-
->>>>>>> mf-CY46T1_bf.02
 
 
 
@@ -165,18 +159,13 @@ IMPLICIT NONE
 
 !*         0.1    GLOBAL VARIABLES
 
-<<<<<<< HEAD
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
-=======
 TYPE(TVDF)        ,INTENT(IN)    :: YDVDF
 TYPE(TECUMF)      ,INTENT(INOUT) :: YDECUMF
 TYPE(TEPHLI)      ,INTENT(INOUT) :: YDEPHLI
 TYPE(TEPHY)       ,INTENT(INOUT) :: YDEPHY
 TYPE(TPARAR)      ,INTENT(INOUT) :: YDPARAR
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
->>>>>>> mf-CY46T1_bf.02
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDRAFT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
@@ -211,11 +200,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZPTOP(KLON,KDRAFT)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLVL(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLVN(KLON,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLFR(KLON)
-<<<<<<< HEAD
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIR(KLON)
-=======
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBIR(KLON) 
->>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRICUI(KLON)
 ! variables RACMO turbulence scheme
 REAL(KIND=JPRB)   ,INTENT(OUT) :: ZLENGTH_M(KLON,KLEV)
@@ -228,15 +213,10 @@ REAL(KIND=JPRB)   ,INTENT(IN) :: PEXNH(KLON,0:KLEV)
 
 LOGICAL           ,INTENT(IN)    :: LDNODECP(KLON)
 !ldrundry not used now
-<<<<<<< HEAD
 LOGICAL           ,INTENT(IN)    :: LDRUNDRY(KLON)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPBLTYPE(KLON)
-=======
-LOGICAL           ,INTENT(IN)    :: LDRUNDRY(KLON) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KPBLTYPE(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGFL_EZDIAG
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(KLON,KLEV,KGFL_EZDIAG) 
->>>>>>> mf-CY46T1_bf.02
 REAL(KIND=JPRB)    :: ZENCASC(KLON,0:KLEV)
 
 ! --- variables associated with Lgeert
@@ -251,12 +231,8 @@ REAL(KIND=JPRB)    :: ZFACW,ZFACI,ZESDP,ZCOR,ZLAT2CP,&
                       & ZESW,ZESI,ZES,ZQSAT,ZEL2R,ZEI2R,ZE2R
 !cstep/GL ---------------------------------------------
 
-<<<<<<< HEAD
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2DSPP(KLON,YSPP%N2D)
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGFL_EZDIAG
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(KLON,KLEV,KGFL_EZDIAG)
-=======
->>>>>>> mf-CY46T1_bf.02
+
 
 
 !*         0.2    LOCAL VARIABLES
@@ -292,11 +268,7 @@ REAL(KIND=JPRB) ::    ZWUH,DZH, &
 REAL(KIND=JPRB) ::    ZQSATM, ZSATDEF, &
                     & ZUPFLXL(KLON,0:KLEV,KDRAFT), ZUPFLXN(KLON,0:KLEV,KDRAFT), &
                     & ZUPGENL(KLON,KLEV,KDRAFT), ZUPGENN(KLON,KLEV,KDRAFT), &
-<<<<<<< HEAD
-                    & ZDZRHO, ZPFLXTOT, ZPEVAPUP, ZFAC, ZUPMELT, ZUPMELTTEND
-=======
                     & ZDZRHO, ZPFLXTOT, ZPEVAPUP, ZFAC, ZUPMELT, ZUPMELTTEND, ZPGENTOT
->>>>>>> mf-CY46T1_bf.02
 
 REAL(KIND=JPRB) ::    ZFRACB(KLON,KDRAFT), ZMFLXB(KLON,KDRAFT), ZTVEXCSURF(KLON,KDRAFT)
 
@@ -327,12 +299,6 @@ REAL(KIND=JPRB) ::    ZTAUEPS(KLON) , ZCLDDEPTH  , &
 REAL(KIND=JPRB) ::    ZZI(KLON),ZB1(KLON),ZCOUNT(KLON), &
                     & ZFRMIN(KLON,2),ZMU,ZVAL
 
-    
-<<<<<<< HEAD
-=======
-REAL(KIND=JPRB) ::    ZZI(KLON),ZB1(KLON),ZCOUNT(KLON),KTOP,KBASE
->>>>>>> mf-CY46T1_bf.02
-
 !cstep 30082007: introduce two parcel time scales, one for the test parcel (ZTAUEPS_TEST) and one
 !              : for the actual parcels (ZTAUEPS)
 REAL(KIND=JPRB) :: ZTAUEPS_TEST
@@ -358,19 +324,14 @@ REAL(KIND=JPRB) ::    ZHOOK_HANDLE
 !                 --------------
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTNHL',0,ZHOOK_HANDLE)
-<<<<<<< HEAD
-ASSOCIATE(RTAUMEL=>YRECUMF%RTAUMEL, &
- & YSURF=>YREPHY%YSURF,LHARATU=>YRPARAR%LHARATU,LTOTPREC=>YRPARAR%LTOTPREC)
+ASSOCIATE(RTAUMEL=>YDECUMF%RTAUMEL, &
+ & YSURF=>YDEPHY%YSURF,LHARATU=>YDPARAR%LHARATU,LTOTPREC=>YDPARAR%LTOTPREC)
 
 ZWL= 200._JPRB
 ZWT= 400._JPRB
 ! typical entrainment values at LCL (L) and TOP (T)
 ZEL= 0.002_JPRB
 ZET= 0.002_JPRB
-=======
-ASSOCIATE(RTAUMEL=>YDECUMF%RTAUMEL, &
- & YSURF=>YDEPHY%YSURF,LHARATU=>YDPARAR%LHARATU,LTOTPREC=>YDPARAR%LTOTPREC )
->>>>>>> mf-CY46T1_bf.02
 ZPRES_0 = 100000._JPRB     ! standard pressure consistent with vdfexcu
 ZKAPPA = RD / RCPD         ! consistent with vdfexcu
 
@@ -540,17 +501,10 @@ ENDIF
 !*         2.1  full level cpm, slg, qt and Tv
 !*
 
-<<<<<<< HEAD
 DO JK=1,KLEV
    DO JL=KIDIA,KFDIA
-      ZSLGM1(JL,JK) = RCPD * PTM1(JL,JK) + PGEOM1(JL,JK) &
-           & - RLVTT * PLM1(JL,JK) - RLSTT * PIM1(JL,JK)
-=======
-  DO JK=1,KLEV
-    DO JL=KIDIA,KFDIA
       ZSLGM1(JL,JK) = RCPD * PTM1(JL,JK) + PGEOM1(JL,JK)&
-                  & - RLVTT * PLM1(JL,JK) - RLSTT * PIM1(JL,JK)  
->>>>>>> mf-CY46T1_bf.02
+           & - RLVTT * PLM1(JL,JK) - RLSTT * PIM1(JL,JK)
       ZQTM1 (JL,JK) = PQM1(JL,JK) + PLM1(JL,JK) + PIM1(JL,JK)
 
       !          parcel goes through cloud portion of environment
@@ -559,15 +513,9 @@ DO JK=1,KLEV
       !                  and cloudy portion for 0<fc<0.1
       !                  guaranteed to be < tv from mean conditions
 
-<<<<<<< HEAD
       !          grid box mean virtual effect
-      ZTVMEAN       = PTM1(JL,JK) * ( 1.0_JPRB + RETV * PQM1(JL,JK) &
-           & - PLM1(JL,JK) - PIM1(JL,JK) )       !qli loading
-=======
-!          grid box mean virtual effect
       ZTVMEAN       = PTM1(JL,JK) * ( 1.0_JPRB + RETV * PQM1(JL,JK)&
-                  & - PLM1(JL,JK) - PIM1(JL,JK) )       !qli loading  
->>>>>>> mf-CY46T1_bf.02
+           & - PLM1(JL,JK) - PIM1(JL,JK) )       !qli loading
       ZTVEN(JL,JK) = ZTVMEAN
       ZTHVEN(JL,JK) = ZTVEN(JL,JK) / PEXNF(JL,JK) !( PAPM1(JL,JK)/RATM )**(-RD/RCPD) * ZTVEN(JL,JK)
    ENDDO
@@ -582,7 +530,6 @@ ENDDO
 DO JK=1,KLEV-1
    DO JL=KIDIA,KFDIA
 
-<<<<<<< HEAD
       IF (JK==1) THEN
          ZGHM1 = PGEOH(JL,JK) + 50000._JPRB*RG   !avoid using top half level (=inf)
       ELSE
@@ -647,72 +594,6 @@ DO JK=1,KLEV-1
 
    ENDDO
 ENDDO
-=======
-    IF (JK==1) THEN
-      ZGHM1 = PGEOH(JL,JK) + 50000._JPRB*RG   !avoid using top half level (=inf)
-    ELSE
-      ZGHM1 = PGEOH(JL,JK-1)
-    ENDIF  
-    
-    ZQTENH(JL,JK) = ( ZQTM1(JL,JK+1) *(ZGHM1-PGEOH(JL,JK  ))&
-                & +   ZQTM1(JL,JK)   *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
-                &   )                /(ZGHM1-PGEOH(JL,JK+1))
-    ZQLENH(JL,JK) = ( PLM1(JL,JK+1)  *(ZGHM1-PGEOH(JL,JK  ))&
-                & +   PLM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
-                &   )                /(ZGHM1-PGEOH(JL,JK+1))
-    ZQIENH(JL,JK) = ( PIM1(JL,JK+1)  *(ZGHM1-PGEOH(JL,JK  ))&
-                & +   PIM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
-                &   )                /(ZGHM1-PGEOH(JL,JK+1))
-
-    ZQVENH(JL,JK) = ZQTENH(JL,JK) - ZQLENH(JL,JK) - ZQIENH(JL,JK)
-
-    ZSLGENH(JL,JK)= ( ZSLGM1(JL,JK+1)*(ZGHM1-PGEOH(JL,JK  ))&
-                & +   ZSLGM1(JL,JK)  *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
-                &   )                /(ZGHM1-PGEOH(JL,JK+1))
-    ZUENH(JL,JK)  = ( PUM1(JL,JK+1)  *(ZGHM1-PGEOH(JL,JK  ))&
-                & +   PUM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
-                &   )                /(ZGHM1-PGEOH(JL,JK+1))
-    ZVENH(JL,JK)  = ( PVM1(JL,JK+1)  *(ZGHM1-PGEOH(JL,JK  ))&
-                & +   PVM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
-                &   )                /(ZGHM1-PGEOH(JL,JK+1))
-
-
-    !  Calculate T at half levels from sl, for later use in density calculations
-    ZTENH(JL,JK)  =  ( PTM1(JL,JK+1)  *(ZGHM1-PGEOH(JL,JK  ))&
-                 & +   PTM1(JL,JK)    *(PGEOH(JL,JK  )-PGEOH(JL,JK+1))&
-                 &   )                /(ZGHM1-PGEOH(JL,JK+1))
-    !  Determine thetav environment
-    ZEXNERH(JL,JK) = (PAPHM1(JL,JK)/ZPRES_0)**ZKAPPA
-    ZTHTENH(JL,JK) = (ZTENH(JL,JK)/ZEXNERH(JL,JK)) 
-    ZTHTVENH(JL,JK) = (ZTENH(JL,JK)/ZEXNERH(JL,JK))&
-         &     * (1._JPRB + RETV * ZQVENH(JL,JK)&
-    ! add qice correction
-         &      - ZQLENH(JL,JK) ) 
-
-    ! initialize updraft thetav for dry and moist updraft with environment values
-           PTHTVUH(JL,JK,1)=ZTHTVENH(JL,JK)
-           PTHTVUH(JL,JK,2)=ZTHTVENH(JL,JK)
-           PTHTVUH(JL,JK,3)=ZTHTVENH(JL,JK)
-           PQTUH(JL,JK,1)=ZQTENH(JL,JK)
-           PQTUH(JL,JK,2)=ZQTENH(JL,JK)
-           PQTUH(JL,JK,3)=ZQTENH(JL,JK)
-           PUUH(JL,JK,1)=ZUENH(JL,JK)
-           PUUH(JL,JK,2)=ZUENH(JL,JK)
-           PUUH(JL,JK,3)=ZUENH(JL,JK)
-           PVUH(JL,JK,1)=ZVENH(JL,JK)
-           PVUH(JL,JK,2)=ZVENH(JL,JK)
-           PVUH(JL,JK,3)=ZVENH(JL,JK)
-           PSLGUH(JL,JK,1)=ZSLGENH(JL,JK)
-           PSLGUH(JL,JK,2)=ZSLGENH(JL,JK)
-           PSLGUH(JL,JK,3)=ZSLGENH(JL,JK)
-
-
-               
-    ZRHOH(JL,JK) = PAPHM1(JL,JK)/(RD*ZTENH(JL,JK))
-    
-  ENDDO
-  ENDDO
->>>>>>> mf-CY46T1_bf.02
 
 !
 !  Initialization lowest updraft level with environment like values
@@ -732,7 +613,6 @@ ENDDO
 !     -----------------------------------------------------------------
 !*         3.     RELEASE THE FIRST (TEST) UPDRAFT TO GET PBL HEIGHTS
 
-<<<<<<< HEAD
 
 !* set updraft index to 1
 JD = 1
@@ -743,26 +623,12 @@ DO JL=KIDIA,KFDIA
 
    !* 3.1    Determine stability of BL using the surface buoyancy flux
 
-   ZKHVFL(JL)  = ( 1.0_JPRB + RETV *  ZQTM1(JL,KLEV) ) * PKHFL(JL) + &
+   ZKHVFL(JL)  = ( 1.0_JPRB + RETV *  ZQTM1(JL,KLEV) ) * PKHFL(JL) +&
         & ( RETV * ZSLGM1(JL,KLEV) / RCPD )     * PKQFL(JL)
 
    IF ( ZKHVFL(JL) >= 0.0_JPRB ) THEN
 
       ! stable BL (no updrafts expected/needed)
-=======
-  DO JL=KIDIA,KFDIA
-     
-    ZFRACB(JL,JD) = ZFRACMAX  !CGL replaced ZFRACB(JL,JD) = ZFRACTEST
-    
-    !* 3.1    Determine stability of BL using the surface buoyancy flux
- 
-    ZKHVFL(JL)  = ( 1.0_JPRB + RETV *  ZQTM1(JL,KLEV) ) * PKHFL(JL) +&
-                & ( RETV * ZSLGM1(JL,KLEV) / RCPD )     * PKQFL(JL) 
-
-    IF ( ZKHVFL(JL) >= 0.0_JPRB ) THEN
-      
-    ! stable BL (no updrafts expected/needed)
->>>>>>> mf-CY46T1_bf.02
       KPBLTYPE(JL)  = 0
 
    ELSE
@@ -773,19 +639,11 @@ DO JL=KIDIA,KFDIA
 
       ZUSTAR  (JL)  = MAX( SQRT(PKMFL(JL)), ZREPUST )      ! u* (repust=10e-4
 
-<<<<<<< HEAD
-      ZWSIGMA(JL)      = 1.2_JPRB &
-           & * ( ZUSTAR(JL)**3 &
-           & - 1.5_JPRB * RKAP * ZKHVFL(JL) * (PGEOH(JL,KLEV-1)-PGEOH(JL,KLEV)) &
-           &  / PTM1(JL,KLEV-1) &
-           & ) ** ( 1.0_JPRB/3._JPRB )                         ! Kolmogorov 1/3-power
-=======
       ZWSIGMA(JL)      = 1.2_JPRB&
-       & * ( ZUSTAR(JL)**3&
-       & - 1.5_JPRB * RKAP * ZKHVFL(JL) * (PGEOH(JL,KLEV-1)-PGEOH(JL,KLEV))&
-       & / PTM1(JL,KLEV-1)&
-       & ) ** ( 1.0_JPRB/3._JPRB )                         ! Kolmogorov 1/3-power
->>>>>>> mf-CY46T1_bf.02
+           & * ( ZUSTAR(JL)**3&
+           & - 1.5_JPRB * RKAP * ZKHVFL(JL) * (PGEOH(JL,KLEV-1)-PGEOH(JL,KLEV))&
+           &  / PTM1(JL,KLEV-1)&
+           & ) ** ( 1.0_JPRB/3._JPRB )                         ! Kolmogorov 1/3-power
 
 
 
@@ -799,19 +657,13 @@ DO JL=KIDIA,KFDIA
       ZQEXC               = - ZFACEXC(JL,1) * PKQFL(JL) / ZWSIGMA(JL)
       ZTEXC            = MAX(ZTEXC, 0.0_JPRB)
       ZQEXC            = MAX(ZQEXC, 0.0_JPRB)
-      PQTUH(JL,KLEV-1,JD) = ZQTENH(JL,KLEV-1) + ZQEXC  
+      PQTUH(JL,KLEV-1,JD) = ZQTENH(JL,KLEV-1) + ZQEXC
       ZQCUH(JL,KLEV-1,JD) = ZQLENH(JL,KLEV-1) + ZQIENH(JL,KLEV-1)
       ZQUH (JL,KLEV-1,JD) = PQTUH(JL,KLEV-1,JD)  - ZQCUH(JL,KLEV-1,JD)
       PSLGUH(JL,KLEV-1,JD)= ZSLGENH(JL,KLEV-1) + RCPD * ZTEXC
-<<<<<<< HEAD
-      ZTUH (JL,KLEV-1,JD) = ( PSLGUH (JL,KLEV-1,JD) - PGEOH(JL,KLEV-1) &
-           & + RLVTT*ZQLENH(JL,KLEV-1) + RLSTT*ZQIENH(JL,KLEV-1) &
-           & ) / RCPD
-=======
       ZTUH (JL,KLEV-1,JD) = ( PSLGUH (JL,KLEV-1,JD) - PGEOH(JL,KLEV-1)&
-                       & + RLVTT*ZQLENH(JL,KLEV-1) + RLSTT*ZQIENH(JL,KLEV-1)&
-                       & ) / RCPD
->>>>>>> mf-CY46T1_bf.02
+           & + RLVTT*ZQLENH(JL,KLEV-1) + RLSTT*ZQIENH(JL,KLEV-1)&
+           & ) / RCPD
       PUUH(JL,KLEV-1,JD)= ZUENH(JL,KLEV-1)
       PVUH(JL,KLEV-1,JD)= ZVENH(JL,KLEV-1)
 
@@ -823,23 +675,11 @@ ENDDO !JL
 !*          - Mainly used to get a first guess of the heights of cloud base & inversion,
 !*            and to determine PBL type accordingly.
 
-<<<<<<< HEAD
-ZTAUEPS(:) = 400.
+ZTAUEPS(:) = 400._JPRB
 
 !
-CALL VDFPARCELHL (KIDIA  , KFDIA   , KLON    , KLEV   , KDRAFT, &
-     & PGEOH   , PGEOM1  , PAPHM1  , &
-     & PUM1    , PVM1    , ZQTM1   , ZSLGM1  , ZTVEN   , &
-     & PUUH    , PVUH    , PSLGUH  , PQTUH   , ZWU2H   , ZQCUH  , ZBUOF , &
-     & ZQUH    , ZTUH    , ZEPS    , &
-     & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
-     & JD      , ZUPGENL , ZUPGENN , &
-     & ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE)
-=======
-  !
-    CALL VDFPARCELHL(YDEPHLI,YDPARAR,KIDIA,KFDIA,KLON,KLEV,KDRAFT,PGEOH,PGEOM1,PAPHM1,PUM1,PVM1,ZQTM1,ZSLGM1,ZTVEN,PUUH,PVUH,&
+CALL VDFPARCELHL(YDEPHLI,YDPARAR,KIDIA,KFDIA,KLON,KLEV,KDRAFT,PGEOH,PGEOM1,PAPHM1,PUM1,PVM1,ZQTM1,ZSLGM1,ZTVEN,PUUH,PVUH,&
 PSLGUH,PQTUH,ZWU2H,ZQCUH,ZBUOF,ZQUH,ZTUH,ZEPS,PZPLCL,KPLCL,PZPTOP,KPTOP,KPLZB,JD,ZUPGENL,ZUPGENN,ZTAUEPS,ZW2THRESH,LLDONE,KPBLTYPE)
->>>>>>> mf-CY46T1_bf.02
 
 
 
@@ -866,7 +706,6 @@ DO JL=KIDIA,KFDIA
 
          !moist convective PBL
          ZDZCLOUD(JL)  = PZPTOP(JL,1) - PZPLCL(JL,1) !cloud thickness
-<<<<<<< HEAD
          IF (ZDZCLOUD(JL)>ZFRMIN(JL,2)) THEN
 
             !deep convection
@@ -878,17 +717,6 @@ DO JL=KIDIA,KFDIA
 !            KPBLTYPE(JL) = 2   !set the type to stratocumulus for the moment
             KPBLTYPE(JL) = 3   !set the type to stratocumulus for the moment
 
-=======
-         IF (ZDZCLOUD(JL)>ZCLDDEPTHDP) THEN
-        
-          !deep convection
-          KPBLTYPE(JL) = 4
-          
-         ELSE
-
-          KPBLTYPE(JL) = 2   !set the type to stratocumulus for the moment
-          
->>>>>>> mf-CY46T1_bf.02
          ENDIF
 
       ENDIF
@@ -897,30 +725,15 @@ DO JL=KIDIA,KFDIA
 ENDDO !JL
 
 
-<<<<<<< HEAD
 
 !wc no special stratocumulus regime anymore
 !* 4.2    Check the stratocumulus/shallow cumulus criterion (trigger function)
 !*        If shallow cumulus is diagnosed, KPBLTYPE will be set to 3
 !*
-!CALL VDFSTCUCRITHL ( KIDIA , KFDIA  , KLON  , KLEV , KDRAFT , &
-!     &    PTM1  , ZSLGM1 , ZQTM1 , PAPM1 , &
-!     &    ZSTABTHRESH, ZCLDDEPTH, ZBIRTHRESH, ZDZCLOUD, &
+!CALL VDFSTCUCRITHL ( KIDIA , KFDIA  , KLON  , KLEV , KDRAFT ,&
+!     &    PTM1  , ZSLGM1 , ZQTM1 , PAPM1 ,&
+!     &    ZSTABTHRESH, ZCLDDEPTH, ZBIRTHRESH, ZDZCLOUD,&
 !     &    KPTOP , KPBLTYPE, LDNODECP)
-=======
-     ENDIF !KPBLTYPE /=0
-  ENDDO !JL
-  
-  
-  
-  !* 4.2    Check the stratocumulus/shallow cumulus criterion (trigger function)
-  !*        If shallow cumulus is diagnosed, KPBLTYPE will be set to 3
-  !*
-  CALL VDFSTCUCRITHL ( KIDIA , KFDIA  , KLON  , KLEV , KDRAFT ,&
-&    PTM1  , ZSLGM1 , ZQTM1 , PAPM1 ,&
-&    ZSTABTHRESH, ZCLDDEPTH, ZBIRTHRESH, ZDZCLOUD,&
-&    KPTOP , KPBLTYPE, LDNODECP)
->>>>>>> mf-CY46T1_bf.02
 
 
 !     -----------------------------------------------------------------
@@ -932,7 +745,6 @@ ENDDO !JL
 !* 5.1    Determine some mixed layer scalings
 !*
 
-<<<<<<< HEAD
 DO JL=KIDIA,KFDIA
 
    IF ( KPBLTYPE(JL)/=0 ) THEN    !don't do this for stable PBL
@@ -962,37 +774,6 @@ DO JL=KIDIA,KFDIA
       END SELECT
 
       !--- Mixed layer convective velocity scale ---
-=======
-  DO JL=KIDIA,KFDIA
-    
-    IF ( KPBLTYPE(JL)/=0 ) THEN    !don't do this for stable PBL
-      
-       SELECT CASE (KPBLTYPE(JL))
-    
-        CASE(1)
-          !Dry convective PBL - Inversion height
-          ZZI(JL)   = PZPTOP(JL,1)
-
-        CASE(2)
-          !Stratocumulus - Inversion height
-          !CAUTION: During decoupling in the intermediate regime (e.g. ASTEX/ATEX) the
-          !relevant ML scaling height changes from PBL inversion to level of minimum
-          !buoyancy flux. In the current setup this is not modelled yet!
-          ZZI(JL)   = PZPTOP(JL,1)
-  
-        CASE(3)
-          !Shallow cumulus - Level of minimum buoyancy flux
-          !Assume that the moist updraft LCL is very close to this level
-          ZZI(JL)   = PZPLCL(JL,1)
-  
-        CASE(4)
-          !Deep cumulus - Only do a dry parcel up to cloud base
-          ZZI(JL)   = PZPLCL(JL,1)
-
-      END SELECT 
-      
-     !--- Mixed layer convective velocity scale ---
->>>>>>> mf-CY46T1_bf.02
       ZWSTAR(JL) = ( -ZKHVFL(JL) * RG * ZZI(JL) / ZTHVEN(JL,KLEV)  ) ** (1._JPRB/3._JPRB)
       ! CGL for the moment revert back to old constant time scale
       ZTAUEPS(JL) = 400._JPRB
@@ -1011,7 +792,6 @@ DO JL=KIDIA,KFDIA
    IF ( KPBLTYPE(JL)/=0 ) THEN    !don't do this for stable PBL
 
       SELECT CASE (KPBLTYPE(JL))
-<<<<<<< HEAD
 
       CASE(1)
          !Dry convective PBL
@@ -1032,28 +812,6 @@ DO JL=KIDIA,KFDIA
          !Deep cumulus
          ZFRACB(JL,3) = 0._JPRB
          ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3)
-=======
-    
-        CASE(1)
-          !Dry convective PBL
-	  ZFRACB(JL,3) = 0._JPRB
-          ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3) 
-!         ZFRACB(JL,2) = ZFRACB(JL,2)*(1.-EXP(-ZZI(JL)/400._JPRB)) 
-        CASE(2)
-          !Stratocumulus
-          ZFRACB(JL,3) = 0.1_JPRB 
-          ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3) 
-        CASE(3)
-          !Shallow cumulus            
- 	  ZFRACB(JL,3)  = 0.03_JPRB
-          ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3) 
-!         ZFRACB(JL,2) = ZFRACB(JL,2)*(1.-EXP(-ZZI(JL)/400._JPRB) ) 
-
-        CASE(4)
-          !Deep cumulus
-          ZFRACB(JL,3) = 0._JPRB
-          ZFRACB(JL,2) = ZFRACMAX - ZFRACB(JL,3) 
->>>>>>> mf-CY46T1_bf.02
 
       END SELECT !KPBLTYPE
 
@@ -1076,7 +834,6 @@ DO JD = 2,KDRAFT
    DO JL=KIDIA,KFDIA
 
       IF ( KPBLTYPE(JL)/=0 .AND. ZFRACB(JL,JD)>0._JPRB ) THEN
-<<<<<<< HEAD
 
          !-- Get the PDF scaling factor --
          SELECT CASE (JD)
@@ -1092,23 +849,6 @@ DO JD = 2,KDRAFT
             CALL VDFPDFTABLEHL(ZDUMFRAC , ZFACEXC(JL,3), ZDUMR, ZDUMR, 0)
 
          END SELECT
-=======
-        
-        !-- Get the PDF scaling factor --
-      SELECT CASE (JD)
-    
-      CASE(2)
-        !lower part of top ZFRACMAX %
-       ZDUMFRAC = ZFRACMAX - ZFRACB(JL,2)
-       CALL VDFPDFTABLEHL(ZDUMFRAC , ZFACEXC(JL,2), ZDUMR, ZDUMR, 0)
-       ZFACEXC(JL,2) = ( ZFRACMAX * ZFACMAXEXC - ZDUMFRAC * ZFACEXC(JL,2) ) / ZFRACB(JL,2)
-      CASE(3)
-        !upper part of top ZFRACMAX %
-       ZDUMFRAC = ZFRACB(JL,JD)
-       CALL VDFPDFTABLEHL(ZDUMFRAC , ZFACEXC(JL,3), ZDUMR, ZDUMR, 0)
-    
-      END SELECT
->>>>>>> mf-CY46T1_bf.02
 
       ENDIF !KPBLTYPE & ZFRACB
 
@@ -1124,17 +864,13 @@ DO JD = 2,KDRAFT
    DO JL=KIDIA,KFDIA
 
       IF ( KPBLTYPE(JL)/=0 .AND. ZFRACB(JL,JD)>0._JPRB ) THEN
-<<<<<<< HEAD
 
          LLDONE(JL,JD) = .FALSE. !confirm launch
 
-         ZWU2H(JL,KLEV-1,JD) = ( ZFACEXC(JL,JD) * ZWSIGMA(JL) )**2
          ZTEXC            = - ZFACEXC(JL,JD) * PKHFL(JL) / ZWSIGMA(JL)
          ZQEXC            = - ZFACEXC(JL,JD) * PKQFL(JL) / ZWSIGMA(JL)
 
-
-
-         ZWU2H(JL,KLEV-1,JD) = (              ZWSIGMA(JL) )**2
+         ZWU2H(JL,KLEV-1,JD) = (ZWSIGMA(JL))**2
 
          ZTEXC            = MAX(ZTEXC, 0.0_JPRB)
          ZQEXC            = MAX(ZQEXC, 0.0_JPRB)
@@ -1152,58 +888,20 @@ DO JD = 2,KDRAFT
          PUUH(JL,KLEV-1,JD)= ZUENH(JL,KLEV-1)
          PVUH(JL,KLEV-1,JD)= ZVENH(JL,KLEV-1)
 
-=======
-        
-        LLDONE(JL,JD) = .FALSE. !confirm launch
-          
-        ZTEXC            = - ZFACEXC(JL,JD) * PKHFL(JL) / ZWSIGMA(JL) 
-        ZQEXC            = - ZFACEXC(JL,JD) * PKQFL(JL) / ZWSIGMA(JL) 
-      
-        ZWU2H(JL,KLEV-1,JD) = (ZWSIGMA(JL))**2  
-
-        ZTEXC            = MAX(ZTEXC, 0.0_JPRB)
-        ZQEXC            = MAX(ZQEXC, 0.0_JPRB)
-	
-	  ! cgl thv excess surface ; used to correct buoyancy flux
-	ZTVEXCSURF(JL,JD) = ZTEXC + RETV*(ZQEXC*PTM1(JL,KLEV-1) + ZQTENH(JL,KLEV-1)*ZTEXC)
-	
-        PQTUH(JL,KLEV-1,JD) = ZQTENH(JL,KLEV-1) + ZQEXC
-        ZQCUH(JL,KLEV-1,JD) = ZQLENH(JL,KLEV-1) + ZQIENH(JL,KLEV-1)
-        ZQUH (JL,KLEV-1,JD) = PQTUH(JL,KLEV-1,JD)  - ZQCUH(JL,KLEV-1,JD)
-        PSLGUH(JL,KLEV-1,JD)= ZSLGENH(JL,KLEV-1) + RCPD * ZTEXC
-        ZTUH (JL,KLEV-1,JD) = ( PSLGUH (JL,KLEV-1,JD) - PGEOH(JL,KLEV-1)&
-                       & + RLVTT*ZQLENH(JL,KLEV-1) + RLSTT*ZQIENH(JL,KLEV-1)&
-                       & ) / RCPD
-        PUUH(JL,KLEV-1,JD)= ZUENH(JL,KLEV-1)
-        PVUH(JL,KLEV-1,JD)= ZVENH(JL,KLEV-1)
- 
->>>>>>> mf-CY46T1_bf.02
       ENDIF !KPBLTYPE & ZFRACB
 
-<<<<<<< HEAD
    ENDDO !JL
-=======
-      CALL VDFPARCELHL(YDEPHLI,YDPARAR,KIDIA,KFDIA,KLON,KLEV,KDRAFT,PGEOH,PGEOM1,PAPHM1,PUM1,PVM1,ZQTM1,ZSLGM1,ZTVEN,PUUH,PVUH,PSLGUH,&
-PQTUH,ZWU2H,ZQCUH,ZBUOF,ZQUH,ZTUH,ZEPS,PZPLCL,KPLCL,PZPTOP,KPTOP,KPLZB,JD,ZUPGENL,ZUPGENN,ZTAUEPS,ZW2THRESH,LLDONE,KPBLTYPE)
->>>>>>> mf-CY46T1_bf.02
 
 
    !-- Release the updraft --
 
-   CALL VDFPARCELHL (KIDIA   , KFDIA   , KLON    , KLEV   , KDRAFT, &
-        & PGEOH   , PGEOM1  , PAPHM1  , &
-        & PUM1    , PVM1    , ZQTM1   , ZSLGM1  , ZTVEN   , &
-        & PUUH    , PVUH    , PSLGUH  , PQTUH   , ZWU2H   , ZQCUH  , ZBUOF , &
-        & ZQUH    , ZTUH    , ZEPS    , &
-        & PZPLCL  , KPLCL   , PZPTOP  , KPTOP  , KPLZB , &
-        & JD      , ZUPGENL , ZUPGENN , &
-        & ZTAUEPS , ZW2THRESH, LLDONE, KPBLTYPE)
+   CALL VDFPARCELHL(YDEPHLI,YDPARAR,KIDIA,KFDIA,KLON,KLEV,KDRAFT,PGEOH,PGEOM1,PAPHM1,PUM1,PVM1,ZQTM1,ZSLGM1,ZTVEN,PUUH,PVUH,PSLGUH,&
+PQTUH,ZWU2H,ZQCUH,ZBUOF,ZQUH,ZTUH,ZEPS,PZPLCL,KPLCL,PZPTOP,KPTOP,KPLZB,JD,ZUPGENL,ZUPGENN,ZTAUEPS,ZW2THRESH,LLDONE,KPBLTYPE)
 
 
 ENDDO !JD
 
 
-<<<<<<< HEAD
 !*        6.3. In case no lcl is found in final updraft calculation, do some resque
 !*
 !*
@@ -1214,18 +912,11 @@ DO JL=KIDIA,KFDIA
    IF ( KPBLTYPE(JL)==2 .OR. KPBLTYPE(JL)==3) THEN
 
       IF (  PZPLCL(JL,3) < 0._JPRB .OR. KPLCL(JL,3)<KPTOP(JL,3) &
-      &.or. KPLCL(JL,3)==0  .or. KPTOP(JL,3)==0 ) THEN
+      &.OR. KPLCL(JL,3)==0  .OR. KPTOP(JL,3)==0 ) THEN
          KPBLTYPE(JL) = 1
          ZFRACB(JL,2) = ZFRACMAX
          ZFRACB(JL,3) = 0._JPRB
          KPLCL(JL,3) = 0
-=======
-      IF (  PZPLCL(JL,3) < 0._JPRB .OR. KPLCL(JL,3)<KPTOP(JL,3) .OR. KPLCL(JL,3)==0  .OR. KPTOP(JL,3)==0 ) THEN
-        KPBLTYPE(JL) = 1
-        ZFRACB(JL,2) = ZFRACMAX 
-        ZFRACB(JL,3) = 0._JPRB
-        KPLCL(JL,3) = 0
->>>>>>> mf-CY46T1_bf.02
       ENDIF
 
    ENDIF
@@ -1239,7 +930,6 @@ DO JD = 3,KDRAFT  !moist updrafts only
    DO JK=2,KLEV
       DO JL=KIDIA,KFDIA
 
-<<<<<<< HEAD
          ZDZRHO = ZRG * ( PAPHM1(JL,JK)-PAPHM1(JL,JK-1) )
 
          !-- Add precip generation to flux [kg /m2 /s: tendency * layer depth * air density] --
@@ -1255,6 +945,7 @@ DO JD = 3,KDRAFT  !moist updrafts only
             ZUPFLXN(JL,JK,JD) = ZUPFLXN(JL,JK,JD) - ZUPMELT
          ENDIF
 
+         ZPGENTOT = ZUPGENL(JL,JK,JD) + ZUPGENN(JL,JL,JD)
          ZPFLXTOT = ZUPFLXL(JL,JK,JD) + ZUPFLXN(JL,JK,JD)
 
          IF (ZPFLXTOT>0._JPRB) THEN
@@ -1280,47 +971,6 @@ DO JD = 3,KDRAFT  !moist updrafts only
             ZUPFLXL(JL,JK,JD) = MAX(0._JPRB,ZUPFLXL(JL,JK,JD))
             ZUPFLXN(JL,JK,JD) = MAX(0._JPRB,ZUPFLXN(JL,JK,JD))
          ENDIF
-=======
-        ZDZRHO = ZRG * ( PAPHM1(JL,JK)-PAPHM1(JL,JK-1) )
-
-        !-- Add precip generation to flux [kg /m2 /s: tendency * layer depth * air density] --
-        ZUPFLXL(JL,JK,JD) = ZUPFLXL(JL,JK-1,JD) + ZUPGENL(JL,JK,JD) * ZDZRHO
-        ZUPFLXN(JL,JK,JD) = ZUPFLXN(JL,JK-1,JD) + ZUPGENN(JL,JK,JD) * ZDZRHO
-
-        !-- Do some melting at freezing level (snow->rain) --
-        IF (ZUPFLXN(JL,JK,JD)>0._JPRB .AND. PTM1(JL,JK) > RTT) THEN
-          ZUPMELT = (1.0_JPRB+0.5_JPRB*(PTM1(JL,JK)-RTT)) *&
-                  & (PTM1(JL,JK)-RTT) * RCPD/(RLMLT*RTAUMEL) * ZDZRHO
-          ZUPMELT = MIN(ZUPFLXN(JL,JK,JD),ZUPMELT)
-          ZUPFLXL(JL,JK,JD) = ZUPFLXL(JL,JK,JD) + ZUPMELT
-          ZUPFLXN(JL,JK,JD) = ZUPFLXN(JL,JK,JD) - ZUPMELT
-        ENDIF
-
-        !-- Saturation deficit of mean state T --
-        ZQSATM = FOEEWM(PTM1(JL,JK))/PAPM1(JL,JK)
-        ZQSATM = MIN(0.5_JPRB,ZQSATM)
-        ZQSATM = ZQSATM/(1.0_JPRB-RETV*ZQSATM)
-        ZSATDEF = MAX( 0._JPRB, ZQSATM-PQM1(JL,JK) )
-
-        ZPGENTOT = ZUPGENL(JL,JK,JD) + ZUPGENN(JL,JL,JD)
-        ZPFLXTOT = ZUPFLXL(JL,JK,JD) + ZUPFLXN(JL,JK,JD)
-
-        IF (ZPFLXTOT>0._JPRB) THEN
-
-          !-- Precip evaporation tendency [kg/kg /s] (Kessler 1969, Tiedtke 1993) --
-          ZPEVAPUP = 0.001_JPRB * ZSATDEF * (&!cy32r1
-              & ( ZPFLXTOT / 0.00509_JPRB ) *&
-              & ( PAPM1(JL,JK)/PAPHM1(JL,KLEV) )**0.5_JPRB&
-              & )**0.5777_JPRB
-
-          !-- Back-partition evaporation and substract from fluxes --
-          ZFAC = ZUPFLXL(JL,JK,JD) / ZPFLXTOT
-          ZUPFLXL(JL,JK,JD) = ZUPFLXL(JL,JK,JD) - ZPEVAPUP * ZDZRHO * ZFAC
-          ZUPFLXN(JL,JK,JD) = ZUPFLXN(JL,JK,JD) - ZPEVAPUP * ZDZRHO * (1._JPRB - ZFAC)
-          ZUPFLXL(JL,JK,JD) = MAX(0._JPRB,ZUPFLXL(JL,JK,JD))
-          ZUPFLXN(JL,JK,JD) = MAX(0._JPRB,ZUPFLXN(JL,JK,JD))
-        ENDIF
->>>>>>> mf-CY46T1_bf.02
 
       ENDDO
    ENDDO
@@ -1333,57 +983,9 @@ DO JD = 3,KDRAFT  !moist updrafts only
 
       !compute mean cloud-fraction in the convective cloud layer:
 
-<<<<<<< HEAD
-=======
-    !Add contribution to total flux - weight by updraft area fraction
-    !(or weighted by the mean cloud fraction in the cloud layer
-    ! in case of LTOTPREC = TRUE.)
-
-   IF(LTOTPREC)THEN
-
-     !compute mean cloud-fraction in the convective cloud layer:
-
-     DO JL=KIDIA,KFDIA
-      PCLFR(JL)=0._JPRB
-     ENDDO
-
-     DO JL=KIDIA,KFDIA
-      ZB1(JL)=0.0_JPRB
-      ZCOUNT(JL)=0.0_JPRB
-      KTOP=KPTOP(JL,3)
-      KBASE=KPLCL(JL,3)
-      IF(KTOP > 0._JPRB .AND. KBASE > 0._JPRB)THEN
-       DO JK=KTOP,KBASE
-        ZB1(JL)=ZB1(JL)+PAM1(JL,JK)
-        ZCOUNT(JL)=ZCOUNT(JL)+1._JPRB  
-       ENDDO
-      ENDIF
-     ENDDO
-
-     DO JL=KIDIA,KFDIA
-      IF (ZB1(JL) > 0.0_JPRB .AND. ZCOUNT(JL) > 0.0_JPRB) THEN
-       PCLFR(JL)=ZB1(JL)/ZCOUNT(JL)
-      ENDIF
-     ENDDO
-  
-     DO JK=0,KLEV
-      DO JL=KIDIA,KFDIA
-        PFPLVL(JL,JK) = PFPLVL(JL,JK) + PCLFR(JL) * ZUPFLXL(JL,JK,JD)
-        PFPLVN(JL,JK) = PFPLVN(JL,JK) + PCLFR(JL) * ZUPFLXN(JL,JK,JD)
-      ENDDO
-    ENDDO
-
-   ELSE
-    DO JK=0,KLEV
->>>>>>> mf-CY46T1_bf.02
       DO JL=KIDIA,KFDIA
          PCLFR(JL)=0._JPRB
       ENDDO
-<<<<<<< HEAD
-=======
-    ENDDO
-   ENDIF
->>>>>>> mf-CY46T1_bf.02
 
       DO JL=KIDIA,KFDIA
          ZB1(JL)=0.0_JPRB
@@ -1444,7 +1046,6 @@ DO JD = 2,KDRAFT
       DO JL=KIDIA,KFDIA
 
          IF ( KPBLTYPE(JL)/=0 .AND. ZFRACB(JL,JD)>0._JPRB) THEN
-<<<<<<< HEAD
 
             ZWUH = ZWU2H(JL,JK,JD)**0.5_JPRB
 
@@ -1471,35 +1072,6 @@ DO JD = 2,KDRAFT
                ZFRAC(JL,JK,JD) = 0._JPRB
             ENDIF
 
-=======
-  
-          ZWUH = ZWU2H(JL,JK,JD)**0.5_JPRB
-       
-          PMFLX(JL,JK,JD)  = ZFRACB(JL,JD) * ZWUH * ZRHOH(JL,JK)
-  
-          IF (JD == 3 .AND. JK >= KPLCL(JL,3) ) THEN
-           ! do only below LCL !!
-
-            PMFLX(JL,JK,JD)  = 0.3_JPRB * 0.1_JPRB * ZWSTAR(JL) *&
-            &         ZRHOH(JL,JK)*(PGEOH(JL,JK)-PGEOH(JL,KLEV))/ &
-            &        (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))
-
-           !CGL cloud depth correction, if cloud thin then limit 
-           ZDZCLOUD(JL) = MAX(PGEOH(JL,KPTOP(JL,3))*ZRG-PGEOH(JL,KPLCL(JL,3))*ZRG,0._JPRB)
-
-           IF( ZDZCLOUD(JL)<400._JPRB ) THEN
-            PMFLX(JL,JK,JD) = PMFLX(JL,JK,JD) * ZDZCLOUD(JL) / 400._JPRB
-           ENDIF  
-        
-          ENDIF 
- 
-          IF (ZWU2H(JL,JK,JD)>0._JPRB) THEN
-           ZFRAC(JL,JK,JD) = ZFRACB(JL,JD)   
-          ELSE
-           ZFRAC(JL,JK,JD) = 0._JPRB
-          ENDIF
-          
->>>>>>> mf-CY46T1_bf.02
          ENDIF
 
       ENDDO !JL
@@ -1524,28 +1096,15 @@ DO JL=KIDIA,KFDIA
 
    DO JK=KLEV-1,1,-1
       IF (KPTOP(JL,2) <= JK .AND. KPBLTYPE(JL) > 0) THEN
-<<<<<<< HEAD
-         PTHTVUH(JL,JK,2) = (ZTUH(JL,JK,2) / PEXNH(JL,JK)) &
+         PTHTVUH(JL,JK,2) = (ZTUH(JL,JK,2) / PEXNH(JL,JK))&
               &  * (1._JPRB + RETV * ZQUH(JL,JK,2) )
-=======
-        ZEXNERH(JL,JK) = (PAPHM1(JL,JK)/ZPRES_0)**ZKAPPA
-        PTHTVUH(JL,JK,2) = (ZTUH(JL,JK,2)/ ZEXNERH(JL,JK))&
-                        &  * (1._JPRB + RETV * ZQUH(JL,JK,2) )
->>>>>>> mf-CY46T1_bf.02
       ENDIF
    ENDDO
 
    IF (KPBLTYPE(JL) == 3   .OR. KPBLTYPE(JL) == 2 ) THEN
 
-<<<<<<< HEAD
-      ZSTAR(JL) = ((PGEOH(JL,KPTOP(JL,3))-PGEOH(JL,KLEV))*ZRG+ &
-           &            (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG)/2._JPRB
-=======
-    IF (KPBLTYPE(JL) == 3   .OR. KPBLTYPE(JL) == 2 ) THEN
-     
       ZSTAR(JL) = ((PGEOH(JL,KPTOP(JL,3))-PGEOH(JL,KLEV))*ZRG+&
-     &            (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG)/2._JPRB 
->>>>>>> mf-CY46T1_bf.02
+           &            (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG)/2._JPRB
       ZMINIMUM(JL) = 10000._JPRB
       ZMEANCHICRIT(JL) = 0._JPRB
 
@@ -1556,7 +1115,6 @@ DO JL=KIDIA,KFDIA
 
    DO JK=KPLCL(JL,3),KPTOP(JL,3),-1
 
-<<<<<<< HEAD
 
          IF (ABS((PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG - ZSTAR(JL)) < ZMINIMUM(JL)) THEN
             ZMINIMUM(JL) = ABS((PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG - ZSTAR(JL))
@@ -1566,20 +1124,20 @@ DO JL=KIDIA,KFDIA
 
          ! determine chicrit in cloud layer
 
-         ZTHTVENH(JL,JK) = (ZTENH(JL,JK) / PEXNH(JL,JK)) &
-              &   * (1._JPRB + RETV * ZQVENH(JL,JK) &
+         ZTHTVENH(JL,JK) = (ZTENH(JL,JK) / PEXNH(JL,JK))&
+              &   * (1._JPRB + RETV * ZQVENH(JL,JK)&
                                 ! add qice correction
               &    - ZQLENH(JL,JK) -ZQIENH(JL,JK) )
-         ZTHTLUH(JL,JK) = (ZTUH(JL,JK,3) / PEXNH(JL,JK)) - &
+         ZTHTLUH(JL,JK) = (ZTUH(JL,JK,3) / PEXNH(JL,JK)) -&
               & (ZLAT2CP/PEXNH(JL,JK)*ZQCUH(JL,JK,3))
          !  N.B. ZQCUH is initialized with ql and qi from the environment!?!
 
-         ZTHTVUH(JL,JK) = (ZTUH(JL,JK,3)/ PEXNH(JL,JK)) &
-              &  * (1._JPRB + RETV * ZQUH(JL,JK,3) &
+         ZTHTVUH(JL,JK) = (ZTUH(JL,JK,3)/ PEXNH(JL,JK))&
+              &  * (1._JPRB + RETV * ZQUH(JL,JK,3)&
               &    - ZQCUH(JL,JK,3))
          PTHTVUH(JL,JK,3)=ZTHTVUH(JL,JK)
-         ZTHTLEH(JL,JK) = (ZTENH(JL,JK) / PEXNH(JL,JK)) - &
-              & ZLAT2CP/ PEXNH(JL,JK)* &
+         ZTHTLEH(JL,JK) = (ZTENH(JL,JK) / PEXNH(JL,JK)) -&
+              & ZLAT2CP/ PEXNH(JL,JK)*&
               & ZQLENH(JL,JK)
          ZESW=ESATW(ZTUH(JL,JK,3))
          ZESI=ESATI(ZTUH(JL,JK,3))
@@ -1589,17 +1147,17 @@ DO JL=KIDIA,KFDIA
         ! Above boiling point for PAPHM1(JL,JK) < ZES --> no condensation. May happen in stratosphere, ZQSATU becomes 1.
          ZDQSDTU(JL,JK) = ZEL2R * ZQSATU(JL,JK)/(ZTUH(JL,JK,3) * ZTUH(JL,JK,3))
          ZGAMMA(JL,JK) = ZLAT2CP*ZDQSDTU(JL,JK)
-         ZDUMFUNC(JL,JK) = (1._JPRB/(1._JPRB+ZGAMMA(JL,JK)))* &
-              & ((ZQTENH(JL,JK)-PQTUH(JL,JK,3)) - &
-              &  PEXNH(JL,JK) * ZDQSDTU(JL,JK) * &
+         ZDUMFUNC(JL,JK) = (1._JPRB/(1._JPRB+ZGAMMA(JL,JK)))*&
+              & ((ZQTENH(JL,JK)-PQTUH(JL,JK,3)) -&
+              &  PEXNH(JL,JK) * ZDQSDTU(JL,JK) *&
               &  (ZTHTLEH(JL,JK) - ZTHTLUH(JL,JK)))
-         ZCHICRIT(JL,JK) = (ZTHTVENH(JL,JK)-ZTHTVUH(JL,JK))/ &
-              & (ZTHTLUH(JL,JK)*(RETV*(ZQTENH(JL,JK) - &
-              & PQTUH(JL,JK,3)) -  (1._JPRB +RETV)* &
-              & ZDUMFUNC(JL,JK)) + (ZTHTLEH(JL,JK) - &
-              & ZTHTLUH(JL,JK)) * (1._JPRB + RETV* &
-              & PQTUH(JL,JK,3) - (1._JPRB + RETV)* &
-              & ZQCUH(JL,JK,3)) + ZLAT2CP/PEXNH(JL,JK)* &
+         ZCHICRIT(JL,JK) = (ZTHTVENH(JL,JK)-ZTHTVUH(JL,JK))/&
+              & (ZTHTLUH(JL,JK)*(RETV*(ZQTENH(JL,JK) -&
+              & PQTUH(JL,JK,3)) -  (1._JPRB +RETV)*&
+              & ZDUMFUNC(JL,JK)) + (ZTHTLEH(JL,JK) -&
+              & ZTHTLUH(JL,JK)) * (1._JPRB + RETV*&
+              & PQTUH(JL,JK,3) - (1._JPRB + RETV)*&
+              & ZQCUH(JL,JK,3)) + ZLAT2CP/PEXNH(JL,JK)*&
               &  ZDUMFUNC(JL,JK))
 
          !CGL ; do some safety
@@ -1607,71 +1165,16 @@ DO JL=KIDIA,KFDIA
          ZCHICRIT(JL,JK) =  MIN(ZCHICRIT(JL,JK),1._JPRB)
 
       ENDDO !JK
-=======
- 
-        IF (ABS((PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG - ZSTAR(JL)) < ZMINIMUM(JL)) THEN
-          ZMINIMUM(JL) = ABS((PGEOH(JL,JK)-PGEOH(JL,KLEV))*ZRG - ZSTAR(JL))
-          IKSTAR(JL) = JK
-        ENDIF
-  
-      
-        ! determine chicrit in cloud layer
-
-        ZEXNERH(JL,JK) = (PAPHM1(JL,JK)/ZPRES_0)**ZKAPPA
-        ZTHTVENH(JL,JK) = (ZTENH(JL,JK)/ZEXNERH(JL,JK))&
-           &   * (1._JPRB + RETV * ZQVENH(JL,JK)&
-        ! add qice correction
-                        &    - ZQLENH(JL,JK) -ZQIENH(JL,JK) ) 
-        ZTHTLUH(JL,JK) = (ZTUH(JL,JK,3) / ZEXNERH(JL,JK)) -&
-                        & ((RLVTT/(RCPD*ZEXNERH(JL,JK)))*ZQCUH(JL,JK,3))
-        !  N.B. ZQCUH is initialized with ql and qi from the environment!?!
-
-        ZTHTVUH(JL,JK) = (ZTUH(JL,JK,3)/ ZEXNERH(JL,JK))&
-                       &  * (1._JPRB + RETV * ZQUH(JL,JK,3)&
-                       &    - ZQCUH(JL,JK,3)) 
-        PTHTVUH(JL,JK,3)=ZTHTVUH(JL,JK)
-        ZTHTLEH(JL,JK) = (ZTENH(JL,JK) / ZEXNERH(JL,JK)) -&
-                      & (RLVTT/(RCPD*ZEXNERH(JL,JK)))*&
-                      & ZQLENH(JL,JK)
-        ZESATU(JL,JK) = 0.61078_JPRB * EXP(17.2694_JPRB *&
-                      &  (ZTUH(JL,JK,3)-RTT)/(ZTUH(JL,JK,3)-35.86_JPRB))
-
-        ZQSATU(JL,JK) = FOEEWM(ZTUH(JL,JK,3))/PAPHM1(JL,JK)
-        ZQSATU(JL,JK) = MIN(0.5_JPRB,ZQSATU(JL,JK))
-        ZQSATU(JL,JK) = ZQSATU(JL,JK)/(1.0_JPRB-RETV*ZQSATU(JL,JK))
-        ZDQSDTU(JL,JK) = (0.622_JPRB * RLVTT * ZQSATU(JL,JK))/&
-                      & (RD * ZTUH(JL,JK,3) * ZTUH(JL,JK,3)) 
-        ZGAMMA(JL,JK) = (RLVTT/RCPD)*ZDQSDTU(JL,JK)
-        ZDUMFUNC(JL,JK) = (1._JPRB/(1._JPRB+ZGAMMA(JL,JK)))*&
-                      & ((ZQTENH(JL,JK)-PQTUH(JL,JK,3)) -&
-                      & ZEXNERH(JL,JK) * ZDQSDTU(JL,JK) *&
-                      &  (ZTHTLEH(JL,JK) - ZTHTLUH(JL,JK)))
-        ZCHICRIT(JL,JK) = (ZTHTVENH(JL,JK)-ZTHTVUH(JL,JK))/&
-                      & (ZTHTLUH(JL,JK)*(RETV*(ZQTENH(JL,JK) -&
-                      & PQTUH(JL,JK,3)) -  (1._JPRB +RETV)*&
-                      & ZDUMFUNC(JL,JK)) + (ZTHTLEH(JL,JK) -&
-                      & ZTHTLUH(JL,JK)) * (1._JPRB + RETV*&
-                      & PQTUH(JL,JK,3) - (1._JPRB + RETV)*&
-                      & ZQCUH(JL,JK,3)) + (RLVTT/(ZEXNERH(JL,JK)*RCPD))*&
-            &  ZDUMFUNC(JL,JK))
-    
-     !CGL ; do some safety
-    
-     ZCHICRIT(JL,JK) =  MIN(ZCHICRIT(JL,JK),1._JPRB)  
-         
-   ENDDO !JK
->>>>>>> mf-CY46T1_bf.02
 
       !   Calculate weighted mean chicrit over lower half cloud layer
       !   Exclude cloud base level (see de Rooy & Siebesma MWR 2008)
 
       IF (KPLCL(JL,3)-IKSTAR(JL) > 1) THEN
-<<<<<<< HEAD
          DO JK= KPLCL(JL,3)-1,IKSTAR(JL),-1
-            ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)+ZCHICRIT(JL,JK)* &
+            ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)+ZCHICRIT(JL,JK)*&
                  & (PGEOM1(JL,JK)*ZRG-PGEOM1(JL,JK+1)*ZRG)
          ENDDO
-         ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)/(PGEOM1(JL,IKSTAR(JL))*ZRG- &
+         ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)/(PGEOM1(JL,IKSTAR(JL))*ZRG-&
               &                             PGEOM1(JL,KPLCL(JL,3))*ZRG)
 
          !   Fraction of mass flux that is left half way the cloud layer (ZFRACMB)
@@ -1689,38 +1192,10 @@ DO JL=KIDIA,KFDIA
          ! However we can also use original detr formulation as long as we also
          ! use eps=1/z in the mass flux calculation (the new eps is then only used
          ! for the updraft dilution)
-         ZDETRSHALLOW(JL)=LOG(((PGEOH(JL,IKSTAR(JL))-PGEOH(JL,KLEV))*ZRG)/ &
-              &  ((PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG &
-              &   *ZFRACMB(JL)))/((PGEOH(JL,IKSTAR(JL))-PGEOH(JL,KLEV))*ZRG- &
+         ZDETRSHALLOW(JL)=LOG(((PGEOH(JL,IKSTAR(JL))-PGEOH(JL,KLEV))*ZRG)/&
+              &  ((PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG&
+              &   *ZFRACMB(JL)))/((PGEOH(JL,IKSTAR(JL))-PGEOH(JL,KLEV))*ZRG-&
               &  (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG)
-=======
-        DO JK= KPLCL(JL,3)-1,IKSTAR(JL),-1
-          ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)+ZCHICRIT(JL,JK)*&
-            & (PGEOM1(JL,JK)*ZRG-PGEOM1(JL,JK+1)*ZRG)
-        ENDDO
-        ZMEANCHICRIT(JL)=ZMEANCHICRIT(JL)/(PGEOM1(JL,IKSTAR(JL))*ZRG-&
-             &                             PGEOM1(JL,KPLCL(JL,3))*ZRG)
-
-        !   Fraction of mass flux that is left half way the cloud layer (ZFRACMB)
-        !   is determined using LES based relation between mean chicrit and ZFRACMB
-        !   Small adjustment to somewhat more active Mass flux profiles
-        !   Note that the parameterization counteracts changes in the relation, therefore
-        !   the ultimate differences are small
-        
-        ZFRACMB(JL)=MAX(0.05_JPRB,5.24_JPRB*ZMEANCHICRIT(JL)-0.39_JPRB)
-        ZFRACMB(JL)=MIN(1.0_JPRB,ZFRACMB(JL))     !safety CGL
-       
-
-        ! Determine (constant) detrainment coefficient 
-        ! with new eps, detr should be adapted
-        ! However we can also use original detr formulation as long as we also
-        ! use eps=1/z in the mass flux calculation (the new eps is then only used
-        ! for the updraft dilution)
-        ZDETRSHALLOW(JL)=LOG(((PGEOH(JL,IKSTAR(JL))-PGEOH(JL,KLEV))*ZRG)/&
-            &  ((PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG&
-            &  *ZFRACMB(JL)))/((PGEOH(JL,IKSTAR(JL))-PGEOH(JL,KLEV))*ZRG-&
-            &  (PGEOH(JL,KPLCL(JL,3))-PGEOH(JL,KLEV))*ZRG)
->>>>>>> mf-CY46T1_bf.02
       ELSE
          !  only for very shallow (less that 2 layers) cloud layers
          ZDETRSHALLOW(JL)=0.00275_JPRB
@@ -1741,7 +1216,6 @@ ENDDO !JL
 !*
 
 
-<<<<<<< HEAD
 DO JK=KLEV-2,1,-1
 
    DO JL=KIDIA,KFDIA
@@ -1763,7 +1237,7 @@ DO JK=KLEV-2,1,-1
                ZDELTAMINEPS(JL,JK+1) = RG/(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))-ZDETRSHALLOW(JL)
 
             ELSE !upper half cloud layer
-               ZDELTAMINEPS(JL,JK+1) = -1._JPRB/(PGEOH(JL,KPTOP(JL,3))*ZRG - &
+               ZDELTAMINEPS(JL,JK+1) = -1._JPRB/(PGEOH(JL,KPTOP(JL,3))*ZRG -&
                     &  PGEOH(JL,JK+1)*ZRG)
             ENDIF
 
@@ -1778,44 +1252,6 @@ DO JK=KLEV-2,1,-1
 
          ENDIF
 
-=======
-  DO JK=KLEV-2,1,-1
-  
-    DO JL=KIDIA,KFDIA
-   
-      IF ( KPBLTYPE(JL)/=0 .AND. KPBLTYPE(JL)/=4 .AND. ZFRACB(JL,3)> 0._JPRB ) THEN        
-        
-        IF (JK>=KPTOP(JL,3) .AND. JK<KPLCL(JL,3)) THEN
- 
-           ZWUH = ZWU2H(JL,JK,3)**0.5_JPRB
-        
-           !  Cloud layer vertical structure
-          
-           ! ZDELTAMINEPS should be named ZEPSMINDELTA 
-      
-           IF (JK+1 >= IKSTAR(JL)) THEN !lower half cloud layer
-
-              ! With changed eps formulation change zdeltamineps also
-
-              ZDELTAMINEPS(JL,JK+1) = RG/(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))-ZDETRSHALLOW(JL)
-
-           ELSE !upper half cloud layer
-              ZDELTAMINEPS(JL,JK+1) = -1._JPRB/(PGEOH(JL,KPTOP(JL,3))*ZRG -&
-                  &  PGEOH(JL,JK+1)*ZRG)
-           ENDIF
-
-           ZDZ          = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
- 
-           PMFLX(JL,JK,3) = PMFLX(JL,JK+1,3) * EXP( ZDZ * ( ZDELTAMINEPS(JL,JK+1) ) ) !exact
-
-           ! make a guess at area fraction; 
-  
-           ZWUH = ZWU2H(JL,JK,3)**0.5_JPRB
-           ZFRAC(JL,JK,3) = PMFLX(JL,JK,3) / ( ZWUH * ZRHOH(JL,JK) )
-
-        ENDIF 
-        
->>>>>>> mf-CY46T1_bf.02
       ENDIF
 
    ENDDO !JL
@@ -1917,7 +1353,6 @@ IF (LHARATU) THEN
 !   energy cascade:   Two contributions: 1) subplume turbulence: related to eps
 !                                        2) environmental turbulence: related to decrease M (detr)
 !
-<<<<<<< HEAD
 
 
   IF (KPBLTYPE(JL) == 3  .AND. (KPLCL(JL,3)-KPTOP(JL,3)) > 2) THEN
@@ -1942,30 +1377,8 @@ IF (LHARATU) THEN
    !
    !*           EXCHANGE COEFFICIENTS ABOVE THE SURFACE LAYER
 
-   CALL VDFEXCUHL(KIDIA  , KFDIA  , KLON   , KLEV   , PTMST  , &
-        &PUM1   , PVM1   , PTM1   , PQM1   , PLM1   , PIM1   , &
-        &ZSLGM1  , ZQTM1  ,  &
-        &PKMFL  , PKHFL  , PKQFL  ,  &
-        &PAPHM1 , PAPM1  , PGEOM1 , PGEOH, PEXNF ,&
-        &ZZI  ,  KPBLTYPE , KDRAFT , &
-        &ZQSVAR , ZDQSDTEMP , &
-        !
-        &PBUOY_COR, ZENCASC , PWU , &
-        &PGP2DSPP, KGFL_EZDIAG, PEZDIAG, &
-        !
-        ! OUTPUT
-        &PTKE   , PMFLX, &
-        &ZLENGTH_M, ZLENGTH_H  )
-=======
-!   if LHARATU=true 
-!   Call vdfexcuhl to calculate length scales and TKE for use in Harmonie 
-!   
-!
-!*           EXCHANGE COEFFICIENTS ABOVE THE SURFACE LAYER
-
-CALL VDFEXCUHL(YDVDF,YDEPHY,KIDIA,KFDIA,KLON,KLEV,PTMST,PUM1,PVM1,PTM1,PQM1,PLM1,PIM1,ZSLGM1,ZQTM1,PKMFL,PKHFL,PKQFL,PAPHM1,&
-PAPM1,PGEOM1,PGEOH,ZZI,KPBLTYPE,KDRAFT,ZQSVAR,ZDQSDTEMP,PBUOY_COR,ZENCASC,PWU,PTKE,PMFLX,ZLENGTH_M,ZLENGTH_H)
->>>>>>> mf-CY46T1_bf.02
+   CALL VDFEXCUHL(YDVDF,YDEPHY,KIDIA,KFDIA,KLON,KLEV,PTMST,PUM1,PVM1,PTM1,PQM1,PLM1,PIM1,ZSLGM1,ZQTM1,PKMFL,PKHFL,PKQFL,PAPHM1,&
+   PAPM1,PGEOM1,PGEOH,PEXNF,ZZI,KPBLTYPE,KDRAFT,ZQSVAR,ZDQSDTEMP,PBUOY_COR,ZENCASC,PWU,PGP2DSPP,KGFL_EZDIAG,PEZDIAG,PTKE,PMFLX,ZLENGTH_M,ZLENGTH_H)
 
 ENDIF ! LHARATU
 

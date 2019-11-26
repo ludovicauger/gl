@@ -340,18 +340,13 @@ DO IITER=1,INITER
 
             IF (JK+1 >= IITOP ) THEN
                ! below inversion; fixes at top of ~ 1 / 40. better numerics
-<<<<<<< HEAD
-                  PEPS(JL,JK+1,KD)= &
-                  & 0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)  &
-                  & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV)) &
-                  & -ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 1._JPRB) )
-=======
-               PEPS(JL,JK+1,KD)=0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))&
-               & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV))-ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 40.) )
->>>>>>> mf-CY46T1_bf.02
+               PEPS(JL,JK+1,KD)= &
+               & 0.40_JPRB* ( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)  &
+               & +1._JPRB/(ZRG*(PGEOH(JL,IITOP)-PGEOH(JL,KLEV)) &
+               & -ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)) + 1._JPRB) )
             ELSE 
-                  !  something has to be done if z > z_dry inversion (lcl,or blt); 
-                  !  take eps(jk+1)=eps(jk+2) ie constant with height 
+               !  something has to be done if z > z_dry inversion (lcl,or blt); 
+               !  take eps(jk+1)=eps(jk+2) ie constant with height 
                PEPS(JL,JK+1,KD) =  MAX(PEPS(JL,JK+2,KD),1E-10_JPRB)
             ENDIF
  
@@ -362,29 +357,18 @@ DO IITER=1,INITER
 !   return to original formulation as the refinement reduces the convective
 !   activity in the beginning (high eps means low convective activity)
 !
-<<<<<<< HEAD
-!            ZEPS_LCL = MAX(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL)) &
+!            ZEPS_LCL = MAX(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))&
 !      &              -PGEOH(JL,KLEV))))
 !            ZEPS_LCL = MIN(0.05_JPRB,ZEPS_LCL)
              ZEPS_LCL = 0.002_JPRB
-=======
-            ZEPS_LCL = MAX(0.0005_JPRB,1.65_JPRB/(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))&
-      &              -PGEOH(JL,KLEV))))
-            ZEPS_LCL = MIN(0.05_JPRB,ZEPS_LCL)
->>>>>>> mf-CY46T1_bf.02
   
             IF (JK+1 > KPLCL(JL,IPARCEL) ) THEN  
 
              ! below LCL; take quad. profile
               ZCOR =  0.2_JPRB * (ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))&
         &      -PGEOH(JL,KLEV)))/1.45_JPRB
-<<<<<<< HEAD
-               PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)  &
+               PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV))+40._JPRB)&
         &   +1._JPRB/(MAX(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))-PGEOH(JL,KLEV))- &
-=======
-               PEPS(JL,JK+1,KD) = 0.20_JPRB*( 1._JPRB/(ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)))&
-        &   +1._JPRB/(MAX(ZRG*(PGEOH(JL,KPLCL(JL,IPARCEL))-PGEOH(JL,KLEV))-&
->>>>>>> mf-CY46T1_bf.02
         &   ZRG*(PGEOH(JL,JK+1)-PGEOH(JL,KLEV)),0._JPRB) + ZCOR ) )
 
 !  values are set to sub cloud values for safety
