@@ -527,7 +527,7 @@ grep_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("|%s",$i)}')"
 case_odbs="$(echo "$ODBS" | awk '{for (i=1; i<=NF; i++) printf("%s%s",(i > 1) ? "|" : "", $i)}')"
 
 #PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin blacklist mpa mse surfex biper satrad utilities odb aeo"}
-PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin coupling blacklist mpa mse surfex biper satrad utilities odb odbport odbdummy odbmain mpi_serial $ODBS"}
+PROJ=${PROJ:="ifsaux algor trans etrans surf arpifs aladin coupling blacklist mpa mse surfex biper satrad ifsobs utilities odb odbport odbdummy odbmain mpi_serial $ODBS"}
 
 [[ $emosetc -eq 0 ]] || PROJ="rgb gribex bufr $PROJ"
 [[ $utilgl -eq 0  ]] || PROJ="$PROJ utilgl"
@@ -545,8 +545,10 @@ INCL="module include interface common namelist function ddh lfi lfi_alt fa mt fi
 [[ $utilgl -eq 0 ]] || INCL="$INCL mod inc"
 
 surfex_moddirs="ASSIM GELATO OFFLIN  SURFEX TRIP TOPD internals"
-INCL="$INCL $surfex_moddirs"
+ifsobs_moddirs="aux dbase dbase_view misc parallel tools"
+INCL="$INCL $surfex_moddirs $ifsobs_moddirs"
 surfex_mods=$(echo "$surfex_moddirs" | perl -pe 's/(\S+)/-o -name \1/g')
+ifsobs_mods=$(echo "$ifsobs_moddirs" | perl -pe 's/(\S+)/-o -name \1/g')
 
 date
 echo "ROOT-dir is $ROOT"
@@ -675,6 +677,9 @@ if [[ ! -f $modmap ]] ; then
       fi
       if [[ $d = ifsaux ]] ; then
         dirnames="$dirnames -o -name utilities"
+      fi
+      if [[ $d = ifsobs ]] ; then
+        dirnames="$dirnames $ifsobs_mods"
       fi
       for dd in $($FIND $ROOT/$d \( $dirnames \) -follow -type d -print | egrep -v '/(\.svn|grib_api|netcdf/)' )
       do
