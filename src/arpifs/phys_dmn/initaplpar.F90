@@ -22,20 +22,12 @@ SUBROUTINE INITAPLPAR &
  & PFONTE , PFGEL  , PFGELS ,&
  & PFRSGNI, PFRSDNI, PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS,&
  & PFPFPSL, PFPFPSN, PFPFPCL, PFPFPCN, PFPEVPSL,PFPEVPSN,PFPEVPCL,&
-<<<<<<< HEAD
- & PFPEVPCN,PFTKE  , PFTKEI , PFEFB1 , PFEFB2 , PFEFB3  ,PGZ0   , PGZ0H  , &
- & PNEIJ  , PVEG   , PQS    , PQSATS , PRUISL , PRUISP , PRUISS , &
- & PUCLS  , PVCLS  , PNUCLS , PNVCLS ,PTCLS  ,&
- & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
- & PCAPE  , KCLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  , PDIAGH , PTDISS)
-=======
  & PFPEVPCN,PFPEVPCG,PFTKE  , PFTKEI , PFEFB1 , PFEFB2 , PFEFB3  ,PGZ0   , PGZ0H  , &
  & PNEIJ  , PVEG   , PQS    , PQSATS , PRUISL , PRUISP , PRUISS ,&
  & PUCLS  , PVCLS  , PNUCLS , PNVCLS , PTCLS  , PMRT   ,&
  & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
  & PCAPE  , PCTOP  , KCLPH  , PCLPH  , PVEIN  , PUGST  , PVGST  , PDIAGH ,PTDISS,&
  & PVISICLD, PVISIHYDRO, PMXCLWC)
->>>>>>> mf-CY46T1_bf.02
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -367,12 +359,8 @@ USE YOM_YGFL  ,ONLY : TYPE_GFLD
 !        2011-06: M. Jerczynski - some cleaning to meet norms
 !        R. El Khatib 03-Sep-2014 Use full array syntax for an optimal use of fast memset
 !        P. Marguinaud 04-Oct-2016 Port to single precision
-<<<<<<< HEAD
-!        R. Brozkova 05-2018: Initialization of diagnostic hail PDIAGH 
-=======
 !        R. Brozkova 09-2018: Initialization of PFRSGNI, PFRSDNI, PMRT and
 !                             PDIAGH
->>>>>>> mf-CY46T1_bf.02
 !     ----------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -677,14 +665,11 @@ PVEIN   (:) = 0.0_JPRB
 PUGST   (:) = 0.0_JPRB
 PVGST   (:) = 0.0_JPRB
 PDIAGH  (:) = 0.0_JPRB
-<<<<<<< HEAD
-=======
 
 PVISICLD(:) = HUGE(1.)
 PVISIHYDRO(:) = HUGE(1.)
 PMXCLWC(:) = HUGE(1.)
 
->>>>>>> mf-CY46T1_bf.02
 
 KCLPH(:) = KLEV
 

@@ -106,10 +106,6 @@ SUBROUTINE ACSCCTR ( YDPHY,YDPHY0,KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !     Modifications.
 !     --------------
-<<<<<<< HEAD
-!
-=======
->>>>>>> mf-CY46T1_bf.02
 !      R. Brozkova, May-2018: corrections to compute net condensation and 
 !                             cleaner return to blue point following the 
 !                             proposal of L. Gerard. Removal of TKE/TTE based
@@ -410,11 +406,7 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZQT=PQ(JLON,JLEV)+ZQC(JLON,JLEV)
     ZQTU=ZLDN(JLON,JLEV)+ZQU(JLON,JLEV)
 ! Saturation deficit/excess at full level
-<<<<<<< HEAD
-    ZDELTA=FONICE(ZTU(JLON,JLEV))
-=======
     ZDELTA=FONICE(ZTU(JLON,JLEV),YDPHY0%RDTFAC)
->>>>>>> mf-CY46T1_bf.02
     ZEW= FOEW (ZTU(JLON,JLEV),ZDELTA)
     ZESP=ZEW/PAPRSF(JLON,JLEV)
     ZQW= FOQS (ZESP)
