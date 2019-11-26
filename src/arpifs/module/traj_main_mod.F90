@@ -64,8 +64,6 @@ PUBLIC ALLOCATE_TRAJ_MAIN, DEALLOCATE_TRAJ_MAIN,&
 #include "inv_trans.h"
 #include "einv_trans.h"
 
-#include "einv_trans.h"
-
 #include "abor1.intfb.h"
 #include "copy_spa2spec.intfb.h"
 #include "copy_spec2spa.intfb.h"
