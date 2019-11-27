@@ -264,9 +264,9 @@ INTEGER(KIND=JPIM), PARAMETER             :: ITAU_MACC=0
 #include "cod_op_tm5.intfb.h"
 #include "o3chem.intfb.h"
 ! KPP code - TROP - Code already included in chem_tm5bascoe.F90...
-#include "tm5_kpp_Rates.intfb.h"
+#include "tm5_kpp_rates.intfb.h"
 #include "tm5_v0_kpp_initialize.intfb.h"
-#include "tm5_kpp_Integrator.intfb.h"
+#include "tm5_kpp_integrator.intfb.h"
 #include "tm5_v0_kpp_update_cifs_conc.intfb.h"
 #include "cifs_kpp_wlamch.intfb.h"
 

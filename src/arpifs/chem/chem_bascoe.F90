@@ -175,7 +175,7 @@ REAL(KIND=JPRB)       :: ZPSURF_STD,ZSURF_H, ZTHKNESS,ZHGT_BASCOE(KLON,KLEV)
 ! ------------------------------------------------------------------
 #include "fcttim.func.h"
 !-------------------------------------------------------------------
-#include "bascoe_GS_LIQ.intfb.h"
+#include "bascoe_gs_liq.intfb.h"
 ! #include "bascoe_zenith_fct.intfb.h"
 #include "bascoe_hetconst.intfb.h"
 #include "bascoe_j_interp.intfb.h"
@@ -184,9 +184,9 @@ REAL(KIND=JPRB)       :: ZPSURF_STD,ZSURF_H, ZTHKNESS,ZHGT_BASCOE(KLON,KLEV)
 #include "bascoe_tropopause.intfb.h"
 !#include "bascoe_wetdep.intfb.h"
 ! KPP code
-#include "bascoe_kpp_Rates.intfb.h"
+#include "bascoe_kpp_rates.intfb.h"
 #include "bascoe_v0_kpp_initialize.intfb.h"
-#include "bascoe_kpp_Integrator.intfb.h"
+#include "bascoe_kpp_integrator.intfb.h"
 #include "bascoe_v0_kpp_update_cifs_conc.intfb.h"
 #include "cifs_kpp_wlamch.intfb.h"
 ! CH4 boundary condition...

@@ -267,7 +267,7 @@ INTEGER(KIND=JPIM)                        :: IRANGE_TROPOP
 #include "fcttim.func.h"
 !-------------------------------------------------------------------
 #include "satur.intfb.h"
-#include "bascoe_GS_LIQ.intfb.h"
+#include "bascoe_gs_liq.intfb.h"
 ! #include "bascoe_zenith_fct.intfb.h"
 #include "bascoe_hetconst.intfb.h"
 #include "bascoe_j_interp.intfb.h"
@@ -276,15 +276,15 @@ INTEGER(KIND=JPIM)                        :: IRANGE_TROPOP
 #include "bascoe_tropopause.intfb.h"
 ! #include "bascoetm5_noymass.intfb.h"
 ! KPP code - STRAT
-#include "bascoe_kpp_Rates.intfb.h"
+#include "bascoe_kpp_rates.intfb.h"
 #include "bascoe_kpp_initialize.intfb.h"
-#include "bascoe_kpp_Integrator.intfb.h"
+#include "bascoe_kpp_integrator.intfb.h"
 #include "bascoe_kpp_update_cifs_conc.intfb.h"
 #include "cifs_kpp_wlamch.intfb.h"
 ! KPP code - TROP
-#include "tm5_kpp_Rates.intfb.h"
+#include "tm5_kpp_rates.intfb.h"
 #include "tm5_kpp_initialize.intfb.h"
-#include "tm5_kpp_Integrator.intfb.h"
+#include "tm5_kpp_integrator.intfb.h"
 #include "tm5_kpp_update_cifs_conc.intfb.h"
 ! TM5 code
 #include "tm5_aerosol_info.intfb.h"
