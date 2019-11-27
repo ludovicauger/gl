@@ -432,6 +432,12 @@ IF (.NOT.LOCND2) THEN
    RADGR=0._JPRB
    RADSN=0._JPRB
 ENDIF
+IF (LHARATU .AND. CMF_UPDRAFT == 'EDKF') THEN
+  CALL ABOR1('Combination LHARATU and EDKF not valid!')
+ENDIF
+IF (.NOT. LHARATU .AND. LSTATNW ) THEN
+  CALL ABOR1('LSTATNW only tested in combination with HARATU and EDMFm!')
+ENDIF
 
 ! Work-around for PGI compiler bug
 YDPARAR%CMF_UPDRAFT=CMF_UPDRAFT
