@@ -40,7 +40,7 @@ USE YOMDIMO  , ONLY : NOBTOT
 USE YOMANCS  , ONLY : RMDI
 USE QAETEO   , ONLY : ECTERO, JPEOTO  
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,NRADOH   ,&
- & NABSCD   ,NSHRED   ,NATSHS   ,NSYRCD, NDRIBU  
+ & NABSCD   ,NSHRED   ,NATSHS   ,NSYRCD   ,NDRIBU   ,&    
  & NBSSCD   ,&
  & NSATOB   ,&
  & NSATEM   ,NSTMCD  
@@ -62,7 +62,7 @@ CLASS(DBASE),        INTENT(INOUT) :: YDODB   ! Observation database object
 TYPE(IFS_DBASE_VIEW)      :: ROBHDR, ROBODY
 TYPE(LL)              :: WHERE_CONDS
 
-INTEGER(KIND=JPIM) :: ICDT, IVNM, IOBTYP, IOSTYP, JOBS, IRDFL, IFLG, JBODY, IDAT, IM  
+INTEGER(KIND=JPIM) :: ICDT, IVNM, IOBTYP, IOSTYP, JOBS, IRDFL, IFLG, JBODY, IDAT, IM
 INTEGER(KIND=JPIM) :: IRET, IRETB, JVARNO
 INTEGER(KIND=JPIM) :: JROC, IERR, JOBSTYP, JJ, JP
 REAL(KIND=JPRB) :: ZBUFS(NVNUMAX),ZBUFR(NVNUMAX),ZWECTERO(JPNOTP,JPEOTO,NVNUMAX,JPNVS)
@@ -143,36 +143,18 @@ IF (IRET > 0) THEN
 !  - 3 -  Recherche du sous-type d'observation
 !         ------------------------------------
 
-  IOSTYP = 1
-  IF ( IOBTYP == NSYNOP ) THEN
-    IF ( ICDT == NSRSCD .OR. ICDT == NATSCD .OR.&
-       & ICDT == NSYRCD .OR. ICDT == NRADOH      ) THEN  
-      IOSTYP = 1
-    ELSEIF ( ICDT == NSHSCD .OR. ICDT == NABSCD .OR.&
-       & ICDT == NBSSCD .OR.&
-       & ICDT == NSHRED .OR. ICDT == NATSHS      ) THEN  
-      IOSTYP = 2
-    ELSE
-      IOSTYP = 2
-    ENDIF
-  ELSEIF ( IOBTYP == NSATOB ) THEN
-    ITPSB = ROBHDR(JO,MDB_INSTTYPE_AT_HDR)
-    IF ( ITPSB == 60 ) THEN
-      IOSTYP = 2
-    ELSEIF ( ITPSB == 62 ) THEN
-      IOSTYP = 1
-    ELSEIF ( ITPSB == 63 ) THEN
-      IOSTYP = 4
-    ELSEIF ( ITPSB == 68 ) THEN
-      IOSTYP = 3
-    ELSE
-      IOSTYP = 5
-    ENDIF
-  ELSEIF ( IOBTYP == NSATEM ) THEN
-    IF ( ICDT == NSTMCD ) THEN
-      LLSATEM = .TRUE.
-    ELSE
-      LLSATEM = .FALSE.
+    IOSTYP = 1
+    IF ( IOBTYP == NSYNOP ) THEN
+      IF ( ICDT == NSRSCD .OR. ICDT == NATSCD .OR.&
+         & ICDT == NSYRCD .OR. ICDT == NRADOH      ) THEN  
+        IOSTYP = 1
+      ELSEIF ( ICDT == NSHSCD .OR. ICDT == NABSCD .OR.&
+         & ICDT == NBSSCD .OR.&
+         & ICDT == NSHRED .OR. ICDT == NATSHS      ) THEN  
+        IOSTYP = 2
+      ELSE
+        IOSTYP = 2
+      ENDIF
     ENDIF
 
 !--------------------------------------------------------------------
