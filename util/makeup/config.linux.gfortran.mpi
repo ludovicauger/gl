@@ -50,7 +50,7 @@ RANLIB=ranlib
 PRESEARCH=-Wl,--start-group
 POSTSEARCH=-Wl,--end-group
 
-YACCLEX_LIBS=-ly -lm
+YACCLEX_LIBS=-lm
 
 LDCC=$(CC) $(CCFLAGS)
 
