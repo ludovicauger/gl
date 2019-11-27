@@ -254,49 +254,6 @@ if (j > 0) then
   endif
 endif
 
-!== AEOLUS-table
-target = 'aeolus_hdr'
-j = table_lookup(target, LLdone)
-if (j > 0) then
-  itype = 0
-  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
-   & cdname_in, cdname_out, &
-   & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes)
-  LLdone(j) = .true.
-endif
-
-target = 'aeolus_auxmet'
-j = table_lookup(target, LLdone)
-if (j > 0) then
-  CALL xchangedatadb(target,    &! cdwhat
-   & '@'//target,                &! cdtable
-   & trim(obsort_)//target,          &! cdview
-   & cdname_in, cdname_out, &
-   & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes)
-  LLdone(j) = .true.
-  if (L_swapout) then
-      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
-  endif
-endif
-
-target = 'aeolus_l2c'
-j = table_lookup(target, LLdone)
-if (j > 0) then
-  CALL xchangedatadb(target,    &! cdwhat
-   & '@'//target,                &! cdtable
-   & trim(obsort_)//target,          &! cdview
-   & cdname_in, cdname_out, &
-   & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids, kpes)
-  LLdone(j) = .true.
-  if (L_swapout) then
-      iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
-  endif
-endif
-
-
 !== The rest of the satellites
 
 do jloop=1,nsatparent

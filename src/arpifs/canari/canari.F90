@@ -129,7 +129,6 @@ INTRINSIC :: SHAPE ! Fails with Intel compiler as it thinks we use ATLAS shape f
 #include "carnak.intfb.h"
 #include "rdfpinc.intfb.h"
 #include "inflation_pert.intfb.h"
-#include "einflation_mean.intfb.h"
 #include "einflation_pert.intfb.h"
 #include "einflation_mean.intfb.h"
 #include "spnorm.intfb.h"
