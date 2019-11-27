@@ -48,7 +48,7 @@ module unload pygrib
 # Load required modules
 module load openmpi/gnu-${CMPVER}/3.1.1
 module load eccodes/gnu-${CMPVER}/2.8.2
-module load netcdf/gnu-${CMPVER}/4.1.2
+module load netcdf/gnu-${CMPVER}/4.7.1
 module load hdf5/gnu-${CMPVER}/1.10.2
 
 # Check modules
