@@ -1,7 +1,6 @@
 !     ######################
       MODULE MODI_ICE_ADJUST
 !     ######################
-USE MODD_SPP_TYPE
 !
 INTERFACE
 !
@@ -17,6 +16,8 @@ INTERFACE
                              PRR, PRI, PRIS, PRS, PRG,                         &
                              PRH, POUT_RV, POUT_RC, POUT_RI, POUT_TH,          &
                              YDDDH, YDLDDH, YDMDDH                 )
+!
+USE MODD_SPP_TYPE
 !
 USE DDH_MIX, ONLY : TYP_DDH
 USE YOMLDDH, ONLY : TLDDH

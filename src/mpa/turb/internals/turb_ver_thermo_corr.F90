@@ -953,7 +953,6 @@ ENDIF
 !        4.6  Deallocate
 !
   DEALLOCATE(ZCOEFF)
-END ASSOCIATE
 !----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('TURB_VER_THERMO_CORR',1,ZHOOK_HANDLE)
 END SUBROUTINE TURB_VER_THERMO_CORR

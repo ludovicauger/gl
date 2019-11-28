@@ -498,7 +498,6 @@ DO JK=IKTB,IKTE
          ! water cloud, use 'statistical' cloud, but reduce it in case of low liquid content
 
          PCLDFR(JI,JJ,JK) = MIN(1., ZDUM2 + (0.5*ZDUM3+0.5)*ZDUM4) ! Rad cloud
-      ENDIF ! End OCND2
 
          ZDUM4 = MAX(0.,MIN(1.,1.5*ZDUM4*SQRT(ZZZ)/ZQSI)) ! clould ice+solid 
                                                             ! precip. water factor 

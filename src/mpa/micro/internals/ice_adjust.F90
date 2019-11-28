@@ -295,9 +295,9 @@ DO JITER =1,ITERMAX
        CALL CONDENSATION(IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE, KKL, &
          HFRAC_ICE,                                                        &
          PPABST, PZZ, ZT, ZRV, ZRC, ZRI, PRS, PRG, ZSIGS, PMFCONV, PCLDFR, &
-         PSRCS, .TRUE., OSIGMAS=.TRUE.,                                    &
-         OCND2=OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,       &
-         PSIGQSAT=0., YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT, &
+         PSRCS, .TRUE., .TRUE.,                                            &
+         OCND2, LHGT_QS, PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,             &
+         0., YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT,                               &
          PLV=ZLV, PLS=ZLS, PCPH=ZCPH)
   ENDIF
 ENDDO         ! end of the iterative loop

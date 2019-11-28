@@ -1080,7 +1080,6 @@ END IF
 !
 !----------------------------------------------------------------------------
 !
-END ASSOCIATE
 IF (LHOOK) CALL DR_HOOK('TURB',1,ZHOOK_HANDLE)
 CONTAINS
 !
