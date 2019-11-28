@@ -671,7 +671,7 @@ if [[ ! -f $modmap ]] ; then
     echo "Processing modmap for directory $ROOT/$d ..."
     cat /dev/null > $modmap.$d
     {
-      dirnames="-name module -o -name mod -o -name src -o -name coupling"
+      dirnames="-name module -o -name mod -o -name src -o -name coupling -o -name oops"
       if [[ $d = @(surfex|mpa|mse|arpifs|utilities|aladin) ]] ; then
         dirnames="$dirnames $surfex_mods"
       fi
