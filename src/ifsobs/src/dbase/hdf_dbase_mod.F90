@@ -83,7 +83,7 @@ contains
         integer(kind=jpin), intent(in),optional :: poolno
         integer(kind=jpin)                      :: rc
         integer(kind=jpin)                      :: ipartition
-        integer(kind=jpin)                      :: itype, strtype
+        integer(kind=HID_T)                     :: itype, strtype
         integer(kind=jpin)                      :: i,j
         character(len=strlen)                   :: actual_filename
         character(len=1)                        :: delimiter
@@ -337,8 +337,9 @@ contains
         integer(kind=jpin)                          :: i, j, jbit
         character(len=strlen)                       :: actual_filename
         integer(kind=jpin)                          :: attval
+        integer(kind=jpin)                          :: nmembers
         integer(HID_T)                              :: file_handle, dataset_handle, datatype_id, dataspace_id
-        integer(HID_T)                              :: attr_id, type_id, nmembers
+        integer(HID_T)                              :: attr_id, type_id
         integer(HSIZE_T)                            :: len_str, nbits
         character(len=strlen)                       :: name_buffer
         integer(kind=jpin)                          :: type

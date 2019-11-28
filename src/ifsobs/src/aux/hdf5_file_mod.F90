@@ -25,10 +25,12 @@ contains
         class(hdf5_file),   intent(inout)              :: this
         character(len=*), intent(in)                  :: filename
         integer(kind=jpin)                            :: rc
+        integer(HID_T)                                :: fh_hdf5
 
         this%filename = trim(filename)
         call h5open_f(rc)
-        call h5fopen_f(this%filename, H5F_ACC_RDONLY_F, this%handle, rc)
+        fh_hdf5 = this%handle
+        call h5fopen_f(this%filename, H5F_ACC_RDONLY_F, fh_hdf5, rc)
 
         if(rc /= 0)then
             write(0,*) 'ERROR opening hdf file : ',trim(filename)
@@ -51,6 +53,7 @@ contains
         logical                                         :: is_group_att
         integer(kind=jpin)                              :: i
         integer(kind=jpin)                              :: rc
+        integer(HID_T)                                  :: fh_hdf5
         integer(HID_T)                                  :: dset_id
         integer(HID_T)                                  :: attr_id
         integer(HID_T)                                  :: dspace_id
@@ -59,7 +62,7 @@ contains
         integer(HSIZE_T),allocatable                    :: maxdims(:)
         integer(kind=jpin)                              :: ndims
         integer(kind=jpin)                              :: nelements_required
-        integer(HID_T)                                  :: itype
+        integer(kind=jpin)                              :: itype
         integer(HSIZE_T)                                :: iprecision
         integer(HSIZE_T)                                :: lenstr
         integer(kind=4)                                 :: data_i4_s
@@ -90,10 +93,11 @@ contains
         call identify_attribute_from_str(trim(varname_in),varname,attname,is_att,is_group_att)
 
         ! Open the dataset
+        fh_hdf5 = this%handle
         if(.not.is_group_att)then
-           call h5dopen_f(this%handle, varname, dset_id, rc)
+           call h5dopen_f(fh_hdf5, varname, dset_id, rc)
         else
-           call h5gopen_f(this%handle, varname, dset_id, rc)
+           call h5gopen_f(fh_hdf5, varname, dset_id, rc)
         endif
 
         if(rc /= 0)then
@@ -514,8 +518,10 @@ contains
         implicit none
         class(hdf5_file), intent(inout)                  :: this
         integer(kind=jpin)                              :: rc
+        integer(HID_T)                                  :: fh_hdf5
 
-        call h5fclose_f(this%handle,rc)
+        fh_hdf5 = this%handle
+        call h5fclose_f(fh_hdf5,rc)
 
     end function hdf5_close
 
