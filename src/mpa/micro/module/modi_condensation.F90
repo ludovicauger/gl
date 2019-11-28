@@ -11,6 +11,8 @@ INTERFACE
           YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT,&
           PLV, PLS, PCPH)
 !
+USE MODD_SPP_TYPE
+!
 INTEGER,                      INTENT(IN)    :: KIU    ! horizontal dimension in x
 INTEGER,                      INTENT(IN)    :: KJU    ! horizontal dimension in y
 INTEGER,                      INTENT(IN)    :: KKU    ! vertical dimension

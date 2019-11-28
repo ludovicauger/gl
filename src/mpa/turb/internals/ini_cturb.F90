@@ -236,7 +236,6 @@ XCDT  =  0.42
 XSBL_O_BL     = 0.05 ! SBL height / BL height ratio
 XFTOP_O_FSURF = 0.05 ! Fraction of surface (heat or momentum) flux used to define top of BL
 !
-END ASSOCIATE
 !
 IF (LHOOK) CALL DR_HOOK('INI_CTURB',1,ZHOOK_HANDLE)
 !
