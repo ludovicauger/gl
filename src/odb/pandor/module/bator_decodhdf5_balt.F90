@@ -24,7 +24,6 @@ MODULE BATOR_DECODHDF5_BALT
 USE PARKIND1, ONLY       : jpim , jprb, jpib
 USE YOMHOOK , ONLY       : lhook, Dr_Hook
 USE YOMCST, ONLY         : RPI, RA
-USE BUFR_MODULE
 USE BATOR_MODULE, ONLY   : batout, rabsi, zent, nciotp, ncirfl, ncioch, clsid, &
                          & ncialt, ncilon, ncidat, zwagon, ncietm, &
                          & ncilat, ncirln, ncinlv, rabso, ncilet, &

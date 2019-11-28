@@ -1,6 +1,6 @@
 MODULE BATOR_INIT_MOD
 
-USE PARKIND1, ONLY     : JPIM, JPRD, JPIB
+USE PARKIND1, ONLY     : JPIM, JPRD, JPIB, JPRB
 USE YOMHOOK, ONLY      : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY : TS_SSMIS, TS_IASI, TS_SSMI, TS_AMSUA, TS_GEOWIND, TS_CRIS, &
                        & TS_AMSUB, TS_HIRS, TS_AIRS, TS_ATMS, TS_SEVIRI, SATOBSSEL,HRADARSEL, &
@@ -594,6 +594,7 @@ SUBROUTINE bator_initloc
       CALL Abor1("** ERROR : SynopPsMethod incorrect")
     endif
 
+#ifdef FIXME
     rewind(batnam)
     read(batnam, NML=GRIB,IOSTAT=iret)                                       ! pour obs au format GRIB
     select case (iret)
@@ -604,6 +605,7 @@ SUBROUTINE bator_initloc
     case default
       write(batout,'("*** INFO - BATOR : lecture namelist GRIB OK.")')
     end select
+#endif
   endif
   CLOSE(batnam)
 
@@ -943,20 +945,12 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         knbw   = 14
         kilsup = 10
         kilw   =  7
-      CASE ('amsr')
-        knbw   = 14
-        kilsup = 10
-        kilw   =  7
       CASE ('amsub')
         knbw   =  5
         ! for BAYRAD MHS
         IF (TS_AMSUB(223)%t_select%BAYRAD .OR. TS_AMSUB(3)%t_select%BAYRAD .OR. TS_AMSUB(4)%t_select%BAYRAD ) THEN
           knbw = knbw + COUNT(TS_AMSUB(223)%t_select%BAYRADPRES(:)>0) * COUNT(TS_AMSUB(223)%t_select%VARNOLIST(:)>0)
         ENDIF
-        kilsup = 10
-        kilw   =  7
-      CASE('mwri')
-        knbw   = TS_MWRI(-1)%t_select%nbchannels
         kilsup = 10
         kilw   =  7
       CASE('mwri')
@@ -1116,6 +1110,7 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
         kilsup = maxval(HMTVZA(:)%NbSupp)
       CASE DEFAULT
         WRITE(cl_error,'("Fichier BATORMAP incorrect : type ",A16," inconnu.")') kctype
+    END SELECT
   ELSEIF (TRIM(kcdata) == 'HDF5BALT') THEN
     SELECT CASE (trim(kctype))
       CASE ('baltrad')

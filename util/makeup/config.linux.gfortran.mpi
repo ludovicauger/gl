@@ -68,4 +68,4 @@ BUFR_CCFLAGS=-DPOINTER_64 -DINTEGER_IS_INT -DLITTLE_ENDIAN -DTABLE_PATH=\"emos\"
 AUXSOURCES=sources.linux
 
 # comma-separated list of external module references
-EXTMODS=netcdf,hdf5,h5lt,iso_c_binding,odb_c_binding,globvar1,grib_api
+EXTMODS=netcdf,hdf5,h5lt,iso_c_binding,odb_c_binding,globvar1,grib_api,eccodes
