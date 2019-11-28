@@ -362,6 +362,7 @@ USE YOMRIP0    , ONLY : NINDAT
 USE YOMNSV     , ONLY : NSV_CO2
 USE DDH_MIX    , ONLY : ADD_FIELD_3D, NEW_ADD_FIELD_3D, TYP_DDH ! for new diag data flow
 USE YOMSPSDT   , ONLY : YSPPT_CONFIG, YSPPT
+USE SPP_MOD    , ONLY : YSPP_CONFIG, YSPP
 USE YOMLSFORC  , ONLY : LMUSCLFA, NMUSCLFA, REMIS_FORC, RALB_FORC
 ! daand: radflex
 USE INTFLEX_MOD, ONLY : LINTFLEX, LRADFLEX,&
@@ -408,7 +409,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEDES(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAESUL(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAEVOL(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2DSDT(KLON,YSPPT%YGPSDT(1)%NG2D,YSPPT%N2D)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2DSPP(KLON,YSPP%N2D)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2DSPP(KLON,YSPPT%N2D)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIM(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIFM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSM(KLON,0:KLEV) 
@@ -768,46 +769,46 @@ INTEGER(KIND=JPIM) :: JKO,JKE
 
 !     --------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-#include "acradin.intfb.h"
-#include "acraneb2.intfb.h"
-#include "actqsat.intfb.h"
-#include "acnpart.intfb.h"
-#include "bri2acconv.intfb.h"
-#include "gpgeo.intfb.h"
-#include "gprcp.intfb.h"
-#include "radheat.intfb.h"
-#include "suozon.intfb.h"
-#include "radaer.intfb.h"
-#include "radact.intfb.h"
-#include "radozc.intfb.h"
-#include "arocldia.intfb.h"
-#include "aro_rain_ice.h"
-#include "aro_turb_mnh.h"
-#include "aro_adjust.h"
-#include "aro_mnhc.h"
-#include "aro_mnhdust.h"
-#include "aro_startbu.h"
-#include "aro_convbu.h"
-#include "aro_ground_param.h"
-#include "aro_ground_diag.h"
-#include "aro_shallow_mf.h"
-#include "vdfhghthl.intfb.h"
-#include "aro_rainaero.h"
-#include "sppten.intfb.h"
-#include "ppwetpoint.intfb.h"
-#include "dprecips.intfb.h"
+!EW #include "abor1.intfb.h"
+!EW #include "acradin.intfb.h"
+!EW #include "acraneb2.intfb.h"
+!EW #include "actqsat.intfb.h"
+!EW #include "acnpart.intfb.h"
+!EW #include "bri2acconv.intfb.h"
+!EW #include "gpgeo.intfb.h"
+!EW #include "gprcp.intfb.h"
+!EW #include "radheat.intfb.h"
+!EW #include "suozon.intfb.h"
+!EW #include "radaer.intfb.h"
+!EW #include "radact.intfb.h"
+!EW #include "radozc.intfb.h"
+!EW !EW #include "arocldia.intfb.h"
+!EW #include "aro_rain_ice.h"
+!EW #include "aro_turb_mnh.h"
+!EW #include "aro_adjust.h"
+!EW #include "aro_mnhc.h"
+!EW !EW #include "aro_mnhdust.h"
+!EW #include "aro_startbu.h"
+!EW #include "aro_convbu.h"
+!EW #include "aro_ground_param.h"
+!EW #include "aro_ground_diag.h"
+!EW #include "aro_shallow_mf.h"
+!EW #include "vdfhghthl.intfb.h"
+!EW #include "aro_rainaero.h"
+!EW #include "sppten.intfb.h"
+!EW #include "ppwetpoint.intfb.h"
+!EW #include "dprecips.intfb.h"
 
 ! daand: radflex
-#include "apl_arome2intflex.intfb.h"
+!EW #include "apl_arome2intflex.intfb.h"
 
 
-#include "aro_lima.h"
+!EW #include "aro_lima.h"
 
 !     ------------------------------------------------------------------
-#include "surf_ideal_flux.intfb.h"
-#include "ecr1d.intfb.h"
-#include "fcttrm.func.h"
+!EW #include "surf_ideal_flux.intfb.h"
+!EW #include "ecr1d.intfb.h"
+!EW #include "fcttrm.func.h"
 !     --------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APL_AROME',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
@@ -840,8 +841,7 @@ ASSOCIATE(MINPRR=>YDPARAR%MINPRR, MINPRS=>YDPARAR%MINPRS, MVQS=>YDPARAR%MVQS, &
  & NPTP=>YDPARAR%NPTP, NSPLITR=>YDPARAR%NSPLITR, NSPLITG=>YDPARAR%NSPLITG, NSV=>YDPARAR%NSV, &
  & CFRAC_ICE_SHALLOW_MF=>YDPARAR%CFRAC_ICE_SHALLOW_MF, CFRAC_ICE_ADJUST=>YDPARAR%CFRAC_ICE_ADJUST, &
  & MVTS=>YDPARAR%MVTS, NREFROI2=>YDPARAR%NREFROI2, NREFROI1=>YDPARAR%NREFROI1, &
- & MVEMIS=>YDPARAR%MVEMIS, LOWARM=>YDPARAR%LOWARM, LOCND2=>YDPARAR%LOCND2, &
- & LGRSN=>YDPARAR%LGRSN, LOSIGMAS=>YDPARAR%LOSIGMAS, NRR=>YDPARAR%NRR, &
+ & MVEMIS=>YDPARAR%MVEMIS, LOWARM=>YDPARAR%LOWARM, LOCND2=>YDPARAR%LOCND2, LSTATNW=>YDPARAR%LSTATNW, LGRSN=>YDPARAR%LGRSN, LOSIGMAS=>YDPARAR%LOSIGMAS, NRR=>YDPARAR%NRR, &
  & LOSUBG_COND=>YDPARAR%LOSUBG_COND, RADGR=>YDPARAR%RADGR, &
  & CMF_UPDRAFT=>YDPARAR%CMF_UPDRAFT, LHARATU=>YDPARAR%LHARATU, &
  & XMINLM=>YDPHY0%XMINLM, XMAXLM=>YDPHY0%XMAXLM, AERCS1=>YDPHY0%AERCS1, &
@@ -1506,6 +1506,8 @@ ENDIF
 
    IF (CMICRO == 'LIMA') THEN
   CALL ARO_ADJUST_LIMA (KLEV,IKU,IKL,ILONMNH,KLEV,NRR,NLIMA,KSTEP+1,&
+   & NGFL_EZDIAG, &
+   & CFRAC_ICE_ADJUST, LOSUBG_COND, LOSIGMAS, CMICRO, LOCND2, LHGT_QS, &
    & ZDT,VSIGQSAT,ZZZF(KIDIA:KFDIA,:,1:KLEV),&
    & ZZI_RHODJM(KIDIA:KFDIA,:,1:KLEV),&
    & ZZI_RHODREFM(KIDIA:KFDIA,:,1:KLEV),&
@@ -1524,8 +1526,7 @@ ENDIF
    ELSE
   CALL ARO_ADJUST (KLEV,IKU,IKL,ILONMNH,KLEV,NRR,&
    & NGFL_EZDIAG, &
-   & CFRAC_ICE_ADJUST, &
-   & LOSUBG_COND, LOSIGMAS, CMICRO, LOCND2, LHGT_QS, &
+   & CFRAC_ICE_ADJUST, LOSUBG_COND, LOSIGMAS, CMICRO, LOCND2, LHGT_QS, &
    & ZDT,VSIGQSAT,ZZZF(KIDIA:KFDIA,:,1:KLEV),&
    & ZZI_RHODJM(KIDIA:KFDIA,:,1:KLEV),&
    & ZZI_EXNREFM(KIDIA:KFDIA,:,1:KLEV),&

@@ -136,7 +136,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "estsiga.intfb.h"
 #include "grtest.intfb.h"
 #include "inflcalc.intfb.h"
-#include "einflation_calc.intfb.h"
 #include "savmini.intfb.h"
 #include "prt_ctlvec_norms.intfb.h"
 #include "scaas.intfb.h"
