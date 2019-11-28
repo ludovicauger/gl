@@ -354,7 +354,7 @@ USE YOESW      , ONLY : RSUN2
 USE YOMCST     , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      ,&
           &             RCW      ,RCPV     ,RLVTT    ,RCS      ,RLSTT    ,RGAMW    ,&
           &             RBETW    ,RALPW    ,RGAMS    ,RBETS    ,RALPS    ,RGAMD    ,&
-          &             RBETD    ,RALPD    ,RETV     ,RV       ,RKAPPA
+          &             RBETD    ,RALPD    ,RETV     ,RV       ,RKAPPA   ,RHOUR
 USE YOMLUN     , ONLY : NULOUT
 USE YOMCT0     , ONLY : LTWOTL, LSFORCS
 USE YOMVERT    , ONLY : VP00
@@ -769,46 +769,46 @@ INTEGER(KIND=JPIM) :: JKO,JKE
 
 !     --------------------------------------------------------------------------
 
-!EW #include "abor1.intfb.h"
-!EW #include "acradin.intfb.h"
-!EW #include "acraneb2.intfb.h"
-!EW #include "actqsat.intfb.h"
-!EW #include "acnpart.intfb.h"
-!EW #include "bri2acconv.intfb.h"
-!EW #include "gpgeo.intfb.h"
-!EW #include "gprcp.intfb.h"
-!EW #include "radheat.intfb.h"
-!EW #include "suozon.intfb.h"
-!EW #include "radaer.intfb.h"
-!EW #include "radact.intfb.h"
-!EW #include "radozc.intfb.h"
-!EW !EW #include "arocldia.intfb.h"
-!EW #include "aro_rain_ice.h"
-!EW #include "aro_turb_mnh.h"
-!EW #include "aro_adjust.h"
-!EW #include "aro_mnhc.h"
-!EW !EW #include "aro_mnhdust.h"
-!EW #include "aro_startbu.h"
-!EW #include "aro_convbu.h"
-!EW #include "aro_ground_param.h"
-!EW #include "aro_ground_diag.h"
-!EW #include "aro_shallow_mf.h"
-!EW #include "vdfhghthl.intfb.h"
-!EW #include "aro_rainaero.h"
-!EW #include "sppten.intfb.h"
-!EW #include "ppwetpoint.intfb.h"
-!EW #include "dprecips.intfb.h"
+#include "abor1.intfb.h"
+#include "acradin.intfb.h"
+#include "acraneb2.intfb.h"
+#include "actqsat.intfb.h"
+#include "acnpart.intfb.h"
+#include "bri2acconv.intfb.h"
+#include "gpgeo.intfb.h"
+#include "gprcp.intfb.h"
+#include "radheat.intfb.h"
+#include "suozon.intfb.h"
+#include "radaer.intfb.h"
+#include "radact.intfb.h"
+#include "radozc.intfb.h"
+#include "arocldia.intfb.h"
+#include "aro_rain_ice.h"
+#include "aro_turb_mnh.h"
+#include "aro_adjust.h"
+#include "aro_mnhc.h"
+#include "aro_mnhdust.h"
+#include "aro_startbu.h"
+#include "aro_convbu.h"
+#include "aro_ground_param.h"
+#include "aro_ground_diag.h"
+#include "aro_shallow_mf.h"
+#include "vdfhghthl.intfb.h"
+#include "aro_rainaero.h"
+#include "sppten.intfb.h"
+#include "ppwetpoint.intfb.h"
+#include "dprecips.intfb.h"
 
 ! daand: radflex
-!EW #include "apl_arome2intflex.intfb.h"
+#include "apl_arome2intflex.intfb.h"
 
 
-!EW #include "aro_lima.h"
+#include "aro_lima.h"
 
 !     ------------------------------------------------------------------
-!EW #include "surf_ideal_flux.intfb.h"
-!EW #include "ecr1d.intfb.h"
-!EW #include "fcttrm.func.h"
+#include "surf_ideal_flux.intfb.h"
+#include "ecr1d.intfb.h"
+#include "fcttrm.func.h"
 !     --------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APL_AROME',0,ZHOOK_HANDLE)
 ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YRGEM, YDMP=>YDGEOMETRY%YRMP, &
@@ -817,10 +817,12 @@ ASSOCIATE(YDDIM=>YDGEOMETRY%YRDIM,YDDIMV=>YDGEOMETRY%YRDIMV,YDGEM=>YDGEOMETRY%YR
  & YDHSLMER=>YDGEOMETRY%YRHSLMER,  YDCSGEOM=>YDGEOMETRY%YRCSGEOM, YDCSGEOM_NB=>YDGEOMETRY%YRCSGEOM_NB, &
  & YDGSGEOM=>YDGEOMETRY%YRGSGEOM, YDGSGEOM_NB=>YDGEOMETRY%YRGSGEOM_NB,  YDSPGEOM=>YDGEOMETRY%YSPGEOM, &
  & YDPHY=>YDMODEL%YRML_PHY_MF%YRPHY, &
+ & YDSTOPH=>YDMODEL%YRML_PHY_STOCH%YRSTOPH, &
  & YLDDH=>YDMODEL%YRML_DIAG%YRLDDH,YDTOPH=>YDMODEL%YRML_PHY_MF%YRTOPH,  &
  & YDERDI=>YDMODEL%YRML_PHY_RAD%YRERDI,YDRIP=>YDMODEL%YRML_GCONF%YRRIP,YDARPHY=>YDMODEL%YRML_PHY_MF%YRARPHY,  &
  & YDERAD=>YDMODEL%YRML_PHY_RAD%YRERAD,YDPHY3=>YDMODEL%YRML_PHY_MF%YRPHY3,YDPHYDS=>YDMODEL%YRML_PHY_MF%YRPHYDS,  &
  & YDPHY0=>YDMODEL%YRML_PHY_MF%YRPHY0, YDVISI=>YDMODEL%YRML_PHY_MF%YRPHY%YRDVISI, &
+ & YDPHY2=>YDMODEL%YRML_PHY_MF%YRPHY2, &
  & YGFL=>YDMODEL%YRML_GCONF%YGFL,YDMSE=>YDMODEL%YRML_PHY_MF%YRMSE, &
  & YDPARAR=>YDMODEL%YRML_PHY_MF%YRPARAR, YDPRECIPS=>YDMODEL%YRML_PHY_MF%YRPHY%YRDPRECIPS)
 
@@ -841,7 +843,8 @@ ASSOCIATE(MINPRR=>YDPARAR%MINPRR, MINPRS=>YDPARAR%MINPRS, MVQS=>YDPARAR%MVQS, &
  & NPTP=>YDPARAR%NPTP, NSPLITR=>YDPARAR%NSPLITR, NSPLITG=>YDPARAR%NSPLITG, NSV=>YDPARAR%NSV, &
  & CFRAC_ICE_SHALLOW_MF=>YDPARAR%CFRAC_ICE_SHALLOW_MF, CFRAC_ICE_ADJUST=>YDPARAR%CFRAC_ICE_ADJUST, &
  & MVTS=>YDPARAR%MVTS, NREFROI2=>YDPARAR%NREFROI2, NREFROI1=>YDPARAR%NREFROI1, &
- & MVEMIS=>YDPARAR%MVEMIS, LOWARM=>YDPARAR%LOWARM, LOCND2=>YDPARAR%LOCND2, LSTATNW=>YDPARAR%LSTATNW, LGRSN=>YDPARAR%LGRSN, LOSIGMAS=>YDPARAR%LOSIGMAS, NRR=>YDPARAR%NRR, &
+ & MVEMIS=>YDPARAR%MVEMIS, LOWARM=>YDPARAR%LOWARM, LOCND2=>YDPARAR%LOCND2, &
+ & LSTATNW=>YDPARAR%LSTATNW, LOSIGMAS=>YDPARAR%LOSIGMAS, NRR=>YDPARAR%NRR, &
  & LOSUBG_COND=>YDPARAR%LOSUBG_COND, RADGR=>YDPARAR%RADGR, &
  & CMF_UPDRAFT=>YDPARAR%CMF_UPDRAFT, LHARATU=>YDPARAR%LHARATU, &
  & XMINLM=>YDPHY0%XMINLM, XMAXLM=>YDPHY0%XMAXLM, AERCS1=>YDPHY0%AERCS1, &
@@ -888,7 +891,13 @@ ASSOCIATE(MINPRR=>YDPARAR%MINPRR, MINPRS=>YDPARAR%MINPRS, MVQS=>YDPARAR%MVQS, &
  & LXXDIAGH=>YDXFU%LXXDIAGH,&
  & LDPRECIPS=>YDPHY%LDPRECIPS,LDPRECIPS2=>YDPHY%LDPRECIPS2,&
  & NDTPREC=>YDPRECIPS%NDTPREC,NDTPREC2=>YDPRECIPS%NDTPREC2,&
- & NDTPRECCUR=>YDPRECIPS%NDTPRECCUR,NDTPRECCUR2=>YDPRECIPS%NDTPRECCUR2)
+ & NDTPRECCUR=>YDPRECIPS%NDTPRECCUR,NDTPRECCUR2=>YDPRECIPS%NDTPRECCUR2,&
+ & LFORCENL=>YDSTOPH%LFORCENL, NFORCESTART=>YDSTOPH%NFORCESTART,&
+ & NFORCEEND=>YDSTOPH%NFORCEEND, AMAGSTOPH_CASBS=>YDSTOPH%AMAGSTOPH_CASBS,&
+ & TSPHY=>YDPHY2%TSPHY,&
+ & LKOGAN=>YDPARAR%LKOGAN,&
+ & LHGT_QS=>YDPARAR%LHGT_QS,LMODICEDEP=>YDPARAR%LMODICEDEP)
+
 !     --------------------------------------------------------------------------
 
 !    ------------------------------------------------------------------
@@ -1539,7 +1548,7 @@ ENDIF
    & ZSRCS(KIDIA:KFDIA,:,1:KLEV),ZNEBMNH(KIDIA:KFDIA,:,1:KLEV),&
    & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),&
    & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),&
-   & ZIFR(KIDIA:KFDIA,:,1:KLEV),YDDDH, &
+   & ZIFR(KIDIA:KFDIA,:,1:KLEV), &
    & PGP2DSPP(KIDIA:KFDIA,:),PEZDIAG(KIDIA:KFDIA,:,:),&
    & YDDDH, YDMODEL%YRML_DIAG%YRLDDH, YDMODEL%YRML_DIAG%YRMDDH)
    ENDIF
@@ -1753,9 +1762,10 @@ DO JLEV=KTDIA,KLEV
 ENDDO
  
 ! calculate high, medium, low and total cloud cover
-CALL ACNPART(KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
- & PAPHIM,PAPRSFM,ZDECRD,ZNEB0,&
+CALL ACNPART(YDMODEL%YRML_PHY_MF,KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
+ & PAPHIM,PAPHIFM,PAPRSFM,ZDECRD,ZNEB0,&
  & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
+
 
  !compute temperature tendency due to microphysics
 
@@ -1902,7 +1912,8 @@ ENDIF
   CALL ACTQSAT ( YDPHY,KIDIA,KFDIA,KLON,NTQSAT,KLEV,&
    & PAPRSFM, ZCPM, ZQVM, ZTM,&
    & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, PRH, ZTW)  
-     
+
+#ifdef FIXME     
   IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_RADGR) THEN
    IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_RADGR) THEN
     ZMU = -0.5_JPRB * (YSPP_CONFIG%CMPERT_RADGR * YSPP_CONFIG%SDEV)**2
@@ -1950,7 +1961,15 @@ ENDIF
     ZRADSN(JLON) = RADSN
    ENDDO
   ENDIF
-
+#else
+ ! temporary fix
+   DO JLON=KIDIA,KFDIA
+    ZRADGR(JLON) = RADGR
+   ENDDO
+   DO JLON=KIDIA,KFDIA
+    ZRADSN(JLON) = RADSN
+   ENDDO
+#endif
   ! initialisation des humidite (dans le rayonnement, l'eau liquide nuageuse 
   ! et la glace sont donne par des hu par rapport au gaz.
   ! (qi/qa+qv pour ice par ex. C'est donc different de ri)
@@ -2190,7 +2209,7 @@ ENDIF
      & ZCARDI, PCLFS, ZQO3(1,1) , ZAER,&
      & PDELPM, ZEMIS, PMU0M, ZQV  , ZQSAT,&
      & ZQICE , ZQLIQ, ZQSM , ZQRM , PLSM , ZTM  , ZTSURF,&
-     & PGP2DSPP, NGFL_EZDIAG, PEZDIAG,&
+     & PGP2DSPP, PEZDIAG,&
      & PEMTD , PEMTU, PTRSO,&
      & PFRTHC,PFRTH,PFRSOC,PFRSO,&
      & ZZSFSWDIR, ZZSFSWDIF,&
@@ -2324,22 +2343,6 @@ ENDIF
   ENDIF
 
 ENDIF  ! LRAYFM
-
-!     ------------------------------------------------------------------
-!     NEBULOSITE (CONVECTIVE+STRATIFORME) A TROIS NIVEAUX.
-!     DIAGNOSTIC OF THREE LEVELS (CONVECTIVE+STRATIFORM) CLOUDINESS.
-
-! protect cloudiness from being 0 or 1 (needed for ACRANEB2 and ACNPART)
-DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZNEB0(JLON,JLEV)=MAX(ZEPSNEB,MIN(1._JPRB-ZEPSNEB,PCLFS(JLON,JLEV)))
-  ENDDO
-ENDDO
-
-! calculate high, medium, low and total cloud cover
-CALL ACNPART(YDMODEL%YRML_PHY_MF,KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
- & PAPHIM,PAPHIFM,PAPRSFM,ZDECRD,ZNEB0,&
- & PCLCH,PCLCM,PCLCL,PCLCT,ZCLCT_RAD)
 
 IF (LRAY.AND.NRAY == 2.AND.LRADFLEX) THEN
 
@@ -2878,7 +2881,7 @@ IF (LMFSHAL) THEN
      & KSTEP,KIDIA,KFDIA,KLON,KLEV,INDRAFT,&
      & PDT, PUM, PVM,&
      & ZTM,ZQVM,ZQCM,ZQIM,PCLFS,&
-     & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM,&
+     & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM,ZZI_EXNREFM,&
      & ZZSFTH(KIDIA:KFDIA),ZZSFRV(KIDIA:KFDIA),&
      & ZZSFU(KIDIA:KFDIA),ZZSFV(KIDIA:KFDIA),&
      & ZMF_UP,ZTHETAL_UP,ZQT_UP,ZTHTV_UP,ZQC_UP,ZQI_UP,&
@@ -3452,6 +3455,7 @@ IF (LMICRO) THEN
            & YDDDH, YDMODEL%YRML_DIAG%YRLDDH, YDMODEL%YRML_DIAG%YRMDDH )
    ELSE
       CALL ARO_RAIN_ICE (KLEV,IKU,IKL,ILONMNH,KLEV,NRR,KSTEP+1,NSPLITR,&
+           & NGFL_EZDIAG, &
            & LOSUBG_COND, CSUBG_AUCV_RC, LOSEDIC,CSEDIM, CMICRO,&
            & ZDT,ZDZZ(KIDIA:KFDIA,:,1:KLEV) ,&
            & ZZI_RHODJM(KIDIA:KFDIA,:,1:KLEV),ZZI_RHODREFM(KIDIA:KFDIA,:,1:KLEV),&
@@ -3463,11 +3467,15 @@ IF (LMICRO) THEN
            & ZZI_THS(KIDIA:KFDIA,:,1:KLEV),ZZI_RS(KIDIA:KFDIA,:,1:KLEV,:),&
            & ZEVAP(KIDIA:KFDIA,:,1:KLEV),&
            & ZCIT(KIDIA:KFDIA,:,1:KLEV),LOWARM,ZSEA,ZTOWN,&
-           & LOCND2,LGRSN,&
+           & ZICLDFR(KIDIA:KFDIA,:,1:KLEV),ZWCLDFR(KIDIA:KFDIA,:,1:KLEV),& 
+           & ZSSIO(KIDIA:KFDIA,:,1:KLEV),ZSSIU(KIDIA:KFDIA,:,1:KLEV),& 
+           & ZIFR(KIDIA:KFDIA,:,1:KLEV),&
+           & LOCND2,LKOGAN,LMODICEDEP,&
            & ZINPRR_NOTINCR(KIDIA:KFDIA,1),ZACPRR(KIDIA:KFDIA,1),&
            & ZINPRS_NOTINCR(KIDIA:KFDIA,1),ZACPRS(KIDIA:KFDIA,1),&
            & ZINPRG_NOTINCR(KIDIA:KFDIA,1),ZACPRG(KIDIA:KFDIA,1),&
            & ZINPRH_NOTINCR(KIDIA:KFDIA,1),ZZI_PFPR(KIDIA:KFDIA,1,1:KLEV,:),&
+           & PGP2DSPP(KIDIA:KFDIA,:),PEZDIAG(KIDIA:KFDIA,:,:),&
            & YDDDH, YDMODEL%YRML_DIAG%YRLDDH, YDMODEL%YRML_DIAG%YRMDDH)
    END IF
 
@@ -3670,10 +3678,10 @@ IF(LFORCENL.AND.(KSTEP*(TSPHY/RHOUR)>=NFORCESTART).AND.&
               & (KSTEP*(TSPHY/RHOUR)<=NFORCEEND)) THEN
   DO JLEV=1,KLEV
     DO JLON=KIDIA,KFDIA
-      PTENDU(JLON,JLEV)=PTENDU(JLON,JLEV)+AMAGSTOPH*PFORCEU(JLON,JLEV)
-      PTENDV(JLON,JLEV)=PTENDV(JLON,JLEV)+AMAGSTOPH*PFORCEV(JLON,JLEV)
-      PTENDT(JLON,JLEV)=PTENDT(JLON,JLEV)+AMAGSTOPH*PFORCET(JLON,JLEV)
-      PTENDR(JLON,JLEV,1)=PTENDR(JLON,JLEV,1)+AMAGSTOPH*PFORCEQ(JLON,JLEV)
+      PTENDU(JLON,JLEV)=PTENDU(JLON,JLEV)+AMAGSTOPH_CASBS*PFORCEU(JLON,JLEV)
+      PTENDV(JLON,JLEV)=PTENDV(JLON,JLEV)+AMAGSTOPH_CASBS*PFORCEV(JLON,JLEV)
+      PTENDT(JLON,JLEV)=PTENDT(JLON,JLEV)+AMAGSTOPH_CASBS*PFORCET(JLON,JLEV)
+      PTENDR(JLON,JLEV,1)=PTENDR(JLON,JLEV,1)+AMAGSTOPH_CASBS*PFORCEQ(JLON,JLEV)
     ENDDO
   ENDDO
 ENDIF
