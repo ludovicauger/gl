@@ -2515,14 +2515,17 @@ IMPLICIT NONE
 !
 
   ZZW2(:) = 0.0
+#ifdef FIXME
   IF(LGRSN) ZZW2(:) = MAX(0., MIN(1., (1.0E-7 - ZRGS(:))/1.0E-7))* &
         &       MAX(0.,MIN(1.,ZSSI(:)/0.15))
+#endif
   
   WHERE ( ZRGT(:)>0.0 )
     ZLBDAG(:)  = XLBG*( ZRHODREF(:)*MAX( ZRGT(:),XRTMIN(6) ) )**XLBEXG
   END WHERE
   ZZW(:) = 0.0
   
+#ifdef FIXME
   IF(LGRSN)THEN
    WHERE ( (ZRGT(:)>XRTMIN(6)) .AND. (ZRGS(:)>0.0) )
     ZZW(:) = ( ZSSI(:)/(ZRHODREF(:)*ZAI(:)) ) *                               &
@@ -2547,6 +2550,7 @@ IMPLICIT NONE
     ZTHS(:) = ZTHS(:) + ZZW(:)*ZLSFACT(:)
    END WHERE
   END IF
+#endif
  
 
   IF (LBUDGET_TH) CALL BUDGET (                                                 &

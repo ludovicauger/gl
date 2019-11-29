@@ -218,6 +218,7 @@ ZINPRC=0.
 PINPRH=0.
 
 ! Copy SPP settings
+#ifdef FIXME
 IF ( YSPP_CONFIG%LSPP ) THEN
 
   IF ( YSPP_CONFIG%LPERT_ICENU ) &
@@ -248,6 +249,7 @@ IF ( YSPP_CONFIG%LSPP ) THEN
    PGP2DSPP, XFRMIN(11),PEZDIAG)
 
 ENDIF
+#endif
 
 !Mask to limit computation
 IF ( KRR == 7 ) THEN
@@ -430,6 +432,8 @@ ELSEIF (CMICRO=='ICE3') THEN
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &
                  &  YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
 ELSEIF (CMICRO=='OLD4') THEN
+!
+#ifdef FIXME
     CALL RAIN_ICE_OLD( OSEDIC=OSEDIC, OCND2=OCND2, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC,&
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, KRR=KRR,                              &
@@ -447,7 +451,10 @@ ELSEIF (CMICRO=='OLD4') THEN
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PRHT=PRT(:,:,:,7),&
                  &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH, PFPR=PFPR, &
                  &  YDDDH=YDDDH,YDLDDH=YDLDDH,YDMDDH=YDMDDH )
+#endif
 ELSE
+!
+#ifdef FIXME
       CALL RAIN_ICE_OLD ( OSEDIC=OSEDIC, OCND2=OCND2, HSEDIM=CSEDIM, HSUBG_AUCV_RC=CSUBG_AUCV_RC, &
                  &  OWARM=OWARM,KKA=KKA,KKU=KKU,KKL=KKL,KSPLITR=KSPLITR, &
                  &  PTSTEP=2*PTSTEP, KRR=KRR,                              &
@@ -464,6 +471,7 @@ ELSE
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS, PSEA=PSEA, PTOWN=PTOWN, PFPR=PFPR, &          
                  &  YDDDH=YDDDH,YDLDDH=YDLDDH,YDMDDH=YDMDDH )
+#endif
 ENDIF
 !add ZINPRC in PINPRR
 PINPRR=PINPRR+ZINPRC
