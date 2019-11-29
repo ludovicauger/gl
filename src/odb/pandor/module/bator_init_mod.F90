@@ -594,18 +594,6 @@ SUBROUTINE bator_initloc
       CALL Abor1("** ERROR : SynopPsMethod incorrect")
     endif
 
-#ifdef FIXME
-    rewind(batnam)
-    read(batnam, NML=GRIB,IOSTAT=iret)                                       ! pour obs au format GRIB
-    select case (iret)
-    case (:-1)
-      write(batout,'(/,"** WARNING - BATOR : GRIB vide.",/)')
-    case (1:)
-      write(batout,'(/,"** WARNING - BATOR : GRIB incorrecte.",/)')
-    case default
-      write(batout,'("*** INFO - BATOR : lecture namelist GRIB OK.")')
-    end select
-#endif
   endif
   CLOSE(batnam)
 

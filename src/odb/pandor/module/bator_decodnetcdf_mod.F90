@@ -397,6 +397,8 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
   TYPE(var), pointer                                     :: Lon => NULL()
   TYPE(var), pointer                                     :: SatAzimuth => NULL()
   TYPE(var), pointer                                     :: SatZenith => NULL()
+  TYPE(var), pointer                                     :: SolAzimuth => NULL()
+  TYPE(var), pointer                                     :: SolZenith => NULL()
   TYPE(var), pointer                                     :: CTP => NULL()
   TYPE(var), pointer                                     :: CT => NULL()
   TYPE(var), pointer                                     :: CTPQ => NULL()
@@ -444,6 +446,12 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
         elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSatZenith) then
           call GetVariable(ncid,Tvar(i))
           SatZenith => Tvar(i)
+        elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSolAzimuth) then
+          call GetVariable(ncid,Tvar(i))
+          SolAzimuth => Tvar(i)
+        elseif (NetConfig%Variable(i) == NSeviri(sid)%NamSolZenith) then
+          call GetVariable(ncid,Tvar(i))
+          SolZenith => Tvar(i)
         elseif (NetConfig%Variable(i) == NSeviri(sid)%NamCT) then
           call GetVariable(ncid,Tvar(i))
           CT => Tvar(i)
@@ -570,17 +578,13 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
         ZENTSUP(kobs,6)   = SatZenith%values(i,j)                   ! Zenithal angle (MDBSAZA)
         ZENTSUP(kobs,7)   = SatAzimuth%values(i,j)                  ! Azimuthal angle (MDBSABA)
         ZENTSUP(kobs,8)   = CTQ%values(i,j)                         ! Cloud type QF (MDBCLDNE_2)
-#ifdef FIXME
         if (associated(SolZenith) .and. associated(SolAzimuth)) then
           ZENTSUP(kobs,9)   = SolZenith%values(i,j)                   ! Solar zenith (MDBSOZA)
           ZENTSUP(kobs,10)  = SolAzimuth%values(i,j)                  ! Solar azimuth (MDBSOBA)
         else
-#endif
           ZENTSUP(kobs,9)   = SatZenith%values(i,j)                   ! Solar zenith (MDBSOZA)
           ZENTSUP(kobs,10)  = SatAzimuth%values(i,j)                  ! Solar azimuth (MDBSOBA)
-#ifdef FIXME
         endif
-#endif
         ZENTSUP(kobs,11)  = CTP%values(i,j)                         ! Cloud Top Pressure (MDBCLDTOP_1)
         ZENTSUP(kobs,12)  = CTPQ%values(i,j)                        ! Cloud Top Pressure QF (MDBCLDTOP_2)
 
@@ -597,10 +601,8 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
     iterr(7)  = iterr(7) + 1
   endif
 
-#ifdef FIXME
   if (associated(SolZenith)) nullify(SolZenith)
   if (associated(SolAzimuth)) nullify(SolAzimuth)
-#endif
   nullify(time, lat, lon, SatZenith, SatAzimuth, CTP, CT, CTPQ, CTQ)
   do i=1, nseviri(sid)%NbChannels
     nullify(channels(i)%p)
