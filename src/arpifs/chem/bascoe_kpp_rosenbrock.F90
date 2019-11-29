@@ -1286,7 +1286,7 @@ SUBROUTINE BASCOE_KPP_FunTemplate( PT, PY, PFIX, PYdot,PRCONST )
 
    REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-#include "bascoe_kpp_fun.intfb.h"
+#include "bascoe_kpp_Fun.intfb.h"
 
    IF (LHOOK) CALL DR_HOOK('BASCOE_KPP_FUNTEMPLATE',0, ZHOOK_HANDLE ) 
 
@@ -1333,7 +1333,7 @@ SUBROUTINE BASCOE_KPP_JacTemplate( PT, PY, PFIX, PJcb, PRCONST )
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-#include "bascoe_kpp_jacobian.intfb.h"
+#include "bascoe_kpp_Jacobian.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('BASCOE_KPP_JACTEMPLATE',0,ZHOOK_HANDLE )
 
