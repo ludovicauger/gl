@@ -107,9 +107,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RLVTT    ,&
                     & RLSTT    ,RATM
-USE YOMPARAR , ONLY : YRPARAR
 USE SPP_MOD, ONLY : YSPP
-
 
 IMPLICIT NONE
 
