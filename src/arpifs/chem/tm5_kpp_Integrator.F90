@@ -1357,7 +1357,7 @@ SUBROUTINE TM5_KPP_FunTemplate( PT, PY, PYdot,PRCONST )
 
    REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-#include "tm5_kpp_Fun.intfb.h"
+#include "tm5_kpp_fun.intfb.h"
 
    IF (LHOOK) CALL DR_HOOK('TM5_KPP_FUNTEMPLATE',0, ZHOOK_HANDLE ) 
 
@@ -1405,7 +1405,7 @@ SUBROUTINE TM5_KPP_JacTemplate( PT, PY, PJcb, PRCONST )
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
-#include "tm5_kpp_Jacobian.intfb.h"
+#include "tm5_kpp_jacobian.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('TM5_KPP_JACTEMPLATE',0,ZHOOK_HANDLE )
 
