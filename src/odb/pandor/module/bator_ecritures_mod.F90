@@ -16,10 +16,7 @@ USE YOMCOCTP, ONLY : NGTHRB, NSATOB, NSATEM, NSYNOP, NRADAR, NPGPS, &
                    & NMDEHS
 !end of HIRLAM use
 USE YOMDB
-#ifdef FIXME
-! Comes from: arpifs/cma2odb/context.F90
 USE CONTEXT, ONLY  : mctx_debug_proc
-#endif
 USE YOMERSCA, ONLY : ASCAT_XYGRID
 USE YOMCST, ONLY   : RD, RG
 ! plus de table hdr
@@ -86,10 +83,6 @@ SUBROUTINE bator_ecrloco(kpool,KTNBDATA)
   INTEGER(KIND=JPIM)                                        :: jb
   INTEGER(KIND=JPIM),ALLOCATABLE                            :: iobs_glob(:)
   REAL(KIND=JPRD)                                            :: ZHOOK_HANDLE
-#ifdef FIXME
-#else
-  integer :: mctx_debug_proc = 0
-#endif
 
 #include "openmp_obs.h"
 
@@ -764,10 +757,6 @@ SUBROUTINE bator_ecrbody(kpool)
   INTEGER(KIND=JPIM)                     :: ISEED,IMBRMAX
   TYPE(RANDOMNUMBERSTREAM)               :: YDSTREAM
   REAL(KIND=JPRB), ALLOCATABLE           :: ZRAND(:)
-#ifdef FIXME
-#else
-  integer :: mctx_debug_proc = 0
-#endif
 
   EWS(PTARG) = EXP( 60.22274788372_JPRD -                                              &
  &             27.60156807553_JPRD*MAX(0._JPRD,SIGN(1._JPRD,273.16_JPRD-PTARG)) -         &
@@ -1504,10 +1493,6 @@ SUBROUTINE bator_ecrerrstat(kpool)
   REAL(KIND=JPRD),DIMENSION(JPNVS)   :: zlogp
   LOGICAL                            :: llscat_uvbycell
   REAL(KIND=JPRD)                    :: ZHOOK_HANDLE
-#ifdef FIXME
-#else
-  integer :: mctx_debug_proc = 0
-#endif
 
 #include "openmp_obs.h"
 
@@ -1738,10 +1723,6 @@ SUBROUTINE bator_ecrgene(kpool,TabSlots,AnalysisDate)
   INTEGER(KIND=jpim),DIMENSION(6)     :: t_date
   REAL(KIND=JPRD)                     :: ZHOOK_HANDLE
   CHARACTER(LEN=8)                    :: nomexpr
-#ifdef FIXME
-#else
-  integer :: mctx_debug_proc = 0
-#endif
 
 !xxxx pb pc + yomdb_vars.h
 #include "yomdb_vars.h"
@@ -1851,10 +1832,6 @@ SUBROUTINE bator_tables_sat(KPOOL,KTNBDATA,knbosat)
   INTEGER(KIND=JPIM),DIMENSION(3)      :: info
   INTEGER(KIND=JPIM)                   :: iobsat, j, jobs, iotp, icodmes
   INTEGER(KIND=JPIM),ALLOCATABLE       :: iobs_glob(:)
-#ifdef FIXME
-#else
-  integer :: mctx_debug_proc = 0
-#endif
 
 #include "openmp_obs.h"
 
