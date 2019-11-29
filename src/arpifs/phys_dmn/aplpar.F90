@@ -4105,7 +4105,6 @@ IF(LMPHYS) THEN
           PGPAR(JLON,MVEMIS) = PEMIS(JLON)
           PGPAR(JLON,MVQS)   = PQS  (JLON)
           PGPAR(JLON,MCD)    = ZCD  (JLON)
-          PGPAR(JLON,MCH)    = ZCH  (JLON)
         ENDDO
 
         DO JSG=1,NSW
