@@ -191,7 +191,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "get_spp_conf.intfb.h"
 #include "gstats_output_ifs.intfb.h"
-#include "get_spp_conf.intfb.h"
 #include "ini_spp.intfb.h"
 #include "inifger.intfb.h"
 #include "sualcan.intfb.h"
@@ -848,6 +847,7 @@ IF (LBACKG) THEN
            CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
         ENDIF
 
+#ifdef FIXME
         IF(LBACKGERENORM)THEN
         ! Option to reload the matrix and to compute renormalisation coeffs of wavelet B
           WRITE(CLMAX,'(I3)') NSMAX
@@ -858,7 +858,7 @@ IF (LBACKG) THEN
          & 'for the variance -------------------'
           CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
         ENDIF
-
+#endif
         ! The statistics file has been written and closed.
         ! Normal exit
         WRITE (NULOUT,*) 'Jb stats file has been written'
