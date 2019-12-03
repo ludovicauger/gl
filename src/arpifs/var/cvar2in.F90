@@ -90,7 +90,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "jb2model_hybrid.intfb.h"
 #include "spec_split.intfb.h"
 #include "ens_contrib_tl.intfb.h"
-#include "gp2mod_pert.intfb.h"
 #include "addhysin.intfb.h"
 #include "censcov3.intfb.h"
 !     ------------------------------------------------------------------

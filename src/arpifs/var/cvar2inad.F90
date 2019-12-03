@@ -91,7 +91,6 @@ TYPE(SPECTRAL_FIELD) :: SPJENS
 #include "jb2model_hybrid_ad.intfb.h"
 #include "spec_concat.intfb.h"
 #include "ens_contrib_ad.intfb.h"
-#include "gp2mod_pert_ad.intfb.h"
 #include "addhysinad.intfb.h"
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVAR2INAD',0,ZHOOK_HANDLE)
