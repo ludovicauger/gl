@@ -153,7 +153,7 @@ ENDIF
 
 ! TS control variable
 
-
+#ifdef FIXME
 IF (YDVAZG%LTSCV) THEN
   II=0
   DO JS=1,NOBNTV
@@ -163,6 +163,7 @@ IF (YDVAZG%LTSCV) THEN
     ENDIF
   ENDDO
 ENDIF
+
 
 IF (CVA_DATA%nalpha>0) THEN
   INCRENS=0.0_JPRB
@@ -176,6 +177,7 @@ IF (CVA_DATA%nalpha>0) THEN
   YLVAZG%ALPHA(1:il)=ALPHA_CV
 
 ENDIF
+#endif
 
 ! Model Error
 
