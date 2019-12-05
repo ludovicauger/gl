@@ -132,7 +132,8 @@ USE BATOR_RAD_POSTPROC_MOD, ONLY : AvgMaskDef, PrintAvgMask, ReadAvgMask, &
                                  & FreeAvgMask, RadAvgBodies, CalcSolarZenith
 
 USE BATOR_DATETIME_MOD, ONLY : TDate,AddDate,ReturnDateArray,DiffDate,NewDate,VerifDate
-USE height_conv, only: geom_to_geop
+!!!EOIN: requires compilation of aeolus code - dodge for now
+!!!USE height_conv, only: geom_to_geop
 
 IMPLICIT NONE
 PRIVATE
@@ -4883,8 +4884,10 @@ SUBROUTINE Aeolus(kobs,kw,kel,kfic,tconfig,TabSlots,iterr)
 ! - recuperation de Height
     height= values(j*kel+tconfig%iindice(007071))
 !    print *, "hauteur en m ",height    
-!   calcul de la hauteur géopotentiel    
+!   calcul de la hauteur géopotentiel   
+#ifdef FIXME 
     height=geom_to_geop(height,vlat)   
+#endif
 !     height=RG*geom_to_geop(height,vlat)
 !    print *, "hauteur en mgp ",height 
  
