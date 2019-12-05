@@ -58,7 +58,7 @@ HDF5_LIB        := -I$(HDF5_INCLUDE) -L$(HDF5)/lib $(HDF5)/lib/libhdf5hl_fortran
 INCLDIRS=$(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(ECCODES_INCLUDE)
 
 # External modules
-EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1
+EXTMODS=grib_api,eccodes,netcdf,hdf5,h5lt,iso_c_binding,odb_c_binding,globvar1
 
 SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB) -lz -ldl -lm
 
