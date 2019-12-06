@@ -49,18 +49,19 @@ ECCODES_LIB     := -L$(ECCODES)/lib -leccodes_f90 -leccodes
 
 # NETCDF (nc-config --flibs)
 NETCDF_INCLUDE  :=-I$(NETCDF)/include
-NETCDF_LIB      :=-L$(NETCDF)/lib -lnetcdff -lnetcdf
+NETCDF_LIB      :=-L$(NETCDF)/lib -lnetcdff -L$(NETCDF)/lib -lnetcdf
 
 #HDF5 (h5fc -show)
 HDF5_INCLUDE    := -I$(HDF5)/include
-HDF5_LIB        := -I$(HDF5_INCLUDE) -L$(HDF5)/lib $(HDF5)/lib/libhdf5hl_fortran.a $(HDF5)/lib/libhdf5_hl.a $(HDF5)/lib/libhdf5_fortran.a $(HDF5)/lib/libhdf5.a
+HDF5_LIB        := -L$(HDF5)/lib $(HDF5)/lib/libhdf5hl_fortran.a $(HDF5)/lib/libhdf5_hl.a $(HDF5)/lib/libhdf5_fortran.a $(HDF5)/lib/libhdf5.a
 
 INCLDIRS=$(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(ECCODES_INCLUDE)
 
 # External modules
 EXTMODS=grib_api,eccodes,netcdf,hdf5,h5lt,iso_c_binding,odb_c_binding,globvar1
 
-SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB) -lz -ldl -lm
+##SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB) -lz -ldl -lm
+SYSLIBS=$(LAPACK_LIB) $(BLAS_LIB) $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB) -lz -lrt -ldl -lm
 
 RANLIB=ranlib
 

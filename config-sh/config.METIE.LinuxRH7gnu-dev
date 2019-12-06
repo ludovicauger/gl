@@ -34,7 +34,7 @@ CMPVER=`gfortran --version | head -1 | awk '{print $4}'`
 echo "Compiler version:"
 echo "     gfortran ${CMPVER}"
 
-VER_ECCODES=2.8.2
+VER_ECCODES=2.14.1
 VER_NETCDF=4.7.1
 VER_HDF5=1.10.2
 
@@ -72,6 +72,9 @@ export NETCDF=/opt/metapp/netcdf/${VER_NETCDF}/gnu/${CMPVER}
 
 # HDF5
 export HDF5=/opt/metapp/hdf5/${VER_HDF5}/gnu/${CMPVER}
+
+# LAPACK
+export LAPACK=/opt/metapp/lapack/3.8.0/gnu/${CMPVER}
 
 # Climate data location
 export HM_CLDATA E923_DATA_PATH PGD_DATA_PATH GMTED2010_DATA_PATH
