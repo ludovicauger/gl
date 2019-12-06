@@ -833,11 +833,11 @@ LIBSFULL=""
 mkdir -p .programs/programs 2>/dev/null || :
 
 if [ $COMPILE_ENKF = "yes" ]; then
-  $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
+  $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs | fgrep -v scat) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' -o -name '*.F03' \) \
    -type f -o -type l | $xargs_plain -n1 -I XX ln -fs ../.XX .programs/programs/ 2>/dev/null || : 
 else
-  $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs) \
+  $FIND $($FIND . -name 'programs' -type d -print | fgrep -v .programs | fgrep -v scat) \
    \( -name '*.F' -o -name '*.F90' -o -name '*.f90' \) \
    -type f -o -type l | $xargs_plain -n1 --replace=XX ln -fs ../.XX .programs/programs/ 2>/dev/null || :
 fi

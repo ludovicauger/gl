@@ -312,9 +312,6 @@ REAL :: XTIME0, XTIME1, XTIME
 LOGICAL :: GSAVHOOK
 INTEGER :: IBLOCKTOT, IBLOCK
 !
-! Atmospheric turbulence parameters
-TYPE(SURF_ATM_TURB_t) :: YLATMTURB
-!
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !
 ! --------------------------------------------------------------------------------------
