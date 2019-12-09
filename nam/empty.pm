@@ -32,6 +32,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NALORI=>{
 },
+ NAMACV=>{
+},
  NAMAFN=>{
 },
  NAMARPHY=>{
@@ -89,6 +91,8 @@ CLOUD_DETECT_COEFFS=>{
  NAMDIMO=>{
 },
  NAMDPHY=>{
+},
+ NAMDVISI=>{
 },
  NAMDYN=>{
 },
@@ -170,6 +174,8 @@ CLOUD_DETECT_COEFFS=>{
 },
  NAMMCUF=>{
 },
+ NAMMETHOX=>{
+},
  NAMMKODB=>{
 },
  NAMMODERR=>{
@@ -179,6 +185,8 @@ CLOUD_DETECT_COEFFS=>{
  NAMMWAVE=>{
 },
  NAMNN=>{
+},
+ NAMNORGWD=>{
 },
  NAMNPROF=>{
 },
@@ -349,5 +357,7 @@ CLOUD_DETECT_COEFFS=>{
  NAMRLX=>{
 },
  NAMINTFLEX=>{
+},
+ NAETLDIAG=>{
 },
 );

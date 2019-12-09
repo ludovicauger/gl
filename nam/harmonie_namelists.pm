@@ -125,8 +125,6 @@ sub Env_or {
   NAMARG=>{
    'NCONF' => 'NCONF,',
    'CNMEXP'=> 'CNMEXP,',
-   'CUSTOP'=> 'CUSTOP',
-   'UTSTEP' => 'UTSTEP',
    'LSLAG' => 'LSLAG',
  },
 ) ;
@@ -3054,22 +3052,12 @@ NAMTESTVAR=>{
   'NCONF'     => '923,',
   'LELAM'     => '.TRUE.,',
   'LECMWF'    => '.FALSE.,',
-  'CUSTOP'    => 't0,',
-  'TSTEP'     => '600.,',
   'LSLAG'     => '.TRUE.,',
   'NSUPERSEDE'=> '0,',
  },
  NAMCT0=>{
   'LRPLANE' => '.TRUE.,',
   'LALLOPR' => '.FALSE.,',
- },
- NAMARG=>{
-  'NCONF' => '923,',
-  'CNMEXP'=> '\'CLIM\',',
-  'CUSTOP'=> '\'t0\',',
-  'TSTEP' => '600.',
-  'LSLAG' => '.TRUE.',
-  'NSUPERSEDE' => '0',
  },
  NAMMCC=>{
   'N923' => '0,',
@@ -3085,6 +3073,10 @@ NAMTESTVAR=>{
  NEMDIM=>{
   'NBZONG' => '8,',
   'NBZONL' => '8,',
+ },
+ NAMRIP=>{
+  'CSTOP'=> '\'t0\',',
+  'TSTEP' => '600.',
  },
 );
 
