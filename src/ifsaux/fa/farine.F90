@@ -259,7 +259,7 @@ IF (FA%FARINE_LLPREA) THEN
   LLNMUL=(KOPTIO.EQ.1).OR.(KOPTIO.EQ.2.AND.FA%FARINE_LLDEFM)
   LLASGN=LLNMUL
   LLREL=.FALSE.
-  CALL LFIINI_FORT               &
+  CALL LFIINI_MT64               &
 &                (FA%LFI, KOPTIO)
 !
 ELSEIF (KOPTIO.EQ.2) THEN
@@ -283,7 +283,7 @@ ELSE
     GOTO 1001
   ENDIF
 !
-  CALL LFIINI_FORT               &
+  CALL LFIINI_MT64               &
 &                (FA%LFI, KOPTIO)
 !
 ENDIF

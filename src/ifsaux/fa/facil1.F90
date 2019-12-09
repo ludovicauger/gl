@@ -78,7 +78,7 @@ ENDIF
 !
 !         Verrouillage eventuel du fichier.
 !
-IF (FA%LFAMUL) CALL LFIVER_FORT                               &
+IF (FA%LFAMUL) CALL LFIVER_MT64                               &
 &                              (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'ON')
 LLVERF=FA%LFAMUL
 !
@@ -100,7 +100,7 @@ LLNOMU=.TRUE.
 !     3.  -  LECTURE DE L'ARTICLE SUR LE FICHIER
 !-----------------------------------------------------------------------
 !
-CALL LFINFO_FORT                                       &
+CALL LFINFO_MT64                                       &
 &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMU), &
 &                ILONGA,IPOSEX)
 !
@@ -116,7 +116,7 @@ ELSEIF (ILONGA.GT.FA%JPXCHA+2) THEN
 ENDIF
 !
 ALLOCATE (IVALCO (ILONGA))
-CALL LFILEC_FORT                                       &
+CALL LFILEC_MT64                                       &
 &               (FA%LFI, IREP,KNUMER,CLNOMA(1:ILNOMU), &
 &               IVALCO,ILONGA)
 LLRLFI=IREP.NE.0
@@ -206,7 +206,7 @@ LLFATA=LLMOER (IREP,IRANG)
 !
 !        Deverrouillage eventuel du fichier.
 !
-IF (LLVERF) CALL LFIVER_FORT                                &
+IF (LLVERF) CALL LFIVER_MT64                                &
 &                           (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'OFF')
 
 IF (LLFATA) THEN

@@ -11,7 +11,7 @@ INTEGER (KIND=JPLIKB)  KOPTIO                                 ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFIINI_FORT            &
+CALL LFIINI_MT64            &
 &           (LFI, KOPTIO)
 
 END SUBROUTINE LFIINI64
@@ -47,7 +47,7 @@ INTEGER (KIND=JPLIKB)  IOPTIO                                 ! IN
 
 IOPTIO     = INT (    KOPTIO, JPLIKB)
 
-CALL LFIINI_FORT            &
+CALL LFIINI_MT64            &
 &           (LFI, IOPTIO)
 
 

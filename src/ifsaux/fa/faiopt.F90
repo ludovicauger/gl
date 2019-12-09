@@ -80,7 +80,7 @@ CDSTTU=''
 LDIMST=.FALSE.
 
 IF (LDNOMM) THEN
-  CALL LFIOPT_FORT                                        &
+  CALL LFIOPT_MT64                                        &
 &                 (FA%LFI, IREP, KNUMER, LDNOMM, CDNOMF,  &
 &                  CDSTTU, LDERFA, LDIMST, KNIMES)
 

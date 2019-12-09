@@ -55,7 +55,7 @@ ENDIF
 IF (KNIVAU.GE.0.AND.KNIVAU.LE.2) THEN
   INIMES=MAX (FA%NIMSGA,KNIVAU)
   FA%NIMSGA=KNIVAU
-  CALL LFINMG_FORT                       &
+  CALL LFINMG_MT64                       &
 &                 (FA%LFI, KNIVAU,KULOUT)
   IREP=0
 ELSE

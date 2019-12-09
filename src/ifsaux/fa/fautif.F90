@@ -58,7 +58,7 @@ ENDIF
 !
 !         Verrouillage eventuel du fichier.
 !
-IF (FA%LFAMUL) CALL LFIVER_FORT                               &
+IF (FA%LFAMUL) CALL LFIVER_MT64                               &
 &                              (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'ON')
 LLVERF=FA%LFAMUL
 CLNOMA=FA%FICHIER(IRANG)%CIDENT
@@ -75,7 +75,7 @@ ENDIF
 !-----------------------------------------------------------------------
 !
 IF (CDIDEN.NE.FA%FICHIER(IRANG)%CIDENT) THEN
-  CALL LFIREN_FORT                                             &
+  CALL LFIREN_MT64                                             &
 &                 (FA%LFI, IREP,KNUMER,FA%FICHIER(IRANG)%CIDENT,CDIDEN)
   LLRLFI=IREP.NE.0
   IF (.NOT.LLRLFI) FA%FICHIER(IRANG)%CIDENT=CDIDEN
@@ -93,7 +93,7 @@ LLFATA=LLMOER (IREP,IRANG)
 !
 !        Deverrouillage eventuel du fichier.
 !
-IF (LLVERF) CALL LFIVER_FORT                                &
+IF (LLVERF) CALL LFIVER_MT64                                &
 &                           (FA%LFI, FA%FICHIER(IRANG)%VRFICH,'OFF')
 !
 IF (LLFATA) THEN

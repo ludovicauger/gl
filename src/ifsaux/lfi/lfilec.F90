@@ -15,7 +15,7 @@ INTEGER (KIND=JPLIKB)  KTAB       (KLONG)                     ! IN
 
 IF (.NOT. LFICOM_DEFAULT_INIT) CALL NEW_LFI_DEFAULT ()
 
-CALL LFILEC_FORT                                    &
+CALL LFILEC_MT64                                    &
 &           (LFI, KREP, KNUMER, CDNOMA, KTAB, KLONG)
 
 END SUBROUTINE LFILEC64
@@ -62,7 +62,7 @@ INTEGER (KIND=JPLIKB)  ILONG                                  ! IN
 INUMER     = INT (    KNUMER, JPLIKB)
 ILONG      = INT (     KLONG, JPLIKB)
 
-CALL LFILEC_FORT                                    &
+CALL LFILEC_MT64                                    &
 &           (LFI, IREP, INUMER, CDNOMA, KTAB, ILONG)
 
 KREP       = INT (      IREP, JPLIKM)
