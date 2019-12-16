@@ -82,7 +82,7 @@ SUBROUTINE fl(fid)
 
  IF (glist(fid)%allocated) DEALLOCATE(glist(fid)%key)
  ALLOCATE(glist(fid)%key(knrec-hnrec))
- 
+
  CALL lficas(iret,klun,startrec,ilen,ipos,.TRUE.) 
  CALL lficap(iret,klun,startrec,ilen,ipos,.FALSE.) 
 
@@ -128,6 +128,12 @@ SUBROUTINE fl(fid)
 
   nfound = 0
   CALL lfinfo(iret,klun,startrec_fbuf,ilen,ipos)
+!
+! Rewind file
+! The next call to LFICAS/LFILAS will apply to the first record
+!
+  CALL LFIPOS(IRET,KLUN)
+
   CHECK_LOOP : DO 
 
     CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
