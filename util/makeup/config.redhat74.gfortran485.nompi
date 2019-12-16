@@ -10,15 +10,13 @@ BYTESWAPIO=-fconvert=big-endian
 MOD=mod
 
 FOPT=-O0 -fbacktrace -fno-second-underscore -fbounds-check -Wall -pedantic-errors -pedantic \
-     -finit-integer=-666 -finit-real=snan -finit-logical=false
+     -finit-integer=-666 -finit-real=snan -finit-logical=false -Wno-tabs
 
 COPT=-O0 -rdynamic
 
 CDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES
 FDEFS=-DLINUX -DCNL -DLITTLE -DLITTLE_ENDIAN -DHIGHRES -DADDRESS64 -DPOINTER_64 -D_ABI64 -DBLAS -DSTATIC_LINKING -DNO_CURSES \
--Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DSFX_NC -DGRIB_API_1 -DOLDBUFR -DUSE_SODA -DUSE_NETCDF
-
-DALADIN=-DALADIN -DPREC32
+-Din_surfex -DSFX_ARO -DSFX_ASC -DSFX_OL -DSFX_TXT -DSFX_FA -DSFX_LFI -DSFX_NC -DGRIB_API_1 -DOLDBUFR -DUSE_SODA
 
 CC=gcc -g -fpic
 CCFLAGS=$(COPT) $(CDEFS)
@@ -40,25 +38,25 @@ LDFLAGS=-Wl,-M -Wl,-export-dynamic
 MPIDIR_INCL=$(ROOT)/../util/auxlibs/dummies_006/mpidummy/
 
 # ECCODES
-ECCODES         := $(HOME)/local/eccodes-2.8.0
+ECCODES         := $(HOME)/local/eccodes-2.12.5_gfortran_7.3.1
 ECCODES_INCLUDE := -I$(ECCODES)/include
 ECCODES_LIB     := -L$(ECCODES)/lib -leccodes_f90 -leccodes -Wl,-rpath=$(ECCODES)/lib
 
-# NETCDF
-NETCDFINC=-I/usr/include
-NETCDFLIB=-L/usr/lib64 -lnetcdf
+NETCDF          := /home/a000864/local/eoins_netcdf/4.7.1/gnu/7.3.1
+NETCDF_INCLUDE  := -I$(NETCDF)/include/
+NETCDF_LIB      := -L$(NETCDF)/lib64 -lnetcdf
 
-#HDF5 (h5fc -show)
-HDF5_INCLUDE    := -I/usr/include
-HDF5_LIB        := -lhdf5_fortran -lhdf5
+HDF5 := /home/a000864/local/eoins_hdf5/hdf5/1.10.2/gnu/7.3.1
+HDF5_INCLUDE    := -I$(HDF5)/include
+HDF5_LIB        := -L$(HDF5)/lib -lhdf5_fortran -lhdf5
 
 
-INCLDIRS=-I/usr/lib64/gfortran/modules/ $(NETCDF_INCLUDE) $(HDF5_INCLUDE) $(ECCODES_INCLUDE)
+INCLDIRS=$(ECCODES_INCLUDE) $(NETCDF_INCLUDE) $(HDF5_INCLUDE)
 
 # External modules
-EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,odb_c_binding,globvar1
+EXTMODS=eccodes,grib_api,netcdf,hdf5,h5lt,iso_c_binding,odb_c_binding,globvar1
 
-SYSLIBS=-llapack -lblas -lnetcdf -lnetcdff -lmpi_serial -lhdf5_fortran -lhdf5 $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB)
+SYSLIBS=-llapack -lblas -lmpi_serial $(ECCODES_LIB) $(NETCDF_LIB) $(HDF5_LIB)
 
 RANLIB=ranlib
 
