@@ -159,11 +159,11 @@
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       ENDIF
       IF ( key%pos == -1 ) THEN
-        CALL print_grib_api_key('Not found:',key)
+        WRITE(6,*)'Not found:',key%faname
         fpoint = err_ind
       ELSE
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
-        CALL print_grib_api_key('Found:',key)
+        CALL print_grib_api_key('Found:',key,.FALSE.)
         fpoint = fldwrk(1:nx,1:ny)
         IF ( ipar == 2 ) THEN
           IF (MAXVAL(fpoint) < 100._jprb ) fpoint = EXP(fpoint)
@@ -313,7 +313,7 @@
         CALL print_grib_api_key('Found:',key)
       ELSE
         t(:,:,nlev) = err_ind
-        CALL print_grib_api_key('Not found:',key)
+        WRITE(6,*)'Not found:',key%faname
       ENDIF
 
      ENDIF
@@ -331,7 +331,7 @@
         CALL print_grib_api_key('Found:',key)
        ELSE
         hydro(:,:,ipar) = err_ind
-        CALL print_grib_api_key('Not found:',key)
+        WRITE(6,*)'Not found:',key%faname
        ENDIF
       ENDIF
 
@@ -347,15 +347,17 @@
          WRITE(6,*)'Not enough information to calculate visibility'
       ENDIF
     ENDIF
-    IF (ALL( ps(:,:)  -err_ind>1.e-6) .AND. &
-     &  ALL(tcc(:,:,:)-err_ind>1.e-6) .AND. &
-     &  ALL(  t(:,:,:)-err_ind>1.e-6) .AND. &
-        .NOT. is_analysis             .AND. &
-        icb /= 1 .AND. in75 /= 1 ) THEN
+
+    IF ( icb /= 1 .AND. in75 /= 1 ) THEN
+     IF (ALL( ps(:,:)  -err_ind>1.e-6) .AND. &
+      &  ALL(tcc(:,:,:)-err_ind>1.e-6) .AND. &
+      &  ALL(  t(:,:,:)-err_ind>1.e-6) .AND. &
+         .NOT. is_analysis ) THEN
         icb = 0
         in75 = 0
-    ELSE
+     ELSE
       WRITE(6,*)'Not enough information to calculate cloud base and clouds below 7500m'
+     ENDIF
     ENDIF
 
     !
@@ -452,7 +454,7 @@
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       END SELECT 
       IF ( key%pos == -1 ) THEN
-          CALL print_grib_api_key('Not found:',key)
+          WRITE(6,*)'Not found:',key%faname
           accprt = err_ind
       ELSE
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
@@ -543,10 +545,10 @@
      IF ( input_format == 'FA' ) THEN 
        CALL soft_check_key_name(lsmkey,glist(fid)%key,glist(fid)%nkey)
      ELSE
-     lsmkey%tri = -1
-     lsmkey%endstep = -1
-     CALL fill_grib_info(gid,lsmkey)
-     CALL soft_check_key(lsmkey,glist(fid)%key,glist(fid)%nkey)
+      lsmkey%tri = -1
+      lsmkey%endstep = -1
+      CALL fill_grib_info(gid,lsmkey)
+      CALL soft_check_key(lsmkey,glist(fid)%key,glist(fid)%nkey)
      ENDIF
      IF (lsmkey%pos /= -1 ) THEN
        CALL aread(fid,geo%nlon,geo%nlat,lsmkey,fldwrk)
@@ -556,7 +558,7 @@
        mask = ( frland >= land_limit )
        found_lsm = .TRUE.
      ELSE
-       CALL print_grib_api_key('Not found:',lsmkey)
+       WRITE(6,*)'Not found:',key%faname
      ENDIF
     ENDIF
 
@@ -576,6 +578,7 @@
      SELECT CASE(ipar)
       CASE(1)
        key%faname = 'SURFTEMPERATURE'
+       key%tri = -1
        fpoint => ts
       CASE(2)
        key%faname = 'SURFNEBUL.TOTALE'
@@ -600,6 +603,7 @@
       CALL fill_grib_info(gid,key)
       CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       IF ( key%pos == -1 ) THEN
+         WRITE(6,*)'Not found:',key%faname
          fpoint = err_ind
       ELSE
          CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
@@ -651,6 +655,8 @@
 !
       IF ( ivisibility == 0 .AND. &
      &     ANY ( ABS (vis(:,:) - err_ind) < 1.e-6_jprb)) THEN
+
+        WRITE(6,*)'Calculate visibility'
 
         pf = afull(nlev) + bfull(nlev)*ps
         IF ( ALL ( ABS (hydro(:,:,5) - err_ind) < 1.e-6_jprb)) THEN
@@ -741,6 +747,7 @@
      IF ( icb == 0 .AND. &
      &     ANY ( ABS ( cb(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
+        WRITE(6,*)'Calculate cloud base'
         cbgeo = geo
         cbgeo%nlon = nx
         cbgeo%nlat = ny
@@ -751,6 +758,7 @@
       IF ( in75 == 0 .AND. &
      &     ANY ( ABS ( n75(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
+        WRITE(6,*)'Calculate clouds below 7500m'
         cbgeo = geo
         cbgeo%nlon = nx
         cbgeo%nlat = ny
