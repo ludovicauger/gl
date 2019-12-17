@@ -499,6 +499,11 @@ SUBROUTINE any2harm(infile,outfile)
  ! Check level 1 and assume the same for the other levels
  !
 
+ surfkey%tri     = -1
+ surfkey%pdtn    = -1
+ surfkey%endstep = -1
+ surfkey%member  = -1
+
  DO jj=5,npar_mlev
 
    surfkey%shortname = mlevkey(jj)%shortname
@@ -509,7 +514,6 @@ SUBROUTINE any2harm(infile,outfile)
    ELSE
      surfkey%levtype   = 'hybrid'
    ENDIF
-   surfkey%tri       = readkey(ii_ps)%tri
 
    CALL soft_check_key(surfkey,glist(gid)%key,glist(gid)%nkey)
 
