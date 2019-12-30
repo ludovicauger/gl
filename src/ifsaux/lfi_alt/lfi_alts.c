@@ -1170,7 +1170,7 @@ static void lficap_alts (LFICAP_ARGS_DECL)
   int iart = seek_rc (fh, -1);
   DRHOOK_START ("lficap_alts");
 
-  *KREP  = 0;
+  *KREP   = 0;
   memset (CDNOMA, ' ', CDNOMA_len);
 
   if (iart < 0)
@@ -1183,6 +1183,8 @@ static void lficap_alts (LFICAP_ARGS_DECL)
   *KLONG  = fh->idx[iart].len;
   *KPOSEX = fh->idx[iart].pos;
   
+  memcpy (CDNOMA, fh->idx[iart].name, minARTN (CDNOMA_len)); 
+
   if (CDNOMA_len < lfi_fstrlen (fh->idx[iart].name, ARTNLEN))
     {
       *KREP = -24;

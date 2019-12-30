@@ -128,11 +128,6 @@ SUBROUTINE fl(fid)
 
   nfound = 0
   CALL lfinfo(iret,klun,startrec_fbuf,ilen,ipos)
-!
-! Rewind file
-! The next call to LFICAS/LFILAS will apply to the first record
-!
-  CALL LFIPOS(IRET,KLUN)
 
   CHECK_LOOP : DO 
 

@@ -1455,31 +1455,34 @@ static void lficap_altm (LFICAP_ARGS_DECL)
   int iart = seek_rc (fh, -1);
   DRHOOK_START ("lficap_altm");
   
-  memset (CDNOMA, ' ', CDNOMA_len);
   *KREP = 0;
+  memset (CDNOMA, ' ', CDNOMA_len);
       
   if (iart < 0)
     {
-      *KLONG = 0;
+      *KLONG  = 0;
       *KPOSEX = 0;
       goto end; 
     } 
 
+  /* Look for article len & pos in sub-file */
   {
-    int ifh = fh->aidx[iart].ifh;
+    integer64 ifh = fh->aidx[iart].ifh;
     lfi_altm_fh_fidx_t fhr = getfhr (fh, ifh);
-    integer64 * KNUMER = &fhr.inumer;
+    /* Argument list */
     character CDNOMA[ARTNLEN];
+    integer64 * KNUMER = &fh->fidx[ifh].inumer;
     character_len CDNOMA_len = ARTNLEN;
     void * LFI = fhr.als->data;
 
-    memcpy (CDNOMA, fh->aidx[iart].namf, minARTN (CDNOMA_len));
+    memcpy (CDNOMA, fh->aidx[iart].namf, ARTNLEN);
     fhr.als->cb->lfinfo (LFINFO_ARGS_LIST);
     if ((*KREP != 0) || ((*KLONG == 0) && (*KPOSEX == 0)))
       lfi_abor ("Internal error in unit %lld, `%s'", fh->inumer, fh->cnomf);
   }
 
   memcpy (CDNOMA, fh->aidx[iart].name, minARTN (CDNOMA_len));
+
   if (CDNOMA_len < lfi_fstrlen (fh->aidx[iart].name, ARTNLEN))
     {
       *KREP = -24;
