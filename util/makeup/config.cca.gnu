@@ -88,7 +88,7 @@ SFX_FCFLAGS=-DARO=aro -DOL=ol -DASC=asc -DTXT=txt -DFA=fa -DLFI=lfi
 AUXSOURCES=sources.crayxt
 
 # comma-separated list of external module references
-EXTMODS=grib_api,netcdf,hdf5,iso_c_binding,globvar1
+EXTMODS=eccodes,grib_api,netcdf,hdf5,h5lt,iso_c_binding,globvar1
 
 NPES=12
 
