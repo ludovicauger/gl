@@ -18,6 +18,7 @@ PROGRAM LSMIX
 ! ---------
 !   ABOR1
 !   ECHIEN
+!   ERIEN
 !   ELLIPS
 !   FACILE
 !   FADIES
@@ -219,7 +220,7 @@ DO JF=1,JPFILES
      EXIT
   ENDIF
 
-  ! open file
+  ! Open file
   CLF = CLFNAME(JF)
   IMAX=1
   CALL FAITOU(IREP,IUL(JF),.TRUE.,CLF,'OLD',.FALSE.,.FALSE.,0,IMAX,&
@@ -257,22 +258,17 @@ DO JF=1,JPFILES
   WRITE(CLVT(JF),'(I4.4,''-'',I2.2,''-'',I2.2,1X,I2.2,'':'',I2.2)') &
    & IYEAR,IMONTH,IDAY,IHOUR,IMIN
 
-  ! check framework
+  ! Check framework
   IF (JF == 1) THEN
-    ! get dimensioning from 1st opened file
-    IINF=1
+    ! Get dimensioning from 1st opened file
+    CALL ERIEN(CLFRAME(JF),ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,&
+    & ZSINLA,INIVER,ZREF,ZVALH,ZVBH,ZEPS,JPULOUT)
   ELSE
-    ! check dimensioning against 1st opened file
-    IINF=0
+    ! Check dimensioning against 1st opened file
+    CALL ECHIEN(CLFRAME(JF),ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,&
+    & ZSINLA,INIVER,ZREF,ZVALH,ZVBH,0,ZEPS,JPULOUT)
   ENDIF
-  CALL ECHIEN(CLFRAME(JF),ITYPTR,LLMAP,ITRONC,INLATI,INXLON,INLOPA,&
-   & ZSINLA,INIVER,ZREF,ZVALH,ZVBH,IINF,ZEPS,JPULOUT)
 ENDDO
-
-!!write(jpulout,*) 'ZSINLA: '
-!!do j=1,jpxgeo
-!!   write(jpulout,*) j,zsinla(j)
-!!enddo
 
 IF (L_MIX) THEN
    WRITE(JPULOUT,*) 'VALIDITY TIMES:'

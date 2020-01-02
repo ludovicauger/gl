@@ -1501,9 +1501,9 @@ IF (.NOT.LCANARI) THEN
 
 !MF code
   IF ((.NOT.LECMWF).AND.LIC_OBSERR_COR_RAD1C(INST_ID_CRIS)) THEN
-    IOS=0
     INIU1=NULUSR3
-    OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE='cris_correlation.dat')
+    OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',IOSTAT=IOS, &
+       & FILE='cris_correlation.dat')
     IF (IOS/=0) THEN
       WRITE(NULOUT,*) 'DEFRUN: cris_correlation.dat not present --> no inter chan corr'
       LIC_OBSERR_COR_RAD1C(INST_ID_CRIS)=.FALSE.
@@ -1522,9 +1522,9 @@ IF (.NOT.LCANARI) THEN
   ENDIF
 
   IF ((.NOT.LECMWF).AND.LIC_OBSERR_COR_RAD1C(INST_ID_IASI)) THEN
-    IOS=0
     INIU1=NULUSR3
-    OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',FILE='iasi_correlation.dat')
+    OPEN(INIU1,STATUS='OLD',FORM='FORMATTED',IOSTAT=IOS, &
+       & FILE='iasi_correlation.dat')
     IF (IOS/=0) THEN
       WRITE(NULOUT,*) 'DEFRUN: iasi_correlation.dat not present --> no inter chan corr'
       LIC_OBSERR_COR_RAD1C(INST_ID_IASI)=.FALSE.
