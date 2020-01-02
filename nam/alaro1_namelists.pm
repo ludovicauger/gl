@@ -51,10 +51,8 @@
 %args = (
   NAMARG=>{
    'CNMEXP'=> 'CNMEXP,',
-   'CUSTOP'=> 'CUSTOP',
    'NCONF' => 'NCONF,',
    'NSUPERSEDE' => '1,',
-   'TSTEP' => 'TSTEP',
    'LSLAG' => 'LSLAG',
  },
 ) ;

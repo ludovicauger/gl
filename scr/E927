@@ -101,9 +101,8 @@ sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/CFP3DF=CFP3DF/CFP3DF=${CFP3DF}/g" \
     -e "s/NCONF=NCONF/NCONF=001/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
-    -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+    -e "s/CSTOP=CSTOP/CSTOP=\"t0\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=1./g" \
-    -e "s/UTSTEP=UTSTEP/UTSTEP=1./g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     $NAMELIST > namprov
 

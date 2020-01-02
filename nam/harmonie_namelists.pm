@@ -122,10 +122,14 @@ sub Env_or {
 # Arguments for MASTERODB
 ######################
 %args = (
-  NAMARG=>{
+ NAMARG=>{
    'NCONF' => 'NCONF,',
    'CNMEXP'=> 'CNMEXP,',
    'LSLAG' => 'LSLAG',
+ },
+ NAMRIP=>{
+   'CSTOP' => 'CSTOP',
+   'TSTEP' => 'TSTEP',
  },
 ) ;
 

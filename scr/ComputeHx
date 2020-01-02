@@ -192,7 +192,7 @@ Get_namelist traj4d $NAMELIST
 sed \
     -e "s/NCONF=NCONF/NCONF=002/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"TRAJ\"/g" \
-    -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+    -e "s/CSTOP=CSTOP/CSTOP=\"t0\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/LLINC/$LLINC/" \

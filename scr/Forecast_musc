@@ -55,8 +55,8 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/=LFMREAD/=$LFMREAD/g" \
     -e "s/NCONF=NCONF/NCONF=001/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"MUSC\"/g" \
-    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
-    -e "s/UTSTEP=UTSTEP/UTSTEP=$TSTEP/g" \
+    -e "s/CSTOP=CSTOP/CSTOP=\"h$LL\"/g" \
+    -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
     -e "s/=LGRADSP/=$lgradsp/g" \

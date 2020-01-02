@@ -175,7 +175,7 @@ if [ $DFI == "idfi" ] ; then
        -e "s/=LFAPGD/=$LFAPGD/g" \
        -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
        -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
-       -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
+       -e "s/CSTOP=CSTOP/CSTOP=\"h$LL\"/g" \
        -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
        -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
        -e "s/=LGRADSP/=$lgradsp/g" \
@@ -271,7 +271,7 @@ sed -e "s/BDINT/$TAUS/" \
     -e "s/=LFAPGD/=$LFAPGD/g" \
     -e "s/NCONF=NCONF/NCONF=$NCONF/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"$CNMEXP\"/g" \
-    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h$LL\"/g" \
+    -e "s/CSTOP=CSTOP/CSTOP=\"h$LL\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=$LSLAG/g" \
     -e "s/=LGRADSP/=$lgradsp/g" \

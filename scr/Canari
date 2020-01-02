@@ -234,9 +234,8 @@ sed -e "s/NBPROC/${NPROC}/g" \
     -e "s/=LAESNM/=$LAESNM/" \
     -e "s/NCONF=NCONF/NCONF=701/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"ANAL\"/g" \
-    -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+    -e "s/CSTOP=CSTOP/CSTOP=\"t0\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
-    -e "s/UTSTEP=UTSTEP/UTSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/=NREQIN/=$NREQIN/g" \
     -e "s/=LREQOUT/=$LREQOUT/g" \

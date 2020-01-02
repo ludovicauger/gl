@@ -187,7 +187,7 @@ Get_namelist screen4d $NAMELIST
 sed \
     -e "s/NCONF=NCONF/NCONF=002/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"SCRE\"/g" \
-    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h2\"/g" \
+    -e "s/CSTOP=CSTOP/CSTOP=\"h2\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/LLINC/$LLINC/" \

@@ -208,7 +208,7 @@ Get_namelist minim4d $NAMELIST
 sed \
     -e "s/NCONF=NCONF/NCONF=131/g" \
     -e "s/CNMEXP=CNMEXP/CNMEXP=\"MINI\"/g" \
-    -e "s/CUSTOP=CUSTOP/CUSTOP=\"h2\"/g" \
+    -e "s/CSTOP=CSTOP/CSTOP=\"h2\"/g" \
     -e "s/TSTEP=TSTEP/TSTEP=$TSTEP_4D/g" \
     -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
     -e "s/WRITESLIST/$WRITESLIST/" \
@@ -422,7 +422,7 @@ if [ "$CH_RES_SPEC" = yes ] ; then
       -e "s/NWQBAR=NWQBAR/NWQBAR=$NWQBAR/g" \
       -e "s/NCONF=NCONF/NCONF=131/g" \
       -e "s/CNMEXP=CNMEXP/CNMEXP=\"MIN1\"/g" \
-      -e "s/CUSTOP=CUSTOP/CUSTOP=\"t0\"/g" \
+      -e "s/CSTOP=CSTOP/CSTOP=\"t0\"/g" \
       -e "s/TSTEP=TSTEP/TSTEP=$TSTEP/g" \
       -e "s/LSLAG=LSLAG/LSLAG=.TRUE./g" \
       -e "s/LFORCE=LFORCE/LFORCE=$LFORCE/g" \
