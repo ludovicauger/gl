@@ -502,7 +502,7 @@ SUBROUTINE any2harm(infile,outfile)
  surfkey%tri     = -1
  surfkey%pdtn    = -1
  surfkey%endstep = -1
- surfkey%member  = -1
+ surfkey%member  = bdmember
 
  DO jj=5,npar_mlev
 
