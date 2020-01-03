@@ -1,0 +1,87 @@
+#
+# Mitraillette configuration file for cca (V042018) 
+#
+
+# My binary
+export MY_PRIORITY_MIT_EXE=/scratch/ms/spsehlam/hlam/hm_home/46_cca/bin/MASTERODB
+
+#unchained jobs or not?
+MIT_UNCHAINED_JOB="__mit_unchained_job__"
+
+# where the io_serv tools are
+MIT_INSTALL_DIR=${MIT_INSTALL_DIR:-$PERM/mitraille}
+IO_SERV_TOOLS_DIR=$MIT_INSTALL_DIR/io_serv_tools
+
+HM_CS=${HM_CS-gnu}    # compiling system
+
+REFDIR=${PERM}/mitraille
+
+# Where to store the output files
+WORKDIR=${SCRATCH}
+
+# Where to put your modified job* files, i.e. the chain-files
+# MITRA_HOME is defined in mitraillette.x as your pwd
+
+TMP_LOC=$TMPDIR
+
+# Location of input data: cycle independent data
+# FILE_PATH_DBASE.. for databases to use conf 923.
+# FILE_PATH for other files.
+FILE_PATH=ec:/hirlam/mitraillette/cy46_data
+GCOHOME=/home/mf/dp/marp/martinezs
+FILE_PATH=${FILE_PATH}/anal_mitraille
+FILE_PATH_DILA=${FILE_PATH}/dila
+FILE_PATH_DBASE1=${FILE_PATH}/const/923N/RELIEF_G/GTOPT030
+FILE_PATH_DBASE2=${FILE_PATH}/const/923N/SURFACE_G/version2/i3e
+FILE_PATH_DBASE3=${FILE_PATH}/const/923N/N108/i3e
+FILE_PATH_DBASE5=${FILE_PATH}/const/923N/SURFACE_L/EUROPEb_v1/i3e
+FILE_PATH_DBASE6=${FILE_PATH}/const/923N/CLIM_G/version2/i3e
+FILE_PATH_DBASE8=${FILE_PATH}/const/923N/CLIM_G/ozone/ascii
+FILE_PATH_DBASE9=${FILE_PATH}/const/923N/CLIM_G/aerosols/ascii
+
+# Location of input data: cycle dependent data
+# FILE_PATH_RRTMCST for constant files used in the RRTM radiation scheme.
+# FILE_PATH_ECOCLIMAP for "ecoclimap" files used in SURFEX.
+# FILE_PATH_PGD for databases to make PGD files.
+FILE_PATH_RRTMCST=${FILE_PATH}/const/rrtm_cst/V02
+FILE_PATH_ECOCLIMAP=${FILE_PATH}/const/ecoclimap/V8.0
+FILE_PATH_PGD=${FILE_PATH}/const/mesonh/PGD/V02
+
+# Definition of cp/ecp for files and namelists
+CP=cp
+###ECP=$ECFS_SYS_PATH/ecp.p
+ECP=ecp
+
+# io_serv tools
+# LFITOOLS
+EXEC_IFSAUX_LFITOOLS=${GCOHOME}/tampon/bin/xrd/xr45/xr45t1_lfitools-main.01.IMPI512IFC1601.2y.exe
+#EXEC_IFSAUX_LFITOOLS=$IO_SERV_TOOLS_DIR/xr45t1_lfitools-main.01.IMPI512IFC1601.2y.exe
+# the following two need to export var LFITOOLS (done below)
+# IO POLL, recombining fields after io_serv
+IOPOLL="$IO_SERV_TOOLS_DIR/io_poll"
+# LFI copy, with repacking
+LFICP="$IO_SERV_TOOLS_DIR/lfi_copy -pack -force"
+# LFI move, with repacking
+LFIMV="$IO_SERV_TOOLS_DIR/lfi_move -pack -force"
+
+# Batch and MPI launch definitions
+SUBMIT=qsub
+MPILAUNCH="aprun -cc cpu -ss -n __ntasks_tot__"
+MBX_SIZE=640000000
+NCOMBFLEN=1800000
+MP_TYPE=2
+export OMP_NUM_THREADS=__nb_threads__
+
+# Other HOST dependent environment variables should be defined here
+
+  # Load appropriate modules for cca
+  [[ -s ${REFDIR}/protojobs/cca/choose_PrgEnv.cca ]] && \
+  source ${REFDIR}/protojobs/cca/choose_PrgEnv.cca ${HM_CS}
+
+  #reset GRIB_API samples
+#  export GRIB_SAMPLES_PATH=/usr/local/apps/grib_api/1.12.3/GNU/48/ifs_samples/grib1
+	
+  # recognize ECFS
+  export ECFS_SYS_PATH=/usr/local/apps/ecfs/2.0.13rc2	    
+
+export LFITOOLS=$EXEC_IFSAUX_LFITOOLS

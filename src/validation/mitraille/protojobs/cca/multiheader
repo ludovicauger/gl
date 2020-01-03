@@ -1,0 +1,11 @@
+#!/bin/ksh
+#PBS -N __jobname__
+#PBS -q np
+#PBS -S /usr/bin/ksh
+#PBS -m n
+#PBS -v OMP_NUM_THREADS=__nb_threads__
+#PBS -l EC_total_tasks=__ntasks_tot__
+#PBS -l EC_tasks_per_node=__ntasks_tot__/__nb_nodes__
+#PBS -l EC_threads_per_task=__nb_threads__
+#PBS -o __jobname__.o%j
+#PBS -j oe
