@@ -76,6 +76,8 @@
                            L3_FCTI_NHE_SL2_VFD_ADIAB_GWADV2_PCF_FROC.pjob     60000Mb        10    10       0000    0008    0002    0010
                            L3_FCST_NHE_SL2_VFE_ADIAB_GWADV2_PCF_FROC.pjob     60000Mb        10    10       0000    0008    0002    0010
                            L3_FCTI_NHE_SL2_VFE_ADIAB_GWADV2_PCF_FROC.pjob     60000Mb        10    10       0000    0008    0002    0010
+                           L3_FCTI_NHE_SL2_VFD_ADIAB_NGWADV2_PCF_FROC.pjob    60000Mb        10    10       0000    0008    0002    0010
+                           L3_FCTI_NHE_SL2_VFE_ADIAB_NGWADV2_PCF_FROC.pjob    60000Mb        10    10       0000    0008    0002    0010
 # ---     Former AN1T NHQE:
                            L3_FCST_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_FROC.pjob     60000Mb        10    10       0000    0008    0002    0010
                            L3_FCTI_NHQ_SL2_VFD_ADIAB_RDBBC2_PCC_FROC.pjob     60000Mb        10    10       0000    0008    0002    0010
@@ -156,6 +158,7 @@
                L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCF_AROMALP1300.pjob     60000Mb        30    30       0000    0064    0016    0010
                       L3_FCST_HYD_SL2_VFD_AROPHYSFEX_MAD_AROMALP1300.pjob     60000Mb        30    30       0000    0064    0016    0010
                           L3_FCST_HYD_SL2_VFD_AROPHYSFEX_AROMALP1300.pjob     60000Mb        30    30       0000    0064    0016    0010
+                     L3_FCST_HYD_SL2_VFD_AROPHYSFEX_REST_AROMALP1300.pjob     60000Mb        30    30       0000    0064    0016    0010
          L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMADIOS_AROMALP1300.pjob     60000Mb        30    30       0004    0064    0016    0010
         L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCCMADIOSH_AROMALP1300.pjob     60000Mb        30    30       0004    0064    0016    0010
             L3_FCST_NHE_SL2_VFD_AROPHYSFEX_GWADV2_PCFMAD_AROMALP1300.pjob     60000Mb        30    30       0000    0064    0016    0010

@@ -107,7 +107,7 @@ MITRA_HOME=`pwd`
 
 # Rename any digits in hostname (translating "hpce0105" to "hpce")
 ## HOST=`uname -n | tr -d "[:digit:]"`
-HOST=$STATION
+HOST=${STATION-cca}
 
 # Copy arguments
 
@@ -115,6 +115,7 @@ CYCLE=$1
 PRO_FILE=$2
 
 # Get the configuration
+MIT_INSTALL_DIR=${MIT_INSTALL_DIR:-$PERM/mitraille}
 if [ ! -n "$MIT_INSTALL_DIR" ] ; then
  echo "variable MIT_INSTALL_DIR must be defined and exported in your environment"
  echo " for example: export MIT_INSTALL_DIR=\${HOME}/mitraille (in your ~/.bash_profile)"
@@ -271,6 +272,7 @@ COMMENT=$3
   NTASKS=$(( $NTASKS_TOT - $NPROC_IO ))                       # matches with namelist variable "NPROC"
   cat $MULTIHEADER $REF_JOBSDIR/$HOST/config_${CYCLE} $JOB $JOBTRAILER | \
   sed  -e "s/__jobname__/O${CODE_NAME}/" \
+       -e "s/__ntasks_tot__\/__nb_nodes__/$((NTASKS_TOT/NBNODES))/" \
        -e "s/__ntasks_tot__/${NTASKS_TOT}/g" -e "s/__ntasks__/${NTASKS}/" -e "s/__nb_proc_io__/${NPROC_IO}/" \
        -e "s/__nb_nodes__/${NBNODES}/" \
        -e "s/__nb_threads__/${NBTHREADS}/" \
@@ -330,6 +332,7 @@ NB_THREADS_END=`echo $job_nthreads | awk '{printf("%d",$0)}'`
 sed  -e "s/__jobname__/endjob/" \
      -e "s/__job_maxmem__/${job_maxmem}/" -e "s/__nb_threads__/${NB_THREADS_END}/" \
      -e "s/__job_walltime__/${job_walltime}/" -e "s/__job_cputime__/${job_cputime}/" \
+     -e "s/__ntasks_tot__\/__nb_nodes__/$((NBPROCS_END/NBNODES_END))/" \
      -e "s/__ntasks_tot__/${NBPROCS_END}/" \
      -e "s/__nb_nodes__/${NBNODES_END}/" \
      $MULTIHEADER > job_end.x${MITRA_PID}
@@ -428,7 +431,7 @@ echo "\n **M_INFO   ** Making scripts for validation \n" | tee -a ${LOG_MIT}
 # 2. Preparation of all the scripts for validation 
 #---------------------------------------------------------------------------------------------------------
 
-nam_path=$(echo ${REF_NAMDIR}/${cycle} | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
+nam_path=$(echo ${REF_NAMDIR} | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
 mitra_home=$(echo ${MITRA_HOME} | sed -e 's/\//\\\//g' -e 's/\$/\\\$/g')
 #
 echo "\n **M_INFO   ** Chaining validation jobs for cycle $CYCLE \n" | tee -a ${LOG_MIT}
