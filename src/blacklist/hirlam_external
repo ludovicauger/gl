@@ -39,10 +39,6 @@ const constant = 2;
 const experimental = 3;
 const whitelist = 4;
 
-! ODB constants
-const rmdi = -2147483647.0;
-const nmdi = 2147483647.0;
-
 ! OBSTYP :
 const synop = 1;
 const airep = 2;
@@ -95,6 +91,7 @@ const airs = 11;
 const iasi = 16;
 const atms = 19;
 const saphir = 34;
+const gmi = 71;
 const meteosat = 20;
 const goesimg  = 22;
 const mtsatimg = 24;
@@ -102,11 +99,13 @@ const cris = 27;
 const envisat  = 60;
 const msg = 21;
 const msg_hr = 29;
+const abi = 44;
+const ahi = 56;
 const mwhs2 = 73;
+const mtvzagy = 76;
 const amsre = 17;
 const amsr2 = 63;
 const tmi = 9;
-const gmi = 71;
 const ssmis = 10;
 const windsat = 30;
 const mwri = 43;
@@ -231,6 +230,10 @@ const tovsland = 0.01;
 const satobland = 0.0;
 const scattland = 0.0;
 
+!SATZAMASK
+const satobsatza = 62.;
+const satobsatza_54 = 56.;
+
 !ICEMASK
 const scattsst = 272.15;
 
@@ -275,6 +278,9 @@ const mtsatvis=5;
 
 !MODEL TOP threshold (in hPa)
 const arometop_thld=0.5;
+
+! Internal variables
+qi=0;
 
 ! External variables (non-special, i.e. related to obs. header & model fields)
 external obstyp;       !  1) = 'OBSTYP'  ! observation type
@@ -347,6 +353,7 @@ external elevation is SPECIAL;     !12) = 'ELEVATION'    ! antenna elevation for
 external winchan_dep2 is SPECIAL;  !13) = 'WINCHAN_DEP2' ! alternative window channel dep
 external tausfc is SPECIAL;        !14) = 'TAUSFC'       ! channel surface transmittance
 external csr_pclear is SPECIAL;    !15) = 'CSR_PCLEAR'   !
+external azimuth is SPECIAL;       !16) = 'AZIMUTH'      ! azimuth for radar
 
 !===========================================================================
 
