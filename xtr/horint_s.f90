@@ -1,6 +1,6 @@
       subroutine horint_s(nx,ny,np,mp,                                  &
      &                   ps,pmsl,ntotal,vis,q2m,td2m,                   &
-     &                   cb,lc,n75,                                     &
+     &                   cb,lc,n75,patch,                               &
      &                   t2m,rh2m,u10m,v10m,accprt,                     &
      &                   fis,mask,                                      &
 
@@ -13,7 +13,7 @@
      &                   llat,llon,                                     &
      &                   inside_obs,                                    &
      &                   pmsl_obs,pss_obs,ntotal_obs,vis_obs,q2m_obs,   &
-     &                   cb_obs,lc_obs,n75_obs,                         &
+     &                   cb_obs,lc_obs,n75_obs,patch_obs,               &
      &                   td2m_obs,t2m_obs,rh2m_obs,                     &
      &                   u10m_obs,v10m_obs,                             &
      &                   accprt_obs,fis_obs,                            &
@@ -51,6 +51,7 @@
       real(kind=jprb) pmsl(nx,ny),                                      &
      &       ps(nx,ny),                                                 &
      &      fis(nx,ny),                                                 &
+     &    patch(nx,ny,1:mp),                                            &
      &      t2m(nx,ny,0:mp),                                            &
      &     td2m(nx,ny,0:mp),                                            &
      &      q2m(nx,ny,0:mp),                                            &
@@ -78,6 +79,7 @@
       real(kind=jprb)  fis_obs(maxobs),                                 &
      &     pmsl_obs(maxobs),                                            &
      &     pss_obs(maxobs),                                             &
+     &     patch_obs(maxobs,1:mp),                                      &
      &      t2m_obs(maxobs,0:mp),                                       &
      &     td2m_obs(maxobs,0:mp),                                       &
      &      q2m_obs(maxobs,0:mp),                                       &
@@ -334,6 +336,26 @@
         end do
         pss_obs(1:nobs) = ps_obs(1:nobs)
       endif
+
+      DO i=1,np
+
+        ! Modify mask to exclude points with no
+        ! information for this patch
+        WHERE(ABS( patch(:,:,i) - err_ind ) > 1.e-6) 
+         mask2 = .TRUE.
+        ELSEWHERE
+         mask2 = .FALSE.
+        ENDWHERE
+        mask2 = (mask2 .AND. mask )
+       
+        CALL setup_weights(1,obsgeo,modgeo,mask2)
+
+       CALL interpolate(order,                                          &
+     &      modgeo%nlon,modgeo%nlat,patch(:,:,i),                       &
+     &      nobs,1,patch_obs(1:nobs,i))
+
+      ENDDO
+
 
       CALL clear_interpol
 !

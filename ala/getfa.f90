@@ -3,7 +3,7 @@
      &            t2m,rh2m,u10m,v10m,gus6,accprt, &
      &            vis,tmin,tmax,mslp, &
      &            ntotal,mask,land_limit, &
-     &            lc,cb,n75, &
+     &            lc,cb,n75,patch, &
      &            fip,tp,qp,rhp,up,vp, &
      &            pres_t,nlev_t, &
      &            key, &
@@ -34,12 +34,13 @@
 !
 !-------------------------------------------------------------------
       CHARACTER(LEN=12), PARAMETER :: &
-      patch_name(6) = (/'T2M_P   ', &
+      patch_name(7) = (/'T2M_P   ', &
                       & 'HU2M_P  ', &
                       & 'ZON10M_P', &
                       & 'MER10M_P', &
                       & 'T2MMIN_P', &
-                      & 'T2MMAX_P'/)
+                      & 'T2MMAX_P', &
+                      & 'PATCH   '/)
 !
 !    0.1  INPUT AND OUTPUT PARAMETERS
 !
@@ -56,6 +57,7 @@
      REAL(KIND=jprb), TARGET :: &
      &      ts(nx,ny), ntotal(nx,ny),&
      &     fis(nx,ny),         PS(nx,ny), &
+     &  patch(nx,ny,mp), &
      &    mslp(nx,ny), &
      &     lc(nx,ny), &
      &     tcc(nx,ny,NLEV), &
@@ -364,7 +366,7 @@
     ! Screen level parameters
     !
 
-    DO ipar=1,16
+    DO ipar=1,18
 
      SELECT CASE(ipar)
       CASE(1)
@@ -379,7 +381,7 @@
       CASE(4)
        key%faname = 'CLSVENT.MERIDIEN'
        fpoint => v10m(:,:,0)
-      CASE(5:16)
+      CASE(5:18)
        j=MOD((ipar-5),2)+1
        k=INT((ipar-5)/2)+1
        SELECT CASE(TRIM(patch_name(k)))
@@ -393,8 +395,14 @@
          fpoint => v10m(:,:,j)
         CASE('T2MMIN_P')
          fpoint => tmin(:,:,j)
+         key%tri = 2
         CASE('T2MMAX_P')
          fpoint => tmax(:,:,j)
+         key%tri = 2
+        CASE('PATCH')
+         fpoint => patch(:,:,j)
+         key%tri     = -1
+         key%endstep = -1
        END SELECT
        key%faname = 'X000'//TRIM(patch_name(k))
        WRITE(key%faname(2:4),'(I3.3)')j
