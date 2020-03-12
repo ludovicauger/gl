@@ -14,7 +14,7 @@ SUBROUTINE limit_rh(nx,ny,nz,af,bf,ps,t,q)
   INTEGER(KIND=jpim) :: i,j,k,toplev
   REAL(KIND=jprb) :: zrh(nx,ny,nz), zqsat
   REAL(KIND=jprb),PARAMETER :: psref = 1.0E5_jprb
-  REAL(KIND=jprb),PARAMETER :: ptop = 9.0E3_jprb
+  REAL(KIND=jprb),PARAMETER :: ptop = 3.0E4_jprb
   REAL(KIND=jprb),PARAMETER :: qlim = 1.0e-6_jprb
   REAL(KIND=jprb),PARAMETER :: rhmin = 0.05_jprb
   REAL(KIND=jprb),PARAMETER :: rhmax = 1.15_jprb
