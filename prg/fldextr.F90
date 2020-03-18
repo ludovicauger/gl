@@ -27,7 +27,7 @@
       USE grib_api_list,    ONLY : glist,lgribprint,clear_grib_api_head
       USE namelist_control, ONLY : printlev,polster_projlat,            &
      &                             input_format,                        &
-     &                             rmisval
+     &                             rmisval,lignore_shortname
 #ifdef ALADIN
       USE glspectral,       ONLY : clear_spectral
 #endif
@@ -179,7 +179,7 @@
 !
 
       INTEGER(KIND=jpim) :: j,jlev,k,kk,nlev_first,nfile,npatch, &
-                            scale_time
+                            scale_time,screen_lvl_file
 !
       CHARACTER(len=100) :: filnam
       CHARACTER(len=7) :: filex
@@ -235,7 +235,7 @@
      &                model,iexclude,land_limit,lmrgp,                  &
      &                scan_radius,polster_projlat,lhcorr,               &
      &                search_radius,input_format,toplev,                &
-     &                is_analysis
+     &                is_analysis,screen_lvl_file
 
 !-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -273,6 +273,9 @@
 
       rmisval = err_ind
       is_analysis = .FALSE.
+      lignore_shortname = .TRUE.
+
+      screen_lvl_file = -1
 !
       inquire(file=fldname,exist=lnamex)
 !
@@ -541,7 +544,7 @@
      &            err_ind,found_lsm,                                    &
      &            gid,(model==3),is_analysis,                           &
      &            found_any_plev,found_any_mlev,                        &
-     &            found_patch,nfile)
+     &            found_patch,nfile,screen_lvl_file)
 
          ts_t = ts
          first_file=.FALSE.

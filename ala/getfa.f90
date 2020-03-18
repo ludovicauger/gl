@@ -11,7 +11,7 @@
      &            err_ind,found_lsm, &
      &            fid,larome,is_analysis, &
      &            found_any_plev,found_any_mlev, &
-     &            found_patch,nfile)
+     &            found_patch,nfile,screen_lvl_file)
 
 
 !
@@ -44,7 +44,8 @@
 !
 !    0.1  INPUT AND OUTPUT PARAMETERS
 !
-      INTEGER(KIND=jpim) nlev,nx,ny,mp,nfile,nlev_t,i,j,k
+      INTEGER(KIND=jpim) nlev,nx,ny,mp,nfile,nlev_t,i,j,k, &
+     &                   screen_lvl_file
       LOGICAL larome,found_any_plev,found_any_mlev,found_patch, &
               is_analysis
       REAL(KIND=jprb) :: &
@@ -90,7 +91,7 @@
      &                   ilev,ierr
 
       LOGICAL :: mask(nx,ny),found_lsm, &
-                 rotate_winds_patch
+                 rotate_winds_patch,readme
 
       INTEGER, SAVE :: ivisibility,icb,in75
       LOGICAL, SAVE :: rotate_winds
@@ -362,6 +363,7 @@
      ENDIF
     ENDIF
 
+    IF ( .NOT. is_analysis .OR. ( is_analysis .AND. nfile >= screen_lvl_file ) ) THEN
     !
     ! Screen level parameters
     !
@@ -443,6 +445,7 @@
      ENDIF
 
     ENDDO
+    ENDIF
 !
     AROME_CHECK : IF ( larome ) THEN
 
@@ -583,11 +586,13 @@
 
     DO ipar=1,5
 
+     readme = (.NOT. is_analysis )
      SELECT CASE(ipar)
       CASE(1)
        key%faname = 'SURFTEMPERATURE'
        key%tri = -1
        fpoint => ts
+       readme = .TRUE.
       CASE(2)
        key%faname = 'SURFNEBUL.TOTALE'
        fpoint => ntotal
@@ -607,7 +612,7 @@
        key%tri = 0
      END SELECT
 
-     IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
+     IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb) .AND. readme ) THEN
       CALL fill_grib_info(gid,key)
       CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       IF ( key%pos == -1 ) THEN
@@ -625,7 +630,7 @@
 !
 !*             5.11  Max wind gust
 !
-      IF ( ANY ( ABS (gus6(:,:) - err_ind) < 1.e-6_jprb)) THEN
+      IF ( ANY ( ABS (gus6(:,:) - err_ind) < 1.e-6_jprb) .AND. .NOT. is_analysis ) THEN
 
         key%faname = 'CLSU.RAF.MOD.XFU'
         key%tri = 2
