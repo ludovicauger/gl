@@ -32,7 +32,7 @@ SUBROUTINE print_tab4wiki(config)
   TYPE(geometry) :: geo
 
 #ifndef ALADIN
-  LOGICAL :: issurfex .FALSE.
+  LOGICAL :: issurfex=.FALSE.
 #endif
 
 !------------------------------------------------------------------------

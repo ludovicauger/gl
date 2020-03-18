@@ -554,16 +554,16 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
  ! copy the time information from the file
  !
 
+ readkey(ii_geo)%endstep = -1
+ readkey(ii_geo)%tri     = -1
+ readkey(ii_geo)%pdtn    = -1
+ readkey(ii_geo)%member  = -1
+
  uid = gid
  IF ( ext_bd_oro ) THEN
    uid = oid
    IF ( bdmember /= -1 ) readkey(ii_geo)%member = 0
  ENDIF
-
- readkey(ii_geo)%endstep = -1
- readkey(ii_geo)%tri     = -1
- readkey(ii_geo)%pdtn    = -1
- readkey(ii_geo)%member  = -1
 
  DO i=1,2
 
