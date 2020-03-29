@@ -35,6 +35,7 @@ MODULE output_control
   USE typez,            ONLY : geometry
   USE grib_api_list,    ONLY : glist
   USE grib_api, ONLY : grib_open_file
+  USE namelist_control, ONLY : printlev
 
   IMPLICIT NONE
 
@@ -81,7 +82,7 @@ MODULE output_control
 
   END SELECT
 
-  WRITE(6,*)'Setup output for low mem output stream'
+  IF ( printlev > 0 ) WRITE(6,*)'Setup output for low mem output stream'
 
  END SUBROUTINE setup_output
 

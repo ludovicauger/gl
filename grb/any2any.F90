@@ -71,7 +71,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Local
 
  INTEGER(KIND=jpim) :: i,j,jj,iret, &
-            fid,ounit,              &
+            fid,oid,                &
             nreadkey,npppkey,       &
             u_ind,v_ind,            &
             uv_rot_cnt,nlev
@@ -105,7 +105,6 @@ SUBROUTINE any2any(infile,outfile)
             has_surfex_winds
 
  ! ----------------------------------------------------------------
- ounit = 31
 
  low_mem = .FALSE.
  keep_rotate = .TRUE.
@@ -222,7 +221,7 @@ SUBROUTINE any2any(infile,outfile)
            )
 
  IF ( low_mem ) THEN
-    CALL setup_output(outfile,infile,output_format,ounit,outgeo)
+    CALL setup_output(outfile,infile,output_format,oid,outgeo)
     IF ( rot_diff ) CALL setup_uv_buffer(outgeo%nlon,outgeo%nlat,nreadkey,readkey)
  ENDIF
 
@@ -444,12 +443,12 @@ SUBROUTINE any2any(infile,outfile)
                (readkey(j)%shortname == 'v')) .AND.            &
                 readkey(j)%levtype /= 'surface' .AND.          &
                 rot_diff  )                                    &
-         CALL check_uv_buffer(glist(ounit)%unit,output_format, &
+         CALL check_uv_buffer(glist(oid)%unit,output_format, &
                               ingeo,outgeo,                    &
                               readkey(j),allfld(:,:,1))
 
-         CALL general_output(glist(ounit)%unit,readkey(j), &
-              glist(ounit)%geo,allfld(:,:,1),output_format)
+         CALL general_output(glist(oid)%unit,readkey(j), &
+              glist(oid)%geo,allfld(:,:,1),output_format)
 
        ENDIF
 
@@ -474,7 +473,7 @@ SUBROUTINE any2any(infile,outfile)
     ENDDO
 
     CALL aclose(fid,input_format ,'READ' ,iret)
-    CALL aclose(ounit,output_format,'WRITE',iret)
+    CALL aclose(oid,output_format,'WRITE',iret)
 
     ! Cleanup
     CALL clear_interpol
@@ -488,7 +487,8 @@ SUBROUTINE any2any(infile,outfile)
     CALL clear_spectral
 #endif
     CALL clear_output
-    CALL clear_grib_api_head(glist(fid))
+    CALL clear_grib_api_head(glist(oid),oid)
+    CALL clear_grib_api_head(glist(fid),fid)
    
     RETURN
 
