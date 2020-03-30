@@ -60,8 +60,7 @@ USE YOMVRTL            , ONLY : LOBSTL, LIDMODEL
 USE YOM_YGFL           , ONLY : TYPE_GFLD
 USE EINT_MOD           , ONLY : SL_STRUCT
 USE GOM_MOD            , ONLY : TYPE_GOM, GOM_MAKE_PRE_INTERP, GOM_FINISH_PRE_INTERP,&
- &                              TYPE_PRE_INTERP_ACCESS, GOM_PRE_INTERP_ACCESS, GOM_SENDOBS_NUMBER,&
- &                              GOM_ROTATE_UV
+ &                              TYPE_PRE_INTERP_ACCESS, GOM_PRE_INTERP_ACCESS, GOM_SENDOBS_NUMBER
 USE YOMECTAB           , ONLY : TECVAR
 
 !    -------------------------------------------------------------------
@@ -75,7 +74,7 @@ TYPE(SL_STRUCT)   ,INTENT(INOUT) :: YDROB
 TYPE(TGMV)        ,INTENT(INOUT) :: YDGMV
 TYPE(TSURF)       ,INTENT(INOUT) :: YDSURF
 TYPE(TYPE_GOM)    ,INTENT(INOUT) :: YDGOM
-TYPE(TYPE_GOM)    ,INTENT(IN)    :: YDGOM5 ! Trajectory gom is curently only needed to supply compass for rotate_uv
+TYPE(TYPE_GOM)    ,INTENT(IN)    :: YDGOM5 ! No longer needed, to be removed
 TYPE(TECVAR)      ,INTENT(IN)    :: YDECVAR
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YGFL%NDIM,YDGEOMETRY%YRDIM%NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(YDGEOMETRY%YRDIM%NPROMA,YDGEOMETRY%YRDIMV%NFLEVG,YDGMV%NDIMGMV,YDGEOMETRY%YRDIM%NGPBLKS)
@@ -181,11 +180,6 @@ IF (LOBS) THEN
 
       ! Interpolation by timeslot
       CALL OBSHOR(YDGEOMETRY,YDROB,.FALSE.,GOM_SENDOBS_NUMBER(YDGOM,JTSLOT),YDGOM,JTSLOT)
-
-      ! Wind rotation for non-cartesian and rotated grids
-      IF( YDGEM%NSTTYP > 1 .OR. LELAM ) THEN
-        CALL GOM_ROTATE_UV(JTSLOT,YDGOM,YDGOM5)
-      ENDIF
 
     ENDDO
   ELSE

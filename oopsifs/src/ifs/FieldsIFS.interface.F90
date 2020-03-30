@@ -615,9 +615,9 @@ type is (fields)
 
 type is (fields_base)
   if(.not.yconfig%get("filename",filename)) call abor1('ifs_field_read_file_c : filename name missing')
-  call read_ensemble_fields(fld, filename)
+  call read_base_fields(fld, ifile, filename)
   if ( yconfig%has("check_last_file") ) then
-    call read_ensemble_fields(fld, "check_last_file")
+    call read_base_fields(fld, ifile,"check_last_file")
   endif
 
 class default
@@ -672,6 +672,8 @@ type is (fields)
     call write_fields_fp(fld, dtime, istep,clnamelist,i_anoffset)
   else if (yconfig%get( "namelist" , clnamelist )) then
     call write_fields(fld, dtime, istep, clnamelist)
+  else if (yconfig%get( "surfex" , clnamelist )) then
+    call write_fields_sfx(fld, dtime, istep)
   else
     call abor1('ifs_field_write_file_c : namel_pp/namelist missing in config')
   endif
@@ -756,7 +758,7 @@ end subroutine ifs_field_interp_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_interp_tl_c(c_fld,c_locs,c_gom) bind(c,name='ifs_field_interp_tl_f90')
+subroutine ifs_field_interp_tl_c(c_fld,c_locs,c_gom,c_gom5) bind(c,name='ifs_field_interp_tl_f90')
 use iso_c_binding
 use fields_mod
 use fields_interp_mod
@@ -769,14 +771,18 @@ implicit none
 integer(kind=c_int), intent(in) :: c_fld
 integer(kind=c_int), intent(in) :: c_locs
 integer(kind=c_int), intent(in) :: c_gom
+integer(kind=c_int), intent(in) :: c_gom5
 class(locations), pointer :: locs
 class(class_supergom), pointer :: gom
+class(class_supergom), pointer :: gom5
 class(*),pointer :: this_fld=>null()
 class(fields), pointer :: fld_tmp
 
 call fields_list%get(c_fld,this_fld)
 locs=>get_locs(c_locs)
 gom=>get_gom(c_gom)
+gom5=>get_gom(c_gom5)
+
 
 select type(fld => this_fld)
 type is (fields_base)
@@ -784,11 +790,11 @@ type is (fields_base)
   ! turned the field_base into a fields.
   allocate(fld_tmp)
   call swap_type(fld,fld_tmp)
-  call fields_interp_tl(fld_tmp, locs, gom)
+  call fields_interp_tl(fld_tmp, locs, gom, gom5)
   call swap_type(fld_tmp,fld)
 type is (fields)
   call fields_gpnorm(fld,"field:interp tl in")
-  call fields_interp_tl(fld, locs, gom)
+  call fields_interp_tl(fld, locs, gom, gom5)
 class default
   call abor1('ifs_field_interp_tl_c: unexpected type')
 end select
@@ -800,27 +806,30 @@ end subroutine ifs_field_interp_tl_c
 
 ! ------------------------------------------------------------------------------
 
-subroutine ifs_field_interp_ad_c(c_fld,c_locs,c_gom) bind(c,name='ifs_field_interp_ad_f90')
+subroutine ifs_field_interp_ad_c(c_fld,c_locs,c_gom,c_gom5) bind(c,name='ifs_field_interp_ad_f90')
 use iso_c_binding
 use fields_mod
 use fields_interp_mod
 use locations_mod
 use supergom_class
 use yomlun   , only : nulout
-use locs_list_mod , only : get_locs
+use locs_list_mod,only : get_locs
 use gom_list_mod, only : get_gom
 implicit none
 integer(kind=c_int), intent(in) :: c_fld
 integer(kind=c_int), intent(in) :: c_locs
 integer(kind=c_int), intent(in) :: c_gom
+integer(kind=c_int), intent(in) :: c_gom5
 class(locations), pointer :: locs
 class(class_supergom), pointer :: gom
+class(class_supergom), pointer :: gom5
 class(*),pointer :: this_fld=>null()
 class(fields), pointer :: fld_tmp
 
 call fields_list%get(c_fld,this_fld)
 locs=>get_locs(c_locs)
 gom=>get_gom(c_gom)
+gom5=>get_gom(c_gom5)
 
 !write(nulout,*)'field_interp_ad gom in'
 !call gom%print_rms()
@@ -831,10 +840,10 @@ type is (fields_base)
   ! turned the field_base into a fields.
   allocate(fld_tmp)
   call swap_type(fld,fld_tmp)
-  call fields_interp_ad(fld_tmp, locs, gom)
+  call fields_interp_ad(fld_tmp, locs, gom, gom5)
   call swap_type(fld_tmp,fld)
 type is (fields)
-  call fields_interp_ad(fld, locs, gom)
+  call fields_interp_ad(fld, locs, gom, gom5)
   call fields_gpnorm(fld,"field_interp_ad out")
 class default
   call abor1('ifs_field_interp_ad_c: unexpected type')

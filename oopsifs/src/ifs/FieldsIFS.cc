@@ -14,6 +14,7 @@
 #include "ifs/LocationsIFS.h"
 #include "ifs/VariablesIFS.h"
 #include "ifs/GomsIFS.h"
+#include "ifs/ObsTraj.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
 
@@ -106,12 +107,12 @@ void FieldsIFS::interpolate(const LocationsIFS & locs, GomsIFS & gom) const {
   ifs_field_interp_f90(flds_, locs.toFortran(), gom.toFortran());
 }
 // -----------------------------------------------------------------------------
-void FieldsIFS::interpolateTL(const LocationsIFS & locs, GomsIFS & gom) const {
-  ifs_field_interp_tl_f90(flds_, locs.toFortran(), gom.toFortran());
+void FieldsIFS::interpolateTL(const LocationsIFS & locs, GomsIFS & gom, const ObsTraj & gom5) const {
+  ifs_field_interp_tl_f90(flds_, locs.toFortran(), gom.toFortran(), gom5.toFortran());
 }
 // -----------------------------------------------------------------------------
-void FieldsIFS::interpolateAD(const LocationsIFS & locs, const GomsIFS & gom) {
-  ifs_field_interp_ad_f90(flds_, locs.toFortran(), gom.toFortran());
+void FieldsIFS::interpolateAD(const LocationsIFS & locs, const GomsIFS & gom, const ObsTraj & gom5) {
+  ifs_field_interp_ad_f90(flds_, locs.toFortran(), gom.toFortran(), gom5.toFortran());
 }
 // -----------------------------------------------------------------------------
 void FieldsIFS::changeResolution(const FieldsIFS & rhs) {
@@ -136,7 +137,7 @@ void FieldsIFS::read(const eckit::Configuration & config,
 
   if (config.has("date")) {
     time = util::DateTime(config.getString("date"));
-    step=util::Duration(0);
+    step = util::Duration(config.getString("term"));
   }
 }
 // -----------------------------------------------------------------------------

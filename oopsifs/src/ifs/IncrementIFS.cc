@@ -8,6 +8,7 @@
 #include "ifs/FieldsIFS.h"
 #include "ifs/GeometryIFS.h"
 #include "ifs/GomsIFS.h"
+#include "ifs/AllObsTLAD.h"
 #include "ifs/LocationsIFS.h"
 #include "ifs/ModelBiasIncrement.h"
 #include "ifs/StateIFS.h"
@@ -113,12 +114,12 @@ void IncrementIFS::accumul(const double & zz, const StateIFS & xx) {
 // -----------------------------------------------------------------------------
 /// Interpolate to observation location
 // -----------------------------------------------------------------------------
-void IncrementIFS::interpolateTL(const LocationsIFS & locs, GomsIFS & cols) const {
-  fields_.interpolateTL(locs, cols);
+void IncrementIFS::interpolateTL(const LocationsIFS & locs, GomsIFS & cols, const AllObsTLAD & allobstlad) const {
+  fields_.interpolateTL(locs, cols, allobstlad.getGOM5());
 }
 // -----------------------------------------------------------------------------
-void IncrementIFS::interpolateAD(const LocationsIFS & locs, const GomsIFS & cols) {
-  fields_.interpolateAD(locs, cols);
+void IncrementIFS::interpolateAD(const LocationsIFS & locs, const GomsIFS & cols, const AllObsTLAD & allobstlad) {
+  fields_.interpolateAD(locs, cols, allobstlad.getGOM5());
 }
 // -----------------------------------------------------------------------------
 /// I/O and diagnostics

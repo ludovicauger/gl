@@ -306,7 +306,7 @@ IF( ANY(IVARLIST == PPVAR%T) .OR. ANY(IVARLIST == PPVAR%Z) ) THEN
 
   IF (LLTL)&
     & CALL GPRCPTL(IDLEN,1,IDLEN,YDGP5%NFLEVG,PQ=YDGP_TL%QF(:,1:YDGP5%NFLEVG,KH),PR=ZR0,LDTHERMACT=.TRUE.)
-
+  IF (LLAD) ZR0=0.0_JPRB
 ENDIF
 
 ! AJGDB most of these lower-level routines could be rationalised into just a single one
@@ -314,7 +314,6 @@ ENDIF
 ! and can be refactored when time allows.
 DO IVAR = 1,INVAR
 
-  ZR0=0.0_JPRB
   !CP some times initialization of one array only is required, or not required (surface), function of ivar value
   !CP   but is it really useful to distinct these different cases? Or to repeat this initialization
   !CP   in each if block (as it is/was done in ppobsaad)?
@@ -335,6 +334,9 @@ DO IVAR = 1,INVAR
           & YDGP5%PXP(:,:,:,KH),YDGP5%PXPD(:,:,:,KH),YDGP5%UF(:,:,KH),YDGP5%VF(:,:,KH))
 
       ELSEIF (LLAD) THEN
+        YDGP_AD%UF(:,:,KH)=0.0_JPRB
+        YDGP_AD%VF(:,:,KH)=0.0_JPRB
+
         CALL PPUVAD(IDLEN,1,IDLEN,YDGP5%NFLEVG,IMXCNT,1,YDGP5%NPPM,ILEVB,&
           & LLBELO,LLBLOW,ZLNPRESO,YDGP_AD%PXP(:,:,:,KH),YDGP_AD%PXPD(:,:,:,KH),&
           & YDGP_AD%UF(:,:,KH),YDGP_AD%VF(:,:,KH),PXPP(:,:,IVAR),PXPP(:,:,IVAR+1),&
@@ -436,6 +438,7 @@ DO IVAR = 1,INVAR
         & YDGP5%PXP(:,:,:,KH),YDGP5%PXPD(:,:,:,KH),YDGP5%TSTAR(:,KH),YDGP5%T0(:,KH),ZR05,YDGP5%TF(:,:,KH))
 
     ELSEIF (LLAD) THEN
+!      ZR0=0.0_JPRB
       CALL  PPTAD(IDLEN,1,IDLEN,YDGP5%NFLEVG,IMXCNT,1,YDGP5%NPPM,ILEVB,&
         & PRESO,ZLNPRESO,LLBELO,LLBELS,LLBLOW,LLBLES,.TRUE.,YDGP5%OROG(:,KH),&
         & YDGP_AD%PXP(:,:,:,KH),YDGP_AD%PXPD(:,:,:,KH),YDGP_AD%TSTAR(:,KH),YDGP_AD%T0(:,KH),ZR0,YDGP_AD%TF(:,:,KH),&
@@ -573,6 +576,7 @@ DO IVAR = 1,INVAR
         & YDGP5%PXYB(:,:,YYTXYB%M_LNPR,KH),YDGP5%PXYB(:,:,YYTXYB%M_ALPH,KH),YDGP5%TF(:,:,KH))
 
     ELSEIF (LLAD) THEN
+!      ZR0=0.0_JPRB
       CALL PPGEOPAD(IDLEN,1,IDLEN,YDGP5%NFLEVG,IMXCNT,1,YDGP5%NPPM,ILEVB,&
         & ZLNPRESO,LLBELO,LLBELS,LLBLOW,LLBLES,.TRUE.,YDGP5%OROG(:,KH),YDGP5%VGEOM,&
         & YDGP_AD%PXP(:,:,:,KH),YDGP_AD%PXPD(:,:,:,KH),YDGP_AD%TSTAR(:,KH),ZR0,&

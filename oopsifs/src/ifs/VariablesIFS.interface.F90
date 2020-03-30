@@ -46,8 +46,16 @@ if (ivar > 0) then
     allocate(ids(6))
     ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%o3, fid%sp /)
   else
-    allocate(ids(5))
-    ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%sp /)
+    if ( ivar == 1 ) then
+      allocate(ids(5))
+      ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%sp /)
+    else if ( ivar == 2 ) then
+      allocate(ids(2))
+      ids(:)=(/fid%u, fid%v/)
+    else if ( ivar == 3 ) then
+      allocate(ids(10))
+      ids(:)=(/fid%u, fid%v, fid%t, fid%q, fid%sp, fid%l, fid%r, fid%i, fid%s, fid%g /)
+    endif
   endif
   call variables_create(self, ids)
 else

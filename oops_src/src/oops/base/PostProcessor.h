@@ -52,7 +52,17 @@ class PostProcessor {
       jp->initialize(xx, end, step);
   }
 
+  void initialize(FLDS & xx, const util::DateTime & end,
+                  const util::Duration & step) {
+    BOOST_FOREACH(boost::shared_ptr<PostBase_> jp, processors_)
+      jp->initialize(xx, end, step);
+  }
+
   void process(const FLDS & xx) {
+    BOOST_FOREACH(boost::shared_ptr<PostBase_> jp, processors_) jp->process(xx);
+  }
+
+  void process(FLDS & xx) {
     BOOST_FOREACH(boost::shared_ptr<PostBase_> jp, processors_) jp->process(xx);
   }
 

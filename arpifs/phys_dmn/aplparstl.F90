@@ -481,7 +481,7 @@ ASSOCIATE(TEQK=>YDPHY0%TEQK, &
  & ALCRIN=>YDPHY1%ALCRIN, ALRCN2=>YDPHY1%ALRCN2, ALRCN1=>YDPHY1%ALRCN1, &
  & WCRIN=>YDPHY1%WCRIN, &
  & RMESOT=>YDTOPH%RMESOT, RMESOU=>YDTOPH%RMESOU, &
- & LTRAJPST=>YDSIMPHL%LTRAJPST, LVDIFSPNL=>YDSIMPHL%LVDIFSPNL, &
+ & LVDIFSPNL=>YDSIMPHL%LVDIFSPNL, &
  & LPROCLDTL=>YDSIMPHL%LPROCLDTL, LSTRASPN=>YDSIMPHL%LSTRASPN, &
  & LCVRASP=>YDSIMPHL%LCVRASP, LRAYSP=>YDSIMPHL%LRAYSP, &
  & LCVRASBM=>YDSIMPHL%LCVRASBM, LSTRASP=>YDSIMPHL%LSTRASP, &
@@ -591,7 +591,7 @@ IF ( LVDIFSP) THEN
 
   ENDDO
 
-  IF (LTRAJPST .AND. LVDIFSPNL) THEN
+  IF (LVDIFSPNL) THEN
   
      !------------------------------------------------------
      ! Read in diffusion coefficients from non linear model.
@@ -653,7 +653,7 @@ ENDIF
 !     ------------------------------------------------------------------
 IF ( LGWDSP ) THEN
 
-  IF (LTRAJPST .AND. LGWDSPNL) THEN
+  IF (LGWDSPNL) THEN
 
      !------------------------------------------------------
      ! Read in coefficients PTRAJGWD5 from non linear model.

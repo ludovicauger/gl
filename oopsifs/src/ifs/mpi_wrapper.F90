@@ -40,3 +40,25 @@ call mpl_end()
 end subroutine mpi_finalize_c
 
 ! ------------------------------------------------------------------------------
+
+subroutine ifs_dr_hook_c(cstring, key) bind(c,name='ifs_dr_hook_f90')
+
+use yomhook , only : dr_hook,lhook
+use string_f_c_mod
+use iso_c_binding
+use parkind1 , only : jprb, jpim
+
+implicit none
+
+character(kind=c_char,len=1) :: cstring(100)
+integer(c_int),intent(in)    :: key
+
+character(len=100) :: fstring
+real(kind=jprb), save :: zhook_handle
+
+call c_f_string(cstring,fstring)
+if (lhook) call dr_hook(fstring,key,zhook_handle)
+
+end subroutine ifs_dr_hook_c
+
+! ------------------------------------------------------------------------------

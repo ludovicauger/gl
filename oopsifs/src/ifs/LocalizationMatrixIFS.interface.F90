@@ -9,6 +9,8 @@ module localization_interface_mod
   use fields_list_mod
   use localization_data_mod
   use localization_mod
+  use elocalization_setup_mod
+
   use mpl_data_module
   use geometry_mod
   use geometry_interface_mod
@@ -72,8 +74,8 @@ contains
     type(localization), pointer   :: self
     type(geometry),     pointer   :: geom
     logical                       :: llev1,llev2,llev,l_exist
-    real(kind=jprb)               :: lev1,lev2,hlen1,hlen2,lvl,vlen1,vlen2
-    integer(kind=jpim)            :: ipt,jlev,ilen,jtrunc,isep,nflevg
+    real(kind=jprb)               :: hlen1,hlen2,lvl,vlen1,vlen2
+    integer(kind=jpim)            :: lev1,lev2,ipt,jlev,ilen,jtrunc,isep,nflevg
     character(len=8)              :: ctag
     character(len=3)              :: cpoint
     type(localization)            :: template
@@ -100,7 +102,7 @@ contains
     llev2=config_element_exists(c_conf, "levl_002")
 
     if (llev1.and.llev2) then
-      lev1=config_get_real(c_conf,"levl_001")
+      lev1=config_get_int(c_conf,"levl_001")
       hlen1=config_get_real(c_conf,"hlen_001")
       self%loc%hlengths(1)=hlen1
       llev=.true.
@@ -109,7 +111,7 @@ contains
 
       do while (llev)
         ctag="levl_"//cpoint
-        lev2=config_get_real(c_conf,ctag)
+        lev2=config_get_int(c_conf,ctag)
         ctag="hlen_"//cpoint
         hlen2=config_get_real(c_conf,ctag)
 
@@ -204,11 +206,11 @@ contains
     endif
 
     ! Realize setup
-!    if (LELAM) then
-!      call elocalization_setup(self%loc)
-!    else
+    if (LELAM) then
+       call elocalization_setup(self%loc)
+    else
        call localization_setup(self%loc)
-!    endif
+    endif
 
     return
   end subroutine ifs_localization_setup_c

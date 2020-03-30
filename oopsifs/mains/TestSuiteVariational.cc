@@ -1,4 +1,4 @@
-/* EA
+/*
  * Copyright 2011 ECMWF
  *
  * This software was developed at ECMWF for evaluation
@@ -25,8 +25,9 @@
 #include "ifs/RunIFS.h"
 #include "ifs/instantiateObsErrorFactory.h"
 #include "ifs/instantiateTlmFactory.h"
+#include "ifs/instantiateIFSMatricesFactory.h"
 
-#include "test/base/TestSuiteVariationalFixture.h"
+#include "testsuite/TestSuiteVariationalFixture.h"
 
 namespace ifs {
 
@@ -52,8 +53,13 @@ private:
 
   // Initialize datas for the whole test suite
   void setup(const eckit::Configuration & fullConfig) {
+    int test=0;
+    while ((::getenv("OOPS_TEST_DEBUG")!=0) && (test==0)) {
+      sleep(1);
+    }
     instantiateObsErrorFactory();
     instantiateTlmFactory();
+    instantiateIFSMatricesFactory();
     TestEnv::fixture_->setup(fullConfig);
   }
 
@@ -80,31 +86,43 @@ BOOST_GLOBAL_FIXTURE (TestEnv_);
 
 // -----------------------------------------------------------------------------
 BOOST_FIXTURE_TEST_SUITE(op_obs_model, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteOpObsTrajModel.h"
+#include "testsuite/TestSuiteOpObsTrajModel.h"
 BOOST_AUTO_TEST_SUITE_END()
 // -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
 BOOST_FIXTURE_TEST_SUITE(op_obs_file, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteOpObsTrajFile.h"
+#include "testsuite/TestSuiteOpObsTrajFile.h"
 BOOST_AUTO_TEST_SUITE_END()
 // -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
 BOOST_FIXTURE_TEST_SUITE(mix, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteModel.h"
-#include "test/base/TestSuiteChangeResolution.h"
+#include "testsuite/TestSuiteModel.h"
+#include "testsuite/TestSuiteChangeResolution.h"
+#include "testsuite/TestSuiteMix.h"
 BOOST_AUTO_TEST_SUITE_END()
 // -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
 BOOST_FIXTURE_TEST_SUITE(b, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteB.h"
+#include "testsuite/TestSuiteB.h"
 BOOST_AUTO_TEST_SUITE_END()
 // -----------------------------------------------------------------------------
 
 // -----------------------------------------------------------------------------
 BOOST_FIXTURE_TEST_SUITE(ensemble, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
-#include "test/base/TestSuiteEnsemble.h"
+#include "testsuite/TestSuiteEnsemble.h"
 BOOST_AUTO_TEST_SUITE_END()
+
+// -----------------------------------------------------------------------------
+BOOST_FIXTURE_TEST_SUITE(interpol, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
+#include "testsuite/TestSuiteInterpolator.h"
+BOOST_AUTO_TEST_SUITE_END()
+
+// -----------------------------------------------------------------------------
+BOOST_FIXTURE_TEST_SUITE(diagnostic, test::TestSuiteVariationalFixture<ifs::IfsTraits>)
+#include "testsuite/DiagnosticEFSO.h"
+BOOST_AUTO_TEST_SUITE_END()
+
 // -----------------------------------------------------------------------------

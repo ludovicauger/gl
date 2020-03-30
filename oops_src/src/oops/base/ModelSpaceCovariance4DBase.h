@@ -33,6 +33,10 @@ namespace util {
 class DateTime;
 }
 
+extern "C" {
+void ifs_dr_hook_f90(char*, const int &);
+}
+
 namespace oops {
 
 template<typename MODEL>
@@ -56,10 +60,11 @@ public:
 
   void linearize(const State4D_ & xb) {
 
+    ifs_dr_hook_f90("ADVECTOR_BUILD", 0);
     if (config_.has("advection")) {
       Log::info() << "ModelSpaceCovariance4DAdvector is build with Advector";
       const eckit::LocalConfiguration cfg(config_, "advection");
-      param_adv_.reset(new eckit::LocalConfiguration(cfg, "param"));
+      param_adv_.reset(new eckit::LocalConfiguration(cfg, "fields_to_be_interpolated"));
 
       for (unsigned k = 1; k < xb.statesNumber(); ++k) {
         time_.push_back(new util::DateTime(xb[k].validTime()));
@@ -75,6 +80,7 @@ public:
         (*advector_ad_)[k - 1] = (*advector_)[k - 1];
       }
     }
+    ifs_dr_hook_f90("ADVECTOR_BUILD", 1);
   }
 
   void mult(const Increment4D_ & dxi, Increment4D_ & dxo) const {

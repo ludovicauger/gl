@@ -38,9 +38,9 @@ LinearModelIFS::~LinearModelIFS() {
 }
 // -----------------------------------------------------------------------------
  void LinearModelIFS::setTrajectory(const StateIFS & xx, StateIFS & xlr, const ModelBias &) {
-   //StateIFS xlr(resol_, xx);
-   xlr.changeResolution(xx);
-   traj_[xx.validTime()] = lrmodel_.getTrajectory(xlr, tlm_);
+   StateIFS xxlr(resol_, xx);
+   //xlr.changeResolution(xx);
+   traj_[xx.validTime()] = lrmodel_.getTrajectory(xxlr, tlm_);
 }
 // -----------------------------------------------------------------------------
 void LinearModelIFS::initializeTL(IncrementIFS & dx) const {

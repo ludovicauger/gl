@@ -38,12 +38,12 @@
 
 namespace oops {
 
-template <typename MODEL> class Variational : public Application {
-  typedef Geometry<MODEL>            Geometry_;
-  typedef Model<MODEL>               Model_;
-  typedef State<MODEL>               State_;
+template<typename MODEL> class Variational: public Application {
+  typedef Geometry<MODEL> Geometry_;
+  typedef Model<MODEL> Model_;
+  typedef State<MODEL> State_;
 
- public:
+public:
 // -----------------------------------------------------------------------------
   Variational() {
     instantiateCostFactory<MODEL>();
@@ -53,7 +53,8 @@ template <typename MODEL> class Variational : public Application {
     instantiateTlmFactory<MODEL>();
   }
 // -----------------------------------------------------------------------------
-  virtual ~Variational() {}
+  virtual ~Variational() {
+  }
 // -----------------------------------------------------------------------------
   int execute(const eckit::Configuration & fullConfig) const {
 //  Setup resolution
@@ -71,7 +72,8 @@ template <typename MODEL> class Variational : public Application {
 
 //  Setup cost function
     const eckit::LocalConfiguration cfConf(fullConfig, "cost_function");
-    boost::scoped_ptr< CostFunction<MODEL> > J(CostFactory<MODEL>::create(cfConf, resol, model));
+    boost::scoped_ptr<CostFunction<MODEL> > J(
+        CostFactory<MODEL>::create(cfConf, resol, model));
     Log::trace() << "Variational: cost function has been set up" << std::endl;
 
 //  Initialize first guess from background
@@ -83,28 +85,30 @@ template <typename MODEL> class Variational : public Application {
     Log::trace() << "Variational: incremantal assimilation done" << std::endl;
 
 //  Save analysis and final diagnostics
-    PostProcessor<State_> post;
-    const util::DateTime winbgn(cfConf.getString("window_begin"));
-    const eckit::LocalConfiguration outConfig(fullConfig, "output");
-    post.enrollProcessor(new StateWriter<State_>(winbgn, outConfig));
+    if (!fullConfig.has("mimic_masterodb_oman")) {
+      PostProcessor<State_> post;
+      const util::DateTime winbgn(cfConf.getString("window_begin"));
+      const eckit::LocalConfiguration outConfig(fullConfig, "output");
+      post.enrollProcessor(new StateWriter<State_>(winbgn, outConfig));
 
-    const eckit::LocalConfiguration finalConfig(fullConfig, "final");
-    if (finalConfig.has("prints")) {
-      const eckit::LocalConfiguration prtConfig(finalConfig, "prints");
-      post.enrollProcessor(new StateInfo<State_>("final", prtConfig));
+      const eckit::LocalConfiguration finalConfig(fullConfig, "final");
+      if (finalConfig.has("prints")) {
+        const eckit::LocalConfiguration prtConfig(finalConfig, "prints");
+        post.enrollProcessor(new StateInfo<State_>("final", prtConfig));
+      }
+
+      J->evaluate(xx, finalConfig, post);
     }
-
-    J->evaluate(xx, finalConfig, post);
 
     return 0;
   }
 // -----------------------------------------------------------------------------
- private:
+private:
   std::string appname() const {
     return "oops::Variational<" + MODEL::name() + ">";
   }
 // -----------------------------------------------------------------------------
 };
 
-}  // namespace oops
+} // namespace oops
 #endif  // OOPS_RUNS_VARIATIONAL_H_

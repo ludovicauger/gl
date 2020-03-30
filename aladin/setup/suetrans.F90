@@ -62,11 +62,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "namtrans.nam.h"
-
 #include "esetup_trans.h"
-
-#include "abor1.intfb.h"
-
 #include "posnam.intfb.h"
 
 !      -----------------------------------------------------------------
@@ -96,10 +92,6 @@ CALL ESETUP_TRANS(KMSMAX=NMSMAX,KSMAX=NSMAX,KDGL=NDGLG,KLOEN=NLOENG(1:NDGLG),&
  & LDSPLIT=LSPLIT,KTMAX=NSMAX,KDGUX=IDGUX,PEXWN=EXWN,KRESOL=NRESOL,&
  & PEYWN=EYWN,KNOEXTZL=NNOEXTZL,KNOEXTZG=NNOEXTZG,&
  & LDUSEFFTW=LFFTW)
-
-IF (NRESOL/=1) THEN
-  CALL ABOR1 ('SUETRANS: MODEL RESOLUTION MUST HAVE NRESOL==1')
-ENDIF
 
 !     ------------------------------------------------------------------
 

@@ -19,36 +19,45 @@
 #include "oops/assimilation/ControlIncrement.h"
 #include "oops/assimilation/ControlVariable.h"
 #include "oops/assimilation/CostFunction.h"
+#include "oops/assimilation/CostJo.h"
 #include "oops/assimilation/Minimizer.h"
 #include "oops/base/PostProcessor.h"
 #include "oops/base/StateInfo.h"
 #include "oops/interface/State.h"
 
+#include "oops/assimilation/DualVector.h"
+#include "oops/assimilation/HMatrix.h"
+#include "oops/base/Departures.h"
+
 namespace oops {
 
 template<typename MODEL>
-void IncrementalAssimilation(ControlVariable<MODEL> & xx, CostFunction<MODEL> & J,
-                             const eckit::Configuration & config) {
-  typedef ControlIncrement<MODEL>    CtrlInc_;
-  typedef Minimizer<MODEL>           Minimizer_;
-  typedef State<MODEL>               State_;
+void IncrementalAssimilation(ControlVariable<MODEL> & xx,
+    CostFunction<MODEL> & J, const eckit::Configuration & config) {
+  typedef ControlIncrement<MODEL> CtrlInc_;
+  typedef Minimizer<MODEL> Minimizer_;
+  typedef State<MODEL> State_;
+  typedef DualVector<MODEL> Dual_;
+  typedef Departures<MODEL> Departures_;
+  typedef CostJo<MODEL> CostJo_;
 
 // Setup outer loop
-  std::vector<eckit::LocalConfiguration> iterconfs;
+  std::vector < eckit::LocalConfiguration > iterconfs;
   config.get("variational.iteration", iterconfs);
   unsigned int nouter = iterconfs.size();
-  Log::info() << "Running incremental assimilation with " << nouter << " outer iterations." << std::endl;
+  Log::info() << "Running incremental assimilation with " << nouter
+      << " outer iterations." << std::endl;
 
 // Setup minimizer
   eckit::LocalConfiguration minConf(config, "minimizer");
   const long nnout = nouter;
   minConf.set("nouter", nnout);
-  boost::scoped_ptr<Minimizer_> minim(MinFactory<MODEL>::create(minConf, J));
+  boost::scoped_ptr < Minimizer_ > minim(MinFactory<MODEL>::create(minConf, J));
 
   for (unsigned jouter = 0; jouter < nouter; ++jouter) {
 //  Get configuration for current outer iteration
     Log::info() << "IncrementalAssimilation: Configuration for outer iteration "
-              << jouter << ":\n" << iterconfs[jouter];
+        << jouter << ":\n" << iterconfs[jouter];
 
 //  Setup for the trajectory run
     PostProcessor<State_> post;
@@ -66,10 +75,31 @@ void IncrementalAssimilation(ControlVariable<MODEL> & xx, CostFunction<MODEL> & 
 //  Compute analysis in physical space
     J.addIncrement(xx, *dx);
 
+//  Reproduce oman in masterodb
+    if (config.has("mimic_masterodb_oman")) {
+      Log::info() << "IncrementalAssimilation: Write analysis ";
+      xx.state().write(eckit::LocalConfiguration(config, "output"));
+
+      Log::info() << "IncrementalAssimilation: Mimic an_depar in var/CNT0";
+      Dual_ vv;
+      const HMatrix<MODEL> H(J);
+      H.multiply(*dx, vv);
+      const Departures_ & dy = dynamic_cast<const Departures_ &>(*vv.getv(0));
+      Departures_ dy0(dy);
+
+      dy0.read("fg_depar@body");
+      dy0 -= dy;
+      dy0.save("an_depar@body");
+
+      const CostJo_ & Jo = dynamic_cast<const CostJo_ &>(J.jterm(0));
+      boost::scoped_ptr < Departures_ > grad(Jo.multiplyCoInv(dy0));
+      double zjo = Jo.printJo(dy0, *grad);
+    }
+
 //  Clean-up trajectory, etc...
     J.resetLinearization();
   }
 }
 
-}  // namespace oops
+} // namespace oops
 #endif  // OOPS_ASSIMILATION_INCREMENTALASSIMILATION_H_
