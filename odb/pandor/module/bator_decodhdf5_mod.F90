@@ -1369,19 +1369,19 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   TYPE(FilteredElangle),dimension(:),allocatable :: SelectedElangles
 
   TYPE Fichier
-    character(len=5)                             :: Nod     = '?'
-    integer(kind=jpim),dimension(6)              :: DateOpt = nabsi
-    real(kind=jprd)                              :: Lat     = rabsi
-    real(kind=jprd)                              :: Lon     = rabsi
-    real(kind=jprd)                              :: Alt     = rabsi
-    real(kind=jprd)                              :: BeamWidth = 1._jprd
-    real(kind=jprd)                              :: MinDetect = rabsi
-    integer(kind=jpim)                           :: NPoints = nabsi
-    integer(kind=jpim)                           :: NRayons = nabsi
-    TYPE(GAttributes)                            :: Attrib
-    TYPE(FilteredElangle),dimension(:),pointer   :: FinalElev
+    character(len=5)                               :: Nod     = '?'
+    integer(kind=jpim),dimension(6)                :: DateOpt = nabsi
+    real(kind=jprd)                                :: Lat     = rabsi
+    real(kind=jprd)                                :: Lon     = rabsi
+    real(kind=jprd)                                :: Alt     = rabsi
+    real(kind=jprd)                                :: BeamWidth = 1._jprd
+    real(kind=jprd)                                :: MinDetect = rabsi
+    integer(kind=jpim)                             :: NPoints = nabsi
+    integer(kind=jpim)                             :: NRayons = nabsi
+    TYPE(GAttributes)                              :: Attrib
+    TYPE(FilteredElangle),dimension(:),allocatable :: FinalElev
   END TYPE Fichier
-  TYPE(Fichier)                                  :: Radar
+  TYPE(Fichier)                                    :: Radar
 
   integer(kind=jpim),dimension(2)                :: SelectedNrays
   integer(kind=jpim),dimension(:,:),allocatable  :: NRaysPopulation
@@ -1961,6 +1961,11 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     if (.not.allocated(distcritmin)) allocate(distcritmin(NbSelectedElangles),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate distcritmin(:)")
 
+    dbzh_inter(:,:,:) = rabsi
+    distcrit(:,:)     = rabso
+    zunkm(:,:)        = -rabso
+    distcritmin(:)    = rabso
+    
     if (.not.allocated(ztent)) allocate(ztent(nb_obs,ncilet),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate ztent(:,:)")
     if (.not.allocated(ztwag)) allocate(ztwag(nbw,ilw),STAT=Error)
@@ -2318,31 +2323,39 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 
 
 !free memory
-  do i=1, size(FullDatasetList)
-    if (associated(FullDatasetList(i)%GData))    deallocate(FullDatasetList(i)%GData)
-    if (associated(FullDatasetList(i)%GQuality)) deallocate(FullDatasetList(i)%GQuality)
-  enddo
-  do i=1, size(SelectedElangles)
+  do i=1, NbSelectedElangles
     if (associated(SelectedElangles(i)%DBZH)) nullify(SelectedElangles(i)%DBZH)
     if (associated(SelectedElangles(i)%TH))   nullify(SelectedElangles(i)%TH)
     if (associated(SelectedElangles(i)%VRAD)) nullify(SelectedElangles(i)%VRAD)
     if (associated(SelectedElangles(i)%FLAG)) nullify(SelectedElangles(i)%FLAG)
-    if (associated(SelectedElangles(i)%TE)) nullify(SelectedElangles(i)%TE)
+    if (associated(SelectedElangles(i)%TE))   nullify(SelectedElangles(i)%TE)
+  enddo
+  do i=1, size(FullDatasetList)
+    do j=1,size(FullDatasetList(i)%GData)
+      if (associated(FullDatasetList(i)%GData(j)%Values)) then
+        deallocate(FullDatasetList(i)%GData(j)%Values)
+        nullify(FullDatasetList(i)%GData(j)%Values)
+      endif
+      enddo
+    do j=1, size(FullDatasetList(i)%GQuality)
+      if (associated(FullDatasetList(i)%GQuality(j)%Values)) then
+        deallocate(FullDatasetList(i)%GQuality(j)%Values)
+        nullify(FullDatasetList(i)%GQuality(j)%Values)
+      endif
+    enddo
+    if (associated(FullDatasetList(i)%GData))    deallocate(FullDatasetList(i)%GData)
+    if (associated(FullDatasetList(i)%GQuality)) deallocate(FullDatasetList(i)%GQuality)
   enddo
   do i=1,size(Radar%FinalElev)
-    if (associated(Radar%FinalElev(i)%DBZH)) deallocate(Radar%FinalElev(i)%DBZH%Values)
     nullify(Radar%FinalElev(i)%DBZH)
-    if (associated(Radar%FinalElev(i)%TH))   deallocate(Radar%FinalElev(i)%TH%Values)
     nullify(Radar%FinalElev(i)%TH)
-    if (associated(Radar%FinalElev(i)%VRAD)) deallocate(Radar%FinalElev(i)%VRAD%Values)
     nullify(Radar%FinalElev(i)%VRAD)
-    if (associated(Radar%FinalElev(i)%FLAG)) deallocate(Radar%FinalElev(i)%FLAG%Values)
     nullify(Radar%FinalElev(i)%FLAG)
-    if (associated(Radar%FinalElev(i)%TE)) deallocate(Radar%FinalElev(i)%TE%Values)
     nullify(Radar%FinalElev(i)%TE)
   enddo
+
   if (allocated(FullDatasetList))  deallocate(FullDatasetList)
-  if (associated(Radar%FinalElev)) deallocate(Radar%FinalElev)
+  if (allocated(Radar%FinalElev))  deallocate(Radar%FinalElev)
   if (allocated(NRaysPopulation))  deallocate(NRaysPopulation)
   if (allocated(SelectedElangles)) deallocate(SelectedElangles)
   if (allocated(ztent))   deallocate (ztent)
