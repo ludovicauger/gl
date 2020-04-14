@@ -151,6 +151,7 @@
 !!      (S. Riette) Nov 2013 Protection against null sigma
 !!      (C. Abiven, Y. Léauté, V. Seigner, S. Riette) Phasing of Turner rain subgrid param
 !!      (S. Riette) Source code split into several files
+!!      (Y. Seity), 2020-04 : bf for QL Budget
 !
 !*       0.    DECLARATIONS
 !              ------------
@@ -528,7 +529,7 @@ IF(.NOT. LSEDIM_AFTER) THEN
   !*       2.2     budget storage
   !
   IF (LBUDGET_RC .AND. OSEDIC) &
-                  CALL BUDGET (PRCS(JI,JJ,JK)*PRHODJ(:,:,:), 7 , 'SEDI_BU_RRC',YDDDH, YDLDDH, YDMDDH)
+                  CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:), 7 , 'SEDI_BU_RRC',YDDDH, YDLDDH, YDMDDH)
   IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:), 8 , 'SEDI_BU_RRR',YDDDH, YDLDDH, YDMDDH)
   IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:), 9 , 'SEDI_BU_RRI',YDDDH, YDLDDH, YDMDDH)
   IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:), 10, 'SEDI_BU_RRS',YDDDH, YDLDDH, YDMDDH)
