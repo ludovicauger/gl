@@ -68,6 +68,7 @@ SUBROUTINE CLOUD_DETECT( &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN    ,ONLY : NULOUT
+USE YOMCT0,    ONLY : LECMWF
 USE ECSORT_MIX,ONLY : KEYSORT
 USE YOMCLDDET ,ONLY : S__CLOUD_DETECT_SETUP, &
 &                     JP__DIGITAL_FILTER
@@ -311,11 +312,12 @@ NULLIFY(I__BAND_SIZE, I__BANDS, I__WINDOW_WIDTH, I__BANDTOUSE)
 
 !------------------------------------------------------------------
 ! Set land-surface-sensitive channels cloudy
-IF (P__LSM>0.5_JPRB) THEN
-  WHERE (P__CHAN_LEVEL(:)>Z__MIDTROP_THRESHOLD*MAXVAL(P__CHAN_LEVEL(:))) &
-&   K__CLOUD_FLAG(:)=1
+IF (LECMWF) THEN
+    IF (P__LSM>0.5_JPRB) THEN
+      WHERE (P__CHAN_LEVEL(:)>Z__MIDTROP_THRESHOLD*MAXVAL(P__CHAN_LEVEL(:))) &
+    &   K__CLOUD_FLAG(:)=1
+    ENDIF
 ENDIF
-
 
 !------------------------------------------------------------------
 ! Trace gas detection
