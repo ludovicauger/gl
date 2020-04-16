@@ -995,7 +995,7 @@ if ((sensor == 686) .and. (satid == 503 ) .and. (obstype == 9) .and. (codetype =
   reportype = 9013
   satinst = sensor
 endif
-if ((sensor == 953) .and. (satid == 802 ) .and. (obstype == 9) .and. (codetype == 303)) then
+if ((sensor == 943) .and. (satid == 802 ) .and. (obstype == 9) .and. (codetype == 303)) then
   groupid = 10
   reportype = 9014
   satinst = sensor

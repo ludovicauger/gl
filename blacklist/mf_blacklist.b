@@ -1082,6 +1082,7 @@ if (OBSTYP = satob) then
 !  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES 13
 !  258 - GOES 14,    259 - GOES 15,    270 - GOES 16(R),    271 - GOES 17(S)
 !  206 - NOAA 15,    207 - NOAA 16,    208 - NOAA 17,   209 - NOAA 18,  223 - NOAA 19,  224 - NPP
+!  225 - NOAA 20
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
 
@@ -1092,8 +1093,8 @@ if (OBSTYP = satob) then
 !  Blacklist by satellites
     if (SATELLITE_IDENTIFIER) notin (4,3,852,53,54,55,56,57,70
                       ,171,172,173,174
-                      ,206,207,208,209,223,224
-                      ,255,256,257,258,259,270
+                      ,206,207,208,209,223,224,225
+                      ,255,256,257,258,259,270,271
                       ,783,784
                       )
     then                fail(CONSTANT); endif;
@@ -1128,6 +1129,7 @@ if (OBSTYP = satob) then
     if (SATELLITE_IDENTIFIER = 209) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 223) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
     if (SATELLITE_IDENTIFIER = 224) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
+    if (SATELLITE_IDENTIFIER = 225) and RETR_TYP notin (ir) then fail(CONSTANT); endif;
 
 ! Others
     if (SATELLITE_IDENTIFIER < 850) then  ! polar or geostationnary winds, single platforms
@@ -1145,7 +1147,7 @@ if (OBSTYP = satob) then
 
             if (CODTYP = 90) then ! winds in BUFR: QI-blacklist
 
-                if (SATELLITE_IDENTIFIER) in (224,270,271) then
+                if (SATELLITE_IDENTIFIER) in (224,225,270,271) then
                   if (QI_NOFC>100) then fail(MONTHLY); endif;
                   qi = QI_NOFC - 5;
                 else
