@@ -10798,10 +10798,7 @@ SUBROUTINE SynopTac(kobs,kw,kel,tconfig,iterr,j,jump1,jump2,jump3,jump4,jump5,it
     ELSE
       SELECT CASE (LPacome)
       CASE (.TRUE.)
-        IF (ANY(FrenchStates(:) .EQ. i_pays_orig) .AND. .NOT.ANY(Origine(:) .EQ. ksec1(7))) THEN
-          i_valid   = 1
-          iterr(15) = iterr(15) + 1
-        ENDIF
+        iterr(15) = iterr(15) + 1
       CASE (.FALSE.)
         IF (ANY(FrenchStates(:) .EQ. i_pays_orig)) THEN
           i_valid   = 1
