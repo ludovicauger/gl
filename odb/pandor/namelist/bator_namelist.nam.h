@@ -40,13 +40,15 @@
 !   22/09/2017 : C. Payan     : adding ECTERR_SSCAT50_UVBYCELL
 !   02/10/2017 : F. Guillaume : change NTFS_SEVIRI in NSEVIRI, split NADIR in BUFR,NETCDF,BUFR
 !   15/02/2018 : F. Guillaume : add TS_MWRI
+!   22/08/2019 : F. Guillaume : add ObsThinning, ReadNamelObsThinning, VALIDATION
+!   21/08/2019 : F. Guillaume : delete Origine
 !-------------------------------------------------------------------
 
    NAMELIST / NADIRS / LLPRINT, ECTERO, &
                      & LVARBC_APD, SIGMAO_COEF, &
                      & INbTypeBufr, INbTypeNetcdf, &
                      & INbTypeHdf5, MinSeviriSatid, MaxSeviriSatid ,MinMtvzaSatid, MaxMtvzaSatid,&
-                     & LPERTOBS, NMEMBER, &
+                     & LPERTOBS, NMEMBER, ReadNamelObsThinning, &
                      & FORCE_MTD_POOL_BALANCE, PACKETSIZE_POOL_BALANCE,&
                      & LATMS_MANDATORY_AVG, LSSMIS_MANDATORY_AVG, &
                      & LAMSUB_MANDATORY_AVG, LSAPHIR_MANDATORY_AVG 
@@ -64,5 +66,7 @@
                    & ECTERR_HSCAT50_UVBYCELL, ECTERR_RSCAT50_UVBYCELL, &
                    & ECTERR_SSCAT50_UVBYCELL, &
                    & LSCAT_UVBYCELL, NScaWSolMax_DcdAscat, LSCAT_REORDER, LMKCMARPL, ASCAT_XYGRID, &
-                   & LPacome, Origine, &
+                   & LPacome, &
                    & ZSAMPL_RADAR
+
+   NAMELIST / VALIDATION / ObsThinning

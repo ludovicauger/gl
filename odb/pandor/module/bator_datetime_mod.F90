@@ -15,7 +15,7 @@
 
 MODULE bator_datetime_mod
 
-USE PARKIND1, ONLY     : jprb,jpib,jpim, jprd
+USE PARKIND1, ONLY     : jpib,jpim, jprd
 USE YOMHOOK , ONLY     : lhook, Dr_Hook
 
 IMPLICIT NONE
@@ -60,7 +60,7 @@ TYPE(TDate)                      :: NewDateFromArray
 INTEGER,DIMENSION(6),INTENT(IN)  :: date
 REAL(KIND=jprd)                  :: zhook_handle
 
-IF (lhook) CALL dr_hook('New_DateFromArray',0,zhook_handle)
+IF (lhook) CALL dr_hook('NewDateFromArray',0,zhook_handle)
 
 IF (DateVerify(date)) THEN
   NewDateFromArray = TDate(DateToSeconds(DateToJulien(date),HeureToSeconds(date)))
@@ -467,7 +467,7 @@ INTEGER(KIND=jpib)    :: DiffDate
 TYPE(TDate),INTENT(IN):: date1, date2
 REAL(KIND=jprd)       :: zhook_handle
 
-IF (lhook) CALL dr_hook('Diff_Date',0,zhook_handle)
+IF (lhook) CALL dr_hook('DiffDate',0,zhook_handle)
 
 DiffDate = date1%DateInSeconds - date2%DateInSeconds
 

@@ -26,11 +26,12 @@ MODULE BATOR_UTIL_MOD
 !           31/01/2019 R. El Khatib : fix for single precision compilation
 !**************************************************************************************************
 
-USE PARKIND1, ONLY           : JPIM, JPRD, JPIB, JPRB
+USE PARKIND1, ONLY           : JPIM, JPRD, JPIB
 USE YOMHOOK, ONLY            : LHOOK, DR_HOOK
 USE BATOR_MODULE, ONLY       :  &
-                             & batout, nmxsur, radians, idatdeb, idatfin, inbobs, zent, ncizon, nciotp, &
-                             & ncilat, ncilon, ncilet, nabso, rabso, ncinlv, ncitla, ncitlo, abor1
+                             & batout, nmxsur, radians,idatdeb, idatfin, inbobs, zent,  zentsup, zwagon, clsid, &
+                             & ncizon, nciotp, ncilat, ncilon,  ncilet,  nabso,  rabso, ncinlv,  ncitla, ncitlo,&
+                             & abor1,  rabsi
 USE BATOR_DATETIME_MOD, ONLY : NewDate,ReturnDateArray,TDate,DiffDate
 USE YOMDB
 USE EGGANGLES, ONLY    : ANGLE_DOMAIN
@@ -298,9 +299,9 @@ SUBROUTINE bator_lamflag
     YL_REF_COORD%LON = EFLON0
     YL_CEN_COORD%LAT = EFLATC
     YL_CEN_COORD%LON = EFLONC
-    YL_REF_COORD     = ANGLE_DOMAIN(YL_REF_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
-    YL_CEN_COORD     = ANGLE_DOMAIN(YL_CEN_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
-    YL_P_PJ          = REF_DATAS(YL_REF_COORD,REAL(ZRT,KIND=JPRB),YL_CEN_COORD,LFMRT)
+    YL_REF_COORD     = ANGLE_DOMAIN(YL_REF_COORD,REAL(ZTPI,KIND=jprd),"-+","D")
+    YL_CEN_COORD     = ANGLE_DOMAIN(YL_CEN_COORD,REAL(ZTPI,KIND=jprd),"-+","D")
+    YL_P_PJ          = REF_DATAS(YL_REF_COORD,REAL(ZRT,KIND=jprd),YL_CEN_COORD,LFMRT)
     CALL  INFO_PP_PRINT(YL_P_PJ)
  
    ! 1.3 -  Compute the origin of the coordinate system: domain center
@@ -309,12 +310,12 @@ SUBROUTINE bator_lamflag
     IF ( LNEWGEOM ) THEN
       YL_ORIGIN0_COORD%LAT = EFLATC
       YL_ORIGIN0_COORD%LON = EFLONC
-      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
+      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=jprd),"-+","D")
       Z_ORIGIN_LAT_IN_RAD  = EFLATC*ZD2R
     ELSE
       YL_ORIGIN0_COORD%LAT = EFLAT1
       YL_ORIGIN0_COORD%LON = EFLON1
-      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=JPRB),"-+","D")
+      YL_ORIGIN_COORD      = ANGLE_DOMAIN(YL_ORIGIN0_COORD,REAL(ZTPI,KIND=jprd),"-+","D")
       Z_ORIGIN_LAT_IN_RAD  = EFLAT1*ZD2R
     ENDIF
     WRITE(BATOUT,*) 'ORIG_COORIN',YL_ORIGIN_COORD%LAT,' ',YL_ORIGIN_COORD%LON
@@ -398,7 +399,7 @@ SUBROUTINE bator_lamflag
       IOTP              = NINT(ZENT(JOBS,NCIOTP))
       YL_OBS0_COORD%LAT = ZENT(JOBS,NCILAT) * ZD2R
       YL_OBS0_COORD%LON = ZENT(JOBS,NCILON) * ZD2R
-      YL_OBS_COORD      = ANGLE_DOMAIN(YL_OBS0_COORD,REAL(ZTPI,KIND=JPRB),"-+","R")
+      YL_OBS_COORD      = ANGLE_DOMAIN(YL_OBS0_COORD,REAL(ZTPI,KIND=jprd),"-+","R")
      !write(BATOUT,*)  'OBSOLAT:',ZENT(JOBS,NCILAT)*ZD2R,'->',YL_OBS_COORD%LAT
      !write(BATOUT,*)  'OBSOLON:',ZENT(JOBS,NCILON)*ZD2R,'->',YL_OBS_COORD%LON
       IF (IOTP >= 1 .AND. IOTP <= JPOBST) THEN
@@ -415,14 +416,14 @@ SUBROUTINE bator_lamflag
        
         ! Transformation from the sphere to the working grid
         !---------------------------------------------------------------
-        YL_OBS0_XY = LATLON_TO_XY(YL_OBS_COORD,YL_P_PJ,REAL(ZTPI,KIND=JPRB))
+        YL_OBS0_XY = LATLON_TO_XY(YL_OBS_COORD,YL_P_PJ,REAL(ZTPI,KIND=jprd))
 
         !write(BATOUT,*)  'OBSOX:',(YL_OBS0_XY%X/EFDELX)+ZXHALF,YL_OBS0_XY%X,EFDELX,ZXHALF
         !write(BATOUT,*)  'OBSOY:',(YL_OBS0_XY%Y/EFDELY)+ZXHALF
 
         ! COMPUTE COORDINATES (WITH DOMAIN CENTER/ SW CORNER  AS ORIGIN)
         !---------------------------------------------------------------
-        YL_OBS_XY = XY_STD_TO_NEW_ORIGIN(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,REAL(ZTPI,KIND=JPRB))
+        YL_OBS_XY = XY_STD_TO_NEW_ORIGIN(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,REAL(ZTPI,KIND=jprd))
         ZX        = YL_OBS_XY%X/EFDELX
         ZY        = YL_OBS_XY%Y/EFDELY
         !write(BATOUT,*)  '   OBS:',YL_OBS0_XY%X,YL_OBS0_XY%Y
@@ -1517,6 +1518,56 @@ endif
 IF (LHOOK) CALL DR_HOOK('MAP_MFIDS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE map_mfids
+
+!=====================================================================
+
+subroutine Thinning(CurrentThinning,PreviousObs,PreviousW,kobs,kw,NewObs,NewW)
+  integer(kind=jpim), intent(in)  :: CurrentThinning, PreviousObs, kobs
+  integer(kind=jpib), intent(in)  :: PreviousW, kw
+  integer(kind=jpim), intent(out) :: NewObs
+  integer(kind=jpib), intent(out) :: NewW
+  integer(kind=jpim)              :: NbInputObs ,NbWagToShift, i, j, k
+  integer(kind=jpib)              :: NbWagons, PosWagToShift
+  REAL(KIND=jprd)                 :: zhook_handle
+
+  IF (LHOOK) CALL DR_HOOK('thinning',0,ZHOOK_HANDLE)
+
+  NbInputObs = kobs - PreviousObs
+
+
+  if (NbInputObs < CurrentThinning .or. CurrentThinning < 2) then
+    NewObs = kobs
+    NewW   = kw
+  else
+    write(batout,'("*** INFO - BATOR : thinning for validation 1/",I6.6)') CurrentThinning
+    NewObs        = PreviousObs
+    NewW          = PreviousW
+    PosWagToShift = NewW + 1
+    do i= PreviousObs+1 ,kobs, CurrentThinning
+      NewObs            = NewObs + 1
+      NbWagToShift      = zent(i,ncinlv)
+      zent(NewObs,:)    = zent(i,:)
+      zentsup(NewObs,:) = zentsup(i,:)
+      clsid(NewObs)     = clsid(i)
+
+      do j= 0,NbWagToShift - 1
+        NewW           = NewW + 1
+        zwagon(NewW,:) = zwagon(PosWagToShift+j,:)
+      enddo
+      do k= i, min(i+CurrentThinning-1,kobs)
+        PosWagToShift = PosWagToShift + zent(k,ncinlv)
+      enddo
+
+    enddo
+    zwagon(NewW+1:,:) = rabsi
+    zent(NewObs+1:,:) = rabsi
+    zentsup(NewObs+1:,:) = rabsi
+    clsid(NewObs+1:) = "xxxxxTBD"
+  endif
+
+  IF (LHOOK) CALL DR_HOOK('thinning',1,ZHOOK_HANDLE)
+
+end subroutine thinning
 
 !=====================================================================
 
