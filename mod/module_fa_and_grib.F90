@@ -630,7 +630,9 @@ MODULE fa_and_grib
   CHARACTER(LEN=full_name_len) :: full_name_local
   INTEGER(KIND=jpim) :: trans_index(maxtrans)
   INTEGER(KIND=jpim) :: trans_i_loc(1)
-  INTEGER(KIND=jpim) :: i
+  INTEGER(KIND=jpim) :: i, ilev, ierr
+
+  LOGICAL :: issurfex
 
   !----------------------------------------------
 
@@ -644,7 +646,14 @@ MODULE fa_and_grib
 
   ! Search
   trans_i_loc = -1
-  full_name_local = TRIM(full_name)
+  IF ( full_name(1:4) == 'SFX.' .or. &
+       full_name(1:2) == 'X0' ) THEN
+     issurfex = .TRUE.
+     full_name_local = TRIM(full_name(5:))
+  ELSE
+     full_name_local = TRIM(full_name)
+     issurfex = .FALSE.
+  ENDIF
 
 
   DO i=1,2
@@ -656,12 +665,20 @@ MODULE fa_and_grib
 
      IF ( trans_index(trans_i_loc(1)) /= 0 ) EXIT
 
-     SELECT CASE(full_name_local(1:1))
-     CASE('P','H')
-        full_name_local(2:6) = 'NNNNN'
-     CASE DEFAULT
-        full_name_local(2:4) = 'NNN'
-     END SELECT
+     IF ( .NOT. issurfex ) THEN
+        SELECT CASE(full_name_local(1:1))
+        CASE('P','H')
+           READ(full_name_local(2:6), *, iostat = ierr) ilev
+           IF ( ierr == 0 ) THEN
+              full_name_local(2:6) = 'NNNNN'
+           ENDIF
+        CASE DEFAULT
+           READ(full_name_local(2:4), *, iostat = ierr) ilev
+           IF ( ierr == 0 ) THEN
+              full_name_local(2:4) = 'NNN'
+           ENDIF
+        END SELECT
+     ENDIF
 
   ENDDO
 
