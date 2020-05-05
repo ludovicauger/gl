@@ -143,7 +143,7 @@ IF (LHOOK) CALL DR_HOOK('WRMLPPA',0,ZHOOK_HANDLE)
 IF(LOUTPUT) WRITE(NULOUT,*) 'WRMLPPA NSTEP=',NSTEP,' CDCONF=',CDCONF
 
 ! currently used letters (in CY46): A,D,F,Q,x
-IF (.NOT. ANY(SPREAD(CDCONF,1,6)==(/'A','D','F','Q','x','y','f'/))) &
+IF (.NOT. ANY(SPREAD(CDCONF,1,7)==(/'A','D','F','Q','x','y','f'/))) &
  & CALL ABOR1(' WRMLPPA: wrong value for CDCONF ')
 
 CALL MFIOOPTS_GETOPTS (YLOPTS, IO_SERV_C001)
