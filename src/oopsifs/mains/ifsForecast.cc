@@ -12,11 +12,17 @@
 
 #include "ifs/IfsTraits.h"
 #include "ifs/RunIFS.h"
+#include "ifs/instantiateIFSMatricesFactory.h"
 #include "oops/runs/Forecast.h"
 
 int main(int argc, char ** argv) {
   ifs::RunIFS run(argc, argv);
+  ifs::instantiateIFSMatricesFactory();
   oops::Forecast<ifs::IfsTraits> fc;
+  int test=0;
+  while ((::getenv("OOPS_TEST_DEBUG")!=0) && (test==0)) {
+    sleep(1);
+  }
   run.execute(fc);
   return 0;
 };

@@ -21,6 +21,7 @@ namespace ifs {
   class GomsIFS;
   class LocationsIFS;
   class ModelIFS;
+  class ObsTraj;
 
 /// FieldsIFS class to handle a set of IFS fields.
 
@@ -46,8 +47,8 @@ class FieldsIFS : private util::ObjectCounter<FieldsIFS> {
 
 // Interpolate to given location
   void interpolate(const LocationsIFS &, GomsIFS &) const;
-  void interpolateTL(const LocationsIFS &, GomsIFS &) const;
-  void interpolateAD(const LocationsIFS &, const GomsIFS &);
+  void interpolateTL(const LocationsIFS &, GomsIFS &,const ObsTraj &) const;
+  void interpolateAD(const LocationsIFS &, const GomsIFS &,const ObsTraj &);
 
 // Interpolate full fields
   void changeResolution(const FieldsIFS &);

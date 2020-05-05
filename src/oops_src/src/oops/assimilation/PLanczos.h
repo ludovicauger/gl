@@ -64,6 +64,7 @@ double PLanczos(VECTOR & xx, const VECTOR & bb,
                  const int maxiter, const double tolerance) {
   VECTOR zz(xx);
   VECTOR ww(xx);
+  VECTOR zh(bb);
 
   std::vector<VECTOR> vVEC;
   std::vector<VECTOR> zVEC;
@@ -84,12 +85,13 @@ double PLanczos(VECTOR & xx, const VECTOR & bb,
   precond.multiply(rr, zz);
 
   double normReduction = 1.0;
-  double beta0 = sqrt(dot_product(rr, zz));
-  double beta = 0.0;
+  double beta = sqrt(dot_product(rr, zz));
+  const double beta0 = beta;
 
   VECTOR vv(rr);
   vv  *= 1/beta0;
   zz  *= 1/beta0;
+  zh  *= 1/beta0;
 
   zVEC.push_back(zz);     // zVEC[0] = z_1 ---> required for re-orthogonalization
   vVEC.push_back(vv);     // vVEC[0] = v_1 ---> required for re-orthogonalization
@@ -101,6 +103,7 @@ double PLanczos(VECTOR & xx, const VECTOR & bb,
 
     // w = A z - beta * vold
     A.multiply(zz, ww);     // w = A z
+    ww += zh;
     if (jiter > 0) ww.axpy(-beta, vVEC[jiter-1]);
 
     double alpha = dot_product(zz, ww);
@@ -113,6 +116,7 @@ double PLanczos(VECTOR & xx, const VECTOR & bb,
       ww.axpy(-proj, vVEC[iiter]);
     }
 
+    zh = ww;
     precond.multiply(ww, zz);  // z = precond w
 
     beta = sqrt(dot_product(zz, ww));
@@ -120,6 +124,7 @@ double PLanczos(VECTOR & xx, const VECTOR & bb,
     vv = ww;
     vv *= 1/beta;
     zz *= 1/beta;
+    zh *= 1/beta;
 
     zVEC.push_back(zz);  // zVEC[jiter+1] = z_jiter
     vVEC.push_back(vv);  // vVEC[jiter+1] = v_jiter

@@ -147,6 +147,8 @@ double DPLanczosJMinimizer<MODEL>::solve(CtrlInc_ & xx, CtrlInc_ & xh, CtrlInc_ 
     if (jiter > 0) vv.axpy(-beta, vvecs_[jiter-1]);  // vv = vv - beta * v_{j-1}
 
     double alpha = dot_product(zz, vv);
+    Log::info() << std::setprecision(20) << " DPLanczosJ dot_prod " << alpha << "\n";
+
     vv.axpy(-alpha, vvecs_[jiter]);  // vv = vv - alpha * v_j
 
     // Re-orthogonalization

@@ -115,7 +115,7 @@ void ObserverTL<MODEL, INCR>::doProcessingTL(const INCR & dx) {
   Locations_ locs(obspace_, t1, t2);
 
 // Interpolate state variables to obs locations
-  dx.interpolateTL(locs, *gom_);
+  dx.interpolateTL(locs, *gom_, hoptlad_);
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename INCR>

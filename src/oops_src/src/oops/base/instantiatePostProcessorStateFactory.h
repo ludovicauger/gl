@@ -13,6 +13,9 @@
 
 #include "oops/base/StateWriter.h"
 #include "oops/base/StateInfo.h"
+#include "oops/base/ObserverIAU.h"
+#include "oops/base/ObserverAnalysis.h"
+#include "oops/base/ObserverAnamix.h"
 #include "oops/interface/State.h"
 #include "oops/interface/PostProcessorModel.h"
 
@@ -21,7 +24,9 @@ namespace oops {
 template<typename MODEL> void instantiatePostProcessorStateFactory() {
   static PostProcessorMaker<MODEL, State<MODEL>, StateInfo< State<MODEL> > > makerStateInfo__("state_info");
   static PostProcessorMaker<MODEL, State<MODEL>, StateWriter< State<MODEL> > > makerStateWriter_("state_writer");
-  static PostProcessorMaker<MODEL, State<MODEL>, PostProcessorModel<MODEL, State<MODEL> > > makerFullpos_("fullpos");
+  static PostProcessorMaker<MODEL, State<MODEL>, ObserverIAU<MODEL, State<MODEL> > > makerIAU_("IAU");
+  static PostProcessorMaker<MODEL, State<MODEL>, ObserverAnamix<MODEL, State<MODEL> > > makerAnamix_("anamix");
+  static PostProcessorMaker<MODEL, State<MODEL>, ObserverAnalysis<MODEL, State<MODEL> > > makerAnalysis_("analysis");
 }
 
 } // namespace oops

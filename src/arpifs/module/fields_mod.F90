@@ -98,16 +98,16 @@ LOGICAL :: LLBACKGR
 #include "sucfu.intfb.h"
 #include "suxfu.intfb.h"
 #include "sumcuf.intfb.h"
-#include "sumpout.intfb.h"
+!#include "sumpout.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('FIELDS_MOD:FIELDS_CREATE',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,*) 'CALLING FIELDS_CREATE'
-IF(.NOT.LLFIRST) THEN
-  NULOUT = 89
+!IF(.NOT.LLFIRST) THEN
+!  NULOUT = 89
   ! at least avoid disk access conflicts in write mode ! REK
-  CALL SUMPOUT('NODE89')
-ENDIF
+!  CALL SUMPOUT('NODE89')
+!ENDIF
 SELF%GEOM => GEOM
 CALL VARIABLES_CLONE(SELF%VARS, VARS)
 

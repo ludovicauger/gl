@@ -66,7 +66,8 @@ public:
   void linearize(const State_ &, const Geometry_ &);
   void build(const State_&, const Geometry_ &);
   void read();
-  void to_perturbations(unsigned id = 0);
+  void to_perturbations();
+  void to_perturbations(int nb_sub_ens);
 
   const Variables_ & controlVariables() const {
     return vars_;
@@ -167,54 +168,55 @@ void Ensemble<MODEL>::read() {
 
 // -----------------------------------------------------------------------------
 template<typename MODEL>
-void Ensemble<MODEL>::to_perturbations(unsigned id) {
-  double zz;
-  double r = 1.0 / sqrt(((double) rank_ - 1.0));
-  double invrank = 1.0 / ((double) rank_);
+void Ensemble<MODEL>::to_perturbations() {
+	double zz;
+	double r = 1.0 / sqrt(((double) rank_ - 1.0));
+	double invrank = 1.0 / ((double) rank_);
 
-  /* Update datas */
-  Increment_ sum((*ensemblePerturbs_)[0]);
-  sum *= invrank;
+	/* Update datas */
+	Increment_ sum((*ensemblePerturbs_)[0]);
+	sum *= invrank;
 
-  if (!is_distributed_) {
-    for (unsigned m = 1; m < rank_; ++m) {
-      sum.axpy(invrank, (*ensemblePerturbs_)[m], false);
-    }
-  } /* TODO MPI: else {
-    util::MPIWrapper& mpiw = util::MPIWrapper::Instance();
-    Increment_ tmp((*ensemblePerturbs_)[0]);
-    tmp.zero();
+	for (unsigned m = 1; m < rank_; ++m) {
+		sum.axpy(invrank, (*ensemblePerturbs_)[m]);
+	}
 
-    if (mpiw.my_rank() == 0) {
-      for (unsigned m = 1; m < rank_; ++m) {
-        int tag = 666 + m;
-        mpiw.comm().recv(m, tag, tmp);
-        sum.axpy(invrank, tmp);
-      }
-    } else {
-      int tag = 666 + mpiw.my_rank();
-      mpiw.comm().send(0, tag, (*ensemblePerturbs_)[0]);
-    }
-    boost::mpi::broadcast(mpiw.comm(), sum, 0);
-  }*/
+	Log::info() << "Ensemble.to_perturbations with inflation :" << infl_;
+	r *= infl_;
+	for (unsigned m = 0; m < rank_; ++m) {
+		(*ensemblePerturbs_)[m] -= sum;
+		(*ensemblePerturbs_)[m] *= r;
+	}
+}
+// -----------------------------------------------------------------------------
 
-  Log::info() << "Ensemble.to_perturbations with inflation :" << infl_;
-  r *= infl_;
-  int size = rank_;
-  if (is_distributed_)
-    size = 1;
-  for (unsigned m = 0; m < size; ++m) {
-    (*ensemblePerturbs_)[m].axpy(-1.0, sum, false);  
-    (*ensemblePerturbs_)[m] *= r;
-  }
+// -----------------------------------------------------------------------------
+template<typename MODEL>
+void Ensemble<MODEL>::to_perturbations(int nb_sub_ensemble) {
+	double zz;
+	int sub_rank = rank_/nb_sub_ensemble;
+	double inv_sub_rank = 1.0 / ((double) sub_rank);
+	double r = 1.0 / sqrt(((double) rank_ - 1.0));
 
-  // Prepare package for MPI transfers
-  /*TODO MPI: if (is_distributed_) {
-    util::MPIWrapper& mpiw = util::MPIWrapper::Instance();
-    arch_.reset(new boost::mpi::packed_oarchive(mpiw.comm(id)));
-    (*arch_) << (*ensemblePerturbs_)[0];
-  }*/
+	Log::info() << "Ensemble.to_perturbations with inflation :" << infl_;
+	r *= infl_;
 
+	/* Update datas */
+	for (unsigned p = 0; p < nb_sub_ensemble; ++p) {
+	  Log::info() << "Ensemble.to_perturbations, remove ensemble mean for sub_ensemble # :" << p+1;
+
+		Increment_ sum((*ensemblePerturbs_)[p*sub_rank]);
+		sum *= inv_sub_rank;
+
+		for (unsigned m = 1; m < sub_rank; ++m) {
+			sum.axpy(inv_sub_rank, (*ensemblePerturbs_)[p*sub_rank+m]);
+		}
+
+		for (unsigned m = 0; m < sub_rank; ++m) {
+			(*ensemblePerturbs_)[p*sub_rank+m] -= sum;
+			(*ensemblePerturbs_)[p*sub_rank+m] *= r;
+		}
+	}
 }
 // -----------------------------------------------------------------------------
 

@@ -25,6 +25,7 @@
 #include "oops/assimilation/CostJbState.h"
 #include "oops/interface/Geometry.h"
 #include "oops/interface/Increment.h"
+#include "oops/interface/Variables.h"
 #include "util/DateTime.h"
 #include "util/Duration.h"
 #include "util/Printable.h"
@@ -44,6 +45,7 @@ template<typename MODEL> class Increment4D : public util::Printable {
   typedef Increment<MODEL>   Increment_;
   typedef CostJbState<MODEL> JbState_;
   typedef State4D<MODEL>     State4D_;
+  typedef Variables<MODEL>   Variables_;
 
  public:
   static const std::string classname() {return "Increment4D";}
@@ -53,6 +55,8 @@ template<typename MODEL> class Increment4D : public util::Printable {
   Increment4D(const Increment4D &, const bool copy = true);
   Increment4D(const Increment4D &, const eckit::Configuration &);
   Increment4D(const Geometry_ &, const Increment4D &);
+  Increment4D(const Geometry_ &, const Variables_ &, const Increment4D &);
+
   ~Increment4D();
 
 /// Linear algebra operators
@@ -144,6 +148,19 @@ Increment4D<MODEL>::Increment4D(const Geometry_ & geom, const Increment4D & othe
 }
 // -----------------------------------------------------------------------------
 template<typename MODEL>
+Increment4D<MODEL>::Increment4D(const Geometry_ & geom, const Variables_ & vars, const Increment4D & other)
+  : incr4d_(), first_(other.first_), last_(other.last_)
+{
+  for (icst_ jsub = other.incr4d_.begin(); jsub != other.incr4d_.end(); ++jsub) {
+    int isub = jsub->first;
+    Increment_ * tmp = new Increment_(geom, vars, (*jsub->second).validTime());
+    incr4d_.insert(isub, tmp);
+  }
+  Log::trace() << "Increment4D:Increment4D copied." << std::endl;
+}
+
+// -----------------------------------------------------------------------------
+template<typename MODEL>
 Increment<MODEL> & Increment4D<MODEL>::get(const int ii) {
   iter_ it = incr4d_.find(ii);
   ASSERT(it != incr4d_.end());
@@ -176,7 +193,9 @@ void Increment4D<MODEL>::diff(const State4D_ & cv1, const State4D_ & cv2) {
 // -----------------------------------------------------------------------------
 template<typename MODEL>
 Increment4D<MODEL> & Increment4D<MODEL>::operator=(const Increment4D & rhs) {
-  incr4d_ = rhs.incr4d_;
+  for (int jsub = rhs.first(); jsub <= rhs.last(); ++jsub) {
+    this->get(jsub) = rhs[jsub];
+  }
   return *this;
 }
 // -----------------------------------------------------------------------------

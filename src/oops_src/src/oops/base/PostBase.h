@@ -52,8 +52,19 @@ template <typename FLDS> class PostBase : private boost::noncopyable {
     if (timer_.itIsTime(xx.validTime())) this->doProcessing(xx);
   }
 
+  void initialize(FLDS & xx, const util::DateTime & end,
+      const util::Duration & tstep) {
+    timer_.initialize(xx.validTime(), end, tstep);
+    this->doInitialize(xx, end, tstep);
+    if (timer_.itIsTime(xx.validTime())) this->doProcessing(xx);
+  }
+
 /// Process state or increment
   void process(const FLDS & xx) {
+    if (timer_.itIsTime(xx.validTime())) this->doProcessing(xx);
+  }
+
+  void process(FLDS & xx) {
     if (timer_.itIsTime(xx.validTime())) this->doProcessing(xx);
   }
 
@@ -66,9 +77,16 @@ template <typename FLDS> class PostBase : private boost::noncopyable {
   PostTimer timer_;
 
 /// Actual processing
-  virtual void doProcessing(const FLDS &) =0;
+  virtual void doProcessing(const FLDS &) {}
+  virtual void doProcessing(FLDS & fld) {
+    doProcessing((const FLDS &) fld);
+  }
   virtual void doInitialize(const FLDS &, const util::DateTime &,
                             const util::Duration &) {}
+  virtual void doInitialize(FLDS & fld, const util::DateTime & t,
+      const util::Duration & d) {
+    doInitialize((const FLDS &) fld, t, d);
+  }
   virtual void doFinalize(const FLDS &) {}
 };
 

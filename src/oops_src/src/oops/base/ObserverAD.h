@@ -116,7 +116,7 @@ void ObserverAD<MODEL, INCR>::doProcessingAD(INCR & dx) {
   Locations_ locs(obspace_, t1, t2);
 
 // Interpolate state variables to obs locations
-  dx.interpolateAD(locs, *gom_);
+  dx.interpolateAD(locs, *gom_, hoptlad_);
 }
 // -----------------------------------------------------------------------------
 template <typename MODEL, typename INCR>

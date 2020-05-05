@@ -20,6 +20,7 @@
 #include "oops/base/ModelSpaceCovariance4DBase.h"
 #include "oops/interface/Geometry.h"
 #include "oops/interface/Variables.h"
+#include "oops/interface/GenericMatrix.h"
 #include "util/DateTime.h"
 #include "util/abor1_cpp.h"
 
@@ -34,6 +35,8 @@ class HybridCovariance4D: public ModelSpaceCovariance4DBase<MODEL> {
   typedef State4D<MODEL> State4D_;
   typedef Increment4D<MODEL> Increment4D_;
   typedef Variables<MODEL> Variables_;
+  typedef GenericMatrix<MODEL> GenericMatrix_;
+  typedef GenericMatrixFactory<MODEL> MatrixFactory_;
 
 public:
   HybridCovariance4D(const Geometry_ &, const Variables_ &,
@@ -43,12 +46,16 @@ public:
   void advectedLinearize(const State4D_ &, const Geometry_ &);
   void advectedMultiply(const Increment4D_ &, Increment4D_ &) const;
   void advectedInverseMultiply(const Increment4D_ &, Increment4D_ &) const;
-  const ModelSpaceCovarianceBase<MODEL> & covar() const {return static_->covar();}
+  const ModelSpaceCovarianceBase<MODEL> & covar() const {
+    return static_->covar();
+  }
 
 private:
   boost::scoped_ptr<ModelSpaceCovariance4DBase<MODEL> > static_;
   boost::scoped_ptr<ModelSpaceCovariance4DBase<MODEL> > ensemble_;
-  double ensWeight_;
+  boost::scoped_ptr<GenericMatrix_> ensemble_weight_;
+  boost::scoped_ptr<GenericMatrix_> static_weight_;
+
 };
 
 // =============================================================================
@@ -56,17 +63,19 @@ private:
 /// Constructor, destructor
 // -----------------------------------------------------------------------------
 template<typename MODEL>
-HybridCovariance4D<MODEL>::HybridCovariance4D(const Geometry_ & resol,
-    const Variables_ & vars, const eckit::Configuration & config,
-    const State4D_ & xb) :
-    ModelSpaceCovariance4DBase<MODEL>::ModelSpaceCovariance4DBase(resol,
-        config), static_(
-        Covariance4DFactory<MODEL>::create(
-            eckit::LocalConfiguration(config, "static_covariance"), resol, vars, xb)), ensemble_(
-        Covariance4DFactory<MODEL>::create(
-            eckit::LocalConfiguration(config, "ensemble_covariance"), resol, vars, xb)) {
-  ensWeight_ = config.getDouble("ensemble_weight");
-  ASSERT(ensWeight_ > 0.0 && ensWeight_ <= 1.0);
+HybridCovariance4D<MODEL>::HybridCovariance4D(
+    const Geometry_ & resol, const Variables_ & vars,
+    const eckit::Configuration & config, const State4D_ & xb) :
+    ensemble_weight_(
+        MatrixFactory_::create(
+            eckit::LocalConfiguration(config, "ensemble_weight"))), static_weight_(
+        MatrixFactory_::create(
+            eckit::LocalConfiguration(config, "static_weight"))),
+        ModelSpaceCovariance4DBase<MODEL>::ModelSpaceCovariance4DBase(resol, config), static_(
+        Covariance4DFactory <MODEL> ::create(eckit::LocalConfiguration(config, "static_covariance"),
+                resol, vars, xb)), ensemble_(
+        Covariance4DFactory <MODEL> ::create(eckit::LocalConfiguration(config, "ensemble_covariance"),
+                resol, vars, xb)) {
   Log::trace() << "HybridCovariance4D created.";
 }
 // -----------------------------------------------------------------------------
@@ -86,11 +95,18 @@ void HybridCovariance4D<MODEL>::advectedLinearize(const State4D_ & xb,
 template<typename MODEL>
 void HybridCovariance4D<MODEL>::advectedMultiply(const Increment4D_ & dxi,
     Increment4D_ & dxo) const {
-  static_->multiply(dxi, dxo);
-  dxo *= (1.0 - ensWeight_);
   Increment4D_ tmp(dxo);
-  ensemble_->multiply(dxi, tmp);
-  dxo.axpy(ensWeight_, tmp);
+  Increment4D_ dxistat(dxi);
+  static_weight_->multiply(dxistat);
+  static_->multiply(dxistat, dxo);
+  static_weight_->multiply(dxo);
+
+  Increment4D_ dxiens(dxi);
+  ensemble_weight_->multiply(dxiens);
+  ensemble_->multiply(dxiens, tmp);
+  ensemble_weight_->multiply(tmp);
+
+  dxo += tmp;
 }
 // -----------------------------------------------------------------------------
 template<typename MODEL>

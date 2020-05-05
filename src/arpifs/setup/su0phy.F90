@@ -2021,9 +2021,9 @@ WRITE(UNIT=KULOUT,FMT='('' LSIMPH= '',L5,'' LTRAJPS = '',L5&
 WRITE(UNIT=KULOUT,FMT='('' LCVRASP = '',L5,'' LGWDSP = '',L5&
  & ,'' LRAYSP = '',L5,'' LSTRASP = '',L5,'' LVDIFSP = '',L5&
  & ,'' LVDIFSPNL = '',L5,'' LRRMESSP = '',L5,'' LSTRASPN = '',L5&
- & ,'' LPROCLDTL = '',L5,'' LMICROTL = '',L5,''LCOLLECTL = '',L5&
- & ,'' LEVAPTL   = '',L5,'' LMELTNL  = '',L5,''LMELTTL   = '',L5&
- & ,'' LSMOOTHEVP= '',L5,'' LTRAJRAIN= '',L5,''LTRAJCOND = '',L5&
+ & ,'' LPROCLDTL = '',L5,'' LMICROTL = '',L5,'' LCOLLECTL = '',L5&
+ & ,'' LEVAPTL   = '',L5,'' LMELTNL  = '',L5,'' LMELTTL   = '',L5&
+ & ,'' LSMOOTHEVP= '',L5,'' LTRAJRAIN= '',L5,'' LTRAJCOND = '',L5&
  & ,'' LNEBCVPPKF= '',L5)')&
  & LCVRASP,LGWDSP,LRAYSP,LSTRASP,LVDIFSP,LVDIFSPNL,LRRMESSP,&
  & LSTRASPN, LPROCLDTL,LMICROTL,LCOLLECTL,LEVAPTL,LMELTNL,&
@@ -2180,7 +2180,7 @@ WRITE(UNIT=KULOUT,FMT='('' LERADI = '',L5&
 WRITE(UNIT=KULOUT,FMT='('' LEPCLD = '',L5,'' LEMETHOX= '',L5&
  & ,'' LE4ALB = '',L5,'' LEVGEN = '',L5,'' LESSRO = '',L5&
  & ,'' LELAIV = '',L5,'' LECTESSEL = '',L5&
- & ,'' LEFLAKE = '',L5,'' LEOCML = '',L5,''LEOBC = '',L5&
+ & ,'' LEFLAKE = '',L5,'' LEOCML = '',L5,'' LEOBC = '',L5&
  & ,'' LEOBCICE = '',L5,'' LOCMLTKE = '',L5&
  & ,'' LESMOSS = '',L5,'' LSPCRM = '',L5&
  & ,'' LESN09 = '',L5,'' LESNML = '',L5,'' LDUCTDIA = '',L5,'' RLAIINT = '',F7.2&

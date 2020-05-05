@@ -46,6 +46,8 @@ class AllObsTLAD : private boost::noncopyable, private util::ObjectCounter<AllOb
     obs.print(os); return os;
   }
 
+  const ObsTraj & getGOM5() const {return *gom5_;}
+
  private:
   AllObsTLAD(const AllObs &);
   void print(std::ostream &) const;

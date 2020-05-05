@@ -1,0 +1,197 @@
+MODULE NORM_MATRIX_MOD
+
+  USE PARKIND1             , ONLY : JPIM, JPRB
+  USE YOMCT0               , ONLY : LELAM
+  USE YOMHOOK              , ONLY : LHOOK, DR_HOOK
+  USE YOMLUN               , ONLY : NULNAM, RESERVE_LUN, FREE_LUN
+  USE FIELDS_BASE_MOD      , ONLY : FIELDS_BASE
+  USE YOMCST               , ONLY : RCPD, RLVTT
+  USE YOMCST               , ONLY : RD, RPI
+  USE FIELD_DEFINITIONS, ONLY : FID, FIELD_ACCESS
+
+  USE YOMLCZ   , ONLY : NITERL        ,NWEIGL   ,&
+    & NLANCOUNT,NLANTYPE   ,NLANNORM ,NEIGEVO       ,NLEVMIN  ,&
+    & NLEVMAX  ,NWTRMIN0   ,NWTRMAX0 ,NWTRMIN1      ,NWTRMAX1 ,&
+    & NEWNORMT0,NINNER     ,NJDSTOP  ,N_DIM_SUBSPACE,&
+    & XKAPA    ,XMIN_RITZ  ,ALAT1    ,ALON1         ,ALAT3    ,ALON3,&
+    & COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC        ,LSCALC   ,&
+    & LOCNORM  ,LSPTRLC0   ,LSPTRLC1 ,LSELU         ,&
+    & LSELV    ,LSELT      ,LSELQ    ,LSELSP        ,LNEWNORMT0,&
+    & MEMBFGS    ,GREDBFGS ,LCHSYMEIG     ,&
+    & LFORCE   ,LFORCEWR   ,LRAIN    ,NRAINSTART,&
+    & LSYMCHECK,L_SOS      ,L_EOFS   ,L_BALANCED_REDUCTION,&
+    & L_USE_CONGRAD        ,&
+    & L_SUBSPACE_SVS,&
+    & TSTEP_STATE_4D, &
+    & LRENORMALIZE         , LSMSSIG_SVINI
+
+  PUBLIC :: NORM_MATRIX, NORM_MATRIX_SETUP, NORM_MATRIX_MULT
+
+  TYPE NORM_MATRIX
+    INTEGER(KIND=JPIM)   :: IULTMP
+  END TYPE NORM_MATRIX
+
+CONTAINS
+
+  SUBROUTINE NORM_MATRIX_SETUP(SELF,CDNAMELIST)
+
+    !**** *NORM_MATRIX_SETUP* -
+
+    !     Purpose.
+    !     --------
+
+    !     Interface.
+    !     ----------
+
+    !     Author :
+    !     --------
+
+    !     Modifications :
+    !     ---------------
+    !
+    !     ------------------------------------------------------------------
+
+    IMPLICIT NONE
+
+    TYPE(NORM_MATRIX)     ,INTENT(INOUT) :: SELF
+    CHARACTER(LEN=*)      ,INTENT(IN)    :: CDNAMELIST
+
+    !     ------------------------------------------------------------------
+
+    INTEGER(KIND=JPIM)   :: IULTMP
+    REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "posnam.intfb.h"
+#include "namlcz.nam.h"
+
+    !     ------------------------------------------------------------------
+    CALL GSTATS(1928,0)
+    IF (LHOOK) CALL DR_HOOK('NORM_MATRIX_SETUP',0,ZHOOK_HANDLE)
+
+    IULTMP = RESERVE_LUN()
+    OPEN(IULTMP,FILE=CDNAMELIST,ACTION="READ")
+    CALL POSNAM(IULTMP,'NAMLCZ')
+    READ (IULTMP,NAMLCZ)
+    CLOSE(IULTMP)
+    CALL FREE_LUN(IULTMP)
+
+    ALAT1=ALAT1*RPI/180._JPRB
+    ALAT3=ALAT3*RPI/180._JPRB
+    ALON1=ALON1*RPI/180._JPRB
+    ALON3=ALON3*RPI/180._JPRB
+
+    CALL GSTATS(1928,1)
+    IF (LHOOK) CALL DR_HOOK('NORM_MATRIX_SETUP',1,ZHOOK_HANDLE)
+    !     ------------------------------------------------------------------
+
+  END SUBROUTINE NORM_MATRIX_SETUP
+
+
+
+      !**** *NORM_MATRIX_MULT* - Apply C in one go
+
+      !     Purpose.
+      !     --------
+
+      !     Interface.
+      !     ----------
+
+      !     Author :
+      !     --------
+
+      !     Modifications :
+      !     ---------------
+      !     ------------------------------------------------------------------
+
+  SUBROUTINE NORM_MATRIX_MULT(SELF, XX)
+    IMPLICIT NONE
+
+    TYPE(NORM_MATRIX)              , INTENT(IN)    :: SELF
+    TYPE(FIELDS_BASE)              , INTENT(INOUT) :: XX
+
+    INTEGER(KIND=JPIM)       :: JKGLO,ICEND,IBL,JLEV,ICSTA,JROC
+    REAL(KIND=JPRB)          :: ZT,ZQ,ZPS,ZHOOK_HANDLE
+    REAL(KIND=JPRB), POINTER :: PTRU(:,:),PTRV(:,:),PTRT(:,:),PTRQ(:,:),PTRSP(:)
+
+#include "lcnorggtl.intfb.h"
+
+    IF (LHOOK) CALL DR_HOOK('NORM_MATRIX_MULT',0,ZHOOK_HANDLE)
+    ASSOCIATE(YDDIM=>XX%GEOM%YRDIM,YDDIMV=>XX%GEOM%YRDIMV,YDGEM=>XX%GEOM%YRGEM,YDDYN=>XX%STATE_MODEL%YRML_DYN%YRDYN)
+      ASSOCIATE(NGPBLKS=>YDDIM%NGPBLKS, NPROMA=>YDDIM%NPROMA, NFLEVG=>YDDIMV%NFLEVG, NGPTOT=>YDGEM%NGPTOT, &
+        & YDGSGEOM=>XX%GEOM%YRGSGEOM, &
+        & SITR=>YDDYN%SITR, SIPR=>YDDYN%SIPR)
+
+        ICSTA=1
+        IF (LOCNORM) THEN
+          !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,PTRU,PTRV,PTRT,PTRQ,PTRSP)
+          DO JKGLO=1,NGPTOT,NPROMA
+            ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+            IBL=(JKGLO-1)/NPROMA+1
+
+            CALL XX%FIELD%FIELD_OPEN_ONE_2D(FID%U, IBL, PTRU)
+            CALL XX%FIELD%FIELD_OPEN_ONE_2D(FID%V, IBL, PTRV)
+            CALL XX%FIELD%FIELD_OPEN_ONE_2D(FID%T, IBL, PTRT)
+            CALL XX%FIELD%FIELD_OPEN_ONE_2D(FID%Q, IBL, PTRQ)
+            CALL XX%FIELD%FIELD_OPEN_ONE_1D(FID%SP,IBL, PTRSP)
+
+            CALL LCNORGGTL(XX%GEOM,ICSTA,ICEND,&
+              & YDGSGEOM(IBL)%GELAM,YDGSGEOM(IBL)%GELAT,YDGSGEOM(IBL)%GM,&
+              & PTRU,PTRV,PTRT,PTRQ,PTRSP,&
+              & PTRU,PTRV,PTRT,PTRQ,PTRSP)
+          ENDDO
+          !$OMP END PARALLEL DO
+        ENDIF
+
+        ZT = RCPD/SITR/2.0_JPRB
+        !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,JROC,JLEV,PTRU,PTRV,PTRT)
+        DO JKGLO=1,NGPTOT,NPROMA
+          ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+          IBL=(JKGLO-1)/NPROMA+1
+          CALL XX%FIELD%FIELD_OPEN_ONE_2D(FID%U, IBL, PTRU)
+          CALL XX%FIELD%FIELD_OPEN_ONE_2D(FID%V, IBL, PTRV)
+          CALL XX%FIELD%FIELD_OPEN_ONE_2D(FID%T, IBL, PTRT)
+          DO JLEV=1,NFLEVG
+            DO JROC=1,ICEND
+              PTRU(JROC,JLEV)=PTRU(JROC,JLEV)/2.0_JPRB
+              PTRV(JROC,JLEV)=PTRV(JROC,JLEV)/2.0_JPRB
+              PTRT(JROC,JLEV)=PTRT(JROC,JLEV)*ZT
+            ENDDO
+          ENDDO
+        ENDDO
+        !$OMP END PARALLEL DO
+
+        ZPS = RD*SIPR*SITR/2.0_JPRB
+        !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,JROC,PTRSP)
+        DO JKGLO=1,NGPTOT,NPROMA
+          ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+          IBL=(JKGLO-1)/NPROMA+1
+          CALL XX%FIELD%FIELD_OPEN_ONE_1D(FID%SP, IBL, PTRSP)
+          DO JROC=1,ICEND
+            PTRSP(JROC) = PTRSP(JROC)*ZPS
+          ENDDO
+        ENDDO
+        !$OMP END PARALLEL DO
+
+        ZQ=COENEWQTERM*((RLVTT**2)/(RCPD*SITR))/2.0_JPRB
+        !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,JLEV,JROC,PTRQ)
+        DO JKGLO=1,NGPTOT,NPROMA
+          ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+          IBL=(JKGLO-1)/NPROMA+1
+          CALL XX%FIELD%FIELD_OPEN_ONE_2D(FID%Q, IBL, PTRQ)
+          DO JLEV=1,NFLEVG
+            DO JROC=1,ICEND
+              PTRQ(JROC,JLEV) = PTRQ(JROC,JLEV) * ZQ
+            ENDDO
+          ENDDO
+        ENDDO
+        !$OMP END PARALLEL DO
+
+      END ASSOCIATE
+    END ASSOCIATE
+
+    IF (LHOOK) CALL DR_HOOK('NORM_MATRIX_MULT',1,ZHOOK_HANDLE)
+
+  END SUBROUTINE NORM_MATRIX_MULT
+
+
+END MODULE NORM_MATRIX_MOD

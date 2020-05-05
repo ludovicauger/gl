@@ -24,6 +24,7 @@ namespace ifs {
   class ModelBiasIncrement;
   class StateIFS;
   class VariablesIFS;
+  class AllObsTLAD;
 
 /// Increment Class: Difference between two states
 /*!
@@ -60,8 +61,8 @@ class IncrementIFS : public oops::GeneralizedDepartures,
   void schur_product_with(const IncrementIFS &);
 
 /// Interpolate to observation location
-  void interpolateTL(const LocationsIFS &, GomsIFS &) const;
-  void interpolateAD(const LocationsIFS &, const GomsIFS &);
+  void interpolateTL(const LocationsIFS &, GomsIFS &, const AllObsTLAD &) const;
+  void interpolateAD(const LocationsIFS &, const GomsIFS &, const AllObsTLAD &);
 
 /// I/O and diagnostics
   void read(const eckit::Configuration &);

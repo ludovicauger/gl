@@ -110,11 +110,11 @@ CHARACTER(LEN=1) :: CLCONF_TRANSDIR
 #include "scan2m_oops.intfb.h"
 #include "relaxgp.intfb.h"
 ! #include "spcm.intfb.h"
-#include "spnorm.intfb.h"
+! #include "spnorm.intfb.h"
 #include "ctvtot.intfb.h"
 ! #include "gp_model_stack.intfb.h"
 ! #include "gp_model_heap_oops.intfb.h"
-#include "gpnorm_gfl.intfb.h"
+! #include "gpnorm_gfl.intfb.h"
 ! #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
 
@@ -147,9 +147,9 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & SP_SG=>YDSURF%SP_SG, SP_X2=>YDSURF%SP_X2)
 !      -----------------------------------------------------------
 
-WRITE(UNIT=NULOUT,FMT='(''STEPO_OOPS_TRAJ : NORMS AT NSTEP '',I4)')NSTEP
-CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDSPEC)
-CALL GPNORM_GFL(YDGEOMETRY,YDGFL,LDPRINT_TL=.TRUE.)
+!WRITE(UNIT=NULOUT,FMT='(''STEPO_OOPS_TRAJ : NORMS AT NSTEP '',I4)')NSTEP
+!CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDSPEC)
+!CALL GPNORM_GFL(YDGEOMETRY,YDGFL,LDPRINT_TL=.TRUE.)
 
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------

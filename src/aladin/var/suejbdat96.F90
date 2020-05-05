@@ -53,7 +53,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE GEOMETRY_MOD , ONLY : GEOMETRY
-USE YOMJG    , ONLY : JB_STRUCT, TYPE_JB_STRUCT
+USE YOMJG    , ONLY : TYPE_JB_STRUCT
 USE YOMCST   , ONLY : RPI
 !    ------------------------------------------------------------------
 
@@ -125,9 +125,9 @@ ENDIF
 WRITE(NULOUT,*) 'GEOMETRY OF ',CLFILE,' IS: ',IISMAX,IMSMAX,IFLEVG
 ITRUNC=IISMAX
 
-IF (IISMAX /= JB_STRUCT%CONFIG%NSMAX_JB) CALL ABOR1 ('NSMAX_JB not the same &
+IF (IISMAX /= YD_JB_STRUCT%CONFIG%NSMAX_JB) CALL ABOR1 ('NSMAX_JB not the same &
      &in stabal.bal and stabal.cv')
-IF (IMSMAX /= JB_STRUCT%CONFIG%NMSMAX_JB) CALL ABOR1 ('NMSMAX_JB not the same &
+IF (IMSMAX /= YD_JB_STRUCT%CONFIG%NMSMAX_JB) CALL ABOR1 ('NMSMAX_JB not the same &
      &in stabal.bal and stabal.cv')
 
 !---------------------------------------------------------------------------
@@ -162,9 +162,9 @@ ENDDO
 !------------------------------------------------------------------------
 !  4.  Make covariance matrices compactly supported
 
-IF (JB_STRUCT%CONFIG%LCORCOSU) THEN
+IF (YD_JB_STRUCT%CONFIG%LCORCOSU) THEN
    IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
-      CALL SUEJBCOSU(YDGEOMETRY,JB_STRUCT%CONFIG%NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
+      CALL SUEJBCOSU(YDGEOMETRY,YD_JB_STRUCT%CONFIG%NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
            & SIZE(PCOVP,1),SIZE(PCOVP,3))  
    ENDIF
 ENDIF

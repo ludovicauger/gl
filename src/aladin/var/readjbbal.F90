@@ -96,7 +96,11 @@ WRITE(NULOUT,*) 'READJBBAL:: Read data for statistical balance operator'
 
 !  GSA file header
 IULTMP = RESERVE_LUN()
-OPEN(IULTMP,FILE=CDFILE,FORM='unformatted')
+#ifdef LITTLE_ENDIAN
+    OPEN(IULTMP,FILE=CDFILE,FORM='unformatted',CONVERT='big_endian')
+#else
+    OPEN(IULTMP,FILE=CDFILE,FORM='unformatted')
+#endif
 READ(IULTMP) CLID
 WRITE(NULOUT,*) 'GSA ID=',CLID
 IF(CLID/='ALADIN98') CALL ABOR1('Bad ID in GSA file')

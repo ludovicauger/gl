@@ -119,9 +119,9 @@ CHARACTER(LEN=1) :: CLENV
 #include "scan2m_oops.intfb.h"
 #include "relaxgp.intfb.h"
 #include "spcm.intfb.h"
-#include "spnorm.intfb.h"
+!#include "spnorm.intfb.h"
 #include "ctvtot.intfb.h"
-#include "gpnorm_gfl.intfb.h"
+!#include "gpnorm_gfl.intfb.h"
 #include "transdirh.intfb.h"
 #include "transinvh.intfb.h"
 #include "wvcouple.intfb.h"
@@ -159,9 +159,9 @@ ASSOCIATE(NUMFLDS=>YGFL%NUMFLDS, YCOMP=>YGFL%YCOMP, &
  & SP_SG=>YDSURF%SP_SG, SP_X2=>YDSURF%SP_X2)
 !      -----------------------------------------------------------
 
-WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP '',I4)')NSTEP
-CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDSPEC)
-CALL GPNORM_GFL(YDGEOMETRY,YDGFL)
+!WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP '',I4)')NSTEP
+!CALL SPNORM(YDGEOMETRY,YDMODEL%YRML_GCONF,YDSPEC)
+!CALL GPNORM_GFL(YDGEOMETRY,YDGFL)
 
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------

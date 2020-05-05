@@ -20,6 +20,7 @@
 
 #include "util/Logger.h"
 #include "oops/interface/Geometry.h"
+#include "oops/interface/Variables.h"
 #include "oops/interface/Increment.h"
 #include "oops/interface/State.h"
 #include "util/ObjectCounter.h"
@@ -37,6 +38,7 @@ template<typename MODEL> class Interpolator: private boost::noncopyable,
     private util::ObjectCounter<Interpolator<MODEL> > {
   typedef typename MODEL::Interpolator Interpolator_;
   typedef Geometry<MODEL> Geometry_;
+  typedef Variables<MODEL> Variables_;
   typedef Increment<MODEL> Increment_;
   typedef State<MODEL> State_;
 
@@ -46,6 +48,7 @@ public:
   }
 
   Interpolator(const State_ &, const eckit::Configuration &, const bool);
+  Interpolator(const State_ &, const Geometry_ &, const eckit::Configuration &, const bool);
   explicit Interpolator(const Interpolator &);
   virtual ~Interpolator();
 
@@ -53,12 +56,12 @@ public:
   Interpolator & operator+=(const State_ &);
   Interpolator & operator-=(const State_ &);
 
-  void set(const eckit::Configuration &);
+  void set(const Geometry_ &,const Geometry_ &);
   virtual void set_vector(const eckit::Configuration &);
 
-  void interpolate(const Increment_ &, const eckit::Configuration &,
+  void interpolate(const Increment_ &, const Variables_ &,
       Increment_ &) const;
-  void interpolate(const State_ &, const eckit::Configuration &,
+  void interpolate(const State_ &, const Variables_ &,
       State_ &) const;
   void smooth(Increment_ &) const;
   void save(Increment_ &) const;
@@ -87,6 +90,16 @@ Interpolator<MODEL>::Interpolator(const State_ & xb,
   util::Timer timer(classname(), "Interpolator");
   interp_.reset(new Interpolator_(xb.state(), conf, is_adjoint));
   Log::trace() << "Interpolator<MODEL>::Interpolator done";
+}
+
+template<typename MODEL>
+Interpolator<MODEL>::Interpolator(const State_ & xb, const Geometry_ & geo,
+    const eckit::Configuration & conf, const bool is_adjoint) :
+    interp_() {
+  Log::trace() << "Interpolator<MODEL>::Interpolator with 2 geometries starting";
+  util::Timer timer(classname(), "Interpolator");
+  interp_.reset(new Interpolator_(xb.state(), geo.geometry(), conf, is_adjoint));
+  Log::trace() << "Interpolator<MODEL>::Interpolator with 2 geometries done";
 }
 
 template<typename MODEL>
@@ -144,10 +157,10 @@ Interpolator<MODEL> & Interpolator<MODEL>::operator-=(const State_ & rhs) {
 // -----------------------------------------------------------------------------
 
 template<typename MODEL>
-void Interpolator<MODEL>::set(const eckit::Configuration & conf) {
+void Interpolator<MODEL>::set(const Geometry_ & geo_in,const Geometry_ & geo_out) {
   Log::trace() << "Interpolator<MODEL>::set starting";
   util::Timer timer(classname(), "set");
-  interp_->set(conf);
+  interp_->set(geo_in.geometry(),geo_out.geometry());
   Log::trace() << "Interpolator<MODEL>::set done";
 }
 
@@ -165,10 +178,10 @@ void Interpolator<MODEL>::set_vector(const eckit::Configuration & conf) {
 
 template<typename MODEL>
 void Interpolator<MODEL>::interpolate(const Increment_ & dxi,
-    const eckit::Configuration & conf, Increment_ &dxo) const {
+    const Variables_ & var, Increment_ &dxo) const {
   Log::trace() << "Interpolator<MODEL>::interpolate starting";
   util::Timer timer(classname(), "interpolate");
-  interp_->interpolate(dxi.increment(), conf, dxo.increment());
+  interp_->interpolate(dxi.increment(), var.variables(), dxo.increment());
   Log::trace() << "Interpolator<MODEL>::interpolate done";
 }
 
@@ -176,10 +189,10 @@ void Interpolator<MODEL>::interpolate(const Increment_ & dxi,
 
 template<typename MODEL>
 void Interpolator<MODEL>::interpolate(const State_ & xxi,
-    const eckit::Configuration & conf, State_ & xxo) const {
+    const Variables_ & var, State_ & xxo) const {
   Log::trace() << "Interpolator<MODEL>::interpolate starting";
   util::Timer timer(classname(), "interpolate");
-  interp_->interpolate(xxi.state(), conf, xxo.state());
+  interp_->interpolate(xxi.state(), var.variables(), xxo.state());
   Log::trace() << "Interpolator<MODEL>::interpolate done";
 }
 

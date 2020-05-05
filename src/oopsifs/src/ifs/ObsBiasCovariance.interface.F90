@@ -166,7 +166,7 @@ type(class_varbc), pointer  :: dx
 self=>get_obsbias_covariance(c_self)
 dx=>get_obsbias_increment(c_dx)
 
-call randomize(self,dx)
+if(dx%nobparam > 0) call randomize(self,dx)
 
 end subroutine ifs_obs_bias_covariance_param_randomize_c
 ! ------------------------------------------------------------------------------

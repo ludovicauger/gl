@@ -1,6 +1,6 @@
 MODULE BATOR_ECRITURES_MOD
 
-USE PARKIND1, ONLY : JPIM, JPRB, JPRD
+USE PARKIND1, ONLY : JPIM, JPRD
 USE YOMHOOK, ONLY  : LHOOK, DR_HOOK
 USE PARDIMO, ONLY  : JPNOTP
 USE PARERSCA, ONLY : JPAMETOPA,JPAMETOPB,JPAMETOPC, &
@@ -756,7 +756,7 @@ SUBROUTINE bator_ecrbody(kpool)
   REAL(KIND=JPRD)                        :: PTARG
   INTEGER(KIND=JPIM)                     :: ISEED,IMBRMAX
   TYPE(RANDOMNUMBERSTREAM)               :: YDSTREAM
-  REAL(KIND=JPRB), ALLOCATABLE           :: ZRAND(:)
+  REAL(KIND=jprd), ALLOCATABLE           :: ZRAND(:)
 
   EWS(PTARG) = EXP( 60.22274788372_JPRD -                                              &
  &             27.60156807553_JPRD*MAX(0._JPRD,SIGN(1._JPRD,273.16_JPRD-PTARG)) -         &
@@ -1662,7 +1662,7 @@ SUBROUTINE bator_ecrerrstat(kpool)
         ENDIF
 ! Mode-S EHS temperature needs larger obs-error
         IF (icodmes == NMDEHS.AND.iovnm==2 ) THEN
-           ROBODY(iwagon,MDBOER)=1.5_JPRB*ROBODY(iwagon,MDBOER)
+           ROBODY(iwagon,MDBOER)=1.5_jprd*ROBODY(iwagon,MDBOER)
         ENDIF
 ! DOPPLER WIND
       ELSEIF ((iotp == NRADAR).AND.(iovnm == VARNO%DOPP)) THEN
@@ -1674,9 +1674,9 @@ SUBROUTINE bator_ecrerrstat(kpool)
         ROBODY(iwagon,MDBOER) = 0.25_JPRD*ZDATAWAG(iwagon,4)/160000._JPRD + 0.15_JPRD
 ! BAYRAD
       ELSEIF (iotp == NSATEM) THEN ! BAYRAD
-        IF (iovnm == VARNO%T)   ROBODY(iwagon,MDBOER) = 1.0_JPRB  ! T
-        IF (iovnm == VARNO%Q)   ROBODY(iwagon,MDBOER) = 0.01_JPRB ! Q
-        IF (iovnm == VARNO%RH)  ROBODY(iwagon,MDBOER) = 0.1_JPRB  ! RH
+        IF (iovnm == VARNO%T)   ROBODY(iwagon,MDBOER) = 1.0_jprd  ! T
+        IF (iovnm == VARNO%Q)   ROBODY(iwagon,MDBOER) = 0.01_jprd ! Q
+        IF (iovnm == VARNO%RH)  ROBODY(iwagon,MDBOER) = 0.1_jprd  ! RH
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)
 ! autres cas
       ELSE

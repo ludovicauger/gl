@@ -50,9 +50,10 @@ USE YOMCOCTP, ONLY           : NRADAR, NRADA1, NSATEM, NGTHRB
 USE BATOR_MODULE, ONLY       : batout, rabsi,  zent,  zentsup, zwagon, nciotp, ncirfl, ncioch, clsid, &
                              & ncialt, ncilon, ncidat, ncilat, ncinlv, ncietm, ncistd, rabso,  nabso, &
                              & nabsi,  abor1, INbTypeHdf5, HdfConfig, tref_ficobs, HMtvza, HOdim,     &
-                             & NbMaxMtvzaChan, LabelLength, TREF_RADAR, JPXRADS, ncilet, radians
+                             & NbMaxMtvzaChan, LabelLength, TREF_RADAR, JPXRADS, ncilet, radians, &
+                             & ObsThinning
 USE BATOR_DATETIME_MOD, ONLY : TDate, NewDate, AddDate, ReturnDateArray, VerifDate, DiffDate
-USE BATOR_UTIL_MOD, ONLY     : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, UVCOM
+USE BATOR_UTIL_MOD, ONLY     : BATOR_FILTER_RADAR, BATOR_RADAR_WIND_CLEANER, UVCOM, THINNING
 USE YOMCST, ONLY             : rpi, ra
 USE HDF5
 USE ISO_C_BINDING
@@ -404,7 +405,9 @@ SUBROUTINE ExpandHdf5File(Filename,Kobs,Kw,Kfic,TabSlots,AnalysisDate)
   integer(kind=jpim),intent(in)       :: Kfic
   integer(kind=jpim),intent(inout)    :: Kobs
   integer(kind=jpib),intent(inout)    :: Kw
-  integer(kind=jpim)                  :: Error
+  integer(kind=jpim)                  :: Error, kPreviousObs, NewObs
+  integer(kind=jpim)                  :: CurrentThinning
+  integer(kind=jpib)                  :: kPreviousW, NewW
   integer(kind=HID_T)                 :: FileId
   integer(kind=jpim), dimension(50)   :: iterr
   logical                             :: Conformity
@@ -412,7 +415,10 @@ SUBROUTINE ExpandHdf5File(Filename,Kobs,Kw,Kfic,TabSlots,AnalysisDate)
 
   if (lhook) call dr_hook('ExpandHdf5File',0,zhook_handle)
 
-  iterr(:)     = 0
+  iterr(:)        = 0
+  kpreviousobs    = kobs
+  kpreviousw      = kw
+  CurrentThinning = 1
 
   call h5fopen_f(trim(Filename),H5F_ACC_RDONLY_F,FileId,Error)
   IF (Error /= 0) CALL Abor1('** ERROR - BATOR : ExpandHdf5File() Pb ouverture ')
@@ -420,12 +426,20 @@ SUBROUTINE ExpandHdf5File(Filename,Kobs,Kw,Kfic,TabSlots,AnalysisDate)
   select case (trim(tref_ficobs(Kfic)%type))
   case ('odim')
     call odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
+    CurrentThinning = ObsThinning%odim
   case ('mtvza')
     call mtvza(FileId,TabSlots,Kobs,Kw,iterr,Conformity)
+    CurrentThinning = ObsThinning%mtvza
   end select
   call h5fclose_f(FileId,Error)
   If (.not. Conformity)  write(batout,'("WARNING - BATOR : file ",A," not conform.")') trim(FileName)
   call PrintMessages(HdfConfig(tref_ficobs(kfic)%Template)%ssensor,iterr)
+
+! 01 Reduced obs (thinning)
+!---------------------------------------------
+  call Thinning(CurrentThinning,kPreviousObs,kPreviousW,kobs,kw,NewObs,NewW)
+  kobs = NewObs
+  kw   = NewW
 
   if (lhook) call dr_hook('ExpandHdf5File',1,zhook_handle)
 END SUBROUTINE ExpandHdf5File
@@ -1355,19 +1369,19 @@ SUBROUTINE Odim(FileId,TabSlots,AnalysisDate,Kobs,Kw,Kfic,Conformity)
   TYPE(FilteredElangle),dimension(:),allocatable :: SelectedElangles
 
   TYPE Fichier
-    character(len=5)                             :: Nod     = '?'
-    integer(kind=jpim),dimension(6)              :: DateOpt = nabsi
-    real(kind=jprd)                              :: Lat     = rabsi
-    real(kind=jprd)                              :: Lon     = rabsi
-    real(kind=jprd)                              :: Alt     = rabsi
-    real(kind=jprd)                              :: BeamWidth = 1._jprd
-    real(kind=jprd)                              :: MinDetect = rabsi
-    integer(kind=jpim)                           :: NPoints = nabsi
-    integer(kind=jpim)                           :: NRayons = nabsi
-    TYPE(GAttributes)                            :: Attrib
-    TYPE(FilteredElangle),dimension(:),pointer   :: FinalElev
+    character(len=5)                               :: Nod     = '?'
+    integer(kind=jpim),dimension(6)                :: DateOpt = nabsi
+    real(kind=jprd)                                :: Lat     = rabsi
+    real(kind=jprd)                                :: Lon     = rabsi
+    real(kind=jprd)                                :: Alt     = rabsi
+    real(kind=jprd)                                :: BeamWidth = 1._jprd
+    real(kind=jprd)                                :: MinDetect = rabsi
+    integer(kind=jpim)                             :: NPoints = nabsi
+    integer(kind=jpim)                             :: NRayons = nabsi
+    TYPE(GAttributes)                              :: Attrib
+    TYPE(FilteredElangle),dimension(:),allocatable :: FinalElev
   END TYPE Fichier
-  TYPE(Fichier)                                  :: Radar
+  TYPE(Fichier)                                    :: Radar
 
   integer(kind=jpim),dimension(2)                :: SelectedNrays
   integer(kind=jpim),dimension(:,:),allocatable  :: NRaysPopulation
@@ -1950,6 +1964,11 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
     if (.not.allocated(distcritmin)) allocate(distcritmin(NbSelectedElangles),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate distcritmin(:)")
 
+    dbzh_inter(:,:,:) = rabsi
+    distcrit(:,:)     = rabso
+    zunkm(:,:)        = -rabso
+    distcritmin(:)    = rabso
+    
     if (.not.allocated(ztent)) allocate(ztent(nb_obs,ncilet),STAT=Error)
     if (Error /= 0) call Abor1("** ERROR - BATOR : cannot allocate ztent(:,:)")
     if (.not.allocated(ztwag)) allocate(ztwag(nbw,ilw),STAT=Error)
@@ -2306,31 +2325,39 @@ write (Batout,'("*** INFO - BATOR : task",17x,": ",A/)')      trim(FullDatasetLi
 
 
 !free memory
-  do i=1, size(FullDatasetList)
-    if (associated(FullDatasetList(i)%GData))    deallocate(FullDatasetList(i)%GData)
-    if (associated(FullDatasetList(i)%GQuality)) deallocate(FullDatasetList(i)%GQuality)
-  enddo
-  do i=1, size(SelectedElangles)
+  do i=1, NbSelectedElangles
     if (associated(SelectedElangles(i)%DBZH)) nullify(SelectedElangles(i)%DBZH)
     if (associated(SelectedElangles(i)%TH))   nullify(SelectedElangles(i)%TH)
     if (associated(SelectedElangles(i)%VRAD)) nullify(SelectedElangles(i)%VRAD)
     if (associated(SelectedElangles(i)%FLAG)) nullify(SelectedElangles(i)%FLAG)
-    if (associated(SelectedElangles(i)%TE)) nullify(SelectedElangles(i)%TE)
+    if (associated(SelectedElangles(i)%TE))   nullify(SelectedElangles(i)%TE)
+  enddo
+  do i=1, size(FullDatasetList)
+    do j=1,size(FullDatasetList(i)%GData)
+      if (associated(FullDatasetList(i)%GData(j)%Values)) then
+        deallocate(FullDatasetList(i)%GData(j)%Values)
+        nullify(FullDatasetList(i)%GData(j)%Values)
+      endif
+      enddo
+    do j=1, size(FullDatasetList(i)%GQuality)
+      if (associated(FullDatasetList(i)%GQuality(j)%Values)) then
+        deallocate(FullDatasetList(i)%GQuality(j)%Values)
+        nullify(FullDatasetList(i)%GQuality(j)%Values)
+      endif
+    enddo
+    if (associated(FullDatasetList(i)%GData))    deallocate(FullDatasetList(i)%GData)
+    if (associated(FullDatasetList(i)%GQuality)) deallocate(FullDatasetList(i)%GQuality)
   enddo
   do i=1,size(Radar%FinalElev)
-    if (associated(Radar%FinalElev(i)%DBZH)) deallocate(Radar%FinalElev(i)%DBZH%Values)
     nullify(Radar%FinalElev(i)%DBZH)
-    if (associated(Radar%FinalElev(i)%TH))   deallocate(Radar%FinalElev(i)%TH%Values)
     nullify(Radar%FinalElev(i)%TH)
-    if (associated(Radar%FinalElev(i)%VRAD)) deallocate(Radar%FinalElev(i)%VRAD%Values)
     nullify(Radar%FinalElev(i)%VRAD)
-    if (associated(Radar%FinalElev(i)%FLAG)) deallocate(Radar%FinalElev(i)%FLAG%Values)
     nullify(Radar%FinalElev(i)%FLAG)
-    if (associated(Radar%FinalElev(i)%TE)) deallocate(Radar%FinalElev(i)%TE%Values)
     nullify(Radar%FinalElev(i)%TE)
   enddo
+
   if (allocated(FullDatasetList))  deallocate(FullDatasetList)
-  if (associated(Radar%FinalElev)) deallocate(Radar%FinalElev)
+  if (allocated(Radar%FinalElev))  deallocate(Radar%FinalElev)
   if (allocated(NRaysPopulation))  deallocate(NRaysPopulation)
   if (allocated(SelectedElangles)) deallocate(SelectedElangles)
   if (allocated(ztent))   deallocate (ztent)

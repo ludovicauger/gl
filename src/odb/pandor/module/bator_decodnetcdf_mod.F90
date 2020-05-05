@@ -23,9 +23,10 @@ USE VARNO_MODULE, ONLY      : Varno
 USE YOMCOCTP, ONLY          : NSATEM,NGTHRB
 USE BATOR_MODULE, ONLY      : batout, rabsi,  zent,  zentsup, zwagon, nciotp, ncirfl, ncioch, clsid, &
                             & ncialt, ncilon, ncidat, ncilat, ncinlv, ncietm, rabso,  abor1, &
-                            & INbTypeNetcdf, NetConfig, NetcdfFileConfig, tref_ficobs, NSeviri, NSevSel
-
+                            & INbTypeNetcdf, NetConfig, NetcdfFileConfig, tref_ficobs, NSeviri, NSevSel, &
+                            & ObsThinning
 USE BATOR_DATETIME_MOD,ONLY : TDate, NewDate, AddDate, ReturnDateArray, VerifDate
+USE BATOR_UTIL_MOD, ONLY    : THINNING
 USE NETCDF
 
 IMPLICIT NONE
@@ -191,14 +192,19 @@ subroutine ExpandNetcdfFile(filename,kobs,kw,kfic,TabSlots,err)
   integer(kind=jpim),intent(inout) :: kobs
   integer(kind=jpim),intent(in)    :: kfic
   integer(kind=jpib),intent(inout) :: kw
-  integer(kind=jpim)               :: iret, ncid
+  integer(kind=jpim)               :: iret, ncid, kPreviousObs, NewObs
+  integer(kind=jpim)               :: CurrentThinning
+  integer(kind=jpib)               :: kPreviousW, NewW
   integer(kind=jpim),dimension(50) :: iterr
   real(kind=jprd)                  :: zhook_handle
 
   if (lhook) call dr_hook('ExpandNetcdfFile',0,zhook_handle)
 
-  err          = 0
-  iterr(:)     = 0
+  err             = 0
+  iterr(:)        = 0
+  kpreviousobs    = kobs
+  kpreviousw      = kw
+  CurrentThinning = 1
 
   iret = nf90_open(path=filename,ncid=ncid,mode=NF90_NOWRITE)
   if (iret /= nf90_noerr) call Abor1('ERR : lecnetcdf0  Pb ouverture ')
@@ -206,9 +212,16 @@ subroutine ExpandNetcdfFile(filename,kobs,kw,kfic,TabSlots,err)
   select case (trim(tref_ficobs(Kfic)%type))
   case ('seviri')
       call Seviri(kobs,kw,ncid,NetConfig(tref_ficobs(kfic)%Template),TabSlots,iterr(:))
+      CurrentThinning = ObsThinning%seviri
   end select
   iret = nf90_close(ncid)
   call PrintMessages(NetConfig(tref_ficobs(kfic)%Template)%ssensor,iterr)
+
+! 02 Reduced obs (thinning)
+!---------------------------------------------
+  call Thinning(CurrentThinning,kPreviousObs,kPreviousW,kobs,kw,NewObs,NewW)
+  kobs = NewObs
+  kw   = NewW
 
   if (lhook) call dr_hook('ExpandNetcdfFile',1,zhook_handle)
 
@@ -607,7 +620,7 @@ SUBROUTINE Seviri(kobs,kw,ncid,NetConfig,TabSlots,iterr)
   do i=1, nseviri(sid)%NbChannels
     nullify(channels(i)%p)
   enddo
-  deallocate(channels)
+  if (allocated(channels)) deallocate(channels)
   do i=1,size(TVar)
     if (associated(TVar(i)%values)) deallocate(TVar(i)%values)
   enddo

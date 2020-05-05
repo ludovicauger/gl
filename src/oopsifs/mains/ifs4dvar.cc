@@ -1,4 +1,4 @@
-/* EA
+/*
 * Copyright 2011 ECMWF
 * 
 * This software was developed at ECMWF for evaluation
@@ -17,6 +17,7 @@
 #include "ifs/RunIFS.h"
 #include "ifs/instantiateObsErrorFactory.h"
 #include "ifs/instantiateTlmFactory.h"
+#include "ifs/instantiateIFSMatricesFactory.h"
 #include "util/Logger.h"
 #include "oops/runs/Variational.h"
 
@@ -29,12 +30,17 @@ int main(int argc, char ** argv) {
 
   ifs::instantiateObsErrorFactory();
   ifs::instantiateTlmFactory();
+  ifs::instantiateIFSMatricesFactory();
 
   oops::Variational<ifs::IfsTraits> var;
 
   int nt = omp_get_max_threads();
   Log::info() << "Maximum number of OpenMP threads: " << nt << std::endl;
 
+  int test=0;
+  while ((::getenv("OOPS_TEST_DEBUG")!=0) && (test==0)) {
+    sleep(1);
+  }
   run.execute(var);
   return 0;
 };

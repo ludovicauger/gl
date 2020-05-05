@@ -24,6 +24,7 @@
 #include "oops/assimilation/RPCGMinimizer.h"
 #include "oops/assimilation/PCGMinimizer.h"
 #include "oops/assimilation/PLanczosMinimizer.h"
+#include "oops/assimilation/PLanczosJMinimizer.h"
 #include "oops/assimilation/RPLanczosMinimizer.h"
 #include "oops/assimilation/SaddlePointMinimizer.h"
 #include "oops/assimilation/SQRTPCGMinimizer.h"
@@ -47,6 +48,7 @@ template <typename MODEL> void instantiateMinFactory() {
   static MinMaker<MODEL, DRPLanczosMinimizer<MODEL> >   makerDRPLanczos_("DRPLanczos");
   static MinMaker<MODEL, PCGMinimizer<MODEL> >          makerPCG_("PCG");
   static MinMaker<MODEL, PLanczosMinimizer<MODEL> >     makerPLanczos_("PLanczos");
+  static MinMaker<MODEL, PLanczosJMinimizer<MODEL> >    makerPLanczosJ_("PLanczosJ");
   static MinMaker<MODEL, RPLanczosMinimizer<MODEL> >    makerRPLanczos_("RPLanczos");
   static MinMaker<MODEL, SQRTPCGMinimizer<MODEL> >      makerSQRTPCG_("SQRTPCG");
   static MinMaker<MODEL, SQRTPLanczosMinimizer<MODEL> > makerSQRTPLanczos_("SQRTPLanczos");

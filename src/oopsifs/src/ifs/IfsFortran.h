@@ -44,6 +44,10 @@ typedef int F90modctlvec;
 typedef int F90field;
 /// fullpos  key type
 typedef int F90fullpos ;
+/// interpolator  key type
+typedef int F90adv ;
+/// change of variable
+typedef int F90genmat ;
 
 /// Interface to Fortran IFS model
  /*!
@@ -112,8 +116,8 @@ extern "C" {
                                 const util::DateTime * const *, const int64_t &, const int64_t &);
 
   void ifs_field_interp_f90(const F90field &, const int &, const int &);
-  void ifs_field_interp_tl_f90(const F90field &, const int &, const int &);
-  void ifs_field_interp_ad_f90(const F90field &, const int &, const int &);
+  void ifs_field_interp_tl_f90(const F90field &, const int &, const int &, const int &);
+  void ifs_field_interp_ad_f90(const F90field &, const int &, const int &, const int &);
 
   void ifs_field_gpnorm_f90(const F90field &, const int &, const char *);
 
@@ -358,6 +362,35 @@ extern "C" {
   void ifs_fullpos_delete_f90(const F90fullpos &);
   void ifs_fullpos_process_f90(const F90fullpos &, const F90field &, const int &);
 
+// ---------------------------------------------------------------------------
+//  Interpolator
+// ---------------------------------------------------------------------------
+  void interpolator_new_f90(F90adv &, const eckit::Configuration **, const F90field &);
+  void interpolator_2geos_new_f90(F90adv &, const eckit::Configuration **, const F90field &, const F90geom &);
+  void interpolator_2geos_ad_new_f90(F90adv &, const eckit::Configuration **, const F90field &, const F90geom &);
+  void interpolator_new_copy_f90(F90adv &, const F90adv &);
+  void interpolator_copy_f90(F90adv &, const F90adv &);
+  void interpolator_ad_new_f90(F90adv &, const eckit::Configuration **, const F90field &);
+  void interpolator_delete_f90(F90adv &);
+  void interpolator_set_vector_f90(F90adv &, const eckit::Configuration **);
+  void interpolator_set_f90(F90adv &, const F90geom &, const F90geom &);
+  void interpolator_interpolate_fields_f90(const F90adv &, const int &, const F90field &,
+      const F90field &);
+  void interpolator_smooth_f90(const F90adv &, const F90field &);
+  void interpolator_save_f90(const F90adv &, const F90field &);
+  void interpolator_read_f90(F90adv &, const F90field &);
+  void interpolator_self_add_f90(F90adv &, const F90field &);
+  void interpolator_self_sub_f90(F90adv &, const F90field &);
+  void interpolator_write_f90(const F90adv &, const eckit::Configuration **);
+
+  void ifs_change_of_variable_create_f90(F90genmat &, const eckit::Configuration **);
+  void ifs_change_of_variable_mult_f90(const F90genmat &, const F90field &);
+  void ifs_change_of_variable_invmult_f90(const F90genmat &, const F90field &);
+  void ifs_change_of_variable_invmult_ad_f90(const F90genmat &, const F90field &);
+  void ifs_vertical_profile_create_f90(F90genmat &, const eckit::Configuration **);
+  void ifs_vertical_profile_mult_f90(const F90genmat &, const F90field &);
+  void ifs_norm_matrix_create_f90(F90genmat &, const eckit::Configuration **);
+  void ifs_norm_matrix_mult_f90(const F90genmat &, const F90field &);
 
 // ---------------------------------------------------------------------------
 //  System and other libraries

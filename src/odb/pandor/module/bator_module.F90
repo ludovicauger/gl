@@ -42,6 +42,7 @@ MODULE BATOR_MODULE
 !          15/02/2018 F. Guillaume : add TS_MWRI
 !          26/09/2018 F. Duruisseau : Add BAYRAD namelist in SATOBSSEL
 !          05/07/2019 M. Martet    : add variables for odim-hdf5 radar data
+!          21/08/2019 F. Guillaume : delete Origine
 !**************************************************************************************************
 
 USE PARKIND1, ONLY : JPIM, JPRD, JPIB
@@ -97,8 +98,8 @@ END TYPE REF_FICOBS
 
 INTEGER(KIND=JPIM),PARAMETER    :: JPNVAS  =    9   ! atmosphere standard
 INTEGER(KIND=JPIM),PARAMETER    :: JPNVS   =   19   ! mod stat
-INTEGER(KIND=JPIM),PARAMETER    :: JPEOTO  =    6   ! mod stat
-INTEGER(KIND=JPIM),PARAMETER    :: JPMXVNM =  220
+INTEGER(KIND=JPIM),PARAMETER    :: JPEOTO  =    8   ! mod stat
+INTEGER(KIND=JPIM),PARAMETER    :: JPMXVNM =  239
 INTEGER(KIND=JPIM),PARAMETER    :: JPNBWM  = 1162   ! nb max de wagons par obs 
 INTEGER(KIND=JPIM),PARAMETER    :: JPNBSUP =   12   ! nb max de donnees sup (3 blocs 200)
 INTEGER(KIND=JPIM)              :: JPXRADS          ! nb max radar - saisies
@@ -111,6 +112,51 @@ INTEGER(KIND=JPIM),PARAMETER    :: NABSI = -2147483647
 INTEGER(KIND=JPIM),PARAMETER    :: NABSO =  2147483647
 REAL(KIND=JPRD),PARAMETER       :: RABSI =  1.7000E+38_JPRD
 REAL(KIND=JPRD),PARAMETER       :: RABSO = -2147483647_JPRD
+
+
+! Reduction factor for validation
+logical             :: ReadNamelObsThinning = .FALSE.
+type ObsReduction
+! satellite
+  integer(kind=jpim)  :: airs    = 1
+  integer(kind=jpim)  :: aqua    = 1
+  integer(kind=jpim)  :: amsua   = 1
+  integer(kind=jpim)  :: amsub   = 1
+  integer(kind=jpim)  :: mwri    = 1
+  integer(kind=jpim)  :: hirs    = 1
+  integer(kind=jpim)  :: ascat   = 1
+  integer(kind=jpim)  :: ersuwi  = 1
+  integer(kind=jpim)  :: geowind = 1
+  integer(kind=jpim)  :: sev     = 1
+  integer(kind=jpim)  :: qscat   = 1
+  integer(kind=jpim)  :: kuscat  = 1
+  integer(kind=jpim)  :: gpsro   = 1
+  integer(kind=jpim)  :: ssmi    = 1
+  integer(kind=jpim)  :: ssmis   = 1
+  integer(kind=jpim)  :: iasi    = 1
+  integer(kind=jpim)  :: cris    = 1
+  integer(kind=jpim)  :: aeolus  = 1
+  integer(kind=jpim)  :: atms    = 1
+  integer(kind=jpim)  :: gmi     = 1
+! radar bufr
+  integer(kind=jpim)  :: radar   = 1
+! conventionnelles
+  integer(kind=jpim)  :: synop   = 1
+  integer(kind=jpim)  :: sea     = 1
+  integer(kind=jpim)  :: aero    = 1
+  integer(kind=jpim)  :: gpssol  = 1
+  integer(kind=jpim)  :: profil  = 1
+  integer(kind=jpim)  :: sond    = 1
+! netcdf
+  integer(kind=jpim)  :: seviri  = 1
+!hdf5
+  integer(kind=jpim)  :: odim    = 1
+  integer(kind=jpim)  :: mtvza   = 1
+end type ObsReduction
+type(ObsReduction)    :: ObsThinning
+!/ Reduction factor
+
+
 
 ! namelist
 LOGICAL                         :: LLPRINT
@@ -145,7 +191,6 @@ LOGICAL            :: TempSondOrTraj, TempSondSplit, ElimTemp0, ElimPilot0
 
 ! for solomm data
 LOGICAL                          :: LPacome
-INTEGER(KIND=jpim),DIMENSION(20) :: Origine
 
 ! passif/actif
 INTEGER(KIND=JPIM),DIMENSION(JPMXVNM) :: IPACTIF, IPPASSIF

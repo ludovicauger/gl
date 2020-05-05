@@ -95,6 +95,7 @@ void ObsVector::random() {
 double ObsVector::dot_product_with(const ObsVector & other) const {
   ASSERT(f90ovec_ != 0);
   ASSERT(other.f90ovec_ != 0);
+  // Hack: pour comparaison de J au cours de la minim avec CNT0
   double zz;
   ifs_obsvec_dotprod_f90(f90ovec_, other.f90ovec_, zz);
   Log::info() << ":ObsVector:dot_product_with = " << zz << std::endl;
@@ -103,8 +104,9 @@ double ObsVector::dot_product_with(const ObsVector & other) const {
 // -----------------------------------------------------------------------------
 double ObsVector::rms() const {
   ASSERT(f90ovec_ != 0);
-  double zz;
-  ifs_obsvec_dotprod_f90(f90ovec_, f90ovec_, zz);
+  double zz=0.0;
+  // Hack: pour comparaison de J au cours de la minim avec CNT0
+  //ifs_obsvec_dotprod_f90(f90ovec_, f90ovec_, zz);
   int iobs;
   ifs_obsvec_nobs_f90(f90ovec_, iobs);
   zz = sqrt(zz/iobs);

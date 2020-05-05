@@ -231,6 +231,11 @@ type type_gom_plus
   real(kind=jprb), pointer :: pxz   (:,:,:,:) => null()
   real(kind=jprb), pointer :: pxzd  (:,:,:,:) => null()
   real(kind=jprb), pointer :: pxyb  (:,:,:,:) => null()
+
+! Zonal + meridonal component of geographical north direction (angle):
+  real(kind=jprb), pointer :: gnordl  (:,:)    => null()
+  real(kind=jprb), pointer :: gnordm  (:,:)    => null()
+
   real(kind=jprb), private, pointer :: store_sfc(:,:,:) => null()
   real(kind=jprb), private, pointer :: store_ua0(:,:,:,:) => null()
   real(kind=jprb), private, pointer :: store_ua1(:,:,:,:) => null()
@@ -321,7 +326,7 @@ if (lhook) call dr_hook('gom_plus_create',0,zhook_handle)
 call gom_plus_dim_alloc(gp,g,kdlen,kposm,kobtype)
 call alloc_copy_vertical_geom( gp%vgeom, ydvert_geom%yrvab,  ydvert_geom%yrveta,ydvert_geom%yrvfe) 
 call gom_plus_zero(gp) ! AJGDB why is this necessary? Came in with 43r1_v3 it seems. Niels?
-call gom_plus_fill(ydephy,ydml_phy_mf%yrphy,gp,g,kposm,kobtype)
+call gom_plus_fill(ydephy,ydml_phy_mf%yrphy,gp,g,kposm,kobtype,gp5)
 if (present(gp5)) then
   call gom_plus_derived_tl(ydephy,ydml_phy_mf%yrphy0,ydml_phy_mf%yrphy1,gp,gp5,kobtype)
 else
@@ -371,7 +376,7 @@ if (ld_alloc_only) then
 else
   ! Second call - adjoint of gom plus; adjoints returned to goms.
   call gom_plus_derived_ad(ydephy,ydphy0,ydphy1,gp,gp5,kobtype)
-  call gom_plus_fill_ad(gp,g,kposm,kobtype)
+  call gom_plus_fill_ad(gp,g,kposm,kobtype,gp5)
   call gom_plus_zero(gp)
 endif
 
@@ -471,22 +476,23 @@ end subroutine gom_plus_dim_alloc
 ! in both direct and TL cases, and to be ignorant of whether
 ! it is called for TL or direct usage.
 ! --------------------------------------------------------------
-subroutine gom_plus_fill(ydephy,ydphy,gp,g,kposm,kobtype)
+subroutine gom_plus_fill(ydephy,ydphy,gp,g,kposm,kobtype,gp5)
 
 use yoephy , only : tephy
 use yomphy , only : tphy
-type(tephy)          ,intent(inout) :: ydephy
-type(tphy)           ,intent(inout) :: ydphy
-type(type_gom_plus)  ,intent(inout) :: gp
-type(type_gom)       ,intent(in)    :: g 
-integer(kind=jpim)   ,intent(in)    :: kposm(gp%ndlen)
-integer(kind=jpim)   ,intent(in)    :: kobtype
+type(tephy)                 ,intent(inout) :: ydephy
+type(tphy)                  ,intent(inout) :: ydphy
+type(type_gom_plus)         ,intent(inout) :: gp
+type(type_gom)              ,intent(in)    :: g
+integer(kind=jpim)          ,intent(in)    :: kposm(gp%ndlen)
+integer(kind=jpim)          ,intent(in)    :: kobtype
+type(type_gom_plus),optional,intent(in)    :: gp5
 
 real(kind=jprb), dimension(gp%ndlen,gp%nhoriz) :: zcvh, ztvh, zcvl, ztvl
 real(kind=jprb) :: zrtfreezsice
 real(kind=jprb),allocatable :: zrvcov(:)
 integer(kind=jpim) :: jobs, jhoriz, igems, igems_start, isubvar,ivtypes
-logical :: llgot, llgot1, llgot2, llgot3
+logical :: llgot, llgot1, llgot2, llgot3, ll_tl, llgot_u
 
 real(kind=jprb) :: zhook_handle
 
@@ -514,6 +520,12 @@ do jobs = 1,gp%ndlen
 
   ! orography
   llgot = gom_get(g, kposm(jobs), gid%orog, gp%orog(jobs,:))
+
+  ! compas
+  if (lelam) then
+    llgot = gom_get(g, kposm(jobs), gid%gnordl, gp%gnordl(jobs,:))
+    llgot = gom_get(g, kposm(jobs), gid%gnordm, gp%gnordm(jobs,:))
+  endif
 
   ! albedo 
   llgot = gom_get(g, kposm(jobs), gid%vf_albf, gp%al(jobs,:))
@@ -621,6 +633,7 @@ do jobs = 1,gp%ndlen
   endif
 
   llgot = gom_get(g, kposm(jobs), gid%u, gp%uf(jobs,:,:))
+  llgot_u = llgot
   if(.not. llgot) then
     if(gom_get(g, kposm(jobs), gid%ul, gp%uf(jobs,gp%nflevg,:))) then
       ! This situation occurs for observations where interpolating
@@ -768,10 +781,14 @@ do jobs = 1,gp%ndlen
     llgot = gom_get(g, kposm(jobs), gid%ev1, gp%ev1(jobs,:))
   endif
 
+  ! Rotation of winds on grids that don't align with N and E axes
+  ll_tl = present(gp5)
+  if (lelam.and.ll_tl) then
+    call rotate_uv_tlad(jobs, gp, gp5, llgot_u, ll_tl)
+  endif
 enddo
 
 if(allocated(zrvcov))deallocate(zrvcov)
-
 
 if (lhook) call dr_hook('gom_plus_fill',1,zhook_handle)
 end subroutine gom_plus_fill
@@ -783,21 +800,31 @@ end subroutine gom_plus_fill
 ! Not all variables available in the direct and TL have yet
 ! been added here; they will need to be if used in the future.
 ! --------------------------------------------------------------
-subroutine gom_plus_fill_ad(gp,g,kposm,kobtype)
+subroutine gom_plus_fill_ad(gp,g,kposm,kobtype,gp5)
 
 type(type_gom_plus),  intent(inout) :: gp
 type(type_gom),       intent(inout) :: g 
 integer(kind=jpim),   intent(in)    :: kposm(gp%ndlen)
 integer(kind=jpim),   intent(in)    :: kobtype
+type(type_gom_plus),  intent(in)    :: gp5
 
 integer(kind=jpim) :: jobs
 integer(kind=jpim) :: igems, igems_start, isubvar
-logical :: llset
+logical :: llset, ll_tl, ll_u
 real(kind=jprb) :: zhook_handle
 
 if (lhook) call dr_hook('gom_plus_fill_ad',0,zhook_handle)
 
 do  jobs = 1,gp%ndlen
+
+  ! Rotation of winds on grids that don't align with N and E axes
+  if ( lelam ) then
+    ll_tl=.false.
+    ll_u = gom_is_interpolated(g,gid%u,kobtype)
+    if ((.not.ll_u).and.(.not.gom_is_interpolated(g,gid%ul,kobtype))) &
+     & call abor1("gom_plus_fill_ad: this should never happen.")
+    call rotate_uv_tlad(jobs, gp, gp5, ll_u, ll_tl)
+  endif
 
   ! AJGDB this is all horrible: 
   if(lecmwf) gp%z0(jobs,:) = gp%z0(jobs,:)/rg
@@ -1436,6 +1463,7 @@ call gom_plus_destroy(gp)
 ! and safely in future using "fields" code to manage these pointers)
 !LLL insfc = 38
 insfc = 51!(canari)45
+if (lelam) insfc = insfc + 2
 allocate(gp%store_sfc(kdlen, khoriz, insfc))
 
 gp%orog       => gp%store_sfc(:,:,1)
@@ -1492,7 +1520,11 @@ gp%esn        => gp%store_sfc(:,:,48)
 gp%et2        => gp%store_sfc(:,:,49) 
 gp%eh2        => gp%store_sfc(:,:,50) 
 gp%ev1        => gp%store_sfc(:,:,51) 
-!canari
+!compas
+if (lelam) then
+  gp%gnordl     => gp%store_sfc(:,:,52)
+  gp%gnordm     => gp%store_sfc(:,:,53)
+endif
 
 inua0 = 2
 allocate(gp%store_ua0(kdlen,0:kflevg, khoriz, inua0))
@@ -1702,6 +1734,8 @@ nullify(gp%pxp  )
 nullify(gp%pxpd )
 nullify(gp%pxz  )
 nullify(gp%pxzd )
+nullify(gp%gnordl )
+nullify(gp%gnordm )
 
 if (lhook) call dr_hook('gom_plus_destroy',1,zhook_handle)
 end subroutine gom_plus_destroy
@@ -2349,7 +2383,65 @@ if (lhook) call dr_hook('gom_plus_make_slant_path_ad',1,zhook_handle)
 
 end subroutine gom_plus_make_slant_path_ad
 
+! -------------------------------------------------------------
+! Apply wind rotation - TL and AD version
+!
+! -------------------------------------------------------------
+subroutine rotate_uv_tlad(kobs,gp,gp5,ld_u,ld_tl)
+integer(kind=jpim)   ,intent(in)    :: kobs
+type(type_gom_plus)  ,intent(inout) :: gp
+type(type_gom_plus)  ,intent(in)    :: gp5
+logical              ,intent(in)    :: ld_u
+logical              ,intent(in)    :: ld_tl
+
+integer(kind=jpim) :: ilev, ilevbegin, ilevend
+real(kind=jprb)    :: zhook_handle
+
+!  ------------------------------------------------------------------
+if (lhook) call dr_hook('gom_plus:rotate_uv_tlad',0,zhook_handle)
+
+if (ld_u) then
+   ilevbegin=1
+   ilevend=gp%nflevg
+else
+   ilevbegin=gp%nflevg-1
+   ilevend=gp%nflevg
+endif
+
+do ilev = ilevbegin, ilevend
+  call xfactor_rotate_uv_tlad(gp%nhoriz, gp%uf(kobs,ilev,:), gp%vf(kobs,ilev,:), &
+   & gp5%gnordl(kobs,:), gp5%gnordm(kobs,:), ld_tl)
+enddo
+
+if (lhook) call dr_hook('gom_plus:rotate_uv_tlad',1,zhook_handle)
+
+end subroutine rotate_uv_tlad
+
+! -------------------------------------------------------------
+! Calculate wind rotation - tl and ad version
+!
+! -------------------------------------------------------------
+subroutine xfactor_rotate_uv_tlad(khoriz,pu,pv,pnordl,pnordm,ld_tl)
+
+integer(kind=jpim),intent(in)  :: khoriz
+real(kind=jprb), intent(inout) :: pu(khoriz)
+real(kind=jprb), intent(inout) :: pv(khoriz)
+real(kind=jprb), intent(in)    :: pnordl(khoriz)
+real(kind=jprb), intent(in)    :: pnordm(khoriz)
+logical,         intent(in)    :: ld_tl
+
+real(kind=jprb) ,dimension(khoriz) :: zdl2, zdm2, zul, zvl
+
+if(ld_tl) then
+  zdl2(:) = pu(:) * pnordm(:) - pv(:) * pnordl(:)
+  zdm2(:) = pu(:) * pnordl(:) + pv(:) * pnordm(:)
+else
+  zdl2(:) = pu(:) * pnordm(:) + pv(:) * pnordl(:)
+  zdm2(:) = - pu(:) * pnordl(:) + pv(:) * pnordm(:)
+endif
+pu(:)=zdl2(:)
+pv(:)=zdm2(:)
+
+end subroutine xfactor_rotate_uv_tlad
+
 end module gom_plus
-
-
-

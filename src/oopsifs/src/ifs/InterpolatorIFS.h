@@ -23,15 +23,12 @@
 
 #include "ifs/IfsFortran.h"
 
-extern "C" {
-class F90adv {};
-}
-
 // Forward declarations
 namespace ifs {
 class IncrementIFS;
 class StateIFS;
 class GeometryIFS;
+class VariablesIFS;
 
 /// Advection operator for IFS model.
 
@@ -39,6 +36,7 @@ class GeometryIFS;
 class InterpolatorIFS {
 public:
   InterpolatorIFS(const StateIFS &, const eckit::Configuration &, const bool);
+  InterpolatorIFS(const StateIFS &, const GeometryIFS &, const eckit::Configuration &, const bool);
   explicit InterpolatorIFS(const InterpolatorIFS &);
   ~InterpolatorIFS();
 
@@ -46,18 +44,18 @@ public:
   InterpolatorIFS & operator+=(const StateIFS &);
   InterpolatorIFS & operator-=(const StateIFS &);
 
-  void set(const eckit::Configuration &);
+  void set(const GeometryIFS &,const GeometryIFS &);
   virtual void set_vector(const eckit::Configuration &);
 
-  void interpolate(const IncrementIFS &, const eckit::Configuration &,  IncrementIFS &) const;
-  void interpolate(const StateIFS &, const eckit::Configuration &,  StateIFS &) const;
+  void interpolate(const IncrementIFS &, const VariablesIFS &,  IncrementIFS &) const;
+  void interpolate(const StateIFS &, const VariablesIFS &,  StateIFS &) const;
   void smooth(IncrementIFS &) const;
   void save(IncrementIFS &) const;
   void read(const IncrementIFS &);
   void write(const eckit::Configuration &) const;
 
 private:
-  F90adv * ftnSelf;
+  F90adv ftnSelf_;
 
 };
 // -----------------------------------------------------------------------------

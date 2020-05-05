@@ -17,6 +17,7 @@
 #include <boost/scoped_ptr.hpp>
 #include <boost/ptr_container/ptr_vector.hpp>
 
+#include "oops/base/Accumulator.h"
 #include "oops/assimilation/Increment4D.h"
 #include "oops/assimilation/State4D.h"
 #include "oops/interface/Increment.h"
@@ -37,6 +38,7 @@ template<typename MODEL> class Advector: public Interpolator<MODEL> {
   typedef State4D<MODEL> State4D_;
   typedef Increment4D<MODEL> Increment4D_;
   typedef Geometry<MODEL> Geometry_;
+  typedef Variables<MODEL> Variables_;
   typedef Increment<MODEL> Increment_;
   typedef State<MODEL> State_;
   typedef Interpolator<MODEL> Interpolator_;
@@ -56,7 +58,7 @@ public:
 
 private:
   const eckit::LocalConfiguration config_;
-  const eckit::LocalConfiguration param_;
+  const eckit::LocalConfiguration vars_;
   const util::DateTime time_;
   unsigned niter_;
   double wind_coeff_;
@@ -68,8 +70,8 @@ private:
 template<typename MODEL>
 Advector<MODEL>::Advector(const State_ & xb,
     const eckit::Configuration & config, const bool is_adjoint) :
-    Interpolator_(xb, config, is_adjoint), config_(config), param_(config,
-        "param_wind"), time_(xb.validTime()) {
+    Interpolator_(xb, config, is_adjoint), config_(config), vars_(config,
+        "wind"), time_(xb.validTime()) {
 
   niter_ = config.getInt("nb_iter_point_fixe");
 
@@ -99,14 +101,16 @@ void Advector<MODEL>::set_vector(const eckit::Configuration &cfg) {
 template<typename MODEL>
 void Advector<MODEL>::advect(const Increment_ & dxin, const eckit::Configuration & cfg,
     Increment_ & dxout) {
-  this->interpolate(dxin, cfg, dxout);
+  const Variables_ var(cfg);
+  this->interpolate(dxin, var, dxout);
 }
 
 // -----------------------------------------------------------------------------
 template<typename MODEL>
-void Advector<MODEL>::advect(const State_ & xin, const eckit::Configuration &cfg,
+void Advector<MODEL>::advect(const State_ & xin, const eckit::Configuration & cfg,
     State_ & xout) {
-  this->interpolate(xin, cfg, xout);
+  const Variables_ var(cfg);
+  this->interpolate(xin, var, xout);
 }
 
 // -----------------------------------------------------------------------------
@@ -129,12 +133,15 @@ void Advector<MODEL>::set_wind(const State4D_ & wind, const util::DateTime & dat
   Advector<MODEL> s_star(*this);
   for (unsigned k = kstop; k > kstart; k -= 1) {
     for (unsigned iter = 0; iter < niter_; iter++) {
-      State_ uv(wind[k - 1]);
-      // TODO : uv *= wind_coeff_;
-      s_star.advect(uv, param_, uv);
-      // TODO : uv *= deltat;
+      Accumulator<MODEL, State_, State_> uv(wind[k - 1]);
+      uv.accumul(wind_coeff_, wind[k - 1]);
+      s_star.advect(uv, vars_, uv);
+
+      Accumulator<MODEL, State_, State_> delta_xy(uv);
+      delta_xy.accumul(deltat, uv);
+
       s_star = (*this);
-      s_star -= uv;
+      s_star -= delta_xy;
     }
     (*this) = s_star;
   }
@@ -158,12 +165,15 @@ void Advector<MODEL>::set_wind_inv(const State4D_ & wind, const util::DateTime &
   Advector<MODEL> s_star(*this);
   for (unsigned k = 1+kstart; k <= kstop; ++k) {
     for (unsigned iter = 0; iter < niter_; iter++) {
-      State_ uv(wind[k]);
-      // TODO : uv *= wind_coeff_;
-      s_star.advect(uv, param_, uv);
-      // TODO : uv *= deltat;
+      Accumulator<MODEL, State_, State_> uv(wind[k]);
+      uv.accumul(wind_coeff_, wind[k]);
+      s_star.advect(uv, vars_, uv);
+
+      Accumulator<MODEL, State_, State_> delta_xy(uv);
+      delta_xy.accumul(deltat, uv);
+
       s_star = (*this);
-      s_star += uv;
+      s_star += delta_xy;
     }
     (*this) = s_star;
   }

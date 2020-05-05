@@ -100,8 +100,7 @@ integer(kind=jpim) :: ilen
 
 rhs=>get_obsbiasctlvec(c_rhs)
 
-allocate(self)
-call obsbiasctlvec_list%add(c_self,self)
+call obsbiasctlvec_list%add(c_self,rhs)
 self=>get_obsbiasctlvec(c_self)
 
 ilen = rhs%nobparam
