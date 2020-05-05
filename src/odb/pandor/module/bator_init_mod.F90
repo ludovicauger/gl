@@ -589,13 +589,10 @@ SUBROUTINE bator_initloc
     case default
       write(batout,'("*** INFO - BATOR : lecture namelist BUFR OK.")')
     end select
-<<<<<<< HEAD
     
     if ( .NOT. ANY(SynopPsMethod == (/'ANY','SFC','MSL'/))) then
       CALL Abor1("** ERROR : SynopPsMethod incorrect")
     endif
-
-=======
 
     if (ReadNamelObsThinning) then
       rewind(batnam)
@@ -609,7 +606,6 @@ SUBROUTINE bator_initloc
         write(batout,'("*** INFO - BATOR : lecture namelist VALIDATION OK.")')
       end select
     endif
->>>>>>> mf-CY46T1_bf.03
   endif
   CLOSE(batnam)
 
