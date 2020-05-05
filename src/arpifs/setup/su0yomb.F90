@@ -847,18 +847,16 @@ IF (LBACKG) THEN
            CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
         ENDIF
 
-#ifdef FIXME
         IF(LBACKGERENORM)THEN
         ! Option to reload the matrix and to compute renormalisation coeffs of wavelet B
           WRITE(CLMAX,'(I3)') NSMAX
           CLFILE='wavelet_out_T'//TRIM(ADJUSTL(CLMAX))//'.cv'
-          CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT,CLFILE)
-          CALL SUJBWAVELET_STDEVS(YDGEOMETRY,JB_STRUCT)
+          CALL SUJBWAVELET(YDGEOMETRY,YDFIELDS,YL_TRAJ,JB_STRUCT,CLFILE)
+          CALL SUJBWAVELET_STDEVS(YDGEOMETRY,YDMODEL%YRML_GCONF,YDMODEL%YRML_CHEM%YRCHEM,JB_STRUCT)
           WRITE(NULOUT,*) '---- Variational job: Compute renormalisation coefficient',&
          & 'for the variance -------------------'
-          CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,JB_STRUCT)
+          CALL SUJBWAVRENORM(YDGEOMETRY,YDFIELDS,YDMTRAJ,YDMODEL%YRML_GCONF,JB_STRUCT)
         ENDIF
-#endif
         ! The statistics file has been written and closed.
         ! Normal exit
         WRITE (NULOUT,*) 'Jb stats file has been written'
