@@ -2,14 +2,13 @@
       SUBROUTINE ICE_ADJUST (KKA, KKU, KKL, KRR, HFRAC_ICE,                    &
                              HBUNAME, OSUBG_COND, OSIGMAS, OCND2, LHGT_QS,     &
                              PTSTEP, PSIGQSAT,                                 &
-                             YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT,                  &
                              PRHODJ, PEXNREF, PSIGS, PMFCONV, PPABST, PZZ,     &
                              PEXN, PCF_MF, PRC_MF, PRI_MF,                     &
-                             PICLDFR, PWCLDFR,                                 &
-                             PSSIO, PSSIU, PIFR,                               & 
+                             PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,             & 
                              PRV, PRC, PRVS, PRCS, PTH, PTHS, PSRCS, PCLDFR,   &
                              PRR, PRI, PRIS, PRS, PRG,                         &
                              PRH, POUT_RV, POUT_RC, POUT_RI, POUT_TH,          &
+                             YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT,                  &
                              YDDDH, YDLDDH, YDMDDH)
       USE PARKIND1, ONLY : JPRB
       USE MODD_SPP_TYPE
@@ -136,7 +135,6 @@ LOGICAL,                  INTENT(IN)   :: LHGT_QS   ! logical switch for height 
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 REAL,                     INTENT(IN)   :: PSIGQSAT  ! coeff applied to qsat variance contribution
-TYPE(TSPP_CONFIG_MPA),    INTENT(IN)   :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRHODJ  ! Dry density * Jacobian
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PEXNREF ! Reference Exner function
@@ -164,10 +162,10 @@ REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PCLDFR  ! Cloud fraction
 REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PICLDFR ! ice cloud fraction
 REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PWCLDFR ! water or mixed-phase cloud fraction
 REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIO  ! Super-saturation with respect to ice in the  
-                                                      ! supersaturated fraction
+                                                 ! supersaturated fraction
 REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIU  ! Sub-saturation with respect to ice in the  
-                                                      ! subsaturated fraction 
-REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PIFR   ! ! Ratio cloud ice moist part to dry part 
+                                                 ! subsaturated fraction 
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PIFR   ! Ratio cloud ice moist part to dry part
 !
 REAL, DIMENSION(:,:,:),  INTENT(INOUT)::  PRIS ! Cloud ice  m.r. at t+1
 REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRR  ! Rain water m.r. to adjust
@@ -179,6 +177,7 @@ REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_RV ! Adjusted value
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_RC ! Adjusted value
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_RI ! Adjusted value
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_TH ! Adjusted value
+TYPE(TSPP_CONFIG_MPA),    INTENT(IN)   :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 TYPE(TYP_DDH)         , INTENT(INOUT) ::  YDDDH
 TYPE(TLDDH)         , INTENT(IN) ::  YDLDDH
 TYPE(TMDDH)         , INTENT(IN) ::  YDMDDH

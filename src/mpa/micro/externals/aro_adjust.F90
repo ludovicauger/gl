@@ -174,11 +174,11 @@ REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZCOR
                                     ! for the correction of negative rv
 REAL, DIMENSION(SIZE(PZZF,1),SIZE(PZZF,2),SIZE(PZZF,3)):: ZZZ
                                     ! model layer height
-!REAL  :: ZMASSTOT                   ! total mass  for one water category
-!                                    ! including the negative values
-!REAL  :: ZMASSPOS                   ! total mass  for one water category
-!                                    ! after removing the negative values
-!REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
+REAL  :: ZMASSTOT                   ! total mass  for one water category
+                                    ! including the negative values
+REAL  :: ZMASSPOS                   ! total mass  for one water category
+                                    ! after removing the negative values
+REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !
 TYPE(TSPP_CONFIG_MPA) :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 !
@@ -192,7 +192,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ARO_ADJUST',0,ZHOOK_HANDLE)
 
 ! Copy SPP settings
-#ifdef FIXME
 IF ( YSPP_CONFIG%LSPP ) THEN
 
   IF ( YSPP_CONFIG%LPERT_PSIGQSAT ) &
@@ -216,7 +215,6 @@ IF ( YSPP_CONFIG%LSPP ) THEN
    PGP2DSPP,XFRMIN(21),PEZDIAG)
 
 ENDIF 
-#endif
 
 HBUNAME='DEPI'
 !
@@ -339,7 +337,6 @@ END SELECT
 !*       9.2    Perform the saturation adjustment over cloud ice and cloud water
 !
     ZZZ =  PZZF
-#ifdef FIXME
     IF (KRR==6) THEN
       CALL ICE_ADJUST ( KKA=KKA,KKU=KKU,KKL=KKL,KRR=KRR,&
         & HFRAC_ICE=HFRAC_ICE, HBUNAME=HBUNAME, &
@@ -349,6 +346,8 @@ END SELECT
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PEXN=PEXNREF, PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
+        & PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
+        & PSSIO=PSSIO, PSSIU=PSSIU, PIFR=PIFR, & 
         & PRV=PRS(:,:,:,1)*2*PTSTEP, PRC=PRS(:,:,:,2)*2*PTSTEP,  &
         & PRVS=PRS(:,:,:,1), PRCS=PRS(:,:,:,2), &
         & PTH=PTHS*2*PTSTEP, PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
@@ -368,6 +367,8 @@ END SELECT
         & PRHODJ=PRHODJ ,PEXNREF=PEXNREF,   &
         & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
         & PEXN=PEXNREF, PCF_MF=PCF_MF,PRC_MF=PRC_MF,PRI_MF=PRI_MF, &
+        & PICLDFR=PICLDFR, PWCLDFR=PWCLDFR, & 
+        & PSSIO=PSSIO, PSSIU=PSSIU, PIFR=PIFR, & 
         & PRV=PRS(:,:,:,1)*2*PTSTEP, PRC=PRS(:,:,:,2)*2*PTSTEP, &
         & PRVS=PRS(:,:,:,1), PRCS=PRS(:,:,:,2), &
         & PTH=PTHS*2*PTSTEP, PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
@@ -380,7 +381,6 @@ END SELECT
         & YSPP_ICE_CLD_WGT=YSPP_ICE_CLD_WGT, &
         & YDDDH=YDDDH, YDLDDH=YDLDDH, YDMDDH=YDMDDH)
     ENDIF
-#endif
 
  CALL CLEAR_SPP_TYPE(YSPP_PSIGQSAT)
  CALL CLEAR_SPP_TYPE(YSPP_ICE_CLD_WGT)
