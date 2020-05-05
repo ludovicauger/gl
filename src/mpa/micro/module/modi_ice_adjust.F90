@@ -7,15 +7,14 @@ INTERFACE
       SUBROUTINE ICE_ADJUST (KKA, KKU, KKL, KRR, HFRAC_ICE,                    &
                              HBUNAME, OSUBG_COND, OSIGMAS, OCND2, LHGT_QS,     &
                              PTSTEP, PSIGQSAT,                                 &
-                             YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT,                  &
                              PRHODJ, PEXNREF, PSIGS, PMFCONV, PPABST, PZZ,     &
                              PEXN, PCF_MF, PRC_MF, PRI_MF,                     &
-                             PICLDFR, PWCLDFR,                                 &
-                             PSSIO, PSSIU, PIFR,                               & 
-                             PRV, PRC, PRVS, PRCS, PTH, PTHS, PSRCS, PCLDFR ,  &
+                             PICLDFR, PWCLDFR, PSSIO, PSSIU, PIFR,             & 
+                             PRV, PRC, PRVS, PRCS, PTH, PTHS, PSRCS, PCLDFR,   &
                              PRR, PRI, PRIS, PRS, PRG,                         &
                              PRH, POUT_RV, POUT_RC, POUT_RI, POUT_TH,          &
-                             YDDDH, YDLDDH, YDMDDH                 )
+                             YSPP_PSIGQSAT, YSPP_ICE_CLD_WGT,                  &
+                             YDDDH, YDLDDH, YDMDDH)
 !
 USE MODD_SPP_TYPE
 !
@@ -35,13 +34,12 @@ LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s:
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
 LOGICAL,                  INTENT(IN)    :: OCND2    ! logical switch to separate liquid
-LOGICAL,                  INTENT(IN)   :: LHGT_QS   ! logical switch for height dependent VQSIGSAT
                                                     ! and ice
                                                     ! more rigid (DEFALT value : .FALSE.)
+LOGICAL,                  INTENT(IN)   :: LHGT_QS   ! logical switch for height dependent VQSIGSAT
 REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
                                                     ! (single if cold start)
 REAL,                     INTENT(IN)   :: PSIGQSAT  ! coeff applied to qsat variance contribution
-TYPE(TSPP_CONFIG_MPA),    INTENT(IN)   :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRHODJ  ! Dry density * Jacobian
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PEXNREF ! Reference Exner function
@@ -53,8 +51,8 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PZZ     ! height of model layer
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PEXN    ! Exner function
 !
 REAL, DIMENSION(:,:,:),     INTENT(IN)    :: PCF_MF! Convective Mass Flux Cloud fraction 
-REAL, DIMENSION(:,:,:),     INTENT(IN)    :: PRI_MF! Convective Mass Flux ice mixing ratio
 REAL, DIMENSION(:,:,:),     INTENT(IN)    :: PRC_MF! Convective Mass Flux liquid mixing ratio
+REAL, DIMENSION(:,:,:),     INTENT(IN)    :: PRI_MF! Convective Mass Flux ice mixing ratio
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRV     ! Water vapor m.r. to adjust
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRC     ! Cloud water m.r. to adjust
@@ -66,26 +64,28 @@ REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PSRCS   ! Second-order flux
                                                    ! s'rc'/2Sigma_s2 at time t+1
                                                    ! multiplied by Lambda_3
 REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PCLDFR  ! Cloud fraction          
-REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PICLDFR ! ice cloud fraction
-REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PWCLDFR ! water or mixed-phase cloud fraction
-REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PSSIO  ! Super-saturation with respect to ice in the  
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PICLDFR ! ice cloud fraction
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PWCLDFR ! water or mixed-phase cloud fraction
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIO  ! Super-saturation with respect to ice in the  
                                                  ! supersaturated fraction
-REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PSSIU  ! Sub-saturation with respect to ice in the  
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PSSIU  ! Sub-saturation with respect to ice in the  
                                                  ! subsaturated fraction 
-REAL, DIMENSION(:,:,:),   INTENT(OUT)  :: PIFR   ! Ratio cloud ice moist part
-REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PRIS   ! Cloud ice  m.r. at t+1
-REAL, DIMENSION(:,:,:),   INTENT(IN)    ::  PRR    ! Rain water m.r. to adjust
-REAL, DIMENSION(:,:,:),   INTENT(IN)    ::  PRI    ! Cloud ice  m.r. to adjust
-REAL, DIMENSION(:,:,:),   INTENT(IN)    ::  PRS    ! Aggregate  m.r. to adjust
-REAL, DIMENSION(:,:,:),   INTENT(IN)    ::  PRG    ! Graupel    m.r. to adjust
+REAL, DIMENSION(:,:,:),  INTENT(OUT)  ::  PIFR   ! Ratio cloud ice moist part to dry part
+!
+REAL, DIMENSION(:,:,:),  INTENT(INOUT)::  PRIS ! Cloud ice  m.r. at t+1
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRR  ! Rain water m.r. to adjust
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRI  ! Cloud ice  m.r. to adjust
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRS  ! Aggregate  m.r. to adjust
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRG  ! Graupel    m.r. to adjust
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRH  ! Hail       m.r. to adjust
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_RV ! Adjusted value
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_RC ! Adjusted value
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_RI ! Adjusted value
 REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(OUT)  ::  POUT_TH ! Adjusted value
-TYPE(TYP_DDH)                   , INTENT(INOUT) :: YDDDH
-TYPE(TLDDH)                   , INTENT(IN) :: YDLDDH
-TYPE(TMDDH)                   , INTENT(IN) :: YDMDDH
+TYPE(TSPP_CONFIG_MPA),    INTENT(IN)   :: YSPP_PSIGQSAT,YSPP_ICE_CLD_WGT
+TYPE(TYP_DDH)         , INTENT(INOUT) ::  YDDDH
+TYPE(TLDDH)         , INTENT(IN) ::  YDLDDH
+TYPE(TMDDH)         , INTENT(IN) ::  YDMDDH
 !
 !
 END SUBROUTINE ICE_ADJUST
