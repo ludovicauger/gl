@@ -1913,7 +1913,6 @@ ENDIF
    & PAPRSFM, ZCPM, ZQVM, ZTM,&
    & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, PRH, ZTW)  
 
-#ifdef FIXME     
   IF (YSPP_CONFIG%LSPP.AND.YSPP_CONFIG%LPERT_RADGR) THEN
    IF (YSPP_CONFIG%LLNN_MEAN1.OR.YSPP_CONFIG%LLNN_MEAN1_RADGR) THEN
     ZMU = -0.5_JPRB * (YSPP_CONFIG%CMPERT_RADGR * YSPP_CONFIG%SDEV)**2
@@ -1961,15 +1960,6 @@ ENDIF
     ZRADSN(JLON) = RADSN
    ENDDO
   ENDIF
-#else
- ! temporary fix
-   DO JLON=KIDIA,KFDIA
-    ZRADGR(JLON) = RADGR
-   ENDDO
-   DO JLON=KIDIA,KFDIA
-    ZRADSN(JLON) = RADSN
-   ENDDO
-#endif
   ! initialisation des humidite (dans le rayonnement, l'eau liquide nuageuse 
   ! et la glace sont donne par des hu par rapport au gaz.
   ! (qi/qa+qv pour ice par ex. C'est donc different de ri)
