@@ -106,9 +106,6 @@ else
   [[ -s $HM_LIB/config-sh/choose_PrgEnv.cca ]] && \
   source $HM_LIB/config-sh/choose_PrgEnv.cca ${HM_CS}
 
-  # Fewer warnings from Makeup_configure
-  export CPP="cpp -w"
-
 fi
 
 export PRECOMPILED=
@@ -145,7 +142,7 @@ RCP=scp
 RSYNC="rsync -e $RSH"
 
 # Fewer warnings from Makeup_configure 
-export CPP="cpp -w" 
+export CPP="cpp -E -traditional" 
 
 
 # JOBOUTDIR, as known on ecgate
