@@ -155,17 +155,14 @@ END INTERFACE merge_roms
  ENDDO
 
  !
- ! Consistency check between SIC and SST
+ ! Consistency check for SIC
  ! Is this the correct location?
  !
 
  DO j = 1,intpgeo%nlat
    DO i = 1,intpgeo%nlon
-     IF ( allfld(i,j,ksst) > tzero .AND.  allfld(i,j,kice) > 0._jprb ) THEN
-       IF ( allfld(i,j,kice) < 0.001 ) THEN
-         allfld(i,j,kice) = 0.0_jprb
-       ENDIF
-       IF ( allfld(i,j,ksst) > 275.0_jprb ) THEN
+     IF ( allfld(i,j,kice) > 0._jprb ) THEN
+       IF ( allfld(i,j,kice) < 0.05 ) THEN
          allfld(i,j,kice) = 0.0_jprb
        ENDIF
      ENDIF
