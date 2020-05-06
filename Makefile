@@ -31,8 +31,7 @@ LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 LIBSCLU := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(CLULINK))
 
-#default: gl fldextr obsextr domain_prop xtool
-default: gl_grib_api domain_prop_grib_api fldextr_grib_api xtool_grib_api obsextr cluster tot_energy jbconv
+default: gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv
 
 all: default
 
@@ -76,19 +75,19 @@ prg : depf90mod.x ./$(ARCH)/lib mod
 
 .PHONY : $(CLULIBS) $(GENLIBS) $(GLLIBS) $(XTOOLLIBS) prg
 
-gl_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
+gl: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
-fldextr_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
+fldextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(LIBSXTR) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 obsextr: $(OBSXLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
-xtool_grib_api: $(GENLIBS) $(XTOOLLIBS) ./$(ARCH)/prg
+xtool: $(GENLIBS) $(XTOOLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTOOL) $(FALIB) $(LIBSXTOOL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
-domain_prop_grib_api: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
+domain_prop: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 cluster: $(CLULIBS) ./$(ARCH)/prg
