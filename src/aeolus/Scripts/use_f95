@@ -1,9 +1,0 @@
-# use these settings to compile with the NAGware f95 fortran compiler
-# see: http://www.nag.com/nagware/NP.asp
-#
-setenv  AEOLUS2B_LINK   f95
-setenv  AEOLUS2B_CLINK  gcc
-setenv  AEOLUS2B_SHLINK f95
-setenv  AEOLUS2B_F90    f95
-setenv  AEOLUS2B_F77    f95
-setenv  AEOLUS2B_CC     gcc

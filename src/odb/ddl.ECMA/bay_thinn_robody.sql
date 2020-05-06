@@ -1,1 +1,0 @@
-../ddl/bay_thinn_robody.sql

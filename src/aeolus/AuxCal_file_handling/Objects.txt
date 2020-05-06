@@ -1,4 +1,0 @@
-DEP_AUXCAL_FILE_HANDLING = ../AuxCal_file_handling/
-OBJECTS_AUXCAL_FILE_HANDLING= \
-  $(DEP_AUXCAL_FILE_HANDLING)readauxcaldata.o  \
-  $(DEP_AUXCAL_FILE_HANDLING)writeauxcaldata.o

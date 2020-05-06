@@ -1,6 +1,0 @@
-#
-#               configuration file for FUJITSU vpp using native ccompiler on vpp
-#
-FC        = xlf90_r
-CC        = cc
-FFLAGS    = -c -q64=largetype -qextname -I../module  -qarch=pwr4 -g -O3 -qstrict -qmoddir=../module -qfree=F90 -qsuffix=cpp=F90 -NS32648

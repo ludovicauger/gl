@@ -1,3 +1,0 @@
-DEP_L2B_WIND_EXTRACTION = ../L2B_WindResultExtraction/
-OBJECTS_L2B_WIND_EXTRACTION = \
-   $(DEP_L2B_WIND_EXTRACTION)windresultextraction.o

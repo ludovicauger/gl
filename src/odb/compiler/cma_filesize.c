@@ -1,1 +1,0 @@
-../aux/cma_filesize.c

@@ -1,7 +1,0 @@
-#!/bin/ksh
-# Driver to "make clean" subsequent directories.
-# To be run in the current directory.
-
-# Read the README files for more.
-
-./driver autoclean

@@ -1,4 +1,0 @@
-MODULE IOGRIDGMV_MOD
-! Obsolete; to be removed
-END MODULE IOGRIDGMV_MOD
-

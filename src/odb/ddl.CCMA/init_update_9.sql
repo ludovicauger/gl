@@ -1,1 +1,0 @@
-../ddl/init_update_9.sql

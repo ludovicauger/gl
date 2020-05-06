@@ -1,1 +1,0 @@
-../ddl/obsortca_update_6.sql

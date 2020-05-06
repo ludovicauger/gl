@@ -1,1 +1,0 @@
-../ddl/obsort_hdr2resat_averaging_kernel.sql

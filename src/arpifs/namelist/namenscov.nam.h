@@ -1,9 +1,0 @@
-!     ------------------------------------------------------------------
-NAMELIST/NAMENSCOV/ &
-! logical:
-& LAPPLY_LOC_VERT,LAPPLY_LOC_HORZ,LENSPERT2ONE,LSPLOC,LGPLOC,LUVLOC,&
-! integer:
-  & NLAGGED,NENS,&
-! real:
-  & ENS_WEIGHT,STC_WEIGHT,HORZ_LOC,VERT_LOC
-!     ------------------------------------------------------------------

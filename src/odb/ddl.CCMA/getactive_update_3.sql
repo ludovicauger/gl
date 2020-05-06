@@ -1,1 +1,0 @@
-../ddl/getactive_update_3.sql

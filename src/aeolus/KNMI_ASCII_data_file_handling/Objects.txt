@@ -1,7 +1,0 @@
-# This options file is ment to be included in every Makefile
-# in the aeolus L2BP tree, that uses KNMI_ASCII_data_file functions
-
-DEP_KNMI_ASCII_DATA_FILE_HANDLING     = ../KNMI_ASCII_data_file_handling/
-OBJECTS_KNMI_ASCII_DATA_FILE_HANDLING = \
-   $(DEP_KNMI_ASCII_DATA_FILE_HANDLING)adm_write_ascii_data.o \
-   $(DEP_KNMI_ASCII_DATA_FILE_HANDLING)write_knmi_ascii_data.o

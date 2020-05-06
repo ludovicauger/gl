@@ -1,1 +1,0 @@
-../ddl/canari_robody.sql

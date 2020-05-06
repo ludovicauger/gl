@@ -1,1 +1,0 @@
-../ddl/global_enkf_18.sql

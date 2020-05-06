@@ -1,1 +1,0 @@
-../ddl/getactive_hdr2auxiliary_body.sql

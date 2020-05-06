@@ -1,1 +1,0 @@
-../ddl/getactive_conv.sql

@@ -1,3 +1,0 @@
-MODULE YOMLFI
-! dead code
-END MODULE YOMLFI

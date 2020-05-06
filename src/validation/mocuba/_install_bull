@@ -1,8 +1,0 @@
-# ifneedbe: Vortex > 1.1.4 for latest arpifs_listings
-# VORTEX_INSTALL_DIR=/home/mf/dp/marp/verolive/vortex/vortex-olive
-# PYTHONPATH=$VORTEX_INSTALL_DIR:$VORTEX_INSTALL_DIR/src:$VORTEX_INSTALL_DIR/site:$PYTHONPATH
-# export PYTHONPATH
-
-MOCUBA_ROOTDIR=/home/gmap/mrpe/mary/public/mocuba
-export PYTHONPATH=$MOCUBA_ROOTDIR:$PYTHONPATH
-export PATH=$MOCUBA_ROOTDIR/bin:$PATH

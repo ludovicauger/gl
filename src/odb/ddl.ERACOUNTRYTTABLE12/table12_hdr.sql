@@ -1,1 +1,0 @@
-../ddl/table12_hdr.sql

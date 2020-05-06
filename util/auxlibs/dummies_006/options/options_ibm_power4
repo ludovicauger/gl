@@ -1,9 +1,0 @@
-RANLIB = /bin/ranlib
-
-.SUFFIXES: .o .F .c
-
-.c.o:
-	$(CC) $(CFLAGS) -c $<
-
-.F.o:
-	$(FC) -WF,$(CPPFLAGS) $(FFLAGS) -c $*.F

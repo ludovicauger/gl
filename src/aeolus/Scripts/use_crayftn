@@ -1,7 +1,0 @@
-# use these settings to compile with the Cray fortran compiler
-#
-setenv  AEOLUS2B_LINK   ftn
-setenv  AEOLUS2B_CLINK  cc
-setenv  AEOLUS2B_SHLINK ftn
-setenv  AEOLUS2B_F90    ftn
-setenv  AEOLUS2B_F77    ftn

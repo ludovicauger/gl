@@ -1,6 +1,0 @@
-DEP_INPUT_SCREENING = ../InputScreening/
-OBJECTS_INPUT_SCREENING = \
-   $(DEP_INPUT_SCREENING)screening_l1b_data.o \
-   $(DEP_INPUT_SCREENING)screening_rbc_data.o \
-   $(DEP_INPUT_SCREENING)screening_amd_data.o \
-   $(DEP_INPUT_SCREENING)screening_checks.o

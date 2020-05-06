@@ -1,3 +1,0 @@
-      SUBROUTINE XXYY2DXDY
-! Obsolete; to be remove
-      END SUBROUTINE XXYY2DXDY

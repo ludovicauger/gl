@@ -1,4 +1,0 @@
-DEP_L1B_FILE_HANDLING = ../L1B_file_handling/
-OBJECTS_L1B_FILE_HANDLING = \
-   $(DEP_L1B_FILE_HANDLING)readl1bdata.o \
-   $(DEP_L1B_FILE_HANDLING)writel1bdata.o

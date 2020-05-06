@@ -1,8 +1,0 @@
-#
-#               configuration file for IBM power3
-#
-FC        = xlf90_r
-CC        = xlc_r
-FFLAGS    = -c -qextname -I../module -qnolm -qarch=pwr3 -qmaxmem=-1 -g -O3 -qstrict -qmoddir=../module -qfree=F90 -qsuffix=cpp=F90
-CCFLAGS   = -qarch=pwr3 -DRS6K -O2
-

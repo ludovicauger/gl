@@ -1,1 +1,0 @@
-../ddl/getactive_hdr2conv_body.sql

@@ -1,1 +1,0 @@
-../ddl/getactive_radar_body.sql

@@ -1,3 +1,0 @@
-DEP_BRC_GROUPING = ../L1B_BRC_Grouping/
-OBJECTS_BRC_GROUPING= \
-  $(DEP_BRC_GROUPING)brcgrouping.o

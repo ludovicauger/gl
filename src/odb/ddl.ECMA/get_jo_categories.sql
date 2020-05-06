@@ -1,1 +1,0 @@
-../ddl/get_jo_categories.sql

@@ -1,1 +1,0 @@
-../ddl/stat_obs_4.sql
