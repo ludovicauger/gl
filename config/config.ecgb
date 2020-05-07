@@ -40,9 +40,9 @@ NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
- FAPATH     ?= /scratch/ms/spsehlam/hlam/hm_home/43h1pa1_ecgb
- FAINC_PATH ?= $(FAPATH)/lib/src
- FALIB_PATH ?= $(FAPATH)/lib/src
+ FAPATH     ?= /scratch/ms/spsehlam/hlam/hm_musc/46_ecgate/lib/makeup.ecgb
+ FAINC_PATH ?= $(FAPATH)/src
+ FALIB_PATH ?= $(FAPATH)/src
 
  include $(ROOTDIR)/config/mod_inc_list
 
