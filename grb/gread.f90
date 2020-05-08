@@ -16,8 +16,8 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
  USE konstants,        ONLY : eps
  USE grib_api_list,    ONLY : glist,lmakemean, print_grib_api_key
  USE namelist_control, ONLY : printlev,rmisval
- USE grib_api, ONLY : grib_end_of_index,grib_get,grib_new_from_index, &
-                      grib_release,grib_set
+ USE grib_api, ONLY : grib_get,grib_new_from_index, &
+                      grib_release,grib_set,grib_success
 
  IMPLICIT NONE
 
@@ -54,7 +54,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
     CALL grib_new_from_index(idx,igrib,iret)
 
     i = 0
-    LOOP : DO WHILE (iret /= grib_end_of_index ) 
+    LOOP : DO WHILE (iret == grib_success ) 
 
       found = .FALSE.
 
@@ -105,7 +105,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
       
     ENDDO LOOP
 
-    IF ( iret == grib_end_of_index .AND. i == 0 ) THEN
+    IF ( iret /= grib_success .AND. i == 0 ) THEN
        CALL print_grib_api_key('No such field found in file',inkey)
        CALL abort
     ENDIF

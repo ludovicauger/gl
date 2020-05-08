@@ -1,4 +1,4 @@
-SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
+SUBROUTINE glopenfa(klun,infile,geo,key,knrec,hnrec)
 
  !
  ! Ulf Andrae, SMHI, 2006-2017
@@ -107,4 +107,4 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec,hnrec)
 
  RETURN
 
-END SUBROUTINE openfa
+END SUBROUTINE glopenfa

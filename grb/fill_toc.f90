@@ -8,7 +8,7 @@
 
   USE glkind,           ONLY : jpim,jprb
   USE typez,            ONLY : grib_api_key
-  USE grib_api_list,    ONLY : glist,glist_maxkey,pertnum_in_index, &
+  USE grib_api_list,    ONLY : glist,glist_maxkey, &
                                lmakemean,lgribinfo, print_grib_api_key
   USE namelist_control, ONLY : nobits_default,lignore_shortname
   USE grib_api, ONLY : grib_get,grib_index_create, &
@@ -37,7 +37,7 @@
   ! Type 
   ! 1 Integer
   ! 2 Character
-  INTEGER, TARGET :: tin(nie)  = (/1,1,1,2,1,2,1/)
+  INTEGER, TARGET :: tin(nie)  = (/1,1,1,2,1,2,2/)
 
 
   ! Input
@@ -54,9 +54,8 @@
 
   INTEGER(KIND=jpim), ALLOCATABLE :: nies(:),csvi(:)
   INTEGER(KIND=jpim) :: i,j,k,ierr,idx,igrib, &
-                        nie_used,pdtn,uotr,ibitmap
+                        uotr,ibitmap
   CHARACTER(LEN=200)   :: ctmp
-  CHARACTER(LEN=5  ), ALLOCATABLE   :: cies(:)
 
   REAL(KIND=jprb), ALLOCATABLE :: fld(:)
   REAL(KIND=jprb) :: gmisval
@@ -75,36 +74,18 @@
   !
  
   IF ( lignore_shortname ) THEN
-   pertnum_in_index = .FALSE.
-   nie_used=nie-1
    cin(nie-1) = 'indicatorOfParameter'
    tin(nie-1) = 1
-  ELSE
-   pertnum_in_index = .TRUE.
-   nie_used=nie
-
-   CALL grib_index_create(idx,glist(gid)%fname,'perturbationNumber')
-   CALL grib_index_get_size(idx,'perturbationNumber',i)
-   ALLOCATE(cies(i))
-   CALL grib_index_get(idx,'perturbationNumber',cies)
-   CALL grib_index_release(idx) 
-   IF ( ANY(cies == 'undef' ) ) THEN
-    nie_used=nie-1
-    pertnum_in_index = .FALSE.
-    IF ( lgribinfo ) WRITE(6,*)'Exclude perturbationNumber from index'
-   ENDIF
-   DEALLOCATE(cies)
-
   ENDIF
 
-  ALLOCATE(gi(nie_used),nies(nie_used),csvi(nie_used))
+  ALLOCATE(gi(nie),nies(nie),csvi(nie))
 
   !
   ! Create a list of keys to be used in the index
   !
   IF ( lgribinfo ) WRITE(6,*)'Create index using:',TRIM(cin(1))
   ctmp = TRIM(cin(1))
-  DO i=2,nie_used
+  DO i=2,nie
    IF ( lgribinfo ) WRITE(6,*)'Create index using:',TRIM(cin(i))
    ctmp = TRIM(ctmp)//','//TRIM(cin(i))
   ENDDO
@@ -117,7 +98,7 @@
 
   glist(gid)%idx = idx
 
-  DO i=1,nie_used
+  DO i=1,nie
 
     !
     ! Loop over all keys and find their number and names
@@ -146,7 +127,7 @@
   csvi = 1
 
   ! Select keys
-  DO i=1,nie_used
+  DO i=1,nie
      SELECT CASE(gi(i)%t)
      CASE(1)
        CALL grib_index_select(idx,cin(i),gi(i)%v(csvi(i)),ierr)
@@ -210,18 +191,13 @@
         CALL grib_get(igrib,'productDefinitionTemplateNumber', &
                       key%pdtn)
 
-        SELECT CASE(key%pdtn)
-        CASE(1,11)
-          CALL grib_get(igrib,'perturbationNumber'  ,key%member   ,ierr)
-          IF ( ierr /= 0 ) THEN
-            key%member = -1 
-          ELSE
-            CALL grib_get(igrib,'numberOfForecastsInEnsemble', key%nmember)
-          ENDIF
-        CASE DEFAULT
+        CALL grib_get(igrib,'perturbationNumber'  ,key%member   ,ierr)
+        IF ( ierr /= 0 ) THEN
           key%member  = -1 
           key%nmember = 0
-        END SELECT 
+        ELSE
+          CALL grib_get(igrib,'numberOfForecastsInEnsemble', key%nmember)
+        ENDIF
 
         IF ( lmakemean ) THEN 
            CALL grib_get(igrib,'numberOfPoints',i)
@@ -304,7 +280,7 @@
      ENDDO 
      CALL grib_release(igrib)
 
-     DO i=nie_used,1,-1
+     DO i=nie,1,-1
 
         ! Create a new search
          
@@ -317,7 +293,7 @@
             CALL grib_index_select(idx,cin(i),gi(i)%c(csvi(i)),ierr)
           END SELECT
 
-          DO j=i+1,nie_used
+          DO j=i+1,nie
              csvi(j) = 1
              SELECT CASE(gi(j)%t)
              CASE(1)
@@ -342,7 +318,7 @@
   ENDIF
 
   ! Clear memory
-  DO i=1,nie_used
+  DO i=1,nie
     SELECT CASE(gi(i)%t)
      CASE(1)
        DEALLOCATE(gi(i)%v)

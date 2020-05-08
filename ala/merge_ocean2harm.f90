@@ -67,7 +67,7 @@ END INTERFACE merge_roms
  ! Open and close the climate file to get the output geometry
  faunit = 23
  use_saved_cadre = .TRUE.
- CALL openfa(faunit,climate_file,climgeo,climkey,knrec,hnrec)
+ CALL glopenfa(faunit,climate_file,climgeo,climkey,knrec,hnrec)
  climgeo%nlev = -1
  IF (printlev > 0 ) THEN
     WRITE(6,*)'Climate geometry:'

@@ -148,7 +148,7 @@ SUBROUTINE any2any(infile,outfile)
   ! and determine if extension zone exists
   !
   faunit = 23
-  CALL openfa(faunit,climate_file,filegeo,climkey,knrec,hnrec)
+  CALL glopenfa(faunit,climate_file,filegeo,climkey,knrec,hnrec)
   nlev=outgeo%nlev
   outgeo = filegeo
   IF ( nlev /= -1 ) outgeo%nlev = nlev

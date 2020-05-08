@@ -361,6 +361,9 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
                   readkey(k)%levtype == 'isobaricInhPa' ) .AND.    &
                 .NOT. (readkey(k)%shortname == 'wdir'  .OR. &
                        readkey(k)%shortname == 'fg'    .OR. &
+                       readkey(k)%shortname == 'cb38'  .OR. &
+                       readkey(k)%shortname == 'bvf'   .OR. &
+                       readkey(k)%shortname == 'icei2' .OR. &
                        readkey(k)%shortname == 'ws'))
 
     IF ( do_plev ) EXIT

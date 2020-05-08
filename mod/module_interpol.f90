@@ -495,9 +495,9 @@ MODULE interpol
 
  !Input
 
- INTEGER(KIND=jpim),        INTENT(IN) :: order
- TYPE(geometry), INTENT(IN) :: outgeo,ingeo
- LOGICAL,        INTENT(IN) :: mask(ingeo%nlon,ingeo%nlat)
+ INTEGER(KIND=jpim), INTENT(IN) :: order
+ TYPE(geometry),     INTENT(IN) :: outgeo,ingeo
+ LOGICAL, OPTIONAL,  INTENT(IN) :: mask(ingeo%nlon,ingeo%nlat)
 
  ! Local
 
@@ -511,7 +511,15 @@ MODULE interpol
  !Index pointer
  INTEGER(KIND=jpim), POINTER :: ii(:,:),jj(:,:)
 
+ LOGICAL :: lmask(ingeo%nlon,ingeo%nlat)
+
  !-----------------------------------------
+
+ IF (PRESENT(mask)) THEN
+  lmask = mask
+ ELSE
+  lmask = .TRUE.
+ ENDIF
 
  ! Check that we have set the index fields
  IF (.NOT. done_setup) THEN
@@ -558,7 +566,7 @@ MODULE interpol
                       l <= lat_ind_max .AND.         &
                       k >= lon_ind_min .AND.         &
                       k <= lon_ind_max)
-       IF ( inside(i,j) ) inside(i,j)= mask(k,l)
+       IF ( inside(i,j) ) inside(i,j)= lmask(k,l)
     ENDDO
  ENDDO
 
@@ -607,7 +615,7 @@ MODULE interpol
  END SELECT
 
  IF ( demand_inside         .AND.       &
-      (  ALL(mask) )        .AND.       &
+      (  ALL(lmask) )        .AND.       &
       ( .NOT. ALL(inside) ) .AND.       &
       is_a_field                  ) THEN
 
@@ -703,19 +711,19 @@ MODULE interpol
          IF ( int_print > 1 ) THEN
             WRITE(6,*)'Weights before mask check',i,j
             WRITE(6,*)w00(i,j),w01(i,j),w10(i,j),w11(i,j)
-            WRITE(6,*)'MASK',mask(k,l),mask(k,l+1),mask(k+1,l),mask(k+1,l+1)
+            WRITE(6,*)'MASK',lmask(k,l),lmask(k,l+1),lmask(k+1,l),lmask(k+1,l+1)
          ENDIF
 
-         IF ( ANY(mask(k:k+1,l:l+1))) THEN
+         IF ( ANY(lmask(k:k+1,l:l+1))) THEN
 
             !
             ! Reset weights according to the mask
             !
 
-            IF (.NOT. mask(k  ,l  )) w00(i,j) = 0._jprb
-            IF (.NOT. mask(k  ,l+1)) w01(i,j) = 0._jprb
-            IF (.NOT. mask(k+1,l  )) w10(i,j) = 0._jprb
-            IF (.NOT. mask(k+1,l+1)) w11(i,j) = 0._jprb
+            IF (.NOT. lmask(k  ,l  )) w00(i,j) = 0._jprb
+            IF (.NOT. lmask(k  ,l+1)) w01(i,j) = 0._jprb
+            IF (.NOT. lmask(k+1,l  )) w10(i,j) = 0._jprb
+            IF (.NOT. lmask(k+1,l+1)) w11(i,j) = 0._jprb
 
             wsum = w00(i,j) + w01(i,j) + &
                    w10(i,j) + w11(i,j)
@@ -729,7 +737,7 @@ MODULE interpol
                IF ( int_print > 1 ) THEN
                  WRITE(6,*)'Weights',i,j
                  WRITE(6,*)w00(i,j),w01(i,j),w10(i,j),w11(i,j)
-                 WRITE(6,*)'MASK',mask(k,l),mask(k,l+1),mask(k+1,l),mask(k+1,l+1)
+                 WRITE(6,*)'MASK',lmask(k,l),lmask(k,l+1),lmask(k+1,l),lmask(k+1,l+1)
                  WRITE(6,*)wsum
                ENDIF
             ELSE
@@ -744,7 +752,7 @@ MODULE interpol
                IF ( int_print > 1 ) THEN
                  WRITE(6,*)'Weights',i,j
                  WRITE(6,*)w00(i,j),w01(i,j),w10(i,j),w11(i,j)
-                 WRITE(6,*)'MASK',mask(k,l),mask(k,l+1),mask(k+1,l),mask(k+1,l+1)
+                 WRITE(6,*)'MASK',lmask(k,l),lmask(k,l+1),lmask(k+1,l),lmask(k+1,l+1)
                  WRITE(6,*)wsum
                ENDIF
 

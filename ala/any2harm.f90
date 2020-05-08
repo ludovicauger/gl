@@ -73,6 +73,8 @@ SUBROUTINE any2harm(infile,outfile)
 
  WRITE(6,*)
  SELECT CASE(TRIM(input_source))
+  CASE('parp')
+    WRITE(6,*)'This is the ARPEGE GRIB to HARMONIE converter'
   CASE('ifs')
     WRITE(6,*)'This is the ECMWF to HARMONIE converter'
   CASE('hir')
@@ -90,7 +92,7 @@ SUBROUTINE any2harm(infile,outfile)
  ! and determine if extension zone exists
  !
  faunit = 23
- CALL openfa(faunit,climate_file,climgeo,climkey,knrec,hnrec)
+ CALL glopenfa(faunit,climate_file,climgeo,climkey,knrec,hnrec)
  climgeo%nlev = -1
  truncx = climgeo%truncx
  do_spectral = .TRUE.

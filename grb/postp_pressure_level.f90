@@ -507,6 +507,9 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
        END SELECT
        
        SELECT CASE(readkey(i)%shortname)
+       CASE('bvf','icei2','cb38')
+          ! Fields that shouln't be done here
+
        CASE('pres')
           ALLOCATE(fwork(geo%nlon,geo%nlat,geo%nlev+1))
           fwork(:,:,1:geo%nlev) = pf
@@ -553,6 +556,15 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
           CALL zint(geo%nlon,geo%nlat,geo%nlev,      &
                     zweights,zindex,1,               &
                     rh,allfld(:,:,i))
+       CASE('tcc')
+
+            IF ( readkey(i)%level == 2 .OR. &
+                 readkey(i)%level == 75 ) CYCLE
+
+            CALL zint(geo%nlon,geo%nlat,geo%nlev,    &
+                    zweights,zindex,1,               &
+                    xx(:,:,:,parpos(i)), &
+                    allfld(:,:,i))
        CASE DEFAULT
 
           IF ( ALL(parname == '#') ) THEN

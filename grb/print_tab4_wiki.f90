@@ -8,7 +8,9 @@ SUBROUTINE print_tab4wiki(config)
                           grib_release,grib_get
   USE grib_api_list, ONLY : fake_write,init_grib_api_key
   USE namelist_control, ONLY : lignore_shortname
+#ifdef ALADIN
   USE cadre, ONLY : issurfex
+#endif
 
   IMPLICIT NONE
 
@@ -28,6 +30,10 @@ SUBROUTINE print_tab4wiki(config)
 
   TYPE(grib_api_key) :: key
   TYPE(geometry) :: geo
+
+#ifndef ALADIN
+  LOGICAL :: issurfex .FALSE.
+#endif
 
 !------------------------------------------------------------------------
 
