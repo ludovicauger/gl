@@ -39,11 +39,12 @@ MODULE grib_api_list
 
  ! Keep external for reduced inter-module-deps
  INTERFACE print_grib_api_key
- SUBROUTINE print_grib_api_key(prefix,key)
+ SUBROUTINE print_grib_api_key(prefix,key,lheader)
   USE typez, ONLY : grib_api_key
   IMPLICIT NONE
   CHARACTER(LEN=*),   INTENT(IN) :: prefix
   TYPE(grib_api_key), INTENT(IN) :: key
+  LOGICAL, OPTIONAL,  INTENT(IN) :: lheader
  END SUBROUTINE print_grib_api_key
  END INTERFACE print_grib_api_key
 

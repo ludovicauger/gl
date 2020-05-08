@@ -1,4 +1,4 @@
-SUBROUTINE print_grib_api_key(prefix,key)
+SUBROUTINE print_grib_api_key(prefix,key,lheader)
 
  !
  ! Print a grib_api_key
@@ -9,13 +9,14 @@ SUBROUTINE print_grib_api_key(prefix,key)
  USE typez,            ONLY : geometry,grib_api_key
  USE mars,             ONLY : do_ini_mars, check_type,ini_mars
  USE grib_api_list,    ONLY : lmakemean
- USE namelist_control, ONLY : lignore_shortname
+ USE namelist_control, ONLY : lignore_shortname,input_format
 
  IMPLICIT NONE
 
  ! Input
  CHARACTER(LEN=*),   INTENT(IN) :: prefix
  TYPE(grib_api_key), INTENT(IN) :: key
+ LOGICAL, OPTIONAL,  INTENT(IN) :: lheader
 
  ! Local
  CHARACTER(LEN=100) :: tmp = ' '
@@ -25,6 +26,10 @@ SUBROUTINE print_grib_api_key(prefix,key)
  LOGICAL, SAVE :: write_header = .TRUE.
 
  !----------------------------------------------------
+
+ IF ( PRESENT(lheader) ) THEN
+  write_header = lheader 
+ ENDIF
 
  header = ' Table of content '
 
