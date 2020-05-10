@@ -269,6 +269,7 @@ PROGRAM gl
    WRITE(6,*)
    WRITE(6,*)'gl [-f] file, list the content of a file, -f for FA/lfi files  '
    WRITE(6,*)'-c    : Convert a FA/lfi file to grib ( -f implicit )          '
+   WRITE(6,*)'-of GRIB[1|2] : Specify output format                          '
 #ifdef USE_NETCDF
    WRITE(6,*)'-nc   : Convert a FA file to NetCDF output without extension zone'
    WRITE(6,*)'        (-f implicit )                                  '
@@ -287,6 +288,7 @@ PROGRAM gl
 #endif
 
    WRITE(6,*)'-s    : Work as silent as possible                             '
+   WRITE(6,*)'-v    : Increase verbosity                                     '
 #ifdef ALADIN
    WRITE(6,*)'-g    : Prints ksec/cadre/lfi info                             '
 #else
@@ -298,7 +300,7 @@ PROGRAM gl
    WRITE(6,*)'-t    : Prints the FA/lfi/GRIB table (useful)                  '
    WRITE(6,*)'-wa   : Prints the atmosphere FA/NETCDF/GRIB table in wiki fmt '
    WRITE(6,*)'-ws   : Prints the surfex FA/NETCDF/GRIB table in wiki fmt     '
-   WRITE(6,*)'-q    : Cross check the FA/lfi/GRIB table (try)                '
+   WRITE(6,*)'-q    : Cross check the FA/lfi/GRIB table (try it)             '
    WRITE(6,*)'-pl X : Give polster_projlat in degrees                        '
    WRITE(6,*)
    WRITE(6,*)'gl file -n namelist_file : interpolates file according to      '

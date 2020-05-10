@@ -27,7 +27,7 @@
       USE grib_api_list,    ONLY : glist,lgribprint,clear_grib_api_head
       USE namelist_control, ONLY : printlev,polster_projlat,            &
      &                             input_format,                        &
-     &                             rmisval
+     &                             rmisval,lignore_shortname
 #ifdef ALADIN
       USE glspectral,       ONLY : clear_spectral
 #endif
@@ -36,7 +36,7 @@
 
       REAL(KIND=jprb),    PARAMETER :: err_ind = -99._jprb
       INTEGER(KIND=jpim), PARAMETER :: version_flag = 4
-      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 36
+      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 38
       INTEGER(KIND=jpim), PARAMETER :: n_dim_s      = 20000
       INTEGER(KIND=jpim), PARAMETER :: n_dim_t      = 2000
       INTEGER(KIND=jpim), PARAMETER :: maxpatch     = 2
@@ -62,6 +62,7 @@
      &     rh2m(:,:,:),                                                 &
      &     tmin(:,:,:),                                                 &
      &     tmax(:,:,:),                                                 &
+     &    patch(:,:,:),                                                 &
      &   accprt(:,:),                                                   &
      &     pmsl(:,:),                                                   &
      &   ntotal(:,:),                                                   &
@@ -116,6 +117,7 @@
      &         td_s(:),tdp1_s(:),tdp2_s(:),                             &
      &         tm_s(:),tmp1_s(:),tmp2_s(:),                             &
      &         tx_s(:),txp1_s(:),txp2_s(:),                             &
+     &                  pa1_s(:), pa2_s(:),                             &
      &         pp_s(:),                                                 &
      &         ps_s(:),                                                 &
      &         fi_s(:),                                                 &
@@ -155,6 +157,7 @@
 !
       REAL(KIND=jprb)     pmsl_s(n_dim_s),                              &
                            pss_s(n_dim_s),                              &
+     &        patch_s(n_dim_s,1:maxpatch),                              &
      &          t2m_s(n_dim_s,0:maxpatch),                              &
      &         td2m_s(n_dim_s,0:maxpatch),                              &
      &          q2m_s(n_dim_s,0:maxpatch),                              &
@@ -176,7 +179,7 @@
 !
 
       INTEGER(KIND=jpim) :: j,jlev,k,kk,nlev_first,nfile,npatch, &
-                            scale_time
+                            scale_time,screen_lvl_file
 !
       CHARACTER(len=100) :: filnam
       CHARACTER(len=7) :: filex
@@ -232,7 +235,7 @@
      &                model,iexclude,land_limit,lmrgp,                  &
      &                scan_radius,polster_projlat,lhcorr,               &
      &                search_radius,input_format,toplev,                &
-     &                is_analysis
+     &                is_analysis,screen_lvl_file
 
 !-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -270,6 +273,9 @@
 
       rmisval = err_ind
       is_analysis = .FALSE.
+      lignore_shortname = .TRUE.
+
+      screen_lvl_file = -1
 !
       inquire(file=fldname,exist=lnamex)
 !
@@ -457,6 +463,7 @@
      &      qqp(modgeo%nlon,modgeo%nlat,nlev_t),                        &
      &       ts(modgeo%nlon,modgeo%nlat),                               &
      &     ts_t(modgeo%nlon,modgeo%nlat),                               &
+     &    patch(modgeo%nlon,modgeo%nlat,1:maxpatch),                    &
      &      t2m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
      &     td2m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
      &      q2m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
@@ -492,6 +499,7 @@
        fis = err_ind
        vis = err_ind
        n75 = err_ind
+     patch = err_ind
         cb = err_ind
         lc = err_ind
         rh = err_ind
@@ -528,7 +536,7 @@
      &            t2m,rh2m,u10m,v10m,gus1,accprt,                       &
      &            vis,tmin,tmax,pmsl,                                   &
      &            ntotal,mask,land_limit,                               &
-     &            lc,cb,n75,                                            &
+     &            lc,cb,n75,patch,                                      &
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
      &            pres_t(1:nlev_t),nlev_t,                              &
      &            key,                                                  &
@@ -536,7 +544,7 @@
      &            err_ind,found_lsm,                                    &
      &            gid,(model==3),is_analysis,                           &
      &            found_any_plev,found_any_mlev,                        &
-     &            found_patch,nfile)
+     &            found_patch,nfile,screen_lvl_file)
 
          ts_t = ts
          first_file=.FALSE.
@@ -923,6 +931,16 @@
       desc(j) = 'TNP2'
       acct(j) = 0
 
+      j=j+1
+      pa1_s => allvar(j,:)
+      desc(j) = 'PA1'
+      acct(j) = 0
+
+      j=j+1
+      pa2_s => allvar(j,:)
+      desc(j) = 'PA2'
+      acct(j) = 0
+
       IF ( j /=  maxsvar ) THEN
         WRITE(6,*)'Number of parameters in allvar is not equal to maxsvar (j,maxsvar)',&
         & j,maxsvar
@@ -1049,7 +1067,7 @@
 
       CALL horint_s(modgeo%nlon,modgeo%nlat,npatch,maxpatch,            &
      &              ps,pmsl,ntotal,vis,q2m,td2m,                        &
-     &              cb,lc,n75,                                          &
+     &              cb,lc,n75,patch,                                    &
      &              t2m,rh2m,u10m,v10m,accprt,                          &
      &              fis,mask,                                           &
      &              tmin,tmax,                                          &
@@ -1058,7 +1076,7 @@
      &              lat_s,lon_s,                                        &
      &              inside_s,                                           &
      &              pmsl_s,pss_s,ntotal_s,vis_s,q2m_s,                  &
-     &              cb_s,lc_s,n75_s,                                    &
+     &              cb_s,lc_s,n75_s,patch_s,                            &
      &              td2m_s,t2m_s,rh2m_s,u10m_s,v10m_s,                  &
      &              accprt_s,fi_s,                                      &
      &              txp_s,tmp_s,gu_s,g6_s,wx_s,                         &
@@ -1249,6 +1267,9 @@
              txp2_s(j) = txp_s(j,2)
             ENDIF
            ENDIF
+
+           pa1_s(j) = patch_s(j,1)
+           pa2_s(j) = patch_s(j,2)
 !
          end if
 !

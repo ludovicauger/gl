@@ -554,26 +554,26 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
  ! copy the time information from the file
  !
 
+ readkey(ii_geo)%endstep = -1
+ readkey(ii_geo)%tri     = -1
+ readkey(ii_geo)%pdtn    = -1
+ readkey(ii_geo)%member  = -1
+
  uid = gid
  IF ( ext_bd_oro ) THEN
    uid = oid
    IF ( bdmember /= -1 ) readkey(ii_geo)%member = 0
  ENDIF
 
- readkey(ii_geo)%endstep = -1
- DO i=1,4
+ DO i=1,2
 
   CALL soft_check_key(readkey(ii_geo),glist(uid)%key,glist(uid)%nkey)
   IF ( readkey(ii_geo)%pos /= -1 ) EXIT
 
   SELECT CASE(i)
   CASE(1)
-   readkey(ii_geo)%tri = 1
-  CASE(2)
    readkey(ii_geo)%level     = alt_geo%level
    readkey(ii_geo)%levtype   = alt_geo%levtype
-  CASE(3)
-   readkey(ii_geo)%tri = 0
   END SELECT
 
  ENDDO

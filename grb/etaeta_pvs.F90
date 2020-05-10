@@ -44,8 +44,8 @@ INTEGER(KIND=jpim) :: i,j,k,jsca,ixhin,ixfin,im,jm,km,isp,jn,kp,ktop
 ! Automatic arrays, mostly OpenMP private
 REAL(KIND=jprb) :: ahin(nzin+1), bhin(nzin+1), ah(nz+1), bh(nz+1), &
      &  zphin(nzin+1), zlnphin(nzin+1), zfihin(nzin+1), zpfin(nzin), zlnpfin(nzin), &
-     &  ziwvin(nzin+1), ziscain(nz+1,nsca), ziudpin(nzin+1), zivdpin(nzin+1), &
-     &  zph(nz), zlnph(nz+1), zfih(nz+1), zpf(nz), zlnpf(nz), ziwv(nz+1), zisca(nz+1,nsca), &
+     &  ziwvin(nzin+1), ziscain(nzin+1,nsca), ziudpin(nzin+1), zivdpin(nzin+1), &
+     &  zph(nz+1), zlnph(nz+1), zfih(nz+1), zpf(nz), zlnpf(nz), ziwv(nz+1), zisca(nz+1,nsca), &
      &  ziudp(nz+1), zivdp(nz+1), zdak(nz), zdbk(nz), zwi(nz), zisca0(nsca), &
      &  fgp(dimx,dimy), fsp(nspec), zudpsum(nx,ny), zvdpsum(nx,ny)
 !
@@ -219,11 +219,11 @@ do j=1,ny
       zph(nz+1) = ah(nz+1) + bh(nz+1)*ps(i,j)
       zlnph(nz+1) = log( zph(nz+1) )
       zfih(nz+1) = fis(i,j)
-      ziudp(nz+1) = ZERO
-      zivdp(nz+1) = ZERO
-      ziwv(nz+1) = ZERO
+      ziudp(nz+1) = ziudp0
+      zivdp(nz+1) = zivdp0
+      ziwv(nz+1) = ziwv0
       do jsca=1,nsca
-         zisca(nz+1,jsca) = ZERO
+         zisca(nz+1,jsca) = zisca0(jsca)
       enddo
       ! the uppermost level needs special treatment, so only loop up to level 2
       do k=nz,2,-1
@@ -243,18 +243,18 @@ do j=1,ny
             zfih(k) = zwlph*zfihin(ixhin) + (ONE-zwlph)*zfihin(ixhin-1)
             zdfi = zfih(k) - zfih(k+1)
             ! derive q and scalars from vertically integrated quantities, for mass conservation
-            ziwv(k) = zwlph*ziwvin(ixhin) + (ONE-zwlph)*ziwvin(ixhin-1) - ziwv0
+            ziwv(k) = zwlph*ziwvin(ixhin) + (ONE-zwlph)*ziwvin(ixhin-1)
             q(i,j,k) = (ziwv(k) - ziwv(k+1))/zdfi
             do jsca=1,nsca
-               zisca(k,jsca) = zwlph*ziscain(ixhin,jsca) + (ONE-zwlph)*ziscain(ixhin-1,jsca) - zisca0(jsca)
+               zisca(k,jsca) = zwlph*ziscain(ixhin,jsca) + (ONE-zwlph)*ziscain(ixhin-1,jsca)
                sca(i,j,k,jsca) = (zisca(k,jsca) - zisca(k+1,jsca))/zdfi
             enddo
             ! Derive T from delta(fih) and q
             T(i,j,k) = zdfi/(RAIR*(ONE+EPSM1I*q(i,j,k))*(zlnph(k+1)-zlnph(k)))
             ! Compute winds
-            ziudp(k) = zwlph*ziudpin(ixhin) + (ONE-zwlph)*ziudpin(ixhin-1) - ziudp0
+            ziudp(k) = zwlph*ziudpin(ixhin) + (ONE-zwlph)*ziudpin(ixhin-1)
             u(i,j,k) = (ziudp(k) - ziudp(k+1))/zdp
-            zivdp(k) = zwlph*zivdpin(ixhin) + (ONE-zwlph)*zivdpin(ixhin-1) - zivdp0
+            zivdp(k) = zwlph*zivdpin(ixhin) + (ONE-zwlph)*zivdpin(ixhin-1)
             v(i,j,k) = (zivdp(k) - zivdp(k+1))/zdp
          else
             ! extrapolate q and scalars constantly
@@ -265,10 +265,16 @@ do j=1,ny
             ! T follows the lapse rate computed above
             T(i,j,k) = Tin(i,j,nzin) + zdtdfi*(zfih(k+1)-fisin(i,j))
             ztv = T(i,j,k)*(ONE+EPSM1I*q(i,j,k))
-            zfih(k) = zfih(k+1) + RAIR*ztv*(zlnph(k+1) - zlnph(k))
+            zdfi = RAIR*ztv*(zlnph(k+1) - zlnph(k))
+            zfih(k) = zfih(k+1) + zdfi
             ! winds
             u(i,j,k) = uin(i,j,nzin)
             v(i,j,k) = vin(i,j,nzin)
+            ! integrated quantities must also be filled
+            ziwv(k) = ziwv(k+1) + q(i,j,k)*zdfi
+            do jsca=1,nsca
+               zisca(k,jsca) = zisca(k+1,jsca) + sca(i,j,k,jsca)*zdfi
+            enddo
             ziudp(k) = ziudp(k+1) + u(i,j,k)*zdp
             zivdp(k) = zivdp(k+1) + v(i,j,k)*zdp
          endif
