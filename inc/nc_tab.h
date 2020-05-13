@@ -249,6 +249,30 @@ i=i+1
 nc_tab( i ) = nctrans('FMVC','tauv','kg m-1 s-1','accumulated_surface_downward_northward_wind_stress',&
  &'Accumulated Surface Downward Northward Wind Stress','','d')
 i=i+1
+nc_tab( i ) = nctrans('H','hfssi','J m-2 s-1','instantaneous_surface_upward_sensible_heat_flux',&
+ &'Accumulated Surface Upward Sensible Heat Flux','','')
+i=i+1
+nc_tab( i ) = nctrans('LE','hflsi','J m-2 s-1','instantaneous_surface_upward_latent_heat_flux',&
+ &'Accumulated Surface Upward latent heat flux','','')
+i=i+1
+nc_tab( i ) = nctrans('RN','rnsi','J m-2 s-1','instantaneous_surface_net_radiation','Accumulated Surface Net Radiation','','')
+i=i+1
+nc_tab( i ) = nctrans('FMU','tauui','kg m-1 s-2','instantaneous_surface_downward_eastward_wind_stress',&
+ &'Accumulated Surface Downward Eastward Wind Stress','','d')
+i=i+1
+nc_tab( i ) = nctrans('FMV','tauvi','kg m-1 s-2','instantaneous_surface_downward_northward_wind_stress',&
+ &'Accumulated Surface Downward Northward Wind Stress','','d')
+i=i+1
+nc_tab( i ) = nctrans('CD','cddr','-','drag_coefficient_for_momentum','Drag coefficient for momentum','','')
+i=i+1
+nc_tab( i ) = nctrans('CE','cedr','-','drag_coefficient_for_humidity','Drag coefficient for humidity','','')
+i=i+1
+nc_tab( i ) = nctrans('CH','chdr','-','drag_coefficient_for_heat','Drag coefficient for heat','','')
+i=i+1
+nc_tab( i ) = nctrans('GFLUXC','gfl','J m-2','accumulated_ground_conduct_flux','Accumulated Surface Conduct Flux','','')
+i=i+1
+nc_tab( i ) = nctrans('GFLUX','gfli','J m-2 s-1','instantaneous_ground_conduct_flux','Instantaneous Surface Conduct Flux','','')
+i=i+1
 nc_tab( i ) = nctrans('Z0','z0','m','surface_roughness_length','Surface Roughness Length','','')
 i=i+1
 nc_tab( i ) = nctrans('Z0H','z0h','m','surface_roughness_length_for_heat_in_air','Surface Roughness Length For Heat In Air','','')
@@ -262,7 +286,10 @@ i=i+1
 nc_tab( i ) = nctrans('FRAC_NATURE','sftnf','1','nature_area_fraction','Nature Area Fraction','','')
 i=i+1
 nc_tab( i ) = nctrans('FRAC_TOWN','sfttf','1','town_area_fraction','Town Area Fraction','','')
-
+i=i+1
+nc_tab( i ) = nctrans('RI','rin','-','Richardson_number','Richardson Number','','')
+i=i+1
+nc_tab( i ) = nctrans('EMIS','emis','1','surface_emissivity','Surface Emissivity','','')
 
 ! Ecoclimap
 
@@ -424,6 +451,12 @@ nc_tab( i ) = nctrans('WSNOW_VEG1','snrl_L01','kg m-2','snow_reservoir','Snow Re
 i=i+1
 nc_tab( i ) = nctrans('RSNOW_VEG1','rsnl_L01','kg m-3','snow_density','Snow density over Land Layer 1','X','')
 i=i+1
+nc_tab( i ) = nctrans('WSN_VEG1','snrl_L01','kg m-2','snow_reservoir','Snow Reservoir over Land Layer 1','X','')
+i=i+1
+nc_tab( i ) = nctrans('RSN_VEG1','rsnl_L01','kg m-3','snow_density','Snow density over Land Layer 1','X','')
+i=i+1
+nc_tab( i ) = nctrans('ASN_VEG','asnl_L01','kg m-3','snow_albedo','Snow albedo over Land','X','')
+i=i+1
 nc_tab( i ) = nctrans('WR','wr','unknown','canopy_liquid_water_amount','Liquid Water Retained By Foliage','X','')
 
 ! ISBA
@@ -437,6 +470,10 @@ i=i+1
 nc_tab( i ) = nctrans('T2MMAX_ISBA','tasmax_nature','K','near_surface_land_temperature',&
  &'Maximum Near Surface Land Temperature','','')
 i=i+1
+nc_tab( i ) = nctrans('ZON10M_ISBA','uas_isba','m s-1','eastward_wind_over_land','Eastward Wind Over Land','','')
+i=i+1
+nc_tab( i ) = nctrans('MER10M_ISBA','vas_isba','m s-1','northward_wind_over_land','Northward Wind Over Land','','')
+i=i+1
 nc_tab( i ) = nctrans('Q2M_ISBA','huss_nature','kg kg-1','specific_humidity','Near-surface Specific Humidity Over Land','','')
 i=i+1
 nc_tab( i ) = nctrans('HU2M_ISBA','hurs_nature','1','relative_humidity','Near-surface Relative humidity Over Land','','')
@@ -445,9 +482,13 @@ nc_tab( i ) = nctrans('TS_ISBA','ts_nature','K','surface_land_temperature','Surf
 i=i+1
 nc_tab( i ) = nctrans('W10M_ISBA','sfcWindl','m s-1','wind_speed','Near-surface Wind Speed Over Land','','')
 i=i+1
-nc_tab( i ) = nctrans('W10MAX_ISBA','sfcWindmaxl','m s-1','wind_speed','Maximum Near-surface Wind Speed Over Land','','')
+nc_tab( i ) = nctrans('W10MMAX_ISBA','sfcWindmaxl','m s-1','wind_speed','Maximum Near-surface Wind Speed Over Land','','')
 i=i+1
 nc_tab( i ) = nctrans('PSN_ISBA','sncl','1','surface_snow_area_fraction_over_land','Snow Area Fraction Over Land','','')
+i=i+1
+nc_tab( i ) = nctrans('PSNG_ISBA','sncg','1','surface_snow_area_fraction_over_ground','Snow Area Fraction Over Ground','','')
+i=i+1
+nc_tab( i ) = nctrans('PSNV_ISBA','sncv','1','surface_snow_area_fraction_over_vegetation','Snow Area Fraction Over Veg','','')
 i=i+1
 nc_tab( i ) = nctrans('TALB_ISBA','albl','-','surface_total_albedo','Surface Total Albedo Over Land','','')
 i=i+1
@@ -498,6 +539,12 @@ nc_tab( i ) = nctrans('WGTOT_R_ISBA','twcr','kg m-2','total_water_content_root_z
 i=i+1
 nc_tab( i ) = nctrans('WGI_R_ISBA','ticr','kg m-2','total_ice_content_root_zone',&
  &'total ice content (solid) over the root zone','')
+i=i+1
+nc_tab( i ) = nctrans('FMUC_ISBA','tauu','kg m-1 s-1','accumulated_surface_downward_eastward_wind_stress',&
+ &'Accumulated Surface Downward Eastward Wind Stress','','d')
+i=i+1
+nc_tab( i ) = nctrans('FMVC_ISBA','tauv','kg m-1 s-1','accumulated_surface_downward_northward_wind_stress',&
+ &'Accumulated Surface Downward Northward Wind Stress','','d')
 
 ! Layers (isba)
 
@@ -609,7 +656,10 @@ nc_tab( i ) = nctrans('LEC_SEA','hflss','J m-2','surface_upward_latent_heat_flux
 i=i+1
 nc_tab( i ) = nctrans('EVAPC_SEA','evspsbs','kg m-2','accumulated_evapotranspiration_sea',&
  &'Accumulated Evapotranspiration SEA','','')
-
+i=i+1
+nc_tab( i ) = nctrans('HU2M_SEA','hurs_sea','1','relative_humidity_sea','Near-surface Relative Humidity Over Sea','','')
+i=i+1
+nc_tab( i ) = nctrans('Q2M_SEA','huss_sea','kg kg-1','specific_humidity_sea','Near-surface Specific Humidity Over Sea','','')
 
 ! Water
 
@@ -648,6 +698,10 @@ i=i+1
 nc_tab( i ) = nctrans('Q2M_TEB','huss_town','kg kg-1','specific_humidity_town','Near-surface Specific Humidity In Town','','')
 i=i+1
 nc_tab( i ) = nctrans('HU2M_TEB','hurs_town','1','relative_humidity_town','Near-surface Relative Humidity In Town','','')
+i=i+1
+nc_tab( i ) = nctrans('ZON10M_TEB','uas_town','m s-1','eastward_wind_town','Eastward Near-surface Wind Velocity In Town','','')
+i=i+1
+nc_tab( i ) = nctrans('MER10M_TEB','vas_town','m s-1','northward_wind_town','Northward Near-surface Wind Velocity In Town','','')
 
 
 ! Patch
@@ -675,6 +729,8 @@ nc_tab( i ) = nctrans('DSNOW_VEGT','snd','m','snow_depth','Snow Depth','','')
 i=i+1
 nc_tab( i ) = nctrans('RNC_P','rns','J m-2','accumulated_surface_net_radiation','Accumulated Surface Net Radiation Land','','')
 i=i+1
+nc_tab( i ) = nctrans('GFLUXC_P','gfl','J m-2','accumulated_ground_conduct_flux','Accumulated Surface Conduct Flux','','')
+i=i+1
 nc_tab( i ) = nctrans('SWUC_P','rsus','J m-2','accumulated_surface_upwelling_shortwave_flux_in_air',&
  &'Accumulated Surface Upwelling Shortwave Radiation','','')
 i=i+1
@@ -691,6 +747,12 @@ nc_tab( i ) = nctrans('HC_P','hfss','J m-2','surface_upward_sensible_heat_flux',
 i=i+1
 nc_tab( i ) = nctrans('LEC_P','hfls','J m-2','surface_upward_latent_heat_flux','Accumulated Surface Upward latent heat flux','','')
 i=i+1
+nc_tab( i ) = nctrans('H_P','hfssi','J m-2 s-1','instantaneous_surface_upward_sensible_heat_flux',&
+ &'Instantaneous Surface Upward Sensible Heat','','')
+i=i+1
+nc_tab( i ) = nctrans('LE_P','hflsi','J m-2 s-1','instantaneous_surface_upward_latent_heat_flux',&
+ &'Instantaneous Surface Upward latent heat flux','','')
+i=i+1
 nc_tab( i ) = nctrans('EVAPC_P','evspsbl','kg m-2','accumulated_evapotranspiration','Accumulated Evapotranspiration','','')
 i=i+1
 nc_tab( i ) = nctrans('DRAINC_P','drain','kg m-2','accumulated_soil_drainage_flux','Accumulated Soil Drainage Flux','','')
@@ -700,6 +762,20 @@ i=i+1
 nc_tab( i ) = nctrans('HORTONC_P','horton','kg m-2','accumulated_runoff_horton','Accumulated Horton Runoff','','')
 i=i+1
 nc_tab( i ) = nctrans('SNOMLTC_P','snmlt','kg m-2','accumulated_snow_melt_flux','Accumulated Snow Melt Flux','','')
+i=i+1
+nc_tab( i ) = nctrans('FMUC_P','tauu','kg m-1 s-1','accumulated_surface_downward_eastward_wind_stress',&
+ &'Accumulated Surface Downward Eastward Wind Stress','','d')
+i=i+1
+nc_tab( i ) = nctrans('FMVC_P','tauv','kg m-1 s-1','accumulated_surface_downward_northward_wind_stress',&
+ &'Accumulated Surface Downward Northward Wind Stress','','d')
+i=i+1
+nc_tab( i ) = nctrans('LAI','lai','-','leaf_area_index','Leaf Area Index','','')
+i=i+1
+nc_tab( i ) = nctrans('VEG','vegf','-','vegetation_fraction_of_total_patch_value','Vegetation Fraction','','')
+i=i+1
+nc_tab( i ) = nctrans('ZON10M_P','uas','m s-1','eastward_wind','Eastward Near-Surface Wind Velocity','','')
+i=i+1
+nc_tab( i ) = nctrans('MER10M_P','vas','m s-1','northward_wind','Northward Near-Surface Wind Velocity','','')
 
 
 !
