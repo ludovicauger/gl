@@ -454,16 +454,6 @@ MODULE namelist_control
     CALL abort
  ENDIF
  
- ! Check time_unit matches with unit_of_time array
- !IF ( time_unit < LBOUND(unit_of_time, 1) .OR. &
-      !time_unit > UBOUND(unit_of_time, 1) ) THEN
-    !WRITE(6,*) 'time_unit outside unit_of_time bounds'
-    !CALL abort
- !ELSEIF ( unit_of_time(time_unit) == -1 ) THEN
-    !WRITE(6,*) 'unit_of_time has not been defined for time_unit ', time_unit
-    !CALL abort
- !ENDIF
-
  ! Count number of pressure levels in plevlist, stop counting at first -1
  nplevlist = 0
  DO j=1, maxl

@@ -29,7 +29,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
                                   chm_rev, cdomain, cexperiment,        &
                                   cinstitute, chostmod,                 &
                                   luse_full_name,                       &
-                                  time_unit,outkey,                     &
+                                  outkey,                               &
                                   plevlist, hlevlist,                   &
                                   nplevlist, nhlevlist, maxl
  USE grib_api_list,        ONLY : print_grib_api_key, glist
