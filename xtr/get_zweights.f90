@@ -2,7 +2,7 @@ SUBROUTINE get_zweights(nlon,nlat,nlev,     &
                         fi,                 &
                         heights,nheights,   &
                         zweights,zindex,    &
-                        order)
+                        order,include_topo)
 
  !
  ! Calculate vertical weights for linear interpolation
@@ -27,6 +27,7 @@ SUBROUTINE get_zweights(nlon,nlat,nlev,     &
  ! Input
  INTEGER(KIND=jpim), INTENT( IN) :: nlon,nlat,nlev,nheights,order
  REAL(KIND=jprb),    INTENT( IN) :: fi(nlon,nlat,nlev),heights(nheights)
+ LOGICAL,            INTENT( IN) :: include_topo
 
  ! Output
  REAL(KIND=jprb),    INTENT(OUT) :: zweights(nlon,nlat,nheights)
@@ -50,7 +51,11 @@ SUBROUTINE get_zweights(nlon,nlat,nlev,     &
 
     HEIGHT_LOOP : DO l=1,nheights
 
+       IF ( include_topo ) THEN
        zh =  heights(l) + fi(i,j,nlev)
+       ELSE
+          zh =  heights(l)
+       ENDIF
        LEV_LOOP : DO k=nlev-1,1,-1
 
           IF ( zh <= fi(i,j,k) ) THEN 

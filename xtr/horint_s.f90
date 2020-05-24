@@ -39,7 +39,7 @@
                            int_print,is_a_field,ltrunk_search, &
                            search_type,sr, clear_interpol,find_mrgp, &
                            interpolate,set_interpol_misval, &
-                           setup_interpol,setup_weights
+                           setup_interpol,setup_weights,demand_inside
       use konstants, only : gravit
 
       implicit none
@@ -134,7 +134,8 @@
 
       iex = iexclude
 
-      is_a_field = .false.
+      is_a_field    = .false.
+      demand_inside = .false.
 
       IF(ALLOCATED(gp_lat)) DEALLOCATE(gp_lat)
       IF(ALLOCATED(gp_lon)) DEALLOCATE(gp_lon)

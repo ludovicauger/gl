@@ -382,7 +382,10 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
          CALL column_integral(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-        ELSEIF ( readkey(j)%levtype == 'hybrid' .OR. readkey(j)%levtype == 'heightAboveGroundHighPrecision' ) THEN 
+        ELSEIF ( readkey(j)%levtype == 'hybrid' .OR. &
+                 readkey(j)%levtype == 'heightAboveGround' .OR. &
+                 readkey(j)%levtype == 'heightAboveSea'    .OR. &
+                 readkey(j)%levtype == 'heightAboveGroundHighPrecision' ) THEN 
           just_copy = .TRUE.
         ELSE
           CALL abort

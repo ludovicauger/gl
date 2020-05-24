@@ -19,7 +19,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := $(MYFCFLAGS)
+LDFLAGS     := -g -fbacktrace 
 
 # AR
 AR      := ar
@@ -34,13 +34,13 @@ RMDIR   := rmdir
 # To compile without aladin functionality set ALADINFLAG empty
 #
 
-ALADINFLAG ?= 
+ALADINFLAG ?= -DNOALADIN
 
-GRIBLIB := $(GRIB_API_LIB) $(EMOSLIB)
+GRIBLIB := $(ECCODES_LIB) $(EMOSLIB)
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(GRIB_API_INCLUDE)
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)  
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
