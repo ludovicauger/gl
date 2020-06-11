@@ -31,9 +31,11 @@ LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 LIBSCLU := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(CLULINK))
 
-default: gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv
+default: gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv bufr2vobs
 
 all: default
+
+obs: obsextr bufr2vobs
 
 
 clean:
@@ -80,6 +82,9 @@ gl: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 
 fldextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(LIBSXTR) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
+
+bufr2vobs: $(OBSXLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 obsextr: $(OBSXLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
