@@ -18,7 +18,8 @@ SUBROUTINE any2any(infile,outfile)
  USE glkind,    ONLY : jpim,jprb
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
- USE glspectral,ONLY : clear_spectral,do_spectral
+ USE glspectral,ONLY : clear_spectral,do_spectral,setup_spectral, &
+                       sp_oro,nspec
  USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set, &
                        xundef
 #endif
@@ -42,9 +43,9 @@ SUBROUTINE any2any(infile,outfile)
                        clear_rotation,do_prepare_rotation 
 
  USE namelist_control, ONLY : outkey,outgeo,readkey,pppkey,             &
-                              order,                                    &
+                              order,use_saved_cadre,                    &
                               input_format,output_format,               &
-                              output_type,                              &
+                              output_type,lincr_to_bg,                  &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lpp_2d,               &
                               ldemand_inside,lresample,                 &
@@ -74,7 +75,9 @@ SUBROUTINE any2any(infile,outfile)
             fid,oid,                &
             nreadkey,npppkey,       &
             u_ind,v_ind,            &
-            uv_rot_cnt,nlev
+            uv_rot_cnt,nlev,        &
+            ibari,ibari2,           &
+            nlon_save,nlat_save
 
  INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_lll(:)
  CHARACTER(LEN=35), ALLOCATABLE  :: uv_rot_ttt(:)
@@ -84,7 +87,7 @@ SUBROUTINE any2any(infile,outfile)
  REAL(KIND=jprb), TARGET, ALLOCATABLE :: infld(:,:)
 
  REAL(KIND=jprb), ALLOCATABLE :: uout(:,:),vout(:,:), &
-                         allfld(:,:,:)
+                         allfld(:,:,:),zsp_oro(:)
 #ifdef ALADIN
  INTEGER(KIND=jpim) :: faunit,knrec,hnrec
  REAL(KIND=jprb), ALLOCATABLE :: tmpfld(:,:,:)
@@ -95,7 +98,7 @@ SUBROUTINE any2any(infile,outfile)
  LOGICAL, ALLOCATABLE :: ltmp(:,:),ltmp_resample(:,:)
 
  TYPE (grib_api_key)  :: inkey,climkey
- TYPE (geometry)      :: ingeo,filegeo
+ TYPE (geometry)      :: ingeo,filegeo,climgeo
 
  ! Function
 
@@ -146,12 +149,28 @@ SUBROUTINE any2any(infile,outfile)
   ! Open and close the climate file to get the output geometry
   ! and determine if extension zone exists
   !
+  use_saved_cadre = .TRUE.
   faunit = 23
-  CALL glopenfa(faunit,climate_file,filegeo,climkey,knrec,hnrec)
-  nlev=outgeo%nlev
-  outgeo = filegeo
-  IF ( nlev /= -1 ) outgeo%nlev = nlev
-  do_spectral = .TRUE.
+  CALL clear_spectral
+  CALL glopenfa(faunit,climate_file,climgeo,climkey,knrec,hnrec)
+
+  CALL faitou(iret,faunit,.TRUE.,climate_file,'OLD',.true.,.true.,0,ibari,ibari2,'CLIMATE')
+  CALL lfinim(iret,faunit,0)
+  CALL lfimst(iret,faunit,.FALSE.)
+
+
+  CALL setup_spectral(climgeo)
+  ALLOCATE(zsp_oro(nspec))
+  WRITE(6,*)'Read spectral orography'
+  CALL facile(iret,faunit,'SPECSURF'    ,0,'GEOPOTEN',zsp_oro,.TRUE.)
+
+  CALL clear_spectral
+
+  outgeo = climgeo
+  outgeo%nlon = outgeo%nlon - outgeo%nlon_e
+  outgeo%nlat = outgeo%nlat - outgeo%nlat_e
+  nlon_save = outgeo%nlon
+  nlat_save = outgeo%nlat
  ENDIF
 #endif
 
@@ -487,8 +506,7 @@ SUBROUTINE any2any(infile,outfile)
     CALL clear_spectral
 #endif
     CALL clear_output
-    CALL clear_grib_api_head(glist(oid),oid)
-    CALL clear_grib_api_head(glist(fid),fid)
+    CALL clear_grib_api_head(glist(fid))
    
     RETURN
 
@@ -663,6 +681,9 @@ SUBROUTINE any2any(infile,outfile)
 
  IF ( lmassage ) CALL massage(nreadkey,allfld)
 
+ IF ( lincr_to_bg) &
+ CALL incr_to_bg(nreadkey,npppkey,outgeo,allfld)
+
  !        
  ! Output to GRIB,FA,MUSC,ASCII or gridpoint file
  !
@@ -778,12 +799,24 @@ SUBROUTINE any2any(infile,outfile)
     CASE('FA')
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
 
+       IF ( outgeo_from_file ) THEN
+          CALL clear_spectral
+          ALLOCATE(sp_oro(SIZE(zsp_oro)))
+          sp_oro = zsp_oro
+          DEALLOCATE(zsp_oro)
+          outgeo = climgeo
+          outgeo%nlev = ingeo%nlev
+       ELSE
+          nlon_save=outgeo%nlon
+          nlat_save=outgeo%nlat
+       ENDIF
+
        CALL  output_2_fa(outkey,        &
                          nreadkey,      &
                          outfile,       &
                          lbiper,        &
                          allfld,        &
-                         outgeo%nlon,outgeo%nlat,fid)
+                         nlon_save,nlat_save,fid)
 
     CASE('FORCING')
        CALL  output_2_surfex_forcing(nreadkey,      &

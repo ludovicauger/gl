@@ -135,6 +135,7 @@ MODULE namelist_control
  LOGICAL :: lpert_fail                     ! Fail if something goes wrong in
                                            ! pert calculations
  LOGICAL :: lmassage                       ! Offer massage on values before output
+ LOGICAL :: lincr_to_bg = .FALSE.          ! Prepare BG-AN + BG with possibly different E-zone
 
  REAL(KIND=jprb)  :: slafk = 1.0           ! Weights for SLAF perturbations
  REAL(KIND=jprb)  :: pert_smooth = 0.0     ! Smoothing factor for SLAF perturbations
@@ -223,7 +224,7 @@ MODULE namelist_control
            lskip_surface,                          &
            ldemand_all_levels,                     &
            lpert,lpert_fail,                       &
-           lmassage,                               &
+           lmassage,lincr_to_bg,                   &
            slafk,pert_smooth,                      &
            lresample,                              &
            lnhdyn,lqgp,                            &
