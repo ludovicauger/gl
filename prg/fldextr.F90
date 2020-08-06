@@ -1174,12 +1174,9 @@
 !
 ! Horizontal interpolation for TEMP stations
 !
-!     Do not use the land sea mask for upper air fields
-!
-      mask = .TRUE.
       CALL horint_t(modgeo%nlon,modgeo%nlat,nlev_t,                     &
      &              fip,ttp,tdp,rhp,uup,vvp,qqp,                        &
-     &              fis,mask,                                           &
+     &              fis,                                                &
      &              n_dim_t,n_t,                                        &
      &              lat_t,lon_t,                                        &
      &              inside_t,                                           &

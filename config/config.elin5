@@ -1,0 +1,70 @@
+# Config file for gl using grib_api
+ARCH=elin5
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O3 -g  $(MACHINECPP) 
+
+# Fortran
+FC := gfortran
+MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian  -Wall -pedantic-errors -pedantic -fbounds-check
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -g -fbacktrace 
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DNOALADIN
+
+# ALADINFLAG ?= -DALADIN
+# NETCDFFLAG := -DUSE_NETCDF
+NETCDFFLAG :=
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+ FAPATH     ?= /scratch/ms/spsehlam/hlam/hm_home/43h1pa1_ecgb
+ FAINC_PATH ?= $(FAPATH)/lib/src
+ FALIB_PATH ?= $(FAPATH)/lib/src
+
+ include $(ROOTDIR)/config/mod_inc_list
+
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+
+endif
+
+#ECCODES         := /local_disk/a000864/eccodes/eccodes-2.12.0
+#ECCODES_INCLUDE := -I$(ECCODES)/include
+#ECCODES_LIB := -L$(ECCODES)/lib -leccodes_f90
+#ECCODES         := /local_disk/a000864/eccodes/eccodes-2.12.0
+ECCODES_INCLUDE := -I/usr/include
+ECCODES_LIB := -L/usr/lib64 -leccodes_f90
+
+GRIBLIB := $(ECCODES_LIB) $(EMOSLIB) $(NETCDF_LIB)
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(NETCDF_INCLUDE) $(ECCODES_INCLUDE)
+CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) $(NETCDF_INCLUDE)
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90

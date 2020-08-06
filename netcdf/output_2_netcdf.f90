@@ -29,7 +29,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
                                   chm_rev, cdomain, cexperiment,        &
                                   cinstitute, chostmod,                 &
                                   luse_full_name,                       &
-                                  time_unit,outkey,                     &
+                                  outkey,                               &
                                   plevlist, hlevlist,                   &
                                   nplevlist, nhlevlist, maxl
  USE grib_api_list,        ONLY : print_grib_api_key, glist
@@ -220,6 +220,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  LOGICAL                           :: ldoa2f                                    ! calculate flux from accumulated field for the present field
  LOGICAL                           :: lrestmiss                                 ! restore missing values after calculations
  LOGICAL                           :: lnew_zvar, lnew_recbnds                   ! has vertical, time_bounds variable been added in this loop cycle
+ LOGICAL                           :: ltestbed                                  ! is this a HARMONIE testbed run?
  INTEGER(KIND=jpim)                :: j, jkey, jtim, jz                         ! counters
  INTEGER(KIND=jpim)                :: iatt                                      ! to read attribrute
  INTEGER(KIND=jpim)                :: ierr                                      ! error flag
@@ -229,6 +230,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  INTEGER(KIND=jpim)                :: nhistflist                                ! keep track of position in histflist
  INTEGER(KIND=jpim)                :: levfac                                    ! factor to go from level to coordinate variable, relevant for pressure levels (hPa to Pa)
  CHARACTER(LEN=256)                :: clatt                                     ! to read attribute
+ CHARACTER(LEN=256)                :: clexp                                     ! a local copy of cexperiment, can be modified for testbed runs
  CHARACTER(LEN=256)                :: cltmp                                     ! temporary string
  CHARACTER(LEN=256)                :: this_outfile, prev_outfile
  CHARACTER(LEN=256)                :: histflist(1000)                           ! list with files to which the current command has been written as history ! global attribute
@@ -268,6 +270,19 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
     lok = .TRUE.
     GOTO 9999
  ENDIF
+ 
+ ! If the experiment name ends in _child, assume it is a Harmonie testbed run &
+ ! use fixed attribute values (e.g. creation_date) so a binary diff can be done
+ ! Also change experiment name locally
+ ltestbed = .FALSE.
+ clexp = cexperiment
+ IF (LEN_TRIM(cexperiment) > 6) THEN
+   IF (cexperiment(LEN_TRIM(cexperiment)-5:LEN_TRIM(cexperiment)) == "_child") THEN
+     ltestbed = .TRUE.
+     clexp = "testbed_experiment"
+     WRITE(6,*) 'Experiment name ends in _child, assuming it is a testbed run'
+   ENDIF
+ ENDIF
 
  ! Setup global attributes as far as possible here, all are of character type
  ! (creation date and title updated in key loop)
@@ -279,7 +294,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  globatts( 3)%cname = "model_id"
  globatts( 3)%cval  = chm_rev
  globatts( 4)%cname = "experiment_id"
- globatts( 4)%cval  = cexperiment
+ globatts( 4)%cval  = clexp
  globatts( 5)%cname = "domain"
  globatts( 5)%cval  = cdomain
  globatts( 6)%cname = "frequency"
@@ -287,7 +302,11 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  globatts( 7)%cname = "driving_model_id"
  globatts( 7)%cval  = chostmod
  globatts( 8)%cname = "creation_date"
- globatts( 8)%cval  = fdate()                         ! creation date, more or less
+ IF (ltestbed) THEN
+   globatts( 8)%cval= "testbed run, not set"
+ ELSE
+   globatts( 8)%cval= fdate()                         ! creation date, more or less
+ ENDIF
  globatts( 9)%cname = "title"
  globatts( 9)%cval  = ""
  globatts(10)%cname = "comment"
@@ -430,8 +449,8 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        IF (LEN_TRIM(cdomain) /= 0) THEN
           this_outfile = TRIM(this_outfile) // csep // TRIM(cdomain)
        ENDIF
-       IF (LEN_TRIM(cexperiment) /= 0) THEN
-          this_outfile = TRIM(this_outfile) // csep // TRIM(cexperiment)
+       IF (LEN_TRIM(clexp) /= 0) THEN
+          this_outfile = TRIM(this_outfile) // csep // TRIM(clexp)
        ENDIF
 
        IF (timekey%date > 1 .AND. .NOT. lclimate_fields) THEN

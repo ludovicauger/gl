@@ -1,0 +1,66 @@
+ARCH=redhat82.gfortran831.nompi
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O0 -g  $(MACHINECPP) 
+
+# Fortran
+FC := gfortran
+MYFCFLAGS := -O0 -g -fbacktrace -fconvert=big-endian -fbounds-check -Wall -pedantic-errors -pedantic -finit-integer=-666  -finit-real=nan -finit-logical=false -pg -fopenmp
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -g -fbacktrace -pg -fopenmp
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+# ECCODES
+ECCODES=$(HOME)/local/eccodes-2.17.0
+ECCODES_INCLUDE  ?= -I$(ECCODES)/include/
+ECCODES_LIB      ?= -L$(ECCODES)/lib -leccodes -leccodes_f90 -Wl,--rpath=$(ECCODES)/lib
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := 
+NETCDFFLAG := 
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+ NETCDFLIB ?= /usr/lib64
+ NETCDFINC ?= -I/usr/include/ -I/usr/lib64/gfortran/modules/
+
+ FAINC_PATH ?= $(FAPATH)
+ FALIB_PATH ?= $(FAPATH)
+
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpa -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)  -L$(NETCDFLIB) -lnetcdff -lnetcdf
+
+ include $(ROOTDIR)/config/mod_inc_list
+
+ EMOSLIB :=
+
+endif
+
+GRIBLIB := $(ECCODES_LIB)  -L$(HOME)/scratch/hm_musc/43_ref/lib/makeup.redhat82.gfortran831.nompi/src/ -lbufr 
+# Flags
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDFINC)
+CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90

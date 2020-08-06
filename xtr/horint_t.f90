@@ -1,7 +1,7 @@
       subroutine horint_t(nx,ny,nlev_t,                                 &
      &                    fip,ttp,tdp,rhp,                              &
      &                    ddp,ffp,qqp,                                  &
-     &                    fis,mask,                                     &
+     &                    fis,                                          &
      &                    maxobs,nobs,                                  &
      &                    llat,llon,                                    &
      &                    inside_obs,                                   &
@@ -14,7 +14,7 @@
       use typez, only : geometry
       use interpol, only : gp_lat,gp_lon,iex,is_a_field,inside, &
                            clear_interpol,interpolate, &
-                           setup_interpol,setup_weights
+                           setup_interpol,setup_weights,demand_inside
 
       implicit none
 !
@@ -29,7 +29,6 @@
      &      rhp(nx,ny,nlev_t),                                          &
      &      ddp(nx,ny,nlev_t),                                          &
      &      ffp(nx,ny,nlev_t)
-      logical mask(nx,ny)
       integer(kind=jpim) maxobs,nobs
       logical inside_obs(maxobs)
       real(kind=jprb)  llat(maxobs),llon(maxobs)
@@ -54,12 +53,13 @@
       IF (ALLOCATED(gp_lat)) DEALLOCATE(gp_lat)
       IF (ALLOCATED(gp_lon)) DEALLOCATE(gp_lon)
       ALLOCATE(gp_lat(nobs),gp_lon(nobs))
-      is_a_field = .false.
+      is_a_field    = .false.
+      demand_inside = .false.
       gp_lat = llat(1:nobs)
       gp_lon = llon(1:nobs)
 
       CALL setup_interpol(modgeo,obsgeo)
-      CALL setup_weights(order,obsgeo,modgeo,mask)
+      CALL setup_weights(order,obsgeo,modgeo)
 !
       do klev =1,nlev_t
 !

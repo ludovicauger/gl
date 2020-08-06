@@ -92,7 +92,7 @@ SUBROUTINE shpcom(nhor,nlev,          &
 
           CALL get_zweights(1,1,nlev+1,        &
                             fif(i,:),fi,1,     &
-                            zweights,zindex,1)
+                            zweights,zindex,1,.TRUE.)
 
           pff(1:nlev) = pf(i,1:nlev)
           pff(nlev+1) = ps(i)

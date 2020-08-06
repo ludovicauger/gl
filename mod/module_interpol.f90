@@ -616,10 +616,10 @@ MODULE interpol
 
  IF ( demand_inside         .AND.       &
       (  ALL(lmask) )        .AND.       &
-      ( .NOT. ALL(inside) ) .AND.       &
-      is_a_field                  ) THEN
-
+      ( .NOT. ALL(inside)) ) THEN
     WRITE(6,*)'You have points outside your input domain'
+   IF ( is_a_field ) THEN
+
     WRITE(6,*)'Interpolation order is ',order
     WRITE(6,*)'IN  NLAT (min,max)',1,ingeo%nlat
     WRITE(6,*)'IN  NLON (min,max)',1,ingeo%nlon
@@ -638,8 +638,14 @@ MODULE interpol
        ENDDO
     ENDIF
 
+   ELSE
+          DO i=1,outgeo%nlon
+             IF ( .NOT. inside(i,1) ) THEN
+                WRITE(6,*)i,':',lat(i,1),lon(i,1)
+             ENDIF 
+          ENDDO
+   ENDIF
     CALL abort
-
  ENDIF
 
  ! Setup weights
