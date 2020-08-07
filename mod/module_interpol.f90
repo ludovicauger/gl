@@ -27,6 +27,8 @@ MODULE interpol
 
  SAVE
 
+ REAL(KIND=jprb), PARAMETER :: zeps = 1.0e-6_jprb
+
  ! Nearest gridpoint index
  INTEGER(KIND=jpim), ALLOCATABLE, TARGET :: ii_0(:,:),jj_0(:,:)
 
@@ -196,136 +198,23 @@ MODULE interpol
 
  IF (is_a_field) THEN
 
- ! ------------------------------------
- ! Transform output geometry to lat,lon
- ! ------------------------------------
+  ! ------------------------------------
+  ! Transform output geometry to lat,lon
+  ! ------------------------------------
 
- SELECT CASE(outgeo%gridtype)
+  CALL grid2latlon(outgeo,lat,lon)
 
- CASE('regular_ll')
+  ! Make sure ingeo%west is inside [-180.,180.]
+  ! but allow for wrap around fields
 
-    !
-    ! Pure Lat/Lon grid
-    !
-
-    DO j=1,outgeo%nlat
-       DO i=1,outgeo%nlon
-          lat(i,j) = outgeo%south + outgeo%dlat * (j - 1)
-          lon(i,j) = outgeo%west  + outgeo%dlon * (i - 1)
-       ENDDO
-    ENDDO
-
- CASE('lambert')
-
-    !
-    ! Lambert Conformal, secant or tangent, 
-    !
-
-    CALL reglambert2(outgeo%west,outgeo%south,           &
-                     x0,y0,                              &
-                     outgeo%projlon,outgeo%projlat,      &
-                     outgeo%projlat2,1)
-
-    DO j=1,outgeo%nlat
-       DO i=1,outgeo%nlon
-          rat(i,j) = y0 + (j-1)*outgeo%dlat
-          ron(i,j) = x0 + (i-1)*outgeo%dlon
-       ENDDO
-    ENDDO
-    
-    
-    CALL reglambert2(lon,lat,ron,rat,                    &
-                     outgeo%nlon,outgeo%nlat,            &
-                     outgeo%projlon,outgeo%projlat,      &
-                     outgeo%projlat2,-1)
-
- CASE('polar_stereographic')
-
-    !
-    ! Polar stereographic
-    !
-
-    DO j=1,outgeo%nlat
-       DO i=1,outgeo%nlon
-          rat(i,j) = j
-          ron(i,j) = i
-       ENDDO
-    ENDDO
-
-    CALL regpol(.TRUE.,lon,lat,ron,rat,                  &
-               outgeo%nlon,outgeo%nlat,                  &
-               outgeo%dlon,outgeo%south,outgeo%west,     &
-               outgeo%projlat,outgeo%projlon)
-
- CASE('rotated_ll')
-
-    ! Rotated Lat/Lon grid
-
-    DO j=1,outgeo%nlat
-       DO i=1,outgeo%nlon
-          rat(i,j) = outgeo%south + outgeo%dlat * (j - 1)
-          ron(i,j) = outgeo%west  + outgeo%dlon * (i - 1)
-       ENDDO
-    ENDDO
-
-    CALL regrot(lon,lat,ron,rat,          &
-                outgeo%nlon,outgeo%nlat,  &
-                outgeo%nlon,outgeo%nlat,  &
-                outgeo%polon,outgeo%polat,-1)
-
- CASE('rotated_mercator','mercator')
-
-    ! ( Rotated Tilted ) Mercator
-    IF ( outgeo%gridtype == 'rotated_mercator' ) THEN
-      rtmlat = outgeo%latc
-      rtmlon = outgeo%projlon
-    ELSE
-      rtmlat = 0.0_jprb
-      rtmlon = 0.0_jprb
-    ENDIF
-
-    CALL rtmercator(outgeo%west,outgeo%south,   &
-                    x0,y0,                      &
-                    outgeo%lonc,                &
-                    rtmlat,rtmlon,              &
-                    1)
-
-    DO j = 1,outgeo%nlat
-       DO i = 1, outgeo%nlon
-          rat(i,j) = y0 + (j-1)*outgeo%dlat
-          ron(i,j) = x0 + (i-1)*outgeo%dlon
-       ENDDO
-    ENDDO
-    
-    CALL rtmercator(lon,lat,ron,rat,            &
-                    outgeo%nlon,outgeo%nlat,    &
-                    outgeo%lonc,                &
-                    rtmlat,rtmlon,              &
-                    -1)
-
- CASE DEFAULT
-
-       WRITE(6,*)'Can not handle projection in setup_interpol ',outgeo%gridtype
-       CALL abort
-
- END SELECT
-
- ! Make sure lon is inside [-180.,180.]
-
- WHERE(lon <-180._jprb) lon = lon + 360._jprb
- WHERE(lon > 180._jprb) lon = lon - 360._jprb
-
- ! Make sure ingeo%west is inside [-180.,180.]
- ! but allow for wrap around fields
-
- IF ( (ingeo%west+2*ingeo%dlon) <-180._jprb) ingeo%west = ingeo%west + 360._jprb
- IF ( (ingeo%west-2*ingeo%dlon) > 180._jprb) ingeo%west = ingeo%west - 360._jprb
-
- IF ( int_print > 0 ) WRITE(6,*)'From output to latlon ',outgeo%gridtype
+  IF ( (ingeo%west+2*ingeo%dlon) <-180._jprb) ingeo%west = ingeo%west + 360._jprb
+  IF ( (ingeo%west-2*ingeo%dlon) > 180._jprb) ingeo%west = ingeo%west - 360._jprb
 
  ELSE
+
   lat(1:outgeo%nlon,1) = gp_lat(1:outgeo%nlon)
   lon(1:outgeo%nlon,1) = gp_lon(1:outgeo%nlon)
+
  ENDIF
 
  ! Allocate index arrays
@@ -342,10 +231,6 @@ MODULE interpol
 
  CASE('regular_ll')
  
-    ! To avoid singularities around the pole shift the position sligthly
-    WHERE ( ABS( lat - 90.0_jprb ) < 1.e-9_jprb ) lat = lat - 1.e-9_jprb
-    WHERE ( ABS( lat + 90.0_jprb ) < 1.e-9_jprb ) lat = lat + 1.e-9_jprb
-
     ! Pure Lat/Lon grid
     WHERE(lon(:,:)<(ingeo%west+ingeo%dlon)) lon(:,:) = lon(:,:) + 360._jprb
 
@@ -366,8 +251,8 @@ MODULE interpol
     ! a difference when we try to find the geographical North/South pole
     ! position in the model grid
 
-    WHERE ( ABS( lat - 90.0_jprb ) < 1.e-3_jprb ) lat = lat - 1.e-3_jprb
-    WHERE ( ABS( lat + 90.0_jprb ) < 1.e-3_jprb ) lat = lat + 1.e-3_jprb
+    WHERE ( ABS( lat - 90.0_jprb ) < zeps ) lat = lat - zeps
+    WHERE ( ABS( lat + 90.0_jprb ) < zeps ) lat = lat + zeps
 
     CALL reglambert2(ingeo%west,ingeo%south,             &
                      x0,y0,                              &
@@ -387,6 +272,9 @@ MODULE interpol
     ENDDO
 
  CASE('polar_stereographic')
+
+    WHERE ( ABS( lat - 90.0_jprb ) < zeps ) lat = lat - zeps
+    WHERE ( ABS( lat + 90.0_jprb ) < zeps ) lat = lat + zeps
 
     !
     ! Polar stereographic
@@ -501,7 +389,7 @@ MODULE interpol
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,k,l,lsr
+ INTEGER(KIND=jpim) :: i,j,k,l,lsr,kl_max
 
  REAL(KIND=jprb)    :: wx,wy,wsum,      &
             zxm,zxc,zxp,zxp2,zym,zyc,zyp,zyp2, &
@@ -514,6 +402,8 @@ MODULE interpol
  LOGICAL :: lmask(ingeo%nlon,ingeo%nlat)
 
  !-----------------------------------------
+
+ kl_max = HUGE(1_jpim)
 
  IF (PRESENT(mask)) THEN
   lmask = mask
@@ -560,13 +450,18 @@ MODULE interpol
          
  DO j=1,outgeo%nlat
     DO i=1,outgeo%nlon
-       k = NINT(lon_ind(i,j))
-       l = NINT(lat_ind(i,j))
-       inside(i,j) =( l >= lat_ind_min .AND.         &
-                      l <= lat_ind_max .AND.         &
-                      k >= lon_ind_min .AND.         &
-                      k <= lon_ind_max)
-       IF ( inside(i,j) ) inside(i,j)= lmask(k,l)
+      IF ( ABS(lat_ind(i,j)) < kl_max .AND. &
+           ABS(lon_ind(i,j)) < kl_max ) THEN
+        k = NINT(lon_ind(i,j))
+        l = NINT(lat_ind(i,j))
+        inside(i,j) =( l >= lat_ind_min .AND.         &
+                       l <= lat_ind_max .AND.         &
+                       k >= lon_ind_min .AND.         &
+                       k <= lon_ind_max)
+        IF ( inside(i,j) ) inside(i,j)= lmask(k,l)
+      ELSE
+        inside(i,j) = .FALSE.
+      ENDIF
     ENDDO
  ENDDO
 
@@ -675,6 +570,7 @@ MODULE interpol
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
+         IF ( .NOT. inside(i,j) ) CYCLE
          ii(i,j) = NINT(lon_ind(i,j))
          jj(i,j) = NINT(lat_ind(i,j))
        ENDDO
@@ -1340,5 +1236,151 @@ MODULE interpol
  !---------------------------------------------------
  !---------------------------------------------------
  !
+
+ SUBROUTINE grid2latlon(geo,lat,lon)
+
+ USE rotations, ONLY : regpol, regrot, reglambert2, rtmercator
+
+ IMPLICIT NONE
+
+ TYPE(geometry), INTENT(IN) :: geo
+ REAL(KIND=jprb), INTENT(INOUT) :: lat(geo%nlon,geo%nlat),lon(geo%nlon,geo%nlat)
+ 
+
+ REAL(KIND=jprb) :: x0,y0,rtmlat,rtmlon
+ REAL(KIND=jprb) :: rat(geo%nlon,geo%nlat),ron(geo%nlon,geo%nlat)
+
+ INTEGER(KIND=jpim) :: i,j
+
+ ! ------------------------------------
+ ! Transform model geometry to lat,lon
+ ! ------------------------------------
+
+ SELECT CASE(geo%gridtype)
+
+ CASE('regular_ll')
+
+    !
+    ! Pure Lat/Lon grid
+    !
+
+    DO j=1,geo%nlat
+       DO i=1,geo%nlon
+          lat(i,j) = geo%south + geo%dlat * (j - 1)
+          lon(i,j) = geo%west  + geo%dlon * (i - 1)
+       ENDDO
+    ENDDO
+
+ CASE('lambert')
+
+    !
+    ! Lambert Conformal, secant or tangent, 
+    !
+
+    CALL reglambert2(geo%west,geo%south,           &
+                     x0,y0,                              &
+                     geo%projlon,geo%projlat,      &
+                     geo%projlat2,1)
+
+    DO j=1,geo%nlat
+       DO i=1,geo%nlon
+          rat(i,j) = y0 + (j-1)*geo%dlat
+          ron(i,j) = x0 + (i-1)*geo%dlon
+       ENDDO
+    ENDDO
+    
+    
+    CALL reglambert2(lon,lat,ron,rat,                    &
+                     geo%nlon,geo%nlat,            &
+                     geo%projlon,geo%projlat,      &
+                     geo%projlat2,-1)
+
+ CASE('polar_stereographic')
+
+    !
+    ! Polar stereographic
+    !
+
+    DO j=1,geo%nlat
+       DO i=1,geo%nlon
+          rat(i,j) = j
+          ron(i,j) = i
+       ENDDO
+    ENDDO
+
+    CALL regpol(.TRUE.,lon,lat,ron,rat,                  &
+               geo%nlon,geo%nlat,                  &
+               geo%dlon,geo%south,geo%west,     &
+               geo%projlat,geo%projlon)
+
+ CASE('rotated_ll')
+
+    ! Rotated Lat/Lon grid
+
+    DO j=1,geo%nlat
+       DO i=1,geo%nlon
+          rat(i,j) = geo%south + geo%dlat * (j - 1)
+          ron(i,j) = geo%west  + geo%dlon * (i - 1)
+       ENDDO
+    ENDDO
+
+    CALL regrot(lon,lat,ron,rat,          &
+                geo%nlon,geo%nlat,  &
+                geo%nlon,geo%nlat,  &
+                geo%polon,geo%polat,-1)
+
+ CASE('rotated_mercator','mercator')
+
+    ! ( Rotated Tilted ) Mercator
+    IF ( geo%gridtype == 'rotated_mercator' ) THEN
+      rtmlat = geo%latc
+      rtmlon = geo%projlon
+    ELSE
+      rtmlat = 0.0_jprb
+      rtmlon = 0.0_jprb
+    ENDIF
+
+    CALL rtmercator(geo%west,geo%south,   &
+                    x0,y0,                      &
+                    geo%lonc,                &
+                    rtmlat,rtmlon,              &
+                    1)
+
+    DO j = 1,geo%nlat
+       DO i = 1, geo%nlon
+          rat(i,j) = y0 + (j-1)*geo%dlat
+          ron(i,j) = x0 + (i-1)*geo%dlon
+       ENDDO
+    ENDDO
+    
+    CALL rtmercator(lon,lat,ron,rat,            &
+                    geo%nlon,geo%nlat,    &
+                    geo%lonc,                &
+                    rtmlat,rtmlon,              &
+                    -1)
+
+ CASE DEFAULT
+
+       WRITE(6,*)'Can not handle projection in setup_interpol ',geo%gridtype
+       CALL abort
+
+ END SELECT
+
+ ! Make sure lon is inside [-180.,180.]
+
+ WHERE(lon <-180._jprb) lon = lon + 360._jprb
+ WHERE(lon > 180._jprb) lon = lon - 360._jprb
+
+ IF ( int_print > 0 ) WRITE(6,*)'From model geometry to latlon ',geo%gridtype
+
+ END SUBROUTINE grid2latlon
+
+ !
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !
+
+
 
 END MODULE interpol
