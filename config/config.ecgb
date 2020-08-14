@@ -40,7 +40,7 @@ NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
- FAPATH     ?= /scratch/ms/spsehlam/hlam/hm_musc/46_ecgate/lib/makeup.ecgb
+ FAPATH     ?= /scratch/ms/spsehlam/hlam/hm_home/46_ecgate/lib
  FAINC_PATH ?= $(FAPATH)/src
  FALIB_PATH ?= $(FAPATH)/src
 
