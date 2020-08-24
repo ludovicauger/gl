@@ -178,6 +178,24 @@
 
     CASE('polar_stereographic')
 
+       IF ( ABS(geo%south) < 1.e-06_jprb .AND.         &
+            ABS(geo%west ) < 1.e-06_jprb       ) THEN
+
+          CALL regpol(.FALSE.,geo%lonc,geo%latc,&
+               wx,wy,                           &
+               geo%dlon,geo%latc,geo%lonc,      &
+               geo%projlat,geo%projlon)
+
+          wx = wx - (geo%nlon - geo%nlon_e - 1 ) / 2._jprb
+          wy = wy - (geo%nlat - geo%nlon_e - 1 ) / 2._jprb
+
+          CALL regpol(.TRUE.,geo%west,geo%south,&
+               wx,wy,                           &
+               geo%dlon,geo%latc,geo%lonc,      &
+               geo%projlat,geo%projlon)
+
+       ENDIF
+
        IF ( ABS(geo%north) < 1.e-06_jprb .AND.         &
             ABS(geo%east ) < 1.e-06_jprb       ) THEN 
 
@@ -185,8 +203,8 @@
           wy = geo%nlat
 
           CALL regpol(.TRUE.,geo%east,geo%north,&
-               wx,wy,                       &
-               geo%dlon,geo%south,geo%west, &
+               wx,wy,                           &
+               geo%dlon,geo%south,geo%west,     &
                geo%projlat,geo%projlon)
               
        ENDIF

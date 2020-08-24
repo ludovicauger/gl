@@ -132,7 +132,14 @@ PROGRAM domain_prop
            geo%dlon = rvalue
          END SELECT
         ENDDO SUB_LOOP
-        geo%gridtype = 'lambert'
+
+        IF (ABS(geo%projlat) == 0.0_jprb ) THEN
+          geo%gridtype = 'mercator'
+        ELSEIF (ABS(geo%projlat) == 90.0_jprb ) THEN
+          geo%gridtype = 'polar_stereographic'
+        ELSE
+          geo%gridtype = 'lambert'
+        ENDIF
 
         CALL check_geo(geo)
          
