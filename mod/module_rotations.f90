@@ -164,7 +164,7 @@ MODULE rotations
 
  SELECT CASE (outgeo%gridtype)
 
- CASE('regular_ll')
+ CASE('-regular_ll','regular_ll')
 
     !
     ! Lat lon projection
@@ -441,7 +441,7 @@ MODULE rotations
  CASE('-lambert','-rotated_ll', &
       '-rotated_mercator','-mercator', &
       '-polar_stereographic', &
-      'regular_ll')
+      'regular_ll','-regular_ll')
 
  CASE('lambert')
 
@@ -615,7 +615,10 @@ MODULE rotations
                                   lat(:,:), lon(:,:)
  ! ------------------------------------------------------
 
- IF (do_prepare_rotation) CALL prepare_rotation(ingeo,outgeo)
+ IF (do_prepare_rotation) THEN
+   CALL clear_rotation
+   CALL prepare_rotation(ingeo,outgeo)
+ ENDIF
 
  ALLOCATE(lat(outgeo%nlon,outgeo%nlat),     &
           lon(outgeo%nlon,outgeo%nlat),     &
@@ -679,7 +682,7 @@ MODULE rotations
  CASE('-lambert','-rotated_ll', &
       '-rotated_mercator','-mercator', &
       '-polar_stereographic', &
-      'regular_ll')
+      'regular_ll','-regular_ll')
     !
     ! Lat lon projection
     ! Do nothing
