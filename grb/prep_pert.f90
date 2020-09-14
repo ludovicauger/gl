@@ -16,7 +16,8 @@ SUBROUTINE prep_pert(gid,pid)
                               soft_check_key, &
                               init_grib_api_key,print_grib_api_key
  USE namelist_control, ONLY : maxkey,readkey,mlevkey,slafk, &
-                              pert_smooth,printlev,lpert
+                              pert_smooth,printlev,lpert,   &
+                              ldemand_all_levels
  USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &
                               clear_interpol,demand_inside
  USE rotations,        ONLY : rotate_winds,clear_rotation
@@ -150,6 +151,7 @@ SUBROUTINE prep_pert(gid,pid)
 
       readkey(jj) = readkey(2)
       readkey(jj)%shortname = mlevkey(k)%shortname
+      readkey(jj)%loptional  = ( .NOT. ldemand_all_levels )
       readkey(jj)%level     = j
       readkey(jj)%levtype   = 'hybrid'
 
@@ -165,15 +167,20 @@ SUBROUTINE prep_pert(gid,pid)
 
     IF ( readkey(j)%level <= geo%nlev ) THEN
        CALL gread(kid,geo%nlon,geo%nlat,readkey(j),ftmp)
-       IF ( readkey(j)%pos == -1 ) THEN
+       IF ( readkey(j)%pos == -1 .AND. .NOT. readkey(j)%loptional ) THEN
          lpert = .FALSE.
          EXIT FILE_LOOP
        ENDIF
-       IF ( geo_diff ) THEN
+       IF ( readkey(j)%pos == -1 ) THEN
+        IF (printlev > 1 ) CALL print_grib_api_key('Skip missing:',readkey( j))
+        field(:,:,j,i) = 0._jprb
+       ELSE
+        IF ( geo_diff ) THEN
           CALL interpolate(iorder,geo%nlon,geo%nlat,ftmp, &
                ingeo%nlon,ingeo%nlat,field(:,:,j,i))
-       ELSE
-          field(:,:,j,i) = ftmp(:,:)
+        ELSE
+           field(:,:,j,i) = ftmp(:,:)
+        ENDIF
        ENDIF
     ENDIF
 
