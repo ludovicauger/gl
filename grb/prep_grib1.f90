@@ -9,7 +9,7 @@ SUBROUTINE prep_grib1(gid,key,geo)
 
   USE glkind,           ONLY : jpim,jprb
   USE typez,            ONLY : geometry,grib_api_key
-  USE namelist_control, ONLY : ahalf,bhalf,outkey
+  USE namelist_control, ONLY : ahalf,bhalf,outkey,uvrelativetogrid
   USE grib_api, ONLY : grib_set
 
   IMPLICIT NONE
@@ -45,7 +45,7 @@ SUBROUTINE prep_grib1(gid,key,geo)
   ! Set geometry and scanning direction
   CALL grib_set(gid,'iScansPositively',1)
   CALL grib_set(gid,'jScansPositively',1)
-  CALL grib_set(gid,'uvRelativeToGrid',1)
+  CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
 
   CALL grib_set(gid,'longitudeOfFirstGridPointInDegrees',geo%west  )
   CALL grib_set(gid,'latitudeOfFirstGridPointInDegrees' ,geo%south )

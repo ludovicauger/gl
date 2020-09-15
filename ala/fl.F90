@@ -275,6 +275,8 @@ SUBROUTINE fl(fid)
 
    ii = ii + 1
    key%faname = TRIM(cname)
+   key%uvrelativetogrid=-1
+   CALL is_this_a_vector_field(key)
 
    !
    ! Find the corresponding GRIB parameters

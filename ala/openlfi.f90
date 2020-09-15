@@ -216,9 +216,11 @@ SUBROUTINE openlfi(fid)
                                t%pid,1,t%t2v,t%level,                  &
                                k%date,k%time,0,k%endstep,              &
                                0,0,0,-1,nobits_default,-1,t%tri,       &
-                               -1,-1,0,0,                              &
+                               -1,-1,0,0,-1,                           &
                                0._jprb,0._jprb,0._jprb,0._jprb,        &
                                .TRUE.,.FALSE.)
+
+        CALL is_this_a_vector_field(glist(fid)%key(n))
 
         ! Get the corresponding shortname
         ! CALL get_shortname(gid,glist(fid)%key(n))

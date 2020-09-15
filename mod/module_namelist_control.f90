@@ -101,6 +101,8 @@ MODULE namelist_control
                                            ! coastlines in case of ECMWF data and usage of LSM.
                                            ! Check merge_ifs.f90 for details
 
+ INTEGER(KIND=jpim) :: uvrelativetogrid=1  ! Output winds relative to projection grid(1) 
+                                           ! or geographical coordinates(0)
  INTEGER(KIND=jpim) :: plev(maxplev),nplev ! Input pressure levels to be used for 
                                            ! interpolation to model levels
  LOGICAL :: lfind_plev                     ! Search for pressure levels in the input file
@@ -248,6 +250,7 @@ MODULE namelist_control
            forc_interv,forc_tstep,                 &
            yforcing_filetype,fstart,maxfl,         &
            npts_coast_ex,                          &
+           uvrelativetogrid,                       &
            force,iforce,                           &
            infile,outfile,                         &
            plev,nplev,lfind_plev,                  &
@@ -372,6 +375,7 @@ MODULE namelist_control
   iforce = -1
   maxfl  =  0
   npts_coast_ex = 0
+  uvrelativetogrid = 1
 
   ! NETCDF output
   lacc2flux       = .FALSE.

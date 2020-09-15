@@ -119,6 +119,7 @@ MODULE typez
     INTEGER(KIND=jpim) :: member    ! Ensemble member
     INTEGER(KIND=jpim) :: nmember   ! Number of members in the ensemble
     INTEGER(KIND=jpim) :: nmiss     ! Number of missing values in the field
+    INTEGER(KIND=jpim) :: uvrelativetogrid   ! U/V orientation convention 1 relative to grid, 0 relative to true North
 
     REAL(KIND=jprb)    :: fmin,fmen,fmax,fstd
 

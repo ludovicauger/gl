@@ -35,14 +35,19 @@ RMDIR   := rmdir
 #
 
 ALADINFLAG := -DALADIN
+NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
+
+ NETCDFLIB ?= -L$(NETCDF_DIR)/lib -lnetcdff -lnetcdf
+
+ NETCDFINC ?= -I$(NETCDF_DIR)/include
 
  # Some default settings for environment variables
  FAINC_PATH ?= $(FAPATH)/lib/src
  FALIB_PATH ?= $(FAPATH)/lib/src
 
- FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\) $(NETCDFLIB)
 
  BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
 
@@ -55,8 +60,8 @@ endif
 GRIBLIB := $(ECCODES_LIB) $(EMOSLIB) -L$(BINUTILDIR)/bfd -lbfd -L$(BINUTILDIR)/libiberty -liberty -lz -ldl
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(ECCODES_INCLUDE)
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) 
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDFINC)
+CPPFLAGS := $(NETCDFFLAG) $(NETCDFINC) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90

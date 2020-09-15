@@ -14,7 +14,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
-                              outkey,packingtype,lmassage
+                              outkey,packingtype,lmassage,        &
+                              uvrelativetogrid
  USE output_control,   ONLY : call_prep
  USE grib_api_list,    ONLY : lmakemean, print_grib_api_key,fake_write
  USE grib_api,         ONLY : kindofsize_t, grib_copy_message, &
@@ -101,6 +102,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     CALL grib_set(gid,'typeOfLevel'         ,inkey%levtype  )
     CALL grib_set(gid,'level'               ,inkey%level    )
+
+    IF ( inkey%uvrelativetogrid /= -1 ) &
+    CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
 
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
     SELECT CASE(TRIM(stepUnits))
@@ -250,6 +254,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     CALL grib_set(out_gribid,'typeOfLevel'         ,inkey%levtype  )
     CALL grib_set(out_gribid,'level'               ,inkey%level    )
+
+    IF ( inkey%uvrelativetogrid /= -1 ) &
+    CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
 
     ! Time information
     CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )

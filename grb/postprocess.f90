@@ -116,7 +116,9 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
            IF ( readkey(j)%shortname == 'wdir' ) THEN
 
-             ! First rotate winds to geographical components
+            IF ( readkey(u_ind)%uvrelativetogrid == 1 .AND. &
+                 readkey(v_ind)%uvrelativetogrid == 1 ) THEN
+             ! Rotate winds to geographical components
              ! The is done by the -gridtype setting
 
              do_prepare_rotation = .TRUE.
@@ -132,9 +134,16 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
                 ugeo,vgeo)
 
              allfld(:,:,j) = ATAN2(ugeo,vgeo)/radi + 180._jprb
-
              CALL clear_rotation
              DEALLOCATE(ugeo,vgeo)
+
+            ELSE
+
+             allfld(:,:,j) = ATAN2(allfld(:,:,u_ind), &
+                                   allfld(:,:,v_ind))/radi + 180._jprb
+
+            ENDIF
+
            ELSE
               allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
            END IF
