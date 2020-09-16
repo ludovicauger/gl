@@ -44,7 +44,7 @@ SUBROUTINE crack_bufr(print_lev,luse_list,           &
 
  INTEGER(KIND=jpim) :: stnr,blocknumber,stationnumber, &
                        yy,mm,dd,hh,mn,ss,ival,         &
-                       dc,dsc,iret,ibufr,i,ii,j,k
+                       dc,dsc,iret,ibufr,i,ii,j,k,td,tt
 
  REAL(KIND=jprb) :: xvars_s(smvar),xvars_t(tmvar),rval,rval2(2)
 
@@ -123,14 +123,27 @@ MESSAGES : DO
   stnr=1000*blockNumber + stationNumber
     
   ! Time information
-  CALL codes_get(ibufr,'localYear',yy)
-  CALL codes_get(ibufr,'localMonth',mm)
-  CALL codes_get(ibufr,'localDay',dd)
-  CALL codes_get(ibufr,'localHour',hh)
-  CALL codes_get(ibufr,'localMinute',mn,iret)
-  IF (iret /= 0 ) mn = 0
-  CALL codes_get(ibufr,'localSecond',ss,iret)
-  IF (iret /= 0 ) ss = 0
+  CALL codes_get(ibufr,'localYear',yy,iret)
+  IF ( iret /= 0 ) THEN
+   CALL codes_get(ibufr,'typicalDate',td)
+   CALL codes_get(ibufr,'typicalTime',tt)
+   yy = td/10000
+   mm = MOD(td/100,100)
+   dd = MOD(td,100)
+   hh = tt/10000
+   mn = MOD(tt/100,100)
+   ss = MOD(tt,100)
+  ELSE
+   CALL codes_get(ibufr,'localYear',yy)
+   CALL codes_get(ibufr,'localMonth',mm)
+   CALL codes_get(ibufr,'localDay',dd)
+   CALL codes_get(ibufr,'localHour',hh)
+   CALL codes_get(ibufr,'localMinute',mn,iret)
+   IF (iret /= 0 ) mn = 0
+   CALL codes_get(ibufr,'localSecond',ss,iret)
+   IF (iret /= 0 ) ss = 0
+  ENDIF
+
 
   odate = yy*10000+mm*100+dd
   otime = hh*10000+mn*100+ss
@@ -260,7 +273,7 @@ MESSAGES : DO
       stn_t_ind(stnr) = n_t
       difftime_t(n_t) = difftime
       IF ( print_lev > 1 ) THEN
-       WRITE(6,*)'Add:',stnr,NINT(tvars(0,1,j)),difftime
+       WRITE(6,*)'Add:',stnr,NINT(tvars(0,1,n_t)),difftime
        DO i = 1,tmvar
          IF ( tvars(i,j,n_t) /= CODES_MISSING_DOUBLE ) &
          WRITE(6,*)'   ',cvars_t(i),tvars(i,j,n_t)

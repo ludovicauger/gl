@@ -17,7 +17,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
  ! Input
  INTEGER(KIND=jpim),     INTENT(IN   ) :: nreadkey,npppkey
- TYPE(grib_api_key),     INTENT(IN   ) :: readkey(nreadkey)
+ TYPE(grib_api_key),     INTENT(INOUT) :: readkey(nreadkey)
  TYPE(geometry),         INTENT(IN   ) :: geo
  REAL(KIND=jprb),        INTENT(IN   ) :: ah(geo%nlev+1),bh(geo%nlev+1),   &
                                           af(geo%nlev  ),bf(geo%nlev  )
@@ -429,6 +429,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     allfld(:,:,mslp_ind) = mslp(:,:)
 
     DEALLOCATE(mslp)
+    readkey(mslp_ind)%pos = mslp_ind
 
  ENDIF
 
