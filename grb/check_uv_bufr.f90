@@ -16,18 +16,13 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
 
  IMPLICIT NONE
 
- INTEGER(KIND=jpim), PARAMETER :: pid_map(2) = (/34,33/) 
- INTEGER(KIND=jpim), PARAMETER :: fa_map(2) = (/2,1/) 
- CHARACTER(LEN=1),   PARAMETER :: shortname_map(2) = (/'v','u'/)
- 
-
  INTEGER(KIND=jpim),          INTENT(INOUT) :: ounit
  CHARACTER(LEN=*), INTENT(IN   ) :: output_format
  TYPE(geometry),   INTENT(IN   ) :: ingeo,outgeo
  TYPE(grib_api_key),    INTENT(INOUT) :: inkey
  REAL(KIND=jprb),             INTENT(INOUT) :: fld(outgeo%nlon,outgeo%nlat)
 
- INTEGER(KIND=jpim) :: i,ind
+ INTEGER(KIND=jpim) :: i,ind,pid
  CHARACTER(LEN=16) :: buddy
 
  LOGICAL found_pair
@@ -59,14 +54,9 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
 
  ELSEIF ( inkey%shortname /= '#' ) THEN
 
-  SELECT CASE(inkey%shortname) 
-   CASE('u')
-    ind=1
-   CASE('v')
-    ind=2
-  END SELECT
+  CALL check_vector_buddy_sn(inkey%shortname,buddy,ind)
   DO i=1,nuvkey
-   IF ( shortname_map(ind) == uvkey(i)%shortname .AND. &
+   IF ( buddy == uvkey(i)%shortname .AND. &
         inkey%level    == uvkey(i)%level     .AND. &
         inkey%levtype  == uvkey(i)%levtype ) THEN
         found_pair = .TRUE.
@@ -76,14 +66,9 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
 
  ELSE
 
-  SELECT CASE(inkey%pid) 
-   CASE(33)
-    ind =1
-   CASE(34)
-    ind =2
-  END SELECT
+  CALL check_vector_buddy_sn(inkey%pid,pid,ind)
   DO i=1,nuvkey
-   IF ( pid_map(ind)  == uvkey(i)%pid   .AND.    &
+   IF ( pid           == uvkey(i)%pid   .AND.    &
         inkey%level   == uvkey(i)%level .AND.    &
         inkey%levtype == uvkey(i)%levtype ) THEN
         found_pair = .TRUE.

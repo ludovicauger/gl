@@ -17,6 +17,9 @@ SUBROUTINE wind_rot_wrapper(nreadkey,npppkey,ingeo,allfld)
 
  IMPLICIT NONE
 
+ INTEGER(KIND=jpim), PARAMETER :: pid_map(2) = (/34,33/)
+ CHARACTER(LEN=1),   PARAMETER :: shortname_map(2) = (/'v','u'/)
+
  ! Arguments
  INTEGER(KIND=jpim), INTENT(IN   ) :: nreadkey,npppkey
  TYPE(geometry),     INTENT(IN   ) :: ingeo
@@ -24,149 +27,140 @@ SUBROUTINE wind_rot_wrapper(nreadkey,npppkey,ingeo,allfld)
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,jj,uv_rot_cnt,u_ind,v_ind
- INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_lll(:)
- CHARACTER(LEN=35), ALLOCATABLE  :: uv_rot_ttt(:)
- REAL(KIND=jprb), ALLOCATABLE :: uout(:,:),vout(:,:)
+ INTEGER(KIND=jpim) :: i,j,u_ind,v_ind,ind,ncnt,pid
+ INTEGER(KIND=jpim), ALLOCATABLE :: ind_cnt(:)
+ REAL(KIND=jprb) :: uout(outgeo%nlon,outgeo%nlat),    &
+                    vout(outgeo%nlon,outgeo%nlat)
+
+ LOGICAL :: found_pair
+ CHARACTER(LEN=16) :: buddy
 
  TYPE(geometry) :: out_rotgeo,in_rotgeo
 
+ !----------------------------------------------------------------------------------------------
 
-
-!----------------------------------------------------------------------------------------------
-
-    !
-    ! Make sure the rotation book keeping 
-    ! can store all possible input levels
-    !
-
-    i = 0
-    DO j=1,nreadkey
-       IF ( readkey(j)%shortname == 'u' .OR. readkey(j)%pid == 33 ) i=i+1
-    ENDDO
-
-    ALLOCATE(uout(outgeo%nlon,outgeo%nlat),    &
-             vout(outgeo%nlon,outgeo%nlat),    &
-             uv_rot_lll(i),uv_rot_ttt(i))
-
-    uv_rot_lll = -1
-    uv_rot_ttt = '#'
-    uv_rot_cnt = 0
-
-    out_rotgeo = outgeo
-    IF ( uvrelativetogrid == 0 ) out_rotgeo%gridtype = '-'//TRIM(out_rotgeo%gridtype)
+ out_rotgeo = outgeo
+ IF ( uvrelativetogrid == 0 ) out_rotgeo%gridtype = '-'//TRIM(out_rotgeo%gridtype)
  
-    !
-    ! Special care if we are dealing with geopoint output
-    !
+ !
+ ! Special care if we are dealing with geopoint output
+ !
 
-    IF (.NOT. linterp_field .AND. do_prepare_rotation) THEN
-       rotate_a_field = .FALSE.
-       ALLOCATE(rp_lat(outgeo%nlon),rp_lon(outgeo%nlon))
-       rp_lat = gplat(1:outgeo%nlon)
-       rp_lon = gplon(1:outgeo%nlon)
-    ENDIF
+ IF (.NOT. linterp_field .AND. do_prepare_rotation) THEN
+   rotate_a_field = .FALSE.
+   ALLOCATE(rp_lat(outgeo%nlon),rp_lon(outgeo%nlon))
+   rp_lat = gplat(1:outgeo%nlon)
+   rp_lon = gplon(1:outgeo%nlon)
+ ENDIF
 
-    !
-    ! Loop over all fields
-    !
+ !
+ ! Loop over all fields
+ !
 
-    J_LOOP : DO j=1,nreadkey
+ i = 0
+ DO j=1,nreadkey
+   IF ( readkey(j)%uvrelativetogrid /= -1 ) i=i+1
+ ENDDO
+ ALLOCATE(ind_cnt(i))
+ ind_cnt=-1 
+ ncnt= 0
 
-       IF ( ( readkey(j)%shortname /= 'u'.AND. readkey(j)%pid /= 33 ) .AND. &
-            ( readkey(j)%shortname /= 'v'.AND. readkey(j)%pid /= 34 ) ) CYCLE J_LOOP
+ J_LOOP : DO j=1,nreadkey
 
-       u_ind = 0
-       v_ind = 0
+   IF ( readkey(j)%uvrelativetogrid == -1 ) CYCLE J_LOOP
+   IF ( ANY(ind_cnt(1:ncnt) == j ) ) CYCLE J_LOOP 
 
-       DO jj=1,i
+   found_pair = .FALSE.
 
-          ! Nothing found, go ahead and rotate
-          IF ( uv_rot_lll(jj) == -1 ) EXIT
+   IF ( readkey(j)%faname /= '#' ) THEN
 
-          ! This is already done, go for next pair
-          IF ( uv_rot_lll(jj) == readkey(j)%level .AND. &
-               uv_rot_ttt(jj) == readkey(j)%levtype       ) CYCLE J_LOOP
-
-       ENDDO
-
-       IF ( printlev > 1 ) CALL print_grib_api_key('Checking',readkey(j))
-
-       IF ( readkey(j)%shortname == 'u' .OR. &
-            readkey(j)%pid       == 33 ) THEN
-            u_ind = j
-            DO jj=1,nreadkey
-              IF ( (readkey(jj)%shortname == 'v'                  .OR.  &
-                    readkey(jj)%pid       == 34                 ) .AND. &
-                    readkey(jj)%levtype   == readkey(j)%levtype   .AND. &
-                    readkey(jj)%level     == readkey(j)%level        ) THEN
-
-                    v_ind = jj
-                    uv_rot_cnt = uv_rot_cnt + 1
-                    uv_rot_lll(uv_rot_cnt) = readkey(jj)%level
-                    uv_rot_ttt(uv_rot_cnt) = readkey(jj)%levtype
-                    EXIT 
-
-               ENDIF
-            ENDDO
+     CALL check_vector_buddy(readkey(j)%faname,buddy,ind)
+     DO i=j+1,nreadkey
+       IF ( buddy              == readkey(i)%faname    .AND. &
+            readkey(j)%level   == readkey(i)%level     .AND. &
+            readkey(j)%levtype == readkey(i)%levtype ) THEN
+            found_pair = .TRUE.
+            EXIT
        ENDIF
-
-       IF ( u_ind == 0 ) THEN
-          IF ( readkey(j)%shortname == 'v' .OR. &
-               readkey(j)%pid       == 34 ) THEN
-            v_ind = j
-            DO jj=1,nreadkey
-              IF ( (readkey(jj)%shortname == 'u'                  .OR.  &
-                    readkey(jj)%pid       == 33                 ) .AND. &
-                    readkey(jj)%levtype   == readkey(j)%levtype   .AND. &
-                    readkey(jj)%level     == readkey(j)%level        ) THEN
-                    u_ind = jj
-                    uv_rot_cnt = uv_rot_cnt + 1
-                    uv_rot_lll(uv_rot_cnt) = readkey(jj)%level
-                    uv_rot_ttt(uv_rot_cnt) = readkey(jj)%levtype
-                    EXIT
-
-               ENDIF
-            ENDDO
-          ENDIF
+     ENDDO
+     
+   ELSEIF ( readkey(j)%shortname /= '#' ) THEN
+     
+     CALL check_vector_buddy_sn(readkey(j)%shortname,buddy,ind)
+     DO i=j+1,nreadkey
+       IF ( buddy              == readkey(i)%shortname .AND. &
+            readkey(j)%level   == readkey(i)%level     .AND. &
+            readkey(j)%levtype == readkey(i)%levtype ) THEN
+            found_pair = .TRUE.
+            EXIT
        ENDIF
+     ENDDO
+     
+   ELSEIF ( readkey(j)%pid > 0 ) THEN
+     
+     CALL check_vector_buddy_pid(readkey(j)%pid,pid,ind)
+     DO i=j+1,nreadkey
+       IF ( pid                == readkey(i)%pid   .AND.    &
+            readkey(j)%level   == readkey(i)%level .AND.    &
+            readkey(j)%levtype == readkey(i)%levtype ) THEN
+            found_pair = .TRUE.
+            EXIT
+        ENDIF
+      ENDDO
 
-       IF ( u_ind /= 0 .AND. v_ind /= 0 ) THEN
+   ELSE
 
-          in_rotgeo = ingeo
-          IF ( readkey(u_ind)%uvrelativetogrid == 0 ) &
-          in_rotgeo%gridtype = '-'//TRIM(in_rotgeo%gridtype)
+      WRITE(6,*)'Could not recognize this field'
+      CALL print_grib_api_key('Key:',readkey(j))
+      CALL abort
 
-          CALL rotate_winds(in_rotgeo,out_rotgeo,    &
+   ENDIF
+
+   IF ( found_pair ) THEN
+
+     IF ( ind == 1 ) THEN
+       u_ind=j
+       v_ind=i
+     ELSE
+       u_ind=i
+       v_ind=j
+     ENDIF
+
+     ncnt=ncnt+1
+     ind_cnt(ncnt)=j
+     ncnt=ncnt+1
+     ind_cnt(ncnt)=i
+
+
+     in_rotgeo = ingeo
+     IF ( readkey(j)%uvrelativetogrid == 0 ) &
+     in_rotgeo%gridtype = '-'//TRIM(in_rotgeo%gridtype)
+
+     CALL rotate_winds(in_rotgeo,out_rotgeo,    &
                allfld(:,:,u_ind),allfld(:,:,v_ind),  &
                uout,vout)
 
-          WHERE( ABS(allfld(:,:,u_ind)-rmisval)>1.e-6_jprb )
-             allfld(:,:,u_ind) = uout
-             allfld(:,:,v_ind) = vout
-          END WHERE
+     WHERE( ABS(allfld(:,:,u_ind)-rmisval)>1.e-6_jprb )
+       allfld(:,:,u_ind) = uout
+       allfld(:,:,v_ind) = vout
+     END WHERE
 
-          IF (printlev > 1 ) WRITE(6,*)
-          IF (printlev > 1 ) CALL print_grib_api_key('Rotate:',readkey( j))
-          IF (printlev > 1 ) CALL print_grib_api_key('Rotate:',readkey(jj))
+     IF (printlev > 0 ) WRITE(6,*)
+     IF (printlev > 0 ) CALL print_grib_api_key('Rotate:',readkey(u_ind))
+     IF (printlev > 0 ) CALL print_grib_api_key('Rotate:',readkey(v_ind))
 
-       ELSEIF ( u_ind == 0 .AND. v_ind == 0 ) THEN
+   ELSE
 
-          CYCLE J_LOOP
+     WRITE(6,*)'Missing pair vector for rotation'
+     CALL abort
 
-       ELSE
+   ENDIF
 
-            WRITE(6,*)'Missing U or V for rotation',u_ind,v_ind
-            CALL abort
+ ENDDO J_LOOP
 
-       ENDIF
-
-    ENDDO J_LOOP
-
-    DEALLOCATE(uout,vout,uv_rot_lll,uv_rot_ttt)
-    IF(ALLOCATED(rp_lat)) DEALLOCATE(rp_lat,rp_lon)
+ DEALLOCATE(ind_cnt)
+ IF(ALLOCATED(rp_lat)) DEALLOCATE(rp_lat,rp_lon)
 
  RETURN
-
 
 END SUBROUTINE wind_rot_wrapper

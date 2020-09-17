@@ -4,16 +4,17 @@ SUBROUTINE check_vector_buddy(faname,buddy,ind)
 
   IMPLICIT NONE
 
-  CHARACTER(LEN=16),  INTENT(IN ) :: faname
-  CHARACTER(LEN=16),  INTENT(OUT) :: buddy
+  INTEGER(KIND=jpim), PARAMETER :: swap(2) = (/2,1/)
+
+  CHARACTER(LEN=*),   INTENT(IN ) :: faname
+  CHARACTER(LEN=*),   INTENT(OUT) :: buddy
   INTEGER(KIND=jpim), INTENT(OUT) :: ind
 
-  INTEGER :: swap(2) = (/2,1/)
-  INTEGER :: i,j,jj,k,l,ll
+  INTEGER(KIND=jpim) :: i,j,jj,k,l,ll
   CHARACTER(LEN=16) :: prefix,suffix
   CHARACTER(LEN=16) :: pairs(7,2)
 
-   pairs = transpose(reshape(                  &
+   pairs = TRANSPOSE(RESHAPE(                  &
     (/'ZON10M          ','MER10M          ',   &
       'FMU             ','FMV             ',   &
       'VENT.ZONAL      ','VENT.MERIDIEN   ',   &
@@ -21,14 +22,14 @@ SUBROUTINE check_vector_buddy(faname,buddy,ind)
       'WIND.U.PHY      ','WIND.V.PHY      ',   &
       'SURFTENS.TURB.ZO','SURFTENS.TURB.ME',   &
       'CLSU.RAF.MOD.XFU','CLSV.RAF.MOD.XFU'/), &
-     (/ size(pairs, 2), size(pairs, 1) /)))
-
+     (/ SIZE(pairs, 2), SIZE(pairs, 1) /)))
 
   ll=0
    k=0
+  ind=-1
   SEARCH : DO WHILE( k == 0 .AND. ll <= 10 )
-   DO j=1,size(pairs, 2)
-    DO i=1,size(pairs, 1)
+   DO j=1,SIZE(pairs, 2)
+    DO i=1,SIZE(pairs, 1)
      l=LEN(TRIM(pairs(i,j)))
      IF ( l-ll < 3 ) CYCLE
 
@@ -49,7 +50,90 @@ SUBROUTINE check_vector_buddy(faname,buddy,ind)
   RETURN 
 
 END SUBROUTINE check_vector_buddy
+SUBROUTINE check_vector_buddy_sn(sn,buddy,ind)
 
+  USE glkind, ONLY : jpim
+
+  IMPLICIT NONE
+
+  INTEGER(KIND=jpim), PARAMETER :: swap(2) = (/2,1/)
+
+  CHARACTER(LEN=*),   INTENT(IN ) :: sn
+  CHARACTER(LEN=*),   INTENT(OUT) :: buddy
+  INTEGER(KIND=jpim), INTENT(OUT) :: ind
+
+  INTEGER(KIND=jpim) :: i,j,jj,k,l,ll
+  CHARACTER(LEN=16) :: prefix,suffix
+  CHARACTER(LEN=16) :: pairs(3,2)
+
+   pairs = TRANSPOSE(RESHAPE( &
+    (/'u   ','v   ',   &
+      'ugst','vgst',   &
+      'uflx','vflx'/), &
+     (/ SIZE(pairs, 2), SIZE(pairs, 1) /)))
+
+  ll=0
+   k=0
+  ind=-1
+  SEARCH : DO WHILE( k == 0 .AND. ll <= 10 )
+   DO j=1,SIZE(pairs, 2)
+    DO i=1,SIZE(pairs, 1)
+     l=LEN(TRIM(pairs(i,j)))
+     IF ( l-ll < 3 ) CYCLE
+
+     k=INDEX(TRIM(sn),TRIM(pairs(i,j)(1:l-ll)))
+     IF ( k > 0 ) THEN
+       jj = swap(j)
+       prefix = sn(1:k-1)
+       suffix = sn(k+l:)
+       buddy = TRIM(prefix)//TRIM(pairs(i,jj))//TRIM(suffix)
+       ind = j
+       EXIT SEARCH
+     ENDIF
+    ENDDO
+   ENDDO
+   ll=ll+1
+  ENDDO SEARCH
+
+  RETURN 
+
+END SUBROUTINE check_vector_buddy_sn
+SUBROUTINE check_vector_buddy_pid(pid,buddy,ind)
+
+  USE glkind, ONLY : jpim
+
+  IMPLICIT NONE
+
+  INTEGER(KIND=jpim), PARAMETER :: swap(2) = (/2,1/)
+
+  INTEGER(KIND=jpim), INTENT(IN ) :: pid
+  INTEGER(KIND=jpim), INTENT(OUT) :: buddy
+  INTEGER(KIND=jpim), INTENT(OUT) :: ind
+
+  INTEGER(KIND=jpim) :: i,j,jj,ll
+  INTEGER(KIND=jpim) :: pairs(2,2)
+
+  pairs = TRANSPOSE(RESHAPE( &
+    (/ 33, 34,   &
+      124,125/), &
+      (/ SIZE(pairs, 2), SIZE(pairs, 1) /)))
+
+  ll=0
+  ind=-1
+  SEARCH : DO j=1,SIZE(pairs, 2)
+    DO i=1,SIZE(pairs, 1)
+     IF ( pid == pairs(i,j) ) THEN
+       jj = swap(j)
+       buddy = pairs(i,jj)
+       ind = j
+       EXIT SEARCH
+     ENDIF
+    ENDDO
+  ENDDO SEARCH
+
+  RETURN 
+
+END SUBROUTINE check_vector_buddy_pid
 SUBROUTINE is_this_a_vector_field(key)
 
  ! Set reference system for a vector field
@@ -79,7 +163,8 @@ SUBROUTINE is_this_a_vector_field(key)
 
   TYPE(grib_api_key), INTENT(INOUT) :: key
 
-  INTEGER(KIND=jpim) :: i
+  INTEGER(KIND=jpim) :: i,ind
+  CHARACTER(LEN=20) :: buddy
 
  !----------------------------------------------------------------------------
 
@@ -103,17 +188,18 @@ SUBROUTINE is_this_a_vector_field(key)
 
  ELSEIF( key%shortname /= '#' ) THEN
 
-   IF( TRIM(key%shortname) == 'u' .OR.  &
-       TRIM(key%shortname) == 'v' ) THEN
+   CALL check_vector_buddy(key%shortname,buddy,ind)
+   IF( ind /= -1 ) THEN
      IF ( key%uvrelativetogrid == -1 ) CALL abort
      RETURN
-
    ENDIF
 
  ELSEIF( key%pid /= -1 ) THEN
 
-   IF( key%pid == 33 .OR.  &
-       key%pid == 34  ) THEN
+   IF( key%pid == 033 .OR.  &
+       key%pid == 034 .OR.  &
+       key%pid == 124 .OR.  &
+       key%pid == 125 ) THEN
      IF ( key%uvrelativetogrid == -1 ) CALL abort
      RETURN
    ENDIF
