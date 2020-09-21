@@ -256,7 +256,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     CALL grib_set(out_gribid,'level'               ,inkey%level    )
 
     IF ( inkey%uvrelativetogrid /= -1 ) &
-    CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
+    CALL grib_set(out_gribid,'uvRelativeToGrid',uvrelativetogrid)
 
     ! Time information
     CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
