@@ -632,6 +632,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo, &
                  glist(fid)%afull,glist(fid)%bfull,allfld)
          CASE(1)
+           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
            CALL convec_ec('CAPE',j,nreadkey,readkey(1:nreadkey),outgeo, &
                           glist(fid)%afull,glist(fid)%bfull, &
                           glist(fid)%ahalf,glist(fid)%bhalf,allfld)
@@ -651,6 +652,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
          IF ( printlev > 0 ) WRITE(*,*) 'Enabling CIN computation'
 
+         IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
          CALL convec_ec('CIN',j,nreadkey,readkey(1:nreadkey),outgeo, &
                         glist(fid)%afull,glist(fid)%bfull, &
                         glist(fid)%ahalf,glist(fid)%bhalf,allfld)
