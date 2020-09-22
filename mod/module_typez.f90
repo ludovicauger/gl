@@ -197,13 +197,14 @@ MODULE typez
  ! FA 2 NETCDF translation
 
  TYPE nctrans 
-         CHARACTER(LEN=clen) :: full_name =' '             ! Full FA name
-         CHARACTER(LEN=clen) :: ncname =' '                ! NETCDF name
-         CHARACTER(LEN=clen) :: unit =' '                  ! Unit as given in NETCDF file
-         CHARACTER(LEN=full_name_len) :: s_name =' '       ! NETCDF short name
-         CHARACTER(LEN=full_name_len) :: l_name =' '       ! NETCDF long name
-         CHARACTER(LEN=1)             :: lev_type =' '     ! NETCDF level and type
-         CHARACTER(LEN=1)             :: positive =' '     ! NETCDF direction of fluxes on output (d|u), when u, flux is multiplied by -1
+         CHARACTER(LEN=clen)          :: full_name =' '          ! Full FA name
+         INTEGER(KIND=jpim)           :: uvrelativetogrid = -1   ! valid for output winds relative to projection grid(1), geographical coordinates(0) or irrelevant (-1)
+         CHARACTER(LEN=clen)          :: ncname =' '             ! NETCDF name
+         CHARACTER(LEN=clen)          :: unit =' '               ! Unit as given in NETCDF file
+         CHARACTER(LEN=full_name_len) :: s_name =' '             ! NETCDF short name
+         CHARACTER(LEN=full_name_len) :: l_name =' '             ! NETCDF long name
+         CHARACTER(LEN=1)             :: lev_type =' '           ! NETCDF level and type
+         CHARACTER(LEN=1)             :: positive =' '           ! NETCDF direction of fluxes on output (d|u), when u, flux is multiplied by -1
  END TYPE nctrans 
 
 #ifdef USE_NETCDF
