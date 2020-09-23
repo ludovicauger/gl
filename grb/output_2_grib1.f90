@@ -18,7 +18,7 @@ SUBROUTINE output_2_grib1(inkey,     &
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : readkey,outgeo,printlev,stepUnits,&
-                              rmisval,outkey
+                              rmisval,outkey,uvrelativetogrid
  USE grib_api, ONLY : grib_close_file,grib_get,grib_new_from_samples, &
                       grib_open_file,grib_release,grib_set,grib_write
 
@@ -126,6 +126,9 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     CALL grib_set(gid,'typeOfLevel'         ,inkey%levtype  )
     CALL grib_set(gid,'level'               ,inkey%level    )
+
+    IF ( readkey(j)%uvrelativetogrid /= -1 ) &
+    CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
 
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
     SELECT CASE(TRIM(stepUnits))

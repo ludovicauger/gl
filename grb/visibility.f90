@@ -96,10 +96,7 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
  bfull = 0.5_jprb*(glist(gid)%bhalf(jk) + glist(gid)%bhalf(jk+1))
  pf(:,:) = afull+bfull*pf(:,:)
 
- CALL visibility(geo%gridtype,geo%nlon,geo%nlat,geo%west,geo%south,    &
-                 geo%projlon,geo%projlat,geo%projlat2,geo%polon,geo%polat, &
-                 geo%dlon,geo%dlat, &
-                 cw,ci,rain,snow,graup,t,t2m,rh2m,frland,pf,vis)
+ CALL visibility(geo,cw,ci,rain,snow,graup,t,t2m,rh2m,frland,pf,vis)
 
  IF(readkey(par_ind)%shortname == 'vis' ) allfld(:,:,par_ind) = vis(:,:)
 
@@ -107,8 +104,7 @@ SUBROUTINE prep_visibility(gid,par_ind,nreadkey,readkey,geo,allfld)
 
 END SUBROUTINE prep_visibility
 
-SUBROUTINE visibility(gridtype,nlon,nlat,west,south,projlon,projlat,projlat2,polon,polat, &
-                      dlon,dlat,cw,ci,rain,snow,graup,t,t2m,rh2m,frland,pf,vis)
+SUBROUTINE visibility(geo,cw,ci,rain,snow,graup,t,t2m,rh2m,frland,pf,vis)
 
  ! Here the visibility is calculated from the cloud water (parameter 76),
  ! the concentration of rain water (62) and the concentration
@@ -141,50 +137,48 @@ SUBROUTINE visibility(gridtype,nlon,nlat,west,south,projlon,projlat,projlat2,pol
  USE glkind, ONLY: jpim,jprb
  USE konstants, ONLY : rair
  USE namelist_control, ONLY : rmisval
- USE rotations, ONLY: regrot, reglambert2
+ USE interpol, ONLY : grid2latlon
+ USE typez, ONLY: geometry
 
  IMPLICIT NONE
 
  ! Input
- CHARACTER(LEN=*)   :: gridtype
- INTEGER(KIND=jpim) :: nlon,nlat
- REAL(KIND=jprb)    :: west,south,projlon,projlat,projlat2,dlon,dlat,polon,polat
+ TYPE(geometry), INTENT(IN) :: geo
+
 
  REAL(KIND=jprb),    INTENT(INOUT) :: &
-     cw(nlon,nlat),           &
-     ci(nlon,nlat),           &
-   rain(nlon,nlat),           &
-   snow(nlon,nlat),           &
-  graup(nlon,nlat),           &
-      t(nlon,nlat),           &
-    t2m(nlon,nlat),           &
-   rh2m(nlon,nlat),           &
- frland(nlon,nlat),           &
-     pf(nlon,nlat)
+     cw(geo%nlon,geo%nlat),           &
+     ci(geo%nlon,geo%nlat),           &
+   rain(geo%nlon,geo%nlat),           &
+   snow(geo%nlon,geo%nlat),           &
+  graup(geo%nlon,geo%nlat),           &
+      t(geo%nlon,geo%nlat),           &
+    t2m(geo%nlon,geo%nlat),           &
+   rh2m(geo%nlon,geo%nlat),           &
+ frland(geo%nlon,geo%nlat),           &
+     pf(geo%nlon,geo%nlat)
 
  REAL(KIND=jprb),    INTENT(OUT) :: &
-    vis(nlon,nlat)
+    vis(geo%nlon,geo%nlat)
 
  ! Local
 
  INTEGER(KIND=jpim) :: jy, jx
 
- REAL(KIND=jprb) :: x0, y0, cwmin, cwmax, dcw, rh, w1, w2,   &
-                    cwccn, cwrh, wccn, wrh, plimit, eps
+ REAL(KIND=jprb) ::  cwmin, cwmax, dcw, rh, w1, w2,   &
+                     cwccn, cwrh, wccn, wrh, plimit, eps
 
- REAL(KIND=jprb)    ::  ec(nlon,nlat),                  &
-                        ei(nlon,nlat),                  &
-                        er(nlon,nlat),                  &
-                        es(nlon,nlat),                  &
-                        eg(nlon,nlat),                  &
-                        ptot(nlon,nlat),                &
-                        lon(nlon,nlat),                 &
-                        lat(nlon,nlat),                 &
-                        ron(nlon,nlat),                 &
-                        rat(nlon,nlat),                 &
-                        zccn(nlon,nlat),                &
-                        rh2ml(nlon,nlat),               &
-                        cwm(nlon,nlat)
+ REAL(KIND=jprb)    ::  ec(geo%nlon,geo%nlat),                  &
+                        ei(geo%nlon,geo%nlat),                  &
+                        er(geo%nlon,geo%nlat),                  &
+                        es(geo%nlon,geo%nlat),                  &
+                        eg(geo%nlon,geo%nlat),                  &
+                        ptot(geo%nlon,geo%nlat),                &
+                        lon(geo%nlon,geo%nlat),                 &
+                        lat(geo%nlon,geo%nlat),                 &
+                        zccn(geo%nlon,geo%nlat),                &
+                        rh2ml(geo%nlon,geo%nlat),               &
+                        cwm(geo%nlon,geo%nlat)
 
 
  
@@ -201,49 +195,13 @@ SUBROUTINE visibility(gridtype,nlon,nlat,west,south,projlon,projlat,projlat2,pol
  ! Define lat-lon points for climatological ccn 
  ! 
 
- SELECT CASE ( gridtype )
-
-    CASE('regular_ll')
-
-       DO jy=1,nlat
-          DO jx=1,nlon
-             lat(jx,jy) = south + dlat * (jy - 1)
-             lon(jx,jy) = west  + dlon * (jx - 1)
-          ENDDO
-       ENDDO
-    CASE('lambert')
-
-       CALL reglambert2(west,south,x0,y0,projlon,projlat,projlat2,1)
-       DO jy = 1,nlat
-         DO jx = 1,nlon
-           rat(jx,jy) = y0 + (jy-1)*dlat
-           ron(jx,jy) = x0 + (jx-1)*dlon
-         ENDDO
-       ENDDO
-       CALL reglambert2(lon,lat,ron,rat,nlon,nlat,projlon,projlat,projlat2,-1)
-    CASE('rotated_ll')
-
-       DO jy=1,nlat
-         DO jx=1,nlon
-            rat(jx,jy) = south + dlat * (jy - 1)
-            ron(jx,jy) = west  + dlon * (jx - 1)
-         ENDDO
-       ENDDO
-       CALL regrot(lon,lat,ron,rat,          &
-                   nlon,nlat,  &
-                   nlon,nlat,  &
-                   polon,polat,-1)
-    CASE DEFAULT
-       WRITE(6,*)'Projection ',gridtype,' not implemented in visibility calculation... abort'
-       CALL abort
-
- END SELECT
+ CALL grid2latlon(geo,lat,lon)
 
  !
  ! Define ccn
  ! 
 
- CALL ccn(nlon,nlat,lon,lat,zccn)
+ CALL ccn(geo%nlon,geo%nlat,lon,lat,zccn)
 
  WHERE(frland < 0.5_jprb)
     zccn = 100._jprb
@@ -251,8 +209,8 @@ SUBROUTINE visibility(gridtype,nlon,nlat,west,south,projlon,projlat,projlat2,pol
 
  cwm = 0._jprb
 
- DO jy = 1,nlat
-    DO jx = 1,nlon
+ DO jy = 1,geo%nlat
+    DO jx = 1,geo%nlon
 
        IF( t2m(jx,jy) > 263._jprb ) THEN
 

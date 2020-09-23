@@ -236,6 +236,10 @@
         CALL grib_get(igrib,'marsType'            ,key%marstype,ierr)
         IF ( ierr /= grib_success ) key%marstype = -1 
 
+       ! Get U/V reference but set it to -1 for non wind fields
+        CALL grib_get(igrib,'uvRelativeToGrid'    ,key%uvrelativetogrid,ierr)
+        CALL is_this_a_vector_field(key)
+
         !
         ! Store location of U,V and arbitrary other field for staggering
         ! identification

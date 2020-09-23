@@ -34,10 +34,6 @@ MODULE uv_buffer
   INTEGER(KIND=jpim), INTENT(IN) :: nlon,nlat,nkey
   TYPE(grib_api_key), INTENT(IN) :: key(nkey)
 
-  ! Parameters
-  INTEGER(KIND=jpim), PARAMETER :: nuvlist        = 2
-  CHARACTER(LEN=2),   PARAMETER :: uvlist(nuvlist)=(/'u','v'/)
-
   ! Local variables
   INTEGER(KIND=jpim) :: i,j
 
@@ -46,15 +42,14 @@ MODULE uv_buffer
   CALL clear_uv_buffer
 
   nuvkey = 0
-  DO j=1,nuvlist
-
-     DO i=1,nkey
-        IF ( key(i)%shortname == uvlist(j) ) nuvkey = nuvkey +1
-     ENDDO
-
-     IF ( nuvkey > 0 ) EXIT
-    
+  DO i=1,nkey
+    IF ( key(i)%uvrelativetogrid /= -1 ) THEN
+      nuvkey = nuvkey +1
+    ENDIF
   ENDDO
+
+  IF ( MOD(nuvkey,2) /= 0 ) CALL abort
+  nuvkey=nuvkey/2
 
   ALLOCATE(uvfld(nlon,nlat,nuvkey),uvkey(nuvkey))
 

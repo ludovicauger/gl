@@ -98,7 +98,7 @@
 
       TYPE(grib_api_key ) :: key,windkey(2),orgkey,lsmkey
       TYPE(geometry), POINTER :: geo => NULL()
-      TYPE(geometry) :: cbgeo
+      TYPE(geometry) :: subgeo
 
       CHARACTER(LEN=12) :: &
       chydro(5) = (/'LIQUID_WATER','SOLID_WATER ','RAIN        ','SNOW        ','GRAUPEL     '/)
@@ -116,6 +116,11 @@
       key%tri = 0
       orgkey = key
       geo => glist(fid)%geo
+
+      ! support geometry
+      subgeo = geo
+      subgeo%nlon = nx
+      subgeo%nlat = ny
 
       ! Clone a GRIB1 message from a suitable example
       CALL grib_new_from_samples(gid,'GRIB1')
@@ -677,10 +682,7 @@
          hydro(:,:,5) = 0.0_JPRB
         ENDIF
 
-        CALL visibility(geo%gridtype,nx,ny,geo%west, &
-     &       geo%south,geo%projlon,geo%projlat, &
-     &       geo%projlat2,geo%polon,geo%polat, &
-     &       geo%dlon,geo%dlat, &
+        CALL visibility(subgeo, &
      &       hydro(:,:,1), &
      &       hydro(:,:,2), &
      &       hydro(:,:,3), &
@@ -726,26 +728,23 @@
 !
      IF ( icb == 0 .AND. in75 == 0 .AND. .NOT. ALLOCATED(zz) ) THEN
 
-        cbgeo = geo
-        cbgeo%nlon = nx
-        cbgeo%nlat = ny
-        ALLOCATE(pfull(cbgeo%nlon,cbgeo%nlat,cbgeo%nlev))
-        DO i=1,cbgeo%nlev
+        ALLOCATE(pfull(subgeo%nlon,subgeo%nlat,subgeo%nlev))
+        DO i=1,subgeo%nlev
          pfull(:,:,i) = afull(i) + bfull(i) * ps(:,:)
         ENDDO
 
-        ALLOCATE(zz(cbgeo%nlon,cbgeo%nlat,cbgeo%nlev))
+        ALLOCATE(zz(subgeo%nlon,subgeo%nlat,subgeo%nlev))
 
-        i = cbgeo%nlev
+        i = subgeo%nlev
 
-        CALL thicky(cbgeo%nlon,cbgeo%nlat, &
+        CALL thicky(subgeo%nlon,subgeo%nlat, &
          ps,t(:,:,i),   &
          pfull(:,:,i),t(:,:,i), &
          zz(:,:,i))
 
-        DO i = cbgeo%nlev-1,1,-1
+        DO i = subgeo%nlev-1,1,-1
 
-         CALL thicky(cbgeo%nlon,cbgeo%nlat, &
+         CALL thicky(subgeo%nlon,subgeo%nlat, &
             pfull(:,:,i+1),t(:,:,i+1),    &
             pfull(:,:,i),t(:,:,i),zz(:,:,i))
 
@@ -761,10 +760,7 @@
      &     ANY ( ABS ( cb(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
         WRITE(6,*)'Calculate cloud base'
-        cbgeo = geo
-        cbgeo%nlon = nx
-        cbgeo%nlat = ny
-        CALL cloud_base_top(cbgeo,tcc,'cb',3,cb)
+        CALL cloud_base_top(subgeo,tcc,'cb',3,cb)
         icb = 1
 
       ENDIF
@@ -772,10 +768,7 @@
      &     ANY ( ABS ( n75(:,:) - err_ind) < 1.e-6_jprb)) THEN
 
         WRITE(6,*)'Calculate clouds below 7500m'
-        cbgeo = geo
-        cbgeo%nlon = nx
-        cbgeo%nlat = ny
-        CALL cloud_base_top(cbgeo,tcc,'tcc',75,n75)
+        CALL cloud_base_top(subgeo,tcc,'tcc',75,n75)
         in75 = 1
 
      ENDIF
