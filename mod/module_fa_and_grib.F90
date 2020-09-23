@@ -9,7 +9,8 @@ MODULE fa_and_grib
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : trans,grib_api_key,clen,full_name_len, &
                               nctrans,geometry,init_geo
- USE namelist_control, ONLY : user_trans,maxekey,lignore_shortname
+ USE namelist_control, ONLY : user_trans,maxekey,lignore_shortname, &
+                              uvrelativetogrid
  USE grib_api, ONLY : grib_new_from_samples, grib_set, grib_release
 
  IMPLICIT NONE
@@ -166,7 +167,7 @@ MODULE fa_and_grib
   !
  
   i = 1
-  nc_tab( i ) = nctrans('#','#','#','#')
+  nc_tab( i ) = nctrans('#',-1,'#','#','#','#','#','#')
 
 #include "nc_tab.h"
 
@@ -616,14 +617,14 @@ MODULE fa_and_grib
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------
 
- SUBROUTINE find_nc(full_name,t)
+ SUBROUTINE find_nc(k,t)
 
   !
-  ! Find netcdf parameters from a given FA-name
+  ! Find netcdf parameters matching the passed key
   !
 
   ! Input
-  CHARACTER(LEN=clen), INTENT( IN) :: full_name
+  TYPE(grib_api_key) , INTENT( IN) :: k
   TYPE(nctrans)      , INTENT(OUT) :: t
 
   ! Local
@@ -642,16 +643,16 @@ MODULE fa_and_grib
   IF (set_nctrans_tab) CALL init_nctrans
   
   ! Set defaults
-  t = nctrans('#','#','#','#')
+  t = nctrans('#',-1,'#','#','#','#','#','#')
 
   ! Search
   trans_i_loc = -1
-  IF ( full_name(1:4) == 'SFX.' .or. &
-       full_name(1:2) == 'X0' ) THEN
+  IF ( k%faname(1:4) == 'SFX.' .or. &
+       k%faname(1:2) == 'X0' ) THEN
      issurfex = .TRUE.
-     full_name_local = TRIM(full_name(5:))
+     full_name_local = TRIM(k%faname(5:))
   ELSE
-     full_name_local = TRIM(full_name)
+     full_name_local = TRIM(k%faname)
      issurfex = .FALSE.
   ENDIF
 
@@ -659,7 +660,13 @@ MODULE fa_and_grib
   DO i=1,2
 
      trans_index = 0
-     WHERE(TRIM(full_name_local) == nc_tab%full_name) trans_index =  10
+     IF ( k%uvrelativetogrid == -1 ) THEN
+        ! Match FA name only
+        WHERE(TRIM(full_name_local) == nc_tab%full_name ) trans_index =  10
+     ELSE
+        ! Match FA name and uvRelativeToGrid for u/v vectors
+        WHERE(TRIM(full_name_local) == nc_tab%full_name .AND. uvrelativetogrid == nc_tab%uvrelativetogrid) trans_index =  10
+     ENDIF
 
      trans_i_loc = MAXLOC(trans_index)
 
@@ -685,7 +692,7 @@ MODULE fa_and_grib
   IF ( trans_index(trans_i_loc(1)) /= 0 ) THEN 
 
       t = nc_tab(trans_i_loc(1))
-      t%full_name = full_name 
+      t%full_name = k%faname
 
   ENDIF
 

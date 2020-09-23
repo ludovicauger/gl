@@ -14,7 +14,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
                              lprep_helpers
  USE grib_api_list,    ONLY: glist,soft_check_key,init_grib_api_key,print_grib_api_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
-                             printlev,iforce,cape_version
+                             printlev,iforce,cape_version, &
+                             uvrelativetogrid
  USE rotations,        ONLY: do_prepare_rotation, clear_rotation, &
                              rotate_a_field,rotate_winds
 
@@ -117,9 +118,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            IF ( readkey(j)%shortname == 'wdir' ) THEN
 
             IF ( readkey(u_ind)%uvrelativetogrid == 1 .AND. &
-                 readkey(v_ind)%uvrelativetogrid == 1 ) THEN
+                 readkey(v_ind)%uvrelativetogrid == 1 .AND. &
+                 uvrelativetogrid == 1 ) THEN
              ! Rotate winds to geographical components
              ! The is done by the -gridtype setting
+             ! If the global uvrelativetogrid = 0, then u and v have been
+             ! rotated already
 
              do_prepare_rotation = .TRUE.
              rotate_a_field      = .TRUE.
@@ -628,6 +632,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo, &
                  glist(fid)%afull,glist(fid)%bfull,allfld)
          CASE(1)
+           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
            CALL convec_ec('CAPE',j,nreadkey,readkey(1:nreadkey),outgeo, &
                           glist(fid)%afull,glist(fid)%bfull, &
                           glist(fid)%ahalf,glist(fid)%bhalf,allfld)
@@ -647,6 +652,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
          IF ( printlev > 0 ) WRITE(*,*) 'Enabling CIN computation'
 
+         IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
          CALL convec_ec('CIN',j,nreadkey,readkey(1:nreadkey),outgeo, &
                         glist(fid)%afull,glist(fid)%bfull, &
                         glist(fid)%ahalf,glist(fid)%bhalf,allfld)
