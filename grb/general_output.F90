@@ -14,7 +14,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
-                              outkey,packingtype,lmassage
+                              outkey,packingtype,lmassage,        &
+                              uvrelativetogrid
  USE output_control,   ONLY : call_prep
  USE grib_api_list,    ONLY : lmakemean, print_grib_api_key,fake_write
  USE grib_api,         ONLY : kindofsize_t, grib_copy_message, &
@@ -102,6 +103,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     CALL grib_set(gid,'typeOfLevel'         ,inkey%levtype  )
     CALL grib_set(gid,'level'               ,inkey%level    )
 
+    IF ( inkey%uvrelativetogrid /= -1 ) &
+    CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
+
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
     SELECT CASE(TRIM(stepUnits))
       CASE ('m')
@@ -151,7 +155,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     IF ( fake_write ) THEN
       CALL grib_get(gid,'stepType',st)
-      CALL find_nc(inkey%faname,nct)
+      CALL find_nc(inkey,nct)
       WRITE(6,'(4(A2,1X,A24,1X),2(A2,1X,I6,1X),7(A,1X))') &
        '||', inkey%faname,'||', nct%ncname, &
        '||',inkey%shortname,'||',inkey%levtype, &
@@ -229,7 +233,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     IF ( iret /= 0 ) THEN
       IF ( fake_write ) THEN
-      CALL find_nc(inkey%faname,nct)
+      CALL find_nc(inkey,nct)
       WRITE(6,'(4(A2,1X,A24,1X),5(A2,1X,I6,1X),7(A,1X))') &
        '||', inkey%faname,'||', nct%ncname, &
        '||',inkey%shortname,'||',inkey%levtype, &
@@ -250,6 +254,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     CALL grib_set(out_gribid,'typeOfLevel'         ,inkey%levtype  )
     CALL grib_set(out_gribid,'level'               ,inkey%level    )
+
+    IF ( inkey%uvrelativetogrid /= -1 ) &
+    CALL grib_set(out_gribid,'uvRelativeToGrid',uvrelativetogrid)
 
     ! Time information
     CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
@@ -302,7 +309,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     IF ( fake_write ) THEN
       IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
       IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
-      CALL find_nc(inkey%faname,nct)
+      CALL find_nc(inkey,nct)
       WRITE(6,'(4(A2,1X,A24,1X),5(A2,1X,I6,1X),7(A,1X))') &
        '||', inkey%faname,'||', nct%ncname, &
        '||',inkey%shortname,'||',inkey%levtype, &

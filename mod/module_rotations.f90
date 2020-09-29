@@ -23,6 +23,8 @@ MODULE rotations
 
  SAVE
 
+ CHARACTER(LEN=40) :: rotation_tag = '#'
+
  REAL(KIND=jprb), ALLOCATABLE ::                   & 
 
     lat(:,:),lon(:,:),                  & ! Geographical position for output grid
@@ -100,6 +102,7 @@ MODULE rotations
 
  do_prepare_rotation = .TRUE.
  rotate_a_field      = .TRUE.
+ rotation_tag        = '#'
 
  RETURN
  END SUBROUTINE clear_rotation
@@ -142,6 +145,8 @@ MODULE rotations
  tang(phi)=tan(radi*(45._jprb+phi/2._jprb))
  sind(phi)=sin(radi*phi)
  cosd(phi)=cos(radi*phi)
+
+ rotation_tag = TRIM(ingeo%gridtype)//'_to_'//TRIM(outgeo%gridtype)
 
  IF (ALLOCATED(lat)) DEALLOCATE(lat)
  IF (ALLOCATED(lon)) DEALLOCATE(lon)
@@ -613,9 +618,13 @@ MODULE rotations
 
  REAL(KIND=jprb), ALLOCATABLE :: uwrk(:,:),vwrk(:,:), &
                                   lat(:,:), lon(:,:)
+
+ CHARACTER(LEN=40) :: check_tag 
  ! ------------------------------------------------------
 
- IF (do_prepare_rotation) THEN
+ check_tag = TRIM(ingeo%gridtype)//'_to_'//TRIM(outgeo%gridtype)
+ IF (do_prepare_rotation .OR. &
+     TRIM(check_tag) /= TRIM(rotation_tag)) THEN
    CALL clear_rotation
    CALL prepare_rotation(ingeo,outgeo)
  ENDIF
@@ -630,7 +639,10 @@ MODULE rotations
  
  SELECT CASE (ingeo%gridtype)
 
- CASE('regular_ll')
+ CASE('-lambert','-rotated_ll', &
+      '-rotated_mercator','-mercator', &
+      '-polar_stereographic', &
+      'regular_ll','-regular_ll')
 
     !
     ! Lat lon projection

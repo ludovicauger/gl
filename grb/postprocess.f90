@@ -14,7 +14,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
                              lprep_helpers
  USE grib_api_list,    ONLY: glist,soft_check_key,init_grib_api_key,print_grib_api_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
-                             printlev,iforce,cape_version
+                             printlev,iforce,cape_version, &
+                             uvrelativetogrid
  USE rotations,        ONLY: do_prepare_rotation, clear_rotation, &
                              rotate_a_field,rotate_winds
 
@@ -116,8 +117,13 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         IF ( u_ind /= -1 .AND. v_ind /= -1 ) THEN
            IF ( readkey(j)%shortname == 'wdir' ) THEN
 
-             ! First rotate winds to geographical components
+            IF ( readkey(u_ind)%uvrelativetogrid == 1 .AND. &
+                 readkey(v_ind)%uvrelativetogrid == 1 .AND. &
+                 uvrelativetogrid == 1 ) THEN
+             ! Rotate winds to geographical components
              ! The is done by the -gridtype setting
+             ! If the global uvrelativetogrid = 0, then u and v have been
+             ! rotated already
 
              do_prepare_rotation = .TRUE.
              rotate_a_field      = .TRUE.
@@ -132,9 +138,16 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
                 ugeo,vgeo)
 
              allfld(:,:,j) = ATAN2(ugeo,vgeo)/radi + 180._jprb
-
              CALL clear_rotation
              DEALLOCATE(ugeo,vgeo)
+
+            ELSE
+
+             allfld(:,:,j) = ATAN2(allfld(:,:,u_ind), &
+                                   allfld(:,:,v_ind))/radi + 180._jprb
+
+            ENDIF
+
            ELSE
               allfld(:,:,j) = SQRT(allfld(:,:,u_ind)**2 + allfld(:,:,v_ind)**2)
            END IF
@@ -619,6 +632,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           CALL cape(j,nreadkey,readkey(1:nreadkey),outgeo, &
                  glist(fid)%afull,glist(fid)%bfull,allfld)
          CASE(1)
+           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
            CALL convec_ec('CAPE',j,nreadkey,readkey(1:nreadkey),outgeo, &
                           glist(fid)%afull,glist(fid)%bfull, &
                           glist(fid)%ahalf,glist(fid)%bhalf,allfld)
@@ -638,6 +652,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
          IF ( printlev > 0 ) WRITE(*,*) 'Enabling CIN computation'
 
+         IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
          CALL convec_ec('CIN',j,nreadkey,readkey(1:nreadkey),outgeo, &
                         glist(fid)%afull,glist(fid)%bfull, &
                         glist(fid)%ahalf,glist(fid)%bhalf,allfld)

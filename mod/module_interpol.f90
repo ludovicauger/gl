@@ -1044,8 +1044,8 @@ MODULE interpol
 
  TYPE(geometry), INTENT(   IN) :: ingeo,outgeo
  REAL(KIND=jprb),           INTENT(   IN) ::  infld(ingeo%nlon,ingeo%nlat)
- LOGICAL,        INTENT(   IN) ::   mask(ingeo%nlon,ingeo%nlat)
  REAL(KIND=jprb),           INTENT(  OUT) :: outfld(outgeo%nlon,outgeo%nlat)
+ LOGICAL, OPTIONAL,         INTENT(   IN) ::   mask(ingeo%nlon,ingeo%nlat)
 
  ! Local
 
@@ -1056,8 +1056,15 @@ MODULE interpol
  INTEGER(KIND=jpim), ALLOCATABLE :: itmp(:,:)
  REAL(KIND=jprb),    ALLOCATABLE :: rtmp(:,:)
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
+ LOGICAL :: lmask(ingeo%nlon,ingeo%nlat)
 
  !--------------------------------------------------------------------------
+
+ IF (PRESENT(mask)) THEN
+  lmask = mask
+ ELSE
+  lmask = .TRUE.
+ ENDIF
 
  ALLOCATE(itmp(outgeo%nlon,outgeo%nlat),         &
           rtmp(outgeo%nlon,outgeo%nlat),         &

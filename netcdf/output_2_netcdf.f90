@@ -132,6 +132,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  CHARACTER(LEN = *), PARAMETER     :: CALENDAR     = "calendar"
  CHARACTER(LEN = *), PARAMETER     :: FILL         = "_FillValue"
  CHARACTER(LEN = *), PARAMETER     :: MISS         = "missing_value"
+ CHARACTER(LEN = *), PARAMETER     :: UVRELTOGRID  = "uvRelativeToGrid"
  CHARACTER(LEN = *), PARAMETER     :: POSITIVE     = "positive"
  CHARACTER(LEN = *), PARAMETER     :: CELLM        = "cell_methods"
 
@@ -398,7 +399,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        ENDIF
     ENDIF
 
-    CALL find_nc(readkey(jkey)%faname,t)
+    CALL find_nc(readkey(jkey),t)
 
     IF (luse_full_name) THEN
        ! Use FA name
@@ -826,15 +827,39 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
              & iatt, ' vs. ', wrtkey%tri
           GOTO 9999
        ENDIF
+       ! uvRelativeToGrid
+       ierr = nf90_get_att(ncid, fld_varid, UVRELTOGRID, iatt)
+       IF (t%uvrelativetogrid == -1) THEN
+          ! Not relevant for this key, must not be set
+          IF (ierr == 0) THEN
+             WRITE(clerr, '(a, a, a, a, a, i2, a)') ' ERROR: "', UVRELTOGRID, '" attributes of field ', &
+                & TRIM(fld_name), ' in input file and output file do not match: ', &
+                & iatt, ' vs. irrelevant'
+             GOTO 9999
+          ENDIF
+       ELSE
+          ! Relevant for this key, must be set and be equal
+          IF (ierr /= 0) THEN
+             WRITE(clerr, '(a, a, a, a, a, a, i2)') ' ERROR: "', UVRELTOGRID, '" attributes of field ', &
+                & TRIM(fld_name), ' in input file and output file do not match: ', &
+                & '"not set" vs. ', t%uvrelativetogrid
+             GOTO 9999
+          ELSEIF (iatt /= t%uvrelativetogrid) THEN
+             WRITE(clerr, '(a, a, a, a, a, i2, a, i2)') ' ERROR: "', UVRELTOGRID, '" attributes of field ', &
+                & TRIM(fld_name), ' in input file and output file do not match: ', &
+                & iatt, ' vs. ', t%uvrelativetogrid
+             GOTO 9999
+          ENDIF
+       ENDIF
        ! direction for fluxes
        ierr = nf90_get_att(ncid, fld_varid, POSITIVE, clatt)
        IF (ierr /= 0 .AND. LEN_TRIM(t%positive) /= 0) THEN
-          WRITE(clerr, '(a, a, a, a, a, a)') ' ERROR: "positive" attribute of field ', &
+          WRITE(clerr, '(a, a, a, a, a, a, a)') ' ERROR: "', POSITIVE, '" attributes of field ', &
              & TRIM(fld_name), ' in input file and output file do not match: ', &
-             & '"not set"', ' vs. ', t%positive
+             & '"not set" vs. ', t%positive
           GOTO 9999
        ELSEIF (clatt(1:1) /= t%positive) THEN
-          WRITE(clerr, '(a, a, a, a, a, a)') ' ERROR: "positive" attribute of field ', &
+          WRITE(clerr, '(a, a, a, a, a, a, a, a)') ' ERROR: "', POSITIVE, '" attributes of field ', &
              & TRIM(fld_name), ' in input file and output file do not match: ', &
              & clatt(1:1), ' vs. ', t%positive
           GOTO 9999
@@ -919,6 +944,9 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           CALL check( nf90_put_att(ncid, fld_varid, GRIBLEV, wrtkey%level) )
        ENDIF
        CALL check( nf90_put_att(ncid, fld_varid, GRIBTRI, wrtkey%tri) )
+       IF (t%uvrelativetogrid /= -1) THEN
+          CALL check( nf90_put_att(ncid, fld_varid, UVRELTOGRID, t%uvrelativetogrid) )
+       ENDIF
        CALL check( nf90_put_att(ncid, fld_varid, COORD,   fld_coord) )
        CALL check( nf90_put_att(ncid, fld_varid, GRID,    fld_grid) )
        IF (.NOT. lclimate_fields) THEN

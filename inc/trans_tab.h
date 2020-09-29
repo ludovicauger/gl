@@ -2930,31 +2930,31 @@ trans_tab( i ) = trans('SWU_TEB_6       ',' ',' ',1,001,119,t%level+6,hag,0,'SW 
 
  t%level = 790 
 i = i + 1
-trans_tab( i ) = trans('RI_PATCH        ',' ',' ',1,001,001,t%level,hag,0,'Ri num patch','')
+trans_tab( i ) = trans('RI_P            ',' ',' ',1,001,001,t%level,hag,0,'Ri num patch','')
 i = i + 1
-trans_tab( i ) = trans('RNC_PATCH       ',' ',' ',1,001,002,t%level,hag,4,'Net radiation patch','')
+trans_tab( i ) = trans('RNC_P           ',' ',' ',1,001,002,t%level,hag,4,'Net radiation patch','')
 i = i + 1
-trans_tab( i ) = trans('RN_PATCH        ',' ',' ',1,001,002,t%level,hag,0,'Net radiation patch','')
+trans_tab( i ) = trans('RN_P            ',' ',' ',1,001,002,t%level,hag,0,'Net radiation patch','')
 i = i + 1
-trans_tab( i ) = trans('HC_PATCH        ',' ',' ',1,001,122,t%level,hag,4,'Sens heat flux patch','')
+trans_tab( i ) = trans('HC_P            ',' ',' ',1,001,122,t%level,hag,4,'Sens heat flux patch','')
 i = i + 1
-trans_tab( i ) = trans('H_PATCH         ',' ',' ',1,001,122,t%level,hag,0,'Sens heat flux patch','')
+trans_tab( i ) = trans('H_P             ',' ',' ',1,001,122,t%level,hag,0,'Sens heat flux patch','')
 i = i + 1
-trans_tab( i ) = trans('LEC_PATCH       ',' ',' ',1,001,121,t%level,hag,4,'Latent heat flux patch','')
+trans_tab( i ) = trans('LEC_P           ',' ',' ',1,001,121,t%level,hag,4,'Latent heat flux patch','')
 i = i + 1
-trans_tab( i ) = trans('LE_PATCH        ',' ',' ',1,001,121,t%level,hag,0,'Latent heat flux patch','')
+trans_tab( i ) = trans('LE_P            ',' ',' ',1,001,121,t%level,hag,0,'Latent heat flux patch','')
 i = i + 1
-trans_tab( i ) = trans('GFLUXC_PATCH    ',' ',' ',1,001,005,t%level,hag,4,'Conduct flux patch','')
+trans_tab( i ) = trans('GFLUXC_P        ',' ',' ',1,001,005,t%level,hag,4,'Conduct flux patch','')
 i = i + 1
-trans_tab( i ) = trans('GFLUX_PATCH     ',' ',' ',1,001,005,t%level,hag,0,'Conduct flux patch','')
+trans_tab( i ) = trans('GFLUX_P         ',' ',' ',1,001,005,t%level,hag,0,'Conduct flux patch','')
 i = i + 1
 trans_tab( i ) = trans('T2M_P           ',' ',' ',1,001,011,t%level,hag,0,'T2m patch','')
 i = i + 1
-trans_tab( i ) = trans('Q2M_PATCH       ',' ',' ',1,001,051,t%level,hag,0,'Q2m patch','')
+trans_tab( i ) = trans('Q2M_P           ',' ',' ',1,001,051,t%level,hag,0,'Q2m patch','')
 i = i + 1
-trans_tab( i ) = trans('MER10M_PATCH    ',' ',' ',1,001,034,t%level,hag,0,'V10m patch','')
+trans_tab( i ) = trans('MER10M_P        ',' ',' ',1,001,034,t%level,hag,0,'V10m patch','')
 i = i + 1
-trans_tab( i ) = trans('ZON10M_PATCH    ',' ',' ',1,001,033,t%level,hag,0,'U10m patch','')
+trans_tab( i ) = trans('ZON10M_P        ',' ',' ',1,001,033,t%level,hag,0,'U10m patch','')
 
 !
 ! Gridpoint average

@@ -18,7 +18,7 @@ SUBROUTINE any2any(infile,outfile)
  USE glkind,    ONLY : jpim,jprb
  USE output_control,  ONLY : clear_output
 #ifdef ALADIN
- USE glspectral,ONLY : clear_spectral,do_spectral,setup_spectral, &
+ USE glspectral,ONLY : clear_spectral,setup_spectral, &
                        sp_oro,nspec
  USE cadre,     ONLY : clear_cadre,clear_falfi,lxundef_is_set, &
                        xundef
@@ -39,8 +39,7 @@ SUBROUTINE any2any(infile,outfile)
                        gp_lat,gp_lon,int_print,                         &
                        set_interpol_misval
 
- USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
-                       clear_rotation,do_prepare_rotation 
+ USE rotations, ONLY : clear_rotation
 
  USE namelist_control, ONLY : outkey,outgeo,readkey,pppkey,             &
                               order,use_saved_cadre,                    &
@@ -54,11 +53,12 @@ SUBROUTINE any2any(infile,outfile)
                               climate_file,outgeo_from_file,            &
 #endif
                               lclear_mem,lpgdfile,lbiper,maxkey,        &
-                              lmassage
+                              lmassage,uvrelativetogrid
 
  USE output_control, ONLY : setup_output
 
- USE uv_buffer, ONLY : nuvkey,uvkey, clear_uv_buffer,setup_uv_buffer
+ USE uv_buffer, ONLY : nuvkey,uvkey, clear_uv_buffer,setup_uv_buffer,   &
+                       do_setup_uv_buffer
 
  IMPLICIT NONE
 
@@ -74,20 +74,15 @@ SUBROUTINE any2any(infile,outfile)
  INTEGER(KIND=jpim) :: i,j,jj,iret, &
             fid,oid,                &
             nreadkey,npppkey,       &
-            u_ind,v_ind,            &
-            uv_rot_cnt,nlev,        &
             ibari,ibari2,           &
             nlon_save,nlat_save
-
- INTEGER(KIND=jpim), ALLOCATABLE :: uv_rot_lll(:)
- CHARACTER(LEN=35), ALLOCATABLE  :: uv_rot_ttt(:)
 
  REAL(KIND=jprb)    :: insize,outsize
 
  REAL(KIND=jprb), TARGET, ALLOCATABLE :: infld(:,:)
 
- REAL(KIND=jprb), ALLOCATABLE :: uout(:,:),vout(:,:), &
-                         allfld(:,:,:),zsp_oro(:)
+ REAL(KIND=jprb), ALLOCATABLE :: allfld(:,:,:),zsp_oro(:)
+
 #ifdef ALADIN
  INTEGER(KIND=jpim) :: faunit,knrec,hnrec
  REAL(KIND=jprb), ALLOCATABLE :: tmpfld(:,:,:)
@@ -95,22 +90,21 @@ SUBROUTINE any2any(infile,outfile)
 
  REAL(KIND=jprb), POINTER :: infldp(:,:)
 
- LOGICAL, ALLOCATABLE :: ltmp(:,:),ltmp_resample(:,:)
+ LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  TYPE (grib_api_key)  :: inkey,climkey
  TYPE (geometry)      :: ingeo,filegeo,climgeo
 
  ! Function
 
- LOGICAL :: geo_diff,rot_diff,keep_rotate
+ LOGICAL :: geo_diff,rot_diff
  
  LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem, &
-            has_surfex_winds
+            change_uv_ref
 
  ! ----------------------------------------------------------------
 
  low_mem = .FALSE.
- keep_rotate = .TRUE.
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -216,17 +210,15 @@ SUBROUTINE any2any(infile,outfile)
  ! and finally write the result
  !
 
- has_surfex_winds = .FALSE.
+ change_uv_ref = .FALSE.
  DO j=1,nreadkey
-   IF ( ( readkey(j)%faname(5:10) == 'ZON10M'   .OR.  &
-          readkey(j)%faname(5:10) == 'MER10M'   .OR.  &
-          readkey(j)%faname(1:6 ) == 'ZON10M'   .OR.  &
-          readkey(j)%faname(1:6 ) == 'MER10M' ) .AND. &
-          output_format /= 'MEMORY'           .AND. &
-          output_format /= 'MUSC'             .AND. &
-          output_format /= 'MUSC_FORCING_FA'  .AND. &
-          output_format /= 'LFI' ) THEN
-        has_surfex_winds = .TRUE.
+   IF ( readkey(j)%uvrelativetogrid /= -1  .AND. &
+        readkey(j)%uvrelativetogrid /=           &
+                   uvrelativetogrid        .AND. &
+        output_format /= 'MEMORY'          .AND. &
+        output_format /= 'MUSC'            .AND. &
+        output_format /= 'LFI' ) THEN
+        change_uv_ref = .TRUE.
         EXIT
    ENDIF
  ENDDO
@@ -235,13 +227,12 @@ SUBROUTINE any2any(infile,outfile)
              ( linterp_field ) .AND.                  &
              ( .NOT. do_plev ) .AND.                  &
              ( npppkey == 0  ) .AND.                  &
-             ( output_format(1:4) == 'GRIB' ) .AND.   &
-             ( .NOT. has_surfex_winds )               &
+             ( output_format(1:4) == 'GRIB' )         &
            )
 
  IF ( low_mem ) THEN
     CALL setup_output(outfile,infile,output_format,oid,outgeo)
-    IF ( rot_diff ) CALL setup_uv_buffer(outgeo%nlon,outgeo%nlat,nreadkey,readkey)
+    IF ( rot_diff .OR. change_uv_ref) CALL setup_uv_buffer(outgeo%nlon,outgeo%nlat,nreadkey,readkey)
  ENDIF
 
  !
@@ -258,9 +249,6 @@ SUBROUTINE any2any(infile,outfile)
     ! Setup the interpolation weights
     CALL clear_interpol
     CALL set_interpol_misval(rmisval)
-
-    ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
-    ltmp = .TRUE.
 
     IF (.NOT. linterp_field) THEN
 
@@ -297,7 +285,7 @@ SUBROUTINE any2any(infile,outfile)
           !
 
           CALL setup_interpol(ingeo,outgeo)
-          CALL setup_weights(0,outgeo,ingeo,ltmp)
+          CALL setup_weights(0,outgeo,ingeo)
           IF ( printlev > 1 ) WRITE(6,*)'Output is interpolated'
 
        ELSE
@@ -306,11 +294,8 @@ SUBROUTINE any2any(infile,outfile)
           ! Average
           !
 
-          ALLOCATE(ltmp_resample(outgeo%nlon,outgeo%nlat))
-          ltmp_resample = .TRUE.
           CALL setup_interpol(outgeo,ingeo)
-          CALL setup_weights(0,ingeo,outgeo,ltmp_resample)
-          DEALLOCATE(ltmp_resample)
+          CALL setup_weights(0,ingeo,outgeo)
           IF ( printlev > 1 ) WRITE(6,*)'Output is averaged'
 
        ENDIF
@@ -323,7 +308,7 @@ SUBROUTINE any2any(infile,outfile)
 
        demand_inside = ldemand_inside
        CALL setup_interpol(ingeo,outgeo)
-       CALL setup_weights(order,outgeo,ingeo,ltmp)
+       CALL setup_weights(order,outgeo,ingeo)
     ENDIF
 
  ENDIF
@@ -424,7 +409,7 @@ SUBROUTINE any2any(infile,outfile)
        IF (geo_diff) THEN
           IF ( lresample ) THEN
              IF (printlev > 1 ) CALL print_grib_api_key('Resample:',inkey)
-             CALL resample(ingeo,outgeo,infld,allfld(:,:,jj),ltmp)
+             CALL resample(ingeo,outgeo,infld,allfld(:,:,jj))
           ELSE
              IF (printlev > 1 ) CALL print_grib_api_key('Interpolate:',inkey)
 
@@ -442,6 +427,8 @@ SUBROUTINE any2any(infile,outfile)
 
                CALL set_interpol_misval(rmisval)
                CALL setup_interpol(ingeo,outgeo)
+               IF (.NOT. ALLOCATED(ltmp)) &
+               ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
                ltmp = .TRUE.
                WHERE(ABS(infld-rmisval)<1.e-6_jprb) ltmp = .FALSE.
                CALL setup_weights(order,outgeo,ingeo,ltmp)
@@ -458,12 +445,12 @@ SUBROUTINE any2any(infile,outfile)
 
        IF ( low_mem ) THEN
 
-         IF ( ((readkey(j)%shortname == 'u')  .OR.             &
-               (readkey(j)%shortname == 'v')) .AND.            &
-                readkey(j)%levtype /= 'surface' .AND.          &
-                rot_diff  )                                    &
+         IF ( readkey(j)%uvrelativetogrid /= -1 .AND.        &
+              ( readkey(j)%uvrelativetogrid /=               &
+                           uvrelativetogrid .OR.             &
+                 rot_diff ) )                                &
          CALL check_uv_buffer(glist(oid)%unit,output_format, &
-                              ingeo,outgeo,                    &
+                              ingeo,outgeo,                  &
                               readkey(j),allfld(:,:,1))
 
          CALL general_output(glist(oid)%unit,readkey(j), &
@@ -486,7 +473,7 @@ SUBROUTINE any2any(infile,outfile)
     DO i=1,nuvkey
        IF ( .NOT. uvkey(i)%lwrite ) THEN
           WRITE(6,*)'Values left in U/V bufr'
-          CALL print_grib_api_key('Left:',readkey(jj))
+          CALL print_grib_api_key('Left:',uvkey(i))
           CALL abort
        ENDIF
     ENDDO
@@ -497,8 +484,8 @@ SUBROUTINE any2any(infile,outfile)
     ! Cleanup
     CALL clear_interpol
     IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
-    IF (rot_diff) CALL clear_uv_buffer
-    IF (rot_diff) CALL clear_rotation
+    IF (.NOT.do_setup_uv_buffer) CALL clear_uv_buffer
+    IF (rot_diff .OR. change_uv_ref) CALL clear_rotation
 
 #ifdef ALADIN
     CALL clear_cadre
@@ -524,149 +511,12 @@ SUBROUTINE any2any(infile,outfile)
  !
  CALL aclose(fid,input_format,'READ',iret)
 
-#ifdef ALADIN
-
- !
- ! First rotate SURFEX surface winds from geographical grid to model grid
- !
- IF ( keep_rotate  &
-      .AND. has_surfex_winds &
-      .AND. output_format /= 'LFI' &
-      .AND. output_type /= 'APPEND' ) THEN
-    CALL rotate_surfex_winds(nreadkey,npppkey,maxkey, &
-                             outgeo,readkey,allfld)
-    keep_rotate=.FALSE.
- ENDIF
-#endif
-
  !
  ! Find corresponding u and v and rotate them 
  !
 
- IF (rot_diff .AND. keep_rotate .AND. .NOT. lpgdfile) THEN
-
-    
-    !
-    ! Make sure the rotation book keeping 
-    ! can store all possible input levels
-    !
-
-    i = 0
-    DO j=1,nreadkey
-       IF ( readkey(j)%shortname == 'u' ) i=i+1
-    ENDDO
-
-    ALLOCATE(uout(outgeo%nlon,outgeo%nlat),    &
-             vout(outgeo%nlon,outgeo%nlat),    &
-             uv_rot_lll(i),uv_rot_ttt(i))
-
-    uv_rot_lll = -1
-    uv_rot_ttt = '#'
-    uv_rot_cnt = 0
-    
- 
-    !
-    ! Special care if we are dealing with geopoint output
-    !
-
-    IF (.NOT. linterp_field .AND. do_prepare_rotation) THEN
-       rotate_a_field = .FALSE.
-       ALLOCATE(rp_lat(outgeo%nlon),rp_lon(outgeo%nlon))
-       rp_lat = gplat(1:outgeo%nlon)
-       rp_lon = gplon(1:outgeo%nlon)
-    ENDIF
-
-    !
-    ! Loop over all fields
-    !
-
-    J_LOOP : DO j=1,nreadkey
-
-       IF ( readkey(j)%shortname /= 'u' .AND. &
-            readkey(j)%shortname /= 'v'      ) CYCLE J_LOOP
-
-       u_ind = 0
-       v_ind = 0
-
-       DO jj=1,i
-
-          ! Nothing found, go ahead and rotate
-          IF ( uv_rot_lll(jj) == -1 ) EXIT
-
-          ! This is already done, go for next pair
-          IF ( uv_rot_lll(jj) == readkey(j)%level .AND. &
-               uv_rot_ttt(jj) == readkey(j)%levtype       ) CYCLE J_LOOP
-
-       ENDDO
-
-       IF ( printlev > 1 ) CALL print_grib_api_key('Checking',readkey(j))
-
-       IF ( readkey(j)%shortname == 'u' ) THEN
-            u_ind = j
-            DO jj=1,nreadkey
-               IF ( readkey(jj)%shortname == 'v'                .AND. &
-                    readkey(jj)%levtype   == readkey(j)%levtype .AND. &
-                    readkey(jj)%level     == readkey(j)%level        ) THEN
-
-                    v_ind = jj
-                    uv_rot_cnt = uv_rot_cnt + 1
-                    uv_rot_lll(uv_rot_cnt) = readkey(jj)%level
-                    uv_rot_ttt(uv_rot_cnt) = readkey(jj)%levtype
-                    EXIT 
-
-               ENDIF
-            ENDDO
-       ENDIF
-
-       IF ( u_ind == 0 ) THEN
-          IF ( readkey(j)%shortname == 'v' ) THEN
-            v_ind = j
-            DO jj=1,nreadkey
-               IF ( readkey(jj)%shortname == 'u'                .AND. &
-                    readkey(jj)%levtype   == readkey(j)%levtype .AND. &
-                    readkey(jj)%level     == readkey(j)%level        ) THEN
-                    u_ind = jj
-                    uv_rot_cnt = uv_rot_cnt + 1
-                    uv_rot_lll(uv_rot_cnt) = readkey(jj)%level
-                    uv_rot_ttt(uv_rot_cnt) = readkey(jj)%levtype
-                    EXIT
-
-               ENDIF
-            ENDDO
-          ENDIF
-       ENDIF
-
-       IF ( u_ind /= 0 .AND. v_ind /= 0 ) THEN
-
-          CALL rotate_winds(ingeo,outgeo,            &
-               allfld(:,:,u_ind),allfld(:,:,v_ind),  &
-               uout,vout)
-
-          WHERE( ABS(allfld(:,:,u_ind)-rmisval)>1.e-6_jprb )
-             allfld(:,:,u_ind) = uout
-             allfld(:,:,v_ind) = vout
-          END WHERE
-
-          IF (printlev > 1 ) WRITE(6,*)
-          IF (printlev > 1 ) CALL print_grib_api_key('Rotate:',readkey( j))
-          IF (printlev > 1 ) CALL print_grib_api_key('Rotate:',readkey(jj))
-
-       ELSEIF ( u_ind == 0 .AND. v_ind == 0 ) THEN
-
-          CYCLE J_LOOP
-
-       ELSE
-
-            WRITE(6,*)'Missing U or V for rotation',u_ind,v_ind
-            CALL abort
-
-       ENDIF
-
-    ENDDO J_LOOP
-
-    DEALLOCATE(uout,vout,uv_rot_lll,uv_rot_ttt)
-
- ENDIF
+ IF ( (rot_diff .OR. change_uv_ref ) .AND. .NOT. lpgdfile) &
+  CALL wind_rot_wrapper(nreadkey,npppkey,ingeo,allfld)
 
  !        
  ! Calculate derived quantities
@@ -905,11 +755,10 @@ SUBROUTINE any2any(infile,outfile)
  NULLIFY(infldp)
 
  CALL clear_interpol
- IF (rot_diff) CALL clear_rotation
+ IF (rot_diff .OR. change_uv_ref ) CALL clear_rotation
  IF ( ALLOCATED(ltmp))   DEALLOCATE(ltmp)
  IF ( ALLOCATED(infld))  DEALLOCATE(infld)
  IF ( ALLOCATED(allfld)) DEALLOCATE(allfld)
- IF ( ALLOCATED(rp_lat)) DEALLOCATE(rp_lat,rp_lon)
  IF ( ALLOCATED(gp_lat)) DEALLOCATE(gp_lat,gp_lon)
 
  ! Cleanup

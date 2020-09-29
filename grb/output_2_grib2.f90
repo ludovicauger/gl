@@ -15,7 +15,7 @@ SUBROUTINE output_2_grib2(inkey,     &
  USE typez,            ONLY : geometry,grib_api_key
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,outgeo,readkey,printlev, &
-                              packingtype
+                              packingtype,uvrelativetogrid
  USE grib_api_list,    ONLY : lmakemean, print_grib_api_key
  USE grib_api, ONLY : kindofsize_t, grib_close_file,grib_copy_message, &
                       grib_get_message_size,grib_get, grib_new_from_message, &
@@ -175,6 +175,9 @@ SUBROUTINE output_2_grib2(inkey,     &
 
   CALL grib_set(out_gribid,'typeOfLevel'         ,inkey%levtype  )
   CALL grib_set(out_gribid,'level'               ,inkey%level    )
+  IF ( inkey%uvrelativetogrid /= -1 ) &
+  CALL grib_set(out_gribid,'uvRelativeToGrid'    ,uvrelativetogrid)
+
 
   ! Time information
   CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
