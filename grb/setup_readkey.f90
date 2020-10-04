@@ -273,40 +273,43 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
          ENDIF
        ENDIF
 
+       CALL is_this_a_vector_field(pppkey(i))
+
        DO k=1,nloop
           j = j + 1
 
-          readkey(nreadkey+j)        = readkey(1)
+          readkey(nreadkey+j)                  = readkey(1)
 
           IF ( nloop == 1 ) THEN
-             readkey(nreadkey+j)%level    = pppkey(i)%level
+             readkey(nreadkey+j)%level         = pppkey(i)%level
           ELSE
-             readkey(nreadkey+j)%level    = k
+             readkey(nreadkey+j)%level         = k
           ENDIF
 
           IF (  pppkey(i)%t2v /= -1 ) &
-          readkey(nreadkey+j)%t2v       = pppkey(i)%t2v
-          readkey(nreadkey+j)%shortname = pppkey(i)%shortname
-          readkey(nreadkey+j)%levtype   = pppkey(i)%levtype
-          readkey(nreadkey+j)%pid       = pppkey(i)%pid
-          readkey(nreadkey+j)%tri       = pppkey(i)%tri
+          readkey(nreadkey+j)%t2v              = pppkey(i)%t2v
+          readkey(nreadkey+j)%shortname        = pppkey(i)%shortname
+          readkey(nreadkey+j)%levtype          = pppkey(i)%levtype
+          readkey(nreadkey+j)%pid              = pppkey(i)%pid
+          readkey(nreadkey+j)%tri              = pppkey(i)%tri
           IF ( pppkey(i)%startstep /= -1) THEN
-            readkey(nreadkey+j)%startstep = pppkey(i)%startstep
+            readkey(nreadkey+j)%startstep      = pppkey(i)%startstep
           ELSE
-            readkey(nreadkey+j)%startstep = 0
+            readkey(nreadkey+j)%startstep      = 0
           ENDIF
-          readkey(nreadkey+j)%pos       = -1
-          readkey(nreadkey+j)%lwrite    = pppkey(i)%lwrite
-          readkey(nreadkey+j)%nbit      = pppkey(i)%nbit
-          readkey(nreadkey+j)%nnn       = pppkey(i)%nnn
-          readkey(nreadkey+j)%desc      = pppkey(i)%desc
-          readkey(nreadkey+j)%unit      = pppkey(i)%unit
+          readkey(nreadkey+j)%pos              = -1
+          readkey(nreadkey+j)%lwrite           = pppkey(i)%lwrite
+          readkey(nreadkey+j)%nbit             = pppkey(i)%nbit
+          readkey(nreadkey+j)%nnn              = pppkey(i)%nnn
+          readkey(nreadkey+j)%desc             = pppkey(i)%desc
+          readkey(nreadkey+j)%unit             = pppkey(i)%unit
+          readkey(nreadkey+j)%uvrelativetogrid = pppkey(i)%uvrelativetogrid
 
           IF ( pppkey(i)%faname /= '#' .AND. nloop > 1 ) THEN
-            readkey(nreadkey+j)%faname = pppkey(i)%faname
+            readkey(nreadkey+j)%faname         = pppkey(i)%faname
             WRITE(readkey(nreadkey+j)%faname(2:4),'(I3.3)') k
           ELSE
-            readkey(nreadkey+j)%faname = pppkey(i)%faname
+            readkey(nreadkey+j)%faname         = pppkey(i)%faname
           ENDIF
 
        IF (printlev > 1 ) CALL print_grib_api_key('NEW KEY:',readkey(nreadkey+j))
