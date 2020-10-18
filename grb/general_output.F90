@@ -205,8 +205,13 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
      ELSE
       CALL grib_set(out_gribid,'typeOfProcessedData',3)
      ENDIF
-     CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                   tri2pdtnm(inkey%tri))
+     IF ( inkey%pdtn /= -1 ) THEN
+       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
+                     inkey%pdtn)
+     ELSE
+       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
+                     tri2pdtnm(inkey%tri))
+     ENDIF
      CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
      CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
     ELSE
@@ -214,8 +219,13 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
      ! Deterministic forecast or analysis
 
      CALL grib_set(out_gribid,'typeOfProcessedData',2)
-     CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                   tri2pdtn(inkey%tri))
+     IF ( inkey%pdtn /= -1 ) THEN
+       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
+                     inkey%pdtn)
+     ELSE
+       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
+                     tri2pdtn(inkey%tri))
+     ENDIF
     ENDIF
 
     IF ( inkey%tri == 4 ) &
