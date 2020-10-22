@@ -129,16 +129,6 @@
          table2Version = 253 ;
          indicatorOfParameter = 160 ;
         }
-#CAPE old
-'J kg**-1' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 157 ;
-        }
-#Helicopter Triggered ligthning Index
-'-' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 148 ;
-        }
 #CAT index
 '-' = {
          table2Version = 253 ;
@@ -184,11 +174,6 @@
 'J kg**-1' = {
          table2Version = 253 ;
          indicatorOfParameter = 165 ;
-        }
-#CIN old
-'J kg**-1' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 156 ;
         }
 #Cloud ice water content
 'kg m**-2' = {
@@ -381,6 +366,11 @@
 'm' = {
          table2Version = 253 ;
          indicatorOfParameter = 9 ;
+        }
+#Helicopter Triggered ligthning Index
+'-' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 148 ;
         }
 #ICAO Standard Atmosphere reference height
 'm' = {

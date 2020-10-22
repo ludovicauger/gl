@@ -9,6 +9,7 @@ use File::Path ;;
 # eswi => '82' ,
  eidb => '233' ,
  mcoop => '251' ,
+ ekmi => '94' ,
 ) ;
 
 %ECMWF_ovveride = (
@@ -48,48 +49,40 @@ for $conf (@ARGV) {
 
    next LOOP1 if ( $skip ) ;
    LOOP2 : for $key2 ( sort keys %harmonie ) {
-     #next LOOP2 if ( exists($checked{$key}) ) ;
+     next LOOP2 if ( exists($checked{$key}) ) ;
      unless ( $key eq $key2 ) {
-       $checked{$key} = 1 ;
-       die "Missing paramId for $key\n" unless exists($harmonie{$key}{paramId}) ;
+       $checked{$key2} = 1 ;
+       die "Missing paramId for $key\n"  unless exists($harmonie{$key}{paramId}) ;
        die "Missing paramId for $key2\n" unless exists($harmonie{$key2}{paramId}) ;
-       if ( $harmonie{$key}{paramId} eq $harmonie{$key2}{paramId} ) {
+       if ( &is_equal('paramId') ) {
          print "Duplicated paramId for $key and $key2 $harmonie{$key}{paramId} <-> $harmonie{$key2}{paramId}\n";
+         $duplicates = 1;
+         die ;
        }
 
-       if ( exists($harmonie{$key}{discipline}) and exists($harmonie{$key2}{discipline}) and 
-            exists($harmonie{$key}{parameterCategory}) and exists($harmonie{$key2}{parameterCategory}) and 
-            exists($harmonie{$key}{parameterNumber}) and exists($harmonie{$key2}{parameterNumber}) ) {
-         if ( $harmonie{$key}{discipline} eq $harmonie{$key2}{discipline} and 
-              $harmonie{$key}{parameterCategory} eq $harmonie{$key2}{parameterCategory} and 
-              $harmonie{$key}{parameterNumber} eq $harmonie{$key2}{parameterNumber} ) {
-              if ( exists($harmonie{$key}{typeOfStatisticalProcessing}) and exists($harmonie{$key2}{typeOfStatisticalProcessing}) ) {
-               if ( $harmonie{$key}{typeOfStatisticalProcessing} eq $harmonie{$key2}{typeOfStatisticalProcessing} ) {
-                print "Duplicated GRIB2 parameters for $key and $key2\n";
-                $duplicates = 1;
-               }
-              } elsif ( exists($harmonie{$key}{typeOfFirstFixedSurface}) and exists($harmonie{$key2}{typeOfFirstFixedSurface}) ) {
-               if ( $harmonie{$key}{typeOfFirstFixedSurface} eq $harmonie{$key2}{typeOfFirstFixedSurface} ) {
-                print "Duplicated GRIB2 parameters for $key and $key2\n";
-                $duplicates = 1;
-               }
-              } elsif ( not ( exists($harmonie{$key}{typeOfFirstFixedSurface}) or exists($harmonie{$key2}{typeOfFirstFixedSurface}) or 
-                        exists($harmonie{$key}{typeOfStatisticalProcessing}) or exists($harmonie{$key2}{typeOfStatisticalProcessing})) ) {
-               print "Duplicated GRIB2 parameters for $key and $key2\n";
-               print " indicatorOfParameter,paramId,discipline,parameterCategory,parameterNumber\n";
-               print "  $key: $harmonie{$key}{indicatorOfParameter},$harmonie{$key}{paramId},$harmonie{$key}{discipline},$harmonie{$key}{parameterCategory},$harmonie{$key}{parameterNumber} \n";
-               print "  $key2: $harmonie{$key2}{indicatorOfParameter},$harmonie{$key2}{paramId},$harmonie{$key2}{discipline},$harmonie{$key2}{parameterCategory},$harmonie{$key2}{parameterNumber} \n";
-               $duplicates = 1;
-              }
- 
-         }
+       if ( &is_equal('discipline','parameterCategory','parameterNumber',
+                      'typeOfStatisticalProcessing','typeOfLevel',
+                      'typeoOfFirstFixedSurface') ) {
+
+           print "Duplicated GRIB2 parameters for $key and $key2\n";
+           print "key:$key\n";
+           for $var ( sort keys %{ $harmonie{$key} } ) {
+                 print "  $var:$harmonie{$key}{$var}\n";
+           }
+           print "key:$key2\n";
+           for $var ( sort keys %{ $harmonie{$key2} } ) {
+                 print "  $var:$harmonie{$key2}{$var}\n";
+           }
+           $duplicates = 1;
+           $checked{$key} = 1 ;
        }
-     }
+ 
+   }
    }
 
  }
 
- #die if ( $duplicates ) ;
+ die if ( $duplicates ) ;
 
  # Write the full stuff
  for $centre (keys %centres) { 
@@ -284,4 +277,30 @@ sub write_table() {
  close FILE ;
 
 } ;
+
+##########
+
+sub is_equal () {
+
+ @pars = @_;
+
+ $n = 0 ;
+ $o = 0 ;
+ $i = 0 ;
+ $j = 0 ;
+
+ foreach $par (@pars) {
+  $i+= 1 if ( exists($harmonie{$key}{$par}) ) ;
+  $j+= 1 if ( exists($harmonie{$key2}{$par}) ) ;
+  if ( exists($harmonie{$key}{$par}) and exists($harmonie{$key2}{$par}) ) {
+   $o += 1 ;
+   $n += 1 if ($harmonie{$key}{$par} eq $harmonie{$key2}{$par});
+  }
+ }
+
+ $self = ( $o > 0 and $n==$o and $i==$j ) ;
+
+ return $self
+
+}
 

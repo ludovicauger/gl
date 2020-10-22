@@ -129,16 +129,6 @@
          table2Version = 253 ;
          indicatorOfParameter = 160 ;
         }
-#CAPE old
-'94253157' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 157 ;
-        }
-#Helicopter Triggered ligthning Index
-'94253148' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 148 ;
-        }
 #CAT index
 '94253145' = {
          table2Version = 253 ;
@@ -184,11 +174,6 @@
 '94253165' = {
          table2Version = 253 ;
          indicatorOfParameter = 165 ;
-        }
-#CIN old
-'94253156' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 156 ;
         }
 #Cloud ice water content
 '942530580' = {
@@ -381,6 +366,11 @@
 '94253009' = {
          table2Version = 253 ;
          indicatorOfParameter = 9 ;
+        }
+#Helicopter Triggered ligthning Index
+'94253148' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 148 ;
         }
 #ICAO Standard Atmosphere reference height
 '94253005' = {

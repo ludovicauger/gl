@@ -45,8 +45,6 @@
 151 cat_max CAT_MAX Max CAT index -
 152 cat_b CAT_B Bottom level of CAT m
 153 cat_t CAT_T Top level of CAT m
-156 cin_old CIN_OLD CIN old J kg**-1
-157 cape_old CAPE_OLD CAPE old J kg**-1
 158 mrad MRAD Surface downward moon radiation J m**-2
 159 bvf BVF Brunt Vaisala frequency s**-1
 16 tmin TMIN Minimum temperature K
