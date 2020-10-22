@@ -224,13 +224,19 @@ MODULE grib_api_list
      t%levtype   == g(i)%levtype  .AND.  &
      t%level     == g(i)%level    )
 
-     IF ( t%shortname == 'unknown' .OR. &
-          t%shortname == '#' ) THEN
-      found = ( found .AND.                &
-      t%pid       == g(i)%pid )
-     ELSE
+     IF ( t%shortname /= 'unknown' .AND. &
+          t%shortname /= '#' ) THEN
       found = ( found .AND.                &
       t%shortname == g(i)%shortname )
+     ELSEIF ( t%pid /= -1 ) THEN
+      found = ( found .AND.                &
+      t%pid  == g(i)%pid )
+     ELSEIF ( t%faname /= '#' ) THEN
+      found = ( found .AND.                &
+      t%faname == g(i)%faname )
+     ELSE
+      WRITE(6,*)'No method for recognition'
+      CALL abort
      ENDIF
 
      SELECT CASE(g(i)%gv)
