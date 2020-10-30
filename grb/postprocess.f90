@@ -471,6 +471,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           CALL dewpoint(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
 
+     CASE('hti')
+          !
+          ! Calculate Helicopter Triggered lightning Index
+          !
+
+          CALL hti(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('prtp')
 

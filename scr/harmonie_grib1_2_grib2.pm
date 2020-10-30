@@ -1,6 +1,16 @@
 $model = "HARMONIE";
 
 %harmonie = (
+hti => {
+   comment=> 'Helicopter Triggered ligthning Index',
+   discipline=> '0',
+   indicatorOfParameter=> '148',
+   paramId=> '253148',
+   parameterCategory=> '17',
+   parameterNumber=> '193',
+   table2Version=> '253',
+   units=> '-',
+ },
  tv => {
    comment=> 'Vegetation type',
    indicatorOfParameter=> '199',
@@ -275,16 +285,6 @@ cape => {
    table2Version=> '253',
    units=> 'J kg**-1',
  },
-cape => {
-   comment=> 'CAPE old',
-   discipline=> '0',
-   indicatorOfParameter=> '157',
-   paramId=> '253157',
-   parameterCategory=> '7',
-   parameterNumber=> '6',
-   table2Version=> '253',
-   units=> 'J kg**-1',
- },
 cat => {
    comment=> 'CAT index',
    discipline=> '0',
@@ -373,16 +373,6 @@ cin => {
    discipline=> '0',
    indicatorOfParameter=> '165',
    paramId=> '253165',
-   parameterCategory=> '7',
-   parameterNumber=> '7',
-   table2Version=> '253',
-   units=> 'J kg**-1',
- },
-cin => {
-   comment=> 'CIN old',
-   discipline=> '0',
-   indicatorOfParameter=> '156',
-   paramId=> '253156',
    parameterCategory=> '7',
    parameterNumber=> '7',
    table2Version=> '253',

@@ -129,11 +129,6 @@
          table2Version = 253 ;
          indicatorOfParameter = 160 ;
         }
-#CAPE old
-'cape_old' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 157 ;
-        }
 #CAT index
 'cat' = {
          table2Version = 253 ;
@@ -179,11 +174,6 @@
 'cin' = {
          table2Version = 253 ;
          indicatorOfParameter = 165 ;
-        }
-#CIN old
-'cin_old' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 156 ;
         }
 #Cloud ice water content
 'ciwc' = {
@@ -376,6 +366,11 @@
 'hstdv' = {
          table2Version = 253 ;
          indicatorOfParameter = 9 ;
+        }
+#Helicopter Triggered ligthning Index
+'hti' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 148 ;
         }
 #ICAO Standard Atmosphere reference height
 'icaht' = {

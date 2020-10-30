@@ -138,11 +138,11 @@ trans_tab( i ) = trans('SURFNEBUL.MOYENN','SURF','NEBUL.MOYENN',1,253,74,0,hag,0
 i = i + 1
 trans_tab( i ) = trans('SURFNEBUL.HAUTE' ,'SURF','NEBUL.HAUTE',1,253,75,0,hag,0,'High Cloud',frac) 
 i = i + 1
-trans_tab( i ) = trans('SURFCAPE.MOD.XFU','SURF','CAPE.MOD.XFU',1,253,157,0,hag,0,'CAPE old',j_kg_1) 
+trans_tab( i ) = trans('SURFCAPE.MOD.XFU','SURF','CAPE.MOD.XFU',1,253,160,0,hag,0,'CAPE',j_kg_1) 
 i = i + 1
-trans_tab( i ) = trans('SURFCAPE.POS.F00','SURF','CAPE.POS.F00',1,253,157,0,hag,0,'CAPE old',j_kg_1) 
+trans_tab( i ) = trans('SURFCAPE.POS.F00','SURF','CAPE.POS.F00',1,253,160,0,hag,0,'CAPE',j_kg_1) 
 i = i + 1
-trans_tab( i ) = trans('SURFCIEN.POS.F00','SURF','CIEN.POS.F00',1,253,156,0,hag,0,'CIN old',j_kg_1)
+trans_tab( i ) = trans('SURFCIEN.POS.F00','SURF','CIEN.POS.F00',1,253,165,0,hag,0,'CIN',j_kg_1)
 i = i + 1
 trans_tab( i ) = trans('SURFLIFTCONDLEV','SURF','LIFTCONDLEV',1,253,167,0,hag,0,'LCL',hgt)
 i = i + 1
@@ -547,6 +547,8 @@ trans_tab( i ) = trans('TNNNDIVERGENCE','T','DIVERGENCE',1,253,44,1,th,0,'Diverg
 ! Derived quantities names
 !
 
+i = i + 1
+trans_tab( i ) = trans('#',' ',' ',1,253,148,0,hag,0,'HTI','')
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,253,20,0,hag,0,'Visibility',hgt)
 i = i + 1

@@ -623,6 +623,16 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Helicopter Triggered ligthning Index
+'Helicopter Triggered ligthning Index' = {
+         discipline = 0 ;
+         parameterCategory = 17 ;
+         parameterNumber = 193 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #ICAO Standard Atmosphere reference height
 'ICAO Standard Atmosphere reference height' = {
          discipline = 0 ;
