@@ -1,10 +1,10 @@
 SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
 
- ! Based on prep_pressure and postp_pressure_level
- ! 
- ! Calculates vertical velocities based on vertical
- ! divergence. Original for the HTI scheme
- ! Called from hti.f90
+ ! Subroutine to calculates vertical velocities based
+ ! on vertical divergence.
+ ! Called from postp_pressure_level.f90 and hti.f90
+ ! Originally part of postp_pressure_level, but ported
+ ! and refactored to make w calcs callable
 
  USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY: grib_api_key,geometry
@@ -18,14 +18,13 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
  INTEGER(KIND=jpim), INTENT(IN   ) :: fid,nreadkey
  TYPE(grib_api_key), INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry),     INTENT(IN   ) :: geo
- REAL(KIND=jprb),TARGET,INTENT(INOUT  ) :: allfld(geo%nlon,geo%nlat,nreadkey), w(geo%nlev,geo%nlon,geo%nlat)
+ REAL(KIND=jprb),TARGET,INTENT(INOUT  ) :: allfld(geo%nlon,geo%nlat,nreadkey), w(geo%nlon,geo%nlat,geo%nlev)
 
  ! Local variables
  INTEGER(KIND=jpim) :: i,j,ii,npar,     &
             parpos(nreadkey),           &
             vd_ind,u_ind,      &
-            v_ind,gp_ind,               &
-            nreadkey_orig
+            v_ind,gp_ind
 
  INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
 
@@ -44,13 +43,12 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
    key%level     = 0
    key%levtype   = 'heightAboveGround'
    key%tri       = 0
-   CALL soft_check_key(key,readkey,nreadkey) !maybe we need to use nreadkey and not nreadkey_orig
+
+   CALL soft_check_key(key,readkey,nreadkey)
    gp_ind=-1
    IF (key%pos /= -1 ) THEN
      gp_ind=key%pos
-     write(*,*)'z found'
    ELSE
-     write(*,*)'calling missing'
      CALL print_grib_api_key('Missing:',key)
    ENDIF
 
@@ -77,13 +75,15 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
 
   key%levtype = 'hybrid'
   DO i=geo%nlev,1,-1
-   key%level = i
+
+    key%level = i
+
       IF (( i == geo%nlev ) .AND. ( printlev > 1 )) WRITE(*,*) 'Calculating w from vertical divergence'
 
       ! U
       u_ind=-1
       key%shortname = 'u'
-      CALL soft_check_key(key,readkey,nreadkey_orig)
+      CALL soft_check_key(key,readkey,nreadkey)
       IF (key%pos /= -1 ) THEN
         u_ind=key%pos
       ENDIF
@@ -91,7 +91,7 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
       ! V
       v_ind=-1
       key%shortname = 'v'
-      CALL soft_check_key(key,readkey,nreadkey_orig)
+      CALL soft_check_key(key,readkey,nreadkey)
       IF (key%pos /= -1 ) THEN
         v_ind=key%pos
       ENDIF
@@ -99,7 +99,7 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
       ! Vertical divergence
       vd_ind=-1
       key%shortname = 'vdiv'
-      CALL soft_check_key(key,readkey,nreadkey_orig)
+      CALL soft_check_key(key,readkey,nreadkey)
       IF (key%pos /= -1 ) THEN
         vd_ind=key%pos
       ENDIF
@@ -114,7 +114,7 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
         ENDIF
         w2=w1+allfld(:,:,vd_ind)/gravit
 
-        w(i,:,:)=0.5_JPRB*(w1+w2)
+        w(:,:,i)=0.5_JPRB*(w1+w2)
 
         IF ( printlev > 2 ) THEN
           WRITE(*,*) 'w1 Level ',i,minval(w1(:,:)),maxval(w1(:,:)),sum(w1(:,:))/size(w1(:,:))
@@ -131,7 +131,7 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
           DEALLOCATE(w2)
         ENDIF
       ELSE
-        w(i,:,:)=misval
+        w(:,:,i)=misval
       ENDIF
   ENDDO
 
