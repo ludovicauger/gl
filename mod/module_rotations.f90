@@ -75,7 +75,18 @@ MODULE rotations
 
  CONTAINS
 
- SUBROUTINE clear_rotation
+ SUBROUTINE clear_rotation(is_a_field)
+
+ IMPLICIT NONE
+
+ LOGICAL, OPTIONAL :: is_a_field
+ LOGICAL :: lis_a_field
+
+ IF (PRESENT(is_a_field))THEN
+  lis_a_field = is_a_field
+ ELSE
+  lis_a_field = .TRUE.
+ ENDIF
 
  IF( ALLOCATED(lat)) DEALLOCATE(lat)
  IF( ALLOCATED(lon)) DEALLOCATE(lon)
@@ -97,11 +108,13 @@ MODULE rotations
  IF( ALLOCATED(in_alpha)) DEALLOCATE(in_alpha)
  IF( ALLOCATED(out_alpha)) DEALLOCATE(out_alpha)
 
- IF( ALLOCATED(rp_lat)) DEALLOCATE(rp_lat)
- IF( ALLOCATED(rp_lon)) DEALLOCATE(rp_lon)
+ IF ( lis_a_field ) THEN
+  IF( ALLOCATED(rp_lat)) DEALLOCATE(rp_lat)
+  IF( ALLOCATED(rp_lon)) DEALLOCATE(rp_lon)
+  rotate_a_field = .TRUE.
+ ENDIF
 
  do_prepare_rotation = .TRUE.
- rotate_a_field      = .TRUE.
  rotation_tag        = '#'
 
  RETURN
@@ -625,7 +638,7 @@ MODULE rotations
  check_tag = TRIM(ingeo%gridtype)//'_to_'//TRIM(outgeo%gridtype)
  IF (do_prepare_rotation .OR. &
      TRIM(check_tag) /= TRIM(rotation_tag)) THEN
-   CALL clear_rotation
+   CALL clear_rotation(rotate_a_field)
    CALL prepare_rotation(ingeo,outgeo)
  ENDIF
 
