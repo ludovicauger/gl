@@ -993,7 +993,7 @@
 !
 !-------------------------------------------------------------------------------
 !
-!     Rotations
+!     Destaggering 
 
       IF (modgeo%arakawa /= temgeo%arakawa) THEN
 
@@ -1191,7 +1191,7 @@
 !
 !-------------------------------------------------------------------------------
 !
-! rotate SYNOP 10 meter winds and convert to direction and speed
+! Rotate SYNOP 10 meter winds and convert to direction and speed
 !
          do_prepare_rotation = .TRUE.
          rotate_a_field      = .FALSE.
@@ -1298,7 +1298,7 @@
 !-------------------------------------------------------------------------------
       IF ( do_temp ) then
 !
-! rotate TEMP winds and convert to direction and speed
+! Rotate TEMP winds and convert to direction and speed
 !
       do_prepare_rotation = .TRUE.
       rotate_a_field      = .FALSE.

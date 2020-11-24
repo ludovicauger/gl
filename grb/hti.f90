@@ -1,10 +1,10 @@
 SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  ! Calculate HTI (Helicopter Triggered lightning Index)
- ! 
+ !
  ! Original: HTI-scheme by Morten Køltzow (Met Norway)
  ! gl-implementation: Kasper Hintz, DMI, 2020
- ! 
+ !
 
  USE glkind,         ONLY : jpim,jprb
  USE typez,          ONLY : geometry,grib_api_key
@@ -45,10 +45,10 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
                        windex(geo%nlon,geo%nlat)
 
  ! Local 3D
- REAL(KIND=jprb)    :: w(geo%nlev,geo%nlon,geo%nlat),          &
-                       t(geo%nlev,geo%nlon,geo%nlat),          &
-                       zk(geo%nlev,geo%nlon,geo%nlat),         &
-                       zw(geo%nlev,geo%nlon,geo%nlat)
+ REAL(KIND=jprb)    :: w(geo%nlon,geo%nlat,geo%nlev),          &
+                       t(geo%nlon,geo%nlat,geo%nlev),          &
+                       zk(geo%nlon,geo%nlat,geo%nlev),         &
+                       zw(geo%nlon,geo%nlat,geo%nlev)
 
  ! Local Parameters
  REAL(KIND=jprb), PARAMETER :: sp = 0.75,             & ! scaling parameter for precipitation index
@@ -74,7 +74,7 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
  DO i = 1,geo%nlev
     key%level = i
     CALL soft_check_key(key,readkey,nreadkey)
-    t(i,:,:) = allfld(:,:,key%pos)
+    t(:,:,i) = allfld(:,:,key%pos)
  ENDDO
 
  key%levtype = 'heightAboveGround'
@@ -86,21 +86,21 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  key%levtype = 'hybrid'
  DO i = 1,geo%nlev
- 
+
     key%level = i
     afull = 0.5_jprb*(glist(gid)%ahalf(i) + glist(gid)%ahalf(i+1))
     bfull = 0.5_jprb*(glist(gid)%bhalf(i) + glist(gid)%bhalf(i+1))
-    
-    pf(:,:) = afull + bfull*ps(:,:) 
 
-    zk(i,:,:) = rair/gravit * ( 0.5 * (t(geo%nlev,:,:) + t(i,:,:)) ) * log(ps(:,:)/pf(:,:))
+    pf(:,:) = afull + bfull*ps(:,:)
+
+    zk(:,:,i) = rair/gravit * ( 0.5 * (t(:,:,geo%nlev) + t(:,:,i)) ) * log(ps(:,:)/pf(:,:))
 
  ENDDO
 
  zw = ((zk - zhti)+epsilon(zhti))**(-2)
 
  DO i = 1,geo%nlev
-    zw(i,:,:) = zw(i,:,:) / sum(zw, dim=1)
+    zw(:,:,i) = zw(:,:,i) / sum(zw, dim=3)
  ENDDO
 
  t_intp(:,:) = sum(zw*t, dim=1) / sum(zw, dim=1) - 273.15
@@ -161,7 +161,7 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
           tindex(ix,jy) = 0.0
        ENDIF
 
-       ! Neighbourhood calculations     
+       ! Neighbourhood calculations
        ixmax = MIN(geo%nlon,ix+ngrd)
        ixmin = MAX(1,ix-ngrd)
 
@@ -177,7 +177,7 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
 
        DO jjy = jymin,jymax
           DO iix = ixmin,ixmax
-            
+
             IF( cmax < cloudcover(iix,jjy) )THEN
                cmax = cloudcover(iix,jjy)
             ENDIF
@@ -202,7 +202,7 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
        pindex(ix,jy) = pmax
        windex(ix,jy) = wmax
 
-       htli(ix,jy) = 0.25 * (tindex(ix,jy) + windex(ix,jy) + cindex(ix,jy) + pindex(ix,jy)) 
+       htli(ix,jy) = 0.25 * (tindex(ix,jy) + windex(ix,jy) + cindex(ix,jy) + pindex(ix,jy))
 
     ENDDO
  ENDDO
