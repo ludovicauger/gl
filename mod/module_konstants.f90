@@ -49,6 +49,10 @@
   REAL(KIND=jprb)            :: RV, RD, RETV,RCPD, RKAPPA
 
   LOGICAL :: lprep_helpers = .TRUE.
+  LOGICAL :: do_maxcat     = .TRUE.
+  LOGICAL :: do_icing      = .TRUE.
+  LOGICAL :: do_cape       = .TRUE.
+  LOGICAL :: do_maxw       = .TRUE.
  
   CONTAINS
 
@@ -94,6 +98,10 @@
      IF ( ALLOCATED(zt) )    DEALLOCATE(zt)
 
      lprep_helpers = .TRUE.
+     do_maxcat     = .TRUE.
+     do_icing      = .TRUE.
+     do_cape       = .TRUE.
+     do_maxw       = .TRUE.
 
   END SUBROUTINE clear_helpers
 

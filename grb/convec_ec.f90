@@ -10,7 +10,7 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key,print_grib_api_key,init_grib_api_key
- USE konstants,        ONLY : RD, RETV, RATM, RKAPPA, ps
+ USE konstants,        ONLY : RD, RETV, RATM, RKAPPA, ps,do_cape
  USE namelist_control, ONLY : printlev
 
  IMPLICIT NONE
@@ -26,7 +26,6 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
  REAL(KIND=JPRB),TARGET,DIMENSION(geo%nlon,geo%nlat,nreadkey),INTENT(INOUT) :: allfld
 
  ! Local
- LOGICAL, SAVE :: first_call = .TRUE.
  INTEGER(KIND=JPIM)                                     :: i,ii,jj,kk
  INTEGER(KIND=JPIM)                                     :: NJKT1,NJKT2
  REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:), SAVE     :: zcin2,cape
@@ -43,7 +42,8 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
 
  !------------------------------------------------------------------------------------------------
 
- IF ( first_call ) THEN
+ IF ( do_cape ) THEN
+  IF (ALLOCATED(cape)) DEALLOCATE(cape,zcin2)
   ALLOCATE( zcin2(geo%nlon,geo%nlat), &
          & cape(geo%nlon,geo%nlat))
   zcin2(:,:)=-1000.0_JPRB
@@ -55,7 +55,7 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
   CASE('CAPE')
    allfld(:,:,par_ind)=cape(:,:)
   END SELECT
-  first_call = .TRUE.
+  do_cape = .TRUE.
   DEALLOCATE(cape,zcin2)
   RETURN
  ENDIF
@@ -183,7 +183,7 @@ SUBROUTINE convec_ec(ctype,par_ind,nreadkey,readkey,geo, &
  ENDDO
 !$omp end parallel do
 
- first_call = .FALSE.
+ do_cape = .FALSE.
  SELECT CASE(ctype)
  CASE('CIN')
   allfld(:,:,par_ind)= -zcin2(:,:)

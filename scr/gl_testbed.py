@@ -1,0 +1,293 @@
+#!/usr/bin/env python3
+
+
+import sys
+import re
+import argparse
+import os
+import subprocess
+
+###########################################################
+
+def expand_par_list(dict,list,levels,lvt,tri=0) :
+
+ i = len(dict)-1
+
+ for par in list :
+  for lev in levels :
+   i += 1
+   dict[i] = {}
+   dict[i]['par'] = par
+   dict[i]['lev'] = lev
+   dict[i]['tol'] = lvt
+   dict[i]['tri'] = tri
+
+ return dict
+
+###########################################################
+###########################################################
+###########################################################
+
+def gen_all() :
+
+ # Some standard values
+ eta = 'entireAtmosphere'
+ mxw = 'maxWind'
+ has = 'heightAboveSea'
+ hag = 'heightAboveGround'
+ hap = 'heightAboveGroundHighPrecision'
+ hbd = 'hybrid'
+ pre = 'isobaricInhPa'
+
+ # Parameters with specific leveltypes or similar
+ # Parameters not working: sf,icei,probfs,probth
+
+ hag_lvl_0 = ['vis','cape','cin',
+              'psct','pstb','pstbc','pscw','prtp']
+ hag_tri_4 = ['lhf','tp','tpsolid','snow']
+ maxw_par = ['lmxws','maxucol','maxvcol']
+ eta_par = ['cb','ct','msca','snow_cond','hti',
+            'cat_maxlev','cat_max','cat_b','cat_t',
+            'lgt','mld',
+            'lmxice','mxicegr','blice','tlice',
+            'cwat_cond','ciwc_cond','rain_cond','grpl_cond']
+
+ postp_sp = {}
+
+ postp_sp = expand_par_list(postp_sp,['tcc'],[2,75],hag)
+ postp_sp = expand_par_list(postp_sp,['ws','wdir'],[10],hag)
+ postp_sp = expand_par_list(postp_sp,['fg'],[10],hag,2)
+ postp_sp = expand_par_list(postp_sp,['td'],[2],hag)
+ postp_sp = expand_par_list(postp_sp,['icei2'],[150,750,4500,6000],hag)
+ postp_sp = expand_par_list(postp_sp,['cat'],[5000,7500],hag)
+ postp_sp = expand_par_list(postp_sp,['bvf'],[9144],hag)
+ postp_sp = expand_par_list(postp_sp,['z','h'],[0],has)
+ postp_sp = expand_par_list(postp_sp,hag_lvl_0,[0],hag)
+ postp_sp = expand_par_list(postp_sp,hag_tri_4,[0],hag,4)
+ postp_sp = expand_par_list(postp_sp,maxw_par,[0],mxw)
+ postp_sp = expand_par_list(postp_sp,eta_par,[0],eta)
+ postp_sp = expand_par_list(postp_sp,['cb38'],[3],eta)
+ postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','pres'],[100,500,5000],hag)
+ postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','pres'],[4000,20000],hap)
+ postp_sp = expand_par_list(postp_sp,['ws','wdir','td','w','r','pres','z'],[1,20,60],hbd)
+ postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','z','gh'],[100,200,500,950],pre)
+
+ #postp_sp = expand_par_list({},['td','gh','tcc'],[100,200,500,950],pre)
+
+ return postp_sp
+
+###########################################################
+###########################################################
+###########################################################
+
+def gen_namelist(sp,n,outfile='undef') :
+
+ if outfile == 'undef' :
+  rename = True
+ else :
+  rename = False
+
+ namelist = []
+ i=0
+ j=0
+ for cnt in sp :
+   if i%n == 0 : 
+    if j > 0 :
+     #print(" generate namelist for:",outfile,i)
+     namelist.append('/')
+    i=0
+    j += 1
+    if rename :
+     outfile=" OUTFILE='output_"+str(j)+".grib2',"
+    else :
+     outfile=" OUTFILE='"+outfile+"',"
+
+    namelist.append('&naminterp')
+    namelist.append(" CAPE_VERSION=1,")
+    namelist.append(" LWRITE_PPONLY=T,")
+    namelist.append(" LMAKEMEAN_OUTPUT=T,")
+    namelist.append(" PRINTLEV=2,")
+    namelist.append(" INPUT_FORMAT='MEMORY',")
+    namelist.append(" OUTPUT_FORMAT='GRIB2',")
+    namelist.append(outfile)
+ 
+   i +=1
+   namelist.append(' pppkey({0})%shortname=\'{1}\','.format(i,sp[cnt]['par']))
+   namelist.append(' pppkey({0})%level={1},'.format(i,sp[cnt]['lev']))
+   namelist.append(' pppkey({0})%levtype=\'{1}\','.format(i,sp[cnt]['tol']))
+   namelist.append(' pppkey({0})%tri={1},'.format(i,sp[cnt]['tri']))
+ namelist.append('/')
+ #print(" generate namelist for:",outfile,i)
+
+ return namelist,j
+
+###########################################################
+###########################################################
+###########################################################
+
+def print_namelist(namelist,file) :
+
+ final = []
+ for x in namelist :
+  final.append(x+'\n')
+
+ f = open(file,'w')
+ f.writelines(final)
+ f.close()
+
+###########################################################
+###########################################################
+###########################################################
+
+def gen_namelist_header(infile) :
+
+ header = ["&naminterp",
+           " INPUT_FORMAT='FA',",
+           " INFILE='"+infile+"',",
+           " OUTPUT_FORMAT='MEMORY'",
+           "/"]
+
+ fullco = ["&naminterp",
+           " INPUT_FORMAT='MEMORY',",
+           " OUTPUT_FORMAT='GRIB2'",
+           " OUTFILE='plain_convert.grib2',",
+           " LMAKEMEAN_OUTPUT=T,",
+           "/"]
+
+ return header
+
+###########################################################
+###########################################################
+###########################################################
+
+def run_gl(binpath,infile,outfile,logfile) :
+
+ glcmd = [binpath,'-n',outfile,'-p',infile]
+ #glcmd = ['cat','logme']
+ print(" Running:",' '.join(glcmd))
+ cmd = subprocess.Popen(glcmd, stdout=subprocess.PIPE)
+ cmd_out, cmd_err = cmd.communicate()
+
+ # Decode and filter output
+ output = []
+ zeros = {}
+ log = []
+ lines = cmd_out.splitlines()
+ for line in lines :
+   tmp = line.decode("utf-8")
+   log.append(tmp+"\n")
+   if 'COMP:' in tmp:
+     foo = " ".join(tmp.split())
+     lst = foo.split(" ")
+     tag = "_".join(lst[1:5])
+     vals = []
+     for x in lst[-5:-1] :
+         vals.append(float(x))
+     vals.append(int(lst[-1]))
+     if sum(vals) == 0.0 :
+       zeros[tag] = vals
+     output.append([tag,vals])
+
+ f = open(logfile,'w')
+ f.writelines(log)
+ f.close()
+ 
+ print(" Output stored in:",logfile)
+
+ return output,zeros
+
+###########################################################
+###########################################################
+###########################################################
+
+def compare_output(output) :
+
+ ol = len(output)
+ i=0
+ d=0
+ l=0
+ checked = []
+ while i < ol :
+  if i not in checked :
+   (tagi,valsi) = output[i]
+   j=i+1
+   while j < ol :
+    (tagj,valsj) = output[j]
+    if tagi == tagj:
+     checked.append(j)
+     l += 1
+     diff = False
+     for k, val in enumerate(valsi):
+      diff = ( abs(val-valsj[k]) > 1.e-12 or diff )
+     if diff :
+       d += 1
+       print(tagi)
+       print("  ",i,valsi)
+       print("  ",j,valsj)
+    j += 1
+  i += 1
+ 
+ print("Found",d,"differences out of",l,"possible") 
+
+###########################################################
+###########################################################
+###########################################################
+
+def print_zeros(z) :
+
+ print("\n","Fields with all zeros")
+ for x in z :
+   print(" ",x)
+
+###########################################################
+###########################################################
+###########################################################
+
+def main(argv) :
+
+ parser = argparse.ArgumentParser(description='Gl testbed for postprocessing of variables')
+ parser.add_argument('-f',dest="infile",help='Input file',required=True)
+ parser.add_argument('-b',dest="binary",help='Path to binary/binaries',default='undef',required=False)
+ parser.add_argument('-n',dest="nparts",help='Number of sub namelists',default=0,required=False)
+
+ if len(argv) == 1:
+        parser.print_help()
+        sys.exit(1)
+
+ args = parser.parse_args()
+
+ bins = args.binary.split(":")
+ nbins = len(bins)
+
+ # Generate all parameters 
+ postp_sp = gen_all()
+ print("Generated",len(postp_sp),"posts")
+
+ # Generate the namelists
+ namelist_header=gen_namelist_header(args.infile)
+ namelist_full,n= gen_namelist(postp_sp,1000,'reference.grib2')
+ if ( int(args.nparts) > 0 and nbins < 2 ) :
+  namelist_all,n = gen_namelist(postp_sp,int(args.nparts))
+ else :
+  namelist_all = []
+  n = 0
+ print("Generated",n+1,"namelists")
+ print_namelist(namelist_header+namelist_full+namelist_all,"nam_testbed")
+
+ # 
+ if args.binary != 'undef' : 
+
+  all_output = []
+  i=0
+  for bin in bins :
+    i += 1
+    output,zeros = run_gl(bin,args.infile,args.namelist,"logfile."+str(i))
+    if ( len(zeros) > 0 ) :
+     print_zeros(zeros)
+    all_output += output
+
+  print("\n","Compare output for:",bins)
+  compare_output(all_output)
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

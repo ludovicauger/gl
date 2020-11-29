@@ -9,7 +9,7 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
  USE glkind,         ONLY : jpim,jprb
  USE typez,          ONLY : geometry,grib_api_key
  USE grib_api_list,  ONLY : glist,soft_check_key,init_grib_api_key
- USE konstants,      ONLY : gravit,rair
+ USE konstants,      ONLY : gravit,rair,tzero,pfull,ps
 
  IMPLICIT NONE
 
@@ -31,9 +31,7 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
                        w_intp(geo%nlon,geo%nlat),         &
                        cloudcover(geo%nlon,geo%nlat),     &
                        precip(geo%nlon,geo%nlat),         &
-                       htli(geo%nlon,geo%nlat),           &
-                       ps(geo%nlon,geo%nlat),             &
-                       pf(geo%nlon,geo%nlat)
+                       htli(geo%nlon,geo%nlat)
 
  REAL(KIND=jprb)    :: insr(geo%nlon,geo%nlat),              &
                        inss(geo%nlon,geo%nlat),              &
@@ -77,24 +75,10 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
     t(:,:,i) = allfld(:,:,key%pos)
  ENDDO
 
- key%levtype = 'heightAboveGround'
- key%level = 0
- key%shortname = 'pres'
- CALL soft_check_key(key,readkey,nreadkey)
- ps(:,:) = allfld(:,:,key%pos)
-
 
  key%levtype = 'hybrid'
  DO i = 1,geo%nlev
-
-    key%level = i
-    afull = 0.5_jprb*(glist(gid)%ahalf(i) + glist(gid)%ahalf(i+1))
-    bfull = 0.5_jprb*(glist(gid)%bhalf(i) + glist(gid)%bhalf(i+1))
-
-    pf(:,:) = afull + bfull*ps(:,:)
-
-    zk(:,:,i) = rair/gravit * ( 0.5 * (t(:,:,geo%nlev) + t(:,:,i)) ) * log(ps(:,:)/pf(:,:))
-
+    zk(:,:,i) = rair/gravit * ( 0.5 * (t(:,:,geo%nlev) + t(:,:,i)) ) * log(ps(:,:)/pfull(:,:,i))
  ENDDO
 
  zw = ((zk - zhti)+epsilon(zhti))**(-2)
@@ -103,15 +87,15 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
     zw(:,:,i) = zw(:,:,i) / sum(zw, dim=3)
  ENDDO
 
- t_intp(:,:) = sum(zw*t, dim=1) / sum(zw, dim=1) - 273.15
- w_intp(:,:) = sum(zw*w, dim=1) / sum(zw, dim=1)
+ t_intp(:,:) = sum(zw*t, dim=3) / sum(zw, dim=3) - tzero
+ w_intp(:,:) = sum(zw*w, dim=3) / sum(zw, dim=3)
 
 
  key%shortname = 'tcc'
  key%level     = 0
  key%levtype   = 'heightAboveGround'
  key%tri       = 0
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  cloudcover = allfld(:,:,key%pos)
 
 

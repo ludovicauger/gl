@@ -9,7 +9,7 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
  USE konstants,        ONLY : rair,gravit,tlapse,refpres, &
-                              z => zz, p => pfull
+                              z => zz, p => pfull,do_maxcat
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
@@ -52,15 +52,13 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
             32500._jprb,31200._jprb,30000._jprb,28700._jprb,27500._jprb,26200._jprb, &
             25000._jprb,23700._jprb,22500._jprb,21200._jprb,20000._jprb,18700._jprb, &
             17500._jprb,16200._jprb,15000._jprb/
-
- LOGICAL, SAVE :: do_calc = .TRUE.
  !
  ! ---------------------------------------------------------------------------
  !
 
  CALL init_grib_api_key(key)
 
- IF(do_calc)THEN
+ IF(do_maxcat)THEN
 
     levtop = 7
 
@@ -184,7 +182,7 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
 
     ENDDO
 
-    do_calc = .FALSE.
+    do_maxcat = .FALSE.
 
     key%levtype = 'entireAtmosphere'
     key%level   = 0

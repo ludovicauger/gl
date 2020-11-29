@@ -40,15 +40,10 @@ SUBROUTINE prep_pressure(fid,nreadkey,allfld)
  key%level     = 000
  key%levtype   = 'heightAboveGround'
  key%tri       = 0
- CALL soft_check_key(key,readkey,nreadkey)
- IF ( key%pos == -1 ) THEN
-   WRITE(6,*)'Could not find PS'
-   CALL abort
- ENDIF
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
 
  ps(:,:) = allfld(:,:,key%pos)
  IF ( MAXVAL(ps) < 100._jprb ) ps = EXP(ps)
-
 
  ! Prepare pressure on model levels
 
@@ -79,13 +74,14 @@ SUBROUTINE prep_pressure(fid,nreadkey,allfld)
    key%shortname = 't'
    key%levtype   = 'hybrid'
    key%tri       = 000
+   key%pdtn      = 000
    key%faname    = '#'
 
    DO i=1,outgeo%nlev
 
     key%level = i
 
-    CALL soft_check_key(key,readkey,nreadkey)
+    CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
     t(:,:,i) = allfld(:,:,key%pos)
 
    ENDDO

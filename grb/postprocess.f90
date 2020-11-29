@@ -67,7 +67,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
      CASE('tcc')
 
-
         IF ( readkey(j)%level   == 2     .AND.   &
              readkey(j)%levtype == 'heightAboveGround') THEN
 
@@ -227,7 +226,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         inkey%tri       = 004 
         CALL soft_check_key(inkey,readkey(1:nreadkey_orig),nreadkey_orig)
         IF ( inkey%pos /= -1 ) THEN
-           allfld(:,:,j) = allfld(:,:,j) + allfld(:,:,inkey%pos)
+           allfld(:,:,j) = allfld(:,:,inkey%pos)
            i = i + 1
         ENDIF
 
@@ -465,17 +464,21 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
      CASE('td')
 
           !
-          ! Calculate dewpoint
+          ! Calculate 2m dewpoint
           !
 
-          CALL dewpoint(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
-
+          IF ( readkey(j)%level   == 2     .AND.          &
+               readkey(j)%levtype == 'heightAboveGround') THEN
+            IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
+            CALL dewpoint(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+          ENDIF
 
      CASE('hti')
           !
           ! Calculate Helicopter Triggered lightning Index
           !
 
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
           CALL hti(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('prtp')
@@ -573,6 +576,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           ! Calculate height of max wind speed and also u- and v-components at
           ! that height
 
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
           CALL maxwind(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('cat')
@@ -581,6 +585,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           ! Calculate index for clear air turbulence (Ellrod2 index)
           !
 
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
           CALL cat(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('cat_maxlev','cat_max','cat_b','cat_t')
@@ -599,6 +604,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           ! Calculate Brunt-Vaisala frequency
           !
 
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
           CALL bvf(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
 

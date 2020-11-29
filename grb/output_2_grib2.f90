@@ -15,7 +15,8 @@ SUBROUTINE output_2_grib2(inkey,     &
  USE typez,            ONLY : geometry,grib_api_key
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,outgeo,readkey,printlev, &
-                              packingtype,uvrelativetogrid
+                              packingtype,uvrelativetogrid, &
+                              lmakemean_output
  USE grib_api_list,    ONLY : lmakemean, print_grib_api_key
  USE grib_api, ONLY : kindofsize_t, grib_close_file,grib_copy_message, &
                       grib_get_message_size,grib_get, grib_new_from_message, &
@@ -113,6 +114,7 @@ SUBROUTINE output_2_grib2(inkey,     &
   inkey%shortname = readkey(j)%shortname
   inkey%pid       = readkey(j)%pid
   inkey%tri       = readkey(j)%tri
+  inkey%pdtn      = readkey(j)%pdtn
   inkey%levtype   = readkey(j)%levtype
   inkey%level     = readkey(j)%level
   inkey%nbit      = readkey(j)%nbit
@@ -143,27 +145,19 @@ SUBROUTINE output_2_grib2(inkey,     &
     ELSE
      CALL grib_set(out_gribid,'typeOfProcessedData',3)
     ENDIF
-     IF ( inkey%pdtn /= -1 ) THEN
-       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                     inkey%pdtn)
-     ELSE
-       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                     tri2pdtnm(inkey%tri))
-     ENDIF
+    IF ( inkey%pdtn == -1 ) inkey%pdtn=tri2pdtnm(inkey%tri)
+    CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
     CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
     CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
+
   ELSE
 
     ! Deterministic forecast or analysis
 
     CALL grib_set(out_gribid,'typeOfProcessedData',2)
-     IF ( inkey%pdtn /= -1 ) THEN
-       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                     inkey%pdtn)
-     ELSE
-       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                     tri2pdtn(inkey%tri))
-     ENDIF
+    IF ( inkey%pdtn == -1 ) inkey%pdtn=tri2pdtn(inkey%tri)
+    CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
+
   ENDIF
 
   IF ( inkey%tri == 4 ) &
@@ -175,8 +169,8 @@ SUBROUTINE output_2_grib2(inkey,     &
   CALL grib_set(out_gribid,'shortName'  ,inkey%shortname,iret)
 
   IF ( iret /= 0 ) THEN
-   WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname):', &
-   inkey%faname,inkey%pid,inkey%shortname
+   WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname,pdtn):', &
+   inkey%faname,inkey%pid,inkey%shortname,inkey%pdtn
    CYCLE
   ENDIF
 
@@ -232,12 +226,15 @@ SUBROUTINE output_2_grib2(inkey,     &
   IF ( iret /= 0 ) tosp = -1
   CALL grib_get(out_gribid,'stepType',st)
 
-  IF ( lmakemean )  THEN
+  IF ( lmakemean .OR. lmakemean_output )  THEN
       CALL calc_fld_stat(outgeo%nlon*outgeo%nlat,1, &
            allfld(:,j),rmisval,.TRUE., &
            inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss)
   ENDIF
   CALL print_grib_api_key('WRITE: ',inkey)
+  IF ( lmakemean_output ) &
+  WRITE(6,*)'COMP: ',inkey%shortname,inkey%level,inkey%levtype,inkey%pdtn, &
+                     inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss
   lprint_info = .FALSE.
   IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
   IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.

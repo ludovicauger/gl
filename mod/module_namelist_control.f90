@@ -151,6 +151,7 @@ MODULE namelist_control
                                            ! "closing" the buffer with a call to aclose
 
  LOGICAL :: lclear_mem =.FALSE.            ! Release data stored in the mem buffer
+ LOGICAL :: lmakemean_output=.FALSE.       ! Calc stats at output
 
  LOGICAL :: skipsurfex                     ! Skip conversion of the surfex
                                            ! fields in a combined FA file
@@ -210,6 +211,7 @@ MODULE namelist_control
            input_format,output_format,             &
            output_type,                            &
            clear_mem_buf,lclear_mem,               &
+           lmakemean_output,                       &
            skipsurfex,                             &
            linterp_field,                          &
            lpp_2d,lbiper,                          &

@@ -9,7 +9,8 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
  USE typez,            ONLY : geometry,grib_api_key
  USE mars,             ONLY : do_ini_mars, check_type,ini_mars
  USE grib_api_list,    ONLY : lmakemean
- USE namelist_control, ONLY : lignore_shortname,input_format
+ USE namelist_control, ONLY : lignore_shortname,input_format, &
+                              lmakemean_output
 
  IMPLICIT NONE
 
@@ -19,8 +20,8 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
  LOGICAL, OPTIONAL,  INTENT(IN) :: lheader
 
  ! Local
- CHARACTER(LEN=100) :: tmp = ' '
- CHARACTER(LEN=200) :: wrk = ' ',header = ''
+ CHARACTER(LEN=200) :: tmp = ' '
+ CHARACTER(LEN=300) :: wrk = ' ',header = ''
  INTEGER :: gv,sh,eh,sm,em,level
 
  LOGICAL, SAVE :: write_header = .TRUE.
@@ -146,7 +147,7 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
  ENDIF 
 
  ! Add min/mean/max information
- IF ( lmakemean ) THEN
+ IF ( lmakemean .OR. lmakemean_output ) THEN
     tmp = ''
     WRITE(tmp,'(4en14.3e3,I8)')key%fmin,key%fmen,key%fmax,key%fstd,&
                                key%nmiss

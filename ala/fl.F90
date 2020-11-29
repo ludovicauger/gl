@@ -82,7 +82,7 @@ SUBROUTINE fl(fid)
 
  IF (glist(fid)%allocated) DEALLOCATE(glist(fid)%key)
  ALLOCATE(glist(fid)%key(knrec-hnrec))
- 
+
  CALL lficas(iret,klun,startrec,ilen,ipos,.TRUE.) 
  CALL lficap(iret,klun,startrec,ilen,ipos,.FALSE.) 
 

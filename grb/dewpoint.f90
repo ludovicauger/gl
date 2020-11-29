@@ -34,8 +34,6 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
  
  ! ---------------------------------------------------------------------------
 
- write(*,*)'in to dewpoint, shortname= ',readkey(par_ind)%shortname
-
  !
  ! Copy 2m temp, spec hum and surface pressure
  !
@@ -47,14 +45,14 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
  key%shortname = 't'
  key%level = 002
  key%levtype = 'heightAboveGround'
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  t2m = allfld(:,:,key%pos)
 
  key%shortname = 'q'
  key%level = 002
  key%levtype = 'heightAboveGround'
  key%tri = 000  
- CALL soft_check_key(key,readkey,nreadkey)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  q2m = allfld(:,:,key%pos)
 
  rvair = 461.51_jprb
@@ -69,7 +67,7 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
        alfa = log(rvair*ps(ix,jy)*q2m(ix,jy)/c1es/(q2m(ix,jy)*(rvair-rair)+rair))
 
        td2m(ix,jy) = (c3es*tzero-c4es*alfa)/(c3es-alfa)
-       td2m(ix,jy) = min(td2m(ix,jy),t2m(ix,jy))
+       td2m(ix,jy) = MIN(td2m(ix,jy),t2m(ix,jy))
 
     ENDDO
 

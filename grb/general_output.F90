@@ -15,7 +15,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 #endif
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,packingtype,lmassage,        &
-                              uvrelativetogrid
+                              uvrelativetogrid,lmakemean_output
  USE output_control,   ONLY : call_prep
  USE grib_api_list,    ONLY : lmakemean, print_grib_api_key,fake_write
  USE grib_api,         ONLY : kindofsize_t, grib_copy_message, &
@@ -205,13 +205,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
      ELSE
       CALL grib_set(out_gribid,'typeOfProcessedData',3)
      ENDIF
-     IF ( inkey%pdtn /= -1 ) THEN
-       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                     inkey%pdtn)
-     ELSE
-       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                     tri2pdtnm(inkey%tri))
-     ENDIF
+     IF ( inkey%pdtn == -1 ) inkey%pdtn=tri2pdtnm(inkey%tri)
+     CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
      CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
      CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
     ELSE
@@ -219,13 +214,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
      ! Deterministic forecast or analysis
 
      CALL grib_set(out_gribid,'typeOfProcessedData',2)
-     IF ( inkey%pdtn /= -1 ) THEN
-       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                     inkey%pdtn)
-     ELSE
-       CALL grib_set(out_gribid,'productDefinitionTemplateNumber', &
-                     tri2pdtn(inkey%tri))
-     ENDIF
+     IF ( inkey%pdtn == -1 ) inkey%pdtn=tri2pdtn(inkey%tri)
+     CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
     ENDIF
 
     IF ( inkey%tri == 4 ) &
@@ -250,8 +240,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
        '||', inkey%pid,'||', -1 ,'||',-1,'||',-1,'||', inkey%level, &
        '||','-','||',inkey%unit,'||',inkey%desc,'||'
       ELSE
-       WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname):', &
-       inkey%faname,inkey%pid,inkey%shortname
+       WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname,pdtn):', &
+       inkey%faname,inkey%pid,inkey%shortname,inkey%pdtn
       ENDIF
 
       CALL grib_release(out_gribid)
@@ -326,10 +316,13 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
        '||', inkey%pid,'||',d,'||',pc,'||',pn,'||', inkey%level, &
        '||',st,'||',inkey%unit,'||',inkey%desc,'||'
     ELSE
-      IF ( lmakemean ) &
+      IF ( lmakemean .OR. lmakemean_output ) &
       CALL calc_fld_stat(ogeo%nlon*ogeo%nlat,1, &
            ofld,rmisval,.TRUE., &
            inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss)
+      IF ( lmakemean_output ) &
+      WRITE(6,*)'COMP: ',inkey%shortname,inkey%level,inkey%levtype,inkey%pdtn, &
+                         inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss
       CALL print_grib_api_key('WRITE: ',inkey)
       CALL grib_write(out_gribid,gunit)
     ENDIF

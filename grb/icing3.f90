@@ -9,7 +9,7 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
- USE konstants,        ONLY : zz,pfull
+ USE konstants,        ONLY : zz,pfull,do_icing
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
@@ -36,8 +36,6 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb) :: lamdar, lamdas, lamdag
 
  LOGICAL :: lsnow
-
- LOGICAL, SAVE :: do_calc = .TRUE.
 
  REAL(KIND=jprb), TARGET    :: &
                         cw(geo%nlon,geo%nlat,geo%nlev),     &
@@ -66,7 +64,7 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
 
  CALL init_grib_api_key(key)
 
- IF(do_calc)THEN
+ IF(do_icing)THEN
 
     xccr = 8.e6_jprb
     xccs = 5.0_jprb
@@ -345,7 +343,7 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
     IF ( key%pos /= -1 ) &
     allfld(:,:,key%pos) = top(:,:)
 
-    do_calc = .FALSE.
+    do_icing = .FALSE.
 
  ENDIF
 
