@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 
 
+import time
 import sys
 import re
 import argparse
 import os
 import subprocess
+import random
 
 ###########################################################
 
@@ -66,13 +68,11 @@ def gen_all() :
  postp_sp = expand_par_list(postp_sp,hag_tri_4,[0],hag,4)
  postp_sp = expand_par_list(postp_sp,maxw_par,[0],mxw)
  postp_sp = expand_par_list(postp_sp,eta_par,[0],eta)
- postp_sp = expand_par_list(postp_sp,['cb38'],[3],eta)
+ postp_sp = expand_par_list(postp_sp,['cb38'],[3],hag)
  postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','pres'],[100,500,5000],hag)
- postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','pres'],[4000,20000],hap)
+ #postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','pres'],[4000,20000],hap)
  postp_sp = expand_par_list(postp_sp,['ws','wdir','td','w','r','pres','z'],[1,20,60],hbd)
  postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','z','gh'],[100,200,500,950],pre)
-
- #postp_sp = expand_par_list({},['td','gh','tcc'],[100,200,500,950],pre)
 
  return postp_sp
 
@@ -82,6 +82,9 @@ def gen_all() :
 
 def gen_namelist(sp,n,outfile='undef') :
 
+ x = [i for i in range(len(sp))]
+ random.shuffle(x)
+
  if outfile == 'undef' :
   rename = True
  else :
@@ -90,7 +93,8 @@ def gen_namelist(sp,n,outfile='undef') :
  namelist = []
  i=0
  j=0
- for cnt in sp :
+
+ for cnt in x :
    if i%n == 0 : 
     if j > 0 :
      #print(" generate namelist for:",outfile,i)
@@ -98,9 +102,9 @@ def gen_namelist(sp,n,outfile='undef') :
     i=0
     j += 1
     if rename :
-     outfile=" OUTFILE='output_"+str(j)+".grib2',"
+     outfile=" OUTFILE='GL_TESTBED/output_"+str(j)+".grib2',"
     else :
-     outfile=" OUTFILE='"+outfile+"',"
+     outfile=" OUTFILE='GL_TESTBED/"+outfile+"',"
 
     namelist.append('&naminterp')
     namelist.append(" CAPE_VERSION=1,")
@@ -125,15 +129,24 @@ def gen_namelist(sp,n,outfile='undef') :
 ###########################################################
 ###########################################################
 
-def print_namelist(namelist,file) :
+def print_namelist(namelist,i) :
+
+ dir  = "gl_testbed_"+str(i)
+ file = "nam_gl_testbed_"+str(i)
+
+ if not os.path.exists(dir):
+    os.mkdir(dir)
 
  final = []
  for x in namelist :
-  final.append(x+'\n')
+  y=x.replace("GL_TESTBED",dir)
+  final.append(y+'\n')
 
  f = open(file,'w')
  f.writelines(final)
  f.close()
+
+ return file
 
 ###########################################################
 ###########################################################
@@ -150,7 +163,7 @@ def gen_namelist_header(infile) :
  fullco = ["&naminterp",
            " INPUT_FORMAT='MEMORY',",
            " OUTPUT_FORMAT='GRIB2'",
-           " OUTFILE='plain_convert.grib2',",
+           " OUTFILE='GL_TESTBED/plain_convert.grib2',",
            " LMAKEMEAN_OUTPUT=T,",
            "/"]
 
@@ -163,7 +176,6 @@ def gen_namelist_header(infile) :
 def run_gl(binpath,infile,outfile,logfile) :
 
  glcmd = [binpath,'-n',outfile,'-p',infile]
- #glcmd = ['cat','logme']
  print(" Running:",' '.join(glcmd))
  cmd = subprocess.Popen(glcmd, stdout=subprocess.PIPE)
  cmd_out, cmd_err = cmd.communicate()
@@ -264,6 +276,8 @@ def main(argv) :
  print("Generated",len(postp_sp),"posts")
 
  # Generate the namelists
+ seed = int(time.time())
+ random.seed(seed)
  namelist_header=gen_namelist_header(args.infile)
  namelist_full,n= gen_namelist(postp_sp,1000,'reference.grib2')
  if ( int(args.nparts) > 0 and nbins < 2 ) :
@@ -271,8 +285,7 @@ def main(argv) :
  else :
   namelist_all = []
   n = 0
- print("Generated",n+1,"namelists")
- print_namelist(namelist_header+namelist_full+namelist_all,"nam_testbed")
+ print("Generated",n+1,"namelists with seed",seed)
 
  # 
  if args.binary != 'undef' : 
@@ -281,7 +294,8 @@ def main(argv) :
   i=0
   for bin in bins :
     i += 1
-    output,zeros = run_gl(bin,args.infile,args.namelist,"logfile."+str(i))
+    namelist_file = print_namelist(namelist_header+namelist_full+namelist_all,i)
+    output,zeros = run_gl(bin,args.infile,namelist_file,"logfile."+str(i))
     if ( len(zeros) > 0 ) :
      print_zeros(zeros)
     all_output += output
