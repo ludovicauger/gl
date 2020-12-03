@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 
+#
+# Tool for comparison of gl postprocessing output 
+# Ulf Andrae, SMHI, 2020
+#
 
 import time
 import sys
@@ -267,9 +271,13 @@ def main(argv) :
         sys.exit(1)
 
  args = parser.parse_args()
-
  bins = args.binary.split(":")
  nbins = len(bins)
+
+ print("\n","Argument summary:")
+ print("  Number of sub namelists:",args.nparts)
+ print("  Binaries:",args.binary)
+ print("  Infile:",args.infile,"\n")
 
  # Generate all parameters 
  postp_sp = gen_all()

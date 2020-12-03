@@ -9,7 +9,7 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
  USE glkind,         ONLY : jpim,jprb
  USE typez,          ONLY : geometry,grib_api_key
  USE grib_api_list,  ONLY : glist,soft_check_key,init_grib_api_key
- USE konstants,      ONLY : gravit,rair,tzero,pfull,ps
+ USE konstants,      ONLY : gravit,rair,tzero,pfull,ps,zz
 
  IMPLICIT NONE
 
@@ -75,13 +75,14 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
     t(:,:,i) = allfld(:,:,key%pos)
  ENDDO
 
+ ! Use pre calculated zz instead of zk
+ !key%levtype = 'hybrid'
+ !DO i = 1,geo%nlev
+ !   zk(:,:,i) = rair/gravit * ( 0.5 * (t(:,:,geo%nlev) + t(:,:,i)) ) * log(ps(:,:)/pfull(:,:,i))
+ !   WRITE(6,*)i,'MAXVAL(zk,zz):',MAXVAL(zk(:,:,i)),MAXVAL(zz(:,:,i))
+ !ENDDO
 
- key%levtype = 'hybrid'
- DO i = 1,geo%nlev
-    zk(:,:,i) = rair/gravit * ( 0.5 * (t(:,:,geo%nlev) + t(:,:,i)) ) * log(ps(:,:)/pfull(:,:,i))
- ENDDO
-
- zw = ((zk - zhti)+epsilon(zhti))**(-2)
+ zw = ((zz - zhti)+epsilon(zhti))**(-2)
 
  DO i = 1,geo%nlev
     zw(:,:,i) = zw(:,:,i) / sum(zw, dim=3)

@@ -191,11 +191,6 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
  ENDDO
 
- IF ( npar > 0 ) THEN
-  IF ( printlev > 0 ) WRITE(6,*)'Added extra postp variables:',parname(1:npar)
-  ALLOCATE(xx(geo%nlon,geo%nlat,geo%nlev,npar))
- ENDIF
-
  !
  ! Find ps, fis and t2m 
  !
@@ -210,8 +205,10 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
    key%shortname = 'lnsp'
    key%level     = 1
    key%levtype   = 'hybrid'
-   CALL soft_check_key(key,readkey,nreadkey_orig,.TRUE.)
+   CALL soft_check_key(key,readkey,nreadkey_orig)
  ENDIF
+
+ IF ( key%pos == -1 ) RETURN
 
  ALLOCATE(ps(geo%nlon,geo%nlat))
 
@@ -219,7 +216,6 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  IF ( printlev > 1 ) WRITE(6,*)'Found ps as:',key%pos
  IF ( MAXVAL(ps) < 100._jprb ) ps = EXP(ps)
 
- ALLOCATE(fis(geo%nlon,geo%nlat))
  key%tri       = -1
  key%pdtn      = -1
  key%endstep   = -1
@@ -236,14 +232,18 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  IF ( key%pos == -1 ) THEN
   key%level     = 0
   key%levtype   = 'surface'
-  CALL soft_check_key(key,readkey,nreadkey_orig,.TRUE.)
+  CALL soft_check_key(key,readkey,nreadkey_orig,.FALSE.)
+ ENDIF
+
+ IF ( key%pos == -1 ) THEN
+  DEALLOCATE(ps)
+  RETURN
  ENDIF
 
  gp_ind=key%pos
+ ALLOCATE(fis(geo%nlon,geo%nlat))
  fis(:,:) = allfld(:,:,key%pos)
  IF ( printlev > 1 ) WRITE(6,*)'Found fis as:',key%pos
-
- ALLOCATE(t2m(geo%nlon,geo%nlat))
 
  key%tri       = -1
  key%pdtn      = -1
@@ -263,9 +263,15 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     key%shortname = 't'
     key%level     = geo%nlev
     key%levtype   = 'hybrid'
-    CALL soft_check_key(key,readkey,nreadkey_orig,.TRUE.)
+    CALL soft_check_key(key,readkey,nreadkey_orig,.FALSE.)
  ENDIF 
 
+ IF ( key%pos == -1 ) THEN
+  DEALLOCATE(ps,fis)
+  RETURN
+ ENDIF
+
+ ALLOCATE(t2m(geo%nlon,geo%nlat))
  t2m(:,:) = allfld(:,:,key%pos)
  IF ( printlev > 1 ) WRITE(6,*)'Found t2m as:',key%pos
 
@@ -311,6 +317,11 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     !
     ! Extract the rest of the variables
     !
+
+    IF ( npar > 0 ) THEN
+     IF ( printlev > 0 ) WRITE(6,*)'Added extra postp variables:',parname(1:npar)
+     ALLOCATE(xx(geo%nlon,geo%nlat,geo%nlev,npar))
+    ENDIF
 
     DO ii=1,npar
        key%shortname = parname(ii)
