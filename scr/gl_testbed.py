@@ -13,6 +13,12 @@ import os
 import subprocess
 import random
 
+
+# Global constans
+global eps,vlev
+eps  = 1.e-12
+vlev = 1 
+
 ###########################################################
 
 def expand_par_list(dict,list,levels,lvt,tri=0) :
@@ -64,19 +70,27 @@ def gen_all() :
  postp_sp = expand_par_list(postp_sp,['ws','wdir'],[10],hag)
  postp_sp = expand_par_list(postp_sp,['fg'],[10],hag,2)
  postp_sp = expand_par_list(postp_sp,['td'],[2],hag)
- postp_sp = expand_par_list(postp_sp,['icei2'],[150,750,4500,6000],hag)
+ postp_sp = expand_par_list(postp_sp,['icei2'],[150,750,5000],hag)
  postp_sp = expand_par_list(postp_sp,['cat'],[5000,7500],hag)
  postp_sp = expand_par_list(postp_sp,['bvf'],[9144],hag)
- postp_sp = expand_par_list(postp_sp,['z','h'],[0],has)
  postp_sp = expand_par_list(postp_sp,hag_lvl_0,[0],hag)
  postp_sp = expand_par_list(postp_sp,hag_tri_4,[0],hag,4)
  postp_sp = expand_par_list(postp_sp,maxw_par,[0],mxw)
  postp_sp = expand_par_list(postp_sp,eta_par,[0],eta)
  postp_sp = expand_par_list(postp_sp,['cb38'],[3],hag)
  postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','pres'],[100,500,5000],hag)
- #postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','pres'],[4000,20000],hap)
  postp_sp = expand_par_list(postp_sp,['ws','wdir','td','w','r','pres','z'],[1,20,60],hbd)
- postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','z','gh'],[100,200,500,950],pre)
+ postp_sp = expand_par_list(postp_sp,['td','w','q','r','t','z','gh'],[100,500,950],pre)
+ postp_sp = expand_par_list(postp_sp,['tcc'],[500,950],pre)
+
+ if vlev > 1 :
+  print("\n","Parameter summary (name,levtype,leve,tri):")
+  for x in postp_sp :
+    print('   {0:10} {1:20} {2:8} {3:5}'.format(
+          postp_sp[x]['par'],
+          postp_sp[x]['tol'],
+          postp_sp[x]['lev'],
+          postp_sp[x]['tri']))
 
  return postp_sp
 
@@ -138,8 +152,11 @@ def print_namelist(namelist,i) :
  dir  = "gl_testbed_"+str(i)
  file = "nam_gl_testbed_"+str(i)
 
- if not os.path.exists(dir):
+ 
+ if not os.path.exists(dir) and i > 0:
     os.mkdir(dir)
+ else:
+    print(" printed namelist:",file)
 
  final = []
  for x in namelist :
@@ -199,9 +216,11 @@ def run_gl(binpath,infile,outfile,logfile) :
      vals = []
      for x in lst[-5:-1] :
          vals.append(float(x))
-     vals.append(int(lst[-1]))
-     if sum(vals) == 0.0 :
+     if  sum(vals) == 0.0 or \
+        (abs(vals[0]-vals[1])< eps and \
+         abs(vals[1]-vals[2])< eps ) :
        zeros[tag] = vals
+     vals.append(int(lst[-1]))
      output.append([tag,vals])
 
  f = open(logfile,'w')
@@ -234,7 +253,7 @@ def compare_output(output) :
      l += 1
      diff = False
      for k, val in enumerate(valsi):
-      diff = ( abs(val-valsj[k]) > 1.e-12 or diff )
+      diff = ( abs(val-valsj[k]) > eps or diff )
      if diff :
        d += 1
        print(tagi)
@@ -243,7 +262,7 @@ def compare_output(output) :
     j += 1
   i += 1
  
- print("Found",d,"differences out of",l,"possible") 
+ print("  Found",d,"differences out of",l,"possible") 
 
 ###########################################################
 ###########################################################
@@ -251,9 +270,9 @@ def compare_output(output) :
 
 def print_zeros(z) :
 
- print("\n","Fields with all zeros")
+ print("\n","Fields with all equal")
  for x in z :
-   print(" ",x)
+   print(" ",x,z[x])
 
 ###########################################################
 ###########################################################
@@ -261,10 +280,13 @@ def print_zeros(z) :
 
 def main(argv) :
 
+ global vlev
+
  parser = argparse.ArgumentParser(description='Gl testbed for postprocessing of variables')
  parser.add_argument('-f',dest="infile",help='Input file',required=True)
  parser.add_argument('-b',dest="binary",help='Path to binary/binaries',default='undef',required=False)
- parser.add_argument('-n',dest="nparts",help='Number of sub namelists',default=0,required=False)
+ parser.add_argument('-n',dest="ntasks",help='Tasks per namelist loop',default=0,required=False)
+ parser.add_argument('-v',dest="vlev",help='Change verbosity level [0-2]',default=1,required=False)
 
  if len(argv) == 1:
         parser.print_help()
@@ -273,11 +295,13 @@ def main(argv) :
  args = parser.parse_args()
  bins = args.binary.split(":")
  nbins = len(bins)
+ vlev = int(args.vlev)
 
- print("\n","Argument summary:")
- print("  Number of sub namelists:",args.nparts)
- print("  Binaries:",args.binary)
- print("  Infile:",args.infile,"\n")
+ if vlev > 0 :
+  print("\n","Argument summary:")
+  print("  Ntasks   :",args.ntasks)
+  print("  Binaries :",args.binary)
+  print("  Infile   :",args.infile,"\n")
 
  # Generate all parameters 
  postp_sp = gen_all()
@@ -288,8 +312,8 @@ def main(argv) :
  random.seed(seed)
  namelist_header=gen_namelist_header(args.infile)
  namelist_full,n= gen_namelist(postp_sp,1000,'reference.grib2')
- if ( int(args.nparts) > 0 and nbins < 2 ) :
-  namelist_all,n = gen_namelist(postp_sp,int(args.nparts))
+ if ( int(args.ntasks) > 0 and nbins < 2 ) :
+  namelist_all,n = gen_namelist(postp_sp,int(args.ntasks))
  else :
   namelist_all = []
   n = 0
@@ -310,6 +334,9 @@ def main(argv) :
 
   print("\n","Compare output for:",bins)
   compare_output(all_output)
+
+ else :
+  print_namelist(namelist_header+namelist_full+namelist_all,0)
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

@@ -1,4 +1,4 @@
-SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
+SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
 
  ! 
  ! calculate maximum icing index based on icegrowth on a cylinder
@@ -9,7 +9,7 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
- USE konstants,        ONLY : zz,pfull,do_icing
+ USE konstants,        ONLY : zz,pfull,do_icing,tzero
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
@@ -20,13 +20,13 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
       'rain_cond','snow_cond','grpl_cond'/)
 
  ! Input
- INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey
+ INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey,levtop
  TYPE(grib_api_key), INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry),     INTENT(IN   ) :: geo
  REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,j,jx,jy,jk,levtop,modlev(geo%nlon,geo%nlat)
+ INTEGER(KIND=jpim) :: i,j,jx,jy,jk,modlev(geo%nlon,geo%nlat)
  INTEGER(KIND=jpim) :: numnull
 
  REAL(KIND=jprb) :: Dstart, dt, ice_start, rho_it_start, weps, lwc, Nd, ff, ice_diam, ice_growth
@@ -36,22 +36,19 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb) :: lamdar, lamdas, lamdag
 
  LOGICAL :: lsnow
+ REAL(KIND=jprb), SAVE, ALLOCATABLE, DIMENSION(:,:)  :: max_growth, maxlev, base, top
 
  REAL(KIND=jprb), TARGET    :: &
-                        cw(geo%nlon,geo%nlat,geo%nlev),     &
-                      rain(geo%nlon,geo%nlat,geo%nlev),     &
-                        ci(geo%nlon,geo%nlat,geo%nlev),     &
-                      snow(geo%nlon,geo%nlat,geo%nlev),     &
-                   graupel(geo%nlon,geo%nlat,geo%nlev),     &
-                         t(geo%nlon,geo%nlat,geo%nlev),     &
-                         q(geo%nlon,geo%nlat,geo%nlev),     &
-                         p(geo%nlon,geo%nlat,geo%nlev),     &
-                       rho(geo%nlon,geo%nlat,geo%nlev),     &
-                max_growth(geo%nlon,geo%nlat),              &
-                    maxlev(geo%nlon,geo%nlat),              &
-                      base(geo%nlon,geo%nlat),              &
-                       top(geo%nlon,geo%nlat),              &
-                  icingind(geo%nlon,geo%nlat,geo%nlev)
+                        cw(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                      rain(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                        ci(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                      snow(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                   graupel(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                         t(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                         q(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                         p(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                       rho(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                  icingind(geo%nlon,geo%nlat,levtop:geo%nlev)
 
  TYPE(grib_api_key)  :: key
  REAL(KIND=jprb), POINTER :: fpoint(:,:)
@@ -65,6 +62,12 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
  CALL init_grib_api_key(key)
 
  IF(do_icing)THEN
+
+   IF (ALLOCATED(max_growth)) DEALLOCATE(max_growth,maxlev,base,top)
+   ALLOCATE(max_growth(geo%nlon,geo%nlat),              &
+                maxlev(geo%nlon,geo%nlat),              &
+                  base(geo%nlon,geo%nlat),              &
+                   top(geo%nlon,geo%nlat))
 
     xccr = 8.e6_jprb
     xccs = 5.0_jprb
@@ -88,10 +91,8 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
     xbeta1 = 0.6_jprb
     xbeta2 = 0.639_jprb
 
-    levtop = 17
-
     key%levtype = 'hybrid'
-    key%tri = 000
+    key%tri     = 000
 
     DO j = 1,maxpar
      DO i = levtop,geo%nlev
@@ -116,7 +117,7 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
         fpoint => graupel(:,:,i)
        END SELECT
 
-       CALL soft_check_key(key,readkey,nreadkey)
+       CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
        IF ( key%pos /= -1 ) THEN
          fpoint = allfld(:,:,key%pos)
        ELSE
@@ -126,6 +127,7 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
 
      ENDDO
     ENDDO
+
 
     DO jk = levtop,geo%nlev
        rho(:,:,jk) = pfull(:,:,jk)/(t(:,:,jk) * 287._jprb)
@@ -138,8 +140,8 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
     max_growth(:,:) = 0._jprb
     modlev(:,:) = 0
 
-    t = t - 273.15
-    p = pfull * 0.01
+    t = t - 273.15_jprb
+    p(:,:,:) = pfull(:,:,levtop:geo%nlev) * 0.01_jprb
 
     WHERE(cw      < 1.e-10_jprb ) cw = 0.0_jprb
     WHERE(ci      < 1.e-10_jprb ) ci = 0.0_jprb
@@ -319,33 +321,27 @@ SUBROUTINE icing3(par_ind,nreadkey,readkey,geo,allfld)
     ENDDO
 !$omp end parallel do
 
-    key%levtype = 'entireAtmosphere'
-    key%level   = 0
-    key%tri     = 0
-
-    key%shortname = 'lmxice'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = maxlev(:,:)
-
-    key%shortname = 'mxicegr'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = max_growth(:,:)
-
-    key%shortname = 'blice'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = base(:,:)
-
-    key%shortname = 'tlice'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = top(:,:)
-
     do_icing = .FALSE.
 
  ENDIF
+
+ SELECT CASE(readkey(par_ind)%shortname)
+
+   CASE('lmxice')
+    allfld(:,:,par_ind) = maxlev(:,:)
+   CASE('mxicegr')
+    allfld(:,:,par_ind) = max_growth(:,:)
+   CASE('blice')
+    allfld(:,:,par_ind) = base(:,:)
+   CASE('tlice')
+    allfld(:,:,par_ind) = top(:,:)
+   CASE DEFAULT
+    allfld(:,:,par_ind) = rmisval
+
+ END SELECT
+
+ 
+
 
  RETURN
 

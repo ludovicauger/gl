@@ -103,6 +103,8 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
     allfld(:,:,par_ind) = umax(:,:)
   CASE('maxvcol')
     allfld(:,:,par_ind) = vmax(:,:)
+  CASE DEFAULT
+    allfld(:,:,par_ind) = rmisval
 
  END SELECT
 

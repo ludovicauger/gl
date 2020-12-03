@@ -568,7 +568,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           !
 
           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
-          CALL icing3(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+          CALL icing3(j,nreadkey,17,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('lmxws','maxucol','maxvcol')
 

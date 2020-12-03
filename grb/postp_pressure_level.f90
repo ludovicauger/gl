@@ -284,6 +284,11 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  ! Find appropriate atmospheric fields
  !
 
+ IF ( npar > 0 ) THEN
+   IF ( printlev > 0 ) WRITE(6,*)'Added extra postp variables:',parname(1:npar)
+   ALLOCATE(xx(geo%nlon,geo%nlat,geo%nlev,npar))
+ ENDIF
+
  key%levtype = 'hybrid'
 
  DO i=geo%nlev,1,-1
@@ -317,11 +322,6 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     !
     ! Extract the rest of the variables
     !
-
-    IF ( npar > 0 ) THEN
-     IF ( printlev > 0 ) WRITE(6,*)'Added extra postp variables:',parname(1:npar)
-     ALLOCATE(xx(geo%nlon,geo%nlat,geo%nlev,npar))
-    ENDIF
 
     DO ii=1,npar
        key%shortname = parname(ii)
