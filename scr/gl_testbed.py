@@ -268,9 +268,9 @@ def compare_output(output) :
 ###########################################################
 ###########################################################
 
-def print_zeros(z) :
+def print_equal(z) :
 
- print("\n","Fields with all equal")
+ print("\n","Fields with all equal (min,ave,max,stdv,nmiss)")
  for x in z :
    print(" ",x,z[x])
 
@@ -329,7 +329,7 @@ def main(argv) :
     namelist_file = print_namelist(namelist_header+namelist_full+namelist_all,i)
     output,zeros = run_gl(bin,args.infile,namelist_file,"logfile."+str(i))
     if ( len(zeros) > 0 ) :
-     print_zeros(zeros)
+     print_equal(zeros)
     all_output += output
 
   print("\n","Compare output for:",bins)
