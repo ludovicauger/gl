@@ -479,7 +479,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           !
 
           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
-          CALL hti(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+          CALL hti(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('prtp')
 
@@ -533,7 +533,8 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           ! Calculate boundary layer height
           !
 
-          CALL boundary_layer_height(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
+          CALL boundary_layer_height(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('icei2')
  

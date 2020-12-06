@@ -21,14 +21,10 @@ SUBROUTINE incr_to_bg(nreadkey,npppkey,outgeo,allfld)
 
  INTEGER(KIND=jpim), INTENT(IN) :: nreadkey,npppkey
  TYPE(geometry),     INTENT(IN) :: outgeo
- REAL(KIND=jprb),    INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ REAL(KIND=jprb),    INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,j,k,nwrites,nwritee,nwritet
- REAL(KIND=jprb) :: tmp(outgeo%nlon,outgeo%nlat)
- LOGICAL :: append
- CHARACTER(LEN=20) :: txt
-
+ INTEGER(KIND=jpim) ::  i
  TYPE(grib_api_head), POINTER :: mem => NULL()
  TYPE(grib_api_key) :: key
 

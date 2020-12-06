@@ -233,8 +233,9 @@ SUBROUTINE output_2_grib2(inkey,     &
   ENDIF
   CALL print_grib_api_key('WRITE: ',inkey)
   IF ( lmakemean_output ) &
-  WRITE(6,*)'COMP: ',inkey%shortname,inkey%level,inkey%levtype,inkey%pdtn, &
-                     inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss
+  WRITE(6,'(1X,A5,A15,I10,1X,A25,I4,4en18.7e3,1X,I10)')'COMP: ', &
+    TRIM(inkey%shortname),inkey%level,TRIM(inkey%levtype),inkey%pdtn, &
+    inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss
   lprint_info = .FALSE.
   IF ( TRIM(inkey%levtype) == 'hybrid' .AND. inkey%level /= 1 ) lprint_info = .FALSE.
   IF ( TRIM(inkey%levtype) == 'isobaricInhPa' .AND. inkey%level /= 500 ) lprint_info = .FALSE.

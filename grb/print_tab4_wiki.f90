@@ -23,11 +23,6 @@ SUBROUTINE print_tab4wiki(config)
 
   REAL(KIND=jprb) :: fld(ngp*ngp)
 
-  CHARACTER(LEN=2 ) :: cwrk
-  CHARACTER(LEN=30) :: fname,d,st,pn,pc
-
-  LOGICAL :: stat_file_found
-
   TYPE(grib_api_key) :: key
   TYPE(geometry) :: geo
 

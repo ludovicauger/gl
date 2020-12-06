@@ -72,7 +72,7 @@ SUBROUTINE massage1d(key,fld)
  
  REAL(KIND=jprb), POINTER :: wrk(:,:) => NULL()
  REAL(KIND=jprb) :: tmp(outgeo%nlon,outgeo%nlat) 
- INTEGER(KIND=jpim) :: i,npt
+ INTEGER(KIND=jpim) :: npt
  LOGICAL :: lfix
 
  npt = outgeo%nlon*outgeo%nlat

@@ -222,7 +222,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
     write(6,*) 'Using etaeta algorithm: 2 ("pvs")'
 #ifdef ALADIN
     CALL etaeta_pvs(intpgeo%nlon,intpgeo%nlat,nsca,       &
-             'A',intpgeo%dlon,intpgeo%dlat,               &
+             intpgeo%dlon,intpgeo%dlat,                   &
              nlevin,inafull,inbfull,fiin,psin,            &
              tin,uin,vin,qin,mlev_scain,                  &
              intpgeo%nlev,outafull,outbfull,              &

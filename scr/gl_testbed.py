@@ -79,7 +79,8 @@ def gen_all() :
  postp_sp = expand_par_list(postp_sp,eta_par,[0],eta)
  postp_sp = expand_par_list(postp_sp,['cb38'],[3],hag)
  postp_sp = expand_par_list(postp_sp,['td','w','q','r','tcc','t','pres'],[100,500,5000],hag)
- postp_sp = expand_par_list(postp_sp,['ws','wdir','td','w','r','pres','z'],[1,20,60],hbd)
+ postp_sp = expand_par_list(postp_sp,['ws','wdir','td','w','r','z'],[1,20,60],hbd)
+ postp_sp = expand_par_list(postp_sp,['pres'],[20,60],hbd)
  postp_sp = expand_par_list(postp_sp,['td','w','q','r','t','z','gh'],[100,500,950],pre)
  postp_sp = expand_par_list(postp_sp,['tcc'],[500,950],pre)
 

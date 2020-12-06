@@ -321,8 +321,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
            ofld,rmisval,.TRUE., &
            inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss)
       IF ( lmakemean_output ) &
-      WRITE(6,*)'COMP: ',inkey%shortname,inkey%level,inkey%levtype,inkey%pdtn, &
-                         inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss
+      WRITE(6,'(1X,A5,A15,I10,1X,A25,I4,4en18.7e3,1X,I10)')'COMP: ', &
+        TRIM(inkey%shortname),inkey%level,TRIM(inkey%levtype),inkey%pdtn, &
+        inkey%fmin,inkey%fmen,inkey%fmax,inkey%fstd,inkey%nmiss
       CALL print_grib_api_key('WRITE: ',inkey)
       CALL grib_write(out_gribid,gunit)
     ENDIF

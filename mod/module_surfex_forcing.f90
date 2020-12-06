@@ -598,7 +598,6 @@ function idat2c(kd)
 end function
 
 subroutine convert2dto1d(nx,ny,field_in,field)
-  use namelist_control, only : printlev
 
   implicit none
   integer(KIND=jpim),INTENT(IN)                :: nx,ny

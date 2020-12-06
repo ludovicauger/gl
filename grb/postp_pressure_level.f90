@@ -24,10 +24,9 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  REAL(KIND=jprb),TARGET, INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,j,ii,npar,     &
+ INTEGER(KIND=jpim) :: i,ii,npar,       &
             parpos(nreadkey),           &
-            mslp_ind,vd_ind,u_ind,      &
-            v_ind,gp_ind,               &
+            mslp_ind,gp_ind,            &
             nreadkey_orig
 
  INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
@@ -37,10 +36,6 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
    fis(:,:),             &
    shp(:,:),             &
     ps(:,:),             &
-    w1(:,:),             &
-    w2(:,:),             &
-  dzdx(:,:),             &
-  dzdy(:,:),             &
    t2m(:,:),             &
      t(:,:,:),           &
      w(:,:,:),           &
@@ -277,7 +272,8 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
  IF ( do_w ) THEN
    IF ( .NOT. ALLOCATED(w)) ALLOCATE(w(geo%nlon,geo%nlat,geo%nlev))
-   CALL vert_vel(key,nreadkey_orig,readkey,geo,allfld,w)
+   CALL vert_vel(nreadkey_orig,readkey(1:nreadkey_orig),geo, &
+                 allfld(:,:,1:nreadkey_orig),w)
  ENDIF
 
  !
