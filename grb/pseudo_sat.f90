@@ -36,14 +36,14 @@ SUBROUTINE pseudo_sat(LCI,NLEV,NLON,NLAT,        &
 !-----------------------------------------------------------------------
 ! Parameters for the pseudo satellite images
 !
-      REAL(KIND=jprb) ZIRCST,ZWVCST,ZVSCST,ZFICE
+      REAL(KIND=jprb) ZIRCST,ZVSCST,ZFICE
       REAL(KIND=jprb) ZSATVAR
 !
 !
 
 ! Constants for pseudo satellite images
 !
-      DATA ZIRCST,ZWVCST,ZVSCST/0.5_jprb,3._jprb,1._jprb/
+      DATA ZIRCST,ZVSCST/0.5_jprb,1._jprb/
 !
 !----------------------------------------------------------------------
 

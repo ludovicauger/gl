@@ -340,43 +340,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     readkey(:)%nbit = outkey%nbit
  ENDIF
 
- IF ( npppkey > 0 ) THEN
-
-   !
-   ! Check if postp_pressure_levels should be called
-   !
-
-   DO j=1,npppkey
-    ! No post-processing of pressure levels for lfi files only having surface/soil fields
-    if ((TRIM(input_format) == 'LFI') .or. (TRIM(input_format) == 'lfi')) EXIT
-    k=j+nreadkey
-
-    do_plev = ( ( readkey(k)%levtype == 'heightAboveGroundHighPrecision' .OR.      &
-                ( readkey(k)%levtype == 'heightAboveSea' .AND. &
-                  readkey(k)%level   /= 0 ) .OR.      &
-                ( readkey(k)%levtype == 'heightAboveGround' .AND. &
-                  readkey(k)%level   /= 0 ) .OR.      &
-                  readkey(k)%shortname == 'h'  .OR.      &
-                  readkey(k)%shortname == 'z'  .OR.      &
-                  readkey(k)%shortname == 'td' .OR.      &
-                  readkey(k)%shortname == 'r'  .OR.      &
-                  readkey(k)%shortname == 'w'  .OR.      &
-                ( readkey(k)%shortname == 'pres' .AND.     &  
-                  readkey(k)%level == 000 .AND.     &  
-                  readkey(k)%levtype == 'heightAboveSea' ).OR.     &
-                  readkey(k)%levtype == 'isobaricInhPa' ) .AND.    &
-                .NOT. (readkey(k)%shortname == 'wdir'  .OR. &
-                       readkey(k)%shortname == 'fg'    .OR. &
-                       readkey(k)%shortname == 'cb38'  .OR. &
-                       readkey(k)%shortname == 'bvf'   .OR. &
-                       readkey(k)%shortname == 'icei2' .OR. &
-                       readkey(k)%shortname == 'ws'))
-
-    IF ( do_plev ) EXIT
-
-   ENDDO
-
- ENDIF
+  do_plev = ( npppkey > 0 )
 
  CALL get_pid(maxkey,nreadkey,npppkey,readkey,glist(gid)%geo)
 

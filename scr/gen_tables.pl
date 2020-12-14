@@ -1,5 +1,7 @@
 #!/usr/bin/perl -w
 
+push @INC, ".";
+
 use File::Path ;;
  #use harmonie_grib1_2_grib2 ;
  #use hirlam_grib1_2_grib2 ;
@@ -25,7 +27,7 @@ for $conf (@ARGV) {
 
  %grib1_table = () ;
  print "$conf \n";
- eval("use $conf" );
+ eval "use $conf; 1" or die "$conf is not available in @INC";
 
  @test =('indicatorOfParameter') ;
  # Consistency checks

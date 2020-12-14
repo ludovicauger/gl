@@ -35,7 +35,7 @@ MODULE uv_buffer
   TYPE(grib_api_key), INTENT(IN) :: key(nkey)
 
   ! Local variables
-  INTEGER(KIND=jpim) :: i,j
+  INTEGER(KIND=jpim) :: i
 
   !-------------------------------------------------------
 

@@ -9,7 +9,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
- USE konstants,        ONLY : rair,gravit,tlapse,refpres,zt
+ USE konstants,        ONLY : rair,gravit,zt,do_maxw
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
@@ -28,7 +28,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb)    ::   t(geo%nlev,geo%nlon,geo%nlat),     &
                          u(geo%nlev,geo%nlon,geo%nlat),     &
                          v(geo%nlev,geo%nlon,geo%nlat)
- REAL(KIND=jprb) :: maxlev(geo%nlon,geo%nlat)
+ REAL(KIND=jprb), ALLOCATABLE, SAVE :: maxlev(:,:),umax(:,:),vmax(:,:)
 
  TYPE(grib_api_key)  :: key
 
@@ -38,7 +38,12 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
 
  CALL init_grib_api_key(key)
 
- IF(readkey(par_ind)%shortname == 'lmxws')THEN
+ IF ( do_maxw ) THEN
+
+    IF ( ALLOCATED(maxlev)) DEALLOCATE(maxlev,umax,vmax)
+    ALLOCATE(maxlev(geo%nlon,geo%nlat), &
+             umax(geo%nlon,geo%nlat), &
+             vmax(geo%nlon,geo%nlat))
 
     toplev = 5
 
@@ -63,10 +68,11 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
 
     ENDDO
 
-    maxlev(:,:) = -9._jprb
+    maxlev(:,:) = rmisval
+      umax(:,:) = rmisval
+      vmax(:,:) = rmisval
 
     DO jy = 1,geo%nlat
-    
        DO jx = 1,geo%nlon
 
           max_speed = 0._jprb
@@ -77,38 +83,30 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
              IF(ws > max_speed)THEN
                 max_speed = ws
                 maxlev(jx,jy) = zt(jk,jx,jy)
-                u(1,jx,jy) = u(jk,jx,jy)
-                v(1,jx,jy) = v(jk,jx,jy)
+                  umax(jx,jy) =  u(jk,jx,jy)
+                  vmax(jx,jy) =  v(jk,jx,jy)
              ENDIF
 
           ENDDO
 
        ENDDO
-
     ENDDO
 
-    WHERE ( ABS( maxlev(:,:) + 9._jprb ) < 1.e-6_jprb ) maxlev(:,:) = rmisval
- 
-    key%levtype = 'maxWind'
-    key%level   = 0
-    key%tri     = 0
-
-    key%shortname = 'lmxws'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = maxlev(:,:)
-
-    key%shortname = 'maxucol'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = u(1,:,:)
-
-    key%shortname = 'maxvcol'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF ( key%pos /= -1 ) &
-    allfld(:,:,key%pos) = v(1,:,:)
-
+    do_maxw = .FALSE. 
  ENDIF
+
+ SELECT CASE(readkey(par_ind)%shortname)
+
+  CASE('lmxws')
+    allfld(:,:,par_ind) = maxlev(:,:)
+  CASE('maxucol')
+    allfld(:,:,par_ind) = umax(:,:)
+  CASE('maxvcol')
+    allfld(:,:,par_ind) = vmax(:,:)
+  CASE DEFAULT
+    allfld(:,:,par_ind) = rmisval
+
+ END SELECT
 
  RETURN
 

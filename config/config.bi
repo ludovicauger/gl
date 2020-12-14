@@ -16,7 +16,7 @@ CCFLAGS :=  -O0 -g $(MACHINECPP)
 FC := ifort
 MYFCFLAGS := -noauto -qopenmp -qopenmp-threadprivate=compat -O3 -align all \
      -fp-model precise -fp-speculation=safe -convert big_endian -assume byterecl -ftz -fpe0 \
-     -check bounds -check uninit -check pointers -check stack -init=snan -g
+     -check bounds -check uninit -check pointers -check stack -init=snan -g -warn unused
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -43,8 +43,8 @@ ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
- FAINC_PATH ?= /nobackup/smhid14/sm_uandr/hm_home/43h1a1_mcp/lib/src/
- FALIB_PATH ?= /nobackup/smhid14/sm_uandr/hm_home/43h1a1_mcp/lib/src/
+ FAINC_PATH ?= /nobackup/smhid18/users/sm_uandr/hm_home/mcp43h2_hti/lib/src/
+ FALIB_PATH ?= /nobackup/smhid18/users/sm_uandr/hm_home/mcp43h2_hti/lib/src/
  EMOSLIB := -L$(FALIB_PATH) -lgribex -lbufr -lmpi_serial $(NETCDF_LIB)
 
  FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
@@ -54,10 +54,11 @@ ifeq ($(ALADINFLAG),-DALADIN)
 endif
 
 # GRIBLIB
-GRIBLIB := $(ECCODES_LIB) -Wl,-rpath=$(ECCODES)/lib
+ECCODES_LIB := -L$(ECCODES_DIR)/lib -leccodes_f90 -leccodes
+GRIBLIB := $(ECCODES_LIB) -Wl,-rpath=$(ECCODES_DIR)/lib
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) $(ECCODES_INCLUDE)
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(FAMOD) $(FAINC) -I$(ECCODES_DIR)/include
 CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 
 # depf90mod.x search extensions ( -f is default )

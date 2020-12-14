@@ -532,7 +532,7 @@ SUBROUTINE any2any(infile,outfile)
  IF ( lmassage ) CALL massage(nreadkey,allfld)
 
  IF ( lincr_to_bg) &
- CALL incr_to_bg(nreadkey,npppkey,outgeo,allfld)
+ CALL incr_to_bg(nreadkey,0,outgeo,allfld)
 
  !        
  ! Output to GRIB,FA,MUSC,ASCII or gridpoint file
@@ -548,7 +548,7 @@ SUBROUTINE any2any(infile,outfile)
     ! Prescribe geographical values
     ! 
 
-    nreadkey = nreadkey + npppkey
+    nreadkey = nreadkey
 
     outgeo = ingeo
 
@@ -739,7 +739,7 @@ SUBROUTINE any2any(infile,outfile)
 
        ENDIF
 
-       CALL output_2_memory(fid,nreadkey,npppkey,outgeo,allfld)
+       CALL output_2_memory(fid,nreadkey,0,outgeo,allfld)
 
     CASE DEFAULT
 

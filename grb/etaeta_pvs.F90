@@ -1,20 +1,18 @@
 ! -*- f90 -*-
 #ifdef ALADIN
 SUBROUTINE etaeta_pvs(nx,ny,nsca, &
-     &                arakawa,delx,dely, &
+     &                delx,dely, &
      &                nzin,afin,bfin,fisin,psin,tin,uin,vin,qin,scain, &
      &                nz,  af,  bf,  fis,  ps,  t,  u,  v,  q,  sca, &
      &                lprint,iprint,jprint,lunprn)
 
 USE glkind,     ONLY : jpim,jprb
 USE konstants,  ONLY : RAIR,EPSILO,PI,TLAPSE,GRAVIT
-USE interpol,   ONLY : lon,lat
 USE glspectral, ONLY : dimx,dimy,truncx,truncy,nspec,insmax,ndim0g,gps,spg
 
 IMPLICIT NONE
 
 INTEGER(KIND=jpim), intent(in) :: nx,ny,nsca
-CHARACTER(len=1), intent(in) :: arakawa
 INTEGER(KIND=jpim), intent(in) :: nzin
 REAL(KIND=jprb), intent(in) :: delx, dely, &
      &              afin(nzin),bfin(nzin), &
@@ -39,7 +37,7 @@ INTEGER(KIND=jpim), intent(in) :: iprint,jprint,lunprn
 !-----------------------------------------------------------------------
 !*  Local variables and work space
 !
-INTEGER(KIND=jpim) :: i,j,k,jsca,ixhin,ixfin,im,jm,km,isp,jn,kp,ktop
+INTEGER(KIND=jpim) :: i,j,k,jsca,ixhin,ixfin,jm,isp,jn,ktop
 !
 ! Automatic arrays, mostly OpenMP private
 REAL(KIND=jprb) :: ahin(nzin+1), bhin(nzin+1), ah(nz+1), bh(nz+1), &

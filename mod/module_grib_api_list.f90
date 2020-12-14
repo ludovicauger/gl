@@ -265,7 +265,7 @@ MODULE grib_api_list
      IF ( found ) THEN 
 
          IF ( j /= 0 ) THEN
-           WRITE(6,*)'Ambigous fields, please check readkey%tri or readkey%pdtn'
+           WRITE(6,*)'Ambigous fields ',k%pos,'/',i,' please check readkey%tri or readkey%pdtn'
            CALL print_grib_api_key(' ->',t)
            CALL print_grib_api_key(' ->',g(k%pos))
            CALL print_grib_api_key(' ->',g(i))

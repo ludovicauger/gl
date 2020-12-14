@@ -28,7 +28,8 @@ SUBROUTINE mopen(fid)
 
  DO i=1,glist(memid)%nkey
     glist(fid)%key(i) = glist(memid)%key(i)
-    IF ( fstart(glist(fid)%key(i)%pid) /= -1 ) &
+    IF ( fstart(glist(fid)%key(i)%pid) /= -1 .AND. &
+         glist(fid)%key(i)%tri == 2 ) &
     glist(fid)%key(i)%startstep = &
     fstart(glist(fid)%key(i)%pid)
  ENDDO

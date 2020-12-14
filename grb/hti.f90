@@ -1,4 +1,4 @@
-SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
+SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
 
  ! Calculate HTI (Helicopter Triggered lightning Index)
  !
@@ -8,32 +8,30 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  USE glkind,         ONLY : jpim,jprb
  USE typez,          ONLY : geometry,grib_api_key
- USE grib_api_list,  ONLY : glist,soft_check_key,init_grib_api_key
- USE konstants,      ONLY : gravit,rair
+ USE grib_api_list,  ONLY : soft_check_key,init_grib_api_key
+ USE konstants,      ONLY : gravit,rair,tzero,zz
 
  IMPLICIT NONE
 
  ! Input
- INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey,gid
+ INTEGER(KIND=jpim), INTENT(IN   ) :: par_ind,nreadkey
  TYPE(grib_api_key), INTENT(IN   ) :: readkey(nreadkey)
  TYPE(geometry),     INTENT(IN   ) :: geo
  REAL(KIND=jprb),    TARGET,    INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: ix, jy, jk, i, nij, ngrd, jjy, iix, &
+ INTEGER(KIND=jpim) :: ix, jy, i, ngrd, jjy, iix, &
                        ixmax, ixmin, jymax, jymin
 
- REAL(KIND=jprb)    :: cmax, cmin, pmax, pmin, afull, bfull,   &
+ REAL(KIND=jprb)    :: cmax, cmin, pmax, pmin,  &
                        wmax, wmin
 
  ! Local 2D
  REAL(KIND=jprb)    :: t_intp(geo%nlon,geo%nlat),         &
-                       w_intp(geo%nlon,geo%nlat),         &
-                       cloudcover(geo%nlon,geo%nlat),     &
-                       precip(geo%nlon,geo%nlat),         &
-                       htli(geo%nlon,geo%nlat),           &
-                       ps(geo%nlon,geo%nlat),             &
-                       pf(geo%nlon,geo%nlat)
+                       w_intp(geo%nlon,geo%nlat)
+
+ REAL(KIND=jprb), POINTER :: htli(:,:) => NULL(), &
+                             cloudcover(:,:) => NULL()
 
  REAL(KIND=jprb)    :: insr(geo%nlon,geo%nlat),              &
                        inss(geo%nlon,geo%nlat),              &
@@ -47,7 +45,6 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
  ! Local 3D
  REAL(KIND=jprb)    :: w(geo%nlon,geo%nlat,geo%nlev),          &
                        t(geo%nlon,geo%nlat,geo%nlev),          &
-                       zk(geo%nlon,geo%nlat,geo%nlev),         &
                        zw(geo%nlon,geo%nlat,geo%nlev)
 
  ! Local Parameters
@@ -62,10 +59,14 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
 
  write(*,*)'in to hti, shortname= ',readkey(par_ind)%shortname
 
+ htli => allfld(:,:,par_ind)
+
  CALL init_grib_api_key(key)
 
  ! Compute vertical velocities
- CALL vert_vel(gid,nreadkey,readkey,geo,allfld,w)
+ WRITE(6,*)'CALL VERT_VEL'
+ FLUSH(6)
+ CALL vert_vel(nreadkey,readkey,geo,allfld,w)
 
  key%levtype = 'hybrid'
  key%tri     = 0
@@ -77,42 +78,29 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
     t(:,:,i) = allfld(:,:,key%pos)
  ENDDO
 
- key%levtype = 'heightAboveGround'
- key%level = 0
- key%shortname = 'pres'
- CALL soft_check_key(key,readkey,nreadkey)
- ps(:,:) = allfld(:,:,key%pos)
+ ! Use pre calculated zz instead of zk
+ !key%levtype = 'hybrid'
+ !DO i = 1,geo%nlev
+ !   zk(:,:,i) = rair/gravit * ( 0.5 * (t(:,:,geo%nlev) + t(:,:,i)) ) * log(ps(:,:)/pfull(:,:,i))
+ !   WRITE(6,*)i,'MAXVAL(zk,zz):',MAXVAL(zk(:,:,i)),MAXVAL(zz(:,:,i))
+ !ENDDO
 
-
- key%levtype = 'hybrid'
- DO i = 1,geo%nlev
-
-    key%level = i
-    afull = 0.5_jprb*(glist(gid)%ahalf(i) + glist(gid)%ahalf(i+1))
-    bfull = 0.5_jprb*(glist(gid)%bhalf(i) + glist(gid)%bhalf(i+1))
-
-    pf(:,:) = afull + bfull*ps(:,:)
-
-    zk(:,:,i) = rair/gravit * ( 0.5 * (t(:,:,geo%nlev) + t(:,:,i)) ) * log(ps(:,:)/pf(:,:))
-
- ENDDO
-
- zw = ((zk - zhti)+epsilon(zhti))**(-2)
+ zw = ((zz - zhti)+epsilon(zhti))**(-2)
 
  DO i = 1,geo%nlev
     zw(:,:,i) = zw(:,:,i) / sum(zw, dim=3)
  ENDDO
 
- t_intp(:,:) = sum(zw*t, dim=1) / sum(zw, dim=1) - 273.15
- w_intp(:,:) = sum(zw*w, dim=1) / sum(zw, dim=1)
+ t_intp(:,:) = sum(zw*t, dim=3) / sum(zw, dim=3) - tzero
+ w_intp(:,:) = sum(zw*w, dim=3) / sum(zw, dim=3)
 
 
  key%shortname = 'tcc'
  key%level     = 0
  key%levtype   = 'heightAboveGround'
  key%tri       = 0
- CALL soft_check_key(key,readkey,nreadkey)
- cloudcover = allfld(:,:,key%pos)
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
+ cloudcover => allfld(:,:,key%pos)
 
 
  instot(:,:) = 0._jprb
@@ -207,7 +195,7 @@ SUBROUTINE hti(gid,par_ind,nreadkey,readkey,geo,allfld)
     ENDDO
  ENDDO
 
- allfld(:,:,par_ind) = htli(:,:)
+ NULLIFY(htli,cloudcover)
 
  RETURN
 

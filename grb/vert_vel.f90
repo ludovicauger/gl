@@ -1,4 +1,4 @@
-SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
+SUBROUTINE vert_vel(nreadkey,readkey,geo,allfld,w)
 
  ! Subroutine to calculates vertical velocities based
  ! on vertical divergence.
@@ -8,25 +8,23 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
 
  USE glkind,           ONLY: jpim,jprb
  USE typez,            ONLY: grib_api_key,geometry
- USE konstants,        ONLY: zz,zt,gravit
- USE grib_api_list,    ONLY: glist,soft_check_key,init_grib_api_key,print_grib_api_key
+ USE konstants,        ONLY: gravit
+ USE grib_api_list,    ONLY: soft_check_key,init_grib_api_key,print_grib_api_key
  USE namelist_control, ONLY: misval,printlev,outgeo
 
  IMPLICIT NONE
  ! Input
 
- INTEGER(KIND=jpim), INTENT(IN   ) :: fid,nreadkey
- TYPE(grib_api_key), INTENT(IN   ) :: readkey(nreadkey)
- TYPE(geometry),     INTENT(IN   ) :: geo
- REAL(KIND=jprb),TARGET,INTENT(INOUT  ) :: allfld(geo%nlon,geo%nlat,nreadkey), w(geo%nlon,geo%nlat,geo%nlev)
+ INTEGER(KIND=jpim), INTENT(IN  ) :: nreadkey
+ TYPE(grib_api_key), INTENT(IN  ) :: readkey(nreadkey)
+ TYPE(geometry),     INTENT(IN  ) :: geo
+ REAL(KIND=jprb),    INTENT(IN  ) :: allfld(geo%nlon,geo%nlat,nreadkey)
+ REAL(KIND=jprb),    INTENT(OUT ) ::      w(geo%nlon,geo%nlat,geo%nlev)
 
  ! Local variables
- INTEGER(KIND=jpim) :: i,j,ii,npar,     &
-            parpos(nreadkey),           &
-            vd_ind,u_ind,      &
+ INTEGER(KIND=jpim) :: i,j, &
+            vd_ind,u_ind,   &
             v_ind,gp_ind
-
- INTEGER(KIND=jpim), ALLOCATABLE :: zindex(:,:,:)
 
  REAL(KIND=jprb), ALLOCATABLE ::    &
     w1(:,:),             &
@@ -37,7 +35,6 @@ SUBROUTINE vert_vel(fid,nreadkey,readkey,geo,allfld,w)
  TYPE(grib_api_key) :: key
 
    CALL init_grib_api_key(key)
-
 
    key%shortname = 'z'
    key%level     = 0

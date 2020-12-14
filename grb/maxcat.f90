@@ -9,13 +9,14 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
  USE typez,            ONLY : geometry,grib_api_key
  USE grib_api_list,    ONLY : soft_check_key,init_grib_api_key
  USE konstants,        ONLY : rair,gravit,tlapse,refpres, &
-                              z => zz, p => pfull
+                              z => zz, p => pfull,do_maxcat
  USE namelist_control, ONLY : rmisval
 
  IMPLICIT NONE
 
  ! Parameters
  INTEGER, PARAMETER :: mlev = 21
+ INTEGER, PARAMETER :: levtop = 7
 
  ! Input
  INTEGER(KIND=jpim),      INTENT(IN   ) :: par_ind,nreadkey
@@ -24,24 +25,21 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
  REAL(KIND=jprb), TARGET, INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
 
  ! Local
- INTEGER(KIND=jpim) :: i,jx,jy,jk,jjk,levtop,tlev(geo%nlon,geo%nlat)
+ INTEGER(KIND=jpim) :: i,jx,jy,jk,jjk,tlev(geo%nlon,geo%nlat)
 
  REAL(KIND=jprb) :: tstandard, plev, wa, wb
+ REAL(KIND=jprb), SAVE, ALLOCATABLE, DIMENSION(:,:) :: base,top,max_cat,maxlev
 
  REAL(KIND=jprb)    :: &
-                         t(geo%nlon,geo%nlat,geo%nlev),     &
-                         u(geo%nlon,geo%nlat,geo%nlev),     &
-                         v(geo%nlon,geo%nlat,geo%nlev),     &
+                         t(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                         u(geo%nlon,geo%nlat,levtop:geo%nlev),     &
+                         v(geo%nlon,geo%nlat,levtop:geo%nlev),     &
                       uint(geo%nlon,geo%nlat),              &
                       vint(geo%nlon,geo%nlat),              &
                       dudz(geo%nlon,geo%nlat),              &
                       dvdz(geo%nlon,geo%nlat),              &
                         w1(geo%nlon,geo%nlat),              &
                         w2(geo%nlon,geo%nlat),              &
-                      base(geo%nlon,geo%nlat),              &
-                       top(geo%nlon,geo%nlat),              &
-                   max_cat(geo%nlon,geo%nlat),              &
-                    maxlev(geo%nlon,geo%nlat),              &
                         ti(geo%nlon,geo%nlat,mlev)
  
  REAL(KIND=jprb)    :: flevs(mlev)
@@ -52,17 +50,19 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
             32500._jprb,31200._jprb,30000._jprb,28700._jprb,27500._jprb,26200._jprb, &
             25000._jprb,23700._jprb,22500._jprb,21200._jprb,20000._jprb,18700._jprb, &
             17500._jprb,16200._jprb,15000._jprb/
-
- LOGICAL, SAVE :: do_calc = .TRUE.
  !
  ! ---------------------------------------------------------------------------
  !
 
  CALL init_grib_api_key(key)
 
- IF(do_calc)THEN
+ IF(do_maxcat)THEN
 
-    levtop = 7
+    IF (ALLOCATED(base)) DEALLOCATE(base,top,max_cat,maxlev)
+    ALLOCATE(   base(geo%nlon,geo%nlat),              &
+                 top(geo%nlon,geo%nlat),              &
+             max_cat(geo%nlon,geo%nlat),              &
+              maxlev(geo%nlon,geo%nlat))
 
     tstandard = 288.15_jprb
 
@@ -184,33 +184,22 @@ SUBROUTINE maxcat(par_ind,nreadkey,readkey,geo,allfld)
 
     ENDDO
 
-    do_calc = .FALSE.
-
-    key%levtype = 'entireAtmosphere'
-    key%level   = 0
-    key%tri     = 0
-
-    key%shortname = 'cat_maxlev'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos /= -1 ) &
-    allfld(:,:,key%pos) = maxlev(:,:)
-
-    key%shortname = 'cat_max'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos /= -1 ) &
-    allfld(:,:,key%pos) = max_cat(:,:)
-
-    key%shortname = 'cat_b'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos /= -1 ) &
-    allfld(:,:,key%pos) = base(:,:)
-
-    key%shortname = 'cat_t'
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos /= -1 ) &
-    allfld(:,:,key%pos) = top(:,:)
+    do_maxcat = .FALSE.
 
  ENDIF
+
+ SELECT CASE(readkey(par_ind)%shortname)
+  CASE('cat_maxlev')
+    allfld(:,:,par_ind) = maxlev(:,:)
+  CASE('cat_max')
+    allfld(:,:,par_ind) = max_cat(:,:)
+  CASE('cat_b')
+    allfld(:,:,par_ind) = base(:,:)
+  CASE('cat_t')
+    allfld(:,:,par_ind) = top(:,:)
+  CASE DEFAULT
+    allfld(:,:,par_ind) = rmisval
+ END SELECT
 
  RETURN
 
