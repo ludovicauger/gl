@@ -1099,7 +1099,7 @@
 #Pseudo satellite image: cloud top temperature (infrared)
 'Pseudo satellite image: cloud top temperature (infrared)' = {
          discipline = 0 ;
-         parameterCategory = 0 ;
+         parameterCategory = 4 ;
          parameterNumber = 0 ;
          centre = 251 ;
          editionNumber = 2 ;
