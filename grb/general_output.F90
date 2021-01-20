@@ -67,6 +67,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  IF ( outkey%endstep /= -1  ) inkey%endstep   = outkey%endstep
  IF ( outkey%member  /= -1  ) inkey%member    = outkey%member
  IF ( outkey%nmember /= -1  ) inkey%nmember   = outkey%nmember
+ IF ( outkey%tmember /= -1  ) inkey%tmember   = outkey%tmember
  IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
  OUTPUT : SELECT CASE(TRIM(otype))
@@ -209,6 +210,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
      CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
      CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
      CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
+     IF ( inkey%tmember /= -1 ) THEN
+       CALL grib_set(out_gribid,'typeOfEnsembleForecast', inkey%tmember    )
+     ENDIF
     ELSE
 
      ! Deterministic forecast or analysis
