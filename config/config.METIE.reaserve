@@ -1,0 +1,59 @@
+ARCH=METIE.reaserve
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O2 -g  $(MACHINECPP) 
+
+# Fortran
+FC := gfortran
+MYFCFLAGS := -O2 -g -fbacktrace -fconvert=big-endian  -Wall -pedantic-errors -pedantic
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := $(MYFCFLAGS)
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+ FAPATH = /data/nwp/harmonie_libs/develop
+ FAINC_PATH ?= $(FAPATH)
+ FALIB_PATH ?= $(FAPATH)/lib
+
+# FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmpi_serial -lgribex -lbufr -lodb -Wl,--end-group
+ FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -Wl,--end-group
+
+ include $(ROOTDIR)/config/mod_inc_list
+
+ EMOSLIB :=
+
+endif
+
+GRIBLIB := $(ECCODES_LIB)
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)  
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90
