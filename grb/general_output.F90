@@ -107,6 +107,10 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     IF ( inkey%uvrelativetogrid /= -1 ) &
     CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
 
+    ! Time information
+    CALL grib_set(gid,'dataDate'            ,inkey%date     )
+    CALL grib_set(gid,'dataTime'            ,inkey%time     )
+
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
     SELECT CASE(TRIM(stepUnits))
       CASE ('m')
