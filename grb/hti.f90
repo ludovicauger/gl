@@ -24,13 +24,14 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
                        ixmax, ixmin, jymax, jymin
 
  REAL(KIND=jprb)    :: cmax, cmin, pmax, pmin,  &
-                       wmax, wmin
+                       wmax, wmin,maxz,minz
 
  ! Local 2D
  REAL(KIND=jprb)    :: t_intp(geo%nlon,geo%nlat),         &
                        w_intp(geo%nlon,geo%nlat)
 
  REAL(KIND=jprb), POINTER :: htli(:,:) => NULL(), &
+                              fis(:,:) => NULL(), &
                              cloudcover(:,:) => NULL()
 
  REAL(KIND=jprb)    :: insr(geo%nlon,geo%nlat),              &
@@ -48,10 +49,12 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
                        zw(geo%nlon,geo%nlat,geo%nlev)
 
  ! Local Parameters
- REAL(KIND=jprb), PARAMETER :: sp = 0.75,             & ! scaling parameter for precipitation index
-                               sw = 0.75,             & ! scaling parameter for vertical velocity index
-                               zhti = 700.0,          & ! unit: m, flying height of helicopter
-                               nhood = 18.0             ! unit: km, length of square side of neighbourhood
+ REAL(KIND=jprb), PARAMETER :: sp = 0.75_jprb,             & ! scaling parameter for precipitation index
+                               sw = 0.75_jprb,             & ! scaling parameter for vertical velocity index
+                               zhti = 700.0_jprb,          & ! unit: m, flying height of helicopter
+                               nhood = 18.0_jprb,          & ! unit: km, length of square side of neighbourhood
+                               maxtopo = 750._jprb*gravit, & ! upper topography limit
+                               mintopo = 10.0_jprb*gravit    ! lower topography limit
 
  TYPE(grib_api_key) :: key
 
@@ -68,8 +71,8 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
  FLUSH(6)
  CALL vert_vel(nreadkey,readkey,geo,allfld,w)
 
- key%levtype = 'hybrid'
- key%tri     = 0
+ key%levtype   = 'hybrid'
+ key%tri       = 0
  key%shortname = 't'
 
  DO i = 1,geo%nlev
@@ -102,6 +105,12 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
  CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  cloudcover => allfld(:,:,key%pos)
 
+ key%shortname = 'z'
+ key%level     = 0
+ key%levtype   = 'heightAboveGround'
+ key%tri       = 0
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
+ fis => allfld(:,:,key%pos)
 
  instot(:,:) = 0._jprb
  insr(:,:)   = 0._jprb
@@ -114,7 +123,7 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
  key%tri       = 0
  CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  insr = allfld(:,:,key%pos)
- insr = 3600._jprb*max(insr,0._jprb)
+ insr = 3600._jprb*MAX(insr,0._jprb)
 
  key%shortname = 'snow'
  key%level     = 0
@@ -134,19 +143,19 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
 
  instot = insr + inss + insg
 
- ngrd = INT(nhood / (geo%dlat * 0.001))
+ ngrd = INT(nhood / (geo%dlat * 0.001_jprb))
 
  DO jy = 1,geo%nlat
     DO ix = 1,geo%nlon
 
-       IF( (t_intp(ix,jy) > -6.) .AND. (t_intp(ix,jy) < -1.) )THEN
-          tindex(ix,jy) = 1.0
-       ELSE IF( (t_intp(ix,jy) >= -1.) .AND. (t_intp(ix,jy) < 0. ) )THEN
-          tindex(ix,jy) = 0.0 - t_intp(ix,jy)
-       ELSE IF( (t_intp(ix,jy) > -7.) .AND. (t_intp(ix,jy) <= -6.) )THEN
-          tindex(ix,jy) = ABS(-7.0 - t_intp(ix,jy))
+       IF( (t_intp(ix,jy) > -6._jprb) .AND. (t_intp(ix,jy) < -1._jprb) )THEN
+          tindex(ix,jy) = 1.0_jprb
+       ELSE IF( (t_intp(ix,jy) >= -1._jprb) .AND. (t_intp(ix,jy) < 0._jprb ) )THEN
+          tindex(ix,jy) = 0.0_jprb - t_intp(ix,jy)
+       ELSE IF( (t_intp(ix,jy) > -7._jprb) .AND. (t_intp(ix,jy) <= -6._jprb) )THEN
+          tindex(ix,jy) = ABS(-7.0_jprb - t_intp(ix,jy))
        ELSE
-          tindex(ix,jy) = 0.0
+          tindex(ix,jy) = 0.0_jprb
        ENDIF
 
        ! Neighbourhood calculations
@@ -156,31 +165,46 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
        jymax = MIN(geo%nlat,jy+ngrd)
        jymin = MAX(1,jy-ngrd)
 
-       cmax = 0.0
-       cmin = 1.0
-       pmax = 0.0
-       pmin = 1.0
-       wmax = 0.0
-       wmin = 1.0
+       cmax = 0.0_jprb
+       cmin = 1.0_jprb
+       pmax = 0.0_jprb
+       pmin = 1.0_jprb
+       wmax = 0.0_jprb
+       wmin = 1.0_jprb
+
+       maxz = -HUGE(1.0_jprb)
+       minz =  HUGE(1.0_jprb)
+      
 
        DO jjy = jymin,jymax
           DO iix = ixmin,ixmax
 
+            IF( maxz < fis(iix,jjy) )THEN
+                maxz = fis(iix,jjy)
+            ENDIF
+            IF( minz > fis(iix,jjy) )THEN
+                minz = fis(iix,jjy)
+            ENDIF
+
+            IF( cmin > cloudcover(iix,jjy) )THEN
+                cmin = cloudcover(iix,jjy)
+            ENDIF
+
             IF( cmax < cloudcover(iix,jjy) )THEN
-               cmax = cloudcover(iix,jjy)
+                cmax = cloudcover(iix,jjy)
             ENDIF
             IF( cmin > cloudcover(iix,jjy) )THEN
-               cmin = cloudcover(iix,jjy)
+                cmin = cloudcover(iix,jjy)
             ENDIF
 
-            pmin = MIN(1.0, instot(iix,jjy)/sp)
+            pmin = MIN(1.0_jprb, instot(iix,jjy)/sp)
             IF( pmax < pmin )THEN
-               pmax = pmin
+                pmax = pmin
             ENDIF
 
-            wmin = MIN(1.0, w_intp(iix,jjy)/sw)
+            wmin = MIN(1.0_jprb, w_intp(iix,jjy)/sw)
             IF( wmax < wmin )THEN
-               wmax = wmin
+                wmax = wmin
             ENDIF
 
           ENDDO
@@ -190,12 +214,18 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
        pindex(ix,jy) = pmax
        windex(ix,jy) = wmax
 
-       htli(ix,jy) = 0.25 * (tindex(ix,jy) + windex(ix,jy) + cindex(ix,jy) + pindex(ix,jy))
+       ! Remove points with high topography or without any sea
+       IF ( maxz > maxtopo .OR. minz > mintopo ) THEN
+         htli(ix,jy) = 0.0_jprb
+       ELSE
+         htli(ix,jy) = 0.25_jprb * (tindex(ix,jy) + windex(ix,jy) + &
+                                    cindex(ix,jy) + pindex(ix,jy))
+       ENDIF
 
     ENDDO
  ENDDO
 
- NULLIFY(htli,cloudcover)
+ NULLIFY(htli,fis,cloudcover)
 
  RETURN
 

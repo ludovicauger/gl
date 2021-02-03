@@ -66,7 +66,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  IF ( outkey%time    /= -1  ) inkey%time      = outkey%time
  IF ( outkey%endstep /= -1  ) inkey%endstep   = outkey%endstep
  IF ( outkey%member  /= -1  ) inkey%member    = outkey%member
- IF ( outkey%nmember /= -1  ) inkey%nmember   = outkey%nmember
+ ! outkey%nmember is not default
+ IF ( outkey%nmember  >  0  ) inkey%nmember   = outkey%nmember
  IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
  OUTPUT : SELECT CASE(TRIM(otype))
@@ -105,6 +106,10 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     IF ( inkey%uvrelativetogrid /= -1 ) &
     CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
+
+    ! Time information
+    CALL grib_set(gid,'dataDate'            ,inkey%date     )
+    CALL grib_set(gid,'dataTime'            ,inkey%time     )
 
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
     SELECT CASE(TRIM(stepUnits))

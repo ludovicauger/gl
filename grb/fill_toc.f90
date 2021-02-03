@@ -197,6 +197,7 @@
           key%nmember = 0
         ELSE
           CALL grib_get(igrib,'numberOfForecastsInEnsemble', key%nmember)
+          CALL grib_get(igrib,'typeOfEnsembleForecast', key%tmember ,ierr)
         ENDIF
 
         IF ( lmakemean ) THEN 

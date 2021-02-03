@@ -12,6 +12,7 @@ use File::Path ;;
  eidb => '233' ,
  mcoop => '251' ,
  ekmi => '94' ,
+ knmi => '99' ,
 ) ;
 
 %ECMWF_ovveride = (

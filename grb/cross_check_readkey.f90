@@ -53,6 +53,7 @@
         readkey(i)%level      == readkey(j)%level     .AND.  &
         readkey(i)%date       == readkey(j)%date      .AND.  &
         readkey(i)%time       == readkey(j)%time      .AND.  &
+        readkey(i)%member     == readkey(j)%member    .AND.  &
         readkey(i)%tri        == readkey(j)%tri       .AND.  &
         readkey(i)%pdtn       == readkey(j)%pdtn      .AND.  &
         readkey(i)%endstep    == readkey(j)%endstep   .AND.  &
