@@ -315,6 +315,8 @@ MODULE namelist_control
   mlevkey = shortkey('#','#',-1,-1,0,.FALSE.)
 
   mlevlist = -1
+  plevlist = -1
+  hlevlist = -1
 
  !user_trans = trans('#','#','#',0,-1,-1,-1,-1,'#')
 
