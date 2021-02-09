@@ -688,7 +688,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         !
 
         inkey = readkey(j)
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig)
         IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
            allfld(:,:,j) = allfld(:,:,inkey%pos)
         ENDIF

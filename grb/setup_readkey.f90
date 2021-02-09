@@ -128,7 +128,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     nreadkey = 0
     MAXKEY_LOOP : DO i=1,maxkey
 
-       IF (tmpkey(i)%faname /='#' ) THEN
+       IF (tmpkey(i)%faname /= '#' ) THEN
 
           !
           ! Search first by FA/lfi names
@@ -172,6 +172,9 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
               readkey(nreadkey) = key
               IF ( readkey(nreadkey)%nbit == -1 ) &
                    readkey(nreadkey)%nbit = glist(gid)%key(readkey(nreadkey)%pos)%nbit
+              IF ( readkey(nreadkey)%uvrelativetogrid == -1 ) &
+                   readkey(nreadkey)%uvrelativetogrid = &
+                   glist(gid)%key(readkey(nreadkey)%pos)%uvrelativetogrid
             ENDIF
           ENDDO
 
@@ -214,6 +217,9 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
                      readkey(nreadkey)%nbit = glist(gid)%key(readkey(nreadkey)%pos)%nbit
                 IF ( readkey(nreadkey)%faname == '#' ) &
                      readkey(nreadkey)%faname = glist(gid)%key(readkey(nreadkey)%pos)%faname
+                IF ( readkey(nreadkey)%uvrelativetogrid == -1 ) &
+                     readkey(nreadkey)%uvrelativetogrid = &
+                     glist(gid)%key(readkey(nreadkey)%pos)%uvrelativetogrid
              ENDIF
 
           ENDDO

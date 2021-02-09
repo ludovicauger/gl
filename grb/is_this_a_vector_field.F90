@@ -79,7 +79,7 @@ SUBROUTINE check_vector_buddy_sn(sn,buddy,ind)
    DO j=1,SIZE(pairs, 2)
     DO i=1,SIZE(pairs, 1)
      l=LEN(TRIM(pairs(i,j)))
-     IF ( l-ll < 3 ) CYCLE
+     IF ( l-ll < 1 ) CYCLE
 
      k=INDEX(TRIM(sn),TRIM(pairs(i,j)(1:l-ll)))
      IF ( k > 0 ) THEN
@@ -188,7 +188,7 @@ SUBROUTINE is_this_a_vector_field(key)
 
  ELSEIF( key%shortname /= '#' ) THEN
 
-   CALL check_vector_buddy(key%shortname,buddy,ind)
+   CALL check_vector_buddy_sn(key%shortname,buddy,ind)
    IF( ind /= -1 ) THEN
      IF ( key%uvrelativetogrid == -1 ) CALL abort
      RETURN
