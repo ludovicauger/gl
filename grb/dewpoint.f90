@@ -10,7 +10,7 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind,         ONLY : jpim,jprb
  USE typez,          ONLY : geometry,grib_api_key
  USE grib_api_list,  ONLY : soft_check_key,init_grib_api_key
- USE konstants,      ONLY : rair,tzero,ps
+ USE konstants,      ONLY : rair,tzero
 
  IMPLICIT NONE
 
@@ -25,6 +25,7 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
 
  REAL(KIND=jprb)    :: t2m(geo%nlon,geo%nlat),    &
                        q2m(geo%nlon,geo%nlat),    &
+                        ps(geo%nlon,geo%nlat),    &
                       td2m(geo%nlon,geo%nlat)
 
  REAL(KIND=jprb) :: alfa,rvair,c1es,c3es,c4es
@@ -54,6 +55,13 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
  key%tri = 000  
  CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
  q2m = allfld(:,:,key%pos)
+
+ key%shortname = 'pres'
+ key%level = 000
+ key%levtype = 'heightAboveGround'
+ key%tri = 000  
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
+ ps = allfld(:,:,key%pos)
 
  rvair = 461.51_jprb
  c1es  = 610.78_jprb

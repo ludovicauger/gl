@@ -469,7 +469,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
           IF ( readkey(j)%level   == 2     .AND.          &
                readkey(j)%levtype == 'heightAboveGround') THEN
-            IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
             CALL dewpoint(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
           ENDIF
 
