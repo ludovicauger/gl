@@ -64,10 +64,11 @@ SUBROUTINE check_vector_buddy_sn(sn,buddy,ind)
 
   INTEGER(KIND=jpim) :: i,j,jj,k,l,ll
   CHARACTER(LEN=16) :: prefix,suffix
-  CHARACTER(LEN=16) :: pairs(3,2)
+  CHARACTER(LEN=16) :: pairs(4,2)
 
    pairs = TRANSPOSE(RESHAPE( &
     (/'u   ','v   ',   &
+      'u10m','v10m',   &
       'ugst','vgst',   &
       'uflx','vflx'/), &
      (/ SIZE(pairs, 2), SIZE(pairs, 1) /)))
@@ -75,25 +76,16 @@ SUBROUTINE check_vector_buddy_sn(sn,buddy,ind)
   ll=0
    k=0
   ind=-1
-  SEARCH : DO WHILE( k == 0 .AND. ll <= 10 )
-   DO j=1,SIZE(pairs, 2)
+  J_LOOP : DO j=1,SIZE(pairs, 2)
     DO i=1,SIZE(pairs, 1)
-     l=LEN(TRIM(pairs(i,j)))
-     IF ( l-ll < 1 ) CYCLE
-
-     k=INDEX(TRIM(sn),TRIM(pairs(i,j)(1:l-ll)))
-     IF ( k > 0 ) THEN
+     IF ( TRIM(sn) == TRIM(pairs(i,j)) ) THEN
        jj = swap(j)
-       prefix = sn(1:k-1)
-       suffix = sn(k+l:)
-       buddy = TRIM(prefix)//TRIM(pairs(i,jj))//TRIM(suffix)
+       buddy = pairs(i,jj)
        ind = j
-       EXIT SEARCH
+       EXIT J_LOOP
      ENDIF
     ENDDO
-   ENDDO
-   ll=ll+1
-  ENDDO SEARCH
+  ENDDO J_LOOP
 
   RETURN 
 
@@ -190,7 +182,8 @@ SUBROUTINE is_this_a_vector_field(key)
 
    CALL check_vector_buddy_sn(key%shortname,buddy,ind)
    IF( ind /= -1 ) THEN
-     IF ( key%uvrelativetogrid == -1 ) CALL abort
+     IF ( key%uvrelativetogrid == -1 ) &
+          key%uvrelativetogrid = 1 
      RETURN
    ENDIF
 
@@ -200,7 +193,8 @@ SUBROUTINE is_this_a_vector_field(key)
        key%pid == 034 .OR.  &
        key%pid == 124 .OR.  &
        key%pid == 125 ) THEN
-     IF ( key%uvrelativetogrid == -1 ) CALL abort
+     IF ( key%uvrelativetogrid == -1 ) &
+          key%uvrelativetogrid = 1 
      RETURN
    ENDIF
  ELSE
