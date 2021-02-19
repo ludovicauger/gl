@@ -128,7 +128,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
     nreadkey = 0
     MAXKEY_LOOP : DO i=1,maxkey
 
-       IF (tmpkey(i)%faname /= '#' ) THEN
+       IF (tmpkey(i)%faname /='#' ) THEN
 
           !
           ! Search first by FA/lfi names

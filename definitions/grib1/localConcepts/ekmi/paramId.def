@@ -187,6 +187,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 58 ;
         }
+#Vertical integral of cloud ice
+'942530582' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 58 ;
+         level = 0 ;
+        }
 #Fraction of clay within soil
 '94253225' = {
          table2Version = 253 ;
@@ -226,6 +232,12 @@
 '94253076' = {
          table2Version = 253 ;
          indicatorOfParameter = 76 ;
+        }
+#Vertical integral of cloud liquid water
+'942530762' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 76 ;
+         level = 0 ;
         }
 #Relative divergence
 '94253044' = {
@@ -312,6 +324,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 201 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific graupel
 '942532011' = {
@@ -327,6 +340,12 @@
 '94253202' = {
          table2Version = 253 ;
          indicatorOfParameter = 202 ;
+        }
+#Vertical integral of graupel
+'942530762' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 201 ;
+         level = 0 ;
         }
 #Gravity wave stress U-comp
 '94253195' = {
@@ -677,6 +696,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 181 ;
         }
+#Vertical integral of rain
+'942531812' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 181 ;
+         level = 0 ;
+        }
 #Radar spectra (1)
 '94253021' = {
          table2Version = 253 ;
@@ -803,6 +828,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 184 ;
         }
+#Vertical integral of snow
+'942531842' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 184 ;
+         level = 0 ;
+        }
 #Snow sublimation
 '94253246' = {
          table2Version = 253 ;
@@ -884,7 +915,7 @@
          indicatorOfParameter = 17 ;
         }
 #Turbulent Kinetic Energy
-'94001200' = {
+'94253200' = {
          table2Version = 253 ;
          indicatorOfParameter = 200 ;
         }
@@ -937,6 +968,7 @@
 '94253124' = {
          table2Version = 253 ;
          indicatorOfParameter = 124 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Gust, u-component
 '94253162' = {
@@ -977,6 +1009,7 @@
 '94253125' = {
          table2Version = 253 ;
          indicatorOfParameter = 125 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Gust, v-component
 '94253163' = {

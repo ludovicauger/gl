@@ -187,6 +187,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 58 ;
         }
+#Vertical integral of cloud ice
+'Vertical integral of cloud ice' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 58 ;
+         level = 0 ;
+        }
 #Fraction of clay within soil
 'Fraction of clay within soil' = {
          table2Version = 253 ;
@@ -226,6 +232,12 @@
 'Specific cloud liquid water content' = {
          table2Version = 253 ;
          indicatorOfParameter = 76 ;
+        }
+#Vertical integral of cloud liquid water
+'Vertical integral of cloud liquid water' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 76 ;
+         level = 0 ;
         }
 #Relative divergence
 'Relative divergence' = {
@@ -312,6 +324,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 201 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific graupel
 'Specific graupel' = {
@@ -327,6 +340,12 @@
 'Stratiform Graupel' = {
          table2Version = 253 ;
          indicatorOfParameter = 202 ;
+        }
+#Vertical integral of graupel
+'Vertical integral of graupel' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 201 ;
+         level = 0 ;
         }
 #Gravity wave stress U-comp
 'Gravity wave stress U-comp' = {
@@ -677,6 +696,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 181 ;
         }
+#Vertical integral of rain
+'Vertical integral of rain' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 181 ;
+         level = 0 ;
+        }
 #Radar spectra (1)
 'Radar spectra (1)' = {
          table2Version = 253 ;
@@ -802,6 +827,12 @@
 'Specific snow water content' = {
          table2Version = 253 ;
          indicatorOfParameter = 184 ;
+        }
+#Vertical integral of snow
+'Vertical integral of snow' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 184 ;
+         level = 0 ;
         }
 #Snow sublimation
 'Snow sublimation' = {
@@ -937,6 +968,7 @@
 'Momentum flux, u-component' = {
          table2Version = 253 ;
          indicatorOfParameter = 124 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Gust, u-component
 'Gust, u-component' = {
@@ -977,6 +1009,7 @@
 'Momentum flux, v-component' = {
          table2Version = 253 ;
          indicatorOfParameter = 125 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Gust, v-component
 'Gust, v-component' = {

@@ -187,6 +187,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 58 ;
         }
+#Vertical integral of cloud ice
+'ciwc_vint' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 58 ;
+         level = 0 ;
+        }
 #Fraction of clay within soil
 'clfr' = {
          table2Version = 253 ;
@@ -226,6 +232,12 @@
 'cwat_cond' = {
          table2Version = 253 ;
          indicatorOfParameter = 76 ;
+        }
+#Vertical integral of cloud liquid water
+'cwat_vint' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 76 ;
+         level = 0 ;
         }
 #Relative divergence
 'd' = {
@@ -312,6 +324,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 201 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific graupel
 'grpl_cond' = {
@@ -327,6 +340,12 @@
 'grpl_lsp' = {
          table2Version = 253 ;
          indicatorOfParameter = 202 ;
+        }
+#Vertical integral of graupel
+'grpl_vint' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 201 ;
+         level = 0 ;
         }
 #Gravity wave stress U-comp
 'gwdu' = {
@@ -677,6 +696,12 @@
          table2Version = 253 ;
          indicatorOfParameter = 181 ;
         }
+#Vertical integral of rain
+'rain_vint' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 181 ;
+         level = 0 ;
+        }
 #Radar spectra (1)
 'rdsp1' = {
          table2Version = 253 ;
@@ -802,6 +827,12 @@
 'snow_cond' = {
          table2Version = 253 ;
          indicatorOfParameter = 184 ;
+        }
+#Vertical integral of snow
+'snow_vint' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 184 ;
+         level = 0 ;
         }
 #Snow sublimation
 'snsub' = {
@@ -937,6 +968,7 @@
 'uflx' = {
          table2Version = 253 ;
          indicatorOfParameter = 124 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Gust, u-component
 'ugst' = {
@@ -977,6 +1009,7 @@
 'vflx' = {
          table2Version = 253 ;
          indicatorOfParameter = 125 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Gust, v-component
 'vgst' = {

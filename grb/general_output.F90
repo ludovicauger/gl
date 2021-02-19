@@ -41,7 +41,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
  INTEGER(KIND=jpim) :: iret,out_gribid, &
                        tri2pdtn(0:4),tri2pdtnm(0:4), &
-                       d,pc,pn,tosp,uotr
+                       pdt2tri(0:11), &
+                       d,pc,pn,tosp,uotr,t2v
 
  INTEGER(KIND=kindofsize_t) :: byte_size
 
@@ -74,6 +75,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
   CASE('GRIB','GRIB1')
 
+   inkey%gv = 1
+
    IF (((inkey%shortname /= '#'         .AND. &
          inkey%shortname /= 'unknown')  .OR.  &
          inkey%pid        > 0         ) .AND. &
@@ -85,18 +88,30 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
       ! Set all constant variables for this file
       !
 
-      IF ( outkey%t2v /= -1  ) inkey%t2v = outkey%t2v
+      IF ( outkey%t2v /= -1 ) inkey%t2v = outkey%t2v
 
       CALL grib_new_from_samples(gid,'GRIB1')
       CALL prep_grib1(gid,inkey,ogeo)
       call_prep = .FALSE.
 
     ENDIF
+    IF ( inkey%t2v == -1 ) inkey%t2v = 253
+
+    CALL grib_set(gid,'table2Version'  ,inkey%t2v)
 
     IF ( inkey%shortname /= 'unknown' .AND. &
          inkey%shortname /= '#'       .AND. &
          .NOT.issurfex    ) THEN
      CALL grib_set(gid,'shortName'  ,inkey%shortname)
+     CALL grib_get(gid,'table2Version'  ,t2v)
+     IF ( t2v /= inkey%t2v ) THEN
+      CALL print_grib_api_key('PROBLEM: ',inkey)
+      WRITE(6,*)'table2version changed by grib_api (from/to):',inkey%t2v,t2v
+      CALL abort
+     ENDIF
+
+     IF ( inkey%pid == -1 ) &
+     CALL grib_get(gid,'indicatorOfParameter',inkey%pid)
     ELSE
      CALL grib_set(gid,'indicatorOfParameter',inkey%pid)
     ENDIF
@@ -110,6 +125,23 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     ! Time information
     CALL grib_set(gid,'dataDate'            ,inkey%date     )
     CALL grib_set(gid,'dataTime'            ,inkey%time     )
+
+    IF ( inkey%tri == -1 ) THEN
+      SELECT CASE(inkey%pdtn)
+       CASE(0,1)
+        inkey%tri=0
+       CASE(8,11)
+        inkey%tri=4
+       CASE DEFAULT
+        CALL abort
+      END SELECT
+
+      SELECT CASE(inkey%shortname)
+       CASE('tmin','tmax','ugst','vgst')
+         inkey%tri = 2
+       CASE DEFAULT
+      END SELECT
+    ENDIF
 
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
     SELECT CASE(TRIM(stepUnits))
@@ -175,6 +207,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
    ENDIF
 
   CASE('GRIB2')
+
+   inkey%gv = 2
 
    tri2pdtn(0) = 0
    tri2pdtn(2) = 8

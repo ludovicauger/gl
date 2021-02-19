@@ -58,11 +58,12 @@ def gen_all() :
               'psct','pstb','pstbc','pscw','prtp']
  hag_tri_4 = ['lhf','tp','tpsolid','snow']
  maxw_par = ['lmxws','maxucol','maxvcol']
- eta_par = ['cb','ct','msca','snow_cond','hti',
+ eta_par = ['cb','ct','msca','hti',
             'cat_maxlev','cat_max','cat_b','cat_t',
             'lgt','mld',
             'lmxice','mxicegr','blice','tlice',
-            'cwat_cond','ciwc_cond','rain_cond','grpl_cond']
+            'snow_vint','cwat_vint','ciwc_vint',
+            'rain_vint','grpl_vint']
 
  postp_sp = {}
 
@@ -123,7 +124,7 @@ def gen_namelist(sp,n,outfile='undef') :
     if rename :
      outfile=" OUTFILE='GL_TESTBED/output_"+str(j)+".grib2',"
     else :
-     outfile=" OUTFILE='GL_TESTBED/"+outfile+"',"
+     outfile=" OUTFILE='GL_TESTBED/"+outfile+".grib2',"
 
     namelist.append('&naminterp')
     namelist.append(" CAPE_VERSION=1,")
@@ -152,7 +153,6 @@ def print_namelist(namelist,i) :
 
  dir  = "gl_testbed_"+str(i)
  file = "nam_gl_testbed_"+str(i)
-
  
  if not os.path.exists(dir) and i > 0:
     os.mkdir(dir)
@@ -185,11 +185,54 @@ def gen_namelist_header(infile) :
  fullco = ["&naminterp",
            " INPUT_FORMAT='MEMORY',",
            " OUTPUT_FORMAT='GRIB2'",
-           " OUTFILE='GL_TESTBED/plain_convert.grib2',",
+           " OUTFILE='GL_TESTBED/fa2grib2.grib2',",
+           " LMAKEMEAN_OUTPUT=T,",
+           "/",
+           "&naminterp",
+           " INPUT_FORMAT='MEMORY',",
+           " OUTPUT_FORMAT='GRIB1'",
+           " OUTFILE='GL_TESTBED/fa2grib1.grib1',",
            " LMAKEMEAN_OUTPUT=T,",
            "/"]
 
+
  return header
+
+###########################################################
+###########################################################
+###########################################################
+
+def gen_namelist_tail() :
+
+ tail = ["&naminterp",
+         " INPUT_FORMAT='MEMORY',",
+         " OUTPUT_FORMAT='GRIB2'",
+         " OUTFILE='GL_TESTBED/fa2grib2.grib2',",
+         " LMAKEMEAN_OUTPUT=F,",
+         "/",
+         "&naminterp",
+         " INPUT_FORMAT='MEMORY',",
+         " OUTPUT_FORMAT='GRIB1'",
+         " OUTFILE='GL_TESTBED/fa2grib1.grib1',",
+         " LMAKEMEAN_OUTPUT=F,",
+         " LCLEAR_MEM=T,",
+         "/",
+         "&naminterp",
+         " INPUT_FORMAT='GRIB2',",
+         " OUTPUT_FORMAT='GRIB1'",
+         " INFILE='GL_TESTBED/fa2grib2.grib2',",
+         " OUTFILE='GL_TESTBED/fa2grib22grib1.grib1',",
+         " LMAKEMEAN_OUTPUT=F,",
+         "/",
+         "&naminterp",
+         " INPUT_FORMAT='GRIB1',",
+         " OUTPUT_FORMAT='GRIB2'",
+         " INFILE='GL_TESTBED/fa2grib1.grib1',",
+         " OUTFILE='GL_TESTBED/fa2grib12grib2.grib2',",
+         " LMAKEMEAN_OUTPUT=F,",
+         "/"]
+
+ return tail
 
 ###########################################################
 ###########################################################
@@ -312,13 +355,14 @@ def main(argv) :
  seed = int(time.time())
  random.seed(seed)
  namelist_header=gen_namelist_header(args.infile)
- namelist_full,n= gen_namelist(postp_sp,1000,'reference.grib2')
+ namelist_full,n= gen_namelist(postp_sp,1000,'reference')
  if ( int(args.ntasks) > 0 and nbins < 2 ) :
   namelist_all,n = gen_namelist(postp_sp,int(args.ntasks))
  else :
   namelist_all = []
   n = 0
- print("Generated",n+1,"namelists with seed",seed)
+ namelist_tail = gen_namelist_tail()
+ print("Generated",n+5,"namelists with seed",seed)
 
  # 
  if args.binary != 'undef' : 
@@ -327,7 +371,7 @@ def main(argv) :
   i=0
   for bin in bins :
     i += 1
-    namelist_file = print_namelist(namelist_header+namelist_full+namelist_all,i)
+    namelist_file = print_namelist(namelist_header+namelist_full+namelist_all+namelist_tail,i)
     output,zeros = run_gl(bin,args.infile,namelist_file,"logfile."+str(i))
     if ( len(zeros) > 0 ) :
      print_equal(zeros)
@@ -337,7 +381,7 @@ def main(argv) :
   compare_output(all_output)
 
  else :
-  print_namelist(namelist_header+namelist_full+namelist_all,0)
+  print_namelist(namelist_header+namelist_full+namelist_all+namelist_tail,0)
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv))

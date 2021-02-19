@@ -20,7 +20,7 @@ use File::Path ;;
 ) ;
 
 %levtype_map_grib2 = (
- 'heightAboveGround' => '102',
+ 'heightAboveGround' => '103',
  'nominalTop' => '8',
  'entireAtmosphere' => '1',
  'adiabaticCondensation' => '5',
@@ -31,7 +31,7 @@ use File::Path ;;
 ) ;
 
 my %ECMWF_ovveride = (
- #editionNumber => 2,
+ editionNumber => 2,
  centre => 251 ,
  subCentre => 255,
  interpretationOfNumberOfPoints => 0 ,

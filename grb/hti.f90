@@ -67,8 +67,6 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
  CALL init_grib_api_key(key)
 
  ! Compute vertical velocities
- WRITE(6,*)'CALL VERT_VEL'
- FLUSH(6)
  CALL vert_vel(nreadkey,readkey,geo,allfld,w)
 
  key%levtype   = 'hybrid'

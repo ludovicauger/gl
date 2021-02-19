@@ -24,12 +24,12 @@ SUBROUTINE prep_grib1(gid,key,geo)
 
   !-------------------------------------------------------------
 
-  WRITE(6,*)'Prepare a grib1 file'
 
   key%gv = 1
 
   ! 
   IF ( key%t2v <= 0 ) key%t2v = 253
+  WRITE(6,*)'Prepare a grib1 file using table:',key%t2v
 
   ! Set GRIB1 basic stuff
   CALL grib_set(gid,'editionNumber'                ,1             )

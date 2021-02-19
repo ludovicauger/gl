@@ -32,11 +32,20 @@ SUBROUTINE column_integral(gid,par_ind,nreadkey,readkey,geo,allfld)
                         dp(geo%nlev,geo%nlon,geo%nlat)
 
  REAL(KIND=jprb), POINTER ::  col(:,:)
+
+ CHARACTER(LEN=30) :: shortname
  TYPE(grib_api_key)  :: key
  
  !
  ! ---------------------------------------------------------------------------
  !
+ SELECT CASE(readkey(par_ind)%shortname)
+  CASE('cwat_vint','ciwc_vint','rain_vint','grpl_vint','snow_vint')
+    shortname = readkey(par_ind)%shortname(1:4)//'_cond'
+  CASE DEFAULT
+    shortname = readkey(par_ind)%shortname
+ END SELECT
+
  col => allfld(:,:,par_ind)
 
  CALL init_grib_api_key(key)
@@ -47,7 +56,7 @@ SUBROUTINE column_integral(gid,par_ind,nreadkey,readkey,geo,allfld)
 
     key%level = i
 
-    key%shortname = readkey(par_ind)%shortname
+    key%shortname = shortname
     CALL soft_check_key(key,readkey,nreadkey)
     param(i,:,:) = allfld(:,:,key%pos)
 
