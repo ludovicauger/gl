@@ -180,6 +180,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 58 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific cloud ice water content
 '942530581' = {
@@ -466,6 +467,7 @@
 '94253142' = {
          table2Version = 253 ;
          indicatorOfParameter = 142 ;
+         indicatorOfTypeOfLevel = 6 ;
         }
 #Level of neutral buoyancy
 '94253169' = {
@@ -562,22 +564,26 @@
          table2Version = 253 ;
          indicatorOfParameter = 112 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Net longwave radiation flux(atmosph.top)
 '94253114' = {
          table2Version = 253 ;
          indicatorOfParameter = 114 ;
+         indicatorOfTypeOfLevel = 8 ;
         }
 #Net shortwave radiation flux (surface)
 '94253111' = {
          table2Version = 253 ;
          indicatorOfParameter = 111 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Net shortwave radiation flux(atmosph.top)
 '94253113' = {
          table2Version = 253 ;
          indicatorOfParameter = 113 ;
+         indicatorOfTypeOfLevel = 8 ;
         }
 #Pressure vertical velocity
 '94253039' = {
@@ -664,6 +670,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 181 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific rain water content
 '942531811' = {
@@ -700,12 +707,14 @@
          table2Version = 253 ;
          indicatorOfParameter = 241 ;
          level = 2 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Maximum relative moisture at 2 meters
 '94253242' = {
          table2Version = 253 ;
          indicatorOfParameter = 242 ;
          level = 2 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Runoff
 '94253090' = {
@@ -787,6 +796,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 184 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific snow water content
 '942531841' = {

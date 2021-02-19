@@ -5,7 +5,6 @@
          parameterCategory = 2 ;
          parameterNumber = 11 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -15,7 +14,6 @@
          parameterCategory = 2 ;
          parameterNumber = 10 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -25,7 +23,6 @@
          parameterCategory = 1 ;
          parameterNumber = 10 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -35,7 +32,6 @@
          parameterCategory = 13 ;
          parameterNumber = 194 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -45,7 +41,6 @@
          parameterCategory = 13 ;
          parameterNumber = 195 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -55,7 +50,6 @@
          parameterCategory = 13 ;
          parameterNumber = 193 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -65,7 +59,6 @@
          parameterCategory = 13 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -75,7 +68,6 @@
          parameterCategory = 19 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -85,7 +77,6 @@
          parameterCategory = 19 ;
          parameterNumber = 195 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -95,7 +86,6 @@
          parameterCategory = 19 ;
          parameterNumber = 196 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -105,7 +95,6 @@
          parameterCategory = 14 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -115,7 +104,6 @@
          parameterCategory = 0 ;
          parameterNumber = 50 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -125,7 +113,6 @@
          parameterCategory = 3 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -135,7 +122,6 @@
          parameterCategory = 2 ;
          parameterNumber = 20 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -145,7 +131,6 @@
          parameterCategory = 7 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -155,7 +140,6 @@
          parameterCategory = 19 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -165,7 +149,6 @@
          parameterCategory = 14 ;
          parameterNumber = 193 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -175,7 +158,6 @@
          parameterCategory = 19 ;
          parameterNumber = 202 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -185,7 +167,6 @@
          parameterCategory = 7 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -195,7 +176,6 @@
          parameterCategory = 19 ;
          parameterNumber = 22 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -205,7 +185,6 @@
          parameterCategory = 19 ;
          parameterNumber = 198 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -215,7 +194,6 @@
          parameterCategory = 19 ;
          parameterNumber = 197 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -225,7 +203,6 @@
          parameterCategory = 19 ;
          parameterNumber = 201 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -235,7 +212,6 @@
          parameterCategory = 19 ;
          parameterNumber = 199 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -245,7 +221,6 @@
          parameterCategory = 6 ;
          parameterNumber = 11 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -256,7 +231,6 @@
          parameterNumber = 198 ;
          level = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -266,7 +240,6 @@
          parameterCategory = 6 ;
          parameterNumber = 193 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -276,7 +249,6 @@
          parameterCategory = 7 ;
          parameterNumber = 7 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -286,8 +258,8 @@
          parameterCategory = 6 ;
          parameterNumber = 0 ;
          level = 0 ;
+         typeOfFirstFixedSurface = 102 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -297,7 +269,6 @@
          parameterCategory = 1 ;
          parameterNumber = 84 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -307,7 +278,6 @@
          parameterCategory = 3 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -317,7 +287,6 @@
          parameterCategory = 14 ;
          parameterNumber = 194 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -327,7 +296,6 @@
          parameterCategory = 1 ;
          parameterNumber = 37 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -337,7 +305,6 @@
          parameterCategory = 1 ;
          parameterNumber = 55 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -347,7 +314,6 @@
          parameterCategory = 5 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -357,7 +323,6 @@
          parameterCategory = 4 ;
          parameterNumber = 11 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -367,7 +332,6 @@
          parameterCategory = 6 ;
          parameterNumber = 12 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -377,7 +341,6 @@
          parameterCategory = 1 ;
          parameterNumber = 83 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -387,7 +350,6 @@
          parameterCategory = 2 ;
          parameterNumber = 13 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -397,7 +359,6 @@
          parameterCategory = 3 ;
          parameterNumber = 10 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -407,7 +368,6 @@
          parameterCategory = 0 ;
          parameterNumber = 7 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -417,7 +377,6 @@
          parameterCategory = 6 ;
          parameterNumber = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -427,7 +386,6 @@
          parameterCategory = 3 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -437,7 +395,6 @@
          parameterCategory = 3 ;
          parameterNumber = 193 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -447,7 +404,6 @@
          parameterCategory = 1 ;
          parameterNumber = 201 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -457,7 +413,6 @@
          parameterCategory = 0 ;
          parameterNumber = 31 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -468,7 +423,6 @@
          parameterNumber = 22 ;
          typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -478,7 +432,6 @@
          parameterCategory = 3 ;
          parameterNumber = 5 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -488,7 +441,6 @@
          parameterCategory = 3 ;
          parameterNumber = 9 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -498,7 +450,6 @@
          parameterCategory = 4 ;
          parameterNumber = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -509,7 +460,6 @@
          parameterNumber = 75 ;
          level = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -519,7 +469,6 @@
          parameterCategory = 1 ;
          parameterNumber = 32 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -529,7 +478,6 @@
          parameterCategory = 1 ;
          parameterNumber = 196 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -539,7 +487,6 @@
          parameterCategory = 1 ;
          parameterNumber = 195 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -549,7 +496,6 @@
          parameterCategory = 3 ;
          parameterNumber = 16 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -559,7 +505,6 @@
          parameterCategory = 3 ;
          parameterNumber = 17 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -569,7 +514,6 @@
          parameterCategory = 3 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -579,7 +523,6 @@
          parameterCategory = 1 ;
          parameterNumber = 73 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -589,7 +532,6 @@
          parameterCategory = 1 ;
          parameterNumber = 198 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -599,7 +541,6 @@
          parameterCategory = 1 ;
          parameterNumber = 197 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -609,7 +550,6 @@
          parameterCategory = 6 ;
          parameterNumber = 196 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -619,7 +559,6 @@
          parameterCategory = 3 ;
          parameterNumber = 7 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -629,7 +568,6 @@
          parameterCategory = 17 ;
          parameterNumber = 193 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -639,7 +577,6 @@
          parameterCategory = 3 ;
          parameterNumber = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -649,7 +586,6 @@
          parameterCategory = 2 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -659,7 +595,6 @@
          parameterCategory = 2 ;
          parameterNumber = 7 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -669,7 +604,6 @@
          parameterCategory = 2 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -679,7 +613,6 @@
          parameterCategory = 1 ;
          parameterNumber = 194 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -689,7 +622,6 @@
          parameterCategory = 2 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -699,7 +631,6 @@
          parameterCategory = 0 ;
          parameterNumber = 28 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -709,7 +640,6 @@
          parameterCategory = 0 ;
          parameterNumber = 8 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -719,7 +649,6 @@
          parameterCategory = 6 ;
          parameterNumber = 194 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -728,8 +657,8 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 5 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -738,8 +667,8 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 14 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -749,7 +678,6 @@
          parameterCategory = 17 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -759,7 +687,6 @@
          parameterCategory = 1 ;
          parameterNumber = 193 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -769,7 +696,6 @@
          parameterCategory = 0 ;
          parameterNumber = 10 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -779,7 +705,6 @@
          parameterCategory = 1 ;
          parameterNumber = 202 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -789,7 +714,6 @@
          parameterCategory = 1 ;
          parameterNumber = 199 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -798,9 +722,9 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
+         typeOfSecondFixedSurface = 255 ;
          typeOfFirstFixedSurface = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -809,8 +733,8 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 16 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -820,7 +744,6 @@
          parameterCategory = 1 ;
          parameterNumber = 56 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -830,7 +753,6 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -840,7 +762,6 @@
          parameterCategory = 1 ;
          parameterNumber = 9 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -850,7 +771,6 @@
          parameterCategory = 5 ;
          parameterNumber = 4 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -859,8 +779,8 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 2 ;
+         typeOfFirstFixedSurface = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -869,8 +789,8 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 3 ;
+         typeOfFirstFixedSurface = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -880,7 +800,6 @@
          parameterCategory = 6 ;
          parameterNumber = 195 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -890,7 +809,6 @@
          parameterCategory = 1 ;
          parameterNumber = 26 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -900,7 +818,6 @@
          parameterCategory = 1 ;
          parameterNumber = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -910,7 +827,6 @@
          parameterCategory = 19 ;
          parameterNumber = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -920,7 +836,6 @@
          parameterCategory = 2 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -930,7 +845,6 @@
          parameterCategory = 4 ;
          parameterNumber = 197 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -940,7 +854,6 @@
          parameterCategory = 6 ;
          parameterNumber = 197 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -950,7 +863,6 @@
          parameterCategory = 3 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -960,7 +872,6 @@
          parameterCategory = 4 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -970,7 +881,6 @@
          parameterCategory = 4 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -980,7 +890,6 @@
          parameterCategory = 1 ;
          parameterNumber = 204 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -990,8 +899,8 @@
          parameterCategory = 5 ;
          parameterNumber = 5 ;
          level = 0 ;
+         typeOfFirstFixedSurface = 102 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1000,8 +909,8 @@
          discipline = 0 ;
          parameterCategory = 5 ;
          parameterNumber = 5 ;
+         typeOfFirstFixedSurface = 8 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1011,8 +920,8 @@
          parameterCategory = 4 ;
          parameterNumber = 9 ;
          level = 0 ;
+         typeOfFirstFixedSurface = 102 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1021,8 +930,8 @@
          discipline = 0 ;
          parameterCategory = 4 ;
          parameterNumber = 9 ;
+         typeOfFirstFixedSurface = 8 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1032,7 +941,6 @@
          parameterCategory = 2 ;
          parameterNumber = 8 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1042,7 +950,6 @@
          parameterCategory = 0 ;
          parameterNumber = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1052,7 +959,6 @@
          parameterCategory = 3 ;
          parameterNumber = 8 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1062,7 +968,6 @@
          parameterCategory = 7 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1072,7 +977,6 @@
          parameterCategory = 1 ;
          parameterNumber = 7 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1082,7 +986,6 @@
          parameterCategory = 3 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1092,7 +995,6 @@
          parameterCategory = 1 ;
          parameterNumber = 19 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1101,8 +1003,8 @@
          discipline = 0 ;
          parameterCategory = 4 ;
          parameterNumber = 0 ;
+         typeOfFirstFixedSurface = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1112,7 +1014,6 @@
          parameterCategory = 4 ;
          parameterNumber = 200 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1122,7 +1023,6 @@
          parameterCategory = 4 ;
          parameterNumber = 198 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1132,7 +1032,6 @@
          parameterCategory = 4 ;
          parameterNumber = 199 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1142,7 +1041,6 @@
          parameterCategory = 0 ;
          parameterNumber = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1152,7 +1050,6 @@
          parameterCategory = 3 ;
          parameterNumber = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1162,7 +1059,6 @@
          parameterCategory = 2 ;
          parameterNumber = 14 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1172,7 +1068,6 @@
          parameterCategory = 1 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1182,7 +1077,6 @@
          parameterCategory = 1 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1192,8 +1086,8 @@
          parameterCategory = 1 ;
          parameterNumber = 65 ;
          level = 0 ;
+         typeOfFirstFixedSurface = 102 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1203,7 +1097,6 @@
          parameterCategory = 1 ;
          parameterNumber = 85 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1213,7 +1106,6 @@
          parameterCategory = 15 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1223,7 +1115,6 @@
          parameterCategory = 15 ;
          parameterNumber = 7 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1233,7 +1124,6 @@
          parameterCategory = 15 ;
          parameterNumber = 8 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1243,7 +1133,6 @@
          parameterCategory = 16 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1253,7 +1142,6 @@
          parameterCategory = 0 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1264,8 +1152,8 @@
          parameterNumber = 1 ;
          level = 2 ;
          typeOfStatisticalProcessing = 3 ;
+         typeOfFirstFixedSurface = 102 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1276,8 +1164,8 @@
          parameterNumber = 1 ;
          level = 2 ;
          typeOfStatisticalProcessing = 2 ;
+         typeOfFirstFixedSurface = 102 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1287,7 +1175,6 @@
          parameterCategory = 1 ;
          parameterNumber = 61 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1297,7 +1184,6 @@
          parameterCategory = 4 ;
          parameterNumber = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1307,7 +1193,6 @@
          parameterCategory = 1 ;
          parameterNumber = 5 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1317,7 +1202,6 @@
          parameterCategory = 1 ;
          parameterNumber = 60 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1327,7 +1211,6 @@
          parameterCategory = 19 ;
          parameterNumber = 200 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1337,7 +1220,6 @@
          parameterCategory = 2 ;
          parameterNumber = 7 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1347,7 +1229,6 @@
          parameterCategory = 0 ;
          parameterNumber = 11 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1357,7 +1238,6 @@
          parameterCategory = 3 ;
          parameterNumber = 27 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1367,7 +1247,6 @@
          parameterCategory = 3 ;
          parameterNumber = 193 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1377,7 +1256,6 @@
          parameterCategory = 3 ;
          parameterNumber = 18 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1387,7 +1265,6 @@
          parameterCategory = 3 ;
          parameterNumber = 20 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1397,7 +1274,6 @@
          parameterCategory = 0 ;
          parameterNumber = 16 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1407,7 +1283,6 @@
          parameterCategory = 1 ;
          parameterNumber = 16 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1417,8 +1292,8 @@
          parameterCategory = 1 ;
          parameterNumber = 53 ;
          level = 0 ;
+         typeOfFirstFixedSurface = 102 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1428,7 +1303,6 @@
          parameterCategory = 1 ;
          parameterNumber = 86 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1438,7 +1312,6 @@
          parameterCategory = 1 ;
          parameterNumber = 62 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1448,7 +1321,6 @@
          parameterCategory = 1 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1458,7 +1330,6 @@
          parameterCategory = 1 ;
          parameterNumber = 54 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1468,7 +1339,6 @@
          parameterCategory = 0 ;
          parameterNumber = 196 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1478,7 +1348,6 @@
          parameterCategory = 1 ;
          parameterNumber = 12 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1488,7 +1357,6 @@
          parameterCategory = 2 ;
          parameterNumber = 4 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1498,7 +1366,6 @@
          parameterCategory = 4 ;
          parameterNumber = 7 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1508,7 +1375,6 @@
          parameterCategory = 4 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1518,7 +1384,6 @@
          parameterCategory = 3 ;
          parameterNumber = 25 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1528,7 +1393,6 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1538,7 +1402,6 @@
          parameterCategory = 0 ;
          parameterNumber = 9 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1548,7 +1411,6 @@
          parameterCategory = 6 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1558,7 +1420,6 @@
          parameterCategory = 14 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1568,7 +1429,6 @@
          parameterCategory = 0 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1578,7 +1438,6 @@
          parameterCategory = 19 ;
          parameterNumber = 11 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1588,7 +1447,6 @@
          parameterCategory = 19 ;
          parameterNumber = 5 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1599,7 +1457,6 @@
          parameterNumber = 0 ;
          typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1610,7 +1467,6 @@
          parameterNumber = 0 ;
          typeOfStatisticalProcessing = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1620,7 +1476,6 @@
          parameterCategory = 1 ;
          parameterNumber = 8 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1630,7 +1485,6 @@
          parameterCategory = 1 ;
          parameterNumber = 200 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1640,7 +1494,6 @@
          parameterCategory = 19 ;
          parameterNumber = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1650,7 +1503,6 @@
          parameterCategory = 4 ;
          parameterNumber = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1660,7 +1512,6 @@
          parameterCategory = 2 ;
          parameterNumber = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1670,7 +1521,6 @@
          parameterCategory = 2 ;
          parameterNumber = 198 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1681,7 +1531,6 @@
          parameterNumber = 23 ;
          typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1691,7 +1540,6 @@
          parameterCategory = 2 ;
          parameterNumber = 3 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1701,7 +1549,6 @@
          parameterCategory = 2 ;
          parameterNumber = 192 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1711,7 +1558,6 @@
          parameterCategory = 0 ;
          parameterNumber = 197 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1721,7 +1567,6 @@
          parameterCategory = 0 ;
          parameterNumber = 195 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1731,7 +1576,6 @@
          parameterCategory = 2 ;
          parameterNumber = 199 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1742,7 +1586,6 @@
          parameterNumber = 24 ;
          typeOfStatisticalProcessing = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1752,7 +1595,6 @@
          parameterCategory = 19 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1762,7 +1604,6 @@
          parameterCategory = 2 ;
          parameterNumber = 12 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1772,7 +1613,6 @@
          parameterCategory = 1 ;
          parameterNumber = 4 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1782,7 +1622,6 @@
          parameterCategory = 0 ;
          parameterNumber = 15 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1792,7 +1631,6 @@
          parameterCategory = 0 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1802,7 +1640,6 @@
          parameterCategory = 2 ;
          parameterNumber = 15 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1812,7 +1649,6 @@
          parameterCategory = 2 ;
          parameterNumber = 16 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1822,7 +1658,6 @@
          parameterCategory = 2 ;
          parameterNumber = 9 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1832,7 +1667,6 @@
          parameterCategory = 3 ;
          parameterNumber = 194 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1842,7 +1676,6 @@
          parameterCategory = 3 ;
          parameterNumber = 22 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1852,7 +1685,6 @@
          parameterCategory = 2 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1862,7 +1694,6 @@
          parameterCategory = 1 ;
          parameterNumber = 6 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1872,7 +1703,6 @@
          parameterCategory = 2 ;
          parameterNumber = 19 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1882,7 +1712,6 @@
          parameterCategory = 2 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1892,7 +1721,6 @@
          parameterCategory = 3 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1902,7 +1730,6 @@
          parameterCategory = 1 ;
          parameterNumber = 64 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1912,7 +1739,6 @@
          parameterCategory = 0 ;
          parameterNumber = 0 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1922,7 +1748,6 @@
          parameterCategory = 0 ;
          parameterNumber = 1 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1932,7 +1757,6 @@
          parameterCategory = 0 ;
          parameterNumber = 2 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1942,7 +1766,6 @@
          parameterCategory = 1 ;
          parameterNumber = 203 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1952,7 +1775,6 @@
          parameterCategory = 3 ;
          parameterNumber = 4 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1962,7 +1784,6 @@
          parameterCategory = 0 ;
          parameterNumber = 193 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1972,7 +1793,6 @@
          parameterCategory = 0 ;
          parameterNumber = 194 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
@@ -1982,7 +1802,6 @@
          parameterCategory = 0 ;
          parameterNumber = 216 ;
          centre = 251 ;
-         editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
