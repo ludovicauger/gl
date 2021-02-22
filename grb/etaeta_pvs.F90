@@ -236,7 +236,7 @@ do j=1,ny
          enddo
          ! find interpolation weights for this level
          zwlph = (zlnph(k) - zlnphin(ixhin-1))/(zlnphin(ixhin) - zlnphin(ixhin-1))
-         if (zfih(k+1) > fisin(i,j)) then
+         if (zph(k) < psin(i,j)) then
             ! interpolate half level geopotential (linearly in log(p)), and compute delta(fih)
             zfih(k) = zwlph*zfihin(ixhin) + (ONE-zwlph)*zfihin(ixhin-1)
             zdfi = zfih(k) - zfih(k+1)
