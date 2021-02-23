@@ -22,7 +22,7 @@ SUBROUTINE fread(fid,nlon,nlat,inkey,fld)
  USE glspectral,       ONLY : do_spectral,nspec, setup_spectral,spg,espareord
  USE grib_api_list,    ONLY : glist,lmakemean,print_grib_api_key
  USE fa_and_grib,      ONLY : find_fa,find_grb
- USE namelist_control, ONLY : printlev,rmisval
+ USE namelist_control, ONLY : printlev,rmisval,default_t2v
 
  IMPLICIT NONE 
 
@@ -62,7 +62,7 @@ SUBROUTINE fread(fid,nlon,nlat,inkey,fld)
     CALL abort
  ENDIF
 
- inkey%t2v = 253
+ inkey%t2v = default_t2v
 
  CALL find_fa(inkey%faname,t)
 

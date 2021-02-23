@@ -18,7 +18,8 @@ SUBROUTINE output_2_grib1(inkey,     &
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : readkey,outgeo,printlev,stepUnits,&
-                              rmisval,outkey,uvrelativetogrid
+                              rmisval,outkey,uvrelativetogrid, &
+                              default_t2v
  USE grib_api, ONLY : grib_close_file,grib_get,grib_new_from_samples, &
                       grib_open_file,grib_release,grib_set,grib_write
 
@@ -109,7 +110,7 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     ENDIF
 
-    IF ( inkey%t2v == -1 ) inkey%t2v = 253
+    IF ( inkey%t2v == -1 ) inkey%t2v = default_t2v
 
     CALL grib_set(gid,'table2Version'  ,inkey%t2v)
 

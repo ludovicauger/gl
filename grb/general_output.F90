@@ -15,7 +15,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 #endif
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,packingtype,lmassage,        &
-                              uvrelativetogrid,lmakemean_output
+                              uvrelativetogrid,lmakemean_output,  &
+                              default_t2v
  USE output_control,   ONLY : call_prep
  USE grib_api_list,    ONLY : lmakemean, print_grib_api_key,fake_write
  USE grib_api,         ONLY : kindofsize_t, grib_copy_message, &
@@ -95,7 +96,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
       call_prep = .FALSE.
 
     ENDIF
-    IF ( inkey%t2v == -1 ) inkey%t2v = 253
+    IF ( inkey%t2v == -1 ) inkey%t2v = default_t2v 
 
     CALL grib_set(gid,'table2Version'  ,inkey%t2v)
 
