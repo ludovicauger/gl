@@ -1265,8 +1265,10 @@
             ENDIF
            ENDIF
 
-           pa1_s(j) = patch_s(j,1)
-           pa2_s(j) = patch_s(j,2)
+           if ( npatch > 0 ) then
+             pa1_s(j) = patch_s(j,1)
+             pa2_s(j) = patch_s(j,2)
+           endif
 !
          end if
 !
