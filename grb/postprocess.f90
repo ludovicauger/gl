@@ -30,8 +30,9 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  ! Local variable
 
  INTEGER(KIND=jpim) :: i,j,u_ind,v_ind,nreadkey_orig
- REAL(KIND=jprb), ALLOCATABLE :: ugeo(:,:),vgeo(:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: tmp1(:,:),tmp2(:,:)
  LOGICAL            :: just_copy
+ CHARACTER(LEN=30)  :: shortname
 
  TYPE(grib_api_key) :: inkey,climkey
  TYPE(geometry) :: rotgeo
@@ -129,16 +130,16 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
              rotgeo = outgeo
              rotgeo%gridtype = '-'//TRIM(rotgeo%gridtype)
 
-             ALLOCATE(ugeo(outgeo%nlon,outgeo%nlat), &
-                      vgeo(outgeo%nlon,outgeo%nlat))
+             ALLOCATE(tmp1(outgeo%nlon,outgeo%nlat), &
+                      tmp2(outgeo%nlon,outgeo%nlat))
   
              CALL rotate_winds(outgeo,rotgeo,        &
                 allfld(:,:,u_ind),allfld(:,:,v_ind), &
-                ugeo,vgeo)
+                tmp1,tmp2)
 
-             allfld(:,:,j) = ATAN2(ugeo,vgeo)/radi + 180._jprb
+             allfld(:,:,j) = ATAN2(tmp1,tmp2)/radi + 180._jprb
              CALL clear_rotation
-             DEALLOCATE(ugeo,vgeo)
+             DEALLOCATE(tmp1,tmp2)
 
             ELSE
 
@@ -384,25 +385,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
         ENDIF
 
-     CASE('snow_cond')
-
-        IF ( readkey(j)%levtype == 'entireAtmosphere' ) THEN 
-
-         !
-         ! Vertical integral of snow
-         !
-
-         CALL column_integral(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
-
-        ELSEIF ( readkey(j)%levtype == 'hybrid' .OR. &
-                 readkey(j)%levtype == 'heightAboveGround' .OR. &
-                 readkey(j)%levtype == 'heightAboveSea'    .OR. &
-                 readkey(j)%levtype == 'heightAboveGroundHighPrecision' ) THEN 
-          just_copy = .TRUE.
-        ELSE
-          CALL abort
-        ENDIF
-
      CASE('snow')
 
          !
@@ -469,7 +451,6 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
           IF ( readkey(j)%level   == 2     .AND.          &
                readkey(j)%levtype == 'heightAboveGround') THEN
-            IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
             CALL dewpoint(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
           ENDIF
 
@@ -609,18 +590,18 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           CALL bvf(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
 
-     CASE('cwat_cond','ciwc_cond','rain_cond','grpl_cond')
+     CASE('cwat_vint','ciwc_vint','rain_vint','grpl_vint','snow_vint')
 
           !
-          ! Calculate column integral of cloud water, cloud ice, rain 
-          ! or graupel. (Snow is calculated in snow branch)
+          ! Calculate column integral of cloud condensates
           !
 
-          IF ( readkey(j)%levtype == 'entireAtmosphere' ) THEN
-           CALL column_integral(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
-          ELSE
-           just_copy = .TRUE.
-          ENDIF
+          ALLOCATE(tmp1(outgeo%nlon,outgeo%nlat))
+          shortname = readkey(j)%shortname(1:4)//'_cond'
+          CALL get_column_integral(fid,shortname,nreadkey,readkey(1:nreadkey), &
+                                   outgeo,allfld,tmp1)
+          allfld(:,:,j) = tmp1 
+          DEALLOCATE(tmp1)
 
      CASE('cape')
 
@@ -688,7 +669,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
         !
 
         inkey = readkey(j)
-        CALL soft_check_key(inkey,readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey,nreadkey_orig)
         IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
            allfld(:,:,j) = allfld(:,:,inkey%pos)
         ENDIF

@@ -14,7 +14,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
                               lpp_2d,lwrite_pponly,                   &
                               lignore_duplicates,outkey,              &
                               nobits_default,input_format,            &
-                              mlevlist,maxl,output_format
+                              mlevlist,maxl,output_format,default_t2v
  USE grib_api_list,    ONLY : glist,soft_check_key,soft_check_key_name, &
                               lmakemean, print_grib_api_key
  USE fa_and_grib,      ONLY : fill_grib_info,find_fa
@@ -172,6 +172,9 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
               readkey(nreadkey) = key
               IF ( readkey(nreadkey)%nbit == -1 ) &
                    readkey(nreadkey)%nbit = glist(gid)%key(readkey(nreadkey)%pos)%nbit
+              IF ( readkey(nreadkey)%uvrelativetogrid == -1 ) &
+                   readkey(nreadkey)%uvrelativetogrid = &
+                   glist(gid)%key(readkey(nreadkey)%pos)%uvrelativetogrid
             ENDIF
           ENDDO
 
@@ -214,6 +217,9 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
                      readkey(nreadkey)%nbit = glist(gid)%key(readkey(nreadkey)%pos)%nbit
                 IF ( readkey(nreadkey)%faname == '#' ) &
                      readkey(nreadkey)%faname = glist(gid)%key(readkey(nreadkey)%pos)%faname
+                IF ( readkey(nreadkey)%uvrelativetogrid == -1 ) &
+                     readkey(nreadkey)%uvrelativetogrid = &
+                     glist(gid)%key(readkey(nreadkey)%pos)%uvrelativetogrid
              ENDIF
 
           ENDDO
@@ -286,8 +292,11 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
              readkey(nreadkey+j)%level         = k
           ENDIF
 
-          IF (  pppkey(i)%t2v /= -1 ) &
-          readkey(nreadkey+j)%t2v              = pppkey(i)%t2v
+          IF (  pppkey(i)%t2v /= -1 ) THEN
+            readkey(nreadkey+j)%t2v              = pppkey(i)%t2v
+          ELSE
+            readkey(nreadkey+j)%t2v              = default_t2v
+          ENDIF
           readkey(nreadkey+j)%shortname        = pppkey(i)%shortname
           readkey(nreadkey+j)%levtype          = pppkey(i)%levtype
           readkey(nreadkey+j)%pid              = pppkey(i)%pid

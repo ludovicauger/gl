@@ -286,6 +286,7 @@
          parameterCategory = 6 ;
          parameterNumber = 0 ;
          level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -296,6 +297,18 @@
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 84 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Vertical integral of cloud ice
+'Vertical integral of cloud ice' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 70 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 1 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -376,6 +389,18 @@
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 83 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Vertical integral of cloud liquid water
+'Vertical integral of cloud liquid water' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 69 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 1 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -538,6 +563,18 @@
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 195 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Vertical integral of graupel
+'Vertical integral of graupel' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 74 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 1 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -728,6 +765,7 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 5 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -738,6 +776,7 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 14 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -798,6 +837,7 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
+         typeOfSecondFixedSurface = 255 ;
          typeOfFirstFixedSurface = 6 ;
          centre = 251 ;
          editionNumber = 2 ;
@@ -809,6 +849,7 @@
          discipline = 0 ;
          parameterCategory = 3 ;
          parameterNumber = 6 ;
+         typeOfFirstFixedSurface = 16 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -859,6 +900,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 2 ;
+         typeOfFirstFixedSurface = 6 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -869,6 +911,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 3 ;
+         typeOfFirstFixedSurface = 6 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1000,6 +1043,7 @@
          discipline = 0 ;
          parameterCategory = 5 ;
          parameterNumber = 5 ;
+         typeOfFirstFixedSurface = 8 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1021,6 +1065,7 @@
          discipline = 0 ;
          parameterCategory = 4 ;
          parameterNumber = 9 ;
+         typeOfFirstFixedSurface = 8 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1101,6 +1146,7 @@
          discipline = 0 ;
          parameterCategory = 4 ;
          parameterNumber = 0 ;
+         typeOfFirstFixedSurface = 3 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1207,6 +1253,18 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Vertical integral of rain
+'Vertical integral of rain' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 45 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 1 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #Radar spectra (1)
 'Radar spectra (1)' = {
          discipline = 0 ;
@@ -1264,6 +1322,7 @@
          parameterNumber = 1 ;
          level = 2 ;
          typeOfStatisticalProcessing = 3 ;
+         typeOfFirstFixedSurface = 103 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1276,6 +1335,7 @@
          parameterNumber = 1 ;
          level = 2 ;
          typeOfStatisticalProcessing = 2 ;
+         typeOfFirstFixedSurface = 103 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1427,6 +1487,18 @@
          discipline = 0 ;
          parameterCategory = 1 ;
          parameterNumber = 86 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Vertical integral of snow
+'Vertical integral of snow' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 46 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 1 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1669,6 +1741,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 198 ;
+         typeOfFirstFixedSurface = 103 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1730,6 +1803,7 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 199 ;
+         typeOfFirstFixedSurface = 103 ;
          centre = 251 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;

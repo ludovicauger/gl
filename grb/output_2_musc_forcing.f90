@@ -14,7 +14,8 @@ SUBROUTINE output_2_musc_forcing( &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key,trans
- USE namelist_control, ONLY : readkey,outgeo,printlev,gplat,gplon
+ USE namelist_control, ONLY : readkey,outgeo,printlev,gplat,gplon, &
+                              default_t2v
  USE grib_api_list,    ONLY : glist,soft_check_key
  USE fa_and_grib,      ONLY : find_grb
  USE interpol,         ONLY : lat,lon,clear_interpol,setup_interpol
@@ -106,7 +107,7 @@ SUBROUTINE output_2_musc_forcing( &
  ENDDO
  WRITE(ounit,*)'ATMOSPHERE'
 
- key%t2v=253
+ key%t2v=default_t2v
  key%pid=6
  key%level=0
  key%levtype='heightAboveGround'

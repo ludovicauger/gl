@@ -15,6 +15,7 @@ MODULE namelist_control
  INTEGER(KIND=jpim), PARAMETER :: maxp       = 10000  ! Maximum number of points to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15     ! Maximum number of extra fields in the
                                                       ! atmosphere
+ INTEGER(KIND=jpim), PARAMETER :: default_t2v= 253    ! Default table2Version, non negotiable
 
  ! Namelist
  INTEGER(KIND=jpim) :: order                          ! Interpolation order, 0 is nearest ,1 is bilinear
@@ -315,6 +316,8 @@ MODULE namelist_control
   mlevkey = shortkey('#','#',-1,-1,0,.FALSE.)
 
   mlevlist = -1
+  plevlist = -1
+  hlevlist = -1
 
  !user_trans = trans('#','#','#',0,-1,-1,-1,-1,'#')
 

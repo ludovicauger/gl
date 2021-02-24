@@ -180,11 +180,18 @@
          table2Version = 253 ;
          indicatorOfParameter = 58 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific cloud ice water content
 '2332530581' = {
          table2Version = 253 ;
          indicatorOfParameter = 58 ;
+        }
+#Vertical integral of cloud ice
+'2332530582' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 58 ;
+         level = 0 ;
         }
 #Fraction of clay within soil
 '233253225' = {
@@ -225,6 +232,12 @@
 '233253076' = {
          table2Version = 253 ;
          indicatorOfParameter = 76 ;
+        }
+#Vertical integral of cloud liquid water
+'2332530762' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 76 ;
+         level = 0 ;
         }
 #Relative divergence
 '233253044' = {
@@ -311,6 +324,7 @@
          table2Version = 253 ;
          indicatorOfParameter = 201 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific graupel
 '2332532011' = {
@@ -326,6 +340,12 @@
 '233253202' = {
          table2Version = 253 ;
          indicatorOfParameter = 202 ;
+        }
+#Vertical integral of graupel
+'2332530762' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 201 ;
+         level = 0 ;
         }
 #Gravity wave stress U-comp
 '233253195' = {
@@ -466,6 +486,7 @@
 '233253142' = {
          table2Version = 253 ;
          indicatorOfParameter = 142 ;
+         indicatorOfTypeOfLevel = 6 ;
         }
 #Level of neutral buoyancy
 '233253169' = {
@@ -562,22 +583,26 @@
          table2Version = 253 ;
          indicatorOfParameter = 112 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Net longwave radiation flux(atmosph.top)
 '233253114' = {
          table2Version = 253 ;
          indicatorOfParameter = 114 ;
+         indicatorOfTypeOfLevel = 8 ;
         }
 #Net shortwave radiation flux (surface)
 '233253111' = {
          table2Version = 253 ;
          indicatorOfParameter = 111 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Net shortwave radiation flux(atmosph.top)
 '233253113' = {
          table2Version = 253 ;
          indicatorOfParameter = 113 ;
+         indicatorOfTypeOfLevel = 8 ;
         }
 #Pressure vertical velocity
 '233253039' = {
@@ -664,11 +689,18 @@
          table2Version = 253 ;
          indicatorOfParameter = 181 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific rain water content
 '2332531811' = {
          table2Version = 253 ;
          indicatorOfParameter = 181 ;
+        }
+#Vertical integral of rain
+'2332531812' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 181 ;
+         level = 0 ;
         }
 #Radar spectra (1)
 '233253021' = {
@@ -700,12 +732,14 @@
          table2Version = 253 ;
          indicatorOfParameter = 241 ;
          level = 2 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Maximum relative moisture at 2 meters
 '233253242' = {
          table2Version = 253 ;
          indicatorOfParameter = 242 ;
          level = 2 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Runoff
 '233253090' = {
@@ -787,11 +821,18 @@
          table2Version = 253 ;
          indicatorOfParameter = 184 ;
          level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Specific snow water content
 '2332531841' = {
          table2Version = 253 ;
          indicatorOfParameter = 184 ;
+        }
+#Vertical integral of snow
+'2332531842' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 184 ;
+         level = 0 ;
         }
 #Snow sublimation
 '233253246' = {
@@ -874,7 +915,7 @@
          indicatorOfParameter = 17 ;
         }
 #Turbulent Kinetic Energy
-'233001200' = {
+'233253200' = {
          table2Version = 253 ;
          indicatorOfParameter = 200 ;
         }
@@ -927,6 +968,7 @@
 '233253124' = {
          table2Version = 253 ;
          indicatorOfParameter = 124 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Gust, u-component
 '233253162' = {
@@ -967,6 +1009,7 @@
 '233253125' = {
          table2Version = 253 ;
          indicatorOfParameter = 125 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Gust, v-component
 '233253163' = {

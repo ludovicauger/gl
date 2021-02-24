@@ -16,7 +16,7 @@ SUBROUTINE get_shortname(gid,key)
 
  ! Local
 
- INTEGER(KIND=jpim) :: ierr
+ INTEGER(KIND=jpim) :: ierr,paramid
 
  !---------------------------------------------------
 
@@ -29,6 +29,7 @@ SUBROUTINE get_shortname(gid,key)
    CALL grib_set(gid,'typeOfLevel'         ,key%levtype )
 
    ! Get the shortname
+   CALL grib_get(gid,'paramId',paramid,ierr)
    CALL grib_get(gid,'shortName',key%shortname,ierr)
 
    IF ( ierr /= grib_success .OR. &

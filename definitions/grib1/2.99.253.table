@@ -68,10 +68,10 @@
 176 vptmp VPTMP Virtual potential temperature K
 177 maxvcol MAXVCOL Max v-component in column m s**-1
 18 depr DEPR Dew point depression (or deficit) K
-181 rain_cond RAIN_COND Specific rain water content kg kg**-1
+181 rain_vint RAIN_VINT Vertical integral of rain kg m**-2
 182 srain SRAIN Stratiform rain kg m**-2
 183 crain CRAIN Convective rain kg m**-2
-184 snow_cond SNOW_COND Specific snow water content kg kg**-1
+184 snow_vint SNOW_VINT Vertical integral of snow kg m**-2
 185 tpsolid TPSOLID Total solid precipitation kg m**-2
 186 cb CB Cloud base m
 187 ct CT Cloud top m
@@ -87,7 +87,7 @@
 2 msl MSL Pressure reduced to mean sea level Pa
 20 vis VIS Visibility m
 200 tke TKE Turbulent Kinetic Energy J kg**-1
-201 grpl_cond GRPL_COND Specific graupel kg kg**-1
+201 grpl_vint GRPL_VINT Vertical integral of graupel kg m**-2
 202 grpl_lsp GRPL_LSP Stratiform Graupel kg m**-2
 203 grpl_cp GRPL_CP Convective Graupel kg m**-2
 204 hail HAIL Hail precipitation rate kg m**-2
@@ -170,7 +170,7 @@
 53 mixr MIXR Humidity mixing ratio kg m**-2
 54 wvint WVINT Total column integral water vapour kg m**-2
 56 satd SATD Saturation deficit Pa
-58 ciwc_cond CIWC_COND Specific cloud ice water content kg kg**-1
+58 ciwc_vint CIWC_VINT Vertical integral of cloud ice kg m**-2
 59 prate PRATE Precipitation rate kg m**-2 s**-1
 6 z Z Geopotential m**2 s**-2
 60 tstm TSTM Thunderstorm probability %
@@ -189,7 +189,7 @@
 73 lcc LCC Low cloud cover 0-1
 74 mcc MCC Medium cloud cover 0-1
 75 hcc HCC High cloud cover 0-1
-76 cwat_cond CWAT_COND Specific cloud liquid water content kg kg**-1
+76 cwat_vint CWAT_VINT Vertical integral of cloud liquid water kg m**-2
 77 bli BLI Best lifted index (to 500 hPa) K
 78 csf CSF Convective snowfall m of water equivalent
 79 lsf LSF Large scale snowfall m of water equivalent

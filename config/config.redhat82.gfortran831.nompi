@@ -40,7 +40,7 @@ ECCODES_LIB      ?= -L$(ECCODES)/lib -leccodes -leccodes_f90 -Wl,--rpath=$(ECCOD
 
 ALADINFLAG :=  -DALADIN
 NETCDFFLAG := 
-FAPATH=$(HOME)/scratch/hm_musc/43_ref/lib/makeup.redhat82.gfortran831.nompi/src/
+FAPATH=$(HOME)/scratch/hm_musc/MUSC_CY43/lib/makeup.redhat82.gfortran831.nompi/src/
 
 ifeq ($(ALADINFLAG),-DALADIN)
 

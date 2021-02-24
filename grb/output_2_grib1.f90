@@ -18,7 +18,8 @@ SUBROUTINE output_2_grib1(inkey,     &
  USE cadre,            ONLY : issurfex
 #endif
  USE namelist_control, ONLY : readkey,outgeo,printlev,stepUnits,&
-                              rmisval,outkey,uvrelativetogrid
+                              rmisval,outkey,uvrelativetogrid, &
+                              default_t2v
  USE grib_api, ONLY : grib_close_file,grib_get,grib_new_from_samples, &
                       grib_open_file,grib_release,grib_set,grib_write
 
@@ -87,6 +88,7 @@ SUBROUTINE output_2_grib1(inkey,     &
     inkey%unit      = readkey(j)%unit
     inkey%startstep = readkey(j)%startstep
     inkey%endstep   = readkey(j)%endstep
+    inkey%t2v       = readkey(j)%t2v
 
   ! Override with namelist settings
   IF ( outkey%date    /= -1  ) inkey%date      = outkey%date
@@ -102,14 +104,15 @@ SUBROUTINE output_2_grib1(inkey,     &
       ! Set all constant variables for this file
       !
 
-      inkey%t2v       = readkey(j)%t2v
-
       CALL grib_new_from_samples(gid,'GRIB1')
       CALL prep_grib1(gid,inkey,outgeo)
       call_prep = .FALSE.
-      CALL grib_get(gid,'table2Version'  ,t2v)
 
     ENDIF
+
+    IF ( inkey%t2v == -1 ) inkey%t2v = default_t2v
+
+    CALL grib_set(gid,'table2Version'  ,inkey%t2v)
 
     IF ( inkey%shortname /= 'unknown' .AND. &
          inkey%shortname /= '#'       .AND. &
@@ -117,9 +120,12 @@ SUBROUTINE output_2_grib1(inkey,     &
      CALL grib_set(gid,'shortName'  ,inkey%shortname)
      CALL grib_get(gid,'table2Version'  ,t2v)
      IF ( t2v /= inkey%t2v ) THEN
+      CALL print_grib_api_key('PROBLEM: ',inkey)
       WRITE(6,*)'table2version changed by grib_api (from/to):',inkey%t2v,t2v
       CALL abort
      ENDIF
+     IF ( inkey%pid == -1 ) &
+     CALL grib_get(gid,'indicatorOfParameter',inkey%pid)
     ELSE
      CALL grib_set(gid,'indicatorOfParameter',inkey%pid)
     ENDIF
@@ -129,6 +135,27 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     IF ( readkey(j)%uvrelativetogrid /= -1 ) &
     CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
+
+    ! Time information
+    CALL grib_set(gid,'dataDate'            ,inkey%date     )
+    CALL grib_set(gid,'dataTime'            ,inkey%time     )
+
+    IF ( inkey%tri == -1 ) THEN
+      SELECT CASE(inkey%pdtn)
+       CASE(0,1)
+        inkey%tri=0
+       CASE(8,11)
+        inkey%tri=4
+       CASE DEFAULT
+        CALL abort
+      END SELECT
+
+      SELECT CASE(inkey%shortname)
+       CASE('tmin','tmax','ugst','vgst')
+         inkey%tri = 2
+       CASE DEFAULT
+      END SELECT
+    ENDIF
 
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
     SELECT CASE(TRIM(stepUnits))

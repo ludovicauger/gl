@@ -10,7 +10,7 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
  USE glkind,         ONLY : jpim,jprb
  USE typez,          ONLY : geometry,grib_api_key
  USE grib_api_list,  ONLY : soft_check_key,init_grib_api_key
- USE konstants,      ONLY : rair,tzero,ps
+ USE konstants,      ONLY : rair,tzero
 
  IMPLICIT NONE
 
@@ -23,9 +23,8 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
  ! Local
  INTEGER(KIND=jpim) :: ix,jy
 
- REAL(KIND=jprb)    :: t2m(geo%nlon,geo%nlat),    &
-                       q2m(geo%nlon,geo%nlat),    &
-                      td2m(geo%nlon,geo%nlat)
+ REAL(KIND=jprb), POINTER  :: t2m(:,:),q2m(:,:),ps(:,:)
+ REAL(KIND=jprb) :: td2m(geo%nlon,geo%nlat)
 
  REAL(KIND=jprb) :: alfa,rvair,c1es,c3es,c4es
  
@@ -42,18 +41,24 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
 
  key%tri = 000
 
+ key%shortname = 'pres'
+ key%level = 0
+ key%levtype = 'heightAboveGround'
+ CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
+ ps => allfld(:,:,key%pos)
+
  key%shortname = 't'
  key%level = 002
  key%levtype = 'heightAboveGround'
  CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
- t2m = allfld(:,:,key%pos)
+ t2m => allfld(:,:,key%pos)
 
  key%shortname = 'q'
  key%level = 002
  key%levtype = 'heightAboveGround'
  key%tri = 000  
  CALL soft_check_key(key,readkey,nreadkey,.TRUE.)
- q2m = allfld(:,:,key%pos)
+ q2m => allfld(:,:,key%pos)
 
  rvair = 461.51_jprb
  c1es  = 610.78_jprb
@@ -74,6 +79,8 @@ SUBROUTINE dewpoint(par_ind,nreadkey,readkey,geo,allfld)
  ENDDO
 
  allfld(:,:,par_ind) = td2m(:,:)
+
+ NULLIFY(t2m,q2m,ps)
 
  RETURN
 
