@@ -1,10 +1,10 @@
-SUBROUTINE crack_bufr(print_lev,luse_list,           &
+SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
      year,month,day,hour,minute,second,              &
      synop_win,temp_win,rmisval,                     &
      n_dim_s,smvar,stnr_s,                           &
      n_dim_t,tmvar,stnr_t,nlev_t,nlev_t_max,         &
      pres_t,                                         &
-     ch_ind,nn_ind,lc_ind,                           &
+     ch_ind,nn_ind,lc_ind,n7_ind,                    &
      vi_ind,td_ind,tt_ind,                           &
      lc_limit,cb_limit,vi_limit,cb_at_fog,           &
      max_cb,                                         &
@@ -19,7 +19,7 @@ SUBROUTINE crack_bufr(print_lev,luse_list,           &
 
  ! Input and output parameters
 
- logical luse_list
+ LOGICAL,            INTENT(   IN) :: luse_list,ln75
  INTEGER(KIND=jpim), INTENT(   IN) :: print_lev,              &
                                       year,month,day,hour,    &
                                       minute,second,          &
@@ -31,8 +31,9 @@ SUBROUTINE crack_bufr(print_lev,luse_list,           &
                                       stnr_t(n_dim_t),        &
                                       pres_t(nlev_t_max),     &
                                       ch_ind,nn_ind,lc_ind,   &
+                                      n7_ind,   &
                                       vi_ind,td_ind,tt_ind
- CHARACTER(LEN=*),   INTENT(   IN) :: cvars_s(smvar),cvars_t(tmvar)
+ CHARACTER(LEN=*),   INTENT(   IN) :: cvars_s(smvar,2),cvars_t(tmvar)
  REAL(KIND=jprb),    INTENT(   IN) :: rmisval,cb_at_fog, &
                                       vi_limit,lc_limit,cb_limit, &
                                       max_cb
@@ -44,7 +45,8 @@ SUBROUTINE crack_bufr(print_lev,luse_list,           &
 
  INTEGER(KIND=jpim) :: stnr,blocknumber,stationnumber, &
                        yy,mm,dd,hh,mn,ss,ival,         &
-                       dc,dsc,iret,ibufr,i,ii,j,k,td,tt
+                       dc,dsc,iret,iret2,              &
+                       ibufr,i,ii,j,k,td,tt
 
  REAL(KIND=jprb) :: xvars_s(smvar),xvars_t(tmvar),rval,rval2(2)
 
@@ -62,8 +64,8 @@ SUBROUTINE crack_bufr(print_lev,luse_list,           &
 
  INTEGER(KIND=jpim),external :: difdtg
 
- CHARACTER(LEN=40) :: ctag
- CHARACTER(LEN= 3) :: hid
+ CHARACTER(LEN=100) :: ctag
+ CHARACTER(LEN=  3) :: hid
 
 
 !-------------------------------------------------------------------------------
@@ -169,7 +171,9 @@ MESSAGES : DO
 
    xvars_s = CODES_MISSING_DOUBLE
    DO i=1,smvar
-    CALL codes_get(ibufr,TRIM(cvars_s(i)),rval,iret)
+    CALL codes_get(ibufr,TRIM(cvars_s(i,1)),rval,iret)
+    IF ( iret /= 0 .AND. cvars_s(i,2) /= '#' ) &
+    CALL codes_get(ibufr,TRIM(cvars_s(i,2)),rval,iret)
     IF ( iret == 0 .AND. rval /= CODES_MISSING_DOUBLE ) &
     xvars_s(i) = rval
    ENDDO
@@ -207,17 +211,19 @@ MESSAGES : DO
       WRITE(6,*)'Add:',NINT(svars(0,n_s)),odate,otime,difftime_s(n_s)
       DO i = 1,smvar
          IF ( xvars_s(i) /= CODES_MISSING_DOUBLE ) &
-         WRITE(6,*)'  ',cvars_s(i),svars(i,n_s)
+         WRITE(6,'(2X,2(A60,X),en14.4e2)')cvars_s(i,:),svars(i,n_s)
       ENDDO
      ENDIF
    ELSE
     j=stn_s_ind(stnr)
-    IF ( print_lev > 1 ) WRITE(6,*)'Update:',NINT(svars(0,j)),odate,otime,difftime,difftime_s(j)
+    IF ( print_lev > 1 ) &
+    WRITE(6,*)'Update:',NINT(svars(0,j)),odate,otime,difftime,difftime_s(j)
     DO i = 1,smvar
      IF (( difftime <= difftime_s(j) .OR. &
          svars(i,j) == CODES_MISSING_DOUBLE ) .AND. &
          xvars_s(i) /= CODES_MISSING_DOUBLE ) THEN
-         IF ( print_lev > 1 ) WRITE(6,*)'  ',cvars_s(i),svars(i,j),xvars_s(i)
+         IF ( print_lev > 1 ) &
+         WRITE(6,'(2X,2(A60,X),2en14.4e2)')cvars_s(i,:),svars(i,j),xvars_s(i)
          svars(i,j) = xvars_s(i)
          IF ( difftime < difftime_s(j) ) difftime_s(j) = difftime
       ENDIF
@@ -252,7 +258,6 @@ MESSAGES : DO
       IF( pres_t(j) == ival ) THEN
        DO i=4,tmvar
         ctag = '#'//TRIM(ADJUSTL(hid))//'#'//TRIM(cvars_t(i))
-        !CALL codes_get(ibufr,TRIM(ctag),ival,iret)
         CALL codes_get(ibufr,TRIM(ctag),rval,iret)
         IF ( iret == 0 .AND. rval /= CODES_MISSING_DOUBLE ) THEN
           xvars_t(i) = rval
@@ -276,7 +281,7 @@ MESSAGES : DO
        WRITE(6,*)'Add:',stnr,NINT(tvars(0,1,n_t)),difftime
        DO i = 1,tmvar
          IF ( tvars(i,j,n_t) /= CODES_MISSING_DOUBLE ) &
-         WRITE(6,*)'   ',cvars_t(i),tvars(i,j,n_t)
+          WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i),tvars(i,j,n_t)
        ENDDO
       ENDIF
      ELSE
@@ -284,14 +289,14 @@ MESSAGES : DO
       i=4
       tvars(i,j,k) = xvars_t(i)
       IF ( print_lev > 1 ) WRITE(6,*)'Update:',stnr,NINT(tvars(0,1,k)),difftime,difftime_t(k)
-      IF ( print_lev > 1 ) WRITE(6,*)'   ',cvars_t(i),tvars(i,j,k)
+      IF ( print_lev > 1 ) WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i),tvars(i,j,k)
       DO i = 5,tmvar
         IF (( difftime <= difftime_s(j) .OR. &
          tvars(i,j,k) == CODES_MISSING_DOUBLE ) .AND. &
          xvars_t(i)   /= CODES_MISSING_DOUBLE ) THEN
          tvars(i,j,k) = xvars_t(i)
          IF ( difftime < difftime_t(k) ) difftime_t(k) = difftime
-         IF ( print_lev > 1 ) WRITE(6,*)'   ',cvars_t(i),tvars(i,j,k)
+         IF ( print_lev > 1 ) WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i),tvars(i,j,k)
         ENDIF
       ENDDO
      ENDIF
@@ -343,6 +348,16 @@ MESSAGES : DO
          svars(nn_ind,1:n_s) < 1._jprb ) &
          svars(ch_ind,1:n_s) = max_cb
 
+ IF ( ln75 ) THEN
+  ! Assume automatic stations seeing clouds up to 7500m for Finland and Sweden:
+  ! (May be some very few exceptions)
+  svars(n7_ind,1:n_s) = CODES_MISSING_DOUBLE
+  WHERE(svars(0 ,1:n_s) > 2000 .AND. svars(0 ,1:n_s) < 3000) 
+    svars(n7_ind,1:n_s) = svars(nn_ind,1:n_s)
+    ! Avoid verifying total cloud cover against aut. station seeing only up to 7.5 km
+    svars(nn_ind,1:n_s) = CODES_MISSING_DOUBLE 
+  END WHERE
+ ENDIF
  ! Remove unrealistic 1000hPa geopotential from TEMP
  DO j = 1,nlev_t
     IF ( .NOT. pres_t(j) == 100000 ) CYCLE
@@ -355,7 +370,7 @@ MESSAGES : DO
     WRITE(6,*)'Info:',NINT(svars(0,j)),difftime_s(j)
     DO i = 1,smvar
      IF ( svars(i,j) /= CODES_MISSING_DOUBLE ) THEN
-         WRITE(6,*)'  ',cvars_s(i),svars(i,j)
+         WRITE(6,'(2X,2(A60,X),en14.4e2)')cvars_s(i,:),svars(i,j)
      ENDIF
     ENDDO
  ENDDO
@@ -367,14 +382,14 @@ MESSAGES : DO
    j=1
    DO i = 1,3
      IF ( tvars(i,j,k) /= CODES_MISSING_DOUBLE ) THEN
-         WRITE(6,*)'  ',cvars_t(i),tvars(i,j,k)
+         WRITE(6,'(2X,A60,en14.4e2)')cvars_t(i),tvars(i,j,k)
      ENDIF
    ENDDO
    DO j = 1,nlev_t
-    WRITE(6,*)' ',j,cvars_t(4),tvars(4,j,k)
+    WRITE(6,'(1X,A60,en14.4e2)')cvars_t(4),tvars(4,j,k)
     DO i = 5,tmvar
      IF ( tvars(i,j,k) /= CODES_MISSING_DOUBLE ) THEN
-         WRITE(6,*)'  ',cvars_t(i),tvars(i,j,k)
+         WRITE(6,'(2X,A60,en14.4e2)')cvars_t(i),tvars(i,j,k)
      ENDIF
     ENDDO
    ENDDO
