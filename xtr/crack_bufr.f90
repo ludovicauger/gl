@@ -1,5 +1,5 @@
 SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
-     year,month,day,hour,minute,second,              &
+     filename,year,month,day,hour,minute,second,     &
      synop_win,temp_win,rmisval,                     &
      n_dim_s,smvar,stnr_s,                           &
      n_dim_t,tmvar,stnr_t,nlev_t,nlev_t_max,         &
@@ -20,6 +20,7 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  ! Input and output parameters
 
  LOGICAL,            INTENT(   IN) :: luse_list,ln75
+ CHARACTER(LEN=*),   INTENT(INOUT) :: filename
  INTEGER(KIND=jpim), INTENT(   IN) :: print_lev,              &
                                       year,month,day,hour,    &
                                       minute,second,          &
@@ -50,7 +51,6 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
 
  REAL(KIND=jprb) :: xvars_s(smvar),xvars_t(tmvar),rval,rval2(2)
 
- CHARACTER(LEN=16) :: filename
 
  INTEGER(KIND=jpim) ifile
 
@@ -88,6 +88,7 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
 
  ! Open the BUFR file
 
+ IF ( filename == '#' ) &
  WRITE(filename,'(''ob'',i4,3i2.2)')year,month,day,hour
  WRITE(6,*)'OPEN:',TRIM(filename)
 

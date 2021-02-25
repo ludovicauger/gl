@@ -36,10 +36,12 @@
       LOGICAL :: lonlywater,luse_list,ln75
       REAL(KIND=jprb) :: vi_limit,lc_limit,cb_limit,cb_at_fog, &
                          max_cb,max_windh,max_temph
+      CHARACTER(LEN=100) :: filename = '#'
+
       namelist/oextr/year,month,day,hour,nlev_t,pres_t,           &
-     &               lonlywater,luse_list,synop_win,temp_win,     &
+                     lonlywater,luse_list,synop_win,temp_win,     &
                      vi_limit,lc_limit,cb_limit,cb_at_fog,max_cb, &
-                     max_windh,max_temph,ln75,print_lev
+                     max_windh,max_temph,ln75,print_lev,filename
 !
 !-----------------------------------------------------------------------
 !
@@ -126,9 +128,9 @@
       cvars_s(12,1)='pressureReducedToMeanSeaLevel'
       cvars_s(13,1)='horizontalVisibility'
       cvars_s(14,1)='maximumTemperatureAt2MPast12Hours'
-      cvars_s(14,2)='maximumTemperaturePast12Hours'
+      cvars_s(14,2)='maximumTemperatureAtHeightAndOverPeriodSpecified'
       cvars_s(15,1)='minimumTemperatureAt2MPast12Hours'
-      cvars_s(15,2)='minimumTemperatureMPast12Hours'
+      cvars_s(15,2)='minimumTemperatureAtHeightAndOverPeriodSpecified'
       cvars_s(16,1)='highestGustDuringThe10MinutePeriodPrecedingObservation'
       cvars_s(17,1)='maximumWindGustSpeed'
       cvars_s(18,1)='maximumMeanWindSpeed'
@@ -241,10 +243,9 @@
       IF ( print_lev > 0 ) THEN
        WRITE(6,*)'SYNOP setup summary'
        DO j=1,maxsvar
-        ctmp = cvars_s(j,1)
-        IF (TRIM(cvars_s(j,2)) /= '#' ) &
-        ctmp = ctmp//','//TRIM(cvars_s(j,1))
-        WRITE(6,'(1X,I2,1X,A4,A3,A121)')j,desc_s(j),'-> ',ctmp
+        ctmp = ctmp//','//TRIM(cvars_s(j,2))
+        WRITE(6,'(1X,I2,1X,A4,A3,A60)')j,desc_s(j),'-> ',cvars_s(j,1)
+        IF (TRIM(cvars_s(j,2)) /= '#' ) WRITE(6,'(11X,A60)')cvars_s(j,2)
        ENDDO
        WRITE(6,*)
       ENDIF
@@ -302,6 +303,7 @@
 !     Read BUFR data file
 !
       CALL crack_bufr(print_lev,luse_list,ln75,               &
+     &            filename,                                   &
      &            year,month,day,hour,0,0,                    &
      &            synop_win,temp_win,rmisval,                 &
      &            n_dim_s,maxsvar,stnr_s,                     &
