@@ -51,7 +51,8 @@
       PARAMETER (n_dim_s=15000)
       INTEGER(KIND=jpim) stnr_s(n_dim_s),stnr, &
                          ch_ind,nn_ind,lc_ind,n7_ind, &
-                         vi_ind,td_ind,tt_ind
+                         vi_ind,td_ind,tt_ind,ff_ind, &
+                         tth_ind,ffh_ind
 
       REAL(KIND=jprb), target :: allvar_s(0:maxsvar,n_dim_s)
       REAL(KIND=jprb), pointer :: &
@@ -71,7 +72,8 @@
       CHARACTER(LEN=20) :: nam_t(n_dim_t)
       CHARACTER(len=60 ) :: cformat,cvars_s(maxsvar,2),cvars_t(maxtvar)
       CHARACTER(len=200) :: ctmp
-      INTEGER(KIND=jpim) :: stnr_t(n_dim_t)
+      INTEGER(KIND=jpim) :: stnr_t(n_dim_t),bkp_s(maxsvar)
+      REAL(KIND=jprb) :: qc_s(maxsvar,2),qc_t(maxtvar,2)
       REAL(KIND=jprb), TARGET :: allvar_t(0:maxtvar,nlev_t_max,n_dim_t)
       REAL(KIND=jprb), POINTER :: &
      &     lat_t(:),lon_t(:),height_t(:), &
@@ -105,35 +107,59 @@
 !
 !     Namelist defaults and read
 !
-      cvars_s(:,:)='#'
+      cvars_s(:,:) ='#'
+      bkp_s(:)     = 0
+      qc_s(:,1)    = -HUGE(1.0_jprb)
+      qc_s(:,2)    =  HUGE(1.0_jprb)
 
       cvars_s(01,1)='latitude'
+         qc_s(01,:)= (/-90._jprb,90._jprb/)
       cvars_s(02,1)='longitude'
+         qc_s(02,:)= (/-360._jprb,360._jprb/)
       cvars_s(03,1)='heightOfStation'
-
       cvars_s(04,1)='cloudCoverTotal'
       cvars_s(05,1)='windDirectionAt10M'
       cvars_s(05,2)='windDirection'
+        bkp_s(05  )= 2
+         qc_s(05,:)= (/0._jprb,360._jprb/)
       cvars_s(06,1)='windSpeedAt10M'
       cvars_s(06,2)='windSpeed'
+        bkp_s(06  )= 2
       cvars_s(07,1)='airTemperatureAt2M'
       cvars_s(07,2)='airTemperature'
+        bkp_s(07  )= 2
+         qc_s(07,:)= (/173._jprb,373._jprb/)
       cvars_s(08,1)='dewpointTemperatureAt2M'
       cvars_s(08,2)='dewpointTemperature'
+        bkp_s(08  )= 2
+         qc_s(08,:)= (/173._jprb,373._jprb/)
       cvars_s(09,1)='relativeHumidityAt2M'
       cvars_s(09,2)='relativeHumidity'
+        bkp_s(09  )= 2
+         qc_s(09,:)= (/0.1_jprb,120._jprb/)
       cvars_s(10,1)='specificHumidityAt2M'
       cvars_s(10,2)='specificHumidity'
+        bkp_s(10  )= 2
       cvars_s(11,1)='nonCoordinatePressure'
+         qc_s(11,:)= (/100._jprb,110000._jprb/)
       cvars_s(12,1)='pressureReducedToMeanSeaLevel'
+         qc_s(12,:)= (/1._jprb,110000._jprb/)
       cvars_s(13,1)='horizontalVisibility'
+         qc_s(13,1)= 0._jprb
       cvars_s(14,1)='maximumTemperatureAt2MPast12Hours'
       cvars_s(14,2)='maximumTemperatureAtHeightAndOverPeriodSpecified'
+        bkp_s(14  )= 1
+         qc_s(14,:)= (/173._jprb,373._jprb/)
       cvars_s(15,1)='minimumTemperatureAt2MPast12Hours'
       cvars_s(15,2)='minimumTemperatureAtHeightAndOverPeriodSpecified'
+        bkp_s(15  )= 1
+         qc_s(15,:)= (/173._jprb,373._jprb/)
       cvars_s(16,1)='highestGustDuringThe10MinutePeriodPrecedingObservation'
+         qc_s(16,1)= 0._jprb
       cvars_s(17,1)='maximumWindGustSpeed'
+         qc_s(17,1)= 0._jprb
       cvars_s(18,1)='maximumMeanWindSpeed'
+         qc_s(18,1)= 0._jprb
       cvars_s(19,1)='totalPrecipitationPast1Hour'
       cvars_s(20,1)='totalPrecipitationPast3Hours'
       cvars_s(21,1)='totalPrecipitationPast6Hours'
@@ -143,8 +169,13 @@
       cvars_s(25,1)='lowClouds'
       cvars_s(26,1)='cloudBase'
       cvars_s(27,1)='cloud7500'
-      cvars_s(28,1)='#7#heightOfSensorAboveLocalGroundOrDeckOfMarinePlatform'
-      cvars_s(29,1)='#1#heightOfSensorAboveLocalGroundOrDeckOfMarinePlatform'
+      cvars_s(28,1)='heightOfSensorAboveLocalGroundOrDeckOfMarinePlatform:airTemperature'
+        bkp_s(28  )= -1
+      cvars_s(29,1)='heightOfSensorAboveLocalGroundOrDeckOfMarinePlatform:windSpeed'
+        bkp_s(29  )= -1
+
+      qc_t(:,1)    = -HUGE(1.0_jprb)
+      qc_t(:,2)    =  HUGE(1.0_jprb)
 
       cvars_t(01)='latitude'
       cvars_t(02)='longitude'
@@ -206,6 +237,7 @@
       desc_s(j:j+2) = (/'NN','DD','FF'/)
       dd_s => allvar_s(j+1,:)
       ff_s => allvar_s(j+2,:)
+      ff_ind = j+2
 
       j=j+3
       tt_ind = j
@@ -236,16 +268,20 @@
 
       j=j+3
       desc_s(j:j+2) = (/'N75','FFH','TTH'/)
-      n7_ind = j
+       n7_ind = j
+      ffh_ind = j+1
+      tth_ind = j+2
       ffh_s => allvar_s(j+1,:)
       tth_s => allvar_s(j+2,:)
 
       IF ( print_lev > 0 ) THEN
        WRITE(6,*)'SYNOP setup summary'
+       WRITE(6,*)' (number,fallback strategy,qc low,qc high,desc,bufr name)'
        DO j=1,maxsvar
         ctmp = ctmp//','//TRIM(cvars_s(j,2))
-        WRITE(6,'(1X,I2,1X,A4,A3,A60)')j,desc_s(j),'-> ',cvars_s(j,1)
-        IF (TRIM(cvars_s(j,2)) /= '#' ) WRITE(6,'(11X,A60)')cvars_s(j,2)
+        WRITE(6,'(1X,I2,1X,I2,1X,2(EN14.3E3,1X),A4,A3,A60)') &
+        j,bkp_s(j),qc_s(j,:),desc_s(j),'-> ',cvars_s(j,1)
+        IF (TRIM(cvars_s(j,2)) /= '#' ) WRITE(6,'(14X,A60)')cvars_s(j,2)
        ENDDO
        WRITE(6,*)
       ENDIF
@@ -310,9 +346,10 @@
      &            n_dim_t,maxtvar,stnr_t,nlev_t,nlev_t_max,   &
      &            pres_t,                                     &
      &            ch_ind,nn_ind,lc_ind,n7_ind,                &
-     &            vi_ind,td_ind,tt_ind,                       &
+     &            vi_ind,td_ind,tt_ind,ff_ind,                &
+     &            tth_ind,ffh_ind,                            &
      &            lc_limit,cb_limit,vi_limit,cb_at_fog,       &
-     &            max_cb,                                     &
+     &            max_cb,bkp_s,qc_s,                          &
      &            cvars_s,allvar_s,n_s,                       &
      &            cvars_t,allvar_t,n_t,                       &
      &            ierr)
