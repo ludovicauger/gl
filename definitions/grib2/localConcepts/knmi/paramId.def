@@ -1669,7 +1669,10 @@
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 0 ;
+         scaleFactorOfFirstFixedSurface = 0 ;
+         scaledValueOfFirstFixedSurface = 2 ;
          typeOfStatisticalProcessing = 2 ;
+         typeOfFirstFixedSurface = 103 ;
          centre = 99 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1680,7 +1683,10 @@
          discipline = 0 ;
          parameterCategory = 0 ;
          parameterNumber = 0 ;
+         scaleFactorOfFirstFixedSurface = 0 ;
+         scaledValueOfFirstFixedSurface = 2 ;
          typeOfStatisticalProcessing = 3 ;
+         typeOfFirstFixedSurface = 103 ;
          centre = 99 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;

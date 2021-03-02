@@ -169,6 +169,8 @@ for my $conf (@ARGV) {
     } ;
     @test =('discipline','parameterCategory','parameterNumber','shortName','typeOfLevel',
             'level','stepType','typeOfFirstFixedSurface','typeOfSecondFixedSurface',
+            'scaleFactorOfFirstFixedSurface',
+            'scaledValueOfFirstFixedSurface',
             'typeOfStatisticalProcessing') ;
     foreach $test (@test) {
      if ( exists($harmonie{$key}{$test}) ) {
@@ -264,6 +266,8 @@ sub write_grib2() {
    print FILE "         parameterCategory = $grib2{$key}{parameterCategory} ;\n";
    print FILE "         parameterNumber = $grib2{$key}{parameterNumber} ;\n";
    @test =('level','stepType','typeOfSecondFixedSurface',
+           'scaleFactorOfFirstFixedSurface',
+           'scaledValueOfFirstFixedSurface',
            'typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
    foreach $test (@test) {
     if ( exists($grib2{$key}{$test}) ) {
