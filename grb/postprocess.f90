@@ -328,7 +328,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
            ! SURFPREC.NEI.CON:csf   Accumulated convective snow
            ! SURFPREC.NEI.GEC:lsf   Accumulated stratiform Snow
            ! SURFPREC.EAU.GEC:srain Accumulated stratiform rain
-           ! SURFPREC.EAU.CON:cf    Accumulated convective rain
+           ! SURFPREC.EAU.CON:crain Accumulated convective rain
            !
 
            IF ( printlev > 1 ) THEN
@@ -372,7 +372,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
              ENDIF
   
              ! Accumulated convective rain
-             inkey%shortname = 'cr'
+             inkey%shortname = 'crain'
              inkey%level     = 0
              inkey%levtype   = 'heightAboveGround'
              inkey%tri       = 4 
