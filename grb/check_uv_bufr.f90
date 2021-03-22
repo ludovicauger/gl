@@ -43,38 +43,44 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
  IF ( inkey%faname /= '#' ) THEN
 
   CALL check_vector_buddy(inkey%faname,buddy,ind)
-  DO i=1,nuvkey
-   IF ( buddy          == uvkey(i)%faname    .AND. &
-        inkey%level    == uvkey(i)%level     .AND. &
-        inkey%levtype  == uvkey(i)%levtype ) THEN
-        found_pair = .TRUE.
-        EXIT
-   ENDIF
-  ENDDO
+  IF ( ind > -1 ) THEN
+   DO i=1,nuvkey
+    IF ( buddy         == uvkey(i)%faname    .AND. &
+         inkey%level   == uvkey(i)%level     .AND. &
+         inkey%levtype == uvkey(i)%levtype ) THEN
+         found_pair = .TRUE.
+         EXIT
+     ENDIF
+   ENDDO
+  ENDIF
 
  ELSEIF ( inkey%shortname /= '#' ) THEN
 
   CALL check_vector_buddy_sn(inkey%shortname,buddy,ind)
-  DO i=1,nuvkey
-   IF ( buddy == uvkey(i)%shortname .AND. &
-        inkey%level    == uvkey(i)%level     .AND. &
-        inkey%levtype  == uvkey(i)%levtype ) THEN
-        found_pair = .TRUE.
+  IF ( ind > -1 ) THEN
+   DO i=1,nuvkey
+    IF ( buddy         == uvkey(i)%shortname .AND. &
+         inkey%level   == uvkey(i)%level     .AND. &
+         inkey%levtype == uvkey(i)%levtype ) THEN
+         found_pair = .TRUE.
         EXIT
-   ENDIF
-  ENDDO
+    ENDIF
+   ENDDO
+  ENDIF
 
  ELSE
 
-  CALL check_vector_buddy_sn(inkey%pid,pid,ind)
+  CALL check_vector_buddy_pid(inkey%pid,pid,ind)
+  IF ( ind > -1 ) THEN
   DO i=1,nuvkey
-   IF ( pid           == uvkey(i)%pid   .AND.    &
-        inkey%level   == uvkey(i)%level .AND.    &
-        inkey%levtype == uvkey(i)%levtype ) THEN
-        found_pair = .TRUE.
-        EXIT
-   ENDIF
-  ENDDO
+    IF ( pid           == uvkey(i)%pid   .AND.    &
+         inkey%level   == uvkey(i)%level .AND.    &
+         inkey%levtype == uvkey(i)%levtype ) THEN
+         found_pair = .TRUE.
+         EXIT
+    ENDIF
+   ENDDO
+  ENDIF
 
  ENDIF
 

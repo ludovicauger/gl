@@ -27,6 +27,7 @@ SUBROUTINE check_vector_buddy(faname,buddy,ind)
   ll=0
    k=0
   ind=-1
+  buddy='#'
   SEARCH : DO WHILE( k == 0 .AND. ll <= 10 )
    DO j=1,SIZE(pairs, 2)
     DO i=1,SIZE(pairs, 1)
@@ -76,6 +77,7 @@ SUBROUTINE check_vector_buddy_sn(sn,buddy,ind)
   ll=0
    k=0
   ind=-1
+  buddy='#'
   J_LOOP : DO j=1,SIZE(pairs, 2)
     DO i=1,SIZE(pairs, 1)
      IF ( TRIM(sn) == TRIM(pairs(i,j)) ) THEN
@@ -112,6 +114,7 @@ SUBROUTINE check_vector_buddy_pid(pid,buddy,ind)
 
   ll=0
   ind=-1
+  buddy=-1
   SEARCH : DO j=1,SIZE(pairs, 2)
     DO i=1,SIZE(pairs, 1)
      IF ( pid == pairs(i,j) ) THEN
