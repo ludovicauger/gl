@@ -294,6 +294,8 @@ SUBROUTINE fl(fid)
    ELSE
      key%pid       = -1
      key%shortname = '#'
+     key%levtype   = '#'
+     key%level     = 0
      key%t2v       = 0
    ENDIF
 

@@ -628,22 +628,33 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
     CASE('z','gh')
        !
-       ! Calculate geopotential and make sure the top is well defined
+       ! Check if geopotential at this level is already in the file, else
+       ! calculate geopotential and make sure the top is well defined
        !
-       ALLOCATE(ahl(geo%nlev+1))
-       ahl = ah
-       ahl(1) = ah(2)/4._JPRB
-       CALL fipint(fi,ps,fis,t2m,                     &
-                   geo%nlon,geo%nlat,geo%nlev,1,      &
-                   100._jprb*readkey(i)%level,        &
-                   allfld(:,:,i),ahl,bh)
+       key%shortname = 'z'
+       key%level = readkey(i)%level
+       key%levtype = readkey(i)%levtype
+       key%tri = readkey(i)%tri
+       CALL soft_check_key(key,readkey,nreadkey_orig)
+       IF ( key%pos /= -1 ) THEN
+          ! yes it is, use it
+          allfld(:,:,i) = allfld(:,:,key%pos)
+       ELSE
+          ALLOCATE(ahl(geo%nlev+1))
+          ahl = ah
+          ahl(1) = ah(2)/4._JPRB
+          CALL fipint(fi,ps,fis,t2m,                     &
+                      geo%nlon,geo%nlat,geo%nlev,1,      &
+                      100._jprb*readkey(i)%level,        &
+                      allfld(:,:,i),ahl,bh)
+          DEALLOCATE(ahl)
+       ENDIF
  
        ! Geopotential height
        SELECT CASE(readkey(i)%shortname)
          CASE('gh')
            allfld(:,:,i)=allfld(:,:,i)/gravit
        END SELECT
-       DEALLOCATE(ahl)
  
     CASE('t')
 

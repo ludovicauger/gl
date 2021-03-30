@@ -928,11 +928,13 @@
 'Maximum temperature' = {
          table2Version = 253 ;
          indicatorOfParameter = 15 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Minimum temperature
 'Minimum temperature' = {
          table2Version = 253 ;
          indicatorOfParameter = 16 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Total precipitation
 'Total precipitation' = {

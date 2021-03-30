@@ -47,7 +47,7 @@ MODULE namelist_control
  CHARACTER(LEN=  8) :: ctimeis                        ! time refers to "start", "middle", or "end" of interval for non-instantaneous fields.
                                                       ! Using end is the only safe option when writing instantaneous and accum/min-max fields to the same file!
  CHARACTER(LEN=  1) :: csep                           ! separator in derived file name
- CHARACTER(LEN= 32) :: cdatefname                     ! format for date in file name
+ CHARACTER(LEN= 32) :: cdatefname                     ! format for date in file name, if not recognized as format, then use string itself
  CHARACTER(LEN= 32) :: cfiden                         ! used in file name to indicate origin (e.g. his, sfx, fp)
  CHARACTER(LEN= 32) :: cfreq                          ! output frequency, used in file name and global attribute (e.g. 1hr, 6hr, day, mon)
  CHARACTER(LEN=200) :: chm_rev,cdomain,cexperiment,&  ! used for global attributes
@@ -500,18 +500,6 @@ MODULE namelist_control
        ! These are OK
     CASE DEFAULT
        WRITE(6,*) 'Unsupported ctimeis set in namelist: ', TRIM(ctimeis)
-       CALL abort
- END SELECT
-
- ! Date format in netcdf file name
- SELECT CASE (TRIM(cdatefname))
-    CASE("YYYYMMDDHH", &
-         "YYYYMMDD",   &
-         "YYYYMM",     &
-         "YYYY")
-        ! These are OK
-     CASE DEFAULT
-       WRITE(6,*) 'Unsupported cdatefname set in namelist: ', TRIM(cdatefname)
        CALL abort
  END SELECT
 

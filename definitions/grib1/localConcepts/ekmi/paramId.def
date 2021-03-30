@@ -928,11 +928,13 @@
 '94253015' = {
          table2Version = 253 ;
          indicatorOfParameter = 15 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Minimum temperature
 '94253016' = {
          table2Version = 253 ;
          indicatorOfParameter = 16 ;
+         indicatorOfTypeOfLevel = 105 ;
         }
 #Total precipitation
 '94253061' = {

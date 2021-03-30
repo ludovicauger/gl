@@ -79,8 +79,12 @@
          IF ( q2m(i)<  0._jprb .AND.                                    &
      &        t2m(i)>  0._jprb .AND.                                    &
      &       rh2m(i)> -1._jprb ) THEN
+            if (t2m(i)<373._jprb .and. rh2m(i)<120._jprb) then
                q2m(i) = epsilo*rh2m(i)*esat(t2m(i))/                &
      &              (ps(i) -  0.378_jprb*rh2m(i)*esat(t2m(i)))
+            else
+               q2m(i) = 1.0e-6_jprb
+            endif
          ENDIF
         ENDDO
 !$OMP END PARALLEL DO
@@ -158,13 +162,16 @@
       IF ( do_sfc ) THEN
 !$OMP PARALLEL DO PRIVATE(i)
       DO i=1,nlon*nlat
-         IF(t2m(i) .gt. 0._jprb.and.td2m(i) .gt. 0._jprb) THEN
+         IF( t2m(i) .gt. 0._jprb .and. t2m(i) .lt. 373._jprb &
+     &       .and. td2m(i) .gt. 0._jprb .and. td2m(i) .lt. 373._jprb ) THEN
             rh2m(i) = esatw(td2m(i))/                              &
      &                esatw(t2m(i))
             q2m(i) = epsilo * esatw(td2m(i))/                  &
      &           (ps(i) - 0.378_jprb*esatw(td2m(i)))
 
          ELSE
+            rh2m(i) = 0.01_jprb
+            q2m(i) = 1.0e-6_jprb
 !            write(6,*)'t2m(i)=',t2m(i),' td2m(i)=',td2m(i)
 !            write(6,*)'q2m(i)=',q2m(i),' rh2m(i)=',rh2m(i)
          ENDIF

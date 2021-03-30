@@ -2578,9 +2578,19 @@ trans_tab( i ) = trans('SWU_ISBA_6      ',' ',' ',1,001,119,t%level+6,hag,0,'SW 
 i = i + 1
 trans_tab( i ) = trans('RUNOFF_ISBA     ',' ',' ',1,001,128,t%level,hag,0,'Runoff','')
 i = i + 1
+trans_tab( i ) = trans('RUNOFFC_ISBA    ',' ',' ',1,001,128,t%level,hag,4,'Runoff','')
+i = i + 1
 trans_tab( i ) = trans('DRAIN_ISBA      ',' ',' ',1,001,129,t%level+1,hag,0,'Drainage - exceedence of field capacity','')
 i = i + 1
+trans_tab( i ) = trans('DRAINC_ISBA     ',' ',' ',1,001,129,t%level+1,hag,4,'Drainage - exceedence of field capacity','')
+i = i + 1
 trans_tab( i ) = trans('SNOMLT_ISBA     ',' ',' ',1,001,099,t%level,hag,0,'Snow melt','')
+i = i + 1
+trans_tab( i ) = trans('SNOMLTC_ISBA    ',' ',' ',1,001,099,t%level,hag,4,'Snow melt','')
+i = i + 1
+trans_tab( i ) = trans('EVAP_ISBA       ',' ',' ',1,001,245,t%level,hag,0,'Water evaporation','')
+i = i + 1
+trans_tab( i ) = trans('EVAPC_ISBA      ',' ',' ',1,001,245,t%level,hag,4,'Water evaporation','')
 
 !
 ! ISBA - PATCH 1 
@@ -3007,9 +3017,11 @@ trans_tab( i ) = trans('HU2M            ',' ',' ',1,001,052,002,hag,0,'RH2m','')
 i = i + 1
 trans_tab( i ) = trans('Q2M             ',' ',' ',1,001,051,002,hag,0,'Q2m','')
 i = i + 1
-trans_tab( i ) = trans('MER10M          ',' ',' ',1,001,034,010,hag,0,'V10m','')
+trans_tab( i ) = trans('W10MMAX         ',' ',' ',1,001,032,010,hag,2,'Max wind speed',m_s)
 i = i + 1
-trans_tab( i ) = trans('ZON10M          ',' ',' ',1,001,033,010,hag,0,'U10m','')
+trans_tab( i ) = trans('MER10M          ',' ',' ',1,001,034,010,hag,0,'V10m',m_s)
+i = i + 1
+trans_tab( i ) = trans('ZON10M          ',' ',' ',1,001,033,010,hag,0,'U10m',m_s)
 i = i + 1
 trans_tab( i ) = trans('FMUC            ',' ',' ',1,001,124,000,hag,4,'Momentum flux U-comp','') 
 i = i + 1

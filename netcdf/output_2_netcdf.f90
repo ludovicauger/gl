@@ -107,8 +107,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  CHARACTER(LEN=*),   PARAMETER     :: LONBNDS_NAME = "lon_bnds"
  CHARACTER(LEN=*),   PARAMETER     :: LATBNDS_NAME = "lat_bnds"
  CHARACTER(LEN=*),   PARAMETER     :: RECBNDS_NAME = "time_bnds"
- CHARACTER(LEN=*),   PARAMETER     :: DAT_NAME     = "date"
- CHARACTER(LEN=*),   PARAMETER     :: HMS_NAME     = "hms"
  CHARACTER(LEN=NF90_MAX_NAME)      :: fld_name
  CHARACTER(LEN=NF90_MAX_NAME)      :: fld_grid                                  ! grid mapping / projection name, also of corresponding variable
  INTEGER(KIND=jpim)                :: lon_varid, lat_varid
@@ -116,7 +114,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  INTEGER(KIND=jpim)                :: lonbnds_varid, latbnds_varid
  INTEGER(KIND=jpim)                :: recbnds_varid
  INTEGER(KIND=jpim)                :: proj_varid
- INTEGER(KIND=jpim)                :: dat_varid, hms_varid
  INTEGER(KIND=jpim)                :: num_times
 
  ! Attribute names
@@ -143,8 +140,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  CHARACTER(LEN = *), PARAMETER     :: Y_UNITS      = "m"
  CHARACTER(LEN = *), PARAMETER     :: PLEV_UNITS   = "Pa"
  CHARACTER(LEN = *), PARAMETER     :: HGHT_UNITS   = "m"
- CHARACTER(LEN = *), PARAMETER     :: DAT_UNITS    = "yyyymmdd"
- CHARACTER(LEN = *), PARAMETER     :: HMS_UNITS    = "hhmnss"
  CHARACTER(LEN =100)               :: rec_units
 
  ! Attribute values
@@ -170,8 +165,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  CHARACTER(LEN = *), PARAMETER     :: HGHT_LNAME   = "Height"
  CHARACTER(LEN = *), PARAMETER     :: HGHT_AXISTYPE= "Height"
  CHARACTER(LEN = *), PARAMETER     :: Z_AXIS       = "Z"
- CHARACTER(LEN = *), PARAMETER     :: DAT_LNAME    = "Verifying Date"
- CHARACTER(LEN = *), PARAMETER     :: HMS_LNAME    = "Verifying Hour-Minute-Second"
  CHARACTER(LEN = *), PARAMETER     :: GRIBPAR      = "par"
  CHARACTER(LEN = *), PARAMETER     :: GRIBLVT      = "lvt"
  CHARACTER(LEN = *), PARAMETER     :: GRIBLEV      = "lev"
@@ -443,7 +436,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           ! Patch fields
           this_outfile = TRIM(this_outfile) // csep // "P" // TRIM(t%full_name(3:4))
        ENDIF
-
        IF (LEN_TRIM(cfiden) /= 0) THEN
           this_outfile = TRIM(this_outfile) // csep // TRIM(cfiden)
        ENDIF
@@ -453,9 +445,11 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        IF (LEN_TRIM(clexp) /= 0) THEN
           this_outfile = TRIM(this_outfile) // csep // TRIM(clexp)
        ENDIF
-
+       IF (LEN_TRIM(cfreq) /= 0) THEN
+          this_outfile = TRIM(this_outfile) // csep // TRIM(cfreq)
+       ENDIF
        IF (timekey%date > 1 .AND. .NOT. lclimate_fields) THEN
-          cltmp = "Unknown_date_in_fname_format"
+          ! Derive date/time for filename, if not recognized as format, then use whatever is passed
           SELECT CASE (TRIM(cdatefname))
              CASE ("YYYYMMDDHH")
                 WRITE(cltmp,'(i8.8,i2.2)') timekey%date, timekey%time/100
@@ -465,11 +459,10 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
                 WRITE(cltmp,'(i6.6)') timekey%date / 100
              CASE ("YYYY")
                 WRITE(cltmp,'(i4.4)') timekey%date/ 10000
+             CASE DEFAULT
+                cltmp = TRIM(cdatefname)
           END SELECT
           this_outfile = TRIM(this_outfile) // csep // TRIM(cltmp)
-       ENDIF
-       IF (LEN_TRIM(cfreq) /= 0) THEN
-          this_outfile = TRIM(this_outfile) // csep // TRIM(cfreq)
        ENDIF
        this_outfile = TRIM(this_outfile) // ".nc"
     ELSE
@@ -642,10 +635,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           CALL check( nf90_def_var(ncid, LON_NAME,     NF90_FLOAT, xy_dimids,  lon_varid) )
           CALL check( nf90_def_var(ncid, LAT_NAME,     NF90_FLOAT, xy_dimids,  lat_varid) )
           CALL check( nf90_def_var(ncid, fld_grid,     NF90_CHAR,  proj_varid) )
-          IF (.NOT. lclimate_fields) THEN
-             CALL check( nf90_def_var(ncid, DAT_NAME,     NF90_INT,   rec_dimid,  dat_varid) )
-             CALL check( nf90_def_var(ncid, HMS_NAME,     NF90_INT,   rec_dimid,  hms_varid) )
-          ENDIF
           IF (lvertices) THEN
              CALL check( nf90_def_var(ncid, LONBNDS_NAME, NF90_FLOAT, llbnd_dimids, lonbnds_varid) )
              CALL check( nf90_def_var(ncid, LATBNDS_NAME, NF90_FLOAT, llbnd_dimids, latbnds_varid) )
@@ -679,12 +668,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
                    GOTO 9999
              END SELECT
           ENDDO
-          IF (.NOT. lclimate_fields) THEN
-             CALL check( nf90_put_att(ncid, dat_varid,  UNITS, DAT_UNITS) )
-             CALL check( nf90_put_att(ncid, dat_varid,  LNAME, DAT_LNAME) )
-             CALL check( nf90_put_att(ncid, hms_varid,  UNITS, HMS_UNITS) )
-             CALL check( nf90_put_att(ncid, hms_varid,  LNAME, HMS_LNAME) )
-          ENDIF
 
           ! Set some and write all global attributes, assumed all are character attributes
           globatts(9)%cval=t%l_name
@@ -722,10 +705,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
              ENDIF
              CALL check( nf90_def_var_deflate(ncid = ncid, varID = proj_varid, &
                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
-             CALL check( nf90_def_var_deflate(ncid = ncid, varID = dat_varid, &
-               & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
-             CALL check( nf90_def_var_deflate(ncid = ncid, varID = hms_varid, &
-               & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
           ENDIF
 
           ! End define mode.
@@ -752,8 +731,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           IF (.NOT. lclimate_fields) THEN
              CALL check( nf90_inq_dimid(ncid, REC_NAME, rec_dimid) )
              CALL check( nf90_inq_varid(ncid, REC_NAME, rec_varid) )
-             CALL check( nf90_inq_varid(ncid, DAT_NAME, dat_varid) )
-             CALL check( nf90_inq_varid(ncid, HMS_NAME, hms_varid) )
              CALL check( nf90_get_att(ncid, rec_varid, UNITS, cltmp) )
 
              ! Ensure derived time units are the same as those from the namelist
@@ -814,9 +791,9 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        ! level type
        CALL check( nf90_get_att(ncid, fld_varid, GRIBLVT, cltmp) )
        IF (wrtkey%levtype /= cltmp) THEN
-          WRITE(clerr, '(a, a, a, i4, a, i4)') ' ERROR: level types of field ', &
+          WRITE(clerr, '(a, a, a, a, a, a)') ' ERROR: level types of field ', &
              & TRIM(fld_name), ' in input file and output file do not match: ', &
-             & iatt, ' vs. ', wrtkey%levtype
+             & TRIM(cltmp), ' vs. ', TRIM(wrtkey%levtype)
           GOTO 9999
        ENDIF
        ! time range indicator
@@ -1039,9 +1016,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
              ff_time = (ref2in + ff_step)/86400.0_jprb
        END SELECT
 
-       ! Calculate field date and hms, fld_step is added to in_date
-       CALL adddtg(in_date, in_hms, fld_step, fld_date, fld_hms)
-
        ! Calculate days since reference
        fld_time = (ref2in + fld_step)/86400.0_jprb
 
@@ -1064,8 +1038,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        ! Add time step if it doesn't exist
        IF (.NOT. ltime_exists) THEN
           CALL check( nf90_put_var(ncid, rec_varid, fld_time, start=(/num_times+1/)) )
-          CALL check( nf90_put_var(ncid, dat_varid, fld_date, start=(/num_times+1/)) )
-          CALL check( nf90_put_var(ncid, hms_varid, fld_hms,  start=(/num_times+1/)) )
           start(ndims) = num_times+1
        ENDIF
 

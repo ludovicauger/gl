@@ -20,7 +20,7 @@ nc_tab( i ) = nctrans('INTSURFGEOPOTENT',-1,'phis_i','m2 s-2','surface_geopotent
 i=i+1
 nc_tab( i ) = nctrans('SPECSURFGEOPOTEN',-1,'phis_s','m2 s-2','surface_geopotential_spec','Surface Geopotential Spectral','','')
 i=i+1
-nc_tab( i ) = nctrans('SURFIND.TERREMER',-1,'sftlf','1','land_area_fraction','Land Area Fraction','','')
+nc_tab( i ) = nctrans('SURFIND.TERREMER',-1,'lsm','1','land_sea_mask','Land Sea Mask','','')
 i=i+1
 nc_tab( i ) = nctrans('MSLPRESSURE'     ,-1,'psl','Pa','air_pressure_at_sea_level','Sea Level Pressure','','')
 i=i+1
@@ -48,13 +48,13 @@ nc_tab( i ) = nctrans('SURFPRESSION'    ,-1,'ps','Pa','surface_air_pressure','Su
 i=i+1
 nc_tab( i ) = nctrans('SURFTEMPERATURE' ,-1,'ts_rad','K','radiative_surface_temperature','Radiative Surface Temperature','','')
 i=i+1
-nc_tab( i ) = nctrans('SURFPREC.EAU.GEC',-1,'sr','kg m-2','accumulated_stratiform_rain','Accumulated Stratiform Rain','','')
+nc_tab( i ) = nctrans('SURFPREC.EAU.GEC',-1,'srain','kg m-2','stratiform_rainfall_amount','Accumulated Stratiform Rain','','')
 i=i+1
-nc_tab( i ) = nctrans('SURFPREC.EAU.CON',-1,'cr','kg m-2','accumulated_convective_rain','Accumulated Convective Rain','','')
+nc_tab( i ) = nctrans('SURFPREC.EAU.CON',-1,'crain','kg m-2','convective_rainfall_amount','Accumulated Convective Rain','','')
 i=i+1
-nc_tab( i ) = nctrans('SURFPREC.NEI.GEC',-1,'ssn','kg m-2','accumulated_stratiform_snow','Accumulated Stratiform Snow','','')
+nc_tab( i ) = nctrans('SURFPREC.NEI.GEC',-1,'ssn','kg m-2','stratiform_snowfall_amount','Accumulated Stratiform Snow','','')
 i=i+1
-nc_tab( i ) = nctrans('SURFPREC.NEI.CON',-1,'csn','kg m-2','accumulated_convective_snow','Accumulated Convective Snow','','')
+nc_tab( i ) = nctrans('SURFPREC.NEI.CON',-1,'csn','kg m-2','convective_snowfall_amount','Accumulated Convective Snow','','')
 i=i+1
 nc_tab( i ) = nctrans('SURFRESERV.NEIGE',-1,'snw','kg m-2','surface_snow_amount','Snow Depth In Liquid Water Equivalent','','')
 i=i+1
@@ -137,11 +137,11 @@ i=i+1
 nc_tab( i ) = nctrans('SURFCHAL LATENTE',-1,'hfls','J m-2','accumulated_surface_upward_latent_heat_flux',&
                       'Accumulated Surface Upward Latent Heat Flux','','u')
 i=i+1
-nc_tab( i ) = nctrans('SURFFLU.LAT.MEVA',-1,'hfls_eva','J m-2','accumulated_surface_upward_latent_heat_flux_evaporation',&
-                      'Accumulated Surface Upward Latent Heat Flux Of Evaporation','','u')
+nc_tab( i ) = nctrans('SURFFLU.LAT.MEVA',-1,'hfls_eva','J m-2','accumulated_surface_upward_latent_heat_flux_due_to_evaporation',&
+                      'Accumulated Surface Upward Latent Heat Flux Due To Evaporation','','u')
 i=i+1
-nc_tab( i ) = nctrans('SURFFLU.LAT.MSUB',-1,'hfls_sbl','J m-2','accumulated_surface_upward_latent_heat_flux_sublimation',&
-                      'Accumulated Surface Upward Latent Heat Flux Of Sublimation','','u')
+nc_tab( i ) = nctrans('SURFFLU.LAT.MSUB',-1,'hfls_sbl','J m-2','accumulated_surface_upward_latent_heat_flux_due_to_sublimation',&
+                      'Accumulated Surface Upward Latent Heat Flux Due To Sublimation','','u')
 i=i+1
 nc_tab( i ) = nctrans('SURFFLU.MEVAP.EA',-1,'evspsbl','kg m-2','accumulated_water_evaporation_flux',&
                       'Accumulated Surface Water Evaporation Flux','','')
@@ -163,8 +163,8 @@ nc_tab( i ) = nctrans('SURFACCHAIL'     ,-1,'prha','kg m-2','hail_amount','Accum
 ! 2D diagnostic
 !
 i=i+1
-nc_tab( i ) = nctrans('SURFCAPE.MOD.XFU',-1,'mcape','J kg-1','atmosphere_convective_available_potential_energy',&
-                      'Atmosphere Convective Available Potential Energy SURFCAPE.MOD.XFU','','')
+nc_tab( i ) = nctrans('SURFCAPE.MOD.XFU',-1,'cape','J kg-1','atmosphere_convective_available_potential_energy',&
+                      'Atmosphere Convective Available Potential Energy','','')
 i=i+1
 nc_tab( i ) = nctrans('SURFCAPE.POS.F00',-1,'cape','J kg-1','atmosphere_convective_available_potential_energy',&
                       'Atmosphere Convective Available Potential Energy','','')
@@ -195,15 +195,15 @@ i=i+1
 nc_tab( i ) = nctrans('SOMMFLU.RAY.THER',-1,'rlnt','J m-2','accumulated_toa_net_longwave_flux',&
                       'Accumulated TOA Net Longwave Radiation','','d')
 i=i+1
-nc_tab( i ) = nctrans('S001RAYT THER CL',-1,'rlntcs_1','J m-2','TOA LW clear sky radiation','','d')
+nc_tab( i ) = nctrans('S001RAYT THER CL',-1,'rlntcs_1','J m-2','toa_lw_clear_sky_radiation','TOA LW clear sky radiation','','d')
 i=i+1
-nc_tab( i ) = nctrans('S001RAYT SOL CL' ,-1,'rsntcs_1','J m-2','TOA SW clear sky radiation','d')
+nc_tab( i ) = nctrans('S001RAYT SOL CL' ,-1,'rsntcs_1','J m-2','toa_sw_clear_sky_radiation','TOA SW clear sky radiation','','d')
 i=i+1
-nc_tab( i ) = nctrans('SOMMRAYT SOL CL' ,-1,'rsntcs','J m-2','accumulated_clear_sky_toa_net_shortwave_flux', &
-                      'Accumulated Clear Sky TOA Net Shortwave Radiation','','d')
+nc_tab( i ) = nctrans('SOMMRAYT SOL CL' ,-1,'rsntcs','J m-2','accumulated_toa_net_downward_shortwave_flux_assuming_clear_sky', &
+                      'Accumulated TOA Net Clear-Sky Shortwave Radiation','','d')
 i=i+1
-nc_tab( i ) = nctrans('SOMMRAYT THER CL',-1,'rlntcs','J m-2','accumulated_clear_sky_toa_net_longwave_flux', &
-                      'Accumulated Clear Sky TOA Net Longwave Radiation','','d')
+nc_tab( i ) = nctrans('SOMMRAYT THER CL',-1,'rlntcs','J m-2','accumulated_toa_net_downward_longwave_flux_assuming_clear_sky', &
+                      'Accumulated TOA Net Clear-Sky Longwave Radiation','','d')
 
 
 !
@@ -276,6 +276,9 @@ i=i+1
 nc_tab( i ) = nctrans('FMVC'            , 1,'y_stress','kg m-1 s-1','accumulated_surface_downward_y_stress',&
                       'Accumulated Surface Downward Northward Wind Stress In Model Coordinates','','d')
 i=i+1
+nc_tab( i ) = nctrans('EVAPC'           ,-1,'evspsbl','kg m-2','accumulated_water_evaporation',&
+                      'Accumulated Evaporation','','')
+i=i+1
 nc_tab( i ) = nctrans('H'               ,-1,'hfssi','J m-2 s-1','instantaneous_surface_upward_sensible_heat_flux',&
                       'Accumulated Surface Upward Sensible Heat Flux','','')
 i=i+1
@@ -313,6 +316,10 @@ nc_tab( i ) = nctrans('Z0'              ,-1,'z0','m','surface_roughness_length',
 i=i+1
 nc_tab( i ) = nctrans('Z0H'             ,-1,'z0h','m','surface_roughness_length_for_heat_in_air',&
                       'Surface Roughness Length For Heat In Air','','')
+i=i+1
+nc_tab( i ) = nctrans('DX'              ,-1,'dx','m','grid_dx','Grid DX','','')
+i=i+1
+nc_tab( i ) = nctrans('DY'              ,-1,'dy','m','grid_dy','Grid DY','','')
 i=i+1
 nc_tab( i ) = nctrans('ZS'              ,-1,'orog','m','surface_altitude','Geometrical Height','','')
 i=i+1
@@ -476,6 +483,160 @@ nc_tab( i ) = nctrans('TSWI13'          ,-1,'tswi_L13','-','total_soil_wetness_i
 i=i+1
 nc_tab( i ) = nctrans('TSWI14'          ,-1,'tswi_L14','-','total_soil_wetness_index','Total Soil Wetness Index Layer 14','X','')
 i=i+1
+nc_tab( i ) = nctrans('WWILT1'          ,-1,'wwilt_L01','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 1','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT2'          ,-1,'wwilt_L02','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 2','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT3'          ,-1,'wwilt_L03','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 3','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT4'          ,-1,'wwilt_L04','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 4','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT5'          ,-1,'wwilt_L05','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 5','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT6'          ,-1,'wwilt_L06','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 6','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT7'          ,-1,'wwilt_L07','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 7','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT8'          ,-1,'wwilt_L08','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 8','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT9'          ,-1,'wwilt_L09','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 9','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT10'         ,-1,'wwilt_L10','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 10','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT11'         ,-1,'wwilt_L11','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 11','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT12'         ,-1,'wwilt_L12','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 12','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT13'         ,-1,'wwilt_L13','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 13','','')
+i=i+1
+nc_tab( i ) = nctrans('WWILT14'         ,-1,'wwilt_L14','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_wilting_point',&
+                      'Volume Fraction Of Moisture At Wilting Point Layer 14','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC1'            ,-1,'wfc_L01','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 1','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC2'            ,-1,'wfc_L02','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 2','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC3'            ,-1,'wfc_L03','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 3','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC4'            ,-1,'wfc_L04','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 4','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC5'            ,-1,'wfc_L05','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 5','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC6'            ,-1,'wfc_L06','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 6','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC7'            ,-1,'wfc_L07','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 7','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC8'            ,-1,'wfc_L08','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 8','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC9'            ,-1,'wfc_L09','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 9','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC10'           ,-1,'wfc_L10','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 10','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC11'           ,-1,'wfc_L11','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 11','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC12'           ,-1,'wfc_L12','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 12','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC13'           ,-1,'wfc_L13','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 13','','')
+i=i+1
+nc_tab( i ) = nctrans('WFC14'           ,-1,'wfc_L14','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_field_capacity',&
+                      'Volume Fraction Of Moisture At Field Capacity Layer 14','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT1'           ,-1,'wsat_L01','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 1','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT2'           ,-1,'wsat_L02','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 2','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT3'           ,-1,'wsat_L03','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 3','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT4'           ,-1,'wsat_L04','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 4','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT5'           ,-1,'wsat_L05','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 5','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT6'           ,-1,'wsat_L06','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 6','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT7'           ,-1,'wsat_L07','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 7','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT8'           ,-1,'wsat_L08','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 8','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT9'           ,-1,'wsat_L09','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 9','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT10'          ,-1,'wsat_L10','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 10','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT11'          ,-1,'wsat_L11','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 11','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT12'          ,-1,'wsat_L12','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 12','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT13'          ,-1,'wsat_L13','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 13','','')
+i=i+1
+nc_tab( i ) = nctrans('WSAT14'          ,-1,'wsat_L14','m3 m-3','volume_fraction_of_moisture_of_soil_layer_at_saturation_capacity',&
+                      'Volume Fraction Of Moisture At Saturation Capacity Layer 14','','')
+i=i+1
+nc_tab( i ) = nctrans('DG1'             ,-1,'dsoil_L01','m','depth_of_soil_layer','Soil Depth Layer 1','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG2'             ,-1,'dsoil_L02','m','depth_of_soil_layer','Soil Depth Layer 2','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG3'             ,-1,'dsoil_L03','m','depth_of_soil_layer','Soil Depth Layer 3','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG4'             ,-1,'dsoil_L04','m','depth_of_soil_layer','Soil Depth Layer 4','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG5'             ,-1,'dsoil_L05','m','depth_of_soil_layer','Soil Depth Layer 5','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG6'             ,-1,'dsoil_L06','m','depth_of_soil_layer','Soil Depth Layer 6','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG7'             ,-1,'dsoil_L07','m','depth_of_soil_layer','Soil Depth Layer 7','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG8'             ,-1,'dsoil_L08','m','depth_of_soil_layer','Soil Depth Layer 8','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG9'             ,-1,'dsoil_L09','m','depth_of_soil_layer','Soil Depth Layer 9','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG10'            ,-1,'dsoil_L10','m','depth_of_soil_layer','Soil Depth Layer 10','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG11'            ,-1,'dsoil_L11','m','depth_of_soil_layer','Soil Depth Layer 11','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG12'            ,-1,'dsoil_L12','m','depth_of_soil_layer','Soil Depth Layer 12','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG13'            ,-1,'dsoil_L13','m','depth_of_soil_layer','Soil Depth Layer 13','X','')
+i=i+1
+nc_tab( i ) = nctrans('DG14'            ,-1,'dsoil_L14','m','depth_of_soil_layer','Soil Depth Layer 14','X','')
+i=i+1
 nc_tab( i ) = nctrans('TICE_1'          ,-1,'ti_L01','K','ice_temperature','Ice Layer 1 Temperature','X','')
 i=i+1
 nc_tab( i ) = nctrans('TICE_2'          ,-1,'ti_L02','K','ice_temperature','Ice Layer 2 Temperature','X','')
@@ -484,17 +645,18 @@ nc_tab( i ) = nctrans('TICE_3'          ,-1,'ti_L03','K','ice_temperature','Ice 
 i=i+1
 nc_tab( i ) = nctrans('TICE_4'          ,-1,'ti_L04','K','ice_temperature','Ice Layer 4 Temperature','X','')
 i=i+1
-nc_tab( i ) = nctrans('WSNOW_VEG1'      ,-1,'snrl_L01','kg m-2','snow_reservoir','Snow Reservoir over Land Layer 1','X','')
+nc_tab( i ) = nctrans('WSNOW_VEG1'      ,-1,'snwl_L01','kg m-2','snow_reservoir','Snow Reservoir over Land Layer 1','X','')
 i=i+1
 nc_tab( i ) = nctrans('RSNOW_VEG1'      ,-1,'rsnl_L01','kg m-3','snow_density','Snow density over Land Layer 1','X','')
 i=i+1
-nc_tab( i ) = nctrans('WSN_VEG1'        ,-1,'snrl_L01','kg m-2','snow_reservoir','Snow Reservoir over Land Layer 1','X','')
+nc_tab( i ) = nctrans('WSN_VEG1'        ,-1,'snwl_L01','kg m-2','snow_reservoir','Snow Reservoir over Land Layer 1','X','')
 i=i+1
 nc_tab( i ) = nctrans('RSN_VEG1'        ,-1,'rsnl_L01','kg m-3','snow_density','Snow density over Land Layer 1','X','')
 i=i+1
 nc_tab( i ) = nctrans('ASN_VEG'         ,-1,'asnl_L01','kg m-3','snow_albedo','Snow albedo over Land','X','')
 i=i+1
 nc_tab( i ) = nctrans('WR'              ,-1,'wr','unknown','canopy_liquid_water_amount','Liquid Water Retained By Foliage','X','')
+
 
 ! ISBA
 
@@ -530,7 +692,7 @@ nc_tab( i ) = nctrans('W10M_ISBA'       ,-1,'sfcWindl','m s-1','wind_speed','Nea
 i=i+1
 nc_tab( i ) = nctrans('W10MMAX_ISBA'    ,-1,'sfcWindmaxl','m s-1','wind_speed','Maximum Near-Surface Wind Speed Over Land','','')
 i=i+1
-nc_tab( i ) = nctrans('PSN_ISBA'        ,-1,'sncl','1','surface_snow_area_fraction_over_land','Snow Area Fraction Over Land','','')
+nc_tab( i ) = nctrans('PSN_ISBA'        ,-1,'snc','1','surface_snow_area_fraction','Snow Area Fraction Over Land','','')
 i=i+1
 nc_tab( i ) = nctrans('PSNG_ISBA'       ,-1,'sncg','1','surface_snow_area_fraction_over_ground',&
                       'Snow Area Fraction Over Ground','','')
@@ -540,15 +702,15 @@ nc_tab( i ) = nctrans('PSNV_ISBA'       ,-1,'sncv','1','surface_snow_area_fracti
 i=i+1
 nc_tab( i ) = nctrans('TALB_ISBA'       ,-1,'albl','-','surface_total_albedo','Surface Total Albedo Over Land','','')
 i=i+1
-nc_tab( i ) = nctrans('WSNOW_T_ISBA'    ,-1,'snrl','kg m-2','total_snow_reservoir','Total Snow Reservoir over Land','','')
+nc_tab( i ) = nctrans('WSN_T_ISBA'      ,-1,'snw','kg m-2','surface_snow_amount','Snow Amount over Land','','')
 i=i+1
-nc_tab( i ) = nctrans('DSNOW_T_ISBA'    ,-1,'sndl','m','snow_depth_land','Snow Depth Over Land','','')
+nc_tab( i ) = nctrans('DSN_T_ISBA'      ,-1,'snd','m','surface_snow_tickness','Snow Depth Over Land','','')
 i=i+1
 nc_tab( i ) = nctrans('TSWI_T_ISBA'     ,-1,'tswi','-','total_soil_wetness_index','Total Soil Wetness Index','','')
 i=i+1
-nc_tab( i ) = nctrans('WGTOT_T_ISBA'    ,-1,'mrso','kg m-2','soil_moisture_content','Soil Moisture Content','','')
+nc_tab( i ) = nctrans('WGTOT_T_ISBA'    ,-1,'mrso','kg m-2','soil_moisture_content','Total Soil Moisture Content','','')
 i=i+1
-nc_tab( i ) = nctrans('WGI_T_ISBA'      ,-1,'mrfso','kg m-2','total_ice_content','Total Ice Content over the soil column','','')
+nc_tab( i ) = nctrans('WGI_T_ISBA'      ,-1,'mrfso','kg m-2','soil_frozen_water_content','Total Soil Ice Content','','')
 i=i+1
 nc_tab( i ) = nctrans('RNC_ISBA'        ,-1,'rnsl','J m-2','accumulated_surface_net_radiation',&
                       'Accumulated Surface Net Radiation Land','','')
@@ -573,22 +735,17 @@ nc_tab( i ) = nctrans('LEC_ISBA'        ,-1,'hflsl','J m-2','accumulated_surface
 i=i+1
 nc_tab( i ) = nctrans('RUNOFFC_ISBA'    ,-1,'mrros','kg m-2','accumulated_surface_runoff_flux','Accumulated Surface Runoff','','')
 i=i+1
+nc_tab( i ) = nctrans('HORTONC_ISBA'    ,-1,'mrrosh','kg m-2','accumulated_surface_Horton_runoff_flux',&
+                      'Accumulated Surface Horton Runoff','','')
+i=i+1
 nc_tab( i ) = nctrans('DRAINC_ISBA'     ,-1,'mrrod','kg m-2','accumulated_subsurface_runoff',&
                       'Accumulated Subsurface Runoff','','')
 i=i+1
-nc_tab( i ) = nctrans('EVAPC_ISBA'      ,-1,'evspsbl','kg m-2','accumulated_evapotranspiration_land',&
-                      'Accumulated Evapotranspiration Land','','')
+nc_tab( i ) = nctrans('EVAPC_ISBA'      ,-1,'evspsbll','kg m-2','accumulated_water_evapotranspiration_land',&
+                      'Accumulated Evapotranspiration Over Land','','')
 i=i+1
-nc_tab( i ) = nctrans('SNOMLTC_ISBA'    ,-1,'snm','kg m-2 s-1','accumulated_snow_melt_flux','Accumulated Snow Melt Flux','','')
-i=i+1
-nc_tab( i ) = nctrans('TSWI_R_ISBA'     ,-1,'tswir','-','total_soil_wetness_index_root_zone',&
-                      'total soil wetness index over the root zone','')
-i=i+1
-nc_tab( i ) = nctrans('WGTOT_R_ISBA'    ,-1,'twcr','kg m-2','total_water_content_root_zone',&
-                      'total water content (liquid+solid) over the root zone','')
-i=i+1
-nc_tab( i ) = nctrans('WGI_R_ISBA'      ,-1,'ticr','kg m-2','total_ice_content_root_zone',&
-                      'total ice content (solid) over the root zone','')
+nc_tab( i ) = nctrans('SNOMLTC_ISBA'    ,-1,'snm','kg m-2','surface_snow_melt_amount',&
+                      'Accumulated Surface Snow Melt','','')
 i=i+1
 nc_tab( i ) = nctrans('FMUC_ISBA'       , 0,'tauul','kg m-1 s-1','accumulated_surface_downward_eastward_stress_over_land',&
                       'Accumulated Surface Downward Eastward Wind Stress Over Land','','d')
@@ -601,6 +758,9 @@ nc_tab( i ) = nctrans('FMVC_ISBA'       , 0,'tauvl','kg m-1 s-1','accumulated_su
 i=i+1
 nc_tab( i ) = nctrans('FMVC_ISBA'       , 1,'y_stressl','kg m-1 s-1','accumulated_surface_downward_y_stress_over_land',&
                       'Accumulated Surface Downward Northward Wind Stress Over Land In Model Coordinates','','d')
+i=i+1
+nc_tab( i ) = nctrans('DTOTDF_ISBA'     ,-1,'dmoisture','m','total_soil_depth_for_moisture','Total Soil Depth For Moisture','','')
+
 
 ! Layers (isba)
 
@@ -705,16 +865,16 @@ nc_tab( i ) = nctrans('T2M_SEAICE'      ,-1,'tas_seaice','K','near_surface_air_t
 i=i+1
 nc_tab( i ) = nctrans('W10M_SEAICE'     ,-1,'sfcWindSeaice','m s-1','wind_speed','Near-surface Wind Speed Over Sea-ice','','')
 i=i+1
-nc_tab( i ) = nctrans('SST'             ,-1,'sst','K','surface_temperature','Sea Surface Temperature','','')
+nc_tab( i ) = nctrans('SST'             ,-1,'tos','K','sea_surface_temperature','Sea Surface Temperature','','')
 i=i+1
-nc_tab( i ) = nctrans('SURFSEA.TEMPERA' ,-1,'sst_b','K','surface_temperature','Sea Surface Temperature SURFSEA.TEMPERA','','')
+nc_tab( i ) = nctrans('SURFSEA.TEMPERA' ,-1,'sst_b','K','sea_surface_temperature','Sea Surface Temperature SURFSEA.TEMPERA','','')
 i=i+1
-nc_tab( i ) = nctrans('SIC'             ,-1,'sic','-','sea_ice_concentration','Sea Ice Concentration','','')
+nc_tab( i ) = nctrans('SIC'             ,-1,'sic','-','sea_ice_area_fraction','Sea Ice Are Fraction','','')
 i=i+1
 nc_tab( i ) = nctrans('SURFSEA.ICECONC' ,-1,'sic_b','-','sea_ice_concentration','Sea Ice Concentration SURFSEA.ICECONC','','')
 i=i+1
 nc_tab( i ) = nctrans('RNC_SEA'         ,-1,'rnss','J m-2','accumulated_surface_net_radiation',&
-                      'Accumulated Surface Net Radiation Sea','','')
+                      'Accumulated Surface Net Radiation Over Sea','','')
 i=i+1
 nc_tab( i ) = nctrans('SWUC_SEA'        ,-1,'rsuss','J m-2','accumulated_surface_upwelling_shortwave_flux_in_air',&
                       'Accumulated Surface Upwelling Shortwave Radiation Over Sea','','')
@@ -734,13 +894,14 @@ i=i+1
 nc_tab( i ) = nctrans('LEC_SEA'         ,-1,'hflss','J m-2','accumulated_surface_upward_latent_heat_flux',&
                       'Accumulated Surface Upward latent heat flux Over Sea','','')
 i=i+1
-nc_tab( i ) = nctrans('EVAPC_SEA'       ,-1,'evspsbs','kg m-2','accumulated_evapotranspiration_sea',&
-                      'Accumulated Evapotranspiration SEA','','')
+nc_tab( i ) = nctrans('EVAPC_SEA'       ,-1,'evspsbls','kg m-2','accumulated_water_evaporation_sea',&
+                      'Accumulated Evaporation Over Sea','','')
 i=i+1
 nc_tab( i ) = nctrans('HU2M_SEA'        ,-1,'hurs_sea','1','relative_humidity_sea','Near-Surface Relative Humidity Over Sea','','')
 i=i+1
 nc_tab( i ) = nctrans('Q2M_SEA'         ,-1,'huss_sea','kg kg-1','specific_humidity_sea',&
                       'Near-Surface Specific Humidity Over Sea','','')
+
 
 ! Water
 
@@ -787,6 +948,12 @@ nc_tab( i ) = nctrans('H_ICE'           ,-1,'hiw','m','ice_thickness_water','Ice
 i=i+1
 nc_tab( i ) = nctrans('T2M_TEB'         ,-1,'tas_town','K','air_temperature_town',&
                       'Near-Surface Air Temperature In Town','','')
+i=i+1
+nc_tab( i ) = nctrans('T2MMIN_TEB'      ,-1,'tasmin_town','K','air_temperature_town',&
+                      'Minimum Near-Surface Temperature In Town','','')
+i=i+1
+nc_tab( i ) = nctrans('T2MMAX_TEB'      ,-1,'tasmax_town','K','air_temperature_town',&
+                      'Maximum Near-Surface Temperature In Town','','')
 i=i+1
 nc_tab( i ) = nctrans('Q2M_TEB'         ,-1,'huss_town','kg kg-1','specific_humidity_town',&
                       'Near-Surface Specific Humidity In Town','','')
@@ -860,7 +1027,7 @@ i=i+1
 nc_tab( i ) = nctrans('LE_P'            ,-1,'hflsi','J m-2 s-1','instantaneous_surface_upward_latent_heat_flux',&
                       'Instantaneous Surface Upward latent heat flux','','')
 i=i+1
-nc_tab( i ) = nctrans('EVAPC_P'         ,-1,'evspsbl','kg m-2','accumulated_evapotranspiration',&
+nc_tab( i ) = nctrans('EVAPC_P'         ,-1,'evspsbl','kg m-2','accumulated_water_evapotranspiration',&
                       'Accumulated Evapotranspiration','','')
 i=i+1
 nc_tab( i ) = nctrans('DRAINC_P'        ,-1,'drain','kg m-2','accumulated_soil_drainage_flux',&
@@ -897,6 +1064,10 @@ nc_tab( i ) = nctrans('MER10M_P'        , 0,'vas','m s-1','northward_wind','Nort
 i=i+1
 nc_tab( i ) = nctrans('MER10M_P'        , 1,'y_wind','m s-1','y_wind',&
                       'Northward Near-Surface Wind Velocity In Model Coordinates','','')
+i=i+1
+nc_tab( i ) = nctrans('DTOT_DIF'        ,-1,'dmoisture','m','total_soil_depth_for_moisture','Total Soil Depth For Moisture','','')
+i=i+1
+nc_tab( i ) = nctrans('DROOT_DIF'       ,-1,'droot','m','root_depth','Root Depth','','')
 
 
 !
@@ -915,10 +1086,6 @@ nc_tab( i ) = nctrans('PNNNNNTEMPE_POTE',-1,'theta','K','potential_temperature',
 i=i+1
 nc_tab( i ) = nctrans('PNNNNNVITESSE_VE',-1,'omega','Pa s-1','vertical_velocity','Vertical Velocity','P','')
 i=i+1
-nc_tab( i ) = nctrans('PNNNNNHUMI.SPECI',-1,'hus','kg kg-1','specific_humidity','Specific Humidity','P','')
-i=i+1
-nc_tab( i ) = nctrans('PNNNNNHUMI_RELAT',-1,'hur','1','relative_humidity','Relative Humidity','P','')
-i=i+1
 nc_tab( i ) = nctrans('PNNNNNWIND_DIREC',-1,'wdir','degree','wind_from_direction','Wind From Direction','P','')
 i=i+1
 nc_tab( i ) = nctrans('PNNNNNWIND_VELOC',-1,'wspeed','m s-1','wind_speed','Wind Speed','P','')
@@ -931,15 +1098,22 @@ nc_tab( i ) = nctrans('PNNNNNWIND.V.PHY', 0,'va','m s-1','northward_wind','North
 i=i+1
 nc_tab( i ) = nctrans('PNNNNNWIND.V.PHY', 1,'y_wind','m s-1','y_wind','Northward Wind Velocity In Model Coordinates','P','')
 i=i+1
-nc_tab( i ) = nctrans('PNNNNNGEOPOTENTI',-1,'phi','m2 s-2','geopotential','Geopotential','P','')
+nc_tab( i ) = nctrans('PNNNNNHUMI.SPECI',-1,'hus','kg kg-1','specific_humidity','Specific Humidity','P','')
 i=i+1
-nc_tab( i ) = nctrans('PNNNNNGEOPOTHEIG',-1,'zg','m','geopotential_height','Geopotential Height','P','')
+nc_tab( i ) = nctrans('PNNNNNHUMI_RELAT',-1,'hur','1','relative_humidity','Relative Humidity','P','')
+i=i+1
+nc_tab( i ) = nctrans('PNNNNNTEMPERATUR',-1,'ta','K','air_temperature','Air Temperature','P','')
 i=i+1
 nc_tab( i ) = nctrans('PNNNNNSOLID_WATE',-1,'cli','kg kg-1','cloud_ice','Cloud Ice','P','')
 i=i+1
 nc_tab( i ) = nctrans('PNNNNNLIQUID_WAT',-1,'clw','kg kg-1','cloud_water','Cloud Water','P','')
 i=i+1
-nc_tab( i ) = nctrans('PNNNNNTEMPERATUR',-1,'ta','K','air_temperature','Air Temperature','P','')
+nc_tab( i ) = nctrans('PNNNNNGEOPOTENTI',-1,'phi','m2 s-2','geopotential','Geopotential','P','')
+i=i+1
+nc_tab( i ) = nctrans('PNNNNNGEOPOTHEIG',-1,'zg','gpm','geopotential_height','Geopotential Height','P','')
+i=i+1
+nc_tab( i ) = nctrans('PNNNNNVERT.VELOC',-1,'wa','m s-1','vertical_velocity','Vertical Velocity','P','')
+
 
 !
 ! Height levels
@@ -974,12 +1148,8 @@ nc_tab( i ) = nctrans('HNNNNNCLOUD_FRAC',-1,'clt','1','cloud_fraction','Cloud Fr
 i=i+1
 nc_tab( i ) = nctrans('HNNNNNTKE'       ,-1,'tke','m2 s-2','turbulent_kinetic_energy','Turbulent Kinetic Energy','H','')
 i=i+1
-nc_tab( i ) = nctrans('HNNNNNVERT.VELOC',-1,'w','m s-1','vertical_velocity','Vertical Velocity','H','')
+nc_tab( i ) = nctrans('HNNNNNVERT.VELOC',-1,'wa','m s-1','vertical_velocity','Vertical Velocity','H','')
 
-! non-hydrostatic
-
-i=i+1
-nc_tab( i ) = nctrans('PNNNNNVERT.VELOC',-1,'w','m s-1','vertical_velocity','Vertical Velocity','P','')
 
 !
 ! Model levels
@@ -1010,7 +1180,7 @@ nc_tab( i ) = nctrans('SNNNLIQUID_WATER',-1,'clw','kg kg-1','mass_fraction_of_cl
 i=i+1
 nc_tab( i ) = nctrans('SNNNTKE'         ,-1,'tke','m2 s-2','tke','Turbulent Kinetic Energy','S','')
 i=i+1
-nc_tab( i ) = nctrans('SNNNVERT.VELOCIT',-1,'w','m s-1','vertical_velocity','Vertical Velocity','S','')
+nc_tab( i ) = nctrans('SNNNVERT.VELOCIT',-1,'wa','m s-1','vertical_velocity','Vertical Velocity','S','')
 
 
 !
@@ -1020,17 +1190,28 @@ nc_tab( i ) = nctrans('SNNNVERT.VELOCIT',-1,'w','m s-1','vertical_velocity','Ver
 i=i+1
 nc_tab( i ) = nctrans('TOT.WATER.PRECIP',-1,'pr','kg m-2','precipitation_amount','Accumulated Precipitation','','')
 i=i+1
-nc_tab( i ) = nctrans('TOT.SOLID.PRECIP',-1,'spr','kg m-2','solid_precipitation_amount',&
-                      'Accumulated Total Solid Precipitation','','')
+nc_tab( i ) = nctrans('TOT.SOLID.PRECIP',-1,'prsolid','kg m-2','solid_precipitation_amount',&
+                      'Accumulated Solid Precipitation','','')
 i=i+1
 nc_tab( i ) = nctrans('TOT.NEB.WAT'     ,-1,'clwvi','kg m-2','atmosphere_cloud_condensed_water_content',&
                       'Condensed Water Path','','')
 i=i+1
 nc_tab( i ) = nctrans('TOT.NEB.ICE'     ,-1,'clivi','kg m-2','atmosphere_cloud_ice_content','Ice Water Path','','')
 i=i+1
+nc_tab( i ) = nctrans('TOT.NEB.RAIN'    ,-1,'clrvi','kg m-2','atmosphere_mass_content_of_rain',&
+                      'Vertical Integral Of Mass Content Of Rain','','')
+i=i+1
+nc_tab( i ) = nctrans('TOT.NEB.SNOW'    ,-1,'clsvi','kg m-2','atmosphere_mass_content_of_snow',&
+                      'Vertical Integral Of Mass Content Of Snow','','')
+i=i+1
+nc_tab( i ) = nctrans('TOT.NEB.GRAUPEL' ,-1,'clgvi','kg m-2','atmosphere_mass_content_of_graupel',&
+                      'Vertical Integral Of Mass Content Of Graupel','','')
+i=i+1
 nc_tab( i ) = nctrans('CLSWIND.VELOCITY',-1,'sfcWind','m s-1','wind_speed','Near-Surface Wind Speed','','')
 i=i+1
 nc_tab( i ) = nctrans('CLSWIND.DIRECT'  ,-1,'sfcWindDir','degree','wind_direction','Wind Direction','','')
+i=i+1
+nc_tab( i ) = nctrans('CLSDEWPOINTTEMP' ,-1,'td','K','dew_point_temperature','Dew Point Temperature','','')
 
 
 !
