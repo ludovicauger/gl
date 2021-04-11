@@ -40,6 +40,7 @@
       INTEGER(KIND=jpim), PARAMETER :: n_dim_s      = 20000
       INTEGER(KIND=jpim), PARAMETER :: n_dim_t      = 2000
       INTEGER(KIND=jpim), PARAMETER :: maxpatch     = 2
+      INTEGER(KIND=jpim), PARAMETER :: maxfiles     = 5
 
       logical :: useful_sv(maxsvar)
 
@@ -192,6 +193,7 @@
       LOGICAL :: first_file     = .TRUE.
       LOGICAL :: do_temp        = .TRUE.
       LOGICAL :: found_patch    = .FALSE.
+      LOGICAL :: ligs(maxfiles) = .TRUE.
 
       TYPE(geometry)     :: modgeo,syngeo,temgeo
       TYPE(grib_api_key) :: key
@@ -214,6 +216,7 @@
       CHARACTER(LEN=50)  :: exp   = 'EXP'
       CHARACTER(LEN=10)  :: cdate = 'YYYYMMDDHH'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
+      CHARACTER(LEN=20)  :: file_format(maxfiles) = '#'
       CHARACTER(LEN=3)   :: cff     = ''
       REAL(KIND=jprb)               :: pres_t(nlev_t_max)
       REAL(KIND=jprb)               :: land_limit
@@ -234,8 +237,8 @@
       namelist/namfld/laladin,exp,nlev_t,pres_t,                        &
      &                model,iexclude,land_limit,lmrgp,                  &
      &                scan_radius,polster_projlat,lhcorr,               &
-     &                search_radius,input_format,toplev,                &
-     &                is_analysis,screen_lvl_file
+     &                search_radius,file_format,toplev,                 &
+     &                is_analysis,screen_lvl_file,ligs
 
 !-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -269,11 +272,10 @@
       scan_radius   = 5
       search_radius = 0
       lmaxmin       = .FALSE.
-      input_format  = 'FA'
+      file_format   = 'FA'
 
       rmisval = err_ind
       is_analysis = .FALSE.
-      lignore_shortname = .TRUE.
 
       screen_lvl_file = -1
 !
@@ -347,6 +349,9 @@
          EXIT FILE_LOOP
 
       end if
+      lignore_shortname = ligs(nfile)
+      input_format      = file_format(nfile)
+      WRITE(6,*)'FORMAT:',input_format,lignore_shortname
 
       SELECT CASE(model)
       CASE(-1,0,5)
@@ -531,6 +536,9 @@
 #ifdef ALADIN
       CASE(1,3)
 
+         key%shortname = '#'
+         key%faname    = '#'
+         key%pid       = -1 
          CALL getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,maxpatch,       &
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,rh2m,u10m,v10m,gus1,accprt,                       &
@@ -965,6 +973,7 @@
       rh2m_s   = err_ind
       u10m_s   = err_ind
       v10m_s   = err_ind
+      patch_s  = err_ind 
 
 !
       ALLOCATE(fis_t(n_dim_t),                                          &
@@ -1265,10 +1274,10 @@
             ENDIF
            ENDIF
 
-           if ( npatch > 0 ) then
-             pa1_s(j) = patch_s(j,1)
-             pa2_s(j) = patch_s(j,2)
-           endif
+           pa1_s(j) = patch_s(j,1)
+           pa2_s(j) = patch_s(j,2)
+           IF ( pa2_s(j) == err_ind ) pa1_s(j) = 1.0_jprb
+           IF ( pa1_s(j) == err_ind ) pa2_s(j) = 1.0_jprb
 !
          end if
 !

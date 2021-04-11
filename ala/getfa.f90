@@ -25,7 +25,7 @@
       USE grib_api_list,    ONLY : glist, soft_check_key, soft_check_key_name, &
                                    init_grib_api_key, print_grib_api_key
       USE glspectral,       ONLY : do_spectral, setup_spectral
-      USE namelist_control, ONLY : input_format,rmisval
+      USE namelist_control, ONLY : input_format,rmisval,lignore_shortname
       USE fa_and_grib,      ONLY : fill_grib_info
       USE konstants,        ONLY : zz,pfull,lprep_helpers,clear_helpers
       USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
@@ -375,6 +375,7 @@
 
     DO ipar=1,18
 
+     readme = .TRUE.
      SELECT CASE(ipar)
       CASE(1)
        key%faname = 'CLSTEMPERATURE'
@@ -403,9 +404,11 @@
         CASE('T2MMIN_P')
          fpoint => tmin(:,:,j)
          key%tri = 2
+         readme = (.NOT. is_analysis )
         CASE('T2MMAX_P')
          fpoint => tmax(:,:,j)
          key%tri = 2
+         readme = (.NOT. is_analysis )
         CASE('PATCH')
          fpoint => patch(:,:,j)
          key%tri     = -1
@@ -415,7 +418,7 @@
        WRITE(key%faname(2:4),'(I3.3)')j
      END SELECT
 
-     IF ( ALL ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
+     IF ( ALL ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb) .AND. readme ) THEN
       IF ( input_format == 'FA' ) THEN 
        CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
       ELSE
@@ -466,22 +469,28 @@
        CASE('GRIB','GRIB1')
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
        CASE('GRIB2')
-        key%pdtn = 8
+        key%pdtn = 11
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+        IF ( key%pos == -1 ) THEN
+          key%pdtn = 8
+          CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+        ENDIF
       END SELECT 
       IF ( key%pos == -1 ) THEN
           WRITE(6,*)'Not found:',key%faname
           accprt = err_ind
       ELSE
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+        CALL print_grib_api_key('Found:',key)
         accprt = fldwrk(1:nx,1:ny)
 !
 !*             5.8.2 accumulated snow
 !
         key%faname = 'SURFACCNEIGE'
         CALL fill_grib_info(gid,key)
-        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey,.TRUE.)
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+        CALL print_grib_api_key('Found:',key)
         accprt = accprt + fldwrk(1:nx,1:ny)
    
 !
@@ -489,8 +498,9 @@
 !
         key%faname = 'SURFACCGRAUPEL'
         CALL fill_grib_info(gid,key)
-        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey,.TRUE.)
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+        CALL print_grib_api_key('Found:',key)
         accprt = accprt + fldwrk(1:nx,1:ny)
    
       ENDIF
@@ -561,7 +571,8 @@
      IF ( input_format == 'FA' ) THEN 
        CALL soft_check_key_name(lsmkey,glist(fid)%key,glist(fid)%nkey)
      ELSE
-      lsmkey%tri = -1
+      lsmkey%tri     = -1
+      lsmkey%pdtn    = -1
       lsmkey%endstep = -1
       CALL fill_grib_info(gid,lsmkey)
       CALL soft_check_key(lsmkey,glist(fid)%key,glist(fid)%nkey)
@@ -574,7 +585,7 @@
        mask = ( frland >= land_limit )
        found_lsm = .TRUE.
      ELSE
-       WRITE(6,*)'Not found:',key%faname
+       WRITE(6,*)'Not found:',lsmkey%faname
      ENDIF
     ENDIF
 
@@ -604,13 +615,13 @@
       CASE(3)
        key%faname='CLSMINI.TEMPERAT'
        fpoint => tmin(:,:,0)
-       key%tri = 2
-       IF ( TRIM(input_format) == 'GRIB2' ) key%pdtn = 8
+       key%pdtn = -1
+       key%tri  = -1
       CASE(4)
        key%faname='CLSMAXI.TEMPERAT'
        fpoint => tmax(:,:,0)
-       key%tri = 2
-       IF ( TRIM(input_format) == 'GRIB2' ) key%pdtn = 8
+       key%pdtn = -1
+       key%tri  = -1
       CASE(5)
        key%faname='SURFNEBUL.BASSE'
        fpoint => lc
@@ -619,6 +630,8 @@
 
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb) .AND. readme ) THEN
       CALL fill_grib_info(gid,key)
+      key%pdtn = -1
+      key%tri  = -1
       CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       IF ( key%pos == -1 ) THEN
          WRITE(6,*)'Not found:',key%faname
@@ -638,9 +651,9 @@
       IF ( ANY ( ABS (gus6(:,:) - err_ind) < 1.e-6_jprb) .AND. .NOT. is_analysis ) THEN
 
         key%faname = 'CLSU.RAF.MOD.XFU'
-        key%tri = 2
-        IF ( TRIM(input_format) == 'GRIB2' .AND. key%tri > 0 ) key%pdtn = 8
         CALL fill_grib_info(gid,key)
+        key%tri = -1
+        key%pdtn = -1
         CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
         IF ( key%pos == -1 ) THEN
            gus6 = err_ind
@@ -648,6 +661,8 @@
           CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
           key%faname = 'CLSV.RAF.MOD.XFU'
           CALL fill_grib_info(gid,key)
+          key%tri = -1
+          key%pdtn = -1
           CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
           IF ( key%pos == -1 ) THEN
              gus6 = err_ind
