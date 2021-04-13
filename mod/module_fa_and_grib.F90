@@ -16,6 +16,7 @@ MODULE fa_and_grib
  IMPLICIT NONE
 
  CHARACTER(LEN=clen), PARAMETER :: &
+                       nodim   = '(-)', &
                        dbz     = '(dBz)', &
                        sec     = '(s)', &
                        rad     = '(rad)', &
