@@ -392,6 +392,11 @@
          table2Version = 253 ;
          indicatorOfParameter = 148 ;
         }
+#Transmittance
+'-' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 149 ;
+        }
 #ICAO Standard Atmosphere reference height
 'm' = {
          table2Version = 253 ;

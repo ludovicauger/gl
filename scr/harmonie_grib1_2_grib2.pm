@@ -11,6 +11,16 @@ hti => {
    table2Version=> '253',
    units=> '-',
  },
+ transmit =>
+   comment=> 'Transmittance',
+   discipline=> '0',
+   indicatorOfParameter=> '149',
+   paramId=> '253149',
+   parameterCategory=> '17',
+   parameterNumber=> '149',
+   table2Version=> '253',
+   units=> '-',
+ },
  tv => {
    comment=> 'Vegetation type',
    indicatorOfParameter=> '199',

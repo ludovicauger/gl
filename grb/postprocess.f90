@@ -461,6 +461,14 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
           CALL hti(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
+      
+     CASE('transmit')
+          !
+          ! Calculate Transmittance
+          !
+          
+          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
+          CALL transmittance(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('prtp')
 
