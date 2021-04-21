@@ -154,6 +154,7 @@ MODULE typez
                                 afull(:) => NULL(),   &
                                 bfull(:) => NULL()
 
+    INTEGER(KIND=jpim) :: iseq  = 0           ! Set to nhead_allocs at allocation so the last allocated field can be found
     LOGICAL :: allocated    = .FALSE.
     LOGICAL :: key_filled   = .FALSE.
     LOGICAL :: get_vlev     = .TRUE.
