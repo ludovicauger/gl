@@ -1,15 +1,7 @@
-# Allow definition of 'ARCH' from env var 'MYARCH'
-ifneq ($(strip $(MYARCH)),)
-  ARCH    := $(MYARCH)
-else
-  ARCH    := linuxgfortran
-endif
+ARCH    := linuxgfortran
 
-# Allow definition of 'default:' target from env var 'MYDEFAULTAPPS'
+# Allow definition of 'default:' target from 'DEFAULTAPPS'
 DEFAULTAPPS := gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv bufr2vobs
-ifneq ($(strip $(MYDEFAULTAPPS)),)
-  DEFAULTAPPS    := $(MYDEFAULTAPPS)
-endif
 
 ROOTDIR := $(PWD)
 
