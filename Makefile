@@ -1,4 +1,16 @@
-ARCH    := linuxgfortran
+# Allow definition of 'ARCH' from env var 'MYARCH'
+ifneq ($(strip $(MYARCH)),)
+  ARCH    := $(MYARCH)
+else
+  ARCH    := linuxgfortran
+endif
+
+# Allow definition of 'default:' target from env var 'MYDEFAULTAPPS'
+DEFAULTAPPS := gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv bufr2vobs
+ifneq ($(strip $(MYDEFAULTAPPS)),)
+  DEFAULTAPPS    := $(MYDEFAULTAPPS)
+endif
+
 ROOTDIR := $(PWD)
 
 export ARCH ROOTDIR
@@ -31,7 +43,7 @@ LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 LIBSCLU := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(CLULINK))
 
-default: gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv bufr2vobs
+default: $(DEFAULTAPPS)
 
 all: default
 
