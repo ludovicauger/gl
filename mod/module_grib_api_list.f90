@@ -15,8 +15,9 @@ MODULE grib_api_list
 
  INTEGER(KIND=jpim), PARAMETER :: maxfiles = 10
 
- INTEGER :: nhead = 0      ! Number of glist headers allocated
- INTEGER :: memid = -1     ! Handle index for the memory storage
+ INTEGER :: nhead = 0        ! Number of glist headers allocated
+ INTEGER :: nhead_allocs = 0 ! Counter of number of glist headers allocated since start of program (for ordering)
+ INTEGER :: memid = -1       ! Handle index for the memory storage
  INTEGER :: glist_maxkey
 
  TYPE (grib_api_head), TARGET :: glist(maxfiles)
@@ -78,6 +79,7 @@ MODULE grib_api_list
     IF (ASSOCIATED(g%bfull)) DEALLOCATE(g%bfull) ; NULLIFY(g%bfull)
 
     g%nkey       = 0
+    g%iseq       = 0
     g%allocated  = .FALSE.
     g%geo%do_geo = .TRUE.
     g%get_vlev   = .TRUE.
@@ -104,9 +106,11 @@ MODULE grib_api_list
      g%nl = 0
      g%ml = 0
     ENDIF
-
+    
+    ! point nhead to last allocated header
+    nhead = MAXLOC(glist(:)%iseq,DIM=1)
+    
     IF ( PRESENT(i) ) THEN
-     IF ( i == nhead ) nhead = nhead - 1
      i = -1
     ENDIF
 

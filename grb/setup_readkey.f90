@@ -88,11 +88,13 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
          ctmp = TRIM(glist(gid)%key(i)%faname)
          ctmp(2:4) = 'NNN'
          DO k=1,maxekey
-          IF ( TRIM(exclkey(k)%faname) == TRIM(glist(gid)%key(i)%faname) .OR. &
-               TRIM(exclkey(k)%faname) == TRIM(ctmp                    ) .OR. &
-               TRIM(exclkey(k)%faname) == ctmp(1:4)                    ) THEN
-            use_key = .FALSE.
-            EXIT
+          IF ( TRIM(exclkey(k)%faname) /= '#' ) THEN
+            IF ( TRIM(exclkey(k)%faname) == TRIM(glist(gid)%key(i)%faname) .OR. &
+                 TRIM(exclkey(k)%faname) == TRIM(ctmp                    ) .OR. &
+                 TRIM(exclkey(k)%faname) == ctmp(1:4)                    ) THEN
+              use_key = .FALSE.
+              EXIT
+            ENDIF
           ENDIF
          ENDDO
        ENDIF

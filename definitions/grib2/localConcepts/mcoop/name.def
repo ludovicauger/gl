@@ -670,6 +670,16 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Transmittance
+'Transmittance' = {
+         discipline = 0 ;
+         parameterCategory = 17 ;
+         parameterNumber = 149 ;
+         centre = 251 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #ICAO Standard Atmosphere reference height
 'ICAO Standard Atmosphere reference height' = {
          discipline = 0 ;

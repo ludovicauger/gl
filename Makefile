@@ -1,4 +1,8 @@
 ARCH    := linuxgfortran
+
+# Allow definition of 'default:' target from 'DEFAULTAPPS'
+DEFAULTAPPS := gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv bufr2vobs
+
 ROOTDIR := $(PWD)
 
 export ARCH ROOTDIR
@@ -31,7 +35,7 @@ LIBSOBSX  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(OBSXLINK))
 LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 LIBSCLU := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(CLULINK))
 
-default: gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv bufr2vobs
+default: $(DEFAULTAPPS)
 
 all: default
 

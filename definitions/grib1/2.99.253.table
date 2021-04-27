@@ -40,6 +40,7 @@
 146 blice BLICE Bottom level of icing m
 147 tlice TLICE Top level of icing m
 148 hti HTI Helicopter Triggered ligthning Index -
+149 transmit TRANSMIT TRANSMITTANCE -
 15 tmax TMAX Maximum temperature K
 150 cat_maxlev CAT_MAXLEV Level of max CAT index m
 151 cat_max CAT_MAX Max CAT index -

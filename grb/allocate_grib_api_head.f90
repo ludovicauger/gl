@@ -7,35 +7,48 @@
     !
 
     USE typez,            ONLY : grib_api_key,init_geo
-    USE grib_api_list,    ONLY : glist,nhead,glist_maxkey, &
+    USE grib_api_list,    ONLY : glist,nhead,nhead_allocs, &
+                                 maxfiles,glist_maxkey, &
                                  init_grib_api_key
     USE namelist_control, ONLY : maxkey
 
     IMPLICIT NONE
 
     INTEGER, INTENT(INOUT) :: i
+    INTEGER                :: j
 
     !------------------------------------------
 
-    IF ( i > 0 ) THEN
-      IF ( glist(i)%allocated ) THEN
-        WRITE(6,*)'Handle already in use in allocate_grib_api'
-        CALL abort
-      ENDIF
-      IF ( i > nhead ) nhead = i
-    ELSE
-      ! Increase the head pointer
-      nhead = nhead + 1
-      i = nhead
+    IF ( i <= 0 ) THEN
+      ! Find first free spot
+      DO j=1,maxfiles
+        IF ( .NOT. glist(j)%allocated ) THEN
+          i = j
+          EXIT
+        ENDIF
+      ENDDO
+    ENDIF
+    IF ( i < 1 .OR. i > maxfiles ) THEN
+      WRITE(6,*)'Handle supplied to or derived in allocate_grib_api ', &
+                'invalid: ', i
+      CALL abort
+    ENDIF
+    IF ( glist(i)%allocated ) THEN
+      WRITE(6,*)'Handle already in use in allocate_grib_api'
+      CALL abort
     ENDIF
     glist_maxkey=maxkey
 
-    IF (glist(i)%allocated) DEALLOCATE(glist(i)%key)
     ALLOCATE(glist(i)%key(maxkey))
+
+    ! Set nhead pointer to current header, increase total number of allocated headers since start
+    nhead = i
+    nhead_allocs = nhead_allocs + 1
 
     CALL init_grib_api_key(maxkey,glist(i)%key)
 
     glist(i)%nkey       = 0
+    glist(i)%iseq       = nhead_allocs
     glist(i)%allocated  = .TRUE.
     glist(i)%get_vlev   = .TRUE.
 
