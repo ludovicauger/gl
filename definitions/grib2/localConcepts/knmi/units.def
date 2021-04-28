@@ -673,8 +673,8 @@
 #Transmittance
 '-' = {
          discipline = 0 ;
-         parameterCategory = 17 ;
-         parameterNumber = 149 ;
+         parameterCategory = 6 ;
+         parameterNumber = 199 ;
          centre = 99 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
