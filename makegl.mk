@@ -11,6 +11,8 @@ SRCDIR := $(ROOTDIR)/$(MAKECMDGOALS)
 VPATH := .:$(SRCDIR)
 
 include $(ROOTDIR)/config/config.$(ARCH)
+# Resolve eccodes bug
+include $(ROOTDIR)/config/config.ECCODESVER
 
 SRCSC   := $(notdir $(wildcard $(SRCDIR)/*.c))
 SRCSF   := $(notdir $(wildcard $(SRCDIR)/*.F $(SRCDIR)/*.f))

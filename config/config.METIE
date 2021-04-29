@@ -28,7 +28,9 @@ RM      := rm -f
 MKDIR   := mkdir
 RMDIR   := rmdir
 
+# Preserve current variables so we can display changes later
 VARS_OLD := $(.VARIABLES)
+
 #
 # ALADIN libraries 
 # To compile without aladin functionality set ALADINFLAG empty
@@ -50,20 +52,15 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 endif
 
-ECCODESFLAG ?= $(ECCODES_FLAG)
-
-ifeq ($(ECCODESFLAG),-DECCODES_VERSION)
- ECCODESVER := $(ECCODESFLAG)=$(ECCODES_VERSION)
-endif
-
 GRIBLIB := $(ECCODES_LIB)
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE) $(ECCODESVER) 
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) $(ECCODESVER) 
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
 
+# Display the build variables
 $(foreach v,                                        \
   $(filter-out $(VARS_OLD) VARS_OLD,$(.VARIABLES)), \
   $(info $(v) = $($(v))))

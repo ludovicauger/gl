@@ -25,6 +25,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
                               grib_new_from_samples,grib_set, &
                               grib_release,grib_write
  USE fa_and_grib, ONLY : find_nc
+ USE konstants,        ONLY : preferLC,preferLCW
 
  IMPLICIT NONE
 
@@ -58,6 +59,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  LOGICAL :: issurfex = .FALSE.
 #endif 
 
+ write(6,*)'In general_output()'
  ! ----------------------------------------------------------------
  inkey = okey
 
@@ -96,6 +98,11 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
       call_prep = .FALSE.
 
     ENDIF
+
+    write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+    CALL grib_set(gid,'preferLocalConcepts' ,preferLCW,iret)
+    if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+
     IF ( inkey%t2v == -1 ) inkey%t2v = default_t2v 
 
     CALL grib_set(gid,'table2Version'  ,inkey%t2v)
@@ -232,6 +239,10 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     ALLOCATE(message(byte_size))
     CALL grib_copy_message(gid,message)
     CALL grib_new_from_message(out_gribid, message)
+
+    write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+    CALL grib_set(out_gribid,'preferLocalConcepts' ,preferLCW,iret)
+    if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
 
     !
     ! Set basic templates 

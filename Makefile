@@ -8,6 +8,8 @@ ROOTDIR := $(PWD)
 export ARCH ROOTDIR
 
 include $(ROOTDIR)/config/config.$(ARCH)
+# Resolve eccodes bug
+include $(ROOTDIR)/config/config.ECCODESVER
 
 .DELETE_ON_ERROR:
 

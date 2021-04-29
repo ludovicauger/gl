@@ -2,6 +2,8 @@
 TOROOT=..
 
 include $(ROOTDIR)/config/config.$(ARCH)
+# Resolve eccodes bug
+include $(ROOTDIR)/config/config.ECCODESVER
 
 VPATH=.:$(TOROOT)/../prg
 

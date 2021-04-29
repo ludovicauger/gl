@@ -1,0 +1,15 @@
+# config.ECCODESVER
+# This adds a '-DECCODES_VERSION=$(ECCODES_VERSION)' to the compiler flags.
+# This is used to address the preferLocalConcepts bug at
+# https://jira.ecmwf.int/browse/SUP-3363
+# Compare ECCODES_VERSION for preferLocalConcepts bug
+#
+ECCODESVER        := $(shell codes_info -v )
+ECCODESVERNUM     := $(shell codes_info -v | cut -f1-2 -d. | tr -d '.')
+ECCODESVERGT_2_20 := $(shell [ $(ECCODESVERNUM) -ge 220 ] && echo true)
+ifeq ($(ECCODESVERGT_2_20),true)
+    FCFLAGS :=  $(FCFLAGS) -DECCODES_VERSION=$(ECCODESVER)
+   CPPFLAGS := $(CPPFLAGS) -DECCODES_VERSION=$(ECCODESVER)
+endif
+#
+
