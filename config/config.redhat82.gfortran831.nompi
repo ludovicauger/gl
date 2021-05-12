@@ -50,7 +50,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FAINC_PATH ?= $(FAPATH)
  FALIB_PATH ?= $(FAPATH)
 
- FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpa -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)  -L$(NETCDFLIB) -lnetcdff -lnetcdf -lpthread -lz -lrt -ldl -lm
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpa -lmpi_serial -lgribex -Xlinker -\)  -L$(NETCDFLIB) -lnetcdff -lnetcdf -lpthread -lz -lrt -ldl -lm
 
  include $(ROOTDIR)/config/mod_inc_list
 
@@ -58,7 +58,8 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 endif
 
-GRIBLIB := $(ECCODES_LIB)  -L$(HOME)/scratch/hm_musc/46/lib/makeup.redhat82.gfortran831.nompi/src/ -lbufr 
+#GRIBLIB := $(ECCODES_LIB)  -L$(HOME)/scratch/hm_musc/46/lib/makeup.redhat82.gfortran831.nompi/src/ -lbufr 
+GRIBLIB := $(ECCODES_LIB)
 # Flags
 FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDFINC)
 CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)

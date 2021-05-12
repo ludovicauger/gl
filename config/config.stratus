@@ -43,9 +43,9 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
  FAINC_PATH ?= /home/cooper/work/harmonie/CMEPS_prod/lib/src
  FALIB_PATH ?= /home/cooper/work/harmonie/CMEPS_prod/lib/src
- EMOSLIB := -L$(FALIB_PATH) -lgribex -lbufr -lmpi_serial $(NETCDF_LIB)
+ EMOSLIB := -L$(FALIB_PATH) -lgribex -lmpi_serial $(NETCDF_LIB)
 
- FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpi_serial -lgribex -Xlinker -\)
 
  include $(ROOTDIR)/config/mod_inc_list
 

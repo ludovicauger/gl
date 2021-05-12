@@ -48,7 +48,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FAINC_PATH ?= $(FAPATH)
  FALIB_PATH ?= $(FAPATH)
 
- FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpa -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)  -L$(NETCDFLIB) -lnetcdff -lnetcdf
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpa -lmpi_serial -lgribex -Xlinker -\)  -L$(NETCDFLIB) -lnetcdff -lnetcdf
 
  include $(ROOTDIR)/config/mod_inc_list
 
@@ -56,7 +56,8 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 endif
 
-GRIBLIB := $(GRIB_API_LIB) -L$(FALIB_PATH) -lbufr 
+#GRIBLIB := $(GRIB_API_LIB) -L$(FALIB_PATH) -lbufr 
+GRIBLIB := $(GRIB_API_LIB)
 # Flags
 FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(GRIB_API_INCLUDE) $(NETCDFINC)
 CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)

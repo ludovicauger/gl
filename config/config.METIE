@@ -28,9 +28,7 @@ RM      := rm -f
 MKDIR   := mkdir
 RMDIR   := rmdir
 
-# Preserve current variables so we can display changes later
 VARS_OLD := $(.VARIABLES)
-
 #
 # ALADIN libraries 
 # To compile without aladin functionality set ALADINFLAG empty
@@ -43,8 +41,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FAINC_PATH ?= $(FAPATH)
  FALIB_PATH ?= $(FAPATH)/lib
 
-# FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmpi_serial -lgribex -lbufr -lodb -Wl,--end-group
- FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -Wl,--end-group
+ FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpi_serial -lgribex -Wl,--end-group
 
  include $(ROOTDIR)/config/mod_inc_list
 
@@ -60,7 +57,6 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90
 
-# Display the build variables
 $(foreach v,                                        \
   $(filter-out $(VARS_OLD) VARS_OLD,$(.VARIABLES)), \
   $(info $(v) = $($(v))))

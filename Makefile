@@ -1,7 +1,7 @@
 ARCH    := linuxgfortran
 
 # Allow definition of 'default:' target from 'DEFAULTAPPS'
-DEFAULTAPPS := gl domain_prop fldextr xtool obsextr cluster tot_energy jbconv bufr2vobs
+DEFAULTAPPS := gl domain_prop fldextr xtool cluster tot_energy jbconv bufr2vobs
 
 ROOTDIR := $(PWD)
 
@@ -41,7 +41,7 @@ default: $(DEFAULTAPPS)
 
 all: default
 
-obs: obsextr bufr2vobs
+obs: bufr2vobs
 
 
 clean:
@@ -90,9 +90,6 @@ fldextr: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(LIBSXTR) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 bufr2vobs: $(OBSXLIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
-
-obsextr: $(OBSXLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSOBSX) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 xtool: $(GENLIBS) $(XTOOLLIBS) ./$(ARCH)/prg
