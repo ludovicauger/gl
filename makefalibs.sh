@@ -52,7 +52,7 @@ TGTDIR=$(makeAbsPath $TGTDIR)
 function usage() {
 cat << USAGE
 
-Usage:	$0 [-s <Harmonie/dir>] [-t <falibs/dir>] [-a (<ARCH> | help)] [-bci]
+Usage:	$0 [-s <Harmonie/dir>] [-t <falibs/dir>] [-a (<ARCH> | help)] -P ["<lib1> [<lib2>]"] [-bci]
         $0 help [<ARCH>]
         $0 -h
 
@@ -64,6 +64,9 @@ Usage:	$0 [-s <Harmonie/dir>] [-t <falibs/dir>] [-a (<ARCH> | help)] [-bci]
 
     -t Specifies the path to install the libs.
             current: $TGTDIR
+
+    -P Replace the PROJ list with "<lib1> <lib2>..."
+            current: ${PROJLIST}
 
     -a <ARCH> specifies the harmonie build architecture 
             current: $ARCH
@@ -151,6 +154,10 @@ while [ $# -gt 0 ]; do
                 displayArch
             fi
             exit
+        ;;
+        -P)
+            PROJLIST="${2}"
+            shift;shift
         ;;
         -s)
             SRCDIR=$(makeAbsPath $2)

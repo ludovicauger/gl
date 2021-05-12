@@ -17,7 +17,8 @@ ARCH can be adjusted in the make command.  (See [Make arguments](#make-arguments
 
 #### Make arguments
 
-The following Make arguments can be used to control the make.
+The following Make arguments can be used to control the make. 
+
 - ARCH=MYARCH	# Causes make to include config/config.MYARCH instead of the default in the Makefile
 - DEFAULTAPPS="gl fldextr domain_prop"   # Causes make to replace the 'default' target with this list of apps
   - ALADINFLAG=-DALADIN  # Includes [FA support](#fa-support)
@@ -44,18 +45,20 @@ before starting the gl build.
 Run the program 'makefalibs.sh' to build and install the necessary libraries.
 
 ```bash
-./makefalibs.sh [-s <Harmonie/dir>] [-t </path/to/falibs>] [-a (<ARCH> | help)] [-bci]
-
-./makefalibs.sh help
+./makefalibs.sh [-s <Harmonie/dir>] [-t </path/to/falibs>] [-a (<ARCH> | help)] -P [("<lib1> [<lib2>]" | help)] [-bci]
 ```
 
-will list the available architectures.
-
+###### Usage information.
 ```bash
 ./makefalibs.sh -h
 ```
 
-for usage information.
+###### list the available architectures.
+```bash
+./makefalibs.sh -a help
+```
+
+
 
 
 You need a suitable eccodes library.  If you are using environment modules, try 
