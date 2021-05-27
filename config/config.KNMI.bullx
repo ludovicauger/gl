@@ -1,0 +1,83 @@
+# Config to build gl on KNMI bull HPC.
+# Expects gnu or intel compiler
+ARCH=KNMI.bullx
+
+# Check which compiler is loaded
+COMPILER_LOADED ?= $(COMPILER)
+ifeq ($(COMPILER_LOADED),)
+ COMPILER_LOADED ?= $(DEFAULTCOMPILER)
+endif
+ifeq ($(COMPILER_LOADED),gnu)
+ # CPP
+ MACHINECPP :=
+ CPP        := /lib/cpp -E -traditional
+
+ # C
+ CC      := gcc -g -m64 -fopenmp
+ CCFLAGS := -O2 -g  $(MACHINECPP) 
+
+ # Fortran
+ FC := gfortran -g -m64 -fopenmp
+ MYFCFLAGS := -O2 -g -fbacktrace -fconvert=little-endian  -Wall -pedantic-errors -pedantic
+else
+ # CPP
+ MACHINECPP :=
+ CPP        := fpp
+
+ # C
+ CC      := mpiicc -g -m64 -fopenmp 
+ CCFLAGS := $(COPT) $(CDEFS) -DFOPEN64 -g -traceback
+
+ # Fortran
+ FC := mpiifort -g -m64 -fopenmp
+ MYFCFLAGS := $(FOPT) $(FDEFS) -g -traceback
+endif
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := $(MYFCFLAGS)
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+VARS_OLD := $(.VARIABLES)
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG ?= $(ALADIN_FLAG)
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+ FAINC_PATH ?= $(FAPATH)
+ FALIB_PATH ?= $(FAPATH)/lib
+
+ FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpi_serial -lgribex -Wl,--end-group
+
+ include $(ROOTDIR)/config/mod_inc_list
+
+ EMOSLIB :=
+
+endif
+
+GRIBLIB := $(ECCODES_LIB)
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90
+
+$(foreach v,                                        \
+  $(filter-out $(VARS_OLD) VARS_OLD,$(.VARIABLES)), \
+  $(info $(v) = $($(v))))

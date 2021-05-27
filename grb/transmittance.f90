@@ -50,7 +50,9 @@ SUBROUTINE transmittance(gid,par_ind,nreadkey,readkey,geo,allfld)
   ! Local 2D
   REAL(KIND=jprb), POINTER          :: transmit(:,:) => NULL()
  
-  REAL(KIND=jprb)                   :: cloudcover(geo%nlon,geo%nlat)
+  REAL(KIND=jprb)                   :: cloudcover(geo%nlon,geo%nlat) ! Cloudcover
+  REAL(KIND=jprb)                   :: lsm(geo%nlon,geo%nlat) ! Land-Sea Mask
+  REAL(KIND=jprb)                   :: albedo(geo%nlon,geo%nlat) ! Albedo
   
   REAL(KIND=jprb)                   :: ZFLWP(geo%nlon,geo%nlat)
   REAL(KIND=jprb)                   :: ZFIWP(geo%nlon,geo%nlat)
@@ -61,9 +63,6 @@ SUBROUTINE transmittance(gid,par_ind,nreadkey,readkey,geo,allfld)
   REAL(KIND=jprb)                   :: ZDESR(geo%nlon,geo%nlat)
   REAL(KIND=jprb)                   :: PQLWP(geo%nlon,geo%nlat)
   REAL(KIND=jprb)                   :: PQIWP(geo%nlon,geo%nlat)
- 
-  REAL(KIND=jprb)                   :: lsm(geo%nlon,geo%nlat) ! Land-Sea Mask
-  REAL(KIND=jprb)                   :: albedo(geo%nlon,geo%nlat) ! Albedo
  
   ! Local 3D
   REAL(KIND=jprb)                   :: tf(geo%nlon,geo%nlat,geo%nlev) ! Full-level Temperature
@@ -149,6 +148,10 @@ SUBROUTINE transmittance(gid,par_ind,nreadkey,readkey,geo,allfld)
   key%levtype   = 'hybrid'
   key%tri       = 0
   key%shortname = 't'
+  key%level     = geo%nlev
+
+  CALL soft_check_key(key,readkey,nreadkey)
+  tf(:,:,geo%nlev) = allfld(:,:,key%pos)
  
   DO k = geo%nlev-1,1,-1
  

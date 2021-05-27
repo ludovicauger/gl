@@ -29,32 +29,32 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
                                       n_dim_s,smvar,          &
                                       n_dim_t,nlev_t,tmvar,   &
                                       nlev_t_max,             &
-                                      stnr_s(n_dim_s),        &
-                                      stnr_t(n_dim_t),        &
                                       pres_t(nlev_t_max),     &
                                       ch_ind,nn_ind,lc_ind,   &
                                       n7_ind,ff_ind,          &
                                       vi_ind,td_ind,tt_ind,   &
                                       tth_ind,ffh_ind,        &
                                       bkp_s(smvar)
- CHARACTER(LEN=*),   INTENT(   IN) :: cvars_s(smvar,2),cvars_t(tmvar)
+ CHARACTER(LEN=*),   INTENT(   IN) :: cvars_s(smvar,2),cvars_t(tmvar,2)
  REAL(KIND=jprb),    INTENT(   IN) :: rmisval,cb_at_fog, &
                                       vi_limit,lc_limit,cb_limit, &
                                       max_cb,qc_s(smvar,2)
  REAL(KIND=jprb),    INTENT(INOUT) :: svars(0:smvar,n_dim_s)
  REAL(KIND=jprb),    INTENT(INOUT) :: tvars(0:tmvar,nlev_t_max,n_dim_t)
+ INTEGER(KIND=jpim), INTENT(INOUT) :: stnr_s(n_dim_s), &
+                                      stnr_t(n_dim_t)
  INTEGER(KIND=jpim), INTENT(  OUT) :: n_s,n_t,ierror
 
  ! Local declarations
 
  INTEGER(KIND=jpim) :: stnr,blocknumber,stationnumber, &
                        yy,mm,dd,hh,mn,ss,ival,         &
-                       dc,dsc,iret,iret2,iret_hgt,     &
-                       ibufr,i,ii,j,k,td,tt
+                       dc,dsc,iret,iret_hgt,     &
+                       ibufr,i,ii,j,k,td,tt,nlevels
 
  REAL(KIND=jprb) :: xvars_s(smvar),xvars_t(tmvar),rval,rval2(2)
  REAL(KIND=jprb), ALLOCATABLE :: heights(:)
-
+ REAL(KIND=jprb), ALLOCATABLE :: templevs(:)
 
  INTEGER(KIND=jpim) ifile
 
@@ -63,7 +63,7 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  INTEGER(KIND=jpim) stn_t_ind(1000000)
 
  INTEGER(KIND=jpim) :: difftime,difftime_s(n_dim_s), &
-     difftime_t(n_dim_t), &
+     difftime_t(nlev_t_max,n_dim_t), &
      odate,otime,cdate,ctime,time_window(0:2)
 
  INTEGER(KIND=jpim),external :: difdtg
@@ -86,8 +86,11 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  svars = CODES_MISSING_DOUBLE
  tvars = CODES_MISSING_DOUBLE
 
+ difftime_s(:)   = synop_win + 1_jpim
+ difftime_t(:,:) = temp_win + 1_jpim
+
  cdate = year * 10000 + month * 100 + day
- ctime = hour * 10000
+ ctime = hour * 10000 + minute * 100 + second
 
 !-------------------------------------------------------------------------------
 
@@ -125,11 +128,13 @@ MESSAGES : DO
   CALL codes_get(ibufr,'dataCategory',dc)
   CALL codes_get(ibufr,'dataSubCategory',dsc)
   IF ( print_lev > 2 ) WRITE(6,*)'dc,dsc',dc,dsc
-  IF ( .NOT. ANY( dc == (/0,1,2/) ) ) cycle MESSAGES
+  IF ( .NOT. ANY( dc == (/0,1,2/) ) ) CYCLE MESSAGES
 
   ! WMO block and station number
   CALL codes_get(ibufr,'blockNumber',blockNumber,iret)
+  IF ( iret /= 0 .OR. blockNumber == CODES_MISSING_LONG ) CYCLE MESSAGES
   CALL codes_get(ibufr,'stationNumber',stationNumber,iret)
+  IF ( iret /= 0 .OR. stationNumber == CODES_MISSING_LONG ) CYCLE MESSAGES
   stnr=1000*blockNumber + stationNumber
     
   ! Time information
@@ -252,9 +257,10 @@ MESSAGES : DO
 
    IF (stn_s_ind(stnr) == 0 ) THEN
      n_s = n_s+1
-     svars(0 ,n_s) = stnr
-     svars(1:,n_s) = xvars_s
-     stn_s_ind(stnr)  = n_s
+     svars(0 ,n_s)   = stnr
+     svars(1:,n_s)   = xvars_s
+     stn_s_ind(stnr) = n_s
+     stnr_s(n_s)     = stnr
      difftime_s(n_s) = difftime
      IF ( print_lev > 1 ) THEN 
       WRITE(6,*)'Add:',NINT(svars(0,n_s)),odate,otime,difftime_s(n_s)
@@ -288,17 +294,29 @@ MESSAGES : DO
     IF ( luse_list .AND. ALL( stnr /= stnr_t ) .OR. stnr == 0 ) CYCLE MESSAGES
     IF ( difftime > time_window(dc) ) CYCLE MESSAGES
 
+    ! Find number of levels in the message
+    CALL codes_get(ibufr,'windSpeed',templevs,iret)
+    IF ( iret == 0 ) THEN
+      nlevels = size(templevs)
+      DEALLOCATE(templevs)
+    ELSE
+      IF ( print_lev > 1 ) &
+      WRITE(6,*)'Could not determine number of levels for station:',stnr
+      nlevels = 0
+    ENDIF
+    IF ( print_lev > 1 ) WRITE(6,*)'TEMP levels:', nlevels
+
     xvars_t = CODES_MISSING_DOUBLE
     DO i=1,3
-     CALL codes_get(ibufr,TRIM(cvars_t(i)),rval,iret)
-     IF ( print_lev > 1 ) WRITE(6,*)cvars_t(i),rval,iret
+     CALL codes_get(ibufr,TRIM(cvars_t(i,1)),rval,iret)
+     IF ( print_lev > 3 ) WRITE(6,*)cvars_t(i,1),rval,iret
      IF ( iret == 0 .AND. rval /= CODES_MISSING_DOUBLE ) &
      xvars_t(i) = rval
     ENDDO
-    IDXT : DO ii=1,200
+    IDXT : DO ii=1,nlevels
 
      WRITE(hid,'(I3)')ii
-     ctag = '#'//TRIM(ADJUSTL(hid))//'#'//TRIM(cvars_t(4))
+     ctag = '#'//TRIM(ADJUSTL(hid))//'#'//TRIM(cvars_t(4,1))
      CALL codes_get(ibufr,TRIM(ctag),ival,iret)
    
      IF ( iret /= 0 .OR. ival == CODES_MISSING_LONG ) CYCLE IDXT
@@ -306,12 +324,18 @@ MESSAGES : DO
      DO j=1,nlev_t 
       IF( pres_t(j) == ival ) THEN
        DO i=4,tmvar
-        ctag = '#'//TRIM(ADJUSTL(hid))//'#'//TRIM(cvars_t(i))
-        CALL codes_get(ibufr,TRIM(ctag),rval,iret)
-        IF ( iret == 0 .AND. rval /= CODES_MISSING_DOUBLE ) THEN
+        DO k=1,2
+         ctag = '#'//TRIM(ADJUSTL(hid))//'#'//TRIM(cvars_t(i,k))
+         CALL codes_get(ibufr,TRIM(ctag),rval,iret)
+         IF ( iret == 0 .AND. rval /= CODES_MISSING_DOUBLE ) THEN
           xvars_t(i) = rval
-          IF ( print_lev > 1 ) WRITE(6,*)'   ',ctag,xvars_t(i)
+          IF ( cvars_t(i,k) == 'nonCoordinateGeopotentialHeight' ) &
+          xvars_t(i) = xvars_t(i) * gravit 
+          IF ( print_lev > 2 .AND. k > 1 ) WRITE(6,*)'FALLBACK!'
+          IF ( print_lev > 2 ) WRITE(6,*)'   ',ctag,xvars_t(i)
+          EXIT
          ENDIF
+        ENDDO
        ENDDO
        EXIT
       ENDIF
@@ -322,30 +346,30 @@ MESSAGES : DO
      IF (stn_t_ind(stnr) == 0 ) THEN
       n_t = n_t+1
       tvars(0,1,n_t)  = stnr
-      tvars(1:3,1,n_t) = xvars_t(1:3)
       tvars(1:,j,n_t) = xvars_t
       stn_t_ind(stnr) = n_t
-      difftime_t(n_t) = difftime
+      stnr_t(n_t)     = stnr
+      difftime_t(j,n_t) = difftime
       IF ( print_lev > 1 ) THEN
-       WRITE(6,*)'Add:',stnr,NINT(tvars(0,1,n_t)),difftime
+       WRITE(6,*)'Add:',stnr,odate,otime
        DO i = 1,tmvar
          IF ( tvars(i,j,n_t) /= CODES_MISSING_DOUBLE ) &
-          WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i),tvars(i,j,n_t)
+          WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i,1),tvars(i,j,n_t)
        ENDDO
       ENDIF
      ELSE
       k=stn_t_ind(stnr)
       i=4
       tvars(i,j,k) = xvars_t(i)
-      IF ( print_lev > 1 ) WRITE(6,*)'Update:',stnr,NINT(tvars(0,1,k)),difftime,difftime_t(k)
-      IF ( print_lev > 1 ) WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i),tvars(i,j,k)
-      DO i = 5,tmvar
-        IF (( difftime <= difftime_s(j) .OR. &
+      IF ( print_lev > 1 ) WRITE(6,*)'Update:',stnr,pres_t(j),difftime,difftime_t(j,k)
+      IF ( print_lev > 1 ) WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i,1),tvars(i,j,k)
+      DO i = 1,tmvar
+        IF (( difftime <= difftime_t(j,k) .OR. &
          tvars(i,j,k) == CODES_MISSING_DOUBLE ) .AND. &
          xvars_t(i)   /= CODES_MISSING_DOUBLE ) THEN
          tvars(i,j,k) = xvars_t(i)
-         IF ( difftime < difftime_t(k) ) difftime_t(k) = difftime
-         IF ( print_lev > 1 ) WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i),tvars(i,j,k)
+         IF ( difftime < difftime_t(j,k) ) difftime_t(j,k) = difftime
+         IF ( print_lev > 1 ) WRITE(6,'(3X,A60,en14.4e2)')cvars_t(i,1),tvars(i,j,k)
         ENDIF
       ENDDO
      ENDIF
@@ -407,11 +431,27 @@ MESSAGES : DO
     svars(nn_ind,1:n_s) = CODES_MISSING_DOUBLE 
   END WHERE
  ENDIF
+
  ! Remove unrealistic 1000hPa geopotential from TEMP
  DO j = 1,nlev_t
     IF ( .NOT. pres_t(j) == 100000 ) CYCLE
     WHERE ( tvars(5,j,:) >  gravit*300._jprb ) tvars(5,j,:) = CODES_MISSING_DOUBLE
     EXIT
+ ENDDO
+
+ !
+ ! Set position and station height 
+ ! to the one in the lowermost pressure level found
+ !
+ DO k = 1,n_t
+  DO j = 2,nlev_t
+   DO i = 1,3
+     IF (tvars(i,1,k) == CODES_MISSING_DOUBLE .AND. &
+         tvars(i,j,k) /= CODES_MISSING_DOUBLE ) &
+         tvars(i,1,k) = tvars(i,j,k)
+   ENDDO
+   IF ( ALL(tvars(1:3,1,k) /= CODES_MISSING_DOUBLE) ) EXIT
+  ENDDO
  ENDDO
 
  IF ( print_lev > 1 ) THEN
@@ -427,18 +467,18 @@ MESSAGES : DO
 
  IF ( print_lev > 1 ) THEN
  DO k = 1,n_t
-   WRITE(6,*)'Info:',NINT(tvars(0,1,k)),difftime_t(k)
+   WRITE(6,*)'Info:',NINT(tvars(0,1,k))
    j=1
    DO i = 1,3
      IF ( tvars(i,j,k) /= CODES_MISSING_DOUBLE ) THEN
-         WRITE(6,'(2X,A60,en14.4e2)')cvars_t(i),tvars(i,j,k)
+         WRITE(6,'(2X,A60,en14.4e2)')cvars_t(i,1),tvars(i,j,k)
      ENDIF
    ENDDO
    DO j = 1,nlev_t
-    WRITE(6,'(1X,A60,en14.4e2)')cvars_t(4),tvars(4,j,k)
+    WRITE(6,'(1X,A60,en14.4e2,I6)')cvars_t(4,1),tvars(4,j,k),difftime_t(j,k)
     DO i = 5,tmvar
      IF ( tvars(i,j,k) /= CODES_MISSING_DOUBLE ) THEN
-         WRITE(6,'(2X,A60,en14.4e2)')cvars_t(i),tvars(i,j,k)
+         WRITE(6,'(2X,A60,en14.4e2)')cvars_t(i,1),tvars(i,j,k)
      ENDIF
     ENDDO
    ENDDO

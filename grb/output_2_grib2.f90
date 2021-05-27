@@ -22,6 +22,8 @@ SUBROUTINE output_2_grib2(inkey,     &
                       grib_get_message_size,grib_get, grib_new_from_message, &
                       grib_new_from_samples, grib_write,grib_open_file, &
                       grib_release,grib_set
+ USE konstants,        ONLY : preferLC,preferLCW
+
 
  IMPLICIT NONE
 
@@ -50,6 +52,7 @@ SUBROUTINE output_2_grib2(inkey,     &
  
  ! ----------------------------------------------------------------
 
+ write(6,*)'In output_2_grib2()'
  ! Mapping of GRIB1 timeRangeIndicator to
  ! the GRIB2 equivalence. We might have to abandon
  ! this at some point 
@@ -133,6 +136,10 @@ SUBROUTINE output_2_grib2(inkey,     &
  ! outkey%nmember is not default
   IF ( outkey%nmember  >  0  ) inkey%nmember   = outkey%nmember
   IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
+
+  write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+  CALL grib_set(out_gribid,'preferLocalConcepts' ,preferLCW,iret)
+  if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
 
   !
   ! Set basic templates 

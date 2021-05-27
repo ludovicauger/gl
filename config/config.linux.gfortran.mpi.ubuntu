@@ -41,7 +41,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FAINC_PATH ?= $(FAPATH)
  FALIB_PATH ?= $(FAPATH)/lib
 
- FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Wl,--end-group
+ FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpi_serial -lgribex -Wl,--end-group
 
  include $(ROOTDIR)/config/mod_inc_list
 

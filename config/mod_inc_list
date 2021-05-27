@@ -3,8 +3,5 @@
 
  FAINC := -I$(FAINC_PATH)/etrans/interface \
           -I$(FAINC_PATH)/trans/interface \
-          -I$(FAINC_PATH)/arpifs/namelist \
-          -I$(FAINC_PATH)/odb/interface \
-          -I$(FAINC_PATH)/biper/interface \
-          -I$(FAINC_PATH)/.intfb
+          -I$(FAINC_PATH)/biper/interface 
 

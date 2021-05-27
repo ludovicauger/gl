@@ -32,13 +32,15 @@
 !
       INTEGER(KIND=jpim) :: pres_t(nlev_t_max)
       INTEGER(KIND=jpim) :: nlev_t,print_lev
-      INTEGER(KIND=jpim) :: year,month,day,hour,synop_win,temp_win
+      INTEGER(KIND=jpim) :: year,month,day,hour,minute,second, &
+                            synop_win,temp_win
       LOGICAL :: lonlywater,luse_list,ln75
       REAL(KIND=jprb) :: vi_limit,lc_limit,cb_limit,cb_at_fog, &
                          max_cb,max_windh,max_temph
       CHARACTER(LEN=100) :: filename = '#'
 
-      namelist/oextr/year,month,day,hour,nlev_t,pres_t,           &
+      namelist/oextr/year,month,day,hour,minute,second,           &
+                     nlev_t,pres_t,                               &
                      lonlywater,luse_list,synop_win,temp_win,     &
                      vi_limit,lc_limit,cb_limit,cb_at_fog,max_cb, &
                      max_windh,max_temph,ln75,print_lev,filename
@@ -70,7 +72,7 @@
       INTEGER(KIND=jpim) n_dim_t,n_t,n_t_useful
       PARAMETER (n_dim_t=1200)
       CHARACTER(LEN=20) :: nam_t(n_dim_t)
-      CHARACTER(len=60 ) :: cformat,cvars_s(maxsvar,2),cvars_t(maxtvar)
+      CHARACTER(len=60 ) :: cformat,cvars_s(maxsvar,2),cvars_t(maxtvar,2)
       CHARACTER(len=200) :: ctmp
       INTEGER(KIND=jpim) :: stnr_t(n_dim_t),bkp_s(maxsvar)
       REAL(KIND=jprb) :: qc_s(maxsvar,2),qc_t(maxtvar,2)
@@ -177,18 +179,21 @@
       qc_t(:,1)    = -HUGE(1.0_jprb)
       qc_t(:,2)    =  HUGE(1.0_jprb)
 
-      cvars_t(01)='latitude'
-      cvars_t(02)='longitude'
-      cvars_t(03)='heightOfStation'
+      cvars_t( :,:)='#'
+      cvars_t(01,1)='latitude'
+      cvars_t(02,1)='longitude'
+      cvars_t(03,1)='heightOfStation'
+      cvars_t(03,2)='height'
 
-      cvars_t(04)='pressure'
-      cvars_t(05)='nonCoordinateGeopotential'
-      cvars_t(06)='airTemperature'
-      cvars_t(07)='relativeHumidity'
-      cvars_t(08)='windDirection'
-      cvars_t(09)='windSpeed'
-      cvars_t(10)='specificHumidity'
-      cvars_t(11)='dewpointTemperature'
+      cvars_t(04,1)='pressure'
+      cvars_t(05,1)='nonCoordinateGeopotential'
+      cvars_t(05,2)='nonCoordinateGeopotentialHeight'
+      cvars_t(06,1)='airTemperature'
+      cvars_t(07,1)='relativeHumidity'
+      cvars_t(08,1)='windDirection'
+      cvars_t(09,1)='windSpeed'
+      cvars_t(10,1)='specificHumidity'
+      cvars_t(11,1)='dewpointTemperature'
 
       nlev_t     = 0
       pres_t(:)  = imisval
@@ -207,15 +212,24 @@
       ln75       = .FALSE.
       print_lev  = 0
 
-      READ(5,oextr)
-      IF ( print_lev > 0 ) WRITE(6,oextr)
+      year       = 0
+      day        = 0
+      month      = 0
+      hour       = 0
+      minute     = 0
+      second     = 0
+
+      OPEN(4,file='oextr.dat')
+      READ(4,oextr)
+      WRITE(6,oextr)
+      CLOSE(4)
 
       WHERE ( pres_t /= imisval ) pres_t=pres_t*100
 
       ! Check pressure level input
       DO jlev=1,nlev_t-1
          IF ( pres_t(jlev) < pres_t(jlev+1) ) THEN
-            WRITE(6,*)'Please give pressure as a monotonic list'
+            WRITE(6,*)'Please give pressure list from bottom to top'
             WRITE(6,*)pres_t(1:nlev_t)
             CALL abort
          ENDIF
@@ -306,7 +320,8 @@
       IF ( print_lev > 0 ) THEN
        WRITE(6,*)'TEMP setup summary'
        DO j=1,maxtvar
-        WRITE(6,'(1X,I2,1X,A5,A3,A60)')j,desc_t(j),'-> ',cvars_t(j)
+        WRITE(6,'(1X,I2,1X,A5,A3,A60)')j,desc_t(j),'-> ',cvars_t(j,1)
+        IF (TRIM(cvars_t(j,2)) /= '#' ) WRITE(6,'(14X,A60)')cvars_t(j,2)
        ENDDO
        WRITE(6,*)
       ENDIF
@@ -330,8 +345,8 @@
      &                 nam_t,stnr_t,lat_t,lon_t)
 !
       else
-        n_s = n_dim_s
-        n_t = n_dim_t
+        stnr_t(:) = 0
+        stnr_s(:) = 0
       ENDIF
 
 !-------------------------------------------------------------------------------
@@ -340,7 +355,7 @@
 !
       CALL crack_bufr(print_lev,luse_list,ln75,               &
      &            filename,                                   &
-     &            year,month,day,hour,0,0,                    &
+     &            year,month,day,hour,minute,second,          &
      &            synop_win,temp_win,rmisval,                 &
      &            n_dim_s,maxsvar,stnr_s,                     &
      &            n_dim_t,maxtvar,stnr_t,nlev_t,nlev_t_max,   &
@@ -369,7 +384,7 @@
 !
 !     Check that geopotential has a monotonic increase
 !
-      DO j=1,n_dim_t
+      DO j=1,n_t
          DO jlev=1,nlev_t-1
             IF ( ( fi_t(jlev,j) > fi_t(jlev+1,j)                        &
      &             .AND. fi_t(jlev+1,j) > 0 ) .or.                      &
