@@ -187,7 +187,7 @@ MODULE namelist_control
  CHARACTER(LEN=20),DIMENSION(5)    :: merge_ocean_models  ! Name of the ocean models to merge
  TYPE (geometry) :: outgeo ! Output geometry
 
- TYPE (grib_api_key)  :: readkey(maxkey)
+ TYPE (grib_api_key), TARGET :: readkey(maxkey)
  TYPE (grib_api_key)  :: exclkey(maxekey)
  TYPE (grib_api_key)  ::  pppkey(maxkey)
  TYPE (grib_api_key)  ::    xkey(maxxkey,2:3)
