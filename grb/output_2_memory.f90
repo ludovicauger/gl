@@ -98,8 +98,8 @@ SUBROUTINE output_2_memory(fid,nreadkey,outgeo,allfld)
 
  ! Copy the fields
  DO i=j,k
-  l = keymap(i)
-  fld(:,:,i) = allfld(:,:,l)
+  l = keymap(i-j+1)
+  fld(:,:,i-j+1) = allfld(:,:,l)
   IF ( printlev > 1 ) THEN
    key => mem%key(i)
    txt = 'CHK1:'//key%faname//'>'
