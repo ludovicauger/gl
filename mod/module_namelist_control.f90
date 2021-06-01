@@ -7,7 +7,7 @@ MODULE namelist_control
 
  SAVE
 
- INTEGER(KIND=jpim), PARAMETER :: maxkey     = 20000  ! Maximum number of fields in readkey
+ INTEGER(KIND=jpim), PARAMETER :: maxkey     = 30000  ! Maximum number of fields in readkey
  INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100    ! Maximum number of fields in exclkey
  INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10     ! Maximum number extra fields in xtool
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
@@ -187,7 +187,7 @@ MODULE namelist_control
  CHARACTER(LEN=20),DIMENSION(5)    :: merge_ocean_models  ! Name of the ocean models to merge
  TYPE (geometry) :: outgeo ! Output geometry
 
- TYPE (grib_api_key)  :: readkey(maxkey)
+ TYPE (grib_api_key), TARGET :: readkey(maxkey)
  TYPE (grib_api_key)  :: exclkey(maxekey)
  TYPE (grib_api_key)  ::  pppkey(maxkey)
  TYPE (grib_api_key)  ::    xkey(maxxkey,2:3)

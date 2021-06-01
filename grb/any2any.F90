@@ -739,7 +739,7 @@ SUBROUTINE any2any(infile,outfile)
 
        ENDIF
 
-       CALL output_2_memory(fid,nreadkey,0,outgeo,allfld)
+       CALL output_2_memory(fid,nreadkey,outgeo,allfld)
 
     CASE DEFAULT
 

@@ -55,11 +55,12 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  CHARACTER(LEN=1), ALLOCATABLE :: message(:)
  CHARACTER(LEN=10) :: st
 
+ LOGICAL, SAVE :: linfo = .TRUE.
+
 #ifndef ALADIN
  LOGICAL :: issurfex = .FALSE.
 #endif 
 
- write(6,*)'In general_output()'
  ! ----------------------------------------------------------------
  inkey = okey
 
@@ -99,9 +100,12 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     ENDIF
 
-    write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+    IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
     CALL grib_set(gid,'preferLocalConcepts' ,preferLCW,iret)
-    if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+    IF(iret /= 0 .AND. linfo ) THEN
+      write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+      linfo = .FALSE.
+    ENDIF
 
     IF ( inkey%t2v == -1 ) inkey%t2v = default_t2v 
 
