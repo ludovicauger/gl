@@ -620,6 +620,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           ALLOCATE(tmp1(outgeo%nlon,outgeo%nlat))
           shortname = 'q'
           CALL get_column_integral(fid,shortname,nreadkey,readkey(1:nreadkey), &
+                                   outgeo,allfld,tmp1)
           allfld(:,:,j) = tmp1 
           DEALLOCATE(tmp1)
 
