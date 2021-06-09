@@ -12,6 +12,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
                               exclkey,maxekey,                        &
                               lpp_2d,lwrite_pponly,                   &
+                              lignore_shortname,                      &
                               lignore_duplicates,outkey,              &
                               nobits_default,input_format,            &
                               mlevlist,maxl,output_format,default_t2v
@@ -255,7 +256,10 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  !
 
  npppkey = 0
- IF (pppkey(1)%shortname /= '#' .OR. lpp_2d .OR. ANY(pppkey%faname /= '#')) THEN
+ IF (ANY(pppkey%shortname /= '#') .OR. &
+     ANY(pppkey%pid       /= -1 ) .OR. &
+     ANY(pppkey%faname    /= '#') .OR. &
+     lpp_2d ) THEN
 
     j = 0
     DO i=1,maxkey
@@ -279,6 +283,13 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
            pppkey(i)%levtype = t%levtype
            pppkey(i)%tri     = t%tri
          ENDIF
+       ENDIF
+
+       IF ( pppkey(i)%shortname == '#' .AND. &
+            .NOT. lignore_shortname ) THEN
+         IF ( pppkey(i)%t2v == -1 ) &
+         pppkey(i)%t2v = default_t2v
+         CALL get_shortname(tid,pppkey(i))
        ENDIF
 
        CALL is_this_a_vector_field(pppkey(i))

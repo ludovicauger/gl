@@ -48,7 +48,6 @@ SUBROUTINE output_2_grib1(inkey,     &
 
  ! ----------------------------------------------------------------
 
- write(6,*)'In output_2_grib1()'
  ! Init
  call_prep = .TRUE.
 
