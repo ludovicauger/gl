@@ -52,7 +52,6 @@ SUBROUTINE output_2_grib2(inkey,     &
  
  ! ----------------------------------------------------------------
 
- write(6,*)'In output_2_grib2()'
  ! Mapping of GRIB1 timeRangeIndicator to
  ! the GRIB2 equivalence. We might have to abandon
  ! this at some point 

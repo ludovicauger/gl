@@ -52,8 +52,9 @@
  ! inverts the logic of preferLocalConcepts when encoding
  ! Set invert_prefer_local_version_low and _high to bracket the faulty versions.
  ! https://jira.ecmwf.int/browse/SUP-3363 refers.
+ ! https://jira.ecmwf.int/browse/ECC-1200 refers.
   INTEGER(KIND=jpim)         :: invert_prefer_local_version_low=22000   
-  INTEGER(KIND=jpim)         :: invert_prefer_local_version_high=22100
+  INTEGER(KIND=jpim)         :: invert_prefer_local_version_high=22200
   INTEGER(KIND=jpim)         :: preferLC=-1, preferLCW=-1
 #else
   INTEGER(KIND=jpim)         :: preferLC=1, preferLCW=1
