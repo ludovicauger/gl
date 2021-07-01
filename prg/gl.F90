@@ -20,6 +20,7 @@ PROGRAM gl
                               lmakemean, clear_grib_api_head
  USE namelist_control, ONLY : infile,input_format,input_source, &
                               lignore_duplicates,lignore_shortname, &
+                              cignore_duplicates, &
                               lnhdyn,lphys_area,luse_full_name, &
                               naminterp,outfile,output_format, &
                               polster_projlat,printlev, &
@@ -105,6 +106,7 @@ PROGRAM gl
        STOP
 
     CASE('-igd')
+       cignore_duplicates = .TRUE.
        lignore_duplicates = .TRUE.
 
     CASE('-igs')

@@ -125,6 +125,7 @@ MODULE namelist_control
  LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
+ LOGICAL :: cignore_duplicates = .FALSE.   ! Ignore duplicated fields command-line option
  LOGICAL :: lignore_shortname  = .FALSE.   ! Do not use shortnames at all but stick to indicatorOfParameter
  LOGICAL :: luse_full_name     = .FALSE.   ! Do not use full_name for NETCDF output
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
@@ -341,6 +342,7 @@ MODULE namelist_control
   lpert_fail         = .TRUE.
   lmassage           = .FALSE.
   lignore_duplicates = .FALSE.
+  IF ( cignore_duplicates ) lignore_duplicates = .TRUE.
   luse_full_name     = .FALSE.
   outgeo_from_file   = .FALSE.
   ext_bd_oro         = .FALSE.
