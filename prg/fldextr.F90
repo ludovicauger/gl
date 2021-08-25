@@ -213,6 +213,7 @@
       LOGICAL            :: lnamex  = .FALSE.
       LOGICAL            :: lhcorr  = .FALSE.
       LOGICAL            :: is_analysis = .FALSE.
+      LOGICAL            :: use_ua = .FALSE.
       CHARACTER(LEN=50)  :: exp   = 'EXP'
       CHARACTER(LEN=10)  :: cdate = 'YYYYMMDDHH'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
@@ -238,7 +239,7 @@
      &                model,iexclude,land_limit,lmrgp,                  &
      &                scan_radius,polster_projlat,lhcorr,               &
      &                search_radius,file_format,toplev,                 &
-     &                is_analysis,screen_lvl_file,ligs
+     &                is_analysis,screen_lvl_file,ligs,use_ua
 
 !-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -276,6 +277,7 @@
 
       rmisval = err_ind
       is_analysis = .FALSE.
+      use_ua = .FALSE.
 
       screen_lvl_file = -1
 !
@@ -578,7 +580,7 @@
 
        IF(first_file ) then
 
-         IF ( found_any_plev ) THEN
+        IF ( found_any_plev ) THEN
           IF(ALL( ABS( rh2m - err_ind) < 1.e-6_jprb) ) THEN
              WRITE(6,*)'p-file does not have rh2m!!!'
           ENDIF
@@ -677,7 +679,7 @@
      &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev,  &
-            (i==0),.TRUE.)
+            ((i==0).AND.use_ua),.TRUE.)
           ENDDO
        ELSE
           DO i=0,maxpatch
@@ -686,7 +688,7 @@
      &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,found_any_plev,  &
-            (i==0),.TRUE.)
+            ((i==0).AND.use_ua),.TRUE.)
           ENDDO
        ENDIF
 
@@ -1023,7 +1025,7 @@
 ! Calculate mean sea level pressure and 2 meter relative humidity
 !
       IF ( ALL( ABS( pmsl - err_ind) < 1.e-6_jprb) .AND.                &
-     &     ALL( ABS( ps   - err_ind) > 1.e-6_jprb) ) THEN
+     &     ALL( ABS( ps   - err_ind) > 1.e-6_jprb) .AND. use_ua ) THEN
 
          CALL pmslcom(ps,fis,t2m(:,:,0),pmsl,                           &
      &        modgeo%nlon,modgeo%nlat)
@@ -1296,6 +1298,7 @@
             IF ( ntotal_s(j) .ge. 0._jprb )                             &
      &      nn_s(j) = float(nint(ntotal_s(j)*8._jprb))
 
+            IF ( pmsl_s(j) .ge. 0._jprb )                               &
             pp_s(j) = pmsl_s(j)*0.01_jprb
             ps_s(j) =  pss_s(j)*0.01_jprb
             IF ( .NOT. is_analysis ) &
@@ -1422,9 +1425,13 @@
 
 
       n_t_inside = 0
-      DO j=1,n_t
+      IF ( use_ua ) THEN
+       DO j=1,n_t
         IF (inside_t(j)) n_t_inside = n_t_inside + 1
-      ENDDO
+       ENDDO
+      ELSE
+       inside_t(:) = .FALSE.
+      ENDIF
 !
       open(16,file=filnam,form='formatted',status='unknown')
 !
