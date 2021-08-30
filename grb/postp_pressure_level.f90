@@ -211,6 +211,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  IF ( printlev > 1 ) WRITE(6,*)'Found ps as:',key%pos
  IF ( MAXVAL(ps) < 100._jprb ) ps = EXP(ps)
 
+ key%pid       = -1
  key%tri       = -1
  key%pdtn      = -1
  key%endstep   = -1
@@ -218,16 +219,16 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
  key%level     = 0
  key%levtype   = 'heightAboveGround'
 
- CALL soft_check_key(key,readkey,nreadkey_orig,.FALSE.)
+ CALL soft_check_key(key,readkey,nreadkey_orig)
  IF ( key%pos == -1 ) THEN
   key%level     = 1
   key%levtype   = 'hybrid'
-  CALL soft_check_key(key,readkey,nreadkey_orig,.FALSE.)
+  CALL soft_check_key(key,readkey,nreadkey_orig)
  ENDIF
  IF ( key%pos == -1 ) THEN
   key%level     = 0
   key%levtype   = 'surface'
-  CALL soft_check_key(key,readkey,nreadkey_orig,.FALSE.)
+  CALL soft_check_key(key,readkey,nreadkey_orig)
  ENDIF
 
  IF ( key%pos == -1 ) THEN
@@ -252,13 +253,13 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
     key%shortname = 't'
     key%level     = 0
     key%levtype   = 'heightAboveGround'
-    CALL soft_check_key(key,readkey,nreadkey_orig,.FALSE.)
+    CALL soft_check_key(key,readkey,nreadkey_orig)
  ENDIF 
  IF ( key%pos == -1 ) THEN
     key%shortname = 't'
     key%level     = geo%nlev
     key%levtype   = 'hybrid'
-    CALL soft_check_key(key,readkey,nreadkey_orig,.FALSE.)
+    CALL soft_check_key(key,readkey,nreadkey_orig)
  ENDIF 
 
  IF ( key%pos == -1 ) THEN

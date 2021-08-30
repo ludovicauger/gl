@@ -201,11 +201,13 @@ MODULE grib_api_list
 
     ! Local
     INTEGER(KIND=jpim) :: i,j,nnn,nbit
-    LOGICAL            :: found,lwrite,lf
+    LOGICAL            :: found,lwrite,lf,lheader
     CHARACTER(LEN=16)  :: cname
     TYPE(grib_api_key) :: t
 
     !--------------------------------------------
+
+    lheader = .TRUE.
 
     IF ( PRESENT(f) ) THEN
      lf = f
@@ -240,6 +242,7 @@ MODULE grib_api_list
       t%faname == g(i)%faname )
      ELSE
       WRITE(6,*)'No method for recognition'
+      CALL print_grib_api_key(' ->',t)
       CALL abort
      ENDIF
 
@@ -269,10 +272,15 @@ MODULE grib_api_list
      IF ( found ) THEN 
 
          IF ( j /= 0 ) THEN
-           WRITE(6,*)'Ambigous fields ',k%pos,'/',i,' please check readkey%tri or readkey%pdtn'
-           CALL print_grib_api_key(' ->',t)
-           CALL print_grib_api_key(' ->',g(k%pos))
-           CALL print_grib_api_key(' ->',g(i))
+           IF ( lheader ) THEN
+             WRITE(6,*)'Ambiguous fields, ',k%pos,'/',i,' have you specified enough keys?'
+             WRITE(6,*)' Asking for:'
+             CALL print_grib_api_key('  ->',t,.FALSE.)
+             WRITE(6,*)' Found:'
+             CALL print_grib_api_key('  ->',g(k%pos))
+             lheader = .FALSE.
+           ENDIF
+           CALL print_grib_api_key('  ->',g(i))
          ENDIF
 
          k        = g(i)
@@ -291,7 +299,10 @@ MODULE grib_api_list
 
     ENDDO CHECK
 
-    IF ( j > 1 ) CALL abort
+    IF ( j > 1 ) THEN
+     CALL flush(6)
+     CALL abort
+    ENDIF
 
     IF ( lf .AND. k%pos == -1 ) THEN
       CALL print_grib_api_key('Not found:',k)

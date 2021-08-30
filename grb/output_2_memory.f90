@@ -11,9 +11,11 @@ SUBROUTINE output_2_memory(fid,nreadkey,outgeo,allfld)
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key,grib_api_head
  USE grib_api_list,    ONLY : glist,memid,clear_grib_api_head, &
-                              lmakemean, print_grib_api_key
+                              lmakemean, print_grib_api_key, &
+                              soft_check_key
  USE namelist_control, ONLY : readkey,output_type,maxfl,maxkey, &
-                              printlev,lwrite_pponly,rmisval
+                              printlev,lwrite_pponly,rmisval, &
+                              lignore_duplicates
 
  IMPLICIT NONE
 
