@@ -192,6 +192,7 @@
       LOGICAL :: found_any_mlev = .FALSE.
       LOGICAL :: first_file     = .TRUE.
       LOGICAL :: do_temp        = .TRUE.
+      LOGICAL :: recalc_rh2m    = .TRUE.
       LOGICAL :: found_patch    = .FALSE.
       LOGICAL :: ligs(maxfiles) = .TRUE.
 
@@ -375,13 +376,25 @@
          ! ALADIN/ALARO/AROME
 
          WRITE(cunit(6:7),'(I2.2)')lunarc
-         lgribprint = .FALSE.
-         CALL aopen(gid,cunit)
-         modgeo = glist(gid)%geo
-
-         IF ( first_file ) THEN
-           key = glist(gid)%key(1)
-           nlev_first = modgeo%nlev
+         IF ( input_format /= 'NC' ) THEN
+           lgribprint = .FALSE.
+           CALL aopen(gid,cunit)
+           modgeo = glist(gid)%geo
+           IF ( first_file ) THEN
+             key = glist(gid)%key(1)
+             nlev_first = modgeo%nlev
+           ENDIF
+         ELSE
+           CALL allocate_grib_api_head(gid)
+           CALL read_props_netcdf(cunit,glist(gid)%geo,key)
+           IF ( first_file ) THEN
+             use_ua=.FALSE.
+             do_temp=.FALSE.
+             modgeo = glist(gid)%geo
+             nlev_first = modgeo%nlev
+           ENDIF
+           recalc_rh2m = .FALSE.
+           
          ENDIF
 
          IF (TRIM(input_format) =='FA') THEN
@@ -538,6 +551,7 @@
 #ifdef ALADIN
       CASE(1,3)
 
+       IF ( input_format /= 'NC' ) THEN
          key%shortname = '#'
          key%faname    = '#'
          key%pid       = -1 
@@ -557,7 +571,10 @@
      &            found_patch,nfile,screen_lvl_file)
 
          ts_t = ts
-         first_file=.FALSE.
+       ELSE
+         CALL getnc(modgeo,fis,t2m,rh2m)
+       ENDIF  
+       first_file=.FALSE.
 
 #endif
       CASE(-1,0)
@@ -592,12 +609,13 @@
           ENDIF
           CALL q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,     &
      &      afull,bfull,                                                &
-     &      modgeo%nlon,modgeo%nlat,nlev_t,1,found_any_plev,.TRUE.,.TRUE.)
+     &      modgeo%nlon,modgeo%nlat,nlev_t,1,found_any_plev,.TRUE.,     &
+     &      recalc_rh2m)
         ELSE
           CALL q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,           &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,                 &
-     &      found_any_plev,.TRUE.,.TRUE.)
+     &      found_any_plev,.TRUE.,recalc_rh2m)
         ENDIF
 
         lhave_rh=.TRUE.
@@ -613,7 +631,7 @@
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,td2m,rh2m,u10m,v10m,accprt,tmin,tmax,             &
      &            gust,gus1,sn,pmsl,ntotal,mask,land_limit,             &
-     &            lc,cb,vis,                                            & 
+     &            lc,cb,vis,                                            &
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
      &            pres_t(1:nlev_t),nlev_t,err_ind,                      &
      &            found_any_plev,found_any_mlev)
@@ -635,10 +653,6 @@
 
       IF ( ALL(ABS(fis-err_ind) < 1.e-6_jprb) ) THEN
         WRITE(6,*)'Orography missing, abort'
-        CALL abort
-      ENDIF
-      IF ( ALL(ABS(ps-err_ind) < 1.e-6_jprb) .AND. .NOT. lmaxmin) THEN
-        WRITE(6,*)'Surface pressure missing, abort'
         CALL abort
       ENDIF
 
@@ -668,7 +682,7 @@
       SELECT CASE(model)
 ! Recalculate q-related variables for HARMONIE
       CASE(1,3)
-       IF ( found_any_plev ) THEN
+       IF ( found_any_plev .AND. use_ua ) THEN
           IF ( ANY(ABS(ttp-err_ind) < 1.e-6) ) THEN
             WRITE(6,*)'Missing p-level data in input, adjust namelist'
             CALL abort
@@ -679,20 +693,21 @@
      &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,nlev_t,toplev,found_any_plev,  &
-            ((i==0).AND.use_ua),.TRUE.)
+            ((i==0).AND.use_ua),recalc_rh2m)
           ENDDO
-       ELSE
+          lhave_rh=.TRUE.
+       ELSEIF ( use_ua ) THEN
           DO i=0,maxpatch
            IF (ANY(ABS(t2m(:,:,i)-err_ind)>1.e-6_JPRB)) &
            CALL q2td2rh(pres_t,ps,t,q,rh,td,                            &
      &      td2m(:,:,i),t2m(:,:,i),q2m(:,:,i),rh2m(:,:,i),              &
      &      afull,bfull,                                                &
      &      modgeo%nlon,modgeo%nlat,modgeo%nlev,toplev,found_any_plev,  &
-            ((i==0).AND.use_ua),.TRUE.)
+            ((i==0).AND.use_ua),recalc_rh2m)
           ENDDO
+          lhave_rh=.TRUE.
        ENDIF
 
-       lhave_rh=.TRUE.
 
       CASE(5)
 ! Special ECMWF treatment
@@ -1225,17 +1240,23 @@
          if( inside_s(j) ) then
 !
             tt_s(j) = t2m_s(j,0)
-            td_s(j) = td2m_s(j,0)
-            qq_s(j) = q2m_s(j,0)
+            IF ( td2m_s(j,0) > 0._jprb .AND. &
+                  q2m_s(j,0) > 0._jprb ) THEN
+             td_s(j) = td2m_s(j,0)
+             qq_s(j) = q2m_s(j,0)
+            ENDIF
             IF (rh2m_s(j,0) .gt. 10) then
                rh_s(j)=err_ind
             ELSE
                rh_s(j) = rh2m_s(j,0)*100._jprb
             ENDIF
-            ff_s(j) = sqrt( u10m_reg_s(j,0)**2 +                          &
-     &                      v10m_reg_s(j,0)**2   )
-            zdd     = atan2(u10m_reg_s(j,0),v10m_reg_s(j,0))
-            dd_s(j) = zdd*180._jprb/pi + 180._jprb
+            IF ( u10m_reg_s(j,0) > err_ind .AND. &
+     &           v10m_reg_s(j,0) > err_ind ) THEN
+             ff_s(j) = sqrt( u10m_reg_s(j,0)**2 +                          &
+     &                       v10m_reg_s(j,0)**2   )
+             zdd     = atan2(u10m_reg_s(j,0),v10m_reg_s(j,0))
+             dd_s(j) = zdd*180._jprb/pi + 180._jprb
+            ENDIF
 
             tm_s(j) = tmp_s(j,0)
             tx_s(j) = txp_s(j,0)
@@ -1276,10 +1297,12 @@
             ENDIF
            ENDIF
 
-           pa1_s(j) = patch_s(j,1)
-           pa2_s(j) = patch_s(j,2)
-           IF ( pa2_s(j) == err_ind ) pa1_s(j) = 1.0_jprb
-           IF ( pa1_s(j) == err_ind ) pa2_s(j) = 1.0_jprb
+           IF ( patch_s(j,1) >= 0._jprb .OR. patch_s(j,2) >=0._jprb ) THEN
+            pa1_s(j) = patch_s(j,1)
+            pa2_s(j) = patch_s(j,2)
+            IF ( pa2_s(j) == err_ind ) pa1_s(j) = 1.0_jprb
+            IF ( pa1_s(j) == err_ind ) pa2_s(j) = 1.0_jprb
+           ENDIF
 !
          end if
 !
@@ -1300,6 +1323,8 @@
 
             IF ( pmsl_s(j) .ge. 0._jprb )                               &
             pp_s(j) = pmsl_s(j)*0.01_jprb
+
+            IF ( pss_s(j) .ge. 0._jprb )                                &
             ps_s(j) =  pss_s(j)*0.01_jprb
             IF ( .NOT. is_analysis ) &
             rr_s(j) = accprt_s(j)
