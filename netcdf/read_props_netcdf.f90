@@ -31,6 +31,8 @@ subroutine read_props_netcdf(filename,geo,key)
   call check_fg_an(nf90_inquire_dimension(ncid, lonid, len = geo%nlon))
   call check_fg_an(nf90_inq_dimid(ncid, "y", latid))
   call check_fg_an(nf90_inquire_dimension(ncid, latid, len = geo%nlat))
+
+  geo%nlev = 0
  
   call check_fg_an(nf90_get_att(ncid, nf90_global, "gridtype", geo%gridtype))
 
