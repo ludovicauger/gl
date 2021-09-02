@@ -1145,7 +1145,7 @@
          do_temp = .FALSE.
       ENDIF
 
-      IF ( do_temp .AND.                                                &
+      IF ( do_temp .AND. use_ua .AND.                                   &
      &     (found_any_plev .OR. found_any_mlev )) then
 !
 !-------------------------------------------------------------------------------
@@ -1271,10 +1271,14 @@
              ELSE
                rhp1_s(j) = rh2m_s(j,1)*100._jprb
              ENDIF
-             ffp1_s(j) = sqrt( u10m_reg_s(j,1)**2 +                          &
-        &                      v10m_reg_s(j,1)**2   )
-             zdd     = atan2(u10m_reg_s(j,1),v10m_reg_s(j,1))
-             ddp1_s(j) = zdd*180._jprb/pi + 180._jprb
+
+             IF ( u10m_reg_s(j,1) > err_ind .AND.                       &
+     &            v10m_reg_s(j,1) > err_ind ) THEN
+               ffp1_s(j) = sqrt( u10m_reg_s(j,1)**2 +                   &
+        &                        v10m_reg_s(j,1)**2   )
+               zdd     = atan2(u10m_reg_s(j,1),v10m_reg_s(j,1))
+               ddp1_s(j) = zdd*180._jprb/pi + 180._jprb
+             ENDIF
              tmp1_s(j) = tmp_s(j,1)
              txp1_s(j) = txp_s(j,1)
             ENDIF
@@ -1288,10 +1292,13 @@
              ELSE
                rhp2_s(j) = rh2m_s(j,2)*100._jprb
              ENDIF
-             ffp2_s(j) = sqrt( u10m_reg_s(j,2)**2 +                          &
-        &                      v10m_reg_s(j,2)**2   )
-             zdd     = atan2(u10m_reg_s(j,2),v10m_reg_s(j,2))
-             ddp2_s(j) = zdd*180._jprb/pi + 180._jprb
+             IF ( u10m_reg_s(j,2) > err_ind .AND.                       &
+     &            v10m_reg_s(j,2) > err_ind ) THEN
+               ffp2_s(j) = sqrt( u10m_reg_s(j,2)**2 +                   &
+        &                        v10m_reg_s(j,2)**2   )
+               zdd     = atan2(u10m_reg_s(j,2),v10m_reg_s(j,2))
+               ddp2_s(j) = zdd*180._jprb/pi + 180._jprb
+             ENDIF
              tmp2_s(j) = tmp_s(j,2)
              txp2_s(j) = txp_s(j,2)
             ENDIF
