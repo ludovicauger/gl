@@ -10,7 +10,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  ! Modules
 
- USE glkind,           ONLY : jpim,jprb
+ USE glkind,           ONLY : jpib,jpim,jprb
  USE typez,            ONLY : grib_api_key,trans
  USE namelist_control, ONLY : outgeo,readkey,printlev,output_format,&
                               rmisval,letkf,outgeofile
@@ -32,7 +32,8 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2,ilen,i,k,l,ibuf_size
+ INTEGER(KIND=jpib) :: ibuf_size
+ INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2,ilen,i,k,l
  INTEGER(KIND=jpim) :: IREP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
  REAL(KIND=jprb) :: zmax,zmin
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)

@@ -49,11 +49,11 @@ SUBROUTINE any2any(infile,outfile)
                               lphys_area,printlev,lpp_2d,               &
                               ldemand_inside,lresample,                 &
                               rmisval,lcheck_misval,modify_lakes,       &
-#ifdef ALADIN
-                              climate_file,outgeo_from_file,            &
-#endif
                               lclear_mem,lpgdfile,lbiper,maxkey,        &
                               lmassage,uvrelativetogrid
+#ifdef ALADIN
+ USE namelist_control, ONLY : climate_file,outgeo_from_file
+#endif
 
  USE output_control, ONLY : setup_output
 

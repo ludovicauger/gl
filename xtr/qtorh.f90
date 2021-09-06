@@ -1,4 +1,4 @@
-      SUBROUTINE QTORH(Q,RH,T,PS,AFULL,BFULL,                           &
+      SUBROUTINE QTORH_GL(Q,RH,T,PS,AFULL,BFULL,                        &
      &                 NLON,NLAT,NLEV,TOPLEV)
 !
       USE glkind, ONLY: jpim,jprb
@@ -49,4 +49,4 @@
 !-------------------------------------------------------------------
 !
       RETURN
-      END SUBROUTINE QTORH
+      END SUBROUTINE QTORH_GL

@@ -31,7 +31,7 @@ SUBROUTINE limit_rh(nx,ny,nz,af,bf,ps,t,q)
   write(6,*) 'toplev:',toplev
 
   q(:,:,:) = max(qlim,q(:,:,:))
-  CALL qtorh(q(1,1,toplev),zrh(1,1,toplev),t(1,1,toplev),ps, &
+  CALL qtorh_gl(q(1,1,toplev),zrh(1,1,toplev),t(1,1,toplev),ps, &
        af,bf,nx,ny,nz,toplev)
 !!  write(6,*)'RH top,nlev:',zrh(1,1,toplev),zrh(1,1,nz)
 

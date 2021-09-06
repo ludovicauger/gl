@@ -55,7 +55,7 @@
 ! calculate relative humidity
 !
       if(.not.lhave_rh)then
-        call qtorh(q,rh,t,ps,af,bf,                                     &
+        call qtorh_gl(q,rh,t,ps,af,bf,                                  &
      &       nlon,nlat,nlev,toplev)
       endif
 !

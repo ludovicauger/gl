@@ -107,13 +107,11 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
 
  IF ( key%startstep /= key%endstep ) THEN
     tmp = ''
-    WRITE(tmp,'(2(1A,I3.3,1A,I2.2,1A))') \
-     '+',sh,'h',sm,'m','-',eh,'h',em,'m'
+    WRITE(tmp,'(2(1A,I3.3,1A,I2.2,1A))') '+',sh,'h',sm,'m','-',eh,'h',em,'m'
     wrk = TRIM(wrk)//TRIM(tmp)
  ELSE
     tmp = ''
-    WRITE(tmp,'(1(1A,I3.3,1A,I2.2,1A))') \
-     '+',eh,'h',em,'m'
+    WRITE(tmp,'(1(1A,I3.3,1A,I2.2,1A))') '+',eh,'h',em,'m'
     wrk = TRIM(wrk)//TRIM(tmp)
  ENDIF
 

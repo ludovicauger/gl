@@ -45,11 +45,11 @@
 
          ilev=nlev-3
          zref=reffld(i2,jlev)
-         do while ( reffld(i,ilev).lt.zref )
+         do while ( reffld(i,ilev).lt.zref.and.ilev.gt.toplev )
             ilev=ilev-1
          enddo
          zref=reffld(i,ilev)
-         do while ( reffld(i2,jlev-1).lt.zref )
+         do while ( reffld(i2,jlev-1).lt.zref.and.jlev-1.gt.toplev )
             jlev=jlev-1
          enddo
 
@@ -78,11 +78,11 @@
 
          ilev=nlev-3
          zref=reffld(i2,jlev)
-         do while ( reffld(i,ilev).lt.zref )
+         do while ( reffld(i,ilev).lt.zref.and.ilev.gt.toplev )
             ilev=ilev-1
          enddo
          zref=reffld(i,ilev)
-         do while ( reffld(i2,jlev-1).lt.zref )
+         do while ( reffld(i2,jlev-1).lt.zref.and.jlev-1.gt.toplev )
             jlev=jlev-1
          enddo
 

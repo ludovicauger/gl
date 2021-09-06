@@ -30,20 +30,19 @@
       integer(kind=jpim) nx,ny,ntyp,if1,if2,if3,if4,if5,il,im,it
       real(kind=jprb) fini(nx,ny,ntyp),fraci(nx,ny,ntyp),               &
      &     fout(nx,ny),wfrsum(nx,ny),varave
-      integer(kind=jpim) mtyp
-      parameter (mtyp=5)
-      integer(kind=jpim) if(mtyp)
+      integer(kind=jpim),parameter :: mtyp=5
+      integer(kind=jpim) :: iif(mtyp)
 !
       if(ntyp .ne. 5)then
          write(0,'(a)')'error ntyp .ne. 5 in grweight'
          call abort
       endif
 
-      if(1)=if1
-      if(2)=if2
-      if(3)=if3
-      if(4)=if4
-      if(5)=if5
+      iif(1)=if1
+      iif(2)=if2
+      iif(3)=if3
+      iif(4)=if4
+      iif(5)=if5
 
       do il=1,nx
       do im=1,ny
@@ -55,9 +54,9 @@
       do it=1,ntyp
       do il=1,nx
       do im=1,ny
-      fout(il,im)=fout(il,im)+float(if(it))*fraci(il,im,it)*            &
+      fout(il,im)=fout(il,im)+float(iif(it))*fraci(il,im,it)*            &
      &            fini(il,im,it)
-      wfrsum(il,im)=wfrsum(il,im)+float(if(it))*fraci(il,im,it)
+      wfrsum(il,im)=wfrsum(il,im)+float(iif(it))*fraci(il,im,it)
       enddo
       enddo
       enddo

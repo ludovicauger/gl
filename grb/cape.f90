@@ -204,7 +204,11 @@ SUBROUTINE cape(cape_ind,nreadkey,readkey,geo,af,bf,allfld)
    INTEGER,PARAMETER           :: nstop=37316
    REAL(KIND=JPRB)             :: estab_water
    REAL(KIND=JPRB)             :: esat
-   COMMON/comtab/estab_water(nstart:nstop)
+   REAL(KIND=JPRB) :: estab,destab ! to match mten qtorh.F common, qtorh.h uses JPRD tho
+   REAL(KIND=JPRB) :: destabw,estabi,destabi ! to extend to match mten ESCOM.inc common
+   COMMON/comtab/ estab(nstart:nstop),destab(nstart:nstop), &
+        & estab_water(nstart:nstop), &
+        & destabw(nstart:nstop),estabi(nstart:nstop),destabi(nstart:nstop)
 
    esat=estab_water(nint(xndegr*temp))
  END FUNCTION esat

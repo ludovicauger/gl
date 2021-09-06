@@ -32,7 +32,7 @@
  
 #include "ESCOM.inc"
 #include "ESAT.inc"
- 
+
 !----------------------------------------------------------------------
 !
 !*  SATURATION WATER VAPOUR LOOK-UP-TABLE
@@ -148,9 +148,12 @@
          ELSE
             TDPRE=afull(j)+bfull(j)*ps(i)
          ENDIF
-         IF( t(i,j) .gt. 0._jprb.and.td(i,j) .gt. 0._jprb) THEN
+         IF( t(i,j) .gt. 13.16_jprb.and.td(i,j) .gt. 0._jprb) THEN
+            IF (t(i,j)<13.16_JPRB) THEN
+              write(6,*) "esatw t(i,j)=",t(i,j),"capped at",i,j
+            ENDIF
             rh(i,j) = esatw(td(i,j))/                              &
-     &                        esatw(t(i,j))
+     &                        esatw(MAX(t(i,j),13.16_JPRB))
             q(i,j) = epsilo * esatw(td(i,j))/                  &
      &           (TDPRE - 0.378_jprb*esatw(td(i,j)))
          ENDIF

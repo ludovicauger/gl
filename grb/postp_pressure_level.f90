@@ -374,7 +374,7 @@ SUBROUTINE postp_pressure_level(nreadkey,npppkey,readkey,geo,  &
 
     IF ( do_rh ) THEN
        ALLOCATE(rh(geo%nlon,geo%nlat,geo%nlev))
-       CALL qtorh(q,rh,t,ps,af,bf,geo%nlon,geo%nlat,geo%nlev,1)
+       CALL qtorh_gl(q,rh,t,ps,af,bf,geo%nlon,geo%nlat,geo%nlev,1)
     ENDIF
 
     IF ( do_td ) THEN
