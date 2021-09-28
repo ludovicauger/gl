@@ -11,7 +11,7 @@ hti => {
    table2Version=> '253',
    units=> '-',
  },
- transmit =>
+ transmit => {
    comment=> 'Transmittance',
    discipline=> '0',
    indicatorOfParameter=> '149',
