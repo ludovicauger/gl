@@ -184,6 +184,7 @@
         CALL grib_set(igrib,'stepUnits'           ,key%stepUnits)
         CALL grib_get(igrib,'endStep'             ,key%endstep  )
         CALL grib_set(igrib,'stepUnits'           ,key%stepUnits)
+        CALL grib_get(igrib,'stepType'            ,key%stepType )
         CALL grib_get(igrib,'startStep'           ,key%startstep)
         CALL grib_get(igrib,'typeOfLevel'         ,key%levtype  )
         CALL grib_get(igrib,'level'               ,key%level    )

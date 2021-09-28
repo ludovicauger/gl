@@ -332,6 +332,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     CALL grib_set(out_gribid,'startStep'           ,inkey%startstep)
     CALL grib_set(out_gribid,'endStep'             ,inkey%endstep  )
+    IF ( inkey%stepType /= '#' ) THEN
+       CALL grib_set(out_gribid,'stepType'            ,inkey%steptype)
+    ENDIF
 
     IF ( .NOT. fake_write ) THEN
 

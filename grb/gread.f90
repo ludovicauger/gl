@@ -33,7 +33,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
 
  REAL(KIND=jprb)    :: tmp(nlon*nlat),gmisval
  CHARACTER(LEN=10)  :: stepUnits
- LOGICAL :: found 
+ LOGICAL :: found,fieldread 
 
  !-------------------------------------
 
@@ -53,6 +53,8 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
     CALL select_grib_field(gid,inkey%pos)
     CALL grib_new_from_index(idx,igrib,iret)
 
+    ! Flag when a field has been read
+    fieldread = .FALSE.
     i = 0
     LOOP : DO WHILE (iret == grib_success ) 
 
@@ -86,7 +88,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
        IF ( endstep == inkey%endstep .OR. inkey%endstep == -1 ) i = i + 1
       ENDIF
 
-      IF ( i == 1 .AND. found ) THEN
+      IF ( i == 1 .AND. found .AND. .NOT. fieldread) THEN
        CALL grib_get(igrib,'values',fld)
        CALL grib_get(igrib,'bitmapPresent',ibitmap)
 
@@ -95,6 +97,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
           CALL grib_get(igrib,'missingValue',gmisval)
           WHERE( ABS(fld-gmisval)<eps ) fld = rmisval
        ENDIF
+       fieldread = .TRUE.
       ELSEIF( i > 1 ) THEN
        WRITE(6,*)'Second identical field found'
        CALL abort
