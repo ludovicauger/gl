@@ -124,6 +124,7 @@ MODULE namelist_control
                                            ! interpolation
  LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
+ CHARACTER(LEN=6) :: lupscale_type = '#'   ! Resample upscale type (MIN/MEAN/MAX)
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
  LOGICAL :: cignore_duplicates = .FALSE.   ! Ignore duplicated fields command-line option
  LOGICAL :: lignore_shortname  = .FALSE.   ! Do not use shortnames at all but stick to indicatorOfParameter
@@ -233,6 +234,7 @@ MODULE namelist_control
            lmassage,lincr_to_bg,                   &
            slafk,pert_smooth,                      &
            lresample,                              &
+           lupscale_type,                          &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
@@ -333,6 +335,7 @@ MODULE namelist_control
   ldemand_inside = .TRUE.
   lcheck_misval  = .FALSE.
   lresample      = .FALSE.
+  lupscale_type  = '#'
   qgropen        = .FALSE.
 
   luse_any_sfc_time  = .FALSE.

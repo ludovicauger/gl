@@ -3180,6 +3180,8 @@ trans_tab( i ) = trans('ISBA_CAN_P06      ',' ',' ',1,001,001,t%level+6,hag,0,'P
 
 ! Extra yet unknown SURFEX variables
 i = i + 1
+trans_tab( i ) = trans('LAI_ISBA        ',' ',' ',1,001,001,300,hag,0,'Leaf area index',frac)
+i = i + 1
 trans_tab( i ) = trans('LAI             ',' ',' ',1,001,001,300,hag,0,'Leaf area index',frac)
 i = i + 1
 trans_tab( i ) = trans('VEG             ',' ',' ',1,001,002,300,hag,0,'Vegetation fraction',frac)
