@@ -12,7 +12,7 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
      cvars_s,svars,n_s,                              &
      cvars_t,tvars,n_t,ierror)
 
- USE glkind, ONLY : jpim,jprb
+ USE glkind, ONLY : jpim,jprb,jprd
  USE eccodes
  USE konstants, ONLY : gravit,eps
 
@@ -39,8 +39,8 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  REAL(KIND=jprb),    INTENT(   IN) :: rmisval,cb_at_fog, &
                                       vi_limit,lc_limit,cb_limit, &
                                       max_cb,qc_s(smvar,2)
- REAL(KIND=jprb),    INTENT(INOUT) :: svars(0:smvar,n_dim_s)
- REAL(KIND=jprb),    INTENT(INOUT) :: tvars(0:tmvar,nlev_t_max,n_dim_t)
+ REAL(KIND=jprd),    INTENT(INOUT) :: svars(0:smvar,n_dim_s)
+ REAL(KIND=jprd),    INTENT(INOUT) :: tvars(0:tmvar,nlev_t_max,n_dim_t)
  INTEGER(KIND=jpim), INTENT(INOUT) :: stnr_s(n_dim_s), &
                                       stnr_t(n_dim_t)
  INTEGER(KIND=jpim), INTENT(  OUT) :: n_s,n_t,ierror
@@ -52,7 +52,7 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
                        dc,dsc,iret,iret_hgt,     &
                        ibufr,i,ii,j,k,td,tt,nlevels
 
- REAL(KIND=jprb) :: xvars_s(smvar),xvars_t(tmvar),rval,rval2(2)
+ REAL(KIND=jprd) :: xvars_s(smvar),xvars_t(tmvar),rval,rval2(2)
  REAL(KIND=jprb), ALLOCATABLE :: heights(:)
  REAL(KIND=jprb), ALLOCATABLE :: templevs(:)
 
@@ -200,9 +200,9 @@ MESSAGES : DO
     IF ( iret == 0 ) THEN
       ! Update height information
       IF ( i == tt_ind .AND. rval >= qc_s(i,1) .AND. rval <= qc_s(i,2) ) &
-      xvars_s(tth_ind)=2.0_jprb
+      xvars_s(tth_ind)=2.0_jprd
       IF ( i == ff_ind .AND. rval >= qc_s(i,1) .AND. rval <= qc_s(i,2) ) &
-      xvars_s(ffh_ind)=10.0_jprb
+      xvars_s(ffh_ind)=10.0_jprd
     ELSE
      SELECT CASE(bkp_s(i))
       CASE(1)
@@ -249,7 +249,7 @@ MESSAGES : DO
        ENDIF
        IF ( rval2(1) >= lc_limit ) THEN
         xvars_s(ch_ind) = rval2(2)
-        xvars_s(lc_ind) = MAX(xvars_s(lc_ind),0._jprb)
+        xvars_s(lc_ind) = MAX(xvars_s(lc_ind),0._jprd)
         EXIT IDX
        ENDIF
      ENDIF
@@ -386,8 +386,8 @@ MESSAGES : DO
 
  ! Fraction to octas and limit to 8/8
  WHERE ( svars(nn_ind,1:n_s) /= CODES_MISSING_DOUBLE ) 
-  svars(nn_ind,1:n_s) = MIN(svars(nn_ind,1:n_s),100._jprb)
-  svars(nn_ind,1:n_s) = NINT(svars(nn_ind,1:n_s) / 12.5_jprb)
+  svars(nn_ind,1:n_s) = MIN(svars(nn_ind,1:n_s),100._jprd)
+  svars(nn_ind,1:n_s) = NINT(svars(nn_ind,1:n_s) / 12.5_jprd)
  END WHERE
 
  ! Defined cloud base in case of fog
@@ -405,20 +405,20 @@ MESSAGES : DO
 
  ! Limit to 8/8
  WHERE ( svars(lc_ind,1:n_s) /= CODES_MISSING_DOUBLE ) &
-  svars(lc_ind,1:n_s) = MIN(svars(lc_ind,1:n_s),8._jprb)
+  svars(lc_ind,1:n_s) = MIN(svars(lc_ind,1:n_s),8._jprd)
 
  ! Set low cloud = 0 if missing and total cloud cover = 0
  WHERE ( svars(lc_ind,1:n_s) == CODES_MISSING_DOUBLE .AND. &
          svars(nn_ind,1:n_s) /= CODES_MISSING_DOUBLE .AND. &
-         svars(nn_ind,1:n_s) < 1._jprb ) &
-         svars(lc_ind,1:n_s) = 0._jprb
+         svars(nn_ind,1:n_s) < 1._jprd ) &
+         svars(lc_ind,1:n_s) = 0._jprd
 
  ! Set cloud base = max_cb if missing, 
  ! total cloud cover = 0 and max_cb > 0
  IF ( max_cb > 0. ) &
  WHERE ( svars(ch_ind,1:n_s) == CODES_MISSING_DOUBLE .AND. &
          svars(nn_ind,1:n_s) /= CODES_MISSING_DOUBLE .AND. &
-         svars(nn_ind,1:n_s) < 1._jprb ) &
+         svars(nn_ind,1:n_s) < 1._jprd ) &
          svars(ch_ind,1:n_s) = max_cb
 
  IF ( ln75 ) THEN
@@ -435,7 +435,7 @@ MESSAGES : DO
  ! Remove unrealistic 1000hPa geopotential from TEMP
  DO j = 1,nlev_t
     IF ( .NOT. pres_t(j) == 100000 ) CYCLE
-    WHERE ( tvars(5,j,:) >  gravit*300._jprb ) tvars(5,j,:) = CODES_MISSING_DOUBLE
+    WHERE ( tvars(5,j,:) >  gravit*300._jprd ) tvars(5,j,:) = CODES_MISSING_DOUBLE
     EXIT
  ENDDO
 

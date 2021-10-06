@@ -1,6 +1,6 @@
       PROGRAM bufr2vobs
 !
-      use glKIND, only: jpim,jprb
+      use glKIND, only: jpim,jprb,jprd
       use konstants, only : ini_constants,epsilo,gravit
       implicit none
 !
@@ -16,14 +16,14 @@
       INTEGER(KIND=jpim), PARAMETER :: maxtvar      = 11
       INTEGER(KIND=jpim), PARAMETER :: nlev_t_max   = 15
 
-      REAL(KIND=jprb), PARAMETER :: rmisval = -99._jprb
-      REAL(KIND=jprb), PARAMETER :: imisval = -99
+      REAL(KIND=jprd), PARAMETER :: rmisval = -99._jprd
+      REAL(KIND=jpim), PARAMETER :: imisval = -99
       REAL(KIND=jprb), PARAMETER :: rhlim = 102._jprb
 !
 ! Saturation vapour pressure tables and functions
  
 #include "ESCOM.inc"
-#include "ESAT.inc"
+#include "ESAT_JPRD.inc"
  
 !
 !----------------------------------------------------------------------
@@ -35,7 +35,7 @@
       INTEGER(KIND=jpim) :: year,month,day,hour,minute,second, &
                             synop_win,temp_win
       LOGICAL :: lonlywater,luse_list,ln75
-      REAL(KIND=jprb) :: vi_limit,lc_limit,cb_limit,cb_at_fog, &
+      REAL(KIND=jprd) :: vi_limit,lc_limit,cb_limit,cb_at_fog, &
                          max_cb,max_windh,max_temph
       CHARACTER(LEN=100) :: filename = '#'
 
@@ -56,12 +56,13 @@
                          vi_ind,td_ind,tt_ind,ff_ind, &
                          tth_ind,ffh_ind
 
-      REAL(KIND=jprb), target :: allvar_s(0:maxsvar,n_dim_s)
-      REAL(KIND=jprb), pointer :: &
+      REAL(KIND=jprd), target :: allvar_s(0:maxsvar,n_dim_s)
+      REAL(KIND=jprd), pointer :: &
      &         tt_s(:),td_s(:),rh_s(:),                         &
      &         pp_s(:),qq_s(:),ps_s(:),                         &
      &         lat_s(:),lon_s(:),height_s(:),                   &
                ff_s(:),dd_s(:),ffh_s(:),tth_s(:)
+      REAL(KIND=jprb), allocatable :: lat_sb(:),lon_sb(:),height_sb(:)
 
       LOGICAL :: useful_s(n_dim_s) ,useful_sv(maxsvar-3)
 !
@@ -76,15 +77,16 @@
       CHARACTER(len=200) :: ctmp
       INTEGER(KIND=jpim) :: stnr_t(n_dim_t),bkp_s(maxsvar)
       REAL(KIND=jprb) :: qc_s(maxsvar,2),qc_t(maxtvar,2)
-      REAL(KIND=jprb), TARGET :: allvar_t(0:maxtvar,nlev_t_max,n_dim_t)
-      REAL(KIND=jprb), POINTER :: &
+      REAL(KIND=jprd), TARGET :: allvar_t(0:maxtvar,nlev_t_max,n_dim_t)
+      REAL(KIND=jprd), POINTER :: &
      &     lat_t(:),lon_t(:),height_t(:), &
      &     fi_t(:,:),tt_t(:,:),td_t(:,:), &
      &     qq_t(:,:),rh_t(:,:),pp_t(:,:)
+      REAL(KIND=jprb), allocatable :: lat_tb(:),lon_tb(:)
 
       LOGICAL :: useful_t(n_dim_t)
 
-      REAL(KIND=jprb), ALLOCATABLE :: wvar(:)
+      REAL(KIND=jprd), ALLOCATABLE :: wvar(:)
 
       CHARACTER(LEN=6) :: desc_s(maxsvar),desc_t(maxtvar)
       INTEGER(KIND=jpim) :: acct_s(maxsvar),acct_t(maxtvar)
@@ -202,13 +204,13 @@
       filnam     = ''
       synop_win  = 1800
       temp_win   = 21600
-      lc_limit   = 2._jprb
-      cb_limit   = 2500._jprb
-      max_cb     = -1._jprb
-      vi_limit   = 1000._jprb
-      cb_at_fog  = 10._jprb
-      max_windh  = 100._jprb
-      max_temph  = 2.5_jprb
+      lc_limit   = 2._jprd
+      cb_limit   = 2500._jprd
+      max_cb     = -1._jprd
+      vi_limit   = 1000._jprd
+      cb_at_fog  = 10._jprd
+      max_windh  = 100._jprd
+      max_temph  = 2.5_jprd
       ln75       = .FALSE.
       print_lev  = 0
 
@@ -333,16 +335,35 @@
 !      read station-list SYNOP (synop.list)
 !
        unit = 20
-       CALL rdsynoplist(unit,n_dim_s,n_s,                                &
-     &                  stnr_s,lat_s,lon_s,height_s)
+       if (jprb==jprd) then
+         CALL rdsynoplist(unit,n_dim_s,n_s,                                &
+     &                    stnr_s,lat_s,lon_s,height_s)
+       else
+         allocate(lat_sb(n_dim_s),lon_sb(n_dim_s),height_sb(n_dim_s))
+         CALL rdsynoplist(unit,n_dim_s,n_s,                                &
+     &                    stnr_s,lat_sb,lon_sb,height_sb)
+         lat_s(1:n_dim_s) = lat_sb(1:n_dim_s)
+         lon_s(1:n_dim_s) = lat_sb(1:n_dim_s)
+         height_s(1:n_dim_s) = height_sb(1:n_dim_s)
+         deallocate(lat_sb,lon_sb,height_sb)
+       endif
 !
 !-------------------------------------------------------------------------------
 !
 !      read station-list TEMP (temp.list)
 !
        unit = 20
-       CALL rdtemplist(unit,n_dim_t,n_t,                                 &
-     &                 nam_t,stnr_t,lat_t,lon_t)
+       if (jprb==jprd) then
+         CALL rdtemplist(unit,n_dim_t,n_t,                                 &
+     &                   nam_t,stnr_t,lat_t,lon_t)
+       else
+         allocate(lat_tb(n_dim_t),lon_tb(n_dim_t))
+         CALL rdtemplist(unit,n_dim_t,n_t,                                 &
+     &                   nam_t,stnr_t,lat_tb,lon_tb)
+         lat_t(1:n_dim_t) = lat_tb(1:n_dim_t)
+         lon_t(1:n_dim_t) = lat_tb(1:n_dim_t)
+         deallocate(lat_tb,lon_tb)
+       endif
 !
       else
         stnr_t(:) = 0
@@ -388,7 +409,7 @@
          DO jlev=1,nlev_t-1
             IF ( ( fi_t(jlev,j) > fi_t(jlev+1,j)                        &
      &             .AND. fi_t(jlev+1,j) > 0 ) .or.                      &
-     &             fi_t(jlev,j) < 0._jprb ) THEN
+     &             fi_t(jlev,j) < 0._jprd ) THEN
                 fi_t(jlev,j) = rmisval
             ENDIF
          ENDDO
