@@ -42,7 +42,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FAINC_PATH ?= $(HM_LIB)/$(ARCH)/lib/src
  FALIB_PATH ?= $(FAINC_PATH)
 
- FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -lbufr -lodb -Xlinker -\)
+ FALIB   := -L$(FALIB_PATH) -Xlinker -\( -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpi_serial -lgribex -Xlinker -\)
 
  include $(ROOTDIR)/config/mod_inc_list
 

@@ -22,6 +22,7 @@ SUBROUTINE output_2_grib1(inkey,     &
                               default_t2v
  USE grib_api, ONLY : grib_close_file,grib_get,grib_new_from_samples, &
                       grib_open_file,grib_release,grib_set,grib_write
+ USE konstants,        ONLY : preferLC,preferLCW
 
  IMPLICIT NONE
 
@@ -109,6 +110,10 @@ SUBROUTINE output_2_grib1(inkey,     &
       call_prep = .FALSE.
 
     ENDIF
+
+    write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+    CALL grib_set(gid,'preferLocalConcepts' ,preferLCW,iret)
+    if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
 
     IF ( inkey%t2v == -1 ) inkey%t2v = default_t2v
 

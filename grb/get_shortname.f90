@@ -16,20 +16,23 @@ SUBROUTINE get_shortname(gid,key)
 
  ! Local
 
- INTEGER(KIND=jpim) :: ierr,paramid
+ INTEGER(KIND=jpim) :: ierr
 
  !---------------------------------------------------
 
  ! Set parameters important for the shortname
  IF ( key%pid > 0 ) THEN
    CALL grib_get(gid,'editionNumber'       ,key%gv      )
+   IF ( key%gv /= 1 ) THEN
+    WRITE(6,*)'This grib message is not in GRIB1, abort'
+    CALL abort
+   ENDIF
    CALL grib_set(gid,'table2Version'       ,key%t2v     )
    CALL grib_set(gid,'indicatorOfParameter',key%pid     )
    CALL grib_set(gid,'level'               ,key%level   )
    CALL grib_set(gid,'typeOfLevel'         ,key%levtype )
 
    ! Get the shortname
-   CALL grib_get(gid,'paramId',paramid,ierr)
    CALL grib_get(gid,'shortName',key%shortname,ierr)
 
    IF ( ierr /= grib_success .OR. &

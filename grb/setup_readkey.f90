@@ -12,11 +12,12 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
                               exclkey,maxekey,                        &
                               lpp_2d,lwrite_pponly,                   &
+                              lignore_shortname,                      &
                               lignore_duplicates,outkey,              &
                               nobits_default,input_format,            &
                               mlevlist,maxl,output_format,default_t2v
  USE grib_api_list,    ONLY : glist,soft_check_key,soft_check_key_name, &
-                              lmakemean, print_grib_api_key
+                              lmakemean, print_grib_api_key,memid
  USE fa_and_grib,      ONLY : fill_grib_info,find_fa
  USE grib_api, ONLY : grib_new_from_samples,grib_set,grib_release
 
@@ -100,6 +101,41 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
        ENDIF
 
        IF ( use_key ) THEN
+
+          ! Skip fields already in memory
+          IF ( memid > 0 .AND. input_format /= 'MEMORY' ) THEN
+            key = glist(gid)%key(i)
+            CALL soft_check_key(key,glist(memid)%key,glist(memid)%nkey)
+            IF ( key%pos > 0 ) THEN
+              IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                ctmp = 'Already in memory '//TRIM(key%faname)//'>'
+                CALL print_grib_api_key(TRIM(ctmp),key)
+              ENDIF
+              IF ( .NOT. lignore_duplicates ) THEN
+                WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                CALL abort
+              ENDIF
+              CYCLE
+            ENDIF
+          ENDIF
+
+          ! Skip duplicated fields in the file
+          IF ( j > 0 ) THEN
+            key = glist(gid)%key(i)
+            CALL soft_check_key(key,readkey(1:j),j)
+            IF ( key%pos > 0 ) THEN
+              IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                ctmp = 'Already in readkey '//TRIM(key%faname)//'>'
+                CALL print_grib_api_key(TRIM(ctmp),key)
+              ENDIF
+              IF ( .NOT. lignore_duplicates ) THEN
+                WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                CALL abort
+              ENDIF
+              CYCLE
+            ENDIF
+          ENDIF
+
           j = j + 1
           nobits=readkey(j)%nbit
           readkey(j)     = glist(gid)%key(i)
@@ -163,8 +199,38 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
             ENDIF
 
             CALL fill_grib_info(tid,key)
-            CALL soft_check_key_name(key,glist(gid)%key,glist(gid)%nkey)
+            ! Skip duplicated fields in the namelist
+            IF ( nreadkey > 0 ) THEN
+              CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+              IF ( key%pos > 0 ) THEN
+                IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                  ctmp = 'Already in readkey '//TRIM(key%faname)//'>'
+                  CALL print_grib_api_key(TRIM(ctmp),key)
+                ENDIF
+                IF ( .NOT. lignore_duplicates ) THEN
+                  WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                  CALL abort
+                ENDIF
+                CYCLE
+              ENDIF
+            ENDIF
 
+           ! Skip fields already in memory
+            IF ( memid > 0 .AND. input_format /= 'MEMORY' ) THEN
+              CALL soft_check_key(key,glist(memid)%key,glist(memid)%nkey)
+              IF ( key%pos > 0 ) THEN
+                IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                  CALL print_grib_api_key('Already in memory:',key)
+                ENDIF
+                IF ( .NOT. lignore_duplicates ) THEN
+                  WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                  CALL abort
+                ENDIF
+                CYCLE
+              ENDIF
+            ENDIF
+
+            CALL soft_check_key_name(key,glist(gid)%key,glist(gid)%nkey)
             IF (key%pos == -1 ) THEN
               CALL print_grib_api_key('Not found in file',tmpkey(i))
             ELSE
@@ -207,7 +273,37 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
              IF ( nloop > 1 ) tmpkey(i)%level = j
              IF ( nloop > 1 .AND. .NOT. ANY(mlevlist == j) ) CYCLE
 
-             CALL soft_check_key(tmpkey(i),glist(gid)%key,glist(gid)%nkey)
+             ! Skip duplicated fields in the namelist
+             IF ( nreadkey > 0 ) THEN
+              CALL soft_check_key(tmpkey(i),readkey(1:nreadkey),nreadkey)
+              IF ( tmpkey(i)%pos > 0 ) THEN
+                IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                  CALL print_grib_api_key('Already in readkey:',tmpkey(i))
+                  CALL print_grib_api_key('Duplicate:',readkey(tmpkey(i)%pos))
+                ENDIF
+                IF ( .NOT. lignore_duplicates ) THEN
+                  WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                  CALL abort
+                ENDIF
+                CYCLE
+              ENDIF
+             ENDIF
+
+             IF ( memid > 0 .AND. input_format /= 'MEMORY' ) THEN
+              CALL soft_check_key(tmpkey(i),glist(memid)%key,glist(memid)%nkey)
+              IF ( tmpkey(i)%pos > 0 ) THEN
+                IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                  CALL print_grib_api_key('Already in memory:',tmpkey(i))
+                ENDIF
+                IF ( .NOT. lignore_duplicates ) THEN
+                  WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                  CALL abort
+                ENDIF
+                CYCLE
+              ENDIF
+             ENDIF
+
+             CALL soft_check_key(tmpkey(i),glist(gid)%key,glist(gid)%nkey,.FALSE.)
 
              IF (tmpkey(i)%pos == -1 ) THEN
                 CALL print_grib_api_key('Not found in file',tmpkey(i))
@@ -235,6 +331,38 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
 
           DO j=1,glist(gid)%nkey
              IF ( glist(gid)%key(j)%levtype == tmpkey(i)%levtype ) THEN
+
+                ! Skip duplicated fields in the file
+                IF ( nreadkey > 0 ) THEN
+                 key = glist(gid)%key(j)
+                 CALL soft_check_key(key,readkey(1:nreadkey),nreadkey)
+                 IF ( key%pos > 0 ) THEN
+                   IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                     CALL print_grib_api_key('Already in readkey:',key)
+                   ENDIF
+                   IF ( .NOT. lignore_duplicates ) THEN
+                     WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                     CALL abort
+                   ENDIF
+                   CYCLE
+                 ENDIF
+                ENDIF
+
+                ! Skip fields already in memory
+                IF ( memid > 0 .AND. input_format /= 'MEMORY' ) THEN
+                  key = glist(gid)%key(j)
+                  CALL soft_check_key(key,glist(memid)%key,glist(memid)%nkey)
+                  IF ( key%pos > 0 ) THEN
+                    IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                      CALL print_grib_api_key('Already in memory:',key)
+                    ENDIF
+                    IF ( .NOT. lignore_duplicates ) THEN
+                      WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                      CALL abort
+                    ENDIF
+                    CYCLE
+                  ENDIF
+                ENDIF
                 nreadkey = nreadkey + 1 
                 nobits = readkey(nreadkey)%nbit
                 readkey(nreadkey) = glist(gid)%key(j)
@@ -255,7 +383,10 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
  !
 
  npppkey = 0
- IF (pppkey(1)%shortname /= '#' .OR. lpp_2d .OR. ANY(pppkey%faname /= '#')) THEN
+ IF (ANY(pppkey%shortname /= '#') .OR. &
+     ANY(pppkey%pid       /= -1 ) .OR. &
+     ANY(pppkey%faname    /= '#') .OR. &
+     lpp_2d ) THEN
 
     j = 0
     DO i=1,maxkey
@@ -281,9 +412,34 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
          ENDIF
        ENDIF
 
+       IF ( pppkey(i)%shortname == '#' .AND. &
+            .NOT. lignore_shortname ) THEN
+         IF ( pppkey(i)%t2v == -1 ) &
+         pppkey(i)%t2v = default_t2v
+         CALL get_shortname(tid,pppkey(i))
+       ENDIF
+
        CALL is_this_a_vector_field(pppkey(i))
 
        DO k=1,nloop
+
+            key = pppkey(i)
+            IF ( nloop > 1 ) key%level = k
+            CALL soft_check_key(key,readkey,nreadkey+j)
+            IF ( key%pos > 0 ) THEN
+             IF ( .NOT. readkey(key%pos)%lwrite ) THEN
+              readkey(key%pos)%lwrite = .TRUE.
+             ENDIF
+              IF ( printlev > 1 .OR. .NOT. lignore_duplicates ) THEN
+                CALL print_grib_api_key('Already in pppkey:',key)
+              ENDIF
+              IF ( .NOT. lignore_duplicates ) THEN
+                WRITE(6,*)'Use -igd or lignore_duplicates to ignore duplicated keys'
+                CALL abort
+              ENDIF
+              CYCLE
+            ENDIF
+
           j = j + 1
 
           readkey(nreadkey+j)                  = readkey(1)
@@ -380,8 +536,6 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
    ENDDO
 
  ENDIF
-
- IF ( .NOT. lignore_duplicates ) CALL cross_check_readkey(nreadkey,readkey)
 
  IF (printlev > 0 ) WRITE(6,*)
  IF (printlev > 0 ) WRITE(6,*)'Done setup_readkey (nreadkey,npppkey)',&

@@ -41,8 +41,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FAINC_PATH ?= $(FAPATH)
  FALIB_PATH ?= $(FAPATH)/lib
 
-# FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmpi_serial -lgribex -lbufr -lodb -Wl,--end-group
- FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -larpifs -lmse -lmpi_serial -lgribex -Wl,--end-group
+ FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpi_serial -lgribex -Wl,--end-group
 
  include $(ROOTDIR)/config/mod_inc_list
 
@@ -50,16 +49,10 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 endif
 
-ECCODESFLAG ?= $(ECCODES_FLAG)
-
-ifeq ($(ECCODESFLAG),-DECCODES_VERSION)
- ECCODESVER := $(ECCODESFLAG)=$(ECCODES_VERSION)
-endif
-
 GRIBLIB := $(ECCODES_LIB)
 # Flags
-FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE) $(ECCODESVER) 
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) $(ECCODESVER) 
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90

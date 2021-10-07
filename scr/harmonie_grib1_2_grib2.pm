@@ -11,13 +11,13 @@ hti => {
    table2Version=> '253',
    units=> '-',
  },
- transmit =>
+ transmit => {
    comment=> 'Transmittance',
    discipline=> '0',
    indicatorOfParameter=> '149',
    paramId=> '253149',
-   parameterCategory=> '17',
-   parameterNumber=> '149',
+   parameterCategory=> '6',
+   parameterNumber=> '199',
    table2Version=> '253',
    units=> '-',
  },

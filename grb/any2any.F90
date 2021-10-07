@@ -494,6 +494,7 @@ SUBROUTINE any2any(infile,outfile)
 #endif
     CALL clear_output
     CALL clear_grib_api_head(glist(fid))
+    CALL clear_grib_api_head(glist(oid))
    
     RETURN
 
@@ -739,7 +740,7 @@ SUBROUTINE any2any(infile,outfile)
 
        ENDIF
 
-       CALL output_2_memory(fid,nreadkey,0,outgeo,allfld)
+       CALL output_2_memory(fid,nreadkey,outgeo,allfld)
 
     CASE DEFAULT
 

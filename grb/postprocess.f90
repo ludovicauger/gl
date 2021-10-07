@@ -611,6 +611,19 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           allfld(:,:,j) = tmp1 
           DEALLOCATE(tmp1)
 
+     CASE('wvint')
+
+          !
+          ! Calculate column integral of total water vapour
+          !
+
+          ALLOCATE(tmp1(outgeo%nlon,outgeo%nlat))
+          shortname = 'q'
+          CALL get_column_integral(fid,shortname,nreadkey,readkey(1:nreadkey), &
+                                   outgeo,allfld,tmp1)
+          allfld(:,:,j) = tmp1 
+          DEALLOCATE(tmp1)
+
      CASE('cape')
 
        !

@@ -1037,6 +1037,7 @@ MODULE interpol
  !
 
  USE typez, ONLY : geometry
+ USE namelist_control, ONLY : lupscale_type,printlev
 
  IMPLICIT NONE
 
@@ -1057,6 +1058,7 @@ MODULE interpol
  REAL(KIND=jprb),    ALLOCATABLE :: rtmp(:,:)
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
  LOGICAL :: lmask(ingeo%nlon,ingeo%nlat)
+ CHARACTER(LEN=6)   :: upscale_type = 'MEAN' ! Default to original behaviour
 
  !--------------------------------------------------------------------------
 
@@ -1095,7 +1097,9 @@ MODULE interpol
           m=jj_0(i,j)
 
           IF ( .NOT. inside(i,j) ) CYCLE
-          IF ( .NOT.   mask(l,m) ) CYCLE
+          IF (PRESENT(mask)) THEN
+            IF ( .NOT.   mask(i,j) ) CYCLE
+          ENDIF
           
           IF ( ltmp(i,j)) THEN
              rtmp(i,j) = infld(l,m)
@@ -1122,6 +1126,11 @@ MODULE interpol
     ! i.e. we are making an average
     !
 
+    IF(lupscale_type /= '#') THEN
+      upscale_type = lupscale_type
+      IF ( printlev > 1 ) write(6,*)'Upscaling with upscale_type ',upscale_type
+    ENDIF
+
     itmp = 0
     ltmp = .TRUE.
        
@@ -1132,21 +1141,34 @@ MODULE interpol
           m=jj_0(i,j)
 
           IF ( .NOT. inside(i,j) ) CYCLE
-          IF ( .NOT.   mask(i,j) ) CYCLE
+          IF (PRESENT(mask)) THEN
+            IF ( .NOT.   mask(i,j) ) CYCLE
+          ENDIF
           
           IF ( ltmp(l,m)) THEN
              rtmp(l,m) = infld(i,j)
              itmp(l,m) = 1
              ltmp(l,m) = .FALSE.
           ELSE
-             rtmp(l,m) = rtmp(l,m) + infld(i,j)
-             itmp(l,m) = itmp(l,m) + 1
+            SELECT CASE(upscale_type)
+             CASE('MAX')
+               rtmp(l,m) = MAX(rtmp(l,m), infld(i,j))
+             CASE('MIN')
+               rtmp(l,m) = MIN(rtmp(l,m), infld(i,j))
+             CASE('MEAN')
+               rtmp(l,m) = rtmp(l,m) + infld(i,j)
+               itmp(l,m) = itmp(l,m) + 1
+             CASE DEFAULT
+               WRITE(6,*)'Can not handle lupscale_type in resample ',upscale_type
+               CALL abort
+            END SELECT
           ENDIF
 
        ENDDO
     ENDDO
     
     WHERE(itmp > 0 )
+       ! itmp > 1 only for upscale_type == MEAN.  Otherwise, outfld = rtmp
        outfld(:,:) = rtmp/FLOAT(itmp)
     ELSEWHERE
        outfld(:,:) = missing_data

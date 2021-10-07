@@ -7,7 +7,7 @@ MODULE namelist_control
 
  SAVE
 
- INTEGER(KIND=jpim), PARAMETER :: maxkey     = 20000  ! Maximum number of fields in readkey
+ INTEGER(KIND=jpim), PARAMETER :: maxkey     = 30000  ! Maximum number of fields in readkey
  INTEGER(KIND=jpim), PARAMETER :: maxekey    = 100    ! Maximum number of fields in exclkey
  INTEGER(KIND=jpim), PARAMETER :: maxxkey    = 10     ! Maximum number extra fields in xtool
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
@@ -124,7 +124,9 @@ MODULE namelist_control
                                            ! interpolation
  LOGICAL :: lcheck_misval = .FALSE.        ! Check input data for missing values
  LOGICAL :: lresample          = .FALSE.   ! Resample to output grid
+ CHARACTER(LEN=6) :: lupscale_type = '#'   ! Resample upscale type (MIN/MEAN/MAX)
  LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
+ LOGICAL :: cignore_duplicates = .FALSE.   ! Ignore duplicated fields command-line option
  LOGICAL :: lignore_shortname  = .FALSE.   ! Do not use shortnames at all but stick to indicatorOfParameter
  LOGICAL :: luse_full_name     = .FALSE.   ! Do not use full_name for NETCDF output
  LOGICAL :: lswiconv           = .TRUE.    ! Force soil moisture conversion via
@@ -187,7 +189,7 @@ MODULE namelist_control
  CHARACTER(LEN=20),DIMENSION(5)    :: merge_ocean_models  ! Name of the ocean models to merge
  TYPE (geometry) :: outgeo ! Output geometry
 
- TYPE (grib_api_key)  :: readkey(maxkey)
+ TYPE (grib_api_key), TARGET :: readkey(maxkey)
  TYPE (grib_api_key)  :: exclkey(maxekey)
  TYPE (grib_api_key)  ::  pppkey(maxkey)
  TYPE (grib_api_key)  ::    xkey(maxxkey,2:3)
@@ -232,6 +234,7 @@ MODULE namelist_control
            lmassage,lincr_to_bg,                   &
            slafk,pert_smooth,                      &
            lresample,                              &
+           lupscale_type,                          &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
@@ -332,6 +335,7 @@ MODULE namelist_control
   ldemand_inside = .TRUE.
   lcheck_misval  = .FALSE.
   lresample      = .FALSE.
+  lupscale_type  = '#'
   qgropen        = .FALSE.
 
   luse_any_sfc_time  = .FALSE.
@@ -341,6 +345,7 @@ MODULE namelist_control
   lpert_fail         = .TRUE.
   lmassage           = .FALSE.
   lignore_duplicates = .FALSE.
+  IF ( cignore_duplicates ) lignore_duplicates = .TRUE.
   luse_full_name     = .FALSE.
   outgeo_from_file   = .FALSE.
   ext_bd_oro         = .FALSE.

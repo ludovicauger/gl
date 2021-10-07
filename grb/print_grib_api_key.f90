@@ -121,7 +121,7 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
  IF ( key%member /=-1 .AND. key%nmember > 0 ) THEN
     tmp = ''
     WRITE(tmp,'(1X,2(1A,I2.2),1A)')'(',key%member,'/',key%nmember,')'
-    IF ( key%tmember /=-1 ) THEN
+    IF ( key%tmember /=-1 .AND. key%tmember /=255 ) THEN
        WRITE(tmp,'(1X,3(1A,I2.2),1A)')'(',key%member,'/',key%nmember,'/',key%tmember,')'
     ENDIF
     wrk = TRIM(wrk)//TRIM(tmp)
