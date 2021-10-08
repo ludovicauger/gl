@@ -47,7 +47,7 @@ SUBROUTINE prep_pert(gid,pid)
 
  CHARACTER (LEN=5) :: fname
 
- LOGICAL :: geo_diff,rot_diff
+ LOGICAL :: geo_diff,rot_diff,spec_diff
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  TYPE(geometry), POINTER :: geo,ingeo
@@ -112,7 +112,7 @@ SUBROUTINE prep_pert(gid,pid)
    WRITE(6,'(3A,I8,A1,I4.4,A1,I3.3)')'Open ',TRIM(fname), &
    ' valid at ',readkey(2)%date,'@',readkey(2)%time,'+',readkey(2)%endstep
 
-   CALL same_geo(geo,ingeo,1.e-6_jprb,geo_diff,rot_diff)
+   CALL same_geo(geo,ingeo,1.e-6_jprb,geo_diff,rot_diff,spec_diff)
    IF ( geo_diff ) THEN
      WRITE(6,*)'Input file and perturbation file is different'
      CALL print_geo(ingeo)

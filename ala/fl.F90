@@ -37,6 +37,7 @@ SUBROUTINE fl(fid)
 
  INTEGER,        POINTER :: klun
 
+ CHARACTER(LEN=2) :: cid
  CHARACTER(LEN=16) :: cname,startrec,startrec_fbuf
  CHARACTER(LEN=100) :: txt = ' '
 
@@ -76,6 +77,8 @@ SUBROUTINE fl(fid)
 
  ALLOCATE(gpwrk(geo%nlon*geo%nlat))
 
+ WRITE(cid,'(I2.2)')klun
+ glist(fid)%framework='GL_'//cid
  CALL faitou(iret,klun,.TRUE.,glist(fid)%fname,'OLD',.TRUE.,.TRUE.,0,ibari,ibari2,glist(fid)%framework)
  CALL lfinim(iret,klun,0)         ! lower print level
  CALL lfimst(iret,klun,.false.)   ! do not print stats
@@ -128,6 +131,7 @@ SUBROUTINE fl(fid)
 
   nfound = 0
   CALL lfinfo(iret,klun,startrec_fbuf,ilen,ipos)
+
   CHECK_LOOP : DO 
 
     CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 

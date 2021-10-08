@@ -88,6 +88,8 @@ MODULE grib_api_list
     g%geo%lonc = 999._jprb
     g%geo%latc = 999._jprb
 
+    g%framework = 'GL'
+
     ! Clear the memory data storage
     IF ( ASSOCIATED(g%fld) ) THEN
      DEALLOCATE(g%fld)

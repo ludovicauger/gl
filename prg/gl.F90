@@ -187,10 +187,10 @@ PROGRAM gl
 
     CASE('-v')
       lgribprint = .TRUE.
-      printlev   = 2
+      printlev   = printlev + 1
 
     CASE('-s')
-      printlev = 0
+      printlev = printlev - 1
 
     CASE('-q')
        CALL cross_check_trans_tab

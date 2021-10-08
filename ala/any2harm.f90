@@ -62,7 +62,7 @@ SUBROUTINE any2harm(infile,outfile)
  LOGICAL :: read_external_surface = .FALSE.,                     &
                             lwrap = .FALSE.,                     &
                            lfound = .FALSE.,                     &
-            geo_diff,rot_diff
+            geo_diff,rot_diff,spec_diff
 
  TYPE (grib_api_key) :: surfkey,climkey,rkey
  TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
@@ -200,7 +200,7 @@ SUBROUTINE any2harm(infile,outfile)
   CALL gropen(oid,ext_bd_oro_file)
   WRITE(6,*)'Read orography from:',TRIM(ext_bd_oro_file)
   CALL same_geo(glist(oid)%geo,glist(gid)%geo, &
-                1.e-6_jprb,geo_diff,rot_diff)
+                1.e-6_jprb,geo_diff,rot_diff,spec_diff)
   IF ( geo_diff ) THEN
      WRITE(6,*)'Main input file and oro file is different'
      CALL print_geo(glist(gid)%geo)

@@ -97,7 +97,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Function
 
- LOGICAL :: geo_diff,rot_diff
+ LOGICAL :: geo_diff,rot_diff,spec_diff
  
  LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem, &
             change_uv_ref
@@ -177,7 +177,7 @@ SUBROUTINE any2any(infile,outfile)
 
  lwrap = .FALSE.
  CALL adjust_area(fid,outgeo,lwrap)
- CALL same_geo(ingeo,outgeo,1.e-6_jprb,geo_diff,rot_diff)
+ CALL same_geo(ingeo,outgeo,1.e-6_jprb,geo_diff,rot_diff,spec_diff)
 
  IF ( output_format == 'MUSC' ) THEN
    geo_diff=.FALSE.
