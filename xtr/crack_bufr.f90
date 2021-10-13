@@ -59,8 +59,8 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  INTEGER(KIND=jpim) ifile
 
 
- INTEGER(KIND=jpim) stn_s_ind(1000000)
- INTEGER(KIND=jpim) stn_t_ind(1000000)
+ INTEGER(KIND=jpim) stn_s_ind(1000000),stnr_s_comp(n_dim_s)
+ INTEGER(KIND=jpim) stn_t_ind(1000000),stnr_t_comp(n_dim_t)
 
  INTEGER(KIND=jpim) :: difftime,difftime_s(n_dim_s), &
      difftime_t(nlev_t_max,n_dim_t), &
@@ -83,6 +83,8 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  n_t = 0
  stn_s_ind(:) = 0
  stn_t_ind(:) = 0
+ stnr_s_comp = stnr_s
+ stnr_t_comp = stnr_t
  svars = CODES_MISSING_DOUBLE
  tvars = CODES_MISSING_DOUBLE
 
@@ -109,7 +111,6 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  ENDIF
 
 !-------------------------------------------------------------------------------
-
 
 ! Read BUFR record, return if end of file or reading error
 
@@ -166,8 +167,8 @@ MESSAGES : DO
   difftime =difdtg(odate,otime,cdate,ctime)
   difftime =ABS(difftime)
   IF ( print_lev > 2 ) THEN
-    WRITE(6,*)'date,time:',odate,otime,difftime
     WRITE(6,*)'stnr:',stnr
+    WRITE(6,*)'  date,time:',odate,otime,difftime
   ENDIF
 
   SELECT CASE(dc)
@@ -177,7 +178,10 @@ MESSAGES : DO
    ! SYNOP
    !
 
-   IF ( luse_list .AND. ALL( stnr /= stnr_s ) .OR. stnr == 0 ) CYCLE MESSAGES
+   IF ( luse_list .AND. ALL( stnr /= stnr_s_comp ) .OR. stnr == 0 ) THEN
+     IF ( print_lev > 2 ) WRITE(6,*)' skip:',stnr
+     CYCLE MESSAGES
+   ENDIF
    IF ( difftime > time_window(dc) ) CYCLE MESSAGES
 
    IF ( print_lev > 1 ) THEN
@@ -263,7 +267,8 @@ MESSAGES : DO
      stnr_s(n_s)     = stnr
      difftime_s(n_s) = difftime
      IF ( print_lev > 1 ) THEN 
-      WRITE(6,*)'Add:',NINT(svars(0,n_s)),odate,otime,difftime_s(n_s)
+      WRITE(6,*)'Add:',n_s,stnr
+      WRITE(6,*)'    ',NINT(svars(0,n_s)),odate,otime,difftime_s(n_s)
       DO i = 1,smvar
          IF ( xvars_s(i) /= CODES_MISSING_DOUBLE ) &
          WRITE(6,'(2X,2(A60,X),en14.4e2)')cvars_s(i,:),svars(i,n_s)
@@ -291,7 +296,7 @@ MESSAGES : DO
     ! TEMP
     !
 
-    IF ( luse_list .AND. ALL( stnr /= stnr_t ) .OR. stnr == 0 ) CYCLE MESSAGES
+    IF ( luse_list .AND. ALL( stnr /= stnr_t_comp ) .OR. stnr == 0 ) CYCLE MESSAGES
     IF ( difftime > time_window(dc) ) CYCLE MESSAGES
 
     ! Find number of levels in the message
