@@ -50,6 +50,7 @@ SUBROUTINE output_2_grib2(inkey,     &
  CHARACTER(LEN=10) :: st
  LOGICAL :: lprint_info
  
+ LOGICAL, SAVE :: linfo = .TRUE.
  ! ----------------------------------------------------------------
 
  ! Mapping of GRIB1 timeRangeIndicator to
@@ -136,9 +137,12 @@ SUBROUTINE output_2_grib2(inkey,     &
   IF ( outkey%nmember  >  0  ) inkey%nmember   = outkey%nmember
   IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
-  write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+  IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
   CALL grib_set(out_gribid,'preferLocalConcepts' ,preferLCW,iret)
-  if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+  IF(iret /= 0 .AND. linfo ) THEN
+    write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+    linfo = .FALSE.
+  ENDIF
 
   !
   ! Set basic templates 

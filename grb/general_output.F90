@@ -244,9 +244,12 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     CALL grib_copy_message(gid,message)
     CALL grib_new_from_message(out_gribid, message)
 
-    write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+    IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
     CALL grib_set(out_gribid,'preferLocalConcepts' ,preferLCW,iret)
-    if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+    IF(iret /= 0 .AND. linfo ) THEN
+      write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+      linfo = .FALSE.
+    ENDIF
 
     !
     ! Set basic templates 
