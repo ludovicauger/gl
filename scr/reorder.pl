@@ -1,4 +1,6 @@
-#!/usr/bin/env perl -w
+#!/usr/bin/env perl
+
+ use warnings;
 
  $FILE1=$ARGV[0] ;
 
