@@ -572,7 +572,7 @@
 
          ts_t = ts
        ELSE
-         CALL getnc(modgeo,fis,t2m,rh2m)
+         CALL getnc(modgeo,fis,t2m,rh2m,mask)
        ENDIF  
        first_file=.FALSE.
 

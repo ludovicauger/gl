@@ -1,4 +1,4 @@
-subroutine getnc(geo,fis,t2m,rh2m)
+subroutine getnc(geo,fis,t2m,rh2m,mask)
 
   use glkind,  only: jpim,jprb
   use typez,   only: geometry
@@ -8,7 +8,10 @@ subroutine getnc(geo,fis,t2m,rh2m)
 
   type(geometry),     intent(in) :: geo
   real(kind=jprb), dimension(geo%nlon, geo%nlat), intent(out) :: fis,t2m,rh2m
+  logical        , dimension(geo%nlon, geo%nlat), intent(out) :: mask
 
+  call  read_fg_an_netcdf('an_t2m.nc',geo,fis,'land_area_fraction')
+  mask = ( fis > 0.5 )
   call  read_fg_an_netcdf('an_t2m.nc',geo,fis,'altitude')
   fis = fis * gravit
   call  read_fg_an_netcdf('an_t2m.nc',geo,t2m,'air_temperature_2m')
