@@ -123,6 +123,7 @@ SUBROUTINE output_2_grib2(inkey,     &
   inkey%nbit      = readkey(j)%nbit
   inkey%member    = readkey(j)%member
   inkey%nmember   = readkey(j)%nmember
+  inkey%tmember   = readkey(j)%tmember
   inkey%desc      = readkey(j)%desc
   inkey%unit      = readkey(j)%unit
   inkey%startstep = readkey(j)%startstep
@@ -135,6 +136,7 @@ SUBROUTINE output_2_grib2(inkey,     &
   IF ( outkey%member  /= -1  ) inkey%member    = outkey%member
  ! outkey%nmember is not default
   IF ( outkey%nmember  >  0  ) inkey%nmember   = outkey%nmember
+  IF ( outkey%tmember /= -1  ) inkey%tmember   = outkey%tmember
   IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
   IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
@@ -160,6 +162,9 @@ SUBROUTINE output_2_grib2(inkey,     &
     CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
     CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
     CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
+    IF ( inkey%tmember /= -1 ) THEN
+      CALL grib_set(out_gribid,'typeOfEnsembleForecast', inkey%tmember    )
+    ENDIF
 
   ELSE
 
