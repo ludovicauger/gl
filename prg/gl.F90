@@ -32,6 +32,7 @@ PROGRAM gl
  USE glspectral,       ONLY : clear_spectral
 #endif
  USE grib_api, ONLY : grib_close_file,grib_index_release
+ USE timing
 
  IMPLICIT NONE
 
@@ -46,15 +47,18 @@ PROGRAM gl
  !
 
  CHARACTER(LEN=200) :: arg    = ' '
+ CHARACTER(LEN= 30) :: ctag
  CHARACTER(LEN= 10) :: action = 'DEFAULT'
+ CHARACTER(LEN=  2) :: cid
 
  INTEGER(KIND=jpim), PARAMETER :: nunit = 09
 
- INTEGER(KIND=jpim) :: i,n,iret,numarg,ierr,id
+ INTEGER(KIND=jpim) :: i,n,iret,numarg,ierr,id,tid
 
  LOGICAL :: found_namelist = .FALSE.,   &
             found_file     = .FALSE.,   &
-            lconvert       = .FALSE.
+            lconvert       = .FALSE.,   &
+            ltiming        = .FALSE.
 
 !$    integer(kind=jpim) :: omp_get_num_threads, omp_get_thread_num
 
@@ -65,6 +69,9 @@ PROGRAM gl
 !$       write(*,*) 'gl runs with OpenMP threads:', omp_get_num_threads()
 !$    endif
 !$omp end parallel
+
+ tid=0
+ CALL add_timing(tid,'Init')
 
  ! Init some variables
  id = -1 
@@ -223,6 +230,9 @@ PROGRAM gl
           WRITE(6,*)
        ENDIF
 
+    CASE('-timing')
+       ltiming = .TRUE.
+
     CASE('-tp')
        CALL print_param_list
        STOP
@@ -313,6 +323,8 @@ PROGRAM gl
    WRITE(6,*)'-igs  : Set lignore_shortname=T. Use indicatorOfParameter      '
    WRITE(6,*)'            instead of shortName for selection                 '
    WRITE(6,*)
+   WRITE(6,*)' -timing : Record and display time elapsed for each namelist   '
+   WRITE(6,*)
 
    STOP
 
@@ -361,12 +373,20 @@ PROGRAM gl
     !
     ! Make interpolation/copy according to namelist
     !
+    IF ( ltiming ) CALL acc_timing(tid,'Init')
       
       n = 1
       NAM_LOOP : DO
 
-        CALL check_namelist
-        CALL any2any(infile,outfile)
+        IF ( ltiming ) THEN
+         tid=0
+         WRITE(cid,'(I2.2)')n
+         ctag = 'Loop_'//cid
+         CALL add_timing(tid,ctag)
+         CALL check_namelist
+         CALL any2any(infile,outfile)
+         CALL acc_timing(tid,ctag)
+        ENDIF
 
         IF (.NOT. found_namelist ) EXIT NAM_LOOP
 
@@ -429,5 +449,7 @@ PROGRAM gl
 ! CALL clear_falfi
  CALL clear_spectral
 #endif
+
+ IF ( ltiming ) CALL view_timing
 
 END PROGRAM gl
