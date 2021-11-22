@@ -15,6 +15,9 @@ MODULE glspectral
  USE typez,            ONLY : geometry
  USE yomgstats,        ONLY : lbarrier_stats
  USE konstants,        ONLY : pi
+#ifdef WITH_FFTW
+ USE tpm_fftw,         ONLY : fftw_resol
+#endif
 
  IMPLICIT NONE
 
@@ -47,6 +50,11 @@ SUBROUTINE clear_spectral
  IMPLICIT NONE
 
 #include "etrans_end.h"
+
+#ifdef WITH_FFTW
+ IF ( .NOT. ALLOCATED(FFTW_RESOL) ) &
+ ALLOCATE(FFTW_RESOL(1))
+#endif
 
  CALL etrans_end
 
