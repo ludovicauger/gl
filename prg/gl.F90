@@ -383,8 +383,10 @@ PROGRAM gl
          WRITE(cid,'(I2.2)')n
          ctag = 'Loop_'//cid
          CALL add_timing(tid,ctag)
-         CALL check_namelist
-         CALL any2any(infile,outfile)
+        ENDIF
+        CALL check_namelist
+        CALL any2any(infile,outfile)
+        IF ( ltiming ) THEN
          CALL acc_timing(tid,ctag)
         ENDIF
 
