@@ -1,7 +1,8 @@
-#!/usr/bin/perl -w
+#!/usr/bin/env perl
 
 push @INC, ".";
 
+use warnings;
 use File::Path ;;
 
 %centres = (

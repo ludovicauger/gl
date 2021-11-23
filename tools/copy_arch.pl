@@ -1,4 +1,4 @@
-#!perl
+#!/usr/bin/env perl
 
 print $#ARGV;
 die "usage copy_arch.pl ARCH1 ARCH2" unless ($#ARGV==1);

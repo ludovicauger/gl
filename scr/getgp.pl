@@ -1,6 +1,8 @@
-#!/usr/bin/perl -w
+#!/usr/bin/env perl
 
 # Extract time series from gp file
+
+use warnings;
 
 $gp  = $ARGV[0];
 $var = $ARGV[1];
