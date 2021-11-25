@@ -77,6 +77,7 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     IF ( (readkey(j)%shortname == '#' .AND.      &
           readkey(j)%pid       <= 0 ) .OR.       &
+          readkey(j)%gv        >  1   .OR.       &
          .NOT. readkey(j)%lwrite        ) CYCLE
 
     inkey%faname    = readkey(j)%faname

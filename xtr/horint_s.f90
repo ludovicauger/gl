@@ -1,5 +1,5 @@
       subroutine horint_s(nx,ny,np,mp,                                  &
-     &                   ps,pmsl,ntotal,vis,q2m,td2m,                   &
+     &                   ps,pmsl,ntotal,vis,dsn,wsn,q2m,td2m,           &
      &                   cb,lc,n75,patch,                               &
      &                   t2m,rh2m,u10m,v10m,accprt,                     &
      &                   fis,mask,                                      &
@@ -12,7 +12,8 @@
      &                   maxobs,nobs,                                   &
      &                   llat,llon,                                     &
      &                   inside_obs,                                    &
-     &                   pmsl_obs,pss_obs,ntotal_obs,vis_obs,q2m_obs,   &
+     &                   pmsl_obs,pss_obs,ntotal_obs,vis_obs,           &
+     &                   dsn_obs,wsn_obs,q2m_obs,                       &
      &                   cb_obs,lc_obs,n75_obs,patch_obs,               &
      &                   td2m_obs,t2m_obs,rh2m_obs,                     &
      &                   u10m_obs,v10m_obs,                             &
@@ -63,6 +64,7 @@
      &     w10m(nx,ny),                                                 &
      &   accprt(nx,ny),                                                 &
      &      vis(nx,ny),                                                 &
+     &      dsn(nx,ny),wsn(nx,ny),                                      &
      &       cb(nx,ny),                                                 &
      &       lc(nx,ny),                                                 &
      &      n75(nx,ny),                                                 &
@@ -90,6 +92,7 @@
      &       tm_obs(maxobs,0:mp),                                       &
      &   accprt_obs(maxobs),                                            &
      &      vis_obs(maxobs),                                            &
+     &      dsn_obs(maxobs),wsn_obs(maxobs),                            &
      &       cb_obs(maxobs),                                            &
      &       lc_obs(maxobs),                                            &
      &      n75_obs(maxobs),                                            &
@@ -272,6 +275,14 @@
       CALL interpolate(order,                                           &
      &     modgeo%nlon,modgeo%nlat,vis,                                 &
      &     nobs,1,vis_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,dsn,                                 &
+     &     nobs,1,dsn_obs(1:nobs))
+ 
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,wsn,                                 &
+     &     nobs,1,wsn_obs(1:nobs))
 
       CALL interpolate(order,                                           &
      &     modgeo%nlon,modgeo%nlat,fis,                                 &

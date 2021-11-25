@@ -392,11 +392,6 @@
          table2Version = 253 ;
          indicatorOfParameter = 148 ;
         }
-#Transmittance
-'transmit' = {
-         table2Version = 253 ;
-         indicatorOfParameter = 149 ;
-        }
 #ICAO Standard Atmosphere reference height
 'icaht' = {
          table2Version = 253 ;
@@ -951,6 +946,11 @@
          table2Version = 253 ;
          indicatorOfParameter = 185 ;
         }
+#Transmittance
+'transmit' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 149 ;
+        }
 #Thunderstorm probability
 'tstm' = {
          table2Version = 253 ;
@@ -1090,6 +1090,11 @@
         }
 #Wind speed
 'ws' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 32 ;
+        }
+#Max Wind speed
+'wsmax' = {
          table2Version = 253 ;
          indicatorOfParameter = 32 ;
         }

@@ -21,7 +21,7 @@ PROGRAM xtool
                               lresample,misval,naminterp,operator, &
                               order,outgeo,outfile,outkey,output_format,&
                               printlev,readkey,rvalue,salff,salmaxobj, &
-                              thres_scale,xkey, init_naminterp
+                              thres_scale,xkey,init_naminterp,main_prog
  USE grib_api_list,    ONLY : glist,lgribinfo,lgribprint,lmakemean, &
                               clear_grib_api_head,print_grib_api_key, &
                               soft_check_key, soft_check_key_name
@@ -114,6 +114,7 @@ PROGRAM xtool
  !
  ! Init
  !
+ main_prog = 'xtool'
 
  CALL init_naminterp
 

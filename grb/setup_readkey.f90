@@ -449,7 +449,7 @@ SUBROUTINE setup_readkey(gid,nreadkey,npppkey,do_plev)
           ELSE
              readkey(nreadkey+j)%level         = k
           ENDIF
-
+          readkey(nreadkey+j)%gv               = pppkey(i)%gv
           IF (  pppkey(i)%t2v /= -1 ) THEN
             readkey(nreadkey+j)%t2v              = pppkey(i)%t2v
           ELSE

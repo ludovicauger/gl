@@ -525,40 +525,16 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
           CALL boundary_layer_height(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
-     CASE('icei2')
- 
-          !
-          ! Calculate new icing index for different height intervalls
-          !
-
-          IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
-          CALL icing2(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
-
-     CASE('icei')
- 
-          IF ( readkey(j)%levtype == 'heightAboveGround' ) THEN
-
-            !
-            ! Calculate icing index
-            !
-
-            CALL icing(fid,j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
-
-          ELSE
-
-            WRITE(6,*)'This level type not allowed for icing index',readkey(j)%levtype 
-            CALL abort
-
-          ENDIF
-     CASE('lmxice','mxicegr','blice','tlice')
+     CASE('atmiceg','icei2','lmxice','mxicegr','blice','tlice')
 
           !
-          ! Calculate level for max icing index whole column. Max index and
+          ! Calculate various icing index properties such as 
+          ! level for max icing index whole column. Max index and
           ! and base/top are also stored
           !
 
           IF (lprep_helpers) CALL prep_pressure(fid,nreadkey,allfld)
-          CALL icing3(j,nreadkey,17,readkey(1:nreadkey),outgeo,allfld)
+          CALL icing3(j,nreadkey,1,readkey(1:nreadkey),outgeo,allfld)
 
      CASE('lmxws','maxucol','maxvcol')
 

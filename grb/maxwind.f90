@@ -72,6 +72,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
       umax(:,:) = rmisval
       vmax(:,:) = rmisval
 
+!$omp parallel do private(jy,jx,jk,max_speed,ws)
     DO jy = 1,geo%nlat
        DO jx = 1,geo%nlon
 
@@ -91,6 +92,7 @@ SUBROUTINE maxwind(par_ind,nreadkey,readkey,geo,allfld)
 
        ENDDO
     ENDDO
+!$omp end parallel do
 
     do_maxw = .FALSE. 
  ENDIF

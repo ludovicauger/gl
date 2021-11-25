@@ -28,7 +28,9 @@ SUBROUTINE get_pid(maxkey,nrkey,npkey,key,geo)
 
  DO i=nrkey+1,nrkey+npkey
 
-   IF ( key(i)%shortname == '#' .OR. key(i)%pid /= -1 ) CYCLE
+   IF ( key(i)%shortname == '#' .OR. &
+        key(i)%gv > 1           .OR. &
+        key(i)%pid /= -1       ) CYCLE
 
    ! Set parameters important for the shortname
    CALL grib_set(gid,'table2Version' ,key(i)%t2v       )

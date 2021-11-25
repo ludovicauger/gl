@@ -111,6 +111,15 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
     newgeo%process = process
 
     ! Check if a subarea is defined
+    IF( lphys_area .AND. TRIM(input_format) == 'FA' ) THEN
+
+       ! Remove extension zone from the output file
+       istop = - newgeo%nlon_e 
+       jstop = - newgeo%nlat_e 
+       newgeo%nlon_e = 0
+       newgeo%nlat_e = 0
+
+    ENDIF
 
     IF ( ANY( (/istart,istop,jstart,jstop/) /= 0 ) ) THEN
 
@@ -126,20 +135,10 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
 
        IF ( istart > 1 ) newgeo%nlon = newgeo%nlon - istart + 1
        IF ( jstart > 1 ) newgeo%nlat = newgeo%nlat - jstart + 1
+       IF ( istart == 0 ) istart=1
+       IF ( jstart == 0 ) jstart=1
 
     ENDIF
-
-    IF( lphys_area .AND. TRIM(input_format) == 'FA' ) THEN
-
-       ! Remove extension zone from the output file
-
-       newgeo%nlon   = newgeo%nlon - newgeo%nlon_e 
-       newgeo%nlat   = newgeo%nlat - newgeo%nlat_e 
-       newgeo%nlon_e = 0
-       newgeo%nlat_e = 0
-
-    ENDIF
-
 
     !
     ! Adjust corner positions depending on 

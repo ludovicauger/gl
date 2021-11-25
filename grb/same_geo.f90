@@ -101,7 +101,7 @@ SUBROUTINE same_geo(g1,g2,zeps,geo_diff,rot_diff,spec_diff)
       IF ( printlev > 0 ) THEN
        WRITE(6,*)'Projection parameters differ (projlat,projlat2,projlon)'
        WRITE(6,*)' g1:',g1%projlat,g1%projlat2,g1%projlon
-       WRITE(6,*)' g1:',g2%projlat,g2%projlat2,g2%projlon
+       WRITE(6,*)' g2:',g2%projlat,g2%projlat2,g2%projlon
       ENDIF
       geo_diff = .TRUE.
       rot_diff = .TRUE.

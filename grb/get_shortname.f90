@@ -31,6 +31,7 @@ SUBROUTINE get_shortname(gid,key)
    CALL grib_set(gid,'indicatorOfParameter',key%pid     )
    CALL grib_set(gid,'level'               ,key%level   )
    CALL grib_set(gid,'typeOfLevel'         ,key%levtype )
+   CALL grib_set(gid,'timeRangeIndicator'  ,key%tri     )
 
    ! Get the shortname
    CALL grib_get(gid,'shortName',key%shortname,ierr)

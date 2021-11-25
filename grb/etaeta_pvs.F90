@@ -9,6 +9,9 @@ SUBROUTINE etaeta_pvs(nx,ny,nsca, &
 USE glkind,     ONLY : jpim,jprb
 USE konstants,  ONLY : RAIR,EPSILO,PI,TLAPSE,GRAVIT
 USE glspectral, ONLY : dimx,dimy,truncx,truncy,nspec,insmax,ndim0g,gps,spg
+USE namelist_control, ONLY : ldemand_all_levels
+USE interpol,   ONLY : missing_data
+
 
 IMPLICIT NONE
 
@@ -17,8 +20,8 @@ INTEGER(KIND=jpim), intent(in) :: nzin
 REAL(KIND=jprb), intent(in) :: delx, dely, &
      &              afin(nzin),bfin(nzin), &
      &              fisin(nx,ny), &
-     &               psin(nx,ny), &
-     &                tin(nx,ny,nzin), &
+     &               psin(nx,ny)
+REAL(KIND=jprb), intent(inout) :: tin(nx,ny,nzin), &
      &                uin(nx,ny,nzin), &
      &                vin(nx,ny,nzin), &
      &                qin(nx,ny,nzin), &
@@ -37,7 +40,7 @@ INTEGER(KIND=jpim), intent(in) :: iprint,jprint,lunprn
 !-----------------------------------------------------------------------
 !*  Local variables and work space
 !
-INTEGER(KIND=jpim) :: i,j,k,jsca,ixhin,ixfin,jm,isp,jn,ktop
+INTEGER(KIND=jpim) :: i,j,k,km,kp,jsca,ixhin,ixfin,jm,isp,jn,ktop,nvint
 !
 ! Automatic arrays, mostly OpenMP private
 REAL(KIND=jprb) :: ahin(nzin+1), bhin(nzin+1), ah(nz+1), bh(nz+1), &
@@ -46,6 +49,8 @@ REAL(KIND=jprb) :: ahin(nzin+1), bhin(nzin+1), ah(nz+1), bh(nz+1), &
      &  zph(nz+1), zlnph(nz+1), zfih(nz+1), zpf(nz), zlnpf(nz), ziwv(nz+1), zisca(nz+1,nsca), &
      &  ziudp(nz+1), zivdp(nz+1), zdak(nz), zdbk(nz), zwi(nz), zisca0(nsca), &
      &  fgp(dimx,dimy), fsp(nspec), zudpsum(nx,ny), zvdpsum(nx,ny)
+REAL(KIND=jprb) :: etaf(nzin)
+LOGICAL :: level_missing(nzin)
 !
 ! Scalars
 REAL(KIND=jprb) :: ztv,zwlpf,zwlph,zdfi,zdp, &
@@ -127,7 +132,7 @@ if (lprint) write(lunprn,*) 'ktop:',ktop
 !
 !-----------------------------------------------------------------------
 !
-if( lprint ) THEN
+if ( lprint ) THEN
    WRITE(lunprn,*)' AHIN=',(ahin(k),k=1,nzin+1)
    WRITE(lunprn,*)' BHIN=',(bhin(k),k=1,nzin+1)
    WRITE(lunprn,*)' AH=  ',(ah(k),  k=1,nz+1)
@@ -137,6 +142,60 @@ if( lprint ) THEN
    WRITE(lunprn,*)' VIN=',(vin(iprint,jprint,k),k=1,nzin)
    WRITE(lunprn,*)' TIN=',(tin(iprint,jprint,k),k=1,nzin)
    WRITE(lunprn,*)' QIN=',(qin(iprint,jprint,k),k=1,nzin)
+endif
+!
+!* Step 0. Fill missing data if ldemand_all_levels=F
+!
+if ( .not. ldemand_all_levels ) then
+   nvint = 0
+   do k=1,nzin
+      etaf(k) = afin(k)/PSREF + bfin(k)
+      level_missing(k) = COUNT(ABS(tin(:,:,k)-missing_data)<1.e-3) > 0
+   enddo
+   if (level_missing(nzin)) then
+      write(lunprn,*) 'Fatal error: cannot handle missing data in lowest level, abort!'
+      call abort
+   endif
+   do k=nzin-1,2,-1
+      if (level_missing(k)) then
+         do j=k+1,nzin
+            if (.not.level_missing(j)) then
+               kp=j
+               exit
+            endif
+         enddo
+         km = kp
+         do j=k-1,1,-1
+            if (.not.level_missing(j)) then
+               km=j
+               exit
+            endif
+         enddo
+         if (km == kp) then
+            zdp = ONE
+         else
+            zdp = (etaf(k)-etaf(km))/(etaf(kp)-etaf(km))
+         endif
+         if (lprint) write(lunprn,*) &
+              'Interpolate level ',k, ' using ', km, ' and ', kp, ', p-weight:',zdp
+!$omp parallel do private(i,j,jsca)
+         do j=1,ny
+            do i=1,nx
+               tin(i,j,k) = zdp*tin(i,j,kp) + (ONE-zdp)*tin(i,j,km)
+               uin(i,j,k) = zdp*uin(i,j,kp) + (ONE-zdp)*uin(i,j,km)
+               vin(i,j,k) = zdp*vin(i,j,kp) + (ONE-zdp)*vin(i,j,km)
+               qin(i,j,k) = zdp*qin(i,j,kp) + (ONE-zdp)*qin(i,j,km)
+               do jsca=1,nsca
+                  scain(i,j,k,jsca) = zdp*scain(i,j,kp,jsca) + (ONE-zdp)*scain(i,j,km,jsca)
+               enddo
+            enddo
+         enddo
+!$omp end parallel do
+         nvint = nvint + 1
+      endif
+   enddo
+   if (nvint > 0) write(lunprn,'(a,i3,a,i3,a)') &
+        ' NOTE: ',nvint, ' missing input levels interpolated from ', nzin-nvint,' existing levels.'
 endif
 !
 !-----------------------------------------------------------------------------------
@@ -284,7 +343,7 @@ do j=1,ny
       zlnpf(1) = log( zpf(1) )
       ixfin = nzin
       ! make zpfin(ixfin) < zpf(1) <= zpfin(ixfin-1)
-      do while ( ixfin > 1 .and. zpf(1) < zpfin(ixfin-1) )
+      do while ( ixfin > 2 .and. zpf(1) < zpfin(ixfin-1) )
          ixfin = ixfin - 1
       enddo
       zwlpf = (zlnpf(1) - zlnpfin(ixfin-1))/(zlnpfin(ixfin) - zlnpfin(ixfin-1))

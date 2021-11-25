@@ -17,6 +17,9 @@ MODULE namelist_control
                                                       ! atmosphere
  INTEGER(KIND=jpim), PARAMETER :: default_t2v= 253    ! Default table2Version, non negotiable
 
+ ! Main prog
+ CHARACTER(LEN=10) :: main_prog = 'gl'
+
  ! Namelist
  INTEGER(KIND=jpim) :: order                          ! Interpolation order, 0 is nearest ,1 is bilinear
  INTEGER(KIND=jpim) :: vint_z_order                   ! Vertical interpolation to z levels
@@ -175,6 +178,8 @@ MODULE namelist_control
                                            ! override namelist settings
 
  LOGICAL :: ext_bd_oro = .FALSE.           ! Read orography from an external file in boundary interpolation
+ LOGICAL :: lclear_spectral = .TRUE.       ! Clear spectral setup at the end of any2any
+                                           ! Set to F will increase speed for multi FA input
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
@@ -265,6 +270,7 @@ MODULE namelist_control
            outgeo_from_file,                       &
            ext_bd_oro,ext_bd_oro_file,             &
            adjust_sst_under_ice,cape_version,      &
+           lclear_spectral,                        &
            letkf,outgeofile,bdmember,ne2ealg
  
  ! --------------------------------------------------------

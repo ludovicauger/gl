@@ -80,11 +80,14 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
   CASE('GRIB','GRIB1')
 
-   inkey%gv = 1
+   ! This breaks parameters without GRIB1 definition
+   ! skip for now. /UA
+   ! inkey%gv = 1
 
    IF (((inkey%shortname /= '#'         .AND. &
          inkey%shortname /= 'unknown')  .OR.  &
          inkey%pid        > 0         ) .AND. &
+         inkey%gv        == 1           .AND. &
          inkey%lwrite                  ) THEN
 
     IF ( call_prep ) THEN

@@ -17,7 +17,8 @@ SUBROUTINE any2harm(infile,outfile)
                               soft_check_key,print_grib_api_key
  USE glspectral,       ONLY : truncx,do_spectral
  USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &
-                       int_print,clear_interpol,demand_inside
+                              int_print,clear_interpol,demand_inside,   &
+                              missing_data
  USE rotations,        ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
@@ -241,7 +242,7 @@ SUBROUTINE any2harm(infile,outfile)
  ENDIF
 
  !
- ! Do not interpolate the extention zone
+ ! Do not interpolate the extension zone
  !
  intpgeo      = outgeo
  intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
@@ -362,9 +363,13 @@ SUBROUTINE any2harm(infile,outfile)
 
     lfound = ( rkey%pos /= -1 .AND. rkey%pos /= -99 )
 
-    IF ( .NOT. lfound .AND. .NOT. rkey%loptional ) THEN
-      CALL print_grib_api_key('Missing:',rkey)
-      CALL abort
+    IF ( .NOT. lfound ) THEN
+      IF ( .NOT. rkey%loptional ) THEN
+        CALL print_grib_api_key('Missing:',rkey)
+        CALL abort
+      ELSE
+        allfld(:,:,j) = missing_data
+      ENDIF
     ENDIF
 
     IF ( lpert ) THEN

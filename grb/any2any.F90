@@ -53,6 +53,8 @@ SUBROUTINE any2any(infile,outfile)
                               climate_file,outgeo_from_file,            &
 #endif
                               lclear_mem,lpgdfile,lbiper,maxkey,        &
+                              istart,istop,jstart,jstop,                &
+                              lclear_spectral,                          &
                               lmassage,uvrelativetogrid
 
  USE output_control, ONLY : setup_output
@@ -97,7 +99,7 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Function
 
- LOGICAL :: geo_diff,rot_diff,spec_diff
+ LOGICAL :: geo_diff,rot_diff,spec_diff,lcrop
  
  LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem, &
             change_uv_ref
@@ -179,7 +181,11 @@ SUBROUTINE any2any(infile,outfile)
  CALL adjust_area(fid,outgeo,lwrap)
  CALL same_geo(ingeo,outgeo,1.e-6_jprb,geo_diff,rot_diff,spec_diff)
 
- IF ( output_format == 'MUSC' ) THEN
+ lcrop = ANY((/istart,istop,jstart,jstop/) /= 0 )
+
+ IF ( lcrop .AND. printlev > 0 ) WRITE(6,*)'Fields will be cropped'
+
+ IF ( output_format == 'MUSC' .OR. lcrop) THEN
    geo_diff=.FALSE.
    rot_diff=.FALSE.
  ENDIF
@@ -438,6 +444,9 @@ SUBROUTINE any2any(infile,outfile)
                 ingeo%nlon, ingeo%nlat, infld,        &
                outgeo%nlon,outgeo%nlat,allfld(:,:,jj))
           ENDIF
+       ELSEIF(lcrop) THEN
+          allfld(:,:,jj) = infld(istart:istop,jstart:jstop)
+          IF (printlev > 1 ) CALL print_grib_api_key('Crop:',readkey(j))
        ELSE
           allfld(:,:,jj) = infld
           IF (printlev > 1 ) CALL print_grib_api_key('Copy:',readkey(j))
@@ -765,7 +774,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Cleanup
 #ifdef ALADIN
  CALL clear_cadre
- CALL clear_spectral
+ IF ( lclear_spectral ) CALL clear_spectral
 #endif
  CALL clear_output
  CALL clear_grib_api_head(glist(fid),fid)

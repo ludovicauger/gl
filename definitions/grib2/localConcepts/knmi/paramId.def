@@ -670,16 +670,6 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Transmittance
-'99253149' = {
-         discipline = 0 ;
-         parameterCategory = 17 ;
-         parameterNumber = 149 ;
-         centre = 99 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
 #ICAO Standard Atmosphere reference height
 '99253005' = {
          discipline = 0 ;
@@ -1722,6 +1712,16 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Transmittance
+'99253149' = {
+         discipline = 0 ;
+         parameterCategory = 6 ;
+         parameterNumber = 199 ;
+         centre = 99 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #Thunderstorm probability
 '99253060' = {
          discipline = 0 ;
@@ -1971,6 +1971,17 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 1 ;
+         centre = 99 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Max Wind speed
+'99253032' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 1 ;
+         typeOfStatisticalProcessing = 2 ;
          centre = 99 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;

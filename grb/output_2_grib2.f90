@@ -16,7 +16,7 @@ SUBROUTINE output_2_grib2(inkey,     &
  USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
                               outkey,outgeo,readkey,printlev, &
                               packingtype,uvrelativetogrid, &
-                              lmakemean_output
+                              lmakemean_output,operator,main_prog
  USE grib_api_list,    ONLY : lmakemean, print_grib_api_key
  USE grib_api, ONLY : kindofsize_t, grib_close_file,grib_copy_message, &
                       grib_get_message_size,grib_get, grib_new_from_message, &
@@ -159,7 +159,14 @@ SUBROUTINE output_2_grib2(inkey,     &
      CALL grib_set(out_gribid,'typeOfProcessedData',3)
     ENDIF
     IF ( inkey%pdtn == -1 ) inkey%pdtn=tri2pdtnm(inkey%tri)
-    CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
+    ! Overwrite pdtn if we have an accumulation
+    IF ( inkey%nacc > 0 ) THEN
+     CALL grib_set(out_gribid,'productDefinitionTemplateNumber',11)
+     CALL grib_set(out_gribid,'numberOfMissingInStatisticalProcess',inkey%miss)
+     CALL grib_set(out_gribid,'numberOfTimeRange',inkey%nacc)
+    ELSE
+     CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
+    ENDIF
     CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
     CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
     IF ( inkey%tmember /= -1 ) THEN
@@ -172,12 +179,29 @@ SUBROUTINE output_2_grib2(inkey,     &
 
     CALL grib_set(out_gribid,'typeOfProcessedData',2)
     IF ( inkey%pdtn == -1 ) inkey%pdtn=tri2pdtn(inkey%tri)
-    CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
+    ! Overwrite pdtn if we have an accumulation
+    IF ( inkey%nacc > 0 ) THEN
+     CALL grib_set(out_gribid,'productDefinitionTemplateNumber',8)
+     CALL grib_set(out_gribid,'numberOfMissingInStatisticalProcess',inkey%miss)
+     CALL grib_set(out_gribid,'numberOfTimeRange',inkey%nacc)
+    ELSE
+     CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
+    ENDIF
 
   ENDIF
 
-  IF ( inkey%tri == 4 ) &
-  CALL grib_set(out_gribid,'typeOfStatisticalProcessing',1)
+  IF ( main_prog == 'xtool' ) THEN
+   SELECT CASE(operator)
+    CASE('AVE')
+     CALL grib_set(out_gribid,'typeOfStatisticalProcessing',0)
+    CASE DEFAULT
+     IF ( inkey%tri == 4 ) &
+     CALL grib_set(out_gribid,'typeOfStatisticalProcessing',1)
+   END SELECT
+  ELSE
+   IF ( inkey%tri == 4 ) &
+   CALL grib_set(out_gribid,'typeOfStatisticalProcessing',1)
+  ENDIF
 
   CALL grib_set(out_gribid,'typeOfGeneratingProcess',typeofgp)
 

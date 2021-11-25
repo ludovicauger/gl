@@ -459,6 +459,7 @@ MODULE fa_and_grib
   k%pid     = t%pid
   k%level   = t%level
   k%levtype = t%levtype
+  k%tri     = t%tri
 
   IF ( .NOT. lignore_shortname ) CALL get_shortname(gid,k)
 
