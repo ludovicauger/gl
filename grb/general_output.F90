@@ -174,12 +174,19 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     CALL grib_set(gid,'unitOfTimeRange'     ,uotr           )
 
-    IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
-      CALL grib_set(gid,'P1'     ,inkey%startstep)
-      CALL grib_set(gid,'P2'     ,inkey%endstep)
+    ! if stepUnits=minuts, P1 cannot be used to store step info (8 bits only) 
+    IF (TRIM(stepUnits) == 'm') THEN
+      CALL grib_set(gid,'stepUnits'      ,inkey%stepUnits)
+      CALL grib_set(gid,'startStep'      ,inkey%startstep)
+      CALL grib_set(gid,'endStep'        ,inkey%endstep  )
     ELSE
-      CALL grib_set(gid,'P2'     ,inkey%startstep)
-      CALL grib_set(gid,'P1'     ,inkey%endstep)
+      IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
+        CALL grib_set(gid,'P1'     ,inkey%startstep)
+        CALL grib_set(gid,'P2'     ,inkey%endstep)
+      ELSE
+        CALL grib_set(gid,'P2'     ,inkey%startstep)
+        CALL grib_set(gid,'P1'     ,inkey%endstep)
+      ENDIF
     ENDIF
     CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
 
