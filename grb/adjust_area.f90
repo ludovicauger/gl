@@ -14,9 +14,12 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  USE namelist_control, ONLY : istart,istop,jstart,jstop,   &
                               lphys_area,input_format,     &
                               linterp_field,printlev,      &
-                              ahalf,bhalf
+                              ahalf,bhalf,ldemand_inside
  USE grib_api_list,    ONLY : glist
  USE rotations,        ONLY : regpol, reglambert2, rtmercator
+ USE interpol,         ONLY : gp_lat,gp_lon,setup_interpol, &
+                              setup_weights,lon_ind,lat_ind, &
+                              clear_interpol,is_a_field,lat,lon
 
  IMPLICIT NONE
 
@@ -29,6 +32,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  TYPE(geometry), POINTER :: ingeo
  
  INTEGER :: i,center,process
+ TYPE(geometry) :: cropgeo
 
  !-----------------------------------------------
 
@@ -96,9 +100,84 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  IF ( newgeo%nlev    == -1  ) newgeo%nlev    = ingeo%nlev 
  IF ( newgeo%arakawa == '#' ) newgeo%arakawa = ingeo%arakawa 
  
- IF ( newgeo%gridtype == '#' ) THEN
+ IF ( newgeo%gridtype == '#' .OR.       &
+      newgeo%gridtype == 'crop' ) THEN
 
-    ! If projection is == -1 copy geometry
+
+    !
+    ! Convert SW, nlat/lon to lcrop
+    !
+    IF (newgeo%gridtype == 'crop' .AND. &
+        newgeo%south /= 0._jprb   .AND. &
+        newgeo%west  /= 0._jprb   .AND. &
+        newgeo%nlat  /= 0         .AND. &
+        newgeo%nlon  /= 0               ) THEN
+
+      IF ( printlev > 0 ) WRITE(6,*)'gridtype: ',newgeo%gridtype
+      IF ( printlev > 0 ) WRITE(6,*)'Translating SW, nlat/nlon to crop'
+      IF ( printlev > 0 ) WRITE(6,*)'In:  '
+      IF ( printlev > 0 ) WRITE(6,*)'South,West     :',newgeo%south,newgeo%west
+      IF ( printlev > 0 ) WRITE(6,*)'Nlon,Nlat      :',newgeo%nlat,newgeo%nlon
+
+      cropgeo%gridtype   = 'regular_ll'
+      cropgeo%nlon       = 1
+      cropgeo%nlat       = 1
+      cropgeo%arakawa    = 'A'
+
+      ALLOCATE(gp_lat(cropgeo%nlon),gp_lon(cropgeo%nlon))
+      gp_lon(1) = newgeo%west
+      gp_lat(1) = newgeo%south
+      is_a_field = .FALSE.
+    
+      CALL setup_interpol(ingeo,cropgeo)
+
+      istart=lon_ind(1,1)
+      jstart=lat_ind(1,1)
+
+      istop=istart + newgeo%nlon - 1 
+      jstop=jstart + newgeo%nlat - 1 
+
+      CALL clear_interpol
+
+      IF ( printlev > 0 ) WRITE(6,*)'Out: '
+      IF ( printlev > 0 ) WRITE(6,*)'istart,jstart  :',istart,jstart
+      IF ( printlev > 0 ) WRITE(6,*)' istop,jstop   :',istop,jstop
+
+      ! Check if crop area is inside domain.
+      ! Set ldemand_inside = .FALSE. to allow the crop to be trimmed to fit.
+      IF ( istop  > ingeo%nlon .OR.  jstop  > ingeo%nlat .OR. &
+           istart < 1          .OR.  jstart < 1 ) THEN
+        IF ( ldemand_inside ) THEN
+          WRITE(6,*)'Your crop area is outside of the input domain'
+          CALL print_geo(ingeo)
+          CALL ABORT
+        ENDIF
+        IF ( istart < 1 ) THEN
+          istart = 1
+        ENDIF
+        IF ( jstart < 1 ) THEN
+          jstart = 1
+        ENDIF
+        IF ( istop  > ingeo%nlon ) istop = ingeo%nlon
+        IF ( jstop  > ingeo%nlat ) jstop = ingeo%nlat
+
+        IF ( printlev > 0 ) WRITE(6,*)'Trim crop area to fit domain '
+        IF ( printlev > 0 ) WRITE(6,*)'istart,jstart  :',istart,jstart
+        IF ( printlev > 0 ) WRITE(6,*)' istop,jstop   :',istop,jstop
+
+        ! crop area must be valid now.
+        IF ( istop < istart .OR. jstop < jstart ) THEN
+          WRITE(6,*)'Your crop area is outside of the input domain'
+          CALL print_geo(ingeo)
+          CALL ABORT
+        ENDIF
+      ENDIF
+
+ ENDIF
+
+
+
+    ! Copy geometry
 
     arakawa = newgeo%arakawa
     center  = newgeo%center
@@ -109,6 +188,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
     newgeo%arakawa = arakawa
     newgeo%center  = center
     newgeo%process = process
+
 
     ! Check if a subarea is defined
     IF( lphys_area .AND. TRIM(input_format) == 'FA' ) THEN
