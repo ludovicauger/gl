@@ -108,34 +108,75 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
     ! Convert SW, nlat/lon to lcrop
     !
     IF (newgeo%gridtype == 'crop' .AND. &
-        newgeo%south /= 0._jprb   .AND. &
-        newgeo%west  /= 0._jprb   .AND. &
-        newgeo%nlat  /= 0         .AND. &
-        newgeo%nlon  /= 0               ) THEN
+       (newgeo%south /= 0._jprb   .AND. &
+        newgeo%west  /= 0._jprb)  .OR.  &
+       (newgeo%north /= 0._jprb   .AND. &
+        newgeo%east  /= 0._jprb)  .OR.  &
+        (newgeo%nlat  /= 0        .AND. &
+        newgeo%nlon  /= 0      )        ) THEN
 
       IF ( printlev > 0 ) WRITE(6,*)'gridtype: ',newgeo%gridtype
-      IF ( printlev > 0 ) WRITE(6,*)'Translating SW, nlat/nlon to crop'
+      IF ( printlev > 0 ) WRITE(6,*)'Translating SW, NE, Nlat/Nlon to crop'
       IF ( printlev > 0 ) WRITE(6,*)'In:  '
       IF ( printlev > 0 ) WRITE(6,*)'South,West     :',newgeo%south,newgeo%west
+      IF ( printlev > 0 ) WRITE(6,*)'North,East     :',newgeo%north,newgeo%east
       IF ( printlev > 0 ) WRITE(6,*)'Nlon,Nlat      :',newgeo%nlat,newgeo%nlon
 
       cropgeo%gridtype   = 'regular_ll'
-      cropgeo%nlon       = 1
-      cropgeo%nlat       = 1
+      cropgeo%nlon       = 2
+      cropgeo%nlat       = 2
       cropgeo%arakawa    = 'A'
 
       ALLOCATE(gp_lat(cropgeo%nlon),gp_lon(cropgeo%nlon))
       gp_lon(1) = newgeo%west
       gp_lat(1) = newgeo%south
+      gp_lon(2) = newgeo%east
+      gp_lat(2) = newgeo%north
       is_a_field = .FALSE.
     
       CALL setup_interpol(ingeo,cropgeo)
 
-      istart=lon_ind(1,1)
-      jstart=lat_ind(1,1)
+      istart = 1
+      jstart = 1
+      istop = ingeo%nlon
+      jstop = ingeo%nlat
+      IF     (newgeo%south /= 0._jprb  .AND. &
+              newgeo%west  /= 0._jprb        ) THEN
+       IF ( printlev > 0 ) WRITE(6,*)'Using SW corner anchor'
+       istart=lon_ind(1,1)
+       jstart=lat_ind(1,1)
+       IF (newgeo%nlat  /= 0        .AND. &
+           newgeo%nlon  /= 0              ) THEN
+        IF ( printlev > 0 ) WRITE(6,*)'Using Nlat/Nlon'
+        istop=istart + newgeo%nlon - 1 
+        jstop=jstart + newgeo%nlat - 1 
+       ENDIF
 
-      istop=istart + newgeo%nlon - 1 
-      jstop=jstart + newgeo%nlat - 1 
+       IF    (newgeo%north /= 0._jprb  .AND. &
+              newgeo%east  /= 0._jprb        ) THEN
+        IF ( printlev > 0 ) WRITE(6,*)'Using NE corner'
+        istop =lon_ind(2,1)
+        jstop =lat_ind(2,1)
+       ENDIF
+      ELSEIF    (newgeo%north /= 0._jprb  .AND. &
+                 newgeo%east  /= 0._jprb        ) THEN
+        IF ( printlev > 0 ) WRITE(6,*)'Using NE corner anchor'
+        istop =lon_ind(2,1)
+        jstop =lat_ind(2,1)
+       IF ( newgeo%nlon  /= 0        .AND. &
+            newgeo%nlat  /= 0             ) THEN
+        IF ( printlev > 0 ) WRITE(6,*)'Using Nlat/Nlon corner'
+        istart=istop - newgeo%nlon + 1 
+        jstart=jstop - newgeo%nlat + 1 
+       ENDIF
+      ELSE
+       IF ( newgeo%nlon  /= 0        .AND. &
+            newgeo%nlat  /= 0             ) THEN
+        IF ( printlev > 0 ) WRITE(6,*)'Using Nlat/Nlon corner'
+        istop = newgeo%nlon - 1 
+        jstop = newgeo%nlat - 1 
+       ENDIF
+      ENDIF
 
       CALL clear_interpol
 
@@ -146,6 +187,8 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
       ! Check if crop area is inside domain.
       ! Set ldemand_inside = .FALSE. to allow the crop to be trimmed to fit.
       IF ( istop  > ingeo%nlon .OR.  jstop  > ingeo%nlat .OR. &
+           istop  < istart     .OR.  jstop  < jstart     .OR. &
+           istop  < 0          .OR.  jstop  < 0          .OR. &
            istart < 1          .OR.  jstart < 1 ) THEN
         IF ( ldemand_inside ) THEN
           WRITE(6,*)'Your crop area is outside of the input domain'
