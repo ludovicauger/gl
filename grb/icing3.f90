@@ -29,14 +29,15 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
  INTEGER(KIND=jpim) :: i,j,jx,jy,jk,modlev(geo%nlon,geo%nlat)
  INTEGER(KIND=jpim) :: numnull
 
- REAL(KIND=jprb) :: Dstart, dt, ice_start, rho_it_start, weps, lwc, Nd, ff, ice_diam, ice_growth
+ REAL(KIND=jprb) :: Dstart, dt, ice_start, rho_it_start, weps, lwc, Nd, ff, ice_diam
  REAL(KIND=jprb) :: xccr, xccs, xccg, xcxs, xcxg, zfact_nucl, xalpi, xbetai, xgami, xalpw, &
                     xbetaw, xgamw, xmd, xmv, xtt, xnu10, xnu20, xalpha1, xalpha2, xbeta1, xbeta2, &
                     pcit, zcit, zzw, zssi, zusw
  REAL(KIND=jprb) :: lamdar, lamdas, lamdag
 
  LOGICAL :: lsnow
- REAL(KIND=jprb), SAVE, ALLOCATABLE, DIMENSION(:,:)  :: max_growth, maxlev, base, top
+ REAL(KIND=jprb), SAVE, ALLOCATABLE, DIMENSION(:,:)   :: max_growth, maxlev, base, top
+ REAL(KIND=jprb), SAVE, ALLOCATABLE, DIMENSION(:,:,:) :: icingind,ice_growth
 
  REAL(KIND=jprb), TARGET    :: &
                         cw(geo%nlon,geo%nlat,levtop:geo%nlev),     &
@@ -47,8 +48,7 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
                          t(geo%nlon,geo%nlat,levtop:geo%nlev),     &
                          q(geo%nlon,geo%nlat,levtop:geo%nlev),     &
                          p(geo%nlon,geo%nlat,levtop:geo%nlev),     &
-                       rho(geo%nlon,geo%nlat,levtop:geo%nlev),     &
-                  icingind(geo%nlon,geo%nlat,levtop:geo%nlev)
+                       rho(geo%nlon,geo%nlat,levtop:geo%nlev)
 
  TYPE(grib_api_key)  :: key
  REAL(KIND=jprb), POINTER :: fpoint(:,:)
@@ -63,11 +63,14 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
 
  IF(do_icing)THEN
 
-   IF (ALLOCATED(max_growth)) DEALLOCATE(max_growth,maxlev,base,top)
+   IF (ALLOCATED(max_growth)) DEALLOCATE(max_growth,maxlev,base,top, &
+                                         icingind,ice_growth)
    ALLOCATE(max_growth(geo%nlon,geo%nlat),              &
                 maxlev(geo%nlon,geo%nlat),              &
                   base(geo%nlon,geo%nlat),              &
-                   top(geo%nlon,geo%nlat))
+                   top(geo%nlon,geo%nlat),              &
+              icingind(geo%nlon,geo%nlat,levtop:geo%nlev), &
+              ice_growth(geo%nlon,geo%nlat,levtop:geo%nlev))
 
     xccr = 8.e6_jprb
     xccs = 5.0_jprb
@@ -152,8 +155,10 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
     Dstart = 0.15_jprb
     dt = 3600._jprb
     weps = 1.e-8_jprb
-    ff = 92._jprb ! 175 knots
+    ff = 90._jprb ! 175 knots
 
+!$omp parallel do private(jy,jx,jk,ice_start,rho_it_start,ice_diam,lwc,Nd,lsnow) &
+!$omp& private(pcit,zcit,zzw,zssi,zusw)
     DO jk = levtop,geo%nlev
  
        DO jy = 1,geo%nlat
@@ -195,7 +200,7 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
                 lwc = rho(jx,jy,jk)*1000._jprb*ci(jx,jy,jk)
 
                 IF( lwc > 0._jprb .AND. (cw(jx,jy,jk) > 0._jprb .OR. rain(jx,jy,jk) > 0._jprb) )THEN
-                
+
                    pcit = 0._jprb
 
                    zcit = pcit
@@ -266,15 +271,20 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
 
                 ENDIF
 
-                ice_growth = ice_diam - Dstart
+                ice_growth(jx,jy,jk) = ice_diam - Dstart
 
-                IF (ice_growth > 0.001_jprb)icingind(jx,jy,jk) = 1._jprb
-                IF (ice_growth > 0.00625_jprb)icingind(jx,jy,jk) = 2._jprb
-                IF (ice_growth > 0.025_jprb)icingind(jx,jy,jk) = 3._jprb
-                IF (ice_growth > 0.075_jprb)icingind(jx,jy,jk) = 4._jprb
+                IF (ice_growth(jx,jy,jk) > 0.075_jprb) THEN
+                   icingind(jx,jy,jk) = 4._jprb
+                ELSEIF (ice_growth(jx,jy,jk) > 0.025_jprb) THEN
+                   icingind(jx,jy,jk) = 3._jprb
+                ELSEIF (ice_growth(jx,jy,jk) > 0.00625_jprb) THEN
+                   icingind(jx,jy,jk) = 2._jprb
+                ELSEIF (ice_growth(jx,jy,jk) > 0.001_jprb) THEN
+                   icingind(jx,jy,jk) = 1._jprb
+                ENDIF
 
-                IF(ice_growth > max_growth(jx,jy) .AND. icingind(jx,jy,jk) > 0._jprb)THEN
-                   max_growth(jx,jy) = ice_growth
+                IF(ice_growth(jx,jy,jk) > max_growth(jx,jy) .AND. icingind(jx,jy,jk) > 0._jprb)THEN
+                   max_growth(jx,jy) = ice_growth(jx,jy,jk)
                    maxlev(jx,jy) = zz(jx,jy,jk)
                    modlev(jx,jy) = jk
                 ENDIF
@@ -286,28 +296,27 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
        ENDDO
 
     ENDDO
-
-    max_growth(:,:) = 0._jprb
-
-!    write(*,*) 'antall 1/0. i icemass=', numnull
+!$omp end parallel do
 
 !$omp parallel do private(jy,jx,jk)
     DO jy = 1,geo%nlat
 
        DO jx = 1,geo%nlon
 
+          max_growth(jx,jy) = 0._jprb
+
           IF (modlev(jx,jy) > 0) THEN
 
              jk = modlev(jx,jy)
 
-             DO WHILE(icingind(jx,jy,jk) > 0._jprb .AND. jk < geo%nlev)
+             DO WHILE(icingind(jx,jy,jk) > 2._jprb .AND. jk < geo%nlev)
                 base(jx,jy) = zz(jx,jy,jk)
                 jk = jk + 1
              ENDDO
 
              jk = modlev(jx,jy)
 
-             DO WHILE(icingind(jx,jy,jk) > 0._jprb .AND. jk >= levtop)
+             DO WHILE(icingind(jx,jy,jk) > 2._jprb .AND. jk >= levtop)
                 top(jx,jy) = zz(jx,jy,jk)
                 jk = jk - 1
              ENDDO
@@ -327,6 +336,19 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
 
  SELECT CASE(readkey(par_ind)%shortname)
 
+   CASE('atmiceg')
+    IF ( readkey(par_ind)%levtype == 'hybrid' ) THEN
+      ! Scale to m/s
+      allfld(:,:,par_ind) = ice_growth(:,:,readkey(par_ind)%level)/3600._jprb
+    ELSE
+      allfld(:,:,par_ind) = rmisval
+    ENDIF
+   CASE('icei2')
+    IF ( readkey(par_ind)%levtype == 'heightAboveGround' ) THEN
+      CALL icing2(par_ind,nreadkey,readkey,geo,allfld,icingind)
+    ELSE
+      allfld(:,:,par_ind) = icingind(:,:,readkey(par_ind)%level)
+    ENDIF
    CASE('lmxice')
     allfld(:,:,par_ind) = maxlev(:,:)
    CASE('mxicegr')
@@ -339,9 +361,6 @@ SUBROUTINE icing3(par_ind,nreadkey,levtop,readkey,geo,allfld)
     allfld(:,:,par_ind) = rmisval
 
  END SELECT
-
- 
-
 
  RETURN
 

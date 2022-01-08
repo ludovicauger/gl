@@ -73,17 +73,21 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  IF ( outkey%member  /= -1  ) inkey%member    = outkey%member
  ! outkey%nmember is not default
  IF ( outkey%nmember  >  0  ) inkey%nmember   = outkey%nmember
+ IF ( outkey%tmember /= -1  ) inkey%tmember   = outkey%tmember
  IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
  OUTPUT : SELECT CASE(TRIM(otype))
 
   CASE('GRIB','GRIB1')
 
-   inkey%gv = 1
+   ! This breaks parameters without GRIB1 definition
+   ! skip for now. /UA
+   ! inkey%gv = 1
 
    IF (((inkey%shortname /= '#'         .AND. &
          inkey%shortname /= 'unknown')  .OR.  &
          inkey%pid        > 0         ) .AND. &
+         inkey%gv        == 1           .AND. &
          inkey%lwrite                  ) THEN
 
     IF ( call_prep ) THEN
@@ -170,12 +174,19 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     CALL grib_set(gid,'unitOfTimeRange'     ,uotr           )
 
-    IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
-      CALL grib_set(gid,'P1'     ,inkey%startstep)
-      CALL grib_set(gid,'P2'     ,inkey%endstep)
+    ! if stepUnits=minuts, P1 cannot be used to store step info (8 bits only) 
+    IF (TRIM(stepUnits) == 'm') THEN
+      CALL grib_set(gid,'stepUnits'      ,inkey%stepUnits)
+      CALL grib_set(gid,'startStep'      ,inkey%startstep)
+      CALL grib_set(gid,'endStep'        ,inkey%endstep  )
     ELSE
-      CALL grib_set(gid,'P2'     ,inkey%startstep)
-      CALL grib_set(gid,'P1'     ,inkey%endstep)
+      IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
+        CALL grib_set(gid,'P1'     ,inkey%startstep)
+        CALL grib_set(gid,'P2'     ,inkey%endstep)
+      ELSE
+        CALL grib_set(gid,'P2'     ,inkey%startstep)
+        CALL grib_set(gid,'P1'     ,inkey%endstep)
+      ENDIF
     ENDIF
     CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
 
@@ -244,9 +255,12 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     CALL grib_copy_message(gid,message)
     CALL grib_new_from_message(out_gribid, message)
 
-    write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+    IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
     CALL grib_set(out_gribid,'preferLocalConcepts' ,preferLCW,iret)
-    if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+    IF(iret /= 0 .AND. linfo ) THEN
+      write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+      linfo = .FALSE.
+    ENDIF
 
     !
     ! Set basic templates 
@@ -264,6 +278,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
      CALL grib_set(out_gribid,'productDefinitionTemplateNumber',inkey%pdtn)
      CALL grib_set(out_gribid,'perturbationNumber', inkey%member    )
      CALL grib_set(out_gribid,'numberOfForecastsInEnsemble', inkey%nmember    )
+     IF ( inkey%tmember /= -1 ) THEN
+       CALL grib_set(out_gribid,'typeOfEnsembleForecast', inkey%tmember    )
+     ENDIF
     ELSE
 
      ! Deterministic forecast or analysis

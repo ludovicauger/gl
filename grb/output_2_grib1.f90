@@ -41,6 +41,7 @@ SUBROUTINE output_2_grib1(inkey,     &
  CHARACTER(LEN=10) :: st
  LOGICAL :: call_prep = .TRUE.,lprint_info
 
+ LOGICAL, SAVE :: linfo = .TRUE.
 #ifndef ALADIN
  LOGICAL :: issurfex = .FALSE.
 #endif
@@ -76,6 +77,7 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     IF ( (readkey(j)%shortname == '#' .AND.      &
           readkey(j)%pid       <= 0 ) .OR.       &
+          readkey(j)%gv        >  1   .OR.       &
          .NOT. readkey(j)%lwrite        ) CYCLE
 
     inkey%faname    = readkey(j)%faname
@@ -111,9 +113,12 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     ENDIF
 
-    write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+    IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
     CALL grib_set(gid,'preferLocalConcepts' ,preferLCW,iret)
-    if(iret /= 0) write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+    IF(iret /= 0 .AND. linfo ) THEN
+      write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
+      linfo = .FALSE.
+    ENDIF
 
     IF ( inkey%t2v == -1 ) inkey%t2v = default_t2v
 

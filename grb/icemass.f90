@@ -148,7 +148,7 @@ SUBROUTINE icemass(w,T,P,Vmag,dt,Nd,Dstart,rho_it_start,icestart,icediam,lsnow,n
 
 ! -------------------------------------------
 
-  Rho_ice = 200._jprb
+  Rho_ice = 400._jprb
 
 ! -------------------------------------------
 !  Update the cylinder diameter 

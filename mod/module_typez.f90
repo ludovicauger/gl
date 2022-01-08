@@ -162,7 +162,7 @@ MODULE typez
     CHARACTER(LEN=200) :: fname     = '#'              ! file name
 
     CHARACTER(LEN=20 ) :: file_type = '#',     &       ! file type
-                          framework = 'ALD'            ! FA framework
+                          framework = 'GL'             ! FA framework
                           
     TYPE(geometry) :: geo,geo_u,geo_v
     TYPE(grib_api_key), POINTER :: key(:) => NULL()

@@ -227,7 +227,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
              tin,uin,vin,qin,mlev_scain,                  &
              intpgeo%nlev,outafull,outbfull,              &
              fiout,psout,tout,uout,vout,qout,mlev_scaout, &
-             .FALSE.,intpgeo%nlon/2,intpgeo%nlat/2,6)
+             (printlev>1),intpgeo%nlon/2,intpgeo%nlat/2,6)
 #endif
  else
     write(6,*) 'Bad eta2eta algorithm number: ', ne2ealg

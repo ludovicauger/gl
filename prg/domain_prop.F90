@@ -47,7 +47,8 @@ PROGRAM domain_prop
 
  REAL(KIND=jprb) :: hgt_low_mlev,resol
 
- LOGICAL :: found_namelist,geo_diff,rot_diff,too_small,done_final
+ LOGICAL :: found_namelist,geo_diff,rot_diff,spec_diff, &
+            too_small,done_final
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  CHARACTER(LEN=200) :: file = ' ',flag = ' ',config = ' ', & 
@@ -509,9 +510,10 @@ PROGRAM domain_prop
       READ(10,*)geo%dlon,geo%dlat
       CLOSE(10)
       geo%projlat2 = geo%projlat
-      CALL same_geo(geo,glist(nhead)%geo,1.e-5_jprb,geo_diff,rot_diff)
+      CALL same_geo(geo,glist(nhead)%geo,1.e-5_jprb, &
+                    geo_diff,rot_diff,spec_diff)
 
-      IF ( geo_diff .OR. rot_diff ) CALL abort
+      IF ( ANY((/geo_diff,rot_diff,spec_diff/)) ) CALL abort
       
      ENDIF
 

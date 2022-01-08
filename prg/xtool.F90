@@ -21,7 +21,7 @@ PROGRAM xtool
                               lresample,misval,naminterp,operator, &
                               order,outgeo,outfile,outkey,output_format,&
                               printlev,readkey,rvalue,salff,salmaxobj, &
-                              thres_scale,xkey, init_naminterp
+                              thres_scale,xkey,init_naminterp,main_prog
  USE grib_api_list,    ONLY : glist,lgribinfo,lgribprint,lmakemean, &
                               clear_grib_api_head,print_grib_api_key, &
                               soft_check_key, soft_check_key_name
@@ -39,6 +39,8 @@ PROGRAM xtool
  ! Parameters
  INTEGER(KIND=jpim), PARAMETER :: nunit = 9   ! Namelist unit
  INTEGER(KIND=jpim), PARAMETER :: mid   = 3   ! Maximum number of different fields
+
+ REAL(KIND=jprb), PARAMETER :: zeps_geo = 1.e-6_jprb
 
  REAL(KIND=jprb) :: zeps = 1.e-10_jprb
 
@@ -86,8 +88,9 @@ PROGRAM xtool
  
  LOGICAL :: do_interpol(mid),              &
                rot_diff(mid),              &
+              spec_diff(mid),              &
             print_first,                   & 
-            found_file,ldum,ldum2,         &
+            found_file,ldum,ldum2,ldum3,   &
             lsetup_readkey,                &
             bookkeeping,rescaling,         &
             found_any_file,                &
@@ -111,6 +114,7 @@ PROGRAM xtool
  !
  ! Init
  !
+ main_prog = 'xtool'
 
  CALL init_naminterp
 
@@ -146,6 +150,7 @@ PROGRAM xtool
 
  do_interpol = .FALSE.
  rot_diff    = .FALSE.
+ spec_diff   = .FALSE.
 
  DO i=1,3
   j=i
@@ -355,8 +360,11 @@ PROGRAM xtool
        i = i+1
        CALL getarg(i,outfile)
 
+    CASE('-v')
+       printlev = printlev + 1
+
     CASE('-s')
-       printlev = 0
+       printlev = printlev - 1
 
     CASE('-g')
        lgribinfo  = .TRUE.
@@ -510,8 +518,9 @@ PROGRAM xtool
     IF ( outgeo%gridtype == '#' ) THEN
        outgeo = glist(aid)%geo
     ELSE
-       CALL same_geo(outgeo,glist(aid)%geo,1.e-6_jprb,do_interpol(1),rot_diff(1))
-       IF ( do_interpol(1) .OR. rot_diff(1) ) THEN
+       CALL same_geo(outgeo,glist(aid)%geo,zeps_geo, &
+            do_interpol(1),rot_diff(1),spec_diff(1))
+       IF ( ANY((/do_interpol(1),rot_diff(1),spec_diff(1)/)) ) THEN
           WRITE(6,*)'Accumulation and output geometry differ'
           CALL abort
        ENDIF
@@ -685,22 +694,22 @@ PROGRAM xtool
 
  !
  ! Abort in case of different spectral geometries
- ! Handling of two or more different geometries is not coded, yet...
+ ! Handling of two or more different spectral representations
+ ! is not coded yet
  !
 
  nfa = 0
  nin = 0
  DO id=1,nid
-    CALL same_geo(outgeo,glist(id)%geo,1.e-6_jprb,do_interpol(id),rot_diff(id))
+    CALL same_geo(outgeo,glist(id)%geo,zeps_geo, &
+                  do_interpol(id),rot_diff(id),spec_diff(id))
     IF ( TRIM(iform(id)) == 'FA' ) nfa = nfa + 1
     IF ( do_interpol(id)         ) nin = nin + 1
  ENDDO
 
  IF ( nfa >= 2 .AND. nin >= 1 ) THEN
-    CALL same_geo(glist(1)%geo,glist(2)%geo,1.e-6_jprb,ldum,ldum2)
-    IF ( nfa == 2 .AND. nin == 2 .AND.  &
-         .NOT. ( ldum .OR. ldum2 ) ) THEN
-    ELSE
+    CALL same_geo(glist(1)%geo,glist(2)%geo,zeps_geo,ldum,ldum2,ldum3)
+    IF ( nfa == 2 .AND. ldum3 ) THEN
        WRITE(6,*)'Cannot handle different spectral geometries'
        WRITE(6,*)'Please convert to grib or grid point space first'
        CALL abort
@@ -714,8 +723,8 @@ PROGRAM xtool
  IF ( ANY(do_interpol(1:nid)) .AND. print_first ) THEN
     WRITE(6,*)'Fields will be interpolated to:'
     CALL print_geo(outgeo)
+    WRITE(6,*)'Interpolation flags for the different files',do_interpol(1:nid)
     WRITE(6,*)'Interpolation order :',order
-    WRITE(6,*)'Flags for the different files',do_interpol(1:nid)
  ENDIF
 
  IF ( print_first ) print_first = .FALSE.

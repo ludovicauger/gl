@@ -40,7 +40,7 @@
 146 blice BLICE Bottom level of icing m
 147 tlice TLICE Top level of icing m
 148 hti HTI Helicopter Triggered ligthning Index -
-149 transmit TRANSMIT TRANSMITTANCE -
+149 transmit TRANSMIT Transmittance -
 15 tmax TMAX Maximum temperature K
 150 cat_maxlev CAT_MAXLEV Level of max CAT index m
 151 cat_max CAT_MAX Max CAT index -
@@ -148,7 +148,7 @@
 3 ptend PTEND Pressure tendency Pa s**-1
 30 wvsp3 WVSP3 Wave spectra (3) -
 31 wdir WDIR Wind direction Degree true
-32 ws WS Wind speed m s**-1
+32 wsmax WSMAX Max Wind speed m s**-1
 33 u U u-component of wind m s**-1
 34 v V v-component of wind m s**-1
 35 strf STRF Stream function m**2 s**-1

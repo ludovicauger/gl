@@ -143,6 +143,8 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
 
  ngrd = INT(nhood / (geo%dlat * 0.001_jprb))
 
+!$omp parallel do private(jy,ix,ixmax,ixmin,jymax,jymin) &
+!$omp& private(cmax,cmin,pmax,pmin,wmax,wmin,maxz,minz,jjy,iix)
  DO jy = 1,geo%nlat
     DO ix = 1,geo%nlon
 
@@ -172,7 +174,6 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
 
        maxz = -HUGE(1.0_jprb)
        minz =  HUGE(1.0_jprb)
-      
 
        DO jjy = jymin,jymax
           DO iix = ixmin,ixmax
@@ -222,6 +223,7 @@ SUBROUTINE hti(par_ind,nreadkey,readkey,geo,allfld)
 
     ENDDO
  ENDDO
+!$omp end parallel do
 
  NULLIFY(htli,fis,cloudcover)
 

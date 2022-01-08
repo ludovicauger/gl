@@ -1,7 +1,8 @@
-#!/usr/bin/perl -w
+#!/usr/bin/env perl
 
 push @INC, ".";
 
+use warnings;
 use File::Path ;;
 
 %centres = (
@@ -77,8 +78,8 @@ for my $conf (@ARGV) {
      next LOOP2 if ( exists($checked{$key}) ) ;
      unless ( $key eq $key2 ) {
        $checked{$key2} = 1 ;
-       die "Missing paramId for $key\n"  unless exists($harmonie{$key}{paramId}) ;
-       die "Missing paramId for $key2\n" unless exists($harmonie{$key2}{paramId}) ;
+       #die "Missing paramId for $key\n"  unless exists($harmonie{$key}{paramId}) ;
+       #die "Missing paramId for $key2\n" unless exists($harmonie{$key2}{paramId}) ;
        if ( &is_equal('paramId') ) {
          print "Duplicated paramId for $key and $key2 $harmonie{$key}{paramId} <-> $harmonie{$key2}{paramId}\n";
          $duplicates = 1;
@@ -165,9 +166,11 @@ for my $conf (@ARGV) {
      die "Could not find name for $key\n" unless ( exists($harmonie{$key}{comment}) ) ;
     $grib2{$key} = {
      name => $harmonie{$key}{comment},
-     paramId => $centres{$centre}.$harmonie{$key}{paramId},
      shortName => $key,
     } ;
+    if ( exists($harmonie{$key}{paramId}) ) {
+     $grib2{$key}{paramId} = $centres{$centre}.$harmonie{$key}{paramId};
+    }
     @test =('discipline','parameterCategory','parameterNumber','shortName','typeOfLevel',
             'level','stepType','typeOfFirstFixedSurface','typeOfSecondFixedSurface',
             'scaleFactorOfFirstFixedSurface',
@@ -258,6 +261,10 @@ sub write_grib2() {
 
    unless ( exists($grib2{$key}{discipline}) ) {
     print "Could not find dicipline for $key\n"  ;
+    next GRIB2 ;
+   }
+   unless ( exists($grib2{$key}{$target}) ) {
+    print "Could not find $target for $key\n"  ;
     next GRIB2 ;
    }
 

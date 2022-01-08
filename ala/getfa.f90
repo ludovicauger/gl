@@ -1,7 +1,7 @@
  SUBROUTINE GETFA(nlev,nx,ny,mp, &
                   fis,PS,T,Q,u,v,ts, &
      &            t2m,rh2m,u10m,v10m,gus6,accprt, &
-     &            vis,tmin,tmax,mslp, &
+     &            vis,dsn,wsn,tmin,tmax,mslp, &
      &            ntotal,mask,land_limit, &
      &            lc,cb,n75,patch, &
      &            fip,tp,qp,rhp,up,vp, &
@@ -58,6 +58,7 @@
      REAL(KIND=jprb), TARGET :: &
      &      ts(nx,ny), ntotal(nx,ny),&
      &     fis(nx,ny),         PS(nx,ny), &
+     &     dsn(nx,ny),        wsn(nx,ny), &
      &  patch(nx,ny,mp), &
      &    mslp(nx,ny), &
      &     lc(nx,ny), &
@@ -373,7 +374,7 @@
     ! Screen level parameters
     !
 
-    DO ipar=1,18
+    DO ipar=1,20
 
      readme = .TRUE.
      SELECT CASE(ipar)
@@ -416,6 +417,13 @@
        END SELECT
        key%faname = 'X000'//TRIM(patch_name(k))
        WRITE(key%faname(2:4),'(I3.3)')j
+      CASE(19)
+       key%faname = 'SFX.DSN_T_ISBA'
+       fpoint => dsn(:,:)
+      CASE(20)
+       key%faname = 'SFX.WSN_T_ISBA'
+       fpoint => wsn(:,:)
+
      END SELECT
 
      IF ( ALL ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb) .AND. readme ) THEN

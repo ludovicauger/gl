@@ -72,7 +72,7 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
 
   CALL check_vector_buddy_pid(inkey%pid,pid,ind)
   IF ( ind > -1 ) THEN
-  DO i=1,nuvkey
+   DO i=1,nuvkey
     IF ( pid           == uvkey(i)%pid   .AND.    &
          inkey%level   == uvkey(i)%level .AND.    &
          inkey%levtype == uvkey(i)%levtype ) THEN

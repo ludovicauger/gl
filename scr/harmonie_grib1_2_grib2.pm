@@ -889,6 +889,13 @@ icei2 => {
    table2Version=> '253',
    units=> '-',
  },
+atmiceg => {
+   comment=> 'Atmosphecir ice growth rate',
+   discipline=> '0',
+   parameterCategory=> '1',
+   parameterNumber=> '205',
+   units=> 'm/s',
+ },
 icetk => {
    comment=> 'Ice thickness',
    discipline=> '10',
@@ -1888,6 +1895,19 @@ tlice => {
    parameterNumber=> '5',
    table2Version=> '253',
    units=> 'm',
+ },
+wsmax => {
+   comment=> 'Max Wind speed',
+   discipline=> '0',
+   editionNumber=> '2',
+   indicatorOfParameter=> '32',
+   paramId=> '253032',
+   parameterCategory=> '2',
+   parameterNumber=> '1',
+   table2Version=> '253',
+   timeRangeIndicator=> '2',
+   typeOfStatisticalProcessing=> '2',
+   units=> 'm s**-1',
  },
 tmax => {
    comment=> 'Maximum temperature',

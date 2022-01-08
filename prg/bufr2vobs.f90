@@ -205,7 +205,7 @@
       synop_win  = 1800
       temp_win   = 21600
       lc_limit   = 2._jprd
-      cb_limit   = 2500._jprd
+      cb_limit   = 2000._jprd
       max_cb     = -1._jprd
       vi_limit   = 1000._jprd
       cb_at_fog  = 10._jprd
@@ -278,7 +278,7 @@
       acct_s(j:j+4) = (/1,3,6,12,24/)
 
       j=j+5
-      desc_s(j:j+2) = (/'SD','LC','CH'/)
+      desc_s(j:j+2) = (/'DSN','LC ','CH '/)
       lc_ind = j+1
       ch_ind = j+2
 
@@ -578,11 +578,11 @@
 !     WRITE output ascii file
 !
   998 format(1x,3i6)
- 1000 format(1x,i5.5,2F9.3,F8.1)
+ 1000 format(1x,i5.5,2F11.5,F8.1)
  1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1)
 !
-      cformat='(1x,i7.7,2f9.3,f8.1,XXen14.4e2)'
-      WRITE(cformat(21:22),'(I2.2)')n_v_useful
+      cformat='(1x,i7.7,2f11.5,f8.1,XXen14.4e2)'
+      WRITE(cformat(22:23),'(I2.2)')n_v_useful
       WRITE(filnam,'(a4,i4,3i2.2)')'vobs',year,month,day,hour
 !
       OPEN(16,file=filnam,form='formatted',status='unknown')

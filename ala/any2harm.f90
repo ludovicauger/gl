@@ -17,7 +17,8 @@ SUBROUTINE any2harm(infile,outfile)
                               soft_check_key,print_grib_api_key
  USE glspectral,       ONLY : truncx,do_spectral
  USE interpol,         ONLY : setup_interpol,setup_weights,interpolate, &
-                       int_print,clear_interpol,demand_inside
+                              int_print,clear_interpol,demand_inside,   &
+                              missing_data
  USE rotations,        ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
@@ -62,7 +63,7 @@ SUBROUTINE any2harm(infile,outfile)
  LOGICAL :: read_external_surface = .FALSE.,                     &
                             lwrap = .FALSE.,                     &
                            lfound = .FALSE.,                     &
-            geo_diff,rot_diff
+            geo_diff,rot_diff,spec_diff
 
  TYPE (grib_api_key) :: surfkey,climkey,rkey
  TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
@@ -200,7 +201,7 @@ SUBROUTINE any2harm(infile,outfile)
   CALL gropen(oid,ext_bd_oro_file)
   WRITE(6,*)'Read orography from:',TRIM(ext_bd_oro_file)
   CALL same_geo(glist(oid)%geo,glist(gid)%geo, &
-                1.e-6_jprb,geo_diff,rot_diff)
+                1.e-6_jprb,geo_diff,rot_diff,spec_diff)
   IF ( geo_diff ) THEN
      WRITE(6,*)'Main input file and oro file is different'
      CALL print_geo(glist(gid)%geo)
@@ -241,7 +242,7 @@ SUBROUTINE any2harm(infile,outfile)
  ENDIF
 
  !
- ! Do not interpolate the extention zone
+ ! Do not interpolate the extension zone
  !
  intpgeo      = outgeo
  intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
@@ -362,9 +363,13 @@ SUBROUTINE any2harm(infile,outfile)
 
     lfound = ( rkey%pos /= -1 .AND. rkey%pos /= -99 )
 
-    IF ( .NOT. lfound .AND. .NOT. rkey%loptional ) THEN
-      CALL print_grib_api_key('Missing:',rkey)
-      CALL abort
+    IF ( .NOT. lfound ) THEN
+      IF ( .NOT. rkey%loptional ) THEN
+        CALL print_grib_api_key('Missing:',rkey)
+        CALL abort
+      ELSE
+        allfld(:,:,j) = missing_data
+      ENDIF
     ENDIF
 
     IF ( lpert ) THEN

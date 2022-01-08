@@ -119,6 +119,16 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Atmosphecir ice growth rate
+'m/s' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 205 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #Anisotropy coeff of topography
 '-' = {
          discipline = 0 ;
@@ -665,16 +675,6 @@
          discipline = 0 ;
          parameterCategory = 17 ;
          parameterNumber = 193 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-        }
-#Transmittance
-'-' = {
-         discipline = 0 ;
-         parameterCategory = 6 ;
-         parameterNumber = 199 ;
          centre = 233 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;
@@ -1722,6 +1722,16 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Transmittance
+'-' = {
+         discipline = 0 ;
+         parameterCategory = 6 ;
+         parameterNumber = 199 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #Thunderstorm probability
 '%' = {
          discipline = 0 ;
@@ -1971,6 +1981,17 @@
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 1 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Max Wind speed
+'m s**-1' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 1 ;
+         typeOfStatisticalProcessing = 2 ;
          centre = 233 ;
          editionNumber = 2 ;
          interpretationOfNumberOfPoints = 0 ;

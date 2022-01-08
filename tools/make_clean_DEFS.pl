@@ -1,4 +1,6 @@
-#!/pack/local/bin/perl -w
+#!/usr/bin/env perl
+
+use warnings;
 
 system('grep \#if */*/*.[Ffc]* >input.fil');
 

@@ -36,7 +36,7 @@
 
       REAL(KIND=jprb),    PARAMETER :: err_ind = -99._jprb
       INTEGER(KIND=jpim), PARAMETER :: version_flag = 4
-      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 38
+      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 40
       INTEGER(KIND=jpim), PARAMETER :: n_dim_s      = 20000
       INTEGER(KIND=jpim), PARAMETER :: n_dim_t      = 2000
       INTEGER(KIND=jpim), PARAMETER :: maxpatch     = 2
@@ -71,6 +71,8 @@
      &       cb(:,:),                                                   &
      &      n75(:,:),                                                   &
      &      vis(:,:),                                                   &
+     &      dsn(:,:),                                                   &
+     &      wsn(:,:),                                                   &
      &       qs(:,:),                                                   &
      &       sn(:,:),                                                   &
      &     gust(:,:),                                                   &
@@ -129,7 +131,9 @@
      &         cb_s(:),                                                 &
      &         lc_s(:),                                                 &
      &         n75_s(:),                                                &
-     &         vis_s(:)
+     &         vis_s(:),                                                &
+     &         dsn_s(:),                                                &
+     &         wsn_s(:)
 !
 !
       INTEGER(KIND=jpim), PARAMETER :: nlev_t_max = 15
@@ -496,6 +500,8 @@
      &     pmsl(modgeo%nlon,modgeo%nlat),                               &
      &   ntotal(modgeo%nlon,modgeo%nlat),                               &
      &      vis(modgeo%nlon,modgeo%nlat),                               &
+     &      dsn(modgeo%nlon,modgeo%nlat),                               &
+     &      wsn(modgeo%nlon,modgeo%nlat),                               &
      &      n75(modgeo%nlon,modgeo%nlat),                               &
      &       cb(modgeo%nlon,modgeo%nlat),                               &
      &       lc(modgeo%nlon,modgeo%nlat),                               &
@@ -518,6 +524,8 @@
       td2m = err_ind
        fis = err_ind
        vis = err_ind
+       dsn = err_ind
+       wsn = err_ind
        n75 = err_ind
      patch = err_ind
         cb = err_ind
@@ -558,7 +566,7 @@
          CALL getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,maxpatch,       &
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,rh2m,u10m,v10m,gus1,accprt,                       &
-     &            vis,tmin,tmax,pmsl,                                   &
+     &            vis,dsn,wsn,tmin,tmax,pmsl,                           &
      &            ntotal,mask,land_limit,                               &
      &            lc,cb,n75,patch,                                      &
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
@@ -966,6 +974,16 @@
       desc(j) = 'PA2'
       acct(j) = 0
 
+      j=j+1
+      dsn_s => allvar(j,:)
+      desc(j) = 'DSN'
+      acct(j) = 0
+
+      j=j+1
+      wsn_s => allvar(j,:)
+      desc(j) = 'WSN'
+      acct(j) = 0
+
       IF ( j /=  maxsvar ) THEN
         WRITE(6,*)'Number of parameters in allvar is not equal to maxsvar (j,maxsvar)',&
         & j,maxsvar
@@ -1092,7 +1110,7 @@
       endif
 
       CALL horint_s(modgeo%nlon,modgeo%nlat,npatch,maxpatch,            &
-     &              ps,pmsl,ntotal,vis,q2m,td2m,                        &
+     &              ps,pmsl,ntotal,vis,dsn,wsn,q2m,td2m,                &
      &              cb,lc,n75,patch,                                    &
      &              t2m,rh2m,u10m,v10m,accprt,                          &
      &              fis,mask,                                           &
@@ -1101,7 +1119,7 @@
      &              n_dim_s,n_s,                                        &
      &              lat_s,lon_s,                                        &
      &              inside_s,                                           &
-     &              pmsl_s,pss_s,ntotal_s,vis_s,q2m_s,                  &
+     &              pmsl_s,pss_s,ntotal_s,vis_s,dsn_s,wsn_s,q2m_s,      &
      &              cb_s,lc_s,n75_s,patch_s,                            &
      &              td2m_s,t2m_s,rh2m_s,u10m_s,v10m_s,                  &
      &              accprt_s,fi_s,                                      &
@@ -1480,8 +1498,8 @@
 
       ELSE
 
-         cformat='(1x,i9.5,2f9.3,f8.1,XXen13.4e2)'
-         WRITE(cformat(21:22),'(I2.2)')n_v_useful
+         cformat='(1x,i9.5,2f11.5,f8.1,XXen13.4e2)'
+         WRITE(cformat(22:23),'(I2.2)')n_v_useful
 
          WRITE(16,998)n_s_inside,n_t_inside,version_flag
          WRITE(16,*)n_v_useful
@@ -1537,9 +1555,9 @@
 !
 
   200 FORMAT(2i4)
-  201 FORMAT(1x,i9.5,2F9.3,F8.1,9f6.1)
+  201 FORMAT(1x,i9.5,2F11.5,F8.1,9f6.1)
   998 FORMAT(1x,3i6)
- 1000 FORMAT(1x,i9.5,2F9.3,F9.1)
+ 1000 FORMAT(1x,i9.5,2F11.5,F9.1)
  1001 FORMAT                                                            &
      &     (1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1,5f8.1)
 !

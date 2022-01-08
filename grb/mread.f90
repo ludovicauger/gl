@@ -57,6 +57,8 @@ SUBROUTINE mread(nlon,nlat,inkey,fld)
    CALL print_grib_api_key(txt,inkey)
  ENDIF
 
+ NULLIFY(mem)
+
  RETURN
 
 END SUBROUTINE mread
