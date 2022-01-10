@@ -460,7 +460,7 @@ enddo
 ! Back to gridpoint space
 call spg(fsu,nspec,fgu,dimx,dimy)
 call spg(fsv,nspec,fgv,dimx,dimy)
-Finally add the wind increments (distributed over layers)
+! Finally add the wind increments (distributed over layers)
 !$omp parallel do private(i,j,k,zdp)
 do j=2,ny-1
    do i=2,nx-1
