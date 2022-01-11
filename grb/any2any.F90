@@ -732,6 +732,7 @@ SUBROUTINE any2any(infile,outfile)
 
        CALL output_2_gp(allfld,nreadkey,outfile)
 
+#ifdef ALADIN
     CASE('FIXZS')
 
        IF ( TRIM(input_format) == 'lfi' .OR. TRIM(input_format) == 'LFI' ) THEN
@@ -753,6 +754,7 @@ SUBROUTINE any2any(infile,outfile)
                          .FALSE.,       &
                          allfld,        &
                          outgeo%nlon,outgeo%nlat,fid)
+#endif
 
     CASE('MEMORY')
 
