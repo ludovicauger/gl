@@ -271,6 +271,16 @@ MODULE grib_api_list
        t%member    == -1            .OR.   &
            -1      == g(i)%member ) )
 
+     found = ( found .AND.                &
+      (t%date      == g(i)%date     .OR.   &
+       t%date      == -1            .OR.   &
+           -1      == g(i)%date   ) )
+
+     found = ( found .AND.                &
+      (t%time      == g(i)%time     .OR.   &
+       t%time      == -1            .OR.   &
+           -1      == g(i)%time   ) )
+
      IF ( found ) THEN 
 
          IF ( j /= 0 ) THEN

@@ -216,7 +216,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
         ENDIF
       ENDIF
 
- ENDIF
+    ENDIF
 
 
 
