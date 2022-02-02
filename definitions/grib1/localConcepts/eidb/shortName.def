@@ -1096,7 +1096,7 @@
 #Max Wind speed
 'wsmax' = {
          table2Version = 253 ;
-         indicatorOfParameter = 32 ;
+         indicatorOfParameter = 154 ;
         }
 #Water temperature
 'wtmp' = {

@@ -1094,9 +1094,9 @@
          indicatorOfParameter = 32 ;
         }
 #Max Wind speed
-'251253032' = {
+'251253154' = {
          table2Version = 253 ;
-         indicatorOfParameter = 32 ;
+         indicatorOfParameter = 154 ;
         }
 #Water temperature
 '251253080' = {

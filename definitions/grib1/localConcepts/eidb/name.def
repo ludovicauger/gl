@@ -1096,7 +1096,7 @@
 #Max Wind speed
 'Max Wind speed' = {
          table2Version = 253 ;
-         indicatorOfParameter = 32 ;
+         indicatorOfParameter = 154 ;
         }
 #Water temperature
 'Water temperature' = {

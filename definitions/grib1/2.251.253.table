@@ -46,6 +46,7 @@
 151 cat_max CAT_MAX Max CAT index -
 152 cat_b CAT_B Bottom level of CAT m
 153 cat_t CAT_T Top level of CAT m
+154 wsmax WSMAX Max Wind speed m s**-1
 158 mrad MRAD Surface downward moon radiation J m**-2
 159 bvf BVF Brunt Vaisala frequency s**-1
 16 tmin TMIN Minimum temperature K
@@ -148,7 +149,7 @@
 3 ptend PTEND Pressure tendency Pa s**-1
 30 wvsp3 WVSP3 Wave spectra (3) -
 31 wdir WDIR Wind direction Degree true
-32 wsmax WSMAX Max Wind speed m s**-1
+32 ws WS Wind speed m s**-1
 33 u U u-component of wind m s**-1
 34 v V v-component of wind m s**-1
 35 strf STRF Stream function m**2 s**-1
