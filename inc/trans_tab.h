@@ -308,7 +308,7 @@ trans_tab( i ) = trans('CLPMHAUT.MOD.XFU','CLP','MHAUT.MOD.XFU',1,253,67,0,hag,0
 i = i + 1
 trans_tab( i ) = trans('CLPMOCON.MOD.XFU','CLP','MOCON.MOD.XFU',1,253,166,0,hag,0,'MOCON',kg_kg_s_1) 
 i = i + 1
-trans_tab( i ) = trans('CLSMAX.WIND.VELO','CLS','MAX.WIND.VELO',1,253,32,10,hag,2,'Max WinSpeed10m',m_s)
+trans_tab( i ) = trans('CLSMAX.WIND.VELO','CLS','MAX.WIND.VELO',1,253,154,10,hag,2,'Max WinSpeed10m',m_s)
 i = i + 1
 trans_tab( i ) = trans('CLSWIND.VELOCITY','CLS','WIND.VELOCITY',1,253,32,10,hag,0,'WinSpeed10m',m_s)
 
