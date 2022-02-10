@@ -414,6 +414,8 @@
          fpoint => patch(:,:,j)
          key%tri     = -1
          key%endstep = -1
+         key%date    = -1
+         key%time    = -1
        END SELECT
        key%faname = 'X000'//TRIM(patch_name(k))
        WRITE(key%faname(2:4),'(I3.3)')j

@@ -732,22 +732,31 @@ SUBROUTINE any2any(infile,outfile)
 
        CALL output_2_gp(allfld,nreadkey,outfile)
 
-    CASE('MEMORY','FIXZS')
+#ifdef ALADIN
+    CASE('FIXZS')
 
-       IF ( TRIM(output_format) == 'FIXZS' ) THEN
-         IF ( TRIM(input_format) == 'lfi' .OR. TRIM(input_format) == 'LFI' ) THEN
-           inkey%faname='ZS'
-         ELSE
-           inkey%faname='SFX.ZS'
-         ENDIF
-         CALL soft_check_key_name(inkey,readkey,nreadkey)
-         allfld(:,:,inkey%pos) = glist(memid)%fld(:,:,1)/gravit
-
-         ! Convert Vänern/Vättern to open sea
-         IF ( modify_lakes ) &
-         CALL modify_sea2lake(nreadkey,outgeo,readkey(1:nreadkey),allfld) 
-
+       IF ( TRIM(input_format) == 'lfi' .OR. TRIM(input_format) == 'LFI' ) THEN
+         inkey%faname='ZS'
+       ELSE
+         inkey%faname='SFX.ZS'
        ENDIF
+       CALL soft_check_key_name(inkey,readkey,nreadkey)
+       allfld(:,:,inkey%pos) = glist(memid)%fld(:,:,1)/gravit
+
+       ! Convert Vänern/Vättern to open sea
+       IF ( modify_lakes ) &
+       CALL modify_sea2lake(nreadkey,outgeo,readkey(1:nreadkey),allfld)
+
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = 'Const.Clim.sfx'
+       CALL  output_2_fa(outkey,        &
+                         nreadkey,      &
+                         outfile,       &
+                         .FALSE.,       &
+                         allfld,        &
+                         outgeo%nlon,outgeo%nlat,fid)
+#endif
+
+    CASE('MEMORY')
 
        CALL output_2_memory(fid,nreadkey,outgeo,allfld)
 

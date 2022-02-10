@@ -1977,7 +1977,7 @@
          subCentre = 255 ;
         }
 #Max Wind speed
-'233253032' = {
+'233253154' = {
          discipline = 0 ;
          parameterCategory = 2 ;
          parameterNumber = 1 ;
