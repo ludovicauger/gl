@@ -188,9 +188,9 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
         CALL grib_set(gid,'P1'     ,inkey%endstep)
       ENDIF
     ENDIF
-    CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
 
     IF ( .NOT. fake_write ) THEN
+      CALL grib_set(gid,'bitsPerValue'        ,inkey%nbit     )
       ! Set bitmap on/off
       tmp(:) = ofld(:)
       IF (ANY(ABS(ofld(:)-rmisval)<1.e-6_jprb)) THEN
