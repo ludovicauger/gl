@@ -9,7 +9,7 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  
  ! Modules
 
- USE glkind,           ONLY : jprb
+ USE glkind,           ONLY : jprb,jpim
  USE typez,            ONLY : geometry
  USE namelist_control, ONLY : istart,istop,jstart,jstop,   &
                               lphys_area,input_format,     &
@@ -138,8 +138,8 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
 
       istart = 1
       jstart = 1
-      istop = ingeo%nlon
-      jstop = ingeo%nlat
+      istop = ingeo%nlon - MAX(0_jpim,ingeo%nlon_e) 
+      jstop = ingeo%nlat - MAX(0_jpim,ingeo%nlat_e) 
       IF     (newgeo%south /= 0._jprb  .AND. &
               newgeo%west  /= 0._jprb        ) THEN
        IF ( printlev > 0 ) WRITE(6,*)'Using SW corner anchor'
@@ -180,13 +180,17 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
 
       CALL clear_interpol
 
+      ! Unset lphys_area as we deal with the extension zone here
+      lphys_area = .FALSE.
+
       IF ( printlev > 0 ) WRITE(6,*)'Out: '
       IF ( printlev > 0 ) WRITE(6,*)'istart,jstart  :',istart,jstart
       IF ( printlev > 0 ) WRITE(6,*)' istop,jstop   :',istop,jstop
 
       ! Check if crop area is inside domain.
       ! Set ldemand_inside = .FALSE. to allow the crop to be trimmed to fit.
-      IF ( istop  > ingeo%nlon .OR.  jstop  > ingeo%nlat .OR. &
+      IF ( istop  > (ingeo%nlon - MAX(0_jpim,ingeo%nlon_e)) .OR. &
+           jstop  > (ingeo%nlat - MAX(0_jpim,ingeo%nlat_e)) .OR. &
            istop  < istart     .OR.  jstop  < jstart     .OR. &
            istop  < 0          .OR.  jstop  < 0          .OR. &
            istart < 1          .OR.  jstart < 1 ) THEN
@@ -201,8 +205,8 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
         IF ( jstart < 1 ) THEN
           jstart = 1
         ENDIF
-        IF ( istop  > ingeo%nlon ) istop = ingeo%nlon
-        IF ( jstop  > ingeo%nlat ) jstop = ingeo%nlat
+        IF ( istop  > (ingeo%nlon - MAX(0_jpim,ingeo%nlon_e))) istop = ingeo%nlon - MAX(0_jpim,ingeo%nlon_e) 
+        IF ( jstop  > (ingeo%nlat - MAX(0_jpim,ingeo%nlat_e))) jstop = ingeo%nlat - MAX(0_jpim,ingeo%nlat_e) 
 
         IF ( printlev > 0 ) WRITE(6,*)'Trim crop area to fit domain '
         IF ( printlev > 0 ) WRITE(6,*)'istart,jstart  :',istart,jstart
