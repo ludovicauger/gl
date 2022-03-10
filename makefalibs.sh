@@ -191,7 +191,7 @@ cd $HARMONIE_SRC
 # Configure step
 if [ "$DOCONFIGURE" == "true" ]; then
     pwd
-    $HARMONIE_MAKEUP/configure -d $HARMONIE_MAKEUP/${CONFIG}
+    $HARMONIE_MAKEUP/configure -c -d $HARMONIE_MAKEUP/${CONFIG}
     echo
     echo "Configure complete."
 fi

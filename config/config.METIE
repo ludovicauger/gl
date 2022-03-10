@@ -38,6 +38,10 @@ ALADINFLAG ?= $(ALADIN_FLAG)
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
+# Add openmp support
+ MYFCFLAGS := $(MYFCFLAGS) -fopenmp
+ LDFLAGS   := $(MYFCFLAGS)
+
  FAINC_PATH ?= $(FAPATH)
  FALIB_PATH ?= $(FAPATH)/lib
 
