@@ -2,14 +2,32 @@
 # This adds a '-DECCODES_VERSION=$(ECCODES_VERSION)' to the compiler flags.
 # This is used to address the preferLocalConcepts bug at
 # https://jira.ecmwf.int/browse/SUP-3363
+# https://jira.ecmwf.int/browse/ECC-1200
 # Compare ECCODES_VERSION for preferLocalConcepts bug
 #
 ECCODESVER        := $(shell codes_info -v )
 ECCODESVERNUM     := $(shell codes_info -v | cut -f1-2 -d. | tr -d '.')
 ECCODESVERGT_2_20 := $(shell [ $(ECCODESVERNUM) -ge 220 ] && echo true)
 ifeq ($(ECCODESVERGT_2_20),true)
-    FCFLAGS :=  $(FCFLAGS) -DECCODES_VERSION=$(ECCODESVER)
-   CPPFLAGS := $(CPPFLAGS) -DECCODES_VERSION=$(ECCODESVER)
+    FCFLAGS += -DECCODES_VERSION=$(ECCODESVER)
+   CPPFLAGS += -DECCODES_VERSION=$(ECCODESVER)
 endif
 #
+# This is now extended to set a '-DECCODES_LOCALCONCEPT_BUG' flag.
+#
+PREFERLOCALCONCEPTSTEST := Testing for eccodes preferLocalConcepts bug...
+$(info    $(PREFERLOCALCONCEPTSTEST))
 
+GRIBSETCMD := $(shell grib_set -s preferLocalConcepts=1,shortName=tp $(ROOTDIR)/test/sample.grib2 $(ROOTDIR)/test/sample_out_1.grib2 > /dev/null 2>&1 && echo true)
+ifeq ($(GRIBSETCMD),true)
+    $(info    FCFLAGS is  $(FCFLAGS))
+    $(info   CPPFLAGS is $(CPPFLAGS))
+    GRIBCMPCMD := $(shell grib_compare $(ROOTDIR)/test/sample.grib2 $(ROOTDIR)/test/sample_out_1.grib2 > /dev/null 2>&1 && echo true)
+    GRIBRM_CMD := $(shell rm $(ROOTDIR)/test/sample_out_1.grib2)
+    ifneq ($(GRIBCMPCMD),true)
+         PREFERLOCALCONCEPTSBUG := Found eccodes preferLocalConcepts bug, setting -DECCODES_LOCALCONCEPT_BUG
+         $(info    $(PREFERLOCALCONCEPTSBUG))
+         FCFLAGS += -DECCODES_LOCALCONCEPT_BUG
+        CPPFLAGS += -DECCODES_LOCALCONCEPT_BUG
+    endif
+endif

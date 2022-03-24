@@ -47,14 +47,12 @@
 
   REAL(KIND=jprb)            :: RATM      = 100000._jprb
   REAL(KIND=jprb)            :: RV, RD, RETV,RCPD, RKAPPA
-#ifdef ECCODES_VERSION
+#ifdef ECCODES_LOCALCONCEPT_BUG
  ! eccodes versions >= 2.20.0
  ! inverts the logic of preferLocalConcepts when encoding
- ! Set invert_prefer_local_version_low and _high to bracket the faulty versions.
+ ! Set preferLCW to 0 for the faulty versions.
  ! https://jira.ecmwf.int/browse/SUP-3363 refers.
  ! https://jira.ecmwf.int/browse/ECC-1200 refers.
-  INTEGER(KIND=jpim)         :: invert_prefer_local_version_low=22000   
-  INTEGER(KIND=jpim)         :: invert_prefer_local_version_high=22401
   INTEGER(KIND=jpim)         :: preferLC=-1, preferLCW=-1
 #else
   INTEGER(KIND=jpim)         :: preferLC=1, preferLCW=1
