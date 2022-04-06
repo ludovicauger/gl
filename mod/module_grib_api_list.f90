@@ -388,13 +388,10 @@ MODULE grib_api_list
  SUBROUTINE init_ga_key_plc()
  ! eccodes versions >= 2.20.0
  ! inverts the logic of preferLocalConcepts when encoding
- ! Set invert_prefer_local_version_low and _high to bracket the faulty versions.
  ! https://jira.ecmwf.int/browse/SUP-3363 refers.
 
     USE glkind,  ONLY: jprb
-    USE konstants,        ONLY: preferLC,preferLCW, &
-                                invert_prefer_local_version_low, &
-                                invert_prefer_local_version_high
+    USE konstants,        ONLY: preferLC,preferLCW
     USE eccodes, ONLY: codes_get_api_version
 
     IMPLICIT NONE
@@ -408,13 +405,11 @@ MODULE grib_api_list
 
     CALL codes_get_api_version(api_version,iret)
 
-    IF ( &
-     invert_prefer_local_version_low <= api_version .and. &
-     api_version <= invert_prefer_local_version_high) THEN
-      write(*,*)'Using eccodes version: ',api_version
-      write(*,*)'Setting "preferLocalConcepts" to 0'
-      preferLCW = 0
-    ENDIF
+    write(*,*)'Using eccodes version: ',api_version
+#ifdef ECCODES_LOCALCONCEPT_BUG
+    write(*,*)'Setting "preferLocalConcepts" to 0'
+    preferLCW = 0
+#endif
    ENDIF
 
  END SUBROUTINE init_ga_key_plc
