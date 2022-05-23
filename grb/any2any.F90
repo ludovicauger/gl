@@ -479,6 +479,7 @@ SUBROUTINE any2any(infile,outfile)
     ! Close files and clear memory
     !
 
+    IF(.NOT. do_setup_uv_buffer) THEN
     DO i=1,nuvkey
        IF ( .NOT. uvkey(i)%lwrite ) THEN
           WRITE(6,*)'Values left in U/V bufr'
@@ -486,6 +487,7 @@ SUBROUTINE any2any(infile,outfile)
           CALL abort
        ENDIF
     ENDDO
+    ENDIF
 
     CALL aclose(fid,input_format ,'READ' ,iret)
     CALL aclose(oid,output_format,'WRITE',iret)
