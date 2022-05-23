@@ -36,6 +36,56 @@ endif()
 
 hm_find_all_dependencies(HARMONIE_CONFIG)
 
+# Check for the eccodes' LocalConcepts bug
+if(CONFIG_CHECK_PREFERLOCALCONCEPTS_BUG)
+  find_program(CODES_INFO_EXE    codes_info   REQUIRED)
+  find_program(CODES_SET_EXE     grib_set     REQUIRED)
+  find_program(CODES_COMAPRE_EXE grib_compare REQUIRED)
+
+  execute_process(
+    COMMAND ${CODES_INFO_EXE} "-v"
+    RESULT_VARIABLE CODES_RES
+    OUTPUT_VARIABLE CODES_VER
+    ERROR_VARIABLE  CODES_ERR)
+  if(NOT CODES_RES EQUAL 0)
+    message(FATAL_ERROR "Unable to determine eccodes version:\n${CODES_ERR}")
+  endif()
+
+  message(STATUS "Compiling gl with eccodes version ${CODES_VER}")
+  if(CODES_VER VERSION_GREATER_EQUAL 2.20)
+    set(ECCODES_EXTRA_DEFS "ECCODES_VERSION=${CODES_VER}")
+
+    execute_process(
+      COMMAND ${CODES_SET_EXE}
+        -s "preferLocalConcepts=1,shortName=tp"
+        ${CMAKE_CURRENT_SOURCE_DIR}/test/sample.grib2
+        ${CMAKE_CURRENT_BINARY_DIR}/sample_out_1.grib2
+      RESULT_VARIABLE CODES_RES
+      ERROR_VARIABLE  CODES_ERR
+      OUTPUT_QUIET)
+    if(NOT CODES_RES EQUAL 0)
+      message(FATAL_ERROR "Unable to execute grib_set:\n${CODES_ERR}")
+    endif()
+
+    execute_process(
+      COMMAND ${CODES_COMAPRE_EXE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/test/sample.grib2
+        ${CMAKE_CURRENT_BINARY_DIR}/sample_out_1.grib2
+      RESULT_VARIABLE CODES_RES
+      OUTPUT_QUIET
+      ERROR_QUIET)
+
+    IF(NOT CODES_RES EQUAL 0)
+      message(STATUS "Found eccodes' preferLocalConcepts bug, setting -DECCODES_LOCALCONCEPT_BUG")
+      list(APPEND ECCODES_EXTRA_DEFS "ECCODES_LOCALCONCEPT_BUG")
+    else()
+      message(STATUS "Eccodes does not seem to be affected by the preferLocalConcepts bug")
+    endif()
+  endif()
+else()
+  set(ECCODES_EXTRA_DEFS "")
+endif(CONFIG_CHECK_PREFERLOCALCONCEPTS_BUG)
+
 set(SOURCE_DIRS clu grb mod sal xtr)
 if(CONFIG_USE_ALADIN)
   list(APPEND SOURCE_DIRS "ala")
@@ -58,6 +108,7 @@ hm_add_library(
     ${GL_SRC}
   TARGET_INCLUDE_PUBLIC
     inc)
+target_compile_definitions(gl-static PUBLIC ${ECCODES_EXTRA_DEFS})
 if(CONFIG_USE_ALADIN)
   target_compile_definitions(gl-static PUBLIC "ALADIN")
   target_link_libraries(gl-static PRIVATE

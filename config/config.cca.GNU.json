@@ -18,6 +18,7 @@
   "configure":{
       "use_aladin":true
     , "use_netcdf":true
+    , "check_preferlocalconcepts_bug":true
   },
   "compile":[
     {
