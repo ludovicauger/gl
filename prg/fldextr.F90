@@ -580,7 +580,7 @@
 
          ts_t = ts
        ELSE
-         CALL getnc(modgeo,fis,t2m,rh2m,mask)
+         CALL getnc(modgeo,fis,t2m,rh2m,dsn,mask)
        ENDIF  
        first_file=.FALSE.
 
@@ -1131,7 +1131,7 @@
      &              height_s(1:n_s),lmrgp,                              &
      &              scan_radius,search_radius,err_ind)
 
-      DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprt,tmin,tmax)
+      DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprt,tmin,tmax,dsn,wsn)
 
 ! adiabatic height correction of station values
 ! T2M_corr=T2M+[(STATION_HEIGHT-MODEL_HEIGHT)*ADIABATIC_LAPSE_RATE]

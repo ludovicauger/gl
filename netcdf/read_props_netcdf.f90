@@ -5,6 +5,8 @@ subroutine read_props_netcdf(filename,geo,key)
   use rotations, only: reglambert2
   use netcdf,   only : nf90_open, nf90_close, nf90_nowrite, nf90_inq_dimid, nf90_inquire_dimension, &
                        nf90_global, nf90_get_att,nf90_inq_varid,nf90_get_var
+  use nc_stuff, only : check_fg_an
+
   implicit none
 
   character(len=*),   intent(in ) :: filename
