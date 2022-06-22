@@ -36,7 +36,7 @@
 
       REAL(KIND=jprb),    PARAMETER :: err_ind = -99._jprb
       INTEGER(KIND=jpim), PARAMETER :: version_flag = 4
-      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 40
+      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 42
       INTEGER(KIND=jpim), PARAMETER :: n_dim_s      = 20000
       INTEGER(KIND=jpim), PARAMETER :: n_dim_t      = 2000
       INTEGER(KIND=jpim), PARAMETER :: maxpatch     = 2
@@ -63,6 +63,7 @@
      &     rh2m(:,:,:),                                                 &
      &     tmin(:,:,:),                                                 &
      &     tmax(:,:,:),                                                 &
+     &      dsn(:,:,:),                                                 &
      &    patch(:,:,:),                                                 &
      &   accprt(:,:),                                                   &
      &     pmsl(:,:),                                                   &
@@ -71,7 +72,6 @@
      &       cb(:,:),                                                   &
      &      n75(:,:),                                                   &
      &      vis(:,:),                                                   &
-     &      dsn(:,:),                                                   &
      &      wsn(:,:),                                                   &
      &       qs(:,:),                                                   &
      &       sn(:,:),                                                   &
@@ -120,6 +120,7 @@
      &         td_s(:),tdp1_s(:),tdp2_s(:),                             &
      &         tm_s(:),tmp1_s(:),tmp2_s(:),                             &
      &         tx_s(:),txp1_s(:),txp2_s(:),                             &
+     &         dsn_s(:),dsnp1_s(:),dsnp2_s(:),                          &
      &                  pa1_s(:), pa2_s(:),                             &
      &         pp_s(:),                                                 &
      &         ps_s(:),                                                 &
@@ -132,7 +133,6 @@
      &         lc_s(:),                                                 &
      &         n75_s(:),                                                &
      &         vis_s(:),                                                &
-     &         dsn_s(:),                                                &
      &         wsn_s(:)
 !
 !
@@ -171,6 +171,7 @@
      &         v10m_s(n_dim_s,0:maxpatch),                              &
      &          tmp_s(n_dim_s,0:maxpatch),                              &
      &          txp_s(n_dim_s,0:maxpatch),                              &
+     &         dsnp_s(n_dim_s,0:maxpatch),                              &
      &       ntotal_s(n_dim_s),                                         &
      &       accprt_s(n_dim_s),                                         &
      &     u10m_reg_s(n_dim_s,0:maxpatch),                              &
@@ -496,11 +497,11 @@
      &     rh2m(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
      &     tmin(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
      &     tmax(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
+     &      dsn(modgeo%nlon,modgeo%nlat,0:maxpatch),                    &
      &   accprt(modgeo%nlon,modgeo%nlat),                               &
      &     pmsl(modgeo%nlon,modgeo%nlat),                               &
      &   ntotal(modgeo%nlon,modgeo%nlat),                               &
      &      vis(modgeo%nlon,modgeo%nlat),                               &
-     &      dsn(modgeo%nlon,modgeo%nlat),                               &
      &      wsn(modgeo%nlon,modgeo%nlat),                               &
      &      n75(modgeo%nlon,modgeo%nlat),                               &
      &       cb(modgeo%nlon,modgeo%nlat),                               &
@@ -580,7 +581,7 @@
 
          ts_t = ts
        ELSE
-         CALL getnc(modgeo,fis,t2m,rh2m,dsn,mask)
+         CALL getnc(modgeo,fis,t2m(:,:,0),rh2m(:,:,0),dsn(:,:,0),mask)
        ENDIF  
        first_file=.FALSE.
 
@@ -980,6 +981,16 @@
       acct(j) = 0
 
       j=j+1
+      dsnp1_s => allvar(j,:)
+      desc(j) = 'DSNP1'
+      acct(j) = 0
+
+      j=j+1
+      dsnp2_s => allvar(j,:)
+      desc(j) = 'DSNP2'
+      acct(j) = 0
+
+      j=j+1
       wsn_s => allvar(j,:)
       desc(j) = 'WSN'
       acct(j) = 0
@@ -1008,6 +1019,7 @@
       rh2m_s   = err_ind
       u10m_s   = err_ind
       v10m_s   = err_ind
+      dsnp_s   = err_ind
       patch_s  = err_ind 
 
 !
@@ -1119,7 +1131,7 @@
      &              n_dim_s,n_s,                                        &
      &              lat_s,lon_s,                                        &
      &              inside_s,                                           &
-     &              pmsl_s,pss_s,ntotal_s,vis_s,dsn_s,wsn_s,q2m_s,      &
+     &              pmsl_s,pss_s,ntotal_s,vis_s,dsnp_s,wsn_s,q2m_s,     &
      &              cb_s,lc_s,n75_s,patch_s,                            &
      &              td2m_s,t2m_s,rh2m_s,u10m_s,v10m_s,                  &
      &              accprt_s,fi_s,                                      &
@@ -1278,6 +1290,7 @@
 
             tm_s(j) = tmp_s(j,0)
             tx_s(j) = txp_s(j,0)
+            dsn_s(j) = dsnp_s(j,0)
 
            IF ( ASSOCIATED(tdp1_s) ) THEN
             IF ( ABS(t2m_s(j,1)-err_ind)>1.e-6_jprb ) THEN
@@ -1299,6 +1312,7 @@
              ENDIF
              tmp1_s(j) = tmp_s(j,1)
              txp1_s(j) = txp_s(j,1)
+             dsnp1_s(j) = dsnp_s(j,1)
             ENDIF
 
             IF ( ABS(t2m_s(j,2)-err_ind)>1.e-6_jprb ) THEN
@@ -1319,6 +1333,7 @@
              ENDIF
              tmp2_s(j) = tmp_s(j,2)
              txp2_s(j) = txp_s(j,2)
+             dsnp2_s(j) = dsnp_s(j,2)
             ENDIF
            ENDIF
 

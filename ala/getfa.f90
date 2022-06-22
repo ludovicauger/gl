@@ -34,12 +34,13 @@
 !
 !-------------------------------------------------------------------
       CHARACTER(LEN=12), PARAMETER :: &
-      patch_name(7) = (/'T2M_P   ', &
+      patch_name(8) = (/'T2M_P   ', &
                       & 'HU2M_P  ', &
                       & 'ZON10M_P', &
                       & 'MER10M_P', &
                       & 'T2MMIN_P', &
                       & 'T2MMAX_P', &
+                      & 'DSN_T_P', &
                       & 'PATCH   '/)
 !
 !    0.1  INPUT AND OUTPUT PARAMETERS
@@ -58,7 +59,7 @@
      REAL(KIND=jprb), TARGET :: &
      &      ts(nx,ny), ntotal(nx,ny),&
      &     fis(nx,ny),         PS(nx,ny), &
-     &     dsn(nx,ny),        wsn(nx,ny), &
+     &     wsn(nx,ny), &
      &  patch(nx,ny,mp), &
      &    mslp(nx,ny), &
      &     lc(nx,ny), &
@@ -68,6 +69,7 @@
      &     t2m(nx,ny,0:mp),        rh2m(nx,ny,0:mp), &
      &    u10m(nx,ny,0:mp),        v10m(nx,ny,0:mp), &
      &    tmin(nx,ny,0:mp),        tmax(nx,ny,0:mp), &
+     &    dsn(nx,ny,0:mp), &
      & fip(nx,ny,nlev_t), &
      & tp(nx,ny,nlev_t), &
      & qp(nx,ny,nlev_t), &
@@ -374,7 +376,7 @@
     ! Screen level parameters
     !
 
-    DO ipar=1,20
+    DO ipar=1,22
 
      readme = .TRUE.
      SELECT CASE(ipar)
@@ -390,7 +392,7 @@
       CASE(4)
        key%faname = 'CLSVENT.MERIDIEN'
        fpoint => v10m(:,:,0)
-      CASE(5:18)
+      CASE(5:20)
        j=MOD((ipar-5),2)+1
        k=INT((ipar-5)/2)+1
        SELECT CASE(TRIM(patch_name(k)))
@@ -410,6 +412,8 @@
          fpoint => tmax(:,:,j)
          key%tri = 2
          readme = (.NOT. is_analysis )
+        CASE('DSN_T_P')
+         fpoint => dsn(:,:,j)
         CASE('PATCH')
          fpoint => patch(:,:,j)
          key%tri     = -1
@@ -419,10 +423,10 @@
        END SELECT
        key%faname = 'X000'//TRIM(patch_name(k))
        WRITE(key%faname(2:4),'(I3.3)')j
-      CASE(19)
+      CASE(21)
        key%faname = 'SFX.DSN_T_ISBA'
-       fpoint => dsn(:,:)
-      CASE(20)
+       fpoint => dsn(:,:,0)
+      CASE(22)
        key%faname = 'SFX.WSN_T_ISBA'
        fpoint => wsn(:,:)
 

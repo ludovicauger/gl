@@ -61,10 +61,11 @@
      &     v10m(nx,ny,0:mp),                                            &
      &     tmin(nx,ny,0:mp),                                            &
      &     tmax(nx,ny,0:mp),                                            &
+     &     dsn(nx,ny,0:mp),                                             &
      &     w10m(nx,ny),                                                 &
      &   accprt(nx,ny),                                                 &
      &      vis(nx,ny),                                                 &
-     &      dsn(nx,ny),wsn(nx,ny),                                      &
+     &      wsn(nx,ny),                                                 &
      &       cb(nx,ny),                                                 &
      &       lc(nx,ny),                                                 &
      &      n75(nx,ny),                                                 &
@@ -90,9 +91,10 @@
      &     v10m_obs(maxobs,0:mp),                                       &
      &       tx_obs(maxobs,0:mp),                                       &
      &       tm_obs(maxobs,0:mp),                                       &
+     &      dsn_obs(maxobs,0:mp),                                       &
      &   accprt_obs(maxobs),                                            &
      &      vis_obs(maxobs),                                            &
-     &      dsn_obs(maxobs),wsn_obs(maxobs),                            &
+     &      wsn_obs(maxobs),                                            &
      &       cb_obs(maxobs),                                            &
      &       lc_obs(maxobs),                                            &
      &      n75_obs(maxobs),                                            &
@@ -188,20 +190,17 @@
 
       DO i=0,np
 
-       IF ( np > 0 .AND. i > 0 ) THEN
-
-        ! Modify mask to exclude points with no
-        ! information for this patch
-        WHERE(ABS( t2m(:,:,i) - err_ind ) > 1.e-6) 
+       ! Modify mask to exclude points with no
+       ! information for this patch
+       WHERE(ABS( t2m(:,:,i) - err_ind ) > 1.e-6) 
          mask2 = .TRUE.
-        ELSEWHERE
+       ELSEWHERE
          mask2 = .FALSE.
-        ENDWHERE
-        mask2 = (mask2 .AND. mask )
+       ENDWHERE
+       mask2 = (mask2 .AND. mask )
        
-        CALL setup_weights(1,obsgeo,modgeo,mask2)
+       CALL setup_weights(1,obsgeo,modgeo,mask2)
 
-       ENDIF
 
       CALL interpolate(order,                                           &
      &     modgeo%nlon,modgeo%nlat,t2m(:,:,i),                          &
@@ -236,6 +235,26 @@
      &     nobs,1,tx_obs(1:nobs,i))
 
       ENDDO
+
+      ! Snow has a separate missing value mask
+      DO i=0,np
+
+       WHERE(ABS( dsn(:,:,i) - err_ind ) > 1.e-6) 
+         mask2 = .TRUE.
+       ELSEWHERE
+         mask2 = .FALSE.
+       ENDWHERE
+       mask2 = (mask2 .AND. mask )
+       
+       CALL setup_weights(1,obsgeo,modgeo,mask2)
+
+
+       CALL interpolate(order,                                          &
+     &      modgeo%nlon,modgeo%nlat,dsn(:,:,i),                         &
+     &      nobs,1,dsn_obs(1:nobs,i))
+
+      ENDDO
+
 
       ! Restore gridpoint average weights to get a correct inside_1
       ! array
@@ -276,10 +295,6 @@
      &     modgeo%nlon,modgeo%nlat,vis,                                 &
      &     nobs,1,vis_obs(1:nobs))
 
-      CALL interpolate(order,                                           &
-     &     modgeo%nlon,modgeo%nlat,dsn,                                 &
-     &     nobs,1,dsn_obs(1:nobs))
- 
       CALL interpolate(order,                                           &
      &     modgeo%nlon,modgeo%nlat,wsn,                                 &
      &     nobs,1,wsn_obs(1:nobs))
