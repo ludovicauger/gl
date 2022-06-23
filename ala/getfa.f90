@@ -40,7 +40,7 @@
                       & 'MER10M_P', &
                       & 'T2MMIN_P', &
                       & 'T2MMAX_P', &
-                      & 'DSN_T_P', &
+                      & 'DSN_T_P ', &
                       & 'PATCH   '/)
 !
 !    0.1  INPUT AND OUTPUT PARAMETERS
