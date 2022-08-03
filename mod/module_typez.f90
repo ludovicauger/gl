@@ -6,6 +6,8 @@ MODULE typez
 #else
 #endif
 
+ INTEGER(KIND=jpim), PARAMETER :: max_map_vars = 5
+
  !
  ! Definition of types use glkind, only: jpim,jprb
  ! Definition of types used in the gl software
@@ -28,6 +30,13 @@ MODULE typez
     LOGICAL :: allocated = .false.
     TYPE (point), POINTER :: p(:)
  END TYPE points
+
+ TYPE map_over_lima
+   CHARACTER(LEN=16)  :: faname = '#'
+   CHARACTER(LEN=16)  :: use_shortname(max_map_vars) = '#'
+   REAL(KIND=jprb)    :: rho,md,sigma
+   INTEGER(KIND=jpim) :: n = 0
+ END TYPE map_over_lima
 
  TYPE geometry
 
@@ -83,6 +92,7 @@ MODULE typez
     INTEGER(KIND=jpim)           :: intpm     ! Vertical interpolation method (interpolation/integration)
 
     LOGICAL :: loptional = .FALSE.
+    LOGICAL :: lwrite    = .TRUE.
 
  END TYPE shortkey
 

@@ -1,0 +1,57 @@
+#!/bin/bash
+
+#
+# Example of MARS extraction for aeerosols
+#
+# Ulf Andrae, SMHI. 2021
+#
+
+set -x 
+
+export MARS_MULTITARGET_STRICT_FORMAT=1
+
+
+# Defaults
+DATES=${DATES-20201214}
+TIMES=${TIMES-12}
+STEPS=${STEPS-12}
+
+# Resolution of CAMS data. From https://atmosphere.copernicus.eu/changes-cams-global-production-system
+DLON=0.4 
+DLAT=0.4
+CAMS_NLEV=137
+
+
+# Define MARS domain depending on target domain
+$GLPATH/domain_prop $CLIMATEFILE -f -MARS_DOMAIN -d $DLON 1> foo
+AREA=$( tail -1 foo )
+rm -f foo
+
+cat > aer_retrieve << EOF
+RETRIEVE,
+  ACCURACY = 16,
+  $AREA
+  CLASS = MC,
+  DATABASE = marser,
+  DATE = $DATES,
+  EXPVER = 001,
+  GRID = $DLON/$DLAT,
+  LEVELIST = 1,
+  LEVTYPE = ML,
+  PARAM = Z,
+  PROCESS = LOCAL,
+  STEP = 000,
+  STREAM = OPER,
+  TARGET = "aer_[date][time]+[step]",
+  TIME = $TIMES,
+  TYPE = AN
+RETRIEVE,
+  LEVELIST = 1/to/$CAMS_NLEV,
+  PARAM = 130/133/152/210001/210002/210003/210004/210005/210006/210007/210008/210009/210010/210011/210247/210248/210249,
+  STEP = $STEPS,
+  TYPE = FC
+EOF
+
+cat aer_retrieve 
+
+mars aer_retrieve || exit 1

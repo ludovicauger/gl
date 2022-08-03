@@ -43,7 +43,8 @@
 
   REAL(KIND=jprb), ALLOCATABLE, &                                       ! Pressure and thickness information
                    TARGET    :: phalf(:,:,:),pfull(:,:,:), &
-                                ps(:,:),zz(:,:,:),zt(:,:,:)
+                                ps(:,:),zz(:,:,:),zt(:,:,:), &
+                                lima_storage(:,:,:,:)
 
   REAL(KIND=jprb)            :: RATM      = 100000._jprb
   REAL(KIND=jprb)            :: RV, RD, RETV,RCPD, RKAPPA

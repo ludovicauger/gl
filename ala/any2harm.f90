@@ -23,12 +23,14 @@ SUBROUTINE any2harm(infile,outfile)
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
                               max_atmkey,atmkey,mlevkey,outkey,         &
-                              maxkey,                                   &
+                              maxkey,latmkey_only,                      &
                               lswiconv,lskip_surface,ldemand_inside,    &
                               input_source,lpert,lpert_fail,            &
                               nplev,plev,lfind_plev, &
-                              bdmember,ext_bd_oro,ext_bd_oro_file
+                              bdmember,ext_bd_oro,ext_bd_oro_file,      &
+                              lmap2lima
  USE grib_api, ONLY : grib_index_release, grib_close_file
+ USE konstants, ONLY : lima_storage
 
  IMPLICIT NONE
 
@@ -342,10 +344,14 @@ SUBROUTINE any2harm(infile,outfile)
  DO j=ii_ps,nreadkey
 
     ! Skip non existing levels
-    IF ((readkey(j)%levtype == 'hybrid' .AND. &
-         readkey(j)%level > ingeo%nlev )   .OR.   &
+    IF ((readkey(j)%levtype == 'hybrid' .AND.        &
+         readkey(j)%level > ingeo%nlev )   .OR.      &
         (readkey(j)%levtype == 'isobaricInhPa' .AND. &
          readkey(j)%level > nplev ) ) CYCLE
+
+    IF ( latmkey_only .AND.                 &
+         ( readkey(j)%shortname == 'u' .OR. &
+           readkey(j)%shortname == 'v' ) ) CYCLE
 
     rkey = readkey(j)
     IF ( nplev > 0 .AND. rkey%levtype == 'isobaricInhPa' ) &
@@ -413,13 +419,16 @@ SUBROUTINE any2harm(infile,outfile)
 
     IF ( lwrap ) CALL wrap_field(filegeo,ingeo,1,1,fullfld)
 
+    IF ( lmap2lima ) CALL map2lima(j,npar_mlev,ingeo,readkey(j),fullfld)
+
     !
     ! Destag wind components if needed
     !
 
     IF ( (TRIM(readkey(j)%faname(5:)) == 'WIND.U.PHYS'   .OR.   &
           TRIM(readkey(j)%faname(5:)) == 'WIND.V.PHYS')  .AND.  &
-          TRIM(readkey(j)%levtype)   == 'hybrid'  )  THEN
+          TRIM(readkey(j)%levtype)    == 'hybrid'        .AND.  &
+          .NOT. latmkey_only  )  THEN
 
           IF (printlev > 1 ) CALL print_grib_api_key('Restag:',readkey(j))
              
@@ -434,11 +443,16 @@ SUBROUTINE any2harm(infile,outfile)
     ! Do the horizontal interpolation
     !
 
+    IF (printlev > 1 ) THEN
+      CALL print_grib_api_key('Interpolate:',readkey(j))
+      WRITE(6,*)' range before:',MINVAL(fullfld),' - ',MAXVAL(fullfld)
+    ENDIF
+
     CALL interpolate(order,                      &
             ingeo%nlon,  ingeo%nlat,fullfld,     &
           intpgeo%nlon,intpgeo%nlat,allfld(:,:,j))
-
-    IF (printlev > 1 ) CALL print_grib_api_key('Interpolate:',readkey(j))
+    IF (printlev > 1 ) &
+    WRITE(6,*)' range after:',MINVAL(allfld(:,:,j)),' - ',MAXVAL(allfld(:,:,j))
 
  ENDDO
 
@@ -450,15 +464,19 @@ SUBROUTINE any2harm(infile,outfile)
  ENDIF
 
  DEALLOCATE(fullfld)
+ IF ( lmap2lima .AND. ALLOCATED(lima_storage) ) DEALLOCATE(lima_storage)
+
 
  !
  ! Find corresponding u and v and rotate them 
  !
 
- ALLOCATE(uout(intpgeo%nlon,intpgeo%nlat),        &
-          vout(intpgeo%nlon,intpgeo%nlat))
+ IF ( .NOT. latmkey_only ) THEN
 
- J_LOOP : DO j=1,nreadkey
+   ALLOCATE(uout(intpgeo%nlon,intpgeo%nlat), &
+            vout(intpgeo%nlon,intpgeo%nlat))
+
+   J_LOOP : DO j=1,nreadkey
 
     IF ( readkey(j)%faname(5:) == 'WIND.U.PHYS' .AND.    &
          readkey(j)%levtype    == 'hybrid'      .AND.    &
@@ -494,9 +512,11 @@ SUBROUTINE any2harm(infile,outfile)
 
     ENDIF
 
- ENDDO J_LOOP
+   ENDDO J_LOOP
 
- DEALLOCATE(uout,vout)
+   DEALLOCATE(uout,vout)
+
+ ENDIF
 
  !
  ! Make sure we don't waste time on vertical interpolation
@@ -504,13 +524,14 @@ SUBROUTINE any2harm(infile,outfile)
  ! Check level 1 and assume the same for the other levels
  !
 
- surfkey%tri     = -1
- surfkey%pdtn    = -1
- surfkey%endstep = -1
- surfkey%member  = bdmember
 
  DO jj=5,npar_mlev
 
+   surfkey%tri       = -1
+   surfkey%pdtn      = -1
+   surfkey%endstep   = -1
+   surfkey%member    = bdmember
+   surfkey%faname    = mlevkey(jj)%faname   
    surfkey%shortname = mlevkey(jj)%shortname
    surfkey%pid       = mlevkey(jj)%pid
    surfkey%level     = ingeo%nlev
@@ -551,12 +572,20 @@ SUBROUTINE any2harm(infile,outfile)
 
     IF  ( readkey(j)%levtype /= 'hybrid' ) CYCLE
     IF  ( readkey(j)%level > outgeo%nlev ) CYCLE
+    IF  ( .NOT. readkey(j)%lwrite ) CYCLE
 
     DO i=1,max_atmkey
 
        IF ( readkey(j)%faname(5:) == TRIM(atmkey(i)%faname) ) THEN 
+          IF (printlev > 1 ) THEN
+            WRITE(6,*)'Modified:',readkey(j)%faname
+            WRITE(6,*)' minval:',MINVAL(allfld(:,:,j))
+          ENDIF
           allfld(:,:,j)  = MAX(0.0_jprb,allfld(:,:,j))
-          IF (printlev > 1 ) WRITE(6,*)'Modified:',readkey(j)%faname
+          IF (printlev > 1 ) THEN
+            WRITE(6,*)' range:',MINVAL(allfld(:,:,j)),' - ', &
+                                MAXVAL(allfld(:,:,j))
+          ENDIF
        ENDIF
 
     ENDDO
