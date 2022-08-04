@@ -12,7 +12,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : grib_api_key,geometry
  USE namelist_control, ONLY : mlevkey,printlev,nplev,plev,lpert,ne2ealg, &
-                              input_source,latmkey_only
+                              input_source 
  USE grib_api_list,    ONLY : soft_check_key,soft_check_key_name
  USE konstants,        ONLY : refpres,gravit
 
@@ -136,11 +136,6 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
                             i = i + 1
                      intpm(i) = mlevkey(ii)%intpm
           mlev_scain(:,:,:,i) = allfld(:,:,key%pos:key%pos + nlevin -1 )
-          IF ( printlev > 1 ) THEN
-           WRITE(6,*)key%shortname,mlevkey(ii)%faname,key%pos,key%pos + nlevin -1
-           WRITE(6,*)' range:',MINVAL(mlev_scain(:,:,:,i)),' - ', &
-                               MAXVAL(mlev_scain(:,:,:,i))
-          ENDIF
        ENDIF
 
     ENDDO
@@ -285,11 +280,6 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
        ELSE
           ! Copy for interpolation
           i = i + 1
-          IF ( printlev > 1 ) THEN
-           WRITE(6,*)key%shortname,mlevkey(ii)%faname,key%pos,key%pos + intpgeo%nlev -1
-           WRITE(6,*)' range:',MINVAL(mlev_scaout(:,:,:,i)),' - ', &
-                               MAXVAL(mlev_scaout(:,:,:,i))
-          ENDIF
           intpm(i) = mlevkey(ii)%intpm
           allfld(:,:,key%pos:key%pos + intpgeo%nlev -1 ) = mlev_scaout(:,:,:,i)
        ENDIF

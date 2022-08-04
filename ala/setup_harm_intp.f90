@@ -18,13 +18,12 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
                               afull,bfull,ahalf,bhalf, &
                               outgeo,output_format,    &
                               lnhdyn,lskip_surface,    &
-                              latmkey_only,            &
                               lqgp,order,              &
                               luse_any_sfc_time,       &
                               printlev, input_source,  &
                               ldemand_all_levels,      &
                               outkey,nplev,ext_bd_oro, &
-                              bdmember,lmap2lima
+                              bdmember
 
  USE grib_api_list,    ONLY : glist,soft_check_key,print_grib_api_key
  USE fa_and_grib,      ONLY : find_grb
@@ -106,7 +105,7 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
     ENDIF
  ENDIF
 
- IF ( lskip_surface .OR. latmkey_only ) THEN
+ IF ( lskip_surface ) THEN
 
     npar_surf_clim = 0
     npar_surf      = 0
@@ -348,8 +347,6 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
 
  readkey(iis:iie)%member = bdmember
 
- IF ( latmkey_only ) readkey(iis:iie)%lwrite = .FALSE.
-
  !
  ! Save postions of Surface orography and surface pressure
  ! Use it to change forecast length in the end
@@ -384,7 +381,6 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
    WRITE(6,*)'Surface pressure not found in input file'
    CALL abort
  ENDIF
- IF ( latmkey_only ) readkey(ii_ps)%lwrite = .FALSE.
 
 
  ! Set output date and time information if not set
@@ -419,10 +415,6 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
  'HUMI.SPECIFI'/)
   
  npar_mlev = 4
- IF ( latmkey_only ) THEN
-   mlevkey(1:4)%lwrite    = .FALSE.
-   mlevkey(1:2)%loptional = .TRUE.
- ENDIF
 
  !
  ! Extra scalar fields
@@ -444,7 +436,6 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
     mlevkey(npar_mlev+1:npar_mlev+2)%faname    = (/ &
     'PRESS.DEPART', &
     'VERTIC.DIVER'/)
-    IF ( latmkey_only ) mlevkey(npar_mlev+1:npar_mlev+2)%lwrite = .FALSE.
     npar_mlev = npar_mlev + 2
 
  ENDIF
@@ -461,16 +452,6 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
     IF ( atmkey(j)%shortname == '#' .AND. &
          atmkey(j)%pid       == -1        ) CYCLE
     npar_mlev = npar_mlev + 1
-    IF ( atmkey(j)%faname == '#' ) THEN
-       IF ( lmap2lima ) THEN
-          WRITE(ci,'(I3.3)')j
-          atmkey(j)%faname='DUMMY'//ci
-       ELSE
-         WRITE(6,*)'Please give a corresponding fa name for ',atmkey(j)%shortname
-         CALL abort
-       ENDIF
-    ENDIF
-    mlevkey(npar_mlev)%faname    = atmkey(j)%faname
 
     IF ( atmkey(j)%shortname /= '#' )THEN
        mlevkey(npar_mlev)%shortname = atmkey(j)%shortname
@@ -486,6 +467,11 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
        mlevkey(npar_mlev)%nnn = 0
     ENDIF
     mlevkey(npar_mlev)%intpm     = atmkey(j)%intpm
+    IF ( atmkey(j)%faname == '#' ) THEN
+       WRITE(6,*)'Please give a corresponding fa name for ',atmkey(j)%shortname
+       CALL abort
+    ENDIF
+    mlevkey(npar_mlev)%faname    = atmkey(j)%faname
     mlevkey(npar_mlev)%loptional = .TRUE.
 
  ENDDO
@@ -516,11 +502,6 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
        readkey(iis)%level     = i
        readkey(iis)%levtype   = TRIM(clevtype)
        readkey(iis)%loptional = mlevkey(j)%loptional
-       IF ( i > outgeo%nlev ) THEN
-         readkey(iis)%lwrite  = .FALSE.
-       ELSE
-         readkey(iis)%lwrite  = mlevkey(j)%lwrite
-       ENDIF
        readkey(iis)%tri       = readkey(ii_ps)%tri
        readkey(iis)%member    = readkey(ii_ps)%member
 
@@ -601,7 +582,6 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
    WRITE(6,*)'Orography not found in input file'
    CALL abort
  ENDIF
- IF ( latmkey_only ) readkey(ii_geo)%lwrite = .FALSE.
 
  IF ( luse_any_sfc_time ) THEN
     !

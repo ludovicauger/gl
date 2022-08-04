@@ -232,8 +232,6 @@ MODULE grib_api_list
      t%levtype   == g(i)%levtype  .AND.  &
      t%level     == g(i)%level    )
 
-     IF ( .NOT. found ) cycle CHECK
-
      IF ( t%shortname /= 'unknown' .AND. &
           t%shortname /= '#' ) THEN
       found = ( found .AND.                &
@@ -250,26 +248,18 @@ MODULE grib_api_list
       CALL abort
      ENDIF
 
-     IF ( .NOT. found ) cycle CHECK
-
      SELECT CASE(g(i)%gv)
        CASE(1)
          found = ( found .AND.                &
          (t%tri       == g(i)%tri      .OR.   &
           t%tri       == -1            .OR.   &
              -1       == g(i)%tri ) )
-         found = ( found .AND.                &
-         (t%t2v       == g(i)%t2v      .OR.   &
-          t%t2v       == -1            .OR.   &
-             -1       == g(i)%t2v ) )
        CASE(2)
          found = ( found .AND.                &
          (t%pdtn      == g(i)%pdtn     .OR.   &
           t%pdtn      == -1            .OR.   &
               -1      == g(i)%pdtn ) )
      END SELECT
-
-     IF ( .NOT. found ) cycle CHECK
 
      found = ( found .AND.                &
       (t%endstep    == g(i)%endstep  .OR.   &

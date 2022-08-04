@@ -41,8 +41,7 @@ MODULE fa_and_grib
                        pdep    = '(Pa)', &
                        hgt     = '(m)', &
                        effect  = '(W m-2)', &
-                       energy  = '(J m-2)', &
-                       m_3     = '(m-3)'
+                       energy  = '(J m-2)'
 
  CHARACTER(LEN=full_name_len), PARAMETER :: &
                        sfc     = 'surface', &
