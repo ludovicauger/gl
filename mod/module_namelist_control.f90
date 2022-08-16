@@ -1,7 +1,8 @@
 MODULE namelist_control
 
  USE glkind,           ONLY : jpim,jprb
- USE typez,            ONLY : geometry,grib_api_key,shortkey,trans
+ USE typez,            ONLY : geometry,grib_api_key,shortkey,trans, &
+                              map_over_lima
 
  IMPLICIT NONE
 
@@ -13,8 +14,9 @@ MODULE namelist_control
  INTEGER(KIND=jpim), PARAMETER :: maxl       = 200    ! Maximum number of levels to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: maxplev    = 100    ! Maximum number of pressure levels to be read from namelist
  INTEGER(KIND=jpim), PARAMETER :: maxp       = 10000  ! Maximum number of points to be read from namelist
- INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 15     ! Maximum number of extra fields in the
+ INTEGER(KIND=jpim), PARAMETER :: max_atmkey = 26     ! Maximum number of extra fields in the
                                                       ! atmosphere
+ INTEGER(KIND=jpim), PARAMETER :: max_lima_vars = 10  ! Maximum of lima fields to map to
  INTEGER(KIND=jpim), PARAMETER :: default_t2v= 253    ! Default table2Version, non negotiable
 
  ! Main prog
@@ -138,6 +140,7 @@ MODULE namelist_control
  LOGICAL :: luse_any_sfc_time  = .FALSE.   ! Copy date/time information for surface fields 
                                            ! from the input file. Allows more flexibility
  LOGICAL :: lskip_surface                  ! Skip surface fields in ECMWF boundary interpolation
+ LOGICAL :: latmkey_only                   ! Only output fields given in atmkey namelist part, for aerosol
  LOGICAL :: ldemand_all_levels             ! Allow missing top levels in ECMWF input file 
  LOGICAL :: lpert                          ! Prepare and add perturbation
  LOGICAL :: lpert_fail                     ! Fail if something goes wrong in
@@ -181,6 +184,8 @@ MODULE namelist_control
  LOGICAL :: lclear_spectral = .TRUE.       ! Clear spectral setup at the end of any2any
                                            ! Set to F will increase speed for multi FA input
 
+ LOGICAL :: lmap2lima = .FALSE.            ! CALL map2lima for aerosol output
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
@@ -204,6 +209,7 @@ MODULE namelist_control
  TYPE (grib_api_key)  :: outkey
  TYPE (trans)    :: user_trans(maxekey)
 
+ TYPE (map_over_lima) :: limap(max_lima_vars)
 
  namelist /naminterp/outgeo,order,                 &
            printlev,                               &
@@ -234,6 +240,7 @@ MODULE namelist_control
            loldtessel,                             &
            luse_any_sfc_time,                      &
            lskip_surface,                          &
+           latmkey_only,                           &
            ldemand_all_levels,                     &
            lpert,lpert_fail,                       &
            lmassage,lincr_to_bg,                   &
@@ -271,7 +278,8 @@ MODULE namelist_control
            ext_bd_oro,ext_bd_oro_file,             &
            adjust_sst_under_ice,cape_version,      &
            lclear_spectral,                        &
-           letkf,outgeofile,bdmember,ne2ealg
+           letkf,outgeofile,bdmember,ne2ealg,      &
+           lmap2lima,limap
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -321,8 +329,8 @@ MODULE namelist_control
   CALL init_grib_api_key(maxkey,readkey)
   CALL init_grib_api_key(maxkey,pppkey)
   CALL init_grib_api_key(maxekey,exclkey)
-   atmkey = shortkey('#','#',-1,-1,0,.FALSE.)
-  mlevkey = shortkey('#','#',-1,-1,0,.FALSE.)
+   atmkey = shortkey('#','#',-1,-1,0,.FALSE.,.TRUE.)
+  mlevkey = shortkey('#','#',-1,-1,0,.FALSE.,.TRUE.)
 
   mlevlist = -1
   plevlist = -1
@@ -346,6 +354,7 @@ MODULE namelist_control
 
   luse_any_sfc_time  = .FALSE.
   lskip_surface      = .FALSE.
+  latmkey_only       = .FALSE.
   ldemand_all_levels = .TRUE.
   lpert              = .FALSE.
   lpert_fail         = .TRUE.

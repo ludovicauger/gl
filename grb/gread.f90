@@ -29,7 +29,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
 
  ! Local
  INTEGER(KIND=jpim) :: i,j,iret,idx,igrib,ibitmap, &
-                       tri,pdtn,endstep,uotr
+                       tri,pdtn,endstep,uotr,t2v
 
  REAL(KIND=jprb)    :: tmp(nlon*nlat),gmisval
  CHARACTER(LEN=10)  :: stepUnits
@@ -63,6 +63,9 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
       IF ( glist(gid)%key(inkey%pos)%gv == 1 ) THEN
          CALL grib_get(igrib,'timeRangeIndicator',tri)
          found =  ( tri == inkey%tri .OR. inkey%tri == -1 ) 
+         CALL grib_get(igrib,'table2Version',t2v)
+         found = (( t2v == inkey%t2v .OR. inkey%t2v == -1 ) &
+                  .AND. found )
       ELSE
          CALL grib_get(igrib,'productDefinitionTemplateNumber',pdtn)
          found = ( pdtn == inkey%pdtn .OR. inkey%pdtn == -1  )
@@ -92,6 +95,8 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
        CALL grib_get(igrib,'values',fld)
        CALL grib_get(igrib,'bitmapPresent',ibitmap)
 
+       IF (printlev > 0 ) CALL print_grib_api_key('Read: ',glist(gid)%key(inkey%pos))
+
        ! Check for a bitmap
        IF ( ibitmap == 1 ) THEN
           CALL grib_get(igrib,'missingValue',gmisval)
@@ -100,6 +105,7 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
        fieldread = .TRUE.
       ELSEIF( i > 1 ) THEN
        WRITE(6,*)'Second identical field found'
+       CALL print_grib_api_key('Duplicate: ',glist(gid)%key(inkey%pos))
        CALL abort
       ENDIF
 

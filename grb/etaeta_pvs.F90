@@ -4,7 +4,7 @@ SUBROUTINE etaeta_pvs(nx,ny,nsca, &
      &                delx,dely, &
      &                nzin,afin,bfin,fisin,psin,tin,uin,vin,qin,scain, &
      &                nz,  af,  bf,  fis,  ps,  t,  u,  v,  q,  sca, &
-     &                lprint,iprint,jprint,lunprn)
+     &                lprint,iprint,jprint,lunprn,dowind)
 
 USE glkind,     ONLY : jpim,jprb
 USE konstants,  ONLY : RAIR,EPSILO,PI,TLAPSE,GRAVIT
@@ -34,7 +34,7 @@ REAL(KIND=jprb), intent(out) :: ps(nx,ny), &
      &                v(nx,ny,nz), &
      &                q(nx,ny,nz), &
      &              sca(nx,ny,nz,nsca)
-LOGICAL, intent(in) :: lprint
+LOGICAL, intent(in) :: lprint,dowind
 INTEGER(KIND=jpim), intent(in) :: iprint,jprint,lunprn
 !
 !-----------------------------------------------------------------------
@@ -156,11 +156,15 @@ if ( lprint ) THEN
    WRITE(lunprn,*)' BHIN=',(bhin(k),k=1,nzin+1)
    WRITE(lunprn,*)' AH=  ',(ah(k),  k=1,nz+1)
    WRITE(lunprn,*)' BH=  ',(bh(k),  k=1,nz+1)
+   WRITE(lunprn,*)' FISIN=',fisin(iprint,jprint)
    WRITE(lunprn,*)' PSIN=',psin(iprint,jprint)
    WRITE(lunprn,*)' UIN=',(uin(iprint,jprint,k),k=1,nzin)
    WRITE(lunprn,*)' VIN=',(vin(iprint,jprint,k),k=1,nzin)
    WRITE(lunprn,*)' TIN=',(tin(iprint,jprint,k),k=1,nzin)
    WRITE(lunprn,*)' QIN=',(qin(iprint,jprint,k),k=1,nzin)
+   do jsca=1,nsca
+     WRITE(lunprn,*)jsca,' SCAIN=',(scain(iprint,jprint,k,jsca),k=1,nzin)
+   enddo
 endif
 !
 !* Step 0. Fill missing data if ldemand_all_levels=F
@@ -401,6 +405,9 @@ if( lprint ) THEN
    WRITE(lunprn,*)' V=',(v(iprint,jprint,k),k=1,nz)
    WRITE(lunprn,*)' T=',(t(iprint,jprint,k),k=1,nz)
    WRITE(lunprn,*)' Q=',(q(iprint,jprint,k),k=1,nz)
+   do jsca=1,nsca
+     WRITE(lunprn,*)jsca,' SCA=',(sca(iprint,jprint,k,jsca),k=1,nz)
+   enddo
 endif
 call system_clock(icnt2)
 write(lunprn,*)'Vertical interpolation/integration took:',(icnt2-icnt1)/real(icnt_rate),' seconds'
@@ -417,12 +424,12 @@ fgv(1:dimx,1:dimy) = ZERO
 !!call smooth_field(nx,ny,1,1._jprb,zvdpsum)
 ! Start preparing right hand side
 !$omp parallel do private(i,j)
-do j=2,ny-1
+ do j=2,ny-1
    do i=2,nx-1
       fgu(i,j) = zudpsum(i,j)/zwisum
       fgv(i,j) = zvdpsum(i,j)/zwisum
    enddo
-enddo
+ enddo
 !$omp end parallel do
 ! Transform to spectral space and solve the equations there
 call gps(fsu,nspec,fgu,dimx,dimy)
@@ -455,14 +462,14 @@ do jn=0,truncy
          fsv(isp+3) =  zn*fsl2
       endif
    enddo
-enddo
+ enddo
 !$omp end parallel do
 ! Back to gridpoint space
 call spg(fsu,nspec,fgu,dimx,dimy)
 call spg(fsv,nspec,fgv,dimx,dimy)
 ! Finally add the wind increments (distributed over layers)
 !$omp parallel do private(i,j,k,zdp)
-do j=2,ny-1
+ do j=2,ny-1
    do i=2,nx-1
       do k=ktop,nz
          zdp = zdak(k) + zdbk(k)*ps(i,j)
@@ -470,7 +477,7 @@ do j=2,ny-1
          v(i,j,k) = v(i,j,k) + zwi(k)*fgv(i,j)/zdp
       enddo
    enddo
-enddo
+ enddo
 !$omp end parallel do
 if( lprint ) THEN
    WRITE(lunprn,*)' Ucorr=',(u(iprint,jprint,k),k=1,nz)

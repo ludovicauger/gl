@@ -1148,3 +1148,73 @@
          table2Version = 253 ;
          indicatorOfParameter = 239 ;
         }
+#Sea Salt Aerosol (0.03 - 0.5 um) Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 1 ;
+            }
+#Sea Salt Aerosol (0.5 - 5 um) Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 2 ;
+            }
+#Sea Salt Aerosol (5 - 20 um) Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 3 ;
+            }
+#Dust Aerosol (0.03 - 0.55 um) Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 4 ;
+            }
+#Dust Aerosol (0.55 - 0.9 um) Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 5 ;
+            }
+#Dust Aerosol (0.9 - 20 um) Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 6 ;
+            }
+#Hydrophilic Organic Matter Aerosol Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 7 ;
+            }
+#Hydrophobic Organic Matter Aerosol Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 8 ;
+            }
+#Hydrophilic Black Carbon Aerosol Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 9 ;
+            }
+#Hydrophobic Black Carbon Aerosol Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 10 ;
+            }
+#Sulphate Aerosol Mixing Ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 11 ;
+            }
+#Nitrate fine mode aerosol mass mixing ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 247 ;
+            }
+#Nitrate coarse mode aerosol mass mixing ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 248 ;
+            }
+#Ammonium aerosol mass mixing ratio
+'kg kg**-1' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 249 ;
+            }
