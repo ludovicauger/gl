@@ -208,6 +208,15 @@ SUBROUTINE any2any(infile,outfile)
  CALL setup_readkey(fid,nreadkey,npppkey,do_plev)
 
  !
+ ! Only output if there is input data
+ !
+
+ IF (nreadkey + npppkey == 0) THEN
+   IF ( printlev > 0 ) WRITE(6,*)'No input data found..'
+   RETURN
+ ENDIF
+
+ !
  ! Check if we can do this cheap
  ! low_mem = T means we write every field 
  ! once it's read
