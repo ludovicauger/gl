@@ -72,7 +72,9 @@ MODULE cadre
   INTEGER :: ierr
 
   IF ( fa_com_default_init ) CALL free_fa(fa_com_default,ierr)
+#ifdef FIXME
   IF ( lficom_default_init ) CALL free_lfi(lficom_default,ierr)
+#endif
 
   fa_com_default_init = .FALSE.
   lficom_default_init = .FALSE.
