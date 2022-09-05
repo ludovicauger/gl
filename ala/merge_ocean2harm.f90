@@ -126,7 +126,7 @@ END INTERFACE merge_roms
    WRITE(*,*) "Merge model is set to "//TRIM(merge_ocean_models(imerge_model))//" but no filename found"
 
    SELECT CASE (TRIM(merge_ocean_models(imerge_model)))
-     CASE("IFS")
+   CASE("ifs","IFS")
 
        CALL MERGE_IFS(merge_ocean_files(imerge_model),nreadkey,intpgeo,outgeo,allfld,seamap)
 
@@ -137,6 +137,10 @@ END INTERFACE merge_roms
                                  intpgeo,outgeo, &
                                  nreadkey,allfld,seamap, &
                                  ksst,kice)
+     CASE("ARO","aro","SURFEX")
+
+       CALL MERGE_SURFEX(merge_ocean_files(imerge_model),nreadkey,intpgeo,outgeo,allfld,seamap)
+
 
 #ifdef USE_NETCDF
      CASE("ROMS")
