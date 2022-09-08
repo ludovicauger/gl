@@ -294,6 +294,13 @@
        ENDDO
       ENDDO LEV_LOOP
      ENDIF
+
+     ! CANARI in CY46 produces crap
+     IF ( ANY ( t(:,:,:) < 100.0_jprb) .OR. &
+          ANY ( t(:,:,:) > 400.0_jprb) ) THEN
+          t(:,:,:) = err_ind
+     ENDIF
+
     ENDIF
 
     !
@@ -321,6 +328,13 @@
       IF ( key%pos /= -1 ) THEN
         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
         t(:,:,nlev) = fldwrk(1:nx,1:ny)
+
+        ! CANARI in CY46 produces crap
+        IF ( ANY ( t(:,:,nlev) < 100.0_jprb) .OR. &
+             ANY ( t(:,:,nlev) > 400.0_jprb) ) THEN
+             t(:,:,nlev) = err_ind
+        ENDIF
+
         CALL print_grib_api_key('Found:',key)
       ELSE
         t(:,:,nlev) = err_ind
