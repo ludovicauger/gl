@@ -163,11 +163,6 @@ PROGRAM gl
     CASE('-l')
        input_format = 'LFI'
 
-    CASE('-sst')
-       action='SST'
-       i = i+1
-       CALL getarg(i,input_source)
-
      CASE('-sst3')
        action='MERGE_SST'
        found_file = .TRUE.
@@ -342,24 +337,13 @@ PROGRAM gl
 
     CALL any2harm(infile,outfile)
 
- CASE('SST')
-
-    !
-    ! Interpolation of ECMWF SST and SIC with Land Sea Mask
-    !
-    WRITE(6,*)
-    WRITE(6,*)'Interpolation of ECMWF SST and SIC with Land Sea Mask  '
-    WRITE(6,*)
-
-    CALL ec2ald_sst(infile,outfile)
-
  CASE('MERGE_SST')
 
     !
-    ! Interpolation and merging of ECMWF SST and SIC with possibly more data sources using Land Sea Mask
+    ! Interpolation and merging of external SST and SIC using Land Sea Mask
     !
     WRITE(6,*)
-    WRITE(6,*)'Interpolation and merging of ECMWF SST and SIC with possibly more data sources using Land Sea Mask  '
+    WRITE(6,*)'Interpolation and merging of external SST and SIC using Land Sea Mask  '
     WRITE(6,*)
 
     CALL merge_ocean2harm(outfile)

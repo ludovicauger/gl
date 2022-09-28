@@ -10,7 +10,7 @@ SUBROUTINE merge_surfex(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
 
  USE glkind,         ONLY : jpim,jprb
  USE typez,          ONLY : geometry,grib_api_key
- USE grib_api_list,  ONLY : glist, init_grib_api_key
+ USE grib_api_list,  ONLY : glist, init_grib_api_key,lgribprint,lgribinfo
  USE interpol,       ONLY : setup_interpol,setup_weights,interpolate, &
                             missing_data
  USE namelist_control, ONLY : order,printlev,rmisval,                 &
@@ -52,11 +52,17 @@ SUBROUTINE merge_surfex(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  ! Open infile in order to get geometry and fill file index
  !
 
+
+ lgribprint = .FALSE.
+ lgribinfo  = .FALSE.
+ gid = -1
+ input_format = 'FA'
+ use_saved_cadre = .FALSE.
+
  WRITE(6,*)
  WRITE(6,*)'This is the SURFEX SST converter'
- input_format='FA'
- gid = -1
- use_saved_cadre = .FALSE.
+ WRITE(6,'(2A)')'Open:',TRIM(infile)
+
  CALL aopen(gid,infile)
 
  ! Copy geometric information
@@ -93,8 +99,8 @@ SUBROUTINE merge_surfex(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  kice=1
  ksst=2
 
- DO j=1,nsfxkey                                                                
-                                                                               
+ DO j=1,nsfxkey
+
     !                                  
     ! Read from file                                                            
     !                                                                           
@@ -203,13 +209,6 @@ DO j = 1,2
    WHERE( .NOT. seamap ) 
      sfxfld(1:intpgeo%nlon,1:intpgeo%nlat,jj) = missing_data
    ENDWHERE
-
-   !CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
-   !                   sfxfld(intpgeo%nlon,intpgeo%nlat,jj),&
-   !                   missing_data,fmin,fmean,fmax,fstd,.TRUE.)
-   !
-   !WRITE(6,*)'After filling missing data'
-   !WRITE(6,*)' FMIN =', fmin, ' FMEAN =', fmean, ' FMAX =', fmax
 
  ENDDO
 
