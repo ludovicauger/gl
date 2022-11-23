@@ -10,8 +10,9 @@ CC      := cc -g -m64 -fopenmp
 CCFLAGS := -O0 -g  $(MACHINECPP) 
 
 # Fortran
-FC := ifort -g -qopenmp 
-MYFCFLAGS := -O2
+FC := ifort -g 
+MYFCFLAGS := -c -convert big_endian -assume byterecl -align array64byte,all -traceback -fpic -qopenmp -qopenmp-threadprivate compat -fp-model source -qopt-report=5 -qopt-report-phase=vec -ftz -diag-disable=remark,cpu-dispatch
+
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -67,7 +68,7 @@ GRIBLIB := $(ECCODES_LIB) $(EMOSLIB)
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDF4_INCLUDE)
-CPPFLAGS := $(NETCDFFLAG) $(NETCDF4_INCLUDE) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
+CPPFLAGS := $(NETCDFFLAG) $(NETCDF4_INCLUDE) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DWITH_FFTW
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90

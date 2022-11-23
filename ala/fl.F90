@@ -86,8 +86,9 @@ SUBROUTINE fl(fid)
  IF (glist(fid)%allocated) DEALLOCATE(glist(fid)%key)
  ALLOCATE(glist(fid)%key(knrec-hnrec))
 
- CALL lficas(iret,klun,startrec,ilen,ipos,.TRUE.) 
- CALL lficap(iret,klun,startrec,ilen,ipos,.FALSE.) 
+ ! Start from the beginning again 
+ startrec='CADRE-DIMENSIONS'
+ CALL lfinfo(iret,klun,startrec,ilen,ipos)
 
  !
  ! Check if we have any special surfex records
@@ -95,6 +96,7 @@ SUBROUTINE fl(fid)
  !
 
  has_surfex_info = .FALSE.
+ startrec_fbuf=startrec
  SURFEX_SEARCH : DO
 
    CALL lficas(iret,klun,startrec_fbuf,ilen,ipos,.TRUE.) 
@@ -216,6 +218,7 @@ SUBROUTINE fl(fid)
  !
  ! Find the starting point for our search
  !
+ startrec='CADRE-DIMENSIONS'
  CALL lfinfo(iret,klun,startrec,ilen,ipos)
 
  key%gv = 1
@@ -225,7 +228,7 @@ SUBROUTINE fl(fid)
    CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
    IF ( ilen == 0 ) EXIT SCAN_FILE
 
-   IF ( cname(1:10) == 'SFX._FBUF_' ) THEN
+   IF ( cname(1:10) == 'SFX._FBUF_' .OR. skip_me(cname) ) THEN
      CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) 
      CYCLE SCAN_FILE
    ENDIF
@@ -370,5 +373,41 @@ SUBROUTINE fl(fid)
  IF (ALLOCATED(wrk2)) DEALLOCATE(wrk2)
 
  RETURN
+
+ CONTAINS
+
+ ! ----------------------------------------------------------------------------
+ ! ----------------------------------------------------------------------------
+ ! ----------------------------------------------------------------------------
+
+ LOGICAL FUNCTION skip_me(cname)
+
+   IMPLICIT NONE
+   CHARACTER(LEN=*), INTENT(IN) :: cname
+
+   SELECT CASE(TRIM(cname))
+     CASE('CADRE-DIMENSIONS')
+      skip_me = .TRUE.
+     CASE('CADRE-FRANKSCHMI')
+      skip_me = .TRUE.
+     CASE('CADRE-REDPOINPOL')
+      skip_me = .TRUE.
+     CASE('CADRE-SINLATITUD')
+      skip_me = .TRUE.
+     CASE('CADRE-FOCOHYBRID')
+      skip_me = .TRUE.
+     CASE('ALD','CADRE.STANDARD.E','CADRE.CLIM','FULLPOS','Const.Clim.Surfa')
+      skip_me = .TRUE.
+     CASE('ARP')
+      skip_me = .TRUE.
+     CASE('DATX-DES-DONNEES')
+      skip_me = .TRUE.
+     CASE('DATE-DES-DONNEES')
+      skip_me = .TRUE.
+     CASE DEFAULT
+      skip_me = .FALSE.
+   END SELECT
+
+   END FUNCTION skip_me
 
 END SUBROUTINE fl

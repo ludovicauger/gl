@@ -192,7 +192,7 @@ MODULE namelist_control
  CHARACTER(LEN=20) :: output_type = 'NEW'                 ! Type of output, NEW or APPEND
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
  CHARACTER(LEN=20) :: input_source = '#'                  ! Data source for LBC generation ( ECMWF/HIRLAM )
- CHARACTER(LEN=20) :: packingtype = 'ccsds_packing'
+ CHARACTER(LEN=20) :: packingtype = 'grid_ccsds'
  CHARACTER(LEN=50) :: ext_bd_oro_file = 'ext_oro'         ! File name for external boundary orography
 
  CHARACTER(LEN=1024),DIMENSION(5)  :: merge_ocean_files   ! File names of the ocean models to merge
@@ -529,6 +529,10 @@ MODULE namelist_control
 
  CALL low2up(input_format )
  CALL low2up(output_format)
+
+ IF ( lignore_shortname .AND. output_format == 'GRIB2' ) THEN
+    output_format = 'GRIB'
+ ENDIF
 
  END SUBROUTINE check_namelist
  

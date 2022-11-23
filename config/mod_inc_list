@@ -3,7 +3,8 @@ ifeq ($(IAL_BUILD),cmake)
 
  FAMOD := -I$(FAINC_PATH)/ifsaux-mod \
           -I$(FAINC_PATH)/surfex-boot-mod \
-          -I$(FAINC_PATH)/surfex-core-mod
+          -I$(FAINC_PATH)/surfex-core-mod \
+          -I$(FAINC_PATH)/ecfftw-mod
 
  FAINC := -I$(FAINC_PATH)/etrans-interface \
           -I$(FAINC_PATH)/trans-interface \
@@ -13,7 +14,8 @@ endif
 ifeq ($(IAL_BUILD),gmkpack)
 
  FAMOD := -I$(FAINC_PATH)/.include/ifsaux/modules \
-          -I$(FAINC_PATH)/.include/surfex/modules
+          -I$(FAINC_PATH)/.include/surfex/modules \
+          -I$(FAINC_PATH)/.include/ecfftw/modules
 
  FAINC := -I$(FAINC_PATH)/.include/etrans/headers \
           -I$(FAINC_PATH)/.include/trans/headers \

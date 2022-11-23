@@ -44,7 +44,7 @@ SUBROUTINE glopenfa(klun,infile,geo,key,knrec,hnrec)
 
    CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) !get next record name & length
 
-   IF (ilen == 0) RETURN
+   IF (ilen == 0) EXIT
 
    SELECT CASE (TRIM(cname))
 
@@ -96,7 +96,7 @@ SUBROUTINE glopenfa(klun,infile,geo,key,knrec,hnrec)
       CALL lfilas(iret,klun,cname,icad7,ilen)  !read it
       hnrec = hnrec + 1
    CASE DEFAULT
-      EXIT
+      CALL lficas(iret,klun,cname,ilen,ipos,.TRUE.) !get next record name & length
    END SELECT
 
  ENDDO HEADER_LOOP
