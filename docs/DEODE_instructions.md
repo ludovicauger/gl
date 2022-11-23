@@ -2,7 +2,6 @@
 
 gl -h
 
-# List a GRIB file
 # List a FA file
 
 gl -l FAFILE [-m] [-g]
