@@ -76,6 +76,10 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  IF ( outkey%tmember /= -1  ) inkey%tmember   = outkey%tmember
  IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
 
+ IF ( ogeo%scani_pos /= 1 .OR. ogeo%scanj_pos /= 1 ) &
+    CALL swap_out_field(ogeo%scani_pos,ogeo%scanj_pos,   &
+                        ogeo%nlon,ogeo%nlat,ofld)
+
  OUTPUT : SELECT CASE(TRIM(otype))
 
   CASE('GRIB','GRIB1')

@@ -12,7 +12,7 @@
 #
 
 ARCH=redhat7.gfortran.openmpi
-PROJLIST="gribex ifsaux algor trans etrans mse biper mpi_serial"
+PROJLIST="surfex gribex ifsaux algor trans etrans mse biper mpi_serial"
 
 # Default values
 HELP=false
@@ -229,11 +229,14 @@ if [ "$DOINSTALL" == "true" ]; then
              ifsaux/module/fa_mod.mod ifsaux/module/lfimod.mod \
              ifsaux/module/lfi_precision.mod ifsaux/module/parkind1.mod \
              ifsaux/module/yomgstats.mod \
+             surfex/module/modi_handle_err.mod surfex/SURFEX/modd_surf_par.mod \
              | tar xC ${TGTDIR}
 
     # Create the required links to module files
     cd ${TGTDIR}/.modpath
     ln -sf ../ifsaux/module/*.mod .
+    ln -sf ../surfex/module/*.mod .
+    ln -sf ../surfex/SURFEX/*.mod .
 
     cd ${HARMONIE_SRC}/../install/lib
 

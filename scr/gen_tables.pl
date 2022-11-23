@@ -175,6 +175,7 @@ for my $conf (@ARGV) {
             'level','stepType','typeOfFirstFixedSurface','typeOfSecondFixedSurface',
             'scaleFactorOfFirstFixedSurface',
             'scaledValueOfFirstFixedSurface',
+	    'is_aerosol','aerosolType',
             'typeOfStatisticalProcessing') ;
     foreach $test (@test) {
      if ( exists($harmonie{$key}{$test}) ) {
@@ -276,6 +277,7 @@ sub write_grib2() {
    @test =('level','stepType','typeOfSecondFixedSurface',
            'scaleFactorOfFirstFixedSurface',
            'scaledValueOfFirstFixedSurface',
+	   'is_aerosol','aerosolType',
            'typeOfStatisticalProcessing','typeOfFirstFixedSurface') ;
    foreach $test (@test) {
     if ( exists($grib2{$key}{$test}) ) {

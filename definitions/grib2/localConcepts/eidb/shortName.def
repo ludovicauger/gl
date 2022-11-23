@@ -59,6 +59,152 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Sea Salt Aerosol (0.03 - 0.5 um) Mixing Ratio
+'aermr01' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 1 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Sea Salt Aerosol (0.5 - 5 um) Mixing Ratio
+'aermr02' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 2 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Sea Salt Aerosol (5 - 20 um) Mixing Ratio
+'aermr03' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 3 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Dust Aerosol (0.03 - 0.55 um) Mixing Ratio
+'aermr04' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 4 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Dust Aerosol (0.55 - 0.9 um) Mixing Ratio
+'aermr05' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 5 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Dust Aerosol (0.9 - 20 um) Mixing Ratio
+'aermr06' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 6 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Hydrophilic Organic Matter Aerosol Mixing Ratio
+'aermr07' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 7 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Hydrophobic Organic Matter Aerosol Mixing Ratio
+'aermr08' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 8 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Hydrophilic Black Carbon Aerosol Mixing Ratio
+'aermr09' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 9 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Hydrophobic Black Carbon Aerosol Mixing Ratio
+'aermr10' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 10 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Sulphate Aerosol Mixing Ratio
+'aermr11' = {
+         discipline = 192 ;
+         parameterCategory = 210 ;
+         parameterNumber = 11 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Nitrate fine mode aerosol mass mixing ratio
+'aermr16' = {
+         discipline = 0 ;
+         parameterCategory = 20 ;
+         parameterNumber = 2 ;
+         is_aerosol = 1 ;
+         aerosolType = 65534 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Nitrate coarse mode aerosol mass mixing ratio
+'aermr17' = {
+         discipline = 0 ;
+         parameterCategory = 20 ;
+         parameterNumber = 2 ;
+         is_aerosol = 1 ;
+         aerosolType = 65533 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Ammonium aerosol mass mixing ratio
+'aermr18' = {
+         discipline = 0 ;
+         parameterCategory = 20 ;
+         parameterNumber = 2 ;
+         is_aerosol = 1 ;
+         aerosolType = 62003 ;
+         centre = 233 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #Surface aerosol sea
 'aers' = {
          discipline = 0 ;
@@ -2097,149 +2243,3 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
-#Sea Salt Aerosol (0.03 - 0.5 um) Mixing Ratio
-'aermr01' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 1 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Sea Salt Aerosol (0.5 - 5 um) Mixing Ratio
-'aermr02' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 2 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Sea Salt Aerosol (5 - 20 um) Mixing Ratio
-'aermr03' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 3 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Dust Aerosol (0.03 - 0.55 um) Mixing Ratio
-'aermr04' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 4 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Dust Aerosol (0.55 - 0.9 um) Mixing Ratio
-'aermr05' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 5 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Dust Aerosol (0.9 - 20 um) Mixing Ratio
-'aermr06' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 6 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Hydrophilic Organic Matter Aerosol Mixing Ratio
-'aermr07' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 7 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Hydrophobic Organic Matter Aerosol Mixing Ratio
-'aermr08' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 8 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Hydrophilic Black Carbon Aerosol Mixing Ratio
-'aermr09' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 9 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Hydrophobic Black Carbon Aerosol Mixing Ratio
-'aermr10' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 10 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Sulphate Aerosol Mixing Ratio
-'aermr11' = {
-         discipline = 192 ;
-         parameterCategory = 210 ;
-         parameterNumber = 11 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-            }
-#Nitrate fine mode aerosol mass mixing ratio
-'aermr16' = {
-         discipline = 0 ;
-         parameterCategory = 20 ;
-         parameterNumber = 2 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-         is_aerosol = 1 ;
-         aerosolType = 65534 ;
-            }
-#Nitrate coarse mode aerosol mass mixing ratio2
-'aermr17' = {
-         discipline = 0 ;
-         parameterCategory = 20 ;
-         parameterNumber = 2 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-         is_aerosol = 1 ;
-         aerosolType = 65533 ;
-            }
-#Ammonium aerosol mass mixing ratio
-'aermr18' = {
-         discipline = 0 ;
-         parameterCategory = 20 ;
-         parameterNumber = 2 ;
-         centre = 233 ;
-         editionNumber = 2 ;
-         interpretationOfNumberOfPoints = 0 ;
-         subCentre = 255 ;
-         is_aerosol = 1 ;
-         aerosolType = 62003 ;
-            }

@@ -6,10 +6,11 @@
 !         CHARACTER(LEN=clen) :: cpar =' '            ! FA prefix for fanion
 !         CHARACTER(LEN=clen) :: ctyp =' '            ! FA suffix for fanion
 !         INTEGER(KIND=jpim)             :: flev = 1  ! FA level  for fanion
-!         INTEGER(KIND=jpim)             :: tab = 0   ! GRIB table
-!         INTEGER(KIND=jpim)             :: par = 0   ! GRIB parameter
-!         INTEGER(KIND=jpim)             :: lev = 0   ! GRIB level
-!         INTEGER(KIND=jpim)             :: typ = 0   ! GRIB type
+!         INTEGER(KIND=jpim)             :: t2v = 0   ! GRIB table
+!         INTEGER(KIND=jpim)             :: pid = -1  ! GRIB parameter
+!         INTEGER(KIND=jpim)             :: level = 0 ! GRIB level
+!         CHARACTER(LEN=30)              :: levtype = '#'  ! GRIB typeOfLevel
+!         INTEGER(KIND=jpim)             :: tri = 0   ! GRIB timeRangeIndicator
 !         CHARACTER(LEN=full_name_len)   :: txt =' '  ! Description
 !         CHARACTER(LEN=clen)            :: unit =' ' ! Unit
 ! END TYPE trans 

@@ -41,14 +41,24 @@ SUBROUTINE prep_grib2(gid,key,geo)
   CALL grib_set(gid,'dataTime'            ,key%time      )
 
   ! Set geometry and scanning direction
-  CALL grib_set(gid,'iScansPositively',1)
-  CALL grib_set(gid,'jScansPositively',1)
+  CALL grib_set(gid,'iScansPositively',geo%scani_pos)
+  CALL grib_set(gid,'jScansPositively',geo%scanj_pos)
   CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
 
-  CALL grib_set(gid,'longitudeOfFirstGridPointInDegrees',geo%west  )
-  CALL grib_set(gid,'latitudeOfFirstGridPointInDegrees' ,geo%south )
-  CALL grib_set(gid,'longitudeOfLastGridPointInDegrees' ,geo%east  )
-  CALL grib_set(gid,'latitudeOfLastGridPointInDegrees'  ,geo%north )
+  IF ( geo%scani_pos == 1 ) THEN
+    CALL grib_set(gid,'longitudeOfFirstGridPointInDegrees',geo%west  )
+    CALL grib_set(gid,'longitudeOfLastGridPointInDegrees' ,geo%east  )
+  ELSE
+    CALL grib_set(gid,'longitudeOfFirstGridPointInDegrees',geo%east  )
+    CALL grib_set(gid,'longitudeOfLastGridPointInDegrees' ,geo%west  )
+  ENDIF
+  IF ( geo%scanj_pos == 1 ) THEN 
+    CALL grib_set(gid,'latitudeOfFirstGridPointInDegrees' ,geo%south )
+    CALL grib_set(gid,'latitudeOfLastGridPointInDegrees'  ,geo%north )
+  ELSE
+    CALL grib_set(gid,'latitudeOfFirstGridPointInDegrees' ,geo%north )
+    CALL grib_set(gid,'latitudeOfLastGridPointInDegrees'  ,geo%south )
+  ENDIF
   CALL grib_set(gid,'Nx'                                ,geo%nlon  )
   CALL grib_set(gid,'Ny'                                ,geo%nlat  )
   CALL grib_set(gid,'shapeOfTheEarth'                   ,6         )

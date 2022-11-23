@@ -34,6 +34,76 @@
          table2Version = 253 ;
          indicatorOfParameter = 252 ;
         }
+#Sea Salt Aerosol (0.03 - 0.5 um) Mixing Ratio
+'aermr01' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 1 ;
+        }
+#Sea Salt Aerosol (0.5 - 5 um) Mixing Ratio
+'aermr02' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 2 ;
+        }
+#Sea Salt Aerosol (5 - 20 um) Mixing Ratio
+'aermr03' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 3 ;
+        }
+#Dust Aerosol (0.03 - 0.55 um) Mixing Ratio
+'aermr04' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 4 ;
+        }
+#Dust Aerosol (0.55 - 0.9 um) Mixing Ratio
+'aermr05' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 5 ;
+        }
+#Dust Aerosol (0.9 - 20 um) Mixing Ratio
+'aermr06' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 6 ;
+        }
+#Hydrophilic Organic Matter Aerosol Mixing Ratio
+'aermr07' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 7 ;
+        }
+#Hydrophobic Organic Matter Aerosol Mixing Ratio
+'aermr08' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 8 ;
+        }
+#Hydrophilic Black Carbon Aerosol Mixing Ratio
+'aermr09' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 9 ;
+        }
+#Hydrophobic Black Carbon Aerosol Mixing Ratio
+'aermr10' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 10 ;
+        }
+#Sulphate Aerosol Mixing Ratio
+'aermr11' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 11 ;
+        }
+#Nitrate fine mode aerosol mass mixing ratio
+'aermr16' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 247 ;
+        }
+#Nitrate coarse mode aerosol mass mixing ratio
+'aermr17' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 248 ;
+        }
+#Ammonium aerosol mass mixing ratio
+'aermr18' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 249 ;
+        }
 #Surface aerosol sea
 'aers' = {
          table2Version = 253 ;
@@ -1148,73 +1218,3 @@
          table2Version = 253 ;
          indicatorOfParameter = 239 ;
         }
-#Sea Salt Aerosol (0.03 - 0.5 um) Mixing Ratio
-'aermr01' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 1 ;
-            }
-#Sea Salt Aerosol (0.5 - 5 um) Mixing Ratio
-'aermr02' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 2 ;
-            }
-#Sea Salt Aerosol (5 - 20 um) Mixing Ratio
-'aermr03' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 3 ;
-            }
-#Dust Aerosol (0.03 - 0.55 um) Mixing Ratio
-'aermr04' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 4 ;
-            }
-#Dust Aerosol (0.55 - 0.9 um) Mixing Ratio
-'aermr05' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 5 ;
-            }
-#Dust Aerosol (0.9 - 20 um) Mixing Ratio
-'aermr06' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 6 ;
-            }
-#Hydrophilic Organic Matter Aerosol Mixing Ratio
-'aermr07' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 7 ;
-            }
-#Hydrophobic Organic Matter Aerosol Mixing Ratio
-'aermr08' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 8 ;
-            }
-#Hydrophilic Black Carbon Aerosol Mixing Ratio
-'aermr09' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 9 ;
-            }
-#Hydrophobic Black Carbon Aerosol Mixing Ratio
-'aermr10' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 10 ;
-            }
-#Sulphate Aerosol Mixing Ratio
-'aermr11' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 11 ;
-            }
-#Nitrate fine mode aerosol mass mixing ratio
-'aermr16' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 247 ;
-            }
-#Nitrate coarse mode aerosol mass mixing ratio
-'aermr17' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 248 ;
-            }
-#Ammonium aerosol mass mixing ratio
-'aermr18' = {
-         table2Version = 210 ;
-         indicatorOfParameter = 249 ;
-            }

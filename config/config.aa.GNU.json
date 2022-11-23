@@ -7,7 +7,6 @@
     , {"pkg":"tcmalloc","dummy":true}
     , {"pkg":"bfd",     "raw_lib":{"include":null, "lib_directory":null, "lib":["-lbfd", "-liberty", "-lz"]}}
     , {"pkg":"rt",      "raw_lib":{"include":null, "lib_directory":null, "lib":["-lrt"]}}
-    , {"pkg":"fftw3",   "dummy":true}
     , {"pkg":"LAPACK",  "dummy":true}
 
     , {"pkg":"eccodes", "use_cmake_config":true}

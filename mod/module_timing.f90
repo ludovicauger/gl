@@ -2,7 +2,7 @@ MODULE timing
 
 IMPLICIT NONE
 
-INTEGER, PARAMETER :: maxtiming                 = 100
+INTEGER, PARAMETER :: maxtiming                 = 500
 INTEGER            :: timing_times(maxtiming,2) = 0
 INTEGER            :: numtiming                 = 0
 CHARACTER(LEN=25)  :: timing_names(maxtiming)   =''

@@ -170,7 +170,6 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 #endif
 
- ingeo   = glist(fid)%geo
  filegeo = glist(fid)%geo
 
  !
@@ -179,6 +178,7 @@ SUBROUTINE any2any(infile,outfile)
 
  lwrap = .FALSE.
  CALL adjust_area(fid,outgeo,lwrap)
+ ingeo = glist(fid)%geo
  CALL same_geo(ingeo,outgeo,1.e-6_jprb,geo_diff,rot_diff,spec_diff)
 
  lcrop = ANY((/istart,istop,jstart,jstop/) /= 0 )

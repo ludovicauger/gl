@@ -18,7 +18,8 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := $(MYFCFLAGS)
+LDFLAGS     := $(MYFCFLAGS) -lpthread -lz -lrt -ldl -lm
+MYFCFLAGS   := $(LDFLAGS)
 
 # AR
 AR      := ar
@@ -35,8 +36,11 @@ VARS_OLD := $(.VARIABLES)
 #
 
 ALADINFLAG ?= $(ALADIN_FLAG)
+#NETCDFFLAG ?= $(NETCDF_FLAG)
+#NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
+ NETCDFFLAG := -DUSE_NETCDF
 
 # Add openmp support
  MYFCFLAGS := $(MYFCFLAGS) -fopenmp
@@ -45,18 +49,26 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FAINC_PATH ?= $(FAPATH)
  FALIB_PATH ?= $(FAPATH)/lib
 
- FALIB   := -L$(FALIB_PATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpi_serial -lgribex -Wl,--end-group
+ FALIB   := -L$(FALIB_PATH) -L$(FAPATH) -Wl,--start-group -lbiper -lifsaux -letrans -ltrans -lalgor -lmse -lmpi_serial -lgribex -Wl,--end-group
 
  include $(ROOTDIR)/config/mod_inc_list
 
  EMOSLIB :=
 
+ ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+  # NETCDF (nc-config --libs --flibs)
+  NETCDF_INCLUDE  := -I/usr/include -I/usr/lib64/gfortran/modules
+  NETCDF_LIB      := -L/usr/lib64 -lnetcdff -lnetcdf
+  FAINC := $(FAINC) $(NETCDF_INCLUDE)
+  FALIB := $(FALIB) $(NETCDF_LIB)
+ endif
+
 endif
 
-GRIBLIB := $(ECCODES_LIB)
+GRIBLIB := $(ECCODES_LIB) $(NETCDF_LIB)
 # Flags
 FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod $(ECCODES_INCLUDE)
-CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC)
+CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) $(NETCDF_LIB)
 
 # depf90mod.x search extensions ( -f is default )
 MODEXTS=-E F90 -E F -E f90

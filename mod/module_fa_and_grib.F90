@@ -97,7 +97,7 @@ MODULE fa_and_grib
   !
  
   i = 1
-  trans_tab( i ) = trans('','','',0,0,0,0,'',0,'Unknown','') 
+  trans_tab( i ) = trans('','','',0,0,-1,0,'',0,'Unknown','') 
 
 
   !
@@ -141,7 +141,7 @@ MODULE fa_and_grib
     DO i=k+1,numtrans
        IF ( TRIM(user_trans(j)%full_name) ==  &
             TRIM( trans_tab(i)%full_name) ) THEN
-          trans_tab(i)=  trans('','','',0,0,0,0,'',0,'Unknown','Unknown')
+          trans_tab(i)=  trans('','','',0,0,-1,0,'',0,'Unknown','Unknown')
        ENDIF
     ENDDO
   ENDDO
@@ -314,7 +314,7 @@ MODULE fa_and_grib
      DO WHILE ( j>8 .OR. full_name(j:j) == ' ' )
         j = j - 1
      ENDDO
-     t = trans(TRIM(full_name),full_name(1:j-1),full_name(j:i),0,0,0,0,'#',0,'Unknown','Unknown')
+     t = trans(TRIM(full_name),full_name(1:j-1),full_name(j:i),0,0,-1,0,'#',0,'Unknown','Unknown')
 
   ENDIF
 

@@ -34,6 +34,76 @@
          table2Version = 253 ;
          indicatorOfParameter = 252 ;
         }
+#Sea Salt Aerosol (0.03 - 0.5 um) Mixing Ratio
+'99210001' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 1 ;
+        }
+#Sea Salt Aerosol (0.5 - 5 um) Mixing Ratio
+'99210002' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 2 ;
+        }
+#Sea Salt Aerosol (5 - 20 um) Mixing Ratio
+'99210003' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 3 ;
+        }
+#Dust Aerosol (0.03 - 0.55 um) Mixing Ratio
+'99210004' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 4 ;
+        }
+#Dust Aerosol (0.55 - 0.9 um) Mixing Ratio
+'99210005' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 5 ;
+        }
+#Dust Aerosol (0.9 - 20 um) Mixing Ratio
+'99210006' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 6 ;
+        }
+#Hydrophilic Organic Matter Aerosol Mixing Ratio
+'99210007' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 7 ;
+        }
+#Hydrophobic Organic Matter Aerosol Mixing Ratio
+'99210008' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 8 ;
+        }
+#Hydrophilic Black Carbon Aerosol Mixing Ratio
+'99210009' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 9 ;
+        }
+#Hydrophobic Black Carbon Aerosol Mixing Ratio
+'99210010' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 10 ;
+        }
+#Sulphate Aerosol Mixing Ratio
+'99210011' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 11 ;
+        }
+#Nitrate fine mode aerosol mass mixing ratio
+'99210247' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 247 ;
+        }
+#Nitrate coarse mode aerosol mass mixing ratio
+'99210248' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 248 ;
+        }
+#Ammonium aerosol mass mixing ratio
+'99210249' = {
+         table2Version = 210 ;
+         indicatorOfParameter = 249 ;
+        }
 #Surface aerosol sea
 '99253251' = {
          table2Version = 253 ;

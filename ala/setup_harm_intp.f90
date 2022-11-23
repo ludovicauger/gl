@@ -573,6 +573,8 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
  ! copy the time information from the file
  !
 
+ readkey(ii_geo)%date    = -1
+ readkey(ii_geo)%time    = -1
  readkey(ii_geo)%endstep = -1
  readkey(ii_geo)%tri     = -1
  readkey(ii_geo)%pdtn    = -1
@@ -612,6 +614,9 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
     !
     DO i=npar_surf_clim+1,ii_ps-1
       IF ( readkey(i)%shortname /= '#' ) THEN
+       readkey(i)%date    = -1
+       readkey(i)%time    = -1
+       readkey(i)%endstep = -1
        CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.FALSE.)
        IF ( readkey(i)%pos == -1 ) THEN
          readkey(i)%tri = ( readkey(i)%tri == 0 )

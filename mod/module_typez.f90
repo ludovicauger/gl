@@ -198,7 +198,7 @@ MODULE typez
          CHARACTER(LEN=clen) :: ctyp      = '#'
          INTEGER(KIND=jpim)  :: flev      = 1
          INTEGER(KIND=jpim)  :: t2v       = 0
-         INTEGER(KIND=jpim)  :: pid       = 0
+         INTEGER(KIND=jpim)  :: pid       = -1
          INTEGER(KIND=jpim)  :: level     = 0
          CHARACTER(LEN=30)   :: levtype   = '#'
          INTEGER(KIND=jpim)  :: tri       = 0

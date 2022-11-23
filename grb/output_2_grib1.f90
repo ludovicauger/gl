@@ -193,6 +193,9 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     ! Set bitmap on/off
     tmp(:) = allfld(:,j)
+    IF ( outgeo%scani_pos /= 1 .OR. outgeo%scanj_pos /= 1 ) &
+    CALL swap_out_field(outgeo%scani_pos,outgeo%scanj_pos,  &
+                        outgeo%nlon,outgeo%nlat,tmp)
     IF (ANY(ABS(allfld(:,j)-rmisval)<1.e-6_jprb)) THEN
      WHERE (ABS(allfld(:,j)-rmisval)<1.e-6_jprb) & 
      tmp(:) = gmisval
