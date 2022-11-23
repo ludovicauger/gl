@@ -1,7 +1,23 @@
 
- FAMOD := -I$(FAINC_PATH)/.modpath 
+ifeq ($(IAL_BUILD),cmake)
 
- FAINC := -I$(FAINC_PATH)/etrans/interface \
-          -I$(FAINC_PATH)/trans/interface \
-          -I$(FAINC_PATH)/biper/interface 
+ FAMOD := -I$(FAINC_PATH)/ifsaux-mod \
+          -I$(FAINC_PATH)/surfex-boot-mod \
+          -I$(FAINC_PATH)/surfex-core-mod
+
+ FAINC := -I$(FAINC_PATH)/etrans-interface \
+          -I$(FAINC_PATH)/trans-interface \
+          -I$(FAINC_PATH)/biper-interface
+
+endif
+ifeq ($(IAL_BUILD),gmkpack)
+
+ FAMOD := -I$(FAINC_PATH)/.include/ifsaux/modules \
+          -I$(FAINC_PATH)/.include/surfex/modules
+
+ FAINC := -I$(FAINC_PATH)/.include/etrans/headers \
+          -I$(FAINC_PATH)/.include/trans/headers \
+          -I$(FAINC_PATH)/.include/biper/headers
+
+endif
 

@@ -85,7 +85,7 @@ MODULE namelist_control
                                            ! threshold=abs(thresh_scale) 
 
  INTEGER(KIND=jpim) :: typeofgp = 2        ! TypeOfGeneratingProcess (GRIB2 code tables 4.3)
- INTEGER(KIND=jpim) :: nobits_default = 24 ! Default number of bits for encoding GRIB
+ INTEGER(KIND=jpim) :: nobits_default = 16 ! Default number of bits for encoding GRIB
  INTEGER(KIND=jpim) :: imisval             ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: rmisval =-99999._jprb  ! Missing value number for bitmap (en)coding
  REAL(KIND=jprb)    :: misval              ! Missing value number for SAL verification
@@ -188,11 +188,11 @@ MODULE namelist_control
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
- CHARACTER(LEN=20) :: output_format = 'GRIB'              ! Format of output file
+ CHARACTER(LEN=20) :: output_format = 'GRIB2'             ! Format of output file
  CHARACTER(LEN=20) :: output_type = 'NEW'                 ! Type of output, NEW or APPEND
  CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
  CHARACTER(LEN=20) :: input_source = '#'                  ! Data source for LBC generation ( ECMWF/HIRLAM )
- CHARACTER(LEN=20) :: packingtype = 'grid_simple'
+ CHARACTER(LEN=20) :: packingtype = 'ccsds_packing'
  CHARACTER(LEN=50) :: ext_bd_oro_file = 'ext_oro'         ! File name for external boundary orography
 
  CHARACTER(LEN=1024),DIMENSION(5)  :: merge_ocean_files   ! File names of the ocean models to merge
@@ -367,7 +367,7 @@ MODULE namelist_control
 
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
-  output_format = 'GRIB'
+  output_format = 'GRIB2'
   output_type   = 'NEW'
   operator      = 'DIFF'
   input_source  = '#'

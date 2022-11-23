@@ -2,10 +2,11 @@
 
 ## Build
 
-```bash
-make
+To build on Atos using intel and 48t3 do
 
-make ARCH=my_platform DEFAULTAPPS="list of apps"
+```bash
+source ./Setenv ECMWF.atos.intel
+make ARCH=ECMWF.atos.intel FAPATH=/home/snh02/pack/48t3_main.01.OMPIIFC2104.x gl
 ```
 
 This will build gl and other tools into ARCH/bin where ARCH is specfied in the Makefile.  
