@@ -65,8 +65,8 @@ SUBROUTINE openlfi(fid)
 
  klun   => glist(fid)%unit
  k%date = 20051219
- k%time = 0000
- k%endstep = 00
+ k%time = 0
+ k%endstep = 0
 
  !
  !      Open LFI file
@@ -146,8 +146,8 @@ SUBROUTINE openlfi(fid)
           ! not the forecast length
           ! Use namelist variables to set correct time
           !
-          k%time = FLOOR(TRANSFER(zz(ii),1.0_jprd))/36+ &
-                   MOD(NINT(TRANSFER(zz(ii),1.0_jprd)),3600)/60
+          k%time = ( FLOOR(TRANSFER(zz(ii),1.0_jprd))/36+ &
+                     MOD(NINT(TRANSFER(zz(ii),1.0_jprd)),3600)/60) * 100
           k%endstep = 0
          ELSE
           k%time    = outkey%time

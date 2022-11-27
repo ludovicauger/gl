@@ -689,10 +689,6 @@ SUBROUTINE any2any(infile,outfile)
                          allfld,        &
                          nlon_save,nlat_save,fid)
 
-    CASE('FORCING')
-       CALL  output_2_surfex_forcing(nreadkey,      &
-                                     allfld)
-
     CASE('MUSC_FORCING_FA','MUSC_ATM_ASCII')
 
       !

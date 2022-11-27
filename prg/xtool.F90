@@ -13,7 +13,7 @@ PROGRAM xtool
  ! Ulf Andrae, SMHI, 2008-2017
  !
 
- USE glkind,           ONLY : jpim,jprb
+ USE glkind,           ONLY : jpim,jprb,jpib
  USE typez,            ONLY : grib_api_key
  USE namelist_control, ONLY : ahalf,bhalf,change_keys,input_format, &
                               lbiper,lignore_duplicates, &
@@ -21,7 +21,7 @@ PROGRAM xtool
                               lresample,misval,naminterp,operator, &
                               order,outgeo,outfile,outkey,output_format,&
                               printlev,readkey,rvalue,salff,salmaxobj, &
-                              thres_scale,xkey,init_naminterp,main_prog
+                              thres_scale,xkey, init_naminterp,main_prog
  USE grib_api_list,    ONLY : glist,lgribinfo,lgribprint,lmakemean, &
                               clear_grib_api_head,print_grib_api_key, &
                               soft_check_key, soft_check_key_name
@@ -54,9 +54,6 @@ PROGRAM xtool
             iret,llinc,        &
             sll(mid),          &
             ell(mid),          &
-            sdtg(mid),         &
-            edtg(mid),         &
-            cdtg(mid),         &
             fcint,ll(mid),     &
             tdate,ttime,       &
             ndate,ntime,       &
@@ -66,6 +63,11 @@ PROGRAM xtool
             indsfx,            &
             smbr,embr,cmbr,    &
             indmin,indmax
+
+ INTEGER(KIND=jpib) ::         &
+            sdtg(mid),         &
+            edtg(mid),         &
+            cdtg(mid)
 
  REAL(KIND=jprb)    :: insize,outsize,bias,rms,     &
                        mindiff,maxdiff,rescale_value
@@ -200,108 +202,106 @@ PROGRAM xtool
     CASE('-sll')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')sll(1)
+       sll(1) = hhmm2mm(arg)
        sll(2) = sll(1)
     CASE('-sll1')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')sll(1)
+       sll(1) = hhmm2mm(arg)
     CASE('-sll2')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')sll(2)
+       sll(2) = hhmm2mm(arg)
     CASE('-sll3')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')sll(3)
+       sll(3) = hhmm2mm(arg)
 
     CASE('-ell')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ell(1)
+       ell(1) = hhmm2mm(arg)
        ell(2) = ell(1)
     CASE('-ell1')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ell(1)
+       ell(1) = hhmm2mm(arg)
     CASE('-ell2')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ell(2)
+       ell(2) = hhmm2mm(arg)
     CASE('-ell3')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ell(3)
+       ell(3) = hhmm2mm(arg)
 
     CASE('-llinc')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:2),'(I2)')llinc
+       llinc = hhmm2mm(arg)
 
     CASE('-sdtg')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:10),'(I10)')sdtg(1)
+       sdtg(1) = arg2dtg(arg)
        sdtg(2) = sdtg(1)
     CASE('-sdtg1')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:10),'(I10)')sdtg(1)
+       sdtg(1) = arg2dtg(arg)
     CASE('-sdtg2')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:10),'(I10)')sdtg(2)
+       sdtg(2) = arg2dtg(arg)
     CASE('-sdtg3')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:10),'(I10)')sdtg(3)
+       sdtg(3) = arg2dtg(arg)
 
     CASE('-edtg')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:10),'(I10)')edtg(1)
+       edtg(1) = arg2dtg(arg)
        edtg(2) = edtg(1)
     CASE('-edtg1')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:10),'(I10)')edtg(1)
+       edtg(1) = arg2dtg(arg)
     CASE('-edtg2')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:10),'(I10)')edtg(2)
+       edtg(2) = arg2dtg(arg)
     CASE('-edtg3')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:10),'(I10)')edtg(3)
+       edtg(3) = arg2dtg(arg)
 
     CASE('-ll')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ll(1)
+       ll(1) = hhmm2mm(arg)
        ll(2) = ll(1)
     CASE('-ll1')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ll(1)
+       ll(1) = hhmm2mm(arg)
     CASE('-ll2')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ll(2)
+       ll(2) = hhmm2mm(arg)
     CASE('-ll3')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')ll(3)
+       ll(3) = hhmm2mm(arg)
 
     CASE('-cmbr')
        i = i+1
        CALL getarg(i,arg)
        READ(arg(1:3),'(I3)')cmbr
-
     CASE('-smbr')
        i = i+1
        CALL getarg(i,arg)
        READ(arg(1:3),'(I3)')smbr
-
     CASE('-embr')
        i = i+1
        CALL getarg(i,arg)
@@ -310,7 +310,7 @@ PROGRAM xtool
     CASE('-fcint')
        i = i+1
        CALL getarg(i,arg)
-       READ(arg(1:3),'(I3)')fcint
+       fcint = hhmm2mm(arg)
 
     CASE('-p1')
        i = i+1
@@ -446,19 +446,19 @@ PROGRAM xtool
 
  ! Print summary
 
- IF ( sdtg(1) /= -1 .OR. smbr /= -1 ) THEN
+ IF ( sdtg(1) /= -1_jpib .OR. smbr /= -1 ) THEN
 
-    IF ( sdtg(2) == -1 .AND. nid > 1 ) THEN
+    IF ( sdtg(2) == -1_jpib .AND. nid > 1 ) THEN
 
-       tdate = sdtg(1)/100
-       ttime = MOD(cdtg(1),100)*10000
-       CALL adddtg(tdate,ttime,3600*(ll(1)-ll(2)),ndate,ntime)
-       sdtg(2) = ndate*100 + ntime/10000
+       tdate = sdtg(1)/10000
+       ttime = MOD(cdtg(1),10000)*100
+       CALL adddtg(tdate,ttime,60*(ll(1)-ll(2)),ndate,ntime)
+       sdtg(2) = ndate*10000_jpib + ntime/100_jpib
 
-       tdate = edtg(1)/100
-       ttime = MOD(edtg(1),100)*10000
-       CALL adddtg(tdate,ttime,3600*(ll(1)-ll(2)),ndate,ntime)
-       edtg(2) = ndate*100 + ntime/10000
+       tdate = edtg(1)/10000
+       ttime = MOD(edtg(1),10000)*100
+       CALL adddtg(tdate,ttime,60*(ll(1)-ll(2)),ndate,ntime)
+       edtg(2) = ndate*10000_jprb + ntime/100_jpib
 
     ENDIF
 
@@ -624,10 +624,10 @@ PROGRAM xtool
          ll(i) = ll(i) + llinc
          IF ( ll(i) > ell(i) ) THEN
           ll(i) = sll(i)
-          tdate = cdtg(i)/100
-          ttime = MOD(cdtg(i),100)*10000
-          CALL adddtg(tdate,ttime,3600*fcint,ndate,ntime)
-          cdtg(i) = ndate*100 + ntime/10000
+          tdate = cdtg(i)/10000
+          ttime = MOD(cdtg(i),10000)*100
+          CALL adddtg(tdate,ttime,60*fcint,ndate,ntime)
+          cdtg(i) = ndate*10000_jpib + ntime/100_jpib
           IF ( cdtg(i) > edtg(i) ) EXIT TIME_LOOP
          ENDIF
 
@@ -1245,10 +1245,10 @@ PROGRAM xtool
       ll(id) = ll(id) + llinc
       IF ( ll(id) > ell(id) ) THEN
        ll(id) = sll(id)
-       tdate = cdtg(id)/100
-       ttime = MOD(cdtg(id),100)*10000
-       CALL adddtg(tdate,ttime,3600*fcint,ndate,ntime)
-       cdtg(id) = ndate*100 + ntime/10000
+       tdate = cdtg(id)/10000
+       ttime = MOD(cdtg(id),10000)*100
+       CALL adddtg(tdate,ttime,60*fcint,ndate,ntime)
+       cdtg(id) = ndate*10000_jpib + ntime/100_jpib
        IF ( cdtg(id) > edtg(id) ) EXIT TIME_LOOP
       ENDIF
 
@@ -1610,10 +1610,10 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -h                : Print this help                           '
        WRITE(6,*)' -fN FILE          : Single file name                          '
        WRITE(6,*)' -pN PATH          : Path name                                 '
-       WRITE(6,*)' -sdtgN YYYYMMDDHH : Start date/time                           ' 
-       WRITE(6,*)' -edtgN YYYYMMDDHH : End date/time                             ' 
-       WRITE(6,*)' -llN LLL          : Forecast length to use                    '
-       WRITE(6,*)' -fcint HH         : Forecast cycle interval in hours          '
+       WRITE(6,*)' -sdtgN YYYYMMDDHH[:mm] : Start date/time                      ' 
+       WRITE(6,*)' -edtgN YYYYMMDDHH[:mm] : End date/time                        ' 
+       WRITE(6,*)' -llN LLL[:mm]     : Forecast length to use                    '
+       WRITE(6,*)' -fcint HH[:mm]    : Forecast cycle interval in hours          '
 #ifdef ALADIN
        WRITE(6,*)' -iN               : format of the input file GRIB/FA/LFI      '
 #endif
@@ -1644,5 +1644,47 @@ SUBROUTINE xtool_help
        STOP
 
 END SUBROUTINE xtool_help
+
+INTEGER (KIND=jpib) FUNCTION arg2dtg(arg)
+
+ IMPLICIT NONE
+ CHARACTER(LEN=*) :: arg
+ INTEGER(KIND=jpib) :: p1,p2
+
+ READ(arg(1:10),'(I10)')p1
+ IF (INDEX(arg,':') > 0 ) THEN
+   READ(arg(12:13),'(I2)')p2
+ ELSE
+  p2 = 0
+ ENDIF
+ arg2dtg = p1*100_jpib+p2
+
+END FUNCTION arg2dtg
+
+!-----------------------------------
+
+INTEGER (KIND=jpim) FUNCTION hhmm2mm(arg)
+
+ IMPLICIT NONE
+ CHARACTER(LEN=*) :: arg
+ INTEGER(KIND=jpim) :: i,j
+ INTEGER(KIND=jpim) :: p1,p2
+
+ i=INDEX(arg,':')
+ j=LEN(arg)
+ p1 = 0
+ p2 = 0
+ IF (i > 0 ) THEN
+   IF ( i>1) &
+   READ(arg(1:i-1),*)p1
+   IF (i<j) &
+   READ(arg(i+1:) ,*)p2
+   hhmm2mm = p1*60+p2
+ ELSE
+  READ(arg(1:3),'(I3)')p1
+   hhmm2mm = p1*60
+ ENDIF
+
+END FUNCTION hhmm2mm
 
 END PROGRAM xtool

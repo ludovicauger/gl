@@ -62,7 +62,7 @@ MODULE namelist_control
  CHARACTER(LEN=200) :: outfile = ' '
 
  INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
- CHARACTER(LEN=10) :: stepUnits                       ! Time unit according to GRIB1 table 4
+ CHARACTER(LEN=10) :: stepUnits = '#'                 ! Time unit according to GRIB1 table 4
 
  ! Namelist variables for generating offline surex forcing
  INTEGER(KIND=jpim) :: forc_interv=1                ! Forcing interval in hours or timesteps (depending on lffmin)
@@ -308,7 +308,6 @@ MODULE namelist_control
   jstop    = 0
 
   time_unit = 1
-  stepunits = 'h'
   bdmember  = -1
 
   ne2ealg   = 1

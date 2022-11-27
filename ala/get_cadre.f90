@@ -19,7 +19,7 @@ SUBROUTINE get_cadre(geo,key)
 
   REAL(KIND=jprb) :: wx,wy,rtmlat,rtmlon
 
-  CHARACTER(LEN=10) :: stepunits = 'h'
+  CHARACTER(LEN=10) :: stepunits = '#'
 
   ! ---------------------------------------------------
 
@@ -283,30 +283,49 @@ SUBROUTINE get_cadre(geo,key)
 
    IF ( lfainfo ) THEN
      WRITE(6,*)'icad7'
-     DO i = 1,UBOUND(icad7,1)
-       WRITE(6,*)i,icad7(i)
-     ENDDO
+     WRITE(6,*) 1,'Year                :',icad7(1)
+     WRITE(6,*) 2,'Month               :',icad7(2)
+     WRITE(6,*) 3,'Day                 :',icad7(3)
+     WRITE(6,*) 4,'Hour                :',icad7(4)
+     WRITE(6,*) 5,'Minute              :',icad7(5)
+     WRITE(6,*) 6,'Term unit 1/2=h/day :',icad7(6)
+     WRITE(6,*) 7,'FC term in h/day    :',icad7(7)
+     WRITE(6,*) 8,'                    :',icad7(8)
+     WRITE(6,*) 9,'1=init an,10=fc     :',icad7(9)
+     WRITE(6,*)10,'Average             :',icad7(10)
+     WRITE(6,*)11,'Accumulation        :',icad7(11)
+     
      IF ( ALLOCATED(icad8))THEN
        WRITE(6,*)'icad8'
-       DO i = 1,UBOUND(icad8,1)
-         WRITE(6,*)i,icad8(i)
-       ENDDO
+       WRITE(6,*) 1,'Ext date indicator  :',icad8(1)
+       WRITE(6,*) 2,'Reserved            :',icad8(2)
+       WRITE(6,*) 3,'Seconds of the day  :',icad8(3)
+       WRITE(6,*) 4,'S since model start :',icad8(4)
+       WRITE(6,*) 5,'S of event 1        :',icad8(5)
+       WRITE(6,*) 6,'S of event 2        :',icad8(6)
+       WRITE(6,*) 7,'Time-step           :',icad8(7)
+       WRITE(6,*) 8,'Prec 0/1/2=h/m/s    :',icad8(8)
+       WRITE(6,*) 9,'Reserved            :',icad8(9)
+       WRITE(6,*)10,'Reserved            :',icad8(10)
+       WRITE(6,*)11,'Reserved            :',icad8(11)
      ENDIF
    ENDIF
 
    IF ( ALLOCATED(icad8))THEN
 
      ! Check the extended date array
-     ! Functionality for seconds to be added later
 
-     IF ( MOD(icad8(3),60_JPIB) /= 0 ) THEN
-       WRITE(6,*)'Cannot handle time precision',icad8(3)
-       CALL ABORT
+     ! Time resolution may not be coded correctly
+     IF ( MOD(icad8(4),60) /= 0 .OR. &
+          MOD(icad8(3),60) /= 0 ) THEN
+          ! We need to worry about seconds
+          icad8(8) = 2
+     ELSEIF ( MOD(INT(icad8(4)/60),60) /= 0 .OR. &
+              MOD(INT(icad8(3)/60),60) /= 0 ) THEN
+          ! We need to worry about minutes
+          icad8(8) = 1
      ENDIF
-     IF ( MOD(icad8(4),60_JPIB) /= 0 ) THEN
-       WRITE(6,*)'Cannot handle time precision',icad8(4)
-       CALL ABORT
-     ENDIF
+     icad8(3) = 75
 
      SELECT CASE (icad8(8))
       CASE(0)
@@ -315,6 +334,9 @@ SUBROUTINE get_cadre(geo,key)
       CASE(1)
        stepunits='m'
        endstep = icad8(4)/60_JPIB
+      CASE(2)
+       stepunits='s'
+       endstep = icad8(4)
       CASE DEFAULT
        WRITE(6,*)'Cannot handle time precision',icad8(8)
        CALL ABORT
@@ -329,7 +351,7 @@ SUBROUTINE get_cadre(geo,key)
                       stepunits, &
                       0,0,0,0,                  &
                       icad7(1)*10000+icad7(2)*100+icad7(3), &
-                      icad7(4)*100+icad7(5), &
+                      icad7(4)*10000+icad7(5)*100+MOD(icad8(3),60_jpib), &
                       0,endstep,0,0,0,0,0,-1,0,-1,    &
                       -1,0,-1,0,-1, &
                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)

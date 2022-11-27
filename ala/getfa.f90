@@ -99,7 +99,8 @@
       INTEGER, SAVE :: ivisibility,icb,in75
       LOGICAL, SAVE :: rotate_winds
 
-      TYPE(grib_api_key ) :: key,windkey(2),orgkey,lsmkey
+      TYPE(grib_api_key ), TARGET :: key,windkey(2),orgkey,lsmkey
+      TYPE(grib_api_key ), POINTER :: rkey => NULL()
       TYPE(geometry), POINTER :: geo => NULL()
       TYPE(geometry) :: subgeo
 
@@ -152,29 +153,36 @@
 
      SELECT CASE(ipar)
       CASE(1)
-       key%faname = 'SPECSURFGEOPOTEN'
+       lsmkey = key
+       lsmkey%faname = 'SPECSURFGEOPOTEN'
+       lsmkey%endstep = -1
+       lsmkey%tri = -1
+       lsmkey%pdtn = -1
+       rkey => lsmkey
        fpoint => fis
       CASE(2)
        key%faname = 'SURFPRESSION'
+       rkey => key
        fpoint => ps
       CASE(3)
        key%faname = 'MSLPRESSURE'
+       rkey => key
        fpoint => mslp
      END SELECT
 
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb)) THEN
       IF ( input_format == 'FA' ) THEN 
-        CALL soft_check_key_name(key,glist(fid)%key,glist(fid)%nkey)
+        CALL soft_check_key_name(rkey,glist(fid)%key,glist(fid)%nkey)
       ELSE
-        CALL fill_grib_info(gid,key)
-        CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+        CALL fill_grib_info(gid,rkey)
+        CALL soft_check_key(rkey,glist(fid)%key,glist(fid)%nkey)
       ENDIF
-      IF ( key%pos == -1 ) THEN
-        WRITE(6,*)'Not found:',key%faname
+      IF ( rkey%pos == -1 ) THEN
+        WRITE(6,*)'Not found:',rkey%faname
         fpoint = err_ind
       ELSE
-        CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
-        CALL print_grib_api_key('Found:',key,.FALSE.)
+        CALL aread(fid,geo%nlon,geo%nlat,rkey,fldwrk)
+        CALL print_grib_api_key('Found:',rkey,.FALSE.)
         fpoint = fldwrk(1:nx,1:ny)
         IF ( ipar == 2 ) THEN
           IF (MAXVAL(fpoint) < 100._jprb ) fpoint = EXP(fpoint)
@@ -825,6 +833,7 @@
          DEALLOCATE(zz,pfull)
       ENDIF
 
+      rkey   => NULL()
       fpoint => NULL()
       ppoint => NULL()
       geo    => NULL()

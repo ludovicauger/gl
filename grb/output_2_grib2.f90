@@ -13,7 +13,7 @@ SUBROUTINE output_2_grib2(inkey,     &
 
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key
- USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
+ USE namelist_control, ONLY : imisval,rmisval,stepunits,typeofgp, &
                               outkey,outgeo,readkey,printlev, &
                               packingtype,uvrelativetogrid, &
                               lmakemean_output,operator,main_prog
@@ -137,7 +137,7 @@ SUBROUTINE output_2_grib2(inkey,     &
  ! outkey%nmember is not default
   IF ( outkey%nmember  >  0  ) inkey%nmember   = outkey%nmember
   IF ( outkey%tmember /= -1  ) inkey%tmember   = outkey%tmember
-  IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
+  IF ( stepunits      /= '#' ) inkey%stepunits = stepunits
 
   IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
   CALL grib_set(out_gribid,'preferLocalConcepts' ,preferLCW,iret)
@@ -226,8 +226,10 @@ SUBROUTINE output_2_grib2(inkey,     &
   ! Time information
   CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
   CALL grib_set(out_gribid,'dataTime'            ,inkey%time     )
-  CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepUnits)
+  CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepunits)
   SELECT CASE(TRIM(inkey%stepUnits))
+   CASE ('s')
+     uotr = 13
    CASE ('m')
      uotr = 0
    CASE ('15m')
@@ -235,7 +237,7 @@ SUBROUTINE output_2_grib2(inkey,     &
    CASE ('h')
      uotr = 1
    CASE DEFAULT
-     WRITE(6,*)'Unknown stepUnits:',TRIM(inkey%stepUnits)
+     WRITE(6,*)'Unknown stepUnits:',TRIM(inkey%stepunits)
      CALL abort
   END SELECT
   CALL grib_set(out_gribid,'indicatorOfUnitOfTimeRange',uotr     )

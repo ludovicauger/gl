@@ -62,7 +62,9 @@ SUBROUTINE probfz(par_ind,nreadkey,readkey,geo,allfld)
  CALL soft_check_key(key,readkey,nreadkey)
  ts = allfld(:,:,key%pos)
 
- ihh = key%time/100
+ ihh = key%time/10000
+ ! This assumes endstep is in hours which may not be the case
+ CALL ABORT
  ihh = ihh + key%endstep
  ihh = MOD(ihh,24)
  imm = MOD(key%date/100,100)

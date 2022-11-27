@@ -64,7 +64,7 @@ SUBROUTINE output_2_musc_forcing( &
 
  ! Calc current date
  iymd = readkey(1)%date
- ihms = readkey(1)%time * 100
+ ihms = readkey(1)%time
  CALL adddtg(iymd,ihms,readkey(1)%endstep*3600,eymd,ehms)
  WRITE(ounit,*)'&NAM1D'
  WRITE(ounit,*)'LMAP=.F.'

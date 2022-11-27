@@ -355,8 +355,9 @@ PROGRAM domain_prop
     WRITE(6,'(A,I4.4)')'YEAR   ',glist(fid)%key(i)%date/10000
     WRITE(6,'(A,I2.2)')'MONTH  ',MOD(glist(fid)%key(i)%date/100,100)
     WRITE(6,'(A,I2.2)')'DAY    ',MOD(glist(fid)%key(i)%date,100)
-    WRITE(6,'(A,I2.2)')'HOUR   ',glist(fid)%key(i)%time/100
-    WRITE(6,'(A,I2.2)')'MINUTE ',MOD(glist(fid)%key(i)%time,100)
+    WRITE(6,'(A,I2.2)')'HOUR   ',glist(fid)%key(i)%time/10000
+    WRITE(6,'(A,I2.2)')'MINUTE ',MOD(glist(fid)%key(i)%time,10000)/100
+    WRITE(6,'(A,I2.2)')'SECOND ',MOD(glist(fid)%key(i)%time,100)
     WRITE(6,'(A,I2.2)')'LL     ',glist(fid)%key(i)%endstep
 
  CASE('LATLON')
@@ -416,7 +417,7 @@ PROGRAM domain_prop
     WRITE(6,*)outkey%date/10000
     WRITE(6,*)MOD(outkey%date,10000)/100
     WRITE(6,*)MOD(outkey%date,100)
-    WRITE(6,*)outkey%time/100
+    WRITE(6,*)outkey%time/10000
     DO j=1,glist(nhead)%geo%nlat
        DO i=1,glist(nhead)%geo%nlon
           WRITE(6,*)lat(i,j),lon(i,j),fld(i,j),hgt_low_mlev,hgt_low_mlev

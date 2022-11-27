@@ -35,7 +35,7 @@
       IMPLICIT NONE
 
       REAL(KIND=jprb),    PARAMETER :: err_ind = -99._jprb
-      INTEGER(KIND=jpim), PARAMETER :: version_flag = 4
+      INTEGER(KIND=jpim), PARAMETER :: version_flag = 5
       INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 42
       INTEGER(KIND=jpim), PARAMETER :: n_dim_s      = 20000
       INTEGER(KIND=jpim), PARAMETER :: n_dim_t      = 2000
@@ -221,10 +221,11 @@
       LOGICAL            :: is_analysis = .FALSE.
       LOGICAL            :: use_ua = .FALSE.
       CHARACTER(LEN=50)  :: exp   = 'EXP'
-      CHARACTER(LEN=10)  :: cdate = 'YYYYMMDDHH'
+      CHARACTER(LEN=20)  :: cdate = ''
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
       CHARACTER(LEN=20)  :: file_format(maxfiles) = '#'
-      CHARACTER(LEN=3)   :: cff     = ''
+      CHARACTER(LEN=20)  :: cff = ''
+      CHARACTER(LEN=1)   :: prefer_time_resolution = 's'
       REAL(KIND=jprb)               :: pres_t(nlev_t_max)
       REAL(KIND=jprb)               :: land_limit
       INTEGER(KIND=jpim)            :: nlev_t
@@ -245,7 +246,8 @@
      &                model,iexclude,land_limit,lmrgp,                  &
      &                scan_radius,polster_projlat,lhcorr,               &
      &                search_radius,file_format,toplev,                 &
-     &                is_analysis,screen_lvl_file,ligs,use_ua
+     &                is_analysis,screen_lvl_file,ligs,use_ua,          &
+     &                prefer_time_resolution
 
 !-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -286,6 +288,7 @@
       use_ua = .FALSE.
 
       screen_lvl_file = -1
+      prefer_time_resolution = 's'
 !
       inquire(file=fldname,exist=lnamex)
 !
@@ -294,6 +297,12 @@
          read(3,namfld)
          WRITE(6,namfld)
          close(3)
+      ENDIF
+
+      IF ( .NOT. ANY( prefer_time_resolution == (/'h','m','s'/) )) THEN
+       WRITE(6,*)'Erroneous value of prefer_time_resolution:', &
+       prefer_time_resolution
+       CALL abort
       ENDIF
 
       IF ( search_radius > 0 ) then
@@ -683,7 +692,7 @@
          WRITE(6,*)'Unknown stepUnits:',TRIM(key%stepUnits)
          CALL abort
        END SELECT
-       key%endstep = key%endstep*scale_time/60
+       key%endstep = key%endstep*scale_time*60
       ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -1427,7 +1436,7 @@
      &            rh_t(j,jlev)   =  rh_t(j,jlev)*100._jprb
 
                   IF (  ABS(uu_t(j,jlev) - err_ind ) > 1.e-6_jprb       &
-     &            .and. ABS(vv_t(j,jlev) - err_ind ) > 1.e-6_jprb ) then
+     &            .AND. ABS(vv_t(j,jlev) - err_ind ) > 1.e-6_jprb ) THEN
 
                   ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +           &
      &                                   v_reg_t(j,jlev)**2     )
@@ -1453,19 +1462,22 @@
 ! output of extracted data
 !
 
-      WRITE(cdate,'(i8,i2.2)')                                          &
-     &               key%date,                                          &
-     &               key%time/100
-      IF ( key%endstep > 99 ) then
-       WRITE(cff,'(i3.3)')key%endstep
+      IF (prefer_time_resolution /= 's' ) THEN
+        WRITE(6,*)'Seconds is only supported'
+        CALL ABORT
       ELSE
-       WRITE(cff,'(i2.2,1x)')key%endstep
+        WRITE(cdate,'(I8,I2.2,2(A1,I2.2))') &
+        key%date,key%time/10000,':',MOD(key%time,10000)/100, &
+        ':',MOD(key%time,100)
+        WRITE(cff,'(a1,i3.3,a1,2(i2.2,a1))') &
+        '+',key%endstep/3600,'h',MOD(key%endstep,3600)/60,'m', &
+        MOD(key%endstep,60)
       ENDIF
 
       filnam = ' '
-      IF (lmaxmin ) then
+      IF (lmaxmin ) THEN
          filnam = 'vups'
-      ELSEIF ( is_analysis .and. key%endstep == 0 ) then
+      ELSEIF ( is_analysis .and. key%endstep == 0 ) THEN
          filnam = 'vfld'//TRIM(exp)//TRIM(cdate)
       ELSE
          filnam = 'vfld'//TRIM(exp)//TRIM(cdate)//TRIM(cff)

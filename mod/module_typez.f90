@@ -115,7 +115,7 @@ MODULE typez
     INTEGER(KIND=jpim) :: t2v       ! Table 2 version
     INTEGER(KIND=jpim) :: level     ! Level
     INTEGER(KIND=jpim) :: date      ! Date yyyymmdd
-    INTEGER(KIND=jpim) :: time      ! Time hhmm
+    INTEGER(KIND=jpim) :: time      ! Time hhmmss
     INTEGER(KIND=jpim) :: startstep ! Starting forecast step
     INTEGER(KIND=jpim) :: endstep   ! End forecast step
     INTEGER(KIND=jpim) :: nacc      ! Number of accumulated fields

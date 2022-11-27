@@ -13,7 +13,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 #ifdef ALADIN
  USE cadre,            ONLY : issurfex
 #endif
- USE namelist_control, ONLY : imisval,rmisval,stepUnits,typeofgp, &
+ USE namelist_control, ONLY : imisval,rmisval,stepunits,typeofgp, &
                               outkey,packingtype,lmassage,        &
                               uvrelativetogrid,lmakemean_output,  &
                               default_t2v
@@ -74,7 +74,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  ! outkey%nmember is not default
  IF ( outkey%nmember  >  0  ) inkey%nmember   = outkey%nmember
  IF ( outkey%tmember /= -1  ) inkey%tmember   = outkey%tmember
- IF ( stepUnits      /= '#' ) inkey%stepUnits = stepUnits
+ IF ( stepunits      /= '#' ) inkey%stepunits = stepunits
 
  IF ( ogeo%scani_pos /= 1 .OR. ogeo%scanj_pos /= 1 ) &
     CALL swap_out_field(ogeo%scani_pos,ogeo%scanj_pos,   &
@@ -164,7 +164,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     ENDIF
 
     CALL grib_set(gid,'timeRangeIndicator'  ,inkey%tri      )
-    SELECT CASE(TRIM(stepUnits))
+    SELECT CASE(TRIM(inkey%stepunits))
       CASE ('m')
         uotr = 0
       CASE ('h')
@@ -172,15 +172,16 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
       CASE ('15m')
         uotr = 13
       CASE DEFAULT
-        WRITE(6,*)'Unknown stepUnits:',TRIM(stepUnits)
+        WRITE(6,*)'Unknown stepUnits:',TRIM(inkey%stepunits)
+        CALL flush(6)
         CALL abort
     END SELECT
 
     CALL grib_set(gid,'unitOfTimeRange'     ,uotr           )
 
     ! if stepUnits=minuts, P1 cannot be used to store step info (8 bits only) 
-    IF (TRIM(stepUnits) == 'm') THEN
-      CALL grib_set(gid,'stepUnits'      ,inkey%stepUnits)
+    IF (TRIM(inkey%stepunits) == 'm') THEN
+      CALL grib_set(gid,'stepUnits'      ,inkey%stepunits)
       CALL grib_set(gid,'startStep'      ,inkey%startstep)
       CALL grib_set(gid,'endStep'        ,inkey%endstep  )
     ELSE
@@ -337,8 +338,11 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     ! Time information
     CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
     CALL grib_set(out_gribid,'dataTime'            ,inkey%time     )
-    CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepUnits)
-    SELECT CASE(TRIM(stepUnits))
+    CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepunits)
+
+    SELECT CASE(TRIM(inkey%stepunits))
+       CASE ('s')
+           uotr = 13
        CASE ('m')
            uotr = 0
        CASE ('15m')
@@ -346,7 +350,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
        CASE ('h')
            uotr = 1
        CASE DEFAULT
-           WRITE(6,*)'Unknown stepUnits:',TRIM(stepUnits)
+           WRITE(6,*)'Unknown stepUnits:',TRIM(inkey%stepunits)
            CALL abort
     END SELECT
     CALL grib_set(out_gribid,'indicatorOfUnitOfTimeRange',uotr     )

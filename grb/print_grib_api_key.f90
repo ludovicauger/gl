@@ -22,7 +22,7 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
  ! Local
  CHARACTER(LEN=200) :: tmp = ' '
  CHARACTER(LEN=300) :: wrk = ' ',header = ''
- INTEGER :: gv,sh,eh,sm,em,level
+ INTEGER :: gv,sh,eh,sm,em,ss,es,level
 
  LOGICAL, SAVE :: write_header = .TRUE.
 
@@ -42,21 +42,21 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
 
  ! Write the basic information
  IF ( key%gv == 1 .AND. key%t2v == 0 .AND. key%faname /= '#' ) THEN
-    WRITE(wrk,'(A16,18X,I8,A1,I4.4)') &
+    WRITE(wrk,'(A16,18X,I8,A1,A8)') &
     key%faname,          &
     key%date,      '@',  &
-    key%time
+    timestring(key%time)
  ELSEIF ( key%gv == 1 ) THEN
     IF ( lignore_shortname ) THEN
-     WRITE(wrk,'(I3.3,A1,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
+     WRITE(wrk,'(I3.3,A1,I3.3,1X,I5.5,1X,A20,I8,A1,A8)') &
      key%t2v,       ':',  &
      key%pid,             &
      level,               &
      key%levtype,         &
      key%date,      '@',  &
-     key%time
+     timestring(key%time)
     ELSE
-     WRITE(wrk,'(I1,1X,I3.3,1X,A10,A1,I3.3,1X,I5.5,1X,A20,I8,A1,I4.4)') &
+     WRITE(wrk,'(I1,1X,I3.3,1X,A10,A1,I3.3,1X,I5.5,1X,A20,I8,A1,A8)') &
      key%gv,              &
      key%t2v,             &
      key%shortname,  ':', &
@@ -64,18 +64,18 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
      level,               &
      key%levtype,         &
      key%date,      '@',  &
-     key%time
+     timestring(key%time)
     ENDIF
  ELSE
     gv = key%gv 
     IF (gv < 0 ) gv = 0
-    WRITE(wrk,'(I1,5X,A10,A1,4X,I5.5,1X,A22,I8,A1,I4.4)') &
+    WRITE(wrk,'(I1,5X,A10,A1,4X,I5.5,1X,A22,I8,A1,A8)') &
     gv,                  &
     key%shortname,  ':', &
     level,               &
     key%levtype,         &
     key%date,      '@',  &
-    key%time
+    timestring(key%time)
  ENDIF
 
  ! Add prefix
@@ -84,7 +84,18 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
  ENDIF
 
  ! Add forecast start interval
+ sm=0
+ em=0
+ ss=0
+ es=0
  SELECT CASE(TRIM(key%stepUnits))
+       CASE ('s')
+           sh=INT(key%startstep/3600)
+           eh=INT(key%endstep/3600)
+           sm=INT(MOD(key%startstep,3600)/60)
+           em=INT(MOD(key%endstep,3600)/60)
+           ss=MOD(key%startstep,60)
+           es=MOD(key%endstep,60)
        CASE ('m')
            sh=INT(key%startstep/60)
            eh=INT(key%endstep/60)
@@ -98,8 +109,6 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
        CASE ('h','#')
            sh=key%startstep
            eh=key%endstep
-           sm=0
-           em=0
        CASE DEFAULT
            WRITE(6,*)'Unknown stepUnits:',TRIM(key%stepUnits)
            CALL abort
@@ -107,11 +116,11 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
 
  IF ( key%startstep /= key%endstep ) THEN
     tmp = ''
-    WRITE(tmp,'(2(1A,I3.3,1A,I2.2,1A))') '+',sh,'h',sm,'m','-',eh,'h',em,'m'
+    WRITE(tmp,'(2(1A,I3.3,1A,2(I2.2,1A)))') '+',sh,'h',sm,'m',ss,'s','-',eh,'h',em,'m',es,'s'
     wrk = TRIM(wrk)//TRIM(tmp)
  ELSE
     tmp = ''
-    WRITE(tmp,'(1(1A,I3.3,1A,I2.2,1A))') '+',eh,'h',em,'m'
+    WRITE(tmp,'(1(1A,I3.3,1A,2(I2.2,1A)))') '+',eh,'h',em,'m',es,'s'
     wrk = TRIM(wrk)//TRIM(tmp)
  ENDIF
 
@@ -163,5 +172,21 @@ SUBROUTINE print_grib_api_key(prefix,key,lheader)
  WRITE(6,'(A)')TRIM(wrk)
 
  RETURN
+
+ CONTAINS
+
+ CHARACTER (LEN=8) FUNCTION timestring(arg)
+
+  IMPLICIT NONE
+
+  INTEGER :: arg
+  CHARACTER(LEN=8) :: txt
+
+  WRITE(txt,'(2(I2.2,A1),I2.2)') &
+   arg/10000,':',MOD(arg,10000)/100,':',MOD(arg,100)
+
+  timestring = txt
+
+END FUNCTION timestring
 
 END SUBROUTINE print_grib_api_key

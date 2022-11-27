@@ -18,6 +18,8 @@ SUBROUTINE set_cadre(geo,key,gid)
   INTEGER(KIND=jpim),  INTENT(IN) :: gid
 
   ! Local
+  INTEGER(KIND=jpim) :: endstep_h,endstep_s
+
   REAL(KIND=jprb) :: ii,jj
   REAL(KIND=jprb) :: wx,wy,lonc,latc,wxi,wyi
   REAL(KIND=jprb) :: rtmlon,rtmlat
@@ -238,18 +240,46 @@ SUBROUTINE set_cadre(geo,key,gid)
   IF (.NOT. ALLOCATED(icad6)) ALLOCATE(icad6(1))
   icad6(1) = 1
 
-  ! Date
+  ! Date/time
+
+  SELECT CASE(key%stepunits)
+   CASE('s')
+    endstep_h = 0
+    endstep_s = key%endstep
+   CASE('m')
+    endstep_h = CEILING(key%endstep/60._jprb)
+    endstep_s = key%endstep * 60
+   CASE('h','#')
+    endstep_h = key%endstep
+    endstep_s = key%endstep * 3600
+   CASE DEFAULT
+    WRITE(6,*)'No handle for key%stepunits:',key%stepunits
+    CALL abort
+  END SELECT
 
   IF (.NOT. ALLOCATED(icad7)) ALLOCATE(icad7(11))
   icad7=(/key%date/10000,MOD(key%date,10000)/100,  &
-          MOD(key%date,100),key%time/100,MOD(key%time,100),1,key%endstep,0,10,key%endstep,0/)
+          MOD(key%date,100),key%time/10000,MOD(key%time,10000), &
+          1,endstep_h,0,10,0,0/)
 
-  IF (.NOT. ALLOCATED(icad8)) THEN
-    ALLOCATE(icad8(11))
-    icad8=0
-  ENDIF
-  icad8=0
+       WRITE(6,*) 1,'Ext date indicator  :',icad8(1)
+       WRITE(6,*) 2,'Reserved            :',icad8(2)
+       WRITE(6,*) 3,'Seconds of the day  :',icad8(3)
+       WRITE(6,*) 4,'S since model start :',icad8(4)
+       WRITE(6,*) 5,'S of event 1        :',icad8(5)
+       WRITE(6,*) 6,'S of event 2        :',icad8(6)
+       WRITE(6,*) 7,'Time-step           :',icad8(7)
+       WRITE(6,*) 8,'Prec 0/1/2=h/m/s    :',icad8(8)
+       WRITE(6,*) 9,'Reserved            :',icad8(9)
+       WRITE(6,*)10,'Reserved            :',icad8(10)
+       WRITE(6,*)11,'Reserved            :',icad8(11)
 
+  IF (.NOT. ALLOCATED(icad8)) ALLOCATE(icad8(11))
+  icad8=(/1,0, &
+          INT(key%time/10000)*3600 + &
+          INT(MOD(key%time,10000)/100)*60 + &
+          MOD(key%time,100), &
+          endstep_s,0,0,1,2,0,0,0/)
   RETURN
 
 END SUBROUTINE set_cadre
