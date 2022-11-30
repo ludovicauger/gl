@@ -14,7 +14,7 @@ SUBROUTINE get_cadre(geo,key)
   TYPE(grib_api_key ), INTENT(INOUT) :: key
 
   ! Local
-  INTEGER(KIND=jpim) :: i
+  INTEGER(KIND=jpim) :: i,seconds
   INTEGER(KIND=jpim) :: endstep = 0
 
   REAL(KIND=jprb) :: wx,wy,rtmlat,rtmlon
@@ -341,17 +341,19 @@ SUBROUTINE get_cadre(geo,key)
        WRITE(6,*)'Cannot handle time precision',icad8(8)
        CALL ABORT
      END SELECT 
+     seconds = MOD(icad8(3),60_jpib)
 
    ELSE
      stepunits='h'
      endstep = icad7(7)
+     seconds = 0
    ENDIF
     
    key = grib_api_key('#','#','#','#','#','#',  &
                       stepunits, &
                       0,0,0,0,                  &
                       icad7(1)*10000+icad7(2)*100+icad7(3), &
-                      icad7(4)*10000+icad7(5)*100+MOD(icad8(3),60_jpib), &
+                      icad7(4)*10000+icad7(5)*100+seconds, &
                       0,endstep,0,0,0,0,0,-1,0,-1,    &
                       -1,0,-1,0,-1, &
                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)

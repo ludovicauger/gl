@@ -64,7 +64,7 @@ endif
 
 
 # GRIBLIB
-GRIBLIB := $(ECCODES_LIB) $(EMOSLIB) 
+GRIBLIB := $(ECCODES_LIB) -Wl,-rpath,$(ECCODES)/lib  -Wl,-rpath,/usr/local/apps/intel/2021.4.0/compiler/latest/linux/compiler/lib/intel64/
 
 # Flags
 FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDF4_INCLUDE)

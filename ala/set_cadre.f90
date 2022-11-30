@@ -262,18 +262,6 @@ SUBROUTINE set_cadre(geo,key,gid)
           MOD(key%date,100),key%time/10000,MOD(key%time,10000), &
           1,endstep_h,0,10,0,0/)
 
-       WRITE(6,*) 1,'Ext date indicator  :',icad8(1)
-       WRITE(6,*) 2,'Reserved            :',icad8(2)
-       WRITE(6,*) 3,'Seconds of the day  :',icad8(3)
-       WRITE(6,*) 4,'S since model start :',icad8(4)
-       WRITE(6,*) 5,'S of event 1        :',icad8(5)
-       WRITE(6,*) 6,'S of event 2        :',icad8(6)
-       WRITE(6,*) 7,'Time-step           :',icad8(7)
-       WRITE(6,*) 8,'Prec 0/1/2=h/m/s    :',icad8(8)
-       WRITE(6,*) 9,'Reserved            :',icad8(9)
-       WRITE(6,*)10,'Reserved            :',icad8(10)
-       WRITE(6,*)11,'Reserved            :',icad8(11)
-
   IF (.NOT. ALLOCATED(icad8)) ALLOCATE(icad8(11))
   icad8=(/1,0, &
           INT(key%time/10000)*3600 + &
