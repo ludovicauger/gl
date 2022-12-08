@@ -43,11 +43,6 @@ ifeq ($(ALADINFLAG),-DALADIN)
  # IAL build
  IAL_BUILD=gmkpack
 
- NETCDFLIB ?= -L$(NETCDF4_DIR)/lib -lnetcdff -lnetcdf
-
-
- NETCDFINC ?= -I$(NETCDF4_DIR)/include
-
  # Some default settings for environment variables
  FAINC_PATH ?= $(FAPATH)/src/local
  FALIB_PATH ?= $(FAPATH)/lib

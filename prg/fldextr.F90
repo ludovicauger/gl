@@ -398,6 +398,8 @@
              key = glist(gid)%key(1)
              nlev_first = modgeo%nlev
            ENDIF
+#ifdef USE_NETCDF
+
          ELSE
            CALL allocate_grib_api_head(gid)
            CALL read_props_netcdf(cunit,glist(gid)%geo,key)
@@ -408,7 +410,7 @@
              nlev_first = modgeo%nlev
            ENDIF
            recalc_rh2m = .FALSE.
-           
+#endif           
          ENDIF
 
          IF (TRIM(input_format) =='FA') THEN
@@ -589,8 +591,10 @@
      &            found_patch,nfile,screen_lvl_file)
 
          ts_t = ts
+#ifdef USE_NETCDF
        ELSE
          CALL getnc(modgeo,fis,t2m(:,:,0),rh2m(:,:,0),dsn(:,:,0),mask)
+#endif
        ENDIF  
        first_file=.FALSE.
 
