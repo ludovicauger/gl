@@ -268,8 +268,8 @@ MODULE typez
     geo%subcenter  = 255
     geo%process    = 40
 
-    geo%scani_pos  = -1
-    geo%scanj_pos  = -1
+    geo%scani_pos  = 1
+    geo%scanj_pos  = 1
 
     geo%latc    = 999._jprb
     geo%lonc    = 999._jprb
