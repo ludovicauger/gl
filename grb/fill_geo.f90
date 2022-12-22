@@ -154,7 +154,7 @@ SUBROUTINE fill_geo(gid)
       CALL grib_get(igr,'DjInMetres',geo%dlat, ierr )
       IF( ierr /= 0 ) CALL grib_get(igr,'DyInMetres',geo%dlat )
 
-    CASE('lambert')
+    CASE('lambert','lambert_lam')
 
       CALL grib_get(igr,'LoVInDegrees',geo%projlon )
       IF ( geo%projlon > 180._jprb ) geo%projlon = geo%projlon - 360._jprb
@@ -164,6 +164,8 @@ SUBROUTINE fill_geo(gid)
       IF ( ierr /= 0 ) CALL grib_get(igr,'DxInMetres',geo%dlon)
       CALL grib_get(igr,'DjInMetres',geo%dlat,ierr)
       IF ( ierr /= 0 ) CALL grib_get(igr,'DyInMetres',geo%dlat)
+
+      IF (geo%gridtype == 'lambert_lam' ) geo%gridtype = 'lambert'
 
     CASE DEFAULT
 
