@@ -13,7 +13,7 @@ To build on Atos using gnu and dev_CY46h1 do
 
 ```bash
 source ./Setenv ECMWF.atos.gnu
-make ARCH=ECMWF.atos.intel FAPATH=$PATH_TO_HARMONIE_EXP_WITH_CMAKE/install gl
+make ARCH=ECMWF.atos.gnu FAPATH=$PATH_TO_HARMONIE_EXP_WITH_CMAKE/install gl
 ```
 
 This will build gl and other tools into ARCH/bin where ARCH is specfied in the Makefile.  

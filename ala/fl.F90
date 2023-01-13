@@ -191,7 +191,7 @@ SUBROUTINE fl(fid)
 
   IF ( lgribinfo ) THEN
    DO j = 1,ibuf_size
-    WRITE(6,'(I3,5A,2I8)')j,' ',sfxname(j),'|',sfxtype(j),' ',idim1(j),idim2(j)
+    WRITE(6,'(I4.4,5A,2I8)')j,' ',sfxname(j),'|',sfxtype(j),' ',idim1(j),idim2(j)
    ENDDO
   ENDIF
 
@@ -312,7 +312,7 @@ SUBROUTINE fl(fid)
    ENDIF
 
    CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
-                kngrib,knbits,kstron,puila)
+               kngrib,knbits,kstron,puila)
 
    IF ( knbits /= 0 ) THEN
      key%nbit = knbits
@@ -386,6 +386,10 @@ SUBROUTINE fl(fid)
    CHARACTER(LEN=*), INTENT(IN) :: cname
 
    SELECT CASE(TRIM(cname))
+     CASE('SURFEX')
+      skip_me = .TRUE.
+     CASE('header')
+      skip_me = .TRUE.
      CASE('CADRE-DIMENSIONS')
       skip_me = .TRUE.
      CASE('CADRE-FRANKSCHMI')
