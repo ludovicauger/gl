@@ -612,6 +612,11 @@ SUBROUTINE any2any(infile,outfile)
                             outfile,       &
                             allfld)
  
+    CASE('FA2GRIB2')
+
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.grib2'
+       CALL  fa_2_grib2(inkey,nreadkey,outfile,allfld)
+
     CASE('GRIB2')
 
        IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.grib2'

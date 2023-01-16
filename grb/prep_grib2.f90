@@ -38,7 +38,7 @@ SUBROUTINE prep_grib2(gid,key,geo)
 
   ! Set general date/time information
   CALL grib_set(gid,'dataDate'            ,key%date      )
-  CALL grib_set(gid,'dataTime'            ,key%time      )
+  CALL grib_set(gid,'dataTime'            ,key%time/100  )
 
   ! Set geometry and scanning direction
   CALL grib_set(gid,'iScansPositively',geo%scani_pos)

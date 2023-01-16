@@ -167,6 +167,7 @@
 
         CALL grib_get(igrib,'dataDate'            ,key%date     )
         CALL grib_get(igrib,'dataTime'            ,key%time     )
+        key%time = key%time * 100
         CALL grib_get(igrib,'indicatorOfUnitOfTimeRange'    ,uotr     )
         SELECT CASE(uotr)
           CASE ( 0)

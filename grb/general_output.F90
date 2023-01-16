@@ -144,7 +144,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     ! Time information
     CALL grib_set(gid,'dataDate'            ,inkey%date     )
-    CALL grib_set(gid,'dataTime'            ,inkey%time     )
+    CALL grib_set(gid,'dataTime'            ,inkey%time/100 )
 
     IF ( inkey%tri == -1 ) THEN
       SELECT CASE(inkey%pdtn)
@@ -260,7 +260,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     CALL grib_copy_message(gid,message)
     CALL grib_new_from_message(out_gribid, message)
 
-    IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
+    !IF ( linfo ) write(*,*)'Setting "preferLocalConcepts" to ',preferLCW
     CALL grib_set(out_gribid,'preferLocalConcepts' ,preferLCW,iret)
     IF(iret /= 0 .AND. linfo ) THEN
       write(*,*)'failed to set "preferLocalConcepts" to ',preferLCW
@@ -337,7 +337,7 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
 
     ! Time information
     CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
-    CALL grib_set(out_gribid,'dataTime'            ,inkey%time     )
+    CALL grib_set(out_gribid,'dataTime'            ,inkey%time/100 )
     CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepunits)
 
     SELECT CASE(TRIM(inkey%stepunits))

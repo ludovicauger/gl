@@ -225,7 +225,7 @@ SUBROUTINE output_2_grib2(inkey,     &
 
   ! Time information
   CALL grib_set(out_gribid,'dataDate'            ,inkey%date     )
-  CALL grib_set(out_gribid,'dataTime'            ,inkey%time     )
+  CALL grib_set(out_gribid,'dataTime'            ,inkey%time/100 )
   CALL grib_set(out_gribid,'stepUnits'           ,inkey%stepunits)
   SELECT CASE(TRIM(inkey%stepUnits))
    CASE ('s')

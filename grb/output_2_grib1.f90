@@ -148,7 +148,7 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     ! Time information
     CALL grib_set(gid,'dataDate'            ,inkey%date     )
-    CALL grib_set(gid,'dataTime'            ,inkey%time     )
+    CALL grib_set(gid,'dataTime'            ,inkey%time/100 )
 
     IF ( inkey%tri == -1 ) THEN
       SELECT CASE(inkey%pdtn)

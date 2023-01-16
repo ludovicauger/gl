@@ -325,7 +325,6 @@ SUBROUTINE get_cadre(geo,key)
           ! We need to worry about minutes
           icad8(8) = 1
      ENDIF
-     icad8(3) = 75
 
      SELECT CASE (icad8(8))
       CASE(0)

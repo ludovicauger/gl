@@ -21,7 +21,7 @@ SUBROUTINE select_grib_field(gid,i)
 
  CALL grib_index_select(glist(gid)%idx,'editionNumber',       glist(gid)%key(i)%gv       )
  CALL grib_index_select(glist(gid)%idx,'dataDate',            glist(gid)%key(i)%date     )
- CALL grib_index_select(glist(gid)%idx,'dataTime',            glist(gid)%key(i)%time     )
+ CALL grib_index_select(glist(gid)%idx,'dataTime',            glist(gid)%key(i)%time/100 )
  CALL grib_index_select(glist(gid)%idx,'typeOfLevel',         glist(gid)%key(i)%levtype  )
  CALL grib_index_select(glist(gid)%idx,'level',               glist(gid)%key(i)%level    )
  IF ( lignore_shortname ) THEN
