@@ -1219,3 +1219,15 @@ nc_tab( i ) = nctrans('CLSDEWPOINTTEMP' ,-1,'td','K','dew_point_temperature','De
 !
 i=i+1
 nc_tab( i ) = nctrans('PATCH'           ,-1,'patchf','-','patch_fraction_of_total_grid_value','Patch Fraction','','')
+
+
+!
+! For wind farm parameterization
+!
+
+i=i+1
+nc_tab( i ) = nctrans('WFPOWERINS'  ,-1,'wfpower_ins','MW','instantaneous_power_prod_windfarm',&
+                      'Instantaneous Power Production Of Wind Farms','','')
+i=i+1
+nc_tab( i ) = nctrans('WFPOWERACC'  ,-1,'wfpower_acc','MJ','accumulated_power_prod_windfarm',&
+                      'Accumulated Power production of wind farms','','')

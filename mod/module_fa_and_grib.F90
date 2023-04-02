@@ -42,7 +42,9 @@ MODULE fa_and_grib
                        hgt     = '(m)', &
                        effect  = '(W m-2)', &
                        energy  = '(J m-2)', &
-                       m_3     = '(m-3)'
+                       m_3     = '(m-3)', &
+                       megaw   = '(MW)', &
+                       megaj   = '(MJ)'
 
  CHARACTER(LEN=full_name_len), PARAMETER :: &
                        sfc     = 'surface', &

@@ -24,7 +24,8 @@ PROGRAM gl
                               lnhdyn,lphys_area,luse_full_name, &
                               naminterp,outfile,output_format, &
                               polster_projlat,printlev, &
-                              check_namelist,init_naminterp
+                              check_namelist,init_naminterp, &
+                              translation
  USE konstants,        ONLY : ini_constants
  USE fa_and_grib,      ONLY : print_trans_tab,print_param_list
 #ifdef ALADIN
@@ -157,6 +158,9 @@ PROGRAM gl
        input_format   = 'FA'
        lconvert       = .TRUE.
 
+    CASE('-a')
+       translation = 'DIRECT_FA2GRIB2'
+
     CASE('-f')
        input_format = 'FA'
 
@@ -167,7 +171,7 @@ PROGRAM gl
        action='MERGE_SST'
        found_file = .TRUE.
 #else
-    CASE('-d','-p','-c','-f','l','w','W','sst','-musc','-lbc','-nc')
+    CASE('-a','-d','-p','-c','-f','l','w','W','sst','-musc','-lbc','-nc')
 
 #endif
     CASE('-pl')
@@ -276,6 +280,7 @@ PROGRAM gl
    WRITE(6,*)
    WRITE(6,*)'gl [-f] file, list the content of a file, -f for FA/lfi files  '
    WRITE(6,*)'-c    : Convert a FA/lfi file to grib ( -f implicit )          '
+   WRITE(6,*)'-a    : FA2GRIB2 namespace directly                            '
    WRITE(6,*)'-of GRIB[1|2] : Specify output format                          '
 #ifdef USE_NETCDF
    WRITE(6,*)'-nc   : Convert a FA file to NetCDF output without extension zone'

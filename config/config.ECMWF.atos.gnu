@@ -1,5 +1,5 @@
 # Config file for gl using eccodes
-ARCH=cca.gnu
+ARCH=ECWMF.atos.gnu
 
 # CPP
 MACHINECPP :=

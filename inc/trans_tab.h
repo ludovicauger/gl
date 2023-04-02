@@ -3564,4 +3564,14 @@ trans_tab( i ) = trans('VEGTYPE18       ',' ',' ',1,001,020,303,hag,0,'Fraction 
 i = i + 1
 trans_tab( i ) = trans('VEGTYPE19       ',' ',' ',1,001,021,303,hag,0,'Fraction of vegetation type 19',frac)
 
+
+!-------------------
+!
+! Wind farm parameterization.
+!
+i = i + 1
+trans_tab( i ) = trans('WFPOWERINS      ','WF','POWERINS',1,253,211,1,ea,0,'Inst. power production wind farms',megaw)
+i = i + 1
+trans_tab( i ) = trans('WFPOWERACC      ','WF','POWERACC',1,253,211,1,ea,4,'Acc. power production wind farms',megaj)
+
 !-------------------

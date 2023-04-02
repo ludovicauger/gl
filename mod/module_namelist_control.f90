@@ -60,6 +60,9 @@ MODULE namelist_control
 
  CHARACTER(LEN=200) :: infile = '#'
  CHARACTER(LEN=200) :: outfile = ' '
+ CHARACTER(LEN=30)  :: translation = 'STD'            ! Which FA translation mode to use, STD: Standard old style gl
+                                                      !                                   DIRECT_FA2_GRIB2 : New style using
+                                                      !                                   EcCodes directly
 
  INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
  CHARACTER(LEN=10) :: stepUnits = '#'                 ! Time unit according to GRIB1 table 4

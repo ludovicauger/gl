@@ -362,6 +362,7 @@ SUBROUTINE get_cadre(geo,key)
                       -1,0,-1,0,-1, &
                       0._jprb,0._jprb,0._jprb,0._jprb,.TRUE.,.FALSE.)
   ENDIF
+  WRITE(6,*)'stepUnits:',stepunits
 
   RETURN
 

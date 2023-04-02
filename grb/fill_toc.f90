@@ -255,11 +255,11 @@
           ! U
           IF ( glist(gid)%u_ind == 0         .AND.  &
                glist(gid)%o_ind == 0         .AND. &
-               TRIM(key%shortname) == 'u'    .AND.  &
-               key%level <= glist(gid)%geo%nlev ) THEN
+               TRIM(key%shortname) == 'u'     ) THEN
 
             ! Directly log hybrid levels, indirectly log non-hybrid
-            IF ( TRIM(key%levtype) == 'hybrid' ) THEN
+            IF ( TRIM(key%levtype) == 'hybrid' .AND.  &
+               key%level <= glist(gid)%geo%nlev ) THEN
                  glist(gid)%u_ind=k
             ELSE
                  glist(gid)%o_ind=-1*k
@@ -268,11 +268,11 @@
           ! V
           ELSEIF ( glist(gid)%v_ind == 0         .AND.  &
                    glist(gid)%o_ind == 0         .AND. &
-                   TRIM(key%shortname) == 'v'    .AND.  &
-                   key%level <= glist(gid)%geo%nlev ) THEN
+                   TRIM(key%shortname) == 'v'     ) THEN
 
             ! Directly log hybrid levels, indirectly log non-hybrid
-            IF ( TRIM(key%levtype) == 'hybrid' ) THEN
+            IF ( TRIM(key%levtype) == 'hybrid' .AND.  &
+               key%level <= glist(gid)%geo%nlev ) THEN
                  glist(gid)%v_ind=k
             ELSE
                  glist(gid)%o_ind=-1*k

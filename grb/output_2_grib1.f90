@@ -36,7 +36,7 @@ SUBROUTINE output_2_grib1(inkey,     &
 
  ! Local
 
- INTEGER(KIND=jpim) :: j,iret,oid,gid,t2v,uotr
+ INTEGER(KIND=jpim) :: j,iret,oid,gid,t2v,uotr,startstep,endstep
  REAL(KIND=jprb)    :: tmp(outgeo%nlon*outgeo%nlat)
  CHARACTER(LEN=10) :: st
  LOGICAL :: call_prep = .TRUE.,lprint_info
@@ -182,6 +182,10 @@ SUBROUTINE output_2_grib1(inkey,     &
 
     CALL grib_set(gid,'unitOfTimeRange'     ,uotr           )
 
+    IF (stepunits == 'h' .AND. readkey(j)%stepunits == 's' ) THEN
+      inkey%startstep = inkey%startstep / 3600
+      inkey%endstep = inkey%endstep / 3600
+    ENDIF
     IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
       CALL grib_set(gid,'P1'     ,inkey%startstep)
       CALL grib_set(gid,'P2'     ,inkey%endstep)

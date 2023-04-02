@@ -747,11 +747,7 @@ SUBROUTINE any2any(infile,outfile)
 #ifdef ALADIN
     CASE('FIXZS')
 
-       IF ( TRIM(input_format) == 'lfi' .OR. TRIM(input_format) == 'LFI' ) THEN
-         inkey%faname='ZS'
-       ELSE
-         inkey%faname='SFX.ZS'
-       ENDIF
+       inkey%faname='SFX.ZS'
        CALL soft_check_key_name(inkey,readkey,nreadkey)
        allfld(:,:,inkey%pos) = glist(memid)%fld(:,:,1)/gravit
 

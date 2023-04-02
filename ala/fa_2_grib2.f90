@@ -210,9 +210,11 @@ SUBROUTINE fa_2_grib2(inkey,     &
       CALL abort
     ENDIF
     CALL grib_set(out_gribid,'faFieldName',t%ctyp,iret)
+    CALL grib_set(out_gribid,'level'      ,inkey%level)
   ELSE
     CALL grib_set(out_gribid,'faFieldName',inkey%faname,iret)
   ENDIF
+  CALL grib_set(out_gribid,'CLNOMA',inkey%faname)
 
   IF ( iret /= 0 ) THEN
    WRITE(6,*)'WARNING: Cannot translate faname:', &

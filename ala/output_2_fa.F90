@@ -13,7 +13,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  USE glkind,           ONLY : jpib,jpim,jprb
  USE typez,            ONLY : grib_api_key,trans
  USE namelist_control, ONLY : outgeo,readkey,printlev,output_format,&
-                              rmisval,letkf,outgeofile
+                              rmisval,letkf,outgeofile,output_type
  USE glspectral,       ONLY : setup_spectral,gps,do_spectral,nspec,&
                               espareord,sp_oro,spg,clear_spectral
  USE grib_api_list,    ONLY : glist,lmakemean,print_grib_api_key
@@ -32,13 +32,13 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
 
  ! Local
 
- INTEGER(KIND=jpib) :: ibuf_size
- INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2,ilen,i,k,l
- INTEGER(KIND=jpim) :: IREP,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
+ INTEGER(KIND=jpim) :: j,iret,ounit,n1,n2,ilen,i,k,l,ibuf_size,imax
+ INTEGER(KIND=jpim) :: INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL,INGRIG
  REAL(KIND=jprb) :: zmax,zmin
  REAL(KIND=jprb),  ALLOCATABLE :: spfld(:),spout(:),gpout(:,:)
 
  LOGICAL :: lmusc = .FALSE.
+ LOGICAL :: llexis,llcosp
 ! LOGICAL,external :: fix_biper
  ! This kind should be the same as in the lfi libraries
  CHARACTER(LEN=40) :: prefix = ' ',txt
@@ -146,12 +146,20 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
     key = glist(gid)%key(j)
  ENDIF
 
- CALL makefa(ounit,outfile,nreadkey,outgeo,key,gid)
+ ! Open and existing file
+ IF ( output_type == 'APPEND' ) THEN
+   WRITE(6,*)'OUTFILE:',TRIM(outfile)
+   imax = 1
+   CALL faitou(iret,ounit,.TRUE.,outfile,'OLD', &
+               .FALSE.,.FALSE.,0,imax,imax,'ALD')
+ ELSE
+   CALL makefa(ounit,outfile,nreadkey,outgeo,key,gid)
+ ENDIF
 
  IF ( lmusc .OR. lfih%nc > 0 ) THEN
       INGRIG = 0
-      CALL FAVEUR(IREP,ounit,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
-      CALL FAGOTE(IREP,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+      CALL faveur(iret,ounit,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+      CALL fagote(iret,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
  ENDIF
 
  DO j=1,nreadkey
@@ -187,6 +195,24 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
        WRITE(6,*)'Stupid programmer'
        CALL abort
     ENDIF
+
+
+    IF ( OUTPUT_TYPE == 'APPEND' ) THEN
+       CALL FANION(IRET,OUNIT,TRIM(t%cpar),t%flev,TRIM(t%ctyp), &
+                   LLEXIS,LLCOSP,INGRIB,INBPDG,ISTRON,IPUILA)
+       CALL fagote(iret,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+       IF ( LLCOSP ) THEN 
+         readkey(j)%nnn = 1 
+         IF (do_spectral) CALL setup_spectral(outgeo)
+         IF ( .NOT. ALLOCATED(spfld) ) THEN
+           ALLOCATE(spfld(nspec),spout(nspec))
+           spfld = 0._jprb
+         ENDIF
+       ELSE
+         readkey(j)%nnn = 0 
+       ENDIF
+    ENDIF
+
  
     prefix = t%full_name//'< '
     SELECT CASE (readkey(j)%nnn) 
@@ -376,8 +402,13 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  ENDIF
 
 
- ! Close the fa file
- CALL lfifer(iret,ounit,'keep')
+ IF ( output_type == 'APPEND' ) THEN
+   CALL fairme(iret,ounit,'KEEP')
+ ELSE
+   ! Close the fa file
+   CALL lfifer(iret,ounit,'keep')
+ ENDIF
+
 
  ! Clear memory
  DEALLOCATE(gpout)

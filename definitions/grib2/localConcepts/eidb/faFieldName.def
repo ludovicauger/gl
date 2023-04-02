@@ -1083,7 +1083,7 @@
 "GRAUPEL" = {
     discipline = 0 ;
     parameterCategory = 1 ;
-    parameterNumber = 201 ;
+    parameterNumber = 32 ;
     tablesVersion = 15 ;
 }
 

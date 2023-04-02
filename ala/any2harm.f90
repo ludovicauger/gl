@@ -383,6 +383,8 @@ SUBROUTINE any2harm(infile,outfile)
      surfkey = readkey(j)
      surfkey%tri     = -1
      surfkey%pdtn    = -1
+     surfkey%date    = -1
+     surfkey%time    = -1
      surfkey%endstep = -1
      surfkey%member  = -1
 

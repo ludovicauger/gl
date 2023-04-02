@@ -44,7 +44,8 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
  INTEGER(KIND=jpim) :: iret,out_gribid, &
                        tri2pdtn(0:4),tri2pdtnm(0:4), &
                        pdt2tri(0:11), &
-                       d,pc,pn,tosp,uotr,t2v
+                       d,pc,pn,tosp,uotr,t2v, &
+                       startstep,endstep
 
  INTEGER(KIND=kindofsize_t) :: byte_size
 
@@ -185,6 +186,10 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
       CALL grib_set(gid,'startStep'      ,inkey%startstep)
       CALL grib_set(gid,'endStep'        ,inkey%endstep  )
     ELSE
+      IF (stepunits == 'h' .AND. okey%stepunits == 's' ) THEN
+        inkey%startstep = inkey%startstep / 3600
+        inkey%endstep = inkey%endstep / 3600
+      ENDIF
       IF( inkey%tri == 4 .or. inkey%tri == 2 ) THEN
         CALL grib_set(gid,'P1'     ,inkey%startstep)
         CALL grib_set(gid,'P2'     ,inkey%endstep)

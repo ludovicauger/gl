@@ -386,6 +386,8 @@ SUBROUTINE fl(fid)
    CHARACTER(LEN=*), INTENT(IN) :: cname
 
    SELECT CASE(TRIM(cname))
+     CASE('CADRE')
+      skip_me = .TRUE.
      CASE('SURFEX')
       skip_me = .TRUE.
      CASE('header')
