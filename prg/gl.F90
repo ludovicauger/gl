@@ -280,8 +280,9 @@ PROGRAM gl
    WRITE(6,*)
    WRITE(6,*)'gl [-f] file, list the content of a file, -f for FA/lfi files  '
    WRITE(6,*)'-c    : Convert a FA/lfi file to grib ( -f implicit )          '
-   WRITE(6,*)'-a    : FA2GRIB2 namespace directly                            '
-   WRITE(6,*)'-of GRIB[1|2] : Specify output format                          '
+   WRITE(6,*)'-of GRIB[1|2]|FA2GRIB2 : Specify output format                 '
+   WRITE(6,*)'                         GRIB[1|2]: Standard gl conversion     '
+   WRITE(6,*)'                         FA2GRIB2: Fullpos style conversion    '
 #ifdef USE_NETCDF
    WRITE(6,*)'-nc   : Convert a FA file to NetCDF output without extension zone'
    WRITE(6,*)'        (-f implicit )                                  '
