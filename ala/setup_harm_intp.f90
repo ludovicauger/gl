@@ -619,7 +619,7 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
        readkey(i)%endstep = -1
        CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.FALSE.)
        IF ( readkey(i)%pos == -1 ) THEN
-         readkey(i)%tri = ( readkey(i)%tri == 0 )
+         readkey(i)%tri = MERGE(0, 1, readkey(i)%tri == 0)
          CALL soft_check_key(readkey(i),glist(gid)%key,glist(gid)%nkey,.TRUE.)
        ENDIF
        CALL print_grib_api_key('Copy timestap for:',readkey(i))

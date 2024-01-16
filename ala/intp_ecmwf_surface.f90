@@ -148,14 +148,14 @@ SUBROUTINE intp_ecmwf_surface(gid,oid,                     &
 
      CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
      IF (key%pos == -1 ) THEN
-       key%tri = ( key%tri == 0 )
+       key%tri = MERGE(0, 1, key%tri == 0) 
        CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
      ENDIF
      IF (key%pos == -1 .AND. ext_bd_oro ) THEN
        uid=oid
        CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
        IF (key%pos == -1 ) THEN
-         key%tri = ( key%tri == 0 )
+         key%tri = MERGE(0, 1, key%tri == 0) 
          CALL soft_check_key(key,glist(uid)%key,glist(uid)%nkey)
        ENDIF
      ENDIF
