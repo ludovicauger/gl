@@ -391,7 +391,7 @@ PROGRAM gl
         SELECT CASE(iret)
          CASE( 0)
           WRITE(6,*)'Read namelist number',n
-         CASE(-1)
+         CASE(-1, -4001) ! ftn returns -4001 on not found
           EXIT NAM_LOOP
          CASE DEFAULT
           WRITE(6,*)'Read namelist number',n
