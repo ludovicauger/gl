@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.19)
 
 project(gl-tool
-  LANGUAGES Fortran)
+  LANGUAGES C Fortran)
 
 foreach(lang IN ITEMS Fortran)
   set(CMAKE_${lang}_FLAGS_RELEASE_INIT "" CACHE INTERNAL "Suppress CMake defaults" FORCE)
@@ -9,8 +9,7 @@ foreach(lang IN ITEMS Fortran)
   set(CMAKE_${lang}_FLAGS              "" CACHE INTERNAL "Suppress CMake defaults" FORCE)
 endforeach()
 
-set(HARMONIE_UTIL_DIR ${CMAKE_SOURCE_DIR}/../)
-set(CMAKE_MODULE_PATH ${HARMONIE_UTIL_DIR}/cmake)
+set(CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake)
 
 include(hmAuxiliaryFunctions)
 include(hmJSONconfig)
@@ -20,21 +19,30 @@ set(CONFIG_FILE "${CMAKE_CURRENT_SOURCE_DIR}/config/config.${CMAKE_Fortran_COMPI
   CACHE FILEPATH "Configuration file for the build")
 if(EXISTS ${CONFIG_FILE} AND NOT IS_DIRECTORY ${CONFIG_FILE})
   message(STATUS "Using ${CONFIG_FILE}")
-  file(READ ${CONFIG_FILE} HARMONIE_CONFIG)
+  file(READ ${CONFIG_FILE} PROJECT_CONFIG)
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CONFIG_FILE})
 else()
   message(FATAL_ERROR "Unable to load config ${CONFIG_FILE}")
 endif()
 
-hm_get_json_configure_options(CONFIG ${HARMONIE_CONFIG})
+hm_get_json_configure_options(CONFIG ${PROJECT_CONFIG})
 
 if(CONFIG_USE_ALADIN)
-  find_package(harmonie 46 REQUIRED NO_MODULE)
-  file(READ "${HARMONIE_JSON_BUILD_ENV_DIR}/harmonieBuildEnv.json" HARMONIE_BUILD_ENV)
-  hm_merge_dependencies(HARMONIE_CONFIG HARMONIE_BUILD_ENV)
-endif()
+  if (CONFIG_USE_IAL)
+    set(IAL_ROOT ${CONFIG_IAL_ROOT})
+    find_package(IAL REQUIRED NO_MODULE)
+    file(READ "${IAL_JSON_BUILD_ENV_DIR}/IALBuildEnv.json" IAL_BUILD_ENV)
+    hm_merge_dependencies(PROJECT_CONFIG IAL_BUILD_ENV)
+  else()
+    find_package(harmonie 46 REQUIRED NO_MODULE)
+    file(READ "${HARMONIE_JSON_BUILD_ENV_DIR}/harmonieBuildEnv.json" HARMONIE_BUILD_ENV)
+    hm_merge_dependencies(PROJECT_CONFIG HARMONIE_BUILD_ENV) 
+  endif()
+endif() 
 
-hm_find_all_dependencies(HARMONIE_CONFIG)
+hm_find_all_dependencies(PROJECT_CONFIG)
+
+hm_get_json_linker_flags(CONFIG ${PROJECT_CONFIG} AS link_options)
 
 # Check for the eccodes' LocalConcepts bug
 if(CONFIG_CHECK_PREFERLOCALCONCEPTS_BUG)
@@ -110,15 +118,24 @@ hm_add_library(
     inc)
 target_compile_definitions(gl-static PUBLIC ${ECCODES_EXTRA_DEFS})
 if(CONFIG_USE_ALADIN)
+  if (CONFIG_USE_IAL)
+    set(AUXLIB_PREFIX "IAL")
+  else()
+    set(AUXLIB_PREFIX "harmonie")
+  endif()
   target_compile_definitions(gl-static PUBLIC "ALADIN")
   target_link_libraries(gl-static PRIVATE
-    harmonie::ifsaux-static
-    harmonie::biper-static
-    harmonie::etrans-static
-    harmonie::trans-static
-    harmonie::algor-static
-    harmonie::surfex-static
-    harmonie::surfex-core-static)
+    ${AUXLIB_PREFIX}::ifsaux-static
+    ${AUXLIB_PREFIX}::biper-static
+    ${AUXLIB_PREFIX}::etrans-static
+    ${AUXLIB_PREFIX}::trans-static
+    ${AUXLIB_PREFIX}::algor-static
+    ${AUXLIB_PREFIX}::surfex-static
+    ${AUXLIB_PREFIX}::surfex-core-static)
+  if(CONFIG_USE_FFTW)
+    target_link_libraries(gl-static PRIVATE
+    ${AUXLIB_PREFIX}::ecfftw-static)
+  endif()
 endif()
 if(CONFIG_USE_NETCDF)
   target_compile_definitions(gl-static PUBLIC "USE_NETCDF")
@@ -127,7 +144,7 @@ if(NOT CMAKE_GENERATOR STREQUAL "Ninja")
   set_property(TARGET gl-static PROPERTY Fortran_PREPROCESS ON)
 endif()
 
-hm_get_json_array(CONFIG ${HARMONIE_CONFIG} KEY "programs" AS PROGRAMS)
+hm_get_json_array(CONFIG ${PROJECT_CONFIG} KEY "programs" AS PROGRAMS)
 foreach(item IN LISTS GL_PROG)
   get_filename_component(prg_name ${item} NAME_WE)
   list(FIND PROGRAMS "${prg_name}" should_build)
@@ -139,12 +156,13 @@ foreach(item IN LISTS GL_PROG)
     set_property(TARGET ${prg_name} PROPERTY Fortran_PREPROCESS ON)
   endif()
 
-  hm_get_json_compiler_flags(Fortran DEFS  CONFIG ${HARMONIE_CONFIG} KEY "${prg_name}" AS compile_definitions)
-  hm_get_json_compiler_flags(Fortran FLAGS CONFIG ${HARMONIE_CONFIG} KEY "${prg_name}" AS compile_flags)
+  hm_get_json_compiler_flags(Fortran DEFS  CONFIG ${PROJECT_CONFIG} KEY "${prg_name}" AS compile_definitions)
+  hm_get_json_compiler_flags(Fortran FLAGS CONFIG ${PROJECT_CONFIG} KEY "${prg_name}" AS compile_flags)
   target_compile_definitions(${prg_name} PRIVATE ${compile_definitions})
   target_compile_options    (${prg_name} PRIVATE ${compile_flags})
 
   target_link_libraries(${prg_name} PRIVATE gl-static)
+  target_link_options(${prg_name} PRIVATE ${link_options})
   hm_add_external_deps(TARGET ${prg_name} LANG Fortran)
 
   install(TARGETS ${prg_name} DESTINATION bin)
