@@ -39,6 +39,7 @@ NETCDFFLAG := -DUSE_NETCDF
 
 ifeq ($(ALADINFLAG),-DALADIN)
 
+ # IAL build
  IAL_BUILD=cmake
  NETCDFLIB ?= -L$(NETCDF4_DIR)/lib -lnetcdff -lnetcdf
 
