@@ -2,18 +2,11 @@
 
 ## Build
 
-To build on Atos using intel and e.g. 48t3 do
+To build on Atos using intel and e.g. 46h2 built with CMake do
 
 ```bash
 source ./Setenv ECMWF.atos.intel
-make ARCH=ECMWF.atos.intel FAPATH=/home/snh02/pack/48t3_main.01.OMPIIFC2104.x gl
-```
-
-To build on Atos using gnu and dev_CY46h1 do
-
-```bash
-source ./Setenv ECMWF.atos.gnu
-make ARCH=ECMWF.atos.gnu FAPATH=$PATH_TO_HARMONIE_EXP_WITH_CMAKE/install gl
+make ARCH=ECMWF.atos.intel FAPATH=/scratch/snh/hm_home/deode_bins_20240717/install/R64
 ```
 
 This will build gl and other tools into ARCH/bin where ARCH is specfied in the Makefile.  

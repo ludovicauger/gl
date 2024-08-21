@@ -19,8 +19,9 @@ MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
 MODEXT := mod
 
 # Link
+IOMP = /usr/local/apps/intel/2021.4.0/compiler/latest/linux/compiler/lib/intel64/
 LD          := $(FC)
-LDFLAGS     := -qopenmp
+LDFLAGS     := -qopenmp -Wl,-rpath=$(IOMP)
 
 # AR
 AR      := ar
@@ -59,14 +60,13 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
 endif
 
-IOMP =  /usr/local/apps/intel/2021.4.0/compiler/latest/linux/compiler/lib/intel64/
 
 
 # GRIBLIB
-GRIBLIB := $(ECCODES_LIB) -Wl,-rpath,$(ECCODES)/lib
+GRIBLIB := $(ECCODES_LIB) -Wl,-rpath=$(ECCODES)/lib
 
 # Flags
-FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDF4_INCLUDE) -Wl,-rpath,$(IOMP)
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDF4_INCLUDE)
 CPPFLAGS := $(NETCDFFLAG) $(NETCDF4_INCLUDE) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DWITH_FFTW
 
 # depf90mod.x search extensions ( -f is default )
