@@ -15,7 +15,7 @@ SUBROUTINE fl(fid)
                               espareord
  USE fa_and_grib,      ONLY : find_fa, trans_printlev
  USE namelist_control, ONLY : rmisval,skipsurfex,fstart, &
-                              lignore_shortname,lpgdfile
+                              lignore_shortname,lpgdfile, tosp_names, tosp_start
  USE lfi_header,       ONLY : ibuf_name, ibuf_type, idim1, idim2, &
                               setup_lfi_header
  USE grib_api, ONLY : grib_new_from_samples, grib_set, grib_release
@@ -305,11 +305,7 @@ SUBROUTINE fl(fid)
      key%t2v       = 0
    ENDIF
 
-   IF ( key%tri == 2 .AND. fstart(key%pid) /= -1 ) THEN
-     key%startstep = fstart(key%pid)
-   else
-     key%startstep = 0
-   ENDIF
+   key%startstep = startstep(cname,key%pid,key%tri)
 
    CALL fanion(iret,klun,t%cpar,t%flev,t%ctyp,lexists,lspectral, &
                kngrib,knbits,kstron,puila)
@@ -375,6 +371,36 @@ SUBROUTINE fl(fid)
  RETURN
 
  CONTAINS
+
+ ! ----------------------------------------------------------------------------
+ ! ----------------------------------------------------------------------------
+ ! ----------------------------------------------------------------------------
+
+ INTEGER FUNCTION startstep(cname,pid,tri)
+
+   IMPLICIT NONE
+   CHARACTER(LEN=*), INTENT(IN) :: cname
+   INTEGER(KIND=JPIM), INTENT(IN) :: pid,tri
+
+   INTEGER(KIND=JPIM) :: i
+
+   i=1
+   startstep = 0
+   DO WHILE ( tosp_names(i) /= '#' )
+     IF ( TRIM(tosp_names(i)) == TRIM(cname) ) THEN
+       startstep=tosp_start
+       EXIT
+     ENDIF
+     i=i+1
+   ENDDO
+   IF ( startstep == 0 ) THEN
+     IF ( tri == 2 .AND. fstart(pid) /= -1 ) THEN
+       startstep = fstart(pid)
+       ENDIF
+   ENDIF
+
+ END FUNCTION startstep
+
 
  ! ----------------------------------------------------------------------------
  ! ----------------------------------------------------------------------------

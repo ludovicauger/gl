@@ -189,6 +189,10 @@ MODULE namelist_control
 
  LOGICAL :: lmap2lima = .FALSE.            ! CALL map2lima for aerosol output
 
+ CHARACTER(LEN=16) :: tosp_names(100) = '#'               ! FA names to be identified for statistical processing period
+ INTEGER(KIND=JPIM) :: tosp_start = 0                     ! Initial step for the processing period, in the same unit as 
+                                                          ! the FA file returns
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=20) :: output_format = 'GRIB2'             ! Format of output file
@@ -281,6 +285,7 @@ MODULE namelist_control
            ext_bd_oro,ext_bd_oro_file,             &
            adjust_sst_under_ice,cape_version,      &
            lclear_spectral,                        &
+           tosp_names,tosp_start,                  &
            letkf,outgeofile,bdmember,ne2ealg,      &
            lmap2lima,limap
  
