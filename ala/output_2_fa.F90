@@ -201,15 +201,15 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
        CALL FANION(IRET,OUNIT,TRIM(t%cpar),t%flev,TRIM(t%ctyp), &
                    LLEXIS,LLCOSP,INGRIB,INBPDG,ISTRON,IPUILA)
        CALL fagote(iret,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
-       IF ( LLCOSP ) THEN 
-         readkey(j)%nnn = 1 
+       IF ( LLCOSP ) THEN
+         readkey(j)%nnn = 1
          IF (do_spectral) CALL setup_spectral(outgeo)
          IF ( .NOT. ALLOCATED(spfld) ) THEN
            ALLOCATE(spfld(nspec),spout(nspec))
            spfld = 0._jprb
          ENDIF
        ELSE
-         readkey(j)%nnn = 0 
+         readkey(j)%nnn = 0
        ENDIF
     ENDIF
 

@@ -9,6 +9,10 @@ SUBROUTINE aclose(fid,file_format,oper,ierr)
  USE glkind,           ONLY : jpim
  USE grib_api_list,    ONLY : glist,clear_grib_api_head
  USE grib_api, ONLY : grib_close_file,grib_index_release
+#ifdef USE_NETCDF
+ USE nc_stuff, ONLY : check_fg_an
+ USE netcdf, ONLY : nf90_close
+#endif
 
  IMPLICIT NONE
 
@@ -24,6 +28,10 @@ SUBROUTINE aclose(fid,file_format,oper,ierr)
     CASE('MEMORY')
     CASE('GRIB','GRIB1','GRIB2')
         CALL grib_close_file(glist(fid)%unit,ierr)
+#ifdef USE_NETCDF
+    CASE('NC')
+        CALL check_fg_an(nf90_close(glist(fid)%unit))
+#endif
 #ifdef ALADIN
     CASE('FA')
         CALL fairme(ierr,glist(fid)%unit,'keep')
@@ -38,6 +46,10 @@ SUBROUTINE aclose(fid,file_format,oper,ierr)
     SELECT CASE(TRIM(file_format))
  
     CASE('MEMORY')
+#ifdef USE_NETCDF
+    CASE('NC')
+        CALL check_fg_an(nf90_close(glist(fid)%unit))
+#endif
     CASE('GRIB','GRIB1','GRIB2')
        CALL grib_close_file(glist(fid)%unit,ierr)
        CALL grib_index_release(glist(fid)%idx)

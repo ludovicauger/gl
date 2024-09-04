@@ -18,6 +18,8 @@ SUBROUTINE fread(fid,nlon,nlat,inkey,fld)
  !
 
  USE glkind,           ONLY : jpim,jprb
+ USE cadre,            ONLY : xundef,issurfex
+ USE konstants,        ONLY : eps
  USE typez,            ONLY : grib_api_key,trans
  USE glspectral,       ONLY : do_spectral,nspec, setup_spectral,spg,espareord
  USE grib_api_list,    ONLY : glist,lmakemean,print_grib_api_key
@@ -101,6 +103,12 @@ SUBROUTINE fread(fid,nlon,nlat,inkey,fld)
     RETURN
 
  ENDIF
+
+ ! Convert SURFEX missing values to rmisval
+  IF ( issurfex ) THEN
+    IF ( printlev > 1 ) WRITE(6,*)'SURFEX: Setting FANAME missing values: ', inkey%faname,xundef,rmisval
+    WHERE( ABS(fld-xundef)<eps ) fld = rmisval
+  ENDIF
 
  IF (lmakemean) &
  CALL calc_fld_stat(nlon,nlat,fld,rmisval,.TRUE., &

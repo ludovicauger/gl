@@ -29,6 +29,9 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
 
  CHARACTER :: arakawa 
  REAL(KIND=jprb) :: wx,wy,west,south,rtmlat,rtmlon
+ REAL(KIND=jprb) :: dlat,dlon,nlat,nlon
+ LOGICAL         :: lcrop_scale = .FALSE.
+ LOGICAL         :: ljust_scale = .FALSE.
  TYPE(geometry), POINTER :: ingeo
  
  INTEGER :: i,center,process
@@ -103,6 +106,46 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
  IF ( newgeo%gridtype == '#' .OR.       &
       newgeo%gridtype == 'crop' ) THEN
 
+    IF ( printlev > 0 ) WRITE(6,*)'Scaling booleans - ljust_scale:',ljust_scale,'lcrop_scale:',lcrop_scale
+    !
+    ! Rescale based on only dlat/lon provided
+    !
+    ! Check if everything is default apart from dlon/dlat
+    IF ( newgeo%gridtype == '#'     .AND. &
+        (newgeo%dlat /= 0._jprb     .OR.  &
+         newgeo%dlon /= 0._jprb  )  .AND. &
+         newgeo%south == 0._jprb    .AND. &
+         newgeo%west  == 0._jprb    .AND. &
+         newgeo%projlat == 0._jprb  .AND. &
+         newgeo%projlat2 == 0._jprb  .AND. &
+         newgeo%projlon  == 0._jprb  .AND. &
+         newgeo%nlat  == 0._jpim     .AND. &
+         newgeo%nlon  == 0._jpim         ) THEN
+         IF ( printlev > 0 ) WRITE(6,*)'Checking for null geometry'
+      IF ((newgeo%dlat  /= 0._jprb    .OR.  &
+           newgeo%dlon  /= 0._jprb)   .AND. &
+          (newgeo%dlat  /= ingeo%dlat .OR.  &
+           newgeo%dlon  /= ingeo%dlon)      ) THEN
+           IF ( printlev > 0 ) WRITE(6,*)'Got modified dlat/lon, scaling...'
+           IF ( printlev > 1 ) WRITE(6,*)'Dlon,Dlat      :',newgeo%dlat,newgeo%dlon
+           ! Check if dlat/lon factor is sensible - within 1%(?)
+           dlat = newgeo%dlat / ingeo%dlat
+           dlon = newgeo%dlon / ingeo%dlon
+           IF ( printlev > 0 ) WRITE(6,*)'dlat/lon conversion factor:', dlat, dlon
+           IF ( (dlat < 0.01_jprb .OR. dlat > 100.0_jprb ) .OR. &
+                (dlon < 0.01_jprb .OR. dlon > 100.0_jprb ) ) THEN
+                WRITE(6,*)'dlat/lon conversion factor out of range', dlat, dlon
+                IF ( ingeo%gridtype == 'rotated_ll' ) THEN
+                        WRITE(6,*)'dlat/dlon should be in degrees, not meters'
+                ELSE
+                        WRITE(6,*)'dlat/dlon should be in meters, not degrees'
+                ENDIF
+                IF ( printlev > 0 ) call print_geo(ingeo)
+                CALL abort
+        ENDIF
+           ljust_scale = .TRUE.
+      ENDIF
+    ENDIF
 
     !
     ! Convert SW, nlat/lon to lcrop
@@ -219,8 +262,43 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
           CALL ABORT
         ENDIF
       ENDIF
+      IF ((newgeo%dlat  /= 0._jprb    .OR.  &
+           newgeo%dlon  /= 0._jprb)   .AND. &
+          (newgeo%dlat  /= ingeo%dlat .OR.  &
+           newgeo%dlon  /= ingeo%dlon)      ) THEN
+          IF ( printlev > 0 ) WRITE(6,*)'Modifying newgeo'
+          IF ( printlev > 0 ) call print_geo(newgeo)
+          IF     (newgeo%south == 0._jprb  .AND. &
+                   newgeo%west  == 0._jprb        ) THEN
+                   IF    (newgeo%north /= 0._jprb  .AND. &
+                          newgeo%east  /= 0._jprb        ) THEN
+                          WRITE(6,*)'Cannot work with scaling and only NW corner'
+                          call abort
+                   ENDIF
+          ENDIF
+          IF (newgeo%dlat  == 0._jprb    ) THEN
+              newgeo%dlat =  ingeo%dlat
+          ENDIF
+          IF (newgeo%dlon  == 0._jprb    ) THEN
+              newgeo%dlon =  ingeo%dlon
+          ENDIF
+          IF ( printlev > 0 ) WRITE(6,*)'Got modified dlat/lon, scaling...'
+          IF ( printlev > 0 ) WRITE(6,*)' in Dlat/lon   :', ingeo%dlat, ingeo%dlon
+          IF ( printlev > 0 ) WRITE(6,*)'out Dlat/lon   :',newgeo%dlat,newgeo%dlon
+              ! Scale nlat/lon
+              newgeo%nlat = (jstop - jstart + 1) * (ingeo%dlat/newgeo%dlat)
+              newgeo%nlon = (istop - istart + 1) * (ingeo%dlon/newgeo%dlon)
+              istart = 0
+              istop = 0
+              jstart = 0
+              jstop = 0
+              lcrop_scale = .TRUE.
+          IF ( printlev > 0 ) WRITE(6,*)'Modified  newgeo'
+          IF ( printlev > 0 ) call print_geo(newgeo)
+      ENDIF
 
     ENDIF
+    IF ( printlev > 0 ) WRITE(6,*)'Scaling booleans - ljust_scale:',ljust_scale,'lcrop_scale:',lcrop_scale
 
 
 
@@ -229,7 +307,33 @@ SUBROUTINE adjust_area(fid,newgeo,lwrap)
     arakawa = newgeo%arakawa
     center  = newgeo%center
     process = newgeo%process
+    IF ( lcrop_scale ) THEN
+          dlat  = newgeo%dlat
+          dlon  = newgeo%dlon
+          nlat  = newgeo%nlat
+          nlon  = newgeo%nlon
+          south = newgeo%south
+          west  = newgeo%west
+    ELSEIF ( ljust_scale ) THEN
+          dlat = newgeo%dlat
+          dlon = newgeo%dlon
+          nlat = ingeo%nlat * (ingeo%dlat/dlat)
+          nlon = ingeo%nlon * (ingeo%dlon/dlon)
+    ENDIF
     newgeo = ingeo
+    IF ( lcrop_scale ) THEN
+          newgeo%dlat  = dlat
+          newgeo%nlat  = nlat
+          newgeo%dlon  = dlon
+          newgeo%nlon  = nlon
+          newgeo%south = south
+          newgeo%west  = west
+    ELSEIF ( ljust_scale ) THEN
+          newgeo%dlat  = dlat
+          newgeo%nlat  = nlat
+          newgeo%dlon  = dlon
+          newgeo%nlon  = nlon
+    ENDIF
 
     ! Restore some values
     newgeo%arakawa = arakawa

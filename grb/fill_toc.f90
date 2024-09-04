@@ -253,29 +253,31 @@
              glist(gid)%o_ind <= 0  ) THEN
                
           ! U
-          IF ( glist(gid)%u_ind == 0         .AND.  &
-               glist(gid)%o_ind == 0         .AND. &
-               TRIM(key%shortname) == 'u'     ) THEN
+          IF ( ( glist(gid)%u_ind == 0 .OR. glist(gid)%o_ind == 0 ) .AND. &
+               TRIM(key%shortname) == 'u' ) THEN
 
             ! Directly log hybrid levels, indirectly log non-hybrid
-            IF ( TRIM(key%levtype) == 'hybrid' .AND.  &
-               key%level <= glist(gid)%geo%nlev ) THEN
-                 glist(gid)%u_ind=k
-            ELSE
-                 glist(gid)%o_ind=-1*k
+            IF ( TRIM(key%levtype) == 'hybrid'    .AND. &
+                 key%level <= glist(gid)%geo%nlev .AND. &
+                 glist(gid)%u_ind == 0 ) THEN
+              glist(gid)%u_ind=k
+            ENDIF
+            IF ( glist(gid)%o_ind == 0 ) THEN
+              glist(gid)%o_ind=-1*k
             ENDIF
 
           ! V
-          ELSEIF ( glist(gid)%v_ind == 0         .AND.  &
-                   glist(gid)%o_ind == 0         .AND. &
-                   TRIM(key%shortname) == 'v'     ) THEN
+          ELSEIF ( ( glist(gid)%v_ind == 0 .OR. glist(gid)%o_ind == 0 ) .AND. &
+                   TRIM(key%shortname) == 'v' ) THEN
 
             ! Directly log hybrid levels, indirectly log non-hybrid
-            IF ( TRIM(key%levtype) == 'hybrid' .AND.  &
-               key%level <= glist(gid)%geo%nlev ) THEN
-                 glist(gid)%v_ind=k
-            ELSE
-                 glist(gid)%o_ind=-1*k
+            IF ( TRIM(key%levtype) == 'hybrid'    .AND. &
+                 key%level <= glist(gid)%geo%nlev .AND. &
+                 glist(gid)%v_ind == 0 ) THEN
+              glist(gid)%v_ind=k
+            ENDIF
+            IF ( glist(gid)%o_ind == 0 ) THEN
+              glist(gid)%o_ind=-1*k
             ENDIF
 
           ! Any other field
@@ -331,9 +333,8 @@
   ! If only U / V fields were found, o_ind will be negative,
   !    make this positive to point at a real field.
   IF ( glist(gid)%o_ind < 0 ) THEN
-                 glist(gid)%o_ind=-1*glist(gid)%o_ind
-  ENDIF
-  IF ( glist(gid)%o_ind == 0 ) THEN
+     glist(gid)%o_ind=-1*glist(gid)%o_ind
+  ELSEIF ( glist(gid)%o_ind == 0 ) THEN
      WRITE(6,*)'Stupid programmer, o_ind not set in fill_geo'
      CALL abort
   ENDIF

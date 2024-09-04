@@ -11,7 +11,7 @@
      &                  pres_t,fi_t,tt_t,td_t,dd_t,ff_t,                &
      &                  ierror)
 
-      use glkind, only: jpim,jprb
+      use glkind, only: jpib,jpim,jprb
       implicit none
 
 ! Input and output parameters
@@ -99,9 +99,9 @@
 
       integer(kind=jpim) i,j,jj,j_stn,j_l,ierr,jlev,nlev_obs
 
-      integer(kind=jpim) difftime_s(n_dim_s),                           &
-     &        difftime,difftime_t(n_dim_s),                             &
-     &        odate,otime,cdate,ctime
+      integer(kind=jpib) difftime_s(n_dim_s),                           &
+     &        difftime,difftime_t(n_dim_s)
+      integer(kind=jpim) odate,otime,cdate,ctime
 
 
       real(kind=jprb) zeps,gravit
@@ -109,7 +109,7 @@
 
       logical lsynop,ltemp,found_any,skipthis,is_an_update
 
-      integer(kind=jpim),external :: difdtg
+      integer(kind=jpib),external :: difdtg
 
 !-------------------------------------------------------------------------------
 

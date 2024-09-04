@@ -18,7 +18,8 @@ PROGRAM xtool
  USE namelist_control, ONLY : ahalf,bhalf,change_keys,input_format, &
                               lbiper,lignore_duplicates, &
                               lignore_shortname,lmisval,lphys_area, &
-                              lresample,misval,naminterp,operator, &
+                              lcheck_misval, &
+                              lresample,misval,rmisval,naminterp,operator, &
                               order,outgeo,outfile,outkey,output_format,&
                               printlev,readkey,rvalue,salff,salmaxobj, &
                               thres_scale,xkey, init_naminterp,main_prog
@@ -26,10 +27,11 @@ PROGRAM xtool
                               clear_grib_api_head,print_grib_api_key, &
                               soft_check_key, soft_check_key_name
  USE interpol,         ONLY : demand_inside,missing_data, clear_interpol, &
-                              interpolate,resample,setup_interpol,setup_weights
+                              interpolate,resample,setup_interpol, &
+                              set_interpol_misval,setup_weights
  USE fa_and_grib,      ONLY : grib_text
 #ifdef ALADIN
- USE cadre,            ONLY : clear_cadre
+ USE cadre,            ONLY : clear_cadre, lxundef_is_set
  USE glspectral,       ONLY : clear_spectral
 #endif
  USE grib_api, ONLY : grib_close_file
@@ -58,6 +60,7 @@ PROGRAM xtool
             tdate,ttime,       &
             ndate,ntime,       &
             nacc,nmiss,nid,    &
+            npts,nptsmiss,     &
             aid,ito,           &
             nin,nfa,           &
             indsfx,            &
@@ -94,13 +97,16 @@ PROGRAM xtool
             print_first,                   & 
             found_file,ldum,ldum2,ldum3,   &
             lsetup_readkey,                &
-            bookkeeping,rescaling,         &
+            bookkeeping,rescaling,do_plev, &
             found_any_file,                &
             lmisval_field,lsame,           &
             demand_equal,lprint_summary
 
- LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:), &
-                         luse(:)
+ LOGICAL, ALLOCATABLE :: ltmp(:,:),ltmp_resample(:,:), &
+                         lmap(:,:,:),                  & ! T: none of the input fields has a missing value
+                         lmapor(:,:),                  & ! T: any of the input fields has a valid value (not a missing value)
+                         lmapsame(:),                  & ! T: distribution of missing values is the same in input fields (lmap = lmapor)
+                         luse(:)                         ! T: use the field, not all points are missing 
 
 #ifdef ALADIN
  CHARACTER(LEN=8) :: framework(mid)='ALD'
@@ -172,7 +178,7 @@ PROGRAM xtool
  !
 
  i = 1
- ARG_LOOP : DO WHILE ( i <= numarg ) 
+ ARG_LOOP : DO WHILE ( i <= numarg )
 
     CALL getarg(i,arg)
 
@@ -390,6 +396,7 @@ PROGRAM xtool
        IF (iret /= 0 ) THEN
           WRITE(6,'(2A)')'Could not open or read nameinterp ',TRIM(arg)
           WRITE(6,naminterp)
+
           CALL abort
        ENDIF
 
@@ -486,11 +493,12 @@ PROGRAM xtool
  WRITE(6,'(2A)')'Operator is ',TRIM(operator)
  WRITE(6,*)'nid is',nid
  WRITE(6,'(2A)')'Output format is ',TRIM(output_format)
- IF ( TRIM(output_format) /= 'SCREEN' ) THEN
+ IF ( TRIM(output_format) /= 'SCREEN' .AND. &
+      TRIM(output_format) /= 'NETCDF' ) THEN
    IF ( LEN(TRIM(outfile)) == 0 ) outfile = 'test.grb'
    WRITE(6,'(2A)')'Output file is ',TRIM(outfile)
  ENDIF
- IF (rescaling) THEN 
+ IF (rescaling) THEN
    WRITE(6,*)'!!!!!!!!!!!!!!!!!!!!!!'
    WRITE(6,*)'Output is rescaled by ',rescale_value
    WRITE(6,*)'!!!!!!!!!!!!!!!!!!!!!!'
@@ -529,7 +537,7 @@ PROGRAM xtool
     WRITE(6,*)'Accumulation field '
     CALL print_geo(outgeo)
 
-    CALL setup_readkey(aid,nreadkey,npppkey,ldum)
+    CALL setup_readkey(aid,nreadkey,npppkey,do_plev)
     lsetup_readkey = .FALSE.
 
     ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
@@ -651,6 +659,7 @@ PROGRAM xtool
        glist(id)%unit = 30 + id 
        WRITE(framework(id)(4:5),'(I2.2)')glist(id)%unit
        CALL fl(id)
+       lcheck_misval = ( lcheck_misval .OR. lxundef_is_set )
     CASE('LFI')
        glist(id)%unit = 30 + id 
        i = id
@@ -665,7 +674,7 @@ PROGRAM xtool
 
 
     IF ( print_first .AND. id == 1 .AND. lsetup_readkey ) THEN
-       CALL setup_readkey(id,nreadkey,npppkey,ldum)
+       CALL setup_readkey(id,nreadkey,npppkey,do_plev)
        lsetup_readkey = .FALSE.
     ENDIF
 
@@ -729,10 +738,12 @@ PROGRAM xtool
 
  IF ( print_first ) print_first = .FALSE.
 
- IF (.NOT.ALLOCATED(lmap)  ) ALLOCATE(  lmap(outgeo%nlon,outgeo%nlat))
- IF (.NOT.ALLOCATED(fld)   ) ALLOCATE(   fld(outgeo%nlon,outgeo%nlat,nid))
- IF (.NOT.ALLOCATED(allfld)) ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
- IF (.NOT.ALLOCATED(luse))   ALLOCATE(luse(nreadkey+npppkey))
+ IF (.NOT.ALLOCATED(lmap)    ) ALLOCATE(    lmap(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
+ IF (.NOT.ALLOCATED(lmapor)  ) ALLOCATE(  lmapor(outgeo%nlon,outgeo%nlat))
+ IF (.NOT.ALLOCATED(fld)     ) ALLOCATE(     fld(outgeo%nlon,outgeo%nlat,nid))
+ IF (.NOT.ALLOCATED(allfld)  ) ALLOCATE(  allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
+ IF (.NOT.ALLOCATED(luse)    ) ALLOCATE(    luse(nreadkey+npppkey))
+ IF (.NOT.ALLOCATED(lmapsame)) ALLOCATE(lmapsame(nreadkey+npppkey))
 
  IF (.NOT.ALLOCATED(accfld) .AND. &
       ( cdtg(1) /= -1 .OR. cmbr /= -1 ) ) THEN
@@ -742,6 +753,7 @@ PROGRAM xtool
 
  found_any_file = .TRUE.
  luse           = .FALSE.
+ lmapsame       = .FALSE.
 
  !
  ! Loop over all requested fields 
@@ -751,7 +763,11 @@ PROGRAM xtool
 
     key=readkey(j)
 
+    IF (lcheck_misval) THEN
+       CALL set_interpol_misval(rmisval)
+    ENDIF
     fld = missing_data
+    allfld(:,:,j) = missing_data
 
     DO id = 1,nid
 
@@ -829,6 +845,9 @@ PROGRAM xtool
        IF ( do_interpol(id)) THEN
 
           CALL clear_interpol
+          IF (lcheck_misval) THEN
+             CALL set_interpol_misval(rmisval)
+          ENDIF
           demand_inside = .FALSE.
 
           IF ( ALLOCATED(ltmp) ) DEALLOCATE(ltmp)
@@ -901,20 +920,21 @@ PROGRAM xtool
 
     ENDDO
 
-    allfld(:,:,j) = missing_data
-
-
     SELECT CASE(nid)
 
     CASE(1)
 
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb       )  
-          lmap = .TRUE.
-       ELSEWHERE
-          lmap = .FALSE.
-       ENDWHERE
+       IF (lcheck_misval) THEN
+          WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb )
+             lmap(:,:,j) = .TRUE.
+          ELSEWHERE
+             lmap(:,:,j) = .FALSE.
+          ENDWHERE
+       ELSE
+          lmap(:,:,:) = .TRUE.
+       ENDIF
 
-       luse(j)=(ANY(lmap))
+       luse(j)=(ANY(lmap(:,:,j)))
 
        SELECT CASE(TRIM(operator))
 
@@ -943,14 +963,30 @@ PROGRAM xtool
 
     CASE(2)
 
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6_jprb       ) 
-          lmap = .TRUE.
-       ELSEWHERE
-          lmap = .FALSE.
-       ENDWHERE
+       IF (lcheck_misval) THEN
+          WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
+                 ABS(fld(:,:,2)-missing_data)>1.e-6_jprb       ) 
+             lmap(:,:,j) = .TRUE.
+             lmapor(:,:) = .TRUE.
+          ELSEWHERE(ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .OR.  &
+                    ABS(fld(:,:,2)-missing_data)>1.e-6_jprb       )
+             lmap(:,:,j) = .FALSE.
+             lmapor(:,:) = .TRUE.
+          ELSEWHERE
+             lmap(:,:,j) = .FALSE.
+             lmapor(:,:) = .FALSE.
+          ENDWHERE
+          IF (ALL(lmap(:,:,j) .EQV. lmapor(:,:))) THEN
+             lmapsame(j) = .TRUE.
+          ELSE
+             lmapsame(j) = .FALSE.
+          ENDIF
+       ELSE
+          lmap(:,:,j) = .TRUE.
+          lmapsame(j) = .TRUE.
+       ENDIF
 
-       luse(j)=(ANY(lmap))
+       luse(j)=(ANY(lmap(:,:,j)))
 
        SELECT CASE(TRIM(operator))
 
@@ -1040,15 +1076,32 @@ PROGRAM xtool
 
     CASE(3)
 
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6_jprb .AND.   &
-              ABS(fld(:,:,3)-missing_data)>1.e-6_jprb       ) 
-          lmap = .TRUE.
-       ELSEWHERE
-          lmap = .FALSE.
-       ENDWHERE
+       IF (lcheck_misval) THEN
+          WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .AND.   &
+                 ABS(fld(:,:,2)-missing_data)>1.e-6_jprb .AND.   &
+                 ABS(fld(:,:,3)-missing_data)>1.e-6_jprb       ) 
+             lmap(:,:,j) = .TRUE.
+             lmapor(:,:) = .TRUE.
+          ELSEWHERE(ABS(fld(:,:,1)-missing_data)>1.e-6_jprb .OR.  &
+                    ABS(fld(:,:,2)-missing_data)>1.e-6_jprb .OR.  &
+                    ABS(fld(:,:,3)-missing_data)>1.e-6_jprb       )
+             lmap(:,:,j) = .FALSE.
+             lmapor(:,:) = .TRUE.
+          ELSEWHERE
+             lmap(:,:,j) = .FALSE.
+             lmapor(:,:) = .FALSE.
+          ENDWHERE
+          IF (ALL(lmap(:,:,j) .EQV. lmapor(:,:))) THEN
+             lmapsame(j) = .TRUE.
+       ELSE
+             lmapsame(j) = .FALSE.
+          ENDIF
+       ELSE
+          lmap(:,:,j) = .TRUE.
+          lmapsame(j) = .TRUE.
+       ENDIF
 
-       luse(j)=(ANY(lmap))
+       luse(j)=(ANY(lmap(:,:,j)))
 
        SELECT CASE(TRIM(operator))
 
@@ -1120,7 +1173,7 @@ PROGRAM xtool
 
 
        IF(rescaling) THEN
-         WRITE(6,*)'No rescaling option for nid=',nid      
+         WRITE(6,*)'No rescaling option for nid=',nid
          CALL abort
        ENDIF
 
@@ -1179,30 +1232,42 @@ PROGRAM xtool
        CASE('DIFF')
 
           IF ( lignore_shortname ) THEN 
-            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
-            'FANAME','| ','PID','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14,3A10)')&
+            'FANAME','| ','PID','LEV','TYPE','DESC',&
+            'BIAS','RMSE','MIN','MAX','NPTS','NPTSMISS','SAMEMISS'
           ELSE
-            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
-            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14,3A10)')&
+            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC',&
+            'BIAS','RMSE','MIN','MAX','NPTS','NPTSMISS','SAMEMISS'
           ENDIF
 
           DO i=1,nreadkey
+             npts     = outgeo%nlon*outgeo%nlat
+             nptsmiss = npts - COUNT(lmap(:,:,i))
         
-             bias = SUM(allfld(:,:,i)) /                     &
-                    FLOAT(outgeo%nlon*outgeo%nlat)
-             rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
-                    FLOAT(outgeo%nlon*outgeo%nlat))
+             IF (npts /= nptsmiss) THEN
+                bias     = SUM(allfld(:,:,i),lmap(:,:,i)) /                     &
+                           FLOAT(npts-nptsmiss)
+                rms      = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i),lmap(:,:,i)) / &
+                           FLOAT(npts-nptsmiss))
         
-             mindiff = MINVAL(allfld(:,:,i))
-             maxdiff = MAXVAL(allfld(:,:,i))
+                mindiff = MINVAL(allfld(:,:,i),lmap(:,:,i))
+                maxdiff = MAXVAL(allfld(:,:,i),lmap(:,:,i))
+             ELSE
+                bias    = missing_data
+                rms     = missing_data
+                mindiff = missing_data
+                maxdiff = missing_data
+             ENDIF
 
              CALL grib_text(readkey(i),arg,unit)
-             WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
+             WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3,2I10,L10)')&
              readkey(i)%faname,'| ',                   &
              readkey(i)%shortname,                     &
              readkey(i)%level,                         &
              readkey(i)%levtype,                       &
-             TRIM(arg),bias,rms,mindiff,maxdiff
+             TRIM(arg),bias,rms,mindiff,maxdiff,       &
+             npts,nptsmiss,lmapsame(i)
 
           ENDDO
 
@@ -1293,13 +1358,30 @@ PROGRAM xtool
         
           accfld = accfld / FLOAT(nacc)
    
+          ! Calculate derived quantities
+          IF ( npppkey /= 0 ) THEN
+             nreadkey = nreadkey + npppkey
+             CALL postprocess(nreadkey,npppkey,do_plev,allfld,1)
+
+             ! lmap and related fields are not set for PP fields, and cannot be derived here as it is unknown which fields are used to calculate the PP fields
+             ! so ignore missing values for these fields
+             DO i=nreadkey-npppkey+1,nreadkey
+                lmap(:,:,i) = .TRUE.
+                lmapsame(i) = .TRUE.
+                luse(i)     = .TRUE.
+             ENDDO
+             IF (.NOT. ALL(lmap)) THEN
+                WRITE(6,*)'WARNING: missing values are ignored for the postprocessed fields'
+             ENDIF
+          ENDIF
+
        END SELECT 
    
        WRITE(6,*)'Number of accumulated fields:',nacc
        IF ( nmiss /= 0 ) WRITE(6,*)'Number of missing fields:',nmiss
 
        DO i=1,nreadkey
-          WHERE( .NOT. lmap ) accfld(:,:,i) = missing_data
+          WHERE( .NOT. lmap(:,:,i) ) accfld(:,:,i) = missing_data
        ENDDO
         
        SELECT CASE(TRIM(output_format))
@@ -1318,6 +1400,13 @@ PROGRAM xtool
            CALL output_2_fa(outkey,nreadkey,outfile,lbiper,accfld, &
                             outgeo%nlon,outgeo%nlat, glist(1)%unit)
 #endif
+
+#ifdef USE_NETCDF
+         CASE('NETCDF')
+
+           CALL output_2_netcdf(1,outkey,nreadkey,outfile,accfld)
+#endif
+
          CASE('SCREEN')
 
           SELECT CASE(TRIM(operator))
@@ -1325,11 +1414,13 @@ PROGRAM xtool
           CASE('DIFF')
 
            IF ( lignore_shortname ) THEN 
-            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
-            'FANAME','| ','PID','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14,3A10)')&
+            'FANAME','| ','PID','LEV','TYPE','DESC',&
+            'BIAS','RMSE','MIN','MAX','NPTS','NPTSMISS','SAMEMISS'
            ELSE
-            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
-            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14,3A10)')&
+            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC',&
+            'BIAS','RMSE','MIN','MAX','NPTS','NPTSMISS','SAMEMISS'
            ENDIF
 
           lsame          = .TRUE.
@@ -1337,14 +1428,16 @@ PROGRAM xtool
           DO i=1,nreadkey
 
             IF ( luse(i) ) THEN
+             npts     = outgeo%nlon*outgeo%nlat
+             nptsmiss = npts - COUNT(lmap(:,:,i))
         
-             bias = SUM(accfld(:,:,i)) /                     &
-                    FLOAT(outgeo%nlon*outgeo%nlat)
-             rms  = SQRT (SUM(accfld(:,:,i)*accfld(:,:,i)) / &
-                    FLOAT(outgeo%nlon*outgeo%nlat))
+             bias = SUM(accfld(:,:,i),lmap(:,:,i)) /                     &
+                    FLOAT(npts-nptsmiss)
+             rms  = SQRT (SUM(accfld(:,:,i)*accfld(:,:,i),lmap(:,:,i)) / &
+                    FLOAT(npts-nptsmiss))
 
-             mindiff = MINVAL(accfld(:,:,i))
-             maxdiff = MAXVAL(accfld(:,:,i))
+             mindiff = MINVAL(accfld(:,:,i),lmap(:,:,i))
+             maxdiff = MAXVAL(accfld(:,:,i),lmap(:,:,i))
              lprint_summary = ( .NOT. ( demand_equal .AND. &
                                 ( ABS(mindiff)< zeps .AND. &
                                   ABS(maxdiff)< zeps ) ) )
@@ -1355,8 +1448,8 @@ PROGRAM xtool
 
              IF (.NOT.((indsfx > 0 .AND. indmax > 0) .OR. &
                        (indsfx > 0 .AND. indmin > 0))) THEN
-               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. &
-                                       ABS(maxdiff)< zeps ) )
+               lsame = ( lsame .AND. lmapsame(i) .AND. &
+                         ( ABS(mindiff)< zeps .AND. ABS(maxdiff)< zeps ) )
              ENDIF
 
             ELSE
@@ -1365,6 +1458,8 @@ PROGRAM xtool
                rms     = missing_data
                mindiff = missing_data
                maxdiff = missing_data
+               npts    = -1
+               nptsmiss= -1
 
             ENDIF
 
@@ -1373,23 +1468,26 @@ PROGRAM xtool
              IF ( readkey(i)%gv == 1 .AND.  &
                   readkey(i)%t2v == 0 .AND. &
                   readkey(i)%faname /= '#' ) THEN
-              WRITE(6,'(A16,1X,A2,77X,4en14.3e3)')    &
-              readkey(i)%faname,'| ',bias,rms,mindiff,maxdiff
+              WRITE(6,'(A16,1X,A2,77X,4en14.3e3,2I10,L10)')    &
+              readkey(i)%faname,'| ',bias,rms,mindiff,maxdiff, &
+              npts,nptsmiss,lmapsame(i)
              ELSE
               IF ( lignore_shortname ) THEN 
-               WRITE(6,'(A16,1X,A2,I10,I6.3,1X,A20,A40,4en14.3e3)')&
+               WRITE(6,'(A16,1X,A2,I10,I6.3,1X,A20,A40,4en14.3e3,2I10,L10)')&
                readkey(i)%faname,'| ',                   &
                readkey(i)%pid,                           &
                readkey(i)%level,                         &
                readkey(i)%levtype,                       &
-               TRIM(arg),bias,rms,mindiff,maxdiff
+               TRIM(arg),bias,rms,mindiff,maxdiff,       &
+               npts,nptsmiss,lmapsame(i)
               ELSE
-               WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
+               WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3,2I10,L10)')&
                readkey(i)%faname,'| ',                   &
                readkey(i)%shortname,                     &
                readkey(i)%level,                         &
                readkey(i)%levtype,                       &
-               TRIM(arg),bias,rms,mindiff,maxdiff
+               TRIM(arg),bias,rms,mindiff,maxdiff,       &
+               npts,nptsmiss,lmapsame(i)
               ENDIF
              ENDIF
             ENDIF
@@ -1398,6 +1496,9 @@ PROGRAM xtool
 
           IF ( demand_equal .AND. .NOT. lsame ) THEN
              WRITE(6,*)'Files are not equal'
+             IF (.NOT. ALL(lmapsame)) THEN
+                WRITE(6,*)'For some fields at least the location of points with missing values differs'
+             ENDIF
              CALL flush(6)
              CALL abort
           ENDIF
@@ -1416,12 +1517,28 @@ PROGRAM xtool
        END SELECT
 
     ELSE
+       ! Calculate derived quantities
+       IF ( npppkey /= 0 ) THEN
+          nreadkey = nreadkey + npppkey
+          CALL postprocess(nreadkey,npppkey,do_plev,allfld,1)
+
+          ! lmap and related fields are not set for PP fields, and cannot be derived here as it is unknown which fields are used to calculate the PP fields
+          ! so ignore missing values for these fields
+          DO i=nreadkey-npppkey+1,nreadkey
+             lmap(:,:,i) = .TRUE.
+             lmapsame(i) = .TRUE.
+             luse(i)     = .TRUE.
+          ENDDO
+          IF (.NOT. ALL(lmap)) THEN
+             WRITE(6,*)'WARNING: missing values are ignored for the postprocessed fields'
+          ENDIF
+       ENDIF
 
        ! Mask missing data
        IF ( ANY(lmap) ) THEN
-        DO i=1,nreadkey
-          WHERE( .NOT. lmap ) allfld(:,:,i) = missing_data
-        ENDDO
+          DO i=1,nreadkey
+             WHERE( .NOT. lmap(:,:,i) ) allfld(:,:,i) = missing_data
+          ENDDO
        ENDIF
 
        SELECT CASE(TRIM(output_format))
@@ -1446,6 +1563,15 @@ PROGRAM xtool
           CALL output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
                            outgeo%nlon,outgeo%nlat, glist(1)%unit)
 #endif
+
+#ifdef USE_NETCDF
+       CASE('NETCDF')
+
+          ahalf(1:glist(1)%geo%nlev+1) = glist(1)%ahalf
+          bhalf(1:glist(1)%geo%nlev+1) = glist(1)%bhalf
+
+          CALL output_2_netcdf(1,outkey,nreadkey,outfile,allfld)
+#endif
        CASE('SCREEN')
 
           SELECT CASE(TRIM(operator))
@@ -1453,11 +1579,13 @@ PROGRAM xtool
           CASE('DIFF')
 
            IF ( lignore_shortname ) THEN 
-            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
-            'FANAME','| ','PID','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14,3A10)')&
+            'FANAME','| ','PID','LEV','TYPE','DESC',&
+            'BIAS','RMSE','MIN','MAX','NPTS','NPTSMISS','SAMEMISS'
            ELSE
-            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14)')&
-            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC','BIAS','RMSE','MIN','MAX'
+            WRITE(6,'(A16,1X,A2,A10,A7,A20,A40,4A14,3A10)')&
+            'FANAME','| ','SHORTNAME','LEV','TYPE','DESC',&
+            'BIAS','RMSE','MIN','MAX','NPTS','NPTSMISS','SAMEMISS'
            ENDIF
 
           lsame          = .TRUE.
@@ -1465,14 +1593,16 @@ PROGRAM xtool
           DO i=1,nreadkey
 
             IF ( luse(i) ) THEN
+             npts     = outgeo%nlon*outgeo%nlat
+             nptsmiss = npts - COUNT(lmap(:,:,i))
         
-             bias = SUM(allfld(:,:,i)) /                     &
-                    FLOAT(outgeo%nlon*outgeo%nlat)
-             rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
-                    FLOAT(outgeo%nlon*outgeo%nlat))
+             bias = SUM(allfld(:,:,i),lmap(:,:,i)) /                     &
+                    FLOAT(npts-nptsmiss)
+             rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i),lmap(:,:,i)) / &
+                    FLOAT(npts-nptsmiss))
 
-             mindiff = MINVAL(allfld(:,:,i))
-             maxdiff = MAXVAL(allfld(:,:,i))
+             mindiff = MINVAL(allfld(:,:,i),lmap(:,:,i))
+             maxdiff = MAXVAL(allfld(:,:,i),lmap(:,:,i))
              lprint_summary = ( .NOT. ( demand_equal .AND. &
                                 ( ABS(mindiff)< zeps .AND. &
                                   ABS(maxdiff)< zeps ) ) )
@@ -1483,8 +1613,8 @@ PROGRAM xtool
 
              IF (.NOT.((indsfx > 0 .AND. indmax > 0) .OR. &
                        (indsfx > 0 .AND. indmin > 0))) THEN
-               lsame = ( lsame .AND. ( ABS(mindiff)< zeps .AND. &
-                                       ABS(maxdiff)< zeps ) )
+               lsame = ( lsame .AND. lmapsame(i) .AND. &
+                         ( ABS(mindiff)< zeps .AND. ABS(maxdiff)< zeps ) )
              ENDIF
 
             ELSE
@@ -1493,6 +1623,8 @@ PROGRAM xtool
                rms     = missing_data
                mindiff = missing_data
                maxdiff = missing_data
+               npts    = -1
+               nptsmiss= -1
 
             ENDIF
 
@@ -1501,23 +1633,26 @@ PROGRAM xtool
              IF ( readkey(i)%gv == 1 .AND.  &
                   readkey(i)%t2v == 0 .AND. &
                   readkey(i)%faname /= '#' ) THEN
-              WRITE(6,'(A16,1X,A2,77X,4en14.3e3)')    &
-              readkey(i)%faname,'| ',bias,rms,mindiff,maxdiff
+              WRITE(6,'(A16,1X,A2,77X,4en14.3e3,2I10,L10)')    &
+              readkey(i)%faname,'| ',bias,rms,mindiff,maxdiff,  &
+              npts,nptsmiss,lmapsame(i)
              ELSE
               IF ( lignore_shortname ) THEN 
-               WRITE(6,'(A16,1X,A2,I10,I6.3,1X,A20,A40,4en14.3e3)')&
+               WRITE(6,'(A16,1X,A2,I10,I6.3,1X,A20,A40,4en14.3e3,2I10,L10)')&
                readkey(i)%faname,'| ',                   &
                readkey(i)%pid,                           &
                readkey(i)%level,                         &
                readkey(i)%levtype,                       &
-               TRIM(arg),bias,rms,mindiff,maxdiff
+               TRIM(arg),bias,rms,mindiff,maxdiff,       &
+               npts,nptsmiss,lmapsame(i)
               ELSE
-               WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3)')&
+               WRITE(6,'(A16,1X,A2,A10,I6.3,1X,A20,A40,4en14.3e3,2I10,L10)')&
                readkey(i)%faname,'| ',                   &
                readkey(i)%shortname,                     &
                readkey(i)%level,                         &
                readkey(i)%levtype,                       &
-               TRIM(arg),bias,rms,mindiff,maxdiff
+               TRIM(arg),bias,rms,mindiff,maxdiff,       &
+                npts,nptsmiss,lmapsame(i)
               ENDIF
              ENDIF
             ENDIF
@@ -1526,6 +1661,9 @@ PROGRAM xtool
 
           IF ( demand_equal .AND. .NOT. lsame ) THEN
              WRITE(6,*)'Files are not equal'
+             IF (.NOT. ALL(lmapsame)) THEN
+                WRITE(6,*)'For some fields at least the location of points with missing values differs'
+             ENDIF
              CALL flush(6)
              CALL abort
           ENDIF
@@ -1533,12 +1671,14 @@ PROGRAM xtool
           CASE DEFAULT
   
              WRITE(6,*)'NO SCREEN output defined for operator ',TRIM(operator)
+             CALL flush(6)
              CALL abort
   
           END SELECT
        CASE DEFAULT
 
              WRITE(6,*)'Cannot handle this output format ','#',TRIM(output_format),'#'
+             CALL flush(6)
              CALL abort
 
        END SELECT
@@ -1558,13 +1698,15 @@ PROGRAM xtool
  ! Clear the rest of the fields
  !
 
- IF (ALLOCATED(luse   )) DEALLOCATE(luse)
- IF (ALLOCATED(lmap   )) DEALLOCATE(lmap)
- IF (ALLOCATED(fld    )) DEALLOCATE(fld)
- IF (ALLOCATED(allfld )) DEALLOCATE(allfld)
- IF (ALLOCATED(accfld )) DEALLOCATE(accfld)
- IF (ALLOCATED(accfld2)) DEALLOCATE(accfld2)
- IF (ALLOCATED(allfld2)) DEALLOCATE(allfld2)
+ IF (ALLOCATED(luse    )) DEALLOCATE(luse)
+ IF (ALLOCATED(lmap    )) DEALLOCATE(lmap)
+ IF (ALLOCATED(lmapor  )) DEALLOCATE(lmapor)
+ IF (ALLOCATED(lmapsame)) DEALLOCATE(lmapsame)
+ IF (ALLOCATED(fld     )) DEALLOCATE(fld)
+ IF (ALLOCATED(allfld  )) DEALLOCATE(allfld)
+ IF (ALLOCATED(accfld  )) DEALLOCATE(accfld)
+ IF (ALLOCATED(accfld2 )) DEALLOCATE(accfld2)
+ IF (ALLOCATED(allfld2 )) DEALLOCATE(allfld2)
 
  CALL clear_grib_api_head(glist(1))
  CALL clear_grib_api_head(glist(2))
@@ -1580,6 +1722,17 @@ CONTAINS
 SUBROUTINE xtool_help
 
  IMPLICIT NONE
+
+ CHARACTER(LEN=28) :: oformats
+
+       oformats = 'GRIB'
+#ifdef ALADIN
+       oformats = TRIM(oformats) // '/FA'
+#endif
+#ifdef USE_NETCDF
+       oformats = TRIM(oformats) // '/NETCDF'
+#endif
+       oformats = TRIM(oformats) // '/SCREEN'
 
        WRITE(6,*)
        WRITE(6,*)'                         xtool                                 '
@@ -1618,11 +1771,7 @@ SUBROUTINE xtool_help
        WRITE(6,*)' -iN               : format of the input file GRIB/FA/LFI      '
 #endif
        WRITE(6,*)' -s                : Run silent                                '
-#ifdef ALADIN
-       WRITE(6,*)' -of               : Output format GRIB/FA/SCREEN              '
-#else
-       WRITE(6,*)' -of               : Output format GRIB/SCREEN                 '
-#endif
+       WRITE(6,*)' -of               : Output format ' // oformats
        WRITE(6,*)' -g                : Prints ksec/cadre/lfi info                '
        WRITE(6,*)' -p                : Use FA file without extension zone        '
 #ifdef ALADIN

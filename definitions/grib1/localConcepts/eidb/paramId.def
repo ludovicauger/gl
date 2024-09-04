@@ -1153,6 +1153,18 @@
          table2Version = 253 ;
          indicatorOfParameter = 245 ;
         }
+#Wind power production, accumulated
+'233253211' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 211 ;
+         timeRangeIndicator = 4 ;
+        }
+#Wind power production, instantaneous
+'233253211' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 211 ;
+         timeRangeIndicator = 0 ;
+        }
 #Wind mixing energy
 '233253126' = {
          table2Version = 253 ;
@@ -1167,6 +1179,7 @@
 '233253154' = {
          table2Version = 253 ;
          indicatorOfParameter = 154 ;
+         timeRangeIndicator = 2 ;
         }
 #Water temperature
 '233253080' = {

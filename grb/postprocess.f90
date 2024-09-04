@@ -15,7 +15,7 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
  USE grib_api_list,    ONLY: glist,soft_check_key,init_grib_api_key,print_grib_api_key
  USE namelist_control, ONLY: readkey,outgeo,rmisval, &
                              printlev,iforce,cape_version, &
-                             uvrelativetogrid
+                             uvrelativetogrid,fstart
  USE rotations,        ONLY: do_prepare_rotation, clear_rotation, &
                              rotate_a_field,rotate_winds
 
@@ -63,6 +63,12 @@ SUBROUTINE postprocess(nreadkey,npppkey,do_plev,allfld,fid)
 
      inkey%tri = 0
      just_copy = .FALSE.
+
+     ! Set startstep from fstart(pid) if supplied
+     IF ( readkey(j)%tri == 2 .AND. fstart(readkey(j)%pid) /= -1 ) THEN
+       IF ( printlev > 1 ) WRITE(6,*)'pp - fstart(',readkey(j)%pid,') - ',fstart(readkey(j)%pid)
+       readkey(j)%startstep = fstart(readkey(j)%pid)
+     ENDIF
 
      SELECT CASE(readkey(j)%shortname)
 

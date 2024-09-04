@@ -170,6 +170,7 @@ PROGRAM gl
      CASE('-sst3')
        action='MERGE_SST'
        found_file = .TRUE.
+
 #else
     CASE('-a','-d','-p','-c','-f','l','w','W','sst','-musc','-lbc','-nc')
 
@@ -323,7 +324,6 @@ PROGRAM gl
    WRITE(6,*)'-igd  : Set lignore_duplicates=T                               '
    WRITE(6,*)'-igs  : Set lignore_shortname=T. Use indicatorOfParameter      '
    WRITE(6,*)'            instead of shortName for selection                 '
-   WRITE(6,*)
    WRITE(6,*)' -timing : Record and display time elapsed for each namelist   '
    WRITE(6,*)
 
@@ -352,6 +352,7 @@ PROGRAM gl
     WRITE(6,*)'Interpolation and merging of external SST and SIC using Land Sea Mask  '
     WRITE(6,*)
 
+    CALL check_namelist
     CALL merge_ocean2harm(outfile)
 
 #endif

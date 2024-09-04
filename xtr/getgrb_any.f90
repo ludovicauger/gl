@@ -6,12 +6,15 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
      accprt,ntotal,vis,                   &
      tmin,tmax,gust,gus1,wmax,            &
      mask,land_limit,                     &
+     grad,dni,lwavr,swavr,                &
+     nswrs,nlwrs,csnsw,csnlw,               &
      t,q,u,v,                             &
      fip,tp,qp,rhp,up,vp,                 &
      pres_t,nlev_t,                       &
      err_ind,                             &
      found_any_plev,                      &
-     found_any_mlev)
+     found_any_mlev,                      &
+     lprintrad)
 
   ! 
   ! Read pressure of model level data for verification
@@ -51,7 +54,15 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
        tmax(nlon,nlat),     &
        gust(nlon,nlat),     &
        gus1(nlon,nlat),     &
-       wmax(nlon,nlat)
+       wmax(nlon,nlat),     &
+       grad(nlon,nlat),     &
+       dni(nlon,nlat),      &
+       lwavr(nlon,nlat),    &
+       swavr(nlon,nlat),    &
+       nswrs(nlon,nlat),    &
+       nlwrs(nlon,nlat),    &
+       csnsw(nlon,nlat),     &
+       csnlw(nlon,nlat)
   REAL(KIND=jprb), TARGET,    INTENT(OUT) :: &
        up(nlon,nlat,nlev_t),&
        vp(nlon,nlat,nlev_t),&
@@ -71,7 +82,8 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
   LOGICAL, INTENT(OUT) :: found_any_plev
   LOGICAL, INTENT(OUT) :: mask(nlon,nlat)
   LOGICAL, INTENT(INOUT)  :: found_any_mlev
-
+  LOGICAL :: lprintrad
+ 
   !
   ! Local
   !
@@ -105,7 +117,7 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
 
   IF ( .not. found_any_mlev ) THEN  
 
-    key%levtype = 'Pressure'
+    key%levtype = 'isobaricInhPa'
     DO ilev=1,nlev_t
 
       key%level = NINT(pres_t(ilev))
@@ -233,6 +245,12 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
         key%level     = 2
         CALL gread(gid,nlon,nlat,key,t2m)
      ENDIF
+     IF ( key%pos == -1 ) THEN
+        key%levtype   = 'heightAboveGround'
+        key%shortname = '2t'
+        key%level     = 2
+        CALL gread(gid,nlon,nlat,key,t2m)
+     ENDIF
      IF ( key%pos == -1 ) t2m = err_ind
   end if
   !
@@ -327,6 +345,113 @@ SUBROUTINE getgrb_any(gid,nlev,nlon,nlat, &
 
      ENDIF
   ENDIF  
+
+  if ( lprintrad ) then
+  !
+  ! Global radiation flux
+  !
+  if ( any ( abs (grad(:,:) - err_ind) < 1.e-6_jprb)) then
+     key%levtype   = 'heightAboveGround'
+     key%shortname = 'grad'
+     key%level     = 0
+     key%tri = 4
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL gread(gid,nlon,nlat,key,grad)
+
+     IF ( key%pos == -1 ) grad = err_ind
+  end if
+  !
+  ! Direct Normal Radiation
+  !
+  if ( any ( abs (dni(:,:) - err_ind) < 1.e-6_jprb)) then
+     key%levtype   = 'heightAboveGround'
+     key%shortname = 'dni'
+     key%level     = 0
+     key%tri = 4
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL gread(gid,nlon,nlat,key,dni)
+
+     IF ( key%pos == -1 ) dni = err_ind
+  end if
+  !
+  ! Long wave radiation downwards
+  !
+  if ( any ( abs (lwavr(:,:) - err_ind) < 1.e-6_jprb)) then
+     key%levtype   = 'heightAboveGround'
+     key%shortname = 'lwavr'
+     key%level     = 0
+     key%tri = 4
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL gread(gid,nlon,nlat,key,lwavr)
+
+     IF ( key%pos == -1 ) lwavr = err_ind
+  end if
+  !
+  ! Surf. direct (horizontal) downward SW irradiation
+  !
+  if ( any ( abs (swavr(:,:) - err_ind) < 1.e-6_jprb)) then
+     key%levtype   = 'heightAboveGround'
+     key%shortname = 'swavr'
+     key%level     = 0
+     key%tri = 4
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL gread(gid,nlon,nlat,key,swavr)
+
+     IF ( key%pos == -1 ) swavr = err_ind
+  end if
+  !
+  ! Surf. net SW irradiation
+  !
+  if ( any ( abs (nswrs(:,:) - err_ind) < 1.e-6_jprb)) then
+     key%levtype   = 'heightAboveGround'
+     key%shortname = 'nswrs'
+     key%level     = 0
+     key%tri = 4
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL gread(gid,nlon,nlat,key,nswrs)
+
+     IF ( key%pos == -1 ) nswrs = err_ind
+  end if
+  !
+  ! Surf. net LW irradiation
+  !
+  if ( any ( abs (nlwrs(:,:) - err_ind) < 1.e-6_jprb)) then
+     key%levtype   = 'heightAboveGround'
+     key%shortname = 'nlwrs'
+     key%level     = 0
+     key%tri = 4
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL gread(gid,nlon,nlat,key,nlwrs)
+
+     IF ( key%pos == -1 ) nlwrs = err_ind
+  end if
+  !
+  ! Surf. net clear sky SW irradiation
+  !
+  if ( any ( abs (csnsw(:,:) - err_ind) < 1.e-6_jprb)) then
+     key%levtype   = 'heightAboveGround'
+     key%shortname = 'csnsw'
+     key%level     = 0
+     key%tri = 4
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL gread(gid,nlon,nlat,key,csnsw)
+
+     IF ( key%pos == -1 ) csnsw = err_ind
+  end if
+  !
+  ! Surf. net clear sky LW irradiation
+  !
+  if ( any ( abs (csnlw(:,:) - err_ind) < 1.e-6_jprb)) then
+     key%levtype   = 'heightAboveGround'
+     key%shortname = 'csnlw'
+     key%level     = 0
+     key%tri = 4
+     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
+     CALL gread(gid,nlon,nlat,key,csnlw)
+
+     IF ( key%pos == -1 ) csnlw = err_ind
+  end if
+  end if
   !
   ! Total cloud cover
   ! 

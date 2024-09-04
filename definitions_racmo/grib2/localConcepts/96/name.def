@@ -1,0 +1,287 @@
+### RACMO tables ###
+#Snow albedo
+'Snow albedo' = {
+         discipline = 0 ;
+         parameterCategory = 19 ;
+         parameterNumber = 19 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Sea ice area fraction
+'Sea ice area fraction' = {
+         discipline = 10 ;
+         parameterCategory = 2 ;
+         parameterNumber = 0 ;
+         level = 0 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Specific cloud ice water content
+'Specific cloud ice water content' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 84 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Specific cloud liquid water content
+'Specific cloud liquid water content' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 83 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Land-sea mask
+'Land-sea mask' = {
+         discipline = 2 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Specific humidity
+'Specific humidity' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 0 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Snow density
+'Snow density' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 61 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Snow depth
+'Snow depth' = {
+         discipline = 0 ;
+         parameterCategory = 1 ;
+         parameterNumber = 254 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Skin temperature
+'Skin temperature' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 17 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Soil type
+'Soil type' = {
+         discipline = 2 ;
+         parameterCategory = 3 ;
+         parameterNumber = 0 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Pressure
+'Pressure' = {
+         discipline = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 0 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Skin reservoir content
+'Skin reservoir content' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 198 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Sea surface temperature
+'Sea surface temperature' = {
+         discipline = 10 ;
+         parameterCategory = 3 ;
+         parameterNumber = 0 ;
+         level = 0 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Soil temperature layer 1
+'Soil temperature layer 1' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 139 ;
+         level = 999 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Soil temperature layer 2
+'Soil temperature layer 2' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 170 ;
+         level = 998 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Soil temperature layer 3
+'Soil temperature layer 3' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 183 ;
+         level = 997 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Soil temperature layer 4
+'Soil temperature layer 4' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 236 ;
+         level = 996 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Volumetric soil water layer 1
+'Volumetric soil water layer 1' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 39 ;
+         level = 999 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Volumetric soil water layer 2
+'Volumetric soil water layer 2' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 40 ;
+         level = 998 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Volumetric soil water layer 3
+'Volumetric soil water layer 3' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 41 ;
+         level = 997 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Volumetric soil water layer 4
+'Volumetric soil water layer 4' = {
+         discipline = 192 ;
+         parameterCategory = 128 ;
+         parameterNumber = 42 ;
+         level = 996 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Temperature
+'Temperature' = {
+         discipline = 0 ;
+         parameterCategory = 0 ;
+         parameterNumber = 0 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#U component of wind
+'U component of wind' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 2 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#V component of wind
+'V component of wind' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 3 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Geopotential
+'Geopotential' = {
+         discipline = 0 ;
+         parameterCategory = 3 ;
+         parameterNumber = 4 ;
+         level = 0 ;
+         typeOfFirstFixedSurface = 103 ;
+         centre =  ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }

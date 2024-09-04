@@ -6,7 +6,7 @@ SUBROUTINE fl(fid)
  ! Ulf Andrae, SMHI, 2005-2018
  !
 
- USE glkind,           ONLY : jpim,jpib,jprb
+ USE glkind,           ONLY : jpim,jpib,jprb,jprm
  USE cadre,            ONLY : xundef,set_lfi_xundef,issurfex
  USE typez,            ONLY : geometry, grib_api_key, trans, init_geo
  USE grib_api_list,    ONLY : glist,lgribprint,lmakemean,lgribinfo, &
@@ -15,7 +15,8 @@ SUBROUTINE fl(fid)
                               espareord
  USE fa_and_grib,      ONLY : find_fa, trans_printlev
  USE namelist_control, ONLY : rmisval,skipsurfex,fstart, &
-                              lignore_shortname,lpgdfile, tosp_names, tosp_start
+                              lignore_shortname,lpgdfile, tosp_names, tosp_start, &
+                              printlev
  USE lfi_header,       ONLY : ibuf_name, ibuf_type, idim1, idim2, &
                               setup_lfi_header
  USE grib_api, ONLY : grib_new_from_samples, grib_set, grib_release
@@ -31,20 +32,22 @@ SUBROUTINE fl(fid)
          kngrib,knbits,kstron, &
          puila,ibari,ibari2,knrec, &
          gid,n,j,k,l,nfound,jj,hnrec, &
-         ibuf_size
+         ibuf_size,fnpoints,isfxpatch,stat
 
  INTEGER(KIND=8), ALLOCATABLE :: iwork(:)
 
  INTEGER,        POINTER :: klun
 
  CHARACTER(LEN=2) :: cid
- CHARACTER(LEN=16) :: cname,startrec,startrec_fbuf
+ CHARACTER(LEN=16) :: fname,cname,startrec,startrec_fbuf
  CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry), POINTER :: geo
  TYPE(grib_api_key)  :: key
  TYPE(trans)         :: t
 
+ REAL(KIND=jprb)              :: fmisval
+ REAL(KIND=jprb)              :: fmaxdiff
  REAL(KIND=jprb), ALLOCATABLE :: wrk(:)
  REAL(KIND=jprb), ALLOCATABLE :: gpwrk(:),wrk2(:)
 
@@ -53,6 +56,7 @@ SUBROUTINE fl(fid)
  CHARACTER(LEN=2),  ALLOCATABLE :: sfxtype(:)
 
  LOGICAL :: lexists,lspectral,has_surfex_info
+ LOGICAL :: lsurfex_found,lsurfex_file
 
  !---------------------------------------------------------------
  klun => glist(fid)%unit
@@ -65,6 +69,8 @@ SUBROUTINE fl(fid)
  CALL grib_set(gid,'centre',geo%center)
 
  has_surfex_info = .FALSE.
+ lsurfex_found = .FALSE.
+ lsurfex_file  = .FALSE.
 
  IF ( .NOT. lgribprint ) trans_printlev = 0
 
@@ -86,7 +92,7 @@ SUBROUTINE fl(fid)
  IF (glist(fid)%allocated) DEALLOCATE(glist(fid)%key)
  ALLOCATE(glist(fid)%key(knrec-hnrec))
 
- ! Start from the beginning again 
+ ! Start from the beginning again
  startrec='CADRE-DIMENSIONS'
  CALL lfinfo(iret,klun,startrec,ilen,ipos)
 
@@ -101,15 +107,31 @@ SUBROUTINE fl(fid)
 
    CALL lficas(iret,klun,startrec_fbuf,ilen,ipos,.TRUE.) 
    IF ( ilen == 0 ) EXIT SURFEX_SEARCH
-   IF ( startrec_fbuf(1:10) == 'SFX._FBUF_' ) THEN
+   fname = startrec_fbuf(1:)
+   READ ( fname(2:4),*,iostat = stat)isfxpatch
+   IF ( stat /= 0 ) isfxpatch = 999
+   IF ( printlev > 1 ) WRITE(6,*)'Checking  SURFEX file    : ',fname,issurfex,lsurfex_file,fmisval
+   IF ( (fname(1:4)  == 'SFX.' .OR.  &
+        (fname(1:2)  == 'X0' .AND.   &
+         isfxpatch   <= 12        )) &
+          .AND. issurfex             &
+          .AND. .NOT. lsurfex_file ) THEN
+     fmisval = xundef
+     IF ( printlev > 0 ) WRITE(6,*)'Detected SURFEX file, setting fmisval = ',fmisval
+     lsurfex_file = .TRUE.
+     cname = fname(1:)
+   ENDIF
+   IF ( fname(1:10) == 'SFX._FBUF_' ) THEN
      CALL lficap(iret,klun,startrec_fbuf,ilen,ipos,.FALSE.) 
      has_surfex_info = .TRUE.
+     cname = fname(1:)
      EXIT SURFEX_SEARCH
    ENDIF
 
  ENDDO SURFEX_SEARCH
 
  IF ( has_surfex_info ) THEN
+  IF ( printlev > 0 ) WRITE(6,*)'Process  SURFEX metadata: ',cname
 
   cname = 'SFX._FBUF_SIZE'
   CALL lfinfo(iret,klun,cname,ilen,ipos)
@@ -208,11 +230,13 @@ SUBROUTINE fl(fid)
   n = iwork(1)
   CALL set_lfi_xundef(n)
   DEALLOCATE(iwork)
-  rmisval = xundef
-  IF (lgribinfo) WRITE(6,*)'Set missing value to',rmisval
+  fmisval = xundef
+  IF (lgribinfo .OR. printlev > 1) WRITE(6,*)'Set SURFEX missing value to',fmisval
 
- ELSE
+ ELSEIF ( .NOT. has_surfex_info .AND. .NOT. lsurfex_file ) THEN
   issurfex=.FALSE.
+  fmisval = rmisval
+  IF ( printlev > 1 ) WRITE(6,*)'Found non-SURFEX file    : ',fname,issurfex,lsurfex_file,fmisval
  ENDIF
 
  !
@@ -318,7 +342,8 @@ SUBROUTINE fl(fid)
 
    IF( lspectral ) key%nnn = 1
 
-   IF (lmakemean) THEN
+   IF (lmakemean .OR. &
+           ((issurfex .OR. lsurfex_file) .AND. .NOT. lsurfex_found) ) THEN
      IF (lspectral .AND. lexists) THEN
 
           IF ( do_spectral ) CALL setup_spectral(geo)
@@ -332,8 +357,46 @@ SUBROUTINE fl(fid)
           CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,gpwrk,lspectral)
        ENDIF
 
-       CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,rmisval,.TRUE., &
-                          key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
+       ! Identify a single precision SURFEX file and set xundef appropriately
+       IF ((issurfex .OR. lsurfex_file) .AND. .NOT. lsurfex_found) THEN
+          CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,xundef,.TRUE., &
+                  key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
+          fmaxdiff = ABS(xundef-key%fmax)
+          fnpoints = geo%nlon*geo%nlat
+          IF ( printlev > 1 ) THEN
+            WRITE(6,*)'SURFEX: Checking FANAME and xundef (d,s): ', key%faname,xundef,REAL(xundef,jprm)
+            WRITE(6,*)'fmin,fmax,nmiss DP: ',key%fmin,key%fmax, key%nmiss
+            WRITE(6,*)'Comparing key%fmax and xundef (DP): ', key%fmax,xundef
+            WRITE(6,*)'Result    xundef  -  key%fmax: ', fmaxdiff
+          ENDIF
+          IF ( key%nmiss == fnpoints ) THEN
+            IF ( printlev > 0 ) WRITE(6,*)'SURFEX: Empty field, size, missing: ', fnpoints, key%nmiss
+          ELSE
+            IF ( fmaxdiff < 1.e+13_jprb ) THEN
+              xundef = REAL(xundef,jprm)
+              CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,xundef,.TRUE., &
+                      key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
+              IF ( printlev > 1 ) THEN
+                WRITE(6,*)'SURFEX: Checking FANAME and xundef (SP): ', key%faname,xundef
+                WRITE(6,*)'fmin,fmax,nmiss SP: ',key%fmin, key%fmax, key%nmiss
+              ENDIF
+              IF ( key%nmiss == fnpoints ) THEN
+                IF ( printlev > 0 ) WRITE(6,*)'SURFEX: Empty field, size, missing: ', fnpoints, key%nmiss
+              ELSE
+                lsurfex_found = .TRUE.
+                fmisval = xundef
+                IF ( printlev > 0 ) WRITE(6,*)'Setting xundef for single precision SURFEX:',fmisval
+              ENDIF
+            ELSEIF ( key%nmiss > 0 ) THEN
+              IF ( printlev > 0 ) WRITE(6,*)'Found valid SURFEX precision:',fmisval
+              lsurfex_found = .TRUE.
+            ENDIF
+          ENDIF
+       ENDIF
+
+     IF (lmakemean ) &
+       CALL calc_fld_stat(geo%nlon,geo%nlat,gpwrk,fmisval,.TRUE., &
+               key%fmin,key%fmen,key%fmax,key%fstd,key%nmiss)
     ENDIF
 
     ! Get the corresponding shortname
@@ -363,7 +426,8 @@ SUBROUTINE fl(fid)
  CALL grib_release(gid)
 
  ! Clean
- IF ( issurfex ) DEALLOCATE(sfxname,sfxtype)
+ IF ( ALLOCATED(sfxname)) DEALLOCATE(sfxname)
+ IF ( ALLOCATED(sfxtype)) DEALLOCATE(sfxtype)
  DEALLOCATE(gpwrk)
  IF (ALLOCATED(wrk))  DEALLOCATE(wrk)
  IF (ALLOCATED(wrk2)) DEALLOCATE(wrk2)
@@ -428,7 +492,7 @@ SUBROUTINE fl(fid)
       skip_me = .TRUE.
      CASE('CADRE-FOCOHYBRID')
       skip_me = .TRUE.
-     CASE('ALD','CADRE.STANDARD.E','CADRE.CLIM','FULLPOS','Const.Clim.Surfa')
+     CASE('ALD','CADRE.STANDARD.E','CADRE.CLIM','FULLPOS','Const.Clim.Surfa','FA_SP2GP')
       skip_me = .TRUE.
      CASE('ARP')
       skip_me = .TRUE.

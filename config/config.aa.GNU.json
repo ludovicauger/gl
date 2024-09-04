@@ -4,8 +4,6 @@
 
     , {"pkg":"NetCDF", "use_cmake_config":false, "components":["C","Fortran"], "hints":"$ENV{NETCDF4_DIR}"}
 
-    , {"pkg":"tcmalloc","dummy":true}
-    , {"pkg":"bfd",     "raw_lib":{"include":null, "lib_directory":null, "lib":["-lbfd", "-liberty", "-lz"]}}
     , {"pkg":"rt",      "raw_lib":{"include":null, "lib_directory":null, "lib":["-lrt"]}}
     , {"pkg":"LAPACK",  "dummy":true}
 
@@ -26,5 +24,5 @@
       , "release":["-O2"]}
     }
   ],
-  "programs": ["gl", "domain_prop", "fldextr", "xtool", "cluster", "tot_energy", "jbconv", "bufr2vobs"]
+  "programs": ["gl", "domain_prop", "fldextr", "xtool", "cluster", "tot_energy", "jbconv", "bufr2vobs", "msg_combine"]
 }

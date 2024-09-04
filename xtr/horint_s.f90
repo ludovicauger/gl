@@ -1,6 +1,8 @@
       subroutine horint_s(nx,ny,np,mp,                                  &
      &                   ps,pmsl,ntotal,vis,dsn,wsn,q2m,td2m,           &
      &                   cb,lc,n75,patch,                               &
+     &                   grad,dni,lwavr,swavr,                          &                 
+     &                   nswrs,nlwrs,csnsw,csnlw,                         &
      &                   t2m,rh2m,u10m,v10m,accprt,                     &
      &                   fis,mask,                                      &
 
@@ -15,6 +17,8 @@
      &                   pmsl_obs,pss_obs,ntotal_obs,vis_obs,           &
      &                   dsn_obs,wsn_obs,q2m_obs,                       &
      &                   cb_obs,lc_obs,n75_obs,patch_obs,               &
+     &                   grad_obs,dni_obs,lwavr_obs,swavr_obs,          &       
+     &                   nswrs_obs,nlwrs_obs,csnsw_obs,csnlw_obs,         &
      &                   td2m_obs,t2m_obs,rh2m_obs,                     &
      &                   u10m_obs,v10m_obs,                             &
      &                   accprt_obs,fis_obs,                            &
@@ -28,7 +32,7 @@
      &                   modgeo,obsgeo,iexclude,                        &
      &                   height_s,lmrgp,                                &
      &                   scan_radius,search_radius,                     &
-     &                   err_ind)
+     &                   err_ind,lprintrad)
 !
 !     Interpolate model surface data to observations points
 !     Data can be interpolated either bi-linear or by nearest gridpoint
@@ -73,6 +77,14 @@
      &     gust(nx,ny),                                                 &
      &     gus1(nx,ny),                                                 &
      &     wmax(nx,ny),                                                 &
+     &     grad(nx,ny),                                                 &
+     &     dni(nx,ny),                                                  &
+     &    lwavr(nx,ny),                                                 &
+     &     swavr(nx,ny),                                                &
+     &     nswrs(nx,ny),                                                &
+     &     nlwrs(nx,ny),                                                &
+     &     csnsw(nx,ny),                                                 &
+     &     csnlw(nx,ny),                                                 &
      &   height_s(nobs)
 
       logical mask(nx,ny),lmrgp
@@ -98,6 +110,14 @@
      &       cb_obs(maxobs),                                            &
      &       lc_obs(maxobs),                                            &
      &      n75_obs(maxobs),                                            &
+     &     grad_obs(maxobs),                                            &
+     &     dni_obs(maxobs),                                             &
+     &    lwavr_obs(maxobs),                                            &
+     &    swavr_obs(maxobs),                                            &
+     &    nswrs_obs(maxobs),                                            &
+     &    nlwrs_obs(maxobs),                                            &
+     &    csnsw_obs(maxobs),                                             &
+     &    csnlw_obs(maxobs),                                             &
      &   ntotal_obs(maxobs),                                            &
 
      &   t2m_up_max(maxobs),                                            &
@@ -116,6 +136,8 @@
       real(kind=jprb) :: err_ind,lnp(nx,ny), &
                          ps_obs(nobs)
       logical :: treat_pmsl,treat_pss,mask2(nx,ny)
+
+      LOGICAL :: lprintrad
 !
 !-------------------------------------------------------------------------------
 !
@@ -314,6 +336,40 @@
       CALL interpolate(order,                                           &
      &     modgeo%nlon,modgeo%nlat,wmax,                                &
      &     nobs,1,wx_obs(1:nobs))
+
+      if ( lprintrad ) then !Only if radiation parameters are needed
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,grad,                                &
+     &     nobs,1,grad_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,dni,                                 &
+     &     nobs,1,dni_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,lwavr,                               &
+     &     nobs,1,lwavr_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,swavr,                               &
+     &     nobs,1,swavr_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,nswrs,                               &
+     &     nobs,1,nswrs_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,nlwrs,                               &
+     &     nobs,1,nlwrs_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,csnsw,                                &
+     &     nobs,1,csnsw_obs(1:nobs))
+
+      CALL interpolate(order,                                           &
+     &     modgeo%nlon,modgeo%nlat,csnlw,                                &
+     &     nobs,1,csnlw_obs(1:nobs))
+      endif
 
 !     MIN/MAX scanning
 

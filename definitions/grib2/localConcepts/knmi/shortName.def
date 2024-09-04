@@ -2112,6 +2112,27 @@
          interpretationOfNumberOfPoints = 0 ;
          subCentre = 255 ;
         }
+#Wind power production, accumulated
+'wfpower_acc' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 39 ;
+         typeOfStatisticalProcessing = 1 ;
+         centre = 99 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
+#Wind power production, instantaneous
+'wfpower_ins' = {
+         discipline = 0 ;
+         parameterCategory = 2 ;
+         parameterNumber = 39 ;
+         centre = 99 ;
+         editionNumber = 2 ;
+         interpretationOfNumberOfPoints = 0 ;
+         subCentre = 255 ;
+        }
 #Wind mixing energy
 'wmixe' = {
          discipline = 0 ;

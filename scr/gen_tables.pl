@@ -18,6 +18,8 @@ use File::Path ;;
 
 %levtype_map_grib1 = (
  'heightAboveGround' => '105',
+ 'hybrid' => '109',
+ 'meanSea' => '102',
  'nominalTop' => '8',
 ) ;
 
@@ -45,9 +47,11 @@ my %ECMWF_ovveride_grib1 = (
  #subCentre => 255,
 );
 
-die "Usage: ./gen_table.pl harmonie_grib1_2_grib2 [ hirlam_grib_2_grib2 other_translations... ]\n" if ( scalar(@ARGV) == 0 ) ;
+die "Usage: ./gen_tables.pl harmonie_grib1_2_grib2 [ hirlam_grib_2_grib2 other_translations... ]\n" if ( scalar(@ARGV) == 0 ) ;
 
 for my $conf (@ARGV) {
+
+ $houtdir = "../definitions";
 
  %grib1_table = () ;
  $conf =~ s/\.pm// ;
@@ -116,8 +120,8 @@ for my $conf (@ARGV) {
   $ECMWF_ovveride{centre} = $centres{$centre};
   #$ECMWF_ovveride_grib1{centre} = $centres{$centre};
 
-  $pgrib1 = "../definitions/grib1/localConcepts/$centre";
-  $pgrib2 = "../definitions/grib2/localConcepts/$centre";
+  $pgrib1 = "$houtdir/grib1/localConcepts/$centre";
+  $pgrib2 = "$houtdir/grib2/localConcepts/$centre";
   #mkpath $pgrib1 or print "Could not create $pgrib1 \n";
   #mkpath $pgrib2 or print "Could not create $pgrib2 \n";
 
@@ -132,7 +136,7 @@ for my $conf (@ARGV) {
     die "Could not find table2Version for $key\n" unless ( exists($harmonie{$key}{table2Version}) ) ;
     $grib1{$key} = {
      indicatorOfParameter => $harmonie{$key}{indicatorOfParameter},
-     shortName => $key, 
+     shortName => $key,
      table2Version => $harmonie{$key}{table2Version},
      name => $harmonie{$key}{comment},
      paramId => $centres{$centre}.$harmonie{$key}{paramId},
@@ -143,7 +147,7 @@ for my $conf (@ARGV) {
      $grib1{$key}{units} = $harmonie{$key}{units} ;
     } else { die "GRIB1 units not set for $key\n"; } 
 
-    @test =('level','typeOfLevel','indicatorOfTypeOfLevel');
+    @test =('level','typeOfLevel','indicatorOfTypeOfLevel','timeRangeIndicator');
     foreach $test (@test) {
      if ( exists($harmonie{$key}{$test}) ) {
       $grib1{$key}{$test} = $harmonie{$key}{$test};
@@ -222,7 +226,7 @@ sub write_grib1() {
      print FILE "\'$grib1{$key}{$target}\' = {\n";
      print FILE "         table2Version = $grib1{$key}{table2Version} ;\n";
      print FILE "         indicatorOfParameter = $grib1{$key}{indicatorOfParameter} ;\n";
-     @test =('level','indicatorOfTypeOfLevel') ;
+     @test =('level','indicatorOfTypeOfLevel','timeRangeIndicator') ;
      foreach $test (@test) {
       if ( exists($grib1{$key}{$test}) ) {
         print FILE "         $test = $grib1{$key}{$test} ;\n";
@@ -305,19 +309,25 @@ sub write_grib2() {
  
  
 sub write_table() {
-
- $target = shift ;
-
- $file = "../definitions/grib1/2.$centres{$centre}.253.table";
-
- print "FILE $file \n";
-
- open FILE, ">$file" or die "could not open $file \n";
-
- $done_print = 0;
+ 
+ my %seen_t2v;
  for my $key ( sort keys %grib1_table ) {
+  push @{$seen_t2v{$grib1_table{$key}{table2Version}}}, $key
+ }
+ 
+ for my $t2v (keys %seen_t2v) {
+  $centreid = $centres{$centre};
+  $centreid = $centre unless $centreid;
+  $file = "$houtdir/grib1/2.$centreid.$t2v.table";
 
-     if ( $grib1_table{$key}{table2Version} == 253 ) {
+  print "FILE $file \n";
+
+  open FILE, ">$file" or die "could not open $file \n";
+
+  $done_print = 0;
+  for my $key ( sort keys %grib1_table ) {
+
+     if ( $grib1_table{$key}{table2Version} == $t2v ) {
        $ucsn = uc $grib1_table{$key}{shortName} ;
        die "Missing shortName for $key\n" unless exists($grib1_table{$key}{shortName}) ;
        die "Missing name for $key\n" unless exists($grib1_table{$key}{name}) ;
@@ -325,11 +335,12 @@ sub write_table() {
        print FILE "$key $grib1_table{$key}{shortName} $ucsn $grib1_table{$key}{name} $grib1_table{$key}{units}\n";
        $done_print = 1 ;
      };
+  } ;
+  print FILE "255 - - Missing\n" if ( $done_print ) ;
+
+  close FILE ;
+
  } ;
- print FILE "255 - - Missing\n" if ( $done_print ) ;
-
- close FILE ;
-
 } ;
 
 ##########

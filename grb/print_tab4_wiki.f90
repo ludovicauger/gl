@@ -55,6 +55,39 @@ SUBROUTINE print_tab4wiki(config)
   CALL grib_new_from_samples(gid,'GRIB1')
   CALL grib_set(gid,'centre',geo%center)
 
+  ! Print header (see general_output)
+  SELECT CASE(TRIM(config))
+
+    CASE('ATMOSPHERE')
+     ! GRIB2 format
+     WRITE(6,'(4(A1,1X,A24,1X),5(A1,1X,A6,1X),7(A,1X))') &
+       '|','FA name','|','NC name', &
+       '|','shortName','|','levType', &
+       '|','iOfPAr','|','discip','|','parCat','|','parNum','|','level', &
+       '|','stepType','|','units','|','description','|'
+     WRITE(6,'(4(A1,1X,A24,1X),5(A1,1X,A6,1X),7(A,1X))') &
+       '|',':---','|',':---', &
+       '|',':---','|',':---', &
+       '|','---:','|','---:','|','---:','|','---:','|','---:', &
+       '|',':---','|',':---','|',':---','|'
+    CASE('SURFEX')
+     ! GRIB1 format
+     WRITE(6,'(4(A1,1X,A24,1X),2(A1,1X,A6,1X),7(A,1X))') &
+      '|','FA name','|','NC name', &
+      '|','shortName','|','levType', &
+      '|','iOfPar','|','level', &
+      '|','stepType','|','units','|','description','|'
+     WRITE(6,'(4(A1,1X,A24,1X),2(A1,1X,A6,1X),7(A,1X))') &
+      '|',':---','|',':---', &
+      '|',':---','|',':---', &
+      '|','---:','|','---:', &
+      '|',':---','|',':---','|',':---','|'
+
+    CASE DEFAULT
+     CALL ABORT
+
+  END SELECT
+
   DO i=2,numtrans
 
    key%faname  = trans_tab(i)%full_name

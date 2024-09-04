@@ -2,6 +2,9 @@
                   fis,PS,T,Q,u,v,ts, &
      &            t2m,rh2m,u10m,v10m,gus6,accprt, &
      &            vis,dsn,wsn,tmin,tmax,mslp, &
+     &            grad,dni,lwavr, &
+     &            swavr,nswrs,nlwrs, &
+     &            csnsw,csnlw, &
      &            ntotal,mask,land_limit, &
      &            lc,cb,n75,patch, &
      &            fip,tp,qp,rhp,up,vp, &
@@ -11,7 +14,8 @@
      &            err_ind,found_lsm, &
      &            fid,larome,is_analysis, &
      &            found_any_plev,found_any_mlev, &
-     &            found_patch,nfile,screen_lvl_file)
+     &            found_patch,nfile,screen_lvl_file, &
+     &            lprintrad)
 
 
 !
@@ -60,6 +64,9 @@
      &      ts(nx,ny), ntotal(nx,ny),&
      &     fis(nx,ny),         PS(nx,ny), &
      &     wsn(nx,ny), &
+     &     grad(nx,ny),dni(nx,ny),lwavr(nx,ny),&
+     &     swavr(nx,ny),nswrs(nx,ny),nlwrs(nx,ny),&
+     &     csnsw(nx,ny),csnlw(nx,ny),&
      &  patch(nx,ny,mp), &
      &    mslp(nx,ny), &
      &     lc(nx,ny), &
@@ -108,6 +115,8 @@
       chydro(5) = (/'LIQUID_WATER','SOLID_WATER ','RAIN        ','SNOW        ','GRAUPEL     '/)
       CHARACTER(LEN=6) :: plev = ''
       CHARACTER(LEN=3) :: cpatch
+
+      LOGICAL :: lprintrad
 
 !
 !-------------------------------------------------------------------
@@ -160,6 +169,9 @@
        lsmkey%pdtn = -1
        rkey => lsmkey
        fpoint => fis
+       key%tri     = -1
+       key%pdtn    = -1
+       key%endstep = -1
       CASE(2)
        key%faname = 'SURFPRESSION'
        rkey => key
@@ -443,6 +455,10 @@
          key%date    = -1
          key%time    = -1
        END SELECT
+       key%tri     = -1
+       key%endstep = -1
+       key%date    = -1
+       key%time    = -1
        key%faname = 'X000'//TRIM(patch_name(k))
        WRITE(key%faname(2:4),'(I3.3)')j
       CASE(21)
@@ -667,7 +683,7 @@
      IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb) .AND. readme ) THEN
       CALL fill_grib_info(gid,key)
       key%pdtn = -1
-      key%tri  = -1
+!      key%tri  = -1 
       CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
       IF ( key%pos == -1 ) THEN
          WRITE(6,*)'Not found:',key%faname
@@ -681,6 +697,65 @@
 
     ENDDO
 
+    ! Some radiation fields
+
+    if ( lprintrad ) then
+    DO ipar=1,8
+
+     readme = (.NOT. is_analysis )
+     SELECT CASE(ipar)
+      CASE(1)
+       key%faname = 'SURFRAYT SOLA DE'
+       fpoint => grad(:,:)
+       key%tri = 4
+      CASE(2)
+       key%faname = 'SURFDIR NORM IRR'
+       fpoint => dni(:,:)
+       key%tri = 4
+      CASE(3)
+       key%faname = 'SURFRAYT THER DE'
+       fpoint => lwavr(:,:)
+       key%tri = 4
+      CASE(4)
+       key%faname = 'SURFRAYT DIR SUR'
+       fpoint => swavr(:,:)
+       key%tri = 4
+      CASE(5)
+       key%faname = 'SURFFLU.RAY.SOLA'
+       fpoint => nswrs(:,:)
+       key%tri = 4
+      CASE(6)
+       key%faname = 'SURFFLU.RAY.THER'
+       fpoint => nlwrs(:,:)
+       key%tri = 4
+      CASE(7)
+       key%faname = 'S065RAYT SOL CL'
+       fpoint => csnsw(:,:)
+       key%tri = 4
+       key%levtype='heightAboveGround'
+      CASE(8)
+       key%faname = 'S065RAYT THER CL'
+       fpoint => csnlw(:,:)
+       key%tri = 4
+       key%levtype='heightAboveGround'
+     END SELECT
+
+     IF ( ANY ( ABS (fpoint(:,:) - err_ind) < 1.e-6_jprb) .AND. readme ) THEN
+      CALL fill_grib_info(gid,key)
+!      key%tri  = -1 
+      CALL soft_check_key(key,glist(fid)%key,glist(fid)%nkey)
+      IF ( key%pos == -1 ) THEN
+         WRITE(6,*)'Not found:',key%faname
+         fpoint = err_ind
+      ELSE
+         CALL aread(fid,geo%nlon,geo%nlat,key,fldwrk)
+         CALL print_grib_api_key('Found:',key)
+         fpoint = fldwrk(1:nx,1:ny)
+      ENDIF
+     ENDIF
+
+    ENDDO
+    endif
 !
 !*             5.11  Max wind gust
 !

@@ -45,8 +45,14 @@ LOGICAL FUNCTION lget_flux_props(t, cderr)
        t%unit = 'W m-2'
     CASE ('kg m-2')
        t%unit = TRIM(t%unit) // ' s-1'
+    CASE ('kg m-1 s-1')
+       t%unit = 'kg m-1 s-2'
+    CASE ('Pa s')
+       t%unit = 'Pa'
     CASE ('s')
        t%unit = '1'
+    CASE ('% s')
+       t%unit = '%'
     CASE DEFAULT
        cderr = ' ERROR: Cannot derive flux units from accumulated units for ' // TRIM(t%full_name) // &
              & '; ncname: ' // TRIM(t%ncname) // '; original units: ' // TRIM(t%unit)
@@ -64,7 +70,7 @@ LOGICAL FUNCTION lget_flux_props(t, cderr)
  ELSE
     cderr = ' ERROR: Cannot convert accumulated standard name to flux name for ' // TRIM(t%full_name) // &
           & '; Standard name: ' // TRIM(t%s_name) // &
-          & '. Modify name in nc_tab.h or modify conversion in getfluxprops'
+          & '. Modify name in nc_tab.h or modify conversion in ' // MYNAME // '.'
     GOTO 9999
  ENDIF
  
@@ -76,7 +82,7 @@ LOGICAL FUNCTION lget_flux_props(t, cderr)
  ELSE
     cderr = ' ERROR: Cannot convert accumulated long name to flux name for ' // TRIM(t%full_name) // &
           & '; Long name: ' // TRIM(t%l_name) // &
-          & '. Modify name in nc_tab.h or modify conversion in getfluxprops.'
+          & '. Modify name in nc_tab.h or modify conversion in ' // MYNAME // '.'
     GOTO 9999
  ENDIF
  

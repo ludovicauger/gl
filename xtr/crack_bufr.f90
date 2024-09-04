@@ -12,7 +12,7 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
      cvars_s,svars,n_s,                              &
      cvars_t,tvars,n_t,ierror)
 
- USE glkind, ONLY : jpim,jprb,jprd
+ USE glkind, ONLY : jpim,jpib,jprb,jprd
  USE eccodes
  USE konstants, ONLY : gravit,eps
 
@@ -62,11 +62,11 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  INTEGER(KIND=jpim) stn_s_ind(1000000),stnr_s_comp(n_dim_s)
  INTEGER(KIND=jpim) stn_t_ind(1000000),stnr_t_comp(n_dim_t)
 
- INTEGER(KIND=jpim) :: difftime,difftime_s(n_dim_s), &
-     difftime_t(nlev_t_max,n_dim_t), &
-     odate,otime,cdate,ctime,time_window(0:2)
+ INTEGER(KIND=jpib) :: difftime,difftime_s(n_dim_s), &
+     difftime_t(nlev_t_max,n_dim_t)
+ INTEGER(KIND=jpim) :: odate,otime,cdate,ctime,time_window(0:2)
 
- INTEGER(KIND=jpim),external :: difdtg
+ INTEGER(KIND=jpib),external :: difdtg
 
  CHARACTER(LEN=100) :: ctag
  CHARACTER(LEN=  3) :: hid
@@ -88,8 +88,8 @@ SUBROUTINE crack_bufr(print_lev,luse_list,ln75,      &
  svars = CODES_MISSING_DOUBLE
  tvars = CODES_MISSING_DOUBLE
 
- difftime_s(:)   = synop_win + 1_jpim
- difftime_t(:,:) = temp_win + 1_jpim
+ difftime_s(:)   = int(synop_win + 1_jpim, kind=jpib)
+ difftime_t(:,:) = int(temp_win + 1_jpim, kind=jpib)
 
  cdate = year * 10000 + month * 100 + day
  ctime = hour * 10000 + minute * 100 + second

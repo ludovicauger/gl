@@ -23,6 +23,7 @@ MODULE fa_and_grib
                        n_m_2   = '(N m-2)', &
                        m2_s_1  = '(m2 s-1)', &
                        m2_m_2  = '(m2 m-2)', &
+                       m3_m_3  = '(m3 m-3)', &
                        pa_s_1  = '(Pa s-1)', &
                        m_s     = '(m s-1)', &
                        s_m     = '(s m-1)', &

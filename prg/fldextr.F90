@@ -36,7 +36,7 @@
 
       REAL(KIND=jprb),    PARAMETER :: err_ind = -99._jprb
       INTEGER(KIND=jpim), PARAMETER :: version_flag = 5
-      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 42
+      INTEGER(KIND=jpim), PARAMETER :: maxsvar      = 50
       INTEGER(KIND=jpim), PARAMETER :: n_dim_s      = 20000
       INTEGER(KIND=jpim), PARAMETER :: n_dim_t      = 2000
       INTEGER(KIND=jpim), PARAMETER :: maxpatch     = 2
@@ -78,7 +78,14 @@
      &     gust(:,:),                                                   &
      &     gus1(:,:),                                                   &
      &     wmax(:,:),                                                   &
-
+     &     grad(:,:),                                                   &
+     &     dni(:,:),                                                    &
+     &     lwavr(:,:),                                                  &
+     &     swavr(:,:),                                                  &
+     &     nswrs(:,:),                                                  &
+     &     nlwrs(:,:),                                                  &
+     &     csnsw(:,:),                                                  &
+     &     csnlw(:,:),                                                  &
      &        t(:,:,:),                                                 &
      &       td(:,:,:),                                                 &
      &        q(:,:,:),                                                 &
@@ -133,7 +140,15 @@
      &         lc_s(:),                                                 &
      &         n75_s(:),                                                &
      &         vis_s(:),                                                &
-     &         wsn_s(:)
+     &         wsn_s(:),                                                &
+     &         grad_s(:),                                               &
+     &         dni_s(:),                                                &
+     &         lwavr_s(:),                                              &
+     &         swavr_s(:),                                              &
+     &         nswrs_s(:),                                              &
+     &         nlwrs_s(:),                                              &
+     &         csnsw_s(:),                                              &
+     &         csnlw_s(:)
 !
 !
       INTEGER(KIND=jpim), PARAMETER :: nlev_t_max = 15
@@ -220,6 +235,7 @@
       LOGICAL            :: lhcorr  = .FALSE.
       LOGICAL            :: is_analysis = .FALSE.
       LOGICAL            :: use_ua = .FALSE.
+      LOGICAL            :: lprintrad = .FALSE.   ! Print radiation parameters
       CHARACTER(LEN=50)  :: exp   = 'EXP'
       CHARACTER(LEN=20)  :: cdate = ''
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
@@ -247,7 +263,7 @@
      &                scan_radius,polster_projlat,lhcorr,               &
      &                search_radius,file_format,toplev,                 &
      &                is_analysis,screen_lvl_file,ligs,use_ua,          &
-     &                prefer_time_resolution
+     &                lprintrad,prefer_time_resolution
 
 !-------------------------------------------------------------------------------
 #ifdef ALADIN
@@ -521,43 +537,58 @@
      &       sn(modgeo%nlon,modgeo%nlat),                               &
      &     gust(modgeo%nlon,modgeo%nlat),                               &
      &     gus1(modgeo%nlon,modgeo%nlat),                               &
-     &     wmax(modgeo%nlon,modgeo%nlat))
-
+     &     wmax(modgeo%nlon,modgeo%nlat),                               &
+     &     grad(modgeo%nlon,modgeo%nlat),                               &
+     &     dni(modgeo%nlon,modgeo%nlat),                                &
+     &     lwavr(modgeo%nlon,modgeo%nlat),                              &
+     &     swavr(modgeo%nlon,modgeo%nlat),                              &
+     &     nswrs(modgeo%nlon,modgeo%nlat),                              &
+     &     nlwrs(modgeo%nlon,modgeo%nlat),                              &
+     &     csnsw(modgeo%nlon,modgeo%nlat),                              &
+     &     csnlw(modgeo%nlon,modgeo%nlat)) 
 
       !
       ! Init some fields
       !
 
-        ps = err_ind
-      pmsl = err_ind
-       q2m = err_ind
-      rh2m = err_ind
-       t2m = err_ind
-      td2m = err_ind
-       fis = err_ind
-       vis = err_ind
-       dsn = err_ind
-       wsn = err_ind
-       n75 = err_ind
-     patch = err_ind
-        cb = err_ind
-        lc = err_ind
-        rh = err_ind
-         q = err_ind
-         t = err_ind
-         u = err_ind
-         v = err_ind
-        ts = err_ind
-      ts_t = err_ind
-      u10m = err_ind
-      v10m = err_ind
-      accprt = err_ind
-      ntotal = err_ind
-      tmin = err_ind
-      tmax = err_ind
-      gust = err_ind
-      gus1 = err_ind
-      wmax = err_ind
+         ps = err_ind
+       pmsl = err_ind
+        q2m = err_ind
+       rh2m = err_ind
+        t2m = err_ind
+       td2m = err_ind
+        fis = err_ind
+        vis = err_ind
+        dsn = err_ind
+        wsn = err_ind
+        n75 = err_ind
+      patch = err_ind
+         cb = err_ind
+         lc = err_ind
+         rh = err_ind
+          q = err_ind
+          t = err_ind
+          u = err_ind
+          v = err_ind
+         ts = err_ind
+       ts_t = err_ind
+       u10m = err_ind
+       v10m = err_ind
+       accprt = err_ind
+       ntotal = err_ind
+       tmin = err_ind
+       tmax = err_ind
+       gust = err_ind
+       gus1 = err_ind
+       wmax = err_ind
+       grad = err_ind
+       dni  = err_ind
+      lwavr = err_ind
+      swavr = err_ind
+      nswrs = err_ind
+      nlwrs = err_ind
+      csnsw = err_ind
+      csnlw = err_ind
 
       mask = .TRUE.
 
@@ -579,6 +610,8 @@
      &            fis,ps,t,q,u,v,ts,                                    &
      &            t2m,rh2m,u10m,v10m,gus1,accprt,                       &
      &            vis,dsn,wsn,tmin,tmax,pmsl,                           &
+     &            grad,dni,lwavr,swavr,                                 &
+     &            nswrs,nlwrs,csnsw,csnlw,                              &
      &            ntotal,mask,land_limit,                               &
      &            lc,cb,n75,patch,                                      &
      &            fip,ttp,qqp,rhp,uup,vvp,                              &
@@ -588,7 +621,8 @@
      &            err_ind,found_lsm,                                    &
      &            gid,(model==3),is_analysis,                           &
      &            found_any_plev,found_any_mlev,                        &
-     &            found_patch,nfile,screen_lvl_file)
+     &            found_patch,nfile,screen_lvl_file,                    &
+     &            lprintrad)
 
          ts_t = ts
 #ifdef USE_NETCDF
@@ -611,11 +645,14 @@
      &                   gust,                                          &
      &                   gus1,wmax,                                     &
      &                   mask,land_limit,                               &
+     &                   grad,dni,lwavr,swavr,                          &
+     &                   nswrs,nlwrs,csnsw,csnlw,                       &
      &                   t,q,u,v,                                       &
      &                   fip,ttp,qqp,rhp,uup,vvp,                       &
      &                   pres_t(1:nlev_t),nlev_t,                       &
      &                   err_ind,                                       &
-     &                   found_any_plev,found_any_mlev)
+     &                   found_any_plev,found_any_mlev,                 &
+     &                   lprintrad)
 
        IF(first_file ) then
 
@@ -1008,6 +1045,46 @@
       desc(j) = 'WSN'
       acct(j) = 0
 
+      j=j+1
+      grad_s => allvar(j,:)
+      desc(j) = 'GRAD'
+      acct(j) = key%endstep
+
+      j=j+1
+      dni_s => allvar(j,:)
+      desc(j) = 'DNI'
+      acct(j) = key%endstep
+
+      j=j+1
+      lwavr_s => allvar(j,:)
+      desc(j) = 'LW'
+      acct(j) = key%endstep
+
+      j=j+1
+      swavr_s => allvar(j,:)
+      desc(j) = 'SWDIR'
+      acct(j) = key%endstep
+
+      j=j+1
+      nswrs_s => allvar(j,:)
+      desc(j) = 'NSW'
+      acct(j) = key%endstep
+      
+      j=j+1
+      nlwrs_s => allvar(j,:)
+      desc(j) = 'NLW'
+      acct(j) = key%endstep
+
+      j=j+1
+      csnsw_s => allvar(j,:)
+      desc(j) = 'CSNSW'
+      acct(j) = key%endstep
+
+      j=j+1
+      csnlw_s => allvar(j,:)
+      desc(j) = 'CSNLW'
+      acct(j) = key%endstep
+
       IF ( j /=  maxsvar ) THEN
         WRITE(6,*)'Number of parameters in allvar is not equal to maxsvar (j,maxsvar)',&
         & j,maxsvar
@@ -1034,6 +1111,14 @@
       v10m_s   = err_ind
       dsnp_s   = err_ind
       patch_s  = err_ind 
+      grad_s   = err_ind 
+      dni_s    = err_ind 
+      lwavr_s  = err_ind 
+      swavr_s  = err_ind 
+      nswrs_s  = err_ind 
+      nlwrs_s  = err_ind 
+      csnsw_s  = err_ind 
+      csnlw_s  = err_ind 
 
 !
       ALLOCATE(fis_t(n_dim_t),                                          &
@@ -1137,6 +1222,8 @@
       CALL horint_s(modgeo%nlon,modgeo%nlat,npatch,maxpatch,            &
      &              ps,pmsl,ntotal,vis,dsn,wsn,q2m,td2m,                &
      &              cb,lc,n75,patch,                                    &
+     &              grad,dni,lwavr,swavr,                               &
+     &              nswrs,nlwrs,csnsw,csnlw,                            &
      &              t2m,rh2m,u10m,v10m,accprt,                          &
      &              fis,mask,                                           &
      &              tmin,tmax,                                          &
@@ -1146,6 +1233,8 @@
      &              inside_s,                                           &
      &              pmsl_s,pss_s,ntotal_s,vis_s,dsnp_s,wsn_s,q2m_s,     &
      &              cb_s,lc_s,n75_s,patch_s,                            &
+     &              grad_s,dni_s,lwavr_s,swavr_s,                       &
+     &              nswrs_s,nlwrs_s,csnsw_s,csnlw_s,                    &
      &              td2m_s,t2m_s,rh2m_s,u10m_s,v10m_s,                  &
      &              accprt_s,fi_s,                                      &
      &              txp_s,tmp_s,gu_s,g6_s,wx_s,                         &
@@ -1154,7 +1243,7 @@
      &              prec_up_max, prec_up_min,                           &
      &              modgeo,syngeo,iexclude,                             &
      &              height_s(1:n_s),lmrgp,                              &
-     &              scan_radius,search_radius,err_ind)
+     &              scan_radius,search_radius,err_ind,lprintrad)
 
       DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprt,tmin,tmax,dsn,wsn)
 
@@ -1529,7 +1618,7 @@
 
       ELSE
 
-         cformat='(1x,i9.5,2f11.5,f8.1,XXen13.4e2)'
+         cformat='(1x,i9.5,2f11.5,f8.1,XXen14.4e2)'
          WRITE(cformat(22:23),'(I2.2)')n_v_useful
 
          WRITE(16,998)n_s_inside,n_t_inside,version_flag

@@ -12,7 +12,7 @@ SUBROUTINE any2harm(infile,outfile)
  USE glkind,           ONLY : jpim,jprb
  USE typez,            ONLY : geometry,grib_api_key,levels
  USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo,               &
-                              clear_grib_api_head,                      &
+                              clear_grib_api_head,init_grib_api_key,    &
                               soft_check_key_name,                      &
                               soft_check_key,print_grib_api_key
  USE glspectral,       ONLY : truncx,do_spectral
@@ -74,6 +74,8 @@ SUBROUTINE any2harm(infile,outfile)
  ! ----------------------------------------------------------------
  int_print = 0
 
+ CALL init_grib_api_key(rkey)
+
  WRITE(6,*)
  SELECT CASE(TRIM(input_source))
   CASE('parp')
@@ -95,6 +97,7 @@ SUBROUTINE any2harm(infile,outfile)
  ! and determine if extension zone exists
  !
  faunit = 23
+ CALL init_grib_api_key(climkey)
  CALL glopenfa(faunit,climate_file,climgeo,climkey,knrec,hnrec)
  climgeo%nlev = -1
  truncx = climgeo%truncx
@@ -328,6 +331,7 @@ SUBROUTINE any2harm(infile,outfile)
  ! Read the rest of the fields 
  !
 
+ CALL init_grib_api_key(surfkey)
  surfkey%faname = 'SURFPRESSION'
  CALL soft_check_key_name(surfkey,readkey,nreadkey)
  ii_ps = surfkey%pos
@@ -531,6 +535,8 @@ SUBROUTINE any2harm(infile,outfile)
 
    surfkey%tri       = -1
    surfkey%pdtn      = -1
+   surfkey%date    = -1
+   surfkey%time    = -1
    surfkey%endstep   = -1
    surfkey%member    = bdmember
    surfkey%faname    = mlevkey(jj)%faname   
@@ -543,6 +549,9 @@ SUBROUTINE any2harm(infile,outfile)
      surfkey%levtype   = 'hybrid'
    ENDIF
 
+   IF (printlev > 1 ) THEN
+           CALL print_grib_api_key('Seeking:',surfkey)
+   ENDIF
    CALL soft_check_key(surfkey,glist(gid)%key,glist(gid)%nkey)
 
    IF ( surfkey%pos /= -1 ) CYCLE

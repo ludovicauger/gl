@@ -4,6 +4,7 @@ ifeq ($(IAL_BUILD),cmake)
  FAMOD := -I$(FAINC_PATH)/ifsaux-mod \
           -I$(FAINC_PATH)/surfex-boot-mod \
           -I$(FAINC_PATH)/surfex-core-mod \
+          -I$(FAINC_PATH)/arpifs-module-mod \
           -I$(FAINC_PATH)/ecfftw-mod
 
  FAINC := -I$(FAINC_PATH)/etrans-interface \

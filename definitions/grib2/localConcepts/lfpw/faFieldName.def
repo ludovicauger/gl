@@ -1,3 +1,46 @@
+# Level of neutral buoyancy
+"SURFEQUILIBRLEV" = {
+   discipline = 0 ;
+   parameterCategory = 3 ;
+   parameterNumber = 6 ;
+   tablesVersion = 15 ;
+   typeOfFirstFixedSurface = 16 ;
+   scaleFactorOfFirstFixedSurface = 0 ;
+   scaledValueOfFirstFixedSurface = 0 ;
+}
+
+# Convective inhibition
+"SURFCIEN.POS.F00" = {
+   discipline = 0 ;
+   parameterCategory = 7 ;
+   parameterNumber = 7 ;
+   tablesVersion = 15 ;
+   typeOfFirstFixedSurface = 103 ;
+}
+
+# Lifting condensation level
+"SURFLIFTCONDLEV" = {
+   discipline = 0 ;
+   parameterCategory = 3 ;
+   parameterNumber = 6 ;
+   tablesVersion = 15 ;
+   typeOfFirstFixedSurface = 5 ;
+   scaleFactorOfFirstFixedSurface = 0 ;
+   scaledValueOfFirstFixedSurface = 0 ;
+}
+
+# Level of free convection
+"SURFFREECONVLEV" = {
+   discipline = 0 ;
+   parameterCategory = 3 ;
+   parameterNumber = 6 ;
+   tablesVersion = 15 ;
+   typeOfFirstFixedSurface = 14 ;
+   scaleFactorOfFirstFixedSurface = 0 ;
+   scaledValueOfFirstFixedSurface = 0 ;
+}
+
+
 # Total Cloud Fraction
 "CLOUD_FRACTI" = {
     discipline = 0 ;
@@ -1062,6 +1105,13 @@
     tablesVersion = 15 ;
 }
 
+"SOLID_WATE" = {
+    discipline = 0 ;
+    parameterCategory = 1 ;
+    parameterNumber = 84 ;
+    tablesVersion = 15 ;
+}
+
 "LIQUID_WATER" = {
     discipline = 0 ;
     parameterCategory = 1 ;
@@ -1069,7 +1119,12 @@
     tablesVersion = 15 ;
 }
 
-
+"LIQUID_WAT" = {
+    discipline = 0 ;
+    parameterCategory = 1 ;
+    parameterNumber = 83 ;
+    tablesVersion = 15 ;
+}
 
 # "Ice cloud specific content Seen by the radiation scheme"
 "RAD_SOLID_WA" = {
@@ -1522,6 +1577,13 @@
     tablesVersion = 15 ;
 }
 
+"HUMI.SPECI" = {
+    discipline = 0 ;
+    parameterCategory = 1 ;
+    parameterNumber = 0 ;
+    tablesVersion = 15 ;
+}
+
 # Surface ice content in soil
 "SURFRESERV.GLACE" = {
     discipline = 2 ;
@@ -1654,6 +1716,14 @@
     tablesVersion = 15 ;
 }
 
+"WIND.U.PHY" = {
+    discipline = 0 ;
+    parameterCategory = 2 ;
+    parameterNumber = 2 ;
+    tablesVersion = 15 ;
+}
+
+
 # "zonal component of the horizontal wind At 10 m"
 "CLSVENT.ZONAL" = {
     discipline = 0 ;
@@ -1682,6 +1752,13 @@
 
 # V component of wind
 "WIND.V.PHYS" = {
+    discipline = 0 ;
+    parameterCategory = 2 ;
+    parameterNumber = 3 ;
+    tablesVersion = 15 ;
+}
+
+"WIND.V.PHY" = {
     discipline = 0 ;
     parameterCategory = 2 ;
     parameterNumber = 3 ;

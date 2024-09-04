@@ -226,11 +226,11 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     IF ( fake_write ) THEN
       CALL grib_get(gid,'stepType',st)
       CALL find_nc(inkey,nct)
-      WRITE(6,'(4(A2,1X,A24,1X),2(A2,1X,I6,1X),7(A,1X))') &
-       '||', inkey%faname,'||', nct%ncname, &
-       '||',inkey%shortname,'||',inkey%levtype, &
-       '||', inkey%pid,'||',inkey%level, &
-       '||',st,'||',inkey%unit,'||',inkey%desc,'||'
+      WRITE(6,'(4(A1,1X,A24,1X),2(A1,1X,I6,1X),7(A,1X))') &
+       '|', inkey%faname,'|', nct%ncname, &
+       '|',inkey%shortname,'|',inkey%levtype, &
+       '|', inkey%pid,'|',inkey%level, &
+       '|',st,'|',inkey%unit,'|',inkey%desc,'|'
     ELSE
       CALL print_grib_api_key('WRITE: ',inkey)
       CALL grib_write(gid,gunit)
@@ -316,11 +316,11 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
     IF ( iret /= 0 ) THEN
       IF ( fake_write ) THEN
       CALL find_nc(inkey,nct)
-      WRITE(6,'(4(A2,1X,A24,1X),5(A2,1X,I6,1X),7(A,1X))') &
-       '||', inkey%faname,'||', nct%ncname, &
-       '||',inkey%shortname,'||',inkey%levtype, &
-       '||', inkey%pid,'||', -1 ,'||',-1,'||',-1,'||', inkey%level, &
-       '||','-','||',inkey%unit,'||',inkey%desc,'||'
+      WRITE(6,'(4(A1,1X,A24,1X),5(A1,1X,I6,1X),7(A,1X))') &
+       '|', inkey%faname,'|', nct%ncname, &
+       '|',inkey%shortname,'|',inkey%levtype, &
+       '|', inkey%pid,'|', -1 ,'|',-1,'|',-1,'|', inkey%level, &
+       '|','-','|',inkey%unit,'|',inkey%desc,'|'
       ELSE
        WRITE(6,*)'WARNING: Cannot translate (faname,pid,shortname,pdtn):', &
        inkey%faname,inkey%pid,inkey%shortname,inkey%pdtn
@@ -398,11 +398,11 @@ SUBROUTINE general_output(gunit,okey,ogeo,ofld,otype)
       IF ( TRIM(inkey%desc) == '#' ) CALL grib_get(out_gribid,'name' ,inkey%desc)
       IF ( TRIM(inkey%unit) == '#' ) CALL grib_get(out_gribid,'units',inkey%unit)
       CALL find_nc(inkey,nct)
-      WRITE(6,'(4(A2,1X,A24,1X),5(A2,1X,I6,1X),7(A,1X))') &
-       '||', inkey%faname,'||', nct%ncname, &
-       '||',inkey%shortname,'||',inkey%levtype, &
-       '||', inkey%pid,'||',d,'||',pc,'||',pn,'||', inkey%level, &
-       '||',st,'||',inkey%unit,'||',inkey%desc,'||'
+      WRITE(6,'(4(A1,1X,A24,1X),5(A1,1X,I6,1X),7(A,1X))') &
+       '|', inkey%faname,'|', nct%ncname, &
+       '|',inkey%shortname,'|',inkey%levtype, &
+       '|', inkey%pid,'|',d,'|',pc,'|',pn,'|', inkey%level, &
+       '|',st,'|',inkey%unit,'|',inkey%desc,'|'
     ELSE
       IF ( lmakemean .OR. lmakemean_output ) &
       CALL calc_fld_stat(ogeo%nlon*ogeo%nlat,1, &
