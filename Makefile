@@ -1,7 +1,7 @@
 ARCH    := linuxgfortran
 
 # Allow definition of 'default:' target from 'DEFAULTAPPS'
-DEFAULTAPPS := gl domain_prop fldextr xtool cluster tot_energy jbconv bufr2vobs
+DEFAULTAPPS := gl domain_prop fldextr xtool cluster tot_energy jbconv bufr2vobs msg_combine
 
 ROOTDIR := $(PWD)
 
@@ -28,7 +28,7 @@ else
 endif
 
 OBSXLINK  := xtr grb mod
-XTOOLLINK := sal $(GENLINK)
+XTOOLLINK := sal xtr $(GENLINK)
 CLULINK   := clu
 
 LIBSGEN   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GENLINK))
@@ -82,6 +82,9 @@ prg : depf90mod.x ./$(ARCH)/lib mod
 
 
 .PHONY : $(CLULIBS) $(GENLIBS) $(GLLIBS) $(XTOOLLIBS) prg
+
+msg_combine: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 gl: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@

@@ -1,0 +1,27 @@
+{
+  "dependencies":[
+      "OpenMP"
+
+    , {"pkg":"NetCDF", "use_cmake_config":false, "components":["C","Fortran"], "hints":"$ENV{NETCDF_DIR}"}
+    , {"pkg":"HDF5",   "raw_lib":{"include":"$ENV{HDF5_DIR}/include", "lib_directory":"$ENV{HDF5_DIR}/lib", "lib":["-lhdf5hl_fortran", "-lhdf5_fortran", "-lhdf5"]}}
+
+    , {"pkg":"librt",   "raw_lib":{"include":null, "lib_directory":null, "lib":["-lrt"]}}
+
+    , {"pkg":"eccodes", "use_cmake_config":true}
+    , {"pkg":"MPI",     "use_cmake_config":true, "hints":"$HM_DATA/install"}
+  ],
+  "configure":{
+      "use_aladin":true
+    , "use_netcdf":true
+  },
+  "compile":[
+    {
+      "project":null
+    , "flags_fortran":{
+        "any":["-g", "-traceback", "-noauto", "SHELL:-convert big_endian", "SHELL:-assume byterecl", "-fpe0", "-fp-model=strict", "-ftz"]
+      , "debug":["-O0"]
+      , "release":["-O2"]}
+    }
+  ],
+  "programs": ["gl", "domain_prop", "fldextr", "xtool", "cluster", "tot_energy", "jbconv", "bufr2vobs"]
+}

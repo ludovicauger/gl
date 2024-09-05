@@ -98,6 +98,7 @@
 209 lgt LGT Lightning flash h**-1
 21 rdsp1 RDSP1 Radar spectra (1) -
 210 refl REFL Simulated reflectivity dBz
+211 wfpower_ins WFPOWER_INS Wind power production, instantaneous MW
 212 pdep PDEP Pressure departure Pa
 213 vdiv VDIV Vertical Divergence s**-1
 214 upom UPOM Updraft omega m s**-1

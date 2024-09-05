@@ -185,11 +185,12 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey, &
  fiin =>  allfld(:,:,fikey%pos)
  ii_geo = fikey%pos
 
+ ! Pau: This below is completely erroneus in gSREPS MFPL...
  ! Scale orography if necessary
- SELECT CASE(TRIM(input_source))
-  CASE('parp')
-   fiin = fiin * gravit
- END SELECT
+ !SELECT CASE(TRIM(input_source))
+ ! CASE('parp')
+ !  fiin = fiin * gravit
+ !END SELECT
 
  !
  ! Interpolate

@@ -1,0 +1,170 @@
+### RACMO tables ###
+#Snow albedo
+'1' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 156 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Sea ice area fraction
+'1' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 91 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 102 ;
+        }
+#Specific cloud ice water content
+'kg kg-1' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 77 ;
+         indicatorOfTypeOfLevel = 109 ;
+        }
+#Specific cloud liquid water content
+'kg kg-1' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 76 ;
+         indicatorOfTypeOfLevel = 109 ;
+        }
+#Land-sea mask
+'1' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 81 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Specific humidity
+'kg kg-1' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 51 ;
+         indicatorOfTypeOfLevel = 109 ;
+        }
+#Snow density
+'kg m-3' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 157 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Snow depth
+'m water eqv' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 66 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Skin temperature
+'K' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 11 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Soil type
+'-' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 95 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Pressure
+'Pa' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 1 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Skin reservoir content
+'m water eqv' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 194 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Sea surface temperature
+'K' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 11 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 102 ;
+        }
+#Soil temperature layer 1
+'K' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 11 ;
+         level = 999 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Soil temperature layer 2
+'K' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 11 ;
+         level = 998 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Soil temperature layer 3
+'K' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 11 ;
+         level = 997 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Soil temperature layer 4
+'K' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 11 ;
+         level = 996 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Volumetric soil water layer 1
+'m3 m-3' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 86 ;
+         level = 999 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Volumetric soil water layer 2
+'m3 m-3' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 86 ;
+         level = 998 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Volumetric soil water layer 3
+'m3 m-3' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 86 ;
+         level = 997 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Volumetric soil water layer 4
+'m3 m-3' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 86 ;
+         level = 996 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }
+#Temperature
+'K' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 11 ;
+         indicatorOfTypeOfLevel = 109 ;
+        }
+#U component of wind
+'m s-1' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 33 ;
+         indicatorOfTypeOfLevel = 109 ;
+        }
+#V component of wind
+'m s-1' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 34 ;
+         indicatorOfTypeOfLevel = 109 ;
+        }
+#Geopotential
+'m2 s-2' = {
+         table2Version = 254 ;
+         indicatorOfParameter = 6 ;
+         level = 0 ;
+         indicatorOfTypeOfLevel = 105 ;
+        }

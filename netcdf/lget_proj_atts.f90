@@ -13,7 +13,7 @@ LOGICAL FUNCTION lget_proj_atts(geo, mxprojatts, projatts, nprojatts, cdprojname
  USE konstants,            ONLY : rearth
  USE namelist_control,     ONLY : printlev
  USE netcdf
- USE rotations,            ONLY : reglambert2
+ USE rotations,            ONLY : reglambert2, regpol
  
  !------------------------------------------------------------------------------
  ! Options
@@ -35,7 +35,8 @@ LOGICAL FUNCTION lget_proj_atts(geo, mxprojatts, projatts, nprojatts, cdprojname
  !------------------------------------------------------------------------------
  CHARACTER(LEN=*),   PARAMETER     :: MYNAME    = "lget_proj_atts"              ! name of routine/function
  
- REAL(KIND=jprb)                   :: x0, y0                                    ! FE and FN, x and y of first LCC grid point
+ REAL(KIND=jprb)                   :: x0, y0                                    ! FE and FN, x and y of first proj grid point
+ REAL(KIND=jprb)                   :: west, south                               ! temporary coordinates, needed because geo is intent(in), regpol expects inout
  CHARACTER(LEN=256)                :: clproj4                                   ! temporary string for proj4
  
  !------------------------------------------------------------------------------
@@ -62,6 +63,10 @@ LOGICAL FUNCTION lget_proj_atts(geo, mxprojatts, projatts, nprojatts, cdprojname
     CASE('lambert')
        ! Lambert conformal
        cdprojname = "Lambert_Conformal"
+       nprojatts = 8
+    CASE('polar_stereographic')
+       ! Polar stereographic
+       cdprojname = "Polar_Stereographic"
        nprojatts = 8
     CASE DEFAULT
        ! unknown/unsupported grid projection
@@ -111,6 +116,31 @@ LOGICAL FUNCTION lget_proj_atts(geo, mxprojatts, projatts, nprojatts, cdprojname
        projatts(2) = netcdf_att_type('standard_parallel', NF90_FLOAT, '', 0, geo%projlat)
        projatts(3) = netcdf_att_type('longitude_of_central_meridian', NF90_FLOAT, '', 0, geo%projlon)
        projatts(4) = netcdf_att_type('latitude_of_projection_origin', NF90_FLOAT, '', 0, geo%projlat)
+       projatts(5) = netcdf_att_type('false_easting', NF90_FLOAT, '', 0, -x0)
+       projatts(6) = netcdf_att_type('false_northing', NF90_FLOAT, '', 0, -y0)
+       projatts(7) = netcdf_att_type('earth_radius', NF90_FLOAT, '', 0, rearth)
+       projatts(8) = netcdf_att_type('proj4', NF90_CHAR, TRIM(clproj4), 0, 0)
+    CASE('polar_stereographic')
+       ! Polar stereographic
+       ! Get false_easting and false_northing: x and y of first grid point southwest, relative to pole
+       ! Returns index, so need to multiply with grid size to get metres
+       west=geo%west
+       south=geo%south
+       CALL regpol(.FALSE., west, south, x0, y0, &
+          & geo%dlon, geo%projlat, geo%projlon, geo%projlat, geo%projlon)
+       x0 = (x0 - 1.0_jprb)*geo%dlon
+       y0 = (y0 - 1.0_jprb)*geo%dlon
+       
+       ! Prepare proj4 string
+       WRITE (clproj4, '("+proj=stere +lat_0=",F0.6," +lat_ts=",F0.6," +lon_0=",F0.6,' // &
+          & '" +k_0=1.0 +x_0=",F0.6," +y_0=",F0.6," +a=",F0.6," +b=",F0.6)') &
+          & geo%projlat, geo%projlat, geo%projlon, -x0, -y0, rearth, rearth
+       
+       ! Fill attributes
+       projatts(1) = netcdf_att_type('grid_mapping_name', NF90_CHAR,'polar_stereographic', 0, 0)
+       projatts(2) = netcdf_att_type('straight_vertical_longitude_from_pole',NF90_FLOAT, '', 0, geo%projlon)
+       projatts(3) = netcdf_att_type('latitude_of_projection_origin',NF90_FLOAT, '', 0, geo%projlat)
+       projatts(4) = netcdf_att_type('standard_parallel', NF90_FLOAT, '', 0,geo%projlat)
        projatts(5) = netcdf_att_type('false_easting', NF90_FLOAT, '', 0, -x0)
        projatts(6) = netcdf_att_type('false_northing', NF90_FLOAT, '', 0, -y0)
        projatts(7) = netcdf_att_type('earth_radius', NF90_FLOAT, '', 0, rearth)

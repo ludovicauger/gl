@@ -26,6 +26,7 @@ else()
 endif()
 
 hm_get_json_configure_options(CONFIG ${PROJECT_CONFIG})
+hm_get_json_linker_flags(CONFIG ${PROJECT_CONFIG} AS link_options)
 
 if(CONFIG_USE_ALADIN)
   if (CONFIG_USE_IAL)
@@ -110,6 +111,7 @@ hm_glob(Fortran
     prg)
 
 hm_add_library(
+  NO_INSTALL
   TARGET gl-static
   NAME "gl"
   SOURCES
@@ -124,14 +126,16 @@ if(CONFIG_USE_ALADIN)
     set(AUXLIB_PREFIX "harmonie")
   endif()
   target_compile_definitions(gl-static PUBLIC "ALADIN")
-  target_link_libraries(gl-static PRIVATE
+  target_link_libraries(gl-static PUBLIC
     ${AUXLIB_PREFIX}::ifsaux-static
     ${AUXLIB_PREFIX}::biper-static
     ${AUXLIB_PREFIX}::etrans-static
     ${AUXLIB_PREFIX}::trans-static
     ${AUXLIB_PREFIX}::algor-static
     ${AUXLIB_PREFIX}::surfex-static
-    ${AUXLIB_PREFIX}::surfex-core-static)
+    ${AUXLIB_PREFIX}::surfex-core-static
+    ${AUXLIB_PREFIX}::arpifs-module-static
+    )
   if(CONFIG_USE_FFTW)
     target_link_libraries(gl-static PRIVATE
     ${AUXLIB_PREFIX}::ecfftw-static)

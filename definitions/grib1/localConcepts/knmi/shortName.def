@@ -1153,6 +1153,18 @@
          table2Version = 253 ;
          indicatorOfParameter = 245 ;
         }
+#Wind power production, accumulated
+'wfpower_acc' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 211 ;
+         timeRangeIndicator = 4 ;
+        }
+#Wind power production, instantaneous
+'wfpower_ins' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 211 ;
+         timeRangeIndicator = 0 ;
+        }
 #Wind mixing energy
 'wmixe' = {
          table2Version = 253 ;
@@ -1167,6 +1179,7 @@
 'wsmax' = {
          table2Version = 253 ;
          indicatorOfParameter = 154 ;
+         timeRangeIndicator = 2 ;
         }
 #Water temperature
 'wtmp' = {

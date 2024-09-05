@@ -17,7 +17,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  !------------------------------------------------------------------------------
  ! Modules
  !------------------------------------------------------------------------------
- USE glkind,               ONLY : jpim, jprm, jprb
+ USE glkind,               ONLY : jpim, jpib, jprm, jprb
  USE typez,                ONLY : grib_api_key, nctrans, netcdf_att_type
  USE namelist_control,     ONLY : infile, readkey, outgeo, printlev,    &
                                   lcheck_misval, rmisval,               &
@@ -31,13 +31,15 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
                                   luse_full_name,                       &
                                   outkey,                               &
                                   plevlist, hlevlist,                   &
-                                  nplevlist, nhlevlist, maxl
+                                  nplevlist, nhlevlist, maxl,           &
+                                  user_nctrans
  USE grib_api_list,        ONLY : print_grib_api_key, glist
  USE interpol,             ONLY : lat, lon,                             &
                                   setup_interpol, clear_interpol,       &
                                   done_setup
  USE netcdf
  USE fa_and_grib
+ USE cadre,                ONLY : issurfex
 
  !------------------------------------------------------------------------------
  ! Options
@@ -70,7 +72,6 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  INTEGER(KIND=jpim)                :: ndims
  INTEGER(KIND=jpim)                :: nlats
  INTEGER(KIND=jpim)                :: nlons
- INTEGER(KIND=jpim)                :: nlev                                      ! number of full model levels
  INTEGER(KIND=jpim)                :: nz                                        ! number of levels in the vertical (model levels or height)
  INTEGER(KIND=jpim), PARAMETER     :: NBND      = 2                             ! number of time bounds, must be 2 otherwise parts of time_bnds code will not work
  INTEGER(KIND=jpim), PARAMETER     :: NVERT     = 4                             ! number of vertices (corner points)
@@ -191,7 +192,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
 
  ! Variables values
  INTEGER(KIND=jpim), PARAMETER     :: MXTIMES      = 100000                     ! maximum number of time steps we expect
- INTEGER(KIND=jpim)                :: fld_date, fld_hms, in_date, in_hms        ! date (YYYYMMDD) and time (HHMMSS) for field and from file (or set by namelist)
+ INTEGER(KIND=jpim)                :: in_date, in_hms                           ! date (YYYYMMDD) and time (HHMMSS) from file (or set by namelist)
  DOUBLE PRECISION                  :: f0_time, ff_time, fld_time                ! time (days since reference) at start (F0), end of interval (FF) and the one actually used as time variable
  DOUBLE PRECISION                  :: file_times(MXTIMES)                       ! time values currently in file (days since reference)
  DOUBLE PRECISION                  :: file_recbnds(NBND)                        ! time bounds in file for current time step
@@ -201,10 +202,11 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  ! Functions that are called
  LOGICAL                           :: lget_flux_props                           ! to derive new netcdf names and units for flux fields from accumulated fields
  LOGICAL                           :: lget_proj_atts                            ! to derive projection attributes for outgeo
- INTEGER(KIND=jpim)                :: difdtg                                    ! to calculate difference between 2 DTGs in seconds
+ INTEGER(KIND=jpib)                :: difdtg                                    ! to calculate difference between 2 DTGs in seconds
  CHARACTER(LEN =  24)              :: fdate                                     ! to get date
 
  ! Remaining local variables
+ TYPE(nctrans)                     :: wrtnct                                    ! copy of nctrans t, or user_nctrans (if available)
  TYPE (grib_api_key)               :: wrtkey                                    ! copy of readkey, which can be modified before writing
  TYPE (grib_api_key)               :: timekey                                   ! Use namelist outkey time settings if it is set.
  LOGICAL                           :: lok                                       ! did the routine complete successfully?
@@ -215,14 +217,15 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  LOGICAL                           :: lrestmiss                                 ! restore missing values after calculations
  LOGICAL                           :: lnew_zvar, lnew_recbnds                   ! has vertical, time_bounds variable been added in this loop cycle
  LOGICAL                           :: ltestbed                                  ! is this a HARMONIE testbed run?
+ INTEGER(KIND=jpib)                :: ref2in                                    ! number of seconds between reference DTG (from namelist) and file DTG (inkey)
  INTEGER(KIND=jpim)                :: j, jkey, jtim, jz                         ! counters
  INTEGER(KIND=jpim)                :: iatt                                      ! to read attribrute
  INTEGER(KIND=jpim)                :: ierr                                      ! error flag
- INTEGER(KIND=jpim)                :: ref2in                                    ! number of seconds between reference DTG (from namelist) and file DTG (inkey)
  INTEGER(KIND=jpim)                :: f0_step, ff_step, fld_step                ! step in seconds calculated from F0, FF and the one actually used as time variable
  INTEGER(KIND=jpim)                :: ff_min_f0                                 ! interval between F0 and and FF, or 1 if they are equal
  INTEGER(KIND=jpim)                :: nhistflist                                ! keep track of position in histflist
  INTEGER(KIND=jpim)                :: levfac                                    ! factor to go from level to coordinate variable, relevant for pressure levels (hPa to Pa)
+ CHARACTER(LEN=100)                :: cluconv                                   ! unit conversion string
  CHARACTER(LEN=256)                :: clatt                                     ! to read attribute
  CHARACTER(LEN=256)                :: clexp                                     ! a local copy of cexperiment, can be modified for testbed runs
  CHARACTER(LEN=256)                :: cltmp                                     ! temporary string
@@ -273,6 +276,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  IF (LEN_TRIM(cexperiment) > 6) THEN
    IF (cexperiment(LEN_TRIM(cexperiment)-5:LEN_TRIM(cexperiment)) == "_child") THEN
      ltestbed = .TRUE.
+     chm_rev = "testbed model_id"
      clexp = "testbed_experiment"
      WRITE(6,*) 'Experiment name ends in _child, assuming it is a testbed run'
    ENDIF
@@ -318,14 +322,9 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  ENDIF
  CALL setup_interpol(outgeo, outgeo)
 
- ! calculates 4 vertices for every gridpoint, currently only supported for Lambert Conformal Conic
+ ! calculates 4 vertices for every gridpoint
  IF (lvertices) THEN
-    IF (outgeo%gridtype == 'lambert') THEN
-       CALL bounds(outgeo, lon_bnds, lat_bnds)
-    ELSE
-       WRITE(clerr, '(a, i3)') ' ERROR: lvertices is not supported for projection ', outgeo%gridtype
-       GOTO 9999
-    ENDIF
+    CALL bounds(outgeo, lon_bnds, lat_bnds)
  ENDIF
 
  ! Dimension values
@@ -346,7 +345,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
  ENDIF
 
  ! Derive time units
- WRITE(rec_units, '("days since ",I4.4,"-",I2.2,"-",I2.2,X,I2.2,":00:00.0")') &
+ WRITE(rec_units, '("days since ",I4.4,"-",I2.2,"-",I2.2,1X,I2.2,":00:00.0")') &
     & INT(ref_date/10000), MOD(ref_date/100,100),  MOD(ref_date,100), ref_hour
 
  ! If outkey has been set in the namelist, use its settings.
@@ -385,14 +384,35 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
 
     IF (readkey(jkey)%faname == '#') THEN
        CALL find_grb(readkey(jkey),tt,1)
-       IF (trim(tt%full_name) == '#' .OR. trim(tt%full_name) == "not_found") THEN
+       IF (TRIM(tt%full_name) == '#' .OR. TRIM(tt%full_name) == "not_found") THEN
           CALL print_grib_api_key('No translation for',readkey(jkey))
        ELSE
           readkey(jkey)%faname = tt%full_name
        ENDIF
     ENDIF
 
+    ! Make scratch copy of readkey
+    wrtkey = readkey(jkey)
+
+    ! Find nc name, and check if a user defined nctrans is available
     CALL find_nc(readkey(jkey),t)
+    wrtnct = t
+    DO j=1, UBOUND(user_nctrans,1)
+       IF (user_nctrans(j)%full_name == '') THEN
+          EXIT
+       ELSEIF (user_nctrans(j)%full_name == t%full_name) THEN
+          IF (user_nctrans(j)%uvrelativetogrid /= -1) wrtnct%uvrelativetogrid = user_nctrans(j)%uvrelativetogrid
+          IF (user_nctrans(j)%ncname           /= '') wrtnct%ncname           = user_nctrans(j)%ncname
+          IF (user_nctrans(j)%unit             /= '') wrtnct%unit             = user_nctrans(j)%unit  
+          IF (user_nctrans(j)%s_name           /= '') wrtnct%s_name           = user_nctrans(j)%s_name
+          IF (user_nctrans(j)%l_name           /= '') wrtnct%l_name           = user_nctrans(j)%l_name
+          IF (user_nctrans(j)%positive         /= '') wrtnct%positive         = user_nctrans(j)%positive
+          IF (printlev > 0) THEN
+             WRITE(6,*) "Using user-defined nc properties for " //  trim(t%full_name)
+             WRITE(6,*) "  ", wrtnct
+          ENDIF
+       ENDIF
+    ENDDO
 
     IF (luse_full_name) THEN
        ! Use FA name
@@ -402,39 +422,37 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        ENDIF
        fld_name = readkey(jkey)%faname
     ELSE
-       IF (t%ncname == '#') THEN
+       IF (wrtnct%ncname == '#') THEN
           CALL print_grib_api_key('No NETCDF conversion for:',readkey(jkey))
           CYCLE
        ENDIF
        ! Use netcdf name from nc_tab
-       fld_name = t%ncname
+       fld_name = wrtnct%ncname
        IF (.NOT. lmergelevs) THEN
           ! append level for multilevel fields
           WRITE(cltmp,'(i5)') readkey(jkey)%level
-          IF (t%lev_type == 'S') THEN
+          IF (wrtnct%lev_type == 'S') THEN
              fld_name = TRIM(fld_name) // "L" // TRIM(ADJUSTL(cltmp))
-          ELSEIF (t%lev_type == 'P') THEN
+          ELSEIF (wrtnct%lev_type == 'P') THEN
              fld_name = TRIM(fld_name) // TRIM(ADJUSTL(cltmp))
-          ELSEIF (t%lev_type == 'H') THEN
+          ELSEIF (wrtnct%lev_type == 'H') THEN
              fld_name = TRIM(fld_name) // TRIM(ADJUSTL(cltmp)) // "m"
           ENDIF
        ENDIF
+       IF (wrtnct%full_name(1:2) == 'X0') THEN
+          ! Patch fields, add patch number to variable name
+          fld_name = TRIM(fld_name) // "_P" // wrtnct%full_name(3:4)
+       ENDIF
     ENDIF
-
-    ! Make scratch copy of readkey
-    wrtkey = readkey(jkey)
 
     ! Derive output file name, if it hasn't been supplied
     IF (LEN_TRIM(outfile) == 0) THEN
        this_outfile = TRIM(fld_name)
 
-       IF (t%lev_type == 'S' .OR. t%lev_type == 'P' .OR. t%lev_type == 'H') THEN
+       IF (wrtnct%lev_type == 'S' .OR. wrtnct%lev_type == 'P' .OR. wrtnct%lev_type == 'H') THEN
           IF (lmergelevs) THEN
-             this_outfile = TRIM(this_outfile) // csep // t%full_name(1:1) // "lev"
+             this_outfile = TRIM(this_outfile) // csep // wrtnct%full_name(1:1) // "lev"
           ENDIF
-       ELSEIF (t%full_name(1:2) == 'X0') THEN
-          ! Patch fields
-          this_outfile = TRIM(this_outfile) // csep // "P" // TRIM(t%full_name(3:4))
        ENDIF
        IF (LEN_TRIM(cfiden) /= 0) THEN
           this_outfile = TRIM(this_outfile) // csep // TRIM(cfiden)
@@ -477,11 +495,21 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        ndims = 3 ! (lon, lat, time)
     ENDIF
 
+    ! Do we need to convert units, check before possible change for fluxes
+    IF (t%unit /= wrtnct%unit) THEN
+       cluconv = TRIM(t%unit) // ' to ' // TRIM(wrtnct%unit)
+    ELSE
+       cluconv = '#'
+    ENDIF
+
     ! Is this an accumulated field that should be converted to a flux, then adapt names, units and tri
     IF (lacc2flux .AND. wrtkey%tri == 4) THEN
        ldoa2f = .TRUE.
        wrtkey%tri = 3
-       IF (.NOT. lget_flux_props(t, clerr)) THEN
+       IF (.NOT. lget_flux_props(t     , clerr)) THEN
+          GOTO 9999
+       ENDIF
+       IF (.NOT. lget_flux_props(wrtnct, clerr)) THEN
           GOTO 9999
        ENDIF
     ELSE
@@ -509,7 +537,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
     nz = 0
     z_name = ""
     levfac = 1
-    IF (TRIM(t%lev_type) == 'S') THEN
+    IF (TRIM(wrtnct%lev_type) == 'S') THEN
        z_name = MLEV_NAME
        IF (lmergelevs) THEN
           ndims    = ndims + 1 ! (lon, lat, lev[, time])
@@ -520,7 +548,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
              GOTO 9999
           ENDIF
        ENDIF
-    ELSEIF (TRIM(t%lev_type) == 'P') THEN
+    ELSEIF (TRIM(wrtnct%lev_type) == 'P') THEN
        z_name = PLEV_NAME
        levfac = 100
        IF (lmergelevs) THEN
@@ -539,7 +567,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
              GOTO 9999
           ENDIF
        ENDIF
-    ELSEIF (TRIM(t%lev_type) == 'H') THEN
+    ELSEIF (TRIM(wrtnct%lev_type) == 'H') THEN
        z_name = HLEV_NAME
        IF (lmergelevs) THEN
           ndims    = ndims + 1 ! (lon, lat, height[, time])
@@ -557,7 +585,15 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           ENDIF
        ENDIF
     ELSEIF (wrtkey%levtype == 'heightAboveGround' .AND. wrtkey%level /= 0) THEN
-       z_name = HLEV_NAME
+       ! For SURFEX, exclude strange levels (like 800) from getting a height coordinate
+       IF (issurfex .AND. wrtkey%level >= 300) THEN
+          IF (printlev > 0) THEN
+             WRITE(6,*) 'Not adding height coordinate to ', TRIM(wrtkey%faname), &
+                        ' because it comes from a SURFEX file and level = ', wrtkey%level
+          ENDIF
+       ELSE
+          z_name = HLEV_NAME
+       ENDIF
     ENDIF
 
     ! Derive start and count arrays for writing the variable, start for time can only be determined later
@@ -608,8 +644,8 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           ENDIF
 
           ! Define the coordinate variables, no time for climate fields
-          CALL check( nf90_def_var(ncid, Y_NAME,    NF90_FLOAT,  y_dimid,   y_varid) )
-          CALL check( nf90_def_var(ncid, X_NAME,    NF90_FLOAT,  x_dimid,   x_varid) )
+          CALL check( nf90_def_var(ncid, Y_NAME,    NF90_DOUBLE,  y_dimid,   y_varid) )
+          CALL check( nf90_def_var(ncid, X_NAME,    NF90_DOUBLE,  x_dimid,   x_varid) )
           IF (.NOT. lclimate_fields) THEN
              CALL check( nf90_def_var(ncid, REC_NAME,  NF90_DOUBLE, rec_dimid, rec_varid) )
           ENDIF
@@ -632,12 +668,12 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           ENDIF
 
           ! Define the netCDF variables, no date/time for climate fields
-          CALL check( nf90_def_var(ncid, LON_NAME,     NF90_FLOAT, xy_dimids,  lon_varid) )
-          CALL check( nf90_def_var(ncid, LAT_NAME,     NF90_FLOAT, xy_dimids,  lat_varid) )
+          CALL check( nf90_def_var(ncid, LON_NAME,     NF90_DOUBLE, xy_dimids,  lon_varid) )
+          CALL check( nf90_def_var(ncid, LAT_NAME,     NF90_DOUBLE, xy_dimids,  lat_varid) )
           CALL check( nf90_def_var(ncid, fld_grid,     NF90_CHAR,  proj_varid) )
           IF (lvertices) THEN
-             CALL check( nf90_def_var(ncid, LONBNDS_NAME, NF90_FLOAT, llbnd_dimids, lonbnds_varid) )
-             CALL check( nf90_def_var(ncid, LATBNDS_NAME, NF90_FLOAT, llbnd_dimids, latbnds_varid) )
+             CALL check( nf90_def_var(ncid, LONBNDS_NAME, NF90_DOUBLE, llbnd_dimids, lonbnds_varid) )
+             CALL check( nf90_def_var(ncid, LATBNDS_NAME, NF90_DOUBLE, llbnd_dimids, latbnds_varid) )
           ENDIF
 
           ! Assign attributes to the netCDF variables.
@@ -670,7 +706,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           ENDDO
 
           ! Set some and write all global attributes, assumed all are character attributes
-          globatts(9)%cval=t%l_name
+          globatts(9)%cval=wrtnct%l_name
           DO j = 1, NGLATT, 1
              CALL check( nf90_put_att(ncid, nf90_global, globatts(j)%cname, globatts(j)%cval) )
           ENDDO
@@ -691,8 +727,10 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
                 & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
              CALL check( nf90_def_var_deflate(ncid = ncid, varID = y_varid, &
                 & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
-             CALL check( nf90_def_var_deflate(ncid = ncid, varID = rec_varid, &
-                & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             IF (.NOT. lclimate_fields) THEN
+                CALL check( nf90_def_var_deflate(ncid = ncid, varID = rec_varid, &
+                   & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
+             ENDIF
              CALL check( nf90_def_var_deflate(ncid = ncid, varID = lon_varid, &
                 & shuffle = nshuffle , deflate = ndeflate, deflate_level = ndeflate_level) )
              CALL check( nf90_def_var_deflate(ncid = ncid, varID = lat_varid, &
@@ -806,7 +844,7 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        ENDIF
        ! uvRelativeToGrid
        ierr = nf90_get_att(ncid, fld_varid, UVRELTOGRID, iatt)
-       IF (t%uvrelativetogrid == -1) THEN
+       IF (wrtnct%uvrelativetogrid == -1) THEN
           ! Not relevant for this key, must not be set
           IF (ierr == 0) THEN
              WRITE(clerr, '(a, a, a, a, a, i2, a)') ' ERROR: "', UVRELTOGRID, '" attributes of field ', &
@@ -819,26 +857,26 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           IF (ierr /= 0) THEN
              WRITE(clerr, '(a, a, a, a, a, a, i2)') ' ERROR: "', UVRELTOGRID, '" attributes of field ', &
                 & TRIM(fld_name), ' in input file and output file do not match: ', &
-                & '"not set" vs. ', t%uvrelativetogrid
+                & '"not set" vs. ', wrtnct%uvrelativetogrid
              GOTO 9999
-          ELSEIF (iatt /= t%uvrelativetogrid) THEN
+          ELSEIF (iatt /= wrtnct%uvrelativetogrid) THEN
              WRITE(clerr, '(a, a, a, a, a, i2, a, i2)') ' ERROR: "', UVRELTOGRID, '" attributes of field ', &
                 & TRIM(fld_name), ' in input file and output file do not match: ', &
-                & iatt, ' vs. ', t%uvrelativetogrid
+                & iatt, ' vs. ', wrtnct%uvrelativetogrid
              GOTO 9999
           ENDIF
        ENDIF
        ! direction for fluxes
        ierr = nf90_get_att(ncid, fld_varid, POSITIVE, clatt)
-       IF (ierr /= 0 .AND. LEN_TRIM(t%positive) /= 0) THEN
+       IF (ierr /= 0 .AND. LEN_TRIM(wrtnct%positive) /= 0) THEN
           WRITE(clerr, '(a, a, a, a, a, a, a)') ' ERROR: "', POSITIVE, '" attributes of field ', &
              & TRIM(fld_name), ' in input file and output file do not match: ', &
-             & '"not set" vs. ', t%positive
+             & '"not set" vs. ', wrtnct%positive
           GOTO 9999
-       ELSEIF (clatt(1:1) /= t%positive) THEN
+       ELSEIF (clatt(1:1) /= wrtnct%positive) THEN
           WRITE(clerr, '(a, a, a, a, a, a, a, a)') ' ERROR: "', POSITIVE, '" attributes of field ', &
              & TRIM(fld_name), ' in input file and output file do not match: ', &
-             & clatt(1:1), ' vs. ', t%positive
+             & clatt(1:1), ' vs. ', wrtnct%positive
           GOTO 9999
        ENDIF
     ELSE
@@ -880,9 +918,9 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
              ! No, add it
              lnew_zvar = .TRUE.
              IF (nz == 0) THEN
-                CALL check( nf90_def_var(ncid, TRIM(z_name), NF90_FLOAT, z_varid) )
+                CALL check( nf90_def_var(ncid, TRIM(z_name), NF90_DOUBLE, z_varid) )
              ELSE
-                CALL check( nf90_def_var(ncid, TRIM(z_name), NF90_FLOAT, z_dimid, z_varid) )
+                CALL check( nf90_def_var(ncid, TRIM(z_name), NF90_DOUBLE, z_dimid, z_varid) )
              ENDIF
              IF (TRIM(z_name) == PLEV_NAME) THEN
                 CALL check( nf90_put_att(ncid, z_varid, AXIS,     Z_AXIS) )
@@ -906,12 +944,12 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
        CALL check( nf90_def_var(ncid, fld_name, NF90_FLOAT, dimids(1:ndims), fld_varid) )
 
        ! Add attributes
-       CALL check( nf90_put_att(ncid, fld_varid, SNAME,   t%s_name) )
-       CALL check( nf90_put_att(ncid, fld_varid, LNAME,   t%l_name) )
-       CALL check( nf90_put_att(ncid, fld_varid, UNITS,   t%unit) )
-       IF (t%positive == "d") THEN
+       CALL check( nf90_put_att(ncid, fld_varid, SNAME,   wrtnct%s_name) )
+       CALL check( nf90_put_att(ncid, fld_varid, LNAME,   wrtnct%l_name) )
+       CALL check( nf90_put_att(ncid, fld_varid, UNITS,   wrtnct%unit) )
+       IF (wrtnct%positive == "d") THEN
           CALL check( nf90_put_att(ncid, fld_varid, POSITIVE, "down") )
-       ELSEIF (t%positive == "u") THEN
+       ELSEIF (wrtnct%positive == "u") THEN
           CALL check( nf90_put_att(ncid, fld_varid, POSITIVE, "up") )
        ENDIF
        CALL check( nf90_put_att(ncid, fld_varid, FANAME,  wrtkey%faname) )
@@ -921,8 +959,8 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
           CALL check( nf90_put_att(ncid, fld_varid, GRIBLEV, wrtkey%level) )
        ENDIF
        CALL check( nf90_put_att(ncid, fld_varid, GRIBTRI, wrtkey%tri) )
-       IF (t%uvrelativetogrid /= -1) THEN
-          CALL check( nf90_put_att(ncid, fld_varid, UVRELTOGRID, t%uvrelativetogrid) )
+       IF (wrtnct%uvrelativetogrid /= -1) THEN
+          CALL check( nf90_put_att(ncid, fld_varid, UVRELTOGRID, wrtnct%uvrelativetogrid) )
        ENDIF
        CALL check( nf90_put_att(ncid, fld_varid, COORD,   fld_coord) )
        CALL check( nf90_put_att(ncid, fld_varid, GRID,    fld_grid) )
@@ -1137,9 +1175,27 @@ SUBROUTINE output_2_netcdf(fid,inkey,     &
     ENDIF
 
     ! Change direction from down to up, if required
-    IF (t%positive == "u") THEN
+    IF (wrtnct%positive == "u") THEN
        fld_out(:,:) = -1 * fld_out(:,:)
        lrestmiss = .TRUE.
+    ENDIF
+    
+    ! Change units, if required
+    IF (cluconv /= '#') THEN
+       SELECT CASE (cluconv)
+          CASE ('kg kg-1 to 1', 'kg m-1 s-1 to Pa s')
+             ! units change, values not
+          CASE ('1 to %', 's to % s')
+             ! fraction to percent
+             fld_out(:,:) = 100.0 * fld_out(:,:)
+             lrestmiss = .TRUE.
+          CASE DEFAULT
+             clerr = ' ERROR: unit conversion from ' // TRIM(cluconv) // ' is not supported'
+             GOTO 9999
+       END SELECT
+       IF (printlev > 0) THEN
+          WRITE(6,*) 'Units converted for ' // TRIM(wrtnct%full_name) // ' from ' // TRIM(cluconv)
+       ENDIF
     ENDIF
 
     ! Set missing values back to missing, if any

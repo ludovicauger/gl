@@ -17,7 +17,7 @@ SUBROUTINE find_plev(gid)
  INTEGER(jpim), INTENT(IN) :: gid
 
  ! Local
- INTEGER(jpim) :: i,j,lev(1:1000)
+ INTEGER(jpim) :: i,j,lev(1:1015)
 
 !---------------------------------------
  
@@ -31,7 +31,7 @@ SUBROUTINE find_plev(gid)
  nplev = SUM(lev)
 
  j = 0
- DO i=1,1000
+ DO i=1,1015
   IF ( lev(i) /= 0 ) THEN
    j = j + 1
    plev(j) = i

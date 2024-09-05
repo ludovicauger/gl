@@ -42,7 +42,7 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
  !
  !   ALADIN     RACMO              ECMWF              DESCRIPTION
  ! 
- ! 1 -          91-102-0           xxx                LSM
+ ! 1 -          81-105-0           xxx                LSM
  ! 2 -          91-102-0           031                Sea Ice Concentration
  ! 3 -          11-102-0           0'v' (K)           SST
  ! 4 -          11-105-0           235 (K)            Surface temperature
@@ -64,14 +64,15 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
      readkey(iis:iie)%lwrite    = (/.FALSE.,.TRUE.,.TRUE.,.TRUE./)
   CASE('racmo')
      WRITE(6,*)'This is the RACMO SST converter'
-     readkey(iis:iie)%shortname = 'unknown'
-     readkey(iis:iie)%pid       = (/  91, 11, 11 /)
-     readkey(iis:iie)%levtype   = (/'meanSea          ',&
+     readkey(iis:iie)%shortname = (/'lsm','ci ','sst','skt'/)
+     readkey(iis:iie)%levtype   = (/'heightAboveGround',&
                                     'meanSea          ',&
                                     'meanSea          ',&
                                     'heightAboveGround' /)
      readkey(iis:iie)%level     = 0
      readkey(iis:iie)%nnn       = 0
+     readkey(iis:iie)%loptional = (/.FALSE.,.FALSE.,.FALSE.,.FALSE./)
+     readkey(iis:iie)%lwrite    = (/.TRUE.,.TRUE.,.TRUE.,.TRUE./)
   CASE DEFAULT
      WRITE(6,*)'This is the default SST converter'
      readkey(iis:iie)%shortname = (/'lsm','ci ','sst','skt'/)

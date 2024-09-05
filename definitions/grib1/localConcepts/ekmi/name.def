@@ -1153,6 +1153,18 @@
          table2Version = 253 ;
          indicatorOfParameter = 245 ;
         }
+#Wind power production, accumulated
+'Wind power production, accumulated' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 211 ;
+         timeRangeIndicator = 4 ;
+        }
+#Wind power production, instantaneous
+'Wind power production, instantaneous' = {
+         table2Version = 253 ;
+         indicatorOfParameter = 211 ;
+         timeRangeIndicator = 0 ;
+        }
 #Wind mixing energy
 'Wind mixing energy' = {
          table2Version = 253 ;
@@ -1167,6 +1179,7 @@
 'Max Wind speed' = {
          table2Version = 253 ;
          indicatorOfParameter = 154 ;
+         timeRangeIndicator = 2 ;
         }
 #Water temperature
 'Water temperature' = {

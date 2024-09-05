@@ -23,7 +23,7 @@ SUBROUTINE gropen(handle,gribfile)
  ! -----------------------------------------------------------------
 
  ! Open gribfile
- CALL grib_open_file(lunit,gribfile,"r")
+ CALL grib_open_file(lunit,TRIM(gribfile),"r")
 
  ! Allocate header
  IF ( handle <= 0 ) CALL allocate_grib_api_head(handle)

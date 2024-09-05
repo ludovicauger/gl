@@ -161,8 +161,6 @@ SUBROUTINE gread(gid,nlon,nlat,inkey,fld)
              (SUM(fld)/FLOAT(nlon*nlat))**2 )
     ENDIF
 
-    IF (printlev > 0 ) CALL print_grib_api_key('Read: ',glist(gid)%key(inkey%pos))
-
  ELSE
     inkey%desc = ''
     inkey%unit = ''

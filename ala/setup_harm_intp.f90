@@ -335,8 +335,12 @@ SUBROUTINE setup_harm_intp(gid,oid,nreadkey,   &
     readkey(iis:iie)%shortname = (/'sp','h '/)
     readkey(iis:iie)%level     = 0
     readkey(iis:iie)%levtype   = 'surface'
-  CASE('hir','racmo')
+  CASE('hir')
     readkey(iis:iie)%shortname = (/'pres','z   '/)
+    readkey(iis:iie)%level     = 0
+    readkey(iis:iie)%levtype   = 'heightAboveGround'
+  CASE('racmo')
+    readkey(iis:iie)%shortname = (/'sp','z '/)
     readkey(iis:iie)%level     = 0
     readkey(iis:iie)%levtype   = 'heightAboveGround'
  END SELECT

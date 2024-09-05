@@ -1,7 +1,7 @@
 MODULE namelist_control
 
  USE glkind,           ONLY : jpim,jprb
- USE typez,            ONLY : geometry,grib_api_key,shortkey,trans, &
+ USE typez,            ONLY : geometry,grib_api_key,shortkey,trans,nctrans, &
                               map_over_lima
 
  IMPLICIT NONE
@@ -170,12 +170,16 @@ MODULE namelist_control
  LOGICAL :: lpgdfile = .FALSE.             ! This is a PGD file so do not rotate anything that 
                                            ! looks like a wind field
                                            ! This is due to dirty SURFEX grib1 conventions
+! LOGICAL :: lsurfex_single = .FALSE.       ! Assume SURFEX data is double precision
 
  LOGICAL :: modify_lakes = .FALSE.
 
  LOGICAL :: use_saved_cadre = .FALSE.
 
  LOGICAL :: adjust_sst_under_ice
+
+ CHARACTER(len=8) :: sst_is_lsm = 'auto'   ! Specify sst or lsm from input file as land sea mask 
+                                           ! or set auto to use sst if the field is from an analysis.
 
  LOGICAL :: letkf = .FALSE.                ! When true force a grib infile to have a 
  CHARACTER(LEN=20) :: outgeofile           ! given output geometry 
@@ -188,6 +192,10 @@ MODULE namelist_control
                                            ! Set to F will increase speed for multi FA input
 
  LOGICAL :: lmap2lima = .FALSE.            ! CALL map2lima for aerosol output
+
+ CHARACTER(LEN=16) :: tosp_names(100) = '#'               ! FA names to be identified for statistical processing period
+ INTEGER(KIND=JPIM) :: tosp_start = 0                     ! Initial step for the processing period, in the same unit as 
+                                                          ! the FA file returns
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=20) :: input_format  = 'GRIB'              ! Format of input file
@@ -211,6 +219,7 @@ MODULE namelist_control
 
  TYPE (grib_api_key)  :: outkey
  TYPE (trans)    :: user_trans(maxekey)
+ TYPE (nctrans)  :: user_nctrans(maxekey)                 ! Can be used to modify properties, full_name is used as identifier
 
  TYPE (map_over_lima) :: limap(max_lima_vars)
 
@@ -266,7 +275,7 @@ MODULE namelist_control
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param,lmisval,                 &
            change_keys,do_shp,sfis,                &
-           user_trans,input_source,                &
+           user_trans,user_nctrans,input_source,   &
            mlevlist,plevlist,hlevlist,             &
            forc_interv,forc_tstep,                 &
            yforcing_filetype,fstart,maxfl,         &
@@ -279,8 +288,9 @@ MODULE namelist_control
            merge_ocean_files, merge_ocean_models,  &
            outgeo_from_file,                       &
            ext_bd_oro,ext_bd_oro_file,             &
-           adjust_sst_under_ice,cape_version,      &
-           lclear_spectral,                        &
+           adjust_sst_under_ice,sst_is_lsm,        &
+           cape_version,lclear_spectral,           &
+           tosp_names,tosp_start,                  &
            letkf,outgeofile,bdmember,ne2ealg,      &
            lmap2lima,limap
  
@@ -436,6 +446,7 @@ MODULE namelist_control
   use_saved_cadre = .FALSE.
 
   adjust_sst_under_ice = .TRUE.
+  sst_is_lsm = 'auto'
 
   merge_ocean_files=(/"#","#","#","#","#"/)
   merge_ocean_models=(/"#","#","#","#","#"/)
@@ -522,6 +533,15 @@ MODULE namelist_control
        ! These are OK
     CASE DEFAULT
        WRITE(6,*) 'Unsupported ctimeis set in namelist: ', TRIM(ctimeis)
+       CALL abort
+ END SELECT
+
+ ! Has sst_is_lsm a valid default value
+ SELECT CASE (TRIM(sst_is_lsm))
+    CASE("sst", "lsm", "auto")
+       ! These are OK
+    CASE DEFAULT
+       WRITE(6,*) 'Unsupported value for sst_is_lsm set in namelist: ', TRIM(sst_is_lsm)
        CALL abort
  END SELECT
 

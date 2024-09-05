@@ -1,0 +1,25 @@
+{
+  "dependencies":[
+      "OpenMP"
+
+    , {"pkg":"NetCDF", "use_cmake_config":false, "components":["C","Fortran"], "hints":"$ENV{NETCDF4_DIR}"}
+    , {"pkg":"LAPACK",  "dummy":true}
+    , {"pkg":"eccodes", "use_cmake_config":true}
+    , {"pkg":"MPI",     "use_cmake_config":true}
+  ],
+  "configure":{
+      "use_aladin":true
+    , "use_netcdf":true
+    , "check_preferlocalconcepts_bug":true
+  },
+  "compile":[
+    {
+      "project":null
+    , "flags_fortran":{
+        "any":["-g", "-traceback", "-convert","big_endian", "-qopenmp-threadprivate=compat", "-assume","byterecl", "-fp-model","precise", "-fp-speculation=safe", "-ftz", "-fpe0"]
+      , "debug":["-O0"]
+      , "release":["-O3","-align"]}
+    }
+  ],
+  "programs": ["gl", "domain_prop", "fldextr", "xtool", "cluster", "tot_energy", "jbconv", "bufr2vobs"]
+}

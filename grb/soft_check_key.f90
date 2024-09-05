@@ -2,7 +2,8 @@
     USE grib_api_list, ONLY: glist_maxkey,print_grib_api_key
     USE glkind, ONLY: jpim
     USE typez, ONLY : grib_api_key
-    USE namelist_control, ONLY : printlev,lignore_duplicates
+    USE namelist_control, ONLY : printlev,lignore_duplicates,&
+                                 output_format
 
     IMPLICIT NONE
 
@@ -19,9 +20,17 @@
     CHARACTER(LEN=30)  :: c
     TYPE(grib_api_key) :: t
 
+    LOGICAL :: lmusc = .FALSE.
     !--------------------------------------------
 
     lheader = .TRUE.
+
+    ! Special case for MUSC_FORCING
+    IF (     TRIM(output_format) == 'MUSC_FORCING_FA'  ) THEN
+     lmusc = .TRUE.
+    ELSEIF ( TRIM(output_format) == 'MUSC_FORCING_LFI' ) THEN
+     lmusc = .TRUE.
+    ENDIF
 
     IF ( PRESENT(f) ) THEN
      lf = f
@@ -47,66 +56,40 @@
      t%level     == g(i)%level    )
 
      IF ( t%shortname /= 'unknown' .AND. &
-              t%shortname /= '#' ) THEN
-      found = ( found .AND.                &
-      t%shortname == g(i)%shortname )
-      if(found) c = 'Found shortName: '//t%shortname//' '
-     ELSEIF ( t%faname /= '#' ) THEN
-      found = (                            &
-      t%faname == g(i)%faname )
-      if(found) c = 'Found FANAME   : '//t%faname//' '
+          t%shortname /= '#'       ) THEN
+      found = ( found .AND. t%shortname == g(i)%shortname )
+      IF(found) c = 'Found shortName: '//t%shortname//' '
+     ELSEIF ( t%faname /= '#' .AND. &
+              (lmusc .OR. g(i)%faname /= '#' )) THEN
+      found = ( found .AND. t%faname == g(i)%faname )
+      IF(found) c = 'Found FANAME   : '//t%faname//' '
      ELSEIF ( t%pid /= -1 ) THEN
-      found = ( found .AND.                &
-      t%pid  == g(i)%pid )
-      if(found) c = 'Found pid      : '//char(t%pid)//' '
+      found = ( found .AND.  t%pid  == g(i)%pid )
+      IF(found) c = 'Found pid      : '//char(t%pid)//' '
      ELSE
       WRITE(6,*)'No method for recognition'
       CALL print_grib_api_key(' ->',t)
+      CALL print_grib_api_key(' ->',g(i))
       CALL abort
      ENDIF
-     if(found .AND. printlev > 1 ) &
-      CALL print_grib_api_key(c,t)
 
      IF ( .NOT. found ) cycle CHECK
+     IF( printlev > 1 ) CALL print_grib_api_key(c,t)
 
      SELECT CASE(g(i)%gv)
        CASE(1)
-         found = ( found .AND.                &
-         (t%tri       == g(i)%tri      .OR.   &
-          t%tri       == -1            .OR.   &
-             -1       == g(i)%tri ) )
-         found = ( found .AND.                &
-         (t%t2v       == g(i)%t2v      .OR.   &
-          t%t2v       == -1            .OR.   &
-             -1       == g(i)%t2v ) )
+         found = found .AND. is_equal(t%tri,g(i)%tri)
+         found = found .AND. is_equal(t%t2v,g(i)%t2v)
        CASE(2)
-         found = ( found .AND.                &
-         (t%pdtn      == g(i)%pdtn     .OR.   &
-          t%pdtn      == -1            .OR.   &
-              -1      == g(i)%pdtn ) )
+         found = found .AND. is_equal(t%pdtn,g(i)%pdtn)
      END SELECT
 
      IF ( .NOT. found ) cycle CHECK
 
-     found = ( found .AND.                &
-      (t%endstep    == g(i)%endstep  .OR.   &
-       t%endstep    == -1            .OR.   &
-           -1      == g(i)%endstep ) )
-
-     found = ( found .AND.                &
-      (t%member    == g(i)%member   .OR.   &
-       t%member    == -1            .OR.   &
-           -1      == g(i)%member ) )
-
-     found = ( found .AND.                &
-      (t%date      == g(i)%date     .OR.   &
-       t%date      == -1            .OR.   &
-           -1      == g(i)%date   ) )
-
-     found = ( found .AND.                &
-      (t%time      == g(i)%time     .OR.   &
-       t%time      == -1            .OR.   &
-           -1      == g(i)%time   ) )
+     found = found .AND. is_equal(t%endstep,g(i)%endstep)
+     found = found .AND. is_equal(t%member,g(i)%member)
+     found = found .AND. is_equal(t%date,g(i)%date)
+     found = found .AND. is_equal(t%time,g(i)%time)
 
      IF ( found ) THEN 
 
@@ -151,6 +134,24 @@
     ENDIF
 
     RETURN
+
+    CONTAINS
+ 
+ !-------------------------------------------------------------
+ !-------------------------------------------------------------
+ !-------------------------------------------------------------
+
+  LOGICAL FUNCTION is_equal(t,g)
+
+   IMPLICIT NONE
+
+   INTEGER(KIND=JPIM) :: t,g
+
+   is_equal = ( t == g  .OR. &
+                t == -1 .OR. &
+                g == -1 )
+
+  END FUNCTION is_equal
 
  END SUBROUTINE soft_check_key
 

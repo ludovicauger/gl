@@ -274,6 +274,7 @@ ENDIF
 
         ! RACMO has a consistent and valid LSM, dont try to guess it from SST (moreover, that wont work for RACMO
         ! because the sst in not set to 'missing' for all land points)
+        sst_is_not_lsm = .TRUE.
 
     END SELECT
 
@@ -297,7 +298,7 @@ ENDIF
        key%endstep   = -1
      CASE ('racmo')
        key%faname    = '#'
-       key%shortname = 'unknown'
+       key%shortname = 'lsm'
        key%pid       = 81
        key%level     = 0
        key%levtype   = 'heightAboveGround'
