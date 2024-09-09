@@ -12,6 +12,7 @@
 
 PROGRAM cluster
 
+USE glkind,   ONLY : jpim,jprb
 USE grib_api, ONLY : grib_close_file,grib_get,grib_get_size, &
                      grib_new_from_file,grib_new_from_samples, &
                      grib_open_file,grib_release
@@ -21,22 +22,22 @@ implicit none
 ! Imported Array Variables with intent (in):
 
 
-INTEGER :: ngp, nlev, nstep, ndim
-INTEGER :: ncl, iens, igp
-INTEGER :: ilev, jlev, klev, istep, jstep, kstep, ivar, jvar, kvar
-INTEGER :: iug, igrib1, iret1, mgrib, numberOfValues, lag, iem, i, j, ic, igrib, iswp, indt, ind
-INTEGER :: oparamId, ostep, olevel, omember, ipoints, jpoints, delta_j
-INTEGER :: ipippo, iiimax, iline,iadd
+INTEGER(KIND=jpim) :: ngp, nlev, nstep, ndim
+INTEGER(KIND=jpim) :: ncl, iens, igp
+INTEGER(KIND=jpim) :: ilev, jlev, klev, istep, jstep, kstep, ivar, jvar, kvar
+INTEGER(KIND=jpim) :: iug, igrib1, iret1, mgrib, numberOfValues, lag, iem, i, j, ic, igrib, iswp, indt, ind
+INTEGER(KIND=jpim) :: oparamId, ostep, olevel, omember, ipoints, jpoints, delta_j
+INTEGER(KIND=jpim) :: ipippo, iiimax, iline,iadd
 
 ! Local parameters:
-INTEGER, PARAMETER :: nvar = 4
-INTEGER, PARAMETER :: mlev = 3
-INTEGER, PARAMETER :: nstepmax = 3
-INTEGER, PARAMETER :: nem = 51
-INTEGER, PARAMETER :: nens = 1
-INTEGER, PARAMETER :: nclmax = 51
-INTEGER, PARAMETER :: method = 2
-INTEGER, PARAMETER :: mode = 3
+INTEGER(KIND=jpim), PARAMETER :: nvar = 4
+INTEGER(KIND=jpim), PARAMETER :: mlev = 3
+INTEGER(KIND=jpim), PARAMETER :: nstepmax = 3
+INTEGER(KIND=jpim), PARAMETER :: nem = 51
+INTEGER(KIND=jpim), PARAMETER :: nens = 1
+INTEGER(KIND=jpim), PARAMETER :: nclmax = 51
+INTEGER(KIND=jpim), PARAMETER :: method = 2
+INTEGER(KIND=jpim), PARAMETER :: mode = 3
 
 ! Local scalars:
 CHARACTER (LEN=90) :: ctrlfile
@@ -66,12 +67,12 @@ INTEGER :: nxc    ( nem*nens )
 INTEGER :: irc    ( nem*nens )
 
 
-REAL, dimension(:), allocatable    ::  values
-REAL, dimension(:), allocatable    ::  x,xt,z
-REAL, allocatable :: w(:)
-REAL :: dx     ( nem*nens, nem*nens )
-REAL :: var    ( nclmax+1 )
-REAL :: r0, rd, wt, rlat_first,rlat_end,rlon_first,rlon_end,varexp
+REAL(KIND=jprb), dimension(:), allocatable    ::  values
+REAL(KIND=jprb), dimension(:), allocatable    ::  x,xt,z
+REAL(KIND=jprb), allocatable :: w(:)
+REAL(KIND=jprb) :: dx     ( nem*nens, nem*nens )
+REAL(KIND=jprb) :: var    ( nclmax+1 )
+REAL(KIND=jprb) :: r0, rd, wt, rlat_first,rlat_end,rlon_first,rlon_end,varexp
 
 LOGICAL :: data_found,lprint=.FALSE.
 
@@ -326,13 +327,13 @@ WRITE (*,*) 'rlat and delta ', rlat_first, delta_j
 !!! ksec2(10) j direction increment     delta_j
 !
 ! compute meridional weights
-r0=REAL(rlat_first)*(ASIN(1.)/90.)
-rd=REAL(delta_j)/1000.*(ASIN(1.)/90.)
+r0=REAL(rlat_first)*(ASIN(1._jprb)/90._jprb)
+rd=REAL(delta_j)/1000._jprb*(ASIN(1._jprb)/90._jprb)
 write(*,*)'checks on r0,rd and ksec, f90, grib_api '  &
-     , r0, rd, ipoints,jpoints,rlat_first*1000., delta_j
+     , r0, rd, ipoints,jpoints,rlat_first*1000._jprb, delta_j
 !r0=REAL(ksec2( 4))/1000.*(ASIN(1.)/90.)
 !rd=REAL(ksec2(10))/1000.*(ASIN(1.)/90.)
-wt=0.
+wt=0._jprb
 DO j=1,jpoints
    DO i=1,ipoints
       igp=i+(j-1)*ipoints
@@ -409,7 +410,7 @@ PRINT 1010, chmode(mode)
 DO iens=1,nens
    PRINT 1015, iens
    PRINT 1020, iyear(iens),imonth(iens),iday(iens),itime(iens)
-   PRINT 1030, (lstep(istep,iens),istep=1,nstep,nstep-1)
+   PRINT 1030, (lstep(istep,iens),istep=1,nstep)
 END DO
 
 PRINT 1040, REAL(rlat_first),REAL(rlat_end)  &
@@ -419,10 +420,10 @@ varexp=var(ncl+1)
 DO ic=1,ncl
    varexp=varexp-var(ic)
 END DO
-PRINT 1060, 100.*varexp/var(ncl+1)
+PRINT 1060, 100._jprb*varexp/var(ncl+1)
 PRINT 1070, (ic,ic=1,ncl)
 PRINT 1080, (nxc(ic),ic=1,ncl)
-PRINT 1090, (100.*var(ic)/var(ncl+1),ic=1,ncl)
+PRINT 1090, (100._jprb*var(ic)/var(ncl+1),ic=1,ncl)
 PRINT 1100, (SQRT(var(ic)/REAL(MAX(1,nxc(ic)))),ic=1,ncl)
 DO ic=1,ncl
    PRINT 1110,ic,irc(ic)-1,(ixc(i,ic)-1,i=1,MIN(10,nxc(ic)))
@@ -437,7 +438,7 @@ DO ic=1,ncl
    IF(ipippo <= 50) THEN
       ipippo=ipippo
       iens=1
-   ELSE IF(ipippo > 50.AND.ipippo <= 101) THEN
+   ELSE IF(ipippo > 50 .AND. ipippo <= 101) THEN
       ipippo=ipippo-51
       iens=2
    ELSE IF(ipippo > 101) THEN
