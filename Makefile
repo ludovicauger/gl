@@ -113,6 +113,7 @@ jbconv: ./$(ARCH)/prg
 # MISC tasks
 ./$(ARCH):
 	test -d $@ || $(MKDIR) $@
+	echo "*" > $(@)/.gitignore
 
 ./$(ARCH)/bin: ./$(ARCH)
 	test -d $@ || $(MKDIR) $@
