@@ -3,7 +3,7 @@ name: build-gl
 on:
   push:
     branches:
-      - feature/pipeline
+      - master
 
   # Trigger the workflow on pull request
   pull_request: ~

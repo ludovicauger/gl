@@ -52,7 +52,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FAINC_PATH ?= $(FAPATH)/include
  FALIB_PATH ?= $(FAPATH)/lib
 
- FALIB   :=-L$(AUXLIBS_PATH)/lib -L$(FALIB_PATH) -Xlinker -\( -larpifs-module -lbiper -lbiper-module -lifsaux -ltrans -ltrans-module -letrans -letrans-module -lalgor -lecfftw -lmse -lMPI-dummy -lgribex -lbufr -Xlinker -\) $(NETCDF4_LIB) -ldl -lrt -lbfd $(FFTW_LIB)
+ FALIB   :=-L$(AUXLIBS_PATH)/lib -L$(FALIB_PATH) -Xlinker -\( -larpifs-module -larpifs -lbiper -lbiper-module -lifsaux -ltrans -ltrans-module -letrans -letrans-module -lalgor -lecfftw -lmse -lMPI-dummy -lgribex -lbufr -Xlinker -\) $(NETCDF4_LIB) -ldl -lrt -lbfd $(FFTW_LIB)
 
  BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
 

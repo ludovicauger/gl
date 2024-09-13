@@ -22,17 +22,17 @@ jobs:
                   export GL_DIR=$(pwd)/gl
                   export arch=ECMWF.atos.intel
 
-                  export FAPATH=/perm/deployde330/github-actions/install/cy46h1-v1.1.0/install
+                  export FAPATH=/perm/deployde330/github-actions/install/cy48t3-v1.1.1/install
 
                   export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs-v1.0.0
 
-                  git clone {{ repo_aux }} $GL_DIR
+                  git clone {{ repo }} $GL_DIR
                   cd $GL_DIR
-                  git checkout {{ ref_aux }}
+                  git checkout {{ ref }}
 
                   export INSTALL_DIR=$(pwd)/$arch
 
-                  source ./Setenv  $arch
+                  source ./Setenv  ECMWF.atos.intel
 
                   make ARCH=$arch FAPATH=$FAPATH AUXLIBS_PATH=$AUXLIBS_DIR gl cluster
 
@@ -42,7 +42,7 @@ jobs:
 
                 template_data: |
                   repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
-                  ref: feature/pipeline
+                  ref: ${{ github.event.pull_request.head.sha || github.sha }}
                   artifact: gl-${{ github.sha }}.tar
                 sbatch_options: |
                   #SBATCH --job-name=build_gl
