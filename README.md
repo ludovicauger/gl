@@ -2,18 +2,12 @@
 
 ## Build
 
-To build on Atos using intel and e.g. 48t3 do
+To build on Atos using intel and e.g. 46h1 built with CMake in CI/CD do
 
 ```bash
 source ./Setenv ECMWF.atos.intel
-make ARCH=ECMWF.atos.intel FAPATH=/home/snh02/pack/48t3_main.01.OMPIIFC2104.x gl
-```
+make ARCH=ECMWF.atos.intel FAPATH=/perm/deployde330/github-actions/install/cy46h1-v1.1.0/install/ AUXLIBS_PATH=/perm/deployde330/github-actions/install/auxlibs-v1.0.0
 
-To build on Atos using gnu and dev_CY46h1 do
-
-```bash
-source ./Setenv ECMWF.atos.gnu
-make ARCH=ECMWF.atos.gnu FAPATH=$PATH_TO_HARMONIE_EXP_WITH_CMAKE/install gl
 ```
 
 This will build gl and other tools into ARCH/bin where ARCH is specfied in the Makefile.  
@@ -31,6 +25,7 @@ The following Make arguments can be used to control the make.
 - DEFAULTAPPS="gl fldextr domain_prop"   # Causes make to replace the 'default' target with this list of apps
   - ALADINFLAG=-DALADIN  # Includes [FA support](#fa-support)
   - FAPATH=/path/to/falibs # Path to libraries for FA support
+  - AUXLIBS_PATH=/path/to/auxlibs # Path to auxiliary libraries
 
 #### FA Support
 gl can be built with support for FA data by setting:

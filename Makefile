@@ -113,6 +113,7 @@ jbconv: ./$(ARCH)/prg
 # MISC tasks
 ./$(ARCH):
 	test -d $@ || $(MKDIR) $@
+	echo "*" > $(@)/.gitignore
 
 ./$(ARCH)/bin: ./$(ARCH)
 	test -d $@ || $(MKDIR) $@
@@ -120,7 +121,7 @@ jbconv: ./$(ARCH)/prg
 ./$(ARCH)/lib: ./$(ARCH)
 	test -d $@ || $(MKDIR) $@
 
-./$(ARCH)/prg: ./$(ARCH) ./$(ARCH)/bin prg
+./$(ARCH)/prg: ./$(ARCH) ./$(ARCH)/bin 
 	test -d $@ || $(MKDIR) $@
 
 depf90mod.x: ./$(ARCH)/bin
