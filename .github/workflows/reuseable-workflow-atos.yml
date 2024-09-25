@@ -41,7 +41,8 @@ jobs:
                   echo "Artifacts: $SCRATCH/{{ artifact }}"
 
                 template_data: |
-                  repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
+#                  repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
+                  repo: https://${{ secrets.GITHUB_TOKEN }}@github.com/${{github.event.pull_request.head.repo.full_name}}.git
                   ref: ${{ github.event.pull_request.head.sha || github.sha }}
                   artifact: gl-${{ github.sha }}.tar
                 sbatch_options: |
@@ -59,10 +60,12 @@ jobs:
               pwd
               export WORKDIR=$(pwd)
               export TAG_NAME=$(echo ${{ github.ref }} | sed 's/refs\/tags\///')
-              export INSTALL_DIR=$PERM/github-actions/install/$TAG_NAME/
+              export INSTALL_DIR=$PERM/github-actions/install/gl/$TAG_NAME/
               mkdir -p $INSTALL_DIR
               tar -xvf $SCRATCH/gl-${{ github.sha }}.tar -C $INSTALL_DIR
               echo "Installed gl in $INSTALL_DIR"
+              ln -nfs $INSTALL_DIR $PERM/github-actions/install/gl/latest
+
             sbatch_options: |
               #SBATCH --job-name=install_gl
               #SBATCH --time=00:10:00
