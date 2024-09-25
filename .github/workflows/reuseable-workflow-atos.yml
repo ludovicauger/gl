@@ -6,6 +6,13 @@ on:
         GH_REPO_READ_TOKEN:
           required: true
 
+
+permissions:
+  id-token: write
+  contents: read
+  issues: write
+  pull-requests: write
+
 jobs:
 
     ial-atos:
