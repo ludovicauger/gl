@@ -1,9 +1,5 @@
 name: build-gl
 
-inputs:
-  name:
-    description: "name"
-    required: true
 
 
 on:
