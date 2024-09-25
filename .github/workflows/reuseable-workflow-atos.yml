@@ -48,8 +48,8 @@ jobs:
               #SBATCH --job-name=build_gl
               #SBATCH --time=0:30:00
               #SBATCH --account=msdeode
-            env:
-              GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          env:
+            GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
         - name: install gl
           id: install-gl
