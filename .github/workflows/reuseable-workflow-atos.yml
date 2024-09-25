@@ -16,7 +16,7 @@ jobs:
           id: build-aux
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
-            troika_user: ${{ secrets.HPC_CI_SSH_USER }}
+          troika_user: ${{ secrets.HPC_CI_SSH_USER }}
             template: |
               export WORKDIR=$(pwd)
               export GL_DIR=$(pwd)/gl
@@ -39,7 +39,6 @@ jobs:
               tar -cvf {{ artifact }} -C $INSTALL_DIR .
               mv {{ artifact }} $SCRATCH/{{ artifact }}
               echo "Artifacts: $SCRATCH/{{ artifact }}"
-
             template_data: |
 #                  repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
               repo: https://${{ secrets.GITHUB_TOKEN }}@github.com/${{github.event.pull_request.head.repo.full_name}}.git
