@@ -14,10 +14,6 @@ jobs:
 
         - name: build aux
           id: build-aux
-          inputs:
-            name:
-              description: "name"
-              required: true
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
             troika_user: ${{ secrets.HPC_CI_SSH_USER }}
