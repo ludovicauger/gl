@@ -16,7 +16,7 @@ jobs:
           id: build-aux
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
-          troika_user: ${{ secrets.HPC_CI_SSH_USER }}
+            troika_user: ${{ secrets.HPC_CI_SSH_USER }}
             template: |
               export WORKDIR=$(pwd)
               export GL_DIR=$(pwd)/gl
