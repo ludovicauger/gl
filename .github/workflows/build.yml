@@ -6,7 +6,7 @@ on:
       - master
 
   # Trigger the workflow on pull request
-  pull_request: ~
+  pull_request_target: ~
 
   # Trigger the workflow manually
   workflow_dispatch: ~
