@@ -42,7 +42,6 @@ jobs:
               echo "Artifacts: $SCRATCH/{{ artifact }}"
             template_data: |
               repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git 
-#              https://${{ secrets.GITHUB_TOKEN }}@github.com/${{github.event.pull_request.head.repo.full_name}}.git
               ref: ${{ github.event.pull_request.head.sha || github.sha }}
               artifact: gl-${{ github.sha }}.tar
             sbatch_options: |
