@@ -25,7 +25,7 @@ jobs:
               export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
               export FAPATH=/perm/deployde330/github-actions/install/cy48t3-v1.1.1/install
 
-              export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs-v1.0.0
+              export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs/latest
               ml github-cli
               git clone {{ repo }} $GL_DIR
               cd $GL_DIR
@@ -60,11 +60,13 @@ jobs:
               pwd
               export WORKDIR=$(pwd)
               export TAG_NAME=$(echo ${{ github.ref }} | sed 's/refs\/tags\///')
-              export INSTALL_DIR=$PERM/github-actions/install/gl/$TAG_NAME/
+              export INSTALL_DIR=$PERM/github-actions/install/{{ REPO_NAME }}/$TAG_NAME/
               mkdir -p $INSTALL_DIR
               tar -xvf $SCRATCH/gl-${{ github.sha }}.tar -C $INSTALL_DIR
               echo "Installed gl in $INSTALL_DIR"
-              ln -nfs $INSTALL_DIR $PERM/github-actions/install/gl/latest
+              ln -nfs $INSTALL_DIR $PERM/github-actions/install/{{ REPO_NAME }}/latest
+            template_data: |
+              REPO_NAME: ${{ github.event.repository.name }}
 
             sbatch_options: |
               #SBATCH --job-name=install_gl
