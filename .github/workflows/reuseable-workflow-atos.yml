@@ -13,8 +13,8 @@ jobs:
       runs-on: [hpc]
       steps:
 
-        - name: build aux
-          id: build-aux
+        - name: build gl
+          id: build-gl
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
             troika_user: ${{ secrets.HPC_CI_SSH_USER }}
