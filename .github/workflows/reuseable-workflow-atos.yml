@@ -23,7 +23,7 @@ jobs:
               export GL_DIR=$(pwd)/gl
               export arch=ECMWF.atos.intel
               export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
-              export FAPATH=/perm/deployde330/github-actions/install/cy48t3-v1.1.1/install
+              export FAPATH=/perm/deployde330/github-actions/install/cy48t3/latest
 
               export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs/latest
               ml github-cli
