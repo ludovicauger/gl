@@ -26,10 +26,8 @@ jobs:
               export FAPATH=/perm/deployde330/github-actions/install/cy48t3/latest
 
               export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs/latest
-              ml github-cli
               git clone {{ repo }} $GL_DIR
               cd $GL_DIR
-              gh pr checkout 12
               git checkout {{ ref }}
 
               export INSTALL_DIR=$(pwd)/$arch
