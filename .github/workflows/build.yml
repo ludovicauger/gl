@@ -13,9 +13,9 @@ on:
 
   release: 
       types: [published]
-      
-jobs:
 
+
+jobs:
   call-workflow-atos:
     uses: ./.github/workflows/reuseable-workflow-atos.yml
     secrets: inherit

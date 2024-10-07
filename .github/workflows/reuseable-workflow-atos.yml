@@ -6,48 +6,47 @@ on:
         GH_REPO_READ_TOKEN:
           required: true
 
+
 jobs:
 
     ial-atos:
       runs-on: [hpc]
       steps:
 
-        - name: build aux
-          id: build-aux
+        - name: build gl
+          id: build-gl
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
-                troika_user: ${{ secrets.HPC_CI_SSH_USER }}
-                template: |
-                  export WORKDIR=$(pwd)
-                  export GL_DIR=$(pwd)/gl
-                  export arch=ECMWF.atos.intel
+            troika_user: ${{ secrets.HPC_CI_SSH_USER }}
+            template: |
+              export WORKDIR=$(pwd)
+              export GL_DIR=$(pwd)/gl
+              export arch=ECMWF.atos.intel
+              export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
+              export FAPATH=/perm/deployde330/github-actions/install/cy48t3/latest
 
-                  export FAPATH=/perm/deployde330/github-actions/install/cy48t3-v1.1.1/install
+              export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs/latest
+              git clone {{ repo }} $GL_DIR
+              cd $GL_DIR
+              git checkout {{ ref }}
 
-                  export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs-v1.0.0
+              export INSTALL_DIR=$(pwd)/$arch
 
-                  git clone {{ repo }} $GL_DIR
-                  cd $GL_DIR
-                  git checkout {{ ref }}
+              source ./Setenv  ECMWF.atos.intel
 
-                  export INSTALL_DIR=$(pwd)/$arch
+              make ARCH=$arch FAPATH=$FAPATH AUXLIBS_PATH=$AUXLIBS_DIR gl cluster
 
-                  source ./Setenv  ECMWF.atos.intel
-
-                  make ARCH=$arch FAPATH=$FAPATH AUXLIBS_PATH=$AUXLIBS_DIR gl cluster
-
-                  tar -cvf {{ artifact }} -C $INSTALL_DIR .
-                  mv {{ artifact }} $SCRATCH/{{ artifact }}
-                  echo "Artifacts: $SCRATCH/{{ artifact }}"
-
-                template_data: |
-                  repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
-                  ref: ${{ github.event.pull_request.head.sha || github.sha }}
-                  artifact: gl-${{ github.sha }}.tar
-                sbatch_options: |
-                  #SBATCH --job-name=build_gl
-                  #SBATCH --time=0:30:00
-                  #SBATCH --account=msdeode
+              tar -cvf {{ artifact }} -C $INSTALL_DIR .
+              mv {{ artifact }} $SCRATCH/{{ artifact }}
+              echo "Artifacts: $SCRATCH/{{ artifact }}"
+            template_data: |
+              repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git 
+              ref: ${{ github.event.pull_request.head.sha || github.sha }}
+              artifact: gl-${{ github.sha }}.tar
+            sbatch_options: |
+              #SBATCH --job-name=build_gl
+              #SBATCH --time=0:30:00
+              #SBATCH --account=msdeode
 
         - name: install gl
           id: install-gl
@@ -59,10 +58,14 @@ jobs:
               pwd
               export WORKDIR=$(pwd)
               export TAG_NAME=$(echo ${{ github.ref }} | sed 's/refs\/tags\///')
-              export INSTALL_DIR=$PERM/github-actions/install/$TAG_NAME/
+              export INSTALL_DIR=$PERM/github-actions/install/{{ REPO_NAME }}/$TAG_NAME/
               mkdir -p $INSTALL_DIR
               tar -xvf $SCRATCH/gl-${{ github.sha }}.tar -C $INSTALL_DIR
               echo "Installed gl in $INSTALL_DIR"
+              ln -nfs $INSTALL_DIR $PERM/github-actions/install/{{ REPO_NAME }}/latest
+            template_data: |
+              REPO_NAME: ${{ github.event.repository.name }}
+
             sbatch_options: |
               #SBATCH --job-name=install_gl
               #SBATCH --time=00:10:00

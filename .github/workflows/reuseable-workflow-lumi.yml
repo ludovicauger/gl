@@ -1,0 +1,23 @@
+on:
+    workflow_call:
+      secrets:
+        HPC_LUMI_CI_SSH_USER:
+          required: true
+        GH_REPO_READ_TOKEN:
+          required: true
+
+jobs:
+
+    ial-atos:
+      runs-on: [hpc]
+      steps:
+        - name: build aux
+          id: build-aux
+          uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
+          with:
+            troika_user: ${{ secrets.HPC_CI_SSH_USER }}
+            site: lumi
+            output_dir: /scratch/project_465000527/github-actions
+            workdir: /scratch/project_465000527/github-actions
+            template: |
+              pwd
