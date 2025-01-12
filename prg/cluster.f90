@@ -22,7 +22,7 @@ implicit none
 ! Imported Array Variables with intent (in):
 
 
-INTEGER(KIND=jpim) :: ngp, nlev, nstep, ndim
+INTEGER(KIND=jpim) :: ngp, nlev, nstep, ndim, nem, nvar
 INTEGER(KIND=jpim) :: ncl, iens, igp
 INTEGER(KIND=jpim) :: ilev, jlev, klev, istep, jstep, kstep, ivar, jvar, kvar
 INTEGER(KIND=jpim) :: iug, igrib1, iret1, mgrib, numberOfValues, lag, iem, i, j, ic, igrib, iswp, indt, ind
@@ -30,10 +30,7 @@ INTEGER(KIND=jpim) :: oparamId, ostep, olevel, omember, ipoints, jpoints, delta_
 INTEGER(KIND=jpim) :: ipippo, iiimax, iline,iadd
 
 ! Local parameters:
-INTEGER(KIND=jpim), PARAMETER :: nvar = 4
-INTEGER(KIND=jpim), PARAMETER :: mlev = 3
 INTEGER(KIND=jpim), PARAMETER :: nstepmax = 3
-INTEGER(KIND=jpim), PARAMETER :: nem = 51
 INTEGER(KIND=jpim), PARAMETER :: nens = 1
 INTEGER(KIND=jpim), PARAMETER :: nclmax = 51
 INTEGER(KIND=jpim), PARAMETER :: method = 2
@@ -57,20 +54,20 @@ INTEGER :: iday   ( nens )
 INTEGER :: itime  ( nens )
 INTEGER :: ilead  ( nens )
 
-INTEGER :: lvar   ( nvar ) = (/ 129, 131, 132, 133 /)
-INTEGER :: llev   ( mlev ) = -1
 INTEGER :: lstep  ( nstepmax, nens )
 
 
-INTEGER :: ixc    ( nem*nens, nem*nens )
-INTEGER :: nxc    ( nem*nens )
-INTEGER :: irc    ( nem*nens )
+INTEGER, dimension(:,:), allocatable :: ixc
+INTEGER, dimension(:), allocatable :: nxc
+INTEGER, dimension(:), allocatable :: irc
 
+INTEGER, dimension(:), allocatable :: lvar
+INTEGER, dimension(:), allocatable :: llev
 
 REAL(KIND=jprb), dimension(:), allocatable    ::  values
 REAL(KIND=jprb), dimension(:), allocatable    ::  x,xt,z
 REAL(KIND=jprb), allocatable :: w(:)
-REAL(KIND=jprb) :: dx     ( nem*nens, nem*nens )
+REAL(KIND=jprb), dimension(:,:), allocatable :: dx
 REAL(KIND=jprb) :: var    ( nclmax+1 )
 REAL(KIND=jprb) :: r0, rd, wt, rlat_first,rlat_end,rlon_first,rlon_end,varexp
 
@@ -79,8 +76,15 @@ LOGICAL :: data_found,lprint=.FALSE.
 !----------------------------------------------------------------------
 !  [1.0] Get ensemble forecasts
 !----------------------------------------------------------------------
+!cc Read the number of ensemble members in the input file:
+READ(99,*) nem
 
-!cc first of all, read number of clusters
+allocate(ixc(nem*nens,nem*nens))
+allocate(nxc(nem*nens))
+allocate(irc(nem*nens))
+allocate(dx(nem*nens,nem*nens))
+
+!cc Read number of clusters
 READ(99,*) ncl
 IF (ncl <= 0.OR.ncl > nclmax) THEN
    PRINT *, 'Wrong number of clusters:',ncl
@@ -109,15 +113,22 @@ DO iens=1,nens
    END DO
    READ(99,'(i2)')ilead(iens)
    READ(99,'(i2)')nlev
-   IF (nlev <= 0.OR.nlev > mlev) THEN
-      PRINT *, 'Wrong number of levels:',nlev
-      CALL abort
-   END IF
-  
+   allocate(llev(nlev)) 
+   
    DO ilev=1,nlev
       READ(99,'(i3)')llev(ilev)
    END DO
 
+   
+   READ(99,'(i2)')nvar
+
+   allocate(lvar(nvar)) 
+   
+   DO ivar=1,nvar
+      READ(99,'(i3)')lvar(ivar)
+   END DO
+
+   
    WRITE(6,*)'Levels    :',llev(1:nlev)
    WRITE(6,*)'Parameters:',lvar
    WRITE(6,*)'Steps     :',lstep(1:nstep,iens)
