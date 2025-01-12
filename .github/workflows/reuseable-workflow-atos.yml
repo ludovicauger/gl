@@ -12,7 +12,6 @@ jobs:
     ial-atos:
       runs-on: [hpc]
       steps:
-
         - name: build gl
           id: build-gl
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
@@ -28,6 +27,7 @@ jobs:
               export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs/latest
               git clone {{ repo }} $GL_DIR
               cd $GL_DIR
+              git fetch origin {{ gh_ref }}
               git checkout {{ ref }}
 
               export INSTALL_DIR=$(pwd)/$arch
@@ -42,6 +42,7 @@ jobs:
             template_data: |
               repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git 
               ref: ${{ github.event.pull_request.head.sha || github.sha }}
+              gh_ref: ${{ github.ref }}
               artifact: gl-${{ github.sha }}.tar
             sbatch_options: |
               #SBATCH --job-name=build_gl
