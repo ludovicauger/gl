@@ -41,7 +41,7 @@ SUBROUTINE prep_grib2(gid,key,geo)
   CALL grib_set(gid,'dataTime'            ,key%time/100  )
 
   ! Set geometry and scanning direction
-  CALL grib_set(gid,'iScansPositively',geo%scani_pos)
+  CALL grib_set(gid,'iScansNegatively',geo%scani_neg)
   CALL grib_set(gid,'jScansPositively',geo%scanj_pos)
   CALL grib_set(gid,'uvRelativeToGrid',uvrelativetogrid)
 

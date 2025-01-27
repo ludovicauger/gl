@@ -47,6 +47,7 @@ MODULE typez
     INTEGER(KIND=jpim) :: nlon,nlat,nlev
     INTEGER(KIND=jpim) :: center,subcenter,process
     INTEGER(KIND=jpim) :: scani_pos,scanj_pos
+    INTEGER(KIND=jpim) :: scani_neg
 
     ! General
     REAL(KIND=jprb)    :: west,south,east,north
@@ -270,6 +271,7 @@ MODULE typez
 
     geo%scani_pos  = 1
     geo%scanj_pos  = 1
+    geo%scani_neg  = 0
 
     geo%latc    = 999._jprb
     geo%lonc    = 999._jprb

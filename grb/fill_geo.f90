@@ -16,7 +16,9 @@ SUBROUTINE fill_geo(gid)
 
  INTEGER, INTENT(IN) :: gid
 
- INTEGER :: i,idx,ind(3),igr,ierr,scani_pos,scanj_pos
+ INTEGER :: i,idx,ind(3),igr,ierr, &
+            scani_pos,scanj_pos, &
+            scani_neg,scanj_neg
 
  TYPE(geometry), POINTER :: geo
 
@@ -73,20 +75,34 @@ SUBROUTINE fill_geo(gid)
     !
     CALL grib_get(igr,'gridType' ,geo%gridtype,ierr)
 
-    CALL grib_get(igr,'iScansPositively',scani_pos,ierr)
-    IF ( ierr /= 0 ) THEN
-       CALL grib_get(igr,'iScansNegatively',scani_pos)
-       IF ( scani_pos == 0 ) THEN
-            scani_pos = 1
-       ELSE
-            scani_pos = 0
-       ENDIF
+    CALL grib_get(igr,'iScansNegatively',scani_neg,ierr)
+    IF ( ierr == 0 ) THEN
+      IF ( scani_neg == 1 ) THEN
+        scani_pos = 0
+      ELSE
+        scani_pos = 1
+      ENDIF
+    ELSE
+      CALL grib_get(igr,'iScansPositively',scani_pos,ierr)
+      IF ( ierr /= 0 ) THEN
+        WRITE(6,*)'Could not determine i scanning direction'
+        CALL abort
+      ENDIF
+      IF ( scani_pos == 1 ) THEN
+        scani_neg = 0
+      ELSE
+        scani_neg = 1
+      ENDIF
     ENDIF
 
     CALL grib_get(igr,'jScansPositively',scanj_pos,ierr)
     IF ( ierr /= 0 ) THEN
-       CALL grib_get(igr,'jScansNegatively',scanj_pos)
-       IF ( scanj_pos == 0 ) THEN
+       CALL grib_get(igr,'jScansNegatively',scanj_neg,ierr)
+       IF ( ierr /= 0 ) THEN
+         WRITE(6,*)'Could not determine j scanning direction'
+         CALL abort
+       ENDIF
+       IF ( scanj_neg == 0 ) THEN
             scanj_pos = 1
        ELSE
             scanj_pos = 0
@@ -95,6 +111,7 @@ SUBROUTINE fill_geo(gid)
 
     geo%scanj_pos = scanj_pos
     geo%scani_pos = scani_pos
+    geo%scani_neg = scani_neg
     
     IF ( scani_pos == 1 ) THEN
        CALL grib_get(igr,'longitudeOfFirstGridPointInDegrees',geo%west )
