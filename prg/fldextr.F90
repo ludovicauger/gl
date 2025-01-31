@@ -30,6 +30,7 @@
      &                             rmisval,lignore_shortname
 #ifdef ALADIN
       USE glspectral,       ONLY : clear_spectral
+      USE hacks,            ONLY : c_drhook_not_mpi
 #endif
 
       IMPLICIT NONE

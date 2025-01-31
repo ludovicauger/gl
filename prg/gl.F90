@@ -31,6 +31,7 @@ PROGRAM gl
 #ifdef ALADIN
  USE cadre,            ONLY : clear_cadre,lfainfo,clear_falfi
  USE glspectral,       ONLY : clear_spectral
+ USE hacks,            ONLY : c_drhook_not_mpi
 #endif
  USE grib_api, ONLY : grib_close_file,grib_index_release
  USE timing

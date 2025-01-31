@@ -33,6 +33,7 @@ PROGRAM xtool
 #ifdef ALADIN
  USE cadre,            ONLY : clear_cadre, lxundef_is_set
  USE glspectral,       ONLY : clear_spectral
+ USE hacks,            ONLY : c_drhook_not_mpi
 #endif
  USE grib_api, ONLY : grib_close_file
 

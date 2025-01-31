@@ -39,7 +39,7 @@ SUBROUTINE fl(fid)
  INTEGER,        POINTER :: klun
 
  CHARACTER(LEN=2) :: cid
- CHARACTER(LEN=16) :: fname,cname,startrec,startrec_fbuf
+ CHARACTER(LEN=16) :: fname,cname,startrec,startrec_fbuf,cnprev
  CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry), POINTER :: geo
@@ -105,6 +105,7 @@ SUBROUTINE fl(fid)
  startrec_fbuf=startrec
  SURFEX_SEARCH : DO
 
+   cnprev = startrec_fbuf
    CALL lficas(iret,klun,startrec_fbuf,ilen,ipos,.TRUE.) 
    IF ( ilen == 0 ) EXIT SURFEX_SEARCH
    fname = startrec_fbuf(1:)
@@ -122,7 +123,8 @@ SUBROUTINE fl(fid)
      cname = fname(1:)
    ENDIF
    IF ( fname(1:10) == 'SFX._FBUF_' ) THEN
-     CALL lficap(iret,klun,startrec_fbuf,ilen,ipos,.FALSE.) 
+     !!OV seems broken in cy49?? CALL lficap(iret,klun,startrec_fbuf,ilen,ipos,.FALSE.)
+     startrec_fbuf = cnprev
      has_surfex_info = .TRUE.
      cname = fname(1:)
      EXIT SURFEX_SEARCH
@@ -154,11 +156,13 @@ SUBROUTINE fl(fid)
   DEALLOCATE(iwork)
 
   nfound = 0
+  ii = 0
   CALL lfinfo(iret,klun,startrec_fbuf,ilen,ipos)
 
   CHECK_LOOP : DO 
 
     CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) 
+    ii = ii + 1
 
     SELECT CASE (TRIM(cname))
     CASE('SFX._FBUF_DIM1')
@@ -208,6 +212,10 @@ SUBROUTINE fl(fid)
     END SELECT
 
     IF ( nfound == 4 ) EXIT
+    IF (iret /=0 .or. ipos == 0 .or. ii > ibuf_size) then
+       WRITE(6,*) 'fl: CHECK_LOOP failed, nfound,iret,ipos,ii =', nfound,iret,ipos,ii
+       CALL abort
+    ENDIF
 
   ENDDO CHECK_LOOP
 

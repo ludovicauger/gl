@@ -8,9 +8,9 @@ export arch=ECMWF.atos.intel
 
 export INSTALL_DIR=$(pwd)/$arch
 
-export FAPATH=/perm/deployde330/github-actions/install/cy48t3-v1.1.1/install
+export FAPATH=/perm/deployde330/github-actions/install/cy49t2/latest
 
-export AUXLIBS_PATH=/perm/deployde330/github-actions/install/auxlibs-v1.0.0 
+export AUXLIBS_PATH=/perm/deployde330/github-actions/install/auxlibs/latest
 
 
 source ./Setenv ECMWF.atos.intel

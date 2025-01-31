@@ -19,10 +19,12 @@
     {
       "project":null
     , "flags_fortran":{
-        "any":["-m64", "-g", "-fbacktrace", "-fconvert=big-endian", "-Wall", "-pedantic-errors", "-pedantic", "-finit-integer=666", "-finit-real=snan", "-fbounds-check"]
-      , "debug":["-O0"]
+        "any":["-m64", "-g", "-fbacktrace", "-fconvert=big-endian", "-fallow-argument-mismatch"]
+      , "debug":["-O0", "-finit-integer=666", "-finit-real=snan", "-fbounds-check", "-Wall", "-pedantic-errors", "-pedantic"]
       , "release":["-O2"]}
+    , "defs_fortran":[
+	"WITH_FFTW"]
     }
   ],
-  "programs": ["gl", "domain_prop", "fldextr", "xtool", "cluster", "tot_energy", "jbconv", "bufr2vobs", "msg_combine"]
+  "programs": ["gl", "domain_prop", "fldextr", "xtool", "cluster", "tot_energy", "jbconv", "bufr2vobs"]
 }

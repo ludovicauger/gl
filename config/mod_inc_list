@@ -5,9 +5,14 @@ ifeq ($(IAL_BUILD),cmake)
           -I$(FAINC_PATH)/surfex-boot-mod \
           -I$(FAINC_PATH)/surfex-core-mod \
           -I$(FAINC_PATH)/arpifs-module-mod \
-          -I$(FAINC_PATH)/ecfftw-mod
+          -I$(FAINC_PATH)/ecfftw-mod \
+          -I$(FAPATH)/module/fiat \
+          -I$(FAPATH)/module/parkind_dp \
+          -I$(FAPATH)/module/trans_dp
 
  FAINC := -I$(FAINC_PATH)/etrans-interface \
+          -I$(FAINC_PATH)/ectrans \
+          -I$(FAINC_PATH)/fiat \
           -I$(FAINC_PATH)/trans-interface \
           -I$(FAINC_PATH)/biper-interface
 

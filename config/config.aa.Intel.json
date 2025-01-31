@@ -19,6 +19,8 @@
         "any":["-g", "-traceback", "-convert","big_endian", "-qopenmp-threadprivate=compat", "-assume","byterecl", "-fp-model","precise", "-fp-speculation=safe", "-ftz", "-fpe0"]
       , "debug":["-O0"]
       , "release":["-O3","-align"]}
+    , "defs_fortran":[
+	"WITH_FFTW"]
     }
   ],
   "programs": ["gl", "domain_prop", "fldextr", "xtool", "cluster", "tot_energy", "jbconv", "bufr2vobs"]

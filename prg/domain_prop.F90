@@ -29,6 +29,7 @@ PROGRAM domain_prop
  USE rotations,        ONLY : regrot
 #ifdef ALADIN
  USE cadre,            ONLY : do_clear_cadre,zcad4, clear_cadre
+ USE hacks,            ONLY : c_drhook_not_mpi
 #endif
 
  IMPLICIT NONE
