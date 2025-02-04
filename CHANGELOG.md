@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [gl-v1.1.1]
+
 ### Fixed
 - Update compile/linker flags to support Cy49 and some other bugfixes [\#18](https://github.com/destination-earth-digital-twins/gl/pull/18) (@jacobsnoeijer, @ovignes)
 - Fix for change in EcCodes scanning mode keyword convention [\#17](https://github.com/destination-earth-digital-twins/gl-Workflow/pull/17) (@uandrae)
