@@ -1,0 +1,73 @@
+# Config file for gl using eccodes
+ARCH=lumi.cray
+
+# CPP
+MACHINECPP :=
+CPP        := cpp -E -traditional
+
+# C
+CC      := cc -g  -fopenmp -Wimplicit-int
+CCFLAGS := -O0 -g  $(MACHINECPP) 
+
+# Fortran
+FC := ftn -g 
+MYFCFLAGS := -c -h byteswapio -h PIC -hflex_mp=intolerant -hadd_paren -emf -fopenmp -hacc -hnofma
+
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+IOMP = 
+LD          := $(FC) -add-rpath
+LDFLAGS     := -fopenmp  -L/opt/cray/pe/cce/16.0.1/binutils/x86_64/lib/ -Wl,-rpath=/opt/cray/pe/cce/16.0.1/binutils/x86_64/lib/
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+NETCDFFLAG := -DUSE_NETCDF
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+ # IAL build
+ IAL_BUILD=cmake
+ NETCDFLIB ?= -L$(NETCDF_DIR)/lib -lnetcdff -lnetcdf
+
+
+ NETCDFINC ?= -I$(NETCDF_DIR)/include
+
+ # Some default settings for environment variables
+ FAINC_PATH ?= $(FAPATH)/include
+ FALIB_PATH ?= $(FAPATH)/lib
+
+ FALIB   :=-L$(AUXLIBS_PATH)/lib -L$(FALIB_PATH)  -Wl,--start-group -larpifs-module -larpifs -lbiper -lbiper-module -lifsaux -ltrans -ltrans-module -letrans -letrans-module -lalgor -lecfftw -lmse -lMPI-dummy -lgribex -lbufr  $(NETCDF4_LIB) -ldl -lrt  $(FFTW_LIB) -Wl,--end-group
+
+ BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
+
+ include $(ROOTDIR)/config/mod_inc_list
+
+endif
+
+
+
+# GRIBLIB
+GRIBLIB := $(ECCODES_LIB) -Wl,-rpath=$(ECCODES)/lib
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDF4_INCLUDE)
+CPPFLAGS := $(NETCDFFLAG) $(NETCDF4_INCLUDE) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DWITH_FFTW
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90

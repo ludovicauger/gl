@@ -207,7 +207,7 @@ void search_moduledir(char* filename,char *objectfilename,
   free(tmpbuf);
 }
 
-scan_module_dirs(char ** moduledirs,int nomoduledirs,
+int scan_module_dirs(char ** moduledirs,int nomoduledirs,
 		 char ** exts,int noexts,int verbose,
 		 struct module_node modules[],int *nomodules) {
  

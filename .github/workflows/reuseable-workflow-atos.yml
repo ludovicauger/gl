@@ -9,7 +9,7 @@ on:
 
 jobs:
 
-    ial-atos:
+    gl-atos:
       runs-on: [hpc]
       steps:
         - name: build gl
@@ -20,21 +20,18 @@ jobs:
             template: |
               export WORKDIR=$(pwd)
               export GL_DIR=$(pwd)/gl
-              export arch=ECMWF.atos.intel
               export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
-              export FAPATH=/perm/deployde330/github-actions/install/cy49t2/latest
 
-              export AUXLIBS_DIR=/perm/deployde330/github-actions/install/auxlibs/latest
               git clone {{ repo }} $GL_DIR
               cd $GL_DIR
               git fetch origin {{ gh_ref }}
               git checkout {{ ref }}
 
+              source config/setenv-atos-ECMWF-intel
+              export arch=ECMWF.atos.cy49t2.intel
               export INSTALL_DIR=$(pwd)/$arch
 
-              source ./Setenv  ECMWF.atos.intel
-
-              make ARCH=$arch FAPATH=$FAPATH AUXLIBS_PATH=$AUXLIBS_DIR gl cluster
+              make ARCH=$arch  gl cluster 
 
               tar -cvf {{ artifact }} -C $INSTALL_DIR .
               mv {{ artifact }} $SCRATCH/{{ artifact }}
@@ -45,9 +42,12 @@ jobs:
               gh_ref: ${{ github.ref }}
               artifact: gl-${{ github.sha }}.tar
             sbatch_options: |
-              #SBATCH --job-name=build_gl
-              #SBATCH --time=0:30:00
+              #SBATCH --job-name=build_axulibs
+              #SBATCH --time=4:30:00
               #SBATCH --account=msdeode
+              #SBATCH --mem=50000
+              #SBATCH --cpus-per-task=1
+              #SBATCH --qos=nf
 
         - name: install gl
           id: install-gl

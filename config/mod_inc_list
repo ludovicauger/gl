@@ -20,6 +20,7 @@ endif
 ifeq ($(IAL_BUILD),gmkpack)
 
  FAMOD := -I$(FAINC_PATH)/.include/ifsaux/modules \
+          -I$(FAINC_PATH)/.include/arpifs/modules \
           -I$(FAINC_PATH)/.include/surfex/modules \
           -I$(FAINC_PATH)/.include/ecfftw/modules
 

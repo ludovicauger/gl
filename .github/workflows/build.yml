@@ -20,6 +20,6 @@ jobs:
     uses: ./.github/workflows/reuseable-workflow-atos.yml
     secrets: inherit
 
-#   call-workflow-lumi:
-#     uses: ./.github/workflows/reuseable-workflow-lumi.yml
-#     secrets: inherit
+  call-workflow-lumi:
+    uses: ./.github/workflows/reuseable-workflow-lumi.yml
+    secrets: inherit

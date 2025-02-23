@@ -1,5 +1,8 @@
 # Config file for gl using eccodes
-ARCH=ECMWF.atos.intel
+ARCH=ECMWF.atos.cy48t3.intel
+
+FAPATH=/perm/deployde330/github-actions/install/cy48t3/latest
+AUXLIBS_PATH=/perm/deployde330/github-actions/install/auxlibs/latest
 
 # CPP
 MACHINECPP :=
@@ -56,7 +59,15 @@ ifeq ($(ALADINFLAG),-DALADIN)
 
  BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
 
- include $(ROOTDIR)/config/mod_inc_list
+ FAMOD := -I$(FAINC_PATH)/ifsaux-mod \
+          -I$(FAINC_PATH)/surfex-boot-mod \
+          -I$(FAINC_PATH)/surfex-core-mod \
+          -I$(FAINC_PATH)/arpifs-module-mod \
+          -I$(FAINC_PATH)/ecfftw-mod
+
+ FAINC := -I$(FAINC_PATH)/etrans-interface \
+          -I$(FAINC_PATH)/trans-interface \
+          -I$(FAINC_PATH)/biper-interface
 
 endif
 

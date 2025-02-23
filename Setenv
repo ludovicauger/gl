@@ -11,12 +11,27 @@ if [ "$ARCH" == "ECMWF.atos.intel" ]; then
   module load hdf5/1.10.6
   module load ecmwf-toolbox/2024.11.0.0
   module load fftw/3.3.9
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES_DIR}/lib64
 elif [ "$ARCH" == "ECMWF.atos.intel.gmkpack" ]; then
   module load prgenv/intel
   module load intel/2021.4.0
   module load ecmwf-toolbox/2024.04.0.0
   module load netcdf4/4.7.4
   module load fftw/3.3.9
+elif [ "$ARCH" == "lumi.cray.gmkpack" ] || [ "$ARCH" == "lumi.cray" ]; then
+module --force purge
+ml LUMI/23.09 partition/C
+ml libaec/1.0.6-cpeCray-23.09
+ml cray-hdf5-parallel
+ml load cray-netcdf-hdf5parallel
+ml cray-fftw
+ml cray-python
+ml buildtools
+  export ECCODES_DIR=/scratch/project_465000527/pardalmi/local/eccodes-2.39.0-LUMI
+  export ECCODES_INCLUDE="-I${ECCODES_DIR}/include"
+  export ECCODES_LIB="-L${ECCODES_DIR}/lib64 -leccodes_f90 -leccodes" 
+  export PATH=$PATH:$ECCODES_DIR/bin
+  export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES_DIR}/lib64
 else
   echo "ARCH=$ARCH not supported"
 fi
@@ -24,6 +39,4 @@ fi
 # ECCODES
 export ECCODES=$ECCODES_DIR
 export ECCODES_DEFINITION_PATH=$PWD/definitions:$ECCODES/share/eccodes/definitions
-export ECCODES_INCLUDE=$ECCODES_INCLUDE
-export ECCODES_LIB="-L${ECCODES}/lib -leccodes_f90 -leccodes"
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES}/lib
+
