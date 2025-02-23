@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [gl-v1.3.0]
+
+### Added
+- Introdce pipelines for lumi [\#21](https://github.com/destination-earth-digital-twins/gl/pull/21) (@pardallio)
 
 ## [gl-v1.2.0]
+
+### Changed
 - Upgrade compilation to use eccodes v2.39 [\#22](https://github.com/destination-earth-digital-twins/gl/pull/22) (@jacobsnoeijer)
 
 ## [gl-v1.1.2]
+
+### Fixed
 - Correct for erroneous compilation
 
 ## [gl-v1.1.1]
