@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Fixed
+- Re-updgrade compilation to use eccodes v2.39 on ATOS [\#26](https://github.com/destination-earth-digital-twins/gl/pull/26) (@KristianHMoller)
+
 ## [gl-v1.3.0]
 
 ### Added
