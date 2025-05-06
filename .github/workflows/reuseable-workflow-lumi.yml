@@ -12,8 +12,8 @@ jobs:
       runs-on: [hpc]
       steps:
 
-        - name: Build gl on LUMI
-          id: build-gl-lumi
+        - name: Build gl on LUMI unsing GNU
+          id: build-gl-lumi-gnu
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
                 troika_user: ${{ secrets.HPC_LUMI_CI_SSH_USER }}
@@ -35,6 +35,46 @@ jobs:
                   export INSTALL_DIR=$(pwd)/$arch
                   make ARCH=$arch  gl cluster 
                   cd $WORKDIR
+                  tar -cvf {{ gnu_artifact }} -C $INSTALL_DIR .
+                  mv {{ gnu_artifact }} /scratch/project_465000527/github-actions/{{ gnu_artifact }}
+
+                template_data: |
+                  repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
+                  ref: ${{ github.event.pull_request.head.sha || github.sha }}
+                  gh_ref: ${{ github.ref }}
+                  gnu_artifact: gl-gnu-${{ github.sha }}.tar
+                sbatch_options: |
+                  #SBATCH --job-name=build_gl
+                  #SBATCH --time=00:30:00
+                  #SBATCH --account=project_465000527
+                  #SBATCH --mem=50000
+                  #SBATCH --cpus-per-task=1
+                  #SBATCH --partition=debug
+
+        - name: Build gl on LUMI unsing CRAY 
+          id: build-gl-lumi
+          uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
+          with:
+                troika_user: ${{ secrets.HPC_LUMI_CI_SSH_USER }}
+                site: lumi
+                output_dir: /scratch/project_465000527/github-actions
+                workdir: /tmp
+                template: |
+                  export WORKDIR=$(pwd)
+                  export GL_DIR=$(pwd)/gl-${{ github.sha }}
+                  export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
+
+                  git clone {{ repo }} $GL_DIR
+                  cd $GL_DIR
+                  git fetch origin {{ gh_ref }}
+                  git checkout {{ ref }}
+
+                  source config/setenv-lumi-cray16
+                  export arch=lumi.cy48t3.cray
+
+                  export INSTALL_DIR=$(pwd)/$arch
+                  make ARCH=$arch  gl cluster 
+                  cd $WORKDIR
                   tar -cvf {{ artifact }} -C $INSTALL_DIR .
                   mv {{ artifact }} /scratch/project_465000527/github-actions/{{ artifact }}
 
@@ -43,6 +83,7 @@ jobs:
                   ref: ${{ github.event.pull_request.head.sha || github.sha }}
                   gh_ref: ${{ github.ref }}
                   artifact: gl-${{ github.sha }}.tar
+                  
                 sbatch_options: |
                   #SBATCH --job-name=build_gl
                   #SBATCH --time=00:30:00
@@ -50,6 +91,7 @@ jobs:
                   #SBATCH --mem=50000
                   #SBATCH --cpus-per-task=1
                   #SBATCH --partition=debug
+
 
         - name: install gl
           id: install-gl
@@ -65,11 +107,20 @@ jobs:
               pwd
               export WORKDIR=$(pwd)
               export TAG_NAME=$(echo ${{ github.ref }} | sed 's/refs\/tags\///')
-              export INSTALL_DIR=/projappl/project_465000527/github-actions/install/{{ REPO_NAME }}-GNU/$TAG_NAME/
+              export INSTALL_DIR=/projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/$TAG_NAME/
+              export INSTALL_DIR_GNU=/projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/$TAG_NAME-gnu/
+
               mkdir -p $INSTALL_DIR
+              mkdir -p $INSTALL_DIR_GNU
+              
               tar -xvf /scratch/project_465000527/github-actions/gl-${{ github.sha }}.tar -C $INSTALL_DIR
               echo "Installed GL in $INSTALL_DIR"
-              ln -nfs $INSTALL_DIR /projappl/project_465000527/github-actions/install/{{ REPO_NAME }}-GNU/latest
+              ln -nfs $INSTALL_DIR /projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/latest
+
+              tar -xvf /scratch/project_465000527/github-actions/gl-gnu-${{ github.sha }}.tar -C $INSTALL_DIR_GNU
+              echo "Installed GL GNU in $INSTALL_DIR_GNU"
+              ln -nfs $INSTALL_DIR_GNU /projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/latest-gnu
+
 
             template_data: |
               REPO_NAME: ${{ github.event.repository.name }}
