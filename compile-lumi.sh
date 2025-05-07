@@ -4,9 +4,9 @@ set -e
 export WORKDIR=$(pwd)
 
 
-source config/setenv-lumi-cray16
+source config/setenv-lumi-gnu
 
-export arch=lumi.cy48t3.cray
+export arch=lumi.cy49t2.gnu
 
 export INSTALL_DIR=$(pwd)/$arch
 
