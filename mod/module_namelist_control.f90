@@ -67,7 +67,7 @@ MODULE namelist_control
  INTEGER(KIND=jpim) :: time_unit                      ! Time unit according to GRIB1 table 4
  CHARACTER(LEN=10) :: stepUnits = '#'                 ! Time unit according to GRIB1 table 4
 
- ! Namelist variables for generating offline surex forcing
+ ! Namelist variables for generating offline surfex forcing
  INTEGER(KIND=jpim) :: forc_interv=1                ! Forcing interval in hours or timesteps (depending on lffmin)
  REAL(KIND=jprb)    :: forc_tstep=3600.             ! Timestep for forcing
  CHARACTER(LEN=6)   :: YFORCING_FILETYPE="NETCDF"   ! output file type:'ASCII ', 'BINARY', 'NETCDF'
@@ -99,6 +99,8 @@ MODULE namelist_control
                                            ! xtool operators 
                                            ! (statistics is not calculated in misval points)
  LOGICAL :: lbiper                         ! perform biperiodization when writing FA files
+ INTEGER(KIND=jpim) :: nvgrib_nl           ! Compression of FA files:
+                                           !   -1: not set (default in code used), 0: none, 2: v0mod GRIB
 
  CHARACTER(LEN=20)  :: force(10) = '#'     ! Forcing mapping
  INTEGER            :: iforce(10) = -1     ! Forcing mapping
@@ -240,7 +242,7 @@ MODULE namelist_control
            lmakemean_output,                       &
            skipsurfex,                             &
            linterp_field,                          &
-           lpp_2d,lbiper,                          &
+           lpp_2d,lbiper,nvgrib_nl,                &
            lwrite_pponly,                          &
            lphys_area,                             &
            ldemand_inside,                         &
@@ -356,6 +358,7 @@ MODULE namelist_control
   lqgp           = .FALSE.
   lpp_2d         = .FALSE.
   lbiper         = .TRUE.
+  nvgrib_nl      = -1
   lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
   ldemand_inside = .TRUE.
@@ -480,7 +483,7 @@ MODULE namelist_control
  !-------------------------------------
 
  ! 
- usesub = ( ANY( (/istart,istop,jstart,jstop/) /= 0 ) ) 
+ usesub = ( ANY( (/istart,istop,jstart,jstop/) /= 0 ) )
 
  usegeo = ( ABS(outgeo%south) > 1.e-6_jprb   .OR.  &
             ABS(outgeo%west ) > 1.e-6_jprb   .OR.  &
@@ -497,6 +500,18 @@ MODULE namelist_control
     CALL abort
  ENDIF
  
+ ! FA compression
+ SELECT CASE (nvgrib_nl)
+    CASE(-1)
+       ! Not set
+    CASE (0, 2)
+       ! These are OK
+    CASE DEFAULT
+       WRITE(6,*) 'Invalid value set for nvgrib_nl: ', nvgrib_nl
+       WRITE(6,*) '  Allowed values: 0, 2'
+       CALL abort
+ ENDSELECT
+
  ! Count number of pressure levels in plevlist, stop counting at first -1
  nplevlist = 0
  DO j=1, maxl
@@ -533,6 +548,7 @@ MODULE namelist_control
        ! These are OK
     CASE DEFAULT
        WRITE(6,*) 'Unsupported ctimeis set in namelist: ', TRIM(ctimeis)
+       WRITE(6,*) '  Allowed values: start, middle, end'
        CALL abort
  END SELECT
 
@@ -542,6 +558,7 @@ MODULE namelist_control
        ! These are OK
     CASE DEFAULT
        WRITE(6,*) 'Unsupported value for sst_is_lsm set in namelist: ', TRIM(sst_is_lsm)
+       WRITE(6,*) '  Allowed values: sst, lsm, auto'
        CALL abort
  END SELECT
 

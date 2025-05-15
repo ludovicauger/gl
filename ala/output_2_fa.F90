@@ -13,7 +13,8 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
  USE glkind,           ONLY : jpib,jpim,jprb
  USE typez,            ONLY : grib_api_key,trans
  USE namelist_control, ONLY : outgeo,readkey,printlev,output_format,&
-                              rmisval,letkf,outgeofile,output_type
+                              rmisval,letkf,outgeofile,output_type, &
+                              nvgrib_nl
  USE glspectral,       ONLY : setup_spectral,gps,do_spectral,nspec,&
                               espareord,sp_oro,spg,clear_spectral
  USE grib_api_list,    ONLY : glist,lmakemean,print_grib_api_key
@@ -146,7 +147,7 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
     key = glist(gid)%key(j)
  ENDIF
 
- ! Open and existing file
+ ! Open an existing file
  IF ( output_type == 'APPEND' ) THEN
    WRITE(6,*)'OUTFILE:',TRIM(outfile)
    imax = 1
@@ -156,8 +157,12 @@ SUBROUTINE output_2_fa(outkey,nreadkey,outfile,lbiper,allfld, &
    CALL makefa(ounit,outfile,nreadkey,outgeo,key,gid)
  ENDIF
 
- IF ( lmusc .OR. lfih%nc > 0 ) THEN
+ IF ( lmusc .OR. lfih%nc > 0 .OR. nvgrib_nl /= -1 ) THEN
+    IF ( nvgrib_nl /= -1 ) THEN
+       INGRIG = nvgrib_nl
+    ELSE
       INGRIG = 0
+    ENDIF
       CALL faveur(iret,ounit,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
       CALL fagote(iret,ounit,INGRIG,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
  ENDIF
