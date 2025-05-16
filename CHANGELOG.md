@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [gl-v1.5.0]
+
 ### Added
 - Option to control FA compression via `nvgrib_nl` namelist variable [\#28](https://github.com/destination-earth-digital-twins/gl/pull/28) (@BertvanUlft)
 
@@ -14,7 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Introdce support for lumi compilation with GNU compiler [\#29](https://github.com/destination-earth-digital-twins/gl/pull/29) (@pardallio)
-
 
 ## [gl-v1.3.1]
 
