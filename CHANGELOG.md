@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+### Changed
+- Correct GRIB encoding to match fullpos output [\#31](https://github.com/destination-earth-digital-twins/gl/pull/31) (@uandrae)
+
 ## [gl-v1.5.0]
 
 ### Added

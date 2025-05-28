@@ -280,6 +280,9 @@ SUBROUTINE fa_2_grib2(inkey,     &
   IF ( iret /= 0 ) tosp = -1
   CALL grib_get(out_gribid,'stepType',st)
 
+  ! Set default dataType
+  CALL grib_set(out_gribid,'dataType','fc')
+
   IF ( lmakemean .OR. lmakemean_output )  THEN
       CALL calc_fld_stat(outgeo%nlon*outgeo%nlat,1, &
            allfld(:,j),rmisval,.TRUE., &
@@ -300,6 +303,8 @@ SUBROUTINE fa_2_grib2(inkey,     &
    '|', inkey%faname,'|',inkey%shortname,'|',inkey%levtype, &
    '|', inkey%pid,'|',d,'|',pc,'|',pn,'|',inkey%level, &
    '|',st,'|',inkey%unit,'|',inkey%desc,'|'
+
+CALL grib_set(out_gribid,'grib2LocalSectionPresent',0)
 
   ! Write and release
   CALL grib_write(out_gribid,oid)

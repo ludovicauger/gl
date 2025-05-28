@@ -58,6 +58,7 @@ MODULE typez
 
     ! 
     CHARACTER(LEN=30)  :: gridtype = ''
+    CHARACTER(LEN=30)  :: gridtype_output = ''
 
     ! Staggering
 
@@ -265,6 +266,7 @@ MODULE typez
     geo%nlat       = 0
     geo%nlev       = -1
     geo%gridtype   = '#'
+    geo%gridtype_output   = '#'
     geo%center     = 233
     geo%subcenter  = 255
     geo%process    = 40

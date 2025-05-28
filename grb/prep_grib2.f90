@@ -59,11 +59,22 @@ SUBROUTINE prep_grib2(gid,key,geo)
     CALL grib_set(gid,'latitudeOfFirstGridPointInDegrees' ,geo%north )
     CALL grib_set(gid,'latitudeOfLastGridPointInDegrees'  ,geo%south )
   ENDIF
-  CALL grib_set(gid,'Nx'                                ,geo%nlon  )
-  CALL grib_set(gid,'Ny'                                ,geo%nlat  )
-  CALL grib_set(gid,'shapeOfTheEarth'                   ,6         )
+  CALL grib_set(gid,'Nx'                                   ,geo%nlon  )
+  CALL grib_set(gid,'Ny'                                   ,geo%nlat  )
+  CALL grib_set(gid,'shapeOfTheEarth'                      ,6         )
 
-  CALL grib_set(gid,'gridType' ,geo%gridtype)
+  IF ( geo%gridtype_output /= "#" ) THEN
+
+    CALL grib_set(gid,'gridType' ,geo%gridtype_output)
+    IF ( geo%nlon_i >= 0 .AND. geo%nlat_i >= 0 ) THEN
+      CALL grib_set(gid,'Nux',geo%nlon)
+      CALL grib_set(gid,'Nuy',geo%nlat)
+      CALL grib_set(gid,'Ncx',geo%nlon_i)
+      CALL grib_set(gid,'Ncy',geo%nlat_i)
+    ENDIF
+  ELSE
+    CALL grib_set(gid,'gridType' ,geo%gridtype)
+  ENDIF
 
   SELECT CASE(TRIM(geo%gridtype))
 

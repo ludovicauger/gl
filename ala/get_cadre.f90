@@ -124,6 +124,7 @@ SUBROUTINE get_cadre(geo,key)
           geo%gridtype = 'polar_stereographic'
         ELSEIF ( zcad4(10) > 0._jprd .AND.  zcad4(2) < 1._jprd ) THEN
           geo%gridtype = 'lambert'
+          geo%gridtype_output = 'lambert_lam'
         ELSE
           WRITE(6,*)'This case not considered in get_cadre'
           CALL abort
@@ -141,6 +142,7 @@ SUBROUTINE get_cadre(geo,key)
           geo%gridtype = 'polar_stereographic'
         ELSEIF ( zcad4(2) > 0._jprd .AND. zcad4(2) < 1._jprd ) THEN
           geo%gridtype = 'lambert'
+          geo%gridtype_output = 'lambert_lam'
         ELSE
           WRITE(6,*)'This case not considered in get_cadre'
           CALL abort
@@ -168,6 +170,7 @@ SUBROUTINE get_cadre(geo,key)
           geo%gridtype = 'polar_stereographic'
         ELSEIF ( zcad4(2) > 0._jprd .AND. zcad4(2) < 1._jprd ) THEN
           geo%gridtype = 'lambert'
+          geo%gridtype_output = 'lambert_lam'
         ELSE
           WRITE(6,*)'This case not considered in get_cadre'
           CALL abort

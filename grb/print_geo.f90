@@ -10,7 +10,10 @@ SUBROUTINE print_geo(geo)
     WRITE(6,*)
     IF ( geo%center + geo%subcenter + geo%process /= -3 ) &
     WRITE(6,*)'Data comes from:',geo%center ,geo%subcenter,geo%process
-    WRITE(6,*)'Projection     : ',geo%gridtype 
+    WRITE(6,*)'Projection     : ',geo%gridtype
+    IF ( geo%gridtype_output /= "#" ) THEN
+      WRITE(6,*)'Output proj    : ',geo%gridtype_output
+    ENDIF
     WRITE(6,*)'Nlon,Nlat,Nlev :', &
     geo%nlon,geo%nlat,geo%nlev     
     WRITE(6,*)'South,West     :', &
