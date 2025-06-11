@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [gl-v1.6.0]
+
 ### Changed
 - Correct GRIB encoding to match fullpos output [\#31](https://github.com/destination-earth-digital-twins/gl/pull/31) (@uandrae)
 - Updated to using ecCodes 2.41 on ATOS [\#32](https://github.com/destination-earth-digital-twins/gl/pull/32) (@KristianHMoller)
