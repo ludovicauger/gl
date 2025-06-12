@@ -13,11 +13,11 @@ include $(ROOTDIR)/config/config.ECCODESVER
 
 .DELETE_ON_ERROR:
 
-ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
-   GENLINK   := netcdf 
-else
+#ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+#   GENLINK   := netcdf 
+#else
    GENLINK   := 
-endif
+#endif
 
 ifeq ($(ALADINFLAG),-DALADIN)
    GENLINK   := ala $(GENLINK) grb mod
@@ -51,11 +51,11 @@ GENLIBS   := mod grb
 OBSXLIBS  := mod xtr grb
 CLULIBS   := clu
 
-ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
-   GLLIBS := netcdf xtr
-else
+#ifeq ($(NETCDFFLAG),-DUSE_NETCDF)
+#   GLLIBS := netcdf xtr
+#else
    GLLIBS := xtr
-endif
+#endif
 ifeq ($(ALADINFLAG),-DALADIN)
    GLLIBS := ala $(GLLIBS)
    XTOOLLIBS  := sal ala
@@ -102,7 +102,7 @@ domain_prop: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(LIBSGL) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 cluster: $(CLULIBS) ./$(ARCH)/prg
-	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSCLU) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSCLU) $(FALIB) $(GRIBLIB)" LD="$(LD)" DEPS="$+" $@
 
 tot_energy: ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(GRIBLIB)" LD="$(LD)" DEPS="$+" $@

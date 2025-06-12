@@ -1,0 +1,97 @@
+# Config file for gl using eccodes
+ARCH=MF.belenos.cy49t2.intel
+
+#FAPATH=/perm/deployde330/github-actions/install/CY49t2/latest
+#AUXLIBS_PATH=/perm/deployde330/github-actions/install/auxlibs/latest
+
+
+ECCODES := /opt/softs/libraries/ICC_2018.5.274/eccodes-2.30.0/lib64
+ECCODES_LIB := /opt/softs/libraries/ICC_2018.5.274/eccodes-2.30.0/lib64
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := cc -g -m64 -fopenmp 
+CCFLAGS := -O0 -g  $(MACHINECPP) 
+
+# Fortran
+FC := ifort -g 
+MYFCFLAGS := -c -convert big_endian -assume byterecl -align array64byte,all -traceback -fpic -qopenmp -qopenmp-threadprivate compat -fp-model source -qopt-report=5 -qopt-report-phase=vec -ftz -diag-disable=remark,cpu-dispatch
+
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+IOMP = /usr/local/apps/intel/2021.4.0/compiler/latest/linux/compiler/lib/intel64/
+LD          := $(FC)
+LDFLAGS     := -qopenmp -Wl,-rpath=$(IOMP)
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+#NETCDFFLAG := -DUSE_NETCDF
+
+ifeq ($(ALADINFLAG),-DALADIN)
+
+ # IAL build
+ IAL_BUILD=cmake
+# NETCDFLIB ?= -L$(NETCDF4_DIR)/lib -lnetcdff -lnetcdf
+
+
+# NETCDFINC ?= -I$(NETCDF4_DIR)/include
+
+ # Some default settings for environment variables
+ FAINC_PATH ?= $(FAPATH)/include
+ FALIB_PATH ?= $(FAPATH)/lib
+
+# FALIB   :=-L$(AUXLIBS_PATH)/lib -L$(FALIB_PATH) -Xlinker -\( -larpifs-module -larpifs -lbiper -lbiper-module -lifsaux -letrans -letrans-module -lalgor -lmse -lMPI-dummy -lgribex -lbufr -Xlinker -lfiat -lfield_api_dp -ltrans_dp -\) $(NETCDF4_LIB) -ldl -lrt -lbfd $(FFTW_LIB)
+ FALIB   :=-L$(AUXLIBS_PATH)/lib -L$(FALIB_PATH) -L/opt/softs/libraries/ICC_2018.5.274/eccodes-2.30.0/lib64 -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/field_api/lib -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/ectrans/lib/ -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/fiat/lib/ -Xlinker -\( -larpifs-module -larpifs -lbiper -lbiper-module -lifsaux -letrans -letrans-module -lalgor -lmse -lMPI-dummy -lgribex -lbufr -lfiat -lfield_api_dp -ltrans_dp -leccodes -leccodes_f90 -Xlinker -\) -ldl -lrt -lbfd $(FFTW_LIB_DIR)/libfftw3.a
+
+ BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
+
+ FAMOD := -I$(FAINC_PATH)/ifsaux-mod \
+          -I$(FAINC_PATH)/surfex-boot-mod \
+          -I$(FAINC_PATH)/surfex-core-mod \
+          -I$(FAINC_PATH)/arpifs-module-mod \
+          -I$(FAINC_PATH)/ecfftw-mod \
+          -I$(FAPATH)/module/fiat \
+          -I$(FAPATH)/module/parkind \
+          -I$(FAPATH)/module/trans
+
+ FAINC := -I$(FAINC_PATH)/etrans-interface \
+          -I$(FAINC_PATH)/ectrans \
+          -I$(FAINC_PATH)/fiat \
+          -I$(FAINC_PATH)/trans-interface \
+          -I$(FAINC_PATH)/biper-interface
+
+endif
+
+
+
+# GRIBLIB
+GRIBLIB := -L$(ECCODES_LIB) -Wl,-rpath=$(ECCODES)
+
+# Flags
+#FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE) $(NETCDF4_INCLUDE)
+#CPPFLAGS := $(NETCDFFLAG) $(NETCDF4_INCLUDE) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DWITH_FFTW
+FCFLAGS := $(MYFCFLAGS) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod  $(FAMOD) $(FAINC) $(ECCODES_INCLUDE)
+CPPFLAGS := $(NETCDFFLAG) $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DWITH_FFTW
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90

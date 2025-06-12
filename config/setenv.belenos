@@ -1,0 +1,153 @@
+#!/bin/bash
+
+
+
+# Unload all modules to be certain
+#[[ ${IFS_RUNTIME_ENV:-unset} == "unset" ]] && module purge
+
+#module purge
+module load cmake/3.24.1 1> /dev/null
+#module load intel/oneapi/2023.2 1> /dev/null
+module load intel/2018.5.274_mkl_nightly_2019u2
+module load intelmpi/2018.5.274 2>/dev/null
+module load gcc/5.3.0          2>/dev/null
+#module load compiler/2023.2.0 1> /dev/null
+#module load mkl/2023.2.0 1> /dev/null
+#module load mpi/2021.10.0 1> /dev/null
+#module load gcc/9.2.0 1> /dev/null
+module load python/3.10.12 1> /dev/null
+module load perl/5.40.1 1> /dev/null
+#module load openmpi/gnu/ilp64/4.0.5.1
+#module load hdf5/1.10.5_recom
+#module load eccodes
+module load fftw
+
+export FC=ifort
+export F90=ifort
+export CC=icc
+export CXX=icpc
+export OMPI_FC=ifort
+export OMPI_F90=ifort
+export OMPI_CC=icc
+export OMPI_CXX=icpc
+export I_MPI_FC=ifort
+export I_MPI_F90=ifort
+export I_MPI_CC=icc
+export I_MPI_CXX=icpc
+
+export FP_PRECISION=double
+
+export CXXFLAGS=-diag-disable=10441
+
+
+
+export NETCDF4_DIR=/home/gmap/mrpm/khatib/opt/i-2018.5.274/netcdf-4.7.1
+export NETCDF4_LIB=$NETCDF4_DIR/lib
+export NETCDF4_INCLUDE=$NETCDF4_DIR/include
+if [ -z $PKG_CONFIG_PATH ];then
+        export PKG_CONFIG_PATH=$NETCDF4_DIR/lib/pkgconfig
+else
+        export PKG_CONFIG_PATH=$NETCDF4_DIR/lib/pkgconfig:$PKG_CONFIG_PATH
+fi
+
+
+
+
+
+
+
+# For all :
+# -lirng -lcilkrts because ECMWF works with the mandatory intel modules and they missed the rpath in background libraries
+COMPILER_LIBRARIES="-mkl=sequential -lirc -lirng -lcilkrts $(echo $LD_LIBRARY_PATH | sed -e "s/:/ -Wl,-rpath,/g" -e "s/^/-Wl,-rpath,/")"
+#COMPILER_LIBRARIES="-lirc -lirng -lcilkrts $(echo $LD_LIBRARY_PATH | sed -e "s/:/ -Wl,-rpath,/g" -e "s/^/-Wl,-rpath,/")"
+
+# Needed to have fortran libraries linked with C++ :
+FORTRAN_LIBRARIES="-lifcoremt -lifport $(echo $(mpifort -showme:libs | tr " " "\n" | grep -v ^mpi$ | sed "s/^/-l/"))"
+
+#-------- Careful with these ---------------------------------
+#export ECCODES_INSTALLDIR=$ECCODES_DIR
+#export  NETCDF_INSTALLDIR=$NETCDF4_DIR
+#export    HDF5_INSTALLDIR=$HDF5_DIR
+#export     AUX_INSTALLDIR=/home/gmap/mrpa/auger/pkg/auxlibs/i-2018.5.274/
+## Fortran and C :
+##ECCODES
+#ECCODES_INCDIR=$ECCODES_INSTALLDIR/include
+#ECCODES_LIBDIR=$ECCODES_INSTALLDIR/lib
+#ECCODES_LDFLAGS="-L$ECCODES_LIBDIR -Wl,-rpath,$ECCODES_LIBDIR"
+##NETCDF
+#NETCDF_INCDIR=$NETCDF_INSTALLDIR/include
+#NETCDF_LIBDIR=$NETCDF_INSTALLDIR/lib
+#NETCDF_LDFLAGS="-L$NETCDF_LIBDIR -Wl,-rpath,$NETCDF_LIBDIR"
+#HDF5
+#HDF5_INCDIR=$HDF5_INSTALLDIR/include
+#HDF5_LIBDIR=$HDF5_INSTALLDIR/lib
+#HDF5_LDFLAGS="-L$HDF5_LIBDIR -Wl,-rpath,$HDF5_LIBDIR"
+
+#LOCAL_LDFLAGS="$ECCODES_LDFLAGS $NETCDF_LDFLAGS $HDF5_LDFLAGS"
+##-------------------------------------------------------------------------------------------
+
+
+
+#export OMPI_CFLAGS="$LOCAL_LDFLAGS $FORTRAN_LIBRARIES $COMPILER_LIBRARIES"
+#export OMPI_CXXFLAGS="$LOCAL_LDFLAGS $BOOST_LDFLAGS $COMPILER_LIBRARIES $FORTRAN_LIBRARIES"
+#export OMPI_FCFLAGS="$LOCAL_LDFLAGS $COMPILER_LIBRARIES"
+
+#export EIGEN_INCDIR=/home/gmap/mrpm/khatib/opt/eigen-3.3.7
+
+
+#-------- Careful with these ---------------------------------
+# install root directories now exported because they may be targetted by ecbuild :
+# Fortran and C :
+export     AUX_INSTALLDIR=/home/gmap/mrpa/auger/pkg/auxlibs/i-2018.5.274/
+AUX_LIBDIR=$AUX_INSTALLDIR/lib
+AUX_LDFLAGS="-L$AUX_LIBDIR -Wl,-rpath,$AUX_LIBDIR"
+export ECCODES_INSTALLDIR=/home/gmap/mrpm/khatib/opt/i-2018.5.274/eccodes-2.27.0
+ECCODES_INCDIR=$ECCODES_INSTALLDIR/include
+ECCODES_LIBDIR=$ECCODES_INSTALLDIR/lib64
+ECCODES_LDFLAGS="-L$ECCODES_LIBDIR -Wl,-rpath,$ECCODES_LIBDIR"
+export NETCDF_INSTALLDIR=/home/gmap/mrpm/khatib/opt/i-2018.5.274/netcdf-4.7.1
+NETCDF_INCDIR=$NETCDF_INSTALLDIR/include
+NETCDF_LIBDIR=$NETCDF_INSTALLDIR/lib
+NETCDF_LDFLAGS="-L$NETCDF_LIBDIR -Wl,-rpath,$NETCDF_LIBDIR"
+export HDF5_INSTALLDIR=/home/gmap/mrpm/khatib/opt/i-2018.5.274/hdf5-1.8.18
+HDF5_INCDIR=$HDF5_INSTALLDIR/include
+HDF5_LIBDIR=$HDF5_INSTALLDIR/lib
+HDF5_LDFLAGS="-L$HDF5_LIBDIR -Wl,-rpath,$HDF5_LIBDIR"
+# C++ :
+export BOOST_INSTALLDIR=/opt/softs/libraries/GCC_5.3.0/boost-1.73.0
+BOOST_INCDIR=$BOOST_INSTALLDIR/include
+BOOST_LIBDIR=$BOOST_INSTALLDIR/lib
+BOOST_LDFLAGS="-L$BOOST_LIBDIR -Wl,-rpath,$BOOST_LIBDIR"
+
+# Eigen3
+export EIGEN_INCDIR=/home/gmap/mrpm/khatib/opt/eigen-3.3.7
+
+LOCAL_CPPFLAGS="-I$HDF5_INCDIR -I$NETCDF_INCDIR -I$ECCODES_INCDIR -I$BOOST_INCDIR -I$EIGEN_INCDIR"
+LOCAL_CPPFLAGS="$LOCAL_CPPFLAGS -I/opt/softs/intel/beta/mkl_nightly_2019u2_20181208/mkl/include/fftw"
+LOCAL_LDFLAGS="$AUX_LDFLAGS $ECCODES_LDFLAGS $NETCDF_LDFLAGS $HDF5_LDFLAGS"
+#-------------------------------------------------------------------------------------------
+
+
+# For cpp :
+export CPATH="$(echo $LOCAL_CPPFLAGS | sed "s/-I//g" | sed "s/ /:/g"):$CPATH"
+
+export __INTEL_POST_CFLAGS="$LOCAL_CPPFLAGS $LOCAL_LDFLAGS $BOOST_LDFLAGS $COMPILER_LIBRARIES $FORTRAN_LIBRARIES"
+export __INTEL_POST_FFLAGS="$LOCAL_CPPFLAGS $LOCAL_LDFLAGS $COMPILER_LIBRARIES"
+
+
+
+
+# A taste of 'module show' :
+echo
+echo "setting $MPIPACKAGE with $COMPILER :"
+echo "OMPI_CC=$OMPI_CC"
+echo "OMPI_FC=$OMPI_FC"
+echo "OMPI_CXX=$OMPI_CXX"
+echo "OMPI_CFLAGS=$OMPI_CFLAGS"
+echo "OMPI_FCFLAGS=$OMPI_FCFLAGS"
+echo "OMPI_CXXFLAGS=$OMPI_CXXFLAGS"
+echo "eccodes root directory : ECCODES_INSTALLDIR=$ECCODES_INSTALLDIR"
+echo "Netcdf  root directory : NETCDF_INSTALLDIR =$NETCDF_INSTALLDIR"
+echo "HDF5    root directory : HDF5_INSTALLDIR   =$HDF5_INSTALLDIR"
+echo "AUX     root directory : AUX_INSTALLDIR    =$AUX_INSTALLDIR"
+echo
