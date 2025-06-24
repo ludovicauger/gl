@@ -61,7 +61,7 @@ ifeq ($(ALADINFLAG),-DALADIN)
  FALIB_PATH ?= $(FAPATH)/lib
 
 # FALIB   :=-L$(AUXLIBS_PATH)/lib -L$(FALIB_PATH) -Xlinker -\( -larpifs-module -larpifs -lbiper -lbiper-module -lifsaux -letrans -letrans-module -lalgor -lmse -lMPI-dummy -lgribex -lbufr -Xlinker -lfiat -lfield_api_dp -ltrans_dp -\) $(NETCDF4_LIB) -ldl -lrt -lbfd $(FFTW_LIB)
- FALIB   :=-L$(AUXLIBS_PATH)/lib -L$(FALIB_PATH) -L/opt/softs/libraries/ICC_2018.5.274/eccodes-2.30.0/lib64 -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/field_api/lib -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/ectrans/lib/ -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/fiat/lib/ -Xlinker -\( -larpifs-module -larpifs -lbiper -lbiper-module -lifsaux -letrans -letrans-module -lalgor -lmse -lMPI-dummy -lgribex -lbufr -lfiat -lfield_api_dp -ltrans_dp -leccodes -leccodes_f90 -Xlinker -\) -ldl -lrt -lbfd $(FFTW_LIB_DIR)/libfftw3.a
+ FALIB   :=-L$(AUXLIBS_PATH)/lib -L$(FALIB_PATH) -L/opt/softs/libraries/ICC_2018.5.274/eccodes-2.30.0/lib64 -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/field_api/lib -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/ectrans/lib/ -L/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/fiat/lib/ -Wl,-rpath=/home/gmap/mrpa/auger/pack/cy49t1_op1.05/hub/main/build/fiat/lib/ -Xlinker -\( -larpifs-module -larpifs -lbiper -lbiper-module -lifsaux -letrans -letrans-module -lalgor -lmse -lMPI-dummy -lgribex -lbufr -lfiat -lfield_api_dp -ltrans_dp -leccodes -leccodes_f90 -Xlinker -\) -ldl -lrt -lbfd $(FFTW_LIB_DIR)/libfftw3.a
 
  BINUTILDIR=$(HM_LIB)/util/binutils/gnu/binutils-2.23.2/bfd
 
