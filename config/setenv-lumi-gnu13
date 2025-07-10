@@ -1,0 +1,18 @@
+module --force purge
+
+ml LUMI/24.03 partition/C
+ml PrgEnv-gnu
+ml libaec
+ml cray-hdf5-parallel/1.12.2.11
+ml load cray-netcdf-hdf5parallel/4.9.0.11
+ml cray-fftw/3.3.10.7
+ml cray-python/3.11.7
+ml buildtools
+
+
+export ECCODES_DIR=/projappl/project_465000527/pardalmi/local/eccodes-2.42.0-gcc-13.2.0
+export ECCODES_INCLUDE="-I${ECCODES_DIR}/include"
+export ECCODES_LIB="-L${ECCODES_DIR}/lib64 -leccodes_f90 -leccodes" 
+export PATH=$PATH:$ECCODES_DIR/bin
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:${ECCODES_DIR}/lib64
+
