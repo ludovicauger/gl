@@ -10,7 +10,7 @@ ml cray-python/3.11.7
 ml buildtools
 
 
-export ECCODES_DIR=/projappl/project_465000527/pardalmi/local/eccodes-2.42.0-gcc-13.2.0
+export ECCODES_DIR=/projappl/project_465000527/lrb_465000527_efdev/local/eccodes-2.42.0-gcc-13.2.0/
 export ECCODES_INCLUDE="-I${ECCODES_DIR}/include"
 export ECCODES_LIB="-L${ECCODES_DIR}/lib64 -leccodes_f90 -leccodes" 
 export PATH=$PATH:$ECCODES_DIR/bin
