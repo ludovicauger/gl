@@ -59,7 +59,7 @@ jobs:
                   export WORKDIR=$(pwd)
                   export GL_DIR=$(pwd)/gl
                   export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
-
+                  cd $GL_DIR
                   source $GL_DIR/config/setenv-lumi-gnu13
                   export arch=lumi.cy49t2.gnu
                   export INSTALL_DIR=$(pwd)/$arch
@@ -94,8 +94,7 @@ jobs:
                   export WORKDIR=$(pwd)
                   export GL_DIR=$(pwd)/gl
                   export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
-
-
+                  cd $GL_DIR
                   source config/setenv-lumi-cray16
                   export arch=lumi.cy48t3.cray
 
