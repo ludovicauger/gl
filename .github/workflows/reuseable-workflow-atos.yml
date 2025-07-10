@@ -148,7 +148,7 @@ jobs:
           with:
             troika_user: ${{ secrets.HPC_CI_SSH_USER }}
             template: |
-              rm rf $SCRATCH/gl-${{ github.sha }}
+              rm -rf $SCRATCH/gl-${{ github.sha }}
             sbatch_options: |
               #SBATCH --job-name=cleanup
               #SBATCH --time=00:10:00

@@ -25,7 +25,7 @@ jobs:
               export GL_DIR_ROOT=/scratch/project_465000527/lrb_465000527_efdev/gl-${{ github.sha }}
               mkdir $GL_DIR_ROOT
               cd $GL_DIR_ROOT
-              export GL_DIR=$(pwd)/gl-${{ github.sha }}
+              export GL_DIR=$(pwd)/gl
               export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
 
               git clone {{ repo }} $GL_DIR
@@ -34,7 +34,7 @@ jobs:
               git checkout {{ ref }}
 
             template_data: |
-              repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/ial.git
+              repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
               ref: ${{ github.event.pull_request.head.sha || github.sha }}
               gh_ref: ${{ github.ref }}
 
@@ -57,10 +57,10 @@ jobs:
                 template: |
                   cd /scratch/project_465000527/lrb_465000527_efdev/gl-${{ github.sha }}
                   export WORKDIR=$(pwd)
-                  export GL_DIR=$(pwd)/gl-${{ github.sha }}
+                  export GL_DIR=$(pwd)/gl
                   export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
 
-                  source config/setenv-lumi-gnu13
+                  source $GL_DIR/config/setenv-lumi-gnu13
                   export arch=lumi.cy49t2.gnu
                   export INSTALL_DIR=$(pwd)/$arch
                   make ARCH=$arch  gl cluster 
@@ -92,7 +92,7 @@ jobs:
                 template: |
                   cd /scratch/project_465000527/lrb_465000527_efdev/gl-${{ github.sha }}
                   export WORKDIR=$(pwd)
-                  export GL_DIR=$(pwd)/gl-${{ github.sha }}
+                  export GL_DIR=$(pwd)/gl
                   export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
 
 
