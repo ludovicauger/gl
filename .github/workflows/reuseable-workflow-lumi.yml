@@ -11,26 +11,56 @@ jobs:
     gl-lumi:
       runs-on: [hpc]
       steps:
+        - name: clone gl
+          id: clone-gl
+          uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
+          with:
+            troika_user: ${{ secrets.HPC_LUMI_CI_SSH_USER }}
+            site: lumi
+            output_dir: /scratch/project_465000527/lrb_465000527_efdev/github-actions/gl/clone
+            workdir: /tmp
+            template: |
+              export WORKDIR=$(pwd)
 
+              export GL_DIR_ROOT=/scratch/project_465000527/lrb_465000527_efdev/gl-${{ github.sha }}
+              mkdir $GL_DIR_ROOT
+              cd $GL_DIR_ROOT
+              export GL_DIR=$(pwd)/gl
+              export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
+
+              git clone {{ repo }} $GL_DIR
+              cd $GL_DIR
+              git fetch origin {{ gh_ref }}
+              git checkout {{ ref }}
+
+            template_data: |
+              repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
+              ref: ${{ github.event.pull_request.head.sha || github.sha }}
+              gh_ref: ${{ github.ref }}
+
+            sbatch_options: |
+              #SBATCH --job-name=clone_gl
+              #SBATCH --time=00:10:00
+              #SBATCH --account=project_465000527
+              #SBATCH --mem=50000
+              #SBATCH --cpus-per-task=1
+              #SBATCH --partition=debug
+          
         - name: Build gl on LUMI unsing GNU
           id: build-gl-lumi-gnu
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
                 troika_user: ${{ secrets.HPC_LUMI_CI_SSH_USER }}
                 site: lumi
-                output_dir: /scratch/project_465000527/github-actions
+                output_dir: /scratch/project_465000527/lrb_465000527_efdev/github-actions/gl/build-gnu
                 workdir: /tmp
                 template: |
+                  cd /scratch/project_465000527/lrb_465000527_efdev/gl-${{ github.sha }}
                   export WORKDIR=$(pwd)
-                  export GL_DIR=$(pwd)/gl-${{ github.sha }}
+                  export GL_DIR=$(pwd)/gl
                   export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
-
-                  git clone {{ repo }} $GL_DIR
                   cd $GL_DIR
-                  git fetch origin {{ gh_ref }}
-                  git checkout {{ ref }}
-
-                  source config/setenv-lumi-gnu
+                  source $GL_DIR/config/setenv-lumi-gnu13
                   export arch=lumi.cy49t2.gnu
                   export INSTALL_DIR=$(pwd)/$arch
                   make ARCH=$arch  gl cluster 
@@ -44,7 +74,7 @@ jobs:
                   gh_ref: ${{ github.ref }}
                   gnu_artifact: gl-gnu-${{ github.sha }}.tar
                 sbatch_options: |
-                  #SBATCH --job-name=build_gl
+                  #SBATCH --job-name=build_gl_gnu
                   #SBATCH --time=00:30:00
                   #SBATCH --account=project_465000527
                   #SBATCH --mem=50000
@@ -57,18 +87,14 @@ jobs:
           with:
                 troika_user: ${{ secrets.HPC_LUMI_CI_SSH_USER }}
                 site: lumi
-                output_dir: /scratch/project_465000527/github-actions
+                output_dir: /scratch/project_465000527/lrb_465000527_efdev/github-actions/gl/build-cray
                 workdir: /tmp
                 template: |
+                  cd /scratch/project_465000527/lrb_465000527_efdev/gl-${{ github.sha }}
                   export WORKDIR=$(pwd)
-                  export GL_DIR=$(pwd)/gl-${{ github.sha }}
+                  export GL_DIR=$(pwd)/gl
                   export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
-
-                  git clone {{ repo }} $GL_DIR
                   cd $GL_DIR
-                  git fetch origin {{ gh_ref }}
-                  git checkout {{ ref }}
-
                   source config/setenv-lumi-cray16
                   export arch=lumi.cy48t3.cray
 
@@ -85,7 +111,7 @@ jobs:
                   artifact: gl-${{ github.sha }}.tar
                   
                 sbatch_options: |
-                  #SBATCH --job-name=build_gl
+                  #SBATCH --job-name=build_gl_cray
                   #SBATCH --time=00:30:00
                   #SBATCH --account=project_465000527
                   #SBATCH --mem=50000
@@ -100,7 +126,7 @@ jobs:
           with:
             troika_user: ${{ secrets.HPC_LUMI_CI_SSH_USER }}
             site: lumi
-            output_dir: /scratch/project_465000527/github-actions
+            output_dir: /scratch/project_465000527/lrb_465000527_efdev/github-actions/gl/install
             workdir: /projappl/project_465000527/github-actions
 
             template: |
@@ -126,6 +152,24 @@ jobs:
               REPO_NAME: ${{ github.event.repository.name }}
             sbatch_options: |
               #SBATCH --job-name=install_gl
+              #SBATCH --time=00:10:00
+              #SBATCH --account=project_465000527
+              #SBATCH --mem=50000
+              #SBATCH --cpus-per-task=1
+              #SBATCH --partition=debug
+
+        - name: cleanup repo
+          id: cleanup
+          uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
+          with:
+            troika_user: ${{ secrets.HPC_LUMI_CI_SSH_USER }}
+            site: lumi
+            output_dir: /scratch/project_465000527/lrb_465000527_efdev/github-actions/gl/clean
+            workdir: /tmp
+            template: |
+              rm -rf /scratch/project_465000527/lrb_465000527_efdev/gl-${{ github.sha }}
+            sbatch_options: |
+              #SBATCH --job-name=clean_gl
               #SBATCH --time=00:10:00
               #SBATCH --account=project_465000527
               #SBATCH --mem=50000

@@ -12,12 +12,14 @@ jobs:
     gl-atos:
       runs-on: [hpc]
       steps:
-        - name: build gl
-          id: build-gl
+        - name: clone gl
+          id: clone-gl
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
             troika_user: ${{ secrets.HPC_CI_SSH_USER }}
             template: |
+              mkdir $SCRATCH/gl-${{ github.sha }}
+              cd $SCRATCH/gl-${{ github.sha }}
               export WORKDIR=$(pwd)
               export GL_DIR=$(pwd)/gl
               export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
@@ -27,7 +29,32 @@ jobs:
               git fetch origin {{ gh_ref }}
               git checkout {{ ref }}
 
-              source config/setenv-atos-ECMWF-intel
+            template_data: |
+              repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git 
+              ref: ${{ github.event.pull_request.head.sha || github.sha }}
+              gh_ref: ${{ github.ref }}
+              artifact: gl-${{ github.sha }}.tar
+            sbatch_options: |
+              #SBATCH --job-name=clone_gl
+              #SBATCH --time=4:30:00
+              #SBATCH --account=msdeode
+              #SBATCH --mem=50000
+              #SBATCH --cpus-per-task=1
+              #SBATCH --qos=nf
+
+        - name: build gl
+          id: build-gl
+          uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
+          with:
+            troika_user: ${{ secrets.HPC_CI_SSH_USER }}
+            template: |
+              cd $SCRATCH/gl-${{ github.sha }}
+              export WORKDIR=$(pwd)
+              export GL_DIR=$(pwd)/gl
+              export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
+
+              cd $GL_DIR
+              source $GL_DIR/config/setenv-atos-ECMWF-intel
               export arch=ECMWF.atos.cy49t2.intel
               export INSTALL_DIR=$(pwd)/$arch
 
@@ -42,7 +69,41 @@ jobs:
               gh_ref: ${{ github.ref }}
               artifact: gl-${{ github.sha }}.tar
             sbatch_options: |
-              #SBATCH --job-name=build_axulibs
+              #SBATCH --job-name=build_gl
+              #SBATCH --time=4:30:00
+              #SBATCH --account=msdeode
+              #SBATCH --mem=50000
+              #SBATCH --cpus-per-task=1
+              #SBATCH --qos=nf
+
+        - name: build gl gnu
+          id: build-gl-gnu
+          uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
+          with:
+            troika_user: ${{ secrets.HPC_CI_SSH_USER }}
+            template: |
+              cd $SCRATCH/gl-${{ github.sha }}
+              export WORKDIR=$(pwd)
+              export GL_DIR=$(pwd)/gl
+              export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
+
+              cd $GL_DIR
+              source $GL_DIR/config/setenv-atos-ECMWF-gnu
+              export arch=ECMWF.atos.cy49t2.gnu
+              export INSTALL_DIR=$(pwd)/$arch
+
+              make ARCH=$arch  gl cluster 
+
+              tar -cvf {{ artifact }} -C $INSTALL_DIR .
+              mv {{ artifact }} $SCRATCH/{{ artifact }}
+              echo "Artifacts: $SCRATCH/{{ artifact }}"
+            template_data: |
+              repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git 
+              ref: ${{ github.event.pull_request.head.sha || github.sha }}
+              gh_ref: ${{ github.ref }}
+              artifact: gl-gnu-${{ github.sha }}.tar
+            sbatch_options: |
+              #SBATCH --job-name=build_gl_gnu
               #SBATCH --time=4:30:00
               #SBATCH --account=msdeode
               #SBATCH --mem=50000
@@ -55,19 +116,40 @@ jobs:
           uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
           with:
             troika_user: ${{ secrets.HPC_CI_SSH_USER }}
-            template: |
-              pwd
+            template: |     
               export WORKDIR=$(pwd)
               export TAG_NAME=$(echo ${{ github.ref }} | sed 's/refs\/tags\///')
               export INSTALL_DIR=$PERM/github-actions/install/{{ REPO_NAME }}/$TAG_NAME/
+              export INSTALL_DIR_GNU=$PERM/github-actions/install/{{ REPO_NAME }}/$TAG_NAME-gnu/
+
               mkdir -p $INSTALL_DIR
+              mkdir -p $INSTALL_DIR_GNU
+              
               tar -xvf $SCRATCH/gl-${{ github.sha }}.tar -C $INSTALL_DIR
+
               echo "Installed gl in $INSTALL_DIR"
               ln -nfs $INSTALL_DIR $PERM/github-actions/install/{{ REPO_NAME }}/latest
+
+              tar -xvf $SCRATCH/gl-${{ github.sha }}.tar -C $INSTALL_DIR_GNU
+              echo "Installed gl-gnu  in $INSTALL_DIR_GNU"
+              ln -nfs $INSTALL_DIR $PERM/github-actions/install/{{ REPO_NAME }}/latest-gnu
+
             template_data: |
               REPO_NAME: ${{ github.event.repository.name }}
 
             sbatch_options: |
               #SBATCH --job-name=install_gl
+              #SBATCH --time=00:10:00
+              #SBATCH --account=msdeode
+
+        - name: cleanup repo
+          id: cleanup
+          uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
+          with:
+            troika_user: ${{ secrets.HPC_CI_SSH_USER }}
+            template: |
+              rm -rf $SCRATCH/gl-${{ github.sha }}
+            sbatch_options: |
+              #SBATCH --job-name=cleanup
               #SBATCH --time=00:10:00
               #SBATCH --account=msdeode

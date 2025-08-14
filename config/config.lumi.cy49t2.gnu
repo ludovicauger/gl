@@ -1,7 +1,8 @@
 # Config file for gl using eccodes
 ARCH=lumi.cy49t2.gnu
 
-FAPATH=/projappl/project_465000527/github-actions/install/CY49t2/latest
+#FAPATH=/projappl/project_465000527/github-actions/install/CY49t2/latest
+FAPATH=/scratch/project_465000527/pardalmi/IAL-cy49t2/install-gnu13
 AUXLIBS_PATH=/projappl/project_465000527/github-actions/install/auxlibs/latest-gnu/
 # CPP
 MACHINECPP :=
@@ -24,7 +25,7 @@ MODEXT := mod
 # Link
 IOMP = 
 LD          := $(FC) -add-rpath
-LDFLAGS     := -fbacktrace -fopenmp  -L/opt/cray/pe/cce/16.0.1/binutils/x86_64/lib/ -Wl,-rpath=/opt/cray/pe/cce/16.0.1/binutils/x86_64/lib/
+LDFLAGS     := -fbacktrace -fopenmp  -L/opt/cray/pe/cce/17.0.1/binutils/x86_64/lib/ -Wl,-rpath=/opt/cray/pe/cce/17.0.1/binutils/x86_64/lib/
 
 # AR
 AR      := ar
