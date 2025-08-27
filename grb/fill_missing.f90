@@ -45,7 +45,7 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
 
  REAL(KIND=jprb)    :: tf,tw,w
 
- LOGICAL :: found_none,maskl(nlon,nlat)
+ LOGICAL :: found_none,maskl(nlon,nlat),counter(nlon,nlat)
 
  !----------------------------------------------------------------------
 
@@ -56,6 +56,7 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
 
  IF ( mr < 0 ) THEN
     mmr = MAX(nlon,nlat)
+    IF ( iprint > 1 ) WRITE(6,*)'Set max search radius to:',mmr
  ELSE
     mmr = mr
  ENDIF
@@ -78,20 +79,20 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
 
       found_none = .TRUE.
       
+      counter = .FALSE.
+      counter(i,j) = .TRUE.
       SEARCH_LOOP : DO
       
-        DO jj=-lmr,lmr,lmr
-          DO ii=-lmr,lmr,lmr
-
-             ! Skip this point
-             IF ( ii == 0 .AND. jj == 0 ) CYCLE
+        DO jj=-lmr,lmr
+          DO ii=-lmr,lmr
 
              k = i+ii
              l = j+jj
 
-             ! Skip points outside domain
+             ! Skip points outside domain and those already treated
              IF ( k > nlon .OR. k < 1   ) CYCLE
              IF ( l > nlat .OR. l < 1   ) CYCLE
+             IF ( counter(k,l) ) CYCLE
 
              ! Skip other points that should be filled 
              ! and points that should not be used for filling
@@ -109,8 +110,9 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
              w  = 1._JPRB/SQRT(FLOAT(ii**2+jj**2))
              tf = tf + fld(k,l) * w
              tw = tw + w
+             counter(k,l) = .TRUE.
 
-             IF ( iprint > 1 ) WRITE(6,*)'Use',k,l,fld(k,l),w
+             IF ( iprint > 1 ) WRITE(6,*)'Use',k,l,fld(k,l),w,lmr
 
              found_none = .FALSE.
 
