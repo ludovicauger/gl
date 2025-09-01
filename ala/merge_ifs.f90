@@ -3,7 +3,7 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  !
  ! Interpolation of IFS SST/SIC
  !
- ! Ulf Andrae, SMHI 2017
+ ! Ulf Andrae, SMHI 2017, 2025
  !
 
  ! Modules
@@ -13,7 +13,8 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
  USE grib_api_list,    ONLY : glist,lgribprint,lgribinfo,soft_check_key, &
                               init_grib_api_key,print_grib_api_key
  USE interpol,         ONLY : setup_interpol,setup_weights,interpolate,  &
-                              int_print,set_interpol_misval,missing_data
+                              int_print,set_interpol_misval,missing_data,&
+                              ii_0,jj_0,inside
  USE namelist_control, ONLY : order,printlev,rmisval,                    &
                               adjust_sst_under_ice,sst_is_lsm,bdmember
  USE konstants,        ONLY : eps
@@ -32,17 +33,19 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
 
  ! Local
 
- INTEGER(KIND=jpim) :: i,j,jj,iret,  &
+ INTEGER(KIND=jpim) :: i,j,k,iret,   &
             ksst,kice,kts,klsm,      &
             mr,gid,igrib,            &
             fillpoint(2),marstype,   &
-            nmiss,ierr
+            nmiss
 
  REAL(KIND=jprb)   :: wx,wy,fmin,fmax,fmean,fstd
 
- REAL(KIND=jprb), ALLOCATABLE :: fullfld(:,:,:),rdum(:,:),ifsfld(:,:,:)
+ REAL(KIND=jprb), ALLOCATABLE :: fullfld(:,:,:),ifsfld(:,:,:),extfld(:,:), &
+                                 rdum(:,:),rdum2(:,:)
 
- LOGICAL, ALLOCATABLE :: ltmp(:,:), mask1(:,:),mask2(:,:)
+ LOGICAL, ALLOCATABLE :: interpolation_mask(:,:), valid_points(:,:), &
+                         valid_points_host(:,:), vph_copy(:,:)
 
  LOGICAL :: lwrap = .FALSE.
 
@@ -148,33 +151,33 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
   kts=3
  klsm=4
 
- DO j = 1,nifskey
+ DO k = 1,nifskey
 
     !
     ! Read from file
     !
-    key = ifskey(j)
+    key = ifskey(k)
     CALL soft_check_key(key,glist(gid)%key,glist(gid)%nkey)
     CALL gread(gid,filegeo%nlon,filegeo%nlat,key, &
-               fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
+               fullfld(1:filegeo%nlon,1:filegeo%nlat,k))
 
     IF ( key%pos == -1 .OR. key%pos == -99 ) THEN
       CALL print_grib_api_key('Could not find:',key)
-      IF ( klsm == j ) THEN
+      IF ( klsm == k ) THEN
         klsm = -1
       ELSE
         CALL abort
       ENDIF
     ENDIF
 
-    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,nifskey,j,fullfld)
+    IF ( lwrap ) CALL wrap_field(filegeo,ingeo,nifskey,k,fullfld)
 
-    IF ( ksst == j .AND. TRIM(sst_is_lsm) == 'auto') THEN
+    IF ( ksst == k .AND. TRIM(sst_is_lsm) == 'auto') THEN
       ! If SST is from an analysis we can use it as LSM
       CALL select_grib_field(gid,key%pos)
       CALL grib_new_from_index(glist(gid)%idx,igrib,iret)
-      CALL grib_get(igrib,'marsType',marstype,ierr)
-      IF ( ierr == 0 .AND. marstype == 2 ) THEN
+      CALL grib_get(igrib,'marsType',marstype,iret)
+      IF ( iret == 0 .AND. marstype == 2 ) THEN
         sst_is_lsm = 'sst'
       ELSE
         sst_is_lsm = 'lsm'
@@ -195,26 +198,42 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
     WRITE(6,*)
  ENDIF
 
- ! Setup the interpolation weights
- order=1
- ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
+ ALLOCATE(interpolation_mask(ingeo%nlon,ingeo%nlat), &
+          valid_points(intpgeo%nlon,intpgeo%nlat), &
+          valid_points_host(ingeo%nlon,ingeo%nlat), &
+          vph_copy(ingeo%nlon,ingeo%nlat), &
+          rdum(intpgeo%nlon,intpgeo%nlat), &
+          rdum2(ingeo%nlon,ingeo%nlat), &
+          extfld(ingeo%nlon,ingeo%nlat))
+
+ ! Setup the interpolation
  CALL set_interpol_misval(rmisval)
  CALL setup_interpol(ingeo,intpgeo)
+ CALL setup_weights(0,intpgeo,ingeo)
+ order=1
  
- DO j=1,nifskey
+ DO k=1,nifskey
 
-    IF ( j == klsm ) CYCLE
+    IF ( k == klsm ) CYCLE
 
-    WRITE(6,*)'Interpolate ',ifskey(j)%shortname
-    IF (j == kts) THEN
-      ltmp = .TRUE.
+    extfld(:,:) = fullfld(:,:,k)
+    CALL calc_fld_stat(ingeo%nlon,ingeo%nlat, &
+                       extfld(1:ingeo%nlon,1:ingeo%nlat), &
+                       rmisval,.TRUE., &
+                       fmin,fmean,fmax,fstd,nmiss)
+
+    WRITE(6,*)'Before interpolation'
+    WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
+
+    IF (k == kts) THEN
+      interpolation_mask = .TRUE.
     ELSE
       IF ( klsm /= -1 .AND. TRIM(sst_is_lsm) /= 'sst' ) THEN
         WRITE(6,*) 'Define interpolation mask from lsm'
-        ltmp = (     fullfld(1:ingeo%nlon,1:ingeo%nlat,klsm) <= 0.1_jprb )
+        interpolation_mask = (     fullfld(1:ingeo%nlon,1:ingeo%nlat,klsm) <= 0.1_jprb )
       ELSEIF ( TRIM(sst_is_lsm) == 'sst' ) THEN
         WRITE(6,*) 'Define interpolation mask from SST missing values over land'
-        ltmp = ( ABS(fullfld(1:ingeo%nlon,1:ingeo%nlat,ksst)-rmisval) > eps )
+        interpolation_mask = ( ABS(fullfld(1:ingeo%nlon,1:ingeo%nlat,ksst)-rmisval) > eps )
       ELSE
         WRITE(6,*) 'Impossible to determine a interpolation mask'
         WRITE(6,*) 'klsm:',klsm
@@ -223,32 +242,64 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
       ENDIF
     ENDIF
 
-    int_print = printlev
-    CALL setup_weights(order,intpgeo,ingeo,ltmp)
-    CALL calc_fld_stat(ingeo%nlon,ingeo%nlat, &
-                       fullfld(1:ingeo%nlon,1:ingeo%nlat,j),&
-                       rmisval,.TRUE.,&
-                       fmin,fmean,fmax,fstd,nmiss)
+    IF (k == ksst .OR. k == kice ) THEN
+     CALL setup_weights(order,intpgeo,ingeo,interpolation_mask)
+     valid_points = .TRUE.
+     WHERE ( seamap .AND. .NOT. inside )
+       valid_points = .FALSE.
+     ENDWHERE
 
-    WRITE(6,*)'Before interpolation'
-    WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
+     IF (.NOT. ALL(valid_points)) THEN
 
-    ifsfld(:,:,j) = missing_data 
-    CALL interpolate(order,                      &
-                  ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
-                  intpgeo%nlon,intpgeo%nlat,             &
-                  ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
+      ! Fill missing points
 
-    CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
-                       ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,j),&
-                       missing_data,.TRUE.,&
-                       fmin,fmean,fmax,fstd,nmiss)
-    WRITE(6,*)'After interpolation'
-    WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
+      mr = -1
+      WRITE(6,*)'Fill missing data in host grid for ',ifskey(k)%shortname
+
+      ! Fill by extrapolating in the host grid
+      valid_points_host = .TRUE.
+      DO j=1,intpgeo%nlat
+        DO i=1,intpgeo%nlon
+          IF ( .NOT. valid_points(i,j) ) THEN
+            valid_points_host(ii_0(i,j),jj_0(i,j)) = .FALSE.
+          ENDIF
+        ENDDO
+      ENDDO
+      vph_copy = valid_points_host
+      CALL fill_missing(ingeo%nlon,ingeo%nlat,mr,                           &
+                        valid_points_host,interpolation_mask,extfld, &
+                        rdum2,.FALSE.,1.0_jprb,.TRUE.,1)
+     
+      WHERE ( valid_points_host .NEQV. vph_copy ) interpolation_mask = .TRUE.
+
+     ENDIF
+    ENDIF
+
+    CALL setup_weights(order,intpgeo,ingeo,interpolation_mask)
+    ifsfld(:,:,k) = missing_data 
+    WRITE(6,*)'Interpolate ',ifskey(k)%shortname
+    CALL interpolate(order,                     &
+         ingeo%nlon, ingeo%nlat,extfld,         &
+         intpgeo%nlon,intpgeo%nlat,             &
+         ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,k))
+
+   ! Mask out land points
+   WHERE( .NOT. seamap ) 
+     ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,k) = missing_data
+   ENDWHERE
+
+   CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
+                      ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,k),&
+                      missing_data,.TRUE.,&
+                      fmin,fmean,fmax,fstd,nmiss)
+
+   WRITE(6,*)'After interpolation'
+   WRITE(6,*)' FMIN =', fmin, ' FMEAN =', fmean, ' FMAX =', fmax
 
  ENDDO
 
- DEALLOCATE(ltmp,fullfld)
+ DEALLOCATE(interpolation_mask)
+ DEALLOCATE(extfld,fullfld)
 
  !
  ! Replace SST values < 272.16 with surface temperature 
@@ -271,56 +322,12 @@ SUBROUTINE merge_ifs(infile,nreadkey,intpgeo,outgeo,allfld,seamap)
   WRITE(6,*)' FMIN =', FMIN, ' FMEAN =', FMEAN, ' FMAX =', FMAX
  ENDIF
 
- ! Fill SST/ICE field along coast
-
- fillpoint = (/kice,ksst/)
- ALLOCATE(rdum(intpgeo%nlon,intpgeo%nlat), &
-         mask1(intpgeo%nlon,intpgeo%nlat), &
-         mask2(intpgeo%nlon,intpgeo%nlat))
-
- mr = -1
- WRITE(6,*) 'Call fill_missing to fill data gaps, mr<0 ==> fill all gaps'
- WRITE(6,*) 'Max radius to search for valid data points: mr =', mr        
-
- DO j=1,2
-
-   jj = fillpoint(j)
-   WRITE(6,*)'Fill missing data for ',ifskey(jj)%shortname
-
-   ! Mask 1 tells you where you have your missing data
-   ! Mask 2 tells which data you can use when searching
-
-   mask1 = .TRUE.
-   mask2 = .FALSE.
-   WHERE( ABS(ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,jj)-missing_data) < 1._jprb .AND. seamap )
-     mask1 = .FALSE.
-   ENDWHERE
-   WHERE( ABS(ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,jj)-missing_data) > 1._jprb )
-     mask2 = .TRUE.
-   ENDWHERE
-
-   CALL fill_missing(intpgeo%nlon,intpgeo%nlat,mr,                           &
-                     mask1,mask2,ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,jj),   &
-                     rdum,.FALSE.,1.0_jprb,.TRUE.,1)
-
-   WHERE( .NOT. seamap ) 
-     ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,jj) = missing_data
-   ENDWHERE
-
-   CALL calc_fld_stat(intpgeo%nlon,intpgeo%nlat, &
-                      ifsfld(1:intpgeo%nlon,1:intpgeo%nlat,jj),&
-                      missing_data,.TRUE.,&
-                      fmin,fmean,fmax,fstd,nmiss)
-
-   WRITE(6,*)'After filling missing data'
-   WRITE(6,*)' FMIN =', fmin, ' FMEAN =', fmean, ' FMAX =', fmax
-
- ENDDO
-
  allfld(:,:,1:2) = ifsfld(:,:,1:2)
 
- DEALLOCATE(mask1,mask2)
- DEALLOCATE(rdum,ifsfld)
+ DEALLOCATE(valid_points)
+ DEALLOCATE(valid_points_host,vph_copy)
+ DEALLOCATE(rdum,rdum2)
+ DEALLOCATE(ifsfld)
 
  RETURN
 

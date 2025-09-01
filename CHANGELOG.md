@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [gl-v1.7.2]
+
+### Fixed 
+- Further corrections on extrapolation implementation. Reduces the increase in cost introduced in v1.7.1.[\#36](https://github.com/destination-earth-digital-twins/gl/pull/36) (@uandrae)
+
 ## [gl-v1.7.1]
 
 ### Fixed 

@@ -64,6 +64,11 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
  nfill = 0
  nmiss = 0
 
+ IF ( iprint > 1 ) THEN
+   WRITE(6,*)'mask1:', COUNT(.NOT.mask1)
+   WRITE(6,*)'mask2:', COUNT(mask2)
+ ENDIF
+
  DO j=1,nlat
     DO i=1,nlon
 
@@ -136,6 +141,8 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
             WRITE(6,*)'No data found for point',i,j
             WRITE(6,*)'Increase search radius (mr)',mmr
             CALL abort
+         ELSE
+            IF ( iprint > 1 ) WRITE(6,*)'Miss data for:',i,j
          ENDIF
          nmiss = nmiss + 1
       ELSE
