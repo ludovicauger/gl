@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [gl-v1.7.3]
+
+### Fixed 
+- Correct LSM detection scheme to capture inconsistencies[\#38](https://github.com/destination-earth-digital-twins/gl/pull/38) (@uandrae)
+
 ## [gl-v1.7.2]
 
 ### Fixed 
