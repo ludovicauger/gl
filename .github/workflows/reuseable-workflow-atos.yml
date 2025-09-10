@@ -119,8 +119,8 @@ jobs:
             template: |     
               export WORKDIR=$(pwd)
               export TAG_NAME=$(echo ${{ github.ref }} | sed 's/refs\/tags\///')
-              export INSTALL_DIR=$PERM/github-actions/install/{{ REPO_NAME }}/$TAG_NAME/
-              export INSTALL_DIR_GNU=$PERM/github-actions/install/{{ REPO_NAME }}/$TAG_NAME-gnu/
+              export INSTALL_DIR=$PERM/github-actions/install/{{ REPO_NAME }}/intel/$TAG_NAME/
+              export INSTALL_DIR_GNU=$PERM/github-actions/install/{{ REPO_NAME }}/gnu/$TAG_NAME/
 
               mkdir -p $INSTALL_DIR
               mkdir -p $INSTALL_DIR_GNU
@@ -128,11 +128,11 @@ jobs:
               tar -xvf $SCRATCH/gl-${{ github.sha }}.tar -C $INSTALL_DIR
 
               echo "Installed gl in $INSTALL_DIR"
-              ln -nfs $INSTALL_DIR $PERM/github-actions/install/{{ REPO_NAME }}/latest
+              ln -nfs $INSTALL_DIR $PERM/github-actions/install/{{ REPO_NAME }}/intel/latest
 
               tar -xvf $SCRATCH/gl-${{ github.sha }}.tar -C $INSTALL_DIR_GNU
               echo "Installed gl-gnu  in $INSTALL_DIR_GNU"
-              ln -nfs $INSTALL_DIR $PERM/github-actions/install/{{ REPO_NAME }}/latest-gnu
+              ln -nfs $INSTALL_DIR $PERM/github-actions/install/{{ REPO_NAME }}/gnu/latest
 
             template_data: |
               REPO_NAME: ${{ github.event.repository.name }}
