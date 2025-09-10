@@ -1,8 +1,7 @@
 # Config file for gl using eccodes
 ARCH=lumi.cy49t2.gnu
 
-#FAPATH=/projappl/project_465000527/github-actions/install/CY49t2/latest
-FAPATH=/scratch/project_465000527/pardalmi/IAL-cy49t2/install-gnu13
+FAPATH=/projappl/project_465000527/github-actions/install/CY49t2/gnu/R64/latest
 AUXLIBS_PATH=/projappl/project_465000527/github-actions/install/auxlibs/latest-gnu/
 # CPP
 MACHINECPP :=
