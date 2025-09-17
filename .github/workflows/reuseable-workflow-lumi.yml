@@ -81,42 +81,6 @@ jobs:
                   #SBATCH --cpus-per-task=1
                   #SBATCH --partition=debug
 
-        - name: Build gl on LUMI unsing CRAY 
-          id: build-gl-lumi
-          uses: ecmwf-actions/reusable-workflows/ci-hpc-generic@main
-          with:
-                troika_user: ${{ secrets.HPC_LUMI_CI_SSH_USER }}
-                site: lumi
-                output_dir: /scratch/project_465000527/lrb_465000527_efdev/github-actions/gl/build-cray
-                workdir: /tmp
-                template: |
-                  cd /scratch/project_465000527/lrb_465000527_efdev/gl-${{ github.sha }}
-                  export WORKDIR=$(pwd)
-                  export GL_DIR=$(pwd)/gl
-                  export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
-                  cd $GL_DIR
-                  source config/setenv-lumi-cray16
-                  export arch=lumi.cy48t3.cray
-
-                  export INSTALL_DIR=$(pwd)/$arch
-                  make ARCH=$arch  gl cluster 
-                  cd $WORKDIR
-                  tar -cvf {{ artifact }} -C $INSTALL_DIR .
-                  mv {{ artifact }} /scratch/project_465000527/github-actions/{{ artifact }}
-
-                template_data: |
-                  repo: https://${{ secrets.GH_REPO_READ_TOKEN }}@github.com/destination-earth-digital-twins/gl.git
-                  ref: ${{ github.event.pull_request.head.sha || github.sha }}
-                  gh_ref: ${{ github.ref }}
-                  artifact: gl-${{ github.sha }}.tar
-                  
-                sbatch_options: |
-                  #SBATCH --job-name=build_gl_cray
-                  #SBATCH --time=00:30:00
-                  #SBATCH --account=project_465000527
-                  #SBATCH --mem=50000
-                  #SBATCH --cpus-per-task=1
-                  #SBATCH --partition=debug
 
 
         - name: install gl
@@ -133,19 +97,14 @@ jobs:
               pwd
               export WORKDIR=$(pwd)
               export TAG_NAME=$(echo ${{ github.ref }} | sed 's/refs\/tags\///')
-              export INSTALL_DIR=/projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/$TAG_NAME/
-              export INSTALL_DIR_GNU=/projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/$TAG_NAME-gnu/
+              export INSTALL_DIR_GNU=/projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/gnu/$TAG_NAME/
 
-              mkdir -p $INSTALL_DIR
               mkdir -p $INSTALL_DIR_GNU
               
-              tar -xvf /scratch/project_465000527/github-actions/gl-${{ github.sha }}.tar -C $INSTALL_DIR
-              echo "Installed GL in $INSTALL_DIR"
-              ln -nfs $INSTALL_DIR /projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/latest
 
               tar -xvf /scratch/project_465000527/github-actions/gl-gnu-${{ github.sha }}.tar -C $INSTALL_DIR_GNU
               echo "Installed GL GNU in $INSTALL_DIR_GNU"
-              ln -nfs $INSTALL_DIR_GNU /projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/latest-gnu
+              ln -nfs $INSTALL_DIR_GNU /projappl/project_465000527/github-actions/install/{{ REPO_NAME }}/gnu/latest
 
 
             template_data: |

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [gl-v1.8.0]
+
+### Fixed 
+- Updates path to IAL installations [\#39](https://github.com/destination-earth-digital-twins/gl/pull/39) (@pardallio)
+
+
 ## [gl-v1.7.3]
 
 ### Fixed 

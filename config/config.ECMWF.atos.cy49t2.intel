@@ -1,7 +1,7 @@
 # Config file for gl using eccodes
 ARCH=ECMWF.atos.cy49t2.intel
 
-FAPATH=/perm/deployde330/github-actions/install/CY49t2/latest
+FAPATH=/perm/deployde330/github-actions/install/CY49t2/intel/R64/latest
 AUXLIBS_PATH=/perm/deployde330/github-actions/install/auxlibs/latest
 
 # CPP
